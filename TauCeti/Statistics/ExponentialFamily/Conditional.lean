@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Kernel.Composition.Tilted
-public import TauCeti.Statistics.ExponentialFamily.Basic
+public import TauCeti.Statistics.ExponentialFamily.Joint
 
 import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 
@@ -71,6 +71,10 @@ noncomputable def conditionalExponentialKernel (κ : Kernel F E) [IsSFiniteKerne
     Kernel F E :=
   κ.expTilt fun t ↦ inner ℝ η t
 
+/-- The conditional exponential kernel is the kernel tilt by its inner-product potential. -/
+theorem conditionalExponentialKernel_eq_expTilt (κ : Kernel F E) [IsSFiniteKernel κ] (η : E) :
+    conditionalExponentialKernel κ η = κ.expTilt (fun t ↦ ⟪η, t⟫_ℝ) := (rfl)
+
 /-- Unfolding lemma for `conditionalExponentialKernel`. -/
 theorem conditionalExponentialKernel_def (κ : Kernel F E) [IsSFiniteKernel κ] (η : E) :
     conditionalExponentialKernel κ η = κ.withDensity fun s t ↦
@@ -104,8 +108,8 @@ theorem isProbabilityMeasure_conditionalExponentialKernel_apply (κ : Kernel F E
     [IsSFiniteKernel κ] {η : E} {s : F} [NeZero (κ s)]
     (hη : Integrable (fun t ↦ exp ⟪η, t⟫_ℝ) (κ s)) :
     IsProbabilityMeasure (conditionalExponentialKernel κ η s) := by
-  rw [conditionalExponentialKernel_apply_of_integrable κ hη]
-  exact isProbabilityMeasure_tilted hη
+  rw [conditionalExponentialKernel_eq_expTilt]
+  exact κ.isProbabilityMeasure_expTilt_apply (continuous_const.inner continuous_id).measurable hη
 
 /-- On a fibre where `exp ⟪η, ·⟫` is not integrable, the normalizer is `0` and the conditional
 exponential kernel is the unnormalized tilt of the fibre. -/
@@ -113,18 +117,16 @@ theorem conditionalExponentialKernel_apply_of_not_integrable (κ : Kernel F E) [
     {η : E} {s : F} (hη : ¬Integrable (fun t ↦ exp ⟪η, t⟫_ℝ) (κ s)) :
     conditionalExponentialKernel κ η s =
       (κ s).withDensity fun t ↦ ENNReal.ofReal (exp ⟪η, t⟫_ℝ) := by
-  rw [conditionalExponentialKernel_apply, integral_undef hη, log_zero]
-  simp_rw [sub_zero]
+  rw [conditionalExponentialKernel_eq_expTilt]
+  exact κ.expTilt_apply_of_not_integrable (continuous_const.inner continuous_id).measurable hη
 
 omit [OpensMeasurableSpace E] in
 /-- At parameter zero, a probability fibre is unchanged by the conditional exponential kernel. -/
 @[simp]
 theorem conditionalExponentialKernel_zero_apply (κ : Kernel F E) [IsSFiniteKernel κ]
     (s : F) [IsProbabilityMeasure (κ s)] : conditionalExponentialKernel κ 0 s = κ s := by
-  rw [conditionalExponentialKernel_def]
-  simp only [inner_zero_left]
-  rw [← expTilt_def, expTilt_apply_of_integrable _ measurable_const (by simp)]
-  simp
+  rw [conditionalExponentialKernel_eq_expTilt]
+  simpa only [inner_zero_left] using κ.expTilt_const_apply 0 s
 
 omit [OpensMeasurableSpace E] in
 /-- At parameter zero, the conditional exponential kernel of a Markov kernel is unchanged. -/
@@ -139,9 +141,8 @@ omit [OpensMeasurableSpace E] in
 @[simp]
 theorem conditionalExponentialKernel_apply_eq_zero (κ : Kernel F E) [IsSFiniteKernel κ]
     (η : E) {s : F} (hs : κ s = 0) : conditionalExponentialKernel κ η s = 0 := by
-  rw [conditionalExponentialKernel_def]
-  exact Measure.absolutelyContinuous_zero_iff.mp
-    (hs ▸ Kernel.withDensity_absolutelyContinuous _ s)
+  rw [conditionalExponentialKernel_eq_expTilt]
+  exact κ.expTilt_apply_eq_zero _ hs
 
 /-- Tilting the base kernel by `⟪η₀, ·⟫` shifts the natural parameter of the conditional
 exponential kernel by `η₀`. -/
@@ -151,23 +152,9 @@ theorem conditionalExponentialKernel_withDensity_exp (κ : Kernel F E) [IsSFinit
       conditionalExponentialKernel κ (η₀ + η) := by
   have ha (ξ : E) : Measurable fun t : E ↦ ⟪ξ, t⟫_ℝ :=
     (continuous_const.inner continuous_id).measurable
-  have hf : Measurable (Function.uncurry fun (_ : F) (t : E) ↦ (exp ⟪η₀, t⟫_ℝ).toNNReal) :=
-    ((ha η₀).comp measurable_snd).exp.real_toNNReal
-  have hZ (s : F) : ∫ t, exp ⟪η, t⟫_ℝ ∂(κ.withDensity
-      (fun _ t ↦ (exp ⟪η₀, t⟫_ℝ).toNNReal)) s = ∫ t, exp ⟪η₀ + η, t⟫_ℝ ∂κ s := by
-    rw [Kernel.integral_withDensity hf]
-    simp_rw [NNReal.smul_def, smul_eq_mul, Real.coe_toNNReal _ (exp_pos _).le,
-      ← exp_add, ← inner_add_left]
-  have hd (s : F) (t : E) :
-      (exp ⟪η₀, t⟫_ℝ).toNNReal * ENNReal.ofReal
-        (exp (⟪η, t⟫_ℝ - log (∫ t', exp ⟪η, t'⟫_ℝ ∂(κ.withDensity
-          (fun _ t ↦ (exp ⟪η₀, t⟫_ℝ).toNNReal)) s))) =
-      ENNReal.ofReal (exp (⟪η₀ + η, t⟫_ℝ - log (∫ t', exp ⟪η₀ + η, t'⟫_ℝ ∂κ s))) := by
-    rw [hZ, ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_mul (exp_pos _).le,
-      ← exp_add, inner_add_left, add_sub_assoc]
-  rw [conditionalExponentialKernel_def, conditionalExponentialKernel_def,
-    ← Kernel.withDensity_mul hf (Kernel.measurable_uncurry_ofReal_exp_sub_log_integral _ (ha η))]
-  exact congrArg (κ.withDensity) (funext fun s ↦ funext (hd s))
+  simp_rw [conditionalExponentialKernel_eq_expTilt]
+  rw [expTilt_withDensity_exp _ (ha η₀) (ha η)]
+  simp only [inner_add_left, Pi.add_def]
 
 end Kernel
 
@@ -191,7 +178,7 @@ parameter `p = (η, ζ)`, the joint law of `(S, T)` under the exponential family
 exponential family with natural parameter `η` alone. The same witness has a positive
 normalizing integral at almost every value of `S`, at each natural parameter. -/
 theorem exists_kernel_conditional_exponential_family [StandardBorelSpace E] (ν : Measure X)
-    (T : X → E) (S : X → F) (hT : Measurable T) (hS : Measurable S) :
+    (T : X → E) (S : X → F) (hT : AEMeasurable T ν) (hS : AEMeasurable S ν) :
     ∃ (κ : Kernel F E) (_ : IsSFiniteKernel κ),
       ∀ p ∈ naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x)),
         let P := exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p
@@ -210,21 +197,24 @@ theorem exists_kernel_conditional_exponential_family [StandardBorelSpace E] (ν 
   have hb : Measurable fun s : F ↦ ⟪(WithLp.ofLp (p - p₁)).2, s⟫_ℝ :=
     (continuous_const.inner continuous_id).measurable
   have h := Measure.tilted_compProd_eq_fst_compProd Q.fst Q.condKernel ha hb.aemeasurable
-  have hpos := Measure.ae_pos_integral_exp_tilted_compProd Q.fst Q.condKernel ha
+  have hpos := Measure.ae_integral_exp_pos_fst_tilted_compProd Q.fst Q.condKernel ha
     (fun s ↦ ⟪(WithLp.ofLp (p - p₁)).2, s⟫_ℝ)
+  have hP (p : WithLp 2 (E × F)) :
+      exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p ≪ ν := by
+    rw [exponentialFamilyMeasure_def]
+    exact tilted_absolutelyContinuous _ _
   rw [Q.disintegrate Q.condKernel, ← map_exponentialFamilyMeasure_prodMk_eq_tilted ν hT hS hp₁,
-    Measure.fst_map_prodMk hS hT] at h hpos
+    Measure.fst_map_prodMk₀ (hS.mono_ac (hP p)) (hT.mono_ac (hP p))] at h hpos
   intro P
   have hshift : -(WithLp.ofLp p₁).1 + (WithLp.ofLp p).1 =
       (WithLp.ofLp (p - p₁)).1 := by simp [sub_eq_neg_add]
   constructor
   · rw [conditionalExponentialKernel_withDensity_exp, hshift]
-    simpa only [conditionalExponentialKernel] using h
-  · have hf : Measurable (Function.uncurry fun (_ : F) (t : E) ↦
-        (exp ⟪-(WithLp.ofLp p₁).1, t⟫_ℝ).toNNReal) :=
-      ((continuous_const.inner continuous_id).measurable.comp measurable_snd).exp.real_toNNReal
-    simpa only [Kernel.integral_withDensity hf, NNReal.smul_def, smul_eq_mul,
-      Real.coe_toNNReal _ (exp_pos _).le, ← exp_add, ← inner_add_left, hshift] using hpos
+    simpa only [conditionalExponentialKernel_eq_expTilt] using h
+  · have hc : Measurable fun t : E ↦ ⟪-(WithLp.ofLp p₁).1, t⟫_ℝ :=
+      (continuous_const.inner continuous_id).measurable
+    simpa only [Kernel.integral_exp_withDensity_exp _ hc, Pi.add_apply, ← inner_add_left,
+      hshift] using hpos
 
 end Family
 

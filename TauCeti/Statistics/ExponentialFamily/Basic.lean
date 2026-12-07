@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.ProdL2
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
@@ -340,35 +340,3 @@ theorem map_exponentialFamilyMeasure (hT : AEMeasurable T ν) :
 end Map
 
 end TauCeti
-
-namespace MeasureTheory.Measure
-
-open TauCeti
-
-section Joint
-
-variable {X E F : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [MeasurableSpace E] [OpensMeasurableSpace E]
-  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [MeasurableSpace F] [OpensMeasurableSpace F]
-
-/-- Changing the natural parameter of a joint exponential family from `p₁` to `p` and pushing the
-result forward by `(S, T)` tilts the pushforward of the family at `p₁` by the parameter
-difference. -/
-theorem map_exponentialFamilyMeasure_prodMk_eq_tilted (ν : Measure X) {T : X → E} {S : X → F}
-    (hT : Measurable T) (hS : Measurable S) {p₁ : WithLp 2 (E × F)}
-    (hp₁ : p₁ ∈ naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x)))
-    (p : WithLp 2 (E × F)) :
-    (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p).map (fun x ↦ (S x, T x)) =
-      ((exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p₁).map
-        (fun x ↦ (S x, T x))).tilted fun q ↦
-          ⟪(WithLp.ofLp (p - p₁)).1, q.2⟫ + ⟪(WithLp.ofLp (p - p₁)).2, q.1⟫ := by
-  have hg : Measurable fun q : F × E ↦
-      ⟪(WithLp.ofLp (p - p₁)).1, q.2⟫ + ⟪(WithLp.ofLp (p - p₁)).2, q.1⟫ :=
-    ((continuous_const.inner continuous_id).measurable.comp measurable_snd).add
-      ((continuous_const.inner continuous_id).measurable.comp measurable_fst)
-  rw [← Measure.map_tilted _ (hS.prodMk hT) hg, exponentialFamilyMeasure_eq_tilted hp₁ p]
-  simp_rw [Function.comp_def, WithLp.prod_inner_apply]
-
-end Joint
-
-end MeasureTheory.Measure

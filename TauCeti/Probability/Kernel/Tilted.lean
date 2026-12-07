@@ -76,6 +76,67 @@ theorem expTilt_apply_of_integrable (κ : Kernel α β) [IsSFiniteKernel κ]
   · simp [h0]
   simp_rw [exp_sub, exp_log (integral_exp_pos hint)]
 
+/-- An integrable exponential weight on a nonzero fibre gives a probability measure. -/
+theorem isProbabilityMeasure_expTilt_apply (κ : Kernel α β) [IsSFiniteKernel κ]
+    {a : β → ℝ} (ha : Measurable a) {s : α} [NeZero (κ s)]
+    (hint : Integrable (fun t ↦ exp (a t)) (κ s)) :
+    IsProbabilityMeasure (κ.expTilt a s) := by
+  rw [κ.expTilt_apply_of_integrable ha hint]
+  exact isProbabilityMeasure_tilted hint
+
+/-- On a nonintegrable fibre, the exponential tilt retains the unnormalized weight. -/
+theorem expTilt_apply_of_not_integrable (κ : Kernel α β) [IsSFiniteKernel κ]
+    {a : β → ℝ} (ha : Measurable a) {s : α}
+    (hint : ¬Integrable (fun t ↦ exp (a t)) (κ s)) :
+    κ.expTilt a s = (κ s).withDensity fun t ↦ ENNReal.ofReal (exp (a t)) := by
+  rw [κ.expTilt_apply ha, integral_undef hint, log_zero]
+  simp_rw [sub_zero]
+
+/-- An exponential tilt of a zero fibre is zero. -/
+@[simp]
+theorem expTilt_apply_eq_zero (κ : Kernel α β) [IsSFiniteKernel κ]
+    (a : β → ℝ) {s : α} (hs : κ s = 0) : κ.expTilt a s = 0 := by
+  rw [expTilt_def]
+  exact Measure.absolutelyContinuous_zero_iff.mp
+    (hs ▸ Kernel.withDensity_absolutelyContinuous _ s)
+
+/-- Constant potentials preserve probability fibres. -/
+@[simp]
+theorem expTilt_const_apply (κ : Kernel α β) [IsSFiniteKernel κ]
+    (c : ℝ) (s : α) [IsProbabilityMeasure (κ s)] :
+    κ.expTilt (fun _ ↦ c) s = κ s := by
+  rw [κ.expTilt_apply_of_integrable measurable_const (by simp)]
+  exact tilted_const _ _
+
+/-- Constant potentials preserve Markov kernels. -/
+@[simp]
+theorem expTilt_const (κ : Kernel α β) [IsMarkovKernel κ] (c : ℝ) :
+    κ.expTilt (fun _ ↦ c) = κ := by
+  ext1 s
+  exact κ.expTilt_const_apply c s
+
+/-- Reweighting a kernel by an exponential adds its potential inside the normalizing integral. -/
+theorem integral_exp_withDensity_exp (κ : Kernel α β) [IsSFiniteKernel κ]
+    {c : β → ℝ} (hc : Measurable c) (a : β → ℝ) (s : α) :
+    ∫ t, exp (a t) ∂(κ.withDensity fun _ t ↦ (exp (c t)).toNNReal) s =
+      ∫ t, exp ((c + a) t) ∂κ s := by
+  rw [Kernel.integral_withDensity ((hc.comp measurable_snd).exp.real_toNNReal)]
+  simp_rw [NNReal.smul_def, smul_eq_mul, Real.coe_toNNReal _ (exp_pos _).le,
+    ← exp_add, Pi.add_apply]
+
+/-- Exponentially reweighting the base kernel adds to the tilt potential. -/
+theorem expTilt_withDensity_exp (κ : Kernel α β) [IsSFiniteKernel κ]
+    {c a : β → ℝ} (hc : Measurable c) (ha : Measurable a) :
+    (κ.withDensity fun _ t ↦ (exp (c t)).toNNReal).expTilt a = κ.expTilt (c + a) := by
+  have hf : Measurable (Function.uncurry fun (_ : α) t ↦ (exp (c t)).toNNReal) :=
+    (hc.comp measurable_snd).exp.real_toNNReal
+  rw [expTilt_def, expTilt_def, ← Kernel.withDensity_mul hf
+    (Kernel.measurable_uncurry_ofReal_exp_sub_log_integral _ ha)]
+  congr 1
+  funext s t
+  rw [κ.integral_exp_withDensity_exp hc a, ENNReal.ofNNReal_toNNReal,
+    ← ENNReal.ofReal_mul (exp_pos _).le, ← exp_add, Pi.add_apply, add_sub_assoc]
+
 /-- The fibrewise normalized tilt of a kernel has mass one on every fibre with a nonzero
 normalizing integral. -/
 theorem expTilt_apply_univ (κ : Kernel α β) [IsSFiniteKernel κ]
@@ -85,8 +146,8 @@ theorem expTilt_apply_univ (κ : Kernel α β) [IsSFiniteKernel κ]
     by_contra h
     exact hs (integral_undef h)
   have : NeZero (κ s) := ⟨fun h0 ↦ hs (by simp [h0])⟩
-  have := isProbabilityMeasure_tilted hint
-  rw [κ.expTilt_apply_of_integrable ha hint, measure_univ]
+  have := κ.isProbabilityMeasure_expTilt_apply ha hint
+  exact measure_univ
 
 end ProbabilityTheory.Kernel
 
