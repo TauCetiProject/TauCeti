@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.PEquiv
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.LinearAlgebra.Matrix.Minor
 public import TauCeti.Order.Hom.PowersetCard
@@ -129,6 +130,13 @@ theorem compound_map {R' : Type*} [CommRing R'] (φ : R →+* R') (A : Matrix ι
   ext S T
   rw [compound_apply, map_apply, compound_apply, ← RingHom.map_det_submatrix]
 
+/-- Compound matrices commute with conjugate transposition. -/
+@[simp] theorem compound_conjTranspose [StarRing R] (A : Matrix ι κ R) (r : ℕ) :
+    Aᴴ.compound r = (A.compound r)ᴴ := by
+  ext S T
+  rw [compound_apply, conjTranspose_apply, compound_apply, ← det_conjTranspose,
+    conjTranspose_submatrix]
+
 /-- Submatrices along order embeddings commute with `Matrix.compound`. -/
 @[simp]
 theorem compound_submatrix_orderEmbedding {ι' κ' : Type*} [LinearOrder ι'] [LinearOrder κ']
@@ -195,6 +203,12 @@ theorem compound_diagonal (d : ι → R) (r : ℕ) :
 theorem compound_one (r : ℕ) : (1 : Matrix ι ι R).compound r = 1 := by
   rw [← diagonal_one, compound_diagonal]
   simp
+
+/-- The compound of a unitary matrix is unitary. -/
+theorem compound_mem_unitaryGroup [StarRing R] [Fintype ι] {A : Matrix ι ι R}
+    (hA : A ∈ unitaryGroup ι R) (r : ℕ) : A.compound r ∈ unitaryGroup _ R := by
+  rw [mem_unitaryGroup_iff', star_eq_conjTranspose, ← compound_conjTranspose, ← compound_mul]
+  rw [← star_eq_conjTranspose, mem_unitaryGroup_iff'.mp hA, compound_one]
 
 /-- Compound matrices commute with matrix powers. -/
 @[simp]
