@@ -512,7 +512,8 @@ private theorem exists_smooth_forall_isNondegenerateReturn_cover (hk : 1 ≤ k)
       flowOf w.1 w.2.1 w.2.2 = w.2.2 → ∃ y ∈ F, ∃ r, flowOf w.1 r y.2 = w.2.2 := by
     refine eventually_nhdsSet_iff_forall.2 ?_
     rintro ⟨Z₀, t, x⟩ ⟨hZ₀, ⟨⟨htε, htT⟩, hxL⟩, hper⟩
-    rw [show Z₀ = X from hZ₀]
+    simp only [Set.mem_singleton_iff] at hZ₀
+    rw [hZ₀]
     obtain ⟨y, hyF, rfl, r, -, hr⟩ := hF (t, x) ⟨⟨htε, htT⟩, hxL⟩ hper
     dsimp only at hr
     filter_upwards [eventually_exists_flowOf_eq_of_eqOn_orbit hK hk (hτ y hyF).1 (hτper y hyF) hr
