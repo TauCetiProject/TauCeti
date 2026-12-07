@@ -25,7 +25,9 @@ readings and for the structures `t ↦ J(±t)` of the positive end of `q`.
 
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_comp_positiveEndChart_add`:
   the energy density of the reading of a `C¹` map, for the cylindrical datum `H'_q(t) dt` of the
-  positive end Hamiltonian, is integrable over every band above the height `-ρ`.
+  positive end Hamiltonian, is integrable over every band above the height `-ρ`; the same holds for
+  any datum `K_t(s, t) dt` of class `C¹`, such as a continuation homotopy on a neck
+  (`IsNondegenerate.integrableOn_floerEnergyDensity_comp_positiveEndChart_add_of_contMDiff`).
 * `TauCeti.Floer.exists_contMDiff_eventuallyEq_comp_positiveEndChart_add`: the reading of a map
   smooth on `S` agrees above the height `2 - ρ` with a map smooth on the whole cylinder, obtained
   by truncating the height smoothly below (`TauCeti.smoothLowerTruncation`).
@@ -105,17 +107,17 @@ variable {E X M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [IsManifold I ⊤ M] {σ : SmoothTwoForm I M}
 
 /-- The energy density of the reading `z ↦ u(φ'_q(z + (ρ, 0)))` of a map `u` of class `C¹` on `S`,
-for the cylindrical datum `H'_q(t) dt` of a `C¹` Hamiltonian, is integrable over every band
+for a datum `K_t(s, t) dt` with `K_t` of class `C¹` on `(ℝ × ℝ) × M`, is integrable over every band
 `[a', b'] × [0, 1)` of heights above `-ρ`, where the reading lies in `S`. -/
-theorem IsNondegenerate.integrableOn_floerEnergyDensity_comp_positiveEndChart_add
-    (hω : σ.IsNondegenerate) {q : Puncture} {Hb : Puncture → ℝ → M → ℝ}
-    (hHbs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb q))) {u : ℝ × ℝ → M}
+theorem IsNondegenerate.integrableOn_floerEnergyDensity_comp_positiveEndChart_add_of_contMDiff
+    (hω : σ.IsNondegenerate) {q : Puncture} {Kt : ℝ × ℝ → M → ℝ}
+    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt)) {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {ρ a' b' : ℝ}
     (ha' : 0 < a' + ρ) :
-    IntegrableOn (σ.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ positiveEndHamiltonian Hb q z.2)
+    IntegrableOn (σ.floerEnergyDensity (fun _ _ ↦ 0) Kt
       (fun z ↦ u (positiveEndChart q (z + (ρ, 0))))) (Icc a' b' ×ˢ Ico 0 1) := by
   -- The reading is `C¹` on the open half-plane `s > -ρ`, and the Hamiltonian vector fields of the
-  -- data `0` and `H'_q(t) dt` are continuous, so the energy density is continuous there.
+  -- data `0` and `K_t dt` are continuous, so the energy density is continuous there.
   have hU : IsOpen {z : ℝ × ℝ | 0 < z.1 + ρ} :=
     isOpen_lt continuous_const (continuous_fst.add continuous_const)
   have hw : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (fun z ↦ u (positiveEndChart q (z + (ρ, 0))))
@@ -127,19 +129,29 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_comp_positiveEndChart_ad
           exact Set.mem_ofPred_eq.mp hz)
   have hX₀ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (0 + 1)
       (uncurry fun (_ : ℝ × ℝ) (_ : M) ↦ (0 : ℝ)) := contMDiff_const
-  have hX₁ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (0 + 1)
-      (uncurry fun w : ℝ × ℝ ↦ positiveEndHamiltonian Hb q w.2) := by
-    rw [zero_add]
-    exact (contMDiff_uncurry_positiveEndHamiltonian hHbs).comp
-      ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
-  have hcont := σ.continuousOn_floerEnergyDensity (Ks := fun _ _ ↦ 0)
-    (Kt := fun z ↦ positiveEndHamiltonian Hb q z.2) hU hw
+  have hX₁ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (0 + 1) (uncurry Kt) := by
+    rwa [zero_add]
+  have hcont := σ.continuousOn_floerEnergyDensity (Ks := fun _ _ ↦ 0) (Kt := Kt) hU hw
     (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp) hX₀).continuous.continuousOn
     (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp) hX₁).continuous.continuousOn
   refine ((hcont.mono fun z hz ↦ ?_).integrableOn_compact
     (isCompact_Icc.prod isCompact_Icc)).mono_set (prod_mono subset_rfl Ico_subset_Icc_self)
   rw [Set.mem_ofPred_eq]
   linarith [hz.1.1]
+
+/-- The energy density of the reading `z ↦ u(φ'_q(z + (ρ, 0)))` of a map `u` of class `C¹` on `S`,
+for the cylindrical datum `H'_q(t) dt` of a `C¹` Hamiltonian, is integrable over every band
+`[a', b'] × [0, 1)` of heights above `-ρ`, where the reading lies in `S`. -/
+theorem IsNondegenerate.integrableOn_floerEnergyDensity_comp_positiveEndChart_add
+    (hω : σ.IsNondegenerate) {q : Puncture} {Hb : Puncture → ℝ → M → ℝ}
+    (hHbs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb q))) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {ρ a' b' : ℝ}
+    (ha' : 0 < a' + ρ) :
+    IntegrableOn (σ.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ positiveEndHamiltonian Hb q z.2)
+      (fun z ↦ u (positiveEndChart q (z + (ρ, 0))))) (Icc a' b' ×ˢ Ico 0 1) :=
+  hω.integrableOn_floerEnergyDensity_comp_positiveEndChart_add_of_contMDiff
+    ((contMDiff_uncurry_positiveEndHamiltonian hHbs).comp
+      ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)) hu ha'
 
 variable [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F] {e : M → F}
 
