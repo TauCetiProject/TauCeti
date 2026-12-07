@@ -26,6 +26,8 @@ unit circle.
   the unit circle.
 * `Polynomial.eval_mul_reflect_map_conj_circle`: the value `z ^ n * ‖q z‖ ^ 2` of
   `q * reflect n (q.map conj)` on the unit circle.
+* `Polynomial.rootMultiplicity_mul_reflect_map_conj`: the root multiplicities of
+  `q * reflect N (q.map conj)`.
 * `Complex.inv_conj_eq_self_of_norm_eq_one`: `(conj z)⁻¹ = z` for `‖z‖ = 1`.
 * `Polynomial.funext_on_circle`: two complex polynomials that agree on the unit circle are
   equal.
@@ -65,6 +67,22 @@ theorem eval_mul_reflect_map_conj_circle {n : ℕ} {q : ℂ[X]} (hq : q.natDegre
       (z : ℂ) ^ n * ((‖q.eval (z : ℂ)‖ ^ 2 : ℝ) : ℂ) := by
   rw [eval_mul, eval_reflect_map_conj_circle hq, Complex.ofReal_pow, ← Complex.mul_conj']
   ring
+
+/-- For `q` of degree at most `N` and `α ≠ 0`, the multiplicity of `α` as a root of
+`q * reflect N (q.map conj)` is the sum of the multiplicities of `α` and `(conj α)⁻¹` as roots
+of `q`. -/
+theorem rootMultiplicity_mul_reflect_map_conj {N : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ N) {α : ℂ}
+    (hα : α ≠ 0) :
+    (q * reflect N (q.map (starRingEnd ℂ))).rootMultiplicity α =
+      q.rootMultiplicity α + q.rootMultiplicity (conj α)⁻¹ := by
+  rcases eq_or_ne q 0 with rfl | hq0
+  · simp
+  have hr : reflect N (q.map (starRingEnd ℂ)) ≠ 0 := by
+    rw [Ne, reflect_eq_zero_iff]
+    exact Polynomial.map_ne_zero hq0
+  rw [rootMultiplicity_mul (mul_ne_zero hq0 hr),
+    rootMultiplicity_reflect_eq_inv _ (by rwa [natDegree_map]) hα,
+    eq_rootMultiplicity_map (starRingEnd ℂ).injective (conj α)⁻¹, map_inv₀, starRingEnd_self_apply]
 
 /-- Two complex polynomials that take the same value at every point of the unit circle are
 equal. -/
