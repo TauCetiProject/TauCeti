@@ -174,6 +174,16 @@ private theorem exp_neg_mul_mul_metropolisMatrix {q : S → S → ℝ} (U : S �
   simp only [acceptRejectMatrix_apply_of_ne _ _ h, Matrix.of_apply]
   rw [mul_left_comm, ← exp_add, hmax, mul_add, neg_add]
 
+/-- For a symmetric proposal, the flux of the Metropolis matrix from `x` to `y` against the weights
+`exp (-β U)` equals the flux from `y` to `x`, for every `β`. -/
+private theorem exp_neg_mul_mul_metropolisMatrix_comm {q : S → S → ℝ} (U : S → ℝ) (β : ℝ)
+    (hqs : ∀ x y, q x y = q y x) (x y : S) : exp (-(β * U x)) * metropolisMatrix q U β x y =
+      exp (-(β * U y)) * metropolisMatrix q U β y x := by
+  rcases eq_or_ne x y with rfl | h
+  · rfl
+  rw [exp_neg_mul_mul_metropolisMatrix U β h, exp_neg_mul_mul_metropolisMatrix U β h.symm,
+    hqs y x, max_comm (U y) (U x)]
+
 variable [MeasurableSpace S] [MeasurableSingletonClass S]
 
 /-- The **Metropolis kernel** of a proposal `q`, an energy `U` and an inverse temperature `β`: the
@@ -214,18 +224,12 @@ theorem isReversible_metropolis {q : S → S → ℝ} (U : S → ℝ) (β : ℝ)
     simp [Measure.eq_zero_of_isEmpty (gibbs U β)]
   rw [Kernel.isReversible_iff_isSymm_diagonal_mul]
   refine Matrix.IsSymm.ext fun a b ↦ ?_
-  rcases eq_or_ne a b with rfl | hab
-  · rfl
-  set Z := ∑ y, exp (-(β * U y))
-  have hZ (x : S) : 0 ≤ exp (-(β * U x)) / Z :=
+  have hZ (x : S) : 0 ≤ exp (-(β * U x)) / ∑ y, exp (-(β * U y)) :=
     div_nonneg (exp_pos _).le (sum_nonneg fun _ _ ↦ (exp_pos _).le)
-  have hflux (x y : S) (h : x ≠ y) : exp (-(β * U x)) / Z * metropolisMatrix q U β x y =
-      Z⁻¹ * (q x y * exp (-(β * max (U x) (U y)))) := by
-    rw [div_eq_inv_mul, mul_assoc, exp_neg_mul_mul_metropolisMatrix U β h]
   simp only [Matrix.diagonal_mul, toMatrix_acceptRejectKernel_apply, gibbs_singleton,
     ENNReal.toNNReal_ofReal]
-  rw [← Real.toNNReal_mul (hZ b), ← Real.toNNReal_mul (hZ a), hflux b a hab.symm, hflux a b hab,
-    hqs, max_comm]
+  rw [← Real.toNNReal_mul (hZ b), ← Real.toNNReal_mul (hZ a), div_mul_eq_mul_div,
+    exp_neg_mul_mul_metropolisMatrix_comm U β hqs b a, div_mul_eq_mul_div]
 
 /-- For a symmetric proposal, the Gibbs law `π_β` is invariant under the Metropolis kernel
 whenever that kernel is Markov, for instance by `TauCeti.isMarkovKernel_metropolis`. -/
