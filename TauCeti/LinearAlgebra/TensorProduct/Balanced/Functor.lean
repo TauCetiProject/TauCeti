@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 
 /-!
@@ -222,6 +223,17 @@ theorem functor_map_app {M M' : ModuleCat.{v} Aᵐᵒᵖ} (f : M ⟶ M') (N : Mo
 /-- The balanced tensor product with a fixed right module is additive in the left module. -/
 instance (M : ModuleCat.{v} Aᵐᵒᵖ) : ((functor R A).obj M).Additive where
   map_add {N N' g₁ g₂} := tensorHom_add_right (N := N) (N' := N') R (𝟙 M) g₁ g₂
+
+open scoped ModuleCat.Algebra in
+/-- The balanced tensor product with a fixed right module is `R`-linear in the left module, for
+the `R`-linear structure of `ModuleCat A` given by the `R`-algebra structure of `A`. -/
+instance (M : ModuleCat.{v} Aᵐᵒᵖ) : ((functor R A).obj M).Linear R where
+  map_smul {N N'} g r := by
+    refine tensorObj_hom_ext R fun m n ↦ ?_
+    -- Both sides are `r • (m ⊗ g n)`: the `R`-actions on `N'` and on morphisms of `ModuleCat A`
+    -- and `ModuleCat R` are all the action through `algebraMap R A`.
+    exact ((tensorHom_tmul R (𝟙 M) (r • g) m n).trans (tmul_smul R A r (𝟙 M m) (g n))).trans
+      (congrArg (r • ·) (tensorHom_tmul R (𝟙 M) g m n).symm)
 
 /-- The balanced tensor product is additive in the right module. -/
 instance : (functor.{v} R A).Additive where

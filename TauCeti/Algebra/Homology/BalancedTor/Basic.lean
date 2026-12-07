@@ -97,6 +97,12 @@ instance (n : ℕ) : (BalancedTor.{v} R A n).Additive :=
 instance (n : ℕ) (M : ModuleCat.{v} Aᵐᵒᵖ) : ((BalancedTor R A n).obj M).Additive :=
   inferInstanceAs (((BalancedTensorProduct.functor.{v} R A).leftDerivedLeft n).obj M).Additive
 
+open scoped ModuleCat.Algebra in
+/-- For a fixed right module, `BalancedTor` is `R`-linear in the left module. -/
+instance (n : ℕ) (M : ModuleCat.{v} Aᵐᵒᵖ) : ((BalancedTor R A n).obj M).Linear R :=
+  inferInstanceAs
+    (Functor.Linear R (((BalancedTensorProduct.functor.{v} R A).leftDerivedLeft n).obj M))
+
 /-- The canonical comparison from degree-zero `BalancedTor` to the balanced tensor product. -/
 def fromBalancedTorZero : BalancedTor.{v} R A 0 ⟶ BalancedTensorProduct.functor R A where
   app M := ((BalancedTensorProduct.functor R A).obj M).fromLeftDerivedZero
