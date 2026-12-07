@@ -23,6 +23,7 @@ points of
 This file proves that they are sequentially compact up to breaking. Every sequence of such points
 has a subsequence converging, after time shifts, to a *broken trajectory*: a chain of critical
 points `x 0, x 1, …, x k` with `x 0 ∈ C` and `x k ∈ D`, along which `f` strictly decreases,
+where `x 0` and `x k` are the limits of the backward and forward endpoints of the subsequence,
 together with points `z i` on trajectories from `x i` to `x (i + 1)`, which are the limits of the
 points of the orbits of the subsequence at times `s i`. The time shifts are ordered, `s i' - s i`
 tending to `+∞` whenever `i < i'`, so the components appear in order and move apart.
@@ -54,7 +55,7 @@ In the namespace `TauCeti.IsBottAdaptedPseudoGradient`:
 
 * `exists_subseq_tendsto_broken_of_tendsto_mem_stableSet`: a sequence of `W^s(D)` converging to a
   point of `W^s(b)` converges, after time shifts tending to `+∞`, to a broken trajectory from `b`
-  to `D`.
+  to the limit of its forward endpoints in `D`.
 * `exists_subseq_tendsto_broken`: sequential compactness of the trajectories from `C` to `D`, with
   broken limits and ordered time shifts.
 * `exists_subseq_tendsto_of_forall_notMem_Ioo`: without critical values between the levels of `C`
@@ -92,12 +93,15 @@ subsequence of `v` converges, after time shifts tending to `+∞`, to a trajecto
 chain of critical points `b = x 0, x 1, …, x k ∈ D` along which `f` strictly decreases. The
 component from `x i` to `x (i + 1)` passes through the point `z i`, which is the limit of the
 points of the orbits of the subsequence at the times `s i`. The time shifts are ordered:
-`s i' - s i` tends to `+∞` whenever `i < i'`. When `b ∈ D` the chain is the single point `b`. -/
+`s i' - s i` tends to `+∞` whenever `i < i'`. The last point `x k` is the limit of the forward
+endpoints of the subsequence; when the forward endpoints of `v` converge to `b`, the chain is the
+single point `b`. -/
 theorem exists_subseq_tendsto_broken_of_tendsto_mem_stableSet {D : Set M} (hD : IsClosed D)
     {b y : M} (hy : y ∈ hX.flow.stableSet b) {v : ℕ → M} (hv : Tendsto v atTop (𝓝 y))
     (hvD : ∀ j, v j ∈ ⋃ q ∈ D, hX.flow.stableSet q) :
     ∃ (k : ℕ) (x : Fin (k + 1) → M) (z : Fin k → M) (s : Fin k → ℕ → ℝ) (n : ℕ → ℕ),
       StrictMono n ∧ x 0 = b ∧ x (Fin.last k) ∈ D ∧
+      Tendsto (fun j ↦ hX.stableEndpoint (v (n j))) atTop (𝓝 (x (Fin.last k))) ∧
       (∀ i, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (x i) = 0) ∧ StrictAnti (fun i ↦ f (x i)) ∧
       (∀ i, z i ∈ hX.flow.unstableSet (x i.castSucc) ∩ hX.flow.stableSet (x i.succ)) ∧
       (∀ i, Tendsto (s i) atTop atTop) ∧
@@ -109,15 +113,13 @@ theorem exists_subseq_tendsto_broken_of_tendsto_mem_stableSet {D : Set M} (hD : 
   induction hm : (V.filter (· < f b)).card using Nat.strong_induction_on
     generalizing b y v with
   | _ m ih =>
-    by_cases hbD : b ∈ D
-    · exact ⟨0, fun _ ↦ b, Fin.elim0, Fin.elim0, id, strictMono_id, rfl, hbD,
+    -- If the forward endpoints of the `v j`, which lie in `D`, converge to `b`, nothing breaks.
+    by_cases hvb : Tendsto (fun j ↦ hX.stableEndpoint (v j)) atTop (𝓝 b)
+    · exact ⟨0, fun _ ↦ b, Fin.elim0, Fin.elim0, id, strictMono_id, rfl,
+        hD.mem_of_tendsto hvb (.of_forall fun j ↦ hX.mem_biUnion_stableSet_iff.1 (hvD j)), hvb,
         fun _ ↦ hX.mfderiv_eq_zero_of_mem_stableSet hy,
         fun i j hij ↦ (hij.ne (Subsingleton.elim (α := Fin 1) i j)).elim, fun i ↦ i.elim0,
         fun i ↦ i.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0⟩
-    -- The forward endpoints of the `v j` lie in `D`, so they do not converge to `b`.
-    have hvb : ¬ Tendsto (fun j ↦ hX.stableEndpoint (v j)) atTop (𝓝 b) := fun h ↦
-      (h.eventually (hD.isOpen_compl.mem_nhds hbD)).exists.elim fun j hj ↦
-        hj (hX.mem_biUnion_stableSet_iff.1 (hvD j))
     obtain ⟨w, hwU, hwb, n₁, t, hn₁, ht, hlim⟩ :=
       hX.exists_tendsto_mem_unstableSet_of_tendsto_mem_stableSet hy hv hvb
     have hwb' : w ∈ hX.flow.stableSet (hX.stableEndpoint w) :=
@@ -130,12 +132,13 @@ theorem exists_subseq_tendsto_broken_of_tendsto_mem_stableSet {D : Set M} (hD : 
     have hcard : (V.filter (· < f (hX.stableEndpoint w))).card < m :=
       hm ▸ Finset.card_lt_card ((Finset.ssubset_iff_of_subset (by grind)).2
         ⟨f (hX.stableEndpoint w), by simp [hV, hlt], by simp⟩)
-    obtain ⟨k, x, z, s, n, hn, hx0, hxk, hxc, hxf, hz, hs, hss, hzlim⟩ :=
+    obtain ⟨k, x, z, s, n, hn, hx0, hxk, hend, hxc, hxf, hz, hs, hss, hzlim⟩ :=
       ih _ hcard hwb' hlim (fun j ↦ by simpa [hX.mem_biUnion_stableSet_iff] using hvD (n₁ j)) rfl
     have hT : Tendsto (fun j ↦ t (n j)) atTop atTop := ht.comp hn.tendsto_atTop
     refine ⟨k + 1, Fin.cons b x, Fin.cons w z,
       Fin.cons (fun j ↦ t (n j)) (fun i j ↦ s i j + t (n j)), n₁ ∘ n,
       hn₁.comp hn, rfl, by rwa [← Fin.succ_last, Fin.cons_succ],
+      by simpa [← Fin.succ_last, Fin.cons_succ] using hend,
       Fin.forall_fin_succ.2 ⟨hX.mfderiv_eq_zero_of_mem_stableSet hy, hxc⟩,
       ?_, Fin.forall_fin_succ.2 ⟨?_, fun i ↦ ?_⟩,
       Fin.forall_fin_succ.2 ⟨hT, fun i ↦ (hs i).atTop_add_atTop hT⟩, ?_,
@@ -161,7 +164,7 @@ converges, after time shifts, to a trajectory broken along a chain of critical p
 from `x i` to `x (i + 1)` passes through the point `z i`, which is the limit of the points of the
 orbits of the subsequence at the times `s i`, and the time shifts are ordered: `s i' - s i` tends
 to `+∞` whenever `i < i'`. The starting point `x 0` is the limit of the backward endpoints of the
-subsequence.
+subsequence, and the last point `x k` is the limit of its forward endpoints.
 
 Consecutive components are glued at a single critical point `x (i + 1)`: the limit is a point of an
 iterated fibre product of trajectory spaces over the intermediate critical sets. -/
@@ -170,6 +173,8 @@ theorem exists_subseq_tendsto_broken {C D : Set M} (hC : IsClosed C) (hD : IsClo
     (hu : ∀ j, u j ∈ (⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q) :
     ∃ (k : ℕ) (x : Fin (k + 1) → M) (z : Fin k → M) (s : Fin k → ℕ → ℝ) (n : ℕ → ℕ),
       StrictMono n ∧ x 0 ∈ C ∧ x (Fin.last k) ∈ D ∧
+      Tendsto (fun j ↦ hX.unstableEndpoint (u (n j))) atTop (𝓝 (x 0)) ∧
+      Tendsto (fun j ↦ hX.stableEndpoint (u (n j))) atTop (𝓝 (x (Fin.last k))) ∧
       (∀ i, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (x i) = 0) ∧ StrictAnti (fun i ↦ f (x i)) ∧
       (∀ i, z i ∈ hX.flow.unstableSet (x i.castSucc) ∩ hX.flow.stableSet (x i.succ)) ∧
       (∀ i i', i < i' → Tendsto (fun j ↦ s i' j - s i j) atTop atTop) ∧
@@ -192,12 +197,13 @@ theorem exists_subseq_tendsto_broken {C D : Set M} (hC : IsClosed C) (hD : IsClo
     refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg)
       (fun j ↦ (dist_triangle _ _ _).trans (add_le_add_left (hτ j).le _)) ?_)
     simpa using tendsto_one_div_add_atTop_nhds_zero_nat.add (tendsto_iff_dist_tendsto_zero.1 hpσ)
-  obtain ⟨k, x, z, s, n, hn, hx0, hxk, hxc, hxf, hz, -, hss, hzlim⟩ :=
+  obtain ⟨k, x, z, s, n, hn, hx0, hxk, hend, hxc, hxf, hz, -, hss, hzlim⟩ :=
     hX.exists_subseq_tendsto_broken_of_tendsto_mem_stableSet hD
       (Flow.self_mem_stableSet_iff.2 (hX.flow_apply_of_mfderiv_eq_zero hp)) hw
       fun j ↦ by simpa [hX.mem_biUnion_stableSet_iff] using (hu (σ j)).2
-  refine ⟨k, x, z, fun i j ↦ s i j + τ (n j), σ ∘ n, hσ.comp hn, hx0 ▸ hpC, hxk, hxc, hxf, hz,
-    fun i i' hii' ↦ ?_, fun i ↦ ?_⟩
+  refine ⟨k, x, z, fun i j ↦ s i j + τ (n j), σ ∘ n, hσ.comp hn, hx0 ▸ hpC, hxk,
+    hx0 ▸ hpσ.comp hn.tendsto_atTop, by simpa using hend, hxc, hxf, hz, fun i i' hii' ↦ ?_,
+    fun i ↦ ?_⟩
   · simpa only [add_sub_add_right_eq_sub] using hss i i' hii'
   · simpa only [comp_apply, Flow.map_add] using hzlim i
 
@@ -214,7 +220,7 @@ theorem exists_subseq_tendsto_of_forall_notMem_Ioo {C D : Set M} {c d : ℝ} (hC
     ∃ z ∈ (⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q,
       ∃ (s : ℕ → ℝ) (n : ℕ → ℕ), StrictMono n ∧
         Tendsto (fun j ↦ hX.flow (s j) (u (n j))) atTop (𝓝 z) := by
-  obtain ⟨k, x, z, s, n, hn, hx0, hxk, hxc, hxf, hz, -, hzlim⟩ :=
+  obtain ⟨k, x, z, s, n, hn, hx0, hxk, -, -, hxc, hxf, hz, -, hzlim⟩ :=
     hX.exists_subseq_tendsto_broken hC hD u hu
   -- The chain has exactly one component: it cannot be a single point, since `d < c`, and an
   -- intermediate critical point would lie strictly between the levels `d` and `c`.
