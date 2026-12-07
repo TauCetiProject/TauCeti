@@ -24,8 +24,8 @@ as the discrete subgroups of finite covolume.
 The fundamental domain comes from the general construction
 `MeasureTheory.Measure.exists_isFundamentalDomain_of_properlyDiscontinuousSMul`. Its hypothesis,
 that the points with nontrivial stabilizer are null, holds because a discrete subgroup is
-countable and each of its nontrivial elements fixes a null set of points
-(`TauCeti.UpperHalfSpace.volume_fixedBy_psl_eq_zero`).
+countable (`TauCeti.UpperHalfSpace.countable_of_discrete`) and each of its nontrivial elements
+fixes a null set of points (`TauCeti.UpperHalfSpace.volume_fixedBy_psl_eq_zero`).
 Unlike in the upper half-plane, this set need not be countable: an elliptic element fixes a whole
 geodesic.
 
@@ -36,9 +36,16 @@ the rational ratio of the covolumes of commensurable groups from
 `Subgroup.Commensurable.relIndex_mul_covolume_eq`; they apply directly to discrete subgroups of
 `PSL(2, ℂ)` acting on `ℍ³`, through the instances of this file.
 
+The file follows its `PSL(2, ℝ)` counterpart for Fuchsian groups acting on the upper
+half-plane, `TauCeti/Analysis/Complex/Fuchsian/Covolume.lean`, declaration by declaration:
+`Subgroup.IsCofinite`,
+`Subgroup.isCofinite_iff_covolume_ne_top`, `Subgroup.isCofinite_conjAct_smul_iff`,
+`Subgroup.isCofinite_iff_isCofinite_and_finiteIndex`, `Subgroup.IsCofinite.volume_ne_top`,
+`Subgroup.volume_compl_freeLocus`, `Subgroup.exists_isFundamentalDomain` and
+`Subgroup.covolume_pos` there are the templates of the corresponding declarations here.
+
 ## Main declarations
 
-* `TauCeti.UpperHalfSpace.countable_of_discrete`: a discrete subgroup of `PSL(2, ℂ)` is countable.
 * `TauCeti.UpperHalfSpace.volume_compl_freeLocus`: the points of `ℍ³` with nontrivial stabilizer
   in a countable `Γ` form a null set.
 * `TauCeti.UpperHalfSpace.exists_isFundamentalDomain`,
@@ -46,6 +53,7 @@ the rational ratio of the covolumes of commensurable groups from
   fundamental domain whose translates are pairwise disjoint.
 * `TauCeti.UpperHalfSpace.covolume_pos`: a discrete `Γ` has positive covolume.
 * `Subgroup.IsCofiniteKleinian`: a discrete subgroup of `PSL(2, ℂ)` of finite covolume.
+* `Subgroup.IsCofiniteKleinian.covolume_pos`: a cofinite Kleinian group has positive covolume.
 * `Subgroup.isCofiniteKleinian_iff_covolume_ne_top`,
   `MeasureTheory.IsFundamentalDomain.isCofiniteKleinian_of_volume_ne_top`,
   `Subgroup.IsCofiniteKleinian.volume_ne_top`: a discrete subgroup is cofinite exactly when its
@@ -74,11 +82,6 @@ open scoped MatrixGroups Pointwise ENNReal
 namespace TauCeti.UpperHalfSpace
 
 variable (Γ : Subgroup PSL(2, ℂ))
-
-/-- A discrete subgroup of `PSL(2, ℂ)` is countable, since it acts properly discontinuously on
-the σ-compact space `ℍ³`. -/
-instance countable_of_discrete [DiscreteTopology Γ] : Countable Γ :=
-  countable_of_properlyDiscontinuousSMul Γ (T := UpperHalfSpace ℂ)
 
 /-- For a countable subgroup of `PSL(2, ℂ)`, the points of `ℍ³` with nontrivial stabilizer form a
 null set: they are covered by the countably many null fixed sets of the nontrivial elements. -/
@@ -162,6 +165,12 @@ theorem IsCofiniteKleinian.volume_ne_top (hΓ : Γ.IsCofiniteKleinian) {s : Set 
   have := hΓ.discreteTopology
   rw [← hs.covolume_eq_volume]
   exact hΓ.covolume_ne_top
+
+/-- A cofinite Kleinian group has positive covolume. -/
+theorem IsCofiniteKleinian.covolume_pos (hΓ : Γ.IsCofiniteKleinian) :
+    0 < covolume Γ (UpperHalfSpace ℂ) :=
+  have := hΓ.discreteTopology
+  TauCeti.UpperHalfSpace.covolume_pos Γ
 
 /-- **Cofiniteness and finite index**: a subgroup `Δ` of a discrete subgroup `Γ ≤ PSL(2, ℂ)` is a
 cofinite Kleinian group exactly when `Γ` is one and `Δ` has finite index in `Γ`. -/

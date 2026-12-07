@@ -103,10 +103,7 @@ private theorem mem_sphere_of_smul_eq {A : SL(2, ℂ)} (hc : A 1 0 ≠ 0) {p : U
     (hp : A • p = p) :
     (p : WithLp 2 (ℂ × ℝ)) ∈
       Metric.sphere (WithLp.toLp 2 (-(A 1 1 / A 1 0), (0 : ℝ))) ‖A 1 0‖⁻¹ := by
-  have hd : denom A p = 1 := by
-    have hh := congrArg height hp
-    rw [height_smul, div_eq_iff (denom_ne_zero A p)] at hh
-    exact mul_left_cancel₀ (height_pos p).ne' (by linarith)
+  have hd := denom_eq_one_of_smul_eq hp
   rw [denom_def] at hd
   rw [mem_sphere_iff_norm, ← sq_eq_sq₀ (norm_nonneg _) (by positivity),
     WithLp.prod_norm_sq_eq_of_L2]
