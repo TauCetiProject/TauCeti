@@ -91,26 +91,43 @@ private theorem ghostComponent_toWittVectorFun (h : powers p ≤ S) (x : BigWitt
   rw [_root_.WittVector.ghostComponent_apply, aeval_wittPolynomial, ghostMap_apply,
     ghostPolynomial_eq_sum, Nat.divisors_prime_pow hp.out, Finset.sum_map]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [Embedding.coeFn_mk, Nat.pow_div (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)) hp.out.pos,
-    Nat.cast_pow, toWittVectorFun, _root_.WittVector.coeff_mk]
+  simp [Nat.pow_div (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)) hp.out.pos, toWittVectorFun]
 
--- A ring operation is preserved because it is preserved over an integral polynomial ring, where
--- the `p`-typical ghost map is injective, and the polynomial counit specializes it.
+-- Two constructions of `p`-typical Witt vectors that are natural in the coefficient ring agree
+-- once their ghost components agree over an integral polynomial ring, where the `p`-typical ghost
+-- map is injective: the polynomial counit lifts every input and specializes the equality.
+private theorem eq_of_ghostComponent_eq_of_counit {D : (B : Type u) → [CommRing B] → Type*}
+    {A : Type u} [CommRing A] (lift : D (MvPolynomial A ℤ) → D A) (hlift : Surjective lift)
+    (f g : ∀ {B : Type u} [CommRing B], D B → _root_.WittVector p B)
+    (hf : ∀ d : D (MvPolynomial A ℤ), f (lift d) = _root_.WittVector.map (counit A) (f d))
+    (hg : ∀ d : D (MvPolynomial A ℤ), g (lift d) = _root_.WittVector.map (counit A) (g d))
+    (hghost : ∀ (d : D (MvPolynomial A ℤ)) (n : ℕ),
+      _root_.WittVector.ghostComponent n (f d) = _root_.WittVector.ghostComponent n (g d))
+    (x : D A) : f x = g x := by
+  obtain ⟨d, rfl⟩ := hlift x
+  rw [hf, hg]
+  exact congrArg _ (WittVector.ghostMap_injective (natCast_mem_nonZeroDivisors hp.out.ne_zero)
+    (funext (hghost d)))
+
+-- A ring operation is preserved because it commutes with the ghost components, which turn the
+-- `p`-typical coordinates into big ghost components.
 private theorem toWittVectorFun_map₂ {A : Type u} [CommRing A] (h : powers p ≤ S)
     (op : ∀ {B : Type u} [CommRing B], B → B → B)
     (hop : ∀ {B C : Type u} [CommRing B] [CommRing C] (f : B →+* C) (x y : B),
       f (op x y) = op (f x) (f y))
     (x y : BigWittVector S A) :
     toWittVectorFun (p := p) (op x y) = op (toWittVectorFun x) (toWittVectorFun y) := by
-  obtain ⟨x, rfl⟩ := map_surjective (counit A) (counit_surjective A) x
-  obtain ⟨y, rfl⟩ := map_surjective (counit A) (counit_surjective A) y
-  rw [← hop, toWittVectorFun_map, toWittVectorFun_map, toWittVectorFun_map, ← hop]
-  refine congrArg _ (WittVector.ghostMap_injective (natCast_mem_nonZeroDivisors hp.out.ne_zero) ?_)
-  funext n
-  rw [_root_.WittVector.ghostMap_apply, _root_.WittVector.ghostMap_apply,
-    ghostComponent_toWittVectorFun h, hop (_root_.WittVector.ghostComponent n),
+  have hmap := map_surjective (counit A) (counit_surjective A) (S := S)
+  refine eq_of_ghostComponent_eq_of_counit (D := fun B _ ↦ BigWittVector S B × BigWittVector S B)
+    (Prod.map (map (counit A)) (map (counit A))) (hmap.prodMap hmap)
+    (fun d ↦ toWittVectorFun (p := p) (op d.1 d.2))
+    (fun d ↦ op (toWittVectorFun (p := p) d.1) (toWittVectorFun d.2))
+    (fun d ↦ by rw [Prod.map_fst, Prod.map_snd, ← hop, toWittVectorFun_map])
+    (fun d ↦ by rw [Prod.map_fst, Prod.map_snd, toWittVectorFun_map, toWittVectorFun_map, hop])
+    (fun d n ↦ ?_) (x, y)
+  rw [hop (_root_.WittVector.ghostComponent n), ghostComponent_toWittVectorFun h,
     ghostComponent_toWittVectorFun h, ghostComponent_toWittVectorFun h]
-  exact (congrFun (hop ghostMap x y) _).trans
+  exact (congrFun (hop ghostMap d.1 d.2) _).trans
     (hop (Pi.evalRingHom (fun _ : S ↦ MvPolynomial A ℤ) ⟨p ^ n, h (pow_mem_powers p n)⟩) _ _)
 
 /-- For a truncation set `S` containing the powers of the prime `p`, the ring homomorphism
@@ -169,27 +186,19 @@ theorem toWittVector_verschiebung (h : powers p ≤ S) (x : BigWittVector (S / p
     toWittVector h (verschiebung p x) =
       _root_.WittVector.verschiebung (toWittVector (powers_le_div h) x) := by
   ext i
-  rcases i with _ | i
-  · rw [coeff_toWittVector, pow_zero, _root_.WittVector.verschiebung_coeff_zero,
-      coeff_verschiebung_of_not_dvd p x hp.out.not_dvd_one]
-  · rw [coeff_toWittVector, pow_succ', coeff_verschiebung_mul,
-      _root_.WittVector.verschiebung_coeff_succ, coeff_toWittVector]
+  rcases i with _ | i <;> simp [pow_succ', hp.out.not_dvd_one]
 
 /-- The big Frobenius `F_p` corresponds to the `p`-typical Frobenius. -/
 @[simp]
 theorem toWittVector_frobenius (h : powers p ≤ S) (x : BigWittVector S R) :
     toWittVector (powers_le_div h) (frobenius p x) =
       _root_.WittVector.frobenius (toWittVector h x) := by
-  -- Both sides are natural in `R`, so it suffices to compare ghost components over an integral
-  -- polynomial ring, where the `p`-typical ghost map is injective.
-  obtain ⟨x, rfl⟩ := map_surjective (counit R) (counit_surjective R) x
-  rw [frobenius_map, toWittVector_map, toWittVector_map, ← WittVector.map_frobenius]
-  refine congrArg _ (WittVector.ghostMap_injective (natCast_mem_nonZeroDivisors hp.out.ne_zero) ?_)
-  funext n
-  rw [_root_.WittVector.ghostMap_apply, _root_.WittVector.ghostMap_apply,
-    ghostComponent_toWittVector, ghostMap_frobenius, _root_.WittVector.ghostComponent_frobenius,
-    ghostComponent_toWittVector]
-  simp only [ghostMap_apply, pow_succ']
+  refine eq_of_ghostComponent_eq_of_counit (D := fun B _ ↦ BigWittVector S B) (map (counit R))
+    (map_surjective (counit R) (counit_surjective R))
+    (fun x ↦ toWittVector (powers_le_div h) (frobenius p x))
+    (fun x ↦ _root_.WittVector.frobenius (toWittVector h x))
+    (fun x ↦ by rw [frobenius_map, toWittVector_map]) (fun x ↦ by simp) (fun x n ↦ ?_) x
+  simp [_root_.WittVector.ghostComponent_frobenius, pow_succ']
 
 variable (p R) in
 /-- The big Witt vectors indexed by the powers of a prime `p` are the `p`-typical Witt vectors:
@@ -371,32 +380,28 @@ theorem toTruncatedWittVector_verschiebung (h : divisors (p ^ (a + 1)) ≤ S)
       TruncatedWittVector.verschiebung (a + 1)
         (toTruncatedWittVector a (divisors_pow_le_div hp.out.ne_zero h) x) := by
   ext i
-  induction i using Fin.cases with
-  | zero =>
-    rw [coeff_toTruncatedWittVector, Fin.val_zero, pow_zero,
-      TruncatedWittVector.verschiebung_coeff_zero,
-      coeff_verschiebung_of_not_dvd p x hp.out.not_dvd_one]
-  | succ i =>
-    rw [coeff_toTruncatedWittVector, Fin.val_succ, pow_succ', coeff_verschiebung_mul,
-      TruncatedWittVector.verschiebung_coeff_succ, coeff_toTruncatedWittVector]
+  induction i using Fin.cases <;> simp [Fin.val_succ, pow_succ', hp.out.not_dvd_one]
 
 /-- The big Frobenius `F_p` corresponds to the length-reducing truncated Frobenius. -/
 @[simp]
 theorem toTruncatedWittVector_frobenius (h : divisors (p ^ (a + 1)) ≤ S) (x : BigWittVector S R) :
     toTruncatedWittVector a (divisors_pow_le_div hp.out.ne_zero h) (frobenius p x) =
       TruncatedWittVector.frobenius (a + 1) (toTruncatedWittVector (a + 1) h x) := by
-  -- Both sides are natural in `R`, so it suffices to compare ghost components over an integral
-  -- polynomial ring, where the truncated ghost components are injective.
-  obtain ⟨x, rfl⟩ := map_surjective (counit R) (counit_surjective R) x
-  rw [frobenius_map, toTruncatedWittVector_map, toTruncatedWittVector_map,
-    ← TruncatedWittVector.map_frobenius]
-  refine congrArg _
-    (TruncatedWittVector.ghostComponents_injective (natCast_mem_nonZeroDivisors hp.out.ne_zero) ?_)
-  funext i
-  dsimp only
-  rw [ghostComponent_toTruncatedWittVector, ghostMap_frobenius,
-    TruncatedWittVector.ghostComponent_frobenius, ghostComponent_toTruncatedWittVector]
-  simp only [ghostMap_apply, Fin.val_succ, pow_succ']
+  -- Lift the restriction of `x` to `Div(p ^ (a + 1))` to the powers of `p` and use
+  -- `toWittVector_frobenius` there; Frobenius commutes with restriction.
+  have hTP := divisors_pow_le_powers p (a + 1)
+  obtain ⟨z, hz⟩ : ∃ z : BigWittVector (powers p) R, restrict hTP z = restrict h x :=
+    ⟨_, restrict_mk'_coeff hTP _⟩
+  have hx : toTruncatedWittVector (a + 1) h x =
+      _root_.WittVector.truncate (a + 2) (toWittVector le_rfl z) :=
+    toTruncatedWittVectorFun_eq_truncate h hz
+  have hres {T : TruncationSet} (hT : divisors (p ^ (a + 1)) ≤ T) (y : BigWittVector T R) :
+      toTruncatedWittVector a (divisors_pow_le_div hp.out.ne_zero hT) (frobenius p y) =
+        toTruncatedWittVector a (divisors_pow_le_div hp.out.ne_zero le_rfl)
+          (frobenius p (restrict hT y)) := by
+    rw [frobenius_restrict, toTruncatedWittVector_restrict]
+  rw [hres h, ← hz, ← hres hTP, hx, TruncatedWittVector.frobenius_wittVector_truncate,
+    ← toWittVector_frobenius, truncate_toWittVector]
 
 /-- The big Witt vectors indexed by the divisors of `p ^ a` are the truncated `p`-typical Witt
 vectors of length `a + 1`: the ring isomorphism `W_{Div(p ^ a)}(R) ≃+* W_{a+1}(R)` sending the
