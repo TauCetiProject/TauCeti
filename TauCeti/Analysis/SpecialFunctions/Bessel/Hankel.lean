@@ -23,6 +23,8 @@ solve Bessel's equation `z² w′′ + z w′ + (z² − ν²) w = 0` (DLMF 10.2
 
 ## Main results
 
+* `Complex.hankelH1_add_hankelH2`, `Complex.hankelH1_sub_hankelH2`: recover `J_ν` and `Y_ν`
+  from the Hankel functions (DLMF 10.4.4).
 * `Complex.hasDerivAt_hankelH1`, `Complex.hasDerivAt_hankelH2`, `Complex.hasDerivAt_hankelH1'`,
   `Complex.hasDerivAt_hankelH2'`: the derivatives (DLMF 10.6.2).
 * `Complex.analyticOnNhd_hankelH1`, `Complex.analyticOnNhd_hankelH2`: holomorphy on the slit plane.
@@ -68,6 +70,20 @@ theorem hankelH1_def (ν z : ℂ) : hankelH1 ν z = besselJ ν z + I * besselY �
 
 /-- The defining formula `H⁽²⁾_ν(z) = J_ν(z) − i Y_ν(z)` (DLMF 10.4.3). -/
 theorem hankelH2_def (ν z : ℂ) : hankelH2 ν z = besselJ ν z - I * besselY ν z := (rfl)
+
+/-- The sum of the Hankel functions is `2 J_ν(z)` (DLMF 10.4.4). -/
+@[simp]
+theorem hankelH1_add_hankelH2 (ν z : ℂ) :
+    hankelH1 ν z + hankelH2 ν z = 2 * besselJ ν z := by
+  rw [hankelH1_def, hankelH2_def]
+  ring
+
+/-- The difference of the Hankel functions is `2 i Y_ν(z)` (DLMF 10.4.4). -/
+@[simp]
+theorem hankelH1_sub_hankelH2 (ν z : ℂ) :
+    hankelH1 ν z - hankelH2 ν z = 2 * I * besselY ν z := by
+  rw [hankelH1_def, hankelH2_def]
+  ring
 
 /-- `H⁽¹⁾_ν` is holomorphic on the slit plane, for every order `ν`. -/
 theorem analyticOnNhd_hankelH1 (ν : ℂ) : AnalyticOnNhd ℂ (hankelH1 ν) slitPlane := by
