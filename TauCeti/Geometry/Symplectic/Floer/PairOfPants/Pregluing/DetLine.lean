@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.JetOperator.DetLine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.DetLine
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing
+import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.Index
 import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Kernel
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
@@ -648,7 +649,8 @@ noncomputable def preglueEndDetLineEquiv (ω : SymplecticForm V) {H : Puncture �
     revert hQ h
     rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def, ← hker]
     exact fun hQ h ↦
-      (bijective_endGluingKerMap_iff_bijective_projKerOfRightInverse_endPreglue q R hQ hQ').2 h
+      (ConformalBandChart.bijective_endGluingKerMap_iff_bijective_projKerOfRightInverse_endPreglue
+        (positiveEndBandChart q) R hQ hQ').2 h
   (TensorProduct.congr
       (LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
         (floerConformalSobolevOperator_def (U := thricePuncturedSphereReal)
