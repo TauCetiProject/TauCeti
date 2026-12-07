@@ -389,6 +389,24 @@ theorem k3EnriquesEigenEquiv_symm_apply
       ((2 : ℚ)⁻¹ • (x.2.1 + x.2.2), x.1, (2 : ℚ)⁻¹ • (x.2.1 - x.2.2)) :=
   (rfl)
 
+/-- The two eigencomponents of a vector add up to the vector. -/
+theorem k3EnriquesInvariantMap_add_k3EnriquesAntiInvariantMap_k3EnriquesEigenEquiv_symm
+    (x : (Fin 2 → ℚ) × (((Fin 2 → ℚ) × (Fin 8 → ℚ)) × ((Fin 2 → ℚ) × (Fin 8 → ℚ)))) :
+    k3EnriquesInvariantMap (k3EnriquesEigenEquiv.symm x).1 +
+      k3EnriquesAntiInvariantMap (k3EnriquesEigenEquiv.symm x).2 = x := by
+  rw [← k3EnriquesEigenEquiv_eq_add, LinearEquiv.apply_symm_apply]
+
+/-- The inverse splitting sends an invariant vector `(0, m, m)` to `(m, 0)`. -/
+theorem k3EnriquesEigenEquiv_symm_k3EnriquesInvariantMap (m : (Fin 2 → ℚ) × (Fin 8 → ℚ)) :
+    k3EnriquesEigenEquiv.symm (k3EnriquesInvariantMap m) = (m, 0) := by
+  rw [LinearEquiv.symm_apply_eq, k3EnriquesEigenEquiv_eq_add, map_zero, add_zero]
+
+/-- The inverse splitting sends an anti-invariant vector `(u, m, -m)` to `(0, (u, m))`. -/
+theorem k3EnriquesEigenEquiv_symm_k3EnriquesAntiInvariantMap
+    (t : (Fin 2 → ℚ) × ((Fin 2 → ℚ) × (Fin 8 → ℚ))) :
+    k3EnriquesEigenEquiv.symm (k3EnriquesAntiInvariantMap t) = (0, t) := by
+  rw [LinearEquiv.symm_apply_eq, k3EnriquesEigenEquiv_eq_add, map_zero, zero_add]
+
 /-- The invariant projection is `(1 + ι) / 2`. -/
 theorem two_smul_k3EnriquesInvariantMap_k3EnriquesEigenEquiv_symm
     (x : (Fin 2 → ℚ) × (((Fin 2 → ℚ) × (Fin 8 → ℚ)) × ((Fin 2 → ℚ) × (Fin 8 → ℚ)))) :
