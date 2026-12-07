@@ -11,8 +11,9 @@ public import TauCeti.Geometry.Manifold.Diffeomorph.Family
 /-!
 # Diffeotopies along paths in smooth families of diffeomorphisms
 
-Let `f p : M ≃ₘ^n⟮J, J⟯ M`, `p ∈ P`, be a family of `C^n` diffeomorphisms, `1 ≤ n`, which is
-jointly `C^n` in `(p, x)`, over a boundaryless parameter manifold `P`, and let `γ : [0, 1] → P` be
+Let `f p : M ≃ₘ^n⟮J, J⟯ M`, `p ∈ P`, be a family of `C^n` diffeomorphisms, `1 ≤ n`, of a
+boundaryless manifold `M`, which is jointly `C^n` in `(p, x)`, over a boundaryless parameter
+manifold `P` (both modelled on complete spaces), and let `γ : [0, 1] → P` be
 a `C^n` path starting at a parameter where `f` is the identity. Then the motion
 `(t, x) ↦ f (γ t) x` is a diffeotopy of `M` (`TauCeti.Diffeotopy.exists_apply_eq_of_contMDiff`).
 
@@ -49,7 +50,8 @@ variable {E H M E' H' P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Com
   {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace P] [ChartedSpace H' P] {n : ℕ∞ω}
   [IsManifold I' n P] [IsManifold J n M] [BoundarylessManifold I' P] [BoundarylessManifold J M]
 
-/-- **A path in a smooth family of diffeomorphisms is a diffeotopy.** Let `f p`, `p ∈ P`, be
+/-- **A path in a smooth family of diffeomorphisms is a diffeotopy.** Let `M` and the parameter
+manifold `P` be boundaryless, modelled on complete spaces, and let `f p`, `p ∈ P`, be
 diffeomorphisms of `M` such that `(p, x) ↦ f p x` is `C^n`, `1 ≤ n`, and let `γ : [0, 1] → P` be a
 `C^n` path with `f (γ 0)` the identity. Then there is a `C^n` diffeotopy of `M` whose motion is
 `(t, x) ↦ f (γ t) x`. -/

@@ -135,7 +135,8 @@ theorem homotopyOperator_mpullback_symplecticForm_smul_section (θ : SmoothForm 
   funext x
   have key := mextDeriv_homotopyOperator_add_homotopyOperator_mextDeriv
     (β.isSmoothForm.of_le (by simp)) x
-  have h₀ : mextDeriv (homotopyOperator β.val) x = 0 := by rw [hβ₀, mextDeriv_zero]; rfl
+  have h₀ : mextDeriv (homotopyOperator β.val) x = 0 := by
+    rw [hβ₀, mextDeriv_zero, Pi.zero_apply]
   rw [h₀, zero_add (homotopyOperator _ x)] at key
   rw [key, ← SmoothForm.coe_mpullback (fun y ↦ (y, 1)) (contMDiff_id.prodMk contMDiff_const),
     ← SmoothForm.coe_mpullback (fun y ↦ (y, 0)) (contMDiff_id.prodMk contMDiff_const),
@@ -195,33 +196,12 @@ theorem mpullback_timeSlice_eq_of_symm_section_smul_eq_graph
     (hgraph : ∀ t x, (φ.symm ⟨_, hV t x⟩ : M × M) = (F (t, x), G (t, F (t, x))))
     (t : unitInterval) :
     SmoothForm.mpullback (G.timeSlice t) (G.timeSlice t).contMDiff σ = σ := by
-  -- Restrict the cylinder identity to time `t`: `(h_t ∘ f_t)^* σ - f_t^* σ = -d(t θ) = 0`.
-  have hslice (Φ : TauCeti.Diffeotopy I ∞ M) :
-      SmoothForm.mpullback (fun x : M ↦ (x, t)) (contMDiff_id.prodMk contMDiff_const)
-        (SmoothForm.mpullback Φ.cylinderMap Φ.contMDiff_cylinderMap σ) =
-      SmoothForm.mpullback (Φ.timeSlice t) (Φ.timeSlice t).contMDiff σ := by
-    rw [SmoothForm.mpullback_mpullback]
-    exact SmoothForm.mpullback_congr _ _
-      (funext fun x ↦ (Φ.cylinderMap_apply (x, t)).trans (Φ.timeSlice_apply t x).symm) σ
-  have hsec : SmoothForm.mpullback (fun x : M ↦ (x, t)) (contMDiff_id.prodMk contMDiff_const)
-      (SmoothForm.mpullback _ (CotangentBundle.contMDiff_cylinder_smul_section θ)
-        (CotangentBundle.symplecticForm I M)) = 0 := by
-    rw [SmoothForm.mpullback_mpullback]
-    refine (SmoothForm.mpullback_congr _ (SmoothForm.degreeOneEquiv ((t : ℝ) • θ)).contMDiff
-      (funext fun _ ↦ rfl) _).trans ?_
-    rw [CotangentBundle.mpullback_symplecticForm, map_smul,
-      (SmoothForm.isClosed_iff_mextDerivₗ_eq_zero θ).1 hθ, smul_zero, neg_zero]
-  have h := congrArg
-    (SmoothForm.mpullback (fun x : M ↦ (x, t)) (contMDiff_id.prodMk contMDiff_const))
-    (φ.mpullback_cylinderMap_trans_sub hφσ hV hgraph)
-  rw [map_sub, hslice, hslice, hsec, TauCeti.Diffeotopy.timeSlice_trans,
-    SmoothForm.mpullback_congr _ ((G.timeSlice t).contMDiff.comp (F.timeSlice t).contMDiff)
-      (Diffeomorph.coe_trans (F.timeSlice t) (G.timeSlice t)),
-    ← SmoothForm.mpullback_mpullback _ _ (F.timeSlice t).contMDiff (G.timeSlice t).contMDiff,
-    sub_eq_zero] at h
-  -- Pullback along the diffeomorphism `f_t` is injective.
-  have := congrArg (SmoothForm.mpullback (F.timeSlice t).symm (F.timeSlice t).symm.contMDiff) h
-  rwa [SmoothForm.mpullback_symm_mpullback, SmoothForm.mpullback_symm_mpullback] at this
+  -- At time `t`, the image of the graph of the closed form `t θ` is the graph of `h_t`.
+  refine (φ.mpullback_eq_iff_isClosed_of_symm_section_eq_graph hφσ (hV t) (f := F.timeSlice t)
+    fun x ↦ by rw [TauCeti.Diffeotopy.timeSlice_apply, TauCeti.Diffeotopy.timeSlice_apply,
+      hgraph t x]).2 ?_
+  rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, map_smul,
+    (SmoothForm.isClosed_iff_mextDerivₗ_eq_zero θ).1 hθ, smul_zero]
 
 /-- **The flux form of a path of graphs in the Weinstein chart.** Let `φ : U ≃ V` pull the
 canonical form `ω` of `T*M` back to `pr₂^* σ - pr₁^* σ` for a closed two-form `σ`, let `θ` be a
@@ -347,8 +327,7 @@ theorem eventually_exists_diffeotopy_symm_section_smul_eq_graph [FiniteDimension
       rw [Real.norm_eq_abs, abs_of_nonneg t.property.1]
       exact t.property.2
     rw [mem_ball_zero_iff] at hc
-    change (t : ℝ) * c ∈ Metric.ball (0 : ℝ) ε
-    rw [mem_ball_zero_iff, norm_mul]
+    rw [← SetLike.mem_coe, Opens.coe_mk, mem_ball_zero_iff, norm_mul]
     exact (mul_le_of_le_one_left (norm_nonneg c) ht).trans_lt hc
   let γ : unitInterval → B := fun t ↦ ⟨(t : ℝ) * c, hγ t⟩
   have hγs : ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ γ := (ContMDiff.subtypeVal_comp_iff B γ).1
