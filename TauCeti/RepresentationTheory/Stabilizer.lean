@@ -93,6 +93,8 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
   from the `U`-invariants to the `gUg⁻¹`-invariants. The forward and inverse actions on
   vectors are `ρ g` and `ρ g⁻¹`, as given by `Representation.invariantsConjLinearEquiv_apply`
   and `Representation.invariantsConjLinearEquiv_symm_apply`.
+* `Representation.invariantsTrivialEquiv`: the invariants of a trivial representation, restricted
+  to any subgroup, are the whole module.
 * `Representation.le_stabilizer_ofMulAction`
 * `Representation.le_stabilizer_dual`
 * `Representation.orbitMap_smul`, `Representation.orbitMap_injective`,
@@ -396,6 +398,22 @@ theorem invariantsConjLinearEquiv_symm_apply (ρ : Representation A G V) {U : Su
   symm
   apply ρ.inv_apply_eq_iff.mpr
   rw [← invariantsConjLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- The invariants of a trivial representation, restricted to any subgroup, are the whole
+module. -/
+noncomputable def invariantsTrivialEquiv (K : Subgroup G) :
+    invariants ((trivial A G V).comp K.subtype) ≃ₗ[A] V :=
+  LinearEquiv.ofTop _ (eq_top_iff.2 fun v _ _ ↦ by simp)
+
+@[simp]
+theorem invariantsTrivialEquiv_apply (K : Subgroup G)
+    (v : invariants ((trivial A G V).comp K.subtype)) : invariantsTrivialEquiv K v = v :=
+  (rfl)
+
+@[simp]
+theorem coe_invariantsTrivialEquiv_symm_apply (K : Subgroup G) (v : V) :
+    ((invariantsTrivialEquiv (A := A) K).symm v : V) = v := by
+  rw [← invariantsTrivialEquiv_apply, LinearEquiv.apply_symm_apply]
 
 end CommRing
 

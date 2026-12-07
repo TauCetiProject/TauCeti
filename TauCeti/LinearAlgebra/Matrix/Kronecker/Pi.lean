@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Kronecker product of a finite family of matrices
@@ -38,10 +39,16 @@ Kronecker product `⊗ₖ`.
 * `Matrix.map_kroneckerPi`: entrywise monoid homomorphisms push inside `kroneckerPi`.
 * `Matrix.transpose_kroneckerPi`: transpose pushes inside `kroneckerPi`.
 * `Matrix.conjTranspose_kroneckerPi`: conjugate transpose pushes inside `kroneckerPi`.
+* `Matrix.conjTranspose_kroneckerPi_mul_mul` and
+  `Matrix.star_dotProduct_kroneckerPi_mulVec_of_conjTranspose_mul_mul`: sesquilinear triple
+  products and Hermitian-form preservation factor coordinatewise through `kroneckerPi`.
 * `Matrix.reindex_kroneckerPi`: reindexing `kroneckerPi` along `Equiv.piCongrRight` pushes
   inside `kroneckerPi`.
 * `Matrix.reindex_kroneckerPi_finTwo`: reindexing a two-factor `kroneckerPi` by `piFinTwoEquiv`
   recovers the binary Kronecker product `A 0 ⊗ₖ A 1`.
+* `Matrix.kroneckerPi_mulVec_comp_funUnique` and
+  `Matrix.star_comp_funUnique_dotProduct_kroneckerPi_mulVec_comp_funUnique`: over a `Unique`
+  index type, `kroneckerPi A` acts and pairs as the single factor `A default`.
 * `PiTensorProduct.toMatrix_map`: in the product bases, the matrix of a tensor product of linear
   maps is the `kroneckerPi` of their matrices.
 
@@ -169,6 +176,29 @@ theorem conjTranspose_kroneckerPi {R : Type*} [CommMonoid R] [StarMul R]
   ext β α
   simp only [kroneckerPi_apply, Matrix.conjTranspose_apply, star_prod]
 
+/-- A sesquilinear triple product of Kronecker products is the Kronecker product of the factor
+triple products. -/
+theorem conjTranspose_kroneckerPi_mul_mul {R : Type*} [CommSemiring R] [StarRing R]
+    [DecidableEq S] [∀ s : S, Fintype (a s)]
+    (A : ∀ s : S, Matrix (a s) (b s) R) (G : ∀ s : S, Matrix (a s) (a s) R)
+    (B : ∀ s : S, Matrix (a s) (c s) R) :
+    (kroneckerPi A)ᴴ * kroneckerPi G * kroneckerPi B =
+      kroneckerPi fun s : S ↦ (A s)ᴴ * G s * B s := by
+  rw [conjTranspose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul]
+
+/-- If each factor `A s` intertwines the Hermitian forms `G s` and `G' s`, then `kroneckerPi A`
+intertwines `kroneckerPi G` and `kroneckerPi G'`. -/
+theorem star_dotProduct_kroneckerPi_mulVec_of_conjTranspose_mul_mul {R : Type*}
+    [CommSemiring R] [StarRing R] [DecidableEq S]
+    [∀ s : S, Fintype (a s)] [∀ s : S, Fintype (b s)]
+    {A : ∀ s : S, Matrix (a s) (b s) R} {G : ∀ s : S, Matrix (a s) (a s) R}
+    {G' : ∀ s : S, Matrix (b s) (b s) R} (h : ∀ s, (A s)ᴴ * G s * A s = G' s)
+    (v w : (∀ s : S, b s) → R) :
+    star (kroneckerPi A *ᵥ v) ⬝ᵥ (kroneckerPi G *ᵥ (kroneckerPi A *ᵥ w)) =
+      star v ⬝ᵥ (kroneckerPi G' *ᵥ w) := by
+  rw [← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, conjTranspose_kroneckerPi_mul_mul]
+  simp only [h]
+
 /-- Reindexing the rows and columns of `kroneckerPi A` along `Equiv.piCongrRight` is the
 Kronecker product of the reindexed factor matrices. -/
 theorem reindex_kroneckerPi {R : Type*} [CommMonoid R] {a' b' : S → Type*}
@@ -186,6 +216,24 @@ theorem reindex_kroneckerPi_finTwo {R : Type*} [CommMonoid R] {a b : Fin 2 → T
     Matrix.reindex (piFinTwoEquiv a) (piFinTwoEquiv b) (kroneckerPi A) = A 0 ⊗ₖ A 1 := by
   ext ⟨i₀, i₁⟩ ⟨j₀, j₁⟩
   simp [Fin.prod_univ_two]
+
+/-- Over a `Unique` index type `S`, `kroneckerPi A` acts via `Equiv.funUnique S _` as the single
+factor matrix `A default`. -/
+theorem kroneckerPi_mulVec_comp_funUnique {R α β : Type*} [CommSemiring R] [Unique S] [Fintype β]
+    (A : S → Matrix α β R) (v : β → R) :
+    kroneckerPi A *ᵥ (v ∘ Equiv.funUnique S β) = (A default *ᵥ v) ∘ Equiv.funUnique S α := by
+  ext x
+  exact Fintype.sum_equiv (Equiv.funUnique S β) _ _ fun y ↦ by simp [kroneckerPi_apply]
+
+/-- Over a `Unique` index type `S`, the Hermitian pairing of `kroneckerPi A` on vectors pulled back
+along `Equiv.funUnique S _` equals the single-factor pairing of `A default`. -/
+theorem star_comp_funUnique_dotProduct_kroneckerPi_mulVec_comp_funUnique {R α β : Type*}
+    [CommSemiring R] [Star R] [Unique S] [Fintype α] [Fintype β]
+    (A : S → Matrix α β R) (u : α → R) (v : β → R) :
+    star (u ∘ Equiv.funUnique S α) ⬝ᵥ (kroneckerPi A *ᵥ (v ∘ Equiv.funUnique S β)) =
+      star u ⬝ᵥ (A default *ᵥ v) := by
+  rw [kroneckerPi_mulVec_comp_funUnique]
+  exact comp_equiv_dotProduct_comp_equiv (star u) (A default *ᵥ v) (Equiv.funUnique S α)
 
 end Matrix
 

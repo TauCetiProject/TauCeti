@@ -16,6 +16,7 @@ public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.CompactOpen
 
@@ -732,17 +733,14 @@ private theorem continuous_baseChange_action (ρ : ContinuousRep Γ A M) :
   obtain ⟨n, m, hm⟩ := Module.Finite.exists_fin (R := A) (M := M)
   have := IsModuleTopology.toContinuousAdd B (B ⊗[A] M)
   -- The coefficient-extension map `x ↦ 1 ⊗ x` is continuous, being semilinear over `A → B`.
-  let ι : M →ₛₗ[algebraMap A B] B ⊗[A] M :=
-    { toFun x := (1 : B) ⊗ₜ x
-      map_add' := TensorProduct.tmul_add 1
-      map_smul' a x := by simp [TensorProduct.tmul_smul, algebraMap_smul] }
-  have hι : Continuous ι := IsModuleTopology.continuous_of_linearMapₛₗ (continuous_algebraMap A B) ι
+  have hι : Continuous (TensorProduct.mkSemilinear A B (T := M)) :=
+    IsModuleTopology.continuous_of_linearMapₛₗ (continuous_algebraMap A B) _
   -- The family `1 ⊗ m i` spans `B ⊗[A] M`, and its orbits `g ↦ 1 ⊗ ρ g (m i)` are continuous.
   have hspan := span_one_tmul_eq_top (A := B) hm
   refine (IsModuleTopology.continuous_linearMap_apply_iff_of_span_eq_top
     (Representation.baseChange B ρ.toRepresentation) hspan).mpr fun i => ?_
   refine (hι.comp (ρ.continuous_orbit (m i))).congr fun g => ?_
-  simp [ι, Representation.baseChange_apply]
+  simp [TensorProduct.mkSemilinear_apply, Representation.baseChange_apply]
 
 /-- **Extension of scalars of a continuous representation** along a continuous coefficient map
 `A → B`, for a finite module `M` with its module topology. The action on `B ⊗[A] M` is

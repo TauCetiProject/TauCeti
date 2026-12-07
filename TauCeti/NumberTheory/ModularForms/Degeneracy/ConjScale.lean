@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+public import TauCeti.LinearAlgebra.Matrix.FixedDetMatrices
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
@@ -53,6 +54,16 @@ lemma coe_scaleGL [NeZero d] :
     ((scaleGL d : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = !![(d : ℝ), 0; 0, 1] := by
   rw [scaleGL, diagGL_coe, Matrix.diagonal_fin_two]
   simp
+
+/-- The determinant-fibre matrix with diagonal entries `d`, `1` maps to the scaling matrix. -/
+@[simp]
+theorem _root_.FixedDetMatrices.toGLReal_diagonal_one (d : ℕ) [NeZero d] :
+    FixedDetMatrices.toGLReal (NeZero.ne (d : ℤ))
+      (FixedDetMatrix.diagonal (d : ℤ) 1 (mul_one _)) = scaleGL d := by
+  apply Units.ext
+  rw [FixedDetMatrices.coe_toGLReal, FixedDetMatrix.val_diagonal, coe_scaleGL]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
 
 lemma coe_inv_scaleGL [NeZero d] :
     (((scaleGL d)⁻¹ : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = !![(d : ℝ)⁻¹, 0; 0, 1] := by
