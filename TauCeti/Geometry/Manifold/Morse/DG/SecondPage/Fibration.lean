@@ -179,8 +179,7 @@ noncomputable def dgMorseSpectralSequenceSecondPageXIsoFiberLocalSystemOfHomotop
         (fibrationLocalSystem R p.hom y₀).differential
         (fibrationLocalSystem R p.hom y₀).isDGRightModule).page 3).X (a, b) ≅
       (hX.twistedMorseComplex 𝔬 (fiberLocalSystem Λ R n) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary_eq_zero_of_homotopy hf hdense hθ hc S 𝔬
-          hS H _)).homology (-(b + 1)) :=
+        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 _)).homology (-(b + 1)) :=
   dgMorseSpectralSequenceSecondPageXIsoOfHomotopy h hf hdense hθ hc S 𝔬 hS H
     (fibrationLocalSystem R p.hom y₀) (fiberLocalSystem Λ R n)
     (fiberLocalSystemCohomologyRepresentationEquivOfEq R Λ y₀ n hab)

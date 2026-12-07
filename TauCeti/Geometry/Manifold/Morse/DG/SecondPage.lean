@@ -476,8 +476,7 @@ noncomputable def dgMorseSpectralSequenceSecondPageXIsoOfHomotopy {a b : ℤ}
     (((hX.barraudCorneaCocycle hf hdense hθ hc S).indexSpectralSequence 𝓕.differential
         𝓕.isDGRightModule).page 3).X (a, b) ≅
       (hX.twistedMorseComplex 𝔬 L hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary_eq_zero_of_homotopy hf hdense hθ hc S 𝔬
-          hS H L)).homology (-(b + 1)) :=
+        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 L)).homology (-(b + 1)) :=
   dgMorseSpectralSequenceSecondPageXIso hθ 𝓕 L h hf hdense hc S 𝔬 hS e ≪≫
     HomologicalComplex.homologyMapIso (h.twistedMorseComplexIso hf _ _
       ((LocalCoefficientSystem.pullbackHomotopyIso H).app L ≪≫
