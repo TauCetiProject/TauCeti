@@ -6,28 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Torus
-public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
-public import TauCeti.Geometry.Symplectic.Manifold.Torus.Basic
 public import TauCeti.Topology.PathSpace.Seamed.Basic
 
 /-!
-# Translations of the symplectic torus: symplectomorphisms without fixed points
+# Translations of the torus: Floer generators of a map without fixed points
 
-Let `T = ∀ i : ι ⊕ ι, AddCircle (p i)` be the torus of dimension `2 m`, `m = |ι|`, with its standard
-symplectic form `ω_T` (`TauCeti.torusSymplecticForm`). The Floer theory of a symplectomorphism `ψ`
-of a closed symplectic manifold is built on the space of `ψ⁻¹`-seamed paths
-(`TauCeti.SeamedPath`), and its generators are the constant seamed paths, which are the fixed
-points of `ψ` (`TauCeti.SeamedPath.fixedPointsHomeomorph`). This file works out the simplest
-example in which there are none.
+The Floer theory of a symplectomorphism `ψ` of a closed symplectic manifold is built on the space
+of `ψ⁻¹`-seamed paths (`TauCeti.SeamedPath`), and its generators are the constant seamed paths,
+which are the fixed points of `ψ` (`TauCeti.SeamedPath.fixedPointsHomeomorph`). This file works out
+the simplest example in which there are none.
 
-Every translation `x ↦ x + c` of `T` is symplectic
-(`TauCeti.isSymplecticMap_add_right_torusSymplecticForm`): its derivative is the identity, and
-`ω_T` has constant coefficients. So the translation `ψ` by the image `[v]` of a real vector `v`, the
-final diffeomorphism of the translation diffeotopy `x ↦ x + [t v]`
-(`TauCeti.torusTranslationDiffeotopy`), is a symplectomorphism of `(T, ω_T)`
-(`TauCeti.isSymplectomorphism_final_torusTranslationDiffeotopy`). It has a fixed point only if
-`[v] = 0`, in which case `ψ` is the identity. So `ψ` has no fixed points exactly when `v` is not
-in the period lattice, some `v i` not being an integer multiple of `p i`
+Let `ψ` be the translation `x ↦ x + [v]` of the torus `T = ∀ i, AddCircle (p i)` by the image `[v]`
+of a real vector `v`, the final diffeomorphism of the translation diffeotopy
+(`TauCeti.torusTranslationDiffeotopy`). On the even-dimensional torus `∀ i : ι ⊕ ι, AddCircle (p i)`
+with its standard symplectic form it is a symplectomorphism
+(`TauCeti.isSymplectomorphism_final_torusTranslationDiffeotopy`). It has no fixed points exactly
+when `v` is not in the period lattice
 (`TauCeti.fixedPoints_final_torusTranslationDiffeotopy_eq_empty_iff`), and then there are no
 constant `ψ⁻¹`-seamed paths
 (`TauCeti.isEmpty_constant_seamedPath_symm_final_torusTranslationDiffeotopy`): a Floer complex of
@@ -42,13 +36,9 @@ seamed paths are all of `T`.
 
 ## Main results
 
-* `TauCeti.isSymplecticMap_add_right_torusSymplecticForm`: translations of `T` are symplectic.
-* `TauCeti.isSymplectomorphism_final_torusTranslationDiffeotopy`: the translation by `[v]` is a
-  symplectomorphism of `(T, ω_T)`.
-* `TauCeti.fixedPoints_final_torusTranslationDiffeotopy_eq_empty_iff`: it has no fixed points
-  exactly when `v` is not in the period lattice.
-* `TauCeti.isEmpty_constant_seamedPath_symm_final_torusTranslationDiffeotopy`: then there are no
-  constant seamed paths of its inverse, the generators of its Floer complex.
+* `TauCeti.isEmpty_constant_seamedPath_symm_final_torusTranslationDiffeotopy`: if `v` is not in the
+  period lattice, there are no constant seamed paths of the inverse of the translation by `[v]`,
+  the generators of its Floer complex.
 
 ## References
 
@@ -65,41 +55,7 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-variable {ι : Type*} [Fintype ι] (p : ι ⊕ ι → ℝ) [∀ i, Fact (0 < p i)]
-
-/-- **Translations of the torus are symplectic.** Every translation `x ↦ x + c` of the torus
-`∀ i : ι ⊕ ι, AddCircle (p i)` preserves its standard symplectic form: its derivative is the
-identity, and the form has constant coefficients. -/
-theorem isSymplecticMap_add_right_torusSymplecticForm (c : ∀ i, AddCircle (p i)) :
-    (torusSymplecticForm p).IsSymplecticMap (torusSymplecticForm p) (· + c) :=
-  SmoothTwoForm.isSymplecticMap_iff.2 fun x v w ↦ by
-    rw [AddCircle.mfderiv_pi_add_right, eval₂_torusSymplecticForm, eval₂_torusSymplecticForm]
-    -- Both sides are the same sum: the identity map is applied to `v` and `w`, read in the tangent
-    -- spaces, type synonyms of `ι ⊕ ι → ℝ` on which `ContinuousLinearMap.id_apply` does not fire.
-    rfl
-
-variable (v : ι ⊕ ι → ℝ) {n : ℕ∞ω}
-
-/-- **Translations of the torus are symplectomorphisms.** The translation `x ↦ x + [v]` of the
-torus `∀ i : ι ⊕ ι, AddCircle (p i)`, the final diffeomorphism of the translation diffeotopy along
-`v`, is a symplectomorphism of its standard symplectic form. -/
-theorem isSymplectomorphism_final_torusTranslationDiffeotopy :
-    (torusSymplecticForm p).IsSymplectomorphism (torusSymplecticForm p)
-      (torusTranslationDiffeotopy (n := n) p v).final := by
-  rw [SmoothTwoForm.isSymplectomorphism_iff,
-    funext (final_torusTranslationDiffeotopy_apply (n := n) p v)]
-  exact isSymplecticMap_add_right_torusSymplecticForm p _
-
-/-- **Translations without fixed points.** The translation `x ↦ x + [v]` of the torus
-`∀ i, AddCircle (p i)` has no fixed points exactly when `v` is not in the period lattice: some
-`v i` is not an integer multiple of `p i`. Otherwise it is the identity
-(`TauCeti.final_torusTranslationDiffeotopy_eq_refl_iff`). -/
-theorem fixedPoints_final_torusTranslationDiffeotopy_eq_empty_iff :
-    fixedPoints (torusTranslationDiffeotopy (n := n) p v).final = ∅ ↔
-      ¬ ∀ i, v i ∈ AddSubgroup.zmultiples (p i) := by
-  simp only [Set.eq_empty_iff_forall_notMem, mem_fixedPoints, IsFixedPt,
-    final_torusTranslationDiffeotopy_apply, add_eq_left, forall_const, funext_iff, Pi.zero_apply,
-    AddCircle.coe_eq_zero_iff, AddSubgroup.mem_zmultiples_iff]
+variable {ι : Type*} [Fintype ι] (p : ι → ℝ) [∀ i, Fact (0 < p i)] (v : ι → ℝ) {n : ℕ∞ω}
 
 /-- **No generators.** If `v` is not in the period lattice, the inverse `ψ⁻¹` of the translation
 `ψ : x ↦ x + [v]` of the torus `∀ i, AddCircle (p i)` has no constant seamed paths. These are the
@@ -108,15 +64,9 @@ generators of the Floer complex of the symplectomorphism `ψ`, which is built on
 theorem isEmpty_constant_seamedPath_symm_final_torusTranslationDiffeotopy
     (hv : ¬ ∀ i, v i ∈ AddSubgroup.zmultiples (p i)) :
     IsEmpty {γ : SeamedPath (torusTranslationDiffeotopy (n := n) p v).final.symm //
-      ∀ t, γ.val t = γ.val 0} := by
-  -- The fixed points of `ψ⁻¹` are those of `ψ`, of which there are none.
-  have h : fixedPoints (torusTranslationDiffeotopy (n := n) p v).final.symm = ∅ := by
-    rw [← (fixedPoints_final_torusTranslationDiffeotopy_eq_empty_iff (n := n) p v).2 hv]
-    ext x
-    rw [mem_fixedPoints, mem_fixedPoints, IsFixedPt, IsFixedPt, ← Diffeomorph.toEquiv_coe_symm,
-      Equiv.symm_apply_eq, Diffeomorph.coe_toEquiv, eq_comm]
-  have : IsEmpty (fixedPoints (torusTranslationDiffeotopy (n := n) p v).final.symm) :=
-    Set.isEmpty_coe_sort.2 h
-  exact (SeamedPath.fixedPointsHomeomorph _).symm.toEquiv.isEmpty
+      ∀ t, γ.val t = γ.val 0} :=
+  SeamedPath.isEmpty_constant_iff_fixedPoints_eq_empty.2 <|
+    (fixedPoints_symm (e := (torusTranslationDiffeotopy (n := n) p v).final.toEquiv)).trans
+      ((fixedPoints_final_torusTranslationDiffeotopy_eq_empty_iff p v).2 hv)
 
 end TauCeti
