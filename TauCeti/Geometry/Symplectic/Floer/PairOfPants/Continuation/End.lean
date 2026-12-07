@@ -43,38 +43,29 @@ perturbation, whose end data do not depend on `s`:
   `-b (dJ(·)) F(u)` in the Floer operator `F(u)`
   (`floerLinearizationCoeff_pairOfPantsContinuationPerturbation_comp_positiveEndChart_eq_sub`, in
   the namespace `TauCeti.SymplecticForm`);
-* the coefficient field on conformal jets of the cylindrical weight, composed with the jet
-  coefficient of the transfer along `φ'_q`, is `r⁻¹ (a + b J)` composed with the coefficient field
-  on jets of the linearized operator of the continuation datum along `u ∘ φ'_q`
+* at solutions of the Floer equation the coefficient field on conformal jets of the cylindrical
+  weight, composed with the jet coefficient of the transfer along `φ'_q`, is `r⁻¹ (a + b J)`
+  composed with the coefficient field on jets of the linearized operator of the continuation datum
+  along `u ∘ φ'_q`
   (`floerConformalJetCoeff_pairOfPantsContinuationPerturbation_comp_transferCoeff`,
   in the namespace `TauCeti.SymplecticForm`), and off solutions they differ by at most
   `(1 + ‖J‖)² ‖dJ‖ ‖F_end‖`
   (`norm_floerConformalJetCoeff_pairOfPantsContinuationPerturbation_comp_transferCoeff_sub_le`,
   in the namespace `TauCeti.SymplecticForm`);
-* if near `ζ` the map `u ∘ φ'_q` is the translate `v(s - L_q, t)` of a map `v` of the cylinder,
-  and the structure at `φ'_q(ζ)` is `J_q(t)`, the coefficient field on jets above is that of the
-  continuation cylinder from `G'_q` to `H'_q` along `v`, at `(s - L_q, t)`
+* if `u` solves the Floer equation at `φ'_q(ζ)`, near `ζ` the map `u ∘ φ'_q` is the translate
+  `v(s - L_q, t)` of a map `v` of the cylinder, and the structure at `φ'_q(ζ)` is `J_q(t)`, the
+  coefficient field on jets above is that of the continuation cylinder from `G'_q` to `H'_q`
+  along `v`, at `(s - L_q, t)`
   (`floerConformalJetCoeff_pairOfPantsContinuationPerturbation_comp_transferCoeff_eq_comp`, in the
   namespace `TauCeti.SymplecticForm`).
 
-Read in the end chart, the coefficient field of the pair of pants with continuation necks is thus,
-beyond the collar, that of the continuation cylinder translated by `L_q`, up to the invertible
-rotation `r⁻¹ (a + b J)` of the chart. This is the comparison beyond the neck that the additivity
+Read in the end chart, the coefficient field of the pair of pants with continuation necks along a
+solution of the Floer equation is thus, beyond the collar, that of the continuation cylinder
+translated by `L_q`, up to the invertible rotation `r⁻¹ (a + b J)` of the chart; along any other
+map it is so up to the error bound above. This is the comparison beyond the neck that the additivity
 of the index under gluing a cylinder operator into an end of the pair-of-pants operator
 (`TauCeti.Floer.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq`) asks for, with
 the neck position `L_q` as twice the gluing length.
-
-**Proof.** The operators at a point `ζ` see the data only at `ζ`. At the point `φ'_q(ζ)` of the
-end `q`, with `ζ.1 ≥ 2`, the datum `K` agrees with the pair-of-pants perturbation of the
-Hamiltonians frozen at the height `ζ.1`, which are `t ↦ C_q(ζ.1 - L_q, t)` on the end `q`; and the
-end Hamiltonian of these frozen Hamiltonians is the continuation datum `C'_q(ζ.1 - L_q, ·)` at `ζ`.
-So the statements are the corresponding statements for the pair-of-pants perturbation of the
-frozen Hamiltonians
-(`TauCeti.SymplecticForm.floerLinearization_comp_positiveEndChart`,
-`TauCeti.SymplecticForm.floerLinearizationCoeff_comp_positiveEndChart_eq_sub`,
-`TauCeti.SymplecticForm.floerLinearizationCoeff_comp_positiveEndChart_apply`,
-`TauCeti.SymplecticForm.floerConformalJetCoeff_positiveEndChart_comp_transferCoeff`,
-`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le`).
 
 ## References
 
@@ -95,6 +86,18 @@ open scoped Topology
 namespace TauCeti.Floer
 
 variable {M : Type*} {G H : Puncture → ℝ → M → ℝ} {L : Puncture → ℝ}
+
+/- The operators at a point `ζ` see the data only at `ζ`. At the point `φ'_q(ζ)` of the end `q`,
+with `ζ.1 ≥ 2`, the datum with continuation necks agrees with the pair-of-pants perturbation of the
+Hamiltonians frozen at the height `ζ.1`, which are `t ↦ C_q(ζ.1 - L_q, t)` on the end `q`; and the
+end Hamiltonian of these frozen Hamiltonians is the continuation datum `C'_q(ζ.1 - L_q, ·)` at `ζ`.
+So the statements below are the corresponding statements for the pair-of-pants perturbation of the
+frozen Hamiltonians (`TauCeti.SymplecticForm.floerLinearization_comp_positiveEndChart`,
+`TauCeti.SymplecticForm.floerLinearizationCoeff_comp_positiveEndChart_eq_sub`,
+`TauCeti.SymplecticForm.floerLinearizationCoeff_comp_positiveEndChart_apply`,
+`TauCeti.SymplecticForm.floerConformalJetCoeff_positiveEndChart_comp_transferCoeff`,
+`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le`).
+-/
 
 /-- The Hamiltonians of the end `q` frozen at the longitudinal coordinate `σ`: the continuation
 homotopy `t ↦ C_q(σ - L_q, t)` from `G_q` to `H_q` on the end `q`, and zero on the other ends. -/
