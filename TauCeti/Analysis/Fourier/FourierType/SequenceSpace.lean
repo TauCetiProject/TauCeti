@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Fourier.FourierType.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
@@ -173,6 +174,12 @@ private theorem integrable_indicator_ball {E : Type*} [NormedAddCommGroup E] (c 
     (v : E) : Integrable ((Metric.ball c R).indicator fun _ ↦ v) :=
   (integrableOn_const measure_ball_lt_top.ne).integrable_indicator measurableSet_ball
 
+/-- Scaling by `N ^ s` for `0 ≤ s` multiplies the `Lᵖ` norm by `N ^ s`. -/
+private theorem eLpNorm_natCast_rpow_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (N : ℕ) {s : ℝ} (hs : 0 ≤ s) (φ : V → E) (p : ℝ≥0∞) :
+    eLpNorm (((N : ℝ) ^ s) • φ) p volume = (N : ℝ≥0∞) ^ s * eLpNorm φ p volume := by
+  rw [eLpNorm_const_smul, Real.eNorm_rpow_of_nonneg (Nat.cast_nonneg N) hs, Real.eNorm_natCast]
+
 /-- The `L^q` norm of the Fourier transform of `𝟙_{B(0, 1)}` is not zero. -/
 private theorem eLpNorm_fourier_indicator_ball_ne_zero :
     eLpNorm (𝓕 ((Metric.ball (0 : V) 1).indicator fun _ ↦ (1 : ℂ))) q volume ≠ 0 := by
@@ -326,6 +333,14 @@ private theorem eLpNorm_sumSingle_translateTest_le [DecidableEq ι] (g : ℕ ↪
           _ = _ := by simp [Measure.addHaar_ball_center]
     _ = _ := ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
 
+omit [CompleteSpace X] [Fact (1 ≤ p)] in
+private theorem memLp_sumSingle_translateTest [DecidableEq ι] (g : ℕ ↪ ι) {w : V}
+    (hw : ‖w‖ = 1) {v : X} (hv : ‖v‖ = 1) (N : ℕ) :
+    MemLp (sumSingle r ((Finset.range N).map g) (translateTest g w v)) p :=
+  memLp_iff.2 <| (eLpNorm_sumSingle_translateTest_le g hw hv N).trans_lt <|
+    ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity) (ENNReal.natCast_ne_top N))
+      (ENNReal.rpow_lt_top_of_nonneg (by positivity) measure_ball_lt_top.ne)
+
 end Translates
 
 /-- **`ℓʳ` has no Fourier bound at `(p, q)` for `r < p`.** For a nonzero Banach space `X`, a nonzero
@@ -351,17 +366,13 @@ theorem not_fourierBound_lp_of_lt [Nontrivial X] [Nontrivial V] [Infinite ι] (h
     (inv_pos.2 hr0) ?_
     (eLpNorm_fourier_indicator_ball_ne_zero (V := V) (q := q))
     (K := A * volume (Metric.ball (0 : V) 1) ^ p.toReal⁻¹) ?_ fun N ↦ ?_
-  · rcases eq_or_ne p ∞ with rfl | hp
-    · simpa using hr0
-    · exact inv_strictAnti₀ hr0 ((ENNReal.toReal_lt_toReal hrp.ne_top hp).2 hrp)
+  · exact ENNReal.toReal_inv_lt_toReal_inv (zero_lt_one.trans_le Fact.out).ne' hrp
   · exact ENNReal.mul_ne_top ENNReal.coe_ne_top
       (ENNReal.rpow_ne_top_of_nonneg (by positivity) measure_ball_lt_top.ne)
   have hFφ : Continuous (𝓕 φ) := (integrable_indicator_ball 0 1 (1 : ℂ)).continuous_fourier
   calc eLpNorm (𝓕 φ) q volume * (N : ℝ≥0∞) ^ r.toReal⁻¹
       = eLpNorm (((N : ℝ) ^ r.toReal⁻¹) • 𝓕 φ) q volume := by
-        rw [eLpNorm_const_smul, mul_comm, Real.eNorm_eq_ofReal (by positivity),
-          ← ENNReal.ofReal_rpow_of_nonneg (Nat.cast_nonneg N) (by positivity),
-          ENNReal.ofReal_natCast]
+        rw [eLpNorm_natCast_rpow_smul N (by positivity), mul_comm]
     -- On the Fourier side all `N` coordinates have the norm of `𝓕 φ`.
     _ ≤ eLpNorm (𝓕 (F N)) q volume :=
         eLpNorm_mono (hFφ.const_smul _).aestronglyMeasurable fun ξ ↦ by
@@ -370,10 +381,7 @@ theorem not_fourierBound_lp_of_lt [Nontrivial X] [Nontrivial V] [Infinite ι] (h
             hrp.ne_top hz (norm_nonneg _) fun i _ ↦ (norm_fourier_translateTest g w hv i ξ).ge
           rwa [Finset.card_map, Finset.card_range] at this
     _ ≤ A * eLpNorm (F N) p volume :=
-        h.eLpNorm_fourier_le (integrable_sumSingle _ hz) (memLp_iff.2 ((hFp N).trans_lt
-          (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity)
-            (ENNReal.natCast_ne_top N)) (ENNReal.rpow_lt_top_of_nonneg (by positivity)
-            measure_ball_lt_top.ne))))
+        h.eLpNorm_fourier_le (integrable_sumSingle _ hz) (memLp_sumSingle_translateTest g hw hv N)
     _ ≤ A * ((N : ℝ≥0∞) ^ p.toReal⁻¹ * volume (Metric.ball (0 : V) 1) ^ p.toReal⁻¹) := by
         gcongr
         exact hFp N
@@ -462,10 +470,15 @@ private theorem eLpNorm_sumSingle_modulationTest_le [DecidableEq ι] (g : ℕ �
               unfold modulationTest
               rw [Circle.norm_smul, norm_smul, hv, mul_one]
           rwa [Finset.card_map, Finset.card_range] at this
-    _ = _ := by
-        rw [eLpNorm_const_smul, Real.eNorm_eq_ofReal (by positivity),
-          ← ENNReal.ofReal_rpow_of_nonneg (Nat.cast_nonneg N) (by positivity),
-          ENNReal.ofReal_natCast]
+    _ = _ := eLpNorm_natCast_rpow_smul N (by positivity) φ p
+
+omit [CompleteSpace X] [Fact (1 ≤ p)] in
+private theorem memLp_sumSingle_modulationTest [DecidableEq ι] (g : ℕ ↪ ι) (δ : ℝ) (w : V)
+    {φ : V → ℂ} (hφ : Integrable φ) (hφp : MemLp φ p) {v : X} (hv : ‖v‖ = 1) (N : ℕ) :
+    MemLp (sumSingle r ((Finset.range N).map g) (modulationTest g δ w φ v)) p :=
+  memLp_iff.2 <| (eLpNorm_sumSingle_modulationTest_le g δ w hφ hv N).trans_lt <|
+    ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity) (ENNReal.natCast_ne_top N))
+      (memLp_iff.1 hφp)
 
 end Modulations
 
@@ -493,26 +506,24 @@ theorem not_fourierBound_lp_of_gt [Nontrivial X] [Nontrivial V] [Infinite ι] (h
       (half_lt_self hφ0)
   let F (N : ℕ) := sumSingle r ((Finset.range N).map g) (modulationTest g δ w φ v)
   have hz := integrable_modulationTest g δ w hφ v
-  have hφp : eLpNorm φ p volume ≠ ∞ :=
-    (memLp_indicator_const p measurableSet_ball.nullMeasurableSet (1 : ℂ)
-      (Or.inr measure_ball_lt_top.ne)).ne
+  have hφp : MemLp φ p :=
+    memLp_indicator_const p measurableSet_ball.nullMeasurableSet (1 : ℂ)
+      (Or.inr measure_ball_lt_top.ne)
   have hFp (N : ℕ) := eLpNorm_sumSingle_modulationTest_le (r := r) (p := p) g δ w hφ hv N
   refine false_of_forall_mul_natCast_rpow_le (s := q.toReal⁻¹) (t := r.toReal⁻¹)
     (inv_pos.2 hq0) ?_
     (a := ‖‖𝓕 φ 0‖ / 2‖ₑ * volume (Metric.ball (0 : V) δ) ^ q.toReal⁻¹) ?_
-    (K := A * eLpNorm φ p volume) (ENNReal.mul_ne_top ENNReal.coe_ne_top hφp) fun N ↦ ?_
-  · rcases eq_or_ne r ∞ with rfl | hr
-    · simpa using hq0
-    · exact inv_strictAnti₀ hq0 ((ENNReal.toReal_lt_toReal hqr.ne_top hr).2 hqr)
+    (K := A * eLpNorm φ p volume) (ENNReal.mul_ne_top ENNReal.coe_ne_top (memLp_iff.1 hφp).ne)
+    fun N ↦ ?_
+  · exact ENNReal.toReal_inv_lt_toReal_inv (zero_lt_one.trans_le Fact.out).ne' hqr
   · exact mul_ne_zero (by simpa using hφ0.ne')
       (ENNReal.rpow_pos (Metric.measure_ball_pos volume 0 hδ) measure_ball_lt_top.ne).ne'
   calc _ ≤ eLpNorm (𝓕 (F N)) q volume :=
         le_eLpNorm_fourier_sumSingle_modulationTest hqr.ne_top g hδ hw hφ hv (half_pos hφ0)
           hball N
     _ ≤ A * eLpNorm (F N) p volume :=
-        h.eLpNorm_fourier_le (integrable_sumSingle _ hz) (memLp_iff.2 ((hFp N).trans_lt
-          (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity)
-            (ENNReal.natCast_ne_top N)) hφp.lt_top)))
+        h.eLpNorm_fourier_le (integrable_sumSingle _ hz)
+          (memLp_sumSingle_modulationTest g δ w hφ hφp hv N)
     _ ≤ A * ((N : ℝ≥0∞) ^ r.toReal⁻¹ * eLpNorm φ p volume) := by
         gcongr
         exact hFp N
