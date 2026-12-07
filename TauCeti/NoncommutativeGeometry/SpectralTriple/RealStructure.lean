@@ -39,7 +39,8 @@ first-order conditions and the real products of spectral triples.
 ## Main definitions & results
 
 * `TauCeti.koSignSq`, `TauCeti.koSignOperator`, `TauCeti.koSignGrading`: the rows `ε`, `ε′`
-  and `ε′′` of the KO sign table, with their values (`koSignSq_two`, `koSignOperator_one`, …),
+  and `ε′′` of the KO sign table, with their values (`koSignSq_two`, `koSignOperator_one`,
+  `koSignGrading_two`, …),
   `koSignOperator_of_even` and `koSignGrading_two_mul`.
 * `TauCeti.SpectralTriple.RealStructure`: an antiunitary `J` preserving `Dom D` with `J² = ε(n)`
   and `JD = ε′(n) DJ`; for odd `n` this is a real structure of KO-dimension `n`.
@@ -107,6 +108,13 @@ def koSignGrading (n : ZMod 8) : ℤˣ :=
 @[simp] theorem koSignOperator_five : koSignOperator 5 = -1 := by decide
 @[simp] theorem koSignOperator_six : koSignOperator 6 = 1 := by decide
 @[simp] theorem koSignOperator_seven : koSignOperator 7 = 1 := by decide
+
+/-! The values of `ε′′` at the even KO-dimensions `n = 0, 2, 4, 6`. -/
+
+@[simp] theorem koSignGrading_zero : koSignGrading 0 = 1 := by decide
+@[simp] theorem koSignGrading_two : koSignGrading 2 = -1 := by decide
+@[simp] theorem koSignGrading_four : koSignGrading 4 = 1 := by decide
+@[simp] theorem koSignGrading_six : koSignGrading 6 = -1 := by decide
 
 /-- In even KO-dimension `J` commutes with `D`: `ε′(n) = +1` for even `n`. -/
 theorem koSignOperator_of_even {n : ZMod 8} (hn : Even n) : koSignOperator n = 1 := by
