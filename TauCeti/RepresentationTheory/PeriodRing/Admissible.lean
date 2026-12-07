@@ -62,6 +62,9 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
   trivial representation.
 * `Representation.periodAction_baseChange`: base change of an intertwining map commutes with
   `Representation.periodAction`.
+* `Representation.periodAction_eq_baseChange_of_smul_eq`,
+  `Representation.baseChange_eq_id_of_periodAction_eq_on_spanning`: an element acting trivially on
+  `B` acts by `(ρ g).baseChange B`, which equals `LinearMap.id` when it fixes a `B`-spanning set.
 * `Representation.periodInvariants.map_injective`: `D_B` preserves injectivity of intertwining maps.
 * `Representation.linearIndependent_coe_periodInvariants`: elements of `D_B(V)` that are
   independent over `E` are independent over `B` in `B ⊗[F] V`.
@@ -150,6 +153,24 @@ theorem periodAction_baseChange {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module
   induction x using TensorProduct.inductionOn with
   | tmul b v => simp [f.isIntertwining]
   | add x y hx hy => simp [hx, hy]
+
+/-- If `g : G` acts trivially on `B`, then `ρ.periodAction B g` coincides with the `B`-linear
+base change `(ρ g).baseChange B`. -/
+theorem periodAction_eq_baseChange_of_smul_eq {g : G} (hg : ∀ b : B, g • b = b)
+    (x : B ⊗[F] V) :
+    ρ.periodAction B g x = (ρ g).baseChange B x := by
+  have hid : (MulSemiringAction.toAlgHom F B g).toLinearMap = LinearMap.id :=
+    LinearMap.ext hg
+  rw [periodAction_apply, hid, LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_def]
+
+/-- If `g : G` acts trivially on `B` and fixes a `B`-spanning subset `S` of `B ⊗[F] V`, then
+`(ρ g).baseChange B = LinearMap.id`. -/
+theorem baseChange_eq_id_of_periodAction_eq_on_spanning {g : G} (hg : ∀ b : B, g • b = b)
+    {S : Set (B ⊗[F] V)} (hspan : Submodule.span B S = ⊤)
+    (hfix : ∀ x ∈ S, ρ.periodAction B g x = x) :
+    (ρ g).baseChange B = LinearMap.id := by
+  refine LinearMap.ext_on hspan fun x hx ↦ ?_
+  rw [← periodAction_eq_baseChange_of_smul_eq ρ hg, hfix x hx, LinearMap.id_apply]
 
 /-- Base change along a representation equivalence `e : ρ₁.Equiv ρ₂` preserves and reflects
 eigenvectors of the diagonal `G`-action `periodAction B`. -/
