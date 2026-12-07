@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.ConnectedMap
 public import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Loop
+public import TauCeti.Topology.Homotopy.HomotopyGroup.PathComponent
 public import TauCeti.Topology.PathSpace.Moore.Comparison.Basic
 
 /-!
@@ -38,6 +39,8 @@ double loop spaces of the fibre and of the total space have the same homology be
 
 * `TauCeti.MooreLoopSpace.isNConnected_map`: the Moore loop map is `n`-connected when `f` induces
   injections on `π_(k+1)` at `x` for `k < n` and surjections for `k ≤ n`.
+* `TauCeti.MooreLoopSpace.isWeakHomotopyEquivalence_map_subtypeVal`: the inclusion of a subspace
+  containing the path component of `x` induces a weak homotopy equivalence of Moore loop spaces.
 * `ContinuousMap.IsNConnected.mooreLoopSpaceMap`,
   `ContinuousMap.IsNConnected.mooreLoopSpaceMap_map`: the Moore loop map of an
   `(n + 1)`-connected map, and the double Moore loop map of an `(n + 2)`-connected map, are
@@ -76,6 +79,19 @@ theorem isNConnected_map (f : C(X, Y)) (hf : f x = y) {n : ℕ}
   ((homotopyEquivPath x).isWeakHomotopyEquivalence.isNConnected_iff_of_comp_eq
     (homotopyEquivPath y).isWeakHomotopyEquivalence (homotopyEquivPath_comp_map f hf)).1
       (f.isNConnected_loopMap hf hinj hsurj)
+
+/-- **The Moore loops of a subspace containing a path component.** If `S` contains the path
+component of `x ∈ S`, the inclusion `S → X` induces a weak homotopy equivalence of the Moore loop
+spaces at `x`, since it induces bijections on all the homotopy groups at `x`
+(`HomotopyGroup.bijective_map_subtypeVal_of_pathComponent_subset`). For instance, the Moore loops
+of a space at `x` are those of the path component of `x`. -/
+theorem isWeakHomotopyEquivalence_map_subtypeVal {S : Set X} {x : S} {x' : X}
+    (hS : pathComponent (x : X) ⊆ S) (hx : (x : X) = x') :
+    (map (ContinuousMap.subtypeVal S) hx).toContinuousMap.IsWeakHomotopyEquivalence :=
+  ContinuousMap.isWeakHomotopyEquivalence_iff_forall_isNConnected.2 fun _ ↦
+    isNConnected_map _ hx
+      (fun _ _ ↦ (HomotopyGroup.bijective_map_subtypeVal_of_pathComponent_subset hS hx).1)
+      (fun _ _ ↦ (HomotopyGroup.bijective_map_subtypeVal_of_pathComponent_subset hS hx).2)
 
 end TauCeti.MooreLoopSpace
 
