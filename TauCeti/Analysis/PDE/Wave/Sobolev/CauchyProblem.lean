@@ -78,7 +78,7 @@ the whole time axis, with its Strichartz estimate
 `ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_setIntegral_Iio_waveSinPropagator_sub_sq` and
 their companions at the other pairs). Let `U` be the sum of their limits. The partial sums of the
 Duhamel series then converge to `U` in mixed norm, and the norm of `U` is at most the sum of the
-three norms (`MeasureTheory.tendsto_eLpNorm_eLpNorm_add_add_sub`).
+three norms (`MeasureTheory.tendsto_eLpNorm_eLpNorm_sum_sub`).
 
 ## Main declarations
 
@@ -221,18 +221,22 @@ private theorem exists_tendsto_of_exists_tendsto_sum_block_sq {q r p₁ r₁' : 
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hX (fun _ ↦ zero_le)
       fun _ ↦ eLpNorm_mono_measure _ Measure.restrict_le_self
   -- On `[0, T]` the partial sums of the Duhamel series are the sums of those of the three series.
-  obtain ⟨hlim, hle⟩ := tendsto_eLpNorm_eLpNorm_add_add_sub
+  obtain ⟨hlim, hle⟩ := tendsto_eLpNorm_eLpNorm_sum_sub (s := Finset.univ)
     (A := fun s t ↦ ∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t)
-    (A₁ := fun s t ↦ ∑ j ∈ s, waveCosPropagator ℂ t (f.block j))
-    (A₂ := fun s t ↦ ∑ j ∈ s, waveSinPropagator ℂ t (g.block j))
-    (A₃ := fun s t ↦ ∑ j ∈ s, ∫ τ in Set.Iio t, waveSinPropagator ℂ (t - τ) (G' j τ)) hq
+    (B := ![fun s t ↦ ∑ j ∈ s, waveCosPropagator ℂ t (f.block j),
+      fun s t ↦ ∑ j ∈ s, waveSinPropagator ℂ t (g.block j),
+      fun s t ↦ ∑ j ∈ s, ∫ τ in Set.Iio t, waveSinPropagator ℂ (t - τ) (G' j τ)])
+    (U := ![U₁, U₂, U₃]) hq
     (fun s ↦ s.aestronglyMeasurable_fun_sum fun j _ ↦
       aestronglyMeasurable_waveDuhamelSolution_restrict _ _ (hint j).aestronglyMeasurable)
     (by
       filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht s
-      simp only [G', ← Finset.sum_add_distrib]
+      simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
+        Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, G', ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun j _ ↦ waveDuhamelSolution_eq_setIntegral_Iio _ _ _ ht.1 ht.2)
-    (hρ hU₁) (hρ hU₂) (hρ hU₃)
+    (fun k _ ↦ by fin_cases k; exacts [hρ hU₁, hρ hU₂, hρ hU₃])
+  simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.head_cons, Matrix.tail_cons] at hlim hle
   refine ⟨fun t ↦ U₁ t + U₂ t + U₃ t, hlim, hle.trans ?_, fun f₀ g₀ G₀ hf hg hG₀ hFG ↦ ?_⟩
   · -- The Strichartz estimate is the sum of the three estimates.
     refine (add_le_add (add_le_add

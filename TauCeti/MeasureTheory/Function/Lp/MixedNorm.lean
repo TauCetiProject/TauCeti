@@ -44,12 +44,12 @@ the parameter when `ρ` is invariant under negation (`ρ.IsNegInvariant`), as Le
 time line is (`MeasureTheory.AEStronglyMeasurable.eLpNorm_eLpNorm_comp_neg`); the latter reverses
 time in such estimates.
 
-Three families `A₁ i, A₂ i, A₃ i : β → Lᵖ(μ)` converging in `L^q_b L^r_x` to `U₁, U₂, U₃` along a
-countably generated filter have a sum converging to `U₁ + U₂ + U₃`, whose mixed norm is at most the
-sum of the three (`MeasureTheory.tendsto_eLpNorm_eLpNorm_add_add_sub`). The `L^r` distances from
-`U₁ b + U₂ b + U₃ b` to the sums are at most the sum of the three distances
-(`MeasureTheory.eLpNorm_add_add_sub_add_add_le`), and are measurable in `b` because the three
-families converge at almost every `b` along a sequence.
+Finitely many families `B k i : β → Lᵖ(μ)`, `k ∈ s`, converging in `L^q_b L^r_x` to `U k` along a
+countably generated filter have a sum converging to `∑ k ∈ s, U k`, whose mixed norm is at most the
+sum of the `‖U k‖_{L^q L^r}` (`MeasureTheory.tendsto_eLpNorm_eLpNorm_sum_sub`). The `L^r` distances
+from `∑ k ∈ s, U k b` to the sums are at most the sum of the distances
+(`MeasureTheory.eLpNorm_sum_sub_sum_le`), and are measurable in `b` because the families converge
+at almost every `b` along a sequence.
 
 A family `u : β → Lᵖ(μ)` representing an element `Φ` of the Bochner space `L^q(ρ; L^r(μ))` has
 mixed norm `‖u‖_{L^q L^r} = ‖Φ‖` (`MeasureTheory.eLpNorm_eLpNorm_eq_eNorm_of_ae_eq`), so bounds in
@@ -130,60 +130,47 @@ theorem eLpNorm_eLpNorm_add_le {u v : β → Lp F p μ} (hu : AEStronglyMeasurab
             exact eLpNorm_add_le hr
     _ ≤ _ := eLpNorm_add_le hq
 
-/-! ### Sums of three families converging in mixed norm -/
+/-! ### Finite sums of families converging in mixed norm -/
 
 omit [Fact (1 ≤ p)] in
-/-- The `Lʳ` distance from `u₁ + u₂ + u₃ ∈ Lʳ` to `a₁ + a₂ + a₃ ∈ Lᵖ` is at most the sum of the
-distances from `uᵢ` to `aᵢ`. -/
-theorem eLpNorm_add_add_sub_add_add_le [Fact (1 ≤ r)] (u₁ u₂ u₃ : Lp F r μ)
-    (a₁ a₂ a₃ : Lp F p μ) :
-    eLpNorm (⇑(u₁ + u₂ + u₃) - ⇑(a₁ + a₂ + a₃)) r μ ≤
-      eLpNorm (⇑u₁ - ⇑a₁) r μ + eLpNorm (⇑u₂ - ⇑a₂) r μ + eLpNorm (⇑u₃ - ⇑a₃) r μ := by
-  have hsplit : ⇑(u₁ + u₂ + u₃) - ⇑(a₁ + a₂ + a₃) =ᵐ[μ]
-      (⇑u₁ - ⇑a₁) + (⇑u₂ - ⇑a₂) + (⇑u₃ - ⇑a₃) := by
-    filter_upwards [Lp.coeFn_add (u₁ + u₂) u₃, Lp.coeFn_add u₁ u₂, Lp.coeFn_add (a₁ + a₂) a₃,
-      Lp.coeFn_add a₁ a₂] with x h₁ h₂ h₃ h₄
-    simp only [Pi.sub_apply, Pi.add_apply, h₁, h₂, h₃, h₄]
-    abel
+/-- The `Lʳ` distance from a finite sum `∑ₖ uₖ ∈ Lʳ` to a finite sum `∑ₖ aₖ ∈ Lᵖ` is at most the
+sum of the distances from `uₖ` to `aₖ`. -/
+theorem eLpNorm_sum_sub_sum_le [Fact (1 ≤ r)] {κ : Type*} (s : Finset κ) (u : κ → Lp F r μ)
+    (a : κ → Lp F p μ) :
+    eLpNorm (⇑(∑ k ∈ s, u k) - ⇑(∑ k ∈ s, a k)) r μ ≤ ∑ k ∈ s, eLpNorm (⇑(u k) - ⇑(a k)) r μ := by
+  have hsplit : ⇑(∑ k ∈ s, u k) - ⇑(∑ k ∈ s, a k) =ᵐ[μ] ∑ k ∈ s, (⇑(u k) - ⇑(a k)) := by
+    filter_upwards [Lp.coeFn_finsetSum s u, Lp.coeFn_finsetSum s a] with x h₁ h₂
+    simp only [Pi.sub_apply, h₁, h₂, Finset.sum_apply, Finset.sum_sub_distrib]
   rw [eLpNorm_congr_ae hsplit]
-  exact (eLpNorm_add_le Fact.out).trans (add_le_add_left (eLpNorm_add_le Fact.out) _)
+  exact eLpNorm_sum_le Fact.out
 
-/-- **Adding three families converging in mixed norm.** Let `A i = A₁ i + A₂ i + A₃ i` almost
-everywhere on `ρ`, simultaneously for all indices `i`, with each `A i` almost everywhere strongly
-measurable, and let `Aₖ i → Uₖ` in `L^q(ρ; L^r(μ))` along a countably generated filter, `1 ≤ q`.
-Then `A i → U₁ + U₂ + U₃` in `L^q(ρ; L^r(μ))`, and `‖U₁ + U₂ + U₃‖_{L^q(ρ; L^r(μ))}` is at most
-the sum of the `‖Uₖ‖_{L^q(ρ; L^r(μ))}`. -/
-theorem tendsto_eLpNorm_eLpNorm_add_add_sub [Fact (1 ≤ r)] (hq : 1 ≤ q) {ι : Type*}
-    {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {A A₁ A₂ A₃ : ι → β → Lp F p μ}
-    (hAm : ∀ i, AEStronglyMeasurable (A i) ρ)
-    (hA : ∀ᵐ b ∂ρ, ∀ i, A i b = A₁ i b + A₂ i b + A₃ i b) {U₁ U₂ U₃ : β → Lp F r μ}
-    (h₁ : Tendsto (fun i ↦ eLpNorm (fun b ↦ eLpNorm (⇑(U₁ b) - ⇑(A₁ i b)) r μ) q ρ) l (𝓝 0))
-    (h₂ : Tendsto (fun i ↦ eLpNorm (fun b ↦ eLpNorm (⇑(U₂ b) - ⇑(A₂ i b)) r μ) q ρ) l (𝓝 0))
-    (h₃ : Tendsto (fun i ↦ eLpNorm (fun b ↦ eLpNorm (⇑(U₃ b) - ⇑(A₃ i b)) r μ) q ρ) l (𝓝 0)) :
-    Tendsto (fun i ↦ eLpNorm (fun b ↦ eLpNorm (⇑(U₁ b + U₂ b + U₃ b) - ⇑(A i b)) r μ) q ρ) l
+/-- **Adding finitely many families converging in mixed norm.** Let `A i = ∑ k ∈ s, B k i`
+almost everywhere on `ρ`, simultaneously for all indices `i`, with each `A i` almost everywhere
+strongly measurable, and let `B k i → U k` in `L^q(ρ; L^r(μ))` along a countably generated filter
+for every `k ∈ s`, `1 ≤ q`. Then `A i → ∑ k ∈ s, U k` in `L^q(ρ; L^r(μ))`, and
+`‖∑ k ∈ s, U k‖_{L^q(ρ; L^r(μ))}` is at most the sum of the `‖U k‖_{L^q(ρ; L^r(μ))}`. -/
+theorem tendsto_eLpNorm_eLpNorm_sum_sub [Fact (1 ≤ r)] (hq : 1 ≤ q) {ι κ : Type*}
+    {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {s : Finset κ} {A : ι → β → Lp F p μ}
+    {B : κ → ι → β → Lp F p μ} (hAm : ∀ i, AEStronglyMeasurable (A i) ρ)
+    (hA : ∀ᵐ b ∂ρ, ∀ i, A i b = ∑ k ∈ s, B k i b) {U : κ → β → Lp F r μ}
+    (h : ∀ k ∈ s,
+      Tendsto (fun i ↦ eLpNorm (fun b ↦ eLpNorm (⇑(U k b) - ⇑(B k i b)) r μ) q ρ) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (fun b ↦ eLpNorm (⇑(∑ k ∈ s, U k b) - ⇑(A i b)) r μ) q ρ) l
         (𝓝 0) ∧
-      eLpNorm (fun b ↦ ‖U₁ b + U₂ b + U₃ b‖ₑ) q ρ ≤
-        eLpNorm (fun b ↦ ‖U₁ b‖ₑ) q ρ + eLpNorm (fun b ↦ ‖U₂ b‖ₑ) q ρ +
-          eLpNorm (fun b ↦ ‖U₃ b‖ₑ) q ρ := by
-  -- The three distances, indexed by `Fin 3`, dominate the distance to `A i`.
-  let D : Fin 3 → ι → β → ℝ≥0∞ := ![fun i b ↦ eLpNorm (⇑(U₁ b) - ⇑(A₁ i b)) r μ,
-    fun i b ↦ eLpNorm (⇑(U₂ b) - ⇑(A₂ i b)) r μ, fun i b ↦ eLpNorm (⇑(U₃ b) - ⇑(A₃ i b)) r μ]
-  have hle : ∀ᵐ b ∂ρ, ∀ i,
-      eLpNorm (⇑(U₁ b + U₂ b + U₃ b) - ⇑(A i b)) r μ ≤ ∑ k, D k i b := by
+      eLpNorm (fun b ↦ ‖∑ k ∈ s, U k b‖ₑ) q ρ ≤ ∑ k ∈ s, eLpNorm (fun b ↦ ‖U k b‖ₑ) q ρ := by
+  -- The distances to the `B k i` dominate the distance to `A i`.
+  have hle : ∀ᵐ b ∂ρ, ∀ i, eLpNorm (⇑(∑ k ∈ s, U k b) - ⇑(A i b)) r μ ≤
+      ∑ k ∈ s, eLpNorm (⇑(U k b) - ⇑(B k i b)) r μ := by
     filter_upwards [hA] with b hb i
     rw [hb i]
-    simpa [D, Fin.sum_univ_three] using eLpNorm_add_add_sub_add_add_le _ _ _ _ _ _
-  have hD : ∀ k ∈ Finset.univ, Tendsto (fun i ↦ eLpNorm (D k i) q ρ) l (𝓝 0) := by
-    intro k _
-    fin_cases k
-    exacts [h₁, h₂, h₃]
-  -- Along a sequence the three families converge at almost every `b`, so the distances to the
+    exact eLpNorm_sum_sub_sum_le s _ _
+  -- Along a sequence the families converge at almost every `b`, so the distances to the
   -- `A i b` and the norms are measurable.
-  obtain ⟨ns, -, hae⟩ := exists_seq_tendsto_ae_zero_of_le_sum (zero_lt_one.trans_le hq).ne' hle hD
+  obtain ⟨ns, -, hae⟩ := exists_seq_tendsto_ae_zero_of_le_sum (zero_lt_one.trans_le hq).ne' hle h
   have hem := TauCeti.aemeasurable_eLpNorm_sub_of_ae_tendsto hAm hae
-  refine ⟨tendsto_eLpNorm_of_le_sum hq hem (fun i ↦ hle.mono fun b hb ↦ hb i) hD, ?_⟩
+  refine ⟨tendsto_eLpNorm_of_le_sum hq hem (fun i ↦ hle.mono fun b hb ↦ hb i) h, ?_⟩
   -- The norm is the distance to the zero member of the family extended by `0`.
-  have hUm : AEMeasurable (fun b ↦ ‖U₁ b + U₂ b + U₃ b‖ₑ) ρ := by
+  have hUm : AEMeasurable (fun b ↦ ‖∑ k ∈ s, U k b‖ₑ) ρ := by
     refine (TauCeti.aemeasurable_eLpNorm_sub_of_ae_tendsto (A := fun o : Option ι ↦ o.elim 0 A)
       (ns := some ∘ ns) (fun o ↦ o.casesOn aestronglyMeasurable_const hAm) hae none).congr
       (.of_forall fun b ↦ ?_)
@@ -191,12 +178,11 @@ theorem tendsto_eLpNorm_eLpNorm_add_add_sub [Fact (1 ≤ r)] (hq : 1 ≤ q) {ι 
     refine eLpNorm_congr_ae ?_
     filter_upwards [Lp.coeFn_zero F p μ] with x hx
     rw [Pi.sub_apply, hx, Pi.zero_apply, sub_zero]
-  calc eLpNorm (fun b ↦ ‖U₁ b + U₂ b + U₃ b‖ₑ) q ρ
-      ≤ eLpNorm ((fun b ↦ ‖U₁ b‖ₑ) + (fun b ↦ ‖U₂ b‖ₑ) + fun b ↦ ‖U₃ b‖ₑ) q ρ :=
+  calc eLpNorm (fun b ↦ ‖∑ k ∈ s, U k b‖ₑ) q ρ
+      ≤ eLpNorm (∑ k ∈ s, fun b ↦ ‖U k b‖ₑ) q ρ :=
         eLpNorm_mono_eNorm hUm.aestronglyMeasurable fun b ↦ by
-          simpa only [eNorm_eq_self, Pi.add_apply] using
-            (eNorm_add_le _ _).trans (add_le_add_left (eNorm_add_le (U₁ b) (U₂ b)) _)
-    _ ≤ _ := (eLpNorm_add_le hq).trans (by gcongr; exact eLpNorm_add_le hq)
+          simpa only [eNorm_eq_self, Finset.sum_apply] using eNorm_sum_le s fun k ↦ U k b
+    _ ≤ _ := eLpNorm_sum_le hq
 
 omit [Fact (1 ≤ p)] in
 /-- The mixed norm of a family of `Lᵖ` functions vanishing almost everywhere in the parameter is
