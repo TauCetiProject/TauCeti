@@ -250,10 +250,8 @@ the homotopy `K(β(s), t)` is then `K(0, ·)` for `s ≤ a` and `K(1, ·)` for `
 private theorem le_and_reparam_eq {X : Type*} {K : ℝ × ℝ → X} {β : ℝ → ℝ} {a b : ℝ}
     (hβ₀ : ∀ s ≤ a, β s = 0) (hβ₁ : ∀ s ≥ b, β s = 1) :
     a ≤ b ∧ (∀ s ≤ a, ∀ t, K (β s, t) = K (0, t)) ∧ ∀ s ≥ b, ∀ t, K (β s, t) = K (1, t) := by
-  refine ⟨le_of_not_gt fun hba ↦ ?_, fun s hs t ↦ by rw [hβ₀ s hs],
+  exact ⟨Floer.le_of_eq_zero_of_eq_one hβ₀ hβ₁, fun s hs t ↦ by rw [hβ₀ s hs],
     fun s hs t ↦ by rw [hβ₁ s hs]⟩
-  have h := (hβ₀ b hba.le).symm.trans (hβ₁ b le_rfl)
-  norm_num at h
 
 /-- **The action shift of a reparametrized path.** Let `K_w`, `w = (ϑ, t)`, be a `C¹` family of
 Hamiltonians and `β` a monotone `C¹` reparametrization with `β = 0` on `(-∞, a]` and `β = 1` on

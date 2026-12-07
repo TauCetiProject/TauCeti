@@ -130,14 +130,6 @@ theorem IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_of_line
     hu₁ J hJ hfloer
   linarith [Floer.neg_setIntegral_fderiv_linearHomotopy_le hH₀ hH₁ hβ hβm hu.continuous hab hB hHB]
 
-/-- A monotone profile which is `0` for `s ≤ a` and `1` for `s ≥ b` has `a ≤ b`. -/
-private theorem le_of_profile (hβm : Monotone β) (hβ₀ : ∀ s ≤ a, β s = 0)
-    (hβ₁ : ∀ s ≥ b, β s = 1) : a ≤ b := by
-  by_contra! h
-  have := hβm h.le
-  rw [hβ₁ b le_rfl, hβ₀ a le_rfl] at this
-  norm_num at this
-
 /-- **The action shift of a continuation strip between its asymptotic chords.** Let `ω = dα` be a
 nondegenerate exact two-form on a finite-dimensional manifold, `H₀` and `H₁` two `C¹`
 time-dependent Hamiltonians and `G = H₀ + β(s) (H₁ - H₀)` the linear homotopy for a monotone `C¹`
@@ -178,19 +170,13 @@ theorem IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_of_tend
     (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, H₀ z.2 (u z) - H₁ z.2 (u z) ≤ B z.2) :
     lagrangianPathAction α.val f₀ f₁ H₁ x₁ q₀ q₁ ≤
       lagrangianPathAction α.val f₀ f₁ H₀ x₀ p₀ p₁ + ∫ t in Icc 0 1, B t := by
-  -- The homotopy is `H₀` for `s ≤ a` and `H₁` for `s ≥ b`, and its curvature integrates to at
-  -- most `(β(b) - β(a)) ∫₀¹ B = ∫₀¹ B`.
-  have hG₀ (s) (hs : s ≤ a) (t) : Floer.linearHomotopy β H₀ H₁ (s, t) = H₀ t :=
-    funext (Floer.linearHomotopy_of_eq_zero (z := (s, t)) (hβ₀ s hs))
-  have hG₁ (s) (hs : s ≥ b) (t) : Floer.linearHomotopy β H₀ H₁ (s, t) = H₁ t :=
-    funext (Floer.linearHomotopy_of_eq_one (z := (s, t)) (hβ₁ s hs))
-  have hcurv := Floer.neg_setIntegral_fderiv_linearHomotopy_le hH₀ hH₁ hβ hβm hu.continuous
-    (le_of_profile hβm hβ₀ hβ₁) hB hHB
-  rw [hβ₀ a le_rfl, hβ₁ b le_rfl, sub_zero, one_mul] at hcurv
   have h := hω.lagrangianPathAction_le_lagrangianPathAction_sub_integral_of_tendsto hα
-    (Floer.contMDiff_uncurry_linearHomotopy hβ hH₀ hH₁) hG₀ hG₁ hu hi₀ hf₀ hL₀ hc₀ hi₁ hf₁ hL₁ hc₁
-    hu₀ hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁ hq₀ hq₁
-  linarith
+    (Floer.contMDiff_uncurry_linearHomotopy hβ hH₀ hH₁)
+    (fun s hs ↦ Floer.linearHomotopy_eq_left_of_eq_zero (hβ₀ s hs))
+    (fun s hs ↦ Floer.linearHomotopy_eq_right_of_eq_one (hβ₁ s hs)) hu hi₀ hf₀ hL₀ hc₀ hi₁ hf₁ hL₁
+    hc₁ hu₀ hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁ hq₀ hq₁
+  linarith [Floer.neg_setIntegral_fderiv_linearHomotopy_le_integral hH₀ hH₁ hβ hβm hβ₀ hβ₁
+    hu.continuous hB hHB]
 
 /-- **The energy bound of a continuation strip between its asymptotic chords.** Under the
 hypotheses of
@@ -229,18 +215,13 @@ theorem
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (Floer.linearHomotopy β H₀ H₁) u z) ≤
       ENNReal.ofReal (lagrangianPathAction α.val f₀ f₁ H₀ x₀ p₀ p₁ -
         lagrangianPathAction α.val f₀ f₁ H₁ x₁ q₀ q₁ + ∫ t in Icc 0 1, B t) := by
-  -- The homotopy is `H₀` for `s ≤ a` and `H₁` for `s ≥ b`, and its curvature integrates to at
-  -- most `(β(b) - β(a)) ∫₀¹ B = ∫₀¹ B`.
-  have hG₀ (s) (hs : s ≤ a) (t) : Floer.linearHomotopy β H₀ H₁ (s, t) = H₀ t :=
-    funext (Floer.linearHomotopy_of_eq_zero (z := (s, t)) (hβ₀ s hs))
-  have hG₁ (s) (hs : s ≥ b) (t) : Floer.linearHomotopy β H₀ H₁ (s, t) = H₁ t :=
-    funext (Floer.linearHomotopy_of_eq_one (z := (s, t)) (hβ₁ s hs))
-  have hcurv := Floer.neg_setIntegral_fderiv_linearHomotopy_le hH₀ hH₁ hβ hβm hu.continuous
-    (le_of_profile hβm hβ₀ hβ₁) hB hHB
-  rw [hβ₀ a le_rfl, hβ₁ b le_rfl, sub_zero, one_mul] at hcurv
   rw [hω.lintegral_floerEnergyDensity_eq_lagrangianPathAction_sub_sub_integral hα
-    (Floer.contMDiff_uncurry_linearHomotopy hβ hH₀ hH₁) hG₀ hG₁ hu hi₀ hf₀ hL₀ hc₀ hi₁ hf₁ hL₁ hc₁
-    hu₀ hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁ hq₀ hq₁]
+    (Floer.contMDiff_uncurry_linearHomotopy hβ hH₀ hH₁)
+    (fun s hs ↦ Floer.linearHomotopy_eq_left_of_eq_zero (hβ₀ s hs))
+    (fun s hs ↦ Floer.linearHomotopy_eq_right_of_eq_one (hβ₁ s hs)) hu hi₀ hf₀ hL₀ hc₀ hi₁ hf₁ hL₁
+    hc₁ hu₀ hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁ hq₀ hq₁]
+  have hcurv := Floer.neg_setIntegral_fderiv_linearHomotopy_le_integral hH₀ hH₁ hβ hβm hβ₀ hβ₁
+    hu.continuous hB hHB
   exact ENNReal.ofReal_le_ofReal (by linarith)
 
 /-! ### The Hofer norm on a compact manifold -/
@@ -283,15 +264,11 @@ theorem IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_hoferPl
       lagrangianPathAction α.val f₀ f₁ H₀ x₀ p₀ p₁ + hoferPlus (H₀ - H₁) := by
   -- On a compact manifold `t ↦ max_x (H₀ - H₁)(t, x)` is continuous and bounds `H₀ - H₁`.
   have hc : Continuous (uncurry (H₀ - H₁)) := hH₀.continuous.sub hH₁.continuous
-  have hB : IntegrableOn (fun t ↦ ⨆ x, (H₀ - H₁) t x) (Icc 0 1) :=
-    hc.iSup_apply_of_compactSpace.integrableOn_Icc
-  have hHB (z : ℝ × ℝ) (_ : z ∈ Icc a b ×ˢ Icc (0 : ℝ) 1) :
-      H₀ z.2 (u z) - H₁ z.2 (u z) ≤ ⨆ x, (H₀ - H₁) z.2 x :=
-    (hc.uncurry_left z.2).le_ciSup_of_compactSpace (u z)
   rw [hoferPlus_def]
   exact hω.lagrangianPathAction_le_lagrangianPathAction_add_of_tendsto_linearHomotopy hα hH₀ hH₁ hβ
     hβm hβ₀ hβ₁ hu hi₀ hf₀ hL₀ hc₀ hi₁ hf₁ hL₁ hc₁ hu₀ hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁ hq₀ hq₁
-    hB hHB
+    hc.iSup_apply_of_compactSpace.integrableOn_Icc
+    fun z _ ↦ (hc.uncurry_left z.2).le_ciSup_of_compactSpace (u z)
 
 /-- **The action shift of a continuation strip is at most the Hofer norm.** Under the hypotheses of
 `IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_hoferPlus`, if moreover at every
@@ -366,15 +343,11 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_le_lagrangianPathAction_sub
         lagrangianPathAction α.val f₀ f₁ H₁ x₁ q₀ q₁ + hoferPlus (H₀ - H₁)) := by
   -- On a compact manifold `t ↦ max_x (H₀ - H₁)(t, x)` is continuous and bounds `H₀ - H₁`.
   have hc : Continuous (uncurry (H₀ - H₁)) := hH₀.continuous.sub hH₁.continuous
-  have hB : IntegrableOn (fun t ↦ ⨆ x, (H₀ - H₁) t x) (Icc 0 1) :=
-    hc.iSup_apply_of_compactSpace.integrableOn_Icc
-  have hHB (z : ℝ × ℝ) (_ : z ∈ Icc a b ×ˢ Icc (0 : ℝ) 1) :
-      H₀ z.2 (u z) - H₁ z.2 (u z) ≤ ⨆ x, (H₀ - H₁) z.2 x :=
-    (hc.uncurry_left z.2).le_ciSup_of_compactSpace (u z)
   rw [hoferPlus_def]
   exact hω.lintegral_floerEnergyDensity_le_lagrangianPathAction_sub_add_of_linearHomotopy hα hH₀
     hH₁ hβ hβm hβ₀ hβ₁ hu hi₀ hf₀ hL₀ hc₀ hi₁ hf₁ hL₁ hc₁ hu₀ hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁
-    hq₀ hq₁ hB hHB
+    hq₀ hq₁ hc.iSup_apply_of_compactSpace.integrableOn_Icc
+    fun z _ ↦ (hc.uncurry_left z.2).le_ciSup_of_compactSpace (u z)
 
 end Compact
 
