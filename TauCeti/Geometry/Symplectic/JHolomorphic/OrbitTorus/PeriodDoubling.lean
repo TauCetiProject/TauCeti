@@ -122,10 +122,9 @@ theorem torusWeight_coverTwistSign_ker_orbitTorusTwistSign [IsStrictOrderedRing 
   have hχι : χ ≠ ι := fun h ↦ by simpa [χ, ι] using DFunLike.congr_fun h (1, 0)
   congr 1
   · -- The untwisted sign of the double cover is `sgn det (1 - P) * sgn det (1 + P)`.
-    have hsι : orbitTorusTwistSign P ι = SignType.sign (1 + P).det := by
-      simp [orbitTorusTwistSign_def, ι]
-    rw [coverTwistSign_ker_zero hι, hsι, ← orbitTorusTwistSign_sq_zero,
-      orbitTorusTwistSign_zero (P ^ 2), orbitTorusTwistSign_zero Q, hQ]
+    rw [coverTwistSign_ker_zero hι, orbitTorusTwistSign_prodIntAddMonoidHomEquiv_zero_one,
+      ← orbitTorusTwistSign_sq_zero, orbitTorusTwistSign_zero (P ^ 2), orbitTorusTwistSign_zero Q,
+      hQ]
   · -- The twist indices vanish: `χ` and `χ + ι` are nontrivial on the circle.
     refine Fin.ext ?_
     rw [val_twistLabel, val_twistLabel, twistIndex_coverTwistSign_ker (by simp) hι hχ₀ hχι,
