@@ -342,8 +342,7 @@ theorem sum_sign_smul_prod_X_pow_card_lt_eq_prod {ι β : Type*} [LinearOrder ι
       have hc := (Finset.card_map _).symm.trans (congrArg Finset.card (h_map k j))
       simp only [j.property] at hc
       simp [M, Matrix.toSquareBlock, i.property, j.property, hc]
-    · rw [← h_map, Finset.prod_map]
-      rfl
+    · simp only [← h_map, Finset.prod_map, Function.Embedding.coe_subtype, Function.comp_apply]
   have hM : M.BlockTriangular f := fun i j h ↦ by simp [M, h.ne']
   rw [← h_det, hM.det, ← Finset.prod_fiberwise_of_maps_to (t := univ.image f) (g := f)
     (fun a _ ↦ mem_image_of_mem f (mem_univ a))]
