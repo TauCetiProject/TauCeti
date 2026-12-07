@@ -196,7 +196,7 @@ theorem bijective_map_of (hI : I.FG) : Function.Bijective (map I (of I M)) := by
   · exact of_mem_pow_smul_top_iff.mp hx
 
 /-- If `f` is onto modulo `I`, then it is onto modulo every power of `I`. -/
-theorem surjective_reduceModIdeal_pow
+theorem reduceModIdeal_surjective_of_mkQ_comp_surjective
     (hf : Function.Surjective ((I • ⊤ : Submodule R N).mkQ ∘ₗ f)) (n : ℕ) :
     Function.Surjective (f.reduceModIdeal (I ^ n)) := by
   intro y
@@ -217,7 +217,7 @@ theorem comap_pow_smul_top_le_of_projective (n : ℕ)
   set g := f.reduceModIdeal (I ^ n)
   -- Split the surjection `g` by a section `s`; then `π = 1 - s ∘ g` projects onto `ker g`.
   obtain ⟨s, hs⟩ := Module.projective_lifting_property g LinearMap.id
-    (surjective_reduceModIdeal_pow hsurj n)
+    (reduceModIdeal_surjective_of_mkQ_comp_surjective hsurj n)
   let π := (LinearMap.id - s ∘ₗ g).restrictScalars R
   have hπ (x : M ⧸ (I ^ n • ⊤ : Submodule R M)) (hx : g x = 0) : π x = x := by
     simp [π, hx]
@@ -243,20 +243,13 @@ theorem comap_pow_smul_top_le_of_projective (n : ℕ)
       exact hπg z
     rw [← hπ _ hx]
     exact hle (Submodule.mem_map_of_mem hmem)
-  have hKpow (m : ℕ) : K ≤ I ^ m • K := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [pow_succ', Submodule.mul_smul]
-      exact hKI.trans (smul_mono_right _ ih)
   -- Since `Iⁿ` kills `M ⧸ Iⁿ M`, the submodule `K ≤ Iⁿ • K` is zero.
   have h0 : I ^ n • (⊤ : Submodule R (M ⧸ (I ^ n • ⊤ : Submodule R M))) = ⊥ := by
-    refine eq_bot_iff.mpr (Submodule.smul_le.mpr fun r hr x _ ↦ ?_)
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    rw [← Submodule.Quotient.mk_smul, Submodule.mem_bot, Submodule.Quotient.mk_eq_zero]
-    exact Submodule.smul_mem_smul hr Submodule.mem_top
+    rw [← Submodule.le_annihilator_iff, Submodule.annihilator_top]
+    exact (Module.isTorsionBySet_iff_subset_annihilator _ _).mp
+      (Module.isTorsionBySet_quotient_ideal_smul M (I ^ n))
   intro x hx
-  have := (hKpow n).trans (smul_mono_right _ le_top) ((hK x).mpr hx)
+  have := (le_pow_smul hKI n).trans (smul_mono_right _ le_top) ((hK x).mpr hx)
   rwa [h0, Submodule.mem_bot, Submodule.Quotient.mk_eq_zero] at this
 
 /-- **Bijectivity on completions from bijectivity modulo `I`.** If every reduction `N ⧸ Iⁿ N` is

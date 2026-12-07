@@ -134,8 +134,9 @@ basis of `V ⧸ I V` over `R ⧸ I`. Then the linear combinations of `v` induce 
 theorem bijective_map_linearCombination :
     Function.Bijective (AdicCompletion.map I (Finsupp.linearCombination R v)) := by
   refine AdicCompletion.map_bijective_of_projective ?_ ?_
-  · rw [← LinearMap.range_eq_top, LinearMap.range_comp, Finsupp.range_linearCombination,
-      Submodule.map_mkQ_span_eq_restrictScalars_span hv, b.span_eq, Submodule.restrictScalars_top]
+  · rw [← LinearMap.range_eq_top]
+    simp [LinearMap.range_comp, Finsupp.range_linearCombination,
+      Submodule.map_mkQ_span_eq_restrictScalars_span hv, b.span_eq]
   · -- A combination in `I V` has coefficients whose classes vanish, by independence of `b`.
     intro c hc
     rw [Submodule.mem_comap, ← Submodule.Quotient.mk_eq_zero,
