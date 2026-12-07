@@ -58,9 +58,10 @@ orbits, primitive orbits and covering multiplicities are those of
   are only finitely many of them, multiply covered ones included; on a compact manifold the same
   holds globally.
 
-For a contact form `α` the complete Reeb flow is the characteristic flow of `(α, dα)`
-(`TauCeti.SmoothForm.IsContactForm.reebFlow_eq_characteristicFlow`), so the closed Reeb orbits of
-`TauCeti.Geometry.Contact.ClosedOrbit.Basic` are the closed orbits here in the case `ω = dα`.
+For a contact form `α` the complete Reeb flow `TauCeti.SmoothForm.IsContactForm.reebFlow` is by
+definition the characteristic flow of `(α, dα)`, so the closed Reeb orbits of
+`TauCeti.Geometry.Contact.ClosedOrbit.Basic` are the closed orbits here in the case `ω = dα`, and
+their nondegeneracy and finiteness API is derived from the one here.
 
 ## References
 
@@ -114,6 +115,12 @@ theorem period_characteristicTrajectory (x : M) {T : ℝ} (hT : 0 < T)
     (h.characteristicTrajectory hc x hT hfix).period = T :=
   (rfl)
 
+/-- A periodic trajectory returns to its base point under the maximal flow at its period. -/
+theorem flowOf_period_point (γ : Flow.PeriodicTrajectory (h.characteristicFlow hc)) :
+    flowOf (α.characteristicVectorField ω) γ.period γ.point = γ.point := by
+  rw [← h.characteristicFlow_apply hc]
+  exact γ.apply_period
+
 /-- **The action of a periodic trajectory is its period.** -/
 theorem pathIntegral_periodicTrajectory (γ : Flow.PeriodicTrajectory (h.characteristicFlow hc)) :
     pathIntegral α.val (fun t ↦ h.characteristicFlow hc t γ.point) 0 γ.period = γ.period :=
@@ -126,15 +133,13 @@ theorem pathIntegral_periodicTrajectory (γ : Flow.PeriodicTrajectory (h.charact
 the hyperplane `ξ_(γ.point) = ker α` at its base point. -/
 def periodicLinearizedReturn (γ : Flow.PeriodicTrajectory (h.characteristicFlow hc)) :
     Module.End ℝ (α.kerDistribution γ.point) :=
-  h.linearizedReturn (hc.mem_flowDomain γ.period γ.point)
-    ((h.characteristicFlow_apply hc γ.period γ.point).symm.trans γ.apply_period)
+  h.linearizedReturn (hc.mem_flowDomain γ.period γ.point) (h.flowOf_period_point hc γ)
 
 /-- `periodicLinearizedReturn` is `linearizedReturn` at the period and base point of the
 trajectory. -/
 theorem periodicLinearizedReturn_def (γ : Flow.PeriodicTrajectory (h.characteristicFlow hc)) :
     h.periodicLinearizedReturn hc γ =
-      h.linearizedReturn (hc.mem_flowDomain γ.period γ.point)
-        ((h.characteristicFlow_apply hc γ.period γ.point).symm.trans γ.apply_period) :=
+      h.linearizedReturn (hc.mem_flowDomain γ.period γ.point) (h.flowOf_period_point hc γ) :=
   (rfl)
 
 /-- Evaluating `periodicLinearizedReturn` is applying the differential of the time-period map. -/
@@ -154,12 +159,8 @@ theorem charpoly_periodicLinearizedReturn_iterate
   have hpt : flowOf (α.characteristicVectorField ω) 0 (γ.iterate k).point = γ.point :=
     (flowOf_zero _ _).trans (γ.point_iterate k)
   have hper : (γ.iterate k).period = (k : ℕ) * γ.period := γ.period_iterate k
-  have hpγ : flowOf (α.characteristicVectorField ω) γ.period γ.point = γ.point := by
-    rw [← h.characteristicFlow_apply hc]
-    exact γ.apply_period
   have hp₂ : flowOf (α.characteristicVectorField ω) (γ.iterate k).period γ.point = γ.point := by
-    rw [← γ.point_iterate k, ← h.characteristicFlow_apply hc]
-    exact (γ.iterate k).apply_period
+    simpa only [γ.point_iterate k] using h.flowOf_period_point hc (γ.iterate k)
   have hk₂ : flowOf (α.characteristicVectorField ω) ((k : ℕ) * γ.period) γ.point = γ.point :=
     hper ▸ hp₂
   simp_rw [h.periodicLinearizedReturn_def]
@@ -167,7 +168,8 @@ theorem charpoly_periodicLinearizedReturn_iterate
     (hc.mem_flowDomain _ γ.point) hp₂).trans ?_
   refine congrArg LinearMap.charpoly ?_
   refine (h.linearizedReturn_congr_time _ hp₂ (hc.mem_flowDomain _ γ.point) hk₂ hper).trans ?_
-  exact h.linearizedReturn_natCast_mul (hc.mem_flowDomain γ.period γ.point) hpγ (k : ℕ) _ hk₂
+  exact h.linearizedReturn_natCast_mul (hc.mem_flowDomain γ.period γ.point)
+    (h.flowOf_period_point hc γ) (k : ℕ) _ hk₂
 
 /-- The eigenvalues of `periodicLinearizedReturn` on `γ.iterate k` are those of the `k`-th power
 of `periodicLinearizedReturn` on `γ`. -/
@@ -191,9 +193,8 @@ theorem charpoly_periodicLinearizedReturn_eq_of_mk_eq
     simpa using congrArg Flow.PeriodicTrajectory.point hs
   have hper : γ₂.period = γ₁.period := by
     simpa using congrArg Flow.PeriodicTrajectory.period hs
-  have h₁ : flowOf (α.characteristicVectorField ω) γ₂.period γ₁.point = γ₁.point := by
-    rw [hper, ← h.characteristicFlow_apply hc]
-    exact γ₁.apply_period
+  have h₁ : flowOf (α.characteristicVectorField ω) γ₂.period γ₁.point = γ₁.point :=
+    hper ▸ h.flowOf_period_point hc γ₁
   simp_rw [h.periodicLinearizedReturn_def]
   refine (congrArg LinearMap.charpoly
     (h.linearizedReturn_congr_time _ _ (hc.mem_flowDomain γ₂.period γ₁.point) h₁
@@ -320,9 +321,8 @@ theorem finite_closedOrbit_inter_nonempty_and_period_le {K : Set M} (hK : IsComp
   have hεγ : ε ≤ γ.period := by
     simpa only [hperiod] using
       hlow.self_of_nhdsSet γ'.point hpK' γ'.period γ'.period_pos γ'.apply_period
-  have hper : flowOf (α.characteristicVectorField ω) γ.period γ'.point = γ'.point := by
-    rw [← hperiod, ← h.characteristicFlow_apply hc]
-    exact γ'.apply_period
+  have hper : flowOf (α.characteristicVectorField ω) γ.period γ'.point = γ'.point :=
+    hperiod ▸ h.flowOf_period_point hc γ'
   obtain ⟨y, hyF, hy1, s, -, hsy⟩ := hF (γ.period, γ'.point) ⟨⟨hεγ, hγA⟩, hpK'⟩ hper
   refine ⟨y, hyF, hy1, ?_⟩
   rw [← Flow.ClosedOrbit.mk_vadd r γ, Flow.ClosedOrbit.support_mk, Flow.mem_orbit_iff]

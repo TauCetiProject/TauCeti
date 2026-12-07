@@ -81,8 +81,8 @@ comparison with Poincaré sections are the case `ω = dα` of the characteristic
 Hamiltonian structure `(α, ω)` (`TauCeti.SmoothForm.IsStableHamiltonian.kerFlowEquiv`,
 `TauCeti.SmoothForm.IsStableHamiltonian.linearizedReturn`), applied to the structure
 `(α, dα)` of a contact form (`TauCeti.SmoothForm.IsContactForm.isStableHamiltonian`), and are
-derived from it. The complete Reeb flow is the characteristic flow of `(α, dα)`
-(`IsContactForm.reebFlow_eq_characteristicFlow`).
+derived from it. So is the complete Reeb flow `IsContactForm.reebFlow`, which is defined as the
+characteristic flow `TauCeti.SmoothForm.IsStableHamiltonian.characteristicFlow` of `(α, dα)`.
 
 ## References
 
@@ -293,12 +293,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   {α : SmoothForm I M ℝ 1}
-
-omit [I.Boundaryless] [T2Space M] in
-/-- The Reeb vector field of a contact form is `C¹`. -/
-private theorem contMDiff_one_reebVectorField (hα : α.IsContactForm) :
-    ContMDiff I I.tangent 1 (fun x ↦ (⟨x, α.reebVectorField x⟩ : TangentBundle I M)) :=
-  hα.contMDiff_reebVectorField.of_le (by simp)
 
 /-- Wherever the local Reeb flow is defined, its differential preserves `α` pointwise. -/
 @[simp]
@@ -596,46 +590,37 @@ theorem IsContactForm.hasEigenvalue_one_linearizedReebReturn_of_mfderiv_eq_id
 
 /-! ### Complete Reeb flows -/
 
-/-- The global Reeb flow of a contact form whose Reeb vector field is complete. -/
-def IsContactForm.reebFlow (hα : α.IsContactForm)
+/-- The global Reeb flow of a contact form whose Reeb vector field is complete. It is the
+characteristic flow `TauCeti.SmoothForm.IsStableHamiltonian.characteristicFlow` of the stable
+Hamiltonian structure `(α, dα)`. -/
+@[expose] def IsContactForm.reebFlow (hα : α.IsContactForm)
     (hc : IsCompleteVectorField α.reebVectorField) : Flow ℝ M :=
-  globalFlow α.reebVectorField (contMDiff_one_reebVectorField hα) hc
+  hα.isStableHamiltonian.characteristicFlow (characteristicVectorField_mextDerivₗ α ▸ hc)
 
 @[simp]
 theorem IsContactForm.reebFlow_apply (hα : α.IsContactForm)
     (hc : IsCompleteVectorField α.reebVectorField) (t : ℝ) (x : M) :
     hα.reebFlow hc t x = flowOf α.reebVectorField t x := by
-  rw [reebFlow, ← flowOf_eq_globalFlow]
+  rw [reebFlow, IsStableHamiltonian.characteristicFlow_apply, characteristicVectorField_mextDerivₗ]
 
 /-- The Reeb flow has no rest points, since the Reeb vector field vanishes nowhere. -/
 theorem IsContactForm.exists_reebFlow_ne (hα : α.IsContactForm)
     (hc : IsCompleteVectorField α.reebVectorField) (x : M) :
-    ∃ t, hα.reebFlow hc t x ≠ x := by
-  by_contra h
-  have hfix : ∀ t, globalFlow α.reebVectorField (contMDiff_one_reebVectorField hα) hc t x = x :=
-    by simpa only [not_exists, not_not, reebFlow] using h
-  exact hα.reebVectorField_ne_zero x
-    ((forall_globalFlow_eq_self_iff (contMDiff_one_reebVectorField hα) hc x).mp hfix)
-
-/-- The Reeb flow is the characteristic flow of the stable Hamiltonian structure `(α, dα)`. -/
-theorem IsContactForm.reebFlow_eq_characteristicFlow (hα : α.IsContactForm)
-    (hc : IsCompleteVectorField α.reebVectorField) :
-    hα.reebFlow hc =
-      hα.isStableHamiltonian.characteristicFlow (characteristicVectorField_mextDerivₗ α ▸ hc) :=
-  Flow.ext fun t x ↦ by
-    rw [hα.reebFlow_apply, IsStableHamiltonian.characteristicFlow_apply,
-      characteristicVectorField_mextDerivₗ]
+    ∃ t, hα.reebFlow hc t x ≠ x :=
+  hα.isStableHamiltonian.exists_characteristicFlow_ne _ x
 
 /-- Every orbit of `reebFlow` is an integral curve of `α.reebVectorField`. -/
 theorem IsContactForm.isMIntegralCurve_reebFlow (hα : α.IsContactForm)
     (hc : IsCompleteVectorField α.reebVectorField) (x : M) :
     IsMIntegralCurve (fun t ↦ hα.reebFlow hc t x) α.reebVectorField :=
-  isMIntegralCurve_globalFlow (contMDiff_one_reebVectorField hα) hc x
+  characteristicVectorField_mextDerivₗ α ▸
+    hα.isStableHamiltonian.isMIntegralCurve_characteristicFlow _ x
 
 /-- On a compact boundaryless manifold, the Reeb vector field of any contact form is complete. -/
 theorem IsContactForm.isCompleteVectorField_reebVectorField [CompactSpace M]
     (hα : α.IsContactForm) : IsCompleteVectorField α.reebVectorField :=
-  isCompleteVectorField_of_compactSpace (contMDiff_one_reebVectorField hα)
+  characteristicVectorField_mextDerivₗ α ▸
+    hα.isStableHamiltonian.isCompleteVectorField_characteristicVectorField
 
 namespace IsContactForm
 
@@ -643,17 +628,18 @@ section Complete
 
 variable (hα : α.IsContactForm) (hc : IsCompleteVectorField α.reebVectorField)
 
-/-- Unfolds `IsContactForm.reebFlow` as `TauCeti.globalFlow` of `α.reebVectorField`. -/
+/-- The Reeb flow is `TauCeti.globalFlow` of `α.reebVectorField`. -/
 theorem reebFlow_def :
     hα.reebFlow hc =
       globalFlow α.reebVectorField (hα.contMDiff_reebVectorField.of_le (by simp)) hc :=
-  (rfl)
+  Flow.ext fun t x ↦ by rw [hα.reebFlow_apply, ← flowOf_eq_globalFlow]
 
 /-- The Reeb flow equals the time-`t` global flow diffeomorphism at every point. -/
 theorem reebFlow_eq_globalFlowDiffeomorph (t : ℝ) (x : M) :
     hα.reebFlow hc t x =
-      globalFlowDiffeomorph hc le_top hα.contMDiff_reebVectorField t x :=
-  (globalFlowDiffeomorph_apply hc le_top hα.contMDiff_reebVectorField t x).symm
+      globalFlowDiffeomorph hc le_top hα.contMDiff_reebVectorField t x := by
+  rw [hα.reebFlow_def hc]
+  exact (globalFlowDiffeomorph_apply hc le_top hα.contMDiff_reebVectorField t x).symm
 
 /-- As a function, the time-`t` map of `reebFlow` agrees with `globalFlowDiffeomorph`. -/
 theorem reebFlow_eq_coe_globalFlowDiffeomorph (t : ℝ) :
@@ -664,17 +650,20 @@ theorem reebFlow_eq_coe_globalFlowDiffeomorph (t : ℝ) :
 theorem reebFlow_eq_of_isMIntegralCurve {γ : ℝ → M}
     (hγ : IsMIntegralCurve γ α.reebVectorField) (t : ℝ) :
     hα.reebFlow hc t (γ 0) = γ t :=
-  globalFlow_eq_of_isMIntegralCurve _ hc hγ t
+  hα.isStableHamiltonian.characteristicFlow_eq_of_isMIntegralCurve _
+    (characteristicVectorField_mextDerivₗ α ▸ hγ) t
 
 /-- The Reeb flow is jointly smooth in time and space. -/
 theorem contMDiff_reebFlow_uncurry :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) I ∞ (Function.uncurry (hα.reebFlow hc)) :=
-  contMDiff_globalFlow_uncurry hc le_top hα.contMDiff_reebVectorField
+    ContMDiff (𝓘(ℝ, ℝ).prod I) I ∞ (Function.uncurry (hα.reebFlow hc)) := by
+  rw [hα.reebFlow_def hc]
+  exact contMDiff_globalFlow_uncurry hc le_top hα.contMDiff_reebVectorField
 
 /-- The time-`t` map of the Reeb flow is smooth. -/
 theorem contMDiff_reebFlow_apply (t : ℝ) :
-    ContMDiff I I ∞ (hα.reebFlow hc t) :=
-  contMDiff_globalFlow_apply hc le_top hα.contMDiff_reebVectorField t
+    ContMDiff I I ∞ (hα.reebFlow hc t) := by
+  rw [hα.reebFlow_def hc]
+  exact contMDiff_globalFlow_apply hc le_top hα.contMDiff_reebVectorField t
 
 /-- Each time-`t` map of the Reeb flow pulls `α` back to `α`. -/
 theorem mpullback_reebFlow_apply (t : ℝ) (x : M) :
@@ -685,8 +674,9 @@ theorem mpullback_reebFlow_apply (t : ℝ) (x : M) :
 /-- The differential of the Reeb flow preserves the Reeb vector field. -/
 theorem mfderiv_reebFlow_apply_self (t : ℝ) (x : M) :
     mfderiv I I (hα.reebFlow hc t) x (α.reebVectorField x) =
-      α.reebVectorField (hα.reebFlow hc t x) :=
-  mfderiv_globalFlow_apply_self _ hc t x
+      α.reebVectorField (hα.reebFlow hc t x) := by
+  rw [hα.reebFlow_def hc]
+  exact mfderiv_globalFlow_apply_self _ hc t x
 
 /-- The differential of the Reeb flow maps the contact distribution `ξ = ker α` to itself. -/
 theorem mfderiv_reebFlow_mem_kerDistribution (t : ℝ) {x : M} {v : TangentSpace I x}
