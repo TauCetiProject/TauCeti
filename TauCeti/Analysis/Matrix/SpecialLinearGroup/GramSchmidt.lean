@@ -14,7 +14,6 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Quaternion.ComplexMatrix
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 
 /-!
 # The Gram–Schmidt deformation of `SL(2, ℂ)` onto `SU(2)`
