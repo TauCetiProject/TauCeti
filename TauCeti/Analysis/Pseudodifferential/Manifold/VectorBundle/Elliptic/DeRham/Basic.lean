@@ -20,7 +20,7 @@ sections of the complexified bundle `ℂ ⊗ Λᵏ T*M`, and the complexificatio
 file places `d_ℂ` in the calculus of classical pseudodifferential operators between complex
 bundles (`TauCeti.sectionClassicalPseudodifferentialOperators`), which is where the theory of
 elliptic complexes, their Laplacians and their Hodge decomposition is developed
-(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge`).
+(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Basic`).
 
 * `d_ℂ` is a classical pseudodifferential operator of order `1`
   (`TauCeti.complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators`),
