@@ -13,7 +13,9 @@ public import Mathlib.Order.PFilter
 Mathlib's `Order.IsPFilter F` says that a set `F` of a preorder is a filter by asking that its
 image in the order dual be an ideal. This file unfolds that predicate into the three properties
 of a filter in the original order: it is nonempty, downward directed and upward closed
-(`Order.isPFilter_iff`). The converse direction is Mathlib's `Order.IsPFilter.of_def`.
+(`Order.isPFilter_iff`). The converse direction is Mathlib's `Order.IsPFilter.of_def`. It also
+characterizes the filter `Order.IsPFilter.toPFilter` built from such a set: its members are the
+members of the set (`Order.IsPFilter.mem_toPFilter`).
 -/
 
 public section
@@ -21,6 +23,17 @@ public section
 namespace Order
 
 variable {P : Type*} [Preorder P] {F : Set P}
+
+/-- The members of the filter built from a set satisfying `Order.IsPFilter` are the members of
+that set. -/
+@[simp]
+theorem IsPFilter.mem_toPFilter (h : IsPFilter F) {x : P} : x ∈ h.toPFilter ↔ x ∈ F :=
+  Iff.rfl
+
+/-- The filter built from a set satisfying `Order.IsPFilter` has that set as its underlying set. -/
+@[simp]
+theorem IsPFilter.coe_toPFilter (h : IsPFilter F) : (h.toPFilter : Set P) = F :=
+  rfl
 
 /-- A set of a preorder is a filter exactly when it is nonempty, downward directed and an upper
 set. -/
