@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Linear.DeligneProduct.Basic
 
 /-!
@@ -14,7 +13,11 @@ public import TauCeti.CategoryTheory.Linear.DeligneProduct.Basic
 Two `k`-linear functors `F : C ⥤ C'` and `G : D ⥤ D'` induce the `k`-linear functor
 `TauCeti.LinearTensor.map k F G : LinearTensor k C D ⥤ LinearTensor k C' D'`, sending a pair
 `(X, Y)` to `(F X, G Y)` and a pure tensor `f ⊗ g` to `F f ⊗ G g`. It is the extension
-`TauCeti.LinearTensor.lift` of the bifunctor `TauCeti.LinearTensor.mapBifunctor F G`.
+`TauCeti.LinearTensor.lift` of the bifunctor `TauCeti.LinearTensor.mapBifunctor k F G`, the
+canonical bifunctor precomposed with `F` and `G`. The functor induced by identity functors is
+isomorphic to the identity (`TauCeti.LinearTensor.mapId`), and the functor induced by composites is
+isomorphic to the composite of the induced functors (`TauCeti.LinearTensor.mapComp`), both with
+identity components.
 
 Two equivalences `e : C ≌ C'` and `e' : D ≌ D'` with `k`-linear functors induce the equivalence
 `TauCeti.LinearTensor.congr k e e' : LinearTensor k C D ≌ LinearTensor k C' D'`, whose functor and
@@ -22,13 +25,13 @@ inverse are the induced functors and whose unit and counit are the pure tensors 
 counits of `e` and `e'`. Its functor is again `k`-linear.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
 open CategoryTheory
 
-universe w v₁ v₂ v₃ v₄ u₁ u₂ u₃ u₄
+universe w v₁ v₂ v₃ v₄ v₅ v₆ u₁ u₂ u₃ u₄ u₅ u₆
 
 namespace TauCeti.LinearTensor
 
@@ -37,55 +40,43 @@ variable {k : Type w} [CommSemiring k]
   {D : Type u₂} [Category.{v₂} D] [Preadditive D] [Linear k D]
   {C' : Type u₃} [Category.{v₃} C'] [Preadditive C'] [Linear k C']
   {D' : Type u₄} [Category.{v₄} D'] [Preadditive D'] [Linear k D']
+  {C'' : Type u₅} [Category.{v₅} C''] [Preadditive C''] [Linear k C'']
+  {D'' : Type u₆} [Category.{v₆} D''] [Preadditive D''] [Linear k D'']
 
 section Map
 
+-- `map`, and so `mapBifunctor`, is exposed: the statements of `map_map_tmul` and of the lemmas
+-- about `congr` typecheck only because `map k F G` sends `(X, Y)` to `(F X, G Y)` definitionally.
 variable (k) in
-/-- The bifunctor `C ⥤ D ⥤ LinearTensor k C' D'` sending `X` and `Y` to the pair `(F X, G Y)` and
-morphisms `f` and `g` to the pure tensors `F f ⊗ 𝟙` and `𝟙 ⊗ G g`. Its extension to
-`LinearTensor k C D` is `TauCeti.LinearTensor.map`. -/
-def mapBifunctor (F : C ⥤ C') (G : D ⥤ D') : C ⥤ D ⥤ LinearTensor k C' D' where
-  obj X :=
-    { obj Y := ⟨F.obj X, G.obj Y⟩
-      map g := tmul (𝟙 (F.obj X)) (G.map g)
-      map_id Y := by rw [G.map_id, tmul_id_id]
-      map_comp g g' := by rw [tmul_comp_tmul, Category.comp_id, G.map_comp] }
-  map f :=
-    { app Y := tmul (F.map f) (𝟙 (G.obj Y))
-      naturality _ _ g := by
-        simp only [tmul_comp_tmul, Category.comp_id, Category.id_comp] }
-  map_id X := by
-    ext Y
-    exact (congrArg (tmul (k := k) · (𝟙 (G.obj Y))) (F.map_id X)).trans (tmul_id_id _ _)
-  map_comp f f' := by
-    ext Y
-    simp only [NatTrans.comp_app, tmul_comp_tmul, Category.comp_id, F.map_comp]
+/-- The bifunctor `C ⥤ D ⥤ LinearTensor k C' D'` sending `X` and `Y` to the pair `(F X, G Y)`: the
+canonical bifunctor `TauCeti.LinearTensor.bifunctor` precomposed with `F` in the first variable and
+with `G` in the second. Its extension to `LinearTensor k C D` is `TauCeti.LinearTensor.map`. -/
+@[expose] def mapBifunctor (F : C ⥤ C') (G : D ⥤ D') : C ⥤ D ⥤ LinearTensor k C' D' :=
+  F ⋙ bifunctor k C' D' ⋙ (Functor.whiskeringLeft D D' (LinearTensor k C' D')).obj G
 
 variable (F : C ⥤ C') [F.Additive] [F.Linear k] (G : D ⥤ D') [G.Additive] [G.Linear k]
 
-instance (X : C) : ((mapBifunctor k F G).obj X).Additive where
-  map_add {_ _ _ _} := (congrArg (tmul (k := k) (𝟙 (F.obj X))) G.map_add).trans
-    (tmul_add _ _ _)
+instance (X : C) : ((mapBifunctor k F G).obj X).Additive :=
+  inferInstanceAs (G ⋙ (bifunctor k C' D').obj (F.obj X)).Additive
 
-instance (X : C) : ((mapBifunctor k F G).obj X).Linear k where
-  map_smul g r := (congrArg (tmul (k := k) (𝟙 (F.obj X))) (G.map_smul r g)).trans
-    (tmul_smul _ _ _)
+instance (X : C) : ((mapBifunctor k F G).obj X).Linear k :=
+  inferInstanceAs ((G ⋙ (bifunctor k C' D').obj (F.obj X)).Linear k)
 
-instance : (mapBifunctor k F G).Additive where
-  map_add {_ _ f f'} := by
-    ext Y
-    exact (congrArg (tmul (k := k) · (𝟙 (G.obj Y))) F.map_add).trans (add_tmul _ _ _)
+instance : (mapBifunctor k F G).Additive :=
+  inferInstanceAs
+    (F ⋙ bifunctor k C' D' ⋙ (Functor.whiskeringLeft D D' (LinearTensor k C' D')).obj G).Additive
 
 instance : (mapBifunctor k F G).Linear k where
   map_smul f r := by
     ext Y
+    rw [NatTrans.app_smul]
     exact (congrArg (tmul (k := k) · (𝟙 (G.obj Y))) (F.map_smul r f)).trans (smul_tmul _ _ _)
 
 variable (k) in
 /-- The `k`-linear functor `LinearTensor k C D ⥤ LinearTensor k C' D'` induced by `k`-linear
 functors `F : C ⥤ C'` and `G : D ⥤ D'`: it sends `(X, Y)` to `(F X, G Y)` and a pure tensor `f ⊗ g`
 to `F f ⊗ G g`. -/
-def map (F : C ⥤ C') [F.Additive] [F.Linear k] (G : D ⥤ D') [G.Additive] [G.Linear k] :
+@[expose] def map (F : C ⥤ C') [F.Additive] [F.Linear k] (G : D ⥤ D') [G.Additive] [G.Linear k] :
     LinearTensor k C D ⥤ LinearTensor k C' D' :=
   lift k (mapBifunctor k F G)
 
@@ -98,16 +89,53 @@ theorem map_obj (P : LinearTensor k C D) : (map k F G).obj P = ⟨F.obj P.fst, G
 @[simp]
 theorem map_map_tmul {X X' : C} {Y Y' : D} (f : X ⟶ X') (g : Y ⟶ Y') :
     (map k F G).map (tmul f g) = tmul (F.map f) (G.map g) := by
-  change (lift k (mapBifunctor k F G)).map (tmul f g) = _
+  dsimp only [map]
   rw [lift_map_tmul]
-  simp only [mapBifunctor, tmul_comp_tmul, Category.comp_id, Category.id_comp]
-  rfl
+  exact (tmul_eq_comp (F.map f) (G.map g)).symm
 
 instance : (map k F G).Additive :=
   inferInstanceAs ((lift k (mapBifunctor k F G)).Additive)
 
 instance : (map k F G).Linear k :=
   inferInstanceAs ((lift k (mapBifunctor k F G)).Linear k)
+
+variable (k C D) in
+/-- The functor induced by the identity functors is isomorphic to the identity, with identity
+components. -/
+def mapId : map k (𝟭 C) (𝟭 D) ≅ 𝟭 (LinearTensor k C D) :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun t ↦
+    naturality_of_tmul (G := map k (𝟭 C) (𝟭 D)) (G' := 𝟭 _) (fun P ↦ (Iso.refl P).hom)
+      (fun _ _ ↦ by simp) (fun _ _ _ ↦ by simp) t
+
+/-- The components of `mapId` are identities. -/
+@[simp]
+theorem mapId_hom_app (P : LinearTensor k C D) : (mapId k C D).hom.app P = 𝟙 P :=
+  (rfl)
+
+/-- The components of the inverse of `mapId` are identities. -/
+@[simp]
+theorem mapId_inv_app (P : LinearTensor k C D) : (mapId k C D).inv.app P = 𝟙 P :=
+  (rfl)
+
+variable (F' : C' ⥤ C'') [F'.Additive] [F'.Linear k] (G' : D' ⥤ D'') [G'.Additive] [G'.Linear k]
+
+/-- The functor induced by composites is isomorphic to the composite of the induced functors, with
+identity components. -/
+def mapComp : map k (F ⋙ F') (G ⋙ G') ≅ map k F G ⋙ map k F' G' :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun t ↦
+    naturality_of_tmul (G := map k (F ⋙ F') (G ⋙ G')) (G' := map k F G ⋙ map k F' G')
+      (fun P ↦ (Iso.refl ((map k (F ⋙ F') (G ⋙ G')).obj P)).hom)
+      (fun _ _ ↦ by simp) (fun _ _ _ ↦ by simp) t
+
+/-- The components of `mapComp` are identities. -/
+@[simp]
+theorem mapComp_hom_app (P : LinearTensor k C D) : (mapComp F G F' G').hom.app P = 𝟙 _ :=
+  (rfl)
+
+/-- The components of the inverse of `mapComp` are identities. -/
+@[simp]
+theorem mapComp_inv_app (P : LinearTensor k C D) : (mapComp F G F' G').inv.app P = 𝟙 _ :=
+  (rfl)
 
 end Map
 
@@ -117,7 +145,7 @@ variable (k) in
 /-- Equivalences `e : C ≌ C'` and `e' : D ≌ D'` with `k`-linear functors induce an equivalence
 `LinearTensor k C D ≌ LinearTensor k C' D'`, acting componentwise on pairs and by
 `f ⊗ g ↦ e f ⊗ e' g` on pure tensors. -/
-def congr (e : C ≌ C') [e.functor.Additive] [e.functor.Linear k]
+@[expose] def congr (e : C ≌ C') [e.functor.Additive] [e.functor.Linear k]
     (e' : D ≌ D') [e'.functor.Additive] [e'.functor.Linear k] :
     LinearTensor k C D ≌ LinearTensor k C' D' where
   functor := map k e.functor e'.functor
@@ -136,7 +164,12 @@ def congr (e : C ≌ C') [e.functor.Additive] [e.functor.Linear k]
         (fun P ↦ (isoMk (e.counitIso.app P.fst) (e'.counitIso.app P.snd)).hom) ?_ ?_ t <;>
       intros <;> simp [tmul_comp_tmul]
   functor_unitIso_comp P := by
-    -- The components of the unit and counit are the pure tensors of the components of `e`, `e'`.
+    -- The components of the unit and counit are the pure tensors of the components of `e` and
+    -- `e'`. `NatIso.ofComponents_hom_app` and `isoMk_hom` cannot be used by `rw`, `simp` or
+    -- `dsimp` here: the components `isoMk (e.unitIso.app P.fst) _` have type
+    -- `P ≅ (map k e.inverse e'.inverse).obj ((map k e.functor e'.functor).obj P)` only after
+    -- unfolding `Functor.id` and `Functor.comp`, so the goal is not type-correct at the
+    -- transparency these tactics use. `change` states the goal with the components unfolded.
     change (map k e.functor e'.functor).map
         (tmul (e.unitIso.hom.app P.fst) (e'.unitIso.hom.app P.snd)) ≫
       tmul (e.counitIso.hom.app (e.functor.obj P.fst))

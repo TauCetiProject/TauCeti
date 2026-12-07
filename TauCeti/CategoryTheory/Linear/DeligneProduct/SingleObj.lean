@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Opposite
-public import Mathlib.RingTheory.TensorProduct.Basic
+public import TauCeti.CategoryTheory.Equivalence.Trans
 public import TauCeti.CategoryTheory.Linear.DeligneProduct.Functoriality
 public import TauCeti.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Preadditive.SingleObj
@@ -14,8 +14,9 @@ public import TauCeti.CategoryTheory.Preadditive.SingleObj
 /-!
 # Linear tensor products of one-object categories
 
-The linear tensor product of the one-object categories of two algebras is the one-object
-category of the tensor product algebra. The equivalence acts on morphisms by the canonical
+Let `A` and `B` be rings with `R`-algebra structures over a commutative semiring `R`. The
+`R`-linear tensor product of the one-object categories of `A` and `B` is the one-object category of
+the tensor product algebra `A ⊗[R] B`. The equivalence acts on morphisms by the canonical
 identification of the tensor product of the two endomorphism modules with the underlying module
 of the tensor product algebra.
 
@@ -23,11 +24,11 @@ The composition formula is the one in B. Mitchell, *Rings with several objects*,
 Adv. Math. 8 (1972), §2, p. 13. In Mathlib's `SingleObj`, composition is `f ≫ g = g * f`
 in both factors and in the target.
 
-The modules over `SingleObj Aᵐᵒᵖ ⊗_R (SingleObj Bᵐᵒᵖ)ᵒᵖ` are the `R`-central `(A, B)`-bimodules.
-This category is equivalent to the one-object category of `(A ⊗[R] Bᵐᵒᵖ)ᵐᵒᵖ`
-(`TauCeti.LinearTensor.singleObjMulOppositeEquiv`), whose modules are the left
-`A ⊗[R] Bᵐᵒᵖ`-modules; the pure tensor of `a : Aᵐᵒᵖ` and `b : op ∗ ⟶ op ∗` corresponds to
-`op (MulOpposite.unop a ⊗ₜ Quiver.Hom.unop b)`. The equivalence is the composite of
+For such rings, `SingleObj Aᵐᵒᵖ ⊗_R (SingleObj B)ᵒᵖ` is equivalent to the one-object category of
+`(A ⊗[R] B)ᵐᵒᵖ` (`TauCeti.LinearTensor.singleObjMulOppositeEquiv`); the pure tensor of `a : Aᵐᵒᵖ`
+and `b : op ∗ ⟶ op ∗` corresponds to `op (MulOpposite.unop a ⊗ₜ Quiver.Hom.unop b)`. At `Bᵐᵒᵖ` in
+place of `B`, the modules over the source are the `R`-central `(A, B)`-bimodules and those over the
+target are the left `A ⊗[R] Bᵐᵒᵖ`-modules. The equivalence is the composite of
 `TauCeti.LinearTensor.congr` along `CategoryTheory.SingleObj.mulOppositeEquiv`,
 `TauCeti.LinearTensor.singleObjEquiv` and Mathlib's `Algebra.TensorProduct.opAlgEquiv`.
 -/
@@ -179,84 +180,85 @@ section MulOpposite
 open Opposite
 
 variable (R A B) in
-/-- The `R`-linear equivalence between `SingleObj Aᵐᵒᵖ ⊗_R (SingleObj Bᵐᵒᵖ)ᵒᵖ`, whose modules are
-the `R`-central `(A, B)`-bimodules, and the one-object category of `(A ⊗[R] Bᵐᵒᵖ)ᵐᵒᵖ`, whose
-modules are the left `A ⊗[R] Bᵐᵒᵖ`-modules. It adapts `TauCeti.LinearTensor.singleObjEquiv` to the
-opposite second factor: it replaces `(SingleObj Bᵐᵒᵖ)ᵒᵖ` by `SingleObj Bᵐᵒᵖᵐᵒᵖ` along
-`CategoryTheory.SingleObj.mulOppositeEquiv` (by `TauCeti.LinearTensor.congr`), applies
-`TauCeti.LinearTensor.singleObjEquiv`, and identifies `Aᵐᵒᵖ ⊗[R] Bᵐᵒᵖᵐᵒᵖ` with
-`(A ⊗[R] Bᵐᵒᵖ)ᵐᵒᵖ` by Mathlib's `Algebra.TensorProduct.opAlgEquiv`. -/
+/-- The `R`-linear equivalence between `SingleObj Aᵐᵒᵖ ⊗_R (SingleObj B)ᵒᵖ` and the one-object
+category of `(A ⊗[R] B)ᵐᵒᵖ`. At `Bᵐᵒᵖ` in place of `B`, the modules over the source are the
+`R`-central `(A, B)`-bimodules and those over the target are the left `A ⊗[R] Bᵐᵒᵖ`-modules. It
+adapts `TauCeti.LinearTensor.singleObjEquiv` to the opposite second factor: it replaces
+`(SingleObj B)ᵒᵖ` by `SingleObj Bᵐᵒᵖ` along `CategoryTheory.SingleObj.mulOppositeEquiv` (by
+`TauCeti.LinearTensor.congr`), applies `TauCeti.LinearTensor.singleObjEquiv`, and identifies
+`Aᵐᵒᵖ ⊗[R] Bᵐᵒᵖ` with `(A ⊗[R] B)ᵐᵒᵖ` by Mathlib's `Algebra.TensorProduct.opAlgEquiv`. -/
 noncomputable def singleObjMulOppositeEquiv :
-    LinearTensor R (SingleObj Aᵐᵒᵖ) (SingleObj Bᵐᵒᵖ)ᵒᵖ ≌ SingleObj (A ⊗[R] Bᵐᵒᵖ)ᵐᵒᵖ :=
+    LinearTensor R (SingleObj Aᵐᵒᵖ) (SingleObj B)ᵒᵖ ≌ SingleObj (A ⊗[R] B)ᵐᵒᵖ :=
   (congr R (CategoryTheory.Equivalence.refl : SingleObj Aᵐᵒᵖ ≌ _)
-    (SingleObj.mulOppositeEquiv Bᵐᵒᵖ)).symm.trans <|
-    (singleObjEquiv R Aᵐᵒᵖ Bᵐᵒᵖᵐᵒᵖ).trans
-      (Algebra.TensorProduct.opAlgEquiv R R A Bᵐᵒᵖ).toRingEquiv.toMulEquiv.toSingleObjEquiv
+    (SingleObj.mulOppositeEquiv B)).symm.trans <|
+    (singleObjEquiv R Aᵐᵒᵖ Bᵐᵒᵖ).trans
+      (RingEquiv.ofClass (Algebra.TensorProduct.opAlgEquiv R R A B)).toMulEquiv.toSingleObjEquiv
 
 /-- The forward comparison sends every object to the unique object. -/
 @[simp]
 theorem singleObjMulOppositeEquiv_functor_obj
-    (X : LinearTensor R (SingleObj Aᵐᵒᵖ) (SingleObj Bᵐᵒᵖ)ᵒᵖ) :
-    (singleObjMulOppositeEquiv R A B).functor.obj X = SingleObj.star (A ⊗[R] Bᵐᵒᵖ)ᵐᵒᵖ :=
+    (X : LinearTensor R (SingleObj Aᵐᵒᵖ) (SingleObj B)ᵒᵖ) :
+    (singleObjMulOppositeEquiv R A B).functor.obj X = SingleObj.star (A ⊗[R] B)ᵐᵒᵖ :=
   (rfl)
 
 /-- The inverse comparison sends the unique object to the pair of the unique object and the
 opposite of the unique object. -/
 @[simp]
-theorem singleObjMulOppositeEquiv_inverse_obj (X : SingleObj (A ⊗[R] Bᵐᵒᵖ)ᵐᵒᵖ) :
+theorem singleObjMulOppositeEquiv_inverse_obj (X : SingleObj (A ⊗[R] B)ᵐᵒᵖ) :
     (singleObjMulOppositeEquiv R A B).inverse.obj X =
-      ⟨SingleObj.star Aᵐᵒᵖ, op (SingleObj.star Bᵐᵒᵖ)⟩ :=
+      ⟨SingleObj.star Aᵐᵒᵖ, op (SingleObj.star B)⟩ :=
   (rfl)
 
 /-- The forward comparison sends the pure tensor of `a : Aᵐᵒᵖ` and `b : op ∗ ⟶ op ∗` to
 `op (MulOpposite.unop a ⊗ₜ Quiver.Hom.unop b)`. -/
 @[simp]
 theorem singleObjMulOppositeEquiv_functor_map_tmul {X X' : SingleObj Aᵐᵒᵖ}
-    {Y Y' : (SingleObj Bᵐᵒᵖ)ᵒᵖ} (a : X ⟶ X') (b : Y ⟶ Y') :
+    {Y Y' : (SingleObj B)ᵒᵖ} (a : X ⟶ X') (b : Y ⟶ Y') :
     (singleObjMulOppositeEquiv R A B).functor.map (tmul a b) =
-      MulOpposite.op (MulOpposite.unop (α := A) a ⊗ₜ[R] (b.unop : Bᵐᵒᵖ)) := by
+      MulOpposite.op (MulOpposite.unop (α := A) a ⊗ₜ[R] (b.unop : B)) := by
   simp only [singleObjMulOppositeEquiv, Equivalence.trans_functor, Equivalence.symm_functor,
     Functor.comp_map, congr_inverse_map_tmul, Equivalence.refl_inverse, Functor.id_map,
     SingleObj.mulOppositeEquiv_inverse_map, singleObjEquiv_functor_map_tmul,
     MulEquiv.toSingleObjEquiv_functor_map]
-  exact Algebra.TensorProduct.opAlgEquiv_tmul R R A Bᵐᵒᵖ a (MulOpposite.op b.unop)
+  exact Algebra.TensorProduct.opAlgEquiv_tmul R R A B a (MulOpposite.op b.unop)
 
 /-- The inverse comparison sends `op (a ⊗ₜ b)` to the pure tensor of `MulOpposite.op a` and
 `Quiver.Hom.op b`. -/
 @[simp]
-theorem singleObjMulOppositeEquiv_inverse_map_op_tmul {X Y : SingleObj (A ⊗[R] Bᵐᵒᵖ)ᵐᵒᵖ}
-    (a : A) (b : Bᵐᵒᵖ) :
+theorem singleObjMulOppositeEquiv_inverse_map_op_tmul {X Y : SingleObj (A ⊗[R] B)ᵐᵒᵖ}
+    (a : A) (b : B) :
     (singleObjMulOppositeEquiv R A B).inverse.map (X := X) (Y := Y) (MulOpposite.op (a ⊗ₜ[R] b)) =
       tmul (X := SingleObj.star Aᵐᵒᵖ) (X' := SingleObj.star Aᵐᵒᵖ)
-        (Y := op (SingleObj.star Bᵐᵒᵖ)) (Y' := op (SingleObj.star Bᵐᵒᵖ)) (MulOpposite.op a)
+        (Y := op (SingleObj.star B)) (Y' := op (SingleObj.star B)) (MulOpposite.op a)
         (Quiver.Hom.op b) := by
-  simp [singleObjMulOppositeEquiv]
+  have h : (RingEquiv.ofClass (Algebra.TensorProduct.opAlgEquiv R R A B)).symm
+      (MulOpposite.op (a ⊗ₜ[R] b)) = MulOpposite.op a ⊗ₜ MulOpposite.op b :=
+    Algebra.TensorProduct.opAlgEquiv_symm_tmul R R A B a b
+  simp [singleObjMulOppositeEquiv, h]
 
 /-- The unit component is the identity of the pair. -/
 @[simp]
 theorem singleObjMulOppositeEquiv_unitIso_hom_app
-    (X : LinearTensor R (SingleObj Aᵐᵒᵖ) (SingleObj Bᵐᵒᵖ)ᵒᵖ) :
+    (X : LinearTensor R (SingleObj Aᵐᵒᵖ) (SingleObj B)ᵒᵖ) :
     (singleObjMulOppositeEquiv R A B).unitIso.hom.app X = 𝟙 X := by
   obtain ⟨X₁, X₂⟩ := X
-  -- Every component of the composite unit is an identity.
-  simp only [singleObjMulOppositeEquiv, Equivalence.trans_unitIso, Equivalence.symm_unitIso,
-    Functor.id_obj, Equivalence.trans_functor, Equivalence.symm_functor, Equivalence.trans_inverse,
-    Equivalence.symm_inverse, Functor.comp_obj, congr_inverse_obj, Equivalence.refl_inverse,
-    MulEquiv.toSingleObjEquiv_functor_obj, MulEquiv.toSingleObjEquiv_inverse_obj,
-    congr_functor_obj, Equivalence.refl_functor, Functor.isoWhiskerRight_trans, Iso.trans_assoc,
-    Functor.isoWhiskerLeft_trans, Iso.trans_hom, Iso.symm_hom, Functor.isoWhiskerRight_hom,
-    Functor.isoWhiskerLeft_hom, NatTrans.comp_app, congr_counitIso_inv_app,
-    Equivalence.refl_counitIso, Iso.refl_inv, NatTrans.id_app,
-    SingleObj.mulOppositeEquiv_counitIso_inv_app, Functor.whiskerRight_app,
-    Functor.rightUnitor_inv_app, CategoryTheory.Functor.map_id, Functor.whiskerLeft_app,
-    singleObjEquiv_unitIso_hom_app, MulEquiv.toSingleObjEquiv_unitIso_hom_app,
-    Functor.associator_inv_app, Functor.associator_hom_app, Category.comp_id]
+  -- The unit of the composite at `X` is the inverse counit of `congr` followed by its functor
+  -- applied to the units of the other two factors; all of these components are identities.
+  rw [singleObjMulOppositeEquiv, ← Equivalence.unit, Equivalence.trans_unit_app,
+    Equivalence.trans_unit_app, Equivalence.symm_unit]
+  simp only [Functor.id_obj, RingEquiv.toMulEquiv_eq_coe, Equivalence.trans_functor,
+    Equivalence.symm_functor, Equivalence.trans_inverse, Equivalence.symm_inverse, Functor.comp_obj,
+    congr_inverse_obj, Equivalence.refl_inverse, MulEquiv.toSingleObjEquiv_functor_obj,
+    MulEquiv.toSingleObjEquiv_inverse_obj, congr_functor_obj, Equivalence.refl_functor,
+    congr_counitIso_inv_app, Equivalence.refl_counitIso, Iso.refl_inv, NatTrans.id_app,
+    SingleObj.mulOppositeEquiv_counitIso_inv_app, singleObjEquiv_unitIso_hom_app,
+    MulEquiv.toSingleObjEquiv_unitIso_hom_app, CategoryTheory.Functor.map_id, Category.comp_id]
   exact tmul_id_id (k := R) X₁ X₂
 
 /-- The inverse unit component is the identity of the pair. -/
 @[simp]
 theorem singleObjMulOppositeEquiv_unitIso_inv_app
-    (X : LinearTensor R (SingleObj Aᵐᵒᵖ) (SingleObj Bᵐᵒᵖ)ᵒᵖ) :
+    (X : LinearTensor R (SingleObj Aᵐᵒᵖ) (SingleObj B)ᵒᵖ) :
     (singleObjMulOppositeEquiv R A B).unitIso.inv.app X = 𝟙 X := by
   rw [← Iso.app_inv]
   exact Iso.inv_ext (by
@@ -265,7 +267,7 @@ theorem singleObjMulOppositeEquiv_unitIso_inv_app
 
 /-- The counit component is the identity of the unique object. -/
 @[simp]
-theorem singleObjMulOppositeEquiv_counitIso_hom_app (X : SingleObj (A ⊗[R] Bᵐᵒᵖ)ᵐᵒᵖ) :
+theorem singleObjMulOppositeEquiv_counitIso_hom_app (X : SingleObj (A ⊗[R] B)ᵐᵒᵖ) :
     (singleObjMulOppositeEquiv R A B).counitIso.hom.app X = 𝟙 X := by
   -- The triangle identity at the unique object, whose unit component is the identity.
   have h := (singleObjMulOppositeEquiv R A B).functor_unit_comp
@@ -280,7 +282,7 @@ theorem singleObjMulOppositeEquiv_counitIso_hom_app (X : SingleObj (A ⊗[R] B�
 
 /-- The inverse counit component is the identity of the unique object. -/
 @[simp]
-theorem singleObjMulOppositeEquiv_counitIso_inv_app (X : SingleObj (A ⊗[R] Bᵐᵒᵖ)ᵐᵒᵖ) :
+theorem singleObjMulOppositeEquiv_counitIso_inv_app (X : SingleObj (A ⊗[R] B)ᵐᵒᵖ) :
     (singleObjMulOppositeEquiv R A B).counitIso.inv.app X = 𝟙 X := by
   rw [← Iso.app_inv]
   exact Iso.inv_ext (by

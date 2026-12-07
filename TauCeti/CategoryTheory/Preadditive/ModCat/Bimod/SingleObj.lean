@@ -13,10 +13,10 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 /-!
 # Bimodules over one-object categories
 
-For algebras `A` and `B` over a commutative semiring `R`, an `R`-central bimodule over the
-one-object categories `SingleObj Aᵐᵒᵖ` and `SingleObj Bᵐᵒᵖ`, whose modules are the left `A`-modules
-and the left `B`-modules, is the same as a left module over `A ⊗[R] Bᵐᵒᵖ`, that is, an `R`-central
-`(A, B)`-bimodule in the sense of Mathlib's `TensorProduct.Algebra.module`.
+For rings `A` and `B` with `R`-algebra structures over a commutative semiring `R`, an `R`-central
+bimodule over the one-object categories `SingleObj Aᵐᵒᵖ` and `SingleObj Bᵐᵒᵖ`, whose modules are
+the left `A`-modules and the left `B`-modules, is the same as a left module over `A ⊗[R] Bᵐᵒᵖ`,
+that is, an `R`-central `(A, B)`-bimodule in the sense of Mathlib's `TensorProduct.Algebra.module`.
 
 The equivalence `TauCeti.ModCat.LinearBimod.singleObjEquiv` sends a bimodule, a module over
 `SingleObj Aᵐᵒᵖ ⊗_R (SingleObj Bᵐᵒᵖ)ᵒᵖ`, to its precomposition with the opposite of the inverse of
@@ -32,11 +32,12 @@ over `R`; at `R = ℤ` this describes all bimodules (`TauCeti.ModCat.Bimod`).
 ## Main results
 
 * `TauCeti.ModCat.LinearBimod.singleObjEquiv`: the equivalence between `R`-central bimodules over
-  `SingleObj Aᵐᵒᵖ` and `SingleObj Bᵐᵒᵖ` and left `A ⊗[R] Bᵐᵒᵖ`-modules.
+  `SingleObj Aᵐᵒᵖ` and `SingleObj Bᵐᵒᵖ` and left `A ⊗[R] Bᵐᵒᵖ`-modules, with additive functor
+  and inverse.
 * `TauCeti.ModCat.LinearBimod.singleObjEquiv_inverse_obj_obj_map_tmul_apply_eq_smul_smul`: for a
-  module `M` with commuting actions of `A` and `Bᵐᵒᵖ`, the corresponding bimodule over the
-  one-object categories lets `(LinearTensor.tmul (MulOpposite.op a) (Quiver.Hom.op b)).op` act by
-  `m ↦ a • b • m`.
+  module `M` with commuting actions of `A` and `Bᵐᵒᵖ`, both compatible with the same `R`-module
+  structure on `M`, the corresponding bimodule over the one-object categories lets
+  `(LinearTensor.tmul (MulOpposite.op a) (Quiver.Hom.op b)).op` act by `m ↦ a • b • m`.
 
 ## References
 
@@ -62,8 +63,13 @@ objects, on which `a ⊗ₜ b` acts by `M` applied to
 `(LinearTensor.tmul (MulOpposite.op a) (Quiver.Hom.op b)).op` ([Mitchell, §2]). -/
 @[expose] noncomputable def singleObjEquiv :
     LinearBimod.{w} R (SingleObj Aᵐᵒᵖ) (SingleObj Bᵐᵒᵖ) ≌ ModuleCat.{w} (A ⊗[R] Bᵐᵒᵖ) :=
-  (LinearTensor.singleObjMulOppositeEquiv R A B).restrictModCat.symm.trans
+  (LinearTensor.singleObjMulOppositeEquiv R A Bᵐᵒᵖ).restrictModCat.symm.trans
     (moduleCatEquivModCat _).symm
+
+/-- The comparison from bimodules to modules over `A ⊗[R] Bᵐᵒᵖ` is additive on morphisms. -/
+instance singleObjEquiv_additive : (singleObjEquiv.{w} R A B).functor.Additive :=
+  inferInstanceAs ((LinearTensor.singleObjMulOppositeEquiv R A Bᵐᵒᵖ).op.additiveCongrLeft.functor ⋙
+    (moduleCatEquivModCat (A ⊗[R] Bᵐᵒᵖ)).inverse).Additive
 
 /-- **`R`-central bimodules over `SingleObj Aᵐᵒᵖ` and `SingleObj Bᵐᵒᵖ` are the left
 `A ⊗[R] Bᵐᵒᵖ`-modules.** -/
@@ -79,22 +85,12 @@ to the opposite of the endomorphism of the unique pair of objects corresponding 
 @[simp]
 theorem singleObjEquiv_functor_obj_smul (M : LinearBimod.{w} R (SingleObj Aᵐᵒᵖ) (SingleObj Bᵐᵒᵖ))
     (s : A ⊗[R] Bᵐᵒᵖ) (x : (singleObjEquiv R A B).functor.obj M) :
-    s • x = (M.obj.map ((LinearTensor.singleObjMulOppositeEquiv R A B).inverse.map
+    s • x = (M.obj.map ((LinearTensor.singleObjMulOppositeEquiv R A Bᵐᵒᵖ).inverse.map
       (X := SingleObj.star _) (Y := SingleObj.star _) (MulOpposite.op s)).op).hom x :=
   -- The module is the value at the unique object of the restriction of `M`, on which `s` acts by
   -- the restriction applied to `op s`, that is, by `M` applied to the inverse comparison of `op s`.
   (moduleCatEquivModCat_inverse_obj_smul _ _ s x).trans
     (Equivalence.restrictModCat_inverse_obj_map_apply _ M _ x)
-
-/-- On the module associated to a bimodule `M`, the pure tensor `a ⊗ₜ b` acts by `M` applied to
-`(LinearTensor.tmul (MulOpposite.op a) (Quiver.Hom.op b)).op`. -/
-theorem singleObjEquiv_functor_obj_tmul_smul
-    (M : LinearBimod.{w} R (SingleObj Aᵐᵒᵖ) (SingleObj Bᵐᵒᵖ)) (a : A) (b : Bᵐᵒᵖ)
-    (x : (singleObjEquiv R A B).functor.obj M) :
-    (a ⊗ₜ[R] b) • x = (M.obj.map (LinearTensor.tmul (k := R) (X := SingleObj.star Aᵐᵒᵖ)
-      (X' := SingleObj.star Aᵐᵒᵖ) (MulOpposite.op a) (Quiver.Hom.op (X := SingleObj.star Bᵐᵒᵖ)
-        (Y := SingleObj.star Bᵐᵒᵖ) b)).op).hom x := by
-  rw [singleObjEquiv_functor_obj_smul, LinearTensor.singleObjMulOppositeEquiv_inverse_map_op_tmul]
 
 /-- The module morphism associated to a bimodule morphism is its component at the unique pair of
 objects. -/
@@ -106,7 +102,7 @@ theorem singleObjEquiv_functor_map_hom_apply
       (φ.hom.app (op ⟨SingleObj.star Aᵐᵒᵖ, op (SingleObj.star Bᵐᵒᵖ)⟩)).hom x :=
   -- The forward functor restricts along the comparison, then takes the value at the unique object.
   (moduleCatEquivModCat_inverse_map_hom_apply _
-    ((LinearTensor.singleObjMulOppositeEquiv R A B).restrictModCat.inverse.map φ) x).trans <| by
+    ((LinearTensor.singleObjMulOppositeEquiv R A Bᵐᵒᵖ).restrictModCat.inverse.map φ) x).trans <| by
       rw [Equivalence.restrictModCat_inverse_map_hom, Functor.whiskerLeft_app]
       rfl
 
@@ -117,30 +113,26 @@ theorem singleObjEquiv_inverse_obj_obj_obj (N : ModuleCat.{w} (A ⊗[R] Bᵐᵒ�
     (X : (LinearTensor R (SingleObj Aᵐᵒᵖ) (SingleObj Bᵐᵒᵖ)ᵒᵖ)ᵒᵖ) :
     ((singleObjEquiv R A B).inverse.obj N).obj.obj X = AddCommGrpCat.of N := by
   -- The inverse functor turns `N` into a module over the one-object category, then restricts it.
-  change (((LinearTensor.singleObjMulOppositeEquiv R A B).restrictModCat.functor.obj
-    ((moduleCatEquivModCat _).functor.obj N)).obj.obj X) = _
-  rw [Equivalence.restrictModCat_functor_obj_obj, Functor.comp_obj,
-    moduleCatEquivModCat_functor_obj_obj_obj]
+  rw [singleObjEquiv, Equivalence.trans_inverse, Equivalence.symm_inverse,
+    Equivalence.symm_inverse, Functor.comp_obj, Equivalence.restrictModCat_functor_obj_obj,
+    Functor.comp_obj, moduleCatEquivModCat_functor_obj_obj_obj]
 
 /-- The bimodule associated to a left `A ⊗[R] Bᵐᵒᵖ`-module `N` lets the opposite of a morphism `f`
 act by the element of `A ⊗[R] Bᵐᵒᵖ` underlying the image of `f` under the forward comparison. -/
 @[simp]
 theorem singleObjEquiv_inverse_obj_obj_map (N : ModuleCat.{w} (A ⊗[R] Bᵐᵒᵖ))
     {X Y : (LinearTensor R (SingleObj Aᵐᵒᵖ) (SingleObj Bᵐᵒᵖ)ᵒᵖ)ᵒᵖ} (f : X ⟶ Y) :
-    ((singleObjEquiv R A B).inverse.obj N).obj.map f = AddCommGrpCat.ofHom
-      (DistribSMul.toAddMonoidHom N
-        (MulOpposite.unop ((LinearTensor.singleObjMulOppositeEquiv R A B).functor.map f.unop))) :=
-  moduleCatEquivModCat_functor_obj_obj_map (A ⊗[R] Bᵐᵒᵖ) N _
-
-/-- The bimodule associated to a left `A ⊗[R] Bᵐᵒᵖ`-module `N` lets the opposite of the pure tensor
-of `a : Aᵐᵒᵖ` and `b : op ∗ ⟶ op ∗` act by `MulOpposite.unop a ⊗ₜ Quiver.Hom.unop b`. -/
-theorem singleObjEquiv_inverse_obj_obj_map_tmul (N : ModuleCat.{w} (A ⊗[R] Bᵐᵒᵖ))
-    {X X' : SingleObj Aᵐᵒᵖ} {Y Y' : (SingleObj Bᵐᵒᵖ)ᵒᵖ} (a : X ⟶ X') (b : Y ⟶ Y') :
-    ((singleObjEquiv R A B).inverse.obj N).obj.map (LinearTensor.tmul (k := R) a b).op =
-      AddCommGrpCat.ofHom (DistribSMul.toAddMonoidHom N
-        (MulOpposite.unop (α := A) a ⊗ₜ[R] b.unop : A ⊗[R] Bᵐᵒᵖ)) := by
-  rw [singleObjEquiv_inverse_obj_obj_map, Quiver.Hom.unop_op,
-    LinearTensor.singleObjMulOppositeEquiv_functor_map_tmul, MulOpposite.unop_op]
+    ((singleObjEquiv R A B).inverse.obj N).obj.map f =
+      AddCommGrpCat.ofHom (DistribSMul.toAddMonoidHom N (MulOpposite.unop
+        ((LinearTensor.singleObjMulOppositeEquiv R A Bᵐᵒᵖ).functor.map f.unop))) :=
+  -- The inverse functor turns `N` into a module over the one-object category and precomposes it
+  -- with the opposite of the forward comparison, so `f` acts as the module-category lemma says on
+  -- the opposite of the image of `f.unop`. The restriction and composition lemmas cannot be
+  -- rewritten here: the right side is a morphism `N ⟶ N`, which has the type of the left side only
+  -- because the value of the bimodule at every pair of objects is `N` by definition, so the motive
+  -- of such a rewrite is not type-correct.
+  moduleCatEquivModCat_functor_obj_obj_map (A ⊗[R] Bᵐᵒᵖ) N
+    ((LinearTensor.singleObjMulOppositeEquiv R A Bᵐᵒᵖ).functor.map f.unop).op
 
 /-- The bimodule morphism associated to a module morphism has the same underlying map at every
 pair of objects. -/
@@ -149,7 +141,12 @@ theorem singleObjEquiv_inverse_map_hom_app {N N' : ModuleCat.{w} (A ⊗[R] Bᵐ�
     (X : (LinearTensor R (SingleObj Aᵐᵒᵖ) (SingleObj Bᵐᵒᵖ)ᵒᵖ)ᵒᵖ) :
     ((singleObjEquiv R A B).inverse.map φ).hom.app X =
       AddCommGrpCat.ofHom φ.hom.toAddMonoidHom := by
-  change ((LinearTensor.singleObjMulOppositeEquiv R A B).restrictModCat.functor.map
+  -- The inverse functor is the module-category functor followed by restriction along the
+  -- comparison. `Equivalence.trans_inverse` and `Functor.comp_map` cannot be rewritten here: the
+  -- right side is a morphism `N ⟶ N'`, which has the type of the left side only because the values
+  -- of the two bimodules at `X` are `N` and `N'` by definition, so the motive of such a rewrite is
+  -- not type-correct. `change` states the composite explicitly.
+  change ((LinearTensor.singleObjMulOppositeEquiv R A Bᵐᵒᵖ).restrictModCat.functor.map
     ((moduleCatEquivModCat _).functor.map φ)).hom.app X = _
   rw [Equivalence.restrictModCat_functor_map_hom, Functor.whiskerLeft_app,
     moduleCatEquivModCat_functor_map_hom_app]
@@ -167,7 +164,8 @@ theorem singleObjEquiv_inverse_obj_obj_map_tmul_apply_eq_smul_smul (M : Type w) 
           (MulOpposite.op a) (Quiver.Hom.op (X := SingleObj.star Bᵐᵒᵖ)
             (Y := SingleObj.star Bᵐᵒᵖ) b)).op).hom m = a • b • m := by
   let _ : Module (A ⊗[R] Bᵐᵒᵖ) M := TensorProduct.Algebra.module
-  rw [singleObjEquiv_inverse_obj_obj_map_tmul]
+  rw [singleObjEquiv_inverse_obj_obj_map, Quiver.Hom.unop_op,
+    LinearTensor.singleObjMulOppositeEquiv_functor_map_tmul, MulOpposite.unop_op]
   -- The pure tensor `a ⊗ₜ b` acts on `M` by `TensorProduct.Algebra.module`.
   exact TensorProduct.Algebra.smul_def a b m
 

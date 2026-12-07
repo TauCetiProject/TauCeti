@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Preadditive.SingleObj
 public import TauCeti.CategoryTheory.SingleObj
-
-import Mathlib.Algebra.Algebra.Basic
 
 /-!
 # Linear structure on the one-object category of an algebra
@@ -26,8 +23,8 @@ with `Ring.toIntAlgebra`, or with `Algebra.id ℤ` when `A = ℤ`. The isomorphi
 
 * `CategoryTheory.SingleObj.linear : Linear R (SingleObj A)`, an instance.
 * The instances `(SingleObj.mulOppositeEquiv A).functor.Additive` and `.Linear R`.
-* The instances making `MulEquiv.toSingleObjEquiv` of an `R`-algebra isomorphism additive and
-  `R`-linear.
+* The instances making `MulEquiv.toSingleObjEquiv` of a ring isomorphism additive, and that of
+  an `R`-algebra isomorphism `R`-linear.
 -/
 
 public section
@@ -81,20 +78,20 @@ instance : (mulOppositeEquiv A).functor.Additive where
 /-- The isomorphism `SingleObj Aᵐᵒᵖ ≌ (SingleObj A)ᵒᵖ` is `R`-linear. -/
 instance : (mulOppositeEquiv A).functor.Linear R where
   map_smul {_ _} f r := by
-    rw [mulOppositeEquiv_functor_map, mulOppositeEquiv_functor_map]
-    rfl
+    rw [mulOppositeEquiv_functor_map, mulOppositeEquiv_functor_map, ← Linear.op_smul]
+    exact congrArg Quiver.Hom.op (MulOpposite.unop_smul r f)
 
-variable {A} {B : Type*} [Ring B] [Algebra R B]
+variable {A} {B : Type*} [Ring B]
 
--- Stated for algebra isomorphisms: the same instance for a ring isomorphism `e : A ≃+* B` is not
--- found for `e := f.toRingEquiv` with `f` an algebra isomorphism, as the instance arguments of the
--- two `RingEquiv` types are reached through different paths.
-/-- The equivalence of one-object categories induced by an `R`-algebra isomorphism is additive. -/
-instance (e : A ≃ₐ[R] B) : e.toRingEquiv.toMulEquiv.toSingleObjEquiv.functor.Additive where
+/-- The equivalence of one-object categories induced by a ring isomorphism is additive. -/
+instance (e : A ≃+* B) : e.toMulEquiv.toSingleObjEquiv.functor.Additive where
   map_add {_ _ f g} := map_add e f g
 
+variable [Algebra R B]
+
 /-- The equivalence of one-object categories induced by an `R`-algebra isomorphism is `R`-linear. -/
-instance (e : A ≃ₐ[R] B) : e.toRingEquiv.toMulEquiv.toSingleObjEquiv.functor.Linear R where
+instance (e : A ≃ₐ[R] B) :
+    (RingEquiv.ofClass e).toMulEquiv.toSingleObjEquiv.functor.Linear R where
   map_smul f r := map_smul e r f
 
 end CategoryTheory.SingleObj
