@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Basic
 
+import TauCeti.CategoryTheory.Linear.FullSubcategory
+
 /-!
 # Bifunctors of one-sided modules applied to bimodules
 
@@ -169,9 +171,8 @@ theorem lift_obj_map_hom_app (M : Bimod.{w} D C) {N N' : Bimod.{w} C E} (n : N �
       eqToHom (lift_eval T M N d e) ≫
         (T.obj (M.sliceRight d)).map ((LinearBimod.sliceLeftFunctor e).map n) ≫
         eqToHom (lift_eval T M N' d e).symm := by
-  -- At this component the outer whiskering applies the uncurrying functor to the curried map.
-  change ((LinearTensor.uncurryLeft D Eᵒᵖ AddCommGrpCat).map
-    (((curriedLift T).obj M).map n)).hom.app (op ⟨d, op e⟩) = _
+  -- The outer whiskering applies the uncurrying functor to the curried map.
+  dsimp only [lift, Functor.comp_obj, Functor.comp_map, whiskeringRight_obj_obj]
   rw [LinearTensor.uncurryLeft_map_app]
   -- The curried map comes from `liftLeftSlicesMap`, and both evaluation casts are identities.
   rfl
@@ -185,8 +186,7 @@ theorem lift_map_app_hom_app {M M' : Bimod.{w} D C} (m : M ⟶ M') (N : Bimod.{w
         (T.map ((LinearBimod.sliceRightFunctor d).map m)).app (N.sliceLeft e) ≫
         eqToHom (lift_eval T M' N d e).symm := by
   -- Evaluating the whiskered transformation at `N` gives a map of curried bimodules.
-  change ((LinearTensor.uncurryLeft D Eᵒᵖ AddCommGrpCat).map
-    (((curriedLift T).map m).app N)).hom.app (op ⟨d, op e⟩) = _
+  dsimp only [lift, Functor.comp_map, whiskeringRight_obj_map, whiskerRight_app]
   rw [LinearTensor.uncurryLeft_map_app]
   -- The curried map whiskers the right-slice map with `liftLeftSlices T N`; both evaluation
   -- casts are identities.
@@ -202,8 +202,7 @@ theorem lift_obj_obj_map_tmul (M : Bimod.{w} D C) (N : Bimod.{w} C E)
         (T.map ((rightSlices M).map f.op)).app (N.sliceLeft e') ≫
           eqToHom (lift_eval T M N d e').symm := by
   -- Uncurrying computes the action of an elementary tensor in the outer category.
-  change ((LinearTensor.uncurryLeft D Eᵒᵖ AddCommGrpCat).obj
-    (((curriedLift T).obj M).obj N)).obj.map (LinearTensor.tmul f g.op).op = _
+  dsimp only [lift, Functor.comp_obj, whiskeringRight_obj_obj]
   rw [LinearTensor.uncurryLeft_obj_map_tmul]
   -- The maps of the curried functor use `leftSlices` and the right-slice functor, with identity
   -- casts at the evaluated endpoints.
@@ -211,36 +210,18 @@ theorem lift_obj_obj_map_tmul (M : Bimod.{w} D C) (N : Bimod.{w} C E)
 
 instance (M : Bimod.{w} D C) :
     ((lift T).obj M : Bimod.{w} C E ⥤ Bimod.{w} D E).Additive where
-  map_add {_ _ n n'} := by
-    apply ObjectProperty.hom_ext
-    apply NatTrans.ext
-    funext P
-    rcases P with ⟨⟨d, ⟨e⟩⟩⟩
-    -- Addition of bimodule maps is pointwise.
-    change (((lift T).obj M).map (n + n')).hom.app (op ⟨d, op e⟩) =
-      (((lift T).obj M).map n).hom.app (op ⟨d, op e⟩) +
-        (((lift T).obj M).map n').hom.app (op ⟨d, op e⟩)
-    simp only [lift_obj_map_hom_app, Functor.map_add, Preadditive.add_comp,
-      Preadditive.comp_add]
+  map_add {_ _ n n'} := hom_ext fun d e ↦ by
+    simp only [ObjectProperty.add_hom, NatTrans.app_add, lift_obj_map_hom_app,
+      Functor.map_add, Preadditive.add_comp, Preadditive.comp_add]
 
-instance (N : Bimod.{w} C E) : ((lift T (D := D)).flip.obj N).Additive where
-  map_add {_ _ m m'} := by
-    apply ObjectProperty.hom_ext
-    apply NatTrans.ext
-    funext P
-    rcases P with ⟨⟨d, ⟨e⟩⟩⟩
-    -- The two summands are evaluated at the same outer pair.
-    change ((((lift T).map (m + m')).app N).hom.app (op ⟨d, op e⟩)) =
-      (((lift T).map m).app N).hom.app (op ⟨d, op e⟩) +
-        (((lift T).map m').app N).hom.app (op ⟨d, op e⟩)
-    simp only [lift_map_app_hom_app, Functor.map_add, NatTrans.app_add,
-      Preadditive.add_comp, Preadditive.comp_add]
-
-instance : (lift T (D := D) (C := C) (E := E)).Additive where
-  map_add {_ _ m m'} := by
-    apply NatTrans.ext
-    funext N
-    exact ((lift T (D := D)).flip.obj N).map_add (f := m) (g := m')
+/-- The lifted bifunctor is additive in the first bimodule. Its slices with fixed second
+bimodule are then additive by `Functor.additive_flip_obj`. -/
+instance : (lift T (D := D) (C := C) (E := E)).Additive :=
+  have (N : Bimod.{w} C E) : ((lift T (D := D)).flip.obj N).Additive :=
+    { map_add {_ _ m m'} := hom_ext fun d e ↦ by
+        simp only [flip_obj_map, ObjectProperty.add_hom, NatTrans.app_add,
+          lift_map_app_hom_app, Functor.map_add, Preadditive.add_comp, Preadditive.comp_add] }
+  additive_of_flip_obj _
 
 /-- Evaluating the lifted functor with fixed first bimodule at `(d, e)` is `T` applied to its
 right slice at `d` and the varying left slice at `e`. -/
@@ -250,10 +231,8 @@ def liftObjCompEvaluationIso (M : Bimod.{w} D C) (d : D) (e : E) :
     LinearBimod.sliceLeftFunctor e ⋙ T.obj (M.sliceRight d) :=
   NatIso.ofComponents (fun N ↦ eqToIso (lift_eval T M N d e)) (by
     intro N N' n
-    -- Evaluation of the whiskered functor extracts the component computed by
-    -- `lift_obj_map_hom_app`.
-    change (((lift T).obj M).map n).hom.app (op ⟨d, op e⟩) ≫ eqToHom (lift_eval T M N' d e) = _
-    rw [lift_obj_map_hom_app]
+    simp only [Functor.comp_map, ObjectProperty.ι_map, evaluation_obj_map,
+      lift_obj_map_hom_app, eqToIso.hom]
     simp)
 
 /-- Evaluating the lifted functor with fixed second bimodule at `(d, e)` is `T` applied to the
@@ -263,9 +242,8 @@ def liftFlipObjCompEvaluationIso (N : Bimod.{w} C E) (d : D) (e : E) :
       LinearBimod.sliceRightFunctor d ⋙ T.flip.obj (N.sliceLeft e) :=
   NatIso.ofComponents (fun M ↦ eqToIso (lift_eval T M N d e)) (by
     intro M M' m
-    -- Evaluation of the flipped functor first takes the component at `N`.
-    change (((lift T).map m).app N).hom.app (op ⟨d, op e⟩) ≫ eqToHom (lift_eval T M' N d e) = _
-    rw [lift_map_app_hom_app]
+    simp only [Functor.comp_map, flip_obj_map, ObjectProperty.ι_map, evaluation_obj_map,
+      lift_map_app_hom_app, eqToIso.hom]
     simp)
 
 @[simp]
@@ -292,17 +270,29 @@ theorem liftFlipObjCompEvaluationIso_inv_app (N : Bimod.{w} C E) (d : D) (e : E)
     (liftFlipObjCompEvaluationIso T N d e).inv.app M = eqToHom (lift_eval T M N d e).symm :=
   (rfl)
 
+/-- If `T` preserves colimits of shape `J` in its second variable at every right slice of `M`,
+then so does the lifted functor with first bimodule `M`. -/
+instance {J : Type w} [Category.{w} J] (M : Bimod.{w} D C)
+    [∀ d, PreservesColimitsOfShape J (T.obj (M.sliceRight d))] :
+    PreservesColimitsOfShape J ((lift T).obj M : Bimod.{w} C E ⥤ Bimod.{w} D E) :=
+  ModCat.preservesColimitsOfShape_of_evaluation _ J fun ⟨d, ⟨e⟩⟩ ↦
+    preservesColimitsOfShape_of_natIso (liftObjCompEvaluationIso T M d e).symm
+
+/-- If `T` preserves colimits of shape `J` in its first variable at every left slice of `N`,
+then so does the lifted functor with second bimodule `N`. -/
+instance {J : Type w} [Category.{w} J] (N : Bimod.{w} C E)
+    [∀ e, PreservesColimitsOfShape J (T.flip.obj (N.sliceLeft e))] :
+    PreservesColimitsOfShape J ((lift T (D := D)).flip.obj N) :=
+  ModCat.preservesColimitsOfShape_of_evaluation _ J fun ⟨d, ⟨e⟩⟩ ↦
+    preservesColimitsOfShape_of_natIso (liftFlipObjCompEvaluationIso T N d e).symm
+
 /-- If `T` preserves colimits in its second variable, so does the lifted functor. -/
 instance [∀ G, PreservesColimitsOfSize.{w, w} (T.obj G)] (M : Bimod.{w} D C) :
-    PreservesColimitsOfSize.{w, w} ((lift T).obj M : Bimod.{w} C E ⥤ Bimod.{w} D E) :=
-  ModCat.preservesColimitsOfSize_of_evaluation _ fun ⟨d, ⟨e⟩⟩ ↦
-    preservesColimits_of_natIso (liftObjCompEvaluationIso T M d e).symm
+    PreservesColimitsOfSize.{w, w} ((lift T).obj M : Bimod.{w} C E ⥤ Bimod.{w} D E) where
 
 /-- If `T` preserves colimits in its first variable, so does the lifted functor. -/
 instance [∀ F, PreservesColimitsOfSize.{w, w} (T.flip.obj F)] (N : Bimod.{w} C E) :
-    PreservesColimitsOfSize.{w, w} ((lift T (D := D)).flip.obj N) :=
-  ModCat.preservesColimitsOfSize_of_evaluation _ fun ⟨d, ⟨e⟩⟩ ↦
-    preservesColimits_of_natIso (liftFlipObjCompEvaluationIso T N d e).symm
+    PreservesColimitsOfSize.{w, w} ((lift T (D := D)).flip.obj N) where
 
 end Lift
 
@@ -335,12 +325,13 @@ theorem liftLeft_map_hom_app (M : Bimod.{w} D C) {F F' : ModCat.{w} C} (f : F �
     ((liftLeft T M).map f).hom.app d = (T.obj (M.sliceRight d.unop)).map f :=
   (rfl)
 
-instance [∀ G, (T.obj G).Additive] (M : Bimod.{w} D C) : (liftLeft T M).Additive where
-  map_add {_ _ f g} := by
-    apply ObjectProperty.hom_ext
-    apply NatTrans.ext
-    funext d
-    exact (T.obj (M.sliceRight d.unop)).map_add
+instance [∀ G, (T.obj G).Additive] (M : Bimod.{w} D C) : (liftLeft T M).Additive :=
+  -- Additivity of the slices of `T` makes `T.flip` additive, hence also its whiskering with the
+  -- right slices of `M`, which is `liftLeft T M` followed by the faithful inclusion.
+  have : T.flip.Additive := additive_of_flip_obj _
+  have : (liftLeft T M ⋙ (additiveFunctor _ _).ι).Additive :=
+    inferInstanceAs (T.flip ⋙ (whiskeringLeft _ _ _).obj (rightSlices M)).Additive
+  additive_of_comp_faithful _ (additiveFunctor _ _).ι
 
 /-- Evaluating `liftLeft T M` at `d` is `T` applied to the right slice of `M` at `d`. -/
 def liftLeftCompEvaluationIso (M : Bimod.{w} D C) (d : D) :
@@ -369,11 +360,17 @@ theorem liftLeftCompEvaluationIso_hom_naturality (M : Bimod.{w} D C) {d d' : D�
   -- map by definition; the evaluation isomorphisms are identities.
   NatTrans.ext (funext fun _ ↦ (rfl))
 
+/-- If `T` preserves colimits of shape `J` in its second variable at every right slice of `M`,
+then so does `liftLeft T M`. -/
+instance {J : Type w} [Category.{w} J] (M : Bimod.{w} D C)
+    [∀ d, PreservesColimitsOfShape J (T.obj (M.sliceRight d))] :
+    PreservesColimitsOfShape J (liftLeft T M) :=
+  ModCat.preservesColimitsOfShape_of_evaluation _ J fun d ↦
+    preservesColimitsOfShape_of_natIso (liftLeftCompEvaluationIso T M d).symm
+
 /-- If `T` preserves colimits in its second variable, so does `liftLeft T M`. -/
 instance [∀ G, PreservesColimitsOfSize.{w, w} (T.obj G)] (M : Bimod.{w} D C) :
-    PreservesColimitsOfSize.{w, w} (liftLeft T M) :=
-  ModCat.preservesColimitsOfSize_of_evaluation _ fun d ↦
-    preservesColimits_of_natIso (liftLeftCompEvaluationIso T M d).symm
+    PreservesColimitsOfSize.{w, w} (liftLeft T M) where
 
 end LiftLeft
 
@@ -432,8 +429,7 @@ theorem liftMap_app_app_hom_app (α : T ⟶ T') (M : Bimod.{w} D C) (N : Bimod.{
       eqToHom (lift_eval T M N d e) ≫ (α.app (M.sliceRight d)).app (N.sliceLeft e) ≫
         eqToHom (lift_eval T' M N d e).symm := by
   -- The component is the uncurrying functor applied to the curried component.
-  change ((LinearTensor.uncurryLeft D Eᵒᵖ AddCommGrpCat).map
-    (((curriedLiftMap α).app M).app N)).hom.app (op ⟨d, op e⟩) = _
+  dsimp only [liftMap, whiskerRight_app, whiskeringRight_obj_map]
   rw [LinearTensor.uncurryLeft_map_app]
   -- The curried component whiskers `α` with both slice functors; the casts are identities.
   rfl

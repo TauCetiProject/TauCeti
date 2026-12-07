@@ -463,9 +463,6 @@ theorem tensor_hom_ext {M : Bimod.{w} D C} {N : Bimod.{w} C E} {P : Bimod.{w} D 
 instance (M : Bimod.{w} D C) : (tensor.obj M : Bimod.{w} C E ⥤ Bimod.{w} D E).Additive :=
   inferInstanceAs ((lift ModCat.tensor).obj M).Additive
 
-instance (N : Bimod.{w} C E) : ((tensor (D := D)).flip.obj N).Additive :=
-  inferInstanceAs ((lift ModCat.tensor (D := D)).flip.obj N).Additive
-
 instance : (tensor (D := D) (C := C) (E := E)).Additive :=
   inferInstanceAs (lift ModCat.tensor (D := D) (C := C) (E := E)).Additive
 
