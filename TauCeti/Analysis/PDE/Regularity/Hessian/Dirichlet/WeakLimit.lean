@@ -43,9 +43,12 @@ This is the closure step of the compactness argument that makes a priori `W^{2,p
 the Dirichlet problem uniform over a class of coefficients (Chiarenza–Frasca–Longo, Theorem 4.4,
 where the constant depends on the coefficients only through their ellipticity, bound and VMO
 modulus). If such an estimate failed, there would be normalized solutions `uₙ` whose data `fₙ` tend
-to zero, for coefficient fields that, after passing to a subsequence, converge almost everywhere;
-the limit is then a nonzero solution of a homogeneous problem with limit coefficients, contradicting
-uniqueness for those.
+to zero. Principal coefficients with a common bound and VMO modulus are precompact in `L¹_loc`, so
+after passing to a subsequence they converge almost everywhere; lower-order coefficients that are
+merely bounded need not, and only have weak-* limits. The theorems here therefore apply to that
+argument when the lower-order coefficients also converge almost everywhere, for instance when they
+are held fixed. The limit is then a nonzero solution of a homogeneous problem with limit
+coefficients, contradicting uniqueness for those.
 
 ## The argument
 
