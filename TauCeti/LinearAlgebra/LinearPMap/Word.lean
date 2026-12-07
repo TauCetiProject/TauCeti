@@ -18,8 +18,9 @@ The vectors admitting a word form the submodule `LinearPMap.wordDomain`.
 The bundled partial linear map `LinearPMap.wordPMap` has that domain and action.
 For a repeated-letter word, this is exactly the existing `LinearPMap.domainPow`.
 
-A common invariant submodule contained in all generator domains admits every
-word, with the resulting vector still in that submodule. No density, topology,
+A common invariant submodule contains every successfully evaluated word value.
+Restriction to that submodule commutes with bundled word formation, including actual domains.
+If it is also contained in all generator domains, every word is defined on the submodule. No density, topology,
 or everywhere-defined extension of the generators is assumed. Invariance uses
 the existing `LinearPMap.IsInvariant` predicate.
 -/
@@ -362,6 +363,19 @@ theorem wordPMap_cons (S : I → E →ₗ.[R] E) (i : I) (w : List I) :
         (wordPMap_cons_apply_mem S i w) := by
   simpa only [List.singleton_append, wordPMap_singleton] using wordPMap_append S [i] w
 
+/-- A defined word value remains in a common invariant submodule, without total-domain assumptions. -/
+theorem applyWord_mem_of_eq_some {S : I → E →ₗ.[R] E} {D : Submodule R E}
+    (hinv : ∀ i, (S i).IsInvariant D) {w : List I} {x y : E}
+    (hxy : applyWord S w x = some y) (hx : x ∈ D) : y ∈ D := by
+  induction w generalizing y with
+  | nil =>
+      simp only [applyWord_nil, Option.some.injEq] at hxy
+      exact hxy ▸ hx
+  | cons i w ih =>
+      obtain ⟨z, hz, hzDom, hzy⟩ := applyWord_cons_eq_some_iff.mp hxy
+      rw [← hzy]
+      exact (hinv i).apply_mem ⟨z, hzDom⟩ (ih hz)
+
 /-- A common invariant submodule contained in all generator domains admits every
 word, and the word value remains in that submodule. -/
 theorem exists_applyWord_mem {S : I → E →ₗ.[R] E} {D : Submodule R E}
@@ -384,40 +398,37 @@ theorem le_wordDomain {S : I → E →ₗ.[R] E} {D : Submodule R E}
   obtain ⟨y, hy, _⟩ := exists_applyWord_mem hD hinv hx w
   exact mem_wordDomain.mpr ⟨y, hy⟩
 
-/-- Every bundled word preserves a common invariant submodule admitted by all generators. -/
+/-- Every bundled word preserves a common invariant submodule on its actual domain. -/
 theorem isInvariant_wordPMap {S : I → E →ₗ.[R] E} {D : Submodule R E}
-    (hD : ∀ i, D ≤ (S i).domain) (hinv : ∀ i, (S i).IsInvariant D) (w : List I) :
+    (hinv : ∀ i, (S i).IsInvariant D) (w : List I) :
     (wordPMap S w).IsInvariant D := by
   rw [isInvariant_iff]
   intro x hx
-  obtain ⟨y, hy, hyD⟩ := exists_applyWord_mem hD hinv hx w
-  obtain ⟨_hx, hxy⟩ := applyWord_eq_some_iff.mp hy
-  rw [hxy]
-  exact hyD
+  exact applyWord_mem_of_eq_some hinv (applyWord_eq_some_wordPMap S w x) hx
 
 /-- The native restriction of a word to a common invariant submodule is everywhere defined. -/
 theorem wordPMap_restrict_domain_eq_top {S : I → E →ₗ.[R] E} {D : Submodule R E}
     (hD : ∀ i, D ≤ (S i).domain) (hinv : ∀ i, (S i).IsInvariant D) (w : List I) :
-    ((wordPMap S w).restrict (isInvariant_wordPMap hD hinv w).apply_mem).domain = ⊤ := by
-  apply (restrict_domain_eq_top_iff (isInvariant_wordPMap hD hinv w).apply_mem).mpr
+    ((wordPMap S w).restrict (isInvariant_wordPMap hinv w).apply_mem).domain = ⊤ := by
+  apply (restrict_domain_eq_top_iff (isInvariant_wordPMap hinv w).apply_mem).mpr
   exact le_wordDomain hD hinv w
 
 /-- The native invariant-submodule restriction evaluates to the original word value in E. -/
 theorem applyWord_eq_some_coe_restrict_wordPMap
     {S : I → E →ₗ.[R] E} {D : Submodule R E}
-    (hD : ∀ i, D ≤ (S i).domain) (hinv : ∀ i, (S i).IsInvariant D) (w : List I)
-    (x : ((wordPMap S w).restrict (isInvariant_wordPMap hD hinv w).apply_mem).domain) :
+    (hinv : ∀ i, (S i).IsInvariant D) (w : List I)
+    (x : ((wordPMap S w).restrict (isInvariant_wordPMap hinv w).apply_mem).domain) :
     applyWord S w (x : D) =
-      some (((wordPMap S w).restrict (isInvariant_wordPMap hD hinv w).apply_mem x : D) : E) := by
+      some (((wordPMap S w).restrict (isInvariant_wordPMap hinv w).apply_mem x : D) : E) := by
   rw [coe_restrict_apply]
   exact applyWord_eq_some_wordPMap S w
     ⟨((x : D) : E), (mem_restrict_domain
-      (isInvariant_wordPMap hD hinv w).apply_mem).mp x.property⟩
+      (isInvariant_wordPMap hinv w).apply_mem).mp x.property⟩
 
 /-- Word evaluation on a common invariant submodule agrees with ambient evaluation. -/
 theorem applyWord_restrict_eq_some_iff
     {S : I → E →ₗ.[R] E} {D : Submodule R E}
-    (hD : ∀ i, D ≤ (S i).domain) (hinv : ∀ i, (S i).IsInvariant D)
+    (hinv : ∀ i, (S i).IsInvariant D)
     (w : List I) {x y : D} :
     applyWord (fun i ↦ (S i).restrict (hinv i).apply_mem) w x = some y ↔
       applyWord S w (x : E) = some (y : E) := by
@@ -431,9 +442,7 @@ theorem applyWord_restrict_eq_some_iff
         exact (coe_restrict_apply (hinv i).apply_mem ⟨z, hzDom⟩).symm.trans
           (congrArg Subtype.val hzy)
       · rintro ⟨z, hz, hzDom, hzy⟩
-        obtain ⟨z', hz', hzD⟩ := exists_applyWord_mem hD hinv x.property w
-        have hzz' : z = z' := Option.some.inj (hz.symm.trans hz')
-        have hzD' : z ∈ D := hzz'.symm ▸ hzD
+        have hzD' : z ∈ D := applyWord_mem_of_eq_some hinv hz x.property
         have hzRestrict : (⟨z, hzD'⟩ : D) ∈ ((S i).restrict (hinv i).apply_mem).domain :=
           (mem_restrict_domain (hinv i).apply_mem).mpr hzDom
         refine ⟨⟨z, hzD'⟩, ih.mpr hz, hzRestrict, ?_⟩
@@ -443,22 +452,27 @@ theorem applyWord_restrict_eq_some_iff
 /-- Restricting a word equals the full bundled word of the restricted generators. -/
 theorem wordPMap_restrict
     {S : I → E →ₗ.[R] E} {D : Submodule R E}
-    (hD : ∀ i, D ≤ (S i).domain) (hinv : ∀ i, (S i).IsInvariant D) (w : List I) :
-    (wordPMap S w).restrict (isInvariant_wordPMap hD hinv w).apply_mem =
+    (hinv : ∀ i, (S i).IsInvariant D) (w : List I) :
+    (wordPMap S w).restrict (isInvariant_wordPMap hinv w).apply_mem =
       wordPMap (fun i ↦ (S i).restrict (hinv i).apply_mem) w := by
   apply LinearPMap.ext
-  · rw [wordPMap_restrict_domain_eq_top hD hinv w]
-    symm
-    apply top_unique
-    intro x _hx
-    obtain ⟨y, hy, hyD⟩ := exists_applyWord_mem hD hinv x.property w
-    exact mem_wordDomain.mpr
-      ⟨⟨y, hyD⟩, (applyWord_restrict_eq_some_iff hD hinv w).mpr hy⟩
+  · ext x
+    rw [mem_restrict_domain, domain_wordPMap, domain_wordPMap]
+    constructor
+    · intro hx
+      obtain ⟨y, hy⟩ := mem_wordDomain.mp hx
+      have hyD : y ∈ D := applyWord_mem_of_eq_some hinv hy x.property
+      exact mem_wordDomain.mpr
+        ⟨⟨y, hyD⟩, (applyWord_restrict_eq_some_iff hinv w).mpr hy⟩
+    · intro hx
+      obtain ⟨y, hy⟩ := mem_wordDomain.mp hx
+      exact mem_wordDomain.mpr
+        ⟨(y : E), (applyWord_restrict_eq_some_iff hinv w).mp hy⟩
   · intro x hx hy
     apply Subtype.ext
     apply Option.some.inj
-    exact (applyWord_eq_some_coe_restrict_wordPMap hD hinv w ⟨x, hx⟩).symm.trans
-      ((applyWord_restrict_eq_some_iff hD hinv w).mp
+    exact (applyWord_eq_some_coe_restrict_wordPMap hinv w ⟨x, hx⟩).symm.trans
+      ((applyWord_restrict_eq_some_iff hinv w).mp
         (applyWord_eq_some_wordPMap (fun i ↦ (S i).restrict (hinv i).apply_mem)
           w ⟨x, hy⟩))
 
