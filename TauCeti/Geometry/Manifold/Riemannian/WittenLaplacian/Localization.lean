@@ -151,11 +151,8 @@ theorem sum_integralTopForm_inner_wittenLaplacian_funSMulₗ (o : Manifold.Orien
           riemannianVolumeForm o x) := by
   let b := Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm)
   -- Since `α` is compactly supported, the top forms `⟨α, β⟩ vol` are integrable.
-  have hint (β : SmoothForm I M ℝ k) : IntegrableTopForm (fun x ↦
-      alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x) • riemannianVolumeForm o x) :=
-    (SmoothForm.isSmoothForm_inner_smul_riemannianVolumeForm o hkl α β).integrableTopForm
-      (RoughForm.isCompact_tsupport_inner_smul_riemannianVolumeForm o α.val β.val
-        ((mem_compactlySupportedForms I).1 hα)) b
+  have hint (β : SmoothForm I M ℝ k) :=
+    SmoothForm.integrableTopForm_inner_smul_riemannianVolumeForm o hα β
   -- Move `Jₐ` across the pairing: `⟨Δ_t (Jₐ α), Jₐ α⟩ = ⟨α, Jₐ Δ_t (Jₐ α)⟩`.
   have hmove (a : ι) : integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
         ((wittenLaplacian o f t hkl (SmoothForm.funSMulₗ (J a) α)).val x)
@@ -189,28 +186,6 @@ theorem sum_integralTopForm_inner_wittenLaplacian_funSMulₗ (o : Manifold.Orien
       (wittenLaplacian o f t hkl α).val]
   ring
 
-/-- The top form `h |α|² vol` is integrable for a continuous function `h` and a compactly supported
-smooth form `α`, being supported in the support of `α`. -/
-private theorem integrableTopForm_mul_inner_smul_riemannianVolumeForm
-    (o : Manifold.Orientation I M (Fin m)) {α : SmoothForm I M ℝ k}
-    (hα : α ∈ compactlySupportedForms I M k) {h : M → ℝ} (hh : Continuous h) :
-    IntegrableTopForm (fun x ↦
-      (h x * alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x)) •
-        riemannianVolumeForm o x) := by
-  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
-    IsContinuousRiemannianBundle.toIsContMDiffZero
-  have hαα : Continuous fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) :=
-    (α.isSmoothForm.contMDiff_alternatingFormInner α.isSmoothForm).continuous
-  refine (isSmoothForm_smul_riemannianVolumeForm o (f := fun x ↦
-    h x * alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x))
-    (hh.mul hαα)).integrableTopForm ?_
-      (Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm))
-  have hc := RoughForm.isCompact_tsupport_inner_smul_riemannianVolumeForm o α.val
-    (fun x ↦ h x • α.val x) ((mem_compactlySupportedForms I).1 hα)
-  simpa only [map_smul, smul_eq_mul] using hc
-
 /-- **The IMS localization inequality for the Witten Laplacian**: if the potential of a partition
 by squares is bounded, `∑ₐ |grad Jₐ|² ≤ C`, then on an oriented Riemannian manifold of positive
 dimension, for every compactly supported smooth form `α`,
@@ -233,7 +208,7 @@ theorem sum_integralTopForm_inner_wittenLaplacian_funSMulₗ_le [NeZero m]
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   have hint {h : M → ℝ} (hh : Continuous h) :=
-    integrableTopForm_mul_inner_smul_riemannianVolumeForm o hα hh
+    SmoothForm.integrableTopForm_mul_inner_smul_riemannianVolumeForm o hα α hh
   have hpot : Continuous fun x ↦ ∑ a, ‖Manifold.mgradient I (J a) x‖ ^ 2 :=
     continuous_finsetSum _ fun a _ ↦
       Manifold.continuous_norm_sq_mgradient ((J a).contMDiff.of_le (by simp))
@@ -280,8 +255,9 @@ theorem sum_integralTopForm_inner_funSMulₗ (o : Manifold.Orientation I M (Fin 
     simp only [SmoothForm.coe_funSMulₗ, map_smul, LinearMap.smul_apply, smul_eq_mul]
     ring_nf
   simp only [hterm]
-  rw [← integralTopForm_sum o _ _ fun a _ ↦ integrableTopForm_mul_inner_smul_riemannianVolumeForm o
-    hα (h := fun x ↦ J a x ^ 2) ((J a).contMDiff.continuous.pow 2)]
+  rw [← integralTopForm_sum o _ _ fun a _ ↦
+    SmoothForm.integrableTopForm_mul_inner_smul_riemannianVolumeForm o hα α
+      (h := fun x ↦ J a x ^ 2) ((J a).contMDiff.continuous.pow 2)]
   congr 1
   funext x
   simp only [Finset.sum_apply, ← Finset.sum_smul, ← Finset.sum_mul, hJ, one_mul]
