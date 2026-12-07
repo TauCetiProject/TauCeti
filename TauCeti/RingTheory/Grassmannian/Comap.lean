@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Grassmannian.StableLocus
 public import TauCeti.LinearAlgebra.Submodule.Quotient
 
+import TauCeti.LinearAlgebra.Quotient.Basic
+
 /-!
 # Grassmannians of quotient modules
 
@@ -133,24 +135,22 @@ section BaseChange
 variable {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
 
 /-- The base-changed surjection identifies the quotient by an inverse image with the original
-quotient. -/
+quotient; this is `LinearMap.quotientComapEquivOfSupEqTop` for a surjection. -/
 private noncomputable def comapQuotientEquiv (N : G(k, A ⊗[R] P; A)) (f : M →ₗ[R] P)
     (hf : Function.Surjective f) :
     ((A ⊗[R] M) ⧸ (N.comap (f.baseChange A) (f.baseChange_surjective A hf)).toSubmodule) ≃ₗ[A]
       (A ⊗[R] P) ⧸ N.toSubmodule :=
-  LinearMap.equivOfSurjectiveOfKerEq
-    (N.comap (f.baseChange A) (f.baseChange_surjective A hf)).toSubmodule.mkQ
-    (N.toSubmodule.mkQ ∘ₗ f.baseChange A) (Submodule.mkQ_surjective _)
-    (N.toSubmodule.mkQ_surjective.comp (f.baseChange_surjective A hf))
-    (by simp [LinearMap.ker_comp])
+  (Submodule.quotEquivOfEq _ _ (toSubmodule_comap _ _ _)).trans
+    (LinearMap.quotientComapEquivOfSupEqTop (f.baseChange A) N.toSubmodule
+      (by rw [LinearMap.range_eq_top.mpr (f.baseChange_surjective A hf), top_sup_eq]))
 
 /-- `comapQuotientEquiv` sends the class of `x` to the class of its image. -/
 private theorem comapQuotientEquiv_mkQ (N : G(k, A ⊗[R] P; A)) (f : M →ₗ[R] P)
     (hf : Function.Surjective f) (x : A ⊗[R] M) :
     comapQuotientEquiv N f hf
         ((N.comap (f.baseChange A) (f.baseChange_surjective A hf)).toSubmodule.mkQ x) =
-      N.toSubmodule.mkQ (f.baseChange A x) :=
-  LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ x
+      N.toSubmodule.mkQ (f.baseChange A x) := by
+  simp [comapQuotientEquiv]
 
 /-- Inverse image of a quotient commutes with every change of coefficients. -/
 @[simp]
