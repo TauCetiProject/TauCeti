@@ -8,7 +8,6 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 
-import Mathlib.RingTheory.Polynomial.Vieta
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.FiniteExtension
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
