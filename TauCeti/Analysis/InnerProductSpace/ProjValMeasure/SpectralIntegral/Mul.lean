@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AdjointComp
 public import TauCeti.LinearAlgebra.LinearPMap.Basic
 
-import Mathlib.Tactic.Linarith
 
 /-!
 # Products of unbounded spectral integrals
@@ -131,7 +130,7 @@ theorem adjointComp_spectralIntegral_ofReal (P : ProjValMeasure X H)
 
 /-- Bounded symbols `r` and `g` with `f * r = g` almost everywhere for `P.diag x` give
 graph points of the full spectral integral: `(r(P) x, g(P) x) ∈ graph(f(P))`. -/
-theorem integral_mem_graph_spectralIntegral_of_ae_mul_eq (P : ProjValMeasure X H)
+theorem mk_integral_mem_graph_spectralIntegral_of_ae_mul_eq (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) (r g : BoundedBorelFunction X)
     (x : H) (hfg : f * ⇑r =ᵐ[P.diag x] ⇑g) :
     (P.integral r x, P.integral g x) ∈ (P.spectralIntegral f hf).graph := by

@@ -554,7 +554,7 @@ theorem _root_.IsSelfAdjoint.spectralPVM_proj_Iio_eq_zero_iff (hA : IsSelfAdjoin
 
 /-- Spectral support above a real lower bound is equivalent to that lower bound on
 all original-domain diagonal forms. -/
-theorem _root_.IsSelfAdjoint.spectralPVM_ae_le_iff (hA : IsSelfAdjoint A) (c : ℝ) :
+theorem _root_.IsSelfAdjoint.spectralPVM_ae_ge_iff (hA : IsSelfAdjoint A) (c : ℝ) :
     (∀ᶠ t in (A.spectralPVM hA).ae, c ≤ t) ↔
       ∀ x : A.domain, c * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, x⟫_ℂ := by
   constructor
@@ -596,7 +596,7 @@ theorem _root_.IsSelfAdjoint.spectralPVM_proj_Ioi_eq_zero_iff (hA : IsSelfAdjoin
 
 /-- Spectral support below a real upper bound is equivalent to that upper bound on
 all original-domain diagonal forms. -/
-theorem _root_.IsSelfAdjoint.spectralPVM_ae_ge_iff (hA : IsSelfAdjoint A) (c : ℝ) :
+theorem _root_.IsSelfAdjoint.spectralPVM_ae_le_iff (hA : IsSelfAdjoint A) (c : ℝ) :
     (∀ᶠ t in (A.spectralPVM hA).ae, t ≤ c) ↔
       ∀ x : A.domain, re ⟪A x, x⟫_ℂ ≤ c * ‖(x : H)‖ ^ 2 := by
   constructor

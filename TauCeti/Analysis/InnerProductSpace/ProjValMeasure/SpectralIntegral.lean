@@ -11,7 +11,6 @@ public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Map
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.MatrixElement
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.Tactic.Linarith
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -242,31 +241,49 @@ theorem mem_spectralIntegral_domain_iff_integrable_norm_sq (P : ProjValMeasure X
   (P.mem_spectralIntegral_domain_iff_memLp hf x).trans
     (memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable)
 
-/-- Squared-norm affine growth of a measurable symbol gives inclusion of the full spectral
-integral domains. The real coefficients need no sign assumptions. -/
+/-- A squared-norm affine bound for one vector's diagonal measure preserves its admission.
+The real coefficients need no sign assumptions. -/
+theorem mem_spectralIntegral_domain_of_ae_norm_sq_le (P : ProjValMeasure X H)
+    {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g) {a b : ℝ} {x : H}
+    (hx : x ∈ (P.spectralIntegral f hf).domain)
+    (h : ∀ᵐ t ∂P.diag x, ‖g t‖ ^ 2 ≤ a + b * ‖f t‖ ^ 2) :
+    x ∈ (P.spectralIntegral g hg).domain := by
+  have hi := (P.mem_spectralIntegral_domain_iff_integrable_norm_sq hf x).1 hx
+  apply (P.mem_spectralIntegral_domain_iff_integrable_norm_sq hg x).2
+  apply ((integrable_const a).add (hi.const_mul b)).mono'
+    (hg.norm.pow_const 2).aestronglyMeasurable
+  filter_upwards [h] with t ht
+  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg (‖g t‖))]
+  exact ht
+
+/-- An ordinary affine norm bound for one diagonal measure preserves the same vector's
+spectral admission, without sign assumptions on the coefficients. -/
+theorem mem_spectralIntegral_domain_of_ae_norm_le (P : ProjValMeasure X H)
+    {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g) {a b : ℝ} {x : H}
+    (hx : x ∈ (P.spectralIntegral f hf).domain)
+    (h : ∀ᵐ t ∂P.diag x, ‖g t‖ ≤ a + b * ‖f t‖) :
+    x ∈ (P.spectralIntegral g hg).domain := by
+  apply P.mem_spectralIntegral_domain_of_ae_norm_sq_le hf hg hx
+    (a := 2 * a ^ 2) (b := 2 * b ^ 2)
+  filter_upwards [h] with t ht
+  have hs := (sq_le_sq₀ (norm_nonneg (g t)) (le_trans (norm_nonneg (g t)) ht)).2 ht
+  nlinarith [sq_nonneg (a - b * ‖f t‖)]
+
+/-- Squared-norm affine growth gives inclusion of the full spectral domains. -/
 theorem spectralIntegral_domain_le_of_ae_norm_sq_le (P : ProjValMeasure X H)
     {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g) {a b : ℝ}
     (h : ∀ᶠ t in P.ae, ‖g t‖ ^ 2 ≤ a + b * ‖f t‖ ^ 2) :
     (P.spectralIntegral f hf).domain ≤ (P.spectralIntegral g hg).domain := by
   intro x hx
-  have hi := (P.mem_spectralIntegral_domain_iff_integrable_norm_sq hf x).1 hx
-  apply (P.mem_spectralIntegral_domain_iff_integrable_norm_sq hg x).2
-  apply ((integrable_const a).add (hi.const_mul b)).mono'
-    (hg.norm.pow_const 2).aestronglyMeasurable
-  filter_upwards [P.ae_diag_of_ae x h] with t ht
-  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg (‖g t‖))]
-  exact ht
+  exact P.mem_spectralIntegral_domain_of_ae_norm_sq_le hf hg hx (P.ae_diag_of_ae x h)
 
-/-- Ordinary affine norm growth also gives inclusion of the full spectral integral domains.
-Neither coefficient requires nonnegativity. -/
+/-- Ordinary affine norm growth gives inclusion of the full spectral domains. -/
 theorem spectralIntegral_domain_le_of_ae_norm_le (P : ProjValMeasure X H)
     {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g) {a b : ℝ}
     (h : ∀ᶠ t in P.ae, ‖g t‖ ≤ a + b * ‖f t‖) :
     (P.spectralIntegral f hf).domain ≤ (P.spectralIntegral g hg).domain := by
-  apply P.spectralIntegral_domain_le_of_ae_norm_sq_le hf hg (a := 2 * a ^ 2) (b := 2 * b ^ 2)
-  filter_upwards [h] with t ht
-  have hs := (sq_le_sq₀ (norm_nonneg (g t)) (le_trans (norm_nonneg (g t)) ht)).2 ht
-  nlinarith [sq_nonneg (a - b * ‖f t‖)]
+  intro x hx
+  exact P.mem_spectralIntegral_domain_of_ae_norm_le hf hg hx (P.ae_diag_of_ae x h)
 
 /-- Every bounded Borel operator `P.integral g` leaves the domain of `P.spectralIntegral f hf`
 invariant. -/
@@ -973,7 +990,8 @@ theorem isSelfAdjoint_spectralIntegral_ofReal (P : ProjValMeasure X H) {f : X �
   (P.isSelfAdjoint_spectralIntegral_iff _).2
     (Eventually.of_forall fun t => Complex.conj_ofReal (f t))
 
-/-- A nonnegative real spectral multiplier has nonnegative diagonal forms on its full domain. -/
+/-- Nonnegativity almost everywhere for this vector's diagonal measure gives a nonnegative
+diagonal form. The real multiplier may be negative elsewhere. -/
 theorem re_inner_spectralIntegral_ofReal_nonneg (P : ProjValMeasure X H)
     {f : X → ℝ} (hf : Measurable f)
     (x : (P.spectralIntegral (fun t ↦ (f t : ℂ))

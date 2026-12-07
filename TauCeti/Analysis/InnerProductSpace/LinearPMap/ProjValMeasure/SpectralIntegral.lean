@@ -9,8 +9,6 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Bound
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral.Mul
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
 
 /-!
 # Recovering a self-adjoint operator from its spectral measure
@@ -118,7 +116,7 @@ theorem _root_.IsSelfAdjoint.eq_spectralPVM_of_spectralIntegral_ofReal_eq {A : H
       exact hz.ne' hi
     field_simp [hd]
     ring
-  have hp := P.integral_mem_graph_spectralIntegral_of_ae_mul_eq
+  have hp := P.mk_integral_mem_graph_spectralIntegral_of_ae_mul_eq
     Complex.continuous_ofReal.measurable r g x (Eventually.of_forall hfg)
   rw [hcoord] at hp
   have hm := mem_domain_of_mem_graph hp
@@ -134,5 +132,28 @@ theorem _root_.IsSelfAdjoint.eq_spectralPVM_of_spectralIntegral_ofReal_eq {A : H
   rw [he]
   simpa only [r, BoundedBorelFunction.resolventSymbol_apply] using
     (P.integral_diag_eq_inner_integral r x).symm
+
+/-- The canonical PVM of any whole real spectral multiplier is the pushforward PVM. -/
+theorem _root_.IsSelfAdjoint.spectralPVM_eq_map_of_spectralIntegral_ofReal_eq
+    (hA : IsSelfAdjoint A) (P : ProjValMeasure ℝ H) {f : ℝ → ℝ} (hf : Measurable f)
+    (hcoord : P.spectralIntegral (fun t ↦ (f t : ℂ))
+      (Complex.continuous_ofReal.measurable.comp hf) = A) :
+    A.spectralPVM hA = P.map f hf := by
+  symm
+  apply hA.eq_spectralPVM_of_spectralIntegral_ofReal_eq
+  exact (P.spectralIntegral_map f hf
+    (f := fun t : ℝ ↦ (t : ℂ)) Complex.continuous_ofReal.measurable).trans hcoord
+
+/-- Squaring any self-adjoint operator pushes its canonical PVM forward by `t ↦ t²`.
+No positivity premise is imposed on the original operator. -/
+theorem _root_.IsSelfAdjoint.spectralPVM_adjointComp_eq_map_sq {Q : H →ₗ.[ℂ] H}
+    (hQ : IsSelfAdjoint Q) :
+    Q.adjointComp.spectralPVM
+        (LinearPMap.isSelfAdjoint_adjointComp Q hQ.isClosed hQ.dense_domain) =
+      (Q.spectralPVM hQ).map (fun t : ℝ ↦ t ^ 2) (measurable_id.pow_const 2) := by
+  apply (LinearPMap.isSelfAdjoint_adjointComp Q hQ.isClosed hQ.dense_domain).
+    spectralPVM_eq_map_of_spectralIntegral_ofReal_eq
+  exact ((Q.spectralPVM hQ).adjointComp_spectralIntegral_ofReal measurable_id).symm.trans
+    (congrArg LinearPMap.adjointComp hQ.spectralIntegral_ofReal_spectralPVM)
 
 end LinearPMap

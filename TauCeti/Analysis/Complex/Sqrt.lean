@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.RCLike.Sqrt
 public import Mathlib.Basic.Real.Sign
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -27,9 +26,6 @@ principal square root of a nonzero complex number as a unit, `Complex.sqrtUnit`.
 upper half-plane the principal square root lies in the open first quadrant
 (`Complex.sqrt_re_pos_iff`, `Complex.sqrt_im_pos`). A complex unit of absolute value one has a
 square root of absolute value one, `Complex.exists_sq_eq_and_star_mul_self_eq_one`.
-
-The file also provides the measurable real-coordinate symbol `TauCeti.sqrtSymbol`, whose
-squared norm is the positive part `max t 0`, in ordinary and extended norms.
 
 The real square root of a positive real, cast to `ℂ`, is nonzero, and that of a nonnegative
 real `x` squares to `x` (`Complex.sq_ofReal_sqrt`, and `Complex.sq_ofReal_sqrt_two`,
@@ -259,31 +255,3 @@ theorem one_add_I_ne_zero : 1 + I ≠ 0 := fun h ↦ by
   simpa using congrArg re h
 
 end Complex
-
-namespace TauCeti
-
-/-- The real square-root symbol, set to zero on the negative half-line. -/
-noncomputable def sqrtSymbol (t : ℝ) : ℂ := (Real.sqrt (max t 0) : ℂ)
-
-/-- The square root of the positive part of the real coordinate is measurable. -/
-theorem measurable_sqrt_max : Measurable (fun t : ℝ ↦ Real.sqrt (max t 0)) :=
-  (Real.continuous_sqrt.comp (continuous_id.max continuous_const)).measurable
-
-/-- The complex square-root symbol is measurable. -/
-theorem measurable_sqrtSymbol : Measurable sqrtSymbol :=
-  Complex.continuous_ofReal.measurable.comp measurable_sqrt_max
-
-/-- The square-root symbol is the complex inclusion of the square root of the positive part. -/
-@[simp]
-theorem sqrtSymbol_apply (t : ℝ) : sqrtSymbol t = (Real.sqrt (max t 0) : ℂ) := (rfl)
-
-/-- The squared norm of the square-root symbol is the positive part. -/
-theorem norm_sqrtSymbol_sq (t : ℝ) : ‖sqrtSymbol t‖ ^ 2 = max t 0 := by
-  rw [sqrtSymbol, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt (le_max_right t 0)]
-
-/-- The squared extended norm of the square-root symbol is the extended positive part. -/
-theorem enorm_sqrtSymbol_sq (t : ℝ) : ‖sqrtSymbol t‖ₑ ^ 2 = ENNReal.ofReal (max t 0) := by
-  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), norm_sqrtSymbol_sq]
-
-end TauCeti
