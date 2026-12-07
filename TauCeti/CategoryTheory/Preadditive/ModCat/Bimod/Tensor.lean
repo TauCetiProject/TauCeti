@@ -552,4 +552,25 @@ theorem tensorLeftYonedaIso_inv_hom_app [EssentiallySmall.{v₂} C] (M : Bimod.{
   -- As above, the endpoint cast is definitionally the identity.
   (congrArg Iso.inv (tensorYonedaIso_app c (M.sliceRight d.unop))).trans (Category.comp_id _).symm
 
+/-- On a pure tensor `m ⊗ g` with `g : X ⟶ c`, tensoring with the representable at `c`
+moves `g` into `M`. -/
+-- Not a simp lemma: the simp lemma `tensorLeftYonedaIso_hom_hom_app` already unfolds the
+-- left-hand side.
+theorem tensorLeftYonedaIso_hom_hom_app_tmul [EssentiallySmall.{v₂} C] (M : Bimod.{v₂} D C)
+    (c : C) (d : Dᵒᵖ) {X : C} (m : M.eval d.unop X) (g : X ⟶ c) :
+    (tensorLeftYonedaIso M c).hom.hom.app d (ModCat.tmul (G := M.sliceRight d.unop) X m g) =
+      (M.sliceRight d.unop).obj.map g.op.op m :=
+  -- As above, the endpoint cast is definitionally the identity.
+  (ConcreteCategory.congr_hom (tensorLeftYonedaIso_hom_hom_app M c d) _).trans
+    (tensorObjYonedaIso_hom_tmul (M.sliceRight d.unop) m g)
+
+/-- The components of `tensorLeftYonedaIso` are Yoneda evaluation of the right slices. Unlike
+`tensorLeftYonedaIso_hom_hom_app`, this is stated without the endpoint cast, for rewriting
+where the source is already written as the coend tensor of the right slice. -/
+theorem tensorLeftYonedaIso_hom_hom_app' [EssentiallySmall.{v₂} C] (M : Bimod.{v₂} D C)
+    (c : C) (d : Dᵒᵖ) :
+    (tensorLeftYonedaIso M c).hom.hom.app d = (tensorObjYonedaIso (M.sliceRight d.unop) c).hom :=
+  tensorObj_hom_ext fun _ m g ↦ (tensorLeftYonedaIso_hom_hom_app_tmul M c d m g).trans
+    (tensorObjYonedaIso_hom_tmul (M.sliceRight d.unop) m g).symm
+
 end TauCeti.ModCat.Bimod

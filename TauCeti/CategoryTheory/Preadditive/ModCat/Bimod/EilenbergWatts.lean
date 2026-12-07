@@ -173,34 +173,30 @@ theorem tensorLeftEilenbergWattsHom_app_hom_app_tmul (F : ModCat.{v} C) (d : D�
 
 /-- At a representable module `Hom(-, c)`, the Eilenberg–Watts comparison is Yoneda
 cancellation `M ⊗_C Hom(-, c) ≅ M(-, c) = E(Hom(-, c))`. -/
-instance (c : C) :
-    IsIso ((tensorLeftEilenbergWattsHom E).app ((ModCat.yoneda C).obj c)) := by
-  have : (tensorLeftEilenbergWattsHom E).app ((ModCat.yoneda C).obj c) =
+theorem tensorLeftEilenbergWattsHom_app_yoneda (c : C) :
+    (tensorLeftEilenbergWattsHom E).app ((ModCat.yoneda C).obj c) =
       (tensorLeftYonedaIso (eilenbergWatts E) c).hom ≫
         (ofLeftSlicesSliceLeftIso (ModCat.yoneda C ⋙ E) c).hom := by
-    apply ObjectProperty.hom_ext
-    apply NatTrans.ext
-    funext d
-    apply tensorObj_hom_ext
-    intro X m g
-    -- An element of the representable module `Hom(-, c)` at `X` is a morphism `X ⟶ c`.
-    change X ⟶ c at g
-    have hg : yonedaHomEquiv.symm g = (ModCat.yoneda C).map g :=
-      (AddEquiv.symm_apply_eq _).2 (yonedaHomEquiv_yoneda_map g).symm
-    rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-      ofLeftSlicesSliceLeftIso_hom_hom_app, tensorLeftYonedaIso_hom_hom_app]
-    -- Drop the identities from the right side: the cast `eqToHom (tensorLeft_obj_obj_obj ..)`
-    -- from `tensorLeftYonedaIso_hom_hom_app` is definitionally the identity, since `tensorLeft`
-    -- evaluates to the coend tensor of the right slice on the nose, and the trailing `𝟙` comes
-    -- from `ofLeftSlicesSliceLeftIso_hom_hom_app`.
-    change _ = (tensorObjYonedaIso ((eilenbergWatts E).sliceRight d.unop) c).hom (ModCat.tmul X m g)
-    refine (tensorLeftEilenbergWattsHom_app_hom_app_tmul E ((ModCat.yoneda C).obj c) d X m
-      g).trans ?_
-    rw [hg]
-    -- Both sides act on `m` through `g`, by the definition of `eilenbergWatts E`.
-    exact (ConcreteCategory.congr_hom (ofLeftSlices_sliceRight_obj_map _ d.unop g.op.op)
-      m).symm.trans (tensorObjYonedaIso_hom_tmul ((eilenbergWatts E).sliceRight d.unop) m g).symm
-  rw [this]
+  apply ObjectProperty.hom_ext
+  apply NatTrans.ext
+  funext d
+  rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    ofLeftSlicesSliceLeftIso_hom_hom_app]
+  refine Eq.trans ?_ (Category.comp_id _).symm
+  refine tensorObj_hom_ext fun X m g ↦ ?_
+  -- An element of the representable module `Hom(-, c)` at `X` is a morphism `X ⟶ c`.
+  have hg : yonedaHomEquiv.symm g = (ModCat.yoneda C).map (g : X ⟶ c) :=
+    (AddEquiv.symm_apply_eq _).2 (yonedaHomEquiv_yoneda_map g).symm
+  refine (tensorLeftEilenbergWattsHom_app_hom_app_tmul E _ d X m g).trans
+    (Eq.trans ?_ (tensorLeftYonedaIso_hom_hom_app_tmul _ c d m (g : X ⟶ c)).symm)
+  -- Both sides act on `m` through `g`, by the definition of `eilenbergWatts E`.
+  rw [hg]
+  exact (ConcreteCategory.congr_hom (ofLeftSlices_sliceRight_obj_map _ d.unop g.op.op) m).symm
+
+/-- At a representable module `Hom(-, c)`, the Eilenberg–Watts comparison is invertible. -/
+instance (c : C) :
+    IsIso ((tensorLeftEilenbergWattsHom E).app ((ModCat.yoneda C).obj c)) := by
+  rw [tensorLeftEilenbergWattsHom_app_yoneda]
   infer_instance
 
 /-- **The Eilenberg–Watts theorem**: a colimit-preserving functor `E : ModCat C ⥤ ModCat D` is
@@ -252,10 +248,9 @@ private def curryLeftEilenbergWattsTensorLeftIso :
       funext ⟨⟨c⟩⟩
       -- This is the naturality in `d` of `tensorLeftYonedaIso M c`.
       have := (tensorLeftYonedaIso M c).hom.hom.naturality h
-      rw [tensorLeftYonedaIso_hom_hom_app, tensorLeftYonedaIso_hom_hom_app] at this
+      rw [tensorLeftYonedaIso_hom_hom_app', tensorLeftYonedaIso_hom_hom_app'] at this
       simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
         LinearTensor.curryLeft_obj_map_app, ofLeftSlices_obj_map_tmul_id_op, Quiver.Hom.op_unop]
-      -- The casts in `tensorLeftYonedaIso_hom_hom_app` are identities.
       exact this))
 
 /-- The Eilenberg–Watts bimodule of tensoring with a bimodule `M` is `M`: at `(d, c)` this is
