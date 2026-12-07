@@ -17,11 +17,12 @@ perturbed by `r ω` through its normalized spinor `χ = φ + β`, with `φ` on t
 
 `‖∇φ‖₂² + ‖∇β‖₂² + r ‖β‖₂² + r ‖1 - |χ|²‖₂² ≤ C`,
 
-together with `r⁻¹ ‖F‖₂² ≤ C` for the curvature, with `C` independent of `r` and of the
-solution: the derivatives of the spinor are bounded in `L²`, the vacuum defect `1 - |χ|²` has `L²`
-norm `O(r^(-1/2))` and the curvature has `L²` norm `O(√r)`, the sizes these quantities
-have when a defect of order one and curvature of order `r` concentrate in a tube of radius
-`r^(-1/2)` about a surface. This file proves these bounds for the solutions of
+together with, in frames compatible with the orientation of the manifold, `r⁻¹ ‖F‖₂² ≤ C` for the
+curvature, with `C` independent of `r` and of the solution: the derivatives of the spinor are
+bounded in `L²`, the vacuum defect `1 - |χ|²` has `L²` norm `O(r^(-1/2))` and the curvature has `L²`
+norm `O(√r)`, the sizes these quantities have when a defect of order one and curvature of order `r`
+concentrate in a tube of radius `r^(-1/2)` about a surface.
+This file proves these bounds for the solutions of
 `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds`: a Clifford module bundle with a
 reference connection `∇`, twisted by a real one-form `θ` to `∇' = ∇ + θ ⊗ J`, whose curvature
 two-form `dθ` is read in the frames `τ` as `G : M → ⋀² U`, and a field `Ω` of self-dual two-vectors
@@ -524,8 +525,8 @@ the anti-self-dual part `G⁻ = (G - ⋆G) / 2` of the curvature obeys the bound
 `r⁻¹ ∫ |G⁻|² ≤ ((2 (C² + 8 C) + 2 √2 K_η) Vol(M) + r ∫ |β|²) / 16 + 2 k² Vol(M)`
 
 with `β = χ - P χ` and `k = (C' + 1) / (2 √2) + K_η / 2`, `C' = 64 (C + 1)⁶`: the curvature
-equation prescribes only `G⁺`, but the two parts of the exact form `G` have equal energy
-(`TauCeti.SeibergWitten.`
+equation prescribes only `G⁺`, but the two parts of the two-vectors `G`, which represent the exact
+form `dθ`, have equal energy (`TauCeti.SeibergWitten.`
 `integral_norm_smul_sub_hodgeStar_sq_eq_integral_norm_smul_add_hodgeStar_sq`). -/
 theorem inv_mul_integral_norm_smul_sub_hodgeStar_sq_le_of_diracOperator_eq_zero {C : ℝ}
     (hτo : ∀ x, Orientation.map (Fin (2 + 2)) (τ x).toLinearEquiv (oM.orientationAt x) = o)
@@ -550,8 +551,8 @@ the whole curvature satisfies
 with `L = (2 (C² + 8 C) + 2 √2 K_η) Vol(M)`, `k = (C' + 1) / (2 √2) + K_η / 2`, `C' = 64 (C + 1)⁶`,
 and `S = (2 (C² + 8 C) + 2 √2 K_η + 4 + 6 (C + 1)² + 16 C² (C² + 1)) Vol(M)` the constant of the
 scaled energy bound. The right side depends on the geometry and the size of the forcing, not on `r`
-or on the solution: the curvature has `L²` norm `O(√r)`. The exact form `G` has
-`∫ |G|² = 2 ∫ |G⁺|²`
+or on the solution: the curvature has `L²` norm `O(√r)`. The two-vectors `G`, which represent the
+exact form `dθ`, have `∫ |G|² = 2 ∫ |G⁺|²`
 (`TauCeti.SeibergWitten.integral_norm_sq_eq_two_mul_integral_norm_smul_add_hodgeStar_sq`), and the
 scaled energy bound controls the term `r ∫ |β|²` of the bound on `G⁺`. -/
 theorem inv_mul_integral_norm_sq_le_of_diracOperator_eq_zero {C : ℝ}
