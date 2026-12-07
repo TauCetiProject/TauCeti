@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.ReturnDerivative
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
+import TauCeti.Dynamics.Flow.PeriodBound
+import TauCeti.Geometry.Manifold.Flow.LeastPeriod
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 
 /-!
@@ -48,6 +50,11 @@ has one of these periods and lies on the corresponding trajectory
 (`TauCeti.exists_finset_forall_fst_eq_and_exists_flowOf_eq_snd`), and in particular finitely many
 periods occur (`TauCeti.finite_image_fst_setOf_flowOf_eq`). Equilibria solve `Φ_t(z) = z` for
 every `t` and have no transverse section, so the hypothesis excludes zeros of `v` from `S`.
+For a compact set `K` all of whose returns at times in `(0, A]` are nondegenerate, these return
+times are bounded away from `0`, so the closed orbits through `K` of period at most `A` are those of
+a compact window `[ε, A] × K`. They are finitely many, and can be listed by points of `K` on
+pairwise distinct orbits together with their least periods
+(`TauCeti.exists_finset_forall_flowOf_eq_of_isCompact`).
 
 **Closed orbits of bounded period near a trajectory.** Let the trajectory of `p` be defined on
 `[0, B]`, and suppose that every return of `p` to itself at a time `t ∈ (0, B]` is nondegenerate.
@@ -82,6 +89,8 @@ compact window one at a time.
 * `TauCeti.exists_finset_forall_fst_eq_and_exists_flowOf_eq_snd`,
   `TauCeti.finite_image_fst_setOf_flowOf_eq`: a compact set of nondegenerate closed-orbit solutions
   in the flow domain meets finitely many closed orbits, with finitely many periods.
+* `TauCeti.exists_finset_forall_flowOf_eq_of_isCompact`: the closed orbits of bounded period
+  through a compact set are finitely many, listed by representatives with their least periods.
 * `TauCeti.eventually_forall_mem_Ioc_flowOf_eq_and_exists_flowOf_eq`: if the returns of `p` up
   to time `B` are nondegenerate, the closed orbits of period at most `B` near `p` are that of `p`.
 * `TauCeti.eventually_forall_mem_Ioc_not_hasEigenvalue_returnDerivative`: and they are
@@ -254,6 +263,67 @@ theorem finite_image_fst_setOf_flowOf_eq :
   exact ⟨y, hyF, hfst.symm⟩
 
 end Compact
+
+section CompactWindow
+
+/-- **Finitely many closed orbits of bounded period through a compact set.** If every return of a
+point of the compact set `K` to itself at a time in `(0, A]` is nondegenerate, there are finitely
+many points `p` of `K` with least periods `T ∈ (0, A]`, on pairwise distinct orbits, such that
+every point of `K` returning to itself at a time in `(0, A]` lies on one of their orbits. -/
+theorem exists_finset_forall_flowOf_eq_of_isCompact {K : Set M} (hK : IsCompact K) {A : ℝ}
+    (hdom : ∀ x ∈ K, ∀ t ∈ Icc 0 A, (t, x) ∈ flowDomain v)
+    (hnd : ∀ x ∈ K, ∀ t ∈ Ioc 0 A, flowOf v t x = x → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧
+      mvfderiv I g x (v x) ≠ 0 ∧ ¬(returnDerivative v g t x).HasEigenvalue 1) :
+    ∃ F : Finset (ℝ × M), (∀ y ∈ F, y.1 ∈ Ioc 0 A ∧ y.2 ∈ K ∧ flowOf v y.1 y.2 = y.2 ∧
+      ∀ t ∈ Ioo 0 y.1, flowOf v t y.2 ≠ y.2) ∧
+      (∀ y ∈ F, ∀ y' ∈ F, y ≠ y' → ∀ s, flowOf v s y.2 ≠ y'.2) ∧
+      ∀ x ∈ K, ∀ t ∈ Ioc 0 A, flowOf v t x = x → ∃ y ∈ F, ∃ r, flowOf v r y.2 = x := by
+  classical
+  rcases le_or_gt A 0 with hA | hA
+  · exact ⟨∅, by simp, by simp, fun x _ t ht ↦ absurd (ht.1.trans_le ht.2) hA.not_gt⟩
+  -- A zero of `v` returns to itself at every time, with no transverse section.
+  have hK0 : ∀ x ∈ K, v x ≠ 0 := fun x hx h0 ↦ by
+    obtain ⟨g, -, hgv, -⟩ := hnd x hx A ⟨hA, le_rfl⟩ (flowOf_eq_self_of_eq_zero hv h0 A)
+    exact hgv (by rw [h0, map_zero])
+  -- The return times through `K` are at least some `ε > 0`, so the closed orbits through `K` of
+  -- period at most `A` are those of the compact window `[ε, A] × K`, where they are finitely many.
+  obtain ⟨ε, hε, hεK⟩ := exists_pos_eventually_period_le_of_isCompact_of_locally hK
+    (P := fun x T ↦ (T, x) ∈ flowDomain v ∧ flowOf v T x = x) fun x hx ↦ by
+      obtain ⟨ε, hε, U, hU, h⟩ := exists_pos_period_le_nhds_flowOf hv (hK0 x hx)
+      exact ⟨ε, hε, U, hU, fun y hy T hT hyT ↦ h y hy T hT hyT.1 hyT.2⟩
+  replace hεK x hx T hT hd hp := hεK.self_of_nhdsSet x hx T hT ⟨hd, hp⟩
+  have hSD : Icc ε A ×ˢ K ⊆ flowDomain v := fun z hz ↦
+    hdom z.2 hz.2 z.1 ⟨hε.le.trans hz.1.1, hz.1.2⟩
+  obtain ⟨F, hFS, hF⟩ := exists_finset_forall_fst_eq_and_exists_flowOf_eq_snd hv
+    (isCompact_Icc.prod hK) hSD fun z hz hzz ↦ hnd z.2 hz.2 z.1 ⟨hε.trans_le hz.1.1, hz.1.2⟩ hzz
+  -- Choose one representative, with its least period, for each orbit image.
+  have hrep (y : ℝ × M) (hy : y ∈ F) : ∃ T ∈ Ioc 0 A, flowOf v T y.2 = y.2 ∧
+      ∀ t ∈ Ioo 0 T, flowOf v t y.2 ≠ y.2 := by
+    obtain ⟨T, hT, hTy, hmin⟩ := exists_mem_Ioc_forall_mem_Ioo_flowOf_ne hv
+      (hε.trans_le (hFS y hy).1.1.1) (hSD (hFS y hy).1) (hFS y hy).2 (hK0 _ (hFS y hy).1.2)
+    exact ⟨T, ⟨hT.1, hT.2.trans (hFS y hy).1.1.2⟩, hTy, hmin⟩
+  let ι := ↥(F.image fun y : ℝ × M ↦ range fun r ↦ flowOf v r y.2)
+  choose y hyF hyo using fun o : ι ↦ Finset.mem_image.1 o.property
+  choose T hT hTp hTmin using fun o ↦ hrep (y o) (hyF o)
+  refine ⟨Finset.univ.image fun o ↦ (T o, (y o).2), ?_, ?_, fun x hx t ht hxx ↦ ?_⟩
+  · simp only [Finset.mem_image, Finset.mem_univ, true_and, forall_exists_index]
+    rintro _ o rfl
+    exact ⟨hT o, (hFS _ (hyF o)).1.2, hTp o, hTmin o⟩
+  · simp only [Finset.mem_image, Finset.mem_univ, true_and, forall_exists_index]
+    rintro _ o rfl _ o' rfl hoo' s hs
+    refine hoo' (congrArg (fun o : ι ↦ (T o, (y o).2)) (Subtype.ext ?_))
+    exact (hyo o).symm.trans ((range_flowOf_eq_of_flowOf_eq hv (hSD (hFS _ (hyF o)).1)
+      (hFS _ (hyF o)).2 (hε.trans_le (hFS _ (hyF o)).1.1.1).ne' hs).symm.trans (hyo o'))
+  · obtain ⟨y', hy'F, -, s, -, hsx⟩ := hF (t, x)
+      ⟨⟨hεK x hx t ht.1 (hdom x hx t (Ioc_subset_Icc_self ht)) hxx, ht.2⟩, hx⟩ hxx
+    let o : ι := ⟨_, Finset.mem_image_of_mem _ hy'F⟩
+    have hxo : x ∈ range fun r ↦ flowOf v r (y o).2 := by
+      rw [hyo o]
+      exact ⟨s, hsx⟩
+    obtain ⟨r, hr⟩ := hxo
+    exact ⟨_, Finset.mem_image_of_mem _ (Finset.mem_univ o), r, hr⟩
+
+end CompactWindow
 
 section BoundedPeriod
 
