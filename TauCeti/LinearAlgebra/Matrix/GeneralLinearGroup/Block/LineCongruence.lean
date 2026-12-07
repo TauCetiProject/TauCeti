@@ -47,6 +47,10 @@ surjective, so `K₀(I) ⧸ K₁(I) ≃* (R ⧸ I)ˣ` and `[K_H(I) : K₁(I)] = 
 * `TauCeti.LineCongruenceSubgroup.normalizedDet_surjective`: surjectivity when `I` lies in the
   Jacobson radical and `n` is nontrivial.
 * `TauCeti.lineCongruenceSubgroupOf i H`: the subgroup `K_H(I)` of `GL_n(R)`.
+* `TauCeti.LineCongruenceSubgroup.val_normalizedDet_mul_mk_apply_zero_zero`: for `n = 2` and
+  `i = 0`, the normalized determinant is the diagonal ratio `g₁₁ / g₀₀` modulo `I`.
+* `TauCeti.mem_lineCongruenceSubgroupOf_fin_two_iff`: for `n = 2`, `K_H(I)` consists of the
+  matrices with lower-left entry in `I` and diagonal ratio modulo `I` in `H`.
 * `TauCeti.mem_lineCongruenceSubgroupOf_bot_fin_two_iff`: for `n = 2`, `K₁(I)` consists of the
   matrices with lower-left entry in `I` and diagonal entries congruent modulo `I`.
 * `TauCeti.LineCongruenceSubgroup.quotientEquiv`: `K₀(I) ⧸ K₁(I) ≃* (R ⧸ I)ˣ`.
@@ -278,6 +282,45 @@ theorem LineCongruenceSubgroup.ker_normalizedDet (i : n) :
         (lineCongruenceSubgroup i I) := by
   rw [subgroupOf_lineCongruenceSubgroupOf, MonoidHom.comap_bot]
 
+/-- For `2 × 2` matrices and the index `0`, the normalized determinant is the ratio `g₁₁ / g₀₀` of
+the diagonal entries modulo `I`: multiplied by `g₀₀ mod I` it gives `g₁₁ mod I`. -/
+theorem LineCongruenceSubgroup.val_normalizedDet_mul_mk_apply_zero_zero
+    (g : lineCongruenceSubgroup (0 : Fin 2) I) :
+    (normalizedDet 0 I g : R ⧸ I) * Ideal.Quotient.mk I ((g : GL (Fin 2) R) 0 0) =
+      Ideal.Quotient.mk I ((g : GL (Fin 2) R) 1 1) := by
+  have h10 : (g : GL (Fin 2) R) 1 0 ∈ I :=
+    mem_lineCongruenceSubgroup_iff.mp g.property 1 Fin.zero_ne_one.symm
+  have hu : ((lineChar 0 I g : (R ⧸ I)ˣ) : R ⧸ I) * ((lineChar 0 I g)⁻¹ : (R ⧸ I)ˣ) = 1 :=
+    Units.mul_inv _
+  rw [val_lineChar] at hu
+  rw [val_normalizedDet, det_fin_two, Fintype.card_fin, Units.val_pow_eq_pow_val]
+  simp only [map_sub, map_mul, Ideal.Quotient.eq_zero_iff_mem.mpr h10, mul_zero, sub_zero]
+  linear_combination Ideal.Quotient.mk I ((g : GL (Fin 2) R) 1 1) *
+    (Ideal.Quotient.mk I ((g : GL (Fin 2) R) 0 0) * ((lineChar 0 I g)⁻¹ : (R ⧸ I)ˣ) + 1) * hu
+
+/-- **The level `Γ_H(I)`.** For `2 × 2` matrices and the index `0`, `K_H(I)` consists of the
+invertible matrices whose lower-left entry lies in `I` and whose diagonal ratio `g₁₁ / g₀₀` modulo
+`I` lies in `H`. -/
+theorem mem_lineCongruenceSubgroupOf_fin_two_iff {H : Subgroup (R ⧸ I)ˣ} {g : GL (Fin 2) R} :
+    g ∈ lineCongruenceSubgroupOf (0 : Fin 2) H ↔
+      (g : Matrix (Fin 2) (Fin 2) R) 1 0 ∈ I ∧
+        ∃ u ∈ H, (u : R ⧸ I) * Ideal.Quotient.mk I ((g : Matrix (Fin 2) (Fin 2) R) 0 0) =
+          Ideal.Quotient.mk I ((g : Matrix (Fin 2) (Fin 2) R) 1 1) := by
+  rw [mem_lineCongruenceSubgroupOf_iff]
+  constructor
+  · rintro ⟨hg, h⟩
+    exact ⟨mem_lineCongruenceSubgroup_iff.mp hg 1 Fin.zero_ne_one.symm, _, h,
+      val_normalizedDet_mul_mk_apply_zero_zero ⟨g, hg⟩⟩
+  · rintro ⟨h10, u, huH, hu⟩
+    have hg : g ∈ lineCongruenceSubgroup (0 : Fin 2) I := mem_lineCongruenceSubgroup_iff.mpr
+      fun j hj ↦ by fin_cases j <;> simp_all
+    refine ⟨hg, ?_⟩
+    have hunit := (lineChar 0 I ⟨g, hg⟩).isUnit
+    rw [val_lineChar] at hunit
+    convert huH
+    exact Units.ext <| hunit.mul_right_cancel <|
+      (val_normalizedDet_mul_mk_apply_zero_zero ⟨g, hg⟩).trans hu.symm
+
 /-- **The level `Γ₁(I)`.** For `2 × 2` matrices and the index `0`, `K₁(I)` consists of the
 invertible matrices whose lower-left entry lies in `I` and whose diagonal entries are congruent
 modulo `I`. -/
@@ -285,26 +328,7 @@ theorem mem_lineCongruenceSubgroupOf_bot_fin_two_iff {g : GL (Fin 2) R} :
     g ∈ lineCongruenceSubgroupOf (0 : Fin 2) (⊥ : Subgroup (R ⧸ I)ˣ) ↔
       (g : Matrix (Fin 2) (Fin 2) R) 1 0 ∈ I ∧
         (g : Matrix (Fin 2) (Fin 2) R) 0 0 - (g : Matrix (Fin 2) (Fin 2) R) 1 1 ∈ I := by
-  rw [mem_lineCongruenceSubgroupOf_iff]
-  simp only [Subgroup.mem_bot]
-  constructor
-  · rintro ⟨hg, h⟩
-    have h10 : (g : Matrix (Fin 2) (Fin 2) R) 1 0 ∈ I :=
-      mem_lineCongruenceSubgroup_iff.mp hg 1 Fin.zero_ne_one.symm
-    refine ⟨h10, ?_⟩
-    rw [normalizedDet_eq_one_iff, det_fin_two] at h
-    have hu := (lineChar 0 I ⟨g, hg⟩).isUnit
-    rw [val_lineChar] at hu
-    simp only [Fintype.card_fin, map_sub, map_mul,
-      Ideal.Quotient.eq_zero_iff_mem.mpr h10, mul_zero, sub_zero, sq] at h
-    rw [← Ideal.Quotient.eq, hu.mul_left_cancel h]
-  · rintro ⟨h10, hd⟩
-    have hg : g ∈ lineCongruenceSubgroup (0 : Fin 2) I := mem_lineCongruenceSubgroup_iff.mpr
-      fun j hj ↦ by fin_cases j <;> simp_all
-    refine ⟨hg, ?_⟩
-    rw [normalizedDet_eq_one_iff, det_fin_two]
-    simp only [Fintype.card_fin, map_sub, map_mul,
-      Ideal.Quotient.eq_zero_iff_mem.mpr h10, mul_zero, sub_zero, sq, Ideal.Quotient.eq.mpr hd]
+  simp [mem_lineCongruenceSubgroupOf_fin_two_iff, ← Ideal.Quotient.eq]
 
 /-- If `I` lies in the Jacobson radical and `n` has at least two indices, the normalized
 determinant identifies the quotient of the line congruence subgroup by `K₁(I)` with
