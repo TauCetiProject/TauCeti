@@ -36,33 +36,29 @@ variable {R V W : Type*} [CommRing R]
   [HasUniqueDiv (V ⊗[R] W)]
 
 /-- Tensoring with the right vacuum is a morphism into the tensor-product vertex algebra. -/
-@[expose]
 def tensorProductHomLeft : A.Hom (A.tensorProduct B) where
   toLinearMap := (TensorProduct.mk R V W).flip B.vacuum
   map_vacuum' := (A.tensorProduct_vacuum B).symm
   map_ncoeff_field_apply' a b n := by
-    change (((A.field a)[[n]]) b) ⊗ₜ[R] B.vacuum =
-      (((A.tensorProduct B).field (a ⊗ₜ[R] B.vacuum))[[n]]) (b ⊗ₜ[R] B.vacuum)
+    simp only [LinearMap.flip_apply, TensorProduct.mk_apply]
     rw [tensorProduct_field_left, VertexOperator.ncoeff_rTensor, LinearMap.rTensor_tmul]
 
 /-- Tensoring with the left vacuum is a morphism into the tensor-product vertex algebra. -/
-@[expose]
 def tensorProductHomRight : B.Hom (A.tensorProduct B) where
   toLinearMap := TensorProduct.mk R V W A.vacuum
   map_vacuum' := (A.tensorProduct_vacuum B).symm
   map_ncoeff_field_apply' a b n := by
-    change A.vacuum ⊗ₜ[R] (((B.field a)[[n]]) b) =
-      (((A.tensorProduct B).field (A.vacuum ⊗ₜ[R] a))[[n]]) (A.vacuum ⊗ₜ[R] b)
+    simp only [TensorProduct.mk_apply]
     rw [tensorProduct_field_right, VertexOperator.ncoeff_lTensor, LinearMap.lTensor_tmul]
 
 /-- The first factor morphism tensors its argument with the right vacuum. -/
 @[simp]
 theorem tensorProductHomLeft_apply (a : V) :
-    A.tensorProductHomLeft B a = a ⊗ₜ[R] B.vacuum := rfl
+    A.tensorProductHomLeft B a = a ⊗ₜ[R] B.vacuum := (rfl)
 
 /-- The second factor morphism tensors its argument with the left vacuum. -/
 @[simp]
 theorem tensorProductHomRight_apply (b : W) :
-    A.tensorProductHomRight B b = A.vacuum ⊗ₜ[R] b := rfl
+    A.tensorProductHomRight B b = A.vacuum ⊗ₜ[R] b := (rfl)
 
 end TauCeti.FormalVertexAxioms
