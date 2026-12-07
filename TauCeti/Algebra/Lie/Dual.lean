@@ -317,10 +317,13 @@ theorem _root_.LinearMap.BilinForm.nondegenerate_of_lieInvariant_of_ne_zero
   have hf : f ≠ 0 := by
     intro hf0
     apply hB
-    rw [← _root_.LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom
-      ⟨B, (LinearMap.BilinForm.lieInvariant_iff B).mp hBL⟩]
-    ext x
-    simpa only [zero_apply] using LieModuleHom.congr_fun hf0 x
+    ext x y
+    change B x y = 0
+    have hcoe : f.toLinearMap = B :=
+      _root_.LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom _
+    rw [← hcoe]
+    change (f x) y = 0
+    simp only [hf0, zero_apply]
   apply LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft
   intro x hx
   have hfx : f x = f 0 := by
