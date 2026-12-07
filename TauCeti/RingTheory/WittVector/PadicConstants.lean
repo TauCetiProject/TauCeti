@@ -151,14 +151,15 @@ theorem algebraMap_eq_padicConstants [Algebra ℤ_[p] (𝕎 k)] :
   ringHom_eq_padicConstants (algebraMap ℤ_[p] (𝕎 k))
 
 /-- The `ℤ_[p]`-linear endomorphism `φ - id` on `W(k)`. -/
-def frobeniusSubId [Algebra ℤ_[p] (𝕎 k)] :
-    𝕎 k →ₗ[ℤ_[p]] 𝕎 k :=
+def frobeniusSubId (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] [CharP k p]
+    [Algebra ℤ_[p] (_root_.WittVector p k)] :
+    _root_.WittVector p k →ₗ[ℤ_[p]] _root_.WittVector p k :=
   (_root_.WittVector.frobeniusAlgHom (R := ℤ_[p]) (K := k) fun z ↦ by
     rw [algebraMap_eq_padicConstants, frobenius_padicConstants]).toLinearMap - LinearMap.id
 
 @[simp]
 theorem frobeniusSubId_apply [Algebra ℤ_[p] (𝕎 k)] (w : 𝕎 k) :
-    frobeniusSubId w = _root_.WittVector.frobenius w - w := by
+    frobeniusSubId p k w = _root_.WittVector.frobenius w - w := by
   simp [frobeniusSubId]
 
 section FiniteConstants
