@@ -229,7 +229,7 @@ section Invariant
 
 /-- An observable that is almost everywhere constant under an invariant measure has zero
 Dirichlet form. No normalization or Markov property is needed. -/
-theorem Invariant.dirichletForm_eq_zero_of_ae_eq_const [MeasurableSingletonClass S]
+theorem Invariant.dirichletForm_eq_zero_of_ae_eq_const
     {κ : Kernel S S} {π : Measure S} (hπ : κ.Invariant π) {f : S → ℝ} {c : ℝ}
     (hf : f =ᵐ[π] fun _ => c) : κ.dirichletForm π f = 0 := by
   have hconst := ae_iff_of_countable.mp hf
