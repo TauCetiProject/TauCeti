@@ -171,38 +171,9 @@ theorem IsSymmetricDesign.charpoly_adjMatrix_incidenceGraph [Fintype P] [Fintype
   have hNN : (N * Nᵀ).charpoly = q := by
     rw [h.toIsTwoDesign.charpoly_incMatrix_mul_transpose, h.replication_eq, ← sq]
     simp only [q, Nat.cast_pow]
-  have hA2 : (incidenceGraph inc).adjMatrix ℤ ^ 2 = fromBlocks (N * Nᵀ) 0 0 (Nᵀ * N) := by
-    rw [adjMatrix_incidenceGraph, sq, fromBlocks_multiply]
-    simp only [N, Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add]
-  -- `A` maps the points (residue `0`) to the blocks (residue `1`) and back, so the cyclic block
-  -- identity with `f = 2` gives `χ_A(X) = χ_{N Nᵀ}(X²)`, up to powers of `X`
-  let b : P ⊕ L → ZMod 2 := Sum.elim 0 1
-  have hM : ∀ r c, b r ≠ b c + 1 → (incidenceGraph inc).adjMatrix ℤ r c = 0 := by
-    rintro (p | l) (q | m) h
-    · simp [SimpleGraph.adjMatrix_apply]
-    -- a point and a block: `b r = b c + 1` holds by computation in `ZMod 2`
-    · exact (h rfl).elim
-    · exact (h rfl).elim
-    · simp [SimpleGraph.adjMatrix_apply]
-  let e : P ≃ {r // b r = 0} := Equiv.ofBijective (fun p ↦ ⟨.inl p, rfl⟩)
-    ⟨fun p p' h ↦ Sum.inl_injective (congrArg Subtype.val h), by
-      rintro ⟨p | l, h⟩
-      -- a block has residue `b (.inr l) = 1`, which is not `0`
-      exacts [⟨p, rfl⟩, absurd h one_ne_zero]⟩
-  -- `e p` is `.inl p` by the definition of `e`
-  have he (p : P) : (e p : P ⊕ L) = .inl p := rfl
-  have hP : Fintype.card {r // b r = 0} = Fintype.card P := (Fintype.card_congr e).symm
-  have hL : Fintype.card {r // b r ≠ 0} = Fintype.card P := by
-    rw [Fintype.card_subtype_compl, hP, Fintype.card_sum, hcard, Nat.add_sub_cancel]
-  -- the block of `A²` at the points is `N Nᵀ`
-  have hblock : (((incidenceGraph inc).adjMatrix ℤ ^ 2).toSquareBlock b 0).charpoly = q := by
-    rw [← hNN, ← charpoly_reindex e.symm]
-    congr 1
-    ext p p'
-    simp [hA2, he, toSquareBlock_def]
-  have h := X_pow_mul_charpoly_eq_X_pow_mul_expand (f := 2) hM 0
-  simp only [hP, hL, hblock, Nat.reduceSub, one_mul] at h
-  rw [(isRegular_X_pow _).left.eq_iff.mp h]
+  have hA := X_pow_mul_charpoly_fromBlocks_zero_zero N Nᵀ
+  rw [hcard, hNN] at hA
+  rw [adjMatrix_incidenceGraph, (isRegular_X_pow _).left.eq_iff.mp hA]
   simp [q]
 
 /-- **The spectrum of the incidence graph** of a symmetric `2`-`(v, k, ℓ)` design: `±k` once
