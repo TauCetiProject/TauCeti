@@ -47,6 +47,8 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
 
 ## Main results
 
+* `TauCeti.gaugeCovariantDeriv_val_eq_mextDeriv`: `d_A ξ = dξ` for a function `ξ` whose
+  brackets all vanish, such as a function into the centre of `𝔨`.
 * `TauCeti.gaugeCurvature_add_smul`: the curvature along a line of connections.
 * `TauCeti.gaugeCovariantExtDeriv_gaugeCovariantDeriv`: `d_A (d_A η) = [F_A, η]`.
 * `TauCeti.mapCoeff_gaugeCurvature`, `TauCeti.mpullback_gaugeCurvature`: naturality of the
@@ -111,6 +113,15 @@ theorem gaugeCovariantDeriv_val (A : SmoothForm I M 𝔨 1) (ξ : SmoothForm I M
   rw [gaugeCovariantDeriv_apply, Submodule.coe_add, Pi.add_apply,
     _root_.add_apply, mextDerivₗ_apply]
   exact congrArg _ (SmoothForm.wedgeWith_apply_zero_right β A ξ x v)
+
+/-- **The covariant derivative of a central function is its exterior derivative**: if every
+bracket `[a, ξ(x)]` vanishes, for instance when `ξ` takes values in the centre of `𝔨`, the bracket
+term of `d_A ξ = dξ + [A, ξ]` vanishes. -/
+theorem gaugeCovariantDeriv_val_eq_mextDeriv (A : SmoothForm I M 𝔨 1) {ξ : SmoothForm I M 𝔨 0}
+    (hξ : ∀ x a, β a (ξ.val x 0) = 0) :
+    (gaugeCovariantDeriv β A ξ).val = mextDeriv ξ.val :=
+  funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
+    rw [gaugeCovariantDeriv_val, hξ, add_zero]
 
 /-- The covariant exterior derivative `d_A b = db + [A ∧ b]` evaluated at two tangent vectors. -/
 theorem gaugeCovariantExtDeriv_val (A b : SmoothForm I M 𝔨 1) (x : M)
