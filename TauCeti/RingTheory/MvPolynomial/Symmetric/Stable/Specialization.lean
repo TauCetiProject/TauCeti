@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
-public import TauCeti.Algebra.HopfAlgebra.Convolution
+public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HopfAlgebra
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Omega
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PowerSum
@@ -27,9 +27,9 @@ substituting `a`. It is unchanged by permuting `a` and by adjoining zeros to `a`
 The Hopf algebra structure of `Λ_R` makes the specializations with values in `A` a commutative
 group under **convolution**, `φ ∗ ψ = μ ∘ (φ ⊗ ψ) ∘ Δ`, with identity the counit and inverse
 `φ ∘ S` for the antipode `S`; this is the group `WithConv (Λ_R →ₐ[R] A)` of
-`AlgHom.convGroupOfAlgebra`. Since the comultiplication splits the alphabet, the convolution of two
-evaluations is the evaluation at the concatenated family, and the evaluation at the empty family is
-the identity. On the generators the convolution reads
+`AlgHom.convCommGroupOfSemiring`. Since the comultiplication splits the alphabet, the convolution
+of two evaluations is the evaluation at the concatenated family, and the evaluation at the empty
+family is the identity. On the generators the convolution reads
 
 `(φ ∗ ψ)(hₙ) = ∑_{i + j = n} φ(hᵢ) ψ(hⱼ)`, `(φ ∗ ψ)(eₙ) = ∑_{i + j = n} φ(eᵢ) ψ(eⱼ)`,
 `(φ ∗ ψ)(pₙ) = φ(pₙ) + ψ(pₙ)`,
@@ -261,30 +261,30 @@ end Convolution
 
 section Inverse
 
-variable {R : Type*} [CommRing R] {A : Type*} [CommRing A] [Algebra R A]
+variable {R : Type*} [CommRing R] {A : Type*} [CommSemiring A] [Algebra R A]
 
 /-- **The convolution inverse on the elementary symmetric functions**: `φ⁻¹(eₙ) = (-1)ⁿ φ(hₙ)`. -/
-@[simp]
 theorem convInv_apply_of_stableEsymm (φ : WithConv (SymmetricFunction R →ₐ[R] A)) (n : ℕ) :
     φ⁻¹ (DirectSum.of _ n (stableEsymm R n)) =
-      (-1) ^ n * φ (DirectSum.of _ n (stableHsymm R n)) := by
-  simp [AlgHom.convInv_apply]
+      (-1 : R) ^ n • φ (DirectSum.of _ n (stableHsymm R n)) := by
+  rw [WithConv.algHom_inv_apply, antipode_of_stableEsymm, ← map_smul]
+  simp [Algebra.smul_def]
 
 /-- **The convolution inverse on the complete homogeneous symmetric functions**:
 `φ⁻¹(hₙ) = (-1)ⁿ φ(eₙ)`. -/
-@[simp]
 theorem convInv_apply_of_stableHsymm (φ : WithConv (SymmetricFunction R →ₐ[R] A)) (n : ℕ) :
     φ⁻¹ (DirectSum.of _ n (stableHsymm R n)) =
-      (-1) ^ n * φ (DirectSum.of _ n (stableEsymm R n)) := by
-  simp [AlgHom.convInv_apply]
+      (-1 : R) ^ n • φ (DirectSum.of _ n (stableEsymm R n)) := by
+  rw [WithConv.algHom_inv_apply, antipode_of_stableHsymm, ← map_smul]
+  simp [Algebra.smul_def]
 
 /-- **The convolution inverse negates the values on the power sums**: `φ⁻¹(pₙ) = -φ(pₙ)` for
-`n ≠ 0`. -/
-@[simp]
+`n ≠ 0`, written `(-1) • φ(pₙ)` since `A` need only be a semiring. -/
 theorem convInv_apply_of_stablePsum (φ : WithConv (SymmetricFunction R →ₐ[R] A)) {n : ℕ}
     (hn : n ≠ 0) :
-    φ⁻¹ (DirectSum.of _ n (stablePsum R hn)) = -φ (DirectSum.of _ n (stablePsum R hn)) := by
-  simp [AlgHom.convInv_apply]
+    φ⁻¹ (DirectSum.of _ n (stablePsum R hn)) =
+      (-1 : R) • φ (DirectSum.of _ n (stablePsum R hn)) := by
+  rw [WithConv.algHom_inv_apply, antipode_of_stablePsum, ← map_smul, neg_one_smul]
 
 end Inverse
 
