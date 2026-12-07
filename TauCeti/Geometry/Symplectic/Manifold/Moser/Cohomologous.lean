@@ -97,9 +97,8 @@ theorem mpullback_segmentMoserDiffeomorph_primitiveSelector_one (hσ₀ : σ₀.
     SmoothForm.mpullback
         (segmentMoserDiffeomorph σ₀ σ₁ (primitiveSelector o hkl hkl' (σ₁ - σ₀)) hσ 1)
         (segmentMoserDiffeomorph σ₀ σ₁ (primitiveSelector o hkl hkl' (σ₁ - σ₀)) hσ 1).contMDiff
-        σ₁ = σ₀ :=
-  mpullback_segmentMoserDiffeomorph_one hσ hσ₀
-    (by rw [← mextDerivₗ_apply, mextDerivₗ_primitiveSelector_of_mem_exactForms o hkl hkl' hex])
+        σ₁ = σ₀ := by
+  simpa using mpullback_segmentMoserDiffeomorph_primitiveSelector o hkl hkl' hσ hσ₀ hex 1
 
 /-- **A coexact primitive gives the canonical Moser isotopy.** If `β` is a coexact primitive of
 `σ₁ - σ₀`, then the Moser isotopy of the segment with the primitive `β` is the one with the

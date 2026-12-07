@@ -152,9 +152,8 @@ theorem segmentMoserDiffeomorph_zero :
 /-- The Moser isotopy of a segment fixes every zero of the primitive `β`. -/
 theorem segmentMoserDiffeomorph_apply_eq_self_of_eq_zero {x : M} (hx : β.val x = 0) (t : ℝ) :
     segmentMoserDiffeomorph σ₀ σ₁ β hσ t x = x :=
-  moserDiffeomorph_apply_eq_self_of_forall_eq_zero _ _ (fun u ↦ by
-    rw [SmoothForm.mpullback_prodMk_lineMapFamily, zero_add, sub_zero, Submodule.coe_smul,
-      Pi.smul_apply, hx, smul_zero]) 0 t
+  moserDiffeomorph_apply_eq_self_of_forall_eq_zero _ _
+    (fun u ↦ by simp [SmoothForm.mpullback_prodMk_lineMapFamily, hx]) 0 t
 
 /-- The Moser isotopy of a segment with the zero primitive is the identity. -/
 @[simp]
@@ -189,9 +188,8 @@ theorem mpullback_segmentMoserDiffeomorph (hσ₀ : σ₀.IsClosed)
     rw [SmoothForm.coe_mpullback, SmoothForm.coe_timeDeriv] at h
     rw [h, SmoothForm.mpullback_prodMk_lineMapFamily]
     simp [hβ]
-  have h := mpullback_moserDiffeomorph (isNondegenerate_segmentFamily hσ) hcl hα 0 t
-  rwa [SmoothForm.mpullback_prodMk_lineMapFamily, SmoothForm.mpullback_prodMk_lineMapFamily,
-    Real.smoothTransition.zero, zero_smul, add_zero] at h
+  simpa [segmentMoserDiffeomorph, SmoothForm.mpullback_prodMk_lineMapFamily] using
+    mpullback_moserDiffeomorph (isNondegenerate_segmentFamily hσ) hcl hα 0 t
 
 /-- **Moser's theorem along an exact segment, at time one.** Let `σ₀` be closed with
 `σ₁ - σ₀ = dβ`, and let the segment `σ₀ + s (σ₁ - σ₀)` be nondegenerate for `s ∈ [0, 1]`. Then the
