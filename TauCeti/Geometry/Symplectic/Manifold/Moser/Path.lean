@@ -123,6 +123,19 @@ the Moser isotopy from time `0` to time `t` of the family `σ₀ + c(t) (σ₁ -
 def segmentMoserDiffeomorph (t : ℝ) : M ≃ₘ⟮I, I⟯ M :=
   moserDiffeomorph (isNondegenerate_segmentFamily hσ) (segmentPrimitive β) 0 t
 
+/-- The Moser isotopy of a segment is the Moser isotopy, from time `0`, of the family
+`σ₀ + c(t) (σ₁ - σ₀)` with the primitives `c'(t) β`, where `c = Real.smoothTransition`. The
+nondegeneracy of the slices is passed as `hσ'`. -/
+theorem segmentMoserDiffeomorph_eq
+    (hσ' : ∀ t, IsNondegenerate (SmoothForm.mpullback (Prod.mk t)
+      (contMDiff_const.prodMk contMDiff_id)
+      (SmoothForm.lineMapFamily σ₀ σ₁ Real.smoothTransition.contDiff)))
+    (t : ℝ) :
+    segmentMoserDiffeomorph σ₀ σ₁ β hσ t =
+      moserDiffeomorph hσ' (SmoothForm.lineMapFamily 0 β
+        (contDiff_infty_iff_deriv.1 Real.smoothTransition.contDiff).2) 0 t :=
+  (rfl)
+
 /-- The Moser isotopy of a segment depends smoothly on the time and the point. -/
 theorem contMDiff_segmentMoserDiffeomorph :
     ContMDiff (𝓘(ℝ, ℝ).prod I) I ∞
@@ -137,9 +150,9 @@ theorem segmentMoserDiffeomorph_zero :
   moserDiffeomorph_self _ _ 0
 
 /-- The Moser isotopy of a segment fixes every zero of the primitive `β`. -/
-theorem segmentMoserDiffeomorph_apply_of_eq_zero {x : M} (hx : β.val x = 0) (t : ℝ) :
+theorem segmentMoserDiffeomorph_apply_eq_self_of_eq_zero {x : M} (hx : β.val x = 0) (t : ℝ) :
     segmentMoserDiffeomorph σ₀ σ₁ β hσ t x = x :=
-  moserDiffeomorph_apply_of_forall_eq_zero _ _ (fun u ↦ by
+  moserDiffeomorph_apply_eq_self_of_forall_eq_zero _ _ (fun u ↦ by
     rw [SmoothForm.mpullback_prodMk_lineMapFamily, zero_add, sub_zero, Submodule.coe_smul,
       Pi.smul_apply, hx, smul_zero]) 0 t
 
@@ -147,7 +160,7 @@ theorem segmentMoserDiffeomorph_apply_of_eq_zero {x : M} (hx : β.val x = 0) (t 
 @[simp]
 theorem segmentMoserDiffeomorph_zero_primitive (t : ℝ) :
     segmentMoserDiffeomorph σ₀ σ₁ 0 hσ t = Diffeomorph.refl I M ∞ :=
-  Diffeomorph.ext fun _ ↦ segmentMoserDiffeomorph_apply_of_eq_zero σ₀ σ₁ 0 hσ (by simp) t
+  Diffeomorph.ext fun _ ↦ segmentMoserDiffeomorph_apply_eq_self_of_eq_zero σ₀ σ₁ 0 hσ (by simp) t
 
 variable {σ₀ σ₁ β}
 
@@ -210,10 +223,9 @@ theorem exists_isotopy_mpullback_add_smoothTransition_smul_eq (σ₀ σ₁ : Smo
   have hσ₀ : σ₀.IsClosed := by
     simpa using (hσ 0 ⟨le_rfl, zero_le_one⟩).isClosed
   refine ⟨segmentMoserDiffeomorph σ₀ σ₁ β hnd, contMDiff_segmentMoserDiffeomorph σ₀ σ₁ β hnd,
-    fun x ↦ ?_, fun t x hx ↦ segmentMoserDiffeomorph_apply_of_eq_zero σ₀ σ₁ β hnd hx t,
+    fun x ↦ ?_, fun t x hx ↦ segmentMoserDiffeomorph_apply_eq_self_of_eq_zero σ₀ σ₁ β hnd hx t,
     mpullback_segmentMoserDiffeomorph hnd hσ₀ hβ⟩
-  rw [segmentMoserDiffeomorph_zero]
-  rfl
+  rw [segmentMoserDiffeomorph_zero, Diffeomorph.coe_refl, id]
 
 /-- **Moser's theorem along an exact path, pointwise.** Under the hypotheses of
 `TauCeti.SmoothTwoForm.exists_isotopy_mpullback_add_smoothTransition_smul_eq`, every form

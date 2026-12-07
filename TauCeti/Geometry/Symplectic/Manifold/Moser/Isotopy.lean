@@ -9,14 +9,15 @@ public import TauCeti.Geometry.Symplectic.Manifold.Moser
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 
 /-!
-# The Moser vector field and the Moser isotopy
+# The Moser isotopy
 
 Let `σ` be a smooth two-form on `ℝ × M` with slices `σ_t = ι_t^* σ`, and let `α` be a smooth
 one-form on `ℝ × M` with slices `α_t`. The **Moser vector field**
 `TauCeti.SmoothTwoForm.moserVectorField σ α` is `X_t = (σ_t♭)⁻¹ (-α_t)`: wherever `σ_t` is
 nondegenerate it is the unique solution of Moser's equation `ι_{X_t} σ_t = -α_t`
-(`TauCeti.SmoothTwoForm.eq_moserVectorField_iff`). It vanishes exactly where `α_t` does, and it
-depends smoothly on `(t, x)` when every slice `σ_t` is nondegenerate
+(`TauCeti.SmoothTwoForm.eq_moserVectorField_iff`). Where `σ_t` is nondegenerate, it vanishes
+exactly where `α_t` does (`TauCeti.SmoothTwoForm.moserVectorField_eq_zero_iff`), and it depends
+smoothly on `(t, x)` when every slice `σ_t` is nondegenerate
 (`TauCeti.SmoothTwoForm.contMDiff_moserVectorField`).
 
 On a compact manifold without boundary its time-dependent flow is defined for all times, and the
@@ -26,22 +27,23 @@ primitives of their velocity, `ι_t^* L_{∂_t} σ = dα_t`, it pulls `σ_t` bac
 (`TauCeti.SmoothTwoForm.mpullback_moserDiffeomorph`). Unlike the existence statements of
 `TauCeti.Geometry.Symplectic.Manifold.Moser`, the isotopy here is a definite function of the data
 `(σ, α)`: in particular it is the identity when `α = 0`
-(`TauCeti.SmoothTwoForm.moserDiffeomorph_zero`), and more generally it fixes every point at
-which `α_t` vanishes for all `t`.
+(`TauCeti.SmoothTwoForm.moserDiffeomorph_zero_primitive`), and more generally it fixes every
+point at which `α_t` vanishes for all `t`. Its maps from time `0` give **Moser's stability
+theorem** on a compact manifold (`TauCeti.SmoothTwoForm.exists_isotopy_mpullback_eq`).
 
 ## Main definitions
 
-* `TauCeti.SmoothTwoForm.moserVectorField`: the Moser vector field `(σ_t♭)⁻¹ (-α_t)`.
-* `TauCeti.SmoothTwoForm.moserDiffeomorph`: on a compact manifold, its flow from `s` to `t`.
+* `TauCeti.SmoothTwoForm.moserDiffeomorph`: on a compact manifold, the flow of the Moser vector
+  field from `s` to `t`.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.eq_moserVectorField_iff`: the Moser vector field is the unique solution
-  of Moser's equation.
 * `TauCeti.SmoothTwoForm.mpullback_moserDiffeomorph`: the Moser isotopy pulls `σ_t` back to `σ_s`.
-* `TauCeti.SmoothTwoForm.moserDiffeomorph_apply_of_forall_eq_zero`,
-  `TauCeti.SmoothTwoForm.moserDiffeomorph_zero`: it fixes the common zeros of the `α_t`, and it is
-  the identity for `α = 0`.
+* `TauCeti.SmoothTwoForm.moserDiffeomorph_apply_eq_self_of_forall_eq_zero`,
+  `TauCeti.SmoothTwoForm.moserDiffeomorph_zero_primitive`: it fixes the common zeros of the `α_t`,
+  and it is the identity for `α = 0`.
+* `TauCeti.SmoothTwoForm.exists_isotopy_mpullback_eq`: Moser's stability theorem on a compact
+  manifold.
 
 ## References
 
@@ -65,118 +67,12 @@ namespace SmoothTwoForm
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
-/-! ### The Moser vector field -/
-
-section Field
-
-variable (σ : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 2)
-  (α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 1)
-
-/-- The **Moser vector field** of a family of two-forms `σ_t = ι_t^* σ` and a family of one-forms
-`α_t = ι_t^* α`, both represented by forms on `ℝ × M`: at time `t` it is `(σ_t♭)⁻¹ (-α_t)`. Where
-`σ_t` is nondegenerate it is the unique solution of Moser's equation `ι_{X_t} σ_t = -α_t`
-(`TauCeti.SmoothTwoForm.eq_moserVectorField_iff`). The inverse is
-`ContinuousLinearMap.inverse`, so the field is zero wherever the flat map of `σ_t` is not
-invertible. -/
-def moserVectorField (t : ℝ) (x : M) : TangentSpace I x :=
-  (flat (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ) x).inverse
-    (-SmoothForm.degreeOneEquiv
-      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α) x)
-
-/-- The formula for the Moser vector field. -/
-theorem moserVectorField_def (t : ℝ) (x : M) :
-    moserVectorField σ α t x =
-      (flat (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ) x).inverse
-        (-SmoothForm.degreeOneEquiv
-          (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α) x) :=
-  (rfl)
-
-/-- The Moser vector field of the zero family of one-forms is zero. -/
-@[simp]
-theorem moserVectorField_zero : moserVectorField σ 0 = 0 := by
-  funext t x
-  simp [moserVectorField_def]
-
-variable [FiniteDimensional ℝ E] {σ α} {t : ℝ}
-
-/-- Where the slice `σ_t` is nondegenerate, the Moser vector field at time `t` is the vector field
-`(σ_t♭)⁻¹ (-α_t)` of `TauCeti.SmoothTwoForm.IsNondegenerate.interiorEquiv`. -/
-theorem moserVectorField_eq_interiorEquiv_symm
-    (hσ : IsNondegenerate
-      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ))
-    (x : M) :
-    moserVectorField σ α t x = hσ.interiorEquiv.symm
-      (-SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α) x := by
-  simp [moserVectorField_def]
-
-/-- **Moser's equation.** Where the slice `σ_t` is nondegenerate, the Moser vector field solves
-`ι_{X_t} σ_t = -α_t`. -/
-theorem interior_moserVectorField
-    (hσ : IsNondegenerate
-      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ)) :
-    RoughForm.interior (moserVectorField σ α t)
-        (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ).val =
-      -(SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val := by
-  rw [funext (moserVectorField_eq_interiorEquiv_symm (α := α) hσ),
-    IsNondegenerate.interior_interiorEquiv_symm, Submodule.coe_neg]
-
-/-- **Uniqueness of the solution of Moser's equation.** Where the slice `σ_t` is nondegenerate, a
-vector field `Y` solves `ι_Y σ_t = -α_t` exactly when it is the Moser vector field at time `t`. -/
-theorem eq_moserVectorField_iff
-    (hσ : IsNondegenerate
-      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ))
-    {Y : (x : M) → TangentSpace I x} :
-    RoughForm.interior Y
-        (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ).val =
-      -(SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val ↔
-      Y = moserVectorField σ α t :=
-  ⟨fun h ↦ hσ.interior_injective (h.trans (interior_moserVectorField hσ).symm),
-    fun h ↦ h ▸ interior_moserVectorField hσ⟩
-
-/-- Where the slice `σ_t` is nondegenerate, the Moser vector field at time `t` vanishes exactly
-where `α_t` does. -/
-theorem moserVectorField_eq_zero_iff
-    (hσ : IsNondegenerate
-      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ))
-    (x : M) :
-    moserVectorField σ α t x = 0 ↔
-      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val x = 0 := by
-  rw [moserVectorField_eq_interiorEquiv_symm hσ, hσ.interiorEquiv_symm_apply_eq_zero_iff,
-    Submodule.coe_neg, Pi.neg_apply, neg_eq_zero]
-
-/-- If every slice `σ_t` is nondegenerate, the Moser vector field depends smoothly on `(t, x)`. -/
-theorem contMDiff_moserVectorField (hσ : ∀ t,
-      IsNondegenerate
-      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ)) :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
-      (fun p : ℝ × M ↦ (⟨p.2, moserVectorField σ α p.1 p.2⟩ : TangentBundle I M)) := by
-  simpa only [moserVectorField_eq_interiorEquiv_symm (hσ _), map_neg] using
-    contMDiff_interiorEquiv_symm_mpullback_prodMk σ hσ (-α)
-
-end Field
-
 /-! ### The Moser isotopy -/
 
 section Isotopy
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
   {σ : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 2}
-
-/-- **Moser's isotopy lemma for the Moser vector field.** Let the slices `σ_t` be symplectic and
-the `α_t` primitives of their velocity, `ι_t^* L_{∂_t} σ = dα_t`. If the suspension of the Moser
-vector field is complete, its time-dependent flow `φ_{s,t}` pulls `σ_t` back to `σ_s`. -/
-theorem mpullback_timeDependentFlowOf_moserVectorField
-    {α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 1} (hσ : ∀ t, IsSymplectic
-      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ))
-    (hα : ∀ t, TauCeti.mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk t)
-        (mlieDerivForm (fun _ ↦ ((1 : ℝ), (0 : E))) σ.val) =
-      mextDeriv (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val)
-    (hc : IsCompleteVectorField (timeDependentSuspensionField (moserVectorField σ α))) (s t : ℝ) :
-    TauCeti.mpullback I I (timeDependentFlowOf (moserVectorField σ α) s t)
-        (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ).val =
-      (SmoothForm.mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) σ).val :=
-  mpullback_timeDependentFlowOf_eq σ α hσ hα
-    (fun t ↦ interior_moserVectorField (hσ t).isNondegenerate) hc s t
 
 variable [CompactSpace M]
   (hσ : ∀ t,
@@ -218,7 +114,8 @@ theorem contMDiff_moserDiffeomorph :
 /-- The Moser isotopy from a time to itself is the identity. -/
 @[simp]
 theorem moserDiffeomorph_self (s : ℝ) : moserDiffeomorph hσ α s s = Diffeomorph.refl I M ∞ :=
-  Diffeomorph.ext fun x ↦ by rw [moserDiffeomorph_apply, timeDependentFlowOf_self]; rfl
+  Diffeomorph.ext fun x ↦ by
+    rw [moserDiffeomorph_apply, timeDependentFlowOf_self, Diffeomorph.coe_refl, id]
 
 /-- The Moser isotopy composes: flowing from `r` to `s` and then from `s` to `t` is flowing from
 `r` to `t`. -/
@@ -239,7 +136,7 @@ theorem moserDiffeomorph_symm (s t : ℝ) :
       (moserDiffeomorph_apply hσ α t s x).symm
 
 /-- The Moser isotopy fixes every point at which `α_u` vanishes for all `u`. -/
-theorem moserDiffeomorph_apply_of_forall_eq_zero {x : M}
+theorem moserDiffeomorph_apply_eq_self_of_forall_eq_zero {x : M}
     (hx : ∀ u, (SmoothForm.mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x = 0)
     (s t : ℝ) : moserDiffeomorph hσ α s t x = x := by
   rw [moserDiffeomorph_apply]
@@ -249,8 +146,10 @@ theorem moserDiffeomorph_apply_of_forall_eq_zero {x : M}
 
 /-- The Moser isotopy of the zero family of one-forms is the identity. -/
 @[simp]
-theorem moserDiffeomorph_zero (s t : ℝ) : moserDiffeomorph hσ 0 s t = Diffeomorph.refl I M ∞ :=
-  Diffeomorph.ext fun _ ↦ moserDiffeomorph_apply_of_forall_eq_zero hσ 0 (fun _ ↦ by simp) s t
+theorem moserDiffeomorph_zero_primitive (s t : ℝ) :
+    moserDiffeomorph hσ 0 s t = Diffeomorph.refl I M ∞ :=
+  Diffeomorph.ext fun _ ↦
+    moserDiffeomorph_apply_eq_self_of_forall_eq_zero hσ 0 (fun _ ↦ by simp) s t
 
 variable {α}
 
@@ -269,10 +168,40 @@ theorem mpullback_moserDiffeomorph
       SmoothForm.mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) σ := by
   refine Subtype.ext ?_
   rw [SmoothForm.coe_mpullback, funext (moserDiffeomorph_apply hσ α s t)]
-  exact mpullback_timeDependentFlowOf_moserVectorField (fun u ↦ ⟨hcl u, hσ u⟩) hα
+  exact mpullback_timeDependentFlowOf_eq σ α (fun u ↦ ⟨hcl u, hσ u⟩) hα
+    (fun u ↦ interior_moserVectorField (hσ u))
     (isCompleteVectorField_timeDependentSuspensionField_moserVectorField hσ α) s t
 
 end Isotopy
+
+/-- **Moser's stability theorem.** Let `σ` be a smooth two-form on `ℝ × M`, for a compact
+boundaryless manifold `M`, whose slices `σ_t = ι_t^* σ` are symplectic, and let `α` be a smooth
+one-form on `ℝ × M` whose slices are primitives of the velocity, `ι_t^* L_{∂_t} σ = dα_t`. Then
+there is an isotopy `ψ_t` of `M`, jointly smooth in `(t, x)`, with `ψ_0 = id` and
+`ψ_t^* σ_t = σ_0` for every `t`, which fixes every point at which `α_t` vanishes for all `t`:
+the Moser isotopy `TauCeti.SmoothTwoForm.moserDiffeomorph` from time `0`. -/
+theorem exists_isotopy_mpullback_eq [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
+    [CompactSpace M]
+    (σ : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 2) (α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 1)
+    (hσ : ∀ t, IsSymplectic
+      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ))
+    (hα : ∀ t, TauCeti.mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk t)
+        (mlieDerivForm (fun _ ↦ ((1 : ℝ), (0 : E))) σ.val) =
+      mextDeriv (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val) :
+    ∃ ψ : ℝ → M ≃ₘ⟮I, I⟯ M, ContMDiff (𝓘(ℝ, ℝ).prod I) I ∞ (fun p : ℝ × M ↦ ψ p.1 p.2) ∧
+      (∀ x, ψ 0 x = x) ∧
+      (∀ t x, (∀ u,
+        (SmoothForm.mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x = 0) →
+        ψ t x = x) ∧
+      ∀ t, SmoothForm.mpullback (ψ t) (ψ t).contMDiff
+          (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ) =
+        SmoothForm.mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) σ := by
+  have hnd (t : ℝ) := (hσ t).isNondegenerate
+  refine ⟨moserDiffeomorph hnd α 0, (contMDiff_moserDiffeomorph hnd α).comp
+      ((contMDiff_const.prodMk contMDiff_fst).prodMk contMDiff_snd), fun x ↦ ?_,
+    fun t x hx ↦ moserDiffeomorph_apply_eq_self_of_forall_eq_zero hnd α hx 0 t,
+    mpullback_moserDiffeomorph hnd (fun t ↦ (hσ t).isClosed) hα 0⟩
+  rw [moserDiffeomorph_self, Diffeomorph.coe_refl, id]
 
 end SmoothTwoForm
 
