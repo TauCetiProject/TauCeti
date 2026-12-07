@@ -5,15 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.AdicCompletion.Topology
-public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.WittVector.TeichmullerSeries
 public import TauCeti.RingTheory.Valuation.Integers
 public import TauCeti.Topology.Algebra.Valued.NormedValued
-import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.AdicCompletion.Functoriality
-import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Sup
 import TauCeti.RingTheory.Ideal.Operations
@@ -61,10 +57,6 @@ with pair of definition `(A_inf, (p, [ϖ]))`.
   `(a, c)`-adically complete whenever `ϖ` divides the zeroth Witt coordinates of `a` and `c`.
 * `TauCeti.WittVector.completeSpace_and_t2Space_adicTopology_span_p_teichmuller`: under the same
   hypotheses, the `(p, [ϖ])`-adic topology on `𝕎 R` is complete and Hausdorff.
-* `TauCeti.WittVector.isAdicComplete_span_p_tensor` and
-  `TauCeti.WittVector.isAdicComplete_span_p_tensor_right`: for a perfect ring `R` of
-  characteristic `p` and a finite projective `A`-algebra `T`, `𝕎 R ⊗[A] T` is `(p)`-adically
-  complete (both over itself and over `T`).
 * `TauCeti.WittVector.surjective_of_surjective_constantCoeff_comp`: if `R` is perfect of
   characteristic `p`, an additive endomorphism of `𝕎 R` that is surjective modulo `p`, that is,
   after composing with the zeroth coordinate, is surjective.
@@ -370,39 +362,6 @@ theorem completeSpace_and_t2Space_adicTopology_span_p_teichmuller (ϖ : R)
   exact (IsAdic.isAdicComplete_iff
     (I := Ideal.span {(p : _root_.WittVector p R), _root_.WittVector.teichmuller p ϖ}) rfl).mp
     inferInstance
-
-open scoped TensorProduct in
-/-- If `R` is a perfect ring of characteristic `p` and `T` is a finite projective `A`-algebra,
-then `𝕎 R ⊗[A] T` is `(p)`-adically complete. -/
-theorem isAdicComplete_span_p_tensor {A T : Type*} [CommRing A] [Algebra A (_root_.WittVector p R)]
-    [CommRing T] [Algebra A T] [Module.Projective A T] [Module.Finite A T] :
-    IsAdicComplete (Ideal.span {(p : _root_.WittVector p R ⊗[A] T)})
-      (_root_.WittVector p R ⊗[A] T) := by
-  have := IsAdicComplete.of_finite_projective
-    (Ideal.span {(p : _root_.WittVector p R)}) (_root_.WittVector p R ⊗[A] T)
-  have hmap : (Ideal.span {(p : _root_.WittVector p R)}).map
-      (algebraMap (_root_.WittVector p R) (_root_.WittVector p R ⊗[A] T)) =
-      Ideal.span {(p : _root_.WittVector p R ⊗[A] T)} := by
-    simp [Ideal.map_span]
-  rw [← hmap]
-  exact (IsAdicComplete.map_algebraMap_iff
-    (Ideal.span {(p : _root_.WittVector p R)}) (_root_.WittVector p R ⊗[A] T)).mpr inferInstance
-
-open scoped TensorProduct in
-/-- If `R` is a perfect ring of characteristic `p` and `T` is a finite projective `A`-algebra,
-then `𝕎 R ⊗[A] T` is `(p)`-adically complete as a `T`-module (for the right algebra structure). -/
-theorem isAdicComplete_span_p_tensor_right {A T : Type*} [CommRing A]
-    [Algebra A (_root_.WittVector p R)] [CommRing T] [Algebra A T]
-    [Module.Projective A T] [Module.Finite A T] :
-    letI : Algebra T (_root_.WittVector p R ⊗[A] T) := Algebra.TensorProduct.rightAlgebra
-    IsAdicComplete (Ideal.span {(p : T)}) (_root_.WittVector p R ⊗[A] T) := by
-  let _ : Algebra T (_root_.WittVector p R ⊗[A] T) := Algebra.TensorProduct.rightAlgebra
-  have hW := isAdicComplete_span_p_tensor (p := p) (R := R) (A := A) (T := T)
-  have hT : (Ideal.span {(p : T)}).map (algebraMap T (_root_.WittVector p R ⊗[A] T)) =
-      Ideal.span {(p : _root_.WittVector p R ⊗[A] T)} := by
-    simp [Ideal.map_span]
-  exact (IsAdicComplete.map_algebraMap_iff
-    (Ideal.span {(p : T)}) (_root_.WittVector p R ⊗[A] T)).mp (hT ▸ hW)
 
 end TauCeti.WittVector
 

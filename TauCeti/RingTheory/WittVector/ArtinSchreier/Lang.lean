@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.WittVector.PadicConstants
 import Mathlib.RingTheory.AdicCompletion.Functoriality
 import Mathlib.RingTheory.WittVector.Identities
 import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Jacobson.Finite
 import TauCeti.RingTheory.WittVector.ArtinSchreier.Basic
 import TauCeti.RingTheory.WittVector.Complete
@@ -38,7 +39,7 @@ domain), together with the Weil-pair action.
   `f : k →+* k'`, with functoriality and Frobenius-commutation lemmas.
 * `TauCeti.WittVector.exists_one_tmul_eq_of_frobeniusTensor_eq`: over a domain `k` and flat `T`,
   every Frobenius-fixed element of `W(k) ⊗[ℤ_[p]] T` lies in `1 ⊗ T`.
-* `RingHom.mapTensor_frobeniusTensor_pow_mapTensor_eq`: a Weil pair `(f, n)` acts
+* `TauCeti.WittVector.mapTensor_frobeniusTensor_pow_mapTensor_eq`: a Weil pair `(f, n)` acts
   trivially on `W(k) ⊗[ℤ_[p]] T` after reduction to `W(k₀) ⊗[ℤ_[p]] T`.
 * `TauCeti.WittVector.one_tmul_pow_mul_frobeniusTensor_pow_mapTensor_eq_of_mul_frobeniusTensor_eq`:
   any solution of `(1 ⊗ a) * φ(y) = y` satisfies `(1 ⊗ a)^n * φ^n(W(f) y) = W(f) y`.
@@ -111,7 +112,7 @@ theorem frobeniusTensor_pow_tmul [Algebra ℤ_[p] (𝕎 k)]
 
 /-- The base-changed linear map `(φ - id) ⊗ id` acts on `W(k) ⊗[ℤ_[p]] T` as
 `frobeniusTensor - id`. -/
-theorem _root_.TensorProduct.rTensor_frobeniusSubId_apply [Algebra ℤ_[p] (𝕎 k)]
+theorem rTensor_frobeniusSubId_apply [Algebra ℤ_[p] (𝕎 k)]
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] (z : 𝕎 k ⊗[ℤ_[p]] T) :
     (frobeniusSubId (p := p) (k := k)).rTensor T z =
       frobeniusTensor (p := p) (k := k) T z - z := by
@@ -129,7 +130,7 @@ def mapTensor {k' : Type*} [CommRing k'] [CharP k' p] [Algebra ℤ_[p] (𝕎 k)]
       commutes' := fun z ↦ by simp }
 
 @[simp]
-theorem _root_.RingHom.mapTensor_tmul {k' : Type*} [CommRing k'] [CharP k' p] [Algebra ℤ_[p] (𝕎 k)]
+theorem mapTensor_tmul {k' : Type*} [CommRing k'] [CharP k' p] [Algebra ℤ_[p] (𝕎 k)]
     [Algebra ℤ_[p] (𝕎 k')] {T : Type*} [CommRing T] [Algebra ℤ_[p] T]
     (f : k →+* k') (w : 𝕎 k) (t : T) :
     mapTensor (p := p) T f (w ⊗ₜ[ℤ_[p]] t) = _root_.WittVector.map f w ⊗ₜ[ℤ_[p]] t := by
@@ -160,7 +161,7 @@ theorem frobeniusTensor_comp_mapTensor {k' : Type*} [CommRing k'] [CharP k' p]
   ext x <;> simp [map_frobenius]
 
 @[simp]
-theorem _root_.RingHom.frobeniusTensor_mapTensor {k' : Type*} [CommRing k'] [CharP k' p]
+theorem frobeniusTensor_mapTensor {k' : Type*} [CommRing k'] [CharP k' p]
     [Algebra ℤ_[p] (𝕎 k)] [Algebra ℤ_[p] (𝕎 k')]
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] (f : k →+* k') (z : 𝕎 k ⊗[ℤ_[p]] T) :
     frobeniusTensor (p := p) (k := k') T (mapTensor (p := p) T f z) =
@@ -180,13 +181,13 @@ theorem exists_one_tmul_eq_of_frobeniusTensor_eq [IsDomain k] [Algebra ℤ_[p] (
     obtain ⟨r, hr⟩ := (frobenius_eq_self_iff (p := p) (k := k)).mp hc
     exact ⟨r, by rw [Algebra.linearMap_apply, algebraMap_eq_padicConstants, hr]⟩
   obtain ⟨u, hu⟩ := (Module.Flat.rTensor_exact T hexact z).mp
-    (by rw [TensorProduct.rTensor_frobeniusSubId_apply, hz, sub_self])
+    (by rw [rTensor_frobeniusSubId_apply, hz, sub_self])
   obtain ⟨o, rfl⟩ := (TensorProduct.lid ℤ_[p] T).symm.surjective u
   exact ⟨o, by simpa using hu⟩
 
 /-- A Weil pair `(f, n)` (meaning `(π (f x)) ^ (p ^ n) = π x` for all `x ∈ k`) acts trivially on
 `W(k) ⊗[ℤ_[p]] T` after base-changing `W(π) : W(k) → W(k₀)`. -/
-theorem _root_.RingHom.mapTensor_frobeniusTensor_pow_mapTensor_eq [Algebra ℤ_[p] (𝕎 k)]
+theorem mapTensor_frobeniusTensor_pow_mapTensor_eq [Algebra ℤ_[p] (𝕎 k)]
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T]
     {k₀ : Type*} [CommRing k₀] [CharP k₀ p] [Algebra ℤ_[p] (𝕎 k₀)] (π : k →+* k₀)
     {f : k →+* k} {n : ℕ} (hweil : ∀ x : k, (π (f x)) ^ (p ^ n) = π x) (z : 𝕎 k ⊗[ℤ_[p]] T) :
@@ -198,7 +199,7 @@ theorem _root_.RingHom.mapTensor_frobeniusTensor_pow_mapTensor_eq [Algebra ℤ_[
       mapTensor (p := p) T π from AlgHom.congr_fun h z
   apply Algebra.TensorProduct.ext'
   intro w t
-  simp only [AlgHom.comp_apply, RingHom.mapTensor_tmul, frobeniusTensor_pow_tmul]
+  simp only [AlgHom.comp_apply, mapTensor_tmul, frobeniusTensor_pow_tmul]
   congr 1
   ext i
   simp [iterate_frobenius_coeff, hweil]
@@ -287,7 +288,7 @@ theorem surjective_frobeniusTensor_sub_id [IsAbsolutelyIntegrallyClosed k]
     simpa only [frobeniusSubId_apply, one_mul] using
       _root_.WittVector.surjective_frobenius_sub_mul (1 : 𝕎 k) c
   intro v; obtain ⟨x, hx⟩ := (frobeniusSubId (p := p) (k := k)).rTensor_surjective T hd v
-  exact ⟨x, by simpa only [← TensorProduct.rTensor_frobeniusSubId_apply] using hx⟩
+  exact ⟨x, by simpa only [← rTensor_frobeniusSubId_apply] using hx⟩
 
 /-- If `k` is perfect and absolutely integrally closed, `T` is a finite projective `ℤ_[p]`-algebra,
 and `1 - a` is nilpotent modulo `p`, then `x ↦ (1 ⊗ a) * φ(x) - x` is surjective on
@@ -333,7 +334,8 @@ theorem surjective_mul_frobeniusTensor_sub_id [IsAbsolutelyIntegrallyClosed k]
     exact eq_top_iff.mpr (le_trans hpow.symm.le (sup_le_sup_left hle _))
   let I : Ideal T := Ideal.span {(p : T)}
   have : IsAdicComplete I (𝕎 k ⊗[ℤ_[p]] T) :=
-    isAdicComplete_span_p_tensor_right (p := p) (R := k) (A := ℤ_[p]) (T := T)
+    IsAdicComplete.tensorProduct_right_of_finite_projective (A := ℤ_[p])
+      (Ideal.span {(p : 𝕎 k)}) (Ideal.span {(p : T)}) (by simp [Ideal.map_span])
   have hP_surj : Function.Surjective P := by
     apply surjective_of_mkQ_comp_surjective (I := I) (f := P)
     intro y
@@ -400,7 +402,7 @@ theorem exists_unramified_period [IsDomain k] [IsAbsolutelyIntegrallyClosed k]
   have := CharP.nontrivial_of_char_ne_one (R := k₀) (Fact.out : p.Prime).ne_one
   let red := mapTensor (p := p) T π
   have hweil_fix : (frobeniusTensor (p := p) (k := k) T ^ n) (mapTensor (p := p) T f y) = y := by
-    have hred_y := RingHom.mapTensor_frobeniusTensor_pow_mapTensor_eq π (f := f) hweil y
+    have hred_y := mapTensor_frobeniusTensor_pow_mapTensor_eq π (f := f) hweil y
     rw [ho, map_mul] at hred_y
     have h1 : red ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] o) = 1 :=
       (hy.map red).mul_right_cancel (by simpa [red, mul_one] using hred_y)
