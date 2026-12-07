@@ -26,9 +26,9 @@ Hermitian Gram form `star v ⬝ᵥ (G *ᵥ w)`.
 
 * `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix`: single-place matrix
   contravariance `S_μ(g)ᴴ * G = G * S_μ(gᴴ)`.
-* `TauCeti.DualWeylModule.star_dotProduct_gramMatrix_mulVec_contravariant` and
-  `TauCeti.DualWeylModule.star_dotProduct_kroneckerPi_gramMatrix_mulVec_contravariant`:
-  single- and multi-place contravariance `⟨S(g)ξ, η⟩_G = ⟨ξ, S(gᴴ)η⟩_G`.
+* `TauCeti.DualWeylModule.star_dotProduct_gramMatrix_mulVec_schurMatrix_conjTranspose` and
+  `TauCeti.DualWeylModule.star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix_conjTranspose`:
+  single- and multi-place Hermitian adjointness `⟨S(g)ξ, η⟩_G = ⟨ξ, S(gᴴ)η⟩_G`.
 * `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix_mul` and
   `TauCeti.DualWeylModule.conjTranspose_submatrix_schurMatrix_mul_gramMatrix_mul`: Hermitian
   adjointness of rectangular Schur matrices for `gramMatrix`, without and with `d` full columns.
@@ -89,7 +89,7 @@ theorem conjTranspose_schurMatrix_mul_gramMatrix (g : Matrix (Fin N) (Fin N) R) 
 
 /-- **Single-place contravariance of the Hermitian Weyl Gram form:** for every square matrix `g`
 over a commutative star ring `R`, `⟨S_μ(g) ξ, η⟩_G = ⟨ξ, S_μ(gᴴ) η⟩_G`. -/
-theorem star_dotProduct_gramMatrix_mulVec_contravariant (g : Matrix (Fin N) (Fin N) R)
+theorem star_dotProduct_gramMatrix_mulVec_schurMatrix_conjTranspose (g : Matrix (Fin N) (Fin N) R)
     (ξ η : BoundedSSYT N μ → R) :
     star (schurMatrix μ g *ᵥ ξ) ⬝ᵥ (gramMatrix R N μ *ᵥ η) =
       star ξ ⬝ᵥ (gramMatrix R N μ *ᵥ (schurMatrix μ gᴴ *ᵥ η)) := by
@@ -204,7 +204,7 @@ theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep
 
 /-- **Multi-place contravariance of the Hermitian Weyl Gram form:** for any finite family of square
 matrices `g` over a commutative star ring `R`, `⟨S(g) ξ, η⟩_G = ⟨ξ, S(gᴴ) η⟩_G`. -/
-theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_contravariant
+theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix_conjTranspose
     {N : Φ → ℕ} {μ : Φ → YoungDiagram} (g : ∀ τ, Matrix (Fin (N τ)) (Fin (N τ)) R)
     (ξ η : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
     star (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (g τ)) *ᵥ ξ) ⬝ᵥ

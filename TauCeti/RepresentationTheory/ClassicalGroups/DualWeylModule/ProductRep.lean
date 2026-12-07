@@ -34,8 +34,9 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
 
 ## Main results
 
-* `TauCeti.DualWeylModule.prodSchurMatrix_apply`: entry formula as the product over `τ` of the
-  one-place Schur matrix entries.
+* `TauCeti.DualWeylModule.prodSchurMatrix_def` and `TauCeti.DualWeylModule.prodSchurMatrix_apply`:
+  Kronecker-product definition and entry formula as the product over `τ` of the one-place Schur
+  matrix entries.
 * `TauCeti.DualWeylModule.prodSchurMatrix_map`: base change along any ring homomorphism `φ`.
 * `TauCeti.DualWeylModule.prodSchurMatrix_one`, `TauCeti.DualWeylModule.prodSchurMatrix_mul`,
   `TauCeti.DualWeylModule.submatrix_prodSchurMatrix_mul_eq_det_pow_smul`,
@@ -86,6 +87,13 @@ noncomputable def prodSchurMatrix (μ : Φ → YoungDiagram)
     (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
     Matrix (∀ τ : Φ, BoundedSSYT (N' τ) (μ τ)) (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R :=
   kroneckerPi fun τ ↦ schurMatrix (μ τ) (z τ)
+
+/-- `prodSchurMatrix μ z` is the Kronecker product of the one-place Schur matrices
+`schurMatrix (μ τ) (z τ)`. -/
+theorem prodSchurMatrix_def (μ : Φ → YoungDiagram)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+    prodSchurMatrix μ z = kroneckerPi fun τ ↦ schurMatrix (μ τ) (z τ) :=
+  (rfl)
 
 /-- Each entry of `prodSchurMatrix μ z` is the product over `τ` of the corresponding entries of the
 one-place Schur matrices `schurMatrix (μ τ) (z τ)`. -/

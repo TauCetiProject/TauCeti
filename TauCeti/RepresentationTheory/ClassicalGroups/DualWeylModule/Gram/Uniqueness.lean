@@ -94,10 +94,7 @@ theorem exists_eq_real_smul_kroneckerPi_gramMatrix_of_isHermitian_of_conjTranspo
           (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) = fun _ ↦ 1 := by
         funext τ; simp [Pi.inv_apply]
       rw [hone, prodSchurMatrix_one] at hmul
-      have hkr : ∀ z : ∀ τ, Matrix (Fin (N τ)) (Fin (N τ)) ℂ,
-          prodSchurMatrix μ z = kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ)) := fun z ↦ by
-        ext T U; simp [prodSchurMatrix_apply, kroneckerPi_apply]
-      simpa only [hkr] using hmul
+      simpa only [prodSchurMatrix_def] using hmul
     exact Matrix.commute_inv_mul_of_mul_mul_eq hG_unit hSu_mul hG_inv (hinv u⁻¹)
   obtain ⟨c, hc⟩ := exists_eq_smul_one_of_commute_kroneckerPi_schurMatrix hcomm
   refine hA.exists_eq_real_smul_of_eq_smul (c := c) hG_pos.isHermitian ?_
