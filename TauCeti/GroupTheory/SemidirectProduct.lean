@@ -779,26 +779,26 @@ theorem mem_leftSubgroup {N Q : Type*} [Group N] [Group Q] (φ : Q →* MulAut N
     (hT : ∀ q : Q, ∀ x ∈ T, φ q x ∈ T) (s : N ⋊[φ] Q) :
     s ∈ leftSubgroup φ T hT ↔ s.left ∈ T := Iff.rfl
 
-/-- The range of an equivariant homomorphism `f : N' →* N` is stabilized by `φ`. -/
-theorem range_stable_of_equivariant {N N' Q : Type*} [Group N] [Group N'] [Group Q]
-    {φ : Q →* MulAut N} {φ' : Q →* MulAut N'} (f : N' →* N)
+/-- The range of an equivariant homomorphism `f : N' →* N` is closed under the action `φ`. -/
+theorem _root_.MonoidHom.apply_mem_range_of_equivariant {N N' Q : Type*} [Group N] [Group N']
+    [Group Q] (f : N' →* N) {φ : Q →* MulAut N} {φ' : Q →* MulAut N'}
     (hact : ∀ (q : Q) (x : N'), f (φ' q x) = φ q (f x)) (q : Q) (x : N) (hx : x ∈ f.range) :
     φ q x ∈ f.range := by
   obtain ⟨y, rfl⟩ := hx
   exact ⟨φ' q y, hact q y⟩
 
-/-- Transporting `leftSubgroup φ f.range (range_stable_of_equivariant f hact)` along an injective
+/-- Transporting `leftSubgroup φ f.range (f.apply_mem_range_of_equivariant hact)` along an injective
 equivariant homomorphism `f : N' →* N` yields an isomorphism with `N' ⋊[φ'] Q`. -/
 noncomputable def leftSubgroupEquiv {N N' Q : Type*} [Group N] [Group N'] [Group Q]
     {φ : Q →* MulAut N} {φ' : Q →* MulAut N'} (f : N' →* N) (hf : Function.Injective f)
     (hact : ∀ (q : Q) (x : N'), f (φ' q x) = φ q (f x)) :
-    leftSubgroup φ f.range (range_stable_of_equivariant f hact) ≃* N' ⋊[φ'] Q :=
+    leftSubgroup φ f.range (f.apply_mem_range_of_equivariant hact) ≃* N' ⋊[φ'] Q :=
   let m : N' ⋊[φ'] Q →* N ⋊[φ] Q :=
     SemidirectProduct.map f (MonoidHom.id Q) (fun q ↦ MonoidHom.ext (hact q))
   have hm : Function.Injective m := fun _ _ h ↦ SemidirectProduct.ext
     (hf (by simpa [m] using congrArg SemidirectProduct.left h))
     (by simpa [m] using congrArg SemidirectProduct.right h)
-  have hrange : m.range = leftSubgroup φ f.range (range_stable_of_equivariant f hact) := by
+  have hrange : m.range = leftSubgroup φ f.range (f.apply_mem_range_of_equivariant hact) := by
     ext s
     constructor
     · rintro ⟨p, rfl⟩; exact ⟨p.left, rfl⟩
@@ -820,9 +820,9 @@ theorem leftSubgroupEquiv_symm_apply_val {N N' Q : Type*} [Group N] [Group N'] [
 theorem leftSubgroupEquiv_apply_left {N N' Q : Type*} [Group N] [Group N'] [Group Q]
     {φ : Q →* MulAut N} {φ' : Q →* MulAut N'} (f : N' →* N) (hf : Function.Injective f)
     (hact : ∀ (q : Q) (x : N'), f (φ' q x) = φ q (f x))
-    (s : leftSubgroup φ f.range (range_stable_of_equivariant f hact)) :
+    (s : leftSubgroup φ f.range (f.apply_mem_range_of_equivariant hact)) :
     f (leftSubgroupEquiv f hf hact s).left = s.val.left := by
-  have h := congrArg (fun t : leftSubgroup φ f.range (range_stable_of_equivariant f hact) ↦
+  have h := congrArg (fun t : leftSubgroup φ f.range (f.apply_mem_range_of_equivariant hact) ↦
     t.val.left) ((leftSubgroupEquiv f hf hact).symm_apply_apply s)
   rw [leftSubgroupEquiv_symm_apply_val] at h
   exact h
@@ -832,9 +832,9 @@ theorem leftSubgroupEquiv_apply_left {N N' Q : Type*} [Group N] [Group N'] [Grou
 theorem leftSubgroupEquiv_apply_right {N N' Q : Type*} [Group N] [Group N'] [Group Q]
     {φ : Q →* MulAut N} {φ' : Q →* MulAut N'} (f : N' →* N) (hf : Function.Injective f)
     (hact : ∀ (q : Q) (x : N'), f (φ' q x) = φ q (f x))
-    (s : leftSubgroup φ f.range (range_stable_of_equivariant f hact)) :
+    (s : leftSubgroup φ f.range (f.apply_mem_range_of_equivariant hact)) :
     (leftSubgroupEquiv f hf hact s).right = s.val.right := by
-  have h := congrArg (fun t : leftSubgroup φ f.range (range_stable_of_equivariant f hact) ↦
+  have h := congrArg (fun t : leftSubgroup φ f.range (f.apply_mem_range_of_equivariant hact) ↦
     t.val.right) ((leftSubgroupEquiv f hf hact).symm_apply_apply s)
   rw [leftSubgroupEquiv_symm_apply_val] at h
   exact h
@@ -844,7 +844,7 @@ theorem leftSubgroupEquiv_apply_right {N N' Q : Type*} [Group N] [Group N'] [Gro
 theorem leftSubgroupEquiv_apply_inl {N N' Q : Type*} [Group N] [Group N'] [Group Q]
     {φ : Q →* MulAut N} {φ' : Q →* MulAut N'} (f : N' →* N) (hf : Function.Injective f)
     (hact : ∀ (q : Q) (x : N'), f (φ' q x) = φ q (f x)) (x : N')
-    (hx : inl (f x) ∈ leftSubgroup φ f.range (range_stable_of_equivariant f hact)) :
+    (hx : inl (f x) ∈ leftSubgroup φ f.range (f.apply_mem_range_of_equivariant hact)) :
     leftSubgroupEquiv f hf hact ⟨inl (f x), hx⟩ = inl x :=
   SemidirectProduct.ext (hf (by simp)) (by simp)
 

@@ -103,7 +103,7 @@ theorem exists_linearChar_galSemidirect_torus {k k' K L ι : Type*} [Field k] [F
       exact AlgEquiv.ext_iff.mp
         (Algebra.TensorProduct.congr_trans τ₂ τ₁ (AlgEquiv.refl : L ≃ₐ[k] L) AlgEquiv.refl) u.val
   let P := leftSubgroup (glMapMulAut ι k' (k' ≃ₐ[k] k')) (unitsLeftMulMatrix B).range
-    (range_stable_of_equivariant (φ' := β) (unitsLeftMulMatrix B)
+    ((unitsLeftMulMatrix B).apply_mem_range_of_equivariant (φ' := β)
       (unitsLeftMulMatrix_baseChange_glMapMulAut b))
   let eP : P ≃* (k' ⊗[k] L)ˣ ⋊[β] (k' ≃ₐ[k] k') :=
     leftSubgroupEquiv (unitsLeftMulMatrix B) (unitsLeftMulMatrix_injective B)
