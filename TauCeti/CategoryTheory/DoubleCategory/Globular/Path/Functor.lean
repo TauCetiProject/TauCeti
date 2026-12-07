@@ -20,8 +20,9 @@ two-directional `Representation`. Instead, it carries the canonical one-directio
 `F : StrictPseudofunctor B C` to a `RepresentedImplicitTwoFunctor` between these
 canonical presentations.
 
-Restricting to represented generators intertwines `Paths.generatorEvaluation`, and strictly
-invertible strict `2`-functors induce `RepresentedImplicitTwoIso`s.
+The induced functor is natural with respect to `Paths.pathEvaluation`, `Paths.pathInclusion`,
+`Paths.generatorEvaluation`, and `Paths.generatorInclusion`. Strictly invertible strict
+`2`-functors induce `RepresentedImplicitTwoIso`s.
 
 ## References
 
@@ -318,6 +319,7 @@ theorem pathInclusion_comp_representedImplicitTwoFunctor (F : StrictPseudofuncto
       Paths.pathCellEquiv _ _ ((Paths.pathInclusion C).map₂ (F.mapPaths.map₂ θ)).cell
     rw [pathCellEquiv_representedImplicitTwoFunctor_map₂]
     erw [Paths.pathInclusion_map₂, Paths.pathInclusion_map₂]
+    -- Both sides now apply mapPaths to the same original path cell.
     rfl
 
 /-- Inserting generators as singleton squares intertwines `F` with
@@ -345,6 +347,7 @@ theorem generatorInclusion_comp_representedImplicitTwoFunctor_generatorPseudofun
         (representedImplicitTwoFunctor_generatorPseudofunctor_comp_generatorEvaluation F) |>.eq
     rw [hnat, Paths.generatorEvaluation_generatorInclusion_map₂,
       Paths.generatorEvaluation_generatorInclusion_map₂]
+    -- The remaining cell maps are both the original F.map₂.
     rfl
 
 /-- Strict two-sided inverse strict `2`-functors induce a represented implicit `2`-isomorphism

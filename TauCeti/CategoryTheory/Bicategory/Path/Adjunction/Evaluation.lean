@@ -128,9 +128,11 @@ theorem singleton_mapAdjunction {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f �
   ext
   · simp only [Pseudofunctor.mapAdjunction_unit, singleton_mapId_inv, singleton_map₂,
       singleton_mapComp_hom, Adjunction.toPaths_unit]
+    -- Path vertical composition is composition in the ambient hom-category.
     erw [Paths.comp₂_def, Paths.comp₂_def, Category.id_comp, Category.comp_id]
   · simp only [Pseudofunctor.mapAdjunction_counit, singleton_mapComp_inv, singleton_map₂,
       singleton_mapId_hom, Adjunction.toPaths_counit]
+    -- Path vertical composition is composition in the ambient hom-category.
     erw [Paths.comp₂_def, Paths.comp₂_def, Category.id_comp, Category.comp_id]
 
 /-- The identity adjunction on `a` transferred to singleton paths is isomorphic in `Adj (Paths B)`
@@ -140,6 +142,7 @@ def singletonAdjunctionIdIso (a : B) :
       (Adj.Hom.mk (Adjunction.id a).toPaths) (𝟙 (Adj.mk (⟨a⟩ : Paths B))) :=
   Adj.iso₂Mk ((singleton B).mapId a) ((singleton B).mapId a).symm (by
     dsimp only [Iso.symm_hom]
+    -- Identify the transferred specified adjunction before reusing its conjugate components.
     erw [← singleton_mapAdjunction (Adjunction.id a),
       ← Pseudofunctor.mapAdjunctionIdIso_hom_τl (singleton B) a,
       ← Pseudofunctor.mapAdjunctionIdIso_hom_τr (singleton B) a]

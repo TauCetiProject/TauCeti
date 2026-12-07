@@ -8,7 +8,10 @@ module
 public import Mathlib.CategoryTheory.Bicategory.Functor.Prelax
 
 /-!
-# Mapping 2-isomorphisms with prelax functors
+# Extensionality and mapping 2-isomorphisms with prelax functors
+
+Pointwise extensionality determines a prelax functor from its actions on objects, arrows,
+and 2-cells.
 
 These formulas lift Mathlib's identity and composition formulas for `map₂` to
 `PrelaxFunctor.map₂Iso`. They allow comparison isomorphisms to be mapped without unfolding
@@ -31,6 +34,22 @@ namespace CategoryTheory.PrelaxFunctor
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {C : Type u₂} [Bicategory.{w₂, v₂} C]
   {D : Type u₃} [Bicategory.{w₃, v₃} D]
+
+/-- Pointwise extensionality for prelax functors. Heterogeneous equalities compare arrows
+and cells whose types depend on the object map. -/
+theorem hext {F G : PrelaxFunctor B C}
+    (ho : ∀ a, F.obj a = G.obj a)
+    (hm : ∀ {a b : B} (f : a ⟶ b), HEq (F.map f) (G.map f))
+    (h₂ : ∀ {a b : B} {f g : a ⟶ b} (α : f ⟶ g), HEq (F.map₂ α) (G.map₂ α)) :
+    F = G := by
+  rcases F with ⟨⟨⟨Fo, Fm⟩, F₂⟩, _, _⟩
+  rcases G with ⟨⟨⟨Go, Gm⟩, G₂⟩, _, _⟩
+  obtain rfl : Fo = Go := funext ho
+  have hm' : @Fm = @Gm := by funext a b f; exact eq_of_heq (hm f)
+  cases hm'
+  have h₂' : @F₂ = @G₂ := by funext a b f g α; exact eq_of_heq (h₂ α)
+  cases h₂'
+  rfl
 
 /-- The identity prelax functor fixes every 2-isomorphism. -/
 @[simp]

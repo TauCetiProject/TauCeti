@@ -1,0 +1,132 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
+public import TauCeti.CategoryTheory.Bicategory.Path.Strict
+
+/-!
+# Evaluation of represented horizontal paths
+
+A horizontal representation evaluated in a bicategory has identity nullary and binary
+comparisons when its chosen generators are the ambient identities and composites.
+The recursive comparison then evaluates to an equality map, and the right-associated
+length-three reduction evaluates to the ambient associator. These calculations apply
+both to globular path presentations and to horizontal paths of adjunction squares.
+
+## References
+
+* A. D. Fairbanks and M. Shulman, *Doubly weak double categories*, Applied Categorical
+  Structures **34** (2026), article 26; comparisons 2.9–2.10 and Example 3.10.
+-/
+
+public section
+
+universe s w v u v'
+
+namespace TauCeti.StrictDoubleCategory.HorizontalRepresentation
+
+open CategoryTheory CategoryTheory.Bicategory Quiver
+
+variable {B : Type u} [Bicategory.{w, v} B] {V : Category.{v'} B}
+  {D : StrictDoubleCategory.{s} B (pathCategory B inferInstance) V}
+  (R : D.HorizontalRepresentation)
+
+/-- Evaluation of horizontal globular cells in the ambient bicategory, preserving pasting,
+whiskering, and the chosen nullary and binary comparisons. -/
+@[ext]
+structure PathEvaluation where
+  /-- Chosen identity generators are ambient identities. -/
+  unit_eq (a : B) : R.unit a = 𝟙 a
+  /-- Chosen composites are ambient composites. -/
+  mul_eq {a b c : B} (f : a ⟶ b) (g : b ⟶ c) : R.mul f g = f ≫ g
+  /-- Evaluate a globular cell between horizontal paths. -/
+  map {a b : B} {p q : D.HorizontalGlobular a b} (α : p ⟶ q) : p.edge.eval ⟶ q.edge.eval
+  /-- Evaluation preserves identity cells. -/
+  map_id {a b : B} (p : D.HorizontalGlobular a b) : map (𝟙 p) = 𝟙 p.edge.eval
+  /-- Evaluation preserves vertical composition. -/
+  map_comp {a b : B} {p q r : D.HorizontalGlobular a b} (α : p ⟶ q) (β : q ⟶ r) :
+    map (α ≫ β) = map α ≫ map β
+  /-- Left whiskering evaluates using the path composition comparisons. -/
+  map_whiskerLeft {a b c : B} (p : Path a b) {q r : D.HorizontalGlobular b c} (α : q ⟶ r) :
+    map ((D.hWhiskerLeft p).map α) = Path.whiskerLeftEval p (map α)
+  /-- Right whiskering evaluates using the path composition comparisons. -/
+  map_whiskerRight {a b c : B} {p q : D.HorizontalGlobular a b} (α : p ⟶ q) (r : Path b c) :
+    map ((D.hWhiskerRight r).map α) = Path.whiskerRightEval (map α) r
+  /-- The nullary comparison evaluates to the equality of chosen identities. -/
+  map_unitIso_hom (a : B) : map (R.unitIso a).hom = eqToHom (unit_eq a).symm
+  /-- The binary comparison evaluates to the equality of chosen composites. -/
+  map_mulIso_hom {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    map (R.mulIso f g).hom = eqToHom (mul_eq f g).symm
+
+namespace PathEvaluation
+
+variable {R} (E : R.PathEvaluation)
+
+include E
+
+/-- The chosen representative is the ambient left-associated evaluation. -/
+theorem rep_eq_eval {a b : B} (p : Path a b) : R.rep p = p.eval := by
+  induction p with
+  | nil => exact E.unit_eq a
+  | cons p f ih =>
+    cases p with
+    | nil => rfl
+    | cons p g =>
+      simpa only [rep_cons_cons, E.mul_eq, Path.eval_cons_cons] using
+        congrArg (fun k ↦ k ≫ f) ih
+
+/-- Whiskering a cell between nonempty paths by a singleton evaluates to ambient whiskering. -/
+theorem map_whiskerRight_toPath {a b c b' d : B} {p : Path a b} {g : b ⟶ c}
+    {q : Path a b'} {h : b' ⟶ c}
+    (α : (⟨p.cons g⟩ : D.HorizontalGlobular a c) ⟶ ⟨q.cons h⟩) (f : c ⟶ d) :
+    E.map ((D.hWhiskerRight f.toPath).map α) = E.map α ▷ f := by
+  rw [E.map_whiskerRight]
+  exact TauCeti.Bicategory.Paths.whiskerRight_toPath (E.map α) f
+
+/-- Recursive path reduction evaluates to its equality transport. -/
+theorem map_repIso_hom {a b : B} (p : Path a b) :
+    E.map (R.repIso p).hom = eqToHom (E.rep_eq_eval p).symm := by
+  induction p with
+  | nil =>
+    erw [repIso_nil, E.map_unitIso_hom]
+    rfl
+  | cons p f ih =>
+    cases p with
+    | nil =>
+      erw [repIso_cons_nil, Iso.refl_hom, E.map_id]
+      rfl
+    | cons p g =>
+      erw [repIso_cons_cons, Iso.trans_hom, E.map_comp, E.map_mulIso_hom,
+        E.map_whiskerRight_toPath, ih, Bicategory.eqToHom_whiskerRight, eqToHom_trans]
+      -- Both sides transport to the same recursively chosen representative.
+      rfl
+
+/-- The inverse recursive path reduction evaluates to the reverse equality transport. -/
+theorem map_repIso_inv {a b : B} (p : Path a b) :
+    E.map (R.repIso p).inv = eqToHom (E.rep_eq_eval p) := by
+  apply (cancel_epi (eqToHom (E.rep_eq_eval p).symm)).1
+  erw [← E.map_repIso_hom, ← E.map_comp, Iso.hom_inv_id, E.map_id,
+    E.map_repIso_hom, eqToHom_trans, eqToHom_refl]
+
+/-- Right-associated reduction of three generators evaluates to the ambient associator. -/
+theorem map_rightReductionIso_hom {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    E.map (R.rightReductionIso f g h).hom =
+      (α_ f g h).hom ≫ eqToHom (by rw [Path.eval_toPath, E.mul_eq, E.mul_eq]) := by
+  erw [rightReductionIso_hom, E.map_comp, E.map_whiskerLeft, E.map_mulIso_hom,
+    E.map_mulIso_hom, Path.whiskerLeftEval_def]
+  have he : Path.evalComp f.toPath (g.toPath.cons h) = α_ f g h :=
+    Path.evalComp_cons_toPath_cons Path.nil f g h
+  have he' : Path.evalComp f.toPath (R.mul g h).toPath = Iso.refl (f ≫ R.mul g h) :=
+    (Path.evalComp_toPath f.toPath (R.mul g h)).trans
+      (Path.evalCons_cons Path.nil f (R.mul g h))
+  erw [he, he', Iso.refl_inv, Bicategory.whiskerLeft_eqToHom]
+  erw [Category.comp_id, Category.assoc, eqToHom_trans]
+  rfl
+
+end PathEvaluation
+
+end TauCeti.StrictDoubleCategory.HorizontalRepresentation

@@ -86,18 +86,9 @@ theorem horizontalEvaluation_rightReductionIso {a b c d : B}
         ((horizontalRepresentation B).rightReductionIso f g h) =
       α_ f g h := by
   apply Iso.ext
-  have he : Path.evalComp f.toPath (g.toPath.cons h) = α_ f g h :=
-    Path.evalComp_cons_toPath_cons Path.nil f g h
-  have he' : Path.evalComp f.toPath (g ≫ h).toPath = Iso.refl (f ≫ g ≫ h) :=
-    (Path.evalComp_toPath f.toPath (g ≫ h)).trans (Path.evalCons_cons Path.nil f (g ≫ h))
-  rw [Functor.mapIso_hom, HorizontalRepresentation.rightReductionIso_hom]
-  erw [Functor.map_comp, horizontalEvaluation_hWhiskerLeft, horizontalRepresentation_mulIso_hom,
-    horizontalRepresentation_mulIso_hom, Path.whiskerLeftEval_def, he, he']
-  simp only [Iso.refl_inv]
-  -- The comparison cells depend on these singleton endpoints, so rewriting eval_toPath
-  -- separately has an ill-typed motive. Normalize the endpoints together before simp.
-  change ((α_ f g h).hom ≫ f ◁ 𝟙 (g ≫ h) ≫ 𝟙 (f ≫ g ≫ h)) ≫ 𝟙 (f ≫ g ≫ h) = (α_ f g h).hom
-  simp only [whiskerLeft_id, Category.comp_id]
+  have he := (horizontalPathEvaluation B).map_rightReductionIso_hom f g h
+  erw [eqToHom_refl, Category.comp_id] at he
+  exact he
 
 /-- The horizontal associator square of `leftAdjointDoubleCategory B` evaluates to the
 ambient associator flanked by the horizontal globular unitors. -/
