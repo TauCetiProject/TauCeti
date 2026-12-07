@@ -956,19 +956,20 @@ theorem isAsymptoticSum_sharp (hb : b.HasCompactSpatialSupport) :
 
 section SeparatedSupports
 
-variable [CompleteSpace V] {ψ χ : 𝓢(CoordinateSpace n, ℂ)}
+variable [CompleteSpace V] {ψ χ : CoordinateSpace n → ℂ}
 
-/-- **The composition `(ψ a) # χ` is its own remainder.** If the Schwartz functions `ψ` and `χ`
+/-- **The composition `(ψ a) # χ` is its own remainder.** If the smooth functions `ψ` and `χ`
 have disjoint supports, every term of the composition expansion of `(ψ a) # χ`, for `ψ a` the
 symbol `ψ(x) a(x, ξ)` and `χ` the symbol of multiplication by `χ`, vanishes: at each position
 either `ψ a` or `χ` vanishes nearby. So `(ψ a) # χ` is the remainder `R_N(ψ a, χ)` of the
 expansion after `N` terms, for every `N`. -/
 theorem coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder (a : Symbol n V W m)
-    (hχ : (ofSpatial (fun x ↦ χ x • ContinuousLinearMap.id ℂ V)
-      ((χ.smooth ⊤).smul contDiff_const)).HasCompactSpatialSupport)
+    (hψ : ContDiff ℝ ∞ ψ) (hχ : ContDiff ℝ ∞ χ)
+    (hb : (ofSpatial (fun x ↦ χ x • ContinuousLinearMap.id ℂ V)
+      (hχ.smul contDiff_const)).HasCompactSpatialSupport)
     (hψχ : Disjoint (tsupport ψ) (tsupport χ)) (N : ℕ) :
-    ((smulLeft (ψ.smooth ⊤) a).sharp _ hχ).coefficient =
-      ((smulLeft (ψ.smooth ⊤) a).sharpRemainder _ hχ N).coefficient := by
+    ((smulLeft hψ a).sharp _ hb).coefficient =
+      ((smulLeft hψ a).sharpRemainder _ hb N).coefficient := by
   rw [coefficient_sharpRemainder, Finset.sum_eq_zero fun k _ ↦ ?_, sub_zero]
   funext ⟨x, ξ⟩
   by_cases hx : x ∈ tsupport χ

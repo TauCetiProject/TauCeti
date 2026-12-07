@@ -217,7 +217,8 @@ theorem exists_norm_toDistr_quantizeSobolev_smulLeft_smulLeftCLM_le {ι : Type*}
   have hst : t ≤ s - (m + 0 - N) := by linarith
   set c := fun i ↦ (smulLeft (ψ.smooth ⊤) (a i)).sharpRemainder b hb N
   have hcoef (i : ι) : (c i).coefficient = ((smulLeft (ψ.smooth ⊤) (a i)).sharp b hb).coefficient :=
-    (coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder (a i) hb hψχ N).symm
+    (coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder (a i) (ψ.smooth ⊤)
+      (χ.smooth ⊤) hb hψχ N).symm
   -- The remainders vanish at the positions outside the support of `ψ`, like `ψ a i`.
   set K : TopologicalSpace.Compacts (CoordinateSpace n) := ⟨tsupport ψ, hψ⟩
   have hcK (i : ι) : ∀ x ∉ K, ∀ ξ, (c i).coefficient (x, ξ) = 0 := fun x hx ξ ↦ by
