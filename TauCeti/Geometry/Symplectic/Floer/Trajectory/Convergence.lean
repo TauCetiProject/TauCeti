@@ -216,10 +216,10 @@ private theorem exists_subseq_levels (hH : ContDiff ℝ 3 (uncurry H)) (hHper : 
   -- A translate of a limit starts wherever the limit does.
   have hshift {g' g'' : ℝ × ℝ → V} {δ : ℝ} (hg : ∀ z, g'' z = g' (z + (δ, 0))) {x : ℝ → V}
       (hx : TendstoUniformly (fun s t ↦ g' (s, t)) x atBot) :
-      TendstoUniformly (fun s t ↦ g'' (s, t)) x atBot := fun U hU ↦ by
-    filter_upwards [(tendsto_atBot_add_const_right atBot δ tendsto_id).eventually (hx U hU)]
-      with s hs t
-    simpa [hg] using hs t
+      TendstoUniformly (fun s t ↦ g'' (s, t)) x atBot := by
+    simpa [Function.comp_def, hg] using tendstoUniformlyOn_univ.1
+      ((tendstoUniformlyOn_univ.2 hx).comp_tendsto
+        (tendsto_atBot_add_const_right atBot δ tendsto_id))
   obtain ⟨ℓ, r, y, hy0, hyl, hy, hends', hdiv, -⟩ :=
     Floer.exists_levels (fun g x ↦ TendstoUniformly (fun s t ↦ g (s, t)) x atBot)
       (fun g x ↦ TendstoUniformly (fun s t ↦ g (s, t)) x atTop)
