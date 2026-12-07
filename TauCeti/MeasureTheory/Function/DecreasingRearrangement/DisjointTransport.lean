@@ -51,15 +51,11 @@ theorem measure_setOf_lt_iSup_comp_le_of_ae_disjoint
     simp only [A, mem_ofPred_eq, mem_iUnion, mem_preimage, lt_iSup_iff]
   have hAd : Pairwise (AEDisjoint μ on A) := by
     intro i j hij
-    change μ (A i ∩ A j) = 0
-    rw [measure_eq_zero_iff_ae_notMem]
+    rw [Function.onFun, AEDisjoint, measure_eq_zero_iff_ae_notMem]
     filter_upwards [hdis hij] with x hx
     rintro ⟨hi, hj⟩
-    change c < F i x at hi
-    change c < F j x at hj
-    rcases hx with h | h
-    · exact (not_lt_of_ge bot_le : ¬ c < 0) (h ▸ hi)
-    · exact (not_lt_of_ge bot_le : ¬ c < 0) (h ▸ hj)
+    simp only [A, mem_ofPred_eq] at hi hj
+    rcases hx with h | h <;> simp_all
   rw [he]
   calc
     _ ≤ ∑' i, ν (T i ⁻¹' A i) := measure_iUnion_le _
@@ -69,7 +65,8 @@ theorem measure_setOf_lt_iSup_comp_le_of_ae_disjoint
       apply measure_mono_ae
       filter_upwards [ae_all_iff.2 hg] with x hx hx'
       obtain ⟨i, hi⟩ := mem_iUnion.1 hx'
-      exact (show c < F i x from hi).trans_le (hx i)
+      simp only [A, mem_ofPred_eq] at hi
+      exact hi.trans_le (hx i)
 
 /-- The decreasing rearrangement of a supremum of transported disjoint functions is
 bounded by the rearrangement of their original majorant. -/
