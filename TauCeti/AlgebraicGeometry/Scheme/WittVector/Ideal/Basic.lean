@@ -69,9 +69,10 @@ sequences of sheaves of abelian groups.
   `W(O_X) = WO_X`, and likewise for `Wₙ`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.truncatedWittIdealSheafTruncate_hom_app_surjective`,
   `AlgebraicGeometry.Scheme.IdealSheafData.wittIdealSheafTruncate_hom_app_surjective`: the
-  truncations `WₘI → WₙI` and `WI → WₙI` are surjective on the sections over every open, so the
-  tower `(WₙI)ₙ` has surjective transition maps on every open, the input of the criterion for the
-  vanishing of the higher derived limits of a tower of sheaves.
+  truncations `WₘI → WₙI` and `WI → WₙI` are surjective on the sections over every open. They
+  supply the surjectivity hypothesis of the criterion for the vanishing of the higher derived
+  limits of the tower `(WₙI)ₙ` of sheaves; that criterion also requires the vanishing of the
+  higher cohomology of the `WₙI` on a basis of opens, which is not addressed here.
 
 ## References
 
@@ -383,9 +384,8 @@ theorem truncatedWittIdealSheafι_app_wittIdealSheafTruncate_app (n : ℕ) (U : 
 @[simp]
 theorem truncatedWittIdealSheafTruncate_refl (n : ℕ) :
     I.truncatedWittIdealSheafTruncate p (le_refl n) = 𝟙 _ := by
-  rw [← cancel_mono (I.truncatedWittIdealSheafι p n),
-    truncatedWittIdealSheafTruncate_truncatedWittIdealSheafι,
-    truncatedWittVectorAddCommGrpSheafTruncate_refl, Category.comp_id, Category.id_comp]
+  rw [← cancel_mono (I.truncatedWittIdealSheafι p n)]
+  simp
 
 /-- The truncations `WₗI → WₘI → WₙI` of Witt ideal sheaves compose to the truncation
 `WₗI → WₙI`. -/
@@ -393,21 +393,16 @@ theorem truncatedWittIdealSheafTruncate_refl (n : ℕ) :
 theorem truncatedWittIdealSheafTruncate_comp {l m n : ℕ} (h₁ : m ≤ l) (h₂ : n ≤ m) :
     I.truncatedWittIdealSheafTruncate p h₁ ≫ I.truncatedWittIdealSheafTruncate p h₂ =
       I.truncatedWittIdealSheafTruncate p (h₂.trans h₁) := by
-  rw [← cancel_mono (I.truncatedWittIdealSheafι p n), Category.assoc]
-  simp only [truncatedWittIdealSheafTruncate_truncatedWittIdealSheafι,
-    truncatedWittIdealSheafTruncate_truncatedWittIdealSheafι_assoc,
-    truncatedWittVectorAddCommGrpSheafTruncate_comp]
+  rw [← cancel_mono (I.truncatedWittIdealSheafι p n)]
+  simp [Category.assoc]
 
 /-- The truncations `WI → WₘI → WₙI` of Witt ideal sheaves compose to the truncation `WI → WₙI`. -/
 @[reassoc (attr := simp)]
 theorem wittIdealSheafTruncate_truncatedWittIdealSheafTruncate {m n : ℕ} (h : n ≤ m) :
     I.wittIdealSheafTruncate p m ≫ I.truncatedWittIdealSheafTruncate p h =
       I.wittIdealSheafTruncate p n := by
-  rw [← cancel_mono (I.truncatedWittIdealSheafι p n), Category.assoc]
-  simp only [truncatedWittIdealSheafTruncate_truncatedWittIdealSheafι,
-    wittIdealSheafTruncate_truncatedWittIdealSheafι_assoc,
-    wittIdealSheafTruncate_truncatedWittIdealSheafι,
-    wittVectorAddCommGrpSheafTruncate_truncatedWittVectorAddCommGrpSheafTruncate]
+  rw [← cancel_mono (I.truncatedWittIdealSheafι p n)]
+  simp [Category.assoc]
 
 /-! ### Surjectivity of the truncations -/
 
@@ -447,6 +442,7 @@ instance epi_truncatedWittIdealSheafTruncate {m n : ℕ} (h : n ≤ m) :
 instance epi_wittIdealSheafTruncate (n : ℕ) : Epi (I.wittIdealSheafTruncate p n) :=
   TopCat.Sheaf.epi_of_isBasis X.isBasis_affineOpens _ fun U _ ↦
     I.wittIdealSheafTruncate_hom_app_surjective p n U
+
 /-! ### The zero and the unit ideal sheaf -/
 
 variable {p}

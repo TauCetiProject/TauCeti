@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Exponent
 public import Mathlib.RingTheory.WittVector.TeichmullerSeries
-public import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
+public import TauCeti.RingTheory.WittVector.Truncated.Basic
 
 /-!
 # Witt vectors of an ideal
@@ -25,9 +25,7 @@ sums and intersections of ideals and are compatible with preimages and with imag
 surjections, `W(A) ⧸ W(I) ≃ W(A ⧸ I)`, and the Witt ideal is stable under Teichmüller lifts of
 `I`, Frobenius and Verschiebung. Truncation maps `W(I)` onto `W_n(I)` and `W_m(I)` onto `W_n(I)`
 for `n ≤ m`, and the Witt vectors in `W(I)` whose first `n` coordinates vanish are exactly the
-`V^n y` with `y ∈ W(I)`; likewise the elements of `W_{n+k}(I)` whose first `k` coordinates
-vanish are the `V^k y` with `y ∈ W_n(I)`. These are the affine forms of the exact sequences of
-Witt ideal sheaves.
+`V^n y` with `y ∈ W(I)`. These are the affine forms of the exact sequences of Witt ideal sheaves.
 
 In characteristic `p` the Frobenius raises each coordinate to its `p`-th power and `V ∘ F = p`.
 Hence if `a ^ p ^ c ∈ I` for every `a ∈ J`, then `F^c` and multiplication by `p ^ c` carry `W(J)`
@@ -63,8 +61,6 @@ whose first `n` coordinates lie in `𝔪`.
 * `TruncatedWittVector.ideal_sup`, `TruncatedWittVector.ideal_inf`: the same for `W_n`.
 * `WittVector.mem_ideal_inf_ker_truncate_iff`: the elements of `W(I)` with vanishing first `n`
   coordinates are the `V^n y`, `y ∈ W(I)`.
-* `TruncatedWittVector.mem_ideal_inf_ker_truncate_iff`: the elements of `W_{n+k}(I)` with
-  vanishing first `k` coordinates are the `V^k y`, `y ∈ W_n(I)`.
 * `WittVector.idealConstantCoeff_surjective`: `idealConstantCoeff p I` is surjective via
   Teichmüller lifts.
 * `TruncatedWittVector.map_wittVector_truncate_ideal`: truncation maps `W(I)` onto `W_n(I)`.
@@ -504,39 +500,6 @@ theorem ideal_inf (n : ℕ) (I J : Ideal A) : ideal p n (I ⊓ J) = ideal p n I 
 @[simp]
 theorem ideal_sup (n : ℕ) (I J : Ideal A) : ideal p n (I ⊔ J) = ideal p n I ⊔ ideal p n J := by
   simp only [← map_wittVector_truncate_ideal, WittVector.ideal_sup, Ideal.map_sup]
-
-/-- A finite Verschiebung `V x` lies in `W_{n+1}(I)` exactly when `x` lies in `W_n(I)`. -/
-theorem verschiebung_mem_ideal_iff {n : ℕ} {I : Ideal A} {x : TruncatedWittVector p n A} :
-    verschiebung n x ∈ ideal p (n + 1) I ↔ x ∈ ideal p n I := by
-  simp only [mem_ideal_iff]
-  refine ⟨fun h i ↦ verschiebung_coeff_succ n x i ▸ h i.succ, fun h i ↦ ?_⟩
-  cases i using Fin.cases with
-  | zero => simpa only [verschiebung_coeff_zero] using I.zero_mem
-  | succ i => simpa only [verschiebung_coeff_succ] using h i
-
-/-- An iterated finite Verschiebung `V^k x` lies in `W_{n+k}(I)` exactly when `x` lies in
-`W_n(I)`. -/
-theorem iterateVerschiebung_mem_ideal_iff {n : ℕ} {I : Ideal A} {x : TruncatedWittVector p n A}
-    (k : ℕ) : iterateVerschiebung n k x ∈ ideal p (n + k) I ↔ x ∈ ideal p n I := by
-  induction k with
-  | zero => simp only [iterateVerschiebung_zero, AddMonoidHom.id_apply, Nat.add_zero]
-  | succ k ih =>
-    rw [iterateVerschiebung_succ, AddMonoidHom.comp_apply, ← ih]
-    exact verschiebung_mem_ideal_iff
-
-/-- The elements of `W_{n+k}(I)` whose first `k` coordinates vanish are exactly the iterated
-Verschiebungs `V^k y` of elements `y ∈ W_n(I)`. -/
-theorem mem_ideal_inf_ker_truncate_iff {n k : ℕ} {I : Ideal A}
-    {x : TruncatedWittVector p (n + k) A} :
-    x ∈ ideal p (n + k) I ⊓ RingHom.ker (truncate (Nat.le_add_left k n)) ↔
-      ∃ y ∈ ideal p n I, iterateVerschiebung n k y = x := by
-  rw [Submodule.mem_inf, ← SetLike.mem_coe (x := x) (p := RingHom.ker _),
-    ker_truncate_eq_range_iterateVerschiebung]
-  constructor
-  · rintro ⟨hx, y, rfl⟩
-    exact ⟨y, (iterateVerschiebung_mem_ideal_iff k).1 hx, rfl⟩
-  · rintro ⟨y, hy, rfl⟩
-    exact ⟨(iterateVerschiebung_mem_ideal_iff k).2 hy, y, rfl⟩
 
 end TruncatedWittVector
 

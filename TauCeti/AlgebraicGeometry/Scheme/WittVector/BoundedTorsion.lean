@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Frobenius.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Power
-public import TauCeti.AlgebraicGeometry.Scheme.WittVector.Ideal
+public import TauCeti.AlgebraicGeometry.Scheme.WittVector.Ideal.Basic
 public import TauCeti.RingTheory.WittVector.BoundedTorsion
 
 /-!
