@@ -382,6 +382,25 @@ theorem magneticOrbitSubmersionReducedSpaceDiffeomorph_mk (z : h.levelSubMulActi
   exact (momentMap_eq_iff_of_ker_eq (ProperSMul.ker_mfderiv_quotientMk q) hα).1
     (h.mem_levelSubMulAction.1 z.property) v hv
 
+/-- **The magnetic reduced covector along an orbit submersion.** The diffeomorphism
+`T*Q //_ν G ≅ T*B` sends the orbit of a covector `p` at `q` in `μ⁻¹(ν)` to a covector `p'` at
+`ρ q` with `p'(dρ_q v) = p(v) + α_q(v)`; since `dρ_q` is onto, this determines `p'`. -/
+theorem magneticOrbitSubmersionReducedSpaceDiffeomorph_mk_snd_apply_mfderiv
+    (z : h.levelSubMulAction ν) (v : TangentSpace I (z : CotangentBundle I Q).proj) :
+    haveI := properSMul (IG := IG) (G := G) (I := I) (M := Q)
+    letI := h.orbitRelQuotientChartedSpace ν hreg hn d
+    (magneticOrbitSubmersionReducedSpaceDiffeomorph h hαinv hα hreg hn d hρ hρsurj hfib
+        (Quotient.mk _ z)).snd (mfderiv I IB ρ (z : CotangentBundle I Q).proj v) =
+      (z : CotangentBundle I Q).snd v + α.val (z : CotangentBundle I Q).proj ![v] := by
+  have := properSMul (IG := IG) (G := G) (I := I) (M := Q)
+  let := h.orbitRelQuotientChartedSpace ν hreg hn d
+  -- The vertical tangent vectors of `ρ` are the orbit directions, since its fibres are the orbits.
+  have hker := ProperSMul.ker_mfderiv_eq_orbitTangent_of_isSubmersion IG hρ
+    (fun q q' ↦ eq_comm.trans (hfib q' q)) (z : CotangentBundle I Q).proj
+  rw [magneticOrbitSubmersionReducedSpaceDiffeomorph_mk]
+  exact magneticReductionMap_snd_apply_mfderiv (hρ.hasRightInverse_mfderiv (by simp) _)
+    ((momentMap_eq_iff_of_ker_eq hker hα).1 (h.mem_levelSubMulAction.1 z.property)) v
+
 /-- **Magnetic cotangent reduction along an orbit submersion: the symplectic forms.** Let `β` be a
 two-form on `B` with `ρ^* β = dα`. The diffeomorphism `μ⁻¹(ν) / G_ν ≅ T*B` pulls the twisted form
 `ω + π^* β` of `T*B` back to the reduced symplectic form `η` of the Marsden–Weinstein–Meyer

@@ -104,7 +104,8 @@ theorem mvfderiv_coe_fundamentalVectorField_sphere {W : Type*} [NormedAddCommGro
   rw [← fundamentalLinearMap_circle_apply, fundamentalLinearMap_apply_eq_fundamentalVectorField,
     ← mfderiv_fundamentalVectorField_of_map_smul (hι z) (horbit 1)
       (fun u ↦ by simp [Circle.smul_def]) ξ]
-  rfl
+  rw [mvfderiv_apply_eq_mfderiv_apply]
+  exact (NormedSpace.fromTangentSpace_apply _ _).symm
 
 /-- Read in `ℂ`, the velocity of `Circle.exp` at `0` sends `t` to `t i`: the scaled form of the
 generator lemma `TauCeti.mvfderiv_coe_mfderiv_circleExp`. -/

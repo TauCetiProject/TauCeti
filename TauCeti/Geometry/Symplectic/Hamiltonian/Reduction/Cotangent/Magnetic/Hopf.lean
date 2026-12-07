@@ -286,6 +286,21 @@ theorem CotangentBundle.hopfReducedSpaceDiffeomorph_mk (hΩ : ∀ v w, Ω v w = 
   CotangentBundle.magneticOrbitSubmersionReducedSpaceDiffeomorph_mk hreg hn d isSubmersion_hopfMap
     hopfMap_surjective _ z
 
+/-- **The Hopf reduced covector.** The diffeomorphism `T*S³ //_c S¹ ≅ T*S²` sends the orbit of a
+covector `p` at `z` in the level to a covector `p'` at `hopfMap z` with
+`p'(d(hopfMap)_z v) = p(v) + 2c λ_z(v)`; since `d(hopfMap)_z` is onto, this determines `p'`. -/
+theorem CotangentBundle.hopfReducedSpaceDiffeomorph_mk_snd_apply_mfderiv
+    (hΩ : ∀ v w, Ω v w = (⟪v, w⟫_ℂ).im) (z : h.levelSubMulAction (-c • imCircleLieAlgebra))
+    (v : TangentSpace (𝓡 3) (z : CotangentBundle (𝓡 3) S³).proj) :
+    haveI := CotangentBundle.properSMul (IG := 𝓡 1) (G := Circle) (I := 𝓡 3) (M := S³)
+    letI := h.orbitRelQuotientChartedSpace (-c • imCircleLieAlgebra) hreg hn d
+    (CotangentBundle.hopfReducedSpaceDiffeomorph Ω h hreg hn d hΩ (Quotient.mk _ z)).snd
+        (mfderiv (𝓡 3) (𝓡 2) hopfMap (z : CotangentBundle (𝓡 3) S³).proj v) =
+      (z : CotangentBundle (𝓡 3) S³).snd v +
+        ((2 * c) • Ω.sphereContactForm 3).val (z : CotangentBundle (𝓡 3) S³).proj ![v] :=
+  CotangentBundle.magneticOrbitSubmersionReducedSpaceDiffeomorph_mk_snd_apply_mfderiv hreg hn d
+    isSubmersion_hopfMap hopfMap_surjective _ z v
+
 /-- **The Hopf reduced space of `T*S³` is `T*S²` with a magnetic term.** The diffeomorphism
 `T*S³ //_c S¹ ≅ T*S²` pulls the twisted form `ω + π^* ((c / 2) σ)` of `T*S²` back to the reduced
 symplectic form `η` of the Marsden–Weinstein–Meyer theorem, the form on the reduced space with

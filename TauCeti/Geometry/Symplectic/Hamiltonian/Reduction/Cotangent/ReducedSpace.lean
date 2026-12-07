@@ -378,13 +378,9 @@ theorem orbitSubmersionReducedSpaceDiffeomorph_mk_snd_apply_mfderiv (z : h.level
       (z : CotangentBundle I Q).snd v := by
   have := properSMul (IG := IG) (G := G) (I := I) (M := Q)
   let := h.orbitRelQuotientChartedSpace 0 hreg hn d
-  let := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
-  -- The vertical tangent vectors of `ρ` are the orbit directions, since its fibres are the orbits.
-  have hker := ProperSMul.ker_mfderiv_eq_orbitTangent_of_isSubmersion IG hρ
-    (fun q q' ↦ eq_comm.trans (hfib q' q)) (z : CotangentBundle I Q).proj
-  rw [orbitSubmersionReducedSpaceDiffeomorph_mk]
-  exact reductionMap_snd_apply_mfderiv (hρ.hasRightInverse_mfderiv (by simp) _)
-    ((momentMap_eq_zero_iff_of_ker_eq hker).1 (h.mem_levelSubMulAction.1 z.property)) v
+  rw [orbitSubmersionReducedSpaceDiffeomorph,
+    magneticOrbitSubmersionReducedSpaceDiffeomorph_mk_snd_apply_mfderiv]
+  simp
 
 /-- **Cotangent reduction along an orbit submersion: the symplectic forms.** The diffeomorphism
 `T*Q //₀ G ≅ T*B` pulls the canonical symplectic form of `T*B` back to the reduced symplectic form
