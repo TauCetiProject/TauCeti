@@ -121,8 +121,7 @@ theorem artinSchreierWitt_zmod : artinSchreierWitt p (ZMod p) = 0 := by
 theorem ker_artinSchreierWitt [CharP R p] [IsDomain R] :
     (artinSchreierWitt p R).ker = (WittVector.padicConstants p R).range.toAddSubgroup := by
   ext x
-  rw [AddMonoidHom.mem_ker, artinSchreierWitt_apply, sub_eq_zero,
-    WittVector.frobenius_eq_self_iff, Subring.mem_toAddSubgroup, RingHom.mem_range, Set.mem_range]
+  simp [artinSchreierWitt_apply, sub_eq_zero, WittVector.frobenius_eq_self_iff]
 
 /-- Over a perfect ring of characteristic `p` in which every monic polynomial of positive degree
 has a root, for instance an algebraically closed field of characteristic `p`, the
@@ -243,8 +242,9 @@ instance : Subsingleton (aswQuotient p R 0) where
   allEq a b := by
     induction a using QuotientAddGroup.induction_on with | H x =>
     induction b using QuotientAddGroup.induction_on with | H y =>
-    exact QuotientAddGroup.eq.2 <|
-      AddSubgroup.mem_sup_right (TruncatedWittVector.ext fun i ↦ i.elim0)
+    exact QuotientAddGroup.eq.2 <| AddSubgroup.mem_sup_right <| by
+      rw [Submodule.mem_toAddSubgroup, RingHom.mem_ker]
+      exact TruncatedWittVector.ext fun i ↦ i.elim0
 
 /-- The projection `Q_n(R) → Q_m(R)` for `m ≤ n`, induced by the identity of `W(R)`. -/
 def truncate {m : ℕ} (h : m ≤ n) : aswQuotient p R n →+ aswQuotient p R m :=
@@ -328,7 +328,8 @@ theorem pow_nsmul_eq_zero (a : aswQuotient p R n) : p ^ n • a = 0 := by
   induction a using QuotientAddGroup.induction_on with
   | H x =>
     rw [pow_nsmul_mk, QuotientAddGroup.eq_zero_iff]
-    refine AddSubgroup.mem_sup_right ((_root_.WittVector.mem_ker_truncate n _).2 fun i hi ↦ ?_)
+    refine AddSubgroup.mem_sup_right <|
+      (Submodule.mem_toAddSubgroup _).2 <| (_root_.WittVector.mem_ker_truncate n _).2 fun i hi ↦ ?_
     exact _root_.WittVector.iterate_verschiebung_coeff_eq_zero x hi
 
 /-- If `℘` is surjective on `W(R)`, then every Artin–Schreier–Witt group of `R` vanishes. -/
