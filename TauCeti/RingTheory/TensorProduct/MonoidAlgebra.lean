@@ -146,7 +146,6 @@ noncomputable def tensorCommAlgEquivL :
 /-- `tensorCommAlgEquivL` agrees with `tensorCommAlgEquiv` as a function: the
 `S`-algebra equivalence is the same underlying equivalence, promoted along the fact
 that it fixes the scalars from `S`. -/
-@[simp]
 theorem tensorCommAlgEquivL_apply (x : S ⊗[R] MonoidAlgebra R G) :
     tensorCommAlgEquivL R S G x = tensorCommAlgEquiv R S G x := by
   rw [tensorCommAlgEquivL]
@@ -154,7 +153,6 @@ theorem tensorCommAlgEquivL_apply (x : S ⊗[R] MonoidAlgebra R G) :
 
 /-- The inverse of `tensorCommAlgEquivL` agrees with the inverse of
 `tensorCommAlgEquiv` as a function. -/
-@[simp]
 theorem tensorCommAlgEquivL_symm_apply (x : MonoidAlgebra S G) :
     (tensorCommAlgEquivL R S G).symm x = (tensorCommAlgEquiv R S G).symm x := by
   rw [AlgEquiv.symm_apply_eq, tensorCommAlgEquivL_apply, AlgEquiv.apply_symm_apply]
