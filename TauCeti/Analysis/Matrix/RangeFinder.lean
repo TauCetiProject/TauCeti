@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.EckartYoung
 public import TauCeti.Analysis.Matrix.EuclideanLin.Projection
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
-import TauCeti.Analysis.InnerProductSpace.Operator.OrthogonalSum
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.Matrix.L2OpNorm
 
@@ -75,7 +74,8 @@ private theorem toEuclideanLin_sub_rangeProj_mul_eq_of_truncSVD (A : Matrix m n 
   have hQ : K.starProjection.toLinearMap ∘ₗ K.starProjection.toLinearMap =
       K.starProjection.toLinearMap := K.starProjection_toLinearMap_comp_self
   have hsplit : A * Ω * R = truncSVD A k * Ω * R + (A - truncSVD A k) * Ω * R := by
-    rw [← Matrix.add_mul, ← Matrix.add_mul, add_sub_cancel]
+    simp only [Matrix.sub_mul]
+    abel
   have hid : toEuclideanLin (A - truncSVD A k) -
       toEuclideanLin ((A - truncSVD A k) * Ω * R) ∘ₗ K.starProjection.toLinearMap =
       toEuclideanLin A - toEuclideanLin (A * Ω * R) ∘ₗ K.starProjection.toLinearMap := by
@@ -121,27 +121,29 @@ theorem rangeFinder_error_le (A : Matrix m n 𝕜) (k : ℕ) (Ω : Matrix n l �
     simp only [G, map_neg, LinearMap.adjoint_comp,
       K.starProjection_isSymmetric.adjoint_eq, LinearMap.comp_neg,
       ← LinearMap.comp_assoc, hEQ, LinearMap.zero_comp, neg_zero]
-  have horth (x y : EuclideanSpace 𝕜 m) : ⟪E.adjoint x, G.adjoint y⟫_𝕜 = 0 := by
-    rw [LinearMap.adjoint_inner_left, ← LinearMap.comp_apply, hEG,
-      LinearMap.zero_apply, inner_zero_right]
-  have hsum := ContinuousLinearMap.norm_add_le_sqrt_sum_norm_sq_of_orthogonal
-    E.adjoint.toContinuousLinearMap G.adjoint.toContinuousLinearMap horth
-  simp only [← map_add, LinearMap.adjoint_toContinuousLinearMap,
-    ContinuousLinearMap.adjoint.norm_map] at hsum
-  have hsum : N (E + G) ≤ √(N E ^ 2 + N G ^ 2) := by
-    simpa only [N, TauCeti.UnitarilyInvariantSeminorm.opNorm_apply] using hsum
+  have hnorm (T : EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 m) :
+      TauCeti.UnitarilyInvariantSeminorm.opNorm 𝕜 _ _ (T ∘ₗ T.adjoint) = N T ^ 2 := by
+    simpa only [N, LinearMap.adjoint_adjoint, TauCeti.UnitarilyInvariantSeminorm.opNorm_apply,
+      LinearMap.adjoint_toContinuousLinearMap, ContinuousLinearMap.adjoint.norm_map] using
+      TauCeti.UnitarilyInvariantSeminorm.opNorm_apply_adjoint_comp_self T.adjoint
+  have hsum : N (E + G) ^ 2 ≤ N E ^ 2 + N G ^ 2 := by
+    rw [← hnorm]
+    simp only [map_add, LinearMap.add_comp, LinearMap.comp_add, hEG,
+      LinearMap.comp_adjoint_eq_zero_comm.mp hEG, add_zero, zero_add]
+    exact (map_add_le_add _ _ _).trans_eq (congrArg₂ (· + ·) (hnorm E) (hnorm G))
   have hG : N G ≤ N F := by
     simpa only [G, map_neg_eq_map] using N.map_comp_starProjection_le K F
-  have hbound : N (E + G) ≤ √(N E ^ 2 + N F ^ 2) :=
-    hsum.trans (Real.sqrt_le_sqrt (add_le_add le_rfl
-      (pow_le_pow_left₀ (apply_nonneg N _) hG 2)))
-  have hres : N (toEuclideanLin (A - rangeProj (A * Ω) * A)) ≤ √(N E ^ 2 + N F ^ 2) := by
+  have hres : N (toEuclideanLin (A - rangeProj (A * Ω) * A)) ^ 2 ≤
+      N E ^ 2 + N F ^ 2 := by
     rw [toEuclideanLin_sub_rangeProj_mul_eq_of_truncSVD A k Ω R hR]
-    refine (N.map_starProjection_comp_le _ _).trans ?_
-    simpa only [sub_eq_add_neg, E, F, G, K] using hbound
-  have hsq := pow_le_pow_left₀ (apply_nonneg N _) hres 2
-  rw [Real.sq_sqrt (by positivity)] at hsq
-  simpa only [E, F, N, opNorm_toEuclideanLin] using hsq
+    calc
+      _ ≤ N (E + G) ^ 2 := by
+        simpa only [sub_eq_add_neg, E, F, G, K] using
+          pow_le_pow_left₀ (apply_nonneg N _) (N.map_starProjection_comp_le _ _) 2
+      _ ≤ N E ^ 2 + N G ^ 2 := hsum
+      _ ≤ N E ^ 2 + N F ^ 2 :=
+        add_le_add le_rfl (pow_le_pow_left₀ (apply_nonneg N _) hG 2)
+  simpa only [E, F, N, opNorm_toEuclideanLin] using hres
 
 /-- The unsquared deterministic range-finder bound in the spectral norm: if `A_k Ω R = A_k`, then
 `‖A - P A‖ ≤ σ_k + ‖(A - A_k) Ω R‖`, where `A_k = truncSVD A k`,
