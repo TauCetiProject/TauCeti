@@ -21,10 +21,12 @@ import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.UniformSpace.HeineCantor
-import Mathlib.Topology.UnitInterval
+import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
+import TauCeti.Data.Nat.Cast.Order.Field
+import TauCeti.Logic.Equiv.Set
 import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
@@ -116,6 +118,10 @@ negative for `c = 1` but positive for `c = 1 / 8` (see the examples at the end o
 * `TauCeti.stripTwistChain_mem_strip`, `TauCeti.stripTwistChain_apply_snd`,
   `TauCeti.stripTwistChain_add_fst`, `TauCeti.det_fderiv_stripTwistChain`: its factors preserve the
   strip, both boundary lines, the deck translation and area.
+* `TauCeti.exists_pos_forall_fderiv_stripTwistChain_two_mul_apply_fst_pos_and_neg`: there is
+  `K > 0` such that the factors `N_j` have `∂ₓ X > 0` and `∂_y X < 0` on the strip.
+* `TauCeti.strictMono_stripTwistChain`: the factors are then increasing along the lines of the
+  strip.
 * `TauCeti.exists_pos_forall_strictMono_stripTwistChain`: there is `K > 0` such that the factors are
   alternately negative and positive twist maps.
 
@@ -392,13 +398,6 @@ theorem stripTwistChain_orbit_two_mul_self (hK : 0 < K) {z : ℕ → ℝ × ℝ}
     z (2 * K) = φ 1 ((φ 0).symm (z 0)) := by
   rw [stripTwistChain_orbit_two_mul hz K le_rfl, div_self (by exact_mod_cast hK.ne')]
 
-/-- For `j < K`, the times `t_j = j / K` and `t_(j+1) = (j + 1) / K` of the factors `2 j` and
-`2 j + 1` of the twist chain lie in `[0, 1]`. -/
-private theorem div_mem_Icc_and_add_one_div_mem_Icc_of_lt {j : ℕ} (hj : j < K) :
-    (j : ℝ) / K ∈ Icc (0 : ℝ) 1 ∧ ((j : ℝ) + 1) / K ∈ Icc (0 : ℝ) 1 :=
-  ⟨unitInterval.div_mem (by positivity) (by positivity) (by exact_mod_cast hj.le),
-    unitInterval.div_mem (by positivity) (by positivity) (by exact_mod_cast hj)⟩
-
 /-- **The factors of the twist chain preserve each boundary line** `y = 0` and `y = 1` of the strip,
 when every `φ_t`, `t ∈ [0, 1]`, maps each of them onto itself. -/
 theorem stripTwistChain_apply_snd
@@ -406,7 +405,8 @@ theorem stripTwistChain_apply_snd
     {k : ℕ} (hk : k < 2 * K) {y : ℝ} (hy : y ∈ ({0, 1} : Set ℝ)) (x : ℝ) :
     (stripTwistChain φ c K k (x, y)).2 = y := by
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-  · obtain ⟨hs, ht⟩ := div_mem_Icc_and_add_one_div_mem_Icc_of_lt (show j < K by omega)
+  · have hs : (j : ℝ) / K ∈ Icc (0 : ℝ) 1 := Nat.cast_div_mem_Icc (by omega)
+    have ht : ((j : ℝ) + 1) / K ∈ Icc (0 : ℝ) 1 := Nat.cast_add_one_div_mem_Icc (by omega)
     rw [stripTwistChain_two_mul]
     have hp : (φ (j / K)).symm (x, y) ∈ {p : ℝ × ℝ | p.2 = y} := by
       rw [← mem_preimage, Homeomorph.preimage_symm, hline _ hs y hy, mem_ofPred_eq]
@@ -420,7 +420,8 @@ theorem contDiff_stripTwistChain {n : WithTop ℕ∞}
     (hφs : ∀ t ∈ Icc (0 : ℝ) 1, ContDiff ℝ n (φ t).symm) {k : ℕ} (hk : k < 2 * K) :
     ContDiff ℝ n (stripTwistChain φ c K k) := by
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-  · obtain ⟨hs, ht⟩ := div_mem_Icc_and_add_one_div_mem_Icc_of_lt (show j < K by omega)
+  · have hs : (j : ℝ) / K ∈ Icc (0 : ℝ) 1 := Nat.cast_div_mem_Icc (by omega)
+    have ht : ((j : ℝ) + 1) / K ∈ Icc (0 : ℝ) 1 := Nat.cast_add_one_div_mem_Icc (by omega)
     rw [stripTwistChain_two_mul]
     exact (stripShear c).symm.contDiff.comp ((hφ _ ht).comp (hφs _ hs))
   · rw [stripTwistChain_two_mul_add_one]
@@ -439,19 +440,16 @@ section Boundary
 variable (hS : ∀ t ∈ Icc (0 : ℝ) 1, φ t '' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1)
 include hS
 
-/-- The inverse of a map `φ_t`, `t ∈ [0, 1]`, of the path maps the strip into itself. -/
-private theorem symm_mem_strip {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) {p : ℝ × ℝ}
-    (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) : (φ t).symm p ∈ univ ×ˢ Icc (0 : ℝ) 1 := by
-  rwa [← mem_preimage, Homeomorph.preimage_symm, hS t ht]
-
 /-- **The factors of the twist chain preserve the strip** `ℝ × [0, 1]`, when every `φ_t`,
 `t ∈ [0, 1]`, maps the strip onto itself. -/
 theorem stripTwistChain_mem_strip {k : ℕ} (hk : k < 2 * K) {p : ℝ × ℝ}
     (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) : stripTwistChain φ c K k p ∈ univ ×ˢ Icc (0 : ℝ) 1 := by
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-  · obtain ⟨hs, ht⟩ := div_mem_Icc_and_add_one_div_mem_Icc_of_lt (show j < K by omega)
+  · have hs : (j : ℝ) / K ∈ Icc (0 : ℝ) 1 := Nat.cast_div_mem_Icc (by omega)
+    have ht : ((j : ℝ) + 1) / K ∈ Icc (0 : ℝ) 1 := Nat.cast_add_one_div_mem_Icc (by omega)
     rw [stripTwistChain_two_mul]
-    have hq := (hS _ ht).subset (mem_image_of_mem _ (symm_mem_strip hS hs hp))
+    have hq := (hS _ ht).subset
+      (mem_image_of_mem _ (Equiv.symm_apply_mem_of_image_eq (hS _ hs) hp))
     exact ⟨mem_univ _, by simpa [stripShear_symm_apply] using hq.2⟩
   · rw [stripTwistChain_two_mul_add_one]
     exact ⟨mem_univ _, by simpa [stripShear_apply] using hp.2⟩
@@ -463,8 +461,10 @@ theorem stripTwistChain_add_fst
     {k : ℕ} (hk : k < 2 * K) {p : ℝ × ℝ} (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) :
     stripTwistChain φ c K k (p + (1, 0)) = stripTwistChain φ c K k p + (1, 0) := by
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-  · obtain ⟨hs, ht⟩ := div_mem_Icc_and_add_one_div_mem_Icc_of_lt (show j < K by omega)
-    have hq := symm_mem_strip hS hs hp
+  · have hs : (j : ℝ) / K ∈ Icc (0 : ℝ) 1 := Nat.cast_div_mem_Icc (by omega)
+    have ht : ((j : ℝ) + 1) / K ∈ Icc (0 : ℝ) 1 := Nat.cast_add_one_div_mem_Icc (by omega)
+    have hq : (φ (j / K)).symm p ∈ univ ×ˢ Icc (0 : ℝ) 1 :=
+      Equiv.symm_apply_mem_of_image_eq (hS _ hs) hp
     have hsymm : (φ (j / K)).symm (p + (1, 0)) = (φ (j / K)).symm p + (1, 0) := by
       rw [Homeomorph.symm_apply_eq, hadd _ hs _ hq, Homeomorph.apply_symm_apply]
     simp only [stripTwistChain_two_mul, Function.comp_apply, hsymm, hadd _ ht _ hq,
@@ -481,7 +481,8 @@ theorem stripTwistChain_add_fst_of_forall
     (hk : k < 2 * K) (p : ℝ × ℝ) :
     stripTwistChain φ c K k (p + (1, 0)) = stripTwistChain φ c K k p + (1, 0) := by
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-  · obtain ⟨hs, ht⟩ := div_mem_Icc_and_add_one_div_mem_Icc_of_lt (show j < K by omega)
+  · have hs : (j : ℝ) / K ∈ Icc (0 : ℝ) 1 := Nat.cast_div_mem_Icc (by omega)
+    have ht : ((j : ℝ) + 1) / K ∈ Icc (0 : ℝ) 1 := Nat.cast_add_one_div_mem_Icc (by omega)
     -- `φ_(t_j)⁻¹` commutes with the deck translation since `φ_(t_j)` does.
     have hsymm : (φ (j / K)).symm (p + (1, 0)) = (φ (j / K)).symm p + (1, 0) :=
       (show Function.Semiconj (φ (j / K)) (· + (1, 0)) (· + (1, 0)) from hadd _ hs).inverse_left
@@ -489,6 +490,24 @@ theorem stripTwistChain_add_fst_of_forall
     simp only [stripTwistChain_two_mul, Function.comp_apply, hsymm, hadd _ ht, stripShear_symm,
       stripShear_add_fst]
   · simp only [stripTwistChain_two_mul_add_one, stripShear_add_fst]
+
+/-- **The factors of the twist chain are increasing along the lines of the strip**: if the factors
+`N_j`, `j < K`, have `∂ₓ X > 0` on the strip, then the first component of each of the first `2 K`
+factors is strictly increasing in `x` along every line `y = t`, `t ∈ [0, 1]`. -/
+theorem strictMono_stripTwistChain
+    (hpos : ∀ j < K, ∀ q ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      0 < (fderiv ℝ (stripTwistChain φ c K (2 * j)) q (1, 0)).1)
+    {k : ℕ} (hk : k < 2 * K) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+    StrictMono fun x ↦ (stripTwistChain φ c K k (x, t)).1 := by
+  obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
+  · refine strictMono_of_deriv_pos fun x ↦ ?_
+    have hpx := hpos j (by omega) (x, t) ⟨mem_univ _, ht⟩
+    have hd : DifferentiableAt ℝ (stripTwistChain φ c K (2 * j)) (x, t) :=
+      differentiableAt_of_fderiv_ne_zero fun h ↦ hpx.ne' (by rw [h]; simp)
+    rw [(hasDerivAt_fst_slice_left hd).deriv]
+    exact hpx
+  · simp only [stripTwistChain_two_mul_add_one, stripShear_apply]
+    exact fun a b hab ↦ by simpa using hab
 
 /-! ### Area and twist signs of the factors -/
 
@@ -506,10 +525,12 @@ private theorem hasFDerivAt_comp_symm {s t : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (
     HasFDerivAt (φ t ∘ (φ s).symm)
       ((fderiv ℝ (φ t) ((φ s).symm q)).comp
         (((fderiv ℝ (φ s) ((φ s).symm q)).toContinuousLinearEquivOfDetNeZero
-          (hdet s hs _ (symm_mem_strip hS hs hq))).symm : ℝ × ℝ →L[ℝ] ℝ × ℝ)) q :=
+          (hdet s hs _ (Equiv.symm_apply_mem_of_image_eq (hS _ hs) hq))).symm :
+            ℝ × ℝ →L[ℝ] ℝ × ℝ)) q :=
   (differentiableAt_of_det_fderiv_ne_zero
-    (hdet t ht _ (symm_mem_strip hS hs hq))).hasFDerivAt.comp q
-    ((φ s).hasFDerivAt_symm_of_det_fderiv_ne_zero (hdet s hs _ (symm_mem_strip hS hs hq)))
+    (hdet t ht _ (Equiv.symm_apply_mem_of_image_eq (hS _ hs) hq))).hasFDerivAt.comp q
+    ((φ s).hasFDerivAt_symm_of_det_fderiv_ne_zero
+      (hdet s hs _ (Equiv.symm_apply_mem_of_image_eq (hS _ hs) hq)))
 
 omit hdet in
 /-- The factor `N_j = R_c⁻¹ ∘ φ_(t_(j+1)) ∘ φ_(t_j)⁻¹` of the twist chain has Jacobian
@@ -518,8 +539,10 @@ private theorem det_fderiv_stripTwistChain_two_mul
     (hdet : ∀ t ∈ Icc (0 : ℝ) 1, ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (φ t) p).det = 1)
     {j : ℕ} (hj : 2 * j < 2 * K) {q : ℝ × ℝ} (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) :
     (fderiv ℝ (stripTwistChain φ c K (2 * j)) q).det = 1 := by
-  obtain ⟨hs, ht⟩ := div_mem_Icc_and_add_one_div_mem_Icc_of_lt (show j < K by omega)
-  have hp := symm_mem_strip hS hs hq
+  have hs : (j : ℝ) / K ∈ Icc (0 : ℝ) 1 := Nat.cast_div_mem_Icc (by omega)
+  have ht : ((j : ℝ) + 1) / K ∈ Icc (0 : ℝ) 1 := Nat.cast_add_one_div_mem_Icc (by omega)
+  have hp : (φ (j / K)).symm q ∈ univ ×ˢ Icc (0 : ℝ) 1 :=
+    Equiv.symm_apply_mem_of_image_eq (hS _ hs) hq
   rw [stripTwistChain_two_mul, det_fderiv_stripShear_symm_comp,
     (hasFDerivAt_comp_symm hS (fun t ht p hp ↦ by simp [hdet t ht p hp]) hs ht hq).fderiv]
   simp [ContinuousLinearMap.det_comp, hdet _ ht _ hp, hdet _ hs _ hp]
@@ -535,6 +558,41 @@ theorem det_fderiv_stripTwistChain
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
   · exact det_fderiv_stripTwistChain_two_mul hS hdet hk hq
   · rw [stripTwistChain_two_mul_add_one, ContinuousLinearEquiv.fderiv, det_stripShear]
+
+/-- **The derivative signs of the negative twist factors.** Let `t ↦ φ_t` be a path of
+homeomorphisms of the plane, each mapping the strip `ℝ × [0, 1]` onto itself, with nonzero
+Jacobian determinant at the points of the strip, with derivatives `Dφ_t(p)` jointly continuous
+over the unit square and invariant under the deck translation `(x, y) ↦ (x + 1, y)`. Then for every
+twist `c > 0` there is `K > 0` such that at every point of the strip the first component `X` of
+each factor `N_j`, `j < K`, of the twist chain of `φ` has `∂ₓ X > 0` and `∂_y X < 0`. -/
+theorem exists_pos_forall_fderiv_stripTwistChain_two_mul_apply_fst_pos_and_neg
+    (hD : ContinuousOn (fun q : ℝ × ℝ × ℝ ↦ fderiv ℝ (φ q.1) q.2)
+      (Icc 0 1 ×ˢ (Icc 0 1 ×ˢ Icc 0 1)))
+    (hper : ∀ t ∈ Icc (0 : ℝ) 1, ∀ p : ℝ × ℝ, p.2 ∈ Icc (0 : ℝ) 1 →
+      fderiv ℝ (φ t) (p + (1, 0)) = fderiv ℝ (φ t) p)
+    (hc : 0 < c) :
+    ∃ K : ℕ, 0 < K ∧ ∀ j < K, ∀ q ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      0 < (fderiv ℝ (stripTwistChain φ c K (2 * j)) q (1, 0)).1 ∧
+        (fderiv ℝ (stripTwistChain φ c K (2 * j)) q (0, 1)).1 < 0 := by
+  have hunit (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) (p : ℝ × ℝ) (hp : p ∈ Icc (0 : ℝ) 1 ×ˢ Icc 0 1) :
+      IsUnit (fderiv ℝ (φ t) p) := by
+    have hne := hdet t ht p ⟨mem_univ _, hp.2⟩
+    exact ⟨((fderiv ℝ (φ t) p).toContinuousLinearEquivOfDetNeZero hne).toUnit,
+      (fderiv ℝ (φ t) p).coe_toContinuousLinearEquivOfDetNeZero hne⟩
+  obtain ⟨K, hK, htwist⟩ :=
+    exists_pos_forall_lt_fderiv_stripShear_symm_comp_div_apply_fst_pos_and_neg
+      (h := fun t ↦ φ t) hD hunit hper hc
+  refine ⟨K, hK, fun j hj q hq ↦ ?_⟩
+  -- Apply the twist bounds to the increment `φ_(t_(j+1)) ∘ φ_(t_j)⁻¹` at `φ_(t_j)⁻¹ q`.
+  have hs : (j : ℝ) / K ∈ Icc (0 : ℝ) 1 := Nat.cast_div_mem_Icc hj.le
+  have ht : ((j : ℝ) + 1) / K ∈ Icc (0 : ℝ) 1 := Nat.cast_add_one_div_mem_Icc hj
+  have hH := (hasFDerivAt_comp_symm hS hdet hs ht hq).differentiableAt
+  have hp : (φ (j / K)).symm q ∈ univ ×ˢ Icc (0 : ℝ) 1 :=
+    Equiv.symm_apply_mem_of_image_eq (hS _ hs) hq
+  have := htwist j hj _ hp.2 _ (by rwa [Homeomorph.apply_symm_apply])
+    (Eventually.of_forall fun y ↦ by simp)
+  rw [Homeomorph.apply_symm_apply] at this
+  rwa [stripTwistChain_two_mul]
 
 /-- **The twist chain alternates negative and positive twist maps.** Let `t ↦ φ_t` be a path of
 homeomorphisms of the plane, each mapping the strip `ℝ × [0, 1]` onto itself, with nonzero
@@ -554,40 +612,16 @@ theorem exists_pos_forall_strictMono_stripTwistChain
       (∀ t ∈ Icc (0 : ℝ) 1, StrictMono fun x ↦ (stripTwistChain φ c K k (x, t)).1) ∧
       (Even k → ∀ x, StrictAntiOn (fun t ↦ (stripTwistChain φ c K k (x, t)).1) (Icc 0 1)) ∧
       (Odd k → ∀ x, StrictMonoOn (fun t ↦ (stripTwistChain φ c K k (x, t)).1) (Icc 0 1)) := by
-  have hunit (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) (p : ℝ × ℝ) (hp : p ∈ Icc (0 : ℝ) 1 ×ˢ Icc 0 1) :
-      IsUnit (fderiv ℝ (φ t) p) := by
-    have hne := hdet t ht p ⟨mem_univ _, hp.2⟩
-    exact ⟨((fderiv ℝ (φ t) p).toContinuousLinearEquivOfDetNeZero hne).toUnit,
-      (fderiv ℝ (φ t) p).coe_toContinuousLinearEquivOfDetNeZero hne⟩
-  obtain ⟨K, hK, htwist⟩ :=
-    exists_pos_forall_lt_fderiv_stripShear_symm_comp_div_apply_fst_pos_and_neg
-      (h := fun t ↦ φ t) hD hunit hper hc
-  refine ⟨K, hK, fun k hk ↦ ?_⟩
+  obtain ⟨K, hK, hsign⟩ :=
+    exists_pos_forall_fderiv_stripTwistChain_two_mul_apply_fst_pos_and_neg hS hdet hD hper hc
+  refine ⟨K, hK, fun k hk ↦ ⟨fun t ht ↦
+    strictMono_stripTwistChain (fun j hj q hq ↦ (hsign j hj q hq).1) hk ht, ?_⟩⟩
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-  · -- At every point `q` of the strip, `N_j` is differentiable with the twist signs: apply the
-    -- twist bounds to the increment `φ_(t_(j+1)) ∘ φ_(t_j)⁻¹` at `φ_(t_j)⁻¹ q`.
-    have hsign (q : ℝ × ℝ) (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) :
-        DifferentiableAt ℝ (stripTwistChain φ c K (2 * j)) q ∧
-          0 < (fderiv ℝ (stripTwistChain φ c K (2 * j)) q (1, 0)).1 ∧
-          (fderiv ℝ (stripTwistChain φ c K (2 * j)) q (0, 1)).1 < 0 := by
-      obtain ⟨hs, ht⟩ := div_mem_Icc_and_add_one_div_mem_Icc_of_lt (show j < K by omega)
-      have hH := (hasFDerivAt_comp_symm hS hdet hs ht hq).differentiableAt
-      have hp := symm_mem_strip hS hs hq
-      have := htwist j (by omega) _ hp.2 _ (by rwa [Homeomorph.apply_symm_apply])
-        (Eventually.of_forall fun y ↦ by simp)
-      rw [Homeomorph.apply_symm_apply] at this
-      rw [stripTwistChain_two_mul]
-      exact ⟨(stripShear c).symm.differentiableAt.comp q hH, this⟩
-    refine ⟨fun t ht ↦ strictMono_of_deriv_pos fun x ↦ ?_,
-      fun _ x ↦ strictAntiOn_fst_slice_of_neg ordConnected_Icc fun t ht ↦
-        (hsign (x, t) ⟨mem_univ _, ht⟩).2.2,
+  · exact ⟨fun _ x ↦ strictAntiOn_fst_slice_of_neg ordConnected_Icc fun t ht ↦
+        (hsign j (by omega) (x, t) ⟨mem_univ _, ht⟩).2,
       fun h ↦ absurd h (Nat.not_odd_iff_even.2 (even_two_mul j))⟩
-    obtain ⟨hd, hpos, -⟩ := hsign (x, t) ⟨mem_univ _, ht⟩
-    rw [(hasDerivAt_fst_slice_left hd).deriv]
-    exact hpos
   · simp only [stripTwistChain_two_mul_add_one, stripShear_apply]
-    refine ⟨fun t _ x y hxy ↦ by simpa using hxy,
-      fun h ↦ absurd h (Nat.not_even_iff_odd.2 (odd_two_mul_add_one j)),
+    exact ⟨fun h ↦ absurd h (Nat.not_even_iff_odd.2 (odd_two_mul_add_one j)),
       fun _ x s _ t _ hst ↦ by simpa using mul_lt_mul_of_pos_left hst hc⟩
 
 end Derivative

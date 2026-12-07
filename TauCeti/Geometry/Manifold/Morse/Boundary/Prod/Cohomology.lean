@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Prod
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology
 import TauCeti.Geometry.Manifold.Morse.Boundary.OneDimensional
 
 /-!

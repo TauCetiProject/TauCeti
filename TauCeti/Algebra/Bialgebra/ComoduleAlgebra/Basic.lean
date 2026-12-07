@@ -31,6 +31,8 @@ on the ambient group by right translation, the analogous constructions are the c
 ## Main definitions
 
 * `TauCeti.ComoduleAlgebra`: a right comodule algebra over a bialgebra.
+* `TauCeti.ComoduleAlgebra.toComoduleEquiv`: comodule algebra structures as the coactions
+  satisfying the comodule algebra laws.
 * `TauCeti.ComoduleAlgebra.coactAlgHom`: the coaction as an algebra homomorphism.
 * `TauCeti.ComoduleAlgebra.coinvariants`: the subalgebra of coinvariants.
 * `TauCeti.ComoduleAlgebra.mulLeftHom`: left multiplication by a coinvariant element as a comodule
@@ -102,6 +104,40 @@ Its underlying comodule reduces to `Comodule.trivial`; use
 @[instance_reducible]
 def ComoduleAlgebra.trivial : ComoduleAlgebra R H A :=
   Comodule.isRightComoduleAlgebra_trivial.toComoduleAlgebra
+
+/-- Two comodule algebra structures are equal when their underlying comodules are equal: the
+multiplicativity and unit laws are propositions. -/
+@[ext]
+theorem ComoduleAlgebra.ext {c₁ c₂ : ComoduleAlgebra R H A}
+    (h : c₁.toComodule = c₂.toComodule) : c₁ = c₂ := by
+  cases c₁
+  cases c₂
+  cases h
+  rfl
+
+variable (R H A) in
+/-- Comodule algebra structures on `A` are the coactions satisfying the comodule algebra laws. -/
+def ComoduleAlgebra.toComoduleEquiv :
+    ComoduleAlgebra R H A ≃ {ρ : Comodule R H A // IsRightComoduleAlgebra ρ} where
+  toFun c := ⟨c.toComodule, c.isRightComoduleAlgebra⟩
+  invFun ρ := ρ.property.toComoduleAlgebra
+  left_inv c := ComoduleAlgebra.ext
+    (IsRightComoduleAlgebra.toComoduleAlgebra_toComodule c.isRightComoduleAlgebra)
+  right_inv ρ := Subtype.ext (IsRightComoduleAlgebra.toComoduleAlgebra_toComodule ρ.property)
+
+/-- The coaction attached to a comodule algebra is its underlying comodule. -/
+@[simp]
+theorem ComoduleAlgebra.coe_toComoduleEquiv_apply (c : ComoduleAlgebra R H A) :
+    (ComoduleAlgebra.toComoduleEquiv R H A c : Comodule R H A) = c.toComodule :=
+  (rfl)
+
+/-- The comodule algebra attached to a coaction satisfying the laws is
+`IsRightComoduleAlgebra.toComoduleAlgebra`. -/
+@[simp]
+theorem ComoduleAlgebra.toComoduleEquiv_symm_apply
+    (ρ : {ρ : Comodule R H A // IsRightComoduleAlgebra ρ}) :
+    (ComoduleAlgebra.toComoduleEquiv R H A).symm ρ = ρ.property.toComoduleAlgebra :=
+  (rfl)
 
 end
 

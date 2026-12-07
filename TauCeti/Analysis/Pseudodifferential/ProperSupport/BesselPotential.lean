@@ -36,6 +36,17 @@ Bessel-potential scale `H^{s,p}`, in the sense of `Distribution.IsLocallyMemSobo
   (`TauCeti.Symbol.IsEllipticAbove.isLocallyMemSobolevAt_of_quantizeDistribution`) and every
   elliptic classical symbol
   (`TauCeti.ClassicalSymbol.IsElliptic.isLocallyMemSobolevAt_of_quantizeDistribution`) qualifies.
+* **Systems.** Both statements hold for symbols with values in `V →L[ℂ] W`, for finite-dimensional
+  complex inner product spaces `V` and `W`, acting on `V`-valued distributions, which are `H^{s,p}`
+  near `x` when each of their components `ℓ ∘ T` is. In a local frame, an operator between vector
+  bundles has such a symbol. The local mapping
+  (`TauCeti.Symbol.isLocallyMemSobolevAt_mapCLM_quantizeDistribution`) holds entry by entry. The
+  local elliptic regularity
+  (`Distribution.isLocallyMemSobolevAt_mapCLM_of_quantizeDistribution`, with the corollaries
+  `TauCeti.Symbol.IsEllipticAbove.isLocallyMemSobolevAt_mapCLM_of_quantizeDistribution` and
+  `TauCeti.ClassicalSymbol.IsElliptic.isLocallyMemSobolevAt_mapCLM_of_quantizeDistribution`) does
+  not, since a component of `Op(a) T` involves every component of `T`; the scalar statement is its
+  case `V = W = ℂ`.
 
 For `p = 2` these are the statements on the Sobolev scale `H^s`
 (`TauCeti.Symbol.isLocallySobolevAt_quantizeDistribution`,
@@ -49,11 +60,12 @@ Both directions reduce to tempered distributions as on the other scales. For a t
 and a cutoff `χ` equal to one on the closed `R`-neighbourhood of its support,
 `Op(ψ a) (χ T) = ψ Op(a) T` (`TauCeti.Symbol.quantizeTempered_cutoffTempered`), and `ψ a` has
 compact spatial support. The mapping then follows from the `H^{s,p}` mapping of such symbols on
-tempered distributions (`TemperedDistribution.MemSobolev.quantizeTempered`), and the regularity
-from interior regularity on tempered distributions
-(`TauCeti.Symbol.memSobolev_smulLeftCLM_of_memSobolev_quantizeTempered`), applied to `χ T`, which
-lies in some `H^{r,p}` since every compactly supported distribution has finite order
-(`Distribution.exists_memSobolev_cutoffTempered_of_one_lt`).
+tempered distributions (`TemperedDistribution.MemSobolev.quantizeTempered`). The regularity follows
+as on the Besov scale (`TauCeti.Analysis.Pseudodifferential.ProperSupport.Besov`): some
+`u ∈ H^r(ℝⁿ; V)` has the cut-off components of `T` as coordinates, and interior regularity of
+systems on `H^{s,p}`
+(`TauCeti.Symbol.memSobolev_smulLeftCLM_of_memSobolev_quantizeSobolev_of_one_lt`) applies to it.
+The order `r` plays no role, since the remainder of the local parametrix is smoothing.
 
 ## References
 
@@ -96,10 +108,56 @@ theorem memSobolev_cutoffTempered_quantizeDistribution_of_forall_isLocallyMemSob
   simpa using (memSobolev_cutoffTempered_of_forall_isLocallyMemSobolevAt
     fun y hy ↦ hχU hy).quantizeTempered (hc.hasBesselPotentialSpaceExtension hp hp_top) hp_top
 
+/-! ### Systems -/
+
+section Vector
+
+variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+  [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+
+/-- **Local elliptic regularity of properly supported systems on `H^{s,p}`.** Let `1 < p < ∞`, let
+`a` be a symbol of order `m` with values in `V →L[ℂ] W`, for finite-dimensional complex inner
+product spaces `V` and `W`, whose quantization has kernel supported within distance `R` of the
+diagonal, and let `a` have a formal left parametrix `b`, `1 ∼ ∑ₖ sharpTerm b a k`. If every
+component `ℓ ∘ Op(a) T` of `Op(a) T` is `H^{s,p}` near `x`, for a `V`-valued distribution `T`, then
+every component `ℓ ∘ T` of `T` is `H^{s + m,p}` near `x`. -/
+theorem isLocallyMemSobolevAt_mapCLM_of_quantizeDistribution {a : Symbol n V W m}
+    (ha : a.HasNearDiagonalKernel R) {b : Symbol n W V (-m)}
+    (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
+      (inclusion (by simp) (const (.id ℂ V))) (b.sharpTerm a))
+    (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)}
+    {x : CoordinateSpace n} {s : ℝ}
+    (h : ∀ ℓ : W →L[ℂ] ℂ, (mapCLM (ℓ.restrictScalars ℝ)
+      (quantizeDistribution ha T)).IsLocallyMemSobolevAt s p x)
+    (ℓ : V →L[ℂ] ℂ) :
+    (mapCLM (ℓ.restrictScalars ℝ) T).IsLocallyMemSobolevAt (s + m) p x := by
+  set bV := Module.finBasis ℂ V
+  set bW := Module.finBasis ℂ W
+  -- Interior regularity on `H^{s,p}` places `φ₀ (c_j ∘ T)` in `H^{s + m,p}`.
+  obtain ⟨φ₀, hφ₀x, hφ₀⟩ :=
+    exists_eventually_eq_one_and_forall_cutoffTempered_of_quantizeDistribution bV bW ha
+      (P := (·.MemSobolev s p)) (Q := (·.MemSobolev (s + m) p)) Filter.univ_mem
+      (fun k ↦ (isLocallyMemSobolevAt_iff.1 (h (bW.coord k).toContinuousLinearMap)).imp
+        fun _ ⟨hU', _, hU's⟩ ↦ ⟨hU', hU's⟩)
+      fun ψ _ _ _ hφSc hpa _ u hv _ ↦
+        (memSobolev_smulLeftCLM_of_memSobolev_quantizeSobolev_of_one_lt hab hφSc
+          (hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a) hpa hp hp_top u
+          ((memSobolev_iff_forall_postcomp_coord bW).2 hv)).postcomp _
+  have hj (j : Fin (Module.finrank ℂ V)) :
+      (mapCLM ((bV.coord j).toContinuousLinearMap.restrictScalars ℝ) T).IsLocallyMemSobolevAt
+        (s + m) p x :=
+    (isLocallyMemSobolevAt_iff_exists_memSobolev_cutoffTempered hp hp_top).2
+      ⟨φ₀, by simp [hφ₀x.self_of_nhds], hφ₀ j⟩
+  rw [mapCLM_eq_sum_basis bV]
+  exact IsLocallyMemSobolevAt.sum (mem_univ x) fun j _ ↦ (hj j).smul _
+
+end Vector
+
 /-- **Local elliptic regularity of properly supported operators on `H^{s,p}`.** Let `Op(a)` have
 order `m` and kernel supported within distance `R` of the diagonal, let `a` have a formal left
 parametrix `b`, `1 ∼ ∑ₖ sharpTerm b a k`, and let `1 < p < ∞`. If `Op(a) T` is `H^{s,p}` near `x`
-for a distribution `T`, then `T` is `H^{s + m,p}` near `x`. -/
+for a distribution `T`, then `T` is `H^{s + m,p}` near `x`. This is the scalar case of
+`Distribution.isLocallyMemSobolevAt_mapCLM_of_quantizeDistribution`. -/
 theorem IsLocallyMemSobolevAt.of_quantizeDistribution (ha : a.HasNearDiagonalKernel R)
     {b : Symbol n ℂ ℂ (-m)}
     (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
@@ -107,16 +165,10 @@ theorem IsLocallyMemSobolevAt.of_quantizeDistribution (ha : a.HasNearDiagonalKer
     (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) {x : CoordinateSpace n} {s : ℝ}
     (h : (quantizeDistribution ha T).IsLocallyMemSobolevAt s p x) :
     T.IsLocallyMemSobolevAt (s + m) p x := by
-  obtain ⟨U, hU, -, hUs⟩ := isLocallyMemSobolevAt_iff.1 h
-  obtain ⟨φ₀, ψ, χ, φS, hφ₀x, hψU, hφS, hca, hT⟩ := ha.exists_cutoffs_of_mem_nhds hU
-  obtain ⟨hcT, hφ₀T⟩ := hT T
-  -- `χ T` lies in some `H^{r,p}`, and `Op(ψ a) (χ T) = ψ Op(a) T ∈ H^{s,p}`.
-  obtain ⟨r, hr⟩ := exists_memSobolev_cutoffTempered_of_one_lt hp hp_top T χ
-  have hc := hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a
-  have hreg := memSobolev_smulLeftCLM_of_memSobolev_quantizeTempered hab hφS hc hca hp hp_top hr
-    (hcT ▸ hUs ψ hψU)
-  exact (isLocallyMemSobolevAt_iff_exists_memSobolev_cutoffTempered hp hp_top).2
-    ⟨φ₀, by simp [hφ₀x.self_of_nhds], hφ₀T ▸ hreg⟩
+  -- The components `ℓ ∘ S` of a complex distribution `S` are the multiples `ℓ 1 • S`.
+  have h' := isLocallyMemSobolevAt_mapCLM_of_quantizeDistribution ha hab hp hp_top
+    (fun ℓ ↦ by rw [mapCLM_restrictScalars_eq_smul]; exact h.smul _) (.id ℂ ℂ)
+  rwa [mapCLM_restrictScalars_eq_smul, ContinuousLinearMap.id_apply, one_smul] at h'
 
 end Distribution
 
@@ -187,5 +239,57 @@ theorem ClassicalSymbol.IsElliptic.isLocallyMemSobolevAt_of_quantizeDistribution
     T.IsLocallyMemSobolevAt (s + m) p x :=
   let ⟨_, hab⟩ := hell.exists_isAsymptoticSum_sharpTerm_left
   h.of_quantizeDistribution ha hab hp hp_top
+
+section Vector
+
+variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+  [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)}
+
+/-- **Properly supported systems shift local `H^{s,p}` regularity at each point.** Let `1 < p < ∞`
+and let `a` be a symbol of order `m` with values in `V →L[ℂ] W`, for finite-dimensional complex
+inner product spaces `V` and `W`, whose quantization has kernel supported within distance `R` of
+the diagonal. If every component `ℓ ∘ T` of a `V`-valued distribution `T` is `H^{s,p}` near `x`,
+then every component `ℓ ∘ Op(a) T` of `Op(a) T` is `H^{s - m,p}` near `x`. -/
+theorem Symbol.isLocallyMemSobolevAt_mapCLM_quantizeDistribution {a : Symbol n V W m}
+    (ha : a.HasNearDiagonalKernel R) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    (h : ∀ ℓ : V →L[ℂ] ℂ, (Distribution.mapCLM (ℓ.restrictScalars ℝ) T).IsLocallyMemSobolevAt s p x)
+    (ℓ : W →L[ℂ] ℂ) :
+    (Distribution.mapCLM (ℓ.restrictScalars ℝ)
+      (quantizeDistribution ha T)).IsLocallyMemSobolevAt (s - m) p x := by
+  -- Each component of `Op(a) T` is a sum of scalar operators applied to components of `T`.
+  rw [mapCLM_quantizeDistribution_eq_sum ha (Module.finBasis ℂ V) ℓ]
+  exact Distribution.IsLocallyMemSobolevAt.sum (mem_univ x) fun j _ ↦
+    isLocallyMemSobolevAt_quantizeDistribution _ hp hp_top (h _)
+
+/-- **Local `H^{s,p}` regularity for systems elliptic above a radius.** If the matrix-valued symbol
+`a` is elliptic above some radius, `Op(a)` has kernel supported within distance `R` of the diagonal
+and `1 < p < ∞`, then for a `V`-valued distribution `T` whose components `ℓ ∘ Op(a) T` are all
+`H^{s,p}` near `x`, every component `ℓ ∘ T` is `H^{s + m,p}` near `x`. -/
+theorem Symbol.IsEllipticAbove.isLocallyMemSobolevAt_mapCLM_of_quantizeDistribution
+    {a : Symbol n V W m} {R' : ℝ} (hell : a.IsEllipticAbove R') (ha : a.HasNearDiagonalKernel R)
+    (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    (h : ∀ ℓ : W →L[ℂ] ℂ, (Distribution.mapCLM (ℓ.restrictScalars ℝ)
+      (quantizeDistribution ha T)).IsLocallyMemSobolevAt s p x)
+    (ℓ : V →L[ℂ] ℂ) :
+    (Distribution.mapCLM (ℓ.restrictScalars ℝ) T).IsLocallyMemSobolevAt (s + m) p x :=
+  let ⟨_, hab, _⟩ := hell.exists_isAsymptoticSum_sharpTerm
+  Distribution.isLocallyMemSobolevAt_mapCLM_of_quantizeDistribution ha hab hp hp_top h ℓ
+
+/-- **Local `H^{s,p}` regularity for elliptic classical systems.** If the matrix-valued classical
+symbol `a` is elliptic, `Op(a)` has kernel supported within distance `R` of the diagonal and
+`1 < p < ∞`, then for a `V`-valued distribution `T` whose components `ℓ ∘ Op(a) T` are all
+`H^{s,p}` near `x`, every component `ℓ ∘ T` is `H^{s + m,p}` near `x`. -/
+theorem ClassicalSymbol.IsElliptic.isLocallyMemSobolevAt_mapCLM_of_quantizeDistribution
+    {a : ClassicalSymbol n V W m} (hell : a.IsElliptic) (ha : a.toSymbol.HasNearDiagonalKernel R)
+    (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    (h : ∀ ℓ : W →L[ℂ] ℂ, (Distribution.mapCLM (ℓ.restrictScalars ℝ)
+      (Symbol.quantizeDistribution ha T)).IsLocallyMemSobolevAt s p x)
+    (ℓ : V →L[ℂ] ℂ) :
+    (Distribution.mapCLM (ℓ.restrictScalars ℝ) T).IsLocallyMemSobolevAt (s + m) p x :=
+  let ⟨_, hab⟩ := hell.exists_isAsymptoticSum_sharpTerm_left
+  Distribution.isLocallyMemSobolevAt_mapCLM_of_quantizeDistribution ha hab hp hp_top h ℓ
+
+end Vector
 
 end TauCeti

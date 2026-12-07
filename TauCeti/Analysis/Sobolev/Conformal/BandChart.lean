@@ -32,7 +32,9 @@ of the PSS planes and the end charts of the pair of pants are conformal band cha
   equivalence `TauCeti.ConformalBandChart.lpEquiv` from `L²` of the strip `ℝ × [0, 1]` onto `L²(U)`,
   with inverse `g ↦ r · (g ∘ φ)`. Since the `L²` norm of `D ξ` for a first-order operator
   `D = ∂s + J ∂t + C` is conformally invariant, this is the change of variables for the values of
-  first-order operators.
+  first-order operators. It carries the part of the strip beyond a height `a` to the part of `U`
+  whose first band coordinate is at least `a`
+  (`TauCeti.ConformalBandChart.lpEquiv_indicatorMultiplication`).
 * **Transfer of sections.** For a cutoff `β` on the plane, a test section `ξ` of the cylinder
   becomes the section `β · (ξ ∘ ψ)` of `U`, set to `0` at the center
   (`TauCeti.ConformalBandChart.transferSection`). By the chain rule its conformal jet
@@ -45,7 +47,9 @@ of the PSS planes and the end charts of the pair of pants are conformal band cha
   (`TauCeti.ConformalBandChart.transferCoeff_apply_eq_smul_add`), so where `β` is `1` to first
   order it is the one for the cutoff `1` (`TauCeti.ConformalBandChart.transferCoeff_eq_of_eq_one`).
   Its norm is at most `r √ρ |β| + r ‖dβ‖ + 2 |β|`
-  (`TauCeti.ConformalBandChart.norm_transferCoeff_le`).
+  (`TauCeti.ConformalBandChart.norm_transferCoeff_le`), and where `r √ρ ≥ 1` the coefficient for
+  the cutoff `1` loses at most a factor `2`
+  (`TauCeti.ConformalBandChart.norm_le_two_mul_norm_transferCoeff_one`).
 * **Transfer of `W^{1,2}`.** If the band coordinates read smooth sections of the cylinder as
   smooth maps away from the center, the transfer of a test section of the cylinder is a test
   section of `U` (`TauCeti.ConformalBandChart.transferSection_mem_testSection`). For an essentially
@@ -383,6 +387,35 @@ theorem lpEquiv_ae_eq_smul {β : ℝ × ℝ → ℝ} (g : Lp W 2 (volume.restric
     with z h₁ h₂ h₃ hz
   rw [h₁, h₂, h₃, Φ.chart_bandCoord hz, smul_comm, inv_smul_smul₀ (Φ.scale_pos _).ne']
 
+/-- Cutting a strip function off to the part beyond the height `a` and reading it along the chart
+is cutting its reading along the chart off to the part of `U` beyond the height `a`. -/
+theorem lpEquiv_indicatorMultiplication (a : ℝ) (f : Lp W 2 StripSobolev.stripMeasure) :
+    Φ.lpEquiv (Lp.indicatorMultiplication ℝ 2
+        (measurableSet_le measurable_const measurable_fst : MeasurableSet {z : ℝ × ℝ | a ≤ z.1})
+        f) =
+      Lp.indicatorMultiplication ℝ 2 (Φ.measurableSet_le_fst_bandCoord a) (Φ.lpEquiv f) := by
+  have hpull := Φ.lpEquiv_ae_eq_smul (β := {z : ℝ × ℝ | a ≤ (Φ.bandCoord z).1}.indicator 1)
+    (Φ.lpEquiv f) (by
+      rw [LinearIsometryEquiv.symm_apply_apply]
+      filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := ℝ)
+        (measurableSet_le measurable_const measurable_fst : MeasurableSet {z : ℝ × ℝ | a ≤ z.1})
+        f] with ζ hζ
+      rw [hζ]
+      by_cases hζa : a ≤ ζ.1
+      · rw [indicator_of_mem (show ζ ∈ {z : ℝ × ℝ | a ≤ z.1} from hζa),
+          indicator_of_mem (show Φ.chart ζ ∈ {z : ℝ × ℝ | a ≤ (Φ.bandCoord z).1} by
+            simpa [fst_bandCoord_chart] using hζa), Pi.one_apply, one_smul]
+      · rw [indicator_of_notMem (show ζ ∉ {z : ℝ × ℝ | a ≤ z.1} from hζa),
+          indicator_of_notMem (show Φ.chart ζ ∉ {z : ℝ × ℝ | a ≤ (Φ.bandCoord z).1} by
+            simpa [fst_bandCoord_chart] using hζa), zero_smul])
+  refine Lp.ext ?_
+  filter_upwards [hpull, Lp.indicatorMultiplication_ae (𝕜 := ℝ)
+    (Φ.measurableSet_le_fst_bandCoord a) (Φ.lpEquiv f)] with z h₁ h₂
+  rw [h₁, h₂]
+  by_cases hz : z ∈ {z : ℝ × ℝ | a ≤ (Φ.bandCoord z).1}
+  · rw [indicator_of_mem hz, indicator_of_mem hz, Pi.one_apply, one_smul]
+  · rw [indicator_of_notMem hz, indicator_of_notMem hz, zero_smul]
+
 end Lp
 
 /-! ### Jets read along the chart -/
@@ -554,6 +587,50 @@ theorem norm_transferCoeff_le (ρ β : ℝ × ℝ → ℝ) (ζ : ℝ × ℝ) :
       (hcomb _ _ _ _ _ _ (hd (1, 0) (by simp [Prod.norm_def])) hβa hβb h₁ h₂ h₃))
   · exact (norm_add_le _ _).trans ((add_le_add (norm_add_le _ _) le_rfl).trans
       (hcomb _ _ _ _ _ _ (hd (0, 1) (by simp [Prod.norm_def])) hβb hβa h₁ h₂ h₃))
+
+/-- **The jet coefficient of the transfer with the cutoff `1` is bounded below**: where
+`r √ρ(w) ≥ 1` at `w = φ(ζ)`, with conformal scale `r`, it loses at most a factor `2`. The value
+component is multiplied by `r √ρ(w)`, and the two derivative components are rotated by the unit
+tangent `(a, b) / r` of the chart, which the inverse rotation undoes up to a factor `2` in the sup
+norm. -/
+theorem norm_le_two_mul_norm_transferCoeff_one {ρ : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ}
+    (hρ : 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ))) (v : V × V × V) :
+    ‖v‖ ≤ 2 * ‖Φ.transferCoeff ρ (fun _ ↦ 1) ζ v‖ := by
+  set r := Φ.scale ζ with hr_def
+  set a := (fderiv ℝ Φ.chart ζ (1, 0)).1 with ha_def
+  set b := (fderiv ℝ Φ.chart ζ (1, 0)).2 with hb_def
+  set c := Φ.transferCoeff ρ (fun _ ↦ 1) ζ v with hc_def
+  have hr : 0 < r := Φ.scale_pos ζ
+  have hab : (a / r) ^ 2 + (b / r) ^ 2 = 1 := by
+    rw [div_pow, div_pow, ← add_div, hr_def, Φ.sq_scale]
+    exact div_self (by rw [← Φ.sq_scale]; positivity)
+  have ha : |a / r| ≤ 1 := (sq_le_one_iff_abs_le_one _).1 (by nlinarith [sq_nonneg (b / r)])
+  have hb : |b / r| ≤ 1 := (sq_le_one_iff_abs_le_one _).1 (by nlinarith [sq_nonneg (a / r)])
+  have hc : c = ((r * √(ρ (Φ.chart ζ))) • v.1,
+      (a / r) • v.2.1 - (b / r) • v.2.2, (b / r) • v.2.1 + (a / r) • v.2.2) := by
+    simp only [hc_def, transferCoeff_apply, fderiv_const_apply, zero_apply,
+      mul_zero, zero_smul, zero_add, mul_one, one_mul, ← hr_def, ← ha_def, ← hb_def]
+  have hc1 : ‖c.1‖ ≤ ‖c‖ := norm_fst_le c
+  have hc2 : ‖c.2.1‖ ≤ ‖c‖ := (norm_fst_le c.2).trans (norm_snd_le c)
+  have hc3 : ‖c.2.2‖ ≤ ‖c‖ := (norm_snd_le c.2).trans (norm_snd_le c)
+  -- The inverse rotation recovers the derivative components.
+  have hy : v.2.1 = (a / r) • c.2.1 + (b / r) • c.2.2 := by
+    rw [hc]
+    calc v.2.1 = ((a / r) ^ 2 + (b / r) ^ 2) • v.2.1 := by rw [hab, one_smul]
+      _ = _ := by module
+  have hz : v.2.2 = -(b / r) • c.2.1 + (a / r) • c.2.2 := by
+    rw [hc]
+    calc v.2.2 = ((a / r) ^ 2 + (b / r) ^ 2) • v.2.2 := by rw [hab, one_smul]
+      _ = _ := by module
+  have hrot (u w : ℝ) (hu : |u| ≤ 1) (hw : |w| ≤ 1) : ‖u • c.2.1 + w • c.2.2‖ ≤ 2 * ‖c‖ := by
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+    nlinarith [abs_nonneg u, abs_nonneg w, norm_nonneg c.2.1, norm_nonneg c.2.2]
+  refine norm_prod_le_iff.2 ⟨?_, norm_prod_le_iff.2 ⟨hy ▸ hrot _ _ ha hb,
+    hz ▸ hrot _ _ (by rwa [abs_neg]) ha⟩⟩
+  have h1 : ‖c.1‖ = r * √(ρ (Φ.chart ζ)) * ‖v.1‖ := by
+    rw [hc, norm_smul, Real.norm_eq_abs, abs_of_pos (by linarith)]
+  nlinarith [norm_nonneg v.1, norm_nonneg c]
 
 /-- The jet coefficient of the transfer along a conformal band chart is continuous, for a `C¹`
 cutoff `β` such that `√ρ β` read in the chart is continuous. -/
