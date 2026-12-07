@@ -115,9 +115,9 @@ theorem exists_leftInverse_pi_baseChange_iff_baseChange_pi {κ : Type*} [Finite 
   have := Fintype.ofFinite κ
   let e := TensorProduct.piRight R A A N
   have hcomp : (e : A ⊗[R] ((i : κ) → N i) → ((i : κ) → A ⊗[R] N i)) ∘
-      ((LinearMap.pi f).baseChange A) = (LinearMap.pi fun i ↦ (f i).baseChange A) := by
-    rw [TensorProduct.pi_baseChange_eq_pi_lTensor, LinearMap.baseChange_eq_lTensor]
-    exact TensorProduct.piRight_comp_lTensor_pi (N := A) A f
+      ((LinearMap.pi f).baseChange A) = (LinearMap.pi fun i ↦ (f i).baseChange A) :=
+    -- `LinearMap.baseChange_eq_lTensor` holds by `rfl`, so `.baseChange A` equals `.lTensor A`.
+    TensorProduct.piRight_comp_lTensor_pi (N := A) A f
   constructor
   · rintro ⟨Ψ, hΨ⟩
     exact ⟨Ψ ∘ₗ e.toLinearMap, fun x ↦ by simpa [← hcomp] using hΨ x⟩
@@ -162,7 +162,7 @@ theorem exists_leftInverse_pi_baseChange_iff_injective {κ : Type*} [Finite κ]
   refine ⟨fun ⟨_, hΨ⟩ ↦ hΨ.injective, fun hf ↦ ?_⟩
   rw [exists_leftInverse_pi_baseChange_iff_baseChange_pi,
     exists_leftInverse_baseChange_iff_injective K, LinearMap.baseChange_eq_lTensor]
-  rw [TensorProduct.pi_baseChange_eq_pi_lTensor] at hf
+  -- `LinearMap.baseChange_eq_lTensor` holds by `rfl`, so `.baseChange A` equals `.lTensor A`.
   exact (TensorProduct.pi_lTensor_injective_iff (N := A) f).mp hf
 
 /-- Flat base change of an injective `R`-linear map admits an `A`-linear left inverse when `A`

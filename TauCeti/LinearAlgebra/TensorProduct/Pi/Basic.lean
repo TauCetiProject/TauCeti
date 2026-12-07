@@ -159,15 +159,6 @@ theorem piRightHom_apply_eq_lTensor_proj (S : Type*) [CommSemiring S] [Algebra R
   simpa only [LinearMap.pi_proj, LinearMap.lTensor_id, LinearMap.id_apply] using
     congrFun (piRightHom_lTensor_pi S (fun j ↦ LinearMap.proj (R := R) (φ := M) j) x) i
 
-/-- As functions `A ⊗[R] N' → ∀ i, A ⊗[R] M i`, `LinearMap.pi fun i ↦ (f i).baseChange A` agrees
-with `LinearMap.pi fun i ↦ (f i).lTensor A`. -/
-theorem pi_baseChange_eq_pi_lTensor (A : Type*) [Semiring A] [Algebra R A]
-    (f : ∀ i, N' →ₗ[R] M i) :
-    (LinearMap.pi fun i ↦ (f i).baseChange A : A ⊗[R] N' → ∀ i, A ⊗[R] M i) =
-      LinearMap.pi fun i ↦ (f i).lTensor A :=
-  funext fun x ↦ funext fun i ↦ by
-    simp only [LinearMap.pi_apply, LinearMap.baseChange_eq_lTensor]
-
 /-- Composing `TensorProduct.piRight R S N M` with `(LinearMap.pi f).lTensor N` yields
 `LinearMap.pi fun i ↦ (f i).lTensor N`. -/
 theorem piRight_comp_lTensor_pi (S : Type*) [CommSemiring S] [Algebra R S] [Module S N]

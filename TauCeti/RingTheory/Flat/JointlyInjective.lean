@@ -22,9 +22,6 @@ base-changed endomorphisms:
 
 * `TauCeti.pi_lTensor_injective_of_flat`: tensoring on the left with a flat `R₀`-module `M`
   preserves injectivity of `LinearMap.pi f` for any finite family `f : ∀ i : κ, T →ₗ[R₀] S i`.
-* `TauCeti.pi_baseChange_injective_of_flat`: over a flat `R₀`-algebra `B`, if `LinearMap.pi f`
-  is injective for a finite family `f : ∀ i : κ, T →ₗ[R₀] S i`, then
-  `LinearMap.pi fun i ↦ (f i).baseChange B` is injective.
 * `Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective`: if a finite family of `R₀`-linear
   maps `f i : T →ₗ[R₀] S i` with injective `LinearMap.pi f` intertwines coefficient actions
   `c' : R' →+* Module.End R₀ T` and `c i : R →+* Module.End R₀ (S i)` along `φ : R' →+* R` and
@@ -67,14 +64,6 @@ variable {R₀ B T κ : Type*} {S : κ → Type*} [CommSemiring R₀] [Semiring 
   [Module.Flat R₀ B] [AddCommMonoid T] [Module R₀ T] [Finite κ]
   [∀ i, AddCommMonoid (S i)] [∀ i, Module R₀ (S i)]
 
-/-- Over a flat `R₀`-algebra `B`, base change preserves injectivity of `LinearMap.pi f` for any
-finite family of `R₀`-linear maps `f i : T →ₗ[R₀] S i`. -/
-theorem TauCeti.pi_baseChange_injective_of_flat (f : ∀ i : κ, T →ₗ[R₀] S i)
-    (hf : Function.Injective (LinearMap.pi f)) :
-    Function.Injective (LinearMap.pi fun i ↦ (f i).baseChange B) := by
-  rw [TensorProduct.pi_baseChange_eq_pi_lTensor]
-  exact TauCeti.pi_lTensor_injective_of_flat (M := B) f hf
-
 /-- Over a flat `R₀`-algebra `B`, let `f i : T →ₗ[R₀] S i` (`i : κ`, `κ` finite) be a family of
 `R₀`-linear maps with `LinearMap.pi f` injective that intertwine coefficient actions
 `c' : R' →+* Module.End R₀ T` and `c i : R →+* Module.End R₀ (S i)` along `φ : R' →+* R`. If
@@ -95,8 +84,10 @@ theorem Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective {R' R : Type*
       β Q = 0 := by
   refine Q.eval₂_eq_zero_of_trivial_common_kernel (fun i ↦ (f i).baseChange B)
     (fun x hx ↦ (LinearMap.map_eq_zero_iff _
-      (TauCeti.pi_baseChange_injective_of_flat f hinj)).mp
-      (funext fun i ↦ by simpa [LinearMap.pi_apply] using hx i))
+      (TauCeti.pi_lTensor_injective_of_flat (M := B) f hinj)).mp
+      (funext fun i ↦ by
+        simpa only [LinearMap.pi_apply, Pi.zero_apply, ← LinearMap.baseChange_eq_lTensor] using
+          hx i))
     (fun i ↦ LinearMap.ext (hβ i)) (fun i a ↦ ?_) hQ
   have hcomp : ((f i).comp (c' a)).baseChange B = ((c i (φ a)).comp (f i)).baseChange B :=
     congrArg (LinearMap.baseChange B) (LinearMap.ext (hφ i a))
