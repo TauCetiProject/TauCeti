@@ -25,7 +25,25 @@ open Bicategory
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {C : Type u₂} [Bicategory.{w₂, v₂} C]
-  (F : B ⥤ᵖ C) (hF : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+
+/-- Functors with equal underlying prelax functors and heterogeneously equal comparison
+maps are equal. -/
+theorem hext {F G : B ⥤ᵖ C}
+    (hpre : F.toPrelaxFunctor = G.toPrelaxFunctor)
+    (hid : ∀ a : B, HEq (F.mapId a) (G.mapId a))
+    (hcomp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), HEq (F.mapComp f g) (G.mapComp f g)) :
+    F = G := by
+  cases F with | mk Fpre Fid Fcomp =>
+  cases G with | mk Gpre Gid Gcomp =>
+  dsimp only at hpre
+  subst hpre
+  have hid' : @Fid = @Gid := by funext a; exact eq_of_heq (hid a)
+  subst hid'
+  have hcomp' : @Fcomp = @Gcomp := by funext a b c f g; exact eq_of_heq (hcomp f g)
+  subst hcomp'
+  rfl
+
+variable (F : B ⥤ᵖ C) (hF : ∀ a b, (F.mapFunctor a b).FullyFaithful)
 
 /-- Pull back left whiskering with the composition comparisons at its endpoints. -/
 theorem preimage_whiskerLeft {a b c : B} (f : a ⟶ b) {g g' : b ⟶ c}

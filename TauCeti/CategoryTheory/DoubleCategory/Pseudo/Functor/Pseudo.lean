@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Lax
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Oplax
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
+public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
 # Pseudo double functors, strict pseudo double functors, and actions
@@ -20,7 +21,8 @@ globular isomorphisms satisfying the lax naturality and coherence axioms. It can
 * an underlying normal lax double functor `toLax : LaxDoubleFunctor D E`;
 * an underlying normal oplax double functor `toOplax : OplaxDoubleFunctor D E`;
 * a pseudofunctor `toPseudofunctor : LooseBicat D ⥤ᵖ LooseBicat E` on loose bicategories;
-* transported loose adjunctions (`mapAdjunction`) and loose adjoint equivalences (`mapEquivalence`).
+* transport of loose adjunctions and adjoint equivalences via
+  `toPseudofunctor.mapAdjunction` and `toPseudofunctor.mapEquivalence`.
 
 A `StrictPseudoDoubleFunctor` is a pseudo double functor whose unit and composition comparisons
 agree with `GlobularIso.eqToIso` for strict equalities on loose identities and compositions,
@@ -31,7 +33,7 @@ inducing `toStrictPseudofunctor : StrictPseudofunctor (LooseBicat D) (LooseBicat
 
 * `TauCeti.PseudoDoubleFunctor`: pseudo double functors, conversions to lax/oplax double functors
   (`toLax`, `toOplax`, `ofLax`, `ofOplax`), induced pseudofunctors (`toPseudofunctor`), identity
-  and composition, and actions `mapAdjunction` / `mapEquivalence` on loose bicategories.
+  and composition, with actions on loose adjunctions and equivalences through `toPseudofunctor`.
 * `TauCeti.StrictPseudoDoubleFunctor`: strict pseudo double functors, identity, composition, and
   `toStrictPseudofunctor`.
 * `TauCeti.PseudoDoubleIso`: strict isomorphisms of pseudo double categories (`refl`, `symm`,
@@ -54,62 +56,6 @@ namespace TauCeti
 
 open CategoryTheory PseudoDoubleCategoryStruct PseudoDoubleCategory
 open scoped PseudoDoubleCategoryStruct Bicategory
-
-@[simp]
-theorem GlobularIso.eqToIso_toIso {D : Type u₁} [Category.{v₁} D]
-    [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D] {a b : LooseBicat D} {m n : a ⟶ b} (h : m = n) :
-    GlobularIso.toIso (GlobularIso.eqToIso h) = CategoryTheory.eqToIso h := by
-  subst h
-  ext
-  simp
-
-private theorem pseudofunctor_hext {B : Type u₁} [Bicategory.{w₁, v₁} B]
-    {C : Type u₂} [Bicategory.{w₂, v₂} C] {F G : B ⥤ᵖ C}
-    (hpre : F.toPrelaxFunctor = G.toPrelaxFunctor)
-    (hid : ∀ a : B, HEq (F.mapId a) (G.mapId a))
-    (hcomp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), HEq (F.mapComp f g) (G.mapComp f g)) :
-    F = G := by
-  cases F with | mk Fpre Fid Fcomp =>
-  cases G with | mk Gpre Gid Gcomp =>
-  dsimp only at hpre
-  subst hpre
-  have hid' : @Fid = @Gid := by funext a; exact eq_of_heq (hid a)
-  subst hid'
-  have hcomp' : @Fcomp = @Gcomp := by funext a b c f g; exact eq_of_heq (hcomp f g)
-  subst hcomp'
-  rfl
-
-private theorem laxFunctor_hext {B : Type u₁} [Bicategory.{w₁, v₁} B]
-    {C : Type u₂} [Bicategory.{w₂, v₂} C] {F G : B ⥤ᴸ C}
-    (hpre : F.toPrelaxFunctor = G.toPrelaxFunctor)
-    (hid : ∀ a : B, HEq (F.mapId a) (G.mapId a))
-    (hcomp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), HEq (F.mapComp f g) (G.mapComp f g)) :
-    F = G := by
-  cases F with | mk Fpre Fid Fcomp =>
-  cases G with | mk Gpre Gid Gcomp =>
-  dsimp only at hpre
-  subst hpre
-  have hid' : @Fid = @Gid := by funext a; exact eq_of_heq (hid a)
-  subst hid'
-  have hcomp' : @Fcomp = @Gcomp := by funext a b c f g; exact eq_of_heq (hcomp f g)
-  subst hcomp'
-  rfl
-
-private theorem oplaxFunctor_hext {B : Type u₁} [Bicategory.{w₁, v₁} B]
-    {C : Type u₂} [Bicategory.{w₂, v₂} C] {F G : B ⥤ᵒᵖᴸ C}
-    (hpre : F.toPrelaxFunctor = G.toPrelaxFunctor)
-    (hid : ∀ a : B, HEq (F.mapId a) (G.mapId a))
-    (hcomp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), HEq (F.mapComp f g) (G.mapComp f g)) :
-    F = G := by
-  cases F with | mk Fpre Fid Fcomp =>
-  cases G with | mk Gpre Gid Gcomp =>
-  dsimp only at hpre
-  subst hpre
-  have hid' : @Fid = @Gid := by funext a; exact eq_of_heq (hid a)
-  subst hid'
-  have hcomp' : @Fcomp = @Gcomp := by funext a b c f g; exact eq_of_heq (hcomp f g)
-  subst hcomp'
-  rfl
 
 /-! ### Pseudo double functors -/
 
@@ -197,8 +143,14 @@ theorem toLax_mapComp (F : PseudoDoubleFunctor D E) {a b c : D} (m : Loose a b) 
 instance isNormal_toLax (F : PseudoDoubleFunctor D E) : F.toLax.IsNormal where
   isIsoCell_mapUnit a := inferInstanceAs (IsIsoCell (F.mapUnit a).hom)
 
+instance isIsoCell_toLax_mapComp (F : PseudoDoubleFunctor D E)
+    {a b c : D} (m : Loose a b) (n : Loose b c) : IsIsoCell (F.toLax.mapComp m n) :=
+  inferInstanceAs (IsIsoCell (F.mapComp m n).hom)
+
 /-- The pseudofunctor between loose bicategories induced by a pseudo double functor. -/
 -- The body is exposed so `obj`, `map`, `map₂`, `mapId`, and `mapComp` compute definitionally.
+-- In the comparison-identification fields, simp removes Iso.symm and GlobularIso.toIso;
+-- reflexivity then computes the toLaxFunctor comparison projections.
 @[expose] def toPseudofunctor (F : PseudoDoubleFunctor D E) : LooseBicat D ⥤ᵖ LooseBicat E :=
   Pseudofunctor.mkOfLax F.toLax.toLaxFunctor
     { mapIdIso := fun a => (GlobularIso.toIso (F.mapUnit a.obj)).symm
@@ -221,31 +173,43 @@ theorem toPseudofunctor_map₂ (F : PseudoDoubleFunctor D E) {a b : LooseBicat D
 @[simp]
 theorem toPseudofunctor_mapId_hom (F : PseudoDoubleFunctor D E) (a : LooseBicat D) :
     (F.toPseudofunctor.mapId a).hom = (F.mapUnit a.obj).inv := by
-  simp [toPseudofunctor]; rfl
+  simp [toPseudofunctor]
+  -- The remaining frames are identities, viewed through CellIso and the LooseBicat wrapper.
+  rfl
 
 @[simp]
 theorem toPseudofunctor_mapId_inv (F : PseudoDoubleFunctor D E) (a : LooseBicat D) :
     (F.toPseudofunctor.mapId a).inv = (F.mapUnit a.obj).hom := by
-  simp [toPseudofunctor]; rfl
+  simp [toPseudofunctor]
+  -- The remaining frames are identities, viewed through CellIso and the LooseBicat wrapper.
+  rfl
 
 @[simp]
 theorem toPseudofunctor_mapComp_hom (F : PseudoDoubleFunctor D E) {a b c : LooseBicat D}
     (m : a ⟶ b) (n : b ⟶ c) : (F.toPseudofunctor.mapComp m n).hom = (F.mapComp m n).inv := by
-  simp [toPseudofunctor]; rfl
+  simp [toPseudofunctor]
+  -- The remaining frames are identities, viewed through CellIso and the LooseBicat wrapper.
+  rfl
 
 @[simp]
 theorem toPseudofunctor_mapComp_inv (F : PseudoDoubleFunctor D E) {a b c : LooseBicat D}
     (m : a ⟶ b) (n : b ⟶ c) : (F.toPseudofunctor.mapComp m n).inv = (F.mapComp m n).hom := by
-  simp [toPseudofunctor]; rfl
+  simp [toPseudofunctor]
+  -- The remaining frames are identities, viewed through CellIso and the LooseBicat wrapper.
+  rfl
 
+-- mkOfLax retains the lax comparison cells as the inverses of its comparison isomorphisms.
 @[simp]
 theorem toPseudofunctor_toLax (F : PseudoDoubleFunctor D E) :
     F.toPseudofunctor.toLax = F.toLax.toLaxFunctor :=
-  laxFunctor_hext rfl (fun _ => heq_of_eq (by simp; rfl)) (fun _ _ => heq_of_eq (by simp; rfl))
+  LaxFunctor.hext rfl (fun _ => heq_of_eq (by simp; rfl)) (fun _ _ => heq_of_eq (by simp; rfl))
 
 /-- The underlying oplax double functor of a pseudo double functor. -/
 -- The body is exposed so `toOplax_toPrelaxDoubleFunctor`, `toOplax_mapUnit`, and
 -- `toOplax_mapComp` are definitionally equal.
+-- The coherence fields unfold the bicategory functor constructor to expose exactly the
+-- chosen comparison cells (the inverses for toOplax, the forward cells for ofOplax).
+-- LooseBicat projection lemmas then identify its coherence equations with the cell equations.
 @[expose] def toOplax (F : PseudoDoubleFunctor D E) : OplaxDoubleFunctor D E where
   __ := F.toPrelaxDoubleFunctor
   mapUnit a := (F.mapUnit a).inv
@@ -289,13 +253,18 @@ theorem toOplax_mapUnit (F : PseudoDoubleFunctor D E) (a : D) :
 theorem toOplax_mapComp (F : PseudoDoubleFunctor D E) {a b c : D} (m : Loose a b) (n : Loose b c) :
     F.toOplax.mapComp m n = (F.mapComp m n).inv := (rfl)
 
+-- The oplax comparisons are the forward maps of the pseudofunctor comparisons.
 @[simp]
 theorem toPseudofunctor_toOplax (F : PseudoDoubleFunctor D E) :
     F.toPseudofunctor.toOplax = F.toOplax.toOplaxFunctor :=
-  oplaxFunctor_hext rfl (fun _ => heq_of_eq (by simp; rfl)) (fun _ _ => heq_of_eq (by simp; rfl))
+  OplaxFunctor.hext rfl (fun _ => heq_of_eq (by simp; rfl)) (fun _ _ => heq_of_eq (by simp; rfl))
 
 instance isNormal_toOplax (F : PseudoDoubleFunctor D E) : F.toOplax.IsNormal where
   isIsoCell_mapUnit a := by simpa [toOplax] using (F.mapUnit a).symm.isIsoCell
+
+instance isIsoCell_toOplax_mapComp (F : PseudoDoubleFunctor D E)
+    {a b c : D} (m : Loose a b) (n : Loose b c) : IsIsoCell (F.toOplax.mapComp m n) :=
+  by simpa [toOplax] using (F.mapComp m n).symm.isIsoCell
 
 /-- Two pseudo double functors with equal underlying lax double functors are equal. -/
 theorem ext_toLax {F G : PseudoDoubleFunctor D E} (h : F.toLax = G.toLax) : F = G := by
@@ -380,7 +349,7 @@ theorem ofLax_mapComp (F : LaxDoubleFunctor D E) [F.IsNormal]
     (ofLax F).mapComp m n = IsIsoCell.toGlobularIso (F.mapComp m n) := (rfl)
 
 @[simp]
-theorem ofLax_toLax (F : LaxDoubleFunctor D E) [F.IsNormal]
+theorem toLax_ofLax (F : LaxDoubleFunctor D E) [F.IsNormal]
     [∀ {a b c : D} (m : Loose a b) (n : Loose b c), IsIsoCell (F.mapComp m n)] :
     (ofLax F).toLax = F :=
   LaxDoubleFunctor.hext rfl
@@ -388,11 +357,12 @@ theorem ofLax_toLax (F : LaxDoubleFunctor D E) [F.IsNormal]
     (fun m n => heq_of_eq (IsIsoCell.toGlobularIso_hom (F.mapComp m n)))
 
 @[simp]
-theorem ofLax_toLax_self (F : PseudoDoubleFunctor D E)
-    [∀ {a b c : D} (m : Loose a b) (n : Loose b c), IsIsoCell (F.toLax.mapComp m n)] :
+theorem ofLax_toLax (F : PseudoDoubleFunctor D E) :
     ofLax F.toLax = F :=
-  ext_toLax (ofLax_toLax F.toLax)
+  ext_toLax (toLax_ofLax F.toLax)
 
+-- Reflexivity in the identification fields computes the underlying toOplaxFunctor
+-- comparison projections after simp removes mapUnitIso and toGlobularIso.
 private noncomputable def ofOplaxPseudofunctor (F : OplaxDoubleFunctor D E) [F.IsNormal]
     [∀ {a b c : D} (m : Loose a b) (n : Loose b c), IsIsoCell (F.mapComp m n)] :
     LooseBicat D ⥤ᵖ LooseBicat E :=
@@ -406,6 +376,9 @@ private noncomputable def ofOplaxPseudofunctor (F : OplaxDoubleFunctor D E) [F.I
 pseudo double functor. -/
 -- The body is exposed so `ofOplax_toPrelaxDoubleFunctor`, `ofOplax_mapUnit`, and
 -- `ofOplax_mapComp` hold by reflexivity.
+-- The coherence fields unfold the bicategory functor constructor to expose exactly the
+-- chosen comparison cells (the inverses for toOplax, the forward cells for ofOplax).
+-- LooseBicat projection lemmas then identify its coherence equations with the cell equations.
 @[expose] noncomputable def ofOplax (F : OplaxDoubleFunctor D E) [F.IsNormal]
     [∀ {a b c : D} (m : Loose a b) (n : Loose b c), IsIsoCell (F.mapComp m n)] :
     PseudoDoubleFunctor D E where
@@ -463,24 +436,23 @@ theorem ofOplax_mapComp (F : OplaxDoubleFunctor D E) [F.IsNormal]
     {a b c : D} (m : Loose a b) (n : Loose b c) :
     (ofOplax F).mapComp m n = (IsIsoCell.toGlobularIso (F.mapComp m n)).symm := (rfl)
 
+-- Reflexivity computes the remaining comparison projections: symm.inv returns the original hom of
+-- each chosen comparison isomorphism.
 @[simp]
-theorem ofOplax_toOplax (F : OplaxDoubleFunctor D E) [F.IsNormal]
+theorem toOplax_ofOplax (F : OplaxDoubleFunctor D E) [F.IsNormal]
     [∀ {a b c : D} (m : Loose a b) (n : Loose b c), IsIsoCell (F.mapComp m n)] :
     (ofOplax F).toOplax = F :=
   OplaxDoubleFunctor.hext rfl
     (fun _ => heq_of_eq (by simp; rfl)) (fun _ _ => heq_of_eq (by simp; rfl))
 
 @[simp]
-theorem ofOplax_toOplax_self (F : PseudoDoubleFunctor D E)
-    [∀ {a b c : D} (m : Loose a b) (n : Loose b c), IsIsoCell (F.toOplax.mapComp m n)] :
+theorem ofOplax_toOplax (F : PseudoDoubleFunctor D E) :
     ofOplax F.toOplax = F :=
-  ext_toOplax (ofOplax_toOplax F.toOplax)
+  ext_toOplax (toOplax_ofOplax F.toOplax)
 
-theorem ofLax_eq_ofOplax (F : PseudoDoubleFunctor D E)
-    [∀ {a b c : D} (m : Loose a b) (n : Loose b c), IsIsoCell (F.toLax.mapComp m n)]
-    [∀ {a b c : D} (m : Loose a b) (n : Loose b c), IsIsoCell (F.toOplax.mapComp m n)] :
+theorem ofLax_eq_ofOplax (F : PseudoDoubleFunctor D E) :
     ofLax F.toLax = ofOplax F.toOplax := by
-  rw [ofLax_toLax_self, ofOplax_toOplax_self]
+  rw [ofLax_toLax, ofOplax_toOplax]
 
 variable (D) in
 /-- The identity pseudo double functor. -/
@@ -500,6 +472,7 @@ variable (D) in
   mapUnit_right m := by
     simpa [LaxDoubleFunctor.id] using (LaxDoubleFunctor.id D).mapUnit_right m
 
+@[simp]
 theorem id_toPrelaxDoubleFunctor : (id D).toPrelaxDoubleFunctor = PrelaxDoubleFunctor.id D := (rfl)
 
 @[simp]
@@ -509,11 +482,15 @@ theorem id_mapUnit (a : D) : (id D).mapUnit a = CellIso.refl (looseId a) := (rfl
 theorem id_mapComp {a b c : D} (m : Loose a b) (n : Loose b c) :
     (id D).mapComp m n = CellIso.refl (m ⊙ n) := (rfl)
 
+-- Reflexivity computes the remaining comparison projections: The identity comparisons have cellId
+-- as their homs.
 @[simp]
 theorem id_toLax : (id D).toLax = LaxDoubleFunctor.id D :=
   LaxDoubleFunctor.hext rfl
     (fun _ => heq_of_eq (by simp; rfl)) (fun _ _ => heq_of_eq (by simp; rfl))
 
+-- Reflexivity computes the remaining comparison projections: The identity comparisons have cellId
+-- as their inverses.
 @[simp]
 theorem id_toOplax : (id D).toOplax = OplaxDoubleFunctor.id D :=
   OplaxDoubleFunctor.hext rfl
@@ -521,48 +498,56 @@ theorem id_toOplax : (id D).toOplax = OplaxDoubleFunctor.id D :=
 
 @[simp]
 theorem id_toPseudofunctor : (id D).toPseudofunctor = Pseudofunctor.id (LooseBicat D) := by
-  refine pseudofunctor_hext ?_ (fun a => heq_of_eq ?_) (fun m n => heq_of_eq ?_)
+  refine Pseudofunctor.hext ?_ (fun a => heq_of_eq ?_) (fun m n => heq_of_eq ?_)
   · exact PrelaxDoubleFunctor.id_toPrelaxFunctor
   · ext
     simp [← Globular.id_def]
+    -- LooseBicat identities and composites reduce to looseId and loose composition.
     rfl
   · ext
     simp [← Globular.id_def]
+    -- LooseBicat identities and composites reduce to looseId and loose composition.
     rfl
 
 /-- Composition of pseudo double functors. -/
 -- The body is exposed so `comp_assoc`, `id_comp`, and `comp_id` hold cleanly.
+-- In the coherence fields, unfolding CellIso.trans exposes the globular composites of homs;
+-- unfolding lax composition supplies their already-proved coherence equations.
 @[expose] def comp (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K) :
     PseudoDoubleFunctor D K where
   __ := F.toPrelaxDoubleFunctor.comp G.toPrelaxDoubleFunctor
-  mapUnit a := GlobularIso.comp (G.mapUnit (F.obj a)) (G.mapGlobularIso (F.mapUnit a))
-  mapComp m n :=
-    GlobularIso.comp (G.mapComp (F.mapLoose m) (F.mapLoose n)) (G.mapGlobularIso (F.mapComp m n))
+  mapUnit a := (G.mapUnit (F.obj a)).trans (G.mapGlobularIso (F.mapUnit a))
+    (e₁'' := Iso.refl (G.obj (F.obj a))) (e₂'' := Iso.refl (G.obj (F.obj a)))
+    (Iso.refl_trans _) (Iso.refl_trans _)
+  mapComp {a b c} m n :=
+    (G.mapComp (F.mapLoose m) (F.mapLoose n)).trans (G.mapGlobularIso (F.mapComp m n))
+      (e₁'' := Iso.refl (G.obj (F.obj a))) (e₂'' := Iso.refl (G.obj (F.obj c)))
+      (Iso.refl_trans _) (Iso.refl_trans _)
   mapUnit_naturality f := by
     dsimp only [PrelaxDoubleFunctor.comp, Functor.comp]
     have h := (F.toLax.comp G.toLax).mapUnit_naturality f
     dsimp only [toLax, LaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp] at h
-    simpa [GlobularIso.comp_hom, PrelaxDoubleFunctor.mapGlobularIso_hom] using h
+    simpa [CellIso.trans_hom, ← Globular.comp_def, PrelaxDoubleFunctor.mapGlobularIso_hom] using h
   mapComp_naturality α β := by
     dsimp only [PrelaxDoubleFunctor.comp, Functor.comp]
     have h := (F.toLax.comp G.toLax).mapComp_naturality α β
     dsimp only [toLax, LaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp] at h
-    simpa [GlobularIso.comp_hom, PrelaxDoubleFunctor.mapGlobularIso_hom] using h
+    simpa [CellIso.trans_hom, ← Globular.comp_def, PrelaxDoubleFunctor.mapGlobularIso_hom] using h
   mapComp_assoc m n p := by
     dsimp only [PrelaxDoubleFunctor.comp, Functor.comp]
     have h := (F.toLax.comp G.toLax).mapComp_assoc m n p
     dsimp only [toLax, LaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp] at h
-    simpa [GlobularIso.comp_hom, PrelaxDoubleFunctor.mapGlobularIso_hom] using h
+    simpa [CellIso.trans_hom, ← Globular.comp_def, PrelaxDoubleFunctor.mapGlobularIso_hom] using h
   mapUnit_left m := by
     dsimp only [PrelaxDoubleFunctor.comp, Functor.comp]
     have h := (F.toLax.comp G.toLax).mapUnit_left m
     dsimp only [toLax, LaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp] at h
-    simpa [GlobularIso.comp_hom, PrelaxDoubleFunctor.mapGlobularIso_hom] using h
+    simpa [CellIso.trans_hom, ← Globular.comp_def, PrelaxDoubleFunctor.mapGlobularIso_hom] using h
   mapUnit_right m := by
     dsimp only [PrelaxDoubleFunctor.comp, Functor.comp]
     have h := (F.toLax.comp G.toLax).mapUnit_right m
     dsimp only [toLax, LaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp] at h
-    simpa [GlobularIso.comp_hom, PrelaxDoubleFunctor.mapGlobularIso_hom] using h
+    simpa [CellIso.trans_hom, ← Globular.comp_def, PrelaxDoubleFunctor.mapGlobularIso_hom] using h
 
 @[simp]
 theorem comp_toPrelaxDoubleFunctor (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K) :
@@ -572,43 +557,72 @@ theorem comp_toPrelaxDoubleFunctor (F : PseudoDoubleFunctor D E) (G : PseudoDoub
 @[simp]
 theorem comp_mapUnit (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K) (a : D) :
     (F.comp G).mapUnit a =
-      GlobularIso.comp (G.mapUnit (F.obj a)) (G.mapGlobularIso (F.mapUnit a)) :=
+      (G.mapUnit (F.obj a)).trans (G.mapGlobularIso (F.mapUnit a))
+      (Iso.refl_trans _) (Iso.refl_trans _) :=
   (rfl)
 
 @[simp]
 theorem comp_mapComp (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K)
     {a b c : D} (m : Loose a b) (n : Loose b c) :
     (F.comp G).mapComp m n =
-      GlobularIso.comp (G.mapComp (F.mapLoose m) (F.mapLoose n))
-        (G.mapGlobularIso (F.mapComp m n)) :=
+      (G.mapComp (F.mapLoose m) (F.mapLoose n)).trans
+        (G.mapGlobularIso (F.mapComp m n)) (Iso.refl_trans _) (Iso.refl_trans _) :=
   (rfl)
 
+-- Reflexivity computes the remaining comparison projections: The hom of CellIso.trans is the
+-- globular composite defining lax composition.
 @[simp]
 theorem comp_toLax (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K) :
     (F.comp G).toLax = F.toLax.comp G.toLax :=
   LaxDoubleFunctor.hext rfl
-    (fun _ => heq_of_eq (by simp; rfl)) (fun _ _ => heq_of_eq (by simp; rfl))
+    (fun _ => heq_of_eq (by simp [Globular.comp_def, toLax]; rfl))
+    (fun _ _ => heq_of_eq (by simp [Globular.comp_def, toLax]; rfl))
 
+-- Reflexivity computes the remaining comparison projections: The inverse of CellIso.trans is the
+-- reversed composite defining oplax composition.
 @[simp]
 theorem comp_toOplax (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K) :
     (F.comp G).toOplax = F.toOplax.comp G.toOplax :=
   OplaxDoubleFunctor.hext rfl
-    (fun _ => heq_of_eq (by simp; rfl)) (fun _ _ => heq_of_eq (by simp; rfl))
+    (fun _ => heq_of_eq (by simp [Globular.comp_def, toOplax]; rfl))
+    (fun _ _ => heq_of_eq (by simp [Globular.comp_def, toOplax]; rfl))
 
 @[simp]
 theorem comp_toPseudofunctor (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K) :
     (F.comp G).toPseudofunctor = F.toPseudofunctor.comp G.toPseudofunctor := by
-  refine pseudofunctor_hext ?_ (fun a => heq_of_eq ?_) (fun {a _ c} m n => heq_of_eq ?_)
+  refine Pseudofunctor.hext ?_ (fun a => heq_of_eq ?_) (fun {a _ c} m n => heq_of_eq ?_)
   · exact PrelaxDoubleFunctor.comp_toPrelaxFunctor F.toPrelaxDoubleFunctor G.toPrelaxDoubleFunctor
+  -- Reduce object maps and comparison fields together, so the hom-category instances retain
+  -- the same object expressions throughout the calculation.
   · ext
-    dsimp only [Pseudofunctor.comp, Iso.trans, PrelaxFunctor.map₂Iso, PrelaxFunctor.mapFunctor,
-      Functor.mapIso]
-    simp
+    dsimp only [toPseudofunctor, Pseudofunctor.mkOfLax, comp, toLax,
+      LaxDoubleFunctor.toLaxFunctor, PrelaxDoubleFunctor.comp, Functor.comp,
+      Pseudofunctor.comp, Iso.trans, PrelaxFunctor.map₂Iso, PrelaxFunctor.mapFunctor,
+      Functor.mapIso, GlobularIso.toIso, CellIso.trans,
+      LooseBicat.instBicategory, LooseBicat.categoryStruct, LooseHom.category]
+    simp only [Iso.symm_hom, GlobularIso.toIso_inv, CellIso.trans_inv, Iso.refl_inv,
+      PrelaxDoubleFunctor.mapGlobularIso_inv]
+    have h := (LooseBicat.comp₂_def (a := ⟨G.obj (F.obj a.obj)⟩) (b := ⟨G.obj (F.obj a.obj)⟩)
+        (G.mapGlobular (F.mapUnit a.obj).inv) (G.mapUnit (F.obj a.obj)).inv).symm
+    simp only [Globular.comp_def] at h
+    -- The remaining conversion identifies looseId and loose composition with the wrapper's
+    -- 1-morphism operations in the ambient 2-cell type.
+    convert h using 1
     rfl
   · ext
-    dsimp only [Pseudofunctor.comp, Iso.trans, PrelaxFunctor.map₂Iso, PrelaxFunctor.mapFunctor,
-      Functor.mapIso]
-    simp
+    dsimp only [toPseudofunctor, Pseudofunctor.mkOfLax, comp, toLax,
+      LaxDoubleFunctor.toLaxFunctor, PrelaxDoubleFunctor.comp, Functor.comp,
+      Pseudofunctor.comp, Iso.trans, PrelaxFunctor.map₂Iso, PrelaxFunctor.mapFunctor,
+      Functor.mapIso, GlobularIso.toIso, CellIso.trans,
+      LooseBicat.instBicategory, LooseBicat.categoryStruct, LooseHom.category]
+    simp only [Iso.symm_hom, GlobularIso.toIso_inv, CellIso.trans_inv, Iso.refl_inv,
+      PrelaxDoubleFunctor.mapGlobularIso_inv]
+    have h := (LooseBicat.comp₂_def (a := ⟨G.obj (F.obj a.obj)⟩) (b := ⟨G.obj (F.obj c.obj)⟩)
+        (G.mapGlobular (F.mapComp m n).inv) (G.mapComp (F.mapLoose m) (F.mapLoose n)).inv).symm
+    simp only [Globular.comp_def] at h
+    -- The remaining conversion identifies looseId and loose composition with the wrapper's
+    -- 1-morphism operations in the ambient 2-cell type.
+    convert h using 1
     rfl
 
 @[simp]
@@ -623,61 +637,6 @@ theorem comp_assoc (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K)
     (H : PseudoDoubleFunctor K L) : (F.comp G).comp H = F.comp (G.comp H) :=
   ext_toLax (by simp [LaxDoubleFunctor.comp_assoc])
 
-/-- A pseudo double functor transports an adjunction in the loose bicategory `LooseBicat D` to an
-adjunction in `LooseBicat E`. -/
-@[expose] def mapAdjunction (F : PseudoDoubleFunctor D E) {a b : LooseBicat D}
-    {m : a ⟶ b} {n : b ⟶ a} (adj : m ⊣ n) :
-    F.toPseudofunctor.map m ⊣ F.toPseudofunctor.map n :=
-  F.toPseudofunctor.mapAdjunction adj
-
-@[simp]
-theorem mapAdjunction_unit (F : PseudoDoubleFunctor D E) {a b : LooseBicat D}
-    {m : a ⟶ b} {n : b ⟶ a} (adj : m ⊣ n) :
-    (F.mapAdjunction adj).unit =
-      (F.toPseudofunctor.mapId a).inv ≫ F.toPseudofunctor.map₂ adj.unit ≫
-        (F.toPseudofunctor.mapComp m n).hom :=
-  (rfl)
-
-@[simp]
-theorem mapAdjunction_counit (F : PseudoDoubleFunctor D E) {a b : LooseBicat D}
-    {m : a ⟶ b} {n : b ⟶ a} (adj : m ⊣ n) :
-    (F.mapAdjunction adj).counit =
-      (F.toPseudofunctor.mapComp n m).inv ≫ F.toPseudofunctor.map₂ adj.counit ≫
-        (F.toPseudofunctor.mapId b).hom :=
-  (rfl)
-
-/-- A pseudo double functor transports an adjoint equivalence in `LooseBicat D` to an adjoint
-equivalence in `LooseBicat E`. -/
-@[expose] def mapEquivalence (F : PseudoDoubleFunctor D E) {a b : LooseBicat D} (e : a ≌ b) :
-    F.toPseudofunctor.obj a ≌ F.toPseudofunctor.obj b :=
-  F.toPseudofunctor.mapEquivalence e
-
-@[simp]
-theorem mapEquivalence_hom (F : PseudoDoubleFunctor D E) {a b : LooseBicat D} (e : a ≌ b) :
-    (F.mapEquivalence e).hom = F.toPseudofunctor.map e.hom := (rfl)
-
-@[simp]
-theorem mapEquivalence_inv (F : PseudoDoubleFunctor D E) {a b : LooseBicat D} (e : a ≌ b) :
-    (F.mapEquivalence e).inv = F.toPseudofunctor.map e.inv := (rfl)
-
-@[simp]
-theorem mapEquivalence_unit (F : PseudoDoubleFunctor D E) {a b : LooseBicat D} (e : a ≌ b) :
-    (F.mapEquivalence e).unit =
-      (F.toPseudofunctor.mapId a).symm ≪≫ F.toPseudofunctor.map₂Iso e.unit ≪≫
-        F.toPseudofunctor.mapComp e.hom e.inv :=
-  (rfl)
-
-@[simp]
-theorem mapEquivalence_counit (F : PseudoDoubleFunctor D E) {a b : LooseBicat D} (e : a ≌ b) :
-    (F.mapEquivalence e).counit =
-      (F.toPseudofunctor.mapComp e.inv e.hom).symm ≪≫ F.toPseudofunctor.map₂Iso e.counit ≪≫
-        F.toPseudofunctor.mapId b :=
-  (rfl)
-
-@[simp]
-theorem mapEquivalence_adj (F : PseudoDoubleFunctor D E) {a b : LooseBicat D} (e : a ≌ b) :
-    (F.mapEquivalence e).adj = F.mapAdjunction e.adj :=
-  F.toPseudofunctor.mapEquivalence_adj e
 
 end
 
@@ -768,11 +727,11 @@ theorem id_toPrelaxDoubleFunctor : (id D).toPrelaxDoubleFunctor = PrelaxDoubleFu
   mapUnit_eq_eqToIso a := by
     dsimp [PseudoDoubleFunctor.comp]
     rw [G.mapUnit_eq_eqToIso, F.mapUnit_eq_eqToIso, PrelaxDoubleFunctor.mapGlobularIso_eqToIso]
-    exact GlobularIso.comp_eqToIso _ _
+    exact GlobularIso.eqToIso_trans _ _
   mapComp_eq_eqToIso m n := by
     dsimp [PseudoDoubleFunctor.comp]
     rw [G.mapComp_eq_eqToIso, F.mapComp_eq_eqToIso, PrelaxDoubleFunctor.mapGlobularIso_eqToIso]
-    exact GlobularIso.comp_eqToIso _ _
+    exact GlobularIso.eqToIso_trans _ _
 
 @[simp]
 theorem comp_toPseudoDoubleFunctor (F : StrictPseudoDoubleFunctor D E)

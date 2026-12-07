@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Prelax
-public import Mathlib.CategoryTheory.Bicategory.Functor.Oplax
+public import TauCeti.CategoryTheory.Bicategory.Functor.Oplax
 
 /-!
 # Oplax double functors
@@ -118,7 +118,7 @@ theorem hext {F G : OplaxDoubleFunctor D E}
   subst hc
   rfl
 
-/-- Left-whiskering naturality of `mapComp` for globular cells. -/
+/-- Naturality of `mapComp` in its left argument, against right whiskering of globular cells. -/
 theorem mapComp_naturality_globular_left (F : OplaxDoubleFunctor D E) {a b c : D}
     {m m' : Loose a b} (α : Globular m m') (n : Loose b c) :
     Globular.comp (F.mapGlobular (Globular.whiskerRight α n)) (F.mapComp m' n) =
@@ -130,7 +130,7 @@ theorem mapComp_naturality_globular_left (F : OplaxDoubleFunctor D E) {a b c : D
     PseudoDoubleCategory.vcomp_cast_left, PseudoDoubleCategory.vcomp_cast_right] at h
   simpa [Globular.comp_def, Globular.whiskerRight_def] using h
 
-/-- Right-whiskering naturality of `mapComp` for globular cells. -/
+/-- Naturality of `mapComp` in its right argument, against left whiskering of globular cells. -/
 theorem mapComp_naturality_globular_right (F : OplaxDoubleFunctor D E) {a b c : D}
     (m : Loose a b) {n n' : Loose b c} (β : Globular n n') :
     Globular.comp (F.mapGlobular (Globular.whiskerLeft m β)) (F.mapComp m n') =
@@ -157,6 +157,8 @@ theorem mapComp_naturality_globular_right (F : OplaxDoubleFunctor D E) {a b c : 
   mapComp_naturality_right {a b c} m {n n'} β :=
     F.mapComp_naturality_globular_right m β
   map₂_associator {a b c d} m n p := by
+    -- After rewriting the 2-cell operations, reflexivity identifies loose composition
+    -- with composition of 1-morphisms in the LooseBicat wrapper.
     convert F.mapComp_assoc m n p using 1 <;>
       (simp [LooseBicat.associator_hom, LooseBicat.whiskerLeft_def,
         LooseBicat.whiskerRight_def]; rfl)
@@ -242,24 +244,16 @@ theorem id_toOplaxFunctor : (id D).toOplaxFunctor = OplaxFunctor.id (LooseBicat 
       ((OplaxFunctor.id (LooseBicat D)).mapId a) := fun a => heq_of_eq (by
     dsimp only [toOplaxFunctor, id, PrelaxDoubleFunctor.id, Functor.id, OplaxFunctor.id]
     simp [LooseBicat.id₂_def, ← Globular.id_def]
+    -- LooseBicat identities and composites reduce to looseId and loose composition.
     rfl)
   have hcomp : ∀ {a b c : LooseBicat D} (m : a ⟶ b) (n : b ⟶ c),
       HEq ((id D).toOplaxFunctor.mapComp m n)
         ((OplaxFunctor.id (LooseBicat D)).mapComp m n) := fun m n => heq_of_eq (by
     dsimp only [toOplaxFunctor, id, PrelaxDoubleFunctor.id, OplaxFunctor.id]
     simp [LooseBicat.id₂_def, ← Globular.id_def]
+    -- LooseBicat identities and composites reduce to looseId and loose composition.
     rfl)
-  generalize (id D).toOplaxFunctor = L at hpre hid hcomp ⊢
-  generalize OplaxFunctor.id (LooseBicat D) = R at hpre hid hcomp ⊢
-  cases L with | mk Lpre Lid Lcomp =>
-  cases R with | mk Rpre Rid Rcomp =>
-  dsimp only at hpre
-  subst hpre
-  have hid' : @Lid = @Rid := by funext a; exact eq_of_heq (hid a)
-  subst hid'
-  have hcomp' : @Lcomp = @Rcomp := by funext a b c m n; exact eq_of_heq (hcomp m n)
-  subst hcomp'
-  rfl
+  exact OplaxFunctor.hext hpre hid hcomp
 
 private theorem comp_mapUnit_naturality (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E K)
     {a c : D} (f : a ⟶ c) :
@@ -268,27 +262,14 @@ private theorem comp_mapUnit_naturality (F : OplaxDoubleFunctor D E) (G : OplaxD
         (Category.comp_id _) (Category.comp_id _) =
       vcomp (Globular.comp (G.mapGlobular (F.mapUnit a)) (G.mapUnit (F.obj a)))
         (unitCell (G.map (F.map f))) (Category.id_comp _) (Category.id_comp _) := by
-  simp only [Globular.comp_def, PrelaxDoubleFunctor.mapGlobular_def]
-  rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := G.map (F.map f)) (g₁₂ := G.map (F.map f))
-      (f₂₃ := 𝟙 _) (g₂₃ := 𝟙 _) (hf := Category.comp_id _) (hg := Category.comp_id _),
+  rw [Globular.vcomp_comp]
+  simp only [PrelaxDoubleFunctor.mapGlobular_def,
     PseudoDoubleCategory.vcomp_cast_right,
     ← G.mapCell_vcomp (hf := Category.comp_id _) (hg := Category.comp_id _)]
-  simp only [F.mapUnit_naturality, G.mapCell_vcomp]
-  rw [PseudoDoubleCategory.vcomp_assoc (f₁₂ := G.map (F.map f)) (g₁₂ := G.map (F.map f))
-      (f₂₃ := G.map (F.map f)) (g₂₃ := G.map (F.map f)),
-    G.mapUnit_naturality]
-  simp only [PseudoDoubleCategory.vcomp_cast_left]
-  exact (PseudoDoubleCategory.vcomp_assoc
-    (α := G.mapCell (F.mapUnit a)) (β := G.mapUnit (F.obj a))
-    (γ := unitCell (G.map (F.map f)))
-    (f₁₂ := 𝟙 (G.obj (F.obj a))) (g₁₂ := 𝟙 (G.obj (F.obj a)))
-    (f₂₃ := G.map (F.map f)) (g₂₃ := G.map (F.map f))
-    (f₁₂₃ := G.map (F.map f)) (g₁₂₃ := G.map (F.map f))
-    (hf₁₂ := by simp) (hg₁₂ := by simp)
-    (hf₂₃ := Category.id_comp _) (hg₂₃ := Category.id_comp _)
-    (hf := Category.id_comp _) (hg := Category.id_comp _)
-    (hf' := by rw [← G.map_comp, Category.id_comp])
-    (hg' := by rw [← G.map_comp, Category.id_comp])).symm
+  rw [F.mapUnit_naturality, ← G.mapGlobular_vcomp]
+  rw [Globular.vcomp_assoc, G.mapUnit_naturality]
+  simp only [Globular.comp_vcomp, PrelaxDoubleFunctor.mapGlobular_def,
+    PseudoDoubleCategory.vcomp_cast_left]
 
 private theorem comp_mapComp_naturality (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E K)
     {a b c a' b' c' : D} {m : Loose a b} {m' : Loose b c}
@@ -302,31 +283,20 @@ private theorem comp_mapComp_naturality (F : OplaxDoubleFunctor D E) (G : OplaxD
           (G.mapComp (F.mapLoose m) (F.mapLoose m')))
         (hcomp (G.mapCell (F.mapCell α)) (G.mapCell (F.mapCell β)))
         (Category.id_comp _) (Category.id_comp _) := by
-  simp only [Globular.comp_def, PrelaxDoubleFunctor.mapGlobular_def]
-  rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := G.map (F.map f)) (g₁₂ := G.map (F.map h))
-      (f₂₃ := 𝟙 _) (g₂₃ := 𝟙 _) (hf := Category.comp_id _) (hg := Category.comp_id _),
+  rw [Globular.vcomp_comp]
+  simp only [PrelaxDoubleFunctor.mapGlobular_def,
     PseudoDoubleCategory.vcomp_cast_right,
     ← G.mapCell_vcomp (hf := Category.comp_id _) (hg := Category.comp_id _)]
-  simp only [F.mapComp_naturality, G.mapCell_vcomp]
-  rw [PseudoDoubleCategory.vcomp_assoc (f₁₂ := G.map (F.map f)) (g₁₂ := G.map (F.map h))
-      (f₂₃ := G.map (F.map f)) (g₂₃ := G.map (F.map h)),
-    G.mapComp_naturality]
-  simp only [PseudoDoubleCategory.vcomp_cast_left]
-  exact (PseudoDoubleCategory.vcomp_assoc
-    (α := G.mapCell (F.mapComp m m'))
-    (β := G.mapComp (F.mapLoose m) (F.mapLoose m'))
-    (γ := hcomp (G.mapCell (F.mapCell α)) (G.mapCell (F.mapCell β)))
-    (f₁₂ := 𝟙 (G.obj (F.obj a))) (g₁₂ := 𝟙 (G.obj (F.obj c)))
-    (f₂₃ := G.map (F.map f)) (g₂₃ := G.map (F.map h))
-    (f₁₂₃ := G.map (F.map f)) (g₁₂₃ := G.map (F.map h))
-    (hf₁₂ := by simp) (hg₁₂ := by simp)
-    (hf₂₃ := Category.id_comp _) (hg₂₃ := Category.id_comp _)
-    (hf := Category.id_comp _) (hg := Category.id_comp _)
-    (hf' := by rw [← G.map_comp, Category.id_comp])
-    (hg' := by rw [← G.map_comp, Category.id_comp])).symm
+  rw [F.mapComp_naturality, ← G.mapGlobular_vcomp]
+  rw [Globular.vcomp_assoc, G.mapComp_naturality]
+  simp only [Globular.comp_vcomp, PrelaxDoubleFunctor.mapGlobular_def,
+    PseudoDoubleCategory.vcomp_cast_left]
 
 /-- Composition of oplax double functors. -/
 -- The body is exposed so `comp_assoc`, `id_comp`, and `comp_id` hold cleanly.
+-- For the three coherence fields, unfolding bicategory-functor composition identifies its
+-- comparison cells with the globular composites above; the remaining rewrites are the
+-- LooseBicat coherence projections.
 @[expose] def comp (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E K) :
     OplaxDoubleFunctor D K where
   __ := F.toPrelaxDoubleFunctor.comp G.toPrelaxDoubleFunctor
@@ -400,26 +370,18 @@ theorem comp_toOplaxFunctor (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor
         ((F.toOplaxFunctor.comp G.toOplaxFunctor).mapComp m n) := fun {a _ c} m n => heq_of_eq
     (LooseBicat.comp₂_def (a := ⟨G.obj (F.obj a.obj)⟩) (b := ⟨G.obj (F.obj c.obj)⟩)
       (G.mapGlobular (F.mapComp m n)) (G.mapComp (F.mapLoose m) (F.mapLoose n))).symm
-  generalize (F.comp G).toOplaxFunctor = L at hpre hid hcomp ⊢
-  generalize F.toOplaxFunctor.comp G.toOplaxFunctor = R at hpre hid hcomp ⊢
-  cases L with | mk Lpre Lid Lcomp =>
-  cases R with | mk Rpre Rid Rcomp =>
-  dsimp only at hpre
-  subst hpre
-  have hid' : @Lid = @Rid := by funext a; exact eq_of_heq (hid a)
-  subst hid'
-  have hcomp' : @Lcomp = @Rcomp := by funext a b c m n; exact eq_of_heq (hcomp m n)
-  subst hcomp'
-  rfl
+  exact OplaxFunctor.hext hpre hid hcomp
 
 @[simp]
 theorem id_comp (F : OplaxDoubleFunctor D E) : (id D).comp F = F := by
   refine hext (PrelaxDoubleFunctor.id_comp _) (fun a => heq_of_eq ?_) (fun m n => heq_of_eq ?_)
   · dsimp only [id, PrelaxDoubleFunctor.id, Functor.id]
     simp [← Globular.id_def]
+    -- The remaining projections are those of the identity prelax double functor.
     rfl
   · dsimp only [id, PrelaxDoubleFunctor.id]
     simp [← Globular.id_def]
+    -- The remaining projections are those of the identity prelax double functor.
     rfl
 
 @[simp]
@@ -472,11 +434,13 @@ instance isNormal_id : (id D).IsNormal where
 
 instance isNormal_comp (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E K)
     [F.IsNormal] [G.IsNormal] : (F.comp G).IsNormal where
-  isIsoCell_mapUnit a :=
-    @Globular.isIsoCell_comp _ _ _ _ _ _ _ _ _ _
-      (@PrelaxDoubleFunctor.isIsoCell_mapGlobular _ _ _ _ _ _ G.toPrelaxDoubleFunctor _ _ _ _
-        (F.mapUnit a) (IsNormal.isIsoCell_mapUnit (F := F) a))
-      (IsNormal.isIsoCell_mapUnit (F := G) (F.obj a))
+  isIsoCell_mapUnit a := by
+    have hF : IsIsoCell (F.mapUnit a) := IsNormal.isIsoCell_mapUnit (F := F) a
+    have hG : IsIsoCell (G.mapUnit (F.obj a)) := IsNormal.isIsoCell_mapUnit (F := G) (F.obj a)
+    have hmap : IsIsoCell (G.mapGlobular (F.mapUnit a)) :=
+      G.toPrelaxDoubleFunctor.isIsoCell_mapGlobular (F.mapUnit a)
+    simp only [comp_mapUnit]
+    exact Globular.isIsoCell_comp (G.mapGlobular (F.mapUnit a)) (G.mapUnit (F.obj a))
 
 /-- The unit comparison cell of a normal oplax double functor as a globular isomorphism. -/
 noncomputable def mapUnitIso (F : OplaxDoubleFunctor D E) [F.IsNormal] (a : D) :

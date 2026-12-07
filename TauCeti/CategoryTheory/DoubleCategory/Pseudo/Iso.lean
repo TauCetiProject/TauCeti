@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.EqToHom
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Basic
 public import Mathlib.CategoryTheory.Bicategory.Basic
 
@@ -671,6 +672,18 @@ theorem GlobularIso.eqToIso_rfl {a b : D} (m : Loose a b) :
     GlobularIso.eqToIso (rfl : m = m) = CellIso.refl m := (rfl)
 
 @[simp]
+theorem GlobularIso.eqToIso_hom {a b : D} {m n : LooseHom a b} (h : m = n) :
+    (GlobularIso.eqToIso h).hom = CategoryTheory.eqToHom h := by
+  subst h
+  simp [GlobularIso.eqToIso, LooseHom.id_def]
+
+@[simp]
+theorem GlobularIso.eqToIso_inv {a b : D} {m n : LooseHom a b} (h : m = n) :
+    (GlobularIso.eqToIso h).inv = CategoryTheory.eqToHom h.symm := by
+  subst h
+  simp [GlobularIso.eqToIso, LooseHom.id_def]
+
+@[simp]
 theorem GlobularIso.eqToIso_symm {a b : D} {m n : Loose a b} (h : m = n) :
     (GlobularIso.eqToIso h).symm = GlobularIso.eqToIso h.symm := by
   subst h
@@ -835,52 +848,13 @@ theorem whiskerRight_def {a b c : LooseBicat D} {m m' : a ⟶ b} (α : m ⟶ m')
 
 end LooseBicat
 
-namespace GlobularIso
-
-/-- Vertical composition of globular isomorphisms. -/
--- The body is exposed so `.hom` and `.inv` compute definitionally in
--- `PseudoDoubleFunctor.comp`.
-@[expose] def comp {a b : D} {m n p : Loose a b}
-    (α : GlobularIso m n) (β : GlobularIso n p) : GlobularIso m p where
-  hom := Globular.comp α.hom β.hom
-  inv := Globular.comp β.inv α.inv
-  hom_inv_id := by
-    have hα : Globular.comp α.hom α.inv = Globular.id m := by
-      rw [Globular.comp_def, α.hom_inv_id, Globular.id_def]
-    have hβ : Globular.comp β.hom β.inv = Globular.id n := by
-      rw [Globular.comp_def, β.hom_inv_id, Globular.id_def]
-    have h : Globular.comp (Globular.comp α.hom β.hom) (Globular.comp β.inv α.inv) =
-        Globular.id m := by
-      rw [Globular.comp_assoc, ← Globular.comp_assoc β.hom, hβ, Globular.id_comp, hα]
-    rw [Globular.comp_def, Globular.id_def] at h
-    exact h
-  inv_hom_id := by
-    have hα : Globular.comp α.inv α.hom = Globular.id n := by
-      rw [Globular.comp_def, α.inv_hom_id, Globular.id_def]
-    have hβ : Globular.comp β.inv β.hom = Globular.id p := by
-      rw [Globular.comp_def, β.inv_hom_id, Globular.id_def]
-    have h : Globular.comp (Globular.comp β.inv α.inv) (Globular.comp α.hom β.hom) =
-        Globular.id p := by
-      rw [Globular.comp_assoc, ← Globular.comp_assoc α.inv, hα, Globular.id_comp, hβ]
-    rw [Globular.comp_def, Globular.id_def] at h
-    exact h
-
 @[simp]
-theorem comp_hom {a b : D} {m n p : Loose a b} (α : GlobularIso m n) (β : GlobularIso n p) :
-    (comp α β).hom = Globular.comp α.hom β.hom := (rfl)
-
-@[simp]
-theorem comp_inv {a b : D} {m n p : Loose a b} (α : GlobularIso m n) (β : GlobularIso n p) :
-    (comp α β).inv = Globular.comp β.inv α.inv := (rfl)
-
-@[simp]
-theorem comp_eqToIso {a b : D} {m n p : Loose a b} (h₁ : m = n) (h₂ : n = p) :
-    comp (eqToIso h₁) (eqToIso h₂) = eqToIso (h₁.trans h₂) := by
-  subst h₁
-  subst h₂
-  refine CellIso.ext_hom (by simp [← Globular.id_def])
-
-end GlobularIso
+theorem GlobularIso.eqToIso_toIso {D : Type u₁} [Category.{v₁} D]
+    [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D] {a b : LooseBicat D} {m n : a ⟶ b} (h : m = n) :
+    GlobularIso.toIso (GlobularIso.eqToIso h) = CategoryTheory.eqToIso h := by
+  subst h
+  ext
+  simp
 
 namespace PseudoDoubleCategory
 
