@@ -35,12 +35,15 @@ namespace ProbabilityTheory.Kernel
 
 variable {S : Type*} [Fintype S] [MeasurableSpace S]
 
+private noncomputable abbrev entropyRayleighSet (κ : Kernel S S) (μ : Measure S)
+    (tests : Set (S → ℝ)) : Set ℝ :=
+  (fun f => κ.dirichletForm μ f / μ.entropy (fun x => f x ^ 2)) '' tests
+
 /-- The real `sInf` of the quotients `E(f) / Ent_μ(f²)` over functions with nonzero squared
 entropy. The value is zero when the quotient set is empty or unbounded below. The quotient set
 is bounded below for a probability measure on a finite state space with measurable singletons. -/
 noncomputable def logSobolevConstant (κ : Kernel S S) (μ : Measure S) : ℝ :=
-  sInf ((fun f : S → ℝ => κ.dirichletForm μ f / μ.entropy (fun x => f x ^ 2)) ''
-    {f | μ.entropy (fun x => f x ^ 2) ≠ 0})
+  sInf (entropyRayleighSet κ μ {f | μ.entropy (fun x => f x ^ 2) ≠ 0})
 
 /-- The defining formula of the logarithmic Sobolev constant. -/
 theorem logSobolevConstant_def (κ : Kernel S S) (μ : Measure S) :
@@ -70,16 +73,15 @@ theorem logSobolevConstant_eq_zero_of_forall_dirichletForm_eq_zero
 theorem logSobolevConstant_lazyKernel [MeasurableSingletonClass S] :
     (lazyKernel κ).logSobolevConstant μ = κ.logSobolevConstant μ / 2 := by
   have himage :
-      (fun f : S → ℝ => (lazyKernel κ).dirichletForm μ f / μ.entropy (fun x => f x ^ 2)) ''
-        {f | μ.entropy (fun x => f x ^ 2) ≠ 0} =
-      (2⁻¹ : ℝ) • ((fun f : S → ℝ => κ.dirichletForm μ f / μ.entropy (fun x => f x ^ 2)) ''
-        {f | μ.entropy (fun x => f x ^ 2) ≠ 0}) := by
+      entropyRayleighSet (lazyKernel κ) μ {f | μ.entropy (fun x => f x ^ 2) ≠ 0} =
+      (2⁻¹ : ℝ) • entropyRayleighSet κ μ {f | μ.entropy (fun x => f x ^ 2) ≠ 0} := by
+    unfold entropyRayleighSet
     rw [← Set.image_smul, Set.image_image]
     refine Set.image_congr fun f _ => ?_
     rw [dirichletForm_lazyKernel, smul_eq_mul]
     ring
-  rw [logSobolevConstant_def, himage, Real.sInf_smul_of_nonneg (by norm_num), smul_eq_mul,
-    ← logSobolevConstant_def, inv_mul_eq_div]
+  rw [logSobolevConstant, himage, Real.sInf_smul_of_nonneg (by norm_num), smul_eq_mul,
+    ← logSobolevConstant, inv_mul_eq_div]
 
 /-- The logarithmic Sobolev constant of the zero measure is zero. -/
 @[simp]
@@ -113,8 +115,7 @@ theorem le_logSobolevConstant {c : ℝ} (h : ∃ f : S → ℝ, μ.entropy (fun 
 variable [MeasurableSingletonClass S] [IsProbabilityMeasure μ]
 
 private theorem zero_mem_lowerBounds_dirichletForm_div_entropy_sq :
-    0 ∈ lowerBounds ((fun f : S → ℝ => κ.dirichletForm μ f / μ.entropy (fun x => f x ^ 2)) ''
-      {f | μ.entropy (fun x => f x ^ 2) ≠ 0}) := by
+    0 ∈ lowerBounds (entropyRayleighSet κ μ {f | μ.entropy (fun x => f x ^ 2) ≠ 0}) := by
   rintro _ ⟨f, -, rfl⟩
   exact div_nonneg (κ.dirichletForm_nonneg μ f) (μ.entropy_sq_nonneg_finite f)
 
@@ -152,12 +153,13 @@ theorem le_logSobolevConstant_of_mul_entropy_sq_le_dirichletForm {c : ℝ}
   exact (le_div_iff₀ hpos).mpr (hc f)
 
 private theorem exists_pos_and_sInf_positive_le_dirichletForm_div_entropy_sq
-    (f : S → ℝ) (hf : μ.entropy (fun x => f x ^ 2) ≠ 0) {B : Set ℝ}
-    (hB : B = (fun g : S → ℝ => κ.dirichletForm μ g / μ.entropy (fun x => g x ^ 2)) ''
-      {g | (∀ x, 0 < g x) ∧ μ.entropy (fun x => g x ^ 2) ≠ 0}) :
-    B.Nonempty ∧ sInf B ≤ κ.dirichletForm μ f / μ.entropy (fun x => f x ^ 2) := by
+    (f : S → ℝ) (hf : μ.entropy (fun x => f x ^ 2) ≠ 0) :
+    (entropyRayleighSet κ μ {g | (∀ x, 0 < g x) ∧ μ.entropy (fun x => g x ^ 2) ≠ 0}).Nonempty ∧
+      sInf (entropyRayleighSet κ μ {g | (∀ x, 0 < g x) ∧ μ.entropy (fun x => g x ^ 2) ≠ 0}) ≤
+        κ.dirichletForm μ f / μ.entropy (fun x => f x ^ 2) := by
   let E (g : S → ℝ) := μ.entropy (fun x => g x ^ 2)
   let Q (g : S → ℝ) := κ.dirichletForm μ g / E g
+  let B := entropyRayleighSet κ μ {g | (∀ x, 0 < g x) ∧ E g ≠ 0}
   let g : S → ℝ := fun x => |f x|
   have he : E g = E f := by simp only [E, g, sq_abs]
   let p (t : ℝ) (x : S) := g x + t
@@ -173,18 +175,18 @@ private theorem exists_pos_and_sInf_positive_le_dirichletForm_div_entropy_sq
     hE.continuousAt.tendsto.comp hp0
   have hgmem : ∀ᶠ t in 𝓝[>] (0 : ℝ), Q (p t) ∈ B := by
     filter_upwards [self_mem_nhdsWithin, hpE.eventually_ne hgE] with t ht htE
-    rw [hB]
     exact ⟨p t, ⟨fun x => add_pos_of_nonneg_of_pos (abs_nonneg _) ht, htE⟩, rfl⟩
   have hQ : Tendsto (Q ∘ p) (𝓝[>] 0) (𝓝 (Q g)) :=
     ((κ.continuous_dirichletForm μ).continuousAt.div hE.continuousAt hgE).tendsto.comp hp0
   have hbd : BddBelow B := ⟨0, by
-    rw [hB]
     rintro _ ⟨v, hv, rfl⟩
     exact (zero_mem_lowerBounds_dirichletForm_div_entropy_sq κ μ) ⟨v, hv.2, rfl⟩⟩
   have hgQ : sInf B ≤ Q g :=
     ge_of_tendsto hQ (hgmem.mono fun _ ht => csInf_le hbd ht)
   have habs : LipschitzWith 1 (fun t : ℝ => |t|) := by
-    simpa only [Real.norm_eq_abs] using! (lipschitzWith_one_norm : LipschitzWith 1 (norm : ℝ → ℝ))
+    have hnorm : (norm : ℝ → ℝ) = fun t => |t| := funext Real.norm_eq_abs
+    rw [← hnorm]
+    exact lipschitzWith_one_norm
   obtain ⟨t, ht⟩ := hgmem.exists
   refine ⟨⟨Q (p t), ht⟩, hgQ.trans ?_⟩
   dsimp only [Q]
@@ -198,25 +200,22 @@ theorem logSobolevConstant_eq_sInf_positive :
     κ.logSobolevConstant μ =
       sInf ((fun f : S → ℝ => κ.dirichletForm μ f / μ.entropy (fun x => f x ^ 2)) ''
         {f | (∀ x, 0 < f x) ∧ μ.entropy (fun x => f x ^ 2) ≠ 0}) := by
-  let E (f : S → ℝ) := μ.entropy (fun x => f x ^ 2)
-  let Q (f : S → ℝ) := κ.dirichletForm μ f / E f
-  let A := Q '' {f | E f ≠ 0}
-  let B := Q '' {f | (∀ x, 0 < f x) ∧ E f ≠ 0}
-  have hBA : B ⊆ A := by rintro _ ⟨f, hf, rfl⟩; exact ⟨f, hf.2, rfl⟩
+  let A := entropyRayleighSet κ μ {f | μ.entropy (fun x => f x ^ 2) ≠ 0}
+  let B := entropyRayleighSet κ μ {f | (∀ x, 0 < f x) ∧ μ.entropy (fun x => f x ^ 2) ≠ 0}
+  have hBA : B ⊆ A := Set.image_mono fun _ hf => hf.2
   have hbd : BddBelow A := ⟨0, zero_mem_lowerBounds_dirichletForm_div_entropy_sq κ μ⟩
-  have hstep (f : S → ℝ) (hf : E f ≠ 0) : B.Nonempty ∧ sInf B ≤ Q f :=
-    exists_pos_and_sInf_positive_le_dirichletForm_div_entropy_sq κ μ f hf rfl
+  have hstep := exists_pos_and_sInf_positive_le_dirichletForm_div_entropy_sq κ μ
   have hinf : sInf A = sInf B := by
     by_cases ha : A.Nonempty
     · obtain ⟨_, f, hf, rfl⟩ := ha
       refine le_antisymm (csInf_le_csInf hbd (hstep f hf).1 hBA)
-        (le_csInf ⟨Q f, f, hf, rfl⟩ ?_)
+        (le_csInf ⟨_, f, hf, rfl⟩ ?_)
       rintro _ ⟨g, hg, rfl⟩
       exact (hstep g hg).2
     · have hA : A = ∅ := Set.not_nonempty_iff_eq_empty.mp ha
       have hB : B = ∅ := Set.eq_empty_of_subset_empty (hA ▸ hBA)
       rw [hA, hB]
-  simpa only [logSobolevConstant_def, A, B, Q, E] using hinf
+  simpa only [logSobolevConstant, A, B, entropyRayleighSet] using hinf
 
 /-- For a probability measure, a logarithmic Sobolev inequality on strictly positive tests
 bounds the constant from below when some squared function has nonzero entropy. -/
@@ -228,7 +227,7 @@ theorem le_logSobolevConstant_of_mul_entropy_sq_le_dirichletForm_of_pos {c : ℝ
   obtain ⟨f, hf⟩ := h
   rw [logSobolevConstant_eq_sInf_positive]
   refine le_csInf
-    (exists_pos_and_sInf_positive_le_dirichletForm_div_entropy_sq κ μ f hf rfl).1 ?_
+    (exists_pos_and_sInf_positive_le_dirichletForm_div_entropy_sq κ μ f hf).1 ?_
   rintro _ ⟨g, ⟨hg, hge⟩, rfl⟩
   exact (le_div_iff₀ ((μ.entropy_sq_nonneg_finite g).lt_of_ne' hge)).mpr (hc g hg)
 
