@@ -199,7 +199,8 @@ include hQ hkl hρ h₂ hcov hJs hJp hcl hcd hJc hcomp hκc hκJ hG hσ hχ₀ h
 `∫ |∇'φ|² ≤ 64 ∫ |∂_a α|² + 64 ∫ |∂bar_a α|² + 64 c₁² Vol(M)`, for the squared
 Hilbert–Schmidt norm `|∇'φ|²` of the derivative of `φ = P χ`, given that `P` is a symmetric
 projection commuting with `J`. -/
-private theorem integral_innerCovariantDerivative_le_of_diracOperator_eq_zero
+private theorem
+    integral_innerCovariantDerivative_le_mul_integral_norm_sub_sq_add_of_diracOperator_eq_zero
     (hPadj : ∀ x (a b : V x), ⟪P x a, b⟫ = ⟪a, P x b⟫) (hPP : ∀ x s, P x (P x s) = P x s)
     (hPJ : ∀ x, (P x).comp (J x) = (J x).comp (P x)) {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r)
@@ -336,9 +337,10 @@ theorem integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_diracOperator_eq
   have hZ := integral_norm_sq_le_div_mul_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
     hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPκ hP₁ hP₂ hR hη hD he₀ he₂ hτJ hu hu₁ hcan hu₀
     hphase hD₀ hPu hL hDL hPadj hPP hPJ hC hr (by nlinarith) hDi
-  have hφ := integral_innerCovariantDerivative_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ
-    hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPκ hP₁ hP₂ hR hη hD hu hu₁ hphase hPu
-    hL hPadj hPP hPJ hC hr hCr' hint hDi
+  have hφ :=
+    integral_innerCovariantDerivative_le_mul_integral_norm_sub_sq_add_of_diracOperator_eq_zero o
+      hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPκ hP₁ hP₂ hR hη
+      hD hu hu₁ hphase hPu hL hPadj hPP hPJ hC hr hCr' hint hDi
   have hφv : ∫ x, ‖P x (σ x)‖ ^ 2 ∂μ ≤ 2 * riemannianTotalVolume I M :=
     integral_le_mul_riemannianTotalVolume (fun _ ↦ by positivity) hPσ
   -- Absorb the multiple of `∫ |∂bar_a α|²` on the right.
