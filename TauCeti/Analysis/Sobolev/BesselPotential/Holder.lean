@@ -38,8 +38,8 @@ continuous representative of a real `W^{m,p}` function lies in `C_b^{k,α}(E, �
 `W^{2,2}(ℝ²) ⊆ C^{0,β}` for every `β < 1`. For `m = 1` and `k = 0` this is the exponent
 `α = 1 - n / p` of Morrey's embedding `TauCeti.W1p.morreyEmbedding`, which is proved from Morrey's
 inequality; on bounded Lipschitz domains the higher-order statements are
-`TauCeti.Wkp.exists_morreyEmbeddingL_of_isLipschitzDomainWith` and
-`TauCeti.Wkp.exists_contDiffOn_holderOnWith_iteratedFDeriv_of_isLipschitzDomainWith_image`.
+`TauCeti.Wkp.exists_morreyEmbeddingL_of_isLipschitzDomain` and
+`TauCeti.Wkp.exists_contDiffOn_holderOnWith_iteratedFDeriv_of_isLipschitzDomain`.
 
 At order zero the embedding is compact on compact sets, at a strict Hölder margin: for a compact
 `K ⊆ E`, a finite-dimensional `F` and `0 < α < 1` with `α < s - n / p`, restricting the continuous

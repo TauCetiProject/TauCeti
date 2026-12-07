@@ -83,7 +83,7 @@ Theorem 9.15), whose a priori estimate is
   `∇u` lie in `L^q(Ω)`.
 * **Bootstrap.** A bounded domain with `C¹` boundary is a Lipschitz domain, on which
   `W^{2,r₀}(Ω)` embeds into `W^{1,r}(Ω)` for `1/r₀ - 1/n ≤ 1/r ≤ 1/r₀`, `n = dim (ℝ × E)`
-  (`TauCeti.Wkp.exists_w1pEmbeddingL_of_isLipschitzDomainWith`). So `u ∈ W^{2,r₀}(Ω)` puts `u` and
+  (`TauCeti.Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain`). So `u ∈ W^{2,r₀}(Ω)` puts `u` and
   `∇u` in `L^r(Ω)`, and then `u ∈ W^{2,r}(Ω)` whenever `r ≤ q`. Starting from `r₀ = p`, at most
   `n` steps, each lowering the reciprocal exponent by at most `1/n`, reach `r = q`.
 
@@ -702,8 +702,8 @@ private theorem exists_wkp_value_ae_eq_of_value_ae_eq_of_inv_le (hp : 1 < p) (hp
       MemLp (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) r
         (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) := by
     rcases le_total r⁻¹ r₀⁻¹ with h | h
-    · obtain ⟨T, hT⟩ := Wkp.exists_w1pEmbeddingL_of_isLipschitzDomainWith 1 hr_top
-        (by simpa using hr₀) h hL hΩ
+    · obtain ⟨T, hT⟩ := Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := volume) 1 hr_top
+        (by simpa using hr₀) h hL.isLipschitzDomain hΩ
       have hTu := (hT v₀).trans hv₀
       -- `T v₀ ∈ W^{1,r}(Ω)` is a first-order Sobolev function, whose value is `W1p.value`.
       have h₁ : (Wkp.value 1 (T v₀ : Wkp volume Omega r 1) : WithLp 2 (ℝ × E) → ℝ)
