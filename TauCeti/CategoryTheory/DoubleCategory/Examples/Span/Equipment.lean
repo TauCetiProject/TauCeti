@@ -9,7 +9,6 @@ public import TauCeti.CategoryTheory.DoubleCategory.Examples.Span.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.Opposite
 public import TauCeti.CategoryTheory.Bicategory.Span.Adjunction
-public import TauCeti.CategoryTheory.Bicategory.Span.Types
 public import Mathlib.CategoryTheory.Limits.EpiMono
 
 /-!
@@ -28,8 +27,7 @@ characterizations of an equipment of spans:
   the Beck–Chevalley characterization of pullback squares;
 * inclusion/cover checks (`isIso_companionAdjunction_unit_iff_mono`,
   `isIso_companionAdjunction_counit_iff_isIso`, `isStronglyCartesian_unitCell_iff_mono`,
-  `isStronglyCocartesian_unitCell_iff_isIso`) and non-flatness/rigidity examples in
-  `SpanDbl.Types`.
+  `isStronglyCocartesian_unitCell_iff_isIso`).
 
 ## References
 
@@ -56,6 +54,7 @@ variable {C : Type u} [Category.{v} C] [HasPullbacks C]
 
 section CompanionConjoint
 
+-- The apex must reduce in the types of the leg and binding-cell computation lemmas.
 /-- The companion span `a ← a → b` of a tight arrow `f : a ⟶ b`. -/
 @[expose, implicit_reducible]
 def companion {a b : SpanDbl C} (f : a ⟶ b) : Loose a b :=
@@ -66,23 +65,37 @@ def companion {a b : SpanDbl C} (f : a ⟶ b) : Loose a b :=
 def conjoint {a b : SpanDbl C} (f : a ⟶ b) : Loose b a :=
   Span.ofHomRev f.hom
 
+@[simp]
+theorem companion_apex {a b : SpanDbl C} (f : a ⟶ b) : (companion f).apex = a.of := (rfl)
+
+@[simp]
+theorem companion_l {a b : SpanDbl C} (f : a ⟶ b) : (companion f).l = 𝟙 a.of := (rfl)
+
+@[simp]
+theorem companion_r {a b : SpanDbl C} (f : a ⟶ b) : (companion f).r = f.hom := (rfl)
+
+@[simp]
+theorem conjoint_apex {a b : SpanDbl C} (f : a ⟶ b) : (conjoint f).apex = a.of := (rfl)
+
+@[simp]
+theorem conjoint_l {a b : SpanDbl C} (f : a ⟶ b) : (conjoint f).l = f.hom := (rfl)
+
+@[simp]
+theorem conjoint_r {a b : SpanDbl C} (f : a ⟶ b) : (conjoint f).r = 𝟙 a.of := (rfl)
+
 /-- The companion unit cell `looseId a ⟶ companion f` with frames `(𝟙 a, f)`. -/
-@[expose]
 def companionUnit {a b : SpanDbl C} (f : a ⟶ b) : Cell (looseId a) (companion f) (𝟙 a) f :=
   FramedHom.ofHomUnit f.hom
 
 /-- The companion counit cell `companion f ⟶ looseId b` with frames `(f, 𝟙 b)`. -/
-@[expose]
 def companionCounit {a b : SpanDbl C} (f : a ⟶ b) : Cell (companion f) (looseId b) f (𝟙 b) :=
   FramedHom.ofHomCounit f.hom
 
 /-- The conjoint unit cell `looseId a ⟶ conjoint f` with frames `(f, 𝟙 a)`. -/
-@[expose]
 def conjointUnit {a b : SpanDbl C} (f : a ⟶ b) : Cell (looseId a) (conjoint f) f (𝟙 a) :=
   FramedHom.ofHomRevUnit f.hom
 
 /-- The conjoint counit cell `conjoint f ⟶ looseId b` with frames `(𝟙 b, f)`. -/
-@[expose]
 def conjointCounit {a b : SpanDbl C} (f : a ⟶ b) : Cell (conjoint f) (looseId b) (𝟙 b) f :=
   FramedHom.ofHomRevCounit f.hom
 
@@ -277,6 +290,20 @@ noncomputable def restrictHom {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose c d
     (⟨a, b, restrict f S g⟩ : LooseArrow (SpanDbl C)) ⟶ ⟨c, d, S⟩ :=
   ⟨f, g, restrictCell f S g⟩
 
+@[simp]
+theorem restrictHom_left {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose c d) (g : b ⟶ d) :
+    (restrictHom f S g).left = f := (rfl)
+
+@[simp]
+theorem restrictHom_right {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose c d) (g : b ⟶ d) :
+    (restrictHom f S g).right = g := (rfl)
+
+@[simp]
+theorem restrictHom_cell {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose c d) (g : b ⟶ d) :
+    (restrictHom f S g).cell.cast (restrictHom_left f S g) (restrictHom_right f S g) =
+      restrictCell f S g := by
+  simp [restrictHom]
+
 instance isStronglyCartesian_restrictHom {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose c d)
     (g : b ⟶ d) :
     (PseudoDoubleCategory.srcTgt (SpanDbl C)).IsStronglyCartesian
@@ -325,14 +352,26 @@ end Restriction
 
 section Extension
 
+-- The unchanged apex must reduce in extend_l, extend_r, and extendCell_hom.
 /-- Extension of a span `S : Loose a b` along tight arrows `f : a ⟶ c` and `g : b ⟶ d`, given
 by postcomposing the legs of `S`. -/
 @[expose]
 def extend {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d) : Loose c d :=
   S.postcomp f.hom g.hom
 
+@[simp]
+theorem extend_apex {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d) :
+    (extend f S g).apex = S.apex := (rfl)
+
+@[simp]
+theorem extend_l {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d) :
+    (extend f S g).l = S.l ≫ f.hom := (rfl)
+
+@[simp]
+theorem extend_r {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d) :
+    (extend f S g).r = S.r ≫ g.hom := (rfl)
+
 /-- The canonical opcartesian cell from `S` to `extend f S g` over frames `(f, g)`. -/
-@[expose]
 def extendCell {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d) :
     Cell S (extend f S g) f g :=
   FramedHom.postcompCell S f.hom g.hom
@@ -362,10 +401,69 @@ noncomputable def extendIso {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose a b) 
     (SpanBicat.postcompIso (Wₗ := ⊤) (Wᵣ := ⊤)
       (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) (W := ⟨d.of⟩) f.hom S g.hom trivial trivial)
 
+@[simp]
+theorem extendIso_hom_hom {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d) :
+    FramedHom.hom (extendIso f S g).hom =
+      SpanBicat.πₗ (X := ⟨c.of⟩) (Y := ⟨b.of⟩) (Z := ⟨d.of⟩)
+          (conjoint f ⊙ S) (companion g) ≫
+        SpanBicat.πᵣ (X := ⟨c.of⟩) (Y := ⟨a.of⟩) (Z := ⟨b.of⟩) (conjoint f) S :=
+  SpanBicat.postcompIso_hom_hom (Wₗ := ⊤) (Wᵣ := ⊤)
+    (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) (W := ⟨d.of⟩) f.hom S g.hom trivial trivial
+
+@[reassoc (attr := simp)]
+theorem extendIso_inv_hom_πᵣ {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d) :
+    FramedHom.hom (extendIso f S g).inv ≫
+        SpanBicat.πᵣ (X := ⟨c.of⟩) (Y := ⟨b.of⟩) (Z := ⟨d.of⟩)
+          (conjoint f ⊙ S) (companion g) = S.r := by
+  simp only [extendIso, Functor.mapIso_inv, PrelaxFunctor.mapFunctor_map,
+    ofSpanBicat_map₂, FramedHom.globularEquiv_symm_apply_hom,
+    SpanBicat.postcompIso_inv_hom]
+  exact SpanBicat.compLiftApex_πᵣ _ _ _
+
+@[reassoc (attr := simp)]
+theorem extendIso_inv_hom_πₗ_πₗ {a b c d : SpanDbl C}
+    (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d) :
+    FramedHom.hom (extendIso f S g).inv ≫
+        SpanBicat.πₗ (X := ⟨c.of⟩) (Y := ⟨b.of⟩) (Z := ⟨d.of⟩)
+          (conjoint f ⊙ S) (companion g) ≫
+        SpanBicat.πₗ (X := ⟨c.of⟩) (Y := ⟨a.of⟩) (Z := ⟨b.of⟩) (conjoint f) S = S.l := by
+  simp only [extendIso, Functor.mapIso_inv, PrelaxFunctor.mapFunctor_map,
+    ofSpanBicat_map₂, FramedHom.globularEquiv_symm_apply_hom,
+    SpanBicat.postcompIso_inv_hom]
+  dsimp only [extend, Span.postcomp, looseComp, companion, conjoint]
+  simp only [← Category.assoc, SpanBicat.compLiftApex_πₗ]
+
+@[reassoc (attr := simp)]
+theorem extendIso_inv_hom_πₗ_πᵣ {a b c d : SpanDbl C}
+    (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d) :
+    FramedHom.hom (extendIso f S g).inv ≫
+        SpanBicat.πₗ (X := ⟨c.of⟩) (Y := ⟨b.of⟩) (Z := ⟨d.of⟩)
+          (conjoint f ⊙ S) (companion g) ≫
+        SpanBicat.πᵣ (X := ⟨c.of⟩) (Y := ⟨a.of⟩) (Z := ⟨b.of⟩) (conjoint f) S = 𝟙 S.apex := by
+  simp only [extendIso, Functor.mapIso_inv, PrelaxFunctor.mapFunctor_map,
+    ofSpanBicat_map₂, FramedHom.globularEquiv_symm_apply_hom,
+    SpanBicat.postcompIso_inv_hom]
+  dsimp only [extend, Span.postcomp, looseComp, companion, conjoint]
+  simp only [← Category.assoc, SpanBicat.compLiftApex_πₗ, SpanBicat.compLiftApex_πᵣ]
+
 /-- The morphism in `LooseArrow (SpanDbl C)` corresponding to `extendCell f S g`. -/
 def extendHom {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d) :
     (⟨a, b, S⟩ : LooseArrow (SpanDbl C)) ⟶ ⟨c, d, extend f S g⟩ :=
   ⟨f, g, extendCell f S g⟩
+
+@[simp]
+theorem extendHom_left {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d) :
+    (extendHom f S g).left = f := (rfl)
+
+@[simp]
+theorem extendHom_right {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d) :
+    (extendHom f S g).right = g := (rfl)
+
+@[simp]
+theorem extendHom_cell {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d) :
+    (extendHom f S g).cell.cast (extendHom_left f S g) (extendHom_right f S g) =
+      extendCell f S g := by
+  simp [extendHom]
 
 instance isStronglyCocartesian_extendHom {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose a b)
     (g : b ⟶ d) :
@@ -484,8 +582,14 @@ theorem nonempty_adjunction_iff {a b : LooseBicat (SpanDbl C)} (L : a ⟶ b) (R 
     have hadj := (toSpanBicatStrict C).mapAdjunction adj
     obtain ⟨f, ⟨eL⟩, ⟨eR⟩⟩ := (SpanBicat.nonempty_adjunction_top_iff
       ((toSpanBicatStrict C).map L) ((toSpanBicatStrict C).map R)).mp ⟨hadj⟩
-    refine ⟨homMk f, ⟨((ofSpanBicat C).mapFunctor ⟨a.obj.of⟩ ⟨b.obj.of⟩).mapIso eL⟩,
-      ⟨((ofSpanBicat C).mapFunctor ⟨b.obj.of⟩ ⟨a.obj.of⟩).mapIso eR⟩⟩
+    -- The existential uses the comparison's object wrappers; normalize its morphism
+    -- type so rewriting homMk_hom can match without unfolding those wrappers.
+    change a.obj.of ⟶ b.obj.of at f
+    refine ⟨homMk f, ⟨?_⟩, ⟨?_⟩⟩
+    · rw [companion, homMk_hom]
+      exact ((ofSpanBicat C).mapFunctor ⟨a.obj.of⟩ ⟨b.obj.of⟩).mapIso eL
+    · rw [conjoint, homMk_hom]
+      exact ((ofSpanBicat C).mapFunctor ⟨b.obj.of⟩ ⟨a.obj.of⟩).mapIso eR
   · rintro ⟨f, ⟨eL⟩, ⟨eR⟩⟩
     exact ⟨(ofSpanBicatStrict C).mapAdjunction (SpanBicat.adjunctionOfIso
       (X := ⟨a.obj.of⟩) (Y := ⟨b.obj.of⟩)
@@ -545,10 +649,6 @@ theorem commSqCompIso_hom_hom (w : f ≫ u = h ≫ p) :
   SpanBicat.commSqCompIso_hom_hom (Wₗ := ⊤) (Wᵣ := ⊤)
     trivial trivial trivial trivial (congrArg Hom.hom w)
 
-private theorem spanBicat_comp_hom {X Y : SpanBicat C ⊤ ⊤} {m n p : X ⟶ Y}
-    (f : m ⟶ n) (g : n ⟶ p) : Span.Hom.hom (f ≫ g) = Span.Hom.hom f ≫ Span.Hom.hom g :=
-  Span.comp_hom f g
-
 private theorem mateEquiv_hom_eq_spanBicat {a b c d : LooseBicat (SpanDbl C)}
     {l₁ : a ⟶ b} {r₁ : b ⟶ a} (adj₁ : Bicategory.Adjunction l₁ r₁)
     (adj₁' : @Bicategory.Adjunction (SpanBicat C ⊤ ⊤) _ ⟨a.obj.of⟩ ⟨b.obj.of⟩ l₁ r₁)
@@ -562,41 +662,28 @@ private theorem mateEquiv_hom_eq_spanBicat {a b c d : LooseBicat (SpanDbl C)}
     (hα : FramedHom.hom α = α'.hom) :
     FramedHom.hom (Bicategory.mateEquiv adj₁ adj₂ α) =
       (Bicategory.mateEquiv (B := SpanBicat C ⊤ ⊤) adj₁' adj₂' α').hom := by
-  have hWL {x y z : LooseBicat (SpanDbl C)} (p : x ⟶ y) {q₁ q₂ : y ⟶ z} {η : q₁ ⟶ q₂}
-      {η' : Quiver.Hom (V := (⟨y.obj.of⟩ : SpanBicat C ⊤ ⊤) ⟶ ⟨z.obj.of⟩) q₁ q₂}
-      (hη : FramedHom.hom η = η'.hom) : FramedHom.hom (Bicategory.whiskerLeft p η) =
-        (@Bicategory.whiskerLeft (SpanBicat C ⊤ ⊤) _ ⟨x.obj.of⟩ ⟨y.obj.of⟩ ⟨z.obj.of⟩
-          p q₁ q₂ η').hom := by
-    apply SpanBicat.comp_hom_ext_apex (X := ⟨x.obj.of⟩) (Y := ⟨y.obj.of⟩) (Z := ⟨z.obj.of⟩)
-    · rw [LooseBicat.whiskerLeft_def, globular_whiskerLeft_hom_πₗ, SpanBicat.whiskerLeft_hom_πₗ]
-    · rw [LooseBicat.whiskerLeft_def, globular_whiskerLeft_hom_πᵣ, SpanBicat.whiskerLeft_hom_πᵣ, hη]
-  have hWR {x y z : LooseBicat (SpanDbl C)} {p₁ p₂ : x ⟶ y} (q : y ⟶ z) {η : p₁ ⟶ p₂}
-      {η' : Quiver.Hom (V := (⟨x.obj.of⟩ : SpanBicat C ⊤ ⊤) ⟶ ⟨y.obj.of⟩) p₁ p₂}
-      (hη : FramedHom.hom η = η'.hom) : FramedHom.hom (Bicategory.whiskerRight η q) =
-        (@Bicategory.whiskerRight (SpanBicat C ⊤ ⊤) _ ⟨x.obj.of⟩ ⟨y.obj.of⟩ ⟨z.obj.of⟩
-          p₁ p₂ η' q).hom := by
-    apply SpanBicat.comp_hom_ext_apex (X := ⟨x.obj.of⟩) (Y := ⟨y.obj.of⟩) (Z := ⟨z.obj.of⟩)
-    · rw [LooseBicat.whiskerRight_def, globular_whiskerRight_hom_πₗ,
-        SpanBicat.whiskerRight_hom_πₗ, hη]
-    · rw [LooseBicat.whiskerRight_def, globular_whiskerRight_hom_πᵣ,
-        SpanBicat.whiskerRight_hom_πᵣ]
   rw [Bicategory.mateEquiv_apply adj₁ adj₂ α, Bicategory.Adjunction.homEquiv₁_apply,
     Bicategory.Adjunction.homEquiv₂_apply, Bicategory.mateEquiv_apply adj₁' adj₂' α',
     Bicategory.Adjunction.homEquiv₁_apply, Bicategory.Adjunction.homEquiv₂_apply]
-  simp only [looseHom_comp_hom, spanBicat_comp_hom]
+  simp only [looseHom_comp_hom, SpanBicat.hom₂_comp_hom]
   refine congrArg₂ (· ≫ ·) ?_ (congrArg₂ (· ≫ ·) ?_ (congrArg₂ (· ≫ ·) ?_ ?_))
-  · refine hWL r₁ ?_
+  · refine looseBicat_whiskerLeft_hom_eq r₁ ?_
     simp only [looseHom_comp_hom]
     refine congrArg₂ (· ≫ ·)
       (congrArg₂ (· ≫ ·) ?_ (congrArg₂ (· ≫ ·) ?_ (congrArg₂ (· ≫ ·) ?_ ?_))) ?_
-    · rw [LooseBicat.rightUnitor_inv]; rfl
-    · exact hWL g hu₂
-    · rw [LooseBicat.associator_inv]; rfl
-    · exact hWR r₂ hα
-    · rw [LooseBicat.associator_hom]; rfl
-  · rw [LooseBicat.associator_inv]; rfl
-  · exact hWR (h ≫ r₂) hc₁
-  · rw [LooseBicat.leftUnitor_hom]; rfl
+    · rw [LooseBicat.rightUnitor_inv, rightUnitorInv_hom]
+    · exact looseBicat_whiskerLeft_hom_eq g hu₂
+    · rw [LooseBicat.associator_inv, associatorInv_hom]
+    · exact looseBicat_whiskerRight_hom_eq r₂ hα
+    · rw [LooseBicat.associator_hom, associator_hom]
+  · rw [LooseBicat.associator_inv, associatorInv_hom]
+    -- The argument h ≫ r₂ uses LooseBicat composition on the left and SpanBicat
+    -- composition on the right; SpanDbl.looseComp is defined to be the latter.
+    rfl
+  · exact looseBicat_whiskerRight_hom_eq (h ≫ r₂) hc₁
+  · rw [LooseBicat.leftUnitor_hom, leftUnitor_hom]
+    -- As above, both occurrences of h ≫ r₂ use the chosen SpanBicat composition.
+    rfl
 
 /-- The Beck–Chevalley comparison cell `commSqComparison w` is the mate of `(commSqCompIso w).hom`
 under the companion–conjoint adjunctions. -/
@@ -735,12 +822,14 @@ theorem isStronglyCartesian_unitCell_iff_mono {a b : SpanDbl C} (f : a ⟶ b) :
     have hl' := FramedHom.hom_l χ.cell
     dsimp only [PseudoDoubleCategory.unit, looseId, Z] at hl'
     simp only [hχl, Span.id_l] at hl'
-    exact (Category.comp_id _).symm.trans (hl'.trans (Category.id_comp _))
+    exact (Category.comp_id _).symm.trans
+      (hl'.trans ((Category.id_comp _).trans (homMk_hom g₁)))
   have hl2 : FramedHom.hom χ.cell = g₂ := by
     have hr' := FramedHom.hom_r χ.cell
     dsimp only [PseudoDoubleCategory.unit, looseId, Z] at hr'
     simp only [hχr, Span.id_r] at hr'
-    exact (Category.comp_id _).symm.trans (hr'.trans (Category.id_comp _))
+    exact (Category.comp_id _).symm.trans
+      (hr'.trans ((Category.id_comp _).trans (homMk_hom g₂)))
   exact hl1.symm.trans hl2
 
 /-- The unit cell of a tight arrow `f` in `SpanDbl C` is strongly cocartesian iff `f` is an
@@ -791,58 +880,5 @@ theorem isStronglyCocartesian_unitCell_iff_isIso {a b : SpanDbl C} (f : a ⟶ b)
 end InclusionCover
 
 end SpanDbl
-
-/-! ### Non-flatness and rigidity examples in `SpanDbl (Type u)` -/
-
-namespace SpanDbl.Types
-
-/-- The Boolean span `PUnit ← ULift Bool → PUnit` as a loose arrow in `SpanDbl (Type u)`. -/
-@[expose]
-def boolSpan :
-    Loose (⟨PUnit.{u + 1}⟩ : SpanDbl (Type u)) ⟨PUnit.{u + 1}⟩ :=
-  TauCeti.Span.boolSpan.{u}
-
-/-- Globular endomorphisms of `boolSpan` in `SpanDbl (Type u)` are in bijection with
-`Bool → Bool`. -/
-@[expose]
-def boolSpanEndEquiv : Globular boolSpan.{u} boolSpan.{u} ≃ (Bool → Bool) :=
-  (FramedHom.globularEquiv _ _).trans TauCeti.Span.boolSpanEndEquiv.{u}
-
-@[simp]
-theorem boolSpanEndEquiv_apply (α : Globular boolSpan.{u} boolSpan.{u}) (b : Bool) :
-    boolSpanEndEquiv.{u} α b = (FramedHom.hom α ⟨b⟩).down := (rfl)
-
-@[simp]
-theorem boolSpanEndEquiv_symm_apply_hom (g : Bool → Bool) :
-    FramedHom.hom (boolSpanEndEquiv.{u}.symm g) = ↾fun x => ⟨g x.down⟩ := (rfl)
-
-/-- `Globular boolSpan boolSpan` is not a subsingleton, witnessing non-flatness of
-`SpanDbl (Type u)`. -/
-theorem not_subsingleton_boolSpan_end : ¬ Subsingleton (Globular boolSpan.{u} boolSpan.{u}) := by
-  intro _
-  have h : (boolSpanEndEquiv.{u}.symm fun _ => true) =
-      (boolSpanEndEquiv.{u}.symm fun _ => false) := Subsingleton.elim _ _
-  exact Bool.noConfusion (congrFun (congrArg boolSpanEndEquiv.{u} h) true)
-
-/-- The globular hom-category `LooseHom ⟨PUnit⟩ ⟨PUnit⟩` in `SpanDbl (Type u)` is not thin. -/
-theorem not_isThin_looseHom_type :
-    ¬ Quiver.IsThin (LooseHom (⟨PUnit.{u + 1}⟩ : SpanDbl (Type u)) ⟨PUnit.{u + 1}⟩) :=
-  fun _ => not_subsingleton_boolSpan_end.{u} inferInstance
-
-/-- The product span `X ← X × Y → Y` as a loose arrow in `SpanDbl (Type u)`. -/
-@[expose]
-def prodSpan (X Y : Type u) : Loose (⟨X⟩ : SpanDbl (Type u)) ⟨Y⟩ := TauCeti.Span.prodSpan X Y
-
-/-- The product span `X ← X × Y → Y` has a unique globular endomorphism (the identity). -/
-@[instance_reducible]
-noncomputable def uniqueEndProdSpan (X Y : Type u) :
-    Unique (Globular (prodSpan X Y) (prodSpan X Y)) :=
-  @Equiv.unique _ _ (TauCeti.Span.uniqueEndProdSpan X Y) (FramedHom.globularEquiv _ _)
-
-theorem eq_cellId_of_endProdSpan {X Y : Type u} (α : Globular (prodSpan X Y) (prodSpan X Y)) :
-    α = cellId (prodSpan X Y) :=
-  letI := uniqueEndProdSpan X Y; Subsingleton.elim _ _
-
-end SpanDbl.Types
 
 end TauCeti

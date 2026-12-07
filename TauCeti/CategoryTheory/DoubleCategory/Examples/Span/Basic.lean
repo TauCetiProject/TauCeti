@@ -77,7 +77,6 @@ theorem id_hom (a : SpanDbl C) : (𝟙 a : a ⟶ a).hom = 𝟙 a.of := (rfl)
 theorem comp_hom {a b c : SpanDbl C} (f : a ⟶ b) (g : b ⟶ c) : (f ≫ g).hom = f.hom ≫ g.hom := (rfl)
 
 /-- Construct a tight morphism in `SpanDbl C` from a morphism in `C`. -/
-@[expose]
 def homMk {a b : SpanDbl C} (f : a.of ⟶ b.of) : a ⟶ b :=
   ⟨f⟩
 
@@ -110,7 +109,6 @@ theorem homEquiv_symm_apply {a b : SpanDbl C} (f : a.of ⟶ b.of) :
     homEquiv.symm f = homMk f := (rfl)
 
 /-- Construct a tight isomorphism in `SpanDbl C` from an isomorphism in `C`. -/
-@[expose]
 def isoMk {a b : SpanDbl C} (e : a.of ≅ b.of) : a ≅ b where
   hom := homMk e.hom
   inv := homMk e.inv
@@ -121,6 +119,7 @@ theorem isoMk_hom_hom {a b : SpanDbl C} (e : a.of ≅ b.of) : (isoMk e).hom.hom 
 @[simp]
 theorem isoMk_inv_hom {a b : SpanDbl C} (e : a.of ≅ b.of) : (isoMk e).inv.hom = e.inv := (rfl)
 
+-- The object maps must reduce in the types of toCat_map and ofCat_map.
 variable (C) in
 /-- The forgetful functor `SpanDbl C ⥤ C`. -/
 @[expose]
@@ -202,47 +201,23 @@ noncomputable instance instPseudoDoubleCategory :
   unitCell f := FramedHom.unitCell f.hom
   hcomp α β := FramedHom.hcomp α β
   leftUnitor {a b} m :=
-    { hom := (@Bicategory.leftUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m).hom.hom
-      hom_l := (@Bicategory.leftUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m).hom.hom_l.trans
-        (Category.comp_id _).symm
-      hom_r := (@Bicategory.leftUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m).hom.hom_r.trans
-        (Category.comp_id _).symm }
+    (FramedHom.globularEquiv _ _).symm
+      (@Bicategory.leftUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m).hom
   leftUnitorInv {a b} m :=
-    { hom := (@Bicategory.leftUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m).inv.hom
-      hom_l := (@Bicategory.leftUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m).inv.hom_l.trans
-        (Category.comp_id _).symm
-      hom_r := (@Bicategory.leftUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m).inv.hom_r.trans
-        (Category.comp_id _).symm }
+    (FramedHom.globularEquiv _ _).symm
+      (@Bicategory.leftUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m).inv
   rightUnitor {a b} m :=
-    { hom := (@Bicategory.rightUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m).hom.hom
-      hom_l := (@Bicategory.rightUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m).hom.hom_l.trans
-        (Category.comp_id _).symm
-      hom_r := (@Bicategory.rightUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m).hom.hom_r.trans
-        (Category.comp_id _).symm }
+    (FramedHom.globularEquiv _ _).symm
+      (@Bicategory.rightUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m).hom
   rightUnitorInv {a b} m :=
-    { hom := (@Bicategory.rightUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m).inv.hom
-      hom_l := (@Bicategory.rightUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m).inv.hom_l.trans
-        (Category.comp_id _).symm
-      hom_r := (@Bicategory.rightUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m).inv.hom_r.trans
-        (Category.comp_id _).symm }
+    (FramedHom.globularEquiv _ _).symm
+      (@Bicategory.rightUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m).inv
   associator {a b c d} m n p :=
-    { hom :=
-        (@Bicategory.associator (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ ⟨c.of⟩ ⟨d.of⟩ m n p).hom.hom
-      hom_l :=
-        (@Bicategory.associator (SpanBicat C ⊤ ⊤) _
-          ⟨a.of⟩ ⟨b.of⟩ ⟨c.of⟩ ⟨d.of⟩ m n p).hom.hom_l.trans (Category.comp_id _).symm
-      hom_r :=
-        (@Bicategory.associator (SpanBicat C ⊤ ⊤) _
-          ⟨a.of⟩ ⟨b.of⟩ ⟨c.of⟩ ⟨d.of⟩ m n p).hom.hom_r.trans (Category.comp_id _).symm }
+    (FramedHom.globularEquiv _ _).symm
+      (@Bicategory.associator (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ ⟨c.of⟩ ⟨d.of⟩ m n p).hom
   associatorInv {a b c d} m n p :=
-    { hom :=
-        (@Bicategory.associator (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ ⟨c.of⟩ ⟨d.of⟩ m n p).inv.hom
-      hom_l :=
-        (@Bicategory.associator (SpanBicat C ⊤ ⊤) _
-          ⟨a.of⟩ ⟨b.of⟩ ⟨c.of⟩ ⟨d.of⟩ m n p).inv.hom_l.trans (Category.comp_id _).symm
-      hom_r :=
-        (@Bicategory.associator (SpanBicat C ⊤ ⊤) _
-          ⟨a.of⟩ ⟨b.of⟩ ⟨c.of⟩ ⟨d.of⟩ m n p).inv.hom_r.trans (Category.comp_id _).symm }
+    (FramedHom.globularEquiv _ _).symm
+      (@Bicategory.associator (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ ⟨c.of⟩ ⟨d.of⟩ m n p).inv
   id_vcomp α := by exact FramedHom.id_vcomp α
   vcomp_id α := by exact FramedHom.vcomp_id α
   vcomp_assoc α β γ hf₁₂ hg₁₂ hf₂₃ hg₂₃ hf hg hf' hg' := by
@@ -279,27 +254,34 @@ noncomputable instance instPseudoDoubleCategory :
   pentagon {a b c d e} m n p q := by
     apply FramedHom.ext
     apply SpanBicat.comp_hom_ext_apex (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨e.of⟩)
-    · simp only [FramedHom.vcomp_hom, FramedHom.hcomp_hom_πₗ_assoc, FramedHom.hcomp_hom_πₗ,
+    · simp only [FramedHom.globularEquiv_symm_apply_hom,
+        FramedHom.vcomp_hom, FramedHom.hcomp_hom_πₗ_assoc, FramedHom.hcomp_hom_πₗ,
         FramedHom.id_hom, Category.assoc, Category.comp_id, SpanBicat.associator_hom_hom_πₗ_assoc,
         SpanBicat.associator_hom_hom_πₗ]
     · apply SpanBicat.comp_hom_ext_apex (X := ⟨b.of⟩) (Y := ⟨c.of⟩) (Z := ⟨e.of⟩)
-      · simp only [FramedHom.vcomp_hom, Category.assoc, FramedHom.hcomp_hom_πᵣ_assoc,
+      · simp only [FramedHom.globularEquiv_symm_apply_hom,
+          FramedHom.vcomp_hom, Category.assoc, FramedHom.hcomp_hom_πᵣ_assoc,
           SpanBicat.associator_hom_hom_πₗ, SpanBicat.associator_hom_hom_πᵣ_πₗ_assoc,
           FramedHom.hcomp_hom_πₗ_assoc, SpanBicat.associator_hom_hom_πₗ_assoc,
           SpanBicat.associator_hom_hom_πᵣ_πₗ]
       · apply SpanBicat.comp_hom_ext_apex (X := ⟨c.of⟩) (Y := ⟨d.of⟩) (Z := ⟨e.of⟩) <;>
-          simp only [FramedHom.vcomp_hom, FramedHom.hcomp_hom_πᵣ, FramedHom.id_hom, Category.assoc,
+          simp only [FramedHom.globularEquiv_symm_apply_hom,
+            FramedHom.vcomp_hom, FramedHom.hcomp_hom_πᵣ, FramedHom.id_hom, Category.assoc,
             Category.comp_id, SpanBicat.associator_hom_hom_πᵣ_πₗ_assoc,
             FramedHom.hcomp_hom_πₗ_assoc, SpanBicat.associator_hom_hom_πᵣ_πᵣ,
             SpanBicat.associator_hom_hom_πᵣ_πₗ]
   triangle {a b c} m n := by
     apply FramedHom.ext
     apply SpanBicat.comp_hom_ext_apex (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
-    · simp only [FramedHom.vcomp_hom, Category.assoc, FramedHom.hcomp_hom_πₗ,
+    · simp only [FramedHom.globularEquiv_symm_apply_hom,
+        FramedHom.vcomp_hom, Category.assoc, FramedHom.hcomp_hom_πₗ,
         FramedHom.id_hom, Category.comp_id, SpanBicat.rightUnitor_hom_hom,
         SpanBicat.associator_hom_hom_πₗ]
+      -- The double-category associator was transported by globularEquiv above, which
+      -- preserves the apex map; this is the SpanBicat associator projection verbatim.
       rfl
-    · simp only [FramedHom.vcomp_hom, Category.assoc, FramedHom.hcomp_hom_πᵣ,
+    · simp only [FramedHom.globularEquiv_symm_apply_hom,
+        FramedHom.vcomp_hom, Category.assoc, FramedHom.hcomp_hom_πᵣ,
         SpanBicat.leftUnitor_hom_hom, FramedHom.id_hom, Category.comp_id]
       exact SpanBicat.associator_hom_hom_πᵣ_πᵣ (W := ⟨a.of⟩) (X := ⟨b.of⟩)
         (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m (𝟙 (⟨b.of⟩ : SpanBicat C ⊤ ⊤)) n
@@ -444,23 +426,42 @@ variable {C : Type u} [Category.{v} C] [HasPullbacks C]
 
 section SpanBicatComparison
 
+@[simp]
 theorem looseHom_id_hom {a b : LooseBicat (SpanDbl C)} (m : a ⟶ b) :
     FramedHom.hom (𝟙 m) = 𝟙 m.apex :=
   congrArg FramedHom.hom (LooseHom.id_def m)
 
+@[simp]
 theorem looseHom_comp_hom {a b : LooseBicat (SpanDbl C)} {m n p : a ⟶ b}
     (f : m ⟶ n) (g : n ⟶ p) :
     FramedHom.hom (f ≫ g) = FramedHom.hom f ≫ FramedHom.hom g :=
   (congrArg FramedHom.hom (LooseHom.comp_def f g)).trans (vcomp_hom f g _ _)
 
-private theorem spanBicat_id_hom {X Y : SpanBicat C ⊤ ⊤} (m : X ⟶ Y) :
-    Span.Hom.hom (𝟙 m) = 𝟙 m.apex :=
-  Span.id_hom m
+/-- Left whiskering preserves equality of apex maps under the span-bicategory
+comparison. -/
+theorem looseBicat_whiskerLeft_hom_eq {x y z : LooseBicat (SpanDbl C)} (p : x ⟶ y)
+    {q₁ q₂ : y ⟶ z} {η : q₁ ⟶ q₂}
+    {η' : Quiver.Hom (V := (⟨y.obj.of⟩ : SpanBicat C ⊤ ⊤) ⟶ ⟨z.obj.of⟩) q₁ q₂}
+    (hη : FramedHom.hom η = η'.hom) : FramedHom.hom (Bicategory.whiskerLeft p η) =
+      (@Bicategory.whiskerLeft (SpanBicat C ⊤ ⊤) _ ⟨x.obj.of⟩ ⟨y.obj.of⟩ ⟨z.obj.of⟩
+        p q₁ q₂ η').hom := by
+  apply SpanBicat.comp_hom_ext_apex (X := ⟨x.obj.of⟩) (Y := ⟨y.obj.of⟩) (Z := ⟨z.obj.of⟩)
+  · rw [LooseBicat.whiskerLeft_def, globular_whiskerLeft_hom_πₗ, SpanBicat.whiskerLeft_hom_πₗ]
+  · rw [LooseBicat.whiskerLeft_def, globular_whiskerLeft_hom_πᵣ, SpanBicat.whiskerLeft_hom_πᵣ, hη]
 
-private theorem spanBicat_comp_hom {X Y : SpanBicat C ⊤ ⊤} {m n p : X ⟶ Y}
-    (f : m ⟶ n) (g : n ⟶ p) :
-    Span.Hom.hom (f ≫ g) = Span.Hom.hom f ≫ Span.Hom.hom g :=
-  Span.comp_hom f g
+/-- Right whiskering preserves equality of apex maps under the span-bicategory
+comparison. -/
+theorem looseBicat_whiskerRight_hom_eq {x y z : LooseBicat (SpanDbl C)} {p₁ p₂ : x ⟶ y}
+    (q : y ⟶ z) {η : p₁ ⟶ p₂}
+    {η' : Quiver.Hom (V := (⟨x.obj.of⟩ : SpanBicat C ⊤ ⊤) ⟶ ⟨y.obj.of⟩) p₁ p₂}
+    (hη : FramedHom.hom η = η'.hom) : FramedHom.hom (Bicategory.whiskerRight η q) =
+      (@Bicategory.whiskerRight (SpanBicat C ⊤ ⊤) _ ⟨x.obj.of⟩ ⟨y.obj.of⟩ ⟨z.obj.of⟩
+        p₁ p₂ η' q).hom := by
+  apply SpanBicat.comp_hom_ext_apex (X := ⟨x.obj.of⟩) (Y := ⟨y.obj.of⟩) (Z := ⟨z.obj.of⟩)
+  · rw [LooseBicat.whiskerRight_def, globular_whiskerRight_hom_πₗ,
+      SpanBicat.whiskerRight_hom_πₗ, hη]
+  · rw [LooseBicat.whiskerRight_def, globular_whiskerRight_hom_πᵣ,
+      SpanBicat.whiskerRight_hom_πᵣ]
 
 variable (C)
 
@@ -474,11 +475,12 @@ noncomputable def toSpanBicatStrict :
   map₂ α := FramedHom.globularEquiv _ _ α
   map₂_id := fun {a b} m => by
     apply Span.hom_ext
-    exact (looseHom_id_hom m).trans (spanBicat_id_hom (X := ⟨a.obj.of⟩) (Y := ⟨b.obj.of⟩) m).symm
+    exact (looseHom_id_hom m).trans
+      (SpanBicat.hom₂_id_hom (X := ⟨a.obj.of⟩) (Y := ⟨b.obj.of⟩) m).symm
   map₂_comp := fun {a b m n p} f g => by
     apply Span.hom_ext
     exact (looseHom_comp_hom f g).trans
-      (spanBicat_comp_hom (X := ⟨a.obj.of⟩) (Y := ⟨b.obj.of⟩)
+      (SpanBicat.hom₂_comp_hom (X := ⟨a.obj.of⟩) (Y := ⟨b.obj.of⟩)
         ((FramedHom.globularEquiv m n) f) ((FramedHom.globularEquiv n p) g)).symm
   mapComp _ _ := Iso.refl _
   map_id _ := rfl
@@ -488,15 +490,15 @@ noncomputable def toSpanBicatStrict :
   map₂_whisker_left := fun {a b c} f g h η => by
     apply Span.hom_ext
     simp only [Iso.refl_hom, Iso.refl_inv, Category.id_comp, LooseBicat.whiskerLeft_def]
-    rw [spanBicat_comp_hom (X := ⟨a.obj.of⟩) (Y := ⟨c.obj.of⟩),
-      spanBicat_id_hom (X := ⟨a.obj.of⟩) (Y := ⟨c.obj.of⟩)]
+    rw [SpanBicat.hom₂_comp_hom (X := ⟨a.obj.of⟩) (Y := ⟨c.obj.of⟩),
+      SpanBicat.hom₂_id_hom (X := ⟨a.obj.of⟩) (Y := ⟨c.obj.of⟩)]
     refine Eq.trans ?_ (Category.comp_id _).symm
     apply SpanBicat.comp_hom_ext_apex <;> simp
   map₂_whisker_right := fun {a b c f g} η h => by
     apply Span.hom_ext
     simp only [Iso.refl_hom, Iso.refl_inv, Category.id_comp, LooseBicat.whiskerRight_def]
-    rw [spanBicat_comp_hom (X := ⟨a.obj.of⟩) (Y := ⟨c.obj.of⟩),
-      spanBicat_id_hom (X := ⟨a.obj.of⟩) (Y := ⟨c.obj.of⟩)]
+    rw [SpanBicat.hom₂_comp_hom (X := ⟨a.obj.of⟩) (Y := ⟨c.obj.of⟩),
+      SpanBicat.hom₂_id_hom (X := ⟨a.obj.of⟩) (Y := ⟨c.obj.of⟩)]
     refine Eq.trans ?_ (Category.comp_id _).symm
     apply SpanBicat.comp_hom_ext_apex <;> simp
   map₂_left_unitor f := by apply Span.hom_ext; simp [Iso.refl_hom, LooseBicat.leftUnitor_hom]
@@ -504,9 +506,9 @@ noncomputable def toSpanBicatStrict :
   map₂_associator := fun {a b c d} f g h => by
     simp only [Iso.refl_hom, Iso.refl_inv, Bicategory.id_whiskerRight, Category.id_comp]
     apply Span.hom_ext
-    rw [spanBicat_comp_hom (X := ⟨a.obj.of⟩) (Y := ⟨d.obj.of⟩),
-      spanBicat_comp_hom (X := ⟨a.obj.of⟩) (Y := ⟨d.obj.of⟩),
-      spanBicat_id_hom (X := ⟨a.obj.of⟩) (Y := ⟨d.obj.of⟩)]
+    rw [SpanBicat.hom₂_comp_hom (X := ⟨a.obj.of⟩) (Y := ⟨d.obj.of⟩),
+      SpanBicat.hom₂_comp_hom (X := ⟨a.obj.of⟩) (Y := ⟨d.obj.of⟩),
+      SpanBicat.hom₂_id_hom (X := ⟨a.obj.of⟩) (Y := ⟨d.obj.of⟩)]
     dsimp only [LooseBicat.comp_def, looseComp]
     simp only [LooseBicat.associator_hom]
     let f' : (⟨a.obj.of⟩ : SpanBicat C ⊤ ⊤) ⟶ ⟨b.obj.of⟩ := f
@@ -517,13 +519,18 @@ noncomputable def toSpanBicatStrict :
     · rw [Category.assoc, Category.assoc]
       refine Eq.trans ?_ (congrArg (_ ≫ _ ≫ ·) (Category.id_comp _).symm)
       have hw := SpanBicat.whiskerLeft_hom_πₗ f' (𝟙 gh')
+      -- looseComp is SpanBicat composition, and the associator is transported by
+      -- globularEquiv without changing its apex map.
       exact Eq.trans (by rfl) (congrArg (_ ≫ ·) hw.symm)
     · rw [Category.assoc, Category.assoc]
       refine Eq.trans ?_ (congrArg (_ ≫ _ ≫ ·) (Category.id_comp _).symm)
       have hw : (Bicategory.whiskerLeft f' (𝟙 gh')).hom ≫ SpanBicat.πᵣ f' gh' =
           SpanBicat.πᵣ f' gh' :=
         (SpanBicat.whiskerLeft_hom_πᵣ f' (𝟙 gh')).trans
-          ((congrArg (SpanBicat.πᵣ f' gh' ≫ ·) (spanBicat_id_hom gh')).trans (Category.comp_id _))
+          ((congrArg (SpanBicat.πᵣ f' gh' ≫ ·) (SpanBicat.hom₂_id_hom gh')).trans
+            (Category.comp_id _))
+      -- looseComp is SpanBicat composition, and the associator is transported by
+      -- globularEquiv without changing its apex map.
       exact Eq.trans (by rfl) (congrArg (_ ≫ ·) hw.symm)
 
 /-- Pseudofunctor from `LooseBicat (SpanDbl C)` to Mathlib's `SpanBicat C ⊤ ⊤`. -/
@@ -542,10 +549,11 @@ noncomputable def ofSpanBicatStrict :
   map₂ φ := (FramedHom.globularEquiv _ _).symm φ
   map₂_id := fun {a b} m => by
     apply FramedHom.ext
-    exact (spanBicat_id_hom m).trans (looseHom_id_hom (a := ⟨⟨a.of⟩⟩) (b := ⟨⟨b.of⟩⟩) m).symm
+    exact (SpanBicat.hom₂_id_hom m).trans
+      (looseHom_id_hom (a := ⟨⟨a.of⟩⟩) (b := ⟨⟨b.of⟩⟩) m).symm
   map₂_comp := fun {a b m n p} f g => by
     apply FramedHom.ext
-    exact (spanBicat_comp_hom f g).trans
+    exact (SpanBicat.hom₂_comp_hom f g).trans
       (looseHom_comp_hom (a := ⟨⟨a.of⟩⟩) (b := ⟨⟨b.of⟩⟩)
         ((FramedHom.globularEquiv m n).symm f) ((FramedHom.globularEquiv n p).symm g)).symm
   mapComp _ _ := Iso.refl _
@@ -581,11 +589,13 @@ noncomputable def ofSpanBicatStrict :
     · have hid : 𝟙 (f ≫ g ≫ h).apex ≫ SpanBicat.πₗ f (g ≫ h) = SpanBicat.πₗ f (g ≫ h) :=
         Category.id_comp _
       rw [Category.assoc, Category.assoc, hid, hcomp_hom_πₗ, cellId_hom, Category.comp_id]
+      -- globularEquiv preserves the apex map of the SpanBicat associator.
       rfl
     · have hid : 𝟙 (f ≫ g ≫ h).apex ≫ SpanBicat.πᵣ f (g ≫ h) = SpanBicat.πᵣ f (g ≫ h) :=
         Category.id_comp _
       rw [Category.assoc, Category.assoc, hid, hcomp_hom_πᵣ,
         looseHom_id_hom (a := ⟨⟨b.of⟩⟩) (b := ⟨⟨d.of⟩⟩)]
+      -- The remaining apex map is definitionally the same SpanBicat associator.
       exact (congrArg _ (Category.comp_id _)).symm.trans rfl
 
 /-- Pseudofunctor from Mathlib's `SpanBicat C ⊤ ⊤` to `LooseBicat (SpanDbl C)`. -/
@@ -609,6 +619,15 @@ theorem toSpanBicatStrict_map₂ {a b : LooseBicat (SpanDbl C)} {m n : a ⟶ b} 
     (toSpanBicatStrict C).map₂ α = FramedHom.globularEquiv _ _ α := (rfl)
 
 @[simp]
+theorem toSpanBicatStrict_mapId (a : LooseBicat (SpanDbl C)) :
+    (toSpanBicatStrict C).mapId a = Iso.refl _ := (rfl)
+
+@[simp]
+theorem toSpanBicatStrict_mapComp {a b c : LooseBicat (SpanDbl C)}
+    (m : a ⟶ b) (n : b ⟶ c) :
+    (toSpanBicatStrict C).mapComp m n = Iso.refl _ := (rfl)
+
+@[simp]
 theorem toSpanBicat_obj (a : LooseBicat (SpanDbl C)) :
     (toSpanBicat C).obj a = ⟨a.obj.of⟩ := (rfl)
 
@@ -619,6 +638,14 @@ theorem toSpanBicat_map {a b : LooseBicat (SpanDbl C)} (m : a ⟶ b) :
 @[simp]
 theorem toSpanBicat_map₂ {a b : LooseBicat (SpanDbl C)} {m n : a ⟶ b} (α : m ⟶ n) :
     (toSpanBicat C).map₂ α = FramedHom.globularEquiv _ _ α := (rfl)
+
+@[simp]
+theorem toSpanBicat_mapId (a : LooseBicat (SpanDbl C)) :
+    (toSpanBicat C).mapId a = Iso.refl _ := (rfl)
+
+@[simp]
+theorem toSpanBicat_mapComp {a b c : LooseBicat (SpanDbl C)} (m : a ⟶ b) (n : b ⟶ c) :
+    (toSpanBicat C).mapComp m n = Iso.refl _ := (rfl)
 
 @[simp]
 theorem ofSpanBicatStrict_obj (a : SpanBicat C ⊤ ⊤) :
@@ -651,6 +678,14 @@ theorem ofSpanBicat_map {a b : SpanBicat C ⊤ ⊤} (m : a ⟶ b) :
 @[simp]
 theorem ofSpanBicat_map₂ {a b : SpanBicat C ⊤ ⊤} {m n : a ⟶ b} (φ : m ⟶ n) :
     (ofSpanBicat C).map₂ φ = (FramedHom.globularEquiv _ _).symm φ := (rfl)
+
+@[simp]
+theorem ofSpanBicat_mapId (a : SpanBicat C ⊤ ⊤) :
+    (ofSpanBicat C).mapId a = Iso.refl _ := (rfl)
+
+@[simp]
+theorem ofSpanBicat_mapComp {a b c : SpanBicat C ⊤ ⊤} (m : a ⟶ b) (n : b ⟶ c) :
+    (ofSpanBicat C).mapComp m n = Iso.refl _ := (rfl)
 
 variable (C) in
 /-- `toSpanBicat C` is bijective on objects. -/
