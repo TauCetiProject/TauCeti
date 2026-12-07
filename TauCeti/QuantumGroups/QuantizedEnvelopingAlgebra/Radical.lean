@@ -14,7 +14,7 @@ Given a Cartan datum `D` and a parameter `q` in a field, take the full torus and
 and impose the vanishing of the radical of Lusztig's form in both halves. Both copies of the half
 algebra and the group algebra of the full torus have canonical maps into
 `TauCeti.QuantizedEnvelopingAlgebra.RadicalQuotient`. Homomorphisms out of the radical presentation
-are determined by their values on `Eᵢ`, `Fᵢ`, and `K_y` (`RadicalQuotient.hom_ext`).
+are determined by their values on `Eᵢ`, `Fᵢ`, and `K_y` (`Presentation.hom_ext_generators`).
 
 When the factorials of the Serre lengths are nonzero, the Serre elements belong to the radical.
 The Drinfeld–Jimbo presentation therefore maps onto the radical presentation, by the identity
@@ -89,62 +89,43 @@ def torusAlgHom : AddMonoidAlgebra K Y →ₐ[K] RadicalQuotient D q :=
     torusAlgHom D q (AddMonoidAlgebra.single y c) = c • k D q y := by
   simp [torusAlgHom]
 
-variable {D q}
-
-/-- Two algebra maps from the radical presentation agreeing on the raising, lowering and toral
-generators are equal. -/
-@[ext high]
-theorem hom_ext {A : Type*} [Ring A] [Algebra K A]
-    {φ ψ : RadicalQuotient D q →ₐ[K] A}
-    (he : ∀ i, φ (e D q i) = ψ (e D q i)) (hf : ∀ i, φ (f D q i) = ψ (f D q i))
-    (hk : ∀ y, φ (k D q y) = ψ (k D q y)) : φ = ψ := by
-  have h : φ.comp (ofWithoutSerre D q) = ψ.comp (ofWithoutSerre D q) :=
-    WithoutSerre.hom_ext (by simpa using he) (by simpa using hf) (by simpa using hk)
-  exact Presentation.hom_ext h
-
-variable (D q)
-
 section Serre
 
 variable (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
 
 /-- The comparison from the Drinfeld–Jimbo presentation to the radical presentation. -/
-def ofSerre : QuantizedEnvelopingAlgebra D q →ₐ[K] RadicalQuotient D q :=
-  QuantizedEnvelopingAlgebra.lift
-    { toGeneratorTuple := WithoutSerre.liftEquiv (ofWithoutSerre D q)
-      serre_e := fun {i j} hij => by
-        rw [serreSum_congr D q (y := e D q) (by simp) (by simp)]
-        exact Presentation.serreSum_e_eq_zero (serreSum_mem_halfRadical D q hij (hfac i j hij))
-      serre_f := fun {i j} hij => by
-        rw [serreSum_congr D q (y := f D q) (by simp) (by simp)]
-        exact Presentation.serreSum_f_eq_zero (serreSum_mem_halfRadical D q hij (hfac i j hij)) }
+def ofSerre : QuantizedEnvelopingAlgebra D q →ₐ[K] RadicalQuotient D q := by
+  refine Presentation.map D q (H := serreElements D q) ?_
+  intro x hx
+  obtain ⟨i, j, hij, rfl⟩ := mem_serreElements.mp hx
+  exact TwoSidedIdeal.subset_span (serreSum_mem_halfRadical D q hij (hfac i j hij))
 
 /-- The comparison commutes with the maps from the algebra with just the torus and mixed
 relations. -/
 @[simp] theorem ofSerre_comp_ofWithoutSerre :
     (ofSerre D q hfac).comp (QuantizedEnvelopingAlgebra.ofWithoutSerre D q) =
       ofWithoutSerre D q := by
-  simp only [ofSerre, QuantizedEnvelopingAlgebra.lift_comp_ofWithoutSerre,
-    ← WithoutSerre.liftEquiv_symm_apply, Equiv.symm_apply_apply]
+  rw [QuantizedEnvelopingAlgebra.ofWithoutSerre_eq_presentation]
+  exact AlgHom.ext (Presentation.map_ofWithoutSerre D q _)
 
 @[simp] theorem ofSerre_e (i : ι) :
     ofSerre D q hfac (QuantizedEnvelopingAlgebra.e D q i) = e D q i := by
-  simp [ofSerre]
+  rw [← Presentation.e_serreElements]
+  exact Presentation.map_e D q _ i
 
 @[simp] theorem ofSerre_f (i : ι) :
     ofSerre D q hfac (QuantizedEnvelopingAlgebra.f D q i) = f D q i := by
-  simp [ofSerre]
+  rw [← Presentation.f_serreElements]
+  exact Presentation.map_f D q _ i
 
 @[simp] theorem ofSerre_k (y : Y) :
     ofSerre D q hfac (QuantizedEnvelopingAlgebra.k D q y) = k D q y := by
-  simp [ofSerre]
+  rw [← Presentation.k_serreElements]
+  exact Presentation.map_k D q _ y
 
 /-- The comparison from the Drinfeld–Jimbo presentation is surjective. -/
-theorem ofSerre_surjective : Function.Surjective (ofSerre D q hfac) := by
-  intro u
-  obtain ⟨v, rfl⟩ := Presentation.ofWithoutSerre_surjective D q _ u
-  exact ⟨QuantizedEnvelopingAlgebra.ofWithoutSerre D q v,
-    DFunLike.congr_fun (ofSerre_comp_ofWithoutSerre D q hfac) v⟩
+theorem ofSerre_surjective : Function.Surjective (ofSerre D q hfac) :=
+  Presentation.map_surjective D q _
 
 end Serre
 
