@@ -125,10 +125,11 @@ omit [Fintype n] in
 /-- The LipSDP matrix is symmetric. -/
 @[simp]
 theorem isSymm_lipSDPMatrix : (lipSDPMatrix W₁ W₂ α β ρ t).IsSymm := by
-  refine IsSymm.fromBlocks ?_ ?_ ?_
-  · simp [IsSymm, transpose_add, transpose_smul, Matrix.mul_assoc]
-  · simp [transpose_smul]
-  · simp [IsSymm, transpose_sub, transpose_smul]
+  have h := isHermitian_iff_isSymm.1 (isHermitian_conjTranspose_mul_mul W₁ (isHermitian_diagonal t))
+  rw [conjTranspose_eq_transpose_of_trivial] at h
+  refine IsSymm.fromBlocks ((isSymm_one.smul ρ).add (h.smul _)) ?_
+    (((isSymm_diagonal t).smul _).sub (isSymm_transpose_mul_self W₂))
+  simp [transpose_smul]
 
 omit [Fintype n] in
 /-- The LipSDP matrix is its own transpose. -/
@@ -169,7 +170,7 @@ theorem dotProduct_mulVec_lipSDPMatrix (x : n → ℝ) (y : m → ℝ) :
       (W₁ *ᵥ x) ⬝ᵥ (diagonal t *ᵥ (W₁ *ᵥ x)) := by
     rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_transpose_mulVec, dotProduct_comm]
   have h₂ : x ⬝ᵥ ((W₁ᵀ * diagonal t) *ᵥ y) = (W₁ *ᵥ x) ⬝ᵥ (diagonal t *ᵥ y) := by
-    rw [← mulVec_mulVec, dotProduct_transpose_mulVec, dotProduct_comm]
+    rw [← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
   have h₃ : y ⬝ᵥ ((diagonal t * W₁) *ᵥ x) = (W₁ *ᵥ x) ⬝ᵥ (diagonal t *ᵥ y) := by
     rw [← mulVec_mulVec, (isSymm_diagonal t).dotProduct_mulVec_comm]
   have h₄ : y ⬝ᵥ ((W₂ᵀ * W₂) *ᵥ y) = (W₂ *ᵥ y) ⬝ᵥ (W₂ *ᵥ y) := by
@@ -262,14 +263,16 @@ theorem posSemidef_lipSDPMatrix_iff (W₁ : Matrix m n ℝ) (W₂ : Matrix o m �
       ((2 : ℝ) • diagonal t - W₂ᵀ * W₂ -
         (β ^ 2 * ρ⁻¹) • (diagonal t * W₁ * W₁ᵀ * diagonal t)).PosSemidef := by
   have hA : (ρ • (1 : Matrix n n ℝ)).PosDef := PosDef.one.smul hρ
-  have hinv : ρ⁻¹ • (1 : Matrix n n ℝ) * ρ • 1 = 1 := by
-    rw [smul_mul_smul_comm, inv_mul_cancel₀ hρ.ne', Matrix.one_mul, one_smul]
+  have hinv : (ρ • (1 : Matrix n n ℝ))⁻¹ = ρ⁻¹ • 1 := by
+    let _ := invertibleOfNonzero hρ.ne'
+    rw [Matrix.inv_smul (A := (1 : Matrix n n ℝ)) ρ (by rw [det_one]; exact isUnit_one),
+      invOf_eq_inv, inv_one]
   let _ := hA.isUnit.invertible
   have hM : lipSDPMatrix W₁ W₂ 0 β ρ t =
       fromBlocks (ρ • 1) (-β • (W₁ᵀ * diagonal t)) (-β • (W₁ᵀ * diagonal t))ᴴ
         ((2 : ℝ) • diagonal t - W₂ᵀ * W₂) := by
     simp [lipSDPMatrix, conjTranspose_eq_transpose_of_trivial, transpose_smul]
-  rw [hM, PosDef.fromBlocks₁₁ _ _ hA, inv_eq_left_inv hinv]
+  rw [hM, PosDef.fromBlocks₁₁ _ _ hA, hinv]
   simp [conjTranspose_eq_transpose_of_trivial, transpose_smul, Matrix.mul_assoc, smul_smul, sq,
     mul_assoc, mul_comm ρ⁻¹ β]
 
