@@ -19,6 +19,10 @@ The bounds on the stopping time need only hold almost surely, and no sigma-finit
 assumption is needed.
 `MeasureTheory.IsStoppingTime.integrable_stoppedValue_of_ae_le` gives integrability
 of a stopped value using only integrability up to its almost-sure bound.
+`MeasureTheory.IsStoppingTime.integral_stoppedValue_eq_of_condExp_ae_eq` shows that the expected
+value of a process at a bounded stopping time depends only on the conditional expectations of its
+values given the filtration at the same time, so a reward that is not adapted can be replaced by
+an adapted one with the same expected value at every bounded stopping time.
 -/
 
 public section
@@ -85,5 +89,29 @@ theorem IsStoppingTime.integrable_stoppedValue_of_ae_le {E : Type*} [NormedAddCo
   filter_upwards [hN] with ω hω
   rw [stoppedProcess_eq_of_ge (i := N) hω, stoppedValue]
   exact congrArg (fun k ↦ u k ω) (min_eq_left (WithTop.untopA_le hω))
+
+/-- The expected value of a process `Z` at a stopping time `τ` bounded by `N` depends only on the
+conditional expectations of `Z i` given `ℱ i`: if `μ[Z i | ℱ i] = Y i` almost everywhere for every
+`i ≤ N`, then `Z` and `Y` have the same expected value at `τ`. -/
+theorem IsStoppingTime.integral_stoppedValue_eq_of_condExp_ae_eq {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [SigmaFiniteFiltration μ ℱ]
+    {Z Y : ℕ → Ω → E} (hτ : IsStoppingTime ℱ τ) (hτN : ∀ ω, τ ω ≤ N)
+    (hZ : ∀ i ≤ N, Integrable (Z i) μ) (hY : ∀ i ≤ N, μ[Z i | ℱ i] =ᵐ[μ] Y i) :
+    ∫ ω, stoppedValue Z τ ω ∂μ = ∫ ω, stoppedValue Y τ ω ∂μ := by
+  have hYint : ∀ i ≤ N, Integrable (Y i) μ := fun i hi ↦ integrable_condExp.congr (hY i hi)
+  have hmeasℱ : ∀ i : ℕ, MeasurableSet[ℱ i] {ω | τ ω = i} := fun i ↦ by
+    rw [Nat.cast_withTop]
+    exact hτ.measurableSet_eq i
+  have hmeas : ∀ i : ℕ, MeasurableSet {ω | τ ω = i} := fun i ↦ ℱ.le i _ (hmeasℱ i)
+  simp only [stoppedValue_eq hτN, Finset.sum_apply]
+  rw [integral_finsetSum _ fun i hi ↦
+      (hZ i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))).indicator (hmeas i),
+    integral_finsetSum _ fun i hi ↦
+      (hYint i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))).indicator (hmeas i)]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hiN := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+  rw [integral_indicator (hmeas i), integral_indicator (hmeas i),
+    ← setIntegral_condExp (ℱ.le i) (hZ i hiN) (hmeasℱ i)]
+  exact setIntegral_congr_ae (hmeas i) ((hY i hiN).mono fun ω hω _ ↦ hω)
 
 end MeasureTheory
