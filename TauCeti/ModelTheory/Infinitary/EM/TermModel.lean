@@ -134,21 +134,6 @@ theorem declaresAt_of_relabel_eq {φ : L.BoundedFormulaω Empty n} {ts : Fin n �
     Φ.DeclaresAt φ ts :=
   ⟨k, u, σ, hσ, h⟩
 
-/-- The increasing enumeration of the variables of `ts` factors through every increasing tuple
-along which `ts` is presented. -/
-private theorem exists_trans_eq_orderEmbOfFin {ts : Fin n → L.Term J} {k : ℕ} {u : Fin k ↪o J}
-    {σ : Fin n → L.Term (Empty ⊕ Fin k)}
-    (hσ : ∀ i, (σ i).relabel (Sum.elim Empty.elim u) = ts i) :
-    ∃ a : Fin (Finset.univ.biUnion fun i ↦ (ts i).varFinset).card ↪o Fin k,
-      a.trans u = (Finset.univ.biUnion fun i ↦ (ts i).varFinset).orderEmbOfFin rfl := by
-  obtain ⟨a, -, ha⟩ := OrderEmbedding.exists_trans_eq_of_forall_mem_image u (H := Set.univ)
-    ((Finset.univ.biUnion fun i ↦ (ts i).varFinset).orderEmbOfFin rfl) fun l ↦ by
-      obtain ⟨i, -, hi⟩ := Finset.mem_biUnion.1 (Finset.orderEmbOfFin_mem _ rfl l)
-      obtain ⟨x, hx⟩ := exists_relabel_eq_iff.1 ⟨σ i, hσ i⟩ _ hi
-      rcases x with e | j
-      exacts [e.elim, ⟨j, Set.mem_univ _, hx⟩]
-  exact ⟨a, ha⟩
-
 /-- Two presentations of the same terms, the second along an increasing tuple factoring through
 that of the first, give instances that a coherent template declares true together. -/
 private theorem substBounds_mem_iff_of_trans_eq (hcoh : Φ.IsCoherentOn Γ.substInstances)

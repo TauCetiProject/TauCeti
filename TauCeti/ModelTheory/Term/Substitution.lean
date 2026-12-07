@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finset.Sort
 public import TauCeti.ModelTheory.Syntax
+import TauCeti.Order.Hom.Basic
 
 /-!
 # Substitution in first-order terms
@@ -42,6 +43,8 @@ relabellings.
 * `FirstOrder.Language.Term.exists_forall_relabel_eq`: every finite tuple of terms over a linear
   order is presented along an increasing tuple; `exists_forall_relabel_eq_orderEmbOfFin` presents
   it along the increasing enumeration of its variables.
+* `FirstOrder.Language.Term.exists_trans_eq_orderEmbOfFin`: the increasing enumeration of the
+  variables of a tuple of terms factors through every increasing tuple along which it is presented.
 * `FirstOrder.Language.BoundedFormula.relabelAux_inl`: `BoundedFormula.relabelAux` on a free
   variable.
 * `FirstOrder.Language.Term.relabel_subst_eq_subst_relabel`: in a term under bound positions,
@@ -248,6 +251,21 @@ theorem exists_forall_relabel_eq (ts : Fin n → L.Term J) :
       ∀ i, (σ i).relabel (Sum.elim Empty.elim u) = ts i :=
   let ⟨σ, hσ⟩ := exists_forall_relabel_eq_orderEmbOfFin ts
   ⟨_, _, σ, hσ⟩
+
+/-- The increasing enumeration of the variables of `ts` factors through every increasing tuple
+along which `ts` is presented. -/
+theorem exists_trans_eq_orderEmbOfFin {ts : Fin n → L.Term J} {k : ℕ} {u : Fin k ↪o J}
+    {σ : Fin n → L.Term (Empty ⊕ Fin k)}
+    (hσ : ∀ i, (σ i).relabel (Sum.elim Empty.elim u) = ts i) :
+    ∃ a : Fin (Finset.univ.biUnion fun i ↦ (ts i).varFinset).card ↪o Fin k,
+      a.trans u = (Finset.univ.biUnion fun i ↦ (ts i).varFinset).orderEmbOfFin rfl := by
+  obtain ⟨a, -, ha⟩ := OrderEmbedding.exists_trans_eq_of_forall_mem_image u (H := Set.univ)
+    ((Finset.univ.biUnion fun i ↦ (ts i).varFinset).orderEmbOfFin rfl) fun l ↦ by
+      obtain ⟨i, -, hi⟩ := Finset.mem_biUnion.1 (Finset.orderEmbOfFin_mem _ rfl l)
+      obtain ⟨x, hx⟩ := exists_relabel_eq_iff.1 ⟨σ i, hσ i⟩ _ hi
+      rcases x with e | j
+      exacts [e.elim, ⟨j, Set.mem_univ _, hx⟩]
+  exact ⟨a, ha⟩
 
 end Presentation
 
