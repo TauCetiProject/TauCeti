@@ -102,12 +102,8 @@ theorem orbitMap_coadjointRepresentation_apply_eq_inner (X : GroupLieAlgebra I�
       ⟪(coadjointOrbitSphereDiffeomorph hr x₀ y : ℝ³),
         r • toLp 2 ((soThreeEquiv ℝ).symm (specialOrthogonalLieAlgebraEquiv (Fin 3) (dφ X)))⟫ := by
   rw [← comp_specialOrthogonalThreeDualEquiv_smul_coadjointOrbitSphereDiffeomorph hr x₀ y,
-    LinearMap.comp_apply, specialOrthogonalThreeDualEquiv_apply, inner_smul_right,
-    EuclideanSpace.inner_eq_star_dotProduct, smul_dotProduct, smul_eq_mul]
-  generalize (soThreeEquiv ℝ).symm (specialOrthogonalLieAlgebraEquiv (Fin 3) (dφ X)) = a
-  generalize (coadjointOrbitSphereDiffeomorph hr x₀ y : ℝ³) = z
-  simp only [star_trivial]
-  rw [dotProduct_comm]
+    real_inner_comm]
+  simp [specialOrthogonalThreeDualEquiv_apply, EuclideanSpace.inner_eq_star_dotProduct]
 
 include hr in
 /-- **A nonzero height is a positive multiple of a sphere height.** For `X ≠ 0`, the height of `X`
@@ -134,9 +130,8 @@ theorem exists_pos_orbitMap_coadjointRepresentation_apply_eq_smul_sphereHeight_c
     rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hn.ne']
   clear_value w
   refine ⟨‖w‖, hn, ⟨‖w‖⁻¹ • w, hv⟩, funext fun y ↦ ?_⟩
-  rw [orbitMap_coadjointRepresentation_apply_eq_inner hr x₀ X y, ← hw, Pi.smul_apply,
-    Function.comp_apply, sphereHeight_apply, smul_eq_mul, Subtype.coe_mk, inner_smul_right,
-    ← mul_assoc, mul_inv_cancel₀ hn.ne', one_mul]
+  rw [orbitMap_coadjointRepresentation_apply_eq_inner hr x₀ X y, ← hw]
+  simp [sphereHeight_apply, inner_smul_right, hn.ne']
 
 include hr in
 /-- **Nonzero heights on a coadjoint sphere of `SU(2)` are Morse functions.** -/

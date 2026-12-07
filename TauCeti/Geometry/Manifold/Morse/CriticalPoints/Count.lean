@@ -181,8 +181,15 @@ theorem criticalCount_eq_zero_of_subsingleton [Subsingleton E] {j : ℕ} (hj : j
 theorem totalCriticalCount_neg : totalCriticalCount I (-f) = totalCriticalCount I f := by
   rw [totalCriticalCount_def, totalCriticalCount_def, criticalPoints_neg]
 
+/-- Scaling a function by a nonzero constant does not change its number of critical points. -/
+@[simp]
+theorem totalCriticalCount_const_smul {c : ℝ} (hc : c ≠ 0) :
+    totalCriticalCount I (c • f) = totalCriticalCount I f := by
+  rw [totalCriticalCount_def, totalCriticalCount_def, criticalPoints_const_smul hc]
+
 /-- Scaling a function by a positive constant does not change its number of critical points of
 any index. -/
+@[simp]
 theorem criticalCount_const_smul_of_pos {c : ℝ} (hc : 0 < c) (j : ℕ) :
     criticalCount I (c • f) j = criticalCount I f j := by
   simp only [criticalCount_def, criticalPoints_const_smul hc.ne', manifoldMorseIndex_smul_of_pos hc]
