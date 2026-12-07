@@ -46,8 +46,8 @@ theorem baseChangeEquiv_tmul (s : S) (x : FreeAlgebra R X) :
 /-- The inverse scalar extension map takes a generator to its pure tensor with one. -/
 @[simp]
 theorem baseChangeEquiv_symm_ι (x : X) :
-    (baseChangeEquiv R S).symm (ι S x) = 1 ⊗ₜ[R] ι R x :=
-  lift_ι_apply _ _
+    (baseChangeEquiv R S).symm (ι S x) = 1 ⊗ₜ[R] ι R x := by
+  simp only [baseChangeEquiv, AlgEquiv.ofAlgHom_symm_apply, lift_ι_apply]
 
 variable {R} in
 /-- Extending coefficients applies the scalar map to the constant term. -/
