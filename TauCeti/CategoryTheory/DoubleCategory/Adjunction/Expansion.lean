@@ -258,14 +258,6 @@ section Helpers
 
 universe u₁ h₁ v₁ s₁
 
-private theorem mapPath_id_eq {O : Type u₁} {Q : Quiver.{h₁} O} {a b : O}
-    (p : @Quiver.Path O Q a b) :
-    @Prefunctor.mapPath O Q O Q
-      (@Prefunctor.mk O Q O Q id (fun {_ _} f ↦ f)) a b p = p := by
-  induction p with
-  | nil => rfl
-  | cons p f ih => exact congrArg (fun x ↦ x.cons f) ih
-
 private theorem hId_heq {O : Type u₁} {H : Quiver.{h₁} O} {V : Quiver.{v₁} O}
     (D : ImplicitDoubleCategory.{s₁} O H V)
     {a a' b b' : O} (ha : a' = a) (hb : b' = b)
@@ -582,7 +574,7 @@ private theorem trans_expand_hom_hMap {a b : B} (p : Path a b) :
   -- Unfold composition of implicit double functors on horizontal paths.
   change (extractOrdinaryIso B).hom.expand.hMap ((representation B).expandExtractIso.hom.hMap p) ≍ p
   rw [(representation B).expandExtractIso_hom_hMap]
-  exact heq_of_eq (mapPath_id_eq p)
+  exact heq_of_eq (Prefunctor.mapPath_id p)
 
 private theorem trans_expand_hom_vMap {a b : B} (l : @Path B (adjunctionQuiver B) a b) :
     ((representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented).hom.vMap
@@ -594,7 +586,7 @@ private theorem trans_expand_hom_vMap {a b : B} (l : @Path B (adjunctionQuiver B
   -- Unfold composition of implicit double functors on vertical paths.
   change (extractOrdinaryIso B).hom.expand.vMap ((representation B).expandExtractIso.hom.vMap l) ≍ l
   rw [(representation B).expandExtractIso_hom_vMap]
-  exact heq_of_eq (mapPath_id_eq l)
+  exact heq_of_eq (@Prefunctor.mapPath_id B (adjunctionQuiver B) _ _ l)
 
 private theorem expandExtractCellEquiv_trans_heq {a b c d : B}
     {p : Path a b} {q : Path c d}
@@ -811,7 +803,7 @@ private theorem trans_expand_hom_hMap {a b : B} (p : Path a b) :
   -- Unfold composition of implicit double functors on horizontal paths.
   change (extractOrdinaryIso B).hom.expand.hMap ((representation B).expandExtractIso.hom.hMap p) ≍ p
   rw [(representation B).expandExtractIso_hom_hMap]
-  exact heq_of_eq (mapPath_id_eq p)
+  exact heq_of_eq (Prefunctor.mapPath_id p)
 
 private theorem trans_expand_hom_vMap {a b : B} (l : @Path B (adjunctionQuiver B) a b) :
     ((representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented).hom.vMap
@@ -823,7 +815,7 @@ private theorem trans_expand_hom_vMap {a b : B} (l : @Path B (adjunctionQuiver B
   -- Unfold composition of implicit double functors on vertical paths.
   change (extractOrdinaryIso B).hom.expand.vMap ((representation B).expandExtractIso.hom.vMap l) ≍ l
   rw [(representation B).expandExtractIso_hom_vMap]
-  exact heq_of_eq (mapPath_id_eq l)
+  exact heq_of_eq (@Prefunctor.mapPath_id B (adjunctionQuiver B) _ _ l)
 
 private theorem expandExtractCellEquiv_trans_heq {a b c d : B}
     {p : Path a b} {q : Path c d}
