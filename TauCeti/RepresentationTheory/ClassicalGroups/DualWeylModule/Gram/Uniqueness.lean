@@ -7,10 +7,11 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
+import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Complex.Order
-import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.ProductRep
 
 /-!
