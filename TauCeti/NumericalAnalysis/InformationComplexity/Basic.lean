@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.NNNorm
 public import Mathlib.Data.ENat.Lattice
-import TauCeti.Analysis.Normed.Operator.NNNorm
+import TauCeti.Analysis.Normed.Module.Quotient
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # Algorithms, minimal errors and information complexity
@@ -51,6 +52,13 @@ are compared by `TauCeti.informationComplexity_le_of_minimalError_lt` and
 * `TauCeti.algorithmError_zero`, `TauCeti.minimalError_le_initialError`: when subtraction by zero
   preserves outputs (`SubNegZeroMonoid`), the zero algorithm has the initial error, so
   `e(n) ≤ e(0) ≤ sup_{f ∈ F} ‖S f‖` for a nonempty class `Λ`.
+* `TauCeti.initialError_mono`, `TauCeti.algorithmError_mono`, `TauCeti.minimalError_mono`,
+  `TauCeti.informationComplexity_mono`: restricting the input set does not increase errors or
+  information complexity.
+* `TauCeti.minimalError_zero`, `TauCeti.informationComplexity_eq_zero_iff`: with no information,
+  algorithms are constant outputs.
+* `TauCeti.initialError_inter_ker_le`: for symmetric inputs and an odd solution map, the initial
+  error on the measurement kernel bounds every decoder's error.
 * `ContinuousLinearMap.initialError_closedBall`: the initial error of a bounded linear map on the
   unit ball is its operator norm.
 
@@ -95,6 +103,10 @@ theorem enorm_le_initialError {f : E} (hf : f ∈ F) : ‖S f‖ₑ ≤ initialE
 @[simp]
 theorem initialError_empty (S : E → G) : initialError S ∅ = 0 := by
   simp [initialError_def]
+
+/-- Restricting the input set does not increase the initial error. -/
+theorem initialError_mono {F' : Set E} (h : F ⊆ F') : initialError S F ≤ initialError S F' :=
+  initialError_le_iff.2 fun _ hf ↦ enorm_le_initialError (h hf)
 
 end InitialError
 
@@ -154,6 +166,11 @@ theorem enorm_sub_le_algorithmError {L : Fin n → StrongDual ℝ E} {φ : (Fin 
     {f : E} (hf : f ∈ F) : ‖S f - φ (fun i ↦ L i f)‖ₑ ≤ algorithmError S F L φ :=
   algorithmError_le_iff.1 le_rfl f hf
 
+/-- Restricting the input set does not increase the worst-case error. -/
+theorem algorithmError_mono {F' : Set E} (h : F ⊆ F') (L : Fin n → StrongDual ℝ E)
+    (φ : (Fin n → ℝ) → G) : algorithmError S F L φ ≤ algorithmError S F' L φ :=
+  algorithmError_le_iff.2 fun _ hf ↦ enorm_sub_le_algorithmError (h hf)
+
 /-- Every algorithm has zero error on an empty input set. -/
 @[simp]
 theorem algorithmError_empty (S : E → G) (L : Fin n → StrongDual ℝ E)
@@ -197,6 +214,20 @@ theorem minimalError_empty_succ : minimalError S F ∅ (n + 1) = ⊤ :=
 /-- Enlarging the class of functionals does not increase the minimal error. -/
 theorem minimalError_le_of_subset (h : Λ ⊆ Λ') : minimalError S F Λ' n ≤ minimalError S F Λ n :=
   le_minimalError_iff.2 fun _ hL φ ↦ minimalError_le_algorithmError (fun i ↦ h (hL i)) φ
+
+/-- Restricting the input set does not increase the minimal error. -/
+theorem minimalError_mono {F' : Set E} (h : F ⊆ F') :
+    minimalError S F Λ n ≤ minimalError S F' Λ n :=
+  le_minimalError_iff.2 fun L hL φ ↦
+    (minimalError_le_algorithmError hL φ).trans (algorithmError_mono h L φ)
+
+/-- With no information, the minimal error is the infimum of the errors of constant outputs. -/
+theorem minimalError_zero : minimalError S F Λ 0 = ⨅ c : G, ⨆ f ∈ F, ‖S f - c‖ₑ := by
+  refine le_antisymm (le_iInf fun c ↦ ?_) (le_minimalError_iff.2 fun L _ φ ↦ ?_)
+  · simpa only [algorithmError_def] using
+      (minimalError_le_algorithmError (L := Fin.elim0) (fun i ↦ i.elim0) (fun _ ↦ c))
+  · refine (iInf_le _ (φ Fin.elim0)).trans_eq ?_
+    simp only [algorithmError_def, Subsingleton.elim (fun i ↦ L i _) Fin.elim0]
 
 /-- **More information does not hurt.** For a nonempty class `Λ`, an algorithm using `m`
 functionals is also one using `n ≥ m` functionals, the others ignored, so `e(n) ≤ e(m)`. -/
@@ -243,6 +274,20 @@ theorem informationComplexity_le_iff :
   obtain ⟨⟨m, hm⟩, hmin⟩ := ENat.exists_eq_iInf fun x : A ↦ ((x : ℕ) : ℕ∞)
   exact ⟨m, Nat.cast_le.1 (hmin.trans_le h), hm⟩
 
+/-- No information suffices exactly when some constant output attains the tolerance. -/
+theorem informationComplexity_eq_zero_iff :
+    informationComplexity S F Λ ε = 0 ↔ ∃ c : G, ∀ f ∈ F, ‖S f - c‖ₑ ≤ ε := by
+  rw [← nonpos_iff_eq_zero, ← Nat.cast_zero, informationComplexity_le_iff]
+  constructor
+  · rintro ⟨m, hm, L, _, φ, hφ⟩
+    obtain rfl : m = 0 := Nat.eq_zero_of_le_zero hm
+    refine ⟨φ Fin.elim0, fun f hf ↦ ?_⟩
+    simpa only [Subsingleton.elim (fun i ↦ L i f) Fin.elim0] using
+      (algorithmError_le_iff.1 hφ f hf)
+  · rintro ⟨c, hc⟩
+    exact ⟨0, le_rfl, Fin.elim0, (fun i ↦ i.elim0), (fun _ ↦ c),
+      algorithmError_le_iff.2 hc⟩
+
 /-- `n < n(ε)` exactly when every algorithm using `m ≤ n` functionals from `Λ` has worst-case
 error greater than `ε`. -/
 theorem lt_informationComplexity_iff :
@@ -283,6 +328,13 @@ theorem informationComplexity_le_of_subset (h : Λ ⊆ Λ') :
   rw [informationComplexity_def S F Λ ε]
   exact le_iInf₂ fun _ ⟨_, hL, _, hφ⟩ ↦ informationComplexity_le (fun i ↦ h (hL i)) hφ
 
+/-- Restricting the input set does not increase the information complexity. -/
+theorem informationComplexity_mono {F' : Set E} (h : F ⊆ F') :
+    informationComplexity S F Λ ε ≤ informationComplexity S F' Λ ε := by
+  rw [informationComplexity_def S F' Λ ε]
+  exact le_iInf₂ fun _ ⟨L, hL, φ, hφ⟩ ↦
+    informationComplexity_le hL ((algorithmError_mono h L φ).trans hφ)
+
 end Definitions
 
 section Zero
@@ -309,6 +361,21 @@ theorem minimalError_le_initialError (hΛ : Λ.Nonempty) (n : ℕ) :
 
 end Zero
 
+/-- **Radius of information.** For a symmetric input set and an odd solution map, the initial
+error on the kernel of an additive measurement map bounds the worst-case error of every
+decoder. No topology or scalar action is required on the input or measurement spaces. -/
+theorem initialError_inter_ker_le {E V G : Type*} [AddGroup E] [AddGroup V]
+    [SeminormedAddCommGroup G] [NormedSpace ℝ G] {S : E → G} {F : Set E}
+    (hF : ∀ x ∈ F, -x ∈ F) (hS : ∀ x, S (-x) = -S x) (N : E →+ V) (φ : V → G) :
+    initialError S (F ∩ N.ker) ≤ ⨆ f ∈ F, ‖S f - φ (N f)‖ₑ := by
+  refine initialError_le_iff.2 fun x hx ↦ ?_
+  have hN : N (-x) = N x := by rw [map_neg, AddMonoidHom.mem_ker.1 hx.2, neg_zero]
+  have hneg : ‖-S x - φ (N x)‖ₑ ≤ ⨆ f ∈ F, ‖S f - φ (N f)‖ₑ := by
+    rw [← hS x, ← hN]
+    exact le_iSup₂_of_le (-x) (hF x hx.1) le_rfl
+  exact (enorm_le_max_enorm_sub_enorm_neg_sub _ _).trans
+    (max_le (le_iSup₂_of_le x hx.1 le_rfl) hneg)
+
 end TauCeti
 
 namespace ContinuousLinearMap
@@ -322,12 +389,29 @@ theorem initialError_closedBall {𝕜 𝕜₂ E G : Type*} [DenselyNormedField �
     [NontriviallyNormedField 𝕜₂] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     [SeminormedAddCommGroup G] [NormedSpace 𝕜₂ G] {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ]
     (S : E →SL[σ] G) : initialError S (closedBall 0 1) = ‖S‖₊ := by
-  refine le_antisymm (initialError_le_iff.2 fun f hf ↦ ?_)
-    (ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_)
-  · rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe]
-    exact S.unit_le_opNorm f (mem_closedBall_zero_iff.1 hf)
-  obtain ⟨x, hx, hrx⟩ := S.exists_lt_apply_of_lt_opNNNorm_of_seminormed (ENNReal.coe_lt_coe.1 hr)
-  refine le_trans (ENNReal.coe_le_coe.2 hrx.le) (enorm_le_initialError (S := S) (f := x) ?_)
-  exact mem_closedBall_zero_iff.2 (NNReal.coe_le_one.2 hx.le)
+  -- Pass to separated spaces to apply Mathlib's closed-unit-ball supremum formula.
+  let Q := (SeparationQuotient.mkCLM 𝕜₂ G).comp S
+  let Q' := SeparationQuotient.liftCLM Q fun _ _ h ↦ (h.map Q.continuous).eq
+  have hnorm : ‖Q'‖₊ = ‖S‖₊ := by
+    apply NNReal.coe_injective
+    simp only [coe_nnNorm, Q', SeparationQuotient.norm_liftCLM]
+    simp only [norm_def, Q, comp_apply, SeparationQuotient.mkCLM_apply,
+      SeparationQuotient.norm_mk]
+  have hbdd : BddAbove ((fun x ↦ ‖Q' x‖₊) '' closedBall 0 1) :=
+    ⟨‖Q'‖₊, fun _ ⟨x, hx, h⟩ ↦ h ▸ Q'.unit_le_opNorm x (mem_closedBall_zero_iff.1 hx)⟩
+  rw [← hnorm, ← Q'.sSup_unitClosedBall_eq_nnNorm, ENNReal.coe_sSup hbdd]
+  simp only [iSup_image, initialError_def, eNorm_eq_nnNorm]
+  apply le_antisymm
+  · exact iSup₂_le fun x hx ↦ le_iSup₂_of_le (SeparationQuotient.mk x)
+      (by simpa only [mem_closedBall_zero_iff, SeparationQuotient.norm_mk] using hx)
+      (by simp only [Q', SeparationQuotient.liftCLM_mk, Q, comp_apply,
+        SeparationQuotient.mkCLM_apply, SeparationQuotient.nnNorm_mk, le_refl])
+  · refine iSup₂_le fun x hx ↦ ?_
+    obtain ⟨x, rfl⟩ := SeparationQuotient.surjective_mk x
+    simpa only [Q', SeparationQuotient.liftCLM_mk, Q, comp_apply,
+      SeparationQuotient.mkCLM_apply, SeparationQuotient.nnNorm_mk, initialError_def,
+      eNorm_eq_nnNorm] using
+      (enorm_le_initialError (S := S) (F := closedBall 0 1)
+        (by simpa only [mem_closedBall_zero_iff, SeparationQuotient.norm_mk] using hx))
 
 end ContinuousLinearMap

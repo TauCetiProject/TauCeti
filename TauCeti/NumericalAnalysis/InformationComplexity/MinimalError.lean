@@ -10,7 +10,6 @@ public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
 public import TauCeti.NumericalAnalysis.InformationComplexity.Basic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Algebra.SeparationQuotient.Section
-import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.CommonKernel
 
 /-!
@@ -37,12 +36,12 @@ compactness nor completeness is needed.
 * `ContinuousLinearMap.exists_algorithmError_closedBall_le_nnnorm_sub`: a map `R` of rank at
   most `n` gives an algorithm using `n` functionals with error at most `‖S - R‖` on the unit
   ball.
-* `ContinuousLinearMap.minimalError_closedBall_le_singularValue`: on a normed space,
+* `ContinuousLinearMap.minimalError_closedBall_le_singularValue`: between seminormed spaces,
   `e(n) ≤ aₙ(S)`.
-* `ContinuousLinearMap.singularValue_le_minimalError_closedBall`: on an inner product space,
-  `aₙ(S) ≤ e(n)` for every class of functionals.
-* `ContinuousLinearMap.minimalError_closedBall_eq_singularValue`: on an inner product space,
-  `e(n) = aₙ(S)`.
+* `ContinuousLinearMap.singularValue_le_minimalError_closedBall`: from an inner product space to
+  a seminormed space, `aₙ(S) ≤ e(n)` for every class of functionals.
+* `ContinuousLinearMap.minimalError_closedBall_eq_singularValue`: from an inner product space to
+  a seminormed space, `e(n) = aₙ(S)`.
 
 ## References
 
@@ -65,11 +64,8 @@ section Normed
 variable {E G : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [SeminormedAddCommGroup G]
   [NormedSpace ℝ G]
 
-/-- A bounded map `R` of rank at most `n` gives an algorithm using `n` functionals whose
-worst-case error on the unit ball is at most `‖S - R‖`: the image of `R` in the separation
-quotient of `G` is finite-dimensional, the functionals are the coordinates of that image in a
-basis, and a continuous linear decoder lifts the coordinates back to `G`, agreeing with `R`
-modulo the zero-seminorm subspace. -/
+/-- A bounded map `R` of rank at most `n` gives `n` continuous linear functionals and a
+continuous linear decoder whose worst-case error on the unit ball is at most `‖S - R‖`. -/
 theorem exists_algorithmError_closedBall_le_nnnorm_sub (S : E →L[ℝ] G) {n : ℕ}
     {R : E →L[ℝ] G} (hR : R.rank ≤ n) : ∃ (L : Fin n → StrongDual ℝ E) (φ : (Fin n → ℝ) →L[ℝ] G),
       algorithmError S (closedBall 0 1) L φ ≤ ‖S - R‖₊ := by
@@ -105,17 +101,23 @@ theorem exists_algorithmError_closedBall_le_nnnorm_sub (S : E →L[ℝ] G) {n : 
     exact_mod_cast (S - R).unit_le_opNorm f (mem_closedBall_zero_iff.1 hf)
   refine ⟨Function.extend (Fin.castLE hm) L 0, φ ∘L Pi.compRightL ℝ (fun _ : Fin n ↦ ℝ)
     (Fin.castLE hm), ?_⟩
+  have hpad : (φ ∘L Pi.compRightL ℝ (fun _ : Fin n ↦ ℝ) (Fin.castLE hm) :
+      (Fin n → ℝ) → G) = fun y ↦ φ (y ∘ Fin.castLE hm) := by
+    funext y
+    rw [comp_apply]
+    exact congrArg φ (funext fun i ↦ Pi.compRightL_apply ℝ _ (Fin.castLE hm) y i)
+  rw [hpad]
   exact (algorithmError_extend_castLE hm L 0 φ).trans_le herr
 
-/-- A bounded map `R` of rank at most `n` bounds the minimal error on the unit ball by
-`‖S - R‖`. -/
+/-- With all continuous linear functionals allowed, a bounded map `R` of rank at most `n`
+bounds the minimal error on the unit ball by `‖S - R‖`. -/
 theorem minimalError_closedBall_le_nnnorm_sub (S : E →L[ℝ] G) {n : ℕ} {R : E →L[ℝ] G}
     (hR : R.rank ≤ n) : minimalError S (closedBall 0 1) Set.univ n ≤ ‖S - R‖₊ := by
   obtain ⟨L, φ, h⟩ := S.exists_algorithmError_closedBall_le_nnnorm_sub hR
   exact (minimalError_le_algorithmError (fun _ ↦ Set.mem_univ _) φ).trans h
 
-/-- **Upper bound for the minimal error.** For a bounded linear map `S` from a normed space to a
-normed space, on the unit ball and with all continuous linear functionals allowed, the minimal
+/-- **Upper bound for the minimal error.** For a bounded linear map `S` between seminormed
+spaces, on the unit ball and with all continuous linear functionals allowed, the minimal
 error `e(n)` is at most the approximation number `aₙ(S)`. -/
 theorem minimalError_closedBall_le_singularValue (S : E →L[ℝ] G) (n : ℕ) :
     minimalError S (closedBall 0 1) Set.univ n ≤ S.singularValue n := by
@@ -131,7 +133,7 @@ variable {H G : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Seminor
   [NormedSpace ℝ G]
 
 /-- **Lower bound for the minimal error** (the radius of information). For a bounded linear map
-`S` from an inner product space to a normed space, on the unit ball, every algorithm using `n`
+`S` from an inner product space to a seminormed space, on the unit ball, every algorithm using `n`
 continuous linear functionals has worst-case error at least `aₙ(S)`. -/
 theorem singularValue_le_minimalError_closedBall (S : H →L[ℝ] G) (n : ℕ)
     (Λ : Set (StrongDual ℝ H)) :
@@ -140,22 +142,27 @@ theorem singularValue_le_minimalError_closedBall (S : H →L[ℝ] G) (n : ℕ)
   refine (ENNReal.coe_le_coe.2 (S.singularValue_le_nnnorm_comp_iInf_ker L)).trans ?_
   -- On the unit ball of the common kernel, `x` and `-x` carry the same information, so the
   -- error is at least `‖S x‖`.
-  rw [← initialError_closedBall, initialError_le_iff]
+  let N : H →ₗ[ℝ] (Fin n → ℝ) := LinearMap.pi fun i ↦ (L i).toLinearMap
+  have hK : N.ker = ⨅ i, LinearMap.ker (L i : H →ₗ[ℝ] ℝ) := LinearMap.ker_pi _
+  have hbound := initialError_inter_ker_le (S := S) (F := closedBall 0 1)
+    (fun x hx ↦ by simpa only [mem_closedBall_zero_iff, norm_neg] using hx)
+    (fun x ↦ S.map_neg x) N.toAddMonoidHom φ
+  rw [← initialError_closedBall, initialError_le_iff, algorithmError_def]
   rintro ⟨x, hxK⟩ hx
-  have hx1 : x ∈ closedBall (0 : H) 1 := by simpa using hx
-  have hall := fun x hx ↦ enorm_sub_le_algorithmError (S := S) (F := closedBall 0 1)
-    (L := L) (φ := φ) (f := x) hx
-  have h₂ := hall (-x) (by simpa using hx1)
-  have hN : (fun i ↦ L i (-x)) = fun i ↦ L i x := by
-    ext i
-    have h0 : L i x = 0 := LinearMap.mem_ker.1 ((Submodule.mem_iInf _).1 hxK i)
-    rw [map_neg, h0, neg_zero]
-  rw [hN, map_neg] at h₂
-  exact (enorm_le_max_enorm_sub_enorm_neg_sub _ _).trans (max_le (hall x hx1) h₂)
+  simp only [comp_apply, Submodule.subtypeL_apply]
+  have hx1 : x ∈ closedBall (0 : H) 1 := by
+    simpa only [mem_closedBall_zero_iff, ← Submodule.norm_coe] using hx
+  have hxN : x ∈ N.ker := hK.symm ▸ hxK
+  have hN (f : H) : N.toAddMonoidHom f = fun i ↦ L i f := by
+    funext i
+    simp only [N, LinearMap.toAddMonoidHom_coe, LinearMap.pi_apply, coe_coe]
+  simpa only [hN] using
+    (enorm_le_initialError (S := S) (F := closedBall 0 1 ∩ N.toAddMonoidHom.ker)
+      ⟨hx1, hxN⟩).trans hbound
 
 /-- **The minimal error on the unit ball is the approximation number** (Novak–Wozniakowski,
 Corollary 4.12, p. 119, there for compact `S` between Hilbert spaces). For a bounded linear map
-`S` from an inner product space to a normed space, with all continuous linear functionals
+`S` from an inner product space to a seminormed space, with all continuous linear functionals
 allowed, `e(n) = aₙ(S)`; neither compactness nor completeness is needed. -/
 @[simp]
 theorem minimalError_closedBall_eq_singularValue (S : H →L[ℝ] G) (n : ℕ) :

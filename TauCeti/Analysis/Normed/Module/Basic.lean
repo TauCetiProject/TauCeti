@@ -81,7 +81,7 @@ normed spaces:
 * `TauCeti.norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub`: splitting `x` into the
   midpoint `2⁻¹ • (x + y)` and the half difference `2⁻¹ • (x - y)` bounds `‖x‖` by the sum of
   their norms, for instance `‖F‖ ≤ ‖F⁺‖ + ‖F⁻‖` for the self-dual and anti-self-dual parts.
-* `TauCeti.enorm_le_max_enorm_sub_enorm_neg_sub`: on a real normed space, a point `c` is at
+* `TauCeti.enorm_le_max_enorm_sub_enorm_neg_sub`: on a real seminormed space, a point `c` is at
   extended distance at least `‖x‖ₑ` from `x` or from `-x`.
 * `TauCeti.exists_nsmul_eq_and_norm_eq_div`: on a real normed space every `x` is `n • y` with
   `‖y‖ = ‖x‖ / n`, for `n ≠ 0`.
@@ -426,7 +426,8 @@ two differ by `2 • x`: a point `c` cannot be close to both `x` and `-x`. -/
 theorem enorm_le_max_enorm_sub_enorm_neg_sub {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] (x c : E) : ‖x‖ₑ ≤ max ‖x - c‖ₑ ‖-x - c‖ₑ := by
   have h := norm_sub_le (x - c) (-x - c)
-  rw [show x - c - (-x - c) = (2 : ℝ) • x by module, norm_smul, Real.norm_two] at h
+  have hsub : x - c - (-x - c) = (2 : ℝ) • x := by module
+  rw [hsub, norm_smul, Real.norm_two] at h
   rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_max]
   exact ENNReal.ofReal_le_ofReal <| by
     linarith [le_max_left ‖x - c‖ ‖-x - c‖, le_max_right ‖x - c‖ ‖-x - c‖]

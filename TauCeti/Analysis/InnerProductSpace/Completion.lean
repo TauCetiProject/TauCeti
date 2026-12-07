@@ -24,10 +24,6 @@ This computes adjoints of operators on completed tensor products of Hilbert spac
 algebraic tensor product is not complete. For the same reason, the norm of an operator between
 completions is bounded by its matrix coefficients between vectors of the uncompleted spaces
 (`ContinuousLinearMap.opNorm_le_of_forall_inner_coe_le`).
-
-Without completeness a continuous linear functional need not be `⟪v, ·⟫` for any `v`, but it is a
-limit of such functionals (`InnerProductSpace.denseRange_innerSL`): it extends to the completion,
-where it is represented by the Riesz isomorphism.
 -/
 
 public section
@@ -95,29 +91,3 @@ theorem opNorm_le_of_forall_inner_coe_le (T : Completion E →L[𝕜] Completion
     _ ≤ C := by simpa [hu, hv] using h' v u
 
 end ContinuousLinearMap
-
-namespace InnerProductSpace
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-/-- On an inner product space that need not be complete, every continuous linear functional is a
-limit of functionals `⟪v, ·⟫`: the map `innerSL 𝕜` has dense range in the dual. -/
-theorem denseRange_innerSL : DenseRange (innerSL 𝕜 : E → StrongDual 𝕜 E) := by
-  let j : E →L[𝕜] Completion E := Completion.toComplL
-  have hj : DenseRange j := by simpa only [j, Completion.coe_toComplL] using
-    (Completion.denseRange_coe : DenseRange ((↑) : E → Completion E))
-  have hj' : IsUniformInducing j := by simpa only [j, Completion.coe_toComplL] using
-    (Completion.isUniformInducing_coe E)
-  let r : StrongDual 𝕜 (Completion E) → StrongDual 𝕜 E := fun L ↦ L.comp j
-  have hr : Function.Surjective r := fun L ↦ ⟨L.extend j, by
-    ext x
-    exact ContinuousLinearMap.extend_eq L hj hj' x⟩
-  have hrc : Continuous r := continuous_id.clm_comp_const j
-  have hd := (hr.comp (toDual 𝕜 (Completion E)).surjective).denseRange.comp
-    Completion.denseRange_coe (hrc.comp (toDual 𝕜 (Completion E)).continuous)
-  convert hd using 1
-  ext v x
-  simp only [Function.comp_apply, r, ContinuousLinearMap.comp_apply, toDual_apply_apply, j,
-    Completion.coe_toComplL, Completion.inner_coe, innerSL_apply_apply]
-
-end InnerProductSpace
