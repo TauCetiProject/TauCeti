@@ -6,7 +6,7 @@ Authors: Jin Guu
 module
 
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
-public import Mathlib.Analysis.Normed.Group.Uniform
+public import Mathlib.Analysis.Normed.Group.Continuity
 
 /-!
 # Norm equality on graph-dense restrictions and cores
@@ -61,28 +61,32 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
     (hnorm : ∀ u : D, ‖B ⟨u, hBD u.property⟩‖ = ‖A ⟨u, hDA u.property⟩‖)
     (x : A.domain) : ∃ hx : (x : E) ∈ B.domain, ‖B ⟨x, hx⟩‖ = ‖A x‖ := by
   classical
-  let S := ((A.domRestrict D).graph : Set (E × F))
-  let M := Filter.comap (Subtype.val : S → E × F) (𝓝 ((x : E), A x))
-  have : NeBot M := mem_closure_iff_comap_neBot.mp (hD (A.mem_graph x))
-  have hlim : Tendsto (Subtype.val : S → E × F) M (𝓝 ((x : E), A x)) :=
-    tendsto_comap
-  have hmem (s : S) : s.val.1 ∈ D ∧ s.val.1 ∈ A.domain := by
-    have h := (A.domRestrict D).mem_domain_of_mem_graph s.property
-    simpa only [domRestrict_domain, Submodule.mem_inf] using h
-  let z (s : S) : A.domain := ⟨s.val.1, (hmem s).2⟩
-  let w (s : S) : B.domain := ⟨s.val.1, hBD (hmem s).1⟩
+  let T := A.domRestrict D
+  let f : T.domain → E × F := fun u ↦ ((u : E), T u)
+  have hg : (T.graph : Set (E × F)) = Set.range f := by
+    ext p
+    exact T.mem_graph_iff'
+  have hp : ((x : E), A x) ∈ _root_.closure (Set.range f) := by
+    rw [← hg]
+    exact hD (A.mem_graph x)
+  let M := Filter.comap f (𝓝 ((x : E), A x))
+  have : NeBot M := comap_neBot_iff.2 fun U hU ↦ by
+    obtain ⟨p, hp⟩ := mem_closure_iff_nhds'.1 hp U hU
+    obtain ⟨u, hu⟩ := p.property
+    exact ⟨u, by change f u ∈ U; rw [hu]; exact hp⟩
+  have hlim : Tendsto f M (𝓝 ((x : E), A x)) := tendsto_comap
+  let z (s : T.domain) : A.domain := ⟨s, s.property.2⟩
+  let w (s : T.domain) : B.domain := ⟨s, hBD s.property.1⟩
   have hfst : Tendsto (fun s ↦ (z s : E)) M (𝓝 (x : E)) := hlim.fst_nhds
   have hsnd : Tendsto (fun s ↦ A (z s)) M (𝓝 (A x)) :=
-    hlim.snd_nhds.congr fun s ↦
-      ((image_iff ((A.domRestrict D).mem_domain_of_mem_graph s.property)).2 s.property).trans
-        (domRestrict_apply rfl)
-  have hdist (s t : S) : dist (B (w s)) (B (w t)) = dist (A (z s)) (A (z t)) := by
-    have h := hnorm ⟨s.val.1 - t.val.1, D.sub_mem (hmem s).1 (hmem t).1⟩
+    hlim.snd_nhds.congr fun s ↦ domRestrict_apply rfl
+  have hdist (s t : T.domain) : dist (B (w s)) (B (w t)) = dist (A (z s)) (A (z t)) := by
+    have h := hnorm ⟨(s : E) - (t : E), D.sub_mem s.property.1 t.property.1⟩
     have hBsub : w s - w t =
-        ⟨s.val.1 - t.val.1, hBD (D.sub_mem (hmem s).1 (hmem t).1)⟩ :=
+        ⟨(s : E) - (t : E), hBD (D.sub_mem s.property.1 t.property.1)⟩ :=
       Subtype.ext (Submodule.coe_sub ..)
     have hAsub : z s - z t =
-        ⟨s.val.1 - t.val.1, hDA (D.sub_mem (hmem s).1 (hmem t).1)⟩ :=
+        ⟨(s : E) - (t : E), hDA (D.sub_mem s.property.1 t.property.1)⟩ :=
       Subtype.ext (Submodule.coe_sub ..)
     simpa only [dist_eq_norm, ← B.map_sub, ← A.map_sub, hBsub, hAsub] using h
   have hC : Cauchy (Filter.map (fun s ↦ B (w s)) M) := by
@@ -94,7 +98,7 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
   obtain ⟨hx, hvalue⟩ := B.mem_domain_of_isClosed_graph_of_tendsto hB
     (fun s ↦ (w s).property) hfst hy
   have hnorm_lim : Tendsto (fun s ↦ ‖B (w s)‖) M (𝓝 ‖A x‖) :=
-    hsnd.norm.congr fun s ↦ (hnorm ⟨s.val.1, (hmem s).1⟩).symm
+    hsnd.norm.congr fun s ↦ (hnorm ⟨(s : E), s.property.1⟩).symm
   refine ⟨hx, ?_⟩
   rw [hvalue]
   exact tendsto_nhds_unique hy.norm hnorm_lim

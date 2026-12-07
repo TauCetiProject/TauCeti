@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Bound
-public import TauCeti.LinearAlgebra.LinearPMap.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
@@ -21,7 +20,7 @@ of `A`, which is then contained in `B.domain`
 (`LinearPMap.isRelativelyBounded_of_graph_subset_closure`). The constants may have either
 sign; only ring modules over seminormed groups are required, without continuous scalar
 multiplication, completeness of the source or first target, or closedness of `A`.
-`LinearPMap.HasCore.isRelativelyBounded_of_le` gives the corresponding core statement.
+`LinearPMap.HasCore.isRelativelyBounded_of_domRestrict` gives the corresponding core statement.
 
 Suppose that `T` is closed and relatively bounded with respect to `A`, a core
 `C` of `T` lies in the domain of `A`, and `D` is a core of `A`. Then `D` is a core of `T`
@@ -48,7 +47,7 @@ of `A + V`.
 
 * `LinearPMap.isRelativelyBounded_of_graph_subset_closure`: extend a bound from a graph-dense
   restriction to the original domain.
-* `LinearPMap.HasCore.isRelativelyBounded_of_le`: extend a bound from a core.
+* `LinearPMap.HasCore.isRelativelyBounded_of_domRestrict`: extend a bound from a core.
 * `LinearPMap.HasCore.transfer_of_isRelativelyBounded`: transfer a core through a graph bound.
 * `LinearPMap.HasCore.add_of_isRelativelyBounded`: cores of `A` are cores of a closed `A + V`.
 * `LinearPMap.HasCore.vadd_of_isClosed`: the same for a bounded perturbation written `T +ᵥ A`.
@@ -79,25 +78,17 @@ theorem isRelativelyBounded_of_graph_subset_closure (A : E →ₗ.[R] F)
     B.IsRelativelyBounded A a b := by
   have hadmit (x : A.domain) : ∃ hx : (x : E) ∈ B.domain,
       ‖B ⟨x, hx⟩‖ ≤ a * ‖(x : E)‖ + b * ‖A x‖ := by
-    obtain ⟨z, hzD, hfst, hsnd⟩ := A.exists_seq_tendsto_of_graph_subset_closure hD x
-    have hmem (n : ℕ) : (z n : E) ∈ (A.domRestrict D).domain := by
-      rw [domRestrict_domain, Submodule.mem_inf]
-      exact ⟨hzD n, (z n).property⟩
-    let w : ℕ → (A.domRestrict D).domain := fun n ↦ ⟨z n, hmem n⟩
-    have hw (n : ℕ) : (A.domRestrict D) (w n) = A (z n) := domRestrict_apply rfl
-    have hwfst : CauchySeq (fun n ↦ (w n : E)) := hfst.cauchySeq
-    have hwsnd : CauchySeq (fun n ↦ (A.domRestrict D) (w n)) := by
-      simpa only [hw] using hsnd.cauchySeq
-    obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete (hbound.cauchySeq_apply w hwfst hwsnd)
+    obtain ⟨z, hfst, hsnd⟩ := A.exists_seq_tendsto_of_graph_subset_closure hD x
+    obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete
+      (hbound.cauchySeq_apply z hfst.cauchySeq hsnd.cauchySeq)
     obtain ⟨hx, hvalue⟩ := B.mem_domain_of_isClosed_graph_of_tendsto hB
-      (fun n ↦ hbound.domain_le (hmem n)) hfst hy
-    have hlim : Tendsto (fun n ↦ a * ‖(z n : E)‖ + b * ‖A (z n)‖) atTop
+      (fun n ↦ hbound.domain_le (z n).property) hfst hy
+    have hlim : Tendsto (fun n ↦ a * ‖(z n : E)‖ + b * ‖(A.domRestrict D) (z n)‖) atTop
         (𝓝 (a * ‖(x : E)‖ + b * ‖A x‖)) :=
       (hfst.norm.const_mul a).add (hsnd.norm.const_mul b)
     refine ⟨hx, ?_⟩
     rw [hvalue]
-    exact le_of_tendsto_of_tendsto' hy.norm hlim (fun n ↦ by
-      simpa only [hw] using hbound.norm_apply_le (w n))
+    exact le_of_tendsto_of_tendsto' hy.norm hlim (fun n ↦ hbound.norm_apply_le (z n))
   refine ⟨fun x hx ↦ (hadmit ⟨x, hx⟩).choose, fun x ↦ ?_⟩
   exact (hadmit x).choose_spec
 
@@ -111,7 +102,7 @@ variable {R E F : Type*} [CommRing R] [TopologicalSpace R]
 /-- A bundled relative bound on the restriction to a core of the first map extends
 to the entire original domain when the second
 operator is closed and its target is complete. The constants need not be nonnegative. -/
-theorem HasCore.isRelativelyBounded_of_le
+theorem HasCore.isRelativelyBounded_of_domRestrict
     {G : Type*} [SeminormedAddCommGroup G] [Module R G] [CompleteSpace G]
     {B : E →ₗ.[R] G} {D : Submodule R E} (hD : A.HasCore D)
     (hB : B.IsClosed) (hbound : B.IsRelativelyBounded (A.domRestrict D) a b) :

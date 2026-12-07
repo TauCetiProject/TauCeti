@@ -55,22 +55,20 @@ variable {R E F : Type*} [Ring R]
 
 /-- Graph density of a restriction approximates every original-domain vector together
 with its image when the source–target product is Fréchet–Urysohn, without closedness
-or closability of the original operator. -/
+or closability of the original operator. The sequence retains its
+restricted-domain witnesses. -/
 theorem exists_seq_tendsto_of_graph_subset_closure
     (A : E →ₗ.[R] F) {S : Submodule R E}
     (hS : (A.graph : Set (E × F)) ⊆
       _root_.closure ((A.domRestrict S).graph : Set (E × F))) (x : A.domain) :
-    ∃ z : ℕ → A.domain, (∀ n, (z n : E) ∈ S) ∧ Tendsto (fun n ↦ (z n : E)) atTop (𝓝 x) ∧
-      Tendsto (fun n ↦ A (z n)) atTop (𝓝 (A x)) := by
+    ∃ z : ℕ → (A.domRestrict S).domain,
+      Tendsto (fun n ↦ (z n : E)) atTop (𝓝 x) ∧
+      Tendsto (fun n ↦ (A.domRestrict S) (z n)) atTop (𝓝 (A x)) := by
   obtain ⟨p, hp, hlim⟩ := mem_closure_iff_seq_limit.1 (hS (A.mem_graph x))
-  have hmem (n : ℕ) : (p n).1 ∈ S ∧ (p n).1 ∈ A.domain := by
-    have h := (A.domRestrict S).mem_domain_of_mem_graph (hp n)
-    simpa only [domRestrict_domain, Submodule.mem_inf] using h
-  refine ⟨fun n ↦ ⟨(p n).1, (hmem n).2⟩, fun n ↦ (hmem n).1, hlim.fst_nhds, ?_⟩
-  exact hlim.snd_nhds.congr fun n ↦
-    ((image_iff ((A.domRestrict S).mem_domain_of_mem_graph (hp n))).2 (hp n)).trans
-      (domRestrict_apply rfl)
-
+  choose z hz using fun n ↦ (A.domRestrict S).mem_graph_iff'.1 (hp n)
+  refine ⟨z, ?_, ?_⟩
+  · exact hlim.fst_nhds.congr fun n ↦ (congrArg Prod.fst (hz n)).symm
+  · exact hlim.snd_nhds.congr fun n ↦ (congrArg Prod.snd (hz n)).symm
 end GraphDensity
 
 variable {R E F : Type*} [CommRing R]
@@ -122,8 +120,10 @@ theorem HasCore.exists_seq_tendsto [FrechetUrysohnSpace (E × F)]
     {A : E →ₗ.[R] F} {S : Submodule R E} (hS : A.HasCore S) (x : A.domain) :
     ∃ z : ℕ → A.domain, (∀ n, (z n : E) ∈ S) ∧ Tendsto (fun n ↦ (z n : E)) atTop (𝓝 x) ∧
       Tendsto (fun n ↦ A (z n)) atTop (𝓝 (A x)) := by
-  exact A.exists_seq_tendsto_of_graph_subset_closure
+  obtain ⟨z, hfst, hsnd⟩ := A.exists_seq_tendsto_of_graph_subset_closure
     (hS.graph_subset_of_isClosed isClosed_closure subset_closure) x
+  refine ⟨fun n ↦ ⟨z n, (z n).property.2⟩, fun n ↦ (z n).property.1, hfst, ?_⟩
+  exact hsnd.congr fun n ↦ domRestrict_apply rfl
 
 /-- A submodule `S` of the domain of a closed partial map `A` is a core for `A` if and only if the
 graph of `A` lies in the closure of the graph of the restriction of `A` to `S`. -/
