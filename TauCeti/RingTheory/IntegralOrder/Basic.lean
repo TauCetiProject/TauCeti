@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 public import TauCeti.RingTheory.Trace.Regular
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.IntegralClosure.TensorProduct
 
 /-!
@@ -419,7 +420,7 @@ variable {R F ι : Type*} [CommRing R] [CommRing F] [Finite ι] {E : ι → Type
 theorem isOrder_pi_iff {Λ : ∀ i, Subalgebra R (E i)} :
     IsOrder F (Subalgebra.pi Set.univ Λ) ↔ ∀ i, IsOrder F (Λ i) := by
   classical
-  refine ⟨fun h i ↦ ?_, fun h ↦ ⟨?_, eq_top_iff.2 ?_⟩⟩
+  refine ⟨fun h i ↦ ?_, fun h ↦ ⟨?_, ?_⟩⟩
   · -- each `Λ i` is the image of the product under the `i`-th projection
     have himage : (Λ i : Set (E i)) = Function.eval i '' (Subalgebra.pi Set.univ Λ : Set _) :=
       (Set.eval_image_univ_pi (t := fun j ↦ (Λ j : Set (E j))) ⟨0, fun j _ ↦ (Λ j).zero_mem⟩).symm
@@ -433,12 +434,8 @@ theorem isOrder_pi_iff {Λ : ∀ i, Subalgebra R (E i)} :
       exact fun x ↦ ⟨Pi.single i x, by simp⟩
   · rw [Subalgebra.pi_toSubmodule]
     exact Submodule.fg_pi fun i ↦ (h i).1
-  · -- `∀ i, E i` is the sum of the images of the `E i = span F (Λ i)` under the inclusions
-    rw [← Submodule.pi_top Set.univ, ← Submodule.iSup_map_single]
-    refine iSup_le fun i ↦ ?_
-    rw [← (h i).span_eq_top, Submodule.map_span, span_le]
-    rintro _ ⟨x, hx, rfl⟩
-    exact subset_span (Submodule.le_comap_single_pi (fun j ↦ Subalgebra.toSubmodule (Λ j)) hx)
+  · exact Submodule.span_pi_eq_top (M := fun i ↦ Subalgebra.toSubmodule (Λ i))
+      fun i ↦ (h i).span_eq_top
 
 end Pi
 
