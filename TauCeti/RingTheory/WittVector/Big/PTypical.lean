@@ -147,7 +147,7 @@ def toWittVector (h : powers p ≤ S) : BigWittVector S R →+* _root_.WittVecto
 @[simp]
 theorem coeff_toWittVector (h : powers p ≤ S) (x : BigWittVector S R) (i : ℕ) :
     (toWittVector h x).coeff i = x.coeff (p ^ i) :=
-  (rfl)
+  congrFun (_root_.WittVector.coeff_mk p _) i
 
 /-- The `n`-th `p`-typical ghost component of `toWittVector h x` is the big ghost component of
 `x` at `p ^ n`. -/
@@ -300,6 +300,17 @@ def toTruncatedWittVector (a : ℕ) (h : divisors (p ^ a) ≤ S) :
   map_add' := toTruncatedWittVectorFun_map₂ h (· + ·) map_add
   map_mul' := toTruncatedWittVectorFun_map₂ h (· * ·) map_mul
 
+/-- Every vector has a lift `z` indexed by all powers of `p` with the same restriction to
+`Div(p ^ a)` (extend the coordinates by zero), and then its truncated coordinates are the
+truncation of the `p`-typical coordinates of `z`. -/
+private theorem exists_toTruncatedWittVector_eq_truncate (h : divisors (p ^ a) ≤ S)
+    (x : BigWittVector S R) :
+    ∃ z : BigWittVector (powers p) R, restrict (divisors_pow_le_powers p a) z = restrict h x ∧
+      toTruncatedWittVector a h x = _root_.WittVector.truncate (a + 1) (toWittVector le_rfl z) := by
+  refine ⟨_, restrict_mk'_coeff _ _, ?_⟩
+  rw [toTruncatedWittVector, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
+  exact toTruncatedWittVectorFun_eq_truncate h (restrict_mk'_coeff _ _)
+
 @[simp]
 theorem coeff_toTruncatedWittVector (h : divisors (p ^ a) ≤ S) (x : BigWittVector S R)
     (i : Fin (a + 1)) :
@@ -349,14 +360,9 @@ theorem ghostComponent_toTruncatedWittVector (h : divisors (p ^ a) ≤ S) (x : B
     (i : Fin (a + 1)) :
     TruncatedWittVector.ghostComponent i (toTruncatedWittVector a h x) =
       ghostMap x ⟨p ^ (i : ℕ), h (pow_mem_divisors_pow hp.out.ne_zero i.is_le)⟩ := by
-  have hTP := divisors_pow_le_powers p a
-  have hi := pow_mem_divisors_pow hp.out.ne_zero i.is_le
-  obtain ⟨z, hz⟩ : ∃ z : BigWittVector (powers p) R, restrict hTP z = restrict h x :=
-    ⟨_, restrict_mk'_coeff hTP _⟩
-  have hx : toTruncatedWittVector a h x =
-      _root_.WittVector.truncate (a + 1) (toWittVector le_rfl z) :=
-    toTruncatedWittVectorFun_eq_truncate h hz
-  have hghost := ghostMap_restrict hTP z ⟨_, hi⟩
+  obtain ⟨z, hz, hx⟩ := exists_toTruncatedWittVector_eq_truncate h x
+  have hghost := ghostMap_restrict (divisors_pow_le_powers p a) z
+    ⟨_, pow_mem_divisors_pow hp.out.ne_zero i.is_le⟩
   rw [hz, ghostMap_restrict] at hghost
   rw [hx, TruncatedWittVector.ghostComponent_wittVector_truncate, ghostComponent_toWittVector]
   exact hghost.symm
@@ -389,19 +395,15 @@ theorem toTruncatedWittVector_frobenius (h : divisors (p ^ (a + 1)) ≤ S) (x : 
       TruncatedWittVector.frobenius (a + 1) (toTruncatedWittVector (a + 1) h x) := by
   -- Lift the restriction of `x` to `Div(p ^ (a + 1))` to the powers of `p` and use
   -- `toWittVector_frobenius` there; Frobenius commutes with restriction.
-  have hTP := divisors_pow_le_powers p (a + 1)
-  obtain ⟨z, hz⟩ : ∃ z : BigWittVector (powers p) R, restrict hTP z = restrict h x :=
-    ⟨_, restrict_mk'_coeff hTP _⟩
-  have hx : toTruncatedWittVector (a + 1) h x =
-      _root_.WittVector.truncate (a + 2) (toWittVector le_rfl z) :=
-    toTruncatedWittVectorFun_eq_truncate h hz
+  obtain ⟨z, hz, hx⟩ := exists_toTruncatedWittVector_eq_truncate h x
   have hres {T : TruncationSet} (hT : divisors (p ^ (a + 1)) ≤ T) (y : BigWittVector T R) :
       toTruncatedWittVector a (divisors_pow_le_div hp.out.ne_zero hT) (frobenius p y) =
         toTruncatedWittVector a (divisors_pow_le_div hp.out.ne_zero le_rfl)
           (frobenius p (restrict hT y)) := by
     rw [frobenius_restrict, toTruncatedWittVector_restrict]
-  rw [hres h, ← hz, ← hres hTP, hx, TruncatedWittVector.frobenius_wittVector_truncate,
-    ← toWittVector_frobenius, truncate_toWittVector]
+  rw [hres h, ← hz, ← hres (divisors_pow_le_powers p (a + 1)), hx,
+    TruncatedWittVector.frobenius_wittVector_truncate, ← toWittVector_frobenius,
+    truncate_toWittVector]
 
 /-- The big Witt vectors indexed by the divisors of `p ^ a` are the truncated `p`-typical Witt
 vectors of length `a + 1`: the ring isomorphism `W_{Div(p ^ a)}(R) ≃+* W_{a+1}(R)` sending the
