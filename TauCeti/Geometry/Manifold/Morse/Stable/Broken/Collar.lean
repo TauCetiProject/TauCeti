@@ -62,6 +62,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   pairs, carrying the boundary onto the broken pairs.
 * `isCollared_morseBrokenTrajectorySpaceBoundary`: in index difference two, the boundary of the
   trajectory space is collared.
+* `isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one`: in index difference at most one,
+  the boundary is empty and collared.
 
 ## References
 
@@ -312,8 +314,7 @@ theorem isCollared_morseBrokenTrajectorySpaceBoundary [Countable ι] (h : hX.IsM
   · -- Without a trajectory from `p` to `r`, the trajectory space is empty.
     have : IsEmpty (hX.morseBrokenTrajectorySpaceBoundary c p r) :=
       ⟨fun w ↦ (hX.value_lt_of_mem_morseBrokenTrajectorySpace w.val.property).not_ge hrp⟩
-    exact isCollared_iff.2 ⟨fun x ↦ isEmptyElim x.1, IsOpenEmbedding.of_isEmpty _,
-      fun x ↦ isEmptyElim x⟩
+    exact isCollared_of_isEmpty _
   -- Two levels of the family separating the critical values between `f r` and `f p`.
   obtain ⟨c₁, c₂, hr₂, h₂₁, h₁p, hgap⟩ := hf.exists_lt_lt_forall_mem_Ioo hrp
   obtain ⟨i₁, hi₁⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range h₁p
@@ -334,6 +335,20 @@ theorem isCollared_morseBrokenTrajectorySpaceBoundary [Countable ι] (h : hX.IsM
   funext w
   simp only [mem_ofPred_eq, comp_apply, Homeomorph.subtype_apply_coe,
     Homeomorph.symm_apply_apply]
+
+/-- **The boundary of a trajectory space of index difference at most one is collared.** For
+critical points `p` and `r` with `ind p ≤ ind r + 1`, no trajectory from `p` to `r` is broken, so
+the boundary of `L(p, r)` is empty and its inclusion is collared by the empty map. With
+`isCollared_morseBrokenTrajectorySpaceBoundary` this covers the index differences at most two. -/
+theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one (h : hX.IsMorseSmale)
+    (hf : IsMorse 𝓘(ℝ, E) f) {c : ι → ℝ} {p r : criticalPoints 𝓘(ℝ, E) f}
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f p ≤ manifoldMorseIndex 𝓘(ℝ, E) f r + 1) :
+    IsCollared (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
+      hX.morseBrokenTrajectorySpace c p r) := by
+  have : IsEmpty (hX.morseBrokenTrajectorySpaceBoundary c p r) := by
+    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hind]
+    infer_instance
+  exact isCollared_of_isEmpty _
 
 end IsMorseSmale
 
