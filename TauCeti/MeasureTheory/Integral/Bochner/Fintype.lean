@@ -8,15 +8,20 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 
 /-!
-# Integrals of functions of a finitely valued random variable
+# Integrals on finite state spaces
 
 Under a finite measure `μ`, the integral of `F ∘ Y` for a random variable `Y` with values in a
 finite type is the finite sum `∑ b, μ (Y = b) • F b`. No integrability hypothesis is needed:
 every function on a finite type is integrable against a finite measure.
 
+Singleton-mass domination also compares integrals of nonnegative functions on a finite
+space. This comparison permits arbitrary measures when both integrals are integrable,
+and the domination coefficient can be any real number.
+
 ## Main results
 
 * `MeasureTheory.integral_comp_eq_sum_measureReal_preimage_singleton`.
+* `MeasureTheory.Measure.integral_le_mul_integral_of_measureReal_le`.
 
 The statement is adapted from the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>),
 file `CKSD/Bayes/Basic.lean`.
@@ -41,3 +46,25 @@ theorem integral_comp_eq_sum_measureReal_preimage_singleton {Ω β E : Type*} [M
   simp_rw [measureReal_def, Measure.map_apply_of_aemeasurable hY (measurableSet_singleton _)]
 
 end MeasureTheory
+
+namespace MeasureTheory.Measure
+
+/-- Singleton-mass domination compares integrals on a finite space. Nonnegativity is only
+required almost everywhere for the measure on the right, and no sign condition on the
+domination coefficient is needed. -/
+theorem integral_le_mul_integral_of_measureReal_le {S : Type*} [Finite S]
+    [MeasurableSpace S] [MeasurableSingletonClass S] (μ ν : Measure S) {f : S → ℝ}
+    {c : ℝ} (hμ : Integrable f μ) (hν : Integrable f ν) (hf : 0 ≤ᵐ[ν] f)
+    (h : ∀ x, μ.real {x} ≤ c * ν.real {x}) :
+    ∫ x, f x ∂μ ≤ c * ∫ x, f x ∂ν := by
+  let := Fintype.ofFinite S
+  have hf' := ae_iff_of_countable.mp hf
+  simp only [integral_fintype hμ, integral_fintype hν, smul_eq_mul, Finset.mul_sum]
+  refine Finset.sum_le_sum fun x _ => ?_
+  by_cases hx : ν {x} = 0
+  · have hzero : μ.real {x} = 0 :=
+      le_antisymm (by simpa [measureReal_def, hx] using h x) measureReal_nonneg
+    simp [hzero, measureReal_def, hx]
+  · simpa only [mul_assoc] using mul_le_mul_of_nonneg_right (h x) (hf' x hx)
+
+end MeasureTheory.Measure

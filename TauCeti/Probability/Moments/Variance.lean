@@ -20,6 +20,7 @@ import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Average.InnerProduct
+import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
@@ -403,11 +404,11 @@ theorem variance_le_mul_variance_of_measureReal_le {Ω : Type*} [Finite Ω] [Mea
         (variance_sub_const Measurable.of_discrete.aestronglyMeasurable _).symm
     _ ≤ ∫ x, (X x - m) ^ 2 ∂μ :=
         variance_le_expectation_sq Measurable.of_discrete.aestronglyMeasurable
-    _ ≤ c * variance X ν := by
-        rw [variance_fintype, ← hm, integral_fintype Integrable.of_finite, Finset.mul_sum]
-        exact Finset.sum_le_sum fun x _ => by
-          simpa only [smul_eq_mul, mul_assoc] using
-            mul_le_mul_of_nonneg_right (h x) (sq_nonneg (X x - m))
+    _ ≤ c * ∫ x, (X x - m) ^ 2 ∂ν :=
+        μ.integral_le_mul_integral_of_measureReal_le ν Integrable.of_finite
+          Integrable.of_finite (Filter.Eventually.of_forall fun x => sq_nonneg (X x - m)) h
+    _ = c * variance X ν := by
+        rw [variance_fintype, ← hm, integral_fintype Integrable.of_finite]
 
 /-- The indicator of a measurable set `s` has variance `μ s (1 - μ s)` under a probability
 measure `μ`. -/

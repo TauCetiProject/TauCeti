@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Kernel.Lazy
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Topology.MetricSpace.Lipschitz
+import Mathlib.Probability.Kernel.Composition.MeasureComp
 import Mathlib.Basic.Real.Pointwise
 import Mathlib.Topology.Order.Compact
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
@@ -104,6 +105,19 @@ theorem dirichletForm_nonneg : 0 ≤ κ.dirichletForm π f := by
   rw [dirichletForm_def]
   exact div_nonneg (Finset.sum_nonneg fun x _ => Finset.sum_nonneg fun y _ => by positivity)
     zero_le_two
+
+/-- A negative domination coefficient forces both Dirichlet forms to vanish identically. -/
+theorem dirichletForms_eq_zero_of_neg {κ κ' : Kernel S S} {μ ν : Measure S}
+    {a : ℝ} (ha : a < 0)
+    (hE : ∀ f, κ'.dirichletForm ν f ≤ a * κ.dirichletForm μ f) :
+    (∀ f, κ.dirichletForm μ f = 0) ∧ (∀ f, κ'.dirichletForm ν f = 0) := by
+  have hform (f : S → ℝ) : κ.dirichletForm μ f = 0 := by
+    apply le_antisymm _ (κ.dirichletForm_nonneg μ f)
+    by_contra h
+    have hneg := mul_neg_of_neg_of_pos ha (lt_of_not_ge h)
+    exact (not_lt_of_ge (κ'.dirichletForm_nonneg ν f)) ((hE f).trans_lt hneg)
+  refine ⟨hform, fun f => ?_⟩
+  exact le_antisymm (by simpa [hform f] using hE f) (κ'.dirichletForm_nonneg ν f)
 
 /-- The Dirichlet form vanishes exactly when each of its terms `(f x - f y)² π {x} κ x {y}`
 does. -/
@@ -219,20 +233,20 @@ theorem Invariant.dirichletForm_eq_zero_of_ae_eq_const [MeasurableSingletonClass
     {κ : Kernel S S} {π : Measure S} (hπ : κ.Invariant π) {f : S → ℝ} {c : ℝ}
     (hf : f =ᵐ[π] fun _ => c) : κ.dirichletForm π f = 0 := by
   have hconst := ae_iff_of_countable.mp hf
+  have htargets : ∀ᵐ x ∂π, ∀ᵐ y ∂κ x, f y = c :=
+    Measure.ae_ae_of_ae_comp (by
+      change ∀ᵐ y ∂π.bind κ, f y = c
+      rw [hπ.def]
+      exact hf)
+  have htarget := ae_iff_of_countable.mp htargets
   rw [dirichletForm_eq_zero_iff]
   intro x y
   by_cases hx : π {x} = 0
   · simp [measureReal_def, hx]
-  by_cases hy : π {y} = 0
-  · have hsum : ∑ z, π {z} * κ z {y} = 0 := by
-      simpa only [tsum_fintype, hy] using invariant_iff_singleton.mp hπ y
-    have hxy := (Finset.sum_eq_zero_iff_of_nonneg
-      (fun z _ => zero_le)).mp hsum x (Finset.mem_univ x)
-    have hreal : π.real {x} * (κ x).real {y} = 0 := by
-      simpa only [measureReal_def, ENNReal.toReal_mul, ENNReal.toReal_zero] using
-        congrArg ENNReal.toReal hxy
-    rw [mul_assoc, hreal, mul_zero]
-  · simp only [hconst x hx, hconst y hy, sub_self, zero_pow two_ne_zero, zero_mul]
+  by_cases hy : κ x {y} = 0
+  · simp [measureReal_def, hy]
+  · have hfy : f y = c := ae_iff_of_countable.mp (htarget x hx) y hy
+    simp [hconst x hx, hfy]
 
 variable [MeasurableSingletonClass S] {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S}
   [IsFiniteMeasure π]
