@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TwistedNorm
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Shintani.Norm
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Shintani.Lift
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Descent
@@ -33,6 +33,8 @@ over the coset of `σ` if and only if `Ψ(δσ) = σ.shintaniLift hσ X δ` for 
 * `AlgEquiv.shintaniLift_eq_of_isConj`, `AlgEquiv.shintaniLift_eq_of_eq`,
   `AlgEquiv.shintaniLift_twisted_conj`: independence of `Sh_σ(X)(δ)` from the chosen
   norm-class representative `γ ∈ GL_n(k₀)` and invariance under `σ`-twisted conjugation.
+* `AlgEquiv.shintaniLift_zero`, `AlgEquiv.shintaniLift_add`, `AlgEquiv.shintaniLift_smul`:
+  `ℂ`-linearity of `X ↦ σ.shintaniLift hσ X δ`.
 * `AlgEquiv.forall_pow_orderOf_eq_map_iff_forall_shintaniLift`,
   `TauCeti.HallAlgebra.descendsTo_iff_forall_shintaniLift`: characterization of coset descent and
   `DescendsTo` in terms of `shintaniLift`.
@@ -97,6 +99,33 @@ theorem shintaniLift_twisted_conj (σ : k' ≃ₐ[k] k')
   rw [σ.shintaniLift_eq_of_isConj hσ X hγ]
   exact σ.shintaniLift_eq_of_isConj hσ X
     (by rw [σ.shintaniNorm_twisted_conj]; exact hγ.trans (isConj_iff.mpr ⟨g, rfl⟩))
+
+/-- The Shintani lift of `0 : HallAlgebra k₀` vanishes everywhere. -/
+@[simp]
+theorem shintaniLift_zero (σ : k' ≃ₐ[k] k')
+    (hσ : Set.range (algebraMap k₀ k') = Function.fixedPoints σ) (δ : GL n k') :
+    σ.shintaniLift hσ (0 : HallAlgebra k₀) δ = 0 := by
+  obtain ⟨γ, hγ⟩ := σ.exists_isConj_map_shintaniNorm hσ δ
+  simp [σ.shintaniLift_eq_of_isConj hσ 0 hγ]
+
+/-- The Shintani lift is additive in `X : HallAlgebra k₀`. -/
+@[simp]
+theorem shintaniLift_add (σ : k' ≃ₐ[k] k')
+    (hσ : Set.range (algebraMap k₀ k') = Function.fixedPoints σ)
+    (X Y : HallAlgebra k₀) (δ : GL n k') :
+    σ.shintaniLift hσ (X + Y) δ = σ.shintaniLift hσ X δ + σ.shintaniLift hσ Y δ := by
+  obtain ⟨γ, hγ⟩ := σ.exists_isConj_map_shintaniNorm hσ δ
+  simp [σ.shintaniLift_eq_of_isConj hσ (X + Y) hγ, σ.shintaniLift_eq_of_isConj hσ X hγ,
+    σ.shintaniLift_eq_of_isConj hσ Y hγ]
+
+/-- The Shintani lift is `ℂ`-homogeneous in `X : HallAlgebra k₀`. -/
+@[simp]
+theorem shintaniLift_smul (σ : k' ≃ₐ[k] k')
+    (hσ : Set.range (algebraMap k₀ k') = Function.fixedPoints σ)
+    (c : ℂ) (X : HallAlgebra k₀) (δ : GL n k') :
+    σ.shintaniLift hσ (c • X) δ = c * σ.shintaniLift hσ X δ := by
+  obtain ⟨γ, hγ⟩ := σ.exists_isConj_map_shintaniNorm hσ δ
+  simp [σ.shintaniLift_eq_of_isConj hσ (c • X) hγ, σ.shintaniLift_eq_of_isConj hσ X hγ]
 
 /-- A function `Ψ` on `GalSemidirect k k' n` invariant under conjugation by `GL_n(k')` agrees with
 `X` at every `s` over `σ` with `s ^ orderOf σ = inl (γ.map (algebraMap k₀ k'))` if and only if

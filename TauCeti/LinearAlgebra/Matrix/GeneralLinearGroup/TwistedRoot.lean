@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.GroupTheory.SemidirectProduct.TwistedRoot
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TwistedNorm
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Shintani.Norm
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.FieldTheory.Galois.FixedField
@@ -267,12 +267,11 @@ theorem exists_conj_pow_orderOf_eq_map {k k' k₀ n : Type*} [Field k] [Field k'
       GL n k' ⋊[glMapMulAut n k' (k' ≃ₐ[k] k')] (k' ≃ₐ[k] k')) ^ orderOf σ =
       SemidirectProduct.inl (γ.map (algebraMap k₀ k')) := by
     rw [hρ.inl_mul_inr_pow_orderOf, hγ]
-  have hδ : g * ρ γ₀ * (glMapMulAut n k' (k' ≃ₐ[k] k') σ g)⁻¹ = δ := by
-    rw [TauCeti.inl_mul_inl_mul_inr_mul_inv] at hg
-    simpa using congrArg SemidirectProduct.left hg
   have hconj : IsConj (γ.map (algebraMap k₀ k')) (σ.shintaniNorm δ) := by
-    refine isConj_iff.mpr ⟨g, ?_⟩
-    rw [← hδ, σ.shintaniNorm_twisted_conj, σ.shintaniNorm_def, hρ.twistedNorm_eq, hγ]
+    have hpow' := congrArg (· ^ orderOf σ) hg
+    rw [conj_pow, hpow, σ.inl_mul_inr_pow_orderOf_eq_shintaniNorm,
+      ← map_inv, ← map_mul, ← map_mul] at hpow'
+    exact isConj_iff.mpr ⟨g, SemidirectProduct.inl_injective hpow'⟩
   exact ⟨g, SemidirectProduct.inl (ρ γ₀) * SemidirectProduct.inr σ, γ, hg, by simp, hpow, hconj⟩
 
 /-- **Existence of Shintani norm classes.** For `σ ∈ Gal(k'/k)` with fixed field `k₀`, the Shintani

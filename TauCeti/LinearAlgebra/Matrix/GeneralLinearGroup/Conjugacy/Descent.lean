@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import TauCeti.Algebra.Polynomial.Module.AEval
+import TauCeti.LinearAlgebra.Matrix.AEvalBaseChange
 import TauCeti.RingTheory.KrullSchmidt.DirectSum
 
 /-!
@@ -25,9 +23,6 @@ Krull–Schmidt (`LinearEquiv.nonempty_linearEquiv_of_fun_linearEquiv`).
 
 ## Main results
 
-* `Matrix.nonempty_aeval_map_linearEquiv_fun`: restriction of scalars of `Module.AEval'` of a
-  square matrix along a finite field extension `k₀ ⊆ k'` decomposes into `[k' : k₀]` copies of the
-  base evaluation module.
 * `Matrix.exists_gl_mul_eq_mul_of_map`: similarity descent for square matrices over a finite field
   extension `k₀ ⊆ k'` (Noether–Deuring).
 * `Matrix.GeneralLinearGroup.isConj_of_isConj_map`: conjugacy in `GL_n(k')` implies conjugacy in
@@ -48,34 +43,7 @@ open Matrix Module Polynomial TauCeti
 namespace Matrix
 
 variable {k₀ k' n : Type*} [Field k₀] [Field k'] [Algebra k₀ k'] [Module.Finite k₀ k']
-  [Fintype n]
-
-/-- Restricting scalars of the polynomial evaluation module of `M.map (algebraMap k₀ k')` from
-`k'[X]` to `k₀[X]` yields `Module.finrank k₀ k'` copies of `AEval' M.mulVecLin`. -/
-theorem nonempty_aeval_map_linearEquiv_fun (M : Matrix n n k₀) :
-    Nonempty (AEval' ((M.map (algebraMap k₀ k')).mulVecLin.restrictScalars k₀)
-      ≃ₗ[k₀[X]] (Fin (Module.finrank k₀ k') → AEval' M.mulVecLin)) := by
-  let b := Module.finBasis k₀ k'
-  let d := Module.finrank k₀ k'
-  let coordEquiv : (n → k') ≃ₗ[k₀] (Fin d → n → k₀) :=
-    (LinearEquiv.piCongrRight fun _ : n ↦ b.equivFun).trans
-      (Matrix.transposeLinearEquiv n (Fin d) k₀ k₀)
-  -- Defeq across `piCongrRight`, `transposeLinearEquiv`, and `Matrix` = `· → · → ·`.
-  have hcoord_apply (v : n → k') (j : Fin d) (i : n) : coordEquiv v j i = b.equivFun (v i) j := rfl
-  have hcoord (w : n → k') (j : Fin d) :
-      coordEquiv ((M.map (algebraMap k₀ k')).mulVecLin w) j = M.mulVecLin (coordEquiv w j) := by
-    ext i
-    simp [hcoord_apply, Matrix.mulVec, dotProduct, Finset.sum_apply, ← Algebra.smul_def]
-  let ψ : (n → k') ≃ₗ[k₀] (Fin d → AEval' M.mulVecLin) :=
-    coordEquiv.trans (LinearEquiv.piCongrRight fun _ : Fin d ↦ AEval'.of M.mulVecLin)
-  refine ⟨LinearEquiv.ofAEval ((M.map (algebraMap k₀ k')).mulVecLin.restrictScalars k₀) ψ
-    fun w ↦ ?_⟩
-  ext j
-  simp only [ψ, LinearEquiv.trans_apply, LinearEquiv.piCongrRight_apply,
-    Pi.smul_apply, AEval'.X_smul_of]
-  exact congrArg (AEval'.of M.mulVecLin) (hcoord w j)
-
-variable [DecidableEq n]
+  [Fintype n] [DecidableEq n]
 
 /-- **Noether–Deuring similarity descent for square matrices.** If `A, B : Matrix n n k₀` are
 intertwined by an invertible matrix over a finite field extension `k₀ ⊆ k'`, then they are
@@ -110,10 +78,10 @@ theorem exists_gl_mul_eq_mul_of_map {A B : Matrix n n k₀}
     (e₁.symm.trans (eG.trans e₂)).nonempty_linearEquiv_of_fun_linearEquiv
   let Q : GL n k₀ :=
     Matrix.GeneralLinearGroup.toLin.symm (LinearMap.GeneralLinearGroup.ofLinearEquiv e₀)
-  have hQ : (Q : Matrix n n k₀).mulVecLin = e₀.toLinearMap :=
-    congrArg Units.val
-      (Matrix.GeneralLinearGroup.toLin.apply_symm_apply
-        (LinearMap.GeneralLinearGroup.ofLinearEquiv e₀))
+  have hQ : (Q : Matrix n n k₀).mulVecLin = e₀.toLinearMap := by
+    rw [← Matrix.GeneralLinearGroup.coe_toLin,
+      Matrix.GeneralLinearGroup.toLin.apply_symm_apply]
+    rfl
   refine ⟨Q, Matrix.toLin'.injective (LinearMap.ext fun v ↦ ?_)⟩
   simp only [Matrix.toLin'_apply', Matrix.mulVecLin_mul, hQ]
   exact he₀ v
