@@ -68,18 +68,11 @@ private theorem hasLift_of_mem_range (hF : IsFunctionField k F) {X : Scheme.{u}}
     (ht : IsLocalization.IsInteger S.R (φ ⟨t, mem_holomorphyRing_iff.mpr fun _ hP ↦ hP⟩)) :
     S.commSq.HasLift := by
   have := (ValuationRing.integers S.R S.K).isIntegrallyClosed
-  -- The constants go to `R`, through the given `R`-point of `Spec k`.
-  obtain ⟨κ, hκ⟩ := Spec.map_surjective S.i₂
-  have hk : CommRingCat.ofHom (algebraMap k _) ≫ φ =
-      κ ≫ CommRingCat.ofHom (algebraMap S.R S.K) := by
-    -- Both sides induce the composite `Spec K ⟶ Spec k` around the valuative square.
-    have h : Spec.map φ ≫ c ≫ (X ↘ Spec (.of k)) = S.i₁ ≫ (X ↘ Spec (.of k)) := by
-      rw [reassoc_of% hφ]
-    rw [← Spec.map_inj]
-    simpa [hκ, ← hc, h] using S.commSq.w
   refine S.hasLift_of_specMap_comp c φ hφ fun a ↦ IsIntegrallyClosed.isIntegral_iff.mp <|
-    isIntegral_map_holomorphyRing_setOf_mem hF φ.hom (fun c ↦ ?_) ?_ a
-  · exact IsIntegrallyClosed.isIntegral_iff.mpr ⟨κ c, congr($hk c).symm⟩
+    isIntegral_map_holomorphyRing_setOf_mem hF φ.hom (fun c' ↦ ?_) ?_ a
+  -- The constants go to `R`, through the given `R`-point of `Spec k`.
+  · exact IsIntegrallyClosed.isIntegral_iff.mpr <|
+      S.isInteger_algebraMap_of_specMap_comp c hc φ hφ c'
   · obtain ⟨r, hr⟩ := ht
     exact IsIntegrallyClosed.isIntegral_iff.mpr ⟨r, hr⟩
 

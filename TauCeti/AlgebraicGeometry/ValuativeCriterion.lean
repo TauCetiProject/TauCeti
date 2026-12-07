@@ -32,6 +32,9 @@ on the chart takes a value in `R`.
 * `AlgebraicGeometry.ValuativeCommSq.hasLift_of_specMap_comp`: a valuative square over a morphism
   to a separated scheme has a lift as soon as its `K`-point factors through some `Spec A` by a
   ring map `A → K` with image in `R`.
+* `AlgebraicGeometry.ValuativeCommSq.isInteger_algebraMap_of_specMap_comp`: such a ring map
+  `A → K` sends the image of `R₀` in `A` into `R`, when `Spec A ⟶ X` lies over a base
+  `Spec R₀`.
 * `AlgebraicGeometry.exists_specMap_comp_eq_of_isLocalizationAway`: a `K`-point of one chart
   `Spec A₁` at which `s` does not vanish is a `K`-point of any second chart overlapping the first
   in `Spec A₁[1/s]`.
@@ -78,6 +81,24 @@ theorem hasLift_of_specMap_comp {X Y : Scheme.{u}} [Y.IsSeparated] {f : X ⟶ Y}
   exact congrArg CommSq.LiftStruct.l (Subsingleton.elim (α := S'.commSq.LiftStruct)
     ⟨(Spec.map σ ≫ c) ≫ f, by simpa using h₁ =≫ f, terminal.hom_ext _ _⟩
     ⟨S.i₂, S.commSq.w.symm, terminal.hom_ext _ _⟩)
+
+/-- **A `K`-point over `Spec R₀` sends the functions pulled back from `R₀` into the valuation
+ring `R`.** Let `f : X ⟶ Spec R₀`, and let the `K`-point `S.i₁` of `X` be `Spec φ` followed by a
+morphism `c : Spec A ⟶ X` lying over `Spec R₀` through the structure map of the `R₀`-algebra `A`.
+Then `φ` sends the image of `R₀` in `A` into `R`: both induce the composite `Spec K ⟶ Spec R₀`
+around the valuative square, which factors through the `R`-point `S.i₂` of `Spec R₀`. -/
+theorem isInteger_algebraMap_of_specMap_comp {R₀ : Type u} [CommRing R₀] {X : Scheme.{u}}
+    {f : X ⟶ Spec (.of R₀)} (S : ValuativeCommSq f) {A : Type u} [CommRing A] [Algebra R₀ A]
+    (c : Spec (.of A) ⟶ X) (hc : c ≫ f = Spec.map (CommRingCat.ofHom (algebraMap R₀ A)))
+    (φ : CommRingCat.of A ⟶ .of S.K) (hφ : Spec.map φ ≫ c = S.i₁) (r : R₀) :
+    IsLocalization.IsInteger S.R (φ (algebraMap R₀ A r)) := by
+  obtain ⟨κ, hκ⟩ := Spec.map_surjective S.i₂
+  have hκφ : CommRingCat.ofHom (algebraMap R₀ A) ≫ φ =
+      κ ≫ CommRingCat.ofHom (algebraMap S.R S.K) := by
+    have h : Spec.map φ ≫ c ≫ f = S.i₁ ≫ f := by rw [reassoc_of% hφ]
+    rw [← Spec.map_inj]
+    simpa [hκ, ← hc, h] using S.commSq.w
+  exact ⟨κ r, congr($hκφ r).symm⟩
 
 /-- **Moving a point between two charts through their overlap**: let `Spec A₁₂` be the overlap
 of charts `Spec A₁` and `Spec A₂` of `X`, where `A₁ → A₁₂` is the localization away from `s`, and

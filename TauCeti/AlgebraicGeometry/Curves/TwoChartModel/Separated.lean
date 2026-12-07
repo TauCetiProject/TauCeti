@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Basic
 public import TauCeti.AlgebraicGeometry.Gluing.Separated
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.IsPushout
 
 /-!
 # The two-chart model of a function field is separated
@@ -82,12 +83,8 @@ instance : (twoChartModel hF hx).IsSeparated := by
       AlgHom.comp_algebraMap]
   -- Work through the canonical pushout isomorphism, without unfolding the model's definition.
   have he : (twoChartModel hF hx ↘ Spec (.of k)) =
-      (isPushout hF hx).isoPushout.hom ≫ pushout.desc f g h := by
-    apply (isPushout hF hx).hom_ext
-    · rw [← Category.assoc, IsPushout.inl_isoPushout_hom, pushout.inl_desc]
-      exact ιFinite_over hF hx
-    · rw [← Category.assoc, IsPushout.inr_isoPushout_hom, pushout.inr_desc]
-      exact ιInfinity_over hF hx
+      (isPushout hF hx).isoPushout.hom ≫ pushout.desc f g h :=
+    (isPushout hF hx).eq_isoPushout_hom_comp_desc (ιFinite_over hF hx) (ιInfinity_over hF hx) h
   have := IsSeparated.pushout_desc_specMap _ _ (lift_surjective hF hx) h
   have : IsSeparated (twoChartModel hF hx ↘ Spec (.of k)) := by
     rw [he]
