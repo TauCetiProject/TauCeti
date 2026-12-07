@@ -32,6 +32,8 @@ vector of an LLL-reduced basis of a lattice is a shortest nonzero lattice vector
 ## Main results
 
 * `InnerProductSpace.gramSchmidt_add_sum_lllCoefficient_smul`: `b*ᵢ + ∑_{j < i} μᵢⱼ b*ⱼ = bᵢ`.
+* `InnerProductSpace.norm_gramSchmidt_sq_pos`: the denominators `‖b*ⱼ‖²` of a linearly
+  independent family are strictly positive.
 * `InnerProductSpace.IsLLLReduced.norm_gramSchmidt_sq_le_two_pow_mul`: the residuals of an
   LLL-reduced family satisfy `‖b*ⱼ‖² ≤ 2 ^ (i - j) ‖b*ᵢ‖²` for `j ≤ i`.
 * `InnerProductSpace.IsLLLReduced.norm_sq_le_two_pow_mul_norm_sq`: the LLL approximation factor
@@ -100,6 +102,12 @@ theorem lllCoefficient_eq_zero_of_orthogonal {b : ι → E}
     lllCoefficient b i j = 0 := by
   rw [lllCoefficient_def, gramSchmidt_of_orthogonal ℝ hb, hb h, zero_div]
 
+/-- The denominator `‖b*ⱼ‖²` of the Gram–Schmidt coefficients of a linearly independent family is
+strictly positive. -/
+theorem norm_gramSchmidt_sq_pos {b : ι → E} (hb : LinearIndependent ℝ b) (j : ι) :
+    0 < ‖gramSchmidt ℝ b j‖ ^ 2 :=
+  pow_pos (norm_pos_iff.mpr (gramSchmidt_ne_zero j hb)) 2
+
 end Coefficient
 
 variable {n : ℕ}
@@ -121,6 +129,10 @@ structure IsLLLReduced (b : Fin n → E) : Prop where
 namespace IsLLLReduced
 
 variable {b : Fin n → E}
+
+/-- The diagonal Gram–Schmidt coefficients of an LLL-reduced family are `1`. -/
+theorem lllCoefficient_self (hb : IsLLLReduced b) (i : Fin n) : lllCoefficient b i i = 1 :=
+  InnerProductSpace.lllCoefficient_self (gramSchmidt_ne_zero i hb.linearIndependent)
 
 /-- In an LLL-reduced family the squared length of a Gram–Schmidt residual at most doubles from
 one index to the previous one. -/
@@ -164,9 +176,10 @@ theorem norm_sq_le_two_pow_mul_norm_sq (hb : IsLLLReduced b) (hn : 0 < n) {x : E
   calc ‖b ⟨0, hn⟩‖ ^ 2 ≤ 2 ^ (k.val - 0) * ‖gramSchmidt ℝ b k‖ ^ 2 := by
         rw [← h0]
         exact hb.norm_gramSchmidt_sq_le_two_pow_mul (Fin.le_def.mpr (Nat.zero_le _))
-    _ ≤ 2 ^ (n - 1) * ‖x‖ ^ 2 :=
-        mul_le_mul (pow_le_pow_right₀ one_le_two (by omega)) (pow_le_pow_left₀ (norm_nonneg _) hk 2)
-          (by positivity) (by positivity)
+    _ ≤ 2 ^ (n - 1) * ‖x‖ ^ 2 := by
+        gcongr 2 ^ ?_ * ?_ ^ 2
+        · exact one_le_two
+        · omega
 
 end IsLLLReduced
 

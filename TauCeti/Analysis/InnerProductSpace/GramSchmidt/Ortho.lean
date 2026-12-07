@@ -204,9 +204,11 @@ theorem exists_norm_gramSchmidt_le_norm_of_mem_span_int {f : ι → E} {x : E}
       inner_gramSchmidt_eq_norm_sq]
     rw [gramSchmidt_inv_triangular 𝕜 f (lt_of_le_of_ne (c.support.le_max' i hi) hik), mul_zero]
   have hcs := norm_inner_le_norm (𝕜 := 𝕜) (gramSchmidt 𝕜 f k) (c.sum fun i a ↦ a • f i)
-  rw [hinner, ← RCLike.ofReal_intCast, norm_mul, norm_pow, RCLike.norm_ofReal,
-    RCLike.norm_ofReal, abs_norm] at hcs
-  have h1 : (1 : ℝ) ≤ |(c k : ℝ)| := by exact_mod_cast Int.one_le_abs hk
+  rw [hinner] at hcs
+  simp only [norm_mul, norm_pow, RCLike.norm_ofReal, abs_norm] at hcs
+  have h1 : (1 : ℝ) ≤ ‖(c k : 𝕜)‖ := by
+    rw [← RCLike.ofReal_intCast, RCLike.norm_ofReal]
+    exact_mod_cast Int.one_le_abs hk
   refine ⟨k, le_of_not_gt fun hlt ↦ ?_⟩
   have hpos : 0 < ‖gramSchmidt 𝕜 f k‖ := (norm_nonneg _).trans_lt hlt
   nlinarith [mul_lt_mul_of_pos_left hlt hpos]
