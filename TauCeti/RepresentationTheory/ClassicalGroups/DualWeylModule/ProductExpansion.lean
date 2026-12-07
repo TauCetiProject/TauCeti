@@ -27,7 +27,10 @@ polynomial-model properties of `TauCeti.DualWeylModule.prodSchurMatrix` over any
 * **Expansion and uniqueness**: left multiplication `prodMvPolynomialMulLeft z` expands
   `prodBideterminant R μ hμ T` in the basis `prodBideterminant R μ hμ` with coefficients
   `prodSchurMatrix μ z T U` (`prodMvPolynomialMulLeft_prodBideterminant`), and this expansion
-  uniquely characterizes `prodSchurMatrix μ z` (`prodSchurMatrix_eq_iff`).
+  uniquely characterizes `prodSchurMatrix μ z` (`prodSchurMatrix_eq_iff`). Splitting off `d τ`
+  full columns of height `N τ` at each place gives the determinant-normalized expansion and
+  uniqueness (`prodBideterminant_eq_prod_pow_mul`, `submatrix_prodSchurMatrix_eq_iff`,
+  `prodMvPolynomialMulLeft_prodBideterminant_eq_prod_pow_mul`).
 * **Integer polynomiality, continuity, and conjugate transpose**: the entries of
   `prodSchurMatrix μ z` are evaluations of universal integer polynomials
   (`map_prodSchurMatrix_mvPolynomialX`), `prodSchurMatrix μ` is continuous over any topological
@@ -57,6 +60,11 @@ polynomial-model properties of `TauCeti.DualWeylModule.prodSchurMatrix` over any
   `prodMvPolynomialMulLeft z (prodBideterminant R μ hμ T)` via `prodSchurMatrix μ z`.
 * `TauCeti.DualWeylModule.prodSchurMatrix_eq_iff`: uniqueness characterization of
   `prodSchurMatrix μ z`.
+* `TauCeti.DualWeylModule.prodBideterminant_eq_prod_pow_mul`: factoring `d τ` full columns of
+  height `N τ` out of `prodBideterminant` as a product of powers of full-row minors.
+* `TauCeti.DualWeylModule.submatrix_prodSchurMatrix_eq_iff`,
+  `TauCeti.DualWeylModule.prodMvPolynomialMulLeft_prodBideterminant_eq_prod_pow_mul`:
+  determinant-normalized multi-place expansion and uniqueness with full columns split off.
 * `TauCeti.DualWeylModule.map_prodSchurMatrix_mvPolynomialX`: `prodSchurMatrix μ z` is obtained by
   evaluating the universal integer-polynomial multi-place Schur matrix at `z`.
 * `TauCeti.DualWeylModule.continuous_prodSchurMatrix`: continuity of `prodSchurMatrix μ` over any
@@ -287,6 +295,75 @@ theorem prodSchurMatrix_eq_iff {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N N' 
       ← h T, sub_self]
   exact sub_eq_zero.mp
     (Fintype.linearIndependent_iff.mp (linearIndependent_prodBideterminant R μ hμ) _ hsum U)
+
+/-- **Multi-place bideterminant with full columns factored out.** If `ν τ` is `μ τ` with `d τ`
+columns of full height `N τ` prepended at each place `τ`, then `prodBideterminant R ν _ V` equals
+the product of the `d τ`-th powers of the full-row minors `Δ_τ(y_τ)` times the multi-place
+bideterminant of shape `μ` obtained by deleting the full columns at every place. -/
+theorem prodBideterminant_eq_prod_pow_mul {Φ : Type*} [Fintype Φ] {N n : Φ → ℕ}
+    {μ ν : Φ → YoungDiagram} {d : Φ → ℕ} (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ)
+    (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
+    (h : ∀ τ i, i < N τ → (ν τ).rowLen i = (μ τ).rowLen i + d τ) (hN : ∀ τ, N τ ≤ n τ)
+    (V : ∀ τ, BoundedSSYT (N τ) (ν τ)) :
+    prodBideterminant R ν (fun τ ↦ (hν τ).trans (hN τ)) V =
+      (∏ τ : Φ, rename (Sigma.mk τ) (mvPolynomialMinor R id (Fin.castLE (hN τ))) ^ d τ) *
+        prodBideterminant R μ (fun τ ↦ (hμ τ).trans (hN τ))
+          (Equiv.piCongrRight (fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)) V) := by
+  simp only [prodBideterminant, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  rw [bideterminant_ssytFilling_eq_pow_mul (hμ τ) (hν τ) (h τ) (hN τ), map_mul, map_pow]
+  rfl
+
+/-- **Uniqueness of the multi-place Schur matrix with full columns split off.** If `ν τ` is `μ τ`
+with `d τ` columns of full height `N τ` prepended at each place `τ`, and `e` deletes the full
+columns at every place, then `(prodSchurMatrix ν z).submatrix id e.symm` is the unique matrix `A`
+satisfying the determinant-normalized multi-place bideterminant expansion
+`b_T(z y) = (∏ τ, Δ_τ(y_τ) ^ d τ) * ∑ U, A T U • b_U(y)` for every multi-place tableau `T`. -/
+theorem submatrix_prodSchurMatrix_eq_iff {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N N' n : Φ → ℕ}
+    {μ ν : Φ → YoungDiagram} {d : Φ → ℕ} (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ)
+    (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
+    (h : ∀ τ i, i < N τ → (ν τ).rowLen i = (μ τ).rowLen i + d τ) (hN : ∀ τ, N τ ≤ n τ)
+    {z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R}
+    {A : Matrix (∀ τ, BoundedSSYT (N' τ) (ν τ)) (∀ τ, BoundedSSYT (N τ) (μ τ)) R} :
+    (prodSchurMatrix ν z).submatrix id
+        (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)).symm = A ↔
+      ∀ T, prodMvPolynomialMulLeft z (prodBideterminant R ν (fun τ ↦ (hν τ).trans (hN τ)) T) =
+        (∏ τ : Φ, rename (Sigma.mk τ) (mvPolynomialMinor R id (Fin.castLE (hN τ))) ^ d τ) *
+          ∑ U, A T U • prodBideterminant R μ (fun τ ↦ (hμ τ).trans (hN τ)) U := by
+  let e := Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)
+  have hA (T : ∀ τ, BoundedSSYT (N' τ) (ν τ)) :
+      (∏ τ : Φ, rename (Sigma.mk τ) (mvPolynomialMinor R id (Fin.castLE (hN τ))) ^ d τ) *
+          ∑ U, A T U • prodBideterminant R μ (fun τ ↦ (hμ τ).trans (hN τ)) U =
+        ∑ V, A.submatrix id e T V • prodBideterminant R ν (fun τ ↦ (hν τ).trans (hN τ)) V := by
+    rw [Finset.mul_sum, ← e.sum_comp]
+    refine Finset.sum_congr rfl fun V _ ↦ ?_
+    rw [prodBideterminant_eq_prod_pow_mul hμ hν h hN, submatrix_apply, id, mul_smul_comm]
+  simp only [hA, ← prodSchurMatrix_eq_iff ν (fun τ ↦ (hν τ).trans (hN τ))]
+  constructor
+  · rintro rfl
+    ext T V
+    simp [e]
+  · intro hS
+    ext T U
+    simp [e, hS]
+
+/-- **Multi-place bideterminant expansion with full columns split off.** If `ν τ` is `μ τ` with
+`d τ` columns of full height `N τ` prepended at each place `τ`, then left multiplication by `z`
+expands `prodBideterminant R ν _ T` as the product of the `d τ`-th powers of the full-row minors
+times the linear combination of `prodBideterminant R μ _ U` with coefficients
+`prodSchurMatrix ν z T (e.symm U)`. -/
+theorem prodMvPolynomialMulLeft_prodBideterminant_eq_prod_pow_mul {Φ : Type*} [Fintype Φ]
+    [DecidableEq Φ] {N N' n : Φ → ℕ} {μ ν : Φ → YoungDiagram} {d : Φ → ℕ}
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
+    (h : ∀ τ i, i < N τ → (ν τ).rowLen i = (μ τ).rowLen i + d τ) (hN : ∀ τ, N τ ≤ n τ)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) (T : ∀ τ, BoundedSSYT (N' τ) (ν τ)) :
+    prodMvPolynomialMulLeft z (prodBideterminant R ν (fun τ ↦ (hν τ).trans (hN τ)) T) =
+      (∏ τ : Φ, rename (Sigma.mk τ) (mvPolynomialMinor R id (Fin.castLE (hN τ))) ^ d τ) *
+        ∑ U, prodSchurMatrix ν z T
+            ((Equiv.piCongrRight fun τ ↦
+              BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)).symm U) •
+          prodBideterminant R μ (fun τ ↦ (hμ τ).trans (hN τ)) U := by
+  simpa only [submatrix_apply, id] using (submatrix_prodSchurMatrix_eq_iff hμ hν h hN).mp rfl T
 
 end Expansion
 
