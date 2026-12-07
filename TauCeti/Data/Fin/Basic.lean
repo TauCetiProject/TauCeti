@@ -65,9 +65,6 @@ range, so the value is a `dite` rather than a plain application.
   `Fin.image_range_ofNat_eq_image_univ`: at least `k` consecutive times visit every entry of a
   tuple of length `k`.
 * `Finset.sum_range_const_sub_succ`: the sum of a reversed initial segment of natural numbers.
-* `Finset.card_filter_castSucc_lt_succ`: counting the elements of a set of indices below `i.succ`
-  rather than `i.castSucc` adds `1` exactly when `i` belongs to it.
-* `Finset.card_filter_val_lt_le`: at most `j` indices have value below `j`.
 * `Fin.sum_val_eq_choose_two`: the sum of the values of `Fin n` is `n.choose 2`.
 * `Fin.sum_rev_castLE`: the sum of the values of a reversed embedded finite ordinal.
 * `Fin.castLE_last`: the last index of an initial segment embeds as the specified endpoint.
@@ -173,6 +170,9 @@ range, so the value is a `dite` rather than a plain application.
 * `TauCeti.exists_foldl_eq_of_parent`: a decreasing parent table gives paths from its root.
 * `TauCeti.notMem_Ioo_castSucc_succ`: a monotone `Fin` family has no value strictly between
   consecutive entries.
+* `TauCeti.twoBlockPartition`, `TauCeti.twoBlockPartition_apply`,
+  `TauCeti.card_twoBlockPartition_zero`, and `TauCeti.card_twoBlockPartition_one`: the two-block
+  ranking of `Fin m` into sizes `r` and `m - r`.
 * `Fin.exists_succ_lt_lt_castSucc`: a `Fin` family in a linear order that starts above a level,
   ends below it and never equals it drops below the level at some step.
 * `Antitone.eq_of_mem_Ioo_of_mem_Icc_fin`: for an antitone `Fin` family, the open interval between
@@ -214,27 +214,6 @@ theorem sum_range_const_sub_succ (N k : ℕ) (hk : k ≤ N) :
     _ = k.choose 2 + k * (N - k) := by
       rw [sum_range_id, Nat.choose_two_right]
       omega
-
-/-- Counting the elements of `S` below `i.succ` adds `1` to those below `i.castSucc` when
-`i ∈ S`. -/
-theorem card_filter_castSucc_lt_succ {n : ℕ} (S : Finset (Fin n)) (i : Fin n) :
-    #{s ∈ S | s.castSucc < i.succ} =
-      #{s ∈ S | s.castSucc < i.castSucc} + if i ∈ S then 1 else 0 := by
-  have h : ({s ∈ S | s.castSucc < i.succ} : Finset (Fin n)) =
-      {s ∈ S | s.castSucc < i.castSucc} ∪ {s ∈ S | s = i} := by
-    ext s
-    simp only [mem_filter, mem_union, Fin.castSucc_lt_succ_iff, Fin.castSucc_lt_castSucc_iff,
-      le_iff_lt_or_eq]
-    tauto
-  rw [h, card_union_of_disjoint (disjoint_filter.mpr fun s _ h h' ↦ by simp [h'] at h)]
-  split_ifs with hi <;> simp [filter_eq', hi]
-
-/-- At most `j` elements of a set of indices have value below `j`. -/
-theorem card_filter_val_lt_le {n : ℕ} (S : Finset (Fin n)) (j : ℕ) : #{s ∈ S | s.val < j} ≤ j :=
-  calc #{s ∈ S | s.val < j} ≤ #{s : Fin n | s.val < j} :=
-        card_le_card (filter_subset_filter _ (subset_univ S))
-    _ = min n j := Fin.card_filter_val_lt
-    _ ≤ j := min_le_right n j
 
 end Finset
 
@@ -1383,11 +1362,37 @@ theorem apply_fin_eq_of_val_eq {ι : Sort*} {f : ι → ℕ} {α : Sort*}
   subst hab
   exact congrArg (x a) (Fin.ext hj)
 
+/-- The two-block ranking of `Fin m` placing indices `< r` in block `0` and indices `≥ r` in
+block `1`. -/
+def twoBlockPartition (m r : ℕ) (i : Fin m) : Fin 2 :=
+  if i.val < r then 0 else 1
+
+/-- Evaluation of `twoBlockPartition m r` at `i : Fin m`. -/
+theorem twoBlockPartition_apply (m r : ℕ) (i : Fin m) :
+    twoBlockPartition m r i = if i.val < r then 0 else 1 := by
+  rfl
+
+/-- The first block of `twoBlockPartition m r` has cardinality `r` whenever `r ≤ m`. -/
+theorem card_twoBlockPartition_zero {m r : ℕ} (hrm : r ≤ m) :
+    Fintype.card {i : Fin m // twoBlockPartition m r i = 0} = r := by
+  simp [twoBlockPartition_apply, Fintype.card_subtype, Fin.card_filter_val_lt, hrm]
+
+/-- The second block of `twoBlockPartition m r` has cardinality `m - r` whenever `r ≤ m`. -/
+theorem card_twoBlockPartition_one {m r : ℕ} (hrm : r ≤ m) :
+    Fintype.card {i : Fin m // twoBlockPartition m r i = 1} = m - r := by
+  have hpred : ∀ i : Fin m, (twoBlockPartition m r i = 1) ↔ ¬ twoBlockPartition m r i = 0 :=
+    fun i ↦ by simp only [twoBlockPartition_apply]; split_ifs <;> simp
+  simp [hpred, Fintype.card_subtype_compl, card_twoBlockPartition_zero hrm]
+
 end TauCeti
 
 /-- Consecutive elements `a, b : Fin n` with `(a : ℕ) + 1 = b` form a cover pair `a ⋖ b`. -/
 theorem Fin.covBy_of_val_add_one_eq {n : ℕ} {a b : Fin n} (h : (a : ℕ) + 1 = b) : a ⋖ b :=
   Fin.covBy_iff.mpr (Nat.covBy_iff_add_one_eq.mpr h)
+
+/-- A cover pair `a ⋖ b` in `Fin n` consists of consecutive elements: `(a : ℕ) + 1 = b`. -/
+theorem Fin.val_add_one_eq_of_covBy {n : ℕ} {a b : Fin n} (h : a ⋖ b) : (a : ℕ) + 1 = b :=
+  Nat.covBy_iff_add_one_eq.mp h.coe_fin
 
 /-- `i.castSucc` is covered by `i.succ` in `Fin (n + 1)`. -/
 theorem Fin.castSucc_covBy_succ {n : ℕ} (i : Fin n) : i.castSucc ⋖ i.succ :=

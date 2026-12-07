@@ -71,6 +71,8 @@ fields on a product manifold.
 * `TauCeti.mfderivWithin_extChartAt_symm_prod_apply`: the derivative of the inverse of a product
   chart acts on each component through the derivative of the inverse chart of that factor;
   `TauCeti.mfderiv_extChartAt_symm_prod_apply` is the same for `mfderiv` without boundary.
+* `TauCeti.mfderiv_extChartAt_symm_prod_modelSpace_apply`: when the second factor is a model
+  space, the derivative of the inverse product chart is the identity on that factor.
 * `MDifferentiableAt.hasLeftInverse_mfderiv_fst_prod_iff`: the differential of a
   parameter-preserving map splits exactly when the differential of its slice splits.
 * `MDifferentiableAt.injective_mfderiv_fst_prod_iff`: the differential of a
@@ -560,6 +562,22 @@ theorem mfderiv_extChartAt_symm_prod_apply [IsManifold I 1 M] [IsManifold J 1 N]
   rw [← mfderivWithin_univ, ← (I.prod J).range_eq_univ,
     mfderivWithin_extChartAt_symm_prod_apply hz, I.range_eq_univ, J.range_eq_univ,
     mfderivWithin_univ, mfderivWithin_univ]
+
+/-- **The derivative of the inverse of a product chart with a model-space factor.** On the
+target of the preferred chart of `M × E'` at `(x, w)`, the derivative of its inverse is that of the
+inverse chart of `M` at `x` on the first component and the identity on the second. -/
+theorem mfderiv_extChartAt_symm_prod_modelSpace_apply [IsManifold I 1 M] [I.Boundaryless]
+    (x : M) (w : E') {z : E × E'} (hz : z.1 ∈ (extChartAt I x).target) (v : E × E') :
+    mfderiv 𝓘(𝕜, E × E') (I.prod 𝓘(𝕜, E')) (extChartAt (I.prod 𝓘(𝕜, E')) (x, w)).symm z v =
+      (mfderiv 𝓘(𝕜, E) I (extChartAt I x).symm z.1 v.1, v.2) := by
+  have hz' : z ∈ (extChartAt (I.prod 𝓘(𝕜, E')) (x, w)).target := by
+    rw [extChartAt_prod_modelSpace_target]
+    exact ⟨hz, mem_univ _⟩
+  rw [mfderiv_extChartAt_symm_prod_apply hz', extChartAt_model_space_eq_id,
+    PartialEquiv.refl_symm, PartialEquiv.refl_coe, mfderiv_id]
+  -- The second factor is the identity of `TangentSpace 𝓘(𝕜, E') z.2`, which is `E'` only up to
+  -- unfolding, so `ContinuousLinearMap.id_apply` does not match syntactically; it holds by `rfl`.
+  rfl
 
 end ExtChartAt
 

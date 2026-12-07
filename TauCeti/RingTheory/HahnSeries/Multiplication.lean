@@ -27,7 +27,10 @@ simplification lemmas, companions of Mathlib's `HahnSeries.order_pow`. Mathlib's
 divisors; for powers it suffices that the coefficients are reduced, and, for `orderTop`, that
 they form a nontrivial semiring. Over a commutative semiring without zero divisors, the leading
 coefficient of a finite product is the product of the leading coefficients
-(`HahnSeries.leadingCoeff_prod`).
+(`HahnSeries.leadingCoeff_prod`). Over a semiring without zero divisors, the leading coefficient
+is a monoid-with-zero hom `HahnSeries.leadingCoeffHom : HahnSeries Γ R →*₀ R`, the analogue of
+`Polynomial.leadingCoeffHom`; on units it gives the leading coefficient of a unit as a unit of `R`
+(via `Units.map`).
 
 This file also records that coefficientwise scalar multiplication associates and commutes with
 multiplication of Hahn series (`TauCeti.hahnSeries_isScalarTower` and
@@ -138,6 +141,19 @@ theorem leadingCoeff_prod {R ι : Type*} [CommSemiring R] [NoZeroDivisors R] (s 
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih => rw [Finset.prod_insert hi, Finset.prod_insert hi, leadingCoeff_mul, ih]
+
+/-- The leading coefficient of a Hahn series, as a monoid-with-zero hom. -/
+noncomputable def leadingCoeffHom {R : Type*} [Semiring R] [NoZeroDivisors R] :
+    HahnSeries Γ R →*₀ R where
+  toFun := leadingCoeff
+  map_zero' := leadingCoeff_zero
+  map_one' := leadingCoeff_one
+  map_mul' x y := leadingCoeff_mul x y
+
+@[simp]
+theorem leadingCoeffHom_apply {R : Type*} [Semiring R] [NoZeroDivisors R] (x : HahnSeries Γ R) :
+    leadingCoeffHom x = x.leadingCoeff :=
+  (rfl)
 
 end HahnSeries
 

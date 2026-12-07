@@ -77,7 +77,9 @@ operator `A` on a normed space cancels against its inverse
 and conversely a lower bound `‖x‖ ≤ M ‖A x‖` bounds the norm of the inverse by `M`
 (`ContinuousLinearMap.norm_ringInverse_le_of_forall_norm_le`). An operator bounded below
 is invertible if a sufficiently nearby operator is invertible
-(`ContinuousLinearMap.isUnit_of_forall_mul_norm_le_of_norm_sub_lt`). On a Banach space, for
+(`ContinuousLinearMap.isUnit_of_forall_mul_norm_le_of_norm_sub_lt`). On a Banach space, an
+operator bounded below with dense range is bijective
+(`ContinuousLinearMap.bijective_of_denseRange_of_norm_le`), and for
 `‖A‖ < 1` the Neumann series solves `v + A x = x` with `‖x‖ ≤ ‖v‖ / (1 - ‖A‖)`
 (`ContinuousLinearMap.exists_add_apply_eq_of_norm_lt_one`).
 A family of operators continuous at a point and invertible there changes the size of a
@@ -566,6 +568,17 @@ theorem exists_add_apply_eq_of_norm_lt_one [CompleteSpace E] (v : E) {A : E →L
   calc ‖x‖ * (1 - ‖A‖) = ‖x‖ - ‖A‖ * ‖x‖ := by ring
     _ ≤ ‖x‖ - ‖A x‖ := by gcongr; exact le_opNorm A x
     _ ≤ ‖x - A x‖ := norm_sub_norm_le _ _
+
+/-- **An operator bounded below with dense range is bijective.** On a Banach space, a continuous
+linear map with `‖x‖ ≤ C * ‖L x‖` and dense range is bijective: its range is complete, hence
+closed. -/
+theorem bijective_of_denseRange_of_norm_le [CompleteSpace E] {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (L : E →L[𝕜] F) {C : ℝ} (hC : ∀ x, ‖x‖ ≤ C * ‖L x‖) (hL : DenseRange L) :
+    Function.Bijective L := by
+  have hanti := L.antilipschitz_of_bound fun x ↦
+    (hC x).trans (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal C) (norm_nonneg _))
+  exact ⟨hanti.injective, Set.range_eq_univ.mp
+    ((hanti.isClosed_range L.uniformContinuous).closure_eq.symm.trans hL.closure_range)⟩
 
 end Inverse
 

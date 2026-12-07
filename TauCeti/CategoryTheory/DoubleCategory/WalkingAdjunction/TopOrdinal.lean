@@ -103,6 +103,33 @@ theorem topOrdinal_obj_eq (p : minus ⟶ plus) :
   -- The TopPreserving wrapper retains the underlying BotPreserving ordinal.
   exact congrArg (fun n ↦ TopPreserving.mk (n / 2)) (length_swapPath p)
 
+/-- Exchanging a positive-to-negative path turns its bottom ordinal into the
+top ordinal with the same vertices, as in finite-order adjoint duality. -/
+@[simp]
+theorem topOrdinal_obj_swapPath (r : plus ⟶ minus) :
+    topOrdinal.obj (swapPath r) =
+      (botPreservingToTopPreservingOp.obj (botOrdinal.obj r)).unop := by
+  -- The swapped endpoint wrappers hide the fixed mixed hom-category from rewriting.
+  erw [topOrdinal_obj_eq, length_swapPath, botOrdinal_obj_eq]
+  simp only [botPreservingToTopPreservingOp_obj, unop_op]
+
+/-- Taking left adjoints of the top ordinal recovers the bottom ordinal of the
+exchanged path. -/
+theorem topPreservingOpToBotPreserving_obj_topOrdinal_obj (p : minus ⟶ plus) :
+    topPreservingOpToBotPreserving.obj (op (topOrdinal.obj p)) =
+      botOrdinal.obj (swapPath p) := by
+  simp only [topPreservingOpToBotPreserving_obj, topOrdinal_obj]
+
+/-- Taking left adjoints of the top interpretation is the opposite bottom
+interpretation after cell reversal. -/
+theorem topOrdinal_comp_topPreservingOpToBotPreserving :
+    topOrdinal ⋙ topPreservingOpToBotPreserving.rightOp =
+      dualHom minus plus ⋙ botOrdinal.op := by
+  refine CategoryTheory.Functor.hext ?_ fun _ _ α ↦
+    heq_of_eq (congrArg Quiver.Hom.op (topPreservingOpToBotPreserving_map_topOrdinal_map α))
+  intro p
+  exact congrArg op (topPreservingOpToBotPreserving_obj_topOrdinal_obj p)
+
 /-- The path with `n` negative alternating pairs followed by `g` gives `[n]`. -/
 @[simp]
 theorem topOrdinal_obj_loopPow_comp_g (n : ℕ) :

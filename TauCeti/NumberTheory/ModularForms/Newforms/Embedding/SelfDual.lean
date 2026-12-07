@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.ModularForms.Newforms.Embedding.Nebentypus
 public import TauCeti.NumberTheory.ModularForms.Newforms.SelfDual
 import TauCeti.Algebra.Group.Hom.Instances
+import TauCeti.NumberTheory.ModularForms.Newforms.PeterssonAdjoint
+import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Basic
 
 /-!
 # Self-duality under embeddings of newform coefficients
@@ -17,7 +19,8 @@ coefficient `a_p` vanishes at each good prime outside any chosen finite set for 
 Consequently, a coefficient-field embedding carrying the Fourier coefficients of one newform to
 those of another at all but finitely many indices coprime to the level preserves and reflects
 self-duality. In particular, the unique newform realizing an embedding of the coefficient field of
-a self-dual newform is itself self-dual.
+a self-dual newform is itself self-dual. Taking the dual also commutes with transporting
+coefficients by a ring endomorphism of `ℂ`.
 
 ## Provenance
 
@@ -35,6 +38,7 @@ Xiangmiao Yin used the good-prime criterion to transport self-duality.
 public section
 
 open UpperHalfPlane TauCeti
+open scoped ComplexConjugate
 
 namespace HeckeRing.GL2.Newform
 
@@ -60,5 +64,40 @@ theorem isSelfDual_iff_of_qExpansion_coeff_eq_map {N : ℕ} [NeZero N] {k : ℤ}
   have hcoeff := h ⟨p, hp.pos⟩ hpN hpS
   simp only [PNat.mk_coe] at hcoeff
   rw [hcoeff, map_eq_zero σ, Subtype.ext_iff, IntermediateField.coe_zero]
+
+variable {N : ℕ} [NeZero N] {k : ℤ}
+
+/-- Taking the dual of a newform commutes with transporting its coefficients by a ring
+endomorphism `σ` of `ℂ`. -/
+theorem eq_conj_of_qExpansion_coeff_eq_map (σ : ℂ →+* ℂ) {f g g' : Newform N k}
+    (hg : ∀ n : ℕ+, (qExpansion 1 g.toCuspForm).coeff n =
+      σ ((qExpansion 1 f.toCuspForm).coeff n))
+    (hg' : ∀ n : ℕ+, (qExpansion 1 g'.toCuspForm).coeff n =
+      σ ((qExpansion 1 f.conj.toCuspForm).coeff n)) : g' = g.conj := by
+  have hχ (u : (ZMod N)ˣ) : (g.χ u : ℂ) = σ (f.χ u : ℂ) :=
+    χ_apply_eq_map_of_qExpansion_coeff_eq_map (σ.comp (CoefficientField f).val.toRingHom)
+      (S := ∅) (fun n _ _ ↦ hg n) u
+  have hχ' (u : (ZMod N)ˣ) : (g'.χ u : ℂ) = σ (f.conj.χ u : ℂ) :=
+    χ_apply_eq_map_of_qExpansion_coeff_eq_map (σ.comp (CoefficientField f.conj).val.toRingHom)
+      (S := ∅) (fun n _ _ ↦ hg' n) u
+  apply eq_of_forall_prime_eigenvalue_eq
+  · refine MonoidHom.ext fun u ↦ Units.ext ?_
+    simpa [χ_conj, hχ u] using hχ' u
+  intro p hp hpN
+  rw [← g'.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN,
+    ← g.conj.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN, PNat.mk_coe, qExpansion_coeff_conj]
+  have hp' := hg' ⟨p, hp.pos⟩
+  simp only [PNat.mk_coe, qExpansion_coeff_conj] at hp'
+  have hpG := hg ⟨p, hp.pos⟩
+  simp only [PNat.mk_coe] at hpG
+  rw [hp']
+  let u := ZMod.unitOfCoprime p hpN
+  apply mul_left_cancel₀ (g.χ u).ne_zero
+  calc
+    _ = σ ((f.χ u : ℂ) * conj ((qExpansion 1 f.toCuspForm).coeff p)) := by rw [map_mul, hχ u]
+    _ = σ ((qExpansion 1 f.toCuspForm).coeff p) :=
+      congrArg σ (f.qExpansion_coeff_eq_χ_mul_conj hp hpN).symm
+    _ = (qExpansion 1 g.toCuspForm).coeff p := hpG.symm
+    _ = _ := g.qExpansion_coeff_eq_χ_mul_conj hp hpN
 
 end HeckeRing.GL2.Newform

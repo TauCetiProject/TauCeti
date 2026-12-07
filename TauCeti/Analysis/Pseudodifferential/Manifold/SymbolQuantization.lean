@@ -58,6 +58,9 @@ its principal symbol is `∑ᵢ χᵢ(x)² s(x, ξ) = s(x, ξ)`
   symbol of the chart quantization `Op_e(a)` localized by `φ` and `ψ` is
   `φ(e x) ψ(e x) σ(a)(e x, η)` on the chart source, at the chart frequency `η` of the covector, and
   `0` off it.
+* `OpenPartialHomeomorph.contDiffOn_mul_chartCotangentSymbol`: the localized chart reading
+  `ρ(y) s_p(e⁻¹ y, ⟪η, ·⟫ ∘ de)` of a family whose chart reading is jointly smooth in the parameter
+  is jointly smooth at all nonzero frequencies.
 * `OpenPartialHomeomorph.classicalPrincipalSymbol_chartQuantization_ofHomogeneous`: for the
   cut-off term `a` of a smooth homogeneous function `s` read in the chart and localized by `ρ`,
   this is `φ ψ ρ s`, with the cutoffs read on `M`.
@@ -152,6 +155,37 @@ theorem classicalPrincipalSymbol_chartQuantization_of_notMem
 
 /-! ### Smooth homogeneous functions read in a chart -/
 
+omit he [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **Localized chart readings of smooth families.** Let `p ↦ s p` be a family of functions on the
+cotangent bundle, indexed by a real normed space, whose reading
+`(p, y, η) ↦ s_p(e⁻¹ y, ⟪η, ·⟫ ∘ de)` in the chart `e` (`TauCeti.chartCotangentSymbol`) is jointly
+smooth on the parameters times the chart target times the nonzero frequencies. For a cutoff `ρ`
+with compact support in the chart target, the localized reading
+`(p, y, η) ↦ ρ(y) s_p(e⁻¹ y, ⟪η, ·⟫ ∘ de)` is then jointly smooth at all nonzero frequencies, the
+cutoff extending it by `0` off the chart target. -/
+theorem contDiffOn_mul_chartCotangentSymbol (ρ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {s : P → (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
+    (hs : ContDiffOn ℝ ∞
+      (fun q : P × CoordinateSpace n × CoordinateSpace n ↦ chartCotangentSymbol (s q.1) e q.2)
+      (univ ×ˢ (e.target ×ˢ {η | η ≠ 0}))) :
+    ContDiffOn ℝ ∞ (fun q : P × CoordinateSpace n × CoordinateSpace n ↦
+      (ρ q.2.1 : ℂ) * chartCotangentSymbol (s q.1) e q.2) {q | q.2.2 ≠ 0} := by
+  rintro ⟨p, y, η⟩ (hη : η ≠ 0)
+  refine ContDiffAt.contDiffWithinAt ?_
+  by_cases hy : y ∈ e.target
+  · -- On the chart target, the reading is jointly smooth, and so is its product with `ρ`.
+    have hsA := hs.contDiffAt ((isOpen_univ.prod (e.open_target.prod isOpen_compl_singleton))
+      |>.mem_nhds (x := (p, y, η)) ⟨mem_univ p, hy, hη⟩)
+    exact (Complex.ofRealCLM.contDiff.comp
+      (ρ.contDiff.comp (contDiff_fst.comp contDiff_snd))).contDiffAt.mul hsA
+  · -- Off the chart target, `ρ` vanishes near `y`.
+    have hρ : ρ =ᶠ[𝓝 y] 0 :=
+      notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hy (ρ.tsupport_subset h)
+    refine (contDiffAt_const (c := (0 : ℂ))).congr_of_eventuallyEq ?_
+    filter_upwards [continuous_snd.fst.continuousAt.eventually hρ] with q hq
+    simp [hq]
+
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- The function `(y, η) ↦ ρ(y) s(e⁻¹ y, ⟪η, ·⟫ ∘ de)` is smooth away from the zero frequency. -/
 private theorem contDiffOn_chartHomogeneousSymbol (ρ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
@@ -159,20 +193,12 @@ private theorem contDiffOn_chartHomogeneousSymbol (ρ : 𝓓(⟨e.target, e.open
     (hs : s ∈ homogeneousCotangentSymbols n M m) :
     ContDiffOn ℝ ∞ (fun p : CoordinateSpace n × CoordinateSpace n ↦
       ((ρ p.1 : ℂ) * chartCotangentSymbol s e p) • ContinuousLinearMap.id ℂ ℂ) {p | p.2 ≠ 0} := by
-  rintro ⟨y, η⟩ hη
-  refine ContDiffAt.contDiffWithinAt ?_
-  by_cases hy : y ∈ e.target
-  · -- On the chart target, `s` read in the chart is smooth.
-    have hsA := ((mem_homogeneousCotangentSymbols_iff.1 hs).2.2 e he).contDiffAt
-      ((e.open_target.prod isOpen_compl_singleton).mem_nhds ⟨hy, hη⟩)
-    exact ((Complex.ofRealCLM.contDiff.comp (ρ.contDiff.comp contDiff_fst)).contDiffAt.mul
-      hsA).smul contDiffAt_const
-  · -- Off the chart target, `ρ` vanishes near `y`.
-    have hρ : ρ =ᶠ[𝓝 y] 0 :=
-      notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hy (ρ.tsupport_subset h)
-    refine (contDiffAt_const (c := (0 : ℂ →L[ℂ] ℂ))).congr_of_eventuallyEq ?_
-    filter_upwards [continuous_fst.continuousAt.eventually hρ] with p hp
-    exact ContinuousLinearMap.ext_ring (by simp [hp])
+  -- The constant family `s`, indexed by `ℝ`, read at the parameter `0`.
+  have h := contDiffOn_mul_chartCotangentSymbol ρ (P := ℝ) (s := fun _ ↦ s)
+    (((mem_homogeneousCotangentSymbols_iff.1 hs).2.2 e he).comp contDiff_snd.contDiffOn
+      fun q hq ↦ hq.2)
+  exact (h.comp ((contDiff_const (c := (0 : ℝ))).prodMk contDiff_id).contDiffOn
+    fun p hp ↦ hp).smul contDiffOn_const
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **A smooth homogeneous function on the cotangent bundle read in a chart.** For a smooth

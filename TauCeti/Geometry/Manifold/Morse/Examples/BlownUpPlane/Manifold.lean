@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Manifold.Instances.Projectivization
 public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 public import TauCeti.Geometry.Manifold.LinearSlice
 public import TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.FixedPoints
+import TauCeti.Geometry.Manifold.Complex.Immersion
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
+import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Basic
 import TauCeti.Geometry.Manifold.Projectivization.Map
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.LinearAlgebra.Projectivization.AffineChart
@@ -455,6 +457,15 @@ theorem isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane (r : ℕ∞ω) :
       (ContinuousLinearEquiv.funUnique (Fin 1) ℂ ℂ).symm)
     (fun x ↦ contMDiffOn_chartOf x r) (fun x ↦ (contMDiff_chartOf_symm x r).contMDiffOn)
     (fun x ↦ mem_chartOf_source x.property)
+
+/-- **The underlying real embedding of the blown-up plane.** The inclusion of `B` into
+`ℂP² × ℂP¹` is a `C^r` embedding of the underlying real manifolds, for every `r`. -/
+theorem isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane_real (r : ℕ∞ω) :
+    Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ × ℂ) (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 1 → ℂ)) r
+      (Subtype.val : projectiveBlownUpPlane → ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)) := by
+  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
+    ((isSmoothEmbedding_iff_isSmoothEmbedding_restrictScalars_and_mdifferentiable (by simp)).1
+      (isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane ω)).1.of_le le_top
 
 /-! ### The charts at the fixed points of the circle action -/
 

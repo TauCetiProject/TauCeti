@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.MovingDomain
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Global
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 import TauCeti.Topology.Separation.Basic
 import TauCeti.Topology.Separation.Hausdorff
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence

@@ -16,7 +16,7 @@ import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Floer.Graph.Basic
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
+import TauCeti.Geometry.Symplectic.Floer.ParameterAugmentation
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.MeasureTheory.Integral.WithLp
@@ -190,12 +190,11 @@ theorem exists_pos_forall_pi_mul_sq_mul_norm_fderiv_one_sq_le_of_small_energy
     have hsub : closedBall z₀ ρ ⊆ ball z₀ r := closedBall_subset_ball hρr
     have hsub' : ball z₀ ρ ⊆ ball z₀ r := ball_subset_closedBall.trans hsub
     -- The energy of the graph on `B_ρ(z₀)` is its area `π ρ²` plus the energy of `u`.
-    have hgE := setIntegral_norm_fderiv_toLp_prodMk_apply_sq (μ := volume) measurableSet_ball
-      (fun _ _ ↦ differentiableAt_fun_id) (fun y hy ↦ hdiff y (hsub' hy)) 1
-      (by simpa using integrableOn_const (μ := volume) (s := ball z₀ ρ) (C := (1 : ℝ)))
-      (hint.mono_set hsub')
-    simp only [fderiv_fun_id, ContinuousLinearMap.coe_id', id_eq, norm_one, one_pow,
-      setIntegral_const, smul_eq_mul, mul_one, Complex.volume_real_ball z₀ hρ] at hgE
+    have hgE : ∫ y in ball z₀ ρ, ‖fderiv ℝ (fun w ↦ WithLp.toLp 2 (w, u w)) y 1‖ ^ 2 =
+        π * ρ ^ 2 + ∫ y in ball z₀ ρ, ‖fderiv ℝ u y 1‖ ^ 2 := by
+      simpa only [one_smul, one_pow, one_mul, Complex.volume_real_ball z₀ hρ] using
+        setIntegral_norm_fderiv_toLp_smul_prodMk_sq 1 measurableSet_ball measure_ball_lt_top.ne
+          (fun y hy ↦ hdiff y (hsub' hy)) (hint.mono_set hsub')
     have hmono : ∫ y in ball z₀ ρ, ‖fderiv ℝ u y 1‖ ^ 2 ≤
         ∫ y in ball z₀ r, ‖fderiv ℝ u y 1‖ ^ 2 :=
       setIntegral_mono_set hint (ae_restrict_of_forall_mem measurableSet_ball
@@ -212,9 +211,10 @@ theorem exists_pos_forall_pi_mul_sq_mul_norm_fderiv_one_sq_le_of_small_energy
         (hCR y (hsub' hy)))
       (fun y hy ↦ ⟨hrD (hsub' hy), huK y (hsub' hy)⟩)
       (by rw [hgE]; linarith)
-    rw [hgE, norm_fderiv_toLp_prodMk_apply_sq differentiableAt_fun_id
-      (hdiff z₀ (mem_ball_self (hρ.trans_lt hρr))) 1] at h
-    simp only [fderiv_fun_id, ContinuousLinearMap.coe_id', id_eq, norm_one, one_pow] at h
+    have hz₀ : ‖fderiv ℝ (fun w ↦ WithLp.toLp 2 (w, u w)) z₀ 1‖ ^ 2 =
+        1 + ‖fderiv ℝ u z₀ 1‖ ^ 2 := by
+      simpa using norm_fderiv_toLp_smul_prodMk_sq 1 (hdiff z₀ (mem_ball_self (hρ.trans_lt hρr)))
+    rw [hgE, hz₀] at h
     linarith
   rcases hr.eq_or_lt with rfl | hr
   · simp
@@ -265,17 +265,15 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset
   have hvol : volume Ω < ⊤ := (measure_mono hΩD).trans_lt hD.measure_lt_top
   have hgint : ∀ k, IntegrableOn (fun y ↦ ‖fderiv ℝ (g k) y 1‖ ^ 2) Ω := fun k ↦
     ((integrableOn_const (C := (1 : ℝ)) hvol.ne).add (hint k)).congr_fun (fun y hy ↦ by
-      simpa using (norm_fderiv_toLp_prodMk_apply_sq differentiableAt_fun_id (hdiff k y hy) 1).symm)
+      simpa using (norm_fderiv_toLp_smul_prodMk_sq 1 (hdiff k y hy)).symm)
       hΩ.measurableSet
   -- On a subset of `Ω`, the energy of a graph is the area plus the energy of the map.
   have hsplit : ∀ k, ∀ S ⊆ Ω, MeasurableSet S →
       ∫ y in S, ‖fderiv ℝ (g k) y 1‖ ^ 2 = volume.real S + ∫ y in S, ‖fderiv ℝ (u k) y 1‖ ^ 2 := by
     intro k S hSΩ hS
-    rw [setIntegral_norm_fderiv_toLp_prodMk_apply_sq hS (fun _ _ ↦ differentiableAt_fun_id)
-      (fun y hy ↦ hdiff k y (hSΩ hy)) 1
-      (by simpa using integrableOn_const (C := (1 : ℝ)) ((measure_mono hSΩ).trans_lt hvol).ne)
-      ((hint k).mono_set hSΩ)]
-    simp
+    simpa only [one_smul, one_pow, one_mul] using
+      setIntegral_norm_fderiv_toLp_smul_prodMk_sq 1 hS ((measure_mono hSΩ).trans_lt hvol).ne
+        (fun y hy ↦ hdiff k y (hSΩ hy)) ((hint k).mono_set hSΩ)
   have hgE : ∀ k, ∫ y in Ω, ‖fderiv ℝ (g k) y 1‖ ^ 2 ≤ volume.real Ω + E := fun k ↦
     (hsplit k Ω subset_rfl hΩ.measurableSet).trans_le (by linarith [hE k])
   obtain ⟨φ, Z, w, hφ, hZΩ, -, hconc, hbd, hwcont, hwK, hlim⟩ := hconv hΩ
@@ -1094,69 +1092,7 @@ converging parameters
 
 section Parameter
 
-variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
-
-/-- The point of `(P × (ℝ × ℝ)) × F` read off from a point `(z, ((a, b), x))`: the parameter `a`,
-the domain point `z` and the target point `x`. -/
-noncomputable def augmentedPoint :
-    (ℝ × ℝ) × ((P × P) × F) →L[ℝ] (P × (ℝ × ℝ)) × F :=
-  ((ContinuousLinearMap.fst ℝ P P ∘L ContinuousLinearMap.fst ℝ (P × P) F ∘L
-      ContinuousLinearMap.snd ℝ (ℝ × ℝ) ((P × P) × F)).prod
-    (ContinuousLinearMap.fst ℝ (ℝ × ℝ) ((P × P) × F))).prod
-    (ContinuousLinearMap.snd ℝ (P × P) F ∘L ContinuousLinearMap.snd ℝ (ℝ × ℝ) ((P × P) × F))
-
-omit [FiniteDimensional ℝ F] in
-/-- `augmentedPoint` keeps the first parameter coordinate, the domain point and the target
-point. -/
-@[simp]
-theorem augmentedPoint_apply (z : ℝ × ℝ) (a b : P) (x : F) :
-    augmentedPoint (z, ((a, b), x)) = ((a, z), x) := (rfl)
-
-/-- The structure on `(P × P) × F` adjoining the parameter: the standard structure
-`(a, b) ↦ (-b, a)` on `P × P` and `J` on `F`. -/
-noncomputable def augmentedJ (J : (P × (ℝ × ℝ)) × F → F →L[ℝ] F)
-    (q : (ℝ × ℝ) × ((P × P) × F)) : (P × P) × F →L[ℝ] (P × P) × F :=
-  ContinuousLinearMap.prodMapL ℝ (P × P) (P × P) F F
-    ((SmoothAlmostComplexStructure.product P).toEndomorphism 0, J (augmentedPoint q))
-
-omit [FiniteDimensional ℝ F] in
-/-- The adjoined structure rotates the parameter block and applies `J` on `F`. -/
-@[simp]
-theorem augmentedJ_apply (J : (P × (ℝ × ℝ)) × F → F →L[ℝ] F)
-    (q : (ℝ × ℝ) × ((P × P) × F)) (ζ : (P × P) × F) :
-    augmentedJ J q ζ = ((-ζ.1.2, ζ.1.1), J (augmentedPoint q) ζ.2) :=
-  Prod.ext (SmoothAlmostComplexStructure.product_apply 0 ζ.1) rfl
-
-/-- The one-form with values in `(P × P) × F` adjoining the parameter. -/
-noncomputable def augmentedX (X : (P × (ℝ × ℝ)) × F → ℝ × ℝ →L[ℝ] F)
-    (q : (ℝ × ℝ) × ((P × P) × F)) : ℝ × ℝ →L[ℝ] (P × P) × F :=
-  ContinuousLinearMap.inr ℝ (P × P) F ∘L X (augmentedPoint q)
-
-omit [FiniteDimensional ℝ F] in
-/-- The adjoined one-form has no component in the parameter block. -/
-@[simp]
-theorem augmentedX_apply (X : (P × (ℝ × ℝ)) × F → ℝ × ℝ →L[ℝ] F)
-    (q : (ℝ × ℝ) × ((P × P) × F)) (v : ℝ × ℝ) :
-    augmentedX X q v = (0, X (augmentedPoint q) v) := (rfl)
-
-omit [FiniteDimensional ℝ F] in
-/-- The adjoined structure is as regular as `J`. -/
-theorem contDiffOn_augmentedJ {J : (P × (ℝ × ℝ)) × F → F →L[ℝ] F}
-    {W : Set ((P × (ℝ × ℝ)) × F)} {n : WithTop ℕ∞} (hJ : ContDiffOn ℝ n J W) :
-    ContDiffOn ℝ n (augmentedJ J) (augmentedPoint ⁻¹' W) :=
-  (ContinuousLinearMap.prodMapL ℝ (P × P) (P × P) F F).contDiff.comp_contDiffOn
-    (contDiffOn_const.prodMk (hJ.comp (augmentedPoint (P := P) (F := F)).contDiff.contDiffOn
-      (mapsTo_preimage _ _)))
-
-omit [FiniteDimensional ℝ F] in
-/-- The adjoined one-form is as regular as `X`. -/
-theorem contDiffOn_augmentedX {X : (P × (ℝ × ℝ)) × F → ℝ × ℝ →L[ℝ] F}
-    {W : Set ((P × (ℝ × ℝ)) × F)} {n : WithTop ℕ∞} (hX : ContDiffOn ℝ n X W) :
-    ContDiffOn ℝ n (augmentedX X) (augmentedPoint ⁻¹' W) :=
-  contDiffOn_const.clm_comp
-    (hX.comp (augmentedPoint (P := P) (F := F)).contDiff.contDiffOn (mapsTo_preimage _ _))
-
-variable [FiniteDimensional ℝ P]
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
 
 /-- **The mean-value inequality over a compact parameter window, in a finite-dimensional normed
 space.** Let `J` and `X` depend on a parameter `p` of a finite-dimensional normed space `P`, on the
@@ -1195,7 +1131,7 @@ theorem exists_pos_forall_sq_mul_norm_fderiv_sq_le_of_small_energy_of_finiteDime
       hD ((hC.prod hK).image (by fun_prop))
       (by
         rintro ⟨z, _⟩ ⟨hz, ⟨a, x⟩, ⟨ha, hx⟩, rfl⟩
-        exact hCDKW ⟨⟨ha, hz⟩, hx⟩)
+        simpa only [mem_preimage, augmentedPoint_apply] using hCDKW ⟨⟨ha, hz⟩, hx⟩)
       (by
         rintro z hz _ ⟨⟨a, x⟩, ⟨ha, hx⟩, rfl⟩ ζ
         ext <;> simp [hJsq a ha z hz x hx])

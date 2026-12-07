@@ -32,6 +32,8 @@ compactly supported. This file shows that the transformed operator is again a qu
   bundle, so the principal symbol transforms intrinsically; the next term
   `-i ∑ⱼ Φ ∂_{ξⱼ} a ∂ⱼΨ` shows that the full symbol does not
   (`TauCeti.Symbol.exists_coefficient_frameChange_eq`).
+* **Asymptotic sums.** The frame change of an asymptotic sum `b ∼ ∑ⱼ aⱼ` is the asymptotic sum
+  `Φ (b # Ψ) ∼ ∑ⱼ Φ (aⱼ # Ψ)` (`TauCeti.Symbol.IsAsymptoticSum.frameChange`).
 * **Composition of frame changes.** Changing frames twice is one change of frame by the composed
   transition maps, exactly: `Φ' (Φ (a # Ψ) # Ψ') = Φ' Φ (a # Ψ Ψ')`
   (`TauCeti.Symbol.frameChange_frameChange`). Both sides quantize to the same operator, and a symbol
@@ -54,6 +56,7 @@ compactly supported. This file shows that the transformed operator is again a qu
 * `TauCeti.Symbol.exists_coefficient_frameChange_eq_sum`,
   `TauCeti.Symbol.exists_coefficient_frameChange_eq`: the frame transformation formula, to any
   order and explicitly to second order.
+* `TauCeti.Symbol.IsAsymptoticSum.frameChange`: frame changes of asymptotic sums.
 * `TauCeti.Symbol.frameChange_frameChange`: changes of frame compose.
 * `TauCeti.Symbol.exists_isSmoothing_coefficient_frameChange_eq`,
   `TauCeti.Symbol.isSmoothing_frameChange_of_eventuallyEq_zero`,
@@ -146,6 +149,35 @@ theorem inclusion_frameChange {m' : ℝ} (h : m ≤ m') (a : Symbol n V W m) :
   ext1
   funext p
   simp [inclusion_sharp]
+
+/-- The frame change is additive: the frame change of a finite sum is the sum of the frame
+changes. -/
+theorem sum_frameChange {ι : Type*} (s : Finset ι) (a : ι → Symbol n V W m) :
+    (∑ i ∈ s, a i).frameChange Φ Ψ hΦ hΨ hΨc = ∑ i ∈ s, (a i).frameChange Φ Ψ hΦ hΨ hΨc :=
+  map_sum (AddMonoidHom.mk' (fun a : Symbol n V W m ↦ a.frameChange Φ Ψ hΦ hΨ hΨc)
+    (add_frameChange hΦ hΨ hΨc)) a s
+
+/-- **The frame change of an asymptotic sum** is the asymptotic sum of the frame changes: if
+`b ∼ ∑ⱼ aⱼ`, then `Φ (b # Ψ) ∼ ∑ⱼ Φ (aⱼ # Ψ)`. -/
+theorem IsAsymptoticSum.frameChange {m : ℕ → ℝ} {b : Symbol n V W (m 0)}
+    {a : ∀ j, Symbol n V W (m j)} (h : b.IsAsymptoticSum a) :
+    (b.frameChange Φ Ψ hΦ hΨ hΨc).IsAsymptoticSum fun j ↦ (a j).frameChange Φ Ψ hΦ hΨ hΨc := by
+  refine isAsymptoticSum_iff.2 fun N ↦ ?_
+  obtain ⟨r, hr⟩ := isAsymptoticSum_iff.1 h N
+  -- Compare `b`, the `aⱼ` with `j < N` and the remainder `r` at a common order `μ`.
+  set μ := (Finset.range (N + 1)).sup' Finset.nonempty_range_add_one m
+  have hμ {j : ℕ} (hj : j ≤ N) : m j ≤ μ := Finset.le_sup' m (Finset.mem_range_succ_iff.2 hj)
+  have key : inclusion (hμ N.zero_le) b -
+      ∑ j : Fin N, inclusion (hμ j.isLt.le) (a j) = inclusion (hμ le_rfl) r := by
+    ext1
+    simp only [coefficient_sub, coefficient_sum, coefficient_inclusion]
+    rw [← hr, Finset.sum_range]
+  have hfc := congrArg (fun c ↦ (c.frameChange Φ Ψ hΦ hΨ hΨc).coefficient) key
+  simp only [sub_frameChange hΦ hΨ hΨc, sum_frameChange hΦ hΨ hΨc,
+    inclusion_frameChange hΦ hΨ hΨc, coefficient_sub, coefficient_sum,
+    coefficient_inclusion] at hfc
+  exact ⟨r.frameChange Φ Ψ hΦ hΨ hΨc, by
+    rw [← hfc, Finset.sum_range fun j ↦ ((a j).frameChange Φ Ψ hΦ hΨ hΨc).coefficient]⟩
 
 /-- The frame change is additive in the output transition map. -/
 theorem frameChange_add_left {Φ' : CoordinateSpace n → W →L[ℂ] W'} (hΦ' : ContDiff ℝ ∞ Φ') :
