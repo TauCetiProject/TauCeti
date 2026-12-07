@@ -235,10 +235,8 @@ theorem image_actionAngleRescale_setOf_torusActions_mem [DecidableEq ι] (D : Se
 @[simp]
 theorem actionAngleRescale_self :
     actionAngleRescale (ι := ι) p p = Diffeomorph.refl _ _ _ := by
-  have h : (Diffeomorph.piCongrRight fun _ : ι ↦ AddCircle.diffeomorphAddCircle p p ∞) =
-      Diffeomorph.refl _ _ _ :=
-    Diffeomorph.ext fun x ↦ funext fun i ↦ by simp
-  rw [actionAngleRescale_def, h, Diffeomorph.cotangent_refl]
+  rw [actionAngleRescale_def, AddCircle.diffeomorphAddCircle_self, Diffeomorph.piCongrRight_refl,
+    Diffeomorph.cotangent_refl]
 
 /-- The inverse of the change of period from `p` to `q` is the change of period from `q` to
 `p`. -/
@@ -256,12 +254,9 @@ theorem actionAngleRescale_symm :
 theorem actionAngleRescale_trans :
     (actionAngleRescale (ι := ι) p q).trans (actionAngleRescale q r) =
       actionAngleRescale p r := by
-  have h : (Diffeomorph.piCongrRight fun _ : ι ↦ AddCircle.diffeomorphAddCircle p q ∞).trans
-      (Diffeomorph.piCongrRight fun _ : ι ↦ AddCircle.diffeomorphAddCircle q r ∞) =
-      Diffeomorph.piCongrRight fun _ : ι ↦ AddCircle.diffeomorphAddCircle p r ∞ :=
-    Diffeomorph.ext fun x ↦ funext fun i ↦ by simp
   rw [actionAngleRescale_def, actionAngleRescale_def, actionAngleRescale_def,
-    ← Diffeomorph.cotangent_trans, h]
+    ← Diffeomorph.cotangent_trans, Diffeomorph.piCongrRight_trans,
+    AddCircle.diffeomorphAddCircle_trans]
 
 end CotangentBundle
 
