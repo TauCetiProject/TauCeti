@@ -16,8 +16,7 @@ When a line-bundle class on a group scheme has trivial cube class, its pullback 
 integer powers of a test point is determined by its pullbacks along the point, its inverse,
 and the unit. The unit contributes the factor with exponent `1 - n²`. With a trivial pullback
 at the unit, inversion-invariant and inversion-anti-invariant classes give exponents `n²`
-and `n`, respectively. The same identity gives the parallelogram law for inversion-invariant
-classes.
+and `n`, respectively.
 
 ## References
 
@@ -37,18 +36,6 @@ universe u
 variable {S : AlgebraicGeometry.Scheme.{u}} {G T : Over S}
 
 variable [GrpObj G] {c : LineBundleClass G.left}
-
-private lemma pullback_inv_point (x : T ⟶ G) :
-    pullback (x⁻¹).left c = pullback x.left (pullback ι[G].left c) := by
-  rw [Hom.inv_def, Over.comp_left, pullback_comp]
-
-private lemma pairing_self_eq (hc : cubeClass c = 1) (x : T ⟶ G) :
-    pairing c x x =
-      (pullback x.left c / pullback (1 : T ⟶ G).left c) *
-      (pullback (x⁻¹).left c / pullback (1 : T ⟶ G).left c) := by
-  have h := div_pullback_one_mul c x x⁻¹
-  rw [mul_inv_cancel, div_self', pairing_inv_right_of_cubeClass_eq_one hc, ← div_eq_mul_inv] at h
-  exact (div_eq_one.mp h.symm).symm
 
 private lemma zpow_div_pullback_one (hc : cubeClass c = 1) (x : T ⟶ G) (n : ℤ) :
     pullback (x ^ n).left c / pullback (1 : T ⟶ G).left c =
@@ -86,7 +73,7 @@ lemma pullback_zpow_of_cubeClass_eq_one (hc : cubeClass c = 1) (x : T ⟶ G) (n 
         pullback (x⁻¹).left c ^ (n * (n - 1) / 2) *
         pullback (1 : T ⟶ G).left c ^ (1 - n ^ 2) := by
   have h := zpow_div_pullback_one hc x n
-  rw [pairing_self_eq hc x] at h
+  rw [pairing_self_of_cubeClass_eq_one hc x] at h
   refine (div_eq_iff_eq_mul.mp h).trans ?_
   have hshift : n * (n + 1) / 2 = n * (n - 1) / 2 + n := by
     simpa [mul_comm] using Int.add_mul_add_sub_one_ediv_two n 1
@@ -111,7 +98,7 @@ lemma pullback_zpow_of_cubeClass_eq_one_of_symmetric (hc : cubeClass c = 1)
     (hunit : pullback η[G].left c = 1) (hsym : pullback ι[G].left c = c)
     (x : T ⟶ G) (n : ℤ) :
     pullback (x ^ n).left c = pullback x.left c ^ (n ^ 2) := by
-  rw [pullback_zpow_of_cubeClass_eq_one_of_unit_eq_one hc hunit, pullback_inv_point, hsym,
+  rw [pullback_zpow_of_cubeClass_eq_one_of_unit_eq_one hc hunit, pullback_inv_point c, hsym,
     ← zpow_add, Int.mul_add_one_ediv_two_add_mul_sub_one_ediv_two]
 
 /-- For an antisymmetric class trivial along the unit, the cube identity makes pullback
@@ -121,25 +108,9 @@ lemma pullback_zpow_of_cubeClass_eq_one_of_antisymmetric (hc : cubeClass c = 1)
     (x : T ⟶ G) (n : ℤ) :
     pullback (x ^ n).left c = pullback x.left c ^ n := by
   have hp : pairing c x x = 1 := by
-    rw [pairing_self_eq hc x, pullback_inv_point, hanti, pullback_inv, pullback_one_point hunit,
-      div_one, div_one, mul_inv_cancel]
+    rw [pairing_self_of_cubeClass_eq_one hc x, pullback_inv_point c, hanti, pullback_inv,
+      pullback_one_point hunit, div_one, div_one, mul_inv_cancel]
   simpa only [pullback_one_point hunit, div_one, hp, one_zpow, _root_.mul_one] using
     zpow_div_pullback_one hc x n
-
-/-- A symmetric class with trivial cube satisfies the parallelogram law. In particular,
-the sum–difference map pulls the exterior product of a normalized symmetric class with
-itself back to the exterior product of its squares. -/
-lemma parallelogramLaw_of_cubeClass_eq_one (hc : cubeClass c = 1)
-    (hsym : pullback ι[G].left c = c) : ParallelogramLaw c := by
-  rw [parallelogramLaw_iff]
-  intro T x y
-  have hy : pullback (y⁻¹).left c = pullback y.left c := by rw [pullback_inv_point, hsym]
-  calc
-    _ = (pairing c x y * pairing c x y⁻¹) * (pullback x.left c * pullback y.left c) ^ 2 := by
-      rw [div_eq_mul_inv x y, pairing_def, pairing_def, hy]
-      apply Additive.ofMul.injective
-      simp only [pow_two, ofMul_mul, ofMul_inv]
-      abel
-    _ = _ := by rw [pairing_inv_right_of_cubeClass_eq_one hc, mul_inv_cancel, _root_.one_mul]
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

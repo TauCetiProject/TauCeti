@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import Mathlib.Tactic.Abel
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
@@ -29,7 +30,9 @@ class `x^*c = LineBundleClass.pullback x.left c` on `T`. This file defines
 
 The pairing is natural in `T` (`LineBundleClass.pullback_pairing`), trivial when one point is the
 unit (`LineBundleClass.pairing_one_left`, `LineBundleClass.pairing_one_right`), and a group
-homomorphism in the class (`LineBundleClass.pairingClassHom`). The classes satisfying the
+homomorphism in the class (`LineBundleClass.pairingClassHom`). Pullback along the inverse of a
+point is pullback along the point of the pullback along the inversion
+(`LineBundleClass.pullback_inv_point`). The classes satisfying the
 parallelogram law form a subgroup (`LineBundleClass.ParallelogramLaw.one`,
 `LineBundleClass.ParallelogramLaw.mul`, `LineBundleClass.ParallelogramLaw.inv`).
 
@@ -175,12 +178,10 @@ lemma pairing_pullback_fst (c : LineBundleClass G.left) {T : Over S'}
     pairing (pullback (Limits.pullback.fst G.hom s) c) x y =
       pairing c (((Over.mapPullbackAdj s).homEquiv T G).symm x)
         (((Over.mapPullbackAdj s).homEquiv T G).symm y) := by
-  -- The counit of the pullback adjunction is the first pullback projection.
   have hcomp (p : T ⟶ (Over.pullback s).obj G) :
       pullback p.left (pullback (Limits.pullback.fst G.hom s) c) =
         pullback (((Over.mapPullbackAdj s).homEquiv T G).symm p).left c := by
-    simp only [Adjunction.homEquiv_counit, Over.comp_left, Over.map_map_left,
-      Over.mapPullbackAdj_counit_app, Over.homMk_left, pullback_comp]
+    rw [Over.mapPullbackAdj_homEquiv_symm_left, pullback_comp]
   simp only [pairing_def, hcomp, Over.mapPullbackAdj_homEquiv_symm_mul,
     Over.mapPullbackAdj_homEquiv_symm_one]
 
@@ -189,6 +190,12 @@ end BaseChange
 section Group
 
 variable [GrpObj G]
+
+/-- Pullback along the inverse of a point is pullback along the point of the pullback along the
+inversion of `G`. -/
+lemma pullback_inv_point (c : LineBundleClass G.left) {T : Over S} (x : T ⟶ G) :
+    pullback (x⁻¹).left c = pullback x.left (pullback ι[G].left c) := by
+  rw [Hom.inv_def, Over.comp_left, pullback_comp]
 
 /-- A line bundle class `c` on a group object `G` of `Over S` satisfies the **parallelogram law**
 if `(x y)^*c · (x / y)^*c · (1^*c)² = (x^*c · y^*c)²` for every `T` over `S` and all `T`-points

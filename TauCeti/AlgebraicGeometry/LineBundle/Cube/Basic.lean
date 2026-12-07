@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.GroupPairing
 import Mathlib.Tactic.Abel
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
@@ -19,7 +20,9 @@ for the empty product accounts for the restriction of the line bundle to the uni
 The cube class tests multiplicativity of `LineBundleClass.pairing`. Its pullback by three
 `T`-points is the quotient of the pairing on the product of the first two points by the product
 of their individual pairings. If the cube class is trivial, the pairing is multiplicative in
-both arguments on all test schemes over `S`. Cube classes are compatible with arbitrary base
+both arguments on all test schemes over `S`; on a group scheme, the pairing of a point with
+itself is then determined by pullbacks along the point and its inverse, and a symmetric class
+satisfies the parallelogram law. Cube classes are compatible with arbitrary base
 change of a monoid scheme.
 
 ## References
@@ -142,6 +145,33 @@ lemma pairing_inv_right_of_cubeClass_eq_one {G : Over S} [GrpObj G] {c : LineBun
     pairing c x y⁻¹ = (pairing c x y)⁻¹ := by
   simpa only [pairingHom_apply] using map_inv (pairingHom hc T x) y
 
+/-- For a class with trivial cube, the pairing of a point with itself is the product of the
+pullbacks along the point and along its inverse, both normalized at the unit point. -/
+lemma pairing_self_of_cubeClass_eq_one {G : Over S} [GrpObj G] {c : LineBundleClass G.left}
+    (hc : cubeClass c = 1) {T : Over S} (x : T ⟶ G) :
+    pairing c x x =
+      (pullback x.left c / pullback (1 : T ⟶ G).left c) *
+      (pullback (x⁻¹).left c / pullback (1 : T ⟶ G).left c) := by
+  have h := div_pullback_one_mul c x x⁻¹
+  rw [mul_inv_cancel, div_self', pairing_inv_right_of_cubeClass_eq_one hc, ← div_eq_mul_inv] at h
+  exact (div_eq_one.mp h.symm).symm
+
+/-- A symmetric class with trivial cube satisfies the parallelogram law. In particular,
+the sum–difference map pulls the exterior product of a normalized symmetric class with
+itself back to the exterior product of its squares. -/
+lemma parallelogramLaw_of_cubeClass_eq_one {G : Over S} [GrpObj G] {c : LineBundleClass G.left}
+    (hc : cubeClass c = 1) (hsym : pullback ι[G].left c = c) : ParallelogramLaw c := by
+  rw [parallelogramLaw_iff]
+  intro T x y
+  have hy : pullback (y⁻¹).left c = pullback y.left c := by rw [pullback_inv_point, hsym]
+  calc
+    _ = (pairing c x y * pairing c x y⁻¹) * (pullback x.left c * pullback y.left c) ^ 2 := by
+      rw [div_eq_mul_inv x y, pairing_def, pairing_def, hy]
+      apply Additive.ofMul.injective
+      simp only [pow_two, ofMul_mul, ofMul_inv]
+      abel
+    _ = _ := by rw [pairing_inv_right_of_cubeClass_eq_one hc, mul_inv_cancel, _root_.one_mul]
+
 section BaseChange
 
 open scoped CategoryTheory.Obj
@@ -158,41 +188,24 @@ lemma cubeClass_pullback_fst (c : LineBundleClass G.left) :
       pullback (π₃.left ≫ Limits.pullback.fst ((G ⊗ G) ⊗ G).hom s) c.cubeClass := by
   let F := Over.pullback s
   let H := F.obj G
-  let T := (H ⊗ H) ⊗ H
   let x := fst (H ⊗ H) H ≫ fst H H
   let y := fst (H ⊗ H) H ≫ snd H H
   let z := snd (H ⊗ H) H
-  let π₃ := (Functor.LaxMonoidal.μ F G G ▷ H) ≫
-    Functor.LaxMonoidal.μ F (G ⊗ G) G
-  let a := Over.mapPullbackAdj s
-  let π₃' := (a.homEquiv T ((G ⊗ G) ⊗ G)).symm π₃
-  let e := (a.homEquiv T G).symm
-  have hπ : π₃'.left = π₃.left ≫ Limits.pullback.fst ((G ⊗ G) ⊗ G).hom s := by
-    simp only [π₃', a, Adjunction.homEquiv_counit, Over.comp_left, Over.map_map_left,
-      Over.mapPullbackAdj_counit_app, Over.homMk_left]
-  dsimp only
-  rw [← hπ]
-  have hl : CartesianMonoidalCategory.lift (CartesianMonoidalCategory.lift x y) z = 𝟙 T := by
-    dsimp only [x, y, z, T]
+  let e := ((Over.mapPullbackAdj s).homEquiv ((H ⊗ H) ⊗ H) G).symm
+  have hl : CartesianMonoidalCategory.lift (CartesianMonoidalCategory.lift x y) z =
+      𝟙 ((H ⊗ H) ⊗ H) := by
+    dsimp only [x, y, z]
     rw [← comp_lift, lift_fst_snd, Category.comp_id, lift_fst_snd]
-  -- The comparison map projects to the adjoints of the three base-changed projections.
-  have hx : π₃' ≫ fst (G ⊗ G) G ≫ fst G G = e x := by
-    simp only [π₃', e, ← a.homEquiv_naturality_right_symm,
-      Functor.map_comp, π₃, Category.assoc, Functor.Monoidal.μ_fst_assoc, whiskerRight_fst_assoc,
-      Functor.Monoidal.μ_fst, x, H, F]
-  have hy : π₃' ≫ fst (G ⊗ G) G ≫ snd G G = e y := by
-    simp only [π₃', e, ← a.homEquiv_naturality_right_symm,
-      Functor.map_comp, π₃, Category.assoc, Functor.Monoidal.μ_fst_assoc, whiskerRight_fst_assoc,
-      Functor.Monoidal.μ_snd, y, H, F]
-  have hz : π₃' ≫ snd (G ⊗ G) G = e z := by
-    simp only [π₃', e, ← a.homEquiv_naturality_right_symm,
-      π₃, Category.assoc, Functor.Monoidal.μ_snd, whiskerRight_snd, z, H, F]
-  have hp : π₃' = CartesianMonoidalCategory.lift (CartesianMonoidalCategory.lift (e x) (e y))
-      (e z) := by
-    ext <;> simp only [Category.assoc, lift_fst, lift_snd, hx, hy, hz]
-  rw [hp, pullback_cubeClass]
-  have hmul : e (x * y) = e x * e y := Over.mapPullbackAdj_homEquiv_symm_mul s x y
-  rw [← hmul]
+  -- The comparison map is the transpose of the triple of base-changed projections.
+  have hp : ((Over.mapPullbackAdj s).homEquiv _ _).symm
+      ((Functor.LaxMonoidal.μ F G G ▷ H) ≫ Functor.LaxMonoidal.μ F (G ⊗ G) G) =
+        CartesianMonoidalCategory.lift (CartesianMonoidalCategory.lift (e x) (e y)) (e z) := by
+    rw [← Category.id_comp (Functor.LaxMonoidal.μ F G G ▷ H), ← hl, lift_whiskerRight,
+      Over.mapPullbackAdj_homEquiv_symm_lift_comp_μ,
+      Over.mapPullbackAdj_homEquiv_symm_lift_comp_μ]
+  dsimp only
+  rw [← Over.mapPullbackAdj_homEquiv_symm_left, hp, pullback_cubeClass,
+    ← Over.mapPullbackAdj_homEquiv_symm_mul]
   have hbase := pullback_cubeClass (pullback (Limits.pullback.fst G.hom s) c) x y z
   rw [hl, Over.id_left, pullback_id] at hbase
   simpa only [pairing_pullback_fst] using hbase

@@ -27,6 +27,9 @@ the base change of `f : X ⊗ Y ⟶ Z` in `Over S` along `y ≫ Y.hom` factors t
 projection in `Over R`, then the restriction of `f.left` to the fibre of
 `pullback.snd X.hom Y.hom` over `y : R ⟶ Y.left` factors through the projection to `R`.
 
+`CategoryTheory.Over.mapPullbackAdj_homEquiv_symm_lift_comp_μ` identifies the transpose of a
+pair of base-changed points, composed with the lax-monoidal comparison of base change, with the
+pair of their transposes. Consequently
 `CategoryTheory.Over.mapPullbackAdj_homEquiv_symm_smul` identifies the transpose of an action
 on base-changed points with the action on their transposes. For monoid objects the transpose
 preserves the product and unit of points.
@@ -77,6 +80,21 @@ variable {C : Type*} [Category* C] [HasPullbacks C] {S : C}
 
 open scoped Obj
 
+/-- The transpose along `Over.map p ⊣ Over.pullback p` of a pair of points of base changes,
+followed by the lax-monoidal comparison of `Over.pullback p`, is the pair of their transposes. -/
+lemma mapPullbackAdj_homEquiv_symm_lift_comp_μ
+    {S' : C} (p : S' ⟶ S) {X Y : Over S}
+    {T : Over S'} (g : T ⟶ (Over.pullback p).obj X) (y : T ⟶ (Over.pullback p).obj Y) :
+    ((Over.mapPullbackAdj p).homEquiv _ _).symm
+        (lift g y ≫ Functor.LaxMonoidal.μ (Over.pullback p) X Y) =
+      lift (((Over.mapPullbackAdj p).homEquiv _ _).symm g)
+        (((Over.mapPullbackAdj p).homEquiv _ _).symm y) := by
+  ext1
+  · rw [lift_fst, ← Adjunction.homEquiv_naturality_right_symm, Category.assoc,
+      Functor.Monoidal.μ_fst, lift_fst]
+  · rw [lift_snd, ← Adjunction.homEquiv_naturality_right_symm, Category.assoc,
+      Functor.Monoidal.μ_snd, lift_snd]
+
 /-- The transpose along `Over.map p ⊣ Over.pullback p` of `g • y`, for points `g` and `y` of the
 base changes of `M` and `Y`, is the action of the transpose of `g` on the transpose of `y`. -/
 lemma mapPullbackAdj_homEquiv_symm_smul
@@ -87,17 +105,8 @@ lemma mapPullbackAdj_homEquiv_symm_smul
       ((Over.mapPullbackAdj p).homEquiv _ _).symm g •
         ((Over.mapPullbackAdj p).homEquiv _ _).symm y := by
   let := (Over.pullback p).modObjObj M Y
-  have h : ((Over.mapPullbackAdj p).homEquiv _ _).symm
-      (lift g y ≫ Functor.LaxMonoidal.μ (Over.pullback p) M Y) =
-        lift (((Over.mapPullbackAdj p).homEquiv _ _).symm g)
-          (((Over.mapPullbackAdj p).homEquiv _ _).symm y) := by
-    ext1
-    · rw [lift_fst, ← Adjunction.homEquiv_naturality_right_symm, Category.assoc,
-        Functor.Monoidal.μ_fst, lift_fst]
-    · rw [lift_snd, ← Adjunction.homEquiv_naturality_right_symm, Category.assoc,
-        Functor.Monoidal.μ_snd, lift_snd]
   rw [Hom.smul_def, Hom.smul_def, Functor.modObjObj_smul, ← Category.assoc,
-    Adjunction.homEquiv_naturality_right_symm, h]
+    Adjunction.homEquiv_naturality_right_symm, mapPullbackAdj_homEquiv_symm_lift_comp_μ]
 
 section
 
@@ -106,6 +115,7 @@ open scoped MonObj
 variable {S' : C} (s : S' ⟶ S) {G : Over S} [MonObj G] {T : Over S'}
 
 /-- The transpose along `Over.map s ⊣ Over.pullback s` preserves products of points. -/
+@[simp]
 lemma mapPullbackAdj_homEquiv_symm_mul (p q : T ⟶ (Over.pullback s).obj G) :
     ((Over.mapPullbackAdj s).homEquiv T G).symm (p * q) =
       ((Over.mapPullbackAdj s).homEquiv T G).symm p *
@@ -116,6 +126,7 @@ lemma mapPullbackAdj_homEquiv_symm_mul (p q : T ⟶ (Over.pullback s).obj G) :
     ModObj.smul_eq_mul] using mapPullbackAdj_homEquiv_symm_smul s p q
 
 /-- The transpose along `Over.map s ⊣ Over.pullback s` sends the unit point to the unit point. -/
+@[simp]
 lemma mapPullbackAdj_homEquiv_symm_one :
     ((Over.mapPullbackAdj s).homEquiv T G).symm 1 = 1 := by
   apply ((Over.mapPullbackAdj s).homEquiv T G).symm_apply_eq.mpr

@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.GrpLimits
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Points of the base change of a group scheme
@@ -57,17 +58,6 @@ universe u
 
 variable {X Y : Scheme.{u}}
 
-/-- The underlying map of the inverse pullback-adjunction equivalence is postcomposition with the
-first pullback projection. -/
-private theorem mapPullbackAdj_homEquiv_symm_left
-    (s : Y ⟶ X) (G : Grp (Over X)) (T : Over Y)
-    (p : T ⟶ ((Over.pullback s).mapGrp.obj G).X) :
-    Over.Hom.left (((Over.mapPullbackAdj s).homEquiv T G.X).symm p) =
-      Over.Hom.left p ≫ Limits.pullback.fst G.X.hom s := by
-  -- `mapPullbackAdj` has no projection lemma for its hom-equivalence; this is exactly the
-  -- computation rule in its public definition.
-  rfl
-
 /-- The adjunction between postcomposition and pullback identifies points of a base-changed group
 scheme with points of the original group scheme over the same test scheme viewed over the old
 base. This identification is multiplicative. -/
@@ -102,8 +92,8 @@ postcomposition with the first pullback projection. -/
 theorem baseChangePointMulEquiv_apply_left
     (s : Y ⟶ X) (G : Grp (Over X)) (T : Over Y)
     (p : T ⟶ ((Over.pullback s).mapGrp.obj G).X) :
-    (baseChangePointMulEquiv s G T p).left = p.left ≫ Limits.pullback.fst G.X.hom s := by
-  rw [baseChangePointMulEquiv_apply, mapPullbackAdj_homEquiv_symm_left]
+    (baseChangePointMulEquiv s G T p).left = p.left ≫ Limits.pullback.fst G.X.hom s :=
+  Over.mapPullbackAdj_homEquiv_symm_left s G.X T p
 
 /-- The identity point of a base change projects to the identity point of the original group
 scheme. -/
