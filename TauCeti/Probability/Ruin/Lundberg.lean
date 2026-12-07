@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Ruin.Basic
 public import TauCeti.Probability.Ruin.ExponentialMartingale
-import TauCeti.Probability.Moments.Bernstein.Maximal
+import TauCeti.Probability.IndependentSeries.MaximalChernoff
 
 /-!
 # Lundberg's inequality
