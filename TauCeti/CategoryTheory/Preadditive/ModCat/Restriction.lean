@@ -79,6 +79,10 @@ lemma restrictModCat_inverse_map_hom {F F' : TauCeti.ModCat.{w} S} (f : F ⟶ F'
     (e.restrictModCat.inverse.map f).hom = Functor.whiskerLeft e.op.inverse f.hom :=
   (rfl)
 
+/-- Restriction of modules is additive: sums of module morphisms are computed pointwise. -/
+instance : (e.restrictModCat.{w}).functor.Additive where
+  map_add := by intros; ext; rfl
+
 /-- Restricting modules along `e : S ≌ C` commutes with taking underlying presheaves. -/
 noncomputable def restrictModCatFunctorCompToPresheafIso :
     e.restrictModCat.functor ⋙ TauCeti.ModCat.toPresheaf.{w} S ≅

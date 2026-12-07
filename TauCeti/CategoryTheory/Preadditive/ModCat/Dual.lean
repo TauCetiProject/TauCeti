@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.Injective.Basic
 public import Mathlib.CategoryTheory.Generator.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Linear
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 
 import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.Algebra.Category.ModuleCat.Colimits
@@ -27,7 +28,8 @@ For an additive module `F` over an `R`-linear category, `ModCat.dual R E` takes 
 morphisms in the indexing category as well as natural transformations in `F`.
 The resulting functor is exact for injective `E` and faithful for a cogenerator
 `E`. The construction uses the module-valued lift and Mathlib's preadditive Yoneda
-functor.
+functor. Dualizing commutes with restriction along an `R`-linear equivalence `e : S ≌ C`
+(`TauCeti.ModCat.dualRestrictIso`).
 
 Stenström, *Purity in functor categories*, J. Algebra 8 (1968), 352–361, Theorem 1,
 uses the corresponding pointwise dual over the integers in the tensor–Hom comparison.
@@ -165,5 +167,49 @@ theorem isZero_dual_obj_iff (hE : IsCoseparator E) (F : ModCat.{w} C) :
     IsZero ((dual R E).obj (op F)) ↔ IsZero F := by
   have := dual_faithful (C := C) R E hE
   exact ⟨fun h ↦ ((dual R E).isZero_of_isZero_obj h).unop, fun h ↦ (dual R E).map_isZero h.op⟩
+
+section Restriction
+
+variable {R E} {S : Type*} [Category* S] [Preadditive S] [Linear R S] (e : S ≌ C)
+  [e.functor.Additive] [e.functor.Linear R]
+
+/-- Lifting a module restricted along `e` to scalar modules restricts the lift: both have the same
+values, with the same scalar action since `e` is `R`-linear. -/
+private noncomputable def liftToModuleCatRestrictIso (F : ModCat.{w} C) :
+    (e.restrictModCat.functor.obj F).liftToModuleCat R ≅ e.op.functor ⋙ F.liftToModuleCat R := by
+  have hsmul (X : Sᵒᵖ) (r : R) (x : F.obj.obj (e.op.functor.obj X)) :
+      (e.restrictModCat.functor.obj F).obj.map (r • 𝟙 X) x = F.obj.map (r • 𝟙 _) x := by
+    change F.obj.map (e.functor.map (r • 𝟙 X.unop)).op x = _
+    rw [Functor.map_smul, e.functor.map_id]
+    rfl
+  refine NatIso.ofComponents (fun X ↦
+    { hom := ConcreteCategory.ofHom (C := ModuleCat R)
+        { toFun := fun x ↦ x
+          map_add' := fun _ _ ↦ rfl
+          map_smul' := fun r x ↦ by
+            rw [RingHom.id_apply, AdditiveFunctor.liftToModuleCat_smul]
+            exact (hsmul X r x).trans
+              (AdditiveFunctor.liftToModuleCat_smul R F (e.op.functor.obj X) r x).symm }
+      inv := ConcreteCategory.ofHom (C := ModuleCat R)
+        { toFun := fun x ↦ x
+          map_add' := fun _ _ ↦ rfl
+          map_smul' := fun r x ↦ by
+            rw [RingHom.id_apply, AdditiveFunctor.liftToModuleCat_smul]
+            exact (hsmul X r x).symm.trans (AdditiveFunctor.liftToModuleCat_smul R
+              (e.restrictModCat.functor.obj F) X r
+              (show F.obj.obj (e.op.functor.obj X) from x)).symm } })
+    fun _ ↦ (rfl)
+
+variable (R E) in
+/-- The dual of a module restricted along an `R`-linear equivalence `e : S ≌ C` is the
+restriction along `e.op` of its dual. -/
+noncomputable def dualRestrictIso (F : ModCat.{w} C) :
+    (dual R E).obj (op (e.restrictModCat.functor.obj F)) ≅
+      e.op.restrictModCat.functor.obj ((dual R E).obj (op F)) :=
+  ObjectProperty.isoMk _ (dualObjIso R E _ ≪≫
+    Functor.isoWhiskerRight (NatIso.op (liftToModuleCatRestrictIso e F).symm) _ ≪≫
+      Functor.isoWhiskerLeft e.op.op.functor (dualObjIso R E F).symm)
+
+end Restriction
 
 end TauCeti.ModCat

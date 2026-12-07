@@ -333,7 +333,8 @@ has flat dimension `< i` for every natural number `i > d`. -/
 def flatDimension (F : ModCat.{v} C) : WithBot ℕ∞ :=
   sInf {d : WithBot ℕ∞ | ∀ i : ℕ, d < i → F.HasFlatDimensionLT i}
 
-/-- The flat dimension of `F` unfolded: the infimum of the strict bounds on its flat dimension. -/
+/-- The flat dimension of `F` unfolded: the infimum of the `d` such that `F` has flat dimension
+`< i` for every natural number `i > d`. -/
 theorem flatDimension_def (F : ModCat.{v} C) :
     F.flatDimension = sInf {d : WithBot ℕ∞ | ∀ i : ℕ, d < i → F.HasFlatDimensionLT i} :=
   (rfl)
