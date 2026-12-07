@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 
 /-!
 # Rellich compactness fails on open sets containing infinitely many disjoint balls
@@ -71,18 +70,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {Omega : Opens E} {c : ℕ → E} {r : ℝ}
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- A nonzero test function on `ball 0 r`, for `r > 0`. -/
-private theorem exists_testFunction_ball_ne_zero (hr : 0 < r) :
-    ∃ φ : 𝓓(⟨ball (0 : E) r, isOpen_ball⟩, ℝ), (φ : E → ℝ) ≠ 0 := by
-  let b : ContDiffBump (0 : E) := ⟨r / 4, r / 2, by positivity, by linarith⟩
-  refine ⟨⟨b, b.contDiff, b.hasCompactSupport, ?_⟩, fun h => ?_⟩
-  · rw [b.tsupport_eq]
-    exact closedBall_subset_ball (show r / 2 < r by linarith)
-  · have h0 : b 0 = 0 := congrFun h 0
-    rw [b.one_of_mem_closedBall (mem_closedBall_self b.rIn_pos.le)] at h0
-    exact one_ne_zero h0
-
 /-- The `W^{1,p}` norm of a translated test function `φ(· - h)` is at most `‖φ‖_p + ‖Dφ‖_p`, the
 bound for `φ` itself: translation preserves both norms for the Haar measure `μ`. -/
 private theorem enorm_ofTestFunctionₗ_translateTestFunction_le {V : Opens E} {h : E}
@@ -106,7 +93,8 @@ theorem W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_
       (∀ j, ‖W1p.ofTestFunctionₗ mu Omega p (u j)‖ ≤ 1) ∧
       ∀ i j, i ≠ j →
         δ ≤ ‖testFunctionLp (mu := mu) q (u i) - testFunctionLp (mu := mu) q (u j)‖ := by
-  obtain ⟨φ, hφ0⟩ := exists_testFunction_ball_ne_zero (E := E) hr
+  obtain ⟨φ, hφ0⟩ := TestFunction.exists_ne_zero (n := ⊤) (F := ℝ)
+    (Ω := ⟨ball (0 : E) r, isOpen_ball⟩) ⟨0, mem_ball_self hr⟩
   have hmaps (k : ℕ) : MapsTo (· + c k) (ball (0 : E) r) Omega := fun z hz => hsub k <| by
     rwa [mem_ball, dist_eq_norm, add_sub_cancel_right, ← mem_ball_zero_iff]
   have hφ1 : ContDiff ℝ 1 (φ : E → ℝ) := φ.contDiff.of_le (by exact_mod_cast le_top)
@@ -121,8 +109,8 @@ theorem W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_
     ext y
     simp [v]
   refine W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_of_norm_le
-    (v := v) (C := C.toReal) (fun k => ?_) (ENNReal.toReal_pos (fun h => hφ0 ?_) (hφfin q))
-    fun i j hij => ?_
+    (v := v) (C := C.toReal) (fun k => ?_)
+    (ENNReal.toReal_pos (fun h => hφ0 (DFunLike.coe_injective ?_)) (hφfin q)) fun i j hij => ?_
   · -- The translated bump `v k` has `W^{1,p}` norm at most `C`.
     rw [← toReal_eNorm]
     exact ENNReal.toReal_mono hC (enorm_ofTestFunctionₗ_translateTestFunction_le (hmaps k) φ)

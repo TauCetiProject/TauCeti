@@ -28,7 +28,8 @@ continuous `𝕜`-linear functional `f` on `F` sends the test function `ψ • v
 identities reduce statements about `F`-valued test functions to statements about scalar-valued
 ones. Pointwise complex conjugation,
 postcomposition with `Complex.conjCLE`, is an involution on complex test functions. On an
-infinite-dimensional space every test function is zero (Riesz).
+infinite-dimensional space every test function is zero (Riesz), while on a finite-dimensional
+space every nonempty open set carries a nonzero test function.
 
 For an open partial homeomorphism `e : M → E`, such as a chart of a manifold, a test function `φ`
 on the target of `e` has a compact support `e⁻¹(supp φ)` in `M`, which bounds the support of every
@@ -51,6 +52,7 @@ function on `M` vanishing off the source of `e` and wherever `φ ∘ e` vanishes
   function vanishes on the nonempty set `Ω ∖ tsupport φ`.
 * `TestFunction.eq_zero_of_not_finiteDimensional`: on an infinite-dimensional space every test
   function is zero.
+* `TestFunction.exists_ne_zero`: a nonempty open set carries a nonzero test function.
 * `TestFunction.postcompCLM_postcompCLM`: postcomposing with `L₁` and then with `L₂` is
   postcomposing with `L₂ ∘L L₁`.
 * `TestFunction.postcompCLM_conj_postcompCLM_conj`: conjugating a complex test function twice
@@ -177,6 +179,21 @@ theorem eq_zero_of_not_finiteDimensional (φ : 𝓓^{n}(Ω, F)) (hE : ¬FiniteDi
     φ = 0 :=
   DFunLike.coe_injective <|
     (φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.continuous).resolve_right hE
+
+/-- **Nonzero test functions exist on a nonempty open set.** If `E` is finite-dimensional and `F`
+is nontrivial, then every nonempty open set `Ω` carries a nonzero `C^n` test function: a bump
+supported in `Ω` and equal to `1` at a point of `Ω` (`exists_contDiff_tsupport_subset`), times a
+nonzero vector of `F`. Finite dimension is necessary, by
+`TestFunction.eq_zero_of_not_finiteDimensional`. -/
+theorem exists_ne_zero [FiniteDimensional ℝ E] [Nontrivial F] (hΩ : (Ω : Set E).Nonempty) :
+    ∃ φ : 𝓓^{n}(Ω, F), φ ≠ 0 := by
+  obtain ⟨x, hx⟩ := hΩ
+  obtain ⟨f, hfΩ, hf, hfn, -, hfx⟩ :=
+    exists_contDiff_tsupport_subset (n := n) (Ω.isOpen.mem_nhds hx)
+  obtain ⟨v, hv⟩ := exists_ne (0 : F)
+  refine ⟨⟨fun y => f y • v, hfn.smul contDiff_const, hf.smul_right,
+    (tsupport_smul_subset_left _ _).trans hfΩ⟩, fun h => hv ?_⟩
+  simpa [hfx] using congrArg (fun φ : 𝓓^{n}(Ω, F) => φ x) h
 
 /-- Postcomposing a test function with `L₁` and then with `L₂` is postcomposing it with
 `L₂ ∘L L₁`. Unlike `SchwartzMap.postcompCLM_postcompCLM`, this is not a simp lemma: it would merge
