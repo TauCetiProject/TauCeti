@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # Specific limits for real sequences
@@ -13,9 +14,10 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 This module extends `Mathlib.Analysis.SpecificLimits.Basic` with asymptotic divergence for real
 sequences under eventual multiplicative step growth, with the comparison of two geometric
 sequences of different ratios, with the summability over `ℤ` of a geometric sequence cut off
-below, with the eventual bound `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for `θ < 1`, and with the eventual
-positivity at `+∞` of a power series whose coefficients are nonnegative from some index `m`
-onward and whose coefficient at `m` is positive.
+below, with the eventual bound `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for `θ < 1`, with the eventual positivity at `+∞`
+of a power series whose coefficients are nonnegative from some index `m` onward and whose
+coefficient at `m` is positive, and with rescaling a convergent sequence `(n : ℝ)⁻¹ • u n` along
+Euclidean division `n / m`.
 
 ## Main results
 
@@ -31,6 +33,10 @@ onward and whose coefficient at `m` is positive.
   `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for large natural `k`.
 * `TauCeti.eventually_pos_of_hasSum_mul_pow`: a real power series whose coefficients are
   nonnegative from some index `m` on, with a positive `m`-th coefficient, is eventually positive.
+* `TauCeti.tendsto_inv_smul_natDiv`: on a topological space `M` with a continuous
+  `MulActionWithZero ℝ M` action (given `[Zero M]`, `[MulActionWithZero ℝ M]`,
+  `[TopologicalSpace M]`, and `[ContinuousSMul ℝ M]`), if `(n : ℝ)⁻¹ • u n → c`, then
+  `(n : ℝ)⁻¹ • u (n / m) → (m : ℝ)⁻¹ • c` for every `m : ℕ`.
 -/
 
 public section
@@ -144,5 +150,31 @@ theorem eventually_pos_of_hasSum_mul_pow {c : ℕ → ℝ} {S : ℝ → ℝ} {m 
     refine lt_of_mul_lt_mul_right (hhead.trans_lt ?_) hy0.le
     nlinarith [pow_pos hy0 m]
   linarith [neg_abs_le (∑ k ∈ Finset.range m, c k * y ^ k)]
+
+/-- On a topological space `M` with a continuous `MulActionWithZero ℝ M` action (given `[Zero M]`,
+`[MulActionWithZero ℝ M]`, `[TopologicalSpace M]`, and `[ContinuousSMul ℝ M]`), if
+`(n : ℝ)⁻¹ • u n` converges to `c`, then the rescaled sequence `(n : ℝ)⁻¹ • u (n / m)` converges
+to `(m : ℝ)⁻¹ • c` for every natural number `m` (using `n / 0 = 0` in `ℕ` and `(0 : ℝ)⁻¹ = 0` in
+`ℝ` when `m = 0`). -/
+theorem tendsto_inv_smul_natDiv {M : Type*} [Zero M] [MulActionWithZero ℝ M]
+    [TopologicalSpace M] [ContinuousSMul ℝ M] {u : ℕ → M} {c : M} (m : ℕ)
+    (hu : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • u n) atTop (nhds c)) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • u (n / m)) atTop (nhds ((m : ℝ)⁻¹ • c)) := by
+  rcases eq_or_ne m 0 with rfl | hm0
+  · simpa only [Nat.div_zero, Nat.cast_zero, inv_zero, zero_smul] using
+      (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).zero_smul_const (u 0)
+  have hm : 0 < m := Nat.pos_of_ne_zero hm0
+  have hdiv : Tendsto (fun n : ℕ ↦ ((n / m : ℕ) : ℝ) / n) atTop (nhds (m : ℝ)⁻¹) := by
+    simpa only [Function.comp_def, inv_mul_eq_div, Nat.floor_div_eq_div] using
+      (tendsto_nat_floor_mul_div_atTop (a := (m : ℝ)⁻¹) (by positivity)).comp
+        tendsto_natCast_atTop_atTop
+  have hmain : Tendsto (fun n : ℕ ↦ (((n / m : ℕ) : ℝ) / n) • (((n / m : ℕ) : ℝ)⁻¹ • u (n / m)))
+      atTop (nhds ((m : ℝ)⁻¹ • c)) :=
+    hdiv.smul (hu.comp (Nat.tendsto_div_const_atTop hm0))
+  refine hmain.congr' ((eventually_ge_atTop m).mono fun n hn ↦ ?_)
+  have hq0 : ((n / m : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.div_pos hn hm).ne'
+  rw [smul_smul]
+  congr 1
+  field_simp
 
 end TauCeti
