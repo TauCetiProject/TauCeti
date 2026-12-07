@@ -77,7 +77,7 @@ theorem slutskyMatrix_apply (x : (ι → ℝ) → ℝ → ι → ℝ) (p : ι �
   (rfl)
 
 /-- Where the demand function is not differentiable, its Slutsky matrix is `0`. -/
-theorem slutskyMatrix_of_not_differentiableAt {x : (ι → ℝ) → ℝ → ι → ℝ} {p : ι → ℝ} {m : ℝ}
+theorem slutskyMatrix_zero_of_not_differentiableAt {x : (ι → ℝ) → ℝ → ι → ℝ} {p : ι → ℝ} {m : ℝ}
     (hd : ¬DifferentiableAt ℝ (Function.uncurry x) (p, m)) : slutskyMatrix x p m = 0 := by
   ext i j
   simp [slutskyMatrix_apply, fderiv_zero_of_not_differentiableAt hd]
