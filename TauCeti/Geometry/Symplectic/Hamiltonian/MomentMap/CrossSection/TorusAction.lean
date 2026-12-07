@@ -155,9 +155,8 @@ theorem continuousSMul_crossSection [TopologicalSpace M] [ContinuousSMul G M] :
     letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
     ContinuousSMul T {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator} :=
   letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
-  ⟨continuous_induced_rng.mpr <| ((continuous_subtypeVal.comp continuous_fst).smul
-    (continuous_subtypeVal.comp continuous_snd)).congr fun q ↦
-      (coe_smul_crossSection hD hB hsep ht hα hμ U hU q.1 q.2).symm⟩
+  (Topology.IsInducing.induced Subtype.val).continuousSMul (f := ((↑) : T → G))
+    continuous_subtypeVal fun {_ _} ↦ rfl
 
 /-- **The inclusion of a cross-section** `{x ∈ U | μ(x) ∈ 𝔪°}` into `M`, equivariant along the
 inclusion `T → G` for the action `TauCeti.IsRootPlaneDecomposition.crossSectionMulAction`. -/
