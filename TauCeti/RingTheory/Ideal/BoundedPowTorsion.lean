@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.Ideal.ArtinRees
 
-import Mathlib.Algebra.Module.Projective
 import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.Algebra.Module.Torsion.Finite
@@ -27,13 +26,16 @@ of `f` kills the whole `f`-power torsion of `N`: there is `c` such that `f ^ k �
 This property implies the Artin–Rees property of the principal ideal `(f)`
 (`TauCeti.HasBoundedPowTorsion.isArtinRees`): if `f ^ (n + e) • y` lies in a submodule `M` and
 `f ^ e` kills the `f`-power torsion of `N ⧸ M`, then already `f ^ e • y ∈ M`, so
-`f ^ (n + e) • y ∈ f ^ n • M`. Unlike the Artin–Rees property it is insensitive to bounded
-`f`-torsion, so it moves along a ring map `R → S` that is an isomorphism up to bounded
-`f`-torsion. If `algebraMap R S` is injective and a fixed power `f ^ c` carries `S` into the image
-of `R`, then `f` has bounded power torsion on `R` if and only if its image does on `S`
-(`TauCeti.hasBoundedPowTorsion_algebraMap_iff`). In one direction the `S`-span of finitely many
-generators is, up to `f ^ c`, their `R`-span; in the other, the kernel of `N → S ⊗[R] N` is killed
-by `f ^ c`, because the `R`-linear map `S → R`, `s ↦ f ^ c * s`, splits multiplication by `f ^ c`.
+`f ^ (n + e) • y ∈ f ^ n • M`. Bounded power torsion is visibly insensitive to bounded
+`f`-torsion, whereas it is not known here whether the Artin–Rees property is, so it moves
+along an injective ring map `R → S` whose cokernel is killed by a power of `f`. If
+`algebraMap R S` is injective and a fixed power `f ^ c` carries `S` into the image of `R`, then
+`f` has bounded power torsion on `R` if and only if its image does on `S`
+(`TauCeti.hasBoundedPowTorsion_algebraMap_iff`). In one direction the
+`S`-span of finitely many generators is, up to `f ^ c`, their `R`-span; in the other, the kernel
+of `N → S ⊗[R] N` is killed by `f ^ c` (`TauCeti.pow_smul_eq_zero_of_one_tmul_eq_zero`), because
+an `R`-linear map `S → R` lifting `s ↦ f ^ c • s`
+(`TauCeti.exists_linearMap_algebraMap_apply_eq_pow_smul`) splits multiplication by `f ^ c`.
 The property also passes to finite algebras (`TauCeti.HasBoundedPowTorsion.algebraMap_of_finite`),
 for instance to a finite product of copies of `R`.
 
@@ -41,8 +43,9 @@ It holds in every noetherian ring (`TauCeti.hasBoundedPowTorsion_of_isNoetherian
 every `f` in a valuation ring that is `f`-adically separated
 (`TauCeti.hasBoundedPowTorsion_of_valuationRing`), for instance for `p` in the valuation ring
 `O_C` of a complete algebraically closed extension `C` of `ℚ_p`, which is not noetherian. There
-every finitely generated module is the sum of its torsion submodule and a free module, so its
-torsion is finitely generated, hence killed by one nonzero element, which divides a power of `f`.
+the torsion submodule of a finitely generated module is finitely generated
+(`Submodule.finite_torsion_of_valuationRing`), hence killed by one nonzero element, which divides
+a power of `f`.
 
 This is the form in which the Artin–Rees property is transported along a bounded isogeny in
 Bhatt–Morrow–Scholze's proof that `W_r(O_C)` is coherent: the ghost map embeds `W_r(O_C)` into
@@ -64,6 +67,8 @@ finitely generated modules transfers without it is not addressed here.
   property of `(f)`.
 * `TauCeti.hasBoundedPowTorsion_algebraMap_iff`: bounded power torsion is invariant under an
   injective ring map whose cokernel is killed by a power of `f`.
+* `TauCeti.pow_smul_eq_zero_of_one_tmul_eq_zero`: for such a map, `f ^ c` kills the kernel of
+  `N → S ⊗[R] N`.
 * `TauCeti.HasBoundedPowTorsion.algebraMap_of_finite`: bounded power torsion passes to finite
   algebras.
 * `TauCeti.hasBoundedPowTorsion_of_isNoetherianRing`,
@@ -194,6 +199,31 @@ theorem HasBoundedPowTorsion.algebraMap_of_pow_smul_mem_range (hf : HasBoundedPo
     he y₀ k (Subtype.ext (by simp [y₀, smul_comm (f ^ k) (f ^ c) y, hy]))
   simpa [y₀, pow_add, mul_smul] using congrArg Subtype.val hy₀
 
+/-- If `algebraMap R S` is injective and `f ^ c` carries `S` into the image of `R`, then there is
+an `R`-linear map `σ : S → R` with `algebraMap R S (σ s) = f ^ c • s`: it sends `s` to the unique
+preimage of `f ^ c • s`. -/
+theorem exists_linearMap_algebraMap_apply_eq_pow_smul (hinj : Function.Injective (algebraMap R S))
+    (hc : ∀ s : S, f ^ c • s ∈ Set.range (algebraMap R S)) :
+    ∃ σ : S →ₗ[R] R, ∀ s : S, algebraMap R S (σ s) = f ^ c • s := by
+  choose σf hσf using hc
+  exact ⟨{ toFun := σf
+           map_add' a b := hinj <| by rw [map_add, hσf, hσf, hσf, smul_add]
+           map_smul' r s := hinj <| by
+             rw [RingHom.id_apply, smul_eq_mul, map_mul, hσf, hσf, smul_comm, Algebra.smul_def r] },
+    hσf⟩
+
+/-- If `algebraMap R S` is injective and `f ^ c` carries `S` into the image of `R`, then `f ^ c`
+kills the kernel of `N → S ⊗[R] N`, `y ↦ 1 ⊗ y`: composing it with `σ ⊗ N`, for `σ : S → R`
+lifting `s ↦ f ^ c • s`, gives multiplication by `f ^ c` on `N`. -/
+theorem pow_smul_eq_zero_of_one_tmul_eq_zero {N : Type*} [AddCommGroup N] [Module R N]
+    (hinj : Function.Injective (algebraMap R S))
+    (hc : ∀ s : S, f ^ c • s ∈ Set.range (algebraMap R S)) {y : N}
+    (hy : (1 : S) ⊗ₜ[R] y = 0) : f ^ c • y = 0 := by
+  obtain ⟨σ, hσf⟩ := exists_linearMap_algebraMap_apply_eq_pow_smul hinj hc
+  have hσ : σ 1 = f ^ c := hinj <| (hσf 1).trans <| by rw [Algebra.smul_def, mul_one, map_pow]
+  have h := congrArg (fun z ↦ TensorProduct.lid R N (σ.rTensor N z)) hy
+  simpa only [LinearMap.rTensor_tmul, hσ, TensorProduct.lid_tmul, map_zero] using h
+
 /-- **Bounded power torsion along a bounded isogeny, downwards.** If `algebraMap R S` is injective,
 `f ^ c` carries `S` into the image of `R`, and the image of `f` has bounded power torsion in `S`,
 then `f` has bounded power torsion in `R`. -/
@@ -201,29 +231,15 @@ theorem HasBoundedPowTorsion.of_algebraMap (hinj : Function.Injective (algebraMa
     (hc : ∀ s : S, f ^ c • s ∈ Set.range (algebraMap R S))
     (hf : HasBoundedPowTorsion (algebraMap R S f)) : HasBoundedPowTorsion f := by
   intro N _ _ _
-  -- The `R`-linear map `σ : S → R` sending `s` to the preimage of `f ^ c • s`; it exists since
-  -- `f ^ c • S` lies in the image of `R`, and is well defined since `R → S` is injective.
-  let σf : S → R := fun s ↦ (Set.mem_range.mp (hc s)).choose
-  have hσf (s : S) : algebraMap R S (σf s) = f ^ c • s := (Set.mem_range.mp (hc s)).choose_spec
-  let σ : S →ₗ[R] R :=
-    { toFun := σf
-      map_add' a b := hinj <| by rw [map_add, hσf, hσf, hσf, smul_add]
-      map_smul' r s := hinj <| by
-        rw [RingHom.id_apply, smul_eq_mul, map_mul, hσf, hσf, smul_comm, Algebra.smul_def r] }
-  have hσ : σ 1 = f ^ c := hinj <| (hσf 1).trans <| by rw [Algebra.smul_def, mul_one, map_pow]
-  -- The composite `N → S ⊗[R] N → R ⊗[R] N ≅ N` is multiplication by `f ^ c`.
-  have hcomp (y : N) : TensorProduct.lid R N (σ.rTensor N (1 ⊗ₜ y)) = f ^ c • y := by
-    rw [LinearMap.rTensor_tmul, hσ, TensorProduct.lid_tmul]
   obtain ⟨e, he⟩ := hf.exists_pow_smul_eq_zero (S ⊗[R] N)
   refine ⟨c + e, fun y k hy ↦ ?_⟩
   have hk : algebraMap R S f ^ k • ((1 : S) ⊗ₜ[R] y) = 0 := by
     rw [← map_pow, algebraMap_smul, smul_tmul', smul_tmul, hy, tmul_zero]
-  have h0 : f ^ e • ((1 : S) ⊗ₜ[R] y) = 0 := by
-    rw [← algebraMap_smul S (f ^ e), map_pow]
+  have h0 : (1 : S) ⊗ₜ[R] (f ^ e • y) = 0 := by
+    rw [← smul_tmul, ← algebraMap_smul S (f ^ e), map_pow, ← smul_tmul']
     exact he _ k hk
-  have h := congrArg (fun z ↦ TensorProduct.lid R N (σ.rTensor N z)) h0
-  simp only [map_smul, hcomp, map_zero] at h
-  rw [pow_add, mul_smul, smul_comm, h]
+  rw [pow_add, mul_smul]
+  exact pow_smul_eq_zero_of_one_tmul_eq_zero hinj hc h0
 
 /-- **Bounded power torsion is invariant under a bounded isogeny.** If `algebraMap R S` is
 injective and `f ^ c` carries `S` into the image of `R`, then the image of `f` has bounded power
@@ -247,15 +263,7 @@ algebraically closed extension `C` of `ℚ_p`, which is not noetherian. -/
 theorem hasBoundedPowTorsion_of_valuationRing (f : R) [IsHausdorff (span {f}) R] :
     HasBoundedPowTorsion f := by
   intro N _ _ _
-  -- The torsion submodule `T` is a direct summand, since `N ⧸ T` is torsion-free, hence free.
   let T := Submodule.torsion R N
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property T.mkQ LinearMap.id T.mkQ_surjective
-  let q : N →ₗ[R] T := (LinearMap.id - s ∘ₗ T.mkQ).codRestrict T fun y ↦ by
-    rw [← Submodule.Quotient.mk_eq_zero]
-    simpa [sub_eq_zero] using (LinearMap.congr_fun hs (T.mkQ y)).symm
-  have hq : Function.Surjective q := fun t ↦ ⟨t, Subtype.ext <| by
-    simp [q, (Submodule.Quotient.mk_eq_zero T).mpr t.property]⟩
-  have : Module.Finite R T := .of_surjective q hq
   -- A finitely generated torsion module is killed by a nonzero `a`, and `a ∣ f ^ n`.
   obtain ⟨a, ha, haT⟩ :=
     Module.IsTorsion'.exists_isTorsionBy_of_finite (Submodule.torsion_isTorsion (R := R) (M := N))
