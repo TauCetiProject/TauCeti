@@ -26,8 +26,9 @@ On a linearly ordered domain, a compactly supported continuous function is domin
 constant multiple of the indicator of a closed interval.
 
 A real linear functional on `C_c(X, F)` bounded above by `C` on functions of norm at most one
-supported in a set `K` satisfies `|L f| ≤ C * c` on every function `f` supported in `K` with
-pointwise norm at most `c` (`CompactlySupportedContinuousMap.abs_le_mul_of_forall_le`).
+supported in a set `K` satisfies `|L f| ≤ C * c` for every nonnegative `c` and every function `f`
+supported in `K` with pointwise norm at most `c`
+(`CompactlySupportedContinuousMap.abs_le_mul_of_forall_le`).
 
 A compactly supported continuous function on `X` extends by zero along an open embedding
 `e : X → Y` into an `R₁` space to a compactly supported continuous function on `Y`
@@ -120,8 +121,8 @@ theorem exists_enorm_le_indicator (f : C_c(X, E)) :
 end Order
 
 /-- A one-sided bound of a real linear functional `L` by `C` on functions of norm at most one
-supported in `K` bounds `|L f|` by `C * c` whenever `f` is supported in `K` and has pointwise
-norm at most `c`. -/
+supported in `K` bounds `|L f|` by `C * c` whenever `0 ≤ c` and `f` is supported in `K` with
+pointwise norm at most `c`. -/
 theorem abs_le_mul_of_forall_le {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
     {L : C_c(X, F) →ₗ[ℝ] ℝ} {K : Set X} {C : ℝ}
     (hK : ∀ f : C_c(X, F), tsupport f ⊆ K → (∀ x, ‖f x‖ ≤ 1) → L f ≤ C)
