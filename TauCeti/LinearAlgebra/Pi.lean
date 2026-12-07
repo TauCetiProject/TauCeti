@@ -85,6 +85,8 @@ weights.
   inclusion `s ⊆ t` is a linear equivalence whenever all omitted factors are subsingletons.
 * `LinearEquiv.conj_lsmul_eq_piMap`: conjugating by an `A`-linear equivalence onto a product
   turns the action of `a : A` into the coordinatewise action of `a` on the factors.
+* `Algebra.lmul_pi`: multiplication by `x` on a product of algebras is the coordinatewise map
+  `LinearMap.piMap` of multiplication by the coordinates of `x`.
 * `LinearMap.compLeft_single`: applying a linear map coordinatewise to the one-point family
   `Pi.single i x` gives the one-point family `Pi.single i (f x)`.
 * `LinearMap.map_single_one_one_eq_sub`: a linear map on `Fin 2 → K` takes `Pi.single 1 1` to
@@ -588,6 +590,14 @@ public theorem conj_lsmul_eq_piMap {R A M : Type*} [CommSemiring R] [Semiring A]
   simp [LinearEquiv.conj_apply]
 
 end LinearEquiv
+
+/-- Multiplication by `x` on a product of algebras acts coordinatewise: it is
+`LinearMap.piMap` of multiplication by the coordinates of `x`. -/
+public theorem Algebra.lmul_pi {R ι : Type*} [CommSemiring R] {A : ι → Type*}
+    [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] (x : ∀ i, A i) :
+    lmul R (∀ i, A i) x = LinearMap.piMap fun i ↦ lmul R (A i) (x i) := by
+  ext
+  simp
 
 namespace LinearMap
 
