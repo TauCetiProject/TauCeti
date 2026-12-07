@@ -23,11 +23,12 @@ singles out two submodules of it:
   ones (`TauCeti.locallyConstantAddHom_le_continuousAddHom`).
 
 For `A = Additive Kˣ` and `M = E`, with `K` and `E` finite extensions of `ℚ_p`, these are the
-spaces `Hom(Kˣ, E)` of locally `ℚ_p`-analytic additive characters of `Kˣ` and their smooth
-subspace `Hom_sm(Kˣ, E)`; for the diagonal torus `A = Additive (Fin n → Kˣ)` they are the spaces
-`Hom(T(K), E)` and `Hom_sm(T(K), E)` (Ding, §2.1). An additive homomorphism out of a topological
-group is locally constant exactly when its kernel is open
-(`AddMonoidHom.isOpen_ker_iff_eventually_eq_zero` and
+spaces of continuous additive characters of `Kˣ` and of smooth ones, and for the diagonal torus
+`A = Additive (Fin n → Kˣ)` those of `T(K)`. Ding (§2.1) writes `Hom(Kˣ, E)` and `Hom(T(K), E)`
+for the locally `ℚ_p`-analytic characters; that these agree with the continuous ones is a known
+fact that the library does not prove. Their smooth subspaces are `Hom_sm(Kˣ, E)` and
+`Hom_sm(T(K), E)`. An additive homomorphism out of a topological group is locally constant
+exactly when its kernel is open (`AddMonoidHom.isOpen_ker_iff_eventually_eq_zero` and
 `AddMonoidHom.isLocallyConstant_of_isOpen_ker`).
 
 ## References

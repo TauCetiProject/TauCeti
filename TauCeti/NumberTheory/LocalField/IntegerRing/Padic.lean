@@ -20,8 +20,10 @@ For a finite compatible extension `K/ℚ_[p]`, any nonzero ideal of `𝒪[K]` is
 subspace topology on the ideal and the product topology on the coordinates. These coordinates
 identify the additive lattices that occur as logarithms of deep units.
 
-The scalar structure is a named definition: it transports the existing action of
-`𝒪[ℚ_[p]]` through `Padic.integerRingEquiv`, without adding global module instances.
+Scalar multiplication by `ℚ_[p]` on `K` is continuous
+(`TauCeti.FinitePadicExtension.continuousSMul`). The `ℤ_[p]`-scalar structure on an ideal is a
+named definition: it transports the existing action of `𝒪[ℚ_[p]]` through
+`Padic.integerRingEquiv`, without adding global module instances.
 
 ## References
 
@@ -37,6 +39,11 @@ namespace TauCeti
 
 variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p]
+
+/-- Scalar multiplication by `ℚ_[p]` on a finite extension `K` is continuous, since the algebra
+map is. -/
+instance FinitePadicExtension.continuousSMul : ContinuousSMul ℚ_[p] K :=
+  continuousSMul_of_algebraMap ℚ_[p] K (continuous_algebraMap_of_valuativeExtension ℚ_[p] K)
 
 /-- The `ℤ_[p]`-module structure on an ideal of `𝒪[K]`, obtained from its
 `𝒪[ℚ_[p]]`-module structure via the canonical identification of these scalar rings. -/

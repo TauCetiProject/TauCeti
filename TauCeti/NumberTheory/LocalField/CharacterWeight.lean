@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.LocalField.DeepUnits.Coordinates
 public import TauCeti.NumberTheory.Padics.NormUnitPartCharacter
 public import TauCeti.RingTheory.AlgebraicCharacter
 import Mathlib.FieldTheory.Fixed
-import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -142,21 +141,12 @@ private theorem exists_mapsTo_unitFiltration (hδ : Continuous δ) (j : ℕ) :
     ((Nat.lt_succ_self _).trans_le (le_max_right _ _)),
     fun u hu ↦ hi (unitFiltration_antitone (le_max_left _ _) hu)⟩
 
-omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-  [FinitePadicExtension K p] in
-variable (p E) in
-/-- The depth `e_E + 1` lies beyond the convergence threshold of the exponential of `E`, so the
-logarithm is an injective homomorphism on `U(E, e_E + 1)`. -/
-private theorem absoluteRamificationIndex_lt_sub_one_mul_succ :
-    absoluteRamificationIndex E p < (p - 1) * (absoluteRamificationIndex E p + 1) :=
-  absoluteRamificationIndex_lt_sub_one_mul_of_lt (Nat.lt_succ_self _)
-
 /-- **Existence of the logarithmic derivative.** Every continuous character `δ : Kˣ → Eˣ` has a
 logarithmic derivative. -/
 theorem exists_hasLogDeriv (hδ : Continuous δ) : ∃ L : K →ₗ[ℚ_[p]] E, δ.HasLogDeriv L := by
   set j := absoluteRamificationIndex E p + 1
   have hj : absoluteRamificationIndex E p < (p - 1) * j :=
-    absoluteRamificationIndex_lt_sub_one_mul_succ p E
+    absoluteRamificationIndex_lt_sub_one_mul_succ E p
   obtain ⟨i, hi, hδi⟩ := exists_mapsTo_unitFiltration (p := p) hδ j
   let := deepUnitPadicIntModule K p hi
   let := deepUnitPadicIntModule E p hj
@@ -226,7 +216,7 @@ theorem HasLogDeriv.mul (h : δ.HasLogDeriv L) (h' : δ'.HasLogDeriv L') :
     eventually_mem_unitFiltration h'.continuous (absoluteRamificationIndex E p + 1)]
     with u hu hu' hδu hδu'
   rw [mul_apply, Units.val_mul, log_mul_of_mem_unitFiltration
-    (absoluteRamificationIndex_lt_sub_one_mul_succ p E) hδu hδu', hu, hu', LinearMap.add_apply]
+    (absoluteRamificationIndex_lt_sub_one_mul_succ E p) hδu hδu', hu, hu', LinearMap.add_apply]
 
 /-- **Logarithmic derivatives negate under inverses.** -/
 theorem HasLogDeriv.inv (h : δ.HasLogDeriv L) : δ⁻¹.HasLogDeriv (-L) := by
@@ -234,7 +224,7 @@ theorem HasLogDeriv.inv (h : δ.HasLogDeriv L) : δ⁻¹.HasLogDeriv (-L) := by
   filter_upwards [h.eventually_log_eq,
     eventually_mem_unitFiltration h.continuous (absoluteRamificationIndex E p + 1)] with u hu hδu
   rw [inv_apply, LinearMap.neg_apply, log_inv_of_mem_unitFiltration
-    (absoluteRamificationIndex_lt_sub_one_mul_succ p E) hδu, hu]
+    (absoluteRamificationIndex_lt_sub_one_mul_succ E p) hδu, hu]
 
 /-- Logarithmic derivatives of integer powers are integer multiples. -/
 theorem HasLogDeriv.zpow (h : δ.HasLogDeriv L) (n : ℤ) : (δ ^ n).HasLogDeriv (n • L) := by
@@ -305,7 +295,7 @@ theorem logDeriv_eq_zero_iff (hδ : Continuous δ) :
     eventually_mem_unitFiltration hδ (absoluteRamificationIndex E p + 1)] with u hu hδu
   rw [h, LinearMap.zero_apply] at hu
   -- The logarithm is injective on deep units, so `log δ(u) = 0 = log 1` forces `δ(u) = 1`.
-  have hu1 := log_unitFiltration_injective (absoluteRamificationIndex_lt_sub_one_mul_succ p E)
+  have hu1 := log_unitFiltration_injective (absoluteRamificationIndex_lt_sub_one_mul_succ E p)
     (a₁ := ⟨δ u, hδu⟩) (a₂ := 1) (by simpa [log_one])
   simpa [Subtype.ext_iff] using hu1
 

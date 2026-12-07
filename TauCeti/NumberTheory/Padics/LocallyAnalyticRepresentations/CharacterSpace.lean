@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Pi.BlockTuple
 public import TauCeti.LinearAlgebra.Pi.FunLeft
 public import TauCeti.NumberTheory.LocalField.AdditiveCharacter
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Dimensions of the Levi-block character spaces of the diagonal torus
@@ -60,8 +61,8 @@ theorem finrank_range_const_continuousAddHom_units {n : ℕ} (hn : 0 < n) :
     finrank E (LinearMap.range
       (LinearMap.const : continuousAddHom (Additive Kˣ) E E →ₗ[E] Fin n → _)) =
       1 + finrank ℚ_[p] K := by
-  rw [LinearMap.finrank_range_of_inj fun a b h ↦ congr_fun h ⟨0, hn⟩,
-    finrank_continuousAddHom_units p K E]
+  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  rw [LinearMap.finrank_range_const, finrank_continuousAddHom_units p K E]
 
 /-- For a block map `b : ι → κ` onto the blocks of a Levi subgroup, the tuples of continuous
 characters that are smooth up to tuples constant on each block form a space of dimension

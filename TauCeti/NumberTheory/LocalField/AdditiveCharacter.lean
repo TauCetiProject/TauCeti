@@ -51,10 +51,12 @@ exact sequence
 0 → Hom_sm(Kˣ, E) → Hom(Kˣ, E) → Hom_{ℚ_p}(K, E) → 0
 ```
 
-gives `dim_E Hom(Kˣ, E) = 1 + d` (`TauCeti.finrank_continuousAddHom_units`). The
-characterization of `addLogDeriv` also shows that every continuous additive character is locally
-`ℚ_p`-analytic. This is the character space through which Ding parametrizes the first-order
-deformations of a rank-one `(φ, Γ)`-module and the additive characters of a split torus.
+gives `dim_E Hom(Kˣ, E) = 1 + d` (`TauCeti.finrank_continuousAddHom_units`). The identity
+`ψ(u) = addLogDeriv ψ (log u)` near `1` is what makes a continuous character locally
+`ℚ_p`-analytic, so that this space is Ding's `Hom(Kˣ, E)` of locally analytic characters; the
+analyticity itself is not formalized here. This is the character space through which Ding
+parametrizes the first-order deformations of a rank-one `(φ, Γ)`-module and the additive
+characters of a split torus.
 
 ## Main definitions
 
@@ -149,8 +151,9 @@ variable [CharZero E]
 
 /-- A smooth character vanishes on the compact group `U(K,0)`: its values there form a finite
 additive subgroup of `E`, which is trivial in characteristic zero. -/
-theorem apply_eq_zero_of_mem_locallyConstantAddHom {ψ : Additive Kˣ →+ E}
-    (hψ : ψ ∈ locallyConstantAddHom (Additive Kˣ) E E) {u : Kˣ} (hu : u ∈ unitFiltration K 0) :
+theorem apply_eq_zero_of_mem_locallyConstantAddHom_units_of_mem_unitFiltration_zero
+    {ψ : Additive Kˣ →+ E} (hψ : ψ ∈ locallyConstantAddHom (Additive Kˣ) E E) {u : Kˣ}
+    (hu : u ∈ unitFiltration K 0) :
     ψ (Additive.ofMul u) = 0 := by
   let φ : Additive (unitFiltration K 0) →+ E :=
     ψ.comp (MonoidHom.toAdditive (unitFiltration K 0).subtype)
@@ -166,7 +169,8 @@ theorem apply_eq_zero_of_mem_locallyConstantAddHom {ψ : Additive Kˣ →+ E}
 theorem mem_locallyConstantAddHom_units_iff {ψ : Additive Kˣ →+ E} :
     ψ ∈ locallyConstantAddHom (Additive Kˣ) E E ↔
       ∀ u ∈ unitFiltration K 0, ψ (Additive.ofMul u) = 0 := by
-  refine ⟨fun hψ _ ↦ apply_eq_zero_of_mem_locallyConstantAddHom hψ, fun hψ ↦ ?_⟩
+  refine ⟨fun hψ _ ↦
+    apply_eq_zero_of_mem_locallyConstantAddHom_units_of_mem_unitFiltration_zero hψ, fun hψ ↦ ?_⟩
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer K
   rw [eq_smul_valuationAddHom hψ hϖ]
   exact Submodule.smul_mem _ _ (valuationAddHom_mem_locallyConstantAddHom K E)
@@ -207,7 +211,7 @@ theorem exists_forall_unitFiltration_apply_eq {ψ : Additive Kˣ →+ E} (hψ : 
       ψ (Additive.ofMul u) = L (log (u : K)) := by
   set i := absoluteRamificationIndex K p + 1
   have hi : absoluteRamificationIndex K p < (p - 1) * i :=
-    absoluteRamificationIndex_lt_sub_one_mul_of_lt (Nat.lt_succ_self _)
+    absoluteRamificationIndex_lt_sub_one_mul_succ K p
   let φ : Additive (unitFiltration K i) →+ E :=
     ψ.comp (MonoidHom.toAdditive (unitFiltration K i).subtype)
   have hφ : Continuous φ := hψ.comp continuous_subtypeVal
@@ -215,7 +219,7 @@ theorem exists_forall_unitFiltration_apply_eq {ψ : Additive Kˣ →+ E} (hψ : 
   let := deepUnitPadicIntModule K p hi
   have := continuousSMul_deepUnitPadicInt hi
   let : Module ℤ_[p] E := Module.compHom E (algebraMap ℤ_[p] ℚ_[p])
-  have : IsScalarTower ℤ_[p] ℚ_[p] E := ⟨fun c a x ↦ mul_smul (c : ℚ_[p]) a x⟩
+  have : IsScalarTower ℤ_[p] ℚ_[p] E := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
   obtain ⟨L, hL⟩ := exists_linearMap_comp_deepLog hi φ (map_padicInt_smul φ hφ)
   refine ⟨L, i, fun u hu ↦ ?_⟩
   simpa [φ] using (hL (Additive.ofMul ⟨u, hu⟩)).symm
@@ -315,22 +319,14 @@ theorem addLogDeriv_surjective : Function.Surjective (addLogDeriv p K E) := by
   have : CharZero E := charZero_of_injective_algebraMap (algebraMap ℚ_[p] E).injective
   set i := absoluteRamificationIndex K p + 1
   have hi : absoluteRamificationIndex K p < (p - 1) * i :=
-    absoluteRamificationIndex_lt_sub_one_mul_of_lt (Nat.lt_succ_self _)
+    absoluteRamificationIndex_lt_sub_one_mul_succ K p
   let f : Additive (unitFiltration K i) →+ E := L.toAddMonoidHom.comp (deepLog hi)
   let ι : Additive (unitFiltration K i) →+ Additive Kˣ :=
     MonoidHom.toAdditive (unitFiltration K i).subtype
   have hι : Function.Injective ι := Subtype.val_injective
-  let : DivisibleBy E ℤ :=
-    { div a n := (n : E)⁻¹ * a
-      div_zero a := by simp
-      div_cancel {n} a hn := by
-        rw [zsmul_eq_mul, ← mul_assoc, mul_inv_cancel₀ (Int.cast_ne_zero.2 hn), one_mul] }
   obtain ⟨g, hg⟩ := (Module.Baer.of_divisible E).extension_property_addMonoidHom ι hι f
   have hgf (u : Additive (unitFiltration K i)) : g (ι u) = f u := DFunLike.congr_fun hg u
   -- `g` agrees with the continuous map `f` on the open subgroup `U(K,i)`.
-  have : ContinuousSMul ℚ_[p] K :=
-    ⟨(((continuous_algebraMap_of_valuativeExtension ℚ_[p] K).comp continuous_fst).mul
-      continuous_snd).congr fun x ↦ (Algebra.smul_def x.1 x.2).symm⟩
   have hf : Continuous f := L.continuous_of_finiteDimensional.comp (continuous_deepLog hi)
   have hιo : IsOpenEmbedding ι := (isOpen_unitFiltration i).isOpenEmbedding_subtypeVal
   have hg0 : ContinuousAt g 0 := by
@@ -345,12 +341,15 @@ variable (p K E) in
 theorem rank_continuousAddHom_units :
     Module.rank E (continuousAddHom (Additive Kˣ) E E) = 1 + finrank ℚ_[p] K := by
   have : CharZero E := charZero_of_injective_algebraMap (algebraMap ℚ_[p] E).injective
+  have : Module.Finite E (locallyConstantAddHom (Additive Kˣ) E E) :=
+    Module.finite_of_finrank_eq_succ (finrank_locallyConstantAddHom_units K E)
+  -- The kernel is the smooth line and the image is all of `Hom_{ℚ_p}(K, E)`.
   have h := rank_quotient_add_rank_of_divisionRing (LinearMap.ker (addLogDeriv p K E))
   rw [((addLogDeriv p K E).quotKerEquivOfSurjective (addLogDeriv_surjective K E)).rank_eq,
     Module.rank_linearMap_self, ker_addLogDeriv,
     (Submodule.comapSubtypeEquivOfLe (locallyConstantAddHom_le_continuousAddHom _ _ _)).rank_eq,
-    locallyConstantAddHom_units_eq_span, ← Module.finrank_eq_rank ℚ_[p] K,
-    ← Module.finrank_eq_rank E, finrank_span_singleton (valuationAddHom_ne_zero K E)] at h
+    ← Module.finrank_eq_rank ℚ_[p] K, ← Module.finrank_eq_rank E,
+    finrank_locallyConstantAddHom_units] at h
   rw [← h, Cardinal.lift_natCast, Nat.cast_one, add_comm]
 
 variable (p K E) in
