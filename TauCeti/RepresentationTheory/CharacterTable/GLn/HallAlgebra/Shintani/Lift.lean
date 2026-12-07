@@ -324,7 +324,7 @@ theorem DescendsTo.indClassFun_parabolic [Finite k₀] {ι : Type*} [Fintype ι]
   classical
   intro σ hσ s γ hs hγ
   obtain ⟨ρ, hρ, hρ_adj⟩ :=
-    exists_isTwistedRoot_glMapMulAut (n := n) σ (MulAction.orderOf_toPermHom _ k' σ)
+    exists_isTwistedRoot_glMapMulAut (n := n) σ (MulAction.orderOf_toPerm _ k' σ)
   have hσ' : Set.range (algebraMap k₀ k') = Function.fixedPoints (σ • ·) := by
     simpa only [AlgEquiv.smul_def] using hσ
   let e : GL n k₀ ≃* fixedSubgroup (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom :=

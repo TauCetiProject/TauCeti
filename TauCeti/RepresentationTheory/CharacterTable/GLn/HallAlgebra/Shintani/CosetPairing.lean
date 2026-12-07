@@ -76,7 +76,7 @@ theorem card_aut_mul_expect_conj_mul_eq {k k' n : Type*} [Field k] [Field k'] [A
   have hf : Function.Injective f := GeneralLinearGroup.map_injective (algebraMap k k').injective
   let eH : GL n k ≃* f.range := MonoidHom.ofInjective hf
   have hroot (σ : k' ≃ₐ[k] k') := exists_isTwistedRoot_glMapMulAut (n := n) (L := k')
-    (G := k' ≃ₐ[k] k') σ (MulAction.orderOf_toPermHom _ _ σ)
+    (G := k' ≃ₐ[k] k') σ (by simp)
   have hmain := SemidirectProduct.card_mul_inv_card_mul_sum_star_mul_eq_add_sub_one_mul
     (φ := glMapMulAut n k' (k' ≃ₐ[k] k')) (K := ℂ)
     (Nat.cast_ne_zero.mpr Fintype.card_ne_zero) (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)

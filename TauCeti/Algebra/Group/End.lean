@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.End
+public import Mathlib.Algebra.Group.IsApply
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.Group.AddChar
@@ -49,8 +50,6 @@ of the family.
 ## Main results
 
 * `MulAut.toPerm_apply`: the permutation underlying an automorphism applies as the automorphism.
-* `MulAut.pow_apply_eq_iterate`: the `n`-th power of a multiplicative automorphism applies by
-  `n`-fold iteration.
 * `MonoidHom.iterate_mulAut_orderOf_apply`: iterating the automorphism `φ g` for `orderOf g` steps
   is the identity.
 * `MulAut.mul_conj_mul_inv`: `φ * conj g * φ⁻¹ = conj (φ g)`.
@@ -96,13 +95,11 @@ namespace MulAut
 @[simp]
 theorem toPerm_apply {M : Type*} [Mul M] (f : MulAut M) (x : M) : toPerm M f x = f x := rfl
 
-/-- The `n`-th power of a multiplicative automorphism applies by `n`-fold iteration. -/
-@[to_additive /-- The `n`-th power of an additive automorphism applies by `n`-fold iteration. -/]
-theorem pow_apply_eq_iterate {M : Type*} [Mul M] (f : MulAut M) (n : ℕ) (x : M) :
-    (f ^ n) x = f^[n] x := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ', mul_apply, ih, Function.iterate_succ_apply']
+instance {M : Type*} [Mul M] : IsOneApplyEqSelf (MulAut M) where
+  one_apply_eq_self _ := rfl
+
+instance {M : Type*} [Mul M] : IsMulApplyEqComp (MulAut M) where
+  mul_apply_eq_comp := mul_apply M
 
 /-- Iterating the automorphism `φ g` for `orderOf g` steps is the identity. -/
 @[simp]

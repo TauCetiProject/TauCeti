@@ -33,6 +33,11 @@ semidirect product `GL_n(k') ⋊ Aut_k(k')`, it is realized by the `orderOf σ`-
   `(inl δ * inr σ) ^ orderOf σ = inl (σ.shintaniNorm δ)` in `GL_n(k') ⋊ Aut_k(k')`.
 * `AlgEquiv.shintaniNorm_twisted_conj`: covariance of `σ.shintaniNorm` under `σ`-twisted
   conjugation.
+
+## References
+
+* T. Shintani, *Two remarks on irreducible characters of finite general linear groups*,
+  J. Math. Soc. Japan **28** (1976), 396–414.
 -/
 
 public section

@@ -254,7 +254,7 @@ theorem exists_conj_pow_orderOf_eq_map {k k' k₀ n : Type*} [Field k] [Field k'
         s₀.right = σ ∧ s₀ ^ orderOf σ = SemidirectProduct.inl (γ.map (algebraMap k₀ k')) ∧
         IsConj (γ.map (algebraMap k₀ k')) (σ.shintaniNorm δ) := by
   obtain ⟨ρ, hρ, -⟩ :=
-    exists_isTwistedRoot_glMapMulAut (n := n) (L := k') σ (MulAction.orderOf_toPermHom _ k' σ)
+    exists_isTwistedRoot_glMapMulAut (n := n) (L := k') σ (by simp)
   obtain ⟨g, γ₀, hg⟩ := hρ.exists_inl_mul_mul_inv_eq
     (SemidirectProduct.inl δ * SemidirectProduct.inr σ) (by simp)
   let e := fixedSubgroupGlMapMulAutEquiv (n := n) (L := k') (G := k' ≃ₐ[k] k') (by simpa using hσ)

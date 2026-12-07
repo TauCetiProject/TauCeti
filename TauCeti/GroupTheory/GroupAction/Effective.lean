@@ -18,7 +18,7 @@ kernel of the action is also its ineffective germ kernel. For arbitrary actions,
 need not imply effectiveness of every local germ.
 
 The quotient action uses Mathlib's `QuotientGroup.kerLift` and `MulAction.compHom`. We also record
-`MulAction.orderOf_toPermHom` (for a faithful action, an element has the same order as its induced
+`MulAction.orderOf_toPerm` (for a faithful action, an element has the same order as its induced
 permutation) and `FaithfulSMul.eq_of_smul_eq_smul_of_injective`, showing that two maps into a
 faithfully acting type that are compatible with the same injective map are equal.
 
@@ -57,8 +57,9 @@ theorem _root_.MulAction.ker_toPermHom_eq_bot [FaithfulSMul G X] : (toPermHom G 
   (MonoidHom.ker_eq_bot_iff _).mpr toPerm_injective
 
 /-- For a faithful group action, every element has the same order as its induced permutation. -/
-theorem _root_.MulAction.orderOf_toPermHom [FaithfulSMul G X] (g : G) :
-    orderOf (toPermHom G X g) = orderOf g :=
+@[simp]
+theorem _root_.MulAction.orderOf_toPerm [FaithfulSMul G X] (g : G) :
+    orderOf (toPerm (α := G) (β := X) g) = orderOf g :=
   orderOf_injective (toPermHom G X) toPerm_injective g
 
 /-- Two maps `φ ψ : Γ' → Γ` into a type acting faithfully on `Ω` that are both compatible with
