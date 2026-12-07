@@ -9,6 +9,9 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 import TauCeti.Analysis.Calculus.FDeriv.Integral
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Distribution.SchwartzKernel.Operations
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Distribution.TestFunction.Prod
 import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Algebra.Support
@@ -42,13 +45,16 @@ weak derivatives are transported along linear equivalences
 ## Main results
 
 * `TauCeti.HasWeakFDerivOn.comp_fst`: the weak chain rule for `u ∘ Prod.fst` on `V × E₂`.
+* `TauCeti.HasWeakLineDerivOn.integral_smul_prod_left`: averaging over the second factor against
+  a smooth compactly supported weight commutes with weak derivatives in the first factor, which
+  recovers weak derivatives of `u` from those of `(x₁, x₂) ↦ β x₂ • u x₁`.
 * `TauCeti.HasWeakFDerivOn.comp_surjective`: the weak chain rule for `u ∘ A` on `A⁻¹ V`.
 -/
 
 public section
 
 open MeasureTheory Set TopologicalSpace Filter
-open scoped Topology
+open scoped Topology Distributions ContDiff
 
 namespace TauCeti
 
@@ -130,6 +136,42 @@ theorem HasWeakFDerivOn.comp_fst {V : Opens E₁} {u : E₁ → F} {U : E₁ →
   rw [(hφd (x₁, x₂)).hasFDerivAt_slice_fst.differentiableAt.lineDeriv_eq_fderiv,
     (hφd (x₁, x₂)).hasFDerivAt_slice_fst.fderiv]
   simp
+
+omit [μ₂.IsAddHaarMeasure] in
+/-- **Averaging a weak derivative over the second factor.** If `w` has weak derivative `g` on
+`V × E₂` in a direction `(v, 0)` of the first factor, then for every smooth compactly supported
+weight `χ` on `E₂`, the average `x ↦ ∫ y, χ y • w (x, y)` has weak derivative
+`x ↦ ∫ y, χ y • g (x, y)` on `V` in the direction `v`. For `w (x, y) = β y • u x` with
+`∫ χ β = 1` this recovers a weak derivative of `u` from one of `w`, a converse of
+`TauCeti.HasWeakFDerivOn.comp_fst`. -/
+theorem HasWeakLineDerivOn.integral_smul_prod_left [SFinite μ₂] {V : Opens E₁}
+    {w g : E₁ × E₂ → F} {v : E₁}
+    (h : HasWeakLineDerivOn (μ₁.prod μ₂) (Opens.comap (ContinuousMap.fst : C(E₁ × E₂, E₁)) V)
+      w g (v, 0))
+    {χ : E₂ → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) :
+    HasWeakLineDerivOn μ₁ V (fun x => ∫ y, χ y • w (x, y) ∂μ₂)
+      (fun x => ∫ y, χ y • g (x, y) ∂μ₂) v := by
+  let χ' : 𝓓((⊤ : Opens E₂), ℝ) := ⟨χ, hχ, hχc, subset_univ _⟩
+  have hχ' : (χ' : E₂ → ℝ) = χ := rfl
+  have hV : (V : Set E₁) ×ˢ ((⊤ : Opens E₂) : Set E₂) ⊆
+      Opens.comap (ContinuousMap.fst : C(E₁ × E₂, E₁)) V := fun z hz => hz.1
+  refine hasWeakLineDerivOn_iff_testFunction.2 ⟨h.completeSpace,
+    Distribution.locallyIntegrableOn_integral_smul hV h.locallyIntegrableOn χ',
+    Distribution.locallyIntegrableOn_integral_smul hV h.locallyIntegrableOn_deriv χ', fun φ => ?_⟩
+  -- Test the weak derivative of `w` against the tensor product `(x, y) ↦ χ y * φ x`, whose
+  -- derivative in the direction `(v, 0)` only differentiates `φ`.
+  set Ψ := TestFunction.prodSMulCLM χ' hV φ
+  have hline (z : E₁ × E₂) : lineDeriv ℝ (Ψ : E₁ × E₂ → ℝ) z (v, 0) =
+      χ z.2 * lineDeriv ℝ (φ : E₁ → ℝ) z.1 v := by
+    rw [← TestFunction.lineDerivOp_apply, TestFunction.lineDerivOp_prodSMulCLM,
+      LineDeriv.lineDerivOp_left_zero]
+    simp [hχ', TestFunction.lineDerivOp_apply]
+  have key := h.integral_lineDeriv_smul_eq_neg_integral_smul Ψ
+  rw [integral_prod _ (integrable_lineDeriv_smul_of_locallyIntegrableOn h.locallyIntegrableOn Ψ
+    (v, 0)), integral_prod _ (Ψ.integrable_smul h.locallyIntegrableOn_deriv)] at key
+  simp only [hline, Ψ, TestFunction.prodSMulCLM_apply, hχ', smul_eq_mul, mul_comm (χ _), mul_smul,
+    integral_smul] at key
+  exact key
 
 end Prod
 

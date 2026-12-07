@@ -95,6 +95,9 @@ for a `C¹` function, and needs no integrability of the function itself.
   translation estimate, bounding a mixed second difference by the second derivative.
 * `HasCompactSupport.tendsto_eLpNorm_inv_smul_comp_add_smul_sub_sub_fderiv`: difference quotients
   of a compactly supported `C¹` function converge in `Lᵖ` to its directional derivative.
+* `LipschitzWith.eLpNorm_comp_add_sub_le`, `LipschitzWith.eLpNorm_inv_smul_comp_add_smul_sub_le`:
+  the translation increments and difference quotients of a Lipschitz function are bounded in every
+  `Lᵖ` by the measure of its support.
 
 ## References
 
@@ -107,7 +110,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
-open scoped ENNReal symmDiff
+open scoped ENNReal NNReal symmDiff
 
 namespace MeasureTheory
 
@@ -488,6 +491,56 @@ theorem eLpNorm_comp_add_sub_le_two_mul {E F : Type*} [Add E] [MeasurableSpace E
   calc eLpNorm (fun x => u (x + h) - u x) p mu
       ≤ eLpNorm (fun x => u (x + h)) p mu + eLpNorm u p mu := eLpNorm_sub_le hp
     _ = 2 * eLpNorm u p mu := by rw [htr, two_mul]
+
+/-- The translation increments of a `K`-Lipschitz function are controlled by the measure of its
+support: `‖f (· + h) - f‖_p ≤ (2 μ(tsupport f))^(1/p) K ‖h‖` for a right-invariant measure and
+every exponent `p`. The increment vanishes off `tsupport f ∪ (tsupport f - h)`. -/
+theorem _root_.LipschitzWith.eLpNorm_comp_add_sub_le {E F : Type*} [NormedAddCommGroup E]
+    [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] {mu : Measure E}
+    [mu.IsAddRightInvariant] [NormedAddCommGroup F] {K : ℝ≥0} {f : E → F}
+    (hf : LipschitzWith K f) (h : E) (p : ℝ≥0∞) :
+    eLpNorm (fun x => f (x + h) - f x) p mu ≤
+      (2 * mu (tsupport f)) ^ p.toReal⁻¹ * ENNReal.ofReal (K * ‖h‖) := by
+  set S := tsupport f ∪ (· + h) ⁻¹' tsupport f
+  have hS : MeasurableSet S := (isClosed_tsupport f).measurableSet.union
+    ((isClosed_tsupport f).preimage (continuous_id.add continuous_const)).measurableSet
+  have heq : S.indicator (fun x => f (x + h) - f x) = fun x => f (x + h) - f x := by
+    refine indicator_eq_self.2 fun x hx => ?_
+    by_contra hxS
+    simp only [S, mem_union, mem_preimage, not_or] at hxS
+    simp [image_eq_zero_of_notMem_tsupport hxS.1, image_eq_zero_of_notMem_tsupport hxS.2] at hx
+  rw [← heq, eLpNorm_indicator_eq_eLpNorm_restrict hS.nullMeasurableSet]
+  refine (eLpNorm_le_of_ae_bound (C := K * ‖h‖)
+    ((hf.continuous.comp (continuous_id.add continuous_const)).sub
+      hf.continuous).aestronglyMeasurable
+    (Filter.Eventually.of_forall fun x => ?_)).trans ?_
+  · simpa [dist_eq_norm] using hf.dist_le_mul (x + h) x
+  · rw [Measure.restrict_apply_univ]
+    gcongr
+    calc mu S ≤ mu (tsupport f) + mu ((· + h) ⁻¹' tsupport f) := measure_union_le _ _
+      _ = 2 * mu (tsupport f) := by rw [measure_preimage_add_right, two_mul]
+
+/-- The difference quotients of a `K`-Lipschitz function in a direction `v` are bounded in every
+`Lᵖ` by the measure of its support: for `t ≠ 0`,
+`‖t⁻¹ • (f (· + t • v) - f)‖_p ≤ (2 μ(tsupport f))^(1/p) K ‖v‖`, for a right-invariant measure. -/
+theorem _root_.LipschitzWith.eLpNorm_inv_smul_comp_add_smul_sub_le {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [SecondCountableTopology E] [MeasurableSpace E]
+    [BorelSpace E] {mu : Measure E} [mu.IsAddRightInvariant] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {K : ℝ≥0} {f : E → F} (hf : LipschitzWith K f) (v : E) (p : ℝ≥0∞)
+    {t : ℝ} (ht : t ≠ 0) :
+    eLpNorm (fun x => t⁻¹ • (f (x + t • v) - f x)) p mu ≤
+      (2 * mu (tsupport f)) ^ p.toReal⁻¹ * ENNReal.ofReal (K * ‖v‖) := by
+  rw [show (fun x => t⁻¹ • (f (x + t • v) - f x)) = t⁻¹ • fun x => f (x + t • v) - f x from rfl,
+    eLpNorm_const_smul]
+  calc ‖t⁻¹‖ₑ * eLpNorm (fun x => f (x + t • v) - f x) p mu
+      ≤ ‖t⁻¹‖ₑ * ((2 * mu (tsupport f)) ^ p.toReal⁻¹ * ENNReal.ofReal (K * ‖t • v‖)) := by
+        gcongr
+        exact hf.eLpNorm_comp_add_sub_le _ p
+    _ = (2 * mu (tsupport f)) ^ p.toReal⁻¹ * ENNReal.ofReal (K * ‖v‖) := by
+        have ht' : ‖t‖ ≠ 0 := norm_ne_zero_iff.2 ht
+        rw [mul_left_comm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _), norm_smul, norm_inv]
+        congr 2
+        field_simp
 
 /-- Translation is continuous in the `L¹` distance from a fixed translate. -/
 theorem Integrable.continuous_integral_norm_translate_sub
