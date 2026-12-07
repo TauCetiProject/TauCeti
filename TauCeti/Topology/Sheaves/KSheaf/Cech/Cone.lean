@@ -88,16 +88,33 @@ variable {A : Type*} [Category* A] (F : KPresheaf A X) (M : Compacts X)
 
 /-- The restriction `K ↦ F(M ∩ K)` of a K-presheaf `F` to the intersections with a compact set
 `M`. -/
-abbrev restrictInf : KPresheaf A X :=
+@[expose] def restrictInf : KPresheaf A X :=
   -- `Monotone.functor` reads the function off the type of its proof, so `show` states it.
   (show Monotone fun K : Compacts X ↦ M ⊓ K from fun _ _ h ↦ inf_le_inf_left M h).functor.op ⋙ F
+
+/-- The value of `F(M ∩ -)` at a compact set `K` is `F(M ∩ K)`. -/
+@[simp]
+theorem restrictInf_obj (K : (Compacts X)ᵒᵖ) :
+    (F.restrictInf M).obj K = F.obj (op (M ⊓ K.unop)) :=
+  (rfl)
+
+/-- The restriction maps of `F(M ∩ -)` are those of `F` between the intersections with `M`. -/
+@[simp]
+theorem restrictInf_map {K K' : (Compacts X)ᵒᵖ} (f : K ⟶ K') :
+    (F.restrictInf M).map f =
+      F.map (opHomOfLE (inf_le_inf_left M (leOfHom f.unop) : M ⊓ K'.unop ≤ M ⊓ K.unop)) :=
+  (rfl)
 
 /-- The restriction maps `F(K) ⟶ F(M ∩ K)` from a compact set `K` to its intersection with `M`, as
 a morphism `F ⟶ F(M ∩ -)` of K-presheaves. -/
 def infRestriction : F ⟶ F.restrictInf M where
   app K := F.map (opHomOfLE (inf_le_right : M ⊓ K.unop ≤ K.unop))
   naturality K K' f := by
-    simp only [Functor.comp_map, ← F.map_comp]
+    -- the square read through `restrictInf_obj` and `restrictInf_map`
+    change F.map f ≫ F.map (opHomOfLE (inf_le_right : M ⊓ K'.unop ≤ K'.unop)) =
+      F.map (opHomOfLE (inf_le_right : M ⊓ K.unop ≤ K.unop)) ≫
+        F.map (opHomOfLE (inf_le_inf_left M (leOfHom f.unop) : M ⊓ K'.unop ≤ M ⊓ K.unop))
+    rw [← F.map_comp, ← F.map_comp]
     -- morphisms of compact sets are proofs of inclusion
     rfl
 
