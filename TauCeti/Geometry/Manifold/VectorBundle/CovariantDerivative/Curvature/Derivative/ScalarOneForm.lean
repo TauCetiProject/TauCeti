@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Derivative.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ScalarOneForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Hom
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Smoothness
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -134,14 +133,14 @@ theorem derivCurvatureTensor_addOneForm_smulRightOneForm (θ : SmoothForm I M �
       curvatureOperator cov Y Z σ + g • fun y ↦ J y (σ y) := by
     funext y
     rw [← curvatureTensor_apply _ y hY hZ hσ,
-      curvatureTensor_addOneForm_smulRightOneForm_of_hom_eq_zero cov θ hJs hJp,
+      curvatureTensor_addOneForm_smulRightOneForm_of_hom_eq_zero cov θ hJs y (hJp y),
       curvatureTensor_apply cov y hY hZ hσ, Pi.add_apply, Pi.smul_apply']
   rw [derivCurvatureTensor_apply _ covT x v hY hZ hσ,
     derivCurvatureTensor_apply cov covT x v hY hZ hσ, hR', addOneForm_smulRightOneForm_apply,
     addOneForm_smulRightOneForm_apply,
     cov.isCovariantDerivativeOnUniv.add hR (hg.smul_section hJσ),
     cov.isCovariantDerivativeOnUniv.leibniz hJσ hg]
-  simp only [curvatureTensor_addOneForm_smulRightOneForm_of_hom_eq_zero cov θ hJs hJp,
+  simp only [curvatureTensor_addOneForm_smulRightOneForm_of_hom_eq_zero cov θ hJs x (hJp x),
     add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, Pi.add_apply, Pi.smul_apply',
     hpar, map_add, map_smul, hcomm, ← curvatureTensor_apply cov x hY hZ hσ, hg_def]
   module
