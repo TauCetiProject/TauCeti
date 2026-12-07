@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Signature
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Parameter
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -16,13 +17,13 @@ import Mathlib.Tactic.Ring
 /-!
 # Lowest compact weights at the base of the theta-lift grids
 
-The base rows have a positive stem followed by an alternating tail. In decreasing
-Harish-Chandra order, the correction `2ρ - 4ρ_c` for the doubled lowest `K`-type is the
-difference of the ordinary and twice the compact signed root counts. We compute it using
-alternating prefix sums, including for the base with one additional coordinate. For even
-`k` and `m`, and under the scale bounds `k < 2g` and `(m + e)g ≤ κ + g`, the doubled
-lowest `K`-type vanishes on the stem and decreases strictly on the tail, where its
-values lie in `[-6(κ + g), -2(κ + g)]`.
+At offset and stage zero, `gridBaseSign` gives the base rows a positive stem followed by
+an alternating tail. In decreasing Harish-Chandra order, the correction `2ρ - 4ρ_c` for the
+doubled lowest `K`-type is the difference of the ordinary and twice the compact signed root
+counts. We compute it using alternating prefix sums, including for the base with one additional
+coordinate. For even `k` and `m`, and under the scale bounds `k < 2g` and `(m + e)g ≤ κ + g`,
+the doubled lowest `K`-type vanishes on the stem and decreases strictly on the tail, where
+its values lie in `[-6(κ + g), -2(κ + g)]`.
 
 The weight calculation concerns `New.Data.abs_targetParameter_sub_lowestKType_le_and_eq`
 and `New.Data.exists_isSteep` in `New/Determinant/AuxiliaryForms/DeepLevelPoincarePeriod.lean`
@@ -31,16 +32,18 @@ of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1/grh/src).
 
 public section
 
-open Finset
+open Finset TauCeti.ThetaLift
 
 namespace TauCeti.OneSidedBound
 
-/-- The sign at coordinate `i` of a base row with a positive stem of length `h`. The tail
-starts with sign `+1` and then alternates. -/
-def baseRowSign (h i : ℕ) : ℤ := (-1) ^ (i - h)
-
-/-- The sign is determined by the parity of the index measured from the end of the stem. -/
-@[simp] theorem baseRowSign_def (h i : ℕ) : baseRowSign h i = (-1 : ℤ) ^ (i - h) := (rfl)
+/-- At offset and stage zero, the base sign alternates after the stem of length `h`. -/
+private theorem coe_gridBaseSign_succ_zero_zero (h i : ℕ) :
+    (gridBaseSign (h + 1) 0 0 i : ℤ) = (-1 : ℤ) ^ (i - h) := by
+  rw [gridBaseSign_def, Nat.add_sub_add_right, Nat.zero_add, Nat.min_zero, Nat.add_zero,
+    neg_one_pow_eq_ite]
+  by_cases hi : Even (i - h)
+  · simp [hi, Nat.not_odd_iff_even.mpr hi]
+  · simp [hi, Nat.not_even_iff_odd.mp hi]
 
 /-- The signed prefix sum of a row with a positive stem and an alternating tail. -/
 private theorem sum_range_base_signs (h j : ℕ) :
@@ -57,8 +60,7 @@ private theorem sum_range_base_signs (h j : ℕ) :
     conv_lhs => rw [← Nat.add_sub_of_le hj', sum_range_add]
     rw [hstem h le_rfl, min_eq_right hj']
     congr 1
-    rw [← Fin.sum_univ_eq_sum_range]
-    simpa only [Nat.add_sub_cancel_left] using Fin.sum_neg_one_pow ℤ (j - h)
+    simpa only [Nat.add_sub_cancel_left] using neg_one_geom_sum (R := ℤ) (n := j - h)
 
 /-- The difference `4ρ_c - 2ρ` on an ordered row is the sign of the coordinate times the
 signed count of entries after it minus the signed count before it. For a positive stem
@@ -97,12 +99,13 @@ coordinate sign times `h + 1 - e` on the tail. -/
 theorem twoRhoOn_sub_two_mul_twoRhoOn_baseRow {h m e : ℕ} (hm : Even m) (he : e ≤ 1)
     {l : Fin (h + m + e) → ℤ} (hl : StrictAnti l) (i : Fin (h + m + e)) :
     twoRhoOn l (fun _ _ ↦ True) i -
-        2 * twoRhoOn l (fun a b ↦ baseRowSign h a = baseRowSign h b) i =
+        2 * twoRhoOn l (fun a b ↦ gridBaseSign (h + 1) 0 0 a = gridBaseSign (h + 1) 0 0 b) i =
       if (i : ℕ) < h then 2 * (i.val : ℤ) + 1 - h - e
-      else baseRowSign h i * ((h : ℤ) + 1 - e) := by
-  let s := baseRowSign h
+      else (gridBaseSign (h + 1) 0 0 i : ℤ) * ((h : ℤ) + 1 - e) := by
+  let s := gridBaseSign (h + 1) 0 0
   have hcard (u : Finset (Fin (h + m + e))) :
-      2 * (#(u.filter (fun a ↦ s i = s a.val)) : ℤ) - #u = s i * ∑ a ∈ u, s a := by
+      2 * (#(u.filter (fun a ↦ s i = s a.val)) : ℤ) - #u =
+        (s i : ℤ) * ∑ a ∈ u, (s a : ℤ) := by
     calc
       _ = ∑ a ∈ u, (2 * (if s i = s a then (1 : ℤ) else 0) - 1) := by
         rw [sum_sub_distrib, ← mul_sum, ← sum_filter]
@@ -111,31 +114,34 @@ theorem twoRhoOn_sub_two_mul_twoRhoOn_baseRow {h m e : ℕ} (hm : Even m) (he : 
         rw [mul_sum]
         apply sum_congr rfl
         intro a _
-        by_cases ha : Even (a.val - h) <;> by_cases hi : Even (i.val - h) <;>
-          simp [s, neg_one_pow_eq_ite, ha, hi]
+        simp only [← Units.val_inj, s, coe_gridBaseSign_succ_zero_zero, neg_one_pow_eq_ite]
+        by_cases ha : Even (a.val - h) <;> by_cases hi : Even (i.val - h) <;> simp [ha, hi]
   have hafter : (Ioi i).map Fin.valEmbedding = Ico (i.val + 1) (h + m + e) := by
     rw [Fin.map_valEmbedding_Ioi]
     ext a
     simp only [mem_Ioo, mem_Ico, Nat.succ_le_iff]
   have hbefore : (Iio i).map Fin.valEmbedding = range i := by
     rw [Fin.map_valEmbedding_Iio, Nat.Iio_eq_range]
-  have hsumAfter : (∑ a ∈ Ioi i, s a) = ∑ a ∈ Ico (i.val + 1) (h + m + e), s a := by
-    simpa only [hafter, Fin.valEmbedding_apply] using (sum_map (Ioi i) Fin.valEmbedding s).symm
-  have hsumBefore : (∑ a ∈ Iio i, s a) = ∑ a ∈ range i, s a := by
-    simpa only [hbefore, Fin.valEmbedding_apply] using (sum_map (Iio i) Fin.valEmbedding s).symm
+  have hsumAfter :
+      (∑ a ∈ Ioi i, (s a : ℤ)) = ∑ a ∈ Ico (i.val + 1) (h + m + e), (s a : ℤ) := by
+    simpa only [hafter, Fin.valEmbedding_apply] using
+      (sum_map (Ioi i) Fin.valEmbedding (fun a ↦ (s a : ℤ))).symm
+  have hsumBefore : (∑ a ∈ Iio i, (s a : ℤ)) = ∑ a ∈ range i, (s a : ℤ) := by
+    simpa only [hbefore, Fin.valEmbedding_apply] using
+      (sum_map (Iio i) Fin.valEmbedding (fun a ↦ (s a : ℤ))).symm
   simp only [twoRhoOn_def, true_and, hl.lt_iff_gt]
   calc
     _ = -((2 * (#((Ioi i).filter (fun a ↦ s i = s a.val)) : ℤ) - #(Ioi i)) -
         (2 * (#((Iio i).filter (fun a ↦ s i = s a.val)) : ℤ) - #(Iio i))) := by
-      simp only [@and_comm (baseRowSign h i = _) _, ← filter_filter, filter_gt_eq_Iio,
-        filter_lt_eq_Ioi, s]
+      simp only [@and_comm (gridBaseSign (h + 1) 0 0 i = _) _, ← filter_filter,
+        filter_gt_eq_Iio, filter_lt_eq_Ioi, s]
       ring
-    _ = -(s i * ((∑ a ∈ range (h + m + e), s a) - (∑ a ∈ range (i.val + 1), s a) -
-        (∑ a ∈ range i, s a))) := by
+    _ = -((s i : ℤ) * ((∑ a ∈ range (h + m + e), (s a : ℤ)) -
+        (∑ a ∈ range (i.val + 1), (s a : ℤ)) - (∑ a ∈ range i, (s a : ℤ)))) := by
       rw [hcard, hcard, ← mul_sub, hsumAfter, hsumBefore,
         sum_Ico_eq_sub _ (Nat.succ_le_of_lt i.isLt)]
     _ = _ := by
-      simp only [s, baseRowSign_def, baseRow_signed_prefix_difference_eq hm he]
+      simp only [s, coe_gridBaseSign_succ_zero_zero, baseRow_signed_prefix_difference_eq hm he]
       split <;> ring
 
 /-- Apply the doubled lowest `K`-type identity to the ordered base row and evaluate its
@@ -145,11 +151,11 @@ private theorem two_mul_lowestKType_baseRow_eq {k κ g m e : ℕ} (hk : 0 < k) (
     (hm : Even m) (he : e ≤ 1)
     (horder : StrictAnti (fun i : Fin (k - 1 + m + e) ↦ targetParameter k κ g i))
     (i : Fin (k - 1 + m + e)) :
-    2 * lowestKType (fun a : Fin (k - 1 + m + e) ↦ baseRowSign (k - 1) a)
+    2 * lowestKType (fun a : Fin (k - 1 + m + e) ↦ gridBaseSign k 0 0 a)
         (fun a ↦ 2 * targetParameter k κ g a + e) i =
       2 * targetParameter k κ g i + e +
         (if (i : ℕ) < k - 1 then 2 * (i.val : ℤ) + 1 - (k - 1 : ℕ) - e
-          else baseRowSign (k - 1) i * (((k - 1 : ℕ) : ℤ) + 1 - e)) := by
+          else (gridBaseSign k 0 0 i : ℤ) * (((k - 1 : ℕ) : ℤ) + 1 - e)) := by
   let l (a : Fin (k - 1 + m + e)) := 2 * targetParameter k κ g a + e
   have hl : StrictAnti l := fun a b hab ↦ by
     have hab' : targetParameter k κ g b < targetParameter k κ g a := horder hab
@@ -161,7 +167,9 @@ private theorem two_mul_lowestKType_baseRow_eq {k κ g m e : ℕ} (hk : 0 < k) (
     refine ⟨targetParameter k κ g i + (p : ℤ) + q + e - 1, ?_⟩
     simp only [l, Fintype.card_fin]
     omega
-  rw [two_mul_lowestKType _ hl.injective i hpar, add_sub_assoc,
+  have hsign : gridBaseSign (k - 1 + 1) 0 0 = gridBaseSign k 0 0 := by
+    rw [Nat.sub_add_cancel hk]
+  rw [two_mul_lowestKType _ hl.injective i hpar, add_sub_assoc, ← hsign,
     twoRhoOn_sub_two_mul_twoRhoOn_baseRow hm he hl]
 
 /-- For the ordered base row with even `k` and `m`, the doubled lowest `K`-type
@@ -170,7 +178,7 @@ theorem two_mul_lowestKType_baseRow_eq_zero_of_lt_sub_one {k κ g m e : ℕ}
     (hk₂ : Even k) (hm : Even m) (he : e ≤ 1)
     (horder : StrictAnti (fun i : Fin (k - 1 + m + e) ↦ targetParameter k κ g i))
     (i : Fin (k - 1 + m + e)) (hi : (i : ℕ) < k - 1) :
-    2 * lowestKType (fun a : Fin (k - 1 + m + e) ↦ baseRowSign (k - 1) a)
+    2 * lowestKType (fun a : Fin (k - 1 + m + e) ↦ gridBaseSign k 0 0 a)
       (fun a ↦ 2 * targetParameter k κ g a + e) i = 0 := by
   rw [two_mul_lowestKType_baseRow_eq (by omega) hk₂ hm he horder, ite_eq_left hi,
     targetParameter_of_succ_lt _ _ (by omega : i.val + 1 < k)]
@@ -183,12 +191,14 @@ theorem two_mul_lowestKType_baseRow_sub_one_add {k κ g m e : ℕ} (hk : 0 < k) 
     (hm : Even m) (he : e ≤ 1)
     (horder : StrictAnti (fun i : Fin (k - 1 + m + e) ↦ targetParameter k κ g i))
     (a : Fin (m + e)) :
-    2 * lowestKType (fun b : Fin (k - 1 + m + e) ↦ baseRowSign (k - 1) b)
+    2 * lowestKType (fun b : Fin (k - 1 + m + e) ↦ gridBaseSign k 0 0 b)
         (fun b ↦ 2 * targetParameter k κ g b + e) ⟨k - 1 + a, by have := a.isLt; omega⟩ =
       -2 * (κ : ℤ) - 4 * ((a : ℕ) + 1 : ℤ) * g + e + (-1 : ℤ) ^ a.val * ((k : ℤ) - e) := by
+  have hsign := coe_gridBaseSign_succ_zero_zero (k - 1) (k - 1 + a.val)
+  rw [Nat.sub_add_cancel hk, Nat.add_sub_cancel_left] at hsign
   rw [two_mul_lowestKType_baseRow_eq hk hk₂ hm he horder]
   simp only [ite_eq_right (Nat.not_lt.mpr (Nat.le_add_right ..)),
-    targetParameter_sub_one_add hk, baseRowSign_def, Nat.add_sub_cancel_left]
+    targetParameter_sub_one_add hk, hsign]
   have hh : ((k - 1 : ℕ) : ℤ) + 1 - e = (k : ℤ) - e := by omega
   rw [hh]
   ring
@@ -201,7 +211,7 @@ theorem two_mul_lowestKType_baseRow_eq_zero_and_strictAnti_and_mem_Icc
     {k κ g m e : ℕ} (hk : 0 < k) (hk₂ : Even k) (hm : Even m) (he : e ≤ 1)
     (hg : k < 2 * g) (hκ : (m + e) * g ≤ κ + g) :
     let w (i : Fin (k - 1 + m + e)) :=
-      2 * lowestKType (fun a : Fin (k - 1 + m + e) ↦ baseRowSign (k - 1) a)
+      2 * lowestKType (fun a : Fin (k - 1 + m + e) ↦ gridBaseSign k 0 0 a)
         (fun a ↦ 2 * targetParameter k κ g a + e) i
     let tail (a : Fin (m + e)) := w ⟨k - 1 + a, by have := a.isLt; omega⟩
     (∀ i : Fin (k - 1 + m + e), (i : ℕ) < k - 1 → w i = 0) ∧
