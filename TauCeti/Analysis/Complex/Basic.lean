@@ -35,7 +35,8 @@ pseudo-hyperbolic expression. For `w` on the unit circle it has the norm of `z -
 (`Complex.norm_one_sub_conj_mul`), and for `z` in the closed unit disc it lies in the closed right
 half-plane (`Complex.re_one_sub_conj_mul_nonneg`; strictly inside it for `z` in the open disc,
 `Complex.re_one_sub_conj_mul_pos`), by the bound `re (conj u * e) ≤ ‖u‖ ‖e‖`
-(`Complex.re_conj_mul_le`).
+(`Complex.re_conj_mul_le`). Likewise a complex number within `η` of `1` has real part at least
+`1 - η` (`Complex.one_sub_le_re_of_norm_sub_one_le`).
 
 For `a`, `b`, `c` in the closed unit disc, the quantities `1 - re (a * conj b)` are nonnegative
 (`Complex.one_sub_re_mul_conj_nonneg`, which only needs `‖a‖ ‖b‖ ≤ 1`), they vanish exactly when
@@ -516,6 +517,12 @@ theorem eq_zero_of_forall_mul_eq_conj_mul {a b : ℂ} (h : ∀ c : ℂ, c * a = 
 /-- The imaginary part of a conjugate product is bounded by the product of the norms. -/
 theorem abs_im_conj_mul_le (u e : ℂ) : |(conj u * e).im| ≤ ‖u‖ * ‖e‖ := by
   simpa [norm_mul] using abs_im_le_norm (conj u * e)
+
+/-- A complex number within `η` of `1` has real part at least `1 - η`. -/
+theorem one_sub_le_re_of_norm_sub_one_le {z : ℂ} {η : ℝ} (h : ‖z - 1‖ ≤ η) : 1 - η ≤ z.re := by
+  have := (abs_re_le_norm _).trans h
+  rw [sub_re, one_re, abs_le] at this
+  linarith
 
 /-- The real part of a conjugate product is bounded by the product of the norms. -/
 theorem re_conj_mul_le (u e : ℂ) : (conj u * e).re ≤ ‖u‖ * ‖e‖ := by
