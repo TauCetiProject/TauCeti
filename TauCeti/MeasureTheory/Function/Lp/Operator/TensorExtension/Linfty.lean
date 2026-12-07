@@ -144,9 +144,7 @@ theorem exists_ae_hasSum_and_forall_compLp_eq [SigmaFinite ν] [CompleteSpace X]
       T (linftyIndicator μ 𝕜 (A i) (hA i)) t • x i := by
     refine ae_all_iff.2 fun i => ?_
     by_cases h : μ (A i) = 0
-    · have h₀ : linftyIndicator μ 𝕜 (A i) (hA i) = 0 :=
-        Lp.ext ((coeFn_linftyIndicator (hA i)).trans
-          ((indicator_meas_zero h).trans (Lp.coeFn_zero 𝕜 ∞ μ).symm))
+    · have h₀ : linftyIndicator μ 𝕜 (A i) (hA i) = 0 := (linftyIndicator_eq_zero_iff (hA i)).2 h
       filter_upwards [Lp.coeFn_zero 𝕜 q ν] with t ht
       rw [h₀, map_zero, ht, Pi.zero_apply, zero_smul, zero_smul]
     · exact .of_forall fun t => by rw [hyx i h]
