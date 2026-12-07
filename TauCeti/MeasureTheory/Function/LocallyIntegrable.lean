@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
@@ -19,6 +20,7 @@ import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.Separation.Regular
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Topology.Algebra.Support
 
@@ -29,15 +31,15 @@ Local integrability on an open set is equivalent to local integrability on every
 whose closure is compact and contained in the original set. This form is useful when a proof can be
 localized to relatively compact subdomains.
 
-For a right-translation-invariant measure on an additive group with continuous addition,
-local integrability is preserved by translating a function onto any set whose translate stays
-inside the original domain. Likewise, for an additive Haar measure on a finite-dimensional real
+For a right-translation-invariant measure on an additive group with continuous addition, local
+integrability is preserved by translating a function onto any set whose translate stays inside the
+original domain, and for a measure invariant under left translations and negation it is preserved by
+the reflection `y ↦ x - y`. Likewise, for an additive Haar measure on a finite-dimensional real
 vector space, it is preserved by a nonzero dilation, and more generally by a linear change of
 variables, onto any set whose image stays inside the original domain. For such a measure local
 integrability does not depend on the choice of the Haar measure, since any two differ by a finite
-positive factor. More generally, precomposition with any continuous map `Φ` with
-`Φ_* μ ≤ K ν`, `K ≠ ∞`, carries functions locally integrable for `ν` to functions locally
-integrable for `μ`.
+positive factor. More generally, precomposition with any continuous map `Φ` with `Φ_* μ ≤ K ν`,
+`K ≠ ∞`, carries functions locally integrable for `ν` to functions locally integrable for `μ`.
 
 Local integrability on an open set `V` pulls back along the first projection to `V × Y`, for a
 product with a measure finite on compact sets (`MeasureTheory.LocallyIntegrableOn.comp_fst`).
@@ -106,6 +108,7 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
 
 * `MeasureTheory.LocallyIntegrableOn.comp_add_right_of_mapsTo`: translation onto a smaller set
   preserves local integrability.
+* `MeasureTheory.LocallyIntegrable.comp_sub_left`: so does the reflection `y ↦ x - y`.
 * `MeasureTheory.LocallyIntegrableOn.comp_continuousLinearEquiv_of_mapsTo`: a linear change of
   variables onto a smaller set preserves local integrability for an additive Haar measure.
 * `MeasureTheory.LocallyIntegrableOn.comp_smul_of_mapsTo`: in particular, so does a nonzero
@@ -116,10 +119,13 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   group, local integrability for one additive Haar measure gives it for every other.
 * `MeasureTheory.LocallyIntegrable.comp_of_map_le`: precomposition with a continuous map whose
   push-forward of `μ` is at most a finite multiple of `ν` preserves local integrability.
+* `MeasureTheory.LocallyIntegrable.apply_inv_norm_smul`: the values `G x (‖x‖⁻¹ • x)` of a
+  locally integrable operator-valued map on the normalized vectors are locally integrable.
 * `MeasureTheory.LocallyIntegrableOn.exists_integrable_eqOn_add_of_isCompact`: localization to
   a compact set and its small translates by a globally integrable function.
-* `MeasureTheory.LocallyIntegrableOn.integrableOn_Ioc_of_Ici`: local integrability on `[a, ∞)`
-  gives integrability on every `(a, b]`, and
+* `MeasureTheory.LocallyIntegrableOn.integrableOn_Icc_of_Ici`: local integrability on `[a, ∞)`
+  gives integrability on every `[a, b]`, hence
+  `MeasureTheory.LocallyIntegrableOn.integrableOn_Ioc_of_Ici` on every `(a, b]`, and
   `MeasureTheory.LocallyIntegrableOn.integrableOn_uIcc_of_Ici` on every `uIcc a b` with `a ≤ b`.
 * `MeasureTheory.locallyIntegrableOn_iff_forall_isCompact_closure`: characterization by
   relatively compact open subdomains.
@@ -133,6 +139,8 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
 * `MeasureTheory.LocallyIntegrableOn.integrable_inner_left_of_hasCompactSupport`: a function
   locally integrable on `s`, paired with a vector field with compact support in `s` that is
   continuous on its support, is integrable.
+* `MeasureTheory.LocallyIntegrable.integrable_inner_right_of_hasCompactSupport`: a locally
+  integrable function paired with a continuous compactly supported field is integrable.
 * `MeasureTheory.LocallyIntegrableOn.integrable_clm_apply_of_hasCompactSupport` and
   `MeasureTheory.LocallyIntegrableOn.integrable_smul_clm_apply_of_hasCompactSupport`: operator-field
   counterparts for `x ↦ A x (f x)` and `x ↦ φ x • A x (f x)`.
@@ -162,12 +170,16 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   every `Lᵖ` on its measurable subsets.
 * `Continuous.memLp_restrict_Ioc`: a continuous function is in every `Lᵖ` on a bounded interval
   `(a, b]`.
+* `Continuous.memLp_restrict_of_isBounded_of_measure_ne_top`: in a proper metric space, a
+  continuous function is in every `Lᵖ` of any measure restricted to a bounded set of finite
+  measure, without requiring the set to be measurable.
 * `Continuous.memLp_restrict_of_isBounded`: in a proper metric space, a continuous function is in
-  every `Lᵖ` on any bounded set, without requiring the set to be measurable.
+  every `Lᵖ` on any bounded set, for a measure finite on compact sets.
 * `Continuous.integrable_of_support_subset_isCompact`: a continuous function supported in a
   compact set is integrable, without a separation assumption on the domain.
-* `Continuous.integrable_norm_sq_of_hasCompactSupport`: the squared norm of a continuous
-  compactly supported function is integrable.
+* `Continuous.integrable_norm_pow_of_hasCompactSupport` and
+  `Continuous.integrable_norm_sq_of_hasCompactSupport`: a positive power, in particular the
+  square, of the norm of a continuous compactly supported function is integrable.
 * `Continuous.integrable_sq_of_hasCompactSupport` and
   `ContDiff.integrable_deriv_sq_of_hasCompactSupport`: the square of a continuous compactly
   supported real function, and of the derivative of a `C¹` compactly supported function on `ℝ`,
@@ -191,6 +203,12 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
 A function locally integrable for a measure `ν` becomes locally integrable for any measure `ρ`
 dominating `ν`, when `ν` has a Lebesgue decomposition with respect to `ρ`, after multiplication
 by the Radon–Nikodym derivative `dν/dρ` (`locallyIntegrable_toReal_rnDeriv_smul`).
+
+On a finite-dimensional real normed space, a smooth bump detects the failure of local
+integrability: an almost everywhere strongly measurable function `g` that is not locally
+integrable has an infinite weighted integral `∫⁻ ψ ‖g‖ₑ = ∞` against some nonnegative smooth
+compactly supported weight `ψ`
+(`exists_lintegral_ofReal_mul_enorm_eq_top_of_not_locallyIntegrable`).
 
 ## Attribution
 
@@ -271,6 +289,21 @@ end MeasureTheory
 
 namespace MeasureTheory
 
+variable {E F : Type*} [MeasurableSpace E] [AddGroup E] [TopologicalSpace E]
+  [IsTopologicalAddGroup E] [BorelSpace E] [TopologicalSpace F] [ESeminormedAddMonoid F]
+  {μ : Measure E} [μ.IsAddLeftInvariant] [μ.IsNegInvariant] {u : E → F}
+
+/-- For a measure invariant under left translations and negation, local integrability is preserved
+by the reflection `y ↦ x - y`. -/
+theorem LocallyIntegrable.comp_sub_left (hu : LocallyIntegrable u μ) (x : E) :
+    LocallyIntegrable (fun y ↦ u (x - y)) μ := by
+  have hmap : μ.map (Homeomorph.subLeft x) = μ := (μ.measurePreserving_sub_left x).map_eq
+  exact (locallyIntegrable_map_homeomorph (Homeomorph.subLeft x)).1 (hmap.symm ▸ hu)
+
+end MeasureTheory
+
+namespace MeasureTheory
+
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [TopologicalSpace F] [ESeminormedAddMonoid F]
   {μ : Measure E} [μ.IsAddHaarMeasure] {Ω V : Set E} {u : E → F} {R : ℝ}
@@ -339,6 +372,16 @@ theorem LocallyIntegrable.comp_of_map_le {X Y F : Type*} [TopologicalSpace X] [M
       (by rw [← Measure.restrict_smul]; exact Measure.restrict_mono subset_rfl hmap)
   rw [Measure.restrict_map hΦm ht.measurableSet] at hft
   exact (integrable_map_measure hft.aestronglyMeasurable hΦm.aemeasurable).1 hft
+
+/-- The values `x ↦ G x (‖x‖⁻¹ • x)` of a locally integrable operator-valued map `G` on the
+normalized vectors are locally integrable. -/
+theorem LocallyIntegrable.apply_inv_norm_smul {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} {G : E → E →L[ℝ] F}
+    (hG : LocallyIntegrable G μ) : LocallyIntegrable (fun x ↦ G x (‖x‖⁻¹ • x)) μ :=
+  hG.mono ((ContinuousLinearMap.id ℝ (E →L[ℝ] F)).aestronglyMeasurable_comp₂
+    hG.aestronglyMeasurable (measurable_id.norm.inv.smul measurable_id).aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ (G x).norm_apply_inv_norm_smul_le x)
 
 end MeasureTheory
 
@@ -412,6 +455,13 @@ theorem LocallyIntegrableOn.restrict_of_inter [OpensMeasurableSpace X] {F : Type
     rw [IntegrableOn, Measure.restrict_restrict hs.isOpen_compl.measurableSet,
       compl_inter_self, Measure.restrict_empty]
     exact integrable_zero_measure
+
+/-- An integrable function on a null-measurable set has locally integrable zero extension
+on any set. -/
+theorem IntegrableOn.locallyIntegrableOn_indicator {F : Type*} [TopologicalSpace F]
+    [ESeminormedAddMonoid F] {f : X → F} {s t : Set X} (hf : IntegrableOn f s μ)
+    (hs : NullMeasurableSet s μ) : LocallyIntegrableOn (s.indicator f) t μ :=
+  (hf.integrable_indicator₀ hs).locallyIntegrable.locallyIntegrableOn t
 
 /-- For a locally finite measure, the indicator of a constant on a set `t` that is null-measurable
 for the restriction of the measure to `s` is locally integrable on `s`. -/
@@ -487,10 +537,15 @@ variable {X ε : Type*} [MeasurableSpace X] [TopologicalSpace X] [Preorder X] [C
   [TopologicalSpace ε] [ContinuousENorm ε] [PseudoMetrizableSpace ε] {μ : Measure X} {f : X → ε}
   {a : X}
 
+/-- A function locally integrable on `[a, ∞)` is integrable on every interval `[a, b]`. -/
+theorem integrableOn_Icc_of_Ici (hf : LocallyIntegrableOn f (Ici a) μ) (b : X) :
+    IntegrableOn f (Icc a b) μ :=
+  hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
+
 /-- A function locally integrable on `[a, ∞)` is integrable on every interval `(a, b]`. -/
 theorem integrableOn_Ioc_of_Ici (hf : LocallyIntegrableOn f (Ici a) μ) (b : X) :
     IntegrableOn f (Ioc a b) μ :=
-  (hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set Ioc_subset_Icc_self
+  (hf.integrableOn_Icc_of_Ici b).mono_set Ioc_subset_Icc_self
 
 end OrderIntervals
 
@@ -502,9 +557,8 @@ variable {X ε : Type*} [MeasurableSpace X] [TopologicalSpace X] [Lattice X] [Co
 
 /-- A function locally integrable on `[a, ∞)` is integrable on `uIcc a b` for every `b ≥ a`. -/
 theorem integrableOn_uIcc_of_Ici (hf : LocallyIntegrableOn f (Ici a) μ) (hab : a ≤ b) :
-    IntegrableOn f (uIcc a b) μ := by
-  rw [uIcc_of_le hab]
-  exact hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
+    IntegrableOn f (uIcc a b) μ :=
+  uIcc_of_le hab ▸ hf.integrableOn_Icc_of_Ici b
 
 end LatticeIntervals
 
@@ -683,13 +737,20 @@ theorem Continuous.integrable_of_support_subset_isCompact {f : X → E} {K : Set
     hsupp ((measure_mono hsupp).trans_lt hK.measure_lt_top).ne).integrable_of_forall_notMem_eq_zero
     (fun _ hx ↦ Function.notMem_support.mp hx)
 
+/-- A positive power of the norm of a continuous compactly supported function is integrable for
+any measure finite on compact sets. -/
+theorem Continuous.integrable_norm_pow_of_hasCompactSupport {F : Type*}
+    [SeminormedAddCommGroup F] {f : X → F} (hf : Continuous f) (hcf : HasCompactSupport f)
+    {n : ℕ} (hn : n ≠ 0) : Integrable (fun x ↦ ‖f x‖ ^ n) μ := by
+  apply Continuous.integrable_of_hasCompactSupport (by fun_prop)
+  exact hcf.comp_left (g := fun v ↦ ‖v‖ ^ n) (by simp [hn])
+
 /-- The squared norm of a continuous compactly supported function is integrable for any measure
 finite on compact sets. -/
 theorem Continuous.integrable_norm_sq_of_hasCompactSupport {F : Type*}
     [SeminormedAddCommGroup F] {f : X → F}
-    (hf : Continuous f) (hcf : HasCompactSupport f) : Integrable (fun x ↦ ‖f x‖ ^ 2) μ := by
-  apply Continuous.integrable_of_hasCompactSupport (by fun_prop)
-  exact hcf.comp_left (g := fun v ↦ ‖v‖ ^ 2) (by simp)
+    (hf : Continuous f) (hcf : HasCompactSupport f) : Integrable (fun x ↦ ‖f x‖ ^ 2) μ :=
+  hf.integrable_norm_pow_of_hasCompactSupport hcf two_ne_zero
 
 /-- The square of a continuous compactly supported real function is integrable for any measure
 finite on compact sets. -/
@@ -828,6 +889,18 @@ theorem Continuous.memLp_restrict_Ioc [LinearOrder X] [OrderClosedTopology X] [C
 
 end ContinuousOn
 
+/-- A continuous function on a proper metric space lies in every `Lᵖ` of a measure restricted to a
+bounded set of finite measure, without requiring the bounded set to be measurable. -/
+theorem Continuous.memLp_restrict_of_isBounded_of_measure_ne_top {X E : Type*}
+    [PseudoMetricSpace X] [ProperSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    {μ : Measure X} [NormedAddCommGroup E] {f : X → E} (hf : Continuous f) {Ω : Set X}
+    (hΩ : Bornology.IsBounded Ω) (hμΩ : μ Ω ≠ ⊤) (p : ENNReal) : MemLp f p (μ.restrict Ω) := by
+  have := isFiniteMeasure_restrict.2 hμΩ
+  obtain ⟨C, hC⟩ := hΩ.isCompact_closure.exists_bound_of_continuousOn hf.continuousOn
+  -- The bound holds on the closure of `Ω`, which carries the restriction of `μ` to `Ω`.
+  exact MemLp.of_bound hf.aestronglyMeasurable C (ae_mono (Measure.restrict_mono subset_closure
+    le_rfl) ((ae_restrict_iff' isClosed_closure.measurableSet).2 (ae_of_all _ hC)))
+
 /-- A continuous function on a proper metric space lies in every `Lᵖ` on each bounded set, for
 any measure finite on compact sets, without requiring the bounded set to be measurable. -/
 theorem Continuous.memLp_restrict_of_isBounded {X E : Type*}
@@ -835,8 +908,7 @@ theorem Continuous.memLp_restrict_of_isBounded {X E : Type*}
     {μ : Measure X} [IsFiniteMeasureOnCompacts μ] [NormedAddCommGroup E]
     {f : X → E} (hf : Continuous f) {Ω : Set X} (hΩ : Bornology.IsBounded Ω) (p : ENNReal) :
     MemLp f p (μ.restrict Ω) :=
-  (hf.continuousOn.memLp_restrict_of_subset_isCompact hΩ.isCompact_closure measurableSet_closure
-    Subset.rfl p).mono_measure (Measure.restrict_mono subset_closure le_rfl)
+  hf.memLp_restrict_of_isBounded_of_measure_ne_top hΩ hΩ.measure_lt_top.ne p
 
 namespace MeasureTheory.LocallyIntegrableOn
 
@@ -970,6 +1042,25 @@ theorem integrable_inner_left_of_hasCompactSupport {f g : X → E}
       (ae_restrict_mem (isClosed_tsupport g).measurableSet)
 
 end MeasureTheory.LocallyIntegrableOn
+
+namespace MeasureTheory.LocallyIntegrable
+
+variable {X 𝕜 E : Type*} [MeasurableSpace X] [TopologicalSpace X] [OpensMeasurableSpace X]
+  [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {μ : Measure X}
+
+open scoped InnerProductSpace
+
+/-- The pairing `⟪f, g⟫` of a locally integrable function `f` with a continuous compactly supported
+`g` is integrable. -/
+theorem integrable_inner_right_of_hasCompactSupport {f g : X → E} (hf : LocallyIntegrable f μ)
+    (hg : Continuous g) (h'g : HasCompactSupport g) : Integrable (fun x ↦ ⟪f x, g x⟫_𝕜) μ := by
+  simpa only [Function.comp_def, ContinuousLinearEquiv.coe_coe, RCLike.conjCLE_apply,
+    inner_conj_symm] using
+    (RCLike.conjCLE (K := 𝕜)).toContinuousLinearMap.integrable_comp
+      ((hf.locallyIntegrableOn univ).integrable_inner_left_of_hasCompactSupport hg.continuousOn h'g
+        (subset_univ _))
+
+end MeasureTheory.LocallyIntegrable
 
 namespace MeasureTheory.LocallyIntegrableOn
 
@@ -1113,5 +1204,33 @@ theorem locallyIntegrable_toReal_rnDeriv_smul {ν ρ : Measure X} [SigmaFinite �
   by_cases hy : y ∈ interior s <;> simp [hy]
 
 end RadonNikodym
+
+section NotLocallyIntegrable
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [HasContDiffBump E] [MeasurableSpace E] [OpensMeasurableSpace E] [NormedAddCommGroup F]
+
+/-- An almost everywhere strongly measurable function `g` that is not locally integrable has an
+infinite weighted integral `∫⁻ ψ ‖g‖ₑ = ∞` against some nonnegative smooth compactly supported
+weight `ψ`. -/
+theorem exists_lintegral_ofReal_mul_enorm_eq_top_of_not_locallyIntegrable {μ : Measure E}
+    {g : E → F} (hg : AEStronglyMeasurable g μ) (hgi : ¬LocallyIntegrable g μ) :
+    ∃ ψ : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) ψ ∧ HasCompactSupport ψ ∧ (∀ x, 0 ≤ ψ x) ∧
+      ∫⁻ x, ENNReal.ofReal (ψ x) * ‖g x‖ₑ ∂μ = ⊤ := by
+  obtain ⟨K, hK, hKi⟩ : ∃ K, IsCompact K ∧ ¬IntegrableOn g K μ := by
+    by_contra! h
+    exact hgi (locallyIntegrable_iff.2 h)
+  obtain ⟨R, hR, hKR⟩ := hK.isBounded.subset_closedBall_lt 0 0
+  let b : ContDiffBump (0 : E) := ⟨R, R + 1, hR, by linarith⟩
+  refine ⟨b, b.contDiff, b.hasCompactSupport, fun x ↦ b.nonneg, eq_top_iff.2 ?_⟩
+  calc ⊤ = ∫⁻ x in K, ‖g x‖ₑ ∂μ := by
+        by_contra h
+        exact hKi ⟨hg.restrict, lt_top_iff_ne_top.2 (Ne.symm h)⟩
+    _ = ∫⁻ x in K, ENNReal.ofReal (b x) * ‖g x‖ₑ ∂μ := by
+      refine setLIntegral_congr_fun hK.measurableSet fun x hx ↦ ?_
+      rw [b.one_of_mem_closedBall (hKR hx), ENNReal.ofReal_one, one_mul]
+    _ ≤ ∫⁻ x, ENNReal.ofReal (b x) * ‖g x‖ₑ ∂μ := setLIntegral_le_lintegral _ _
+
+end NotLocallyIntegrable
 
 end MeasureTheory

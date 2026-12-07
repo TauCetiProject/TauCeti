@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Weights.Chevalley.System
 public import TauCeti.Algebra.Lie.Weights.Dimension
 public import TauCeti.Algebra.Lie.Weights.StructureConstant.Opposite
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # A Chevalley involution exists exactly when the structure constants are integral
@@ -168,12 +169,9 @@ private theorem exists_linearMap_neg_cartan_and_root :
   -- The map restricts to `g χ` on the weight space of `χ`.
   have hmem : ∀ (χ : Weight K H L) (v : L) (hv : v ∈ A χ), ω v = g χ ⟨v, hv⟩ := by
     intro χ v hv
-    have hsymm : (LinearEquiv.ofBijective (DirectSum.coeLinearMap A) hbij).symm v =
-        DirectSum.lof K _ (fun χ ↦ A χ) χ ⟨v, hv⟩ := by
-      rw [LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply,
-        DirectSum.coeLinearMap_lof]
     rw [hωdef]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hsymm, DirectSum.toModule_lof]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof hbij hv, DirectSum.toModule_lof]
   -- On the weight space of a root the map is the prescribed rescaling of the opposite root vector.
   have hnonzero : ∀ (χ : Weight K H L), χ.IsNonZero → ∀ (v : L) (_ : v ∈ A χ),
       ω v = (-(killingForm K L (x χ) (x (-χ)))⁻¹ * killingForm K L v (x (-χ))) • x (-χ) := by

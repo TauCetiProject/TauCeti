@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
 public import TauCeti.AlgebraicGeometry.Blowup.AwayFromCenter
+import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
@@ -93,5 +94,12 @@ theorem isIso_blowupToBase_restrict_of_disjoint_support {U : X.Opens}
 instance isIso_blowupToBase_restrict_compl_support :
     IsIso (I.blowupToBase ∣_ I.support.compl) :=
   I.isIso_blowupToBase_restrict_of_disjoint_support disjoint_compl_left
+
+/-- The blowup map on the complement of the exceptional divisor is an open immersion into the
+base scheme. -/
+theorem isOpenImmersion_compl_support_ι_comp_blowupToBase :
+    IsOpenImmersion (Scheme.Opens.ι (I.comap I.blowupToBase).support.compl ≫ I.blowupToBase) := by
+  rw [compl_support_comap, ← morphismRestrict_ι]
+  infer_instance
 
 end AlgebraicGeometry.Scheme.IdealSheafData

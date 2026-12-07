@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 
@@ -16,9 +16,9 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligibl
 Let `F` be a number field, `G_F` its absolute Galois group and `O` the integral closure of `𝓞 F` in
 `F^alg`. For a set `Pl` of finite places of `F`, the **Frobenius set** `frobeniusSet Pl ⊆ G_F`
 (`TauCeti.GaloisRep.frobeniusSet`, defined in
-`TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius`) is the set of arithmetic
-Frobenius lifts (`TauCeti.GaloisRep.IsArithFrobAtIntegralPrime`) at the maximal ideals of `O`
-above the places in `Pl`.
+`TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic`) is the set of
+arithmetic Frobenius lifts (`TauCeti.GaloisRep.IsArithFrobAtIntegralPrime`) at the maximal ideals
+of `O` above the places in `Pl`.
 
 The main result is that the Frobenius set of a set of places of Dirichlet density one is dense in
 `G_F` (`TauCeti.GaloisRep.dense_frobeniusSet`). It is the Chebotarev density theorem read in the

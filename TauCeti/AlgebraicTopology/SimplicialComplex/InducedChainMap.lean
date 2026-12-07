@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.ChainComplex
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Maps
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Category.Basic
 
 /-!
 # Chain maps induced by simplicial maps
@@ -39,7 +39,8 @@ ordered chains.
 * `TauCeti.OrderedSimplicialChain.boundary_tupleChain`: the boundary of the chain of a tuple is
   the alternating sum of the chains of its deleted-entry tuples.
 * `TauCeti.orderedSimplicialChainComplexMap_id`, `TauCeti.orderedSimplicialChainComplexMap_comp`:
-  functoriality of the induced chain maps.
+  functoriality of the induced chain maps, packaged as the functor
+  `TauCeti.OrderedSimplicialComplexCat.chains` on `TauCeti.OrderedSimplicialComplexCat`.
 
 ## Implementation notes
 
@@ -414,5 +415,31 @@ theorem orderedSimplicialChainComplexMap_comp
       orderedSimplicialChainComplexMap R f ≫ orderedSimplicialChainComplexMap R g := by
   simp only [orderedSimplicialChainComplexMap_def, orderedSimplicialChainComplexHomOfLinear_comp,
     ← OrderedSimplicialChain.map_comp]
+
+namespace OrderedSimplicialComplexCat
+
+/-- Ordered simplicial chains as a functor on simplicial complexes with ordered vertices. A
+simplicial map acts by `TauCeti.orderedSimplicialChainComplexMap`, which need not preserve the
+vertex orders. -/
+@[expose]
+def chains : OrderedSimplicialComplexCat.{u} ⥤ ChainComplex (ModuleCat.{max u v} R) ℕ where
+  obj X := orderedSimplicialChainComplex X.complex R
+  map f := orderedSimplicialChainComplexMap R f.hom
+  map_id _ := orderedSimplicialChainComplexMap_id R
+  map_comp f g := orderedSimplicialChainComplexMap_comp R f.hom g.hom
+
+/-- The chains functor sends a complex to its ordered simplicial chain complex. -/
+@[simp]
+theorem chains_obj (X : OrderedSimplicialComplexCat.{u}) :
+    (chains R).obj X = orderedSimplicialChainComplex X.complex R :=
+  rfl
+
+/-- The chains functor acts on a morphism by the induced map of ordered chain complexes. -/
+@[simp]
+theorem chains_map {X Y : OrderedSimplicialComplexCat.{u}} (f : X ⟶ Y) :
+    (chains R).map f = orderedSimplicialChainComplexMap R f.hom :=
+  rfl
+
+end OrderedSimplicialComplexCat
 
 end TauCeti

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Contact.Levi
-public import TauCeti.Geometry.Symplectic.AlmostComplex
 import Mathlib.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.Distribution.Annihilator
@@ -40,7 +39,8 @@ comparison `α_x (L_ξ (u, v)) = dα_x (u, v)` for a local defining form `α`
 one-form `α`, the kernel `ker α` is a contact structure exactly when `α` is a contact form
 (`TauCeti.SmoothForm.isContactForm_iff_isContactDistribution_kerDistribution`), and `dα` restricts
 to a linear symplectic form on each contact hyperplane `ker α_x`
-(`TauCeti.SmoothForm.IsContactForm.kerSymplecticForm`); for instance the standard distribution
+(`TauCeti.SmoothForm.kerSymplecticForm` for `ω = dα`, in
+`TauCeti.Geometry.Contact.StableHamiltonian.Distribution`); for instance the standard distribution
 `ker (dz - x dy)` on `ℝ³` is a contact structure
 (`TauCeti.isContactDistribution_standardContactDistribution`, in
 `TauCeti.Geometry.Contact.Standard`).
@@ -52,8 +52,9 @@ pullback along a surjective local diffeomorphism is a contact structure is one i
 (`TauCeti.IsContactDistribution.of_comap_mfderiv_of_isLocalDiffeomorph`). The second statement
 builds contact structures on quotients, such as those which are the kernel of no global one-form.
 Applied to the inclusion of an open subset, the first statement shows that the restriction of a
-contact structure to an open subset is a contact structure
-(`TauCeti.IsContactDistribution.comp_subtypeVal`).
+contact structure to an open subset, its pullback along the inclusion, is a contact structure
+(`TauCeti.IsContactDistribution.comap_mfderiv_subtypeVal`), and so is its pointwise restriction
+`x ↦ D x` (`TauCeti.IsContactDistribution.comp_subtypeVal`).
 
 The Levi form of a contact structure is a nondegenerate alternating form with values in a line, so
 the contact hyperplanes have even dimension and `M` has odd dimension `2 m + 1`
@@ -65,8 +66,6 @@ has no integral hypersurfaces.
 
 * `TauCeti.IsContactDistribution I n ξ`: `ξ` is a `C^n` hyperplane field with nondegenerate Levi
   form.
-* `TauCeti.SmoothForm.IsContactForm.kerSymplecticForm`: the linear symplectic form on `ker α_x`
-  induced by `dα_x`.
 
 ## Main results
 
@@ -84,8 +83,9 @@ has no integral hypersurfaces.
   `TauCeti.IsContactDistribution.of_comap_mfderiv_of_isLocalDiffeomorph`,
   `TauCeti.isContactDistribution_comap_mfderiv_iff_of_surjective`: contact structures pull back
   along local diffeomorphisms and descend along surjective ones;
-  `TauCeti.IsContactDistribution.comp_subtypeVal`: the restriction of a contact structure to an
-  open subset is a contact structure.
+  `TauCeti.IsContactDistribution.comap_mfderiv_subtypeVal`,
+  `TauCeti.IsContactDistribution.comp_subtypeVal`: the restriction of a contact structure
+  to an open subset, its pullback along the inclusion, is a contact structure.
 * `TauCeti.SmoothForm.isContactForm_iff_isContactDistribution_kerDistribution`: a smooth one-form
   is a contact form exactly when its kernel is a contact structure.
 * `TauCeti.IsContactDistribution.even_finrank` and `TauCeti.IsContactDistribution.odd_finrank`:
@@ -152,13 +152,8 @@ theorem finrank_add_one (hD : IsContactDistribution I n D) (x : M) :
 
 /-- The contact line `T_x M ⧸ D x` of a contact distribution is one-dimensional. -/
 theorem finrank_quotient (hD : IsContactDistribution I n D) (x : M) :
-    finrank ℝ (TangentSpace I x ⧸ D x) = 1 := by
-  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
-  have h := Submodule.finrank_quotient_add_finrank (D x)
-  -- The tangent space at `x` is the model space `E`.
-  have hT : finrank ℝ (TangentSpace I x) = finrank ℝ E := rfl
-  have h' := hD.finrank_add_one x
-  omega
+    finrank ℝ (TangentSpace I x ⧸ D x) = 1 :=
+  hD.isContMDiffDistribution.finrank_quotient (by have := hD.finrank_add_one x; omega) x
 
 /-- On a nonempty manifold, the rank `dim M - 1` of a contact structure and the rank `1` of its
 contact line add up to the dimension of `M`. -/
@@ -339,13 +334,26 @@ theorem isContactDistribution_comap_mfderiv_iff_of_surjective (hn : 1 ≤ n)
   ⟨fun h ↦ h.of_comap_mfderiv_of_isLocalDiffeomorph hn hf hnm hsurj,
     fun h ↦ h.comap_mfderiv_of_isLocalDiffeomorph hn hf hnm⟩
 
-/-- **Restriction of a contact structure to an open subset.** The restriction `x ↦ D x` of a `C^n`
-contact structure, with `1 ≤ n`, to an open subset `U` is a `C^n` contact structure on `U`. -/
+/-- **Restriction of a contact structure to an open subset.** For an open subset `U` of `M`, the
+pullback `x ↦ (dι_x)⁻¹ (D x)` of a `C^n` contact structure `D`, with `1 ≤ n`, along the inclusion
+`ι : U → M` is a `C^n` contact structure on `U`. As `dι_x` is the identity of the common tangent
+space (`Submodule.comap_mfderiv_subtype_val`), it is the restriction `x ↦ D x` of `D` to `U`
+(`TauCeti.IsContactDistribution.comp_subtypeVal`). -/
+theorem IsContactDistribution.comap_mfderiv_subtypeVal (hD : IsContactDistribution I n D)
+    (hn : 1 ≤ n) (U : TopologicalSpace.Opens M) :
+    IsContactDistribution I n
+      (fun x : U ↦ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap) :=
+  hD.comap_mfderiv_of_isLocalDiffeomorph hn isLocalDiffeomorph_subtype_val le_rfl
+
+/-- **Restriction of a contact structure to an open subset, pointwise form.** For an open subset
+`U` of `M`, the restriction `x ↦ D x` of a `C^n` contact structure `D`, with `1 ≤ n`, is a `C^n`
+contact structure on `U`. It reads `D x` in the tangent space of `U`, which is that of `M` by
+definition of `TangentSpace`; the pullback form
+`TauCeti.IsContactDistribution.comap_mfderiv_subtypeVal` is the one that carries the contact
+line. -/
 theorem IsContactDistribution.comp_subtypeVal (hD : IsContactDistribution I n D) (hn : 1 ≤ n)
     (U : TopologicalSpace.Opens M) : IsContactDistribution I n (fun x : U ↦ D x) := by
-  rw [show (fun x : U ↦ D x) = fun x : U ↦ (D x).comap (mfderiv I I Subtype.val x).toLinearMap from
-    funext fun x ↦ (Submodule.comap_mfderiv_subtype_val (D x)).symm]
-  exact hD.comap_mfderiv_of_isLocalDiffeomorph hn isLocalDiffeomorph_subtype_val le_rfl
+  simpa only [Submodule.comap_mfderiv_subtype_val] using hD.comap_mfderiv_subtypeVal hn U
 
 end LocalDiffeomorph
 
@@ -380,36 +388,5 @@ theorem IsContactDistribution.isContactForm_and_kerDistribution_eq_iff [ENat.LEI
   · have hαD : α.kerDistribution = D :=
       funext fun x ↦ (SmoothForm.kerDistribution_eq_ker α x).trans (h x).2
     exact ⟨SmoothForm.isContactForm_iff_isContactDistribution_kerDistribution.2 (hαD ▸ hD), hαD⟩
-
-omit [CompleteSpace E] [FiniteDimensional ℝ E] in
-/-- The linear symplectic form on the contact hyperplane `α.kerDistribution x` induced by `dα_x`:
-`(v, w) ↦ dα_x(v, w)`. -/
-def SmoothForm.IsContactForm.kerSymplecticForm {α : SmoothForm I M ℝ 1} (hα : α.IsContactForm)
-    (x : M) : SymplecticForm (α.kerDistribution x) :=
-  let B : LinearMap.BilinForm ℝ (α.kerDistribution x) :=
-    ((mextDerivₗ I 1 α).bilinFormAt x).domRestrict₁₂
-      (α.kerDistribution x) (α.kerDistribution x)
-  have hAlt : B.IsAlt := fun v ↦ by
-    rw [LinearMap.domRestrict₁₂_apply]
-    exact (SmoothForm.isAlt_bilinFormAt _ x).self_eq_zero v.val
-  have hsep : B.SeparatingLeft := fun v hv ↦ Subtype.ext <|
-    (SmoothForm.isContactForm_iff.1 hα x).2 v.val (SmoothForm.mem_kerDistribution.1 v.property)
-      fun w hw ↦ by
-        have h := hv ⟨w, SmoothForm.mem_kerDistribution.2 hw⟩
-        rwa [LinearMap.domRestrict₁₂_apply, ← SmoothForm.mextDeriv_eq_bilinFormAt] at h
-  { toBilinForm := B
-    isAlt := hAlt
-    nondegenerate := ⟨hsep, fun w hw ↦ hsep w fun v ↦ by
-      rw [← hAlt.neg_eq v w, hw v, neg_zero]⟩ }
-
-omit [CompleteSpace E] [FiniteDimensional ℝ E] in
-/-- Evaluating `kerSymplecticForm` on two vectors in `ker α_x` evaluates `dα_x` on them. -/
-@[simp]
-theorem SmoothForm.IsContactForm.kerSymplecticForm_apply {α : SmoothForm I M ℝ 1}
-    (hα : α.IsContactForm) (x : M) (v w : α.kerDistribution x) :
-    hα.kerSymplecticForm x v w = mextDeriv α.val x ![v.val, w.val] := by
-  unfold SmoothForm.IsContactForm.kerSymplecticForm
-  dsimp only
-  rw [LinearMap.domRestrict₁₂_apply, ← SmoothForm.mextDeriv_eq_bilinFormAt]
 
 end TauCeti

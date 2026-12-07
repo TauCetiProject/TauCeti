@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Algebra.BigOperators.Finset.Average
@@ -69,14 +69,8 @@ variable {k : Type*} [Field k] (n : Type*) [Fintype n] [DecidableEq n]
 
 /-- Every class function on `GL n k` is `g ↦ X(g)` for an element `X` of the Hall algebra. -/
 theorem exists_toClassFunction_eq (Y : ClassFunction ℂ (GL n k)) :
-    ∃ X : HallAlgebra k, X.toClassFunction n = Y := by
-  classical
-  refine ⟨fun c ↦ if h : ∃ g : GL n k, ofEnd (toLin' (g : Matrix n n k)) = c then
-    Y.val h.choose else 0, Subtype.ext (funext fun g ↦ ?_)⟩
-  have h : ∃ g' : GL n k, ofEnd (toLin' (g' : Matrix n n k)) = ofEnd (toLin' (g : Matrix n n k)) :=
-    ⟨g, rfl⟩
-  simp only [toClassFunction_apply, h, ↓reduceDIte]
-  exact ClassFunction.eq_of_isConj Y (isConj_of_ofEnd_toLin'_eq h.choose_spec)
+    ∃ X : HallAlgebra k, X.toClassFunction n = Y :=
+  ⟨extendByZero n Y, toClassFunction_extendByZero Y⟩
 
 variable [Fintype k] [DecidableEq k]
 
@@ -108,7 +102,7 @@ theorem blockAverage_toLin' (F : HallAlgebra k) (A : Matrix n₁ n₁ k) (C : Ma
   have := Fintype.ofFinite ((n₂ → k) →ₗ[k] n₁ → k)
   rw [blockAverage_ofEnd]
   exact (Fintype.expect_equiv Matrix.toLin'.toEquiv _ _ fun M ↦ by
-    simp [ofEnd_toLin'_fromBlocks]).symm
+    simp [-Matrix.toLin'_apply', ofEnd_toLin'_fromBlocks]).symm
 
 variable [DecidableEq k]
 
@@ -154,15 +148,14 @@ upper right block `M`, its indices reordered by `splitEquiv`. -/
 private noncomputable def assembleGL
     (t : GL {i // ¬b i = m} k × GL {i // b i = m} k × Matrix {i // ¬b i = m} {i // b i = m} k) :
     GL n k :=
-  Units.map (reindexAlgEquiv k k (splitEquiv b m)).toMonoidHom
-    ((isUnit_fromBlocks_zero₂₁ (B := t.2.2)).2 ⟨t.1.isUnit, t.2.1.isUnit⟩).unit
+  Units.map (reindexAlgEquiv k k (splitEquiv b m)).toMonoidHom (blockUpperGL t.1 t.2.2 t.2.1)
 
 private theorem coe_assembleGL
     (t : GL {i // ¬b i = m} k × GL {i // b i = m} k × Matrix {i // ¬b i = m} {i // b i = m} k) :
     ((assembleGL b m t : GL n k) : Matrix n n k) =
       (fromBlocks (t.1 : Matrix _ _ k) t.2.2 0 (t.2.1 : Matrix _ _ k)).submatrix
         (splitEquiv b m).symm (splitEquiv b m).symm := by
-  simp [assembleGL]
+  simp [assembleGL, coe_blockUpperGL]
 
 variable {b m}
 
@@ -241,7 +234,7 @@ private theorem diagBlock_assemble_self (hm : ∀ i, b i ≤ m)
       Matrix {i // ¬b i = m} {i // b i = m} k) :
     BlockTriangularGroup.diagBlock b m (assemble hm t) = t.2.1 := by
   ext i j
-  simp [assemble, coe_assembleGL, toSquareBlock_def, splitEquiv_symm_apply_of_eq i.property,
+  simp [assemble, coe_assembleGL, splitEquiv_symm_apply_of_eq i.property,
     splitEquiv_symm_apply_of_eq j.property]
 
 private theorem ofEnd_diagBlock_assemble (hm : ∀ i, b i ≤ m)
@@ -261,7 +254,7 @@ private theorem ofEnd_diagBlock_assemble (hm : ∀ i, b i ≤ m)
   have hi : ¬b i = m := fun h ↦ ha (i.property.symm.trans h)
   have hj : ¬b j = m := fun h ↦ ha (j.property.symm.trans h)
   simp only [assemble, BlockTriangularGroup.coe_diagBlock, coe_assembleGL, toSquareBlock_def,
-    submatrix_apply, of_apply, splitEquiv_symm_apply_of_ne hi, splitEquiv_symm_apply_of_ne hj,
+    submatrix_apply, splitEquiv_symm_apply_of_ne hi, splitEquiv_symm_apply_of_ne hj,
     fromBlocks_apply₁₁, σ]
   -- What is left: `σ` keeps the underlying index.
   exact congrArg₂ _ (Subtype.ext (by simp)) (Subtype.ext (by simp))
@@ -278,14 +271,14 @@ variable {k : Type*} [Field k] [Fintype k] [DecidableEq k] {ι : Type*} [LinearO
 private theorem rankInner_prod_rankPart_empty (F : ι → HallAlgebra k) {n : Type*} [Fintype n]
     [DecidableEq n] (b : n → ι) (hs : ∀ i, b i ∈ (∅ : Finset ι))
     [Fintype (blockTriangularGroup k b)] (X : HallAlgebra k) :
-    rankInner (Fintype.card n) (∏ a ∈ ∅, (F a).rankPart (Fintype.card {i // b i = a})) X =
+    rankInner (Fintype.card n) (∏ a ∈ ∅, rankPart (Fintype.card {i // b i = a}) (F a)) X =
       𝔼 g : blockTriangularGroup k b, conj (∏ a ∈ ∅,
         ((F a).toClassFunction {i // b i = a}).val (BlockTriangularGroup.diagBlock b a g)) *
           (X.toClassFunction n).val g := by
   have : IsEmpty n := ⟨fun i ↦ by simpa using hs i⟩
   have ho : (ofEnd (0 : Module.End k (Fin 0 → k))).dim = 0 := by simp
   have h_class (g : GL n k) :
-      ofEnd (toLin' (g : Matrix n n k)) = ofEnd (0 : Module.End k (Fin 0 → k)) :=
+      ofEnd (g : Matrix n n k).mulVecLin = ofEnd (0 : Module.End k (Fin 0 → k)) :=
     eq_of_dim_eq_zero (by simp) ho
   rw [Fintype.card_eq_zero, rankInner_zero _ _ ho]
   simp [h_class]
@@ -298,11 +291,11 @@ private theorem rankInner_prod_rankPart_insert (F : ι → HallAlgebra k) {m : �
     (ih : ∀ b' : {i // ¬b i = m} → ι, (∀ i, b' i ∈ s) →
       ∀ [Fintype (blockTriangularGroup k b')] (X : HallAlgebra k),
         rankInner (Fintype.card {i // ¬b i = m})
-            (∏ a ∈ s, (F a).rankPart (Fintype.card {i // b' i = a})) X =
+            (∏ a ∈ s, rankPart (Fintype.card {i // b' i = a}) (F a)) X =
           𝔼 g : blockTriangularGroup k b', conj (∏ a ∈ s,
             ((F a).toClassFunction {i // b' i = a}).val (BlockTriangularGroup.diagBlock b' a g)) *
               (X.toClassFunction {i // ¬b i = m}).val g) :
-    rankInner (Fintype.card n) (∏ a ∈ insert m s, (F a).rankPart (Fintype.card {i // b i = a})) X =
+    rankInner (Fintype.card n) (∏ a ∈ insert m s, rankPart (Fintype.card {i // b i = a}) (F a)) X =
       𝔼 g : blockTriangularGroup k b, conj (∏ a ∈ insert m s,
         ((F a).toClassFunction {i // b i = a}).val (BlockTriangularGroup.diagBlock b a g)) *
           (X.toClassFunction n).val g := by
@@ -312,8 +305,8 @@ private theorem rankInner_prod_rankPart_insert (F : ι → HallAlgebra k) {m : �
     (Finset.mem_insert.1 (hs i)).resolve_left i.property
   have := Fintype.ofFinite (blockTriangularGroup k (restLevel b m))
   -- The levels in `s` have the same sizes for `b` and for `b′`.
-  have h_prod : ∏ a ∈ s, (F a).rankPart (Fintype.card {i // b i = a}) =
-      ∏ a ∈ s, (F a).rankPart (Fintype.card {i : {i // ¬b i = m} // restLevel b m i = a}) :=
+  have h_prod : ∏ a ∈ s, rankPart (Fintype.card {i // b i = a}) (F a) =
+      ∏ a ∈ s, rankPart (Fintype.card {i : {i // ¬b i = m} // restLevel b m i = a}) (F a) :=
     Finset.prod_congr rfl fun a ha ↦ by
       rw [Fintype.card_congr (Equiv.subtypeSubtypeEquivSubtype fun h ↦ h ▸ (hm a ha).ne).symm]
   have h_dim : Fintype.card n = Fintype.card {i // b i = m} + Fintype.card {i // ¬b i = m} := by
@@ -336,16 +329,14 @@ private theorem rankInner_prod_rankPart_insert (F : ι → HallAlgebra k) {m : �
       simp only [toClassFunction_apply]
       rw [ofEnd_diagBlock_assemble hb _ (hm a ha).ne]
   rw [Finset.prod_insert hm', h_s, toClassFunction_apply X, ofEnd_assemble,
-    diagBlock_assemble_self]
-  simp only [toClassFunction_apply, rankPart_apply, dim_ofEnd,
-    Module.finrank_fintype_fun_eq_card, ↓reduceIte, map_mul]
+    diagBlock_assemble_self, toClassFunction_rankPart, map_mul]
   ring
 
 /-- Frobenius reciprocity for the restriction to `GL n k` of an element `X` of the Hall algebra. -/
 private theorem rankInner_prod_rankPart (F : ι → HallAlgebra k) (s : Finset ι) {n : Type*}
     [Fintype n] [DecidableEq n] (b : n → ι) (hs : ∀ i, b i ∈ s)
     [Fintype (blockTriangularGroup k b)] (X : HallAlgebra k) :
-    rankInner (Fintype.card n) (∏ a ∈ s, (F a).rankPart (Fintype.card {i // b i = a})) X =
+    rankInner (Fintype.card n) (∏ a ∈ s, rankPart (Fintype.card {i // b i = a}) (F a)) X =
       𝔼 g : blockTriangularGroup k b, conj (∏ a ∈ s,
         ((F a).toClassFunction {i // b i = a}).val (BlockTriangularGroup.diagBlock b a g)) *
           (X.toClassFunction n).val g := by
@@ -364,7 +355,7 @@ parabolic induction. -/
 theorem expect_toClassFunction_prod_rankPart {n : Type*} [Fintype n] [DecidableEq n]
     (b : n → ι) (F : ι → HallAlgebra k) {s : Finset ι} (hs : ∀ i, b i ∈ s)
     [Fintype (blockTriangularGroup k b)] (Y : ClassFunction ℂ (GL n k)) :
-    𝔼 g : GL n k, conj (((∏ a ∈ s, (F a).rankPart (Fintype.card {i // b i = a})).toClassFunction
+    𝔼 g : GL n k, conj (((∏ a ∈ s, rankPart (Fintype.card {i // b i = a}) (F a)).toClassFunction
         n).val g) * Y.val g =
       𝔼 g : blockTriangularGroup k b, conj (∏ a ∈ s,
         ((F a).toClassFunction {i // b i = a}).val (BlockTriangularGroup.diagBlock b a g)) *

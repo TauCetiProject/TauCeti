@@ -54,6 +54,14 @@ stabilize `ν` exactly when `α(p) = 0` (`TauCeti.IsRootPlane.mem_lieAnnihilator
 with `α(p) ≠ 0` injects into the algebraic tangent model `L ⧸ L_ν`, while a plane with `α(p) = 0`
 lies in the stabilizer (`TauCeti.IsRootPlane.le_lieAnnihilator`, which needs only invariance).
 
+For a positive definite invariant form and a subspace `t` containing every element commuting with
+it, **a real root has multiplicity one**: if `x ≠ 0, y` is a pair rotated by a nonzero `α` as
+above, every pair `u, w` rotated by the same `α` and `B`-orthogonal to `x` and `y` has `u = 0`
+(`LinearMap.BilinForm.eq_zero_of_lie_eq_smul_smul_of_apply_eq_zero`). Hence two orthogonal root
+planes with the same nonzero root cannot both be nonzero
+(`TauCeti.IsRootPlane.eq_bot_of_le_orthogonal`); the consequences for root-plane decompositions are
+drawn in `TauCeti.Algebra.Lie.InvariantForm.RootPlane.Multiplicity`.
+
 The formulas themselves are linear algebra over a commutative ring and need neither symmetry nor
 positivity of `B`, and their reading as a Hessian bilinear form needs only invariance; the absence
 of zero divisors and nondegeneracy enter only the orthogonality and stabilizer statements.
@@ -76,6 +84,8 @@ Hessian (`TauCeti.Algebra.Lie.Coadjoint.Height`) and the dimension of the orbit
 * `TauCeti.IsRootPlane.apply_lie_lie`, `TauCeti.IsRootPlane.mul_apply_lie_lie`: the form
   `B(q_p A, q_X C)` behind the height Hessian on a root plane, in quotient and in tangent
   coordinates.
+* `TauCeti.IsRootPlane.map`: a Lie algebra isomorphism carrying `B` to `B'` carries root planes to
+  root planes, transporting the root and the rotation.
 * `TauCeti.IsRootPlane.le_orthogonal`: for an invariant form, root planes with
   `α(H)² ≠ α'(H)²` for some `H ∈ t` are orthogonal.
 * `TauCeti.IsRootPlane.apply_eq_zero_of_forall_lie_eq_zero`: for an invariant form, a root plane
@@ -92,11 +102,39 @@ Hessian (`TauCeti.Algebra.Lie.Coadjoint.Height`) and the dimension of the orbit
   definite invariant form, `⁅x, y⁆ = B(y, y) • a` when `⁅x, y⁆ ∈ t` and `a ∈ t` represents `α`.
 * `TauCeti.IsRootPlane.mem_lieAnnihilator_iff`: a root plane meets the stabilizer of `B p` only
   in `0` when `α(p) ≠ 0`, and lies in it when `α(p) = 0`.
+* `LinearMap.BilinForm.eq_zero_of_lie_eq_smul_smul_of_apply_eq_zero`: for a positive definite
+  invariant form, a pair rotated by a nonzero `α` and orthogonal to a pair `x ≠ 0, y` rotated by
+  the same `α` has first component zero.
+* `TauCeti.IsRootPlane.eq_bot_of_le_orthogonal`: a root plane orthogonal to a nonzero root plane
+  with the same nonzero root is zero.
+
+## Implementation notes
+
+The proof of multiplicity one
+(`LinearMap.BilinForm.eq_zero_of_lie_eq_smul_smul_of_apply_eq_zero`) is real and needs no
+complexification. Let `x ≠ 0, y` and `u, w` be pairs rotated by the same `α ≠ 0`, with `u, w`
+orthogonal to `x, y`.
+
+* The brackets `A = ⁅x, u⁆ + ⁅y, w⁆` and `C = ⁅x, w⁆ - ⁅y, u⁆` commute with `t`, so they lie in
+  `t`. Invariance gives `B(H, A) = α(H) (B(y, u) - B(x, w))` and
+  `B(H, C) = α(H) (B(y, w) + B(x, u))` for `H ∈ t`, which vanish by orthogonality; taking `H = A`
+  and `H = C` shows `A = C = 0`.
+* The bracket `K = ⁅x, y⁆` lies in `t` and `α(K) > 0`
+  (`LinearMap.BilinForm.lieInvariant.root_apply_lie_pos_of_lie_eq_smul`). By the Jacobi identity
+  and `A = C = 0`, `α(K) w = ⁅K, u⁆ = ⁅x, ⁅x, w⁆⁆ + ⁅y, ⁅y, w⁆⁆`, so by invariance
+  `α(K) B(w, w) = -B(⁅x, w⁆, ⁅x, w⁆) - B(⁅y, w⁆, ⁅y, w⁆) ≤ 0`. Hence `w = 0`, and then
+  `α(K) u = -⁅K, w⁆ = 0` gives `u = 0`.
+
+In the language of complex root spaces, `u + i w` would be a vector of the root space of `x + i y`
+killed by the lowering operator of its `𝔰𝔩₂`-triple, a lowest weight vector of positive weight.
 
 ## References
 
 * R. Bott, *An application of the Morse theory to the topology of Lie-groups*, Bull. Soc. Math.
   France 84 (1956), 251–281.
+* T. Bröcker and T. tom Dieck, *Representations of Compact Lie Groups*, Graduate Texts in
+  Mathematics 98, Springer, 1985, Chapter V, §1 (the root spaces of a compact Lie algebra are
+  planes).
 * M. Audin, *Torus Actions on Symplectic Manifolds*, 2nd ed., Progress in Mathematics 93,
   Birkhäuser, 2004, Chapter II (coadjoint orbits and their height functions).
 -/
@@ -164,6 +202,28 @@ protected theorem neg (h : IsRootPlane B t α E J) : IsRootPlane B t (-α) E (-J
 /-- The rotation of a root plane is injective. -/
 theorem injective (h : IsRootPlane B t α E J) : Function.Injective J := fun v w hvw ↦ by
   rw [← neg_neg v, ← h.apply_apply v, hvw, h.apply_apply, neg_neg]
+
+/-- **Transport of a root plane along a Lie algebra isomorphism.** Let `e : L ≃ L'` be an
+isomorphism of Lie algebras carrying the form `B` to `B'`, and let `e_t : t ≃ t'` and
+`e_E : E ≃ E'` be restrictions of `e`. If `E` is a root plane of `t` with root `α` and rotation `J`,
+then `E'` is a root plane of `t'` with root `α ∘ e_t⁻¹` and rotation `e_E ∘ J ∘ e_E⁻¹`. -/
+protected theorem map {L' : Type*} [LieRing L'] [LieAlgebra R L'] (h : IsRootPlane B t α E J)
+    (e : L ≃ₗ⁅R⁆ L') {B' : LinearMap.BilinForm R L'} (hB : ∀ x y, B' (e x) (e y) = B x y)
+    {t' E' : Submodule R L'} (et : t ≃ₗ[R] t') (het : ∀ H, (et H : L') = e H) (eE : E ≃ₗ[R] E')
+    (heE : ∀ v, (eE v : L') = e v) :
+    IsRootPlane B' t' (α ∘ₗ et.symm.toLinearMap) E' (eE.conj J) where
+  apply_apply v := by
+    simp only [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, h.apply_apply, map_neg,
+      LinearEquiv.apply_symm_apply]
+  apply_left v w := by
+    obtain ⟨v, rfl⟩ := eE.surjective v
+    obtain ⟨w, rfl⟩ := eE.surjective w
+    simp only [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, heE, hB, h.apply_left]
+  lie_apply H v := by
+    obtain ⟨H, rfl⟩ := et.surjective H
+    obtain ⟨v, rfl⟩ := eE.surjective v
+    simp only [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, het, heE, ← LieEquiv.map_lie, h.lie_apply, map_smul]
 
 /-- **The orbit derivative on a root plane.** The derivative `q_p A = ⁅A, p⁆` at the identity
 of the orbit map through `p ∈ t` is `-α(p) J` on a root plane. -/
@@ -437,3 +497,114 @@ theorem lie_eq_smul_of_lie_eq_smul (hB : B.lieInvariant L) (hBs : B.IsSymm)
 end OrderedCommRing
 
 end LinearMap.BilinForm.lieInvariant
+
+/-! ### Multiplicity one of real roots -/
+
+namespace LinearMap.BilinForm
+
+variable {R L : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [LieRing L]
+  [LieAlgebra R L]
+
+/-- Two root pairs `x, y` and `u, w` of `t` with the same root, `B`-orthogonal for a positive
+definite invariant form, satisfy `⁅x, u⁆ = -⁅y, w⁆` and `⁅y, u⁆ = ⁅x, w⁆`: the brackets
+`⁅x, u⁆ + ⁅y, w⁆` and `⁅x, w⁆ - ⁅y, u⁆` commute with `t`, so they lie in `t`, and they are
+orthogonal to `t`. -/
+private theorem lie_eq_neg_lie_and_lie_eq_lie (B : LinearMap.BilinForm R L)
+    (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant L) {t : Submodule R L}
+    (ht : ∀ z : L, (∀ H : t, ⁅(H : L), z⁆ = 0) → z ∈ t) {α : Dual R t} {x y : L}
+    (hx : ∀ H : t, ⁅(H : L), x⁆ = α H • y) (hy : ∀ H : t, ⁅(H : L), y⁆ = -(α H • x))
+    {u w : L} (hu : ∀ H : t, ⁅(H : L), u⁆ = α H • w) (hw : ∀ H : t, ⁅(H : L), w⁆ = -(α H • u))
+    (hxu : B x u = 0) (hxw : B x w = 0) (hyu : B y u = 0) (hyw : B y w = 0) :
+    ⁅x, u⁆ = -⁅y, w⁆ ∧ ⁅y, u⁆ = ⁅x, w⁆ := by
+  -- An element `Z ∈ t` with `B(H, Z) = 0` for every `H ∈ t` is zero.
+  have hzero_t {Z : L} (hZ : Z ∈ t) (h : ∀ H : t, B H Z = 0) : Z = 0 :=
+    hBp.anisotropic Z (by simpa using h ⟨Z, hZ⟩)
+  -- Invariance moves `H ∈ t` across a bracket: `B(H, ⁅a, b⁆) = B(⁅H, a⁆, b)`.
+  have hinv (H : t) (a b : L) : B H ⁅a, b⁆ = B ⁅(H : L), a⁆ b := by
+    have h := hB a (H : L) b
+    rw [← lie_skew a (H : L), map_neg, LinearMap.neg_apply] at h
+    linear_combination h
+  have hA : ⁅x, u⁆ + ⁅y, w⁆ = 0 := by
+    refine hzero_t (ht _ fun H ↦ ?_) fun H ↦ ?_
+    · rw [lie_add, leibniz_lie, leibniz_lie (H : L) y w, hx, hu, hy, hw]
+      simp only [smul_lie, lie_smul, neg_lie, lie_neg]
+      abel
+    · rw [map_add, hinv, hinv, hx, hy]
+      simp [hyu, hxw]
+  have hC : ⁅x, w⁆ - ⁅y, u⁆ = 0 := by
+    refine hzero_t (ht _ fun H ↦ ?_) fun H ↦ ?_
+    · rw [lie_sub, leibniz_lie, leibniz_lie (H : L) y u, hx, hw, hy, hu]
+      simp only [smul_lie, lie_smul, neg_lie, lie_neg]
+      abel
+    · rw [map_sub, hinv, hinv, hx, hy]
+      simp [hyw, hxu]
+  exact ⟨eq_neg_of_add_eq_zero_left hA, (sub_eq_zero.mp hC).symm⟩
+
+/-- **A real root has multiplicity one.** Let `B` be a positive definite invariant form and `t` a
+subspace containing every element commuting with it. If `x ≠ 0, y` is a root pair of `t` with root
+`α ≠ 0`, `⁅H, x⁆ = α(H) y` and `⁅H, y⁆ = -α(H) x`, then every root pair `u, w` with the same root
+which is `B`-orthogonal to `x` and `y` has `u = 0`. -/
+theorem eq_zero_of_lie_eq_smul_smul_of_apply_eq_zero (B : LinearMap.BilinForm R L)
+    (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant L) {t : Submodule R L}
+    (ht : ∀ z : L, (∀ H : t, ⁅(H : L), z⁆ = 0) → z ∈ t) {α : Dual R t} (hα : α ≠ 0) {x y : L}
+    (hx0 : x ≠ 0) (hx : ∀ H : t, ⁅(H : L), x⁆ = α H • y) (hy : ∀ H : t, ⁅(H : L), y⁆ = -(α H • x))
+    {u w : L} (hu : ∀ H : t, ⁅(H : L), u⁆ = α H • w) (hw : ∀ H : t, ⁅(H : L), w⁆ = -(α H • u))
+    (hxu : B x u = 0) (hxw : B x w = 0) (hyu : B y u = 0) (hyw : B y w = 0) : u = 0 := by
+  have hnn (v : L) : 0 ≤ B v v := by simpa using hBp.nonneg v
+  have hzero {v : L} (hv : B v v = 0) : v = 0 := hBp.anisotropic v (by simpa using hv)
+  obtain ⟨hxu', hyu'⟩ := lie_eq_neg_lie_and_lie_eq_lie B hBp hB ht hx hy hu hw hxu hxw hyu hyw
+  -- The bracket `K = ⁅x, y⁆` lies in `t`, with `α(K) > 0`.
+  have hK : ⁅x, y⁆ ∈ t := TauCeti.lie_mem_of_lie_eq_smul ht hx hy
+  have hαK : 0 < α ⟨_, hK⟩ := hB.root_apply_lie_pos_of_lie_eq_smul hBp hα hx0 hx hy hK
+  -- `α(K) w = ⁅x, ⁅x, w⁆⁆ + ⁅y, ⁅y, w⁆⁆`, by the Jacobi identity.
+  have hKw : α ⟨_, hK⟩ • w = ⁅x, ⁅x, w⁆⁆ + ⁅y, ⁅y, w⁆⁆ := by
+    rw [← hu ⟨_, hK⟩, lie_lie, hyu', hxu', lie_neg, sub_neg_eq_add]
+  -- Pairing with `w`: `α(K) B(w, w) = -B(⁅x, w⁆, ⁅x, w⁆) - B(⁅y, w⁆, ⁅y, w⁆) ≤ 0`.
+  have hww : α ⟨_, hK⟩ * B w w = -B ⁅x, w⁆ ⁅x, w⁆ - B ⁅y, w⁆ ⁅y, w⁆ := by
+    have h := congrArg (fun v ↦ B v w) hKw
+    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, map_add, LinearMap.add_apply,
+      hB x ⁅x, w⁆ w, hB y ⁅y, w⁆ w] at h
+    linear_combination h
+  have hw0 : w = 0 := by
+    refine hzero (le_antisymm ?_ (hnn w))
+    have h₁ := hnn ⁅x, w⁆
+    have h₂ := hnn ⁅y, w⁆
+    by_contra! h
+    linarith [mul_pos hαK h]
+  -- Then `α(K) u = -⁅K, w⁆ = 0`.
+  have hKu : α ⟨_, hK⟩ • u = 0 := by
+    have h := hw ⟨_, hK⟩
+    rwa [hw0, lie_zero, eq_comm, neg_eq_zero] at h
+  refine hzero ?_
+  have h := congrArg (fun v ↦ B v u) hKu
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, map_zero, LinearMap.zero_apply] at h
+  exact (mul_eq_zero.mp h).resolve_left hαK.ne'
+
+end LinearMap.BilinForm
+
+namespace TauCeti.IsRootPlane
+
+variable {R L : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [LieRing L]
+  [LieAlgebra R L] {B : LinearMap.BilinForm R L} {t : Submodule R L} {α : Dual R t}
+  {E E' : Submodule R L} {J : Module.End R E} {J' : Module.End R E'}
+
+/-- **Two orthogonal root planes with the same root.** For a positive definite invariant form and
+a subspace `t` containing every element commuting with it, if `E` is a nonzero root plane with
+nonzero root `α`, then every root plane `E'` with the same root which is `B`-orthogonal to `E` is
+zero. -/
+theorem eq_bot_of_le_orthogonal (h : IsRootPlane B t α E J) (h' : IsRootPlane B t α E' J')
+    (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant L)
+    (ht : ∀ z : L, (∀ H : t, ⁅(H : L), z⁆ = 0) → z ∈ t) (hα : α ≠ 0) (hE : E ≠ ⊥)
+    (hEE' : E' ≤ B.orthogonal E) : E' = ⊥ := by
+  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hE
+  rw [Submodule.eq_bot_iff]
+  intro u hu
+  have horth {a b : L} (ha : a ∈ E) (hb : b ∈ E') : B a b = 0 := hEE' hb a ha
+  refine B.eq_zero_of_lie_eq_smul_smul_of_apply_eq_zero hBp hB ht hα (x := v) (y := J ⟨v, hv⟩)
+    (w := J' ⟨u, hu⟩) hv0 (fun H ↦ h.lie_apply H ⟨v, hv⟩) (fun H ↦ ?_)
+    (fun H ↦ h'.lie_apply H ⟨u, hu⟩) (fun H ↦ ?_) (horth hv hu) (horth hv (J' _).property)
+    (horth (J _).property hu) (horth (J _).property (J' _).property)
+  · rw [h.lie_apply, h.apply_apply, Submodule.coe_neg, smul_neg]
+  · rw [h'.lie_apply, h'.apply_apply, Submodule.coe_neg, smul_neg]
+
+end TauCeti.IsRootPlane

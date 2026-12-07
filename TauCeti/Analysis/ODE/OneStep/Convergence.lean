@@ -62,7 +62,7 @@ private theorem norm_oneStepDefect_meshNode_le {Φ : ℝ → E → ℝ → E} {y
   have hh0 : ∀ n < N, 0 ≤ h n := fun n hn ↦ (hh n hn).1
   have hend : meshNode t₀ h n + h n ≤ b := by
     rw [← meshNode_succ]
-    exact (monotoneOn_meshNode hh0 (Set.mem_Iic.2 hn) (Set.mem_Iic.2 le_rfl) hn).trans hb
+    exact (meshNode_le_meshNode_of_le hh0 hn).trans hb
   have hd := hdef _ _ (self_le_meshNode hh0 hn.le) (hh n hn).1 (hh n hn).2 hend
   rcases (hh n hn).1.eq_or_lt with h0 | hpos
   · simp [← h0]

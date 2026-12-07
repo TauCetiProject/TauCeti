@@ -116,6 +116,29 @@ namespace HorizontalRepresentation
 
 variable {D} (R : D.HorizontalRepresentation)
 
+/-- Chosen composites respect heterogeneous equality of generators and their endpoints. -/
+theorem mul_congr_heq {a b c a' b' c' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c')
+    {f : @Quiver.Hom O H a b} {g : @Quiver.Hom O H b c}
+    {f' : @Quiver.Hom O H a' b'} {g' : @Quiver.Hom O H b' c'}
+    (hf : f ≍ f') (hg : g ≍ g') : R.mul f g ≍ R.mul f' g' := by
+  subst ha hb hc
+  cases hf
+  cases hg
+  rfl
+
+/-- Binary comparison cells respect heterogeneous generator and endpoint equalities. -/
+theorem mulIso_hom_cell_congr_heq {a b c a' b' c' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c')
+    {f : @Quiver.Hom O H a b} {g : @Quiver.Hom O H b c}
+    {f' : @Quiver.Hom O H a' b'} {g' : @Quiver.Hom O H b' c'}
+    (hf : f ≍ f') (hg : g ≍ g') :
+    (R.mulIso f g).hom.cell ≍ (R.mulIso f' g').hom.cell := by
+  subst ha hb hc
+  cases hf
+  cases hg
+  rfl
+
 /-- Fold a horizontal path `q = [f₁, …, fₙ]` into a generator, starting from the generator `x`:
 the left-associated chosen composite `(⋯((x ⋆ f₁) ⋆ f₂) ⋯) ⋆ fₙ`. Its body is exposed because
 the type of `foldIso` computes with it. -/
@@ -229,6 +252,51 @@ theorem repIso_cons_cons {a b c d : O} (p : Edge (pathCategory O H) a b)
         R.mulIso (R.rep (@Quiver.Path.cons O H a b c p g)) f :=
   R.foldIso_cons _ (@Quiver.Path.nil O H c) f
 
+/-- The comparison of a two-generator path is the chosen binary comparison. -/
+theorem repIso_cons_cons_nil {a b c : O} (f : @Quiver.Hom O H a b)
+    (g : @Quiver.Hom O H b c) :
+    R.repIso (@Quiver.Path.cons O H a b c
+      (@Quiver.Path.cons O H a a b (@Quiver.Path.nil O H a) f) g) = R.mulIso f g := by
+  rw [repIso_cons_cons, repIso_cons_nil]
+  erw [Functor.mapIso_refl, Iso.refl_trans]
+  rfl
+
+/-- For a length-three path, the recursive representation comparison is the right whiskering
+of the first two generators' binary comparison, followed by the outer binary comparison. -/
+theorem repIso_triple {a b c d : O} (f : @Quiver.Hom O H a b)
+    (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
+    R.repIso (((@Quiver.Hom.toPath O H _ _ f).cons g).cons h) =
+      (D.hWhiskerRight (@Quiver.Hom.toPath O H _ _ h)).mapIso (R.mulIso f g) ≪≫
+        R.mulIso (R.mul f g) h := by
+  dsimp only [Quiver.Hom.toPath]
+  rw [repIso_cons_cons, repIso_cons_cons_nil]
+  rfl
+
+/-- Right-associated reduction of a length-three path to its chosen right-associated
+composite generator, using the binary comparison of the last two generators first. -/
+def rightReductionIso {a b c d : O} (f : @Quiver.Hom O H a b)
+    (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
+    D.HorizontalIso (((@Quiver.Hom.toPath O H _ _ f).cons g).cons h)
+      (@Quiver.Hom.toPath O H _ _ (R.mul f (R.mul g h))) :=
+  (D.hWhiskerLeft (@Quiver.Hom.toPath O H _ _ f)).mapIso (R.mulIso g h) ≪≫
+    R.mulIso f (R.mul g h)
+
+@[simp]
+theorem rightReductionIso_hom {a b c d : O} (f : @Quiver.Hom O H a b)
+    (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
+    (R.rightReductionIso f g h).hom =
+      (D.hWhiskerLeft (@Quiver.Hom.toPath O H _ _ f)).map (R.mulIso g h).hom ≫
+        (R.mulIso f (R.mul g h)).hom :=
+  (rfl)
+
+@[simp]
+theorem rightReductionIso_inv {a b c d : O} (f : @Quiver.Hom O H a b)
+    (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
+    (R.rightReductionIso f g h).inv =
+      (R.mulIso f (R.mul g h)).inv ≫
+        (D.hWhiskerLeft (@Quiver.Hom.toPath O H _ _ f)).map (R.mulIso g h).inv :=
+  (rfl)
+
 /-- Concatenation formula: the generator representing a nonempty path `p ++ [g]` followed by a
 path `q` folds `q` starting from the generator representing `p ++ [g]`. (For the empty prefix,
 `Quiver.Path.nil_comp` reduces `[] ++ q` to `q`.) -/
@@ -315,6 +383,13 @@ generating loop. -/
 theorem not_horizontallyRepresentable_of_isEmpty_hom {a b : O} (p : Edge (pathCategory O H) a b)
     [IsEmpty (@Quiver.Hom O H a b)] : ¬ D.HorizontallyRepresentable :=
   fun hD ↦ isEmptyElim (hD.exists_iso p).choose
+
+/-- If there is a horizontal path from `a` to `b` but no horizontal generator from `a` to `b`,
+then `D` has no horizontal representation. -/
+theorem isEmpty_horizontalRepresentation_of_isEmpty_hom {a b : O}
+    (p : Edge (pathCategory O H) a b) [IsEmpty (@Quiver.Hom O H a b)] :
+    IsEmpty D.HorizontalRepresentation :=
+  ⟨fun R ↦ D.not_horizontallyRepresentable_of_isEmpty_hom p R.horizontallyRepresentable⟩
 
 end StrictDoubleCategory
 

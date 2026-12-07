@@ -14,7 +14,8 @@ public import Mathlib.Topology.Algebra.Support
 
 Open balls in locally compact pseudometric spaces are locally compact. Every neighbourhood of a
 point contains a closed ball about it of arbitrarily small positive radius
-(`TauCeti.exists_pos_lt_closedBall_subset`).
+(`TauCeti.exists_pos_lt_closedBall_subset`), and every punctured neighbourhood contains the spheres
+about it of all small enough positive radii (`TauCeti.eventually_sphere_subset`).
 
 The frontier of the closed annulus `closedBall y R \ ball y r` lies on its two boundary spheres
 (`TauCeti.frontier_closedBall_sdiff_ball_subset`), and so does that of the open annulus
@@ -48,6 +49,15 @@ theorem exists_pos_lt_closedBall_subset {U : Set X} {x : X} (hU : U ∈ 𝓝 x) 
   obtain ⟨δ, hδ, hδU⟩ := nhds_basis_closedBall.mem_iff.1 hU
   exact ⟨min δ (ε / 2), lt_min hδ (half_pos hε), (min_le_right _ _).trans_lt (half_lt_self hε),
     (closedBall_subset_closedBall (min_le_left _ _)).trans hδU⟩
+
+/-- Every punctured neighbourhood of `x` contains the sphere of radius `r` about `x` for every small
+enough `r > 0`. -/
+theorem eventually_sphere_subset {U : Set X} {x : X} (hU : U ∈ 𝓝[≠] x) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), sphere x r ⊆ U := by
+  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhdsWithin_iff.1 hU
+  filter_upwards [Ioo_mem_nhdsGT hε] with r hr y hy
+  refine hεU ⟨(mem_sphere.1 hy).trans_lt hr.2, fun h ↦ hr.1.ne' ?_⟩
+  rw [← mem_sphere.1 hy, mem_singleton_iff.1 h, dist_self]
 
 /-- The frontier of the closed annulus `closedBall y R \ ball y r` lies on its two boundary
 spheres. -/

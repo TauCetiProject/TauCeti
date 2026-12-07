@@ -40,6 +40,7 @@ the tangent map of multiplication, it is differentiable wherever `V` is.
   derivatives of multiplication.
 * `mfderiv_mul_apply_one`: at the identity pair, the derivative of multiplication is addition.
 * `GroupLieAlgebra.mfderiv_inv_one_apply`: at the identity, the derivative of inversion is negation.
+* `GroupLieAlgebra.mfderiv_sq_one_apply`: at the identity, the derivative of squaring is doubling.
 * `mfderiv_mul_left_mulInvariantVectorField`: left translation intertwines a left-invariant vector
   field with itself.
 * `contMDiff_tangentMap_mul_prod_comp`: regularity after feeding two smooth tangent-bundle inputs
@@ -161,6 +162,28 @@ theorem mfderiv_inv_one_apply [LieGroup I 1 G] (v : GroupLieAlgebra I G) :
     exact mfderiv_mul_apply_one v w
   exact eq_neg_of_add_eq_zero_right
     ((hadd (id 1, (1 : G)⁻¹) (by simp) (mfderiv I I (fun g : G => g⁻¹) 1 v)).symm.trans h)
+
+/-- At the identity, the derivative of squaring doubles tangent vectors. -/
+theorem mfderiv_sq_one_apply [ContMDiffMul I 1 G] (v : GroupLieAlgebra I G) :
+    mfderiv I I (fun g : G => g ^ 2) 1 v = (2 : 𝕜) • v := by
+  -- Differentiate `g ↦ g ^ 2 = g * g` at `1` by the chain rule through the diagonal.
+  have hdiag := (hasMFDerivAt_id (I := I) (1 : G)).prodMk (hasMFDerivAt_id (I := I) (1 : G))
+  have hmul : HasMFDerivAt (I.prod I) I (fun p : G × G => p.1 * p.2) (id 1, id (1 : G))
+      (mfderiv (I.prod I) I (fun p : G × G => p.1 * p.2) (id 1, id (1 : G))) :=
+    ((contMDiff_mul I 1).mdifferentiableAt one_ne_zero).hasMFDerivAt
+  have hsq : (fun p : G × G => p.1 * p.2) ∘ (fun g : G => (id g, id g)) = fun g => g ^ 2 := by
+    funext g
+    simp [sq]
+  have hcomp := (hmul.comp (f := fun g : G => (id g, id g)) 1 hdiag).mfderiv
+  rw [hsq] at hcomp
+  -- As in `mfderiv_inv_one_apply`, applying the composite `d(mul) ∘ (id, id)` to `v` is by
+  -- definition applying `d(mul)` to `(v, v)`; the tangent space at `(id 1, id 1)` is not
+  -- syntactically a product of tangent spaces at `1`, so `prod_apply` does not rewrite.
+  have h : mfderiv I I (fun g : G => g ^ 2) 1 v =
+      mfderiv (I.prod I) I (fun p : G × G => p.1 * p.2) (id 1, id (1 : G)) (v, v) :=
+    congrArg (fun L => L v) hcomp
+  rw [h, two_smul]
+  exact mfderiv_mul_apply_one v v
 
 end GroupLieAlgebra
 

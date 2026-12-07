@@ -29,7 +29,9 @@ path laws uses `HasIndepIncrements.identDistrib_finset`, `isProjectiveLimit_map`
 of projective limits. `HasIndepIncrements.shift` preserves independent increments, and
 `HasIndepIncrements.identDistrib_shift` gives the path law of a centered deterministic shift
 under fixed-shift stationarity of increment laws. `HasIndepIncrements.identDistrib_nat`
-gives full path-law uniqueness for nondecreasing natural-valued count processes.
+gives full path-law uniqueness for nondecreasing natural-valued count processes, and
+`HasIndepIncrements.const_mul` multiplies any natural-valued process by a constant, with no
+monotonicity hypothesis.
 -/
 
 public section
@@ -338,6 +340,15 @@ theorem HasIndepIncrements.natCast {R : Type*} [MeasurableSpace R] [AddGroupWith
   refine h.congr fun i ↦ ?_
   filter_upwards [hmono (ht i.castSucc_le_succ)] with ω hω
   exact Nat.cast_sub hω
+
+/-- Multiplying every value of a natural-valued process by a constant `k` preserves independent
+increments, since truncated subtraction satisfies `k * a - k * b = k * (a - b)`. Unlike for
+`HasIndepIncrements.natCast`, no monotonicity is needed. -/
+theorem HasIndepIncrements.const_mul (hN : HasIndepIncrements N P) (k : ℕ) :
+    HasIndepIncrements (fun t ω ↦ k * N t ω) P := by
+  intro n t ht
+  simpa only [Function.comp_def, ← Nat.mul_sub] using
+    (hN n t ht).comp (fun _ (x : ℕ) ↦ k * x) (fun _ ↦ measurable_of_countable _)
 
 end ProbabilityTheory
 

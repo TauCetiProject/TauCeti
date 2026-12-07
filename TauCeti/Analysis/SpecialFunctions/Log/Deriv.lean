@@ -17,7 +17,8 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 For `x ≠ 0`, a function `v ∘ log` is differentiable at `x` exactly when `v` is differentiable at
 `log x`, by evenness of `v ∘ log` for `x < 0`.
 Where `0 < f ≤ 1`, the gradient of `f = exp (log f)` is at most that of `log f`, and at a zero of
-a continuous `f` the derivative of `log f` is `0`.
+a continuous `f` the derivative of `log f` is `0`. Where `g` is differentiable and nonzero,
+the chain rule for `log (g ^ 2)` gives `dg = (g / 2) d log (g ^ 2)`.
 The derivative of `x / log x ^ n` is also computed wherever `log x ≠ 0`, together with its
 real-exponent analogue `x / log x ^ k` wherever `log x > 0`, that of `r ↦ log (c / r)`
 wherever `c ≠ 0` and `r ≠ 0`, and the higher derivatives `iteratedDeriv k Real.log` for `k ≥ 1`.
@@ -27,9 +28,11 @@ wherever `c ≠ 0` and `r ≠ 0`, and the higher derivatives `iteratedDeriv k Re
 * `TauCeti.differentiableAt_comp_log_iff`: differentiability of `v ∘ log` at `x ≠ 0` is
   differentiability of `v` at `log x`.
 * `TauCeti.mul_deriv_comp_log`: under `x = e^y` the operator `x d/dx` is `d/dy`.
-* `TauCeti.norm_fderiv_le_norm_fderiv_log`: where `0 < f z ≤ 1`, `‖∇ f‖ ≤ ‖∇ log f‖`.
+* `TauCeti.norm_fderiv_le_norm_fderiv_log`: where `f z ≠ 0` and `|f z| ≤ 1`, `‖∇ f‖ ≤ ‖∇ log f‖`.
 * `TauCeti.fderiv_log_comp_eq_zero_of_continuousAt`: where `f` is continuous with `f z = 0`,
   `∇ log f (z) = 0`.
+* `TauCeti.fderiv_eq_half_smul_fderiv_log_sq`: where `g` is differentiable and nonzero,
+  `dg = (g / 2) d log (g ^ 2)`.
 * `TauCeti.Real.hasDerivAt_div_log_pow`: the derivative of `x / log x ^ n` for every natural
   exponent, assuming `log x ≠ 0`.
 * `TauCeti.Real.hasDerivAt_div_log_rpow`: the derivative of `x / log x ^ k` for every real
@@ -88,13 +91,16 @@ theorem mul_deriv_comp_log (hx : x ≠ 0) :
 
 end
 
-/-- Where `0 < f z ≤ 1`, the gradient of `f` is at most the gradient of `log f`, since
-`∇ f = f ∇ log f`. -/
-theorem norm_fderiv_le_norm_fderiv_log {f : E → ℝ} {z : E} (hf : DifferentiableAt ℝ f z)
-    (h₀ : 0 < f z) (h₁ : f z ≤ 1) : ‖fderiv ℝ f z‖ ≤ ‖fderiv ℝ (fun w ↦ log (f w)) z‖ := by
-  rw [(hf.hasFDerivAt.log h₀.ne').fderiv, norm_smul, norm_inv, Real.norm_of_nonneg h₀.le,
-    le_inv_mul_iff₀ h₀]
-  exact mul_le_of_le_one_left (norm_nonneg _) h₁
+/-- Where `f z ≠ 0` and `|f z| ≤ 1`, the gradient of `f` is at most the gradient of `log f`, since
+`∇ f = f ∇ log f`. If `f` is not differentiable at `z`, then `fderiv ℝ f z = 0`. -/
+theorem norm_fderiv_le_norm_fderiv_log (f : E → ℝ) (z : E) (h₀ : f z ≠ 0) (h₁ : |f z| ≤ 1) :
+    ‖fderiv ℝ f z‖ ≤ ‖fderiv ℝ (fun w ↦ log (f w)) z‖ := by
+  by_cases hf : DifferentiableAt ℝ f z
+  · rw [(hf.hasFDerivAt.log h₀).fderiv, norm_smul, norm_inv, Real.norm_eq_abs,
+      le_inv_mul_iff₀ (abs_pos.2 h₀)]
+    exact mul_le_of_le_one_left (norm_nonneg _) h₁
+  · rw [fderiv_zero_of_not_differentiableAt hf, norm_zero]
+    exact norm_nonneg _
 
 /-- If `f` is continuous at `z` with `f z = 0`, then `log ∘ f` has derivative `0` at `z`: either it
 is not differentiable there, or it is continuous at `z` with value `log 0 = 0`, which forces
@@ -119,6 +125,16 @@ theorem fderiv_log_comp_eq_zero_of_continuousAt {f : E → ℝ} {z : E} (hf : Co
     rw [log_abs] at this
     exact lt_irrefl _ (this.trans hy.1)
   exact h0.fderiv_eq.trans (fderiv_const_apply 0)
+
+/-- `dg = (g / 2) d log (g ^ 2)` where `g` is differentiable and nonzero, by the chain rule for
+`log (g ^ 2)`. -/
+theorem fderiv_eq_half_smul_fderiv_log_sq {g : E → ℝ} {w : E} (hd : DifferentiableAt ℝ g w)
+    (hw : g w ≠ 0) : fderiv ℝ g w = (g w / 2) • fderiv ℝ (fun w ↦ log (g w ^ 2)) w := by
+  rw [((hd.hasFDerivAt.pow 2).log (pow_ne_zero 2 hw)).fderiv]
+  ext v
+  simp only [smul_apply, smul_eq_mul, nsmul_eq_mul]
+  field_simp
+  ring
 
 end TauCeti
 

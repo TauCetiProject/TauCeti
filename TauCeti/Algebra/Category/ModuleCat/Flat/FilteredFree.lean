@@ -5,30 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
-public import Mathlib.CategoryTheory.Functor.KanExtension.DenseAt
+public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.Algebra.Module.FinitePresentation
+public import Mathlib.CategoryTheory.Comma.StructuredArrow.Basic
 public import Mathlib.CategoryTheory.InducedCategory
-public import Mathlib.RingTheory.Flat.EquationalCriterion
 
 /-!
-# Flat modules as filtered colimits of finite free modules
+# Finite free modules over a module
 
 For an `R`-module `M`, `FiniteFreeOver R M` is the small category of linear maps
-`Rⁿ → M`, with commuting triangles as morphisms. Its tautological diagram consists of
-finite free modules and has a cocone with vertex `M` and the given maps as legs.
-When `M` is flat, this category is filtered and `flatModuleFilteredFree` proves that
-the cocone is colimiting using Mathlib's `Functor.DenseAt` API. Transition maps
-need not be injective.
+`Rⁿ → M`, with commuting triangles as morphisms; transition maps need not be injective.
+Its tautological diagram consists of finite free modules and has a cocone with vertex `M` and
+the given maps as legs.
 
-This is the implication flat ⇒ filtered colimit of finite free modules in Lazard's theorem.
-It allows constructions on finite free modules to be extended to arbitrary flat modules
-by filtered colimits.
-The proof uses Mathlib's finite-presentation factorization and equational criteria
-for flatness, formalized by Mitchell Lee and Junyan Xu.
-
-## References
-
-* The Stacks Project, Tags 058D, 058E and 058G.
+This is the indexing category of Lazard's theorem: `M` is flat exactly when
+`FiniteFreeOver R M` is filtered, and then the tautological cocone is a colimit, so constructions
+on finite free modules extend to flat modules by filtered colimits
+(`TauCeti.Module.balancedFlat_lazard_tfae` and `TauCeti.Module.BalancedFlat.isDenseAt`, for
+modules over a ring that need not be commutative).
 -/
 
 public section
@@ -105,62 +99,5 @@ end FiniteFreeOver
 instance : Nonempty (FiniteFreeOver R M) := ⟨FiniteFreeOver.mk R M 0 0⟩
 
 end Ring
-
-section CommRing
-
-variable (R : Type u) [CommRing R] (M : Type u) [AddCommGroup M] [Module R M]
-
-/-- For flat `M`, the category `FiniteFreeOver R M` is filtered. -/
-instance [Module.Flat R M] : IsFiltered (FiniteFreeOver R M) where
-  -- Finite families admit a common factorization, and finite relations can be killed.
-  cocone_objs i j := by
-    obtain ⟨k, a, y, h⟩ := Module.Flat.exists_factorization_of_finitePresentation
-      (i.hom.hom.coprod j.hom.hom)
-    let z := FiniteFreeOver.mk R M k y
-    refine ⟨z,
-      FiniteFreeOver.homMk (a.comp (LinearMap.inl R _ _)) ?_,
-      FiniteFreeOver.homMk (a.comp (LinearMap.inr R _ _)) ?_, trivial⟩
-    · apply LinearMap.ext
-      intro x
-      simpa [z] using (LinearMap.congr_fun h (x, 0)).symm
-    · apply LinearMap.ext
-      intro x
-      simpa [z] using (LinearMap.congr_fun h (0, x)).symm
-  cocone_maps {i j} f g := by
-    have h : j.hom.hom.comp (f.left.hom.hom - g.left.hom.hom) = 0 := by
-      rw [LinearMap.comp_sub]
-      exact sub_eq_zero.mpr (congrArg ModuleCat.Hom.hom
-        ((CostructuredArrow.w f).trans (CostructuredArrow.w g).symm))
-    obtain ⟨k, a, y, hy, ha⟩ := Module.Flat.exists_factorization_of_comp_eq_zero_of_free h
-    let z := FiniteFreeOver.mk R M k y
-    let t : j ⟶ z := FiniteFreeOver.homMk a hy.symm
-    refine ⟨z, t, ?_⟩
-    apply CostructuredArrow.hom_ext
-    apply InducedCategory.hom_ext
-    apply ModuleCat.hom_ext
-    exact sub_eq_zero.mp (by
-      simpa [t, z, LinearMap.comp_sub] using ha)
-
-/-- Every flat module is the filtered colimit of the finite free modules mapping
-to it, with the specified structure maps as the colimit legs. -/
-def flatModuleFilteredFree [Module.Flat R M] :
-    (finiteFreeModuleInclusion R).DenseAt (ModuleCat.of R M) := by
-  refine (Functor.denseAtEquiv _ _).symm ?_
-  apply isColimitOfReflects (forget (ModuleCat R))
-  apply Types.FilteredColimit.isColimitOf'
-  -- Elaborate the elementwise criterion on the concrete module carriers.
-  all_goals dsimp [Functor.LeftExtension.coconeAt, finiteFreeModuleInclusion, inducedFunctor]
-  · intro x
-    refine ⟨FiniteFreeOver.mk R M 1 (Finsupp.linearCombination R (fun _ : Fin 1 ↦ x)),
-      (Finsupp.single (0 : Fin 1) 1 : Fin 1 →₀ R), ?_⟩
-    simp
-  · intro i x y h
-    have hzero : i.hom.hom (x - y) = 0 := by
-      simpa [map_sub] using sub_eq_zero.mpr h
-    obtain ⟨k, a, z, hz, ha⟩ := Module.Flat.exists_factorization_of_apply_eq_zero_of_free hzero
-    refine ⟨FiniteFreeOver.mk R M k z, FiniteFreeOver.homMk a hz.symm, ?_⟩
-    exact sub_eq_zero.mp (by simpa [map_sub] using ha)
-
-end CommRing
 
 end TauCeti

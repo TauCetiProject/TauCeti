@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+public import Mathlib.MeasureTheory.VectorMeasure.Basic
 
 import Mathlib.Order.Cofinal
+import TauCeti.MeasureTheory.Measure.BooleanPartition
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Measurability and measure extensionality on ordered Borel spaces
@@ -24,13 +28,24 @@ Such functions arise, for instance, as the perimeter of the superlevel sets `{u 
 function `u` as a function of the level `t`, which is lower semicontinuous at every level whose
 level set is null, hence off a countable set.
 
+On a linearly ordered additive group with measurable negation, `|t| = max t (-t)` is measurable as
+soon as the open sets are measurable (`TauCeti.measurable_abs_of_measurableNeg`), and the law of
+`|X|` has null singletons when the law of `X` has
+(`MeasureTheory.Measure.nullSingletonClass_map_abs`).
+
 ## Main results
 
 * `TauCeti.measurable_of_countable_not_lowerSemicontinuousAt`: a function, on a space whose open
   sets and singletons are measurable, that is lower semicontinuous at all but countably many
   points is measurable.
+* `TauCeti.measurable_abs_of_measurableNeg`: the absolute value is measurable on a linearly
+  ordered additive group with measurable negation whose open sets are measurable.
+* `MeasureTheory.Measure.nullSingletonClass_map_abs`: the law of `|X|` has null singletons when
+  the law of `X` has.
 * `MeasureTheory.Measure.ext_of_Iic'`: measures finite on initial intervals are determined by
   their masses on those intervals, without a finite-total-mass assumption.
+* `MeasureTheory.VectorMeasure.ext_of_Iic`: vector measures are determined by their values on the
+  initial intervals and on the whole space.
 -/
 
 public section
@@ -54,9 +69,38 @@ theorem measurable_of_countable_not_lowerSemicontinuousAt {f : δ → α}
     (lowerSemicontinuous_restrict_iff.2 fun x hx => ?_).measurable
   exact (not_not.1 hx).lowerSemicontinuousWithinAt _
 
+/-- The absolute value on a linearly ordered additive group with measurable negation and an
+order-closed, second-countable topology whose open sets are measurable is measurable. Unlike
+`measurable_abs`, this does not need `MeasurableSup₂`, which is available for a Borel σ-algebra
+but not for one that only contains the open sets. -/
+theorem measurable_abs_of_measurableNeg {β : Type*} [AddGroup β] [LinearOrder β]
+    [TopologicalSpace β] [OrderClosedTopology β] [SecondCountableTopology β] [MeasurableSpace β]
+    [OpensMeasurableSpace β] [MeasurableNeg β] : Measurable fun t : β ↦ |t| := by
+  simpa only [abs_eq_max_neg] using measurable_id'.max measurable_neg
+
+/-- The Boolean vector recording which coordinates are positive is measurable. -/
+theorem measurable_pi_decide_pos {α ι : Type*} [Preorder α] [DecidableLT α] [Zero α]
+    [TopologicalSpace α] [OrderClosedTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] :
+    Measurable fun (x : ι → α) i ↦ decide (0 < x i) := by
+  convert measurable_pi_decide_mem (A := fun i ↦ {x : ι → α | 0 < x i}) fun i ↦ ?_
+  convert ((measurableSet_Ici (a := (0 : α))).diff (measurableSet_Iic (a := 0))).preimage
+    (measurable_pi_apply i : Measurable fun x : ι → α ↦ x i) using 1
+  ext x
+  simp [lt_iff_le_not_ge]
+
 end TauCeti
 
 namespace MeasureTheory.Measure
+
+/-- The law of `|X|` has null singletons when the law of `X` has: the fibre of `t` under `|·|` is
+contained in `{t, -t}`. -/
+theorem nullSingletonClass_map_abs {β : Type*} [AddGroup β] [LinearOrder β] [TopologicalSpace β]
+    [OrderClosedTopology β] [SecondCountableTopology β] [MeasurableSpace β]
+    [OpensMeasurableSpace β] [MeasurableNeg β] (μ : Measure β) [NullSingletonClass μ] :
+    NullSingletonClass (μ.map fun t ↦ |t|) :=
+  nullSingletonClass_map_of_countable_preimage
+    TauCeti.measurable_abs_of_measurableNeg.aemeasurable fun t ↦
+      ((toFinite {t, -t}).subset fun _ hs ↦ eq_or_eq_neg_of_abs_eq hs).countable
 
 /-- Two measures finite on initial intervals are equal if they agree on all initial intervals.
 Unlike `Measure.ext_of_Iic`, this does not require finite total mass. -/
@@ -77,3 +121,16 @@ theorem ext_of_Iic' {α : Type*} [TopologicalSpace α] [MeasurableSpace α]
     (forall_mem_image.2 fun a _ => hμ a) (forall_mem_range.2 h)
 
 end MeasureTheory.Measure
+
+namespace MeasureTheory.VectorMeasure
+
+/-- Two vector measures on a second-countable linear order are equal if they agree on all initial
+intervals and on the whole space. -/
+theorem ext_of_Iic {α M : Type*} [TopologicalSpace α] [MeasurableSpace α]
+    [SecondCountableTopology α] [LinearOrder α] [OrderTopology α] [BorelSpace α]
+    [AddCommGroup M] [TopologicalSpace M] [T2Space M] {μ ν : VectorMeasure α M}
+    (h : ∀ a, μ (Iic a) = ν (Iic a)) (huniv : μ univ = ν univ) : μ = ν :=
+  ext_of_generateFrom (range Iic) (forall_mem_range.2 h)
+    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic α)) isPiSystem_Iic huniv
+
+end MeasureTheory.VectorMeasure

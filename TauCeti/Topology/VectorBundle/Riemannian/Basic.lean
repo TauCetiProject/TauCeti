@@ -44,7 +44,7 @@ continuous reference inner products on the fibres.
   and `b x₀ ∈ e.baseSet`.
 * `Bundle.Trivialization.continuousOn_innerSL_comp_symmL`: the covectors `⟪η x, ·⟫` of a
   section continuous on a subset of the base set of a trivialization, read in it, are continuous
-  there.
+  there, with `Bundle.Trivialization.continuousAt_innerSL_comp_symmL` its version at a point.
 * `IsOpen.norm_lt_bundle`: the vectors of norm less than `r` over an open set form an open subset
   of the total space.
 * `IsCompact.norm_le_bundle`: the vectors of norm at most `r` over a compact set form a compact
@@ -55,10 +55,16 @@ continuous reference inner products on the fibres.
   products agree.
 * `Bundle.RiemannianMetric.inner_riemannianBundle`: the inner product induced by
   `[RiemannianBundle]` is `RiemannianBundle.g.inner`.
+* `Bundle.RiemannianMetric.norm_eq_sqrt_inner`: the induced fiber norm equals the
+  square root of the diagonal inner product.
 * `Bundle.RiemannianMetric.isSymm_toBilinForm_inner`: the inner product of a Riemannian metric
   on a fiber is a symmetric bilinear form.
 * `Bundle.RiemannianMetric.inner_self_nonneg`: the diagonal values `g(v, v)` of a metric are
   nonnegative.
+* `Bundle.ContinuousRiemannianMetric.ext`: continuous Riemannian metrics are equal when their
+  fibrewise inner products agree.
+* `Bundle.RiemannianMetric.toContinuousRiemannianMetric`: a Riemannian metric whose induced fibre
+  inner products vary continuously, as a continuous Riemannian metric.
 * `Bundle.ContinuousRiemannianMetric.continuous_inner`: the pointwise inner product of two
   continuous maps into the fibers is continuous, with versions `continuousWithinAt_inner`,
   `continuousAt_inner` and `continuousOn_inner`.
@@ -145,6 +151,24 @@ theorem Bundle.Trivialization.continuousOn_innerSL_comp_symmL [FiniteDimensional
       (continuousOn_id.prodMk continuousOn_const) fun x hx ↦ ⟨hx, mem_univ v⟩
   refine (hη.inner_bundle hv).congr fun x hx ↦ ?_
   rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply, e.symmL_apply (hs hx)]
+
+/-- **Pairing with a section continuous at a point, in a trivialization.** For a section `η` of a
+continuous Riemannian bundle with finite-dimensional model fiber, continuous at a point `x₀` of the
+base set of a trivialization `e`, the covectors `⟪η x, ·⟫` read in `e`,
+`x ↦ ⟪η x, ·⟫ ∘L e.symmL ℝ x`, are continuous at `x₀`. -/
+theorem Bundle.Trivialization.continuousAt_innerSL_comp_symmL [FiniteDimensional ℝ F]
+    (e : Trivialization F (π F E)) [e.IsLinear ℝ] {η : ∀ x, E x} {x₀ : B}
+    (hx₀ : x₀ ∈ e.baseSet) (hη : ContinuousAt (fun x ↦ TotalSpace.mk' F x (η x)) x₀) :
+    ContinuousAt (fun x ↦ innerSL ℝ (η x) ∘L e.symmL ℝ x) x₀ := by
+  have hx : e.baseSet ∈ 𝓝 x₀ := e.open_baseSet.mem_nhds hx₀
+  refine continuousAt_clm_apply.2 fun v ↦ ?_
+  -- The section `x ↦ e.symm x v` is continuous at `x₀`.
+  have hv : ContinuousAt (fun x ↦ TotalSpace.mk' F x (e.symm x v)) x₀ :=
+    (e.continuousOn_symm.continuousAt (prod_mem_nhds hx univ_mem)).comp
+      (f := fun x ↦ (x, v)) (by fun_prop)
+  refine (hη.inner_bundle hv).congr ?_
+  filter_upwards [hx] with x hx
+  rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply, e.symmL_apply hx]
 
 /-- In a continuous Riemannian bundle, the vectors of norm less than `r` lying over an open subset
 of the base form an open subset of the total space. -/
@@ -249,6 +273,16 @@ theorem inner_riemannianBundle [RiemannianBundle E]
     Inner.inner ℝ v w = (RiemannianBundle.g (E := E)).inner b v w :=
   rfl
 
+/-- The fiber norm induced by a Riemannian metric is the square root of its diagonal
+inner product. -/
+theorem norm_eq_sqrt_inner
+    [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)]
+    (g : RiemannianMetric E) (b : B) (v : E b) :
+    (letI : RiemannianBundle E := ⟨g⟩; ‖v‖) = Real.sqrt (g.inner b v v) := by
+  let _ : RiemannianBundle E := ⟨g⟩
+  rw [norm_eq_sqrt_real_inner, inner_riemannianBundle]
+  rfl
+
 /-- The inner product of a Riemannian metric on a fiber is a symmetric bilinear form. -/
 theorem isSymm_toBilinForm_inner (g : RiemannianMetric E) (b : B) :
     (g.inner b).toBilinForm.IsSymm :=
@@ -270,10 +304,27 @@ variable {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, Topologic
   [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
   {X : Type*} [TopologicalSpace X] {b : X → B} {v w : ∀ x, E (b x)} {s : Set X} {x₀ : X}
 
+/-- Continuous Riemannian metrics are equal when all their fibrewise inner products agree. -/
+@[ext]
+theorem ext {g h : ContinuousRiemannianMetric F E}
+    (heq : ∀ b v w, g.inner b v w = h.inner b v w) : g = h := by
+  cases g
+  cases h
+  congr 1
+  funext b
+  ext v w
+  exact heq b v w
+
 /-- The diagonal values of a continuous Riemannian metric are nonnegative. -/
 theorem inner_self_nonneg (g : ContinuousRiemannianMetric F E) (b : B) (v : E b) :
     0 ≤ g.inner b v v :=
   g.toRiemannianMetric.inner_self_nonneg b v
+
+/-- Forgetting continuity keeps the same fiber inner product. -/
+@[simp]
+theorem toRiemannianMetric_inner (g : ContinuousRiemannianMetric F E) (x : B)
+    (v w : E x) : g.toRiemannianMetric.inner x v w = g.inner x v w := by
+  rfl
 
 /-- Sections have compactly supported scalar pairing if either factor is compactly supported. -/
 theorem hasCompactSupport_inner (h : ContinuousRiemannianMetric F E) {ξ η : ∀ x, E x}
@@ -342,3 +393,41 @@ theorem continuous_inner_bilinearComp (h : ContinuousRiemannianMetric F E)
 end BilinearComp
 
 end Bundle.ContinuousRiemannianMetric
+
+namespace Bundle.RiemannianMetric
+
+variable {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)]
+  [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)] [∀ x, IsTopologicalAddGroup (E x)]
+  [∀ x, ContinuousConstSMul ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
+
+/-- A Riemannian metric whose induced fibre inner products vary continuously, as a continuous
+Riemannian metric. -/
+def toContinuousRiemannianMetric (g : RiemannianMetric E)
+    (hg : letI : RiemannianBundle E := ⟨g⟩; IsContinuousRiemannianBundle F E) :
+    ContinuousRiemannianMetric F E where
+  inner := g.inner
+  symm := g.symm
+  pos := g.pos
+  isVonNBounded := g.isVonNBounded
+  continuous := by
+    obtain ⟨φ, hφc, hφ⟩ := hg.exists_continuous
+    convert hφc using 3 with x
+    ext v w
+    exact hφ x v w
+
+/-- Upgrading a Riemannian metric to a continuous one keeps the same fiber inner product. -/
+@[simp]
+theorem toContinuousRiemannianMetric_inner (g : RiemannianMetric E)
+    (hg : letI : RiemannianBundle E := ⟨g⟩; IsContinuousRiemannianBundle F E) (x : B)
+    (v w : E x) : (g.toContinuousRiemannianMetric hg).inner x v w = g.inner x v w := by
+  rfl
+
+/-- Upgrading a Riemannian metric to a continuous one and forgetting continuity again gives back
+the original metric. -/
+@[simp]
+theorem toRiemannianMetric_toContinuousRiemannianMetric (g : RiemannianMetric E)
+    (hg : letI : RiemannianBundle E := ⟨g⟩; IsContinuousRiemannianBundle F E) :
+    (g.toContinuousRiemannianMetric hg).toRiemannianMetric = g := by
+  rfl
+
+end Bundle.RiemannianMetric

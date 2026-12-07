@@ -14,6 +14,7 @@ public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 public import TauCeti.Topology.Discrete
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Quotients of topological groups by subgroups
@@ -51,6 +52,8 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
   quotient without requiring continuous inversion, with an additive counterpart.
 * `QuotientGroup.instRegularSpace`: the coset space `G ⧸ K` of a topological group by any
   subgroup, normal or not, is regular, so it is `T3` when `K` is closed.
+* `QuotientGroup.instContinuousConstSMulOpNormalizer`: right translation by an element of the
+  normalizer of `K` is continuous on `G ⧸ K`.
 * `Subgroup.continuous_smul_const`: translation of a fixed coset is continuous.
 * `Subgroup.continuous_inv_smul_const`: inverse translation of a fixed coset is
   continuous when the quotient is discrete.
@@ -74,6 +77,10 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
   to the open normal subgroups of `G` containing `N`.
 * `Subgroup.compactSpace_quotient_map`: the image of a subgroup with compact coset space under a
   continuous surjective homomorphism has compact coset space.
+* `Subgroup.continuous_quotientMapOfLE`: for subgroups `H ≤ K`, normal or not, the projection
+  `G ⧸ H → G ⧸ K` is continuous.
+* `Subgroup.compactSpace_quotient_of_le`: if `G ⧸ H` is compact and `H ≤ K`, then `G ⧸ K` is
+  compact.
 -/
 
 public section
@@ -126,6 +133,18 @@ instance instRegularSpace {G : Type*} [Group G] [TopologicalSpace G] [IsTopologi
   convert K.inv_mem (QuotientGroup.eq.1 he) using 1
   simp [mul_assoc]
 
+/-- Right translation `[g] ↦ [g n]` by an element `n` of the normalizer of `K` is continuous on the
+coset space `G ⧸ K`. With `Homeomorph.smul` it is a homeomorphism of `G ⧸ K`. -/
+@[to_additive /-- Right translation `[g] ↦ [g + n]` by an element `n` of the normalizer of `K` is
+continuous on the coset space `G ⧸ K`. With `Homeomorph.vadd` it is a homeomorphism of
+`G ⧸ K`. -/]
+instance instContinuousConstSMulOpNormalizer {G : Type*} [Group G] [TopologicalSpace G]
+    [ContinuousConstSMul Gᵐᵒᵖ G] (K : Subgroup G) :
+    ContinuousConstSMul (Subgroup.normalizer (K : Set G)).op (G ⧸ K) where
+  continuous_const_smul c :=
+    isQuotientMap_mk K |>.continuous_iff.mpr <|
+      continuous_mk.comp (continuous_const_smul (c : Gᵐᵒᵖ))
+
 end QuotientGroup
 
 namespace Subgroup
@@ -148,6 +167,22 @@ theorem compactSpace_quotient_map {G H : Type*} [Group G] [Group H] [Topological
     obtain ⟨g, rfl⟩ := hs h
     exact ⟨Quotient.mk'' g, rfl⟩
   exact hsurj.compactSpace (hf.quotient_map' hrel)
+
+/-- For subgroups `H ≤ K`, normal or not, the projection `G ⧸ H → G ⧸ K` is continuous for the
+quotient topologies. -/
+@[to_additive /-- For additive subgroups `H ≤ K` the projection `G ⧸ H → G ⧸ K` is continuous for
+the quotient topologies. -/]
+theorem continuous_quotientMapOfLE {G : Type*} [Group G] [TopologicalSpace G] {H K : Subgroup G}
+    (h : H ≤ K) : Continuous (quotientMapOfLE h) :=
+  (QuotientGroup.isQuotientMap_mk H).continuous_iff.2 QuotientGroup.continuous_mk
+
+/-- Compactness of coset spaces passes to larger subgroups: if `G ⧸ H` is compact and `H ≤ K`,
+then `G ⧸ K`, the image of `G ⧸ H` under the projection, is compact. -/
+@[to_additive /-- Compactness of coset spaces passes to larger additive subgroups: if `G ⧸ H` is
+compact and `H ≤ K`, then `G ⧸ K` is compact. -/]
+theorem compactSpace_quotient_of_le {G : Type*} [Group G] [TopologicalSpace G] {H K : Subgroup G}
+    (h : H ≤ K) [CompactSpace (G ⧸ H)] : CompactSpace (G ⧸ K) :=
+  (quotientMapOfLE_surjective h).compactSpace (continuous_quotientMapOfLE h)
 
 open TauCeti
 
@@ -288,7 +323,7 @@ def comapMk'OpenNormalOrderIso (N : Subgroup G) [N.Normal] :
       (OpenNormalSubgroup.toSubgroup_comap _ _ _).trans <|
         (QuotientGroup.comap_map_mk' N U.val.toSubgroup).trans (sup_eq_right.mpr U.property)
     map_rel_iff' {U V} := by
-      simp only [Equiv.coe_fn_mk, Subtype.mk_le_mk, IsConcreteLE.le_iff,
+      simp only [Equiv.coe_fn_mk, Subtype.mk_le_mk, IsMemLE.le_iff_mem_imp_mem,
         OpenNormalSubgroup.mem_comap]
       refine ⟨fun h x hx => ?_, fun h _ hg => h hg⟩
       obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective N x

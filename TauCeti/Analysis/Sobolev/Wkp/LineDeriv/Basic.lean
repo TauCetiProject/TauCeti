@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
+public import TauCeti.Analysis.Sobolev.W1p.Restriction
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Sobolev.W1p.Symmetry
@@ -15,6 +16,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Directional derivatives of higher-order Sobolev functions
@@ -49,6 +51,8 @@ No boundedness or boundary regularity of `Ω` is assumed.
   bundled bilinearly in the direction and function as `TauCeti.Wkp.lineDerivBilinL`.
 * `TauCeti.Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn`: if the weak derivatives of
   `u ∈ Lᵖ(Ω)` along an orthonormal basis lie in `W^{k,p}(Ω)`, then `u ∈ W^{k+1,p}(Ω)`.
+* `TauCeti.Wkp.exists_value_eq_and_lineDerivL_eq_of_forall_hasWeakLineDerivOn`: the same with
+  given derivatives `d i ∈ W^{k,p}(Ω)`, identifying `Wkp.lineDerivL (b i) k` of the result as `d i`.
 * `TauCeti.Wkp.exists_value_eq_iff_forall_exists_hasWeakLineDerivOn`: the two combined.
 * `TauCeti.Wkp.exists_value_ae_eq_of_forall_hasWeakLineDerivOn`: the reverse direction for a
   function representative, with weak derivatives in every direction.
@@ -58,9 +62,18 @@ No boundedness or boundary regularity of `Ω` is assumed.
 * `TauCeti.W1p.exists_lowerOrder_eq_of_gradient_eq_of_hasWeakLineDerivOn`: the same on an open
   subdomain `V ≤ Ω`, for any `u ∈ W^{1,p}(V)` whose weak gradient agrees on `V` with that of a
   function on `Ω` whose gradient components are weakly differentiable.
+* `TauCeti.W1p.exists_lowerOrder_eq_and_iteratedGradient_ae_eq_of_forall_hasWeakLineDerivOn`: if
+  `u ∈ W^{1,p}(Ω)` has weak derivatives in `W^{1,p}(Ω)` along an orthonormal basis, then it is the
+  first-order part of an element of `W^{2,p}(Ω)` whose weak Hessian along the basis is given by
+  their gradients.
 * `TauCeti.Wkp.norm_iteratedGradient_one_le_sum`: the `Lᵖ` norm of the weak Hessian is at most
   the sum of the `Lᵖ` norms of the derivatives `∂ᵢ ⟪∇u, eⱼ⟫`.
+* `TauCeti.W1p.exists_lowerOrder_eq_restrictL_and_norm_iteratedGradient_one_le`: second weak
+  derivatives on `V ≤ Ω` in every pair of directions, bounded by `‖y‖ ‖w‖ X`, put the restriction
+  of `u` to `V` in `W^{2,p}(V)`, with weak Hessian of norm at most `n² X`.
 * `TauCeti.Wkp.inner_iteratedGradient_one_apply_ae_eq`: the weak Hessian is symmetric.
+* `TauCeti.Wkp.inner_setAverage_iteratedGradient_one_apply_comm`: so is its average over any
+  subset of `Ω`.
 * `TauCeti.Wkp.adjoint_iteratedGradient_one_ae_eq`: the weak Hessian is self-adjoint almost
   everywhere.
 * `TauCeti.Wkp.lineDerivL_comm`: bundled directional derivatives commute at every Sobolev order.
@@ -542,6 +555,20 @@ theorem Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn (b : OrthonormalBasis �
       obtain ⟨w, hw, -⟩ := Wkp.exists_wkp_succ_of_forall b u k d hd
       exact ⟨w, hw⟩
 
+/-- **Sobolev functions with prescribed directional derivatives.** If, along every vector `b i` of
+an orthonormal basis, `u ∈ Lᵖ(Ω)` has the value of `d i ∈ W^{k,p}(Ω)` as a weak derivative, then
+`u` is the value of an element of `W^{k+1,p}(Ω)` whose directional derivatives
+`TauCeti.Wkp.lineDerivL` along the `b i` are the given `d i`. -/
+theorem Wkp.exists_value_eq_and_lineDerivL_eq_of_forall_hasWeakLineDerivOn
+    (b : OrthonormalBasis ι ℝ E) (u : Lp ℝ p (mu.restrict Omega)) (k : ℕ)
+    (d : ι → Wkp mu Omega p k)
+    (hd : ∀ i, HasWeakLineDerivOn mu Omega u (Wkp.value k (d i)) (b i)) :
+    ∃ w : Wkp mu Omega p (k + 1), Wkp.value (k + 1) w = u ∧
+      ∀ i, Wkp.lineDerivL (b i) k w = d i := by
+  obtain ⟨w, hw⟩ :=
+    Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn b u k fun i => ⟨d i, hd i⟩
+  exact ⟨w, hw, fun i => Wkp.lineDerivL_eq_of_hasWeakLineDerivOn (by rw [hw]; exact hd i)⟩
+
 end Assembly
 
 /-- **The Sobolev scale by first derivatives.** A function `u ∈ Lᵖ(Ω)` is the value of an element
@@ -654,12 +681,9 @@ theorem Wkp.norm_iteratedGradient_one_le_sum {ι : Type*} [Fintype ι] (U : Wkp 
       ‖Wkp.iteratedGradient 1 U x‖ ≤ ‖∑ i, ∑ j, ‖g i j x‖‖ := by
     filter_upwards [ae_all_iff.2 fun i => ae_all_iff.2 fun j => hent i j] with x hx
     rw [Real.norm_of_nonneg (by positivity)]
-    refine ((Wkp.iteratedGradient 1 U x).opNorm_le_sum_norm_apply_orthonormalBasis b).trans
-      (Finset.sum_le_sum fun i _ => ?_)
-    rw [← innerSL_apply_norm ℝ]
-    refine ((innerSL ℝ (Wkp.iteratedGradient 1 U x (b i))).opNorm_le_sum_norm_apply_orthonormalBasis
-      b).trans_eq (Finset.sum_congr rfl fun j _ => ?_)
-    rw [innerSL_apply_apply, hx i j]
+    refine ((Wkp.iteratedGradient 1 U x).opNorm_le_sum_sum_norm_inner_orthonormalBasis b b).trans_eq
+      (Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_)
+    rw [← hx i j, real_inner_comm]
   -- Integrate, using the triangle inequality in `Lᵖ` for the finite sums.
   have hsum : eLpNorm (fun x => ∑ i, ∑ j, ‖g i j x‖) p (mu.restrict Omega) ≤
       ∑ i, ∑ j, eLpNorm (g i j) p (mu.restrict Omega) := by
@@ -676,6 +700,32 @@ theorem Wkp.norm_iteratedGradient_one_le_sum {ι : Type*} [Fintype ι] (U : Wkp 
     ((eLpNorm_mono_ae (Lp.aestronglyMeasurable _) hpt).trans hsum)).trans_eq ?_
   simp only [ENNReal.toReal_sum fun _ _ => ENNReal.sum_ne_top.2 fun _ _ => Lp.eLpNorm_ne_top _,
     ENNReal.toReal_sum fun _ _ => Lp.eLpNorm_ne_top _, Lp.norm_def]
+
+/-- **Second-order regularity on a subdomain, with a bound on the weak Hessian.** Let
+`u ∈ W^{1,p}(Ω)` and let `V ≤ Ω` be open. Suppose that for all directions `y`, `w` the component
+`⟪∇u, y⟫` of the weak gradient has a weak derivative on `V` in the direction `w` whose norm in
+`Lᵖ(V)` is at most `‖y‖ ‖w‖ X`. Then the restriction of `u` to `V` is the first-order part of some
+`U ∈ W^{2,p}(V)` whose weak Hessian has norm at most `n² X`, where `n` is the dimension of `E`. This
+sums the bounds over an orthonormal basis by `TauCeti.Wkp.norm_iteratedGradient_one_le_sum`. -/
+theorem W1p.exists_lowerOrder_eq_restrictL_and_norm_iteratedGradient_one_le {V : Opens E}
+    (hVΩ : V ≤ Omega) (u : W1p mu Omega p) {X : ℝ}
+    (h : ∀ y w : E, ∃ G : Lp ℝ p (mu.restrict V), ‖G‖ ≤ ‖y‖ * ‖w‖ * X ∧
+      HasWeakLineDerivOn mu V (fun x => ⟪W1p.gradient u x, y⟫_ℝ) G w) :
+    ∃ U : Wkp mu V p 2, Wkp.lowerOrder 1 U = W1p.restrictL hVΩ u ∧
+      ‖Wkp.iteratedGradient 1 U‖ ≤ Module.finrank ℝ E ^ 2 * X := by
+  set e := stdOrthonormalBasis ℝ E
+  choose G hGle hG using fun i j => h (e j) (e i)
+  have hG' : ∀ i j, HasWeakLineDerivOn mu V
+      (fun x => ⟪W1p.gradient (W1p.restrictL hVΩ u) x, e j⟫_ℝ) (G i j) (e i) := fun i j =>
+    (hG i j).congr_ae ((W1p.gradient_restrictL_ae hVΩ u).mono fun x hx => by simp only [hx])
+  obtain ⟨U, hU⟩ :=
+    W1p.exists_lowerOrder_eq_of_forall_hasWeakLineDerivOn (W1p.restrictL hVΩ u) e
+      fun i j => ⟨G i j, hG' i j⟩
+  refine ⟨U, hU, (Wkp.norm_iteratedGradient_one_le_sum U e (g := G) (by rw [hU]; exact hG')).trans
+    ((Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hGle i j).trans_eq ?_)⟩
+  simp only [e.orthonormal.1 _, one_mul, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    nsmul_eq_mul]
+  ring
 
 /-! ### Commutativity of directional derivatives -/
 
@@ -766,6 +816,23 @@ theorem Wkp.iteratedGradient_lineDerivL_ae (v : E) (j : ℕ) (u : Wkp mu Omega p
     (Wkp.iteratedGradient (j + 1) u)] with x hx
   rw [hx, ContinuousLinearMap.apply_apply]
 
+/-- **Second order from weak derivatives in `W^{1,p}`.** Let `b` be an orthonormal basis. If
+`v ∈ W^{1,p}(Ω)` has, along each `b i`, a weak derivative `d i ∈ W^{1,p}(Ω)`, then `v` is the
+first-order part of an element of `W^{2,p}(Ω)` whose weak Hessian in the direction `b i` is the
+weak gradient of `d i`. This is the second-order case of
+`TauCeti.Wkp.exists_value_eq_and_lineDerivL_eq_of_forall_hasWeakLineDerivOn`. -/
+theorem W1p.exists_lowerOrder_eq_and_iteratedGradient_ae_eq_of_forall_hasWeakLineDerivOn
+    {ι : Type*} [Fintype ι] (v : W1p mu Omega p) (b : OrthonormalBasis ι ℝ E)
+    (d : ι → W1p mu Omega p)
+    (hd : ∀ i, HasWeakLineDerivOn mu Omega (W1p.value v) (W1p.value (d i)) (b i)) :
+    ∃ V : Wkp mu Omega p 2, Wkp.lowerOrder 1 V = v ∧ ∀ i, ∀ᵐ x ∂mu.restrict Omega,
+      Wkp.iteratedGradient 1 V x (b i) = W1p.gradient (d i) x := by
+  obtain ⟨V, hV, hlin⟩ := Wkp.exists_value_eq_and_lineDerivL_eq_of_forall_hasWeakLineDerivOn b
+    (W1p.value v) 1 d fun i => by rw [Wkp.value_one (d i)]; exact hd i
+  refine ⟨V, W1p.ext_value ((Wkp.value_lowerOrder_one V).trans hV), fun i => ?_⟩
+  filter_upwards [Wkp.iteratedGradient_lineDerivL_ae (b i) 0 V] with x h1
+  rw [← h1, Wkp.iteratedGradient_zero, hlin i]
+
 /-! ### Symmetry of the weak Hessian -/
 
 /-- **The weak Hessian is symmetric.** For `u ∈ W^{2,p}(Ω)` and directions `v` and `w`, the mixed
@@ -785,6 +852,30 @@ theorem Wkp.inner_iteratedGradient_one_apply_ae_eq (u : Wkp mu Omega p 2) (v w :
       ((innerSL ℝ v).compLp (Wkp.iteratedGradient 0 (Wkp.lineDerivL w 1 u)) : E → ℝ) x := by
     rw [hcomm]
   simpa only [h1, h2, h3, h4, innerSL_apply_apply, real_inner_comm] using hx
+
+/-- **The average of the weak Hessian is symmetric.** For `u ∈ W^{2,p}(Ω)` and a set `S ⊆ Ω`,
+the average `M = ⨍_S D²u` of the weak Hessian satisfies `⟪M v, w⟫ = ⟪M w, v⟫` for all directions
+`v` and `w`. (When `D²u` is not integrable on `S`, the Bochner average is `0`.) -/
+theorem Wkp.inner_setAverage_iteratedGradient_one_apply_comm (u : Wkp mu Omega p 2) {S : Set E}
+    (hSΩ : S ⊆ Omega) (v w : E) :
+    ⟪(⨍ x in S, Wkp.iteratedGradient 1 u x ∂mu) v, w⟫_ℝ =
+      ⟪(⨍ x in S, Wkp.iteratedGradient 1 u x ∂mu) w, v⟫_ℝ := by
+  by_cases hint : IntegrableOn (Wkp.iteratedGradient 1 u : E → E →L[ℝ] E) S mu
+  swap
+  · simp [average_eq, integral_undef hint]
+  have e1 := ((innerSL ℝ w).comp (ContinuousLinearMap.apply ℝ E v)).average_comp_comm hint
+  have e2 := ((innerSL ℝ v).comp (ContinuousLinearMap.apply ℝ E w)).average_comp_comm hint
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+    innerSL_apply_apply] at e1 e2
+  calc _ = ⟪w, (⨍ x in S, Wkp.iteratedGradient 1 u x ∂mu) v⟫_ℝ := real_inner_comm _ _
+    _ = ⨍ x in S, ⟪w, Wkp.iteratedGradient 1 u x v⟫_ℝ ∂mu := e1.symm
+    _ = ⨍ x in S, ⟪v, Wkp.iteratedGradient 1 u x w⟫_ℝ ∂mu := by
+        refine average_congr ?_
+        filter_upwards [ae_restrict_of_ae_restrict_of_subset hSΩ
+          (Wkp.inner_iteratedGradient_one_apply_ae_eq u v w)] with x hx
+        rw [real_inner_comm, hx, real_inner_comm]
+    _ = ⟪v, (⨍ x in S, Wkp.iteratedGradient 1 u x ∂mu) w⟫_ℝ := e2
+    _ = _ := real_inner_comm _ _
 
 /-- **The weak Hessian is self-adjoint.** For `u ∈ W^{2,p}(Ω)`, the weak Hessian
 `D²u(x) = TauCeti.Wkp.iteratedGradient 1 u x` is a self-adjoint endomorphism of `E` for almost

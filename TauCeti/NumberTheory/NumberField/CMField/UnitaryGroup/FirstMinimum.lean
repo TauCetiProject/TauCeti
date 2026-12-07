@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Finite
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
@@ -46,12 +46,28 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
   (V : FramedHermitianSpace E s)
 
-/-- The coordinates of a rational vector in the inverse archimedean frame, read in `ℂ`
+/-- The coordinates of an infinite adelic vector in the inverse archimedean frame, read in `ℂ`
 at each infinite place, with the Euclidean norm on all coordinates together. -/
-def archCoords (y : ι → E) : EuclideanSpace ℂ (ι × InfinitePlace E) :=
+def adeleCoords (z : ι → InfiniteAdeleRing E) : EuclideanSpace ℂ (ι × InfinitePlace E) :=
   WithLp.toLp 2 fun p ↦ InfinitePlace.Completion.extensionEmbedding p.2
-    (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
-      (algebraMap E (InfiniteAdeleRing E) ∘ y)) p.1 p.2)
+    (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ z) p.1 p.2)
+
+/-- A single coordinate of an infinite adelic vector in the inverse frame. -/
+@[simp]
+theorem adeleCoords_apply (z : ι → InfiniteAdeleRing E) (i : ι) (w : InfinitePlace E) :
+    V.adeleCoords z (i, w) = InfinitePlace.Completion.extensionEmbedding w
+      (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ z) i w) :=
+  (rfl)
+
+/-- The coordinates of a rational vector in the inverse archimedean frame: the adelic
+coordinates of its diagonal image. -/
+def archCoords (y : ι → E) : EuclideanSpace ℂ (ι × InfinitePlace E) :=
+  V.adeleCoords (algebraMap E (InfiniteAdeleRing E) ∘ y)
+
+/-- The archimedean coordinates of a rational vector are the adelic coordinates of its image. -/
+theorem archCoords_eq_adeleCoords (y : ι → E) :
+    V.archCoords y = V.adeleCoords (algebraMap E (InfiniteAdeleRing E) ∘ y) :=
+  (rfl)
 
 /-- A single archimedean coordinate in the inverse frame. -/
 @[simp]
@@ -59,6 +75,16 @@ theorem archCoords_apply (y : ι → E) (i : ι) (w : InfinitePlace E) :
     V.archCoords y (i, w) = InfinitePlace.Completion.extensionEmbedding w
       (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
         (algebraMap E (InfiniteAdeleRing E) ∘ y)) i w) :=
+  (rfl)
+
+/-- The archimedean coordinates of a rational vector at a single infinite place `w`. -/
+def archCoordsAt (w : InfinitePlace E) (y : ι → E) : EuclideanSpace ℂ ι :=
+  WithLp.toLp 2 fun i ↦ V.archCoords y (i, w)
+
+/-- A single coordinate of `V.archCoordsAt w y`. -/
+@[simp]
+theorem archCoordsAt_apply (w : InfinitePlace E) (y : ι → E) (i : ι) :
+    V.archCoordsAt w y i = V.archCoords y (i, w) :=
   (rfl)
 
 /-- The zero vector has zero archimedean coordinates. -/
@@ -87,6 +113,26 @@ theorem archCoords_add (y z : ι → E) : V.archCoords (y + z) = V.archCoords y 
 theorem archCoords_neg (y : ι → E) : V.archCoords (-y) = -V.archCoords y := by
   apply eq_neg_of_add_eq_zero_left
   rw [← archCoords_add, neg_add_cancel, archCoords_zero]
+
+/-- The zero vector has zero local archimedean coordinates. -/
+@[simp]
+theorem archCoordsAt_zero (w : InfinitePlace E) : V.archCoordsAt w 0 = 0 := by
+  ext i
+  simp [archCoordsAt_apply]
+
+/-- The local archimedean coordinates at an infinite place `w` are additive. -/
+@[simp]
+theorem archCoordsAt_add (w : InfinitePlace E) (y z : ι → E) :
+    V.archCoordsAt w (y + z) = V.archCoordsAt w y + V.archCoordsAt w z := by
+  ext i
+  simp [archCoordsAt_apply]
+
+/-- Negating a vector negates its local archimedean coordinates. -/
+@[simp]
+theorem archCoordsAt_neg (w : InfinitePlace E) (y : ι → E) :
+    V.archCoordsAt w (-y) = -V.archCoordsAt w y := by
+  ext i
+  simp [archCoordsAt_apply]
 
 /-- The archimedean coordinates determine the rational vector. -/
 theorem archCoords_injective : Function.Injective V.archCoords := by
@@ -150,6 +196,15 @@ theorem norm_inv_frame_mulVec_apply_le_vectorLength (y : ι → E) (i : ι) (w :
   rw [← hnorm, vectorLength_def, ← archCoords_apply]
   exact PiLp.norm_apply_le (V.archCoords y) (i, w)
 
+/-- The local Euclidean norm at a single infinite place is bounded by the total length. -/
+theorem norm_archCoordsAt_le_vectorLength (w : InfinitePlace E) (y : ι → E) :
+    ‖V.archCoordsAt w y‖ ≤ V.vectorLength y := by
+  have hsq : ‖V.archCoordsAt w y‖ ^ 2 ≤ V.vectorLength y ^ 2 := by
+    rw [vectorLength_def, PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, Fintype.sum_prod_type_right]
+    exact Finset.single_le_sum (f := fun v : InfinitePlace E ↦ ∑ i : ι, ‖V.archCoords y (i, v)‖ ^ 2)
+      (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Finset.mem_univ w)
+  exact le_of_sq_le_sq hsq (V.vectorLength_nonneg y)
+
 /-- A rational lattice has only finitely many vectors of length at most a given bound. -/
 theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
     {y : ι → E | y ∈ V.lattice ∧ V.vectorLength y ≤ R}.Finite := by
@@ -174,7 +229,8 @@ theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
       ((↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ p.2) i)
   have hT : Continuous T := by
     fun_prop
-  apply (AdeleRing.finite_preimage_algebraMap_pi ((hB.prod hC).image hT)).subset
+  apply (TauCeti.GlobalNumberFields.finite_setOf_comp_mem_of_isCompact
+    ((hB.prod hC).image hT)).subset
   intro y hy
   let u := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
     (algebraMap E (InfiniteAdeleRing E) ∘ y)
@@ -189,7 +245,8 @@ theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
   have hv_inv : (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ v = algebraMap E 𝔸ᶠ[E] ∘ y := by
     simp only [v, mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
   funext i
-  rw [Prod.ext_iff, AdeleRing.algebraMap_fst_def, AdeleRing.algebraMap_snd_def]
+  rw [Function.comp_apply, Prod.ext_iff, AdeleRing.algebraMap_fst_def,
+    AdeleRing.algebraMap_snd_def]
   exact ⟨congrFun hu_inv i, congrFun hv_inv i⟩
 
 /-- The first minimum of the rational lattice, truncated at one. In rank zero it is one. -/
@@ -387,6 +444,12 @@ private theorem vectorLength_le_entryNormSum_mul (h : adelicUnitaryGroup E s) (y
 /-- Scaling a vector by a natural number scales its archimedean coordinates. -/
 theorem archCoords_nsmul (N : ℕ) (y : ι → E) : V.archCoords (N • y) = N • V.archCoords y :=
   map_nsmul (AddMonoidHom.mk' V.archCoords V.archCoords_add) N y
+
+-- Not `@[simp]`, for the same reason as `archCoords_nsmul`.
+/-- Scaling a vector by a natural number scales its local archimedean coordinates. -/
+theorem archCoordsAt_nsmul (w : InfinitePlace E) (N : ℕ) (y : ι → E) :
+    V.archCoordsAt w (N • y) = N • V.archCoordsAt w y :=
+  map_nsmul (AddMonoidHom.mk' (V.archCoordsAt w) (V.archCoordsAt_add w)) N y
 
 -- Not `@[simp]`, for the same reason as `archCoords_nsmul`.
 /-- Scaling a vector by a natural number scales its length. -/

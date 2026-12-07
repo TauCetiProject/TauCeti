@@ -164,10 +164,7 @@ theorem normalizedCharEisensteinSeriesMFRaise_eq_smul (hk : 3 ≤ (k : ℤ))
   rw [normalizedCharEisensteinSeriesMFRaise]
   dsimp only
   rw [normalizedCharEisensteinSeriesMF, charEisensteinSeriesMFRaise_eq_levelRaise]
-  simpa only [ModularForm.levelRaiseₗ_apply] using
-    (ModularForm.levelRaiseₗ t (Gamma1_map_le_conjAct_scaleGL_of_dvd htuv)).map_smul
-      (2 * (-2 * π * I) ^ k / ((k - 1).factorial * v ^ k) * gaussSum phi⁻¹ stdAddChar)⁻¹
-      (charEisensteinSeriesMF psi phi hk dvd_rfl)
+  exact ModularForm.levelRaise_smul _ _ _
 
 /-- The raised normalized character Eisenstein series is the base series evaluated at `t z`. -/
 @[simp]

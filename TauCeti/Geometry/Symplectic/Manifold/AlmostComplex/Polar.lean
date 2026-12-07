@@ -9,9 +9,8 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Symplectic.PolarCompatible
-import TauCeti.Analysis.InnerProductSpace.Positive.MetricChange.Smooth
 import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Polar
 import TauCeti.Geometry.Manifold.Riemannian.Invariant
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Geometry.Symplectic.Manifold.Flat
@@ -57,11 +56,9 @@ Haar measure (`TauCeti.measureAverageRiemannianMetric`)
 This invariant compatible structure is the starting point for the local normal forms of compact
 Hamiltonian group actions near fixed points and orbits.
 
-Smoothness is checked in a trivialization of the tangent bundle. There `g` and `σ` become smooth
-families of bilinear forms on a model fibre, and the polar normalization becomes the expression of
-`TauCeti.SymplecticForm.conjContinuousAlgEquiv_toContinuousLinearMap_polarComplexStructure`,
-built from the metric change transport, the square root of the continuous functional calculus and
-inversion, each of which depends smoothly on its argument.
+Smoothness is the case of the tangent bundle of the smoothness of polar normalizations on any
+smooth symplectic vector bundle with a smooth bundle metric
+(`TauCeti.Bundle.contMDiff_polarComplexStructure`).
 
 ## Main definitions
 
@@ -80,6 +77,10 @@ inversion, each of which depends smoothly on its argument.
   structure whose compatible metric is the metric of `M`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_compatible`: every nondegenerate smooth two-form on
   a σ-compact Hausdorff manifold admits a compatible smooth almost complex structure.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.compatible_toContMDiff`: changing the regularity of a
+  compatible smooth structure keeps it compatible at every point.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.exists_compatible_contMDiff`: so it admits a compatible
+  `Cⁿ` almost complex structure for every regularity `n`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.mfderiv_polarComplexStructure_apply`,
   `TauCeti.SmoothTwoForm.IsNondegenerate.pullback_polarComplexStructure`: maps preserving the
   metric and the form intertwine the polar normalizations.
@@ -116,53 +117,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 namespace SmoothTwoForm.IsNondegenerate
 
-local postfix:1024 "♯" => continuousLinearMapOfBilin (𝕜 := ℝ)
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-/-- Smooth dependence of polar normalization in coordinates: if `g` and `s` are families of
-bilinear forms on `F` which are smooth at `x₀`, with `g♯` and `-A²` strictly positive near `x₀`,
-where `R = (g♯)^(-1/2)` is the metric change transport and `A = R s♯ R`, then
-`R A (√(-A²))⁻¹ √(g♯)` is smooth at `x₀`. -/
-private theorem contMDiffAt_metricChangeTransport_mul_mul_sqrt {F : Type*}
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-    {g s : M → F →L[ℝ] F →L[ℝ] ℝ} {x₀ : M} {U : Set M} (hU : U ∈ 𝓝 x₀)
-    (hg : ContMDiffAt I 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ) ∞ g x₀)
-    (hs : ContMDiffAt I 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ) ∞ s x₀)
-    (hgpos : ∀ y ∈ U, IsStrictlyPositive (g y)♯)
-    (hApos : ∀ y ∈ U, IsStrictlyPositive (-((g y).metricChangeTransport * (s y)♯ *
-      (g y).metricChangeTransport * ((g y).metricChangeTransport * (s y)♯ *
-        (g y).metricChangeTransport)))) :
-    ContMDiffAt I 𝓘(ℝ, F →L[ℝ] F) ∞ (fun y ↦ (g y).metricChangeTransport *
-      ((g y).metricChangeTransport * (s y)♯ * (g y).metricChangeTransport *
-        Ring.inverse (CFC.sqrt (-((g y).metricChangeTransport * (s y)♯ *
-          (g y).metricChangeTransport * ((g y).metricChangeTransport * (s y)♯ *
-            (g y).metricChangeTransport))))) * CFC.sqrt (g y)♯) x₀ := by
-  set R : M → F →L[ℝ] F := fun y ↦ (g y).metricChangeTransport
-  set A : M → F →L[ℝ] F := fun y ↦ R y * (s y)♯ * R y
-  have hx₀ := mem_of_mem_nhds hU
-  -- The transport, its inverse `√(g♯)` and `√(-A²)` are smooth on the strictly positive
-  -- operators, inversion is smooth at units, and products are smooth.
-  have hR : ContMDiffAt I 𝓘(ℝ, F →L[ℝ] F) ∞ R x₀ :=
-    ((ContinuousLinearMap.contDiffOn_metricChangeTransport.contDiffWithinAt
-      (hgpos x₀ hx₀)).comp_contMDiffWithinAt hg.contMDiffWithinAt hgpos).contMDiffAt hU
-  have hQ : ContMDiffAt I 𝓘(ℝ, F →L[ℝ] F) ∞ (fun y ↦ CFC.sqrt (g y)♯) x₀ :=
-    ((ContinuousLinearMap.contDiffOn_sqrt_continuousLinearMapOfBilin.contDiffWithinAt
-      (hgpos x₀ hx₀)).comp_contMDiffWithinAt hg.contMDiffWithinAt hgpos).contMDiffAt hU
-  have hA : ContMDiffAt I 𝓘(ℝ, F →L[ℝ] F) ∞ A x₀ :=
-    (hR.clm_comp (contDiff_continuousLinearMapOfBilin.comp_contMDiffAt hs)).clm_comp hR
-  have hAA : ContMDiffAt I 𝓘(ℝ, F →L[ℝ] F) ∞ (fun y ↦ -(A y * A y)) x₀ := (hA.clm_comp hA).neg
-  -- The point is named explicitly: the strictly positive value `-(A x₀ * A x₀)` alone does not
-  -- determine the function it is a value of.
-  have hsqrt : ContMDiffAt I 𝓘(ℝ, F →L[ℝ] F) ∞ (fun y ↦ CFC.sqrt (-(A y * A y))) x₀ :=
-    (ContDiffWithinAt.comp_contMDiffWithinAt (f := fun y ↦ -(A y * A y)) (x := x₀)
-      (ContinuousLinearMap.contDiffOn_sqrt.contDiffWithinAt (hApos x₀ hx₀))
-      hAA.contMDiffWithinAt hApos).contMDiffAt hU
-  obtain ⟨u, hu⟩ := (CFC.isUnit_sqrt_iff _ (hApos x₀ hx₀).nonneg).2 (hApos x₀ hx₀).isUnit
-  have hinv := contDiffAt_ringInverse ℝ (n := ∞) u
-  rw [hu] at hinv
-  exact (hR.clm_comp ((hA.clm_comp (ContDiffAt.comp_contMDiffAt
-    (f := fun y ↦ CFC.sqrt (-(A y * A y))) (x := x₀) hinv hsqrt)))).clm_comp hQ
-
 section Metric
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -174,73 +128,14 @@ private def polarEnd (h : σ.IsNondegenerate) (x : M) : TangentSpace I x →L[�
 
 variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-/-- The pointwise polar normalizations of `σ` form a smooth section of the endomorphism bundle of
-the tangent bundle. -/
-private theorem contMDiff_polarEnd (h : σ.IsNondegenerate) :
-    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞ (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (polarEnd h x)) := by
-  intro x₀
-  rw [contMDiffAt_hom_bundle]
-  refine ⟨contMDiffAt_id, ?_⟩
-  set e := trivializationAt E (TangentSpace I) x₀
-  have hU : e.baseSet ∈ 𝓝 x₀ :=
-    e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt E (TangentSpace I) x₀)
-  -- Read the metric and the form in the trivialization `e`, then on an inner product space `F`
-  -- through an isomorphism `T : E ≃ F`, where the functional calculus is available.
-  obtain ⟨g, hg, hgi⟩ := (inferInstance :
-    IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)).exists_contMDiff
-  obtain ⟨gc, hgc, hgc_apply⟩ := Manifold.exists_contMDiffAt_apply_eq_apply_symm (hg x₀)
-  obtain ⟨sc, hsc, hsc_apply⟩ :=
-    Manifold.exists_contMDiffAt_apply_eq_apply_symm (σ.contMDiff_flat x₀)
-  obtain ⟨F, _, _, _, ⟨T⟩⟩ : ∃ (F : Type) (_ : NormedAddCommGroup F) (_ : InnerProductSpace ℝ F)
-      (_ : FiniteDimensional ℝ F), Nonempty (E ≃L[ℝ] F) :=
-    ⟨EuclideanSpace ℝ (Fin (finrank ℝ E)), inferInstance, inferInstance, inferInstance,
-      ⟨ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin.symm⟩⟩
-  let Ts : F →L[ℝ] E := T.symm
-  let pull : (E →L[ℝ] ℝ) →L[ℝ] F →L[ℝ] ℝ := (ContinuousLinearMap.compL ℝ F E ℝ).flip Ts
-  let gF (y : M) : F →L[ℝ] F →L[ℝ] ℝ := pull.comp ((gc y).comp Ts)
-  let sF (y : M) : F →L[ℝ] F →L[ℝ] ℝ := pull.comp ((sc y).comp Ts)
-  -- Over the base set, `gF` and `sF` are the metric and the form read through `K y : T_y M ≃ F`.
-  let K (y : M) (hy : y ∈ e.baseSet) : TangentSpace I y ≃L[ℝ] F :=
-    (e.continuousLinearEquivAt ℝ y hy).trans T
-  have hgF_apply (y : M) (hy : y ∈ e.baseSet) (c d : F) :
-      gF y c d = ⟪(K y hy).symm c, (K y hy).symm d⟫ := by
-    rw [hgi]
-    exact hgc_apply y hy _ _
-  have hsF_apply (y : M) (hy : y ∈ e.baseSet) (c d : F) :
-      sF y c d = h.symplecticFormAt y ((K y hy).symm c) ((K y hy).symm d) := by
-    rw [symplecticFormAt_apply, ← flat_apply]
-    exact hsc_apply y hy _ _
-  have hgpos (y : M) (hy : y ∈ e.baseSet) : IsStrictlyPositive (gF y)♯ :=
-    isStrictlyPositive_continuousLinearMapOfBilin_of_injective
-      (K := (K y hy).symm.toLinearEquiv.toLinearMap) (K y hy).symm.injective (hgF_apply y hy)
-  have hApos (y : M) (hy : y ∈ e.baseSet) := ((h.symplecticFormAt y).transport
-    (K y hy).toLinearEquiv).isStrictlyPositive_neg_mul_self_metricChangeTransport (hgpos y hy)
-      fun c d ↦ by rw [hsF_apply y hy, SymplecticForm.transport_apply]; rfl
-  -- In these coordinates the polar normalization is the smooth expression in `gF` and `sF`.
-  refine (((contMDiffAt_const (c := Ts)).clm_comp (contMDiffAt_metricChangeTransport_mul_mul_sqrt
-    hU (contMDiffAt_const.clm_comp (hgc.clm_comp contMDiffAt_const))
-    (contMDiffAt_const.clm_comp (hsc.clm_comp contMDiffAt_const)) hgpos hApos)).clm_comp
-      (contMDiffAt_const (c := (T : E →L[ℝ] F)))).congr_of_eventuallyEq ?_
-  filter_upwards [hU] with y hy
-  rw [ContinuousLinearMap.inCoordinates_eq hy hy,
-    ← SymplecticForm.conjContinuousAlgEquiv_toContinuousLinearMap_polarComplexStructure _
-      (K y hy) (hgF_apply y hy) (hsF_apply y hy)]
-  ext u
-  simp only [polarEnd, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    Trivialization.continuousLinearEquivAt_symm_apply, LinearMap.coe_toContinuousLinearMap',
-    Trivialization.continuousLinearEquivAt_apply,
-    ContinuousLinearEquiv.conjContinuousAlgEquiv_apply,
-    ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.symm_apply_apply,
-    ContinuousLinearEquiv.trans_apply, Ts, K, e]
-
 /-- **Polar normalization** of a fiberwise nondegenerate smooth two-form `σ` for the metric `g`
 of `M`: the smooth almost complex structure whose value at each point `x` is the polar
 normalization of `σ_x` for the inner product `g_x`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.polarComplexStructure_apply`). It is compatible with `σ`
 and orthogonal for `g`. -/
 def polarComplexStructure (h : σ.IsNondegenerate) : SmoothAlmostComplexStructure I M where
-  toEndomorphism := ⟨polarEnd h, contMDiff_polarEnd h⟩
+  toEndomorphism := ⟨polarEnd h, Bundle.contMDiff_polarComplexStructure σ.contMDiff_flat
+    h.symplecticFormAt fun x u v ↦ by rw [symplecticFormAt_apply, ← flat_apply]⟩
   square_neg x := by
     ext v
     exact (h.symplecticFormAt x).polarComplexStructure.apply_apply v
@@ -353,6 +248,25 @@ theorem exists_compatible [T2Space M] [SigmaCompactSpace M] (h : σ.IsNondegener
   let : IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x) :=
     Bundle.instIsContMDiffRiemannianBundle g
   exact ⟨h.polarComplexStructure, h.compatible_polarComplexStructure⟩
+
+omit [FiniteDimensional ℝ E] in
+/-- Changing the regularity of a smooth almost complex structure compatible with `σ` keeps it
+compatible with `σ` at every point. -/
+theorem compatible_toContMDiff (h : σ.IsNondegenerate) {J : SmoothAlmostComplexStructure I M}
+    (hJ : σ.Compatible J) (n : ℕ∞) (x : M) :
+    (h.symplecticFormAt x).Compatible ((J.toContMDiff n).almostComplexStructureAt x) := by
+  rw [SmoothAlmostComplexStructure.toContMDiff_almostComplexStructureAt]
+  exact h.compatible_iff.mp hJ x
+
+/-- **Existence of compatible almost complex structures of finite regularity.** On a Hausdorff
+σ-compact manifold modelled on a finite-dimensional space, every fiberwise nondegenerate smooth
+two-form admits, for every regularity `n`, a `Cⁿ` almost complex structure compatible with it at
+every point. -/
+theorem exists_compatible_contMDiff [T2Space M] [SigmaCompactSpace M] {n : ℕ∞}
+    (h : σ.IsNondegenerate) : ∃ J : ContMDiffAlmostComplexStructure I n M,
+      ∀ x, (h.symplecticFormAt x).Compatible (J.almostComplexStructureAt x) := by
+  obtain ⟨J, hJ⟩ := h.exists_compatible
+  exact ⟨J.toContMDiff n, h.compatible_toContMDiff hJ n⟩
 
 /-- **Existence of invariant compatible almost complex structures for finite groups.** If a finite
 group acts smoothly on a Hausdorff σ-compact manifold by maps preserving a fiberwise nondegenerate

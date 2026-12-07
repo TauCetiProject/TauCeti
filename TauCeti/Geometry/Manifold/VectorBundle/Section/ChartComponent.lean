@@ -12,8 +12,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Suppor
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -65,13 +65,23 @@ which carries the Jacobian `|det Dκ⁻¹|` (`TestFunction.pushforwardCLM`), giv
   support of the functional.
 * `Bundle.Trivialization.isVanishingOn_of_isVanishingOn_chartDistributionCLM`: conversely, a
   functional on bundle tests vanishes over the part of a chart where its local representative
-  vanishes.
+  vanishes; so a point of the support of `T` in the chart source is read in the support of the
+  component along some vector of a basis of the model fibre
+  (`Bundle.Trivialization.exists_mem_dsupport_chartComponent`).
+* `Bundle.Trivialization.chartTestCLM_eq_sum_chartTestCLM`: the change of chart and frame for test
+  functions.
 * `Bundle.Trivialization.restrictCLM_chartComponent_eq_sum`: the change of chart and frame for the
   components.
 * `Bundle.Trivialization.contDiffOn_abs_det_fderiv_mul_coord_coordChangeL`: the smoothness of the
   coefficients.
 * `Bundle.Trivialization.exists_restrictCLM_chartComponent_eq_sum`: the change of chart and frame
   near a point, with globally smooth coefficients.
+* `Bundle.Trivialization.complexChartComponent`: for a bundle with fibre `ℂ`, the complex
+  distribution `S₁ - i Sᵢ` assembled from the components along `1` and `i`. On the extension of a
+  complex test function `f`, `T` is the real part of its pairing with `f`
+  (`Bundle.Trivialization.re_complexPairing_complexChartComponent`), and every component is the
+  real part of a complex multiple of it
+  (`Bundle.Trivialization.chartComponent_eq_mapCLM_smul_complexChartComponent`).
 -/
 
 public section
@@ -80,6 +90,90 @@ noncomputable section
 
 open Set Filter Function TopologicalSpace Complex Distribution ContinuousLinearMap
 open scoped Manifold ContDiff Distributions Topology CompactConvergenceCLM
+
+/-! ### Changes of chart and frame for test functions -/
+
+namespace Bundle.Trivialization
+
+open TauCeti
+
+variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V I] [IsManifold I ∞ M]
+  {t : Trivialization F (π F V)} [MemTrivializationAtlas t] {c : OpenPartialHomeomorph M E}
+  {hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source} {hct : c.source ⊆ t.baseSet}
+  {t' : Trivialization F (π F V)} [MemTrivializationAtlas t'] {c' : OpenPartialHomeomorph M E}
+  {hc' : ContMDiffOn I 𝓘(ℝ, E) ∞ c' c'.source} {hct' : c'.source ⊆ t'.baseSet}
+
+/-- **Change of chart and frame for test functions.** Let `φ` be a test function supported in an
+open set `B` of the source of the chart transition `κ = c ∘ c'⁻¹`, and let `gⱼ` be smooth functions
+and `wⱼ` vectors of `F` with `|det Dκ| G(c'⁻¹ ·) v = ∑ⱼ gⱼ wⱼ` on `B`, where `G = t ∘ t'⁻¹` is the
+change of frame. Then the bundle test `φ • v` read in `(t', c')` is the sum of the bundle tests
+`(κ_* (gⱼ φ)) • wⱼ` read in `(t, c)`, where `κ_*` is the pushforward of test densities
+(`TestFunction.pushforwardCLM`). -/
+theorem chartTestCLM_eq_sum_chartTestCLM {ι : Type*} [Fintype ι] (v : F) (w : ι → F)
+    (he : ContDiffOn ℝ (⊤ : ℕ∞) (c'.symm.trans c) (c'.symm.trans c).source)
+    (he' : ContDiffOn ℝ (⊤ : ℕ∞) (c'.symm.trans c).symm (c'.symm.trans c).target)
+    {B : Opens E} (hB : (B : Set E) ⊆ (c'.symm.trans c).source)
+    (hBc : MapsTo (c'.symm.trans c) B (⟨c.target, c.open_target⟩ : Opens E))
+    {g : ι → E → ℝ} (hg : ∀ j, ContDiff ℝ ∞ (g j))
+    (hgB : ∀ y ∈ B, |(fderiv ℝ (c'.symm.trans c) y).det| • t'.coordChangeL ℝ t (c'.symm y) v =
+      ∑ j, g j y • w j) (φ : 𝓓(B, ℝ)) :
+    t'.chartTestCLM c' hc' hct'
+        (TestFunction.postcompCLM (toSpanSingleton ℝ v) (TestFunction.monoCLM ℝ φ)) =
+      ∑ j, t.chartTestCLM c hc hct (TestFunction.postcompCLM (toSpanSingleton ℝ (w j))
+        (TestFunction.pushforwardCLM (c'.symm.trans c) he he' hB hBc
+          (TestFunction.smulLeftCLM (hg j) φ))) := by
+  have hφ (y : E) (hy : y ∉ (B : Set E)) : φ y = 0 :=
+    image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ.tsupport_subset h)
+  have hmono : ⇑(TestFunction.monoCLM ℝ φ : 𝓓(⟨c'.target, c'.open_target⟩, ℝ)) = φ := by
+    simp [show B ≤ ⟨c'.target, c'.open_target⟩ from fun _ hy ↦ (hB hy).1]
+  rw [← map_sum]
+  refine BundleTest.ext fun x ↦ ?_
+  by_cases hx' : x ∈ c'.source
+  · rw [chartTestCLM_apply_of_mem _ _ _ _ _ hx']
+    simp only [TestFunction.postcompCLM_apply, Function.comp_apply, toSpanSingleton_apply, hmono]
+    by_cases hx : x ∈ c.source
+    · rw [chartTestCLM_apply_of_mem _ _ _ _ _ hx, _root_.sum_apply]
+      have hκs : c' x ∈ (c'.symm.trans c).source := by
+        simpa [c'.left_inv hx'] using ⟨c'.map_source hx', hx⟩
+      have hκx : (c'.symm.trans c) (c' x) = c x := by simp [c'.left_inv hx']
+      simp only [TestFunction.postcompCLM_apply, Function.comp_apply, toSpanSingleton_apply,
+        ← hκx, TestFunction.pushforwardCLM_apply_of_mem_source _ hκs,
+        TestFunction.smulLeftCLM_apply, smul_eq_mul]
+      by_cases hB' : c' x ∈ B
+      · have hne := abs_ne_zero.2
+          ((c'.symm.trans c).det_fderiv_ne_zero_of_contDiffOn he he' (by simp) hκs)
+        have hgx := hgB _ hB'
+        rw [c'.left_inv hx'] at hgx
+        -- The Jacobians cancel, and the `gⱼ wⱼ` reassemble `|det Dκ| G x v`.
+        have hsum : ∑ j, (|(fderiv ℝ (c'.symm.trans c) (c' x)).det|⁻¹ *
+            (g j (c' x) * φ (c' x))) • w j = φ (c' x) • t'.coordChangeL ℝ t x v := by
+          rw [← inv_smul_smul₀ hne (t'.coordChangeL ℝ t x v), hgx, Finset.smul_sum,
+            Finset.smul_sum]
+          refine Finset.sum_congr rfl fun j _ ↦ ?_
+          rw [smul_smul, smul_smul]
+          congr 1
+          ring
+        rw [hsum, map_smul, map_smul, t.symmL_coordChangeL ℝ t' ⟨hct' hx', hct hx⟩]
+      · simp [hφ _ hB']
+    · rw [chartTestCLM_apply_of_notMem _ _ _ _ _ hx]
+      have hB' : c' x ∉ B := fun h ↦ hx (by simpa [c'.left_inv hx'] using (hB h).2)
+      simp [hφ _ hB']
+  · rw [chartTestCLM_apply_of_notMem _ _ _ _ _ hx']
+    by_cases hx : x ∈ c.source
+    · rw [chartTestCLM_apply_of_mem _ _ _ _ _ hx, _root_.sum_apply]
+      have hκt : c x ∉ (c'.symm.trans c).target := fun h ↦
+        hx' (by simpa [c.left_inv hx] using h.2)
+      simp [TestFunction.pushforwardCLM_apply_of_notMem _ hκt]
+    · rw [chartTestCLM_apply_of_notMem _ _ _ _ _ hx]
+
+end Bundle.Trivialization
 
 namespace Bundle.Trivialization
 
@@ -213,8 +307,7 @@ theorem isVanishingOn_chartComponent {T : BundleTest I F V →L_c[ℝ] ℝ} {U :
   rw [ContMDiffSection.tsupport_def] at h
   rw [coe_chartTestCLM, h]
   rintro _ ⟨z, hz, rfl⟩
-  rw [TestFunction.postcompCLM_apply] at hz
-  exact (hφ (tsupport_comp_subset (map_zero _) φ hz)).2
+  exact (hφ (TestFunction.tsupport_postcompCLM_subset _ φ hz)).2
 
 /-- Over the chart target, the support of a component of `T` lies in the image under the chart of
 the support of `T`. -/
@@ -236,73 +329,6 @@ variable {t' : Trivialization F (π F V)} [MemTrivializationAtlas t']
   {c' : OpenPartialHomeomorph M E}
   {hc' : ContMDiffOn I 𝓘(ℝ, E) ∞ c' c'.source} {hct' : c'.source ⊆ t'.baseSet}
 
-/-- **Change of chart and frame for test functions.** Let `φ` be a test function supported in an
-open set `B` of the source of the chart transition `κ = c ∘ c'⁻¹`, and `gⱼ` smooth functions equal
-on `B` to `|det Dκ| bⱼ*(G(c'⁻¹ ·) v)`, where `G = t ∘ t'⁻¹` is the change of frame and `(bⱼ)` the
-basis `Module.finBasis ℝ F`. Then the bundle test `φ • v` read in `(t', c')` is the sum of the
-bundle tests `(κ_* (gⱼ φ)) • bⱼ` read in `(t, c)`. -/
-private theorem chartTestCLM_eq_sum_chartTestCLM (v : F)
-    (he : ContDiffOn ℝ (⊤ : ℕ∞) (c'.symm.trans c) (c'.symm.trans c).source)
-    (he' : ContDiffOn ℝ (⊤ : ℕ∞) (c'.symm.trans c).symm (c'.symm.trans c).target)
-    {B : Opens E} (hB : (B : Set E) ⊆ (c'.symm.trans c).source)
-    (hBc : MapsTo (c'.symm.trans c) B (⟨c.target, c.open_target⟩ : Opens E))
-    {g : Fin (Module.finrank ℝ F) → E → ℝ} (hg : ∀ j, ContDiff ℝ ∞ (g j))
-    (hgB : ∀ j, ∀ y ∈ B, g j y = |(fderiv ℝ (c'.symm.trans c) y).det| *
-      (Module.finBasis ℝ F).coord j (t'.coordChangeL ℝ t (c'.symm y) v)) (φ : 𝓓(B, ℝ)) :
-    t'.chartTestCLM c' hc' hct'
-        (TestFunction.postcompCLM (toSpanSingleton ℝ v) (TestFunction.monoCLM ℝ φ)) =
-      ∑ j, t.chartTestCLM c hc hct (TestFunction.postcompCLM
-        (toSpanSingleton ℝ (Module.finBasis ℝ F j)) (TestFunction.pushforwardCLM
-          (c'.symm.trans c) he he' hB hBc (TestFunction.smulLeftCLM (hg j) φ))) := by
-  set b := Module.finBasis ℝ F
-  have hφ (y : E) (hy : y ∉ (B : Set E)) : φ y = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ.tsupport_subset h)
-  have hmono : ⇑(TestFunction.monoCLM ℝ φ : 𝓓(⟨c'.target, c'.open_target⟩, ℝ)) = φ := by
-    simp [show B ≤ ⟨c'.target, c'.open_target⟩ from fun _ hy ↦ (hB hy).1]
-  rw [← map_sum]
-  refine BundleTest.ext fun x ↦ ?_
-  by_cases hx' : x ∈ c'.source
-  · rw [chartTestCLM_apply_of_mem _ _ _ _ _ hx']
-    simp only [TestFunction.postcompCLM_apply, Function.comp_apply, toSpanSingleton_apply, hmono]
-    by_cases hx : x ∈ c.source
-    · rw [chartTestCLM_apply_of_mem _ _ _ _ _ hx, _root_.sum_apply]
-      have hκs : c' x ∈ (c'.symm.trans c).source := by
-        simpa [c'.left_inv hx'] using ⟨c'.map_source hx', hx⟩
-      have hκx : (c'.symm.trans c) (c' x) = c x := by simp [c'.left_inv hx']
-      have hκt : c x ∈ (c'.symm.trans c).target := hκx ▸ (c'.symm.trans c).map_source hκs
-      have hκsx : (c'.symm.trans c).symm (c x) = c' x := by
-        rw [← hκx, (c'.symm.trans c).left_inv hκs]
-      simp only [TestFunction.postcompCLM_apply, Function.comp_apply, toSpanSingleton_apply,
-        TestFunction.pushforwardCLM_apply_of_mem _ hκt, hκsx, TestFunction.smulLeftCLM_apply,
-        smul_eq_mul]
-      by_cases hB' : c' x ∈ B
-      · have hdet := (c'.symm.trans c).det_fderiv_symm_apply_of_contDiffOn he he' (by simp) hκs
-        have hne := (c'.symm.trans c).det_fderiv_ne_zero_of_contDiffOn he he' (by simp) hκs
-        rw [hκx] at hdet
-        -- The Jacobians cancel, and the coordinates of `G x v` reassemble `G x v`.
-        have hsum : ∑ j, (|(fderiv ℝ (c'.symm.trans c) (c' x)).det|⁻¹ *
-            (|(fderiv ℝ (c'.symm.trans c) (c' x)).det| *
-            b.coord j (t'.coordChangeL ℝ t x v) * φ (c' x))) • b j =
-            φ (c' x) • t'.coordChangeL ℝ t x v := by
-          conv_rhs => rw [← b.sum_repr (t'.coordChangeL ℝ t x v), Finset.smul_sum]
-          refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [smul_smul, Module.Basis.coord_apply]
-          congr 1
-          field_simp
-        simp only [hgB _ _ hB', c'.left_inv hx', hdet, abs_inv, hsum, map_smul,
-          t.symmL_coordChangeL ℝ t' ⟨hct' hx', hct hx⟩]
-      · simp [hφ _ hB']
-    · rw [chartTestCLM_apply_of_notMem _ _ _ _ _ hx]
-      have hB' : c' x ∉ B := fun h ↦ hx (by simpa [c'.left_inv hx'] using (hB h).2)
-      simp [hφ _ hB']
-  · rw [chartTestCLM_apply_of_notMem _ _ _ _ _ hx']
-    by_cases hx : x ∈ c.source
-    · rw [chartTestCLM_apply_of_mem _ _ _ _ _ hx, _root_.sum_apply]
-      have hκt : c x ∉ (c'.symm.trans c).target := fun h ↦
-        hx' (by simpa [c.left_inv hx] using h.2)
-      simp [TestFunction.pushforwardCLM_apply_of_notMem _ hκt]
-    · rw [chartTestCLM_apply_of_notMem _ _ _ _ _ hx]
-
 /-- **Change of chart and frame for the components.** Let `B` be an open set in the source of the
 chart transition `κ = c ∘ c'⁻¹`, and `gⱼ` smooth functions equal on `B` to
 `|det Dκ| · bⱼ*(G(c'⁻¹ ·) v)`, where `G = t ∘ t'⁻¹` is the change of frame and `(bⱼ)` the basis
@@ -323,7 +349,10 @@ theorem restrictCLM_chartComponent_eq_sum (T : BundleTest I F V →L_c[ℝ] ℝ)
   simp only [restrictCLM_apply, chartComponent_apply, _root_.sum_apply, smulLeftCLM_apply,
     compCLMOfOpenPartialHomeomorph_apply]
   rw [← Complex.ofReal_sum, ← map_sum,
-    chartTestCLM_eq_sum_chartTestCLM (hc := hc) (hct := hct) v he he' hB hBc hg hgB φ]
+    chartTestCLM_eq_sum_chartTestCLM (hc := hc) (hct := hct) v (Module.finBasis ℝ F) he he' hB hBc
+      hg (fun y hy ↦ by
+        simp only [hgB _ y hy, mul_smul, ← Finset.smul_sum, Module.Basis.coord_apply,
+          Module.Basis.sum_repr]) φ]
 
 omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
 include hct hct' in
@@ -407,27 +436,11 @@ theorem isVanishingOn_of_isVanishingOn_chartDistributionCLM
     (hT : Distribution.IsVanishingOn (t.chartDistributionCLM c hc hct T) B) :
     BundleTest.IsVanishingOn ⇑T (c.source ∩ c ⁻¹' B) := by
   refine BundleTest.isVanishingOn_iff.2 fun Φ hΦ ↦ ?_
-  have hK := BundleTest.isCompact_tsupport Φ
-  -- A cutoff `ψ` equal to `1` on the support of `Φ`, with compact support over `B`.
-  obtain ⟨ψ, hψ, hψ1, hψK, hψU, -⟩ :=
-    hK.exists_contMDiff_one_nhds_tsupport_subset I (c.isOpen_inter_preimage hB) hΦ
-  set ψ' : C^∞⟮I, M; ℝ⟯ := ⟨ψ, hψ⟩ with hψ'
-  have hψc : tsupport ψ' ⊆ c.source := hψU.trans inter_subset_left
-  let L : Compacts E := ⟨c '' tsupport ψ', hψK.isCompact.image_of_continuousOn
-    (c.continuousOn.mono hψc)⟩
-  have hL : (L : Set E) ⊆ c.target := image_subset_iff.2 fun _ hz ↦ c.map_source (hψc hz)
-  have hLB : (L : Set E) ⊆ B := image_subset_iff.2 fun _ hz ↦ (hψU hz).2
-  -- `Φ` is the chart extension of its chart localization `Φ'` along `ψ`.
-  have hΦ' : t.chartTestCLM c hc hct (TestFunction.ofSupportedIn hL
-      (t.chartLocalizationCLM c hcs hct ψ' L hL (mapsTo_image _ _) Φ)) = Φ := by
-    refine BundleTest.ext fun z ↦ ?_
-    rw [coe_chartTestCLM, chartLocalizationCLM_apply,
-      chartTestSection_chartLocalization _ _ _ _ _ _ _ _ hc hψc, ContMDiffSection.smul_apply]
-    by_cases hz : z ∈ closure {x | Φ x ≠ 0}
-    · rw [hψ', ContMDiffMap.coeFn_mk, hψ1.self_of_nhdsSet z hz, one_smul]
-    · rw [Bundle.apply_eq_zero_of_notMem_closure hz, smul_zero]
-  set Φ' : 𝓓(⟨c.target, c.open_target⟩, F) := TestFunction.ofSupportedIn hL
-    (t.chartLocalizationCLM c hcs hct ψ' L hL (mapsTo_image _ _) Φ)
+  -- `Φ` is the chart extension of a test function `Φ'` supported in `B`.
+  obtain ⟨N, -, hΦN, L, hL, hLB, Ψ, hΨ⟩ := t.exists_chartTestCLM_chartLocalizationCLM_eq hc hcs hct
+    hB (BundleTest.isCompact_tsupport Φ) hΦ
+  have hΦ' := hΨ Φ hΦN
+  set Φ' : 𝓓(⟨c.target, c.open_target⟩, F) := TestFunction.ofSupportedIn hL (Ψ Φ)
   have hΦ'B : tsupport Φ' ⊆ B := by
     rw [TestFunction.coe_ofSupportedIn]
     exact (ContDiffMapSupportedIn.tsupport_subset _).trans hLB
@@ -435,8 +448,140 @@ theorem isVanishingOn_of_isVanishingOn_chartDistributionCLM
   rw [← hΦ', ← TestFunction.sum_postcompCLM_toSpanSingleton_coord (Module.finBasis ℝ F) Φ',
     map_sum, map_sum]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
-  rw [← chartDistributionCLM_apply_apply, hT _ (by
-    rw [TestFunction.postcompCLM_apply]
-    exact (tsupport_comp_subset (map_zero _) Φ').trans hΦ'B), zero_apply]
+  rw [← chartDistributionCLM_apply_apply,
+    hT _ ((TestFunction.tsupport_postcompCLM_subset _ Φ').trans hΦ'B), zero_apply]
+
+end Bundle.Trivialization
+
+/-! ### Supports read in a chart -/
+
+namespace Bundle.Trivialization
+
+open TauCeti
+
+variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  (t : Trivialization F (π F V)) [MemTrivializationAtlas t] {c : OpenPartialHomeomorph M E}
+  (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source) (hct : c.source ⊆ t.baseSet)
+
+/-- A point `x` of the chart source lies in the support of `T` only if `c x` lies in the support of
+the component of `T` along some vector `b i` of a basis of the model fibre. This is the converse of
+`Bundle.Trivialization.dsupport_chartComponent_inter_target_subset`: over the chart target, the
+union of the supports of the components along a basis is the chart image of the support of `T`. -/
+theorem exists_mem_dsupport_chartComponent {ι : Type*} [Finite ι] (b : Module.Basis ι ℝ F)
+    (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target) {T : BundleTest I F V →L_c[ℝ] ℝ} {x : M}
+    (hx : x ∈ c.source) (hT : x ∈ BundleTest.dsupport T) :
+    ∃ i, c x ∈ Distribution.dsupport (t.chartComponent c hc hct T (b i)) := by
+  by_contra! h
+  choose B hB hBo hxB using fun i ↦ (Distribution.notMem_dsupport_iff _).1 (h i)
+  -- All components vanish on the open neighbourhood `⋂ i, B i` of `c x`, hence so does `T`.
+  refine BundleTest.notMem_dsupport_iff.2 ⟨c.source ∩ c ⁻¹' ⋂ i, B i,
+    c.isOpen_inter_preimage (isOpen_iInter_of_finite hBo), ⟨hx, mem_iInter.2 hxB⟩,
+    t.isVanishingOn_of_isVanishingOn_chartDistributionCLM hc hct hcs
+      (isOpen_iInter_of_finite hBo) fun φ hφ ↦ coe_injective (b.ext fun i ↦ ?_)⟩ hT
+  have hφ' := hB i φ (hφ.trans (iInter_subset _ i))
+  rw [chartComponent_apply] at hφ'
+  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, chartDistributionCLM_apply_apply,
+    zero_apply]
+  exact_mod_cast hφ'
+
+end Bundle.Trivialization
+
+/-! ### The complex component of a functional on a bundle with fibre `ℂ` -/
+
+namespace Bundle.Trivialization
+
+open TauCeti
+
+variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace ℂ V)]
+  [FiberBundle ℂ V] [VectorBundle ℝ ℂ V]
+  [ContMDiffVectorBundle ∞ ℂ V I] [IsManifold I ∞ M]
+  (t : Trivialization ℂ (π ℂ V)) [MemTrivializationAtlas t]
+  (c : OpenPartialHomeomorph M E)
+  (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source) (hct : c.source ⊆ t.baseSet)
+
+/-- The **complex component** of the local representative of a real functional `T` on bundle
+tests of a bundle with fibre `ℂ`, in the chart `c` and the frame `t`: the complex distribution
+`S₁ - i Sᵢ` on the chart target assembled from the components `S₁`, `Sᵢ` of `T` along `1` and `i`.
+On the extension of a complex test function `f`, `T` is the real part of its pairing with `f`
+(`Bundle.Trivialization.re_complexPairing_complexChartComponent`), and the component of `T` along
+`v` is the real part of `v (S₁ - i Sᵢ)`
+(`Bundle.Trivialization.chartComponent_eq_mapCLM_smul_complexChartComponent`). -/
+def complexChartComponent (T : BundleTest I ℂ V →L_c[ℝ] ℝ) : 𝓓'(⟨c.target, c.open_target⟩, ℂ) :=
+  t.chartComponent c hc hct T 1 + (-Complex.I) • t.chartComponent c hc hct T Complex.I
+
+theorem complexChartComponent_def (T : BundleTest I ℂ V →L_c[ℝ] ℝ) :
+    t.complexChartComponent c hc hct T =
+      t.chartComponent c hc hct T 1 + (-Complex.I) • t.chartComponent c hc hct T Complex.I := by
+  rfl
+
+@[simp]
+theorem complexChartComponent_apply (T : BundleTest I ℂ V →L_c[ℝ] ℝ)
+    (φ : 𝓓(⟨c.target, c.open_target⟩, ℝ)) :
+    t.complexChartComponent c hc hct T φ =
+      t.chartComponent c hc hct T 1 φ - Complex.I * t.chartComponent c hc hct T Complex.I φ := by
+  simp only [complexChartComponent, add_apply, smul_apply, smul_eq_mul, neg_mul, sub_eq_add_neg]
+
+/-- A real functional `T` on the extension of a complex test function `f` through the chart and
+the frame is the real part of the pairing of `f` with the complex component of `T`. -/
+theorem re_complexPairing_complexChartComponent (T : BundleTest I ℂ V →L_c[ℝ] ℝ)
+    (f : 𝓓(⟨c.target, c.open_target⟩, ℂ)) :
+    ((t.complexChartComponent c hc hct T).complexPairing f).re = T (t.chartTestCLM c hc hct f) := by
+  -- `f = (re f) • 1 + (im f) • i`.
+  have hf : f = TestFunction.postcompCLM (toSpanSingleton ℝ (1 : ℂ))
+      (TestFunction.postcompCLM (𝕜 := ℝ) reCLM f) +
+      TestFunction.postcompCLM (toSpanSingleton ℝ Complex.I)
+        (TestFunction.postcompCLM (𝕜 := ℝ) imCLM f) := by
+    ext y
+    simp
+  conv_rhs => rw [hf]
+  simp [complexPairing_apply]
+
+/-- Every component of a real functional `T` is the real part of a complex multiple of its complex
+component: the component along `v` is `Re (v (S₁ - i Sᵢ))`. -/
+theorem chartComponent_eq_mapCLM_smul_complexChartComponent (T : BundleTest I ℂ V →L_c[ℝ] ℝ)
+    (v : ℂ) :
+    t.chartComponent c hc hct T v =
+      mapCLM (ofRealCLM ∘L reCLM) (v • t.complexChartComponent c hc hct T) := by
+  ext χ
+  -- `χ v = (re v) (χ • 1) + (im v) (χ • i)`.
+  have hχ : TestFunction.postcompCLM (toSpanSingleton ℝ v) χ =
+      v.re • TestFunction.postcompCLM (toSpanSingleton ℝ (1 : ℂ)) χ +
+        v.im • TestFunction.postcompCLM (toSpanSingleton ℝ Complex.I) χ := by
+    ext y
+    apply Complex.ext <;> simp [mul_comm]
+  simp [hχ]
+
+end Bundle.Trivialization
+
+/-! ### Line bundles -/
+
+namespace Bundle.Trivialization
+
+open TauCeti
+
+variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace ℝ V)]
+  [FiberBundle ℝ V] [VectorBundle ℝ ℝ V] [ContMDiffVectorBundle ∞ ℝ V I]
+  (t : Trivialization ℝ (π ℝ V)) [MemTrivializationAtlas t] {c : OpenPartialHomeomorph M E}
+  (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source) (hct : c.source ⊆ t.baseSet)
+
+/-- For a bundle with model fibre `ℝ`, the component of `T` along `v` is `v` times its component
+along `1`: `Bundle.Trivialization.chartComponent_eq_sum` for the basis `1` of `ℝ`. -/
+theorem chartComponent_eq_smul_chartComponent_one (T : BundleTest I ℝ V →L_c[ℝ] ℝ) (v : ℝ) :
+    t.chartComponent c hc hct T v = (v : ℂ) • t.chartComponent c hc hct T 1 := by
+  simpa using t.chartComponent_eq_sum c hc hct (Module.Basis.singleton (Fin 1) ℝ) T v
 
 end Bundle.Trivialization

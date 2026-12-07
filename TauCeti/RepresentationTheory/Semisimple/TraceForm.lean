@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RepresentationTheory.Semisimple
 -- Non-public: used only inside proofs.
@@ -37,6 +38,8 @@ representation of `ℕ` on `k ^ 2` sending `1` to a unipotent `2 × 2` matrix `1
   pairing on its span is finite-dimensional, in any characteristic.
 * `Representation.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero`: the trace pairing is
   nondegenerate on the span of a semisimple representation in characteristic zero.
+* `Matrix.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero`: matrix-representation version via
+  `Matrix.toLinAlgEquiv'`.
 -/
 
 public section
@@ -75,3 +78,23 @@ theorem eq_zero_of_mem_span_of_forall_trace_mul_eq_zero [CharZero k] [FiniteDime
   exact ρ.asAlgebraHom.range.eq_zero_of_forall_trace_mul_eq_zero hf hspan
 
 end Representation
+
+namespace Matrix
+
+/-- Over a field of characteristic zero, the trace pairing on `Submodule.span K (Set.range r)` is
+nondegenerate for any semisimple matrix representation `r : G →* Matrix m m K`. -/
+theorem eq_zero_of_mem_span_of_forall_trace_mul_eq_zero {K G m : Type*} [Field K] [CharZero K]
+    [Monoid G] [Fintype m] [DecidableEq m] (r : G →* Matrix m m K)
+    [Representation.IsSemisimpleRepresentation
+      ((Matrix.toLinAlgEquiv' (R := K) (n := m)).toMonoidHom.comp r)]
+    {M : Matrix m m K} (hM : M ∈ Submodule.span K (Set.range r))
+    (htr : ∀ g : G, (M * r g).trace = 0) : M = 0 := by
+  let e := Matrix.toLinAlgEquiv' (R := K) (n := m)
+  refine e.injective (map_zero e ▸ Representation.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero
+    (e.toMonoidHom.comp r) ?_ fun g ↦ ?_)
+  · simpa [Set.range_comp] using Submodule.apply_mem_span_image_of_mem_span e.toLinearMap hM
+  · have hcomp : (e.toMonoidHom.comp r) g = e (r g) := by simp
+    rw [hcomp, ← map_mul]
+    exact (Matrix.trace_mulVecLin_eq (M * r g)).trans (htr g)
+
+end Matrix

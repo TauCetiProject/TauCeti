@@ -27,8 +27,9 @@ relative shuffle map `TopCat.shuffleRel` of `(X, A)` and `Y`: tensoring on the l
 the singular chains of `B` splits in each degree, and the relative shuffle map followed by the
 quotient modulo the chains of `A × Y ∪ X × B` vanishes on `C(X, A; R) ⊗ C(B; S)`.
 
-It is natural in maps of pairs (`TopCat.shufflePair_naturality`). When the interiors of `A × Y`
-and `X × B` cover their union, in particular when `A` and `B` are open, it is a quasi-isomorphism
+It is natural in maps of pairs (`TopCat.shufflePair_naturality`) and in the coefficients
+(`TopCat.shufflePair_coefficient_naturality`). When the interiors of `A × Y` and `X × B` cover
+their union, in particular when `A` and `B` are open, it is a quasi-isomorphism
 (`TopCat.quasiIso_shufflePair`, `TopCat.quasiIso_shufflePair_of_isOpen`): this is the **relative
 Eilenberg–Zilber theorem for a product of pairs**. The tensored sequence maps to the singular
 chain sequence of the triple `(X × Y, A × Y ∪ X × B, A × Y)`, by the relative shuffle maps of
@@ -42,6 +43,8 @@ the interiors of `A × Y` and `X × B` cover the union
 On homology, the relative cross product `Hₚ(X, A; R) ⊗ H_q(Y; S) ⟶ Hₙ(X × Y, A × Y; R ⊗ S)`
 followed by the restriction to `(X × Y, A × Y ∪ X × B)` is the cross product with the image in
 `H_q(Y, B; S)`, through `shufflePair` (`TopCat.singularHomologyCrossRel_comp_singularHomologyMap`).
+So the absolute cross product `a × b` restricts to the cross product of the images of `a` and `b`
+in `Hₚ(X, A; R)` and `H_q(Y, B; S)` (`TopCat.singularHomologyCross_comp_singularHomologyπ_union`).
 
 In a braided coefficient category the shuffle map of a product of pairs is graded commutative.
 The swap `X × Y ⟶ Y × X` carries `A × Y ∪ X × B` into `B × X ∪ Y × A`
@@ -68,8 +71,11 @@ chain-level constructions are not compared here.
 * `TopCat.singularChainComplexπ_tensorHom_singularChainComplexπ_shufflePair`: the shuffle map of a
   product of pairs is induced by the absolute shuffle map.
 * `TopCat.shufflePair_naturality`: naturality in maps of both pairs.
+* `TopCat.shufflePair_coefficient_naturality`: naturality in the coefficients.
 * `TopCat.singularHomologyCrossRel_comp_singularHomologyMap`: the relative cross product restricts
   to the product of pairs through `shufflePair`.
+* `TopCat.singularHomologyCross_comp_singularHomologyπ_union`: so does the absolute cross product,
+  with both factors restricted.
 * `TopCat.quasiIso_shufflePair_of_isIso`: the relative Eilenberg–Zilber theorem for a product of
   pairs whose excision map `TopPair.prodExcisionFst` is a homology isomorphism.
 * `TopCat.quasiIso_shufflePair`: the same when the interiors of `A × Y` and `X × B` cover their
@@ -376,6 +382,61 @@ theorem shufflePair_naturality {X' Y' : TopCat.{w}} {A' : Set X'} {B' : Set Y'} 
           (singularChainComplexπ_tensorHom_singularChainComplexπ_shufflePair X Y A B R S).symm
             ).trans (Category.assoc _ _ _)))
 
+/-- **Naturality of the shuffle map of a product of pairs in the coefficients**: morphisms
+`f : R ⟶ R'` and `g : S ⟶ S'` of coefficient objects intertwine the shuffle maps
+`C(X, A; R) ⊗ C(Y, B; S) ⟶ C(X × Y, A × Y ∪ X × B; R ⊗ S)` with the coefficient map of `f ⊗ g`. -/
+@[reassoc]
+theorem shufflePair_coefficient_naturality {R' S' : C} (f : R ⟶ R') (g : S ⟶ S') :
+    (((SSetPair.chainComplexFunctor C).map f).app (TopPair.toSSetPair.obj (TopPair.ofSubset A)) ⊗ₘ
+        ((SSetPair.chainComplexFunctor C).map g).app
+          (TopPair.toSSetPair.obj (TopPair.ofSubset B))) ≫ shufflePair X Y A B R' S' =
+      shufflePair X Y A B R S ≫ ((SSetPair.chainComplexFunctor C).map (f ⊗ₘ g)).app
+        (TopPair.toSSetPair.obj (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B))) := by
+  refine (cancel_epi ((TopPair.ofSubset A).singularChainComplexπ R ⊗ₘ
+      (TopPair.ofSubset B).singularChainComplexπ S)).1 ?_
+  have hπA := TopPair.singularChainComplexπ_coefficient_naturality (TopPair.ofSubset A) f
+  have hπB := TopPair.singularChainComplexπ_coefficient_naturality (TopPair.ofSubset B) g
+  have hπ := TopPair.singularChainComplexπ_coefficient_naturality
+    (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)) (f ⊗ₘ g)
+  rw [TauCeti.singularChainComplexFunctor_map_app] at hπA hπB hπ
+  have h₁ : ((TopPair.ofSubset A).singularChainComplexπ R ⊗ₘ
+        (TopPair.ofSubset B).singularChainComplexπ S) ≫
+        (((SSetPair.chainComplexFunctor C).map f).app
+            (TopPair.toSSetPair.obj (TopPair.ofSubset A)) ⊗ₘ
+          ((SSetPair.chainComplexFunctor C).map g).app
+            (TopPair.toSSetPair.obj (TopPair.ofSubset B))) =
+      (((SSet.chainComplexFunctor C).map f).app (toSSet.obj X) ⊗ₘ
+          ((SSet.chainComplexFunctor C).map g).app (toSSet.obj Y)) ≫
+        ((TopPair.ofSubset A).singularChainComplexπ R' ⊗ₘ
+          (TopPair.ofSubset B).singularChainComplexπ S') :=
+    (mapBifunctorMap_comp _ _ _ _ _ _).symm.trans <|
+      (congrArg₂ (· ⊗ₘ ·) hπA.symm hπB.symm).trans (mapBifunctorMap_comp _ _ _ _ _ _)
+  -- As in `shufflePair_naturality`, the chain complexes of the pairs appear both as relative chains
+  -- and as the chains of their ambient spaces, which agree only up to unfolding, so `rw` and `simp`
+  -- do not see the composites; they are reassociated by `calc`.
+  calc _ = (((SSet.chainComplexFunctor C).map f).app (toSSet.obj X) ⊗ₘ
+          ((SSet.chainComplexFunctor C).map g).app (toSSet.obj Y)) ≫
+        ((TopPair.ofSubset A).singularChainComplexπ R' ⊗ₘ
+          (TopPair.ofSubset B).singularChainComplexπ S') ≫ shufflePair X Y A B R' S' :=
+        (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h₁).trans (Category.assoc _ _ _))
+    _ = shuffle X Y R S ≫ ((SSet.chainComplexFunctor C).map (f ⊗ₘ g)).app (toSSet.obj (X ⊗ Y)) ≫
+        (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularChainComplexπ (R' ⊗ S') :=
+        (congrArg (_ ≫ ·)
+          (singularChainComplexπ_tensorHom_singularChainComplexπ_shufflePair X Y A B R' S')).trans
+          ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
+            (shuffle_coefficient_naturality X Y f g)).trans (Category.assoc _ _ _)))
+    _ = shuffle X Y R S ≫
+        (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularChainComplexπ (R ⊗ S) ≫
+          ((SSetPair.chainComplexFunctor C).map (f ⊗ₘ g)).app
+            (TopPair.toSSetPair.obj (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B))) :=
+        congrArg (shuffle X Y R S ≫ ·) hπ
+    -- Elaborating this step as a term fails to find the `Trans` instance of the `calc`; `by exact`
+    -- postpones it until the right-hand side is known.
+    _ = _ := by
+        exact (Category.assoc _ _ _).symm.trans
+          (singularChainComplexπ_tensorHom_singularChainComplexπ_shufflePair_assoc X Y A B R S
+            _).symm
+
 end Naturality
 
 section Cross
@@ -427,6 +488,33 @@ theorem singularHomologyCrossRel_comp_singularHomologyMap :
   -- The two sides differ only in the bracketing of `homologyMap ((𝟙 ⊗ π) ≫ shufflePair)`, which
   -- `rw` cannot reach in the target produced by `change`.
   exact (_ ≫= homologyMap_comp _ _ n).trans (Category.assoc _ _ _).symm
+
+/-- **The absolute cross product restricts to the product of pairs.** The image of the cross product
+`a × b ∈ Hₙ(X × Y; R ⊗ S)` of `a ∈ Hₚ(X; R)` and `b ∈ H_q(Y; S)` in
+`Hₙ(X × Y, A × Y ∪ X × B; R ⊗ S)` is the relative cross product of the images of `a` in
+`Hₚ(X, A; R)` and of `b` in `H_q(Y, B; S)`, through the shuffle map of the product of pairs. -/
+theorem singularHomologyCross_comp_singularHomologyπ_union
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorLeft (((toSSet.obj X).chainComplex R).homology p))] :
+    singularHomologyCross X Y R S p q n h ≫
+        (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularHomologyπ (R ⊗ S) n =
+      ((TopPair.ofSubset A).singularHomologyπ R p ⊗ₘ (TopPair.ofSubset B).singularHomologyπ S q) ≫
+        homologyCross ((TopPair.ofSubset A).singularChainComplex R)
+          ((TopPair.ofSubset B).singularChainComplex S) p q n h ≫
+        homologyMap (shufflePair X Y A B R S) n := by
+  have h1 := singularHomologyCross_comp_singularHomologyπ X Y A R S p q n h
+  have h2 := singularHomologyCrossRel_comp_singularHomologyMap X Y A B R S p q n h
+  have h3 := TopPair.singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id (R ⊗ S)
+    (X := X ⊗ Y) (S' := fst X Y ⁻¹' A) (S := fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)
+    (fun _ hz ↦ Or.inl hz) n
+  -- The objects between these composites are the same homology objects only up to unfolding,
+  -- which `rw` and `simp` do not see through when matching `Category.assoc`, so the composites
+  -- are reassociated by unification.
+  refine (_ ≫= h3.symm).trans <| (Category.assoc _ _ _).symm.trans <| (h1 =≫ _).trans <|
+    (Category.assoc _ _ _).trans <| (_ ≫= h2).trans ?_
+  rw [id_tensorHom, tensorHom_def_assoc]
+  -- The two sides differ only in how the singular homology objects are written.
+  rfl
 
 end Cross
 

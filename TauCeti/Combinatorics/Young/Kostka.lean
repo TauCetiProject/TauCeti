@@ -10,6 +10,7 @@ public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 public import TauCeti.Combinatorics.Young.SemistandardTableau
+import TauCeti.Combinatorics.Young.Diagram
 
 /-!
 # Kostka numbers
@@ -36,8 +37,6 @@ highest-weight tableau `SemistandardYoungTableau.highestWeight μ` is `μ.rowLen
 
 * `SemistandardYoungTableau.content`: the content (or weight) of a semistandard Young
   tableau, `content T i` being the number of cells filled with `i`.
-* `TauCeti.BoundedSSYT`: the semistandard Young tableaux of a given shape whose entries lie below
-  a given bound, that is, those written in a finite alphabet.
 * `TauCeti.diagramKostkaNumber`: the number of semistandard Young tableaux of a given shape and
   content.
 * `TauCeti.kostkaNumber`: the Kostka number of two partitions of the same natural number, the
@@ -45,16 +44,15 @@ highest-weight tableau `SemistandardYoungTableau.highestWeight μ` is `μ.rowLen
 
 ## Main results
 
+* `SemistandardYoungTableau.content_le_rowLen_zero`: each letter occurs at most `μ.rowLen 0` times
+  in a semistandard tableau of shape `μ`.
 * `SemistandardYoungTableau.sum_content_le_sum_take_rowLens`: the partial sums of the
   content of a tableau of shape `μ` are bounded by those of the row lengths of `μ`.
 * `SemistandardYoungTableau.eq_highestWeight_of_content_eq_rowLen`: a tableau of shape `μ`
   and content `μ.rowLen` is the highest-weight tableau.
 * `SemistandardYoungTableau.finite_content_eq`: the tableaux of a fixed shape and content
   are finite, so the Kostka number counts them faithfully.
-* `TauCeti.finite_boundedSSYT`: likewise the tableaux of a fixed shape written in a finite alphabet,
-  `TauCeti.BoundedSSYT`, are finite.
 * `TauCeti.BoundedSSYT.content_eq_zero`: a tableau in a finite alphabet uses no other letter.
-* `TauCeti.BoundedSSYT.isEmpty_of_lt_colLen`: a shape taller than its alphabet admits no tableau.
 * `TauCeti.kostkaNumber_self`: `K_{μ μ} = 1`.
 * `TauCeti.kostkaNumber_eq_zero_of_not_dominates`: `K_{μ ν} = 0` unless `μ` dominates `ν`.
 
@@ -80,6 +78,26 @@ theorem content_apply (T : _root_.SemistandardYoungTableau μ) (i : ℕ) :
     content T i = (μ.cells.filter fun c => T c.1 c.2 = i).card := by
   rw [content, Multiset.toFinsupp_apply, Multiset.count_map]
   simp [Finset.card, Finset.filter_val, eq_comm]
+
+/-- Each letter occurs at most `μ.rowLen 0` times in a semistandard tableau of shape `μ` (at most
+once in each column). -/
+theorem content_le_rowLen_zero (T : _root_.SemistandardYoungTableau μ) (i : ℕ) :
+    content T i ≤ μ.rowLen 0 := by
+  rw [content_apply, ← Finset.card_range (μ.rowLen 0)]
+  refine Finset.card_le_card_of_injOn Prod.snd ?_ ?_
+  · rintro ⟨r, c⟩ hc
+    rw [Finset.mem_coe, Finset.mem_filter, YoungDiagram.mem_cells] at hc
+    exact Finset.mem_coe.mpr (Finset.mem_range.mpr
+      (YoungDiagram.snd_lt_of_rowLen_zero_le_of_mem le_rfl hc.left))
+  · rintro ⟨r₁, c₁⟩ hc₁ ⟨r₂, c₂⟩ hc₂ hcol
+    dsimp only at hcol; subst hcol
+    rw [Finset.mem_coe, Finset.mem_filter, YoungDiagram.mem_cells] at hc₁ hc₂
+    refine Prod.ext (by_contra fun hne ↦ ?_) rfl
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have hc := T.col_strict hlt hc₂.left
+      rw [hc₁.right, hc₂.right] at hc; exact lt_irrefl _ hc
+    · have hc := T.col_strict hgt hc₁.left
+      rw [hc₁.right, hc₂.right] at hc; exact lt_irrefl _ hc
 
 /-- The support of the content of a tableau is the set of entries it uses. -/
 @[simp]
@@ -190,21 +208,9 @@ namespace TauCeti
 
 open YoungDiagram (ofPartition)
 
-/-- The semistandard Young tableaux of shape `μ` written in the alphabet `{0, …, n - 1}`, that
-is, those all of whose entries are smaller than `n`.  Mathlib's `SemistandardYoungTableau μ`
-allows arbitrary natural-number entries and is infinite for a nonempty `μ`, so bounding the
-alphabet is what makes the tableaux of a fixed shape finitely many. -/
-abbrev BoundedSSYT (n : ℕ) (μ : YoungDiagram) : Type :=
-  {T : _root_.SemistandardYoungTableau μ // ∀ i c : ℕ, (i, c) ∈ μ → T i c < n}
-
 namespace BoundedSSYT
 
 variable {n : ℕ} {μ : YoungDiagram}
-
-/-- The entries of a tableau written in the alphabet `{0, …, n - 1}` all use letters of that
-alphabet. -/
-theorem entry_lt (T : BoundedSSYT n μ) {i c : ℕ} (h : (i, c) ∈ μ) : T.val i c < n :=
-  T.property i c h
 
 /-- A tableau written in the alphabet `{0, …, n - 1}` uses no letter outside that alphabet. -/
 theorem content_eq_zero (T : BoundedSSYT n μ) {i : ℕ} (hi : n ≤ i) :
@@ -214,37 +220,7 @@ theorem content_eq_zero (T : BoundedSSYT n μ) {i : ℕ} (hi : n ≤ i) :
   have := entry_lt T ((YoungDiagram.mem_cells _).mp hc)
   omega
 
-/-- **A shape taller than its alphabet admits no tableau**: entries increase strictly down a
-column, so a column of more than `n` cells cannot be filled from an `n`-letter alphabet. -/
-theorem isEmpty_of_lt_colLen (h : n < μ.colLen 0) : IsEmpty (BoundedSSYT n μ) := by
-  refine ⟨fun T => absurd (entry_lt T (YoungDiagram.mem_iff_lt_colLen.mpr h)) (not_lt.mpr ?_)⟩
-  exact SemistandardYoungTableau.le_entry T.val (YoungDiagram.mem_iff_lt_colLen.mpr h)
-
-/-- The empty shape has a unique tableau, the empty one. -/
-instance (n : ℕ) : Unique (BoundedSSYT n (⊥ : YoungDiagram)) where
-  default := ⟨_root_.SemistandardYoungTableau.highestWeight ⊥, fun _ _ hic => absurd hic (by simp)⟩
-  uniq T := Subtype.ext <| _root_.SemistandardYoungTableau.ext fun _ _ => by
-    rw [T.val.zeros (by simp), _root_.SemistandardYoungTableau.highestWeight_apply,
-      ite_eq_right (by simp)]
-
 end BoundedSSYT
-
-/-- **Bounded semistandard tableaux of a fixed shape are finitely many**: such a tableau is
-determined by its restriction to the finitely many cells of `μ`, where it takes one of `n` values.
-Mathlib's `SemistandardYoungTableau μ` allows unbounded entries and is infinite for a nonempty
-`μ`, so the bound is what makes the count finite.  No relation between `n` and the number of rows
-of `μ` is needed: for a shape taller than `n` the type is empty, columns being strict. -/
-instance finite_boundedSSYT (n : ℕ) (μ : YoungDiagram) : Finite (BoundedSSYT n μ) := by
-  refine Finite.of_injective (β := μ.cells → Fin n)
-    (fun T x => ⟨T.val x.val.1 x.val.2, T.property _ _ ((YoungDiagram.mem_cells _).mp x.property)⟩)
-        ?_
-  rintro ⟨T, hT⟩ ⟨T', hT'⟩ h
-  refine Subtype.ext (_root_.SemistandardYoungTableau.ext fun i c => ?_)
-  by_cases hc : (i, c) ∈ μ
-  · exact congrArg Fin.val (congrFun h ⟨(i, c), (YoungDiagram.mem_cells _).mpr hc⟩)
-  · rw [T.zeros hc, T'.zeros hc]
-
-noncomputable instance (n : ℕ) (μ : YoungDiagram) : Fintype (BoundedSSYT n μ) := .ofFinite _
 
 /-- The **Kostka number** `K_{μ w}` of a shape and a weight function: the number of semistandard
 Young tableaux of shape `μ` whose content is `w`. -/

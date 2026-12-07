@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.MonomialGroup.Basic
 public import TauCeti.RepresentationTheory.Induction.Restriction
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Spin.MonomialGroup.Spinor
--- Non-public: `IsPrimitiveRoot.neg_one_of_two_ne_zero` and `rootsOfUnity.isCyclic` supply the
+-- Non-public: `IsPrimitiveRoot.neg_one_iff` and `rootsOfUnity.isCyclic` supply the
 -- square roots of unity of a field in which `2` is invertible.
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
@@ -143,7 +143,7 @@ theorem natCard_monoidHom_quotient_monomialGroupSign [Fintype I] [Nontrivial R]
     QuadraticMap.associated_isOrtho.mp (hb hij)
   have : Finite (monomialGroup Q b) := finite_monomialGroup hb hQ
   have : HasEnoughRootsOfUnity F 2 :=
-    { prim := ⟨-1, IsPrimitiveRoot.neg_one_of_two_ne_zero hF⟩, cyc := inferInstance }
+    { prim := ⟨-1, IsPrimitiveRoot.neg_one_iff.2 hF⟩, cyc := inferInstance }
   have : HasEnoughRootsOfUnity F
       (Monoid.exponent (monomialGroup Q b ⧸ monomialGroupSign Q b)) :=
     HasEnoughRootsOfUnity.of_dvd F (exponent_quotient_monomialGroupSign_dvd_two b hortho hQ)
@@ -290,7 +290,7 @@ one-dimensional: those in which `ε` acts by `1` are sign characters, and those 
 `-1` are spinor representations of dimension `2 ^ 0`. -/
 theorem monomialGroup_finrank_eq_one_of_finrank_eq_one {F : Type*} [Field F] [IsSepClosed F]
     [Invertible (2 : F)] {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
-    {Q : QuadraticForm F V} {I : Type*} [LinearOrder I] {b : Basis I F V}
+    {Q : QuadraticForm F V} {I : Type*} {b : Basis I F V}
     (hb : (QuadraticMap.associated Q).IsOrthoᵢ b) (hQ : ∀ i, Q (b i) = 1 ∨ Q (b i) = -1)
     (hV : finrank F V = 1) {W : Type*} [AddCommGroup W] [Module F W]
     (ρ : Representation F (monomialGroup Q b) W) [ρ.IsIrreducible] :

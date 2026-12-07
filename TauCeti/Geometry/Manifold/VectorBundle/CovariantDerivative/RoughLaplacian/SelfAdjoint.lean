@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Variational.FormOperator
+public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Operator
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1
 import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 import TauCeti.LinearAlgebra.LinearPMap.Basic
@@ -97,8 +97,15 @@ def roughLaplacian :
     LpSection ℝ F V 2 (riemannianVolume I M) →ₗ.[ℝ] LpSection ℝ F V 2 (riemannianVolume I M) :=
   isCoercive_innerSL.formOperator (toLp cov) 1
 
+variable (cov) in
+/-- The rough Laplacian is the operator of the form `Q` along the value map `H¹(V) → L²(V)`, for
+which the `H¹` inner product is the shifted form `Q + ⟪J ·, J ·⟫_{L²}`. -/
+theorem roughLaplacian_def :
+    roughLaplacian cov = isCoercive_innerSL.formOperator (toLp cov) 1 :=
+  (rfl)
+
 /-- The `H¹` inner product is the energy form shifted by the `L²` inner product. -/
-private theorem inner_eq_energyForm_add (w v : cov.SobolevH1) :
+theorem inner_eq_energyForm_add (w v : cov.SobolevH1) :
     innerSL ℝ w v = energyForm w v + 1 * ⟪toLp cov w, toLp cov v⟫_ℝ := by
   rw [energyForm_apply, innerSL_apply_apply]
   ring

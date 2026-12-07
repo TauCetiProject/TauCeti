@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Contact.Contactomorphism
 public import TauCeti.Geometry.Contact.Family
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.Family
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 
 /-!
 # Gray stability for families of contact forms
@@ -211,8 +213,8 @@ theorem mpullback_prodMk_mlieDerivForm_add_mlieDerivForm_grayVectorField :
   have hv : v = ![v 0] := funext fun i ↦ by fin_cases i; rfl
   have h := mlieDerivForm_grayVectorField_add hc y (v 0)
   rw [hv]
-  simp only [coe_mpullback, coe_timeDeriv, Pi.add_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul] at h ⊢
+  simp only [coe_mpullback, coe_timeDeriv, Pi.add_apply, _root_.add_apply,
+    _root_.smul_apply, smul_eq_mul] at h ⊢
   rw [add_comm, h]
 
 /-- **The Gray vector field vanishes where the contact hyperplane is stationary.** If the slice
@@ -315,7 +317,7 @@ theorem grayVectorField_eq_of_kerDistribution_eq
         x ∈
           (mpullback (Prod.mk t₀) (contMDiff_const.prodMk contMDiff_id) α').kerDistribution x := by
       rw [mem_kerDistribution, hprop.self_of_nhds x, h0, zero_smul,
-        ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+        FunLike.coe_zero, Pi.zero_apply]
     rw [hker.self_of_nhds x, mem_kerDistribution, hc.self_of_nhds.apply_reebVectorField] at hmem
     exact one_ne_zero hmem
   -- The time derivative of `α'_t = f_t α_t` is `f_t ∂_t α_t + (∂_t f_t) α_t`.
@@ -394,6 +396,11 @@ theorem grayPartialDiffeomorph_apply (s t : ℝ) (x : M) :
     grayPartialDiffeomorph hc s t x = timeDependentFlowOf α.grayVectorField s t x :=
   timeDependentFlowPartialDiffeomorph_apply _ _ s t x
 
+/-- As a function, Gray's partial isotopy is the time-dependent flow of the Gray vector field. -/
+theorem coe_grayPartialDiffeomorph (s t : ℝ) :
+    ⇑(grayPartialDiffeomorph hc s t) = timeDependentFlowOf α.grayVectorField s t :=
+  funext (grayPartialDiffeomorph_apply hc s t)
+
 /-- The inverse of Gray's partial isotopy from `s` to `t` is the time-dependent flow of the Gray
 vector field from `t` to `s`. -/
 @[simp]
@@ -443,9 +450,7 @@ theorem mpullback_grayPartialDiffeomorph_apply {s t : ℝ} {x : M}
     (contMDiff_grayRate hc).continuous.continuousOn (α.contMDiff.of_le (by simp))
     (fun t _ ↦ mpullback_prodMk_mlieDerivForm_add_mlieDerivForm_grayVectorField (hc t))
     (Set.mem_univ s) (Set.mem_univ t) ((mem_grayPartialDiffeomorph_source_iff hc).1 hx)
-  have hφ (u : ℝ) : ⇑(grayPartialDiffeomorph hc s u) = timeDependentFlowOf α.grayVectorField s u :=
-    funext (grayPartialDiffeomorph_apply hc s u)
-  simpa only [coe_mpullback, hφ] using h
+  simpa only [coe_mpullback, coe_grayPartialDiffeomorph] using h
 
 omit hc in
 /-- **Gray's stability theorem on an interval of times, along a trajectory.** Let `α_t` be a smooth
@@ -493,7 +498,7 @@ theorem mfderiv_timeDependentFlowOf_mem_kerDistribution_iff {T : Set ℝ}
       v ∈ (mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x := by
   have h₁ := congrArg (· ![v])
     (mpullback_timeDependentFlowOf_apply_eq_exp_integral_grayRate_smul hT hTc hc hZ hZα hs ht h)
-  rw [TauCeti.mpullback_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul] at h₁
+  rw [TauCeti.mpullback_apply, _root_.smul_apply, smul_eq_mul] at h₁
   rw [mem_kerDistribution, mem_kerDistribution]
   -- The two evaluations differ by the positive factor `exp (∫ₛᵗ μ_u ∘ φ_{s,u} du)`.
   have hv : (fun i ↦ mfderiv I I (timeDependentFlowOf Z s t) x (![v] i)) =
@@ -541,22 +546,25 @@ manifold, and let `K` be a set of points at each of which the contact hyperplane
 same for all times. Then for all times `s` and `t` there is a smooth partial diffeomorphism `φ` of
 `M`, whose source and target are open neighbourhoods of `K`, which fixes every point of `K` and
 pulls `α_t` back to a positive multiple of `α_s` on its source. It is Gray's partial isotopy
-`TauCeti.SmoothForm.grayPartialDiffeomorph`. Neither `K` nor `M` need be compact, and `K` need not
-be closed. -/
+`TauCeti.SmoothForm.grayPartialDiffeomorph`, so as a function it is the time-dependent flow of the
+Gray vector field from `s` to `t`. Neither `K` nor `M` need be compact, and `K` need not be
+closed. -/
 theorem exists_partialDiffeomorph_mpullback_eq_smul {K : Set M}
     (hK : ∀ x ∈ K, ∀ u,
       (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x =
         (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x)
     (s t : ℝ) :
     ∃ φ : PartialDiffeomorph I I M M ∞, K ⊆ φ.source ∧ K ⊆ φ.target ∧ (∀ x ∈ K, φ x = x) ∧
-      ∀ x ∈ φ.source, ∃ g : ℝ, 0 < g ∧
+      (∀ x ∈ φ.source, ∃ g : ℝ, 0 < g ∧
         TauCeti.mpullback I I φ
             (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val x =
-          g • (mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) α).val x :=
+          g • (mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) α).val x) ∧
+      ⇑φ = timeDependentFlowOf α.grayVectorField s t :=
   ⟨grayPartialDiffeomorph hc s t, fun x hx ↦ mem_grayPartialDiffeomorph_source hc (hK x hx) s t,
     fun x hx ↦ mem_grayPartialDiffeomorph_target hc (hK x hx) s t,
     fun x hx ↦ grayPartialDiffeomorph_apply_eq_self hc (hK x hx) s t,
-    fun _ hx ↦ ⟨_, Real.exp_pos _, mpullback_grayPartialDiffeomorph_apply hc hx⟩⟩
+    fun _ hx ↦ ⟨_, Real.exp_pos _, mpullback_grayPartialDiffeomorph_apply hc hx⟩,
+    coe_grayPartialDiffeomorph hc s t⟩
 
 end Relative
 

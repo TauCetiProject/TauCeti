@@ -41,13 +41,17 @@ then computes it:
 * `H₁(S¹; A) ≅ ker (T - 𝟙)` (`TauCeti.circleTwistedHomologyIso₁`);
 * `Hₙ(S¹; A) = 0` for `n ≥ 2` (`TauCeti.isZero_circleTwistedHomology_add_two`).
 
-This agrees with the homology of the cellular complex `A --(T - 𝟙)--> A` of the circle with one
-vertex and one edge, whose differential compares the coefficient transported once around the edge
-with the coefficient at its start; that cellular comparison is motivation only and is not
-formalised here.
+This agrees with the homology of the cellular complex of the circle with one vertex and one edge,
+whose differential compares the coefficient transported once around the edge with the coefficient
+at its start. That cellular complex is computed separately, on the circle as a wedge of one
+circle, in `TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.WedgeCircles`: its differential
+is `𝟙 - T` with the coefficient of the edge read at its tail
+(`TauCeti.WedgeSum.circleOneChain_comp_twistedCellularDifferential_zero`), and `T⁻¹ - 𝟙` read at
+its head. Both have the same kernel and image as `T - 𝟙`, so the homology is the one above.
 
 For the rank-one integral system of monodromy `-1`, coming from the sign representation
-`TauCeti.intSignRep` (`TauCeti.RepresentationTheory.Cyclic.IntSign`), the differential is `-2`.
+`TauCeti.intSignRep` (`TauCeti.RepresentationTheory.Cyclic.IntSign`), `T - 𝟙` is `-2`; the
+cellular differential is `2` read at the tail of the edge and `-2` read at its head.
 Its homology is `H₀ = ℤ / 2` (`TauCeti.circleTwistedHomologyIntSignRepIso₀ZMod`), `H₁ = 0`
 (`TauCeti.isZero_circleTwistedHomology_one_intSignRep`) and zero above, although the circle with
 constant integral coefficients has `H₀ = H₁ = ℤ`: a cycle running twice around the circle has
