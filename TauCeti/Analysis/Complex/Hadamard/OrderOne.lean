@@ -432,8 +432,7 @@ private theorem iteratedDeriv_mul_one_div_sub_add_one_div {k : ℕ} (hk : 1 ≤ 
     funext w
     ring
   rw [hfun, iteratedDeriv_const_add (f := fun w ↦ c / (w - ρ)) (by omega),
-    congrFun (iteratedDeriv_comp_sub_const (n := k) (f := fun y ↦ c / y) (s := ρ)) z,
-    TauCeti.iteratedDeriv_const_div]
+    TauCeti.iteratedDeriv_const_div_sub]
   ring
 
 /-- **Higher derivatives of the logarithmic derivative.** For an entire function `f` of order at

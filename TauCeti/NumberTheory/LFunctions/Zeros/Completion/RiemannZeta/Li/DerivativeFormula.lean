@@ -150,10 +150,10 @@ private theorem hasSum_re_one_sub_div_sub_one_pow (N : ℕ) :
     rw [one_sub_div_sub_one_pow_eq N hρ]
     simp only [mul_left_comm _ ((MeromorphicOn.divisor zetaEntireCompletion Set.univ ρ).toNat : ℂ),
       ← mul_sum]
-    -- take real parts termwise; the natural-number casts are real, leaving a ring identity
-    simp only [one_div, add_re, mul_re, natCast_re, one_re, inv_re, sub_re, add_im, natCast_im,
-      one_im, add_zero, inv_im, sub_im, zero_sub, neg_neg, zero_mul, sub_zero, re_sum,
-      div_natCast_re, div_natCast_im, zero_div, im_sum, mul_im]
+    -- take real parts: the multiplicity and `N + 1` are real
+    rw [← ofReal_natCast ((MeromorphicOn.divisor zetaEntireCompletion Set.univ ρ).toNat),
+      show (N + 1 : ℂ) = ((N + 1 : ℝ) : ℂ) by push_cast; rfl, add_re, re_ofReal_mul,
+      re_ofReal_mul]
     ring
   · simp [re_sum, mul_re]
 
