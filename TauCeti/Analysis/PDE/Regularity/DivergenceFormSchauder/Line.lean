@@ -155,7 +155,8 @@ private theorem setIntegral_mul_gradient_mul_deriv_eq_sub
           filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) 2 ψ] with x hx
           simp [W1p.gradient_ofTestFunctionₗ, hx, dotProduct, Matrix.mulVec, hgψ]
       _ = ∫ t in Ioo c₀ c₁, deriv φ t * (a (lineEquiv t) 0 0 * W1p.gradient u (lineEquiv t) 0) := by
-          rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem hB fun x hx => by simp [(hφ0 _ hx).2]]
+          rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem
+            Omega.isOpen.measurableSet hB fun x hx => by simp [(hφ0 _ hx).2]]
           simp
       _ = _ := by
           refine integral_congr_ae ?_
@@ -169,10 +170,12 @@ private theorem setIntegral_mul_gradient_mul_deriv_eq_sub
     have hin : ∀ x, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ = G x 0 * deriv φ (x 0) :=
       fun x => by simp only [PiLp.inner_apply, Fin.sum_univ_one, hgψ, Real.inner_apply]
     simp_rw [hin]
-    rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem hB fun x hx => by simp [(hφ0 _ hx).2]]
+    rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem
+      Omega.isOpen.measurableSet hB fun x hx => by simp [(hφ0 _ hx).2]]
     simp
   have hf : ∫ x in Omega, f x * ψ x = ∫ t in Ioo c₀ c₁, f (lineEquiv t) * φ t := by
-    rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem hB fun x hx => by simp [hψ, (hφ0 _ hx).1]]
+    rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem
+      Omega.isOpen.measurableSet hB fun x hx => by simp [hψ, (hφ0 _ hx).1]]
     simp [hψ]
   rw [hL, hG, hf] at h
   simp only [neg_mul, integral_neg, sub_neg_eq_add, h, add_comm]

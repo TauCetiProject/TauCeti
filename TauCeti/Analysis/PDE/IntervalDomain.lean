@@ -141,7 +141,8 @@ set `t` that `TauCeti.PDE.lineEquiv` maps into `s`, provided `h` varies on `t` a
 `g ∘ lineEquiv`. -/
 theorem holderOnWith_of_dist_le_comp_lineEquiv {Y : Type*} [PseudoMetricSpace Y]
     {C α : ℝ≥0} {g : EuclideanSpace ℝ (Fin 1) → Y} {s : Set (EuclideanSpace ℝ (Fin 1))}
-    (hg : HolderOnWith C α g s) {t : Set ℝ} (hts : MapsTo lineEquiv t s) {h : ℝ → ℝ}
+    (hg : HolderOnWith C α g s) {t : Set ℝ} (hts : MapsTo lineEquiv t s) {Z : Type*}
+    [PseudoMetricSpace Z] {h : ℝ → Z}
     (hh : ∀ τ ∈ t, ∀ σ ∈ t, dist (h τ) (h σ) ≤ dist (g (lineEquiv τ)) (g (lineEquiv σ))) :
     HolderOnWith C α h t :=
   HolderOnWith.of_dist_le fun τ hτ σ hσ => (hh τ hτ σ hσ).trans
@@ -181,7 +182,8 @@ open scoped ENNReal in
 the interval domain `(a, b)`, on which `f` is in `Lᵠ`. -/
 theorem toReal_eLpNorm_comp_lineEquiv_le {s : Set (EuclideanSpace ℝ (Fin 1))}
     (hs : (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))) ⊆ s)
-    {f : EuclideanSpace ℝ (Fin 1) → ℝ} {q : ℝ≥0∞} (hf : MemLp f q (volume.restrict s)) :
+    {E : Type*} [NormedAddCommGroup E] {f : EuclideanSpace ℝ (Fin 1) → E} {q : ℝ≥0∞}
+    (hf : MemLp f q (volume.restrict s)) :
     (eLpNorm (fun t => f (lineEquiv t)) q (volume.restrict (Ioo a b))).toReal ≤
       (eLpNorm f q (volume.restrict s)).toReal := by
   rw [← Function.comp_def, eLpNorm_comp_measurePreserving
@@ -445,13 +447,14 @@ theorem setIntegral_intervalDomain_eq_setIntegral_Ioo {E : Type*} [NormedAddComm
   rw [← setIntegral_intervalDomain]
   simp_rw [← lineEquiv_symm_apply, LinearIsometryEquiv.apply_symm_apply]
 
-/-- An integral over `Ω` of a function `g` vanishing off an interval domain `(a, b) ⊆ Ω` is the
-integral of `g ∘ lineEquiv` over the real interval `(a, b)`. -/
-theorem setIntegral_eq_setIntegral_Ioo_of_forall_notMem
-    {Omega : Opens (EuclideanSpace ℝ (Fin 1))} (hB : intervalDomain a b ≤ Omega)
-    {g : EuclideanSpace ℝ (Fin 1) → ℝ} (hg : ∀ x, x 0 ∉ Ioo a b → g x = 0) :
-    ∫ x in Omega, g x = ∫ t in Ioo a b, g (lineEquiv t) := by
-  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero Omega.isOpen.measurableSet hB
+/-- An integral over a measurable set `s` of a function `g` vanishing off an interval domain
+`(a, b) ⊆ s` is the integral of `g ∘ lineEquiv` over the real interval `(a, b)`. -/
+theorem setIntegral_eq_setIntegral_Ioo_of_forall_notMem {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {s : Set (EuclideanSpace ℝ (Fin 1))} (hs : MeasurableSet s)
+    (hB : (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))) ⊆ s)
+    {g : EuclideanSpace ℝ (Fin 1) → E} (hg : ∀ x, x 0 ∉ Ioo a b → g x = 0) :
+    ∫ x in s, g x = ∫ t in Ioo a b, g (lineEquiv t) := by
+  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hs hB
     fun x hx => hg x (by simpa using hx.2), setIntegral_intervalDomain_eq_setIntegral_Ioo]
 
 /-- The integral of `u` over the interval domain is the integral of its transfer over the real
