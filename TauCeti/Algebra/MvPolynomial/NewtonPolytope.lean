@@ -40,6 +40,8 @@ the Newton polytope of `f`, so the Newton polytope of each `qᵢ` lies in half t
   `f = 0`.
 * `MvPolynomial.coeff_sum_sq_of_forall_add_eq`: the coefficient of `x^(β + β)` in a sum of
   squares, when `β + β` is the sum of no other pair of exponents of the summands.
+* `MvPolynomial.coeff_sum_sq_eq_zero_of_forall_add_ne`: the coefficient of `x^γ` in a sum of
+  squares is `0` when `γ` is the sum of no pair of exponents of the summands.
 * `MvPolynomial.coeff_sum_sq_of_mem_extremePoints`: the coefficient of `x^(β + β)` in a sum of
   squares, at an extreme exponent `β`.
 * `MvPolynomial.two_smul_exponentVector_mem_newtonPolytope`: twice an exponent of a summand of a
@@ -125,6 +127,22 @@ theorem coeff_sum_sq_of_forall_add_eq {ι : Type*} (s : Finset ι) (q : ι → M
   refine AddMonoidAlgebra.coeff_mul_add_of_uniqueAdd fun ⦃a b⦄ ha hb he ↦ ?_
   rw [finsupp_support_eq_support] at ha hb
   exact hβ a (hS i hi a ha) b (hS i hi b hb) he
+
+/-- Let the set `S` contain the exponents of all the polynomials `q i`, `i ∈ s`. If no pair of
+elements of `S` adds up to `γ`, the monomial `x^γ` does not arise in `∑ i ∈ s, q i ^ 2`: its
+coefficient is `0`. -/
+theorem coeff_sum_sq_eq_zero_of_forall_add_ne {ι : Type*} (s : Finset ι)
+    (q : ι → MvPolynomial σ R) {S : Set (σ →₀ ℕ)} (hS : ∀ i ∈ s, ∀ γ ∈ (q i).support, γ ∈ S)
+    {γ : σ →₀ ℕ} (hγ : ∀ a ∈ S, ∀ b ∈ S, a + b ≠ γ) :
+    (∑ i ∈ s, q i ^ 2).coeff γ = 0 := by
+  classical
+  rw [coeff_sum]
+  refine sum_eq_zero fun i hi ↦ ?_
+  rw [sq, coeff_mul]
+  refine sum_eq_zero fun x hx ↦ ?_
+  by_contra h
+  exact hγ x.1 (hS i hi _ (mem_support_iff.2 (left_ne_zero_of_mul h))) x.2
+    (hS i hi _ (mem_support_iff.2 (right_ne_zero_of_mul h))) (mem_antidiagonal.1 hx)
 
 /-- Let the set `T` contain the exponents of all the polynomials `q i`, `i ∈ s`. If the exponent
 `β` is an extreme point of `T`, the monomial `x^(β + β)` arises in `∑ i ∈ s, q i ^ 2` only as the

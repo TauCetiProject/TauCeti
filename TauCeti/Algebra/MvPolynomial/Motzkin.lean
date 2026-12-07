@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Ring.IsFormallyReal
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.MvPolynomial.NewtonPolytope
 import TauCeti.Algebra.Ring.IsFormallyReal
+import TauCeti.Algebra.Ring.Semireal
 import TauCeti.Algebra.Ring.SumsOfSquares
 
 /-!
@@ -31,13 +34,22 @@ only exponents `α` of two variables with `2α` in that triangle are `(0, 0)`, `
 in `∑ₖ qₖ²` is the sum of the squares of the coefficients of `xy` in the `qₖ`, while in `M` it is
 `−3`. The argument works over every nontrivial formally real coefficient ring, such as `ℚ` or `ℝ`.
 
+The *Motzkin form* `M₃(x, y, z) = x⁴y² + x²y⁴ + z⁶ − 3x²y²z²` (`TauCeti.motzkinForm`) is the
+homogenization of `M`: a form of degree `6` in three variables, nonnegative over every ordered
+ring, and not a sum of squares, because setting `z = 1` maps it to `M` and ring homomorphisms map
+sums of squares to sums of squares. It is the base case in degree `6` of the negative half of
+Hilbert's 1888 theorem.
+
 ## Main definitions
 
 * `TauCeti.motzkin R`: the Motzkin polynomial in `MvPolynomial (Fin 2) R`.
+* `TauCeti.motzkinForm R`: the Motzkin form in `MvPolynomial (Fin 3) R`.
 
 ## Main results
 
 * `TauCeti.not_isSumSq_motzkin`: the Motzkin polynomial is not a sum of squares.
+* `TauCeti.eval_motzkinForm_nonneg`: the Motzkin form is nonnegative.
+* `TauCeti.not_isSumSq_motzkinForm`: the Motzkin form is not a sum of squares.
 
 ## References
 
@@ -149,5 +161,52 @@ theorem not_isSumSq_motzkin [IsFormallyReal R] [Nontrivial R] : ¬ IsSumSq (motz
     (a := (1 : R)) ?_)
   rw [nsmul_eq_mul, mul_one]
   exact_mod_cast h3
+
+variable (R)
+
+/-- The Motzkin form `x⁴y² + x²y⁴ + z⁶ − 3x²y²z²`, the homogenization of the Motzkin polynomial,
+in the variables `x = X 0`, `y = X 1` and `z = X 2`. -/
+noncomputable def motzkinForm : MvPolynomial (Fin 3) R :=
+  X 0 ^ 4 * X 1 ^ 2 + X 0 ^ 2 * X 1 ^ 4 + X 2 ^ 6 - 3 * X 0 ^ 2 * X 1 ^ 2 * X 2 ^ 2
+
+@[simp]
+theorem eval_motzkinForm (x : Fin 3 → R) :
+    eval x (motzkinForm R) =
+      x 0 ^ 4 * x 1 ^ 2 + x 0 ^ 2 * x 1 ^ 4 + x 2 ^ 6 - 3 * x 0 ^ 2 * x 1 ^ 2 * x 2 ^ 2 := by
+  simp [motzkinForm]
+
+/-- The Motzkin form is a form of degree `6`. -/
+theorem isHomogeneous_motzkinForm : (motzkinForm R).IsHomogeneous 6 := by
+  have h (a b c : ℕ) : (X 0 ^ a * X 1 ^ b * X 2 ^ c : MvPolynomial (Fin 3) R).IsHomogeneous
+      (a + b + c) :=
+    ((isHomogeneous_X_pow _ _).mul (isHomogeneous_X_pow _ _)).mul (isHomogeneous_X_pow _ _)
+  convert (((h 4 2 0).add (h 2 4 0)).add (h 0 0 6)).sub ((h 2 2 2).C_mul 3) using 1
+  simp only [motzkinForm, pow_zero, one_mul, map_ofNat]
+  ring
+
+/-- Setting `z = 1` in the Motzkin form gives the Motzkin polynomial. -/
+theorem aeval_motzkinForm : aeval ![X 0, X 1, 1] (motzkinForm R) = motzkin R := by
+  simp [motzkinForm, motzkin]
+  ring
+
+variable {R}
+
+/-- **The Motzkin form is nonnegative**, by the inequality of the arithmetic and geometric means
+for `x⁴y²`, `x²y⁴` and `z⁶`; with `t = |xy|`, it is `t² (|x| − |y|)² + (t − z²)² (2t + z²)`. -/
+theorem eval_motzkinForm_nonneg [LinearOrder R] [IsStrictOrderedRing R] (x : Fin 3 → R) :
+    0 ≤ eval x (motzkinForm R) := by
+  rw [eval_motzkinForm]
+  have hxy : 2 * |x 0 * x 1| ≤ x 0 ^ 2 + x 1 ^ 2 := by
+    rw [abs_mul]
+    nlinarith [sq_nonneg (|x 0| - |x 1|), sq_abs (x 0), sq_abs (x 1)]
+  nlinarith [mul_nonneg (sq_nonneg (|x 0 * x 1| - x 2 ^ 2)) (by positivity :
+      0 ≤ 2 * |x 0 * x 1| + x 2 ^ 2), mul_le_mul_of_nonneg_left hxy (sq_nonneg (x 0 * x 1)),
+    sq_abs (x 0 * x 1), sq_nonneg (x 2)]
+
+/-- **The Motzkin form is not a sum of squares**, over any nontrivial formally real coefficient
+ring, such as `ℝ`: setting `z = 1` would make the Motzkin polynomial a sum of squares. -/
+theorem not_isSumSq_motzkinForm [IsFormallyReal R] [Nontrivial R] :
+    ¬ IsSumSq (motzkinForm R) := fun h ↦
+  not_isSumSq_motzkin (aeval_motzkinForm R ▸ h.map (aeval ![X 0, X 1, 1]))
 
 end TauCeti
