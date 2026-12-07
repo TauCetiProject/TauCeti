@@ -30,33 +30,36 @@ which all of it is visible.
   line spanned by the velocity `i z` of the generator of the rotations
   (`TauCeti.Examples.CircleLevel.orbitTangent_eq_span`,
   `TauCeti.Examples.CircleLevel.fundamental_generator_apply`). For `z ≠ 0` it is the
-  kernel of `dμ_z` (`TauCeti.Examples.CircleLevel.ker_differential_eq_orbitTangent`), and at a
-  point `p` of the circle it is the tangent image `T_p S = di_p(T_p S¹)` of the level
-  (`TauCeti.Examples.CircleLevel.range_mfderiv_inclusion`): `T_x S = 𝔤 · x`.
+  kernel of `dμ_z` (`TauCeti.Examples.CircleLevel.ker_differential_eq_orbitTangent`). At a
+  point `p` of the circle, `ker dμ_p` is the tangent image `T_p S = di_p(T_p S¹)` of the level
+  (`TauCeti.Examples.CircleLevel.range_mfderiv_inclusion`), so `T_x S = 𝔤 · x`.
 * **The form vanishes on the level.** The circle is commutative, so `𝔤_c = 𝔤` and
-  `𝔤_c · x = 𝔤 · x` (`TauCeti.Examples.CircleLevel.map_lieAnnihilator_eq_orbitTangent`), and the
-  null directions `T_x S ∩ (T_x S)^ω` of `ω` on the level are all of `T_x S`, equal to `𝔤_c · x`
-  (`TauCeti.Examples.CircleLevel.ker_differential_inf_orthogonal_eq_self`,
-  `TauCeti.Examples.CircleLevel.ker_differential_eq_map_lieAnnihilator`). So `i^* ω = 0`
+  `𝔤_c · x = 𝔤 · x` (`TauCeti.Examples.CircleLevel.map_lieAnnihilator_eq_orbitTangent`). So
+  `T_x S = 𝔤_c · x` (`TauCeti.Examples.CircleLevel.ker_differential_eq_map_lieAnnihilator`), and
+  the null directions `T_x S ∩ (T_x S)^ω` of `ω` on the level are all of `T_x S`
+  (`TauCeti.Examples.CircleLevel.ker_differential_inf_orthogonal_eq_self`). So `i^* ω = 0`
   (`TauCeti.Examples.CircleLevel.mpullback_inclusion_eq_zero`): the kernel of `i^* ω` at every
   point is the whole tangent space
   (`TauCeti.Examples.CircleLevel.ker_bilinFormAt_mpullback_inclusion`), whose image in `ℂ` is
   `𝔤_c · x` (`TauCeti.Examples.CircleLevel.range_mfderiv_inclusion_eq_map`).
 
-These are the kernel formulas `ker (i^* ω)_x = T_x S ∩ (T_x S)^ω` and
-`ker dμ_x ∩ 𝔤 · x = 𝔤_c · x` of the general level data
-(`TauCeti.SmoothTwoForm.IsMomentMap.ker_differential_inf_orthogonal`,
-`TauCeti.SmoothTwoForm.IsMomentMap.ker_bilinFormAt_mpullback`), evaluated where both sides are the
-whole tangent line of the circle. The quotient of the level by `G_c = S¹` is a point, of dimension
+These are the kernel formulas `ker dμ_x ∩ (ker dμ_x)^ω = 𝔤_c · x`
+(`TauCeti.SmoothTwoForm.IsMomentMap.ker_differential_inf_orthogonal`) and
+`ker (i^* ω)_p = (di_p)⁻¹(𝔤_c · x)`
+(`TauCeti.SmoothTwoForm.IsMomentMap.ker_bilinFormAt_mpullback`) of the general level data,
+evaluated where both sides are the whole tangent line of the circle. The quotient of the level by
+`G_c = S¹` is a point, of dimension
 `dim M - dim 𝔤 - dim 𝔤_c = 2 - 1 - 1 = 0`.
 
 ## Main results
 
 * `TauCeti.Examples.CircleLevel.range_inclusion`: the level `μ⁻¹(c)` is the unit circle.
-* `TauCeti.Examples.CircleLevel.range_mfderiv_inclusion`: `T_x S = ker dμ_x = 𝔤 · x`.
-* `TauCeti.Examples.CircleLevel.ker_differential_inf_orthogonal_eq_self`,
-  `TauCeti.Examples.CircleLevel.ker_differential_eq_map_lieAnnihilator`: the null directions of
-  `ω` on `ker dμ_x` are all of it, and equal `𝔤_c · x`.
+* `TauCeti.Examples.CircleLevel.range_mfderiv_inclusion`: `T_x S = ker dμ_x`.
+* `TauCeti.Examples.CircleLevel.ker_differential_eq_orbitTangent`,
+  `TauCeti.Examples.CircleLevel.ker_differential_eq_map_lieAnnihilator`:
+  `ker dμ_x = 𝔤 · x = 𝔤_c · x`.
+* `TauCeti.Examples.CircleLevel.ker_differential_inf_orthogonal_eq_self`: the null directions of
+  `ω` on `ker dμ_x` are all of it.
 * `TauCeti.Examples.CircleLevel.mpullback_inclusion_eq_zero`: `i^* ω = 0`.
 
 ## References
@@ -99,11 +102,6 @@ abbrev circleAction : InfinitesimalAction (GroupLieAlgebra (𝓡 1) Circle) 𝓘
 abbrev inclusion (w : Circle) : ℂ :=
   w
 
-/-- The inclusion of the unit circle is smooth: Mathlib's `contMDiff_coe_sphere`, read on the type
-`Circle` with its own charted-space structure. -/
-theorem contMDiff_inclusion : ContMDiff (𝓡 1) 𝓘(ℝ, ℂ) ∞ inclusion :=
-  contMDiff_coe_sphere
-
 /-- The moment map `μ(z) = -½ |z|² ψ₀` is a coadjoint-equivariant group-level moment map of the
 circle acting on `(ℂ, ω)`. -/
 theorem isEquivariantMomentMap : planeForm.IsEquivariantMomentMap momentMap :=
@@ -121,10 +119,8 @@ theorem momentMap_eq_iff {z : ℂ} : momentMap z = c₀ ↔ ‖z‖ = 1 := by
 /-- The inclusion `i : S¹ → ℂ` parametrizes the level `μ⁻¹(c)`. -/
 theorem range_inclusion : Set.range inclusion = momentMap ⁻¹' {c₀} := by
   ext z
-  rw [Set.mem_preimage, Set.mem_singleton_iff, momentMap_eq_iff]
-  refine ⟨?_, fun hz ↦ ⟨⟨z, mem_sphere_zero_iff_norm.2 hz⟩, rfl⟩⟩
-  rintro ⟨u, rfl⟩
-  exact Circle.norm_coe u
+  rw [show Set.range inclusion = sphere (0 : ℂ) 1 from Subtype.range_coe,
+    mem_sphere_zero_iff_norm, Set.mem_preimage, Set.mem_singleton_iff, momentMap_eq_iff]
 
 /-- Every point of the circle lies on the level of `c`. -/
 theorem momentMap_inclusion (p : Circle) : momentMap (inclusion p) = c₀ :=
@@ -139,8 +135,9 @@ theorem fundamental_apply (ξ : GroupLieAlgebra (𝓡 1) Circle) (z : ℂ) :
   have h := fundamentalLinearMap_apply_eq_fundamentalVectorField (I := 𝓡 1) (G := Circle) ξ z
   rw [fundamentalLinearMap_circle_apply] at h
   -- `ι_* ξ` is purely imaginary, so it is `Im (ι_* ξ) i`.
-  have hξ : mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 ξ = (imCircleLieAlgebra ξ : ℂ) * I :=
-    Complex.ext (by rw [re_mvfderiv_coe_circle]; simp) (by simp [imCircleLieAlgebra_apply])
+  have hξ : mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 ξ = (imCircleLieAlgebra ξ : ℂ) * I := by
+    rw [← Complex.re_add_im (mvfderiv _ _ _ ξ), re_mvfderiv_coe_circle, imCircleLieAlgebra_apply]
+    simp
   rw [hξ, smul_eq_mul] at h
   rw [circleAction, InfinitesimalAction.fundamental_apply]
   exact (NormedSpace.fromTangentSpace_apply z _).symm.trans h.symm
@@ -149,34 +146,21 @@ theorem fundamental_apply (ξ : GroupLieAlgebra (𝓡 1) Circle) (z : ℂ) :
 abbrev generator : GroupLieAlgebra (𝓡 1) Circle :=
   mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)
 
-/-- The functional `ψ₀` takes the value `1` on the generator. -/
-theorem imCircleLieAlgebra_generator : imCircleLieAlgebra generator = 1 :=
-  imCircleLieAlgebra_mfderiv_circleExp
-
 /-- The generator of the rotations moves `z` with velocity `i z`. -/
 theorem fundamental_generator_apply (z : ℂ) : (circleAction generator z : ℂ) = I * z := by
-  rw [fundamental_apply, imCircleLieAlgebra_generator, ofReal_one, one_mul]
-
-/-- Every fundamental vector is a multiple of the generator's: `ξ_ℂ(z) = ψ₀(ξ) (i z)`. -/
-theorem fundamental_eq_smul (ξ : GroupLieAlgebra (𝓡 1) Circle) (z : ℂ) :
-    circleAction ξ z = imCircleLieAlgebra ξ • circleAction generator z := by
-  have h := (circleAction.eval z).map_smul (imCircleLieAlgebra ξ) generator
-  simp only [InfinitesimalAction.eval_apply] at h
-  rw [← h]
-  refine (fundamental_apply ξ z).trans ?_
-  rw [fundamental_apply, map_smul, imCircleLieAlgebra_generator, smul_eq_mul, mul_one]
+  rw [fundamental_apply, show imCircleLieAlgebra generator = 1 from
+    imCircleLieAlgebra_mfderiv_circleExp, ofReal_one, one_mul]
 
 /-- **The orbit tangent space is the line `ℝ i z`** spanned by the velocity of the generator. -/
 theorem orbitTangent_eq_span (z : ℂ) :
     circleAction.orbitTangent z = ℝ ∙ circleAction generator z := by
-  ext v
-  rw [InfinitesimalAction.mem_orbitTangent_iff, Submodule.mem_span_singleton]
-  constructor
-  · rintro ⟨ξ, rfl⟩
-    exact ⟨imCircleLieAlgebra ξ, (fundamental_eq_smul ξ z).symm⟩
-  · rintro ⟨t, rfl⟩
-    refine ⟨t • generator, ?_⟩
-    simpa only [InfinitesimalAction.eval_apply] using (circleAction.eval z).map_smul t generator
+  have h1 : imCircleLieAlgebra generator = 1 := imCircleLieAlgebra_mfderiv_circleExp
+  have hgen : generator ≠ 0 := fun h0 ↦ by rw [h0, map_zero] at h1; exact zero_ne_one h1
+  -- The Lie algebra of the circle is a line, so the generator spans it.
+  have htop : ℝ ∙ generator = ⊤ := (finrank_eq_one_iff_of_ne_zero generator hgen).1
+    (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := 1))
+  rw [InfinitesimalAction.orbitTangent_eq_range, LinearMap.range_eq_map, ← htop,
+    Submodule.map_span, Set.image_singleton, InfinitesimalAction.eval_apply]
 
 /-- The orbit tangent space at a nonzero point is a line. -/
 theorem finrank_orbitTangent {z : ℂ} (hz : z ≠ 0) :
@@ -205,9 +189,9 @@ theorem ker_differential_eq_orbitTangent {z : ℂ} (hz : z ≠ 0) :
     (isEquivariantMomentMap.momentCocycle_eq_zero z) (TauCeti.lieAnnihilator_eq_top ℝ _ _)
     (by rw [finrank_orbitTangent hz, Complex.finrank_real_complex])
 
-/-- **The tangent space of the level is `𝔤 · x`.** At a point `p` of the circle, the tangent image
-`di_p(T_p S¹)` of the inclusion is `ker dμ_p`, the tangent space of the level, and it is the orbit
-tangent space `𝔤 · p`. -/
+/-- **The circle is the regular level.** At a point `p` of the circle, the tangent image
+`di_p(T_p S¹)` of the inclusion is `ker dμ_p`, the tangent space `T_p S` of the level. By
+`ker_differential_eq_orbitTangent` it is the orbit tangent space `𝔤 · p`. -/
 theorem range_mfderiv_inclusion (p : Circle) :
     LinearMap.range (mfderiv (𝓡 1) 𝓘(ℝ, ℂ) inclusion p).toLinearMap =
       LinearMap.ker (isEquivariantMomentMap.differential (p : ℂ)) := by
@@ -216,9 +200,8 @@ theorem range_mfderiv_inclusion (p : Circle) :
   · rintro _ ⟨v, rfl⟩
     exact isEquivariantMomentMap.toIsMomentMap.differential_mfderiv_eq_zero momentMap_inclusion p v
   · -- The inclusion of the circle is the inclusion of the unit sphere of `ℂ`, an immersion.
-    have hinj : Function.Injective (mfderiv (𝓡 1) 𝓘(ℝ, ℂ) inclusion p) := fun v w hvw ↦
-      injective_mvfderiv_subtypeVal_sphere (E := ℂ) (n := 1) p
-        (congrArg (NormedSpace.fromTangentSpace (p : ℂ)) hvw)
+    have hinj : Function.Injective (mfderiv (𝓡 1) 𝓘(ℝ, ℂ) inclusion p) :=
+      injective_mvfderiv_iff.mp (injective_mvfderiv_subtypeVal_sphere (E := ℂ) (n := 1) p)
     rw [ker_differential_eq_orbitTangent hp, finrank_orbitTangent hp,
       LinearMap.finrank_range_of_inj hinj, finrank_tangentSpace, finrank_euclideanSpace_fin]
 
@@ -236,8 +219,8 @@ theorem ker_differential_inf_orthogonal_eq_self {z : ℂ} (hz : z ≠ 0) :
       (isEquivariantMomentMap.momentCocycle_eq_zero z),
     map_lieAnnihilator_eq_orbitTangent, ker_differential_eq_orbitTangent hz]
 
-/-- **The null directions of `ω` on the level are the stabilizer directions**: at every `z ≠ 0`,
-in particular on the level of `c`, `ker dμ_z = 𝔤_{μ(z)} · z`. -/
+/-- **The level tangent space is the stabilizer orbit direction**: at every `z ≠ 0`, in particular
+on the level of `c`, `ker dμ_z = 𝔤_{μ(z)} · z`. -/
 theorem ker_differential_eq_map_lieAnnihilator {z : ℂ} (hz : z ≠ 0) :
     LinearMap.ker (isEquivariantMomentMap.differential z) =
       (lieAnnihilator ℝ (GroupLieAlgebra (𝓡 1) Circle) (momentMap z)).toSubmodule.map
@@ -245,9 +228,11 @@ theorem ker_differential_eq_map_lieAnnihilator {z : ℂ} (hz : z ≠ 0) :
   rw [map_lieAnnihilator_eq_orbitTangent, ker_differential_eq_orbitTangent hz]
 
 /-- **The form vanishes on the level**: `i^* ω = 0` for the inclusion `i : S¹ → ℂ` of the level of
-`c`. -/
+`c`. The smoothness of `i` is Mathlib's `contMDiff_coe_sphere`, elaborated by `exact` after the
+charted-space structure of `Circle` is fixed, since unifying it with the sphere's first fails. -/
 theorem mpullback_inclusion_eq_zero :
-    SmoothForm.mpullback inclusion contMDiff_inclusion planeForm = 0 := by
+    SmoothForm.mpullback inclusion
+      (by exact contMDiff_coe_sphere : ContMDiff (𝓡 1) 𝓘(ℝ, ℂ) ∞ inclusion) planeForm = 0 := by
   refine SmoothBundleForm.ext_eval₂ fun p v w ↦ ?_
   have hp : (p : ℂ) ≠ 0 := Circle.coe_ne_zero p
   have hmem : ∀ u : TangentSpace (𝓡 1) p, mfderiv (𝓡 1) 𝓘(ℝ, ℂ) inclusion p u ∈
@@ -261,11 +246,12 @@ theorem mpullback_inclusion_eq_zero :
 /-- **The kernel of `i^* ω` is the whole tangent space** at every point of the circle. -/
 theorem ker_bilinFormAt_mpullback_inclusion (p : Circle) :
     LinearMap.ker
-        ((SmoothForm.mpullback inclusion contMDiff_inclusion planeForm).bilinFormAt p) =
+        ((SmoothForm.mpullback inclusion
+          (by exact contMDiff_coe_sphere : ContMDiff (𝓡 1) 𝓘(ℝ, ℂ) ∞ inclusion)
+          planeForm).bilinFormAt p) =
       ⊤ := by
-  refine eq_top_iff.2 fun v _ ↦ LinearMap.ext fun w ↦ ?_
-  rw [LinearMap.zero_apply, SmoothForm.bilinFormAt_apply, mpullback_inclusion_eq_zero,
-    SmoothBundleForm.eval₂_zero]
+  rw [mpullback_inclusion_eq_zero, LinearMap.ker_eq_top, SmoothForm.bilinFormAt_eq_zero_iff]
+  rfl
 
 /-- **The tangent image of the level is `𝔤_c · x`.** At a point `p` of the circle, the tangent
 image of the inclusion, on which `i^* ω` vanishes, is the stabilizer orbit direction `𝔤_c · p`. -/
