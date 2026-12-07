@@ -67,13 +67,11 @@ private lemma exists_pullbackData (hK : IsPullback a₀ a₁ f₀ f₁)
   have hr : ab₀.2.val ≫ g₀ = ab₁.2.val ≫ g₁ := ab₀.2.property.trans ab₁.2.property.symm
   refine ⟨⟨d.p, hK.lift ab₀.1.val ab₁.1.val hl, hL.lift ab₀.2.val ab₁.2.val hr⟩, ?_, ?_⟩
   · rw [JoinData.postcomp_mk, hK.lift_fst, hL.lift_fst]
-    exact JoinData.ext ((congrArg JoinData.p e₀.property).symm.trans (JoinData.postcomp_p _ _ _))
-      (fun _ x hx _ ↦ JoinData.postcompEquiv_fst_app f₀ g₀ d e₀ x hx)
-      (fun _ x hx _ ↦ JoinData.postcompEquiv_snd_app f₀ g₀ d e₀ x hx)
+    have he := congrArg Subtype.val ((JoinData.postcompEquiv f₀ g₀ d).symm_apply_apply e₀)
+    simpa only [JoinData.postcompEquiv_symm_coe] using he
   · rw [JoinData.postcomp_mk, hK.lift_snd, hL.lift_snd]
-    exact JoinData.ext ((congrArg JoinData.p e₁.property).symm.trans (JoinData.postcomp_p _ _ _))
-      (fun _ x hx _ ↦ JoinData.postcompEquiv_fst_app f₁ g₁ d e₁ x hx)
-      (fun _ x hx _ ↦ JoinData.postcompEquiv_snd_app f₁ g₁ d e₁ x hx)
+    have he := congrArg Subtype.val ((JoinData.postcompEquiv f₁ g₁ d).symm_apply_apply e₁)
+    simpa only [JoinData.postcompEquiv_symm_coe] using he
 
 private lemma pullbackData_ext (hK : IsPullback a₀ a₁ f₀ f₁)
     (hL : IsPullback b₀ b₁ g₀ g₁) {d e : JoinData X K₀ L₀}
