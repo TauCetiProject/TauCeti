@@ -156,6 +156,15 @@ theorem covariantDeriv_smul_const {α : V → ℂ} (hα : DifferentiableAt ℝ �
     covariantDeriv b (fun y ↦ α y • u₀) x v = covariantDeriv b α x v • u₀ := by
   simpa using covariantDeriv_smul (b := b) hα (differentiableAt_const u₀) v
 
+/-- The covariant derivative is additive: `∇_v (f - g) = ∇_v f - ∇_v g` for fields differentiable
+at `x`. -/
+theorem covariantDeriv_sub {f g : V → W} (hf : DifferentiableAt ℝ f x)
+    (hg : DifferentiableAt ℝ g x) :
+    covariantDeriv b (fun y ↦ f y - g y) x = covariantDeriv b f x - covariantDeriv b g x := by
+  ext v
+  simp only [covariantDeriv_apply, fderiv_fun_sub hf hg, sub_apply, smul_sub]
+  abel
+
 /-! ### Second covariant derivatives and the curvature -/
 
 /-- The second covariant derivative `∇_v ∇_w ψ` of a spinor field, expanded: the second derivative
