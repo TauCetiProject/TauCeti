@@ -108,17 +108,11 @@ private theorem ae_forall_isNavierStokesStrongSolution {T : ℝ}
     {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)}
     (hu : ∀ T' < T, IsNavierStokesStrongSolution ν 0 u₀ 0 T' u) :
     ∀ᵐ t ∂volume.restrict (Ioo 0 T), ∀ T' ∈ Ioo t T,
-      IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume (u t)) t T' u := by
-  have h (n : ℕ) : ∀ᵐ t ∂volume, t ∈ Ioo 0 (T - 1 / (n + 1)) →
-      IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume (u t)) t (T - 1 / (n + 1)) u :=
-    (ae_restrict_iff' measurableSet_Ioo).1
-      ((hu _ (sub_lt_self _ Nat.one_div_pos_of_nat)).ae_isNavierStokesStrongSolution
-        integrableOn_zero)
-  rw [ae_restrict_iff' measurableSet_Ioo]
-  filter_upwards [ae_all_iff.2 h] with t ht htI T' hT'
-  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.2 hT'.2)
-  have hT'n : T' ≤ T - 1 / (n + 1) := by linarith
-  exact (ht n ⟨htI.1, hT'.1.trans_le hT'n⟩).mono hT'n
+      IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume (u t)) t T' u :=
+  ae_restrict_Ioo_forall_of_forall_lt
+    (P := fun t T' ↦ IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume (u t)) t T' u)
+    (fun _ _ _ hle h ↦ h.mono hle) fun T' hT' ↦
+      (hu T' hT'.2).ae_isNavierStokesStrongSolution integrableOn_zero
 
 /-- If the gradient of `u` is not in `L^∞(0, T; L²)`, then `T > 0`. -/
 private theorem pos_of_not_memLp {T : ℝ} {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)}
@@ -184,15 +178,20 @@ theorem exists_mul_rpow_le_sqrt_gradientForm (hE : finrank ℝ E = 3) :
   filter_upwards [(h hν u₀ T u hu hblow).2, ae_restrict_mem measurableSet_Ioo] with t ht htI
   have hTt : 0 < T - t := sub_pos.2 htI.2
   have hy := gradientForm_self_nonneg (μ := (volume : Measure E)) (u t)
-  refine le_of_pow_le_pow_left₀ four_ne_zero (Real.sqrt_nonneg _) ?_
-  have h4 {x : ℝ} (hx : 0 ≤ x) (r : ℝ) : (x ^ r) ^ 4 = x ^ (4 * r) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hx, mul_comm, Nat.cast_ofNat]
-  rw [mul_pow, mul_pow, h4 hc.le, h4 hν.le, h4 hTt.le,
-    show √(gradientForm volume (u t) (u t)) ^ 4 = (√(gradientForm volume (u t) (u t)) ^ 2) ^ 2 by
-      ring, Real.sq_sqrt hy, show (4 : ℝ) * (1 / 4) = 1 by norm_num,
-    show (4 : ℝ) * (3 / 4) = (3 : ℕ) by norm_num, show (4 : ℝ) * -(1 / 4) = -1 by norm_num,
-    Real.rpow_one, Real.rpow_natCast, Real.rpow_neg_one, ← div_eq_mul_inv, div_le_iff₀ hTt]
-  linarith
+  -- The bound is `(c ν³ / (T - t))^{1/4} ≤ (‖∇u(t)‖₂⁴)^{1/4}`.
+  have key : c * ν ^ 3 / (T - t) ≤ gradientForm volume (u t) (u t) ^ 2 := by
+    rw [div_le_iff₀ hTt]
+    linarith
+  calc c ^ (1 / 4 : ℝ) * ν ^ (3 / 4 : ℝ) * (T - t) ^ (-(1 / 4) : ℝ)
+      = (c * ν ^ 3 / (T - t)) ^ (1 / 4 : ℝ) := by
+        rw [Real.div_rpow (by positivity) hTt.le, Real.mul_rpow hc.le (by positivity),
+          ← Real.rpow_natCast ν 3, ← Real.rpow_mul hν.le, Real.rpow_neg hTt.le, ← div_eq_mul_inv]
+        norm_num
+    _ ≤ (gradientForm volume (u t) (u t) ^ 2) ^ (1 / 4 : ℝ) :=
+        Real.rpow_le_rpow (by positivity) key (by norm_num)
+    _ = √(gradientForm volume (u t) (u t)) := by
+        rw [← Real.rpow_natCast, ← Real.rpow_mul hy, Real.sqrt_eq_rpow]
+        norm_num
 
 variable (E) in
 /-- **The continuation criterion for strong solutions.** Let `E` have dimension three, `ν > 0`, and

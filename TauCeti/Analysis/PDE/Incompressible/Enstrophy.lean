@@ -9,13 +9,11 @@ public import TauCeti.Analysis.PDE.Incompressible.Convective.Strong
 public import TauCeti.Analysis.PDE.Incompressible.StrongSolution
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.Analysis.InnerProductSpace.LaxMilgram
-import TauCeti.Analysis.InnerProductSpace.Renorming
-import TauCeti.Analysis.InnerProductSpace.Variational.EnergySpace
 import TauCeti.Analysis.PDE.HeatKernel.WeakHessian
 import TauCeti.Analysis.PDE.Incompressible.StokesSemigroup
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 
 /-!
 # The enstrophy of strong solutions
@@ -35,19 +33,20 @@ in integrated form
 (`TauCeti.IsNavierStokesStrongSolution.exists_continuousOn_and_gradientForm_add_integral_le`),
 where `c = TauCeti.sobolevConst 3 2` is the constant of Sobolev's inequality `‖u‖₆ ≤ c ‖∇u‖₂`. Here
 `‖∇u‖₂²` is `TauCeti.SolenoidalW1p.gradientForm` on the diagonal, with pointwise Hilbert–Schmidt
-norms, and the solution is taken in its representative continuous with values in `H¹_σ(E)`.
+norms, and the solution is taken in its representative continuous with values in `H¹_σ(E)`. We
+write `‖Du‖₂` for the norm in `L²` of the weak derivative `TauCeti.SolenoidalW1p.weakFDerivL` with
+pointwise operator norms; `‖Du‖₂² ≤ ‖∇u‖₂²`
+(`TauCeti.SolenoidalW1p.norm_weakFDerivL_sq_le_gradientForm`).
 
 ## The argument
 
 A field `u ∈ H¹_σ(E)` whose weak Laplacian `L` lies in `L²` satisfies `∫ ⟪∇u, ∇v⟫ = -⟪L, v⟫` for
-every `v ∈ H¹_σ(E)` (`TauCeti.SolenoidalW1p.gradientForm_eq_neg_inner_of_mem_graph`): by
-Lax–Milgram there is `z ∈ H¹_σ(E)` with `∫ ⟪∇z, ∇v⟫ + ⟪z, v⟫ = ⟪u - L, v⟫` for every `v`, so
-`Δz = z - u + L` (`TauCeti.SolenoidalW1p.mem_graph_weakLaplacianLp_of_forall_gradientForm_eq`), and
-`Δ(z - u) = z - u` forces `z = u`. Such a field has a Hessian `V ∈ L²` whose trace is `L`
+every `v ∈ H¹_σ(E)` (`TauCeti.SolenoidalW1p.gradientForm_eq_neg_inner_of_mem_graph`). Such a field
+has a Hessian `V ∈ L²` whose trace is `L`
 (`TauCeti.HasWeakFDerivOn.exists_hasWeakFDerivOn_of_mem_graph_weakLaplacianLp`).
 
 In dimension three the convective term `(u · ∇) u` of a strong solution then lies in `L²` with
-`‖(u · ∇) u‖₂² ≤ 9 c³ ‖∇u‖₂³ ‖Δu‖₂` (`TauCeti.eLpNorm_apply_le_of_finrank_eq_three`), so in
+`‖(u · ∇) u‖₂² ≤ 9 c³ ‖Du‖₂³ ‖Δu‖₂` (`TauCeti.eLpNorm_apply_le_of_finrank_eq_three`), so in
 `L²(a, b; L²)`. Its Leray projection is measurable in time because the Gelfand embedding of
 `L²_σ(E)` into the dual of `H¹_σ(E)` is a measurable embedding, and its image there is the
 convective form `B(u, u)`. So `u` solves the linear Stokes system with the force `-ℙ (u · ∇) u`,
@@ -58,13 +57,11 @@ absorbed into the dissipation by `TauCeti.two_mul_abs_integral_inner_apply_le_of
 
 ## Main declarations
 
-* `TauCeti.SolenoidalW1p.gradientForm_eq_neg_inner_of_mem_graph`: `∫ ⟪∇u, ∇v⟫ = -⟪Δu, v⟫` on
-  `H¹_σ(E)` when `Δu ∈ L²`.
 * `TauCeti.SolenoidalW1p.memLp_apply_and_sq_le_of_mem_graph`: in dimension three, the convective
   term of a field of `H¹_σ(E)` with Laplacian `L ∈ L²` lies in `L²`, with
-  `‖(u · ∇) u‖₂² ≤ 9 c³ ‖∇u‖₂³ ‖L‖₂`.
+  `‖(u · ∇) u‖₂² ≤ 9 c³ ‖Du‖₂³ ‖L‖₂`.
 * `TauCeti.SolenoidalW1p.two_mul_integral_inner_le_of_mem_graph`: in dimension three,
-  `2 ∫ ⟪(u · ∇) u, Δu⟫ ≤ ν ‖Δu‖₂² + 162 c⁶ ν⁻³ ‖∇u‖₂⁶`.
+  `2 ∫ ⟪(u · ∇) u, Δu⟫ ≤ ν ‖Δu‖₂² + 162 c⁶ ν⁻³ ‖Du‖₂⁶`.
 * `TauCeti.IsNavierStokesStrongSolution.exists_continuousOn_and_gradientForm_add_integral_eq`: the
   `H¹` energy identity of strong solutions.
 * `TauCeti.IsNavierStokesStrongSolution.exists_continuousOn_and_gradientForm_add_integral_le`: the
@@ -97,74 +94,6 @@ namespace SolenoidalW1p
 
 variable {u : SolenoidalW1p E 2 (volume : Measure E)} {L : Lp E 2 (volume : Measure E)}
 
-/-- Riesz representation for the coercive form `∫ ⟪∇x, ∇y⟫ + ⟪x, y⟫` on `H¹_σ(E)`: it represents
-every `w ∈ L²_σ(E)`. -/
-private theorem exists_gradientForm_add_inner_eq
-    (w : (solenoidalLp E 2 (volume : Measure E)).toSubmodule) :
-    ∃ z : SolenoidalW1p E 2 (volume : Measure E), ∀ y, gradientForm volume z y +
-      ⟪(toLpL E 2 volume z : Lp E 2 (volume : Measure E)), toLpL E 2 volume y⟫_ℝ =
-        ⟪(w : Lp E 2 (volume : Measure E)), toLpL E 2 volume y⟫_ℝ := by
-  -- The form `A₁ = A + ι* ι` is coercive and symmetric.
-  set A₁ := (1 : ℝ) • gradientForm (volume : Measure E) +
-    (1 : ℝ) • (toLpL E 2 (volume : Measure E)).gelfandDual.comp (toLpL E 2 volume)
-  have hA₁ (x y : SolenoidalW1p E 2 (volume : Measure E)) : A₁ x y = gradientForm volume x y +
-      ⟪(toLpL E 2 volume x : Lp E 2 (volume : Measure E)), toLpL E 2 volume y⟫_ℝ := by
-    simp [A₁, gelfandDual_apply, Submodule.coe_inner]
-  have hsymm (x y : SolenoidalW1p E 2 (volume : Measure E)) : A₁ x y = A₁ y x := by
-    rw [hA₁, hA₁, gradientForm_comm, real_inner_comm]
-  have hcoer : IsCoercive A₁ :=
-    (toLpL E 2 (volume : Measure E)).isCoercive_add_smul_gelfandDual_comp one_pos
-      (mul_norm_sq_sub_le_smul_gradientForm zero_le_one)
-  set B := hcoer.coerciveHermitianForm
-  -- The Riesz representation theorem in the energy space of `A₁`.
-  set z := B.toEnergySpace.symm ((InnerProductSpace.toDual ℝ B.EnergySpace).symm
-    (((toLpL E 2 (volume : Measure E)).gelfandDual w).comp
-      (B.toEnergySpace.symm : B.EnergySpace →L[ℝ] SolenoidalW1p E 2 (volume : Measure E))))
-  refine ⟨z, fun y ↦ ?_⟩
-  have h1 := B.inner_toEnergySpace z y
-  rw [IsCoercive.coerciveHermitianForm_form_apply, hsymm y z, add_self_div_two] at h1
-  rw [← hA₁, ← h1, ContinuousLinearEquiv.apply_symm_apply, InnerProductSpace.toDual_symm_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.symm_apply_apply, gelfandDual_apply, Submodule.coe_inner]
-
-/-- **The Laplacian tested against `H¹_σ`.** Let `u ∈ H¹_σ(E)` have weak Laplacian `Δu = L ∈ L²`.
-Then `∫ ⟪∇u, ∇v⟫ = -⟪L, v⟫` for every `v ∈ H¹_σ(E)`. This is the converse of
-`TauCeti.SolenoidalW1p.mem_graph_weakLaplacianLp_of_forall_gradientForm_eq`. -/
-theorem gradientForm_eq_neg_inner_of_mem_graph
-    (hL : ((toLpL E 2 volume u : Lp E 2 (volume : Measure E)), L) ∈
-      (weakLaplacianLp E E 2).graph)
-    (v : SolenoidalW1p E 2 (volume : Measure E)) :
-    gradientForm volume u v = -⟪L, (toLpL E 2 volume v : Lp E 2 (volume : Measure E))⟫_ℝ := by
-  have hLs : L ∈ solenoidalLp E 2 (volume : Measure E) :=
-    mem_solenoidalLp_of_mem_graph_weakLaplacianLp ENNReal.ofNat_ne_top hL
-      (toLpL E 2 volume u).property
-  -- There is `z` with `∫ ⟪∇z, ∇y⟫ + ⟪z, y⟫ = ⟪u - L, y⟫` for every `y`.
-  set w : (solenoidalLp E 2 (volume : Measure E)).toSubmodule := toLpL E 2 volume u - ⟨L, hLs⟩
-  obtain ⟨z, hz⟩ := exists_gradientForm_add_inner_eq w
-  -- So `Δz = z - u + L`, and `Δ(z - u) = z - u` forces `z = u`.
-  have hgz (y : SolenoidalW1p E 2 (volume : Measure E)) : gradientForm volume z y =
-      -⟪((toLpL E 2 volume z - w : (solenoidalLp E 2 (volume : Measure E)).toSubmodule) :
-        Lp E 2 (volume : Measure E)), toLpL E 2 volume y⟫_ℝ := by
-    rw [Submodule.coe_sub, inner_sub_left]
-    linarith [hz y]
-  have hmem := mem_graph_weakLaplacianLp_of_forall_gradientForm_eq hgz
-  rw [lerayProjection_eq_self_iff.2 (toLpL E 2 volume z - w).property] at hmem
-  have hsub := (weakLaplacianLp E E 2).graph.sub_mem hmem hL
-  have hzw : ((toLpL E 2 volume z - w : (solenoidalLp E 2 (volume : Measure E)).toSubmodule) :
-      Lp E 2 (volume : Measure E)) - L =
-      (toLpL E 2 volume z : Lp E 2 (volume : Measure E)) - toLpL E 2 volume u := by
-    simp only [w, Submodule.coe_sub]
-    abel
-  rw [Prod.mk_sub_mk, hzw] at hsub
-  have h0 := eq_zero_of_mem_graph_weakLaplacianLp_smul (c := 1)
-    (f := (toLpL E 2 volume z : Lp E 2 (volume : Measure E)) -
-      (toLpL E 2 volume u : Lp E 2 (volume : Measure E))) one_pos
-    (by rwa [one_smul])
-  have hzu : z = u := toLpL_injective (Subtype.ext (sub_eq_zero.1 h0))
-  rw [← hzu, hgz v]
-  congr 2
-  simp only [w, hzu, Submodule.coe_mk, sub_sub_cancel]
-
 /-- A field of `H¹_σ(E)` with Laplacian `L ∈ L²` has a Hessian `V ∈ L²` whose trace in the standard
 orthonormal basis is `L`
 (`TauCeti.HasWeakFDerivOn.exists_hasWeakFDerivOn_of_mem_graph_weakLaplacianLp`). -/
@@ -180,7 +109,9 @@ private theorem exists_hessian_of_mem_graph
 
 /-- **The convective term of a field with a Laplacian in `L²`**, in dimension three. If
 `u ∈ H¹_σ(E)` has weak Laplacian `L ∈ L²`, then `(u · ∇) u ∈ L²` with
-`‖(u · ∇) u‖₂² ≤ 9 c³ ‖∇u‖₂³ ‖L‖₂`, where `c = TauCeti.sobolevConst 3 2`. -/
+`‖(u · ∇) u‖₂² ≤ 9 c³ ‖Du‖₂³ ‖L‖₂`, where `c = TauCeti.sobolevConst 3 2` and `‖Du‖₂` is the norm
+of `TauCeti.SolenoidalW1p.weakFDerivL` in `L²`, with pointwise operator norms; it is at most
+`√(gradientForm u u)` (`TauCeti.SolenoidalW1p.norm_weakFDerivL_sq_le_gradientForm`). -/
 theorem memLp_apply_and_sq_le_of_mem_graph (hE : finrank ℝ E = 3)
     (hL : ((toLpL E 2 volume u : Lp E 2 (volume : Measure E)), L) ∈
       (weakLaplacianLp E E 2).graph) :
@@ -232,9 +163,11 @@ theorem memLp_apply_and_sq_le_of_mem_graph (hE : finrank ℝ E = 3)
 /-- **The convective term against the Laplacian**, in dimension three. If `u ∈ H¹_σ(E)` has weak
 Laplacian `L ∈ L²`, then for every `ν > 0`
 
-`2 ∫ ⟪(u · ∇) u, L⟫ ≤ ν ‖L‖₂² + 162 c⁶ ν⁻³ ‖∇u‖₂⁶`,
+`2 ∫ ⟪(u · ∇) u, L⟫ ≤ ν ‖L‖₂² + 162 c⁶ ν⁻³ ‖Du‖₂⁶`,
 
-where `c = TauCeti.sobolevConst 3 2`
+where `c = TauCeti.sobolevConst 3 2` and `‖Du‖₂` is the norm of
+`TauCeti.SolenoidalW1p.weakFDerivL` in `L²`, with pointwise operator norms; it is at most
+`√(gradientForm u u)` (`TauCeti.SolenoidalW1p.norm_weakFDerivL_sq_le_gradientForm`)
 (`TauCeti.two_mul_abs_integral_inner_apply_le_of_finrank_eq_three` with the Hessian of `u`). -/
 theorem two_mul_integral_inner_le_of_mem_graph (hE : finrank ℝ E = 3)
     (hL : ((toLpL E 2 volume u : Lp E 2 (volume : Measure E)), L) ∈
@@ -261,9 +194,7 @@ private theorem integral_inner_eq_neg_inner_lerayProjection
       ((toLpL E 2 volume u : Lp E 2 (volume : Measure E)) x)) :
     ∫ x, ⟪weakFDerivL E 2 volume u x ((toLpL E 2 volume u : Lp E 2 (volume : Measure E)) x),
       L x⟫_ℝ = -⟪L, lerayProjection volume (-c)⟫_ℝ := by
-  have hLs : L ∈ solenoidalLp E 2 (volume : Measure E) :=
-    mem_solenoidalLp_of_mem_graph_weakLaplacianLp ENNReal.ofNat_ne_top hL
-      (toLpL E 2 volume u).property
+  have hLs := mem_solenoidalLp_of_mem_graph ENNReal.ofNat_ne_top hL
   rw [← inner_lerayProjection_left_eq_right, lerayProjection_eq_self_iff.2 hLs, inner_neg_right,
     neg_neg, L2.inner_def]
   refine integral_congr_ae ?_
@@ -302,9 +233,7 @@ private theorem inner_sub_eq_of_forall_gradientForm_eq {ν : ℝ}
         ((solenoidalProjection volume (-c) : Lp E 2 (volume : Measure E))) - d, d⟫_ℝ =
       ν * (∫ x, ⟪weakFDerivL E 2 volume u x
         ((toLpL E 2 volume u : Lp E 2 (volume : Measure E)) x), L x⟫_ℝ) - ν ^ 2 * ‖L‖ ^ 2 := by
-  have hLs : L ∈ solenoidalLp E 2 (volume : Measure E) :=
-    mem_solenoidalLp_of_mem_graph_weakLaplacianLp ENNReal.ofNat_ne_top hL
-      (toLpL E 2 volume u).property
+  have hLs := mem_solenoidalLp_of_mem_graph ENNReal.ofNat_ne_top hL
   set D : (solenoidalLp E 2 (volume : Measure E)).toSubmodule := solenoidalProjection volume
     ((solenoidalProjection volume (-c) : Lp E 2 (volume : Measure E))) - d with hDdef
   -- `D + ν L` is orthogonal to the dense subspace `H¹_σ` of `L²_σ`, so `D = -ν L`.
@@ -365,15 +294,6 @@ private theorem aestronglyMeasurable_of_gelfandDual {μ : Measure ℝ}
       gelfandDual_toLpL_injective
   exact (hι.aemeasurable_comp_iff.1 hg.aemeasurable).aestronglyMeasurable
 
-/-- An almost everywhere property on `(a, b)` holds almost everywhere on `Ι s t` for
-`s, t ∈ [a, b]`. -/
-private theorem ae_restrict_uIoc_of_ae_restrict_Ioo {a b s t : ℝ} {P : ℝ → Prop}
-    (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) (h : ∀ᵐ r ∂volume.restrict (Ioo a b), P r) :
-    ∀ᵐ r ∂volume.restrict (Ι s t), P r := by
-  rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc] at h
-  exact ae_restrict_of_ae_restrict_of_subset (show Ι s t ⊆ Ioc a b from
-    fun r hr ↦ ⟨(le_inf hs.1 ht.1).trans_lt hr.1, hr.2.trans (sup_le hs.2 ht.2)⟩) h
-
 /-! ### The `H¹` energy identity -/
 
 namespace IsNavierStokesStrongSolution
@@ -391,7 +311,7 @@ private theorem exists_convective_and_norm_sq_le (hE : finrank ℝ E = 3)
     ∃ (c : ℝ → Lp E 2 (volume : Measure E)) (C : ℝ), ∀ᵐ t ∂volume.restrict (Ioo a b),
       (c t =ᵐ[volume] fun x ↦ weakFDerivL E 2 volume (u t) x
         ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) x)) ∧ ‖c t‖ ^ 2 ≤ C * ‖L t‖ := by
-  -- A bound `M` for `‖∇u‖₂`.
+  -- A bound `M` for `‖Du‖₂`.
   set M := (eLpNorm (fun t ↦ weakFDerivL E 2 volume (u t)) ∞
     (volume.restrict (Ioo a b))).toReal
   have hM : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖weakFDerivL E 2 volume (u t)‖ ≤ M := by
@@ -472,7 +392,7 @@ private theorem exists_continuousOn_and_integrableOn_and_eq (hE : finrank ℝ E 
       ((toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)), L t) ∈
         (weakLaplacianLp E E 2).graph) :
     ∃ v : ℝ → SolenoidalW1p E 2 (volume : Measure E), ContinuousOn v (Icc a b) ∧
-      u =ᵐ[volume.restrict (Ioo a b)] v ∧ v a = v₀ ∧ MemLp L 2 (volume.restrict (Ioo a b)) ∧
+      u =ᵐ[volume.restrict (Ioo a b)] v ∧ v a = v₀ ∧ IntegrableOn (fun r ↦ ‖L r‖ ^ 2) (Ioo a b) ∧
       IntegrableOn (fun r ↦ ∫ x, ⟪weakFDerivL E 2 volume (u r) x
         ((toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)) x), L r x⟫_ℝ) (Ioo a b) ∧
       ∀ s ∈ Icc a b, ∀ t ∈ Icc a b,
@@ -518,7 +438,7 @@ private theorem exists_continuousOn_and_integrableOn_and_eq (hE : finrank ℝ E 
     (L2.integrable_inner (𝕜 := ℝ) (hL2.toLp _) (hf.toLp _)).neg.congr (by
       filter_upwards [hL2.coeFn_toLp, hf.coeFn_toLp, hIf] with t h₁ h₂ h₃
       exact (congrArg (fun z ↦ -z) (congrArg₂ (fun x y ↦ ⟪x, y⟫_ℝ) h₁ h₂)).trans h₃.symm)
-  refine ⟨v, hv, huv, hva, hL2, hcI, fun s hs t ht ↦ ?_⟩
+  refine ⟨v, hv, huv, hva, hLsq, hcI, fun s hs t ht ↦ ?_⟩
   have h1 := hid s hs t ht
   rw [intervalIntegral.integral_congr_ae_restrict (ae_restrict_uIoc_of_ae_restrict_Ioo hs ht hint),
     intervalIntegral.integral_sub
@@ -572,12 +492,10 @@ theorem exists_continuousOn_and_gradientForm_add_integral_le (hE : finrank ℝ E
         gradientForm volume (v t) (v t) + ν * ∫ r in s..t, ‖L r‖ ^ 2 ≤
           gradientForm volume (v s) (v s) + 162 * (sobolevConst 3 2 : ℝ) ^ 6 / ν ^ 3 *
             ∫ r in s..t, gradientForm volume (v r) (v r) ^ 3 := by
-  obtain ⟨v, hv, huv, hva, hL2, hcI, hid⟩ := exists_continuousOn_and_integrableOn_and_eq hE hν h hL
+  obtain ⟨v, hv, huv, hva, hLsq, hcI, hid⟩ := exists_continuousOn_and_integrableOn_and_eq hE hν h hL
   refine ⟨v, hv, huv, hva, fun s hs t ht ↦ ?_⟩
   have hts : t ∈ Icc a b := ⟨hs.1.trans ht.1, ht.2⟩
   have h1 := hid s hs t hts
-  have hLsq : IntegrableOn (fun t ↦ ‖L t‖ ^ 2) (Ioo a b) :=
-    (memLp_two_iff_integrable_sq_norm hL2.aestronglyMeasurable).1 hL2
   -- The enstrophy is continuous on `[a, b]`.
   have hy : ContinuousOn (fun r ↦ gradientForm volume (v r) (v r) ^ 3) (Icc a b) :=
     ((gradientForm (volume : Measure E)).isBoundedBilinearMap.continuous.comp_continuousOn

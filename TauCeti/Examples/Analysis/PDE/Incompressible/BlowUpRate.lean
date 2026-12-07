@@ -16,16 +16,16 @@ and if `u` blows up at `T*`, then `u_λ` blows up at `T* / λ²`. In dimension t
 `TauCeti.Examples.Analysis.PDE.Incompressible.FujitaKato`). So Leray's lower bound
 `‖∇u(t)‖₂ ≥ c ν^{3/4} (T* - t)^{-1/4}` (`TauCeti.exists_mul_rpow_le_sqrt_gradientForm`) is
 invariant under the scaling exactly when `(T* / λ² - t)^{-1/4} = λ^{1/2} (T* - λ² t)^{-1/4}`, which
-is checked here.
+is checked here (`TauCeti.div_sq_sub_rpow_neg_quarter`).
 -/
 
 public section
 
 namespace TauCeti
 
-/-- **The blow-up rate is scale-invariant.** For `λ > 0` and `λ² t < T`,
+/-- **The time factor of Leray's bound under parabolic scaling.** For `λ > 0` and `λ² t < T`,
 `(T / λ² - t)^{-1/4} = λ^{1/2} (T - λ² t)^{-1/4}`. -/
-theorem sub_rpow_neg_quarter_div_sq {l T t : ℝ} (hl : 0 < l) (h : l ^ 2 * t < T) :
+theorem div_sq_sub_rpow_neg_quarter {l T t : ℝ} (hl : 0 < l) (h : l ^ 2 * t < T) :
     (T / l ^ 2 - t) ^ (-(1 / 4) : ℝ) = l ^ (1 / 2 : ℝ) * (T - l ^ 2 * t) ^ (-(1 / 4) : ℝ) := by
   have hl2 : 0 < l ^ 2 := by positivity
   have hl4 : (l ^ 2) ^ (-(1 / 4) : ℝ) = (l ^ (1 / 2 : ℝ))⁻¹ := by
