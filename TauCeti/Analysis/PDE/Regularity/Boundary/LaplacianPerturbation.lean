@@ -15,7 +15,7 @@ import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
 import TauCeti.Analysis.PDE.EnergyForm.HolderConjugate
 import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.RealEuclidean
+import TauCeti.MeasureTheory.Integral.RieszThorin.RealEuclidean
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.Analysis.Sobolev.FiniteMeasure
