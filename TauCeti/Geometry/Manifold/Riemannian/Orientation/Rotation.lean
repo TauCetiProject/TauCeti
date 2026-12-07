@@ -54,10 +54,7 @@ theorem fromTangentSpace_rotation_complex (x : ℂ) (v : TangentSpace 𝓘(ℝ, 
       Complex.I * NormedSpace.fromTangentSpace x v := by
   let := (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) Complex.orientation
     (by simp)).fact_finrank_tangentSpace x
-  let f : TangentSpace 𝓘(ℝ, ℂ) x ≃ₗᵢ[ℝ] ℂ :=
-    { toLinearEquiv := (NormedSpace.fromTangentSpace x).toLinearEquiv
-      norm_map' := fun z ↦ by rw [norm_tangentSpace_vectorSpace]; rfl }
-  refine Orientation.rightAngleRotation_map_complex _ f ?_ v
+  refine Orientation.rightAngleRotation_map_complex _ (fromTangentSpaceₗᵢ x) ?_ v
   exact Manifold.Orientation.map_orientationAt_model Complex.orientation (by simp) x
 
 end Complex

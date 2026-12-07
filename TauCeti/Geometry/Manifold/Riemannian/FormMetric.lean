@@ -8,12 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.AlternatingForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
-public import Mathlib.Geometry.Manifold.Riemannian.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Wedge
-import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
 # Regularity of the pointwise metric on differential forms
@@ -31,8 +30,6 @@ those fibres.
 ## Main definitions
 
 * `TauCeti.formMetric I M k`: the Gram inner product of `k`-forms as a continuous fibre metric.
-* `TauCeti.fromTangentSpaceₗᵢ x`: the identification of a tangent space of a real inner product
-  space with the space itself, as a linear isometry for the standard Riemannian metric.
 
 ## Main results
 
@@ -137,12 +134,6 @@ theorem IsSmoothForm.exists_bound_norm_of_isCompact
 section ModelSpace
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-
-/-- The canonical identification `NormedSpace.fromTangentSpace` of a tangent space of a real inner
-product space `F` with `F`, as a linear isometry equivalence for the standard Riemannian metric. -/
-@[expose] noncomputable def fromTangentSpaceₗᵢ (x : F) : TangentSpace 𝓘(ℝ, F) x ≃ₗᵢ[ℝ] F where
-  toLinearEquiv := (NormedSpace.fromTangentSpace x).toLinearEquiv
-  norm_map' _ := norm_tangentSpace_vectorSpace.symm
 
 /-- Pulling a continuous alternating map on `F` back along `TauCeti.fromTangentSpaceₗᵢ x` gives the
 same map, read on the tangent space at `x`. -/

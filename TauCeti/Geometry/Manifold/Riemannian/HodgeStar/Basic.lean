@@ -796,8 +796,9 @@ theorem hodgeStar_model_apply (hkl : k + l = n) (φ : RoughForm 𝓘(ℝ, V) V �
   -- the Hodge star is natural under isometries.
   have h := o.formHodgeStar_compContinuousLinearMap (fromTangentSpaceₗᵢ x).symm
     (hkl.trans (Fact.out : finrank ℝ V = n).symm) (hkl.trans hm.out.symm) (φ x)
-  have hmap : _root_.Orientation.map (Fin n) (fromTangentSpaceₗᵢ x).symm.toLinearEquiv o = o :=
-    Equiv.ext_iff.1 (_root_.Orientation.map_refl (R := ℝ) (M := V) (Fin n)) o
+  have hmap : _root_.Orientation.map (Fin n) (fromTangentSpaceₗᵢ x).symm.toLinearEquiv o = o := by
+    rw [fromTangentSpaceₗᵢ_symm_toLinearEquiv]
+    exact Equiv.ext_iff.1 (_root_.Orientation.map_refl (R := ℝ) (M := V) (Fin n)) o
   rw [hmap, compContinuousLinearMap_fromTangentSpaceₗᵢ_symm,
     compContinuousLinearMap_fromTangentSpaceₗᵢ_symm] at h
   rw [hodgeStar_apply, Manifold.Orientation.orientationAt_model]
