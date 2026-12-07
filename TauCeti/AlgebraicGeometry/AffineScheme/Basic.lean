@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
+public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Ideal.Pointwise
+public import Mathlib.RingTheory.Valuation.ValuationRing
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Tower
@@ -71,6 +73,9 @@ be injective. This is the local reason why an affine blowup changes nothing away
 * `AlgebraicGeometry.IsAffineOpen.fromSpec_comp_eq_SpecMap`: on an affine open `U` of `X`, a
   morphism `X ⟶ Spec R` restricted along `Spec Γ(X, U) ⟶ X` is the spectrum of the ring map
   `R → Γ(X, U)` it induces.
+* `AlgebraicGeometry.IsAffineOpen.valuationRing_localization`: on an integral scheme whose stalks
+  over a nonempty affine open `U` are valuation rings, the localizations of `Γ(X, U)` at primes
+  are valuation rings.
 * `AlgebraicGeometry.IsAffineOpen.isOpenImmersion_SpecMap_presheaf_map`: for affine opens
   `V ≤ U`, restriction induces an open immersion `Spec Γ(X, V) ⟶ Spec Γ(X, U)`.
 * `AlgebraicGeometry.IsAffineOpen.SpecMap_presheaf_map_comp_isoSpec_inv` and
@@ -152,6 +157,22 @@ theorem IsAffineOpen.primeIdealOf_fromSpec {X : Scheme.{u}} {U : X.Opens} (hU : 
     (q : PrimeSpectrum Γ(X, U)) (hq : hU.fromSpec q ∈ U) :
     hU.primeIdealOf ⟨hU.fromSpec q, hq⟩ = q :=
   hU.fromSpec.isOpenEmbedding.injective (hU.fromSpec_primeIdealOf ⟨_, hq⟩)
+
+/-- On an integral scheme, if the stalks at the points of a nonempty affine open `U` are valuation
+rings, then the sections over `U` localize at each prime ideal to a valuation ring: the
+localization is the stalk at the corresponding point. -/
+theorem IsAffineOpen.valuationRing_localization {X : Scheme.{u}} [IsIntegral X] {U : X.Opens}
+    (hU : IsAffineOpen U) (hX : ∀ x ∈ U, ValuationRing (X.presheaf.stalk x)) [Nonempty U]
+    (P : Ideal Γ(X, U)) [P.IsPrime] : ValuationRing (Localization.AtPrime P) := by
+  let y : PrimeSpectrum Γ(X, U) := ⟨P, inferInstance⟩
+  have hy : hU.fromSpec y ∈ U := hU.fromSpec_mem y
+  let := TopCat.Presheaf.algebra_section_stalk X.presheaf ⟨_, hy⟩
+  have : IsLocalization.AtPrime (X.presheaf.stalk (hU.fromSpec y)) P :=
+    hU.isLocalization_stalk' y hy
+  have := hX (hU.fromSpec y) hy
+  exact Function.Surjective.valuationRing (IsLocalization.algEquiv P.primeCompl
+    (X.presheaf.stalk (hU.fromSpec y)) (Localization.AtPrime P)).toRingHom
+    (AlgEquiv.surjective _)
 
 /-- The global sections of the inverse of `X ≅ Spec Γ(X, ⊤)`, for an affine scheme `X`. -/
 theorem Scheme.isoSpec_inv_appTop (X : Scheme.{u}) [IsAffine X] :

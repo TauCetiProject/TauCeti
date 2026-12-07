@@ -112,7 +112,7 @@ theorem comap_ker_blowupMap_subschemeι_compl_support_eq_comap (J : X.IdealSheaf
   have : IsLocallyNoetherian I.blowup :=
     LocallyOfFiniteType.isLocallyNoetherian I.blowupToBase
   dsimp only
-  rw [ker_blowupMap_subschemeι_eq_map_comap, comap_map_of_isOpenImmersion]
+  rw [ker_blowupMap_subschemeι_eq_map_comap, comap_map_of_flat_of_mono]
 
 /-- The ideal of the strict transform of a closed subscheme commutes with flat change of
 the base of the blowup. -/

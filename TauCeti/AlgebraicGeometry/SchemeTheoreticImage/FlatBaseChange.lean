@@ -116,6 +116,7 @@ theorem comap_map_of_isPullback_of_flat {X U V Y : Scheme.{u}} (I : X.IdealSheaf
 /-- Along a flat monomorphism `f`, such as an open immersion or the inclusion of a generic fibre,
 the inverse image of the schematic image of `V(I)` is `I` again, with its full scheme structure,
 provided `V(I) ⟶ Y` is quasi-compact. -/
+@[simp]
 theorem comap_map_of_flat_of_mono {X Y : Scheme.{u}} (I : X.IdealSheafData) (f : X ⟶ Y)
     [Flat f] [Mono f] [QuasiCompact (I.subschemeι ≫ f)] : (I.map f).comap f = I := by
   have h : IsPullback (𝟙 X) (𝟙 X) f f := .of_vert_isIso_mono ⟨by simp⟩
