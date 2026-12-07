@@ -244,6 +244,17 @@ theorem youngPolytabloidSeminormalEquiv_smul (a : TypeAHeckeAlgebra K q μ.card)
   rw [youngPolytabloidSeminormalEquiv_apply, Submodule.coe_smul,
     youngPermutationModuleToSeminormal_smul, youngPolytabloidSeminormalEquiv_apply]
 
+/-- The inverse of the equivalence with the seminormal module intertwines the seminormal
+representation with the Hecke action. -/
+theorem youngPolytabloidSeminormalEquiv_symm_seminormalRep (a : TypeAHeckeAlgebra K q μ.card)
+    (w : StandardYoungTableau μ → K) :
+    (youngPolytabloidSeminormalEquiv hn).symm (seminormalRep q μ (fun d hd hdn => hn d hd hdn.le)
+        a w) =
+      a • (youngPolytabloidSeminormalEquiv hn).symm w := by
+  apply (youngPolytabloidSeminormalEquiv hn).injective
+  rw [LinearEquiv.apply_symm_apply, youngPolytabloidSeminormalEquiv_smul,
+    LinearEquiv.apply_symm_apply]
+
 include hn in
 /-- **The dimension of the Hecke Specht module.** Under the split-semisimplicity criterion, the
 polytabloid submodule has dimension the number `f^μ` of standard tableaux of shape `μ`. -/
