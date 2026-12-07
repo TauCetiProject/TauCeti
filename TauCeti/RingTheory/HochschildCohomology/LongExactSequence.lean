@@ -102,15 +102,10 @@ induced by bimodule homomorphisms `f : M₁ →ₗ[R] M₂` and `g : M₂ →ₗ
   ShortComplex.mk (hochschildBimoduleCochainComplexMap (AlgHom.id R A) f hlf hrf)
     (hochschildBimoduleCochainComplexMap (AlgHom.id R A) g hlg hrg) <|
     HomologicalComplex.hom_ext _ _ fun n ↦ by
-      rw [← cancel_mono (hochschildBimoduleCochainComplexXIso R A M₃ n).hom,
-        HomologicalComplex.comp_f, Category.assoc,
-        hochschildBimoduleCochainComplexMap_id_f g hlg hrg n, ← Category.assoc,
-        hochschildBimoduleCochainComplexMap_id_f f hlf hrf n, Category.assoc,
-        HomologicalComplex.zero_f, Limits.zero_comp, ← ModuleCat.ofHom_comp]
-      have h : (g.compMultilinearMapₗ R : ((Fin n → A) →ₘₗ[R] M₂) →ₗ[R] _) ∘ₗ
-          f.compMultilinearMapₗ R = 0 :=
-        LinearMap.ext fun φ ↦ MultilinearMap.ext fun a ↦ LinearMap.congr_fun hfg (φ a)
-      rw [h, ModuleCat.ofHom_zero, Limits.comp_zero]
+      rw [← cancel_mono (hochschildBimoduleCochainComplexXIso R A M₃ n).hom]
+      simp [hochschildBimoduleCochainComplexMap_id_f g hlg hrg n,
+        reassoc_of% hochschildBimoduleCochainComplexMap_id_f f hlf hrf n, ← ModuleCat.ofHom_comp,
+        LinearMap.compMultilinearMapₗ_comp_compMultilinearMapₗ_eq_zero hfg]
 
 variable {f g}
 
@@ -127,8 +122,7 @@ private theorem hochschildBimoduleCochainComplexShortComplex_shortExact_of_surje
     -- postcomposition with `f` and with `g`.
     let T := ModuleCat.shortComplexOfCompEqZero
       (f.compMultilinearMapₗ R : ((Fin n → A) →ₘₗ[R] M₁) →ₗ[R] _) (g.compMultilinearMapₗ R)
-      (LinearMap.ext fun φ ↦ MultilinearMap.ext fun a ↦ LinearMap.congr_fun
-        hfg.linearMap_comp_eq_zero (φ a))
+      (LinearMap.compMultilinearMapₗ_comp_compMultilinearMapₗ_eq_zero hfg.linearMap_comp_eq_zero)
     have hT : T.ShortExact := ModuleCat.shortComplex_shortExact T
       (LinearMap.exact_compMultilinearMap hf hfg) (LinearMap.compMultilinearMap_injective hf)
       (hg n)
@@ -248,21 +242,10 @@ theorem hochschildBimoduleCohomologyδ_naturality (α₁ : M₁ →ₗ[R] N₁)
     { τ₁ := hochschildBimoduleCochainComplexMap (AlgHom.id R A) α₁ hl₁ hr₁
       τ₂ := hochschildBimoduleCochainComplexMap (AlgHom.id R A) α₂ hl₂ hr₂
       τ₃ := hochschildBimoduleCochainComplexMap (AlgHom.id R A) α₃ hl₃ hr₃
-      comm₁₂ := by
-        -- Both composites are the map induced by the common composite `α₂ ∘ f = f' ∘ α₁`.
-        refine (hochschildBimoduleCochainComplexMap_comp _ _ f' α₁ hlf' hrf' hl₁ hr₁
-          (fun a x ↦ by simp [hl₁, hlf']) (fun a x ↦ by simp [hr₁, hrf'])).symm.trans
-          (Eq.trans ?_ (hochschildBimoduleCochainComplexMap_comp _ _ α₂ f hl₂ hr₂ hlf hrf
-            (fun a x ↦ by simp [hl₂, hlf]) (fun a x ↦ by simp [hr₂, hrf])))
-        congr 1
-        exact h₁₂.symm
-      comm₂₃ := by
-        refine (hochschildBimoduleCochainComplexMap_comp _ _ g' α₂ hlg' hrg' hl₂ hr₂
-          (fun a x ↦ by simp [hl₂, hlg']) (fun a x ↦ by simp [hr₂, hrg'])).symm.trans
-          (Eq.trans ?_ (hochschildBimoduleCochainComplexMap_comp _ _ α₃ g hl₃ hr₃ hlg hrg
-            (fun a x ↦ by simp [hl₃, hlg]) (fun a x ↦ by simp [hr₃, hrg])))
-        congr 1
-        exact h₂₃.symm }
+      comm₁₂ := hochschildBimoduleCochainComplexMap_comm _ _ hlf' hrf' hl₁ hr₁ hl₂ hr₂ hlf hrf
+        h₁₂.symm
+      comm₂₃ := hochschildBimoduleCochainComplexMap_comm _ _ hlg' hrg' hl₂ hr₂ hl₃ hr₃ hlg hrg
+        h₂₃.symm }
   rw [hochschildBimoduleCohomologyMap_def (AlgHom.id R A) α₁ hl₁ hr₁ (n + 1),
     hochschildBimoduleCohomologyMap_def (AlgHom.id R A) α₃ hl₃ hr₃ n]
   exact congrArg ModuleCat.Hom.hom

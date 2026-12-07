@@ -56,6 +56,8 @@ degeneracies only through `φ 1 = 1`.
   class of its image.
 * `TauCeti.hochschildChainsMap_id_eq_rTensor`: for a homomorphism of `A`-bimodules, the map of
   `n`-chains is `f ⊗ A^{⊗n}`.
+* `TauCeti.hochschildChainComplexMap_comm`: a commuting square of coefficient maps induces a
+  commuting square of chain maps.
 
 ## References
 
@@ -109,8 +111,7 @@ theorem hochschildChainsMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) (g : 
 /-- With the identity of the algebra, the map of chains is `f ⊗ A^{⊗n}`. -/
 theorem hochschildChainsMap_id_eq_rTensor (f : M →ₗ[k] N) (n : ℕ) :
     hochschildChainsMap (AlgHom.id k A) f n = f.rTensor (⨂[k]^n A) := by
-  rw [hochschildChainsMap, AlgHom.toLinearMap_id, PiTensorProduct.map_id]
-  rfl
+  rw [hochschildChainsMap, AlgHom.toLinearMap_id, PiTensorProduct.map_id, LinearMap.rTensor_def]
 
 /-- The map of chains is additive in the coefficient map. -/
 theorem hochschildChainsMap_add (φ : A →ₐ[k] B) (f g : M →ₗ[k] N) (n : ℕ) :
@@ -291,6 +292,28 @@ theorem hochschildChainComplexMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B)
       hochschildChainComplexMap φ f hlf hrf ≫ hochschildChainComplexMap ψ g hlg hrg :=
   (congrArg _ (hochschildSimplicialMap_comp ψ φ g f hlg hrg hlf hrf hl hr)).trans
     (CategoryTheory.Functor.map_comp _ _ _)
+
+/-- A commuting square `g ∘ f = g' ∘ f'` of coefficient maps, over the same algebra homomorphisms
+`φ` and `ψ`, induces a commuting square of chain maps. -/
+theorem hochschildChainComplexMap_comm {N' : Type u} [AddCommGroup N'] [Module k N'] [Module B N']
+    [Module Bᵐᵒᵖ N'] [IsScalarTower k B N'] [IsScalarTower k Bᵐᵒᵖ N'] [SMulCommClass B Bᵐᵒᵖ N']
+    (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) {g : N →ₗ[k] P} {f : M →ₗ[k] N} {g' : N' →ₗ[k] P}
+    {f' : M →ₗ[k] N'} (hlg : ∀ (b : B) (n : N), g (b • n) = ψ b • g n)
+    (hrg : ∀ (b : B) (n : N), g (op b • n) = op (ψ b) • g n)
+    (hlf : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hrf : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m)
+    (hlg' : ∀ (b : B) (n : N'), g' (b • n) = ψ b • g' n)
+    (hrg' : ∀ (b : B) (n : N'), g' (op b • n) = op (ψ b) • g' n)
+    (hlf' : ∀ (a : A) (m : M), f' (a • m) = φ a • f' m)
+    (hrf' : ∀ (a : A) (m : M), f' (op a • m) = op (φ a) • f' m) (h : g ∘ₗ f = g' ∘ₗ f') :
+    hochschildChainComplexMap φ f hlf hrf ≫ hochschildChainComplexMap ψ g hlg hrg =
+      hochschildChainComplexMap φ f' hlf' hrf' ≫ hochschildChainComplexMap ψ g' hlg' hrg' := by
+  rw [← hochschildChainComplexMap_comp ψ φ g f hlg hrg hlf hrf (fun a m ↦ by simp [hlf, hlg])
+      (fun a m ↦ by simp [hrf, hrg]),
+    ← hochschildChainComplexMap_comp ψ φ g' f' hlg' hrg' hlf' hrf' (fun a m ↦ by simp [hlf', hlg'])
+      (fun a m ↦ by simp [hrf', hrg'])]
+  -- Both composites are the map induced by `g ∘ f = g' ∘ f'`; `congr` closes this with `h`.
+  congr 1
 
 /-- The chain map is additive in the coefficient map. -/
 theorem hochschildChainComplexMap_add (φ : A →ₐ[k] B) (f g : M →ₗ[k] N)

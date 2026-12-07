@@ -66,6 +66,8 @@ Hochschild chains in `TauCeti.RingTheory.HochschildHomology.Functoriality`.
 * `TauCeti.hochschildBimoduleCochainsMap_id_eq_compMultilinearMapₗ`,
   `TauCeti.hochschildBimoduleCochainComplexMap_id_f`: for a homomorphism of `A`-bimodules, the map
   of cochains, and the cochain map in each degree, is postcomposition with it.
+* `TauCeti.hochschildBimoduleCochainComplexMap_comm`: a commuting square of coefficient maps
+  induces a commuting square of cochain maps.
 
 ## References
 
@@ -377,6 +379,30 @@ theorem hochschildBimoduleCochainComplexMap_comp (χ : B →ₐ[R] C) (φ : A �
         hochschildBimoduleCochainComplexMap φ f hlf hrf :=
   (congrArg _ (hochschildBimoduleCosimplicialMap_comp χ φ f g hlf hrf hlg hrg hl hr)).trans
     (CategoryTheory.Functor.map_comp _ _ _)
+
+/-- A commuting square `f ∘ g = f' ∘ g'` of coefficient maps, over the same algebra homomorphisms
+`χ` and `φ`, induces a commuting square of cochain maps. -/
+theorem hochschildBimoduleCochainComplexMap_comm {N' : Type w} [AddCommGroup N'] [Module R N']
+    [Module B N'] [Module Bᵐᵒᵖ N'] [IsScalarTower R B N'] [IsScalarTower R Bᵐᵒᵖ N']
+    [SMulCommClass B Bᵐᵒᵖ N'] (χ : B →ₐ[R] C) (φ : A →ₐ[R] B) {f : N →ₗ[R] M} {g : P →ₗ[R] N}
+    {f' : N' →ₗ[R] M} {g' : P →ₗ[R] N'} (hlf : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hrf : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x)
+    (hlg : ∀ (b : B) (y : P), g (χ b • y) = b • g y)
+    (hrg : ∀ (b : B) (y : P), g (op (χ b) • y) = op b • g y)
+    (hlf' : ∀ (a : A) (x : N'), f' (φ a • x) = a • f' x)
+    (hrf' : ∀ (a : A) (x : N'), f' (op (φ a) • x) = op a • f' x)
+    (hlg' : ∀ (b : B) (y : P), g' (χ b • y) = b • g' y)
+    (hrg' : ∀ (b : B) (y : P), g' (op (χ b) • y) = op b • g' y) (h : f ∘ₗ g = f' ∘ₗ g') :
+    hochschildBimoduleCochainComplexMap χ g hlg hrg ≫
+        hochschildBimoduleCochainComplexMap φ f hlf hrf =
+      hochschildBimoduleCochainComplexMap χ g' hlg' hrg' ≫
+        hochschildBimoduleCochainComplexMap φ f' hlf' hrf' := by
+  rw [← hochschildBimoduleCochainComplexMap_comp χ φ f g hlf hrf hlg hrg
+      (fun a y ↦ by simp [hlf, hlg]) (fun a y ↦ by simp [hrf, hrg]),
+    ← hochschildBimoduleCochainComplexMap_comp χ φ f' g' hlf' hrf' hlg' hrg'
+      (fun a y ↦ by simp [hlf', hlg']) (fun a y ↦ by simp [hrf', hrg'])]
+  -- Both composites are the map induced by `f ∘ g = f' ∘ g'`; `congr` closes this with `h`.
+  congr 1
 
 /-- The cochain map is additive in the coefficient map. -/
 theorem hochschildBimoduleCochainComplexMap_add (φ : A →ₐ[R] B) (f g : N →ₗ[R] M)

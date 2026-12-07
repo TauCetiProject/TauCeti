@@ -229,21 +229,8 @@ theorem hochschildHomologyδ_naturality (α₁ : M₁ →ₗ[k] N₁) (α₂ : M
     { τ₁ := hochschildChainComplexMap (AlgHom.id k A) α₁ hl₁ hr₁
       τ₂ := hochschildChainComplexMap (AlgHom.id k A) α₂ hl₂ hr₂
       τ₃ := hochschildChainComplexMap (AlgHom.id k A) α₃ hl₃ hr₃
-      comm₁₂ := by
-        -- Both composites are the map induced by the common composite `α₂ ∘ f = f' ∘ α₁`.
-        refine (hochschildChainComplexMap_comp _ _ f' α₁ hlf' hrf' hl₁ hr₁
-          (fun a m ↦ by simp [hl₁, hlf']) (fun a m ↦ by simp [hr₁, hrf'])).symm.trans
-          (Eq.trans ?_ (hochschildChainComplexMap_comp _ _ α₂ f hl₂ hr₂ hlf hrf
-            (fun a m ↦ by simp [hl₂, hlf]) (fun a m ↦ by simp [hr₂, hrf])))
-        congr 1
-        exact h₁₂.symm
-      comm₂₃ := by
-        refine (hochschildChainComplexMap_comp _ _ g' α₂ hlg' hrg' hl₂ hr₂
-          (fun a m ↦ by simp [hl₂, hlg']) (fun a m ↦ by simp [hr₂, hrg'])).symm.trans
-          (Eq.trans ?_ (hochschildChainComplexMap_comp _ _ α₃ g hl₃ hr₃ hlg hrg
-            (fun a m ↦ by simp [hl₃, hlg]) (fun a m ↦ by simp [hr₃, hrg])))
-        congr 1
-        exact h₂₃.symm }
+      comm₁₂ := hochschildChainComplexMap_comm _ _ hlf' hrf' hl₁ hr₁ hl₂ hr₂ hlf hrf h₁₂.symm
+      comm₂₃ := hochschildChainComplexMap_comm _ _ hlg' hrg' hl₂ hr₂ hl₃ hr₃ hlg hrg h₂₃.symm }
   rw [hochschildHomologyMap_def (AlgHom.id k A) α₁ hl₁ hr₁ n,
     hochschildHomologyMap_def (AlgHom.id k A) α₃ hl₃ hr₃ (n + 1)]
   exact congrArg ModuleCat.Hom.hom

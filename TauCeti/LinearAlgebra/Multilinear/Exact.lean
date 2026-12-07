@@ -25,6 +25,8 @@ These are the facts making the Hochschild cochains `Aⁿ →ₘₗ[k] M` exact i
 
 ## Main results
 
+* `LinearMap.compMultilinearMapₗ_comp_compMultilinearMapₗ_eq_zero`: postcomposition sends a
+  composite `g ∘ f = 0` to a zero composite.
 * `LinearMap.compMultilinearMap_injective`: postcomposition with an injective linear map is
   injective.
 * `LinearMap.exact_compMultilinearMap`: postcomposition preserves exactness of `0 → N₁ → N₂ → N₃`.
@@ -44,6 +46,11 @@ variable {R ι : Type*} [CommSemiring R] {M : ι → Type*} [∀ i, AddCommMonoi
 theorem compMultilinearMap_injective (hf : Function.Injective f) :
     Function.Injective (f.compMultilinearMap : ((Π i, M i) →ₘₗ[R] N₁) → (Π i, M i) →ₘₗ[R] N₂) :=
   fun _ _ h ↦ MultilinearMap.ext fun m ↦ hf (MultilinearMap.congr_fun h m)
+
+/-- If `g ∘ f = 0`, then postcomposing a multilinear map with `f` and then with `g` gives `0`. -/
+theorem compMultilinearMapₗ_comp_compMultilinearMapₗ_eq_zero (hfg : g ∘ₗ f = 0) :
+    g.compMultilinearMapₗ R ∘ₗ (f.compMultilinearMapₗ R : ((Π i, M i) →ₘₗ[R] N₁) →ₗ[R] _) = 0 :=
+  LinearMap.ext fun φ ↦ MultilinearMap.ext fun m ↦ LinearMap.congr_fun hfg (φ m)
 
 /-- Postcomposition of multilinear maps is left exact: if `0 → N₁ → N₂ → N₃` is exact, then so is
 `0 → ((Π i, M i) →ₘₗ[R] N₁) → ((Π i, M i) →ₘₗ[R] N₂) → ((Π i, M i) →ₘₗ[R] N₃)`. -/
