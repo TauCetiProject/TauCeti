@@ -39,13 +39,13 @@ def solvableRadical (G : Type*) [Group G] : Subgroup G :=
 
 /-- The defining supremum of the solvable radical. -/
 theorem solvableRadical_def :
-    solvableRadical G = sSup {N : Subgroup G | N.Normal ∧ Group.IsSolvable N} := rfl
+    solvableRadical G = sSup {N : Subgroup G | N.Normal ∧ Group.IsSolvable N} := (rfl)
 
 /-- Bound the radical above by bounding every normal solvable subgroup above. -/
 theorem solvableRadical_le_iff {K : Subgroup G} :
     solvableRadical G ≤ K ↔ ∀ N : Subgroup G, N.Normal → Group.IsSolvable N → N ≤ K := by
   rw [solvableRadical_def, sSup_le_iff]
-  simp only [Set.mem_setOf_eq, and_imp]
+  simp only [Set.mem_ofPred_eq, and_imp]
 
 private theorem normal_solvable_supClosed :
     SupClosed {N : Subgroup G | N.Normal ∧ Group.IsSolvable N} := by
@@ -59,9 +59,11 @@ private theorem normal_solvable_supClosed :
 /-- An element lies in the radical exactly when it lies in a normal solvable subgroup. -/
 theorem mem_solvableRadical_iff {x : G} :
     x ∈ solvableRadical G ↔ ∃ N : Subgroup G, N.Normal ∧ Group.IsSolvable N ∧ x ∈ N := by
+  have hnonempty : Set.Nonempty {N : Subgroup G | N.Normal ∧ Group.IsSolvable N} :=
+    ⟨⊥, inferInstance, inferInstance⟩
   rw [solvableRadical_def,
-    mem_sSup_of_directedOn ⟨⊥, inferInstance, inferInstance⟩ normal_solvable_supClosed.directedOn]
-  simp only [Set.mem_setOf_eq, exists_prop, and_assoc]
+    mem_sSup_of_directedOn hnonempty normal_solvable_supClosed.directedOn]
+  simp only [Set.mem_ofPred_eq, exists_prop, and_assoc]
 
 /-- Every normal solvable subgroup lies in the solvable radical. -/
 theorem le_solvableRadical (N : Subgroup G) [N.Normal] [Group.IsSolvable N] :
@@ -114,14 +116,14 @@ instance isSolvable_solvableRadical [Finite (solvableRadical G)] :
   have hle (N : S) : (N : Subgroup G) ≤ solvableRadical G := by
     let := N.property.1
     let := N.property.2
-    exact le_solvableRadical N
+    exact le_solvableRadical (N : Subgroup G)
   have : Finite S := Finite.of_injective
     (fun N : S ↦ (N : Subgroup G).subgroupOf (solvableRadical G)) fun N M h ↦ by
       apply Subtype.ext
       rwa [subgroupOf_inj, inf_of_le_left (hle N), inf_of_le_left (hle M)] at h
   have hbot : (⊥ : Subgroup G).Normal ∧ Group.IsSolvable (⊥ : Subgroup G) :=
     ⟨inferInstance, inferInstance⟩
-  exact (normal_solvable_supClosed.sSup_mem (Set.toFinite S) hbot Subset.rfl).2
+  exact (normal_solvable_supClosed.sSup_mem (Set.toFinite S) hbot fun _ h ↦ h).2
 
 /-- A normal subgroup lies in a solvable radical exactly when it is solvable. -/
 theorem le_solvableRadical_iff [Group.IsSolvable (solvableRadical G)] (N : Subgroup G)
