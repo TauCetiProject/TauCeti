@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Stack.PointSet
 public import TauCeti.AlgebraicGeometry.Stack.TwoFiberProduct
 public import TauCeti.AlgebraicGeometry.Stack.Yoneda
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Diagonal
@@ -30,7 +31,8 @@ morphism representable by algebraic spaces, the last two statements reduce fiber
 faithfulness to the base changes being monomorphisms of sheaves. Fiberwise fully faithful
 morphisms contain the fiberwise equivalences and are stable under composition and base change, and
 precomposition with a fiberwise equivalence does not change whether a morphism is fiberwise fully
-faithful.
+faithful. A fiberwise fully faithful morphism is injective on point sets: two field-valued objects
+whose images become isomorphic over a common field extension are already isomorphic there.
 
 ## Main declarations
 
@@ -46,10 +48,13 @@ faithful.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isFiberwiseFullyFaithful_ofSheafMap_iff`: for
   a morphism `α` of fppf sheaves, `ofSheafMap α` is fiberwise fully faithful exactly when `α` is a
   monomorphism.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsFiberwiseFullyFaithful.pointSetMap_injective`:
+  a fiberwise fully faithful morphism is injective on point sets.
 
 ## References
 
 * [Stacks Project, Lemma 100.8.4, Tag 04ZZ](https://stacks.math.columbia.edu/tag/04ZZ)
+* [Stacks Project, Lemma 100.8.5, Tag 0500](https://stacks.math.columbia.edu/tag/0500)
 -/
 
 public section
@@ -199,6 +204,28 @@ theorem isFiberwiseFullyFaithful_iff_forall_fst (f : Hom X Y) :
   · have : (CategoricalPullback.π₁ ((y x).app (.mk (op T))).toFunctor
         (f.app (.mk (op T))).toFunctor).Faithful := (hπ x).2
     exact CategoricalPullback.map_injective_of_faithful_π₁ (hy x) hg
+
+/-- A fiberwise fully faithful morphism of stacks in groupoids is injective on point sets: if the
+images of two field-valued objects become isomorphic over a common field extension `L`, then so
+do the objects themselves (Stacks, Lemma 100.8.5). -/
+theorem IsFiberwiseFullyFaithful.pointSetMap_injective {f : Hom X Y}
+    (hf : f.IsFiberwiseFullyFaithful) :
+    Function.Injective (SchPseudofunctor.pointSetMap f) := by
+  intro p q hpq
+  induction p using SchPseudofunctor.pointSetInductionOn with | _ x =>
+  induction q using SchPseudofunctor.pointSetInductionOn with | _ y =>
+  rw [SchPseudofunctor.pointSetMap_toPoint, SchPseudofunctor.pointSetMap_toPoint,
+    SchPseudofunctor.FieldValuedObject.toPoint_eq_iff] at hpq
+  obtain ⟨L, _, i, j, ⟨e⟩⟩ := SchPseudofunctor.FieldValuedObject.related_iff.1 hpq
+  have := (hf (Spec (CommRingCat.of L))).1
+  have := (hf (Spec (CommRingCat.of L))).2
+  -- Pulling back commutes with `f` up to isomorphism, so `e` compares the images of the two
+  -- pulled-back objects, and the fully faithful component of `f` over `Spec L` lifts it.
+  refine SchPseudofunctor.FieldValuedObject.toPoint_eq_iff.2 <|
+    SchPseudofunctor.FieldValuedObject.related_iff.2 ⟨L, inferInstance, i, j,
+      ⟨(f.app (.mk (op (Spec (CommRingCat.of L))))).toFunctor.preimageIso ?_⟩⟩
+  exact f.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x.obj ≪≫ e ≪≫
+    (f.naturalityObjIso (Spec.map (CommRingCat.ofHom j)).op.toLoc y.obj).symm
 
 end Hom
 
