@@ -144,8 +144,8 @@ private theorem centerNormSq_eq (a : ℤ) (z : UpperHalfPlane) :
 private theorem centerNormSq_halfTurn_lt_one (a : ℤ) (z : UpperHalfPlane)
     (hz : 1 < centerNormSq a z) : centerNormSq a (halfTurn a • z) < 1 := by
   rw [centerNormSq, coe_halfTurn_smul]
-  simpa only [centerNormSq, sub_sub_cancel_left, one_div, Complex.normSq_neg, Complex.normSq_inv] using
-    inv_lt_one_of_one_lt₀ hz
+  simpa only [centerNormSq, sub_sub_cancel_left, one_div, Complex.normSq_neg,
+    Complex.normSq_inv] using inv_lt_one_of_one_lt₀ hz
 
 private theorem one_lt_centerNormSq_of_one_lt_im (a : ℤ) {z : UpperHalfPlane} (hz : 1 < z.im) :
     1 < centerNormSq a z := by
