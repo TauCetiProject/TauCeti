@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import Mathlib.CategoryTheory.Bicategory.EqToHom
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # The universal extension of the walking adjunction
@@ -123,11 +124,7 @@ theorem eval_rel (E : WalkingAdjunction ⥤ B) (A : E.map f ⊣ E.map g)
   case exchange => rw [whisker_exchange_assoc]
   case left_triangle =>
     have h := A.left_triangle
-    have hz : leftZigzag A.unit A.counit = A.unit ▷ E.map f ≫
-        (α_ (E.map f) (E.map g) (E.map f)).hom ≫ E.map f ◁ A.counit := by
-      dsimp only [leftZigzag]
-      bicategory
-    rw [hz] at h
+    rw [leftZigzag_eq] at h
     simp only [Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
       Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv] at h
     rw [← cancel_epi (eqToHom (Strict.id_comp (E.map f))),
@@ -136,11 +133,7 @@ theorem eval_rel (E : WalkingAdjunction ⥤ B) (A : E.map f ⊣ E.map g)
       Category.id_comp, Category.comp_id] using h
   case right_triangle =>
     have h := A.right_triangle
-    have hz : rightZigzag A.unit A.counit = E.map g ◁ A.unit ≫
-        (α_ (E.map g) (E.map f) (E.map g)).inv ≫ A.counit ▷ E.map g := by
-      dsimp only [rightZigzag]
-      bicategory
-    rw [hz] at h
+    rw [rightZigzag_eq] at h
     simp only [Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
       Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv] at h
     rw [← cancel_epi (eqToHom (Strict.comp_id (E.map g))),
