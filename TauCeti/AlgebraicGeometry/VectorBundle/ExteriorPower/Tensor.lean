@@ -20,8 +20,9 @@ determined by its values on the sections `(v₁ ∧ ⋯ ∧ vₐ) ⊗ (w₁ ∧ 
 `X`, and likewise for three tensor factors. Over an affine open `U`, the sections of `⋀ᵃ A ⊗ ⋀ᵇ B`
 are the image of `⋀ᵃ Γ(A, U) ⊗ ⋀ᵇ Γ(B, U)`, because the sections functor is compatible with
 exterior powers (`Scheme.Modules.bijective_exteriorPowerSections`) and tensor products
-(`Scheme.Modules.bijective_μ_sectionsFunctor`) of quasi-coherent modules. This reduces both
-statements to the module-level `ModuleCat.exteriorPower.tensor_hom_ext`.
+(`Scheme.Modules.bijective_μ_sectionsFunctor`) of quasi-coherent modules. This reduces the
+two-factor statement to the module-level `ModuleCat.exteriorPower.tensor_hom_ext`, and the
+three-factor one to `TensorProduct.ext` together with `exteriorPower.linearMap_ext`.
 
 ## Main declarations
 
