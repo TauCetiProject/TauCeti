@@ -21,6 +21,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Topology.LocallyConstant.Preconnected
@@ -985,9 +986,7 @@ theorem lt_of_tendsto_atTop_of_hasDerivAt_neg (hfc : ContinuousOn f (Ici x))
 satisfies `f a < f x`. -/
 theorem lt_of_hasDerivAt_pos (hax : a < x) (hfc : ContinuousOn f (Icc a x))
     (hf : ∀ y ∈ Ioo a x, HasDerivAt f (f' y) y) (hf' : ∀ y ∈ Ioo a x, 0 < f' y) : f a < f x :=
-  strictMonoOn_of_hasDerivWithinAt_pos (convex_Icc a x) hfc
-    (fun y hy => (hf y (by simpa using hy)).hasDerivWithinAt)
-    (fun y hy => hf' y (by simpa using hy)) ⟨le_rfl, hax.le⟩ ⟨hax.le, le_rfl⟩ hax
+  strictMonoOn_Icc_of_hasDerivAt_pos hfc hf hf' (left_mem_Icc.2 hax.le) (right_mem_Icc.2 hax.le) hax
 
 /-- A real function continuous on `[a, x]`, `a < x`, with a negative derivative on `(a, x)`
 satisfies `f x < f a`. -/

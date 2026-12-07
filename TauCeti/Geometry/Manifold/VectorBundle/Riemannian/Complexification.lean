@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 public import TauCeti.LinearAlgebra.BilinearForm.Complexification
+public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 
 /-!
@@ -66,6 +67,10 @@ with `L²` methods.
 * `Bundle.ContMDiffRiemannianMetric.complexificationInnerProductSpace_inner_tmul_tmul`,
   `complexificationInnerProductSpace_inner_eq_sesqComplexification`: it is the sesquilinear
   complexification of `g`.
+* `Bundle.ContMDiffRiemannianMetric.re_inner_complexificationInnerProductSpace`: the real part of
+  the Hermitian metric is the complexified metric.
+* `Bundle.ContMDiffRiemannianMetric.continuousFiberNorm_complexification`: the norm of the
+  complexified metric is continuous on the total space.
 * `Bundle.ContMDiffRiemannianMetric.complexificationNormedAddCommGroup_norm_sq`:
   `‖s + i t‖² = g(s, s) + g(t, t)`.
 
@@ -306,6 +311,27 @@ theorem complexificationInnerProductSpace_inner_eq_sesqComplexification
       rw [complexificationInnerProductSpace_inner_tmul_tmul,
         LinearMap.BilinForm.sesqComplexification_tmul_tmul,
         ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
+
+/-- The real part of the Hermitian metric of the complexification is the complexified metric,
+`Re ⟪v, w⟫ = g_ℂ(v, w)`. -/
+@[simp]
+theorem re_inner_complexificationInnerProductSpace (g : ContMDiffRiemannianMetric IB n F E)
+    (x : B) (v w : ℂ ⊗[ℝ] E x) :
+    letI := g.complexificationNormedAddCommGroup x
+    letI := g.complexificationInnerProductSpace x
+    (Inner.inner ℂ v w).re = g.complexification.inner x v w := by
+  rw [complexificationInnerProductSpace_inner_eq_complexification]
+  simp
+
+/-- The norm of the complexified metric is continuous on the total space of the
+complexification. -/
+theorem continuousFiberNorm_complexification (g : ContMDiffRiemannianMetric IB n F E) :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    ContinuousFiberNorm (Complexification F) (fun x ↦ ℂ ⊗[ℝ] E x) := by
+  let := fun x ↦ g.complexificationNormedAddCommGroup x
+  let := fun x ↦ g.complexificationRealInnerProductSpace x
+  have := g.isContMDiffRiemannianBundle_complexification.toIsContinuousRiemannianBundle
+  infer_instance
 
 /-- The norm of the complexified metric is `‖s + i t‖² = g(s, s) + g(t, t)`. -/
 theorem complexificationNormedAddCommGroup_norm_sq (g : ContMDiffRiemannianMetric IB n F E)
