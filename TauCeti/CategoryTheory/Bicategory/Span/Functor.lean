@@ -346,10 +346,10 @@ lemma map_unitCell (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F) (hᵣ : 
     {X Y : SpanBicat C Wₗ Wᵣ} (f : X.of ⟶ Y.of) :
     FramedHom.vcomp
         ((FramedHom.unitCell (Wₗ := Wₗ) (Wᵣ := Wᵣ) f).map F hₗ hᵣ)
-        (SpanBicat.toFramedHom (SpanBicat.mapIdIso F hₗ hᵣ Y).hom)
+        ((FramedHom.globularEquiv _ _).symm (SpanBicat.mapIdIso F hₗ hᵣ Y).hom)
         (Category.comp_id _) (Category.comp_id _) =
       FramedHom.vcomp
-        (SpanBicat.toFramedHom (SpanBicat.mapIdIso F hₗ hᵣ X).hom)
+        ((FramedHom.globularEquiv _ _).symm (SpanBicat.mapIdIso F hₗ hᵣ X).hom)
         (FramedHom.unitCell (Wₗ := Wₗ') (Wᵣ := Wᵣ') (F.map f))
         (Category.id_comp _) (Category.id_comp _) := by
   ext; simp
@@ -363,20 +363,18 @@ lemma map_hcomp_vcomp_mapComp (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage 
     (φ₁ : FramedHom S₁ S₁' f g) (φ₂ : FramedHom S₂ S₂' g h) :
     FramedHom.vcomp
         ((FramedHom.hcomp φ₁ φ₂).map F hₗ hᵣ)
-        (SpanBicat.toFramedHom (SpanBicat.mapComp F hₗ hᵣ S₁' S₂'))
+        ((FramedHom.globularEquiv _ _).symm (SpanBicat.mapComp F hₗ hᵣ S₁' S₂'))
         (Category.comp_id _) (Category.comp_id _) =
       FramedHom.vcomp
-        (SpanBicat.toFramedHom (SpanBicat.mapComp F hₗ hᵣ S₁ S₂))
+        ((FramedHom.globularEquiv _ _).symm (SpanBicat.mapComp F hₗ hᵣ S₁ S₂))
         (FramedHom.hcomp (φ₁.map F hₗ hᵣ) (φ₂.map F hₗ hᵣ))
         (Category.id_comp _) (Category.id_comp _) := by
   apply FramedHom.ext
   apply SpanBicat.comp_hom_ext_apex
-  · simp only [vcomp_hom, map_hom, SpanBicat.toFramedHom_eq_globularEquiv_symm,
-    FramedHom.globularEquiv_symm_apply_hom, Category.assoc,
+  · simp only [vcomp_hom, map_hom, FramedHom.globularEquiv_symm_apply_hom, Category.assoc,
       SpanBicat.mapComp_hom_πₗ, SpanBicat.mapComp_hom_πₗ_assoc, FramedHom.hcomp_hom_πₗ]
     rw [← F.map_comp, hcomp_hom_πₗ, F.map_comp]
-  · simp only [vcomp_hom, map_hom, SpanBicat.toFramedHom_eq_globularEquiv_symm,
-    FramedHom.globularEquiv_symm_apply_hom, Category.assoc,
+  · simp only [vcomp_hom, map_hom, FramedHom.globularEquiv_symm_apply_hom, Category.assoc,
       SpanBicat.mapComp_hom_πᵣ, SpanBicat.mapComp_hom_πᵣ_assoc, FramedHom.hcomp_hom_πᵣ]
     rw [← F.map_comp, hcomp_hom_πᵣ, F.map_comp]
 
@@ -428,10 +426,10 @@ lemma ofNatTrans_mapIdIso {F G : C ⥤ D} (α : F ⟶ G)
     (X : SpanBicat C Wₗ Wᵣ) :
     FramedHom.vcomp
         (ofNatTrans α hFₗ hFᵣ hGₗ hGᵣ (𝟙 X))
-        (SpanBicat.toFramedHom (SpanBicat.mapIdIso G hGₗ hGᵣ X).hom)
+        ((FramedHom.globularEquiv _ _).symm (SpanBicat.mapIdIso G hGₗ hGᵣ X).hom)
         (Category.comp_id _) (Category.comp_id _) =
       FramedHom.vcomp
-        (SpanBicat.toFramedHom (SpanBicat.mapIdIso F hFₗ hFᵣ X).hom)
+        ((FramedHom.globularEquiv _ _).symm (SpanBicat.mapIdIso F hFₗ hFᵣ X).hom)
         (FramedHom.unitCell (Wₗ := Wₗ') (Wᵣ := Wᵣ') (α.app X.of))
         (Category.id_comp _) (Category.id_comp _) := by
   ext; simp
@@ -443,10 +441,10 @@ lemma ofNatTrans_mapComp {F G : C ⥤ D} (α : F ⟶ G)
     {X Y Z : SpanBicat C Wₗ Wᵣ} (S₁ : X ⟶ Y) (S₂ : Y ⟶ Z) :
     FramedHom.vcomp
         (ofNatTrans α hFₗ hFᵣ hGₗ hGᵣ (S₁ ≫ S₂))
-        (SpanBicat.toFramedHom (SpanBicat.mapComp G hGₗ hGᵣ S₁ S₂))
+        ((FramedHom.globularEquiv _ _).symm (SpanBicat.mapComp G hGₗ hGᵣ S₁ S₂))
         (Category.comp_id _) (Category.comp_id _) =
       FramedHom.vcomp
-        (SpanBicat.toFramedHom (SpanBicat.mapComp F hFₗ hFᵣ S₁ S₂))
+        ((FramedHom.globularEquiv _ _).symm (SpanBicat.mapComp F hFₗ hFᵣ S₁ S₂))
         (FramedHom.hcomp (ofNatTrans α hFₗ hFᵣ hGₗ hGᵣ S₁)
           (ofNatTrans α hFₗ hFᵣ hGₗ hGᵣ S₂))
         (Category.id_comp _) (Category.id_comp _) := by

@@ -33,9 +33,6 @@ morphisms, interchange, all-cell coherence naturality, and leg-postcomposition e
   `CategoryTheory.Span.FramedHom.postcompEquiv`: extension of a span by postcomposing its legs
   and its opcartesian universal property.
 
-* `TauCeti.Span.boolSpanEndEquiv`, `TauCeti.Span.uniqueEndProdSpan`: concrete `Type u`
-  non-flatness and rigidity examples.
-
 ## References
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of
@@ -288,35 +285,20 @@ lemma interchange {a b c a' b' c' a'' b'' c'' : C}
 
 open CategoryTheory.Bicategory
 
-/-- Lift a 2-morphism in `SpanBicat` to a globular `FramedHom`. -/
-def _root_.CategoryTheory.Span.SpanBicat.toFramedHom
-    {X Y : SpanBicat C Wₗ Wᵣ} {S₁ S₂ : X ⟶ Y} (φ : S₁ ⟶ S₂) :
-    FramedHom S₁ S₂ (𝟙 X.of) (𝟙 Y.of) where
-  hom := φ.hom
-
-@[simp]
-lemma _root_.CategoryTheory.Span.SpanBicat.toFramedHom_eq_globularEquiv_symm
-    {X Y : SpanBicat C Wₗ Wᵣ} {S₁ S₂ : X ⟶ Y} (φ : S₁ ⟶ S₂) :
-    SpanBicat.toFramedHom φ = (globularEquiv S₁ S₂).symm φ :=
-  (rfl)
-
 /-- Naturality of the left unitor of `SpanBicat` against an arbitrary framed span morphism. -/
 lemma leftUnitor_naturality {a b c d : C}
     {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ c d} {f : a ⟶ c} {g : b ⟶ d}
     (α : FramedHom S₁ S₂ f g) :
     vcomp (hcomp (unitCell (Wₗ := Wₗ) (Wᵣ := Wᵣ) f) α)
-        (SpanBicat.toFramedHom (X := ⟨c⟩) (Y := ⟨d⟩)
-          (S₁ := (𝟙 (⟨c⟩ : SpanBicat C Wₗ Wᵣ)) ≫ S₂) (S₂ := S₂)
+        ((FramedHom.globularEquiv _ _).symm
           (@Bicategory.leftUnitor (SpanBicat C Wₗ Wᵣ) _ ⟨c⟩ ⟨d⟩ S₂).hom)
         (Category.comp_id f) (Category.comp_id g) =
       vcomp
-        (SpanBicat.toFramedHom (X := ⟨a⟩) (Y := ⟨b⟩)
-          (S₁ := (𝟙 (⟨a⟩ : SpanBicat C Wₗ Wᵣ)) ≫ S₁) (S₂ := S₁)
+        ((FramedHom.globularEquiv _ _).symm
           (@Bicategory.leftUnitor (SpanBicat C Wₗ Wᵣ) _ ⟨a⟩ ⟨b⟩ S₁).hom)
         α (Category.id_comp f) (Category.id_comp g) := by
   apply FramedHom.ext
-  simp only [vcomp_hom, SpanBicat.toFramedHom_eq_globularEquiv_symm,
-    FramedHom.globularEquiv_symm_apply_hom, SpanBicat.leftUnitor_hom_hom]
+  simp only [vcomp_hom, FramedHom.globularEquiv_symm_apply_hom, SpanBicat.leftUnitor_hom_hom]
   exact hcomp_hom_πᵣ (unitCell (Wₗ := Wₗ) (Wᵣ := Wᵣ) f) α
 
 /-- Naturality of the right unitor of `SpanBicat` against an arbitrary framed span morphism. -/
@@ -324,18 +306,15 @@ lemma rightUnitor_naturality {a b c d : C}
     {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ c d} {f : a ⟶ c} {g : b ⟶ d}
     (α : FramedHom S₁ S₂ f g) :
     vcomp (hcomp α (unitCell (Wₗ := Wₗ) (Wᵣ := Wᵣ) g))
-        (SpanBicat.toFramedHom (X := ⟨c⟩) (Y := ⟨d⟩)
-          (S₁ := S₂ ≫ (𝟙 (⟨d⟩ : SpanBicat C Wₗ Wᵣ))) (S₂ := S₂)
+        ((FramedHom.globularEquiv _ _).symm
           (@Bicategory.rightUnitor (SpanBicat C Wₗ Wᵣ) _ ⟨c⟩ ⟨d⟩ S₂).hom)
         (Category.comp_id f) (Category.comp_id g) =
       vcomp
-        (SpanBicat.toFramedHom (X := ⟨a⟩) (Y := ⟨b⟩)
-          (S₁ := S₁ ≫ (𝟙 (⟨b⟩ : SpanBicat C Wₗ Wᵣ))) (S₂ := S₁)
+        ((FramedHom.globularEquiv _ _).symm
           (@Bicategory.rightUnitor (SpanBicat C Wₗ Wᵣ) _ ⟨a⟩ ⟨b⟩ S₁).hom)
         α (Category.id_comp f) (Category.id_comp g) := by
   apply FramedHom.ext
-  simp only [vcomp_hom, SpanBicat.toFramedHom_eq_globularEquiv_symm,
-    FramedHom.globularEquiv_symm_apply_hom, SpanBicat.rightUnitor_hom_hom]
+  simp only [vcomp_hom, FramedHom.globularEquiv_symm_apply_hom, SpanBicat.rightUnitor_hom_hom]
   exact hcomp_hom_πₗ α (unitCell (Wₗ := Wₗ) (Wᵣ := Wᵣ) g)
 
 /-- Naturality of the associator of `SpanBicat` against arbitrary framed span morphisms. -/
@@ -345,17 +324,11 @@ lemma associator_naturality {a b c d a' b' c' d' : C}
     {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'} {k : d ⟶ d'}
     (α : FramedHom S₁ T₁ f g) (β : FramedHom S₂ T₂ g h) (γ : FramedHom S₃ T₃ h k) :
     vcomp (hcomp (hcomp α β) γ)
-        (SpanBicat.toFramedHom (X := ⟨a'⟩) (Y := ⟨d'⟩)
-          (S₁ := ((T₁ : (⟨a'⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨b'⟩) ≫ T₂) ≫ T₃)
-          (S₂ := (T₁ : (⟨a'⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨b'⟩) ≫
-            ((T₂ : (⟨b'⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨c'⟩) ≫ T₃))
+        ((FramedHom.globularEquiv _ _).symm
           (@Bicategory.associator (SpanBicat C Wₗ Wᵣ) _ ⟨a'⟩ ⟨b'⟩ ⟨c'⟩ ⟨d'⟩ T₁ T₂ T₃).hom)
         (Category.comp_id f) (Category.comp_id k) =
       vcomp
-        (SpanBicat.toFramedHom (X := ⟨a⟩) (Y := ⟨d⟩)
-          (S₁ := ((S₁ : (⟨a⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨b⟩) ≫ S₂) ≫ S₃)
-          (S₂ := (S₁ : (⟨a⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨b⟩) ≫
-            ((S₂ : (⟨b⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨c⟩) ≫ S₃))
+        ((FramedHom.globularEquiv _ _).symm
           (@Bicategory.associator (SpanBicat C Wₗ Wᵣ) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ S₁ S₂ S₃).hom)
         (hcomp α (hcomp β γ)) (Category.id_comp f) (Category.id_comp k) := by
   -- The hcomp projections use Span.comp, whereas the associator uses bicategory composition.
@@ -363,8 +336,7 @@ lemma associator_naturality {a b c d a' b' c' d' : C}
   apply FramedHom.ext
   apply SpanBicat.comp_hom_ext_apex (X := ⟨a'⟩) (Y := ⟨b'⟩) (Z := ⟨d'⟩)
     (S₁ := T₁) (S₂ := (T₂ : (⟨b'⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨c'⟩) ≫ T₃)
-  · simp only [vcomp_hom, SpanBicat.toFramedHom_eq_globularEquiv_symm,
-    FramedHom.globularEquiv_symm_apply_hom, Category.assoc]
+  · simp only [vcomp_hom, FramedHom.globularEquiv_symm_apply_hom, Category.assoc]
     rw [SpanBicat.associator_hom_hom_πₗ]
     have hL := hcomp_hom_πₗ (S₁ := S₁.comp S₂) (S₂ := S₃) (T₁ := T₁.comp T₂) (T₂ := T₃)
       (hcomp α β) γ
@@ -376,8 +348,7 @@ lemma associator_naturality {a b c d a' b' c' d' : C}
     rw [← Category.assoc, hL, Category.assoc, hcomp_hom_πₗ α β, ← Category.assoc, ← aS,
       Category.assoc, hR]
   · apply SpanBicat.comp_hom_ext_apex (X := ⟨b'⟩) (Y := ⟨c'⟩) (Z := ⟨d'⟩) (S₁ := T₂) (S₂ := T₃)
-    · simp only [vcomp_hom, SpanBicat.toFramedHom_eq_globularEquiv_symm,
-    FramedHom.globularEquiv_symm_apply_hom, Category.assoc]
+    · simp only [vcomp_hom, FramedHom.globularEquiv_symm_apply_hom, Category.assoc]
       rw [SpanBicat.associator_hom_hom_πᵣ_πₗ]
       have hL := hcomp_hom_πₗ (S₁ := S₁.comp S₂) (S₂ := S₃) (T₁ := T₁.comp T₂) (T₂ := T₃)
         (hcomp α β) γ
@@ -388,8 +359,7 @@ lemma associator_naturality {a b c d a' b' c' d' : C}
       dsimp only [CategoryStruct.comp] at hL hR aS ⊢
       rw [← Category.assoc, hL, Category.assoc, hcomp_hom_πᵣ α β, ← Category.assoc, ← aS,
         Category.assoc, reassoc_of% hR, hcomp_hom_πₗ β γ, Category.assoc]
-    · simp only [vcomp_hom, SpanBicat.toFramedHom_eq_globularEquiv_symm,
-    FramedHom.globularEquiv_symm_apply_hom, Category.assoc]
+    · simp only [vcomp_hom, FramedHom.globularEquiv_symm_apply_hom, Category.assoc]
       rw [SpanBicat.associator_hom_hom_πᵣ_πᵣ]
       have hL := hcomp_hom_πᵣ (S₁ := S₁.comp S₂) (S₂ := S₃) (T₁ := T₁.comp T₂) (T₂ := T₃)
         (hcomp α β) γ
@@ -449,73 +419,3 @@ end FramedHom
 end Postcomp
 
 end CategoryTheory.Span
-
-namespace TauCeti.Span
-
-open CategoryTheory
-
-section Examples
-
-/-- The span `PUnit ← ULift Bool → PUnit` in `Type u`. -/
-@[expose, implicit_reducible]
-def boolSpan : Span (⊤ : MorphismProperty (Type u)) ⊤ PUnit.{u + 1} PUnit.{u + 1} where
-  apex := ULift.{u} Bool
-  l := ↾fun _ ↦ PUnit.unit
-  r := ↾fun _ ↦ PUnit.unit
-  wl := trivial
-  wr := trivial
-
-/-- Globular endomorphisms of `boolSpan` in `Type u` are in bijection with `Bool → Bool`. -/
-@[expose, simps!]
-def boolSpanEndEquiv : (boolSpan.{u} ⟶ boolSpan.{u}) ≃ (Bool → Bool) where
-  toFun φ b := (φ.hom ⟨b⟩).down
-  invFun f := { hom := ↾fun x ↦ ⟨f x.down⟩ }
-  left_inv φ := by ext ⟨b⟩; rfl
-  right_inv f := rfl
-
-lemma not_subsingleton_boolSpan_end : ¬ Subsingleton (boolSpan.{u} ⟶ boolSpan.{u}) := by
-  intro h
-  have h1 : (boolSpanEndEquiv.{u}.symm (fun _ ↦ true)) =
-      (boolSpanEndEquiv.{u}.symm (fun _ ↦ false)) := Subsingleton.elim _ _
-  have h2 := congrFun (congrArg boolSpanEndEquiv.{u} h1) true
-  simp at h2
-
-/-- The category of spans from `PUnit` to `PUnit` in `Type u` is not thin. -/
-theorem not_isThin_span_type :
-    ¬ Quiver.IsThin (Span (⊤ : MorphismProperty (Type u)) ⊤ PUnit.{u + 1} PUnit.{u + 1}) :=
-  fun _ ↦ not_subsingleton_boolSpan_end.{u} inferInstance
-
-/-- The product span `X ← X × Y → Y` in `Type u`. -/
-@[expose, implicit_reducible]
-def prodSpan (X Y : Type u) : Span (⊤ : MorphismProperty (Type u)) ⊤ X Y where
-  apex := X × Y
-  l := ↾_root_.Prod.fst
-  r := ↾_root_.Prod.snd
-  wl := trivial
-  wr := trivial
-
-/-- Any span `X ← S → Y` in `Type u` has at most one morphism to `prodSpan X Y`. -/
-lemma subsingleton_hom_prodSpan {X Y : Type u}
-    (S : Span (⊤ : MorphismProperty (Type u)) ⊤ X Y) :
-    Subsingleton (S ⟶ prodSpan X Y) := by
-  refine ⟨fun φ ψ ↦ ?_⟩
-  ext s
-  have hl : (φ.hom s).1 = (ψ.hom s).1 := by
-    have h1 := congrArg (fun k : S.apex ⟶ X ↦ k s) φ.hom_l
-    have h2 := congrArg (fun k : S.apex ⟶ X ↦ k s) ψ.hom_l
-    simpa [prodSpan] using h1.trans h2.symm
-  have hr : (φ.hom s).2 = (ψ.hom s).2 := by
-    have h1 := congrArg (fun k : S.apex ⟶ Y ↦ k s) φ.hom_r
-    have h2 := congrArg (fun k : S.apex ⟶ Y ↦ k s) ψ.hom_r
-    simpa [prodSpan] using h1.trans h2.symm
-  exact Prod.ext hl hr
-
-/-- The product span `X ← X × Y → Y` has a unique globular endomorphism (the identity). -/
-@[instance_reducible]
-noncomputable def uniqueEndProdSpan (X Y : Type u) :
-    Unique (prodSpan X Y ⟶ prodSpan X Y) :=
-  @Unique.mk _ ⟨𝟙 (prodSpan X Y)⟩ (fun φ ↦ (subsingleton_hom_prodSpan (prodSpan X Y)).elim φ _)
-
-end Examples
-
-end TauCeti.Span

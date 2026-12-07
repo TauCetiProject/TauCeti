@@ -157,21 +157,17 @@ after applying the unitors. -/
 lemma ofHomUnit_hcomp_ofHomCounit {a b : C} (f : a ⟶ b) (hf : Wᵣ f := by trivial) :
     vcomp
         (vcomp
-          (SpanBicat.toFramedHom (X := ⟨a⟩) (Y := ⟨b⟩)
-            (S₁ := ofHom (Wₗ := Wₗ) f hf)
-            (S₂ := (𝟙 (⟨a⟩ : SpanBicat C Wₗ Wᵣ)) ≫ ofHom (Wₗ := Wₗ) f hf)
+          ((FramedHom.globularEquiv _ _).symm
             (@Bicategory.leftUnitor (SpanBicat C Wₗ Wᵣ) _ ⟨a⟩ ⟨b⟩ (ofHom (Wₗ := Wₗ) f hf)).inv)
           (hcomp (ofHomUnit (Wₗ := Wₗ) f hf) (ofHomCounit f hf))
           (Category.id_comp _) (Category.id_comp _))
-        (SpanBicat.toFramedHom (X := ⟨a⟩) (Y := ⟨b⟩)
-          (S₁ := ofHom (Wₗ := Wₗ) f hf ≫ (𝟙 (⟨b⟩ : SpanBicat C Wₗ Wᵣ)))
-          (S₂ := ofHom (Wₗ := Wₗ) f hf)
+        ((FramedHom.globularEquiv _ _).symm
           (@Bicategory.rightUnitor (SpanBicat C Wₗ Wᵣ) _ ⟨a⟩ ⟨b⟩ (ofHom (Wₗ := Wₗ) f hf)).hom)
         (Category.id_comp _) (Category.id_comp _) =
       id (ofHom f hf) := by
   ext
-  simp only [vcomp_hom, SpanBicat.toFramedHom_eq_globularEquiv_symm,
-    FramedHom.globularEquiv_symm_apply_hom, SpanBicat.rightUnitor_hom_hom, Category.assoc]
+  simp only [vcomp_hom, FramedHom.globularEquiv_symm_apply_hom, SpanBicat.rightUnitor_hom_hom,
+    Category.assoc]
   have h1 : (hcomp (ofHomUnit (Wₗ := Wₗ) f hf) (ofHomCounit f hf)).hom ≫
         SpanBicat.πₗ (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨b⟩)
           (ofHom (Wₗ := Wₗ) f hf) (𝟙 (⟨b⟩ : SpanBicat C Wₗ Wᵣ)) =
@@ -187,23 +183,19 @@ after applying the unitors. -/
 lemma ofHomRevCounit_hcomp_ofHomRevUnit {a b : C} (f : a ⟶ b) (hf : Wₗ f := by trivial) :
     vcomp
         (vcomp
-          (SpanBicat.toFramedHom (X := ⟨b⟩) (Y := ⟨a⟩)
-            (S₁ := ofHomRev (Wᵣ := Wᵣ) f hf)
-            (S₂ := ofHomRev (Wᵣ := Wᵣ) f hf ≫ (𝟙 (⟨a⟩ : SpanBicat C Wₗ Wᵣ)))
+          ((FramedHom.globularEquiv _ _).symm
             (@Bicategory.rightUnitor (SpanBicat C Wₗ Wᵣ) _ ⟨b⟩ ⟨a⟩
               (ofHomRev (Wᵣ := Wᵣ) f hf)).inv)
           (hcomp (ofHomRevCounit (Wᵣ := Wᵣ) f hf) (ofHomRevUnit f hf))
           (Category.id_comp _) (Category.id_comp _))
-        (SpanBicat.toFramedHom (X := ⟨b⟩) (Y := ⟨a⟩)
-          (S₁ := (𝟙 (⟨b⟩ : SpanBicat C Wₗ Wᵣ)) ≫ ofHomRev (Wᵣ := Wᵣ) f hf)
-          (S₂ := ofHomRev (Wᵣ := Wᵣ) f hf)
+        ((FramedHom.globularEquiv _ _).symm
           (@Bicategory.leftUnitor (SpanBicat C Wₗ Wᵣ) _ ⟨b⟩ ⟨a⟩
             (ofHomRev (Wᵣ := Wᵣ) f hf)).hom)
         (Category.id_comp _) (Category.id_comp _) =
       id (ofHomRev f hf) := by
   ext
-  simp only [vcomp_hom, SpanBicat.toFramedHom_eq_globularEquiv_symm,
-    FramedHom.globularEquiv_symm_apply_hom, SpanBicat.leftUnitor_hom_hom, Category.assoc]
+  simp only [vcomp_hom, FramedHom.globularEquiv_symm_apply_hom, SpanBicat.leftUnitor_hom_hom,
+    Category.assoc]
   have h1 : (hcomp (ofHomRevCounit (Wᵣ := Wᵣ) f hf) (ofHomRevUnit f hf)).hom ≫
         SpanBicat.πᵣ (X := ⟨b⟩) (Y := ⟨b⟩) (Z := ⟨a⟩)
           (𝟙 (⟨b⟩ : SpanBicat C Wₗ Wᵣ)) (ofHomRev (Wᵣ := Wᵣ) f hf) =
@@ -238,13 +230,6 @@ abbrev ofHomRev {X Y : SpanBicat C Wₗ Wᵣ} (f : X.of ⟶ Y.of) (hf : Wₗ f :
     Y ⟶ X :=
   Span.ofHomRev f hf
 
-/-- Commutativity of the defining pullback when the first span is a companion. -/
-@[reassoc (attr := simp)]
-lemma πₗ_ofHom_comp {X Y Z : SpanBicat C Wₗ Wᵣ} (f : X.of ⟶ Y.of)
-    (hf : Wᵣ f) (S : Y ⟶ Z) :
-    πₗ (ofHom (Wₗ := Wₗ) f hf) S ≫ f = πᵣ (ofHom (Wₗ := Wₗ) f hf) S ≫ S.l := by
-  simpa only [Span.ofHom_r] using comp_comm (ofHom (Wₗ := Wₗ) f hf) S
-
 /-- Commutativity of the defining pullback when the first span is a conjoint. -/
 @[simp, reassoc]
 lemma πₗ_ofHomRev_comp {X Y Z : SpanBicat C Wₗ Wᵣ} (f : Y.of ⟶ X.of)
@@ -259,9 +244,12 @@ noncomputable def ofHomCompIso {X Y Z : SpanBicat C Wₗ Wᵣ} (f : X.of ⟶ Y.o
       ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) (f ≫ g) (Wᵣ.comp_mem _ _ hf hg) where
   hom := mkHom₂ (πₗ _ _)
     (by simp)
-    (by simp [comp_r, ← Category.assoc])
+    (by simpa [comp_r, ← Category.assoc] using
+      comp_comm_assoc (ofHom (Wₗ := Wₗ) f hf) (ofHom g hg) g)
   inv := compLift (𝟙 X.of) f (by simp) (by simp) (by simp)
-  hom_inv_id := by ext <;> simp
+  hom_inv_id := by
+    ext <;> simp
+    simpa using comp_comm (ofHom (Wₗ := Wₗ) f hf) (ofHom g hg)
   inv_hom_id := by ext; simp
 
 @[simp]
