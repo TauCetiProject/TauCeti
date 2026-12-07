@@ -24,9 +24,9 @@ For a lattice `L` in `ℂ` the quotient `ℂ / L` is a complex torus, a compact 
 surface with the charts of the orbit projection. The vanishing of its Euler characteristic is the
 input `χ(Y) = 0` of the Riemann–Hurwitz statements over a target of genus one in the namespace
 `TauCeti.RiemannSurface`, such as `FiniteHolomorphicMap.eulerChar_eq_neg_ramificationDegree` and
-`FiniteHolomorphicMap.isCoveringMap_and_genus_eq_one_and_singularity_eq_zero`: a compact
-holomorphic curve projecting onto the torus `ℂ / L` and satisfying the adjunction inequality
-`2 g - 2 + 2 δ ≤ 0` is an unbranched cover of it.
+`FiniteHolomorphicMap.isCoveringMap_and_genus_eq_one_and_singularity_eq_zero_of_le_zero`: a
+compact holomorphic curve projecting onto the torus `ℂ / L` and satisfying the adjunction
+inequality `2 g - 2 + 2 δ ≤ 0` is an unbranched cover of it.
 
 ## Main results
 
