@@ -224,6 +224,24 @@ theorem topOrdinal_map_counit_whiskerRight :
   change (_ : Fin 1) = _
   exact Subsingleton.elim _ _
 
+/-- Under `topOrdinal`, `g ◁ unit` is the map `[0] ⟶ [1]` sending `0` to `1`. -/
+theorem topOrdinal_map_whiskerLeft_unit_apply :
+    (topOrdinal.map (g ◁ unit)).hom.toOrderHom (0 : Fin 1) = (1 : Fin 2) := by
+  rw [topOrdinal_map_whiskerLeft_unit]
+  exact TopPreserving.hom_toOrderHom_last _
+
+/-- Composing the interpreted `g ◁ unit` with `counit ▷ g` gives the identity on `[0]`. -/
+theorem topOrdinal_map_whiskerLeft_unit_comp_counit_whiskerRight :
+    topOrdinal.map (g ◁ unit) ≫ eqToHom (by rw [Strict.assoc]) ≫
+        topOrdinal.map (counit ▷ g) =
+      𝟙 (TopPreserving.mk 0) := by
+  rw [topOrdinal_map_whiskerLeft_unit, topOrdinal_map_counit_whiskerRight]
+  -- All three endpoints compute to `TopPreserving.mk 1`, so the path transport is identity.
+  change TopPreserving.δ (0 : Fin 1) ≫ 𝟙 (TopPreserving.mk 1) ≫
+    TopPreserving.σ (0 : Fin 1) = _
+  rw [Category.id_comp]
+  exact TopPreserving.δ_comp_σ 0
+
 private theorem topOrdinal_map_heq_of_botOrdinal
     {p q : minus ⟶ plus} (α : p ⟶ q) {X Y : BotPreserving} {β : X ⟶ Y}
     (hX : topOrdinal.obj q = ⟨X.obj⟩) (hY : topOrdinal.obj p = ⟨Y.obj⟩)

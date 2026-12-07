@@ -235,4 +235,39 @@ theorem unit_whiskerRight_ne_whiskerLeft_unit :
   rw [← adjoinBot_forgetBot_map_unit_app_star, ← adjoinBotAdjunction_unit_app_of 0] at h'
   exact adjoinBotAdjunction_unit_app_ne_map_unit h'.symm
 
+/-- Inserting the unit after one pair sends the sole vertex of `[0]` to `1`. -/
+theorem plusOrdinal_map_whiskerLeft_unit_toOrderHom :
+    toOrderHom (plusOrdinal.map ((f ≫ g) ◁ unit)) (0 : Fin 1) = (1 : Fin 2) := by
+  have h := congrArg (fun β : (.of ⦋0⦌ : _root_.AugmentedSimplexCategory) ⟶ .of ⦋1⦌ ↦
+    (toOrderHom β (0 : Fin 1)).val) plusOrdinal_map_whiskerLeft_unit
+  -- `plusOrdinal.obj` at the concrete composite only reduces definitionally to `.of ⦋_⦌`.
+  exact Fin.ext (by erw [h, toOrderHom_inclusion_map, SimplexCategory.δ_apply]; decide)
+
+/-- Inserting the unit before one pair sends the sole vertex of `[0]` to `0`. -/
+theorem plusOrdinal_map_unit_whiskerRight_toOrderHom :
+    toOrderHom (plusOrdinal.map (unit ▷ (f ≫ g))) (0 : Fin 1) = (0 : Fin 2) := by
+  have h := congrArg (fun β : (.of ⦋0⦌ : _root_.AugmentedSimplexCategory) ⟶ .of ⦋1⦌ ↦
+    (toOrderHom β (0 : Fin 1)).val) plusOrdinal_map_unit_whiskerRight
+  -- `plusOrdinal.obj` at the concrete composite only reduces definitionally to `.of ⦋_⦌`.
+  exact Fin.ext (by erw [h, toOrderHom_inclusion_map, SimplexCategory.δ_apply]; decide)
+
+/-- Every map `[0] ⟶ [1]` in the augmented simplex category is one of the two
+interpreted unit insertions `(f ≫ g) ⟶ (f ≫ g) ≫ (f ≫ g)`. -/
+theorem hom_of_zero_one_eq_unit_insertions
+    (α : (.of ⦋0⦌ : _root_.AugmentedSimplexCategory) ⟶ .of ⦋1⦌) :
+    α = plusOrdinal.map (unit ▷ (f ≫ g)) ∨ α = plusOrdinal.map ((f ≫ g) ◁ unit) := by
+  have hlt : (toOrderHom α (0 : Fin 1)).val < 2 := (toOrderHom α (0 : Fin 1)).isLt
+  have hval : (toOrderHom α (0 : Fin 1)).val = 0 ∨ (toOrderHom α (0 : Fin 1)).val = 1 := by omega
+  rcases hval with h0 | h1
+  · left
+    apply _root_.AugmentedSimplexCategory.hom_ext
+    ext i : 2
+    obtain rfl := Fin.eq_zero i
+    exact Fin.ext (h0.trans (congrArg Fin.val plusOrdinal_map_unit_whiskerRight_toOrderHom).symm)
+  · right
+    apply _root_.AugmentedSimplexCategory.hom_ext
+    ext i : 2
+    obtain rfl := Fin.eq_zero i
+    exact Fin.ext (h1.trans (congrArg Fin.val plusOrdinal_map_whiskerLeft_unit_toOrderHom).symm)
+
 end TauCeti.WalkingAdjunction
