@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Duplication
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedCoordinates
 public import Mathlib.Algebra.Polynomial.Eval.Defs
-import TauCeti.Analysis.Complex.AppellHumbert.LatticeSigma
-import TauCeti.Analysis.Complex.AppellHumbert.SelfDual
 import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Division
@@ -41,13 +39,12 @@ proves:
   (`PeriodPair.IsNormalizedPointed.monomialSection_eq_mul_translatedTheta_pow`), and expand
   `θ^m y^e P(x)`
   (`PeriodPair.IsNormalizedPointed.translatedTheta_pow_mul_translatedY_pow_mul_eval_eq_sum`);
-* theta functions of degree `0` are constant (`PeriodPair.eq_const_of_mem_thetaSpace_zero`), and
-  the theta space of degree one of `θ` is the line `ℂ θ`
-  (`PeriodPair.thetaSpace_eq_span_translatedTheta`), and the theta space of degree `m` is spanned
-  by the monomial sections with `c ≤ 1` and `a + 2 b + 3 c = m`
-  (`PeriodPair.IsNormalizedPointed.thetaSpace_eq_span_monomialSection`), by induction on `m`:
-  subtract a multiple of the monomial without `θ`, then divide by `θ` and use that multiplication
-  by `θ` raises the degree (`PeriodPair.mul_translatedTheta_mem_span_monomialSection`).
+* the theta space of degree `m` of `θ` is spanned by the monomial sections with `c ≤ 1` and
+  `a + 2 b + 3 c = m` (`PeriodPair.IsNormalizedPointed.thetaSpace_eq_span_monomialSection`), by
+  induction on `m` from the constants in degree `0` and the line `ℂ θ` in degree `1`
+  (`PeriodPair.thetaSpace_eq_span_translatedTheta`): subtract a multiple of the monomial without
+  `θ`, then divide by `θ` and use that multiplication by `θ` raises the degree
+  (`PeriodPair.mul_translatedTheta_mem_span_monomialSection`).
 
 ## References
 
@@ -226,37 +223,6 @@ theorem monomialSection_zero_neg_self_ne_zero (L : PeriodPair) {t : ℂ} (ht : t
   exact mul_ne_zero (pow_ne_zero b (pow_ne_zero 2 hσ))
     (pow_ne_zero c (L.cubicSection_neg_self_ne_zero ht a₁))
 
-/-- For `t ∉ Λ`, the theta space of degree one of `θ = L.translatedTheta t` is the line `ℂ θ`. -/
-theorem thetaSpace_eq_span_translatedTheta (L : PeriodPair) {t : ℂ} (ht : t ∉ L.lattice) :
-    (ZLattice.sigmaSignData L.lattice + TauCeti.AppellHumbertData.ofAddChar
-      ((ZLattice.sigmaSignData L.lattice).riemannChar t)).thetaSpace = ℂ ∙ L.translatedTheta t := by
-  have hD : (ZLattice.sigmaSignData L.lattice).IsPositive := by
-    rw [ZLattice.sigmaSignData_def]
-    exact ZLattice.isPositive_appellHumbertData _
-  set D := ZLattice.sigmaSignData L.lattice
-  set Dθ := D + TauCeti.AppellHumbertData.ofAddChar (D.riemannChar t)
-  -- twisting by a unitary character does not change the Riemann form
-  have hE : Dθ.riemannForm = D.riemannForm := by
-    rw [map_add, TauCeti.AppellHumbertData.riemannForm_eq_form_riemannForm
-      (TauCeti.AppellHumbertData.ofAddChar _), TauCeti.AppellHumbertData.form_ofAddChar, map_zero,
-      add_zero]
-  have hDθ : Dθ.IsPositive := by
-    rw [TauCeti.AppellHumbertData.isPositive_iff, hE]
-    exact (TauCeti.AppellHumbertData.isPositive_iff _).1 hD
-  have h1 : Module.finrank ℂ Dθ.thetaSpace = 1 := by
-    rw [hDθ.finrank_thetaSpace_eq_one_iff, hE, ← hD.finrank_thetaSpace_eq_one_iff]
-    exact ZLattice.finrank_thetaSpace_sigmaSignData L.lattice
-  refine eq_span_singleton_of_mem_of_finrank_eq_one h1 (L.translatedTheta_mem_thetaSpace t)
-    fun hθ ↦ ?_
-  have h0 : L.translatedTheta t 0 = 0 := by rw [hθ, Pi.zero_apply]
-  exact ht (by simpa using (L.translatedTheta_eq_zero_iff ht).mp h0)
-
-/-- A theta function of degree `0` (for the zero datum) is a periodic entire function, hence
-constant. -/
-theorem eq_const_of_mem_thetaSpace_zero (L : PeriodPair) {f : ℂ → ℂ}
-    (hf : f ∈ (0 : TauCeti.AppellHumbertData L.lattice).thetaSpace) (z : ℂ) : f z = f 0 := by
-  simpa using TauCeti.AppellHumbertData.apply_smul_of_riemannForm_nonpos hf 1 (by simp) z
-
 /-- Multiplication by `θ = L.translatedTheta t` maps the span of the monomial sections with
 `c ≤ 1` and `a + 2 b + 3 c = m` into the span of those with `a + 2 b + 3 c = m + 1`. -/
 theorem mul_translatedTheta_mem_span_monomialSection (L : PeriodPair) {t a₁ : ℂ} {m : ℕ}
@@ -347,7 +313,7 @@ theorem thetaSpace_eq_span_monomialSection (h : L.IsNormalizedPointed t a₁) (m
     rw [zero_smul] at hf
     rw [show f = f 0 • L.monomialSection t a₁ 0 0 0 by
       funext z
-      simp [L.eq_const_of_mem_thetaSpace_zero hf z]]
+      simp [TauCeti.AppellHumbertData.eq_const_of_mem_thetaSpace_zero hf z]]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, 0, 0, zero_le_one, rfl, rfl⟩)
   | one =>
     rw [one_smul, L.thetaSpace_eq_span_translatedTheta h.notMem,

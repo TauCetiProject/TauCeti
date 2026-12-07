@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
 public import TauCeti.Analysis.Complex.AppellHumbert.Restrict
+import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Translation
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.ZLattice.BilinFormDual
@@ -149,6 +150,14 @@ theorem IsPositive.finrank_thetaSpace_eq_one_iff [FiniteDimensional ℂ V] [Disc
     finrank ℂ D.thetaSpace = 1 ↔ D.riemannForm.dualSubmodule M ≤ M := by
   rw [← Submodule.toAddSubgroup_le, ← AddSubgroup.relIndex_eq_one, ← hD.finrank_thetaSpace_sq]
   simp
+
+/-- Twisting a positive datum by a unitary character does not change whether its theta functions
+form a line: the Riemann form, hence the condition `M^⊥ ≤ M`, is unchanged. -/
+theorem IsPositive.finrank_thetaSpace_add_ofAddChar_eq_one_iff [FiniteDimensional ℂ V]
+    [DiscreteTopology M] [IsZLattice ℝ M] (hD : D.IsPositive) (ψ : AddChar M Circle) :
+    finrank ℂ (D + ofAddChar ψ).thetaSpace = 1 ↔ finrank ℂ D.thetaSpace = 1 := by
+  rw [(hD.add_ofAddChar ψ).finrank_thetaSpace_eq_one_iff, hD.finrank_thetaSpace_eq_one_iff,
+    map_add, riemannForm_ofAddChar, add_zero]
 
 /-- **The dimension of the theta functions of a sublattice of a self-dual lattice.** Let `D` be a
 positive datum for `M` with `M^⊥ ≤ M`, the dual for the Riemann form, and let `L ≤ M` be a full
