@@ -21,10 +21,11 @@ PL collar theorems can add the corresponding regularity to the same data.
 
 The parameter is the half-open interval `[0,1)`.  Thus a collar is an open embedding of
 `N × Ico 0 1` whose zero slice is the given embedding.  The small API below is the part consumed by
-gluing: restriction along an open subset of the boundary, and the injectivity and zero-slice
-consequences.  Separately, `TauCeti.IsCollared.subtypeVal_range` collars the inclusion of the
-image of a collared map, so that the boundary can be collared as a subset, as for the boundary
-fundamental class.
+gluing: restriction along an open subset of the boundary, shrinking a collar until its part
+above a point lies in a given neighbourhood (`TauCeti.IsCollar.exists_isCollar_forall_mem`), and
+the injectivity and zero-slice consequences.  Separately, `TauCeti.IsCollared.subtypeVal_range`
+collars the inclusion of the image of a collared map, so that the boundary can be collared as a
+subset, as for the boundary fundamental class.
 
 The collar-neighborhood formulation follows J. Lee, *Introduction to Smooth Manifolds*, 2nd ed.,
 Theorem 9.25; this declaration is its topological abstraction.  The API adapts the existing
@@ -150,6 +151,23 @@ theorem scale (r : ℝ) (hr : r ∈ Ioc (0 : ℝ) 1) :
   refine h.reparam_isOpenEmbedding ?_ (Subtype.ext (mul_zero r))
   convert hincl.comp (icoScale hr.1).isOpenEmbedding with t
   exact (coe_icoScale hr.1 t).symm
+
+/-- A collar can be shrunk (`TauCeti.IsCollar.scale`) so that the collar above a given point `z`
+lies in a prescribed open neighbourhood `V` of `f z`. -/
+theorem exists_isCollar_forall_mem {V : Set M} (hV : IsOpen V) {z : N} (hz : f z ∈ V) :
+    ∃ c' : N × Ico (0 : ℝ) 1 → M, IsCollar f c' ∧ ∀ t, c' (z, t) ∈ V := by
+  obtain ⟨r, hr, hr₁, hrV⟩ : ∃ r : ℝ, 0 < r ∧ r ≤ 1 ∧
+      ∀ t : Ico (0 : ℝ) 1, (t : ℝ) < r → c (z, t) ∈ V := by
+    have hcont : Continuous fun t : Ico (0 : ℝ) 1 ↦ c (z, t) :=
+      h.isOpenEmbedding.continuous.comp (by fun_prop)
+    have h0 : c (z, ⟨0, by norm_num⟩) ∈ V := by rw [h.apply_zero]; exact hz
+    obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1
+      (hcont.continuousAt.preimage_mem_nhds (hV.mem_nhds h0))
+    refine ⟨min ε 1, lt_min hε one_pos, min_le_right _ _, fun t ht ↦ hball ?_⟩
+    rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, sub_zero, abs_of_nonneg t.property.1]
+    exact ht.trans_le (min_le_left _ _)
+  -- Scaling the depth by `r` keeps the collar above `z` below depth `r`.
+  exact ⟨_, h.scale r ⟨hr, hr₁⟩, fun t ↦ hrV _ ((mul_lt_iff_lt_one_right hr).2 t.property.2)⟩
 
 /-- Reparametrizing the boundary of a collar by a homeomorphism preserves it. -/
 theorem comp_homeomorph (e : P ≃ₜ N) :

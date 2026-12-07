@@ -36,6 +36,7 @@ derivation-based Lie-group exponential `lieExp`.
 * `oneParameterSubgroup_eq_mulInvariantOneParameterSubgroup`: the public rewrite theorem exposing
   the transported tangent-space subgroup across the module boundary.
 * `contMDiff_oneParameterSubgroup`: the generated subgroup is smooth in its real parameter.
+* `continuous_lieExp_smul`: the exponential `t ↦ lieExp (t • X)` is continuous in `t`.
 -/
 
 public section
@@ -232,5 +233,12 @@ theorem contMDiff_oneParameterSubgroup (X : LeftInvariantDerivation I G) :
     contMDiff_mulInvariantOneParameterSubgroup
       (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint X)
+
+/-- The exponential along a fixed left-invariant derivation is continuous in its real
+parameter. -/
+theorem continuous_lieExp_smul (X : LeftInvariantDerivation I G) :
+    Continuous fun t : ℝ ↦ lieExp (t • X) := by
+  simpa only [oneParameterSubgroup_apply] using
+    (contMDiff_oneParameterSubgroup (I := I) X).continuous
 
 end LieAlgebra

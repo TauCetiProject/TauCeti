@@ -311,6 +311,38 @@ lemma cellBoundaryFiberι_comp_snd (j : cell C 1) (c : ℝ) (hc : |c| = 1) :
   have := TopPair.Hom.w_apply (cellDiskPullbackPairMap p C 1 j) (cellBoundaryFiberι p j c hc e)
   exact (congrArg Subtype.val this).trans (coe_cellDiskPullbackPairMap_fst_apply 1 j _)
 
+/-- The interval `I` as the closed unit ball of `ℝ¹`, by `t ↦ 2t - 1`, so that the path of a
+`1`-cell is its characteristic map read through it
+(`TauCeti.TopCat.cellIntervalToBall_comp_cellULiftMap`). -/
+def cellIntervalToBall :
+    _root_.TopCat.I.{u} ⟶ _root_.TopCat.of (closedBall (0 : ULift.{u} (Fin 1 → ℝ)) 1) :=
+  _root_.TopCat.ofHom ⟨fun t ↦ closedBallOnePoint (2 * (_root_.TopCat.I.homeomorph t : ℝ) - 1)
+    (unitInterval.abs_two_mul_sub_one_le_one _), by fun_prop⟩
+
+omit [T2Space B] in
+/-- Read through `cellIntervalToBall`, the characteristic map of a `1`-cell is its path. -/
+lemma cellIntervalToBall_comp_cellULiftMap (j : cell C 1) :
+    cellIntervalToBall ≫ cellULiftMap C 1 j =
+      (_root_.TopCat.pathEquiv.symm (cellPath C j)).hom := by
+  ext t
+  simp only [ConcreteCategory.comp_apply]
+  rw [TopCat.pathEquiv_symm_hom_apply, cellPath_apply]
+  exact cellULiftMap_closedBallOnePoint j _ (unitInterval.abs_two_mul_sub_one_le_one _)
+
+/-- `cellIntervalToBall` sends `t` to the point `2t - 1` of the ball. -/
+lemma cellIntervalToBall_apply (t : _root_.TopCat.I.{u}) :
+    cellIntervalToBall t = closedBallOnePoint (2 * (_root_.TopCat.I.homeomorph t : ℝ) - 1)
+      (unitInterval.abs_two_mul_sub_one_le_one _) :=
+  (rfl)
+
+/-- `cellIntervalToBall` sends `0` to the initial end `-1` of the ball. -/
+lemma cellIntervalToBall_zero : cellIntervalToBall.{u} 0 = closedBallOnePoint (-1) (by norm_num) :=
+  Subtype.ext (ULift.ext (funext fun _ ↦ by rw [cellIntervalToBall_apply]; simp))
+
+/-- `cellIntervalToBall` sends `1` to the final end `1` of the ball. -/
+lemma cellIntervalToBall_one : cellIntervalToBall.{u} 1 = closedBallOnePoint 1 (by norm_num) :=
+  Subtype.ext (ULift.ext (funext fun _ ↦ by rw [cellIntervalToBall_apply]; norm_num))
+
 variable (R : Type u) [Ring R] (hp : serreFibrations p)
 
 omit [T2Space B] in
@@ -322,19 +354,8 @@ private lemma fiberHomologyTransport_cellPath (q : ℕ) (j : cell C 1) :
         (cellULiftMap_closedBallOnePoint j (-1) (by norm_num))
         (cellULiftMap_closedBallOnePoint j 1 (by norm_num)) := by
   rw [fiberHomologyTransport_eq_pullbackFiberTransport]
-  -- The interval `I` maps to the ball by `t ↦ 2t - 1`, over `B`.
-  let φ : _root_.TopCat.I.{u} ⟶ _root_.TopCat.of (closedBall (0 : ULift.{u} (Fin 1 → ℝ)) 1) :=
-    _root_.TopCat.ofHom ⟨fun t ↦ closedBallOnePoint (2 * (_root_.TopCat.I.homeomorph t : ℝ) - 1)
-      (unitInterval.abs_two_mul_sub_one_le_one _), by fun_prop⟩
-  refine pullbackFiberTransport_comp_left hp _ q _ _ φ ?_ (k₀ := 0) (k₁ := 1) ?_ ?_ _ _ _ _
-  · ext t
-    simp only [ConcreteCategory.comp_apply]
-    rw [TopCat.pathEquiv_symm_hom_apply, cellPath_apply]
-    exact cellULiftMap_closedBallOnePoint j _ (unitInterval.abs_two_mul_sub_one_le_one _)
-  · refine Subtype.ext (ULift.ext (funext fun _ ↦ ?_))
-    simp [φ]
-  · refine Subtype.ext (ULift.ext (funext fun _ ↦ ?_))
-    norm_num [φ]
+  exact pullbackFiberTransport_comp_left hp _ q _ _ cellIntervalToBall
+    (cellIntervalToBall_comp_cellULiftMap j) cellIntervalToBall_zero cellIntervalToBall_one _ _ _ _
 
 /-! ### The two ends of the boundary of a `1`-cell -/
 
@@ -352,19 +373,23 @@ private lemma abs_down_eq_one (j : cell C 1) (x : (cellDiskPullbackPair p C 1 j)
 variable (p) in
 /-- The part of the boundary `∂Pⱼ` of the pullback along a `1`-cell `j` over the end point `c`,
 for `c = ±1`, as an open set. -/
-private def cellBoundaryOpens (j : cell C 1) (c : ℝ) :
+def cellBoundaryOpens (j : cell C 1) (c : ℝ) :
     TopologicalSpace.Opens (cellDiskPullbackPair p C 1 j).snd :=
   ⟨{x | 0 < c * (x.val.val.1 : ULift.{u} (Fin 1 → ℝ)).down 0},
     isOpen_lt continuous_const (by fun_prop)⟩
 
 omit [T2Space B] in
-private lemma mem_cellBoundaryOpens (j : cell C 1) (c : ℝ)
+/-- A point of `∂Pⱼ` lies over the end point `c` when its coordinate in the closed unit ball of
+`ℝ¹` has the sign of `c`. -/
+lemma mem_cellBoundaryOpens (j : cell C 1) (c : ℝ)
     (x : (cellDiskPullbackPair p C 1 j).snd) :
     x ∈ cellBoundaryOpens p j c ↔ 0 < c * (x.val.val.1 : ULift.{u} (Fin 1 → ℝ)).down 0 :=
   Iff.rfl
 
 omit [T2Space B] in
-private lemma closedBallOnePoint_eq_of_mem_cellBoundaryOpens (j : cell C 1) {c : ℝ} (hc : |c| = 1)
+/-- A point of `∂Pⱼ` over the end point `c = ±1` lies over the point `c` of the closed unit ball of
+`ℝ¹`. -/
+lemma closedBallOnePoint_eq_of_mem_cellBoundaryOpens (j : cell C 1) {c : ℝ} (hc : |c| = 1)
     {x : (cellDiskPullbackPair p C 1 j).snd} (hx : x ∈ cellBoundaryOpens p j c) :
     x.val.val.1 = closedBallOnePoint c hc.le := by
   -- Both `c` and the coordinate of `x` are `±1`, with positive product.
@@ -379,7 +404,7 @@ private lemma closedBallOnePoint_eq_of_mem_cellBoundaryOpens (j : cell C 1) {c :
 
 variable (p) in
 /-- The fibre of `p` over the end point `χⱼ(c)` of a `1`-cell is the part of `∂Pⱼ` over `c`. -/
-private def cellBoundaryOpensHomeomorph (j : cell C 1) (c : ℝ) (hc : |c| = 1) :
+def cellBoundaryOpensHomeomorph (j : cell C 1) (c : ℝ) (hc : |c| = 1) :
     p.fiber (map 1 j fun _ ↦ c) ≃ₜ cellBoundaryOpens p j c where
   toFun e := ⟨cellBoundaryFiberι p j c hc e, by
     -- The point of the ball under `cellBoundaryFiberι` is `c`.
@@ -396,12 +421,88 @@ private def cellBoundaryOpensHomeomorph (j : cell C 1) (c : ℝ) (hc : |c| = 1) 
   continuous_toFun := by fun_prop
   continuous_invFun := by fun_prop
 
+omit [T2Space B] in
+/-- Read in `∂Pⱼ`, the fibre over the end point `χⱼ(c)` is included by `cellBoundaryFiberι`. -/
+@[simp]
+lemma coe_cellBoundaryOpensHomeomorph_apply (j : cell C 1) (c : ℝ) (hc : |c| = 1)
+    (e : p.fiber (map 1 j fun _ ↦ c)) :
+    (cellBoundaryOpensHomeomorph p j c hc e : (cellDiskPullbackPair p C 1 j).snd) =
+      cellBoundaryFiberι p j c hc e :=
+  (rfl)
+
 /-- The end point of the closed unit ball of `ℝ¹` indexed by a boolean: `true` gives the initial
 end `-1` of the path of a `1`-cell and `false` its final end `1`. -/
-private def cellEnd (i : ULift.{u} Bool) : ℝ := bif i.down then -1 else 1
+def cellEnd (i : ULift.{u} Bool) : ℝ := bif i.down then -1 else 1
 
-private lemma abs_cellEnd (i : ULift.{u} Bool) : |cellEnd i| = 1 := by
+@[simp]
+lemma cellEnd_true : cellEnd (⟨true⟩ : ULift.{u} Bool) = -1 :=
+  (rfl)
+
+@[simp]
+lemma cellEnd_false : cellEnd (⟨false⟩ : ULift.{u} Bool) = 1 :=
+  (rfl)
+
+@[simp]
+lemma abs_cellEnd (i : ULift.{u} Bool) : |cellEnd i| = 1 := by
   rcases i with ⟨_ | _⟩ <;> norm_num [cellEnd]
+
+omit [T2Space B] in
+/-- The parts of `∂Pⱼ` over the two end points of a `1`-cell are disjoint. -/
+lemma pairwise_disjoint_cellBoundaryOpens (j : cell C 1) :
+    Pairwise (Function.onFun Disjoint
+      fun i : ULift.{u} Bool ↦ cellBoundaryOpens p j (cellEnd i)) := by
+  rintro ⟨_ | _⟩ ⟨_ | _⟩ h
+  all_goals first
+    | exact absurd rfl h
+    | exact TopologicalSpace.Opens.coe_disjoint.1 <| Set.disjoint_left.2 fun x hx hx' ↦ by
+        simp only [SetLike.mem_coe, mem_cellBoundaryOpens, cellEnd, Bool.cond_true,
+          Bool.cond_false] at hx hx'
+        linarith
+
+omit [T2Space B] in
+/-- The parts of `∂Pⱼ` over the two end points of a `1`-cell cover it. -/
+lemma mem_iSup_cellBoundaryOpens (j : cell C 1) (x : (cellDiskPullbackPair p C 1 j).snd) :
+    x ∈ ⨆ i : ULift.{u} Bool, cellBoundaryOpens p j (cellEnd i) := by
+  rw [TopologicalSpace.Opens.mem_iSup]
+  rcases abs_eq zero_le_one |>.1 (abs_down_eq_one j x) with h | h
+  · exact ⟨⟨false⟩, (mem_cellBoundaryOpens j _ x).2 (by simp [cellEnd, h])⟩
+  · exact ⟨⟨true⟩, (mem_cellBoundaryOpens j _ x).2 (by simp [cellEnd, h])⟩
+
+variable (p) in
+/-- The inclusion into `∂Pⱼ` of the union of its parts over the two end points of a `1`-cell `j`.
+It is an isomorphism (`TauCeti.TopCat.isIso_iSupCellBoundaryOpensι`). -/
+def iSupCellBoundaryOpensι (j : cell C 1) :
+    _root_.TopCat.of ↥(⨆ i : ULift.{u} Bool, cellBoundaryOpens p j (cellEnd i)) ⟶
+      (cellDiskPullbackPair p C 1 j).snd :=
+  _root_.TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
+
+omit [T2Space B] in
+/-- `iSupCellBoundaryOpensι` sends a point of the union to itself in `∂Pⱼ`. -/
+lemma iSupCellBoundaryOpensι_apply (j : cell C 1)
+    (x : ↥(⨆ i : ULift.{u} Bool, cellBoundaryOpens p j (cellEnd i))) :
+    iSupCellBoundaryOpensι p j x = x.val :=
+  (rfl)
+
+omit [T2Space B] in
+/-- The parts of `∂Pⱼ` over the two end points of a `1`-cell cover it, so the inclusion of their
+union is a homeomorphism. -/
+instance isIso_iSupCellBoundaryOpensι (j : cell C 1) : IsIso (iSupCellBoundaryOpensι p j) :=
+  (_root_.TopCat.isIso_iff_isHomeomorph _).2 (isHomeomorph_iff_isEmbedding_surjective.2
+    ⟨IsEmbedding.subtypeVal, fun x ↦ ⟨⟨x, mem_iSup_cellBoundaryOpens j x⟩, rfl⟩⟩)
+
+variable (p) in
+omit [T2Space B] in
+/-- Read through the fibre over the end point `χⱼ(c)`, the inclusion of the part of `∂Pⱼ` over `c`
+into `∂Pⱼ` is the fibre inclusion `TauCeti.TopCat.cellBoundaryFiberι`. -/
+@[reassoc]
+lemma cellBoundaryOpensHomeomorph_comp_iSupCellBoundaryOpensι (j : cell C 1)
+    (i : ULift.{u} Bool) :
+    (_root_.TopCat.isoOfHomeo (cellBoundaryOpensHomeomorph p j (cellEnd i) (abs_cellEnd i))).hom ≫
+        _root_.TopCat.ofHom ⟨TopologicalSpace.Opens.inclusion
+          (le_iSup (fun i : ULift.{u} Bool ↦ cellBoundaryOpens p j (cellEnd i)) i),
+            continuous_inclusion _⟩ ≫ iSupCellBoundaryOpensι p j =
+      cellBoundaryFiberι p j (cellEnd i) (abs_cellEnd i) :=
+  (rfl)
 
 omit [T2Space B] in
 /-- **The homology of the boundary of a `1`-cell is the direct sum of the homology of its two end
@@ -414,37 +515,14 @@ private def isColimitCellBoundaryCofan (q : ℕ) (j : cell C 1) :
   let H := (AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)
   let s : ULift.{u} Bool → TopologicalSpace.Opens (cellDiskPullbackPair p C 1 j).snd :=
     fun i ↦ cellBoundaryOpens p j (cellEnd i)
-  have hs : Pairwise (Function.onFun Disjoint s) := by
-    rintro ⟨_ | _⟩ ⟨_ | _⟩ h
-    all_goals first
-      | exact absurd rfl h
-      | exact TopologicalSpace.Opens.coe_disjoint.1 <| Set.disjoint_left.2 fun x hx hx' ↦ by
-          simp only [s, SetLike.mem_coe, mem_cellBoundaryOpens, cellEnd, Bool.cond_true,
-            Bool.cond_false] at hx hx'
-          linarith
-  -- The two ends cover the boundary, so the inclusion of their union is a homeomorphism.
-  have hcov (x : (cellDiskPullbackPair p C 1 j).snd) : x ∈ ⨆ i, s i := by
-    rw [TopologicalSpace.Opens.mem_iSup]
-    rcases abs_eq zero_le_one |>.1 (abs_down_eq_one j x) with h | h
-    · exact ⟨⟨false⟩, (mem_cellBoundaryOpens j _ x).2 (by simp [cellEnd, h])⟩
-    · exact ⟨⟨true⟩, (mem_cellBoundaryOpens j _ x).2 (by simp [cellEnd, h])⟩
-  let val : _root_.TopCat.of ↥(⨆ i, s i) ⟶ (cellDiskPullbackPair p C 1 j).snd :=
-    _root_.TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
-  haveI : IsIso val := (_root_.TopCat.isIso_iff_isHomeomorph _).2
-    (isHomeomorph_iff_isEmbedding_surjective.2
-      ⟨IsEmbedding.subtypeVal, fun x ↦ ⟨⟨x, hcov x⟩, rfl⟩⟩)
+  have hs : Pairwise (Function.onFun Disjoint s) := pairwise_disjoint_cellBoundaryOpens j
   -- Read through the fibre over each end point, the leg of the cofan of the two open ends is the
   -- fibre inclusion into `∂Pⱼ`.
   ((IsColimit.precomposeHomEquiv (Discrete.natIso fun i ↦ H.mapIso (_root_.TopCat.isoOfHomeo
       (cellBoundaryOpensHomeomorph p j (cellEnd i.as) (abs_cellEnd i.as)))) _).symm
     (isColimitCofanSingularHomologyOpens s (ModuleCat.{u} R) (ModuleCat.of R R) q hs)).ofIsoColimit
-    (Cofan.ext (H.mapIso (asIso val)) fun i ↦ by
-      have hleg : (_root_.TopCat.isoOfHomeo (cellBoundaryOpensHomeomorph p j (cellEnd i)
-          (abs_cellEnd i))).hom ≫ _root_.TopCat.ofHom ⟨TopologicalSpace.Opens.inclusion
-            (le_iSup s i), continuous_inclusion _⟩ ≫ val =
-          cellBoundaryFiberι p j (cellEnd i) (abs_cellEnd i) :=
-        rfl
-      have hmap := congrArg H.map hleg
+    (Cofan.ext (H.mapIso (asIso (iSupCellBoundaryOpensι p j))) fun i ↦ by
+      have hmap := congrArg H.map (cellBoundaryOpensHomeomorph_comp_iSupCellBoundaryOpensι p j i)
       rw [H.map_comp, H.map_comp] at hmap
       -- The legs of both cofans are these composites up to unfolding `Cofan.mk` and `H`.
       exact (Category.assoc _ _ _).trans hmap)

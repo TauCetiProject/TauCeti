@@ -42,6 +42,9 @@ Kronecker product `⊗ₖ`.
 * `Matrix.conjTranspose_kroneckerPi_mul_mul` and
   `Matrix.star_dotProduct_kroneckerPi_mulVec_of_conjTranspose_mul_mul`: sesquilinear triple
   products and Hermitian-form preservation factor coordinatewise through `kroneckerPi`.
+* `Matrix.kroneckerPi_submatrix`: taking a submatrix of each factor commutes with `kroneckerPi`.
+* `Matrix.kroneckerPi_unique`: over a `Unique` index type, `kroneckerPi A` is the submatrix of
+  `A default` along `Equiv.piUnique`.
 * `Matrix.reindex_kroneckerPi`: reindexing `kroneckerPi` along `Equiv.piCongrRight` pushes
   inside `kroneckerPi`.
 * `Matrix.reindex_kroneckerPi_finTwo`: reindexing a two-factor `kroneckerPi` by `piFinTwoEquiv`
@@ -198,6 +201,22 @@ theorem star_dotProduct_kroneckerPi_mulVec_of_conjTranspose_mul_mul {R : Type*}
       star v ⬝ᵥ (kroneckerPi G' *ᵥ w) := by
   rw [← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, conjTranspose_kroneckerPi_mul_mul]
   simp only [h]
+
+/-- Taking a submatrix of each factor commutes with `kroneckerPi`. -/
+theorem kroneckerPi_submatrix {R : Type*} [CommMonoid R] {a' b' : S → Type*}
+    (e : ∀ s : S, a' s → a s) (f : ∀ s : S, b' s → b s) (A : ∀ s : S, Matrix (a s) (b s) R) :
+    kroneckerPi (fun s : S ↦ (A s).submatrix (e s) (f s)) =
+      (kroneckerPi A).submatrix (fun T s ↦ e s (T s)) (fun T s ↦ f s (T s)) := by
+  ext α β
+  simp [kroneckerPi_apply]
+
+/-- Over a `Unique` index type `S`, `kroneckerPi A` is the submatrix of `A default` along
+`Equiv.piUnique`. -/
+theorem kroneckerPi_unique {R : Type*} [CommMonoid R] [Unique S]
+    (A : ∀ s : S, Matrix (a s) (b s) R) :
+    kroneckerPi A = (A default).submatrix (Equiv.piUnique a) (Equiv.piUnique b) := by
+  ext α β
+  simp [kroneckerPi_apply]
 
 /-- Reindexing the rows and columns of `kroneckerPi A` along `Equiv.piCongrRight` is the
 Kronecker product of the reindexed factor matrices. -/

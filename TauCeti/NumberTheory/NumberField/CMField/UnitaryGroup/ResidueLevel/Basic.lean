@@ -200,6 +200,14 @@ def residueLevel {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
     Subgroup (finiteAdelicUnitaryGroup E ι) :=
   (H.comap (residuePi E ι w)).map (integralAdelicUnitaryGroup E ι).subtype
 
+/-- The residue level is the inverse image of `H` under reduction, included into the finite
+adelic unitary group. -/
+theorem residueLevel_def {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
+    (H : Subgroup (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))) :
+    residueLevel E ι w H =
+      (H.comap (residuePi E ι w)).map (integralAdelicUnitaryGroup E ι).subtype :=
+  (rfl)
+
 variable {σ : Type*} {w : σ → HeightOneSpectrum (𝓞 E)}
   {H : Subgroup (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))}
 

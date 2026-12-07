@@ -57,6 +57,8 @@ uniform bounds on the blown-up fields, is in
   and `h → 0` as `r → ∞`.
 * `TauCeti.SeibergWitten.smul_add_hodgeStar_smul_eq_iff`: the curvature equation at parameter `r`
   for `F` is the flat curvature equation for `h² F` with forcing `h² η`, when `h² r = 1 / 2`.
+* `TauCeti.SeibergWitten.tendsto_sq_smul_of_norm_le`: the blown-up forcing `h² η` of bounded
+  forcings tends to zero as `r → ∞`.
 * `TauCeti.SeibergWitten.sum_sum_covariantDeriv_comp_add_smul_eq_zero_iff` and
   `TauCeti.SeibergWitten.add_hodgeStar_extDeriv_comp_add_smul_eq_iff`: the Dirac and curvature
   equations of the blown-up fields at `y` are those of the original fields at `x₀ + h • y`.
@@ -147,6 +149,20 @@ theorem smul_add_hodgeStar_smul_eq_iff {h r : ℝ} (hr : h ^ 2 * r = 1 / 2) (ω 
   have h₂ : (2⁻¹ : ℝ) = h ^ 2 * r := by linear_combination -hr
   rw [quadraticTwoForm_sqrt_smul o ρ hkl hr₀, Submodule.coe_smul, map_smul, ← smul_add, h₈, h₂,
     ← smul_smul, ← smul_smul, ← smul_sub, ← smul_sub, (smul_right_injective _ hh).eq_iff]
+
+/-- **The blown-up forcing tends to zero.** If `h i ^ 2 * r i = 1 / 2`, `r i → ∞` along `l` and
+the forcings `η i` are bounded by `K`, the blown-up forcing `h i ^ 2 • η i = η i / (2 r i)` tends
+to zero along `l`. -/
+theorem tendsto_sq_smul_of_norm_le {τ F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {l : Filter τ} {h r : τ → ℝ} {η : τ → F} {K : ℝ} (hr : ∀ i, h i ^ 2 * r i = 1 / 2)
+    (hrl : Tendsto r l atTop) (hη : ∀ i, ‖η i‖ ≤ K) :
+    Tendsto (fun i ↦ h i ^ 2 • η i) l (𝓝 0) := by
+  -- Since `h² = 1 / (2 r)`, the factor `h²` tends to zero, and `η` is bounded.
+  have hh2 : Tendsto (fun i ↦ h i ^ 2) l (𝓝 0) := by
+    refine ((tendsto_const_nhds (x := (1 / 2 : ℝ))).div_atTop hrl).congr' ?_
+    filter_upwards [hrl.eventually_gt_atTop 0] with i hi
+    exact ((eq_div_iff hi.ne').2 (hr i)).symm
+  exact hh2.zero_smul_isBoundedUnder_le (isBoundedUnder_of ⟨K, hη⟩)
 
 variable {ν κ : Type*} [Fintype ν] [Fintype κ]
 

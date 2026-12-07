@@ -16,7 +16,10 @@ which the Schwarz--Pick lemma and the hyperbolic distance on the disc are built.
 proves that the denominator is nonzero on the open unit disc — hence of positive norm
 (`TauCeti.norm_one_sub_conj_mul_pos_of_norm_le_one_of_norm_lt_one`), a positivity side condition
 used when manipulating inequalities involving that denominator — that the hyperbolic defect
-`1 - ‖z‖ ^ 2` is positive there (`TauCeti.one_sub_sq_norm_pos_of_norm_lt_one`), that the
+`1 - ‖z‖ ^ 2` is positive there (`TauCeti.one_sub_sq_norm_pos_of_norm_lt_one`) and equals
+`1 - z * conj z` (`TauCeti.one_sub_mul_conj_eq_ofReal`), that `z ↦ z * g z` maps the disc into
+itself when `g` maps it into the closed disc
+(`TauCeti.mapsTo_ball_id_mul_of_mapsTo_closedBall`), that the
 expression is symmetric, that it is strictly less than one for two points of the unit disc —
 hence lies in `Ioo (-1) 1`
 (`TauCeti.pseudoHyperbolicExpr_mem_Ioo_of_norm_lt_one`), the interval on which `Real.artanh` is a
@@ -155,6 +158,23 @@ lemma one_sub_conj_mul_ne_zero_unitDisc (z w : Complex.UnitDisc) :
 /-- On the open unit disc, the hyperbolic defect `1 - ‖z‖ ^ 2` is positive. -/
 lemma one_sub_sq_norm_pos_of_norm_lt_one {z : ℂ} (hz : ‖z‖ < 1) : 0 < 1 - ‖z‖ ^ 2 :=
   sub_pos.2 (pow_lt_one₀ (norm_nonneg z) hz two_ne_zero)
+
+/-- For a complex number `a`, `1 - a * conj a` is the real number `1 - ‖a‖ ^ 2`. -/
+lemma one_sub_mul_conj_eq_ofReal (a : ℂ) : 1 - a * conj a = ((1 - ‖a‖ ^ 2 : ℝ) : ℂ) := by
+  rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  push_cast
+  ring
+
+/-- If `g` maps the open unit disc into the closed unit disc, then `z ↦ z * g z` maps the open
+unit disc into itself. -/
+lemma mapsTo_ball_id_mul_of_mapsTo_closedBall {g : ℂ → ℂ}
+    (hg : MapsTo g (ball 0 1) (closedBall 0 1)) :
+    MapsTo (fun z ↦ z * g z) (ball 0 1) (ball 0 1) := by
+  intro z hz
+  have h₁ := mem_ball_zero_iff.mp hz
+  have h₂ := mem_closedBall_zero_iff.mp (hg hz)
+  rw [mem_ball_zero_iff, norm_mul]
+  exact (mul_le_of_le_one_right (norm_nonneg z) h₂).trans_lt h₁
 
 /-- When `z` lies in the closed unit disc and `w` in the open unit disc, the denominator in the
 pseudo-hyperbolic expression has positive norm. This is a positivity side condition used when
