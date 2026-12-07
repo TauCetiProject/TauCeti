@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 public import TauCeti.CategoryTheory.Bicategory.SemistrictMonoidal.Basic
+public import TauCeti.CategoryTheory.Iso.HEq
 public import TauCeti.Combinatorics.Quiver.Prefunctor
 
 /-!
@@ -134,17 +135,11 @@ theorem map_tensorRightMap_comp_tensorLeftMap {s t s' t' : B} (f : s ⟶ t) (g :
 /-- A structure-preserving map preserves the inverse tensorator. -/
 theorem map₂_tensorator_inv {s t s' t' : B} (f : s ⟶ t) (g : s' ⟶ t') :
     F.map₂ (tensorator f g).inv ≍ (tensorator (F.map f) (F.map g)).inv := by
-  -- Both sides are the inverses of heterogeneously equal isomorphisms.
-  have key : ∀ {a b : C} (_ : F.obj (s ⊠ s') = a) (_ : F.obj (t ⊠ t') = b) {x y : a ⟶ b}
-      (e : x ≅ y), F.map (tensorLeftMap s g ≫ tensorRightMap f t') ≍ x →
-        F.map (tensorRightMap f s' ≫ tensorLeftMap t g) ≍ y →
-        F.map₂ (tensorator f g).hom ≍ e.hom → F.map₂ (tensorator f g).inv ≍ e.inv := by
-    rintro a b rfl rfl x y e hx hy he
-    obtain rfl := eq_of_heq hx
-    obtain rfl := eq_of_heq hy
-    obtain rfl : F.map₂Iso (tensorator f g) = e := Iso.ext (eq_of_heq he)
-    rfl
-  exact key (F.obj_tensorObj s s') (F.obj_tensorObj t t') _
+  exact Iso.inv_heq_of_hom_heq (D := fun p : C × C => (p.1 ⟶ p.2))
+    (i := (F.obj (s ⊠ s'), F.obj (t ⊠ t')))
+    (j := (F.obj s ⊠ F.obj s', F.obj t ⊠ F.obj t'))
+    (F.map₂Iso (tensorator f g)) (tensorator (F.map f) (F.map g))
+    (Prod.ext (F.obj_tensorObj s s') (F.obj_tensorObj t t'))
     (F.map_tensorLeftMap_comp_tensorRightMap f g) (F.map_tensorRightMap_comp_tensorLeftMap f g)
     (F.map₂_tensorator_hom f g)
 
