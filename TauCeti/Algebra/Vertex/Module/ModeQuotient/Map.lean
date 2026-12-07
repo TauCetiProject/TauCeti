@@ -5,7 +5,7 @@ Authors: Fedor K. Popov, jcguu95
 -/
 module
 
-public import TauCeti.Algebra.Vertex.Module.ModeQuotient
+public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Basic
 public import TauCeti.Algebra.Vertex.Module.Pullback
 
 /-!
@@ -97,7 +97,7 @@ section WeakModuleAction
 variable {M : Type*} [AddCommGroup M] [Module R M]
 
 /-- Pulling back a full weak module pulls back its entire mode-quotient action. -/
-theorem action_pullback (f : A.Hom B) (P : B.WeakModule M) :
+theorem modeQuotientAction_pullback (f : A.Hom B) (P : B.WeakModule M) :
     ModeQuotient.action A (P.pullback f) =
       (ModeQuotient.action B P).comp f.modeQuotientMap := by
   apply ModeQuotient.ext A
