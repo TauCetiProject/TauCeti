@@ -50,19 +50,16 @@ separated and has rank `< ℵ₀` over `S`, then `M` is finite and free
 * `TauCeti.AdicBasis`: structure bundling an `I`-adic topological basis indexed by `ι` and its
   coordinate forms.
 * `TauCeti.AdicBasis.linearIndependent`, `TauCeti.AdicBasis.coord_b_self`,
-  `TauCeti.AdicBasis.coord_b_ne`, `TauCeti.AdicBasis.coord_one`,
-  `TauCeti.AdicBasis.coord_algebraMap`, `TauCeti.AdicBasis.coord_algebraMap_ne`,
-  `TauCeti.AdicBasis.algebraMap_injective`: linear independence, Kronecker-delta identities, and
-  unital-basis `S`-linear retractions of `algebraMap S A` for an `AdicBasis`.
+  `TauCeti.AdicBasis.coord_b_ne`: linear independence and Kronecker-delta identities for an
+  `AdicBasis`.
 * `TauCeti.AdicBasis.coord_sub_mem_pow`, `TauCeti.AdicBasis.eventually_sub_sum_mem`,
   `TauCeti.AdicBasis.exists_monotone_coord_support`,
   `TauCeti.AdicBasis.mem_of_coord`, `TauCeti.AdicBasis.eq_zero_of_forall_coord_eq_zero`,
   `TauCeti.AdicBasis.eq_of_forall_coord_eq`, `TauCeti.AdicBasis.eq_coord_of_apply_b`,
   `TauCeti.AdicBasis.ext`, `TauCeti.AdicBasis.toBasis`: approximation, submodule membership, point
   separation, extensionality, and conversion of a finite topological basis into a `Module.Basis`.
-* `TauCeti.exists_adicBasis`, `TauCeti.exists_adicBasis_b_eq_one`: existence of an `I`-adic
-  topological basis extending a given modulo-`I` linearly independent subset (in particular `{1}`
-  for an `S`-algebra with `(1 : A) ∉ I • ⊤`) over a `(p, z)`-adically complete ring.
+* `TauCeti.exists_adicBasis`: existence of an `I`-adic topological basis extending a given
+  modulo-`I` linearly independent subset over a `(p, z)`-adically complete ring.
 * `TauCeti.free_and_finite_of_isAdicComplete_of_rank_lt_aleph0`: a separated module of rank `< ℵ₀`
   over a `(p, z)`-adically complete ring (with `p` zero or regular on `M`, and `z` regular on
   `M / p M`) is finite and free.
@@ -74,9 +71,7 @@ Adapted from `New.Lift.AdicBasis`, `New.Lift.exists_adicBasis`,
 `New.Lift.AdicBasis.eventually_sub_sum_mem`, `New.Lift.AdicBasis.mem_of_coord`, and
 `New.Lift.AdicBasis.eq_zero_of_coord` in `src/Lib/General/Algebra/AdicCompletion.lean`, and
 `New.Period.exists_monotone_coord_support` in
-`src/Lib/PadicHodge/Limit/CrystallineLimit.lean`, and
-`New.Lift.Chart.exists_adicBasis_coord_eq_self` and `New.Lift.Chart.coord₀_coe` in
-`src/Lib/PadicHodge/Kisin/Charts.lean` of
+`src/Lib/PadicHodge/Limit/CrystallineLimit.lean` of
 grh-lean (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
 Anthropic, PBC).
 
@@ -129,34 +124,6 @@ theorem coord_b_self (i : ι) : c.coord i (c.b i) = 1 := by
 @[simp]
 theorem coord_b_ne {i j : ι} (h : i ≠ j) : c.coord i (c.b j) = 0 := by
   simpa [Finsupp.single_eq_of_ne h] using c.dual i (Finsupp.single j 1)
-
-section Algebra
-
-variable {ι S A : Type*} [CommRing S] [Ring A] [Algebra S A] {I : Ideal S} (c : AdicBasis ι I A)
-
-/-- If `c.b i₀ = 1`, then `c.coord i₀` evaluates to `1` at `1 : A`. -/
-@[simp]
-theorem coord_one {i₀ : ι} (hi₀ : c.b i₀ = 1) : c.coord i₀ 1 = 1 :=
-  hi₀ ▸ c.coord_b_self i₀
-
-/-- If `c.b i₀ = 1`, then `c.coord i₀` is an `S`-linear left inverse of `algebraMap S A`. -/
-@[simp]
-theorem coord_algebraMap {i₀ : ι} (hi₀ : c.b i₀ = 1) (s : S) :
-    c.coord i₀ (algebraMap S A s) = s := by
-  rw [Algebra.algebraMap_eq_smul_one, map_smul, c.coord_one hi₀, smul_eq_mul, mul_one]
-
-/-- If `c.b i₀ = 1`, then every coordinate `c.coord i` with `i ≠ i₀` vanishes on
-`algebraMap S A`. -/
-theorem coord_algebraMap_ne {i₀ i : ι} (hi₀ : c.b i₀ = 1) (hi : i ≠ i₀) (s : S) :
-    c.coord i (algebraMap S A s) = 0 := by
-  rw [Algebra.algebraMap_eq_smul_one, map_smul, ← hi₀, c.coord_b_ne hi, smul_zero]
-
-/-- If `1` occurs among the basis vectors of an `I`-adic topological basis of `A` over `S`, then
-`algebraMap S A` is injective. -/
-theorem algebraMap_injective {i₀ : ι} (hi₀ : c.b i₀ = 1) : Function.Injective (algebraMap S A) :=
-  Function.LeftInverse.injective (c.coord_algebraMap hi₀)
-
-end Algebra
 
 /-- The vectors `c.b` of an `I`-adic topological basis are linearly independent over `S`. -/
 theorem linearIndependent : LinearIndependent S c.b :=
@@ -322,21 +289,6 @@ theorem exists_adicBasis {S : Type*} {M : Type v} [CommRing S] [AddCommGroup M] 
   choose coord hcoord using fun i : s ↦
     exists_linearMap_comp_eq_of_comap_le I β (lapply i) hdense (hcont i)
   exact ⟨s, ⟨Subtype.val, coord, hdense, fun i ↦ LinearMap.congr_fun (hcoord i)⟩, by simpa⟩
-
-/-- Under the hypotheses of `TauCeti.exists_adicBasis`, if `A` is an `S`-algebra with
-`(1 : A) ∉ I • (⊤ : Submodule S A)`, then `A` admits an `I`-adic topological basis containing `1`
-as one of its basis vectors (whose coordinate functional is an `S`-linear retraction of
-`algebraMap S A`). -/
-theorem exists_adicBasis_b_eq_one {S : Type*} {A : Type v} [CommRing S] [Ring A] [Algebra S A]
-    {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z}) [I.IsMaximal] [IsAdicComplete I S]
-    (hp : p = 0 ∨ IsSMulRegular A p) (hz : IsSMulRegular (QuotSMulTop p A) z)
-    (h1 : (1 : A) ∉ I • (⊤ : Submodule S A)) :
-    ∃ (ι : Type v) (c : AdicBasis ι I A) (i₀ : ι), c.b i₀ = 1 := by
-  let : Field (S ⧸ I) := Ideal.Quotient.field I
-  obtain ⟨ι, c, hrange⟩ := exists_adicBasis hI hp hz {1} <| by
-    rw [linearIndepOn_singleton_iff]
-    exact fun hzero ↦ h1 ((Submodule.Quotient.mk_eq_zero _).mp hzero)
-  exact ⟨ι, c, hrange (Set.mem_singleton (1 : A))⟩
 
 /-- **Finite freeness from a rank bound `< ℵ₀`.** Let `S` be complete for a maximal ideal
 `I = (p, z)`, and let `M` be an `I`-adically separated `S`-module of rank `< ℵ₀`. Suppose that

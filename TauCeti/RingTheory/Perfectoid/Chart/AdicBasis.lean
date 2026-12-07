@@ -77,23 +77,35 @@ theorem isSMulRegular_quotSMulTop_z (hϖ : c.uniformizer ≠ 0) :
 
 /-- **Existence of a `(p, z)`-adic topological basis of `A_inf` over `c.S` containing `1`.**
 When `c.uniformizer ≠ 0` (in particular whenever `(p : A) ≠ 0`), `A_inf` admits a `(p, z)`-adic
-topological basis `d` over `c.S` with a distinguished index `i` such that `d.b i = 1`. -/
+topological basis `d` over `c.S` with a distinguished index `i` such that `d.b i = 1` and
+`d.coord i` restricts to the identity on `c.S`. -/
 theorem exists_adicBasis_coord_eq_self (hϖ : c.uniformizer ≠ 0) :
     ∃ (ι : Type u) (d : AdicBasis ι (maximalIdeal c.S) (WittVector p (PreTilt A p))) (i : ι),
-      d.b i = 1 := by
+      d.b i = 1 ∧ ∀ s : c.S, d.coord i s = s := by
   have : IsAdicComplete (maximalIdeal c.S) c.S := c.maximalIdeal_S ▸ c.isAdicComplete_S
   have hp_ne := WittVector.p_ne_zero p (PreTilt A p)
   have hp_reg : IsSMulRegular (WittVector p (PreTilt A p)) (p : c.S) := fun a b hab ↦
     mul_left_cancel₀ hp_ne (by simpa [Subring.smul_def] using hab)
-  have hone : (1 : WittVector p (PreTilt A p)) ∉
-      (maximalIdeal c.S • ⊤ : Submodule c.S (WittVector p (PreTilt A p))) := fun hmem ↦ by
-    have h1 : (1 : WittVector p (PreTilt A p)) ∈
-        Ideal.span {(p : WittVector p (PreTilt A p)), teichmuller p c.uniformizer} := by
-      simpa [Ideal.smul_top_eq_map, c.map_maximalIdeal_S] using hmem
-    exact c.not_isUnit_uniformizer
-      (WittVector.span_p_teichmuller_eq_top_iff.mp ((Ideal.eq_top_iff_one _).mpr h1))
-  exact TauCeti.exists_adicBasis_b_eq_one c.maximalIdeal_S (.inr hp_reg)
-    (c.isSMulRegular_quotSMulTop_z hϖ) hone
+  have hindep : LinearIndepOn (c.S ⧸ maximalIdeal c.S)
+      (maximalIdeal c.S • ⊤ : Submodule c.S (WittVector p (PreTilt A p))).mkQ {1} := by
+    let : Field (c.S ⧸ maximalIdeal c.S) := Ideal.Quotient.field (maximalIdeal c.S)
+    have hone : (1 : WittVector p (PreTilt A p)) ∉
+        (maximalIdeal c.S • ⊤ : Submodule c.S (WittVector p (PreTilt A p))) := fun hmem ↦ by
+      have h1 : (1 : WittVector p (PreTilt A p)) ∈
+          Ideal.span {(p : WittVector p (PreTilt A p)), teichmuller p c.uniformizer} := by
+        simpa [Ideal.smul_top_eq_map, c.map_maximalIdeal_S] using hmem
+      exact c.not_isUnit_uniformizer
+        (WittVector.span_p_teichmuller_eq_top_iff.mp ((Ideal.eq_top_iff_one _).mpr h1))
+    rw [linearIndepOn_iff_notMem_span]
+    exact fun x hx ↦ by
+      simpa [Set.mem_singleton_iff.mp hx, Submodule.Quotient.mk_eq_zero] using hone
+  obtain ⟨ι, d, h1⟩ := TauCeti.exists_adicBasis c.maximalIdeal_S (.inr hp_reg)
+    (c.isSMulRegular_quotSMulTop_z hϖ) {1} hindep
+  obtain ⟨i, hi⟩ := h1 (Set.mem_singleton 1)
+  refine ⟨ι, d, i, hi, fun s ↦ ?_⟩
+  have hcomb : Finsupp.linearCombination c.S d.b (Finsupp.single i s) =
+      (s : WittVector p (PreTilt A p)) := by simp [hi, Subring.smul_def]
+  rw [← hcomb, d.dual i (Finsupp.single i s), Finsupp.single_eq_same]
 
 /-- The index type of `c.adicBasis`. -/
 def adicBasisIndex (hϖ : c.uniformizer ≠ 0) : Type u :=
@@ -112,7 +124,7 @@ def oneIndex (hϖ : c.uniformizer ≠ 0) : c.adicBasisIndex hϖ :=
 @[simp]
 theorem adicBasis_b_oneIndex (hϖ : c.uniformizer ≠ 0) :
     (c.adicBasis hϖ).b (c.oneIndex hϖ) = 1 :=
-  (c.exists_adicBasis_coord_eq_self hϖ).choose_spec.choose_spec.choose_spec
+  (c.exists_adicBasis_coord_eq_self hϖ).choose_spec.choose_spec.choose_spec.1
 
 /-- The `c.S`-linear coordinate retraction `A_inf →ₗ[c.S] c.S` of `c.adicBasis` at `c.oneIndex`. -/
 def coord₀ (hϖ : c.uniformizer ≠ 0) : WittVector p (PreTilt A p) →ₗ[c.S] c.S :=
@@ -126,7 +138,7 @@ theorem coord₀_def (hϖ : c.uniformizer ≠ 0) :
 /-- The coordinate retraction `c.coord₀` is the identity on `c.S`. -/
 @[simp]
 theorem coord₀_coe (hϖ : c.uniformizer ≠ 0) (s : c.S) : c.coord₀ hϖ s = s :=
-  (c.adicBasis hϖ).coord_algebraMap (c.adicBasis_b_oneIndex hϖ) s
+  (c.exists_adicBasis_coord_eq_self hϖ).choose_spec.choose_spec.choose_spec.2 s
 
 /-- **Divisibility in `c.S` is detected in `A_inf`.** Since `c.S` is a direct summand of `A_inf`
 via `c.coord₀`, `a ∣ b` in `c.S` iff `(a : A_inf) ∣ (b : A_inf)`. -/
