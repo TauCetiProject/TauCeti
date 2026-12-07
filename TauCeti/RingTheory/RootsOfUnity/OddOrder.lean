@@ -1,0 +1,352 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
+import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
+
+/-!
+# A complex structure from an element of odd order in a real algebra
+
+Let `A` be an `ℝ`-algebra and `σ ∈ A` with `σ ^ n = 1` for an odd `n`, for instance a deck
+transformation of odd order acting on the sections over a cyclic cover. This file writes down two
+real polynomials, evaluated at `σ`:
+
+* the **average** `e = (1 / n) (1 + X + ⋯ + X ^ (n - 1))` (`TauCeti.cyclicAverage`), whose value
+  `e(σ)` is an idempotent (`TauCeti.isIdempotentElem_aeval_cyclicAverage`) absorbing `σ`
+  (`TauCeti.mul_aeval_cyclicAverage`); on a module it projects onto the vectors fixed by `σ`
+  (`TauCeti.aeval_cyclicAverage_apply_eq_self_iff`);
+* the polynomial `f = ∑_{k < n} c_k X ^ k` with
+  `c_k = (2 / n) ∑_{j = 1}^{(n - 1) / 2} sin (2π j k / n)` (`TauCeti.cyclicComplexStructure`),
+  whose value `K = f(σ)` satisfies
+
+  `K ^ 2 = e(σ) - 1`  and  `e(σ) K = 0`
+
+  (`TauCeti.aeval_cyclicComplexStructure_sq`,
+  `TauCeti.aeval_cyclicAverage_mul_aeval_cyclicComplexStructure`).
+
+So `K` vanishes on the image of `e(σ)` and squares to `-1` on the image of `1 - e(σ)`: it is a
+complex structure on the complement of the fixed vectors of `σ`. Being a polynomial in `σ`, it
+commutes with everything that commutes with `σ`. For a deck transformation of odd order, this is a
+complex structure on the sections that are not pulled back from the base, commuting with every
+deck-invariant operator, which replaces the decomposition into the two eigenspaces of an involution
+used for double covers. The hypothesis that `n` is odd is needed: for even `n` the element
+`σ = -1` of `ℝ` satisfies `σ ^ n = 1` and `e(σ) = 0`, and no real number squares to `-1`.
+
+**The proof.** Both identities are identities of real polynomials modulo `X ^ n - 1`. A real
+polynomial vanishing at every complex `n`-th root of unity is divisible by `X ^ n - 1`
+(`TauCeti.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero`), so it suffices to evaluate at the roots
+`ζ ^ r`, `r < n`, of `ζ = exp (2π i / n)`. By the orthogonality of the characters of `ℤ ⧸ n`
+(`IsPrimitiveRoot.sum_pow_pow_eq`), `e(ζ ^ r)` is `1` for `r = 0` and `0` otherwise
+(`TauCeti.aeval_pow_cyclicAverage`). Writing `2 sin θ = i (e^{-iθ} - e^{iθ})`, `f` is the discrete
+Fourier transform of the function equal to `i` at the roots `ζ ^ r` with `1 ≤ r ≤ (n - 1) / 2`,
+to `-i` at their conjugates and to `0` at `1`, and orthogonality gives exactly these values
+(`TauCeti.aeval_pow_cyclicComplexStructure`). As `n` is odd, every root other than `1` is in one
+of the two halves, so `f(ζ ^ r) ^ 2 = e(ζ ^ r) - 1` at every root.
+
+## Main definitions
+
+* `TauCeti.cyclicAverage`: the averaging polynomial `(1 / n) ∑_{k < n} X ^ k`.
+* `TauCeti.cyclicReflection`: the polynomial `2 e - 1`, an involution at `σ` splitting off the
+  fixed vectors.
+* `TauCeti.cyclicComplexStructure`: the polynomial `f` above.
+
+## Main results
+
+* `TauCeti.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero`: a polynomial vanishing at all the
+  powers of a primitive `n`-th root of unity is divisible by `X ^ n - 1`.
+* `TauCeti.aeval_cyclicComplexStructure_sq`: `f(σ) ^ 2 = e(σ) - 1` when `σ ^ n = 1`, `n` odd.
+* `TauCeti.aeval_cyclicAverage_mul_aeval_cyclicComplexStructure`: `e(σ) f(σ) = 0`.
+* `TauCeti.isIdempotentElem_aeval_cyclicAverage`, `TauCeti.mul_aeval_cyclicAverage`,
+  `TauCeti.aeval_cyclicAverage_apply_eq_self_iff`: `e(σ)` is an idempotent onto the fixed vectors.
+* `TauCeti.aeval_cyclicReflection_mul_self`: `τ(σ) = 2 e(σ) - 1` is an involution.
+
+## References
+
+* J.-P. Serre, *Linear Representations of Finite Groups*, Graduate Texts in Mathematics 42,
+  Springer, 1977, Chapter 1 (averaging over a finite group).
+-/
+
+public section
+
+noncomputable section
+
+open Polynomial Complex
+open scoped Real
+
+namespace TauCeti
+
+/-- **Divisibility by `X ^ n - 1` from the roots of unity.** If `ζ` is a primitive `n`-th root of
+unity in an extension field `L` of `K` and a polynomial `p` over `K` vanishes at every power
+`ζ ^ r`, `r < n`, then `X ^ n - 1` divides `p`. -/
+theorem X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero {K L : Type*} [Field K] [Field L]
+    [Algebra K L] {ζ : L} {n : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) {p : K[X]}
+    (hp : ∀ r < n, aeval (ζ ^ r) p = 0) : X ^ n - 1 ∣ p := by
+  have : NeZero n := ⟨hn.ne'⟩
+  have hmon : (X ^ n - 1 : K[X]).Monic := by simpa using monic_X_pow_sub_C (1 : K) hn.ne'
+  rw [← map_dvd_map (algebraMap K L) (algebraMap K L).injective hmon, Polynomial.map_sub,
+    Polynomial.map_pow, map_X, Polynomial.map_one, X_pow_sub_one_eq_prod hn hζ]
+  refine Finset.prod_dvd_of_coprime
+    (fun a _ b _ h ↦ pairwise_coprime_X_sub_C (s := id) Function.injective_id h) fun μ hμ ↦ ?_
+  obtain ⟨r, hr, rfl⟩ := hζ.eq_pow_of_pow_eq_one ((mem_nthRootsFinset hn 1).1 hμ)
+  rw [dvd_iff_isRoot, IsRoot.def, eval_map, ← aeval_def]
+  exact hp r hr
+
+/-- The **cyclic average** `(1 / n) (1 + X + ⋯ + X ^ (n - 1))`. At an element `σ` with
+`σ ^ n = 1` it is an idempotent (`TauCeti.isIdempotentElem_aeval_cyclicAverage`), projecting a
+module onto the vectors fixed by `σ` (`TauCeti.aeval_cyclicAverage_apply_eq_self_iff`). -/
+def cyclicAverage (n : ℕ) : ℝ[X] :=
+  C (n : ℝ)⁻¹ * ∑ k ∈ Finset.range n, X ^ k
+
+/-- The **cyclic reflection** `2 e - 1`, for the cyclic average `e`
+(`TauCeti.cyclicAverage`). At an element `σ` with `σ ^ n = 1` it is an involution
+(`TauCeti.aeval_cyclicReflection_mul_self`) whose `1`-eigenvectors are the vectors fixed by `σ` and
+whose `-1`-eigenvectors are those killed by `e(σ)`. -/
+def cyclicReflection (n : ℕ) : ℝ[X] :=
+  C 2 * cyclicAverage n - 1
+
+/-- The **complex structure polynomial** of order `n`,
+`∑_{k < n} c_k X ^ k` with `c_k = (2 / n) ∑_{j = 1}^{(n - 1) / 2} sin (2π j k / n)`. For odd `n`
+and `σ ^ n = 1` its value `K` at `σ` satisfies `K ^ 2 = e(σ) - 1` and `e(σ) K = 0` for the cyclic
+average `e` (`TauCeti.aeval_cyclicComplexStructure_sq`,
+`TauCeti.aeval_cyclicAverage_mul_aeval_cyclicComplexStructure`): it is a complex structure on the
+complement of the fixed vectors of `σ`. -/
+def cyclicComplexStructure (n : ℕ) : ℝ[X] :=
+  ∑ k ∈ Finset.range n,
+    C (2 / n * ∑ j ∈ Finset.Icc 1 ((n - 1) / 2), Real.sin (2 * π * j * k / n)) * X ^ k
+
+/-! ### Values at the complex roots of unity -/
+
+section RootsOfUnity
+
+variable {n r : ℕ}
+
+/-- The sum of the powers of `ζ ^ e` below `n`, for a primitive `n`-th root of unity `ζ`, over a
+`Finset.range`. -/
+private theorem sum_range_pow_pow_eq {ζ : ℂ} (hζ : IsPrimitiveRoot ζ n) (e : ℕ) :
+    ∑ k ∈ Finset.range n, (ζ ^ e) ^ k = if n ∣ e then (n : ℂ) else 0 := by
+  rw [← hζ.sum_pow_pow_eq e, Fin.sum_univ_eq_sum_range (fun k ↦ (ζ ^ e) ^ k)]
+
+/-- Between `0` and `2 n`, the only multiple of `n` is `n`. -/
+private theorem dvd_iff_eq_of_pos_of_lt_two_mul {x : ℕ} (hx : 0 < x) (hx' : x < 2 * n) :
+    n ∣ x ↔ x = n :=
+  ⟨fun h ↦ Nat.eq_of_dvd_of_lt_two_mul hx.ne' h hx', fun h ↦ h ▸ dvd_rfl⟩
+
+/-- The value of the cyclic average at the root of unity `ζ ^ r`, `r < n`, of
+`ζ = exp (2π i / n)`: `1` at `r = 0` and `0` otherwise. -/
+theorem aeval_pow_cyclicAverage (hr : r < n) :
+    aeval (cexp (2 * π * I / n) ^ r) (cyclicAverage n) = if r = 0 then 1 else 0 := by
+  have hn : n ≠ 0 := by omega
+  have hζ := isPrimitiveRoot_exp n hn
+  rw [cyclicAverage, map_mul, aeval_C, map_sum]
+  simp only [aeval_X_pow]
+  rw [sum_range_pow_pow_eq hζ r, Complex.coe_algebraMap, ofReal_inv, ofReal_natCast]
+  by_cases h₀ : r = 0
+  · subst h₀
+    simp [hn]
+  · have h₁ : ¬ n ∣ r := fun h ↦ h₀ (Nat.eq_zero_of_dvd_of_lt h hr)
+    simp [h₀, h₁]
+
+/-- The coefficients of `TauCeti.cyclicComplexStructure` through the roots of unity: with
+`ζ = exp (2π i / n)`, `2 sin (2π j k / n) = i (ζ ^ ((n - j) k) - ζ ^ (j k))` for `j ≤ n`. -/
+private theorem ofReal_two_mul_sin_eq {j k : ℕ} (hn : n ≠ 0) (hj : j ≤ n) :
+    ((2 * Real.sin (2 * π * j * k / n) : ℝ) : ℂ) =
+      I * (cexp (2 * π * I / n) ^ ((n - j) * k) - cexp (2 * π * I / n) ^ (j * k)) := by
+  have hζ := isPrimitiveRoot_exp n hn
+  set θ : ℝ := 2 * π * j * k / n
+  have hθ : cexp (2 * π * I / n) ^ (j * k) = cexp (θ * I) := by
+    rw [← Complex.exp_natCast_mul]
+    congr 1
+    simp only [θ]
+    push_cast
+    ring
+  -- `ζ ^ ((n - j) k)` is the inverse of `ζ ^ (j k)`, because `ζ ^ (n k) = 1`.
+  have hinv : cexp (2 * π * I / n) ^ ((n - j) * k) = cexp (-(θ * I)) := by
+    rw [Complex.exp_neg, ← hθ]
+    refine eq_inv_of_mul_eq_one_left ?_
+    rw [← pow_add, ← add_mul, Nat.sub_add_cancel hj, pow_mul, hζ.pow_eq_one, one_pow]
+  rw [hinv, hθ, ofReal_mul, ofReal_sin, Complex.sin, ofReal_ofNat, neg_mul]
+  ring
+
+/-- **The complex structure polynomial as a Fourier sum.** For `n = 2 m + 1` and
+`ζ = exp (2π i / n)`, the value of `f` at `ζ ^ r` is `(1 / n) ∑_{j = 1}^{m} i (n [n ∣ n - j + r] -
+n [n ∣ j + r])`, by orthogonality of the characters of `ℤ ⧸ n`. -/
+private theorem aeval_pow_cyclicComplexStructure_eq_sum (m r : ℕ) :
+    aeval (cexp (2 * π * I / (2 * m + 1 : ℕ)) ^ r) (cyclicComplexStructure (2 * m + 1)) =
+      ((2 * m + 1 : ℕ) : ℂ)⁻¹ * ∑ j ∈ Finset.Icc 1 ((2 * m + 1 - 1) / 2),
+        I * ((if 2 * m + 1 ∣ 2 * m + 1 - j + r then ((2 * m + 1 : ℕ) : ℂ) else 0) -
+          if 2 * m + 1 ∣ j + r then ((2 * m + 1 : ℕ) : ℂ) else 0) := by
+  have hn0 : 2 * m + 1 ≠ 0 := by omega
+  have hm : (2 * m + 1 - 1) / 2 = m := by omega
+  have hζ := isPrimitiveRoot_exp (2 * m + 1) hn0
+  set ζ := cexp (2 * π * I / (2 * m + 1 : ℕ))
+  -- Expand the coefficients through the roots of unity and exchange the two sums.
+  have hcoeff (k : ℕ) : algebraMap ℝ ℂ
+      (2 / (2 * m + 1 : ℕ) * ∑ j ∈ Finset.Icc 1 m, Real.sin (2 * π * j * k / (2 * m + 1 : ℕ))) =
+      ((2 * m + 1 : ℕ) : ℂ)⁻¹ *
+        ∑ j ∈ Finset.Icc 1 m, I * (ζ ^ ((2 * m + 1 - j) * k) - ζ ^ (j * k)) := by
+    rw [Complex.coe_algebraMap, ofReal_mul, ofReal_sum, Finset.mul_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j hj ↦ ?_
+    rw [← ofReal_two_mul_sin_eq hn0 (by simp at hj; omega)]
+    push_cast
+    ring
+  rw [cyclicComplexStructure, hm, map_sum]
+  refine (Finset.sum_congr rfl fun k _ ↦ by rw [map_mul, aeval_C, aeval_X_pow, hcoeff]).trans ?_
+  simp_rw [← sum_range_pow_pow_eq hζ, ← Finset.sum_sub_distrib, Finset.mul_sum, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
+  ring
+
+/-- **The values of the complex structure polynomial** at the roots of unity `ζ ^ r`, `r < n`, of
+`ζ = exp (2π i / n)`, for odd `n`: `0` at `r = 0`, `i` for `1 ≤ r ≤ (n - 1) / 2` and `-i` for
+`(n - 1) / 2 < r < n`. -/
+theorem aeval_pow_cyclicComplexStructure (hn : Odd n) (hr : r < n) :
+    aeval (cexp (2 * π * I / n) ^ r) (cyclicComplexStructure n) =
+      if r = 0 then 0 else if r ≤ (n - 1) / 2 then I else -I := by
+  obtain ⟨m, rfl⟩ := hn
+  have hn0 : 2 * m + 1 ≠ 0 := by omega
+  have hm : (2 * m + 1 - 1) / 2 = m := by omega
+  rw [aeval_pow_cyclicComplexStructure_eq_sum, hm]
+  have hN : ((2 * m + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn0
+  -- A multiple of `2 m + 1` strictly between `0` and `2 m + 1` does not exist.
+  have hlt {x : ℕ} (hx : 0 < x) (hx' : x < 2 * m + 1) : ¬ 2 * m + 1 ∣ x :=
+    fun h ↦ absurd (Nat.le_of_dvd hx h) (by omega)
+  split_ifs with h₀ h₁
+  · -- At `r = 0` no term survives.
+    subst h₀
+    refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun j hj ↦ ?_)
+    simp only [Finset.mem_Icc] at hj
+    simp only [add_zero, hlt (x := 2 * m + 1 - j) (by omega) (by omega),
+      hlt (x := j) (by omega) (by omega), ↓reduceIte, sub_self, mul_zero]
+  · -- For `1 ≤ r ≤ m` only the term `j = r` of the first sum survives.
+    rw [Finset.sum_eq_single r]
+    · have h₂ : 2 * m + 1 ∣ 2 * m + 1 - r + r :=
+        (dvd_iff_eq_of_pos_of_lt_two_mul (by omega) (by omega)).2 (by omega)
+      simp only [h₂, hlt (x := r + r) (by omega) (by omega), ↓reduceIte, sub_zero]
+      rw [mul_left_comm, inv_mul_cancel₀ hN, mul_one]
+    · intro j hj hjr
+      simp only [Finset.mem_Icc] at hj
+      have h₂ : ¬ 2 * m + 1 ∣ 2 * m + 1 - j + r := by
+        rw [dvd_iff_eq_of_pos_of_lt_two_mul (by omega) (by omega)]
+        omega
+      simp [h₂, hlt (x := j + r) (by omega) (by omega)]
+    · exact fun h ↦ absurd (Finset.mem_Icc.2 ⟨by omega, h₁⟩) h
+  · -- For `m < r < 2 m + 1` only the term `j = 2 m + 1 - r` of the second sum survives.
+    rw [Finset.sum_eq_single (2 * m + 1 - r)]
+    · have h₂ : ¬ 2 * m + 1 ∣ 2 * m + 1 - (2 * m + 1 - r) + r := by
+        rw [dvd_iff_eq_of_pos_of_lt_two_mul (by omega) (by omega)]
+        omega
+      have h₃ : 2 * m + 1 ∣ 2 * m + 1 - r + r :=
+        (dvd_iff_eq_of_pos_of_lt_two_mul (by omega) (by omega)).2 (by omega)
+      simp only [h₂, h₃, ↓reduceIte, zero_sub, mul_neg]
+      rw [mul_left_comm, inv_mul_cancel₀ hN, mul_one]
+    · intro j hj hjr
+      simp only [Finset.mem_Icc] at hj
+      have h₂ : ¬ 2 * m + 1 ∣ 2 * m + 1 - j + r := by
+        rw [dvd_iff_eq_of_pos_of_lt_two_mul (by omega) (by omega)]
+        omega
+      have h₃ : ¬ 2 * m + 1 ∣ j + r := by
+        rw [dvd_iff_eq_of_pos_of_lt_two_mul (by omega) (by omega)]
+        omega
+      simp [h₂, h₃]
+    · exact fun h ↦ absurd (Finset.mem_Icc.2 ⟨by omega, by omega⟩) h
+
+end RootsOfUnity
+
+/-! ### Identities at an element of finite order -/
+
+section Algebra
+
+variable {A : Type*} [Ring A] [Algebra ℝ A] {σ : A} {n : ℕ}
+
+/-- A real polynomial vanishing at the complex `n`-th roots of unity vanishes at every `σ` with
+`σ ^ n = 1`. -/
+private theorem aeval_eq_zero_of_forall_aeval_pow_eq_zero (hn : 0 < n) (hσ : σ ^ n = 1)
+    {p : ℝ[X]} (hp : ∀ r < n, aeval (cexp (2 * π * I / n) ^ r) p = 0) : aeval σ p = 0 := by
+  obtain ⟨q, rfl⟩ :=
+    X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero (isPrimitiveRoot_exp n hn.ne') hn hp
+  simp [hσ]
+
+/-- **The cyclic average absorbs `σ`.** If `σ ^ n = 1`, then `σ e(σ) = e(σ)`. -/
+theorem mul_aeval_cyclicAverage (hn : n ≠ 0) (hσ : σ ^ n = 1) :
+    σ * aeval σ (cyclicAverage n) = aeval σ (cyclicAverage n) := by
+  have h := aeval_eq_zero_of_forall_aeval_pow_eq_zero (p := X * cyclicAverage n - cyclicAverage n)
+    (Nat.pos_of_ne_zero hn) hσ fun r hr ↦ by
+      rw [map_sub, map_mul, aeval_X, aeval_pow_cyclicAverage hr]
+      split_ifs with h <;> simp [h]
+  rwa [map_sub, map_mul, aeval_X, sub_eq_zero] at h
+
+/-- **The cyclic average is an idempotent.** If `σ ^ n = 1` with `n ≠ 0`, then `e(σ) ^ 2 = e(σ)`. -/
+theorem isIdempotentElem_aeval_cyclicAverage (hn : n ≠ 0) (hσ : σ ^ n = 1) :
+    IsIdempotentElem (aeval σ (cyclicAverage n)) := by
+  have h := aeval_eq_zero_of_forall_aeval_pow_eq_zero
+    (p := cyclicAverage n * cyclicAverage n - cyclicAverage n) (Nat.pos_of_ne_zero hn) hσ
+    fun r hr ↦ by
+      rw [map_sub, map_mul, aeval_pow_cyclicAverage hr]
+      split_ifs <;> simp
+  rwa [map_sub, map_mul, sub_eq_zero] at h
+
+/-- The value of the cyclic reflection is `2 e(σ) - 1`. -/
+theorem aeval_cyclicReflection :
+    aeval σ (cyclicReflection n) = 2 * aeval σ (cyclicAverage n) - 1 := by
+  rw [cyclicReflection, map_sub, map_mul, aeval_C, map_one, map_ofNat]
+
+/-- **The cyclic reflection is an involution.** If `σ ^ n = 1` with `n ≠ 0`, then `τ(σ) ^ 2 = 1`
+for `τ = 2 e - 1`, as `e(σ)` is an idempotent. -/
+theorem aeval_cyclicReflection_mul_self (hn : n ≠ 0) (hσ : σ ^ n = 1) :
+    aeval σ (cyclicReflection n) * aeval σ (cyclicReflection n) = 1 := by
+  have he := (isIdempotentElem_aeval_cyclicAverage hn hσ).eq
+  rw [aeval_cyclicReflection]
+  set e := aeval σ (cyclicAverage n)
+  calc (2 * e - 1) * (2 * e - 1) = 4 * (e * e) - 4 * e + 1 := by noncomm_ring
+    _ = 1 := by rw [he, sub_self, zero_add]
+
+/-- **A complex structure from an element of odd order.** If `σ ^ n = 1` for an odd `n`, the value
+`K = f(σ)` of `TauCeti.cyclicComplexStructure` satisfies `K ^ 2 = e(σ) - 1`, with `e` the cyclic
+average: on the complement of the fixed vectors of `σ`, where `e(σ)` vanishes, `K ^ 2 = -1`. -/
+theorem aeval_cyclicComplexStructure_sq (hn : Odd n) (hσ : σ ^ n = 1) :
+    aeval σ (cyclicComplexStructure n) ^ 2 = aeval σ (cyclicAverage n) - 1 := by
+  have h := aeval_eq_zero_of_forall_aeval_pow_eq_zero
+    (p := cyclicComplexStructure n ^ 2 - (cyclicAverage n - 1)) hn.pos hσ fun r hr ↦ by
+      rw [map_sub, map_sub, map_pow, map_one, aeval_pow_cyclicComplexStructure hn hr,
+        aeval_pow_cyclicAverage hr]
+      split_ifs <;> simp
+  rwa [map_sub, map_sub, map_pow, map_one, sub_eq_zero] at h
+
+/-- **The complex structure vanishes on fixed vectors.** If `σ ^ n = 1` for an odd `n`, then
+`e(σ) f(σ) = 0`, for the cyclic average `e` and the complex structure polynomial `f`. -/
+theorem aeval_cyclicAverage_mul_aeval_cyclicComplexStructure (hn : Odd n) (hσ : σ ^ n = 1) :
+    aeval σ (cyclicAverage n) * aeval σ (cyclicComplexStructure n) = 0 := by
+  have h := aeval_eq_zero_of_forall_aeval_pow_eq_zero
+    (p := cyclicAverage n * cyclicComplexStructure n) hn.pos hσ fun r hr ↦ by
+      rw [map_mul, aeval_pow_cyclicComplexStructure hn hr, aeval_pow_cyclicAverage hr]
+      split_ifs <;> simp
+  rwa [map_mul] at h
+
+end Algebra
+
+/-- **The cyclic average projects onto the fixed vectors.** For an endomorphism `σ` of a real
+vector space with `σ ^ n = 1`, `n ≠ 0`, a vector `v` satisfies `e(σ) v = v` exactly when
+`σ v = v`. -/
+theorem aeval_cyclicAverage_apply_eq_self_iff {V : Type*} [AddCommGroup V] [Module ℝ V]
+    {σ : Module.End ℝ V} {n : ℕ} (hn : n ≠ 0) (hσ : σ ^ n = 1) {v : V} :
+    aeval σ (cyclicAverage n) v = v ↔ σ v = v := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← h, ← mul_apply_eq_comp, mul_aeval_cyclicAverage hn hσ]
+  · have hk (k : ℕ) : (σ ^ k) v = v := by
+      induction k with
+      | zero => simp
+      | succ k ih => rw [pow_succ, mul_apply_eq_comp, h, ih]
+    rw [cyclicAverage, map_mul, aeval_C, map_sum, mul_apply_eq_comp,
+      Module.algebraMap_end_apply]
+    simp only [aeval_X_pow, LinearMap.sum_apply, hk, Finset.sum_const, Finset.card_range]
+    rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, inv_mul_cancel₀ (Nat.cast_ne_zero.2 hn), one_smul]
+
+end TauCeti
