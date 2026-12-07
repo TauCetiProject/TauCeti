@@ -56,7 +56,7 @@ derivative `(σ, τ) ↦ τ x'(t)` of the stationary cylinder by the correspondi
 `u ∘ φ'_q` and `v`, and by the derivative of the cutoff times `‖u ∘ φ'_q - x‖` and `‖v - x‖` on
 the neck (`TauCeti.Floer.norm_fderiv_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_le`).
 These are bounded independently of `R` by the convergence of `u ∘ φ'_q` and `v` to `x`, which also
-bounds `x'` on `[0, 1]` (`TauCeti.Floer.exists_eventually_forall_norm_fderiv_preglue_sub_le`).
+bounds `x'` on `[0, 1]` (`TauCeti.Floer.exists_eventually_forall_norm_fderiv_preglue_le`).
 
 **The punctures.** The Newton iteration requires a bound on `ρ^(-1/2) ∂t w` at every point of the
 plane, including the two punctures `0` and `1`, where `w_R` is not a solution and its derivative,
@@ -144,7 +144,7 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
   -- `u ∘ φ'_q`, whose derivative is at most `10π B` on the end.
   have huφ {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :=
     differentiableAt_and_norm_fderiv_comp_positiveEndChart_le (q := q) hu huB hζ
-  obtain ⟨D', hD'⟩ := exists_eventually_forall_norm_fderiv_preglue_sub_le hx
+  obtain ⟨D', hD'⟩ := exists_eventually_forall_norm_fderiv_preglue_le hx
     (fun _ hζ ↦ (huφ hζ).1) hv hκ (fun _ hζ ↦ (huφ hζ).2) hvB hux hdux hvx
   refine ⟨max B (D' / (2 * π)), ?_⟩
   filter_upwards [hD', eventually_ge_atTop 2] with R hR hR2 z hz

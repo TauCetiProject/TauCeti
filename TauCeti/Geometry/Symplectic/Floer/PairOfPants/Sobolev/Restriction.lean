@@ -27,8 +27,9 @@ bound for long necks
 pre-gluing error estimate use this bound. So the `t`-derivative of a map in the cylindrical metric
 is at most `1 / 2π` times its derivative read in the end chart
 (`TauCeti.Floer.norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_positiveEndChart_div`).
-Conversely `ρ r² ≤ 20π²` on the part `s ≥ 0` of the end, so a derivative bounded by `B` in the
-metric is bounded by `10π B` in the end chart
+Conversely `ρ r² ≤ 20π²` on the part `s ≥ 0` of the end, so `r √ρ ≤ 5π` there
+(`TauCeti.Floer.positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi`), and a
+derivative bounded by `B` in the metric is bounded by `10π B` in the end chart
 (`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_le`).
 
 ## References
@@ -71,6 +72,23 @@ theorem two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight (q :
     _ ≤ 2 * π * d * √(cylindricalWeight (positiveEndChart q ζ)) :=
       mul_le_mul_of_nonneg_left hρ (by positivity)
 
+/-- On the part `s ≥ 0` of the end `q`, the product `r √ρ(w)` of the conformal scale of the end
+chart at `ζ` and the square root of the cylindrical weight at `w = φ'_q(ζ)` is at most `5π`, since
+`ρ r² ≤ 20π²` there. -/
+theorem positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi (q : Puncture)
+    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    (positiveEndBandChart q).scale ζ *
+      √(cylindricalWeight ((positiveEndBandChart q).chart ζ)) ≤ 5 * π := by
+  rw [positiveEndBandChart_scale, positiveEndBandChart_chart]
+  have h := cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le q hζ
+  rw [← Real.sqrt_le_sqrt_iff (by positivity), Real.sqrt_mul (cylindricalWeight_nonneg _),
+    Real.sqrt_sq (positiveEndChartScale_pos q ζ).le] at h
+  calc positiveEndChartScale q ζ * √(cylindricalWeight (positiveEndChart q ζ)) =
+        √(cylindricalWeight (positiveEndChart q ζ)) * positiveEndChartScale q ζ := mul_comm _ _
+    _ ≤ √(20 * π ^ 2) := h
+    _ ≤ √((5 * π) ^ 2) := Real.sqrt_le_sqrt (by nlinarith [Real.pi_pos])
+    _ = 5 * π := Real.sqrt_sq (by positivity)
+
 /-- **The `t`-derivative in the cylindrical metric, read in an end chart.** At the point
 `φ'_q(ζ)` of the end `q`, the derivative of any map `w` in the direction `(0, 1)`, measured in the
 cylindrical metric `ρ (ds² + dt²)` of the pair of pants, is at most `1 / 2π` times the derivative
@@ -98,21 +116,10 @@ theorem norm_fderiv_comp_positiveEndChart_le (q : Puncture) {w : ℝ × ℝ → 
   have h := (positiveEndBandChart q).norm_fderiv_comp_chart_le (ζ := ζ) (B := B)
     (by rwa [positiveEndBandChart_chart]) (sqrt_cylindricalWeight_positiveEndChart_pos q ζ)
     (by rwa [positiveEndBandChart_chart])
-  rw [positiveEndBandChart_chart, positiveEndBandChart_scale] at h
-  set r := positiveEndChartScale q ζ
-  set ρ := cylindricalWeight (positiveEndChart q ζ)
-  have hr : 0 < r := positiveEndChartScale_pos q ζ
+  have hρr := positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi q hζ
+  rw [positiveEndBandChart_chart, positiveEndBandChart_scale] at h hρr
   have hB0 : 0 ≤ B := (norm_nonneg _).trans hB
-  -- On the end `ρ r² ≤ 20π²`, so `r √ρ ≤ 5π`.
-  have hρr : r * √ρ ≤ 5 * π := by
-    have h := cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le q hζ
-    have hρ0 : 0 ≤ ρ := cylindricalWeight_nonneg _
-    rw [← Real.sqrt_le_sqrt_iff (by positivity), Real.sqrt_mul hρ0, Real.sqrt_sq hr.le] at h
-    calc r * √ρ = √ρ * r := mul_comm _ _
-      _ ≤ √(20 * π ^ 2) := h
-      _ ≤ √((5 * π) ^ 2) := Real.sqrt_le_sqrt (by nlinarith [Real.pi_pos])
-      _ = 5 * π := Real.sqrt_sq (by positivity)
-  calc ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ ≤ 2 * B * (r * √ρ) := h
+  calc _ ≤ _ := h
     _ ≤ 2 * B * (5 * π) := by gcongr
     _ = 10 * π * B := by ring
 

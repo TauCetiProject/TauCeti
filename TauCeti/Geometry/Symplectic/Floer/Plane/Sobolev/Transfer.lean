@@ -334,6 +334,23 @@ theorem one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight {ζ : ℝ × �
   have hπ := mul_le_mul_of_nonneg_right Real.two_le_pi (mul_nonneg (zero_le_one.trans hd1) hρ.le)
   nlinarith
 
+/-- The weighted conformal scale `r √ρ` of the end lift is at most `2π`: the area factor `ρ r²` of
+the cylindrical metric read in the end lift is at most `4π²`. -/
+theorem endLiftBandChart_scale_mul_sqrt_cylindricalWeight_le_two_mul_pi (ζ : ℝ × ℝ) :
+    endLiftBandChart.scale ζ * √(cylindricalWeight (endLiftBandChart.chart ζ)) ≤ 2 * π := by
+  rw [endLiftBandChart_scale, endLiftBandChart_chart]
+  have h := cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift_le positive ζ
+  rw [← sq_endLiftScale] at h
+  rw [← Real.sqrt_le_sqrt_iff (by positivity),
+    Real.sqrt_mul (isWeight_cylindricalWeight.pos _ (mem_univ _)).le,
+    Real.sqrt_sq (endLiftScale_pos ζ).le] at h
+  calc endLiftScale ζ * √(cylindricalWeight (realChart positive.cylindricalEndLift ζ)) =
+        √(cylindricalWeight (realChart positive.cylindricalEndLift ζ)) * endLiftScale ζ :=
+        mul_comm _ _
+    _ ≤ √(4 * π ^ 2) := h
+    _ = 2 * π := by
+      rw [show (4 : ℝ) * π ^ 2 = (2 * π) ^ 2 by ring, Real.sqrt_sq (by positivity)]
+
 /-! ### The derivative in the end lift -/
 
 section EndLiftDerivative
@@ -367,21 +384,10 @@ theorem norm_fderiv_comp_realChart_cylindricalEndLift_le {w : ℝ × ℝ → V} 
     isWeight_cylindricalWeight.pos _ (mem_univ _)
   have h := endLiftBandChart.norm_fderiv_comp_chart_le (ζ := ζ) (B := B)
     (by rwa [endLiftBandChart_chart]) (Real.sqrt_pos.2 hρ0) (by rwa [endLiftBandChart_chart])
-  rw [endLiftBandChart_chart, endLiftBandChart_scale] at h
-  set r := endLiftScale ζ
-  set ρ := cylindricalWeight (realChart positive.cylindricalEndLift ζ)
-  have hr : 0 < r := endLiftScale_pos ζ
+  have hρr := endLiftBandChart_scale_mul_sqrt_cylindricalWeight_le_two_mul_pi ζ
+  rw [endLiftBandChart_chart, endLiftBandChart_scale] at h hρr
   have hB0 : 0 ≤ B := (norm_nonneg _).trans hB
-  -- The area factor `ρ r²` of the metric in the end lift is at most `4π²`, so `r √ρ ≤ 2π`.
-  have hρr : r * √ρ ≤ 2 * π := by
-    have h := cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift_le positive ζ
-    rw [← sq_endLiftScale] at h
-    rw [← Real.sqrt_le_sqrt_iff (by positivity), Real.sqrt_mul hρ0.le, Real.sqrt_sq hr.le] at h
-    calc r * √ρ = √ρ * r := mul_comm _ _
-      _ ≤ √(4 * π ^ 2) := h
-      _ = 2 * π := by
-        rw [show (4 : ℝ) * π ^ 2 = (2 * π) ^ 2 by ring, Real.sqrt_sq (by positivity)]
-  calc ‖fderiv ℝ (w ∘ realChart positive.cylindricalEndLift) ζ‖ ≤ 2 * B * (r * √ρ) := h
+  calc _ ≤ _ := h
     _ ≤ 2 * B * (2 * π) := by gcongr
     _ = 4 * π * B := by ring
 

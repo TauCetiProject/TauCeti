@@ -48,7 +48,7 @@ well.
 **The derivative in the end lift.** The derivative in the cylindrical metric and the derivative in
 the end lift control each other on the end `s ≥ 0`: the end lift is conformal of scale `λ` with
 `1 ≤ λ √ρ ≤ 2π` there (`TauCeti.Floer.PSSPlane.one_le_endLiftScale_mul_sqrt_cylindricalWeight`,
-`TauCeti.Floer.PSSPlane.cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift_le`), so
+`TauCeti.Floer.PSSPlane.endLiftBandChart_scale_mul_sqrt_cylindricalWeight_le_two_mul_pi`), so
 `ρ^(-1/2) ‖∂t w‖ ≤ ‖d(w ∘ φ)‖`
 (`norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_realChart_cylindricalEndLift`, in the
 namespace `TauCeti.Floer.PSSPlane`), and a derivative bounded by `B` in the metric gives
@@ -59,7 +59,7 @@ included, whose derivative is bounded in the metric by hypothesis. Beyond it, re
 lift at a point with angular coordinate in `[0, 1)`: there it is the pre-glued map
 `TauCeti.Floer.preglue x (u ∘ φ) v R` translated by `R`, whose derivative is bounded independently
 of `R` by the convergence of `u ∘ φ` and `v` to `x`
-(`TauCeti.Floer.exists_eventually_forall_norm_fderiv_preglue_sub_le`).
+(`TauCeti.Floer.exists_eventually_forall_norm_fderiv_preglue_le`).
 
 ## Main results
 
@@ -121,7 +121,7 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
     ⟨(hu _).comp ζ ((contDiff_realChart positive.contDiff_cylindricalEndLift
       (n := 1)).differentiable one_ne_zero ζ),
       norm_fderiv_comp_realChart_cylindricalEndLift_le (hu _) (huB _)⟩
-  obtain ⟨D', hD'⟩ := Floer.exists_eventually_forall_norm_fderiv_preglue_sub_le hx
+  obtain ⟨D', hD'⟩ := Floer.exists_eventually_forall_norm_fderiv_preglue_le hx
     (fun ζ _ ↦ (huφ ζ).1) hv hκ (fun ζ _ ↦ (huφ ζ).2) hvB hux hdux hvx
   refine ⟨max B D', ?_⟩
   filter_upwards [hD', eventually_ge_atTop 2] with R hR hR2 z

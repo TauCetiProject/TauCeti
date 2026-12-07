@@ -432,7 +432,7 @@ rate, uniformly for `t ∈ [0, 1]`. Then for every large `R` the derivative of t
 `ζ.1 ≥ R - 1` and `ζ.2 ∈ [0, 1]`: at such points the pre-glued map only reads `u` on `s ≥ R - 1`,
 where its derivative is bounded, and the cutoff derivative only meets `u` and `v` on the neck,
 where they are near `x`. -/
-theorem exists_eventually_forall_norm_fderiv_preglue_sub_le {X : ℝ → V}
+theorem exists_eventually_forall_norm_fderiv_preglue_le {X : ℝ → V}
     (hx : ∀ t, HasDerivAt x (X t) t) (hu : ∀ ζ : ℝ × ℝ, 0 < ζ.1 → DifferentiableAt ℝ u ζ)
     (hv : Differentiable ℝ v) {Bu Bv C κ : ℝ} (hκ : 0 ≤ κ)
     (huB : ∀ ζ : ℝ × ℝ, 0 < ζ.1 → ‖fderiv ℝ u ζ‖ ≤ Bu) (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ Bv)
