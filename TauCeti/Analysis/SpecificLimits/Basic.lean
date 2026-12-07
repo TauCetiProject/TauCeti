@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Specific limits for real sequences
@@ -15,7 +16,8 @@ sequences under eventual multiplicative step growth, with the comparison of two 
 sequences of different ratios, with the summability over `ℤ` of a geometric sequence cut off
 below, with the eventual bound `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for `θ < 1`, and with the eventual
 positivity at `+∞` of a power series whose coefficients are nonnegative from some index `m`
-onward and whose coefficient at `m` is positive.
+onward and whose coefficient at `m` is positive, and with the bound `c / (1 - q)` on the limsup
+of a nonnegative sequence with `aᵢ₊₁ ≤ q aᵢ + c` and `0 ≤ q < 1`.
 
 ## Main results
 
@@ -31,6 +33,11 @@ onward and whose coefficient at `m` is positive.
   `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for large natural `k`.
 * `TauCeti.eventually_pos_of_hasSum_mul_pow`: a real power series whose coefficients are
   nonnegative from some index `m` on, with a positive `m`-th coefficient, is eventually positive.
+* `TauCeti.limsup_le_div_one_sub_of_le_mul_add`: a nonnegative sequence with
+  `aᵢ₊₁ ≤ q aᵢ + c` and `0 ≤ q < 1` has `limsup aᵢ ≤ c / (1 - q)`.
+
+The limsup bound follows `limsup_le_div_one_sub_of_le_mul_add` in B. Braams, `lean-NASC`,
+<https://github.com/bjbraams/lean-NASC>, file `NASC/DirectMethods/QR.lean`.
 -/
 
 public section
@@ -144,5 +151,29 @@ theorem eventually_pos_of_hasSum_mul_pow {c : ℕ → ℝ} {S : ℝ → ℝ} {m 
     refine lt_of_mul_lt_mul_right (hhead.trans_lt ?_) hy0.le
     nlinarith [pow_pos hy0 m]
   linarith [neg_abs_le (∑ k ∈ Finset.range m, c k * y ^ k)]
+
+/-- A nonnegative real sequence with `a (i + 1) ≤ q a i + c` and `0 ≤ q < 1` has
+`limsup a ≤ c / (1 - q)`. -/
+theorem limsup_le_div_one_sub_of_le_mul_add {a : ℕ → ℝ} (ha : ∀ i, 0 ≤ a i) {q c : ℝ}
+    (hq : 0 ≤ q) (hq' : q < 1) (h : ∀ i, a (i + 1) ≤ q * a i + c) :
+    limsup a atTop ≤ c / (1 - q) := by
+  set d := c / (1 - q)
+  have hqd : q * d + c = d := by
+    simp only [d]
+    field_simp [(sub_pos.mpr hq').ne']
+    ring
+  have hbound (i : ℕ) : a i ≤ q ^ i * (a 0 - d) + d := by
+    induction i with
+    | zero => simp
+    | succ i ih =>
+      calc a (i + 1) ≤ q * a i + c := h i
+        _ ≤ q * (q ^ i * (a 0 - d) + d) + c := by gcongr
+        _ = q ^ (i + 1) * (a 0 - d) + d := by rw [pow_succ]; linear_combination hqd
+  have hlim : Tendsto (fun i : ℕ ↦ q ^ i * (a 0 - d) + d) atTop (nhds d) := by
+    simpa only [zero_mul, zero_add] using
+      ((tendsto_pow_atTop_nhds_zero_of_lt_one hq hq').mul_const (a 0 - d)).add_const d
+  refine le_of_forall_gt_imp_ge_of_dense fun y hy ↦ limsup_le_of_le ?_ ?_
+  · exact isCoboundedUnder_le_of_le atTop ha
+  · exact (hlim.eventually_le_const hy).mono fun i hi ↦ (hbound i).trans hi
 
 end TauCeti

@@ -101,6 +101,8 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
   with `v ≠ 0`, then `ν ^ m = c`.
 * `Matrix.mulVec_mono` and `Matrix.mulVec_nonneg`: multiplication by an entrywise nonnegative
   matrix is monotone and preserves nonnegativity.
+* `Matrix.mul_apply_nonneg`: a product of entrywise nonnegative matrices is entrywise
+  nonnegative.
 * `Matrix.le_dotProduct_of_one_le`: a coordinate of a nonnegative vector is at most its dot
   product with a vector whose entries are at least `1`.
 * `Matrix.mulVec_pos`: if row `i` of `A` is strictly positive, then `A` sends a nonzero
@@ -345,6 +347,11 @@ theorem mulVec_mono (hA : ∀ i j, 0 ≤ A i j) (hxy : x ≤ y) : A *ᵥ x ≤ A
 /-- An entrywise nonnegative matrix sends nonnegative vectors to nonnegative vectors. -/
 theorem mulVec_nonneg (hA : ∀ i j, 0 ≤ A i j) (hx : 0 ≤ x) : 0 ≤ A *ᵥ x := fun i =>
   dotProduct_nonneg_of_nonneg (hA i) hx
+
+/-- A product of entrywise nonnegative matrices is entrywise nonnegative. -/
+theorem mul_apply_nonneg {o : Type*} {B : Matrix n o R} (hA : ∀ i j, 0 ≤ A i j)
+    (hB : ∀ i j, 0 ≤ B i j) (i : m) (j : o) : 0 ≤ (A * B) i j :=
+  Finset.sum_nonneg fun k _ ↦ mul_nonneg (hA i k) (hB k j)
 
 /-- A coordinate of a nonnegative vector `x` is at most its dot product with a vector `w` whose
 entries are at least `1`. -/

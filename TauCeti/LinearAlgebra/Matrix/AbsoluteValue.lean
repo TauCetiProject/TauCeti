@@ -62,6 +62,8 @@ bounded entrywise.
 * `Matrix.abs_mul_apply_le` and `Matrix.abs_adjugate_apply_le`: entrywise bounds on `|·|` for a
   product of two matrices and for the adjugate of a square matrix.
 * `Matrix.abs_mulVec_le`: the entrywise triangle inequality `|A *ᵥ v| ≤ |A| *ᵥ |v|`.
+* `Matrix.one_add_map_abs_nonneg` and `Matrix.abs_one_add_mulVec_le`: `1 + |F|` is entrywise
+  nonnegative, and `|(1 + F) *ᵥ v| ≤ (1 + |F|) *ᵥ |v|`.
 * `Matrix.exists_abs_apply_le` and `Matrix.exists_abs_mul_mul_apply_le`: a finite matrix is
   bounded entrywise, and fixed factors on both sides preserve the entrywise boundedness of a
   family of matrices.
@@ -212,6 +214,21 @@ theorem abs_mulVec_le {l m : Type*} [Fintype m] (A : Matrix l m S) (v : m → S)
     |A *ᵥ v| ≤ A.map abs *ᵥ |v| := fun i ↦ by
   simpa only [Pi.abs_apply, mulVec, dotProduct, map_apply, abs_mul] using
     abs_sum_le_sum_abs (fun j ↦ A i j * v j) univ
+
+/-- The matrix `1 + |F|` is entrywise nonnegative. -/
+theorem one_add_map_abs_nonneg {ι : Type*} [DecidableEq ι] (F : Matrix ι ι S) (i j : ι) :
+    0 ≤ (1 + F.map abs) i j := by
+  rw [Matrix.add_apply, Matrix.one_apply]
+  exact add_nonneg (by split_ifs <;> simp) (abs_nonneg _)
+
+/-- The entrywise bound `|(1 + F) *ᵥ v| ≤ (1 + |F|) *ᵥ |v|`. -/
+theorem abs_one_add_mulVec_le (F : Matrix n n S) (v : n → S) :
+    |(1 + F) *ᵥ v| ≤ (1 + F.map abs) *ᵥ |v| := by
+  refine (abs_mulVec_le _ v).trans fun i ↦ ?_
+  simp only [mulVec, dotProduct]
+  refine sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+  rw [map_apply, Matrix.add_apply, Matrix.add_apply, Matrix.one_apply]
+  exact (abs_add_le _ _).trans (by split_ifs <;> simp)
 
 /-- A matrix with finitely many rows and columns is bounded entrywise in absolute value. -/
 theorem exists_abs_apply_le {l m : Type*} [Finite l] [Finite m] (A : Matrix l m S) :

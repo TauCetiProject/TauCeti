@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.Error
-import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Ring.Units
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
@@ -21,8 +21,8 @@ One step `x ↦ x'` of iterative refinement for `A x = b` forms the residual `s 
 precision `ū`, rounds it to `r` in a precision `u`, solves `(A + ΔA) d = r` by any solver, and
 rounds the update `x' ≈ x + d` (`TauCeti.IsRefinementStep`). The solver enters only through the
 perturbation `ΔA`. If `θ = ‖A⁻¹ ΔA‖∞ < 1`, then `A + ΔA` is invertible, the matrix `F` with
-`(A + ΔA)⁻¹ = (I + F) A⁻¹` has `‖F‖∞ ≤ θ / (1 - θ)`, and the error contracts entrywise,
-`|x' - x*| ≤ G |x - x*| + g`, with
+`(A + ΔA)⁻¹ = (I + F) A⁻¹` has `‖F‖∞ ≤ θ / (1 - θ)`, and the error satisfies the entrywise
+bound `|x' - x*| ≤ G |x - x*| + g`, with
 
 * `G = (1 + u) |F| + 2u I + (1 + u) (u + (1 + u) γ) (I + |F|) |A⁻¹| |A|`,
 * `g = 2 (1 + u)² γ (I + |F|) |A⁻¹| |A| |x*| + u |x*|`,
@@ -42,12 +42,12 @@ All matrix norms are `L∞` operator norms (`open scoped Matrix.Norms.Operator`)
 ## Main results
 
 * `TauCeti.IsRefinementStep.abs_sub_le`: one step of iterative refinement.
-* `TauCeti.limsup_le_div_one_sub_of_le_mul_add`: a nonnegative sequence with
-  `aᵢ₊₁ ≤ q aᵢ + c`, `0 ≤ q < 1`, has `limsup aᵢ ≤ c / (1 - q)`.
+* `TauCeti.limsup_norm_le_of_refinement_bound`: an error recursion
+  `‖xᵢ₊₁ - x₀‖ ≤ q ‖xᵢ - x₀‖ + c` with `0 ≤ q < 1` has `limsup ‖xᵢ - x₀‖ ≤ c / (1 - q)`.
 * `TauCeti.limsup_norm_sub_le_of_isRefinementStep`: the limiting accuracy.
 
-The limit of a contracting error recursion follows `limsup_le_div_one_sub_of_le_mul_add` and
-`limsup_norm_le_of_refinement_bound` in B. Braams, `lean-NASC`,
+The limit of an affine error recursion follows `limsup_norm_le_of_refinement_bound` in
+B. Braams, `lean-NASC`,
 <https://github.com/bjbraams/lean-NASC>, file `NASC/DirectMethods/QR.lean`.
 
 ## References
@@ -62,59 +62,9 @@ public section
 open Filter Matrix
 open scoped Matrix.Norms.Operator
 
-namespace Matrix
-
-/-- A product of entrywise nonnegative matrices is entrywise nonnegative. -/
-theorem mul_apply_nonneg {l m o R : Type*} [Fintype m] [Semiring R] [PartialOrder R]
-    [IsOrderedRing R] {A : Matrix l m R} {B : Matrix m o R} (hA : ∀ i j, 0 ≤ A i j)
-    (hB : ∀ i j, 0 ≤ B i j) (i : l) (j : o) : 0 ≤ (A * B) i j :=
-  Finset.sum_nonneg fun k _ ↦ mul_nonneg (hA i k) (hB k j)
-
-variable {ι : Type*} [DecidableEq ι]
-
-/-- The matrix `1 + |F|` is entrywise nonnegative. -/
-theorem one_add_map_abs_nonneg (F : Matrix ι ι ℝ) (i j : ι) : 0 ≤ (1 + F.map abs) i j := by
-  rw [Matrix.add_apply, Matrix.one_apply]
-  exact add_nonneg (by split_ifs <;> norm_num) (abs_nonneg _)
-
-/-- The entrywise bound `|(1 + F) v| ≤ (1 + |F|) |v|`. -/
-theorem abs_one_add_mulVec_le [Fintype ι] (F : Matrix ι ι ℝ) (v : ι → ℝ) :
-    |(1 + F) *ᵥ v| ≤ (1 + F.map abs) *ᵥ |v| := by
-  refine (abs_mulVec_le _ v).trans fun i ↦ ?_
-  simp only [mulVec, dotProduct]
-  refine Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
-  rw [map_apply, Matrix.add_apply, Matrix.add_apply, Matrix.one_apply]
-  exact (abs_add_le _ _).trans (by split_ifs <;> simp)
-
-end Matrix
-
 namespace TauCeti
 
-/-! ### The limit of a contracting error recursion -/
-
-/-- A nonnegative real sequence with `a (i + 1) ≤ q a i + c` and `0 ≤ q < 1` has
-`limsup a ≤ c / (1 - q)`. -/
-theorem limsup_le_div_one_sub_of_le_mul_add {a : ℕ → ℝ} (ha : ∀ i, 0 ≤ a i) {q c : ℝ}
-    (hq : 0 ≤ q) (hq' : q < 1) (h : ∀ i, a (i + 1) ≤ q * a i + c) :
-    limsup a atTop ≤ c / (1 - q) := by
-  set d := c / (1 - q)
-  have hqd : q * d + c = d := by
-    simp only [d]
-    field_simp [(sub_pos.mpr hq').ne']
-    ring
-  have hbound (i : ℕ) : a i ≤ q ^ i * (a 0 - d) + d := by
-    induction i with
-    | zero => simp
-    | succ i ih =>
-      calc a (i + 1) ≤ q * a i + c := h i
-        _ ≤ q * (q ^ i * (a 0 - d) + d) + c := by gcongr
-        _ = q ^ (i + 1) * (a 0 - d) + d := by rw [pow_succ]; linear_combination hqd
-  have hlim : Tendsto (fun i : ℕ ↦ q ^ i * (a 0 - d) + d) atTop (nhds d) := by
-    simpa only [zero_mul, zero_add] using
-      ((tendsto_pow_atTop_nhds_zero_of_lt_one hq hq').mul_const (a 0 - d)).add_const d
-  refine le_of_forall_gt_imp_ge_of_dense fun y hy ↦ limsup_le_of_le ?_ ?_
-  · exact isCoboundedUnder_le_of_le atTop ha
-  · exact (hlim.eventually_le_const hy).mono fun i hi ↦ (hbound i).trans hi
+/-! ### The limit of an affine error recursion -/
 
 /-- An error recursion `‖xᵢ₊₁ - x₀‖ ≤ q ‖xᵢ - x₀‖ + c` with `0 ≤ q < 1` has
 `limsup ‖xᵢ - x₀‖ ≤ c / (1 - q)`. -/
@@ -154,7 +104,7 @@ theorem inv_add_eq_one_add_refinementF_mul {A : Matrix (Fin n) (Fin n) ℝ} (hA 
     (ΔA : Matrix (Fin n) (Fin n) ℝ) : (A + ΔA)⁻¹ = (1 + refinementF A ΔA) * A⁻¹ :=
   (refinementF_eq_iff hA ΔA _).mp rfl
 
-/-- The contraction matrix
+/-- The matrix `G` of the one-step error bound `|x' - x*| ≤ G |x - x*| + g`,
 `G = (1 + u)|F| + 2u I + (1 + u)(u + (1 + u) γ) (I + |F|) |A⁻¹| |A|`, where
 `γ = roundingGamma ū (n + 1)`. -/
 noncomputable def refinementG (A ΔA : Matrix (Fin n) (Fin n) ℝ) (u ū : ℝ) :
@@ -170,8 +120,9 @@ theorem refinementG_def (A ΔA : Matrix (Fin n) (Fin n) ℝ) (u ū : ℝ) :
           ((1 + (refinementF A ΔA).map abs) * (A⁻¹.map abs * A.map abs)) := by
   rfl
 
-/-- The residual vector `g = 2 (1 + u)² γ (I + |F|) |A⁻¹| |A| |x| + u |x|`, where
-`γ = roundingGamma ū (n + 1)`. -/
+/-- The constant term `g = 2 (1 + u)² γ (I + |F|) |A⁻¹| |A| |x| + u |x|` of the one-step error
+bound `|x' - x*| ≤ G |x - x*| + g`, where `γ = roundingGamma ū (n + 1)` and `x` plays the role
+of `x*`. -/
 noncomputable def refinementg (A ΔA : Matrix (Fin n) (Fin n) ℝ) (x : Fin n → ℝ) (u ū : ℝ) :
     Fin n → ℝ :=
   (2 * (1 + u) ^ 2 * roundingGamma ū (n + 1)) •
@@ -183,15 +134,18 @@ theorem refinementg_def (A ΔA : Matrix (Fin n) (Fin n) ℝ) (x : Fin n → ℝ)
         (((1 + (refinementF A ΔA).map abs) * (A⁻¹.map abs * A.map abs)) *ᵥ |x|) + u • |x| := by
   rfl
 
+/-- The matrix `(I + |F|) |A⁻¹| |A|` in `G` and `g` is entrywise nonnegative. -/
+private theorem one_add_map_abs_refinementF_mul_nonneg (A ΔA : Matrix (Fin n) (Fin n) ℝ)
+    (i j : Fin n) : 0 ≤ ((1 + (refinementF A ΔA).map abs) * (A⁻¹.map abs * A.map abs)) i j :=
+  mul_apply_nonneg (one_add_map_abs_nonneg _)
+    (mul_apply_nonneg (fun _ _ ↦ abs_nonneg _) fun _ _ ↦ abs_nonneg _) i j
+
 /-- `G` is entrywise nonnegative. -/
 theorem refinementG_nonneg (A ΔA : Matrix (Fin n) (Fin n) ℝ) {u ū : ℝ} (hu : 0 ≤ u)
     (hγ : 0 ≤ roundingGamma ū (n + 1)) (i j : Fin n) : 0 ≤ refinementG A ΔA u ū i j := by
   rw [refinementG_def, Matrix.add_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply,
     Matrix.smul_apply, map_apply, Matrix.one_apply, smul_eq_mul, smul_eq_mul, smul_eq_mul]
-  have hP : ∀ i j, 0 ≤ ((1 + (refinementF A ΔA).map abs) * (A⁻¹.map abs * A.map abs)) i j :=
-    mul_apply_nonneg (one_add_map_abs_nonneg _)
-      (mul_apply_nonneg (fun _ _ ↦ abs_nonneg _) fun _ _ ↦ abs_nonneg _)
-  have := hP i j
+  have := one_add_map_abs_refinementF_mul_nonneg A ΔA i j
   have : (0 : ℝ) ≤ if i = j then 1 else 0 := by split_ifs <;> norm_num
   positivity
 
@@ -199,10 +153,7 @@ theorem refinementG_nonneg (A ΔA : Matrix (Fin n) (Fin n) ℝ) {u ū : ℝ} (hu
 theorem refinementg_nonneg (A ΔA : Matrix (Fin n) (Fin n) ℝ) (x : Fin n → ℝ) {u ū : ℝ}
     (hu : 0 ≤ u) (hγ : 0 ≤ roundingGamma ū (n + 1)) : 0 ≤ refinementg A ΔA x u ū := by
   rw [refinementg_def]
-  have hP : ∀ i j, 0 ≤ ((1 + (refinementF A ΔA).map abs) * (A⁻¹.map abs * A.map abs)) i j :=
-    mul_apply_nonneg (one_add_map_abs_nonneg _)
-      (mul_apply_nonneg (fun _ _ ↦ abs_nonneg _) fun _ _ ↦ abs_nonneg _)
-  have := mulVec_nonneg hP (abs_nonneg x)
+  have := mulVec_nonneg (one_add_map_abs_refinementF_mul_nonneg A ΔA) (abs_nonneg x)
   positivity
 
 /-- One step `x ↦ x'` of iterative refinement for `A x = b`: a residual `s` formed in
@@ -277,8 +228,7 @@ private theorem eq_zero_and_eq_zero_of_neg {A : Matrix (Fin n) (Fin n) ℝ} {b x
   refine ⟨funext fun j ↦ abs_eq_zero.mp (by linarith [hS j, hAx j, abs_nonneg (b j)]), ?_⟩
   have hAx0 : A *ᵥ x = 0 := funext fun j ↦ abs_eq_zero.mp <| le_antisymm
     ((abs_mulVec_le A x j).trans (by linarith [hS j, abs_nonneg (b j)])) (abs_nonneg _)
-  rw [← one_mulVec x, ← nonsing_inv_mul _ ((isUnit_iff_isUnit_det A).mp hA), ← mulVec_mulVec,
-    hAx0, mulVec_zero]
+  exact mulVec_injective_of_isUnit hA (hAx0.trans (mulVec_zero A).symm)
 
 /-- The entrywise error bound of one refinement step. -/
 private theorem abs_sub_le_of_isUnit {A ΔA : Matrix (Fin n) (Fin n) ℝ}
@@ -292,14 +242,10 @@ private theorem abs_sub_le_of_isUnit {A ΔA : Matrix (Fin n) (Fin n) ℝ}
   rcases lt_or_ge γ 0 with hγ | hγ
   · -- the residual bound forces `x = b = 0`, so `x* = s = r = d = x' = 0`
     obtain ⟨rfl, rfl⟩ := eq_zero_and_eq_zero_of_neg hA hγ hs
-    have hxs0 : xs = 0 := by
-      rw [← one_mulVec xs, ← nonsing_inv_mul _ ((isUnit_iff_isUnit_det A).mp hA),
-        ← mulVec_mulVec, hxs, mulVec_zero]
+    have hxs0 : xs = 0 := mulVec_injective_of_isUnit hA (by rw [hxs, mulVec_zero])
     have hs0 : s = 0 := funext fun j ↦ abs_eq_zero.mp (by simpa using hs j)
     have hr0 : r = 0 := funext fun j ↦ abs_eq_zero.mp (by simpa [hs0] using hr j)
-    have hd0 : d = 0 := by
-      rw [← one_mulVec d, ← nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp hAΔ),
-        ← mulVec_mulVec, hd, hr0, mulVec_zero]
+    have hd0 : d = 0 := mulVec_injective_of_isUnit hAΔ (by rw [hd, hr0, mulVec_zero])
     simpa [hd0, hxs0, refinementg_def] using hx' i
   set F := refinementF A ΔA with hF
   set P := (1 + F.map abs) * (A⁻¹.map abs * A.map abs) with hPdef
@@ -325,9 +271,9 @@ private theorem abs_sub_le_of_isUnit {A ΔA : Matrix (Fin n) (Fin n) ℝ}
   linarith [hx' i, mul_le_mul_of_nonneg_left hX hu, mul_le_mul_of_nonneg_left hE hu1,
     mul_nonneg hu (abs_nonneg (x i - xs i))]
 
-/-- **One step of iterative refinement.** If `A` is invertible, `A x* = b` and
+/-- **One step of iterative refinement.** If `A` is invertible, `A x* = b`, `0 ≤ u` and
 `θ = ‖A⁻¹ ΔA‖∞ < 1`, then `A + ΔA` is invertible, `‖F‖∞ ≤ θ / (1 - θ)`, and the error of a
-refinement step contracts entrywise: `|x' - x*| ≤ G |x - x*| + g`. -/
+refinement step satisfies the entrywise bound `|x' - x*| ≤ G |x - x*| + g`. -/
 theorem IsRefinementStep.abs_sub_le {A ΔA : Matrix (Fin n) (Fin n) ℝ} {b x x' xs : Fin n → ℝ}
     {u ū : ℝ} (h : IsRefinementStep A b u ū ΔA x x') (hA : IsUnit A) (hxs : A *ᵥ xs = b)
     (hu : 0 ≤ u) (hθ : ‖A⁻¹ * ΔA‖ < 1) :
