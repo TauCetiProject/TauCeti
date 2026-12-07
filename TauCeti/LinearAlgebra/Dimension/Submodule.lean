@@ -628,8 +628,8 @@ theorem finrank_sup_span_singleton_eq_add_one {U : Submodule K E} [FiniteDimensi
 the largest `V j`, meets each `V j` in dimension at least `j + 1` and each `W j` in dimension at
 least `k - j`. -/
 theorem exists_submodule_le_finrank_inf : ∀ {k : ℕ} {V W : Fin k → Submodule K E},
-    Monotone V → Antitone W →
-    (∀ j l : Fin k, j ≤ l → (l : ℕ) - j + 1 ≤ finrank K (V l ⊓ W j : Submodule K E)) →
+    (hV : Monotone V) → (hW : Antitone W) →
+    (h : ∀ j l : Fin k, j ≤ l → (l : ℕ) - j + 1 ≤ finrank K (V l ⊓ W j : Submodule K E)) →
     ∃ U : Submodule K E, FiniteDimensional K U ∧ finrank K U = k ∧ U ≤ ⨆ j, V j ∧
       ∀ j : Fin k, (j : ℕ) + 1 ≤ finrank K (U ⊓ V j : Submodule K E) ∧
         k - j ≤ finrank K (U ⊓ W j : Submodule K E)

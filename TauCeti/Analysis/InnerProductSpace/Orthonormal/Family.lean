@@ -266,7 +266,8 @@ dimension at least `j + 1`, then `U` is spanned by an orthonormal family `v` wit
 `v j ∈ X j`. -/
 theorem exists_orthonormal_mem_span_eq :
     ∀ {k : ℕ} {U : Submodule 𝕜 E} [FiniteDimensional 𝕜 U] {X : Fin k → Submodule 𝕜 E},
-    finrank 𝕜 U = k → (∀ j : Fin k, (j : ℕ) + 1 ≤ finrank 𝕜 (U ⊓ X j : Submodule 𝕜 E)) →
+    (hU : finrank 𝕜 U = k) →
+    (h : ∀ j : Fin k, (j : ℕ) + 1 ≤ finrank 𝕜 (U ⊓ X j : Submodule 𝕜 E)) →
     ∃ v : Fin k → E, Orthonormal 𝕜 v ∧ (∀ j, v j ∈ X j) ∧
       Submodule.span 𝕜 (Set.range v) = U
   | 0, U, _, _, hU, _ => ⟨Fin.elim0, by simp [Orthonormal], fun j ↦ j.elim0, by
