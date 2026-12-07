@@ -319,8 +319,7 @@ private theorem eventually_exists_diffeomorph_proj_graph [CompactSpace M] [T2Spa
   have hGU₀ (x : M) : (x, k p₀ x) ∈ U := by simpa [hk₀] using (hφ₀ x).1
   have hproj₀ (x : M) : (φ ⟨(x, k p₀ x), hGU₀ x⟩ : CotangentBundle I M).proj = x := by
     have hpt : (⟨(x, k p₀ x), hGU₀ x⟩ : U) = ⟨(x, x), (hφ₀ x).1⟩ := Subtype.ext (by simp [hk₀])
-    rw [hpt, (hφ₀ x).2]
-    rfl
+    rw [hpt, (hφ₀ x).2, Bundle.zeroSection_proj]
   exact eventually_exists_diffeomorph_comp_of_mem (F := fun q : P × M ↦ (q.2, k q.1 q.2))
     (contMDiff_snd.prodMk hk) (ψ := fun u : U ↦ (φ u : CotangentBundle I M).proj)
     ((Bundle.contMDiff_proj _).comp (contMDiff_subtypeVal.comp φ.contMDiff)) hGU₀ hproj₀
