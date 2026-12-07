@@ -71,6 +71,9 @@ of `df` on a chart-local frame are `C^n`, and so is the Riesz dual of such a fie
   at `p`, of the coordinate differential, up to a factor arbitrarily close to `1`, and
   `TauCeti.Manifold.exists_eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm`, its
   coarser form bounding the gradient by a fixed multiple of the plain coordinate differential.
+* `TauCeti.Manifold.eventually_norm_fderiv_comp_extChartAt_symm_comp_le_mul_norm_mgradient`: the
+  sharp form of the first comparison, bounding the length of the coordinate differential, for the
+  metric at `p`, by the length of the gradient up to a factor arbitrarily close to `1`.
 -/
 
 public section
@@ -576,6 +579,49 @@ theorem eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm
     -- The two sides write the tangent bundle as `TangentSpace I` and as its eta-expansion.
     rfl
   rw [norm_mgradient_eq_norm_mvfderiv, hfac, mul_comm]
+  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by gcongr)
+
+/-- **The differential in a chart is sharply controlled by the gradient.** For a continuous metric
+and any `r > 1`, near `p` the length of the coordinate differential of `f` in the extended chart
+at `p`, transported to the tangent space at `p` by the tangent chart and measured with the metric
+at `p`, is at most `r` times the Riemannian length of the gradient of `f`. This is the converse of
+`TauCeti.Manifold.eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm`. -/
+theorem eventually_norm_fderiv_comp_extChartAt_symm_comp_le_mul_norm_mgradient
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (p : M) {r : ℝ}
+    (hr : 1 < r) :
+    ∀ᶠ y in 𝓝 p, ∀ f : M → ℝ,
+      ‖(fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y) ∘L
+        (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ p :
+          TangentSpace I p →L[ℝ] ℝ)‖ ≤ r * ‖mgradient I f y‖ := by
+  set e := trivializationAt E (TangentSpace I) p
+  filter_upwards [eventually_norm_symmL_trivializationAt_comp_self_lt E
+    (fun x : M ↦ TangentSpace I x) p hr, chart_source_mem_nhds H p] with y hy hys f
+  by_cases hd : DifferentiableAt ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y)
+  swap
+  · refine (ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_)
+    rw [ContinuousLinearMap.comp_apply, fderiv_zero_of_not_differentiableAt hd,
+      zero_apply, norm_zero]
+    positivity
+  have hmf := TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt
+    (by rwa [extChartAt_source]) hd
+  rw [← TangentBundle.continuousLinearMapAt_trivializationAt hys] at hmf
+  -- The coordinate differential read at `p` factors through `df_y` by `e.symmL y ∘ e_p`, whose
+  -- norm is `< r`.
+  have hfac : (fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y) ∘L
+      e.continuousLinearMapAt ℝ p : TangentSpace I p →L[ℝ] ℝ) =
+      mvfderiv I f y ∘L (e.symmL ℝ y ∘L e.continuousLinearMapAt ℝ p) := by
+    ext v
+    have h2 : e.continuousLinearMapAt ℝ y (e.symmL ℝ y (e.continuousLinearMapAt ℝ p v)) =
+        e.continuousLinearMapAt ℝ p v :=
+      e.continuousLinearMapAt_symmL (by simpa [e] using hys) _
+    calc fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y) (e.continuousLinearMapAt ℝ p v)
+        = fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y)
+            (e.continuousLinearMapAt ℝ y (e.symmL ℝ y (e.continuousLinearMapAt ℝ p v))) := by
+          rw [h2]
+      _ = mvfderiv I f y (e.symmL ℝ y (e.continuousLinearMapAt ℝ p v)) := by
+          rw [mvfderiv_apply_eq_mfderiv_apply]
+          exact (DFunLike.congr_fun hmf _).symm
+  rw [hfac, norm_mgradient_eq_norm_mvfderiv, mul_comm]
   exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by gcongr)
 
 /-- **The gradient is controlled by the plain differential in a chart.** For a continuous metric,
