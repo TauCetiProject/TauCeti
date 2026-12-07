@@ -151,7 +151,7 @@ local instance finiteChartedSpace (m : ℕ) : ChartedSpace E0 (Fin m) :=
 /-- The positive point generator at every point; `Fin m` is discrete, so this family of local
 orientations is an orientation. -/
 def finiteOrientation (m : ℕ) : HomologicalOrientation (Fin m) E0 0 :=
-  HomologicalOrientation.ofTotallyDisconnected fun x ↦
+  HomologicalOrientation.ofTotallyDisconnectedSpace fun x ↦
     localOrientationOfZeroDimChart (chartAt E0 x) (mem_chart_source E0 x) (by simp)
 
 /-- The compactly supported degree-zero class of the integral unit on the finite space. -/

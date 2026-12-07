@@ -32,7 +32,7 @@ orientation or exactly the two orientations `o` and `-o`
 simply connected manifold is orientable: a local orientation at one point extends uniquely to an
 orientation (`TauCeti.HomologicalOrientation.ofSimplyConnectedSpace`). On a totally disconnected
 space the only path classes are the identities, so every family of local orientations is an
-orientation (`TauCeti.HomologicalOrientation.ofTotallyDisconnected`).
+orientation (`TauCeti.HomologicalOrientation.ofTotallyDisconnectedSpace`).
 
 ## Main definitions
 
@@ -43,8 +43,8 @@ orientation (`TauCeti.HomologicalOrientation.ofTotallyDisconnected`).
   depend on the path.
 * `TauCeti.HomologicalOrientation.ofSimplyConnectedSpace`: the orientation of a simply connected
   manifold extending a given local orientation.
-* `TauCeti.HomologicalOrientation.ofTotallyDisconnected`: on a totally disconnected space, a family
-  of local orientations is a homological orientation.
+* `TauCeti.HomologicalOrientation.ofTotallyDisconnectedSpace`: on a totally disconnected space, a
+  family of local orientations is a homological orientation.
 * `TauCeti.HomologicalOrientation.localOrientationEquiv`: `ℤ ≃ₗ[ℤ] H_d(M, M ∖ {x}; ℤ)`, sending
   `1` to the local orientation `o x`.
 
@@ -259,7 +259,7 @@ variable [TotallyDisconnectedSpace M]
 /-- **On a totally disconnected space every family of local orientations is a homological
 orientation**: every path is constant, so the only path classes are the identities, along which
 transport is the identity. -/
-def ofTotallyDisconnected
+def ofTotallyDisconnectedSpace
     (o : ∀ x : M, LocalOrientation M x d) : HomologicalOrientation M E d where
   toFun := o
   localOrientationTransport_toFun' {x y} f := by
@@ -273,8 +273,8 @@ def ofTotallyDisconnected
         (localOrientationTransport_id M E d (FundamentalGroupoid.mk x))
 
 @[simp]
-theorem ofTotallyDisconnected_apply (o : ∀ x : M, LocalOrientation M x d) (x : M) :
-    ofTotallyDisconnected (E := E) o x = o x :=
+theorem ofTotallyDisconnectedSpace_apply (o : ∀ x : M, LocalOrientation M x d) (x : M) :
+    ofTotallyDisconnectedSpace (E := E) o x = o x :=
   (rfl)
 
 end TotallyDisconnected

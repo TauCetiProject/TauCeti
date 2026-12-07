@@ -75,7 +75,7 @@ in `H₀(M, M ∖ {x}; ℤ)`. -/
 def ofUnits (hE : finrank ℝ E = 0) (s : M → ℤˣ) : HomologicalOrientation M E 0 :=
   have : Subsingleton E := finrank_zero_iff.1 hE
   have : DiscreteTopology M := ChartedSpace.discreteTopology (H := E) M
-  ofTotallyDisconnected fun x ↦
+  ofTotallyDisconnectedSpace fun x ↦
     ⟨(s x : ℤ) • localHomologyPointClass (ModuleCat.of ℤ (ULift.{w} ℤ)) {x} x 1,
       isLocalOrientation_units_smul_localHomologyPointClass hE (s x) x⟩
 
@@ -86,7 +86,7 @@ theorem coe_ofUnits_apply (hE : finrank ℝ E = 0) (s : M → ℤˣ) (x : M) :
       (s x : ℤ) • localHomologyPointClass (ModuleCat.of ℤ (ULift.{w} ℤ)) {x} x 1 := by
   have : Subsingleton E := finrank_zero_iff.1 hE
   have : DiscreteTopology M := ChartedSpace.discreteTopology (H := E) M
-  exact congrArg Subtype.val (ofTotallyDisconnected_apply (E := E) _ x)
+  exact congrArg Subtype.val (ofTotallyDisconnectedSpace_apply (E := E) _ x)
 
 end TauCeti.HomologicalOrientation
 
