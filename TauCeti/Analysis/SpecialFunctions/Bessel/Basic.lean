@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
@@ -26,8 +27,9 @@ complex order `ν`, and they express every iterated derivative of `J_ν` through
 
 Since the regularized `₀F₁(; b; x)` is jointly analytic in `(b, x)`, `J_ν(z)` is jointly analytic
 in the order and the argument on `ℂ × slitPlane`, and an entire function of the order for every
-`z ≠ 0`. Its derivative in the order is therefore holomorphic in `z`; this is what the Bessel
-function of the second kind is built from at integer orders.
+`z ≠ 0`. Its derivative in the order is therefore holomorphic in `z`, and its mixed partial
+derivatives agree; this is what the Bessel function of the second kind is built from at integer
+orders, and what differentiates it there.
 
 The ladder relations `(z⁻¹ d/dz)ᵏ (z^ν J_ν(z)) = z^{ν−k} J_{ν−k}(z)` and
 `(z⁻¹ d/dz)ᵏ (z^{−ν} J_ν(z)) = (−1)ᵏ z^{−ν−k} J_{ν+k}(z)` are the form of the recurrences used for
@@ -49,6 +51,9 @@ the spherical Bessel functions. The operator `z⁻¹ d/dz` is written
 * `Complex.analyticAt_uncurry_besselJ`, `Complex.differentiable_besselJ_left`: `J_ν(z)` is jointly
   analytic in `(ν, z)` for `z` in the slit plane, and entire in `ν` for every `z ≠ 0`.
 * `Complex.analyticOnNhd_deriv_besselJ_left`: `∂J_ν(z)/∂ν` is holomorphic in `z` on the slit plane.
+* `Complex.hasDerivAt_deriv_besselJ_left`: its derivative in `z` is the derivative in the order of
+  `J_ν′(z) = (ν / z) J_ν(z) − J_{ν+1}(z)`, by the symmetry of mixed partial derivatives.
+* `Complex.deriv_besselJ_left_zero`: at `z = 0` the derivative in the order vanishes.
 * `Complex.iterate_inv_mul_deriv_cpow_mul_besselJ`,
   `Complex.iterate_inv_mul_deriv_cpow_neg_mul_besselJ`: the ladder relations (DLMF 10.6.6).
 
@@ -267,5 +272,43 @@ theorem analyticOnNhd_deriv_besselJ_left (ν : ℂ) :
     ((ContinuousLinearMap.apply ℂ ℂ ((1 : ℂ), (0 : ℂ))).analyticAt _).comp
       (hF.comp (analyticAt_const.prod analyticAt_id))
   exact hA.congr (Filter.eventually_of_mem (isOpen_slitPlane.mem_nhds hz) heq)
+
+/-- The mixed partial derivatives of `J_ν(z)` agree: on the slit plane, the derivative in `z` of
+`∂J_ν(z)/∂ν` is the derivative in the order of `J_ν′(z) = (ν / z) J_ν(z) − J_{ν+1}(z)`, that is,
+`J_ν(z) / z + (ν / z) ∂J_ν(z)/∂ν − ∂J_μ(z)/∂μ|_{μ=ν+1}`. -/
+theorem hasDerivAt_deriv_besselJ_left (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun w => deriv (fun μ => besselJ μ w) ν)
+      (besselJ ν z / z + ν / z * deriv (fun μ => besselJ μ z) ν -
+        deriv (fun μ => besselJ μ z) (ν + 1)) z := by
+  have hJ := differentiable_besselJ_left (slitPlane_ne_zero hz)
+  have hJ₁ : HasDerivAt (fun μ => besselJ (μ + 1) z) (deriv (fun μ => besselJ μ z) (ν + 1)) ν :=
+    ((hJ (ν + 1)).hasDerivAt.comp (h := fun μ : ℂ => μ + 1) ν
+      ((hasDerivAt_id' ν).add_const 1)).congr_deriv (mul_one _)
+  -- The derivative in the order of `J_μ′(z) = (μ / z) J_μ(z) − J_{μ+1}(z)`.
+  have h : HasDerivAt (fun μ => deriv (besselJ μ) z)
+      (1 / z * besselJ ν z + ν / z * deriv (fun μ => besselJ μ z) ν -
+        deriv (fun μ => besselJ μ z) (ν + 1)) ν := by
+    rw [funext fun μ => deriv_besselJ μ hz]
+    exact (((hasDerivAt_id' ν).div_const z).mul (hJ ν).hasDerivAt).sub hJ₁
+  have hc := (analyticAt_uncurry_besselJ (p := (ν, z)) hz).deriv_deriv_comm
+  dsimp only at hc
+  refine (analyticOnNhd_deriv_besselJ_left ν z hz).differentiableAt.hasDerivAt.congr_deriv ?_
+  rw [hc, h.deriv]
+  ring
+
+/-- At `z = 0` the derivative in the order of `J_ν(0)` vanishes, for every `ν`: `J_ν(0)` is `1`
+at `ν = 0` and `0` at every other order, so it is locally constant away from `0` and not
+differentiable at `0`. -/
+theorem deriv_besselJ_left_zero (ν : ℂ) : deriv (fun μ => besselJ μ 0) ν = 0 := by
+  rcases eq_or_ne ν 0 with rfl | hν
+  · refine deriv_zero_of_not_differentiableAt fun hd => one_ne_zero (tendsto_nhds_unique
+      (f := fun μ => besselJ μ 0) (l := 𝓝[≠] 0) ?_ ?_)
+    · simpa [besselJ_zero] using hd.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+    · refine tendsto_const_nhds.congr' ?_
+      filter_upwards [self_mem_nhdsWithin] with μ hμ
+      simp [besselJ_zero, show μ ≠ 0 from hμ]
+  · refine (Filter.EventuallyEq.deriv_eq ?_).trans (deriv_const ν (0 : ℂ))
+    filter_upwards [eventually_ne_nhds hν] with μ hμ
+    simp [besselJ_zero, hμ]
 
 end Complex
