@@ -137,35 +137,30 @@ noncomputable def timeC (a : ℝ) (τ : ℂ) : ℂ := Complex.sinh (a * τ) / a
 /-- The space coordinate of the worldline continued to complex proper time. -/
 noncomputable def spaceC (a : ℝ) (τ : ℂ) : ℂ := Complex.cosh (a * τ) / a
 
-/-- Scaling a shift of the proper time by `β i` with `a`. -/
-private lemma mul_add_mul_I (τ : ℂ) (β : ℝ) :
-    (a : ℂ) * (τ + β * I) = a * τ + (a * β : ℝ) * I := by
-  push_cast
-  ring
-
 /-- **Half a period negates the complexified worldline**: `timeC` and `spaceC` are antiperiodic
 with antiperiod `(π / a) * I`. -/
 lemma worldlineC_antiperiodic_pi (ha : a ≠ 0) :
     Function.Antiperiodic (timeC a) ((π / a : ℝ) * I) ∧
       Function.Antiperiodic (spaceC a) ((π / a : ℝ) * I) := by
-  have h (τ : ℂ) : (a : ℂ) * (τ + (π / a : ℝ) * I) = a * τ + π * I := by
-    rw [mul_add_mul_I]
-    congr 2
-    field_simp
+  have ha' : (a : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ha
+  have hpi : ((π / a : ℝ) : ℂ) * I = (a : ℂ)⁻¹ * (π * I) := by
+    push_cast
+    ring
+  rw [hpi]
   refine ⟨fun τ ↦ ?_, fun τ ↦ ?_⟩
-  · rw [timeC, h, Complex.sinh_add_pi_mul_I, timeC, neg_div]
-  · rw [spaceC, h, Complex.cosh_add_pi_mul_I, spaceC, neg_div]
+  · simpa [timeC, neg_div] using congrArg (· / (a : ℂ)) (Complex.sinh_antiperiodic.const_mul ha' τ)
+  · simpa [spaceC, neg_div] using congrArg (· / (a : ℂ)) (Complex.cosh_antiperiodic.const_mul ha' τ)
 
 /-- **The worldline is periodic in imaginary proper time** with period `(2 * π / a) * I`. -/
 lemma worldlineC_periodic_two_pi (ha : a ≠ 0) :
     Function.Periodic (timeC a) ((2 * π / a : ℝ) * I) ∧
       Function.Periodic (spaceC a) ((2 * π / a : ℝ) * I) := by
-  have h2 : ((2 * π / a : ℝ) : ℂ) * I = 2 • ((π / a : ℝ) * I) := by
+  have h2 : ((2 * π / a : ℝ) : ℂ) * I = 2 * ((π / a : ℝ) * I) := by
     push_cast
-    rw [two_smul]
     ring
   rw [h2]
-  exact ⟨(worldlineC_antiperiodic_pi ha).1.periodic, (worldlineC_antiperiodic_pi ha).2.periodic⟩
+  exact ⟨(worldlineC_antiperiodic_pi ha).1.periodic_two_mul,
+    (worldlineC_antiperiodic_pi ha).2.periodic_two_mul⟩
 
 /-- **No positive imaginary period of `spaceC` is shorter than `2π / a`.** -/
 lemma period_ge (ha : 0 < a) {β : ℝ} (hβ : 0 < β)
