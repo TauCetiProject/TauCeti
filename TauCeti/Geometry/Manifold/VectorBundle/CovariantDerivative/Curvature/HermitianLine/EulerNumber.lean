@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.Orientation.CoordinateBall
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Generic
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # The curvature integral of a Hermitian line over a closed surface is its Euler number
@@ -116,21 +117,6 @@ private theorem exists_frameCoordinate_loop (hL : cov.IsHermitianLine J) {σ e :
   refine ⟨⟨fun ζ ↦ ⟨c (γ ζ), mem_sphere_zero_iff_norm.2 (hnorm ζ)⟩, ?_⟩, fun ζ ↦ rfl⟩
   exact (continuous_iff_continuousAt.2 fun ζ ↦ (hc _ (hγσ ζ)).comp hγ.continuousAt).subtype_mk _
 
-/-- A closed ball about `0` whose image under a map `g` continuous at `0` lies in a given
-neighbourhood of `g 0` and meets a given finite set at most in `g 0`. -/
-private theorem exists_pos_image_closedBall_subset {g : EuclideanSpace ℝ (Fin 2) → M}
-    (hg : ContinuousAt g 0) {W : Set M} (hW : W ∈ 𝓝 (g 0)) (Z : Finset M) :
-    ∃ b > 0, g '' closedBall 0 b ⊆ W ∧
-      ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b, g x ∈ Z → g x = g 0 := by
-  have hN : W ∩ ((Z : Set M) \ {g 0})ᶜ ∈ 𝓝 (g 0) :=
-    inter_mem hW ((Z.finite_toSet.sdiff).isClosed.isOpen_compl.mem_nhds (by simp))
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (hg hN)
-  have hsub : closedBall (0 : EuclideanSpace ℝ (Fin 2)) (ε / 2) ⊆ g ⁻¹' _ :=
-    (closedBall_subset_ball (half_lt_self hε)).trans hball
-  refine ⟨ε / 2, half_pos hε, ?_, fun x hx hxZ ↦ by_contra fun h ↦ (hsub hx).2 ⟨hxZ, h⟩⟩
-  rintro _ ⟨x, hx, rfl⟩
-  exact (hsub hx).1
-
 variable [ContMDiffCovariantDerivative cov ∞]
 
 /-- **The local data of Chern's computation at a transverse zero.** Let `p` be a point of the
@@ -184,7 +170,8 @@ private theorem exists_zero_data (hX : finrank ℝ X = 2)
     Manifold.Orientation.exists_isOpenEmbedding_contMDiff_isOrientationPreservingAt_euclideanSpace
       oM p
   obtain ⟨b, hb, hbW, hbZ⟩ :=
-    exists_pos_image_closedBall_subset hg.continuous.continuousAt (hg0 ▸ hW.mem_nhds hpW) Z
+    TauCeti.exists_pos_image_closedBall_subset hg.continuous.continuousAt
+      (hg0 ▸ hW.mem_nhds hpW) Z.finite_toSet
   have hgZ (x) (hx : x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b) (hxZ : g x ∈ Z) : x = 0 :=
     hg.injective (hbZ x hx hxZ)
   -- Along small circles about `p` the winding number in the frame `(e, J e)` is the local index.
