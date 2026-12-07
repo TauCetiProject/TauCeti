@@ -83,6 +83,9 @@ In an ordered field, the ratio `(t + x) / (t + y)` of two translates tends to `1
 is the limit at infinity of antiderivatives built from such ratios, for example in elementary
 evaluations of elliptic integrals.
 
+A scalar function times a vector function with a nonzero limit is comparable to the scalar
+function: this is how a rate `f` passes to `f • u` for a curve `u` with nonvanishing velocity.
+
 A function asymptotically equivalent to an eventually nonvanishing function is itself eventually
 nonvanishing; this lets one divide by a solution `w ∼ y` of a differential equation.
 
@@ -120,6 +123,7 @@ resolvent-type functions, which are `O(1 / y)` there.
   only if `‖f x‖ ≤ c * g x` on `s` for some `c`.
 * `Asymptotics.IsBigO.isBigO_principal_Ici_of_isBigO_principal_Icc`: `f = O(g)` at `atTop` and
   on every `[a, b]` gives `f = O(g)` on `[a, ∞)`.
+* `Filter.Tendsto.isTheta_smul`: `f • u =Θ f` when `u` tends to a nonzero limit.
 * `Asymptotics.isBigO_inv_norm_smul_apply`: evaluating continuous linear maps `L a` at `x a` and
   dividing by `‖x a‖` gives `O(L)`.
 * `Asymptotics.IsBigO.isBigO_principal_Ici`: `f = O(g)` at `atTop` gives `f = O(g)` on `[a, ∞)`
@@ -423,6 +427,15 @@ theorem isBigO_smul_const_self {α 𝕜 E : Type*} [Norm 𝕜] [Norm E] [SMul �
     {l : Filter α} (u : α → 𝕜) (c : E) (hc : ∀ r : 𝕜, ‖r • c‖ ≤ ‖r‖ * ‖c‖) :
     (fun x => u x • c) =O[l] u :=
   IsBigO.of_bound ‖c‖ (Eventually.of_forall fun x => (hc (u x)).trans_eq (mul_comm _ _))
+
+/-- **A scalar function times a vector function with a nonzero limit is comparable to the scalar
+function.** If `u → v ≠ 0` along `l`, then `f • u =Θ f` along `l`. -/
+theorem _root_.Filter.Tendsto.isTheta_smul {α 𝕜 E : Type*} [NormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {l : Filter α} {f : α → 𝕜} {u : α → E} {v : E}
+    (hu : Tendsto u l (𝓝 v)) (hv : v ≠ 0) : (fun x ↦ f x • u x) =Θ[l] f := by
+  have hu₁ : u =Θ[l] fun _ ↦ (1 : 𝕜) :=
+    ((isEquivalent_const_iff_tendsto hv).2 hu).isTheta.trans (isTheta_const_const hv one_ne_zero)
+  simpa using (isTheta_refl f l).smul hu₁
 
 /-- **Evaluation at a unit vector is bounded by the operator norm.** For continuous linear maps
 `L a` and vectors `x a`, `‖x a‖⁻¹ • L a (x a) = O(L)`, along any filter. -/
