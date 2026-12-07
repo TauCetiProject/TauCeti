@@ -97,12 +97,11 @@ theorem logDeriv_riemannXi_one :
 /-- The splitting of `ξ'/ξ` holds on a neighbourhood of `1`. -/
 private theorem logDeriv_riemannXi_eventuallyEq :
     logDeriv riemannXi =ᶠ[𝓝 1] fun s ↦ s⁻¹ + logDeriv Gammaℝ s + logDeriv riemannZeta₁ s := by
+  have hΓ : Gammaℝ 1 ≠ 0 := by simp [Gammaℝ_one]
   filter_upwards [differentiable_riemannXi.continuous.continuousAt.eventually_ne
       (by simp : riemannXi 1 ≠ 0),
-    (isOpen_lt continuous_const continuous_re).mem_nhds
-      (show (1 : ℂ) ∈ {s : ℂ | (0 : ℝ) < s.re} by simp)]
-    with s hξ hre
-  exact logDeriv_riemannXi hξ (Gammaℝ_ne_zero_of_re_pos hre)
+    (analyticAt_Gammaℝ_of_ne_zero hΓ).continuousAt.eventually_ne hΓ] with s hξ hΓs
+  exact logDeriv_riemannXi hξ hΓs
 
 /-- The higher derivatives of `ξ'/ξ` at `1`: for `m ≥ 1`,
 `(ξ'/ξ)⁽ᵐ⁾(1) = m! ((-1)^m + (-1)^(m+1)(1 - 2^(-(m+1))) ζ(m + 1) - η_m)`, with
@@ -145,9 +144,9 @@ private theorem choose_div_factorial_mul_iteratedDeriv_logDeriv_riemannXi_one (N
             riemannZeta ((k + 2 : ℕ) : ℂ) -
           (N + 1).choose (k + 1 + 1) * zetaLogDerivCoeff (k + 1) := by
   have hk : ((k + 1)! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (k + 1).factorial_ne_zero
+  have hk2 : ((k + 1 : ℕ) : ℂ) + 1 = ((k + 2 : ℕ) : ℂ) := by push_cast; ring
   rw [iteratedDeriv_logDeriv_riemannXi_one (by omega), div_mul_eq_mul_div, mul_left_comm,
-    mul_div_cancel_left₀ _ hk,
-    show ((k + 1 : ℕ) : ℂ) + 1 = ((k + 2 : ℕ) : ℂ) by push_cast; ring]
+    mul_div_cancel_left₀ _ hk, hk2]
   ring
 
 /-- The alternating binomial sum `∑_{k=2}^{N+1} (-1)^(k-1) C(N + 1, k) = -N`, which collects the
@@ -159,10 +158,11 @@ private theorem sum_range_choose_add_two_mul_neg_one_pow (N : ℕ) :
   push_cast at h
   rw [sum_range_succ', sum_range_succ'] at h
   simp only [zero_add, Nat.choose_zero_right, Nat.choose_one_right] at h
-  rw [show ∑ k ∈ range N, ((N + 1).choose (k + 2) : ℂ) * (-1) ^ (k + 1) =
-      -∑ k ∈ range N, (-1) ^ (k + 1 + 1) * ((N + 1).choose (k + 1 + 1) : ℂ) by
+  have hneg : ∑ k ∈ range N, ((N + 1).choose (k + 2) : ℂ) * (-1) ^ (k + 1) =
+      -∑ k ∈ range N, (-1) ^ (k + 1 + 1) * ((N + 1).choose (k + 1 + 1) : ℂ) := by
     rw [← sum_neg_distrib]
-    exact sum_congr rfl fun k _ ↦ by ring]
+    exact sum_congr rfl fun k _ ↦ by ring
+  rw [hneg]
   push_cast at h
   linear_combination -h
 
@@ -186,8 +186,9 @@ theorem iteratedDeriv_pow_mul_log_riemannXi_one_div_factorial {n : ℕ} (hn : 1 
   have hIcc : ∑ j ∈ Icc 2 (N + 1), (-1) ^ j * ((N + 1).choose j : ℂ) * (1 - 1 / 2 ^ j) *
       riemannZeta j = ∑ k ∈ range N, (-1) ^ (k + 2) * ((N + 1).choose (k + 2) : ℂ) *
         (1 - 1 / 2 ^ (k + 2)) * riemannZeta ((k + 2 : ℕ) : ℂ) := by
+    have hN : N + 1 + 1 - 2 = N := by omega
     rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
-    simp only [show N + 1 + 1 - 2 = N by omega, add_comm 2]
+    simp only [hN, add_comm 2]
   -- the Leibniz sum: the term `k = 0` carries `ξ'/ξ(1)`, the others `ζ(k + 2)` and `η_{k+1}`
   have hsum : ∑ k ∈ range (N + 1), ((N + 1).choose (k + 1) / k ! : ℂ) *
       iteratedDeriv k (logDeriv riemannXi) 1 =
