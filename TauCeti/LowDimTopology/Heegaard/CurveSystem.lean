@@ -174,6 +174,13 @@ theorem markedEquiv_curve (hP : P ⊆ S.support) {i : Fin n} {θ : C} (h : S.cur
     S.markedEquiv hP ⟨S.curve i θ, h⟩ = ⟨i, θ, S.mem_markedParams.2 h⟩ :=
   Sigma.subtype_ext (S.index_curve _ _ _) (S.param_curve _ _ _)
 
+/-- The point corresponding to a pair `(i, θ)` is the point with parameter `θ` on the `i`-th
+circle. -/
+@[simp]
+theorem markedEquiv_symm_apply (hP : P ⊆ S.support) (y : Σ i, S.markedParams P i) :
+    (S.markedEquiv hP).symm y = ⟨S.curve y.1 y.2, S.mem_markedParams.1 y.2.property⟩ :=
+  Subtype.ext rfl
+
 variable [CircularOrder C] [Finite P]
 
 /-- The **successor along the circles** among finitely many marked points `P`: a point of `P` on
@@ -185,12 +192,12 @@ noncomputable def next (hP : P ⊆ S.support) : Equiv.Perm P :=
 
 /-- The successor of the marked point with parameter `θ` on the `i`-th circle is the marked point
 whose parameter is the cyclic successor of `θ` among the marked parameters on that circle. -/
+@[simp]
 theorem coe_next_curve (hP : P ⊆ S.support) {i : Fin n} {θ : C} (h : S.curve i θ ∈ P) :
     (S.next hP ⟨S.curve i θ, h⟩ : X) =
       S.curve i ((S.markedParams P i).cyclicSucc ⟨θ, S.mem_markedParams.2 h⟩) := by
   simp only [next, Equiv.permCongr_apply, Equiv.symm_symm, S.markedEquiv_curve hP h,
-    Equiv.sigmaCongrRight_apply]
-  simp [markedEquiv]
+    Equiv.sigmaCongrRight_apply, markedEquiv_symm_apply]
 
 /-- The `k`-th iterate of the successor moves the parameter by the `k`-th iterate of the cyclic
 successor. -/
@@ -395,6 +402,7 @@ noncomputable def betaNext : Equiv.Perm D.intersectionPoints :=
 /-- The successor of the intersection point with parameter `θ` on the `i`-th `α`-circle has as
 parameter the cyclic successor of `θ` among the parameters of the intersection points on that
 circle. -/
+@[simp]
 theorem coe_alphaNext_curve {i : Fin n} {θ : C} (h : D.alpha.curve i θ ∈ D.intersectionPoints) :
     (D.alphaNext ⟨D.alpha.curve i θ, h⟩ : X) =
       D.alpha.curve i ((D.alpha.markedParams D.intersectionPoints i).cyclicSucc
@@ -404,6 +412,7 @@ theorem coe_alphaNext_curve {i : Fin n} {θ : C} (h : D.alpha.curve i θ ∈ D.i
 /-- The successor of the intersection point with parameter `θ` on the `j`-th `β`-circle has as
 parameter the cyclic successor of `θ` among the parameters of the intersection points on that
 circle. -/
+@[simp]
 theorem coe_betaNext_curve {j : Fin n} {θ : C} (h : D.beta.curve j θ ∈ D.intersectionPoints) :
     (D.betaNext ⟨D.beta.curve j θ, h⟩ : X) =
       D.beta.curve j ((D.beta.markedParams D.intersectionPoints j).cyclicSucc

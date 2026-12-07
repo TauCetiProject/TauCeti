@@ -125,6 +125,7 @@ theorem not_sbtw_cyclicSucc (x : s) {z : α} (hz : z ∈ s) : ¬sbtw (x : α) z 
   (cyclicSuccFun_spec s x).2 z hz
 
 /-- The cyclic successor fixes a point exactly when the set has at most one point. -/
+@[simp]
 theorem cyclicSucc_eq_self_iff {x : s} : s.cyclicSucc x = x ↔ s.Subsingleton :=
   ⟨(cyclicSuccFun_spec s x).1, fun h => Subtype.ext (h (s.cyclicSucc x).property x.property)⟩
 
@@ -202,6 +203,7 @@ theorem isCycleOn_cyclicSucc : s.cyclicSucc.IsCycleOn Set.univ := by
 
 /-- In `Fin n`, with the circular order of its linear order, the cyclic successor in the whole type
 is `finRotate n`. -/
+@[simp]
 theorem cyclicSucc_univ_fin {n : ℕ} (x : Fin n) :
     (Set.univ : Set (Fin n)).cyclicSucc ⟨x, trivial⟩ = ⟨finRotate n x, trivial⟩ := by
   obtain _ | n := n
