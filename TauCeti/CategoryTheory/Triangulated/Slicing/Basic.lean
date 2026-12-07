@@ -147,10 +147,9 @@ noncomputable def single {φ : ℝ} {A : C} (hA : P φ A) (hA' : ¬ IsZero A) : 
   not_isZero_factor _ := hA'
   mem_factor _ := hA
 
-/-- The step `E₁` of a Harder–Narasimhan filtration is isomorphic to the first factor `A₀`. The
-proof shows that the map `E₁ → A₀` of the triangle `E₀ → E₁ → A₀ → E₀⟦1⟧` is an isomorphism, since
-`E₀` is zero. -/
-lemma nonempty_iso_factor_zero (F : HNFiltration P E) (hn : 0 < F.n) :
+/-- The step `E₁` of a Harder–Narasimhan filtration with a factor is isomorphic to the first
+factor `A₀`. -/
+lemma nonempty_iso_obj_one_factor_zero (F : HNFiltration P E) (hn : 0 < F.n) :
     Nonempty (F.obj (⟨0, hn⟩ : Fin F.n).succ ≅ F.factor ⟨0, hn⟩) := by
   obtain ⟨g, h, hT⟩ := F.exists_distTriang ⟨0, hn⟩
   have h₀ : (⟨0, hn⟩ : Fin F.n).castSucc = 0 := Fin.ext (by simp)
@@ -161,6 +160,22 @@ lemma nonempty_iso_factor_zero (F : HNFiltration P E) (hn : 0 < F.n) :
 /-- Every Harder–Narasimhan filtration of a nonzero object has a factor. -/
 lemma n_pos (F : HNFiltration P E) (hE : ¬ IsZero E) : 0 < F.n :=
   Nat.pos_of_ne_zero fun h ↦ hE (F.isZero_of_n_eq_zero h)
+
+/-- Every phase of a Harder–Narasimhan filtration is at most the first phase `φ₀`. -/
+lemma phase_le_phase_zero (F : HNFiltration P E) (j : Fin F.n) :
+    F.phase j ≤ F.phase ⟨0, j.pos⟩ :=
+  F.phase_strictAnti.antitone (Fin.le_def.2 (Nat.zero_le _))
+
+/-- The last phase `φₙ₋₁` of a Harder–Narasimhan filtration is at most every phase. -/
+lemma phase_last_le_phase (F : HNFiltration P E) (j : Fin F.n) :
+    F.phase ⟨F.n - 1, Nat.sub_one_lt_of_lt j.pos⟩ ≤ F.phase j :=
+  F.phase_strictAnti.antitone (Fin.le_def.2 (Nat.le_sub_one_of_lt j.isLt))
+
+/-- The isomorphism `Eⱼ ≅ E` of the top step, for an index `j` equal to the last one. -/
+@[simps!]
+def isoTopOfEq (F : HNFiltration P E) {j : Fin (F.n + 1)} (hj : j = Fin.last F.n) :
+    F.obj j ≅ E :=
+  eqToIso (congrArg F.obj hj) ≪≫ F.isoTop
 
 /-- Transport of a Harder–Narasimhan filtration of `E` to one of `E⟦a⟧` for an integer `a`,
 when `P φ X` implies `P (φ + a) (X⟦a⟧)`: the steps and factors are shifted by `a`, the phases
