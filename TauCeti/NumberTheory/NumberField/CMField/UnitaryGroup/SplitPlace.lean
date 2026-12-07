@@ -49,8 +49,8 @@ Hecke eigenforms on unitary groups are read at split places.
   `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitPlace_of_ne`: the components of `ι_w(g)`.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_injective`,
   `TauCeti.finiteAdelicUnitaryGroup.continuous_ofSplitPlace`: `ι_w` is injective and continuous.
-* `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace`: the image of `ι_w` is the set of
-  elements of `G_f` supported on `{w, conj w}`, that is with component `1` at every other place.
+* `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn`: the image of `ι_w` is
+  `supportedOn E ι {w, conj w}`.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_mem_supportedOn`,
   `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_mem_supportedOn_compl_pair`: `ι_w(g)` lies in
   `supportedOn {w, conj w}` and in `supportedOn {u, conj u}ᶜ` whenever `u ∉ {w, conj w}`.
@@ -80,6 +80,12 @@ the files `src/Lib/Adelic/Unitary/Defs.lean` and
 lift `TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_integralProj_eq` follows
 `New.exists_reduceFamily_eq` in `src/Lib/Adelic/Unitary/CongruenceLevels.lean` of grh-lean; the
 formalization here, through the factorisation `ι_w(g) = y (y*)⁻¹`, is independent of that code.
+
+`TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn` is adapted
+from `New.isLocalRetraction_ofSplitPlace` in
+`src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -183,20 +189,21 @@ theorem continuous_ofSplitPlace : Continuous (ofSplitPlace E ι w hw) := by
   exact continuous_induced_rng.2 <|
     (continuous_congr (coe_ofSplitPlace hw)).2 (hy.mul hy.star.inv)
 
-/-- **The image of `ι_w`** is the set of elements of `G_f` supported on `{w, conj w}`: those whose
-component at every place other than `w` and `conj w` is `1`. -/
-theorem range_ofSplitPlace :
-    Set.range (ofSplitPlace E ι w hw) =
-      {g | ∀ u, u ≠ w → u ≠ w.conjPlace → proj E ι u g = 1} := by
+/-- **The image of `ι_w`** is `supportedOn E ι {w, w.conjPlace}`: the subgroup of elements of `G_f`
+whose component at every place other than `w` and `conj w` is `1`. -/
+theorem range_ofSplitPlace_eq_supportedOn :
+    (ofSplitPlace E ι w hw).range = supportedOn E ι {w, w.conjPlace} := by
   ext x
+  rw [MonoidHom.mem_range, mem_supportedOn_iff]
   refine ⟨?_, fun hx ↦ ⟨proj E ι w x, ext_proj fun u ↦ ?_⟩⟩
-  · rintro ⟨g, rfl⟩ u hu hu'
-    exact proj_ofSplitPlace_of_ne hw hu hu' g
+  · rintro ⟨g, rfl⟩ u hu
+    rw [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hu
+    exact proj_ofSplitPlace_of_ne hw hu.1 hu.2 g
   rcases eq_or_ne u w with rfl | hu
   · exact proj_ofSplitPlace_self hw _
   rcases eq_or_ne u w.conjPlace with rfl | hu'
   · rw [proj_conjPlace_ofSplitPlace, proj_conjPlace]
-  · rw [proj_ofSplitPlace_of_ne hw hu hu', hx u hu hu']
+  · rw [proj_ofSplitPlace_of_ne hw hu hu', hx u (by simp [hu, hu'])]
 
 /-- **`ι_w(g)` lies in `K₀` exactly when `g ∈ GL_n(𝒪_w)`.** -/
 theorem ofSplitPlace_mem_integralAdelicUnitaryGroup_iff {g : GL ι (w.adicCompletion E)} :
