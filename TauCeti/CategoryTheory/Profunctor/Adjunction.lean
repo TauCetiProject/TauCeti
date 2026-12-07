@@ -180,8 +180,9 @@ lemma toProfunctorAdjunction_unit_eq_framedHComp {C D : Type u}
   -- The coend domain is definitionally the composite profunctor component; `erw`
   -- uses default transparency to cross this boundary, while ordinary `simp` does not.
   conv_rhs =>
-    erw [comp_app_app_apply, comp_app_app_apply, leftUnitor_inv_app_app_apply,
-      framedHComp_app_app_ι, profunctorUnitMap_app_app_apply, profunctorUnitMap_app_app_apply]
+    erw [comp_app_app_apply, comp_app_app_apply, whiskerLeft₂IdIso_hom_app_app_apply,
+      leftUnitor_inv_app_app_apply, framedHComp_app_app_ι,
+      profunctorUnitMap_app_app_apply, profunctorUnitMap_app_app_apply]
   erw [toProfunctorAdjunctionUnit_app_app_apply]
   rw [F.map_id]
   -- Identity functors and `unop (op X)` reduce to their original objects.

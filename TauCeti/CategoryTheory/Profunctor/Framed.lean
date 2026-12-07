@@ -176,7 +176,11 @@ lemma framedHComp_framedId {A : Type*} [Category* A] {B : Type u} [Category* B]
     (P' : Profunctor.{max u w} B C) :
     framedHComp.{w} (framedId P) (framedId P') = framedId (P.comp.{max u w} P') := by
   refine comp_hom_ext.{max u w} fun X Y b p p' ↦ ?_
-  exact framedHComp_app_app_ι.{w} (framedId P) (framedId P') X Y b p p'
+  -- `erw` crosses the coend/composite-object boundary to apply the framed evaluation rules.
+  erw [framedHComp_app_app_ι.{w}, framedId_app_app_apply, framedId_app_app_apply,
+    framedId_app_app_apply]
+  -- Identity functors reduce definitionally on objects.
+  rfl
 
 /-- Interchange law for vertical and horizontal composition of framed morphisms of profunctors. -/
 lemma framedHComp_framedVComp {A : Type*} [Category* A] {B : Type u} [Category* B]
@@ -196,7 +200,11 @@ lemma framedHComp_framedVComp {A : Type*} [Category* A] {B : Type u} [Category* 
       framedVComp (framedHComp.{max u u₁ u₂ w} α β) (framedHComp.{max u u₁ u₂ w} α' β') hF hH := by
   subst hF hG hH
   refine comp_hom_ext.{max u u₁ u₂ w} fun X Y b p p' ↦ ?_
-  -- Both sides send the generator to the pair of the two pointwise composite cells.
+  -- `erw` crosses the coend/composite-object boundary before evaluating vertical/horizontal cells.
+  erw [framedHComp_app_app_ι.{max u u₁ u₂ w}, framedVComp_app_app_apply,
+    framedVComp_app_app_apply, framedVComp_app_app_apply, framedHComp_app_app_ι.{max u u₁ u₂ w},
+    framedHComp_app_app_ι.{max u u₁ u₂ w}]
+  -- Reflexive frame casts and `unop (op Y.unop)` reduce definitionally to the same generator.
   rfl
 
 /-- Naturality of `Profunctor.leftUnitor` against an arbitrary framed morphism. -/
@@ -265,8 +273,11 @@ lemma associator_naturality_framed {A B C D A' B' C' D' : Type u}
     framedHComp (framedHComp α β) γ ≫ whiskerLeft₂Map (Q.associator Q' Q'').hom F K =
       (P.associator P' P'').hom ≫ framedHComp α (framedHComp β γ) := by
   refine comp_comp_hom_ext fun X Y b c p q r ↦ ?_
-  -- Both sides evaluate to the same nested coend generator containing the three cell values.
-  rfl
+  -- `erw` identifies nested composite objects with chosen coends before evaluating maps.
+  erw [comp_app_app_apply, comp_app_app_apply, whiskerLeft₂Map_app_app,
+    framedHComp_app_app_ι.{max u w}, framedHComp_app_app_ι.{max u w},
+    associator_hom_app_app_ι, associator_hom_app_app_ι,
+    framedHComp_app_app_ι.{max u w}, framedHComp_app_app_ι.{max u w}]
 
 /-- Naturality of `Profunctor.associator` phrased via `framedVComp`. -/
 lemma framedVComp_associator_naturality {A B C D A' B' C' D' : Type u}

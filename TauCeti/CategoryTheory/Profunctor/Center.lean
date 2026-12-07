@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Center.Basic
-public import Mathlib.CategoryTheory.SingleObj
-public import Mathlib.GroupTheory.Submonoid.Center
+public import TauCeti.CategoryTheory.Center.Basic
 public import Mathlib.CategoryTheory.Profunctor.Basic
 
 /-!
@@ -51,41 +49,25 @@ lemma idEndMulEquiv_symm_apply_asHom_app_app_apply {C : Type u} [Category.{v} C]
 monoid to the center `Submonoid.center M`. -/
 noncomputable def singleObjIdEndMulEquiv (M : Type u) [Monoid M] :
     End (_root_.CategoryTheory.Profunctor.id (C := SingleObj M)) ≃* Submonoid.center M :=
-  (idEndMulEquiv (SingleObj M)).trans
-    { toFun := fun z ↦ ⟨z.app (SingleObj.star M), Submonoid.mem_center_iff.mpr fun g ↦ by
-        have h : (g : SingleObj.star M ⟶ SingleObj.star M) ≫ z.app (SingleObj.star M) =
-            z.app (SingleObj.star M) ≫ g := z.naturality g
-        simpa [SingleObj.comp_as_mul] using h.symm⟩
-      invFun := fun z ↦ End.of (SingleObj.natTrans z.val fun g ↦ by
-        have h : g * z.val = z.val * g := Submonoid.mem_center_iff.mp z.property g
-        simpa [SingleObj.comp_as_mul] using h.symm)
-      left_inv := fun z ↦ by
-        ext ⟨⟩
-        -- `SingleObj.natTrans` recovers its sole component by evaluation at `star`.
-        rfl
-      right_inv := fun z ↦ by
-        ext
-        -- Evaluating `SingleObj.natTrans` at `star` returns the original central element.
-        rfl
-      map_mul' := fun x y ↦ by
-        ext
-        -- Multiplication in the categorical center is pointwise, so evaluate it at `star`.
-        rfl }
+  (idEndMulEquiv (SingleObj M)).trans (CatCenter.singleObjMulEquiv M)
 
 @[simp]
 lemma singleObjIdEndMulEquiv_apply_coe {M : Type u} [Monoid M]
     (α : End (_root_.CategoryTheory.Profunctor.id (C := SingleObj M))) :
     (singleObjIdEndMulEquiv M α : M) = (α.asHom.app (SingleObj.star M)).app (op (SingleObj.star M))
       (𝟙 (SingleObj.star M)) := by
-  dsimp only [singleObjIdEndMulEquiv]
-  exact idEndMulEquiv_apply_app α (SingleObj.star M)
+  simp only [singleObjIdEndMulEquiv, MulEquiv.trans_apply, CatCenter.singleObjMulEquiv_apply_coe,
+    idEndMulEquiv_apply_app]
+  -- `CatCenter (SingleObj M)` morphisms at `SingleObj.star M` are definitionally elements of `M`.
+  rfl
 
 @[simp]
 lemma singleObjIdEndMulEquiv_symm_apply_asHom_app_app_apply {M : Type u} [Monoid M]
     (z : Submonoid.center M) (X : SingleObj M) (Y : (SingleObj M)ᵒᵖ) (f : Y.unop ⟶ X) :
     (((singleObjIdEndMulEquiv M).symm z).asHom.app X).app Y f = (z : M) * f := by
-  dsimp only [singleObjIdEndMulEquiv]
-  exact idEndMulEquiv_symm_apply_asHom_app_app_apply _ X Y f
+  simp only [singleObjIdEndMulEquiv, MulEquiv.symm_trans_apply,
+    idEndMulEquiv_symm_apply_asHom_app_app_apply, CatCenter.singleObjMulEquiv_symm_apply_app]
+  rw [SingleObj.comp_as_mul]
 
 /-- Whenever the center of a monoid `M` is nontrivial, the globular endomorphisms of
 `Profunctor.id (C := SingleObj M)` do not form a subsingleton. -/

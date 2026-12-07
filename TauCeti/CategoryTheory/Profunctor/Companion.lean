@@ -58,6 +58,7 @@ lemma framedHComp_profunctorUnitMap_id_toProfunctor_comp {C D : Type u}
   -- Coend generators and composite profunctor objects agree at default transparency;
   -- `erw` crosses that boundary without unfolding the coend construction.
   erw [comp_app_app_apply F.toProfunctor.leftUnitor.hom (framedId F.toProfunctor),
+    framedId_app_app_apply, leftUnitor_hom_app_app_ι,
     comp_app_app_apply, whiskerLeft₂Map_app_app,
     framedHComp_app_app_ι, profunctorUnitMap_app_app_apply,
     rightUnitor_hom_app_app_ι]
@@ -73,6 +74,7 @@ lemma framedHComp_id_toProfunctorRev_profunctorUnitMap_comp {C D : Type u}
   -- Coend generators and composite profunctor objects agree at default transparency;
   -- `erw` crosses that boundary without unfolding the coend construction.
   erw [comp_app_app_apply F.toProfunctorRev.rightUnitor.hom (framedId F.toProfunctorRev),
+    framedId_app_app_apply, rightUnitor_hom_app_app_ι,
     comp_app_app_apply, whiskerLeft₂Map_app_app,
     framedHComp_app_app_ι, profunctorUnitMap_app_app_apply,
     leftUnitor_hom_app_app_ι]

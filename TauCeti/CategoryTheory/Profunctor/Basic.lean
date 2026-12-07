@@ -19,7 +19,7 @@ profunctors with natural transformations `G ⟶ F`.
 Horizontal composition and its coherence laws are in `Profunctor.Framed`.
 -/
 
-@[expose] public section
+public section
 
 universe w v u u₁ u₂
 
