@@ -62,7 +62,8 @@ variable (R : Type u) [CommRing R] (I : Ideal R)
 `AdicCompletion (I.map (algebraMap R A)) A`. -/
 noncomputable abbrev adicCompletion : CommAlgCat.{w} R ⥤ CommAlgCat.{w} R where
   obj A := of R (AdicCompletion (I.map (algebraMap R A)) A)
-  map f := ofHom <| AdicCompletion.mapₐ f.hom (Ideal.map_algebraMap_le_comap I f.hom)
+  map f := ofHom <| AdicCompletion.mapₐ f.hom
+    (Ideal.map_le_iff_le_comap.mp (Ideal.map_map_algebraMap f.hom I).le)
   map_id _ := hom_ext (AdicCompletion.mapₐ_id _)
   map_comp _ _ := hom_ext (AdicCompletion.mapₐ_comp _ _ _ _).symm
 
@@ -75,7 +76,8 @@ theorem adicCompletion_obj (A : CommAlgCat.{w} R) :
 @[simp]
 theorem adicCompletion_map_hom {A B : CommAlgCat.{w} R} (f : A ⟶ B) :
     ((adicCompletion.{u, w} R I).map f).hom =
-      AdicCompletion.mapₐ f.hom (Ideal.map_algebraMap_le_comap I f.hom) :=
+      AdicCompletion.mapₐ f.hom
+        (Ideal.map_le_iff_le_comap.mp (Ideal.map_map_algebraMap f.hom I).le) :=
   (rfl)
 
 /-- The canonical natural transformation `A ⟶ AdicCompletion (I.map (algebraMap R A)) A`. -/
@@ -113,7 +115,7 @@ noncomputable def adicCompletionHomEquiv (hI : I.FG) (A B : CommAlgCat.{w} R)
         (I.map (algebraMap R A)).map (algebraMap A ((adicCompletion.{u, w} R I).obj A)) ≤
           (I.map (algebraMap R B)).comap f.toRingHom := fun f ↦ by
       rw [Ideal.map_algebraMap_map_algebraMap]
-      exact Ideal.map_algebraMap_le_comap I f
+      exact Ideal.map_le_iff_le_comap.mp (Ideal.map_map_algebraMap f I).le
     refine AdicCompletion.ringHom_ext (J := I.map (algebraMap R B))
       (hI.map (algebraMap R A)) (hle _) (hle _) ?_
     ext x

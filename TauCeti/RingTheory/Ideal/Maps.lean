@@ -378,12 +378,3 @@ theorem RingHom.ker_isPrime_of_dvd_total {R B : Type*} [CommSemiring R] [CommSem
     rcases hf y x with h | h
     · exact .inl (hsq hmul h)
     · exact .inr (hsq (mul_comm (f x) (f y) ▸ hmul) h)
-
-/-- An `R`-algebra homomorphism `f : A →ₐ[R] B` carries the extension of an ideal `I : Ideal R`
-to `A` into the extension of `I` to `B`. -/
-theorem Ideal.map_algebraMap_le_comap {R A B : Type*} [CommSemiring R] [CommSemiring A]
-    [CommSemiring B] [Algebra R A] [Algebra R B] (I : Ideal R) (f : A →ₐ[R] B) :
-    I.map (algebraMap R A) ≤ (I.map (algebraMap R B)).comap f :=
-  Ideal.map_le_iff_le_comap.mpr fun r hr ↦ by
-    simpa only [Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes] using
-      Ideal.mem_map_of_mem _ hr
