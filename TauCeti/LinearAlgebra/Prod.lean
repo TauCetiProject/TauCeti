@@ -399,7 +399,7 @@ theorem surjective_prodMap {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} (
 /-- If `(f, g) : M₁ → M₂ × M₃` is surjective, then so is its second component `g`. -/
 theorem surjective_of_surjective_prod_right {f : M₁ →ₗ[R] M₂} {g : M₁ →ₗ[R] M₃}
     (h : Function.Surjective (f.prod g)) : Function.Surjective g :=
-  -- `g` is `snd ∘ₗ f.prod g` by definition (`LinearMap.snd_prod` is proved by `rfl`).
+  -- `g` is `snd ∘ₗ f.prod g` by definition (`LinearMap.snd_comp_prod` is proved by `rfl`).
   Prod.snd_surjective.comp h
 
 /-- The product map `f × g` sends an appended family of vectors of the two factors to the appended
@@ -411,15 +411,6 @@ theorem prodMap_comp_append (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) 
   funext i
   induction i using Fin.addCases <;> simp
 
-/-- The left square of the split rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and
-`0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`, `f.prodMap g` and `g` commutes. -/
-theorem prodMap_comp_inl (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) :
-    f.prodMap g ∘ₗ inl R M₁ M₂ = inl R M₃ M₄ ∘ₗ f := by ext <;> simp
-
-/-- The right square of the split rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and
-`0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`, `f.prodMap g` and `g` commutes. -/
-theorem snd_comp_prodMap (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) :
-    snd R M₃ M₄ ∘ₗ f.prodMap g = g ∘ₗ snd R M₁ M₂ := by ext <;> simp
 variable (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄)
 
 /-- The kernel of `f.prodMap g` is `ker f × ker g`. -/
@@ -516,7 +507,7 @@ theorem subsingleton_quotient_range_of_surjective_prod {R M₁ M₂ M₃ : Type*
     [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃]
     [Module R M₃] {f : M₁ →ₗ[R] M₂} {g : M₁ →ₗ[R] M₃} (h : Function.Surjective (f.prod g)) :
     Subsingleton (M₂ ⧸ range f) :=
-  -- `f` is `fst ∘ₗ f.prod g` by definition (`LinearMap.fst_prod` is proved by `rfl`).
+  -- `f` is `fst ∘ₗ f.prod g` by definition (`LinearMap.fst_comp_prod` is proved by `rfl`).
   Submodule.Quotient.subsingleton_iff.mpr (range_eq_top.mpr (Prod.fst_surjective.comp h))
 
 /-- A linear form `l` not vanishing on a vector `v` of the one-dimensional kernel of `g` completes

@@ -64,11 +64,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 open SmoothAlmostComplexStructure
 
-variable [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
-
 variable [FiniteDimensional ℝ E] [T2Space M] {u : Set M} {n : ℕ∞ω}
 
-omit [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)] in
 /-- **Locality of the regularity of a real Cauchy–Riemann operator.** If a real Cauchy–Riemann
 operator is `C^n` on a set `s`, sending sections which are `C^(n + 1)` on `s` to `C^n` one-forms
 on `s`, then it is `C^n` on every open subset `u ⊆ s`. This is the analogue for real
@@ -80,7 +77,6 @@ theorem IsRealCauchyRiemannOperator.contMDiffCovariantDerivativeOn_mono_of_isOpe
   h.mono_of_isOpen_of_eventuallyEq (fun _ _ _ _ _ hσ' hσσ' ↦ hD.apply_eq_of_eventuallyEq hσ' hσσ')
     hu hus
 
-omit [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)] in
 /-- If two real Cauchy–Riemann operators send `C^(n + 1)` sections over `u` to `C^n` sections of
 `Hom(TM, V)` over `u`, then their difference is a `C^n` section over `u` of the bundle
 `Hom(V, Hom(TM, V))`: the zeroth-order term by which two smooth real Cauchy–Riemann operators
@@ -101,6 +97,8 @@ theorem IsRealCauchyRiemannOperator.contMDiffOn_difference [VectorBundle ℝ F V
   have hτu : CMDiff[u] (n + 1) (T% τ) := (hτ.of_le hn).contMDiffOn
   refine ((hDs.contMDiff hτu).sub_section (hD's.contMDiff hτu)).congr fun y _ ↦ ?_
   rw [hD.difference_apply hD' ((hτ y).mdifferentiableAt (by simp)), Pi.sub_apply]
+
+variable [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- The complex linear part `D^ℂ ξ = ½ (D ξ - i • D (i • ξ))` of an operator sending `C^(n + 1)`

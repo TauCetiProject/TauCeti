@@ -91,7 +91,9 @@ def restrictMap : P.restrict S ⟶ P'.restrict S' :=
 
 @[simp]
 lemma restrictMap_left_app_coe {n : SimplexCategoryᵒᵖ} (x : (P.restrict S).left.obj n) :
-    ((restrictMap f h).left.app n x).val = f.left.app n x.val := (rfl)
+    dsimp% only [CategoryTheory.Functor.id_obj, CategoryTheory.MorphismProperty.Arrow.mk_left,
+      CategoryTheory.Subfunctor.toFunctor_obj]
+      (((restrictMap f h).left.app n x).val = f.left.app n x.val) := (rfl)
 
 @[simp]
 lemma restrictMap_right_app_coe {n : SimplexCategoryᵒᵖ} (x : (P.restrict S).right.obj n) :

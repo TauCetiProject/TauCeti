@@ -152,7 +152,7 @@ private lemma exists_nhds_inter_subset_smul_image_polar {𝕜 E M : Type*} [RCLi
   have hKc : IsCompact K := (WeakDual.isCompact_polar_of_mem_nhds hU₀).inter_right hR
   have h0K : (0 : WeakDual 𝕜 E) ∈ K :=
     ⟨(WeakDual.polar_def 𝕜 U₀).symm ▸ fun _ _ ↦ by simp, R.zero_mem⟩
-  have hpolar : AbsConvex 𝕜 (WeakDual.polar 𝕜 U₀) := (topDualPairing 𝕜 E).flip.polar_AbsConvex U₀
+  have hpolar : AbsConvex 𝕜 (WeakDual.polar 𝕜 U₀) := (topDualPairing 𝕜 E).flip.absConvex_polar U₀
   have hpconv : Convex ℝ (WeakDual.polar 𝕜 U₀) :=
     (convex_RCLike_iff_convex_real (K := 𝕜) (E := WeakDual 𝕜 E)).1 hpolar.2
   have hKconv : Convex ℝ K := hpconv.inter (R.restrictScalars ℝ).convex
@@ -175,7 +175,7 @@ private lemma exists_nhds_inter_subset_smul_image_polar {𝕜 E M : Type*} [RCLi
     rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos ht0]
     exact lt_of_le_of_lt (min_le_right _ _) (half_lt_self hδ0)
   have hA : AbsConvex 𝕜 (WeakDual.polar 𝕜 (B n₀)) :=
-    (topDualPairing 𝕜 M).flip.polar_AbsConvex (B n₀)
+    (topDualPairing 𝕜 M).flip.absConvex_polar (B n₀)
   have hAc : Convex ℝ (f '' WeakDual.polar 𝕜 (B n₀)) :=
     (convex_RCLike_iff_convex_real (K := 𝕜) (E := WeakDual 𝕜 E)).1 (hA.2.linear_image f)
   have hAb : Balanced 𝕜 (f '' WeakDual.polar 𝕜 (B n₀)) := hA.1.image f
@@ -203,7 +203,7 @@ private lemma exists_subset_smul_image_polar {𝕜 E M : Type*} [RCLike 𝕜]
       WeakDual.polar 𝕜 U₀ ∩ (R : Set (WeakDual 𝕜 E)) ⊆
         ((C : ℝ) : 𝕜) • (f '' WeakDual.polar 𝕜 (B N)) := by
   let K : Set (WeakDual 𝕜 E) := WeakDual.polar 𝕜 U₀ ∩ (R : Set (WeakDual 𝕜 E))
-  have hpolar : AbsConvex 𝕜 (WeakDual.polar 𝕜 U₀) := (topDualPairing 𝕜 E).flip.polar_AbsConvex U₀
+  have hpolar : AbsConvex 𝕜 (WeakDual.polar 𝕜 U₀) := (topDualPairing 𝕜 E).flip.absConvex_polar U₀
   have hKb : Balanced 𝕜 K := hpolar.1.inter fun c _ _ ⟨φ, hφ, hy⟩ ↦ hy ▸ R.smul_mem c hφ
   have hKconv : Convex ℝ K :=
     ((convex_RCLike_iff_convex_real (K := 𝕜) (E := WeakDual 𝕜 E)).1 hpolar.2).inter
@@ -242,7 +242,7 @@ private lemma exists_subset_smul_image_polar {𝕜 E M : Type*} [RCLike 𝕜]
     hBmono (m a') ((Finset.le_sup (Finset.mem_attach s a')).trans (le_max_right _ _)) (hm a')
   have hAc : Convex ℝ A' :=
     (convex_RCLike_iff_convex_real (K := 𝕜) (E := WeakDual 𝕜 E)).1
-      (((topDualPairing 𝕜 M).flip.polar_AbsConvex (B N)).2.linear_image f)
+      (((topDualPairing 𝕜 M).flip.absConvex_polar (B N)).2.linear_image f)
   let : Module ℝ (WeakDual 𝕜 E) := WeakDual.instModule' ℝ
   have hsum : φ ∈ (1 + 4 / t : ℝ) • A' :=
     (Convex.add_smul (𝕜 := ℝ) (E := WeakDual 𝕜 E) hAc zero_le_one (by positivity) :

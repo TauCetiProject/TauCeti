@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.SliceMoment
 public import TauCeti.Analysis.Complex.Wirtinger.MixedMoment
 public import TauCeti.Analysis.Polynomial.PrescribedPowerSums
 public import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Normed.Module.Alternating.Basic
 
 /-!

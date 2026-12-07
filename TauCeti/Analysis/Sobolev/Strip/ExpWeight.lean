@@ -30,24 +30,24 @@ open scoped ENNReal
 
 namespace TauCeti.StripSobolev
 
-/-- The weight `e^{-a |s|}` lies in every `Lᵖ` of the strip `ℝ × [0, 1]` for `a > 0`. -/
-theorem memLp_exp_neg_mul_abs_fst {a : ℝ} (ha : 0 < a) (p : ℝ≥0∞) :
+/-- The weight `e^{-a |s|}` lies in every `Lᵖ`, `p ≠ 0`, of the strip `ℝ × [0, 1]` for `a > 0`. -/
+theorem memLp_exp_neg_mul_abs_fst {a : ℝ} (ha : 0 < a) (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp (fun z : ℝ × ℝ ↦ exp (-(a * |z.1|))) p stripMeasure := by
   rw [stripMeasure_eq_prod]
-  exact (memLp_exp_neg_mul_abs ha p).comp_fst _
+  exact (memLp_exp_neg_mul_abs ha p hp).comp_fst _
 
 /-- **`Lᵖ` bounds by two exponential bumps.** Let `F_k` be functions on the strip such that for
 every `δ > 0`, eventually `‖F_k‖ ≤ δ (e^{-a |s + R_k|} + e^{-a |s - R_k|})` on the strip. Then
 `F_k` eventually lies in `Lᵖ`, and its `Lᵖ` norm tends to zero: by translation invariance of the
 strip measure, the two bumps have an `Lᵖ` norm independent of `R_k`. -/
 theorem eventually_memLp_and_tendsto_eLpNorm_of_le {E ι : Type*} [NormedAddCommGroup E]
-    {l : Filter ι} {F : ι → ℝ × ℝ → E} {R : ι → ℝ} {a : ℝ} (ha : 0 < a) (p : ℝ≥0∞)
+    {l : Filter ι} {F : ι → ℝ × ℝ → E} {R : ι → ℝ} {a : ℝ} (ha : 0 < a) (p : ℝ≥0∞) (hp : p ≠ 0)
     (hF : ∀ k, AEStronglyMeasurable (F k) stripMeasure)
     (h : ∀ δ > 0, ∀ᶠ k in l, ∀ z ∈ (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1,
       ‖F k z‖ ≤ δ * (exp (-(a * |z.1 + R k|)) + exp (-(a * |z.1 - R k|)))) :
     (∀ᶠ k in l, MemLp (F k) p stripMeasure) ∧
       Tendsto (fun k ↦ eLpNorm (F k) p stripMeasure) l (𝓝 0) := by
-  have hh := memLp_exp_neg_mul_abs_fst ha p
+  have hh := memLp_exp_neg_mul_abs_fst ha p hp
   -- The translate of the weight by `c` along the strip has the same `Lᵖ` norm as the weight.
   have htr (c : ℝ) : MemLp (fun z : ℝ × ℝ ↦ exp (-(a * |z.1 + c|))) p stripMeasure ∧
       eLpNorm (fun z : ℝ × ℝ ↦ exp (-(a * |z.1 + c|))) p stripMeasure =

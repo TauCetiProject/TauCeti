@@ -86,7 +86,7 @@ private theorem exists_eventuallyEq_clm_apply_inner_of_eq_zero
   have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
   refine ⟨fun y ↦ innerSL ℝ (τ y) ∘L e.symmL ℝ y, fun y ↦ (e ⟨y, σ y⟩).2, ?_,
     e.continuousAt_innerSL_comp_symmL hx hτ,
-    ((mdifferentiableAt_totalSpace IM _).1 hσ).2, ?_, fun v ↦ ?_⟩
+    ((mdifferentiableAt_totalSpace_iff IM _).1 hσ).2, ?_, fun v ↦ ?_⟩
   · filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
     rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply, Trivialization.symmL_apply _ hy,
       e.symm_apply_apply_mk hy, real_inner_comm]
@@ -135,8 +135,11 @@ theorem _root_.MDifferentiableAt.hasFDerivAt_inner_add_inner_mul_I_comp_of_eq_ze
       (((innerSL ℝ (t 0 x)).smulRight (1 : ℂ) + (innerSL ℝ (t 1 x)).smulRight Complex.I).comp
         ((sectionLinearization (F := F) IM id σ x).comp (mfderiv 𝓘(ℝ, ℂ) IM γ 0))) 0 := by
   subst hγ₀
-  have hd (i : Fin 2) : HasFDerivAt ((fun y ↦ ⟪σ y, t i y⟫) ∘ γ)
-      ((mvfderiv IM (fun y ↦ ⟪σ y, t i y⟫) (γ 0)).comp (mfderiv 𝓘(ℝ, ℂ) IM γ 0)) 0 :=
+  -- Typing the derivatives as maps on `ℂ` keeps the tangent-space instances of
+  -- `TangentSpace 𝓘(ℝ, ℂ) 0` out of the sum and product rules below.
+  let L (i : Fin 2) : ℂ →L[ℝ] ℝ :=
+    (mvfderiv IM (fun y ↦ ⟪σ y, t i y⟫) (γ 0)).comp (mfderiv 𝓘(ℝ, ℂ) IM γ 0)
+  have hd (i : Fin 2) : HasFDerivAt ((fun y ↦ ⟪σ y, t i y⟫) ∘ γ) (L i) 0 :=
     hasMFDerivAt_iff_hasFDerivAt.1
       ((hσ.inner_bundle_of_eq_zero hσ₀ (ht i)).hasMFDerivAt.comp 0 hγ.hasMFDerivAt)
   have hc := (Complex.ofRealCLM.hasFDerivAt.comp 0 (hd 0)).add

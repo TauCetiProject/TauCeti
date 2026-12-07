@@ -176,7 +176,7 @@ except that zero-scale and Gaussian laws lie in every such `Lᵖ`. -/
 theorem memLp_id_stableMeasure_iff (hα : α ∈ Ioc 0 2) (hβ : |β| ≤ 1) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp id p (stableMeasure α β s m) ↔ s = 0 ∨ α = 2 ∨ p.toReal < α := by
   rcases eq_or_ne p 0 with rfl | hp₀
-  · simp [memLp_zero_iff_aestronglyMeasurable, aestronglyMeasurable_id, hα.1]
+  · simp [memLp_zero_iff, aestronglyMeasurable_id, hα.1]
   have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
   have h := memLp_id_ofReal_iff_integrable_abs_rpow hp' (stableMeasure α β s m)
   rw [ENNReal.ofReal_toReal hp] at h

@@ -416,8 +416,8 @@ private theorem HasCompactSpatialSupport.contDiff_rightCoeff (k : ℕ) :
     refine contDiff_succ_iff_fderiv_apply.2 ⟨fun p ↦ (hc.hasFDerivAt_rightCoeff p).differentiableAt,
       by simp, fun v ↦ ?_⟩
     simp_rw [hc.fderiv_rightCoeff_apply]
-    exact (ContDiff.sum fun j _ ↦ (ih (hc.spatialDeriv j)).const_smul _).add
-      (ContDiff.sum fun j _ ↦ (ih (hc.frequencyDeriv j)).const_smul _)
+    exact (ContDiff.sum fun j _ ↦ (ih (hc.spatialDeriv j)).const_smul (v.1 j)).add
+      (ContDiff.sum fun j _ ↦ (ih (hc.frequencyDeriv j)).const_smul (v.2 j))
 
 /-- A frequency derivative of the left symbol is the left symbol of the frequency derivative. -/
 private theorem HasCompactSpatialSupport.coordinateDeriv_snd_rightCoeff

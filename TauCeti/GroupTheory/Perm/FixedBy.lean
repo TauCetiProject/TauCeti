@@ -27,8 +27,9 @@ namespace Equiv.Perm
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
 /-- A permutation of a finite type fixes as many points as lie outside its support. -/
-theorem natCard_fixedBy (g : Perm α) : Nat.card (fixedBy α g) = Fintype.card α - #g.support := by
-  have h : (fixedBy α g).toFinset = g.supportᶜ := by
+theorem natCard_fixedBy (g : Perm α) :
+    Nat.card (fixedBy α g) = Fintype.card α - #g.supportFinset := by
+  have h : (fixedBy α g).toFinset = g.supportFinsetᶜ := by
     ext x
     simp [Perm.smul_def]
   rw [Nat.card_eq_card_toFinset, h, Finset.card_compl]
@@ -36,11 +37,11 @@ theorem natCard_fixedBy (g : Perm α) : Nat.card (fixedBy α g) = Fintype.card �
 /-- A transposition of a finite type `α` fixes `card α - 2` points. -/
 theorem IsSwap.natCard_fixedBy {g : Perm α} (hg : g.IsSwap) :
     Nat.card (fixedBy α g) = Fintype.card α - 2 := by
-  rw [Perm.natCard_fixedBy, card_support_eq_two.2 hg]
+  rw [Perm.natCard_fixedBy, card_supportFinset_eq_two.2 hg]
 
 /-- A three-cycle of a finite type `α` fixes `card α - 3` points. -/
 theorem IsThreeCycle.natCard_fixedBy {g : Perm α} (hg : g.IsThreeCycle) :
     Nat.card (fixedBy α g) = Fintype.card α - 3 := by
-  rw [Perm.natCard_fixedBy, hg.card_support]
+  rw [Perm.natCard_fixedBy, hg.card_supportFinset]
 
 end Equiv.Perm

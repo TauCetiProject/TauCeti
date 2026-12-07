@@ -110,13 +110,15 @@ private theorem iteratedDeriv_borelRemainder (χ : FrequencyCutoff (CoordinateSp
         ∑ k ∈ range N, iteratedDeriv i ((a k).coefficient p) r := by
   rw [borelRemainder_eq_sum χ ht a N hp,
     iteratedDeriv_fun_sub
-      (ContDiffAt.sum fun k _ => ((a k).contDiffAt_coefficient p hr).const_smul _)
+      (ContDiffAt.sum fun k _ =>
+        ((a k).contDiffAt_coefficient p hr).const_smul (χ ((t k)⁻¹ • p.2)))
       (ContDiffAt.sum fun k _ => (a k).contDiffAt_coefficient p hr),
-    iteratedDeriv_fun_sum fun k _ => ((a k).contDiffAt_coefficient p hr).const_smul _,
+    iteratedDeriv_fun_sum fun k _ =>
+      ((a k).contDiffAt_coefficient p hr).const_smul (χ ((t k)⁻¹ • p.2)),
     iteratedDeriv_fun_sum fun k _ => (a k).contDiffAt_coefficient p hr]
   congr 1
   exact Finset.sum_congr rfl fun k _ =>
-    iteratedDeriv_fun_const_smul ((a k).contDiffAt_coefficient p hr) _
+    iteratedDeriv_fun_const_smul ((a k).contDiffAt_coefficient p hr) (χ ((t k)⁻¹ • p.2))
 
 /-- At `r ∈ R`, the `i`-th parameter derivative of the Borel remainder is the remainder after `N`
 terms of the Borel sum (`TauCeti.Symbol.borelSum`) of the symbols `∂_r^i aₖ(·, ·, r)`. -/
@@ -139,7 +141,8 @@ private theorem contDiffOn_borelRemainder (χ : FrequencyCutoff (CoordinateSpace
     ContDiffOn ℂ ∞ (borelRemainder χ t a N p) R := by
   obtain ⟨J, hJ⟩ := exists_nat_gt ‖p.2‖
   rw [borelRemainder_eq_sum χ ht a N hJ]
-  exact (ContDiffOn.sum fun k _ => ((a k).contDiffOn_coefficient p).const_smul _).sub
+  exact (ContDiffOn.sum fun k _ =>
+      ((a k).contDiffOn_coefficient p).const_smul (χ ((t k)⁻¹ • p.2))).sub
     (ContDiffOn.sum fun k _ => (a k).contDiffOn_coefficient p)
 
 /-- The Borel remainder vanishes for parameters outside `R`. -/

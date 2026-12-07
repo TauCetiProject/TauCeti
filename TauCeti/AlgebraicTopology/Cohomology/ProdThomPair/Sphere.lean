@@ -198,7 +198,6 @@ def prodThomPairPuncturedSingularCohomologyEquiv (e : F ≃L[ℝ] EuclideanSpace
 
 /-- The decomposition `TauCeti.prodThomPairPuncturedSingularCohomologyEquiv` sends `(b, c)` to
 `π^* b + σ ⌣ π^* c`. -/
-@[simp]
 theorem prodThomPairPuncturedSingularCohomologyEquiv_apply
     (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin (d + 1))) (n m : ℕ) (h : n + d = m)
     (bc : (TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{w} k)) k M m ×
@@ -297,8 +296,9 @@ variable {B' : Type w} [TopologicalSpace B'] (g : C(B, B'))
 @[simp]
 theorem singularCohomologyMap_snd_prodThomPairMap_prodThomPairPuncturedClass
     (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin (d + 1))) :
-    TopCat.singularCohomologyMap (TopPair.Hom.snd (prodThomPairMap F g)) d
-        (prodThomPairPuncturedClass k B' e) = prodThomPairPuncturedClass k B e := by
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left, ne_eq]
+      (TopCat.singularCohomologyMap (TopPair.Hom.snd (prodThomPairMap F g)) d
+       (prodThomPairPuncturedClass k B' e) = prodThomPairPuncturedClass k B e) := by
   have h : TopPair.Hom.snd (prodThomPairMap F g) ≫ sphereProdMap e ≫ fst _ _ =
       sphereProdMap e ≫ fst _ _ := by
     ext p

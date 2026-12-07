@@ -130,8 +130,9 @@ def prodThomPairPuncturedLineClass (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin 1)) 
 @[simp]
 theorem singularCohomologyZeroEval_prodThomPairPuncturedLineClass
     (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin 1)) (p : (prodThomPair B F).snd) :
-    singularCohomologyZeroEval p (prodThomPairPuncturedLineClass k B e) =
-      if 0 < e p.val.2 0 then 1 else 0 :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left, ne_eq]
+      (singularCohomologyZeroEval p (prodThomPairPuncturedLineClass k B e) =
+       if 0 < e p.val.2 0 then 1 else 0) :=
   (exists_singularCohomologyZeroEval_eq_ite k B e).choose_spec p
 
 /-! ### The two sides of the zero section -/
@@ -147,7 +148,8 @@ def prodThomPairPuncturedLineSection (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin 1)
 @[simp]
 theorem coe_prodThomPairPuncturedLineSection_apply (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin 1))
     (t : ℝ) (ht : t ≠ 0) (b : B) :
-    (prodThomPairPuncturedLineSection e t ht b).val = (b, e.symm (EuclideanSpace.single 0 t)) :=
+    dsimp% only [ne_eq, Set.mem_ofPred_eq, CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((prodThomPairPuncturedLineSection e t ht b).val = (b, e.symm (EuclideanSpace.single 0 t))) :=
   prodThomPairPuncturedSection_apply _ _ b
 
 /-- `TauCeti.prodThomPairPuncturedLineSection` is a section of the projection
@@ -337,7 +339,6 @@ def prodThomPairPuncturedLineSingularCohomologyEquiv (e : F ≃L[ℝ] EuclideanS
 
 /-- The decomposition `TauCeti.prodThomPairPuncturedLineSingularCohomologyEquiv` sends `(b, c)` to
 `π^* b + σ ⌣ π^* c`. -/
-@[simp]
 theorem prodThomPairPuncturedLineSingularCohomologyEquiv_apply
     (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin 1)) (m : ℕ)
     (bc : (TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{w} k)) k M m ×
@@ -465,8 +466,9 @@ variable {B' : Type w} [TopologicalSpace B'] (g : C(B, B'))
 @[simp]
 theorem singularCohomologyMap_snd_prodThomPairMap_prodThomPairPuncturedLineClass
     (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin 1)) :
-    TopCat.singularCohomologyMap (TopPair.Hom.snd (prodThomPairMap F g)) 0
-        (prodThomPairPuncturedLineClass k B' e) = prodThomPairPuncturedLineClass k B e :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left, ne_eq]
+      (TopCat.singularCohomologyMap (TopPair.Hom.snd (prodThomPairMap F g)) 0
+       (prodThomPairPuncturedLineClass k B' e) = prodThomPairPuncturedLineClass k B e) :=
   singularCohomologyZero_ext fun p ↦ by
     rw [singularCohomologyZeroEval_naturality,
       singularCohomologyZeroEval_prodThomPairPuncturedLineClass,

@@ -190,14 +190,15 @@ theorem not_exists_le_map_conj_quinticF20Spec_X_pow_five_sub_X {E : Type*} [Fiel
       quinticF20Spec.H.map (MulAut.conj τ).toMonoidHom :=
     hle ⟨_, ⟨c, rfl⟩, rfl⟩
   rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, quinticF20Spec_H] at hmem
-  refine not_isSwap_of_mem_referenceSubgroup_five_two hmem (Equiv.Perm.card_support_eq_two.mp ?_)
+  refine not_isSwap_of_mem_referenceSubgroup_five_two hmem
+    (Equiv.Perm.card_supportFinset_eq_two.mp ?_)
   -- Conjugating and relabelling preserve the size of the support, and `c` moves only `±i`.
   -- The first two rewrites present `τ⁻¹ * _ * τ` as `τ⁻¹ * _ * τ⁻¹⁻¹`, the form of
-  -- `Equiv.Perm.card_support_conj`.
-  rw [← inv_inv τ, inv_inv τ⁻¹, Equiv.Perm.card_support_conj,
+  -- `Equiv.Perm.card_supportFinset_conj`.
+  rw [← inv_inv τ, inv_inv τ⁻¹, Equiv.Perm.card_supportFinset_conj,
     Equiv.Perm.card_support_permCongr, Gal.galActionHom_eq_permCongr _ ℂ E c,
     Equiv.Perm.card_support_permCongr, galActionHom_conj_X_pow_five_sub_X,
-    Equiv.Perm.card_support_swap]
+    Equiv.Perm.card_supportFinset_swap]
   norm_num [Subtype.ext_iff, Complex.ext_iff]
 
 /-- **The separability hypothesis on the resolvent cannot be dropped.** For the `F₂₀`

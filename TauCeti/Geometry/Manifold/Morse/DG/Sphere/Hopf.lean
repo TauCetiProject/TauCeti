@@ -545,7 +545,9 @@ private theorem surjective_dgMorseMaxComponent_hopfSphere2 : Function.Surjective
     (twistedCochainComplex_d_eq_zero_iff _ _ _ rfl G).2 (by rw [hGe, map_smul, hDg, smul_zero])
   refine ⟨((𝒦).homologyπ (-3)).hom ((𝒦).moduleCatCyclesMk G (-3 + 1) (by simp) hdG),
     Subtype.ext ?_⟩
-  rw [coe_dgMorseMaxComponent_homologyπ, Submodule.Quotient.eq, hM.mem_boundaries]
+  rw [coe_dgMorseMaxComponent_homologyπ]
+  change _ = (Submodule.Quotient.mk β : hM.Cohomology)
+  rw [Submodule.Quotient.eq, hM.mem_boundaries]
   refine ⟨-e, ?_⟩
   rw [map_neg, Submodule.coe_sub, Submodule.coe_mk, hGe, Pi.smul_apply, hgp, ← he]
   abel

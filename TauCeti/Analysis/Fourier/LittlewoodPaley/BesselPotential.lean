@@ -464,7 +464,7 @@ private theorem eLpNorm_tsum_besselLittlewoodPaley_eq (φ : ContDiffBump (0 : V)
           (fun ξ ↦ ((((2 : ℝ) ^ j) ^ s * φ.inhomogeneousLittlewoodPaley j ξ : ℝ) : ℂ)) f x :=
     fun j ↦ by
       rw [fourierMultiplierCLM_besselLittlewoodPaley_toLp]
-      exact coeFn_toLp _ 2 volume
+      exact coeFn_toLp _ two_ne_zero volume
   filter_upwards [ae_all_iff.2 h] with x hx
   simp only [hx]
 
@@ -491,7 +491,8 @@ theorem exists_eLpNorm_tsum_inhomogeneousLittlewoodPaley_le_mul_eLpNorm_fourierM
   refine ⟨C, fun f ↦ ?_⟩
   have h := hC _ (fun j ↦ (φ.memLp_besselLittlewoodPaley s j).coeFn_toLp)
     ((fourierMultiplierCLM F (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) f).toLp 2)
-  rwa [eLpNorm_tsum_besselLittlewoodPaley_eq, eLpNorm_congr_ae (coeFn_toLp _ 2 volume)] at h
+  rwa [eLpNorm_tsum_besselLittlewoodPaley_eq,
+    eLpNorm_congr_ae (coeFn_toLp _ two_ne_zero volume)] at h
 
 /-- **The Bessel-potential norm is bounded by the weighted Littlewood–Paley square function.**
 Let `φ` be a smooth bump function on `V`, with the blocks `Δⱼ` of its inhomogeneous Littlewood–Paley
@@ -515,6 +516,7 @@ theorem exists_eLpNorm_fourierMultiplierCLM_le_mul_eLpNorm_tsum_inhomogeneousLit
   refine ⟨C, fun f ↦ ?_⟩
   have h := hC _ (fun j ↦ (φ.memLp_besselLittlewoodPaley s j).coeFn_toLp)
     ((fourierMultiplierCLM F (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) f).toLp 2)
-  rwa [eLpNorm_tsum_besselLittlewoodPaley_eq, eLpNorm_congr_ae (coeFn_toLp _ 2 volume)] at h
+  rwa [eLpNorm_tsum_besselLittlewoodPaley_eq,
+    eLpNorm_congr_ae (coeFn_toLp _ two_ne_zero volume)] at h
 
 end ContDiffBump

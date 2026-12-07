@@ -169,7 +169,8 @@ lemma ofSubsetMap_fst : Hom.fst (ofSubsetMap g hB) = g := (rfl)
 
 @[simp]
 lemma ofSubsetMap_snd_apply (x : (ofSubset B).snd) :
-    (Hom.snd (ofSubsetMap g hB) x).val = g x.val := (rfl)
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((Hom.snd (ofSubsetMap g hB) x).val = g x.val) := (rfl)
 
 @[simp]
 lemma ofSubsetMap_id (h : Set.MapsTo (𝟙 X) B B) : ofSubsetMap (𝟙 X) h = 𝟙 (ofSubset B) := by
@@ -324,7 +325,8 @@ lemma ofSubsetPreimageValIso_hom_fst : Hom.fst (ofSubsetPreimageValIso hst).hom 
 
 @[simp]
 lemma ofSubsetPreimageValIso_hom_snd_apply (x : (Subtype.val ⁻¹' s : Set t)) :
-    (Hom.snd (ofSubsetPreimageValIso hst).hom x).val = x.val.val := (rfl)
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((Hom.snd (ofSubsetPreimageValIso hst).hom x).val = x.val.val) := (rfl)
 
 @[simp]
 lemma ofSubsetPreimageValIso_inv_fst_apply (x : t) :
@@ -334,7 +336,8 @@ lemma ofSubsetPreimageValIso_inv_fst : Hom.fst (ofSubsetPreimageValIso hst).inv 
 
 @[simp]
 lemma ofSubsetPreimageValIso_inv_snd_apply (x : s) :
-    (Hom.snd (ofSubsetPreimageValIso hst).inv x).val = ⟨x.val, hst x.property⟩ := (rfl)
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((Hom.snd (ofSubsetPreimageValIso hst).inv x).val = ⟨x.val, hst x.property⟩) := (rfl)
 
 variable (hst) in
 /-- When `t` contains every point of `X`, the pair `(t, s)` is the pair `(X, s')` for any `s'` with
@@ -356,7 +359,8 @@ lemma ofInclusionIsoOfSubset_hom_fst_apply (ht : ∀ x, x ∈ t) {s₀ : Set X}
 @[simp]
 lemma ofInclusionIsoOfSubset_hom_snd_apply (ht : ∀ x, x ∈ t) {s₀ : Set X}
     (hs : ∀ x, x ∈ s ↔ x ∈ s₀) (x : s) :
-    (Hom.snd (ofInclusionIsoOfSubset hst ht hs).hom x).val = x.val := (rfl)
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((Hom.snd (ofInclusionIsoOfSubset hst ht hs).hom x).val = x.val) := (rfl)
 
 /-- Under `TopPair.ofInclusionIsoOfSubset`, the map of pairs induced by an inclusion `t ⊆ t'` is
 the map of pairs induced by the identity of `X`. -/
@@ -431,7 +435,8 @@ lemma isoOfSubsetRange_hom_fst (P : TopPair.{u}) : Hom.fst (isoOfSubsetRange P).
 
 @[simp]
 lemma isoOfSubsetRange_hom_snd_apply (P : TopPair.{u}) (x : P.snd) :
-    (Hom.snd (isoOfSubsetRange P).hom x).val = P.map x := (rfl)
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((Hom.snd (isoOfSubsetRange P).hom x).val = P.map x) := (rfl)
 
 @[simp]
 lemma isoOfSubsetRange_inv_fst_apply (P : TopPair.{u}) (x : P.fst) :
@@ -442,7 +447,8 @@ lemma isoOfSubsetRange_inv_fst (P : TopPair.{u}) : Hom.fst (isoOfSubsetRange P).
 
 @[simp]
 lemma isoOfSubsetRange_inv_snd_apply (P : TopPair.{u}) (y : (ofSubset (Set.range P.map)).snd) :
-    P.map (Hom.snd (isoOfSubsetRange P).inv y) = y.val :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      (P.map (Hom.snd (isoOfSubsetRange P).inv y) = y.val) :=
   congrArg Subtype.val (P.isEmbedding_map.toHomeomorph.apply_symm_apply y)
 
 /-- A map of pairs `f : P ⟶ (X, B)` factors through the isomorphism of `P` with the pair of its
@@ -725,7 +731,8 @@ lemma prodExcisionMap_snd : Hom.snd (P.prodExcisionMap Q) = P.map ▷ Q.snd := (
 
 @[simp]
 lemma prodExcisionMap_snd_apply (x : ↑(P.snd ⊗ Q.snd : TopCat.{u})) :
-    Hom.snd (P.prodExcisionMap Q) x = (P.map x.1, x.2) := (rfl)
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      (Hom.snd (P.prodExcisionMap Q) x = (P.map x.1, x.2)) := (rfl)
 
 /-- The map of pairs `(X × Y, X × B) ⟶ (X × Y, A × Y ∪ X × B)` given by the identity of `X × Y`. -/
 def prodLeftToProdSubspace : Q.prodLeft P.fst ⟶ ofSubset (P.prodSubspace Q) :=
@@ -742,7 +749,8 @@ lemma prodLeftToProdSubspace_snd : Hom.snd (P.prodLeftToProdSubspace Q) = P.prod
 
 @[simp]
 lemma prodLeftToProdSubspace_snd_apply (x : ↑(P.fst ⊗ Q.snd : TopCat.{u})) :
-    Hom.snd (P.prodLeftToProdSubspace Q) x = P.prodSubspaceInr Q x := (rfl)
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      (Hom.snd (P.prodLeftToProdSubspace Q) x = P.prodSubspaceInr Q x) := (rfl)
 
 /-- The map of pairs `(A × Y ∪ X × B, X × B) ⟶ (X × Y, X × B)` given by the inclusion. -/
 def prodExcisionPairToProdLeft : P.prodExcisionPair Q ⟶ Q.prodLeft P.fst :=
@@ -759,7 +767,8 @@ lemma prodExcisionPairToProdLeft_snd : Hom.snd (P.prodExcisionPairToProdLeft Q) 
 
 @[simp]
 lemma prodExcisionPairToProdLeft_snd_apply (x : ↑(P.fst ⊗ Q.snd : TopCat.{u})) :
-    Hom.snd (P.prodExcisionPairToProdLeft Q) x = x := (rfl)
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      (Hom.snd (P.prodExcisionPairToProdLeft Q) x = x) := (rfl)
 
 /-- The excision map followed by the inclusion is the inclusion of pairs
 `(A × Y, A × B) ⟶ (X × Y, X × B)`. -/
@@ -939,7 +948,8 @@ lemma prodSubspacePairIso_hom_fst (hst' : s' ⊆ t') (hs : ∀ x, x ∈ s' ↔ f
 lemma prodSubspacePairIso_hom_snd_apply (hst' : s' ⊆ t') (hs : ∀ x, x ∈ s' ↔ fst Y F x ∈ s)
     (ht : ∀ x, x ∈ t' ↔ fst Y F x ∈ t)
     (x : ↥(fst (TopCat.of t) F ⁻¹' (Subtype.val ⁻¹' s))) :
-    (TopPair.Hom.snd (prodSubspacePairIso hst' hs ht).hom x).val = (x.val.1.val, x.val.2) :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((TopPair.Hom.snd (prodSubspacePairIso hst' hs ht).hom x).val = (x.val.1.val, x.val.2)) :=
   (rfl)
 
 /-- On the ambient spaces, the inverse of `TopCat.prodSubspacePairIso` sends `(x, y)` to
@@ -955,8 +965,9 @@ lemma prodSubspacePairIso_inv_fst_apply (hst' : s' ⊆ t') (hs : ∀ x, x ∈ s'
 @[simp]
 lemma prodSubspacePairIso_inv_snd_apply (hst' : s' ⊆ t') (hs : ∀ x, x ∈ s' ↔ fst Y F x ∈ s)
     (ht : ∀ x, x ∈ t' ↔ fst Y F x ∈ t) (x : s') :
-    (TopPair.Hom.snd (prodSubspacePairIso hst' hs ht).inv x).val =
-      (⟨x.val.1, (ht _).1 (hst' x.property)⟩, x.val.2) :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((TopPair.Hom.snd (prodSubspacePairIso hst' hs ht).inv x).val =
+       (⟨x.val.1, (ht _).1 (hst' x.property)⟩, x.val.2)) :=
   (rfl)
 
 end ProdSubspace
@@ -984,7 +995,8 @@ lemma restrictPreimagePairMap_fst (S : Set Y) :
 
 @[simp]
 lemma restrictPreimagePairMap_snd_apply (S : Set Y) (x : ↥(π ⁻¹' S ∩ Z)) :
-    TopPair.Hom.snd (restrictPreimagePairMap π Z S) x = ⟨x.val, x.property.2⟩ :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      (TopPair.Hom.snd (restrictPreimagePairMap π Z S) x = ⟨x.val, x.property.2⟩) :=
   (rfl)
 
 /-- For `S ⊆ T`, the inclusion of the pair over `S` into the pair over `T`, followed by the

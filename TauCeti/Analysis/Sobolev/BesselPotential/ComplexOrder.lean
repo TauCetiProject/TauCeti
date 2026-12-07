@@ -139,8 +139,10 @@ theorem norm_toBesselPotentialSpaceCLM_besselPotentialCLM (r : ℝ) (z : ℂ) (u
       ‖toBesselPotentialSpaceCLM (r + z.re) 2 u‖ := by
   rw [norm_toBesselPotentialSpaceCLM, norm_toBesselPotentialSpaceCLM]
   congr 1
-  refine eLpNorm_congr_norm_ae (memLp_one_add_norm_sq_rpow_smul_fourier _ _ 2).aestronglyMeasurable
-    (memLp_one_add_norm_sq_rpow_smul_fourier _ _ 2).aestronglyMeasurable (.of_forall fun ξ ↦ ?_)
+  refine eLpNorm_congr_norm_ae
+    (memLp_one_add_norm_sq_rpow_smul_fourier _ _ 2 two_ne_zero).aestronglyMeasurable
+    (memLp_one_add_norm_sq_rpow_smul_fourier _ _ 2 two_ne_zero).aestronglyMeasurable
+    (.of_forall fun ξ ↦ ?_)
   have h1 : 0 < 1 + ‖ξ‖ ^ 2 := by positivity
   simp only [fourier_besselPotentialCLM_apply, norm_smul, Complex.norm_real, Real.norm_eq_abs,
     abs_of_pos (Real.rpow_pos_of_pos h1 _), TauCeti.norm_japaneseBracketCpow]
@@ -186,7 +188,8 @@ theorem hasDerivAt_toBesselPotentialSpaceCLM_besselPotentialCLM (r : ℝ) (u : �
       ENNReal.ofReal (‖h‖ ^ 2) *
         eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (R / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume := by
     refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul
-      (memLp_one_add_norm_sq_rpow_smul_fourier r w 2).aestronglyMeasurable (.of_forall fun ξ ↦ ?_) 2
+      (memLp_one_add_norm_sq_rpow_smul_fourier r w 2 two_ne_zero).aestronglyMeasurable
+      (.of_forall fun ξ ↦ ?_) 2
     have h1 : 0 < 1 + ‖ξ‖ ^ 2 := by positivity
     simp only [hrem, norm_smul, Complex.norm_real, Real.norm_eq_abs,
       abs_of_pos (Real.rpow_pos_of_pos h1 _)]
@@ -199,7 +202,7 @@ theorem hasDerivAt_toBesselPotentialSpaceCLM_besselPotentialCLM (r : ℝ) (u : �
       _ = ‖h‖ ^ 2 * ((1 + ‖ξ‖ ^ 2) ^ (R / 2) * ‖𝓕 u ξ‖) := by
         rw [show R / 2 = r / 2 + (z.re + 3) / 2 by ring, Real.rpow_add h1]
         ring
-  have hfin := (memLp_one_add_norm_sq_rpow_smul_fourier R u 2).eLpNorm_ne_top
+  have hfin := (memLp_one_add_norm_sq_rpow_smul_fourier R u 2 two_ne_zero).eLpNorm_ne_top
   calc (eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (r / 2) : ℝ) : ℂ) • 𝓕 w ξ) 2 volume).toReal
       ≤ (ENNReal.ofReal (‖h‖ ^ 2) *
           eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (R / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume).toReal :=

@@ -178,13 +178,16 @@ theorem exists_eLpNorm_top_le {s : ℝ} {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0�
   obtain ⟨g, hg, hgn⟩ := hC (toBesselPotentialSpaceCLM s p u).toLp
   rw [BesselPotentialSpace.besselPotential_neg_toLp_eq, toDistr_toBesselPotentialSpaceCLM] at hg
   have hug : (u : E → F) =ᵐ[volume] g :=
-    (u.coeFn_toLp ∞ volume).symm.trans (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1
-      ((Lp.toTemperedDistribution_toLp_eq (p := ∞) u).trans hg))
+    (u.coeFn_toLp ENNReal.top_ne_zero volume).symm.trans
+      (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1
+        ((Lp.toTemperedDistribution_toLp_eq (p := ∞) u).trans hg))
   rw [BesselPotentialSpace.norm_toLp_eq, norm_toBesselPotentialSpaceCLM_eq_eLpNorm] at hgn
   calc eLpNorm u ∞ volume = ENNReal.ofReal ‖g‖ := by
         rw [eLpNorm_congr_ae hug, ofReal_norm, Lp.eNorm_def]
     _ ≤ ENNReal.ofReal (C * (eLpNorm v p volume).toReal) := ENNReal.ofReal_le_ofReal hgn
     _ = C.toNNReal * eLpNorm v p volume := by
-        simp [ENNReal.ofReal_mul hC0, (v.memLp p volume).eLpNorm_ne_top, ENNReal.ofNNReal_toNNReal]
+        simp [ENNReal.ofReal_mul hC0,
+          (v.memLp p (ENNReal.coe_ne_zero.2 (zero_lt_one.trans hp).ne') volume).eLpNorm_ne_top,
+          ENNReal.ofNNReal_toNNReal]
 
 end SchwartzMap

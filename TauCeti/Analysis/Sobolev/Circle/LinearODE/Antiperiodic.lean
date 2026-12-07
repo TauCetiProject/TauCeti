@@ -320,7 +320,7 @@ theorem isInvertible_loopOperator_antiperiodicGaugeLoop_iff (S : C(AddCircle T, 
       exact hζ x
     have h0 := h ηc hsol
     funext t
-    rw [← huη t, ← hηc_coe, h0, ContinuousMap.zero_apply, smul_zero, Pi.zero_apply]
+    rw [← huη t, ← hηc_coe, h0, zero_apply, smul_zero, Pi.zero_apply]
   · intro h η hη
     -- `u η` is an antiperiodic solution of `ζ' = S ζ`.
     have hsol (x : ℝ) : HasDerivAt (fun y ↦ cexp (↑(π / T * y) * I) • η y)

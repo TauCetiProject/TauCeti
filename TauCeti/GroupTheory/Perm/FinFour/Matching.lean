@@ -123,8 +123,8 @@ theorem cycleType_eq_two_two_iff_exists_symmetricGroupFourMatching {σ : Perm (F
     refine exists_eq_symmetricGroupFourMatching_of_sq_eq_one_of_forall_apply_ne ?_ fun x => ?_
     · rw [← orderOf_dvd_iff_pow_eq_one, ← Perm.lcm_cycleType, hσ]
       simp
-    · rw [← Perm.mem_support,
-        Finset.eq_univ_of_card σ.support (by rw [← Perm.sum_cycleType, hσ]; simp)]
+    · rw [← Perm.mem_supportFinset_iff,
+        Finset.eq_univ_of_card σ.supportFinset (by rw [← Perm.sum_cycleType, hσ]; simp)]
       exact Finset.mem_univ x
   · rintro ⟨m, rfl⟩
     fin_cases m <;> exact Perm.cycleType_swap_mul_swap_of_nodup (by decide)

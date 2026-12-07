@@ -222,7 +222,8 @@ theorem memLp_four_of_eLpNorm_weakFDeriv_ne_top
       (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).realOperator (ν * t) u₀) {T : ℝ}
     (hDU : eLpNorm (fun t ↦ weakFDeriv _ (U t)) 4 (volume.restrict (Ioo 0 T)) ≠ ∞) :
     MemLp U 4 (volume.restrict (Ioo 0 T)) :=
-  memLp_iff.2 <| (eLpNorm_le_add_eLpNorm_weakFDeriv_of_topBaseL_eq hU T).trans_lt (by finiteness)
+  (memLp_iff_eLpNorm_of_ne_zero four_ne_zero).2 <|
+    (eLpNorm_le_add_eLpNorm_weakFDeriv_of_topBaseL_eq hU T).trans_lt (by finiteness)
 
 /-- A path in `H¹` that gives the heat flow `e^{νtΔ} u₀` at every time `t > 0`, with
 `|u₀|_{\dot H^{1/2}}` finite, lies in `L⁴(0, T; H¹)` for every `T`. -/

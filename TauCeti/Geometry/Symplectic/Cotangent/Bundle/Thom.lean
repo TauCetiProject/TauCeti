@@ -182,7 +182,8 @@ theorem codiscPairMap_fst_apply (z : codiscBundle I M) :
 /-- The inclusion of `(D*M, S*M)` into the Thom pair maps `S*M` into `T*M ∖ 0` by inclusion. -/
 @[simp]
 theorem codiscPairMap_snd_apply (z : cosphereBundle I M) :
-    (TopPair.Hom.snd (codiscPairMap I M) z).val = z.val :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((TopPair.Hom.snd (codiscPairMap I M) z).val = z.val) :=
   (rfl)
 
 variable (I M) in

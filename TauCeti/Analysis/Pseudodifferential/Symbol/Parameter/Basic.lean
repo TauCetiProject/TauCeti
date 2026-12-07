@@ -678,7 +678,7 @@ def comp (b : ParameterSymbol n Λ W U m') (a : ParameterSymbol n Λ V W m) :
     ParameterSymbol n Λ V U (m' + m) where
   coefficient p := (b.coefficient p).comp (a.coefficient p)
   contDiffOn_coefficient := by
-    exact (((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ).isBoundedBilinearMap
+    exact (((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ).isBoundedBilinearMap
       |>.contDiff (n := ∞)).comp_contDiffOn
       (b.contDiffOn_coefficient.prodMk a.contDiffOn_coefficient)
   coefficient_of_notMem p hp := by
@@ -687,7 +687,7 @@ def comp (b : ParameterSymbol n Λ W U m') (a : ParameterSymbol n Λ V W m) :
     obtain ⟨C, hC, hb'⟩ := b.exists_bound_le hK k
     obtain ⟨D, hD, ha'⟩ := a.exists_bound_le hK k
     obtain ⟨E, hE, hB⟩ := exists_norm_parameterIteratedFDeriv_bilinear_le (n := n)
-      ((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ) k
+      ((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ) k
     refine ⟨E * (C * D), by positivity, fun x hx ξ z hz => ?_⟩
     refine (hB Λ.isOpen b.coefficient a.coefficient b.contDiffOn_coefficient
       a.contDiffOn_coefficient _ hz (C * parameterWeight ξ z ^ m') (D * parameterWeight ξ z ^ m)

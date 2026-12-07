@@ -24,7 +24,7 @@ open Descriptive Tree Ordinal
 -- On an empty carrier the tree is `{[]}`, of rank `1`.
 example (r : Empty → Empty → Prop) : rank (descendingTree r) = 1 := by
   have : WellFounded r := ⟨fun x => x.elim⟩
-  rw [rank_descendingTree, ciSup_of_empty, Ordinal.bot_eq_zero, Order.succ_eq_add_one, zero_add]
+  rw [rank_descendingTree, iSup_of_empty, Ordinal.bot_eq_zero, Order.succ_eq_add_one, zero_add]
 
 -- The empty relation on `ℕ` gives rank `2`.
 example : rank (descendingTree fun _ _ : ℕ => False) = 2 := by

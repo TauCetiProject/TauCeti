@@ -122,11 +122,15 @@ theorem toReal_eLpNorm_le_mul_sum_toReal_eLpNorm_apply (b : Module.Basis ι 𝕜
     {g : α → F →L[𝕜] 𝕜} (hg : AEStronglyMeasurable g μ) :
     (eLpNorm g p μ).toReal ≤ (∑ i, ‖(b.coord i).toContinuousLinearMap‖) *
       ∑ i, (eLpNorm (fun x ↦ g x (b i)) p μ).toReal := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · rw [eLpNorm_exponent_zero hg, ENNReal.toReal_zero]
+    exact mul_nonneg (Finset.sum_nonneg fun i _ ↦ norm_nonneg _)
+      (Finset.sum_nonneg fun i _ ↦ ENNReal.toReal_nonneg)
   by_cases htop : eLpNorm g p μ = ⊤
   · rw [htop, ENNReal.toReal_top]
     exact mul_nonneg (Finset.sum_nonneg fun i _ ↦ norm_nonneg _)
       (Finset.sum_nonneg fun i _ ↦ ENNReal.toReal_nonneg)
-  have hg' : MemLp g p μ := lt_top_iff_ne_top.2 htop
+  have hg' : MemLp g p μ := (memLp_iff_eLpNorm_of_ne_zero hp0).2 (lt_top_iff_ne_top.2 htop)
   have hfin (i : ι) : ‖(b.coord i).toContinuousLinearMap‖ₑ *
       eLpNorm (fun x ↦ g x (b i)) p μ ≠ ⊤ :=
     ENNReal.mul_ne_top eNorm_ne_top

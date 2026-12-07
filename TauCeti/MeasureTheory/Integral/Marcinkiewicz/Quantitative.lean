@@ -440,7 +440,7 @@ theorem lintegral_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLp
     have hp : 0 < p := hs.trans hsp
     have hfin : ∫⁻ x, ‖f x‖ₑ ^ p ∂μ ≠ ∞ := by
       have h := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top (ENNReal.ofReal_pos.2 hp).ne'
-        ENNReal.ofReal_ne_top hf
+        ENNReal.ofReal_ne_top hf.eLpNorm_lt_top
       rw [ENNReal.toReal_ofReal hp.le] at h
       exact h.ne
     set K := A₀ * ENNReal.ofReal (d ^ (-s)) * ∫⁻ x, ‖f x‖ₑ ^ p ∂μ

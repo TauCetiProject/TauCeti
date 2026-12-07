@@ -267,7 +267,8 @@ lemma pathPairHom_fst_apply {X : TopCat.{w}} {B : Set X} (γ : C(I, X)) (h₀ : 
 @[simp]
 lemma pathPairHom_snd_cubeEnd {X : TopCat.{w}} {B : Set X} (γ : C(I, X)) (h₀ : γ 0 ∈ B)
     (h₁ : γ 1 ∈ B) (t : I) (ht : t = 0 ∨ t = 1) :
-    (TopPair.Hom.snd (pathPairHom γ h₀ h₁) (cubeEnd t ht)).val = γ t :=
+    dsimp% only [MorphismProperty.Arrow.mk_left]
+      ((TopPair.Hom.snd (pathPairHom γ h₀ h₁) (cubeEnd t ht)).val = γ t) :=
   (TopPair.Hom.w_apply (pathPairHom γ h₀ h₁) (cubeEnd t ht)).trans
     (pathPairHom_fst_apply γ h₀ h₁ t)
 
@@ -328,7 +329,6 @@ lemma cubeRelClass_singularHomologyMap_pathPairHom_of_eq {X : TopCat.{w}} {B : S
   · -- `erw`: the image simplex is written with `TopPair.toSSetPair.map`, and `hs` with
     -- `TopCat.toSSet.map` of the ambient map, which agree only after unfolding.
     erw [hs, TopCat.δ_zero_simplex₁, TopCat.δ_one_simplex₁, h]
-    rfl
   · have key : ∀ (s s' : (TopCat.toSSet.obj X) _⦋1⦌) (_ : s = s') h h',
         SSet.ιHomology₁ R _ s h = SSet.ιHomology₁ R _ s' h' := by
       rintro s _ rfl _ _

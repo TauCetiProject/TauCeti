@@ -82,6 +82,9 @@ theorem HasWeakFDerivOn.memLpLoc_of_holderTriple (hp : (finrank ℝ E : ℝ≥0)
     (G := G) (r := r) hp hqp hK hKW
   have hgW := hgq.memLp_restrict_of_isCompact_closure hWc hWΩ
   have hDW := hDg.memLp_restrict_of_isCompact_closure hWc hWΩ
+  have hr0 : r ≠ 0 := (zero_lt_one.trans_le ((Fact.out : 1 ≤ (q : ℝ≥0∞)).trans
+    (ENNReal.HolderTriple.le r p q))).ne'
+  refine (memLp_iff_eLpNorm_of_ne_zero hr0).2 ?_
   exact (hC g Dg (hg.mono (subset_closure.trans hWΩ)) hgW hDW).trans_lt
     (ENNReal.mul_lt_top ENNReal.coe_lt_top
       (ENNReal.add_lt_top.2 ⟨hgW.eLpNorm_lt_top, hDW.eLpNorm_lt_top⟩))

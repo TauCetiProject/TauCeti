@@ -161,8 +161,10 @@ theorem contMDiff_scalarDualDensityEquiv (hμ : ∀ x, μ x ≠ 0) :
           trivializationAt_scalarDualDensityEquiv_apply hμ hx.2 v⟩
   -- The coefficient of `μ` in the preferred frame of the density line is smooth on its base set.
   have h := (𝒟 a).contMDiffOn_section_baseSet_iff.1 (μ.contMDiff.contMDiffOn (s := (𝒟 a).baseSet))
-  exact (h.mono fun x (hx : x ∈ (𝒯₁ a).baseSet ∩ (𝒯 a).baseSet) ↦
-    baseSet_trivializationAt_scalarDualDensity_subset a hx.2).smul contMDiffOn_const
+  exact (contMDiffOn_const (c := (ContinuousLinearMap.id ℝ ℝ).smulRight
+    (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ))).clm_apply
+    (h.mono fun x (hx : x ∈ (𝒯₁ a).baseSet ∩ (𝒯 a).baseSet) ↦
+      baseSet_trivializationAt_scalarDualDensity_subset a hx.2)
 
 /-- The inverse fibre isomorphism `L ↦ L(1) / μ_x` is smooth on total spaces. It is stated through
 `toLinearEquiv`, the form `BundleTest.mapCLE` expects. -/
@@ -197,7 +199,8 @@ def BundleTest.smulDensityCLE (hμ : ∀ x, μ x ≠ 0) :
     (fun x ↦ (scalarDualDensityEquiv μ hμ x).toLinearEquiv) (contMDiff_scalarDualDensityEquiv hμ)
     (contMDiff_scalarDualDensityEquiv_symm hμ)
     (fun a ↦ ⟨fun x ↦ ρ a x • ContinuousLinearMap.lsmul ℝ ℝ,
-      (ρ a).contMDiff.smul contMDiff_const⟩)
+      (contMDiff_const (c := (ContinuousLinearMap.id ℝ ℝ).smulRight
+        (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ))).clm_apply (ρ a).contMDiff⟩)
     (fun a ↦ ⟨fun x ↦ (ρ a x)⁻¹ • ContinuousLinearMap.apply ℝ ℝ (1 : ℝ),
       ((ρ a).contMDiff.inv₀ (hρ a)).smul contMDiff_const⟩) ?_ ?_
   -- In the frames at `a`, the fibre isomorphism is multiplication by the coefficient of `μ`.

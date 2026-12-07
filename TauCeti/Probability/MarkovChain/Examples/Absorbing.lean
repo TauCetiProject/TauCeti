@@ -140,12 +140,13 @@ theorem ae_monotone_absorbingChain (p : unitInterval) (ν : Measure Bool) :
 /-- A return to `false` is either immediate or never occurs. -/
 theorem ae_hittingAfter_false_absorbingChain (p : unitInterval) (ν : Measure Bool) :
     ∀ᵐ ω ∂markovChainLaw ν (absorbingChain p),
-      hittingAfter (fun n ω => ω n) {false} 1 ω =
+      Function.hittingAfter ω {false} 1 =
         if ω 1 = false then 1 else ⊤ := by
   filter_upwards [ae_monotone_absorbingChain p ν] with ω hω
   split_ifs with h
-  · exact le_antisymm (hittingAfter_le_of_mem le_rfl h) (le_hittingAfter ω)
-  · rw [hittingAfter_eq_top_iff]
+  · exact le_antisymm (Function.hittingAfter_le_of_mem le_rfl h)
+      (Function.start_le_hittingAfter _ _ _)
+  · rw [Function.hittingAfter_eq_top_iff]
     intro j hj
     have hm := hω hj
     cases h₁ : ω 1 <;> cases hⱼ : ω j <;>
@@ -157,7 +158,7 @@ theorem ae_hittingAfter_false_absorbingChain (p : unitInterval) (ν : Measure Bo
 In contrast, entrance at time zero has probability one. -/
 theorem absorbingChain_return_probability (p : unitInterval) :
     markovChainLaw (Measure.dirac false) (absorbingChain p)
-      {ω | hittingAfter (fun n ω => ω n) {false} 1 ω ≠ ⊤} = unitInterval.toNNReal p := by
+      {ω | Function.hittingAfter ω {false} 1 ≠ ⊤} = unitInterval.toNNReal p := by
   calc
     _ = markovChainLaw (Measure.dirac false) (absorbingChain p) {ω | ω 1 = false} := by
       apply measure_congr
@@ -168,12 +169,13 @@ theorem absorbingChain_return_probability (p : unitInterval) :
 /-- At the absorbing state entrance is at time zero and positive-time return is at time one. -/
 theorem ae_hittingAfter_true_absorbingChain (p : unitInterval) :
     ∀ᵐ ω ∂markovChainLaw (Measure.dirac true) (absorbingChain p),
-      hittingAfter (fun n ω => ω n) {true} 0 ω = 0 ∧
-      hittingAfter (fun n ω => ω n) {true} 1 ω = 1 := by
+      Function.hittingAfter ω {true} 0 = 0 ∧
+      Function.hittingAfter ω {true} 1 = 1 := by
   rw [markovChainLaw_dirac_of_apply_eq_dirac (absorbingChain_true p), ae_dirac_eq,
     Filter.eventually_pure]
-  exact ⟨le_antisymm (hittingAfter_le_of_mem le_rfl rfl) (le_hittingAfter _),
-    le_antisymm (hittingAfter_le_of_mem le_rfl rfl) (le_hittingAfter _)⟩
+  exact ⟨le_antisymm (Function.hittingAfter_le_of_mem le_rfl rfl)
+      (Function.start_le_hittingAfter _ _ _),
+    le_antisymm (Function.hittingAfter_le_of_mem le_rfl rfl) (Function.start_le_hittingAfter _ _ _)⟩
 
 /-! ### Recurrence, visits and the Green function -/
 

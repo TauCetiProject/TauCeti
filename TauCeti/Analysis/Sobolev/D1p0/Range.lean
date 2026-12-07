@@ -186,8 +186,7 @@ theorem D1p0.exists_sobolevEmbeddingL_ae_eq_of_hasWeakFDerivOn (hpstar : pstar �
     (((Lp.memLp _).sub (hf.restrict _)).ae_eq hc).mono_measure hrestr.ge
   have _ : Nontrivial E := nontrivial_of_inv_add_inv_eq_inv
     (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne' hexp
-  obtain rfl : c = 0 := ((memLp_const_iff (zero_lt_one.trans_le
-    (one_le_of_inv_add_eq_inv hexp)).ne' hpstar).1 hcm).resolve_right
+  obtain rfl : c = 0 := ((memLp_const_iff hpstar).1 hcm).resolve_right
       (by simp [measure_univ_of_isAddLeftInvariant mu])
   filter_upwards [hc.filter_mono (Measure.ae_le_ae_restrict_coe_opens_top)] with x hx
   exact sub_eq_zero.1 hx

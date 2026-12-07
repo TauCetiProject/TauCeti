@@ -304,8 +304,6 @@ theorem fiberThomPairMap_comp_thomPairIso_hom (he : e.baseSet = Set.univ) (b : B
   simp only [fiberThomPairMap_fst_apply, thomPairIso_hom_fst_apply,
     homeomorphTrivial_apply_eq_continuousLinearEquivAt 𝕜,
     ContinuousLinearEquiv.complZeroPairIso_hom_fst_apply]
-  -- `TotalSpace.mk'` is `TotalSpace.mk` with the fibre made explicit.
-  rfl
 
 end Geometry
 
@@ -346,8 +344,9 @@ theorem thomPairOverIso_hom_fst_apply (v : π F E ⁻¹' W) :
 
 @[simp]
 theorem thomPairOverIso_hom_snd_apply (v : (thomPairOver F E W).snd) :
-    (TopPair.Hom.snd (e.thomPairOverIso R hW).hom v).val = (⟨v.val.proj, v.property.1⟩, (e v.val).2)
-        :=
+    dsimp% only [MorphismProperty.Arrow.mk_left, ne_eq, Set.mem_ofPred_eq]
+      ((TopPair.Hom.snd (e.thomPairOverIso R hW).hom v).val =
+        (⟨v.val.proj, v.property.1⟩, (e v.val).2)) :=
   e.preimageHomeomorph_apply hW ⟨v.val, v.property.1⟩
 
 @[simp]
@@ -358,7 +357,9 @@ theorem thomPairOverIso_inv_fst_apply (p : W × F) :
 
 @[simp]
 theorem thomPairOverIso_inv_snd_apply (p : (prodThomPair W F).snd) :
-    (TopPair.Hom.snd (e.thomPairOverIso R hW).inv p).val = (e.preimageHomeomorph hW).symm p.val :=
+    dsimp% only [MorphismProperty.Arrow.mk_left, ne_eq]
+      ((TopPair.Hom.snd (e.thomPairOverIso R hW).inv p).val =
+        (e.preimageHomeomorph hW).symm p.val) :=
   (congrArg Subtype.val ((TopPair.Hom.w_apply (e.thomPairOverIso R hW).inv p).trans
     (e.thomPairOverIso_inv_fst_apply R hW p.val)) :)
 
@@ -728,9 +729,10 @@ omit [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, Module ℝ (E b)] [∀ b
 @[simp]
 theorem sectionThomPairOverMap_snd_apply {U : Set B} {S : Set U} (hS : ∀ x ∉ S, s x.val ≠ 0)
     (x : (TopPair.ofSubset (Sᶜ : Set (TopCat.of U))).snd) :
-    TopPair.Hom.snd (sectionThomPairOverMap hs hS) x =
-      ⟨TotalSpace.mk' F x.val.val (s x.val.val), x.val.property,
-        mem_zeroSectionCompl.2 (hS x.val x.property)⟩ :=
+    dsimp% only [MorphismProperty.Arrow.mk_left]
+      (TopPair.Hom.snd (sectionThomPairOverMap hs hS) x =
+        ⟨TotalSpace.mk' F x.val.val (s x.val.val), x.val.property,
+          mem_zeroSectionCompl.2 (hS x.val x.property)⟩) :=
   (rfl)
 
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)]

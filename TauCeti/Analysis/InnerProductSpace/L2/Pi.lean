@@ -330,7 +330,7 @@ theorem orthogonal_span_range_L2piMul_eq_bot {κ : ι → Type*}
     refine inner_L2piMul_eq_zero_of_forall_basis b (fun k => ?_) F
     rw [inner_eq_zero_symm]
     exact hh _ (Submodule.subset_span ⟨k, rfl⟩)
-  have hae := Lp.ae_eq_zero_of_forall_setIntegral_eq_zero h (by norm_num) (by norm_num)
+  have hae := Lp.ae_eq_zero_of_forall_setIntegral_eq_zero h (by norm_num)
     (fun s _ hs' => integrableOn_Lp_of_measure_ne_top h one_le_two hs'.ne)
     (fun s hs hs' => setIntegral_eq_zero_of_forall_inner_pi hz s hs hs')
   rw [Lp.ext_iff]

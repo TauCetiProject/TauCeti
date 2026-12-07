@@ -132,7 +132,8 @@ lemma prodThomPairMap_fst_apply (g : C(B, B')) (p : B × F) :
 
 @[simp]
 lemma prodThomPairMap_snd_apply (g : C(B, B')) (p : (prodThomPair B F).snd) :
-    (TopPair.Hom.snd (prodThomPairMap F g) p).val = (g p.val.1, p.val.2) :=
+    dsimp% only [ne_eq, Set.mem_ofPred_eq, CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((TopPair.Hom.snd (prodThomPairMap F g) p).val = (g p.val.1, p.val.2)) :=
   TopPair.ofSubsetMap_snd_apply _ _ _
 
 @[simp]
@@ -216,7 +217,8 @@ def prodThomPairPuncturedProj : (prodThomPair B F).snd ⟶ TopCat.of B :=
 
 @[simp]
 lemma prodThomPairPuncturedProj_apply (p : (prodThomPair B F).snd) :
-    prodThomPairPuncturedProj B F p = p.val.1 :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left, ne_eq]
+      (prodThomPairPuncturedProj B F p = p.val.1) :=
   (rfl)
 
 /-- The projection of the punctured product bundle is the restriction of the projection of the
@@ -235,7 +237,8 @@ def prodThomPairPuncturedSection (x : F) (hx : x ≠ 0) : TopCat.of B ⟶ (prodT
 variable {F} in
 @[simp]
 lemma prodThomPairPuncturedSection_apply (x : F) (hx : x ≠ 0) (b : B) :
-    (prodThomPairPuncturedSection B x hx b).val = (b, x) :=
+    dsimp% only [ne_eq, Set.mem_ofPred_eq, CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((prodThomPairPuncturedSection B x hx b).val = (b, x)) :=
   (rfl)
 
 variable {F} in
@@ -304,7 +307,8 @@ def prodThomPairPuncturedHomotopyEquiv (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin 
 @[simp]
 theorem prodThomPairPuncturedHomotopyEquiv_apply_snd (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin (d + 1)))
     (p : (prodThomPair B F).snd) :
-    (prodThomPairPuncturedHomotopyEquiv B e p).2 = p.val.1 :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left, ne_eq]
+      ((prodThomPairPuncturedHomotopyEquiv B e p).2 = p.val.1) :=
   (rfl)
 
 /-- The first component of `TauCeti.prodThomPairPuncturedHomotopyEquiv` is the radial projection
@@ -312,8 +316,9 @@ theorem prodThomPairPuncturedHomotopyEquiv_apply_snd (e : F ≃L[ℝ] EuclideanS
 @[simp]
 theorem coe_prodThomPairPuncturedHomotopyEquiv_apply_fst
     (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin (d + 1))) (p : (prodThomPair B F).snd) :
-    ((prodThomPairPuncturedHomotopyEquiv B e p).1.down : EuclideanSpace ℝ (Fin (d + 1))) =
-      ‖e p.val.2‖⁻¹ • e p.val.2 :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left, ne_eq]
+      (((prodThomPairPuncturedHomotopyEquiv B e p).1.down : EuclideanSpace ℝ (Fin (d + 1))) =
+       ‖e p.val.2‖⁻¹ • e p.val.2) :=
   (coe_complSingletonHomotopyEquivSphere_apply _ ⟨e p.val.2, _⟩).trans (by simp)
 
 /-- The homotopy inverse of `TauCeti.prodThomPairPuncturedHomotopyEquiv` is
@@ -322,7 +327,8 @@ theorem coe_prodThomPairPuncturedHomotopyEquiv_apply_fst
 theorem coe_prodThomPairPuncturedHomotopyEquiv_symm_apply
     (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin (d + 1)))
     (q : ↑(TopCat.sphere.{w} d ⊗ TopCat.of B : TopCat.{w})) :
-    ((prodThomPairPuncturedHomotopyEquiv B e).symm q).val = (q.2, e.symm q.1.down) :=
+    dsimp% only [ne_eq, Set.mem_ofPred_eq, CategoryTheory.MorphismProperty.Arrow.mk_left]
+      (((prodThomPairPuncturedHomotopyEquiv B e).symm q).val = (q.2, e.symm q.1.down)) :=
   Prod.ext rfl (congrArg e.symm
     ((coe_complSingletonHomotopyEquivSphere_symm_apply _ q.1.down).trans (add_zero _)))
 
@@ -345,14 +351,16 @@ def prodThomPairPuncturedHomotopyEquivSphere :
 point. -/
 @[simp]
 theorem prodThomPairPuncturedHomotopyEquivSphere_apply_snd (p : (prodThomPair B F).snd) :
-    (prodThomPairPuncturedHomotopyEquivSphere B F p).2 = p.val.1 :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left, ne_eq]
+      ((prodThomPairPuncturedHomotopyEquivSphere B F p).2 = p.val.1) :=
   (rfl)
 
 /-- The first component of `TauCeti.prodThomPairPuncturedHomotopyEquivSphere` is the radial
 projection `(b, x) ↦ x / ‖x‖` onto the unit sphere of `F`. -/
 @[simp]
 theorem coe_prodThomPairPuncturedHomotopyEquivSphere_apply_fst (p : (prodThomPair B F).snd) :
-    ((prodThomPairPuncturedHomotopyEquivSphere B F p).1 : F) = ‖p.val.2‖⁻¹ • p.val.2 :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left, ne_eq]
+      (((prodThomPairPuncturedHomotopyEquivSphere B F p).1 : F) = ‖p.val.2‖⁻¹ • p.val.2) :=
   (coe_complSingletonHomotopyEquivSphere_apply _ ⟨p.val.2, p.property⟩).trans (by simp)
 
 /-- The homotopy inverse of `TauCeti.prodThomPairPuncturedHomotopyEquivSphere` is
@@ -360,7 +368,8 @@ theorem coe_prodThomPairPuncturedHomotopyEquivSphere_apply_fst (p : (prodThomPai
 @[simp]
 theorem coe_prodThomPairPuncturedHomotopyEquivSphere_symm_apply
     (q : Metric.sphere (0 : F) 1 × B) :
-    ((prodThomPairPuncturedHomotopyEquivSphere B F).symm q).val = (q.2, (q.1 : F)) :=
+    dsimp% only [ne_eq, Set.mem_ofPred_eq, CategoryTheory.MorphismProperty.Arrow.mk_left]
+      (((prodThomPairPuncturedHomotopyEquivSphere B F).symm q).val = (q.2, (q.1 : F))) :=
   Prod.ext rfl ((coe_complSingletonHomotopyEquivSphere_symm_apply _ q.1).trans (add_zero _))
 
 end PuncturedSphere

@@ -426,8 +426,10 @@ omit [T2Space B] in
 @[simp]
 lemma coe_cellBoundaryOpensHomeomorph_apply (j : cell C 1) (c : ℝ) (hc : |c| = 1)
     (e : p.fiber (map 1 j fun _ ↦ c)) :
-    (cellBoundaryOpensHomeomorph p j c hc e : (cellDiskPullbackPair p C 1 j).snd) =
-      cellBoundaryFiberι p j c hc e :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left, TopCat.hom_ofHom,
+      ContinuousMap.coe_mk, Set.preimage_ofPred_eq, Function.comp_apply]
+      ((cellBoundaryOpensHomeomorph p j c hc e : (cellDiskPullbackPair p C 1 j).snd) =
+       cellBoundaryFiberι p j c hc e) :=
   (rfl)
 
 /-- The end point of the closed unit ball of `ℝ¹` indexed by a boolean: `true` gives the initial

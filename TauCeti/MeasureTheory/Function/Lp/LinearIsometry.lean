@@ -140,7 +140,7 @@ theorem continuous_compLpₗᵢ {X : Type*} [TopologicalSpace X] (hp : p ≠ ∞
     (Lp.simpleFunc.denseRange hp)
     (fun x => ((f x).compLpₗᵢ p μ).isometry.lipschitzWith) ?_
   rintro _ ⟨φ, rfl⟩
-  induction φ using Lp.simpleFunc.induction (one_pos.trans_le Fact.out).ne' hp with
+  induction φ using Lp.simpleFunc.induction hp with
   | indicatorConst c hs hμs =>
     simp_rw [Lp.simpleFunc.coe_indicatorConst, compLpₗᵢ_indicatorConstLp]
     have hlip : LipschitzWith (Real.toNNReal (μ.real _ ^ (1 / p.toReal)))

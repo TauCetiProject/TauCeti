@@ -112,8 +112,9 @@ theorem thomMap_gysinδ {n q l m : ℕ} (hl : l + 1 = m) (h : q + n = m)
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
     (hu : Function.Bijective (thomMap F E M n q m h u))
     (y : (thomPair F E).snd.singularCohomology (ModuleCat.of K K) K M l) :
-    thomMap F E M n q m h u (gysinδ F E M hl h u hu y) =
-      (thomPair F E).singularCohomologyδ (ModuleCat.of K K) K M l m hl y :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      (thomMap F E M n q m h u (gysinδ F E M hl h u hu y) =
+       (thomPair F E).singularCohomologyδ (ModuleCat.of K K) K M l m hl y) :=
   (LinearEquiv.ofBijective _ hu).apply_symm_apply _
 
 /-- The Gysin connecting map is the unique map whose image under the Thom map is the connecting
@@ -191,9 +192,10 @@ theorem singularCohomologyMap_zeroSectionComplProjHom_singularCup_eulerClass {n 
     (h : p + n = m)
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
     (a : (TopCat.of B).singularCohomology (ModuleCat.of K K) K M p) :
-    TopCat.singularCohomologyMap (zeroSectionComplProjHom F E) m
-      ((TopCat.of B).singularCup K (λ_ (𝟙_ (ModuleCat.{w} K))).inv (ρ_ M).hom p n m h a
-        (eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E n u)) = 0 := by
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      (TopCat.singularCohomologyMap (zeroSectionComplProjHom F E) m
+       ((TopCat.of B).singularCup K (λ_ (𝟙_ (ModuleCat.{w} K))).inv (ρ_ M).hom p n m h a
+         (eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E n u)) = 0) := by
   rw [← eulerClass_thomMap]
   exact (exact_eulerClass_singularCohomologyMap_zeroSectionComplProjHom _ K M F E
     m).apply_apply_eq_zero _
@@ -205,7 +207,9 @@ theorem gysinδ_singularCohomologyMap_zeroSectionComplProjHom {n q l m : ℕ} (h
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
     (hu : Function.Bijective (thomMap F E M n q m h u))
     (x : (TopCat.of B).singularCohomology (ModuleCat.of K K) K M l) :
-    gysinδ F E M hl h u hu (TopCat.singularCohomologyMap (zeroSectionComplProjHom F E) l x) = 0 :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      (gysinδ F E M hl h u hu (TopCat.singularCohomologyMap (zeroSectionComplProjHom F E) l x) =
+        0) :=
   (exact_singularCohomologyMap_gysinδ F E M hl h u hu).apply_apply_eq_zero x
 
 /-- The Gysin connecting map followed by the cup product with the Euler class is zero. -/
@@ -214,9 +218,10 @@ theorem singularCup_gysinδ_eulerClass {n q l m : ℕ} (hl : l + 1 = m) (h : q +
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
     (hu : Function.Bijective (thomMap F E M n q m h u))
     (y : (thomPair F E).snd.singularCohomology (ModuleCat.of K K) K M l) :
-    (TopCat.of B).singularCup K (λ_ (𝟙_ (ModuleCat.{w} K))).inv (ρ_ M).hom q n m h
-      (gysinδ F E M hl h u hu y) (eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E n u) =
-      0 :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((TopCat.of B).singularCup K (λ_ (𝟙_ (ModuleCat.{w} K))).inv (ρ_ M).hom q n m h
+       (gysinδ F E M hl h u hu y) (eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E n u) =
+       0) :=
   (exact_gysinδ_singularCup_eulerClass F E M hl h u hu).apply_apply_eq_zero y
 
 end Gysin
@@ -273,9 +278,10 @@ theorem sphereGysinδ_singularCohomologyMap {n q l m : ℕ} (hl : l + 1 = m) (h 
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
     (hu : Function.Bijective (thomMap F E M n q m h u))
     (y : (thomPair F E).snd.singularCohomology (ModuleCat.of K K) K M l) :
-    sphereGysinδ F E M hnorm hl h u hu
-        (TopCat.singularCohomologyMap (sphereBundleInclusion F E) l y) =
-      gysinδ F E M hl h u hu y := by
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      (sphereGysinδ F E M hnorm hl h u hu
+         (TopCat.singularCohomologyMap (sphereBundleInclusion F E) l y) =
+       gysinδ F E M hl h u hu y) := by
   rw [sphereGysinδ_eq_iff, thomMap_gysinδ,
     sphereBundleδ_singularCohomologyMap_sphereBundleInclusion]
 

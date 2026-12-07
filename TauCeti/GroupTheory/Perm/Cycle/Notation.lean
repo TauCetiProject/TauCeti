@@ -139,9 +139,9 @@ theorem exists_isCycleNotation : ∃ p : List (List α), σ.IsCycleNotation p :=
   induction σ using cycle_induction_on with
   | base_one => exact ⟨[], isCycleNotation_nil_iff.mpr rfl⟩
   | base_cycles σ hσ =>
-    obtain ⟨x, hx⟩ := hσ.nonempty_support
+    obtain ⟨x, hx⟩ := hσ.nonempty_supportFinset
     refine ⟨[σ.toList x], by simpa using nodup_toList σ x, by simpa using hx, ?_⟩
-    rw [map_singleton, prod_singleton, formPerm_toList, hσ.cycleOf_eq (mem_support.mp hx)]
+    rw [map_singleton, prod_singleton, formPerm_toList, hσ.cycleOf_eq (mem_supportFinset_iff.mp hx)]
   | induction_disjoint σ τ hd _ hσ hτ =>
     obtain ⟨p, hp⟩ := hσ
     obtain ⟨q, hq⟩ := hτ
@@ -158,9 +158,9 @@ variable [Fintype α] {σ : Perm α} {p : List (List α)}
 namespace IsCycleNotation
 
 /-- The support of a permutation is the set of listed points. -/
-theorem support_eq (h : σ.IsCycleNotation p) : σ.support = p.flatten.toFinset := by
+theorem support_eq (h : σ.IsCycleNotation p) : σ.supportFinset = p.flatten.toFinset := by
   ext x
-  rw [mem_support, h.apply_ne_self_iff, mem_toFinset]
+  rw [mem_supportFinset_iff, h.apply_ne_self_iff, mem_toFinset]
 
 /-- **The cycle type is read off a disjoint cycle notation:** it is the multiset of lengths of the
 listed cycles. -/
@@ -169,11 +169,11 @@ theorem cycleType_eq (h : σ.IsCycleNotation p) : σ.cycleType = (p.map length :
     (by simpa using fun l hl ↦ h.isCycle_formPerm hl) h.pairwise_disjoint, map_map]
   congr 1
   refine map_congr_left fun l hl ↦ ?_
-  rw [Function.comp_apply, Function.comp_apply, support_formPerm_of_nodup l (h.nodup hl)
+  rw [Function.comp_apply, Function.comp_apply, supportFinset_formPerm_of_nodup l (h.nodup hl)
     fun y hy ↦ by simpa [hy] using h.two_le_length l hl, toFinset_card_of_nodup (h.nodup hl)]
 
 /-- The number of points moved by a permutation is the total length of the listed cycles. -/
-theorem card_support (h : σ.IsCycleNotation p) : σ.support.card = (p.map length).sum := by
+theorem card_support (h : σ.IsCycleNotation p) : σ.supportFinset.card = (p.map length).sum := by
   rw [← sum_cycleType, h.cycleType_eq, Multiset.sum_coe]
 
 /-- **The full cycle partition from a disjoint cycle notation:** the lengths of the listed cycles,

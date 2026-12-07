@@ -89,7 +89,6 @@ theorem exists_sub_boundary_mem_supportedIn_iff_singularCubicalHomologyIso_inv_m
   have hsing : ContinuousMap.singularHomologyMap R n (.subtypeVal S) =
       (homologyMap ((singularChains R).map P.map) n).hom := by
     rw [TopPair.ofSubset_map]
-    rfl
   -- The comparison isomorphisms intertwine the maps induced by the inclusion of `S`, and the one
   -- of `S` is onto, so the cubical range is the singular range carried by the comparison of `Y`.
   have hrange : LinearMap.range (homologyMap ((normalizedCubicalChainComplex R).map P.map) n).hom =

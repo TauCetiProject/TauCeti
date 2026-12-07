@@ -220,7 +220,8 @@ lemma excisionMap_fst_apply (x : (interPair A B).fst) : Hom.fst (excisionMap A B
 
 @[simp]
 lemma excisionMap_snd_apply (x : (interPair A B).snd) :
-    (Hom.snd (excisionMap A B) x).val = x.val.val := (rfl)
+    dsimp% only [MorphismProperty.Arrow.mk_left]
+      ((Hom.snd (excisionMap A B) x).val = x.val.val) := (rfl)
 
 /-- The excision map is an embedding of ambient spaces. -/
 lemma isEmbedding_fst_excisionMap : IsEmbedding (Hom.fst (excisionMap A B)) :=
@@ -302,7 +303,8 @@ lemma interPairMap_fst_apply (x : (interPair A B).fst) :
 
 @[simp]
 lemma interPairMap_snd_apply (x : (interPair A B).snd) :
-    (Hom.snd (interPairMap g hA hB) x).val.val = g x.val.val :=
+    dsimp% only [MorphismProperty.Arrow.mk_left]
+      ((Hom.snd (interPairMap g hA hB) x).val.val = g x.val.val) :=
   congrArg Subtype.val (ofSubsetMap_snd_apply
     (TopCat.ofHom ⟨hA.restrict, g.hom.continuous.restrict hA⟩) (fun _ hx ↦ hB hx) x)
 
@@ -319,8 +321,14 @@ lemma interPairMap_comp {Z : TopCat.{w}} (g' : Y ⟶ Z) {A'' B'' : Set Z}
     (hA'' : Set.MapsTo (g ≫ g') A A'') (hB'' : Set.MapsTo (g ≫ g') B B'') :
     interPairMap (g ≫ g') hA'' hB'' = interPairMap g hA hB ≫ interPairMap g' hA' hB' := by
   ext : 2
-  · exact Subtype.ext (Subtype.ext (by simp))
-  · exact Subtype.ext (by simp)
+  · exact Subtype.ext (Subtype.ext (by
+      erw [MorphismProperty.Comma.comp_left, ConcreteCategory.comp_apply, interPairMap_snd_apply,
+        interPairMap_snd_apply, interPairMap_snd_apply]
+      rfl))
+  · exact Subtype.ext (by
+      erw [MorphismProperty.Comma.comp_right, ConcreteCategory.comp_apply, interPairMap_fst_apply,
+        interPairMap_fst_apply, interPairMap_fst_apply]
+      rfl)
 
 /-- For subsets `U` and `B₁ ⊆ B₂` of `X`, the inclusion `(U, U ∩ B₁) ⟶ (U, U ∩ B₂)` is the map of
 excision data induced by the identity of `X`. -/
@@ -335,7 +343,11 @@ lemma ofSubsetMap_id_eq_interPairMap {U B₁ B₂ : Set X} (h : B₁ ⊆ B₂) :
 lemma interPairMap_comp_excisionMap :
     interPairMap g hA hB ≫ excisionMap A' B' = excisionMap A B ≫ ofSubsetMap g hB := by
   ext : 2
-  · exact Subtype.ext (by simp)
+  · refine Subtype.ext ?_
+    erw [MorphismProperty.Comma.comp_left, MorphismProperty.Comma.comp_left,
+      ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
+    exact ((excisionMap_snd_apply A' B' _).trans ((interPairMap_snd_apply g hA hB _).trans
+      (congrArg g (excisionMap_snd_apply A B _).symm))).trans (ofSubsetMap_snd_apply g hB _).symm
   · exact (interPairMap_fst_apply g hA hB _).trans (ofSubsetMap_fst_apply g hB _).symm
 
 /-- The inclusion of pairs `(A, A ∩ B) ⟶ (X, C)` for `A ∩ B ⊆ C`. For `C = B` it is the excision
@@ -351,7 +363,8 @@ lemma interPairMapOfSubset_fst_apply {C : Set X} (h : A ∩ B ⊆ C) (x : (inter
 
 @[simp]
 lemma interPairMapOfSubset_snd_apply {C : Set X} (h : A ∩ B ⊆ C) (x : (interPair A B).snd) :
-    (Hom.snd (interPairMapOfSubset h) x).val = x.val.val :=
+    dsimp% only [MorphismProperty.Arrow.mk_left]
+      ((Hom.snd (interPairMapOfSubset h) x).val = x.val.val) :=
   ofSubsetMap_snd_apply (X := TopCat.of A) _ _ x
 
 lemma interPairMapOfSubset_fst {C : Set X} (h : A ∩ B ⊆ C) :
@@ -654,7 +667,8 @@ theorem prodExcisionFst_fst :
 
 @[simp]
 theorem prodExcisionFst_fst_apply (p : X × B) :
-    Hom.fst (prodExcisionFst A B) p = ⟨(p.1, p.2.val), Or.inr p.2.property⟩ :=
+    dsimp% only [MorphismProperty.Arrow.mk_left]
+      (Hom.fst (prodExcisionFst A B) p = ⟨(p.1, p.2.val), Or.inr p.2.property⟩) :=
   (rfl)
 
 /-- On subspaces, `TopPair.prodExcisionFst` is the inclusion `A × B ⟶ A × Y`. -/
@@ -667,7 +681,8 @@ theorem prodExcisionFst_snd :
 @[simp]
 theorem prodExcisionFst_snd_apply
     (p : CartesianMonoidalCategory.fst X (ofSubset B).snd ⁻¹' A) :
-    Hom.snd (prodExcisionFst A B) p = ⟨(p.val.1, p.val.2.val), p.property⟩ :=
+    dsimp% only [MorphismProperty.Arrow.mk_left]
+      (Hom.snd (prodExcisionFst A B) p = ⟨(p.val.1, p.val.2.val), p.property⟩) :=
   (rfl)
 
 /-- The isomorphism of pairs `(X × B, A × B) ≅ (B × X, B × A)` exchanging the factors, the source

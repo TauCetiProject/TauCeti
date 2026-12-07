@@ -133,8 +133,9 @@ from `μ` to `ν`, then `g ∘ f ∈ L^∞(μ)`. -/
 theorem MemLp.comp_quasiMeasurePreserving_top (hg : MemLp g ∞ ν)
     (hf : QuasiMeasurePreserving f μ ν) : MemLp (g ∘ f) ∞ μ := by
   have hgm := hg.aestronglyMeasurable
-  rw [memLp_iff, eLpNorm_exponent_top hgm] at hg
-  rw [memLp_iff, eLpNorm_exponent_top (hgm.comp_quasiMeasurePreserving hf)]
+  rw [memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero, eLpNorm_exponent_top hgm] at hg
+  rw [memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero,
+    eLpNorm_exponent_top (hgm.comp_quasiMeasurePreserving hf)]
   exact (eLpNormEssSup_le_of_ae_eNorm_bound (hf.ae ae_le_eLpNormEssSup)).trans_lt hg
 
 /-- **Bounded functions of the first coordinate are in `L^∞`.** For every measure `μ` on a

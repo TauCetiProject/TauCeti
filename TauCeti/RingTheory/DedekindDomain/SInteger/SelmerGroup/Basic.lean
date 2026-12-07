@@ -111,8 +111,11 @@ lemma mk_mem_selmerGroup_empty_iff_mem_unitsNDivisible (u : Kˣ) :
         selmerGroup (R := R) (K := K) (S := ∅) (n := n) ↔
       u ∈ unitsNDivisible R K n := by
   rw [mem_unitsNDivisible_iff_forall_dvd]
-  exact ⟨fun h v ↦ (valuationOfNeZeroMod_mk_eq_one_iff v n u).mp (h v (Set.notMem_empty v)),
-    fun h v _ ↦ (valuationOfNeZeroMod_mk_eq_one_iff v n u).mpr (h v)⟩
+  have key (v : HeightOneSpectrum R) :
+      v.valuationOfNeZeroMod n (QuotientGroup.mk u) = 1 ↔
+        (n : ℤ) ∣ Multiplicative.toAdd (v.valuationOfNeZero u) := by
+    rw [valuationOfNeZeroMod_mk_eq_one_iff, toAdd_valuationOfNeZero_eq_log]
+  exact ⟨fun h v ↦ (key v).mp (h v (Set.notMem_empty v)), fun h v _ ↦ (key v).mpr (h v)⟩
 
 /-- The class of `u` lies in the Selmer group `K⟮S, n⟯` exactly when the principal fractional
 ideal `(u)` of the `S`-integers has all of its multiplicities divisible by `n`. This is the
@@ -125,7 +128,8 @@ lemma mk_mem_selmerGroup_iff_mem_unitsNDivisible (u : Kˣ) :
   have lhs : (QuotientGroup.mk u : Kˣ ⧸ (powMonoidHom n : Kˣ →* Kˣ).range) ∈
         selmerGroup (R := R) (K := K) (S := S) (n := n) ↔
       ∀ v ∉ S, (n : ℤ) ∣ Multiplicative.toAdd ((v : HeightOneSpectrum R).valuationOfNeZero u) :=
-    forall₂_congr fun v _ ↦ valuationOfNeZeroMod_mk_eq_one_iff v n u
+    forall₂_congr fun v _ ↦ by
+      rw [valuationOfNeZeroMod_mk_eq_one_iff, toAdd_valuationOfNeZero_eq_log]
   rw [lhs, mem_unitsNDivisible_iff_forall_dvd]
   refine ⟨fun h w ↦ ?_, fun h v hv ↦ ?_⟩
   · rw [← (integerHeightOneSpectrumEquiv K S).apply_symm_apply w,
@@ -142,7 +146,7 @@ namespace selmerGroup
 trivial valuation, so in particular a valuation divisible by `n`. -/
 noncomputable def fromSUnit : S.unit K →* selmerGroup (K := K) (S := S) (n := n) where
   toFun x := ⟨QuotientGroup.mk (x : Kˣ), fun v hv ↦ by
-    rw [valuationOfNeZeroMod_mk_eq_one_iff]
+    rw [valuationOfNeZeroMod_mk_eq_one_iff, ← toAdd_valuationOfNeZero_eq_log]
     simp [(valuationOfNeZero_eq_one_iff v (x : Kˣ)).mpr (x.property v hv)]⟩
   map_one' := rfl
   map_mul' _ _ := rfl

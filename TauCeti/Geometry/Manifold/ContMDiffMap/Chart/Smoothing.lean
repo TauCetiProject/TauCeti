@@ -114,7 +114,7 @@ private theorem dense_setOf_contMDiff_modelSpace :
       iteratedFDeriv ℝ m u z := by
     rw [chartIteratedFDeriv_self_target_apply]
     simp [iteratedFDerivWithin_univ]
-  rw [chartIteratedFDeriv_sub, ContinuousMap.sub_apply, hder, hder, ← dist_eq_norm, dist_comm]
+  rw [chartIteratedFDeriv_sub, sub_apply, hder, hder, ← dist_eq_norm, dist_comm]
   exact (hn _ hi _ hzK).trans (half_lt_self hr)
 
 end ModelSpace

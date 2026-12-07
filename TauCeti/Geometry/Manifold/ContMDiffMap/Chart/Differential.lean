@@ -173,7 +173,7 @@ theorem norm_fderivWithin_sub_le_chartDerivativeSeminorm {x : M}
         fderivWithin 𝕜 (f ∘ (extChartAt I x).symm) (extChartAt I x).target z‖ ≤
       chartDerivativeSeminorm x K 1 hn (g - f) := by
   have hK := (chartDerivativeSeminorm_le_iff x K 1 hn (g - f) (apply_nonneg _ _)).1 le_rfl z hz
-  rw [chartIteratedFDeriv_sub, ContinuousMap.sub_apply, chartIteratedFDeriv_self_target_apply,
+  rw [chartIteratedFDeriv_sub, sub_apply, chartIteratedFDeriv_self_target_apply,
     chartIteratedFDeriv_self_target_apply] at hK
   have hu := uniqueDiffOn_extChartAt_target (I := I) x z z.property
   refine ContinuousLinearMap.opNorm_le_bound _ (apply_nonneg _ _) fun v ↦ ?_
@@ -195,7 +195,7 @@ theorem norm_fderivWithin_fderivWithin_sub_le_chartDerivativeSeminorm {x : M}
           (extChartAt I x).target z‖ ≤
       chartDerivativeSeminorm x K 2 hn (g - f) := by
   have hK := (chartDerivativeSeminorm_le_iff x K 2 hn (g - f) (apply_nonneg _ _)).1 le_rfl z hz
-  rw [chartIteratedFDeriv_sub, ContinuousMap.sub_apply, chartIteratedFDeriv_self_target_apply,
+  rw [chartIteratedFDeriv_sub, sub_apply, chartIteratedFDeriv_self_target_apply,
     chartIteratedFDeriv_self_target_apply] at hK
   have hu := uniqueDiffOn_extChartAt_target (I := I) x
   refine ContinuousLinearMap.opNorm_le_bound₂ _ (apply_nonneg _ _) fun v w ↦ ?_

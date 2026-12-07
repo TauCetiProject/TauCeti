@@ -42,9 +42,12 @@ used to glue its relative spectrum when the algebra is quasi-coherent. -/
 @[simp]
 lemma _root_.CategoryTheory.CommMon.affineAlgebraSheafEquiv_functor_obj_hom_hom
     (A : CommMon X.Modules) :
-    (X.affineAlgebraSheafEquiv.functor.obj ((sectionsSheafFunctor X).obj A)).hom.hom ≫
-      (toOpensFunctor X).op.whiskerLeft (eqToHom A.sectionsSheafFunctor_obj_right_obj) =
-        (toOpensFunctor X).op.whiskerLeft A.toSectionsPresheaf := by
+    dsimp% only [CategoryTheory.Under.postEquiv_functor, CategoryTheory.Equivalence.symm_functor,
+      CategoryTheory.Under.post_obj, CategoryTheory.Under.mk_right, CategoryTheory.Under.mk_hom,
+      CategoryTheory.ObjectProperty.ι_obj]
+      ((X.affineAlgebraSheafEquiv.functor.obj ((sectionsSheafFunctor X).obj A)).hom.hom ≫
+       (toOpensFunctor X).op.whiskerLeft (eqToHom A.sectionsSheafFunctor_obj_right_obj) =
+         (toOpensFunctor X).op.whiskerLeft A.toSectionsPresheaf) := by
   -- The Mathlib restriction functor acts by precomposition with `(toOpensFunctor X).op`.
   exact (Functor.whiskerLeft_comp (toOpensFunctor X).op _ _).symm.trans
     (congrArg ((toOpensFunctor X).op.whiskerLeft) A.sectionsSheafFunctor_obj_hom_hom)

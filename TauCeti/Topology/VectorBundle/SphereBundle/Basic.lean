@@ -250,7 +250,8 @@ def sphereBundleInclusion : TopCat.of (sphereBundle F E) ⟶ (thomPair F E).snd 
 variable (F E) in
 @[simp]
 theorem coe_sphereBundleInclusion_apply (v : sphereBundle F E) :
-    @Subtype.val _ (· ∈ zeroSectionCompl F E) (sphereBundleInclusion F E v) = v :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      (@Subtype.val _ (· ∈ zeroSectionCompl F E) (sphereBundleInclusion F E v) = v) :=
   (rfl)
 
 variable (F E) in
@@ -344,7 +345,8 @@ theorem gaugeDiscSpherePairMap_fst_apply (v : gaugeDiscBundle ρ) :
 
 @[simp]
 theorem gaugeDiscSpherePairMap_snd_apply (v : gaugeSphereBundle ρ) :
-    (TopPair.Hom.snd (gaugeDiscSpherePairMap hρ) v).val = v.val :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((TopPair.Hom.snd (gaugeDiscSpherePairMap hρ) v).val = v.val) :=
   (rfl)
 
 /-- The square root of a continuous function `q` on the total space which is positively homogeneous
@@ -887,8 +889,9 @@ def sphereBundleNormalization : (thomPair F E).snd ⟶ TopCat.of (sphereBundle F
 
 @[simp]
 theorem coe_sphereBundleNormalization_apply (v : zeroSectionCompl F E) :
-    (sphereBundleNormalization F E hnorm v : TotalSpace F E) =
-      TotalSpace.mk' F v.val.proj (‖v.val.snd‖⁻¹ • v.val.snd) :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((sphereBundleNormalization F E hnorm v : TotalSpace F E) =
+       TotalSpace.mk' F v.val.proj (‖v.val.snd‖⁻¹ • v.val.snd)) :=
   coe_gaugeSphereBundleHomotopyEquiv_symm_apply (isFiberGauge_norm hnorm) v
 
 /-- The forward map of the homotopy equivalence `S(E) ≃ₕ E₀` is the inclusion `S(E) → E₀`. -/
@@ -920,8 +923,9 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R : C}
 @[simp]
 theorem singularCohomologyMap_sphereBundleInclusion_normalization_apply {n : ℕ}
     (y : (thomPair F E).snd.singularCohomology R k M n) :
-    TopCat.singularCohomologyMap (sphereBundleNormalization F E hnorm) n
-      (TopCat.singularCohomologyMap (sphereBundleInclusion F E) n y) = y := by
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      (TopCat.singularCohomologyMap (sphereBundleNormalization F E hnorm) n
+       (TopCat.singularCohomologyMap (sphereBundleInclusion F E) n y) = y) := by
   have h := ((gaugeSphereBundleHomotopyEquiv (isFiberGauge_norm hnorm)).singularCohomologyIso R k M
     n).hom_inv_id_apply y
   rw [ContinuousMap.HomotopyEquiv.singularCohomologyIso_hom,
@@ -934,8 +938,9 @@ gives the class back. -/
 @[simp]
 theorem singularCohomologyMap_sphereBundleNormalization_inclusion_apply {n : ℕ}
     (y : (TopCat.of (sphereBundle F E)).singularCohomology R k M n) :
-    TopCat.singularCohomologyMap (sphereBundleInclusion F E) n
-      (TopCat.singularCohomologyMap (sphereBundleNormalization F E hnorm) n y) = y := by
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      (TopCat.singularCohomologyMap (sphereBundleInclusion F E) n
+       (TopCat.singularCohomologyMap (sphereBundleNormalization F E hnorm) n y) = y) := by
   have h := ((gaugeSphereBundleHomotopyEquiv (isFiberGauge_norm hnorm)).singularCohomologyIso R k M
     n).inv_hom_id_apply y
   rw [ContinuousMap.HomotopyEquiv.singularCohomologyIso_hom,
@@ -967,9 +972,10 @@ connecting morphism of the Thom pair `(E, E₀)`. -/
 @[simp]
 theorem sphereBundleδ_singularCohomologyMap_sphereBundleInclusion {l m : ℕ} (hl : l + 1 = m)
     (y : (thomPair F E).snd.singularCohomology R k M l) :
-    sphereBundleδ F E hnorm R k M l m hl
-        (TopCat.singularCohomologyMap (sphereBundleInclusion F E) l y) =
-      (thomPair F E).singularCohomologyδ R k M l m hl y := by
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      (sphereBundleδ F E hnorm R k M l m hl
+         (TopCat.singularCohomologyMap (sphereBundleInclusion F E) l y) =
+       (thomPair F E).singularCohomologyδ R k M l m hl y) := by
   rw [sphereBundleδ_def, ConcreteCategory.comp_apply,
     singularCohomologyMap_sphereBundleInclusion_normalization_apply]
 

@@ -81,7 +81,9 @@ def fiberPairIncl : TopCat.of F ⟶ (fiberPair φ).snd :=
   TopCat.ofHom ⟨fun x ↦ ⟨incl φ x, incl_mem_fiber φ x⟩, (incl φ).continuous.subtype_mk _⟩
 
 @[simp]
-lemma fiberPairIncl_apply (x : F) : (fiberPairIncl φ x).val = incl φ x := (rfl)
+lemma fiberPairIncl_apply (x : F) :
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((fiberPairIncl φ x).val = incl φ x) := (rfl)
 
 /-- The fibre inclusion into the subspace, followed by its inclusion into the mapping torus, is
 the usual fibre inclusion. -/
@@ -128,7 +130,8 @@ lemma cylinderPairMap_fst_apply (p : F × I) :
 
 @[simp]
 lemma cylinderPairMap_snd_apply (p : (cylinderBoundaryPair (TopCat.of F)).snd) :
-    (TopPair.Hom.snd (cylinderPairMap φ) p).val = mk φ (φ p.val.1) p.val.2 :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((TopPair.Hom.snd (cylinderPairMap φ) p).val = mk φ (φ p.val.1) p.val.2) :=
   (TopPair.ofSubsetMap_snd_apply _ _ _).trans (cylinderMap_apply φ _)
 
 /-- On the bottom end of the cylinder, the cylinder map is the fibre inclusion after `φ`. -/

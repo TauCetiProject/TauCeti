@@ -221,9 +221,10 @@ theorem negativeDiscThomPairMap_snd_apply (hε : 0 < ε)
     (x : ↥(h.negativeDiscBundle hn P g ε ∩
       {x | -(2⁻¹ * h.normalHessian hn x.proj x.snd x.snd) = ε})) :
     letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g)
-    (TopPair.Hom.snd (h.negativeDiscThomPairMap hn P g r hε) x).val =
-      ⟨x.val.proj,
-        ⟨x.val.snd, mem_negativeNormalSpace_of_mem_negativeDiscBundle hn x.property.1⟩⟩ :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((TopPair.Hom.snd (h.negativeDiscThomPairMap hn P g r hε) x).val =
+        ⟨x.val.proj,
+          ⟨x.val.snd, mem_negativeNormalSpace_of_mem_negativeDiscBundle hn x.property.1⟩⟩) :=
   (rfl)
 
 section Comparison

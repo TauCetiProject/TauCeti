@@ -96,7 +96,7 @@ private theorem exists_eLpNorm_top_le {F : Type*} [NormedAddCommGroup F] [Normed
   rw [eLpNorm_exponent_top f.continuous.aestronglyMeasurable]
   refine eLpNormEssSup_le_of_ae_bound ?_
   filter_upwards [hAu (SchwartzMap.toBesselPotentialSpaceCLM s p f),
-    SchwartzMap.coeFn_toLp f p volume] with x hx hfx
+    SchwartzMap.coeFn_toLp f (p := p) (zero_lt_one.trans_le Fact.out).ne' volume] with x hx hfx
   rwa [inclusionLp_toBesselPotentialSpaceCLM, hfx] at hx
 
 /-- The `H^{s,p}` norm of a Schwartz function is the `Lᵖ` norm of its Bessel potential, as an
@@ -106,7 +106,8 @@ private theorem eLpNorm_fourierMultiplierCLM_eq_ofReal_norm {F : Type*} [NormedA
     eLpNorm (SchwartzMap.fourierMultiplierCLM F (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) f)
       p volume = ENNReal.ofReal ‖SchwartzMap.toBesselPotentialSpaceCLM s p f‖ := by
   rw [SchwartzMap.norm_toBesselPotentialSpaceCLM_eq_eLpNorm]
-  exact (ENNReal.ofReal_toReal (SchwartzMap.memLp _ p volume).eLpNorm_ne_top).symm
+  exact (ENNReal.ofReal_toReal
+    (SchwartzMap.memLp _ p (zero_lt_one.trans_le Fact.out).ne' volume).eLpNorm_ne_top).symm
 
 variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
 
@@ -216,8 +217,9 @@ private theorem exists_inclusionLp_ae_eq_smul (hp : 1 < p) (hsp : (finrank ℝ E
         (((inclusionLp hs.le).continuous.tendsto w).comp hw)))
     (Eventually.of_forall fun n ↦ ?_)
   simp only [mem_ofPred_eq, Function.comp_apply, inclusionLp_toBesselPotentialSpaceCLM]
-  filter_upwards [SchwartzMap.coeFn_toLp (SchwartzMap.smulLeftCLM K (f n : E → ℂ) (g n)) p volume,
-    SchwartzMap.coeFn_toLp (f n) p volume, SchwartzMap.coeFn_toLp (g n) p volume]
+  have hp0 : (p : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 (zero_lt_one.trans hp).ne'
+  filter_upwards [SchwartzMap.coeFn_toLp (SchwartzMap.smulLeftCLM K (f n : E → ℂ) (g n)) hp0 volume,
+    SchwartzMap.coeFn_toLp (f n) hp0 volume, SchwartzMap.coeFn_toLp (g n) hp0 volume]
     with x h₁ h₂ h₃
   rw [h₁, h₂, h₃, SchwartzMap.smulLeftCLM_apply_apply (SchwartzMap.hasTemperateGrowth _)]
 
@@ -348,9 +350,9 @@ theorem complexBilinOfFinrankLtL_natCast [FiniteDimensional ℂ G] {k : ℕ} (hp
     (hkp : (finrank ℝ E : ℝ) < k * p) (B : F →L[ℂ] G →L[ℂ] K) (u : H^{k, p}(E, F))
     (v : H^{k, p}(E, G)) :
     complexBilinOfFinrankLtL k hp hkp B u v =
-      bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) u v :=
+      bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ ℝ) u v :=
   ((eq_complexBilinOfFinrankLtL_iff hp hkp B).2 <| by
-    simpa using coeFn_inclusionLp_bilinOfFinrankLtL hp hkp (B.bilinearRestrictScalars ℝ) u v).symm
+    simpa using coeFn_inclusionLp_bilinOfFinrankLtL hp hkp (B.bilinearRestrictScalars ℝ ℝ) u v).symm
 
 /-- The products of two orders and exponents agree: if `u₀ ∈ H^{s₀,p₀}` and `u₁ ∈ H^{s₁,p₁}` are
 the same tempered distribution, and so are `v₀` and `v₁`, then so are the products

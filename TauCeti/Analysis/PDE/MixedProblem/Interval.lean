@@ -116,7 +116,7 @@ theorem mem_w1pVanishingOnSubmodule_and_forall_setIntegral_gradient_mul_gradient
     intro t
     have ht := hw t
     rw [W1p.intervalTraceL_fst_eq_zero_of_mem_w1pVanishingOnSubmodule_singleton hab hwmem,
-      map_sub, ContinuousMap.sub_apply, sub_eq_zero, hu₀ t, hflux] at ht
+      map_sub, sub_apply, sub_eq_zero, hu₀ t, hflux] at ht
     exact ht
   · -- A representative of this form is that of the explicit solution.
     intro hu

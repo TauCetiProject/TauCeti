@@ -350,7 +350,7 @@ theorem card_le_sigPos_of_isOrthoᵢ {ι : Type*} [Fintype ι] {Q : _root_.Quadr
       polarSym2 Q (ij.map fun i ↦ c i • v i) = 0 := by
     refine Finset.sum_eq_zero fun ij hij ↦ ?_
     induction ij using Sym2.ind with
-    | h i j =>
+    | mk i j =>
       have hij' : i ≠ j := by simpa using (Finset.mem_filter.1 hij).2
       simp [← polarBilin_apply_apply, hv hij']
   obtain ⟨i, hi⟩ : ∃ i, c i ≠ 0 := by

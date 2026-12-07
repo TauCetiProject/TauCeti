@@ -263,7 +263,7 @@ theorem norm_toLp_fourierMultiplierCLM_le_of_eLpNorm_le {s t C : ℝ} (hC : 0 �
   refine ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ?_) h
   -- The remaining side goal is finiteness of the `L²` norm of a Schwartz function.
   rw [hwf]
-  exact ((smulLeftCLM F _ (𝓕 f)).memLp 2 volume).eLpNorm_ne_top
+  exact ((smulLeftCLM F _ (𝓕 f)).memLp 2 two_ne_zero volume).eLpNorm_ne_top
 
 /-- **Multiplication by a Schwartz function is bounded on `H^s`**, on Schwartz functions. With
 the Bessel-potential weight `⟨ξ⟩ ^ s` of order `s ∈ ℝ`, Mathlib's convention for `H^s`,

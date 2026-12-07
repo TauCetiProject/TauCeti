@@ -328,8 +328,9 @@ lemma characteristicPairMap_fst_apply (n : ℕ)
 @[simp]
 lemma characteristicPairMap_snd_apply (n : ℕ)
     (p : {p : Σ _ : cell C n, closedBall (0 : Fin n → ℝ) 1 // ‖(p.2 : Fin n → ℝ)‖ = 1}) :
-    (ConcreteCategory.hom (Y := TopCat.of (skeletonLT C n))
-      (TopPair.Hom.snd (characteristicPairMap C n)) p).val = map n p.val.1 p.val.2 :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((ConcreteCategory.hom (Y := TopCat.of (skeletonLT C n))
+       (TopPair.Hom.snd (characteristicPairMap C n)) p).val = map n p.val.1 p.val.2) :=
   (rfl)
 
 /-- The characteristic maps, as a map of pairs from the disks relative to their shells to the

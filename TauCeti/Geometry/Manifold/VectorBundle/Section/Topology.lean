@@ -376,7 +376,7 @@ theorem tendsto_frameTopology_iff {P : Type*} {l : Filter P}
       apply ((e i).chartDerivativeSeminorm_lt_iff (hU i) x K m hm _ hε).mpr
       intro z hz
       simpa only [map_sub, ContMDiffMap.chartIteratedFDeriv_sub,
-        ContinuousMap.sub_apply, dist_eq_norm, norm_sub_rev] using hp z hz
+        sub_apply, dist_eq_norm, norm_sub_rev] using hp z hz
   · intro h m hm
     apply ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn.mpr
     intro K hK
@@ -386,7 +386,7 @@ theorem tendsto_frameTopology_iff {P : Type*} {l : Filter P}
     have hb := ((e i).chartDerivativeSeminorm_lt_iff (hU i) x ⟨K, hK⟩ m hm _ hε).mp hp
     intro z hz
     simpa only [map_sub, ContMDiffMap.chartIteratedFDeriv_sub,
-      ContinuousMap.sub_apply, dist_eq_norm, norm_sub_rev] using hb z hz
+      sub_apply, dist_eq_norm, norm_sub_rev] using hb z hz
 
 /-- A compact frame-coordinate derivative seminorm is continuous in the section topology. -/
 theorem continuous_chartDerivativeSeminorm (i : ι) (x : U i)

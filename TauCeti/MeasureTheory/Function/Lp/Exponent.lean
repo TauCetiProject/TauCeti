@@ -165,7 +165,8 @@ theorem exists_opNorm_le_and_ae_eq_of_eLpNorm_le {G : Type*} [NontriviallyNormed
     have h := hT (ofExponentLEL 𝕜 F hpq f) (by rw [coeFn_ofExponentLEL]; exact Lp.memLp f)
     rwa [coeFn_ofExponentLEL] at h
   have hmem (f : Lp F q ν) : MemLp (T (ofExponentLEL 𝕜 F hpq f)) q ν :=
-    memLp_iff.2 ((hle f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top (Lp.eLpNorm_lt_top f)))
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ q)).ne').2
+      ((hle f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top (Lp.eLpNorm_lt_top f)))
   let S : Lp F q ν →ₗ[𝕜] Lp G q ν :=
     { toFun f := (hmem f).toLp _
       map_add' f g := by

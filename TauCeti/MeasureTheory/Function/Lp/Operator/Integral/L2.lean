@@ -194,6 +194,7 @@ theorem eLpNorm_integral_mul_le {K : α × β → 𝕜} {f : β → 𝕜}
 integrable. -/
 theorem memLp_integral_mul {K : α × β → 𝕜} {f : β → 𝕜} (hK : MemLp K 2 (μ.prod ν))
     (hf : MemLp f 2 ν) : MemLp (fun x ↦ ∫ y, K (x, y) * f y ∂ν) 2 μ :=
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
   (eLpNorm_integral_mul_le hK.aestronglyMeasurable hf.aestronglyMeasurable).trans_lt
     (ENNReal.mul_lt_top hK.eLpNorm_lt_top hf.eLpNorm_lt_top)
 
@@ -525,6 +526,7 @@ theorem eLpNorm_integral_mul_kernel_le (h₁ : AEStronglyMeasurable K₁ (μ.pro
 /-- The composed kernel of two square-integrable functions is square integrable. -/
 theorem memLp_integral_mul_kernel (h₁ : MemLp K₁ 2 (μ.prod ν)) (h₂ : MemLp K₂ 2 (ν.prod ρ)) :
     MemLp (fun p : α × γ ↦ ∫ y, K₁ (p.1, y) * K₂ (y, p.2) ∂ν) 2 (μ.prod ρ) :=
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
   (eLpNorm_integral_mul_kernel_le h₁.aestronglyMeasurable h₂.aestronglyMeasurable).trans_lt
     (ENNReal.mul_lt_top h₁.eLpNorm_lt_top h₂.eLpNorm_lt_top)
 

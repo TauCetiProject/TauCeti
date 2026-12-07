@@ -93,7 +93,8 @@ theorem preimageBasedPairHom_fst_apply (A : Set B) (e : p ⁻¹' A)
 @[simp]
 theorem preimageBasedPairHom_snd_apply (A : Set B) (e : p ⁻¹' A)
     (x : (TopPair.ofSubset (p ⁻¹' A)).snd) :
-    (TopPair.Hom.snd (preimageBasedPairHom p A e).toTopPairHom x).val = p x.val :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((TopPair.Hom.snd (preimageBasedPairHom p A e).toTopPairHom x).val = p x.val) :=
   TopPair.ofSubsetMap_snd_apply p _ x
 
 /-- **A Serre fibration induces surjections of relative homotopy sets.** For a Serre fibration

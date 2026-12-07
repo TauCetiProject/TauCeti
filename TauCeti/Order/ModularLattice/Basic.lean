@@ -108,7 +108,7 @@ instance of_isModularLattice {α : Type*} [Lattice α] [IsModularLattice α]
     [FiniteDimensionalOrder α] : IsCatenary α :=
   isCatenary_iff_krullDim_Icc_add.2 ⟨fun a b _ ↦ ne_top_of_le_ne_top
     krullDim_ne_top_of_finiteDimensionalOrder
-    (krullDim_le_of_strictMono (fun x : Set.Icc a b ↦ (x : α)) (Subtype.strictMono_coe _)),
+    (krullDim_le_of_strictMono (fun x : Set.Icc a b ↦ (x : α)) (Subtype.val_strictMono _)),
     fun _ _ _ ↦ krullDim_Icc_eq_krullDim_Icc_add_krullDim_Icc⟩
 
 end TauCeti.Order.IsCatenary

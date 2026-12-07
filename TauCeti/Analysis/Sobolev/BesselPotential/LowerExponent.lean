@@ -89,7 +89,8 @@ theorem MemSobolev.smulLeftCLM_schwartzMap_zero_of_le [NormedSpace ℂ F] [Compl
   -- The exponent `r` with `1 / r = 1 / q - 1 / p`.
   have := ENNReal.HolderTriple.of_le hqp
   have hmem : MemLp (fun x ↦ φ x • f' x) q volume :=
-    (φ.memLp (q⁻¹ - p⁻¹)⁻¹).smul (Lp.memLp f')
+    (φ.memLp (q⁻¹ - p⁻¹)⁻¹ (ENNReal.inv_ne_zero.2 (ENNReal.sub_ne_top
+      (ENNReal.inv_ne_top.2 (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne')))).smul (Lp.memLp f')
   refine memSobolev_zero_iff.2 ⟨hmem.toLp _, ?_⟩
   exact ((Lp.toTemperedDistribution_eq_smulLeftCLM_iff φ.hasTemperateGrowth _ f').2
     hmem.coeFn_toLp).symm

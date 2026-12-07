@@ -412,8 +412,9 @@ theorem neg_lerayConvectiveL_cutoffL_le (ρ : Lp ℝ 2 μ) (hρ : MemLp (ρ : E 
   have hb : IsSolenoidalOn μ ⊤ b :=
     mem_solenoidalLp_iff.1 (lerayVelocityL_mem_solenoidalLp ρ (toLpL E 2 μ v).property)
   have hb4 : MemLp b 4 μ :=
-    memLp_iff.2 ((eLpNorm_lerayVelocityL_apply_le ρ u (by norm_num)).trans_lt
-      (ENNReal.mul_lt_top hρ.eLpNorm_lt_top hv.eLpNorm_lt_top))
+    (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2
+      ((eLpNorm_lerayVelocityL_apply_le ρ u (by norm_num)).trans_lt
+        (ENNReal.mul_lt_top hρ.eLpNorm_lt_top hv.eLpNorm_lt_top))
   -- The fields `∇(ψ v) (ρ ⋆ v)`, `∇v (ρ ⋆ v)` and `Q (ρ ⋆ v)` are square integrable.
   have hmem (A : Lp (E →L[ℝ] E) 2 μ) : MemLp (fun x ↦ A x (b x)) 2 μ := by
     exact (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).memLp_of_bilin (p := 2) (q := ∞) 2

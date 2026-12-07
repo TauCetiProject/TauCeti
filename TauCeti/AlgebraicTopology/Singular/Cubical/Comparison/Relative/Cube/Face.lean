@@ -108,7 +108,8 @@ theorem map_comp_cubeBoundaryFace :
 /-- The face `∂ᵢᵗ` sends `x` to the point `i.insertNth t x` of the cube. -/
 @[simp]
 theorem val_cubeBoundaryFace_apply (x : I^(Fin (m + 1))) :
-    (cubeBoundaryFace.{u} m i ht x).val = ULift.up (i.insertNth t x) :=
+    dsimp% only [MorphismProperty.Arrow.mk_left]
+      ((cubeBoundaryFace.{u} m i ht x).val = ULift.up (i.insertNth t x)) :=
   -- The embedding of `∂Iᵐ⁺²` is the inclusion of the subtype, and the identity cube is `ULift.up`.
   (ContinuousMap.congr_fun (map_comp_cubeBoundaryFace m i ht) x).trans
     (SingularCube.face_apply i t _ x)
@@ -116,7 +117,8 @@ theorem val_cubeBoundaryFace_apply (x : I^(Fin (m + 1))) :
 /-- The face `∂ᵢᵗ` is injective. -/
 theorem cubeBoundaryFace_injective : Function.Injective (cubeBoundaryFace.{u} m i ht) :=
   fun _ _ h ↦ by
-    simpa using congrArg (fun z : (cubeBoundaryPair.{u} (m + 1 + 1)).snd ↦ z.val.down) h
+    simpa using congrArg ULift.down ((val_cubeBoundaryFace_apply m i ht _).symm.trans
+      ((congrArg Subtype.val h).trans (val_cubeBoundaryFace_apply m i ht _)))
 
 variable {m i ht} {y : I^(Fin (m + 1))}
 
@@ -128,7 +130,8 @@ theorem cubeBoundaryFace_ne_of_notMem_boundary (hy : y ∉ Cube.boundary (Fin (m
     cubeBoundaryFace.{u} m j hs x ≠ cubeBoundaryFace.{u} m i ht y := by
   intro h
   have h' := congrArg (fun z : (cubeBoundaryPair.{u} (m + 1 + 1)).snd ↦ z.val.down j) h
-  simp only [val_cubeBoundaryFace_apply, Fin.insertNth_apply_same] at h'
+  simp only [MorphismProperty.Arrow.mk_left, val_cubeBoundaryFace_apply,
+    Fin.insertNth_apply_same] at h'
   obtain rfl | hji' := eq_or_ne j i
   · -- Two faces in the same direction are at different heights.
     rw [Fin.insertNth_apply_same] at h'

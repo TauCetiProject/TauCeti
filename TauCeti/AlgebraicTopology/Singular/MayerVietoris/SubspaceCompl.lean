@@ -105,7 +105,8 @@ lemma subspaceComplPairMap_fst (f : X ⟶ X') (hf : ∀ x, q' (f x) = q x) (hA :
 @[simp]
 lemma subspaceComplPairMap_snd_apply (f : X ⟶ X') (hf : ∀ x, q' (f x) = q x)
     (hA : Set.MapsTo f A A') (W : Submodule ℝ F) (x : (subspaceComplPair q A W).snd) :
-    (TopPair.Hom.snd (subspaceComplPairMap f hf hA W) x).val = f x.val :=
+    dsimp% only [Set.preimage_compl, CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((TopPair.Hom.snd (subspaceComplPairMap f hf hA W) x).val = f x.val) :=
   TopPair.ofSubsetMap_snd_apply _ _ x
 
 /-- The map of pairs induced by the identity is the identity. -/

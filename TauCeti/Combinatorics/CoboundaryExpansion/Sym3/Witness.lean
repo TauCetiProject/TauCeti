@@ -153,7 +153,7 @@ theorem defect_witness5 : witness5.defect (movedNorm (Fin 3)) = 10 := by
   exact_mod_cast
     (by decide +kernel : ∑ p ∈ univ.filter (fun p : Fin 5 × Fin 5 × Fin 5 =>
         p.1 < p.2.1 ∧ p.2.1 < p.2.2),
-      (edge5 p.1 p.2.1 * edge5 p.2.1 p.2.2 * (edge5 p.1 p.2.2)⁻¹).support.card = 10)
+      (edge5 p.1 p.2.1 * edge5 p.2.1 p.2.2 * (edge5 p.1 p.2.2)⁻¹).supportFinset.card = 10)
 
 /-- `witness6` has moved-point defect `36`. -/
 theorem defect_witness6 : witness6.defect (movedNorm (Fin 3)) = 36 := by
@@ -161,7 +161,7 @@ theorem defect_witness6 : witness6.defect (movedNorm (Fin 3)) = 36 := by
   exact_mod_cast
     (by decide +kernel : ∑ p ∈ univ.filter (fun p : Fin 6 × Fin 6 × Fin 6 =>
         p.1 < p.2.1 ∧ p.2.1 < p.2.2),
-      (edge6 p.1 p.2.1 * edge6 p.2.1 p.2.2 * (edge6 p.1 p.2.2)⁻¹).support.card = 36)
+      (edge6 p.1 p.2.1 * edge6 p.2.1 p.2.2 * (edge6 p.1 p.2.2)⁻¹).supportFinset.card = 36)
 
 /-- `witness7` has moved-point defect `28`. -/
 theorem defect_witness7 : witness7.defect (movedNorm (Fin 3)) = 28 := by
@@ -169,7 +169,7 @@ theorem defect_witness7 : witness7.defect (movedNorm (Fin 3)) = 28 := by
   exact_mod_cast
     (by decide +kernel : ∑ p ∈ univ.filter (fun p : Fin 7 × Fin 7 × Fin 7 =>
         p.1 < p.2.1 ∧ p.2.1 < p.2.2),
-      (edge7 p.1 p.2.1 * edge7 p.2.1 p.2.2 * (edge7 p.1 p.2.2)⁻¹).support.card = 28)
+      (edge7 p.1 p.2.1 * edge7 p.2.1 p.2.2 * (edge7 p.1 p.2.2)⁻¹).supportFinset.card = 28)
 
 /-- `witness8` has moved-point defect `72`. -/
 theorem defect_witness8 : witness8.defect (movedNorm (Fin 3)) = 72 := by
@@ -177,7 +177,7 @@ theorem defect_witness8 : witness8.defect (movedNorm (Fin 3)) = 72 := by
   exact_mod_cast
     (by decide +kernel : ∑ p ∈ univ.filter (fun p : Fin 8 × Fin 8 × Fin 8 =>
         p.1 < p.2.1 ∧ p.2.1 < p.2.2),
-      (edge8 p.1 p.2.1 * edge8 p.2.1 p.2.2 * (edge8 p.1 p.2.2)⁻¹).support.card = 72)
+      (edge8 p.1 p.2.1 * edge8 p.2.1 p.2.2 * (edge8 p.1 p.2.2)⁻¹).supportFinset.card = 72)
 
 /-- The identity gauge costs `6` against `witness5`. -/
 theorem cost_one_witness5 : witness5.cost (movedNorm (Fin 3)) (fun _ => 1) = 6 := by
@@ -185,7 +185,7 @@ theorem cost_one_witness5 : witness5.cost (movedNorm (Fin 3)) (fun _ => 1) = 6 :
   simp only [inv_one, one_mul, mul_one]
   exact_mod_cast
     (by decide +kernel : ∑ p ∈ univ.filter (fun p : Fin 5 × Fin 5 => p.1 < p.2),
-      (edge5 p.1 p.2).support.card = 6)
+      (edge5 p.1 p.2).supportFinset.card = 6)
 
 /-- The identity gauge costs `18` against `witness6`. -/
 theorem cost_one_witness6 : witness6.cost (movedNorm (Fin 3)) (fun _ => 1) = 18 := by
@@ -193,7 +193,7 @@ theorem cost_one_witness6 : witness6.cost (movedNorm (Fin 3)) (fun _ => 1) = 18 
   simp only [inv_one, one_mul, mul_one]
   exact_mod_cast
     (by decide +kernel : ∑ p ∈ univ.filter (fun p : Fin 6 × Fin 6 => p.1 < p.2),
-      (edge6 p.1 p.2).support.card = 18)
+      (edge6 p.1 p.2).supportFinset.card = 18)
 
 /-- The identity gauge costs `12` against `witness7`. -/
 theorem cost_one_witness7 : witness7.cost (movedNorm (Fin 3)) (fun _ => 1) = 12 := by
@@ -201,7 +201,7 @@ theorem cost_one_witness7 : witness7.cost (movedNorm (Fin 3)) (fun _ => 1) = 12 
   simp only [inv_one, one_mul, mul_one]
   exact_mod_cast
     (by decide +kernel : ∑ p ∈ univ.filter (fun p : Fin 7 × Fin 7 => p.1 < p.2),
-      (edge7 p.1 p.2).support.card = 12)
+      (edge7 p.1 p.2).supportFinset.card = 12)
 
 /-- The identity gauge costs `27` against `witness8`. -/
 theorem cost_one_witness8 : witness8.cost (movedNorm (Fin 3)) (fun _ => 1) = 27 := by
@@ -209,7 +209,7 @@ theorem cost_one_witness8 : witness8.cost (movedNorm (Fin 3)) (fun _ => 1) = 27 
   simp only [inv_one, one_mul, mul_one]
   exact_mod_cast
     (by decide +kernel : ∑ p ∈ univ.filter (fun p : Fin 8 × Fin 8 => p.1 < p.2),
-      (edge8 p.1 p.2).support.card = 27)
+      (edge8 p.1 p.2).supportFinset.card = 27)
 
 end Sym3
 
@@ -232,7 +232,7 @@ private def g5 : Perm (Fin 3) := (finRotate 3)⁻¹
 private def movedFast (σ : Perm (Fin 3)) : ℕ :=
   (if σ 0 ≠ 0 then 1 else 0) + (if σ 1 ≠ 1 then 1 else 0) + (if σ 2 ≠ 2 then 1 else 0)
 
-private theorem movedFast_eq (σ : Perm (Fin 3)) : movedFast σ = σ.support.card := by
+private theorem movedFast_eq (σ : Perm (Fin 3)) : movedFast σ = σ.supportFinset.card := by
   revert σ
   decide +kernel
 

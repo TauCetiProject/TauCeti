@@ -167,8 +167,9 @@ lemma coe_cellPullbackPairMap_fst_apply (n : ℕ) (x : cellPullback p C n) :
 
 @[simp]
 lemma coe_cellPullbackPairMap_snd_apply (n : ℕ) (x : (cellPullbackPair p C n).snd) :
-    (ConcreteCategory.hom (Y := _root_.TopCat.of (p ⁻¹' (skeletonLT C n : Set B)))
-      (TopPair.Hom.snd (cellPullbackPairMap p C n)) x).val = x.val.val.2 :=
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+      ((ConcreteCategory.hom (Y := _root_.TopCat.of (p ⁻¹' (skeletonLT C n : Set B)))
+       (TopPair.Hom.snd (cellPullbackPairMap p C n)) x).val = x.val.val.2) :=
   (rfl)
 
 /-! ### Thickening the subspaces -/

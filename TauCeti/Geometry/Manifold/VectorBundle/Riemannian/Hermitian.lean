@@ -40,11 +40,14 @@ variable {X H B F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)]
   [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, TopologicalSpace (V x)]
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ x, ContinuousConstSMul ℂ (V x)]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℂ F V]
   {n : ℕ∞ω}
 
 local instance : VectorBundle ℝ F V := VectorBundle.restrictScalars ℝ ℂ F V
+
+section HermitianAverage
+
+variable [∀ x, ContinuousConstSMul ℂ (V x)]
 
 /-- Average a real metric with its pullback by multiplication by `i`. -/
 def hermitianAverage (g : ContMDiffRiemannianMetric IB n F V) :
@@ -79,6 +82,8 @@ theorem hermitianAverage_eq_self_iff (g : ContMDiffRiemannianMetric IB n F V) :
 theorem hermitianAverage_idempotent (g : ContMDiffRiemannianMetric IB n F V) :
     g.hermitianAverage.hermitianAverage = g.hermitianAverage :=
   g.pullbackAverage_pullbackAverage _ _ fun x v ↦ by simp [smul_smul]
+
+end HermitianAverage
 
 /-- The native complex inner product of an `i`-invariant real metric. Its norm and topology
 are those of the original real metric, and its complex module is the caller's given module. -/
@@ -116,7 +121,6 @@ def complexInnerProductSpace (g : ContMDiffRiemannianMetric IB n F V)
   have h := k.smul_left v w c
   rwa [hm] at h
 
-omit [∀ x, ContinuousConstSMul ℂ (V x)] in
 /-- The Hermitian construction retains the caller's exact complex module structure. -/
 @[simp]
 theorem complexInnerProductSpace_toModule (g : ContMDiffRiemannianMetric IB n F V)
@@ -127,7 +131,6 @@ theorem complexInnerProductSpace_toModule (g : ContMDiffRiemannianMetric IB n F 
       (inferInstance : Module ℂ (V x)) := by
   rfl
 
-omit [∀ x, ContinuousConstSMul ℂ (V x)] in
 /-- The Hermitian pairing has real part the real metric and imaginary part its `i`-rotation. -/
 @[simp]
 theorem complexInnerProductSpace_inner (g : ContMDiffRiemannianMetric IB n F V)
@@ -144,7 +147,6 @@ variable {XM HM M : Type*} [NormedAddCommGroup XM] [NormedSpace ℝ XM]
   [TopologicalSpace HM] {IM : ModelWithCorners ℝ XM HM}
   [TopologicalSpace M] [ChartedSpace HM M]
 
-omit [∀ x, ContinuousConstSMul ℂ (V x)] in
 /-- Hermitian pairings of smooth bundle-valued maps with a common varying base are smooth. -/
 theorem contMDiff_hermitianPairing (g : ContMDiffRiemannianMetric IB n F V)
     (hI : ∀ x (v w : V x), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)

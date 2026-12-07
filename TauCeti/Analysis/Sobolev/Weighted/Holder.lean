@@ -106,14 +106,58 @@ theorem MemWeightedLp.bilin [ENNReal.HolderTriple p q r]
   by_cases hr : r = 0
   · subst r
     apply memWeightedLp_iff_memLp.2
-    apply memLp_zero_iff_aestronglyMeasurable.2
-    exact (measurable_norm.pow_const _).aestronglyMeasurable.smul
-      (B.continuous₂.comp_aestronglyMeasurable₂
-        (hf.aestronglyMeasurable h0) (hg.aestronglyMeasurable h0))
-  refine memWeightedLp_iff.2 ((B.weightedELpNorm_bilin_le (p := p) (q := q)
+    have hm : AEStronglyMeasurable (fun x ↦ ‖x‖ ^ (-(δ + ε) - Module.finrank ℝ E *
+        (0 : ℝ≥0∞)⁻¹.toReal) • B (f x) (g x)) μ :=
+      (measurable_norm.pow_const _).aestronglyMeasurable.smul
+        (B.continuous₂.comp_aestronglyMeasurable₂
+          (hf.aestronglyMeasurable h0) (hg.aestronglyMeasurable h0))
+    have h0' : μ {0} = 0 := by
+      rw [ae_iff] at h0
+      simpa using h0
+    -- With `r = 0` one of `p`, `q` vanishes, and the product vanishes off the support of that
+    -- factor, up to the null set `{0}`.
+    have hpq : p = 0 ∨ q = 0 := by
+      have h := ENNReal.HolderTriple.inv_add_inv_eq_inv p q 0
+      rw [ENNReal.inv_zero, ENNReal.add_eq_top, ENNReal.inv_eq_top, ENNReal.inv_eq_top] at h
+      exact h
+    refine memLp_zero_iff.2 ⟨hm, ?_⟩
+    rcases hpq with rfl | rfl
+    · have hs := (memWeightedLp_iff_memLp.1 hf).measure_support_lt_top
+      refine (measure_mono (t := _ ∪ {0}) fun x hx ↦ ?_).trans_lt
+        ((measure_union_le _ _).trans_lt (ENNReal.add_lt_top.2 ⟨hs, by simp [h0']⟩))
+      by_contra hc
+      rw [Function.mem_support] at hx
+      apply hx
+      have hx0 : x ≠ 0 := fun h ↦ hc (Or.inr h)
+      have hfx := not_not.1 fun h ↦ hc (Or.inl h)
+      rw [eNorm_eq_zero, smul_eq_zero] at hfx
+      rcases hfx with h | h
+      · exact absurd h (Real.rpow_pos_of_pos (norm_pos_iff.2 hx0) _).ne'
+      · simp [h]
+    · have hs := (memWeightedLp_iff_memLp.1 hg).measure_support_lt_top
+      refine (measure_mono (t := _ ∪ {0}) fun x hx ↦ ?_).trans_lt
+        ((measure_union_le _ _).trans_lt (ENNReal.add_lt_top.2 ⟨hs, by simp [h0']⟩))
+      by_contra hc
+      rw [Function.mem_support] at hx
+      apply hx
+      have hx0 : x ≠ 0 := fun h ↦ hc (Or.inr h)
+      have hfx := not_not.1 fun h ↦ hc (Or.inl h)
+      rw [eNorm_eq_zero, smul_eq_zero] at hfx
+      rcases hfx with h | h
+      · exact absurd h (Real.rpow_pos_of_pos (norm_pos_iff.2 hx0) _).ne'
+      · simp [h]
+  refine (memWeightedLp_iff hr).2 ((B.weightedELpNorm_bilin_le (p := p) (q := q)
     (pos_iff_ne_zero.2 hr) h0 δ ε).trans_lt ?_)
+  have hp0 : p ≠ 0 := fun h ↦ hr (by
+    have := ENNReal.HolderTriple.inv_add_inv_eq_inv p q r
+    rw [h, ENNReal.inv_zero, top_add, eq_comm, ENNReal.inv_eq_top] at this
+    exact this)
+  have hq0 : q ≠ 0 := fun h ↦ hr (by
+    have := ENNReal.HolderTriple.inv_add_inv_eq_inv p q r
+    rw [h, ENNReal.inv_zero, add_top, eq_comm, ENNReal.inv_eq_top] at this
+    exact this)
   exact ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top
-    (memWeightedLp_iff.1 hf)) (memWeightedLp_iff.1 hg)
+    ((memWeightedLp_iff hp0).1 hf)) ((memWeightedLp_iff hq0).1 hg)
 
 /-- Weighted real multiplication adds the Bartnik decay orders. -/
 theorem MemWeightedLp.mul [ENNReal.HolderTriple p q r]

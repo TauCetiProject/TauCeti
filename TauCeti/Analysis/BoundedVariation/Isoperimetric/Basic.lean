@@ -344,10 +344,10 @@ theorem finrank_pow_mul_volume_ball_mul_volume_pow_le_perimeter_pow
   rcases eq_or_ne (finrank ℝ E) 0 with hn | hn
   · have _ : Subsingleton E := Module.finrank_zero_iff.mp hn
     let b := stdOrthonormalBasis ℝ E
-    have hb : parallelepiped b = univ := eq_univ_of_forall fun x ↦
+    have hb : parallelepiped ℝ b = univ := eq_univ_of_forall fun x ↦
       (mem_parallelepiped_iff _ _).2 ⟨0, ⟨le_rfl, fun _ ↦ zero_le_one⟩, Subsingleton.elim _ _⟩
     have hvol : volume (ball (0 : E) 1) ≤ 1 := by
-      calc volume (ball (0 : E) 1) ≤ volume (parallelepiped b) :=
+      calc volume (ball (0 : E) 1) ≤ volume (parallelepiped ℝ b) :=
             measure_mono (hb ▸ subset_univ _)
         _ = 1 := b.volume_parallelepiped
     simpa [hn] using hvol

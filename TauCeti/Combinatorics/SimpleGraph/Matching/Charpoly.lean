@@ -148,7 +148,7 @@ variable [Fintype V] [DecidableEq V]
 
 /-- A permutation running along a matching moves twice as many points as the matching has edges. -/
 private theorem card_support_of_isMatchingPerm {σ : Perm V} (hσ : IsMatchingPerm G σ) :
-    #σ.support = 2 * (matchingOfPerm G σ).edgeSet.ncard := by
+    #σ.supportFinset = 2 * (matchingOfPerm G σ).edgeSet.ncard := by
   rw [← (isMatching_matchingOfPerm hσ).ncard_verts, ← Set.ncard_coe_finset]
   congr 1
   ext i
@@ -162,8 +162,8 @@ private theorem sign_smul_prod_of_isMatchingPerm {σ : Perm V} (hσ : IsMatching
         X ^ (Fintype.card V - 2 * (matchingOfPerm G σ).edgeSet.ncard) := by
   set k := (matchingOfPerm G σ).edgeSet.ncard
   have hk := card_support_of_isMatchingPerm hσ
-  have hle : 2 * k ≤ Fintype.card V := hk ▸ σ.support.card_le_univ
-  have hsupp : ({i | ¬σ i = i} : Finset V) = σ.support := by
+  have hle : 2 * k ≤ Fintype.card V := hk ▸ σ.supportFinset.card_le_univ
+  have hsupp : ({i | ¬σ i = i} : Finset V) = σ.supportFinset := by
     ext i
     simp
   have hfix : #({i | σ i = i} : Finset V) = Fintype.card V - 2 * k := by

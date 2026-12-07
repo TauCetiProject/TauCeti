@@ -191,7 +191,8 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph {p : �
     (Lp.eLpNorm_lim_le_liminf_eLpNorm (fun j => Lp.aestronglyMeasurable _) _
       (Lp.aestronglyMeasurable _) hae).trans
       ((liminf_le_liminf (Eventually.of_forall fun j => hbound (ns j))).trans_eq (liminf_const _))
-  exact ⟨hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hGp.eLpNorm_lt_top), hle⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
+    (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hGp.eLpNorm_lt_top)), hle⟩
 
 end PDE
 

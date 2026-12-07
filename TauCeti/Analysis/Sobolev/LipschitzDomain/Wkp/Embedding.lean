@@ -259,7 +259,9 @@ theorem Wkp.memLp_value_of_isLipschitzDomainWith (k : ℕ) {q : ℝ≥0∞} (hq 
     MemLp (Wkp.value k u) r (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) := by
   obtain ⟨C, hC⟩ := Wkp.exists_eLpNorm_value_le_of_isLipschitzDomainWith k hq hexp hΩ hb hr
   have hfin : C * ‖u‖ₑ < ∞ := by finiteness
-  exact (hC u).trans_lt hfin
+  have : IsFiniteMeasure (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  exact memLp_iff_eLpNorm_of_isFiniteMeasure.2 ((hC u).trans_lt hfin)
 
 end TauCeti
 
