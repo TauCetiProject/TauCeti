@@ -679,7 +679,8 @@ open Equiv TauCeti.RatFunc
 variable {K : Type*} [Field K]
 
 /-- Passing to the reciprocal coordinate replaces the dilation factor by its inverse. -/
-theorem branchPointAut_swap_zero_two_rescale (q : Kˣ) (f : RatFunc K) :
+@[simp]
+theorem branchPointAut_swap_zero_two_rescale (f : RatFunc K) (q : Kˣ) :
     branchPointAut K (swap 0 2) (rescale q f) =
       rescale q⁻¹ (branchPointAut K (swap 0 2) f) := by
   have h : branchPointAut K (swap 0 2) * rescale q =
