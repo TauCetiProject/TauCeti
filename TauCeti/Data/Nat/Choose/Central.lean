@@ -150,16 +150,4 @@ theorem prod_choose_middle_le_choose_sum_middle {ι : Type*} (s : Finset ι) (d 
     simp only [Finset.prod_insert hi, Finset.sum_insert hi]
     exact (mul_le_mul_left _ ih).trans (choose_middle_mul_choose_middle_le _ _)
 
-/-- The ratio of successive central binomial coefficients, cast to a division semiring of
-characteristic zero: `C(2n + 2, n + 1) = 2 (2n + 1) / (n + 1) · C(2n, n)`. -/
-theorem cast_centralBinom_succ {K : Type*} [DivisionSemiring K] [CharZero K] (n : ℕ) :
-    ((n + 1).centralBinom : K) = 2 * (2 * n + 1) / (n + 1) * n.centralBinom := by
-  have h : ((n + 1).centralBinom : K) * (n + 1) = 2 * (2 * n + 1) * n.centralBinom := by
-    exact_mod_cast (mul_comm _ _).trans (succ_mul_centralBinom_succ n)
-  -- `(n + 1)⁻¹` commutes with the cast of `C(2n, n)`, so the inverse moves to the right.
-  have hc : Commute ((n + 1 : K)⁻¹) n.centralBinom := by
-    exact_mod_cast (Nat.cast_commute (α := K) (n + 1) n.centralBinom).inv_left₀
-  rw [div_eq_mul_inv, mul_assoc, hc.eq, ← mul_assoc, ← h,
-    mul_inv_cancel_right₀ (Nat.cast_add_one_ne_zero n)]
-
 end Nat

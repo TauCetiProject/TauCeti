@@ -10,6 +10,7 @@ public import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.Data.Nat.Choose.Central
 import TauCeti.RingTheory.Binomial
 

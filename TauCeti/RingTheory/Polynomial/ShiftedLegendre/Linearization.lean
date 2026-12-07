@@ -14,8 +14,9 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Data.Rat.Cast.CharZero
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Positivity
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
-import TauCeti.Data.Nat.Choose.Central
+import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
 /-!
@@ -53,6 +54,7 @@ recurrence expressing one coefficient in terms of three others in the gap indice
   `k = r`.
 * `TauCeti.legendreLinearizationCoeff_comm`: `cᵣ` is symmetric in `m` and `n`.
 * `TauCeti.shiftedLegendre_map_mul_map_eq_sum`: the linearization identity in `ℚ[X]`.
+* `TauCeti.shiftedLegendre_eval_mul_eval`: the linearization at any point of a `ℚ`-algebra.
 * `TauCeti.legP_mul_legP`: **the Ferrers–Adams linearization formula**
   `Pₘ(z) Pₙ(z) = ∑_{r ≤ min(m, n)} cᵣ P_{m+n-2r}(z)` over any division ring of characteristic zero.
 
@@ -106,6 +108,7 @@ theorem legendreLinearizationCoeff_add_add (a b k : ℕ) :
     legendreLinearizationCoeff (a + k) (b + k) k =
       (a.centralBinom * b.centralBinom * k.centralBinom : ℚ) / (a + b + k).centralBinom *
         ((2 * (a + b) + 1 : ℚ) / (2 * (a + b + k) + 1)) := by
+  -- Resolve the truncated subtractions using the gap indices before casting to `ℚ`.
   rw [legendreLinearizationCoeff_def, Nat.add_sub_cancel, Nat.add_sub_cancel,
     show a + k + (b + k) - k = a + b + k by omega, show a + k + (b + k) - 2 * k = a + b by omega]
   push_cast
@@ -128,6 +131,7 @@ private theorem gapCoeff_bottom (a k : ℕ) :
     (k + 1 : ℚ) * gapCoeff a 0 (k + 1) =
       (2 * k + 1) * (a + 1) / (2 * a + 3) * gapCoeff (a + 1) 0 k := by
   simp only [gapCoeff, legendreLinearizationCoeff_add_add]
+  -- Expose successor indices so `Nat.cast_centralBinom_succ` applies.
   rw [show a + 0 + (k + 1) = a + k + 1 by omega,
     show a + 1 + 0 + k = a + k + 1 by omega]
   simp only [Nat.cast_centralBinom_succ]
@@ -140,6 +144,7 @@ private theorem gapCoeff_top (a b : ℕ) :
     (b + 1 : ℚ) * gapCoeff a (b + 1) 0 =
       (2 * b + 1) * (a + b + 1) / (2 * a + 2 * b + 1) * gapCoeff a b 0 := by
   simp only [gapCoeff, legendreLinearizationCoeff_add_add]
+  -- Expose successor indices so `Nat.cast_centralBinom_succ` applies.
   rw [show a + (b + 1) + 0 = a + b + 1 by omega, add_zero]
   simp only [Nat.cast_centralBinom_succ]
   push_cast
@@ -154,6 +159,7 @@ private theorem gapCoeff_inner (a b k : ℕ) :
         (2 * b + 2 * k + 3) * (a + b + 2) / (2 * a + 2 * b + 5) * gapCoeff (a + 1) (b + 1) k -
           (b + k + 1) * gapCoeff (a + 1) b k := by
   simp only [gapCoeff, legendreLinearizationCoeff_add_add]
+  -- Expose successor indices so `Nat.cast_centralBinom_succ` applies.
   rw [show a + (b + 1) + (k + 1) = a + b + k + 1 + 1 by omega,
     show a + b + (k + 1) = a + b + k + 1 by omega,
     show a + 1 + (b + 1) + k = a + b + k + 1 + 1 by omega,
@@ -189,9 +195,10 @@ private theorem mul_sum_eq_sum_upTerm_add_downTerm
   rw [mul_sum, ← sum_add_distrib]
   refine sum_congr rfl fun x _ => ?_
   have hb := hrec (p + 2 * x.2)
+  -- Match the sequence index in the summand before applying the scalar recurrence.
   rw [show p + 2 * x.2 + 1 = p + 1 + 2 * x.2 by ring] at hb
-  have e := mul_inv_cancel₀ (show (2 * p + 4 * x.2 + 3 : ℚ) ≠ 0 by
-    exact_mod_cast (show 2 * p + 4 * x.2 + 3 ≠ 0 by omega))
+  have hden : (2 * p + 4 * x.2 + 3 : ℚ) ≠ 0 := by positivity
+  have e := mul_inv_cancel₀ hden
   simp only [upTerm, downTerm]
   push_cast at hb ⊢
   linear_combination (-(2 * n + 3 : ℚ) * gapCoeff (p + 1 + x.2) x.2 x.1 *
@@ -212,21 +219,21 @@ private theorem mul_sum_antidiagonal_add_two (P : ℕ → ℚ) (p n : ℕ) :
     rw [mem_antidiagonal] at hx
     have hc := gapCoeff_inner (p + 1 + x.2) x.2 x.1
     simp only [upTerm, downTerm]
-    rw [← hx, show p + (x.2 + 1) = p + 1 + x.2 by ring,
-      show p + 1 + (x.2 + 1) = p + 1 + x.2 + 1 by ring, show p + 2 + x.2 = p + 1 + x.2 + 1 by ring,
-      show p + 2 * (x.2 + 1) = p + 2 * x.2 + 2 by ring,
-      show p + 2 + 2 * x.2 = p + 2 * x.2 + 2 by ring]
+    rw [← hx]
     push_cast at hc ⊢
-    linear_combination P (p + 2 * x.2 + 2) * hc
+    -- Normalize the gap indices and sequence degrees together before comparing coefficients.
+    have hmul := congrArg (fun c : ℚ => P (p + 2 * x.2 + 2) * c) hc
+    ring_nf at hmul ⊢
+    linear_combination hmul
   have e₁ : (n + 2 : ℚ) * (gapCoeff (p + (n + 1 + 1)) (n + 1 + 1) 0 *
       P (p + 2 * (n + 1 + 1))) =
       upTerm P n p (0, n + 1) := by
     have hc := gapCoeff_top (p + n + 2) (n + 1)
     simp only [upTerm]
-    rw [show p + (n + 1 + 1) = p + n + 2 by ring, show p + 1 + (n + 1) = p + n + 2 by ring,
-      show p + 2 * (n + 1 + 1) = p + 2 * (n + 1) + 2 by ring]
-    push_cast at hc ⊢
-    linear_combination P (p + 2 * (n + 1) + 2) * hc
+    have hmul := congrArg (fun c : ℚ => P (p + 2 * (n + 1) + 2) * c) hc
+    push_cast at hmul ⊢
+    ring_nf at hmul ⊢
+    linear_combination hmul
   have e₂ : (n + 2 : ℚ) * (gapCoeff (p + 0) 0 (n + 1 + 1) * P (p + 2 * 0)) =
       downTerm P n p (n + 1, 0) := by
     have hc := gapCoeff_bottom p (n + 1)
@@ -253,7 +260,8 @@ private theorem linearization_step
       gapCoeff (p + 2 + x.2) x.2 x.1 * P (p + 2 + 2 * x.2)) :
     P (p + (n + 2)) * P (n + 2) = ∑ x ∈ antidiagonal (n + 2),
       gapCoeff (p + x.2) x.2 x.1 * P (p + 2 * x.2) := by
-  apply mul_left_cancel₀ (show (n + 2 : ℚ) ≠ 0 by exact_mod_cast (show n + 2 ≠ 0 by omega))
+  have hden : (n + 2 : ℚ) ≠ 0 := by positivity
+  apply mul_left_cancel₀ hden
   linear_combination P (p + (n + 2)) * hrec n + (2 * n + 3) * y * h₁ - (n + 1) * h₀ +
     mul_sum_eq_sum_upTerm_add_downTerm hrec p n - mul_sum_antidiagonal_add_two P p n
 
@@ -267,7 +275,7 @@ private theorem mul_eq_sum_antidiagonal (hP₀ : P 0 = 1) (hP₁ : P 1 = y)
   induction n using Nat.twoStepInduction generalizing p with
   | zero => simp [hP₀, gapCoeff]
   | one =>
-    have hden : (2 * p + 3 : ℚ) ≠ 0 := by exact_mod_cast (show 2 * p + 3 ≠ 0 by omega)
+    have hden : (2 * p + 3 : ℚ) ≠ 0 := by positivity
     have ht := gapCoeff_top (p + 1) 0
     have hb := gapCoeff_bottom p 0
     simp only [gapCoeff, add_zero, zero_add, legendreLinearizationCoeff_zero_zero] at ht hb
@@ -279,6 +287,7 @@ private theorem mul_eq_sum_antidiagonal (hP₀ : P 0 = 1) (hP₁ : P 1 = y)
     linear_combination -P (p + 2) * ht - P p * hb - (2 * p + 3 : ℚ)⁻¹ * hrec p -
       y * P (p + 1) * e
   | more n ih₀ ih₁ =>
+    -- The induction hypotheses use the smaller degree, with the offset increased by one or two.
     refine linearization_step hrec p n ?_ ?_
     · rw [show p + (n + 2) = p + 1 + (n + 1) by ring]
       exact ih₁ (p + 1)
@@ -304,6 +313,7 @@ private theorem shiftedLegendre_eval_mul_eval_rat (m n : ℕ) (u : ℚ) :
     min_eq_right (by omega), Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   refine sum_congr rfl fun r hr => ?_
   have hr : r ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hr)
+  -- Membership in the range makes the truncated subtractions exact.
   rw [gapCoeff, show p + (n - r) + r = p + n by omega, Nat.sub_add_cancel hr,
     show p + 2 * (n - r) = p + n + n - 2 * r by omega]
 
@@ -316,6 +326,20 @@ theorem shiftedLegendre_map_mul_map_eq_sum (m n : ℕ) :
   refine Polynomial.funext fun u => ?_
   simpa only [eval_mul, eval_finsetSum, eval_C] using shiftedLegendre_eval_mul_eval_rat m n u
 
+/-- The Ferrers–Adams linearization formula for shifted Legendre polynomials evaluated at any
+point of a `ℚ`-algebra, not necessarily commutative. -/
+theorem shiftedLegendre_eval_mul_eval {A : Type*} [Ring A] [Algebra ℚ A] (m n : ℕ) (u : A) :
+    ((shiftedLegendre m).map (Int.castRingHom A)).eval u *
+        ((shiftedLegendre n).map (Int.castRingHom A)).eval u =
+      ∑ r ∈ range (min m n + 1), algebraMap ℚ A (legendreLinearizationCoeff m n r) *
+        ((shiftedLegendre (m + n - 2 * r)).map (Int.castRingHom A)).eval u := by
+  have hmap (q : ℤ[X]) : aeval u (q.map (Int.castRingHom ℚ)) =
+      (q.map (Int.castRingHom A)).eval u := by
+    rw [← aeval_eq_aeval_map (φ := Int.castRingHom ℚ) (RingHom.ext_int _ _),
+      ← eval_map_algebraMap, algebraMap_int_eq]
+  have h := congrArg (aeval u) (shiftedLegendre_map_mul_map_eq_sum m n)
+  simpa only [map_mul, map_sum, aeval_C, hmap] using h
+
 /-- **The Ferrers–Adams linearization formula** (Andrews–Askey–Roy, Corollary 6.8.3, (6.8.9)):
 over a division ring of characteristic zero, the product of the Legendre polynomials
 `Pₖ(z) = P*ₖ((1 - z)/2)` is `Pₘ(z) Pₙ(z) = ∑_{r ≤ min(m, n)} cᵣ P_{m+n-2r}(z)`, with
@@ -326,11 +350,6 @@ theorem legP_mul_legP {K : Type*} [DivisionRing K] [CharZero K] (m n : ℕ) (z :
         ((shiftedLegendre n).map (Int.castRingHom K)).eval ((1 - z) / 2) =
       ∑ r ∈ range (min m n + 1), (legendreLinearizationCoeff m n r : K) *
         ((shiftedLegendre (m + n - 2 * r)).map (Int.castRingHom K)).eval ((1 - z) / 2) := by
-  have hmap (q : ℤ[X]) : aeval ((1 - z) / 2) (q.map (Int.castRingHom ℚ)) =
-      (q.map (Int.castRingHom K)).eval ((1 - z) / 2) := by
-    rw [← aeval_eq_aeval_map (φ := Int.castRingHom ℚ) (RingHom.ext_int _ _),
-      ← eval_map_algebraMap, algebraMap_int_eq]
-  have h := congrArg (aeval ((1 - z) / 2)) (shiftedLegendre_map_mul_map_eq_sum m n)
-  simpa only [map_mul, map_sum, aeval_C, hmap, eq_ratCast] using h
+  simpa only [eq_ratCast] using shiftedLegendre_eval_mul_eval m n ((1 - z) / 2)
 
 end TauCeti

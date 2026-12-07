@@ -107,6 +107,12 @@ theorem shiftedLegendre_succ_succ (n : ℕ) :
   refine mul_left_cancel₀ hne ?_
   linear_combination hJ
 
+end Polynomial
+
+namespace TauCeti
+
+open Polynomial
+
 /-- Bonnet's recurrence for shifted Legendre polynomials evaluated in any ring, not necessarily
 commutative. -/
 theorem shiftedLegendre_eval₂_succ_succ {R : Type*} [Ring R] (n : ℕ) (u : R) :
@@ -118,11 +124,6 @@ theorem shiftedLegendre_eval₂_succ_succ {R : Type*} [Ring R] (n : ℕ) (u : R)
   simp only [map_mul, map_sub, map_add, map_natCast, map_ofNat, map_one] at h
   simpa using h
 
-end Polynomial
-
-namespace TauCeti
-
-open Polynomial
 
 /-- **The Christoffel–Darboux formula** for the shifted Legendre polynomials, evaluated in any
 commutative ring: with `P*ₖ` Mathlib's `shiftedLegendre k`,
