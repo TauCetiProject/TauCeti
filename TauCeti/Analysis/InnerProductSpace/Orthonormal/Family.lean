@@ -301,21 +301,12 @@ theorem exists_orthonormal_mem_span_eq :
         omega
     have hvperp (j : Fin k) : v j ∈ (𝕜 ∙ v₀)ᗮ :=
       (Submodule.mem_inf.1 (hvspan ▸ Submodule.subset_span ⟨j, rfl⟩ : v j ∈ (𝕜 ∙ v₀)ᗮ ⊓ U)).1
-    refine ⟨Fin.cons v₀ v, ?_, fun j ↦ ?_, ?_⟩
-    · classical
-      rw [orthonormal_iff_ite] at hvo ⊢
-      intro a b
-      refine Fin.cases (Fin.cases ?_ (fun b ↦ ?_) b) (fun a ↦ Fin.cases ?_ (fun b ↦ ?_) b) a
-      · simp [inner_self_eq_norm_sq_to_K, hv₀]
-      · simpa [(Fin.succ_ne_zero b).symm] using
-          Submodule.mem_orthogonal_singleton_iff_inner_right.1 (hvperp b)
-      · simpa [Fin.succ_ne_zero a] using
-          Submodule.mem_orthogonal_singleton_iff_inner_left.1 (hvperp a)
-      · simpa using hvo a b
+    refine ⟨Matrix.vecCons v₀ v, orthonormal_vecCons_iff.2 ⟨hv₀, fun j ↦
+      Submodule.mem_orthogonal_singleton_iff_inner_right.1 (hvperp j), hvo⟩, fun j ↦ ?_, ?_⟩
     · refine Fin.cases ?_ (fun j ↦ ?_) j
       · simpa using (Submodule.mem_inf.1 hv₀UX).2
       · simpa using hvX j
-    · rw [Fin.range_cons, Submodule.span_insert, hvspan]
+    · rw [Matrix.range_cons, Submodule.span_union, hvspan]
       exact Submodule.sup_orthogonal_inf_of_hasOrthogonalProjection hLU
 
 end TauCeti
