@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Countable.Small
 public import Mathlib.Data.Finset.Order
 public import Mathlib.Order.PFilter
 public import Mathlib.Order.UpperLower.Closure
@@ -57,6 +58,9 @@ finitely many conditions has a strengthening genuinely below all of them.
 * `TauCeti.Forcing.IsKnaster.exists_not_countable_subset`,
   `TauCeti.Forcing.IsCCC.countable_of_pairwise`: the Knaster property and the countable chain
   condition for indexed families of conditions.
+* `TauCeti.Forcing.IsCCC.forall_isAntichain_small`, `TauCeti.Forcing.forall_isAntichain_small`:
+  antichains are small in every universe under the countable chain condition, and in the universe
+  `w` when `P` is `w`-small.
 * `TauCeti.Forcing.isCCC_iff_of_isCoinitial_range` and its analogues: invariance under dense
   compatibility-reflecting monotone maps, and `OrderIso.isCCC_iff` and its analogues.
 
@@ -72,7 +76,7 @@ public section
 
 open Set
 
-universe u v
+universe u v w
 
 variable {P : Type u} {Q : Type v}
 
@@ -379,6 +383,17 @@ theorem IsCCC.countable_of_pairwise (h : IsCCC P) {ι : Type*} {s : Set ι} (g :
   refine countable_of_injective_of_countable_image hinj (h _ ?_)
   rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩ hne
   exact hs hi hj fun hij ↦ hne (congrArg g hij)
+
+/-- Under the countable chain condition, every antichain of conditions is small in every universe.
+-/
+theorem IsCCC.forall_isAntichain_small (h : IsCCC P) :
+    ∀ A : Set P, IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A → Small.{w} A :=
+  fun A hA ↦ have := (h A hA).to_subtype; Countable.toSmall A
+
+/-- When the type of conditions is `w`-small, so is every antichain of conditions. -/
+theorem forall_isAntichain_small [Small.{w} P] :
+    ∀ A : Set P, IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A → Small.{w} A :=
+  fun _ _ ↦ inferInstance
 
 /-! ### Transfer along dense maps
 
