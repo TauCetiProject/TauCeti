@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Group.Even
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
@@ -116,6 +117,8 @@ by a Gram matrix.
   determinants differing by a unit square, in any finite bases.
 * `LinearMap.BilinForm.Equivalent.isSquare_det_mul_det`: hence the product of their Gram
   determinants is a square.
+* `LinearMap.BilinForm.isSquare_det_toMatrix_iff`: whether a Gram determinant is a square does not
+  depend on the basis.
 * `LinearMap.BilinForm.IsSymm.exists_sq_mul_det_toMatrix_eq_of_dvd_sub`: Gram determinants under
   an approximate isometry agree up to a square and a factor in `1 + 2rR`.
 * `LinearMap.BilinForm.exists_span_range_eq_of_equivalent_toBilin'`: an isometry of Gram forms
@@ -639,6 +642,15 @@ theorem Equivalent.isSquare_det_mul_det {N ι κ : Type*} [AddCommGroup N] [Modu
     IsSquare ((B.toMatrix b).det * (C.toMatrix c).det) := by
   obtain ⟨u, hu⟩ := h.exists_det_eq_unit_sq_mul_det b c
   exact ⟨u * (C.toMatrix c).det, by rw [hu]; ring⟩
+
+/-- Whether the Gram determinant of a bilinear form is a square does not depend on the finite
+basis: a change of basis multiplies it by the square of a unit. -/
+theorem isSquare_det_toMatrix_iff {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
+    [DecidableEq κ] (b : Basis ι R M) (c : Basis κ R M) :
+    IsSquare (B.toMatrix b).det ↔ IsSquare (B.toMatrix c).det := by
+  obtain ⟨u, hu⟩ := (Equivalent.refl B).exists_det_eq_unit_sq_mul_det b c
+  rw [hu]
+  exact u.isUnit.isSquare_sq_mul_iff
 
 /-- **Gram determinants under approximate isometries.** Let `B` and `C` be symmetric, and let `b₀`
 be a finite basis of the domain of `C` whose Gram matrix times a matrix `H` is `a • 1`. Let `φ`
