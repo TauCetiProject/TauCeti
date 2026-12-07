@@ -24,9 +24,9 @@ The Adams operations form a monoid under composition, `ψ_1 = id` and `ψ_n ∘ 
 send the power sum `p_m` to `p_(nm)`, and they commute with changing the coefficients. Since
 `x_i ↦ x_iⁿ` respects the splitting of an alphabet into two, `ψ_n` is a morphism of bialgebras, and
 hence commutes with the antipode.
-Over `ℤ`, Frobenius modulo a prime `p` gives the congruence `ψ_p f ≡ f^p` modulo `p Λ`, and the
-involution `ω` commutes with `ψ_n` up to the sign `(-1)^((n - 1) k)` on the symmetric functions of
-degree `k`.
+Over `ℤ`, Frobenius modulo a prime `p` gives the congruence `ψ_p f ≡ f^p` modulo `p Λ`. Over any
+commutative ring, the involution `ω` commutes with `ψ_n` up to the sign `(-1)^((n - 1) k)` on the
+symmetric functions of degree `k`.
 
 ## Main definitions
 
@@ -73,18 +73,6 @@ section CommSemiring
 variable {R : Type*} [CommSemiring R]
 
 variable (n : ℕ) [NeZero n] {k : ℕ}
-
-/-- **Setting the last variable to zero commutes with `MvPolynomial.expand n`** for `n ≠ 0`, since
-`0 ^ n = 0`.
-
-Not a `simp` lemma, for the reason recorded at `TauCeti.aeval_snoc_zero_stableSymmetricProj`. -/
-theorem aeval_snoc_zero_expand {d : ℕ} (p : MvPolynomial (Fin (d + 1)) R) :
-    aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (expand n p) =
-      expand n (aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) p) := by
-  rw [aeval_expand, expand_aeval]
-  congr 2
-  funext i
-  refine Fin.lastCases ?_ (fun i => ?_) i <;> simp [NeZero.ne n]
 
 variable (R) in
 /-- The compatible family of the expansions `x_i ↦ x_iⁿ` of the members of a compatible family. -/

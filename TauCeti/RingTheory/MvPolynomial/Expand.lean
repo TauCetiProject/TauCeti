@@ -49,6 +49,8 @@ providing the coefficient congruence for Hazewinkel's functional equation.
   is the `p`-th power of the inverse Frobenius twist of `g`.
 * `MvPolynomial.natCast_dvd_expand_sub_pow`: over `ℤ`, `expand p f ≡ f ^ p` modulo a prime
   `p`, the integrality input for Hazewinkel's functional equation.
+* `TauCeti.aeval_snoc_zero_expand`: for `n ≠ 0`, setting the last variable to zero commutes with
+  `expand n`.
 * `TauCeti.MvPolynomial.basisExpand`: the monomials with exponents below `n` are a basis of
   `R[X_i]` over itself along `expand n`, for `0 < n`.
 * `MvPolynomial.coeff_basisExpand_repr`: the coordinate of `f` at `β` in that basis has
@@ -88,6 +90,21 @@ theorem MvPolynomial.natCast_dvd_expand_sub_pow {σ : Type*} (p : ℕ) [Fact p.P
     sub_self]
 
 namespace TauCeti
+
+open _root_.MvPolynomial in
+/-- **Setting the last variable to zero commutes with `MvPolynomial.expand n`** for `n ≠ 0`, since
+`0 ^ n = 0`.
+
+Not a `simp` lemma: `simp` rewrites `aeval` to `bind₁` by `MvPolynomial.aeval_eq_bind₁`, so this
+left-hand side is not in `simp`-normal form. -/
+theorem aeval_snoc_zero_expand {R : Type*} [CommSemiring R] (n : ℕ) [NeZero n] {d : ℕ}
+    (p : MvPolynomial (Fin (d + 1)) R) :
+    aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (expand n p) =
+      expand n (aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) p) := by
+  rw [aeval_expand, expand_aeval]
+  congr 2
+  funext i
+  refine Fin.lastCases ?_ (fun i => ?_) i <;> simp [NeZero.ne n]
 
 /-- Every monomial lies in the span, over the image of `MvPolynomial.expand n`, of the monomials
 with all exponents below `n`: write each exponent as `n * γ + β` with `β < n`, so that

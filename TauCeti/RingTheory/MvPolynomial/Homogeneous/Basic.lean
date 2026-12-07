@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Antidiag.Finsupp
 public import Mathlib.Algebra.Polynomial.Degree.Operations
 public import Mathlib.Algebra.MvPolynomial.Division
+public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
@@ -90,7 +91,9 @@ injection omits a single variable `i`, every homogeneous polynomial of degree `d
 `rename f (p.killCompl hf) + X i * q`
 (`MvPolynomial.IsHomogeneous.exists_eq_rename_killCompl_add_X_mul`), specializing to `Fin.succ`
 (`exists_eq_rename_succ_add_X_zero_mul`) and `Fin.castSucc`
-(`exists_eq_rename_castSucc_add_mul_X_last`).
+(`exists_eq_rename_castSucc_add_mul_X_last`). The substitution `x_i ↦ x_iⁿ` of
+`MvPolynomial.expand n` multiplies the degree of a homogeneous polynomial by `n`
+(`MvPolynomial.IsHomogeneous.expand`).
 Finally, `MvPolynomial.eval_eq_sum_homogeneousComponent_of_eval_smul` averages over the `n`-th
 roots of unity: if scaling the point by every `n`-th root of unity `ζ ^ j` scales the value by
 `(ζ ^ j) ^ a`, only the homogeneous components of degree congruent to `a` modulo `n` contribute.
@@ -549,6 +552,13 @@ theorem IsHomogeneous.killCompl {τ : Type*} {f : σ → τ} (hf : Function.Inje
   have hdeg : (s.mapDomain f).degree = d := by
     rw [Finsupp.degree_eq_weight_one]; exact hp (by rwa [coeff_killCompl] at hs)
   rwa [Finsupp.degree_mapDomain, Finsupp.degree_eq_weight_one] at hdeg
+
+/-- The substitution `x_i ↦ x_iⁿ` of `MvPolynomial.expand n` sends a polynomial homogeneous of
+degree `k` to one homogeneous of degree `n * k`. -/
+theorem IsHomogeneous.expand {k : ℕ} {p : MvPolynomial σ R} (hp : p.IsHomogeneous k) (n : ℕ) :
+    (expand n p).IsHomogeneous (n * k) := by
+  rw [coe_expand]
+  exact hp.eval₂ C _ (fun _ => isHomogeneous_C _ _) fun i => isHomogeneous_X_pow i n
 
 /-- For a homogeneous polynomial `p` of degree `d + e` and an exponent `μ` of degree `e`,
 `p.divMonomial μ` discards terms not divisible by `monomial μ 1` and divides the remaining terms

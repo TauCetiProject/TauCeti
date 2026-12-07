@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The symmetric homogeneous polynomials of a fixed degree
@@ -38,9 +39,9 @@ any commutative semiring, and the Schur polynomials over a commutative ring.
 * `MvPolynomial.IsHomogeneous.multiset_prod`, `MvPolynomial.IsHomogeneous.multiset_esymm`: the
   product and the `n`th elementary symmetric function of a multiset of polynomials homogeneous of
   degree `k` are homogeneous of degrees `card * k` and `n * k`.
-* `MvPolynomial.IsHomogeneous.expand`, `TauCeti.expand_mem_symmetricHomogeneousSubmodule`: the
-  substitution `x_i ↦ x_iⁿ` of `MvPolynomial.expand n` multiplies the degree of a homogeneous
-  polynomial by `n`, and keeps symmetric polynomials symmetric.
+* `TauCeti.expand_mem_symmetricHomogeneousSubmodule`: the substitution `x_i ↦ x_iⁿ` of
+  `MvPolynomial.expand n` sends a symmetric polynomial of degree `k` to a symmetric polynomial of
+  degree `n * k`.
 -/
 
 public section
@@ -126,13 +127,6 @@ theorem IsHomogeneous.multiset_esymm {k : ℕ} (u : Multiset (MvPolynomial σ R)
   obtain ⟨hvu, hcard⟩ := Multiset.mem_powersetCard.mp hv
   rw [mem_homogeneousSubmodule, ← hcard]
   exact IsHomogeneous.multiset_prod v fun x hx => hu x (Multiset.mem_of_le hvu hx)
-
-/-- The substitution `x_i ↦ x_iⁿ` of `MvPolynomial.expand n` sends a polynomial homogeneous of
-degree `k` to one homogeneous of degree `n * k`. -/
-theorem IsHomogeneous.expand {k : ℕ} {p : MvPolynomial σ R} (hp : p.IsHomogeneous k) (n : ℕ) :
-    (expand n p).IsHomogeneous (n * k) := by
-  rw [coe_expand]
-  exact hp.eval₂ C _ (fun _ => isHomogeneous_C _ _) fun i => isHomogeneous_X_pow i n
 
 end MvPolynomial
 
