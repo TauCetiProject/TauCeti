@@ -39,8 +39,8 @@ conditioning label has conditional entropy at most `log N`.
   `H(a) ≤ log (card s)`.
 * `TauCeti.countablePartitionEntropy_le_ofReal_log_card_of_ae`: the same bound when `a x ∈ s`
   holds only for almost every `x`.
-* `TauCeti.conditionalPartitionEntropy_le_ofReal_log_card`: under a probability (or zero)
-  measure, if a measurable label `a` takes at most `N` values on every fibre of a measurable
+* `TauCeti.conditionalPartitionEntropy_le_ofReal_log_card`: for a measure of total mass at most
+  one, if a measurable label `a` takes at most `N` values on every fibre of a measurable
   label `b`, then `H(a | b) ≤ log N`; the alphabet of `a` may be infinite.
 * `TauCeti.countablePartitionEntropy_uniformOn_of_injOn`: a label injective on a finite set `s` has
   entropy `log (card s)` under the uniform law `uniformOn s`.
@@ -132,11 +132,11 @@ theorem countablePartitionEntropy_le_ofReal_log_card_of_ae {ι : Type*}
     by_cases hx : a x ∈ s <;> simp [a', hx, hx₀]
 
 open Set ProbabilityTheory in
-/-- **Conditional support bound.** Under a probability measure (or the zero measure), if a
+/-- **Conditional support bound.** For a measure of total mass at most one, if a
 measurable label has at most `N` values on each fibre of a measurable label, its
 conditional entropy given that label is at most `log N`. -/
 theorem conditionalPartitionEntropy_le_ofReal_log_card {A B : Type*}
-    [IsZeroOrProbabilityMeasure μ] [MeasurableSpace A] [MeasurableSingletonClass A]
+    (hμ : μ Set.univ ≤ 1) [MeasurableSpace A] [MeasurableSingletonClass A]
     [MeasurableSpace B] [MeasurableSingletonClass B]
     {a : X → A} {b : X → B} (ha : Measurable a) (hb : Measurable b) (N : ℕ)
     (hs : ∀ j, ∃ s : Finset A, s.card ≤ N ∧ ∀ x, b x = j → a x ∈ s) :
@@ -158,12 +158,10 @@ theorem conditionalPartitionEntropy_le_ofReal_log_card {A B : Type*}
         (by exact_mod_cast Finset.card_pos.mpr ⟨a x, hmem x hx⟩) (by exact_mod_cast hcard))
     _ ≤ _ := by
       rw [ENNReal.tsum_mul_right]
-      have hsum : ∑' j, μ (b ⁻¹' {j}) ≤ μ Set.univ :=
-        (tsum_meas_le_meas_iUnion_of_disjoint μ (fun j ↦ hb (measurableSet_singleton j))
-          fun i j hij ↦ (Set.disjoint_singleton.2 hij).preimage b).trans
-          (measure_mono (Set.subset_univ _))
-      refine (mul_le_mul_left hsum _).trans ?_
-      obtain rfl | _ := eq_zero_or_isProbabilityMeasure (μ := μ) <;> simp
+      refine (mul_le_mul_left (tsum_measure_le_measure_univ
+        (fun j ↦ (hb (measurableSet_singleton j)).nullMeasurableSet)
+        fun i j hij ↦ ((Set.disjoint_singleton.2 hij).preimage b).aedisjoint) _).trans ?_
+      exact mul_le_of_le_one_left (zero_le) hμ
 
 /-- **Entropy of a uniform law.** A label that is injective on a finite set `s` has entropy
 `log (card s)` under the uniform law `uniformOn s`. -/
