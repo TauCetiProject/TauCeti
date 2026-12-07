@@ -363,6 +363,18 @@ theorem Hom.wittVectorSheafMap_hom_app (f : X ⟶ Y) (U : Y.Opens) :
     (f.wittVectorSheafMap p).hom.app (op U) = (CommRingCat.wittVector p).map (f.app U) :=
   (rfl)
 
+/-- The map `WO_Y → f_* WO_X` induced by a morphism of schemes `f : X ⟶ Y` commutes with the
+Witt vector Frobenius. -/
+@[reassoc]
+theorem Hom.wittVectorSheafFrobenius_comp_wittVectorSheafMap (f : X ⟶ Y) :
+    Y.wittVectorSheafFrobenius p ≫ f.wittVectorSheafMap p =
+      f.wittVectorSheafMap p ≫
+        (TopCat.Sheaf.pushforward _ f.base).map (X.wittVectorSheafFrobenius p) := by
+  ext U : 3
+  -- Over `U`, both sides are by definition the two sides of the naturality square of the Witt
+  -- vector Frobenius at `f^♯ : Γ(Y, U) → Γ(X, f⁻¹ U)`.
+  exact ((CommRingCat.wittVectorFrobenius p).naturality (f.app U.unop)).symm
+
 /-- A morphism of schemes `f : X ⟶ Y` induces the map of sheaves of rings `WₙO_Y → f_* WₙO_X`,
 which is `Wₙ(f^♯) : Wₙ(Γ(Y, U)) → Wₙ(Γ(X, f⁻¹ U))` on sections over `U`. -/
 noncomputable def Hom.truncatedWittVectorSheafMap (n : ℕ) (f : X ⟶ Y) :
