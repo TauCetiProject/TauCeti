@@ -116,7 +116,8 @@ variable [TopologicalSpace G] [CompactSpace G] [MeasurableSpace G] [OpensMeasura
 manifold of positive dimension with a measure `μ` that has smooth nonvanishing densities in the
 charts, and let a compact manifold `G` act on `M` by diffeomorphisms `ρ g` preserving `μ`, with
 smooth inverse action `(g, x) ↦ (ρ g)⁻¹ x`. For every finite measure `ν` on `G` and every operator
-`P` of order `-∞`, the Haar average `u ↦ ∫ ((ρ g)_* P) u dν(g)` is an operator of order `-∞`. -/
+`P` of order `-∞`, the Haar average `u ↦ ∫ ((ρ g)_* P) u dν(g)`, whose integrand is integrable, is
+an operator of order `-∞`. -/
 theorem exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_pushforwardOperator
     [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [NeZero n]
     [IsFiniteMeasureOnCompacts μ] [ChartedSpace H G] [IsManifold I ∞ G] [T2Space G]
@@ -130,7 +131,8 @@ theorem exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_pushfo
       fun p : G × M ↦ (ρ p.1).symm p.2)
     (hP : P ∈ smoothingPseudodifferentialOperators) :
     ∃ Q ∈ smoothingPseudodifferentialOperators, ∀ u x,
-      Q u x = ∫ g, (ρ g).pushforwardOperator P u x ∂ν := by
+      Integrable (fun g ↦ (ρ g).pushforwardOperator P u x) ν ∧
+        Q u x = ∫ g, (ρ g).pushforwardOperator P u x ∂ν := by
   have : SecondCountableTopology M :=
     ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
   obtain ⟨K, hK, hPK⟩ :=
@@ -140,7 +142,8 @@ theorem exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_pushfo
     .of_compactSpace _
   refine ⟨smoothKernelOperator μ hKν hKνc,
     smoothKernelOperator_mem_smoothingPseudodifferentialOperators
-      (fun e he ↦ (hμ e he).imp fun _ h ↦ ⟨h.1, h.2.2⟩) hKν hKνc, fun u x ↦ ?_⟩
+      (fun e he ↦ (hμ e he).imp fun _ h ↦ ⟨h.1, h.2.2⟩) hKν hKνc, fun u x ↦
+        ⟨integrable_pushforwardOperator_apply ν hμρ hK.continuous hρ.continuous hPK u x, ?_⟩⟩
   rw [smoothKernelOperator_apply, integral_pushforwardOperator_apply_eq_integral ν hμρ
     hK.continuous hρ.continuous hPK]
 
@@ -160,25 +163,6 @@ private theorem pushforwardOperator_mulLeft_comp_comp_mulLeft_apply
       f (Φ.symm x) * P (g * compRightComplexAlgEquiv Φ u) (Φ.symm x) := by
   rw [pushforwardOperator_apply_apply]
   simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
-
-/-- Near `g₀`, the maps `(ρ g)⁻¹ ∘ ρ g₀` send no point outside an open set `Ω` into a closed set
-`C ⊆ Ω`, since at `g₀` they are the identity and `M` is compact. -/
-private theorem eventually_forall_mem_of_symm_apply_mem [TopologicalSpace G] [CompactSpace M]
-    (hρ : Continuous fun p : G × M ↦ (ρ p.1).symm p.2) (g₀ : G) {C Ω : Set M} (hC : IsClosed C)
-    (hΩ : IsOpen Ω) (hCΩ : C ⊆ Ω) :
-    ∀ᶠ g in 𝓝 g₀, ∀ y, (ρ g).symm (ρ g₀ y) ∈ C → y ∈ Ω := by
-  have hHc : Continuous fun q : G × M ↦ (ρ q.1).symm (ρ g₀ q.2) :=
-    hρ.comp (continuous_fst.prodMk ((ρ g₀).continuous.comp continuous_snd))
-  set S := (fun q : G × M ↦ (ρ q.1).symm (ρ g₀ q.2)) ⁻¹' C ∩ Prod.snd ⁻¹' Ωᶜ
-  have hS : IsClosed S := (hC.preimage hHc).inter (hΩ.isClosed_compl.preimage continuous_snd)
-  have hg₀ : g₀ ∉ Prod.fst '' S := by
-    rintro ⟨⟨g, y⟩, ⟨hy, hyΩ⟩, hg⟩
-    have hy' : (ρ g₀).symm (ρ g₀ y) ∈ C := hg ▸ hy
-    rw [Diffeomorph.symm_apply_apply] at hy'
-    exact hyΩ (hCΩ hy')
-  filter_upwards [(isClosedMap_fst_of_compactSpace _ hS).isOpen_compl.mem_nhds hg₀] with g hg y hy
-  by_contra h
-  exact hg ⟨(g, y), ⟨hy, h⟩, rfl⟩
 
 /-- The transition maps `y ↦ e((ρ g)⁻¹ (ρ g₀ (e⁻¹ y)))`, with `g` read in the chart of `G` at
 `g₀`, are smooth jointly in `y` and the chart coordinate of `g` on the open set where they are
@@ -247,14 +231,12 @@ private theorem exists_homeomorph_family_transition [TopologicalSpace G]
     rwa [Homeomorph.apply_symm_apply, ← dist_eq_norm, dist_comm] at this
   -- The transition maps are defined on `L` for `g` near `g₀`, by compactness of `L`.
   have hev : ∀ᶠ g in 𝓝 g₀, ∀ y ∈ L, (ρ g).symm (ρ g₀ (e.symm y)) ∈ e.source := by
-    refine hL.eventually_forall_of_forall_eventually fun y hy ↦ ?_
-    have hcont : ContinuousAt (fun q : G × CoordinateSpace n ↦ (ρ q.1).symm (ρ g₀ (e.symm q.2)))
-        (g₀, y) :=
-      hρ.continuous.continuousAt.comp (continuousAt_fst.prodMk ((ρ g₀).continuous.continuousAt.comp
-        ((e.continuousAt_symm (hLt hy)).comp continuousAt_snd)))
-    refine hcont.eventually_mem (e.open_source.mem_nhds ?_)
-    simp only [Diffeomorph.symm_apply_apply]
-    exact e.map_target (hLt hy)
+    refine hL.eventually_forall_mem_of_continuousWithinAt
+      (F := fun g y ↦ (ρ g).symm (ρ g₀ (e.symm y))) (subset_univ _) e.open_source
+      (fun y hy ↦ (hρ.continuous.continuousAt.comp (continuousAt_fst.prodMk
+        ((ρ g₀).continuous.continuousAt.comp ((e.continuousAt_symm (hLt hy)).comp
+          continuousAt_snd)))).continuousWithinAt) fun y hy ↦ ?_
+    simpa using e.map_target (hLt hy)
   filter_upwards [extChartAt_source_mem_nhds (I := I) g₀,
     (continuousAt_extChartAt g₀).preimage_mem_nhds hW, hev] with g hgc hgW hg
   refine ⟨hgc, fun y hy ↦ ⟨hg y hy, ?_⟩⟩
@@ -478,9 +460,17 @@ private theorem exists_transition_data
     refine ⟨e.map_target (r.tsupport_subset hy), ?_⟩
     rw [mem_preimage, e.right_inv (r.tsupport_subset hy)]
     exact hLint (.inl hy)
-  have hev₂ := eventually_forall_mem_of_symm_apply_mem hρ.continuous g₀
-    (e.isCompact_symm_image_tsupport r).isClosed
-    (e.continuousOn.isOpen_inter_preimage e.open_source isOpen_interior) hCΩ
+  -- Near `g₀`, `(ρ g)⁻¹ ∘ ρ g₀` maps the compact set `M \ e⁻¹(interior L)` off `e⁻¹(supp r)`.
+  have hev₂ : ∀ᶠ g in 𝓝 g₀, ∀ y, (ρ g).symm (ρ g₀ y) ∈ e.symm '' tsupport r →
+      y ∈ e.source ∩ e ⁻¹' interior L := by
+    refine ((e.continuousOn.isOpen_inter_preimage e.open_source
+      isOpen_interior).isClosed_compl.isCompact.eventually_forall_mem_of_continuousWithinAt
+      (F := fun g y ↦ (ρ g).symm (ρ g₀ y)) (subset_univ _)
+      (e.isCompact_symm_image_tsupport r).isClosed.isOpen_compl
+      (fun y _ ↦ (hρ.continuous.comp (continuous_fst.prodMk
+        ((ρ g₀).continuous.comp continuous_snd))).continuousWithinAt)
+      fun y hy ↦ ?_).mono fun g hg y hy ↦ by_contra fun h ↦ hg y h hy
+    simpa using fun h ↦ hy (hCΩ h)
   refine ⟨L, hL, hLt, δ,
     ((cthickening_subset_of_subset δ subset_union_left).trans hδL).trans interior_subset,
     ((cthickening_subset_of_subset δ subset_union_right).trans hδL).trans interior_subset,
@@ -648,10 +638,6 @@ theorem exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushfo
   obtain ⟨QR, hQR, hQReq⟩ :=
     exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_pushforwardOperator ν hμ hμρ
       hρ hR
-  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
-  obtain ⟨K, hK, hRK⟩ :=
-    exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferentialOperators hμ hR
-  have hRi := integrable_pushforwardOperator_apply ν hμρ hK.continuous hρ.continuous hRK
   refine ⟨∑ x ∈ s, QT x + QR, add_mem (Submodule.sum_mem _ fun x _ ↦ hQT x)
     (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m hQR),
     fun u y ↦ ?_⟩
@@ -664,9 +650,9 @@ theorem exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushfo
         ((chartAt _ x).complexCutoffPullback (he x) (r x) 1) ∘ₗ P ∘ₗ
           LinearMap.mulLeft ℂ ((chartAt _ x).complexCutoffPullback (he x) (χ x) 1)) u y := by
     simp [map_sub, map_sum]
-  refine ⟨(hi.add (hRi u y)).congr (.of_forall fun g ↦ (hsplit g).symm), ?_⟩
-  rw [integral_congr_ae (.of_forall hsplit), integral_add hi (hRi u y),
-    integral_finsetSum s fun x _ ↦ (hQTeq x u y).1, ← hQReq u y]
+  refine ⟨(hi.add (hQReq u y).1).congr (.of_forall fun g ↦ (hsplit g).symm), ?_⟩
+  rw [integral_congr_ae (.of_forall hsplit), integral_add hi (hQReq u y).1,
+    integral_finsetSum s fun x _ ↦ (hQTeq x u y).1, ← (hQReq u y).2]
   simp [Finset.sum_apply, fun x ↦ (hQTeq x u y).2]
 
 end Classical
