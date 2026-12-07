@@ -343,12 +343,8 @@ private theorem mkQ_mfderiv_grayPartialDiffeomorph_interpolation
       (ξ := fun t y ↦ interpolation ξ₁ hc (Real.smoothTransition t) y)
       (fun t y ↦ hα t _ y.property) t)
     (fun u ↦ by
-      rw [SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal,
-        SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal,
-        SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal,
-        SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal,
-        SmoothForm.coe_mpullback_subtype_val_apply, SmoothForm.coe_mpullback_subtype_val_apply,
-        SmoothForm.coe_mpullback_subtype_val_apply, SmoothForm.coe_mpullback_subtype_val_apply]
+      simp only [SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal,
+        SmoothForm.coe_mpullback_subtype_val_apply]
       exact hαx u) 0 1 v
   -- At time `0` the interpolation at `x` is `ξ₀ x`.
   rwa [Real.smoothTransition.zero, interpolation_of_eq hc hx] at h
