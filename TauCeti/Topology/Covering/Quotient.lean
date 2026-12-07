@@ -440,10 +440,9 @@ theorem apply_eq_apply_iff_sub_mem [AddGroup E] {L : AddSubgroup E}
     (hq : IsAddQuotientCoveringMap q L) {z w : E} : q z = q w ↔ w - z ∈ L := by
   simpa only [sub_eq_add_neg] using hq.apply_eq_iff_mem_orbit.trans QuotientAddGroup.rightRel_apply
 
-/-- A lift `ℓ : E → X` of a quotient covering map `q` for the translations of `L` through a
-covering map identifies two points exactly when it identifies every pair of points differing by
-the same vector: the translate of `ℓ` by an element of `L` is another lift, so it is `ℓ` as soon as
-it agrees with `ℓ` once (`IsCoveringMap.eq_of_comp_eq`). -/
+/-- Let `q` be a quotient covering map for the translations of `L`, with `E` preconnected, and let
+`ℓ : E → X` be a continuous lift of `q` through a covering map `p`. If `ℓ z = ℓ w`, then `ℓ` is
+invariant under translation by `w - z`. -/
 theorem apply_add_sub_eq_of_apply_eq [AddCommGroup E] [PreconnectedSpace E] {L : AddSubgroup E}
     (hq : IsAddQuotientCoveringMap q L) (hp : IsCoveringMap p) {ℓ : E → X} (hℓc : Continuous ℓ)
     (hℓ : p ∘ ℓ = q) {z w : E} (hzw : ℓ z = ℓ w) (u : E) : ℓ (u + (w - z)) = ℓ u := by
@@ -452,6 +451,7 @@ theorem apply_add_sub_eq_of_apply_eq [AddCommGroup E] [PreconnectedSpace E] {L :
   have hadd : Continuous fun u ↦ u + (w - z) := by
     simpa only [AddSubgroup.vadd_def, vadd_eq_add, add_comm] using
       hq.continuous_const_vadd (⟨w - z, hL⟩ : L)
+  -- The translate of `ℓ` by `w - z ∈ L` is another lift of `q` agreeing with `ℓ` at `z`.
   refine congrFun (hp.eq_of_comp_eq (g₁ := fun u ↦ ℓ (u + (w - z))) (hℓc.comp hadd) hℓc ?_ z
     (by simpa using hzw.symm)) u
   ext u

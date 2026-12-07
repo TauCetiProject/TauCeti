@@ -121,7 +121,11 @@ theorem exists_homeomorph_apply_mk_eq (hq : IsAddQuotientCoveringMap q L) (hp : 
       fun z w ↦ by
         rw [QuotientAddGroup.leftRel_apply, ← sub_eq_neg_add]; exact (hΛ z w).symm).trans
       (hℓcov.isQuotientMap hℓs).homeomorph
-  exact ⟨Λ, hΛL, e, fun z ↦ congrFun hℓ z, hℓv⟩
+  -- Both wrappers act on representatives, so `e` sends the class of `z` to `ℓ z` by definition.
+  have he (z : E) : e z = ℓ z := rfl
+  refine ⟨Λ, hΛL, e, fun z ↦ ?_, by rw [he, hℓv]⟩
+  rw [he]
+  exact congrFun hℓ z
 
 variable [IsTopologicalAddGroup E]
 
@@ -140,8 +144,9 @@ theorem exists_homeomorph_comp_eq_quotientMapOfLE [DiscreteTopology L] {p : X �
   obtain ⟨Λ, hΛ, e, hpe, hev⟩ := hp.exists_homeomorph_apply_mk_eq
     (L.isAddQuotientCoveringMap_of_comm (isDiscrete_iff_discreteTopology.2 ‹_›)) hx₀
   have hpe' : p ∘ e = AddSubgroup.quotientMapOfLE hΛ := by
-    ext ⟨z⟩
-    exact hpe z
+    ext z
+    induction z using QuotientAddGroup.induction_on
+    simpa only [Function.comp_apply, AddSubgroup.quotientMapOfLE_apply_mk] using hpe _
   refine ⟨Λ, hΛ, e, hpe', hev, fun y ↦ ?_⟩
   rw [← AddSubgroup.card_fiber_quotientMapOfLE hΛ y, ← hpe']
   exact Nat.card_congr (e.toEquiv.subtypeEquiv fun _ ↦ by simp).symm
