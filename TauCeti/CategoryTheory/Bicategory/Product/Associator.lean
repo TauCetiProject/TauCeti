@@ -46,6 +46,18 @@ def inverseAssociator : StrictPseudofunctor (B × (C × D)) ((B × C) × D) :=
   StrictPseudofunctor.mk'
     { toPrelaxFunctor := PrelaxFunctor.mkOfHomFunctors (Equiv.prodAssoc B C D).symm
         (fun a b => CategoryTheory.prod.inverseAssociator
-          (a.1 ⟶ b.1) (a.2.1 ⟶ b.2.1) (a.2.2 ⟶ b.2.2)) }
+          (a.1 ⟶ b.1) (a.2.1 ⟶ b.2.1) (a.2.2 ⟶ b.2.2))
+      map₂_left_unitor := by
+        intro a b f
+        dsimp [PrelaxFunctor.mkOfHomFunctors, CategoryTheory.prod.inverseAssociator]
+        simp
+      map₂_right_unitor := by
+        intro a b f
+        dsimp [PrelaxFunctor.mkOfHomFunctors, CategoryTheory.prod.inverseAssociator]
+        simp
+      map₂_associator := by
+        intro a b c d f g h
+        dsimp [PrelaxFunctor.mkOfHomFunctors, CategoryTheory.prod.inverseAssociator]
+        simp }
 
 end CategoryTheory.Bicategory.Prod
