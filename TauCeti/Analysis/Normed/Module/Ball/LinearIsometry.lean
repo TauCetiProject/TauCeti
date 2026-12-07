@@ -106,4 +106,10 @@ theorem coe_unitClosedBallIsometryEquiv_apply (e : E ≃ₛₗᵢ[σ₁₂] F)
     LinearIsometry.coe_unitClosedBallMap_apply,
     coe_toLinearIsometry]
 
+/-- Restricting the inverse is the inverse of the restricted closed-ball isometry. -/
+@[simp]
+theorem unitClosedBallIsometryEquiv_symm (e : E ≃ₛₗᵢ[σ₁₂] F) :
+    e.unitClosedBallIsometryEquiv.symm = e.symm.unitClosedBallIsometryEquiv := by
+  rfl
+
 end LinearIsometryEquiv

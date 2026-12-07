@@ -137,40 +137,38 @@ def reparametrize (S : SphereSurgery hφ Y)
     (hQsurj : Function.Surjective Q)
     (hT : ∀ q, T (sphereBallBoundaryInclusion q) = sphereBallBoundaryInclusion (Q q))
     (hR : ∀ q, R (ballSphereBoundaryInclusion q) = ballSphereBoundaryInclusion (Q q)) :
-    SphereSurgery (hφ.comp T.injective) Y where
-  exteriorEmbedding := S.exteriorEmbedding ∘
-    Homeomorph.setCongr (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion T Q hQsurj hT φ)
-  isClosedEmbedding_exteriorEmbedding := S.isClosedEmbedding_exteriorEmbedding.comp
-    (Homeomorph.setCongr
-      (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion
-        T Q hQsurj hT φ)).isClosedEmbedding
-  ballSphereEmbedding := S.ballSphereEmbedding ∘ R
-  isClosedEmbedding_ballSphereEmbedding := S.isClosedEmbedding_ballSphereEmbedding.comp
-    R.isClosedEmbedding
-  exteriorEmbedding_sphereExteriorBoundaryInclusion q := by
-    have he : Homeomorph.setCongr
-        (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion T Q hQsurj hT φ)
-        (sphereExteriorBoundaryInclusion (hφ.comp T.injective) q) =
-          sphereExteriorBoundaryInclusion hφ (Q q) := by
-      rw [Homeomorph.setCongr_apply]
-      apply Subtype.ext
-      rw [coe_sphereExteriorBoundaryInclusion_apply,
-        coe_sphereExteriorBoundaryInclusion_apply, Function.comp_apply]
-      exact congrArg φ (hT q)
-    rw [Function.comp_apply, he, S.exteriorEmbedding_sphereExteriorBoundaryInclusion,
-      Function.comp_apply, hR]
-  range_union_range := by
-    simp [Set.range_comp, S.range_union_range]
-  range_inter_range_subset := by
-    rintro y ⟨⟨x, hx⟩, ⟨p, hp⟩⟩
-    obtain ⟨q, hq⟩ := S.range_inter_range_subset
-      ⟨⟨Homeomorph.setCongr
-        (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion
-          T Q hQsurj hT φ) x, hx⟩, ⟨R p, hp⟩⟩
-    obtain ⟨q0, hq0⟩ := hQsurj q
-    refine ⟨q0, ?_⟩
-    rw [Function.comp_apply, Function.comp_apply, hR, hq0]
-    exact hq
+    SphereSurgery (hφ.comp T.injective) Y := by
+  let exteriorHomeomorph := Homeomorph.setCongr
+    (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion T Q hQsurj hT φ)
+  exact
+    { exteriorEmbedding := S.exteriorEmbedding ∘ exteriorHomeomorph
+      isClosedEmbedding_exteriorEmbedding := S.isClosedEmbedding_exteriorEmbedding.comp
+        exteriorHomeomorph.isClosedEmbedding
+      ballSphereEmbedding := S.ballSphereEmbedding ∘ R
+      isClosedEmbedding_ballSphereEmbedding := S.isClosedEmbedding_ballSphereEmbedding.comp
+        R.isClosedEmbedding
+      exteriorEmbedding_sphereExteriorBoundaryInclusion q := by
+        have he : exteriorHomeomorph
+            (sphereExteriorBoundaryInclusion (hφ.comp T.injective) q) =
+              sphereExteriorBoundaryInclusion hφ (Q q) := by
+          dsimp only [exteriorHomeomorph]
+          rw [Homeomorph.setCongr_apply]
+          apply Subtype.ext
+          rw [coe_sphereExteriorBoundaryInclusion_apply,
+            coe_sphereExteriorBoundaryInclusion_apply, Function.comp_apply]
+          exact congrArg φ (hT q)
+        rw [Function.comp_apply, he, S.exteriorEmbedding_sphereExteriorBoundaryInclusion,
+          Function.comp_apply, hR]
+      range_union_range := by
+        simp [Set.range_comp, S.range_union_range]
+      range_inter_range_subset := by
+        rintro y ⟨⟨x, hx⟩, ⟨p, hp⟩⟩
+        obtain ⟨q, hq⟩ := S.range_inter_range_subset
+          ⟨⟨exteriorHomeomorph x, hx⟩, ⟨R p, hp⟩⟩
+        obtain ⟨q0, hq0⟩ := hQsurj q
+        refine ⟨q0, ?_⟩
+        rw [Function.comp_apply, Function.comp_apply, hR, hq0]
+        exact hq }
 
 section Evaluation
 

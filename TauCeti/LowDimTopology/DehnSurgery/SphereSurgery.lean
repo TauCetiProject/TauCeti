@@ -286,6 +286,12 @@ private theorem conjDiscFraming_eq {X : Type*} (Φ : SolidTorus → X) :
     conjDiscTube_apply, solidTorusFramedSphere_apply]
 
 -- The framing equality already uses the same tube equivalence as every transport consumer.
+private theorem sphereExterior_comp_conjDiscTube {X : Type*} (Φ : SolidTorus → X) :
+    sphereExterior (solidTorusFramedSphere Φ ∘ conjDiscTube.toEquiv) =
+      sphereExterior (solidTorusFramedSphere Φ) :=
+  Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion conjDiscTube.toEquiv
+    conjDiscSeam conjDiscSeam.surjective conjDiscTube_boundary (solidTorusFramedSphere Φ)
+
 private theorem mem_conjDiscFraming_exterior_iff {X : Type*} (Φ : SolidTorus → X) (x : X) :
     x ∈ sphereExterior (solidTorusFramedSphere (Φ ∘ SolidTorus.conjDisc)) ↔
       x ∈ sphereExterior (solidTorusFramedSphere Φ ∘ conjDiscTube.toEquiv) := by
@@ -294,10 +300,8 @@ private theorem mem_conjDiscFraming_exterior_iff {X : Type*} (Φ : SolidTorus �
 private theorem mem_originalFraming_exterior_of_conjDisc {X : Type*} (Φ : SolidTorus → X)
     {x : X} (hx : x ∈ sphereExterior (solidTorusFramedSphere (Φ ∘ SolidTorus.conjDisc))) :
     x ∈ sphereExterior (solidTorusFramedSphere Φ) :=
-  (Set.ext_iff.mp
-    (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion conjDiscTube.toEquiv
-      conjDiscSeam conjDiscSeam.surjective conjDiscTube_boundary
-      (solidTorusFramedSphere Φ)) x).mp ((mem_conjDiscFraming_exterior_iff Φ x).mp hx)
+  (Set.ext_iff.mp ((congrArg sphereExterior (conjDiscFraming_eq Φ)).trans
+    (sphereExterior_comp_conjDiscTube Φ)) x).mp hx
 
 -- Convert knot-exterior membership to the same point of the framed-sphere exterior once;
 -- the second stage, above, removes the reflected disc parametrization.
@@ -327,9 +331,7 @@ private theorem conjDiscReparametrize_exteriorEmbedding (h : IsSolidTorusNeighbo
     (x : sphereExterior (solidTorusFramedSphere Φ ∘ conjDiscTube.toEquiv)) :
     (conjDiscReparametrize h S).exteriorEmbedding x =
       S.exteriorEmbedding ⟨x, (Set.ext_iff.mp
-        (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion conjDiscTube.toEquiv
-          conjDiscSeam conjDiscSeam.surjective conjDiscTube_boundary
-          (solidTorusFramedSphere Φ)) (x : X)).mp x.property⟩ := by
+        (sphereExterior_comp_conjDiscTube Φ) (x : X)).mp x.property⟩ := by
   exact S.reparametrize_exteriorEmbedding conjDiscTube.toEquiv conjDiscReplacement
     conjDiscSeam conjDiscSeam.surjective conjDiscTube_boundary conjDiscReplacement_boundary x
 
