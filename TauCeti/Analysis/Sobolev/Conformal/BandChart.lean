@@ -522,6 +522,10 @@ isometry of the conformal scale (`ConformalBandChart.isLpScale_scale`). -/
 def lpEquiv : Lp W 2 StripSobolev.stripMeasure ≃ₗᵢ[ℝ] Lp W 2 (volume.restrict U) :=
   Φ.isLpScale_scale.lpEquiv
 
+/-- The `L²` isometry along the chart is the `Lᵖ` isometry of the conformal scale. -/
+theorem lpEquiv_def : Φ.lpEquiv (W := W) = Φ.isLpScale_scale.lpEquiv :=
+  (rfl)
+
 /-- The inverse of the `L²` isometry along the chart reads a function on `U` in the chart and
 multiplies it by the conformal scale. -/
 theorem coeFn_lpEquiv_symm (g : Lp W 2 (volume.restrict U)) :

@@ -62,7 +62,7 @@ nearly lie in the kernels of the pieces:
   `β_R D' ξ = -(ι₂ σ₂)(· - 2R, ·)`, and the strip estimate
   `TauCeti.StripSobolev.norm_coprod_translate_cutoffL_le` applies, with the closeness of the glued
   field to the translated cylinder field of
-  `TauCeti.ConformalBandChart.ae_norm_comp_transferCoeff_sub_le`.
+  `TauCeti.ConformalBandChart.ae_norm_comp_sub_le`.
 
 Projecting the pieces to `E₁` and `E₂` along the ranges of right inverses `Q₁` and `Q₂` of `A₁` and
 `A₂` is therefore injective on `E'` once the errors are small compared with `‖Q₁‖` and `‖Q₂‖`: an
@@ -739,8 +739,8 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (hρm : 
   obtain ⟨⟨hRc, hRT⟩, ⟨hRT₁, hRT₂⟩, hRL, hRB⟩ := hR
   have hR0 : 0 < R := by linarith
   have hβ := abs_deriv_slowCutoff_le_one hR0 hL hRL
-  have hGN := Φ.ae_norm_comp_transferCoeff_sub_le hβ1 hτ (M := M) hR0 (by linarith) hRT₁ hRT₂
-    hδ0.le hT₁ hT₂ hcore hend'
+  have hGN := Φ.ae_norm_comp_sub_le Φ.quasiMeasurePreserving_chart hβ1 hτ (M := M) hR0 (by linarith)
+    hRT₁ hRT₂ hδ0.le hT₁ hT₂ hcore hend'
   refine Φ.finiteDimensional_and_finrank_ker_endGluing_le_of_small hTr hβN hτ hβ1 hρ hχ1 hχN hK0
     hχK hy₀ hy₀K hR0 (by linarith) (by linarith) hRT hβ (abs_deriv_slowCutoff_le hR0 hL) hδ0.le
     (by positivity) hB0 hB'0 hM hM' hN hMB hNB hι₁ hι₂ hcore hGN hQ₁ hQ₂ ?_
