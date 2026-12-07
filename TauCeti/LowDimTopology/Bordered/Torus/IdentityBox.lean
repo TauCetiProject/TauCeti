@@ -109,6 +109,13 @@ private theorem ungradedTensorDifferential_torus_eq_zero :
       (matchedSummandDifferential R genusOne.reverse.pair 1) = 0 :=
   TensorProduct.ext' fun a b => by simp
 
+/-- Two points `k < j` of `Z` with the same pair are `0, 2` or `1, 3`, so `ρ_kj` is `ρ₁₂` or
+`ρ₂₃`. -/
+private theorem eq_zero_two_or_eq_one_three_of_genusOne_pair_eq {k j : Fin 4} (hkj : k < j)
+    (hM : genusOne.pair k = genusOne.pair j) : k = 0 ∧ j = 2 ∨ k = 1 ∧ j = 3 := by
+  fin_cases k <;> fin_cases j <;>
+    simp_all [genusOne_pair_zero, genusOne_pair_one, genusOne_pair_two, genusOne_pair_three]
+
 omit [CharP R 2] in
 /-- The coefficients of the identity type `DD` bimodule have no component along `ρ₁₂` or `ρ₂₃` in
 their first factor: these chords have matched ends, and the coefficients are the terms
@@ -122,11 +129,12 @@ private theorem lid_rTensor_oneStrandChordCoord_torusIdentityTypeDD_coeff {k j :
     fin_cases x <;> fin_cases y <;> simp [torusChordTensor_def]
 
 /-- The box tensor product of a module of three points `k < i < j` of `Z` with the identity type
-`DD` bimodule is a finite sum when `ρ_kj` is `ρ₁₂` or `ρ₂₃`: the operations of the matrix module
-vanish from arity four on along the coefficients and their derivatives. -/
+`DD` bimodule is a finite sum. Here `ρ_kj` is `ρ₁₂` or `ρ₂₃`, since `k` and `j` are matched, so the
+operations of the matrix module vanish from arity four on along the coefficients and their
+derivatives. -/
 theorem threePointTypeA_lTensor_matrixAct_torusIdentityTypeDD_eq_zero
     {k i j : Fin 4} (hki : k < i) (hij : i < j) (hM : genusOne.pair k = genusOne.pair j)
-    (hbetween : ∀ m, k < m → m < j → m = i) (h : k = 0 ∧ j = 2 ∨ k = 1 ∧ j = 3) :
+    (hbetween : ∀ m, k < m → m < j → m = i) :
     ∀ n, 3 ≤ n → ∀ F : Fin n → Matrix (Fin 2) (Fin 2)
       (matchedSummand R genusOne.pair 1 ⊗[R] matchedSummand R genusOne.reverse.pair 1),
       (∀ l, F l = (torusIdentityTypeDD R).coeff ∨ F l = (torusIdentityTypeDD R).coeff.map
@@ -137,11 +145,12 @@ theorem threePointTypeA_lTensor_matrixAct_torusIdentityTypeDD_eq_zero
           (Fin 2) n F = 0 :=
   fun _ hn F hF => threePointTypeA_lTensor_matrixAct_eq_zero _ hn F fun x y => by
     rcases hF ⟨1, by omega⟩ with hl | hl <;> rw [hl]
-    · exact lid_rTensor_oneStrandChordCoord_torusIdentityTypeDD_coeff R _ h x y
+    · exact lid_rTensor_oneStrandChordCoord_torusIdentityTypeDD_coeff R _
+        (eq_zero_two_or_eq_one_three_of_genusOne_pair_eq (hki.trans hij) hM) x y
     · simp [ungradedTensorDifferential_torus_eq_zero]
 
 /-- **The coefficients of the box tensor product of a module of three points with the identity
-type `DD` bimodule.** Let `M` be the module of three points `k < i < j` of `Z` with `ρ_kj` equal to
+type `DD` bimodule.** Let `M` be the module of three points `k < i < j` of `Z`, so that `ρ_kj` is
 `ρ₁₂` or `ρ₂₃`, and let `p` and `q` be generators of the box tensor product over the same generator
 `g` of the bimodule. The only path of generators along which the operations of `A(-Z) ⊗ R` do not
 vanish is `g → g + 1 → g`, so the coefficient from `p` to `q` is
@@ -149,7 +158,6 @@ vanish is `g → g + 1 → g`, so the coefficient from `p` to `q` is
 the first factor and `I(g)` is the idempotent of `g` on the side of `-Z`. -/
 private theorem typeABoxTypeD_torusIdentityTypeDD_coeff {k i j : Fin 4} {hki : k < i}
     {hij : i < j} {hM : genusOne.pair k = genusOne.pair j} {hbetween : ∀ m, k < m → m < j → m = i}
-    (h : k = 0 ∧ j = 2 ∨ k = 1 ∧ j = 3)
     {Mm : UngradedAInfinityRightModule (matchedSummandDifferential R genusOne.pair 1) R}
     (hMm' : Mm = threePointTypeA R genusOne.pair hki hij hM hbetween)
     {σ : Unit → Set.range genusOne.pair} (hMm : Mm.IsStrictlyUnital (oneStrandIdem R genusOne.pair))
@@ -174,7 +182,7 @@ private theorem typeABoxTypeD_torusIdentityTypeDD_coeff {k i j : Fin 4} {hki : k
           ((torusIdentityTypeDD R).coeff (g + 1) g)) := by
   subst hMm'
   rw [TypeDStructure.typeABoxTypeD_coeff_eq_sum _ _ _ _ _ _ _ (K := 3) fun n hn =>
-    threePointTypeA_lTensor_matrixAct_torusIdentityTypeDD_eq_zero R _ _ _ _ h n hn _
+    threePointTypeA_lTensor_matrixAct_torusIdentityTypeDD_eq_zero R _ _ _ _ n hn _
       fun _ => Or.inl rfl]
   simp only [hp, hq, Module.Basis.singleton_apply, Finset.sum_range_succ, Finset.sum_range_zero,
     zero_add]
@@ -217,8 +225,7 @@ theorem lTensorFinite_torusRho₃Rho₂TypeA :
       (torusRho₃Rho₂TypeA R) := by
   rw [torusRho₃Rho₂TypeA_eq_threePointTypeA]
   exact (TypeDStructure.lTensorFinite_iff ..).2
-    ⟨3, threePointTypeA_lTensor_matrixAct_torusIdentityTypeDD_eq_zero R _ _ _ _
-      (Or.inr ⟨rfl, rfl⟩)⟩
+    ⟨3, threePointTypeA_lTensor_matrixAct_torusIdentityTypeDD_eq_zero R _ _ _ _⟩
 
 /-- **The box tensor product of the solid-torus module `torusRho₃Rho₂TypeA` with the identity type
 `DD` bimodule**, a type `D` structure over the torus algebra of `-Z`. The module has the single
@@ -278,7 +285,7 @@ theorem torusRho₃Rho₂BoxIdentityTypeD_coeff
     (torusRho₃Rho₂BoxIdentityTypeD R).coeff p q =
       oneStrandChord R genusOne.reverse.pair (by decide : (0 : Fin 4) < 2) := by
   rw [torusRho₃Rho₂BoxIdentityTypeD, typeABoxTypeD_torusIdentityTypeDD_coeff R
-    (Or.inr ⟨rfl, rfl⟩) (torusRho₃Rho₂TypeA_eq_threePointTypeA R) _ _ _ _ _ _ p q
+    (torusRho₃Rho₂TypeA_eq_threePointTypeA R) _ _ _ _ _ _ p q
     (snd_eq_zero_of_torusRho₃Rho₂ R p) (snd_eq_zero_of_torusRho₃Rho₂ R q)]
   simp [torusChordTensor_def]
 
@@ -293,8 +300,7 @@ theorem lTensorFinite_torusRho₂Rho₁TypeA :
       (torusRho₂Rho₁TypeA R) := by
   rw [torusRho₂Rho₁TypeA_eq_threePointTypeA]
   exact (TypeDStructure.lTensorFinite_iff ..).2
-    ⟨3, threePointTypeA_lTensor_matrixAct_torusIdentityTypeDD_eq_zero R _ _ _ _
-      (Or.inl ⟨rfl, rfl⟩)⟩
+    ⟨3, threePointTypeA_lTensor_matrixAct_torusIdentityTypeDD_eq_zero R _ _ _ _⟩
 
 /-- **The box tensor product of the solid-torus module `torusRho₂Rho₁TypeA` with the identity type
 `DD` bimodule**, a type `D` structure over the torus algebra of `-Z`. The module has the single
@@ -354,7 +360,7 @@ theorem torusRho₂Rho₁BoxIdentityTypeD_coeff
     (torusRho₂Rho₁BoxIdentityTypeD R).coeff p q =
       oneStrandChord R genusOne.reverse.pair (by decide : (1 : Fin 4) < 3) := by
   rw [torusRho₂Rho₁BoxIdentityTypeD, typeABoxTypeD_torusIdentityTypeDD_coeff R
-    (Or.inl ⟨rfl, rfl⟩) (torusRho₂Rho₁TypeA_eq_threePointTypeA R) _ _ _ _ _ _ p q
+    (torusRho₂Rho₁TypeA_eq_threePointTypeA R) _ _ _ _ _ _ p q
     (snd_eq_one_of_torusRho₂Rho₁ R p) (snd_eq_one_of_torusRho₂Rho₁ R q)]
   simp [torusChordTensor_def]
 
