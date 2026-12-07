@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Filtration
-public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence.Continuation
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Continuation
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Equivalence
 
 /-!
 # The coefficients at the generators of top index of a row-finite twisted complex

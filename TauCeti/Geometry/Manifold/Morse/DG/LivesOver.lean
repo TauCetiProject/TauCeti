@@ -41,9 +41,9 @@ with Brown's model of the CW structure.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `livesOverFundamentalClass_endpoint_iff_notMem_range_morseFibrationComparison`: the criterion for
-  the classes of the Moore-path replacement `Z'`, for any map `p`.
-* `livesOverFundamentalClass_iff_notMem_range_morseFibrationComparison`: the criterion for the
+* `livesOverFundamentalClass_endpoint_iff_notMem_range_of_morseFibrationComparison`: the criterion
+  for the classes of the Moore-path replacement `Z'`, for any map `p`.
+* `livesOverFundamentalClass_iff_notMem_range_of_morseFibrationComparison`: the criterion for the
   classes of `Z`, for a Hurewicz fibration `p`.
 
 ## References
@@ -91,23 +91,23 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
         Finsupp.linearCombination (loopChainAlgebra Y y₀ R) (pathFromChainAugmentationHom Y y₀ K R ∘
             Γ.evaluatedChain (hX.morseCellEvaluation h hf hc hdense hθ) K) u' +
           (loopChainAugmentation Y y₀ R).bimoduleDifferential w' = w)
-  (τ : ∀ (n : ℕ) (j : cell W n), MoorePathBetween Y y₀ (map n j 0)) (hW : pathComponent y₀ ⊆ W)
+  (τ : ∀ (n : ℕ) (j : cell W n), MoorePathBetween Y y₀ (map n j 0))
   {Z : Type} [TopologicalSpace Z] {p : C(Z, Y)}
 
-include hε τ hW in
+include hε τ in
 /-- **The chain characterization of classes living over the fundamental class, on the Moore-path
 replacement, read on the DG Morse complex** (Barraud–Damian–Humilière–Oancea, Proposition 2.5, for
 the chains on the fibre). Suppose that the path-loop fibration has the homology of a point (the
 hypothesis `hε` of `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`). Let `W ⊆ Y` be a CW complex
-whose `n`-skeleton is all of `Y`, with a single `n`-cell `j`, containing the path component of
-`y₀`, with Moore paths `τ` from `y₀` to the centres of its cells, and suppose that the critical
-points of `f` have index at most `n`, with a single critical point `x_max` of index `n`. Let `u`
-be a cycle of the DG Morse complex with coefficients in the chains on the fibre `F'_{y₀}` of a map
-`p : Z → Y`, whose image under the Morse fibration comparison is a cubical `k`-cycle `z` of the
-Moore-path replacement `Z'`. Then the singular class of `z` lives over the fundamental class at the
-centre of `j`, for the end point map `Z' → Y`, exactly when the coefficient of `u` at `x_max` is not
-a boundary of the chains on `F'_{y₀}`. -/
-theorem livesOverFundamentalClass_endpoint_iff_notMem_range_morseFibrationComparison {n : ℕ}
+whose `n`-skeleton is all of `Y`, with a single `n`-cell `j`, with Moore paths `τ` from `y₀` to the
+centres of its cells, and suppose that the critical points of `f` have index at most `n`, with a
+single critical point `x_max` of index `n`. Let `u` be a cycle of the DG Morse complex with
+coefficients in the chains on the fibre `F'_{y₀}` of a map `p : Z → Y`, whose image under the Morse
+fibration comparison is a cubical `k`-cycle `z` of the Moore-path replacement `Z'`. Then the
+singular class of `z` lives over the fundamental class at the centre of `j`, for the end point map
+`Z' → Y`, exactly when the coefficient of `u` at `x_max` is not a boundary of the chains on
+`F'_{y₀}`. -/
+theorem livesOverFundamentalClass_endpoint_iff_notMem_range_of_morseFibrationComparison {n : ℕ}
     (hB : (skeletonLT W ((n + 1 : ℕ) : ℕ∞) : Set Y) = univ) [Subsingleton (cell W n)]
     (j : cell W n) (hind : ∀ x, ind x ≤ n) {xmax : criticalPoints 𝓘(ℝ, E) f} (hx : ind xmax = n)
     (hxu : ∀ x, ind x = n → x = xmax)
@@ -128,24 +128,24 @@ theorem livesOverFundamentalClass_endpoint_iff_notMem_range_morseFibrationCompar
         LinearMap.range (cubicalChainModuleDifferential (Fiber p y₀) (MooreLoopSpace Y y₀) R) := by
   rw [← hX.fibrationComparison_morseBrownModel h hf hc hdense hθ K Γ hε] at hz
   rw [← hX.morseBrownModel_cocycle h hf hc hdense hθ K Γ hε] at hu
-  exact BrownModel.livesOverFundamentalClass_endpoint_iff_notMem_range τ hW
+  exact BrownModel.livesOverFundamentalClass_endpoint_iff_notMem_range τ
     (hX.morseBrownModel h hf hc hdense hθ K Γ hε) hB j hind hx hxu hu z hz
 
-include hε τ hW in
-/-- **The chain characterization of classes living over the fundamental class, read on the DG
-Morse complex** (Barraud–Damian–Humilière–Oancea, Proposition 2.5, for the chains on the fibre).
-Suppose that the path-loop fibration has the homology of a point (the hypothesis `hε` of
+include hε τ in
+/-- **The chain characterization of classes living over the fundamental class, read on the DG Morse
+complex** (Barraud–Damian–Humilière–Oancea, Proposition 2.5, for the chains on the fibre). Suppose
+that the path-loop fibration has the homology of a point (the hypothesis `hε` of
 `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`). Let `p : Z → Y` be a Hurewicz fibration and
-`W ⊆ Y` a CW complex whose `n`-skeleton is all of `Y`, with a single `n`-cell `j`, containing the
-path component of `y₀`, with Moore paths `τ` from `y₀` to the centres of its cells, and suppose that
-the critical points of `f` have index at most `n`, with a single critical point `x_max` of index
-`n`. Let `u` be a cycle of the DG Morse complex with coefficients in the chains on the fibre
-`F'_{y₀}` of the Moore-path replacement `Z'`, whose image under the Morse fibration comparison is a
-cubical `k`-cycle `z` of `Z'`. A class `α ∈ Hₖ(Z)` whose image under the inclusion `Z → Z'` is the
-singular class of `z` lives over the fundamental class at the centre of `j` exactly when the
-coefficient of `u` at `x_max` is not a boundary of the chains on `F'_{y₀}`, that is, when its class
-in the homology of the fibre is nonzero. -/
-theorem livesOverFundamentalClass_iff_notMem_range_morseFibrationComparison
+`W ⊆ Y` a CW complex whose `n`-skeleton is all of `Y`, with a single `n`-cell `j`, with Moore paths
+`τ` from `y₀` to the centres of its cells, and suppose that the critical points of `f` have index at
+most `n`, with a single critical point `x_max` of index `n`. Let `u` be a cycle of the DG Morse
+complex with coefficients in the chains on the fibre `F'_{y₀}` of the Moore-path replacement `Z'`,
+whose image under the Morse fibration comparison is a cubical `k`-cycle `z` of `Z'`. A class
+`α ∈ Hₖ(Z)` whose image under the inclusion `Z → Z'` is the singular class of `z` lives over the
+fundamental class at the centre of `j` exactly when the coefficient of `u` at `x_max` is not a
+boundary of the chains on `F'_{y₀}`, that is, when its class in the homology of the fibre is
+nonzero. -/
+theorem livesOverFundamentalClass_iff_notMem_range_of_morseFibrationComparison
     (hp : IsHurewiczFibration.{0} p) {n : ℕ}
     (hB : (skeletonLT W ((n + 1 : ℕ) : ℕ∞) : Set Y) = univ) [Subsingleton (cell W n)]
     (j : cell W n) (hind : ∀ x, ind x ≤ n) {xmax : criticalPoints 𝓘(ℝ, E) f} (hx : ind xmax = n)
@@ -171,7 +171,7 @@ theorem livesOverFundamentalClass_iff_notMem_range_morseFibrationComparison
   rw [← hX.fibrationComparison_morseBrownModel h hf hc hdense hθ K Γ hε] at hz
   rw [← hX.morseBrownModel_cocycle h hf hc hdense hθ K Γ hε] at hu
   exact (hX.morseBrownModel h hf hc hdense hθ K Γ hε).livesOverFundamentalClass_iff_notMem_range
-    τ hW hp hB j hind hx hxu hu z hz hα
+    τ hp hB j hind hx hxu hu z hz hα
 
 end IsAdaptedPseudoGradient
 

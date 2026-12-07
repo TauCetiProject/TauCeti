@@ -38,8 +38,6 @@ with the identity cocycle and with composition of continuation cocycles. This ex
 
 ## Main results
 
-* `TauCeti.RowFiniteContinuationCocycle.coefficientMap_mem_rowFiniteIndexFiltration`: the
-  coefficient continuation map preserves the index filtration.
 * `TauCeti.RowFiniteContinuationCocycle.indexSpectralSequenceMap_refl`,
   `TauCeti.RowFiniteContinuationCocycle.indexSpectralSequenceMap_comp`: functoriality.
 
@@ -57,35 +55,14 @@ open CategoryTheory
 
 namespace TauCeti
 
-universe uR uA uM uP uQ
+universe uR uA uM uP
 
 namespace RowFiniteContinuationCocycle
 
 variable {R : Type uR} {A : Type uA} {M : Type uM} [CommRing R] [Ring A] [Algebra R A]
   [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
   {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A} {hA : IsDGAlgebra 𝒜 d}
-
-/-- A row-finite continuation cocycle with no entries strictly increasing the index sends
-coefficient vectors carried by generators of index at most `p` to coefficient vectors carried by
-generators of index at most `p`. -/
-theorem coefficientMap_mem_rowFiniteIndexFiltration {P : Type uP} {Q : Type uQ} {indP : P → ℤ}
-    {indQ : Q → ℤ} {mP : RowFiniteTwistingCocycle 𝒜 d P indP}
-    {mQ : RowFiniteTwistingCocycle 𝒜 d Q indQ} (ν : RowFiniteContinuationCocycle mP mQ)
-    (hν : ∀ x y, indP x < indQ y → ν.ν x y = 0) {p : ℤ} {f : P →₀ M}
-    (hf : f ∈ rowFiniteIndexFiltration (R := R) indP p) :
-    ν.coefficientMap f ∈ rowFiniteIndexFiltration (R := R) indQ p := by
-  rw [mem_rowFiniteIndexFiltration_iff] at hf ⊢
-  intro y hy
-  conv_lhs => rw [← Finsupp.sum_single f]
-  rw [map_finsuppSum, Finsupp.sum_apply]
-  refine Finset.sum_eq_zero fun x _ ↦ ?_
-  dsimp only
-  rw [coefficientMap_single_apply]
-  by_cases hx : p < indP x
-  · rw [hf x hx, smul_zero]
-  · rw [hν x y (by omega), MulOpposite.op_zero, zero_smul]
-
-variable {P Q S : Type uP} {indP : P → ℤ} {indQ : Q → ℤ} {indS : S → ℤ}
+  {P Q S : Type uP} {indP : P → ℤ} {indQ : Q → ℤ} {indS : S → ℤ}
   {mP : RowFiniteTwistingCocycle 𝒜 d P indP} {mQ : RowFiniteTwistingCocycle 𝒜 d Q indQ}
   {mS : RowFiniteTwistingCocycle 𝒜 d S indS}
 

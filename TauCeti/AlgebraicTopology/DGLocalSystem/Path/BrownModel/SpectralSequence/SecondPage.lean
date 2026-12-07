@@ -229,7 +229,7 @@ differential.** Through the degreewise isomorphisms
 theorem ofHom_indexCohomologyD_comp_cellFinsuppIsoTwistedCellularChainGroup_hom (m : ℕ) (q : ℤ)
     (h : ((m + 1 : ℕ) : ℤ) = q) :
     ModuleCat.ofHom (RowFiniteTwistingCocycle.indexCohomologyD hM
-        (fun _ _ h ↦ brownModel_cocycle_m_eq_zero (H := H) (R := R) τ hC h) k q) ≫
+        (fun _ _ h ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le h) k q) ≫
         (cellFinsuppIsoTwistedCellularChainGroup τ hM k e (m + 1) q h).hom =
       (cellFinsuppIsoTwistedCellularChainGroup τ hM k e (m + 1 + 1) (q + 1) (by omega)).hom ≫
         twistedCellularDifferential C
@@ -266,7 +266,7 @@ theorem ofHom_indexCohomologyD_comp_cellFinsuppIsoTwistedCellularChainGroup_hom 
 /-- `TauCeti.cellFinsuppIsoTwistedCellularChainGroup` between the terms of the two complexes. -/
 private def chainsIsoX (n : ℕ) (q : ℤ) (h : (n : ℤ) = q) :
     (RowFiniteTwistingCocycle.indexCohomologyComplex hM
-        (fun _ _ h ↦ brownModel_cocycle_m_eq_zero (H := H) (R := R) τ hC h) k).X q ≅
+        (fun _ _ h ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le h) k).X q ≅
       (twistedCellularChainComplex C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
         (ContinuousMap.subtypeVal C)).obj L)).X n :=
   eqToIso (RowFiniteTwistingCocycle.indexCohomologyComplex_X hM _ k q) ≪≫
@@ -280,7 +280,7 @@ private theorem chainsIsoX_hom_comp_d (m : ℕ) (p : ℤ) (h : ((m + 1 : ℕ) : 
         (twistedCellularChainComplex C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
           (ContinuousMap.subtypeVal C)).obj L)).d (m + 1 + 1) (m + 1) =
       (RowFiniteTwistingCocycle.indexCohomologyComplex hM
-          (fun _ _ h ↦ brownModel_cocycle_m_eq_zero (H := H) (R := R) τ hC h) k).d (p + 1) p ≫
+          (fun _ _ h ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le h) k).d (p + 1) p ≫
         (chainsIsoX τ H hC hM e (m + 1) p h).hom := by
   rw [twistedCellularChainComplex_d]
   simp only [chainsIsoX, Iso.trans_hom, eqToIso.hom, Category.assoc, eqToHom_trans_assoc,
@@ -302,7 +302,7 @@ degreewise isomorphisms `TauCeti.cellFinsuppIsoTwistedCellularChainGroup` in the
 `n` and `n - 1`, between which the differentials leave cells of dimension at least `2`. -/
 def brownModelTwistedCellularHomologyIso (m : ℕ) (p : ℤ) (h : ((m + 1 : ℕ) : ℤ) = p) :
     (RowFiniteTwistingCocycle.indexCohomologyComplex hM
-        (fun _ _ h ↦ brownModel_cocycle_m_eq_zero (H := H) (R := R) τ hC h) k).homology (p + 1) ≅
+        (fun _ _ h ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le h) k).homology (p + 1) ≅
       (twistedCellularChainComplex C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
         (ContinuousMap.subtypeVal C)).obj L)).homology (m + 1 + 1) :=
   HomologicalComplex.homologyIsoSc' _ (p + 1 + 1) (p + 1) p (by simp) (by simp) ≪≫
@@ -322,12 +322,12 @@ inclusion of the cycles and the projection to the opcycles. -/
 theorem homologyπ_brownModelTwistedCellularHomologyIso_hom_homologyι (m : ℕ) (p : ℤ)
     (h : ((m + 1 : ℕ) : ℤ) = p) :
     (RowFiniteTwistingCocycle.indexCohomologyComplex hM
-        (fun _ _ h ↦ brownModel_cocycle_m_eq_zero (H := H) (R := R) τ hC h) k).homologyπ (p + 1) ≫
+        (fun _ _ h ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le h) k).homologyπ (p + 1) ≫
         (brownModelTwistedCellularHomologyIso τ H hC hM k e m p h).hom ≫
         (twistedCellularChainComplex C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
           (ContinuousMap.subtypeVal C)).obj L)).homologyι (m + 1 + 1) =
       (RowFiniteTwistingCocycle.indexCohomologyComplex hM
-          (fun _ _ h ↦ brownModel_cocycle_m_eq_zero (H := H) (R := R) τ hC h) k).iCycles (p + 1) ≫
+          (fun _ _ h ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le h) k).iCycles (p + 1) ≫
         eqToHom (RowFiniteTwistingCocycle.indexCohomologyComplex_X hM _ k (p + 1)) ≫
         (cellFinsuppIsoTwistedCellularChainGroup τ hM k e (m + 1 + 1) (p + 1) (by omega)).hom ≫
         eqToHom (twistedCellularChainComplex_X C _ (m + 1 + 1)).symm ≫

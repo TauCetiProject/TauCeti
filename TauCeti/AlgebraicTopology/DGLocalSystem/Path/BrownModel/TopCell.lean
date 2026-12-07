@@ -125,7 +125,7 @@ theorem forall_mem_range_iff_exists_sub_brownModel_fibrationComparison_mem
         exact h j
     _ ↔ _ := (RowFiniteTwistingCocycle.exists_sub_coefficientDifferential_mem_iff
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
-        (fun _ _ ↦ brownModel_cocycle_m_eq_zero τ hC) (htop u)).symm
+        (fun _ _ ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le) (htop u)).symm
     _ ↔ _ := ⟨fun ⟨v, _, hv⟩ ↦ ⟨v, hv⟩, fun ⟨v, hv⟩ ↦ ⟨v, htop v, hv⟩⟩
 
 /-- **The component at the only top cell detects the classes over the lower skeleton.** Let `C`
@@ -191,7 +191,7 @@ theorem forall_mem_range_iff_exists_sub_fibrationComparison_mem (M : BrownModel 
     rw [η.ν.coefficientMap_differential hF, hu, map_zero]
   rw [η.forall_mem_range_iff_forall_coefficientMap_mem_range hF
       (fun _ _ ↦ M.cocycle_m_eq_zero_of_le)
-      (fun _ _ ↦ brownModel_cocycle_m_eq_zero τ hC)
+      (fun _ _ ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le)
       (fun _ _ ↦ η.ν.ν_eq_zero_of_lt_of_nonpos h𝒜) (fun _ _ ↦ η.ν'.ν_eq_zero_of_lt_of_nonpos h𝒜)
       hind (fun x ↦ Int.ofNat_le.2 (hn x)) hu]
   refine Iff.trans ⟨fun h j ↦ h ⟨n, j⟩ rfl, fun h ⟨k, j⟩ hk ↦ ?_⟩

@@ -23,7 +23,7 @@ So for a Hurewicz fibration `p' : Z → Sⁿ` and a CW structure on `Sⁿ` with 
 a class of `Z` represented through the Morse fibration comparison by a cycle `u` of the DG Morse
 complex with coefficients in the chains on the fibre lives over the fundamental class of the sphere
 exactly when the coefficient of `u` at the north pole is not a boundary of the chains on the fibre
-(`livesOverFundamentalClass_iff_notMem_range_morseFibrationComparison_sphereHeight`). This is
+(`livesOverFundamentalClass_iff_notMem_range_of_morseFibrationComparison_sphereHeight`). This is
 Proposition 2.5 of Barraud, Damian, Humilière and Oancea on the sphere, with every hypothesis on
 the Morse model discharged: the fundamental class of the trajectory space `L(p, q) ≅ Sⁿ⁻¹` and the
 unit augmentation of the Latour cell of the south pole are the only inputs.
@@ -32,9 +32,9 @@ unit augmentation of the Latour cell of the south pole are the only inputs.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `livesOverFundamentalClass_iff_notMem_range_morseFibrationComparison_sphereHeight`: a class of
-  the total space of a Hurewicz fibration over the sphere lives over the fundamental class exactly
-  when its coefficient at the north pole is not a boundary.
+* `livesOverFundamentalClass_iff_notMem_range_of_morseFibrationComparison_sphereHeight`: a class
+  of the total space of a Hurewicz fibration over the sphere lives over the fundamental class
+  exactly when its coefficient at the north pole is not a boundary.
 
 ## References
 
@@ -87,7 +87,7 @@ under the Morse fibration comparison is a cubical `k`-cycle `z` of `Z'`. A class
 image under the inclusion `Z → Z'` is the singular class of `z` lives over the fundamental class at
 the centre of `j` exactly when the coefficient of `u` at the north pole is not a boundary of the
 chains on `F'_b`. -/
-theorem livesOverFundamentalClass_iff_notMem_range_morseFibrationComparison_sphereHeight
+theorem livesOverFundamentalClass_iff_notMem_range_of_morseFibrationComparison_sphereHeight
     (hθh : θ.Homotopic (ContinuousMap.id _))
     {μ : ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c p q))
       (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c p q)ᶜ →
@@ -98,7 +98,7 @@ theorem livesOverFundamentalClass_iff_notMem_range_morseFibrationComparison_sphe
       (singleton_subset_iff.2 (mem_range_self t)) (m + 1)
         ((TopPair.singularCubicalHomologyIso k _ (m + 1)).inv.hom μ)) = ⊤)
     (hΓ : IsUnit (NormalizedCubicalChain.augment _ k (Γ.chain q 0)))
-    {W : Set (sphere (0 : EuclideanSpace ℝ ι) 1)} [CWComplex W] (hW : W = univ)
+    {W : Set (sphere (0 : EuclideanSpace ℝ ι) 1)} [CWComplex W]
     (τ : ∀ (n : ℕ) (j : cell W n),
       MoorePathBetween (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) (map n j 0))
     (hB : (skeletonLT W ((m + 2 + 1 : ℕ) : ℕ∞) : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) = univ)
@@ -143,14 +143,14 @@ theorem livesOverFundamentalClass_iff_notMem_range_morseFibrationComparison_sphe
     rintro rfl
     rw [manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq] at hx
     omega
-  exact hX.livesOverFundamentalClass_iff_notMem_range_morseFibrationComparison
+  exact hX.livesOverFundamentalClass_iff_notMem_range_of_morseFibrationComparison
     hX.isMorseSmale_sphereHeight (isMorse_sphereHeight v) hc hdense hθ K Γ
     (exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_sphereHeight hp hq h hX hc
       hdense hθ S K Γ
       (isUnit_of_barraudCorneaCocycle_m_eq_smul_add hp hq h hX hc hdense hθ S hθh hμS t hμ
         hy.symm)
       hy.symm hΓ)
-    τ (hW ▸ subset_univ _) hp' hB j hind
+    τ hp' hB j hind
     (by rw [manifoldMorseIndex_sphereHeight_of_coe_eq_self hp]) hxu hu z hz hα
 
 end IsAdaptedPseudoGradient
