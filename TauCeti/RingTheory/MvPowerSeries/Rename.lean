@@ -26,9 +26,13 @@ image of the renaming. The third is about several renamings at once, into disjoi
 two embeddings with disjoint images, a common value forces both series to be the same constant,
 and the coefficients of their product split along the two images; for finitely many series
 renamed into the blocks `σ i` of `Σ i, σ i`, the coefficients of the product are the products of
-the coefficients at the blocks `d.split i`. Finally, renaming along an equivalence moves each
-coefficient to the transported exponent, and so reindexes the weighted coefficient norms from
-which Gauss norms and restrictedness are computed. Renaming along a `TendstoCofinite` map
+the coefficients at the blocks `d.split i`. The same product-coefficient identity specializes to
+multivariate polynomials (`MvPolynomial.coeff_prod_rename`), and from it one obtains a product
+construction for finite integer dual functionals on monomial coefficients
+(`MvPolynomial.exists_int_dual_coeffs_prod_rename`), which is used to deduce multi-place
+additive-subgroup integrality from one-place integrality. Finally, renaming along an equivalence
+moves each coefficient to the transported exponent, and so reindexes the weighted coefficient norms
+from which Gauss norms and restrictedness are computed. Renaming along a `TendstoCofinite` map
 is continuous for `WithPiTopology`; this lets one transport continuous power series
 coordinates, as in the two-variable Iwasawa coordinate.
 
@@ -93,8 +97,11 @@ Apart from `MvPowerSeries.coeff_prod_rename` (see below), no external source. Th
 statements are gaps in Mathlib's `MvPowerSeries` API and each proof is a few steps of that same
 API; the fourth is the reindexing they were extracted for, and
 its proof rewrites both sides of the identity through the three-variable renaming. The vanishing
-and disjointness lemmas are likewise gaps in that API. All of them are recorded here rather than
-inside their callers because they carry no content beyond `rename`.
+and disjointness lemmas are likewise gaps in that API, and are recorded here rather than inside
+their callers because they carry no content beyond `rename`. The two `MvPolynomial` lemmas at the
+end sit here alongside `MvPowerSeries.coeff_prod_rename` because `MvPolynomial.coeff_prod_rename`
+specializes it directly and `MvPolynomial.exists_int_dual_coeffs_prod_rename` is its immediate
+dual-functional consequence for multi-place integrality.
 
 `MvPowerSeries.coeff_prod_rename` adapts `New.coeff_prod_rename_copyEmbedding` in
 `src/New/Derivatives/Sharpness/BoundAttained.lean` of the Lean proof of the Riemann hypothesis by
