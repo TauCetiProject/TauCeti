@@ -42,6 +42,9 @@ and that `Representation.ofGL (prodSchurRep μ e)` is irreducible.
 
 ## Main results
 
+* `TauCeti.DualWeylModule.toMatrix_piExternalTensor_ofGL_schurRep`: in the tensor product of
+  the standard bases, the matrix of the external tensor product of one-place Schur
+  representations at `g` equals `prodSchurRep μ e g`.
 * `TauCeti.DualWeylModule.prodSchurRepEquivPiExternalTensor_symm_apply`: identifies the inverse
   map with `(Basis.piTensorProduct fun τ ↦ Pi.basisFun R _).equivFun`.
 * `TauCeti.DualWeylModule.prodSchurRepEquivPiExternalTensor_single`: evaluates the forward map
@@ -82,31 +85,37 @@ variable {R : Type*} [CommRing R] {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
 variable {N : Φ → ℕ} (μ : Φ → YoungDiagram) (e : Φ → ℤ)
   [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
 
+/-- In the tensor product of the standard bases, the matrix of the external tensor product of
+the one-place Schur representations at `g` equals `prodSchurRep μ e g`. -/
+theorem toMatrix_piExternalTensor_ofGL_schurRep (g : ∀ τ : Φ, GL (Fin (N τ)) R) :
+    LinearMap.toMatrix
+      (Basis.piTensorProduct fun τ ↦ Pi.basisFun R (BoundedSSYT (N τ) (μ τ)))
+      (Basis.piTensorProduct fun τ ↦ Pi.basisFun R (BoundedSSYT (N τ) (μ τ)))
+      (Representation.piExternalTensor
+        (fun τ ↦ Representation.ofGL (schurRep (R := R) (N := N τ) (μ τ) (e τ))) g) =
+      (prodSchurRep μ e g : Matrix _ _ R) := by
+  ext p q
+  rw [Representation.toMatrix_piExternalTensor, coe_prodSchurRep_eq_kroneckerPi,
+    Matrix.kroneckerPi_apply]
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  simp [LinearMap.toMatrix_eq_toMatrix', Matrix.toLin'_apply']
+
 /-- Over any commutative ring `R`, the product Schur representation
 `Representation.ofGL (prodSchurRep μ e)` is equivalent to the external tensor product of the
 one-place Schur representations `Representation.ofGL (schurRep (μ τ) (e τ))`. -/
 noncomputable def prodSchurRepEquivPiExternalTensor :
     (Representation.ofGL (prodSchurRep (R := R) (N := N) μ e)).Equiv
       (Representation.piExternalTensor fun τ ↦
-        Representation.ofGL (schurRep (R := R) (N := N τ) (μ τ) (e τ))) := by
-  let b : ∀ τ, Module.Basis (BoundedSSYT (N τ) (μ τ)) R (BoundedSSYT (N τ) (μ τ) → R) :=
-    fun τ ↦ Pi.basisFun R (BoundedSSYT (N τ) (μ τ))
-  let B := Basis.piTensorProduct b
-  refine (Representation.Equiv.mk B.equivFun fun g ↦ LinearMap.ext fun x ↦ ?_).symm
-  have hmat : LinearMap.toMatrix B B (Representation.piExternalTensor
-      (fun τ ↦ Representation.ofGL (schurRep (R := R) (N := N τ) (μ τ) (e τ))) g) =
-      (prodSchurRep μ e g : Matrix _ _ R) := by
-    ext p q
-    rw [Representation.toMatrix_piExternalTensor, coe_prodSchurRep_eq_kroneckerPi,
-      Matrix.kroneckerPi_apply]
-    refine Finset.prod_congr rfl fun τ _ ↦ ?_
-    simp [b, LinearMap.toMatrix_eq_toMatrix', Matrix.toLin'_apply']
-  have hrep := (LinearMap.toMatrix_mulVec_repr B B
-    (Representation.piExternalTensor
-      (fun τ ↦ Representation.ofGL (schurRep (R := R) (N := N τ) (μ τ) (e τ))) g) x).symm
-  rw [hmat] at hrep
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Representation.ofGL_apply,
-    Matrix.toLin'_apply', Matrix.mulVecLin_apply, Module.Basis.equivFun_apply] using hrep
+        Representation.ofGL (schurRep (R := R) (N := N τ) (μ τ) (e τ))) :=
+  (Representation.Equiv.mk
+    (Basis.piTensorProduct fun τ ↦ Pi.basisFun R (BoundedSSYT (N τ) (μ τ))).equivFun
+    fun g ↦ LinearMap.ext fun x ↦ by
+      set B := Basis.piTensorProduct fun τ ↦ Pi.basisFun R (BoundedSSYT (N τ) (μ τ))
+      set ρ := Representation.piExternalTensor fun τ ↦
+        Representation.ofGL (schurRep (R := R) (N := N τ) (μ τ) (e τ))
+      have h := (LinearMap.toMatrix_mulVec_repr B B (ρ g) x).symm
+      rw [toMatrix_piExternalTensor_ofGL_schurRep] at h
+      simpa [Matrix.toLin'_apply', Matrix.smul_mulVec] using h).symm
 
 /-- The inverse of `prodSchurRepEquivPiExternalTensor` is the coordinate equivalence
 `(Basis.piTensorProduct fun τ ↦ Pi.basisFun R (BoundedSSYT (N τ) (μ τ))).equivFun`. -/
