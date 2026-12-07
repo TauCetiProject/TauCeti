@@ -97,20 +97,6 @@ theorem toBName_def [Top B] (x : PSet.{w}) :
   cases x
   exact toBName_mk _ _
 
-/-- The members of the union `⋃₀ x` of a pre-set are indexed by the pairs of a member `x.Func a`
-of `x` and a member of `x.Func a`. -/
-theorem sUnion_type (x : PSet.{w}) : (⋃₀ x).Type = Σ a, (x.Func a).Type :=
-  rfl
-
-/-- Each member of a pre-set `x` is a sub-pre-set of the union `⋃₀ x`. -/
-theorem func_subset_sUnion (x : PSet.{w}) (a : x.Type) : x.Func a ⊆ ⋃₀ x :=
-  fun b ↦ ⟨⟨a, b⟩, Equiv.refl _⟩
-
-/-- The union `⋃₀ x` of a pre-set `x` whose members are sub-pre-sets of `z` is a sub-pre-set of
-`z`. -/
-theorem sUnion_subset {x z : PSet.{w}} (h : ∀ a, x.Func a ⊆ z) : ⋃₀ x ⊆ z :=
-  fun ⟨a, b⟩ ↦ h a b
-
 end PSet
 
 namespace TauCeti.Forcing.BName

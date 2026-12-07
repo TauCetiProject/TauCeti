@@ -9,6 +9,7 @@ public import Mathlib.SetTheory.Cardinal.Regular
 public import TauCeti.SetTheory.Forcing.BName.Check
 public import TauCeti.SetTheory.Forcing.ChainCondition
 public import TauCeti.SetTheory.Forcing.RegularCompletion.Antichain
+public import TauCeti.SetTheory.ZFC.PSet
 
 /-!
 # Names for members of a ground set and their possible values
