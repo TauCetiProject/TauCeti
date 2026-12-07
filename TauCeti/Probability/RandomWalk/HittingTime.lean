@@ -28,10 +28,10 @@ Galton–Watson process, whose exploration walk has steps `ξ - 1 ≥ -1`.
   for steps whose joint law is invariant under permutations.
 * `TauCeti.Probability.natCast_mul_measure_firstHit_eq`: the hitting-time theorem for independent,
   identically distributed steps.
-* `TauCeti.Probability.natCast_mul_measure_pi_firstHit_eq`: the hitting-time theorem for steps
+* `MeasureTheory.Measure.natCast_mul_measure_pi_firstHit_eq`: the hitting-time theorem for steps
   `xᵢ - 1`, where `x₀, …, x_{t-1}` are the coordinates of a product of copies of a σ-finite
   measure `ρ` on `ℕ`, with the events written in natural numbers.
-* `TauCeti.Probability.natCast_mul_measure_pi_firstHit_eq_convolutionPower`: the same for a
+* `MeasureTheory.Measure.natCast_mul_measure_pi_firstHit_eq_convolutionPower`: the same for a
   finite measure `ρ`, with the measure of the event that the walk is at `0` written as a mass of
   the convolution power `ρ^{*t}`, as in Dwass's formula for the total progeny.
 
@@ -158,6 +158,12 @@ theorem natCast_mul_measure_firstHit_eq {μ : Measure Ω} {Y : ℕ → Ω → �
 
 end HittingTime
 
+end TauCeti.Probability
+
+namespace MeasureTheory.Measure
+
+open TauCeti.Probability
+
 section ProductLaw
 
 /-- **The hitting-time theorem** for steps `xᵢ - 1`, where `x₀, …, x_{t-1}` are the coordinates
@@ -236,4 +242,4 @@ theorem natCast_mul_measure_pi_firstHit_eq_convolutionPower (ρ : Measure ℕ)
 
 end ProductLaw
 
-end TauCeti.Probability
+end MeasureTheory.Measure
