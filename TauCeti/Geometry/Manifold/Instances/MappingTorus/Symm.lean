@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.Lift
 public import TauCeti.Topology.MappingTorus.Symm
-import TauCeti.Geometry.Diffeomorphism.Group
 
 /-!
 # Reversing time on the smooth mapping torus
