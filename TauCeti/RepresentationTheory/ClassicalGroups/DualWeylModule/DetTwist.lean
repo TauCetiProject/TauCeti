@@ -90,9 +90,8 @@ theorem schurRep_inv_mulVec_detTwistEvalVector_mem [DecidableEq (BoundedSSYT N �
     (hZ : ∀ i j, Z i j ∈ O) (T : BoundedSSYT N μ) :
     ((schurRep μ e g⁻¹ : Matrix _ _ R) *ᵥ detTwistEvalVector μ e hμ Y Z) T ∈ O := by
   have hg' : (↑g⁻¹ : Matrix (Fin N) (Fin N) R).det ∈ unitary R := by
-    change (↑(GeneralLinearGroup.det g⁻¹) : R) ∈ unitary R
-    rw [map_inv, ← Units.mem_unitary_iff_star_eq_inv.mp
-      (show (↑(GeneralLinearGroup.det g) : R) ∈ unitary R from hg)]
+    rw [← GeneralLinearGroup.val_det_apply] at hg ⊢
+    rw [map_inv, ← Units.mem_unitary_iff_star_eq_inv.mp hg]
     exact Unitary.star_mem hg
   rw [schurRep_mulVec_detTwistEvalVector μ e hμ g⁻¹ hg', detTwistEvalVector_eq_smul,
     Pi.smul_apply, smul_eq_mul, evalVector_apply]
