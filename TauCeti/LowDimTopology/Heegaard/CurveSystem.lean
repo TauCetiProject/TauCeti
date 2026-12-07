@@ -33,7 +33,8 @@ that the combinatorial Heegaard Floer complexes are built on:
 
 Each circle is given by an injective parametrization `C → X` by a type `C`. For the successor maps
 `C` carries a circular order, which orients the circles; the case to keep in mind is the circle
-`C = AddCircle p` read in the positive direction. The next intersection point after `αᵢ(θ)` is
+`C = AddCircle p` read in the positive direction, which for `0 < p` carries Mathlib's circular order
+`QuotientAddGroup.circularOrder`. The next intersection point after `αᵢ(θ)` is
 `αᵢ(θ')`, where `θ'` is the cyclic successor of `θ` among the parameters of the intersection points
 on `αᵢ` (`Set.cyclicSucc`). The extraction uses no topology: continuity of the circles and
 transversality of the intersections play no role in it. The tori `T_α` and `T_β` appear as the sets
@@ -100,13 +101,18 @@ variable {n : ℕ} {C : Type u} {X : Type v} (S : CircleSystem n C X)
 def support : Set X :=
   ⋃ i, range (S.curve i)
 
+/-- A point lies in the support exactly when it lies on one of the circles. -/
+@[simp]
+theorem mem_support {x : X} : x ∈ S.support ↔ ∃ i, x ∈ range (S.curve i) :=
+  mem_iUnion
+
 /-- The points of the circles lie in the support. -/
 theorem curve_mem_support (i : Fin n) (θ : C) : S.curve i θ ∈ S.support :=
-  mem_iUnion.2 ⟨i, θ, rfl⟩
+  S.mem_support.2 ⟨i, θ, rfl⟩
 
 /-- Every point of the support lies on one of the circles. -/
 theorem exists_curve_eq (x : S.support) : ∃ i θ, S.curve i θ = x := by
-  obtain ⟨i, θ, h⟩ := mem_iUnion.1 x.property
+  obtain ⟨i, θ, h⟩ := S.mem_support.1 x.property
   exact ⟨i, θ, h⟩
 
 /-- The circle through a point of the support. -/
@@ -147,6 +153,7 @@ variable {P : Set X}
 def markedParams (P : Set X) (i : Fin n) : Set C :=
   S.curve i ⁻¹' P
 
+@[simp]
 theorem mem_markedParams {i : Fin n} {θ : C} : θ ∈ S.markedParams P i ↔ S.curve i θ ∈ P :=
   Iff.rfl
 
@@ -267,6 +274,20 @@ variable {n : ℕ} {C : Type u} {X : Type v} (D : HeegaardCurveSystem n C X)
 def intersectionPoints : Set X :=
   D.alpha.support ∩ D.beta.support
 
+/-- A point is an intersection point exactly when it lies on an `α`-circle and on a `β`-circle. -/
+@[simp]
+theorem mem_intersectionPoints {x : X} :
+    x ∈ D.intersectionPoints ↔ x ∈ D.alpha.support ∧ x ∈ D.beta.support :=
+  Iff.rfl
+
+/-- A point is an intersection point exactly when it lies on some `α`-circle `αᵢ` and some
+`β`-circle `βⱼ`. -/
+theorem mem_intersectionPoints_iff_exists {x : X} :
+    x ∈ D.intersectionPoints ↔
+      ∃ i j, x ∈ range (D.alpha.curve i) ∩ range (D.beta.curve j) := by
+  simp only [mem_intersectionPoints, CircleSystem.mem_support, mem_inter_iff]
+  exact ⟨fun ⟨⟨i, hi⟩, j, hj⟩ => ⟨i, j, hi, hj⟩, fun ⟨i, j, hi, hj⟩ => ⟨⟨i, hi⟩, j, hj⟩⟩
+
 theorem intersectionPoints_eq_iUnion :
     D.intersectionPoints = ⋃ i, ⋃ j, range (D.alpha.curve i) ∩ range (D.beta.curve j) := by
   simp only [intersectionPoints, CircleSystem.support, iUnion_inter, inter_iUnion]
@@ -319,7 +340,8 @@ def labelFiberEquiv (i j : Fin n) :
       ↥(range (D.alpha.curve i) ∩ range (D.beta.curve j)) where
   toFun x := ⟨x.val, D.toHeegaardIntersectionSystem_alpha_eq_iff.1 x.property.1,
     D.toHeegaardIntersectionSystem_beta_eq_iff.1 x.property.2⟩
-  invFun x := ⟨⟨x.val, mem_iUnion.2 ⟨i, x.property.1⟩, mem_iUnion.2 ⟨j, x.property.2⟩⟩,
+  invFun x := ⟨⟨x.val, D.mem_intersectionPoints.2
+      ⟨D.alpha.mem_support.2 ⟨i, x.property.1⟩, D.beta.mem_support.2 ⟨j, x.property.2⟩⟩⟩,
     D.toHeegaardIntersectionSystem_alpha_eq_iff.2 x.property.1,
     D.toHeegaardIntersectionSystem_beta_eq_iff.2 x.property.2⟩
   left_inv _ := rfl

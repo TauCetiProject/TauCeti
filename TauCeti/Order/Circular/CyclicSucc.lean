@@ -26,9 +26,11 @@ points where an attaching circle of a Heegaard diagram meets the curves of the o
 
 ## Main declarations
 
-* `sbtw_or_sbtw_of_ne`: of three distinct points, the middle one lies strictly between the other
-  two in one of the two cyclic orders.
+* `TauCeti.sbtw_or_sbtw_of_ne`: of three distinct points, the middle one lies strictly between
+  the other two in one of the two cyclic orders.
 * `Set.cyclicSucc`: the cyclic successor in a finite set, as a permutation of the set.
+* `Set.sbtw_cyclicSucc_of_ne`: the successor of `x` lies strictly between `x` and any other
+  point of `s` that is not the successor.
 * `Set.cyclicSucc_eq_iff`: `y` is the successor of `x` exactly when no point of `s` lies strictly
   between `x` and `y`, and `y ≠ x` unless `s` has at most one point.
 * `Set.not_sbtw_cyclicSucc` and `Set.cyclicSucc_eq_self_iff`: the two halves of this
@@ -42,6 +44,8 @@ public section
 
 variable {α : Type*} [CircularOrder α]
 
+namespace TauCeti
+
 /-- Of three distinct points of a circular order, `b` lies strictly between `a` and `c` either in
 the order `a, b, c` or in the order `c, b, a`. -/
 theorem sbtw_or_sbtw_of_ne {a b c : α} (hab : a ≠ b) (hbc : b ≠ c) (hca : c ≠ a) :
@@ -53,6 +57,10 @@ theorem sbtw_or_sbtw_of_ne {a b c : α} (hab : a ≠ b) (hbc : b ≠ c) (hca : c
   · refine .inr (sbtw_of_btw_not_btw h fun h' => ?_)
     rcases h.antisymm h' with h | h | h
     exacts [hbc h.symm, hab h.symm, hca h.symm]
+
+end TauCeti
+
+open TauCeti
 
 namespace Set
 
@@ -124,6 +132,18 @@ theorem cyclicSucc_eq_self_iff {x : s} : s.cyclicSucc x = x ↔ s.Subsingleton :
 theorem cyclicSucc_ne_self (hs : s.Nontrivial) (x : s) : s.cyclicSucc x ≠ x :=
   fun h => hs.not_subsingleton (cyclicSucc_eq_self_iff.1 h)
 
+/-- The cyclic successor of `x` lies strictly between `x` and any point `y` of `s` other than `x`
+and its successor. -/
+theorem sbtw_cyclicSucc_of_ne {x y : s} (hxy : x ≠ y) (hcy : s.cyclicSucc x ≠ y) :
+    sbtw (x : α) (s.cyclicSucc x) y := by
+  have hs : ¬s.Subsingleton := fun h => hxy (Subtype.ext (h x.property y.property))
+  have hcx : (s.cyclicSucc x : α) ≠ x := fun h => hs (cyclicSucc_eq_self_iff.1 (Subtype.ext h))
+  have hxy' : (x : α) ≠ y := fun h => hxy (Subtype.ext h)
+  have hcy' : (s.cyclicSucc x : α) ≠ y := fun h => hcy (Subtype.ext h)
+  rcases sbtw_or_sbtw_of_ne hcx.symm hcy' hxy'.symm with h | h
+  · exact h
+  · exact (not_sbtw_cyclicSucc x y.property h.cyclic_left.cyclic_left).elim
+
 /-- The **characterization of the cyclic successor**: `y` is the successor of `x` exactly when no
 point of `s` lies strictly between `x` and `y`, and `y` differs from `x` unless `s` has at most one
 point. -/
@@ -133,13 +153,9 @@ theorem cyclicSucc_eq_iff {x y : s} :
   rintro ⟨hyx, hy⟩
   by_cases hs : s.Subsingleton
   · exact Subtype.ext (hs (s.cyclicSucc x).property y.property)
-  have hyx' : (y : α) ≠ x := fun h => hs (hyx (Subtype.ext h))
-  have hcx : (s.cyclicSucc x : α) ≠ x := fun h => hs (cyclicSucc_eq_self_iff.1 (Subtype.ext h))
   by_contra hcy
-  have hcy' : (s.cyclicSucc x : α) ≠ y := fun h => hcy (Subtype.ext h)
-  rcases sbtw_or_sbtw_of_ne hcx.symm hcy' hyx' with h | h
-  · exact hy _ (s.cyclicSucc x).property h
-  · exact not_sbtw_cyclicSucc x y.property h.cyclic_left.cyclic_left
+  exact hy _ (s.cyclicSucc x).property
+    (sbtw_cyclicSucc_of_ne (fun h => hs (hyx h.symm)) hcy)
 
 /-- A point of `s` other than `x` with no point of `s` strictly between `x` and it is the cyclic
 successor of `x`. -/
@@ -152,11 +168,10 @@ theorem not_sbtw_cyclicSucc_symm (x : s) {z : α} (hz : z ∈ s) :
     ¬sbtw (s.cyclicSucc.symm x : α) z x := by
   simpa using not_sbtw_cyclicSucc (s.cyclicSucc.symm x) hz
 
-/-- Starting from a point `x` of `s`, the cyclic successor reaches every point `y` of `s`. The
-proof is by induction on the number of points of `s` strictly between `x` and `y`, which drops
-with each step. -/
+/-- Starting from a point `x` of `s`, the cyclic successor reaches every point `y` of `s`. -/
 theorem exists_pow_cyclicSucc_apply_eq (x y : s) : ∃ k : ℕ, (s.cyclicSucc ^ k) x = y := by
   have hfin : {w : α | w ∈ s}.Finite := s.toFinite
+  -- Induct on the number of points of `s` strictly between `x` and `y`, which drops with each step.
   suffices ∀ N : ℕ, ∀ x : s, {w : α | w ∈ s ∧ sbtw (x : α) w y}.ncard = N →
       ∃ k : ℕ, (s.cyclicSucc ^ k) x = y from this _ x rfl
   intro N
@@ -165,18 +180,11 @@ theorem exists_pow_cyclicSucc_apply_eq (x y : s) : ∃ k : ℕ, (s.cyclicSucc ^ 
   intro x hN
   by_cases hxy : x = y
   · exact ⟨0, by simp [hxy]⟩
-  have hs : ¬s.Subsingleton := fun h => hxy (Subtype.ext (h x.property y.property))
   set c := s.cyclicSucc x with hc
   by_cases hcy : c = y
   · exact ⟨1, by simp [← hc, hcy]⟩
   -- The successor `c` of `x` lies strictly between `x` and `y`.
-  have hcx : (c : α) ≠ x := fun h => hs (cyclicSucc_eq_self_iff.1 (Subtype.ext h))
-  have hxy' : (x : α) ≠ y := fun h => hxy (Subtype.ext h)
-  have hcy' : (c : α) ≠ y := fun h => hcy (Subtype.ext h)
-  have hxcy : sbtw (x : α) c y := by
-    rcases sbtw_or_sbtw_of_ne hcx.symm hcy' hxy'.symm with h | h
-    · exact h
-    · exact (not_sbtw_cyclicSucc x y.property h.cyclic_left.cyclic_left).elim
+  have hxcy : sbtw (x : α) c y := sbtw_cyclicSucc_of_ne hxy hcy
   -- So fewer points of `s` lie strictly between `c` and `y` than between `x` and `y`.
   have hlt : {w : α | w ∈ s ∧ sbtw (c : α) w y}.ncard < N := by
     rw [← hN]
