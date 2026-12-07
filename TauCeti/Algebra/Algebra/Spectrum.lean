@@ -139,8 +139,9 @@ theorem finite_of_finiteDimensional {𝕜 A : Type*} [Field 𝕜] [Ring A] [Alge
 /-- For a commutative algebra `A` over a field `k` whose residue fields at maximal ideals are
 integral over `k`, and an algebraically closed extension `K` of `k`, a scalar `μ` lies in the
 spectrum of `a` exactly when `χ a = μ` for some `k`-algebra homomorphism `χ : A →ₐ[k] K`. -/
-theorem mem_iff_exists_algHom {k K A : Type*} [Field k] [Field K] [IsAlgClosed K] [Algebra k K]
-    [CommRing A] [Algebra k A] (hA : ∀ m : Ideal A, m.IsMaximal → Algebra.IsIntegral k (A ⧸ m))
+theorem mem_iff_exists_algHom {k : Type*} (K : Type*) {A : Type*} [Field k] [Field K]
+    [IsAlgClosed K] [Algebra k K] [CommRing A] [Algebra k A]
+    (hA : ∀ m : Ideal A, m.IsMaximal → Algebra.IsIntegral k (A ⧸ m))
     {a : A} {μ : k} : μ ∈ spectrum k a ↔ ∃ χ : A →ₐ[k] K, χ a = algebraMap k K μ := by
   refine ⟨fun ha ↦ ?_, fun ⟨χ, hχ⟩ ↦ AlgHom.spectrum_apply_subset χ a ?_⟩
   · obtain ⟨χ, hχ⟩ := TauCeti.exists_algHom_apply_eq_of_sub_mem_nonunits K hA
