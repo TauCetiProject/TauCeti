@@ -52,8 +52,8 @@ follow: the powers of the Jacobi matrix tend to zero (for complex `A`: its spect
 * `Matrix.spectralRadius_inv_mul_lt_one_iff_posDef`: the same for complex matrices, through the
   spectral radius.
 * `Matrix.isTopologicallyNilpotent_jacobiMatrix_iff_posDef`,
-  `Matrix.spectralRadius_jacobiMatrix_lt_one_iff_posDef`: for positive definite `A`, the Jacobi
-  iteration converges if and only if `2 • D - A` is positive definite.
+  `Matrix.spectralRadius_jacobiMatrix_lt_one_iff_posDef`: for positive definite `A`, the powers
+  of the Jacobi matrix tend to zero if and only if `2 • D - A` is positive definite.
 
 ## References
 
@@ -128,6 +128,7 @@ theorem isTopologicallyNilpotent_inv_mul_iff_posDef {A M N : Matrix ι ι 𝕜} 
 positive definite. -/
 theorem isTopologicallyNilpotent_jacobiMatrix_iff_posDef {A : Matrix ι ι 𝕜} (hA : A.PosDef) :
     IsTopologicallyNilpotent (jacobiMatrix A) ↔ ((2 : 𝕜) • diagonal A.diag - A).PosDef := by
+  have hDJ := diagonal_diag_mul_jacobiMatrix fun i ↦ hA.diag_pos.ne'.isUnit
   set D := diagonal A.diag
   have hDd : IsUnit D.det := isUnit_det_diagonal_diag fun i ↦ hA.diag_pos.ne'.isUnit
   have hD : IsUnit D := (isUnit_iff_isUnit_det D).2 hDd
@@ -135,13 +136,13 @@ theorem isTopologicallyNilpotent_jacobiMatrix_iff_posDef {A : Matrix ι ι 𝕜}
     rw [diagonal_conjTranspose]
     exact congrArg diagonal (funext fun i ↦ hA.isHermitian.apply i i)
   have hJ : jacobiMatrix A = D⁻¹ * (D - A) := by
-    rw [jacobiMatrix_def, Matrix.mul_sub, nonsing_inv_mul _ hDd]
+    rw [← hDJ, nonsing_inv_mul_cancel_left _ _ hDd]
   refine ⟨fun hJ' ↦ ?_, fun h ↦ ?_⟩
   · -- The splitting `2 • D - A = D - (A - D)` has `Dᴴ + (A - D) = A` and iteration matrix
     -- `D⁻¹ * (A - D) = -jacobiMatrix A`.
     refine (isTopologicallyNilpotent_inv_mul_iff_posDef (M := D) (N := A - D)
       (by rw [two_smul]; abel) hD (by rwa [hDh, add_sub_cancel])).1 ?_
-    rw [show D⁻¹ * (A - D) = -jacobiMatrix A by rw [hJ, ← Matrix.mul_neg, neg_sub]]
+    rw [← neg_sub D A, Matrix.mul_neg, ← hJ]
     exact hJ'.neg
   · -- The Jacobi splitting `A = D - (D - A)` has `Dᴴ + (D - A) = 2 • D - A`.
     rw [hJ]
