@@ -285,8 +285,10 @@ theorem exists_contDiff_eq_comp_extChartAt_symm [I.Boundaryless] [IsManifold I 1
   -- The bump `b` is one on the ball of radius `r` and supported in the ball of radius
   -- `(r + R) / 2`.
   let b : ContDiffBump (φ p) := ⟨r, (r + R) / 2, hr, by linarith⟩
-  have hbt : closedBall (φ p) b.rOut ⊆ φ.target :=
-    (closedBall_subset_ball (show (r + R) / 2 < R by linarith)).trans hRt
+  have hRout : b.rOut < R := by
+    dsimp only [b]
+    linarith
+  have hbt : closedBall (φ p) b.rOut ⊆ φ.target := (closedBall_subset_ball hRout).trans hRt
   set W : E → ℝ := fun y ↦ b y * w (φ.symm y)
   have hw0 (y : E) (hyt : y ∈ φ.target) (hy : y ∉ ball (φ p) r) : w (φ.symm y) = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ hy (by simpa [φ.right_inv hyt] using (hwV h).2)

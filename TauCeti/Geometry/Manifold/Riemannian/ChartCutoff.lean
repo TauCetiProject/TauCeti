@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Chart cutoffs on a Riemannian manifold
@@ -37,7 +38,22 @@ needs:
   `L^{p'}` norm of `b · u ∘ φ.symm`
   (`ContDiffBump.eLpNorm_restrict_inter_preimage_ball_le_mul_eLpNorm_mul_comp_extChartAt_symm`).
 
-They are used for the Trudinger and Sobolev inequalities on a closed Riemannian manifold.
+When `L` carries the coordinate measure at `c` to `(ρ c)⁻¹` times the volume of a Euclidean space,
+where `ρ` is the chart density (as coordinates orthonormal for the metric at `c` do), a function
+`w` supported in a coordinate ball can be compared with its Euclidean transplant `v`, given by
+`v (L (y - φ c)) = w (φ⁻¹ y)`:
+
+* where the chart density is at most `(1 + δ) ρ c`, the integral `∫ |w| ^ q dV` is at most
+  `1 + δ` times `∫ |v| ^ q`
+  (`TauCeti.Manifold.integral_abs_rpow_le_mul_integral_abs_rpow_of_eq_comp_extChartAt_symm`);
+* where the chart density is at least `(1 - δ) ρ c` and coordinate differentials are at most
+  `1 + δ` times gradients, `(1 - δ) ∫ |dv|²` is at most `(1 + δ)² ∫ |∇w|² dV`
+  (`TauCeti.Manifold.mul_integral_norm_fderiv_sq_le_mul_integral_norm_mgradient_sq`), using that
+  the operator norm of a functional read through `L` is its norm in the metric at `c`
+  (`TauCeti.Manifold.norm_comp_symm_eq_norm_comp_continuousLinearMapAt`).
+
+They are used for the Trudinger and Sobolev inequalities on a closed Riemannian manifold, and for
+the sharp Sobolev inequality up to `ε` of the Yamabe problem.
 -/
 
 public section
@@ -274,3 +290,165 @@ theorem eLpNorm_restrict_inter_preimage_ball_le_mul_eLpNorm_mul_comp_extChartAt_
     fun t ↦ ‖t‖ₑ ^ (p' : ℝ)).trans (by gcongr; exact Measure.restrict_le_self)
 
 end ContDiffBump
+
+namespace TauCeti.Manifold
+
+/-! ### Comparisons with a Euclidean transplant -/
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
+/-- If `L` carries the tangent chart at `p` to an isometry `O`, then precomposing a functional on
+the model space with `L⁻¹` or with the tangent chart at `p` gives the same operator norm, the
+latter measured with the metric at `p`. -/
+theorem norm_comp_symm_eq_norm_comp_continuousLinearMapAt (p : M)
+    (L : E ≃L[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E)))
+    (O : TangentSpace I p ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E)))
+    (hLO : ∀ ξ : TangentSpace I p,
+      L ((trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ p ξ) = O ξ)
+    (ℓ : E →L[ℝ] ℝ) :
+    ‖ℓ ∘L (L.symm : EuclideanSpace ℝ (Fin (finrank ℝ E)) →L[ℝ] E)‖ =
+      ‖(ℓ ∘L (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ p :
+        TangentSpace I p →L[ℝ] ℝ)‖ := by
+  have hLe : (L.symm : EuclideanSpace ℝ (Fin (finrank ℝ E)) →L[ℝ] E) =
+      ((trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ p :
+        TangentSpace I p →L[ℝ] E) ∘L
+        (O.symm : EuclideanSpace ℝ (Fin (finrank ℝ E)) →L[ℝ] TangentSpace I p) := by
+    ext z
+    apply L.injective
+    have h := hLO (O.symm z)
+    rw [LinearIsometryEquiv.apply_symm_apply] at h
+    simpa using h.symm
+  rw [hLe, ← ContinuousLinearMap.comp_assoc, ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
+
+section Transplant
+
+variable [MeasurableSpace M] [BorelSpace M]
+
+attribute [local instance] extChartAtMeasurableSpaceE extChartAtBorelSpaceE
+
+omit [I.Boundaryless] in
+/-- **Comparing integrals with a Euclidean transplant from above.** Let `L` carry the coordinate
+measure at `p` to `(ρ p)⁻¹` times the volume of a Euclidean space, where `ρ` is the chart density.
+If a continuous compactly supported `w` lives in the chart preimage of a coordinate ball where
+`ρ ≤ (1 + δ) ρ p`, and `v (L (y - φ p)) = w (φ⁻¹ y)` on that ball, then
+`∫ |w| ^ q dV ≤ (1 + δ) ∫ |v| ^ q`. -/
+theorem integral_abs_rpow_le_mul_integral_abs_rpow_of_eq_comp_extChartAt_symm [LindelofSpace M]
+    (p : M) {R δ q : ℝ}
+    (hδ : 0 ≤ 1 + δ) (hq : 0 < q)
+    (hRt : ball (extChartAt I p p) R ⊆ (extChartAt I p).target)
+    (hρ : ∀ y ∈ ball (extChartAt I p p) R, chartVolumeDensity (I := I) p
+      ((extChartAt I p).symm y) ≤ (1 + δ) * chartVolumeDensity (I := I) p p)
+    (L : E ≃L[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E)))
+    (hmap : Measure.map L (finBasis ℝ E).addHaar =
+      (chartVolumeDensity (I := I) p p)⁻¹.toNNReal • volume)
+    {w : M → ℝ} (hw : Continuous w) (hwc : HasCompactSupport w)
+    (hwV : tsupport w ⊆ (extChartAt I p).source ∩ extChartAt I p ⁻¹' ball (extChartAt I p p) R)
+    {v : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ} (hv : Continuous v) (hvc : HasCompactSupport v)
+    (hvw : ∀ y ∈ ball (extChartAt I p p) R,
+      v (L (y - extChartAt I p p)) = w ((extChartAt I p).symm y)) :
+    ∫ x, |w x| ^ q ∂riemannianVolume I M ≤ (1 + δ) * ∫ z, |v z| ^ q := by
+  set ρ := chartVolumeDensity (I := I) p
+  have hρp : 0 < ρ p := chartVolumeDensity_pos p (FiberBundle.mem_baseSet_trivializationAt' p)
+  have hq0 : (fun r : ℝ ↦ |r| ^ q) 0 = 0 := by simp [Real.zero_rpow hq.ne']
+  have hcont : Continuous fun r : ℝ ↦ |r| ^ q := continuous_abs.rpow_const fun _ ↦ Or.inr hq.le
+  -- The transplant `y ↦ v (L (y - φ p))` is continuous with compact support.
+  set h : E ≃ₜ EuclideanSpace ℝ (Fin (finrank ℝ E)) :=
+    (Homeomorph.addRight (-extChartAt I p p)).trans L.toHomeomorph
+  have hh (y : E) : h y = L (y - extChartAt I p p) := by simp [h, sub_eq_add_neg]
+  have hk : Integrable (fun y ↦ |v (L (y - extChartAt I p p))| ^ q) (finBasis ℝ E).addHaar := by
+    have h1 := (hcont.comp (hv.comp h.continuous)).integrable_of_hasCompactSupport
+      (μ := (finBasis ℝ E).addHaar)
+      ((hvc.comp_homeomorph h).comp_left (g := fun r : ℝ ↦ |r| ^ q) hq0)
+    simpa [Function.comp_def, hh] using h1
+  have hcv := integral_comp_apply_sub_eq (μ := (finBasis ℝ E).addHaar) L hmap
+    (extChartAt I p p) (fun z ↦ |v z| ^ q)
+  rw [smul_eq_mul, Real.coe_toNNReal _ (inv_pos.2 hρp).le] at hcv
+  have hle := integral_riemannianVolume_le_mul_integral_of_support_subset p isOpen_ball hRt
+    (f := fun x ↦ |w x| ^ q) (fun x ↦ by positivity)
+    ((hcont.comp hw).integrable_of_hasCompactSupport (hwc.comp_left hq0))
+    (fun x hx ↦ hwV (subset_tsupport _ fun h0 ↦ hx (by simp [h0, Real.zero_rpow hq.ne'])))
+    (fun y ↦ by positivity) hk (c := (1 + δ) * ρ p) (by positivity) fun y hy ↦ by
+      rw [hvw y hy]
+      exact mul_le_mul_of_nonneg_right (hρ y hy) (by positivity)
+  refine hle.trans (le_of_eq ?_)
+  rw [hcv]
+  field_simp
+
+omit [I.Boundaryless] in
+/-- **Comparing Dirichlet energies with a Euclidean transplant from below.** In the setting of
+`TauCeti.Manifold.integral_abs_rpow_le_mul_integral_abs_rpow_of_eq_comp_extChartAt_symm`, let
+`L` be orthonormal for the metric at `p`, and suppose that on the coordinate ball the chart density
+is at least `(1 - δ) ρ p` and coordinate differentials, measured with the metric at `p`, are at
+most `1 + δ` times gradients. If `W` is supported in the ball and agrees there with the coordinate
+expression of a `C¹` compactly supported `w`, then its Euclidean transplant
+`v z = W (φ p + L⁻¹ z)` has `(1 - δ) ∫ |dv|² ≤ (1 + δ)² ∫ |∇w|² dV`. -/
+theorem mul_integral_norm_fderiv_sq_le_mul_integral_norm_mgradient_sq [LindelofSpace M] (p : M)
+    {R δ : ℝ} (hδ : 0 ≤ δ) (hδ1 : δ < 1)
+    (hRt : ball (extChartAt I p p) R ⊆ (extChartAt I p).target)
+    (hρ : ∀ y ∈ ball (extChartAt I p p) R, (1 - δ) * chartVolumeDensity (I := I) p p ≤
+      chartVolumeDensity (I := I) p ((extChartAt I p).symm y))
+    (hg : ∀ y ∈ ball (extChartAt I p p) R, ∀ f : M → ℝ,
+      ‖(fderiv ℝ (f ∘ (extChartAt I p).symm) y ∘L
+        (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ p :
+          TangentSpace I p →L[ℝ] ℝ)‖ ≤ (1 + δ) * ‖mgradient I f ((extChartAt I p).symm y)‖)
+    (L : E ≃L[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E)))
+    (O : TangentSpace I p ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E)))
+    (hLO : ∀ ξ : TangentSpace I p,
+      L ((trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ p ξ) = O ξ)
+    (hmap : Measure.map L (finBasis ℝ E).addHaar =
+      (chartVolumeDensity (I := I) p p)⁻¹.toNNReal • volume)
+    {w : M → ℝ} (hw : ContMDiff I 𝓘(ℝ) 1 w) (hwc : HasCompactSupport w)
+    {W : E → ℝ} (hWt : tsupport W ⊆ ball (extChartAt I p p) R)
+    (hWw : ∀ y ∈ ball (extChartAt I p p) R, W y = w ((extChartAt I p).symm y)) :
+    (1 - δ) * ∫ z, ‖fderiv ℝ (fun z ↦ W (extChartAt I p p + L.symm z)) z‖ ^ 2 ≤
+      (1 + δ) ^ 2 * ∫ x, ‖mgradient I w x‖ ^ 2 ∂riemannianVolume I M := by
+  set φ := extChartAt I p
+  set ρ := chartVolumeDensity (I := I) p
+  set e := (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ p
+  set v : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ := fun z ↦ W (φ p + L.symm z)
+  have hρp : 0 < ρ p := chartVolumeDensity_pos p (FiberBundle.mem_baseSet_trivializationAt' p)
+  set k : E → ℝ := fun y ↦
+    ‖fderiv ℝ W y ∘L (L.symm : EuclideanSpace ℝ (Fin (finrank ℝ E)) →L[ℝ] E)‖ ^ 2
+  -- The energy density of `v`, read back in the chart, is `k`.
+  have hvk (y : E) : ‖fderiv ℝ v (L (y - φ p))‖ ^ 2 = k y := by
+    have h : fderiv ℝ v (L (y - φ p)) = fderiv ℝ W (φ p + L.symm (L (y - φ p))) ∘L
+        (L.symm : EuclideanSpace ℝ (Fin (finrank ℝ E)) →L[ℝ] E) := by
+      -- Write `v` as a composition with `L.symm`, the form `comp_right_fderiv` rewrites.
+      have hv : v = (fun x ↦ W (φ p + x)) ∘ L.symm := rfl
+      rw [hv, L.symm.comp_right_fderiv, fderiv_comp_add_left]
+    simp only [k, h, ContinuousLinearEquiv.symm_apply_apply, add_sub_cancel]
+  have hcv := integral_comp_apply_sub_eq (μ := (finBasis ℝ E).addHaar) L hmap (φ p)
+    (fun z ↦ ‖fderiv ℝ v z‖ ^ 2)
+  simp only [hvk, smul_eq_mul, Real.coe_toNNReal _ (inv_pos.2 hρp).le] at hcv
+  have hkg (y : E) (hy : y ∈ ball (φ p) R) :
+      k y ≤ ((1 + δ) * ‖mgradient I w (φ.symm y)‖) ^ 2 := by
+    have hWeq : W =ᶠ[𝓝 y] w ∘ φ.symm :=
+      Filter.eventually_of_mem (isOpen_ball.mem_nhds hy) hWw
+    refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
+    rw [hWeq.fderiv_eq, norm_comp_symm_eq_norm_comp_continuousLinearMapAt p L O hLO]
+    exact hg y hy w
+  -- Integrate `c k ≤ ρ |∇w|²` over the coordinate ball, with `c = (1 - δ) ρ p / (1 + δ)²`.
+  have hgrad0 (x : M) (hx : x ∉ tsupport w) : mgradient I w x = 0 :=
+    mgradient_eq_zero_iff.2 ((notMem_tsupport_iff_eventuallyEq.1 hx).mvfderiv_eq.trans
+      mvfderiv_zero)
+  have hle := mul_integral_le_integral_riemannianVolume_of_support_subset p hRt
+    (f := fun x ↦ ‖mgradient I w x‖ ^ 2) (fun x ↦ sq_nonneg _)
+    ((continuous_norm_sq_mgradient hw).integrable_of_hasCompactSupport
+      (hwc.mono' fun x hx ↦ by_contra fun h ↦ hx (by simp [hgrad0 x h])))
+    (k := k) (fun y hy ↦ hWt (support_fderiv_subset ℝ fun h ↦ hy (by simp [k, h])))
+    (c := (1 - δ) * ρ p / (1 + δ) ^ 2) fun y hy ↦ by
+      calc (1 - δ) * ρ p / (1 + δ) ^ 2 * k y
+          ≤ (1 - δ) * ρ p / (1 + δ) ^ 2 * ((1 + δ) * ‖mgradient I w (φ.symm y)‖) ^ 2 :=
+            mul_le_mul_of_nonneg_left (hkg y hy)
+              (div_nonneg (mul_nonneg (by linarith) hρp.le) (sq_nonneg _))
+        _ = (1 - δ) * ρ p * ‖mgradient I w (φ.symm y)‖ ^ 2 := by field_simp
+        _ ≤ _ := mul_le_mul_of_nonneg_right (hρ y hy) (sq_nonneg _)
+  calc (1 - δ) * ∫ z, ‖fderiv ℝ v z‖ ^ 2
+      = (1 + δ) ^ 2 * ((1 - δ) * ρ p / (1 + δ) ^ 2 * ∫ y, k y ∂(finBasis ℝ E).addHaar) := by
+        rw [hcv]
+        field_simp
+    _ ≤ _ := mul_le_mul_of_nonneg_left hle (sq_nonneg _)
+
+end Transplant
+
+end TauCeti.Manifold
