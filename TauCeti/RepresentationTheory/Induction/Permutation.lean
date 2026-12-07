@@ -258,8 +258,10 @@ theorem indOfMulActionQuotientEquiv_apply_mk (x : G) (c : C) (s : k) :
           (MonoidAlgebra.single (QuotientGroup.mk c) s)) =
       MonoidAlgebra.single (QuotientGroup.mk (x⁻¹ * c) : G ⧸ D) s := by
   unfold indOfMulActionQuotientEquiv
-  rw [Representation.Equiv.trans_apply, Representation.Equiv.ind_mk,
-    Representation.Equiv.trans_apply, Representation.equivOfIso_toFun,
+  rw [Representation.Equiv.trans_apply, Representation.Equiv.ind_mk]
+  -- The categorical restriction of the trivial representation is definitionally trivial;
+  -- `erw` unfolds that coefficient-object boundary when evaluating the second composition.
+  erw [Representation.Equiv.trans_apply, Representation.equivOfIso_toFun,
     quotientIndTrivialEquiv_apply_single, map_smul, map_smul,
     Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk]
   -- Restricting a trivial representation is definitionally the trivial representation;
