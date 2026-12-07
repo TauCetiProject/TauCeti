@@ -205,12 +205,12 @@ theorem equivLaurentSeries_trace (ω : ContinuousKaehlerDifferential K L) :
 
 /-- Isomorphisms of formally étale `K⸨X⸩`-algebras preserve the differential trace. -/
 @[simp]
-theorem trace_mapSemilinear_algEquiv {L' : Type*} [CommRing L'] [Algebra K⸨X⸩ L'] [Algebra K L']
+theorem trace_mapAlgHom_algEquiv {L' : Type*} [CommRing L'] [Algebra K⸨X⸩ L'] [Algebra K L']
     [IsScalarTower K K⸨X⸩ L'] [Algebra.FormallyEtale K⸨X⸩ L'] (e : L ≃ₐ[K⸨X⸩] L')
     (ω : ContinuousKaehlerDifferential K L) :
-    trace K L' (mapSemilinear (e : L →ₐ[K⸨X⸩] L') ω) = trace K L ω := by
+    trace K L' (mapAlgHom (e : L →ₐ[K⸨X⸩] L') ω) = trace K L ω := by
   apply (TauCeti.ContinuousKaehlerDifferential.equivLaurentSeries K).injective
-  rw [equivLaurentSeries_trace, equivLaurentSeries_trace, equivSelf_mapSemilinear,
+  rw [equivLaurentSeries_trace, equivLaurentSeries_trace, equivSelf_mapAlgHom,
     AlgEquiv.coe_toAlgHom, Algebra.trace_eq_of_algEquiv]
 
 /-- **Compatibility with the Kunz-Lipman algebraic trace.** On a finite formally étale
@@ -290,11 +290,11 @@ theorem residue_map (ω : TauCeti.ContinuousKaehlerDifferential K) :
 
 /-- Isomorphisms of formally étale `K⸨X⸩`-algebras preserve the residue. -/
 @[simp]
-theorem residue_mapSemilinear_algEquiv {L' : Type*} [CommRing L'] [Algebra K⸨X⸩ L'] [Algebra K L']
+theorem residue_mapAlgHom_algEquiv {L' : Type*} [CommRing L'] [Algebra K⸨X⸩ L'] [Algebra K L']
     [IsScalarTower K K⸨X⸩ L'] [Algebra.FormallyEtale K⸨X⸩ L'] (e : L ≃ₐ[K⸨X⸩] L')
     (ω : ContinuousKaehlerDifferential K L) :
-    residue K L' (mapSemilinear (e : L →ₐ[K⸨X⸩] L') ω) = residue K L ω := by
-  rw [residue_apply, residue_apply, trace_mapSemilinear_algEquiv]
+    residue K L' (mapAlgHom (e : L →ₐ[K⸨X⸩] L') ω) = residue K L ω := by
+  rw [residue_apply, residue_apply, trace_mapAlgHom_algEquiv]
 
 /-- **Exact differentials have residue zero** (Tate `(R3)`), in every characteristic. -/
 @[simp]
@@ -363,20 +363,20 @@ variable [IsScalarTower K⸨X⸩ M L]
 /-- On a form `x • ω` pulled back from `M` along `M → L`, the relative differential trace applies
 `Algebra.trace M L` to `x`. -/
 @[simp]
-theorem traceTower_smul_mapSemilinear (x : L) (ω : ContinuousKaehlerDifferential K M) :
-    traceTower K M L (x • mapSemilinear (IsScalarTower.toAlgHom K⸨X⸩ M L) ω) =
+theorem traceTower_smul_mapAlgHom (x : L) (ω : ContinuousKaehlerDifferential K M) :
+    traceTower K M L (x • mapAlgHom (IsScalarTower.toAlgHom K⸨X⸩ M L) ω) =
       Algebra.trace M L x • ω :=
   (equivSelf K M).injective <| by
-    rw [equivSelf_traceTower, LinearEquiv.map_smul, LinearEquiv.map_smul, equivSelf_mapSemilinear,
+    rw [equivSelf_traceTower, LinearEquiv.map_smul, LinearEquiv.map_smul, equivSelf_mapAlgHom,
       IsScalarTower.coe_toAlgHom', smul_eq_mul, mul_comm, ← Algebra.smul_def, LinearMap.map_smul,
       smul_eq_mul, smul_eq_mul, mul_comm]
 
 /-- Tracing a form pulled back along a free step `M → L` multiplies it by `finrank M L`. -/
 @[simp]
-theorem traceTower_mapSemilinear [Module.Free M L] (ω : ContinuousKaehlerDifferential K M) :
-    traceTower K M L (mapSemilinear (IsScalarTower.toAlgHom K⸨X⸩ M L) ω) =
+theorem traceTower_mapAlgHom [Module.Free M L] (ω : ContinuousKaehlerDifferential K M) :
+    traceTower K M L (mapAlgHom (IsScalarTower.toAlgHom K⸨X⸩ M L) ω) =
       Module.finrank M L • ω := by
-  rw [← one_smul L (mapSemilinear _ ω), traceTower_smul_mapSemilinear,
+  rw [← one_smul L (mapAlgHom _ ω), traceTower_smul_mapAlgHom,
     TauCeti.Algebra.trace_one_smul]
 
 /-- **`Tr_{L/M}(d x) = d(Tr_{L/M} x)`.** In a tower `K⸨X⸩ → M → L` of formally étale
@@ -386,7 +386,7 @@ theorem traceTower_D (x : L) :
     traceTower K M L (D K L x) = D K M (Algebra.trace M L x) :=
   (equivSelf K M).injective <| by
     rw [equivSelf_traceTower, equivSelf_D, equivSelf_D,
-      (derivation K M).map_trace (derivation K L) derivation_algebraMap_tower]
+      (derivation K M).map_trace (derivation K L) (derivation_algebraMap_of_tower M)]
 
 /-- **Transitivity of the differential trace** in a tower `K⸨X⸩ → M → L` with `L` free over `M`. -/
 @[simp]

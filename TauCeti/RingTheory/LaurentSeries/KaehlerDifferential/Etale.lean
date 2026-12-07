@@ -53,8 +53,6 @@ induced by `D_L`. This file shows:
   `Ω¹_cont(L/K) ≃ L` sending `d t` to `1`, upgraded to `continuousEquivSelf K L` when `L` is a
   topological semiring.
 * `Extension.ContinuousKaehlerDifferential.map K L`: the pullback `Ω¹_cont(F/K) → Ω¹_cont(L/K)`.
-* `Extension.ContinuousKaehlerDifferential.mapSemilinear`: the semilinear pullback along an
-  `F`-algebra homomorphism `L →ₐ[F] L'`.
 * `Extension.ContinuousKaehlerDifferential.tensorEquiv K L`: the `L`-linear equivalence
   `L ⊗_F Ω¹_cont(F/K) ≃ Ω¹_cont(L/K)`.
 * `Extension.ContinuousKaehlerDifferential.mapAlgHom` and `mapAlgEquiv`: semilinear functoriality
@@ -68,8 +66,6 @@ induced by `D_L`. This file shows:
   `D` and commutes with `F`-algebra homomorphisms.
 * `TauCeti.LaurentSeries.Extension.eq_derivation`: `D_L` is the only derivation of `L` extending
   `D`.
-* `TauCeti.LaurentSeries.Extension.derivation_algHom_apply`: `F`-algebra homomorphisms intertwine
-  `D_L` and `D_{L'}`.
 * `TauCeti.LaurentSeries.Extension.continuous_derivation`: `D_L` is continuous whenever `L` carries
   the `F`-module topology.
 * `Extension.ContinuousKaehlerDifferential.map_mk`: the pullback is induced by the map of Kähler
@@ -155,22 +151,6 @@ theorem derivation_liftKaehlerDifferential_surjective :
   fun x ↦ ⟨x • KaehlerDifferential.D K L (algebraMap K⸨X⸩ L (single 1 1)), by
     rw [map_smul, Derivation.liftKaehlerDifferential_comp_D, derivation_algebraMap_single_one,
       smul_eq_mul, mul_one]⟩
-
-/-- Any `K⸨X⸩`-algebra homomorphism between formally étale `K⸨X⸩`-algebras intertwines their
-canonical derivations `d/dt`. -/
-theorem derivation_algHom_apply {L' : Type*} [CommRing L'] [Algebra K⸨X⸩ L'] [Algebra K L']
-    [IsScalarTower K K⸨X⸩ L'] [Algebra.FormallyEtale K⸨X⸩ L'] (φ : L →ₐ[K⸨X⸩] L') (x : L) :
-    derivation K L' (φ x) = φ (derivation K L x) :=
-  Derivation.apply_algHom_eq_of_formallyUnramified φ
-    (fun f ↦ by rw [derivation_algebraMap, derivation_algebraMap, φ.commutes]) x
-
-/-- In a tower of formally étale `K⸨X⸩`-algebras `L → L'`, the derivation `d/dt` of `L'` extends
-that of `L`. -/
-theorem derivation_algebraMap_tower {L' : Type*} [CommRing L'] [Algebra K⸨X⸩ L'] [Algebra K L']
-    [IsScalarTower K K⸨X⸩ L'] [Algebra L L'] [IsScalarTower K⸨X⸩ L L']
-    [Algebra.FormallyEtale K⸨X⸩ L'] (x : L) :
-    derivation K L' (algebraMap L L' x) = algebraMap L L' (derivation K L x) :=
-  derivation_algHom_apply (IsScalarTower.toAlgHom K⸨X⸩ L L') x
 
 variable (K L) in
 /-- **Continuity of `d/dt` on an étale extension.** When `L` carries the `K⸨X⸩`-module topology,
@@ -588,101 +568,12 @@ end Hausdorff
 
 end UniversalProperty
 
-/-! ### Functoriality along `K⸨X⸩`-algebra homomorphisms -/
+/-! ### Isomorphisms of étale extensions -/
 
 section Functoriality
 
-variable {L' L'' : Type*} [CommRing L'] [Algebra K⸨X⸩ L'] [Algebra K L']
+variable {L' : Type*} [CommRing L'] [Algebra K⸨X⸩ L'] [Algebra K L']
   [IsScalarTower K K⸨X⸩ L'] [Algebra.FormallyEtale K⸨X⸩ L']
-  [CommRing L''] [Algebra K⸨X⸩ L''] [Algebra K L'']
-  [IsScalarTower K K⸨X⸩ L''] [Algebra.FormallyEtale K⸨X⸩ L'']
-
-/-- **Semilinear pullback of continuous one-forms** along a `K⸨X⸩`-algebra homomorphism
-`φ : L →ₐ[K⸨X⸩] L'`: it sends `x dt` to `φ x dt` and `d x` to `d (φ x)`. -/
-noncomputable def mapSemilinear (φ : L →ₐ[K⸨X⸩] L') :
-    ContinuousKaehlerDifferential K L →ₛₗ[φ.toRingHom] ContinuousKaehlerDifferential K L' where
-  toFun ω := (equivSelf K L').symm (φ (equivSelf K L ω))
-  map_add' ω η := by rw [map_add, map_add, map_add]
-  map_smul' x ω := by
-    rw [LinearEquiv.map_smul, smul_eq_mul, map_mul, ← smul_eq_mul, LinearEquiv.map_smul,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-
-@[simp]
-theorem equivSelf_mapSemilinear (φ : L →ₐ[K⸨X⸩] L') (ω : ContinuousKaehlerDifferential K L) :
-    equivSelf K L' (mapSemilinear φ ω) = φ (equivSelf K L ω) :=
-  (equivSelf K L').apply_symm_apply _
-
-@[simp]
-theorem mapSemilinear_smul (φ : L →ₐ[K⸨X⸩] L') (x : L) (ω : ContinuousKaehlerDifferential K L) :
-    mapSemilinear φ (x • ω) = φ x • mapSemilinear φ ω :=
-  (mapSemilinear φ).map_smulₛₗ x ω
-
-/-- The semilinear pullback sends `d x` to `d (φ x)`. -/
-@[simp]
-theorem mapSemilinear_D (φ : L →ₐ[K⸨X⸩] L') (x : L) :
-    mapSemilinear φ (D K L x) = D K L' (φ x) :=
-  (equivSelf K L').injective <| by
-    rw [equivSelf_mapSemilinear, equivSelf_D, equivSelf_D, derivation_algHom_apply]
-
-/-- The semilinear pullback on `Ω¹_cont` is induced by `KaehlerDifferential.mapSemilinear` on
-algebraic Kähler differentials. -/
-theorem mapSemilinear_mk (φ : L →ₐ[K⸨X⸩] L') (ω : Ω[L⁄K]) :
-    mapSemilinear φ (mk K L ω) =
-      mk K L' (KaehlerDifferential.mapSemilinear (φ.restrictScalars K) ω) := by
-  have h : (mapSemilinear φ).comp (mk K L) =
-      (mk K L').comp (KaehlerDifferential.mapSemilinear (φ.restrictScalars K)) :=
-    LinearMap.ext_on_range (KaehlerDifferential.span_range_derivation K L) fun x ↦ by
-      -- `(φ.restrictScalars K).toRingHom` is definitionally `φ.toRingHom`, but not at `implicit`
-      -- transparency, which blocks `rw [LinearMap.comp_apply]` on the right-hand side.
-      change mapSemilinear φ (mk K L (KaehlerDifferential.D K L x)) =
-        mk K L' (KaehlerDifferential.mapSemilinear (φ.restrictScalars K)
-          (KaehlerDifferential.D K L x))
-      rw [← D_apply, mapSemilinear_D, KaehlerDifferential.mapSemilinear_D,
-        AlgHom.restrictScalars_apply, D_apply]
-  exact congr($h ω)
-
-/-- Pulling back from `K⸨X⸩` to `L` and then along `φ : L →ₐ[K⸨X⸩] L'` is pulling back directly to
-`L'`. -/
-@[simp]
-theorem mapSemilinear_map (φ : L →ₐ[K⸨X⸩] L') (ω : TauCeti.ContinuousKaehlerDifferential K) :
-    mapSemilinear φ (map K L ω) = map K L' ω :=
-  (equivSelf K L').injective <| by
-    rw [equivSelf_mapSemilinear, equivSelf_map, equivSelf_map, φ.commutes]
-
-@[simp]
-theorem mapSemilinear_id_apply (ω : ContinuousKaehlerDifferential K L) :
-    mapSemilinear (AlgHom.id K⸨X⸩ L) ω = ω :=
-  (equivSelf K L).injective <| by rw [equivSelf_mapSemilinear, AlgHom.id_apply]
-
-theorem mapSemilinear_id :
-    (mapSemilinear (AlgHom.id K⸨X⸩ L) :
-      ContinuousKaehlerDifferential K L →ₗ[L] ContinuousKaehlerDifferential K L) =
-      LinearMap.id :=
-  LinearMap.ext mapSemilinear_id_apply
-
-@[simp]
-theorem mapSemilinear_comp_apply (ψ : L' →ₐ[K⸨X⸩] L'') (φ : L →ₐ[K⸨X⸩] L')
-    (ω : ContinuousKaehlerDifferential K L) :
-    mapSemilinear (ψ.comp φ) ω = mapSemilinear ψ (mapSemilinear φ ω) :=
-  (equivSelf K L'').injective <| by
-    rw [equivSelf_mapSemilinear, equivSelf_mapSemilinear, equivSelf_mapSemilinear,
-      AlgHom.comp_apply]
-
-theorem mapSemilinear_comp (ψ : L' →ₐ[K⸨X⸩] L'') (φ : L →ₐ[K⸨X⸩] L') :
-    mapSemilinear (ψ.comp φ) = (mapSemilinear ψ).comp (mapSemilinear φ) :=
-  LinearMap.ext (mapSemilinear_comp_apply ψ φ)
-
-@[simp]
-theorem mapSemilinear_apply_symm_apply (e : L ≃ₐ[K⸨X⸩] L')
-    (ω : ContinuousKaehlerDifferential K L') :
-    mapSemilinear e.toAlgHom (mapSemilinear e.symm.toAlgHom ω) = ω := by
-  rw [← mapSemilinear_comp_apply, AlgEquiv.comp_symm, mapSemilinear_id_apply]
-
-@[simp]
-theorem mapSemilinear_symm_apply_apply (e : L ≃ₐ[K⸨X⸩] L')
-    (ω : ContinuousKaehlerDifferential K L) :
-    mapSemilinear e.symm.toAlgHom (mapSemilinear e.toAlgHom ω) = ω :=
-  mapSemilinear_apply_symm_apply e.symm ω
 
 /-- An isomorphism `e : L ≃ₐ[K⸨X⸩] L'` of formally étale `K⸨X⸩`-algebras induces a `K⸨X⸩`-linear
 equivalence of continuous one-forms, semilinear with respect to `e`. -/
@@ -693,14 +584,15 @@ noncomputable def congrLinearEquiv (e : L ≃ₐ[K⸨X⸩] L') :
 
 @[simp]
 theorem congrLinearEquiv_apply (e : L ≃ₐ[K⸨X⸩] L') (ω : ContinuousKaehlerDifferential K L) :
-    congrLinearEquiv e ω = mapSemilinear e.toAlgHom ω :=
+    congrLinearEquiv e ω = mapAlgHom e.toAlgHom ω :=
   (rfl)
 
 @[simp]
 theorem congrLinearEquiv_symm (e : L ≃ₐ[K⸨X⸩] L') :
     (congrLinearEquiv (K := K) e).symm = congrLinearEquiv e.symm :=
-  LinearEquiv.ext fun ω ↦
-    (congrLinearEquiv e).symm_apply_eq.mpr (mapSemilinear_apply_symm_apply e ω).symm
+  LinearEquiv.ext fun ω ↦ (congrLinearEquiv e).symm_apply_eq.mpr <| by
+    rw [congrLinearEquiv_apply, congrLinearEquiv_apply, ← mapAlgHom_comp, AlgEquiv.comp_symm,
+      mapAlgHom_id]
 
 end Functoriality
 
