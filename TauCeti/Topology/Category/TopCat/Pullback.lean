@@ -34,6 +34,11 @@ changes (`CategoryTheory.CommSq.pullbackMapOfCompEq`), which is the map of fibre
 inclusions (`CategoryTheory.CommSq.pullbackFiberι_comp_pullbackMapOfCompEq`); for the identity of
 the parameter space and of the base it is `TopCat.pullbackMapOfCompEq`
 (`CategoryTheory.CommSq.pullbackMapOfCompEq_id_eq_topCatPullbackMapOfCompEq`).
+
+The maps of a diagram of spaces `F` are maps over the apex of any cocone `c` over it. So for a map
+`p : E ⟶ c.pt` the base changes `F j ×_{c.pt} E` of `p` along the legs form a diagram
+(`CategoryTheory.Limits.Cocone.pullbackFunctor`), and their projections to `E` form a cocone with
+apex `E` (`CategoryTheory.Limits.Cocone.pullback`), the base change of `c` along `p`.
 -/
 
 public section
@@ -350,3 +355,54 @@ lemma fiberMap_pullbackSnd {E B B' : TopCat.{u}} {p : E ⟶ B} {g : B' ⟶ B}
     ((TopCat.pullbackSnd_apply g p x.val).trans (p.fiberPullbackFstIso_hom_apply_coe g b' x).symm)
 
 end CategoryTheory.CommSq
+
+namespace CategoryTheory.Limits.Cocone
+
+universe u
+
+variable {J : Type*} [Category J] {F : J ⥤ TopCat.{u}} (c : Cocone F) {E : TopCat.{u}}
+  (p : E ⟶ c.pt)
+
+/-- **The base change of a diagram of spaces along a map to the apex of a cocone.** For a cocone
+`c` over `F` and a map `p : E ⟶ c.pt`, the base change `F j ×_{c.pt} E` of `p` along each leg
+`c.ι.app j`, with the maps `(x, e) ↦ (F.map f x, e)`, which are maps over `E`. For the inclusion
+of a subset `S` of the apex this is the part of the diagram over `S`
+(`CategoryTheory.Limits.Cocone.preimageFunctor`), up to the identification of each base change
+with a preimage. -/
+@[expose, simps obj]
+def pullbackFunctor : J ⥤ TopCat.{u} where
+  obj j := TopCat.of {x : F.obj j × E // c.ι.app j x.1 = p x.2}
+  map {j j'} f := (⟨by simp⟩ : CommSq (𝟙 E) p p (𝟙 c.pt)).pullbackMapOfCompEq
+    (h := c.ι.app j) (h' := c.ι.app j') (F.map f) (by simp)
+  map_id j := by
+    ext x
+    · simp
+    · rfl
+  map_comp f g := by
+    ext x
+    · simp
+    · rfl
+
+@[simp]
+lemma coe_pullbackFunctor_map_apply {j j' : J} (f : j ⟶ j')
+    (x : {x : F.obj j × E // c.ι.app j x.1 = p x.2}) :
+    ((c.pullbackFunctor p).map f x).val = (F.map f x.val.1, x.val.2) :=
+  (rfl)
+
+/-- **The base change of a cocone of spaces along a map to its apex.** The second projections
+`F j ×_{c.pt} E → E` of the base changes of `p : E ⟶ c.pt` along the legs of `c` form a cocone with
+apex `E` over the base change of the diagram (`CategoryTheory.Limits.Cocone.pullbackFunctor`). For
+a fibration `p` over the free loop space and the closed broken geodesics `geoⁿ : 𝓛ⁿM → 𝓛M`, its
+legs are the restrictions of the fibration to the broken geodesics. -/
+@[expose, simps pt]
+def pullback : Cocone (c.pullbackFunctor p) where
+  pt := E
+  ι :=
+    { app j := TopCat.pullbackSnd (c.ι.app j) p
+      naturality _ _ _ := CommSq.pullbackMapOfCompEq_comp_pullbackSnd _ _ _ }
+
+@[simp]
+lemma pullback_ι_app (j : J) : (c.pullback p).ι.app j = TopCat.pullbackSnd (c.ι.app j) p :=
+  (rfl)
+
+end CategoryTheory.Limits.Cocone
