@@ -120,8 +120,7 @@ theorem criticalPoints_mul_sphereHeight {c : ℝ} (hc : c ≠ 0) (v : sphere (0 
 /-- For `c ≠ 0`, the rescaled height `c h_v` is a Morse function. -/
 theorem isMorse_mul_sphereHeight {c : ℝ} (hc : c ≠ 0) (v : sphere (0 : E) 1) :
     IsMorse (𝓡 n) fun y ↦ c * sphereHeight v y :=
-  (isMorse_sphereHeight v).scalar_comp (φ := fun t ↦ c * t)
-    (fun _ ↦ (contDiff_const.mul contDiff_id).contDiffAt) fun _ ↦ by simpa using hc
+  (isMorse_sphereHeight v).const_smul hc
 
 /-- **The Morse index of a rescaled height.** At a critical point `x` of the height `h_v`, the
 Morse index of `c h_v` is `n` when its Hessian `-c h_v(x) ⟪·, ·⟫` is negative definite, and `0`
