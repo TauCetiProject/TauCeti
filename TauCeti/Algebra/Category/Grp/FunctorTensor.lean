@@ -23,9 +23,12 @@ action on pure tensors is computed by `CategoryTheory.objectwiseTensor.obj_obj_m
 `CategoryTheory.objectwiseTensor.map_app_app_tmul`, and it commutes with restriction along a
 functor `φ : C' ⥤ C` (`CategoryTheory.objectwiseTensor.comp_obj_obj`,
 `CategoryTheory.objectwiseTensor.obj_comp_whiskeringLeft` and
-`CategoryTheory.objectwiseTensor.flip_obj_comp_whiskeringLeft`). Given a compatible family of global
-sections `ε c ∈ T.obj c`, `CategoryTheory.tensorSectionNatTrans` gives the natural transformation
-`S ↦ (s ↦ s ⊗ₜ[ℤ] ε c)` from `𝟭` to `(objectwiseTensor C).flip.obj T`.
+`CategoryTheory.objectwiseTensor.flip_obj_comp_whiskeringLeft`), as well as with objectwise
+evaluation on short complexes (`CategoryTheory.objectwiseTensor.map_evaluation`). Morphisms
+between evaluated objectwise tensor products are formed by `CategoryTheory.objectwiseTensor.mapHom`
+and checked on pure tensors via `CategoryTheory.objectwiseTensor.obj_hom_ext`. Given a compatible
+family of global sections `ε c ∈ T.obj c`, `CategoryTheory.tensorSectionNatTrans` gives the
+natural transformation `S ↦ (s ↦ s ⊗ₜ[ℤ] ε c)` from `𝟭` to `(objectwiseTensor C).flip.obj T`.
 
 A functor *has flat values* (`CategoryTheory.Functor.HasFlatValues`) if all its values are flat
 `ℤ`-modules, that is, torsion-free abelian groups. This is stable under restriction and passage to
@@ -122,6 +125,48 @@ lemma obj_obj_map_tmul (M N : C ⥤ AddCommGrpCat.{w}) {c c' : C} (f : c ⟶ c')
       M.map f m ⊗ₜ N.map f n :=
   (rfl)
 
+/-- Two morphisms out of the evaluation `((M ⊗ N).obj c)` of an objectwise tensor product agree if
+they agree on pure tensors. -/
+-- The `show` ascription exposes `(((objectwiseTensor C).obj M).obj N).obj c` under `implicit`
+-- transparency.
+lemma obj_hom_ext {c : C} {X : AddCommGrpCat.{w}}
+    {f g : (((objectwiseTensor C).obj M).obj N).obj c ⟶ X}
+    (h : ∀ (m : M.obj c) (n : N.obj c),
+      f (show (((objectwiseTensor C).obj M).obj N).obj c from m ⊗ₜ n) =
+        g (show (((objectwiseTensor C).obj M).obj N).obj c from m ⊗ₜ n)) :
+    f = g :=
+  AddCommGrpCat.tensor_hom_ext h
+
+/-- Tensor product of morphisms between evaluated functors `M.obj c ⟶ M'.obj d` and
+`N.obj c ⟶ N'.obj d`, viewed as a morphism `((M ⊗ N).obj c) ⟶ ((M' ⊗ N').obj d)`. -/
+@[expose] noncomputable def mapHom {c d : C} (u : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d) :
+    (((objectwiseTensor C).obj M).obj N).obj c ⟶ (((objectwiseTensor C).obj M').obj N').obj d :=
+  AddCommGrpCat.ofHom (TensorProduct.map u.hom.toIntLinearMap v.hom.toIntLinearMap)
+
+/-- Action of `objectwiseTensor.mapHom` on pure tensors. -/
+@[simp]
+lemma mapHom_tmul {c d : C} (u : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d)
+    (m : M.obj c) (n : N.obj c) :
+    mapHom u v (show (((objectwiseTensor C).obj M).obj N).obj c from m ⊗ₜ n) =
+      (show (((objectwiseTensor C).obj M').obj N').obj d from u m ⊗ₜ v n) :=
+  (rfl)
+
+/-- A morphism `mapHom u v` splits as a sum of pre- and post-compositions with functor structure
+maps whenever the corresponding pure-tensor identity holds. -/
+lemma mapHom_add_comp {c d e : C} (f : c ⟶ d) (g : d ⟶ e)
+    (u : M.obj c ⟶ M'.obj e) (u₁ : M.obj c ⟶ M'.obj d) (u₂ : M.obj d ⟶ M'.obj e)
+    (v : N.obj c ⟶ N'.obj e) (v₁ : N.obj c ⟶ N'.obj d) (v₂ : N.obj d ⟶ N'.obj e)
+    (h : ∀ (m : M.obj c) (n : N.obj c),
+      u m ⊗ₜ[ℤ] v n = M'.map g (u₁ m) ⊗ₜ[ℤ] N'.map g (v₁ n) +
+        u₂ (M.map f m) ⊗ₜ[ℤ] v₂ (N.map f n)) :
+    mapHom (M := M) (N := N) (M' := M') (N' := N') u v =
+      mapHom u₁ v₁ ≫ (((objectwiseTensor C).obj M').obj N').map g +
+      (((objectwiseTensor C).obj M).obj N).map f ≫ mapHom u₂ v₂ :=
+  obj_hom_ext fun m n ↦ by
+    rw [AddCommGrpCat.hom_add_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+      mapHom_tmul, mapHom_tmul, obj_obj_map_tmul, obj_obj_map_tmul, mapHom_tmul]
+    exact h m n
+
 section Restriction
 
 variable {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
@@ -175,6 +220,14 @@ instance (N : C ⥤ AddCommGrpCat.{w}) : ((objectwiseTensor C).flip.obj N).Addit
   ⟨fun {_ _ f g} ↦ hom_ext fun c m n ↦ by
     change (f + g).app c m ⊗ₜ[ℤ] n = f.app c m ⊗ₜ[ℤ] n + g.app c m ⊗ₜ[ℤ] n
     simp [add_tmul]⟩
+
+/-- Evaluating a short complex after objectwise left-tensoring with `K` agrees with applying
+`AddCommGrpCat.tensorLeft (K.obj c)` to the evaluated short complex. -/
+lemma map_evaluation (S : ShortComplex (C ⥤ AddCommGrpCat.{w}))
+    (K : C ⥤ AddCommGrpCat.{w}) (c : C) :
+    (S.map ((objectwiseTensor C).obj K)).map ((evaluation C AddCommGrpCat.{w}).obj c) =
+      (S.map ((evaluation C AddCommGrpCat.{w}).obj c)).map (AddCommGrpCat.tensorLeft (K.obj c)) :=
+  rfl
 
 end objectwiseTensor
 

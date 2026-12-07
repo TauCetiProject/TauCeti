@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.TensorPush
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Push
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.LinearAlgebra.TensorProduct.Along
