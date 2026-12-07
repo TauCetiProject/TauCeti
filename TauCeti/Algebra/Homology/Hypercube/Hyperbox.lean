@@ -374,14 +374,13 @@ section AddCommGroup
 variable {R : Type*} {C : (ι → ℕ) → Type*} [Semiring R] [∀ v, AddCommGroup (C v)]
   [∀ v, Module R (C v)] {d : ι → ℕ} (H : ChainHyperbox R C d) {i : ι}
 
-/-- **The compression identity.** Let `v ≤ w` be vertices of the box with `w ≤ v + 1` in every
+/-- **The compression identity.** Let `v` and `w` be lattice points with `w ≤ v + 1` in every
 direction other than `i`, and `w i = v i + k + 1`. Then the composites across the `k + 1` layers
 from `v` to `w` satisfy
 `∑_u P_{u,w} ∘ D_{v,u} + (-1)^k ∑_u D_{u,w} ∘ P_{v,u} = 0`, where `P = H.compositeArrow i k`
 and `D = H.arrow`. For `k = 0` this is the hyperbox relation on the unit cube from `v` to `w`. -/
 theorem sum_compositeArrow_arrow_add_zsmul_sum_arrow_compositeArrow (k : ℕ)
-    {v w : ι → ℕ} (hvw : v ≤ w) (hw : ∀ j, j ≠ i → w j ≤ v j + 1) (hwd : w ≤ d)
-    (hk : w i = v i + k + 1) (x : C v) :
+    {v w : ι → ℕ} (hw : ∀ j, j ≠ i → w j ≤ v j + 1) (hk : w i = v i + k + 1) (x : C v) :
     ∑ u ∈ Icc v w, H.compositeArrow i k u w (H.arrow v u x) +
       (-1 : ℤ) ^ k • ∑ u ∈ Icc v w, H.arrow u w (H.compositeArrow i k v u x) = 0 := by
   induction k generalizing w with
@@ -401,10 +400,9 @@ theorem sum_compositeArrow_arrow_add_zsmul_sum_arrow_compositeArrow (k : ℕ)
         = ∑ u' ∈ Icc v w, -((-1 : ℤ) ^ k • H.crossingArrow i u' w
             (∑ u'' ∈ Icc v w, H.arrow u'' u' (H.compositeArrow i k v u'' x))) := by
           refine sum_congr rfl fun u' hu' ↦ ?_
-          obtain ⟨hvu', hu'w⟩ := mem_Icc.1 hu'
+          have hu'w := (mem_Icc.1 hu').2
           by_cases hcross : w i = u' i + 1
-          · have h := ih (w := u') hvu' (fun j hj ↦ (hu'w j).trans (hw j hj))
-              (hu'w.trans hwd) (by omega)
+          · have h := ih (w := u') (fun j hj ↦ (hu'w j).trans (hw j hj)) (by omega)
             rw [sum_Icc_eq_sum_Icc_right hu'w fun u hu ↦ by
                 rw [H.compositeArrow_eq_zero fun h ↦ hu h.1, LinearMap.zero_apply],
               sum_Icc_eq_sum_Icc_right (f := fun u ↦ H.arrow u u' (H.compositeArrow i k v u x))
@@ -448,7 +446,7 @@ private def compressArrow (v w : ι → ℕ) : C v →ₗ[R] C w :=
 
 /-- The hyperbox relation for the arrows of the compression, on the vertices of `H`. -/
 private theorem sum_Icc_compressArrow_compressArrow (hi : 0 < d i) {a b : ι → ℕ} (hab : a ≤ b)
-    (hb : ∀ j, j ≠ i → b j ≤ a j + 1) (hbd : b ≤ d) (ha : a i = 0 ∨ a i = d i)
+    (hb : ∀ j, j ≠ i → b j ≤ a j + 1) (ha : a i = 0 ∨ a i = d i)
     (hb' : b i = 0 ∨ b i = d i) (x : C a) :
     ∑ u ∈ Icc a b, H.compressArrow i u b (H.compressArrow i a u x) = 0 := by
   have hai : a i ≤ b i := hab i
@@ -467,8 +465,8 @@ private theorem sum_Icc_compressArrow_compressArrow (hi : 0 < d i) {a b : ι →
   · -- Across the layers, this is the compression identity across `d i` layers.
     have ha₀ : a i = 0 := by omega
     have hbd' : b i = d i := by omega
-    rw [← H.sum_compositeArrow_arrow_add_zsmul_sum_arrow_compositeArrow (d i - 1) hab hb hbd
-      (by omega) x, smul_sum, ← sum_add_distrib]
+    rw [← H.sum_compositeArrow_arrow_add_zsmul_sum_arrow_compositeArrow (d i - 1) hb (by omega)
+      x, smul_sum, ← sum_add_distrib]
     refine sum_congr rfl fun u hu ↦ ?_
     have hu₂ : u i ≤ b i := (mem_Icc.1 hu).2 i
     have hP₁ : u i ≠ 0 → H.compositeArrow i (d i - 1) u b = 0 := fun h ↦
@@ -488,14 +486,6 @@ omit [Fintype ι] in
 private theorem update_mul_le_update_mul {u u' : ι → ℕ} (h : u ≤ u') :
     Function.update u i (u i * d i) ≤ Function.update u' i (u' i * d i) :=
   update_le_update_iff.2 ⟨Nat.mul_le_mul_right _ (h i), fun j _ ↦ h j⟩
-
-omit [Fintype ι] in
-/-- Stretching by `d i` in direction `i` maps the box of size `d` with `d i` replaced by `1` into
-the box of size `d`. -/
-private theorem update_mul_le_of_le_update_one {w : ι → ℕ} (h : w ≤ Function.update d i 1) :
-    Function.update w i (w i * d i) ≤ d :=
-  update_le_iff.2 ⟨by simpa using Nat.mul_le_mul_right (d i) (by simpa using h i : w i ≤ 1),
-    fun j hj ↦ by simpa [hj] using h j⟩
 
 omit [Fintype ι] in
 private theorem le_of_update_mul_le (hi : 0 < d i) {v w : ι → ℕ}
@@ -574,7 +564,7 @@ def compress (hi : 0 < d i) :
       simp only [LinearMap.comp_apply, (hstep u hu).1, (hstep u hu).2, and_self, ↓reduceIte, f]]
     rw [sum_Icc_update_mul hi v w fun u _ hdvd ↦ ?_]
     · refine H.sum_Icc_compressArrow_compressArrow hi (update_mul_le_update_mul hvw)
-        (fun j hj ↦ ?_) (update_mul_le_of_le_update_one hwd) ?_ ?_ x
+        (fun j hj ↦ ?_) ?_ ?_ x
       · simpa [Function.update_of_ne hj] using hwv j
       · have : v i ≤ w i := hvw i
         rcases (show v i = 0 ∨ v i = 1 by omega) with h | h <;> simp [h]
