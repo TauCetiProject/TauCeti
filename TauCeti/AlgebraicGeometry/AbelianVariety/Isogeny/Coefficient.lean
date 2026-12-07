@@ -49,11 +49,6 @@ theorem IsIsogeny.isIso_coefficientFunctor_map (R : Type v) [CommRing R] [Algebr
     F.one_le_finrank_iff_surjective.mpr hf.surjective B.zeroPoint
   exact hf.isIso_coefficientFunctor_map_of_isUnit_finrank R (isUnit_natCast_of_ne_zero ℚ hpos.ne')
 
-/-- Every isogeny becomes an isomorphism in the rational coefficient category. -/
-theorem IsIsogeny.isIso_rat_coefficientFunctor_map {f : A ⟶ B} (hf : IsIsogeny f) :
-    IsIso ((coefficientFunctor ℚ).map f) :=
-  hf.isIso_coefficientFunctor_map ℚ
-
 /-- An endomorphism that is an isogeny maps to a unit of the scalar-extended endomorphism
 algebra if its rank is a unit in the coefficient ring. -/
 theorem IsIsogeny.isUnit_includeRight_of_isUnit_finrank (R : Type v) [CommRing R]
