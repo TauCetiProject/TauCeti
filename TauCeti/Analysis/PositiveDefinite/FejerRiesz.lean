@@ -335,6 +335,117 @@ private lemma conj_pow_mul_eval_toPolynomial (n : ℕ) (a : ℤ → ℂ) (z : Ci
     zpow_add₀ hz0, zpow_natCast, inv_pow]
   field_simp
 
+/-! ### Uniqueness -/
+
+/-- A root of `q₁` is a root of `q₂` when both have no zero in the open unit disc and
+`q₁ * q₁˜ = q₂ * q₂˜` for the conjugate reflections of index `N`. -/
+private lemma eval_eq_zero_of_mul_reflect_eq {N : ℕ} {q₁ q₂ : ℂ[X]} (hq₂ : q₂.natDegree ≤ N)
+    (h₁ : ∀ w : ℂ, ‖w‖ < 1 → q₁.eval w ≠ 0) (h₂ : ∀ w : ℂ, ‖w‖ < 1 → q₂.eval w ≠ 0)
+    (heq : q₁ * reflect N (q₁.map (starRingEnd ℂ)) = q₂ * reflect N (q₂.map (starRingEnd ℂ)))
+    {η : ℂ} (hη : q₁.eval η = 0) : q₂.eval η = 0 := by
+  have hη1 : 1 ≤ ‖η‖ := not_lt.1 fun h ↦ h₁ η h hη
+  have hη0 : η ≠ 0 := norm_pos_iff.1 (by linarith)
+  by_contra hne
+  have h := congrArg (eval η) heq
+  rw [eval_mul, eval_mul, hη, zero_mul, eval_reflect_map_conj hq₂ hη0] at h
+  have hroot : q₂.eval (conj η)⁻¹ = 0 := by
+    have := (mul_eq_zero.1 h.symm).resolve_left hne
+    simpa [hη0] using this
+  have hle : 1 ≤ ‖(conj η)⁻¹‖ := not_lt.1 fun h ↦ h₂ _ h hroot
+  rw [norm_inv, Complex.norm_conj] at hle
+  have hη1' : ‖η‖ = 1 := le_antisymm (by
+    by_contra h; exact absurd hle (not_le.2 (inv_lt_one_of_one_lt₀ (not_le.1 h)))) hη1
+  rw [← map_inv₀, Complex.inv_eq_conj hη1', starRingEnd_self_apply] at hroot
+  exact hne hroot
+
+/-- The constant case of uniqueness. -/
+private lemma eq_of_mul_reflect_eq_C {N : ℕ} {c₁ c₂ : ℂ} (hc : 0 < c₁ * conj c₂)
+    (heq : C c₁ * reflect N ((C c₁).map (starRingEnd ℂ)) =
+      C c₂ * reflect N ((C c₂).map (starRingEnd ℂ))) : c₁ = c₂ := by
+  have h := congrArg (fun p : ℂ[X] ↦ p.coeff N) heq
+  simp only [map_C, reflect_C, ← mul_assoc, ← C_mul, coeff_C_mul_X_pow, ite_true] at h
+  rw [Complex.mul_conj', Complex.mul_conj'] at h
+  have hn : ‖c₁‖ = ‖c₂‖ := by
+    have : ‖c₁‖ ^ 2 = ‖c₂‖ ^ 2 := by exact_mod_cast h
+    exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 this
+  have hc₂ : conj c₂ ≠ 0 := fun h ↦ by rw [h, mul_zero] at hc; exact lt_irrefl _ hc
+  have hx := Complex.eq_coe_norm_of_nonneg hc.le
+  rw [norm_mul, Complex.norm_conj, hn, Complex.ofReal_mul, ← sq, ← Complex.mul_conj'] at hx
+  exact mul_right_cancel₀ hc₂ hx
+
+/-- The step of uniqueness that divides out a common root `η`. -/
+private lemma mul_reflect_div_eq {M : ℕ} {q₁ q₂ : ℂ[X]} {η : ℂ} (hq₁ : q₁.natDegree ≤ M + 1)
+    (hq₂ : q₂.natDegree ≤ M + 1) (hη₁ : q₁.eval η = 0) (hη₂ : q₂.eval η = 0)
+    (heq : q₁ * reflect (M + 1) (q₁.map (starRingEnd ℂ)) =
+      q₂ * reflect (M + 1) (q₂.map (starRingEnd ℂ))) :
+    (q₁ /ₘ (X - C η)) * reflect M ((q₁ /ₘ (X - C η)).map (starRingEnd ℂ)) =
+      (q₂ /ₘ (X - C η)) * reflect M ((q₂ /ₘ (X - C η)).map (starRingEnd ℂ)) := by
+  have hfac : ∀ q : ℂ[X], q.natDegree ≤ M + 1 → q.eval η = 0 →
+      q * reflect (M + 1) (q.map (starRingEnd ℂ)) =
+        ((X - C η) * reflect 1 ((X - C η).map (starRingEnd ℂ))) *
+          ((q /ₘ (X - C η)) * reflect M ((q /ₘ (X - C η)).map (starRingEnd ℂ))) := by
+    intro q hq hqη
+    conv_lhs => rw [← mul_divByMonic_eq_iff_isRoot.2 hqη]
+    have hdeg : (q /ₘ (X - C η)).natDegree ≤ M := by
+      rw [natDegree_divByMonic _ (monic_X_sub_C η), natDegree_X_sub_C]; omega
+    rw [Polynomial.map_mul, add_comm M 1, reflect_mul _ _ (by simp) (by rwa [natDegree_map])]
+    ring
+  rw [hfac q₁ hq₁ hη₁, hfac q₂ hq₂ hη₂] at heq
+  refine mul_left_cancel₀ (mul_ne_zero (X_sub_C_ne_zero η) ?_) heq
+  rw [Ne, reflect_eq_zero_iff]
+  exact Polynomial.map_ne_zero (X_sub_C_ne_zero η)
+
+/-- Uniqueness of the outer factor in polynomial form, by induction on `N`. -/
+private lemma eq_of_mul_reflect_eq : ∀ (N : ℕ) (q₁ q₂ : ℂ[X]), q₁.natDegree ≤ N →
+    q₂.natDegree ≤ N → (∀ w : ℂ, ‖w‖ < 1 → q₁.eval w ≠ 0) →
+    (∀ w : ℂ, ‖w‖ < 1 → q₂.eval w ≠ 0) → 0 < q₁.coeff 0 * conj (q₂.coeff 0) →
+    q₁ * reflect N (q₁.map (starRingEnd ℂ)) = q₂ * reflect N (q₂.map (starRingEnd ℂ)) →
+    q₁ = q₂ := by
+  intro N q₁ q₂ hq₁ hq₂ h₁ h₂ hc heq
+  by_cases hroot : ∃ η, q₁.eval η = 0
+  swap
+  · -- no root: both polynomials are constants
+    have hconst : ∀ q : ℂ[X], (¬∃ η, q.eval η = 0) → q = C (q.coeff 0) := fun q hq ↦
+      eq_C_of_degree_eq_zero (by_contra fun h ↦ hq (IsAlgClosed.exists_root q h))
+    have hroot₂ : ¬∃ η, q₂.eval η = 0 := fun ⟨η, hη⟩ ↦ hroot
+      ⟨η, eval_eq_zero_of_mul_reflect_eq hq₁ h₂ h₁ heq.symm hη⟩
+    rw [hconst q₁ hroot, hconst q₂ hroot₂] at heq ⊢
+    rw [eq_of_mul_reflect_eq_C hc heq]
+  obtain ⟨η, hη₁⟩ := hroot
+  have hη₂ := eval_eq_zero_of_mul_reflect_eq hq₂ h₁ h₂ heq hη₁
+  have hdvd : ∀ q : ℂ[X], q.eval η = 0 → q = (X - C η) * (q /ₘ (X - C η)) := fun q h ↦
+    (mul_divByMonic_eq_iff_isRoot.2 h).symm
+  cases N with
+  | zero =>
+    exfalso
+    have h0 : q₁ = C (q₁.coeff 0) := eq_C_of_natDegree_le_zero hq₁
+    rw [h0, eval_C] at hη₁
+    rw [hη₁, zero_mul] at hc
+    exact lt_irrefl _ hc
+  | succ M =>
+    rw [hdvd q₁ hη₁, hdvd q₂ hη₂]
+    congr 1
+    refine eq_of_mul_reflect_eq M _ _ ?_ ?_ (fun w hw ↦ ?_) (fun w hw ↦ ?_) ?_
+      (mul_reflect_div_eq hq₁ hq₂ hη₁ hη₂ heq)
+    · rw [natDegree_divByMonic _ (monic_X_sub_C η), natDegree_X_sub_C]; omega
+    · rw [natDegree_divByMonic _ (monic_X_sub_C η), natDegree_X_sub_C]; omega
+    · exact fun h ↦ h₁ w hw (by rw [hdvd q₁ hη₁, eval_mul, h, mul_zero])
+    · exact fun h ↦ h₂ w hw (by rw [hdvd q₂ hη₂, eval_mul, h, mul_zero])
+    · rw [hdvd q₁ hη₁, hdvd q₂ hη₂, mul_coeff_zero, mul_coeff_zero] at hc
+      have hηne : η ≠ 0 := fun h ↦ by rw [h] at hη₁; exact h₁ 0 (by simp) hη₁
+      have hη0 : 0 < ‖η‖ ^ 2 := pow_pos (norm_pos_iff.2 hηne) 2
+      have hcη : conj η ≠ 0 := (_root_.map_ne_zero _).2 hηne
+      have hc' : ((q₁ /ₘ (X - C η)).coeff 0 * conj ((q₂ /ₘ (X - C η)).coeff 0)) =
+          ((‖η‖ ^ 2)⁻¹ : ℝ) * ((X - C η).coeff 0 * (q₁ /ₘ (X - C η)).coeff 0 *
+            conj ((X - C η).coeff 0 * (q₂ /ₘ (X - C η)).coeff 0)) := by
+        simp only [coeff_sub, coeff_X_zero, coeff_C_zero, map_mul, map_sub, map_zero]
+        push_cast
+        rw [← Complex.mul_conj']
+        field_simp
+        ring
+      rw [hc']
+      exact mul_pos (by exact_mod_cast inv_pos.2 hη0) hc
+
 end FejerRiesz
 
 open FejerRiesz
@@ -365,5 +476,37 @@ theorem exists_polynomial_fejerRiesz (n : ℕ) (a : ℤ → ℂ)
   · rw [coeff_C_mul, div_mul_cancel₀ _ hc]
     exact_mod_cast norm_pos_iff.2 hc
   · rw [← conj_pow_mul_eval_toPolynomial, hq3, eval_mul, eval_C, norm_mul, hu, one_mul]
+
+/-- On the circle, `q * q˜` takes the value `z ^ n * ‖q z‖ ^ 2`. -/
+private lemma eval_mul_reflect_circle {n : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ n) (z : Circle) :
+    (q * reflect n (q.map (starRingEnd ℂ))).eval (z : ℂ) =
+      (z : ℂ) ^ n * ((‖q.eval (z : ℂ)‖ ^ 2 : ℝ) : ℂ) := by
+  rw [eval_mul, eval_reflect_map_conj_circle hq, Complex.ofReal_pow, ← Complex.mul_conj']
+  ring
+
+/-- **The Fejér–Riesz theorem.** A trigonometric polynomial `∑_{|k| ≤ n} a k z ^ k` that is
+nonnegative on the circle and not identically zero there is `‖q z‖ ^ 2` on the circle for exactly
+one polynomial `q` of degree at most `n` with no zero in the open unit disc and a positive
+constant coefficient. -/
+theorem existsUnique_polynomial_fejerRiesz (n : ℕ) (a : ℤ → ℂ)
+    (hnonneg : ∀ z : Circle, 0 ≤ ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k)
+    (hne : ∃ z : Circle, ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k ≠ 0) :
+    ∃! q : ℂ[X], q.natDegree ≤ n ∧ (∀ w : ℂ, ‖w‖ < 1 → q.eval w ≠ 0) ∧ 0 < q.coeff 0 ∧
+      ∀ z : Circle,
+        ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k = ((‖q.eval (z : ℂ)‖ ^ 2 : ℝ) : ℂ) := by
+  obtain ⟨q, hq⟩ := exists_polynomial_fejerRiesz n a hnonneg hne
+  refine ⟨q, hq, fun q' hq' ↦ ?_⟩
+  obtain ⟨hq1, hq2, hq3, hq4⟩ := hq
+  obtain ⟨hq'1, hq'2, hq'3, hq'4⟩ := hq'
+  refine eq_of_mul_reflect_eq n q' q hq'1 hq1 hq'2 hq2 ?_ ?_
+  · rw [Complex.eq_coe_norm_of_nonneg hq3.le, Complex.conj_ofReal]
+    exact mul_pos hq'3 (by exact_mod_cast norm_pos_iff.2 hq3.ne')
+  · suffices h : ∀ z : Circle, (q' * reflect n (q'.map (starRingEnd ℂ))).eval (z : ℂ) =
+        (q * reflect n (q.map (starRingEnd ℂ))).eval (z : ℂ) by
+      refine eq_of_infinite_eval_eq _ _ (infinite_range_circle.mono ?_)
+      rintro _ ⟨z, rfl⟩
+      exact h z
+    intro z
+    rw [eval_mul_reflect_circle hq'1, eval_mul_reflect_circle hq1, ← hq'4, ← hq4]
 
 end TauCeti
