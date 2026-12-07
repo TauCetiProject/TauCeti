@@ -14,8 +14,9 @@ import TauCeti.Probability.Distributions.Gaussian.PDF
 
 For means `m₀, m₁ ∈ ℝ` and a common nonzero variance `v`, the Hellinger integral of order `α` of
 `N(m₀, v)` and `N(m₁, v)` is `exp (α (α - 1) (m₀ - m₁)² / (2v))`, and so the Rényi divergence of
-order `α` is `α (m₀ - m₁)² / (2v)`, linear in the order. Both computations rest on completing the
-square: the weighted geometric mean `φ_{m₀}^α φ_{m₁}^(1-α)` of the two densities is
+order `α ≠ 1` is `ENNReal.ofReal (α (m₀ - m₁)² / (2v))`: for `0 ≤ α` this is `α (m₀ - m₁)² / (2v)`,
+linear in the order, while for `α < 0` it is truncated to `0`. Both computations rest on
+completing the square: the weighted geometric mean `φ_{m₀}^α φ_{m₁}^(1-α)` of the two densities is
 `exp (α (α - 1) (m₀ - m₁)² / (2v))` times the density of `N(α m₀ + (1 - α) m₁, v)`
 (`TauCeti.Probability.gaussianPDF_rpow_mul_rpow_one_sub`), whose integral is `1`.
 
@@ -25,8 +26,8 @@ These are the values behind the Gaussian mechanism of Rényi differential privac
 
 * `TauCeti.hellingerIntegral_gaussianReal`: the Hellinger integral of two Gaussian laws of a
   common nonzero variance, for every real order.
-* `TauCeti.renyiDiv_gaussianReal`: their Rényi divergence `α (m₀ - m₁)² / (2v)`, for every order
-  `α ≠ 1`.
+* `TauCeti.renyiDiv_gaussianReal`: their Rényi divergence `ENNReal.ofReal (α (m₀ - m₁)² / (2v))`,
+  for every order `α ≠ 1`; this is `α (m₀ - m₁)² / (2v)` for `0 ≤ α` and `0` for `α < 0`.
 
 ## References
 
@@ -55,13 +56,14 @@ theorem hellingerIntegral_gaussianReal (α m₀ m₁ : ℝ) {v : ℝ≥0} (hv : 
           gaussianPDF (α * m₀ + (1 - α) * m₁) v y := by
         refine lintegral_congr_ae ?_
         filter_upwards [rnDeriv_gaussianReal m₀ v, rnDeriv_gaussianReal m₁ v] with y h₀ h₁
-        rw [h₀, h₁, Probability.gaussianPDF_rpow_mul_rpow_one_sub m₀ m₁ hv]
+        rw [h₀, h₁, Probability.gaussianPDF_rpow_mul_rpow_one_sub m₀ m₁ v]
     _ = ENNReal.ofReal (Real.exp (α * (α - 1) * (m₀ - m₁) ^ 2 / (2 * v))) := by
         rw [lintegral_const_mul _ (measurable_gaussianPDF _ v), lintegral_gaussianPDF_eq_one _ hv,
           mul_one]
 
 /-- The Rényi divergence of order `α` between the Gaussian laws `N(m₀, v)` and `N(m₁, v)` with a
-common nonzero variance `v` is `α (m₀ - m₁)² / (2v)`, for every order `α ≠ 1`
+common nonzero variance `v` is `ENNReal.ofReal (α (m₀ - m₁)² / (2v))`, for every order `α ≠ 1`:
+that is, `α (m₀ - m₁)² / (2v)` for `0 ≤ α`, and `0` for `α < 0`
 (van Erven and Harremoës, (10); Mironov, Proposition 7). -/
 theorem renyiDiv_gaussianReal {α : ℝ} (hα : α ≠ 1) (m₀ m₁ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
     renyiDiv α (gaussianReal m₀ v) (gaussianReal m₁ v) =
