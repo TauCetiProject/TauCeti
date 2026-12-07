@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Polygon.Subdivision
 public import TauCeti.KnotTheory.GaussCode.Polygon.Basic
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.LinearAlgebra.AffineSpace.Basis
+import TauCeti.Geometry.Polygon.TriangleProjection
 import TauCeti.LinearAlgebra.AffineSpace.Triangle.Exit
 import TauCeti.Order.Monotone.Basic
 
@@ -430,39 +431,6 @@ private theorem exists_exit (hs : poly.IsSimple ℝ)
       rw [hβ1, hβ2, β.coord_lineMap, ← hf]
       fin_cases k <;> simp [lineMap_apply_ring'] <;> linarith
 
-/-- A stage of `Polygon.gaussCode_insertVertex_of_crossing`, private to its proof: the linear form
-`L v = det (v, w, d)`, for the direction `w` of edge `j`, vanishes on `y - x` for every point `y`
-over a point of edge `j`, as it vanishes on `d` and on `w`. -/
-private theorem exists_linearMap_det (b : Basis (Fin 3) ℝ V) {i j : Fin n} {r s₀ s₁ : ℝ}
-    (hπx : projAlong ℝ p₀ d (lineMap (poly i) (poly (finRotate n i)) r) =
-      projAlong ℝ p₀ d (poly.edgePath ℝ j s₀)) :
-    ∃ L : V →ₗ[ℝ] ℝ, (∀ v, L v = b.det ![v, poly (finRotate n j) -ᵥ poly j, d]) ∧
-      ∀ y, projAlong ℝ p₀ d y = projAlong ℝ p₀ d (poly.edgePath ℝ j s₁) →
-        L (y -ᵥ lineMap (poly i) (poly (finRotate n i)) r) = 0 := by
-  set w := poly (finRotate n j) -ᵥ poly j
-  obtain ⟨L, hL⟩ : ∃ L : V →ₗ[ℝ] ℝ, ∀ v, L v = b.det ![v, w, d] := by
-    refine ⟨b.det.toMultilinearMap.toLinearMap ![0, w, d] 0, fun v ↦ ?_⟩
-    rw [MultilinearMap.toLinearMap_apply, AlternatingMap.coe_multilinearMap]
-    congr 1
-    funext k
-    fin_cases k <;> rfl
-  have hLw : L w = 0 := by
-    rw [hL]
-    exact b.det.map_eq_zero_of_eq _ (i := 0) (j := 1) rfl (by decide)
-  have hLd : L d = 0 := by
-    rw [hL]
-    exact b.det.map_eq_zero_of_eq _ (i := 0) (j := 2) rfl (by decide)
-  have hLπ {u v : P} (h : projAlong ℝ p₀ d u = projAlong ℝ p₀ d v) : L (u -ᵥ v) = 0 := by
-    obtain ⟨t, ht⟩ := projAlong_eq_projAlong_iff.1 h
-    rw [← ht, map_smul, hLd, smul_zero]
-  refine ⟨L, hL, fun y hy ↦ ?_⟩
-  have hy'x' : L (poly.edgePath ℝ j s₁ -ᵥ poly.edgePath ℝ j s₀) = 0 := by
-    rw [edgePath, lineMap_apply, lineMap_apply, vadd_vsub_vadd_cancel_right, ← sub_smul, map_smul,
-      hLw, smul_zero]
-  rw [← vsub_add_vsub_cancel y (poly.edgePath ℝ j s₁), ← vsub_add_vsub_cancel
-    (poly.edgePath ℝ j s₁) (poly.edgePath ℝ j s₀), map_add, map_add, hLπ hy, hy'x', hLπ hπx.symm,
-    add_zero, add_zero]
-
 /-- A stage of `Polygon.gaussCode_insertVertex_of_crossing`, private to its proof: a point
 `y = a + ρ (c - a)` of the first new edge over `y'`, with `0 < ρ < 1`, lies in `D` and is reached
 at the time `i + ρ` of `q`. The direction `c - a` of `q` there gives a linear form `L` vanishing on
@@ -672,7 +640,16 @@ private theorem exists_slide (hs : poly.IsSimple ℝ)
   obtain ⟨β, hβ0, hβ1, hβ2, hinjD, hmemT⟩ := exists_affineBasis_projAlong hΔ hT hd b
   obtain ⟨s₁, hs₁, hin, huniq, hxN, hside⟩ :=
     exists_exit hs hπ hπ' hΔ hprism hji ha ha' hβ0 hβ1 hβ2 hmemT hr hs₀ hπx
-  obtain ⟨L, hL, hLyx⟩ := exists_linearMap_det b (s₁ := s₁) hπx
+  obtain ⟨L, hL, hkernel⟩ :=
+    TauCeti.exists_linearMap_det_eq_and_eq_zero_of_projAlong_lineMap_eq b
+      (X := lineMap (poly i) (poly (finRotate n i)) r)
+      (E := poly j) (F := poly (finRotate n j)) (p₀ := p₀) (d := d) (s₀ := s₀)
+      (by simpa only [edgePath] using hπx)
+  have hLyx (y : P) (hy : projAlong ℝ p₀ d y = projAlong ℝ p₀ d (poly.edgePath ℝ j s₁)) :
+      L (y -ᵥ lineMap (poly i) (poly (finRotate n i)) r) = 0 :=
+    by
+      apply hkernel y s₁
+      simpa only [edgePath] using hy
   obtain ⟨y, τy, hyD, hyN, hπy, hτy, hbpy, hdiry⟩ := hside.elim
     (fun ⟨ρ, hρ, h⟩ ↦ exists_lift_left hΔ hr hρ h hLyx)
     fun ⟨t, ht, h⟩ ↦ exists_lift_right hΔ hr ht h hLyx
