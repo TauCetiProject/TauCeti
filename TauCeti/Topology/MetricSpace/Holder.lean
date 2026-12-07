@@ -98,8 +98,6 @@ every compact subset of an open subset of a locally compact space is continuous 
   a seminormed group, with real constants and the Lipschitz bound stated with norms.
 * `LocallyLipschitzOn.exists_holderOnWith_of_isCompact`: a function locally Lipschitz on `s` is
   Hölder of any exponent at most one on each compact subset of `s`.
-* `IsCompact.exists_holderOnWith_of_eventuallyEq`: a function that is constant near each point of
-  a compact set `K` is Hölder of every exponent on `K`.
 * `HolderOnWith.of_dist_lt_of_dist_le`: a function satisfying a Hölder bound with constant `K`
   between points at distance less than `δ`, with values within distance `D` of each other, is
   Hölder with constant `K + D δ^(-r)`.
@@ -152,6 +150,8 @@ every compact subset of an open subset of a locally compact space is continuous 
   every point of `k` has a neighbourhood `T` with `f` Hölder on `T ∩ s`, then `f` is Hölder on `s`;
   the points of `k` need not lie in `s`, so Hölder bounds up to the frontier of an open set with
   compact closure patch to a Hölder bound on the set.
+* `IsCompact.exists_holderOnWith_of_eventuallyEq`: a function that is constant near each point of
+  a compact set `K` is Hölder of every exponent on `K`.
 * `le_mul_edist_rpow_iff`: between distinct points, a bound by a multiple of `edist x y ^ r` is a
   bound on the difference quotient.
 * `eHolderNorm_le_iff`: `eHolderNorm r f ≤ C` if and only if the Hölder inequality holds with the
@@ -451,27 +451,6 @@ theorem LocallyLipschitzOn.exists_holderOnWith_of_isCompact {X Y : Type*}
     (fun x hx y hy _ ↦ by simpa using hL.dist_le_mul x hx y hy)
     (fun x hx y hy ↦ (hD (mem_image_of_mem f hx) (mem_image_of_mem f hy)).trans
       (Real.le_coe_toNNReal D)) hα one_pos⟩
-
-/-- A function that is constant near each point of a compact set `K` is `α`-Hölder on `K` for every
-exponent `α`, with no upper bound on `α`. Compare
-`LocallyLipschitzOn.exists_holderOnWith_of_isCompact`, which needs `α ≤ 1`. -/
-theorem IsCompact.exists_holderOnWith_of_eventuallyEq {X Y : Type*} [PseudoMetricSpace X]
-    [PseudoMetricSpace Y] {K : Set X} {f : X → Y} (hK : IsCompact K)
-    (hf : ∀ x ∈ K, f =ᶠ[𝓝 x] fun _ ↦ f x) (α : ℝ≥0) : ∃ C, HolderOnWith C α f K := by
-  obtain ⟨δ, hδ, hδK⟩ := lebesgue_number_lemma_of_metric hK
-    (c := fun x : K ↦ interior {y | f y = f x}) (fun _ ↦ isOpen_interior)
-    (fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, mem_interior_iff_mem_nhds.2 (hf x hx)⟩)
-  -- Points of `K` closer than the Lebesgue number `δ` have equal values; `f` is bounded on `K`.
-  obtain ⟨D, hD⟩ := Metric.isBounded_iff.1 (hK.image_of_continuousOn fun x hx ↦
-    (continuousAt_const.congr (hf x hx).symm).continuousWithinAt).isBounded
-  refine ⟨_, HolderOnWith.of_le_of_dist_le (K := 0) (D := D.toNNReal) (δ := ⟨δ, hδ.le⟩)
-    (fun x hx y _ hxy ↦ ?_) (fun x hx y hy ↦ (hD (mem_image_of_mem f hx)
-      (mem_image_of_mem f hy)).trans (Real.le_coe_toNNReal D)) le_rfl hδ⟩
-  -- Both points lie in one ball of radius `δ`, inside a level set of `f`.
-  obtain ⟨z, hz⟩ := hδK x hx
-  have hx' : f x = f z := interior_subset (hz (Metric.mem_ball_self hδ))
-  have hy' : f y = f z := interior_subset (hz (Metric.mem_ball.2 (by rwa [dist_comm])))
-  simp [hx', hy']
 
 /-- If `g` is `r`-Hölder with constant `C` on `t` and rescaling by `a` maps `s` into `t`, then
 `z ↦ g (a • z)` is `r`-Hölder on `s` with constant `C ‖a‖ ^ r`. -/
@@ -869,6 +848,16 @@ theorem IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter {X Y : Type*}
   refine ((hball z (htk z hzt)).dist_le ⟨hz (mem_ball_self hδ), hx⟩ ⟨hyz, hy⟩).trans ?_
   gcongr
   exact_mod_cast Finset.single_le_sum (fun _ _ => zero_le) hzt
+
+/-- A function that is constant near each point of a compact set `K` is `α`-Hölder on `K` for every
+exponent `α`, with no upper bound on `α`. Compare
+`LocallyLipschitzOn.exists_holderOnWith_of_isCompact`, which needs `α ≤ 1`. -/
+theorem IsCompact.exists_holderOnWith_of_eventuallyEq {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {K : Set X} {f : X → Y} (hK : IsCompact K)
+    (hf : ∀ x ∈ K, f =ᶠ[𝓝 x] fun _ ↦ f x) (α : ℝ≥0) : ∃ C, HolderOnWith C α f K :=
+  -- Near each point `x`, `f` is `0`-Hölder on the level set of `f x`.
+  hK.exists_holderOnWith_of_forall_mem_nhds_inter subset_rfl fun x hx ↦
+    ⟨_, hf x hx, 0, fun y hy z hz ↦ by simp [hy.1.out, hz.1.out]⟩
 
 namespace TauCeti
 

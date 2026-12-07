@@ -153,15 +153,10 @@ section Sign
 
 variable {Ω : Opens ℝ}
 
-/-- The sign function is constant near each point of `Ω = (-1, 0) ∪ (0, 1)`. -/
-private theorem eventuallyEq_sign (hΩ : (Ω : Set ℝ) = Ioo (-1) 0 ∪ Ioo 0 1) :
-    ∀ x ∈ (Ω : Set ℝ), Real.sign =ᶠ[𝓝 x] fun _ ↦ Real.sign x := by
-  intro x hx
-  rw [hΩ] at hx
-  refine Real.eventually_sign_eq_nhds ?_
-  rcases hx with hx | hx
-  · exact hx.2.ne
-  · exact hx.1.ne'
+/-- The sign function is constant near each point of a set `Ω` not containing `0`. -/
+private theorem eventuallyEq_sign (hΩ : (0 : ℝ) ∉ (Ω : Set ℝ)) :
+    ∀ x ∈ (Ω : Set ℝ), Real.sign =ᶠ[𝓝 x] fun _ ↦ Real.sign x :=
+  fun _ hx ↦ Real.eventually_sign_eq_nhds (ne_of_mem_of_not_mem hx hΩ)
 
 /-- The sign function is not in `C^{0,α}(Ω)` on `Ω = (-1, 0) ∪ (0, 1)` for `α > 0`, although it is
 smooth on `Ω`: the `C^{0,α}(Ω)` seminorm is global on `Ω` and sees across the gap, where the
@@ -200,7 +195,7 @@ shows that the inclusion `C^{1,α}(Ω) ⊆ C^{0,α}(Ω)` fails on this non-conve
 theorem exists_ckHolderSpaceOn_eq_sign {k : ℕ} (hk : 1 ≤ k) (α : ℝ≥0)
     (hΩ : (Ω : Set ℝ) = Ioo (-1) 0 ∪ Ioo 0 1) :
     ∃ f : CkHolderSpaceOn k α Ω ℝ, ∀ x : Ω, f x = Real.sign x := by
-  have hloc := eventuallyEq_sign hΩ
+  have hloc := eventuallyEq_sign (Ω := Ω) (by simp [hΩ])
   have hcont : ContDiffOn ℝ k Real.sign Ω := fun x hx ↦
     (contDiffAt_const.congr_of_eventuallyEq (hloc x hx)).contDiffWithinAt
   have hderiv : ∀ i : ℕ, i ≠ 0 → ∀ x ∈ (Ω : Set ℝ), iteratedFDeriv ℝ i Real.sign x = 0 := by
@@ -221,12 +216,12 @@ theorem exists_ckHolderSpaceOn_eq_sign {k : ℕ} (hk : 1 ≤ k) (α : ℝ≥0)
   exact ⟨CkHolderSpaceOn.ofContDiffOn Real.sign hcont hbdd hholder,
     CkHolderSpaceOn.ofContDiffOn_apply _ _ _ _⟩
 
-/-- The sign function lies in `C^{k,α}_loc(Ω)` on `Ω = (-1, 0) ∪ (0, 1)` for every order `k` and
-every exponent `α`, being constant near each point of `Ω`. For `k = 0` and `α > 0` it lies in no
-`C^{0,α}(Ω)` (`TauCeti.not_exists_ckHolderSpaceOn_zero_eq_sign`), so `C^{0,α}(Ω)` is strictly
-smaller than `C^{0,α}_loc(Ω)` on this set. -/
-theorem exists_ckHolderSpaceLoc_eq_sign (k : ℕ) (α : ℝ≥0)
-    (hΩ : (Ω : Set ℝ) = Ioo (-1) 0 ∪ Ioo 0 1) :
+/-- The sign function lies in `C^{k,α}_loc(Ω)` for every order `k` and every exponent `α` on every
+open `Ω ⊆ ℝ` not containing `0`, being constant near each point of `Ω`. On
+`Ω = (-1, 0) ∪ (0, 1)`, for `k = 0` and `α > 0`, it lies in no `C^{0,α}(Ω)`
+(`TauCeti.not_exists_ckHolderSpaceOn_zero_eq_sign`), so `C^{0,α}(Ω)` is strictly smaller than
+`C^{0,α}_loc(Ω)` on this set. -/
+theorem exists_ckHolderSpaceLoc_eq_sign (k : ℕ) (α : ℝ≥0) (hΩ : (0 : ℝ) ∉ (Ω : Set ℝ)) :
     ∃ f : CkHolderSpaceLoc k α Ω ℝ, ∀ x : Ω, f x = Real.sign x := by
   obtain ⟨f, hf⟩ := CkHolderSpaceLoc.exists_eq_of_eventuallyEq (k := k) (α := α)
     (eventuallyEq_sign hΩ)
