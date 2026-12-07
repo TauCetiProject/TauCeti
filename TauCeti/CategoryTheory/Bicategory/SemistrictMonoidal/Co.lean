@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Co
 public import TauCeti.CategoryTheory.Bicategory.SemistrictMonoidal.Basic
+public import TauCeti.Logic.Opposite
 
 /-!
 # The 2-cell dual of a Gray monoid
@@ -37,79 +38,7 @@ open CategoryTheory Bicategory Opposite TauCeti.Bicategory
 
 variable {B : Type u} [Bicategory.{w, v} B]
 
--- The hom-categories can differ before the equalities of their outer objects are eliminated.
-private theorem inv_heq_of_hom_heq {a b a' b' : B} {f g : a ⟶ b} {f' g' : a' ⟶ b'}
-    (e : f ≅ g) (e' : f' ≅ g') (ha : a = a') (hb : b = b')
-    (hf : f ≍ f') (hg : g ≍ g') (he : e.hom ≍ e'.hom) : e.inv ≍ e'.inv := by
-  cases ha
-  cases hb
-  obtain rfl := eq_of_heq hf
-  obtain rfl := eq_of_heq hg
-  obtain rfl : e = e' := Iso.ext (eq_of_heq he)
-  rfl
-
 variable [SemistrictMonoidal B]
-
-/-- Left tensoring is compatible with the inverse tensorator. -/
-theorem tensorator_inv_tensorLeftMap (a : B) {s t s' t' : B}
-    (f : s ⟶ t) (g : s' ⟶ t') :
-    (tensorator (tensorLeftMap a f) g).inv ≍ tensorLeftMap₂ a (tensorator f g).inv := by
-  apply inv_heq_of_hom_heq (tensorator (tensorLeftMap a f) g)
-    ((tensorLeft a).map₂Iso (tensorator f g)) (tensorObj_assoc a s s')
-    (tensorObj_assoc a t t')
-  · change tensorLeftMap (a ⊠ s) g ≫ tensorRightMap (tensorLeftMap a f) t' ≍
-      tensorLeftMap a (tensorLeftMap s g ≫ tensorRightMap f t')
-    rw [tensorLeftMap_comp]
-    exact heq_comp (tensorObj_assoc a s s') (tensorObj_assoc a s t')
-      (tensorObj_assoc a t t') (tensorLeftMap_tensorObj a s g)
-      (tensorLeftMap_tensorRightMap a f t').symm
-  · change tensorRightMap (tensorLeftMap a f) s' ≫ tensorLeftMap (a ⊠ t) g ≍
-      tensorLeftMap a (tensorRightMap f s' ≫ tensorLeftMap t g)
-    rw [tensorLeftMap_comp]
-    exact heq_comp (tensorObj_assoc a s s') (tensorObj_assoc a t s')
-      (tensorObj_assoc a t t') (tensorLeftMap_tensorRightMap a f s').symm
-      (tensorLeftMap_tensorObj a t g)
-  · exact tensorator_hom_tensorLeftMap a f g
-
-/-- Moving an object between the two tensorator variables also preserves its inverse. -/
-theorem tensorator_inv_tensorRightMap_left {s t : B} (f : s ⟶ t) (b : B)
-    {s' t' : B} (g : s' ⟶ t') :
-    (tensorator (tensorRightMap f b) g).inv ≍ (tensorator f (tensorLeftMap b g)).inv := by
-  apply inv_heq_of_hom_heq (tensorator (tensorRightMap f b) g)
-    (tensorator f (tensorLeftMap b g)) (tensorObj_assoc s b s') (tensorObj_assoc t b t')
-  · exact heq_comp (tensorObj_assoc s b s') (tensorObj_assoc s b t')
-      (tensorObj_assoc t b t') (tensorLeftMap_tensorObj s b g)
-      (tensorRightMap_tensorObj f b t').symm
-  · exact heq_comp (tensorObj_assoc s b s') (tensorObj_assoc t b s')
-      (tensorObj_assoc t b t') (tensorRightMap_tensorObj f b s').symm
-      (tensorLeftMap_tensorObj t b g)
-  · exact tensorator_hom_tensorRightMap_left f b g
-
-/-- Right tensoring is compatible with the inverse tensorator. -/
-theorem tensorator_inv_tensorRightMap_right {s t s' t' : B}
-    (f : s ⟶ t) (g : s' ⟶ t') (b : B) :
-    (tensorator f (tensorRightMap g b)).inv ≍ tensorRightMap₂ (tensorator f g).inv b := by
-  apply inv_heq_of_hom_heq (tensorator f (tensorRightMap g b))
-    ((tensorRight b).map₂Iso (tensorator f g)) (tensorObj_assoc s s' b).symm
-    (tensorObj_assoc t t' b).symm
-  · change tensorLeftMap s (tensorRightMap g b) ≫ tensorRightMap f (t' ⊠ b) ≍
-      tensorRightMap (tensorLeftMap s g ≫ tensorRightMap f t') b
-    rw [tensorRightMap_comp]
-    exact heq_comp (tensorObj_assoc s s' b).symm (tensorObj_assoc s t' b).symm
-      (tensorObj_assoc t t' b).symm (tensorLeftMap_tensorRightMap s g b)
-      (tensorRightMap_tensorObj f t' b)
-  · change tensorRightMap f (s' ⊠ b) ≫ tensorLeftMap t (tensorRightMap g b) ≍
-      tensorRightMap (tensorRightMap f s' ≫ tensorLeftMap t g) b
-    rw [tensorRightMap_comp]
-    exact heq_comp (tensorObj_assoc s s' b).symm (tensorObj_assoc t s' b).symm
-      (tensorObj_assoc t t' b).symm (tensorRightMap_tensorObj f s' b)
-      (tensorLeftMap_tensorRightMap t g b)
-  · exact tensorator_hom_tensorRightMap_right f g b
-
--- Opposite objects belong to different hom-category types before their endpoints are identified.
-private theorem op_heq {α β : Type v} {x : α} {y : β} (h : x ≍ y) : op x ≍ op y := by
-  cases h
-  rfl
 
 -- These equations use the raw dual operations, before the monoidal instance is installed.
 private theorem co_tensorLeftMap₂_whiskerLeft (a : B) {s t u : B} (g : s ⟶ t)
@@ -253,23 +182,23 @@ instance instSemistrictMonoidalCo : SemistrictMonoidal (Co B) where
   tensorUnit_tensorObj a := congrArg Co.co (tensorUnit_tensorObj a.unco)
   tensorObj_tensorUnit a := congrArg Co.co (tensorObj_tensorUnit a.unco)
   tensorLeftMap_tensorUnit g := by
-    exact op_heq (tensorLeftMap_tensorUnit (unop g))
-  tensorLeftMap₂_tensorUnit η := by exact op_heq (tensorLeftMap₂_tensorUnit η.unop)
+    exact Opposite.op_heq (tensorLeftMap_tensorUnit (unop g))
+  tensorLeftMap₂_tensorUnit η := by exact Opposite.op_heq (tensorLeftMap₂_tensorUnit η.unop)
   tensorRightMap_tensorUnit f := by
-    exact op_heq (tensorRightMap_tensorUnit (unop f))
-  tensorRightMap₂_tensorUnit η := by exact op_heq (tensorRightMap₂_tensorUnit η.unop)
+    exact Opposite.op_heq (tensorRightMap_tensorUnit (unop f))
+  tensorRightMap₂_tensorUnit η := by exact Opposite.op_heq (tensorRightMap₂_tensorUnit η.unop)
   tensorLeftMap_tensorObj a b _ _ g := by
-    exact op_heq (tensorLeftMap_tensorObj a.unco b.unco (unop g))
+    exact Opposite.op_heq (tensorLeftMap_tensorObj a.unco b.unco (unop g))
   tensorLeftMap₂_tensorObj a b _ _ _ _ η := by
-    exact op_heq (tensorLeftMap₂_tensorObj a.unco b.unco η.unop)
+    exact Opposite.op_heq (tensorLeftMap₂_tensorObj a.unco b.unco η.unop)
   tensorLeftMap_tensorRightMap a _ _ g b := by
-    exact op_heq (tensorLeftMap_tensorRightMap a.unco (unop g) b.unco)
+    exact Opposite.op_heq (tensorLeftMap_tensorRightMap a.unco (unop g) b.unco)
   tensorLeftMap₂_tensorRightMap₂ a _ _ _ _ η b := by
-    exact op_heq (tensorLeftMap₂_tensorRightMap₂ a.unco η.unop b.unco)
+    exact Opposite.op_heq (tensorLeftMap₂_tensorRightMap₂ a.unco η.unop b.unco)
   tensorRightMap_tensorObj f a b := by
-    exact op_heq (tensorRightMap_tensorObj (unop f) a.unco b.unco)
+    exact Opposite.op_heq (tensorRightMap_tensorObj (unop f) a.unco b.unco)
   tensorRightMap₂_tensorObj η a b := by
-    exact op_heq (tensorRightMap₂_tensorObj η.unop a.unco b.unco)
+    exact Opposite.op_heq (tensorRightMap₂_tensorObj η.unop a.unco b.unco)
   tensorator_hom_naturality_left η g := by
     exact co_tensorator_hom_naturality_left η.unop (unop g)
   tensorator_hom_naturality_right f _ _ θ := by
@@ -279,32 +208,42 @@ instance instSemistrictMonoidalCo : SemistrictMonoidal (Co B) where
   tensorator_hom_comp_right f g h := by
     exact co_tensorator_hom_comp_right (unop f) (unop g) (unop h)
   tensorator_hom_tensorLeftMap a _ _ _ _ f g := by
-    exact op_heq (tensorator_inv_tensorLeftMap a.unco (unop f) (unop g))
+    exact Opposite.op_heq (tensorator_inv_tensorLeftMap a.unco (unop f) (unop g))
   tensorator_hom_tensorRightMap_left f b _ _ g := by
-    exact op_heq (tensorator_inv_tensorRightMap_left (unop f) b.unco (unop g))
+    exact Opposite.op_heq (tensorator_inv_tensorRightMap_left (unop f) b.unco (unop g))
   tensorator_hom_tensorRightMap_right f g b := by
-    exact op_heq (tensorator_inv_tensorRightMap_right (unop f) (unop g) b.unco)
+    exact Opposite.op_heq (tensorator_inv_tensorRightMap_right (unop f) (unop g) b.unco)
 
 @[simp]
-theorem tensorObj_co (a b : Co B) : (a ⊠ b).unco = a.unco ⊠ b.unco := rfl
+theorem unco_tensorObj (a b : Co B) : (a ⊠ b).unco = a.unco ⊠ b.unco := (rfl)
 
 @[simp]
-theorem tensorUnit_co : (tensorUnit (B := Co B)).unco = tensorUnit := rfl
+theorem unco_tensorUnit : (tensorUnit (B := Co B)).unco = tensorUnit := (rfl)
 
 @[simp]
-theorem tensorLeftMap_co (a : Co B) {b c : Co B} (g : b ⟶ c) :
-    unop (tensorLeftMap a g) = tensorLeftMap a.unco (unop g) := rfl
+theorem unop_tensorLeftMap (a : Co B) {b c : Co B} (g : b ⟶ c) :
+    unop (tensorLeftMap a g) = tensorLeftMap a.unco (unop g) := (rfl)
 
 @[simp]
-theorem tensorRightMap_co {a b : Co B} (f : a ⟶ b) (c : Co B) :
-    unop (tensorRightMap f c) = tensorRightMap (unop f) c.unco := rfl
+theorem unop_tensorRightMap {a b : Co B} (f : a ⟶ b) (c : Co B) :
+    unop (tensorRightMap f c) = tensorRightMap (unop f) c.unco := (rfl)
+
+/-- Removing the 2-cell dual commutes with left tensoring of a 2-morphism. -/
+@[simp]
+theorem unop_tensorLeftMap₂ (a : Co B) {b c : Co B} {g g' : b ⟶ c} (η : g ⟶ g') :
+    (tensorLeftMap₂ a η).unop = tensorLeftMap₂ a.unco η.unop := (rfl)
+
+/-- Removing the 2-cell dual commutes with right tensoring of a 2-morphism. -/
+@[simp]
+theorem unop_tensorRightMap₂ {a b : Co B} {f f' : a ⟶ b} (η : f ⟶ f') (c : Co B) :
+    (tensorRightMap₂ η c).unop = tensorRightMap₂ η.unop c.unco := (rfl)
 
 @[simp]
-theorem tensorator_hom_co {a b c d : Co B} (f : a ⟶ b) (g : c ⟶ d) :
-    (tensorator f g).hom.unop = (tensorator (unop f) (unop g)).inv := rfl
+theorem unop_tensorator_hom {a b c d : Co B} (f : a ⟶ b) (g : c ⟶ d) :
+    (tensorator f g).hom.unop = (tensorator (unop f) (unop g)).inv := (rfl)
 
 @[simp]
-theorem tensorator_inv_co {a b c d : Co B} (f : a ⟶ b) (g : c ⟶ d) :
-    (tensorator f g).inv.unop = (tensorator (unop f) (unop g)).hom := rfl
+theorem unop_tensorator_inv {a b c d : Co B} (f : a ⟶ b) (g : c ⟶ d) :
+    (tensorator f g).inv.unop = (tensorator (unop f) (unop g)).hom := (rfl)
 
 end TauCeti.SemistrictMonoidal
