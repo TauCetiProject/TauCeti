@@ -43,14 +43,14 @@ def applyWord (S : I → E →ₗ.[R] E) (w : List I) (x : E) : Option E :=
 /-- The empty word acts as the identity on every vector. -/
 @[simp]
 theorem applyWord_nil (S : I → E →ₗ.[R] E) (x : E) : applyWord S [] x = some x := by
-  simp only [applyWord, List.foldrM_nil]
+  exact List.foldrM_nil
 
 open Classical in
 /-- Evaluate a nonempty word by its suffix, then admit the suffix value to the head domain. -/
 theorem applyWord_cons (S : I → E →ₗ.[R] E) (i : I) (w : List I) (x : E) :
     applyWord S (i :: w) x = (applyWord S w x).bind fun y ↦
       if hy : y ∈ (S i).domain then some (S i ⟨y, hy⟩) else none := by
-  simp only [applyWord, List.foldrM_cons]
+  exact List.foldrM_cons
 
 open Classical in
 /-- A single letter acts on its operator's domain and is undefined outside it. -/
