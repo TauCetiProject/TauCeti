@@ -77,21 +77,6 @@ theorem le_basicOpen_iff {X : Scheme.{u}} {U W : X.AffineZariskiSite} (hWU : W �
   rw [Scheme.basicOpen_res, hh]
   exact inf_eq_right.2 hW
 
-/-- **Isomorphisms of sheaves are detected on affine opens.** A morphism of sheaves on a scheme is
-an isomorphism as soon as it is one on the sections over every affine open. -/
-theorem isIso_of_forall_isIso_app {X : Scheme.{u}} {A : Type*} [Category* A]
-    [∀ U : X.Opensᵒᵖ, HasLimitsOfShape (StructuredArrow U (toOpensFunctor X).op) A]
-    {F G : TopCat.Sheaf A X} (f : F ⟶ G)
-    (h : ∀ U : X.AffineZariskiSite, IsIso (f.hom.app (Opposite.op U.toOpens))) : IsIso f := by
-  -- On the small affine Zariski site, the components of `f` are its components over affine opens.
-  have (U : X.AffineZariskiSiteᵒᵖ) : IsIso (((sheafToPresheaf _ _).map
-      ((sheafEquiv (X := X) (A := A)).inverse.map f)).app U) := h U.unop
-  have : IsIso ((sheafToPresheaf _ _).map ((sheafEquiv (X := X) (A := A)).inverse.map f)) :=
-    NatIso.isIso_of_isIso_app _
-  have : IsIso ((sheafEquiv (X := X) (A := A)).inverse.map f) :=
-    isIso_of_reflects_iso _ (sheafToPresheaf _ _)
-  exact isIso_of_reflects_iso f (sheafEquiv (X := X) (A := A)).inverse
-
 end AlgebraicGeometry.Scheme.AffineZariskiSite
 
 namespace AlgebraicGeometry.Scheme.Hom

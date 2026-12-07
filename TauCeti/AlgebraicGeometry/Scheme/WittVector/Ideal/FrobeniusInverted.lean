@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Scheme.WittVector.FrobeniusInverted
 import Mathlib.RingTheory.Noetherian.Nilpotent
 import TauCeti.AlgebraicGeometry.Frobenius.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Power
-import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 
 /-!
 # Frobenius-inverted Witt vectors do not see nilpotents
@@ -39,8 +38,8 @@ The proof is sectionwise. Over an affine open `U`, the inverse image `ι⁻¹ U`
 map on sections is `W(f)[1/F]` for the surjection `f : Γ(X, U) → Γ(X, U) ⧸ J(U)`
 (`AlgebraicGeometry.Scheme.Hom.frobeniusInvertedWittVectorSheafMap_app_comp_affineIso_hom`). By
 `TauCeti.WittVector.FrobeniusInverted.map_injective_iff` it is bijective exactly when the kernel
-`J(U)` is nil of bounded exponent. Isomorphisms of sheaves are detected on affine opens
-(`AlgebraicGeometry.Scheme.AffineZariskiSite.isIso_of_forall_isIso_app`).
+`J(U)` is nil of bounded exponent. Isomorphisms of sheaves are detected on the basis of affine
+opens (`TopCat.Sheaf.isIso_iff_isIso_basis`).
 
 ## Main results
 
@@ -115,8 +114,10 @@ theorem isIso_frobeniusInvertedWittVectorSheafMap_subschemeι_iff (hX : (p : Γ(
     (J : X.IdealSheafData) :
     IsIso (J.subschemeι.frobeniusInvertedWittVectorSheafMap p) ↔
       ∀ U : X.affineOpens, ∃ c : ℕ, ∀ a ∈ J.ideal U, a ^ p ^ c = 0 := by
-  refine ⟨fun _ U ↦ ?_, fun h ↦ AffineZariskiSite.isIso_of_forall_isIso_app _ fun U ↦
-    (isIso_frobeniusInvertedWittVectorSheafMap_subschemeι_app_iff p hX J U).2 (h _)⟩
+  refine ⟨fun _ U ↦ ?_, fun h ↦ TopCat.Sheaf.isIso_iff_isIso_basis
+    (B := fun U : X.affineOpens ↦ U.val) (by rw [Subtype.range_coe]; exact X.isBasis_affineOpens)
+    fun U ↦ (isIso_frobeniusInvertedWittVectorSheafMap_subschemeι_app_iff p hX J
+      ⟨U.val, U.property⟩).2 (h U)⟩
   have : IsIso ((sheafToPresheaf _ _).map (J.subschemeι.frobeniusInvertedWittVectorSheafMap p)) :=
     inferInstance
   exact (isIso_frobeniusInvertedWittVectorSheafMap_subschemeι_app_iff p hX J
