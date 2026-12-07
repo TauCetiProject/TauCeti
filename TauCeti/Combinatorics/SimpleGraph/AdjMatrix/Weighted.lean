@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
-public import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Clique
 import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
 import TauCeti.Data.Matrix.DotProduct

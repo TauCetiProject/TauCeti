@@ -9,9 +9,8 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.GroupAction.Transitive
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
-import Mathlib.Algebra.Group.Action.Pointwise.Finset
-import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Transitive actions
@@ -228,18 +227,21 @@ translates with multiplicity.
 
 Generalizes B. Braams's `card_filter_iso_apply_mem` and `exists_card_filter_iso_apply_eq` in
 lean-ASGT, <https://github.com/bjbraams/lean-ASGT>, file
-`ASGT/CocliquesColouringsAndTheta/Colouring.lean`; the proof is rewritten as a double count for
-arbitrary transitive actions. -/
+`ASGT/CocliquesColouringsAndTheta/Colouring.lean`. -/
 theorem card_mul_card_filter_smul_mem (t : Finset X) (x : X) :
     Fintype.card X * #{g : G | g • x ∈ t} = Fintype.card G * #t := by
-  rw [← card_univ (α := X), ← card_univ (α := G)]
-  refine card_mul_eq_card_mul (fun y g ↦ g • y ∈ t) (fun y _ ↦ ?_) (fun g _ ↦ ?_)
-  · obtain ⟨h, rfl⟩ := exists_smul_eq G x y
-    exact card_equiv (Equiv.mulRight h) fun g ↦ by
-      simp [bipartiteAbove, mul_smul]
-  · simp only [bipartiteBelow]
-    simp_rw [← mem_inv_smul_finset_iff]
-    rw [filter_univ_mem, card_smul_finset]
+  have hcount := TauCeti.natCard_smul_mem_eq_natCard_mul_natCard_stabilizer
+    (G := G) x (S := (t : Set X)) (by simp [orbit_eq_univ])
+  have hc : #{g : G | g • x ∈ t} = #t * Nat.card (stabilizer G x) := by
+    simpa [Nat.card_eq_fintype_card, Fintype.card_subtype] using hcount
+  have hstab := (stabilizer G x).index_mul_card
+  rw [index_stabilizer_of_transitive G x, Nat.card_eq_fintype_card (α := X),
+    Nat.card_eq_fintype_card (α := G)] at hstab
+  calc
+    Fintype.card X * #{g : G | g • x ∈ t} =
+        Fintype.card X * (#t * Nat.card (stabilizer G x)) := by rw [hc]
+    _ = (Fintype.card X * Nat.card (stabilizer G x)) * #t := by ac_rfl
+    _ = Fintype.card G * #t := by rw [hstab]
 
 end Finset
 

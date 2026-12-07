@@ -13,6 +13,7 @@ import Mathlib.Algebra.Group.Action.Pointwise.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.GroupTheory.GroupAction.Transitive
+import TauCeti.Order.RelIso.Finite
 
 /-!
 # Bounds on the fractional chromatic number
@@ -105,17 +106,14 @@ theorem card_div_indepNum_le_fractionalChromaticNumber :
     exact Colorable.fractionalChromaticNumber_le ⟨C⟩
 
 /-- **`χ_f = n / α` for finite vertex-transitive graphs.** This includes the empty graph, with
-the convention `0 / 0 = 0`. In the nonempty case, assigning weight `n / (α |Aut G|)` to each
-automorphism-indexed translate `g⁻¹ • T` of a maximum coclique `T` gives a fractional colouring
-of total weight `n / α`; weights from repeated translates are added. -/
+the convention `0 / 0 = 0`. -/
 theorem IsVertexTransitive.fractionalChromaticNumber_eq (hG : G.IsVertexTransitive) :
     G.fractionalChromaticNumber = Fintype.card V / G.indepNum := by
   refine le_antisymm ?_ (card_div_indepNum_le_fractionalChromaticNumber G).1
-  rcases isEmpty_or_nonempty V with hV | ⟨⟨x₀⟩⟩
+  rcases isEmpty_or_nonempty V with hV | hV
   · simp [fractionalChromaticNumber_eq_zero_of_isEmpty]
   let : Fintype (G ≃g G) := Fintype.ofFinite _
   have : MulAction.IsPretransitive (G ≃g G) V := isVertexTransitive_iff_isPretransitive.1 hG
-  have : Nonempty V := ⟨x₀⟩
   obtain ⟨T, hT⟩ := G.exists_isNIndepSet_indepNum
   have hα : (0 : ℝ) < G.indepNum := Nat.cast_pos.2 G.indepNum_pos
   have hN : (0 : ℝ) < Fintype.card (G ≃g G) := by exact_mod_cast Fintype.card_pos
@@ -133,11 +131,12 @@ theorem IsVertexTransitive.fractionalChromaticNumber_eq (hG : G.IsVertexTransiti
       exact_mod_cast hcount
     rw [sum_const, nsmul_eq_mul, hc]
     refine le_of_eq ?_
-    rw [← mul_div_assoc, mul_comm, hcount', mul_comm, div_self (mul_pos hα hN).ne']
+    rw [← mul_div_assoc, eq_div_iff (mul_pos hα hN).ne']
+    nlinarith [hcount']
   obtain ⟨w, hw, hsum⟩ := exists_isFractionalColoring_sum_eq_of_cover (G := G)
     (fun g : G ≃g G ↦ g⁻¹ • T) (fun _ ↦ c) (fun _ ↦ by positivity) (fun g _ ↦ hindep g) hcover
   refine (fractionalChromaticNumber_le_sum hw).trans_eq ?_
   rw [hsum, sum_const, card_univ, nsmul_eq_mul, hc]
-  rw [← div_div, mul_div_cancel₀ _ hN.ne']
+  field_simp
 
 end SimpleGraph

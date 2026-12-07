@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Group.Action.End
 public import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import Mathlib.Data.Fintype.Perm
 import Mathlib.GroupTheory.Index
+import TauCeti.Order.RelIso.Finite
 
 /-!
 # The clique–coclique bound

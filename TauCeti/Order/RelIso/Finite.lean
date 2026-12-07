@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Finite.Prod
+public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Order.RelIso.Basic
+import Mathlib.Basic.Finite.Prod
 
 /-!
 # Finiteness of relation isomorphisms
@@ -18,11 +19,11 @@ of a coclique.
 
 public section
 
-namespace RelIso
+namespace TauCeti
 
 /-- There are finitely many relation isomorphisms with finite codomain. -/
-instance finite_right {α β : Type*} [Finite β]
+instance instFiniteRelIsoOfFiniteRight {α β : Type*} [Finite β]
     {r : α → α → Prop} {s : β → β → Prop} : Finite (r ≃r s) :=
   Finite.of_injective _ RelIso.toEquiv_injective
 
-end RelIso
+end TauCeti
