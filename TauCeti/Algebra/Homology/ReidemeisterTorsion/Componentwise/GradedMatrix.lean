@@ -150,8 +150,8 @@ theorem gradedMatrixTorsionClass_eq_of_apply_eq_mul_mul {e' : ι → ZMod 2} {D'
         a b).trans (Matrix.map_id _).symm,
     RingHom.comp_id, componentwiseParityTorsion_eq_mul_det (c := fun a ↦
       (gradedMatrixComplexBasis e D hD hDD a).reindex (τ a)), gradedMatrixTorsionClass, map_mul,
-    map_mul, TorsionClass.mk_map_det_unitsSMul_self _ fun _ ↦ hm _,
-    TorsionClass.mk_map_det_unitsSMul _ fun _ ↦ hm _, mul_one, mul_one]
+    map_mul, TorsionClass.mk_map_det_unitsSMul_self_eq_one _ fun _ ↦ hm _,
+    TorsionClass.mk_map_det_unitsSMul_eq_one _ fun _ ↦ hm _, mul_one, mul_one]
 
 /-- **Negating the differential.** `-D` has the torsion class of `D`: rescaling the odd generators
 by `-1` negates `D`, since `D` changes the parity of the generators. -/
