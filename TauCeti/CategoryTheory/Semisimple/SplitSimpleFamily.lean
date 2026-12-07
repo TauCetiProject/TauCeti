@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.FGModuleCat.Abelian
+public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
+public import TauCeti.Algebra.Category.FGModuleCat.Zero
+public import TauCeti.CategoryTheory.GradedObject.FiniteSupport
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
 public import TauCeti.CategoryTheory.Semisimple.Basic
@@ -28,14 +32,27 @@ the strong rank condition, simple objects have one-dimensional endomorphism alge
 (`TauCeti.IsSplitSimpleFamily.finrank_end_eq_one`). Over a field, every member of a split simple
 family is simple (`TauCeti.IsSplitSimpleFamily.simple`): a nonzero monomorphism `m` into `S i` is
 nonzero after precomposition with some morphism `f` out of a member, which must be `S i` itself, so
-`f ≫ m` is a nonzero scalar and `m` is a split epimorphism.
+`f ≫ m` is a nonzero scalar and `m` is a split epimorphism. The members are pairwise
+non-isomorphic, so the simple isomorphism classes are indexed by `ι`
+(`TauCeti.IsSplitSimpleFamily.simpleClassesEquiv`).
 
-In an abelian category, a family `S` with pairwise non-isomorphic members is a split simple family
-if and only if the category is finite semisimple, `S` represents the simple classes bijectively,
-and every simple object has one-dimensional endomorphism algebra
-(`TauCeti.isSplitSimpleFamily_iff`). Over a commutative ring which is not a field, a split simple
-family need not consist of simple objects: in graded free modules of finite rank over `ℤ`, the
-monomorphism `2 • 𝟙` of a rank-one module is not an isomorphism.
+No abelian structure on `C` is needed for this: the functor
+`TauCeti.IsSplitSimpleFamily.homFunctor`, sending `X` to the `ι`-graded family of modules
+`S i ⟶ X`, is fully faithful, and over a field its essential image consists of the finitely
+supported families of finite-dimensional vector spaces. So `C` is equivalent to the category
+`⊕_{i ∈ ι} Vec_k`, which is abelian, and transporting along this equivalence makes `C` abelian
+with its given addition of morphisms (`TauCeti.IsSplitSimpleFamily.abelian`). This applies to
+categories which are not given as abelian categories, such as the Deligne tensor product
+`TauCeti.DeligneProduct`, an additive envelope in which a split simple family is known. For any
+abelian structure on `C`, every object is then a finite biproduct of simple objects, so `C` is
+finite semisimple.
+
+In an abelian category, a family `S` is a split simple family if and only if the category is
+finite semisimple, `S` represents the simple classes bijectively, and every simple object has
+one-dimensional endomorphism algebra (`TauCeti.isSplitSimpleFamily_iff`). Over a commutative
+ring which is not a field, a split simple family need not consist of simple objects: in graded
+free modules of finite rank over `ℤ`, the monomorphism `2 • 𝟙` of a rank-one module is not an
+isomorphism.
 
 ## Main declarations
 
@@ -45,8 +62,12 @@ monomorphism `2 • 𝟙` of a rank-one module is not an isomorphism.
 * `TauCeti.IsSplitSimpleFamily.simple`: over a field the members are simple.
 * `TauCeti.IsSplitSimpleFamily.isFiniteSemisimpleCategory`: an abelian category with a split simple
   family is finite semisimple.
-* `TauCeti.IsSplitSimpleFamily.simpleClassesEquiv`: a split simple family with pairwise
-  non-isomorphic members is indexed by the simple classes.
+* `TauCeti.IsSplitSimpleFamily.simpleClassesEquiv`: the bijection `ι ≃ SimpleClasses C`.
+* `TauCeti.IsSplitSimpleFamily.homFunctor`: the functor `X ↦ (i ↦ (S i ⟶ X))` to graded
+  finitely generated modules, fully faithful over any commutative ring, and over a field an
+  equivalence onto the finitely supported graded finite-dimensional vector spaces.
+* `TauCeti.IsSplitSimpleFamily.abelian`: the abelian structure on `C` with the given addition of
+  morphisms (`TauCeti.IsSplitSimpleFamily.abelian_toPreadditive`).
 * `TauCeti.IsSplitSimpleFamily.of_isFiniteSemisimpleCategory`: in a finite semisimple category,
   representatives of the simple classes with one-dimensional endomorphism algebras form a split
   simple family.
@@ -56,6 +77,7 @@ monomorphism `2 • 𝟙` of a rank-one module is not an isomorphism.
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §1.8 and §4.1,
   for semisimple categories over a field whose simple objects have scalar endomorphisms.
+* [P. Deligne, *Catégories tannakiennes*][deligne1990], §5
 -/
 
 public section
@@ -135,34 +157,188 @@ theorem simple (i : ι) : Simple (S i) where
     have : IsSplitEpi m := IsSplitEpi.mk' ⟨inv (f ≫ m) ≫ f, by simp⟩
     exact isIso_of_mono_of_isSplitEpi m
 
-variable (hinj : ∀ i j, Nonempty (S i ≅ S j) → i = j)
-
-/-- A split simple family over a field with pairwise non-isomorphic members is indexed by the
-simple classes: `i` is sent to the class of `S i`, characterized by
-`TauCeti.IsSplitSimpleFamily.simpleClassesEquiv_eq_iff`. -/
+/-- The simple isomorphism classes of `C` are indexed by a split simple family over a field: `i`
+goes to the class of `S i` (`TauCeti.IsSplitSimpleFamily.simpleClassesEquiv_apply`). The members
+are pairwise non-isomorphic, since there are no nonzero morphisms between distinct members. -/
 def simpleClassesEquiv : ι ≃ SimpleClasses C :=
-  haveI := hS.simple
-  Equiv.ofBijective (fun i ↦ SimpleClasses.classOf (S i))
-    ⟨fun i j h ↦ hinj i j ((SimpleClasses.classOf_eq_iff_nonempty_iso _ _).1 h), fun T ↦ by
-      obtain ⟨i, ⟨e⟩⟩ := hS.exists_nonempty_iso T.repr
-      exact ⟨i, ((SimpleClasses.classOf_eq_iff_nonempty_iso _ _).2 ⟨e⟩).trans
-        (SimpleClasses.classOf_repr T)⟩⟩
+  Equiv.ofBijective (fun i ↦ have := hS.simple i; SimpleClasses.classOf (S i)) <| by
+    refine ⟨fun i j hij ↦ ?_, fun T ↦ ?_⟩
+    · have := hS.simple i
+      have := hS.simple j
+      obtain ⟨e⟩ := (SimpleClasses.classOf_eq_iff_nonempty_iso (S i) (S j)).1 hij
+      by_contra h
+      exact hS.id_ne_zero i (by rw [← e.hom_inv_id, hS.homOrthogonal.eq_zero h e.hom, zero_comp])
+    · obtain ⟨i, ⟨e⟩⟩ := hS.exists_nonempty_iso T.repr
+      have := hS.simple i
+      refine ⟨i, ?_⟩
+      rw [← SimpleClasses.classOf_repr T, SimpleClasses.classOf_eq_iff_nonempty_iso]
+      exact ⟨e⟩
 
 /-- The simple class indexed by `i` is the class of `S i`. -/
+@[simp]
+theorem simpleClassesEquiv_apply (i : ι) :
+    hS.simpleClassesEquiv i = (have := hS.simple i; SimpleClasses.classOf (S i)) :=
+  (rfl)
+
+/-- The simple class indexed by `i` is the class of `T` exactly when `S i` is isomorphic to the
+representative of `T`. -/
 theorem simpleClassesEquiv_eq_iff (i : ι) (T : SimpleClasses C) :
-    hS.simpleClassesEquiv hinj i = T ↔ Nonempty (S i ≅ T.repr) := by
-  have := hS.simple
-  simp only [simpleClassesEquiv]
-  rw [SimpleClasses.eq_iff_nonempty_iso]
+    hS.simpleClassesEquiv i = T ↔ Nonempty (S i ≅ T.repr) := by
+  have := hS.simple i
+  rw [simpleClassesEquiv_apply, SimpleClasses.eq_iff_nonempty_iso]
   exact ⟨fun ⟨φ⟩ ↦ ⟨(SimpleClasses.classOfReprIso (S i)).symm ≪≫ φ⟩,
     fun ⟨φ⟩ ↦ ⟨SimpleClasses.classOfReprIso (S i) ≪≫ φ⟩⟩
 
 /-- The member `S i` is isomorphic to the representative of the simple class indexed by `i`. -/
 theorem nonempty_iso_simpleClassesEquiv (i : ι) :
-    Nonempty (S i ≅ (hS.simpleClassesEquiv hinj i).repr) :=
-  (hS.simpleClassesEquiv_eq_iff hinj i _).1 rfl
+    Nonempty (S i ≅ (hS.simpleClassesEquiv i).repr) :=
+  (hS.simpleClassesEquiv_eq_iff i _).1 rfl
 
 end Linear
+
+section CommRing
+
+variable {R : Type w} [CommRing R]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C] [HasFiniteBiproducts C]
+variable {ι : Type*} {S : ι → C} (hS : IsSplitSimpleFamily R S)
+include hS
+
+variable (R) in
+/-- The functor sending `X` to the `ι`-graded family of finitely generated `R`-modules
+`S i ⟶ X`, acting on morphisms by postcomposition. Over a field these are finite-dimensional
+vector spaces. -/
+@[expose]
+def homFunctor : C ⥤ GradedObject ι (FGModuleCat.{v} R) where
+  obj X i := ⟨ModuleCat.of R (S i ⟶ X), (ModuleCat.isFG_iff _).2 (hS.free_finite_hom i X).2⟩
+  map f i := ObjectProperty.homMk (ModuleCat.ofHom (Linear.rightComp R (S i) f))
+
+/-- The component of `homFunctor` at `X` in degree `i` is the space `S i ⟶ X`. -/
+@[simp]
+theorem homFunctor_obj_obj (X : C) (i : ι) :
+    ((homFunctor R hS).obj X i).obj = ModuleCat.of R (S i ⟶ X) :=
+  (rfl)
+
+/-- The functor `homFunctor` acts on morphisms by postcomposition. -/
+@[simp]
+theorem homFunctor_map_hom {X Y : C} (f : X ⟶ Y) (i : ι) :
+    ((homFunctor R hS).map f i).hom = ModuleCat.ofHom (Linear.rightComp R (S i) f) :=
+  (rfl)
+
+/-- The component in degree `i` of a morphism between objects in the image of `homFunctor`, as a
+linear map of morphism spaces. -/
+private def homFunctorApp {X Y : C} (φ : (homFunctor R hS).obj X ⟶ (homFunctor R hS).obj Y)
+    (i : ι) : (S i ⟶ X) →ₗ[R] (S i ⟶ Y) :=
+  (φ i).hom.hom
+
+private theorem homFunctorApp_map {X Y : C} (f : X ⟶ Y) (i : ι) (g : S i ⟶ X) :
+    homFunctorApp hS ((homFunctor R hS).map f) i g = g ≫ f :=
+  (rfl)
+
+private theorem homFunctor_hom_ext {X Y : C}
+    {φ ψ : (homFunctor R hS).obj X ⟶ (homFunctor R hS).obj Y}
+    (h : ∀ i, homFunctorApp hS φ i = homFunctorApp hS ψ i) : φ = ψ :=
+  funext fun i ↦ FGModuleCat.hom_ext (h i)
+
+/-- A morphism between objects in the image of `homFunctor` commutes with precomposition by
+morphisms between members: these are scalars or zero. -/
+private theorem comp_homFunctorApp {X Y : C}
+    (φ : (homFunctor R hS).obj X ⟶ (homFunctor R hS).obj Y) {i j : ι} (h : S i ⟶ S j)
+    (u : S j ⟶ X) : h ≫ homFunctorApp hS φ j u = homFunctorApp hS φ i (h ≫ u) := by
+  by_cases hij : i = j
+  · subst hij
+    obtain ⟨c, rfl⟩ := End.exists_smul_id_eq_of_surjective (hS.bijective_algebraMap i).2 h
+    rw [Linear.smul_comp, Linear.smul_comp, Category.id_comp, Category.id_comp, map_smul]
+  · rw [hS.homOrthogonal.eq_zero hij h, zero_comp, zero_comp, map_zero]
+
+/-- `homFunctor` is faithful. -/
+instance : (homFunctor R hS).Faithful where
+  map_injective {X Y f g} h := hS.hom_ext fun i u ↦ by
+    rw [← homFunctorApp_map hS f, ← homFunctorApp_map hS g, h]
+
+/-- `homFunctor` is full. -/
+instance : (homFunctor R hS).Full where
+  map_surjective {X Y} φ := by
+    -- Writing `X` as a finite biproduct of members, `φ` is postcomposition with the morphism whose
+    -- restriction to each summand is the image under `φ` of its inclusion.
+    obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X
+    let F := fun a ↦ homFunctorApp hS φ (f a) (biproduct.ι (fun a ↦ S (f a)) a ≫ e.inv)
+    refine ⟨e.hom ≫ biproduct.desc F, homFunctor_hom_ext hS fun i ↦ LinearMap.ext fun g ↦ ?_⟩
+    rw [homFunctorApp_map]
+    calc g ≫ e.hom ≫ biproduct.desc F
+        = ∑ a, (g ≫ e.hom ≫ biproduct.π _ a) ≫ F a := by
+          simp only [biproduct.desc_eq, Preadditive.comp_sum, Category.assoc]
+      _ = ∑ a, homFunctorApp hS φ i
+            (g ≫ e.hom ≫ biproduct.π _ a ≫ biproduct.ι (fun a ↦ S (f a)) a ≫ e.inv) := by
+          simp_rw [F, comp_homFunctorApp hS φ, Category.assoc]
+      _ = homFunctorApp hS φ i g := by
+          rw [← map_sum]
+          simp_rw [← Preadditive.comp_sum, ← Category.assoc, ← Preadditive.sum_comp,
+            Category.assoc, biproduct.total, Category.id_comp, Iso.hom_inv_id, Category.comp_id]
+
+/-- The image of `homFunctor` is finitely supported. -/
+theorem homFunctor_obj_hasFiniteSupport (X : C) :
+    ((homFunctor R hS).obj X).HasFiniteSupport := by
+  obtain ⟨s, hs⟩ := hS.exists_finset_hom_eq_zero X
+  refine (GradedObject.hasFiniteSupport_iff _).2 ⟨s, fun i hi ↦ ?_⟩
+  rw [FGModuleCat.isZero_iff_subsingleton]
+  exact ⟨fun a b ↦ (hs i hi a).trans (hs i hi b).symm⟩
+
+end CommRing
+
+section Abelianization
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear k C] [HasFiniteBiproducts C]
+variable {ι : Type*} {S : ι → C} (hS : IsSplitSimpleFamily k S)
+include hS
+
+/-- Every finitely supported family of finite-dimensional vector spaces is in the image of
+`homFunctor`. -/
+instance : (ObjectProperty.lift _ (homFunctor k hS) hS.homFunctor_obj_hasFiniteSupport).EssSurj
+    where
+  mem_essImage V := by
+    -- If `V` vanishes outside the finite set `s`, it is the image of the biproduct of `dim V i`
+    -- copies of `S i` over `i ∈ s`: the dimensions agree in every degree.
+    classical
+    obtain ⟨s, hs⟩ := (GradedObject.hasFiniteSupport_iff _).1 V.property
+    let g : (Σ i : s, Fin (Module.finrank k (V.obj i))) → C := fun a ↦ S a.1
+    refine ⟨⨁ g, ⟨ObjectProperty.isoMk _ (GradedObject.isoMk _ _ fun i ↦ ?_)⟩⟩
+    by_cases hi : i ∈ s
+    · have := (hS.free_finite_hom i (⨁ g)).2
+      have h : Module.finrank k (S i ⟶ ⨁ g) = Module.finrank k (V.obj i) := by
+        have (a : Σ i : s, Fin (Module.finrank k (V.obj i))) := (hS.free_finite_hom i (g a)).2
+        rw [finrank_homTo_biproduct, Fintype.sum_sigma, Finset.sum_eq_single ⟨i, hi⟩]
+        · simp [g, hS.finrank_hom_self]
+        · intro x _ hx
+          refine Finset.sum_eq_zero fun _ _ ↦ hS.finrank_hom_of_ne fun h ↦ hx ?_
+          exact Subtype.ext h.symm
+        · simp
+      exact ObjectProperty.isoMk _ (LinearEquiv.ofFinrankEq _ _ h).toModuleIso
+    · refine IsZero.iso ?_ (hs i hi)
+      rw [FGModuleCat.isZero_iff_subsingleton]
+      have (a : Σ i : s, Fin (Module.finrank k (V.obj i))) : Subsingleton (S i ⟶ g a) :=
+        hS.homOrthogonal fun h ↦ hi (h ▸ a.1.property)
+      exact (homToBiproductLinearEquiv k g (S i)).toEquiv.subsingleton
+
+/-- `homFunctor` is an equivalence from `C` to the finitely supported graded finite-dimensional
+vector spaces. -/
+instance :
+    (ObjectProperty.lift _ (homFunctor k hS) hS.homFunctor_obj_hasFiniteSupport).IsEquivalence where
+
+/-- **A category with a split simple family over a field is abelian**, with its given addition of
+morphisms (`TauCeti.IsSplitSimpleFamily.abelian_toPreadditive`), transported from the equivalent
+abelian category of finitely supported graded finite-dimensional vector spaces. The body is
+exposed so that this agreement holds by unfolding, which lets instances stated over the given
+preadditive structure, such as the linear structure, be used together with it. -/
+@[expose, instance_reducible]
+def abelian : Abelian C :=
+  abelianOfEquivalence (ObjectProperty.lift _ (homFunctor k hS) hS.homFunctor_obj_hasFiniteSupport)
+
+/-- The abelian structure `TauCeti.IsSplitSimpleFamily.abelian` has the given addition of
+morphisms. -/
+theorem abelian_toPreadditive : hS.abelian.toPreadditive = ‹Preadditive C› :=
+  rfl
+
+end Abelianization
 
 section Abelian
 
@@ -211,16 +387,15 @@ end IsSplitSimpleFamily
 variable {C : Type u} [Category.{v} C] [Abelian C] [Linear k C] [HasFiniteBiproducts C]
 variable {ι : Type*} {S : ι → C}
 
-/-- **Split simple families in abelian categories over a field.** A family `S` with pairwise
-non-isomorphic members is a split simple family if and only if the category is finite semisimple,
-`S` represents the simple classes bijectively, and every simple object has one-dimensional
-endomorphism algebra. -/
-theorem isSplitSimpleFamily_iff (hinj : ∀ i j, Nonempty (S i ≅ S j) → i = j) :
+/-- **Split simple families in abelian categories over a field.** A family `S` is a split simple
+family if and only if the category is finite semisimple, `S` represents the simple classes
+bijectively, and every simple object has one-dimensional endomorphism algebra. -/
+theorem isSplitSimpleFamily_iff :
     IsSplitSimpleFamily k S ↔ IsFiniteSemisimpleCategory C ∧
       (∃ e : ι ≃ SimpleClasses C, ∀ i, Nonempty (S i ≅ (e i).repr)) ∧
       ∀ X : C, Simple X → Module.finrank k (End X) = 1 := by
-  refine ⟨fun hS ↦ ⟨hS.isFiniteSemisimpleCategory, ⟨hS.simpleClassesEquiv hinj,
-    hS.nonempty_iso_simpleClassesEquiv hinj⟩, fun X _ ↦ hS.finrank_end_eq_one X⟩,
+  refine ⟨fun hS ↦ ⟨hS.isFiniteSemisimpleCategory, ⟨hS.simpleClassesEquiv,
+    hS.nonempty_iso_simpleClassesEquiv⟩, fun X _ ↦ hS.finrank_end_eq_one X⟩,
     fun ⟨_, ⟨e, he⟩, hend⟩ ↦ IsSplitSimpleFamily.of_isFiniteSemisimpleCategory e he fun i ↦ ?_⟩
   obtain ⟨φ⟩ := he i
   exact hend _ (Simple.of_iso φ)
