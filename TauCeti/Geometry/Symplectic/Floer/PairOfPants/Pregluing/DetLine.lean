@@ -74,9 +74,8 @@ depend on the right inverse of `D_{w_R}` used to build it, in the namespace
   Floer cylinder of index one, `ker D_v` is the line spanned by its infinitesimal translation
   `ξ = ∂s v`, and the glued vector of `ξ` is its glued translation, which spans `ker D_{w_R}`
   (`exists_forall_eventually_ker_floerConformalSobolevOperator_preglueEnd_eq_span_singleton`). So
-  at a boundary point of a one-dimensional moduli space of pairs of pants, where a rigid pair of
-  pants breaks off an index-one cylinder, the glued orientation of the tangent line is the one
-  given by the glued translation.
+  when a rigid pair of pants is glued to an index-one cylinder, the glued orientation of the line
+  `ker D_{w_R}` is the one given by the glued translation.
 
 The comparison of the glued translation with the derivative of the glued solutions in the neck
 length, which identifies this orientation with the boundary orientation of the moduli space, and

@@ -37,8 +37,9 @@ pieces.
 So the orientation glued from orientations `a` of `ker D₁` and `b` of `ker D₂` is the orientation
 of `ker D` given by the images under `g'` of an oriented basis of `ker D₁` followed by one of
 `ker D₂`. For a rigid piece, `ker D₁ = 0`, this is the transport of `b` along the gluing map
-`ker D₂ ≃ ker D`: at a boundary point of a one-dimensional moduli space it is the orientation
-given by the glued kernel vector.
+`ker D₂ ≃ ker D`. In particular, if `ker D₂` is a line, the glued orientation of `ker D` is the one
+given by the glued kernel vector; the intended application is at the boundary of one-dimensional
+moduli spaces, which this file does not treat.
 
 ## References
 
