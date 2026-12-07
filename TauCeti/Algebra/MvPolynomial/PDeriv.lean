@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, jcguu95
 -/
 module
 
@@ -65,6 +65,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   the variables of `p`.
 * `Derivation.map_aeval_eq_aeval_pderiv`: a derivation dual to `x` along the index `i` acts on
   `p(x)` as the partial derivative `∂/∂Xᵢ`.
+* `MvPolynomial.pderiv_rename_of_fiber`: renaming commutes with differentiation when the
+  differentiated variable has a singleton fiber.
 * `Derivation.map_aeval_eq_sum`: the chain rule `D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ` for an
   arbitrary derivation `D`.
 * `MvPolynomial.vars_pderiv_subset`: partial differentiation introduces no new variables.
@@ -600,3 +602,23 @@ theorem map_aeval_eq_sum {A M : Type*} [CommSemiring A] [Algebra k A] [Algebra R
       mul_smul, apply_ite, ite_smul]
 
 end Derivation
+
+namespace MvPolynomial
+
+variable {R σ τ : Type*} [CommSemiring R]
+
+/-- Partial differentiation commutes with renaming when the selected fiber is a singleton. -/
+theorem pderiv_rename_of_fiber {e : σ → τ} {i : σ}
+    (he : ∀ j, e j = e i → j = i) (P : MvPolynomial σ R) :
+    pderiv (e i) (rename e P) = rename e (pderiv i P) := by
+  classical
+  have heq : ∀ j, e j = e i ↔ i = j := by
+    intro j
+    exact ⟨fun h ↦ (he j h).symm, fun h ↦ congrArg e h.symm⟩
+  have hx : ∀ j, pderiv (R := R) (e i) ((X ∘ e) j) = if i = j then 1 else 0 := by
+    intro j
+    simp only [Function.comp_apply, pderiv_X, Pi.single_apply, heq j]
+  simpa only [rename_eq_aeval] using
+    Derivation.map_aeval_eq_aeval_pderiv (pderiv (R := R) (e i)) hx P
+
+end MvPolynomial
