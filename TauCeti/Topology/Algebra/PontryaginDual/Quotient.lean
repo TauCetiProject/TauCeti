@@ -35,9 +35,12 @@ def quotientEquivAnnihilator (H : Subgroup G) [H.Normal] :
     PontryaginDual (G ⧸ H) ≃ₜ* H.pontryaginAnnihilator where
   toFun χ := ⟨map (Subgroup.quotientMkContinuousMonoidHom H) χ,
     Subgroup.mem_pontryaginAnnihilator.mpr fun x hx ↦ by
-      simpa only [map_apply, Subgroup.quotientMkContinuousMonoidHom_apply,
-        MonoidHom.coe_ofClass, ContinuousMonoidHom.coe_comp, Function.comp_apply] using
-        MonoidHom.mem_ker.mp (ContinuousMonoidHom.le_ker_comp_quotientMk χ hx)⟩
+      have hx' : x ∈ (Subgroup.quotientMkContinuousMonoidHom H).ker := by
+        rw [Subgroup.ker_quotientMkContinuousMonoidHom]
+        exact hx
+      have hq : Subgroup.quotientMkContinuousMonoidHom H x = 1 := by
+        simpa only [MonoidHom.coe_ofClass] using MonoidHom.mem_ker.mp hx'
+      rw [map_apply, hq, map_one]⟩
   invFun χ := ContinuousMonoidHom.quotientLift χ.val H fun x hx ↦
     MonoidHom.mem_ker.mpr (Subgroup.mem_pontryaginAnnihilator.mp χ.property x hx)
   left_inv χ := by
