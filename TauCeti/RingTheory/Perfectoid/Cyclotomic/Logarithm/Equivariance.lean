@@ -80,7 +80,7 @@ theorem logTeichmuller_one : logTeichmuller p hξ 1 (map_one PreTilt.untilt) = 0
     Subtype.ext (by simp)
   rw [logTeichmuller, hzero, periodPDEnvelopeCompletion.logOneAdd_zero]
 
-/-- The crystalline logarithm sends multiplication of root systems to addition. -/
+/-- The crystalline logarithm sends products of tilt elements with untilt one to sums. -/
 theorem logTeichmuller_mul (x y : S) (hx : x.untilt = 1) (hy : y.untilt = 1) :
     logTeichmuller p hξ (x * y) (by simp [hx, hy]) =
       logTeichmuller p hξ x hx + logTeichmuller p hξ y hy := by
@@ -92,8 +92,8 @@ theorem logTeichmuller_mul (x y : S) (hx : x.untilt = 1) (hy : y.untilt = 1) :
     mu_eq, map_sub, map_one, map_mul]
   ring
 
-/-- Taking a natural power of a root system multiplies its crystalline logarithm by that power's
-exponent. -/
+/-- The crystalline logarithm of the `n`-th power of a tilt element with untilt one is
+`n` times its crystalline logarithm. -/
 theorem logTeichmuller_pow (x : S) (hx : x.untilt = 1) (n : ℕ) :
     logTeichmuller p hξ (x ^ n) (by simp [hx]) = n • logTeichmuller p hξ x hx := by
   apply periodPDEnvelopeCompletion.logOneAdd_eq_nsmul

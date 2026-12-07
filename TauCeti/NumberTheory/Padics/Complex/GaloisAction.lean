@@ -71,6 +71,8 @@ its siblings restate them for the action instance search finds.
   `TauCeti.PadicComplexInt.galoisEquiv_symm_sub_pow_mem_maximalIdeal`: the
   induced ring automorphism of `𝓞_ℂ_[p]` and extension of a Frobenius congruence from
   `PadicAlgCl p`.
+* `TauCeti.PadicComplexInt.galoisEquiv_apply_eq_pow_of_pow_eq_one`: on the `p^k`-th roots of
+  unity in `𝓞_ℂ_[p]`, the action is exponentiation by the reduction of the cyclotomic character.
 
 ## References
 

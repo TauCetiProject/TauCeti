@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.RingPair
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
 public import TauCeti.RingTheory.Perfectoid.Padic
 
+import TauCeti.NumberTheory.Padics.Complex.Huber
+
 /-!
 # `(𝓞_ℂ_[p], ℂ_[p])` as a period ring pair
 
@@ -24,7 +26,8 @@ associated to any such system generates the kernel of `θ`.
 
 * `TauCeti.Perfectoid.IsPeriodRingPair.exists_padicComplex`: the concrete `(𝓞_ℂ_[p], ℂ_[p])`
   period ring pair witness for every prime `p`.
-* `PadicComplexInt.ker_fontaineTheta_eq_span_xi`: the cyclotomic `ξ` generates the kernel of `θ`.
+* `TauCeti.PadicComplexInt.ker_fontaineTheta_eq_span_xi`: the cyclotomic `ξ` generates the kernel
+  of `θ`.
 
 ## Provenance
 
@@ -52,7 +55,7 @@ theorem exists_padicComplex (p : ℕ) [Fact p.Prime]
 
 end TauCeti.Perfectoid.IsPeriodRingPair
 
-namespace PadicComplexInt
+namespace TauCeti.PadicComplexInt
 
 open TauCeti.Perfectoid
 
@@ -72,4 +75,4 @@ theorem ker_fontaineTheta_eq_span_xi {ε : PreTilt 𝓞_ℂ_[p] p}
   exact ker_fontaineTheta_eq_span_xi_of_isRingOfIntegralElements isRingOfIntegralElements ε
     hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm
 
-end PadicComplexInt
+end TauCeti.PadicComplexInt

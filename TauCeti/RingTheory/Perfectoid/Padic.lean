@@ -28,8 +28,8 @@ even though Frobenius on `ℤ_p ⧸ p = 𝔽_p` is bijective: no pseudouniformis
 `ϖ ^ p ∣ p` in `ℤ_p`. In particular `ℚ_p` has no pseudouniformiser with compatible `p`-power
 roots.
 
-The ring of integers `𝓞_ℂ_[p]` is a ring of integral elements of `ℂ_p`. Its pre-tilt
-`PreTilt 𝓞_ℂ_[p] p` is absolutely integrally closed
+We also record two basic structural properties of the ring of integers `𝓞_ℂ_[p]` of `ℂ_p`:
+its pre-tilt `PreTilt 𝓞_ℂ_[p] p` is absolutely integrally closed
 (`PadicComplexInt.instIsAbsolutelyIntegrallyClosedPreTilt`), and composing Fontaine's `θ` with the
 canonical Witt-vector map `TauCeti.WittVector.padicIntHom` recovers
 `PadicComplex.integralCoefficientMap`
@@ -48,7 +48,6 @@ canonical Witt-vector map `TauCeti.WittVector.padicIntHom` recovers
   compatible `p`-power roots.
 * `TauCeti.Perfectoid.not_isPerfectoidTateRing_padicComplex_prod_padic`: nor is `ℂ_p × ℚ_p`, a
   factor of a perfectoid product being perfectoid.
-* `PadicComplexInt.isRingOfIntegralElements`: `𝓞_ℂ_[p]` is a ring of integral elements of `ℂ_p`.
 * `PadicComplexInt.instIsAbsolutelyIntegrallyClosedPreTilt`: `PreTilt 𝓞_ℂ_[p] p` is absolutely
   integrally closed.
 * `PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientMap`: Fontaine's `θ` along
@@ -148,19 +147,3 @@ theorem _root_.PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientM
       (PadicComplex.integralCoefficientMap p)) x
 
 end TauCeti.Perfectoid
-
-namespace PadicComplexInt
-
-variable {p : ℕ} [Fact p.Prime]
-
-/-- The valuation subring of `ℂ_p` is a ring of integral elements. -/
-theorem isRingOfIntegralElements :
-    IsRingOfIntegralElements (𝓞_ℂ_[p]).toSubring := by
-  have h : (𝓞_ℂ_[p]).toSubring = powerBoundedSubring ℂ_[p] := by
-    ext z
-    exact PadicComplexInt.mem_iff_norm_le_one.trans
-      (isPowerBounded_iff_norm_le_one.symm.trans mem_powerBoundedSubring.symm)
-  rw [h]
-  exact isRingOfIntegralElements_powerBoundedSubring ℂ_[p]
-
-end PadicComplexInt
