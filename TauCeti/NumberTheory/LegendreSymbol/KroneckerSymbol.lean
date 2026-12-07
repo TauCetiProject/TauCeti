@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Factorization.Basic
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
 public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Data.Int.Sign
 import TauCeti.Data.Nat.Factorization.GcdSplit
 import TauCeti.NumberTheory.DirichletCharacter.Basic
@@ -177,7 +178,7 @@ theorem kroneckerSym_mul_right (a : ℤ) {b c : ℤ} (hb : b ≠ 0) (hc : c ≠ 
   have hb' : b.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr hb
   have hc' : c.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr hc
   rw [kroneckerSym_of_ne_zero a (mul_ne_zero hb hc), kroneckerSym_of_ne_zero a hb,
-    kroneckerSym_of_ne_zero a hc, Int.ite_and_mul_lt_zero hb hc]
+    kroneckerSym_of_ne_zero a hc, ite_and_mul_lt_zero hb hc]
   -- `|b c| = |b| |c|` splits both the power of `2` and the odd part, which `J(a | ·)` respects.
   simp only [Int.natAbs_mul, Nat.ordCompl_mul,
     jacobiSym.mul_right' a (Nat.ordCompl_pos 2 hb').ne' (Nat.ordCompl_pos 2 hc').ne']
@@ -266,7 +267,7 @@ theorem kroneckerSym_mul_left {a a' : ℤ} (ha : a ≠ 0) (ha' : a' ≠ 0) (b : 
     split_ifs <;> simp_all
   have hs : (if a * a' < 0 ∧ b < 0 then -1 else 1 : ℤ) =
       (if a < 0 ∧ b < 0 then -1 else 1) * (if a' < 0 ∧ b < 0 then -1 else 1) := by
-    simpa only [and_comm] using Int.ite_and_mul_lt_zero (p := b < 0) ha ha'
+    simpa only [and_comm] using ite_and_mul_lt_zero (p := b < 0) ha ha'
   rw [kroneckerSym_of_ne_zero _ hb, kroneckerSym_of_ne_zero a hb, kroneckerSym_of_ne_zero a' hb,
     Int.cast_mul, map_mul, mul_pow, jacobiSym.mul_left, hs]
   ring
