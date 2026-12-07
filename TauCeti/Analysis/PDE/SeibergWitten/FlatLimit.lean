@@ -45,8 +45,10 @@ the plane vortex equations, and the parameter `r` with a dilation of the plane:
   Clifford algebra of the canonical line this vanishes exactly when `∂bar_a α = 0`
   (`sum_covariantDeriv_smul_ι_apply_eq_zero_iff`).
 * **Frames.** A solution of the flat limiting equations whose spinor is written in a constant frame
-  `(u₀, v₀)`, with vanishing `v₀`-component, is a solution `(b, α u₀)` on the canonical line
-  (`sum_covariantDeriv_smul_eq_zero_and_add_hodgeStar_eq_of_forall_apply_one_eq_zero`).
+  `(w 0, w 1)`, with vanishing `w 1`-component, is a solution `(b, α (w 0))` whose spinor is the
+  first component alone
+  (`sum_covariantDeriv_smul_eq_zero_and_add_hodgeStar_eq_of_forall_apply_one_eq_zero`). When
+  `w 0` lies on the canonical line, `P_α (w 0) = w 0`, this is a solution on the canonical line.
 * **Base-independent fields.** Let `x` be a plane vortex field, with connection
   `i (b₁ ds + b₂ dt)` and section `α`, and pull it back to `V` along the normal coordinate
   `z = ⟪e₂, ·⟫ + i ⟪e₃, ·⟫` of a positively oriented unitary frame (`normalCoord`,
@@ -199,7 +201,9 @@ end Dirac
 /-! ### Solutions in a frame whose second component vanishes -/
 
 /-- A solution of the flat limiting equations in a frame `w` whose second component
-vanishes is a solution `(b, α (w 0))` of the flat limiting equations on the canonical line. -/
+vanishes is a solution `(b, α (w 0))` of the flat limiting equations whose spinor is the first
+component alone. When `cliffordProjection o ρ J.kahlerForm (w 0) = w 0`, this is a solution on the
+canonical line. -/
 theorem sum_covariantDeriv_smul_eq_zero_and_add_hodgeStar_eq_of_forall_apply_one_eq_zero
     (hkl : 2 + 2 = finrank ℝ V) {w : Fin 2 → positiveHalfSpinors o ρ}
     {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → Fin 2 → ℂ} (hα₁ : ∀ z, α z 1 = 0)
