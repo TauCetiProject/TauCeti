@@ -130,13 +130,6 @@ theorem restrictH1Hom_eq_one_iff (x : H1 Gal(Ω/F) V) :
 theorem restrictH1Hom_zero : K.restrictH1Hom hV (0 : H1 Gal(Ω/F) V) = 1 :=
   (K.restrictH1Hom_eq_one_iff hV 0).2 (map_zero _)
 
-/-- For a normal extension `K / F`, the conjugate `σ τ σ⁻¹` of an automorphism `τ` of `Ω / K` by
-`σ ∈ Gal(Ω/F)` is again an automorphism of `Ω / K`. -/
-theorem exists_restrictScalars_eq_conj [Normal F K] (σ : Gal(Ω/F)) (τ : Gal(Ω/K)) :
-    ∃ τ' : Gal(Ω/K), τ'.restrictScalars F = σ * τ.restrictScalars F * σ⁻¹ :=
-  have hn := K.fixingSubgroup_normal.conj_mem _ (K.restrictScalars_mem_fixingSubgroup τ) σ
-  ⟨K.fixingSubgroupEquiv ⟨_, hn⟩, K.restrictScalars_fixingSubgroupEquiv ⟨_, hn⟩⟩
-
 /-- **Conjugation acts on the values through the module action.** If `τ'` restricts on `Ω` to
 the conjugate `σ τ σ⁻¹` of `τ` by `σ ∈ Gal(Ω/F)`, then the value of the restriction of `x` at
 `τ'` is `σ` applied to its value at `τ`. -/
