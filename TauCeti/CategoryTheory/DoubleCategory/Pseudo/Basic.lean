@@ -624,6 +624,98 @@ end Globular
 
 namespace PseudoDoubleCategory
 
+section Reassociate
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- Reassociate pasting with a globular first cell, preserving the middle cell's frames. -/
+theorem vcomp_assoc_globular_left {a b c d e f : D}
+    {m₀ m₁ : Loose a b} {m₂ : Loose c d} {m₃ : Loose e f}
+    {l : a ⟶ c} {r : b ⟶ d} {l' : c ⟶ e} {r' : d ⟶ f}
+    {l₂₃ l₁₂₃ : a ⟶ e} {r₂₃ r₁₂₃ : b ⟶ f}
+    (α : Globular m₀ m₁) (β : Cell m₁ m₂ l r) (γ : Cell m₂ m₃ l' r')
+    (hl : l ≫ l' = l₂₃) (hr : r ≫ r' = r₂₃)
+    (hl' : 𝟙 a ≫ l₂₃ = l₁₂₃) (hr' : 𝟙 b ≫ r₂₃ = r₁₂₃) :
+    vcomp α (vcomp β γ hl hr) hl' hr' =
+      vcomp (vcomp α β (Category.id_comp _) (Category.id_comp _)) γ
+        (hl.trans ((Category.id_comp _).symm.trans hl'))
+        (hr.trans ((Category.id_comp _).symm.trans hr')) := by
+  exact
+    (vcomp_assoc α β γ (Category.id_comp _) (Category.id_comp _) hl hr _ _ hl' hr').symm
+
+/-- Reassociate pasting with a globular middle cell, preserving the first cell's frames. -/
+theorem vcomp_assoc_globular_middle {a b c d e f : D}
+    {m₀ : Loose a b} {m₁ m₂ : Loose c d} {m₃ : Loose e f}
+    {l : a ⟶ c} {r : b ⟶ d} {l' l₂₃ : c ⟶ e} {r' r₂₃ : d ⟶ f}
+    {l₁₂₃ : a ⟶ e} {r₁₂₃ : b ⟶ f}
+    (α : Cell m₀ m₁ l r) (β : Globular m₁ m₂) (γ : Cell m₂ m₃ l' r')
+    (hl : 𝟙 c ≫ l' = l₂₃) (hr : 𝟙 d ≫ r' = r₂₃)
+    (hl' : l ≫ l₂₃ = l₁₂₃) (hr' : r ≫ r₂₃ = r₁₂₃) :
+    vcomp α (vcomp β γ hl hr) hl' hr' =
+      vcomp (vcomp α β (Category.comp_id _) (Category.comp_id _)) γ
+        (by simpa only [Category.id_comp] using (congrArg (l ≫ ·) hl).trans hl')
+        (by simpa only [Category.id_comp] using (congrArg (r ≫ ·) hr).trans hr') :=
+  (vcomp_assoc α β γ (Category.comp_id _) (Category.comp_id _) hl hr _ _ hl' hr').symm
+
+/-- Reassociate pasting with a globular last cell and a literal first composite frame. -/
+theorem vcomp_assoc_globular_right {a b c d e f : D}
+    {m₀ : Loose a b} {m₁ : Loose c d} {m₂ m₃ : Loose e f}
+    {l : a ⟶ c} {r : b ⟶ d} {l' l₂₃ : c ⟶ e} {r' r₂₃ : d ⟶ f}
+    {l₁₂₃ : a ⟶ e} {r₁₂₃ : b ⟶ f}
+    (α : Cell m₀ m₁ l r) (β : Cell m₁ m₂ l' r') (γ : Globular m₂ m₃)
+    (hl : l' ≫ 𝟙 e = l₂₃) (hr : r' ≫ 𝟙 f = r₂₃)
+    (hl' : l ≫ l₂₃ = l₁₂₃) (hr' : r ≫ r₂₃ = r₁₂₃) :
+    vcomp α (vcomp β γ hl hr) hl' hr' =
+      vcomp (vcomp α β rfl rfl) γ
+        (by simpa only [Category.comp_id] using (congrArg (l ≫ ·) hl).trans hl')
+        (by simpa only [Category.comp_id] using (congrArg (r ≫ ·) hr).trans hr') :=
+  (vcomp_assoc α β γ rfl rfl hl hr _ _ hl' hr').symm
+
+/-- Reassociate to the right when the middle cell is globular, retaining the last frames. -/
+theorem vcomp_assoc_right_globular_middle {a b c d e f : D}
+    {m₀ : Loose a b} {m₁ m₂ : Loose c d} {m₃ : Loose e f}
+    {l l₁₂ : a ⟶ c} {r r₁₂ : b ⟶ d} {l' : c ⟶ e} {r' : d ⟶ f}
+    {l₁₂₃ : a ⟶ e} {r₁₂₃ : b ⟶ f}
+    (α : Cell m₀ m₁ l r) (β : Globular m₁ m₂) (γ : Cell m₂ m₃ l' r')
+    (hl : l ≫ 𝟙 c = l₁₂) (hr : r ≫ 𝟙 d = r₁₂)
+    (hl' : l₁₂ ≫ l' = l₁₂₃) (hr' : r₁₂ ≫ r' = r₁₂₃) :
+    vcomp (vcomp α β hl hr) γ hl' hr' =
+      vcomp α (vcomp β γ (Category.id_comp _) (Category.id_comp _))
+        (by simpa only [Category.comp_id] using (congrArg (· ≫ l') hl).trans hl')
+        (by simpa only [Category.comp_id] using (congrArg (· ≫ r') hr).trans hr') :=
+  vcomp_assoc α β γ hl hr (Category.id_comp _) (Category.id_comp _) hl' hr' _ _
+
+/-- Reassociate to the right when the last cell is globular, retaining the middle frames. -/
+theorem vcomp_assoc_right_globular_right {a b c d e f : D}
+    {m₀ : Loose a b} {m₁ : Loose c d} {m₂ m₃ : Loose e f}
+    {l : a ⟶ c} {r : b ⟶ d} {l' : c ⟶ e} {r' : d ⟶ f}
+    {l₁₂ l₁₂₃ : a ⟶ e} {r₁₂ r₁₂₃ : b ⟶ f}
+    (α : Cell m₀ m₁ l r) (β : Cell m₁ m₂ l' r') (γ : Globular m₂ m₃)
+    (hl : l ≫ l' = l₁₂) (hr : r ≫ r' = r₁₂)
+    (hl' : l₁₂ ≫ 𝟙 e = l₁₂₃) (hr' : r₁₂ ≫ 𝟙 f = r₁₂₃) :
+    vcomp (vcomp α β hl hr) γ hl' hr' =
+      vcomp α (vcomp β γ (Category.comp_id _) (Category.comp_id _))
+        (hl.trans ((Category.comp_id _).symm.trans hl'))
+        (hr.trans ((Category.comp_id _).symm.trans hr')) :=
+  vcomp_assoc α β γ hl hr (Category.comp_id _) (Category.comp_id _) hl' hr' _ _
+
+/-- Reassociate to the right when the first cell is globular, retaining the total frames. -/
+theorem vcomp_assoc_right_globular_left {a b c d e f : D}
+    {m₀ m₁ : Loose a b} {m₂ : Loose c d} {m₃ : Loose e f}
+    {l l₁₂ : a ⟶ c} {r r₁₂ : b ⟶ d} {l' : c ⟶ e} {r' : d ⟶ f}
+    {l₁₂₃ : a ⟶ e} {r₁₂₃ : b ⟶ f}
+    (α : Globular m₀ m₁) (β : Cell m₁ m₂ l r) (γ : Cell m₂ m₃ l' r')
+    (hl : 𝟙 a ≫ l = l₁₂) (hr : 𝟙 b ≫ r = r₁₂)
+    (hl' : l₁₂ ≫ l' = l₁₂₃) (hr' : r₁₂ ≫ r' = r₁₂₃) :
+    vcomp (vcomp α β hl hr) γ hl' hr' =
+      vcomp α (vcomp β γ
+        (by simpa only [Category.id_comp] using (congrArg (· ≫ l') hl).trans hl')
+        (by simpa only [Category.id_comp] using (congrArg (· ≫ r') hr).trans hr'))
+        (Category.id_comp _) (Category.id_comp _) :=
+  vcomp_assoc α β γ hl hr _ _ hl' hr' (Category.id_comp _) (Category.id_comp _)
+
+end Reassociate
+
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
 
 /-- A naturality square with globular sides commutes up to heterogeneous equality before
