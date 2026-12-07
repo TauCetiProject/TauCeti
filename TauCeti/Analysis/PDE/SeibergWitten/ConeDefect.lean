@@ -67,11 +67,15 @@ splitting, the distance controls the anti-`J`-invariant part `-D_J² Θ / 4`,
 `‖D_J² Θ‖ / 4 ≤ dist(Θ, positiveCone)`, and the negative part of the Hermitian density,
 `Θ(v, J v) ≥ -dist(Θ, positiveCone) ‖v‖²`
 (`TauCeti.AlmostComplexStructure.norm_lieMap_lieMap_le_four_mul_infDist`,
-`TauCeti.AlmostComplexStructure.neg_infDist_mul_le_inner_ιMulti`). Hence both are `O(h)` in `L¹`:
-`∫ ‖D_J² Θ‖ / 4 = O(h)` (`TauCeti.SeibergWitten.integral_norm_lieMap_lieMap_div_four_le`), and
+`TauCeti.AlmostComplexStructure.neg_infDist_mul_le_inner_ιMulti`). Hence both have integral
+`O(h)`: `∫ ‖D_J² Θ‖ / 4 = O(h)`
+(`TauCeti.SeibergWitten.integral_norm_lieMap_lieMap_div_four_le`), and
 `∫ Θ(v, J v)⁻ = O(h)` for every field `v` of vectors of norm at most one
 (`TauCeti.SeibergWitten.integral_negPart_inner_ιMulti_le`), although the negative Hermitian
-density may be of size `r^(1/2)` on the region `{|α|² ≤ 1 / 2}`.
+density may be of size `r^(1/2)` on the region `{|α|² ≤ 1 / 2}`. These are bounds on Bochner
+integrals, which are `0` for functions that are not integrable. They are `L¹` bounds once `Θ` (and
+`v`) are a.e.-strongly measurable: the integrands are then dominated by an integrable majorant of
+the coarse fields, hence integrable.
 
 ## Main results
 
@@ -83,7 +87,7 @@ density may be of size `r^(1/2)` on the region `{|α|² ≤ 1 / 2}`.
   function dominated by that distance.
 * `TauCeti.SeibergWitten.integral_norm_lieMap_lieMap_div_four_le`,
   `TauCeti.SeibergWitten.integral_negPart_inner_ιMulti_le`: the anti-`J`-invariant part and the
-  negative Hermitian part of the cutoff current are `O(r^(-1/2))` in `L¹`.
+  negative Hermitian part of the cutoff current have integral `O(r^(-1/2))`.
 
 ## References
 
@@ -332,8 +336,9 @@ variable {X Fβ : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGrou
 the hypotheses of `TauCeti.SeibergWitten.integral_infDist_positiveCone_le`, every function `f` with
 `0 ≤ f ≤ dist(Θ, positiveCone)` almost everywhere has integral at most the same bound
 `(C + A / 4 + 12 C² + 4 C N + 2 M (A + B)) / √r`, with `A = 2 C (C + Vol X)` and
-`B = C² (√A + 1)²`. No measurability of `f` is needed: the distance is dominated pointwise by an
-integrable function of the coarse fields. -/
+`B = C² (√A + 1)²`. This bounds the Bochner integral, so it has content only when `f` is
+a.e.-strongly measurable; then `f` is integrable, being dominated by an integrable function of the
+coarse fields. -/
 theorem integral_le_of_ae_le_infDist_positiveCone [IsFiniteMeasure μ] {F η Θ : X → ⋀[ℝ]^2 V}
     {f : X → ℝ} {φ β : X → positiveHalfSpinors o ρ} {Dα Dbar : X → V →L[ℝ] ℂ} {Dβ : X → Fβ}
     (hr : 1 ≤ r) (hC : 0 ≤ C) (hCr : 8 * C ≤ r) (hN : 0 ≤ N)
@@ -459,7 +464,7 @@ theorem integral_infDist_positiveCone_le [IsFiniteMeasure μ] {F η Θ : X → �
     hF hη hFm hΘ hJlin hDα' hδ hβ2 hDα2 hDbar2 hL1 hφβ hβK hgrad hDbar
     (.of_forall fun _ ↦ ⟨infDist_nonneg, le_rfl⟩)
 
-/-- **The anti-`J`-invariant part of the cutoff current is `O(h)` in `L¹`.** Under the hypotheses
+/-- **The anti-`J`-invariant part of the cutoff current has integral `O(h)`.** Under the hypotheses
 of `TauCeti.SeibergWitten.integral_infDist_positiveCone_le`, the anti-`J`-invariant part
 `-D_J² Θ / 4` of the cutoff current satisfies
 
@@ -468,7 +473,8 @@ of `TauCeti.SeibergWitten.integral_infDist_positiveCone_le`, the anti-`J`-invari
 with `A = 2 C (C + Vol X)` and `B = C² (√A + 1)²`, since it is pointwise no longer than the
 distance of `Θ` to the positive cone
 (`TauCeti.AlmostComplexStructure.norm_lieMap_lieMap_le_four_mul_infDist`). With
-`h = (2 r)^(-1/2)` the right side is `O(h)`. -/
+`h = (2 r)^(-1/2)` the right side is `O(h)`. This is an `L¹` bound once `Θ` is a.e.-strongly
+measurable, since the integrand is then integrable. -/
 theorem integral_norm_lieMap_lieMap_div_four_le [IsFiniteMeasure μ] {F η Θ : X → ⋀[ℝ]^2 V}
     {φ β : X → positiveHalfSpinors o ρ} {Dα Dbar : X → V →L[ℝ] ℂ} {Dβ : X → Fβ}
     (hr : 1 ≤ r) (hC : 0 ≤ C) (hCr : 8 * C ≤ r) (hN : 0 ≤ N)
@@ -504,7 +510,7 @@ theorem integral_norm_lieMap_lieMap_div_four_le [IsFiniteMeasure μ] {F η Θ : 
       linarith [AlmostComplexStructure.norm_lieMap_lieMap_le_four_mul_infDist
         (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) (Θ x)]⟩)
 
-/-- **The negative Hermitian part of the cutoff current is `O(h)` in `L¹`.** Under the hypotheses
+/-- **The negative Hermitian part of the cutoff current has integral `O(h)`.** Under the hypotheses
 of `TauCeti.SeibergWitten.integral_infDist_positiveCone_le`, for every field `v` of vectors of norm
 at most one, the negative part of the Hermitian density `Θ(v, J v)` satisfies
 
@@ -512,7 +518,9 @@ at most one, the negative part of the Hermitian density `Θ(v, J v)` satisfies
 
 with `A = 2 C (C + Vol X)` and `B = C² (√A + 1)²`, since `Θ(v, J v) ≥ -dist(Θ, positiveCone) ‖v‖²`
 (`TauCeti.AlmostComplexStructure.neg_infDist_mul_le_inner_ιMulti`). The density itself can be of
-size `r^(1/2)` where `|α|` is small, but its integral is `O(h)` with `h = (2 r)^(-1/2)`. -/
+size `r^(1/2)` where `|α|` is small, but its integral is `O(h)` with `h = (2 r)^(-1/2)`. This is an
+`L¹` bound once `Θ` and `v` are a.e.-strongly measurable, since the integrand is then
+integrable. -/
 theorem integral_negPart_inner_ιMulti_le [IsFiniteMeasure μ] {F η Θ : X → ⋀[ℝ]^2 V}
     {v : X → V} {φ β : X → positiveHalfSpinors o ρ} {Dα Dbar : X → V →L[ℝ] ℂ} {Dβ : X → Fβ}
     (hr : 1 ≤ r) (hC : 0 ≤ C) (hCr : 8 * C ≤ r) (hN : 0 ≤ N)
