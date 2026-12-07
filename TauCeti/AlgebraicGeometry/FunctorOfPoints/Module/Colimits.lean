@@ -26,7 +26,10 @@ Kernels are not pointwise, since extension of scalars is not left exact.
   for which the module categories have colimits, and evaluation at each point preserves them
   (`preservesColimitsOfShape_evalAt`). In particular `Module F` has small colimits, cokernels,
   a zero object and finite biproducts (`hasColimitsOfSize`, `hasFiniteColimits`,
-  `hasZeroObject`, `hasFiniteBiproducts`).
+  `hasZeroObject`, `hasFiniteBiproducts`, `hasBinaryBiproducts`), and evaluation at each point
+  preserves binary biproducts (`preservesBinaryBiproducts_evalAt`).
+* `TauCeti.FunctorOfPoints.Module.epi_iff_surjective`: epimorphisms of modules over `F` are the
+  morphisms that are surjective at every point.
 -/
 
 public section
@@ -183,6 +186,23 @@ instance hasZeroObject : HasZeroObject (Module F) :=
 
 instance hasFiniteBiproducts : HasFiniteBiproducts (Module F) :=
   HasFiniteBiproducts.of_hasFiniteCoproducts
+
+instance hasBinaryBiproducts : HasBinaryBiproducts (Module F) :=
+  hasBinaryBiproducts_of_finite_biproducts _
+
+/-- Evaluation at a point preserves binary biproducts, since it preserves binary coproducts. -/
+instance preservesBinaryBiproducts_evalAt {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
+    PreservesBinaryBiproducts (evalAt (F := F) x) :=
+  preservesBinaryBiproducts_of_preservesBinaryCoproducts _
+
+/-- Epimorphisms of modules over `F` are the morphisms that are surjective at every point, since
+cokernels of modules over `F` are computed pointwise. -/
+theorem epi_iff_surjective {M N : Module F} (f : M ⟶ N) :
+    Epi f ↔ ∀ {A : CommAlgCat.{u} R} (x : F.obj (op (op A))), Function.Surjective (f.app x) := by
+  refine ⟨fun _ {_} x ↦ (ModuleCat.epi_iff_surjective _).mp
+    (inferInstanceAs (Epi ((evalAt x).map f))), fun h ↦ ⟨fun g g' hg ↦ hom_ext fun x ↦ ?_⟩⟩
+  have := (ModuleCat.epi_iff_surjective (f.app x)).mpr (h x)
+  rw [← cancel_epi (f.app x), ← comp_app, hg, comp_app]
 
 end Module
 
