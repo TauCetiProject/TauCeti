@@ -42,6 +42,8 @@ only if it admits a nonzero `G`-equivariant map into `Ind_B^G (Inf_{B ⧸ N}^B Z
   `(indHomEquivExponent ... Υ).val x = (Υ (e_C x)) 1`.
 * `TauCeti.SmoothRep.indHomEquivExponent_apply_val_apply_of_mem_invariants`: on `C`-invariant
   vectors `x ∈ X^C`, `(indHomEquivExponent ... Υ).val x = (Υ x) 1`.
+* `TauCeti.SmoothRep.indHomEquivExponent_symm_apply_hom_hom_apply_val_val`: explicit evaluation
+  formula for the inverse `(indHomEquivExponent ...).symm ℓ`.
 * `TauCeti.SmoothRep.indHomEquivExponent_zero`, `TauCeti.SmoothRep.indHomEquivExponent_eq_zero_iff`:
   `indHomEquivExponent` sends `0` to `0` and reflects vanishing.
 * `TauCeti.SmoothRep.exists_ne_zero_isExponent_iff_exists_ne_zero_indHom`: existence of a nonzero
@@ -149,6 +151,33 @@ theorem indHomEquivExponent_apply_val_apply_of_mem_invariants (hH₁ : TauCeti.H
     congrArg (fun v ↦ (Υ.hom.hom v).val.val 1)
       (smoothAverage_apply_of_mem_invariants (X.obj.ρ.comp C.subtype) hC hx)
 
+/-- Evaluation formula for the inverse `(indHomEquivExponent ...).symm`: an exponent `ℓ` maps to
+`x ↦ (g ↦ ℓ (e.symm (e_{H₁} (pr_N (X g x)))))`. -/
+@[simp]
+theorem indHomEquivExponent_symm_apply_hom_hom_apply_val_val (hH₁ : TauCeti.HasUnitProOrder A H₁)
+    (e : invariants (X.obj.ρ.comp C.subtype) ≃ₗ[A]
+      invariants (((Rep.res B.subtype X.obj).quotientToCoinvariants N).ρ.comp H₁.subtype))
+    (he : ∀ v : invariants (X.obj.ρ.comp C.subtype),
+      (e v : (Rep.res B.subtype X.obj).quotientToCoinvariants N) =
+        Coinvariants.mk ((Rep.res B.subtype X.obj).ρ.comp N.subtype) v.val)
+    (hpr : ∀ (t : T) (v : X.obj), v ∈ invariants (X.obj.ρ.comp C.subtype) →
+      Coinvariants.mk ((Rep.res B.subtype X.obj).ρ.comp N.subtype) (X.obj.ρ.uOperator C hC t v) =
+        ((Rep.res B.subtype X.obj).quotientToCoinvariants N).ρ (ι t)
+          (Coinvariants.mk ((Rep.res B.subtype X.obj).ρ.comp N.subtype) v))
+    (hgen : Subgroup.closure (Set.range ι) = ⊤) (ξ : B ⧸ N →* A)
+    (hZ : ∀ (h : B ⧸ N) (z : Z.obj), Z.obj.ρ h z = ξ h • z) (hξ : ∀ h ∈ H₁, ξ h = 1)
+    (ℓ : {ℓ : X.obj →ₗ[A] Z.obj // IsExponent X.obj.ρ C hC T (ξ.comp ι) ℓ})
+    (x : X.obj) (g : G) :
+    (((indHomEquivExponent N hH₁ e he hpr hgen ξ hZ hξ).symm ℓ).hom.hom x).val.val g =
+      ℓ.val (e.symm ((isProj_smoothAverage
+          (((Rep.res B.subtype X.obj).quotientToCoinvariants N).ρ.comp H₁.subtype) hH₁).codRestrict
+        (Coinvariants.mk ((Rep.res B.subtype X.obj).ρ.comp N.subtype) (X.obj.ρ g x)))) := by
+  simp only [indHomEquivExponent, Equiv.symm_trans_apply, Equiv.symm_symm, Equiv.coe_fn_symm_mk]
+  rw [quotientToCoinvariantsIndHomEquiv_apply_hom_hom_apply_val_val]
+  exact exponentEquiv_symm_apply_val_apply hH₁
+    (Coinvariants.mk ((Rep.res B.subtype X.obj).ρ.comp N.subtype)) e he hpr hgen ξ hξ ℓ
+    (Coinvariants.mk ((Rep.res B.subtype X.obj).ρ.comp N.subtype) (X.obj.ρ g x))
+
 /-- `indHomEquivExponent` sends the zero morphism to the zero exponent. -/
 @[simp]
 theorem indHomEquivExponent_zero (hH₁ : TauCeti.HasUnitProOrder A H₁)
@@ -166,6 +195,9 @@ theorem indHomEquivExponent_zero (hH₁ : TauCeti.HasUnitProOrder A H₁)
     (indHomEquivExponent N hH₁ e he hpr hgen ξ hZ hξ 0).val = 0 := by
   ext x
   rw [indHomEquivExponent_apply_val_apply N hH₁ e he hpr hgen ξ hZ hξ 0 x]
+  simp only [LinearMap.zero_apply]
+  -- `0` in `SmoothRep A G` has underlying `Rep` hom `0` (via `ObjectProperty.FullSubcategory` and
+  -- `Rep.Hom`), whose underlying linear map sends every vector to `0`.
   rfl
 
 /-- The exponent attached to `Υ` vanishes if and only if `Υ = 0`. -/
@@ -185,14 +217,12 @@ theorem indHomEquivExponent_eq_zero_iff (hH₁ : TauCeti.HasUnitProOrder A H₁)
     (Υ : X ⟶ (indFunctor A B).obj
       ((resFunctor A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).obj Z)) :
     (indHomEquivExponent N hH₁ e he hpr hgen ξ hZ hξ Υ).val = 0 ↔ Υ = 0 := by
-  let E := indHomEquivExponent (X := X) (Z := Z) (hC := hC) (ι := ι) N hH₁ e he hpr hgen ξ hZ hξ
-  have hE0 : (E 0).val = 0 := by
-    ext x
-    rw [indHomEquivExponent_apply_val_apply N hH₁ e he hpr hgen ξ hZ hξ 0 x]
-    rfl
+  have hE0 := indHomEquivExponent_zero (X := X) (Z := Z) (hC := hC) (ι := ι) N hH₁ e he hpr hgen ξ
+    hZ hξ
   constructor
   · intro h
-    exact E.injective (Subtype.ext (h.trans hE0.symm))
+    exact (indHomEquivExponent (X := X) (Z := Z) (hC := hC) (ι := ι) N hH₁ e he hpr hgen ξ hZ
+      hξ).injective (Subtype.ext (h.trans hE0.symm))
   · rintro rfl
     exact hE0
 
@@ -214,17 +244,17 @@ theorem exists_ne_zero_isExponent_iff_exists_ne_zero_indHom (hH₁ : TauCeti.Has
       ∃ Υ : X ⟶ (indFunctor A B).obj
         ((resFunctor A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).obj Z), Υ ≠ 0 := by
   let E := indHomEquivExponent (X := X) (Z := Z) (hC := hC) (ι := ι) N hH₁ e he hpr hgen ξ hZ hξ
-  have hE0 : (E 0).val = 0 := by
-    ext x
-    rw [indHomEquivExponent_apply_val_apply N hH₁ e he hpr hgen ξ hZ hξ 0 x]
-    rfl
   constructor
   · rintro ⟨ℓ, hℓ0, hℓ⟩
     refine ⟨E.symm ⟨ℓ, hℓ⟩, fun h0 ↦ hℓ0 ?_⟩
-    have hval : (E (E.symm ⟨ℓ, hℓ⟩)).val = ℓ := congrArg Subtype.val (E.apply_symm_apply ⟨ℓ, hℓ⟩)
-    exact hval.symm.trans ((congrArg (fun F ↦ (E F).val) h0).trans hE0)
+    exact (congrArg Subtype.val (E.apply_symm_apply ⟨ℓ, hℓ⟩)).symm.trans
+      ((indHomEquivExponent_eq_zero_iff (X := X) (Z := Z) (hC := hC) (ι := ι) N hH₁ e he hpr hgen
+        ξ hZ hξ (E.symm ⟨ℓ, hℓ⟩)).mpr h0)
   · rintro ⟨Υ, hΥ⟩
-    exact ⟨(E Υ).val, fun h0 ↦ hΥ (E.injective (Subtype.ext (h0.trans hE0.symm))), (E Υ).property⟩
+    exact ⟨(E Υ).val,
+      (indHomEquivExponent_eq_zero_iff (X := X) (Z := Z) (hC := hC) (ι := ι) N hH₁ e he hpr hgen ξ
+        hZ hξ Υ).not.mpr hΥ,
+      (E Υ).property⟩
 
 end PrincipalSeries
 
