@@ -84,7 +84,8 @@ is the limit at infinity of antiderivatives built from such ratios, for example 
 evaluations of elliptic integrals.
 
 A scalar function times a vector function with a nonzero limit is comparable to the scalar
-function: this is how a rate `f` passes to `f • u` for a curve `u` with nonvanishing velocity.
+function: this is how a rate `f` passes to `f • u` for a velocity `u = g' ∘ β` that tends to a
+nonzero limit `g'(0)`.
 
 A function asymptotically equivalent to an eventually nonvanishing function is itself eventually
 nonvanishing; this lets one divide by a solution `w ∼ y` of a differential equation.

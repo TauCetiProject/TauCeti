@@ -11,7 +11,6 @@ import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Asymptotics.Lemmas
@@ -47,8 +46,7 @@ The argument has three steps.
   (`TauCeti.IsCenterEquationSolution.isTheta_smul_comp_add_smul_comp`).
 * **The reduced vector field.** The amplitude of a trajectory on the center graph solves
   `β' = f(β)` with `f(b) = -ℓ (n (g b))` (`TauCeti.hasDerivAt_centerAmplitude`), and this `f`
-  satisfies `f(0) = f'(0) = 0`, `f''(0) = -ℓ (D²n(0)(e, e))`
-  (`TauCeti.hasDerivAt_neg_clm_comp_comp`, `TauCeti.hasDerivAt_neg_clm_comp_apply_comp`).
+  satisfies `f(0) = f'(0) = 0`, `f''(0) = -ℓ (D²n(0)(e, e))`.
 * **The fold bounds** (`TauCeti.isTheta_of_centerGraph`) combine the two.
 
 On the center graph, a trajectory whose amplitude is eventually zero is eventually the critical
@@ -137,7 +135,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 /-- **The reduced vector field is differentiable.** If `n` has derivative `N x` near `0` and the
 curve `g` through `g(0) = 0` has derivative `g' b` near `0`, then the reduced vector field
 `b ↦ -ℓ (n (g b))` has derivative `-ℓ (N (g b) (g' b))` near `0`. -/
-theorem hasDerivAt_neg_clm_comp_comp (hn : ∀ᶠ x in 𝓝 0, HasFDerivAt n (N x) x)
+private theorem hasDerivAt_neg_clm_comp_comp (hn : ∀ᶠ x in 𝓝 0, HasFDerivAt n (N x) x)
     (hg : ∀ᶠ b in 𝓝 0, HasDerivAt g (g' b) b) (hg₀ : g 0 = 0) :
     ∀ᶠ b in 𝓝 0, HasDerivAt (fun b ↦ -ℓ (n (g b))) (-ℓ (N (g b) (g' b))) b := by
   have hcont : Tendsto g (𝓝 0) (𝓝 0) := by
@@ -151,7 +149,7 @@ derivative `D` there, and `g'` has derivative `g'' 0` at `0`, then the derivativ
 at `0`. With `N = Dn` and `D = D²n(0)`, the reduced vector field `f` thus has
 `f''(0) = -ℓ (D²n(0)(e, e))` for `e = g'(0)`, that is `-2κ` for the fold coefficient
 `κ = ℓ (D²n(0)(e, e)) / 2`. -/
-theorem hasDerivAt_neg_clm_comp_apply_comp (hN₀ : N 0 = 0) (hN : HasFDerivAt N D 0)
+private theorem hasDerivAt_neg_clm_comp_apply_comp (hN₀ : N 0 = 0) (hN : HasFDerivAt N D 0)
     (hg : HasDerivAt g (g' 0) 0) (hg' : HasDerivAt g' (g'' 0) 0) (hg₀ : g 0 = 0) :
     HasDerivAt (fun b ↦ -ℓ (N (g b) (g' b))) (-ℓ (D (g' 0) (g' 0))) 0 := by
   have hNg : HasDerivAt (fun b ↦ N (g b)) (D (g' 0)) 0 :=
@@ -187,8 +185,8 @@ theorem hasDerivAt_centerAmplitude {ι : E →L[ℝ] F} {A : E →ₗ[ℝ] F} {�
 
 /-- A curve `g` with `ℓ (ι (g b)) = b` near `0` has velocity `g'(0)` with `ℓ (ι (g'(0))) = 1`;
 in particular `g'(0) ≠ 0`. -/
-theorem clm_apply_clm_apply_eq_one_of_hasDerivAt {ι : E →L[ℝ] F} (hg : HasDerivAt g (g' 0) 0)
-    (hℓg : ∀ᶠ b in 𝓝 0, ℓ (ι (g b)) = b) : ℓ (ι (g' 0)) = 1 :=
+private theorem clm_apply_clm_apply_eq_one_of_hasDerivAt {ι : E →L[ℝ] F}
+    (hg : HasDerivAt g (g' 0) 0) (hℓg : ∀ᶠ b in 𝓝 0, ℓ (ι (g b)) = b) : ℓ (ι (g' 0)) = 1 :=
   (ℓ.hasFDerivAt.comp_hasDerivAt 0 (ι.hasFDerivAt.comp_hasDerivAt 0 hg)).unique
     ((hasDerivAt_id 0).congr_of_eventuallyEq hℓg)
 
