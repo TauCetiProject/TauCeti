@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.FreeModule.ModN
 -- Proof-only: torsion modules have rank zero.
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import TauCeti.Algebra.CharP.Two
-import TauCeti.Algebra.Module.Submodule.Quotient
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
 /-!
 # Homomorphisms of finitely generated abelian groups

@@ -17,6 +17,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.QuotSMulTop
+public import TauCeti.Algebra.Module.Submodule.RestrictScalars
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.LinearAlgebra.Dual.Divisibility
 import TauCeti.LinearAlgebra.Isomorphisms
@@ -60,6 +61,10 @@ relations, for instance the rationalisation of a module over an integral group r
   `(R ⧸ I) ⊗[R] (R ⧸ J) ≃ₗ[R] R ⧸ (I ⊔ J)`, with its values on representatives.
 * `TensorProduct.quotTensorQuotEquivQuotQuot`: for `I • M ≤ P`, the `R ⧸ I`-linear isomorphism
   `(R ⧸ I) ⊗[R] (M ⧸ P) ≃ₗ[R ⧸ I] (M ⧸ I • M) ⧸ (P ⧸ I • M)`, with its values on representatives.
+* `TauCeti.submoduleQuotSMulOrderIso`: the order isomorphism between the `R`-submodules of
+  `M ⧸ I • M` and the `R ⧸ I`-submodules of `(R ⧸ I) ⊗[R] M`;
+  `TauCeti.one_tmul_mem_submoduleQuotSMulOrderIso_iff` says that `1 ⊗ x` lies in the
+  submodule attached to `N` exactly when the class of `x` lies in `N`.
 
 ## Main results
 
@@ -808,6 +813,32 @@ theorem quotientScalarEquiv_rTensor (f : M →ₗ[R ⧸ I] M') (t : M ⊗[R ⧸ 
 end QuotientScalars
 
 end TensorProduct
+
+namespace TauCeti
+
+variable {R : Type*} (M : Type*) [CommRing R] [AddCommGroup M] [Module R M] (I : Ideal R)
+
+/-- **Submodules of a reduction.** For an ideal `I` of `R`, the `R`-submodules of `M ⧸ I • M` are
+the `R ⧸ I`-submodules of `(R ⧸ I) ⊗[R] M`, through the identification
+`(R ⧸ I) ⊗[R] M ≅ M ⧸ I • M` of `TensorProduct.quotTensorEquivQuotSMul`: every scalar of `R ⧸ I`
+acts as a scalar of `R`. -/
+noncomputable def submoduleQuotSMulOrderIso :
+    Submodule R (M ⧸ I • (⊤ : Submodule R M)) ≃o Submodule (R ⧸ I) ((R ⧸ I) ⊗[R] M) :=
+  (Submodule.orderIsoMapComap (TensorProduct.quotTensorEquivQuotSMul M I).symm).trans
+    { Submodule.equivOfScalarAction fun a : R ⧸ I ↦ by
+        obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective a
+        exact ⟨r, fun x : (R ⧸ I) ⊗[R] M ↦ (algebraMap_smul (R ⧸ I) r x).symm⟩ with
+      map_rel_iff' := by simp [le_iff_mem_imp_mem] }
+
+/-- The vector `1 ⊗ x` of `(R ⧸ I) ⊗[R] M` lies in the submodule attached to a submodule `N` of
+`M ⧸ I • M` exactly when the class of `x` lies in `N`. -/
+@[simp]
+theorem one_tmul_mem_submoduleQuotSMulOrderIso_iff
+    (N : Submodule R (M ⧸ I • (⊤ : Submodule R M))) (x : M) :
+    (1 : R ⧸ I) ⊗ₜ[R] x ∈ submoduleQuotSMulOrderIso M I N ↔ Submodule.Quotient.mk x ∈ N := by
+  simp [submoduleQuotSMulOrderIso, Submodule.mem_map_equiv]
+
+end TauCeti
 
 namespace IsBaseChange
 
