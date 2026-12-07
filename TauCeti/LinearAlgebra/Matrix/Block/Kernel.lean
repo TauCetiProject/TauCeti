@@ -80,13 +80,9 @@ def kerToBlocks₁₂Equiv (M : Matrix (m ⊕ n) (p ⊕ q) R) {N : Matrix (p ⊕
       rw [mulVecLin_apply]
       exact N.toBlocks₂₂_mulVec_mem_ker hMN hy)
     (LinearMap.ext fun y => Subtype.ext <| by
-      rw [LinearMap.comp_apply, LinearMap.coe_restrict_apply, mulVecLin_apply,
-        LinearMap.coe_restrict_apply, mulVecLin_apply, LinearMap.id_apply]
-      exact N.toBlocks₂₂_mulVec_toBlocks₂₂_mulVec hMN y.property)
+      simpa using N.toBlocks₂₂_mulVec_toBlocks₂₂_mulVec hMN y.property)
     (LinearMap.ext fun x => Subtype.ext <| by
-      rw [LinearMap.comp_apply, LinearMap.coe_restrict_apply, mulVecLin_apply,
-        LinearMap.coe_restrict_apply, mulVecLin_apply, LinearMap.id_apply]
-      exact M.toBlocks₂₂_mulVec_toBlocks₂₂_mulVec hNM x.property)
+      simpa using M.toBlocks₂₂_mulVec_toBlocks₂₂_mulVec hNM x.property)
 
 /-- The equivalence `Matrix.kerToBlocks₁₂Equiv` sends `x` to `M₂₂ x`. -/
 @[simp]

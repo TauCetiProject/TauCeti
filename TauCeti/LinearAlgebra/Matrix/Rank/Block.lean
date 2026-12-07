@@ -17,10 +17,16 @@ corresponds to the product of the column spaces of `A` and `D`, so its rank is
 columns of `[[A, 0], [C, D]]` and keeps the rank. For the ranks in `ℕ∞`, the block diagonal
 formula needs no finite index type, and the triangular formula needs only a finite row index `m`
 of `A` (for the product `L A`). For the ranks in `ℕ`, also the column index `q` of `D` is finite.
+A permutation of the column blocks gives the off-diagonal formula
+`rank [[0, B], [C, 0]] = rank B + rank C`.
 
 ## Main statements
 
 * `Matrix.eRank_fromBlocks_zero₁₂_zero₂₁`: `eRank [[A, 0], [0, D]] = eRank A + eRank D`.
+* `Matrix.rank_fromBlocks_zero₁₂_zero₂₁`: `rank [[A, 0], [0, D]] = rank A + rank D` for finite
+  column index types.
+* `Matrix.rank_fromBlocks_zero₁₁_zero₂₂`: `rank [[0, B], [C, 0]] = rank B + rank C` for finite
+  column index types.
 * `Matrix.eRank_fromBlocks_zero₁₂_of_mul_eq`: `eRank [[A, 0], [C, D]] = eRank A + eRank D`
   when `L A = C`.
 * `Matrix.rank_fromBlocks_zero₁₂_of_mul_eq`: `rank [[A, 0], [C, D]] = rank A + rank D` when
@@ -63,6 +69,28 @@ theorem eRank_fromBlocks_zero₁₂_zero₂₁ [IsDomain R] (A : Matrix m p R) (
   simp only [← toENat_cRank, cRank]
   rw [h, map_add, hA, hD]
 
+/-- A matrix with a finite column index type has finite rank in `ℕ∞`. -/
+private theorem eRank_ne_top_of_finite_width [IsDomain R] [Finite q] (D : Matrix n q R) :
+    D.eRank ≠ ⊤ :=
+  ((eRank_le_card_width D).trans_lt ENat.card_lt_top_of_finite).ne
+
+/-- Over a commutative domain, the rank of the block diagonal matrix `[[A, 0], [0, D]]` is
+`rank A + rank D` when the column index types `p` and `q` are finite. -/
+theorem rank_fromBlocks_zero₁₂_zero₂₁ [IsDomain R] [Finite p] [Finite q] (A : Matrix m p R)
+    (D : Matrix n q R) : (fromBlocks A 0 0 D).rank = A.rank + D.rank := by
+  rw [← eRank_toNat_eq_rank, eRank_fromBlocks_zero₁₂_zero₂₁,
+    ENat.toNat_add (eRank_ne_top_of_finite_width A) (eRank_ne_top_of_finite_width D),
+    eRank_toNat_eq_rank, eRank_toNat_eq_rank]
+
+/-- Over a commutative domain, the rank of the off-diagonal block matrix `[[0, B], [C, 0]]` is
+`rank B + rank C` when the column index types `n` and `q` are finite. -/
+@[simp]
+theorem rank_fromBlocks_zero₁₁_zero₂₂ [IsDomain R] [Finite n] [Finite q] (B : Matrix m q R)
+    (C : Matrix p n R) : (fromBlocks 0 B C 0).rank = B.rank + C.rank := by
+  rw [← rank_submatrix (fromBlocks 0 B C 0) (Equiv.refl _) (Equiv.sumComm q n)]
+  simpa only [Equiv.coe_refl, Equiv.sumComm_apply, fromBlocks_submatrix_sum_swap_right,
+    submatrix_id_id] using rank_fromBlocks_zero₁₂_zero₂₁ B C
+
 /-- Over a commutative domain, if `L A = C`, then the rank in `ℕ∞` of `[[A, 0], [C, D]]` is
 `eRank A + eRank D`. Only the row index `m` of `A` is finite. -/
 theorem eRank_fromBlocks_zero₁₂_of_mul_eq [IsDomain R] [Fintype m] (A : Matrix m p R)
@@ -88,9 +116,7 @@ theorem rank_fromBlocks_zero₁₂_of_mul_eq [IsDomain R] [Fintype m] [Finite q]
     (fromBlocks A 0 C D).rank = A.rank + D.rank := by
   have hA : A.eRank ≠ ⊤ :=
     ((eRank_le_card_height A).trans_lt ENat.card_lt_top_of_finite).ne
-  have hD : D.eRank ≠ ⊤ :=
-    ((eRank_le_card_width D).trans_lt ENat.card_lt_top_of_finite).ne
-  rw [← eRank_toNat_eq_rank, eRank_fromBlocks_zero₁₂_of_mul_eq A D hL, ENat.toNat_add hA hD,
-    eRank_toNat_eq_rank, eRank_toNat_eq_rank]
+  rw [← eRank_toNat_eq_rank, eRank_fromBlocks_zero₁₂_of_mul_eq A D hL,
+    ENat.toNat_add hA (eRank_ne_top_of_finite_width D), eRank_toNat_eq_rank, eRank_toNat_eq_rank]
 
 end Matrix

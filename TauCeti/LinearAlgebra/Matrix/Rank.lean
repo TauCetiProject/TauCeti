@@ -16,6 +16,7 @@ import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Rank.Block
 
 /-!
 # Matrix rank
@@ -87,9 +88,6 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   `Matrix.OrthogonalIdempotents.rank_sum`: over a field, the ranks of `e` and `1 - e` add up to
   the size of the matrix, and the rank of a sum of orthogonal idempotent matrices is the sum of
   their ranks.
-* `Matrix.rank_fromBlocks_zero₁₂_zero₂₁` and `Matrix.rank_fromBlocks_zero₁₁_zero₂₂`: over a
-  field with finite column index types, the ranks of block-diagonal and off-diagonal block
-  matrices are the sums of the ranks of their respective blocks.
 * `Matrix.rank_conjTranspose_of_field` and
   `Matrix.rank_mul_conjTranspose_self_sub_mul_conjTranspose_self_le`: over a field with a star ring
   structure, the conjugate transpose preserves the rank and `rank (X Xᴴ - Y Yᴴ) ≤ 2 * rank (X - Y)`.
@@ -639,39 +637,6 @@ theorem rank_add_le (A B : Matrix m n K) : (A + B).rank ≤ A.rank + B.rank := b
     (Submodule.finrank_add_le_finrank_add_finrank (LinearMap.range A.mulVecLin)
       (LinearMap.range B.mulVecLin))
   exact LinearMap.range_add_le A.mulVecLin B.mulVecLin
-
-/-- Over a field, the rank of the block-diagonal matrix `fromBlocks A 0 0 D` is the sum of the
-ranks of `A` and `D`. -/
-theorem rank_fromBlocks_zero₁₂_zero₂₁ {l l' m' : Type*} [Finite l] [Finite l']
-    (A : Matrix m l K) (D : Matrix m' l' K) :
-    (fromBlocks A 0 0 D).rank = A.rank + D.rank := by
-  classical
-  have := Fintype.ofFinite l
-  have := Fintype.ofFinite l'
-  have h : (fromBlocks A 0 0 D).mulVecLin =
-      (LinearEquiv.sumArrowLequivProdArrow m m' K K).symm.toLinearMap ∘ₗ
-        (A.mulVecLin.prodMap D.mulVecLin) ∘ₗ
-          (LinearEquiv.sumArrowLequivProdArrow l l' K K).toLinearMap := by
-    refine LinearMap.ext fun x => ?_
-    obtain ⟨⟨u, v⟩, rfl⟩ := (LinearEquiv.sumArrowLequivProdArrow l l' K K).symm.surjective x
-    ext (i | i) <;> simp [fromBlocks_mulVec, Function.comp_def]
-  have hr : LinearMap.range (fromBlocks A 0 0 D).mulVecLin =
-      ((LinearMap.range A.mulVecLin).prod (LinearMap.range D.mulVecLin)).map
-        (LinearEquiv.sumArrowLequivProdArrow m m' K K).symm.toLinearMap := by
-    simp [h, LinearMap.range_comp, LinearMap.range_prodMap]
-  simp only [← finrank_range_mulVecLin]
-  rw [hr, LinearEquiv.finrank_map_eq]
-  exact (Submodule.prodEquiv _ _).finrank_eq.trans Module.finrank_prod
-
-/-- Over a field with finite column index types, an off-diagonal block matrix has rank equal
-to the sum of the ranks of its two blocks. -/
-@[simp]
-theorem rank_fromBlocks_zero₁₁_zero₂₂ {K m n p q : Type*} [Field K] [Finite n] [Finite q]
-    (B : Matrix m q K) (C : Matrix p n K) :
-    (fromBlocks 0 B C 0).rank = B.rank + C.rank := by
-  rw [← rank_submatrix (fromBlocks 0 B C 0) (Equiv.refl _) (Equiv.sumComm q n)]
-  simpa only [Equiv.coe_refl, Equiv.sumComm_apply, fromBlocks_submatrix_sum_swap_right,
-    submatrix_id_id] using rank_fromBlocks_zero₁₂_zero₂₁ B C
 
 /-- Over a field, if `P + e + Q = 1` then the ranks of `P`, `e` and `Q` add up to at least the
 size of the matrices. -/
