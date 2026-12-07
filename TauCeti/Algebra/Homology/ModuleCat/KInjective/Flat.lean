@@ -16,8 +16,9 @@ import TauCeti.Algebra.Homology.HomotopyCategory.KInjective
 Let `X` be a flat module over a commutative ring `A`. The functor `Hom_A(X, -)`, applied termwise
 to cochain complexes, sends K-injective complexes to K-injective complexes: its left adjoint
 `X ⊗_A -` is exact, so it preserves acyclic complexes
-(`CochainComplex.isKInjective_map_of_adjunction`). Hence, for a K-injective complex `J`, the
-complex `Hom_A(X, J)` computes the derived Hom `RHom_A(X, J)`.
+(`CochainComplex.isKInjective_map_of_adjunction`). For a K-injective complex `J`, the complex
+`Hom_A(X, J)` computes `RHom_A(X, J)` for any `X`; when `X` is flat it is again K-injective, so maps
+into it in the derived category are homotopy classes of chain maps.
 -/
 
 public section
