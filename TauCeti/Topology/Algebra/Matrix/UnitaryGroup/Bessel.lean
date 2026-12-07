@@ -14,7 +14,7 @@ public import TauCeti.Topology.Instances.Matrix
 
 Over a commutative ring with involution `R` equipped with a T₁ topology, the matrices with
 prescribed entries at a given set of positions form a closed set
-(`Matrix.isClosed_setOf_forall_apply_eq` in `TauCeti.Topology.Instances.Matrix`). The unipotent
+(`Matrix.isClosed_setOfPred_forall_apply_eq` in `TauCeti.Topology.Instances.Matrix`). The unipotent
 Bessel group `U = TauCeti.besselU ϱ T`, the frame fixer `TauCeti.frameFixingSubgroup ϱ T` and
 their intersection `U⁰ = TauCeti.besselU0 ϱ T` are cut out of the unitary group of the split form
 of `T` in this way, by prescribing the entries of the identity matrix: at the positions `(i, j)`
@@ -52,7 +52,7 @@ instance isClosed_besselU (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) :
         {M | ∀ i j, splitLevel j ≤ splitLevel i → M i j = (1 : Matrix _ _ R) i j} := by
     ext g
     exact mem_besselU_iff_forall_le ϱ T
-  exact heq ▸ (isClosed_setOf_forall_apply_eq _ 1).preimage unitaryGroupOf.continuous_val
+  exact heq ▸ (isClosed_setOfPred_forall_apply_eq _ 1).preimage unitaryGroupOf.continuous_val
 
 /-- **The frame fixer is closed** in the unitary group of the split form of `T`: it is cut out by
 prescribing the entries in the columns of the frame. -/
@@ -64,7 +64,7 @@ instance isClosed_frameFixingSubgroup (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R)
         {M | ∀ i j, j ∈ Set.range besselFrame → M i j = (1 : Matrix _ _ R) i j} := by
     ext g
     exact mem_frameFixingSubgroup ϱ T
-  exact heq ▸ (isClosed_setOf_forall_apply_eq _ 1).preimage unitaryGroupOf.continuous_val
+  exact heq ▸ (isClosed_setOfPred_forall_apply_eq _ 1).preimage unitaryGroupOf.continuous_val
 
 /-- **`U⁰` is closed** in the unitary group of the split form of `T`, as the intersection of `U`
 and the frame fixer. -/
