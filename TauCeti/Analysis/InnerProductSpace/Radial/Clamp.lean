@@ -116,8 +116,7 @@ theorem norm_radialClamp_sub_le (ha : 0 < a) (hba : b ≤ a) (x : E) :
   · simp [radialClamp, ha.le]
   · exact (norm_radialClamp_sub_mem_Ioc ha hba hx).2
 
-/-- For `0 < b < a` the radial clamp is the identity on the ball of radius `b` about its
-center. -/
+/-- For `0 < b < a` the radial clamp is the identity near its center. -/
 theorem radialClamp_eventuallyEq_id (hb : 0 < b) (hba : b < a) :
     radialClamp c a b =ᶠ[nhds c] id := by
   filter_upwards [Metric.ball_mem_nhds c hb] with x hx
