@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Path.Strict
 public import TauCeti.CategoryTheory.Bicategory.Basic
+public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 
 /-!
@@ -52,6 +53,22 @@ theorem map_pathEval (F : StrictPseudofunctor B C) {a b : B} (p : Path a b) :
     cases p with
     | nil => rfl
     | cons p g => exact (F.map_comp _ _).trans (congrArg (· ≫ F.map f) ih)
+
+/-- Evaluating a concatenated path and mapping by a strict 2-functor equals evaluating the
+concatenation of the mapped paths. -/
+theorem map_pathEval_comp (F : StrictPseudofunctor B C) {a b c : B}
+    (p : Path a b) (q : Path b c) :
+    F.map (p.comp q).eval =
+      ((F.toPrefunctor.mapPath p).comp (F.toPrefunctor.mapPath q)).eval :=
+  (F.map_pathEval (p.comp q)).trans (congrArg Path.eval (F.toPrefunctor.mapPath_comp p q))
+
+/-- Mapping the composite of two evaluated paths equals composing the evaluations of the
+mapped paths. -/
+theorem map_comp_pathEval (F : StrictPseudofunctor B C) {a b c : B}
+    (p : Path a b) (q : Path b c) :
+    F.map (p.eval ≫ q.eval) =
+      (F.toPrefunctor.mapPath p).eval ≫ (F.toPrefunctor.mapPath q).eval :=
+  (F.map_comp p.eval q.eval).trans (congrArg₂ (· ≫ ·) (F.map_pathEval p) (F.map_pathEval q))
 
 private theorem evalCons_cons_hom_heq {B : Type*} [Bicategory B] {a b c d : B}
     (p : Path a b) (g : b ⟶ c) (f : c ⟶ d) :
@@ -185,10 +202,7 @@ private theorem map₂_evalComp_hom_cons_middle (F : StrictPseudofunctor B C) {a
         eqToHom (F.map_comp (p.eval ≫ q.eval) f).symm)
       ((Path.evalComp (F.toPrefunctor.mapPath p) (F.toPrefunctor.mapPath q)).hom ▷ F.map f) :=
     ((conj_eqToHom_iff_heq' _ _ ..).mp rfl).trans (whiskerRight_heq
-      ((F.map_pathEval (p.comp q)).trans (congrArg Path.eval (F.toPrefunctor.mapPath_comp p q)))
-      ((F.map_comp p.eval q.eval).trans
-        (congrArg₂ (· ≫ ·) (F.map_pathEval p) (F.map_pathEval q)))
-      ih rfl)
+      (F.map_pathEval_comp p q) (F.map_comp_pathEval p q) ih rfl)
   have he3 : HEq (F.map₂ (α_ p.eval q.eval f).hom)
       (α_ (F.toPrefunctor.mapPath p).eval (F.toPrefunctor.mapPath q).eval (F.map f)).hom := by
     have ha := F.map₂_associator p.eval q.eval f
@@ -209,14 +223,13 @@ private theorem map₂_evalComp_hom_cons_middle (F : StrictPseudofunctor B C) {a
       (F.map_pathEval (q.cons f)) hinv)
   have h0 := (F.map_pathEval ((p.comp q).cons f)).trans
     (congrArg (fun r ↦ (r.cons (F.map f)).eval) (F.toPrefunctor.mapPath_comp p q))
-  have h1 := (F.map_comp (p.comp q).eval f).trans (congrArg (· ≫ F.map f)
-    ((F.map_pathEval (p.comp q)).trans (congrArg Path.eval (F.toPrefunctor.mapPath_comp p q))))
-  have h2 := (F.map_comp (p.eval ≫ q.eval) f).trans (congrArg (· ≫ F.map f)
-    ((F.map_comp p.eval q.eval).trans (congrArg₂ (· ≫ ·) (F.map_pathEval p) (F.map_pathEval q))))
+  have h1 := (F.map_comp (p.comp q).eval f).trans
+    (congrArg (· ≫ F.map f) (F.map_pathEval_comp p q))
+  have h2 := (F.map_comp (p.eval ≫ q.eval) f).trans
+    (congrArg (· ≫ F.map f) (F.map_comp_pathEval p q))
   have h3 := (F.map_comp p.eval (q.eval ≫ f)).trans (congrArg₂ (· ≫ ·) (F.map_pathEval p)
     ((F.map_comp q.eval f).trans (congrArg (· ≫ F.map f) (F.map_pathEval q))))
-  have h4 := (F.map_comp p.eval (q.cons f).eval).trans
-    (congrArg₂ (· ≫ ·) (F.map_pathEval p) (F.map_pathEval (q.cons f)))
+  have h4 := F.map_comp_pathEval p (q.cons f)
   exact heq_comp h0 h1 h4 he1 (heq_comp h1 h2 h4 he2 (heq_comp h2 h3 h4 he3 he4))
 
 /-- A strict 2-functor preserves the concatenation evaluation comparison `Quiver.Path.evalComp`,
@@ -224,11 +237,9 @@ up to the strictness equality transports of `F`. -/
 theorem map₂_evalComp_hom (F : StrictPseudofunctor B C) {a b : B} (p : Path a b) :
     ∀ {c : B} (q : Path b c),
       F.map₂ (Path.evalComp p q).hom =
-        eqToHom ((F.map_pathEval (p.comp q)).trans
-            (congrArg Path.eval (F.toPrefunctor.mapPath_comp p q))) ≫
+        eqToHom (F.map_pathEval_comp p q) ≫
           (Path.evalComp (F.toPrefunctor.mapPath p) (F.toPrefunctor.mapPath q)).hom ≫
-            eqToHom ((congrArg₂ (· ≫ ·) (F.map_pathEval p).symm (F.map_pathEval q).symm).trans
-              (F.map_comp p.eval q.eval).symm)
+            eqToHom (F.map_comp_pathEval p q).symm
   | _, .nil => by
     refine (conj_eqToHom_iff_heq' ..).mpr ?_
     have h0 : HEq (F.map₂ (Path.evalComp p (.nil : Path b b)).hom) (F.map₂ (ρ_ p.eval).inv) :=
@@ -267,17 +278,13 @@ theorem map₂_evalComp_hom (F : StrictPseudofunctor B C) {a b : B} (p : Path a 
 theorem map₂_evalComp_inv (F : StrictPseudofunctor B C) {a b c : B}
     (p : Path a b) (q : Path b c) :
     F.map₂ (Path.evalComp p q).inv =
-      eqToHom ((F.map_comp p.eval q.eval).trans
-          (congrArg₂ (· ≫ ·) (F.map_pathEval p) (F.map_pathEval q))) ≫
+      eqToHom (F.map_comp_pathEval p q) ≫
         (Path.evalComp (F.toPrefunctor.mapPath p) (F.toPrefunctor.mapPath q)).inv ≫
-          eqToHom ((congrArg Path.eval (F.toPrefunctor.mapPath_comp p q).symm).trans
-            (F.map_pathEval (p.comp q)).symm) :=
+          eqToHom (F.map_pathEval_comp p q).symm :=
   F.toPrelaxFunctor.map₂_inv_eq_of_hom (Path.evalComp p q)
     (Path.evalComp (F.toPrefunctor.mapPath p) (F.toPrefunctor.mapPath q))
-    ((F.map_pathEval (p.comp q)).trans
-      (congrArg Path.eval (F.toPrefunctor.mapPath_comp p q))).symm
-    ((F.map_comp p.eval q.eval).trans
-      (congrArg₂ (· ≫ ·) (F.map_pathEval p) (F.map_pathEval q)))
+    (F.map_pathEval_comp p q).symm
+    (F.map_comp_pathEval p q)
     (F.map₂_evalComp_hom p q)
 
 /-- A strict 2-functor preserves left path whiskering `Quiver.Path.whiskerLeftEval` up to
@@ -285,14 +292,12 @@ the evaluation and concatenation equality transports of `F`. -/
 theorem map₂_whiskerLeftEval (F : StrictPseudofunctor B C) {a b c : B}
     (p : Path a b) {q q' : Path b c} (θ : q.eval ⟶ q'.eval) :
     F.map₂ (Path.whiskerLeftEval p θ) =
-      eqToHom ((F.map_pathEval (p.comp q)).trans
-          (congrArg Path.eval (F.toPrefunctor.mapPath_comp p q))) ≫
+      eqToHom (F.map_pathEval_comp p q) ≫
         Path.whiskerLeftEval (F.toPrefunctor.mapPath p)
           ((eqToHom (F.map_pathEval q).symm : (F.toPrefunctor.mapPath q).eval ⟶ F.map q.eval) ≫
             F.map₂ θ ≫
             (eqToHom (F.map_pathEval q') : F.map q'.eval ⟶ (F.toPrefunctor.mapPath q').eval)) ≫
-        eqToHom ((congrArg Path.eval (F.toPrefunctor.mapPath_comp p q').symm).trans
-          (F.map_pathEval (p.comp q')).symm) := by
+        eqToHom (F.map_pathEval_comp p q').symm := by
   refine (conj_eqToHom_iff_heq' ..).mpr ?_
   let φ : (F.toPrefunctor.mapPath q).eval ⟶ (F.toPrefunctor.mapPath q').eval :=
     eqToHom (F.map_pathEval q).symm ≫ F.map₂ θ ≫ eqToHom (F.map_pathEval q')
@@ -315,16 +320,10 @@ theorem map₂_whiskerLeftEval (F : StrictPseudofunctor B C) {a b c : B}
         F.map₂ (Path.evalComp p q').inv := by
     rw [F.map₂_comp, F.map₂_comp, F.map₂_whisker_left]
     simp only [F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv]
-  have h0 :=
-    (F.map_pathEval (p.comp q)).trans (congrArg Path.eval (F.toPrefunctor.mapPath_comp p q))
-  have h1 := (F.map_comp p.eval q.eval).trans
-    (congrArg₂ (· ≫ ·) (F.map_pathEval p) (F.map_pathEval q))
-  have h2 := (F.map_comp p.eval q'.eval).trans
-    (congrArg₂ (· ≫ ·) (F.map_pathEval p) (F.map_pathEval q'))
-  have h3 := (F.map_pathEval (p.comp q')).trans
-    (congrArg Path.eval (F.toPrefunctor.mapPath_comp p q'))
   exact (heq_of_eq ((congrArg F.map₂ (Path.whiskerLeftEval_def p θ)).trans hlhs)).trans
-    ((heq_comp h0 h1 h3 he1 (heq_comp h1 h2 h3 he2 he3)).trans
+    ((heq_comp (F.map_pathEval_comp p q) (F.map_comp_pathEval p q) (F.map_pathEval_comp p q') he1
+        (heq_comp (F.map_comp_pathEval p q) (F.map_comp_pathEval p q') (F.map_pathEval_comp p q')
+          he2 he3)).trans
       (heq_of_eq (Path.whiskerLeftEval_def _ φ).symm))
 
 /-- A strict 2-functor preserves right path whiskering `Quiver.Path.whiskerRightEval` up to
@@ -332,15 +331,13 @@ the evaluation and concatenation equality transports of `F`. -/
 theorem map₂_whiskerRightEval (F : StrictPseudofunctor B C) {a b c : B}
     {p p' : Path a b} (θ : p.eval ⟶ p'.eval) (q : Path b c) :
     F.map₂ (Path.whiskerRightEval θ q) =
-      eqToHom ((F.map_pathEval (p.comp q)).trans
-          (congrArg Path.eval (F.toPrefunctor.mapPath_comp p q))) ≫
+      eqToHom (F.map_pathEval_comp p q) ≫
         Path.whiskerRightEval
           ((eqToHom (F.map_pathEval p).symm : (F.toPrefunctor.mapPath p).eval ⟶ F.map p.eval) ≫
             F.map₂ θ ≫
             (eqToHom (F.map_pathEval p') : F.map p'.eval ⟶ (F.toPrefunctor.mapPath p').eval))
           (F.toPrefunctor.mapPath q) ≫
-        eqToHom ((congrArg Path.eval (F.toPrefunctor.mapPath_comp p' q).symm).trans
-          (F.map_pathEval (p'.comp q)).symm) := by
+        eqToHom (F.map_pathEval_comp p' q).symm := by
   refine (conj_eqToHom_iff_heq' ..).mpr ?_
   let φ : (F.toPrefunctor.mapPath p).eval ⟶ (F.toPrefunctor.mapPath p').eval :=
     eqToHom (F.map_pathEval p).symm ≫ F.map₂ θ ≫ eqToHom (F.map_pathEval p')
@@ -363,16 +360,10 @@ theorem map₂_whiskerRightEval (F : StrictPseudofunctor B C) {a b c : B}
         F.map₂ (Path.evalComp p' q).inv := by
     rw [F.map₂_comp, F.map₂_comp, F.map₂_whisker_right]
     simp only [F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv]
-  have h0 :=
-    (F.map_pathEval (p.comp q)).trans (congrArg Path.eval (F.toPrefunctor.mapPath_comp p q))
-  have h1 := (F.map_comp p.eval q.eval).trans
-    (congrArg₂ (· ≫ ·) (F.map_pathEval p) (F.map_pathEval q))
-  have h2 := (F.map_comp p'.eval q.eval).trans
-    (congrArg₂ (· ≫ ·) (F.map_pathEval p') (F.map_pathEval q))
-  have h3 := (F.map_pathEval (p'.comp q)).trans
-    (congrArg Path.eval (F.toPrefunctor.mapPath_comp p' q))
   exact (heq_of_eq ((congrArg F.map₂ (Path.whiskerRightEval_def θ q)).trans hlhs)).trans
-    ((heq_comp h0 h1 h3 he1 (heq_comp h1 h2 h3 he2 he3)).trans
+    ((heq_comp (F.map_pathEval_comp p q) (F.map_comp_pathEval p q) (F.map_pathEval_comp p' q) he1
+        (heq_comp (F.map_comp_pathEval p q) (F.map_comp_pathEval p' q) (F.map_pathEval_comp p' q)
+          he2 he3)).trans
       (heq_of_eq (Path.whiskerRightEval_def φ _).symm))
 
 /-- The strict 2-functor induced on strict path bicategories by any strict 2-functor

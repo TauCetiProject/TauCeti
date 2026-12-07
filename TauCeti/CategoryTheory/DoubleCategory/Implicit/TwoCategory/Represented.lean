@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.TwoCategory
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Bicategory
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Adjunction
@@ -55,7 +56,7 @@ namespace ImplicitTwoFunctor
 /-- Preservation of one-directional horizontal representations by an implicit 2-functor,
 expressed directly in the horizontal path 2-categories without assuming vertical
 representations. -/
-structure PreservesRepresentation (F : ImplicitTwoFunctor D₁ D₂)
+structure PreservesHorizontalRepresentation (F : ImplicitTwoFunctor D₁ D₂)
     (R₁ : D₁.HorizontalRepresentation) (R₂ : D₂.HorizontalRepresentation) : Prop where
   /-- Preserve the chosen identity generator. -/
   map_unit (a : O₁) : F.generator (R₁.unit a) = R₂.unit (F.obj ⟨a⟩).obj
@@ -83,14 +84,14 @@ structure PreservesRepresentation (F : ImplicitTwoFunctor D₁ D₂)
             ((F.map_singleton (R₁.mul f g)).trans
               (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (map_mul f g))).symm)
 
-namespace PreservesRepresentation
+namespace PreservesHorizontalRepresentation
 
 variable {F : ImplicitTwoFunctor D₁ D₂}
   {R₁ : D₁.HorizontalRepresentation} {R₂ : D₂.HorizontalRepresentation}
 
 /-- Bridge one-directional 2-functor representation preservation to horizontal
 representation preservation of the associated empty-vertical double functor. -/
-theorem toDoubleFunctor (hF : F.PreservesRepresentation R₁ R₂) :
+theorem toDoubleFunctor (hF : F.PreservesHorizontalRepresentation R₁ R₂) :
     F.toDoubleFunctor.PreservesHorizontalRepresentation R₁ R₂ where
   map_unit := hF.map_unit
   map_mul := hF.map_mul
@@ -117,7 +118,7 @@ theorem toDoubleFunctor (hF : F.PreservesRepresentation R₁ R₂) :
 /-- Recover one-directional 2-functor representation preservation from horizontal
 representation preservation of the associated empty-vertical double functor. -/
 theorem ofDoubleFunctor (hF : F.toDoubleFunctor.PreservesHorizontalRepresentation R₁ R₂) :
-    F.PreservesRepresentation R₁ R₂ where
+    F.PreservesHorizontalRepresentation R₁ R₂ where
   map_unit := hF.map_unit
   map_mul := hF.map_mul
   map_unitIso_hom a := by
@@ -138,24 +139,24 @@ theorem ofDoubleFunctor (hF : F.toDoubleFunctor.PreservesHorizontalRepresentatio
 
 /-- Preservation of one-directional representations is equivalent to horizontal
 representation preservation of the associated double functor. -/
-theorem _root_.TauCeti.ImplicitTwoFunctor.preservesRepresentation_iff_toDoubleFunctor
+theorem _root_.TauCeti.ImplicitTwoFunctor.preservesHorizontalRepresentation_iff_toDoubleFunctor
     (F : ImplicitTwoFunctor D₁ D₂)
     (R₁ : D₁.HorizontalRepresentation) (R₂ : D₂.HorizontalRepresentation) :
-    F.PreservesRepresentation R₁ R₂ ↔
+    F.PreservesHorizontalRepresentation R₁ R₂ ↔
       F.toDoubleFunctor.PreservesHorizontalRepresentation R₁ R₂ :=
   ⟨toDoubleFunctor, ofDoubleFunctor⟩
 
 /-- For an implicit double functor between empty-vertical presentations, forgetting the
 double structure preserves representations iff the original double functor does. -/
-theorem _root_.TauCeti.ImplicitTwoFunctor.ofDoubleFunctor_preservesRepresentation_iff
+theorem _root_.TauCeti.ImplicitTwoFunctor.ofDoubleFunctor_preservesHorizontalRepresentation_iff
     (F : ImplicitDoubleFunctor D₁ D₂)
     (R₁ : D₁.HorizontalRepresentation) (R₂ : D₂.HorizontalRepresentation) :
-    (ImplicitTwoFunctor.ofDoubleFunctor F).PreservesRepresentation R₁ R₂ ↔
+    (ImplicitTwoFunctor.ofDoubleFunctor F).PreservesHorizontalRepresentation R₁ R₂ ↔
       F.PreservesHorizontalRepresentation R₁ R₂ := by
-  rw [preservesRepresentation_iff_toDoubleFunctor,
+  rw [preservesHorizontalRepresentation_iff_toDoubleFunctor,
     ImplicitTwoFunctor.ofDoubleFunctor_toDoubleFunctor]
 
-variable (hF : F.PreservesRepresentation R₁ R₂)
+variable (hF : F.PreservesHorizontalRepresentation R₁ R₂)
 
 include hF in
 /-- The generator representing a mapped path is the image of its representing generator. -/
@@ -232,7 +233,7 @@ theorem map_mulIso_inv {a b c : O₁} (f : @Quiver.Hom O₁ H₁ a b) (g : @Quiv
 
 /-- The identity implicit 2-functor preserves every representation. -/
 protected theorem id (R : D₁.HorizontalRepresentation) :
-    (ImplicitTwoFunctor.id D₁).PreservesRepresentation R R :=
+    (ImplicitTwoFunctor.id D₁).PreservesHorizontalRepresentation R R :=
   ofDoubleFunctor (by
     rw [ImplicitTwoFunctor.id_toDoubleFunctor]
     exact ImplicitDoubleFunctor.PreservesHorizontalRepresentation.id R)
@@ -240,8 +241,8 @@ protected theorem id (R : D₁.HorizontalRepresentation) :
 include hF in
 /-- Preservation of representations is closed under composition of implicit 2-functors. -/
 protected theorem comp {G : ImplicitTwoFunctor D₂ D₃} {R₃ : D₃.HorizontalRepresentation}
-    (hG : G.PreservesRepresentation R₂ R₃) :
-    (F.comp G).PreservesRepresentation R₁ R₃ :=
+    (hG : G.PreservesHorizontalRepresentation R₂ R₃) :
+    (F.comp G).PreservesHorizontalRepresentation R₁ R₃ :=
   ofDoubleFunctor (by
     rw [ImplicitTwoFunctor.comp_toDoubleFunctor]
     exact hF.toDoubleFunctor.comp hG.toDoubleFunctor)
@@ -269,7 +270,7 @@ theorem generatorPseudofunctor_map₂ {a b : R₁.GeneratorBicategory} {f g : a 
 
 @[simp]
 theorem id_generatorPseudofunctor (R : D₁.HorizontalRepresentation) :
-    (PreservesRepresentation.id R).generatorPseudofunctor =
+    (PreservesHorizontalRepresentation.id R).generatorPseudofunctor =
       StrictPseudofunctor.id R.GeneratorBicategory := by
   apply StrictPseudofunctor.hext
   · intro a; rfl
@@ -277,7 +278,7 @@ theorem id_generatorPseudofunctor (R : D₁.HorizontalRepresentation) :
   · intro a b f g α; rfl
 
 theorem comp_generatorPseudofunctor {G : ImplicitTwoFunctor D₂ D₃}
-    {R₃ : D₃.HorizontalRepresentation} (hG : G.PreservesRepresentation R₂ R₃) :
+    {R₃ : D₃.HorizontalRepresentation} (hG : G.PreservesHorizontalRepresentation R₂ R₃) :
     (hF.comp hG).generatorPseudofunctor =
       hF.generatorPseudofunctor.comp hG.generatorPseudofunctor := by
   apply StrictPseudofunctor.hext
@@ -297,54 +298,63 @@ theorem comp_generatorPseudofunctor {G : ImplicitTwoFunctor D₂ D₃}
       (ImplicitTwoFunctor.comp_toDoubleFunctor F G)
 
 include hF in
+private theorem map₂_conj_generator_heq
+    {a b : R₁.GeneratorBicategory}
+    {p₁ p₄ : (⟨a.obj⟩ : D₁.HorizontalBicategory) ⟶ ⟨b.obj⟩}
+    {u v : a ⟶ b}
+    (α₁ : p₁ ⟶ R₁.singletonPseudofunctor.map u) (x : u ⟶ v)
+    (α₃ : R₁.singletonPseudofunctor.map v ⟶ p₄)
+    {q₁ q₄ : F.obj ⟨a.obj⟩ ⟶ F.obj ⟨b.obj⟩}
+    {u' v' : hF.generatorPseudofunctor.obj a ⟶ hF.generatorPseudofunctor.obj b}
+    (β₁ : q₁ ⟶ R₂.singletonPseudofunctor.map u')
+    (β₃ : R₂.singletonPseudofunctor.map v' ⟶ q₄)
+    {p₁' p₄' : F.obj ⟨a.obj⟩ ⟶ F.obj ⟨b.obj⟩}
+    {ep₁ : p₁' = F.map p₁} {ep₄ : F.map p₄ = p₄'}
+    {eu : u' = hF.generatorPseudofunctor.map u} {ev : hF.generatorPseudofunctor.map v = v'}
+    (hq₁ : F.map p₁ = q₁) (hq₄ : F.map p₄ = q₄)
+    (h1 : F.map₂ α₁ ≍ β₁) (h3 : F.map₂ α₃ ≍ β₃) :
+    eqToHom ep₁ ≫ F.map₂ (a := ⟨a.obj⟩) (b := ⟨b.obj⟩) (α₁ ≫ x.hom ≫ α₃) ≫ eqToHom ep₄ ≍
+      β₁ ≫ (eqToHom eu ≫ hF.generatorPseudofunctor.map₂ x ≫ eqToHom ev).hom ≫ β₃ := by
+  refine (eqToHom_comp_heq_iff ..).mpr ((comp_eqToHom_heq_iff ..).mpr ?_)
+  have hmap : F.map₂ (a := ⟨a.obj⟩) (b := ⟨b.obj⟩) (α₁ ≫ x.hom ≫ α₃) =
+      F.map₂ (a := ⟨a.obj⟩) (b := ⟨b.obj⟩) α₁ ≫
+        F.map₂ (a := ⟨a.obj⟩) (b := ⟨b.obj⟩) x.hom ≫
+          F.map₂ (a := ⟨a.obj⟩) (b := ⟨b.obj⟩) α₃ :=
+    (F.map₂_comp _ _).trans (congrArg _ (F.map₂_comp _ _))
+  refine (heq_of_eq hmap).trans ?_
+  rw [InducedCategory.comp_hom, InducedCategory.comp_hom,
+    ← BicategoryInductionData.inclusion_map₂ R₂.inductionData (eqToHom eu),
+    PrelaxFunctor.map₂_eqToHom,
+    ← BicategoryInductionData.inclusion_map₂ R₂.inductionData (eqToHom ev),
+    PrelaxFunctor.map₂_eqToHom]
+  have h2 : F.map₂ (a := ⟨a.obj⟩) (b := ⟨b.obj⟩) x.hom ≍
+      (hF.generatorPseudofunctor.map₂ x).hom :=
+    ((conj_eqToHom_iff_heq' ..).mp (hF.generatorPseudofunctor_map₂ x)).symm
+  have hu : F.map (R₁.singletonPseudofunctor.map u) = R₂.singletonPseudofunctor.map u' :=
+    (HorizontalGlobular.ext (F.map_singleton u)).trans
+      (congrArg R₂.singletonPseudofunctor.map eu.symm)
+  have hv : F.map (R₁.singletonPseudofunctor.map v) = R₂.singletonPseudofunctor.map v' :=
+    (HorizontalGlobular.ext (F.map_singleton v)).trans
+      (congrArg R₂.singletonPseudofunctor.map ev)
+  refine heq_comp hq₁ hu hq₄ h1 (heq_comp hu hv hq₄ ?_ h3)
+  exact (heq_eqToHom_comp_iff ..).mpr ((heq_comp_eqToHom_iff ..).mpr h2)
+
+include hF in
 private theorem mapAdjunction_unit_heq
     {a b : R₁.GeneratorBicategory} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
     (F.toStrictPseudofunctor.mapAdjunction (R₁.singletonAdjunctionEquiv.symm adj)).unit ≍
       (R₂.singletonAdjunctionEquiv.symm (hF.generatorPseudofunctor.mapAdjunction adj)).unit := by
   rw [StrictPseudofunctor.mapAdjunction_unit', R₁.singletonAdjunctionEquiv_symm_unit adj,
-    R₂.singletonAdjunctionEquiv_symm_unit (hF.generatorPseudofunctor.mapAdjunction adj)]
-  refine (eqToHom_comp_heq_iff ..).mpr ((comp_eqToHom_heq_iff ..).mpr ?_)
-  have hmap : F.map₂ (a := ⟨a.obj⟩) (b := ⟨a.obj⟩)
-      ((R₁.unitIso a.obj).hom ≫ adj.unit.hom ≫ (R₁.mulIso f g).inv) =
-      F.map₂ (a := ⟨a.obj⟩) (b := ⟨a.obj⟩) (R₁.unitIso a.obj).hom ≫
-        F.map₂ (a := ⟨a.obj⟩) (b := ⟨a.obj⟩) adj.unit.hom ≫
-          F.map₂ (a := ⟨a.obj⟩) (b := ⟨a.obj⟩) (R₁.mulIso f g).inv :=
-    (F.map₂_comp _ _).trans (congrArg _ (F.map₂_comp _ _))
-  refine (heq_of_eq hmap).trans ?_
-  rw [StrictPseudofunctor.mapAdjunction_unit', InducedCategory.comp_hom,
-    InducedCategory.comp_hom,
-    ← BicategoryInductionData.inclusion_map₂ R₂.inductionData (eqToHom _),
-    PrelaxFunctor.map₂_eqToHom,
-    ← BicategoryInductionData.inclusion_map₂ R₂.inductionData (eqToHom _),
-    PrelaxFunctor.map₂_eqToHom]
-  have h1 : F.map₂ (a := ⟨a.obj⟩) (b := ⟨a.obj⟩) (R₁.unitIso a.obj).hom ≍
-      (R₂.unitIso (hF.generatorPseudofunctor.obj a).obj).hom :=
-    (conj_eqToHom_iff_heq' ..).mp (hF.map_unitIso_hom a.obj)
-  have h2 : F.map₂ (a := ⟨a.obj⟩) (b := ⟨a.obj⟩) adj.unit.hom ≍
-      (hF.generatorPseudofunctor.map₂ adj.unit).hom :=
-    ((conj_eqToHom_iff_heq' ..).mp (hF.generatorPseudofunctor_map₂ adj.unit)).symm
-  have h3 : F.map₂ (a := ⟨a.obj⟩) (b := ⟨a.obj⟩) (R₁.mulIso f g).inv ≍
-      (R₂.mulIso (hF.generatorPseudofunctor.map f)
-        (hF.generatorPseudofunctor.map g)).inv :=
-    (conj_eqToHom_iff_heq' ..).mp (hF.map_mulIso_inv f g)
-  have hunit : (F.map ⟨@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.unit a.obj)⟩ :
-        (F.obj ⟨a.obj⟩) ⟶ F.obj ⟨a.obj⟩) =
-      ⟨@Quiver.Hom.toPath O₂ H₂ _ _ (R₂.unit (F.obj ⟨a.obj⟩).obj)⟩ :=
-    HorizontalGlobular.ext ((F.map_singleton (R₁.unit a.obj)).trans
-      (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_unit a.obj)))
-  have hmul : (F.map ⟨@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.mul f g)⟩ :
-        (F.obj ⟨a.obj⟩) ⟶ F.obj ⟨a.obj⟩) =
-      ⟨@Quiver.Hom.toPath O₂ H₂ _ _ (R₂.mul (F.generator f) (F.generator g))⟩ :=
-    HorizontalGlobular.ext ((F.map_singleton (R₁.mul f g)).trans
-      (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_mul f g)))
-  have hcomp : F.map (R₁.singletonPseudofunctor.map f ≫ R₁.singletonPseudofunctor.map g) =
-      R₂.singletonPseudofunctor.map (hF.generatorPseudofunctor.map f) ≫
-        R₂.singletonPseudofunctor.map (hF.generatorPseudofunctor.map g) :=
-    (F.map_comp _ _).trans (congrArg₂ (· ≫ ·) (HorizontalGlobular.ext (F.map_singleton f))
-      (HorizontalGlobular.ext (F.map_singleton g)))
-  refine heq_comp (F.map_id ⟨a.obj⟩) hunit hcomp h1
-    (heq_comp hunit hmul hcomp ?_ h3)
-  exact (heq_eqToHom_comp_iff ..).mpr ((heq_comp_eqToHom_iff ..).mpr h2)
+    R₂.singletonAdjunctionEquiv_symm_unit (hF.generatorPseudofunctor.mapAdjunction adj),
+    StrictPseudofunctor.mapAdjunction_unit']
+  exact hF.map₂_conj_generator_heq (R₁.unitIso a.obj).hom adj.unit (R₁.mulIso f g).inv
+    (R₂.unitIso (hF.generatorPseudofunctor.obj a).obj).hom
+    (R₂.mulIso (hF.generatorPseudofunctor.map f) (hF.generatorPseudofunctor.map g)).inv
+    (F.map_id ⟨a.obj⟩)
+    ((F.map_comp _ _).trans (congrArg₂ (· ≫ ·) (HorizontalGlobular.ext (F.map_singleton f))
+      (HorizontalGlobular.ext (F.map_singleton g))))
+    ((conj_eqToHom_iff_heq' ..).mp (hF.map_unitIso_hom a.obj))
+    ((conj_eqToHom_iff_heq' ..).mp (hF.map_mulIso_inv f g))
 
 include hF in
 private theorem mapAdjunction_counit_heq
@@ -352,49 +362,16 @@ private theorem mapAdjunction_counit_heq
     (F.toStrictPseudofunctor.mapAdjunction (R₁.singletonAdjunctionEquiv.symm adj)).counit ≍
       (R₂.singletonAdjunctionEquiv.symm (hF.generatorPseudofunctor.mapAdjunction adj)).counit := by
   rw [StrictPseudofunctor.mapAdjunction_counit', R₁.singletonAdjunctionEquiv_symm_counit adj,
-    R₂.singletonAdjunctionEquiv_symm_counit (hF.generatorPseudofunctor.mapAdjunction adj)]
-  refine (eqToHom_comp_heq_iff ..).mpr ((comp_eqToHom_heq_iff ..).mpr ?_)
-  have hmap : F.map₂ (a := ⟨b.obj⟩) (b := ⟨b.obj⟩)
-      ((R₁.mulIso g f).hom ≫ adj.counit.hom ≫ (R₁.unitIso b.obj).inv) =
-      F.map₂ (a := ⟨b.obj⟩) (b := ⟨b.obj⟩) (R₁.mulIso g f).hom ≫
-        F.map₂ (a := ⟨b.obj⟩) (b := ⟨b.obj⟩) adj.counit.hom ≫
-          F.map₂ (a := ⟨b.obj⟩) (b := ⟨b.obj⟩) (R₁.unitIso b.obj).inv :=
-    (F.map₂_comp _ _).trans (congrArg _ (F.map₂_comp _ _))
-  refine (heq_of_eq hmap).trans ?_
-  rw [StrictPseudofunctor.mapAdjunction_counit', InducedCategory.comp_hom,
-    InducedCategory.comp_hom,
-    ← BicategoryInductionData.inclusion_map₂ R₂.inductionData (eqToHom _),
-    PrelaxFunctor.map₂_eqToHom,
-    ← BicategoryInductionData.inclusion_map₂ R₂.inductionData (eqToHom _),
-    PrelaxFunctor.map₂_eqToHom]
-  have h1 : F.map₂ (a := ⟨b.obj⟩) (b := ⟨b.obj⟩) (R₁.mulIso g f).hom ≍
-      (R₂.mulIso (hF.generatorPseudofunctor.map g)
-        (hF.generatorPseudofunctor.map f)).hom :=
-    (conj_eqToHom_iff_heq' ..).mp (hF.map_mulIso_hom g f)
-  have h2 : F.map₂ (a := ⟨b.obj⟩) (b := ⟨b.obj⟩) adj.counit.hom ≍
-      (hF.generatorPseudofunctor.map₂ adj.counit).hom :=
-    ((conj_eqToHom_iff_heq' ..).mp (hF.generatorPseudofunctor_map₂ adj.counit)).symm
-  have h3 : F.map₂ (a := ⟨b.obj⟩) (b := ⟨b.obj⟩) (R₁.unitIso b.obj).inv ≍
-      (R₂.unitIso (hF.generatorPseudofunctor.obj b).obj).inv :=
-    (conj_eqToHom_iff_heq' ..).mp (hF.map_unitIso_inv b.obj)
-  have hcomp : F.map (R₁.singletonPseudofunctor.map g ≫ R₁.singletonPseudofunctor.map f) =
-      R₂.singletonPseudofunctor.map (hF.generatorPseudofunctor.map g) ≫
-        R₂.singletonPseudofunctor.map (hF.generatorPseudofunctor.map f) :=
-    (F.map_comp _ _).trans (congrArg₂ (· ≫ ·) (HorizontalGlobular.ext (F.map_singleton g))
-      (HorizontalGlobular.ext (F.map_singleton f)))
-  have hmul : (F.map ⟨@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.mul g f)⟩ :
-        (F.obj ⟨b.obj⟩) ⟶ F.obj ⟨b.obj⟩) =
-      ⟨@Quiver.Hom.toPath O₂ H₂ _ _ (R₂.mul (F.generator g) (F.generator f))⟩ :=
-    HorizontalGlobular.ext ((F.map_singleton (R₁.mul g f)).trans
-      (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_mul g f)))
-  have hunit : (F.map ⟨@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.unit b.obj)⟩ :
-        (F.obj ⟨b.obj⟩) ⟶ F.obj ⟨b.obj⟩) =
-      ⟨@Quiver.Hom.toPath O₂ H₂ _ _ (R₂.unit (F.obj ⟨b.obj⟩).obj)⟩ :=
-    HorizontalGlobular.ext ((F.map_singleton (R₁.unit b.obj)).trans
-      (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_unit b.obj)))
-  refine heq_comp hcomp hmul (F.map_id ⟨b.obj⟩) h1
-    (heq_comp hmul hunit (F.map_id ⟨b.obj⟩) ?_ h3)
-  exact (heq_eqToHom_comp_iff ..).mpr ((heq_comp_eqToHom_iff ..).mpr h2)
+    R₂.singletonAdjunctionEquiv_symm_counit (hF.generatorPseudofunctor.mapAdjunction adj),
+    StrictPseudofunctor.mapAdjunction_counit']
+  exact hF.map₂_conj_generator_heq (R₁.mulIso g f).hom adj.counit (R₁.unitIso b.obj).inv
+    (R₂.mulIso (hF.generatorPseudofunctor.map g) (hF.generatorPseudofunctor.map f)).hom
+    (R₂.unitIso (hF.generatorPseudofunctor.obj b).obj).inv
+    ((F.map_comp _ _).trans (congrArg₂ (· ≫ ·) (HorizontalGlobular.ext (F.map_singleton g))
+      (HorizontalGlobular.ext (F.map_singleton f))))
+    (F.map_id ⟨b.obj⟩)
+    ((conj_eqToHom_iff_heq' ..).mp (hF.map_mulIso_hom g f))
+    ((conj_eqToHom_iff_heq' ..).mp (hF.map_unitIso_inv b.obj))
 
 include hF in
 /-- Mapping a transferred singleton-path adjunction along a representation-preserving
@@ -408,7 +385,7 @@ theorem mapAdjunction_singletonAdjunctionEquiv_symm_heq
     (HorizontalGlobular.ext (F.map_singleton g))
     (hF.mapAdjunction_unit_heq adj) (hF.mapAdjunction_counit_heq adj)
 
-end PreservesRepresentation
+end PreservesHorizontalRepresentation
 
 end ImplicitTwoFunctor
 
@@ -420,7 +397,7 @@ structure RepresentedImplicitTwoFunctor
     (R₁ : D₁.HorizontalRepresentation) (R₂ : D₂.HorizontalRepresentation) extends
     ImplicitTwoFunctor D₁ D₂ where
   /-- Preservation of the chosen horizontal representations. -/
-  preserves : toImplicitTwoFunctor.PreservesRepresentation R₁ R₂
+  preserves : toImplicitTwoFunctor.PreservesHorizontalRepresentation R₁ R₂
 
 namespace RepresentedImplicitTwoFunctor
 
@@ -443,7 +420,7 @@ images compute in dependent cell types. -/
 @[expose]
 def id : RepresentedImplicitTwoFunctor R₁ R₁ where
   toImplicitTwoFunctor := ImplicitTwoFunctor.id D₁
-  preserves := ImplicitTwoFunctor.PreservesRepresentation.id R₁
+  preserves := ImplicitTwoFunctor.PreservesHorizontalRepresentation.id R₁
 
 @[simp]
 theorem id_toImplicitTwoFunctor :
@@ -537,7 +514,7 @@ abbrev generatorPseudofunctor (F : RepresentedImplicitTwoFunctor R₁ R₂) :
 @[simp]
 theorem id_generatorPseudofunctor :
     (id R₁).generatorPseudofunctor = StrictPseudofunctor.id R₁.GeneratorBicategory :=
-  ImplicitTwoFunctor.PreservesRepresentation.id_generatorPseudofunctor R₁
+  ImplicitTwoFunctor.PreservesHorizontalRepresentation.id_generatorPseudofunctor R₁
 
 @[simp]
 theorem comp_generatorPseudofunctor (F : RepresentedImplicitTwoFunctor R₁ R₂)

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
-public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 
 /-!
 # Extensionality, unitors and reflection of strictness for strict 2-functors
