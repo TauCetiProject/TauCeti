@@ -129,7 +129,8 @@ theorem mem_val_toPNameOf_iff {x : BName.{v, w} B} {G : Set P} {z : PSet.{w}} :
     z ∈ (x.toPNameOf r).val G ↔
       ∃ i, ∃ j, r (x.weight i) j ∈ G ∧ z.Equiv (((x.child i).toPNameOf r).val G) := by
   rw [PName.mem_val_iff, toPNameOf_def]
-  exact ⟨fun ⟨⟨i, j⟩, h⟩ ↦ ⟨i, j, h⟩, fun ⟨i, j, h⟩ ↦ ⟨⟨i, j⟩, h⟩⟩
+  simp only [PName.cond_mk, PName.child_mk]
+  exact Sigma.exists
 
 /-- **Valuation of the translation.** The valuation of the translation of `x` at a set `G` of
 conditions is equivalent to the valuation of `x` at the set of truth values `b` whose family `r b`
@@ -148,6 +149,7 @@ relabelling along `f` the translation of a Boolean-weighted name `x` gives a nam
 `x`: each child of `x` is split into copies whose weights have the weight of the child as
 supremum. Applied to the relabelling of a poset name `τ`, it says that `τ` and the translation of
 its relabelling have Boolean-equal relabellings. -/
+@[simp]
 theorem eqVal_relabel_toPNameOf [Order.Frame B] {f : P → B} (hr : ∀ b, ⨆ j, f (r b j) = b)
     (x : BName.{v, w} B) : eqVal ((x.toPNameOf r).relabel f) x = ⊤ := by
   induction x with
@@ -200,6 +202,12 @@ section LE
 
 variable [LE B] (f : P → B)
 
+/-- Reindexing the conditions below `b` along `equivShrink`. -/
+private theorem exists_shrink_iff {b : B} {Q : P → Prop} :
+    (∃ k : Shrink.{w} {p // f p ≤ b}, Q ((equivShrink _).symm k).val) ↔ ∃ p, f p ≤ b ∧ Q p :=
+  ⟨fun ⟨k, hk⟩ ↦ ⟨_, ((equivShrink _).symm k).property, hk⟩,
+    fun ⟨p, hp, hQ⟩ ↦ ⟨equivShrink _ ⟨p, hp⟩, by simpa using hQ⟩⟩
+
 /-- The translation of a Boolean-weighted name `x` into a poset name along the families of all
 conditions below each truth value: each child of `x` of weight `b`, recursively translated, is
 repeated once for each condition `p` with `f p ≤ b`, the copy carrying the condition `p`. The
@@ -223,8 +231,8 @@ theorem mem_val_toPName_iff {x : BName.{v, w} B} {G : Set P} {z : PSet.{w}} :
     z ∈ (x.toPName f).val G ↔
       ∃ i, ∃ p ∈ G, f p ≤ x.weight i ∧ z.Equiv (((x.child i).toPName f).val G) := by
   simp only [toPName_eq_toPNameOf, mem_val_toPNameOf_iff]
-  exact exists_congr fun i ↦ ⟨fun ⟨k, hk, hz⟩ ↦ ⟨_, hk, ((equivShrink _).symm k).property, hz⟩,
-    fun ⟨p, hp, hpi, hz⟩ ↦ ⟨equivShrink _ ⟨p, hpi⟩, by simpa using hp, hz⟩⟩
+  exact exists_congr fun i ↦ (exists_shrink_iff f (Q := fun p ↦ p ∈ G ∧ _)).trans
+    (exists_congr fun _ ↦ and_left_comm)
 
 end LE
 
@@ -235,10 +243,9 @@ which is when one of its copies is kept on the left. -/
 theorem toPName_val_equiv [Preorder B] (f : P → B) (x : BName.{v, w} B) (G : Set P) :
     ((x.toPName f).val G).Equiv (x.val (upperClosure (f '' G))) := by
   have hset : {b | ∃ k : Shrink.{w} {p // f p ≤ b}, ((equivShrink _).symm k).val ∈ G} =
-      upperClosure (f '' G) := Set.ext fun b ↦
-    ⟨fun ⟨k, hk⟩ ↦ mem_upperClosure.2 ⟨_, mem_image_of_mem f hk, ((equivShrink _).symm k).property⟩,
-      fun hb ↦ let ⟨_, ⟨p, hp, hpb⟩, hb⟩ := mem_upperClosure.1 hb
-        ⟨equivShrink _ ⟨p, hpb ▸ hb⟩, by simpa using hp⟩⟩
+      upperClosure (f '' G) := Set.ext fun b ↦ (exists_shrink_iff f (Q := (· ∈ G))).trans
+    ⟨fun ⟨p, hpb, hp⟩ ↦ mem_upperClosure.2 ⟨_, mem_image_of_mem f hp, hpb⟩,
+      fun hb ↦ let ⟨_, ⟨p, hp, hpb⟩, hb⟩ := mem_upperClosure.1 hb; ⟨p, hpb ▸ hb, hp⟩⟩
   rw [toPName_eq_toPNameOf, ← hset]
   exact toPNameOf_val_equiv _ x G
 
@@ -262,9 +269,9 @@ variable [Small.{w} P] [Preorder P] [CompleteBooleanAlgebra B] (e : CompletionMa
 @[simp]
 theorem eqVal_relabel_toPName (x : BName.{v, w} B) : eqVal ((x.toPName e).relabel e) x = ⊤ := by
   rw [toPName_eq_toPNameOf]
-  exact eqVal_relabel_toPNameOf _ (fun b ↦ le_antisymm
-    (iSup_le fun k ↦ ((equivShrink _).symm k).property)
-    (e.le_of_forall_le_imp_le fun p hp ↦ le_iSup_of_le (equivShrink _ ⟨p, hp⟩) (by simp))) x
+  refine eqVal_relabel_toPNameOf _ (fun b ↦ ?_) x
+  rw [(equivShrink _).symm.surjective.iSup_comp fun p : {p // e p ≤ b} ↦ e p, iSup_subtype]
+  simpa only [CompletionMap.mem_regularLowerSet] using e.iSup₂_regularLowerSet b
 
 end CompleteBooleanAlgebra
 
@@ -292,6 +299,7 @@ variable {P : Type u} {B : Type v}
 /-- The translation of the canonical Boolean-weighted name of a pre-set `x` along families
 `r b : F b → P` of conditions has valuation equivalent to `x` at every set of conditions containing
 a member of the family `r ⊤`: all children of the canonical name have weight `⊤`. -/
+@[simp]
 theorem toBName_toPNameOf_val_equiv [Top B] {F : B → Type w} {r : ∀ b, F b → P} (x : PSet.{w})
     {G : Set P} (hG : ∃ j, r ⊤ j ∈ G) :
     (((x.toBName : BName.{v, w} B).toPNameOf r).val G).Equiv x :=
@@ -302,11 +310,12 @@ below each truth value for any map into truth values with a top element, has val
 to `x` at every nonempty set of conditions: every condition lies below the weight `⊤` of the
 children. -/
 @[simp]
-theorem toBName_toPName_val_equiv [Small.{w} P] [Preorder B] [OrderTop B] {f : P → B}
+theorem toBName_toPName_val_equiv [Small.{w} P] [LE B] [OrderTop B] {f : P → B}
     (x : PSet.{w}) {G : Set P} (hG : G.Nonempty) :
     (((x.toBName : BName.{v, w} B).toPName f).val G).Equiv x := by
   obtain ⟨p, hp⟩ := hG
   rw [BName.toPName_eq_toPNameOf]
-  exact x.toBName_toPNameOf_val_equiv ⟨equivShrink _ ⟨p, le_top⟩, by simpa using hp⟩
+  exact x.toBName_toPNameOf_val_equiv
+    ((BName.exists_shrink_iff f (Q := (· ∈ G))).2 ⟨p, le_top, hp⟩)
 
 end PSet

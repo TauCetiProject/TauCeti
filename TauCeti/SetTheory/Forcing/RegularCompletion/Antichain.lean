@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Set.Pairwise.Lattice
 public import Mathlib.Order.Zorn
 public import Mathlib.SetTheory.Cardinal.Aleph
-public import TauCeti.SetTheory.Forcing.ChainCondition
 public import TauCeti.SetTheory.Forcing.RegularCompletion
 
 /-!
@@ -39,8 +38,6 @@ of nonzero, pairwise disjoint elements.
 
 ## Main declarations
 
-* `TauCeti.Forcing.CompletionMap.disjoint_iff`: incompatible conditions are exactly those with
-  disjoint images.
 * `TauCeti.Forcing.CompletionMap.pairwiseDisjoint_iff_isAntichain`: antichains of conditions are
   the sets with pairwise disjoint images.
 * `TauCeti.Forcing.CompletionMap.iSup₂_eq_top_iff`: predensity in terms of suprema. Predensity
@@ -78,10 +75,6 @@ variable {P : Type u} {B : Type v} [Preorder P]
 section BooleanAlgebra
 
 variable [BooleanAlgebra B] (e : CompletionMap P B) {p q : P} {A : Set P}
-
-/-- Two conditions are incompatible if and only if their images are disjoint. -/
-theorem disjoint_iff : Disjoint (e p) (e q) ↔ ¬∃ r, r ≤ p ∧ r ≤ q := by
-  rw [← e.inf_ne_bot_iff, _root_.disjoint_iff, not_not]
 
 /-- A set of conditions is an antichain for compatibility if and only if its images are pairwise
 disjoint. -/

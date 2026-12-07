@@ -173,7 +173,7 @@ theorem apply_mem_generatedFilter_iff_of_forall_exists
   obtain ⟨r, hr, hrp⟩ := hG p
   refine (e.mem_generatedFilter_iff_exists_mem (r := fun _ : Unit ↦ p) (fun _ ↦ le_rfl)
     ⟨r, hr, hrp.imp (fun h ↦ ⟨(), h⟩) fun h ↦ ?_⟩).trans ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨(), h⟩⟩
-  exact _root_.disjoint_iff.2 (not_not.1 (mt e.inf_ne_bot_iff.1 h))
+  exact e.disjoint_iff.2 h
 
 /-! ### Deciding Boolean elements -/
 
@@ -181,7 +181,7 @@ theorem apply_mem_generatedFilter_iff_of_forall_exists
 theorem isCoinitial_setOf_le_or_le_compl (b : B) : IsCoinitial {p | e p ≤ b ∨ e p ≤ bᶜ} :=
   fun p ↦ by
   by_cases h : e p ⊓ b = ⊥
-  · exact ⟨p, Or.inr (disjoint_iff.2 h).le_compl_right, le_rfl⟩
+  · exact ⟨p, Or.inr (_root_.disjoint_iff.2 h).le_compl_right, le_rfl⟩
   · obtain ⟨r, hrp, hr⟩ := e.exists_le_apply_le_of_inf_ne_bot h
     exact ⟨r, Or.inl hr, hrp⟩
 
@@ -271,9 +271,9 @@ section CompleteBooleanAlgebra
 variable {B : Type*} [CompleteBooleanAlgebra B] (e : CompletionMap P B) {b : B}
 
 /-- If the images of the conditions `r j` have supremum at least `b`, then the conditions that
-strengthen some `r j` or whose image is disjoint from `b` are dense. A filter meeting them contains
-`b` in its generated filter exactly when it contains some `r j`
-(`TauCeti.Forcing.CompletionMap.mem_generatedFilter_iff_exists_mem`). -/
+strengthen some `r j` or whose image is disjoint from `b` are dense. If moreover each image
+`e (r j)` lies below `b`, a filter meeting them contains `b` in its generated filter exactly when it
+contains some `r j` (`TauCeti.Forcing.CompletionMap.mem_generatedFilter_iff_exists_mem`). -/
 theorem isCoinitial_setOf_exists_le_or_disjoint {ι : Sort*} {r : ι → P}
     (hr : b ≤ ⨆ j, e (r j)) : IsCoinitial {q | (∃ j, q ≤ r j) ∨ Disjoint (e q) b} := fun q ↦ by
   by_cases hqb : Disjoint (e q) b
