@@ -24,9 +24,9 @@ This is the classification behind Kottwitz's determinant condition on the Lie al
 abelian scheme with an action of an order.
 
 In characteristic zero the trace function `a ↦ tr (a | M)` determines the representation as well
-(`AlgHom.forall_trace_eq_iff`). In characteristic `p` it does not: `k ^ p` and `0`, with `k`
-acting by scalars, both have trace function zero, while their determinant polynomials are `X ^ p`
-and `1`.
+(`AlgHom.forall_trace_eq_iff`, in `TauCeti.RingTheory.Semisimple.Trace.Basic`). In characteristic
+`p` it does not: `k ^ p` and `0`, with `k` acting by scalars, both have trace function zero, while
+their determinant polynomials are `X ^ p` and `1`.
 
 The proof goes through characteristic polynomials. Since `1 : A` acts as the identity, the
 characteristic polynomial of `a` on `M` is the value of the determinant polynomial at the
@@ -42,8 +42,6 @@ field (`IsSemisimpleModule.nonempty_linearEquiv_of_forall_charpoly_eq`).
 * `AlgHom.detPoly_toLinearMap_eq_iff`: two finite-dimensional representations of a semisimple
   algebra with a finite basis have the same determinant polynomial if and only if a linear
   equivalence intertwines them.
-* `AlgHom.forall_trace_eq_iff`: in characteristic zero, two finite-dimensional representations of a
-  semisimple algebra have the same traces if and only if a linear equivalence intertwines them.
 
 ## References
 
@@ -90,22 +88,7 @@ namespace AlgHom
 
 variable {k C : Type*} [Field k] [Ring C] [Algebra k C]
   {M N : Type*} [AddCommGroup M] [Module k M] [AddCommGroup N] [Module k N]
-
-/-- The `C`-module structures defined by two representations `φ` and `ψ` are isomorphic exactly
-when a `k`-linear equivalence intertwines `φ` and `ψ`. -/
-private theorem exists_linearEquiv_iff (φ : C →ₐ[k] Module.End k M)
-    (ψ : C →ₐ[k] Module.End k N) :
-    letI := Module.compHom M φ.toRingHom
-    letI := Module.compHom N ψ.toRingHom
-    (∃ f : M ≃ₗ[k] N, ∀ a x, f (φ a x) = ψ a (f x)) ↔ Nonempty (M ≃ₗ[C] N) := by
-  let := Module.compHom M φ.toRingHom
-  let := Module.compHom N ψ.toRingHom
-  have := φ.isScalarTower_compHom (M := M)
-  have := ψ.isScalarTower_compHom (M := N)
-  -- For `Module.compHom M φ.toRingHom`, the scalar action `a • x` is `φ a x` by definition.
-  exact ⟨fun ⟨f, hf⟩ ↦ ⟨{ f with map_smul' := hf }⟩, fun ⟨e⟩ ↦ ⟨e.restrictScalars k, e.map_smul⟩⟩
-
-variable [IsSemisimpleRing C] [FiniteDimensional k M] [FiniteDimensional k N]
+  [IsSemisimpleRing C] [FiniteDimensional k M] [FiniteDimensional k N]
 
 /-- **Determinant polynomials classify representations of a semisimple algebra.** Let `C` be a
 semisimple algebra over a field `k` with a finite basis `b`. Two finite-dimensional
@@ -120,30 +103,7 @@ theorem detPoly_toLinearMap_eq_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
   let := Module.compHom N ψ.toRingHom
   have := φ.isScalarTower_compHom (M := M)
   have := ψ.isScalarTower_compHom (M := N)
-  rw [exists_linearEquiv_iff, IsSemisimpleModule.nonempty_linearEquiv_iff_detPoly_eq b]
-  -- For these module structures `Algebra.lsmul k k M` is `φ`, and `Algebra.lsmul k k N` is `ψ`,
-  -- by definition of `Module.compHom`.
-  rfl
-
-/-- **Traces classify representations of a semisimple algebra in characteristic zero.** Over a
-field `k` of characteristic zero, two finite-dimensional representations `φ` and `ψ` of a
-semisimple `k`-algebra have the same trace at every element if and only if some `k`-linear
-equivalence intertwines them. -/
-theorem forall_trace_eq_iff [CharZero k] (φ : C →ₐ[k] Module.End k M)
-    (ψ : C →ₐ[k] Module.End k N) :
-    (∀ a, LinearMap.trace k M (φ a) = LinearMap.trace k N (ψ a)) ↔
-      ∃ f : M ≃ₗ[k] N, ∀ a x, f (φ a x) = ψ a (f x) := by
-  refine ⟨fun h ↦ ?_, fun ⟨f, hf⟩ a ↦ ?_⟩
-  · let := Module.compHom M φ.toRingHom
-    let := Module.compHom N ψ.toRingHom
-    have := φ.isScalarTower_compHom (M := M)
-    have := ψ.isScalarTower_compHom (M := N)
-    -- For these module structures `Algebra.lsmul k k M a` is `φ a` by definition.
-    exact (exists_linearEquiv_iff φ ψ).2
-      (IsSemisimpleModule.nonempty_linearEquiv_of_trace_eq (A := C) M N h)
-  · have : ψ a = f.conj (φ a) := by
-      ext x
-      simp [LinearEquiv.conj_apply, hf]
-    rw [this, LinearMap.trace_conj']
+  rw [exists_linearEquiv_iff_nonempty_linearEquiv,
+    IsSemisimpleModule.nonempty_linearEquiv_iff_detPoly_eq b, φ.lsmul_compHom, ψ.lsmul_compHom]
 
 end AlgHom
