@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModelKernel
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Quadratic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Invariance
+import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
 # The index of pairs of pants with the quadratic model ends
@@ -93,17 +95,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 /-! ### The model operator -/
 
-/-- No `c ∈ (-2π, 0)` lies in `2πℤ`: the nondegeneracy condition of the quadratic model
-`(c / 2) ‖y‖²`. -/
-private theorem ne_two_mul_pi_mul_intCast_of_mem_Ioo {c : ℝ} (hc₀ : -(2 * π) < c) (hc : c < 0)
-    (k : ℤ) : c ≠ 2 * π * k := by
-  rintro rfl
-  have h₁ : (k : ℝ) < 0 := by nlinarith [pi_pos]
-  have h₂ : (-1 : ℝ) < k := by nlinarith [pi_pos]
-  have h₁' : k < 0 := by exact_mod_cast h₁
-  have h₂' : -1 < k := by exact_mod_cast h₂
-  omega
-
 /-- **The quadratic model pair of pants is bijective.** Let `F` be a finite-dimensional complex
 inner product space with the symplectic form `Im ⟪·, ·⟫` and the complex structure `i`, and let
 `-2π < c_q < 0` at the three ends `q`. Along the constant map `0`, the realization
@@ -122,7 +113,8 @@ theorem bijective_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq
   ⟨injective_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq (hc₀ zero).le
       (hc₀ one).le (hc inf).le,
     surjective_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq (hc zero).le
-      (hc one).le (hc₀ inf).le fun q ↦ ne_two_mul_pi_mul_intCast_of_mem_Ioo (hc₀ q) (hc q)⟩
+      (hc one).le (hc₀ inf).le fun q ↦ ne_mul_intCast_of_mem_Ioo two_pi_pos (m := -1)
+        ⟨by simpa using hc₀ q, by simpa using hc q⟩⟩
 
 /-- **The quadratic model pair of pants has index zero.** For `-2π < c_q < 0` at the three ends
 `q`, the realization `D : W^{1,2}_0(S, F) → L²(S, F)` of the linearized operator of the
@@ -206,7 +198,7 @@ private theorem isFredholm_and_index_eq_of_pairOfPants_map_div_two_mul_norm_sq
   -- the standard structure, compatible with `ω`.
   have hH : ∀ q, Periodic (fun (_ : ℝ) (y : F) ↦ c q / 2 * ‖y‖ ^ 2) 1 := fun _ _ ↦ rfl
   have hHs (q : Puncture) : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ c q / 2 * ‖y‖ ^ 2) :=
-    contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)
+    (contDiff_div_two_mul_norm_sq ℂ (c q)).comp contDiff_snd
   have hX :=
     lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian_div_two_mul_norm_sq
       (F := F) c
@@ -288,7 +280,7 @@ private theorem isFredholm_and_index_eq_of_pairOfPants_data_div_two_mul_norm_sq
   -- the standard structure, compatible with `ω`.
   have hH : ∀ q, Periodic (fun (_ : ℝ) (y : F) ↦ c q / 2 * ‖y‖ ^ 2) 1 := fun _ _ ↦ rfl
   have hHs (q : Puncture) : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ c q / 2 * ‖y‖ ^ 2) :=
-    contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)
+    (contDiff_div_two_mul_norm_sq ℂ (c q)).comp contDiff_snd
   have hX :=
     lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian_div_two_mul_norm_sq
       (F := F) c
@@ -418,7 +410,8 @@ theorem index_floerConformalSobolevOperator_eq_zero_of_pairOfPants_div_two_mul_n
       cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).index =
       0 :=
   (isFredholm_floerConformalSobolevOperator_and_index_eq_of_pairOfPants_div_two_mul_norm_sq
-    (fun q ↦ ne_two_mul_pi_mul_intCast_of_mem_Ioo (hc₀ q) (hc q)) hJ hJt hJr hJc hu hur hKs hKt
-    hK).2.trans (index_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq hc₀ hc)
+    (fun q ↦ ne_mul_intCast_of_mem_Ioo two_pi_pos (m := -1)
+      ⟨by simpa using hc₀ q, by simpa using hc q⟩) hJ hJt hJr hJc hu hur hKs hKt hK).2.trans
+    (index_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq hc₀ hc)
 
 end TauCeti.SymplecticForm
