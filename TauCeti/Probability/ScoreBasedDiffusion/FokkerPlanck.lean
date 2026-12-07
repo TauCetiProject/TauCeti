@@ -33,10 +33,12 @@ the sub-variance-preserving equation, whose diffusion coefficient is `β (1 - ex
   signal level.
 * `TauCeti.Probability.hasDerivAt_smoothedDensity_path`: the Fokker–Planck equation along a
   differentiable path of levels.
-* `TauCeti.Probability.hasDerivAt_smoothedDensity_ve`,
-  `TauCeti.Probability.hasDerivAt_smoothedDensity_vp` and
+* `TauCeti.Probability.hasDerivAt_smoothedDensity_noisePath`: the heat equation along a noise
+  path with fixed signal level, which for signal level `1` is the equation of the
+  variance-exploding path.
+* `TauCeti.Probability.hasDerivAt_smoothedDensity_vp` and
   `TauCeti.Probability.hasDerivAt_smoothedDensity_subVP`: the equations of the
-  variance-exploding, variance-preserving and sub-variance-preserving paths.
+  variance-preserving and sub-variance-preserving paths.
 
 The forward equation is the one in Song, Sohl-Dickstein, Kingma, Kumar, Ermon and Poole,
 *Score-Based Generative Modeling through Stochastic Differential Equations* (2021),
@@ -335,8 +337,8 @@ density along a differentiable noise level `σ` with `σ t ≠ 0` satisfies
 `∂ₜp = σ t σ′ Δp = ((σ²)′ / 2) Δp` at every point. For `c = 1` this is the Fokker–Planck equation
 of the variance-exploding path `(1, σ)`. Unlike `hasDerivAt_smoothedDensity_path`, this allows a
 zero signal level. -/
-theorem hasDerivAt_smoothedDensity_ve (c : ℝ) {σ : ℝ → ℝ} {σ' t : ℝ} (hσ : HasDerivAt σ σ' t)
-    (hσt : σ t ≠ 0) (y : EuclideanSpace ℝ ι) :
+theorem hasDerivAt_smoothedDensity_noisePath (c : ℝ) {σ : ℝ → ℝ} {σ' t : ℝ}
+    (hσ : HasDerivAt σ σ' t) (hσt : σ t ≠ 0) (y : EuclideanSpace ℝ ι) :
     HasDerivAt (fun r ↦ smoothedDensity μ₀ c (σ r) y)
       (σ t * σ' * Δ (smoothedDensity μ₀ c (σ t)) y) t :=
   ((hasDerivAt_smoothedDensity_noise (c := c) hσt y).comp t hσ).congr_deriv (by ring)
@@ -344,7 +346,8 @@ theorem hasDerivAt_smoothedDensity_ve (c : ℝ) {σ : ℝ → ℝ} {σ' t : ℝ}
 variable {β : ℝ → ℝ} {t : ℝ}
 
 /-- **The Fokker–Planck equation of the variance-preserving path.** At a time `t` where the
-schedule `β` is continuous and `∫₀ᵗ β > 0`, the smoothed density `p` along the path
+schedule `β` is integrable on `[0, t]`, strongly measurable near `t` and continuous at `t` (for
+example, any continuous `β`), and `∫₀ᵗ β > 0`, the smoothed density `p` along the path
 `(vpSignal β, vpNoise β)` satisfies `∂ₜp = (β t / 2) (∇·(y p) + Δp)` at every point, where
 `∇·(y p) = d p + ⟪y, ∇p⟫`. This is the Fokker–Planck equation of the linear equation
 `dX = -(β / 2) X dt + √β dB`: the drift coefficient is `-β t / 2` and the diffusion coefficient
@@ -364,7 +367,8 @@ theorem hasDerivAt_smoothedDensity_vp (hβ : IntervalIntegrable β volume 0 t)
   ring
 
 /-- **The Fokker–Planck equation of the sub-variance-preserving path.** At a time `t` where the
-schedule `β` is continuous and `∫₀ᵗ β ≠ 0`, the smoothed density `p` along the path with signal
+schedule `β` is integrable on `[0, t]`, strongly measurable near `t` and continuous at `t` (for
+example, any continuous `β`), and `∫₀ᵗ β ≠ 0`, the smoothed density `p` along the path with signal
 level `α = vpSignal β` and noise level `1 - α²` satisfies
 `∂ₜp = (β t / 2) (∇·(y p) + (1 - α⁴) Δp)` at every point, where `∇·(y p) = d p + ⟪y, ∇p⟫`: the
 drift coefficient is `-β t / 2` and the diffusion coefficient is

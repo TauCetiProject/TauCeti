@@ -60,8 +60,9 @@ the signal level `exp (-∫₀ᵗ β)`.
   time `r` to time `t` is `noiseKernel (exp (-∫ᵣᵗ β))`; where `∫ᵣᵗ β ≥ 0` it is the transition
   kernel.
 * `TauCeti.Probability.hasDerivAt_vpSignal` and `TauCeti.Probability.hasDerivAt_vpNoise`: where
-  `β` is continuous, the signal level solves `α′ = -(β / 2) α`, and the noise level has
-  derivative `β α² / (2 σ)`.
+  `β` is integrable on `[0, t]`, strongly measurable near `t` and continuous at `t` (for example,
+  any continuous `β`), the signal level solves `α′ = -(β / 2) α`, and, where also `∫₀ᵗ β ≠ 0`,
+  the noise level has derivative `β α² / (2 σ)`.
 
 ## References
 
@@ -246,9 +247,10 @@ theorem one_sub_vpSignal_sq_ne_zero (h : ∫ u in (0 : ℝ)..t, β u ≠ 0) :
   exact h
 
 /-- **The signal level of the variance-preserving path solves `α′ = -(β / 2) α`** at every time
-where the schedule `β` is continuous. The hypotheses are those of the fundamental theorem of
-calculus `intervalIntegral.integral_hasDerivAt_right`; a continuous schedule satisfies them at
-every time. -/
+`t` where the schedule `β` is integrable on `[0, t]`, strongly measurable near `t` and continuous
+at `t`. These are the hypotheses of the fundamental theorem of calculus
+`intervalIntegral.integral_hasDerivAt_right`; a continuous schedule satisfies them at every
+time. -/
 theorem hasDerivAt_vpSignal (hβ : IntervalIntegrable β volume 0 t)
     (hm : StronglyMeasurableAtFilter β (𝓝 t)) (hc : ContinuousAt β t) :
     HasDerivAt (vpSignal β) (-(β t / 2) * vpSignal β t) t := by
@@ -259,9 +261,11 @@ theorem hasDerivAt_vpSignal (hβ : IntervalIntegrable β volume 0 t)
   exact h.congr_deriv (by rw [vpSignal_def]; ring)
 
 /-- **The derivative of the noise level of the variance-preserving path** is
-`β α² / (2 σ)`, at every time where the schedule `β` is continuous and `∫₀ᵗ β ≠ 0`. Where
-`∫₀ᵗ β > 0` this is `σ′ = β (1 - σ²) / (2 σ)`. Where `∫₀ᵗ β < 0` the noise level vanishes near
-`t`, and the formula reads `0` through the division by `σ t = 0`. -/
+`β α² / (2 σ)`, at every time `t` where `∫₀ᵗ β ≠ 0` and the schedule `β` satisfies the hypotheses
+of `hasDerivAt_vpSignal`: integrable on `[0, t]`, strongly measurable near `t` and continuous at
+`t` (for example, any continuous `β`). Where `∫₀ᵗ β > 0` this is `σ′ = β (1 - σ²) / (2 σ)`.
+Where `∫₀ᵗ β < 0` the noise level vanishes near `t`, and the formula reads `0` through the
+division by `σ t = 0`. -/
 theorem hasDerivAt_vpNoise (hβ : IntervalIntegrable β volume 0 t)
     (hm : StronglyMeasurableAtFilter β (𝓝 t)) (hc : ContinuousAt β t)
     (h : ∫ u in (0 : ℝ)..t, β u ≠ 0) :
