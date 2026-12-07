@@ -22,7 +22,8 @@ This file defines `μ ⊞ ν` as `MeasureTheory.Measure.freeConv μ ν` and prov
 the operation: it is again a compactly supported probability measure, with support in
 `[α + γ, β + δ]` when `μ` and `ν` are supported in `[α, β]` and `[γ, δ]`; it is commutative and
 associative; the point mass `δ_c` acts as the translation by `c`, so that `δ₀` is the identity;
-and it commutes with dilations and translations. The characterizing theorem
+and it commutes with dilations and translations. The free convolution powers `μ^{⊞N}` are the
+laws of sums of `N` free copies of `μ`. The characterizing theorem
 `TauCeti.IsFreelyIndependentElements.law_add` computes the law of a sum of two free selfadjoint
 elements in any C⋆-probability space.
 
@@ -36,6 +37,9 @@ elements in any C⋆-probability space.
 * `MeasureTheory.Measure.freeConv_dirac`: `μ ⊞ δ_c` is the translate of `μ` by `c`.
 * `MeasureTheory.Measure.map_freeConv_const_mul`: compatibility with dilations.
 * `MeasureTheory.Measure.support_freeConv_subset_Icc`: the support bound.
+* `MeasureTheory.Measure.freeConvPow`: the free convolution powers `μ^{⊞N}`, with
+  `TauCeti.IsFreelyIndependentElements.law_sum`: the law of a sum of `N` free selfadjoint
+  elements with common law `μ` is `μ^{⊞N}`.
 
 ## Implementation notes
 
@@ -347,4 +351,105 @@ theorem map_freeConv_add_const (μ ν : Measure ℝ) [IsProbabilityMeasure μ]
   rw [← freeConv_dirac _ (isCompact_support_freeConv μ ν), ← freeConv_dirac μ hμ, freeConv_assoc,
     freeConv_assoc, freeConv_comm ν]
 
+/-! ### Free convolution powers -/
+
+/-- The **free convolution power** `μ^{⊞N}` of a measure `μ` on `ℝ`: the point mass `δ₀` for
+`N = 0`, and `μ^{⊞N} ⊞ μ` for `N + 1`. For a compactly supported probability measure `μ` it is
+the law of the sum of `N` freely independent selfadjoint elements with law `μ`
+(`TauCeti.IsFreelyIndependentElements.law_sum`). -/
+def freeConvPow (μ : Measure ℝ) : ℕ → Measure ℝ
+  | 0 => dirac 0
+  | N + 1 => (freeConvPow μ N).freeConv μ
+
+/-- The free convolution power `μ^{⊞0}` is the point mass `δ₀`. -/
+@[simp]
+theorem freeConvPow_zero (μ : Measure ℝ) : μ.freeConvPow 0 = dirac 0 := by
+  rw [freeConvPow]
+
+/-- The free convolution power `μ^{⊞(N + 1)}` is `μ^{⊞N} ⊞ μ`. -/
+theorem freeConvPow_succ (μ : Measure ℝ) (N : ℕ) :
+    μ.freeConvPow (N + 1) = (μ.freeConvPow N).freeConv μ := by
+  rw [freeConvPow]
+
+/-- Every free convolution power has compact support. -/
+theorem isCompact_support_freeConvPow (μ : Measure ℝ) (N : ℕ) :
+    IsCompact (μ.freeConvPow N).support := by
+  cases N with
+  | zero =>
+    rw [freeConvPow_zero, support_dirac, closure_singleton]
+    exact isCompact_singleton
+  | succ N =>
+    rw [freeConvPow_succ]
+    exact isCompact_support_freeConv _ _
+
+/-- The free convolution powers of a compactly supported probability measure are probability
+measures. -/
+theorem isProbabilityMeasure_freeConvPow {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : IsCompact μ.support) (N : ℕ) : IsProbabilityMeasure (μ.freeConvPow N) := by
+  induction N with
+  | zero =>
+    rw [freeConvPow_zero]
+    infer_instance
+  | succ N ih =>
+    rw [freeConvPow_succ]
+    exact isProbabilityMeasure_freeConv (isCompact_support_freeConvPow μ N) hμ
+
+/-- The first free convolution power of a compactly supported probability measure is the measure
+itself. -/
+theorem freeConvPow_one {μ : Measure ℝ} [IsProbabilityMeasure μ] (hμ : IsCompact μ.support) :
+    μ.freeConvPow 1 = μ := by
+  rw [freeConvPow_succ, freeConvPow_zero, dirac_zero_freeConv μ hμ]
+
+/-- Free convolution powers add exponents: `μ^{⊞(M + N)} = μ^{⊞M} ⊞ μ^{⊞N}`. When `μ` is not a
+compactly supported probability measure, both sides are `δ₀` for `M + N = 0` and `0` otherwise. -/
+theorem freeConvPow_add (μ : Measure ℝ) (M N : ℕ) :
+    μ.freeConvPow (M + N) = (μ.freeConvPow M).freeConv (μ.freeConvPow N) := by
+  induction N with
+  | zero =>
+    rw [add_zero, freeConvPow_zero]
+    cases M with
+    | zero => rw [freeConvPow_zero, dirac_freeConv_dirac, add_zero]
+    | succ M =>
+      by_cases hμ : IsProbabilityMeasure μ ∧ IsCompact μ.support
+      · obtain ⟨_, hμ⟩ := hμ
+        have := isProbabilityMeasure_freeConvPow hμ (M + 1)
+        exact (freeConv_dirac_zero _ (isCompact_support_freeConvPow μ _)).symm
+      · rw [freeConvPow_succ, freeConv_of_not_right hμ, zero_freeConv]
+  | succ N ih => rw [← add_assoc, freeConvPow_succ, ih, freeConvPow_succ, freeConv_assoc]
+
 end MeasureTheory.Measure
+
+namespace TauCeti.IsFreelyIndependentElements
+
+open Finset
+
+/-- **The law of a sum of identically distributed free elements is a free convolution power.**
+If the members `c i`, `i ∈ T`, of a freely independent family for a state `φ` on a C⋆-algebra are
+selfadjoint with common law `μ`, then `μ_{∑ i ∈ T, c i} = μ^{⊞#T}`. -/
+theorem law_sum {ι A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+    {φ : A →ₚ[ℂ] ℂ} {c : ι → A} (h : IsFreelyIndependentElements φ.toLinearMap c) (hφ : φ 1 = 1)
+    {μ : Measure ℝ} {T : Finset ι} (hc : ∀ i ∈ T, IsSelfAdjoint (c i))
+    (hlaw : ∀ i ∈ T, law φ (c i) = μ) :
+    law φ (∑ i ∈ T, c i) = μ.freeConvPow #T := by
+  classical
+  induction T using Finset.induction_on with
+  | empty =>
+    -- The law of `0` is `δ₀`.
+    have := isProbabilityMeasure_law φ hφ (IsSelfAdjoint.zero A)
+    simpa [Measure.map_const] using law_smul_add_algebraMap φ (IsSelfAdjoint.zero A) 0 0
+  | insert k T hk ih =>
+    have hT : ∀ i ∈ T, IsSelfAdjoint (c i) := fun i hi => hc i (mem_insert_of_mem hi)
+    -- Grouping the members indexed by `T` against `c k` gives a free pair.
+    have hpair : IsFreelyIndependentElements φ.toLinearMap ![∑ i ∈ T, c i, c k] := by
+      refine h.of_mem_adjoin_image_fiber hφ (fun i => if i ∈ T then 0 else 1) fun j => ?_
+      fin_cases j
+      · exact sum_mem fun i hi => Algebra.subset_adjoin ⟨i, by simp [hi], rfl⟩
+      · exact Algebra.subset_adjoin ⟨k, by simp [hk], rfl⟩
+    have hsum := hpair.law_add hφ (by decide : (0 : Fin 2) ≠ 1) (isSelfAdjoint_sum T hT)
+      (hc k (mem_insert_self k T))
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hsum
+    rw [sum_insert hk, card_insert_of_notMem hk, Measure.freeConvPow_succ, add_comm, hsum,
+      ih (fun i hi => hc i (mem_insert_of_mem hi)) fun i hi => hlaw i (mem_insert_of_mem hi),
+      hlaw k (mem_insert_self k T)]
+
+end TauCeti.IsFreelyIndependentElements

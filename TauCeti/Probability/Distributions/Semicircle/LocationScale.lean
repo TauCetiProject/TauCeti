@@ -101,6 +101,12 @@ theorem support_semicircleReal (a : ℝ) (v : ℝ≥0) :
     image_const_add_Icc]
   simp [sub_eq_add_neg]
 
+/-- The centre/variance semicircle law has compact support. -/
+theorem isCompact_support_semicircleReal (a : ℝ) (v : ℝ≥0) :
+    IsCompact (semicircleReal a v).support := by
+  rw [support_semicircleReal]
+  exact isCompact_Icc
+
 /-- All exponential moments of a centre/variance semicircle exist. -/
 @[simp]
 theorem integrableExpSet_id_semicircleReal (a : ℝ) (v : ℝ≥0) :
