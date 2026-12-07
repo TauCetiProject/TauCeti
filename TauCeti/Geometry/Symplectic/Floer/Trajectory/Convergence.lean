@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.BrokenLimit
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Limit
+import TauCeti.Geometry.Symplectic.Floer.Breaking.Chain
 import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -80,65 +81,6 @@ namespace TauCeti.SymplecticForm
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
   {K : Set V} {L' : ℝ≥0} {u : ℕ → ℝ × ℝ → V}
-
-omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
-/-- **Keeping one limit out of each run of translates.** Let `g_0, …, g_m` be maps normalized by
-shifts `σ_i`, such that `g_0` starts at `x₀`, `g_m` ends at `x₁`, and any two consecutive ones are
-either translates of each other, with converging difference of shifts, or meet at an orbit, with
-diverging difference of shifts. Then some of the `g_i`, the levels `g_{r_0}, …, g_{r_ℓ}`, form a
-chain from `x₀` to `x₁` through orbits `y_j`, with diverging differences of shifts; the first level
-is a bounded shift away from `g_0`. -/
-private theorem exists_levels {P : (ℝ → V) → Prop} :
-    ∀ (m : ℕ) (σ : Fin (m + 1) → ℕ → ℝ) (g : Fin (m + 1) → ℝ × ℝ → V) (x₀ x₁ : ℝ → V),
-      P x₀ → P x₁ → TendstoUniformly (fun s t ↦ g 0 (s, t)) x₀ atBot →
-      TendstoUniformly (fun s t ↦ g (Fin.last m) (s, t)) x₁ atTop →
-      (∀ i : Fin m, (∃ δ, Tendsto (fun n ↦ σ i.succ n - σ i.castSucc n) atTop (𝓝 δ) ∧
-          ∀ z, g i.succ z = g i.castSucc (z + (δ, 0))) ∨
-        (Tendsto (fun n ↦ σ i.succ n - σ i.castSucc n) atTop atTop ∧ ∃ x, P x ∧
-          TendstoUniformly (fun s t ↦ g i.castSucc (s, t)) x atTop ∧
-          TendstoUniformly (fun s t ↦ g i.succ (s, t)) x atBot)) →
-      ∃ ℓ : ℕ, ∃ r : Fin (ℓ + 1) → Fin (m + 1), ∃ y : Fin (ℓ + 2) → ℝ → V,
-        y 0 = x₀ ∧ y (Fin.last (ℓ + 1)) = x₁ ∧ (∀ i, P (y i)) ∧
-        (∀ j, TendstoUniformly (fun s t ↦ g (r j) (s, t)) (y j.castSucc) atBot ∧
-          TendstoUniformly (fun s t ↦ g (r j) (s, t)) (y j.succ) atTop) ∧
-        (∀ j : Fin ℓ, Tendsto (fun n ↦ σ (r j.succ) n - σ (r j.castSucc) n) atTop atTop) ∧
-        ∃ Δ, Tendsto (fun n ↦ σ (r 0) n - σ 0 n) atTop (𝓝 Δ)
-  | 0, σ, g, x₀, x₁, hx₀, hx₁, h0, hm, _ =>
-    ⟨0, id, ![x₀, x₁], rfl, rfl, fun i ↦ by fin_cases i <;> assumption,
-      fun j ↦ by fin_cases j; exact ⟨h0, hm⟩, fun j ↦ j.elim0, 0, by simp⟩
-  | m + 1, σ, g, x₀, x₁, hx₀, hx₁, h0, hm, hgap => by
-    have hm' : TendstoUniformly (fun s t ↦ g (Fin.last m).succ (s, t)) x₁ atTop := by
-      rwa [Fin.succ_last]
-    have hgap' (i : Fin m) := hgap i.succ
-    simp only [← Fin.succ_castSucc] at hgap'
-    rcases hgap 0 with ⟨δ, hδ, hg1⟩ | ⟨hσ, y₁, hy₁, htop₀, hbot₁⟩
-    · -- The first two maps are translates: drop the first one.
-      have h1 : TendstoUniformly (fun s t ↦ g (0 : Fin (m + 1)).succ (s, t)) x₀ atBot := by
-        simp only [hg1, Fin.castSucc_zero]
-        intro U hU
-        filter_upwards [(tendsto_atBot_add_const_right atBot δ tendsto_id).eventually (h0 U hU)]
-          with s hs t
-        simpa using hs t
-      obtain ⟨ℓ, r, y, hy0, hyl, hyP, hlev, hdiv, Δ, hΔ⟩ :=
-        exists_levels m (fun i ↦ σ i.succ) (fun i ↦ g i.succ) x₀ x₁ hx₀ hx₁ h1 hm' hgap'
-      refine ⟨ℓ, fun j ↦ (r j).succ, y, hy0, hyl, hyP, hlev, hdiv, Δ + δ, ?_⟩
-      refine (hΔ.add hδ).congr fun n ↦ ?_
-      simp only [Fin.castSucc_zero, Fin.succ_zero_eq_one]
-      ring
-    · -- The first two maps meet at the orbit `y₁`: the first one is a level.
-      obtain ⟨ℓ, r, y, hy0, hyl, hyP, hlev, hdiv, Δ, hΔ⟩ :=
-        exists_levels m (fun i ↦ σ i.succ) (fun i ↦ g i.succ) y₁ x₁ hy₁ hx₁ hbot₁ hm' hgap'
-      refine ⟨ℓ + 1, Fin.cons 0 fun j ↦ (r j).succ, Fin.cons x₀ y, rfl, ?_,
-        Fin.cases hx₀ hyP, Fin.cases ?_ fun j ↦ ?_, Fin.cases ?_ fun j ↦ ?_, 0, by simp⟩
-      · rw [← Fin.succ_last, Fin.cons_succ, hyl]
-      · simp only [Fin.cons_zero, Fin.castSucc_zero, Fin.succ_zero_eq_one, Fin.cons_one, hy0]
-        exact ⟨h0, by simpa using htop₀⟩
-      · simpa only [Fin.cons_succ, ← Fin.succ_castSucc] using hlev j
-      · -- The shift of the second level is a bounded distance from that of the neck's far side.
-        refine (hσ.atTop_add hΔ).congr fun n ↦ ?_
-        simp only [Fin.cons_zero, Fin.castSucc_zero, Fin.succ_zero_eq_one, Fin.cons_one]
-        ring
-      · simpa only [Fin.cons_succ, ← Fin.succ_castSucc] using hdiv j
 
 /-- **A limit of translated trajectories is a level.** Let `v_n` be smooth Floer trajectories with
 `1`-periodic loops in the compact set `K`, on which `J` is tamed by `ω`, and a common Lipschitz
@@ -271,12 +213,20 @@ private theorem exists_subseq_levels (hH : ContDiff ℝ 3 (uncurry H)) (hHper : 
     (by rw [h1]; exact subsingleton_singleton) (fun _ ↦ htop _)
     fun z ↦ (hg (Fin.last m)).1.tendsto_at z
   -- Keep one normalized limit out of each run of translates.
+  -- A translate of a limit starts wherever the limit does.
+  have hshift {g' g'' : ℝ × ℝ → V} {δ : ℝ} (hg : ∀ z, g'' z = g' (z + (δ, 0))) {x : ℝ → V}
+      (hx : TendstoUniformly (fun s t ↦ g' (s, t)) x atBot) :
+      TendstoUniformly (fun s t ↦ g'' (s, t)) x atBot := by
+    simpa [Function.comp_def, hg] using tendstoUniformlyOn_univ.1
+      ((tendstoUniformlyOn_univ.2 hx).comp_tendsto
+        (tendsto_atBot_add_const_right atBot δ tendsto_id))
   obtain ⟨ℓ, r, y, hy0, hyl, hy, hends', hdiv, -⟩ :=
-    exists_levels (P := fun x ↦ Periodic x 1 ∧
-        ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) m
+    Floer.exists_levels (fun g x ↦ TendstoUniformly (fun s t ↦ g (s, t)) x atBot)
+      (fun g x ↦ TendstoUniformly (fun s t ↦ g (s, t)) x atTop)
+      (fun x ↦ Periodic x 1 ∧ ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) m
       (fun i n ↦ σ i (φ₁ n)) g x₀ x₁ ⟨hx₀per, hx₀⟩ ⟨hx₁per, hx₁⟩ hstart hend fun i ↦
-      (hlev i).imp_right fun ⟨hd, x, hxper, hx, _, _, hxtop, hxbot⟩ ↦
-        ⟨hd, x, ⟨hxper, hx⟩, hxtop, hxbot⟩
+      (hlev i).imp (fun ⟨δ, hδ, hg⟩ ↦ ⟨⟨δ, hδ⟩, fun _ ↦ hshift hg⟩)
+        fun ⟨hd, x, hxper, hx, _, _, hxtop, hxbot⟩ ↦ ⟨hd, x, ⟨hxper, hx⟩, hxtop, hxbot⟩
   exact ⟨φ₀ ∘ φ₁, hφ₀.comp hφ₁, ℓ, fun j n ↦ σ (r j) (φ₁ n), fun j ↦ g (r j), y, hy0, hyl, hy,
     fun j ↦ (hg (r j)).1, hdiv, fun j ↦ (hg (r j)).2, hends'⟩
 
