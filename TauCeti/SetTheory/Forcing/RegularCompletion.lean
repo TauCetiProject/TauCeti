@@ -264,10 +264,14 @@ theorem exists_le (hb : b ≠ ⊥) : ∃ p, e p ≤ b :=
 theorem inf_ne_bot_iff : e p ⊓ e q ≠ ⊥ ↔ ∃ r, r ≤ p ∧ r ≤ q :=
   ⟨e.exists_le_le_of_inf_ne_bot' p q, (OrderHomClass.mono e).inf_ne_bot_of_exists_le_le e.ne_bot⟩
 
+/-- Two conditions are incompatible if and only if their images are disjoint. -/
+theorem disjoint_iff : Disjoint (e p) (e q) ↔ ¬∃ r, r ≤ p ∧ r ≤ q := by
+  rw [← e.inf_ne_bot_iff, _root_.disjoint_iff, not_not]
+
 /-- If `c` does not lie below `b`, some condition has its image below `c` and disjoint from `b`. -/
 theorem exists_le_le_compl_of_not_le (h : ¬c ≤ b) : ∃ p, e p ≤ c ∧ e p ≤ bᶜ := by
   obtain ⟨p, hp⟩ := e.exists_le (b := c ⊓ bᶜ) fun h' ↦
-    h (disjoint_compl_right_iff.1 (disjoint_iff.2 h'))
+    h (disjoint_compl_right_iff.1 (_root_.disjoint_iff.2 h'))
   exact ⟨p, le_inf_iff.1 hp⟩
 
 /-- An element `c` lies below `b` as soon as every condition whose image lies below `c` has its
