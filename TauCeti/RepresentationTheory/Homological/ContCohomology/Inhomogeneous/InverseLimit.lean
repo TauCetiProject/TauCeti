@@ -9,8 +9,6 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogene
 public import TauCeti.RepresentationTheory.Continuous.TopRep.Limits
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 
-import TauCeti.Topology.Discrete
-
 /-!
 # Continuous inhomogeneous cochains into a limit
 
@@ -30,12 +28,10 @@ as a compatible family of continuous maps `Gⁿ → F j`, because the limit carr
 induced by its projections. No compactness of `G` and no discreteness of the coefficients is
 needed.
 
-When the coefficients are discrete, surjective coefficient maps induce surjections on continuous
-inhomogeneous cochains in every degree
-(`TopRep.continuousInhomogeneousCochainsMap_f_surjective_of_discrete`). For a tower of finite
-discrete modules with surjective transitions, the tower of cochain modules therefore has
-surjective transitions. This is the inhomogeneous counterpart of
-`TauCeti.ContinuousCohomology.continuousCochainsFunctor_map_f_surjective_of_discrete`.
+For a tower of finite discrete modules with surjective transitions, the tower of cochain modules
+has surjective transitions as well, by
+`TopRep.continuousInhomogeneousCochainsMap_f_surjective_of_discrete` in
+`TauCeti/RepresentationTheory/Homological/ContCohomology/Inhomogeneous/Map.lean`.
 
 ## References
 
@@ -192,22 +188,5 @@ def isLimitContinuousInhomogeneousCochainsCone [UnivLE.{t₂, max v w}]
     (hcρ : Continuous fun p : G × c.pt.V ↦ c.pt.ρ p.1 p.2) :
     IsLimit (continuousInhomogeneousCochainsCone F hF c hcρ) :=
   HomologicalComplex.isLimitOfEval _ _ (isLimitEvalContinuousInhomogeneousCochainsCone hF hc hcρ)
-
-/-! ### Surjectivity for discrete coefficients -/
-
-/-- **Lifting continuous cochains along discrete surjections.** A surjective coefficient map onto a
-representation with the discrete topology induces a surjection on continuous inhomogeneous
-cochains in every degree: a continuous map `Gⁿ → Y` lifts along `f`. -/
-theorem continuousInhomogeneousCochainsMap_f_surjective_of_discrete {X Y : TopRep.{max v w} k G}
-    [DiscreteTopology Y.V] (f : X ⟶ Y) (hf : Function.Surjective f.hom)
-    (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2)
-    (hY : Continuous fun p : G × Y.V ↦ Y.ρ p.1 p.2) (n : ℕ) :
-    Function.Surjective
-      ((continuousInhomogeneousCochainsMap X Y (ContinuousMonoidHom.id G) f hX hY).f n).hom := by
-  intro (b : C(Fin n → G, Y.V))
-  obtain ⟨e, he, hfe⟩ := TauCeti.exists_continuous_lift hf b.continuous
-  exact ⟨(⟨e, he⟩ : C(Fin n → G, X.V)), ContinuousMap.ext fun g ↦
-    (continuousInhomogeneousCochainsMap_f_apply (ContinuousMonoidHom.id G) f hX hY n _ g).trans
-      (hfe g)⟩
 
 end TopRep
