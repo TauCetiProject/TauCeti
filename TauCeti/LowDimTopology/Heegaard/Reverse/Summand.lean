@@ -120,6 +120,24 @@ theorem reverseAlphaChain_snd (e : (Point → ℤ) × (Point → ℤ)) :
     (H.reverseAlphaChain s e).2 = e.2 :=
   (rfl)
 
+/-- Read back in the original diagram, the coefficient on the original arc starting at `p` of a
+reversed `α`-curve is minus the coefficient on the reversed arc starting at `H.alphaNext p`. -/
+@[simp]
+theorem reverseAlphaChain_symm_fst_of_mem (e : (Point → ℤ) × (Point → ℤ)) (hp : H.alpha p ∈ s) :
+    ((H.reverseAlphaChain s).symm e).1 p = -e.1 (H.alphaNext p) :=
+  ite_eq_left hp
+
+@[simp]
+theorem reverseAlphaChain_symm_fst_of_notMem (e : (Point → ℤ) × (Point → ℤ))
+    (hp : H.alpha p ∉ s) : ((H.reverseAlphaChain s).symm e).1 p = e.1 p :=
+  ite_eq_right hp
+
+/-- Read back in the original diagram, the coefficients on the `β`-arcs are unchanged. -/
+@[simp]
+theorem reverseAlphaChain_symm_snd (e : (Point → ℤ) × (Point → ℤ)) :
+    ((H.reverseAlphaChain s).symm e).2 = e.2 :=
+  (rfl)
+
 variable (H s)
 
 /-- The boundary of the `α`-part of a chain is the same in the two diagrams. -/
@@ -233,9 +251,9 @@ of the reversed diagram exactly when they lie in the same class of the original 
 theorem epsilonClass_reverseAlphaGeneratorEquiv_eq_iff {x y : H.Generator} :
     (H.reverseAlpha s).epsilonClass (H.reverseAlphaGeneratorEquiv s x) =
         (H.reverseAlpha s).epsilonClass (H.reverseAlphaGeneratorEquiv s y) ↔
-      H.epsilonClass x = H.epsilonClass y := by
-  rw [epsilonClass_eq_epsilonClass_iff, epsilonClass_eq_epsilonClass_iff,
-    epsilon_reverseAlphaGeneratorEquiv, AddEquivClass.map_eq_zero_iff]
+      H.epsilonClass x = H.epsilonClass y :=
+  epsilonClass_eq_epsilonClass_iff_of_epsilon_eq (H.reverseAlphaCurveHomologyEquiv s).injective
+    (H.epsilon_reverseAlphaGeneratorEquiv s)
 
 /-- The identification of the `ε`-classes of a diagram with those of the diagram with some
 `α`-curves reversed, sending the class of `x` to the class of `x`. -/
@@ -257,11 +275,8 @@ theorem reverseAlphaEpsilonClassEquiv_epsilonClass (x : H.Generator) :
 theorem EpsilonClass.epsilon_reverseAlphaEpsilonClassEquiv (c d : H.EpsilonClass) :
     EpsilonClass.epsilon (H.reverseAlpha s) (H.reverseAlphaEpsilonClassEquiv s c)
         (H.reverseAlphaEpsilonClassEquiv s d) =
-      H.reverseAlphaCurveHomologyEquiv s (EpsilonClass.epsilon H c d) := by
-  induction c using EpsilonClass.ind with
-  | h x =>
-    induction d using EpsilonClass.ind with
-    | h y => simp
+      H.reverseAlphaCurveHomologyEquiv s (EpsilonClass.epsilon H c d) :=
+  EpsilonClass.epsilon_equivOfSurjective _ _ (H.epsilon_reverseAlphaGeneratorEquiv s) c d
 
 end Alpha
 
@@ -291,6 +306,19 @@ original arc ending at `p`. -/
 @[simp]
 theorem reverseBetaChain_snd_apply (e : (Point → ℤ) × (Point → ℤ)) (p : Point) :
     (H.reverseBetaChain e).2 p = -e.2 (H.betaNext.symm p) :=
+  (rfl)
+
+/-- Read back in the original diagram, the coefficients on the `α`-arcs are unchanged. -/
+@[simp]
+theorem reverseBetaChain_symm_fst (e : (Point → ℤ) × (Point → ℤ)) :
+    (H.reverseBetaChain.symm e).1 = e.1 :=
+  (rfl)
+
+/-- Read back in the original diagram, the coefficient on the original `β`-arc starting at `p` is
+minus the coefficient on the reversed arc starting at `H.betaNext p`. -/
+@[simp]
+theorem reverseBetaChain_symm_snd_apply (e : (Point → ℤ) × (Point → ℤ)) (p : Point) :
+    (H.reverseBetaChain.symm e).2 p = -e.2 (H.betaNext p) :=
   (rfl)
 
 variable (H)
@@ -392,9 +420,9 @@ of the reversed diagram exactly when they lie in the same class of the original 
 theorem epsilonClass_reverseBetaGeneratorEquiv_eq_iff {x y : H.Generator} :
     H.reverseBeta.epsilonClass (H.reverseBetaGeneratorEquiv x) =
         H.reverseBeta.epsilonClass (H.reverseBetaGeneratorEquiv y) ↔
-      H.epsilonClass x = H.epsilonClass y := by
-  rw [epsilonClass_eq_epsilonClass_iff, epsilonClass_eq_epsilonClass_iff,
-    epsilon_reverseBetaGeneratorEquiv, AddEquivClass.map_eq_zero_iff]
+      H.epsilonClass x = H.epsilonClass y :=
+  epsilonClass_eq_epsilonClass_iff_of_epsilon_eq H.reverseBetaCurveHomologyEquiv.injective
+    H.epsilon_reverseBetaGeneratorEquiv
 
 /-- The identification of the `ε`-classes of a diagram with those of the diagram with its
 `β`-curves reversed, sending the class of `x` to the class of `x`. -/
@@ -415,11 +443,8 @@ theorem reverseBetaEpsilonClassEquiv_epsilonClass (x : H.Generator) :
 theorem EpsilonClass.epsilon_reverseBetaEpsilonClassEquiv (c d : H.EpsilonClass) :
     EpsilonClass.epsilon H.reverseBeta (H.reverseBetaEpsilonClassEquiv c)
         (H.reverseBetaEpsilonClassEquiv d) =
-      H.reverseBetaCurveHomologyEquiv (EpsilonClass.epsilon H c d) := by
-  induction c using EpsilonClass.ind with
-  | h x =>
-    induction d using EpsilonClass.ind with
-    | h y => simp
+      H.reverseBetaCurveHomologyEquiv (EpsilonClass.epsilon H c d) :=
+  EpsilonClass.epsilon_equivOfSurjective _ _ H.epsilon_reverseBetaGeneratorEquiv c d
 
 end Beta
 

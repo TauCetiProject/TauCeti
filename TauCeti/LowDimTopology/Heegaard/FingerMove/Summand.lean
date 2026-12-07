@@ -256,9 +256,9 @@ same class of the new diagram exactly when they lie in the same class of the old
 theorem epsilonClass_fingerMoveGenerator_eq_iff {x y : H.Generator} :
     (H.fingerMove hP).epsilonClass (H.fingerMoveGenerator hP x) =
         (H.fingerMove hP).epsilonClass (H.fingerMoveGenerator hP y) ↔
-      H.epsilonClass x = H.epsilonClass y := by
-  rw [epsilonClass_eq_epsilonClass_iff, epsilonClass_eq_epsilonClass_iff,
-    epsilon_fingerMoveGenerator, map_eq_zero_iff _ (H.fingerMoveCurveHomology_injective hP)]
+      H.epsilonClass x = H.epsilonClass y :=
+  epsilonClass_eq_epsilonClass_iff_of_epsilon_eq (H.fingerMoveCurveHomology_injective hP)
+    (H.epsilon_fingerMoveGenerator hP)
 
 /-- The embedding of the `ε`-classes of a diagram into those of the diagram after a finger move,
 sending the class of `x` to the class of `x` in the new diagram. -/
@@ -279,11 +279,8 @@ two `ε`-classes is the image of their difference in curve homology. -/
 theorem EpsilonClass.epsilon_fingerMoveEpsilonClassEmbedding (d e : H.EpsilonClass) :
     EpsilonClass.epsilon (H.fingerMove hP) (H.fingerMoveEpsilonClassEmbedding hP d)
         (H.fingerMoveEpsilonClassEmbedding hP e) =
-      H.fingerMoveCurveHomology hP (EpsilonClass.epsilon H d e) := by
-  induction d using EpsilonClass.ind with
-  | h x =>
-    induction e using EpsilonClass.ind with
-    | h y => simp
+      H.fingerMoveCurveHomology hP (EpsilonClass.epsilon H d e) :=
+  EpsilonClass.epsilon_embedding _ (H.epsilon_fingerMoveGenerator hP) d e
 
 end EpsilonClass
 

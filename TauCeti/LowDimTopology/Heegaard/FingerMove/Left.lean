@@ -466,9 +466,9 @@ when they lie in the same class of the old one. -/
 theorem epsilonClass_leftFingerMoveGenerator_eq_iff {x y : H.Generator} :
     (H.leftFingerMove hP).epsilonClass (H.leftFingerMoveGenerator hP x) =
         (H.leftFingerMove hP).epsilonClass (H.leftFingerMoveGenerator hP y) ↔
-      H.epsilonClass x = H.epsilonClass y := by
-  rw [epsilonClass_eq_epsilonClass_iff, epsilonClass_eq_epsilonClass_iff,
-    epsilon_leftFingerMoveGenerator, map_eq_zero_iff _ (H.leftFingerMoveCurveHomology_injective hP)]
+      H.epsilonClass x = H.epsilonClass y :=
+  epsilonClass_eq_epsilonClass_iff_of_epsilon_eq (H.leftFingerMoveCurveHomology_injective hP)
+    (H.epsilon_leftFingerMoveGenerator hP)
 
 /-- The embedding of the `ε`-classes of a diagram into those of the diagram after a finger move
 across a `β`-arc having the finger on its left. -/
@@ -489,11 +489,8 @@ theorem leftFingerMoveEpsilonClassEmbedding_epsilonClass (x : H.Generator) :
 theorem EpsilonClass.epsilon_leftFingerMoveEpsilonClassEmbedding (d e : H.EpsilonClass) :
     EpsilonClass.epsilon (H.leftFingerMove hP) (H.leftFingerMoveEpsilonClassEmbedding hP d)
         (H.leftFingerMoveEpsilonClassEmbedding hP e) =
-      H.leftFingerMoveCurveHomology hP (EpsilonClass.epsilon H d e) := by
-  induction d using EpsilonClass.ind with
-  | h x =>
-    induction e using EpsilonClass.ind with
-    | h y => simp
+      H.leftFingerMoveCurveHomology hP (EpsilonClass.epsilon H d e) :=
+  EpsilonClass.epsilon_embedding _ (H.epsilon_leftFingerMoveGenerator hP) d e
 
 /-! ### Maslov indices and admissibility at a generator -/
 

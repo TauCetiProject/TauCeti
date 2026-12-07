@@ -638,10 +638,9 @@ class of the new diagram exactly when they lie in the same class of the old one.
 theorem epsilonClass_oppositeHandleSlideGenerator_eq_iff :
     (H.oppositeHandleSlide h).epsilonClass (H.oppositeHandleSlideGenerator h x) =
         (H.oppositeHandleSlide h).epsilonClass (H.oppositeHandleSlideGenerator h y) ↔
-      H.epsilonClass x = H.epsilonClass y := by
-  rw [epsilonClass_eq_epsilonClass_iff, epsilonClass_eq_epsilonClass_iff,
-    epsilon_oppositeHandleSlideGenerator,
-    map_eq_zero_iff _ (H.oppositeHandleSlideCurveHomology_injective h)]
+      H.epsilonClass x = H.epsilonClass y :=
+  epsilonClass_eq_epsilonClass_iff_of_epsilon_eq (H.oppositeHandleSlideCurveHomology_injective h)
+    (H.epsilon_oppositeHandleSlideGenerator h)
 
 variable (h) in
 /-- The embedding of the `ε`-classes of a diagram into those of the diagram after the slide,
@@ -666,11 +665,8 @@ variable (h) in
 theorem EpsilonClass.epsilon_oppositeHandleSlideEpsilonClassEmbedding (d e : H.EpsilonClass) :
     EpsilonClass.epsilon (H.oppositeHandleSlide h) (H.oppositeHandleSlideEpsilonClassEmbedding h d)
         (H.oppositeHandleSlideEpsilonClassEmbedding h e) =
-      H.oppositeHandleSlideCurveHomology h (EpsilonClass.epsilon H d e) := by
-  induction d using EpsilonClass.ind with
-  | h x =>
-    induction e using EpsilonClass.ind with
-    | h y => simp
+      H.oppositeHandleSlideCurveHomology h (EpsilonClass.epsilon H d e) :=
+  EpsilonClass.epsilon_embedding _ (H.epsilon_oppositeHandleSlideGenerator h) d e
 
 /-! ### Maslov indices, admissibility at a generator and niceness -/
 
