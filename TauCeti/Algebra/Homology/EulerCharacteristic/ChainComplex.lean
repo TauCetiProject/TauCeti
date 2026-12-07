@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.EulerCharacteristic
+public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Category.ModuleCat.Finrank
 public import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
+import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import TauCeti.Algebra.Homology.EulerCharacteristic.Finite
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
 
@@ -47,7 +49,9 @@ degree and bijective in every degree except `m + 1`, where `dim L_{m+1} = dim K_
 (`ChainComplex.finrank_homology_eq_add_one_or_add_one_eq`). For simplicial chain complexes this is
 the dichotomy of positive and negative simplices. The homology dimension in degree `q` does not
 change when `f` is bijective in degree `q`, surjective in degree `q + 1` and injective in degree
-`q - 1` (`ChainComplex.finrank_homology_eq_of_surjective_of_injective`).
+`q - 1`, over any ring: `f` is then a quasi-isomorphism in degree `q`
+(`ChainComplex.quasiIsoAt_of_surjective_of_injective`,
+`ChainComplex.finrank_homology_eq_of_surjective_of_injective`).
 
 Over any ring, both Euler characteristics of a complex indexed by `ℕ` unfold to the alternating
 sums `∑ᶠ i, (-1)ⁱ · finrank` (`ChainComplex.eulerChar_eq_finsum_finrank` and
@@ -90,6 +94,34 @@ theorem homologyEulerChar_eq_finsum_finrank :
     K.homologyEulerChar = ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank R (K.homology i) := by
   simp only [HomologicalComplex.homologyEulerChar, GradedObject.eulerChar,
     ComplexShape.eulerCharSignsDownNat_χ, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
+
+/-- A chain map of complexes of modules that is bijective in degree `q`, surjective in degree
+`q + 1` and injective in degree `q - 1` is a quasi-isomorphism in degree `q`. -/
+theorem quasiIsoAt_of_surjective_of_injective {L : ChainComplex (ModuleCat.{v} R) ℕ} (f : K ⟶ L)
+    {q : ℕ} (hsurj₁ : Function.Surjective (f.f (q + 1)).hom)
+    (hsurj : Function.Surjective (f.f q).hom) (hinj : Function.Injective (f.f q).hom)
+    (hinj₁ : Function.Injective (f.f (q - 1)).hom) : QuasiIsoAt f q := by
+  have hk : (ComplexShape.down ℕ).next q = q - 1 := by
+    cases q with
+    | zero => exact ChainComplex.next_nat_zero
+    | succ n => exact ChainComplex.next_nat_succ n
+  rw [quasiIsoAt_iff' f (q + 1) q (q - 1) (ChainComplex.prev ℕ q) hk]
+  let φ := (HomologicalComplex.shortComplexFunctor' (ModuleCat.{v} R) (ComplexShape.down ℕ)
+    (q + 1) q (q - 1)).map f
+  have : Epi φ.τ₁ := (ModuleCat.epi_iff_surjective _).2 hsurj₁
+  have : IsIso φ.τ₂ := (ConcreteCategory.isIso_iff_bijective _).2 ⟨hinj, hsurj⟩
+  have : Mono φ.τ₃ := (ModuleCat.mono_iff_injective _).2 hinj₁
+  exact ShortComplex.quasiIso_of_epi_of_isIso_of_mono φ
+
+/-- A chain map of complexes of modules that is bijective in degree `q`, surjective in degree
+`q + 1` and injective in degree `q - 1` keeps the rank of the homology in degree `q`. -/
+theorem finrank_homology_eq_of_surjective_of_injective {L : ChainComplex (ModuleCat.{v} R) ℕ}
+    (f : K ⟶ L) {q : ℕ} (hsurj₁ : Function.Surjective (f.f (q + 1)).hom)
+    (hsurj : Function.Surjective (f.f q).hom) (hinj : Function.Injective (f.f q).hom)
+    (hinj₁ : Function.Injective (f.f (q - 1)).hom) :
+    finrank R (L.homology q) = finrank R (K.homology q) := by
+  have := quasiIsoAt_of_surjective_of_injective K f hsurj₁ hsurj hinj hinj₁
+  exact (isoOfQuasiIsoAt f q).toLinearEquiv.finrank_eq.symm
 
 end Ring
 
@@ -169,22 +201,6 @@ theorem eulerChar_eq_homologyEulerChar [∀ n, Module.Finite k (K.X n)]
   obtain ⟨n, hn⟩ := Filter.eventually_atTop.1 hK
   exact K.eulerChar_eq_homologyEulerChar_of_finset (Finset.range (n + 1))
     (fun i hi ↦ hn i (by simp at hi; omega)) (fun _ _ ↦ inferInstance)
-
-/-- If a chain map of complexes of vector spaces is bijective in degree `q`, surjective in degree
-`q + 1` and injective in degree `q - 1`, its source and target have homology of the same dimension
-in degree `q`. -/
-theorem finrank_homology_eq_of_surjective_of_injective {L : ChainComplex (ModuleCat.{v} k) ℕ}
-    (f : K ⟶ L) {q : ℕ} [Module.Finite k (K.X q)]
-    (hsurj₁ : Function.Surjective (f.f (q + 1)).hom) (hsurj : Function.Surjective (f.f q).hom)
-    (hinj : Function.Injective (f.f q).hom) (hinj₁ : Function.Injective (f.f (q - 1)).hom) :
-    finrank k (L.homology q) = finrank k (K.homology q) := by
-  have : Module.Finite k (L.X q) := Module.Finite.of_surjective _ hsurj
-  have hL := L.finrank_X q
-  have hK := K.finrank_X q
-  have hX := (LinearEquiv.ofBijective (f.f q).hom ⟨hinj, hsurj⟩).finrank_eq
-  have h₁ := HomologicalComplex.finrank_range_d_eq_of_surjective_of_injective f hsurj₁ hinj
-  have h₂ := HomologicalComplex.finrank_range_d_eq_of_surjective_of_injective f hsurj hinj₁
-  omega
 
 /-- **Positive and negative cells.**  Let `f : K ⟶ L` be a map of chain complexes of
 finite-dimensional vector spaces, injective in every degree and surjective in every degree except
