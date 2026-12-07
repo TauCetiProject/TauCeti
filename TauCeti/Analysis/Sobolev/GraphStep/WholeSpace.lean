@@ -31,7 +31,8 @@ an element of the graph from a field in `Lᵖ(μ; F)` and a weak derivative of i
 the graph (`TauCeti.WeakDerivStep.aestronglyMeasurable_topBaseL_comp_iff`).
 
 Convolution with a compactly supported `C¹` kernel maps all of `Lᵖ(μ; F)` into the first-order
-Sobolev space (`TauCeti.WeakDerivStep.exists_topBaseL_eq_convolutionLp`).
+Sobolev space, with the classical derivative of the convolution as weak derivative
+(`TauCeti.WeakDerivStep.exists_topBaseL_eq_convolutionLp`).
 
 ## References
 
@@ -172,27 +173,30 @@ variable {E F : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace �
 
 /-- **Mollification maps `Lᵖ` into the first-order Sobolev space.** For `p < ∞`, the convolution
 of a field in `Lᵖ(μ; F)` with a compactly supported `C¹` scalar kernel has a weak derivative in
-`Lᵖ`. -/
+`Lᵖ`, namely the classical derivative of the convolution. -/
 theorem exists_topBaseL_eq_convolutionLp (hp : p ≠ ∞) {ρ : E → ℝ} (hρc : HasCompactSupport ρ)
     (hρ : ContDiff ℝ 1 ρ) (f : Lp F p μ) :
     ∃ w : WeakDerivStep μ ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (μ.restrict (⊤ : Opens E)))),
-      topBaseL _ w = convolutionLp hp ρ μ f := by
+      topBaseL _ w = convolutionLp hp ρ μ f ∧
+        ⇑(topWeakFDerivL _ w) =ᵐ[μ] fderiv ℝ (ρ ⋆[lsmul ℝ ℝ, μ] (f : E → F)) := by
   have hf : LocallyIntegrable f μ := (Lp.memLp f).locallyIntegrable Fact.out
   have hρi : Integrable ρ μ := hρ.continuous.integrable_of_hasCompactSupport hρc
   have hρ'i : Integrable (fderiv ℝ ρ) μ :=
     (hρ.continuous_fderiv one_ne_zero).integrable_of_hasCompactSupport (hρc.fderiv ℝ)
   -- The derivative of `ρ ⋆ f` is `Dρ ⋆ f`, which is in `Lᵖ` by Young's inequality.
   have hd (x : E) := hρc.hasFDerivAt_convolution_left (lsmul ℝ ℝ) hρ hf x
-  obtain ⟨w, hw, -⟩ := exists_prev_ae_eq_and_weakFDeriv_ae_eq_of_differentiableOn
+  obtain ⟨w, hw, hDw⟩ := exists_prev_ae_eq_and_weakFDeriv_ae_eq_of_differentiableOn
     (mu := μ) (Omega := ⊤) (p := p) (g := ρ ⋆[lsmul ℝ ℝ, μ] f)
     (fun x _ ↦ (hd x).differentiableAt)
     (by simpa using hρi.memLp_convolution (lsmul ℝ ℝ) (Lp.memLp f) Fact.out)
     (by simpa [funext fun x ↦ (hd x).fderiv] using
       hρ'i.memLp_convolution ((lsmul ℝ ℝ).precompL E) (Lp.memLp f) Fact.out)
-  refine ⟨w, Lp.ext ?_⟩
-  rw [coeFn_topBaseL]
-  exact (hw.filter_mono Measure.ae_le_ae_restrict_coe_opens_top).trans
-    (convolutionLp_ae_eq_convolution_coeFn hp hρi f).symm
+  refine ⟨w, Lp.ext ?_, ?_⟩
+  · rw [coeFn_topBaseL]
+    exact (hw.filter_mono Measure.ae_le_ae_restrict_coe_opens_top).trans
+      (convolutionLp_ae_eq_convolution_coeFn hp hρi f).symm
+  · rw [coeFn_topWeakFDerivL]
+    exact hDw.filter_mono Measure.ae_le_ae_restrict_coe_opens_top
 
 end Convolution
 

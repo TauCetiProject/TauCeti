@@ -227,6 +227,13 @@ theorem enorm_translateLp_sub (h : E) (f : Lp F p mu) :
     rfl
   rw [Lp.eNorm_def, eLpNorm_congr_ae hae]
 
+/-- Translating by `-h` moves an `Lᵖ` class as far as translating by `h`:
+`‖f(· - h) - f‖_p = ‖f(· + h) - f‖_p`. -/
+theorem norm_translateLp_neg_sub (h : E) (f : Lp F p mu) :
+    ‖translateLp mu p (-h) f - f‖ = ‖translateLp mu p h f - f‖ := by
+  rw [← LinearIsometryEquiv.norm_map (translateLp mu p h), map_sub, ← translateLp_symm,
+    LinearIsometryEquiv.apply_symm_apply, norm_sub_rev]
+
 /-- **Change of variables for a translated `Lᵖ` class**: pairing the translate of `f` by `h` with
 a weight `g` is pairing `f` with the weight translated by `-h`,
 `∫ g x (f (x + h)) = ∫ g (x - h) (f x)`. -/

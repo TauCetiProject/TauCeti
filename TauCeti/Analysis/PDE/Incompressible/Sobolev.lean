@@ -402,7 +402,7 @@ theorem denseRange_toLpL [μ.IsAddHaarMeasure] (hp : p ≠ ∞) : DenseRange (to
   refine mem_closure_of_tendsto
     (f := fun n ↦ (⟨_, hmem n⟩ : (solenoidalLp E p μ).toSubmodule))
     (tendsto_subtype_rng.2 hlim) (.of_forall fun n ↦ ?_)
-  obtain ⟨w, hw⟩ := WeakDerivStep.exists_topBaseL_eq_convolutionLp hp (ρ := (φ n).normed μ)
+  obtain ⟨w, hw, -⟩ := WeakDerivStep.exists_topBaseL_eq_convolutionLp hp (ρ := (φ n).normed μ)
     (φ n).hasCompactSupport_normed (φ n).contDiff_normed u.val
   rw [← normedBumpLp_eq_convolutionLp] at hw
   refine ⟨mk w (mem_solenoidalW1pSubmodule_iff.2 (hw ▸ hmem n)), Subtype.ext ?_⟩
