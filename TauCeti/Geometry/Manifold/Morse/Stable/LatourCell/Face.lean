@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Set.Prod
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Basic
+public import TauCeti.Topology.Maps.IsEmbedding
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -147,20 +149,6 @@ boundary `∂L(x, z) × Ū(z) ∪ L(x, z) × ∂Ū(z)` of the product off the im
 theorem injective_morseLatourCellComp (x z : criticalPoints 𝓘(ℝ, E) f) :
     Function.Injective (hX.morseLatourCellComp hc x z) :=
   (hX.isEmbedding_morseLatourCellComp hc x z).injective
-
-/-- The concatenations at `z` of an unbroken trajectory and an unbroken half-trajectory, as the
-image of the product of the interiors. -/
-theorem range_morseLatourCellComp_compl_prod_compl (x z : criticalPoints 𝓘(ℝ, E) f) :
-    (range fun r : ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
-        ↥(hX.morseLatourCellBoundary c z)ᶜ ↦ hX.morseLatourCellComp hc x z (r.1, r.2)) =
-      hX.morseLatourCellComp hc x z ''
-        ((hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×ˢ (hX.morseLatourCellBoundary c z)ᶜ) := by
-  ext w
-  constructor
-  · rintro ⟨r, rfl⟩
-    exact ⟨(r.1, r.2), ⟨r.1.property, r.2.property⟩, rfl⟩
-  · rintro ⟨p, ⟨h₁, h₂⟩, rfl⟩
-    exact ⟨(⟨p.1, h₁⟩, ⟨p.2, h₂⟩), rfl⟩
 
 /-- **The once-broken half-trajectories** of `∂Ū(x)`, the union over the critical points `z` of the
 interiors of the faces: the points of the boundary that are the concatenation at some `z` of an
@@ -340,7 +328,7 @@ theorem isClosed_range_morseLatourCellComp [Countable ι] (x z : criticalPoints 
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc x z
   have : CompactSpace (hX.morseLatourCell c z) := isCompact_iff_compactSpace.1 <|
     h.isCompact_morseLatourCell hf
-      (fun i y hy hy' ↦ hc i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm) z
+      (mfderiv_ne_zero_of_apply_eq hc) z
   exact (isCompact_range (map_continuous _)).isClosed
 
 variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
@@ -368,17 +356,14 @@ theorem isOpenEmbedding_morseLatourCellComp_compl_prod_compl [Countable ι]
         hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z) _⟩ :
           hX.morseLatourCellBoundary c x) := by
   have := hf.finite_criticalPoints.to_subtype
-  refine ⟨((hX.isEmbedding_morseLatourCellComp hc x z).comp
-    (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal)).codRestrict _ _, ?_⟩
   -- The range is the part of the boundary outside the closed faces of the other critical points.
-  convert (isClosed_iUnion_of_finite fun z' ↦ isClosed_iUnion_of_finite fun (_ : z' ≠ z) ↦
-    h.isClosed_range_morseLatourCellComp hc hf x z').isOpen_compl.preimage
-      continuous_subtypeVal using 1
-  ext w
-  have hw := congrArg (w.val ∈ ·) (hX.image_morseLatourCellComp_compl_prod_compl hc hdense x z)
-  simp only [mem_sdiff, w.property, true_and, eq_iff_iff] at hw
-  rw [mem_preimage, mem_compl_iff, ← hw, ← hX.range_morseLatourCellComp_compl_prod_compl hc]
-  exact ⟨fun ⟨r, hr⟩ ↦ ⟨r, congrArg Subtype.val hr⟩, fun ⟨r, hr⟩ ↦ ⟨r, Subtype.ext hr⟩⟩
+  exact IsEmbedding.isOpenEmbedding_codRestrict_of_range_eq_sdiff
+    ((hX.isEmbedding_morseLatourCellComp hc x z).comp
+      (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal)) _
+      (isClosed_iUnion_of_finite fun z' ↦ isClosed_iUnion_of_finite fun (_ : z' ≠ z) ↦
+        h.isClosed_range_morseLatourCellComp hc hf x z')
+      ((range_restrict_prod _ _ _).trans
+        (hX.image_morseLatourCellComp_compl_prod_compl hc hdense x z))
 
 include h hf hc hdense in
 /-- **The interiors of the faces are dense in the boundary.** A broken half-trajectory is the
@@ -394,7 +379,7 @@ theorem dense_morseLatourCellFaceInterior (x : criticalPoints 𝓘(ℝ, E) f) :
     rw [closure_subtype]
     refine closure_mono (fun v hv ↦ ?_) (h.morseBrokenUnstableRecords_subset_closure hf
       (c := (c ⁻¹' Iio (f z)).domRestrict c)
-      (fun i y hy hy' ↦ hc i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm)
+      (mfderiv_ne_zero_of_apply_eq fun i ↦ hc i)
       (fun i ↦ i.property) (mem_morseLatourCell.1 b.property))
     refine ⟨⟨v, mem_morseLatourCell.2
       (hX.morseUnstableRecords_subset_morseBrokenUnstableRecords (fun i ↦ i.property) hv)⟩,

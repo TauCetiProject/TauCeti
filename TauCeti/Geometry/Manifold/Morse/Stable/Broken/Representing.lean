@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Fundament
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.TotallyDisconnected
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.RelativeFundamentalClass
+import TauCeti.Data.Set.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 
 /-!
@@ -367,7 +368,7 @@ private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(
       exact Subtype.ext (ContinuousMap.coe_codRestrict_apply _ _ _ _))
     (fun x y _ ↦ h.dense_setOf_mem_range_morseBrokenTrajectorySpaceComp hf hc (hind x y))
     (fun x z z' y _ _ hz ↦ by
-      rw [hX.range_morseBrokenTrajectorySpaceComp_compl_prod_compl hc]
+      rw [Set.range_restrict_prod]
       exact hX.disjoint_range_morseBrokenTrajectorySpaceComp_image hc hdense hz)
     (fun x z y _ _ p hp ⟨r, hr⟩ ↦ by
       -- A point of the boundary of the product is not a pair of unbroken trajectories.
