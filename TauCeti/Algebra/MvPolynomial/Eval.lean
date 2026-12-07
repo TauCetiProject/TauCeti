@@ -37,7 +37,8 @@ When the coordinates of an evaluation lie in the base semiring of an algebra, ap
 base-linear functional to the resulting value is again polynomial in those coordinates.
 
 Evaluating an integer polynomial does not depend on the `ℤ`-algebra structure of the target, such
-as the `MvPolynomial` one on a polynomial ring over `ℤ` next to `algebraInt`.
+as the `MvPolynomial` one on a polynomial ring over `ℤ` next to `algebraInt`, and it commutes with
+every ring homomorphism between the targets.
 
 For a predicate on variables, `MvPolynomial.specializeExcept` keeps the variables satisfying it
 as polynomial variables and specializes the other variables and coefficients along a ring
@@ -54,6 +55,8 @@ isomorphisms and by reindexing.
   `ℤ`-algebra structure is evaluation along `Int.castRingHom`, and
   `MvPolynomial.eval_eval₂_intCastRingHom` evaluates an integer polynomial in univariate
   polynomials at a point where they take integer values.
+* `MvPolynomial.aeval_ringHom_comp`: a ring homomorphism commutes with evaluating an integer
+  polynomial.
 * `MvPolynomial.specializeExcept` keeps selected variables and specializes the rest;
   `MvPolynomial.specializeExcept_injective` gives an injectivity criterion.
 * `MvPolynomial.pow_mul_eval_mem`: `c ^ T p(x)` lies in a subsemiring containing `c`, the
@@ -102,6 +105,12 @@ it is evaluation along `Int.castRingHom`. -/
 theorem aeval_eq_eval₂_intCastRingHom {A : Type*} [CommRing A] [Algebra ℤ A] (f : σ → A)
     (p : MvPolynomial σ ℤ) : aeval f p = eval₂ (Int.castRingHom A) f p := by
   rw [aeval_def, RingHom.ext_int (algebraMap ℤ A) (Int.castRingHom A)]
+
+/-- A ring homomorphism `f` commutes with evaluating an integer polynomial:
+`p(f ∘ x) = f (p(x))`. -/
+theorem aeval_ringHom_comp {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B) (x : σ → A)
+    (p : MvPolynomial σ ℤ) : aeval (f ∘ x) p = f (aeval x p) :=
+  (comp_aeval_apply x f.toIntAlgHom p).symm
 
 /-- Evaluating at `x` an integer polynomial in univariate polynomials `G i` gives the integer
 polynomial evaluated at the values of the `G i` at `x`, when these are integers `g i`. -/
