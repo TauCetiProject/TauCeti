@@ -723,6 +723,7 @@ def patchedRightNormalizedResolventParametrix {ι : Type*} [Fintype ι]
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- The patched parametrix `G(r) u` is the sum over the charts of the pullbacks through `θᵢ` of
 `ψ₁ᵢ · Op(Bₙ,ᵢ(r)) (φᵢ · (u ∘ eᵢ⁻¹))`. -/
+@[simp]
 theorem patchedRightNormalizedResolventParametrix_apply {ι : Type*} [Fintype ι]
     {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
