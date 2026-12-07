@@ -190,8 +190,9 @@ theorem eigenvalueSubgroup_ofLinearEquiv_pointsAction_mapValue_ofId
 
 /-- **Neat rational points.** A `k`-point `γ`, viewed as a `K`-point, is neat exactly when, on
 every finite-dimensional comodule, the roots in `K` of the characteristic polynomial of `γ`
-generate a torsion-free subgroup of `Kˣ`. For `k = ℚ` and `K = ℂ` this is neatness of a rational
-point in the sense of Kisin, Madapusi Pera and Shin. -/
+generate a torsion-free subgroup of `Kˣ`. For `k = ℚ` and `K = ℂ` this says that the complex
+roots of the characteristic polynomials of `γ` generate torsion-free subgroups of `ℂˣ` (Borel's
+notion). -/
 theorem isNeatPoint_mapValue_ofId_iff (γ : WithConv (H →ₐ[k] k)) :
     IsNeatPoint (AlgHom.mapValue (Algebra.ofId k K) γ) ↔
       ∀ M : FGComoduleCat.{u, v, u} k H,
@@ -264,10 +265,12 @@ theorem isNeatPoint_pow_of_isFaithful (M : FGComoduleCat.{u, u, u} k H)
 
 /-- A closed immersion of affine groups of finite type, given by a surjective bialgebra map `φ`
 of coordinate algebras, preserves and reflects neat points over an algebraically closed field. -/
+@[simp]
 theorem isNeatPoint_mapDomain_iff_of_surjective {H' : Type u} [CommRing H']
     [_root_.HopfAlgebra k H'] [Algebra.FiniteType k H'] {φ : H' →ₐc[k] H}
     (hφ : Function.Surjective φ) {g : WithConv (H →ₐ[k] K)} :
-    IsNeatPoint (BialgHom.mapDomain φ g) ↔ IsNeatPoint g := by
+    IsNeatPoint (toConv (g.ofConv.comp (φ : H' →ₐ[k] H))) ↔ IsNeatPoint g := by
+  rw [← BialgHom.mapDomain_apply]
   refine ⟨fun hg ↦ ?_, fun hg ↦ hg.mapDomain φ⟩
   -- A faithful representation of the ambient group restricts to a faithful one of the subgroup,
   -- on which `g` acts as its image does.
@@ -289,11 +292,13 @@ theorem IsNeatPoint.eq_one_of_isOfFinOrder {g : WithConv (H →ₐ[k] K)} (hg : 
   obtain ⟨M, hM⟩ := Comodule.exists_isFaithful (k := k) (H := H)
   -- The action on the faithful comodule `M`, as a monoid hom to the general linear group.
   let ρ : WithConv (H →ₐ[k] K) →* GeneralLinearGroup K (K ⊗[k] M) :=
-    (LinearMap.GeneralLinearGroup.generalLinearEquiv K _).symm.toMonoidHom.comp
-      (Comodule.pointsAction M)
-  have hρ : Function.Injective ρ :=
-    (LinearMap.GeneralLinearGroup.generalLinearEquiv K _).symm.injective.comp
-      (Comodule.pointsAction_injective_of_isFaithful hM)
+    { toFun g := LinearMap.GeneralLinearGroup.ofLinearEquiv (Comodule.pointsAction M g)
+      map_one' := by rw [map_one, LinearMap.GeneralLinearGroup.ofLinearEquiv_one]
+      map_mul' g h := by rw [map_mul, LinearMap.GeneralLinearGroup.ofLinearEquiv_mul] }
+  have hρ : Function.Injective ρ := fun g h hgh ↦
+    Comodule.pointsAction_injective_of_isFaithful hM <| LinearEquiv.toLinearMap_injective <| by
+      simpa only [ρ, MonoidHom.coe_mk, OneHom.coe_mk,
+        LinearMap.GeneralLinearGroup.val_ofLinearEquiv] using congrArg Units.val hgh
   exact hρ (((hg M).eq_one_of_isOfFinOrder (ρ.isOfFinOrder hfin)).trans (map_one ρ).symm)
 
 /-- A neat point has finite order exactly when it is the identity. -/

@@ -43,8 +43,10 @@ theorem ofLinearEquiv_one : ofLinearEquiv (1 : M ≃ₗ[R] M) = (1 : GeneralLine
 
 /-- `ofLinearEquiv` sends powers to powers. -/
 theorem ofLinearEquiv_pow (f : M ≃ₗ[R] M) (n : ℕ) :
-    ofLinearEquiv (f ^ n) = (ofLinearEquiv f : GeneralLinearGroup R M) ^ n :=
-  map_pow (generalLinearEquiv R M).symm f n
+    ofLinearEquiv (f ^ n) = (ofLinearEquiv f : GeneralLinearGroup R M) ^ n := by
+  induction n with
+  | zero => rw [pow_zero, pow_zero, ofLinearEquiv_one]
+  | succ n ih => rw [pow_succ, pow_succ, ofLinearEquiv_mul, ih]
 
 end LinearMap.GeneralLinearGroup
 
