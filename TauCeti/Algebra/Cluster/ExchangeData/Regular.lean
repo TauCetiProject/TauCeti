@@ -72,7 +72,7 @@ theorem isRegular_exchangeNumerator_of_matrix_ne_zero {S : Type*} [CommRing S]
   · apply IsUnit.isRegular
     exact ⟨(of S _).toHomUnits (Multiplicative.ofAdd
       ((d.polynomial k).degree • d.negExponent k)), rfl⟩
-  · apply (TauCeti.AddMonoidAlgebra.isRegular_mapDomainRingHom_iff _ hinj).mpr
+  · apply (_root_.AddMonoidAlgebra.isRegular_mapDomainRingHom_iff _ hinj).mpr
     apply LaurentPolynomial.isRegular_toLaurent_of_isUnit_leadingCoeff
     rw [ExchangePolynomial.leadingCoeff_toPolynomial]
     exact ((d.polynomial k).map c.toScalar).isUnit_coeff_degree

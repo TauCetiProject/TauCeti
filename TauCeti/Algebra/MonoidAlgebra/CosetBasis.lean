@@ -12,6 +12,7 @@ public import TauCeti.GroupTheory.Coset.Basic
 import Mathlib.Algebra.MonoidAlgebra.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.Algebra.Regular.SMul
 
 /-!
 # Coset bases of group algebras
@@ -148,8 +149,8 @@ theorem coeff_basisCosets_repr (p : M →* N) (hp : Function.Injective p) (x : R
       simp [Ne.symm hq, coeff_single, hne]
 
 /-- Extending exponents along an injective homomorphism of commutative groups preserves and
-reflects regularity. Preservation follows by checking multiplication in the coset basis. -/
-theorem isRegular_mapDomainRingHom_iff
+reflects regularity. -/
+theorem _root_.MonoidAlgebra.isRegular_mapDomainRingHom_iff
     {S G H : Type*} [CommSemiring S] [CommGroup G] [CommGroup H]
     (p : G →* H) (hp : Function.Injective p)
     {a : S[G]} : IsRegular (mapDomainRingHom S p a) ↔ IsRegular a := by
@@ -163,13 +164,15 @@ theorem isRegular_mapDomainRingHom_iff
     apply b.repr.injective
     ext1 q
     apply h
-    have hxy' : a • x = a • y := hxy
+    have hxy' : a • x = a • y := by
+      rw [RingHom.toModule_smul, RingHom.toModule_smul]
+      exact hxy
     simpa only [LinearEquiv.map_smul, Finsupp.smul_apply, smul_eq_mul] using
       congrArg (fun z ↦ b.repr z q) hxy'
 
 /-- Extending exponents along an injective homomorphism of additive commutative groups
 preserves and reflects regularity. -/
-theorem _root_.TauCeti.AddMonoidAlgebra.isRegular_mapDomainRingHom_iff
+theorem _root_.AddMonoidAlgebra.isRegular_mapDomainRingHom_iff
     {S G H : Type*} [CommSemiring S] [AddCommGroup G] [AddCommGroup H]
     (p : G →+ H) (hp : Function.Injective p) {a : AddMonoidAlgebra S G} :
     IsRegular (AddMonoidAlgebra.mapDomainRingHom S p a) ↔ IsRegular a := by
@@ -183,13 +186,9 @@ theorem _root_.TauCeti.AddMonoidAlgebra.isRegular_mapDomainRingHom_iff
       eH (AddMonoidAlgebra.mapDomainRingHom S p x) =
         mapDomainRingHom S p.toMultiplicative (eG x) :=
     DFunLike.congr_fun hcomm x
-  have hH : IsRegular (AddMonoidAlgebra.mapDomainRingHom S p a) ↔
-      IsRegular (eH (AddMonoidAlgebra.mapDomainRingHom S p a)) := by
-    simp only [Commute.isRegular_iff (Commute.all _), isLeftRegular_iff]
-    exact Equiv.isSMulRegular_congr (e := eH.toEquiv) (map_mul eH _)
-  rw [hH, h, TauCeti.MonoidAlgebra.isRegular_mapDomainRingHom_iff p.toMultiplicative hp]
-  simp only [Commute.isRegular_iff (Commute.all _), isLeftRegular_iff]
-  exact (Equiv.isSMulRegular_congr (e := eG.toEquiv) (map_mul eG a)).symm
+  rw [← TauCeti.isRegular_map_iff eH, h,
+    _root_.MonoidAlgebra.isRegular_mapDomainRingHom_iff p.toMultiplicative hp,
+    TauCeti.isRegular_map_iff eG]
 
 /-- Every coset `H g⁻¹` arising from the support of `f x`, for `x` in the `R[H]`-span of `s`,
 already appears in the finite set of cosets coming from the generators `m ∈ s`. -/

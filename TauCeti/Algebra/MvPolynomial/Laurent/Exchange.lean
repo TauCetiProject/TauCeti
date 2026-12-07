@@ -10,7 +10,8 @@ public import TauCeti.RingTheory.Localization.TotalQuotient
 public import Mathlib.RingTheory.Localization.Away.Basic
 
 import Mathlib.RingTheory.Localization.LocalizationLocalization
-import TauCeti.Algebra.MonoidAlgebra.CosetBasis
+import TauCeti.Algebra.MvPolynomial.Laurent.Regular
+import TauCeti.Algebra.Regular.SMul
 
 /-!
 # Regular exchange in a Laurent chart
@@ -26,19 +27,7 @@ public section
 
 namespace TauCeti.LaurentRing
 
-variable {R I J : Type*} [CommSemiring R]
-
-/-- Renaming variables along an injection preserves and reflects regularity. -/
-theorem isRegular_rename_iff {f : I → J} (hf : Function.Injective f) {p : LaurentRing R I} :
-    IsRegular (rename f p) ↔ IsRegular p := by
-  let g : (I →₀ ℤ) →+ (J →₀ ℤ) := Finsupp.mapDomain.addMonoidHom f
-  have hg : Function.Injective g := fun a b hab ↦ Finsupp.mapDomain_injective hf (by
-    simpa only [g, Finsupp.mapDomain.addMonoidHom_apply] using hab)
-  have heq : rename f p = _root_.AddMonoidAlgebra.mapDomainRingHom R g p := by
-    simp only [rename_apply, _root_.AddMonoidAlgebra.mapDomainRingHom_apply, g]
-    rfl
-  rw [heq]
-  exact AddMonoidAlgebra.isRegular_mapDomainRingHom_iff g hg
+variable {R I : Type*} [CommSemiring R]
 
 variable (i : I) (E : LaurentRing R {j : I // j ≠ i})
 
@@ -116,13 +105,13 @@ noncomputable def exchangeAwayEquiv : A ≃ₐ[R] A :=
   (exchangeAwayHom_algebraMap i E (X i)).trans (exchangeAwayEval_X_self i E)
 
 /-- All other coordinates are fixed by the localized exchange. -/
-theorem exchangeAwayEquiv_X_of_ne {j : I} (hj : j ≠ i) :
+@[simp] theorem exchangeAwayEquiv_X_of_ne {j : I} (hj : j ≠ i) :
     exchangeAwayEquiv i E (algebraMap (LaurentRing R I) A (X j)) =
       algebraMap (LaurentRing R I) A (X j) :=
   (exchangeAwayHom_algebraMap i E (X j)).trans (exchangeAwayEval_X_of_ne i E hj)
 
 /-- Exchange fixes the full Laurent ring on the remaining coordinates. -/
-theorem exchangeAwayEquiv_rename (p : LaurentRing R {j : I // j ≠ i}) :
+@[simp] theorem exchangeAwayEquiv_rename (p : LaurentRing R {j : I // j ≠ i}) :
     exchangeAwayEquiv i E (algebraMap (LaurentRing R I) A (rename Subtype.val p)) =
       algebraMap (LaurentRing R I) A (rename Subtype.val p) :=
   (exchangeAwayHom_algebraMap i E _).trans (exchangeAwayEval_rename i E p)
@@ -155,17 +144,14 @@ private noncomputable def exchangeTotalQuotientData :
     rw [IsScalarTower.algebraMap_apply R (LaurentRing R I) A,
       IsScalarTower.algebraMap_apply R (LaurentRing R I) Q,
       IsScalarTower.algebraMap_apply (LaurentRing R I) A Q]
-  let _ := TotalQuotient.isLocalization_of_isLocalization (S := A) (T := Q) _ h
+  let _ := TotalQuotient.isLocalization_regulars_of_le (S := A) (T := Q) _ h
   let g := exchangeAwayEquiv i E
   have hreg : Submonoid.map g (regulars A) = regulars A := by
     ext x
     obtain ⟨y, rfl⟩ := g.surjective x
-    rw [Submonoid.mem_map, mem_regulars]
-    have hy : IsRegular y ↔ IsRegular (g y) := by
-      simp only [Commute.isRegular_iff (Commute.all _), isLeftRegular_iff]
-      exact Equiv.isSMulRegular_congr (e := g.toEquiv) (map_mul g y)
-    exact ⟨fun ⟨z, hz, hz'⟩ ↦ hy.mp (g.injective hz' ▸ mem_regulars.mp hz),
-      fun hx ↦ ⟨y, mem_regulars.mpr (hy.mpr hx), rfl⟩⟩
+    rw [Submonoid.mem_map, mem_regulars, TauCeti.isRegular_map_iff g]
+    exact ⟨fun ⟨z, hz, hz'⟩ ↦ g.injective hz' ▸ mem_regulars.mp hz,
+      fun hx ↦ ⟨y, mem_regulars.mpr hx, rfl⟩⟩
   refine ⟨IsLocalization.algEquivOfAlgEquiv Q Q g hreg, ?_, fun p ↦ ?_⟩
   · simp only [IsLocalization.algEquivOfAlgEquiv_symm, g, exchangeAwayEquiv_symm]
   · rw [IsScalarTower.algebraMap_apply (LaurentRing R I) A Q]
@@ -188,7 +174,7 @@ times its inverse. -/
     exchangeAwayEquiv_X_self, IsLocalization.Away.lift_eq]
 
 /-- Regular exchange fixes the other coordinates in the total quotient semiring. -/
-theorem exchangeEquiv_X_of_ne {j : I} (hj : j ≠ i) :
+@[simp] theorem exchangeEquiv_X_of_ne {j : I} (hj : j ≠ i) :
     exchangeEquiv i E hE (algebraMap (LaurentRing R I) Q (X j)) =
       algebraMap (LaurentRing R I) Q (X j) := by
   rw [exchangeEquiv, (exchangeTotalQuotientData i E hE).property.2,
@@ -196,7 +182,7 @@ theorem exchangeEquiv_X_of_ne {j : I} (hj : j ≠ i) :
 
 /-- In the total quotient semiring, regular exchange fixes the Laurent ring of the untouched
 coordinates. -/
-theorem exchangeEquiv_rename (p : LaurentRing R {j : I // j ≠ i}) :
+@[simp] theorem exchangeEquiv_rename (p : LaurentRing R {j : I // j ≠ i}) :
     exchangeEquiv i E hE (algebraMap (LaurentRing R I) Q (rename Subtype.val p)) =
       algebraMap (LaurentRing R I) Q (rename Subtype.val p) := by
   rw [exchangeEquiv, (exchangeTotalQuotientData i E hE).property.2,

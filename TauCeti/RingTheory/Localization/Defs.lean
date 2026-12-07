@@ -25,7 +25,9 @@ for instance, one carrying non-zero-divisors to non-zero-divisors induces an inj
 total rings of fractions.
 
 It also records that a localization of a commutative semiring in which sums vanish only when
-every summand does inherits this property (`IsLocalization.subsingleton_addUnits`), and that a
+every summand does inherits this property (`IsLocalization.subsingleton_addUnits`), that
+localizing at regular elements preserves and reflects regularity of base elements
+(`IsLocalization.isRegular_algebraMap_iff`), and that a
 submonoid along which a semiring without zero divisors localizes to a nontrivial semiring consists
 of non-zero-divisors (`TauCeti.IsLocalization.le_nonZeroDivisors_of_nontrivial`).
 
@@ -110,6 +112,13 @@ theorem isScalarTower_of_isScalarTower {C : Type*} [CommSemiring C] (M : Submono
   (toLocalizationMap M Rₘ).isScalarTower fun c s e ↦ by
     rw [toLocalizationMap_apply, IsScalarTower.algebraMap_smul, IsScalarTower.algebraMap_smul,
       smul_assoc]
+
+/-- Localizing at regular elements preserves and reflects regularity of base elements. -/
+theorem isRegular_algebraMap_iff {R : Type*} [CommSemiring R] (M : Submonoid R)
+    {S : Type*} [CommSemiring S] [Algebra R S] [IsLocalization M S]
+    (hM : ∀ m ∈ M, IsRegular m) {a : R} :
+    IsRegular (algebraMap R S a) ↔ IsRegular a := by
+  simpa only [mk'_one] using isRegular_mk' (S := S) hM (r := a) (m := (1 : M))
 
 end IsLocalization
 
