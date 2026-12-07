@@ -68,7 +68,7 @@ These bounds control the growth of hypergeometric coefficients.
 * `Real.Gamma_le_one_of_mem_Icc` — `Γ s ≤ 1` for `s ∈ [1, 2]`.
 * `Real.Gamma_nat_add_half_eq_factorial`, `Complex.Gamma_natCast_add_half_eq_factorial` —
   `Γ(n + 1 / 2) = (2 n)! √π / (4 ^ n n!)`.
-* `Real.Gamma_three_halves` — `Γ(3 / 2) = √π / 2`.
+* `Real.Gamma_three_halves`, `Complex.Gamma_three_halves` — `Γ(3 / 2) = √π / 2`.
 * `Complex.Gamma_one_half_eq_sqrt`, `Complex.Gamma_natCast_add_one_add_half` — the complex
   values `Γ(1 / 2) = √π` and `Γ(k + 1 + 1 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, with the real
   square root.
@@ -332,6 +332,15 @@ open scoped Real in
 (Mathlib's `Complex.Gamma_one_half_eq` states it with the power `π ^ (1 / 2)`). -/
 theorem Gamma_one_half_eq_sqrt : Gamma (1 / 2) = √π := by
   have h := congrArg ((↑) : ℝ → ℂ) Real.Gamma_one_half_eq
+  rw [← Gamma_ofReal] at h
+  push_cast at h
+  exact h
+
+open scoped Real in
+/-- `Γ(3 / 2) = √π / 2` with the real square root, the complex form of
+`Real.Gamma_three_halves`. -/
+theorem Gamma_three_halves : Gamma (3 / 2) = √π / 2 := by
+  have h := congrArg ((↑) : ℝ → ℂ) Real.Gamma_three_halves
   rw [← Gamma_ofReal] at h
   push_cast at h
   exact h

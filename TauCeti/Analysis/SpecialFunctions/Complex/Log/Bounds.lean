@@ -86,6 +86,8 @@ singularity of `log (1 - t z)` along a real ray into `|log |t - Re(z⁻¹)||`.
 * `Complex.tendsto_mul_log_one_add_div_cobounded`: `z log (1 + c / z) → c` at infinity.
 * `Complex.tendsto_mul_log_add_sub_log`: in a closed sector `|arg z| ≤ π - δ`,
   `z (log (z + c) - log z) → c` as `z → ∞`.
+* `Complex.tendsto_log_add_sub_log`: the unscaled logarithm difference tends to zero
+  on those sectors.
 -/
 
 public section
@@ -351,10 +353,8 @@ theorem tendsto_mul_log_one_add_div_cobounded (c : ℂ) :
   rcases eq_or_ne c 0 with rfl | hc
   · simp
   have ht : Tendsto (fun z : ℂ => c / z) (cobounded ℂ) (𝓝[≠] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · simpa [div_eq_mul_inv] using tendsto_inv₀_cobounded.const_mul c
-    · filter_upwards [eventually_ne_cobounded 0] with z hz
-      exact div_ne_zero hc hz
+    simpa [Function.comp_def, div_eq_mul_inv] using
+      tendsto_inv₀_cobounded'.comp (tendsto_mul_right_cobounded (inv_ne_zero hc))
   have h := ((hasDerivAt_log (z := 1) (by simp)).tendsto_slope_zero.comp ht).const_mul c
   simp only [inv_one, log_one, sub_zero, mul_one] at h
   refine h.congr' ?_
@@ -385,5 +385,16 @@ theorem tendsto_mul_log_add_sub_log (c : ℂ) {δ : ℝ} (hδ : 0 < δ) :
   · ring
   · have := abs_le.mp hzs
     constructor <;> linarith [hargz.1, hargz.2]
+
+open Filter Bornology Topology in
+/-- In a closed sector `|arg z| ≤ π - δ` with `δ > 0`, the difference of principal
+logarithms `log (z + c) - log z` tends to zero as `z → ∞`, for every fixed `c : ℂ`. -/
+theorem tendsto_log_add_sub_log (c : ℂ) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun z => log (z + c) - log z)
+      (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ Real.pi - δ}) (𝓝 0) := by
+  apply tendsto_zero_of_isBoundedUnder_smul_of_tendsto_cobounded
+    (f := fun z : ℂ => z)
+  · simpa only [smul_eq_mul] using (tendsto_mul_log_add_sub_log c hδ).norm.isBoundedUnder_le
+  · exact tendsto_id.mono_left inf_le_left
 
 end Complex

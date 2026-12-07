@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Remainder
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
@@ -21,6 +22,8 @@ For fixed `z` and `δ > 0`, as `ν → ∞` in the closed sector `|ph ν| ≤ π
 `𝐇_ν(z) ∼ 𝐋_ν(z) ∼ (z / (π ν √2)) exp(ν (1 + ln z − ln 2 − ln ν))`,
 
 with principal logarithms (DLMF 11.6.5, where the exponential is written as `(e z / (2ν))^ν`).
+The split logarithms specify the branch. For `z ≠ 0` and `ν ≠ 0`, the principal power of the
+quotient agrees when `arg z - arg ν ∈ (-π, π]`; wrapping can change its value in general.
 The filter is `cobounded ℂ ⊓ 𝓟 {ν | |arg ν| ≤ π − δ}`. For `z = 0` both sides vanish for large
 `ν`; for `z ≠ 0` this is the leading behaviour of the series.
 
@@ -57,55 +60,15 @@ open scoped Real
 
 namespace Complex
 
-/-- In the sector `|arg ν| ≤ π − δ` with `δ > 0`, the normalized entire factor
-`Γ(3/2) Γ(ν + 3/2) 𝐅₁₂(3/2, ν + 3/2; x)` tends to `1` for every fixed `x`. -/
-private theorem tendsto_Gamma_mul_Gamma_mul_regularizedHGFun (x : ℂ) {δ : ℝ} (hδ : 0 < δ) :
-    Tendsto (fun ν => Gamma (3 / 2) * Gamma (ν + 3 / 2) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} x)
-      (cobounded ℂ ⊓ 𝓟 {ν | |arg ν| ≤ π - δ}) (𝓝 1) := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · -- at `x = 0` the factor is `1` as soon as `Γ(ν + 3/2) ≠ 0`
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_add_mem_slitPlane_cobounded_sector (3 / 2) hδ] with ν hν
-    have hΓ := Gamma_ne_zero (TauCeti.ne_neg_natCast_of_mem_slitPlane hν)
-    have hΓ₀ : Gamma (3 / 2 : ℂ) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
-    simp only [regularizedHGFun_zero, Multiset.insert_eq_cons, regularizedHGFunCoeff_one_pair,
-      Nat.cast_zero, add_zero]
-    generalize Gamma (ν + 3 / 2) = g at hΓ ⊢
-    field_simp
-  -- The sector is empty for `δ > π`; otherwise its half-angle has positive sine.
-  by_cases hδπ : δ ≤ π
-  · have hsin : 0 < Real.sin (δ / 2) :=
-      Real.sin_pos_of_pos_of_lt_pi (half_pos hδ) (by linarith [Real.pi_pos])
-    have hnorm : Tendsto (fun ν : ℂ => ‖ν‖ * Real.sin (δ / 2))
-        (cobounded ℂ ⊓ 𝓟 {ν | |arg ν| ≤ π - δ}) atTop :=
-      (tendsto_norm_cobounded_atTop.mono_left inf_le_left).atTop_mul_const hsin
-    have hb : Tendsto (fun ν : ℂ => 2 / 3 * (Real.exp (‖x‖ / (‖ν‖ * Real.sin (δ / 2))) - 1))
-        (cobounded ℂ ⊓ 𝓟 {ν | |arg ν| ≤ π - δ}) (𝓝 0) := by
-      have h := ((Real.continuous_exp.tendsto 0).comp
-        ((tendsto_const_nhds (x := ‖x‖)).div_atTop hnorm)).sub_const 1 |>.const_mul (2 / 3)
-      simpa [Function.comp_def] using h
-    refine tendsto_sub_nhds_zero_iff.mp (squeeze_zero_norm' ?_ hb)
-    rw [eventually_inf_principal]
-    filter_upwards [eventually_ne_cobounded 0] with ν hν0 hν
-    refine (norm_Gamma_mul_Gamma_mul_regularizedHGFun_sub_one_lt hx (by positivity) fun n => ?_).le
-    have h := (mul_le_mul_of_nonneg_left
-      (le_add_of_nonneg_right (by positivity : (0 : ℝ) ≤ 3 / 2 + n)) hsin.le).trans
-      (sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ.le hν (3 / 2 + n))
-    push_cast at h
-    simpa only [mul_comm, ← add_assoc] using h
-  · simp [(setOf_abs_arg_le_pi_sub_eq_empty_iff).2 (lt_of_not_ge hδπ)]
-
 /-- Substituting Stirling's leading term into the first Struve coefficient gives the
 right-hand side of DLMF 11.6.5. -/
 private theorem cpow_div_stirling_eq {z ν : ℂ} (hz : z ≠ 0) (hν : ν ≠ 0) :
     (z / 2) ^ (ν + 1) /
       (Gamma (3 / 2) * (√(2 * π) * exp ((ν + 1) * log ν - ν))) =
       z / (π * ν * √2) * exp (ν * (1 + log z - log 2 - log ν)) := by
-  have hΓ : Gamma (3 / 2 : ℂ) = (√π : ℂ) / 2 := by
-    convert Gamma_natCast_add_one_add_half 0 using 1 <;> norm_num
   have hlog2 : log (z / 2) = log z - log 2 := by
-    rw [div_eq_mul_inv, ← ofReal_ofNat, ← ofReal_inv, log_mul_ofReal _ (by norm_num) _ hz]
-    simp [Real.log_inv, ofReal_log zero_le_two, sub_eq_add_neg, add_comm]
+    apply (log_div_eq_sub_log_iff hz two_ne_zero).2
+    simpa using And.intro (neg_pi_lt_arg z) (arg_le_pi z)
   have hsqrt : (√(2 * π) : ℂ) = √2 * √π := by
     rw [Real.sqrt_mul zero_le_two]
     push_cast
@@ -114,7 +77,7 @@ private theorem cpow_div_stirling_eq {z ν : ℂ} (hz : z ≠ 0) (hν : ν ≠ 0
     rw [← ofReal_mul, Real.mul_self_sqrt Real.pi_pos.le]
   have h2 : (√2 : ℂ) ≠ 0 := ofReal_ne_zero.mpr (by positivity)
   have hπ0 : (√π : ℂ) ≠ 0 := ofReal_ne_zero.mpr (by positivity)
-  rw [hΓ, hsqrt, cpow_def_of_ne_zero
+  rw [Gamma_three_halves, hsqrt, cpow_def_of_ne_zero
     (div_ne_zero hz two_ne_zero), hlog2]
   have e1 : z / (π * ν * √2) = exp (log z - log ν) / (√π * √π * √2) := by
     rw [exp_sub, exp_log hz, exp_log hν, hπ]

@@ -68,6 +68,7 @@ open Complex Real
 namespace Complex
 
 /-- The closed sector `|arg z| ≤ π - δ` is empty exactly when `π < δ`. -/
+@[simp]
 theorem setOf_abs_arg_le_pi_sub_eq_empty_iff {δ : ℝ} :
     {z : ℂ | |arg z| ≤ π - δ} = ∅ ↔ π < δ := by
   simp only [Set.eq_empty_iff_forall_notMem, Set.mem_ofPred_eq]
