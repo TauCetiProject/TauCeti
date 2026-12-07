@@ -223,22 +223,10 @@ theorem integrable_smul_of_isOpen (h : HasStandardKernel T K C δ)
   have hn : 0 < n := Nat.cast_pos.2 Module.finrank_pos
   -- Off `B(x, ε / 2)`, `y ↦ dist y x ^ (-n)` is square integrable.
   set S : Set V := {y | ε / 2 < dist y x}
-  have hg : MemLp (fun y ↦ dist y x ^ (-n)) 2 (volume.restrict S) := by
-    have hmeas : AEStronglyMeasurable (fun y : V ↦ dist y x ^ (-n)) (volume.restrict S) :=
-      (by fun_prop : Measurable fun y : V ↦ dist y x ^ (-n)).aestronglyMeasurable
-    refine (memLp_two_iff_integrable_sq hmeas).2 ⟨hmeas.pow 2, ?_⟩
-    rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun y ↦ sq_nonneg _)]
-    calc ∫⁻ y in S, ENNReal.ofReal ((dist y x ^ (-n)) ^ 2)
-        = ∫⁻ y in S, ENNReal.ofReal (dist y x ^ (-(2 * n))) := by
-          refine lintegral_congr fun y ↦ ?_
-          rw [← Real.rpow_mul_natCast dist_nonneg]
-          ring_nf
-      _ ≤ volume (ball (0 : V) 1) *
-            ENNReal.ofReal (2 ^ n / (1 - 2 ^ (n - 2 * n)) * (ε / 2) ^ (n - 2 * n)) :=
-          setLIntegral_ofReal_dist_rpow_neg_le (fun r hr ↦ by
-            rw [Measure.addHaar_ball _ _ ((half_pos hε).le.trans hr.le), Real.rpow_natCast,
-              mul_comm]) (by linarith) (half_pos hε)
-      _ < ∞ := ENNReal.mul_lt_top measure_ball_lt_top ENNReal.ofReal_lt_top
+  have hg : MemLp (fun y ↦ dist y x ^ (-n)) 2 (volume.restrict S) :=
+    memLp_dist_rpow_neg measure_ball_lt_top.ne (fun r hr ↦ by
+      rw [Measure.addHaar_ball _ _ ((half_pos hε).le.trans hr.le), Real.rpow_natCast, mul_comm])
+      two_ne_zero ENNReal.ofNat_ne_top (by rw [ENNReal.toReal_ofNat]; linarith) (half_pos hε)
   -- On `Uᶜ ⊆ S` the size estimate bounds the integrand by `C dist y x ^ (-n) ‖f y‖`.
   have hUc : MeasurableSet Uᶜ := hU.isClosed_compl.measurableSet
   have hUS : Uᶜ ⊆ S := fun y hy ↦ by
@@ -678,8 +666,7 @@ private theorem setLIntegral_enorm_opKernel_sub_left_le (h : HasStandardKernel T
         ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1)) := by
   refine (setLIntegral_mono' (measurableSet_lt measurable_const (by fun_prop))
     fun y hy ↦ eNorm_le_iff_norm_le.2 (norm_opKernel_sub_left_le hy)).trans ?_
-  have hconj (a : ℂ) : ‖conj a‖ₑ = ‖a‖ₑ := by rw [← ofReal_norm, RCLike.norm_conj, ofReal_norm]
-  simpa only [← map_sub, hconj] using h.adjoint.setLIntegral_enorm_sub_le x x'
+  simpa only [← map_sub, RCLike.eNorm_conj] using h.adjoint.setLIntegral_enorm_sub_le x x'
 
 omit [CompleteSpace F] in
 /-- `TauCeti.HasStandardKernel.ae_apply_eq_integral_of_isOpen` for the realification
