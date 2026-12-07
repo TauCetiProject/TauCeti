@@ -155,16 +155,6 @@ variable {L : Type*} [Field L] [LinearOrder L] [IsStrictOrderedRing L] [Module L
   {P : RootPairing ι L M N} [Finite ι] [P.IsCrystallographic] [P.IsBalanced] {b : P.Base}
   {σ : P.Aut}
 
-omit [LinearOrder L] [IsStrictOrderedRing L] [P.IsCrystallographic] in
-/-- Projecting `x + β` to the root span, for the orbit sum `β` of a root, adds the corresponding
-orbit sum of the restriction of `P` to its root span to the projection of `x`. -/
-private theorem rootSpanProj_add_orbitSum (x : M) (i : ι) :
-    P.rootSpanProj (x + P.orbitSum σ i) =
-      P.rootSpanProj x + (P.restrictScalars' L).orbitSum (σ.restrictScalars' L) i := by
-  rw [map_add, P.rootSpanProj_apply_of_mem
-    (orbitSum_mem fun j ↦ Submodule.subset_span (Set.mem_range_self j))]
-  exact congrArg _ (Subtype.ext (coe_orbitSum_restrictScalars' P L σ i).symm)
-
 namespace OrbitSumRealization
 
 /-- **The invariant Stembridge step for weights with central components.** Let `P` be a finite
@@ -207,7 +197,7 @@ theorem ambient_invariant_step
       ((P.rootSpanProj_mem_dominantChamber_iff b).mpr hlam)
       ((P.rootSpanProj_mem_dominantChamber_iff b).mpr hmu) hne' hle'
   -- Projecting `lam + β` to the root span gives the projection of `lam` plus the folded orbit sum.
-  rw [← rootSpanProj_add_orbitSum] at hidom hicone
+  rw [← P.rootSpanProj_orbitSum, ← map_add] at hidom hicone
   have hsub' : mu - (lam + P.orbitSum σ i) ∈ P.rootSpan L := by
     rw [← sub_sub]
     exact sub_mem hsub (orbitSum_mem fun j ↦ Submodule.subset_span (Set.mem_range_self j))
