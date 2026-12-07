@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.SpecialFunctions.Log.SumExp
+public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.Normed.Module.Convex
@@ -23,6 +24,8 @@ covariance Hessian (`TauCeti.iteratedFDeriv_two_softMaximum_apply`). Its coordin
 give a nonnegative contraction under the entry condition in
 `TauCeti.sum_sum_mul_iteratedFDeriv_two_softMaximum_single_nonneg`. The finite
 log-sum-exp shift identities bound its error as an approximation to the coordinate maximum.
+The normalized exponential weights `TauCeti.softWeight` are the softmax of the scaled coordinates
+(`TauCeti.softWeight_eq_softmax`).
 -/
 
 public section
@@ -77,6 +80,13 @@ lemma softWeight_nonneg (β : ℝ) (x : EuclideanSpace ℝ ι) (i : ι) : 0 ≤ 
   rw [← Finset.sum_div]
   rw [← expPartition_def]
   exact div_self (expPartition_pos β x).ne'
+
+/-- The normalized exponential weights of the soft maximum are the softmax of the scaled
+coordinates. -/
+theorem softWeight_eq_softmax (β : ℝ) (x : EuclideanSpace ℝ ι) :
+    softWeight β x = softmax (β • WithLp.ofLp x) := by
+  funext i
+  simp [softWeight_def, expPartition_def, softmax_apply]
 
 /-- The soft maximum on the empty coordinate space is the zero function. -/
 @[simp] lemma softMaximum_eq_zero_of_isEmpty [IsEmpty ι] (β : ℝ) : softMaximum (ι := ι) β = 0 := by

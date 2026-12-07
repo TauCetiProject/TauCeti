@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.LinearAlgebra.Matrix.Rank
-public import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import Mathlib.Analysis.SpecialFunctions.Exp
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -39,9 +41,6 @@ The kernel, range and rank statements hold for `softmaxJacobian p` whenever `p` 
 vector with no zero coordinate (`TauCeti.ker_toLin'_softmaxJacobian` and its neighbours); the
 softmax versions also cover the empty index type.
 
-`TauCeti.softWeight_eq_softmax` identifies the normalized exponential weights of the soft maximum
-with the softmax of the scaled coordinates.
-
 ## References
 
 * B. Gao and L. Pavel, *On the properties of the softmax function with application in game
@@ -65,6 +64,10 @@ variable {ι : Type*} [Fintype ι]
 
 /-! ### The softmax map -/
 
+/-- The softmax denominator `∑ j, exp (z j)` is positive on a nonempty index type. -/
+theorem sum_exp_pos [Nonempty ι] (z : ι → ℝ) : 0 < ∑ j, Real.exp (z j) :=
+  Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty
+
 /-- The softmax map `softmax z i = exp (z i) / ∑ j, exp (z j)`. -/
 def softmax (z : ι → ℝ) : ι → ℝ :=
   fun i ↦ Real.exp (z i) / ∑ j, Real.exp (z j)
@@ -78,14 +81,14 @@ theorem softmax_apply (z : ι → ℝ) (i : ι) :
 theorem softmax_pos (z : ι → ℝ) (i : ι) : 0 < softmax z i := by
   have : Nonempty ι := ⟨i⟩
   rw [softmax_apply]
-  exact div_pos (Real.exp_pos _) (Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty)
+  exact div_pos (Real.exp_pos _) (sum_exp_pos z)
 
 /-- The coordinates of the softmax on a nonempty index type sum to one. -/
 @[simp]
 theorem sum_softmax [Nonempty ι] (z : ι → ℝ) : ∑ i, softmax z i = 1 := by
   simp_rw [softmax_apply]
   rw [← Finset.sum_div]
-  exact div_self (Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty).ne'
+  exact div_self (sum_exp_pos z).ne'
 
 /-- The softmax does not change when the same constant is added to every score. -/
 @[simp]
@@ -93,13 +96,6 @@ theorem softmax_add_const (z : ι → ℝ) (c : ℝ) : softmax (fun i ↦ z i + 
   funext i
   simp_rw [softmax_apply, Real.exp_add, ← Finset.sum_mul]
   exact mul_div_mul_right _ _ (Real.exp_pos c).ne'
-
-/-- The normalized exponential weights of the soft maximum are the softmax of the scaled
-coordinates. -/
-theorem softWeight_eq_softmax (β : ℝ) (x : EuclideanSpace ℝ ι) :
-    softWeight β x = softmax (β • WithLp.ofLp x) := by
-  funext i
-  simp [softWeight_def, expPartition_def, softmax_apply]
 
 /-! ### The softmax Jacobian -/
 
@@ -117,6 +113,14 @@ omit [Fintype ι] in
 theorem softmaxJacobian_def (p : ι → ℝ) : softmaxJacobian p = diagonal p - vecMulVec p p := by
   rw [softmaxJacobian.eq_def]
 
+omit [Fintype ι] in
+/-- The entries of the softmax Jacobian: `softmaxJacobian p i j = p i * (δ i j - p j)`. -/
+@[simp]
+theorem softmaxJacobian_apply (p : ι → ℝ) (i j : ι) :
+    softmaxJacobian p i j = p i * ((if i = j then 1 else 0) - p j) := by
+  rw [softmaxJacobian_def, Matrix.sub_apply, diagonal_apply, vecMulVec_apply, mul_sub, mul_ite,
+    mul_one, mul_zero]
+
 /-- The softmax Jacobian acts by `(J v)_i = p_i (v_i - p ⬝ᵥ v)`. -/
 theorem softmaxJacobian_mulVec (p v : ι → ℝ) :
     softmaxJacobian p *ᵥ v = fun i ↦ p i * (v i - p ⬝ᵥ v) := by
@@ -132,8 +136,7 @@ theorem hasFDerivAt_softmax (z : ι → ℝ) :
       (LinearMap.toContinuousLinearMap (toLin' (softmaxJacobian (softmax z)))) z := by
   refine hasFDerivAt_pi'' fun i ↦ ?_
   have : Nonempty ι := ⟨i⟩
-  have hS : ∑ j, Real.exp (z j) ≠ 0 :=
-    (Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty).ne'
+  have hS : ∑ j, Real.exp (z j) ≠ 0 := (sum_exp_pos z).ne'
   have hnum : HasFDerivAt (fun z : ι → ℝ ↦ Real.exp (z i))
       (Real.exp (z i) • ContinuousLinearMap.proj i) z :=
     (hasFDerivAt_apply i z).exp
