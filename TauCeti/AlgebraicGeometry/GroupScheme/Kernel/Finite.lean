@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 
@@ -57,12 +58,7 @@ theorem locallyQuasiFinite_iff_locallyQuasiFinite_kernel {S : Scheme.{u}} {G H :
     have hdim_le : topologicalKrullDim (f.hom.hom.left.fiber (f.hom.hom.left x)) ≤ 0 :=
       (TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback h x).symm.trans_le
         (topologicalKrullDim_zero_of_discreteTopology (q.left.fiber x))
-    have : LocallyOfFiniteType (f.hom.hom.left.fiberToSpecResidueField (f.hom.hom.left x)) :=
-      inferInstanceAs (LocallyOfFiniteType (pullback.snd _ _))
-    have : IsLocallyNoetherian (f.hom.hom.left.fiber (f.hom.hom.left x)) :=
-      LocallyOfFiniteType.isLocallyNoetherian (f.hom.hom.left.fiberToSpecResidueField _)
-    have : IsLocallyArtinian (f.hom.hom.left.fiber (f.hom.hom.left x)) :=
-      .of_topologicalKrullDim_le_zero hdim_le
+    have := f.hom.hom.left.discreteTopology_fiber_of_topologicalKrullDim_le_zero _ hdim_le
     exact ⟨(f.hom.hom.left.fiberHomeo _).discreteTopology⟩
   · rw [Set.preimage_singleton_eq_empty.mpr hy]
     exact Set.subsingleton_empty.isDiscrete

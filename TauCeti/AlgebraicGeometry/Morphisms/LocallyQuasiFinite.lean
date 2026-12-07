@@ -55,9 +55,8 @@ of the chart is mapped into a hypersurface.
   least that of the target, the morphism is dominant.
 * `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_eq_of_isClosedMap_of_surjective`:
   a closed, surjective, locally quasi-finite morphism preserves dimension.
-* `AlgebraicGeometry.Scheme.Hom.surjective_of_isClosed_range_of_topologicalKrullDim_le`:
-  a locally quasi-finite morphism with closed range is surjective when the target is irreducible
-  and finite-dimensional and the source has dimension at least that of the target.
+* `AlgebraicGeometry.Scheme.Hom.discreteTopology_fiber_of_topologicalKrullDim_le_zero`: a fibre
+  of dimension at most zero of a morphism locally of finite type is discrete.
 * `AlgebraicGeometry.LocallyQuasiFinite.of_comp_surjective`: local quasi-finiteness descends
   along a surjection on the source when the descended morphism is locally of finite type.
 * `AlgebraicGeometry.Scheme.Hom.exists_ne_zero_image_subset_zeroLocus`: a locally quasi-finite
@@ -203,17 +202,9 @@ theorem Scheme.Hom.isDominant_of_locallyQuasiFinite_of_topologicalKrullDim_le
     {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyQuasiFinite f] [IrreducibleSpace Y]
     (hY : topologicalKrullDim Y ≠ ⊤) (hXY : topologicalKrullDim Y ≤ topologicalKrullDim X) :
     IsDominant f := by
-  let Z := closure (Set.range f)
-  let g : X → Z := fun x ↦ ⟨f x, subset_closure (Set.mem_range_self x)⟩
-  -- The factorization through the closure is still strict on specialization chains.
-  have hg : StrictMono g := fun _ _ h ↦ f.strictMono h
-  have hdim : topologicalKrullDim X ≤ topologicalKrullDim Z := calc
-    topologicalKrullDim X = Order.krullDim X := by
-      rw [TauCeti.topologicalKrullDim_eq_iSup_coheight, Order.krullDim_eq_iSup_coheight]
-    _ ≤ Order.krullDim Z := Order.krullDim_le_of_strictMono g hg
-    _ ≤ topologicalKrullDim Z := by
-      rw [← specializationPreorder_subtype]
-      exact TauCeti.krullDim_le_topologicalKrullDim Z
+  have hdim : topologicalKrullDim X ≤ topologicalKrullDim (closure (Set.range f)) :=
+    f.strictMono.topologicalKrullDim_le_range.trans
+      (Topology.IsEmbedding.inclusion subset_closure).isInducing.topologicalKrullDim_le
   refine ⟨denseRange_iff_closure_range.mpr ?_⟩
   by_contra hproper
   exact (hXY.trans hdim).not_gt (isClosed_closure.topologicalKrullDim_lt hproper
@@ -228,17 +219,18 @@ theorem Scheme.Hom.topologicalKrullDim_eq_of_isClosedMap_of_surjective
   le_antisymm f.topologicalKrullDim_le
     (hf.specializingMap.topologicalKrullDim_le_of_surjective f.surjective)
 
-/-- A locally quasi-finite morphism with closed range in an irreducible scheme of finite Krull
-dimension is surjective if the source has dimension at least that of the target. -/
-theorem Scheme.Hom.surjective_of_isClosed_range_of_topologicalKrullDim_le
-    {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyQuasiFinite f] [IrreducibleSpace Y]
-    (hrange : IsClosed (Set.range f)) (hY : topologicalKrullDim Y ≠ ⊤)
-    (hdim : topologicalKrullDim Y ≤ topologicalKrullDim X) : Surjective f := by
-  rw [surjective_iff, ← Set.range_eq_univ]
-  by_contra hne
-  exact (hrange.topologicalKrullDim_lt hne
-    (ne_top_of_le_ne_top hY (topologicalKrullDim_subspace_le Y _))).not_ge
-      (hdim.trans f.strictMono.topologicalKrullDim_le_range)
+/-- A fibre of dimension at most zero of a morphism locally of finite type is discrete. -/
+theorem Scheme.Hom.discreteTopology_fiber_of_topologicalKrullDim_le_zero {X Y : Scheme.{u}}
+    (f : X ⟶ Y) [LocallyOfFiniteType f] (y : Y) (h : topologicalKrullDim (f.fiber y) ≤ 0) :
+    DiscreteTopology (f.fiber y) := by
+  -- The fibre map is by definition the second projection of the pullback of `f` along
+  -- `Spec κ(y) ⟶ Y`, so it is locally of finite type by base change.
+  have : LocallyOfFiniteType (f.fiberToSpecResidueField y) :=
+    inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd _ _))
+  have : IsLocallyNoetherian (f.fiber y) :=
+    LocallyOfFiniteType.isLocallyNoetherian (f.fiberToSpecResidueField y)
+  have : IsLocallyArtinian (f.fiber y) := .of_topologicalKrullDim_le_zero h
+  infer_instance
 
 /-- A morphism locally of finite type is locally quasi-finite if it becomes locally quasi-finite
 after precomposition by a surjection. -/
@@ -264,21 +256,17 @@ theorem LocallyQuasiFinite.of_comp_surjective {X Y Z : Scheme.{u}} (f : X ⟶ Y)
     have hi_apply : i (IsLocalRing.closedPoint (X.residueField x)) = g.asFiber (f x) :=
       (Scheme.Hom.comp_apply _ _ _).trans (g.asFiberHom_apply _ _)
     rwa [hi_apply] at hi
-  refine .of_fiberToSpecResidueField g fun z ↦ ?_
+  refine locallyQuasiFinite_iff_isDiscrete_preimage_singleton.mpr fun z ↦ ?_
   have : T1Space (g.fiber z) := ⟨fun y ↦ by
     obtain ⟨⟨y, hy⟩, rfl⟩ := (g.fiberHomeo z).symm.surjective y
     have hy : g y = z := hy
     subst z
     exact hclosed y⟩
-  have : LocallyOfFiniteType (g.fiberToSpecResidueField z) :=
-    inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd _ _))
-  have : IsLocallyNoetherian (g.fiber z) :=
-    LocallyOfFiniteType.isLocallyNoetherian (g.fiberToSpecResidueField z)
-  -- A locally Noetherian scheme with all points closed is locally Artinian and discrete.
-  have : IsLocallyArtinian (g.fiber z) := .of_topologicalKrullDim_le_zero <|
+  -- A fibre with all points closed has dimension zero, hence is discrete.
+  have := g.discreteTopology_fiber_of_topologicalKrullDim_le_zero z <|
     TauCeti.topologicalKrullDim_le_of_forall_coheight_le fun x ↦
       (Order.IsMax.coheight_eq_zero (fun y hxy ↦ (specializes_iff_eq.mp hxy) ▸ le_rfl)).le
-  exact locallyQuasiFinite_iff_isDiscrete_preimage_singleton.mpr fun _ ↦ ⟨inferInstance⟩
+  exact ⟨(g.fiberHomeo z).discreteTopology⟩
 
 /-- **Quasi-finite morphisms over a normal base preserve the dimension of local rings.** Let
 `f : X ⟶ Y` be a dominant morphism of integral schemes, locally of finite type. If `f` is
