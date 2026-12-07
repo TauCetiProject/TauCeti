@@ -421,16 +421,9 @@ theorem verticalCellEquiv_verticalAssociator_hom {a b c d : B}
           (@CategoryTheory.Bicategory.associator
             (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom).cell =
       (α_ F₁.l F₂.l F₃.l).inv := by
-  have hp := verticalPreimage_associator (B := B)
-    (a := Co.co (⟨a⟩ : Adj B)) (b := Co.co (⟨b⟩ : Adj B))
-    (c := Co.co (⟨c⟩ : Adj B)) (d := Co.co (⟨d⟩ : Adj B))
-    (Opposite.op F₁) (Opposite.op F₂) (Opposite.op F₃)
-  have ha := congrArg ((verticalGeneratorEvaluation B).mapFunctor ⟨a⟩ ⟨d⟩).map hp
-  erw [Functor.FullyFaithful.map_preimage] at ha
-  -- The hom-functor acts on morphisms by the pseudofunctor cell map.
-  dsimp only [PrelaxFunctor.mapFunctor] at ha
-  have hτ := congrArg (fun σ ↦ σ.unop.τl) ha.symm
-  erw [verticalGeneratorEvaluation_map₂, verticalEvaluation_map_τl,
+  have hτ := congrArg (fun σ ↦ σ.unop.τl)
+    (verticalEvaluation_map_associator_hom F₁ F₂ F₃)
+  erw [verticalEvaluation_map_τl,
     VerticalGlobular.homEquiv_apply, Co.unop_associator_hom, Adj.associator_inv_τl] at hτ
   exact hτ
 

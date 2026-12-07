@@ -366,7 +366,7 @@ private theorem verticalPreimage_rightUnitor {a b : Co (Adj B)} (f : a ⟶ b) :
   exact hp
 
 /-- The associator in the 2-cell dual lifts to the vertical generator associator. -/
-theorem verticalPreimage_associator {a b c d : Co (Adj B)}
+private theorem verticalPreimage_associator {a b c d : Co (Adj B)}
     (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     (fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨d.unco.obj⟩).preimage
       (X := Opposite.unop ((f ≫ g) ≫ h)) (Y := Opposite.unop (f ≫ g ≫ h)) (α_ f g h).hom =
@@ -381,6 +381,24 @@ theorem verticalPreimage_associator {a b c d : Co (Adj B)}
   erw [id_whiskerRight, whiskerLeft_id,
     Category.id_comp, Category.id_comp, Category.comp_id, Category.comp_id] at hp
   exact hp
+
+/-- Vertical singleton evaluation sends the generator associator to the associator in the
+2-cell dual of specified adjunctions. -/
+theorem verticalEvaluation_map_associator_hom {a b c d : B}
+    (F₁ : Adj.Hom a b) (F₂ : Adj.Hom b c) (F₃ : Adj.Hom c d) :
+    (verticalEvaluation B a d).map
+        (@CategoryTheory.Bicategory.associator (verticalRepresentation B).GeneratorBicategory
+          _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom.hom =
+      (@CategoryTheory.Bicategory.associator (Co (Adj B)) _
+        (Co.co ⟨a⟩) (Co.co ⟨b⟩) (Co.co ⟨c⟩) (Co.co ⟨d⟩)
+        (Opposite.op F₁) (Opposite.op F₂) (Opposite.op F₃)).hom := by
+  have hp := verticalPreimage_associator (B := B)
+    (a := Co.co (⟨a⟩ : Adj B)) (b := Co.co (⟨b⟩ : Adj B))
+    (c := Co.co (⟨c⟩ : Adj B)) (d := Co.co (⟨d⟩ : Adj B))
+    (Opposite.op F₁) (Opposite.op F₂) (Opposite.op F₃)
+  have ha := congrArg ((verticalGeneratorEvaluation B).mapFunctor ⟨a⟩ ⟨d⟩).map hp
+  erw [Functor.FullyFaithful.map_preimage] at ha
+  exact ha.symm
 
 variable (B)
 
