@@ -40,12 +40,19 @@ the torus bundle `T*B/Λ`.
   when its values lie in `Λ` (`TauCeti.formModPresheafMap_bot_app_eq_zero_iff`), so the sections of
   `Λ` are the local one-forms satisfying `P` with values in `Λ`
   (`TauCeti.mem_range_formModSequence_f_app_iff`).
+* **Weakening the condition.** For `P ≤ P'`, the inclusions of local one-forms satisfying `P` into
+  local one-forms satisfying `P'` form a morphism of short exact sequences
+  (`TauCeti.formModSequenceMap`). For the one-forms closed at each point and `P' = ⊤`, it maps
+  Duistermaat's sequence to `0 → Λ → Ω¹ → Ω¹/Λ → 0`, so the connecting maps of the two sequences
+  are compatible.
 
 ## Main definitions
 
 * `TauCeti.formModSheafMap`: the reduction `P/Λ ⟶ P/Λ'` for `Λ ≤ Λ'`.
 * `TauCeti.formLatticeSheaf`: the sheaf of local one-forms satisfying `P` with values in `Λ`.
 * `TauCeti.formModSequence`: the sequence `Λ ⟶ P/0 ⟶ P/Λ`.
+* `TauCeti.formModSheafInclusion`: the inclusion `P/Λ ⟶ P'/Λ` for `P ≤ P'`.
+* `TauCeti.formModSequenceMap`: the morphism of sequences induced by `P ≤ P'`.
 
 ## Main results
 
@@ -160,6 +167,49 @@ theorem formModPresheafMap_bot_app_eq_zero_iff {V : Opens (TopCat.of B)}
   · simpa [formModPresheafMap_bot_app_val J P τ, QuotientAddGroup.eq_zero_iff] using
       h y y.property
 
+/-! ### Weakening the condition on the one-forms -/
+
+variable {P} {P' : (b : B) → AddSubgroup (SmoothForm J B ℝ 1)}
+
+variable (Λ) in
+/-- **The inclusion `P/Λ ⟶ P'/Λ`** for a weaker condition `P' ≥ P` on the one-forms, as a
+morphism of sheaves. For the one-forms closed at each point and `P' = ⊤`, it is the inclusion
+`Z¹/Λ ⟶ Ω¹/Λ`. -/
+def formModSheafInclusion (hP : ∀ b, P b ≤ P' b) : formModSheaf J P Λ ⟶ formModSheaf J P' Λ where
+  hom := formModPresheafInclusion J Λ hP
+
+/-- The underlying morphism of presheaves of the inclusion is
+`TauCeti.formModPresheafInclusion J Λ hP`. -/
+@[simp]
+theorem formModSheafInclusion_hom (hP : ∀ b, P b ≤ P' b) :
+    (formModSheafInclusion J Λ hP).hom = formModPresheafInclusion J Λ hP :=
+  (rfl)
+
+variable (P Λ) in
+/-- The inclusion `P/Λ ⟶ P/Λ` for the same condition is the identity. -/
+@[simp]
+theorem formModSheafInclusion_id :
+    formModSheafInclusion J Λ (fun b ↦ le_refl (P b)) = 𝟙 (formModSheaf J P Λ) :=
+  Sheaf.hom_ext (formModPresheafInclusion_id J P Λ)
+
+variable (Λ) in
+/-- Composing the inclusions `P/Λ ⟶ P'/Λ` and `P'/Λ ⟶ P''/Λ` gives the inclusion
+`P/Λ ⟶ P''/Λ`. -/
+@[reassoc (attr := simp)]
+theorem formModSheafInclusion_comp {P'' : (b : B) → AddSubgroup (SmoothForm J B ℝ 1)}
+    (hP : ∀ b, P b ≤ P' b) (hP' : ∀ b, P' b ≤ P'' b) :
+    formModSheafInclusion J Λ hP ≫ formModSheafInclusion J Λ hP' =
+      formModSheafInclusion J Λ fun b ↦ (hP b).trans (hP' b) :=
+  Sheaf.hom_ext (formModPresheafInclusion_comp J Λ hP hP')
+
+/-- The inclusion `P/Λ ⟶ P'/Λ` commutes with the reductions modulo larger subgroups `Λ' ≥ Λ`. -/
+@[reassoc]
+theorem formModSheafInclusion_comp_formModSheafMap (hP : ∀ b, P b ≤ P' b)
+    (hΛ : ∀ b, Λ b ≤ Λ' b) :
+    formModSheafInclusion J Λ hP ≫ formModSheafMap J P' hΛ =
+      formModSheafMap J P hΛ ≫ formModSheafInclusion J Λ' hP :=
+  Sheaf.hom_ext (formModPresheafInclusion_comp_formModPresheafMap hP hΛ)
+
 end General
 
 /-! ### The sheaf `Λ` and the short exact sequence
@@ -220,6 +270,43 @@ theorem sectionRep_formModSequence_f_app_mem {V : Opens (TopCat.of B)}
     (σ : (formModSequence J P Λ).X₁.obj.obj (op V)) {y : B} (hy : y ∈ V) :
     formModPresheaf.sectionRep ((formModSequence J P Λ).f.hom.app (op V) σ) y ∈ Λ y :=
   (mem_range_formModSequence_f_app_iff J P Λ _).1 ⟨σ, rfl⟩ y hy
+
+variable {P} {P' : (b : B) → AddSubgroup (SmoothForm J B ℝ 1)}
+
+/-- **The morphism of short exact sequences** from `0 → Λ → P/0 → P/Λ → 0` to
+`0 → Λ → P'/0 → P'/Λ → 0` for a weaker condition `P' ≥ P` on the one-forms: the inclusions of
+local one-forms satisfying `P` into local one-forms satisfying `P'`, with and without values in
+`Λ`, and modulo `Λ`. For the one-forms closed at each point and `P' = ⊤`, it compares
+Duistermaat's sequence `0 → Λ → Z¹ → Z¹/Λ → 0` with `0 → Λ → Ω¹ → Ω¹/Λ → 0`. -/
+def formModSequenceMap (hP : ∀ b, P b ≤ P' b) :
+    formModSequence J P Λ ⟶ formModSequence J P' Λ where
+  τ₁ := kernel.map _ _ (formModSheafInclusion J _ hP) (formModSheafInclusion J Λ hP)
+    (formModSheafInclusion_comp_formModSheafMap J hP _).symm
+  τ₂ := formModSheafInclusion J _ hP
+  τ₃ := formModSheafInclusion J Λ hP
+  comm₁₂ := kernel.lift_ι _ _ _
+  comm₂₃ := formModSheafInclusion_comp_formModSheafMap J hP _
+
+/-- The first component of `TauCeti.formModSequenceMap` is the restriction of the inclusion
+`P/0 ⟶ P'/0` to the sheaves `Λ` of local one-forms with values in `Λ`: it commutes with the
+inclusions `(formModSequence J P Λ).f` of `Λ`, which simp writes as the kernel inclusions. -/
+@[simp, reassoc]
+theorem formModSequenceMap_τ₁_comp_kernel_ι (hP : ∀ b, P b ≤ P' b) :
+    (formModSequenceMap J Λ hP).τ₁ ≫ kernel.ι (formModSheafMap J P' fun b ↦ (bot_le : ⊥ ≤ Λ b)) =
+      kernel.ι (formModSheafMap J P fun b ↦ (bot_le : ⊥ ≤ Λ b)) ≫ formModSheafInclusion J _ hP :=
+  (formModSequenceMap J Λ hP).comm₁₂
+
+/-- The middle component of `TauCeti.formModSequenceMap` is the inclusion `P/0 ⟶ P'/0`. -/
+@[simp]
+theorem formModSequenceMap_τ₂ (hP : ∀ b, P b ≤ P' b) :
+    (formModSequenceMap J Λ hP).τ₂ = formModSheafInclusion J _ hP :=
+  (rfl)
+
+/-- The last component of `TauCeti.formModSequenceMap` is the inclusion `P/Λ ⟶ P'/Λ`. -/
+@[simp]
+theorem formModSequenceMap_τ₃ (hP : ∀ b, P b ≤ P' b) :
+    (formModSequenceMap J Λ hP).τ₃ = formModSheafInclusion J Λ hP :=
+  (rfl)
 
 end Sequence
 
