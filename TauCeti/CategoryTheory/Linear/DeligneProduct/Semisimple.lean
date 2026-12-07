@@ -42,7 +42,8 @@ Deligne product is not abelian.
   `IsFiniteSemisimpleCategory (DeligneProduct k C D)`, with finite-dimensional morphism spaces;
 * `TauCeti.DeligneProduct.simpleClassesEquiv`: the bijection
   `SimpleClasses C × SimpleClasses D ≃ SimpleClasses (DeligneProduct k C D)`, sending `(S, T)` to
-  the class of `S ⊠ T` (`TauCeti.DeligneProduct.nonempty_iso_simpleClassesEquiv_repr`);
+  the class of `S ⊠ T` (`TauCeti.DeligneProduct.simpleClassesEquiv_apply`,
+  `TauCeti.DeligneProduct.nonempty_iso_simpleClassesEquiv_repr`);
 * the instance `Simple (𝟙_ (DeligneProduct k C D))` for monoidal `C` and `D` with simple units.
 
 ## References
@@ -95,6 +96,15 @@ instance (X Y : DeligneProduct k C D) : FiniteDimensional k (X ⟶ Y) :=
 def simpleClassesEquiv :
     SimpleClasses C × SimpleClasses D ≃ SimpleClasses (DeligneProduct k C D) :=
   (isSplitSimpleFamily_simpleClasses k C D).simpleClassesEquiv
+
+variable {k C D} in
+/-- The simple class of `C ⊠ D` indexed by `(S, T)` is the class of `S ⊠ T`. -/
+@[simp]
+theorem simpleClassesEquiv_apply (p : SimpleClasses C × SimpleClasses D) :
+    simpleClassesEquiv k C D p =
+      (have := (isSplitSimpleFamily_simpleClasses k C D).simple p
+       SimpleClasses.classOf (((bifunctor k C D).obj p.1.repr).obj p.2.repr)) :=
+  (isSplitSimpleFamily_simpleClasses k C D).simpleClassesEquiv_apply p
 
 variable {k C D} in
 /-- The representative of the simple class of `C ⊠ D` indexed by `(S, T)` is isomorphic to
