@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.ValuationSubring
+public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
@@ -61,9 +61,13 @@ theorem exists_inverseTranspose_inv_eq {n : Type u} [Fintype n] [DecidableEq n] 
     ∃ k ∈ integralGL O F n, inverseTranspose g⁻¹ = inverseTranspose k * g * k := by
   obtain ⟨k, hk⟩ := O.isValuationPair_toSubring.exists_isSymm_mul_map g.val
   refine ⟨GeneralLinearGroup.map (algebraMap O F) k, ⟨k, rfl⟩, ?_⟩
+  -- `hk` is about `O.toSubring.subtype`, which is `algebraMap O F` by definition (and
+  -- `↥O.toSubring` is `↥O`), so it is the symmetry of the matrix of `g * k`
+  have hk' : ((g * GeneralLinearGroup.map (algebraMap O F) k : GL n F) : Matrix n n F).IsSymm := by
+    rw [Units.val_mul]
+    exact hk
   -- `g * k` is symmetric, that is `kᵀ * gᵀ = g * k`
-  have h := (inverseTranspose_inv_eq_iff_isSymm
-    (g := g * GeneralLinearGroup.map (algebraMap O F) k)).mpr hk
+  have h := inverseTranspose_inv_eq_iff_isSymm.mpr hk'
   rw [_root_.mul_inv_rev, map_mul] at h
   rw [mul_assoc, ← h, ← mul_assoc, ← map_mul]
   simp

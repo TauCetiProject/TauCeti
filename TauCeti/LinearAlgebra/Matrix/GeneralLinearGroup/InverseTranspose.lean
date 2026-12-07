@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Coset.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
@@ -37,6 +38,8 @@ part of the pinned type-`A` graph automorphism.
 * `Matrix.GeneralLinearGroup.map_inverseTranspose`: naturality under ring homomorphisms.
 * `Matrix.GeneralLinearGroup.inverseTranspose_mem_range_map_subtype_iff`: inverse transpose
   preserves the invertible matrices that come from a subring.
+* `Matrix.GeneralLinearGroup.bijective_coe_inv_of_isSymm`: the inverses of symmetric
+  representatives of the left cosets of `GLₙ(s)` again visit each left coset exactly once.
 * `TauCeti.inverseTranspose_diagGL`: action on diagonal matrices.
 * `TauCeti.inverseTranspose_permutationGL`: permutation matrices are fixed.
 * `TauCeti.inverseTranspose_transvectionUnit`: action on elementary transvections.
@@ -120,6 +123,24 @@ theorem inverseTranspose_mem_range_map_subtype_iff {S : Type*} [CommRing S] (s :
     transpose_apply]
   exact ⟨fun h ↦ ⟨fun i j ↦ h.2 j i, fun i j ↦ h.1 j i⟩,
     fun h ↦ ⟨fun i j ↦ h.2 j i, fun i j ↦ h.1 j i⟩⟩
+
+/-- If every chosen representative of a left coset of `GLₙ(s)` in `GLₙ(S)` is symmetric, then the
+inverses of the representatives visit each left coset exactly once. -/
+theorem bijective_coe_inv_of_isSymm {S : Type*} [CommRing S] {s : Subring S}
+    {r : GL n S ⧸ (map (n := n) s.subtype).range → GL n S} (hr : ∀ q, (r q : _ ⧸ _) = q)
+    (hs : ∀ q, (r q : Matrix n n S).IsSymm) :
+    Function.Bijective fun q ↦ (((r q)⁻¹ : GL n S) : GL n S ⧸ (map (n := n) s.subtype).range) := by
+  -- inverse transpose permutes the left cosets of `GLₙ(s)`
+  have heq (g h : GL n S) : (inverseTranspose g : GL n S ⧸ (map (n := n) s.subtype).range) =
+      inverseTranspose h ↔ (g : GL n S ⧸ (map (n := n) s.subtype).range) = h := by
+    simp only [QuotientGroup.eq, ← map_inv, ← map_mul, inverseTranspose_mem_range_map_subtype_iff]
+  have hinv (q) : inverseTranspose (r q) = (r q)⁻¹ :=
+    inv_eq_iff_eq_inv.mp (by rw [← map_inv, inverseTranspose_inv_eq_iff_isSymm.mpr (hs q)])
+  refine ⟨fun p q hpq ↦ ?_, fun q ↦ ⟨inverseTranspose q.out, ?_⟩⟩
+  · rw [← hr p, ← hr q, ← heq, hinv, hinv]
+    exact hpq
+  · have h := (heq (r _) (inverseTranspose q.out)).mpr (hr _)
+    rwa [inverseTranspose_inverseTranspose, QuotientGroup.out_eq', hinv] at h
 
 end Matrix.GeneralLinearGroup
 
