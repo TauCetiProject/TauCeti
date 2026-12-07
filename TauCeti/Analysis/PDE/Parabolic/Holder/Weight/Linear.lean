@@ -53,7 +53,9 @@ apply. This is not an artefact of the hypotheses: the conjugated potential would
 which is unbounded above for uniformly elliptic `a` and bounded `b`, `c`
 (`TauCeti.ParabolicC2HolderSpace.not_bddAbove_range_add_sum_mul_fderiv_norm_sq`). So `P_w` has no
 zeroth-order coefficient in `C_b^{α,α/2}`, and the estimates of the weighted theory, whose
-constants depend on a bound for it, do not transport.
+constants depend on a bound for it, do not transport. Nor does the conclusion: on the line, the
+heat equation with the datum `exp x²` itself has no solution `u` with `u / exp x²` bounded on any
+time interval (`TauCeti.PDE.not_exists_forall_abs_le_mul_exp`).
 
 ## References
 
