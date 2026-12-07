@@ -13,6 +13,7 @@ public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.Independence.DisjointBlocks
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Constructions.Pi.SwapCoords
 
 /-!
 # The symmetrization inequality
@@ -45,11 +46,9 @@ least `p²` for two independent samples `x` and `y`, by the triangle inequality.
   the level of laws, for vector-valued coordinates of a sample with any law `μ` and an independent
   copy with a centred law `ν`, `Φ` being a function on a Banach space. The real-valued
   `ConvexOn.integral_comp_sum_le_integral_comp_sum_sub` is derived from it.
-* `TauCeti.Probability.measurePreserving_swapCoordsEquiv`: exchanging any chosen set of
-  coordinates between two independent samples of a finite product measure preserves their joint
-  law.
 * `TauCeti.Probability.integral_comp_smul_sub_eq_pi`: the sign invariance for vector-valued
-  coordinates of a finite product measure `Measure.pi ν` and an independent copy.
+  coordinates of a finite product measure `Measure.pi ν` and an independent copy, derived from
+  `TauCeti.measurePreserving_swapCoordsEquiv`.
 * `ProbabilityTheory.measure_preimage_closedBall_sq_le_prod`: weak symmetrization for
   concentration, `P(f(x) ∈ B(a, r))² ≤ P(dist (f x) (f y) ≤ 2 r)` for independent samples `x`, `y`.
 * `ConvexOn.symmetrization_inequality`: the full chain
@@ -194,56 +193,6 @@ open ProbabilityTheory
 
 namespace TauCeti.Probability
 
-section SwapCoords
-
-variable {ι E : Type*}
-
-/-- Exchange the coordinates `p.1 k` and `p.2 k` of a pair `p` of families for the indices `k` with
-`δ k = false`, and keep them for the indices with `δ k = true`. -/
-@[expose] def swapCoords (δ : ι → Bool) (p : (ι → E) × (ι → E)) : (ι → E) × (ι → E) :=
-  (fun k ↦ if δ k then p.1 k else p.2 k, fun k ↦ if δ k then p.2 k else p.1 k)
-
-theorem involutive_swapCoords (δ : ι → Bool) : Function.Involutive (swapCoords (E := E) δ) :=
-  fun ⟨_, _⟩ ↦ by ext k <;> dsimp [swapCoords] <;> cases δ k <;> rfl
-
-theorem measurable_swapCoords [MeasurableSpace E] (δ : ι → Bool) :
-    Measurable (swapCoords (E := E) δ) := by
-  refine (Measurable.of_eval fun k ↦ ?_).prodMk (Measurable.of_eval fun k ↦ ?_) <;> cases δ k <;>
-    exact (measurable_pi_apply k).comp (by first | exact measurable_fst | exact measurable_snd)
-
-/-- `swapCoords δ` as a measurable involution of `(ι → E) × (ι → E)`. -/
-@[expose] noncomputable def swapCoordsEquiv [MeasurableSpace E] (δ : ι → Bool) :
-    ((ι → E) × (ι → E)) ≃ᵐ ((ι → E) × (ι → E)) :=
-  MeasurableEquiv.ofInvolutive (swapCoords δ) (involutive_swapCoords δ) (measurable_swapCoords δ)
-
-/-- Exchanging any chosen set of coordinates between two independent samples of a finite product
-measure preserves the law of the pair: `swapCoordsEquiv δ` preserves
-`Measure.pi μ ⊗ Measure.pi μ`. -/
-theorem measurePreserving_swapCoordsEquiv [MeasurableSpace E] [Fintype ι] (μ : ι → Measure E)
-    [∀ k, SigmaFinite (μ k)] (δ : ι → Bool) :
-    MeasurePreserving (swapCoordsEquiv (E := E) δ)
-      ((Measure.pi μ).prod (Measure.pi μ)) ((Measure.pi μ).prod (Measure.pi μ)) := by
-  let e := MeasurableEquiv.arrowProdEquivProdArrow E E ι
-  have he := measurePreserving_arrowProdEquivProdArrow E E ι μ μ
-  let step : ι → E × E → E × E := fun k p ↦ if δ k then p else p.swap
-  have hstep_meas (k : ι) : Measurable (step k) := by
-    cases h : δ k <;> simpa [step, h] using (by first | exact measurable_swap | exact measurable_id)
-  have hstep_map (k : ι) : ((μ k).prod (μ k)).map (step k) = (μ k).prod (μ k) := by
-    cases h : δ k <;> [simpa [step, h] using Measure.prod_swap; simp [step, h]]
-  have hpi : MeasurePreserving (fun h k ↦ step k (h k))
-      (Measure.pi fun k ↦ (μ k).prod (μ k)) (Measure.pi fun k ↦ (μ k).prod (μ k)) := by
-    refine ⟨Measurable.of_eval fun k ↦ (hstep_meas k).comp (measurable_pi_apply k), ?_⟩
-    have (k : ι) : SigmaFinite (((μ k).prod (μ k)).map (step k)) :=
-      (hstep_map k).symm ▸ inferInstance
-    rw [Measure.pi_map_pi fun k ↦ (hstep_meas k).aemeasurable]; simp only [hstep_map]
-  have hcomp : (swapCoordsEquiv (E := E) δ : ((ι → E) × (ι → E)) → ((ι → E) × (ι → E))) =
-      e ∘ (fun h k ↦ step k (h k)) ∘ e.symm := by
-    ext ⟨_, _⟩ k <;> cases h : δ k <;> simp [h, swapCoordsEquiv, swapCoords, e,
-      MeasurableEquiv.arrowProdEquivProdArrow, Equiv.arrowProdEquivProdArrow, step]
-  exact ⟨(swapCoordsEquiv δ).measurable, hcomp ▸ (he.comp (hpi.comp he.symm)).map_eq⟩
-
-end SwapCoords
-
 /-- Exchanging the coordinates `x i` and `y i` of a pair `(x, y)` drawn from
 `Measure.pi ν ⊗ Measure.pi ν`, for the indices `i` with `σ i = -1`, preserves the law of the pair.
 Hence the vector `(σ i • (x i - y i))ᵢ` has the same law as `(x i - y i)ᵢ`, and integrating any
@@ -258,8 +207,8 @@ theorem integral_comp_smul_sub_eq_pi {ι E F : Type*} [Fintype ι] [AddCommGroup
     fun q ↦ f fun i ↦ q.1 i - q.2 i]
   refine integral_congr_ae (.of_forall fun q ↦ congrArg f (funext fun i ↦ ?_))
   rcases hσ i with h | h
-  · simp [swapCoordsEquiv, swapCoords, h]
-  · simp [swapCoordsEquiv, swapCoords, h, neg_sub, show (-1 : ℝ) ≠ 1 by norm_num]
+  · simp [h]
+  · simp [h, neg_sub, show (-1 : ℝ) ≠ 1 by norm_num]
 
 end TauCeti.Probability
 

@@ -15,8 +15,8 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Dynamics.Ergodic.MeasurePreserving
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Logic.Equiv.BitFlip
+import TauCeti.MeasureTheory.Constructions.Pi.SwapCoords
 import TauCeti.MeasureTheory.Integral.Pi
-import TauCeti.Probability.Independence.Symmetrization
 
 /-!
 # Convex decoupling of off-diagonal order-two chaos
@@ -146,10 +146,10 @@ private theorem ae_le_convex_offDiag_pi {Φ : ℝ → ℝ} (hΦ_conv : ConvexOn 
   have hΦ_cont : Continuous Φ := hΦ_conv.locallyLipschitz.continuous
   let F : ((ι → E) × (ι → E)) → ℝ := fun p ↦ Φ (4 * ∑ i, ∑ j, f i j (p.1 i) (p.2 j))
   let G : (ι → Bool) → ((ι → E) × (ι → E)) → ℝ :=
-    fun δ ↦ F ∘ TauCeti.Probability.swapCoordsEquiv δ
+    fun δ ↦ F ∘ TauCeti.swapCoordsEquiv δ
   have hG_int (δ : ι → Bool) : Integrable (G δ) ((Measure.pi μ).prod (Measure.pi μ)) :=
-    ((TauCeti.Probability.measurePreserving_swapCoordsEquiv μ δ).integrable_comp_emb
-      (TauCeti.Probability.swapCoordsEquiv δ).measurableEmbedding).2 hΦ_int_dec
+    ((TauCeti.measurePreserving_swapCoordsEquiv μ δ).integrable_comp_emb
+      (TauCeti.swapCoordsEquiv δ).measurableEmbedding).2 hΦ_int_dec
   let c : ℝ := (Fintype.card (ι → Bool) : ℝ)⁻¹; have hc_pos : 0 ≤ c := by positivity
   have : Nonempty (ι → Bool) := ⟨fun _ ↦ false⟩
   have hcard_ne : (Fintype.card (ι → Bool) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
@@ -161,6 +161,10 @@ private theorem ae_le_convex_offDiag_pi {Φ : ℝ → ℝ} (hΦ_conv : ConvexOn 
         ∫ w, G δ (z, w) ∂Measure.pi μ := ae_all_iff.2 fun δ ↦ by
     filter_upwards [ae_integral_swapped_eq hf_meas hf_diag hf_int hf_zero_right hf_zero_left δ,
       (hG_int δ).prod_right_ae] with z hz hG_z
+    have hGz : (fun w ↦ G δ (z, w)) = Φ ∘ fun w : ι → E ↦
+        4 * ∑ i, ∑ j, f i j (if δ i then z i else w i) (if δ j then w j else z j) := by
+      ext w; simp [G, F]
+    rw [hGz] at hG_z ⊢
     exact hz.2 ▸ hΦ_conv.map_integral_le hΦ_cont.continuousOn isClosed_univ
       (.of_forall fun _ ↦ Set.mem_univ _) hz.1 hG_z
   have hsum_avg (z : ι → E) : ∑ i, ∑ j, f i j (z i) (z j) = ∑ δ : ι → Bool,
@@ -177,7 +181,7 @@ private theorem ae_le_convex_offDiag_pi {Φ : ℝ → ℝ} (hΦ_conv : ConvexOn 
         c * ∫ p, F p ∂((Measure.pi μ).prod (Measure.pi μ)) := by
       rw [integral_const_mul, ← integral_prod _ (hG_int δ)]
       exact congrArg (c * ·)
-        ((TauCeti.Probability.measurePreserving_swapCoordsEquiv μ δ).integral_comp' F)
+        ((TauCeti.measurePreserving_swapCoordsEquiv μ δ).integral_comp' F)
     simp only [hterm, ← Finset.sum_mul, hc_sum, one_mul, F]
 
 /-- **Convex decoupling on a finite product measure.** -/
