@@ -23,9 +23,11 @@ Consequently an almost-pro-isomorphism of towers, a morphism whose kernel and co
 almost-pro-zero, induces almost isomorphisms on `lim` and on `lim¹`. This is how almost
 pro-statements about towers, such as Bhatt's quantitative Riemann extension theorem comparing a
 perfectoid ring modulo `tᵐ` with the tower of its functions on the rational subsets
-`{|tⁿ| ≤ |g|}`, pass to inverse limits. The kernels of the limit maps are killed by every `ε ∈ m`
-directly, while their cokernels involve both error towers and are killed by the products `a * b`
-with `a, b ∈ m`, which generate `m` because `m * m = m`.
+`{|tⁿ| ≤ |g|}`, pass to inverse limits. For `lim`, the kernel is killed by every `ε ∈ m` directly,
+while the cokernel involves both error towers and is killed by the products `a * b` with
+`a, b ∈ m`, which generate `m` because `m * m = m`. For `lim¹` it is the other way round: the kernel
+involves both error towers and is killed by these products, while the cokernel is killed by every
+`ε ∈ m` directly.
 
 ## Main declarations
 
@@ -83,7 +85,8 @@ theorem isAlmostIso_limMap_of_exact
   rw [isAlmostProZero_iff_forall_isProTorsionBy] at hK hC
   refine isAlmostIso_iff.mpr
     ⟨isAlmostZero_iff.mpr fun ε hε x ↦ Subtype.ext ?_, isAlmostZero_iff.mpr fun ε hε q ↦ ?_⟩
-  · exact smul_eq_zero_of_limMap_eq_zero hif (hK ε hε) (LinearMap.mem_ker.mp x.property)
+  · rw [Submodule.coe_smul, Submodule.coe_zero]
+    exact smul_eq_zero_of_limMap_eq_zero hif (hK ε hε) (LinearMap.mem_ker.mp x.property)
   · obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ q
     rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
     exact S.mul_induction_on (p := fun ε ↦ ε • y ∈ LinearMap.range (limMap f)) hε
@@ -100,7 +103,8 @@ theorem isAlmostIso_limOneMap_of_exact
   rw [isAlmostProZero_iff_forall_isProTorsionBy] at hK hC
   refine isAlmostIso_iff.mpr
     ⟨isAlmostZero_iff.mpr fun ε hε x ↦ Subtype.ext ?_, isAlmostZero_iff.mpr fun ε hε q ↦ ?_⟩
-  · exact S.mul_induction_on (p := fun ε ↦ ε • (x : F.limOne) = 0) hε
+  · rw [Submodule.coe_smul, Submodule.coe_zero]
+    exact S.mul_induction_on (p := fun ε ↦ ε • (x : F.limOne) = 0) hε
       (fun a ha b hb ↦ smul_eq_zero_of_limOneMap_eq_zero hif hfg (hK a ha) (hC b hb)
         x.property)
       fun _ _ h₁ h₂ ↦ by rw [add_smul, h₁, h₂, add_zero]

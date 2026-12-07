@@ -85,16 +85,16 @@ theorem isTorsionBy_limOne_of_isProTorsionBy (hF : F.IsProTorsionBy r) :
     ((Functor.proIsomorphisms_kernel_ι_smul_id_iff r F).mpr hF).2
   have h := LinearMap.congr_fun (limOneMap_comp_eq_zero_of_isProZero
     (Abelian.coimage.π (r • 𝟙 F)) (Abelian.factorThruCoimage (r • 𝟙 F)) hQ) x
-  rwa [Abelian.coimage.fac, limOneMap_smul, limOneMap_id, LinearMap.smul_apply,
-    LinearMap.id_apply] at h
+  simpa [Abelian.coimage.fac] using h
 
 /-- In a pro-`r`-torsion tower, `r` times any family of the product of the terms lies in the image
 of the shift map. This is `isTorsionBy_limOne_of_isProTorsionBy` before passing to the quotient
 `lim¹ A`. -/
 theorem smul_mem_range_shift_of_isProTorsionBy (hF : F.IsProTorsionBy r) (x : F.Product) :
     r • x ∈ LinearMap.range F.shift :=
-  (Submodule.Quotient.mk_eq_zero _).mp
-    (isTorsionBy_limOne_of_isProTorsionBy hF (x := Submodule.Quotient.mk x))
+  (Submodule.Quotient.mk_eq_zero _).mp <| by
+    rw [Submodule.Quotient.mk_smul]
+    exact isTorsionBy_limOne_of_isProTorsionBy hF (x := Submodule.Quotient.mk x)
 
 section Exact
 
@@ -106,8 +106,7 @@ theorem exists_productMap_eq_smul_of_isProTorsionBy
     (hfg : ∀ n, Function.Exact (f.app (op n)).hom (g.app (op n)).hom) (hC : C.IsProTorsionBy r)
     {z : G.Product} (hz : productMap g z ∈ C.lim) : ∃ w, productMap f w = r • z :=
   (exact_productMap hfg _).mp <| by
-    rw [map_smul]
-    exact congrArg Subtype.val (isTorsionBy_lim_of_isProTorsionBy hC (x := ⟨_, hz⟩))
+    simpa using congrArg Subtype.val (isTorsionBy_lim_of_isProTorsionBy hC (x := ⟨_, hz⟩))
 
 /-- In a levelwise exact sequence `K → A → B`, a pro-`r`-torsion tower `K` makes the kernel of
 `lim A → lim B` killed by `r`. -/

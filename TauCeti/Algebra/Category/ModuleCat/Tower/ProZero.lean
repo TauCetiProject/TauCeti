@@ -97,18 +97,14 @@ variable {G Q : ModuleTower.{v} R}
 theorem limMap_comp_eq_zero_of_isProZero (π : F ⟶ Q) (ι : Q ⟶ G) (hQ : Q.IsProZero) :
     limMap (π ≫ ι) = 0 := by
   have : Subsingleton Q.lim := Submodule.subsingleton_iff_eq_bot.mpr (lim_eq_bot_of_isProZero hQ)
-  refine LinearMap.ext fun x ↦ ?_
-  rw [limMap_comp, LinearMap.comp_apply, Subsingleton.elim (limMap π x) 0, map_zero,
-    LinearMap.zero_apply]
+  exact LinearMap.ext fun x ↦ by simp [Subsingleton.elim (limMap π x) 0]
 
 /-- A morphism of towers that factors through a pro-zero tower induces zero on first derived
 limits. -/
 theorem limOneMap_comp_eq_zero_of_isProZero (π : F ⟶ Q) (ι : Q ⟶ G) (hQ : Q.IsProZero) :
     limOneMap (π ≫ ι) = 0 := by
   have := subsingleton_limOne_of_isProZero hQ
-  refine LinearMap.ext fun x ↦ ?_
-  rw [limOneMap_comp, LinearMap.comp_apply, Subsingleton.elim (limOneMap π x) 0, map_zero,
-    LinearMap.zero_apply]
+  exact LinearMap.ext fun x ↦ by simp [Subsingleton.elim (limOneMap π x) 0]
 
 end IsProZero
 
