@@ -81,7 +81,7 @@ theorem markovChainLaw_dirac_hittingAfter_one_lt (hA : MeasurableSet A) (hB : Me
   simp only [Set.mem_ofPred_eq, Set.mem_preimage, hittingAfter_coord_succ _ 0,
     WithTop.add_lt_add_iff_right WithTop.one_ne_top]
 
-variable [MeasurableSingletonClass α] {x : α}
+variable {x : α}
 
 /-- **First-step analysis of escape probabilities.** For a state `x` outside `A`, the probability
 that the chain started at `x` enters `A` strictly before it visits `B` after time zero is the
@@ -95,8 +95,8 @@ theorem markovChainLaw_dirac_hittingAfter_lt_hittingAfter_one (hA : MeasurableSe
         {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 0 ω} ∂κ x := by
   rw [← markovChainLaw_dirac_hittingAfter_one_lt hA hB x]
   refine measure_congr (Filter.Eventually.set_eq ?_)
-  filter_upwards [markovChainLaw_dirac_ae_apply_zero κ x] with ω hω
-  rw [hittingAfter_succ_of_notMem (s := A) (by rwa [hω])]
+  filter_upwards [markovChainLaw_dirac_ae_apply_zero_mem_iff κ hA x] with ω hω
+  rw [hittingAfter_succ_of_notMem (s := A) ((not_congr hω).2 hxA)]
 
 /-- **First-step analysis of hitting probabilities.** For a state `x` outside `A` and `B`, the
 probability that the chain started at `x` enters `A` strictly before `B` is the average of the
@@ -110,8 +110,10 @@ theorem markovChainLaw_dirac_hittingAfter_lt_of_notMem (hA : MeasurableSet A)
         {ω | hittingAfter (fun n ω => ω n) A 0 ω < hittingAfter (fun n ω => ω n) B 0 ω} ∂κ x := by
   rw [← markovChainLaw_dirac_hittingAfter_lt_hittingAfter_one hA hB hxA]
   refine measure_congr (Filter.Eventually.set_eq ?_)
-  filter_upwards [markovChainLaw_dirac_ae_apply_zero κ x] with ω hω
-  rw [hittingAfter_succ_of_notMem (s := B) (by rwa [hω])]
+  filter_upwards [markovChainLaw_dirac_ae_apply_zero_mem_iff κ hB x] with ω hω
+  rw [hittingAfter_succ_of_notMem (s := B) ((not_congr hω).2 hxB)]
+
+variable [MeasurableSingletonClass α]
 
 /-- Started in `A` outside `B`, the chain enters `A` strictly before `B` with probability one: it
 enters `A` at time zero and `B` only later, if at all. -/

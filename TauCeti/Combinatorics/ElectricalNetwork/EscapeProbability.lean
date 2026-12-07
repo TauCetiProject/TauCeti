@@ -22,10 +22,11 @@ effective conductance `1 / R(a ↔ z)` is `c a` times the probability of escapin
 and Rayleigh's monotonicity law becomes a statement about the walk: raising conductances without
 changing `c a` does not decrease the escape probability from `a`.
 
-Behind this lies the identification of hitting probabilities with voltages. For the voltage `v`
-of a unit current from `a` to `z`, the function `x ↦ P_x(τ_a < τ_z)` is harmonic off `{a, z}`
-with values `1` at `a` and `0` at `z`, so by uniqueness of the harmonic extension it is
-`v x / R(a ↔ z)`. In particular the walk reaches `{a, z}` almost surely. First-step analysis at
+Behind this lies the identification of hitting probabilities with voltages. On a preconnected
+network with `a ≠ z`, for the voltage `v` of a unit current from `a` to `z`, the function
+`x ↦ P_x(τ_z < τ_a)` is harmonic off `{a, z}` with values `0` at `a` and `1` at `z`, so by
+uniqueness of the harmonic extension it is `1 - v x / R(a ↔ z)`
+(`TauCeti.ElectricalNetwork.hitBefore_singleton_eq_one_sub_voltage_div`). First-step analysis at
 `a` then expresses the escape probability through the current `∑ y, c a y * (v a - v y) = 1`
 leaving `a`.
 
@@ -35,9 +36,6 @@ leaving `a`.
 
 ## Main results
 
-* `TauCeti.ElectricalNetwork.hitBefore_singleton_eq_voltage_div` and
-  `TauCeti.ElectricalNetwork.hitBefore_singleton_eq_one_sub_voltage_div`: on a preconnected
-  network, `P_x(τ_a < τ_z) = v x / R(a ↔ z)` and `P_x(τ_z < τ_a) = 1 - v x / R(a ↔ z)`.
 * `TauCeti.ElectricalNetwork.escapeProb_eq_sum`: first-step analysis of the escape probability.
 * `TauCeti.ElectricalNetwork.escapeProb_eq`: on a preconnected network with `a ≠ z`,
   `P_a(τ_z < τ_a⁺) = (c a * R(a ↔ z))⁻¹`.
@@ -124,38 +122,6 @@ section Voltage
 
 variable [DecidableEq V]
 
-/-- **Hitting probabilities are normalized voltages.** On a preconnected network, the probability
-that the walk started at `x` reaches `a` before `z` is `v x / R(a ↔ z)`, where `v` is the voltage
-of a unit current from `a` to `z`. For `a = z` both sides vanish. -/
-theorem hitBefore_singleton_eq_voltage_div (hN : N.graph.Preconnected) (x : V) :
-    N.hitBefore {a} {z} x = N.voltage a z x / N.effResistance a z := by
-  rcases eq_or_ne a z with rfl | ha
-  · simp [hitBefore_def]
-  have hW (y : V) (hy : y ∉ ({a, z} : Set V)) : N.HarmonicAt (N.hitBefore {a} {z}) y := by
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hy
-    exact harmonicAt_hitBefore (Set.mem_singleton_iff.not.2 hy.1)
-      (Set.mem_singleton_iff.not.2 hy.2)
-  rw [N.apply_eq_add_div_effResistance_mul_voltage hN hW x,
-    hitBefore_eq_one_of_mem_of_notMem (Set.mem_singleton a) (Set.mem_singleton_iff.not.2 ha),
-    hitBefore_eq_zero_of_mem (Set.mem_singleton z)]
-  ring
-
-/-- On a preconnected network with `a ≠ z`, the probability that the walk started at `x` reaches
-`z` before `a` is `1 - v x / R(a ↔ z)`, where `v` is the voltage of a unit current from `a` to
-`z`. -/
-theorem hitBefore_singleton_eq_one_sub_voltage_div (hN : N.graph.Preconnected) (ha : a ≠ z)
-    (x : V) :
-    N.hitBefore {z} {a} x = 1 - N.voltage a z x / N.effResistance a z := by
-  have hW (y : V) (hy : y ∉ ({a, z} : Set V)) : N.HarmonicAt (N.hitBefore {z} {a}) y := by
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hy
-    exact harmonicAt_hitBefore (Set.mem_singleton_iff.not.2 hy.2)
-      (Set.mem_singleton_iff.not.2 hy.1)
-  rw [N.apply_eq_add_div_effResistance_mul_voltage hN hW x,
-    hitBefore_eq_one_of_mem_of_notMem (Set.mem_singleton z)
-      (Set.mem_singleton_iff.not.2 ha.symm),
-    hitBefore_eq_zero_of_mem (Set.mem_singleton a)]
-  ring
-
 /-- **The escape probability formula.** On a preconnected network with `a ≠ z`, the walk started
 at `a` reaches `z` before it returns to `a` with probability `1 / (c a * R(a ↔ z))`. -/
 theorem escapeProb_eq (hN : N.graph.Preconnected) (ha : a ≠ z) :
@@ -177,14 +143,6 @@ theorem escapeProb_eq (hN : N.graph.Preconnected) (ha : a ≠ z) :
     _ = (N.weight a * N.effResistance a z)⁻¹ := by rw [hcur, mul_one]
 
 end Voltage
-
-/-- On a preconnected network with `a ≠ z`, the walk from any vertex reaches `{a, z}` almost
-surely: the probabilities of reaching `a` first and of reaching `z` first add up to `1`. -/
-theorem hitBefore_singleton_add_hitBefore_singleton (hN : N.graph.Preconnected) (ha : a ≠ z)
-    (x : V) : N.hitBefore {a} {z} x + N.hitBefore {z} {a} x = 1 := by
-  classical
-  rw [hitBefore_singleton_eq_voltage_div hN, hitBefore_singleton_eq_one_sub_voltage_div hN ha,
-    add_sub_cancel]
 
 /-- **Escape probabilities and Rayleigh's monotonicity law.** If `N` is preconnected, every
 conductance of `N'` is at least that of `N`, and `a` has the same weight in both networks, then
