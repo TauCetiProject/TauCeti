@@ -18,6 +18,7 @@ import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Fintype.Fin
+import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -161,8 +162,8 @@ end Makespan
 
 /-- The makespan of every assignment is at least the total processing time divided by the
 number of machines. -/
-theorem sum_div_card_le_makespan [Fintype ι] [Fintype κ] [Nonempty κ] [DecidableEq κ] [Field R]
-    [LinearOrder R] [IsStrictOrderedRing R] (p : ι → R) (σ : ι → κ) :
+theorem sum_div_card_le_makespan [Fintype ι] [Fintype κ] [Nonempty κ] [DecidableEq κ]
+    [Semifield R] [LinearOrder R] [IsStrictOrderedRing R] (p : ι → R) (σ : ι → κ) :
     (∑ j, p j) / Fintype.card κ ≤ makespan p σ := by
   rw [div_le_iff₀' (by exact_mod_cast Fintype.card_pos), ← nsmul_eq_mul]
   exact sum_le_card_nsmul_makespan p σ
@@ -245,7 +246,7 @@ theorem IsListSchedule.comp_castLE [LE R] {n n' : ℕ} {p : Fin n → R} {σ : F
     IsListSchedule (p ∘ Fin.castLE h) (σ ∘ Fin.castLE h) := by
   refine hσ.comp (Fin.castLEOrderEmb h) fun a b hba ha ↦ ?_
   obtain ⟨a', rfl⟩ := ha
-  exact ⟨⟨b, (Fin.le_iff_val_le_val.1 hba).trans_lt a'.isLt⟩, Fin.ext rfl⟩
+  exact ⟨⟨b, (Fin.le_iff_val_le_val.1 hba).trans_lt a'.isLt⟩, Fin.ext (by simp)⟩
 
 /-- If `j` is the last job on its machine, the load of that machine is the load from the jobs
 before `j` plus the processing time of `j`. -/
@@ -280,15 +281,13 @@ variable [LinearOrder ι] [Fintype ι] [Fintype κ] [Nonempty κ] [DecidableEq �
 
 /-- For nonnegative processing times, the makespan of a list schedule on `m` machines is at
 most the total processing time divided by `m` plus `1 - 1 / m` times the processing time of
-some job `j₀`, which may be taken to be the last job on a machine of largest load. -/
+some job `j₀`. -/
 theorem IsListSchedule.exists_makespan_le [Nonempty ι] (hσ : IsListSchedule p σ)
     (hp : ∀ j, 0 ≤ p j) :
     ∃ j₀, makespan p σ ≤
       (∑ j, p j) / Fintype.card κ + (1 - 1 / Fintype.card κ) * p j₀ := by
   have hm : (0 : R) < Fintype.card κ := by exact_mod_cast Fintype.card_pos
-  have hcoef : 0 ≤ 1 - 1 / (Fintype.card κ : R) := by
-    rw [sub_nonneg, div_le_one hm]
-    exact_mod_cast Fintype.card_pos
+  have hcoef := Nat.one_sub_one_div_cast_nonneg (α := R) (Fintype.card κ)
   obtain ⟨i, hi⟩ := exists_load_eq_makespan p σ
   rcases (univ.filter fun k ↦ σ k = i).eq_empty_or_nonempty with h | h
   · -- the machine of largest load is idle, so the makespan is `0`
@@ -319,21 +318,15 @@ theorem IsListSchedule.exists_makespan_le [Nonempty ι] (hσ : IsListSchedule p 
 makespan at most `2 - 1 / m` times the makespan of every assignment `τ`. -/
 theorem IsListSchedule.makespan_le (hσ : IsListSchedule p σ) (hp : ∀ j, 0 ≤ p j)
     (τ : ι → κ) : makespan p σ ≤ (2 - 1 / Fintype.card κ) * makespan p τ := by
-  have hcoef : 0 ≤ 2 - 1 / (Fintype.card κ : R) := by
-    have : 1 / (Fintype.card κ : R) ≤ 1 :=
-      div_le_one_of_le₀ (by exact_mod_cast Fintype.card_pos) (Nat.cast_nonneg _)
-    linarith
+  have hcoef := Nat.one_sub_one_div_cast_nonneg (α := R) (Fintype.card κ)
   rcases isEmpty_or_nonempty ι with hι | hι
   · rw [makespan_of_isEmpty]
-    exact mul_nonneg hcoef (makespan_nonneg hp τ)
+    exact mul_nonneg (by linarith) (makespan_nonneg hp τ)
   obtain ⟨j₀, hj₀⟩ := hσ.exists_makespan_le hp
-  have hcoef' : 0 ≤ 1 - 1 / (Fintype.card κ : R) := by
-    rw [sub_nonneg]
-    exact div_le_one_of_le₀ (by exact_mod_cast Fintype.card_pos) (Nat.cast_nonneg _)
   calc makespan p σ ≤ (∑ j, p j) / Fintype.card κ + (1 - 1 / Fintype.card κ) * p j₀ := hj₀
     _ ≤ makespan p τ + (1 - 1 / Fintype.card κ) * makespan p τ :=
       add_le_add (sum_div_card_le_makespan p τ)
-        (mul_le_mul_of_nonneg_left (le_makespan hp τ j₀) hcoef')
+        (mul_le_mul_of_nonneg_left (le_makespan hp τ j₀) hcoef)
     _ = (2 - 1 / Fintype.card κ) * makespan p τ := by ring
 
 end Graham
@@ -381,24 +374,13 @@ private theorem card_filter_lt_succ [DecidableEq κ] {N : ℕ} (σ : Fin (N + 1)
   · rw [← card_insert_of_notMem (a := ⟨t, ht⟩) (by simp)]
     congr 1
     ext k
-    simp only [mem_filter, mem_univ, true_and, mem_insert]
-    constructor
-    · rintro ⟨hk, rfl⟩
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hk with hk | hk
-      · exact Or.inr ⟨hk, rfl⟩
-      · exact Or.inl (Fin.ext hk)
-    · rintro (rfl | ⟨hk, rfl⟩)
-      · exact ⟨Nat.lt_succ_self _, h⟩
-      · exact ⟨hk.trans (Nat.lt_succ_self _), rfl⟩
+    simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
+    grind
   · rw [add_zero]
     congr 1
     ext k
     simp only [mem_filter, mem_univ, true_and]
-    refine ⟨fun ⟨hk, hki⟩ ↦ ⟨?_, hki⟩, fun ⟨hk, hki⟩ ↦ ⟨hk.trans (Nat.lt_succ_self _), hki⟩⟩
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hk with hk | hk
-    · exact hk
-    · obtain rfl : k = ⟨t, ht⟩ := Fin.ext hk
-      exact absurd hki h
+    grind
 
 private theorem sub_one_le_of_mul_sub_one_le {m a : ℕ}
     (h : m * (m - 1) ≤ a + (m - 1) * (a + 1)) : m - 1 ≤ a := by
@@ -498,15 +480,15 @@ private theorem IsListSchedule.card_filter_le_add_one_grahamTightTimes [Decidabl
 variable [Fintype κ] [Nonempty κ] [DecidableEq κ] [Field R] [LinearOrder R]
   [IsStrictOrderedRing R]
 
-/-- Graham's tightness family has an assignment of makespan `m` on `m` machines: the jobs
-`r * m, …, r * m + m - 1` go to the `r`-th machine for `r < m - 1`, and the last job goes to the
-remaining machine. -/
+/-- Graham's tightness family has an assignment of makespan `m` on `m` machines. -/
 theorem exists_makespan_grahamTightTimes_eq :
     ∃ τ : Fin (Fintype.card κ * (Fintype.card κ - 1) + 1) → κ,
       makespan (grahamTightTimes (R := R) (Fintype.card κ)) τ = Fintype.card κ := by
   set m := Fintype.card κ
   have hm : 0 < m := Fintype.card_pos
   let e := Fintype.equivFin κ
+  -- the jobs `r * m, …, r * m + m - 1` go to the `r`-th machine for `r < m - 1`, and the last
+  -- job goes to the remaining machine
   refine ⟨fun j ↦ e.symm ⟨(j : ℕ) / m, div_lt_of_lt_mul_sub_one_add_one hm j.isLt⟩,
     le_antisymm (makespan_le_iff.2 fun i ↦ ?_) ?_⟩
   · rw [load_def]
@@ -529,7 +511,7 @@ private theorem IsListSchedule.two_mul_sub_one_le_makespan_grahamTightTimes {m :
     conv_lhs => rw [← sum_card_filter_val_lt_last σ, ← add_sum_erase univ _ (mem_univ i₀)]
     refine Nat.add_le_add_left ((sum_le_card_nsmul _ _ (a + 1) fun i _ ↦
       hσ.card_filter_le_add_one_grahamTightTimes (R := R) le_rfl i i₀).trans ?_) a
-    rw [card_erase_of_mem (mem_univ i₀), card_univ, hm, nsmul_eq_mul, Nat.cast_id]
+    simp [hm]
   have ha : m - 1 ≤ a := sub_one_le_of_mul_sub_one_le hupper
   have hload : load (grahamTightTimes (R := R) m) σ i₀ = a + m := by
     rw [load_eq_sum_add fun k _ ↦ Fin.le_last k, sum_grahamTightTimes, grahamTightTimes_last,
