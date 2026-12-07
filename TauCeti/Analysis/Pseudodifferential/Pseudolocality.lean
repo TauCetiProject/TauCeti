@@ -41,9 +41,6 @@ supports, the operator `v ↦ ψ Op(a) (χ v)` sees only the part of the kernel 
 the diagonal, so it maps every `H^s` into every `H^t`. The bound is uniform over symbols with
 bounded seminorms:
 
-* `TauCeti.Symbol.coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder`: every term of the
-  composition expansion of `(ψ a) # χ` vanishes, so `(ψ a) # χ` is the remainder `R_N(ψ a, χ)` of
-  its expansion after `N` terms, for every `N`;
 * `TauCeti.Symbol.exists_norm_toDistr_quantizeSobolev_smulLeft_smulLeftCLM_le`: **uniform
   pseudolocality**. For a family of symbols `a i` with every seminorm bounded uniformly in `i`,
   the operators `ψ Op(a i) χ : H^s → H^t` have norms bounded uniformly in `i`, for all real `s`
@@ -63,7 +60,8 @@ since `χ v ∈ H^s`, and the second one in every `H^r`. For pseudolocality, mul
 is the quantization of the symbol `ψ(x)`, so `ψ Op(a) = Op(ψ # a)` by the composition theorem,
 and `ψ # a = ψ a` vanishes at positions outside the support of `ψ`.
 
-For separated cutoffs, `ψ Op(a) χ = Op((ψ a) # χ)`, and `(ψ a) # χ = R_N(ψ a, χ)` is a symbol of
+For separated cutoffs, `ψ Op(a) χ = Op((ψ a) # χ)`, and `(ψ a) # χ = R_N(ψ a, χ)`
+(`TauCeti.Symbol.coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder`) is a symbol of
 order `m - N` whose seminorms are bounded by those of `a`
 (`TauCeti.Symbol.exists_seminorm_sharpRemainder_le`). The operator norm of its quantization
 `H^s → H^{s - m + N}` is bounded by finitely many of its seminorms
@@ -193,30 +191,6 @@ theorem exists_contDiff_smulLeftCLM_quantizeSobolev_of_forall_memSobolev {a : Sy
 section Separated
 
 variable {ψ χ : 𝓢(CoordinateSpace n, ℂ)}
-
-/-- **The composition `(ψ a) # χ` is its own remainder.** If the Schwartz functions `ψ` and `χ`
-have disjoint supports, every term of the composition expansion of `(ψ a) # χ`, for `ψ a` the
-symbol `ψ(x) a(x, ξ)` and `χ` the symbol of multiplication by `χ`, vanishes: at each position
-either `ψ a` or `χ` vanishes nearby. So `(ψ a) # χ` is the remainder `R_N(ψ a, χ)` of the
-expansion after `N` terms, for every `N`. -/
-theorem coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder (a : Symbol n V W m)
-    (hχ : (ofSpatial (fun x ↦ χ x • ContinuousLinearMap.id ℂ V)
-      ((χ.smooth ⊤).smul contDiff_const)).HasCompactSpatialSupport)
-    (hψχ : Disjoint (tsupport ψ) (tsupport χ)) (N : ℕ) :
-    ((smulLeft (ψ.smooth ⊤) a).sharp _ hχ).coefficient =
-      ((smulLeft (ψ.smooth ⊤) a).sharpRemainder _ hχ N).coefficient := by
-  rw [coefficient_sharpRemainder, Finset.sum_eq_zero fun k _ ↦ ?_, sub_zero]
-  funext ⟨x, ξ⟩
-  by_cases hx : x ∈ tsupport χ
-  · -- Near `x` the function `ψ` vanishes, and with it `ψ a`.
-    have hψx := notMem_tsupport_iff_eventuallyEq.1 (hψχ.notMem_of_mem_right hx)
-    exact coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_left
-      (((continuous_fst.tendsto (x, ξ)).eventually hψx).mono fun p hp ↦ by simp [hp]) _ k
-  · -- Near `x` the function `χ` vanishes, and with it the symbol of multiplication by `χ`.
-    have hχx := notMem_tsupport_iff_eventuallyEq.1 hx
-    exact coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_right
-      (((continuous_fst.tendsto (x, ξ)).eventually hχx).mono fun p hp ↦ by
-        simp [coefficient_ofSpatial, hp]) _ k
 
 /-- **Uniform pseudolocality.** Let `ψ` and `χ` be compactly supported Schwartz functions with
 disjoint supports, and let `a i` be a family of symbols of order `m` with every seminorm bounded
