@@ -64,23 +64,31 @@ private noncomputable abbrev residueMap :
 
 variable {A}
 
+omit [Module.Finite ℝ A] in
+/-- The map to the residue fields factors through Mathlib's isomorphism
+`IsArtinianRing.quotNilradicalEquivPi` between `A ⧸ nilradical A` and the product of the residue
+fields. -/
+private theorem residueMap_eq_quotNilradicalEquivPi [IsArtinianRing A] (x : A) :
+    residueMap A x = IsArtinianRing.quotNilradicalEquivPi A (Ideal.Quotient.mk _ x) := by
+  ext 𝔪
+  rw [IsArtinianRing.quotNilradicalEquivPi_apply, AlgHom.pi_apply, Ideal.Quotient.mkₐ_eq_mk]
+  simp only [Ideal.quotientEquivAlgOfEq_mk]
+  exact (Ideal.quotientInfRingEquivPiQuotient_mk_apply _ x 𝔪).symm
+
 private theorem residueMap_surjective : Function.Surjective (residueMap A) := by
   have : IsArtinianRing A := IsArtinianRing.of_finite ℝ A
   intro y
-  obtain ⟨x, rfl⟩ := Ideal.quotientInfToPiQuotient_surj
-    (I := fun 𝔪 : MaximalSpectrum A ↦ 𝔪.asIdeal)
-    (fun _ _ h ↦ MaximalSpectrum.isCoprime_of_ne h) y
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-  exact ⟨x, rfl⟩
+  obtain ⟨x, rfl⟩ := ((IsArtinianRing.quotNilradicalEquivPi A).surjective.comp
+    Ideal.Quotient.mk_surjective) y
+  exact ⟨x, residueMap_eq_quotNilradicalEquivPi x⟩
 
 /-- An element of `A` vanishing in every residue field is nilpotent. -/
 private theorem isNilpotent_of_residueMap_eq_zero {x : A} (hx : residueMap A x = 0) :
     IsNilpotent x := by
   have : IsArtinianRing A := IsArtinianRing.of_finite ℝ A
-  rw [← mem_nilradical, IsArtinianRing.nilradical_eq_iInf, Ideal.mem_iInf]
-  intro 𝔪
-  rw [← Ideal.Quotient.eq_zero_iff_mem]
-  exact congr_fun hx 𝔪
+  rw [← mem_nilradical, ← Ideal.Quotient.eq_zero_iff_mem]
+  refine (IsArtinianRing.quotNilradicalEquivPi A).injective ?_
+  rw [← residueMap_eq_quotNilradicalEquivPi, hx, map_zero]
 
 /-- The trace of an element of `A` vanishing in every residue field is zero. -/
 private theorem trace_eq_zero_of_residueMap_eq_zero {x : A} (hx : residueMap A x = 0) :
