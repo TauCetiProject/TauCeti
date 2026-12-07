@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Projectivization.Cardinality
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-public import TauCeti.Algebra.Module.Submodule.QuotientIoo
+public import TauCeti.Algebra.Module.Submodule.Quotient.Ioo
 public import TauCeti.Algebra.Module.Submodule.RestrictScalars
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass
 public import TauCeti.LinearAlgebra.Dimension.ProperSubspace
