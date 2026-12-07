@@ -24,7 +24,8 @@ small category of short complexes (`CategoryTheory.ShortComplex.essentiallySmall
 defined.
 
 The key relation is that a conflation `X ⟶ Y ⟶ Z` is, in the exact category of conflations, an
-extension of the conflation `0 ⟶ Z ⟶ Z` by the conflation `X ⟶ X ⟶ 0`. Its class is therefore
+extension of the conflation `0 ⟶ Z ⟶ Z` by the conflation `X ⟶ X ⟶ 0`
+(`TauCeti.ExactStructure.ConflationCategory.conflation_idZero_zeroId`). Its class is therefore
 determined by `X` and `Z`, so it equals the class of the split sequence on `X` and `Z`.
 
 ## Main definitions
@@ -52,43 +53,21 @@ public section
 namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits ExactStructure ExactStructure.ConflationCategory
-  ZeroObject
 
 universe w v u
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
-  (E : ExactStructure C)
+  [EssentiallySmall.{w} C] (E : ExactStructure C)
 
 namespace ExactK0
-
-/-- The conflation `X ⟶ X ⟶ 0`, as an object of the category of conflations. -/
-private noncomputable abbrev idZero (X : C) : E.ConflationCategory :=
-  ⟨.mk (𝟙 X) (0 : X ⟶ 0) (by simp), E.conflation_id_zero X⟩
-
-/-- The conflation `0 ⟶ Z ⟶ Z`, as an object of the category of conflations. -/
-private noncomputable abbrev zeroId (Z : C) : E.ConflationCategory :=
-  ⟨.mk (0 : 0 ⟶ Z) (𝟙 Z) (by simp), E.conflation_zero_id Z⟩
-
-variable [EssentiallySmall.{w} C]
-
-/-- A conflation `X ⟶ Y ⟶ Z` is an extension of `0 ⟶ Z ⟶ Z` by `X ⟶ X ⟶ 0` in the exact category
-of conflations, so its class is the sum of their classes. -/
-private lemma of_eq_add_of_idZero_zeroId (S : E.ConflationCategory) :
-    (of S : ExactK0 E.conflationCategory) = of (idZero E S.obj.X₁) + of (zeroId E S.obj.X₃) :=
-  of_eq_add_of_conflation (i := ConflationClass.ConflationCategory.homMk (𝟙 _) S.obj.f 0)
-    (p := ConflationClass.ConflationCategory.homMk 0 S.obj.g (𝟙 _)) (by ext; simp)
-    ((conflationCategory_conflation_iff _).2
-      ⟨E.conflation_mk_of_eq (E.conflation_id_zero _) (by simp) (by simp),
-        E.conflation_mk_of_eq S.property (by simp) (by simp),
-        E.conflation_mk_of_eq (E.conflation_zero_id _) (by simp) (by simp)⟩)
 
 /-- **Conflations have split classes.** In the exact Grothendieck group of conflations, a
 conflation `X ⟶ Y ⟶ Z` has the same class as the split sequence `X ⟶ X ⊞ Z ⟶ Z`. -/
 theorem of_eq_of_biprodShortComplexFunctor_obj (S : E.ConflationCategory) :
     (of S : ExactK0 E.conflationCategory) =
       of ((biprodShortComplexFunctor E).obj (S.obj.X₁, S.obj.X₃)) := by
-  rw [of_eq_add_of_idZero_zeroId E S,
-    of_eq_add_of_idZero_zeroId E ((biprodShortComplexFunctor E).obj _),
+  rw [of_eq_add_of_conflation _ (conflation_idZero_zeroId E S),
+    of_eq_add_of_conflation _ (conflation_idZero_zeroId E ((biprodShortComplexFunctor E).obj _)),
     biprodShortComplexFunctor_obj_obj]
 
 /-- **The Grothendieck group of conflations** (Weibel, *The K-book*, II.9.3.1). The subobject and

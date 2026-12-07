@@ -20,7 +20,10 @@ complexes `D : ShortComplex (ShortComplex C)` is a commutative `3 × 3` diagram 
 
 No limits or colimits are assumed in `C`: the kernels, cokernels, pushouts and pullbacks that the
 axioms require are those supplied by `E` in each component, assembled into short complexes by
-Mathlib's componentwise (co)limits in `ShortComplex C`, which the three projections preserve.
+Mathlib's componentwise (co)limits in `ShortComplex C`, which the three projections preserve. The
+construction follows the degreewise exact structure `TauCeti.ExactStructure.homologicalComplex` of
+`TauCeti/CategoryTheory/Exact/HomologicalComplex.lean`, with the three projections in place of the
+evaluations.
 
 By the `3 × 3` lemma the conflations of `E` form an extension-closed full subcategory of
 `ShortComplex C` for this structure, which is the exact category of conflations

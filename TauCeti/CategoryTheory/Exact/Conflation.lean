@@ -607,14 +607,17 @@ theorem lift_map_hom {X Y : B} (f : X ⟶ Y) :
   (rfl)
 
 /-- The subobject functor recovers the first functor of the short complex. -/
+@[simp]
 theorem lift_comp_π₁ : lift S hS ⋙ π₁ E = S.X₁ :=
   (rfl)
 
 /-- The total object functor recovers the middle functor of the short complex. -/
+@[simp]
 theorem lift_comp_π₂ : lift S hS ⋙ π₂ E = S.X₂ :=
   (rfl)
 
 /-- The quotient functor recovers the last functor of the short complex. -/
+@[simp]
 theorem lift_comp_π₃ : lift S hS ⋙ π₃ E = S.X₃ :=
   (rfl)
 

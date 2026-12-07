@@ -40,6 +40,9 @@ zero, the category of conflations is not balanced, so it is not abelian.
 
 * `TauCeti.ExactStructure.conflationCategory`: the exact structure on the category of
   conflations.
+* `TauCeti.ExactStructure.ConflationCategory.idZero` and
+  `TauCeti.ExactStructure.ConflationCategory.zeroId`: the split conflations `X ⟶ X ⟶ 0` and
+  `0 ⟶ Z ⟶ Z`.
 * `TauCeti.ExactStructure.ConflationCategory.biprodShortComplexFunctor`: the split-sequence
   functor `C × C ⥤ E.ConflationCategory`.
 
@@ -53,6 +56,9 @@ zero, the category of conflations is not balanced, so it is not abelian.
   deflations of conflations are detected componentwise.
 * `TauCeti.ExactStructure.isConflationExact_π₁_conflationCategory` and its two siblings: the
   subobject, total object and quotient functors are exact.
+* `TauCeti.ExactStructure.ConflationCategory.conflation_idZero_zeroId`: a conflation
+  `X ⟶ Y ⟶ Z` is an extension of `0 ⟶ Z ⟶ Z` by `X ⟶ X ⟶ 0` in the exact category of
+  conflations.
 * `TauCeti.ExactStructure.isConflationExact_ι_conflationCategory` and
   `TauCeti.ExactStructure.reflectsConflations_ι_conflationCategory`: the inclusion into short
   complexes preserves and reflects conflations.
@@ -74,7 +80,8 @@ zero, the category of conflations is not balanced, so it is not abelian.
 `biprodShortComplexFunctor` is `@[expose]`d, like `TauCeti.ConflationClass.ConflationCategory.lift`,
 so that the conflation it assigns to an object is definitionally the expected short complex.
 Without that, the components of its values on morphisms could not be stated with the expected
-types.
+types. For the same reason the split conflations `idZero` and `zeroId` are abbreviations, like
+`TauCeti.biprodShortComplex`.
 
 ## References
 
@@ -236,6 +243,32 @@ theorem isConflationExact_lift (S : ShortComplex (B ⥤ C))
 
 variable (E)
 
+section Split
+
+open ZeroObject
+
+/-- The conflation `X ⟶ X ⟶ 0`, as an object of the category of conflations. -/
+noncomputable abbrev idZero (X : C) : E.ConflationCategory :=
+  ⟨.mk (𝟙 X) (0 : X ⟶ 0) (by simp), E.conflation_id_zero X⟩
+
+/-- The conflation `0 ⟶ Z ⟶ Z`, as an object of the category of conflations. -/
+noncomputable abbrev zeroId (Z : C) : E.ConflationCategory :=
+  ⟨.mk (0 : 0 ⟶ Z) (𝟙 Z) (by simp), E.conflation_zero_id Z⟩
+
+/-- **A conflation is an extension of its outer terms.** In the exact category of conflations, a
+conflation `X ⟶ Y ⟶ Z` is an extension of the conflation `0 ⟶ Z ⟶ Z` by the conflation
+`X ⟶ X ⟶ 0`. -/
+theorem conflation_idZero_zeroId (S : E.ConflationCategory) :
+    E.conflationCategory.Conflation
+      (ShortComplex.mk (homMk (𝟙 _) S.obj.f 0 : idZero E S.obj.X₁ ⟶ S)
+        (homMk 0 S.obj.g (𝟙 _) : S ⟶ zeroId E S.obj.X₃) (by ext; simp)) :=
+  (conflationCategory_conflation_iff _).2
+    ⟨E.conflation_mk_of_eq (E.conflation_id_zero _) (by simp) (by simp),
+      E.conflation_mk_of_eq S.property (by simp) (by simp),
+      E.conflation_mk_of_eq (E.conflation_zero_id _) (by simp) (by simp)⟩
+
+end Split
+
 /-- The split-sequence functor `(X, Z) ↦ (X ⟶ X ⊞ Z ⟶ Z)` from pairs of objects to conflations,
 the lift of the split short complex `fst ⟶ fst ⊞ snd ⟶ snd` of functors `C × C ⥤ C` whose middle
 term is the pointwise biproduct. -/
@@ -326,9 +359,7 @@ monomorphism and an epimorphism, but not an isomorphism. -/
 theorem not_balanced_conflationCategory {X : C} (hX : ¬ IsZero X) :
     ¬ Balanced E.ConflationCategory := by
   intro _
-  let φ : (⟨.mk (0 : 0 ⟶ X) (𝟙 X) (by simp), E.conflation_zero_id X⟩ : E.ConflationCategory) ⟶
-      ⟨.mk (𝟙 X) (0 : X ⟶ 0) (by simp), E.conflation_id_zero X⟩ :=
-    homMk 0 (𝟙 X) 0
+  let φ : ConflationCategory.zeroId E X ⟶ ConflationCategory.idZero E X := homMk 0 (𝟙 X) 0
   -- A morphism `ψ` with `ψ ≫ φ = 0` vanishes in the middle, hence on the quotient, whose map from
   -- the middle is an epimorphism; dually for `φ ≫ χ = 0`.
   have : Mono φ := Preadditive.mono_of_cancel_zero _ fun {U} ψ hψ => by
