@@ -300,26 +300,26 @@ theorem meanENormSnd_indicator {s : Set ℝ} (hs : MeasurableSet s) (u : ℝ →
 
 /-- For a finite exponent `p₀`, the first weighted norm of the part of `u` outside
 `[1 / (n + 1), n + 1]` tends to zero as `n → ∞`. -/
-private theorem tendsto_meanENormFst_indicator_compl_Icc (hp₀ : p₀ ≠ ⊤)
+private theorem tendsto_meanENormFst_indicator_compl_Icc (hp₀0 : p₀ ≠ 0) (hp₀ : p₀ ≠ ⊤)
     (h₀ : C.meanENormFst θ p₀ u < ⊤) :
     Tendsto (fun n : ℕ ↦ C.meanENormFst θ p₀
       ((Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1))ᶜ.indicator u)) atTop (𝓝 0) := by
   simp only [meanENormFst_indicator measurableSet_Icc.compl]
   exact tendsto_eLpNorm_restrict_of_ae_eventually_notMem hp₀
-    (memLp_iff.2 (by rwa [meanENormFst_def] at h₀))
+    ((memLp_iff_eLpNorm_of_ne_zero hp₀0).2 (by rwa [meanENormFst_def] at h₀))
     (.of_forall fun _ ↦ measurableSet_Icc.compl.nullMeasurableSet)
     (ae_eventually_mem_Icc_inv_natCast_add_one_multHaar.mono fun _ ht ↦
       ht.mono fun _ h ↦ notMem_compl_iff.2 h)
 
 /-- For a finite exponent `p₁`, the second weighted norm of the part of `u` outside
 `[1 / (n + 1), n + 1]` tends to zero as `n → ∞`. -/
-private theorem tendsto_meanENormSnd_indicator_compl_Icc (hp₁ : p₁ ≠ ⊤)
+private theorem tendsto_meanENormSnd_indicator_compl_Icc (hp₁0 : p₁ ≠ 0) (hp₁ : p₁ ≠ ⊤)
     (h₁ : C.meanENormSnd θ p₁ u < ⊤) :
     Tendsto (fun n : ℕ ↦ C.meanENormSnd θ p₁
       ((Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1))ᶜ.indicator u)) atTop (𝓝 0) := by
   simp only [meanENormSnd_indicator measurableSet_Icc.compl]
   exact tendsto_eLpNorm_restrict_of_ae_eventually_notMem hp₁
-    (memLp_iff.2 (by rwa [meanENormSnd_def] at h₁))
+    ((memLp_iff_eLpNorm_of_ne_zero hp₁0).2 (by rwa [meanENormSnd_def] at h₁))
     (.of_forall fun _ ↦ measurableSet_Icc.compl.nullMeasurableSet)
     (ae_eventually_mem_Icc_inv_natCast_add_one_multHaar.mono fun _ ht ↦
       ht.mono fun _ h ↦ notMem_compl_iff.2 h)
@@ -697,7 +697,7 @@ theorem IsMeanRepresentation.tendsto_secondMean_sub_setIntegral_Icc (hθ : θ �
       C.meanENormSnd θ p₁ ((S n)ᶜ.indicator u) ^ θ) atTop (𝓝 0) := by
     rcases hp with hp | hp
     · have hA0 := ((ENNReal.continuous_rpow_const (y := 1 - θ)).tendsto 0).comp
-        (tendsto_meanENormFst_indicator_compl_Icc hp h₀)
+        (tendsto_meanENormFst_indicator_compl_Icc hp₀ hp h₀)
       rw [ENNReal.zero_rpow_of_pos hθ₀] at hA0
       have hBt : C.meanENormSnd θ p₁ u ^ θ ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hθ.1.le h₁.ne
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
@@ -705,7 +705,7 @@ theorem IsMeanRepresentation.tendsto_secondMean_sub_setIntegral_Icc (hθ : θ �
         fun n ↦ ?_
       exact mul_le_mul_right (ENNReal.rpow_le_rpow (hB n) hθ.1.le) _
     · have hB0 := ((ENNReal.continuous_rpow_const (y := θ)).tendsto 0).comp
-        (tendsto_meanENormSnd_indicator_compl_Icc hp h₁)
+        (tendsto_meanENormSnd_indicator_compl_Icc hp₁ hp h₁)
       rw [ENNReal.zero_rpow_of_pos hθ.1] at hB0
       have hAt : C.meanENormFst θ p₀ u ^ (1 - θ) ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hθ₀.le h₀.ne
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
@@ -734,10 +734,12 @@ theorem exists_secondMean_sub_fstToSum_interFst_lt [CompleteSpace X₀] [Complet
   obtain ⟨v, hv⟩ := exists_fstToSum_interFst_eq_integral
     (integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm hp₀ hpos
       (C.interFst.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable).restrict
-      ((memLp_iff.2 (by rwa [meanENormFst_def] at h₀)).restrict _))
+      (((memLp_iff_eLpNorm_of_ne_zero (one_pos.trans_le hp₀).ne').2
+        (by rwa [meanENormFst_def] at h₀)).restrict _))
     (integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm hp₁ hpos
       (C.interSnd.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable).restrict
-      ((memLp_iff.2 (by rwa [meanENormSnd_def] at h₁)).restrict _))
+      (((memLp_iff_eLpNorm_of_ne_zero (one_pos.trans_le hp₁).ne').2
+        (by rwa [meanENormSnd_def] at h₁)).restrict _))
   exact ⟨v, hv ▸ hn⟩
 
 end Density

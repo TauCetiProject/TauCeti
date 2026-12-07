@@ -170,7 +170,7 @@ noncomputable def H1ConjInvariantsEquivOfSmulEqSelf :
   map_add' x y := Additive.toMul.injective <| by
     ext q
     obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective q
-    simp only [toMul_ofMul, toMul_add, ContinuousMonoidHom.mul_apply,
+    simp only [toMul_ofMul, toMul_add, mul_apply,
       ContinuousMonoidHom.quotientLift_mk, AddSubgroup.coe_add, map_add]
 
 /-- The character of `N ⧸ Nᵖ[N, G]` attached to a conjugation-invariant class takes, at the class

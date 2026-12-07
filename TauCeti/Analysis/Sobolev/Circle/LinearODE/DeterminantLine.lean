@@ -227,7 +227,7 @@ private theorem toH0_comp_twistedLinearOperator :
     mulLoop_apply, toH0_apply, derivative_toH1, toContinuousMap_toH1, ← map_sub]
   congr 1
   refine AddCircle.continuousMap_ext_coe fun t ↦ ?_
-  simp only [ContinuousMap.sub_apply, twistedContinuousOneEquiv_apply,
+  simp only [sub_apply, twistedContinuousOneEquiv_apply,
     ContinuousMap.applyContinuousLinearMap_apply, twistedLinearOperator_apply,
     Submodule.coe_inclusion]
 
@@ -775,7 +775,7 @@ private theorem kerLoopOperatorEquiv_symm_I_smul (hS : ∀ t v, S t (I • v) = 
       I • ((kerLoopOperatorEquiv T S).symm x : CircleSobolev 1 E) := by
   refine toContinuousMap_injective T (show (1 : ℝ) / 2 < 1 by norm_num) ?_
   refine AddCircle.continuousMap_ext_coe fun t ↦ ?_
-  rw [map_smul, ContinuousMap.smul_apply, toContinuousMap_kerLoopOperatorEquiv_symm_apply,
+  rw [map_smul, smul_apply, toContinuousMap_kerLoopOperatorEquiv_symm_apply,
     toContinuousMap_kerLoopOperatorEquiv_symm_apply, h,
     dysonSeriesLeft_apply_I_smul (AddCircle.continuous_comp_coe S) fun s ↦ hS s]
 
@@ -803,7 +803,7 @@ private theorem quotientRangeLoopOperatorEquiv_mk_I_smul (hS : ∀ t v, S t (I �
       (∫ s in 0..T, dysonSeries (-fun t : ℝ ↦ S t) s ((I • g) s)) =
         I • dysonSeriesLeft (fun t : ℝ ↦ S t) T
           (∫ s in 0..T, dysonSeries (-fun t : ℝ ↦ S t) s (g s)) := by
-    simp only [ContinuousMap.smul_apply,
+    simp only [smul_apply,
       dysonSeries_neg_apply_I_smul (AddCircle.continuous_comp_coe S) fun s ↦ hS s,
       intervalIntegral.integral_smul,
       dysonSeriesLeft_apply_I_smul (AddCircle.continuous_comp_coe S) fun s ↦ hS s]

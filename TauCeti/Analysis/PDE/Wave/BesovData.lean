@@ -418,9 +418,10 @@ private theorem exists_summable_norm_inner_waveCosPropagator_block_le
     (hσ : σ ≤ (Module.finrank ℝ E : ℝ) / 2) (ψ : 𝓢(E, ℂ)) (g : HomogeneousBesovSpace ℂ φ σ 2 1) :
     ∃ u : ℤ → ℝ, Summable u ∧ ∀ (j : ℤ) (t : ℝ),
       ‖⟪ψ.toLp 2, waveCosPropagator ℂ t (g.block j)⟫_ℂ‖ ≤ u j := by
-  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   obtain ⟨L, hL⟩ := HomogeneousBesovSpace.exists_sum_fourierMultiplierCLM_block_eq
     (G := ℂ) (s := σ) (q := 1) φ
   obtain ⟨K, hK⟩ := ψ.exists_norm_inner_le_of_sum_fourierMultiplierCLM_eq φ hσ L
@@ -455,19 +456,20 @@ theorem hasDerivAt_integral_inner_of_tendsto_sum_waveSinPropagator_block
     HasDerivAt (fun t ↦ ∫ x, ⟪ψ x, U t x⟫_ℂ)
       (∑' j, ∫ x, ⟪ψ x, waveCosPropagator ℂ t (g.block j) x⟫_ℂ) t := by
   have := (ENNReal.HolderConjugate.conjExponent (Fact.out : (1 : ℝ≥0∞) ≤ r)).symm
+  have hψ := ψ.memLp (ENNReal.conjExponent r) (ENNReal.HolderConjugate.ne_zero _ r) volume
   -- At every time the pairing of `U(τ)` is the sum of the pairings of the pieces.
   have hsum (τ : ℝ) : HasSum (fun j ↦ ⟪ψ.toLp 2, waveSinPropagator ℂ τ (g.block j)⟫_ℂ)
       (∫ x, ⟪ψ x, U τ x⟫_ℂ) := by
     have hlim := ENNReal.Tendsto.const_mul (hU τ)
-      (Or.inr (ψ.memLp (ENNReal.conjExponent r) volume).eLpNorm_ne_top)
+      (Or.inr hψ.eLpNorm_ne_top)
     rw [mul_zero] at hlim
     rw [HasSum, tendsto_iff_edist_tendsto_0]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
       fun s ↦ ?_
     rw [← inner_sum, ← ψ.integral_inner_eq_inner_toLp, edist_comm, eDist_eq_eNorm_sub,
-      ← integral_sub ((ψ.memLp (ENNReal.conjExponent r) volume).integrable_inner_of_holderConjugate
+      ← integral_sub (hψ.integrable_inner_of_holderConjugate
         (Lp.memLp (U τ)))
-      ((ψ.memLp 2 volume).integrable_inner_of_holderConjugate (Lp.memLp _))]
+      ((ψ.memLp 2 two_ne_zero volume).integrable_inner_of_holderConjugate (Lp.memLp _))]
     simp_rw [← inner_sub_right]
     exact enorm_integral_inner_le (u := ψ)
   obtain ⟨u, hu, hK⟩ := φ.exists_summable_norm_inner_waveCosPropagator_block_le hσ ψ g

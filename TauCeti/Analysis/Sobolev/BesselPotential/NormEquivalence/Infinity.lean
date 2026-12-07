@@ -169,9 +169,10 @@ private theorem memLp_besselDerivSymbol_toLp_eq :
 /-- The multiplier with the square-integrable symbol `symbolDifference` maps `L²` into `L^∞`. -/
 private theorem memLp_top_fourierMultiplierCLM_symbolDifference (f : Lp ℂ 2 (volume : Measure ℝ)) :
     MemLp (Lp.fourierMultiplierCLM ℂ (memLp_top_symbolDifference.toLp _) f) ∞ volume :=
-  (Lp.eLpNorm_fourierMultiplierCLM_top_le_of_memLp_two
-    memLp_top_symbolDifference.coeFn_toLp memLp_two_symbolDifference _).trans_lt
-      (ENNReal.mul_lt_top memLp_two_symbolDifference (Lp.eLpNorm_lt_top _))
+  (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 <|
+    (Lp.eLpNorm_fourierMultiplierCLM_top_le_of_memLp_two
+      memLp_top_symbolDifference.coeFn_toLp memLp_two_symbolDifference _).trans_lt
+        (ENNReal.mul_lt_top memLp_two_symbolDifference.eLpNorm_lt_top (Lp.eLpNorm_lt_top _))
 
 /-- On `L²`, the multiplier with symbol `ξ (1 + ξ²)^{-1/2}` is `i H` plus the multiplier with the
 square-integrable symbol `symbolDifference`. -/

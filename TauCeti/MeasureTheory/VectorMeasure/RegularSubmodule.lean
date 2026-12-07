@@ -254,7 +254,7 @@ theorem toDual_dirac_apply (x : X) (f : C(X, 𝕜)) : toDual X 𝕜 (dirac x) f 
 theorem norm_toDual_dirac (x : X) : ‖toDual X 𝕜 (dirac x)‖ = 1 := by
   refine le_antisymm ((norm_toDual_le _).trans_eq (norm_dirac x)) ?_
   have : Nonempty X := ⟨x⟩
-  simpa only [toDual_dirac_apply, ContinuousMap.one_apply, norm_one, mul_one] using
+  simpa only [toDual_dirac_apply, one_apply, norm_one, mul_one] using
     (toDual X 𝕜 (dirac x)).le_opNorm 1
 
 /-- On a compact Hausdorff space, a scalar measure of regular variation is determined by its

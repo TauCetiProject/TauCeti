@@ -53,6 +53,7 @@ def zeroOnePartLinearMap (x : M) :
   map_add' := j.zeroOnePart_add
   map_smul' := fun c η ↦ j.zeroOnePart_complex_smul c η
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 @[simp]
 theorem zeroOnePartLinearMap_apply (x : M) (η : TangentSpace I x →L[ℝ] V x) :
     j.zeroOnePartLinearMap x η = j.zeroOnePart η := by
@@ -62,6 +63,7 @@ theorem zeroOnePartLinearMap_apply (x : M) (η : TangentSpace I x →L[ℝ] V x)
 def zeroOneFormSubmodule (x : M) : Submodule ℂ (TangentSpace I x →L[ℝ] V x) :=
   LinearMap.range (j.zeroOnePartLinearMap x)
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 @[simp]
 theorem mem_zeroOneFormSubmodule_iff (x : M) (η : TangentSpace I x →L[ℝ] V x) :
     η ∈ j.zeroOneFormSubmodule x ↔ j.IsZeroOneForm η := by
@@ -172,11 +174,13 @@ def zeroOnePartToRange (x : M) :
     (TangentSpace I x →L[ℝ] V x) →ₗ[ℂ] j.zeroOneFormSubmodule (V := V) x :=
   (j.zeroOnePartLinearMap x).rangeRestrict
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 @[simp]
 theorem coe_zeroOnePartToRange (x : M) (η : TangentSpace I x →L[ℝ] V x) :
     (j.zeroOnePartToRange x η : TangentSpace I x →L[ℝ] V x) = j.zeroOnePart η := by
   exact LinearMap.congr_fun (LinearMap.subtype_comp_rangeRestrict (j.zeroOnePartLinearMap x)) η
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The range projection fixes every `(0,1)`-form. -/
 @[simp]
 theorem zeroOnePartToRange_coe (x : M) (η : j.zeroOneFormSubmodule (V := V) x) :
@@ -198,7 +202,8 @@ def zeroOneFormProjection (P : Type*) :
       TotalSpace P (fun x ↦ j.zeroOneFormSubmodule (V := V) x) :=
   fun p ↦ ⟨p.proj, j.zeroOnePartToRange p.proj p.snd⟩
 
-omit [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [TopologicalSpace (TotalSpace F V)]
+omit [∀ x, ContinuousSMul ℝ (V x)]
+  [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V] in
 @[simp]
 theorem zeroOneFormInclusion_apply (P : Type*)
@@ -206,7 +211,8 @@ theorem zeroOneFormInclusion_apply (P : Type*)
     j.zeroOneFormInclusion (F := F) (V := V) P p = ⟨p.proj, p.snd⟩ := by
   simp only [zeroOneFormInclusion]
 
-omit [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [TopologicalSpace (TotalSpace F V)]
+omit [∀ x, ContinuousSMul ℝ (V x)]
+  [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V] in
 @[simp]
 theorem zeroOneFormProjection_apply (P : Type*)
@@ -214,7 +220,8 @@ theorem zeroOneFormProjection_apply (P : Type*)
     j.zeroOneFormProjection P p = ⟨p.proj, j.zeroOnePartToRange p.proj p.snd⟩ := by
   simp only [zeroOneFormProjection]
 
-omit [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [TopologicalSpace (TotalSpace F V)]
+omit [∀ x, ContinuousSMul ℝ (V x)]
+  [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V] in
 /-- Inclusion after projection recovers the original native total-space `(0,1)`-projection. -/
 theorem zeroOneFormInclusion_projection (P : Type*)
@@ -224,7 +231,8 @@ theorem zeroOneFormInclusion_projection (P : Type*)
         p.proj (j.zeroOnePart p.snd) := by
   simp only [zeroOneFormProjection_apply, zeroOneFormInclusion_apply, coe_zeroOnePartToRange]
 
-omit [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [TopologicalSpace (TotalSpace F V)]
+omit [∀ x, ContinuousSMul ℝ (V x)]
+  [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V] in
 /-- Projection after inclusion is the identity on the actual range bundle. -/
 theorem zeroOneFormProjection_inclusion (P : Type*)

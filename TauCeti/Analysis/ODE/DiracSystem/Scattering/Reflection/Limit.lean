@@ -64,8 +64,8 @@ theorem integrableOn_mul_cexp_div_diracScatteringA_sq (hq : MemLp q 2 (volume.re
       (diracScatteringA_ne_zero_of_im_nonneg (hqI s)
         (ht.trans hs.le) hz.le)
   have hqt := hq.restrict_of_subset (Ioi_subset_Ici_self.trans (Ici_subset_Ici.mpr ht))
-  have hdom := (memLp_exp_neg_mul_Ioi (show 0 < 2 * z.im by positivity) t 2).integrable_mul
-    hqt.norm
+  have hdom := (memLp_exp_neg_mul_Ioi (show 0 < 2 * z.im by positivity) t 2
+    two_ne_zero).integrable_mul hqt.norm
   refine hdom.mono' ?_ ?_
   · exact (hqt.aestronglyMeasurable.mul (hw.aestronglyMeasurable measurableSet_Ioi)).congr
       (Eventually.of_forall fun s ↦ by

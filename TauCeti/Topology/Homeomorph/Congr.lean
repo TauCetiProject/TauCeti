@@ -24,7 +24,8 @@ diffeomorphism-level `Diffeomorph.diffCongr` in
 `TauCeti.Geometry.Diffeomorphism.Congr`.
 
 The unit, products, inverses and conjugates of self-homeomorphisms are also expressed through
-composition of the underlying continuous maps, extending Mathlib's `Homeomorph.coe_trans` to the
+composition of the underlying continuous maps, extending Mathlib's
+`Homeomorph.toContinuousMap_trans` to the
 group structure.
 
 ## Main definitions

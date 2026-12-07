@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.NumberTheory.Padics.PadicIntegers
+import Mathlib.FieldTheory.Finite.Polynomial
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import TauCeti.RingTheory.Perfectoid.Integral.Basic
 

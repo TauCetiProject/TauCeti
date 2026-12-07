@@ -317,7 +317,7 @@ private def descC (hg : (spaYFrobenius P hI).toHom ≫ g = g) :
       refine NatTrans.ext (funext fun U ↦ ?_)
       have h := PresheafedSpace.congr_app hg' U
       rw [PresheafedSpace.comp_c_app] at h
-      simp only [TopCat.Presheaf.comp_app, TopCat.Presheaf.pushforward_map_app',
+      simp only [NatTrans.comp_app, TopCat.Presheaf.pushforward_map_app',
         pushforwardSpaYPresheafFrobenius_app, Category.assoc, Category.comp_id,
         CategoryTheory.Functor.map_id]
       -- the points of `𝒴` occur both as `TopCat.of (spaY p ϖ)` and as the carrier of the pre-adic

@@ -101,7 +101,7 @@ theorem mdifferentiableAt_ofSubsingleton_iff
         (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) x (α x)) x₀ := by
   let L := (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := F)
     (ι := Fin 1) 0).toContinuousLinearEquiv
-  rw [mdifferentiableAt_totalSpace, mdifferentiableAt_hom_bundle]
+  rw [mdifferentiableAt_totalSpace_iff, mdifferentiableAt_hom_bundle]
   simp only [FiberBundle.trivializationAt_continuousAlternatingMap_apply,
     ContinuousAlternatingMap.inCoordinates_ofSubsingleton]
   refine and_congr Iff.rfl ⟨fun h ↦ ?_, fun h ↦ L.mdifferentiableAt.comp x₀ h⟩

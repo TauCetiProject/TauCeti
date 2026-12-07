@@ -87,7 +87,7 @@ theorem sum_logisticNormalChart (r : ι) (z : EuclideanSpace ℝ {i // i ≠ r})
     ∑ i, logisticNormalChart r z i = 1 := by
   rw [Fintype.sum_eq_add_sum_subtype_ne _ r]
   simp only [logisticNormalChart_apply_self, logisticNormalChart_apply_coe, ← Finset.sum_div]
-  have hD : 0 < 1 + ∑ j, Real.exp (z j) := by positivity
+  have : 0 < 1 + ∑ j, Real.exp (z j) := by positivity
   field_simp
 
 /-- The logistic chart is continuous on the entire log-ratio space. -/

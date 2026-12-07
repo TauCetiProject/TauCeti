@@ -95,11 +95,11 @@ theorem linftySigma_top_smul_dirac_ne_top :
 example : ¬SigmaFinite ((∞ : ℝ≥0∞) • Measure.dirac a) := fun _ ↦
   linftySigma_top_smul_dirac_ne_top a 𝕜 linftySigma_eq_top
 
-/-- For `0 < p < ∞`, the Bochner space `Lᵖ(∞ • δₐ; E)` is zero: every measurable set of finite
+/-- For `p < ∞`, the Bochner space `Lᵖ(∞ • δₐ; E)` is zero: every measurable set of finite
 measure is null. -/
-theorem subsingleton_Lp_top_smul_dirac {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+theorem subsingleton_Lp_top_smul_dirac {p : ℝ≥0∞} (hp : p ≠ ∞) :
     Subsingleton (Lp E p ((∞ : ℝ≥0∞) • Measure.dirac a)) :=
-  (subsingleton_Lp_iff hp0 hp).2 <| .inr fun _ hs hfin ↦
+  (subsingleton_Lp_iff hp).2 <| .inr fun _ hs hfin ↦
     top_smul_dirac_eq_zero_of_lt_top a hs hfin.lt_top
 
 end InfinitePointMass
@@ -115,7 +115,7 @@ on `L¹(∞ • δₐ; X)`, which is the zero space. -/
 theorem bochnerDualMap_one_top_smul_dirac
     (g : Lp (StrongDual 𝕜 X) ∞ ((∞ : ℝ≥0∞) • Measure.dirac a)) :
     bochnerDualMap 𝕜 X ((∞ : ℝ≥0∞) • Measure.dirac a) 1 ∞ g = 0 := by
-  have := subsingleton_Lp_top_smul_dirac a X one_ne_zero ENNReal.one_ne_top
+  have := subsingleton_Lp_top_smul_dirac a X ENNReal.one_ne_top
   ext f
   simp [Subsingleton.elim f 0]
 

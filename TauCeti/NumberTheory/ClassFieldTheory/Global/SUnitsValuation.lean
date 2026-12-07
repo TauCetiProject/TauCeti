@@ -105,8 +105,8 @@ theorem sUnitsValuation_hom_apply_eq_zero_iff (S : Finset (HeightOneSpectrum (�
   rw [← Subgroup.mem_subgroupOf, ← Set.unitValuation_ker, MonoidHom.mem_ker,
     MonoidAlgebra.ext_iff, Finsupp.ext_iff, funext_iff]
   refine forall_congr' fun w ↦ ?_
-  rw [coeff_sUnitsValuation]
-  simp
+  simp only [coeff_sUnitsValuation, Set.unitValuation_apply, MonoidAlgebra.coeff_zero,
+    Finsupp.coe_zero, Pi.zero_apply, Pi.one_apply, toAdd_eq_zero]
 
 /-- **The valuation of `S`-units has finite cokernel**: every vector of the free module on the
 primes above `S` has a nonzero multiple which is the valuation vector of an `S`-unit. -/

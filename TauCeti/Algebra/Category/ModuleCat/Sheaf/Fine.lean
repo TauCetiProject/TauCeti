@@ -73,7 +73,7 @@ once they agree on every section of `M`. -/
 theorem toSheaf_hom_ext {N : SheafOfModules.{v} R} {f g : (toSheaf R).obj M ⟶ (toSheaf R).obj N}
     (h : ∀ (W : Opens X) (m : M.val.obj (op W)), f.hom.app (op W) m = g.hom.app (op W) m) :
     f = g :=
-  Sheaf.hom_ext (TopCat.Presheaf.ext fun W ↦ AddCommGrpCat.ext (h W))
+  Sheaf.hom_ext (NatTrans.ext (funext fun W ↦ AddCommGrpCat.ext (h W.unop)))
 
 /-! In the proofs below, `simp` evaluates both sides on a section `m`; the closing `rfl` only
 identifies the sections of `(toSheaf R).obj M` over `W` with the abelian group underlying

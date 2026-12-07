@@ -317,7 +317,7 @@ theorem SigmaIntegrable.finStronglyMeasurable_trim (hm : m ≤ m0) (hf : SigmaIn
   have hfin (n : ℕ) : FinStronglyMeasurable ((A n).indicator f) (μ.trim hm) :=
     (memLp_one_iff_integrable.2 (((hfA n).integrable_indicator (hm _ (hA n))).trim hm
       (hfm.indicator (hA n)))).finStronglyMeasurable_of_stronglyMeasurable
-        (hfm.indicator (hA n)) one_ne_zero ENNReal.one_ne_top
+        (hfm.indicator (hA n)) ENNReal.one_ne_top
   choose t ht htf hσ using fun n ↦ (hfin n).exists_set_sigmaFinite
   refine hfm.finStronglyMeasurable_of_set_sigmaFinite (t := ⋃ n, t n ∩ A n)
     (.iUnion fun n ↦ (ht n).inter (hA n)) (fun x hx ↦ ?_) ?_
@@ -676,7 +676,8 @@ theorem eLpNorm_le [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} (hp : 1 ≤ p)
     (h : IsRelativeCondExp hm μ f g) : eLpNorm g p μ ≤ eLpNorm f p μ := by
   rcases eq_top_or_lt_top (eLpNorm f p μ) with hfp | hfp
   · simp [hfp]
-  obtain ⟨A, hA, hAU, hfA⟩ := MemLp.sigmaIntegrable hm hp (memLp_iff.2 hfp)
+  obtain ⟨A, hA, hAU, hfA⟩ := MemLp.sigmaIntegrable hm hp
+    ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 hfp)
   -- On each piece of a disjoint cover on which `f` is integrable, `g` is Mathlib's conditional
   -- expectation of the restriction of `f`, which contracts `Lᵖ`.
   have hD : ∀ n, MeasurableSet[m] (disjointed A n) := MeasurableSet.disjointed hA
@@ -696,7 +697,9 @@ theorem eLpNorm_le [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} (hp : 1 ≤ p)
 function in `Lᵖ` is in `Lᵖ`. -/
 theorem memLp [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} (hp : 1 ≤ p) (h : IsRelativeCondExp hm μ f g)
     (hf : MemLp f p μ) : MemLp g p μ :=
-  memLp_iff.2 ((h.eLpNorm_le hp).trans_lt (memLp_iff.1 hf))
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  (memLp_iff_eLpNorm_of_ne_zero hp0).2
+    ((h.eLpNorm_le hp).trans_lt ((memLp_iff_eLpNorm_of_ne_zero hp0).1 hf))
 
 end IsRelativeCondExp
 

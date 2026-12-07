@@ -88,16 +88,16 @@ variable (p : unitInterval)
 
 -- Started at `true`, the chain enters `false` with probability zero.
 example : markovChainLaw (Measure.dirac true) (absorbingChain p)
-    {ω | hittingAfter (fun n ω => ω n) {false} 0 ω ≠ ⊤} = 0 := by
-  simp [hittingAfter_eq_top_iff]
+    {ω | Function.hittingAfter ω {false} 0 ≠ ⊤} = 0 := by
+  simp [Function.hittingAfter_eq_top_iff]
 
 -- So the indicator of entrance vanishes, and for almost every realization the fraction of time
 -- spent at `false` tends to `0`.
 example : ∀ᵐ ω ∂markovChainLaw (Measure.dirac true) (absorbingChain p),
     Tendsto (fun n : ℕ => (visitCount (fun k => ω (k + 1)) false n : ℝ) / n) atTop (𝓝 0) := by
   have hnot : ∀ᵐ ω ∂markovChainLaw (Measure.dirac true) (absorbingChain p),
-      hittingAfter (fun n ω => ω n) {false} 0 ω = ⊤ := by
-    simp [ae_dirac_eq, hittingAfter_eq_top_iff]
+      Function.hittingAfter ω {false} 0 = ⊤ := by
+    simp [ae_dirac_eq, Function.hittingAfter_eq_top_iff]
   filter_upwards [Measure.ae_tendsto_visitCount_div_markovChainLaw (Measure.dirac true)
     (absorbingChain p) false, hnot] with ω hω hnotω
   simpa [hnotω] using hω
@@ -108,7 +108,7 @@ example : (absorbingChain 1).meanReturnTime false = 1 := by
 
 -- Started at `false`, the chain enters `false` at time zero.
 example : markovChainLaw (Measure.dirac false) (absorbingChain p)
-    {ω | hittingAfter (fun n ω => ω n) {false} 0 ω ≠ ⊤} = 1 :=
+    {ω | Function.hittingAfter ω {false} 0 ≠ ⊤} = 1 :=
   Kernel.markovChainLaw_dirac_setOf_hittingAfter_zero_ne_top _ false
 
 section NotOne

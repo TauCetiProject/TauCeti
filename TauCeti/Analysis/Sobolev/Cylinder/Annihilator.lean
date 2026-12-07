@@ -320,7 +320,8 @@ theorem memLp_two_of_forall_integral_inner_firstOrderJetCoeff_eq_zero {J₀ : V 
   have h2 := eLpNorm_nnreal_pow_eq_lintegral (f := g) (μ := stripMeasure) (p := 2) two_ne_zero
     hgm.aestronglyMeasurable
   simp only [ENNReal.coe_ofNat, NNReal.coe_ofNat] at h2
-  refine (memLp_iff.2 (lt_top_iff_ne_top.2 fun htop ↦ hfin ?_)).ae_eq hgη'
+  refine ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+    (lt_top_iff_ne_top.2 fun htop ↦ hfin ?_)).ae_eq hgη'
   rw [← h2, htop, ENNReal.top_rpow_of_pos (by norm_num)]
 
 end TauCeti.CylinderSobolev

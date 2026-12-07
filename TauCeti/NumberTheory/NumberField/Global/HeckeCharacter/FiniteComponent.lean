@@ -277,7 +277,7 @@ theorem conductorExponent_inv (χ : HeckeCharacter K) (v : HeightOneSpectrum (�
 theorem conductorExponent_mul_le (χ ψ : HeckeCharacter K) (v : HeightOneSpectrum (𝓞 K)) :
     (χ * ψ).conductorExponent v ≤ max (χ.conductorExponent v) (ψ.conductorExponent v) := by
   refine (conductorExponent_le_iff _ v _).mpr fun u hu ↦ ?_
-  rw [finiteComponent_mul, ContinuousMonoidHom.mul_apply,
+  rw [finiteComponent_mul, mul_apply,
     χ.finiteComponent_eq_one_of_mem_unitFiltration
       (TauCeti.unitFiltration_antitone (le_max_left _ _) hu),
     ψ.finiteComponent_eq_one_of_mem_unitFiltration
@@ -578,7 +578,7 @@ theorem coe_finiteComponent_eq_unitaryPart_mul_cpow (χ : HeckeCharacter K)
     (χ.finiteComponent v ϖ : ℂ) =
       χ.unitaryPart.finiteComponent v ϖ * (v.asIdeal.absNorm : ℂ) ^ (-(χ.shift : ℂ)) := by
   conv_lhs => rw [← χ.unitaryPart_mul_normPow_shift]
-  rw [finiteComponent_mul, ContinuousMonoidHom.mul_apply, Units.val_mul]
+  rw [finiteComponent_mul, mul_apply, Units.val_mul]
   congr 1
   -- `N(v)` is a positive natural number, so `(N(v)⁻¹) ^ σ = N(v) ^ (-σ)`.
   have harg : (v.asIdeal.absNorm : ℂ).arg ≠ Real.pi := by

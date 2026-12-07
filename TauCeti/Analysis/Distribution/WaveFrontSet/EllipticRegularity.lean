@@ -600,23 +600,23 @@ private theorem localFourier_eq_sum_sub_sum_sub_sum {ι τ : Type*} [Fintype ι]
     (T q).localFourier φ η =
       ∑ j, (∑ i, ∑ a ∈ s, c i j a • smulLeftCLM (hg i j a) (∂^{m a} (T i))).localFourier (Ψ j) η -
       ∑ j, ∑ i, ∑ a ∈ s, c i j a *
-        ((∂^{m a} (T i)).localFourier (TestFunction.smulLeftCLM (hg i j a) (Ψ j)) η -
+        ((∂^{m a} (T i)).localFourier (TestFunction.smulLeftCLM' (hg i j a) (Ψ j)) η -
           (∏ l, (2 * π * I * ⟪m a l, η⟫ : ℂ)) *
-            (T i).localFourier (TestFunction.smulLeftCLM (hg i j a) (Ψ j)) η) -
+            (T i).localFourier (TestFunction.smulLeftCLM' (hg i j a) (Ψ j)) η) -
       ∑ j, ∑ i, ∑ a ∈ s with k a ≠ M, c i j a * (∏ l, (2 * π * I * ⟪m a l, η⟫ : ℂ)) *
-        (T i).localFourier (TestFunction.smulLeftCLM (hg i j a) (Ψ j)) η := by
+        (T i).localFourier (TestFunction.smulLeftCLM' (hg i j a) (Ψ j)) η := by
   set pr : τ → ℂ := fun a ↦ ∏ l, (2 * π * I * ⟪m a l, η⟫ : ℂ)
   set Lt : ι → ι → τ → ℂ := fun i j a ↦
-    (T i).localFourier (TestFunction.smulLeftCLM (hg i j a) (Ψ j)) η
+    (T i).localFourier (TestFunction.smulLeftCLM' (hg i j a) (Ψ j)) η
   -- The cutoffs `∑ j, A i j Ψ j` are `δ_iq φ`.
   have hcut (i : ι) : ∑ j, ∑ a ∈ s with k a = M,
-      (c i j a * pr a) • TestFunction.smulLeftCLM (hg i j a) (Ψ j) = if i = q then φ else 0 := by
+      (c i j a * pr a) • TestFunction.smulLeftCLM' (hg i j a) (Ψ j) = if i = q then φ else 0 := by
     ext y
     have h := hΨ i y
     simp only [topSymbolMatrix, Matrix.of_apply, Finset.sum_mul] at h
     rw [apply_ite (fun ψ : 𝓓(Ω, ℂ) ↦ ψ y), FunLike.coe_zero, Pi.zero_apply, ← h]
     simp only [FunLike.coe_sum, Finset.sum_apply, IsSMulApply.smul_apply,
-      TestFunction.smulLeftCLM_apply, smul_eq_mul, Complex.real_smul, pr]
+      TestFunction.smulLeftCLM'_apply, smul_eq_mul, Complex.real_smul, pr]
     refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
     ring
   have hq : (T q).localFourier φ η = ∑ i, ∑ j, ∑ a ∈ s with k a = M, c i j a * pr a * Lt i j a := by
@@ -630,7 +630,7 @@ private theorem localFourier_eq_sum_sub_sum_sub_sum {ι τ : Type*} [Fintype ι]
       exact h0
   have hP (j : ι) : (∑ i, ∑ a ∈ s, c i j a • smulLeftCLM (hg i j a) (∂^{m a} (T i))).localFourier
       (Ψ j) η = ∑ i, ∑ a ∈ s, c i j a *
-        (∂^{m a} (T i)).localFourier (TestFunction.smulLeftCLM (hg i j a) (Ψ j)) η := by
+        (∂^{m a} (T i)).localFourier (TestFunction.smulLeftCLM' (hg i j a) (Ψ j)) η := by
     simp_rw [localFourier_sum, localFourier_smul, localFourier_smulLeftCLM]
   simp_rw [hP, hq]
   rw [Finset.sum_comm (γ := ι) (f := fun i j ↦ ∑ a ∈ s with k a = M, c i j a * pr a * Lt i j a)]
@@ -812,10 +812,10 @@ private theorem one_add_norm_pow_succ_mul_norm_localFourier_le {ι τ : Type*} [
   set D := Z * B / (1 + ‖η‖) ^ M
   have hD0 : 0 ≤ D := by positivity
   have hgΨ (i j : ι) (a : τ) (ha : a ∈ s) : ∀ l ≤ n, ∀ y,
-      ‖iteratedFDeriv ℝ l (TestFunction.smulLeftCLM (hg i j a) (Ψ j)) y‖ ≤ 2 ^ n * G * D :=
+      ‖iteratedFDeriv ℝ l (TestFunction.smulLeftCLM' (hg i j a) (Ψ j)) y‖ ≤ 2 ^ n * G * D :=
     norm_iteratedFDeriv_smulLeftCLM_le (hg i j a) (Ψ j) (hΨK j) hG0
       (fun l hl y hy ↦ hG i j a ha l hl y hy) (hΨB j)
-  have hgΨK (i j : ι) (a : τ) : tsupport (TestFunction.smulLeftCLM (hg i j a) (Ψ j)) ⊆ K :=
+  have hgΨK (i j : ι) (a : τ) : tsupport (TestFunction.smulLeftCLM' (hg i j a) (Ψ j)) ⊆ K :=
     (tsupport_smulLeftCLM_subset (hg i j a) (Ψ j)).trans (inter_subset_right.trans (hΨK j))
   have hw0 : 0 ≤ (1 + ‖η‖) ^ (d + 1) := by positivity
   rw [localFourier_eq_sum_sub_sum_sub_sum s c hg m M T hΨ]

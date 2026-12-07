@@ -117,7 +117,7 @@ theorem _root_.IsSMulRegular.exists_dividedPower_taylor {E : Type*} [CommRing E]
       simpa [hγx] using congrArg γ (hy (n + 1))
     apply hreg
     linear_combination h₂ - h₁
-  obtain ⟨k, hk⟩ := P.binomExpansion 0 ((p : E) ^ 2 * z)
+  obtain ⟨k, hk⟩ := P.binom_expansion 0 ((p : E) ^ 2 * z)
   rw [zero_add, h_eval_pt, h_eval_zero, h_deriv_zero] at hk
   refine ⟨z * k, ?_⟩
   simp only [z] at hk ⊢

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import TauCeti.RepresentationTheory.Multiplier.Basic
 public import TauCeti.RepresentationTheory.SU11.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.Poisson
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.RCLike.Basic
@@ -273,7 +274,7 @@ private theorem integral_fourier_natCast_circleAct (g : SU11) (n : ℕ) :
     exact circleDenominator_ne_zero g (by simpa using hz)
   have hpow : DiffContOnCl ℂ (fun z ↦ diskAct g z ^ n) (Metric.ball 0 |(1 : ℝ)|) := by
     rw [abs_one]
-    exact ⟨hdiff.differentiableOn.pow n, hdiff.continuousOn.pow n⟩
+    exact ⟨hdiff.differentiableOn.fun_pow n, hdiff.continuousOn.pow n⟩
   have hw : diskAct g 0 ∈ Metric.ball (0 : ℂ) 1 := by
     simp only [Metric.mem_ball, dist_zero_right, diskAct_def, circleDenominator_def,
       mul_zero, zero_add, norm_div, Complex.norm_conj]

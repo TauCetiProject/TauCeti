@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Moments.ComplexMGF
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Analytic.IsolatedZeros
 
 /-!
 # Analytic continuation of a moment-generating function

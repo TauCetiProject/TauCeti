@@ -72,6 +72,7 @@ public section
 noncomputable section
 
 open scoped CStarAlgebra InnerProductSpace ComplexOrder Matrix
+open scoped WithCStarModule
 open CStarMatrix (ofMatrix)
 
 namespace CompletelyPositiveMap

@@ -80,7 +80,7 @@ private lemma card_inf_isDiag [Fintype V] [DecidableEq V] (k : ℕ) (A : Finset 
     Finset.mem_coe]
   refine ⟨fun h v w hvw ↦ by simpa using h _ hvw.1, fun h e he ↦ ?_⟩
   induction e using Sym2.ind with
-  | h v w =>
+  | mk v w =>
     by_cases hvw : v = w
     · simp [hvw]
     · simpa using h ⟨he, hvw⟩
@@ -99,7 +99,7 @@ private lemma natCard_coloring_eq_card_inf [Fintype V] [DecidableEq V] (G : Simp
       mem_edgeFinset]
     refine ⟨fun h v w hvw ↦ by simpa using h _ ((mem_edgeSet G).2 hvw), fun h e he ↦ ?_⟩
     induction e using Sym2.ind with
-    | h v w => simpa using h ((mem_edgeSet G).1 he)
+    | mk v w => simpa using h ((mem_edgeSet G).1 he)
   rw [← Nat.card_eq_finsetCard]
   exact Nat.card_congr
     { toFun C := ⟨C, (hmem C).2 fun _ _ h ↦ C.valid h⟩

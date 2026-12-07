@@ -276,13 +276,13 @@ theorem hasDerivAt_toContinuousMap_of_derivative_eq (a : CircleSobolev 1 E)
   set c := a.coeff 0 - AddCircle.fourierCoeff Gc 0
   have heq : toContinuousMap T (by norm_num) a = Gc + ContinuousMap.const _ c := by
     refine (toContinuousMap_eq_iff T _ a _).2 fun n ↦ ?_
-    rw [ContinuousMap.coe_add, AddCircle.fourierCoeff_add (Gc.integrable AddCircle.haarAddCircle)
+    rw [FunLike.coe_add, AddCircle.fourierCoeff_add (Gc.integrable AddCircle.haarAddCircle)
       ((ContinuousMap.const _ c).integrable AddCircle.haarAddCircle), Pi.add_apply,
       ContinuousMap.coe_const, ← Function.const_def, AddCircle.fourierCoeff_const]
     rcases eq_or_ne n 0 with rfl | hn
     · simp [c]
     · simp [hn, hGcoeff n hn]
-  simp only [heq, ContinuousMap.add_apply, hGc, ContinuousMap.const_apply]
+  simp only [heq, add_apply, hGc, ContinuousMap.const_apply]
   exact (hG x).add_const c
 
 /-- **Classical derivatives are weak derivatives.** A continuous loop `F` whose lift to `ℝ` has the

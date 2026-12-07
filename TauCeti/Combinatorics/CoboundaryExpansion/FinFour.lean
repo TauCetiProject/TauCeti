@@ -95,11 +95,11 @@ private theorem Cochain.exists_two_mul_cost_le_defect_fin_four
       2 * α.cost (movedNorm (Fin 2)) β ≤ α.defect (movedNorm (Fin 2)) := by
   -- the claim only depends on the six edge values `α u v`, `u < v`, so it is a finite check
   have key : ∀ a₀₁ a₀₂ a₀₃ a₁₂ a₁₃ a₂₃ : Perm (Fin 2), ∃ b₀ b₁ b₂ b₃ : Perm (Fin 2),
-      2 * (#(b₀⁻¹ * a₀₁ * b₁).support + #(b₀⁻¹ * a₀₂ * b₂).support +
-        #(b₀⁻¹ * a₀₃ * b₃).support + #(b₁⁻¹ * a₁₂ * b₂).support + #(b₁⁻¹ * a₁₃ * b₃).support +
-        #(b₂⁻¹ * a₂₃ * b₃).support) ≤
-      #(a₀₁ * a₁₂ * a₀₂⁻¹).support + #(a₀₁ * a₁₃ * a₀₃⁻¹).support +
-        #(a₀₂ * a₂₃ * a₀₃⁻¹).support + #(a₁₂ * a₂₃ * a₁₃⁻¹).support := by
+      2 * (#(b₀⁻¹ * a₀₁ * b₁).supportFinset + #(b₀⁻¹ * a₀₂ * b₂).supportFinset +
+        #(b₀⁻¹ * a₀₃ * b₃).supportFinset + #(b₁⁻¹ * a₁₂ * b₂).supportFinset +
+        #(b₁⁻¹ * a₁₃ * b₃).supportFinset + #(b₂⁻¹ * a₂₃ * b₃).supportFinset) ≤
+      #(a₀₁ * a₁₂ * a₀₂⁻¹).supportFinset + #(a₀₁ * a₁₃ * a₀₃⁻¹).supportFinset +
+        #(a₀₂ * a₂₃ * a₀₃⁻¹).supportFinset + #(a₁₂ * a₂₃ * a₁₃⁻¹).supportFinset := by
     decide +kernel
   obtain ⟨b₀, b₁, b₂, b₃, h⟩ := key (α 0 1) (α 0 2) (α 0 3) (α 1 2) (α 1 3) (α 2 3)
   refine ⟨![b₀, b₁, b₂, b₃], ?_⟩
@@ -119,9 +119,9 @@ private theorem defect_oneEdge : oneEdge.defect (movedNorm (Fin 2)) = 4 := by
 private theorem two_le_cost_oneEdge (β : Fin 4 → Perm (Fin 2)) :
     2 ≤ oneEdge.cost (movedNorm (Fin 2)) β := by
   rw [Cochain.cost_complete_fin_four]
-  have key : ∀ b₀ b₁ b₂ b₃ : Perm (Fin 2), 2 ≤ #(b₀⁻¹ * swap 0 1 * b₁).support +
-      #(b₀⁻¹ * b₂).support + #(b₀⁻¹ * b₃).support + #(b₁⁻¹ * b₂).support + #(b₁⁻¹ * b₃).support +
-      #(b₂⁻¹ * b₃).support := by
+  have key : ∀ b₀ b₁ b₂ b₃ : Perm (Fin 2), 2 ≤ #(b₀⁻¹ * swap 0 1 * b₁).supportFinset +
+      #(b₀⁻¹ * b₂).supportFinset + #(b₀⁻¹ * b₃).supportFinset + #(b₁⁻¹ * b₂).supportFinset +
+      #(b₁⁻¹ * b₃).supportFinset + #(b₂⁻¹ * b₃).supportFinset := by
     decide
   simpa [oneEdge, movedNorm_apply] using (Nat.cast_le (α := ℝ)).mpr (key (β 0) (β 1) (β 2) (β 3))
 
@@ -184,7 +184,7 @@ private theorem eq_one_or_eq_rotThree_or_eq_inv :
     ∀ σ : alternatingGroup (Fin 3), σ = 1 ∨ σ = rotThree ∨ σ = rotThree⁻¹ := by
   decide
 
-private theorem card_support_rotThree : #(rotThree : Perm (Fin 3)).support = 3 := by decide
+private theorem card_support_rotThree : #(rotThree : Perm (Fin 3)).supportFinset = 3 := by decide
 
 private theorem rotThree_inv_mul_inv : rotThree⁻¹ * rotThree⁻¹ = rotThree := by decide
 
@@ -198,14 +198,14 @@ private theorem Cochain.exists_three_mul_cost_le_two_mul_defect_alternatingGroup
   -- After the star gauge at `0` the edges at `0` carry `1`, so the claim only depends on the
   -- three remaining edge values; it is then a finite check.
   have key : ∀ x y z : alternatingGroup (Fin 3), ∃ b₁ b₂ b₃ : alternatingGroup (Fin 3),
-      3 * (#(b₁ : Perm (Fin 3)).support + #(b₂ : Perm (Fin 3)).support +
-        #(b₃ : Perm (Fin 3)).support + #((b₁⁻¹ * x * b₂ : alternatingGroup (Fin 3)) :
-          Perm (Fin 3)).support +
-        #((b₁⁻¹ * y * b₃ : alternatingGroup (Fin 3)) : Perm (Fin 3)).support +
-        #((b₂⁻¹ * z * b₃ : alternatingGroup (Fin 3)) : Perm (Fin 3)).support) ≤
-      2 * (#(x : Perm (Fin 3)).support + #(y : Perm (Fin 3)).support +
-        #(z : Perm (Fin 3)).support +
-        #((x * z * y⁻¹ : alternatingGroup (Fin 3)) : Perm (Fin 3)).support) := by
+      3 * (#(b₁ : Perm (Fin 3)).supportFinset + #(b₂ : Perm (Fin 3)).supportFinset +
+        #(b₃ : Perm (Fin 3)).supportFinset + #((b₁⁻¹ * x * b₂ : alternatingGroup (Fin 3)) :
+          Perm (Fin 3)).supportFinset +
+        #((b₁⁻¹ * y * b₃ : alternatingGroup (Fin 3)) : Perm (Fin 3)).supportFinset +
+        #((b₂⁻¹ * z * b₃ : alternatingGroup (Fin 3)) : Perm (Fin 3)).supportFinset) ≤
+      2 * (#(x : Perm (Fin 3)).supportFinset + #(y : Perm (Fin 3)).supportFinset +
+        #(z : Perm (Fin 3)).supportFinset +
+        #((x * z * y⁻¹ : alternatingGroup (Fin 3)) : Perm (Fin 3)).supportFinset) := by
     decide +kernel
   set α' := α.starGauge 0 • α with hα'
   have h0 : ∀ v : Fin 4, v ≠ 0 → α' 0 v = 1 := fun v hv => by

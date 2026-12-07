@@ -413,7 +413,7 @@ theorem upperIncompleteGamma_neg_natCast (n : ℕ) {z : ℂ} (hz : z ∈ slitPla
     have hzk : z ^ (k + 1) ≠ 0 := pow_ne_zero _ hz0
     have hk2 : ((-1 : ℂ) ^ k) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
     field_simp
-    linear_combination (-(k ! : ℂ)) * hk2
+    linear_combination -hk2
   rw [hsum, neg_pow z n]
   have hzn : z ^ n ≠ 0 := pow_ne_zero _ hz0
   field_simp

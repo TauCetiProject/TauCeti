@@ -42,7 +42,7 @@ theorem mvfderiv_trivializationAt_eq_fderiv_inChartAt
       fderiv ℝ (φ.inChartAt x) (extChartAt I x x) := by
   have hs := mdifferentiableAt_form_of_differentiableWithinAt_inChartAt_self
     hφ.differentiableWithinAt
-  have hc := (mdifferentiableAt_section I φ).mp hs
+  have hc := (mdifferentiableAt_section_iff I φ).mp hs
   have heq := φ.trivializationAt_snd_eventuallyEq_inChartAt x
   rw [I.range_eq_univ, nhdsWithin_univ] at heq
   rw [hc.mvfderiv, I.range_eq_univ, fderivWithin_univ]

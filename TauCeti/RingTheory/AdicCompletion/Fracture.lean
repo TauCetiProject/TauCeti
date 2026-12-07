@@ -193,11 +193,11 @@ theorem existsUnique_map_localization_lift (h : IsWeaklyRegular R [p, v]) (hv : 
     simp [y, map_comp_apply, map_id]
   obtain ⟨x, hx⟩ := (hfg' y).1 hy
   refine ⟨x, ⟨?_, ?_⟩, fun x' hx' ↦ hf' ?_⟩
-  · rw [← hfst, ← hx, map_comp_apply, LinearMap.fst_prod]
-  · rw [← hsnd, ← hx, map_comp_apply, LinearMap.snd_prod]
+  · rw [← hfst, ← hx, map_comp_apply, LinearMap.fst_comp_prod]
+  · rw [← hsnd, ← hx, map_comp_apply, LinearMap.snd_comp_prod]
   · -- An element of the completed product is determined by its two components.
     rw [hx, ← map_inl_map_fst_add_map_inr_map_snd I (map I f x'), map_comp_apply (f := f),
-      map_comp_apply (f := f), LinearMap.fst_prod, LinearMap.snd_prod, hx'.1, hx'.2]
+      map_comp_apply (f := f), LinearMap.fst_comp_prod, LinearMap.snd_comp_prod, hx'.1, hx'.2]
 
 /-- **The coefficient pullback square with the `(p, v)`-adic completion.** Let `(p, v)` be a
 weakly regular pair on `R` with `v` regular. Compatible elements of the `p`-adic completion of

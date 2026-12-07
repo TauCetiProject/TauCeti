@@ -118,7 +118,8 @@ integrable. -/
 theorem memLp_two_of_toZeroAtInfty_eq_complexificationOfReal (hs : (finrank ℝ E : ℝ) < 2 * s)
     (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) :
     MemLp U 2 volume := by
-  rw [memLp_iff, eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs hw]
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+    eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs hw]
   exact eNorm_lt_top
 
 /-- A real field whose complexification is the continuous representative of `w ∈ Hˢ` is bounded by

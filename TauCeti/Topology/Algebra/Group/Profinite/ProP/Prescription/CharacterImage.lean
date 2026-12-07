@@ -90,7 +90,7 @@ private theorem pow_succ_dvd_sub_one_of_forall_pow_succ_dvd_exponentSum [Finite 
     (LinearMap.BilinForm.nondegenerate_iff_det_ne_zero (dualBasis p X)).1 hnd
   -- `χ ≡ 1 mod p^k` on the generators, read against the trivial character.
   have hk₁ : ∀ x, (p : ℤ_[p]) ^ k ∣ (χ (of x) : ℤ_[p]) - (1 : freeProP p X →ₜ* ℤ_[p]ˣ) (of x) :=
-    fun x ↦ by simpa [ContinuousMonoidHom.coe_one] using hk x
+    fun x ↦ by simpa [FunLike.coe_one] using hk x
   choose s hs using hk
   -- The values on the generators of the exponent sum at `j`.
   set c : X → X → ℤ_[p] := fun j x ↦ (exponentSum p X (of x)).toAdd j
@@ -145,7 +145,7 @@ theorem HasPrescriptionProperty.range_le_unitsPrincipal_iff_forall_pow_dvd_expon
     -- generators are congruent modulo `p^k`, and the latter vanishes at `r`.
     have := IsCrossedHom.pow_dvd_sub_of_forall_of_eq (χ := 1)
       (χ' := χ.comp (presentedProP.mk p {r})) (k := k)
-      (fun x ↦ by simpa [ContinuousMonoidHom.coe_one] using h x) (isCrossedHom_one_exponentSum j)
+      (fun x ↦ by simpa [FunLike.coe_one] using h x) (isCrossedHom_one_exponentSum j)
       (isCrossedHom_crossedHom _ (c j)) (continuous_exponentSum_apply j)
       (continuous_crossedHom _ (c j)) (fun x ↦ (crossedHom_of _ (c j) x).symm) r
     rwa [hkill _ (continuous_crossedHom _ (c j)) (isCrossedHom_crossedHom _ (c j)), zero_sub,

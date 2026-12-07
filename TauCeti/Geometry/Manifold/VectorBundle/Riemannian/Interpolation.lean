@@ -122,6 +122,8 @@ theorem toSymmetricSection_convexCombination (g h : ContMDiffRiemannianMetric IB
     (t : unitInterval) :
     (g.convexCombination h t).toSymmetricSection =
       (1 - (t : ℝ)) • g.toSymmetricSection + (t : ℝ) • h.toSymmetricSection := by
+  -- Found fiberwise at once; the search under the binder `∀ a` times out.
+  have (a : B) : ContinuousConstSMul ℝ (V a →L[ℝ] ℝ) := inferInstance
   ext x : 1
   apply Subtype.ext
   ext v w

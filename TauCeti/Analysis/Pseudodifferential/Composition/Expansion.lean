@@ -210,7 +210,7 @@ private theorem hasDerivAt_sharpIntegrand (hb : b.HasCompactSpatialSupport) (t :
   set c : CoordinateSpace n := (2 * π) • η
   set B := 𝓕 (fun y ↦ b.coefficient (y, ξ)) η
   set Φ : (W →L[ℂ] U) →L[ℝ] (V →L[ℂ] W) →L[ℝ] (V →L[ℂ] U) :=
-    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ
+    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ
   set g : CoordinateSpace n → W →L[ℂ] U := fun ζ ↦ a.coefficient (x, ζ)
   have hg : HasFDerivAt g (fderiv ℝ g (ξ + (t * (2 * π)) • η)) (ξ + (t * (2 * π)) • η) :=
     ((a.contDiff_coefficient.comp (contDiff_prodMk_right x)).differentiable (by simp)
@@ -224,13 +224,15 @@ private theorem hasDerivAt_sharpIntegrand (hb : b.HasCompactSpatialSupport) (t :
     rw [coefficient_frequencyDeriv, coordinateDeriv_cons, coordinateDeriv_nil]
   refine (h.congr_of_eventuallyEq (.of_forall fun s ↦ ?_)).congr_deriv ?_
   · simp only [sharpIntegrand_apply, Pi.smul_apply, Function.comp_apply,
-      ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+      ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars',
       ContinuousLinearMap.compL_apply, Φ, g, B]
   rw [ContinuousLinearMap.apply_eq_sum_single (fderiv ℝ g (ξ + (t * (2 * π)) • η)) c, map_sum,
     Finset.smul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simp only [sharpIntegrand_apply, hb.fourier_spatialDeriv_slice, hgj, map_smul, Φ, c, B,
-    ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+    ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
+    ContinuousLinearMap.coe_restrictScalars',
     ContinuousLinearMap.comp_smul, PiLp.smul_apply, smul_smul, EuclideanSpace.inner_single_right,
     ← Complex.coe_smul]
   rw [smul_apply, ContinuousLinearMap.compL_apply, smul_smul]

@@ -139,7 +139,7 @@ private theorem apply_eq_inner {s : ℝ} (hs : (Module.finrank ℝ E : ℝ) < 2 
   rw [Real.fourierInv_eq]
   refine integral_congr_ae ?_
   filter_upwards [planeWave_ae hs (-x), SchwartzMap.coeFn_toLp (SchwartzMap.smulLeftCLM ℂ
-    (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) (𝓕 φ)) 2 volume] with ζ h1 h2
+    (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) (𝓕 φ)) two_ne_zero volume] with ζ h1 h2
   rw [h1, h2,
     SchwartzMap.smulLeftCLM_apply_apply (TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _)]
   have hc : (starRingEnd ℂ) (𝐞 ⟪ζ, -x⟫ : ℂ) = 𝐞 ⟪ζ, x⟫ := by
@@ -194,7 +194,7 @@ private theorem fourier_toLp_eq_integral {s : ℝ} (hs : (Module.finrank ℝ E :
   rw [integral_integral_swap hint]
   refine integral_congr_ae ?_
   filter_upwards [SchwartzMap.coeFn_toLp (SchwartzMap.smulLeftCLM ℂ
-    (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (-s / 2) : ℝ) : ℂ)) (𝓕 u)) 2 volume] with ζ h
+    (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (-s / 2) : ℝ) : ℂ)) (𝓕 u)) two_ne_zero volume] with ζ h
   rw [h, SchwartzMap.smulLeftCLM_apply_apply
     (TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _), RCLike.inner_apply,
     SchwartzMap.fourier_coe, Real.fourier_eq, smul_eq_mul, ← integral_const_mul,

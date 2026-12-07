@@ -515,8 +515,8 @@ theorem cubeBodyDiagonalHom_surjective : Function.Surjective cubeBodyDiagonalHom
   have hnodup : ([0, 1, 2, 3] : List (Fin 4)).Nodup := by decide
   have hcycle : ([0, 1, 2, 3] : List (Fin 4)).formPerm.IsCycle :=
     List.isCycle_formPerm hnodup (by decide)
-  have hsupp : ([0, 1, 2, 3] : List (Fin 4)).formPerm.support = Finset.univ := by
-    rw [List.support_formPerm_of_nodup _ hnodup (by simp)]
+  have hsupp : ([0, 1, 2, 3] : List (Fin 4)).formPerm.supportFinset = Finset.univ := by
+    rw [List.supportFinset_formPerm_of_nodup _ hnodup (by simp)]
     decide
   have htop := Perm.closure_cycle_adjacent_swap hcycle hsupp 0
   rw [← MonoidHom.range_eq_top, eq_top_iff, ← htop, Subgroup.closure_le]

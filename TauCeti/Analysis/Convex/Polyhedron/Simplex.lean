@@ -34,6 +34,6 @@ namespace AffineIndependent
 convex polyhedron. No assumption that its affine span is the whole ambient space is needed. -/
 theorem isConvexPolyhedron_convexHull {s : Set E}
     (hs : AffineIndependent ℝ ((↑) : s → E)) : IsConvexPolyhedron (convexHull ℝ s) :=
-  ((finiteDimensional_iff_setFinite ℝ hs).1 inferInstance).isConvexPolyhedron_convexHull
+  ((finite_vectorSpan_iff_setFinite ℝ hs).1 inferInstance).isConvexPolyhedron_convexHull
 
 end AffineIndependent

@@ -309,9 +309,10 @@ private theorem isNoncrossingPerm_of_orbitCount_add_orbitCount_eq [Finite α] (s
   rcases t.eq_empty_or_nonempty with rfl | ht
   · -- A permutation moving at most the point `m` is the identity.
     have := Fintype.ofFinite α
-    have hsupp : σ.support ⊆ {m} := fun x hx =>
-      by_contra fun h => (mem_support.1 hx) (hσ x (by simpa using h))
-    obtain rfl : σ = 1 := card_support_le_one.1 ((card_le_card hsupp).trans (card_singleton m).le)
+    have hsupp : σ.supportFinset ⊆ {m} := fun x hx =>
+      by_contra fun h => (mem_supportFinset_iff.1 hx) (hσ x (by simpa using h))
+    obtain rfl : σ = 1 :=
+      card_supportFinset_le_one.1 ((card_le_card hsupp).trans (card_singleton m).le)
     exact isNoncrossingPerm_one
   -- The cycle through `insert m t` is the cycle through `t` with `m` inserted after `m'`.
   have hm' := t.max'_mem ht

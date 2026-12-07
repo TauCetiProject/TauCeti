@@ -316,7 +316,7 @@ theorem exists_toAEEqFun_ae_eq_iff_lintegral_decreasingRearrangement_lt_top {f :
   have hS : NullMeasurableSet S μ := nullMeasurableSet_lt aemeasurable_const hf.eNorm
   have hμS : μ S ≤ ENNReal.ofReal t := μ.measure_setOf_decreasingRearrangement_lt_le _ t
   have h₀ : MemLp (S.indicator f) 1 μ := by
-    rw [memLp_iff, eLpNorm_one_eq_lintegral_eNorm (hf.indicator₀ hS)]
+    rw [memLp_iff_eLpNorm_of_ne_zero one_ne_zero, eLpNorm_one_eq_lintegral_eNorm (hf.indicator₀ hS)]
     calc ∫⁻ y, ‖S.indicator f y‖ₑ ∂μ
         ≤ ∫⁻ y, (‖f y‖ₑ - c) + S.indicator (fun _ => c) y ∂μ := lintegral_mono fun y => by
           by_cases hy : y ∈ S
@@ -329,7 +329,7 @@ theorem exists_toAEEqFun_ae_eq_iff_lintegral_decreasingRearrangement_lt_top {f :
       _ < ∞ := ENNReal.add_lt_top.2 ⟨hfin₀,
           ENNReal.mul_lt_top hc.lt_top (hμS.trans_lt ENNReal.ofReal_lt_top)⟩
   have h₁ : MemLp (Sᶜ.indicator f) ∞ μ := by
-    rw [memLp_iff, eLpNorm_exponent_top (hf.indicator₀ hS.compl)]
+    rw [memLp_exponent_top (hf.indicator₀ hS.compl)]
     refine (eLpNormEssSup_le_of_ae_eNorm_bound (ae_of_all _ fun y => ?_)).trans_lt hc.lt_top
     by_cases hy : y ∈ S
     · simp [hy]

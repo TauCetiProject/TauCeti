@@ -77,9 +77,8 @@ private def coeff (i : Fin A.n) (z : ℂ) : F →L[ℝ] F :=
   ((2 : ℝ) • ContinuousLinearMap.compL ℝ F (ℂ →L[ℝ] F) F (ContinuousLinearMap.apply ℝ F 1))
     (A.chartZeroOrder D i z)
 
-omit [T2Space M] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [∀ x, IsScalarTower ℝ ℂ (V x)]
-  [∀ x, ContinuousSMul ℂ (V x)] [VectorBundle ℂ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
-  [∀ x, Module ℂ (V x)] in
+omit [T2Space M] [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)] [VectorBundle ℂ F V]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [∀ x, Module ℂ (V x)] in
 private theorem coeff_apply (i : Fin A.n) (z : ℂ) (v : F) :
     coeff A (D := D) i z v = (2 : ℝ) • A.chartZeroOrder D i z v 1 :=
   rfl

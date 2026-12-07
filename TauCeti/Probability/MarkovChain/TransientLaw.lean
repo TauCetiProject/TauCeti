@@ -48,7 +48,7 @@ recurrent case `p = 0`: the visits are then almost surely infinite, their `Set.n
 and `geometricMeasure 0` is the point mass at zero. -/
 theorem hasLaw_ncard_setOf_succ_eq_geometricMeasure
     (hy : markovChainLaw (Measure.dirac y) κ
-      {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} = ENNReal.ofReal (1 - (p : ℝ))) :
+      {x | Function.hittingAfter x {y} 1 ≠ ⊤} = ENNReal.ofReal (1 - (p : ℝ))) :
     HasLaw (fun x : ℕ → α => {n | x (n + 1) = y}.ncard) (geometricMeasure p)
       (markovChainLaw (Measure.dirac y) κ) := by
   rcases eq_or_ne p 0 with rfl | hp
@@ -59,7 +59,7 @@ theorem hasLaw_ncard_setOf_succ_eq_geometricMeasure
     exact (Set.encard_eq_top_iff.mp hx).ncard
   have hp0 : 0 < (p : ℝ) := unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)
   have hρ : markovChainLaw (Measure.dirac y) κ
-      {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} < 1 := by
+      {x | Function.hittingAfter x {y} 1 ≠ ⊤} < 1 := by
     rw [hy]
     exact ENNReal.ofReal_lt_one.mpr (sub_lt_self 1 hp0)
   have hfin : ∀ᵐ x ∂markovChainLaw (Measure.dirac y) κ, {n | x n = y}.Finite := by
@@ -92,7 +92,7 @@ theorem hasLaw_ncard_setOf_succ_eq_geometricMeasure
 /-- The probability of exactly `k` positive-time visits to a transient starting state. -/
 theorem markovChainLaw_setOf_ncard_setOf_succ_eq_eq (hp : p ≠ 0)
     (hy : markovChainLaw (Measure.dirac y) κ
-      {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} = ENNReal.ofReal (1 - (p : ℝ))) (k : ℕ) :
+      {x | Function.hittingAfter x {y} 1 ≠ ⊤} = ENNReal.ofReal (1 - (p : ℝ))) (k : ℕ) :
     markovChainLaw (Measure.dirac y) κ {x | {n | x (n + 1) = y}.ncard = k} =
       ENNReal.ofReal ((1 - (p : ℝ)) ^ k * p) := by
   have hlaw := κ.hasLaw_ncard_setOf_succ_eq_geometricMeasure y hy
@@ -106,7 +106,7 @@ theorem integrable_ncard_setOf_succ_eq :
     Integrable (fun x : ℕ → α => ({n | x (n + 1) = y}.ncard : ℝ))
       (markovChainLaw (Measure.dirac y) κ) := by
   have hρ : (markovChainLaw (Measure.dirac y) κ).real
-      {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} ∈ unitInterval :=
+      {x | Function.hittingAfter x {y} 1 ≠ ⊤} ∈ unitInterval :=
     ⟨measureReal_nonneg, measureReal_le_one⟩
   refine (κ.hasLaw_ncard_setOf_succ_eq_geometricMeasure y (p := unitInterval.symm ⟨_, hρ⟩)
     ?_).integrable_fun_comp integrable_cast_geometricMeasure
@@ -118,7 +118,7 @@ recurrent state, where `p = 0`, both sides are zero, by the junk values of `Set.
 real division. -/
 theorem integral_ncard_setOf_succ_eq
     (hy : markovChainLaw (Measure.dirac y) κ
-      {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} = ENNReal.ofReal (1 - (p : ℝ))) :
+      {x | Function.hittingAfter x {y} 1 ≠ ⊤} = ENNReal.ofReal (1 - (p : ℝ))) :
     ∫ x, ({n | x (n + 1) = y}.ncard : ℝ) ∂markovChainLaw (Measure.dirac y) κ =
       (1 - (p : ℝ)) / p := by
   have hlaw := (hasLaw_map (Measurable.of_discrete (f := (Nat.cast : ℕ → ℝ))).aemeasurable).fun_comp
@@ -137,7 +137,7 @@ variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSi
 theorem ncard_setOf_succ_eq_geometricMeasure (hX : HasLaw (fun ω n => X n ω)
     (markovChainLaw (Measure.dirac y) κ) P)
     (hy : markovChainLaw (Measure.dirac y) κ
-      {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} = ENNReal.ofReal (1 - (p : ℝ))) :
+      {x | Function.hittingAfter x {y} 1 ≠ ⊤} = ENNReal.ofReal (1 - (p : ℝ))) :
     HasLaw (fun ω => {n | X (n + 1) ω = y}.ncard) (geometricMeasure p) P := by
   exact (κ.hasLaw_ncard_setOf_succ_eq_geometricMeasure y hy).fun_comp hX
 

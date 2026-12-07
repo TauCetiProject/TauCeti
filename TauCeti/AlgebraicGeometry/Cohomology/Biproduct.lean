@@ -154,7 +154,7 @@ def _root_.AlgebraicGeometry.Scheme.Modules.cohomologyBiprodLinearEquiv (i : ℕ
       simp only [LinearMap.prod_comp, LinearMap.comp_coprod, ← cohomologyMapBaseLinear_comp,
         biprod.inl_fst, biprod.inr_fst, biprod.inl_snd, biprod.inr_snd, cohomologyMapBaseLinear_id,
         cohomologyMapBaseLinear_zero, LinearMap.coprod_zero_left, LinearMap.coprod_zero_right,
-        LinearMap.id_comp, LinearMap.pair_fst_snd])
+        LinearMap.id_comp, LinearMap.prod_fst_snd])
     (by
       simp only [LinearMap.coprod_comp_prod, ← cohomologyMapBaseLinear_comp,
         ← cohomologyMapBaseLinear_add, biprod.total, cohomologyMapBaseLinear_id])

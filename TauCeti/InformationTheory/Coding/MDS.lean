@@ -102,7 +102,7 @@ variable {R ι : Type*} [Ring R] [StrongRankCondition R] [Fintype ι] [Decidable
 has weight greater than `n - k`. -/
 theorem isMDS_iff_forall_hammingNorm (hC : C ≠ ⊥) :
     IsMDS C ↔ ∀ x ∈ C, x ≠ 0 → Fintype.card ι + 1 ≤ Module.finrank R C + hammingNorm x := by
-  have hE : C.toAddSubgroup ≠ ⊥ := by simpa [← Submodule.toAddSubgroup_inj] using hC
+  have hE : C.toAddSubgroup ≠ ⊥ := Submodule.toAddSubgroup_eq_bot.not.2 hC
   rw [isMDS_iff_card_add_one_le, ← Nat.sub_le_iff_le_add', ← Submodule.coe_toAddSubgroup,
     Set.le_hammingMinDist_iff_hammingNorm hE]
   simp only [Submodule.mem_toAddSubgroup, Nat.sub_le_iff_le_add']

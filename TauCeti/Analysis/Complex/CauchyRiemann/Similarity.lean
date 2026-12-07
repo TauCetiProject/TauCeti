@@ -161,7 +161,7 @@ private theorem cauchySource_sub {c : ℂ} {r : ℝ} (D : ℂ → E →L[ℂ] E)
     cauchySource D (Ψ - Ψ') = cauchySource D Ψ - cauchySource D Ψ' := by
   ext1 z
   by_cases hz : z ∈ closedBall c r
-  · simp only [Pi.sub_apply, cauchySource_of_mem D _ hz, ContinuousMap.sub_apply,
+  · simp only [Pi.sub_apply, cauchySource_of_mem D _ hz, sub_apply,
       ContinuousLinearMap.sub_comp, smul_sub]
   · simp [cauchySource_of_notMem D _ hz]
 
@@ -205,7 +205,11 @@ private theorem memLp_cauchySource {c : ℂ} {r : ℝ} {p : ℝ≥0∞} {D : ℂ
       (ae_of_all _ (norm_cauchySource_le D Ψ)) p
   have hfin : ENNReal.ofReal (2⁻¹ * ‖Ψ‖) * eLpNorm D p (volume.restrict (closedBall c r)) ≠ ⊤ :=
     ENNReal.mul_ne_top ENNReal.ofReal_ne_top hD.eLpNorm_ne_top
-  have hmem : MemLp (cauchySource D Ψ) p volume := memLp_iff.2 (hle.trans_lt hfin.lt_top)
+  have hmem : MemLp (cauchySource D Ψ) p volume := by
+    rcases eq_or_ne p 0 with rfl | hp0
+    · exact (memLp_exponent_zero hm).2 ((measure_mono (support_cauchySource_subset D Ψ)).trans_lt
+        measure_closedBall_lt_top)
+    · exact (memLp_iff_eLpNorm_of_ne_zero hp0).2 (hle.trans_lt hfin.lt_top)
   refine ⟨hmem, ?_⟩
   simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity : 0 ≤ 2⁻¹ * ‖Ψ‖)] using
     ENNReal.toReal_mono hfin hle

@@ -65,7 +65,7 @@ example (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   have h1 : continuousLocalCyclotomicCharacter ℓ K (arithFrobLift K) *
       continuousLocalCyclotomicCharacter ℓ K (arithFrobLift K) = 1 := by
     have := DFunLike.congr_fun h (arithFrobLift K)
-    rw [ContinuousMonoidHom.inv_apply] at this
+    rw [inv_apply] at this
     nth_rw 1 [← this]
     exact inv_mul_cancel _
   have h2 : ((Nat.card 𝓀[K] * Nat.card 𝓀[K] : ℕ) : ℤ_[ℓ]) = ((1 : ℕ) : ℤ_[ℓ]) := by

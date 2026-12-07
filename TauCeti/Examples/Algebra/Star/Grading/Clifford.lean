@@ -52,7 +52,7 @@ example : ∀ p q r : ZMod 2, p * q + (p + q) * r = q * r + p * (q + r) := by de
 example (x : UnitAddCircle) :
     (((AddCircle.fourier 1 x).re : ℂ) • e₂ + ((AddCircle.fourier 1 x).im : ℂ) • e₁) 1 0 =
       ((-I) • AddCircle.fourier 1 : C(UnitAddCircle, ℂ)) x := by
-  rw [ContinuousMap.smul_apply]
+  rw [smul_apply]
   generalize AddCircle.fourier 1 x = z
   apply Complex.ext <;> simp [e₁_def, e₂_def]
 

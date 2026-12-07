@@ -310,7 +310,7 @@ theorem lebesgueConst_le (h : IsEIMData ρ t M) :
   have h0 : (0 : ℝ) ≤ 2 ^ M - 1 := sub_nonneg.2 (one_le_pow₀ (by norm_num))
   refine (ContinuousMap.norm_le _ h0).2 fun x ↦ ?_
   calc ‖(∑ i : Fin M, |eimCardinal ρ t M i|) x‖ = ∑ i : Fin M, |eimCardinal ρ t M i x| := by
-        simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.abs_apply]
+        simp only [FunLike.coe_sum, Finset.sum_apply, ContinuousMap.abs_apply]
         exact abs_of_nonneg (sum_nonneg fun i _ ↦ abs_nonneg _)
     _ ≤ ∑ i : Fin M, (2 : ℝ) ^ (M - 1 - (i : ℕ)) :=
         sum_le_sum fun i _ ↦ h.abs_eimCardinal_apply_le i x

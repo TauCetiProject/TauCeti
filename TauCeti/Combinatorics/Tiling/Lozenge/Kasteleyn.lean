@@ -471,8 +471,8 @@ private theorem sign_trans_symm_eq_one_of_isFlipAt (hσ : σ ∈ adjEquivs R) {v
     (h : IsFlipAt v (edgesOfEquiv σ) (edgesOfEquiv τ)) :
     Equiv.Perm.sign (σ.trans τ.symm) = 1 := by
   classical
-  refine Equiv.Perm.IsThreeCycle.sign (card_support_eq_three_iff.1 ?_)
-  have hsupp : (Equiv.Perm.support (σ.trans τ.symm) : Set (whiteFaces R)) =
+  refine Equiv.Perm.IsThreeCycle.sign (card_supportFinset_eq_three_iff.1 ?_)
+  have hsupp : (Equiv.Perm.supportFinset (σ.trans τ.symm) : Set (whiteFaces R)) =
       adjEdge hσ ⁻¹' (edgesOfEquiv σ \ edgesOfEquiv τ) := by
     ext f
     simp [Equiv.symm_apply_eq, eq_iff_adjEdge_mem_edgesOfEquiv hσ, edgesOfEquiv_eq_range hσ]

@@ -124,7 +124,8 @@ theorem eLpNorm_mFourierCoeff_le (f : UnitAddTorus d → ℂ) {p : ℝ≥0∞} (
   · -- On the torus, of measure one, a function that is not integrable is not in `Lᵖ`, `1 ≤ p`.
     have htop : eLpNorm f p volume = ∞ := by
       by_contra h
-      exact hf ((memLp_iff.2 (lt_top_iff_ne_top.2 h)).integrable hp₁)
+      exact hf (((memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp₁)).2
+        (lt_top_iff_ne_top.2 h)).integrable hp₁)
     simp [htop]
   -- Approximate `f` by simple functions; the `L¹` convergence makes the Fourier coefficients
   -- converge at every frequency, by the `ℓ^∞` bound.

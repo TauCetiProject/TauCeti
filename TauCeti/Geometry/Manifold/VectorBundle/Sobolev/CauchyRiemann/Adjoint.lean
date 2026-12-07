@@ -215,7 +215,7 @@ private theorem value_adjointZerothOrderL_ae (i : Fin A.n) (j : Fin (finrank ℝ
     C.chartValueL_apply_ae μ q 0 i (fun a c ↦ Wkp.lowerOrderL 0 (w a c))] with y hy hv
   rw [hy, ← hv, C.chartValueL_lowerOrderL μ q 0 i w]
 
-omit [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
+omit [T2Space M] [RiemannianBundle V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V] in
 private theorem value_adjointFirstOrderL_ae (i : Fin A.n) (j : Fin (finrank ℝ F))
     (w : A.tangentHom.sectionChartData.SobolevData μ q 1) :

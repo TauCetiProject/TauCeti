@@ -9,7 +9,8 @@ public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.RingTheory.WittVector.Frobenius
 public import TauCeti.RingTheory.WittVector.Primitive.Basic
 
-import Mathlib.NumberTheory.Basic
+import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Tactic.Ring
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.WittVector.Frobenius.Basic

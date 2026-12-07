@@ -77,7 +77,7 @@ theorem exists_span_eval_eq_maximalIdeal {f : S[X]} {a π : S}
     by_contra hu'
     exact h (by rw [hu, Ideal.span_singleton_mul_right_unit (notMem_maximalIdeal.mp hu'), hπ])
   obtain ⟨d, hd⟩ : ∃ d, u = π * d := Ideal.mem_span_singleton.mp (hπ ▸ hu')
-  obtain ⟨k, hk⟩ := binomExpansion f a π
+  obtain ⟨k, hk⟩ := Polynomial.binom_expansion f a π
   -- Now `f.eval (a + π) = π * ((derivative f).eval a + π * (d + k))`, with a unit on the right.
   have hfac : f.eval (a + π) = π * ((derivative f).eval a + π * (d + k)) := by
     rw [hk, hu, hd]; ring

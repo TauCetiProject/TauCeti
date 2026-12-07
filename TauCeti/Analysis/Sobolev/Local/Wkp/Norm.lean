@@ -50,7 +50,7 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {p : ℝ≥0∞} {Ω : Opens ℂ}
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {Ω : Opens ℂ}
 
 /-- A field `g` at level `j` of finite `W^{n,p}(Ω)` norm is the level-`j` member of a chain of
 iterated gradients on `Ω`, from level `j` through `j + n`, each the weak derivative of the
@@ -68,7 +68,7 @@ private theorem exists_iteratedGradient_chain_of_eLpNormWkp_ne_top (n : ℕ) :
     refine ⟨Function.update (fun i _ => 0) j g, Function.update_self .., fun i _ hi =>
       absurd hi (by omega), fun i hji hi => ?_, by simp⟩
     obtain rfl : i = j := by omega
-    simpa using memLp_of_eLpNormWkp_ne_top hg
+    simpa using memLp_of_eLpNormWkp_ne_top (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hg
   | succ n ih =>
     intro j g hg
     obtain ⟨D, hD, hDn, hgeq⟩ := exists_hasWeakFDerivOn_eLpNormWkp_succ_eq_of_ne_top hg
@@ -84,14 +84,13 @@ private theorem exists_iteratedGradient_chain_of_eLpNormWkp_ne_top (n : ℕ) :
       · rw [Function.update_of_ne (by omega)]
         exact hGp i hji (by omega)
       · rw [Function.update_self]
-        exact memLp_of_eLpNormWkp_ne_top hg
+        exact memLp_of_eLpNormWkp_ne_top (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hg
     · rw [Finset.sum_eq_sum_Ico_succ_bot (by omega), Function.update_self, hgeq,
         show j + (n + 1) + 1 = j + 1 + n + 1 by omega]
       gcongr
       refine le_of_eq_of_le (Finset.sum_congr rfl fun i hi => ?_) hGs
       rw [Function.update_of_ne (by simp only [Finset.mem_Ico] at hi; omega)]
 
-variable [Fact (1 ≤ p)]
 
 /-- **A function of finite `W^{k,p}(Ω)` norm is an element of `W^{k,p}(Ω)`.** A real function `u`
 on an open planar set `Ω` whose `W^{k,p}(Ω)` norm `TauCeti.eLpNormWkp p Ω k u` is finite is
@@ -101,7 +100,7 @@ theorem exists_wkp_norm_le_eLpNormWkp {k : ℕ} {u : ℂ → ℝ} (hu : eLpNormW
       ENNReal.ofReal ‖v‖ ≤ eLpNormWkp p Ω k u := by
   cases k with
   | zero =>
-    have hu' := memLp_of_eLpNormWkp_ne_top hu
+    have hu' := memLp_of_eLpNormWkp_ne_top (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hu
     refine ⟨hu'.toLp u, by rw [Wkp.value_zero]; exact hu'.coeFn_toLp, ?_⟩
     rw [eLpNormWkp_zero] at hu ⊢
     exact (congrArg ENNReal.ofReal (Lp.norm_toLp u hu')).trans_le
@@ -119,7 +118,8 @@ theorem exists_wkp_norm_le_eLpNormWkp {k : ℕ} {u : ℂ → ℝ} (hu : eLpNormW
       simpa only [hG0, InnerProductSpace.toDualSymmL_apply,
         InnerProductSpace.innerSL_toDual_symm] using hD
     obtain ⟨v, hv, -, hnorm⟩ := Wkp.exists_value_iteratedGradient_ae_eq_of_chain n
-      (memLp_of_eLpNormWkp_ne_top hu) h0 (fun i hi => hG i (Nat.zero_le i) (by omega))
+      (memLp_of_eLpNormWkp_ne_top (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hu) h0
+      (fun i hi => hG i (Nat.zero_le i) (by omega))
       fun i hi => hGp i (Nat.zero_le i) (by omega)
     refine ⟨v, hv, hnorm.trans ?_⟩
     rw [hueq, Finset.range_eq_Ico]

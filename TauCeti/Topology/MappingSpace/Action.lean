@@ -19,7 +19,7 @@ Let a topological group `G` act continuously on a space `X`, and let `B` be a sp
 basepoint `b₀`. Then `G` acts on the mapping space `Map(B, X)` pointwise, `(g • f)(b) = g • f(b)`;
 this is Mathlib's action `ContinuousMap.instSMul`, jointly continuous for the compact-open topology.
 Evaluation at the basepoint `ev : Map(B, X) → X` is equivariant
-(`ContinuousMap.smul_apply`). Its fibre over a point `x` is the based mapping space
+(`smul_apply`). Its fibre over a point `x` is the based mapping space
 `Map_*(B, X)` of maps sending `b₀` to `x`, and the stabilizer of `x` acts continuously on that
 fibre (`TauCeti.BasedMap.instMulActionStabilizer`, `TauCeti.BasedMap.instContinuousSMulStabilizer`).
 
@@ -115,7 +115,7 @@ variable {b₀ : B} {x : X}
 /-- The stabilizer of `x` acts pointwise on the maps sending the basepoint to `x`. -/
 instance instSMulStabilizer : SMul (stabilizer G x) (BasedMap B X b₀ x) where
   smul h f := ⟨(h : G) • f.val, by
-    rw [ContinuousMap.smul_apply, f.property]
+    rw [smul_apply, f.property]
     exact mem_stabilizer_iff.1 h.property⟩
 
 /-- The action of the stabilizer on based maps is the pointwise action. -/
@@ -169,7 +169,7 @@ end BasedMap
 theorem mappingSpaceEval_actionMap {b₀ : B} {x : X}
     (p : G × BasedMap B X b₀ x) :
     mappingSpaceEval b₀ (BasedMap.actionMap b₀ x p) = p.1 • x := by
-  rw [BasedMap.actionMap_apply, mappingSpaceEval_apply, ContinuousMap.smul_apply, p.2.property]
+  rw [BasedMap.actionMap_apply, mappingSpaceEval_apply, smul_apply, p.2.property]
 
 namespace BasedMap
 
@@ -220,7 +220,7 @@ theorem mem_range_actionMap_iff (f : C(B, X)) :
     exact ⟨p.1, by rw [← mappingSpaceEval_apply b₀, mappingSpaceEval_actionMap]⟩
   · rintro ⟨g, hg⟩
     refine ⟨(g, ⟨g⁻¹ • f, ?_⟩), ?_⟩
-    · rw [ContinuousMap.smul_apply, ← hg, inv_smul_smul]
+    · rw [smul_apply, ← hg, inv_smul_smul]
     · simp
 
 end BasedMap
@@ -235,14 +235,14 @@ variable [ContinuousInv G] (b₀ : B) (x : X)
 trivialization of evaluation at `b₀` over `U` with fibre the based mapping space: it sends a map
 `f` with `f(b₀) ∈ U` to `(f(b₀), s(f(b₀))⁻¹ • f)`, and its inverse sends `(y, γ)` to
 `s(y) • γ`. This is `TauCeti.equivariantLocalSectionTrivialization` for evaluation, which is
-equivariant by `ContinuousMap.smul_apply`. -/
+equivariant by `smul_apply`. -/
 def mappingSpaceEvalTrivialization (U : Set X) (hU : IsOpen U) (s : X → G)
     (hs : ContinuousOn s U) (hsec : ∀ y ∈ U, s y • x = y) :
     Bundle.Trivialization (BasedMap B X b₀ x) (mappingSpaceEval (X := X) b₀) :=
   -- The general chart has projection `fun f ↦ f b₀`, so that its fibre is `BasedMap B X b₀ x`;
   -- only the projection fields are restated for `mappingSpaceEval b₀`.
   let e := equivariantLocalSectionTrivialization (fun f : C(B, X) ↦ f b₀)
-    (continuous_eval_const b₀) (fun g f ↦ ContinuousMap.smul_apply g f b₀) x
+    (continuous_eval_const b₀) (fun g f ↦ smul_apply f g b₀) x
     ⟨ContinuousMap.const B x, rfl⟩ U hU s hs hsec
   { e with
     source_eq := by rw [e.source_eq]; ext; simp
@@ -284,7 +284,7 @@ theorem mappingSpaceEvalTrivialization_actionMap [ContinuousMul G]
     rw [Bundle.Trivialization.mem_source, orbitMapTrivialization_baseSet]
     exact hg
   have hgγ : BasedMap.actionMap b₀ x (g, γ) b₀ ∈ U := by
-    rwa [BasedMap.actionMap_apply, ContinuousMap.smul_apply, γ.property]
+    rwa [BasedMap.actionMap_apply, smul_apply, γ.property]
   have hsrc' : BasedMap.actionMap b₀ x (g, γ) ∈
       (mappingSpaceEvalTrivialization b₀ x U hU s hs hsec).source := by
     rwa [Bundle.Trivialization.mem_source, mappingSpaceEvalTrivialization_baseSet,

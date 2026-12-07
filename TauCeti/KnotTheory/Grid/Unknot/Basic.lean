@@ -87,8 +87,8 @@ def unknot (n : ℕ) : GridDiagram (n + 2) where
   X := ⟨finRotate (n + 2)⟩
   disjoint := by
     intro c h
-    have hc : c ∈ Equiv.Perm.support (finRotate (n + 2)) := by simp
-    exact Equiv.Perm.mem_support.mp hc (by simpa using h.symm)
+    have hc : c ∈ Equiv.Perm.supportFinset (finRotate (n + 2)) := by simp
+    exact Equiv.Perm.mem_supportFinset_iff.mp hc (by simpa using h.symm)
 
 variable (n : ℕ)
 

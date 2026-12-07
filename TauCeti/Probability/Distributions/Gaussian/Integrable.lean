@@ -78,7 +78,7 @@ theorem memLp_comp_of_norm_le (hX : HasGaussianLaw X P) {g : E → F}
     · simpa using memLp_const (1 : ℝ)
     have h1 : MemLp (fun ω ↦ 1 + ‖X ω‖) (p * m) P :=
       (memLp_const 1).add (hX.memLp (ENNReal.mul_ne_top hp (by simp))).norm
-    have h2 := h1.norm_rpow_div m
+    have h2 := h1.norm_rpow_div (q := m) (Or.inr (by simpa using hm)) (by simp)
     rw [ENNReal.mul_div_cancel_right (by simpa using hm) (by simp)] at h2
     refine h2.congr_norm (((continuous_const.add continuous_norm).pow m).comp_aestronglyMeasurable
       hX.aemeasurable.aestronglyMeasurable) (ae_of_all _ fun ω ↦ ?_)
