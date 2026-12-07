@@ -44,7 +44,10 @@ an element with `a + a = 0` is an involution (`TauCeti.torusZeroOneTranslateL_in
 `TauCeti.SmoothAlmostComplexStructure.dbarFunction_ofComplexManifold_comp_add_left`), and for
 `1 ≤ p < ∞` the realizations `W^{1,p}(C, ℂ) → Lᵖ(C, Λ^{0,1})` satisfy `D ∘ τ_a^* = τ_a^* ∘ D`
 (`TauCeti.torusCauchyRiemannSobolevL_comp_compDiffeomorphL`), an instance of
-`TauCeti.torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL`.
+`TauCeti.torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL`. More generally, if the
+coefficients of `D'` translated by `a` are those of `D`, then `D ∘ τ_a^* = τ_a^* ∘ D'`
+(`TauCeti.torusCauchyRiemannSobolevL_comp_compDiffeomorphL_of_apply_add`); for instance `D'` is
+`∂bar + ν - μ conj` when `ν` is invariant and `μ` changes sign under `τ_a`.
 
 So on the double cover of a torus, with coefficients pulled back from the torus, the deck
 translation is a continuous involution of both spaces that commutes with multiplication by `i`
@@ -70,6 +73,8 @@ of the `±1`-eigenspaces with the realizations twisted by sign characters is not
   commutes with translations.
 * `TauCeti.torusCauchyRiemannSobolevL_comp_compDiffeomorphL`: translations commute with the
   realization of a normal operator with invariant coefficients.
+* `TauCeti.torusCauchyRiemannSobolevL_comp_compDiffeomorphL_of_apply_add`: translations intertwine
+  the realizations of two normal operators whose coefficients differ by the translation.
 
 ## References
 
@@ -111,20 +116,22 @@ theorem SobolevSection.compDiffeomorphL_constVAdd_involutive {F : Type*}
 
 /-! ### The operator commutes with translations -/
 
-/-- **The normal operator commutes with translations.** If the coefficients `ν` and `μ` are
-invariant under translation by `a`, then `D (σ ∘ τ_a) = (D σ) ∘ τ_a` for every function `σ`, with
-the one-forms at `x` and at `a + x` both read on the tangent space `ℂ`. -/
-theorem torusCauchyRiemannOperator_comp_add_left {ν μ : ℂ ⧸ Λ → ℂ} {a : ℂ ⧸ Λ}
-    (hν : ∀ x, ν (a + x) = ν x) (hμ : ∀ x, μ (a + x) = μ x) (σ : ℂ ⧸ Λ → ℂ) (x : ℂ ⧸ Λ) :
+/-- **The normal operator commutes with translations.** If the coefficients `ν'` and `μ'`
+translated by `a` are `ν` and `μ`, then `D (σ ∘ τ_a) = (D' σ) ∘ τ_a` for every function `σ`,
+where `D` and `D'` are the operators with coefficients `ν`, `μ` and `ν'`, `μ'`, with the one-forms
+at `x` and at `a + x` both read on the tangent space `ℂ`. For coefficients invariant under
+translation by `a`, `D'` is `D`. -/
+theorem torusCauchyRiemannOperator_comp_add_left {ν μ ν' μ' : ℂ ⧸ Λ → ℂ} {a : ℂ ⧸ Λ}
+    (hν : ∀ x, ν' (a + x) = ν x) (hμ : ∀ x, μ' (a + x) = μ x) (σ : ℂ ⧸ Λ → ℂ) (x : ℂ ⧸ Λ) :
     torusCauchyRiemannOperator Λ ν μ (fun y ↦ σ (a + y)) x =
-      torusCauchyRiemannOperator Λ ν μ σ (a + x) := by
+      torusCauchyRiemannOperator Λ ν' μ' σ (a + x) := by
   obtain ⟨c, rfl⟩ := QuotientAddGroup.mk_surjective a
   obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
   refine ContinuousLinearMap.ext fun v ↦ ?_
   have hσ : (fun w : ℂ ↦ σ ((c : ℂ ⧸ Λ) + (w : ℂ ⧸ Λ))) = fun w ↦ σ ((w + c : ℂ) : ℂ ⧸ Λ) :=
     funext fun w ↦ by rw [QuotientAddGroup.mk_add, add_comm]
   refine (torusCauchyRiemannOperator_quotientMk_apply (ν := ν) (μ := μ) _ z v).trans
-    (Eq.trans ?_ (torusCauchyRiemannOperator_quotientMk_apply (ν := ν) (μ := μ) σ (c + z) v).symm)
+    (Eq.trans ?_ (torusCauchyRiemannOperator_quotientMk_apply (ν := ν') (μ := μ') σ (c + z) v).symm)
   rw [hσ, conjWirtingerDeriv_comp_add_right (fun w : ℂ ↦ σ w), add_comm z c,
     QuotientAddGroup.mk_add, hν, hμ]
 
@@ -134,8 +141,8 @@ theorem SmoothAlmostComplexStructure.dbarFunction_ofComplexManifold_comp_add_lef
     (σ : ℂ ⧸ Λ → ℂ) (a x : ℂ ⧸ Λ) :
     (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction (fun y ↦ σ (a + y)) x =
       (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction σ (a + x) := by
-  have h := torusCauchyRiemannOperator_comp_add_left (ν := 0) (μ := 0) (a := a) (fun _ ↦ rfl)
-    (fun _ ↦ rfl) σ x
+  have h := torusCauchyRiemannOperator_comp_add_left (ν := 0) (μ := 0) (ν' := 0) (μ' := 0) (a := a)
+    (fun _ ↦ rfl) (fun _ ↦ rfl) σ x
   ext v
   have hv := congr($h v)
   rw [torusCauchyRiemannOperator_apply (fun y ↦ σ (a + y)) x v,
@@ -288,6 +295,27 @@ variable {A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ)}
   (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
 
 include hν hμ in
+/-- **Translations intertwine realizations of normal operators.** If the coefficients `ν'` and
+`μ'` translated by `a` are `ν` and `μ`, then for `1 ≤ p < ∞` the realizations
+`W^{1,p}(ℂ ⧸ Λ, ℂ) → Lᵖ(ℂ ⧸ Λ, Λ^{0,1})` of `D = ∂bar + ν + μ conj` and `D' = ∂bar + ν' + μ' conj`
+(`TauCeti.torusCauchyRiemannSobolevL`) satisfy `D ∘ τ_a^* = τ_a^* ∘ D'` for the pullbacks along
+`τ_a` of sections (`TauCeti.SobolevSection.compDiffeomorphL`) and of `(0,1)`-forms
+(`TauCeti.torusZeroOneTranslateL`). -/
+theorem torusCauchyRiemannSobolevL_comp_compDiffeomorphL_of_apply_add {ν' μ' : ℂ ⧸ Λ → ℂ}
+    (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ') {a : ℂ ⧸ Λ}
+    (hνa : ∀ x, ν' (a + x) = ν x) (hμa : ∀ x, μ' (a + x) = μ x) (hp : p ≠ ⊤) :
+    (torusCauchyRiemannSobolevL A hν hμ p).comp
+        (SobolevSection.compDiffeomorphL A A (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) volume p 1) =
+      (torusZeroOneTranslateL A p 0 a).comp (torusCauchyRiemannSobolevL A hν' hμ' p) := by
+  rw [SobolevSection.compDiffeomorphL_eq_compLocalDiffeomorphL]
+  refine torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL hν' hμ' hν hμ _ _ (fun σ x ↦ ?_) hp
+  -- The type of `torusCauchyRiemannOperator Λ ν μ σ y` depends on `y`, so `simp` cannot rewrite
+  -- the point `τ_a x` and `rw` does; `simp` rewrites the translate under the binder.
+  rw [Diffeomorph.constVAdd_apply, vadd_eq_add]
+  simpa only [Diffeomorph.constVAdd_apply, vadd_eq_add]
+    using torusCauchyRiemannOperator_comp_add_left hνa hμa σ x
+
+include hν hμ in
 /-- **Translations commute with the realization of the normal operator.** If the coefficients `ν`
 and `μ` are invariant under translation by `a`, then for `1 ≤ p < ∞` the realization
 `W^{1,p}(ℂ ⧸ Λ, ℂ) → Lᵖ(ℂ ⧸ Λ, Λ^{0,1})` of `∂bar + ν + μ conj`
@@ -298,14 +326,8 @@ theorem torusCauchyRiemannSobolevL_comp_compDiffeomorphL {a : ℂ ⧸ Λ}
     (hνa : ∀ x, ν (a + x) = ν x) (hμa : ∀ x, μ (a + x) = μ x) (hp : p ≠ ⊤) :
     (torusCauchyRiemannSobolevL A hν hμ p).comp
         (SobolevSection.compDiffeomorphL A A (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) volume p 1) =
-      (torusZeroOneTranslateL A p 0 a).comp (torusCauchyRiemannSobolevL A hν hμ p) := by
-  rw [SobolevSection.compDiffeomorphL_eq_compLocalDiffeomorphL]
-  refine torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL hν hμ hν hμ _ _ (fun σ x ↦ ?_) hp
-  -- The type of `torusCauchyRiemannOperator Λ ν μ σ y` depends on `y`, so `simp` cannot rewrite
-  -- the point `τ_a x` and `rw` does; `simp` rewrites the translate under the binder.
-  rw [Diffeomorph.constVAdd_apply, vadd_eq_add]
-  simpa only [Diffeomorph.constVAdd_apply, vadd_eq_add]
-    using torusCauchyRiemannOperator_comp_add_left hνa hμa σ x
+      (torusZeroOneTranslateL A p 0 a).comp (torusCauchyRiemannSobolevL A hν hμ p) :=
+  torusCauchyRiemannSobolevL_comp_compDiffeomorphL_of_apply_add hν hμ hν hμ hνa hμa hp
 
 end Operator
 
