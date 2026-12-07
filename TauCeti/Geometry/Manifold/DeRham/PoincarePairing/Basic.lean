@@ -35,6 +35,7 @@ representative formula pairs it with the class of the constant function `1` to g
 
 ## Main definitions and results
 
+* `TauCeti.mem_closedForms_top`: on an oriented manifold, every top form is closed.
 * `TauCeti.integralTopForm_eq_zero_of_mem_exactCompactlySupportedForms`: on a boundaryless
   manifold, the exterior derivative of a compactly supported form integrates to zero.
 * `TauCeti.integralTopForm_eq_zero_of_mem_exactForms`: on a compact boundaryless manifold, every
@@ -96,6 +97,13 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] [BoundarylessManifold I M]
   [T2Space M] [SigmaCompactSpace M] {k l n : ℕ}
+
+omit [BoundarylessManifold I M] [T2Space M] [SigmaCompactSpace M] in
+/-- **Every top form is closed**: on a manifold with an orientation of dimension `m`, every smooth
+form of degree `k ≥ m` is closed. -/
+theorem mem_closedForms_top {m : ℕ} (o : Manifold.Orientation I M (Fin m)) (hk : m ≤ k)
+    (φ : SmoothForm I M ℝ k) : φ ∈ closedForms I M k :=
+  mem_closedForms_of_finrank_le I (o.card_eq.symm.trans_le (by rwa [Fintype.card_fin])) φ
 
 /-- On an oriented boundaryless manifold, the exterior derivative of a compactly supported smooth
 form integrates to zero. This is Stokes' theorem for compactly supported exact top forms. -/
