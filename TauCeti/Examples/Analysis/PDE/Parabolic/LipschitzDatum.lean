@@ -20,10 +20,8 @@ heat potential `TauCeti.heatCauchyPotential g`. The parabolic Schauder estimate 
 for bounded uniformly continuous data controls the norm of `u` in `C_b^{2+α,1+α/2}` on the slab
 `[δ, T] × E` after multiplication by the weight `δ^(1 + α/2)`. For this datum, this file bounds
 the second-order part of that norm, checks that the weighted quantities are bounded, and shows that
-the order of `‖D²u(t, ·)‖_∞` is sharp. The lower bound `c δ^(-(1 + α)/2)` on the parabolic seminorm
-of `D²u` on `[δ, T] × E`, from spatial increments, is
-`TauCeti.exists_le_nnHolderNorm_spatialSecondFDerivL_heatCauchyPotential_min_norm_one`; this file
-shows that the time increments of `D²u(·, 0)` alone already attain that order.
+the order of `‖D²u(t, ·)‖_∞` is sharp. For the parabolic seminorm of `D²u` it proves only an upper
+bound on the order.
 
 * **The size of `D²u`.** `‖D²u(t, ·)‖_∞ ≤ C t^(-1/2)` for `t > 0`
   (`exists_norm_iteratedFDeriv_two_heatCauchyPotential_le`).
@@ -40,17 +38,6 @@ shows that the time increments of `D²u(·, 0)` alone already attain that order.
   `‖D²u(t, 0)‖ ≤ C t^(-γ)` with `γ < 1/2` holds for `0 < t ≤ 1`
   (`not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_le_rpow`). Hence a weight is needed to
   bound `D²u` on `[δ, T] × E` uniformly in `δ`.
-* **The order `δ^(-(1 + α)/2)` is attained by time increments.** In dimension at least one,
-  for `α ≥ 0` and every small `δ` some times `s < t` in `[δ, L δ]` have
-  `‖D²u(t, 0) - D²u(s, 0)‖ ≥ c δ^(-(1 + α)/2) √(t - s)^α`
-  (`exists_mul_rpow_mul_sqrt_rpow_le_norm_iteratedFDeriv_two_heatCauchyPotential_sub`), so no
-  bound `‖D²u(t, 0) - D²u(s, 0)‖ ≤ C δ^(-γ) √|t - s|^α` for `δ ≤ t, s ≤ 1` with
-  `γ < (1 + α)/2` holds (`not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le_rpow`).
-  Thus for `0 ≤ α ≤ 1`, as `δ → 0`, the time increments alone give the seminorm on `[δ, T] × E`
-  its exact order `δ^(-(1 + α)/2)`, already reached by the spatial increments
-  (`TauCeti.exists_le_nnHolderNorm_spatialSecondFDerivL_heatCauchyPotential_min_norm_one`). The
-  exponent `(1 + α)/2` is smaller than the exponent `1 + α/2` of the weight in the Schauder
-  estimate.
 
 The upper bounds are the case `m = 2`, `β = 1` of the bounds on the heat flow of Hölder data,
 `TauCeti.exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith` and
@@ -59,10 +46,6 @@ lower bound, `u(t, 0) = ∫ K_1(y) min (√t ‖y‖) 1 dy` lies between `√t �
 `t ≤ 1`) and `√t ∫ ‖y‖ K_1(y) dy`, so it grows by a multiple of `√δ` between the times `δ` and
 `L δ`. By the mean value theorem and the heat equation `∂ₜu = Δu`, the Laplacian of `u(t, ·)` at
 `0`, which is at most `dim E` times `‖D²u(t, 0)‖`, is of order `δ^(-1/2)` at some time in between.
-For the time increments, `‖D²u(t, 0)‖ ≥ c δ^(-1/2)` at such a time `s ∈ [δ, L δ]`, while at the
-later time `t = K δ`, for `K` large, the upper bound gives
-`‖D²u(t, 0)‖ ≤ C (K δ)^(-1/2) ≤ c δ^(-1/2) / 2`. The difference of the two values is at least
-`c δ^(-1/2) / 2`, over a time step `t - s ≤ K δ`.
 
 ## Main declarations
 
@@ -76,11 +59,6 @@ All declarations are in the namespace `TauCeti.Examples.ParabolicLipschitzDatum`
   `c δ^(-1/2)` in every window `[δ, L δ]`.
 * `not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_le_rpow`: the exponent `-1/2` cannot be
   improved.
-* `exists_mul_rpow_mul_sqrt_rpow_le_norm_iteratedFDeriv_two_heatCauchyPotential_sub`: the lower
-  bound `c δ^(-(1 + α)/2)` on the time-increment quotients of `D²u(·, 0)` in every window
-  `[δ, L δ]`.
-* `not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le_rpow`: the exponent
-  `-(1 + α)/2` cannot be improved.
 
 ## References
 
@@ -349,100 +327,5 @@ theorem not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_le_rpow [Nontrivi
     _ ≤ C * t ^ (-γ) := hC ht₀ (ht.2.trans hδL)
     _ ≤ C * (max 1 (L ^ (-γ)) * δ ^ (-γ)) := by gcongr
     _ = C * max 1 (L ^ (-γ)) * δ ^ (-γ) := by ring
-
-/-! ### The lower bound on time increments of `D²u` -/
-
-/-- **The order `δ^(-(1 + α)/2)` is attained by time increments.** In dimension at least
-one, for `α ≥ 0` there are `L ≥ 1`, `c > 0` and `δ₀ > 0` such that for every `0 < δ ≤ δ₀` some
-times `s < t` in `[δ, L δ]` have `c δ^(-(1 + α)/2) √(t - s)^α ≤ ‖D²u(t, 0) - D²u(s, 0)‖` for the
-heat flow `u` of `min ‖x‖ 1`. For `α ≤ 1` this matches the upper bound
-`exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le`. This refines, in the time direction,
-the lower bound on the parabolic seminorm from spatial increments,
-`TauCeti.exists_le_nnHolderNorm_spatialSecondFDerivL_heatCauchyPotential_min_norm_one`. -/
-theorem exists_mul_rpow_mul_sqrt_rpow_le_norm_iteratedFDeriv_two_heatCauchyPotential_sub
-    [Nontrivial E] {α : ℝ} (hα₀ : 0 ≤ α) :
-    ∃ L ≥ 1, ∃ c > 0, ∃ δ₀ > 0, ∀ {δ : ℝ}, 0 < δ → δ ≤ δ₀ →
-      ∃ s ∈ Icc δ (L * δ), ∃ t ∈ Icc δ (L * δ), s < t ∧
-        c * δ ^ (-(1 + α) / 2) * √(t - s) ^ α ≤
-          ‖iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t) 0 -
-            iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) s) 0‖ := by
-  obtain ⟨C, hC₀, hup⟩ := exists_norm_iteratedFDeriv_two_heatCauchyPotential_le (E := E)
-  obtain ⟨L₀, hL₀, c₀, hc₀, δ₀, hδ₀, hlow⟩ :=
-    exists_mul_rpow_le_norm_iteratedFDeriv_two_heatCauchyPotential (E := E)
-  -- The later time is `K δ`, late enough that `‖D²u(K δ, 0)‖ ≤ c₀ δ^(-1/2) / 2`.
-  set K : ℝ := max (2 * L₀) ((2 * C / c₀) ^ 2)
-  have hK₀ : 0 < K := (by linarith : (0 : ℝ) < 2 * L₀).trans_le (le_max_left _ _)
-  have hCK : C * K ^ (-(1 / 2 : ℝ)) ≤ c₀ / 2 := by
-    have hsq : 2 * C / c₀ ≤ √K := by
-      rw [← sqrt_sq (by positivity : 0 ≤ 2 * C / c₀)]
-      exact sqrt_le_sqrt (le_max_right _ _)
-    rw [rpow_neg hK₀.le, ← sqrt_eq_rpow, ← div_eq_mul_inv, div_le_iff₀ (sqrt_pos.2 hK₀)]
-    rw [div_le_iff₀ hc₀] at hsq
-    linarith
-  refine ⟨K, by linarith [le_max_left (2 * L₀) ((2 * C / c₀) ^ 2)], c₀ / 2 * K ^ (-(α / 2)),
-    by positivity, δ₀, hδ₀, fun {δ} hδ hδδ₀ => ?_⟩
-  obtain ⟨s, hs, hcs⟩ := hlow hδ hδδ₀
-  have hsK : s < K * δ :=
-    hs.2.trans_lt (by nlinarith [le_max_left (2 * L₀) ((2 * C / c₀) ^ 2)])
-  refine ⟨s, ⟨hs.1, hsK.le⟩, K * δ, ⟨hs.1.trans hsK.le, le_rfl⟩, hsK, ?_⟩
-  -- The value at `K δ` is at most half the value at `s`.
-  have hKδ : ‖iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) (K * δ)) 0‖ ≤
-      c₀ / 2 * δ ^ (-(1 / 2 : ℝ)) :=
-    calc _ ≤ C * (K * δ) ^ (-(1 / 2 : ℝ)) := hup (by positivity) 0
-      _ = C * K ^ (-(1 / 2 : ℝ)) * δ ^ (-(1 / 2 : ℝ)) := by
-          rw [mul_rpow hK₀.le hδ.le, mul_assoc]
-      _ ≤ c₀ / 2 * δ ^ (-(1 / 2 : ℝ)) := by gcongr
-  -- The time step is at most `K δ`, so `√(K δ - s)^α ≤ K^(α/2) δ^(α/2)`.
-  have hstep : √(K * δ - s) ^ α ≤ K ^ (α / 2) * δ ^ (α / 2) := by
-    rw [← mul_rpow hK₀.le hδ.le, sqrt_eq_rpow, ← rpow_mul (by linarith [hδ.trans_le hs.1]),
-      one_div_mul_eq_div]
-    exact rpow_le_rpow (by linarith) (by linarith [hδ.trans_le hs.1]) (by positivity)
-  have hexp : K ^ (-(α / 2)) * δ ^ (-(1 + α) / 2) * (K ^ (α / 2) * δ ^ (α / 2)) =
-      δ ^ (-(1 / 2 : ℝ)) := by
-    rw [mul_mul_mul_comm, ← rpow_add hK₀, ← rpow_add hδ, neg_add_cancel, rpow_zero, one_mul]
-    ring_nf
-  calc c₀ / 2 * K ^ (-(α / 2)) * δ ^ (-(1 + α) / 2) * √(K * δ - s) ^ α
-      ≤ c₀ / 2 * K ^ (-(α / 2)) * δ ^ (-(1 + α) / 2) * (K ^ (α / 2) * δ ^ (α / 2)) := by
-        gcongr
-    _ = c₀ * δ ^ (-(1 / 2 : ℝ)) - c₀ / 2 * δ ^ (-(1 / 2 : ℝ)) := by
-        rw [mul_assoc (c₀ / 2), mul_assoc (c₀ / 2), hexp]
-        ring
-    _ ≤ ‖iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) s) 0‖ -
-          ‖iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) (K * δ)) 0‖ := by
-        gcongr
-    _ ≤ _ := by
-        rw [norm_sub_rev]
-        exact norm_sub_norm_le _ _
-
-/-- **The exponent `-(1 + α)/2` cannot be improved.** In dimension at least one, for `α ≥ 0` and
-`γ < (1 + α)/2` no bound `‖D²u(t, 0) - D²u(s, 0)‖ ≤ C δ^(-γ) √|t - s|^α` holds for all
-`0 < δ ≤ t, s ≤ 1`, where `u` is the heat flow of `min ‖x‖ 1`. -/
-theorem not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le_rpow [Nontrivial E]
-    {α γ : ℝ} (hα₀ : 0 ≤ α) (hγ : γ < (1 + α) / 2) :
-    ¬∃ C, ∀ {δ t s : ℝ}, 0 < δ → δ ≤ t → δ ≤ s → t ≤ 1 → s ≤ 1 →
-      ‖iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t) 0 -
-          iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) s) 0‖ ≤
-        C * δ ^ (-γ) * √|t - s| ^ α := by
-  rintro ⟨C, hC⟩
-  obtain ⟨L, hL, c, hc, δ₀, hδ₀, hlow⟩ :=
-    exists_mul_rpow_mul_sqrt_rpow_le_norm_iteratedFDeriv_two_heatCauchyPotential_sub (E := E) hα₀
-  -- For small `δ`, dividing the two bounds by `√(t - s)^α > 0` gives `c δ^(-(1+α)/2) ≤ C δ^(-γ)`,
-  -- which forces `(1 + α)/2 ≤ γ`.
-  suffices ∀ δ ∈ Ioc 0 (min δ₀ L⁻¹), δ ^ (-((1 + α) / 2)) ≤ C / c * δ ^ (-γ) by
-    linarith [le_of_forall_mem_Ioc_rpow_le_mul_rpow
-      (lt_min hδ₀ (inv_pos.2 (by linarith : (0 : ℝ) < L))) this]
-  rintro δ ⟨hδ, hδ₁⟩
-  obtain ⟨s, hs, t, ht, hst, hct⟩ := hlow hδ (hδ₁.trans (min_le_left _ _))
-  have hδL : L * δ ≤ 1 := by
-    have := hδ₁.trans (min_le_right _ _)
-    calc L * δ ≤ L * L⁻¹ := by gcongr
-      _ = 1 := mul_inv_cancel₀ (by linarith)
-  have hpos : 0 < √(t - s) ^ α := rpow_pos_of_pos (sqrt_pos.2 (sub_pos.2 hst)) _
-  rw [div_mul_eq_mul_div, le_div_iff₀ hc, mul_comm _ c, ← neg_div]
-  refine le_of_mul_le_mul_right ?_ hpos
-  calc c * δ ^ (-(1 + α) / 2) * √(t - s) ^ α ≤ _ := hct
-    _ ≤ C * δ ^ (-γ) * √|t - s| ^ α :=
-        hC hδ ht.1 hs.1 (ht.2.trans hδL) (hs.2.trans hδL)
-    _ = C * δ ^ (-γ) * √(t - s) ^ α := by rw [abs_of_pos (sub_pos.2 hst)]
 
 end TauCeti.Examples.ParabolicLipschitzDatum
