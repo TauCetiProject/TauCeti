@@ -1,0 +1,200 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
+
+import TauCeti.Algebra.FreeAlgebra
+
+/-!
+# Generator norms for Lusztig's form
+
+A choice of scalars `c i` changes the simple-generator norms of the half algebra pairing.
+On words this multiplies the original pairing by the product of `c i` over the letters in
+one word. When the norms are units, the radical is independent of this choice and the descended
+form is nondegenerate. In particular one can use Lusztig's norms `(1 - qᵢ⁻²)⁻¹` on the same algebra.
+
+## References
+
+* G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser,
+  1993, §1.2.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+open FreeAlgebra
+
+section Free
+
+variable {R I : Type*} [CommSemiring R] [DecidableEq I] (χ : I → I → R) (c : I → R)
+
+/-- The free pairing with generator norms `c i`, obtained by weighting the first argument
+by the diagonal scaling attached to `c`. -/
+def freePairingWithNorms : LinearMap.BilinForm R (FreeAlgebra R I) :=
+  (freePairing χ).compLeft (freeHalfScale c).toLinearMap
+
+/-- The new norms act by diagonal scaling on the first argument of the free pairing. -/
+theorem freePairingWithNorms_apply (x y : FreeAlgebra R I) :
+    freePairingWithNorms χ c x y = freePairing χ (freeHalfScale c x) y :=
+  LinearMap.BilinForm.compLeft_apply ..
+
+/-- Assigning norm one to every generator recovers the original free pairing. -/
+@[simp]
+theorem freePairingWithNorms_one : freePairingWithNorms χ (1 : I → R) = freePairing χ :=
+  LinearMap.ext₂ fun x y => by simp [freePairingWithNorms_apply]
+
+/-- Pairing with the unit computes the constant term. -/
+@[simp]
+theorem freePairingWithNorms_one_left (y : FreeAlgebra R I) :
+    freePairingWithNorms χ c 1 y = algebraMapInv y := by
+  simp [freePairingWithNorms_apply]
+
+/-- Left multiplication by a generator is adjoint to its skew derivative times its norm. -/
+@[simp]
+theorem freePairingWithNorms_ι_mul_left (i : I) (x y : FreeAlgebra R I) :
+    freePairingWithNorms χ c (ι R i * x) y =
+      c i * freePairingWithNorms χ c x (freeRemove χ i y) := by
+  simp [freePairingWithNorms_apply]
+
+/-- The free generators are orthogonal with norms `c i`. -/
+@[simp]
+theorem freePairingWithNorms_ι_ι (i j : I) :
+    freePairingWithNorms χ c (ι R i) (ι R j) = if i = j then c i else 0 := by
+  simp only [freePairingWithNorms_apply, freeHalfScale_ι, map_smul, LinearMap.smul_apply,
+    smul_eq_mul, freePairing_ι_ι, mul_ite, mul_one, mul_zero]
+
+/-- Changing the generator norms preserves symmetry of the free pairing. -/
+theorem isSymm_freePairingWithNorms (hχ : ∀ i j, χ i j = χ j i) :
+    (freePairingWithNorms χ c).IsSymm := by
+  constructor
+  intro x y
+  simp only [freePairingWithNorms_apply]
+  rw [freePairing_freeHalfScale_left, (isSymm_freePairing χ hχ).eq x]
+
+/-- The weighted free pairing is uniquely determined by the unit and left-skew-derivative rules. -/
+theorem eq_freePairingWithNorms_iff {B : LinearMap.BilinForm R (FreeAlgebra R I)} :
+    B = freePairingWithNorms χ c ↔ (∀ y, B 1 y = algebraMapInv y) ∧
+      ∀ i x y, B (ι R i * x) y = c i * B x (freeRemove χ i y) := by
+  refine ⟨by rintro rfl; simp, fun ⟨hone, hmul⟩ => LinearMap.ext₂ fun x y => ?_⟩
+  induction x using FreeAlgebra.induction_ι_mul generalizing y with
+  | one => simp [hone]
+  | smul a x hx => simp [hx]
+  | add x z hx hz => simp [hx, hz]
+  | ι_mul i x hx => simp [hmul, hx]
+
+/-- Unit generator norms leave the radical of the free pairing unchanged. -/
+theorem ker_freePairingWithNorms (hc : ∀ i, IsUnit (c i)) :
+    LinearMap.ker (freePairingWithNorms χ c) = halfRadical χ := by
+  choose d hd using fun i => isUnit_iff_exists_inv'.mp (hc i)
+  have hdc : d * c = 1 := funext hd
+  ext x
+  rw [LinearMap.mem_ker, LinearMap.ext_iff]
+  simp only [freePairingWithNorms_apply, LinearMap.zero_apply, ← mem_halfRadical]
+  refine ⟨fun hx => ?_, freeHalfScale_mem_halfRadical c⟩
+  simpa [hdc] using freeHalfScale_mem_halfRadical d hx
+
+end Free
+
+section Half
+
+variable {R I : Type*} [CommRing R] [DecidableEq I]
+  (χ : I → I → R) (hχ : ∀ i j, χ i j = χ j i) (c : I → R)
+
+/-- The form on the half algebra with simple-generator norms `c i`. -/
+def halfPairingWithNorms : LinearMap.BilinForm R (Half χ hχ) :=
+  (halfPairing χ hχ).compLeft (halfScale χ hχ c).toLinearMap
+
+/-- The descended diagonal scaling computes the pairing with the new norms. -/
+theorem halfPairingWithNorms_apply (x y : Half χ hχ) :
+    halfPairingWithNorms χ hχ c x y = halfPairing χ hχ (halfScale χ hχ c x) y :=
+  LinearMap.BilinForm.compLeft_apply ..
+
+/-- Assigning norm one to every generator recovers the original pairing on the half algebra. -/
+@[simp]
+theorem halfPairingWithNorms_one :
+    halfPairingWithNorms χ hχ (1 : I → R) = halfPairing χ hχ :=
+  LinearMap.ext₂ fun x y => by simp [halfPairingWithNorms_apply]
+
+/-- The form on the half algebra agrees with the weighted free pairing on representatives. -/
+@[simp↓]
+theorem halfPairingWithNorms_halfMk (x y : FreeAlgebra R I) :
+    halfPairingWithNorms χ hχ c (halfMk χ hχ x) (halfMk χ hχ y) = freePairingWithNorms χ c x y := by
+  simp [halfPairingWithNorms_apply, freePairingWithNorms_apply]
+
+/-- The form with generator norms `c i` is symmetric. -/
+theorem isSymm_halfPairingWithNorms : (halfPairingWithNorms χ hχ c).IsSymm := by
+  refine ⟨fun x y => ?_⟩
+  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
+  obtain ⟨y, rfl⟩ := halfMk_surjective χ hχ y
+  simpa only [halfPairingWithNorms_halfMk] using (isSymm_freePairingWithNorms χ c hχ).eq x y
+
+/-- Pairing with the unit computes the augmentation for every choice of norms. -/
+@[simp]
+theorem halfPairingWithNorms_one_left (y : Half χ hχ) :
+    halfPairingWithNorms χ hχ c 1 y = halfAugmentation χ hχ y := by
+  simp [halfPairingWithNorms_apply]
+
+/-- Pairing on the right with the unit computes the augmentation. -/
+@[simp]
+theorem halfPairingWithNorms_one_right (x : Half χ hχ) :
+    halfPairingWithNorms χ hχ c x 1 = halfAugmentation χ hχ x := by
+  simp [halfPairingWithNorms_apply]
+
+/-- The simple generators are orthogonal with norms `c i`. -/
+@[simp]
+theorem halfPairingWithNorms_generator_generator (i j : I) :
+    halfPairingWithNorms χ hχ c (halfGenerator χ hχ i) (halfGenerator χ hχ j) =
+      if i = j then c i else 0 := by
+  simp only [← halfMk_ι, halfPairingWithNorms_halfMk, freePairingWithNorms_ι_ι]
+
+/-- The left skew derivative times the generator norm is adjoint to left multiplication. -/
+@[simp]
+theorem halfPairingWithNorms_generator_mul_left (i : I) (x y : Half χ hχ) :
+    halfPairingWithNorms χ hχ c (halfGenerator χ hχ i * x) y =
+      c i * halfPairingWithNorms χ hχ c x (halfRemove χ hχ i y) := by
+  simp [halfPairingWithNorms_apply, halfPairing_generator_mul_left]
+
+/-- The right skew derivative times the generator norm is adjoint to right multiplication. -/
+theorem halfPairingWithNorms_mul_generator_left (i : I) (x y : Half χ hχ) :
+    halfPairingWithNorms χ hχ c (x * halfGenerator χ hχ i) y =
+      c i * halfPairingWithNorms χ hχ c x (halfRemoveRight χ hχ i y) := by
+  simp [halfPairingWithNorms_apply, halfPairing_mul_generator_left]
+
+/-- The form on the half algebra is nondegenerate when every generator norm is a unit. -/
+theorem halfPairingWithNorms_nondegenerate (hc : ∀ i, IsUnit (c i)) :
+    (halfPairingWithNorms χ hχ c).Nondegenerate := by
+  apply (isSymm_halfPairingWithNorms χ hχ c).isRefl.nondegenerate_iff_separatingLeft.mpr
+  intro x hx
+  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
+  apply (halfMk_eq_zero_iff χ hχ x).mpr
+  rw [← ker_freePairingWithNorms χ c hc, LinearMap.mem_ker, LinearMap.ext_iff]
+  intro y
+  simpa only [halfPairingWithNorms_halfMk, LinearMap.zero_apply] using hx (halfMk χ hχ y)
+
+end Half
+
+section CartanDatum
+
+variable {K I X Y : Type*} [Field K] [DecidableEq I] [AddCommGroup X] [AddCommGroup Y]
+  (D : CartanDatum I X Y) {q : K}
+
+/-- The Cartan specialization with Lusztig's norms `(1 - qᵢ⁻²)⁻¹` is nondegenerate
+when every `qᵢ²` differs from one. -/
+theorem halfPairingWithNorms_nondegenerate_lusztig (hq : ∀ i, (q ^ D.symmetrizer i) ^ 2 ≠ 1) :
+    (halfPairingWithNorms (cartanBraiding D q) (cartanBraiding_symm D q)
+      (fun i => (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹)).Nondegenerate := by
+  apply halfPairingWithNorms_nondegenerate
+  intro i
+  exact (inv_ne_zero (sub_ne_zero.mpr (by simpa [eq_comm] using hq i))).isUnit
+
+end CartanDatum
+
+end TauCeti
