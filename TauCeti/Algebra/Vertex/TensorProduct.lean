@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Vertex.Axioms
 public import TauCeti.Algebra.Vertex.NormalOrder
 public import Mathlib.LinearAlgebra.TensorProduct.Map
+public import TauCeti.Algebra.Vertex.Subalgebra
 import TauCeti.Algebra.Vertex.Reconstruction
 
 /-!
@@ -343,5 +344,94 @@ theorem eq_tensorProduct {C : FormalVertexAxioms R (V ⊗[R] W)}
   | inr b => simpa only [tensorFields_inr, VertexOperator.ncoeff_lTensor,
       LinearMap.lTensor_tmul, B.ncoeff_neg_one_field_apply_vacuum]
       using hright b
+
+end TauCeti.FormalVertexAxioms
+
+namespace TauCeti.FormalVertexAxioms
+
+variable {R V W V' W' : Type*} [CommRing R]
+  [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+  [AddCommGroup V'] [Module R V'] [AddCommGroup W'] [Module R W']
+  {A : FormalVertexAxioms R V} {B : FormalVertexAxioms R W}
+  {A' : FormalVertexAxioms R V'} {B' : FormalVertexAxioms R W'}
+
+variable (A B) [HasUniqueDiv (V ⊗[R] W)] in
+/-- The two factor-state families generate the full tensor-product vertex algebra. -/
+theorem adjoin_tensorProduct_factors_eq_top :
+    VertexSubalgebra.adjoin (A.tensorProduct B)
+      (Set.range (fun a : V ↦ a ⊗ₜ[R] B.vacuum) ∪
+        Set.range (fun b : W ↦ A.vacuum ⊗ₜ[R] b)) = ⊤ := by
+  set S := VertexSubalgebra.adjoin (A.tensorProduct B)
+    (Set.range (fun a : V ↦ a ⊗ₜ[R] B.vacuum) ∪
+      Set.range (fun b : W ↦ A.vacuum ⊗ₜ[R] b))
+  refine (VertexSubalgebra.eq_top_iff' S).2 ?_
+  intro x
+  induction x using TensorProduct.inductionOn with
+  | tmul a b =>
+    have ha : a ⊗ₜ[R] B.vacuum ∈ S :=
+      VertexSubalgebra.subset_adjoin _ (Set.mem_union_left _ ⟨a, rfl⟩)
+    have hb : A.vacuum ⊗ₜ[R] b ∈ S :=
+      VertexSubalgebra.subset_adjoin _ (Set.mem_union_right _ ⟨b, rfl⟩)
+    simpa only [tensorProduct_field_left, VertexOperator.ncoeff_rTensor,
+      LinearMap.rTensor_tmul, A.ncoeff_neg_one_field_apply_vacuum] using
+      S.ncoeff_field_apply_mem (-1) ha hb
+  | add x y hx hy => exact S.add_mem hx hy
+
+namespace Hom
+
+variable [HasUniqueDiv (V ⊗[R] W)] [HasUniqueDiv (V' ⊗[R] W')]
+
+/-- The tensor product of two full vertex-algebra morphisms. -/
+def tensorProduct (f : A.Hom A') (g : B.Hom B') :
+    (A.tensorProduct B).Hom (A'.tensorProduct B') :=
+  ofAdjoinEqTop (TensorProduct.map f.toLinearMap g.toLinearMap)
+    (adjoin_tensorProduct_factors_eq_top A B)
+    (by simp only [tensorProduct_vacuum, TensorProduct.map_tmul,
+      coe_toLinearMap, map_vacuum]) (by
+      rintro _ (⟨a, rfl⟩ | ⟨b, rfl⟩) n x
+      · simp only [TensorProduct.map_tmul, coe_toLinearMap, map_vacuum,
+          tensorProduct_field_left, VertexOperator.ncoeff_rTensor,
+          LinearMap.map_rTensor, LinearMap.rTensor_map, f.comp_ncoeff_field]
+      · simp only [TensorProduct.map_tmul, coe_toLinearMap, map_vacuum,
+          tensorProduct_field_right, VertexOperator.ncoeff_lTensor,
+          LinearMap.map_lTensor, LinearMap.lTensor_map, g.comp_ncoeff_field])
+
+/-- The tensor morphism acts factorwise on pure tensors. -/
+@[simp]
+theorem tensorProduct_apply_tmul (f : A.Hom A') (g : B.Hom B') (a : V) (b : W) :
+    f.tensorProduct g (a ⊗ₜ[R] b) = f a ⊗ₜ[R] g b := by
+  simp only [tensorProduct, coe_ofAdjoinEqTop, TensorProduct.map_tmul, coe_toLinearMap]
+
+end Hom
+
+namespace Hom
+
+variable (A B) [HasUniqueDiv (V ⊗[R] W)] in
+/-- Tensoring identity vertex morphisms gives the identity vertex morphism. -/
+@[simp]
+theorem tensorProduct_id :
+    (Hom.id A).tensorProduct (Hom.id B) = Hom.id (A.tensorProduct B) := by
+  apply Hom.ext
+  intro x
+  simp only [tensorProduct, coe_ofAdjoinEqTop, toLinearMap_id, TensorProduct.map_id,
+    LinearMap.id_apply, id_apply]
+
+variable {U U' : Type*} [AddCommGroup U] [Module R U]
+  [AddCommGroup U'] [Module R U']
+  {C : FormalVertexAxioms R U} {C' : FormalVertexAxioms R U'}
+  [HasUniqueDiv (V ⊗[R] W)] [HasUniqueDiv (V' ⊗[R] W')]
+  [HasUniqueDiv (U ⊗[R] U')]
+
+/-- Tensoring vertex morphisms respects composition. -/
+@[simp]
+theorem tensorProduct_comp (f : A.Hom A') (g : B.Hom B')
+    (f' : A'.Hom C) (g' : B'.Hom C') :
+    (f'.tensorProduct g').comp (f.tensorProduct g) = (f'.comp f).tensorProduct (g'.comp g) := by
+  apply Hom.ext
+  intro x
+  simp only [comp_apply, tensorProduct, coe_ofAdjoinEqTop, toLinearMap_comp]
+  exact TensorProduct.map_map _ _ _ _ x
+
+end Hom
 
 end TauCeti.FormalVertexAxioms
