@@ -252,9 +252,16 @@ class ExportTests(unittest.TestCase):
         text = page.read_text()
         start = text.index('<div class="decl_type">', text.index('id="Demo.Sub.gamma"'))
         end = text.index("</div>", start)
-        page.write_text(text[:start] + '<div class="decl_type">' + html.escape(plain, quote=False) + text[end:])
+        text = text[:start] + '<div class="decl_type">' + html.escape(plain, quote=False) + text[end:]
+        binder = "(h : f <$> x = \"&amp;\")"
+        _sql(db, "UPDATE declaration_args SET binder = ? WHERE module_name = 'Demo.Sub.B'", T(binder))
+        start = text.index('<span class="decl_args">', text.index('id="Demo.Sub.gamma"'))
+        end = text.index('<span class="decl_args"> :</span>', start)
+        page.write_text(text[:start] + '<span class="decl_args">' + html.escape(binder, quote=False)
+                        + "</span>" + text[end:])
         gamma = statements.collect(doc, db, self.ws.repo, "Demo", self.ws.analyzed)["declarations"]["Demo.Sub.gamma"]
         self.assertEqual(gamma["type"], plain)
+        self.assertEqual([a["binder"] for a in gamma["args"]], [binder])
 
     def test_database_disagreeing_with_the_page_is_refused(self):
         cases = [
