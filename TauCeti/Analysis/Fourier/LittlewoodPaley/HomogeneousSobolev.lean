@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.Sobolev.Homogeneous
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
-import TauCeti.MeasureTheory.Function.LpSeminorm.SquareSum
 
 /-!
 # The Littlewood–Paley form of the homogeneous Sobolev seminorm

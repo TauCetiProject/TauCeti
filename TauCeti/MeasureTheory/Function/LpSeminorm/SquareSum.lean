@@ -28,21 +28,14 @@ theorem exchanges the sum with the integral, so `‖(∑ᵢ fᵢ²)^{1/2}‖₂�
 The inequality interchanges a square sum with an `Lᵖ` norm. It is how square function estimates,
 such as the Littlewood–Paley inequality, combine with estimates for the individual pieces.
 A constant factor comes out of such a square sum (`ENNReal.tsum_mul_sq_rpow_inv_two`, and
-`ENNReal.sum_mul_sq_rpow_inv_two` for finite sums); more basically,
-`(c x)^{1/2} = √c x^{1/2}` for `c : ℝ≥0` (`ENNReal.coe_mul_rpow_inv_two`).
+`ENNReal.sum_mul_sq_rpow_inv_two` for finite sums).
 -/
 
 public section
 
-open scoped ENNReal NNReal
+open scoped ENNReal
 
 namespace ENNReal
-
-/-- The square root of `c x`, for `c : ℝ≥0`, is `√c` times the square root of `x`. -/
-theorem coe_mul_rpow_inv_two (c : ℝ≥0) (x : ℝ≥0∞) :
-    ((c : ℝ≥0∞) * x) ^ (2⁻¹ : ℝ) = NNReal.sqrt c * x ^ (2⁻¹ : ℝ) := by
-  rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.coe_rpow_of_nonneg _ (by norm_num),
-    ← one_div, ← NNReal.sqrt_eq_rpow]
 
 /-- A constant factor comes out of an `ℓ²` norm in `[0, ∞]`:
 `(∑ᵢ (c zᵢ)²)^{1/2} = c (∑ᵢ zᵢ²)^{1/2}`. -/
