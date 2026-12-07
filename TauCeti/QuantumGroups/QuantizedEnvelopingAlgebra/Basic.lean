@@ -269,16 +269,25 @@ theorem serreSum_add {A : Type*} [Ring A] [Algebra K A]
   simp_rw [mul_add, add_mul, smul_add, sum_add_distrib]
   rw [hleft, hright, add_zero]
 
+/-- For `aᵢⱼ = 0`, the quantum Serre combination is the reversed commutator scaled by
+`[1]ᵢ⁻¹`. This formula holds for every parameter, including those for which `[1]ᵢ = 0`. -/
+theorem serreSum_of_cartan_eq_zero {A : Type*} [Ring A] [Algebra K A]
+    (D : CartanDatum ι X Y) (q : K) {x : ι → A} {i j : ι}
+    (hcartan : D.cartan i j = 0) :
+    serreSum D q x i j =
+      (quantumInteger (q ^ D.symmetrizer i) 1)⁻¹ • (x j * x i - x i * x j) := by
+  rw [serreSum_def, D.serreLength_of_cartan_eq_zero hcartan, sum_range_succ, sum_range_one]
+  simp only [pow_zero, pow_one, one_smul, neg_one_smul, Nat.sub_zero, Nat.sub_self,
+    quantumDividedPower_def, quantumFactorial_zero, quantumFactorial_one, inv_one, one_mul,
+    mul_one, smul_mul_assoc, mul_smul_comm, smul_add, smul_neg, sub_eq_add_neg]
+
 /-- When `aᵢⱼ = 0` and `qᵢ - qᵢ⁻¹ ≠ 0`, vanishing of the quantum Serre combination
 `serreSum D q x i j` implies that `x i` and `x j` commute. -/
 theorem commute_of_serreSum_eq_zero {A : Type*} [Ring A] [Algebra K A]
     (D : CartanDatum ι X Y) (q : K) {x : ι → A} {i j : ι} (hcartan : D.cartan i j = 0)
     (hq : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ ≠ 0) (h : serreSum D q x i j = 0) :
     Commute (x i) (x j) := by
-  rw [serreSum_def, D.serreLength_of_cartan_eq_zero hcartan, sum_range_succ, sum_range_one] at h
-  simp only [pow_zero, pow_one, one_smul, neg_one_smul, Nat.sub_zero, Nat.sub_self,
-    quantumDividedPower_zero, quantumDividedPower_one hq, one_mul, mul_one,
-    ← sub_eq_add_neg] at h
+  rw [serreSum_of_cartan_eq_zero D q hcartan, quantumInteger_one hq, inv_one, one_smul] at h
   exact (sub_eq_zero.mp h).symm
 
 /-- The defining relations of the Drinfeld–Jimbo quantized enveloping algebra on
