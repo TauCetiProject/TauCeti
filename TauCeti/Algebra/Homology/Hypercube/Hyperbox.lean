@@ -154,7 +154,6 @@ theorem cubeVertex_injective (v : ι → ℕ) : Function.Injective (cubeVertex v
 
 /-- The vertices of a unit cube spanned by the directions other than `a` keep the coordinate of
 their base in the direction `a`. -/
-@[simp]
 theorem cubeVertex_map_subtype_self {a : ι} (v : ι → ℕ) (S : Finset {b // b ≠ a}) :
     cubeVertex v (S.map (Function.Embedding.subtype _)) a = v a := by
   simp [S.notMem_map_subtype_of_not_property (not_not_intro rfl)]
@@ -181,6 +180,17 @@ theorem exists_cubeVertex_eq [Finite ι] {v u : ι → ℕ} (hvu : v ≤ u) (hu 
   have h₂ : u j ≤ v j + 1 := by simpa using hu j
   simp only [cubeVertex_apply, mem_filter, mem_univ, true_and]
   split_ifs <;> omega
+
+omit [Fintype ι] in
+/-- A lattice point between a vertex `w` and `w + 1` with the same coordinate as `w` in the
+direction `a` is a vertex of the unit cube above `w` spanned by the other directions. -/
+theorem exists_cubeVertex_map_subtype_eq [Finite ι] {a : ι} {w u : ι → ℕ} (hwu : w ≤ u)
+    (huw : u ≤ w + 1) (ha : u a = w a) :
+    ∃ U : Finset {b // b ≠ a}, cubeVertex w (U.map (Function.Embedding.subtype _)) = u := by
+  obtain ⟨S, rfl⟩ := exists_cubeVertex_eq hwu huw
+  have haS : a ∉ S := fun h ↦ by simp [h] at ha
+  exact ⟨S.subtype (· ≠ a), by
+    rw [subtype_map_of_mem fun _ hb ↦ ne_of_mem_of_not_mem hb haS]⟩
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- A lattice point `w` lies below `v + 1` if it does so in a direction `i` and in every other

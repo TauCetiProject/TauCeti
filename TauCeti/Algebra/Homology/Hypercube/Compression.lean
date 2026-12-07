@@ -70,16 +70,6 @@ namespace TauCeti.ChainHyperbox
 
 variable {ι : Type*} [DecidableEq ι] {a : ι}
 
-/-- A lattice point between a vertex `w` and `w + 1` with the same coordinate as `w` in the
-direction `a` is a vertex of the unit cube above `w` spanned by the other directions. -/
-private theorem exists_cubeVertex_map_subtype_eq [Finite ι] {w u : ι → ℕ} (hwu : w ≤ u)
-    (huw : u ≤ w + 1) (ha : u a = w a) :
-    ∃ U : Finset {b // b ≠ a}, cubeVertex w (U.map (Embedding.subtype _)) = u := by
-  obtain ⟨S, rfl⟩ := exists_cubeVertex_eq hwu huw
-  have haS : a ∉ S := fun h ↦ by simp [h] at ha
-  exact ⟨S.subtype (· ≠ a), by
-    rw [subtype_map_of_mem fun _ hb ↦ ne_of_mem_of_not_mem hb haS]⟩
-
 section Semiring
 
 variable {R : Type*} {C : (ι → ℕ) → Type*} [Semiring R] [∀ v, AddCommMonoid (C v)]

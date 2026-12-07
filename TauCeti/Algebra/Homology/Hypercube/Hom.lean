@@ -21,9 +21,10 @@ which says that the sum `F` of all components is a chain map between the total c
 the two composites around each square of the induced cube of vertex maps, and so on. Over a ring
 of characteristic two, where signs play no role, a map of `n`-dimensional hypercubes is the same
 data as an `(n + 1)`-dimensional hypercube of Manolescu and Ozsváth whose arrows in the new
-direction are the components of the map, and composing two maps corresponds to compressing a
-hyperbox of length two in that direction (`TauCeti.ChainHyperbox.cube_compress_eq_ofFaceMap`,
-which also keeps track of the signs over other rings). A homotopy `K` between two maps `F` and
+direction are the components of the map, and compressing a hyperbox of length two in that
+direction gives the hypercube of the composite of the two maps read off it
+(`TauCeti.ChainHyperbox.cube_compress_eq_ofFaceMap`, which also keeps track of the signs over other
+rings). A homotopy `K` between two maps `F` and
 `G` has components `K_{S,T}` with
 `F_{S,T} - G_{S,T} = ∑_U D'_{U,T} ∘ K_{S,U} + ∑_U K_{U,T} ∘ D_{S,U}`, so that `K` is a chain
 homotopy between the total maps; these are the comparison homotopies of surgery hypercubes.
