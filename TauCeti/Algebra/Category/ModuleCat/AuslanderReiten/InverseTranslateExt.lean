@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Translate
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.DualTransposeExt
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Presentation.Dimension
+import TauCeti.RingTheory.GlobalDimension.MulOpposite
 
 /-!
 # Computing the inverse Auslander–Reiten translate by Ext¹
@@ -21,6 +22,12 @@ right hereditary algebra the projective dimension bound is automatic.
 
 The computation starts from `ModuleCat.nonempty_iso_arInverseTranslate` and uses the
 dual Ext comparison and `ModuleCat.matlisDualEvalIso`.
+
+Over a hereditary Artin algebra, one whose left modules all have projective dimension at most
+one, the right modules do too, by Auslander's equality of left and right global dimension
+(`TauCeti.globalDimension_mulOpposite_of_moduleFinite`). So there `τ⁻ M ≃ Ext¹_A(D A, M)` for every
+finitely generated `M` (`ModuleCat.nonempty_linearEquiv_arInverseTranslate_ext_of_hereditary`).
+This applies, for instance, to the path algebra of a finite quiver without oriented cycles.
 
 This is the Ext description used in Grant, *The Nakayama automorphism of a self-injective
 preprojective algebra*, https://arxiv.org/abs/1906.11817, Proposition 2.5.
@@ -74,5 +81,22 @@ theorem nonempty_linearEquiv_arInverseTranslate_ext (M : ModuleCat.{max a u w} A
     (matlisDualRightRegularEnd.{u, w, w, a} R E) eDD.symm 1
   exact ⟨eP.toLinearEquiv.trans
     ((P.rightTransposeLinearEquivExtDual.{u, w, w, a} R E hE hB hp).trans e)⟩
+
+/-- **The inverse Auslander–Reiten translate over a hereditary Artin algebra.** If every left
+`A`-module has projective dimension at most one, then for every finitely generated left module `M`
+there is a left `A`-linear equivalence `τ⁻ M ≃ Ext¹_A(D A, M)`, with the action by pullback along
+dualized left multiplications. The right modules then have projective dimension at most one as
+well, since the left and right global dimensions of an Artin algebra agree. -/
+theorem nonempty_linearEquiv_arInverseTranslate_ext_of_hereditary
+    [∀ N : ModuleCat.{max a u w} A, HasProjectiveDimensionLE N 1]
+    (M : ModuleCat.{max a u w} A) [Module.Finite A M]
+    (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1) :
+    Nonempty (arInverseTranslate.{w, a, u} R E M ≃ₗ[A]
+      ExtWithSourceAction (matlisDualRightRegularEnd.{u, w, w, a} R E (A := A)) M 1) := by
+  have hA : globalDimension.{max a u w} Aᵐᵒᵖ ≤ 1 := by
+    rw [globalDimension_mulOpposite_of_moduleFinite.{max a u w, a, w} R A]
+    exact (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ 1).2 inferInstance
+  have := (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ 1).1 hA (matlisDualObj R E M)
+  exact nonempty_linearEquiv_arInverseTranslate_ext R E M hE
 
 end ModuleCat
