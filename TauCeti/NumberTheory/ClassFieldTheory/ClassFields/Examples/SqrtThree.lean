@@ -64,6 +64,7 @@ local instance instModuleSqrtThreeIntermediateField
 
 /-- **The ordinary Hilbert class field of `ℚ(√3)` is trivial.** Every ideal class of the base
 is principal, and real places are required to remain unramified. -/
+@[simp]
 theorem hilbertClassField_sqrt_three_eq_bot :
     hilbertClassField (candidateGenusFieldBase hd) = ⊥ := by
   rw [hilbertClassField_eq_bot_iff]
@@ -71,7 +72,9 @@ theorem hilbertClassField_sqrt_three_eq_bot :
     (minpoly_candidateGenusFieldBaseGen hd TauCeti.NumberField.not_isSquare_three_rat)
     (adjoin_candidateGenusFieldBaseGen_eq_top hd)
 
-/-- The narrow Hilbert class field of `ℚ(√3)` has degree two. -/
+/-- The narrow Hilbert class field of `ℚ(√3)` has degree two. Its priority exceeds that of the
+general rule `finrank_narrowHilbertClassField`, so `simp` evaluates the degree to `2`. -/
+@[simp high + 1]
 theorem finrank_narrowHilbertClassField_sqrt_three :
     Module.finrank (candidateGenusFieldBase hd)
       (narrowHilbertClassField (candidateGenusFieldBase hd)) = 2 := by
@@ -101,7 +104,10 @@ theorem nonempty_algEquiv_narrowHilbertClassField_sqrt_three :
   rw [← fieldRange_candidateGenusField_three_eq_narrowHilbertClassField hd ι,
     ← candidateGenusField_three_eq hd]
   -- The ring-level range equivalence avoids searching for the quadratic base action on the range.
-  exact ⟨ι.toRingHom.rangeRestrictFieldEquiv.symm.toRatAlgEquiv⟩
+  -- `AlgHom.fieldRange_toSubfield` identifies its subfield with that of `ι.fieldRange`. The
+  -- resulting `ℚ`-algebra structure is the default one, as on every field of characteristic zero.
+  exact ⟨(ι.toRingHom.rangeRestrictFieldEquiv.trans
+    (RingEquiv.subfieldCongr (AlgHom.fieldRange_toSubfield ι).symm)).symm.toRatAlgEquiv⟩
 
 /-- The ordinary and narrow Hilbert class fields of `ℚ(√3)` differ: the former has degree one
 and the latter degree two. -/
@@ -118,13 +124,7 @@ unramifiedness alone does not characterize the ordinary Hilbert class field. -/
 theorem not_isUnramifiedAtInfinitePlaces_narrowHilbertClassField_sqrt_three :
     ¬ IsUnramifiedAtInfinitePlaces (candidateGenusFieldBase hd)
       (narrowHilbertClassField (candidateGenusFieldBase hd)) := by
-  intro h
-  have hle := (fieldRange_le_hilbertClassField_iff
-    (narrowHilbertClassField (candidateGenusFieldBase hd)).val).2
-      ⟨isUnramifiedAt_narrowHilbertClassField _, h⟩
-  rw [IntermediateField.fieldRange_val, hilbertClassField_sqrt_three_eq_bot] at hle
-  have hdeg := finrank_narrowHilbertClassField_sqrt_three hd
-  rw [le_bot_iff.mp hle, IntermediateField.finrank_bot] at hdeg
-  norm_num at hdeg
+  rw [← narrowHilbertClassField_eq_hilbertClassField_iff]
+  exact narrowHilbertClassField_sqrt_three_ne_hilbertClassField hd
 
 end TauCeti.ClassFieldTheory

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Multiquadratic.CandidateGenusField.Degree
 import TauCeti.NumberTheory.Multiquadratic.CMField.Basic
-import TauCeti.FieldTheory.Kummer.Extension
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Square
 
 /-!
 # The prime-discriminant compositum of `ℚ(√3)`
@@ -15,6 +15,9 @@ import TauCeti.FieldTheory.Kummer.Extension
 The factorization `12 = (-4) · (-3)` identifies the candidate narrow genus field with
 `ℚ(i, √3)`. This concrete presentation is used to identify the narrow Hilbert class field;
 unlike the ordinary genus field, it allows ramification at the real places.
+
+Both calculations adapt the corresponding ones for `ℚ(√-5)`, `genusPrimeDiscriminants_neg_five`
+and `candidateGenusField_neg_five_eq` in `TauCeti.NumberTheory.Multiquadratic.MinusFive.GenusField`.
 
 ## References
 
@@ -47,8 +50,9 @@ theorem candidateGenusField_three_eq (hd : Squarefree (3 : ℤ)) :
     simpa using finrank_adjoin_I_sqrt_prime 3 Nat.prime_three
   have := Module.finite_of_finrank_pos (hdeg ▸ (by norm_num : 0 < 4))
   apply IntermediateField.eq_of_le_of_finrank_eq
-  · rw [candidateGenusField_le_iff]
-    intro P
+  · rw [candidateGenusField_def]
+    refine TauCeti.IntermediateField.adjoin_le_of_forall_sq_eq ?_
+    rintro _ ⟨P, rfl⟩
     have hP : P.val ∈ ({-4, -3} : Finset ℤ) := by
       simpa only [genusPrimeDiscriminants_three hd] using P.property
     have hI : Complex.I ∈ adjoin ℚ ({Complex.I, (Real.sqrt 3 : ℂ)} : Set ℂ) :=
@@ -57,20 +61,9 @@ theorem candidateGenusField_three_eq (hd : Squarefree (3 : ℤ)) :
         adjoin ℚ ({Complex.I, (Real.sqrt 3 : ℂ)} : Set ℂ) :=
       subset_adjoin ℚ _ (by simp)
     rcases (Finset.mem_insert.trans (or_congr_right Finset.mem_singleton)).mp hP with hP | hP
-    · have hroot : genusFieldRoot hd P ^ 2 = algebraMap ℚ ℂ (-1) := by simp [hP]
-      have hsq : Complex.I ^ 2 = algebraMap ℚ ℂ (-1) := by simp
-      have heq := (adjoin_rootSet_X_pow_two_sub_C hroot).symm.trans
-        (adjoin_rootSet_X_pow_two_sub_C hsq)
-      exact (adjoin_simple_le_iff.mpr hI)
-        (heq ▸ mem_adjoin_simple_self ℚ (genusFieldRoot hd P))
-    · have hroot : genusFieldRoot hd P ^ 2 = algebraMap ℚ ℂ (-3) := by
-        simp [hP, primeDiscriminantRadicand]
-      have hsq : (Complex.I * (Real.sqrt 3 : ℂ)) ^ 2 = algebraMap ℚ ℂ (-3) := by
-        simp [mul_pow, ← Complex.ofReal_pow, Real.sq_sqrt]
-      have heq := (adjoin_rootSet_X_pow_two_sub_C hroot).symm.trans
-        (adjoin_rootSet_X_pow_two_sub_C hsq)
-      exact (adjoin_simple_le_iff.mpr (mul_mem hI hsqrt))
-        (heq ▸ mem_adjoin_simple_self ℚ (genusFieldRoot hd P))
+    · exact ⟨Complex.I, hI, by simp [hP]⟩
+    · refine ⟨Complex.I * (Real.sqrt 3 : ℂ), mul_mem hI hsqrt, ?_⟩
+      simp [hP, primeDiscriminantRadicand, mul_pow, ← Complex.ofReal_pow, Real.sq_sqrt]
   · rw [finrank_candidateGenusField, genusPrimeDiscriminants_three,
       hdeg]
     norm_num
