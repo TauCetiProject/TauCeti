@@ -64,6 +64,9 @@ are separate later steps.
   coordinates.
 * `Sym.coeffEquiv_symm_translateCoeff`: translating the lower coefficients by
   `TauCeti.Polynomial.translateCoeff a` moves every point of the tuple by `-a`.
+* `Polynomial.multiset_prod_X_sub_C_map_sub`, `Polynomial.multiset_prod_X_sub_C_map_mul_comp`:
+  translating or scaling the points of a multiset translates or scales the product of the linear
+  factors `X - b`.
 * `Sym.mem_iff_pow_add_sum_coeffEquiv_mul_pow_eq_zero`: membership in the basepoint
   divisor is characterized by an affine equation in the chart.
 * `Sym.coeffEquiv_one_apply` and `Sym.coeffEquiv_two_apply`: the chart in degrees
@@ -95,6 +98,33 @@ Mathlib's (`Multiset.prod_X_sub_C_coeff`,
 public section
 
 open Multiset Polynomial
+
+namespace Polynomial
+
+variable {R : Type*} [CommRing R]
+
+/-- Moving the points of `s` by `-a` translates the product `∏_{b ∈ s} (X - b)`: the product over
+the moved points is the Taylor shift `P(X + a)` of the original product `P`. -/
+theorem multiset_prod_X_sub_C_map_sub (s : Multiset R) (a : R) :
+    ((s.map (· - a)).map fun b ↦ X - C b).prod = taylor a (s.map fun b ↦ X - C b).prod := by
+  rw [taylor_apply, multiset_prod_comp, Multiset.map_map, Multiset.map_map]
+  refine congrArg Multiset.prod (Multiset.map_congr rfl fun b _ ↦ ?_)
+  simp only [Function.comp_apply, sub_comp, X_comp, C_comp, C_sub]
+  ring
+
+/-- Multiplying the points of `s` by `u` scales the product `P = ∏_{b ∈ s} (X - b)`: the product
+`P_u` over the moved points satisfies `P_u(u X) = uᵐ P(X)`, where `m` is the cardinality of `s`. -/
+theorem multiset_prod_X_sub_C_map_mul_comp (s : Multiset R) (u : R) :
+    ((s.map (u * ·)).map fun b ↦ X - C b).prod.comp (C u * X) =
+      C (u ^ card s) * (s.map fun b ↦ X - C b).prod := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons b s ih =>
+    simp only [Multiset.map_cons, Multiset.prod_cons, mul_comp, Multiset.card_cons, pow_succ, ih,
+      sub_comp, X_comp, C_comp, C_mul]
+    ring
+
+end Polynomial
 
 namespace Sym
 

@@ -11,9 +11,7 @@ public import TauCeti.Analysis.PDE.Vortex.FramedGauge.WeakKernel
 public import Mathlib.RingTheory.Polynomial.DegreeLT
 public import TauCeti.Analysis.Complex.RigidMotion
 public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.AffineIsometry
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.PDE.Vortex.FramedGauge.Linearization
-import TauCeti.RingTheory.Polynomial.DegreeLT
 import TauCeti.RingTheory.Polynomial.SymmetricPower
 
 /-!
@@ -136,39 +134,6 @@ section DivisorVariation
 
 variable {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {D : Multiset ℂ} {R : ℂ[X]}
 
-/-- The linear gauge action multiplies the section of a variation by the gauge. -/
-@[simp]
-theorem sectionValue_gaugeLinearAction (u : ℂ → Circle) (y : ℂ → EuclideanSpace ℝ (Fin 4))
-    (z : ℂ) : sectionValue (gaugeLinearAction u y) z = (u z : ℂ) * sectionValue y z := by
-  apply Complex.ext <;> simp [sectionValue_apply, gaugeLinearAction_apply] <;> ring
-
-/-- Moving the points of `D` by `-a` translates the polynomial `P_D = ∏_{b ∈ D} (X - b)`. -/
-private theorem eval_prod_map_sub_X_sub_C (D : Multiset ℂ) (a w : ℂ) :
-    ((D.map (· - a)).map fun b ↦ X - C b).prod.eval w =
-      (D.map fun b ↦ X - C b).prod.eval (w + a) := by
-  induction D using Multiset.induction_on with
-  | empty => simp
-  | cons b D ih =>
-    simp only [Multiset.map_cons, Multiset.prod_cons, eval_mul] at ih ⊢
-    rw [ih]
-    simp only [eval_sub, eval_X, eval_C]
-    ring
-
-/-- Multiplying the points of `D` by `u⁻¹` rotates the polynomial `P_D = ∏_{b ∈ D} (X - b)`:
-`P_{u⁻¹ D}(w) = u⁻ᵐ P_D(u w)` with `m` the cardinality of `D`. -/
-private theorem eval_prod_map_inv_mul_X_sub_C (D : Multiset ℂ) (u : Circle) (w : ℂ) :
-    ((D.map ((u : ℂ)⁻¹ * ·)).map fun b ↦ X - C b).prod.eval w =
-      (u : ℂ)⁻¹ ^ Multiset.card D * (D.map fun b ↦ X - C b).prod.eval (u * w) := by
-  have hu := Circle.coe_ne_zero u
-  induction D using Multiset.induction_on with
-  | empty => simp
-  | cons b D ih =>
-    simp only [Multiset.map_cons, Multiset.prod_cons, eval_mul, Multiset.card_cons] at ih ⊢
-    rw [ih]
-    simp only [eval_sub, eval_X, eval_C]
-    linear_combination (-(w * ((u : ℂ)⁻¹ ^ Multiset.card D *
-      (D.map fun b ↦ X - C b).prod.eval (u * w)))) * inv_mul_cancel₀ hu
-
 /-- **Divisor variations are gauge invariant.** Transforming the field by a gauge `u` and the
 variation by the linear gauge action of `u` keeps the divisor variation. -/
 theorem IsDivisorVariation.gaugeTransform (h : IsDivisorVariation x y D R) (u : ℂ → Circle) :
@@ -185,7 +150,9 @@ theorem IsDivisorVariation.translateField (h : IsDivisorVariation x y D R) (a : 
   obtain ⟨G, hG, hxy⟩ := isDivisorVariation_iff.1 h
   refine isDivisorVariation_iff.2
     ⟨fun w ↦ G (w + a), hG.comp (continuous_id.add continuous_const), fun w ↦ ?_⟩
-  have hP := eval_prod_map_sub_X_sub_C D a w
+  have hP : ((D.map (· - a)).map fun b ↦ X - C b).prod.eval w =
+      (D.map fun b ↦ X - C b).prod.eval (w + a) := by
+    rw [multiset_prod_X_sub_C_map_sub, taylor_eval]
   rw [sectionValue_translateField, sectionValue_translateField, hP, hxy (w + a), taylor_eval]
 
 /-- **Divisor variations under rotations.** Rotating the field and the variation by `u` multiplies
@@ -197,89 +164,20 @@ theorem IsDivisorVariation.rotateField (h : IsDivisorVariation x y D R) (u : Cir
   obtain ⟨G, hG, hxy⟩ := isDivisorVariation_iff.1 h
   refine isDivisorVariation_iff.2
     ⟨fun w ↦ G (u * w), hG.comp (continuous_const.mul continuous_id), fun w ↦ ?_⟩
-  have hP := eval_prod_map_inv_mul_X_sub_C D u w
+  have hP := congrArg (eval ((u : ℂ) * w)) (multiset_prod_X_sub_C_map_mul_comp D (u : ℂ)⁻¹)
+  simp only [eval_comp, eval_mul, eval_C, eval_X,
+    inv_mul_cancel_left₀ (Circle.coe_ne_zero u)] at hP
   rw [sectionValue_rotateField, sectionValue_rotateField, hP, mul_assoc, hxy (u * w), eval_mul,
     eval_C, eval_comp, eval_mul, eval_C, eval_X]
   ring
 
 end DivisorVariation
 
-/-! ### The gauge-fixed kernel under the symmetries -/
-
-section Kernel
-
-variable {x y : ℂ → EuclideanSpace ℝ (Fin 4)}
-
-/-- **The gauge-fixed kernel is gauge covariant.** For a smooth gauge `u`, the linear gauge
-action of `u` carries the kernel of `L_x` into the kernel of `L_{u · x}`. -/
-theorem gaugeLinearAction_mem_gaugeFixedKernel {u : ℂ → Circle}
-    (hu : ContDiff ℝ 2 fun z ↦ (u z : ℂ)) (hy : y ∈ gaugeFixedKernel x) :
-    gaugeLinearAction u y ∈ gaugeFixedKernel (gaugeTransform u x) := by
-  obtain ⟨hy, hy₂, hyk⟩ := mem_gaugeFixedKernel.1 hy
-  have hc := contDiff_gaugeLinearAction hu hy
-  refine mem_gaugeFixedKernel.2 ⟨hc, hy₂.of_le hc.continuous.aestronglyMeasurable
-    (Filter.Eventually.of_forall fun z ↦ (norm_gaugeLinearAction u y z).le), fun z ↦ ?_⟩
-  rw [gaugeFixedOperator_gaugeTransform (hu.differentiable (by simp) z) x
-    (((contDiff_piLp _).1 hy 2).differentiable (by simp) z)
-    (((contDiff_piLp _).1 hy 3).differentiable (by simp) z),
-    gaugeLinearAction_apply_eq_gaugeFrame, hyk z, map_zero]
-
-/-- **The gauge-fixed kernel moves with translations.** Translating a kernel element of `L_x`
-by `a` gives a kernel element of `L` at the translated field. -/
-theorem translateField_mem_gaugeFixedKernel (a : ℂ) (hy : y ∈ gaugeFixedKernel x) :
-    translateField a y ∈ gaugeFixedKernel (translateField a x) := by
-  obtain ⟨hy, hy₂, hyk⟩ := mem_gaugeFixedKernel.1 hy
-  have hT : translateField a y = y ∘ (· + a) := funext fun z ↦ translateField_apply a y z
-  exact mem_gaugeFixedKernel.2 ⟨contDiff_translateField a hy,
-    hT ▸ hy₂.comp_measurePreserving (measurePreserving_add_right volume a),
-    fun z ↦ by rw [gaugeFixedOperator_translateField, hyk]⟩
-
-/-- **The gauge-fixed kernel moves with rotations.** Rotating a kernel element of `L_x` by `u`
-gives a kernel element of `L` at the rotated field. -/
-theorem rotateField_mem_gaugeFixedKernel (u : Circle) (hy : y ∈ gaugeFixedKernel x) :
-    rotateField u y ∈ gaugeFixedKernel (rotateField u x) := by
-  obtain ⟨hy, hy₂, hyk⟩ := mem_gaugeFixedKernel.1 hy
-  have hc := contDiff_rotateField u hy
-  have hmp := (u.rigidMotion 0).measurePreserving_addHaar (volume : Measure ℂ)
-  refine mem_gaugeFixedKernel.2 ⟨hc, (hy₂.comp_measurePreserving hmp).of_le
-    hc.continuous.aestronglyMeasurable (Filter.Eventually.of_forall fun z ↦ ?_), fun z ↦ ?_⟩
-  · rw [rotateField_apply_eq_fieldRotation, LinearIsometryEquiv.norm_map, Function.comp_apply,
-      Circle.rigidMotion_apply, add_zero]
-  · rw [gaugeFixedOperator_rotateField (((contDiff_piLp _).1 hy 0).differentiable (by simp) _)
-      (((contDiff_piLp _).1 hy 1).differentiable (by simp) _),
-      rotateTarget_apply_eq_targetRotation, hyk, map_zero]
-
-end Kernel
-
 /-! ### The divisor coordinates -/
 
 section DivisorCoordinates
 
-variable {m : ℕ}
-
-/-- The polynomial with the rotated coefficients `rotateCoeff u v` is `u⁻ᵐ R_v(u ·)`, where `R_v`
-is the polynomial of degree less than `m` with coefficients `v`. -/
-theorem coe_degreeLTEquiv_symm_rotateCoeff (u : Circle) (v : Fin m → ℂ) :
-    ((degreeLTEquiv ℂ m).symm (rotateCoeff u v) : ℂ[X]) =
-      C ((u : ℂ)⁻¹ ^ m) * ((degreeLTEquiv ℂ m).symm v : ℂ[X]).comp (C (u : ℂ) * X) := by
-  ext n
-  rw [coeff_C_mul, comp_C_mul_X_coeff]
-  rcases lt_or_ge n m with hn | hn
-  · have h₁ := congrFun ((degreeLTEquiv ℂ m).apply_symm_apply (rotateCoeff u v)) ⟨n, hn⟩
-    have h₂ := congrFun ((degreeLTEquiv ℂ m).apply_symm_apply v) ⟨n, hn⟩
-    rw [degreeLTEquiv_apply] at h₁ h₂
-    rw [h₁, h₂, rotateCoeff_apply]
-    have hu : ((u : ℂ)) ^ m = (u : ℂ) ^ n * (u : ℂ) ^ (m - n) := by
-      rw [← pow_add, Nat.add_sub_cancel' hn.le]
-    have hu₀ := Circle.coe_ne_zero u
-    rw [inv_pow, hu]
-    field_simp
-  · have hv := mem_degreeLT.1 ((degreeLTEquiv ℂ m).symm v).property
-    have hr := mem_degreeLT.1 ((degreeLTEquiv ℂ m).symm (rotateCoeff u v)).property
-    rw [coeff_eq_zero_of_degree_lt (hr.trans_le (by exact_mod_cast hn)),
-      coeff_eq_zero_of_degree_lt (hv.trans_le (by exact_mod_cast hn)), zero_mul, mul_zero]
-
-variable (hm : 0 < m)
+variable {m : ℕ} (hm : 0 < m)
 
 /-- **The rotation law of the divisor coordinates.** The kernel field at `y_(c^u)` with the
 rotated divisor coordinates `v^u = rotateCoeff u v` is the rotation by `u` of the kernel field at
@@ -321,18 +219,21 @@ theorem coe_normalizedVortexKernelEquiv_symm_translateCoeff (a : ℂ) (c v : Fin
       gaugeFixedKernel (normalizedVortex (translateCoeff a c)) := by
     rw [normalizedVortex_translateCoeff]
     exact gaugeLinearAction_mem_gaugeFixedKernel
-      (((mem_framedGaugeGroup _).1 (normalizingTranslationGauge_mem_framedGaugeGroup a c)).1.of_le
-        (by simp)) (translateField_mem_gaugeFixedKernel a k.property)
+      ((contDiff_normalizingTranslationGauge a c).of_le (by simp))
+      (translateField_mem_gaugeFixedKernel a k.property)
   suffices h : (normalizedVortexKernelEquiv hm (translateCoeff a c)).symm
       (degreeLTEquiv ℂ m (taylorLinearEquiv a m ((degreeLTEquiv ℂ m).symm v))) = ⟨_, hk⟩ from
     congrArg Subtype.val h
   rw [LinearEquiv.symm_apply_eq, eq_comm, normalizedVortexKernelEquiv_eq_iff,
-    LinearEquiv.symm_apply_apply, taylorLinearEquiv_apply_coe]
+    LinearEquiv.symm_apply_apply]
   have h := ((isDivisorVariation_normalizedVortexKernelEquiv_symm hm c v).translateField
     a).gaugeTransform (normalizingTranslationGauge a c)
   rw [← normalizedVortex_translateCoeff] at h
   convert h using 2
   · rw [Sym.coeffEquiv_symm_translateCoeff, Sym.coe_map]
+  -- `taylorLinearEquiv a m` is `taylor a` restricted to `ℂ[X]_m` by definition
+  -- (`LinearEquiv.ofSubmodules`). Mathlib's `taylorLinearEquiv_apply_coe` states this only through
+  -- `LinearEquiv.submoduleMap`, whose result type does not rewrite to `taylor a`.
   · rfl
 
 end DivisorCoordinates
@@ -370,13 +271,12 @@ theorem normalizedVortexKernelFrame_rotateCoeff (u : Circle) (c v : Fin m → �
 
 /-- **The translation law of the kernel frame.** The kernel frame at `y_(c + a)` on the
 coordinates `Λ_a v` of the translated polynomial `R_v(· + a)` is the kernel frame at `y_c` on `v`,
-moved by the translation `a` of the plane and the normalizing translation gauge `h`, here bundled
-as a continuous map: `F_(c + a) (Λ_a v) = h · T_a (F_c v)`. -/
-theorem normalizedVortexKernelFrame_translateCoeff (a : ℂ) (c v : Fin m → ℂ) {h : C(ℂ, Circle)}
-    (hh : ⇑h = normalizingTranslationGauge a c) :
+moved by the translation `a` of the plane and the normalizing translation gauge `h`, bundled as
+a continuous map: `F_(c + a) (Λ_a v) = h · T_a (F_c v)`. -/
+theorem normalizedVortexKernelFrame_translateCoeff (a : ℂ) (c v : Fin m → ℂ) :
     normalizedVortexKernelFrame hm (translateCoeff a c)
         (degreeLTEquiv ℂ m (taylorLinearEquiv a m ((degreeLTEquiv ℂ m).symm v))) =
-      gaugeLp volume h
+      gaugeLp volume ⟨_, continuous_normalizingTranslationGauge a c⟩
         (Lp.rigidMotionₗᵢ volume 2 (.refl ℝ _) ((1 : Circle).rigidMotion a)
           (normalizedVortexKernelFrame hm c v)) := by
   have hmp := ((1 : Circle).rigidMotion a).measurePreserving_addHaar (volume : Measure ℂ)
@@ -384,36 +284,18 @@ theorem normalizedVortexKernelFrame_translateCoeff (a : ℂ) (c v : Fin m → �
   filter_upwards [coeFn_gaugeFixedKernelToLp
       ((normalizedVortexKernelEquiv hm (translateCoeff a c)).symm
         (degreeLTEquiv ℂ m (taylorLinearEquiv a m ((degreeLTEquiv ℂ m).symm v)))),
-    coeFn_gaugeLp h (Lp.rigidMotionₗᵢ volume 2 (.refl ℝ _) ((1 : Circle).rigidMotion a)
+    coeFn_gaugeLp _ (Lp.rigidMotionₗᵢ volume 2 (.refl ℝ _) ((1 : Circle).rigidMotion a)
       (normalizedVortexKernelFrame hm c v)),
     Lp.coeFn_rigidMotionₗᵢ (.refl ℝ (EuclideanSpace ℝ (Fin 4))) ((1 : Circle).rigidMotion a)
       (normalizedVortexKernelFrame hm c v),
     hmp.quasiMeasurePreserving.ae_eq_comp
       (coeFn_gaugeFixedKernelToLp ((normalizedVortexKernelEquiv hm c).symm v))] with z h₁ h₂ h₃ h₄
   rw [normalizedVortexKernelFrame_apply, h₁, coe_normalizedVortexKernelEquiv_symm_translateCoeff,
-    h₂, gaugeLinearAction_apply_eq_gaugeFrame, gaugeLinearAction_apply_eq_gaugeFrame, h₃, hh,
-    normalizedVortexKernelFrame_apply]
-  simp only [Function.comp_apply, Circle.rigidMotion_apply, Circle.coe_one, one_mul] at h₄ ⊢
+    h₂, gaugeLinearAction_apply_eq_gaugeFrame, gaugeLinearAction_apply_eq_gaugeFrame, h₃,
+    ContinuousMap.coe_mk, normalizedVortexKernelFrame_apply]
+  simp only [Function.comp_apply, Circle.rigidMotion_apply, Circle.coe_one, one_mul,
+    LinearIsometryEquiv.coe_refl, id_eq] at h₄ ⊢
   rw [h₄, translateField_apply]
-  rfl
-
-/-- Intertwining two operators with continuous left inverses by a linear equivalence of the
-source and a linear isometry equivalence of the target intertwines their orthogonal left
-inverses: if `L' ∘ Λ = G ∘ L`, then `L'⁺ ∘ G = Λ ∘ L⁺`. -/
-private theorem orthogonalLeftInverse_apply_of_apply_eq {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
-    {L L' : E →L[ℝ] F} (hL : L.HasLeftInverse) (hL' : L'.HasLeftInverse) (Λ : E ≃ₗ[ℝ] E)
-    (G : F ≃ₗᵢ[ℝ] F)
-    (h : ∀ v, L' (Λ v) = G (L v)) (f : F) :
-    L'.orthogonalLeftInverse (G f) = Λ (L.orthogonalLeftInverse f) := by
-  have hsplit : G f =
-      L' (Λ (L.orthogonalLeftInverse f)) + G (f - L (L.orthogonalLeftInverse f)) := by
-    rw [h, ← map_add, add_sub_cancel]
-  rw [hsplit, map_add, ContinuousLinearMap.orthogonalLeftInverse_apply_self hL',
-    ContinuousLinearMap.orthogonalLeftInverse_apply_eq_zero hL' fun x ↦ ?_, add_zero]
-  obtain ⟨y, rfl⟩ := Λ.surjective x
-  rw [h, LinearIsometryEquiv.inner_map_map,
-    ContinuousLinearMap.inner_apply_sub_apply_orthogonalLeftInverse_eq_zero hL]
 
 /-- **The `L²` metric is rotation invariant.** The `L²` metric of the vortex kernel bundle at the
 rotated divisor `c^u`, on the rotated divisor coordinates, is the metric at `c`:
@@ -432,12 +314,7 @@ theorem normalizedVortexKernelMetric_translateCoeff (a : ℂ) (c v w : Fin m →
         (degreeLTEquiv ℂ m (taylorLinearEquiv a m ((degreeLTEquiv ℂ m).symm v)))
         (degreeLTEquiv ℂ m (taylorLinearEquiv a m ((degreeLTEquiv ℂ m).symm w))) =
       normalizedVortexKernelMetric hm c v w := by
-  have hc := ((mem_framedGaugeGroup _).1
-    (normalizingTranslationGauge_mem_framedGaugeGroup a c)).1.continuous
-  let h : C(ℂ, Circle) := ⟨normalizingTranslationGauge a c,
-    continuous_induced_rng.2 hc⟩
-  simp only [normalizedVortexKernelMetric_apply,
-    normalizedVortexKernelFrame_translateCoeff hm a c _ (h := h) rfl,
+  simp only [normalizedVortexKernelMetric_apply, normalizedVortexKernelFrame_translateCoeff,
     LinearIsometryEquiv.inner_map_map]
 
 /-- **The rotation law of the kernel coordinates.** The kernel coordinates `κ_c`, the orthogonal
@@ -450,36 +327,37 @@ theorem orthogonalLeftInverse_normalizedVortexKernelFrame_rotateCoeff (u : Circl
         ((gaugeFrame (u⁻¹ ^ m)).compLpₗᵢ 2 volume
           (Lp.rigidMotionₗᵢ volume 2 (fieldRotation u) (u.rigidMotion 0) f)) =
       rotateCoeff u ((normalizedVortexKernelFrame hm c).orthogonalLeftInverse f) := by
-  let Λ : (Fin m → ℂ) ≃ₗ[ℝ] (Fin m → ℂ) :=
-    { toFun := rotateCoeff u
-      invFun := rotateCoeff u⁻¹
-      map_add' := fun v w ↦ funext fun i ↦ by simp [add_div]
-      map_smul' := fun t v ↦ funext fun i ↦ by simp [mul_div_assoc]
-      left_inv := fun v ↦ by rw [← rotateCoeff_mul, mul_inv_cancel, rotateCoeff_one]
-      right_inv := fun v ↦ by rw [← rotateCoeff_mul, inv_mul_cancel, rotateCoeff_one] }
-  exact orthogonalLeftInverse_apply_of_apply_eq (hasLeftInverse_normalizedVortexKernelFrame hm c)
-    (hasLeftInverse_normalizedVortexKernelFrame hm _) Λ
+  have h := (normalizedVortexKernelFrame hm c).orthogonalLeftInverse_apply_of_apply_eq
+    (hasLeftInverse_normalizedVortexKernelFrame hm c)
+    (hasLeftInverse_normalizedVortexKernelFrame hm (rotateCoeff u c))
+    ((rotateCoeffLinearEquiv u).restrictScalars ℝ)
     ((Lp.rigidMotionₗᵢ volume 2 (fieldRotation u) (u.rigidMotion 0)).trans
       ((gaugeFrame (u⁻¹ ^ m)).compLpₗᵢ 2 volume))
-    (normalizedVortexKernelFrame_rotateCoeff hm u c) f
+    (fun v ↦ by
+      rw [LinearEquiv.restrictScalars_apply, rotateCoeffLinearEquiv_apply,
+        normalizedVortexKernelFrame_rotateCoeff hm u c v, LinearIsometryEquiv.trans_apply]) f
+  rwa [LinearEquiv.restrictScalars_apply, rotateCoeffLinearEquiv_apply,
+    LinearIsometryEquiv.trans_apply] at h
 
 /-- **The translation law of the kernel coordinates.** The kernel coordinates `κ_c`, the
 orthogonal left inverse of the kernel frame `F_c`, move with the translations as the frame does:
 the kernel coordinates at `y_(c + a)` of the moved field `h · T_a f` are the coordinates `Λ_a` of
 the translated polynomial of the kernel coordinates of `f` at `y_c`. -/
 theorem orthogonalLeftInverse_normalizedVortexKernelFrame_translateCoeff (a : ℂ) (c : Fin m → ℂ)
-    {h : C(ℂ, Circle)} (hh : ⇑h = normalizingTranslationGauge a c)
     (f : Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ)) :
     (normalizedVortexKernelFrame hm (translateCoeff a c)).orthogonalLeftInverse
-        (gaugeLp volume h (Lp.rigidMotionₗᵢ volume 2 (.refl ℝ _) ((1 : Circle).rigidMotion a) f)) =
+        (gaugeLp volume ⟨_, continuous_normalizingTranslationGauge a c⟩
+          (Lp.rigidMotionₗᵢ volume 2 (.refl ℝ _) ((1 : Circle).rigidMotion a) f)) =
       degreeLTEquiv ℂ m (taylorLinearEquiv a m ((degreeLTEquiv ℂ m).symm
         ((normalizedVortexKernelFrame hm c).orthogonalLeftInverse f))) :=
-  orthogonalLeftInverse_apply_of_apply_eq (hasLeftInverse_normalizedVortexKernelFrame hm c)
+  (normalizedVortexKernelFrame hm c).orthogonalLeftInverse_apply_of_apply_eq
+    (hasLeftInverse_normalizedVortexKernelFrame hm c)
     (hasLeftInverse_normalizedVortexKernelFrame hm _)
     ((((degreeLTEquiv ℂ m).symm.trans (taylorLinearEquiv a m)).trans
       (degreeLTEquiv ℂ m)).restrictScalars ℝ)
-    ((Lp.rigidMotionₗᵢ volume 2 (.refl ℝ _) ((1 : Circle).rigidMotion a)).trans (gaugeLp volume h))
-    (fun v ↦ normalizedVortexKernelFrame_translateCoeff hm a c v hh) f
+    ((Lp.rigidMotionₗᵢ volume 2 (.refl ℝ _) ((1 : Circle).rigidMotion a)).trans
+      (gaugeLp volume ⟨_, continuous_normalizingTranslationGauge a c⟩))
+    (normalizedVortexKernelFrame_translateCoeff hm a c) f
 
 end Frame
 
