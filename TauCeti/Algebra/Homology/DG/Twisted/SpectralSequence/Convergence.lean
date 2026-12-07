@@ -120,8 +120,10 @@ colimit of the graded pieces both vanish, while the direct limit does not
   sequences are naturally the graded pieces of the abutments.
 * `TauCeti.ContinuationSystem.indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded`,
   `ContinuationSystem.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIndBoundedAbove`:
-  the same under the bounds of condition (A) on the coefficients and on the indices, and under the
-  dual bounds for coefficients cohomologically bounded below and indices bounded above.
+  the same when the cohomology of the coefficients is bounded as in condition (A) and the
+  generators of all the stages additionally have index greater than a common bound, stronger than
+  the bound of condition (A) on the classical homologies; and under the dual bounds for
+  coefficients cohomologically bounded below and indices bounded above by a common bound.
 * `TauCeti.ContinuationSystem.colimitPageXAbutmentGradedCocone`: the term of a late page of the
   colimit spectral sequence, as a cocone over the graded pieces.
 * `TauCeti.ContinuationSystem.indexAbutmentFiltrationFunctor`: the pieces `F_q H^n` of the
