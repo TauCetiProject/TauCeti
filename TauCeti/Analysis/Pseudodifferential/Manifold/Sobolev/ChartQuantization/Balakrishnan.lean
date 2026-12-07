@@ -104,7 +104,7 @@ theorem comp_chartSobolevQuantization_balakrishnanIntegral_comp
           (fun i ↦ Symbol.inclusion hm'.le ((B i).eval (-(t : ℂ)⁻¹)))
           (fun i ↦ ((B i).hasCompactSpatialSupport_eval (K i).isCompact (hBK i) _).inclusion
             hm'.le) s ∘L Q) :=
-  comp_chartSobolevQuantization_comp_eq_smul_integral he φ θ ψ _ _ _ _ _ _ s
+  comp_chartSobolevQuantization_comp_eq_smul_integral he φ θ ψ s
     (fun i ↦ integrableOn_smul_quantizeSobolev_eval hR hσ0 hσ1 (hB i) hm' hmd (K i) (hBK i) s)
     (fun i ↦ quantizeSobolev_balakrishnanIntegral hR hσ0 hσ1 (hB i) hm' hmd (K i) (hBK i) s) P Q
 

@@ -237,9 +237,9 @@ an integrable family of operators. Then for bounded operators `P : H^{r - m}(M) 
 a Bochner integral of operators `G' → G`. -/
 theorem comp_chartSobolevQuantization_comp_eq_smul_integral {X : Type*} [MeasurableSpace X]
     {μ : Measure X} {G G' : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G]
-    [NormedAddCommGroup G'] [NormedSpace ℂ G'] (T : ι → Symbol n ℂ ℂ m)
-    (hT : ∀ i, (T i).HasCompactSpatialSupport) (T' : X → ι → Symbol n ℂ ℂ m)
-    (hT' : ∀ t i, (T' t i).HasCompactSpatialSupport) (c : ℝ) (g : X → ℝ) (r : ℝ)
+    [NormedAddCommGroup G'] [NormedSpace ℂ G'] {T : ι → Symbol n ℂ ℂ m}
+    {hT : ∀ i, (T i).HasCompactSpatialSupport} {T' : X → ι → Symbol n ℂ ℂ m}
+    {hT' : ∀ t i, (T' t i).HasCompactSpatialSupport} {c : ℝ} {g : X → ℝ} (r : ℝ)
     (hint : ∀ i, Integrable (fun t ↦ g t • (T' t i).quantizeSobolev (hT' t i) r) μ)
     (heq : ∀ i, (T i).quantizeSobolev (hT i) r =
       c • ∫ t, g t • (T' t i).quantizeSobolev (hT' t i) r ∂μ)

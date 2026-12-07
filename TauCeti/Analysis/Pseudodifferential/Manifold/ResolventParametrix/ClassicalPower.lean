@@ -119,7 +119,7 @@ theorem comp_chartSobolevQuantization_balakrishnanIntegral_comp
           (fun i ↦ Symbol.inclusion (m' := m') (by linarith) ((B i).toSymbol (-(t : ℂ))))
           (fun i ↦ ((B i).hasCompactSpatialSupport_toSymbol _ (K i).isCompact
             fun x hx ξ ↦ hBK i x hx ξ _).inclusion (by linarith)) r ∘L R) :=
-  comp_chartSobolevQuantization_comp_eq_smul_integral he φ θ ψ _ _ _ _ _ _ r
+  comp_chartSobolevQuantization_comp_eq_smul_integral he φ θ ψ r
     (fun i ↦ (B i).integrableOn_rpow_smul_quantizeSobolev_toSymbol hΛ hσ hm' hm'0 (K i) (hBK i) r)
     (fun i ↦ (B i).quantizeSobolev_balakrishnanIntegral hΛ hσ hm hm' hm'0 (K i) (hBK i) r) P R
 

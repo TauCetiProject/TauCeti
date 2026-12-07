@@ -610,6 +610,7 @@ theorem balakrishnanIntegral_inclusion {m' : ℝ} (h : m ≤ m') {a : WeakParame
 /-- The Balakrishnan integral commutes with composition on the left by a symbol `f` that does not
 depend on the parameter: `B_σ(f ∘ a) = f ∘ B_σ(a)`. For `f` the multiplication by a smooth
 function `ψ(x)` of the position, this cuts the integral off in the position. -/
+@[simp]
 theorem balakrishnanIntegral_ofSymbol_comp {U : Type*} [NormedAddCommGroup U]
     [NormedSpace ℂ U] [CompleteSpace U] [CompleteSpace W] {m' : ℝ} (f : Symbol n W U m')
     {a : WeakParameterSymbol n R V W d m} (ha : a.HasParameterDecay) :
