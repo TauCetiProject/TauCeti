@@ -9,7 +9,6 @@ public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Metabolic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Pi
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.ZMod.Standard
-import TauCeti.Analysis.SpecialFunctions.Complex.Arctan
 import Mathlib.NumberTheory.SumFourSquares
 import TauCeti.LinearAlgebra.QuadraticForm.FourSquares
 
@@ -632,14 +631,13 @@ theorem gaussSign_zmodStandard_two : (zmodStandard 2 even_two).gaussSign = 1 := 
   refine gaussSign_eq_of_gaussSum_eq _ ?_
   rw [gaussSum_zmodStandard_two, ZMod.toRatAddCircle_one, Nat.cast_ofNat, expCircle_coe,
     Nat.card_zmod]
-  have h : 2 * (π : ℂ) * I * ((1 / 8 : ℚ) : ℂ) = π * I / 4 := by
+  have h : 2 * (π : ℂ) * I * ((1 / 8 : ℚ) : ℂ) = (π / 4 : ℝ) * I := by
     push_cast
     ring
-  rw [h]
-  norm_num only [Nat.cast_ofNat]
-  have hpolar := Complex.one_add_mul_I_eq_sqrt_mul_exp 1
-  norm_num only [ofReal_one, one_mul, one_pow, one_add_one_eq_two, Real.arctan_one] at hpolar
-  have hangle : ((π / 4 : ℝ) : ℂ) * I = π * I / 4 := by push_cast; ring
-  rwa [hangle] at hpolar
+  have h2 : ((√2 : ℝ) : ℂ) ^ 2 = 2 := by
+    rw [← ofReal_pow, Real.sq_sqrt zero_le_two, ofReal_ofNat]
+  rw [h, exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_four, Real.sin_pi_div_four]
+  push_cast
+  linear_combination (-(1 + I) / 2) * h2
 
 end TauCeti.FiniteQuadraticModule
