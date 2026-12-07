@@ -11,7 +11,9 @@ public import TauCeti.Geometry.Toric.Delzant.FacetRing.TopDegree
 public import TauCeti.Geometry.Toric.Delzant.Volume
 
 import Mathlib.Algebra.BigOperators.Option
+import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.Ring.Commute
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # The volume identity in the facet ring of a Delzant polytope

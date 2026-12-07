@@ -9,7 +9,6 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.Ring.Commute
 import Mathlib.Tactic.NoncommRing
-import Mathlib.Tactic.Ring
 
 /-!
 # Commutation with homotopy projectors, `1 - a • u` and finite sums
@@ -46,9 +45,6 @@ A square-zero differential commutes with any element `e` satisfying a homotopy i
 
 Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`.
 
-In a commutative semiring, an element `e` annihilated by `a` drops out of the factors of
-`a * ∏ l ∈ s, (g l + e)`. The signs of `(-a) ^ n` and `(-1) ^ (n - 1)` combine to `-1` for `n ≠ 0`.
-
 ## Main results
 
 * `TauCeti.commute_of_add_eq_one`: elements `r` and `s` with `r + s = 1` commute.
@@ -69,9 +65,6 @@ In a commutative semiring, an element `e` annihilated by `a` drops out of the fa
   `γ * (F * X + X * F) = -(F * (γ * X) - γ * X * F)`.
 * `TauCeti.mul_mul_add_mul_mul_eq_of_mul_eq_neg_mul`: if `η` anticommutes with `F`, then
   `F * (X * η) + X * η * F = (F * X - X * F) * η`.
-* `TauCeti.neg_pow_mul_neg_one_pow_sub_one`: `(-a) ^ n * (-1) ^ (n - 1) = -a ^ n` for `n ≠ 0`.
-* `Finset.mul_prod_add_eq_of_mul_eq_zero`: if `a * e = 0`, then
-  `a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l`.
 * `Finset.sum_smul_smul_eq_smul_smul`: if the sum of a pairwise commuting family scales `x` by
   `μ`, it scales `p a • x` by `μ` for each member `p a`. The vector `p a • x` may be zero.
 -/
@@ -192,12 +185,6 @@ theorem mul_mul_add_mul_mul_eq_of_mul_eq_neg_mul {A : Type*} [Ring A] {F η : A}
   calc F * (X * η) + X * η * F = F * X * η + X * (η * F) := by noncomm_ring
     _ = _ := by rw [h]; noncomm_ring
 
-/-- The signs `(-1) ^ n` of `(-a) ^ n` and `(-1) ^ (n - 1)` combine to `-1` for `n ≠ 0`, since
-`n + (n - 1)` is odd: `(-a) ^ n * (-1) ^ (n - 1) = -a ^ n`. -/
-theorem neg_pow_mul_neg_one_pow_sub_one {M : Type*} [Monoid M] [HasDistribNeg M] (a : M) {n : ℕ}
-    (hn : n ≠ 0) : (-a) ^ n * (-1) ^ (n - 1) = -a ^ n := by
-  rw [neg_pow', mul_assoc, ← pow_add, Odd.neg_one_pow ⟨n - 1, by omega⟩, mul_neg_one]
-
 end TauCeti
 
 namespace Finset
@@ -212,18 +199,5 @@ theorem sum_smul_smul_eq_smul_smul {K A M ι : Type*} [Semiring A] [MulAction A 
   have hsumcomm : Commute (∑ i ∈ s, p i) (p a) := .sum_left _ _ _ fun i hi =>
     (eq_or_ne i a).elim (fun hia => hia ▸ .refl _) (hcomm hi ha)
   rw [smul_smul, hsumcomm.eq, mul_smul, heigen, smul_comm]
-
-/-- If `a * e = 0`, the factors `g l + e` multiply `a` as the factors `g l` do:
-`a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l`. -/
-theorem mul_prod_add_eq_of_mul_eq_zero {ι R : Type*} [CommSemiring R] {a e : R} (g : ι → R)
-    (h : a * e = 0) (s : Finset ι) : a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => rfl
-  | insert l s hl ih =>
-    calc a * ∏ l ∈ insert l s, (g l + e) = (g l + e) * (a * ∏ l ∈ s, g l) := by
-          rw [prod_insert hl, mul_left_comm, ih]
-      _ = g l * (a * ∏ l ∈ s, g l) + a * e * ∏ l ∈ s, g l := by ring
-      _ = a * ∏ l ∈ insert l s, g l := by rw [h, zero_mul, add_zero, prod_insert hl, mul_left_comm]
 
 end Finset
