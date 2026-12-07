@@ -47,8 +47,9 @@ central idempotents via `Subalgebra.sum_mem` and `OrthogonalIdempotents.isIdempo
   `labelIdempotent T n c` as `classFunctionIdempotent` of
   `if SecondMoment.IsLabel c ∧ c.natDegree = |n| then Ξ_c else 0`.
 * `TauCeti.HallAlgebra.labelIdempotent_of_isLabel`,
-  `TauCeti.HallAlgebra.labelIdempotent_of_not_isLabel`: evaluation on and off labels of degree
-  `|n|`.
+  `TauCeti.HallAlgebra.labelIdempotent_eq_zero_of_not_isLabel`,
+  `TauCeti.HallAlgebra.labelIdempotent_eq_zero_of_natDegree_ne`: evaluation on labels of degree
+  `|n|`, and vanishing when `c` is not a label or has degree different from `|n|`.
 * `TauCeti.HallAlgebra.labelIdempotent_mem_center`: `labelIdempotent T n c` lies in the center of
   `ℂ[GL n k]`.
 * `TauCeti.HallAlgebra.labelIdempotent_coeff_of_isLabel`: for a label `c` of degree `|n|` over an
@@ -121,13 +122,23 @@ theorem labelIdempotent_of_isLabel (T : MulChar K ℂ) {n : Type*} [Fintype n] [
   classical
   rw [labelIdempotent_eq_classFunctionIdempotent_ite, ite_eq_left ⟨hc, hn⟩]
 
-/-- Outside the labels of degree `|n|`, `labelIdempotent T n c` vanishes. -/
-theorem labelIdempotent_of_not_isLabel (T : MulChar K ℂ) {n : Type*} [Fintype n] [DecidableEq n]
-    {c : k[X]} (hc : ¬(IsLabel c ∧ c.natDegree = Fintype.card n)) :
+/-- When `c` is not a label, `labelIdempotent T n c` vanishes. -/
+theorem labelIdempotent_eq_zero_of_not_isLabel (T : MulChar K ℂ) {n : Type*} [Fintype n]
+    [DecidableEq n] {c : k[X]} (hc : ¬IsLabel c) :
     labelIdempotent T n c = 0 := by
   classical
   let _ : Fintype (GL n k) := Fintype.ofFinite (GL n k)
-  rw [labelIdempotent_eq_classFunctionIdempotent_ite, ite_eq_right hc, classFunctionIdempotent_zero]
+  rw [labelIdempotent_eq_classFunctionIdempotent_ite, ite_eq_right (fun h ↦ hc h.left),
+    classFunctionIdempotent_zero]
+
+/-- When `c.natDegree ≠ Fintype.card n`, `labelIdempotent T n c` vanishes. -/
+theorem labelIdempotent_eq_zero_of_natDegree_ne (T : MulChar K ℂ) {n : Type*} [Fintype n]
+    [DecidableEq n] {c : k[X]} (hn : c.natDegree ≠ Fintype.card n) :
+    labelIdempotent T n c = 0 := by
+  classical
+  let _ : Fintype (GL n k) := Fintype.ofFinite (GL n k)
+  rw [labelIdempotent_eq_classFunctionIdempotent_ite, ite_eq_right (fun h ↦ hn h.right),
+    classFunctionIdempotent_zero]
 
 /-- `labelIdempotent T n c` lies in the center of `ℂ[GL n k]` for every `c ∈ k[X]`. -/
 theorem labelIdempotent_mem_center (T : MulChar K ℂ) (n : Type*) [Fintype n] [DecidableEq n]
@@ -162,13 +173,10 @@ theorem one_sub_div_div_pow_le_labelIdempotent_coeff_one_re (T : MulChar K ℂ) 
   classical
   let _ : Fintype (GL n k) := Fintype.ofFinite (GL n k)
   rw [labelIdempotent_of_isLabel T hc hn, classFunctionIdempotent_coeff, inv_one]
-  have him := toClassFunction_labelChar_one_im T hsplits (n := n)
-  have hre :
-      ((Nat.card (GL n k) : ℂ)⁻¹ * ((labelChar T c).toClassFunction n).val 1 *
-          ((labelChar T c).toClassFunction n).val 1).re =
-        (((labelChar T c).toClassFunction n).val 1).re ^ 2 / (Nat.card (GL n k) : ℝ) := by
-    rw [mul_assoc, ← Complex.ofReal_natCast, ← Complex.ofReal_inv, Complex.re_ofReal_mul,
-      Complex.mul_re, him]
+  set z : ℂ := ((labelChar T c).toClassFunction n).val 1
+  have him : z.im = 0 := toClassFunction_labelChar_one_im T hsplits (n := n)
+  have hre : ((Nat.card (GL n k) : ℂ)⁻¹ * z * z).re = z.re ^ 2 / (Nat.card (GL n k) : ℝ) := by
+    simp [Complex.mul_re, him, ← Complex.ofReal_natCast]
     ring
   rw [hre]
   exact one_sub_div_div_pow_le_toClassFunction_labelChar_one_re_sq_div_natCard_GL T
