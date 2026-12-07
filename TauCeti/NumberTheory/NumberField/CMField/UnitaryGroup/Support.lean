@@ -56,6 +56,8 @@ By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contain
 * `TauCeti.finiteAdelicUnitaryGroup.range_cut`, `TauCeti.finiteAdelicUnitaryGroup.ker_cut`: the
   cut along `S` has image the elements supported on `S` and kernel the elements trivial on `S`;
   `TauCeti.finiteAdelicUnitaryGroup.continuous_cut`: it is continuous.
+* `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair`: the kernel of
+  `proj E ι w` is `supportedOn E ι ({w, conj w}ᶜ)`.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_mul_cut_compl`: `g` is the product of its cuts along `S`
   and along the complement of `S`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq`: for every set `S` of finite
@@ -100,6 +102,11 @@ The quasi-reflection `TauCeti.finiteAdelicUnitaryGroup.exists_mem_supportedOn_mu
 `New.SiegelWeil.exists_quasiReflection` in `src/Lib/SiegelWeil/NeighbourLattices.lean` of
 grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`); here it is obtained as a unitary
 transvection.
+
+`TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair` is adapted from
+`New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
+of grh-lean (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -297,6 +304,18 @@ theorem ker_cut {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S 
   · by_cases hw : w ∈ S
     · rw [proj_cut_of_mem hS g hw, h w (Set.notMem_compl_iff.2 hw), map_one]
     · rw [proj_cut_of_notMem hS g hw, map_one]
+
+/-- The kernel of `proj E ι w` consists of the elements of `G_f` supported off
+`{w, w.conjPlace}`. -/
+theorem ker_proj_eq_supportedOn_compl_pair (w : HeightOneSpectrum (𝓞 E)) :
+    (proj E ι w).ker = supportedOn E ι ({w, w.conjPlace}ᶜ) := by
+  ext g
+  simp only [MonoidHom.mem_ker, mem_supportedOn_iff, Set.mem_compl_iff, Set.mem_insert_iff,
+    Set.mem_singleton_iff, not_not]
+  refine ⟨fun h v hv ↦ ?_, fun h ↦ h w (Or.inl rfl)⟩
+  rcases hv with rfl | rfl
+  · exact h
+  · exact (proj_conjPlace_eq_one_iff g w).mpr h
 
 /-- Cutting along the set of all finite places is the identity. -/
 @[simp]

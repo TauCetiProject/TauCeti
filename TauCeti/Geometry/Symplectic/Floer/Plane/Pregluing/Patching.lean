@@ -34,6 +34,10 @@ in the end lift (`TauCeti.Floer.covectorPullback`), plus the `W^{1,2}` energy of
 `‖z‖ ≤ exp (2π T)`; the adjoint is measured by `∫ ρ⁻¹ ‖D^* η‖²` for the cylindrical weight
 `ρ⁻¹ = 1 + ‖z‖²` of the plane (`TauCeti.Floer.PSSPlane.cylindricalWeight`). The injectivity
 estimate along `u` bounds the energy by `C₀ ∫ ρ⁻¹ ‖D^*_u η‖²`; it expresses that `u` is regular.
+This is the energy `TauCeti.SymplecticForm.adjointEnergy` for the single end lift with the disc as
+core; its splitting along a cutoff, its control of the neck and the transfer of an estimate between
+maps that agree near the support are the ones of
+`TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching`.
 
 This file patches the injectivity estimate along `w_R` together from two pieces:
 
@@ -251,98 +255,33 @@ private theorem integral_floerLinearizationAdjoint_cut_le (ω : SymplecticForm V
       (endCutoff_comp_realChart a b) (fun _ _ ↦ fderiv_endCutoff_eq_zero_of_notMem_image ha hab)
       (hη.of_le one_le_two) (subset_univ _))
 
-/-! ### The energy of the two cut pieces -/
-
-/-- The energy of a covector field `η` on the plane along `w`, as on the left of the semi-Fredholm
-estimate of the adjoint: the `W^{1,2}` energy of `η` read in the end lift beyond the height `T`,
-plus that of `η` on the disc `‖z‖ ≤ exp (2π T)`. -/
-private noncomputable def adjointEnergy (J : ℝ × ℝ → V → V →L[ℝ] V) (w : ℝ × ℝ → V) (T : ℝ)
-    (η : ℝ × ℝ → V →L[ℝ] ℝ) : ℝ :=
-  (∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-      sobolevDensity (covectorPullback (realChart positive.cylindricalEndLift) J w η) ζ) +
-    ∫ z in {z | ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T)}, sobolevDensity η z
-
-omit [FiniteDimensional ℝ V] in
-private theorem adjointEnergy_nonneg (J : ℝ × ℝ → V → V →L[ℝ] V) (w : ℝ × ℝ → V) (T : ℝ)
-    (η : ℝ × ℝ → V →L[ℝ] ℝ) : 0 ≤ adjointEnergy J w T η :=
-  add_nonneg (integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _)
-    (integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _)
+/-! ### The energy of the far piece -/
 
 omit [FiniteDimensional ℝ V] in
 /-- **The far piece only sees the end.** A covector field supported in `‖z‖ > exp (2π r)`, with
-`0 ≤ T ≤ r`, vanishes on the disc `‖z‖ ≤ exp (2π T)`, so its energy is at most that of its pullback
-to the end beyond the height `0`. -/
+`0 ≤ T ≤ r`, vanishes on the disc `‖z‖ ≤ exp (2π T)`, so its energy, read in the end lift with
+that disc as core, is at most that of its pullback to the end beyond the height `0`. -/
 private theorem adjointEnergy_le_of_tsupport_subset {J : ℝ × ℝ → V → V →L[ℝ] V} {w : ℝ × ℝ → V}
     (hJ : ∀ z, ContDiffAt ℝ 1 (uncurry J) (z, w z)) (hw : ContDiff ℝ 1 w) {T r : ℝ}
     (hT : 0 ≤ T) (hTr : T ≤ r) {θ : ℝ × ℝ → V →L[ℝ] ℝ} (hθ : ContDiff ℝ 1 θ)
     (hθc : HasCompactSupport θ)
     (hθr : tsupport θ ⊆ {z | Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖}) :
-    adjointEnergy J w T θ ≤ ∫ ζ in Ioi 0 ×ˢ Icc (0 : ℝ) 1,
-      sobolevDensity (covectorPullback (realChart positive.cylindricalEndLift) J w θ) ζ := by
+    adjointEnergy (fun _ : Unit ↦ realChart positive.cylindricalEndLift)
+        {z | ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T)} J w T θ ≤
+      ∫ ζ in Ioi 0 ×ˢ Icc (0 : ℝ) 1,
+        sobolevDensity (covectorPullback (realChart positive.cylindricalEndLift) J w θ) ζ := by
   -- On the disc the field vanishes near every point.
-  have hcore : ∫ z in {z | ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T)},
-      sobolevDensity θ z = 0 := by
-    refine setIntegral_eq_zero_of_forall_eq_zero fun z hz ↦ ?_
-    have hzθ : z ∉ tsupport θ := fun h ↦ by
-      have h₁ : Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖ := hθr h
-      have h₂ : ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T) := hz
-      have h₃ : Real.exp (2 * π * T) ≤ Real.exp (2 * π * r) :=
-        Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hTr Real.two_pi_pos.le)
-      linarith
-    rw [sobolevDensity_congr_of_eventuallyEq (notMem_tsupport_iff_eventuallyEq.1 hzθ),
-      sobolevDensity_zero]
-  rw [adjointEnergy, hcore, add_zero]
+  have hcore (z : ℝ × ℝ) (hz : ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T)) :
+      z ∉ tsupport θ := fun h ↦ by
+    have h₁ : Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖ := hθr h
+    have h₃ : Real.exp (2 * π * T) ≤ Real.exp (2 * π * r) :=
+      Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hTr Real.two_pi_pos.le)
+    linarith
+  rw [adjointEnergy_eq_setIntegral_of_forall_notMem_tsupport J w hT () hcore
+    fun i hi ↦ absurd (Subsingleton.elim i ()) hi]
   exact setIntegral_mono_set (integrableOn_sobolevDensity_covectorPullback_positive hJ hw hθ hθc 0)
     (ae_of_all _ fun _ ↦ sobolevDensity_nonneg _ _)
     (ae_of_all _ fun _ hx ↦ prod_mono (Ioi_subset_Ioi hT) subset_rfl hx)
-
-omit [FiniteDimensional ℝ V] in
-/-- **Splitting the energy.** For a `C²` function `f` on the plane, the energy of a `C²` covector
-field `η` with compact support is at most twice the sum of the energies of `f η` and
-`(1 - f) η`. -/
-private theorem adjointEnergy_le_add {J : ℝ × ℝ → V → V →L[ℝ] V} {w : ℝ × ℝ → V}
-    (hJ : ∀ z, ContDiffAt ℝ 1 (uncurry J) (z, w z)) (hw : ContDiff ℝ 1 w) (T : ℝ)
-    {f : ℝ × ℝ → ℝ} (hf : ContDiff ℝ 2 f) {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 2 η)
-    (hηc : HasCompactSupport η) :
-    adjointEnergy J w T η ≤ 2 * adjointEnergy J w T (fun z ↦ f z • η z) +
-      2 * adjointEnergy J w T (fun z ↦ (1 - f z) • η z) := by
-  set φ := realChart positive.cylindricalEndLift
-  have h₁ : ContDiff ℝ 1 fun z ↦ f z • η z := (hf.smul hη).of_le one_le_two
-  have h₂ : ContDiff ℝ 1 fun z ↦ (1 - f z) • η z :=
-    ((contDiff_const.sub hf).smul hη).of_le one_le_two
-  have hc (g : ℝ × ℝ → ℝ) : HasCompactSupport (fun z ↦ g z • η z) :=
-    hηc.mono' ((subset_tsupport _).trans (tsupport_smul_subset_right _ _))
-  have hsum : η = (fun z ↦ f z • η z) + fun z ↦ (1 - f z) • η z :=
-    funext fun z ↦ by rw [Pi.add_apply]; module
-  have hpb : covectorPullback φ J w η = covectorPullback φ J w (fun z ↦ f z • η z) +
-      covectorPullback φ J w (fun z ↦ (1 - f z) • η z) :=
-    funext fun ζ ↦ by
-      rw [Pi.add_apply, covectorPullback_fun_smul, covectorPullback_fun_smul]; module
-  have hC (θ : ℝ × ℝ → V →L[ℝ] ℝ) (hθ : ContDiff ℝ 1 θ) :
-      ContDiff ℝ 1 (covectorPullback φ J w θ) :=
-    contDiff_covectorPullback (n := 1) (contDiff_realChart positive.contDiff_cylindricalEndLift)
-      (fun z _ ↦ hJ z) (fun z _ ↦ hw.contDiffAt) hθ (subset_univ _)
-  have hend : ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback φ J w η) ζ ≤
-      2 * (∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-        sobolevDensity (covectorPullback φ J w (fun z ↦ f z • η z)) ζ) +
-      2 * ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-        sobolevDensity (covectorPullback φ J w (fun z ↦ (1 - f z) • η z)) ζ := by
-    rw [hpb]
-    exact setIntegral_sobolevDensity_add_le (measurableSet_Ioi.prod measurableSet_Icc)
-      (fun ζ _ ↦ (hC _ h₁).differentiable one_ne_zero ζ)
-      (integrableOn_sobolevDensity_covectorPullback_positive hJ hw h₁ (hc f) T)
-      (integrableOn_sobolevDensity_covectorPullback_positive hJ hw h₂ (hc _) T)
-  have hK (θ : ℝ × ℝ → V →L[ℝ] ℝ) (hθ : ContDiff ℝ 1 θ) : IntegrableOn (sobolevDensity θ)
-      {z | ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T)} :=
-    (continuous_sobolevDensity hθ).continuousOn.integrableOn_compact
-      (isCompact_setOf_norm_equivRealProdCLM_symm_le _)
-  have hcore := setIntegral_sobolevDensity_add_le
-    (isCompact_setOf_norm_equivRealProdCLM_symm_le (Real.exp (2 * π * T))).isClosed.measurableSet
-    (fun z _ ↦ h₁.differentiable one_ne_zero z)
-    (hK _ h₁) (hK _ h₂)
-  rw [← hsum] at hcore
-  simp only [adjointEnergy]
-  linarith
 
 /-! ### The patched estimate -/
 
@@ -372,30 +311,6 @@ private theorem tsupport_one_sub_endCutoff_smul_subset {a b : ℝ} (hab : a < b)
   filter_upwards [continuousAt_const.eventually_lt
     (Complex.equivRealProdCLM.symm.continuous.norm.continuousAt (x := z)) h] with y hy
   simp [endCutoff_eq_one_of_le_norm hab hy.le]
-
-omit [FiniteDimensional ℝ V] in
-/-- The square norm of `η` read in the end lift over the neck `[a, b] × [0, 1)`, beyond the
-height `T < a`, is part of the energy of `η`. -/
-private theorem setIntegral_norm_covectorPullback_sq_le_adjointEnergy
-    {J : ℝ × ℝ → V → V →L[ℝ] V} {w : ℝ × ℝ → V} (hJ : ∀ z, ContDiffAt ℝ 1 (uncurry J) (z, w z))
-    (hw : ContDiff ℝ 1 w) {T a b : ℝ} (hTa : T < a) {η : ℝ × ℝ → V →L[ℝ] ℝ}
-    (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η) :
-    ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1,
-        ‖covectorPullback (realChart positive.cylindricalEndLift) J w η ζ‖ ^ 2 ≤
-      adjointEnergy J w T η := by
-  have hI := integrableOn_sobolevDensity_covectorPullback_positive hJ hw hη hηc T
-  have hsub : Icc a b ×ˢ Ico (0 : ℝ) 1 ⊆ Ioi T ×ˢ Icc (0 : ℝ) 1 :=
-    prod_mono (fun _ hx ↦ hTa.trans_le hx.1) Ico_subset_Icc_self
-  calc _ ≤ ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1,
-        sobolevDensity (covectorPullback (realChart positive.cylindricalEndLift) J w η) ζ :=
-        integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _) (hI.mono_set hsub)
-          (ae_of_all _ fun _ ↦ norm_sq_le_sobolevDensity _ _)
-    _ ≤ ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-        sobolevDensity (covectorPullback (realChart positive.cylindricalEndLift) J w η) ζ :=
-        setIntegral_mono_set hI (ae_of_all _ fun _ ↦ sobolevDensity_nonneg _ _)
-          (ae_of_all _ fun _ hx ↦ hsub hx)
-    _ ≤ adjointEnergy J w T η :=
-        le_add_of_nonneg_right (integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _)
 
 /-- **Patching the estimate of the formal adjoint on a PSS plane at a long neck.** Let
 `(J, K_s, K_t)` be data on the plane with `J` `C¹` and `K_s`, `K_t` `C²` along a `C¹` map `w`, and
@@ -442,8 +357,15 @@ theorem setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_of
         sobolevDensity η z ≤
     8 * (C₀ + C₁) * ∫ z, (PSSPlane.cylindricalWeight z)⁻¹ *
       ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2 := by
-  -- The left side is `adjointEnergy J w T η` by definition.
-  change adjointEnergy J w T η ≤ _
+  set K := {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T)}
+  set φ : Unit → ℝ × ℝ → ℝ × ℝ := fun _ ↦ realChart positive.cylindricalEndLift
+  -- The left side is the energy `TauCeti.SymplecticForm.adjointEnergy` of `η` in the end lift.
+  have hE (u' : ℝ × ℝ → V) (θ : ℝ × ℝ → V →L[ℝ] ℝ) : adjointEnergy φ K J u' T θ =
+      (∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
+        sobolevDensity (covectorPullback (realChart positive.cylindricalEndLift) J u' θ) ζ) +
+      ∫ z in K, sobolevDensity θ z := by
+    rw [adjointEnergy_def, Fintype.sum_unique]
+  rw [← hE]
   have ha : 0 < a := hT.trans_lt (hTr.trans_lt hra)
   set f := endCutoff a b
   set X := ∫ z, (PSSPlane.cylindricalWeight z)⁻¹ *
@@ -455,30 +377,34 @@ theorem setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_of
   have hc (g : ℝ × ℝ → ℝ) : HasCompactSupport (fun z ↦ g z • η z) :=
     hηc.mono' ((subset_tsupport _).trans (tsupport_smul_subset_right _ _))
   have hX (g) := integral_floerLinearizationAdjoint_cut_le ω hJ hKs hKt hw ha hab hη hηc (g := g)
+  have hI (θ : ℝ × ℝ → V →L[ℝ] ℝ) (hθ : ContDiff ℝ 1 θ) (hθc : HasCompactSupport θ) :=
+    integrableOn_sobolevDensity_covectorPullback_positive hJ hw hθ hθc T
   -- The far piece `f η` only sees the end beyond the height `r`.
   have hfarS := tsupport_endCutoff_smul_subset (hT.trans hTr) hra hab η
   have h₁ : ContDiff ℝ 2 fun z ↦ f z • η z := hf.smul hη
-  have hfar' : adjointEnergy J w T (fun z ↦ f z • η z) ≤ C₁ * (2 * X + 2 * (κ * B)) :=
+  have hfar' : adjointEnergy φ K J w T (fun z ↦ f z • η z) ≤ C₁ * (2 * X + 2 * (κ * B)) :=
     (adjointEnergy_le_of_tsupport_subset hJ hw hT hTr (h₁.of_le one_le_two) (hc f) hfarS).trans
       ((hfar h₁ (hc f) hfarS).trans (mul_le_mul_of_nonneg_left (hX f (Or.inl rfl)) hC₁))
   -- The near piece `(1 - f) η` lives in the disc `‖z‖ ≤ exp (2π b)`, where `w = u`.
   have hwu' : ∀ z ∈ tsupport (fun z ↦ (1 - f z) • η z), w =ᶠ[𝓝 z] u :=
     fun z hz ↦ hwu z (tsupport_one_sub_endCutoff_smul_subset hab η hz)
-  have hpb : covectorPullback (realChart positive.cylindricalEndLift) J w
-      (fun z ↦ (1 - f z) • η z) =
-      covectorPullback (realChart positive.cylindricalEndLift) J u (fun z ↦ (1 - f z) • η z) :=
-    covectorPullback_congr_map_of_support _ J _ fun z hz ↦
-      (hwu' z (subset_tsupport _ hz)).eq_of_nhds
-  have hnear' : adjointEnergy J w T (fun z ↦ (1 - f z) • η z) ≤ C₀ * (2 * X + 2 * (κ * B)) := by
-    have h₂ : ContDiff ℝ 2 fun z ↦ (1 - f z) • η z := (contDiff_const.sub hf).smul hη
-    have h := hu h₂ (hc _)
-    rw [← ω.floerLinearizationAdjoint_congr_map_of_tsupport J Ks Kt _ hwu', ← hpb] at h
-    exact h.trans (mul_le_mul_of_nonneg_left (hX _ (Or.inr rfl)) hC₀)
+  have h₂ : ContDiff ℝ 2 fun z ↦ (1 - f z) • η z := (contDiff_const.sub hf).smul hη
+  have hnear' : adjointEnergy φ K J w T (fun z ↦ (1 - f z) • η z) ≤ C₀ * (2 * X + 2 * (κ * B)) :=
+    (adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq ω φ K J Ks Kt
+      (fun z ↦ (PSSPlane.cylindricalWeight z)⁻¹) T C₀ hwu'
+      ((hE u _).trans_le (hu h₂ (hc _)))).trans
+      (mul_le_mul_of_nonneg_left (hX _ (Or.inr rfl)) hC₀)
   -- The neck term is part of the energy of `η`, and the long neck absorbs it.
-  have hB := setIntegral_norm_covectorPullback_sq_le_adjointEnergy hJ hw (b := b)
-    (hTr.trans_lt hra) (hη.of_le one_le_two) hηc
   exact le_mul_of_le_two_mul_add_two_mul hab hC₀ hC₁ hneck
-    (adjointEnergy_le_add hJ hw T hf hη hηc) hfar' hnear' hB (adjointEnergy_nonneg J w T η)
+    (adjointEnergy_le_add isOpen_univ
+      (fun _ ↦ contDiff_realChart positive.contDiff_cylindricalEndLift)
+      (isCompact_setOf_norm_equivRealProdCLM_symm_le _) (fun z _ ↦ hJ z)
+      (fun z _ ↦ hw.contDiffAt) (fun _ θ hθ hθc _ ↦ hI θ hθ hθc)
+      (hf.of_le one_le_two).contDiffOn (hη.of_le one_le_two) hηc (subset_univ _))
+    hfar' hnear'
+    (setIntegral_norm_covectorPullback_sq_le_adjointEnergy (φ := φ) (i := ()) K (hTr.trans_lt hra)
+      b (hI η (hη.of_le one_le_two) hηc))
+    (adjointEnergy_nonneg φ K J w T η)
 
 /-- **Changing the weight of the far estimate.** Since `‖z‖² ≤ 1 + ‖z‖² = ρ⁻¹`, a bound by
 `C ∫ ‖z‖² ‖D^*_w θ‖²` with `C ≥ 0` is a bound by `C ∫ ρ⁻¹ ‖D^*_w θ‖²`. -/

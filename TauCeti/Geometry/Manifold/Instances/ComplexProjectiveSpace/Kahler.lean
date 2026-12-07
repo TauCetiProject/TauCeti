@@ -66,6 +66,15 @@ def projectivizationFubiniStudyForm : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) (�
   SmoothForm.mpullback (homeomorphProjectivization n).symm
     (contMDiff_homeomorphProjectivization_symm_real n ∞) (fubiniStudyForm n)
 
+variable (n) in
+/-- The Fubini–Study form of the projectivization is the pullback of `ω_FS` along the inverse of
+`TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`. -/
+theorem projectivizationFubiniStudyForm_def :
+    projectivizationFubiniStudyForm n =
+      SmoothForm.mpullback (homeomorphProjectivization n).symm
+        (contMDiff_homeomorphProjectivization_symm_real n ∞) (fubiniStudyForm n) :=
+  (rfl)
+
 /-- The Fubini–Study form of the projectivization evaluates as `ω_FS` on the images of tangent
 vectors in the sphere-quotient model. -/
 theorem eval₂_projectivizationFubiniStudyForm (x : ℙ ℂ (Fin (n + 1) → ℂ))
