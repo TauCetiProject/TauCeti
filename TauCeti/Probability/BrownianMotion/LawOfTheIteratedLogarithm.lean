@@ -153,46 +153,6 @@ theorem ae_eventually_le_mul_sqrt_mul_log_log (hB : IsBrownianReal B P) :
   filter_upwards [hω k] with t ht
   exact ht.trans (mul_le_mul_of_nonneg_right (by linarith) (sqrt_nonneg _))
 
-/-- A lower bound for the standard Gaussian tail: for `0 < q < 1` and `r ≥ max 1 (4q / (1 - q))`,
-`1 - Φ(r) ≥ exp (-r² / (2q)) / √(2π)`. -/
-private theorem exp_div_sqrt_le_one_sub_cdf {q r : ℝ} (hq0 : 0 < q) (hq : q < 1) (hr1 : 1 ≤ r)
-    (hr : 4 * q / (1 - q) ≤ r) :
-    exp (-r ^ 2 / (2 * q)) / √(2 * π) ≤ 1 - cdf (gaussianReal 0 1) r := by
-  have hM := TauCeti.Probability.mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf r
-  simp only [gaussianPDFReal_def, NNReal.coe_one, mul_one, sub_zero] at hM
-  set F := 1 - cdf (gaussianReal 0 1) r
-  have hF : 0 ≤ F := sub_nonneg.2 (cdf_le_one _ _)
-  set δ := (1 - q) / (2 * q)
-  have hδr : 2 ≤ δ * r := by
-    have h := (div_le_iff₀ (by linarith : (0 : ℝ) < 1 - q)).1 hr
-    rw [show δ * r = (1 - q) * r / (2 * q) by ring, le_div_iff₀ (by positivity)]
-    linarith
-  -- `2 r ≤ exp (δ r²)`, and `exp (-r² / 2) = exp (δ r²) * exp (-r² / (2q))`.
-  have h2r : 2 * r ≤ exp (δ * r ^ 2) := by
-    nlinarith [add_one_le_exp (δ * r ^ 2)]
-  have hsplit : exp (-r ^ 2 / 2) = exp (δ * r ^ 2) * exp (-r ^ 2 / (2 * q)) := by
-    rw [← exp_add]
-    congr 1
-    simp only [δ]
-    field_simp
-    ring
-  have hs : 0 < √(2 * π) := by positivity
-  rw [div_le_iff₀ hs]
-  -- From `r φ(r) ≤ (1 + r²) F ≤ 2 r² F` and `2 r exp (-r² / (2q)) ≤ exp (-r² / 2)`.
-  have hE := exp_pos (-r ^ 2 / (2 * q))
-  have h1 : r * exp (-r ^ 2 / 2) ≤ √(2 * π) * ((1 + r ^ 2) * F) := by
-    rw [← div_le_iff₀' hs]
-    calc r * exp (-r ^ 2 / 2) / √(2 * π) = r * ((√(2 * π))⁻¹ * exp (-r ^ 2 / 2)) := by ring
-      _ ≤ (1 + r ^ 2) * F := by simpa [mul_comm] using hM
-  have h2 : 2 * r * exp (-r ^ 2 / (2 * q)) ≤ exp (-r ^ 2 / 2) := by
-    rw [hsplit]
-    exact mul_le_mul_of_nonneg_right h2r hE.le
-  have h3 := mul_le_mul_of_nonneg_left h2 (by linarith : (0 : ℝ) ≤ r)
-  have h4 : √(2 * π) * ((1 + r ^ 2) * F) ≤ √(2 * π) * (2 * r ^ 2 * F) :=
-    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (by nlinarith) hF) hs.le
-  have h5 : 2 * r ^ 2 * exp (-r ^ 2 / (2 * q)) ≤ 2 * r ^ 2 * (F * √(2 * π)) := by linarith
-  exact le_of_mul_le_mul_left h5 (by positivity)
-
 /-- The increment of a Brownian motion from `θ ^ n` to `θ ^ (n + 1)`, of variance
 `θ ^ (n + 1) (1 - θ⁻¹)`, exceeds `x` with probability `1 - Φ(x / √(θ ^ (n + 1) (1 - θ⁻¹)))`. -/
 private theorem measure_le_sub_eq (hB : IsBrownianReal B P) {θ : ℝ≥0} (hθ : 1 < θ) (n : ℕ)
@@ -208,12 +168,10 @@ private theorem measure_le_sub_eq (hB : IsBrownianReal B P) {θ : ℝ≥0} (hθ 
     rw [← NNReal.coe_ne_zero, hv]
     have := sub_pos.2 (inv_lt_one_of_one_lt₀ hθ')
     positivity
-  have := nullSingletonClass_gaussianReal (μ := 0) hv0
   have hlaw := (hB.hasLaw_sub (θ ^ (n + 1)) (θ ^ n)).measure_eq (p := (x ≤ ·)) measurableSet_Ici
   simp only [Pi.sub_apply] at hlaw
   rw [hlaw, ← ofReal_measureReal (measure_ne_top _ _), Ici_def,
-    TauCeti.Probability.measureReal_Ici_gaussianReal_eq_cdf 0 hv0, zero_sub, neg_div,
-    TauCeti.Probability.cdf_gaussianReal_zero_one_neg, hv]
+    TauCeti.Probability.measureReal_Ici_gaussianReal_eq_one_sub_cdf 0 hv0, sub_zero, hv]
 
 /-- For `θ > 1` and `0 < a` with `a² < 1 - θ⁻¹`, the increment of a Brownian motion from `θ ^ n`
 to `θ ^ (n + 1)` eventually exceeds `a √(2 θ ^ (n + 1) log (log θ ^ (n + 1)))` with probability
@@ -255,7 +213,7 @@ private theorem eventually_ofReal_le_measure_le_sub (hB : IsBrownianReal B P) {�
     rw [hr2]
     rw [div_le_iff₀ (by positivity)] at hLR
     linarith
-  refine le_trans (le_of_eq ?_) (exp_div_sqrt_le_one_sub_cdf hq0 hq
+  refine le_trans (le_of_eq ?_) (TauCeti.Probability.exp_div_sqrt_le_one_sub_cdf_gaussianReal hq0 hq
     ((le_max_left _ _).trans hrR) ((le_max_right _ _).trans hrR))
   rw [hr2, show -(2 * q * L) / (2 * q) = -L by field_simp, exp_neg,
     exp_log (mul_pos (by positivity) hlogθ), one_div, mul_inv, div_eq_mul_inv, mul_comm]

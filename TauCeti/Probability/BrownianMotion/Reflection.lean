@@ -312,11 +312,9 @@ theorem measure_exists_le_ge_le_ofReal_exp (hB : IsBrownianReal B P) (t : ℝ≥
   rw [hB.measure_exists_le_ge t ha, (hB.hasLaw_eval t).measure_eq (p := (a ≤ ·)) measurableSet_Ici]
   rcases eq_or_ne t 0 with rfl | ht
   · simp [gaussianReal_zero_var, not_le.2 ha]
-  have := nullSingletonClass_gaussianReal (μ := 0) ht
   have hr : 0 ≤ a / √(t : ℝ) := by positivity
   have hreal : (gaussianReal 0 t).real {x | a ≤ x} = 1 - cdf (gaussianReal 0 1) (a / √(t : ℝ)) := by
-    rw [Ici_def, TauCeti.Probability.measureReal_Ici_gaussianReal_eq_cdf 0 ht, zero_sub, neg_div,
-      TauCeti.Probability.cdf_gaussianReal_zero_one_neg]
+    rw [Ici_def, TauCeti.Probability.measureReal_Ici_gaussianReal_eq_one_sub_cdf 0 ht, sub_zero]
   have hsq : (a / √(t : ℝ)) ^ 2 / 2 = a ^ 2 / (2 * t) := by
     rw [div_pow, sq_sqrt t.coe_nonneg]
     ring
