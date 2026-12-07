@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -43,8 +44,6 @@ used (for instance in `TauCeti.FourierRestrictionSpace.dualEquiv`).
 
 ## Main statements
 
-* `AEMeasurable.of_ae_mul_eq_one`, `TauCeti.ae_pos_of_ae_mul_eq_one` — an a.e. reciprocal `w'` of
-  an a.e. measurable (resp. a.e. positive) `w` is again a.e. measurable (resp. a.e. positive).
 * `TauCeti.eLpNorm_sqrt_smul_eq_eLpNorm_withDensity` — the underlying seminorm identity: the
   `L²(μ)` seminorm of `√w · g` equals the `L²(w·μ)` seminorm of `g`.
 * `TauCeti.coeFn_weightL2Isometry` — the forward map is multiplication by `√w`.
@@ -60,22 +59,7 @@ public section
 
 open MeasureTheory
 
-/-- If `w' w = 1` almost everywhere, then `w'` is almost everywhere measurable whenever `w` is,
-since `w' = w⁻¹` almost everywhere. -/
-theorem AEMeasurable.of_ae_mul_eq_one {α G : Type*} [MeasurableSpace α] [DivisionMonoid G]
-    [MeasurableSpace G] [MeasurableInv G] {μ : Measure α} {w w' : α → G}
-    (hwm : AEMeasurable w μ) (hww' : ∀ᵐ x ∂μ, w' x * w x = 1) : AEMeasurable w' μ :=
-  hwm.inv.congr (hww'.mono fun _ hx => inv_eq_of_mul_eq_one_left hx)
-
 namespace TauCeti
-
-/-- If `w > 0` and `w' w = 1` almost everywhere, then also `w' > 0` almost everywhere. -/
-theorem ae_pos_of_ae_mul_eq_one {α R : Type*} [MeasurableSpace α] [MulZeroOneClass R]
-    [PartialOrder R] [ZeroLEOneClass R] [NeZero (1 : R)] [MulPosReflectLT R] {μ : Measure α}
-    {w w' : α → R} (hwpos : ∀ᵐ x ∂μ, 0 < w x) (hww' : ∀ᵐ x ∂μ, w' x * w x = 1) :
-    ∀ᵐ x ∂μ, 0 < w' x := by
-  filter_upwards [hwpos, hww'] with x hx hxx
-  exact pos_of_mul_pos_left (hxx ▸ one_pos) hx.le
 
 open scoped ENNReal NNReal
 
