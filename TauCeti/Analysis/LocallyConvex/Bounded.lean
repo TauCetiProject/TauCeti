@@ -20,8 +20,10 @@ The translate `(p + ·) ⁻¹' s` of a von Neumann bounded set is von Neumann bo
 (`Bornology.IsVonNBounded.preimage_add`). This is used to transport Mathlib's gauge, which is
 centred at `0`, to an arbitrary centre.
 
-Moreover, the norms of a continuous semilinear map into a seminormed space are bounded above on
-any von Neumann bounded set (`Bornology.IsVonNBounded.bddAbove_range_norm_apply`), and so is every
+Moreover, scaling a von Neumann bounded set by a constant keeps it von Neumann bounded
+(`Bornology.IsVonNBounded.smul_set`), the norms of a continuous semilinear map into a seminormed
+space are bounded above on any von Neumann bounded set
+(`Bornology.IsVonNBounded.bddAbove_range_norm_apply`), and so is every
 continuous seminorm (`Bornology.IsVonNBounded.bddAbove_image_seminorm`). Finally, an `R`-linear
 map from a finitely generated `R`-module into a seminormed `K`-vector space has von Neumann bounded
 range over `K` whenever `‖algebraMap R K r‖ ≤ 1` for all `r : R`
@@ -31,6 +33,7 @@ range over `K` whenever `‖algebraMap R K r‖ ≤ 1` for all `r : R`
 public section
 
 open Set
+open scoped Pointwise
 
 namespace Bornology
 
@@ -54,6 +57,24 @@ protected theorem IsVonNBounded.preimage_add {𝕜 E : Type*} [NormedField 𝕜]
     [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E] {s : Set E}
     (hb : IsVonNBounded 𝕜 s) (p : E) : IsVonNBounded 𝕜 ((p + ·) ⁻¹' s) := by
   simpa [← image_vadd, image_add_left] using hb.vadd (-p)
+
+/-- Scaling a von Neumann bounded set by a constant keeps it von Neumann bounded. -/
+protected theorem IsVonNBounded.smul_set {𝕜 E : Type*} [NormedField 𝕜] [AddCommMonoid E]
+    [Module 𝕜 E] [TopologicalSpace E] {s : Set E} (hs : IsVonNBounded 𝕜 s) (a : 𝕜) :
+    IsVonNBounded 𝕜 (a • s) := by
+  intro V hV
+  rcases eq_or_ne a 0 with rfl | ha
+  · exact Filter.Eventually.of_forall fun _ _ ⟨x, _, hx⟩ ↦
+      ⟨0, mem_of_mem_nhds hV, by simp [← hx]⟩
+  · obtain ⟨r, _, hr⟩ := (hs hV).exists_pos
+    rw [absorbs_iff_norm]
+    refine ⟨‖a‖ * r, fun c hc _ ⟨x, hx, hax⟩ ↦ ?_⟩
+    have hc' : r ≤ ‖a⁻¹ * c‖ := by
+      rw [norm_mul, norm_inv]
+      exact (le_inv_mul_iff₀ (norm_pos_iff.mpr ha)).mpr hc
+    obtain ⟨v, hv, hxv⟩ := hr (a⁻¹ * c) hc' hx
+    refine ⟨v, hv, ?_⟩
+    simp only [← hax, ← hxv, smul_smul, mul_inv_cancel_left₀ ha]
 
 section Normed
 

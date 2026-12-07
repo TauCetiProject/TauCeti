@@ -48,7 +48,7 @@ Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, co
 public section
 
 open Filter Topology
-open scoped TensorProduct
+open scoped TensorProduct Pointwise
 
 namespace LinearMap
 
@@ -91,18 +91,11 @@ theorem continuous_comp_smul_of_isVonNBounded [Group G] [TopologicalSpace G]
     rw [hfun]
     exact (MulAction.surjective g₀).range_comp L
   have h1 := continuousAt_one_comp_smul_of_isVonNBounded L' (hrange ▸ hL) hπ hmod
-  have horbit : (fun g : G ↦ L' (g • m)) = (fun g : G ↦ L (g • m)) ∘ (g₀ * ·) :=
-    funext fun g ↦ by
-      simp only [L', Function.comp_apply, LinearMap.comp_apply, DistribSMul.toLinearMap_apply,
-        mul_smul]
-  have h1' : ContinuousAt ((fun g : G ↦ L (g • m)) ∘ (g₀ * ·)) (g₀⁻¹ * g₀) := by
-    rw [inv_mul_cancel, ← horbit]
-    exact h1
-  have hcomp : ContinuousAt (((fun g : G ↦ L (g • m)) ∘ (g₀ * ·)) ∘ (g₀⁻¹ * ·)) g₀ :=
+  have h1' : ContinuousAt (fun g : G ↦ L' (g • m)) (g₀⁻¹ * g₀) := by
+    rwa [inv_mul_cancel]
+  simpa only [Function.comp_def, L', LinearMap.comp_apply, DistribSMul.toLinearMap_apply,
+    Homeomorph.coe_mulLeft, mul_smul, smul_inv_smul] using
     h1'.comp (Homeomorph.mulLeft g₀⁻¹).continuous.continuousAt
-  have hid : ((fun g : G ↦ L (g • m)) ∘ (g₀ * ·)) ∘ (g₀⁻¹ * ·) = fun g : G ↦ L (g • m) :=
-    funext fun g ↦ by simp only [Function.comp_apply, mul_inv_cancel_left]
-  exact hid ▸ hcomp
 
 /-- If `l : K ⊗[R] M →ₗ[K] E` sends `1 ⊗ₜ M` to a von Neumann bounded subset of `E`, `π : R` is
 topologically nilpotent in `K`, and every `m : M` is fixed modulo `π ^ k • M` near `1`, then
@@ -110,7 +103,7 @@ topologically nilpotent in `K`, and every `m : M` is fixed modulo `π ^ k • M`
 theorem continuous_linearMap_lTensor_smul_of_isVonNBounded [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] [DistribMulAction G M] [SMulCommClass G R M]
     (l : K ⊗[R] M →ₗ[K] E)
-    (hl : Bornology.IsVonNBounded K (Set.range fun m : M ↦ l (1 ⊗ₜ[R] m)))
+    (hl : Bornology.IsVonNBounded K (Set.range (l.restrictScalars R ∘ₗ TensorProduct.mk R K M 1)))
     {π : R} (hπ : Tendsto (fun k : ℕ ↦ (algebraMap R K π) ^ k) atTop (𝓝 0))
     (hmod : ∀ (m : M) (k : ℕ), ∀ᶠ g : G in 𝓝 1, ∃ y : M, π ^ k • y = g • m - m) (x : K ⊗[R] M) :
     Continuous (fun g : G ↦ l (LinearMap.lTensor K (DistribSMul.toLinearMap R M g) x)) := by
@@ -122,27 +115,15 @@ theorem continuous_linearMap_lTensor_smul_of_isVonNBounded [Group G] [Topologica
       funext fun g ↦ by
         simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
           TensorProduct.mk_apply, LinearMap.lTensor_tmul, DistribSMul.toLinearMap_apply]
-    have hbdd : Bornology.IsVonNBounded K
-        (Set.range (l.restrictScalars R ∘ₗ TensorProduct.mk R K M a)) := by
-      intro V hV
-      rcases eq_or_ne a 0 with rfl | ha
-      · exact Filter.Eventually.of_forall fun c _ ⟨m, hm⟩ ↦
-          ⟨0, mem_of_mem_nhds hV, by simp [← hm]⟩
-      · obtain ⟨r, _, hr⟩ := (hl hV).exists_pos
-        rw [absorbs_iff_norm]
-        refine ⟨‖a‖ * r, fun c hc _ ⟨m, hm⟩ ↦ ?_⟩
-        have hc' : r ≤ ‖a⁻¹ * c‖ := by
-          rw [norm_mul, norm_inv]
-          exact (le_inv_mul_iff₀ (norm_pos_iff.mpr ha)).mpr hc
-        obtain ⟨v, hv, hvm⟩ := hr (a⁻¹ * c) hc' ⟨m, rfl⟩
-        refine ⟨v, hv, ?_⟩
-        dsimp only at hvm ⊢
-        rw [← hm, LinearMap.comp_apply, LinearMap.restrictScalars_apply, TensorProduct.mk_apply,
-          ← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul, ← hvm,
-          smul_smul, mul_inv_cancel_left₀ ha]
+    have hrange : Set.range (l.restrictScalars R ∘ₗ TensorProduct.mk R K M a) =
+        a • Set.range (l.restrictScalars R ∘ₗ TensorProduct.mk R K M 1) := by
+      rw [← Set.image_smul, ← Set.range_comp]
+      congr 1; funext m
+      simp only [Function.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+        TensorProduct.mk_apply, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
     rw [htmul]
     exact continuous_comp_smul_of_isVonNBounded
-      (l.restrictScalars R ∘ₗ TensorProduct.mk R K M a) hbdd hπ (hmod m)
+      (l.restrictScalars R ∘ₗ TensorProduct.mk R K M a) (hrange ▸ hl.smul_set a) hπ (hmod m)
   | add x y hx hy => exact (hx.add hy).congr fun g ↦ by simp only [Pi.add_apply, map_add]
 
 /-- Continuity of `g ↦ l (LinearMap.lTensor K (DistribSMul.toLinearMap R M g) x)` when `R` is a
@@ -160,9 +141,7 @@ theorem continuous_linearMap_lTensor_smul_of_compact [TopologicalSpace R] [Compa
     simpa [Submodule.map_top, LinearMap.coe_range] using
       ((Module.Finite.fg_top (R := R) (M := M)).map
         (l.restrictScalars R ∘ₗ TensorProduct.mk R K M 1)).isCompact
-  exact continuous_linearMap_lTensor_smul_of_isVonNBounded l
-    (by simpa only [LinearMap.coe_comp, Function.comp_def, LinearMap.coe_restrictScalars,
-      TensorProduct.mk_apply] using hcomp.isVonNBounded K) hπ hmod x
+  exact continuous_linearMap_lTensor_smul_of_isVonNBounded l (hcomp.isVonNBounded K) hπ hmod x
 
 end VonNBounded
 
@@ -194,9 +173,7 @@ theorem continuous_linearMap_lTensor_smul_of_finite [Group G] [TopologicalSpace 
     (hmod : ∀ (m : M) (k : ℕ), ∀ᶠ g : G in 𝓝 1, ∃ y : M, π ^ k • y = g • m - m) (x : K ⊗[R] M) :
     Continuous (fun g : G ↦ l (LinearMap.lTensor K (DistribSMul.toLinearMap R M g) x)) :=
   continuous_linearMap_lTensor_smul_of_isVonNBounded l
-    (by simpa only [LinearMap.coe_comp, Function.comp_def, LinearMap.coe_restrictScalars,
-      TensorProduct.mk_apply] using
-      (l.restrictScalars R ∘ₗ TensorProduct.mk R K M 1).isVonNBounded_range_of_finite hR)
+    ((l.restrictScalars R ∘ₗ TensorProduct.mk R K M 1).isVonNBounded_range_of_finite hR)
     (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hπ) hmod x
 
 end Normed
