@@ -169,17 +169,6 @@ theorem isOpenImmersion_locallyRingedSpaceHom (f : X → Y) (hf : ContMDiff I J 
   rw [h, ← stalkPullback_eq_stalkPrecomp]
   exact stalkPullback_bijective _ hg hgf hfg
 
-/-- Near a point of an open subset `U`, the retraction of `X` onto `U` which is the identity on
-`U` and sends the rest of `X` to a point `x₀` is holomorphic. It is the local inverse of the
-inclusions of `U` in the open immersion instances below. -/
-private theorem contMDiffAt_retraction (U : Opens X) [DecidablePred (· ∈ U)] (x₀ : U) {y : X}
-    (hy : y ∈ U) : ContMDiffAt I I ω (fun z ↦ if hz : z ∈ U then (⟨z, hz⟩ : U) else x₀) y := by
-  -- Near `y`, the retraction read in `X` is the identity of `X`.
-  refine (TauCeti.ContMDiffAt.subtypeVal_comp_iff U _ y).mp ?_
-  refine contMDiffAt_id.congr_of_eventuallyEq ?_
-  filter_upwards [U.isOpen.mem_nhds hy] with y' (hy' : y' ∈ U)
-  simp [hy']
-
 /-- **Inclusions of open subsets are open immersions.** For open subsets `U ≤ V` of `X`, the
 inclusion `U → V` gives an open immersion of holomorphic locally ringed spaces. -/
 instance isOpenImmersion_locallyRingedSpaceHom_inclusion {U V : Opens X} (hUV : U ≤ V) :
@@ -191,7 +180,7 @@ instance isOpenImmersion_locallyRingedSpaceHom_inclusion {U V : Opens X} (hUV : 
       Eventually.of_forall fun x' ↦ by simp [x'.property]⟩
   -- Near a point of `U`, the inverse is the retraction onto `U` after the inclusion `V → X`.
   filter_upwards [(U.isOpen.preimage continuous_subtypeVal).mem_nhds x.property] with y hy
-  exact (contMDiffAt_retraction U x hy).comp y contMDiff_subtypeVal.contMDiffAt
+  exact (U.contMDiffAt_retraction x hy).comp y contMDiff_subtypeVal.contMDiffAt
 
 /-- **Open subsets are open immersions.** For an open subset `U` of `X`, the inclusion `U → X`
 gives an open immersion of holomorphic locally ringed spaces. -/
@@ -204,7 +193,7 @@ instance isOpenImmersion_locallyRingedSpaceHom_subtypeVal (U : Opens X) :
       Eventually.of_forall fun x' ↦ by simp [x'.property]⟩
   -- Near a point of `U`, the inverse is the retraction onto `U`.
   filter_upwards [U.isOpen.mem_nhds x.property] with y hy
-  exact contMDiffAt_retraction U x hy
+  exact U.contMDiffAt_retraction x hy
 
 variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}
