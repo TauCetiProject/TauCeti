@@ -15,6 +15,7 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import TauCeti.GroupTheory.Subgroup.SelfCentralizing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NormalForm
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Basic
 
 /-!
 # Solvable projective images in `PGL₂`
@@ -51,15 +52,13 @@ the arithmetic of quadratic fields.
 
 ## Main statements
 
-* `Matrix.ProjGenLinGroup.exists_mul_eq_smul_mul_of_commute`: matrices whose classes in `PGL`
-  commute, commute up to a scalar.
-* `Matrix.ProjGenLinGroup.mk_eq_mk_of_val_eq_smul`: scalar multiples have the same class.
-* `MonoidHom.exists_conj_mem_normalizer_or_natCard_projectiveImage_dvd_of_normal`: the
-  dichotomy for a representation with a normal subgroup of nontrivial abelian projective image.
-* `MonoidHom.exists_conj_mem_normalizer_or_natCard_projectiveImage_dvd`: the dichotomy for a
-  solvable projective image.
-* `MonoidHom.exists_conj_mem_normalizer_of_prime_dvd_orderOf`: a solvable projective image with
-  an element whose order has a prime factor at least `5` is monomial.
+* `MonoidHom.exists_conj_mem_normalizer_diagonalTorus_or_natCard_projectiveImage_dvd_of_normal`:
+  the dichotomy for a representation with a normal subgroup of nontrivial abelian projective
+  image.
+* `MonoidHom.exists_conj_mem_normalizer_diagonalTorus_or_natCard_projectiveImage_dvd`: the
+  dichotomy for a solvable projective image.
+* `MonoidHom.exists_conj_mem_normalizer_diagonalTorus_of_prime_dvd_orderOf`: a solvable
+  projective image with an element whose order has a prime factor at least `5` is monomial.
 
 ## References
 
@@ -77,33 +76,6 @@ open Matrix TauCeti
 open scoped MatrixGroups
 
 namespace Matrix.ProjGenLinGroup
-
-variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- Two invertible matrices whose classes in `PGL(n, R)` commute, commute up to a scalar. -/
-theorem exists_mul_eq_smul_mul_of_commute {R : Type*} [CommRing R] {X Y : GL n R}
-    (h : Commute (mk X) (mk Y)) :
-    ∃ c : R, (X : Matrix n n R) * Y = c • ((Y : Matrix n n R) * X) := by
-  obtain ⟨u, hu⟩ := mk_eq_mk_iff.1
-    (by rw [map_mul, map_mul]; exact h.eq.symm : mk (Y * X) = mk (X * Y))
-  refine ⟨(u : R), ?_⟩
-  rw [← Units.val_mul, ← hu]
-  simp [Matrix.scalar_apply, ← Matrix.smul_eq_mul_diagonal]
-
-/-- An invertible matrix that is a scalar multiple of another has the same class in
-`PGL(n, K)`. -/
-theorem mk_eq_mk_of_val_eq_smul {K : Type*} [Field K] {X Y : GL n K} {c : K}
-    (h : (X : Matrix n n K) = c • (Y : Matrix n n K)) : mk X = mk Y := by
-  -- Over the empty index type `GL n K` is trivial; otherwise `c ≠ 0` as `X` is invertible.
-  rcases isEmpty_or_nonempty n with hn | hn
-  · exact congrArg mk (Subsingleton.elim X Y)
-  have hc : c ≠ 0 := by
-    rintro rfl
-    rw [zero_smul] at h
-    exact not_isUnit_zero (h ▸ X.isUnit)
-  refine mk_eq_mk_iff.2 ⟨(Units.mk0 c hc)⁻¹, Units.ext ?_⟩
-  rw [Units.val_mul, GeneralLinearGroup.coe_scalar, h, Units.val_inv_eq_inv_val, Units.val_mk0]
-  simp [Matrix.scalar_apply, ← Matrix.smul_eq_mul_diagonal, smul_smul, hc]
 
 /-! ### Computations with `2 × 2` matrices -/
 
@@ -136,6 +108,11 @@ private theorem monomial_of_mul_diagonal_eq_smul {Y : Matrix (Fin 2) (Fin 2) K} 
     · have : Y 1 1 * (b * (1 - c)) = 0 := by linear_combination e11
       exact (mul_eq_zero.1 this).resolve_right (mul_ne_zero hb hc')
 
+/-- The off-diagonal entries of an invertible antidiagonal `2 × 2` matrix are nonzero. -/
+private theorem antidiag_ne_zero_of_det_ne_zero {Y : Matrix (Fin 2) (Fin 2) K} (hY : Y.det ≠ 0)
+    (h00 : Y 0 0 = 0) (h11 : Y 1 1 = 0) : Y 0 1 ≠ 0 ∧ Y 1 0 ≠ 0 := by
+  simpa [det_fin_two, h00, h11] using hY
+
 /-- An invertible antidiagonal matrix commuting up to a scalar with `diag(a, b)`, where `a ≠ b`,
 swaps its eigenlines, which forces `b = -a`. -/
 private theorem eq_neg_of_mul_diagonal_eq_smul {Y : Matrix (Fin 2) (Fin 2) K} {a b c : K}
@@ -145,9 +122,7 @@ private theorem eq_neg_of_mul_diagonal_eq_smul {Y : Matrix (Fin 2) (Fin 2) K} {a
   have e10 := congrFun₂ h 1 0
   simp only [Matrix.smul_apply, mul_diagonal, diagonal_mul, smul_eq_mul, Matrix.cons_val_zero,
     Matrix.cons_val_one] at e01 e10
-  rw [det_fin_two, h00, h11] at hY
-  have h01 : Y 0 1 ≠ 0 := fun h ↦ hY (by simp [h])
-  have h10 : Y 1 0 ≠ 0 := fun h ↦ hY (by simp [h])
+  obtain ⟨h01, h10⟩ := antidiag_ne_zero_of_det_ne_zero hY h00 h11
   have hb : b = c * a := mul_left_cancel₀ h01 (by linear_combination e01)
   have ha : a = c * b := mul_left_cancel₀ h10 (by linear_combination e10)
   -- `a = c² a`, and `c = 1` would give `a = b`.
@@ -157,57 +132,6 @@ private theorem eq_neg_of_mul_diagonal_eq_smul {Y : Matrix (Fin 2) (Fin 2) K} {a
   · rcases mul_eq_zero.1 hc with hc | hc
     · rw [hb, eq_neg_of_add_eq_zero_left hc, neg_one_mul]
     · rw [hb, hc, mul_zero, neg_zero]
-
-/-- If `Z` is diagonal and `Z R = R diag(a, b)` with `R` invertible and `a ≠ b`, then `R` is
-diagonal or antidiagonal: it carries the eigenlines of `diag(a, b)` to those of `Z`. -/
-private theorem monomial_of_mul_eq_mul_diagonal {Z R : Matrix (Fin 2) (Fin 2) K} {a b : K}
-    (hab : a ≠ b) (hR : R.det ≠ 0) (hZ01 : Z 0 1 = 0) (hZ10 : Z 1 0 = 0)
-    (h : Z * R = R * diagonal ![a, b]) : (R 0 1 = 0 ∧ R 1 0 = 0) ∨ (R 0 0 = 0 ∧ R 1 1 = 0) := by
-  have e00 : Z 0 0 * R 0 0 = R 0 0 * a := by
-    simpa [Matrix.mul_apply, Fin.sum_univ_two, hZ01, hZ10] using congrFun₂ h 0 0
-  have e01 : Z 0 0 * R 0 1 = R 0 1 * b := by
-    simpa [Matrix.mul_apply, Fin.sum_univ_two, hZ01, hZ10] using congrFun₂ h 0 1
-  have e10 : Z 1 1 * R 1 0 = R 1 0 * a := by
-    simpa [Matrix.mul_apply, Fin.sum_univ_two, hZ01, hZ10] using congrFun₂ h 1 0
-  have e11 : Z 1 1 * R 1 1 = R 1 1 * b := by
-    simpa [Matrix.mul_apply, Fin.sum_univ_two, hZ01, hZ10] using congrFun₂ h 1 1
-  rw [det_fin_two] at hR
-  by_cases h00 : R 0 0 = 0
-  · -- `R` sends the first eigenline of `diag(a, b)` to the second eigenline of `Z`.
-    have h10 : R 1 0 ≠ 0 := fun h ↦ hR (by simp [h00, h])
-    have hZ1 : Z 1 1 = a := mul_right_cancel₀ h10 (by linear_combination e10)
-    refine Or.inr ⟨h00, ?_⟩
-    have : R 1 1 * (a - b) = 0 := by linear_combination e11 - R 1 1 * hZ1
-    exact (mul_eq_zero.1 this).resolve_right (sub_ne_zero.2 hab)
-  · have hZ0 : Z 0 0 = a := mul_right_cancel₀ h00 (by linear_combination e00)
-    have h01 : R 0 1 = 0 := by
-      have : R 0 1 * (a - b) = 0 := by linear_combination e01 - R 0 1 * hZ0
-      exact (mul_eq_zero.1 this).resolve_right (sub_ne_zero.2 hab)
-    have h11 : R 1 1 ≠ 0 := fun h ↦ hR (by simp [h01, h])
-    have hZ1 : Z 1 1 = b := mul_right_cancel₀ h11 (by linear_combination e11)
-    refine Or.inl ⟨h01, ?_⟩
-    have : R 1 0 * (b - a) = 0 := by linear_combination e10 - R 1 0 * hZ1
-    exact (mul_eq_zero.1 this).resolve_right (sub_ne_zero.2 hab.symm)
-
-/-- An invertible matrix that is diagonal or antidiagonal normalizes the diagonal torus. -/
-private theorem mem_normalizer_diagonalTorus_of_monomial [Nontrivial Kˣ] {Y : GL (Fin 2) K}
-    (hY : ((Y : Matrix (Fin 2) (Fin 2) K) 0 1 = 0 ∧ (Y : Matrix (Fin 2) (Fin 2) K) 1 0 = 0) ∨
-      ((Y : Matrix (Fin 2) (Fin 2) K) 0 0 = 0 ∧ (Y : Matrix (Fin 2) (Fin 2) K) 1 1 = 0)) :
-    Y ∈ Subgroup.normalizer (diagonalTorus K 2 : Set (GL (Fin 2) K)) := by
-  have hdet := Y.det_ne_zero
-  rw [det_fin_two] at hdet
-  rw [mem_normalizer_diagonalTorus_iff_exists]
-  rcases hY with ⟨h01, h10⟩ | ⟨h00, h11⟩
-  · have h00 : (Y : Matrix (Fin 2) (Fin 2) K) 0 0 ≠ 0 := fun h ↦ hdet (by simp [h, h01])
-    have h11 : (Y : Matrix (Fin 2) (Fin 2) K) 1 1 ≠ 0 := fun h ↦ hdet (by simp [h, h01])
-    refine ⟨![Units.mk0 _ h00, Units.mk0 _ h11], 1, Units.ext ?_⟩
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [diagGL_apply, h01, h10]
-  · have h01 : (Y : Matrix (Fin 2) (Fin 2) K) 0 1 ≠ 0 := fun h ↦ hdet (by simp [h, h00])
-    have h10 : (Y : Matrix (Fin 2) (Fin 2) K) 1 0 ≠ 0 := fun h ↦ hdet (by simp [h, h00])
-    refine ⟨![Units.mk0 _ h01, Units.mk0 _ h10], Equiv.swap 0 1, Units.ext ?_⟩
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [diagGL_apply, h00, h11]
 
 /-- A matrix commuting up to a scalar with the Jordan block `!![a, 1; 0, a]`, `a ≠ 0`, is upper
 triangular. -/
@@ -257,13 +181,8 @@ private theorem mk_eq_one_or_mk_eq_mk_diagGL {a : Kˣ} {S R : GL (Fin 2) K} {d :
     (hd : (R : Matrix (Fin 2) (Fin 2) K) * S = d • ((S : Matrix (Fin 2) (Fin 2) K) * R)) :
     mk R = 1 ∨ mk R = mk (diagGL ![a, -a]) := by
   obtain ⟨-, e01, e10, -⟩ := entries_of_mul_eq_smul_mul hS00 hS11 hd
-  have hS := S.det_ne_zero
-  have hR := R.det_ne_zero
-  rw [det_fin_two, hS00, hS11] at hS
-  rw [det_fin_two, h01, h10] at hR
-  have hS01 : (S : Matrix (Fin 2) (Fin 2) K) 0 1 ≠ 0 := fun h ↦ hS (by simp [h])
-  have hS10 : (S : Matrix (Fin 2) (Fin 2) K) 1 0 ≠ 0 := fun h ↦ hS (by simp [h])
-  have hR00 : (R : Matrix (Fin 2) (Fin 2) K) 0 0 ≠ 0 := fun h ↦ hR (by simp [h])
+  obtain ⟨hS01, hS10⟩ := antidiag_ne_zero_of_det_ne_zero S.det_ne_zero hS00 hS11
+  have hR00 := GeneralLinearGroup.a_ne_zero_of_c_eq_zero h10
   have h1 : (R : Matrix (Fin 2) (Fin 2) K) 0 0 = d * (R : Matrix (Fin 2) (Fin 2) K) 1 1 :=
     mul_right_cancel₀ hS01 (by linear_combination e01)
   have h2 : (R : Matrix (Fin 2) (Fin 2) K) 1 1 = d * (R : Matrix (Fin 2) (Fin 2) K) 0 0 :=
@@ -292,33 +211,40 @@ private theorem mk_eq_mk_or_mk_eq_mk_diagGL_mul {a : Kˣ} {S R : GL (Fin 2) K} {
     (hd : (R : Matrix (Fin 2) (Fin 2) K) * S = d • ((S : Matrix (Fin 2) (Fin 2) K) * R)) :
     mk R = mk S ∨ mk R = mk (diagGL ![a, -a] * S) := by
   obtain ⟨e00, -, -, e11⟩ := entries_of_mul_eq_smul_mul hS00 hS11 hd
-  have hS := S.det_ne_zero
-  have hR := R.det_ne_zero
-  rw [det_fin_two, hS00, hS11] at hS
-  rw [det_fin_two, h00, h11] at hR
-  have hS01 : (S : Matrix (Fin 2) (Fin 2) K) 0 1 ≠ 0 := fun h ↦ hS (by simp [h])
-  have hS10 : (S : Matrix (Fin 2) (Fin 2) K) 1 0 ≠ 0 := fun h ↦ hS (by simp [h])
-  have hR01 : (R : Matrix (Fin 2) (Fin 2) K) 0 1 ≠ 0 := fun h ↦ hR (by simp [h])
+  obtain ⟨hS01, hS10⟩ := antidiag_ne_zero_of_det_ne_zero S.det_ne_zero hS00 hS11
+  obtain ⟨hR01, -⟩ := antidiag_ne_zero_of_det_ne_zero R.det_ne_zero h00 h11
   have hd2 : (d - 1) * ((d + 1) * ((R : Matrix (Fin 2) (Fin 2) K) 0 1 *
       (S : Matrix (Fin 2) (Fin 2) K) 1 0)) = 0 := by
     linear_combination -e00 - d * e11
   rcases mul_eq_zero.1 hd2 with hd1 | hd1
   · -- `d = 1`: `R` is a multiple of `S`.
     obtain rfl : d = 1 := sub_eq_zero.1 hd1
+    -- The only nontrivial entry is the `(1, 0)` one.
+    have h10 : (R : Matrix (Fin 2) (Fin 2) K) 1 0 = (R : Matrix (Fin 2) (Fin 2) K) 0 1 /
+        (S : Matrix (Fin 2) (Fin 2) K) 0 1 * (S : Matrix (Fin 2) (Fin 2) K) 1 0 := by
+      rw [div_mul_eq_mul_div, eq_div_iff hS01]
+      linear_combination e11
     refine Or.inl (mk_eq_mk_of_val_eq_smul
       (c := (R : Matrix (Fin 2) (Fin 2) K) 0 1 / (S : Matrix (Fin 2) (Fin 2) K) 0 1) ?_)
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [h00, h11, hS00, hS11] <;> field_simp
-    linear_combination e11
+    fin_cases i <;> fin_cases j <;> simp [h00, h11, hS00, hS11, h10, hS01]
   · -- `d = -1`: `R` is a multiple of `diag(a, -a) S`.
     obtain rfl : d = -1 := eq_neg_of_add_eq_zero_left
       ((mul_eq_zero.1 hd1).resolve_right (mul_ne_zero hR01 hS10))
+    -- The only nontrivial entry is the `(1, 0)` one.
+    have haS : (a : K) * (S : Matrix (Fin 2) (Fin 2) K) 0 1 ≠ 0 := mul_ne_zero a.ne_zero hS01
+    have h10 : (R : Matrix (Fin 2) (Fin 2) K) 1 0 = (R : Matrix (Fin 2) (Fin 2) K) 0 1 /
+        (a * (S : Matrix (Fin 2) (Fin 2) K) 0 1) * (-a * (S : Matrix (Fin 2) (Fin 2) K) 1 0) := by
+      rw [div_mul_eq_mul_div, eq_div_iff haS]
+      linear_combination (a : K) * e11
     refine Or.inr (mk_eq_mk_of_val_eq_smul
       (c := (R : Matrix (Fin 2) (Fin 2) K) 0 1 / (a * (S : Matrix (Fin 2) (Fin 2) K) 0 1)) ?_)
     ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [h00, h11, hS00, hS11, Matrix.mul_apply, Fin.sum_univ_two] <;> field_simp
-    linear_combination e11
+    fin_cases i <;> fin_cases j
+    · simp [h00, hS00, Matrix.mul_apply, Fin.sum_univ_two]
+    · simp [Matrix.mul_apply, Fin.sum_univ_two, div_mul_cancel₀ _ haS]
+    · simpa [Matrix.mul_apply, Fin.sum_univ_two, hS11] using h10
+    · simp [h11, hS11, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- **Klein four groups in `PGL₂` are self-centralizing.** Let `D = diag(a, -a)` with `a ≠ -a`
 and let `S` be invertible and antidiagonal. If the class of `R` in `PGL₂(K)` commutes with those
@@ -329,10 +255,7 @@ private theorem mk_mem_of_commute_of_commute {a : Kˣ} (ha : (a : K) ≠ -a) {S 
     mk R ∈ ({1, mk (diagGL ![a, -a]), mk S, mk (diagGL ![a, -a] * S)} : Set PGL(2, K)) := by
   obtain ⟨c, hc⟩ := exists_mul_eq_smul_mul_of_commute hRD
   obtain ⟨d, hd⟩ := exists_mul_eq_smul_mul_of_commute hRS
-  have hdiag : (fun i ↦ ((![a, -a] i : Kˣ) : K)) = ![(a : K), -a] := by
-    ext i
-    fin_cases i <;> simp
-  rw [diagGL_coe, hdiag] at hc
+  rw [diagGL_coe_fin_two, Units.val_neg] at hc
   -- `R` commutes with `D` up to a scalar, so it is diagonal or antidiagonal.
   rcases monomial_of_mul_diagonal_eq_smul a.ne_zero (neg_ne_zero.2 a.ne_zero) ha hc with
     ⟨h01, h10⟩ | ⟨h00, h11⟩
@@ -416,10 +339,7 @@ private theorem natCard_projectiveImage_dvd_of_eq_diagGL_neg
   have : Finite A := Finite.of_injective _ hinj
   have hcardS : Nat.card S ≤ 4 := by
     rw [Nat.card_coe_set_eq, hS]
-    refine (Set.ncard_insert_le _ _).trans ?_
-    refine (Nat.add_le_add_right (Set.ncard_insert_le _ _) 1).trans ?_
-    refine (Nat.add_le_add_right (Nat.add_le_add_right (Set.ncard_insert_le _ _) 1) 1).trans ?_
-    rw [Set.ncard_singleton]
+    grw [Set.ncard_insert_le, Set.ncard_insert_le, Set.ncard_insert_le, Set.ncard_singleton]
   -- `A` contains its centralizer in the projective image.
   have hAc : Subgroup.centralizer (A : Set f.range) ≤ A := by
     intro p hp
@@ -438,7 +358,7 @@ private theorem natCard_projectiveImage_dvd_of_eq_diagGL_neg
 /-- **The split case.** If a normal subgroup `N` with abelian projective image contains `x₀` acting
 by `diag(a, b)`, `a ≠ b`, then either every `ρ g` is diagonal or antidiagonal, or the projective
 image of `ρ` has order dividing `24`. -/
-private theorem forall_mem_normalizer_or_natCard_projectiveImage_dvd_of_eq_diagGL
+private theorem forall_mem_normalizer_diagonalTorus_or_natCard_projectiveImage_dvd_of_eq_diagGL
     (hN : ∀ x ∈ N, ∀ y ∈ N, Commute (ProjGenLinGroup.mk (ρ x)) (ProjGenLinGroup.mk (ρ y)))
     {x₀ : G} (hx₀ : x₀ ∈ N) {a b : Kˣ} (hab : a ≠ b) (hρx₀ : ρ x₀ = diagGL ![a, b]) :
     (∀ g, ρ g ∈ Subgroup.normalizer (diagonalTorus K 2 : Set (GL (Fin 2) K))) ∨
@@ -446,10 +366,7 @@ private theorem forall_mem_normalizer_or_natCard_projectiveImage_dvd_of_eq_diagG
   have : Nontrivial Kˣ := ⟨⟨a, b, hab⟩⟩
   have hab' : (a : K) ≠ b := fun h ↦ hab (Units.ext h)
   have hD : (ρ x₀ : Matrix (Fin 2) (Fin 2) K) = diagonal ![(a : K), b] := by
-    rw [hρx₀, diagGL_coe]
-    congr 1
-    ext i
-    fin_cases i <;> rfl
+    rw [hρx₀, diagGL_coe_fin_two]
   -- Every element of `N` commutes with `ρ x₀` up to a scalar, so is diagonal or antidiagonal.
   have hc (y : G) (hy : y ∈ N) : ∃ c : K, (ρ y : Matrix (Fin 2) (Fin 2) K) *
       diagonal ![(a : K), b] = c • (diagonal ![(a : K), b] * (ρ y : Matrix (Fin 2) (Fin 2) K)) := by
@@ -458,10 +375,15 @@ private theorem forall_mem_normalizer_or_natCard_projectiveImage_dvd_of_eq_diagG
   by_cases hdiag : ∀ y ∈ N, (ρ y : Matrix (Fin 2) (Fin 2) K) 0 1 = 0 ∧
       (ρ y : Matrix (Fin 2) (Fin 2) K) 1 0 = 0
   · -- All of `N` is diagonal: `G` permutes the two eigenlines of `ρ x₀`.
-    refine Or.inl fun g ↦ mem_normalizer_diagonalTorus_of_monomial ?_
-    obtain ⟨h01, h10⟩ := hdiag _ (Subgroup.Normal.conj_mem x₀ hx₀ g)
-    exact monomial_of_mul_eq_mul_diagonal hab' (ρ g).det_ne_zero h01 h10
-      (by rw [val_conj_mul_eq, hD])
+    -- Conjugation by `ρ g` keeps `diag(a, b)` diagonal, and `a ≠ b` separates the coordinates.
+    refine Or.inl fun g ↦ mem_normalizer_diagonalTorus_iff_exists.2
+      (exists_eq_diagGL_mul_permutationGL_of_forall_ne fun i j hij ↦ ⟨![a, b], ?_, ?_⟩)
+    · obtain ⟨h01, h10⟩ := hdiag _ (Subgroup.Normal.conj_mem x₀ hx₀ g)
+      rw [← hρx₀, ← map_inv, ← map_mul, ← map_mul, mem_diagonalTorus_iff]
+      intro k l hkl
+      fin_cases k <;> fin_cases l
+      exacts [absurd rfl hkl, h01, h10, absurd rfl hkl]
+    · fin_cases i <;> fin_cases j <;> simp [hab, hab.symm] at hij ⊢
   · -- Some `y ∈ N` is antidiagonal: then `b = -a` and we are in the Klein four case.
     push Not at hdiag
     obtain ⟨y, hy, hy'⟩ := hdiag
@@ -480,8 +402,8 @@ algebraically closed and `ρ : G →* GL₂(K)` without invariant line, and let 
 of `G` whose projective image is abelian and nontrivial. Then either `ρ` is monomial, taking values
 in the normalizer of the diagonal torus after a change of basis `B`, or the projective image of
 `ρ` is finite of order dividing `24`. -/
-theorem exists_conj_mem_normalizer_or_natCard_projectiveImage_dvd_of_normal [IsAlgClosed K]
-    (hρ : ¬ ρ.HasInvariantLine)
+theorem exists_conj_mem_normalizer_diagonalTorus_or_natCard_projectiveImage_dvd_of_normal
+    [IsAlgClosed K] (hρ : ¬ ρ.HasInvariantLine)
     (hN : ∀ x ∈ N, ∀ y ∈ N, Commute (ProjGenLinGroup.mk (ρ x)) (ProjGenLinGroup.mk (ρ y)))
     {x₀ : G} (hx₀ : x₀ ∈ N) (hρx₀ : ProjGenLinGroup.mk (ρ x₀) ≠ 1) :
     (∃ B : GL (Fin 2) K, ∀ g,
@@ -498,14 +420,14 @@ theorem exists_conj_mem_normalizer_or_natCard_projectiveImage_dvd_of_normal [IsA
       exact ⟨c, Or.inr ⟨a, hc⟩⟩
   -- Change basis so that `ρ x₀` is in normal form.
   set ρ' := (MulAut.conj c : GL (Fin 2) K →* GL (Fin 2) K).comp ρ with hρ'
-  have hρ'x₀ : ρ' x₀ = c * ρ x₀ * c⁻¹ := rfl
+  have hρ'x₀ : ρ' x₀ = c * ρ x₀ * c⁻¹ := by simp [hρ', MulAut.conj_apply]
   have hN' (x : G) (hx : x ∈ N) (y : G) (hy : y ∈ N) :
       Commute (ProjGenLinGroup.mk (ρ' x)) (ProjGenLinGroup.mk (ρ' y)) := by
     simpa [hρ', MulAut.conj_apply] using
       (hN x hx y hy).map (MulAut.conj (ProjGenLinGroup.mk c))
   rcases hc with ⟨a, b, hab, hd⟩ | ⟨a, hj⟩
-  · rcases forall_mem_normalizer_or_natCard_projectiveImage_dvd_of_eq_diagGL hN' hx₀ hab
-      (hρ'x₀.trans hd) with h | h
+  · rcases forall_mem_normalizer_diagonalTorus_or_natCard_projectiveImage_dvd_of_eq_diagGL hN'
+      hx₀ hab (hρ'x₀.trans hd) with h | h
     · exact Or.inl ⟨c⁻¹, fun g ↦ by simpa [hρ', mul_assoc] using h g⟩
     · refine Or.inr ?_
       rwa [hρ', projectiveImage_conj, ← Nat.card_congr (Subgroup.equivSMul _ _).toEquiv] at h
@@ -516,7 +438,7 @@ theorem exists_conj_mem_normalizer_or_natCard_projectiveImage_dvd_of_normal [IsA
 `ρ : G →* GL₂(K)` have no invariant line. If the projective image of `ρ` is solvable, then either
 `ρ` is monomial, taking values in the normalizer of the diagonal torus after a change of basis `B`,
 or its projective image is finite of order dividing `24`. -/
-theorem exists_conj_mem_normalizer_or_natCard_projectiveImage_dvd [IsAlgClosed K]
+theorem exists_conj_mem_normalizer_diagonalTorus_or_natCard_projectiveImage_dvd [IsAlgClosed K]
     (hρ : ¬ ρ.HasInvariantLine) [Group.IsSolvable ρ.projectiveImage] :
     (∃ B : GL (Fin 2) K, ∀ g,
       B⁻¹ * ρ g * B ∈ Subgroup.normalizer (diagonalTorus K 2 : Set (GL (Fin 2) K))) ∨
@@ -558,19 +480,21 @@ theorem exists_conj_mem_normalizer_or_natCard_projectiveImage_dvd [IsAlgClosed K
   obtain ⟨x₀, hx₀, hne⟩ : ∃ x ∈ N, ProjGenLinGroup.mk (ρ x) ≠ 1 := by
     by_contra! h
     exact Nat.find_min hex (Nat.sub_lt (Nat.pos_of_ne_zero hm0) one_pos) fun x hx ↦ h x hx
-  exact exists_conj_mem_normalizer_or_natCard_projectiveImage_dvd_of_normal N hρ hcomm hx₀ hne
+  exact exists_conj_mem_normalizer_diagonalTorus_or_natCard_projectiveImage_dvd_of_normal N hρ
+    hcomm hx₀ hne
 
 /-- **A solvable projective image with an element of large order is monomial.** Let `K` be
 algebraically closed and let `ρ : G →* GL₂(K)` have no invariant line and solvable projective
 image. If the order of the class of some `ρ g` in `PGL₂(K)` has a prime factor `t ≥ 5`, then `ρ`
 takes values in the normalizer of the diagonal torus after a change of basis `B`: the projective
 image is not of order dividing `24`, which excludes `A₄` and `S₄`. -/
-theorem exists_conj_mem_normalizer_of_prime_dvd_orderOf [IsAlgClosed K]
+theorem exists_conj_mem_normalizer_diagonalTorus_of_prime_dvd_orderOf [IsAlgClosed K]
     (hρ : ¬ ρ.HasInvariantLine) [Group.IsSolvable ρ.projectiveImage] {g : G} {t : ℕ}
     (ht : t.Prime) (ht5 : 5 ≤ t) (htg : t ∣ orderOf (ProjGenLinGroup.mk (ρ g))) :
     ∃ B : GL (Fin 2) K, ∀ g,
       B⁻¹ * ρ g * B ∈ Subgroup.normalizer (diagonalTorus K 2 : Set (GL (Fin 2) K)) := by
-  refine (exists_conj_mem_normalizer_or_natCard_projectiveImage_dvd hρ).resolve_right fun h ↦ ?_
+  refine (exists_conj_mem_normalizer_diagonalTorus_or_natCard_projectiveImage_dvd
+    hρ).resolve_right fun h ↦ ?_
   have h24 : t ∣ 2 ^ 3 * 3 := by
     refine htg.trans (Dvd.dvd.trans ?_ h)
     rw [← Subgroup.orderOf_mk _ (ρ.mk_mem_projectiveImage g)]
