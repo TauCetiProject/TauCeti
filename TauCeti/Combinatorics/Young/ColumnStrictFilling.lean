@@ -279,8 +279,7 @@ theorem prod_le_prod_pow_rowLen {R : Type*} [CommSemiring R] [PartialOrder R] [I
     calc ∏ i ∈ (S j : Finset (Fin N)), ρ i
         = ∏ k : Fin (μ.colLen j), ρ (e k) := by
           conv_lhs => rw [← Finset.map_orderEmbOfFin_univ (S j : Finset (Fin N)) hcard]
-          rw [Finset.prod_map]
-          rfl
+          simp only [Finset.prod_map, RelEmbedding.coe_toEmbedding, e]
       _ ≤ ∏ k : Fin (μ.colLen j), ρ (Fin.castLE hle k) :=
           Finset.prod_le_prod₀ (fun k _ ↦ hρ_nn _) fun k _ ↦
             hρ_anti (Fin.le_def.mpr ((S j : Finset (Fin N)).val_le_val_orderEmbOfFin hcard k))

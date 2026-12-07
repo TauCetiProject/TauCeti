@@ -32,6 +32,9 @@ single place and for any finite family of places `Φ`.
 
 ## Main results
 
+* `TauCeti.DualWeylModule.re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_eq_sum_norm_sq`: over
+  `ℂ`, the real part of the multi-place Weyl Gram pairing equals the sum of squared norms of the
+  tensor-embedded coordinates.
 * `TauCeti.DualWeylModule.re_star_dotProduct_gramMatrix_mulVec_schurMatrix_diagonal_le`,
   `re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix_diagonal_le`, and
   `re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix_conj_diagonal_le` (in
@@ -66,6 +69,22 @@ open scoped ComplexOrder
 
 section Diagonal
 
+/-- Over `ℂ`, the real part of the multi-place Weyl Gram pairing `star ξ ⬝ᵥ G *ᵥ ξ` equals the
+sum of squared norms `∑ S, ‖(E *ᵥ ξ) S‖ ^ 2` of the tensor-embedded coordinates. -/
+theorem re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_eq_sum_norm_sq
+    {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N : Φ → ℕ} {μ : Φ → YoungDiagram}
+    (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
+    (star ξ ⬝ᵥ (kroneckerPi (fun τ ↦ gramMatrix ℂ (N τ) (μ τ)) *ᵥ ξ)).re =
+      ∑ S, ‖(kroneckerPi (fun τ ↦ tensorEmbedding ℂ (N τ) (μ τ)) *ᵥ ξ) S‖ ^ 2 := by
+  have hG : kroneckerPi (fun τ ↦ gramMatrix ℂ (N τ) (μ τ)) =
+      (kroneckerPi fun τ ↦ tensorEmbedding ℂ (N τ) (μ τ))ᴴ *
+        kroneckerPi fun τ ↦ tensorEmbedding ℂ (N τ) (μ τ) := by
+    simp only [gramMatrix_def, Matrix.conjTranspose_kroneckerPi, ← Matrix.kroneckerPi_mul,
+      conjTranspose_tensorEmbedding]
+  rw [hG, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, ← Matrix.star_mulVec]
+  simp only [dotProduct, Pi.star_apply, Complex.re_sum, Complex.star_def,
+    Complex.conj_mul', ← Complex.ofReal_pow, Complex.ofReal_re]
+
 /-- **Multi-place diagonal Gram norm bound.** For a family of non-negative antitone tuples
 `ρ τ : Fin (N τ) → ℝ`, the real part of the Weyl Gram pairing of `ξ` with
 `kroneckerPi (fun τ ↦ schurMatrix (μ τ) (diagonal (ρ τ))) *ᵥ ξ` is at most
@@ -99,11 +118,6 @@ theorem re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix_diagonal_le
     · subst hST
       simp [D, Complex.ofReal_prod]
     · simp [Matrix.diagonal_apply_ne _ hST]
-  have hnorm : (star ξ ⬝ᵥ (kroneckerPi (fun τ ↦ gramMatrix ℂ (N τ) (μ τ)) *ᵥ ξ)).re =
-      ∑ S, ‖w S‖ ^ 2 := by
-    rw [hG, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, ← Matrix.star_mulVec]
-    simp only [w, dotProduct, Pi.star_apply, Complex.re_sum, Complex.star_def,
-      Complex.conj_mul', ← Complex.ofReal_pow, Complex.ofReal_re]
   have hdiag : (star ξ ⬝ᵥ (kroneckerPi (fun τ ↦ gramMatrix ℂ (N τ) (μ τ)) *ᵥ
       (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (diagonal (fun i ↦ (ρ τ i : ℂ)))) *ᵥ ξ))).re =
       ∑ S, D S * ‖w S‖ ^ 2 := by
@@ -114,13 +128,15 @@ theorem re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix_diagonal_le
     refine Finset.sum_congr rfl fun S _ ↦ ?_
     rw [← mul_assoc, mul_comm (starRingEnd ℂ (w S)), mul_assoc, Complex.conj_mul',
       ← Complex.ofReal_pow, ← Complex.ofReal_mul, Complex.ofReal_re]
-  rw [hdiag, hnorm, Finset.mul_sum]
+  rw [hdiag, re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_eq_sum_norm_sq, Finset.mul_sum]
   refine Finset.sum_le_sum fun S _ ↦ mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
   exact Finset.prod_le_prod₀
     (fun τ _ ↦ Finset.prod_nonneg fun j _ ↦ Finset.prod_nonneg fun i _ ↦ hρ_nn τ i)
     fun τ _ ↦ (S τ).prod_le_prod_pow_rowLen (hρ_nn τ) (hρ_anti τ)
 
-/-- **Single-place diagonal Gram norm bound.** -/
+/-- **Single-place diagonal Gram norm bound.** For a non-negative antitone tuple `ρ : Fin N → ℝ`,
+the real part of the Weyl Gram pairing of `ξ` with `schurMatrix μ (diagonal ρ) *ᵥ ξ` is at most
+`(∏ i : Fin N, ρ i ^ μ.rowLen i) * ‖ξ‖²_G`. -/
 theorem re_star_dotProduct_gramMatrix_mulVec_schurMatrix_diagonal_le
     {N : ℕ} {μ : YoungDiagram} {ρ : Fin N → ℝ} (hρ_nn : ∀ i, 0 ≤ ρ i) (hρ_anti : Antitone ρ)
     (ξ : BoundedSSYT N μ → ℂ) :
@@ -221,9 +237,20 @@ theorem exists_re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_submatrix_schurM
   have hdet (τ : Φ) : ((z τ)ᴴ * z τ).det = ((∏ i : Fin (N τ), ρ τ i : ℝ) : ℂ) := by
     rw [(hH τ).det_eq_prod_eigenvalues₀, Complex.ofReal_prod]
     exact (Fintype.prod_equiv (finCongr (Fintype.card_fin (N τ)).symm) _ _ fun _ ↦ rfl).symm
-  rw [Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec,
-    conjTranspose_kroneckerPi_submatrix_schurMatrix_mul_gramMatrix_mul hμ hν h,
-    Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul, ← Matrix.mulVec_mulVec]
+  -- Apply the Hermitian adjoint formula to pull out `∏ τ, det ((z τ)ᴴ * z τ) ^ d τ`.
+  have hadj : star (kroneckerPi (fun τ ↦ (schurMatrix (ν τ) (z τ)).submatrix id
+        (BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)).symm) *ᵥ ξ) ⬝ᵥ
+      (kroneckerPi (fun τ ↦ gramMatrix ℂ (N' τ) (ν τ)) *ᵥ
+        (kroneckerPi (fun τ ↦ (schurMatrix (ν τ) (z τ)).submatrix id
+          (BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)).symm) *ᵥ ξ)) =
+      (∏ τ, ((z τ)ᴴ * z τ).det ^ d τ) *
+        (star ξ ⬝ᵥ (kroneckerPi (fun τ ↦ gramMatrix ℂ (N τ) (μ τ)) *ᵥ
+          (kroneckerPi (fun τ ↦ schurMatrix (μ τ) ((z τ)ᴴ * z τ)) *ᵥ ξ))) := by
+    simp only [Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec,
+      ← Matrix.mul_assoc,
+      conjTranspose_kroneckerPi_submatrix_schurMatrix_mul_gramMatrix_mul hμ hν h,
+      Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul]
+  rw [hadj]
   simp_rw [hdet, hu, ← Complex.ofReal_pow, ← Complex.ofReal_prod]
   rw [Complex.re_ofReal_mul]
   have hpref_nn : 0 ≤ ∏ τ, (∏ i : Fin (N τ), ρ τ i) ^ d τ :=
@@ -237,7 +264,11 @@ theorem exists_re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_submatrix_schurM
   rw [← Finset.prod_pow, ← Finset.prod_mul_distrib]
   exact Finset.prod_congr rfl fun i _ ↦ by rw [h τ i i.isLt, pow_add, mul_comm]
 
-/-- **Single-place singular-value operator norm bound in the Weyl Gram norm.** -/
+/-- **Single-place singular-value operator norm bound in the Weyl Gram norm.** For a rectangular
+complex matrix `z : Matrix (Fin N') (Fin N) ℂ` and a diagram `ν` obtained by prepending `d` full
+columns of height `N` to `μ`, there exist non-negative antitone `ρ : Fin N → ℝ` with
+`∑ i, ρ i = ∑ a, ∑ b, ‖z a b‖ ^ 2` such that for every `ξ`,
+`‖S_ν(z) *ᵥ ξ‖²_{G'} ≤ (∏ i : Fin N, ρ i ^ ν.rowLen i) * ‖ξ‖²_G`. -/
 theorem exists_re_star_dotProduct_gramMatrix_mulVec_submatrix_schurMatrix_le
     {N N' d : ℕ} {μ ν : YoungDiagram}
     (hμ : μ.colLen 0 ≤ N) (hν : ν.colLen 0 ≤ N) (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d)
