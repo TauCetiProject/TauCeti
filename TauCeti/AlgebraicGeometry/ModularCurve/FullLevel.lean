@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.DrinfeldBasis.
 public import TauCeti.AlgebraicGeometry.ModularCurve.HomLevel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.AdjugateTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ZModProdAut
+import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
 # The moduli problem `[Γ(N)]`
@@ -49,6 +50,8 @@ homomorphism from the trivial group is a Drinfeld basis, so `[Γ(1)]` is the tri
   along an arrow of `Ell/B` is its composite with base change of points.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaEquiv_gammaAction_hom_app`: a matrix `g` in
   `GL₂(ℤ/Nℤ)` sends a `[Γ(N)]`-structure `φ` to `φ ∘ adj(g)ᵀ`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaEquiv_gammaAction_hom_app_apply_ofAdd_one_zero`
+  and its `zero_one` analogue: `(P, Q)ᵀ · g = (dP - bQ, -cP + aQ)ᵀ` for `g = !![a, b; c, d]`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaLevelOneIso`: `[Γ(1)]` is the trivial moduli
   problem.
 
@@ -124,13 +127,19 @@ in Convention 5 of the ModularCurves roadmap. A `[Γ(N)]`-structure `φ : (ℤ/N
 the column frame `F = (P, Q)ᵀ` with `P = φ (1, 0)` and `Q = φ (0, 1)`, and a matrix
 `g = !![a, b; c, d]` sends it to `φ ∘ adj(g)ᵀ`, where `adj(g)ᵀ`
 (`Matrix.GeneralLinearGroup.adjugateTranspose`) acts on `(ℤ/Nℤ)²` by multiplication of column
-vectors (`TauCeti.zmodProdMulAutEquiv`): the frame `F · g = adj(g) F = (dP - bQ, -cP + aQ)ᵀ`.
-Precomposing a Drinfeld basis with an automorphism of `(ℤ/Nℤ)²` gives another Drinfeld basis
+vectors (`TauCeti.zmodProdMulAutEquiv`): the frame `F · g = adj(g) F = (dP - bQ, -cP + aQ)ᵀ`
+(`gammaEquiv_gammaAction_hom_app_apply_ofAdd_one_zero`,
+`gammaEquiv_gammaAction_hom_app_apply_ofAdd_zero_one`). Precomposing a Drinfeld basis with an
+automorphism of `(ℤ/Nℤ)²` gives another Drinfeld basis
 (`EllipticCurveGeom.isDrinfeldBasis_comp_mulEquiv_iff`). Since `adj(g h)ᵀ = adj(g)ᵀ adj(h)ᵀ`,
 `(F · g) · h = F · (g h)`: this is a right action, that is, a homomorphism from `(GL₂(ℤ/Nℤ))ᵐᵒᵖ` to
-`Aut (gamma B N)`. On the source coordinates, the row `(Q, -P)`, it is the right action on row
-vectors used by Katz and Mazur: `(Q, -P) g = (aQ - cP, bQ - dP)`. No invertibility hypothesis on `N`
-is needed. -/
+`Aut (gamma B N)`. The composition and identity laws are `map_mul` and `map_one` of this
+homomorphism: as `MulOpposite.op (g * h) = .op h * .op g` and `Aut.mul_asIso`, the automorphism of
+`g * h` is that of `g` followed by that of `h`. Each automorphism is a natural transformation, and
+its naturality (`CategoryTheory.NatTrans.naturality_apply`) is the compatibility of the action with
+pull-back along arrows of `Ell/B`. On the source coordinates, the row `(Q, -P)`, it is the right
+action on row vectors used by Katz and Mazur: `(Q, -P) g = (aQ - cP, bQ - dP)`. No invertibility
+hypothesis on `N` is needed. -/
 noncomputable def gammaAction : (GL (Fin 2) (ZMod N))ᵐᵒᵖ →* Aut (gamma B N) :=
   (homLevelAction (hp := EllObj.Hom.isDrinfeldBasis_pointsPullback) B _
     (fun _ _ σ h ↦ (EllipticCurveGeom.isDrinfeldBasis_comp_mulEquiv_iff σ).mpr h)).comp
@@ -156,6 +165,30 @@ theorem gammaEquiv_gammaAction_inv_app (g : (GL (Fin 2) (ZMod N))ᵐᵒᵖ) (X :
         (zmodProdMulAutEquiv N
           (Matrix.GeneralLinearGroup.adjugateTranspose g.unop)).symm.toMonoidHom :=
   homLevelEquiv_homLevelAction_inv_app _ _ X α
+
+/-- **Convention 5, first point.** The first point `φ (1, 0)` of the `[Γ(N)]`-structure
+`(P, Q)ᵀ · g` is `dP - bQ`, for `g = !![a, b; c, d]` and `(P, Q) = (φ (1, 0), φ (0, 1))`. -/
+theorem gammaEquiv_gammaAction_hom_app_apply_ofAdd_one_zero (g : GL (Fin 2) (ZMod N))
+    (X : EllObj B) (α : (gamma B N).obj (op X)) :
+    (gammaEquiv X ((gammaAction B N (.op g)).asIso.hom.app (op X) α)).val (.ofAdd (1, 0)) =
+      (gammaEquiv X α).val (.ofAdd (1, 0)) ^ (g 1 1).val *
+        (gammaEquiv X α).val (.ofAdd (0, 1)) ^ (-g 0 1).val := by
+  rw [← coe_zmodProdMonoidHomEquiv_apply_fst (gammaEquiv X α).val,
+    ← coe_zmodProdMonoidHomEquiv_apply_snd (gammaEquiv X α).val,
+    ← zmodProdMonoidHomEquiv_symm_apply, Equiv.symm_apply_apply]
+  simp [Matrix.adjugate_fin_two]
+
+/-- **Convention 5, second point.** The second point `φ (0, 1)` of the `[Γ(N)]`-structure
+`(P, Q)ᵀ · g` is `-cP + aQ`, for `g = !![a, b; c, d]` and `(P, Q) = (φ (1, 0), φ (0, 1))`. -/
+theorem gammaEquiv_gammaAction_hom_app_apply_ofAdd_zero_one (g : GL (Fin 2) (ZMod N))
+    (X : EllObj B) (α : (gamma B N).obj (op X)) :
+    (gammaEquiv X ((gammaAction B N (.op g)).asIso.hom.app (op X) α)).val (.ofAdd (0, 1)) =
+      (gammaEquiv X α).val (.ofAdd (1, 0)) ^ (-g 1 0).val *
+        (gammaEquiv X α).val (.ofAdd (0, 1)) ^ (g 0 0).val := by
+  rw [← coe_zmodProdMonoidHomEquiv_apply_fst (gammaEquiv X α).val,
+    ← coe_zmodProdMonoidHomEquiv_apply_snd (gammaEquiv X α).val,
+    ← zmodProdMonoidHomEquiv_symm_apply, Equiv.symm_apply_apply]
+  simp [Matrix.adjugate_fin_two]
 
 /-- Every homomorphism from the trivial group `(ℤ/1ℤ)²` is a Drinfeld basis of `E[1]`, so an object
 of `Ell/B` has exactly one `[Γ(1)]`-structure. -/

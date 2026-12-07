@@ -150,6 +150,8 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
   `N ≥ 3`, and `[Γ₁(N)]` is rigid for `N ≥ 4`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveAction_hom_comp_gammaNaiveToGammaOneNaive`:
   the point projection, keeping `Q`, is invariant under the matrices with `a = 1` and `c = 0`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveAction_hom_comp_gammaNaiveToGammaOneNaive_iff`:
+  if the problem has a structure over a nonempty base, these are the only such matrices.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneNaiveEquiv_map_torsionι` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveEquiv_map_fst_torsionι`: the points of `E[N]`
   of a pulled-back naive structure are the base changes of the original points.
@@ -519,8 +521,14 @@ it to `φ ∘ adj(g)ᵀ`, where `adj(g)ᵀ` (`Matrix.GeneralLinearGroup.adjugate
 `F · g = adj(g) F = (dP - bQ, -cP + aQ)ᵀ`
 (`gammaNaiveEquiv_gammaNaiveAction_hom_app_fst_torsionι`,
 `gammaNaiveEquiv_gammaNaiveAction_hom_app_snd_torsionι`). Since `adj(g h)ᵀ = adj(g)ᵀ adj(h)ᵀ`,
-`(F · g) · h = F · (g h)`: this is a right action, a homomorphism from `(GL₂(ℤ/Nℤ))ᵐᵒᵖ`. On the
-source coordinates, the row `(Q, -P)`, it is the right action on row vectors used by Katz and Mazur:
+`(F · g) · h = F · (g h)`: this is a right action, a homomorphism from `(GL₂(ℤ/Nℤ))ᵐᵒᵖ`. The
+composition and identity laws are `map_mul` and `map_one` of this homomorphism: as
+`MulOpposite.op (g * h) = .op h * .op g` and `Aut.mul_asIso`, the automorphism of `g * h` is that of
+`g` followed by that of `h`. Each automorphism is a natural transformation, and its naturality
+(`CategoryTheory.NatTrans.naturality_apply`) is the compatibility of the action with pull-back
+along arrows of `Ell/B`. The stabiliser law is
+`gammaNaiveAction_hom_comp_gammaNaiveToGammaOneNaive_iff`. On the source coordinates, the row
+`(Q, -P)`, it is the right action on row vectors used by Katz and Mazur:
 `(Q, -P) g = (aQ - cP, bQ - dP)`. -/
 noncomputable def gammaNaiveAction : (GL (Fin 2) (ZMod N))ᵐᵒᵖ →* Aut (gammaNaive B N) :=
   (naiveLevelAction B _).comp (MonoidHom.op
@@ -567,6 +575,27 @@ theorem gammaNaiveAction_hom_comp_gammaNaiveToGammaOneNaive {g : GL (Fin 2) (ZMo
       gammaNaiveToGammaOneNaive B N := by
   ext X α z
   simp [Matrix.adjugate_fin_two, h₀₀, h₁₀]
+
+/-- **The stabiliser of the retained point `Q` is `a = 1, c = 0`.** If some elliptic curve over a
+nonempty base carries a naive `[Γ(N)]`-structure, then the point projection `[Γ(N)] ⟶ [Γ₁(N)]` is
+invariant under `g = !![a, b; c, d]` exactly when `a = 1` and `c = 0` (Convention 5 of the
+ModularCurves roadmap). Invariance sends the second point `Q` of that structure to
+`-cP + aQ = Q`, and a naive structure over a nonempty base is injective. The hypothesis is needed:
+when no such structure exists, as over the empty base, or over `𝔽_p` with `p ∣ N`, both morphisms
+agree for every `g`, also for `g = !![2, 0; 0, 1]` when `N ≥ 3`. -/
+theorem gammaNaiveAction_hom_comp_gammaNaiveToGammaOneNaive_iff {g : GL (Fin 2) (ZMod N)}
+    (h : ∃ X : EllObj B, Nonempty X.base ∧ Nonempty ((gammaNaive B N).obj (op X))) :
+    (gammaNaiveAction B N (.op g)).asIso.hom ≫ gammaNaiveToGammaOneNaive B N =
+      gammaNaiveToGammaOneNaive B N ↔ g 0 0 = 1 ∧ g 1 0 = 0 := by
+  refine ⟨fun hg ↦ ?_, fun hg ↦ gammaNaiveAction_hom_comp_gammaNaiveToGammaOneNaive B hg.1 hg.2⟩
+  obtain ⟨X, _, ⟨α⟩⟩ := h
+  have hQ : (naiveLevelEquiv X α).val (.ofAdd (-g 1 0, g 0 0)) =
+      (naiveLevelEquiv X α).val (.ofAdd (0, 1)) := by
+    simpa [Matrix.adjugate_fin_two] using congrArg (fun f : gammaNaive B N ⟶ gammaOneNaive B N ↦
+      (naiveLevelEquiv X (f.app (op X) α)).val (.ofAdd 1)) hg
+  obtain ⟨hc, ha⟩ := Prod.ext_iff.mp
+    (Multiplicative.ofAdd.injective ((naiveLevelEquiv X α).property.injective hQ))
+  exact ⟨ha, neg_eq_zero.mp hc⟩
 
 variable [NeZero N]
 
