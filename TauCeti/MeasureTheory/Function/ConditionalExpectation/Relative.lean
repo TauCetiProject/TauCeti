@@ -82,6 +82,18 @@ is integrable, `s.indicator g` is Mathlib's `μ[s.indicator f | m]`
 contracts the `Lᵖ` seminorm (`TauCeti.IsRelativeCondExp.eLpNorm_le`), also on an infinite ambient
 measure.
 
+Conversely, these indicator identities along a single cover characterize relative conditional
+expectations. Let `μ.trim hm` be σ-finite and let `A n` be `m`-measurable sets, whose union has
+null complement, on each of which `f` is integrable. Then `g` is a relative conditional expectation
+of `f` exactly when `(A n).indicator g = μ[(A n).indicator f | m]` almost everywhere for every `n`
+(`TauCeti.isRelativeCondExp_iff_forall_indicator_ae_eq_condExp`); no measurability of `g` is
+assumed. So these identities have a strongly `m`-measurable solution
+(`TauCeti.exists_stronglyMeasurable_forall_indicator_ae_eq_condExp`), and solutions along any two
+such covers agree almost everywhere (`TauCeti.ae_eq_of_forall_indicator_ae_eq_condExp`). For a
+real random variable integrable on the sets of an exhausting cover, the indicator identities define
+the extension of conditional expectation along that cover; relative conditional expectations are
+exactly these extensions.
+
 Without σ-finiteness a relative conditional expectation need not exist. For the σ-algebra of a
 countable partition into the fibres of a map `cell`, σ-integrability means integrability on each
 fibre (`TauCeti.sigmaIntegrable_comap_iff`). For such `f` a relative conditional expectation
@@ -146,6 +158,8 @@ is integrable and all three pairings have the same integral
 * `TauCeti.SigmaIntegrable.exists_isRelativeCondExp`: existence when `μ.trim hm` is σ-finite.
 * `TauCeti.IsRelativeCondExp.indicator_ae_eq_condExp`: agreement with Mathlib's conditional
   expectation on sets where `f` is integrable.
+* `TauCeti.isRelativeCondExp_iff_forall_indicator_ae_eq_condExp`: the indicator identities along
+  one cover characterize relative conditional expectations.
 * `TauCeti.IsRelativeCondExp.add`, `TauCeti.IsRelativeCondExp.smul`: linearity.
 * `TauCeti.IsRelativeCondExp.eLpNorm_le`: `Lᵖ` contraction.
 * `TauCeti.isRelativeCondExp_comap_iff`: countable partitions.
@@ -212,18 +226,25 @@ theorem SigmaIntegrable.congr (hf : SigmaIntegrable m f μ) (hfg : f =ᵐ[μ] g)
 theorem sigmaIntegrable_congr (hfg : f =ᵐ[μ] g) : SigmaIntegrable m f μ ↔ SigmaIntegrable m g μ :=
   ⟨fun hf ↦ hf.congr hfg, fun hg ↦ hg.congr hfg.symm⟩
 
+/-- A function that is integrable on each set of a sequence of `m`-measurable sets whose union has
+null complement is σ-integrable with respect to `m`. -/
+theorem sigmaIntegrable_of_measure_compl_iUnion_eq_zero {A : ℕ → Set α}
+    (hA : ∀ n, MeasurableSet[m] (A n)) (hA0 : μ (⋃ n, A n)ᶜ = 0)
+    (hfA : ∀ n, IntegrableOn f (A n) μ) : SigmaIntegrable m f μ :=
+  -- The null complement of the union is `m`-measurable; add it to every set of the cover.
+  ⟨fun n ↦ A n ∪ (⋃ k, A k)ᶜ, fun n ↦ (hA n).union (MeasurableSet.iUnion hA).compl,
+    by rw [← iUnion_union, union_compl_self],
+    fun n ↦ (hfA n).union (IntegrableOn.of_measure_zero hA0)⟩
+
 /-- A function is σ-integrable with respect to `m` if and only if it is integrable on each set of
 a pairwise disjoint sequence of `m`-measurable sets whose union has null complement. -/
 theorem sigmaIntegrable_iff_exists_pairwise_disjoint :
     SigmaIntegrable m f μ ↔ ∃ A : ℕ → Set α, (∀ n, MeasurableSet[m] (A n)) ∧
-      Pairwise (Disjoint on A) ∧ μ (⋃ n, A n)ᶜ = 0 ∧ ∀ n, IntegrableOn f (A n) μ := by
-  refine ⟨fun ⟨A, hA, hAU, hfA⟩ ↦ ⟨disjointed A, MeasurableSet.disjointed hA,
+      Pairwise (Disjoint on A) ∧ μ (⋃ n, A n)ᶜ = 0 ∧ ∀ n, IntegrableOn f (A n) μ :=
+  ⟨fun ⟨A, hA, hAU, hfA⟩ ↦ ⟨disjointed A, MeasurableSet.disjointed hA,
     disjoint_disjointed A, by simp [iUnion_disjointed, hAU],
-    fun n ↦ (hfA n).mono_set (disjointed_subset A n)⟩, fun ⟨A, hA, _, hA0, hfA⟩ ↦ ?_⟩
-  -- The null complement of the union is `m`-measurable; add it to every set of the cover.
-  exact ⟨fun n ↦ A n ∪ (⋃ k, A k)ᶜ, fun n ↦ (hA n).union (MeasurableSet.iUnion hA).compl,
-    by rw [← iUnion_union, union_compl_self],
-    fun n ↦ (hfA n).union (IntegrableOn.of_measure_zero hA0)⟩
+    fun n ↦ (hfA n).mono_set (disjointed_subset A n)⟩,
+    fun ⟨_, hA, _, hA0, hfA⟩ ↦ sigmaIntegrable_of_measure_compl_iUnion_eq_zero hA hA0 hfA⟩
 
 /-- **Common refinement.** Two functions that are σ-integrable with respect to `m` are both
 integrable on each set of a single pairwise disjoint `m`-measurable cover of the space. -/
@@ -736,6 +757,66 @@ theorem SigmaIntegrable.exists_isRelativeCondExp [CompleteSpace E] (hm : m ≤ m
   exact ⟨_, isRelativeCondExp_tsum_indicator_condExp hm (MeasurableSet.disjointed hA)
     (disjoint_disjointed A) (by rw [iUnion_disjointed, hAU])
     fun n ↦ (hfA n).mono_set (disjointed_subset A n)⟩
+
+section IndicatorIdentities
+
+variable [CompleteSpace E] {A B : ℕ → Set α}
+
+/-- **Relative conditional expectations through indicator identities.** Let `μ.trim hm` be
+σ-finite and let `A n` be `m`-measurable sets, whose union has null complement, on each of which
+`f` is integrable. Then `g` is a relative conditional expectation of `f` if and only if, for every
+`n`, the restriction of `g` to `A n` agrees almost everywhere with Mathlib's conditional
+expectation of the restriction of `f` to `A n`. In particular `g` need not be assumed
+`m`-measurable: the identities force it. -/
+theorem isRelativeCondExp_iff_forall_indicator_ae_eq_condExp [SigmaFinite (μ.trim hm)]
+    (hA : ∀ n, MeasurableSet[m] (A n)) (hA0 : μ (⋃ n, A n)ᶜ = 0)
+    (hfA : ∀ n, IntegrableOn f (A n) μ) :
+    IsRelativeCondExp hm μ f g ↔ ∀ n, (A n).indicator g =ᵐ[μ] μ[(A n).indicator f | m] := by
+  refine ⟨fun h n ↦ h.indicator_ae_eq_condExp (hA n) (hfA n), fun hg ↦ ?_⟩
+  -- Compare `g` with a relative conditional expectation `g'`, which exists, on each `A n`.
+  obtain ⟨g', hg'⟩ :=
+    (sigmaIntegrable_of_measure_compl_iUnion_eq_zero hA hA0 hfA).exists_isRelativeCondExp hm
+  have hpiece (n : ℕ) : g' =ᵐ[μ.restrict (A n)] g :=
+    (ae_eq_restrict_iff_indicator_ae_eq (hm _ (hA n))).2
+      ((hg'.indicator_ae_eq_condExp (hA n) (hfA n)).trans (hg n).symm)
+  have hμ : μ.restrict (⋃ n, A n) = μ := Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hA0)
+  refine hg'.congr_right ?_
+  rw [← hμ]
+  exact (ae_restrict_iUnion_iff _ _).2 hpiece
+
+/-- **Existence of a solution of the indicator identities.** Let `μ.trim hm` be σ-finite and let
+`A n` be `m`-measurable sets, whose union has null complement, on each of which `f` is integrable.
+Then some strongly `m`-measurable `g` satisfies, for every `n`,
+`(A n).indicator g = μ[(A n).indicator f | m]` almost everywhere. Every such `g` is a relative
+conditional expectation of `f`
+(`TauCeti.isRelativeCondExp_iff_forall_indicator_ae_eq_condExp`). -/
+theorem exists_stronglyMeasurable_forall_indicator_ae_eq_condExp (hm : m ≤ m0)
+    [SigmaFinite (μ.trim hm)] (hA : ∀ n, MeasurableSet[m] (A n)) (hA0 : μ (⋃ n, A n)ᶜ = 0)
+    (hfA : ∀ n, IntegrableOn f (A n) μ) :
+    ∃ g : α → E, StronglyMeasurable[m] g ∧
+      ∀ n, (A n).indicator g =ᵐ[μ] μ[(A n).indicator f | m] := by
+  obtain ⟨g, hg⟩ :=
+    (sigmaIntegrable_of_measure_compl_iUnion_eq_zero hA hA0 hfA).exists_isRelativeCondExp hm
+  obtain ⟨g₀, hg₀, hgg₀⟩ := hg.exists_finStronglyMeasurable_trim_ae_eq
+  exact ⟨g₀, hg₀.stronglyMeasurable,
+    (isRelativeCondExp_iff_forall_indicator_ae_eq_condExp hA hA0 hfA).1 (hg.congr_right hgg₀)⟩
+
+/-- **Uniqueness of solutions of the indicator identities, for any two covers.** Let `μ.trim hm` be
+σ-finite and let `A n` and `B n` be two sequences of `m`-measurable sets, each with union of null
+complement, on whose sets `f` is integrable. If `g` satisfies the indicator identities
+`(A n).indicator g = μ[(A n).indicator f | m]` along `A` and `g'` the corresponding identities
+along `B`, then `g` and `g'` agree almost everywhere. -/
+theorem ae_eq_of_forall_indicator_ae_eq_condExp [SigmaFinite (μ.trim hm)]
+    (hA : ∀ n, MeasurableSet[m] (A n)) (hA0 : μ (⋃ n, A n)ᶜ = 0)
+    (hfA : ∀ n, IntegrableOn f (A n) μ) (hB : ∀ n, MeasurableSet[m] (B n))
+    (hB0 : μ (⋃ n, B n)ᶜ = 0) (hfB : ∀ n, IntegrableOn f (B n) μ)
+    (hg : ∀ n, (A n).indicator g =ᵐ[μ] μ[(A n).indicator f | m])
+    (hg' : ∀ n, (B n).indicator g' =ᵐ[μ] μ[(B n).indicator f | m]) : g =ᵐ[μ] g' :=
+  ((isRelativeCondExp_iff_forall_indicator_ae_eq_condExp hA hA0 hfA).2 hg).ae_eq
+    ((isRelativeCondExp_iff_forall_indicator_ae_eq_condExp hB hB0 hfB).2 hg')
+    (sigmaIntegrable_of_measure_compl_iUnion_eq_zero hA hA0 hfA)
+
+end IndicatorIdentities
 
 section Partition
 
