@@ -63,8 +63,9 @@ factorization through simple constituents gives compatibility with tensor produc
   `TauCeti.sum_sum_homDual_comp_eq_id_of_bijective` its version for any finite family of simple
   objects containing each simple class exactly once, such as the right duals of the
   representatives;
-* `Module.Basis.sum_homDual_comp`: naturality of the canonical element, and
-  `Module.Basis.sum_homDual_eq` its independence of the basis;
+* `Module.Basis.sum_homDual_comp`: naturality of the canonical element,
+  `Module.Basis.sum_homDual_eq` its independence of the basis, and
+  `Module.Basis.sum_homDual_eq_of_iso` its value `e.inv ⊗ e.hom` for an isomorphism `e : S ≅ X`;
 * `TauCeti.sum_homDual_eq_sum_map_homDual`: the canonical element computed through the simple
   constituents of an object;
 * `TauCeti.homPairing_eq_homPairingOfBijective` and `TauCeti.isSplitSimpleFamily_simpleClasses`:
@@ -212,6 +213,22 @@ theorem sum_homDual_eq (a : Basis ι k (S ⟶ X)) (a' : Basis ι' k (S ⟶ X))
     (β : (X ⟶ S) →ₗ[k] (S ⟶ X) →ₗ[k] M) :
     ∑ i, β (a.homDual i) (a i) = ∑ j, β (a'.homDual j) (a' j) := by
   simpa using a.sum_homDual_comp a' (𝟙 X) β
+
+/-- If `e : S ≅ X`, the canonical element `∑ i, b.homDual i ⊗ b i` is `e.inv ⊗ e.hom`: by Schur's
+lemma `e.hom` alone is a basis of `S ⟶ X`, with dual basis `e.inv`. -/
+theorem sum_homDual_eq_of_iso (b : Basis ι k (S ⟶ X)) (e : S ≅ X)
+    (β : (X ⟶ S) →ₗ[k] (S ⟶ X) →ₗ[k] M) :
+    ∑ i, β (b.homDual i) (b i) = β e.inv e.hom := by
+  have hv : e.hom ≠ 0 := fun h ↦ id_ne_zero S (by simpa [h] using e.hom_inv_id.symm)
+  let b' : Basis (Fin 1) k (S ⟶ X) :=
+    Basis.mk (v := fun _ ↦ e.hom) (linearIndependent_unique_iff.2 hv) <| by
+      rintro f -
+      obtain ⟨c, hc⟩ := endomorphism_simple_eq_smul_id k (f ≫ e.inv)
+      rw [Set.range_const, Submodule.mem_span_singleton]
+      exact ⟨c, by simpa using hc =≫ e.hom⟩
+  have hd : b'.homDual 0 = e.inv :=
+    ((b'.eq_homDual_iff _ 0).2 fun i ↦ by simp [b', Fin.fin_one_eq_zero i]).symm
+  rw [b.sum_homDual_eq b' β, Fin.sum_univ_one, hd, Basis.mk_apply]
 
 end Naturality
 

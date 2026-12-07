@@ -42,7 +42,11 @@ Since whiskering is additive, it preserves finite biproducts, so morphisms out o
 `CategoryTheory.Limits.biproduct.hom_ext_whiskerLeft`). Dually, morphisms into `V ⊗ ⨁ f'` are
 determined by their whiskered projections, so a morphism `(⨁ f) ⊗ U ⟶ V ⊗ ⨁ f'` is determined by
 its components between whiskered summands
-(`CategoryTheory.Limits.biproduct.hom_ext_whiskerRight_whiskerLeft`).
+(`CategoryTheory.Limits.biproduct.hom_ext_whiskerRight_whiskerLeft`). Such a morphism is the matrix
+of its components (`CategoryTheory.Limits.biproduct.ι_whiskerRight_sum_sum_whiskerLeft_π`), and
+the components of a composite of two of them, whiskered and composed through `⨁ f'`, are the sums
+of the products of their components
+(`CategoryTheory.Limits.biproduct.ι_whiskerRight_whiskerRight_whiskerLeft_whiskerLeft_π`).
 -/
 
 public section
@@ -154,6 +158,57 @@ theorem biproduct.hom_ext_whiskerRight_whiskerLeft {K : Type*} [Finite K] {f' : 
       biproduct.ι f j ▷ U ≫ h ≫ V ◁ biproduct.π f' k) : g = h :=
   biproduct.hom_ext_whiskerRight fun j ↦
     (biproduct.isLimit f').hom_ext_whiskerLeft fun k ↦ by simpa using w j k.as
+
+section Matrix
+
+variable {K L : Type*} [Fintype K] {f' : K → C} {f'' : L → C} [HasBiproduct f']
+  [HasBiproduct f'']
+
+omit [Finite J] in
+/-- The components of the morphism `(⨁ f) ⊗ U ⟶ V ⊗ ⨁ f'` assembled from morphisms
+`c j k : f j ⊗ U ⟶ V ⊗ f' k` are the `c j k`. -/
+theorem biproduct.ι_whiskerRight_sum_sum_whiskerLeft_π [Fintype J] {U V : C}
+    (c : ∀ j k, f j ⊗ U ⟶ V ⊗ f' k) (j : J) (k : K) :
+    biproduct.ι f j ▷ U ≫
+        (∑ j', ∑ k', biproduct.π f j' ▷ U ≫ c j' k' ≫ V ◁ biproduct.ι f' k') ≫
+          V ◁ biproduct.π f' k = c j k := by
+  classical
+  simp only [Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc, ← whiskerLeft_comp,
+    ← comp_whiskerRight_assoc, biproduct.ι_π]
+  rw [Finset.sum_eq_single j, Finset.sum_eq_single k]
+  · simp
+  · intro k' _ hk'
+    simp [hk']
+  · simp
+  · intro j' _ hj'
+    simp [Ne.symm hj']
+  · simp
+
+omit [Finite J] in
+/-- The components of the composite of `g ▷ Z` and `Y ◁ h`, for `g : (⨁ f) ⊗ Y ⟶ Y ⊗ ⨁ f'` and
+`h : (⨁ f') ⊗ Z ⟶ Z ⊗ ⨁ f''`, are the sums over `k` of the composites of the components of `g`
+into `f' k` and of `h` out of `f' k`: insert the decomposition `biproduct.total` of the identity
+of `⨁ f'` between them. -/
+@[reassoc]
+theorem biproduct.ι_whiskerRight_whiskerRight_whiskerLeft_whiskerLeft_π {Y Z : C}
+    (g : (⨁ f) ⊗ Y ⟶ Y ⊗ ⨁ f') (h : (⨁ f') ⊗ Z ⟶ Z ⊗ ⨁ f'') (j : J) (l : L) :
+    biproduct.ι f j ▷ (Y ⊗ Z) ≫ (α_ _ _ _).inv ≫ g ▷ Z ≫ (α_ _ _ _).hom ≫ Y ◁ h ≫
+        (α_ _ _ _).inv ≫ (Y ⊗ Z) ◁ biproduct.π f'' l =
+      ∑ k, (α_ _ _ _).inv ≫ (biproduct.ι f j ▷ Y ≫ g ≫ Y ◁ biproduct.π f' k) ▷ Z ≫
+        (α_ _ _ _).hom ≫ Y ◁ (biproduct.ι f' k ▷ Z ≫ h ≫ Z ◁ biproduct.π f'' l) ≫
+          (α_ _ _ _).inv := by
+  calc
+    _ = (α_ _ _ _).inv ≫ (biproduct.ι f j ▷ Y ≫ g ≫
+          Y ◁ ∑ k, biproduct.π f' k ≫ biproduct.ι f' k) ▷ Z ≫
+            (α_ _ _ _).hom ≫ Y ◁ (h ≫ Z ◁ biproduct.π f'' l) ≫ (α_ _ _ _).inv := by
+      simp only [biproduct.total, whiskerLeft_id, Category.comp_id, comp_whiskerRight,
+        whiskerLeft_comp, Category.assoc, associator_inv_naturality_left_assoc,
+        associator_inv_naturality_right]
+    _ = _ := by
+      simp only [whiskerLeft_sum, Preadditive.comp_sum, sum_whiskerRight, Preadditive.sum_comp,
+        comp_whiskerRight, whiskerLeft_comp, Category.assoc, associator_naturality_middle_assoc]
+
+end Matrix
 
 end Limits
 

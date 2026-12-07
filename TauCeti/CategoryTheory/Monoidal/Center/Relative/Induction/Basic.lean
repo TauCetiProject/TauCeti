@@ -287,19 +287,8 @@ by the unit of `F`. -/
 theorem whiskerLeft_ε_comp_inductionβComponent_tensorUnit_self (S : SimpleClasses C) :
     (F.obj S.repr ⊗ V ⊗ F.obj S.reprᘁ) ◁ ε F ≫ inductionβComponent k F V (𝟙_ C) S S =
       (ρ_ _).hom ≫ (λ_ _).inv ≫ ε F ▷ (F.obj S.repr ⊗ V ⊗ F.obj S.reprᘁ) := by
-  -- Compute with the basis of `S ⟶ 𝟙 ⊗ S` formed by the inverse left unitor alone.
-  have hv : (λ_ S.repr).inv ≠ 0 := fun h ↦
-    id_ne_zero S.repr (by simpa [h] using (λ_ S.repr).inv_hom_id.symm)
-  let b : Basis (Fin 1) k (S.repr ⟶ 𝟙_ C ⊗ S.repr) :=
-    Basis.mk (v := fun _ ↦ (λ_ S.repr).inv) (linearIndependent_unique_iff.2 hv) <| by
-      rintro f -
-      obtain ⟨c, hc⟩ := endomorphism_simple_eq_smul_id k (f ≫ (λ_ _).hom)
-      rw [Set.range_const, Submodule.mem_span_singleton]
-      exact ⟨c, by simpa using hc =≫ (λ_ _).inv⟩
-  have hd : b.homDual 0 = (λ_ S.repr).hom :=
-    ((b.eq_homDual_iff _ 0).2 fun i ↦ by simp [b, Fin.fin_one_eq_zero i]).symm
-  rw [inductionβComponent_eq k F V _ S S b, Fin.sum_univ_one, hd, Basis.mk_apply,
-    whiskerLeft_ε_comp_inductionTerm_leftUnitor]
+  rw [inductionβComponent, Basis.sum_homDual_eq_of_iso _ (λ_ S.repr).symm,
+    Iso.symm_inv, Iso.symm_hom, whiskerLeft_ε_comp_inductionTerm_leftUnitor]
 
 /-- At the unit object, the off-diagonal components of the half-braiding vanish. -/
 theorem inductionβComponent_tensorUnit_of_ne {S T : SimpleClasses C} (h : S ≠ T) :
@@ -361,18 +350,8 @@ def inductionβHom (U : C) : inductionObj F V ⊗ F.obj U ⟶ F.obj U ⊗ induct
 @[reassoc (attr := simp)]
 theorem ι_whiskerRight_inductionβHom_whiskerLeft_π (U : C) (S T : SimpleClasses C) :
     biproduct.ι (inductionSummand F V) S ▷ F.obj U ≫ inductionβHom k F V U ≫
-      F.obj U ◁ biproduct.π (inductionSummand F V) T = inductionβComponent k F V U S T := by
-  classical
-  simp only [inductionβHom, Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc,
-    ← MonoidalCategory.whiskerLeft_comp, ← MonoidalCategory.comp_whiskerRight_assoc, biproduct.ι_π]
-  rw [Finset.sum_eq_single S, Finset.sum_eq_single T]
-  · simp
-  · intro T' _ hT'
-    simp [hT']
-  · simp
-  · intro S' _ hS'
-    simp [Ne.symm hS']
-  · simp
+      F.obj U ◁ biproduct.π (inductionSummand F V) T = inductionβComponent k F V U S T :=
+  biproduct.ι_whiskerRight_sum_sum_whiskerLeft_π _ S T
 
 omit [IsAlgClosed k] [MonoidalPreadditive C] [MonoidalLinear k C] [IsFiniteSemisimpleCategory C]
   [∀ X Y : C, FiniteDimensional k (X ⟶ Y)] [CategoryTheory.Linear k D] [MonoidalLinear k D]
@@ -407,28 +386,9 @@ theorem inductionβHom_tensor (Y Z : C) :
   simp only [Category.assoc]
   rw [← whisker_exchange_assoc, ι_whiskerRight_inductionβHom_whiskerLeft_π,
     whiskerLeft_μ_comp_inductionβComponent_tensor,
-    ← whisker_exchange (μ F Y Z) (biproduct.π (inductionSummand F V) R)]
-  -- Insert the decomposition of the identity of `inductionObj F V` between the two
-  -- half-braidings.
-  calc
-    _ = ∑ T, (α_ _ _ _).inv ≫ (biproduct.ι (inductionSummand F V) S ▷ F.obj Y ≫
-          inductionβHom k F V Y ≫ F.obj Y ◁ biproduct.π (inductionSummand F V) T) ▷ F.obj Z ≫
-            (α_ _ _ _).hom ≫ F.obj Y ◁ (biproduct.ι (inductionSummand F V) T ▷ F.obj Z ≫
-              inductionβHom k F V Z ≫ F.obj Z ◁ biproduct.π (inductionSummand F V) R) ≫
-              (α_ _ _ _).inv ≫ μ F Y Z ▷ inductionSummand F V R := by
-      simp only [ι_whiskerRight_inductionβHom_whiskerLeft_π]
-    _ = (α_ _ _ _).inv ≫ (biproduct.ι (inductionSummand F V) S ▷ F.obj Y ≫
-          inductionβHom k F V Y ≫ F.obj Y ◁ ∑ T, biproduct.π (inductionSummand F V) T ≫
-            biproduct.ι (inductionSummand F V) T) ▷ F.obj Z ≫ (α_ _ _ _).hom ≫
-            F.obj Y ◁ (inductionβHom k F V Z ≫
-              F.obj Z ◁ biproduct.π (inductionSummand F V) R) ≫ (α_ _ _ _).inv ≫
-              μ F Y Z ▷ inductionSummand F V R := by
-      simp only [whiskerLeft_sum, Preadditive.comp_sum, sum_whiskerRight, Preadditive.sum_comp]
-      refine Finset.sum_congr rfl fun T _ ↦ ?_
-      monoidal
-    _ = _ := by
-      simp only [biproduct.total, MonoidalCategory.whiskerLeft_id, Category.comp_id]
-      monoidal
+    ← whisker_exchange (μ F Y Z) (biproduct.π (inductionSummand F V) R),
+    biproduct.ι_whiskerRight_whiskerRight_whiskerLeft_whiskerLeft_π_assoc]
+  simp only [ι_whiskerRight_inductionβHom_whiskerLeft_π, Preadditive.sum_comp, Category.assoc]
 
 /-- The half-braiding of `inductionObj F V` is compatible with the unit of `F`. -/
 theorem inductionβHom_tensorUnit :

@@ -269,19 +269,8 @@ theorem whiskerRight_comp_inductionβComponent {X' : C} (h : X ⟶ X') (Y : C)
 /-- At the unit object, the diagonal components of the half-braiding are the unitors. -/
 theorem inductionβComponent_tensorUnit_self (S : SimpleClasses C) :
     inductionβComponent k X (𝟙_ C) S S = (ρ_ _).hom ≫ (λ_ _).inv := by
-  -- Compute with the basis of `S ⟶ 𝟙 ⊗ S` formed by the inverse left unitor alone.
-  have hv : (λ_ S.repr).inv ≠ 0 := fun h ↦
-    id_ne_zero S.repr (by simpa [h] using (λ_ S.repr).inv_hom_id.symm)
-  let b : Basis (Fin 1) k (S.repr ⟶ 𝟙_ C ⊗ S.repr) :=
-    Basis.mk (v := fun _ ↦ (λ_ S.repr).inv) (linearIndependent_unique_iff.2 hv) <| by
-      rintro f -
-      obtain ⟨c, hc⟩ := endomorphism_simple_eq_smul_id k (f ≫ (λ_ _).hom)
-      rw [Set.range_const, Submodule.mem_span_singleton]
-      exact ⟨c, by simpa using hc =≫ (λ_ _).inv⟩
-  have hd : b.homDual 0 = (λ_ S.repr).hom :=
-    ((b.eq_homDual_iff _ 0).2 fun i ↦ by simp [b, Fin.fin_one_eq_zero i]).symm
-  rw [inductionβComponent_eq k X _ S S b, Fin.sum_univ_one, hd, Basis.mk_apply,
-    inductionTerm_leftUnitor]
+  rw [inductionβComponent, Basis.sum_homDual_eq_of_iso _ (λ_ S.repr).symm,
+    Iso.symm_inv, Iso.symm_hom, inductionTerm_leftUnitor]
 
 /-- At the unit object, the off-diagonal components of the half-braiding vanish. -/
 theorem inductionβComponent_tensorUnit_of_ne {S T : SimpleClasses C} (h : S ≠ T) :
@@ -338,18 +327,8 @@ def inductionβHom (Y : C) : inductionObj X ⊗ Y ⟶ Y ⊗ inductionObj X :=
 @[reassoc (attr := simp)]
 theorem ι_whiskerRight_inductionβHom_whiskerLeft_π (Y : C) (S T : SimpleClasses C) :
     biproduct.ι (inductionSummand X) S ▷ Y ≫ inductionβHom k X Y ≫
-      Y ◁ biproduct.π (inductionSummand X) T = inductionβComponent k X Y S T := by
-  classical
-  simp only [inductionβHom, Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc,
-    ← whiskerLeft_comp, ← comp_whiskerRight_assoc, biproduct.ι_π]
-  rw [Finset.sum_eq_single S, Finset.sum_eq_single T]
-  · simp
-  · intro T' _ hT'
-    simp [hT']
-  · simp
-  · intro S' _ hS'
-    simp [Ne.symm hS']
-  · simp
+      Y ◁ biproduct.π (inductionSummand X) T = inductionβComponent k X Y S T :=
+  biproduct.ι_whiskerRight_sum_sum_whiskerLeft_π _ S T
 
 omit [IsFiniteSemisimpleCategory C] in
 /-- Morphisms `inductionObj X ⊗ Y ⟶ Y' ⊗ inductionObj X'` are determined by their components. -/
@@ -374,24 +353,10 @@ theorem inductionβHom_tensor (Y Z : C) :
     inductionβHom k X (Y ⊗ Z) = (α_ _ _ _).inv ≫ inductionβHom k X Y ▷ Z ≫ (α_ _ _ _).hom ≫
       Y ◁ inductionβHom k X Z ≫ (α_ _ _ _).inv := by
   refine inductionObj_hom_ext X fun S R ↦ ?_
-  rw [ι_whiskerRight_inductionβHom_whiskerLeft_π, inductionβComponent_tensor]
-  -- Insert the decomposition of the identity of `inductionObj X` between the two half-braidings.
-  calc
-    _ = ∑ T, (α_ _ _ _).inv ≫ (biproduct.ι (inductionSummand X) S ▷ Y ≫ inductionβHom k X Y ≫
-          Y ◁ biproduct.π (inductionSummand X) T) ▷ Z ≫ (α_ _ _ _).hom ≫
-            Y ◁ (biproduct.ι (inductionSummand X) T ▷ Z ≫ inductionβHom k X Z ≫
-              Z ◁ biproduct.π (inductionSummand X) R) ≫ (α_ _ _ _).inv := by
-      simp only [ι_whiskerRight_inductionβHom_whiskerLeft_π]
-    _ = (α_ _ _ _).inv ≫ (biproduct.ι (inductionSummand X) S ▷ Y ≫ inductionβHom k X Y ≫
-          Y ◁ ∑ T, biproduct.π (inductionSummand X) T ≫ biproduct.ι (inductionSummand X) T) ▷ Z ≫
-            (α_ _ _ _).hom ≫ Y ◁ (inductionβHom k X Z ≫
-              Z ◁ biproduct.π (inductionSummand X) R) ≫ (α_ _ _ _).inv := by
-      simp only [whiskerLeft_sum, Preadditive.comp_sum, sum_whiskerRight, Preadditive.sum_comp]
-      refine Finset.sum_congr rfl fun T _ ↦ ?_
-      monoidal
-    _ = _ := by
-      simp only [biproduct.total, whiskerLeft_id, Category.comp_id]
-      monoidal
+  simp only [Category.assoc]
+  rw [ι_whiskerRight_inductionβHom_whiskerLeft_π, inductionβComponent_tensor,
+    biproduct.ι_whiskerRight_whiskerRight_whiskerLeft_whiskerLeft_π]
+  simp only [ι_whiskerRight_inductionβHom_whiskerLeft_π]
 
 /-- At the unit object, the half-braiding of `inductionObj X` is the composite of the unitors. -/
 theorem inductionβHom_tensorUnit : inductionβHom k X (𝟙_ C) = (ρ_ _).hom ≫ (λ_ _).inv := by
