@@ -22,8 +22,7 @@ Let `M` be a type `AA` bimodule `_B M_A` (`TauCeti.UngradedAInfinityBimodule`) a
 modules `id_M ⊠ F` from `M ⊠ N` to `M ⊠ N'` (`TauCeti.TypeDStructure.typeAABoxHom`), as a
 homomorphism of type `D` structures must for the box tensor product to be a functor in its type
 `D` factor, and that homotopic homomorphisms induce homotopic morphisms
-(`TauCeti.TypeDStructure.typeAABoxHomotopy`), the first step of the homotopy invariance of `M ⊠ N`
-in `N`.
+(`TauCeti.TypeDStructure.typeAABoxHomotopy`).
 
 Its component `f_{i+1}` (`TauCeti.TypeDStructure.typeAABoxMapAct`) sums, over the paths
 `x₀ → ⋯ → xₖ` in `X` and `y₀ → ⋯ → yₗ` in `X'`, the operations
@@ -52,7 +51,7 @@ on their generators, all three are bounded (`TauCeti.TypeDStructure.isBounded_of
 **Homotopies.** For any matrix `H`, not necessarily a homomorphism, the matrix
 `fromBlocks δ H 0 δ'` is no longer a Maurer–Cartan element: its curvature is
 `fromBlocks 0 (∂H) 0 0`, with `∂H` the differential of morphisms of type `D` structures. The
-relations of the operations it twists are the insertions of this curvature
+relations of the operations it twists plus the insertions of this curvature sum to zero
 (`TauCeti.UngradedAInfinityBimodule.twistedLeftAct_stasheff_add_sum_eq_zero`), and their
 off-diagonal components say that the components `h` of `H` satisfy the relations of a morphism up
 to the components of `∂H` (`TauCeti.TypeDStructure.typeAABoxMapAct_stasheff`). So, over a ring of
@@ -441,12 +440,12 @@ private theorem exists_bound
     rw [UngradedAInfinityBimodule.matrix_act, UngradedAInfinityBimodule.matrixAct_apply_eq]
     exact ungradedMatrixAct_eq_zero_of_lt _ (sumHeight h h') (by omega) _ fun l => hu l
   · -- One bound serves for all numbers of left inputs up to `i`.
-    refine ⟨Set.univ, fun i => ?_, fun _ => trivial, fun _ => trivial, fun _ _ => trivial⟩
-    obtain ⟨K, hK⟩ := Filter.eventually_atTop.1 <|
-      (Set.finite_Iic i).eventually_all.2 fun p _ => Filter.eventually_atTop.2 (hM p)
-    refine ⟨K, fun p hp n hn b u _ => ?_⟩
+    refine ⟨Set.univ, UngradedAInfinityBimodule.exists_forall_le_eq_zero _ fun p => ?_,
+      fun _ => trivial, fun _ => trivial, fun _ _ => trivial⟩
+    obtain ⟨K, hK⟩ := hM p
+    refine ⟨K, fun n hn b u _ => ?_⟩
     rw [UngradedAInfinityBimodule.matrix_act,
-      UngradedAInfinityBimodule.matrixAct_eq_zero_of_act_eq_zero _ _ (hK n hn p hp), zero_apply,
+      UngradedAInfinityBimodule.matrixAct_eq_zero_of_act_eq_zero _ _ (hK n hn), zero_apply,
       zero_apply]
 
 variable (N N' Mm)

@@ -76,8 +76,11 @@ alike.
 
 * `TauCeti.UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum`: the twisted operations as
   finite sums.
+* `TauCeti.UngradedAInfinityBimodule.exists_forall_le_eq_zero`: a bound on the number of right
+  inputs from which a family vanishes, uniform in the number of left inputs up to `i`.
 * `TauCeti.UngradedAInfinityBimodule.twistedLeftAct_stasheff_add_sum_eq_zero`: for any `β`, the
-  relations of the twisted operations are the insertions of the curvature `d β + β * β`.
+  relations of the twisted operations plus the insertions of the curvature `d β + β * β` sum to
+  zero.
 * `TauCeti.UngradedAInfinityBimodule.twistedLeftAct_stasheff`: the twisted operations satisfy the
   `A∞` relations of a left module.
 * `TauCeti.UngradedAInfinityBimodule.twistedLeftModule_act`: the operations of the module over
@@ -279,7 +282,7 @@ end Families
 /-- A bound for the number of right inputs from `U` from which a family vanishes, uniform in the
 number `p ≤ i` of left inputs: the specialization of Mathlib's `Set.Finite.eventually_all` to
 `Filter.atTop` and the finitely many `p ≤ i`. -/
-private theorem exists_forall_le_eq_zero {P Q : Type*} [AddCommGroup P] [Module R P]
+theorem exists_forall_le_eq_zero {P Q : Type*} [AddCommGroup P] [Module R P]
     [AddCommGroup Q] [Module R Q]
     (act : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
       (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (P →ₗ[R] Q))) {U : Set A}
@@ -292,9 +295,9 @@ private theorem exists_forall_le_eq_zero {P Q : Type*} [AddCommGroup P] [Module 
   exact ⟨K, fun p hp n hn => hK n hn p hp⟩
 
 variable (β) in
-/-- **The relations of the twisted operations are the insertions of the curvature.** Let `β ∈ A`
-be any element, and suppose that the operations `m_{p,1,n}` with `p ≤ i` left inputs vanish for
-`n ≥ K` on every tuple of elements of a set `U` containing `β`, `d β` and the curvature
+/-- **The relations of the twisted operations plus the insertions of the curvature sum to zero.**
+Let `β ∈ A` be any element, and suppose that the operations `m_{p,1,n}` with `p ≤ i` left inputs
+vanish for `n ≥ K` on every tuple of elements of a set `U` containing `β`, `d β` and the curvature
 `d β + β * β`. Then the left-hand side of the relation of length `i` of a left `A∞` module for the
 twisted operations `m^β`, plus the sum over `n < K` and the `n` slots of
 `m_{i,1,n}(b₁, …, bᵢ, m, β, …, β, d β + β * β, β, …, β)`, the curvature inserted once, is zero. When
