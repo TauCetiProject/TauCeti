@@ -153,14 +153,6 @@ include h in
 private lemma isQuasicoherent_middle : M.IsQuasicoherent :=
   (isQuasicoherent X).prop_X₂_of_shortExact h inferInstance inferInstance
 
-/-- Over an affine open, sections of the quotient of a short exact sequence with quasi-coherent
-end terms lift to the middle term. -/
-private lemma exists_comp_eq_of_shortExact {A B C : X.Modules} {f : A ⟶ B} {g : B ⟶ C}
-    {hz : f ≫ g = 0} (hS : (ShortComplex.mk f g hz).ShortExact) [A.IsQuasicoherent]
-    [C.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U) {k : ℕ} (w : Fin k → Γ(C, U)) :
-    ∃ z : Fin k → Γ(B, U), g.app U ∘ z = w :=
-  (Scheme.Modules.shortExact_map_sectionsFunctor hS hU).moduleCat_surjective_g.comp_left w
-
 /-- The determinant comparison of the sections over a frame open, from the chosen frames. -/
 private def equivOfFrames (U : FrameOpens E G) :
     ((⋀[Γ(X, U.val)]^n Γ(E.obj.obj, U.val)) ⊗[Γ(X, U.val)]

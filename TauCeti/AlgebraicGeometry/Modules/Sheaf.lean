@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import TauCeti.CategoryTheory.Sites.ExactImageSieve
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
 
 /-!
 # The underlying abelian sheaf of a sheaf of modules on a scheme
@@ -34,6 +35,8 @@ using sections over the members of a basis.
   `𝒪_X`-modules, a section of the middle term killed by the second map lifts locally;
 * `AlgebraicGeometry.Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis`: a morphism of
   `𝒪_X`-modules that is surjective on the sections over the members of a basis is an epimorphism;
+* `AlgebraicGeometry.Scheme.Modules.hom_ext_of_isAffineOpen`: morphisms of `𝒪_X`-modules agreeing
+  on the sections over every affine open are equal;
 * `AlgebraicGeometry.Scheme.Modules.Hom.naturality_apply`: a morphism of `𝒪_X`-modules commutes
   with restriction of sections;
 * `AlgebraicGeometry.Scheme.Modules.Hom.epi_of_forall_exists_surjective_smul`: a morphism of
@@ -188,6 +191,12 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.epi_of_surjective_on_affineO
     (hf : ∀ U : X.Opens, IsAffineOpen U → Function.Surjective (f.app U)) : Epi f :=
   Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis f (B := fun U : X.affineOpens ↦ U.val)
     (by rw [Subtype.range_coe]; exact X.isBasis_affineOpens) fun U ↦ hf U.val U.property
+
+/-- Morphisms of `𝒪_X`-modules agreeing on the sections over every affine open are equal. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.hom_ext_of_isAffineOpen {M N : X.Modules}
+    {f g : M ⟶ N} (h : ∀ U : X.Opens, IsAffineOpen U → f.app U = g.app U) : f = g :=
+  SheafOfModules.hom_ext_of_isBasis (B := fun U : X.affineOpens ↦ (U : X.Opens))
+    (by simpa using X.isBasis_affineOpens) fun U ↦ ConcreteCategory.congr_hom (h U U.property)
 
 /-- A morphism of `𝒪_X`-modules commutes with restriction of sections. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.naturality_apply {M N : X.Modules}

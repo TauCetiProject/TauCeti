@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
 import TauCeti.Algebra.Category.ModuleCat.ExteriorPower.Mul
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Modules.Tensor.AffineSections
 
 /-!
@@ -48,13 +48,6 @@ variable {X : Scheme.{u}}
 local notation "D[" d "," A "]" =>
   (Functor.obj (_root_.SheafOfModules.exteriorPower X.sheaf d) A : X.Modules)
 
-/-- Morphisms of `𝒪_X`-modules agreeing on the sections over every affine open are equal. -/
-private lemma hom_ext_of_isAffineOpen {M N : X.Modules} {φ ψ : M ⟶ N}
-    (h : ∀ U : X.Opens, IsAffineOpen U → (sectionsFunctor U).map φ = (sectionsFunctor U).map ψ) :
-    φ = ψ :=
-  SheafOfModules.hom_ext_of_isBasis (B := fun U : X.affineOpens ↦ (U : X.Opens))
-    (by simpa using X.isBasis_affineOpens) fun U ↦ ConcreteCategory.congr_hom (h U U.property)
-
 /-- Over an affine open `U`, the sections of `⋀ᵃ A ⊗ ⋀ᵇ B` are the image of
 `⋀ᵃ Γ(A, U) ⊗ ⋀ᵇ Γ(B, U)`. -/
 private lemma epi_exteriorPowerSections_tensorHom_μ {A B : X.Modules} [A.IsLocallyFree]
@@ -79,7 +72,8 @@ theorem exteriorPower_tensor_hom_ext {A B : X.Modules} [A.IsLocallyFree]
         (B.exteriorPowerSections U b (ModuleCat.exteriorPower.mk w))
         (A.exteriorPowerSections U a (ModuleCat.exteriorPower.mk v)))) :
     φ = ψ :=
-  hom_ext_of_isAffineOpen fun U hU ↦ by
+  hom_ext_of_isAffineOpen fun U hU ↦ congrArg (forget₂ _ AddCommGrpCat).map <|
+      show (sectionsFunctor U).map φ = (sectionsFunctor U).map ψ by
     refine (epi_exteriorPowerSections_tensorHom_μ hU a b).left_cancellation _ _
       (ModuleCat.exteriorPower.tensor_hom_ext (R := Γ(X, U)) fun v w ↦ ?_)
     -- `tmulRight` is the tensor map `μ` of the sections functor applied to a pure tensor.
@@ -104,7 +98,8 @@ theorem exteriorPower_tensor_tensor_hom_ext {A P Q : X.Modules} [A.IsLocallyFree
         (tmulRight D[a,A] (L := D[p,P]) (P.exteriorPowerSections U p (ModuleCat.exteriorPower.mk w))
           (A.exteriorPowerSections U a (ModuleCat.exteriorPower.mk v))))) :
     φ = ψ :=
-  hom_ext_of_isAffineOpen fun U hU ↦ by
+  hom_ext_of_isAffineOpen fun U hU ↦ congrArg (forget₂ _ AddCommGrpCat).map <|
+      show (sectionsFunctor U).map φ = (sectionsFunctor U).map ψ by
     have hAP := (ModuleCat.epi_iff_surjective _).1
       (epi_exteriorPowerSections_tensorHom_μ (A := A) (B := P) hU a p)
     have hπ : Epi ((((A.exteriorPowerSections U a ⊗ₘ P.exteriorPowerSections U p) ≫
