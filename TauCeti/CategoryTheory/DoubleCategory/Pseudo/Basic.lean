@@ -239,7 +239,9 @@ section LooseCast
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
   {a a' a'' b b' b'' : D}
 
-/-- Transport a loose arrow along equalities of its source and target objects. -/
+/-- Transport a loose arrow along equalities of its source and target objects.
+Its body is exposed so cells with reflexively transported boundaries retain their types. -/
+@[expose]
 def _root_.TauCeti.PseudoDoubleCategoryStruct.Loose.cast
     (m : Loose a b) (ha : a = a') (hb : b = b') : Loose a' b' := by
   subst ha hb
@@ -292,7 +294,12 @@ def _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castEndpoints (α : Cell m n 
   subst ha hb hc hd
   obtain rfl := eq_of_heq hf
   obtain rfl := eq_of_heq hg
-  simpa using α
+  exact α
+
+@[simp]
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castEndpoints_rfl (α : Cell m n f g) :
+    α.castEndpoints rfl rfl rfl rfl HEq.rfl HEq.rfl = α := by
+  rfl
 
 theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castEndpoints_heq (α : Cell m n f g)
     (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
@@ -300,7 +307,7 @@ theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castEndpoints_heq (α : C
   subst ha hb hc hd
   obtain rfl := eq_of_heq hf
   obtain rfl := eq_of_heq hg
-  simp [Cell.castEndpoints]
+  rfl
 
 end CellEndpoints
 
