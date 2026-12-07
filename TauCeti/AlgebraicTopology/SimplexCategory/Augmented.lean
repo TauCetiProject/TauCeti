@@ -122,10 +122,25 @@ lemma mono_iff_injective {X Y : AugmentedSimplexCategory} (f : X ⟶ Y) :
 lemma mono_inclusion_map_iff {x y : SimplexCategory} (f : x ⟶ y) :
     Mono (inclusion.map f) ↔ Mono f := by
   rw [mono_iff_injective, toOrderHom_inclusion_map, _root_.SimplexCategory.mono_iff_injective]
+  -- Inclusion is WithInitial.of, so the source and target cardinalities compute to len + 1.
   rfl
 
 instance {x y : SimplexCategory} (f : x ⟶ y) [Mono f] : Mono (inclusion.map f) :=
   (mono_inclusion_map_iff f).mpr ‹_›
+
+/-- Reindexing equal dimensions and equal vertex indices preserves an included δ map. -/
+theorem inclusion_map_δ_heq {m n : ℕ} (h : m = n) {i : Fin (m + 2)} {j : Fin (n + 2)}
+    (hij : i.val = j.val) :
+    _root_.AugmentedSimplexCategory.inclusion.map (_root_.SimplexCategory.δ i) ≍
+      _root_.AugmentedSimplexCategory.inclusion.map (_root_.SimplexCategory.δ j) := by
+  subst h; congr 2; exact Fin.ext hij
+
+/-- Reindexing equal dimensions and equal vertex indices preserves an included σ map. -/
+theorem inclusion_map_σ_heq {m n : ℕ} (h : m = n) {i : Fin (m + 1)} {j : Fin (n + 1)}
+    (hij : i.val = j.val) :
+    _root_.AugmentedSimplexCategory.inclusion.map (_root_.SimplexCategory.σ i) ≍
+      _root_.AugmentedSimplexCategory.inclusion.map (_root_.SimplexCategory.σ j) := by
+  subst h; congr 2; exact Fin.ext hij
 
 end TauCeti.AugmentedSimplexCategory
 
@@ -179,6 +194,7 @@ lemma epi_iff_surjective {X Y : AugmentedSimplexCategory} (f : X ⟶ Y) :
 lemma epi_inclusion_map_iff {x y : SimplexCategory} (f : x ⟶ y) :
     Epi (inclusion.map f) ↔ Epi f := by
   rw [epi_iff_surjective, toOrderHom_inclusion_map, _root_.SimplexCategory.epi_iff_surjective]
+  -- Inclusion is WithInitial.of, so the source and target cardinalities compute to len + 1.
   rfl
 
 instance {x y : SimplexCategory} (f : x ⟶ y) [Epi f] : Epi (inclusion.map f) :=
@@ -357,30 +373,6 @@ open _root_.AugmentedSimplexCategory SimplexCategory
 /-- `AugmentedSimplexCategory` is skeletal. -/
 theorem skeletal : Skeletal AugmentedSimplexCategory := fun _ _ ⟨e⟩ ↦
   card_injective (le_antisymm (card_le_of_mono e.hom) (card_le_of_epi e.hom))
-
-/-- Any epi-mono factorization in `AugmentedSimplexCategory` has intermediate object
-`Limits.image`. -/
-theorem image_eq {X Y Z : AugmentedSimplexCategory} {f : X ⟶ Z} {e : X ⟶ Y} [Epi e]
-    {m : Y ⟶ Z} [Mono m] (fac : e ≫ m = f) : Limits.image f = Y := by
-  have := strongEpi_of_epi e
-  let iso := Limits.image.isoStrongEpiMono e m fac
-  exact skeletal ⟨iso.symm⟩
-
-/-- In `AugmentedSimplexCategory`, the monic factor of an epi-mono factorization equals
-`Limits.image.ι`. -/
-theorem image_ι_eq {X Z : AugmentedSimplexCategory} {f : X ⟶ Z} {e : X ⟶ Limits.image f}
-    [Epi e] {m : Limits.image f ⟶ Z} [Mono m] (fac : e ≫ m = f) :
-    Limits.image.ι f = m := by
-  have := strongEpi_of_epi e
-  rw [← Limits.image.isoStrongEpiMono_hom_comp_ι e m fac,
-    eq_id_of_isIso (Limits.image.isoStrongEpiMono e m fac).hom, Category.id_comp]
-
-/-- In `AugmentedSimplexCategory`, the epic factor of an epi-mono factorization equals
-`Limits.factorThruImage`. -/
-theorem factorThruImage_eq {X Z : AugmentedSimplexCategory} {f : X ⟶ Z}
-    {e : X ⟶ Limits.image f} [Epi e] {m : Limits.image f ⟶ Z} [Mono m]
-    (fac : e ≫ m = f) : Limits.factorThruImage f = e := by
-  rw [← cancel_mono m, fac, ← image_ι_eq fac, Limits.image.fac]
 
 /-- In `AugmentedSimplexCategory`, a property of morphisms holding on identities and stable
 under precomposition with codegeneracies holds for all epimorphisms. -/

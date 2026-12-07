@@ -22,12 +22,6 @@ epimorphism is strong and every morphism admits a unique strong epi-mono factori
 Note that epimorphisms in `Δ_∂` need not split, since the unique map `⦋1⦌ ⟶ ⦋0⦌` has
 no section preserving both endpoints.
 
-## References
-
-* S. Schanuel and R. Street, *The free adjunction*, Cahiers de Topologie et
-  Géométrie Différentielle Catégoriques **27** (1986), 81–83.
-* E. Riehl and D. Verity, *Homotopy coherent adjunctions and the formal theory
-  of monads*, Advances in Mathematics **286** (2016), §3.3.
 -/
 
 public section
@@ -36,6 +30,12 @@ open CategoryTheory Simplicial
 open _root_.SimplexCategory
 
 namespace TauCeti.SimplexCategory
+
+local instance {P : MorphismProperty SimplexCategory} [P.HasOfPrecompProperty ⊤] :
+    P.HasOfPrecompProperty (MorphismProperty.epimorphisms SimplexCategory) := .of_le _ _ le_top
+
+local instance {P : MorphismProperty SimplexCategory} [P.HasOfPrecompProperty ⊤] :
+    P.HasOfPrecompProperty (MorphismProperty.monomorphisms SimplexCategory) := .of_le _ _ le_top
 
 section Helpers
 
@@ -119,7 +119,7 @@ private lemma botProbe_apply {X : SimplexCategory} (a : Fin (X.len + 1)) (i : Fi
 
 /-- Monomorphisms in `Δ_⊥` are precisely the morphisms whose underlying simplex map is monic. -/
 @[simp]
-theorem mono_iff_hom {X Y : BotPreserving} (f : X ⟶ Y) : Mono f ↔ Mono f.hom := by
+theorem mono_iff_mono_hom {X Y : BotPreserving} (f : X ⟶ Y) : Mono f ↔ Mono f.hom := by
   refine ⟨fun hf ↦ ?_, fun hf ↦ (wideSubcategoryInclusion preservesBot).mono_of_mono_map hf⟩
   rw [SimplexCategory.mono_iff_injective]
   intro a b hab
@@ -134,14 +134,14 @@ theorem mono_iff_hom {X Y : BotPreserving} (f : X ⟶ Y) : Mono f ↔ Mono f.hom
 /-- Monomorphisms in `Δ_⊥` are precisely the injective bottom-preserving maps. -/
 theorem mono_iff_injective {X Y : BotPreserving} (f : X ⟶ Y) :
     Mono f ↔ Function.Injective f.hom.toOrderHom := by
-  rw [mono_iff_hom, SimplexCategory.mono_iff_injective]
+  rw [mono_iff_mono_hom, SimplexCategory.mono_iff_injective]
 
 instance {n : ℕ} (i : Fin (n + 1)) : Mono (δ i) :=
-  (mono_iff_hom _).mpr (by rw [δ_hom]; infer_instance)
+  (mono_iff_mono_hom _).mpr (by rw [δ_hom]; infer_instance)
 
 /-- Epimorphisms in `Δ_⊥` are precisely the morphisms whose underlying simplex map is epi. -/
 @[simp]
-theorem epi_iff_hom {X Y : BotPreserving} (f : X ⟶ Y) : Epi f ↔ Epi f.hom := by
+theorem epi_iff_epi_hom {X Y : BotPreserving} (f : X ⟶ Y) : Epi f ↔ Epi f.hom := by
   refine ⟨fun hf ↦ epi_hom_of_epi f hf fun y hy ↦ ?_,
     fun hf ↦ (wideSubcategoryInclusion preservesBot).epi_of_epi_map hf⟩
   have hy0 : 0 < y := Fin.pos_of_ne_zero fun h ↦ hy 0 (by simp [h])
@@ -150,54 +150,34 @@ theorem epi_iff_hom {X Y : BotPreserving} (f : X ⟶ Y) : Epi f ↔ Epi f.hom :=
 /-- Epimorphisms in `Δ_⊥` are precisely the surjective bottom-preserving maps. -/
 theorem epi_iff_surjective {X Y : BotPreserving} (f : X ⟶ Y) :
     Epi f ↔ Function.Surjective f.hom.toOrderHom := by
-  rw [epi_iff_hom, SimplexCategory.epi_iff_surjective]
+  rw [epi_iff_epi_hom, SimplexCategory.epi_iff_surjective]
 
 instance {n : ℕ} (i : Fin (n + 1)) : Epi (σ i) :=
-  (epi_iff_hom _).mpr (by rw [σ_hom]; infer_instance)
+  (epi_iff_epi_hom _).mpr (by rw [σ_hom]; infer_instance)
 
 /-- `Δ_⊥` is skeletal. -/
 theorem skeletal : Skeletal BotPreserving :=
-  MorphismProperty.skeletal_wideSubcategory_of_simplexCategory
+  skeletal_wideSubcategory_of_simplexCategory
 
 /-- Every automorphism in `Δ_⊥` is the identity. -/
 theorem eq_id_of_isIso {X : BotPreserving} (f : X ⟶ X) [IsIso f] : f = 𝟙 X :=
-  MorphismProperty.eq_id_of_isIso_wideSubcategory f
+  eq_id_of_isIso_wideSubcategory f
 
 /-- Every monic endomorphism in `Δ_⊥` is the identity. -/
-theorem eq_id_of_mono {X : BotPreserving} (f : X ⟶ X) [Mono f] : f = 𝟙 X := by
-  have : Mono f.hom := (mono_iff_hom f).mp ‹_›
-  exact WideSubcategory.hom_ext _ (SimplexCategory.eq_id_of_mono f.hom)
+theorem eq_id_of_mono {X : BotPreserving} (f : X ⟶ X) [Mono f] : f = 𝟙 X :=
+  eq_id_of_mono_wideSubcategory (fun m hm ↦ (mono_iff_mono_hom m).mp hm) f
 
 /-- Every epic endomorphism in `Δ_⊥` is the identity. -/
-theorem eq_id_of_epi {X : BotPreserving} (f : X ⟶ X) [Epi f] : f = 𝟙 X := by
-  have : Epi f.hom := (epi_iff_hom f).mp ‹_›
-  exact WideSubcategory.hom_ext _ (SimplexCategory.eq_id_of_epi f.hom)
+theorem eq_id_of_epi {X : BotPreserving} (f : X ⟶ X) [Epi f] : f = 𝟙 X :=
+  eq_id_of_epi_wideSubcategory (fun m hm ↦ (epi_iff_epi_hom m).mp hm) f
 
 instance : StrongEpiCategory BotPreserving where
-  strongEpi_of_epi f _ := MorphismProperty.strongEpi_of_epi_hom
-    (fun m _ ↦ (mono_iff_hom m).mp ‹_›) f ((epi_iff_hom f).mp ‹_›)
+  strongEpi_of_epi f _ := strongEpi_of_epi_hom
+    (fun m _ ↦ (mono_iff_mono_hom m).mp ‹_›) f ((epi_iff_epi_hom f).mp ‹_›)
 
 instance : Limits.HasStrongEpiMonoFactorisations BotPreserving :=
-  MorphismProperty.hasStrongEpiMonoFactorisations_wideSubcategory
-    (fun m _ ↦ (mono_iff_hom m).mp ‹_›)
-
-/-- Any epi-mono factorization of a morphism in `Δ_⊥` has intermediate object `Limits.image`. -/
-theorem image_eq {X Y Z : BotPreserving} {f : X ⟶ Z} {e : X ⟶ Y} [Epi e]
-    {m : Y ⟶ Z} [Mono m] (fac : e ≫ m = f) : Limits.image f = Y := by
-  have := strongEpi_of_epi e
-  exact skeletal ⟨(Limits.image.isoStrongEpiMono e m fac).symm⟩
-
-/-- In `Δ_⊥`, the monic factor of an epi-mono factorization equals `Limits.image.ι`. -/
-theorem image_ι_eq {X Z : BotPreserving} {f : X ⟶ Z} {e : X ⟶ Limits.image f} [Epi e]
-    {m : Limits.image f ⟶ Z} [Mono m] (fac : e ≫ m = f) : Limits.image.ι f = m := by
-  have := strongEpi_of_epi e
-  rw [← Limits.image.isoStrongEpiMono_hom_comp_ι e m fac,
-    eq_id_of_isIso (Limits.image.isoStrongEpiMono e m fac).hom, Category.id_comp]
-
-/-- In `Δ_⊥`, the epic factor of an epi-mono factorization equals `Limits.factorThruImage`. -/
-theorem factorThruImage_eq {X Z : BotPreserving} {f : X ⟶ Z} {e : X ⟶ Limits.image f} [Epi e]
-    {m : Limits.image f ⟶ Z} [Mono m] (fac : e ≫ m = f) : Limits.factorThruImage f = e := by
-  rw [← cancel_mono m, fac, ← image_ι_eq fac, Limits.image.fac]
+  hasStrongEpiMonoFactorisations_wideSubcategory
+    (fun m _ ↦ (mono_iff_mono_hom m).mp ‹_›)
 
 /-- In `Δ_⊥`, a property of morphisms holding on identities and stable under precomposition
 with restricted degeneracies holds for all epimorphisms. -/
@@ -207,7 +187,7 @@ theorem epi_induction {motive : MorphismProperty BotPreserving}
       motive g → motive (σ i ≫ g))
     {X Y : BotPreserving} (f : X ⟶ Y) [hf : Epi f] : motive f := by
   refine MorphismProperty.wideSubcategory_epi_induction motive preservesBot_σ id
-    (fun {n Y} g i hg ↦ ?_) f ((epi_iff_hom f).mp hf)
+    (fun {n Y} g i hg ↦ ?_) f ((epi_iff_epi_hom f).mp hf)
   have hσ : (⟨SimplexCategory.σ i, preservesBot_σ i⟩ : mk (n + 1) ⟶ mk n) = σ i :=
     WideSubcategory.hom_ext _ (σ_hom i).symm
   rw [hσ]
@@ -220,7 +200,8 @@ theorem mono_induction {motive : MorphismProperty BotPreserving}
     (comp_δ : ∀ {X : BotPreserving} {n : ℕ} (g : X ⟶ mk n) (i : Fin (n + 1)),
       motive g → motive (g ≫ δ i))
     {X Y : BotPreserving} (f : X ⟶ Y) [hf : Mono f] : motive f := by
-  refine MorphismProperty.wideSubcategory_mono_induction motive id ?_ f ((mono_iff_hom f).mp hf)
+  refine MorphismProperty.wideSubcategory_mono_induction motive id ?_ f
+    ((mono_iff_mono_hom f).mp hf)
   intro X n g i hi hg
   obtain ⟨j, rfl⟩ := Fin.eq_succ_of_ne_zero ((preservesBot_δ_iff i).mp hi)
   have hδ : (⟨SimplexCategory.δ j.succ, hi⟩ : mk n ⟶ mk (n + 1)) = δ j :=
@@ -242,7 +223,7 @@ private lemma topProbe_apply {X : SimplexCategory} (a : Fin (X.len + 1)) (i : Fi
 
 /-- Monomorphisms in `Δ_⊤` are precisely the morphisms whose underlying simplex map is monic. -/
 @[simp]
-theorem mono_iff_hom {X Y : TopPreserving} (f : X ⟶ Y) : Mono f ↔ Mono f.hom := by
+theorem mono_iff_mono_hom {X Y : TopPreserving} (f : X ⟶ Y) : Mono f ↔ Mono f.hom := by
   refine ⟨fun hf ↦ ?_, fun hf ↦ (wideSubcategoryInclusion preservesTop).mono_of_mono_map hf⟩
   rw [SimplexCategory.mono_iff_injective]
   intro a b hab
@@ -257,14 +238,14 @@ theorem mono_iff_hom {X Y : TopPreserving} (f : X ⟶ Y) : Mono f ↔ Mono f.hom
 /-- Monomorphisms in `Δ_⊤` are precisely the injective top-preserving maps. -/
 theorem mono_iff_injective {X Y : TopPreserving} (f : X ⟶ Y) :
     Mono f ↔ Function.Injective f.hom.toOrderHom := by
-  rw [mono_iff_hom, SimplexCategory.mono_iff_injective]
+  rw [mono_iff_mono_hom, SimplexCategory.mono_iff_injective]
 
 instance {n : ℕ} (i : Fin (n + 1)) : Mono (δ i) :=
-  (mono_iff_hom _).mpr (by rw [δ_hom]; infer_instance)
+  (mono_iff_mono_hom _).mpr (by rw [δ_hom]; infer_instance)
 
 /-- Epimorphisms in `Δ_⊤` are precisely the morphisms whose underlying simplex map is epi. -/
 @[simp]
-theorem epi_iff_hom {X Y : TopPreserving} (f : X ⟶ Y) : Epi f ↔ Epi f.hom := by
+theorem epi_iff_epi_hom {X Y : TopPreserving} (f : X ⟶ Y) : Epi f ↔ Epi f.hom := by
   refine ⟨fun hf ↦ epi_hom_of_epi f hf fun y hy ↦ ?_,
     fun hf ↦ (wideSubcategoryInclusion preservesTop).epi_of_epi_map hf⟩
   have hyl : y < Fin.last Y.obj.len :=
@@ -274,54 +255,34 @@ theorem epi_iff_hom {X Y : TopPreserving} (f : X ⟶ Y) : Epi f ↔ Epi f.hom :=
 /-- Epimorphisms in `Δ_⊤` are precisely the surjective top-preserving maps. -/
 theorem epi_iff_surjective {X Y : TopPreserving} (f : X ⟶ Y) :
     Epi f ↔ Function.Surjective f.hom.toOrderHom := by
-  rw [epi_iff_hom, SimplexCategory.epi_iff_surjective]
+  rw [epi_iff_epi_hom, SimplexCategory.epi_iff_surjective]
 
 instance {n : ℕ} (i : Fin (n + 1)) : Epi (σ i) :=
-  (epi_iff_hom _).mpr (by rw [σ_hom]; infer_instance)
+  (epi_iff_epi_hom _).mpr (by rw [σ_hom]; infer_instance)
 
 /-- `Δ_⊤` is skeletal. -/
 theorem skeletal : Skeletal TopPreserving :=
-  MorphismProperty.skeletal_wideSubcategory_of_simplexCategory
+  skeletal_wideSubcategory_of_simplexCategory
 
 /-- Every automorphism in `Δ_⊤` is the identity. -/
 theorem eq_id_of_isIso {X : TopPreserving} (f : X ⟶ X) [IsIso f] : f = 𝟙 X :=
-  MorphismProperty.eq_id_of_isIso_wideSubcategory f
+  eq_id_of_isIso_wideSubcategory f
 
 /-- Every monic endomorphism in `Δ_⊤` is the identity. -/
-theorem eq_id_of_mono {X : TopPreserving} (f : X ⟶ X) [Mono f] : f = 𝟙 X := by
-  have : Mono f.hom := (mono_iff_hom f).mp ‹_›
-  exact WideSubcategory.hom_ext _ (SimplexCategory.eq_id_of_mono f.hom)
+theorem eq_id_of_mono {X : TopPreserving} (f : X ⟶ X) [Mono f] : f = 𝟙 X :=
+  eq_id_of_mono_wideSubcategory (fun m hm ↦ (mono_iff_mono_hom m).mp hm) f
 
 /-- Every epic endomorphism in `Δ_⊤` is the identity. -/
-theorem eq_id_of_epi {X : TopPreserving} (f : X ⟶ X) [Epi f] : f = 𝟙 X := by
-  have : Epi f.hom := (epi_iff_hom f).mp ‹_›
-  exact WideSubcategory.hom_ext _ (SimplexCategory.eq_id_of_epi f.hom)
+theorem eq_id_of_epi {X : TopPreserving} (f : X ⟶ X) [Epi f] : f = 𝟙 X :=
+  eq_id_of_epi_wideSubcategory (fun m hm ↦ (epi_iff_epi_hom m).mp hm) f
 
 instance : StrongEpiCategory TopPreserving where
-  strongEpi_of_epi f _ := MorphismProperty.strongEpi_of_epi_hom
-    (fun m _ ↦ (mono_iff_hom m).mp ‹_›) f ((epi_iff_hom f).mp ‹_›)
+  strongEpi_of_epi f _ := strongEpi_of_epi_hom
+    (fun m _ ↦ (mono_iff_mono_hom m).mp ‹_›) f ((epi_iff_epi_hom f).mp ‹_›)
 
 instance : Limits.HasStrongEpiMonoFactorisations TopPreserving :=
-  MorphismProperty.hasStrongEpiMonoFactorisations_wideSubcategory
-    (fun m _ ↦ (mono_iff_hom m).mp ‹_›)
-
-/-- Any epi-mono factorization of a morphism in `Δ_⊤` has intermediate object `Limits.image`. -/
-theorem image_eq {X Y Z : TopPreserving} {f : X ⟶ Z} {e : X ⟶ Y} [Epi e]
-    {m : Y ⟶ Z} [Mono m] (fac : e ≫ m = f) : Limits.image f = Y := by
-  have := strongEpi_of_epi e
-  exact skeletal ⟨(Limits.image.isoStrongEpiMono e m fac).symm⟩
-
-/-- In `Δ_⊤`, the monic factor of an epi-mono factorization equals `Limits.image.ι`. -/
-theorem image_ι_eq {X Z : TopPreserving} {f : X ⟶ Z} {e : X ⟶ Limits.image f} [Epi e]
-    {m : Limits.image f ⟶ Z} [Mono m] (fac : e ≫ m = f) : Limits.image.ι f = m := by
-  have := strongEpi_of_epi e
-  rw [← Limits.image.isoStrongEpiMono_hom_comp_ι e m fac,
-    eq_id_of_isIso (Limits.image.isoStrongEpiMono e m fac).hom, Category.id_comp]
-
-/-- In `Δ_⊤`, the epic factor of an epi-mono factorization equals `Limits.factorThruImage`. -/
-theorem factorThruImage_eq {X Z : TopPreserving} {f : X ⟶ Z} {e : X ⟶ Limits.image f} [Epi e]
-    {m : Limits.image f ⟶ Z} [Mono m] (fac : e ≫ m = f) : Limits.factorThruImage f = e := by
-  rw [← cancel_mono m, fac, ← image_ι_eq fac, Limits.image.fac]
+  hasStrongEpiMonoFactorisations_wideSubcategory
+    (fun m _ ↦ (mono_iff_mono_hom m).mp ‹_›)
 
 /-- In `Δ_⊤`, a property of morphisms holding on identities and stable under precomposition
 with restricted degeneracies holds for all epimorphisms. -/
@@ -331,7 +292,7 @@ theorem epi_induction {motive : MorphismProperty TopPreserving}
       motive g → motive (σ i ≫ g))
     {X Y : TopPreserving} (f : X ⟶ Y) [hf : Epi f] : motive f := by
   refine MorphismProperty.wideSubcategory_epi_induction motive preservesTop_σ id
-    (fun {n Y} g i hg ↦ ?_) f ((epi_iff_hom f).mp hf)
+    (fun {n Y} g i hg ↦ ?_) f ((epi_iff_epi_hom f).mp hf)
   have hσ : (⟨SimplexCategory.σ i, preservesTop_σ i⟩ : mk (n + 1) ⟶ mk n) = σ i :=
     WideSubcategory.hom_ext _ (σ_hom i).symm
   rw [hσ]
@@ -344,7 +305,8 @@ theorem mono_induction {motive : MorphismProperty TopPreserving}
     (comp_δ : ∀ {X : TopPreserving} {n : ℕ} (g : X ⟶ mk n) (i : Fin (n + 1)),
       motive g → motive (g ≫ δ i))
     {X Y : TopPreserving} (f : X ⟶ Y) [hf : Mono f] : motive f := by
-  refine MorphismProperty.wideSubcategory_mono_induction motive id ?_ f ((mono_iff_hom f).mp hf)
+  refine MorphismProperty.wideSubcategory_mono_induction motive id ?_ f
+    ((mono_iff_mono_hom f).mp hf)
   intro X n g i hi hg
   obtain ⟨j, rfl⟩ := Fin.eq_castSucc_of_ne_last ((preservesTop_δ_iff i).mp hi)
   have hδ : (⟨SimplexCategory.δ j.castSucc, hi⟩ : mk n ⟶ mk (n + 1)) = δ j :=
@@ -366,7 +328,7 @@ private lemma endpointProbe_apply {X : SimplexCategory} (a : Fin (X.len + 1)) (i
 
 /-- Monomorphisms in `Δ_∂` are precisely the morphisms whose underlying simplex map is monic. -/
 @[simp]
-theorem mono_iff_hom {X Y : EndpointPreserving} (f : X ⟶ Y) : Mono f ↔ Mono f.hom := by
+theorem mono_iff_mono_hom {X Y : EndpointPreserving} (f : X ⟶ Y) : Mono f ↔ Mono f.hom := by
   refine ⟨fun hf ↦ ?_,
     fun hf ↦ (wideSubcategoryInclusion preservesEndpoints).mono_of_mono_map hf⟩
   rw [SimplexCategory.mono_iff_injective]
@@ -383,11 +345,11 @@ theorem mono_iff_hom {X Y : EndpointPreserving} (f : X ⟶ Y) : Mono f ↔ Mono 
 /-- Monomorphisms in `Δ_∂` are precisely the injective endpoint-preserving maps. -/
 theorem mono_iff_injective {X Y : EndpointPreserving} (f : X ⟶ Y) :
     Mono f ↔ Function.Injective f.hom.toOrderHom := by
-  rw [mono_iff_hom, SimplexCategory.mono_iff_injective]
+  rw [mono_iff_mono_hom, SimplexCategory.mono_iff_injective]
 
 /-- Epimorphisms in `Δ_∂` are precisely the morphisms whose underlying simplex map is epi. -/
 @[simp]
-theorem epi_iff_hom {X Y : EndpointPreserving} (f : X ⟶ Y) : Epi f ↔ Epi f.hom := by
+theorem epi_iff_epi_hom {X Y : EndpointPreserving} (f : X ⟶ Y) : Epi f ↔ Epi f.hom := by
   refine ⟨fun hf ↦ epi_hom_of_epi f hf fun y hy ↦ ?_,
     fun hf ↦ (wideSubcategoryInclusion preservesEndpoints).epi_of_epi_map hf⟩
   have hy0 : 0 < y := Fin.pos_of_ne_zero fun h ↦ hy 0 (by simp [h])
@@ -399,13 +361,13 @@ theorem epi_iff_hom {X Y : EndpointPreserving} (f : X ⟶ Y) : Epi f ↔ Epi f.h
 /-- Epimorphisms in `Δ_∂` are precisely the surjective endpoint-preserving maps. -/
 theorem epi_iff_surjective {X Y : EndpointPreserving} (f : X ⟶ Y) :
     Epi f ↔ Function.Surjective f.hom.toOrderHom := by
-  rw [epi_iff_hom, SimplexCategory.epi_iff_surjective]
+  rw [epi_iff_epi_hom, SimplexCategory.epi_iff_surjective]
 
 instance {n : ℕ} (i : Fin (n + 1)) : Mono (δ i) :=
-  (mono_iff_hom _).mpr (by rw [δ_hom]; infer_instance)
+  (mono_iff_mono_hom _).mpr (by rw [δ_hom]; infer_instance)
 
 instance {n : ℕ} (i : Fin (n + 1)) : Epi (σ i) :=
-  (epi_iff_hom _).mpr (by rw [σ_hom]; infer_instance)
+  (epi_iff_epi_hom _).mpr (by rw [σ_hom]; infer_instance)
 
 instance : Epi (toZero (mk 1)) := by
   rw [Subsingleton.elim (toZero (mk 1)) (σ 0)]
@@ -413,47 +375,27 @@ instance : Epi (toZero (mk 1)) := by
 
 /-- `Δ_∂` is skeletal. -/
 theorem skeletal : Skeletal EndpointPreserving :=
-  MorphismProperty.skeletal_wideSubcategory_of_simplexCategory
+  skeletal_wideSubcategory_of_simplexCategory
 
 /-- Every automorphism in `Δ_∂` is the identity. -/
 theorem eq_id_of_isIso {X : EndpointPreserving} (f : X ⟶ X) [IsIso f] : f = 𝟙 X :=
-  MorphismProperty.eq_id_of_isIso_wideSubcategory f
+  eq_id_of_isIso_wideSubcategory f
 
 /-- Every monic endomorphism in `Δ_∂` is the identity. -/
-theorem eq_id_of_mono {X : EndpointPreserving} (f : X ⟶ X) [Mono f] : f = 𝟙 X := by
-  have : Mono f.hom := (mono_iff_hom f).mp ‹_›
-  exact WideSubcategory.hom_ext _ (SimplexCategory.eq_id_of_mono f.hom)
+theorem eq_id_of_mono {X : EndpointPreserving} (f : X ⟶ X) [Mono f] : f = 𝟙 X :=
+  eq_id_of_mono_wideSubcategory (fun m hm ↦ (mono_iff_mono_hom m).mp hm) f
 
 /-- Every epic endomorphism in `Δ_∂` is the identity. -/
-theorem eq_id_of_epi {X : EndpointPreserving} (f : X ⟶ X) [Epi f] : f = 𝟙 X := by
-  have : Epi f.hom := (epi_iff_hom f).mp ‹_›
-  exact WideSubcategory.hom_ext _ (SimplexCategory.eq_id_of_epi f.hom)
+theorem eq_id_of_epi {X : EndpointPreserving} (f : X ⟶ X) [Epi f] : f = 𝟙 X :=
+  eq_id_of_epi_wideSubcategory (fun m hm ↦ (epi_iff_epi_hom m).mp hm) f
 
 instance : StrongEpiCategory EndpointPreserving where
-  strongEpi_of_epi f _ := MorphismProperty.strongEpi_of_epi_hom
-    (fun m _ ↦ (mono_iff_hom m).mp ‹_›) f ((epi_iff_hom f).mp ‹_›)
+  strongEpi_of_epi f _ := strongEpi_of_epi_hom
+    (fun m _ ↦ (mono_iff_mono_hom m).mp ‹_›) f ((epi_iff_epi_hom f).mp ‹_›)
 
 instance : Limits.HasStrongEpiMonoFactorisations EndpointPreserving :=
-  MorphismProperty.hasStrongEpiMonoFactorisations_wideSubcategory
-    (fun m _ ↦ (mono_iff_hom m).mp ‹_›)
-
-/-- Any epi-mono factorization of a morphism in `Δ_∂` has intermediate object `Limits.image`. -/
-theorem image_eq {X Y Z : EndpointPreserving} {f : X ⟶ Z} {e : X ⟶ Y} [Epi e]
-    {m : Y ⟶ Z} [Mono m] (fac : e ≫ m = f) : Limits.image f = Y := by
-  have := strongEpi_of_epi e
-  exact skeletal ⟨(Limits.image.isoStrongEpiMono e m fac).symm⟩
-
-/-- In `Δ_∂`, the monic factor of an epi-mono factorization equals `Limits.image.ι`. -/
-theorem image_ι_eq {X Z : EndpointPreserving} {f : X ⟶ Z} {e : X ⟶ Limits.image f} [Epi e]
-    {m : Limits.image f ⟶ Z} [Mono m] (fac : e ≫ m = f) : Limits.image.ι f = m := by
-  have := strongEpi_of_epi e
-  rw [← Limits.image.isoStrongEpiMono_hom_comp_ι e m fac,
-    eq_id_of_isIso (Limits.image.isoStrongEpiMono e m fac).hom, Category.id_comp]
-
-/-- In `Δ_∂`, the epic factor of an epi-mono factorization equals `Limits.factorThruImage`. -/
-theorem factorThruImage_eq {X Z : EndpointPreserving} {f : X ⟶ Z} {e : X ⟶ Limits.image f} [Epi e]
-    {m : Limits.image f ⟶ Z} [Mono m] (fac : e ≫ m = f) : Limits.factorThruImage f = e := by
-  rw [← cancel_mono m, fac, ← image_ι_eq fac, Limits.image.fac]
+  hasStrongEpiMonoFactorisations_wideSubcategory
+    (fun m _ ↦ (mono_iff_mono_hom m).mp ‹_›)
 
 /-- In `Δ_∂`, a property of morphisms holding on identities and stable under precomposition
 with degeneracies holds for all epimorphisms. -/
@@ -463,7 +405,7 @@ theorem epi_induction {motive : MorphismProperty EndpointPreserving}
       motive g → motive (σ i ≫ g))
     {X Y : EndpointPreserving} (f : X ⟶ Y) [hf : Epi f] : motive f := by
   refine MorphismProperty.wideSubcategory_epi_induction motive preservesEndpoints_σ id
-    (fun {n Y} g i hg ↦ ?_) f ((epi_iff_hom f).mp hf)
+    (fun {n Y} g i hg ↦ ?_) f ((epi_iff_epi_hom f).mp hf)
   have hσ : (⟨SimplexCategory.σ i, preservesEndpoints_σ i⟩ : mk (n + 1) ⟶ mk n) = σ i :=
     WideSubcategory.hom_ext _ (σ_hom i).symm
   rw [hσ]
@@ -476,7 +418,8 @@ theorem mono_induction {motive : MorphismProperty EndpointPreserving}
     (comp_δ : ∀ {X : EndpointPreserving} {n : ℕ} (g : X ⟶ mk (n + 1)) (i : Fin (n + 1)),
       motive g → motive (g ≫ δ i))
     {X Y : EndpointPreserving} (f : X ⟶ Y) [hf : Mono f] : motive f := by
-  refine MorphismProperty.wideSubcategory_mono_induction motive id ?_ f ((mono_iff_hom f).mp hf)
+  refine MorphismProperty.wideSubcategory_mono_induction motive id ?_ f
+    ((mono_iff_mono_hom f).mp hf)
   intro X n g i hi hg
   obtain ⟨h₀, h₁⟩ := (preservesEndpoints_δ_iff i).mp hi
   obtain ⟨j, rfl⟩ := Fin.eq_castSucc_of_ne_last h₁

@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Skeletal
 public import Mathlib.Data.Set.Finite.Range
 
 /-!
-# Comparing objects in the skeleton of a full subcategory
+# Skeletal categories and skeletons of full subcategories
 
 Mathlib's `CategoryTheory.toSkeleton_eq_toSkeleton_iff` says that two objects have the same class
 in `CategoryTheory.Skeleton C` exactly when they are isomorphic *in `C`*. When `C` is a full
@@ -24,6 +24,8 @@ subcategory that is invariant under isomorphism in the ambient category descends
 
 This is how types of isomorphism classes are built from the skeleton of a full subcategory, for
 example the isomorphism classes of simple representations or of line bundles.
+
+A category retract of a skeletal category is skeletal (`Functor.skeletal_of_comp_eq_id`).
 
 ## Main results
 
@@ -93,3 +95,15 @@ theorem skeletonLift_toSkeleton {α : Sort w} {f : P.FullSubcategory → α}
 end ObjectProperty
 
 end CategoryTheory
+
+namespace CategoryTheory.Functor
+
+/-- A category retract of a skeletal category is skeletal. -/
+theorem skeletal_of_comp_eq_id {C D : Type*} [Category* C] [Category* D]
+    (F : C ⥤ D) (G : D ⥤ C) (hcomp : G ⋙ F = 𝟭 D) (hC : Skeletal C) : Skeletal D := by
+  intro X Y ⟨i⟩
+  have hobj : G.obj X = G.obj Y := hC ⟨G.mapIso i⟩
+  exact (Functor.congr_obj hcomp X).symm.trans
+    ((congrArg F.obj hobj).trans (Functor.congr_obj hcomp Y))
+
+end CategoryTheory.Functor

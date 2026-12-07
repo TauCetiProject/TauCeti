@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Category.Preorder
+public import Mathlib.CategoryTheory.Functor.EpiMono
 public import Mathlib.CategoryTheory.EqToHom
 public import Mathlib.CategoryTheory.Preadditive.Basic
 public import Mathlib.CategoryTheory.Whiskering
@@ -181,6 +182,26 @@ theorem unop_heq {C : Type*} [Quiver C] {X₁ X₂ Y₁ Y₂ : Cᵒᵖ}
 end TauCeti
 
 namespace CategoryTheory.Functor
+
+/-- A faithful functor reflects monomorphisms through heterogeneous equality of its image. -/
+theorem mono_of_map_heq {C D : Type*} [Category* C] [Category* D]
+    (F : C ⥤ D) [F.Faithful] {X Y : C} (f : X ⟶ Y)
+    {U V : D} {g : U ⟶ V} [Mono g] (hU : F.obj X = U) (hV : F.obj Y = V)
+    (h : F.map f ≍ g) : Mono f := by
+  have : Mono (F.map f) := by
+    rw [(conj_eqToHom_iff_heq _ _ hU hV).mpr h]
+    infer_instance
+  exact F.mono_of_mono_map this
+
+/-- A faithful functor reflects epimorphisms through heterogeneous equality of its image. -/
+theorem epi_of_map_heq {C D : Type*} [Category* C] [Category* D]
+    (F : C ⥤ D) [F.Faithful] {X Y : C} (f : X ⟶ Y)
+    {U V : D} {g : U ⟶ V} [Epi g] (hU : F.obj X = U) (hV : F.obj Y = V)
+    (h : F.map f ≍ g) : Epi f := by
+  have : Epi (F.map f) := by
+    rw [(conj_eqToHom_iff_heq _ _ hU hV).mpr h]
+    infer_instance
+  exact F.epi_of_epi_map this
 
 /-- A functor sends morphisms which agree up to equalities of their endpoints to morphisms which
 agree in the same way. -/

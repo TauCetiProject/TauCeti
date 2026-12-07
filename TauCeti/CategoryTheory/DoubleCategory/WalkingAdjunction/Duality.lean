@@ -95,6 +95,33 @@ theorem swapPath_loopPow {a : WalkingAdjunction} (p : a ⟶ a) (n : ℕ) :
     swapPath (p.loopPow n) = (swapPath p).loopPow n :=
   swapQuiver.mapPath_loopPow p n
 
+/-- Exchanging the generators sends this alternating path to its opposite-endpoint form. -/
+theorem swapPath_loopPow_g_f (n : ℕ) :
+    swapPath ((g ≫ f).loopPow n) = (f ≫ g).loopPow n := by
+  rw [swapPath_loopPow, swapPath_comp, swapPath_g, swapPath_f]
+  -- The exchanged endpoint constructors compute to plus and minus.
+  rfl
+
+/-- Exchanging the generators sends this alternating path to its opposite-endpoint form. -/
+theorem swapPath_loopPow_f_g (n : ℕ) :
+    swapPath ((f ≫ g).loopPow n) = (g ≫ f).loopPow n := by
+  rw [swapPath_loopPow, swapPath_comp, swapPath_f, swapPath_g]
+  -- The exchanged endpoint constructors compute to plus and minus.
+  rfl
+
+/-- Exchanging the generators sends this alternating path to its opposite-endpoint form. -/
+theorem swapPath_loopPow_f_g_comp_f (n : ℕ) :
+    swapPath ((f ≫ g).loopPow n ≫ f) = g ≫ (f ≫ g).loopPow n := by
+  rw [swapPath_comp, swapPath_loopPow_f_g, swapPath_f]
+  exact loopPow_g_f_comp_g n
+
+/-- Exchanging the generators sends this alternating path to its opposite-endpoint form. -/
+theorem swapPath_loopPow_g_f_comp_g (n : ℕ) :
+    swapPath ((g ≫ f).loopPow n ≫ g) = (f ≫ g).loopPow n ≫ f := by
+  rw [swapPath_comp, swapPath_loopPow, swapPath_comp, swapPath_g, swapPath_f]
+  -- The exchanged endpoint constructors compute to plus and minus.
+  rfl
+
 /-- Swapping a path twice recovers the original path, with its endpoint equalities. -/
 private theorem swapPath_swapPath {a b : WalkingAdjunction} (p : a ⟶ b) :
     HEq (swapPath (swapPath p)) p := by

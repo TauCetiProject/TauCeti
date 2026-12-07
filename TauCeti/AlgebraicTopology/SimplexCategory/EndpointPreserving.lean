@@ -215,6 +215,16 @@ lemma σ_hom {n : ℕ} (i : Fin (n + 1)) : (σ i).hom = SimplexCategory.σ i := 
 lemma δ_comp_σ {n : ℕ} (i : Fin (n + 1)) : δ i ≫ σ i = 𝟙 (mk n) :=
   WideSubcategory.hom_ext _ SimplexCategory.δ_comp_σ_succ
 
+/-- Reindexing equal dimensions and equal vertex indices preserves the restricted δ map. -/
+theorem δ_heq {m n : ℕ} (h : m = n) {i : Fin (m + 1)} {j : Fin (n + 1)}
+    (hij : i.val = j.val) : δ i ≍ δ j := by
+  subst h; congr 1; exact Fin.ext hij
+
+/-- Reindexing equal dimensions and equal vertex indices preserves the restricted σ map. -/
+theorem σ_heq {m n : ℕ} (h : m = n) {i : Fin (m + 1)} {j : Fin (n + 1)}
+    (hij : i.val = j.val) : σ i ≍ σ j := by
+  subst h; congr 1; exact Fin.ext hij
+
 end BotPreserving
 
 namespace TopPreserving
@@ -254,6 +264,16 @@ lemma σ_hom {n : ℕ} (i : Fin (n + 1)) : (σ i).hom = SimplexCategory.σ i := 
 @[reassoc (attr := simp)]
 lemma δ_comp_σ {n : ℕ} (i : Fin (n + 1)) : δ i ≫ σ i = 𝟙 (mk n) :=
   WideSubcategory.hom_ext _ SimplexCategory.δ_comp_σ_self
+
+/-- Reindexing equal dimensions and equal vertex indices preserves the restricted δ map. -/
+theorem δ_heq {m n : ℕ} (h : m = n) {i : Fin (m + 1)} {j : Fin (n + 1)}
+    (hij : i.val = j.val) : δ i ≍ δ j := by
+  subst h; congr 1; exact Fin.ext hij
+
+/-- Reindexing equal dimensions and equal vertex indices preserves the restricted σ map. -/
+theorem σ_heq {m n : ℕ} (h : m = n) {i : Fin (m + 1)} {j : Fin (n + 1)}
+    (hij : i.val = j.val) : σ i ≍ σ j := by
+  subst h; congr 1; exact Fin.ext hij
 
 end TopPreserving
 
@@ -312,6 +332,16 @@ instance (X : EndpointPreserving) : Unique (X ⟶ mk 0) where
 /-- `⦋0⦌` is a terminal object of `Δ_∂`. -/
 def isTerminalZero : Limits.IsTerminal (mk 0) :=
   Limits.IsTerminal.ofUnique _
+
+/-- Reindexing equal dimensions and equal vertex indices preserves the restricted δ map. -/
+theorem δ_heq {m n : ℕ} (h : m = n) {i : Fin (m + 1)} {j : Fin (n + 1)}
+    (hij : i.val = j.val) : δ i ≍ δ j := by
+  subst h; congr 1; exact Fin.ext hij
+
+/-- Reindexing equal dimensions and equal vertex indices preserves the restricted σ map. -/
+theorem σ_heq {m n : ℕ} (h : m = n) {i : Fin (m + 1)} {j : Fin (n + 1)}
+    (hij : i.val = j.val) : σ i ≍ σ j := by
+  subst h; congr 1; exact Fin.ext hij
 
 end EndpointPreserving
 
