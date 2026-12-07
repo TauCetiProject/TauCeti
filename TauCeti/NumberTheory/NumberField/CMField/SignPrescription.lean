@@ -180,11 +180,8 @@ private theorem sign_eq_of_unitEmbedding_mul_ideleNormMap_eq {ε : InfinitePlace
   -- The real place `v` of `L⁺` below `φ`, at which the real embedding is `φ` on `L⁺`.
   set v := equivInfinitePlace L (.mk φ) with hvdef
   have hv : v.IsReal := IsTotallyReal.isReal v
-  have hreal : ComplexEmbedding.IsReal (φ.comp (algebraMap K L)) :=
-    isReal_mk_iff.mp (by rwa [← comap_mk, ← equivInfinitePlace_apply])
-  have hφ : (embedding_of_isReal hv (a : K) : ℂ) = φ (algebraMap K L a) := by
-    rw [embedding_of_isReal_apply, hvdef, equivInfinitePlace_apply, comap_mk,
-      embedding_mk_eq_of_isReal hreal, RingHom.comp_apply]
+  have hφ : (embedding_of_isReal hv (a : K) : ℂ) = φ (algebraMap K L a) :=
+    embedding_of_isReal_comap_mk_apply _ hv _
   have hT : v ∈ (Finset.univ.filter (ε · = -1)).map (equivInfinitePlace L).toEmbedding ↔
       ε (.mk φ) = -1 := by
     simp only [hvdef, Finset.mem_map_equiv, Equiv.symm_apply_apply, Finset.mem_filter,
@@ -351,9 +348,9 @@ private theorem exists_valuation_eq_exp_neg_one {x : 𝓞 L} (hx : complexConj L
       (-1) ^ Module.finrank ℚ K * ((Algebra.norm ℤ β : ℤ) : ℚ) := by
     have h1 : Algebra.norm ℚ (-1 : K) = (-1) ^ Module.finrank ℚ K := by
       simpa using Algebra.norm_algebraMap (S := K) (-1 : ℚ)
-    rw [Algebra.coe_norm_int, Algebra.coe_norm_int, ← Algebra.norm_norm (S := K), hN, ← h1,
-      ← map_mul]
-    simp [hβ]
+    -- The tower of norms `L / L⁺ / ℚ`; the rest is cast and sign bookkeeping.
+    rw [Algebra.coe_norm_int, Algebra.coe_norm_int, ← Algebra.norm_norm (S := K), hN]
+    simp [← h1, ← map_mul, hβ]
   have hnat : (Algebra.norm ℤ β).natAbs = (Algebra.norm ℤ x).natAbs := by
     have hnorm' : Algebra.norm ℤ x = (-1) ^ Module.finrank ℚ K * Algebra.norm ℤ β := by
       exact_mod_cast hnorm

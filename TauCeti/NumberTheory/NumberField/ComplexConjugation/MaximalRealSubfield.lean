@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Norm.Defs
 import TauCeti.FieldTheory.Minpoly.Invariant
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.RingTheory.Norm.Quadratic
 
 /-!
@@ -141,16 +142,13 @@ theorem embedding_of_isReal_neg_of_complexConj_eq_neg {d : K} (hd : complexConj 
     (v : {v : InfinitePlace (maximalRealSubfield K) // v.IsReal}) :
     embedding_of_isReal v.property b < 0 := by
   obtain ⟨v, hv⟩ := v
-  -- The real embedding at `v` is `φ` on `K⁺`, for `φ` the embedding at a place `w` above `v`.
-  obtain ⟨w, hwv⟩ := InfinitePlace.comap_surjective (K := K) v
-  set φ := w.embedding
-  have hw : v = mk (φ.comp (algebraMap (maximalRealSubfield K) K)) :=
-    hwv.symm.trans (by rw [← comap_mk, mk_embedding])
+  -- `v` is the restriction of a place `mk φ` of `K`, so its real embedding is `φ` on `K⁺`.
+  obtain ⟨w, rfl⟩ := InfinitePlace.comap_surjective (K := K) v
+  obtain ⟨φ, rfl⟩ : ∃ φ, mk φ = w := ⟨w.embedding, mk_embedding w⟩
   have hφd : starRingEnd ℂ (φ d) = -φ d := by rw [← complexEmbedding_complexConj, hd, map_neg]
   have h : (embedding_of_isReal hv b : ℂ) = ((-Complex.normSq (φ d) : ℝ) : ℂ) := by
-    rw [embedding_of_isReal_apply, hw, embedding_mk_eq_of_isReal (isReal_mk_iff.mp (hw ▸ hv)),
-      RingHom.comp_apply, hb, map_mul, Complex.ofReal_neg, ← Complex.mul_conj, hφd, mul_neg,
-      neg_neg]
+    rw [embedding_of_isReal_comap_mk_apply _ hv, hb]
+    simp [← Complex.mul_conj, hφd]
   rw [Complex.ofReal_injective h]
   exact neg_neg_of_pos (Complex.normSq_pos.2 ((map_ne_zero φ).2 hd0))
 
