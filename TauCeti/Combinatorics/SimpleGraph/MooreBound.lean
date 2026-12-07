@@ -248,14 +248,14 @@ theorem Walk.IsCycle.two_mul_lt_length {x : V} {c : G.Walk x x} (hc : c.IsCycle)
     dist_eq_one_iff_adj.mpr (by simpa using c.adj_getVert_succ (i := 0) (by omega))
   obtain ⟨j, hj, hmax⟩ := exists_max_image (range (c.length + 1))
     (fun j ↦ G.dist x (c.getVert j)) ⟨0, by simp⟩
-  have hM : 1 ≤ G.dist x (c.getVert j) := h1 ▸ hmax 1 (by simp; omega)
+  have hM : 1 ≤ G.dist x (c.getVert j) := h1 ▸ hmax 1 (mem_range.mpr (by omega))
   rw [mem_range] at hj
   obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by have := hle j; omega⟩
   have hi : i + 1 < c.length := by have := hle' (i + 1); omega
   have hab := c.adj_getVert_succ (i := i) (by omega)
   have hbe := c.adj_getVert_succ (i := i + 1) hi
-  have ha := hmax i (by simp; omega)
-  have he := hmax (i + 1 + 1) (by simp; omega)
+  have ha := hmax i (mem_range.mpr (by omega))
+  have he := hmax (i + 1 + 1) (mem_range.mpr (by omega))
   have := hle i; have := hle' (i + 1 + 1); have := hle (i + 1); have := hle' (i + 1)
   rcases hab.diff_dist_adj (u := x) with h | h | h
   · exact hsib _ _ hab (by omega) h.symm
@@ -305,7 +305,7 @@ theorem card_dist_eq_mul_le_card_dist_eq_add_one {x : V} {d i : ℕ} (hi : 1 ≤
           #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} :=
         sum_card_adj_dist_eq_add_one_eq_sum x i
     _ ≤ ∑ _w ∈ ({w | G.dist x w = i + 1} : Finset V), 1 :=
-        sum_le_sum fun w hw ↦ hpar w (by simp at hw; omega)
+        sum_le_sum fun w hw ↦ hpar w (mem_filter.mp hw).2.le
     _ = #({w | G.dist x w = i + 1} : Finset V) := by simp
 
 /-- If all degrees are at least `d` and no cycle has length at most `2t`, then for `i < t` at
@@ -346,10 +346,7 @@ at distance `i + 1` from each vertex `x`. -/
 theorem card_dist_eq_add_one_of_card_eq_mooreBound (hdeg : ∀ v, G.degree v ≤ k)
     (hcard : Fintype.card V = mooreBound k G.diam) (x : V) {i : ℕ}
     (hi : i < G.diam) : #({v | G.dist x v = i + 1} : Finset V) = k * (k - 1) ^ i := by
-  have hconn : G.Connected := by
-    by_contra h
-    have := diam_eq_zero_of_not_connected h
-    omega
+  have hconn : G.Connected := Not.imp_symm diam_eq_zero_of_not_connected (by omega)
   have := hconn.nonempty
   have hD : G.ediam ≠ ⊤ := connected_iff_ediam_ne_top.mp hconn
   have hle (j : ℕ) (_ : j ∈ range G.diam) :
@@ -383,10 +380,7 @@ theorem card_adj_eq_of_card_eq_mooreBound (hdeg : ∀ v, G.degree v ≤ k)
   · refine ⟨fun h ↦ absurd h (by omega), (card_adj_eq_of_mul_card_le (m := k) (fun v _ ↦ ?_)
       ?_).2⟩
     · have := hsplit v; have := hdeg v; omega
-    · have hconn : G.Connected := by
-        by_contra h
-        have := diam_eq_zero_of_not_connected h
-        omega
+    · have hconn : G.Connected := Not.imp_symm diam_eq_zero_of_not_connected (by omega)
       rw [hconn.preconnected.card_dist_eq_zero_eq_one, hL]; simp
   · have hL' := card_dist_eq_add_one_of_card_eq_mooreBound hdeg hcard x (i := i) (by omega)
     have h := card_adj_eq_of_mul_card_le (G := G) (x := x) (i := i + 1) (m := k - 1)
@@ -405,10 +399,7 @@ graph connected, since Mathlib gives a disconnected graph the diameter `0`. -/
 theorem card_eq_mooreBound_iff (hdeg : ∀ v, G.degree v ≤ k) (hD : 1 ≤ G.diam) :
     Fintype.card V = mooreBound k G.diam ↔
       G.IsRegularOfDegree k ∧ ((2 * G.diam + 1 : ℕ) : ℕ∞) ≤ G.egirth := by
-  have hconn : G.Connected := by
-    by_contra h
-    have := diam_eq_zero_of_not_connected h
-    omega
+  have hconn : G.Connected := Not.imp_symm diam_eq_zero_of_not_connected (by omega)
   refine ⟨fun hcard ↦ ⟨fun x ↦ ?_, le_egirth.mpr fun x c hc ↦ ?_⟩, fun ⟨hreg, hg⟩ ↦ ?_⟩
   · rw [← card_dist_eq_one_eq_degree]
     simpa using card_dist_eq_add_one_of_card_eq_mooreBound hdeg hcard x (i := 0) (by omega)

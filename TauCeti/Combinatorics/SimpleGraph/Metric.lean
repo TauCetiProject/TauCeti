@@ -236,7 +236,7 @@ theorem card_adj_eq_of_mul_card_le {x : V} {i m : ℕ}
       ∀ w, G.dist x w = i + 1 → #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} = 1 := by
   have hpar (w : V) (hw : w ∈ ({w | G.dist x w = i + 1} : Finset V)) :
       1 ≤ #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} :=
-    one_le_card_adj_dist_add_one_eq (by simp at hw; omega)
+    one_le_card_adj_dist_add_one_eq (by rw [(mem_filter.mp hw).2]; omega)
   have hle' (v : V) (hv : v ∈ ({v | G.dist x v = i} : Finset V)) :
       #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} ≤ m := hle v (by simpa using hv)
   have h1 := sum_le_sum hpar
