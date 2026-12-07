@@ -83,6 +83,11 @@ quadratic forms with the subgroup preserving both summands.
   Consequently the kernel of `f` is finite when the target of `g` is Noetherian
   (`LinearMap.finite_ker_of_injective_prod`), and the cokernel of `f` is zero
   (`LinearMap.subsingleton_quotient_range_of_surjective_prod`).
+* `LinearMap.injective_prod_iff`, `LinearMap.surjective_prod_iff`, `LinearMap.bijective_prod_iff`:
+  over a ring these are criteria: `f.prod g` is injective, onto or bijective exactly when `f` is
+  onto (for the last two) and `g` is injective, onto or bijective on the kernel of `f`.
+* `LinearMap.bijective_prod_iff_of_kerCokerEquiv`: isomorphisms of the kernels and the cokernels of
+  `f` and `f'`, compatible with `g` and `g'`, preserve bijectivity of the augmented maps.
 * `LinearMap.injective_prod_of_finrank_ker_eq_one`: a linear form not vanishing on the
   one-dimensional kernel of `g` completes `g` to an injective map `(l, g)`.
 * `LinearMap.injective_coprod_subtype_of_leftInverse`: for a section `j` of `P` and a submodule
@@ -518,6 +523,63 @@ theorem subsingleton_quotient_range_of_surjective_prod {R M₁ M₂ M₃ : Type*
     Subsingleton (M₂ ⧸ range f) :=
   -- `f` is `fst ∘ₗ f.prod g` by definition (`LinearMap.fst_prod` is proved by `rfl`).
   Submodule.Quotient.subsingleton_iff.mpr (range_eq_top.mpr (Prod.fst_surjective.comp h))
+
+section AugmentedRing
+
+variable {R M₁ M₂ M₃ M₁' M₂' : Type*} [Ring R] [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂]
+  [Module R M₂] [AddCommGroup M₃] [Module R M₃] [AddCommGroup M₁'] [Module R M₁']
+  [AddCommGroup M₂'] [Module R M₂'] {f : M₁ →ₗ[R] M₂} {g : M₁ →ₗ[R] M₃}
+
+/-- **Injectivity of an augmented map.** The augmented map `f.prod g` is injective exactly when `g`
+is injective on the kernel of `f`. -/
+theorem injective_prod_iff :
+    Function.Injective (f.prod g) ↔ Function.Injective (g.domRestrict (ker f)) := by
+  refine ⟨injective_domRestrict_of_injective_prod, fun hg x y hxy ↦ ?_⟩
+  -- `x - y` lies in the kernel of `f` and is killed by `g`.
+  have h₁ : f (x - y) = 0 := by simpa [sub_eq_zero] using congrArg Prod.fst hxy
+  have h₂ : g.domRestrict (ker f) ⟨x - y, h₁⟩ = g.domRestrict (ker f) 0 := by
+    simpa [sub_eq_zero] using congrArg Prod.snd hxy
+  exact sub_eq_zero.1 (by simpa using congrArg Subtype.val (hg h₂))
+
+/-- **Surjectivity of an augmented map.** The augmented map `f.prod g` is onto exactly when `f` is
+onto and `g` maps the kernel of `f` onto its target. -/
+theorem surjective_prod_iff :
+    Function.Surjective (f.prod g) ↔
+      Function.Surjective f ∧ Function.Surjective (g.domRestrict (ker f)) := by
+  refine ⟨fun h ↦ ⟨Prod.fst_surjective.comp h, fun v ↦ ?_⟩, fun ⟨hf, hg⟩ ⟨n, v⟩ ↦ ?_⟩
+  · obtain ⟨m, hm⟩ := h (0, v)
+    exact ⟨⟨m, congrArg Prod.fst hm⟩, congrArg Prod.snd hm⟩
+  · obtain ⟨m, rfl⟩ := hf n
+    obtain ⟨⟨k, hk⟩, hkv⟩ := hg (v - g m)
+    rw [domRestrict_apply] at hkv
+    exact ⟨m + k, Prod.ext (by simp [mem_ker.1 hk]) (by simp [hkv])⟩
+
+/-- **Bijectivity of an augmented map.** The augmented map `f.prod g` is bijective exactly when `f`
+is onto and `g` maps the kernel of `f` bijectively onto its target. -/
+theorem bijective_prod_iff :
+    Function.Bijective (f.prod g) ↔
+      Function.Surjective f ∧ Function.Bijective (g.domRestrict (ker f)) := by
+  rw [Function.Bijective, injective_prod_iff, surjective_prod_iff, Function.Bijective]
+  exact ⟨fun ⟨hi, hs, hs'⟩ ↦ ⟨hs, hi, hs'⟩, fun ⟨hs, hi, hs'⟩ ↦ ⟨hi, hs, hs'⟩⟩
+
+/-- **Bijectivity of augmented maps is read off kernels and cokernels.** Let `e₁` and `e₂` be
+isomorphisms of the kernels and of the cokernels of `f` and `f'`, with `e₁` compatible with the
+conditions: `g' (e₁ k) = g k` on the kernel of `f`. Then `f.prod g` is bijective exactly when
+`f'.prod g'` is. -/
+theorem bijective_prod_iff_of_kerCokerEquiv {f' : M₁' →ₗ[R] M₂'} {g' : M₁' →ₗ[R] M₃}
+    (e₁ : ker f ≃ₗ[R] ker f') (e₂ : (M₂ ⧸ range f) ≃ₗ[R] M₂' ⧸ range f')
+    (hg : ∀ k, g' (e₁ k) = g k) :
+    Function.Bijective (f.prod g) ↔ Function.Bijective (f'.prod g') := by
+  have hs : Function.Surjective f ↔ Function.Surjective f' := by
+    rw [← range_eq_top, ← range_eq_top, ← Submodule.Quotient.subsingleton_iff,
+      ← Submodule.Quotient.subsingleton_iff]
+    exact e₂.toEquiv.subsingleton_congr
+  have hd : g.domRestrict (ker f) = g'.domRestrict (ker f') ∘ₗ e₁.toLinearMap :=
+    LinearMap.ext fun k ↦ (hg k).symm
+  rw [bijective_prod_iff, bijective_prod_iff, hs, hd, coe_comp, LinearEquiv.coe_toLinearMap,
+    Function.Bijective.of_comp_iff _ e₁.bijective]
+
+end AugmentedRing
 
 /-- A linear form `l` not vanishing on a vector `v` of the one-dimensional kernel of `g` completes
 `g` to an injective map `(l, g)`. -/
