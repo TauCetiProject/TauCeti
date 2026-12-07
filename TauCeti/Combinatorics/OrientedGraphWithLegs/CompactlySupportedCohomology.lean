@@ -284,14 +284,15 @@ private theorem linearCombination_eval_single (f : G.H1c R R h →ₗ[R] M) :
 basis cochains, and this cochain has zero dual coboundary. -/
 private theorem dualCoboundary_eval_single (f : G.H1c R R h →ₗ[R] M) :
     G.dualCoboundary R M h (fun e ↦ f (Submodule.Quotient.mk (Finsupp.single e 1))) = 0 := by
-  -- The cochain pairs to zero with every coboundary, since `mkQ` kills the range.
-  have hzero : f ∘ₗ (G.compactlySupportedCoboundary R R h).range.mkQ ∘ₗ
-      G.compactlySupportedCoboundary R R h = 0 := by
-    rw [LinearMap.range_mkQ_comp, LinearMap.comp_zero]
+  -- The cochain pairs to zero with every coboundary, since `mkQ` kills the range, so by the
+  -- transpose identity it pairs to zero with every basis vertex cochain.
+  have hpair := G.linearCombination_comp_compactlySupportedCoboundary R M h
+    (fun e ↦ f (Submodule.Quotient.mk (Finsupp.single e 1)))
+  rw [G.linearCombination_eval_single, LinearMap.comp_assoc, LinearMap.range_mkQ_comp,
+    LinearMap.comp_zero, eq_comm, neg_eq_zero] at hpair
   ext v
-  simpa [G.linearCombination_eval_single, LinearMap.comp_assoc, hzero, -dualCoboundary_apply] using
-    (LinearMap.congr_fun (G.linearCombination_comp_compactlySupportedCoboundary R M h
-      (fun e ↦ f (Submodule.Quotient.mk (Finsupp.single e 1)))) (Finsupp.single v 1)).symm
+  simpa only [Finsupp.linearCombination_single, one_smul, LinearMap.zero_apply, Pi.zero_apply] using
+    LinearMap.congr_fun hpair (Finsupp.single v 1)
 
 variable (R M h) in
 /-- For a commutative ring `R`, the dual `H1cDual R M h` of compactly supported first cohomology is
