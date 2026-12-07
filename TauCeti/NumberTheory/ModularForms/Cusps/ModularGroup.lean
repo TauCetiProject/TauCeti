@@ -21,7 +21,9 @@ The center `±1` of `SL(2, ℤ)` acts trivially, so `PSL(2, ℤ)` acts on the cu
 `PGL(2, ℚ)` (`TauCeti.instMulActionPSLIntOnePointRat`); the class of `g ∈ SL(2, ℤ)` acts as `g`
 (`TauCeti.ModularGroup.pslMk_smul_onePoint`). The stabilizer of `∞` is `⟨T⟩`
 (`TauCeti.ModularGroup.stabilizer_infty`): an integral matrix fixing `∞` has lower-left entry `0`,
-so it is `±Tⁿ` (`TauCeti.ModularGroup.exists_coe_eq_T_zpow_of_c_eq_zero`).
+so it is `±Tⁿ` (`TauCeti.ModularGroup.exists_coe_eq_T_zpow_of_c_eq_zero`). So two elements of
+`PSL(2, ℤ)` send `∞` to the same cusp exactly when they differ by a power of `T` on the right
+(`TauCeti.ModularGroup.smul_infty_eq_smul_infty_iff`).
 -/
 
 public section
@@ -132,6 +134,14 @@ theorem ModularGroup.stabilizer_infty :
     simp
   · rw [h, Matrix.SpecialLinearGroup.coe_neg, ModularGroup.coe_T_zpow]
     simp
+
+/-- Two elements of `PSL(2, ℤ)` send `∞` to the same cusp exactly when they differ by a power of
+`T` on the right. -/
+theorem ModularGroup.smul_infty_eq_smul_infty_iff {a b : PSL(2, ℤ)} :
+    a • (∞ : OnePoint ℚ) = b • ∞ ↔ ∃ n : ℤ, b = a * (T : PSL(2, ℤ)) ^ n := by
+  rw [eq_comm (a := a • (∞ : OnePoint ℚ)), ← inv_smul_eq_iff, ← mul_smul,
+    ← MulAction.mem_stabilizer_iff, ModularGroup.stabilizer_infty, Subgroup.mem_zpowers_iff]
+  exact exists_congr fun n ↦ by rw [eq_inv_mul_iff_mul_eq, eq_comm]
 
 end PSL
 

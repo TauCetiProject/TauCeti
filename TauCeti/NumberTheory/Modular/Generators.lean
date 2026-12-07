@@ -122,14 +122,12 @@ theorem T_mul_S_mul_U : T * S * U = (-1 : SL(2, ℤ)) := by
   decide
 
 /-- The square of `T S` is `U`, with no central sign. -/
-theorem T_mul_S_sq : (T * S) ^ 2 = U := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> rfl
+theorem T_mul_S_sq : (T * S) ^ 2 = U :=
+  mul_left_cancel (a := T * S) (by rw [T_mul_S_mul_U, ← pow_succ', T_mul_S_pow_three])
 
 /-- `T S = -U²`, from `T S U = -1` and `U³ = 1`. -/
 theorem T_mul_S_eq_neg_U_sq : T * S = -U ^ 2 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> rfl
+  rw [← mul_one (T * S), ← U_pow_three, pow_succ' U 2, ← mul_assoc, T_mul_S_mul_U, neg_one_mul]
 
 /-- The negative `-U = [[0, 1], [-1, 1]]` of `U` has order six: its cube is `-1`. -/
 @[simp]

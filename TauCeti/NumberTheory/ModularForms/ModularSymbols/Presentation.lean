@@ -105,8 +105,8 @@ theorem unimodularDivisorPSL_coe (g : SL(2, ℤ)) :
 @[simp]
 theorem maninMapPSL_single (g : PSL(2, ℤ)) (r : R) :
     maninMapPSL R (single g r) = r • unimodularDivisorPSL R g := by
-  rw [← MonoidAlgebra.smul_of, LinearMap.map_smul, MonoidAlgebra.of_apply]
-  exact congrArg _ ((MonoidAlgebra.basis PSL(2, ℤ) R).constr_basis ℕ _ g)
+  rw [← MonoidAlgebra.smul_of, LinearMap.map_smul, MonoidAlgebra.of_apply, maninMapPSL,
+    ← MonoidAlgebra.basis_apply, Module.Basis.constr_basis]
 
 @[simp]
 theorem maninMapPSL_one : maninMapPSL R 1 = unimodularDivisor R 1 := by
@@ -116,8 +116,8 @@ theorem maninMapPSL_one : maninMapPSL R 1 = unimodularDivisor R 1 := by
 @[simp]
 theorem maninMap_single (g : SL(2, ℤ)) (r : R) :
     maninMap R (single g r) = r • unimodularDivisor R g := by
-  rw [← MonoidAlgebra.smul_of, LinearMap.map_smul, MonoidAlgebra.of_apply]
-  exact congrArg _ ((MonoidAlgebra.basis SL(2, ℤ) R).constr_basis ℕ _ g)
+  rw [← MonoidAlgebra.smul_of, LinearMap.map_smul, MonoidAlgebra.of_apply, maninMap,
+    ← MonoidAlgebra.basis_apply, Module.Basis.constr_basis]
 
 /-- Manin's map out of `R[SL(2, ℤ)]` factors through `R[PSL(2, ℤ)]`. -/
 theorem maninMapPSL_mapDomain (x : MonoidAlgebra R SL(2, ℤ)) :
@@ -179,29 +179,18 @@ private theorem coe_maninMapPSL (x : MonoidAlgebra R PSL(2, ℤ)) :
     simp [mul_sub, single_mul_single, ← QuotientGroup.mk_mul, unimodularDivisor_def, mul_smul,
       smul_sub]
 
-/-- Two elements of `PSL(2, ℤ)` with the same cusp `g ∞` differ by a power of `T`, since the
-stabilizer of `∞` is `⟨T⟩`. -/
-private theorem exists_eq_mul_T_zpow {a b : PSL(2, ℤ)} (h : a • (∞ : OnePoint ℚ) = b • ∞) :
-    ∃ n : ℤ, b = a * (T : PSL(2, ℤ)) ^ n := by
-  have hab : a⁻¹ * b ∈ MulAction.stabilizer PSL(2, ℤ) (∞ : OnePoint ℚ) := by
-    rw [MulAction.mem_stabilizer_iff, mul_smul, ← h, inv_smul_smul]
-  rw [stabilizer_infty, Subgroup.mem_zpowers_iff] at hab
-  obtain ⟨n, hn⟩ := hab
-  exact ⟨n, by rw [hn, mul_inv_cancel_left]⟩
-
 /-- Step 2: the kernel of `c` lies in `R[G] (T - 1)`. -/
 private theorem mem_span_single_T_sub_one {z : MonoidAlgebra R PSL(2, ℤ)}
     (hz : mapDomainLinearMap R R (fun g : PSL(2, ℤ) ↦ g • (∞ : OnePoint ℚ)) z = 0) :
     z ∈ Ideal.span {single (T : PSL(2, ℤ)) (1 : R) - 1} := by
-  have hz' : z ∈ LinearMap.ker (mapDomainLinearMap R R fun g : PSL(2, ℤ) ↦ g • (∞ : OnePoint ℚ)) :=
-    hz
+  have hz' := LinearMap.mem_ker.2 hz
   rw [TauCeti.MonoidAlgebra.ker_mapDomainLinearMap_eq_span] at hz'
   have key : Submodule.span R {x | ∃ a b : PSL(2, ℤ), a • (∞ : OnePoint ℚ) = b • ∞ ∧
       x = single a (1 : R) - single b 1} ≤
       (Ideal.span {single (T : PSL(2, ℤ)) (1 : R) - 1}).restrictScalars R := by
     refine Submodule.span_le.2 ?_
     rintro _ ⟨a, b, hab, rfl⟩
-    obtain ⟨n, rfl⟩ := exists_eq_mul_T_zpow hab
+    obtain ⟨n, rfl⟩ := ModularGroup.smul_infty_eq_smul_infty_iff.1 hab
     have hTn := TauCeti.MonoidAlgebra.single_sub_one_mem_span_of_mem_closure R
       (Subgroup.zpowers_eq_closure (T : PSL(2, ℤ)) ▸ Subgroup.zpow_mem_zpowers _ n)
     rw [Set.image_singleton] at hTn
@@ -233,13 +222,17 @@ private theorem mem_span_of_mul_one_sub_S_eq {x y : MonoidAlgebra R PSL(2, ℤ)}
   have := @Fintype.ofFinite _ hUo.finite_zpowers
   have hmem := TauCeti.MonoidAlgebra.mem_span_subgroupCharSum_of_mul_one_sub_eq e (by decide) a b
     (by rwa [hS, hU, ← hT])
-  -- the norm elements of `⟨S⟩` and `⟨U⁻¹⟩` are `1 + S` and `1 + U⁻¹ + U⁻² = 1 + U² + U`
-  rw [subgroupCharSum_one_zpowers, subgroupCharSum_one_zpowers, hS, hU, orderOf_coe_S,
-    orderOf_inv, orderOf_coe_U] at hmem
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, pow_zero, pow_one,
-    coe_U_inv_sq, ← one_def] at hmem
-  rw [coe_U_inv] at hmem
-  rwa [add_right_comm (1 : MonoidAlgebra R PSL(2, ℤ)) (single (U : PSL(2, ℤ)) 1)]
+  -- the norm elements of `⟨S⟩` and `⟨U⁻¹⟩` are `1 + S` and `1 + U⁻¹ + U⁻² = 1 + U + U²`
+  have hNS : ∑ i ∈ Finset.range (orderOf (S : PSL(2, ℤ))), single ((S : PSL(2, ℤ)) ^ i) (1 : R) =
+      1 + single (S : PSL(2, ℤ)) 1 := by
+    rw [orderOf_coe_S, Finset.sum_range_succ, Finset.sum_range_one, pow_zero, pow_one, ← one_def]
+  have hNU : ∑ i ∈ Finset.range (orderOf (U : PSL(2, ℤ))⁻¹),
+      single ((U : PSL(2, ℤ))⁻¹ ^ i) (1 : R) =
+        1 + single (U : PSL(2, ℤ)) 1 + single ((U : PSL(2, ℤ)) ^ 2) 1 := by
+    rw [orderOf_inv, orderOf_coe_U, Finset.sum_range_succ, Finset.sum_range_succ,
+      Finset.sum_range_one, pow_zero, pow_one, coe_U_inv_sq, coe_U_inv, ← one_def]
+    abel
+  rwa [subgroupCharSum_one_zpowers, subgroupCharSum_one_zpowers, hS, hU, hNS, hNU] at hmem
 
 end Kernel
 
