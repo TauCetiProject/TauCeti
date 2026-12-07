@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Order.Group.Synonym
 public import Mathlib.Algebra.Order.Ring.Rat
 import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.Order.SuccPred.Prod
+import TauCeti.Data.Int.DivMod
 
 /-!
 # `ℤ`-groups
@@ -199,14 +200,6 @@ theorem _root_.OrderMonoidIso.isPresburgerGroup {Γ Γ' : Type*} [CommGroup Γ] 
     IsPresburgerGroup Γ ↔ IsPresburgerGroup Γ' :=
   ⟨.of_orderMonoidIso e, .of_orderMonoidIso e.symm⟩
 
-/-- Every integer is `k + n * q` with `0 ≤ k < n`, for `n > 0`. -/
-private theorem exists_lt_eq_add_mul {n : ℕ} (hn : 0 < n) (m : ℤ) :
-    ∃ k < n, ∃ q : ℤ, m = k + n * q := by
-  have h0 := Int.emod_nonneg m (by omega : (n : ℤ) ≠ 0)
-  have hlt := Int.emod_lt_of_pos m (by omega : (0 : ℤ) < n)
-  refine ⟨(m % n).toNat, by omega, m / n, ?_⟩
-  rw [Int.toNat_of_nonneg h0, Int.emod_add_mul_ediv]
-
 /-- The integers, as the ordered group `Multiplicative ℤ`, form a `ℤ`-group, with least element
 `ofAdd 1` greater than `1`. -/
 theorem isPresburgerGroup_multiplicative_int : IsPresburgerGroup (Multiplicative ℤ) := by
@@ -215,7 +208,7 @@ theorem isPresburgerGroup_multiplicative_int : IsPresburgerGroup (Multiplicative
   · rw [← ofAdd_zero, Multiplicative.ofAdd_lt] at hγ
     rw [Multiplicative.ofAdd_le]
     omega
-  · obtain ⟨k, hk, q, rfl⟩ := exists_lt_eq_add_mul hn m
+  · obtain ⟨k, hk, q, rfl⟩ := Int.exists_lt_eq_add_mul hn m
     exact ⟨k, hk, .ofAdd q, Multiplicative.toAdd.injective (by simp)⟩
 
 /-- A mul-archimedean ordered abelian group is a `ℤ`-group exactly when it has a least element
@@ -262,7 +255,7 @@ theorem isPresburgerGroup_multiplicative_rat_lex_int :
   refine (isPresburgerGroup_iff_of_isLeast isLeast_ofAdd_toLex_zero_one).2 fun n hn γ ↦ ?_
   obtain ⟨m, rfl⟩ := Multiplicative.ofAdd.surjective γ
   obtain ⟨⟨a, b⟩, rfl⟩ := toLex.surjective m
-  obtain ⟨k, hk, q, rfl⟩ := exists_lt_eq_add_mul hn b
+  obtain ⟨k, hk, q, rfl⟩ := Int.exists_lt_eq_add_mul hn b
   refine ⟨k, hk, .ofAdd (toLex (a / n, q)), Multiplicative.toAdd.injective (ofLex.injective ?_)⟩
   have hn' : (n : ℚ) ≠ 0 := by positivity
   ext
