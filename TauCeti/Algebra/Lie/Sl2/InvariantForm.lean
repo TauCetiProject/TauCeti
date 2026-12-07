@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Sl2.Standard
 public import Mathlib.Algebra.Lie.InvariantForm
 import TauCeti.Algebra.Regular.NatCast
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 /-!
 # Invariant forms on the standard rank-one modules
@@ -51,35 +52,43 @@ theorem descFactorial_mul_apply_basis_rev_of_lieInvariant (i : Fin (n + 1)) :
     (n.descFactorial (i : ℕ) : K) * B (basis K n i) (basis K n i.rev) =
       (-1 : K) ^ (i : ℕ) * ((i : ℕ).factorial : K) *
         B (basis K n 0) (basis K n (Fin.last n)) := by
-  induction i using Fin.induction with
-  | zero => simp
-  | succ i ih =>
-      have hi : ((i.castSucc : Fin (n + 1)) : ℕ) < n := i.isLt
-      have hj : ((i.succ.rev : Fin (n + 1)) : ℕ) < n := by
-        simpa only [Fin.rev_succ, Fin.val_castSucc] using i.rev.isLt
-      have h : ((n : K) - ((i.castSucc : ℕ) : K)) *
-          B (basis K n i.succ) (basis K n i.succ.rev) =
-          -((n : K) - ((i.succ.rev : ℕ) : K)) *
-            B (basis K n i.castSucc) (basis K n ⟨(i.succ.rev : ℕ) + 1, by omega⟩) := by
-        have h := hB (slFinTwoBasis K 1) (basis K n i.castSucc) (basis K n i.succ.rev)
-        simp only [lie_slFinTwoBasis_one, lower_basis _ hi, lower_basis _ hj,
-          map_smul, LinearMap.smul_apply, smul_eq_mul] at h
-        simpa only [Fin.val_castSucc, Fin.succ, neg_mul] using h
-      have hsecond :
-          (⟨(i.succ.rev : ℕ) + 1, by omega⟩ : Fin (n + 1)) = i.castSucc.rev := by
-        apply Fin.ext
-        simp only [Fin.rev_succ, Fin.rev_castSucc, Fin.val_castSucc, Fin.val_succ]
-      have hright : (n : K) - ((i.succ.rev : ℕ) : K) = (((i : ℕ) + 1 : ℕ) : K) := by
-        rw [← Nat.cast_sub (by omega : (i.succ.rev : ℕ) ≤ n)]
-        congr 1
-        simp only [Fin.val_rev, Fin.val_succ]
+  have hadj : LinearMap.IsAdjointPair B B (lower K n) (-(lower K n)) := by
+    intro v w
+    simpa only [lie_slFinTwoBasis_one, LinearMap.neg_apply, map_neg] using
+      hB (slFinTwoBasis K 1) v w
+  have hleft : (lower K n ^ (i : ℕ)) (basis K n 0) =
+      (n.descFactorial (i : ℕ) : K) • basis K n i := by
+    funext j
+    by_cases hk : (i : ℕ) ≤ (j : ℕ)
+    · have heq : (⟨(j : ℕ) - (i : ℕ), by omega⟩ : Fin (n + 1)) = 0 ↔ j = i := by
+        simp only [Fin.ext_iff, Fin.val_zero]
         omega
-      rw [hsecond, hright, ← Nat.cast_sub hi.le] at h
-      simp only [Fin.val_castSucc] at ih h
-      simp only [Fin.val_succ, Nat.descFactorial_succ, Nat.factorial_succ,
-        Nat.cast_mul, pow_succ]
-      linear_combination (n.descFactorial (i : ℕ) : K) * h -
-        (((i : ℕ) + 1 : ℕ) : K) * ih
+      by_cases hj : j = i
+      · subst j; simp [lower_pow_apply, basis_apply,
+          Nat.sub_add_cancel (Nat.le_of_lt_succ i.isLt)]
+      · simp [lower_pow_apply, hk, basis_apply, heq, hj]
+    · have hj : j ≠ i := by intro h; subst j; exact hk le_rfl
+      simp [lower_pow_apply, hk, basis_apply, hj]
+  have hright : (lower K n ^ (i : ℕ)) (basis K n i.rev) =
+      ((i : ℕ).factorial : K) • basis K n (Fin.last n) := by
+    funext j
+    by_cases hk : (i : ℕ) ≤ (j : ℕ)
+    · have heq : (⟨(j : ℕ) - (i : ℕ), by omega⟩ : Fin (n + 1)) = i.rev ↔
+          j = Fin.last n := by
+        simp only [Fin.ext_iff, Fin.val_rev, Fin.val_last]
+        have := j.isLt
+        omega
+      by_cases hj : j = Fin.last n
+      · subst j; simp [lower_pow_apply, basis_apply, Fin.ext_iff, Fin.val_rev,
+          Nat.descFactorial_self, Nat.le_of_lt_succ i.isLt]
+      · simp [lower_pow_apply, hk, basis_apply, heq, hj]
+    · have hj : j ≠ Fin.last n := by
+        intro h; subst j; exact hk (Nat.le_of_lt_succ i.isLt)
+      simp [lower_pow_apply, hk, basis_apply, hj]
+  have h := hadj.pow (i : ℕ) (basis K n 0) (basis K n i.rev)
+  rw [hleft, neg_eq_neg_one_smul K (lower K n), smul_pow] at h
+  simpa only [LinearMap.smul_apply, hright,
+    map_smul, smul_apply, smul_eq_mul, mul_assoc] using h
 
 /-- This computes `n!` times each antidiagonal entry of any invariant form.
 The identity remains valid when the factorial vanishes or is a zero divisor. -/
@@ -95,6 +104,7 @@ theorem factorial_mul_apply_basis_rev_of_lieInvariant (i : Fin (n + 1)) :
     B (basis K n i) (basis K n i.rev) * hfac
 
 /-- An invariant form vanishes at an entry whose Cartan eigenvalue sum is regular. -/
+@[simp]
 theorem apply_basis_eq_zero_of_lieInvariant_of_isRegular (i j : Fin (n + 1))
     (hreg : IsRegular ((2 : K) * ((n : K) - (i : ℕ) - (j : ℕ)))) :
     B (basis K n i) (basis K n j) = 0 := by
@@ -113,23 +123,28 @@ theorem apply_basis_eq_zero_of_lieInvariant (hreg : IsRegular (n.factorial : K))
   rcases Nat.lt_or_ge n 2 with hsmall | hlarge
   · interval_cases n
     · omega
-    · have he := hB (slFinTwoBasis K 0) (basis K 1 1) (basis K 1 0)
-      have hf := hB (slFinTwoBasis K 1) (basis K 1 0) (basis K 1 1)
-      have hl : lower K 1 (basis K 1 1) = 0 := by
-        simpa only [Fin.last, Fin.mk_one] using (lower_basis_last (K := K) (n := 1))
+    · have hlast : Fin.last 1 = (1 : Fin 2) := by apply Fin.ext; simp
+      have hr : raise K 1 (basis K 1 (Fin.last 1)) = basis K 1 0 := by
+        have hindex : (⟨(Fin.last 1 : ℕ) - 1, by decide⟩ : Fin 2) = 0 := by
+          apply Fin.ext; simp
+        rw [raise_basis]
+        simp [hindex]
+      have hl : lower K 1 (basis K 1 0) = basis K 1 (Fin.last 1) := by
+        have hindex : (⟨((0 : Fin 2) : ℕ) + 1, by decide⟩ : Fin 2) = Fin.last 1 := by
+          apply Fin.ext; simp
+        rw [lower_basis _ (by decide)]
+        simp [hindex]
+      have he := hB (slFinTwoBasis K 0) (basis K 1 (Fin.last 1)) (basis K 1 0)
+      have hf := hB (slFinTwoBasis K 1) (basis K 1 0) (basis K 1 (Fin.last 1))
       have he0 : B (basis K 1 0) (basis K 1 0) = 0 := by
-        simpa only [lie_slFinTwoBasis_zero, raise_basis (1 : Fin 2), raise_basis_zero,
-          Fin.val_one, Nat.cast_one, one_smul, map_zero, neg_zero, Nat.sub_self,
-          Fin.mk_zero] using he
-      have hf1 : B (basis K 1 1) (basis K 1 1) = 0 := by
-        simpa only [lie_slFinTwoBasis_one, lower_basis (0 : Fin 2) (by decide),
-          hl, Fin.val_zero, Nat.cast_zero, Nat.cast_one, sub_zero, one_smul,
-          map_zero, neg_zero, Nat.zero_add, Fin.mk_one] using hf
+        simpa only [lie_slFinTwoBasis_zero, hr, raise_basis_zero, map_zero, neg_zero] using he
+      have hf1 : B (basis K 1 (Fin.last 1)) (basis K 1 (Fin.last 1)) = 0 := by
+        simpa only [lie_slFinTwoBasis_one, hl, lower_basis_last, map_zero, neg_zero] using hf
       fin_cases i <;> fin_cases j
       · exact he0
       · exact False.elim (hij rfl)
       · exact False.elim (hij rfl)
-      · exact hf1
+      · simpa only [hlast] using hf1
   · apply apply_basis_eq_zero_of_lieInvariant_of_isRegular B hB i j
     have htwo : IsRegular (2 : K) :=
       isRegular_natCast_of_dvd (Nat.dvd_factorial (by decide) hlarge) hreg
