@@ -86,6 +86,9 @@ linear maps `X` and `Y` between two free modules of finite rank, possibly of dif
   `c` has determinant `c ^ finrank R V`.
 * `LinearEquiv.det_ker_eq_bot_of_finrank_le_one`: the determinant kernel is trivial in
   dimension at most one.
+* `LinearEquiv.isUnit_det_toMatrix` and `Module.Basis.isUnit_det_toMatrix`: the matrix of a linear
+  equivalence or change of basis between finite bases has unit determinant, over any
+  `AddCommMonoid` module.
 * `Module.End.even_finrank_of_mul_self_eq_neg_one`: a vector space over a field in which `-1` is
   not a square, with an endomorphism squaring to `-1`, has even dimension.
 * `Module.Basis.det_comp_eq_mul`: `b'.det (f ∘ v) = b'.det (f ∘ b) * b.det v` for a linear map
@@ -530,7 +533,22 @@ theorem det_ker_eq_bot_of_finrank_le_one {R V : Type*} [CommRing R] [AddCommGrou
   · have := SpecialLinearGroup.subsingleton_of_finrank_eq_one (R := R) (V := V) hV
     exact congrArg Subtype.val (Subsingleton.elim (⟨g, hg⟩ : SpecialLinearGroup R V) 1)
 
+/-- The matrix of a linear equivalence between two finite bases has unit determinant.
+This generalizes Mathlib's `LinearEquiv.isUnit_det` from `AddCommGroup` to `AddCommMonoid`. -/
+theorem isUnit_det_toMatrix {R M N ι : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] [Fintype ι] [DecidableEq ι] (e : M ≃ₗ[R] N)
+    (b : Module.Basis ι R M) (c : Module.Basis ι R N) :
+    IsUnit (LinearMap.toMatrix b c e.toLinearMap).det :=
+  Matrix.isUnit_det_of_left_inverse (B := LinearMap.toMatrix c b e.symm.toLinearMap)
+    (by rw [← LinearMap.toMatrix_comp]; simp)
+
 end LinearEquiv
+
+/-- The change-of-basis matrix between two finite bases has unit determinant. -/
+theorem Module.Basis.isUnit_det_toMatrix {R M ι : Type*} [CommRing R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] [DecidableEq ι] (b b' : Module.Basis ι R M) :
+    IsUnit (b.toMatrix b').det :=
+  Matrix.isUnit_det_of_left_inverse (b'.toMatrix_mul_toMatrix_flip b)
 
 namespace Module.End
 

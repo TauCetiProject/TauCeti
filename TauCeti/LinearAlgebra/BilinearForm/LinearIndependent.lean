@@ -23,6 +23,8 @@ ring a matrix is nonsingular exactly when its determinant is a non-zero-divisor
 
 * `LinearMap.BilinForm.linearIndependent_of_nonsingular`: over a commutative semiring with
   cancellative addition, a family whose Gram matrix is nonsingular is linearly independent.
+* `LinearMap.BilinForm.linearIndependent_of_det_mem_nonZeroDivisors`: over a commutative ring, a
+  family whose Gram matrix has non-zero-divisor determinant is linearly independent.
 * `LinearMap.BilinForm.linearIndependent_of_det_ne_zero`: over a commutative ring without zero
   divisors, a family whose Gram matrix has nonzero determinant is linearly independent.
 * `LinearMap.BilinForm.linearIndependent_of_isUnit_det`: a family whose Gram matrix is a
@@ -59,21 +61,28 @@ section CommRing
 
 variable [CommRing R] [Module R M]
 
+/-- A family whose Gram matrix with respect to a bilinear form has non-zero-divisor determinant is
+linearly independent. -/
+theorem linearIndependent_of_det_mem_nonZeroDivisors (B : BilinForm R M) {v : ι → M}
+    {G : Matrix ι ι R} (hG : ∀ i j, B (v i) (v j) = G i j) (hd : G.det ∈ nonZeroDivisors R) :
+    LinearIndependent R v := by
+  refine B.linearIndependent_of_nonsingular <| nonsingular_iff_det_mem_nonZeroDivisors.mpr ?_
+  have hmat : (Matrix.of fun i j => B (v i) (v j)) = G := Matrix.ext hG
+  rwa [hmat]
+
 /-- A family whose Gram matrix with respect to a bilinear form has nonzero determinant is
 linearly independent. -/
 theorem linearIndependent_of_det_ne_zero [NoZeroDivisors R] (B : BilinForm R M) {c : ι → M}
     (h : (Matrix.of fun x y => B (c x) (c y)).det ≠ 0) : LinearIndependent R c :=
-  B.linearIndependent_of_nonsingular <|
-    nonsingular_iff_det_mem_nonZeroDivisors.mpr <| mem_nonZeroDivisors_of_ne_zero h
+  B.linearIndependent_of_det_mem_nonZeroDivisors (fun _ _ => rfl) (mem_nonZeroDivisors_of_ne_zero h)
 
 /-- If the Gram matrix of a finite family `v` is `a` times a matrix of unit determinant, with `a` a
 non-zero-divisor, then `v` is linearly independent. -/
 theorem linearIndependent_of_isUnit_det {B : BilinForm R M} {a : R} {v : ι → M}
     {G : Matrix ι ι R} (ha : a ∈ nonZeroDivisors R) (hG : ∀ i j, B (v i) (v j) = a * G i j)
-    (hdet : IsUnit G.det) : LinearIndependent R v := by
-  refine B.linearIndependent_of_nonsingular <| nonsingular_iff_det_mem_nonZeroDivisors.mpr ?_
-  rw [show (Matrix.of fun i j => B (v i) (v j)) = a • G by ext; simp [hG], det_smul]
-  exact mul_mem (pow_mem ha _) hdet.mem_nonZeroDivisors
+    (hdet : IsUnit G.det) : LinearIndependent R v :=
+  B.linearIndependent_of_det_mem_nonZeroDivisors (G := a • G) (fun i j => by simp [hG]) <| by
+    rw [det_smul]; exact mul_mem (pow_mem ha _) hdet.mem_nonZeroDivisors
 
 /-- A family `d` indexed by `l ⊕ l` whose Gram matrix with respect to a bilinear form is the
 standard symplectic matrix `Matrix.J`, of unit determinant, is linearly independent. -/
