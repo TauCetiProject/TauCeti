@@ -39,7 +39,8 @@ split injectivity (a continuous linear left inverse) the same way.
 of fibre maps as the composite of their coordinate expressions, and
 `ContinuousLinearMap.inCoordinates_id` and `ContinuousLinearMap.inCoordinates_smul` read the
 identity map and scalar multiples in a compatible target vector-bundle structure, and
-`ContinuousLinearMap.inCoordinates_finset_sum` reads finite sums of fibre maps.
+`ContinuousLinearMap.inCoordinates_finset_sum` and `ContinuousLinearMap.inCoordinates_finsum` read
+finite and finitely supported sums of fibre maps.
 `ContinuousLinearMap.continuousAt_inCoordinates_of_trivializationAt_apply` shows that fibre maps
 over a continuous base map which are the identity of the model fibre in the preferred
 trivializations are continuous in coordinates.
@@ -384,6 +385,16 @@ theorem inCoordinates_finset_sum {ι : Type*} (s : Finset ι) {x₀ x : B} {y₀
       ∑ i ∈ s, inCoordinates F V F' W x₀ x y₀ y (ϕ i) := by
   ext v
   simp [inCoordinates]
+
+/-- The coordinate expression of a finitely supported sum of fibre maps is the sum of their
+coordinate expressions. -/
+theorem inCoordinates_finsum {ι : Type*} {x₀ x : B} {y₀ y : B'} [ContinuousAdd (W y)]
+    {ϕ : ι → V x →SL[σ] W y} (hϕ : (Function.support ϕ).Finite) :
+    inCoordinates F V F' W x₀ x y₀ y (∑ᶠ i, ϕ i) =
+      ∑ᶠ i, inCoordinates F V F' W x₀ x y₀ y (ϕ i) := by
+  rw [finsum_eq_sum _ hϕ, finsum_eq_sum_of_support_subset _ fun i hi ↦
+      hϕ.mem_toFinset.2 fun h ↦ hi (by simp [h, inCoordinates]),
+    inCoordinates_finset_sum]
 
 end Semilinear
 

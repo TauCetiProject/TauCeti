@@ -113,8 +113,7 @@ theorem pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_po
     (fun x ↦ pairOfPantsContinuationPerturbation G H L
         (equivRealProdCLM.symm (positiveEndChart q ζ)) x v) =
       fun x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm (positiveEndChart q ζ)) x v := by
-  have hre : q.endSign * (q.endCoord (equivRealProdCLM.symm (positiveEndChart q ζ))).re = ζ.1 := by
-    rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
+  have hre := endSign_mul_re_endCoord_positiveEndChart q ζ
   exact funext fun x ↦ by
     rw [pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_pos_of_le
       (by rw [hre]; exact hζ) (by rw [hre]; exact hζL) x]
@@ -328,7 +327,7 @@ theorem pairOfPantsContinuationAlmostComplex_positiveEndChart_eq_innerEndStructu
   have hw : equivRealProdCLM.symm (positiveEndChart q (s, t)) = q.cylindricalEndLift z := by
     rw [positiveEndChart_mk, equivRealProdCLM_symm_endChart]
   have hre : q.endSign * (q.endCoord (equivRealProdCLM.symm (positiveEndChart q (s, t)))).re = s :=
-    by rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
+    endSign_mul_re_endCoord_positiveEndChart q (s, t)
   rw [h₀.pairOfPantsContinuationAlmostComplex_eq_innerEndStructure J₁ J₂ hJ₁ hJ₂
     (by dsimp only; rw [hre]; exact hζ) (by dsimp only; rw [hre]; exact hζL)]
   dsimp only
@@ -433,7 +432,7 @@ theorem isComplexLinearMap_and_integrableOn_and_setIntegral_le_pantsContinuation
         pairOfPantsPerturbation G (equivRealProdCLM.symm (positiveEndChart q ζ)) y := by
     refine pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_pos_of_le (r := q)
       ?_ ?_ y <;>
-      rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart] <;> linarith [hζ.1, hζ.2]
+      rw [endSign_mul_re_endCoord_positiveEndChart] <;> linarith [hζ.1, hζ.2]
   refine ⟨fun z hz ↦ ?_,
     integrableOn_and_setIntegral_le_comp_positiveEndChart_add_pantsContinuation h₀ hG hH hGs hHs
       hGB hHB hΔ (hG q) (hGs q) le_rfl hK hu hfl hx harea htop⟩
@@ -677,7 +676,7 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_pan
   refine hbreak (L := L) (a := fun _ ↦ 3) (b := fun k ↦ L k q) (tendsto_const_sub_atBot hρ 3)
     hLρ (fun _ ↦ le_rfl) (fun k ζ hζ y ↦ ?_) (fun k ζ hζS hζ ↦ ?_) hu hfl hx harea htop
   · refine pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_mem_Icc (r := q) ?_ y
-    rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
+    rw [endSign_mul_re_endCoord_positiveEndChart]
     exact ⟨by linarith [hζ.1], hζ.2⟩
   · exact h₀.pairOfPantsContinuationAlmostComplex_positiveEndChart_eq_innerEndStructure J₁ J₂ hJ₁
       hJ₂ hJ₁p (by linarith [hζ.1]) hζ.2 hζS
@@ -781,7 +780,7 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_pan
   · have h1 := (le_max_left _ _).trans hζ.1
     have h2 := (le_max_right _ _).trans hζ.1
     refine pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_le (r := q) ?_ ?_ y <;>
-      rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart] <;> linarith
+      rw [endSign_mul_re_endCoord_positiveEndChart] <;> linarith
   · have h1 := (le_max_left _ _).trans hζ.1
     have h2 := (le_max_right _ _).trans hζ.1
     rw [h₀.pairOfPantsContinuationAlmostComplex_positiveEndChart J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p (L k)

@@ -14,7 +14,9 @@ A 2-morphism in `Cat` is invertible if all its components are invertible. The as
 the left and right unitors of functors in the bicategory of categories are identity natural
 transformations. Componentwise identities also imply the modification conditions for
 unit-shaped and counit-shaped components, independently of any equivalence construction,
-as well as identity, composition, and modification coherence equations.
+as well as identity, composition, and modification coherence equations. Components respect
+heterogeneous equality of cells and points, so changing functor boundaries by equality
+leaves components heterogeneously equal.
 
 ## Main results
 
@@ -42,6 +44,31 @@ universe w v
 open CategoryTheory Bicategory
 
 namespace CategoryTheory.Cat
+
+namespace Hom₂
+
+/-- Components respect heterogeneous equality of cells, including equalities of their
+endpoint categories and of the points at which they are evaluated. -/
+theorem app_heq {C C' D D' : Cat.{v, w}} (hC : C = C') (hD : D = D')
+    {F G : C ⟶ D} {F' G' : C' ⟶ D'} (hF : F ≍ F') (hG : G ≍ G')
+    {α : F ⟶ G} {β : F' ⟶ G'} (h : α ≍ β) {X : C} {X' : C'} (hX : X ≍ X') :
+    α.toNatTrans.app X ≍ β.toNatTrans.app X' := by
+  subst hC hD
+  cases eq_of_heq hF
+  cases eq_of_heq hG
+  cases eq_of_heq h
+  cases eq_of_heq hX
+  rfl
+
+/-- Changing a cell's boundaries by equality does not change its components,
+up to heterogeneous equality. -/
+theorem eqToHom_comp_app_heq {C D : Cat.{v, w}} {F F' G G' : C ⟶ D}
+    (hF : F' = F) (α : F ⟶ G) (hG : G = G') (X : C) :
+    (eqToHom hF ≫ α ≫ eqToHom hG).toNatTrans.app X ≍ α.toNatTrans.app X :=
+  app_heq rfl rfl (heq_of_eq hF) (heq_of_eq hG.symm)
+    ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)) (X := X) HEq.rfl
+
+end Hom₂
 
 /-- A 2-morphism in `Cat` is invertible if all its components are invertible. -/
 lemma Hom₂.isIso_of_isIso_app {C D : Cat.{v, w}} {F G : C ⟶ D} (α : F ⟶ G)

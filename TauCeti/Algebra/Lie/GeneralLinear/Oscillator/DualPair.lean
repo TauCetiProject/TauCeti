@@ -305,7 +305,8 @@ theorem rename_swap_fockColHom (B : Matrix I' I' K) (P : MvPolynomial (I × I') 
     congr 1
     simp only [LinearMap.add_apply, LinearMap.sum_apply, map_add, map_sum, mul_apply_eq_comp,
       rename_oscRaise Prod.swap_injective isEvenPair_swap,
-      rename_oscLower Prod.swap_injective isEvenPair_swap, Prod.swap_prod_mk]
+      rename_oscLower _ (isEvenPair_swap _)
+        (fun _ _ hij ↦ Prod.swap_injective hij), Prod.swap_prod_mk]
     split_ifs <;> simp
 
 /-- **Exchanging the two members of the pair, rows to columns.** Renaming each variable `z a c`

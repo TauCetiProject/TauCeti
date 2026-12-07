@@ -8,6 +8,9 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import Mathlib.CategoryTheory.Bicategory.EqToHom
+public import Mathlib.CategoryTheory.Bicategory.Adjunction.Cat
+public import TauCeti.CategoryTheory.Category.Cat
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # The universal extension of the walking adjunction
@@ -15,6 +18,8 @@ public import Mathlib.CategoryTheory.Bicategory.EqToHom
 A specified adjunction in a strict bicategory determines a strict 2-functor out
 of the presented walking adjunction. Its action on paths is the free-category
 extension, and its action on cells interprets the unit, counit and pastings.
+For ordinary adjunctions converted to `Cat` by Mathlib's `Adjunction.toCat` (Joël Riou),
+the components of the interpreted unit and counit are the chosen ordinary unit and counit.
 
 ## References
 
@@ -123,11 +128,7 @@ theorem eval_rel (E : WalkingAdjunction ⥤ B) (A : E.map f ⊣ E.map g)
   case exchange => rw [whisker_exchange_assoc]
   case left_triangle =>
     have h := A.left_triangle
-    have hz : leftZigzag A.unit A.counit = A.unit ▷ E.map f ≫
-        (α_ (E.map f) (E.map g) (E.map f)).hom ≫ E.map f ◁ A.counit := by
-      dsimp only [leftZigzag]
-      bicategory
-    rw [hz] at h
+    rw [leftZigzag_eq] at h
     simp only [Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
       Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv] at h
     rw [← cancel_epi (eqToHom (Strict.id_comp (E.map f))),
@@ -136,11 +137,7 @@ theorem eval_rel (E : WalkingAdjunction ⥤ B) (A : E.map f ⊣ E.map g)
       Category.id_comp, Category.comp_id] using h
   case right_triangle =>
     have h := A.right_triangle
-    have hz : rightZigzag A.unit A.counit = E.map g ◁ A.unit ≫
-        (α_ (E.map g) (E.map f) (E.map g)).inv ≫ A.counit ▷ E.map g := by
-      dsimp only [rightZigzag]
-      bicategory
-    rw [hz] at h
+    rw [rightZigzag_eq] at h
     simp only [Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
       Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv] at h
     rw [← cancel_epi (eqToHom (Strict.comp_id (E.map g))),
@@ -481,3 +478,28 @@ theorem _root_.CategoryTheory.StrictPseudofunctor.ext_walkingAdjunction_generato
     · exact (conj_eqToHom_iff_heq (H.map g) (K.map g) hminus hplus).2 hg
 
 end TauCeti.WalkingAdjunction
+
+namespace CategoryTheory.Adjunction
+
+variable {C D : Type u} [Category.{v} C] [Category.{v} D]
+    {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G)
+
+/-- The component of the universal extension's unit is the chosen ordinary unit. -/
+theorem toCat_walkingExtension_map₂_unit_app (X : C) :
+    (adj.toCat.walkingExtension.map₂ TauCeti.WalkingAdjunction.unit).toNatTrans.app X =
+      adj.unit.app X := by
+  rw [Bicategory.Adjunction.walkingExtension_map₂_unit]
+  -- Adjunction.toCat wraps the ordinary unit/counit with NatTrans.toCatHom₂;
+  -- taking toNatTrans and app cancels that wrapper definitionally.
+  exact eq_of_heq (Cat.Hom₂.eqToHom_comp_app_heq (C := Cat.of C) (D := Cat.of C) _ _ _ X)
+
+/-- The component of the universal extension's counit is the chosen ordinary counit. -/
+theorem toCat_walkingExtension_map₂_counit_app (Y : D) :
+    (adj.toCat.walkingExtension.map₂ TauCeti.WalkingAdjunction.counit).toNatTrans.app Y =
+      adj.counit.app Y := by
+  rw [Bicategory.Adjunction.walkingExtension_map₂_counit]
+  -- Adjunction.toCat wraps the ordinary unit/counit with NatTrans.toCatHom₂;
+  -- taking toNatTrans and app cancels that wrapper definitionally.
+  exact eq_of_heq (Cat.Hom₂.eqToHom_comp_app_heq (C := Cat.of D) (D := Cat.of D) _ _ _ Y)
+
+end CategoryTheory.Adjunction

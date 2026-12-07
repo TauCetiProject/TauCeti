@@ -35,7 +35,7 @@ a finite type labelled by a row and injected into the cells, no two of them shar
 a column, by the cells of the first `k` rows.  The same row-by-row reading applies to any property
 of the cells, not only to counting them all: `YoungDiagram.card_filter_cells` counts the cells
 satisfying a predicate one row at a time, and `YoungDiagram.prod_cells_eq_prod_range` reads a
-product over the cells the same way.
+product over the cells the same way (`YoungDiagram.sum_cells_eq_sum_range` for a sum).
 
 The partial sums are the shape of every dominance statement about partitions, since dominance
 compares partial sums of decreasingly sorted parts, and the sorted parts of a partition are the
@@ -99,6 +99,13 @@ theorem lt_colLen_zero_of_mem {μ : YoungDiagram} {i j : ℕ} (h : (i, j) ∈ μ
 theorem snd_lt_of_rowLen_zero_le_of_mem {μ : YoungDiagram} {d : ℕ}
     (hμ : μ.rowLen 0 ≤ d) {i j : ℕ} (h : (i, j) ∈ μ) : j < d :=
   (mem_iff_lt_rowLen.mp h).trans_le ((μ.rowLen_anti 0 i (Nat.zero_le _)).trans hμ)
+
+/-- Filtering `range K` (with `μ.rowLen 0 ≤ K`) by `i < μ.colLen j` gives `range (μ.rowLen i)`. -/
+theorem filter_range_lt_colLen (μ : YoungDiagram) {K : ℕ} (hK : μ.rowLen 0 ≤ K) (i : ℕ) :
+    (Finset.range K).filter (fun j ↦ i < μ.colLen j) = Finset.range (μ.rowLen i) := by
+  ext j
+  simp only [Finset.mem_filter, Finset.mem_range, ← mem_iff_lt_colLen, mem_iff_lt_rowLen]
+  exact ⟨And.right, fun h ↦ ⟨h.trans_le ((μ.rowLen_anti 0 i (Nat.zero_le _)).trans hK), h⟩⟩
 
 /-- The empty Young diagram has no cells, so every row of it is empty. -/
 @[simp]
@@ -209,7 +216,10 @@ theorem card_filter_cells (μ : YoungDiagram) (p : ℕ × ℕ → Prop) [Decidab
 their row index by `Prod.fst`, and the fibre of `i` is the row `YoungDiagram.row μ i`, which is
 `{i} ×ˢ Finset.range (μ.rowLen i)`.  The range of rows is any range containing all of them, as in
 `YoungDiagram.card_eq_sum_range_rowLen`; a row past the last one contributes an empty product. -/
-@[to_additive]
+@[to_additive /-- **A sum over the cells of a Young diagram, read row by row.**  The cells are
+fibred over their row index by `Prod.fst`, and the fibre of `i` is the row `YoungDiagram.row μ i`,
+which is `{i} ×ˢ Finset.range (μ.rowLen i)`.  The range of rows is any range containing all of
+them; a row past the last one contributes an empty sum. -/]
 theorem prod_cells_eq_prod_range {M : Type*} [CommMonoid M] (μ : YoungDiagram) {N : ℕ}
     (hN : μ.colLen 0 ≤ N) (f : ℕ × ℕ → M) :
     ∏ c ∈ μ.cells, f c = ∏ i ∈ Finset.range N, ∏ j ∈ Finset.range (μ.rowLen i), f (i, j) := by

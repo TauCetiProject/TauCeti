@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.GradedModule.Homology
 public import TauCeti.LowDimTopology.Plumbing.Covector.Cube
 public import TauCeti.LowDimTopology.Plumbing.Covector.Square
 public import TauCeti.LowDimTopology.Plumbing.Maslov.Basic
 public import TauCeti.LowDimTopology.Plumbing.Tower
+import Mathlib.Algebra.Order.Archimedean.Basic
 import TauCeti.LowDimTopology.Plumbing.Cube.Face.Translation
 import TauCeti.LowDimTopology.Plumbing.E8
 import TauCeti.LowDimTopology.Plumbing.OneVertex
@@ -47,6 +49,16 @@ that `TauCeti.LowDimTopology.Plumbing.Maslov.Basic` omits: through the compariso
 absolute rational lift of the relative grading of Némethi's complex of `k`, independent of the
 representative `k` of its orbit.
 
+**Finitely many monomials above each grading.** On a negative-definite plumbing `K² ≤ 0`, the
+cube weight is at least the weight `0` of the origin and `|E| ≤ |V|`, so a lower bound on the
+grading bounds `K²` from below and `j` from above. Since only finitely many integral covectors have
+square above a given bound, only finitely many monomials `U ^ j [K, E]` have grading at least `p`
+(`IsNegativeDefinite.finite_setOfPred_le_covectorGrading`). This is what makes each graded piece of
+the complex finite-dimensional over `𝔽₂` (`IsNegativeDefinite.finite_covectorChainGrading_piece`).
+The grading descends to the finitely supported lattice homology `ker ∂ ⧸ im ∂`
+(`TauCeti.PlumbingGraph.covectorHomologyGrading`), whose graded pieces are then finite-dimensional
+too (`IsNegativeDefinite.finite_covectorHomologyGrading_piece`).
+
 **The top of the tower.** On a negative-definite plumbing, the augmentation
 `TauCeti.PlumbingGraph.latticeAugmentation` of Némethi's complex of `k` vanishes on boundaries, so
 a cycle on which it does not vanish spans a free `𝔽₂[U]`-tower in lattice homology, as `𝔽₂[U]` has
@@ -66,6 +78,8 @@ augmentation is not addressed here.
 * `TauCeti.PlumbingGraph.covectorGrading`: the absolute grading `gr(U ^ j [K, E])`.
 * `TauCeti.PlumbingGraph.covectorChainGrading`: the resulting internal grading of the chains over
   `𝔽₂`, by rational degrees.
+* `TauCeti.PlumbingGraph.covectorHomologyGrading`: the induced absolute grading of the finitely
+  supported lattice homology.
 
 ## Main results
 
@@ -75,6 +89,13 @@ augmentation is not addressed here.
   degree `-1`.
 * `TauCeti.PlumbingGraph.covectorGrading_add_of_coeff_ne_zero`: each term of the differential
   lowers the absolute grading by one.
+* `TauCeti.PlumbingGraph.IsNegativeDefinite.finite_setOfPred_le_covectorGrading`: on a
+  negative-definite plumbing, finitely many monomials have grading at least `p`.
+* `TauCeti.PlumbingGraph.IsNegativeDefinite.finite_covectorChainGrading_piece`: on a
+  negative-definite plumbing, the graded pieces are finite-dimensional over `𝔽₂`.
+* `TauCeti.PlumbingGraph.IsNegativeDefinite.finite_covectorHomologyGrading_piece`: on a
+  negative-definite plumbing, the graded pieces of the finitely supported lattice homology are
+  finite-dimensional over `𝔽₂`.
 * `TauCeti.PlumbingGraph.covectorGrading_le_latticeCorrectionTerm_add_card`:
   `gr(U ^ j [K, E]) ≤ d + |E|` for the lattice correction term `d` of `K`.
 * `IsNegativeDefinite.isGreatest_latticeCorrectionTerm_setOf_latticeAugmentation_ne_zero`, in the
@@ -168,6 +189,12 @@ theorem covectorGrading_toCovectorCube (hQ : P.intersectionMatrix.det ≠ 0)
 noncomputable def covectorChainGrading : InternalGrading (ZMod 2) P.CovectorChain ℚ :=
   monomialGrading (ZMod 2) P.covectorGrading
 
+/-- The grading of the chains on characteristic covectors is the monomial grading by the absolute
+grading `covectorGrading`. -/
+theorem covectorChainGrading_def :
+    P.covectorChainGrading = monomialGrading (ZMod 2) P.covectorGrading :=
+  (rfl)
+
 /-- A chain is homogeneous of degree `p` precisely when each monomial `U ^ j [K, E]` with a nonzero
 coefficient has absolute grading `p`. -/
 @[simp]
@@ -258,6 +285,79 @@ theorem covectorDifferential_isHomogeneous (hQ : P.intersectionMatrix.det ≠ 0)
   rw [LinearMap.isHomogeneous_def]
   intro p c hc
   simpa only [sub_eq_add_neg] using covectorDifferential_mem_covectorChainGrading_piece hQ hc
+
+/-! ### Finitely many monomials above each grading -/
+
+/-- **Finitely many monomials lie above each grading.** On a negative-definite plumbing, only
+finitely many monomials `U ^ j [K, E]` have absolute grading at least `p`. -/
+theorem IsNegativeDefinite.finite_setOfPred_le_covectorGrading (h : P.IsNegativeDefinite) (p : ℚ) :
+    {Cj : P.CovectorCube × ℕ | p ≤ P.covectorGrading Cj.1 Cj.2}.Finite := by
+  -- Since `|E| ≤ |V|`, the cube weight is at least the weight `0` of the origin and `K² ≤ 0`,
+  -- the grading `|E| - 2 w - 2 j + (K² + |V|) / 4` bounds both `K²` from below and `j` from above.
+  obtain ⟨N, hN⟩ := exists_nat_gt ((5 * Fintype.card V / 4 - p) / 2 : ℚ)
+  let g : P.CovectorCube × ℕ → ((V → ℤ) × Finset V) × ℕ :=
+    fun Cj => ((Cj.1.covector.val, Cj.1.directions), Cj.2)
+  have hg : Function.Injective g := by
+    rintro ⟨⟨⟨K, hK⟩, E⟩, j⟩ ⟨⟨⟨K', hK'⟩, E'⟩, j'⟩ hKEj
+    simp only [g, Prod.mk.injEq] at hKEj
+    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hKEj
+    rfl
+  refine ((((h.finite_setOfPred_le_covectorSquare (4 * p - 5 * Fintype.card V)).prod
+    Set.finite_univ).prod (Set.finite_Iio N)).preimage hg.injOn).subset ?_
+  rintro ⟨C, j⟩ hCj
+  simp only [Set.mem_ofPred_eq, covectorGrading_def] at hCj
+  have hE : (C.directions.card : ℚ) ≤ Fintype.card V := by
+    exact_mod_cast C.directions.card_le_univ
+  have hw : (0 : ℚ) ≤ P.characteristicCubeWeight C.covector 0 C.directions := by
+    exact_mod_cast (P.characteristicWeight_zero _).symm.trans_le
+      (P.characteristicWeight_le_characteristicCubeWeight_base _ 0 _)
+  have hK := h.covectorSquare_nonpos C.covector.val
+  simp only [Set.mem_preimage, Set.mem_prod, Set.mem_ofPred_eq, Set.mem_univ, and_true,
+    Set.mem_Iio, g]
+  exact ⟨by linarith [(Nat.cast_nonneg j : (0 : ℚ) ≤ j)],
+    by exact_mod_cast (by linarith : (j : ℚ) < N)⟩
+
+/-- On a negative-definite plumbing only finitely many monomials `U ^ j [K, E]` have a given
+absolute grading. -/
+theorem IsNegativeDefinite.finite_setOfPred_covectorGrading_eq (h : P.IsNegativeDefinite)
+    (p : ℚ) : {Cj : P.CovectorCube × ℕ | P.covectorGrading Cj.1 Cj.2 = p}.Finite :=
+  (h.finite_setOfPred_le_covectorGrading p).subset fun _ hCj => hCj.symm.le
+
+/-- **The graded pieces are finite-dimensional.** On a negative-definite plumbing, the homogeneous
+finitely supported chains of each absolute grading form a finite-dimensional `𝔽₂`-vector space. -/
+theorem IsNegativeDefinite.finite_covectorChainGrading_piece (h : P.IsNegativeDefinite) (p : ℚ) :
+    Module.Finite (ZMod 2) (P.covectorChainGrading.piece p) := by
+  rw [covectorChainGrading_def, monomialGrading_piece]
+  exact finite_monomialGradedPiece (h.finite_setOfPred_covectorGrading_eq p)
+
+/-! ### The graded finitely supported homology -/
+
+/-- The absolute grading of the finitely supported lattice homology `ker ∂ ⧸ im ∂` over `𝔽₂[U]`,
+for a nonsingular intersection form: its degree-`p` piece consists of the classes of the
+homogeneous cycles of grading `p` (`mem_covectorHomologyGrading_piece_iff`). -/
+noncomputable def covectorHomologyGrading (hQ : P.intersectionMatrix.det ≠ 0) :
+    InternalGrading (ZMod 2) (P.covectorDifferential.homology P.covectorDifferential_comp_self) ℚ :=
+  P.covectorChainGrading.homology (covectorDifferential_isHomogeneous hQ)
+    P.covectorDifferential_comp_self
+
+/-- A class of finitely supported lattice homology has degree `p` exactly when it is the class of
+a homogeneous cycle of grading `p`. -/
+theorem mem_covectorHomologyGrading_piece_iff (hQ : P.intersectionMatrix.det ≠ 0) {p : ℚ}
+    {y : P.covectorDifferential.homology P.covectorDifferential_comp_self} :
+    y ∈ (covectorHomologyGrading hQ).piece p ↔
+      ∃ z : LinearMap.ker P.covectorDifferential, (z : P.CovectorChain) ∈
+        P.covectorChainGrading.piece p ∧ P.covectorDifferential.homologyπ _ z = y :=
+  InternalGrading.mem_homology_piece_iff _ _ _
+
+/-- **The graded pieces of the finitely supported lattice homology are finite-dimensional** on a
+negative-definite plumbing, since the graded pieces of its chains are. -/
+theorem IsNegativeDefinite.finite_covectorHomologyGrading_piece (h : P.IsNegativeDefinite)
+    (p : ℚ) :
+    Module.Finite (ZMod 2)
+      ((covectorHomologyGrading h.det_intersectionMatrix_ne_zero).piece p) := by
+  have := h.finite_covectorChainGrading_piece p
+  have : Finite (P.covectorChainGrading.piece p) := Module.finite_of_finite (ZMod 2)
+  exact InternalGrading.finite_homology_piece _ _ _ p
 
 /-! ### The top of the tower -/
 

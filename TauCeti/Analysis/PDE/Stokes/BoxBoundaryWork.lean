@@ -378,6 +378,17 @@ theorem boxBoundaryWork_smul_right (a b : Fin (n + 1) → ℝ) (μ c : ℝ)
   simp only [boxBoundaryWork_eq_boxBoundarySum, Pi.smul_apply, mulVec_smul]
   exact boxBoundarySum_smul a b c _
 
+/-- Boundary work is additive over a finite family of comparison fields whenever each work flux
+is continuous on the closed box. -/
+theorem boxBoundaryWork_finsetSum_right {κ : Type*} {a b : Fin (n + 1) → ℝ} (hab : a ≤ b)
+    (μ : ℝ) (u : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ) (p : (Fin (n + 1) → ℝ) → ℝ)
+    {s : Finset κ} {v : κ → (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
+    (hv : ∀ k ∈ s, ContinuousOn (fun x ↦ stress μ u p x *ᵥ v k x) (Icc a b)) :
+    boxBoundaryWork a b μ u p (∑ k ∈ s, v k) = ∑ k ∈ s, boxBoundaryWork a b μ u p (v k) := by
+  simp only [boxBoundaryWork_eq_boxBoundarySum, Finset.sum_apply, mulVec_sum]
+  exact boxBoundarySum_finsetSum_of_continuousOn hab
+    fun k hk i ↦ (continuous_apply i).comp_continuousOn (hv k hk)
+
 /-- Boundary work is additive in the velocity-pressure pair when its work fluxes are
 continuous and both velocities are differentiable on the closed box. -/
 theorem boxBoundaryWork_add_left {a b : Fin (n + 1) → ℝ} (hab : a ≤ b) (μ : ℝ)
@@ -409,6 +420,22 @@ theorem boxBoundaryWork_smul_left (a b : Fin (n + 1) → ℝ) (μ c : ℝ)
     boxBoundaryWork a b μ (c • u) (c • p) v = c • boxBoundaryWork a b μ u p v := by
   simp only [boxBoundaryWork_eq_boxBoundarySum, stress_const_smul, smul_mulVec, Pi.smul_apply]
   exact boxBoundarySum_smul a b c _
+
+/-- Boundary work is additive over a finite family of velocity-pressure pairs when each velocity
+is differentiable on the closed box and each work flux is continuous there. -/
+theorem boxBoundaryWork_finsetSum_left {κ : Type*} {a b : Fin (n + 1) → ℝ} (hab : a ≤ b)
+    (μ : ℝ) {s : Finset κ} {u : κ → (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
+    (p : κ → (Fin (n + 1) → ℝ) → ℝ) (v : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ)
+    (hu : ∀ k ∈ s, ∀ x ∈ Icc a b, DifferentiableAt ℝ (u k) x)
+    (huv : ∀ k ∈ s, ContinuousOn (fun x ↦ stress μ (u k) (p k) x *ᵥ v x) (Icc a b)) :
+    boxBoundaryWork a b μ (∑ k ∈ s, u k) (∑ k ∈ s, p k) v =
+      ∑ k ∈ s, boxBoundaryWork a b μ (u k) (p k) v := by
+  simp only [boxBoundaryWork_eq_boxBoundarySum]
+  rw [← boxBoundarySum_finsetSum_of_continuousOn hab
+    (F := fun k i x ↦ (stress μ (u k) (p k) x *ᵥ v x) i)
+    fun k hk i ↦ (continuous_apply i).comp_continuousOn (huv k hk)]
+  refine boxBoundarySum_congr hab fun i x hx ↦ ?_
+  simp only [stress_finsetSum μ fun k hk ↦ hu k hk x hx, sum_mulVec, Finset.sum_apply]
 
 /-- Boundary work against the zero comparison field vanishes. -/
 @[simp]
