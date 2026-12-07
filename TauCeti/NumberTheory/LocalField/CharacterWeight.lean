@@ -151,59 +151,6 @@ private theorem absoluteRamificationIndex_lt_sub_one_mul_succ :
     absoluteRamificationIndex E p < (p - 1) * (absoluteRamificationIndex E p + 1) :=
   absoluteRamificationIndex_lt_sub_one_mul_of_lt (Nat.lt_succ_self _)
 
-/-- The logarithm on a deep step of the unit filtration, as an additive map: the additive form
-of `deepUnitExpLogEquiv`, read in `K`. -/
-private def deepLog {i : ℕ} (hi : absoluteRamificationIndex K p < (p - 1) * i) :
-    Additive (unitFiltration K i) →+ K :=
-  (𝒪[K].subtype.toAddMonoidHom.comp (𝓂[K] ^ i).subtype.toAddMonoidHom).comp
-    (MulEquiv.toAdditiveLeft (deepUnitExpLogEquiv K hi).toMulEquiv).toAddMonoidHom
-
-@[simp]
-private theorem deepLog_apply {i : ℕ} (hi : absoluteRamificationIndex K p < (p - 1) * i)
-    (u : Additive (unitFiltration K i)) : deepLog hi u = log ((u.toMul : Kˣ) : K) :=
-  coe_deepUnitExpLogEquiv_apply hi u.toMul
-
-/-- The deep-unit logarithm is `ℤ_p`-linear for the logarithmic module structure on `U(K,i)`. -/
-private theorem deepLog_smul {i : ℕ} (hi : absoluteRamificationIndex K p < (p - 1) * i)
-    (c : ℤ_[p]) (u : Additive (unitFiltration K i)) :
-    letI := deepUnitPadicIntModule K p hi
-    deepLog hi (c • u) = (c : ℚ_[p]) • deepLog hi u := by
-  simp only [deepLog_apply, log_padicInt_smul_deepUnit, Algebra.smul_def]
-
-/-- A `ℤ_p`-linear map on the deep units `U(K,i)`, for their logarithmic `ℤ_p`-module structure,
-factors through the logarithm as a `ℚ_p`-linear map `K → E`: the logarithms of a `ℤ_p`-basis of
-`U(K,i)` span `K`, hence form a `ℚ_p`-basis of it. -/
-private theorem exists_linearMap_comp_deepLog {i : ℕ}
-    (hi : absoluteRamificationIndex K p < (p - 1) * i) (φ : Additive (unitFiltration K i) →+ E)
-    (hφ : ∀ (c : ℤ_[p]) (u : Additive (unitFiltration K i)),
-      letI := deepUnitPadicIntModule K p hi
-      φ (c • u) = (c : ℚ_[p]) • φ u) :
-    ∃ L : K →ₗ[ℚ_[p]] E, ∀ u, L (deepLog hi u) = φ u := by
-  let := deepUnitPadicIntModule K p hi
-  obtain ⟨e⟩ := nonempty_deepUnitEquivPiPadicInt K p hi
-  let B := Module.Basis.ofEquivFun e.toLinearEquiv
-  -- Both maps are determined by their values on the basis.
-  have hsumK (u) : deepLog hi u = ∑ k, (B.repr u k : ℚ_[p]) • deepLog hi (B k) := by
-    conv_lhs => rw [← B.sum_repr u, map_sum]
-    simp only [deepLog_smul]
-  have hsumE (u) : φ u = ∑ k, (B.repr u k : ℚ_[p]) • φ (B k) := by
-    conv_lhs => rw [← B.sum_repr u, map_sum]
-    simp only [hφ]
-  -- The logarithms of the basis span `K` over `ℚ_p`, so they form a basis.
-  have hspan : ⊤ ≤ Submodule.span ℚ_[p] (Set.range fun k ↦ deepLog hi (B k)) := by
-    intro z _
-    obtain ⟨u, hu, c, hc, hz⟩ := exists_mem_unitFiltration_log_eq_smul p i z
-    have hz : z = c⁻¹ • deepLog hi (Additive.ofMul ⟨u, hu⟩) := by
-      simp [hz, smul_smul, inv_mul_cancel₀ hc]
-    rw [hz, hsumK]
-    exact Submodule.smul_mem _ _ (Submodule.sum_mem _ fun k _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩))
-  let C := basisOfTopLeSpanOfCardEqFinrank _ hspan (by simp)
-  refine ⟨C.constr ℚ_[p] fun k ↦ φ (B k), fun u ↦ ?_⟩
-  have hC (k) : deepLog hi (B k) = C k := by simp [C]
-  rw [hsumK, hsumE, map_sum]
-  simp [hC, C.constr_basis]
-
 /-- **Existence of the logarithmic derivative.** Every continuous character `δ : Kˣ → Eˣ` has a
 logarithmic derivative. -/
 theorem exists_hasLogDeriv (hδ : Continuous δ) : ∃ L : K →ₗ[ℚ_[p]] E, δ.HasLogDeriv L := by
@@ -223,7 +170,7 @@ theorem exists_hasLogDeriv (hδ : Continuous δ) : ∃ L : K →ₗ[ℚ_[p]] E, 
   have hg : Continuous g :=
     continuous_ofMul.comp ((hδ.comp (continuous_subtypeVal.comp continuous_toMul)).subtype_mk _)
   obtain ⟨L, hL⟩ := exists_linearMap_comp_deepLog hi ((deepLog hj).comp g) fun c u ↦ by
-    simp only [AddMonoidHom.comp_apply, map_padicInt_smul g hg c u, deepLog_smul]
+    simp only [AddMonoidHom.comp_apply, map_padicInt_smul g hg c u, deepLog_padicInt_smul]
   refine ⟨L, hδ, ?_⟩
   filter_upwards [unitFiltration_mem_nhds_one i] with u hu
   have h := hL (Additive.ofMul ⟨u, hu⟩)
