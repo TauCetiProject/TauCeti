@@ -7,11 +7,10 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.Coordinate
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Broken.Sign
-public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary
+public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Slice
 import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential
-import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The boundary orientation of the index-two trajectory spaces
@@ -165,20 +164,12 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_brokenTrajectorySign
       (((hX.value_lt_of_mem_morseBrokenTrajectorySpace v.property).trans
         (hX.value_lt_of_mem_morseBrokenTrajectorySpace u.property)).not_ge hrp).elim⟩
   -- Two levels of the family separating the critical values between `f r` and `f p`.
-  obtain ⟨c₁, c₂, hr₂, h₂₁, h₁p, hgap⟩ := hf.exists_lt_lt_forall_mem_Ioo hrp
-  obtain ⟨i₁, hi₁⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range h₁p
-    ((Ioo_subset_Ioo_left (hr₂.trans h₂₁).le).trans (hdense p r))
-  obtain ⟨i₂, hi₂⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range hr₂
-    ((Ioo_subset_Ioo_right (h₂₁.trans h₁p).le).trans (hdense p r))
-  set j₁ : c ⁻¹' Ioo (f r) (f p) := ⟨i₁, (hr₂.trans h₂₁).trans hi₁.1, hi₁.2⟩
-  set j₂ : c ⁻¹' Ioo (f r) (f p) := ⟨i₂, hi₂.1, hi₂.2.trans (h₂₁.trans h₁p)⟩
-  have hgap' (x) (hx : x ∈ criticalPoints 𝓘(ℝ, E) f) (hxv : f x ∈ Ioo (f r) (f p)) :
-      f x ∈ Ioo (c j₂) (c j₁) :=
-    ⟨hi₂.2.trans (hgap x hx hxv).1, (hgap x hx hxv).2.trans hi₁.1⟩
+  obtain ⟨j₁, j₂, h₂₁, hgap⟩ :=
+    hf.exists_lt_forall_mem_Ioo_of_Ioo_subset_closure_range hrp (hdense p r)
   -- The orienting coordinates of the compactified space of pairs, read on `L(p, r)`.
-  obtain ⟨Ψ, hΨ, -⟩ := h.exists_homeomorph_closure_morseTrajectoryPairs hf hc hind hgap'
+  obtain ⟨Ψ, hΨ, -⟩ := h.exists_homeomorph_closure_morseTrajectoryPairs hf hc hind hgap
   obtain ⟨U, φ, hφ, hQ⟩ := exists_isOrientingCoordinates_closure_morseTrajectoryPairs h hf 𝔬 hind
-    hi₂.1 (hi₂.2.trans (h₂₁.trans hi₁.1)) hi₁.2 hgap'
+    j₂.property.1 h₂₁ j₁.property.2 hgap
   have hφL := hφ.comp Ψ.continuous Ψ.injective
   refine ⟨(hφL.comp hι.continuous hι.injective).homologicalOrientation hE₁,
     fun q hpq hqr u v z hz ↦ ?_⟩
@@ -186,7 +177,7 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_brokenTrajectorySign
   set e₂ := h.morseBrokenTrajectorySpaceEquivSlice hf (hdense q r) hqr
   have hmem : (q, (e₁ u : M), (e₂ v : M)) ∈ hX.morseBrokenTrajectorySet p r :=
     hX.mem_morseBrokenTrajectorySet.2 ⟨hpq, hqr, (e₁ u).property, (e₂ v).property⟩
-  have hq : f q ∈ Ioo (c j₂) (c j₁) := hgap' q q.property
+  have hq : f q ∈ Ioo (c j₂) (c j₁) := hgap q q.property
     ⟨hX.value_lt_of_mem_morseBrokenTrajectorySpace v.property,
       hX.value_lt_of_mem_morseBrokenTrajectorySpace u.property⟩
   -- The pair read off `u · v` is the pair of level points of the middle points of `u` and `v`.

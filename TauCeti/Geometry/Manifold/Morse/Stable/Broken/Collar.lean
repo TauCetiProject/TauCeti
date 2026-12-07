@@ -57,6 +57,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `exists_mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords_of_notMem`: in index
   difference two, a broken trajectory that is not unbroken breaks once, at a critical point of
   the intermediate index.
+* `TauCeti.IsMorse.exists_lt_forall_mem_Ioo_of_Ioo_subset_closure_range`: two levels of a dense
+  family separating the critical values in an interval from its ends.
 * `exists_homeomorph_closure_morseTrajectoryPairs`: in index difference two, reading two separating
   levels is a homeomorphism from the trajectory space onto the compactified space of trajectory
   pairs, carrying the boundary onto the broken pairs.
@@ -146,6 +148,25 @@ theorem exists_mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords_of_notMem
 /-! ### Reading the index-two trajectory space on two levels -/
 
 variable {c : ι → ℝ} {p r : criticalPoints 𝓘(ℝ, E) f} {j₁ j₂ : c ⁻¹' Ioo (f r) (f p)}
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- **Two levels of a dense family separating the critical values.** For a Morse function on a
+compact manifold, `a < b`, and a family of levels `c i` dense in `(a, b)`, there are two levels
+`a < c j₂ < c j₁ < b` of the family such that every critical value strictly between `a` and `b`
+lies strictly between `c j₂` and `c j₁`. These are the two levels on which the index-two
+trajectory space is read (`exists_homeomorph_closure_morseTrajectoryPairs`). -/
+theorem _root_.TauCeti.IsMorse.exists_lt_forall_mem_Ioo_of_Ioo_subset_closure_range
+    (hf : IsMorse 𝓘(ℝ, E) f) {a b : ℝ} (hab : a < b) (hdense : Ioo a b ⊆ closure (range c)) :
+    ∃ j₁ j₂ : c ⁻¹' Ioo a b, c j₂ < c j₁ ∧
+      ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f x ∈ Ioo a b → f x ∈ Ioo (c j₂) (c j₁) := by
+  obtain ⟨c₁, c₂, ha₂, h₂₁, h₁b, hgap⟩ := hf.exists_lt_lt_forall_mem_Ioo hab
+  obtain ⟨i₁, hi₁⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range h₁b
+    ((Ioo_subset_Ioo_left (ha₂.trans h₂₁).le).trans hdense)
+  obtain ⟨i₂, hi₂⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range ha₂
+    ((Ioo_subset_Ioo_right (h₂₁.trans h₁b).le).trans hdense)
+  exact ⟨⟨i₁, (ha₂.trans h₂₁).trans hi₁.1, hi₁.2⟩, ⟨i₂, hi₂.1, hi₂.2.trans (h₂₁.trans h₁b)⟩,
+    hi₂.2.trans (h₂₁.trans hi₁.1), fun x hx hxv ↦
+      ⟨hi₂.2.trans (hgap x hx hxv).1, (hgap x hx hxv).2.trans hi₁.1⟩⟩
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- Critical points whose Morse indices differ by two are distinct. -/
@@ -315,20 +336,11 @@ theorem isCollared_morseBrokenTrajectorySpaceBoundary [Countable ι] (h : hX.IsM
     exact isCollared_iff.2 ⟨fun x ↦ isEmptyElim x.1, IsOpenEmbedding.of_isEmpty _,
       fun x ↦ isEmptyElim x⟩
   -- Two levels of the family separating the critical values between `f r` and `f p`.
-  obtain ⟨c₁, c₂, hr₂, h₂₁, h₁p, hgap⟩ := hf.exists_lt_lt_forall_mem_Ioo hrp
-  obtain ⟨i₁, hi₁⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range h₁p
-    ((Ioo_subset_Ioo_left (hr₂.trans h₂₁).le).trans hdense)
-  obtain ⟨i₂, hi₂⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range hr₂
-    ((Ioo_subset_Ioo_right (h₂₁.trans h₁p).le).trans hdense)
-  set j₁ : c ⁻¹' Ioo (f r) (f p) := ⟨i₁, (hr₂.trans h₂₁).trans hi₁.1, hi₁.2⟩
-  set j₂ : c ⁻¹' Ioo (f r) (f p) := ⟨i₂, hi₂.1, hi₂.2.trans (h₂₁.trans h₁p)⟩
-  have hgap' (x) (hx : x ∈ criticalPoints 𝓘(ℝ, E) f) (hxv : f x ∈ Ioo (f r) (f p)) :
-      f x ∈ Ioo (c j₂) (c j₁) :=
-    ⟨hi₂.2.trans (hgap x hx hxv).1, (hgap x hx hxv).2.trans hi₁.1⟩
+  obtain ⟨j₁, j₂, h₂₁, hgap⟩ := hf.exists_lt_forall_mem_Ioo_of_Ioo_subset_closure_range hrp hdense
   -- Transport the collar of the broken pairs along the reading of these two levels.
-  obtain ⟨Ψ, -, hΨB⟩ := h.exists_homeomorph_closure_morseTrajectoryPairs hf hc hind hgap'
-  have hcol := h.isCollared_closure_diff_morseTrajectoryPairs hf hind hi₂.1
-    (hi₂.2.trans (h₂₁.trans hi₁.1)) hi₁.2 hgap'
+  obtain ⟨Ψ, -, hΨB⟩ := h.exists_homeomorph_closure_morseTrajectoryPairs hf hc hind hgap
+  have hcol := h.isCollared_closure_diff_morseTrajectoryPairs hf hind j₂.property.1 h₂₁
+    j₁.property.2 hgap
   convert (hcol.comp_homeomorph (Ψ.subtype hΨB)).isOpenEmbedding_comp Ψ.symm.isOpenEmbedding
     using 1
   funext w
