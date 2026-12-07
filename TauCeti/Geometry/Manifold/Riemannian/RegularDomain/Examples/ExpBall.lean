@@ -303,4 +303,18 @@ theorem coe_normSqSublevelRiemannianIsometryExpInnerBall_apply (x : {x : E | ‖
     (normSqSublevelRiemannianIsometryExpInnerBall e hn x : E) = x :=
   coe_scalarRegularSublevelRiemannianIsometryOfEq_apply _ _ hn _ _ _ x
 
+/-- The inverse of the Riemannian isometry `TauCeti.normSqSublevelRiemannianIsometryExpInnerBall`
+is the identity on points. -/
+@[simp]
+theorem coe_normSqSublevelRiemannianIsometryExpInnerBall_symm_apply
+    (x : {x : E | expInnerBallFun e x ≤ 0}) :
+    letI := normSqSublevelChartedSpace one_pos hn
+    haveI := isManifold_normSqSublevel one_pos hn ENat.LEInfty.out
+    letI := expInnerBallChartedSpace e hn
+    haveI := isManifold_expInnerBall e hn
+    letI := normSqSublevelRiemannianBundle one_pos hn
+    letI := expInnerBallRiemannianBundle e hn
+    ((normSqSublevelRiemannianIsometryExpInnerBall e hn).symm x : E) = x :=
+  coe_scalarRegularSublevelRiemannianIsometryOfEq_symm_apply _ _ hn _ _ _ x
+
 end TauCeti
