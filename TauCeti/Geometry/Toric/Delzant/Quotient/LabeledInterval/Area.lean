@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Toric.Delzant.Quotient.LabeledInterval
 public import TauCeti.Geometry.Toric.WeightedCircle.Area
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.HalfSqRadius
 
 /-!
@@ -114,37 +115,21 @@ private theorem smul_map_volume_restrict_weightedSliceDisc [NeZero (m 0)] [NeZer
     rw [SetLike.mem_coe, mem_weightedSliceDisc, mem_preimage, mem_Iio, ← div_eq_mul_inv,
       div_div, div_lt_iff₀ (by positivity)]
     constructor <;> intro h <;> nlinarith
-  -- Multiplication by `(m 0)⁻¹` sends `[0, ∞)` to itself and rescales Lebesgue measure by `m 0`.
-  have hscale : (volume.restrict (Ici (0 : ℝ))).map (· * (m 0 : ℝ)⁻¹) =
-      ENNReal.ofReal (m 0) • volume.restrict (Ici 0) := by
-    have he := measurableEmbedding_mulRight₀ (inv_ne_zero h₀.ne')
-    have hpre : (· * (m 0 : ℝ)⁻¹) ⁻¹' Ici 0 = Ici 0 := by
-      ext x
-      simp [mul_nonneg_iff_of_pos_right (inv_pos.2 h₀)]
-    conv_lhs => rw [← hpre]
-    rw [← he.restrict_map, Real.map_volume_mul_right (inv_ne_zero h₀.ne'), inv_inv,
-      abs_of_pos h₀, Measure.restrict_smul]
   have hcomp : (fun u : ℂ ↦ ‖u‖ ^ 2 / 2 * (m 0 : ℝ)⁻¹) =
       (· * (m 0 : ℝ)⁻¹) ∘ fun u : ℂ ↦ ‖u‖ ^ 2 / 2 :=
     (rfl)
   rw [hdisc, ← Measure.restrict_map hf measurableSet_Iio, hcomp,
     ← Measure.map_map (by fun_prop) (by fun_prop), map_volume_complex_half_sq_norm,
-    Measure.map_smul _ (by fun_prop), hscale, Measure.restrict_smul, Measure.restrict_smul,
-    smul_smul, smul_smul, Measure.restrict_restrict measurableSet_Iio, Iio_inter_Ici,
-    ENNReal.ofReal_natCast, mul_comm, ← mul_assoc, ENNReal.mul_inv_cancel
-      (Nat.cast_ne_zero.2 (NeZero.ne _)) (ENNReal.natCast_ne_top _), one_mul]
+    Measure.map_smul _ (by fun_prop), map_volume_restrict_Ici_mul_right (inv_pos.2 h₀), zero_mul,
+    Measure.restrict_smul, Measure.restrict_smul, Measure.restrict_restrict measurableSet_Iio,
+    Iio_inter_Ici, smul_smul, smul_smul]
+  -- What remains is the scalar identity `(m 0)⁻¹ * (2π * m 0) = 2π` in `ℝ≥0∞`.
+  congr 1
+  rw [inv_inv, ENNReal.ofReal_natCast, mul_right_comm,
+    ENNReal.inv_mul_cancel (Nat.cast_ne_zero.2 (NeZero.ne _)) (ENNReal.natCast_ne_top _), one_mul]
 
 variable [MeasurableSpace (DelzantQuotient (Int.castAddHom ℝ) (fun j ↦ m j • ![(1 : ℤ), -1] j)
     (fun j ↦ m j * ![0, -a] j))]
-  [BorelSpace (DelzantQuotient (Int.castAddHom ℝ) (fun j ↦ m j • ![(1 : ℤ), -1] j)
-    (fun j ↦ m j * ![0, -a] j))]
-
-/-- The identification of the weighted ellipsoid quotient with the Delzant quotient of the labeled
-interval is measurable, for the quotient σ-algebra on the orbit space. -/
-theorem measurable_labeledIntervalOrbitHomeomorph_symm (hm : (m 0).Coprime (m 1)) :
-    Measurable (labeledIntervalOrbitHomeomorph (a := a) hm).symm :=
-  measurable_from_quotient.2
-    ((labeledIntervalOrbitHomeomorph hm).symm.continuous.comp continuous_quotient_mk').measurable
 
 /-- The **orbifold area measure** of the Delzant quotient of the interval `[0, a]` with coprime
 labels `m 0, m 1`, `m 1 > 0`: the weighted area measure of the weighted ellipsoid quotient
@@ -158,6 +143,24 @@ def labeledIntervalMeasure (hm : (m 0).Coprime (m 1)) [NeZero (m 1)] :
       (fun j ↦ m j * ![0, -a] j)) :=
   (weightedReducedMeasure (m 1) (m 0) (m 0 * m 1 * a)).map (labeledIntervalOrbitHomeomorph hm).symm
 
+/-- The defining formula of the orbifold area measure of a labeled interval: the weighted area
+measure of the weighted ellipsoid quotient, carried to the Delzant quotient. -/
+theorem labeledIntervalMeasure_def (hm : (m 0).Coprime (m 1)) [NeZero (m 1)] :
+    labeledIntervalMeasure (a := a) hm =
+      (weightedReducedMeasure (m 1) (m 0) (m 0 * m 1 * a)).map
+        (labeledIntervalOrbitHomeomorph hm).symm := by
+  rw [labeledIntervalMeasure]
+
+variable [BorelSpace (DelzantQuotient (Int.castAddHom ℝ) (fun j ↦ m j • ![(1 : ℤ), -1] j)
+    (fun j ↦ m j * ![0, -a] j))]
+
+/-- The identification of the weighted ellipsoid quotient with the Delzant quotient of the labeled
+interval is measurable, for the quotient σ-algebra on the orbit space. -/
+theorem measurable_labeledIntervalOrbitHomeomorph_symm (hm : (m 0).Coprime (m 1)) :
+    Measurable (labeledIntervalOrbitHomeomorph (a := a) hm).symm :=
+  measurable_from_quotient.2
+    ((labeledIntervalOrbitHomeomorph hm).symm.continuous.comp continuous_quotient_mk').measurable
+
 /-- The orbifold area of a measurable set of the Delzant quotient of a labeled interval is the
 weighted area of the corresponding set of orbits of the weighted ellipsoid. -/
 theorem labeledIntervalMeasure_apply (hm : (m 0).Coprime (m 1)) [NeZero (m 1)]
@@ -166,8 +169,8 @@ theorem labeledIntervalMeasure_apply (hm : (m 0).Coprime (m 1)) [NeZero (m 1)]
     labeledIntervalMeasure hm S =
       weightedReducedMeasure (m 1) (m 0) (m 0 * m 1 * a)
         ((labeledIntervalOrbitHomeomorph hm).symm ⁻¹' S) := by
-  rw [labeledIntervalMeasure, Measure.map_apply (measurable_labeledIntervalOrbitHomeomorph_symm hm)
-    hS]
+  rw [labeledIntervalMeasure_def,
+    Measure.map_apply (measurable_labeledIntervalOrbitHomeomorph_symm hm) hS]
 
 /-- Integration against the orbifold area measure of the Delzant quotient of a labeled interval is
 integration against the weighted area measure of the weighted ellipsoid quotient. -/
@@ -177,7 +180,8 @@ theorem lintegral_labeledIntervalMeasure (hm : (m 0).Coprime (m 1)) [NeZero (m 1
     ∫⁻ x, g x ∂labeledIntervalMeasure hm =
       ∫⁻ z, g ((labeledIntervalOrbitHomeomorph hm).symm z)
         ∂weightedReducedMeasure (m 1) (m 0) (m 0 * m 1 * a) := by
-  rw [labeledIntervalMeasure, lintegral_map hg (measurable_labeledIntervalOrbitHomeomorph_symm hm)]
+  rw [labeledIntervalMeasure_def,
+    lintegral_map hg (measurable_labeledIntervalOrbitHomeomorph_symm hm)]
 
 /-- **The orbifold area of a labeled interval** `[0, a]` is `2π a`, whatever the coprime positive
 labels: the weighted area `2π m 0 m 1 a / (m 1 m 0)` of the weighted ellipsoid quotient. For
@@ -218,7 +222,7 @@ theorem map_reducedMomentMap_labeledIntervalMeasure (hm : (m 0).Coprime (m 1)) [
       Subtype.val = volume.restrict (weightedSliceDisc (m 1) (m 0 * m 1 * a) : Set ℂ) :=
     map_comap_subtypeVal (weightedSliceDisc (m 1) (m 0 * m 1 * a)).isOpen.measurableSet _
   have hΦ := measurable_labeledIntervalOrbitHomeomorph_symm (a := a) hm
-  rw [labeledIntervalMeasure, Measure.map_map hμ hΦ,
+  rw [labeledIntervalMeasure_def, Measure.map_map hμ hΦ,
     weightedReducedMeasure_eq_smul_map_weightedSliceChartSnd,
     Measure.map_smul _ (hμ.comp hΦ).aemeasurable,
     Measure.map_map (hμ.comp hΦ) measurable_weightedSliceChartSnd, hchart,
