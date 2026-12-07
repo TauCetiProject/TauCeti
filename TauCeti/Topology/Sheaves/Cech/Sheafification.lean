@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.AB
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.LongExactSequence
 public import TauCeti.Topology.Sheaves.Cech.LocallyZero
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
 /-!
 # Sheafification invariance of Čech cohomology
@@ -59,10 +60,8 @@ theorem isIso_cechCohomology_map_of_isIso_sheafification (α : P ⟶ Q)
     IsZero.of_mono ((kernel.ι α).app (op ⊥)) hP
   have hC₀ : IsZero ((cokernel α).obj (op ⊥)) :=
     IsZero.of_epi ((cokernel.π α).app (op ⊥)) hQ
-  have hK : IsZero (F.obj (kernel α)) :=
-    (isZero_kernel_of_mono (F.map α)).of_iso (PreservesKernel.iso F α)
-  have hC : IsZero (F.obj (cokernel α)) :=
-    (isZero_cokernel_of_epi (F.map α)).of_iso (PreservesCokernel.iso F α)
+  have hK : IsZero (F.obj (kernel α)) := F.isZero_obj_kernel_of_mono_map α
+  have hC : IsZero (F.obj (cokernel α)) := F.isZero_obj_cokernel_of_epi_map α
   have hKH (m : ℕ) : IsZero ((cechCohomology X (ModuleCat.{u} R) m).obj (kernel α)) :=
     isZero_cechCohomology_obj_of_isZero_sheafify _ hK₀
       (Functor.map_isZero (sheafToPresheaf _ _) hK) m

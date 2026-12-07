@@ -12,6 +12,7 @@ public import TauCeti.Topology.Sheaves.KSheaf.Homotopy
 public import TauCeti.Topology.Sheaves.KSheaf.Module
 import Mathlib.Algebra.Category.ModuleCat.AB
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.LongExactSequence
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.MappingCone
 import TauCeti.Topology.Sheaves.KSheaf.Kernel
 import TauCeti.Topology.Sheaves.KSheaf.ShortExact
@@ -216,14 +217,18 @@ theorem isIso_compactCoverCechCohomology_map_of_forall_isIso_app_singleton
     (hbot : IsIso (τ.app (op ⊥))) (hstalk : ∀ x : X, IsIso (τ.app (op {x}))) (n : ℕ) :
     IsIso ((compactCoverCechCohomology X (ModuleCat.{u} R) n).map τ) := by
   -- the kernel and the cokernel of `τ` vanish at `∅` and on every stalk
+  have hK (L : Compacts X) [IsIso (τ.app (op L))] : IsZero ((kernel τ).obj (op L)) :=
+    have : Mono (((evaluation _ _).obj (op L)).map τ) := inferInstanceAs (Mono (τ.app (op L)))
+    ((evaluation _ _).obj (op L)).isZero_obj_kernel_of_mono_map τ
+  have hC (L : Compacts X) [IsIso (τ.app (op L))] : IsZero ((cokernel τ).obj (op L)) :=
+    have : Epi (((evaluation _ _).obj (op L)).map τ) := inferInstanceAs (Epi (τ.app (op L)))
+    ((evaluation _ _).obj (op L)).isZero_obj_cokernel_of_epi_map τ
   exact isIso_cechCohomology_map_of_isZero_kernel_of_isZero_cokernel _ _ τ
-    (isZero_compactCoverCechCohomology_obj_of_forall_isZero_singleton
-      (isZero_kernel_obj_of_mono_app τ)
+    (isZero_compactCoverCechCohomology_obj_of_forall_isZero_singleton (hK ⊥)
       (fun K ↦ nonempty_isColimit_coconeOfCompacts_kernel τ K (hF K) (hG K))
-      (fun x ↦ have := hstalk x; isZero_kernel_obj_of_mono_app τ))
-    (isZero_compactCoverCechCohomology_obj_of_forall_isZero_singleton
-      (isZero_cokernel_obj_of_epi_app τ)
+      (fun x ↦ have := hstalk x; hK {x}))
+    (isZero_compactCoverCechCohomology_obj_of_forall_isZero_singleton (hC ⊥)
       (fun K ↦ nonempty_isColimit_coconeOfCompacts_cokernel τ K (hF K) (hG K))
-      (fun x ↦ have := hstalk x; isZero_cokernel_obj_of_epi_app τ)) n
+      (fun x ↦ have := hstalk x; hC {x})) n
 
 end TopCat.KPresheaf

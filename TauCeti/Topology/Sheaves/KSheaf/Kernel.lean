@@ -41,13 +41,11 @@ along a morphism which is an isomorphism on stalks.
 
 ## Main results
 
+* `TopCat.KPresheaf.isIso_colimit_desc_coconeOfCompacts_iff`: the colimit axiom at `K` holds
+  exactly when its comparison map is an isomorphism.
 * `TopCat.KPresheaf.nonempty_isColimit_coconeOfCompacts_kernel`: the kernel of a morphism of
   K-presheaves satisfying the colimit axiom satisfies it, if filtered colimits are exact.
 * `TopCat.KPresheaf.nonempty_isColimit_coconeOfCompacts_cokernel`: so does the cokernel.
-* `TopCat.KPresheaf.isZero_kernel_obj_of_mono_app`,
-  `TopCat.KPresheaf.isZero_cokernel_obj_of_epi_app` and `TopCat.KPresheaf.isIso_kernelLift_app`:
-  kernels and cokernels evaluated at a compact set where a morphism is monic, epic, or part of a
-  short exact sequence.
 
 ## References
 
@@ -88,51 +86,21 @@ noncomputable def colimNhdsHom [Preadditive C] (S : ShortComplex (KPresheaf C X)
   comm₁₂ := colimit.hom_ext fun L ↦ by simp [coconeOfCompacts]
   comm₂₃ := colimit.hom_ext fun L ↦ by simp [coconeOfCompacts]
 
+/-- The third K-sheaf axiom holds at `K` exactly when its comparison map
+`colimit.desc _ (P.coconeOfCompacts K)`, a component of `TopCat.KPresheaf.colimNhdsHom`, is an
+isomorphism. -/
+lemma isIso_colimit_desc_coconeOfCompacts_iff (P : KPresheaf C X) :
+    IsIso (colimit.desc _ (P.coconeOfCompacts K)) ↔
+      Nonempty (IsColimit (P.coconeOfCompacts K)) := by
+  rw [← colimit.isColimit_desc]
+  exact (colimit.isColimit _).nonempty_isColimit_iff_isIso_desc.symm
+
 end Comparison
 
 section Abelian
 
 variable {X : TopCat.{w}} {C : Type u} [Category.{v} C] [Abelian C]
-
-/-- A morphism of K-presheaves which is a monomorphism at `L` has a kernel vanishing at `L`. -/
-lemma isZero_kernel_obj_of_mono_app {F G : KPresheaf C X} (α : F ⟶ G) {L : Compacts X}
-    [Mono (α.app (op L))] : IsZero ((kernel α).obj (op L)) :=
-  (isZero_kernel_of_mono (α.app (op L))).of_iso
-    (PreservesKernel.iso ((evaluation _ C).obj (op L)) α)
-
-/-- A morphism of K-presheaves which is an epimorphism at `L` has a cokernel vanishing at `L`. -/
-lemma isZero_cokernel_obj_of_epi_app {F G : KPresheaf C X} (α : F ⟶ G) {L : Compacts X}
-    [Epi (α.app (op L))] : IsZero ((cokernel α).obj (op L)) :=
-  (isZero_cokernel_of_epi (α.app (op L))).of_iso
-    (PreservesCokernel.iso ((evaluation _ C).obj (op L)) α)
-
-/-- At a compact set `L` where a short complex `S` of K-presheaves is short exact, the comparison
-map `S.X₁ ⟶ ker S.g` is an isomorphism. -/
-lemma isIso_kernelLift_app {S : ShortComplex (KPresheaf C X)} {L : Compacts X}
-    (hL : (S.map ((evaluation _ C).obj (op L))).ShortExact) :
-    IsIso ((kernel.lift S.g S.f S.zero).app (op L)) := by
-  have hfac : (kernel.lift S.g S.f S.zero).app (op L) ≫ (kernel.ι S.g).app (op L) =
-      S.f.app (op L) := by
-    rw [← NatTrans.comp_app, kernel.lift_ι]
-  have : Mono (S.f.app (op L)) := hL.mono_f
-  have : Mono ((kernel.lift S.g S.f S.zero).app (op L)) := mono_of_mono_fac hfac
-  -- compare `0 ⟶ F(L) ⟶ G(L) ⟶ H(L)` with `0 ⟶ (ker g)(L) ⟶ G(L) ⟶ H(L)`
-  let φ : S.map ((evaluation _ C).obj (op L)) ⟶
-      (ShortComplex.kernelSequence S.g).map ((evaluation _ C).obj (op L)) :=
-    { τ₁ := (kernel.lift S.g S.f S.zero).app (op L)
-      τ₂ := 𝟙 _
-      τ₃ := 𝟙 _
-      comm₁₂ := hfac.trans (Category.comp_id _).symm
-      comm₂₃ := by simp [ShortComplex.kernelSequence] }
-  have : Mono ((kernel.ι S.g).app (op L)) :=
-    ((evaluation _ C).obj (op L)).map_mono (kernel.ι S.g)
-  have : Epi ((kernel.lift S.g S.f S.zero).app (op L)) :=
-    ShortComplex.epi_of_mono_of_epi_of_mono φ hL.exact
-      (inferInstanceAs (Mono ((kernel.ι S.g).app (op L)))) (inferInstanceAs (Epi (𝟙 _)))
-      (inferInstanceAs (Mono (𝟙 _)))
-  exact isIso_of_mono_of_epi ((kernel.lift S.g S.f S.zero).app (op L))
-
-variable [T2Space X] [WeaklyLocallyCompactSpace X] [HasFilteredColimitsOfSize.{w, w} C]
+  [T2Space X] [WeaklyLocallyCompactSpace X] [HasFilteredColimitsOfSize.{w, w} C]
   {F G : KPresheaf C X} (α : F ⟶ G) (K : Compacts X)
 
 /-- Restricting to the compact neighbourhoods of `K` and taking the colimit preserves finite
@@ -164,12 +132,8 @@ theorem nonempty_isColimit_coconeOfCompacts_kernel [AB5OfSize.{w, w} C]
   let S := ShortComplex.kernelSequence α
   have := preservesFiniteLimits_colimNhds (C := C) K
   have := preservesFiniteColimits_colimNhds (C := C) K
-  have : IsIso (colimNhdsHom K S).τ₂ := by
-    rw [colimNhdsHom_τ₂, ← colimit.isColimit_desc]
-    exact (colimit.isColimit _).nonempty_isColimit_iff_isIso_desc.1 hF
-  have : IsIso (colimNhdsHom K S).τ₃ := by
-    rw [colimNhdsHom_τ₃, ← colimit.isColimit_desc]
-    exact (colimit.isColimit _).nonempty_isColimit_iff_isIso_desc.1 hG
+  have : IsIso (colimNhdsHom K S).τ₂ := (isIso_colimit_desc_coconeOfCompacts_iff K _).2 hF
+  have : IsIso (colimNhdsHom K S).τ₃ := (isIso_colimit_desc_coconeOfCompacts_iff K _).2 hG
   have : Mono (S.map (colimNhds K)).f := (colimNhds K).map_mono (kernel.ι α)
   have : Mono (S.map ((evaluation _ C).obj (op K))).f :=
     ((evaluation _ C).obj (op K)).map_mono (kernel.ι α)
@@ -177,9 +141,8 @@ theorem nonempty_isColimit_coconeOfCompacts_kernel [AB5OfSize.{w, w} C]
   have : Epi (colimNhdsHom K S).τ₁ := ShortComplex.epi_of_mono_of_epi_of_mono (colimNhdsHom K S)
     ((ShortComplex.kernelSequence_exact α).map (colimNhds K)) inferInstance inferInstance
     inferInstance
-  have : IsIso (colimNhdsHom K S).τ₁ := isIso_of_mono_of_epi _
-  rw [colimNhdsHom_τ₁, ← colimit.isColimit_desc] at this
-  exact (colimit.isColimit _).nonempty_isColimit_iff_isIso_desc.2 this
+  exact (isIso_colimit_desc_coconeOfCompacts_iff K _).1
+    (isIso_of_mono_of_epi (colimNhdsHom K S).τ₁)
 
 /-- **The colimit axiom passes to cokernels.** If `F(K)` is the colimit of the values of `F` over
 the compact neighbourhoods of `K`, and likewise for `G`, then the same holds for the cokernel of a
@@ -192,12 +155,8 @@ theorem nonempty_isColimit_coconeOfCompacts_cokernel
   -- compare the right exact sequences `F ⟶ G ⟶ coker α ⟶ 0` after the colimit and at `K`
   let S := ShortComplex.cokernelSequence α
   have := preservesFiniteColimits_colimNhds (C := C) K
-  have : IsIso (colimNhdsHom K S).τ₁ := by
-    rw [colimNhdsHom_τ₁, ← colimit.isColimit_desc]
-    exact (colimit.isColimit _).nonempty_isColimit_iff_isIso_desc.1 hF
-  have : IsIso (colimNhdsHom K S).τ₂ := by
-    rw [colimNhdsHom_τ₂, ← colimit.isColimit_desc]
-    exact (colimit.isColimit _).nonempty_isColimit_iff_isIso_desc.1 hG
+  have : IsIso (colimNhdsHom K S).τ₁ := (isIso_colimit_desc_coconeOfCompacts_iff K _).2 hF
+  have : IsIso (colimNhdsHom K S).τ₂ := (isIso_colimit_desc_coconeOfCompacts_iff K _).2 hG
   have : Epi (S.map (colimNhds K)).g := (colimNhds K).map_epi (cokernel.π α)
   have : Epi (S.map ((evaluation _ C).obj (op K))).g :=
     ((evaluation _ C).obj (op K)).map_epi (cokernel.π α)
@@ -205,9 +164,8 @@ theorem nonempty_isColimit_coconeOfCompacts_cokernel
   have : Mono (colimNhdsHom K S).τ₃ := ShortComplex.mono_of_epi_of_epi_of_mono (colimNhdsHom K S)
     ((ShortComplex.cokernelSequence_exact α).map ((evaluation _ C).obj (op K))) inferInstance
     inferInstance inferInstance
-  have : IsIso (colimNhdsHom K S).τ₃ := isIso_of_mono_of_epi _
-  rw [colimNhdsHom_τ₃, ← colimit.isColimit_desc] at this
-  exact (colimit.isColimit _).nonempty_isColimit_iff_isIso_desc.2 this
+  exact (isIso_colimit_desc_coconeOfCompacts_iff K _).1
+    (isIso_of_mono_of_epi (colimNhdsHom K S).τ₃)
 
 end Abelian
 
