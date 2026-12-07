@@ -100,27 +100,19 @@ private lemma isPseudocharacter : IsPseudocharacter τ 2 where
     rw [cycleSum_fin_three]
     linear_combination h
 
-/-- For an idempotent `f` of trace one, `f A f` is the line `K f` modulo the kernel of the trace
-pairing: `τ (f y f w) = τ (f y) τ (f w)`. -/
-private lemma trace_mul_idem {f : A} (hf : IsIdempotentElem f) (hf1 : τ f = 1) (y w : A) :
-    τ (f * y * f * w) = τ (f * y) * τ (f * w) :=
-  hτ.isPseudocharacter.map_mul_mul_mul_of_isIdempotentElem hf hf1 y w
-
-private lemma trace_one_sub {e : A} (he1 : τ e = 1) : τ (1 - e) = 1 :=
-  hτ.isPseudocharacter.map_one_sub_eq_one he1
-
 variable {e : A} (he : IsIdempotentElem e) (he1 : τ e = 1)
 include he he1
 
-/-- `trace_mul_idem` for the complementary idempotent `1 - e`. -/
+/-- `map_mul_mul_mul_of_isIdempotentElem` for the complementary idempotent `1 - e`. -/
 private lemma trace_mul_idem' (y w : A) :
     τ ((1 - e) * y * (1 - e) * w) = τ ((1 - e) * y) * τ ((1 - e) * w) :=
-  hτ.trace_mul_idem he.one_sub (hτ.trace_one_sub he1) y w
+  hτ.isPseudocharacter.map_mul_mul_mul_of_isIdempotentElem he.one_sub
+    (hτ.isPseudocharacter.map_one_sub_eq_one he1) y w
 
 private lemma trace_mul_mul (y z : A) :
     τ (e * (y * z)) = τ (e * y) * τ (e * z) + τ (e * y * (1 - e) * z) := by
   rw [show e * (y * z) = e * y * e * z + e * y * (1 - e) * z by noncomm_ring, map_add,
-    hτ.trace_mul_idem he he1]
+    hτ.isPseudocharacter.map_mul_mul_mul_of_isIdempotentElem he he1]
 
 private lemma trace_one_sub_mul_mul (y z : A) :
     τ ((1 - e) * (y * z)) = τ (e * z * (1 - e) * y) + τ ((1 - e) * y) * τ ((1 - e) * z) := by
@@ -133,7 +125,8 @@ private lemma trace_one_sub_mul_mul (y z : A) :
 private lemma trace_offDiag_mul_left (y z z₀ : A) :
     τ (e * (y * z) * (1 - e) * z₀) =
       τ (e * y) * τ (e * z * (1 - e) * z₀) + τ (e * y * (1 - e) * z₀) * τ ((1 - e) * z) := by
-  have h₁ := hτ.trace_mul_idem he he1 y (z * (1 - e) * z₀)
+  have h₁ :=
+    hτ.isPseudocharacter.map_mul_mul_mul_of_isIdempotentElem he he1 y (z * (1 - e) * z₀)
   have h₂ := hτ.trace_mul_idem' he he1 z (z₀ * e * y)
   have h₃ : τ (e * y * (1 - e) * z * (1 - e) * z₀) =
       τ ((1 - e) * z * (1 - e) * (z₀ * e * y)) :=
@@ -150,7 +143,8 @@ private lemma trace_offDiag_mul_right (y₀ y z : A) :
       τ (e * y₀ * (1 - e) * y) * τ (e * z) + τ ((1 - e) * y) * τ (e * y₀ * (1 - e) * z) := by
   have h₁ : τ (e * y₀ * (1 - e) * y * e * z) = τ (e * z * e * (y₀ * (1 - e) * y)) :=
     hτ.cyc (e * y₀ * (1 - e) * y) (e * z) (by noncomm_ring) (by noncomm_ring)
-  have h₂ := hτ.trace_mul_idem he he1 z (y₀ * (1 - e) * y)
+  have h₂ :=
+    hτ.isPseudocharacter.map_mul_mul_mul_of_isIdempotentElem he he1 z (y₀ * (1 - e) * y)
   have h₃ : τ (e * y₀ * (1 - e) * y * (1 - e) * z) =
       τ ((1 - e) * y * (1 - e) * (z * e * y₀)) :=
     hτ.cyc (e * y₀) ((1 - e) * y * (1 - e) * z) (by noncomm_ring) (by noncomm_ring)
@@ -166,7 +160,8 @@ private lemma trace_offDiag_mul_right (y₀ y z : A) :
 private lemma trace_offDiag_mul_trace_offDiag (y z y₀ z₀ : A) :
     τ (e * y * (1 - e) * z) * τ (e * y₀ * (1 - e) * z₀) =
       τ (e * y * (1 - e) * z₀) * τ (e * y₀ * (1 - e) * z) := by
-  have h₁ := hτ.trace_mul_idem he he1 (y * (1 - e) * z₀) (y₀ * (1 - e) * z)
+  have h₁ := hτ.isPseudocharacter.map_mul_mul_mul_of_isIdempotentElem he he1
+    (y * (1 - e) * z₀) (y₀ * (1 - e) * z)
   have h₂ := hτ.trace_mul_idem' he he1 (z₀ * e * y₀) (z * e * y)
   have h₃ : τ ((1 - e) * (z₀ * e * y₀) * (1 - e) * (z * e * y)) =
       τ (e * (y * (1 - e) * z₀) * e * (y₀ * (1 - e) * z)) :=
@@ -211,7 +206,7 @@ private noncomputable def model {y₀ z₀ : A} (hx : τ (e * y₀ * (1 - e) * z
         ext i j; fin_cases i <;> fin_cases j <;> simp [mul_div_assoc] }
     (by
       ext i j; fin_cases i <;> fin_cases j <;>
-        simp [hτ.trace_one_sub he1, he1, trace_offDiag_one_left he,
+        simp [hτ.isPseudocharacter.map_one_sub_eq_one he1, he1, trace_offDiag_one_left he,
           hτ.trace_offDiag_one_right he])
     (fun y z => by
       have h := hτ.div_mul_trace_offDiag he he1 hx

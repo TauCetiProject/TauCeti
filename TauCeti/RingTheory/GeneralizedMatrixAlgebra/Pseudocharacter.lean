@@ -102,29 +102,18 @@ private theorem cornerAlgHom_bijective : Function.Bijective (cornerAlgHom hτ hf
   have h := hτ.map_mul_mul_mul_of_isIdempotentElem hf hf1 b.val y
   rwa [hf.mul_corner_val, hf.corner_val_mul, hb, zero_mul] at h
 
-omit hτ in
-/-- `A` is the algebra of `1 × 1` matrices over itself: its algebra map is the inverse of
-`Matrix.uniqueEquiv`. -/
-private theorem algebraMap_matrix_fin_one_bijective :
-    Function.Bijective (algebraMap A (Matrix (Fin 1) (Fin 1) A)) := by
-  have h : ⇑(algebraMap A (Matrix (Fin 1) (Fin 1) A)) = Matrix.uniqueEquiv.symm := by
-    ext a i j
-    fin_cases i; fin_cases j
-    simp [algebraMap_matrix_apply]
-  exact h ▸ Matrix.uniqueEquiv.symm.bijective
-
 /-- The identification of the corner `f S f` with `M₁(A)` by the trace. -/
 private noncomputable def cornerEquiv : hf.Corner ≃ₐ[A] Matrix (Fin 1) (Fin 1) A :=
-  AlgEquiv.ofBijective ((Algebra.ofId A _).comp (cornerAlgHom hτ hf hf1))
-    (algebraMap_matrix_fin_one_bijective.comp (cornerAlgHom_bijective hτ hnd hf hf1))
+  (AlgEquiv.ofBijective (cornerAlgHom hτ hf hf1) (cornerAlgHom_bijective hτ hnd hf hf1)).trans
+    uniqueAlgEquiv.symm
 
 private theorem cornerEquiv_apply (b : hf.Corner) :
-    cornerEquiv hτ hnd hf hf1 b = algebraMap A _ (τ b.val) :=
+    cornerEquiv hτ hnd hf hf1 b = of fun _ _ ↦ τ b.val :=
   (rfl)
 
 private theorem trace_cornerEquiv (b : hf.Corner) :
     (cornerEquiv hτ hnd hf hf1 b).trace = τ b.val := by
-  simp [cornerEquiv_apply, trace_fin_one, algebraMap_matrix_apply]
+  simp [cornerEquiv_apply, trace_fin_one]
 
 /-! ### GMA data from an idempotent of trace one -/
 
@@ -168,7 +157,7 @@ theorem idempotent_gmaData : (hτ.gmaData hnd he he1).idempotent = ![e, 1 - e] :
 /-- The corner isomorphisms of `gmaData` are given by `τ`. -/
 theorem cornerEquiv_gmaData_apply (i : Fin 2)
     (b : ((hτ.gmaData hnd he he1).isIdempotentElem_idempotent i).Corner) :
-    (hτ.gmaData hnd he he1).cornerEquiv i b = algebraMap A _ (τ b.val) :=
+    (hτ.gmaData hnd he he1).cornerEquiv i b = of fun _ _ ↦ τ b.val :=
   (rfl)
 
 /-- **The trace of `gmaData` is the pseudocharacter.** -/
@@ -176,8 +165,8 @@ theorem cornerEquiv_gmaData_apply (i : Fin 2)
 theorem trace_gmaData : (hτ.gmaData hnd he he1).trace = τ := by
   ext x
   rw [GMAData.trace_apply]
-  simp only [cornerEquiv_gmaData_apply, trace_fin_one, algebraMap_matrix_apply, ↓reduceIte,
-    Algebra.algebraMap_self, RingHom.id_apply, IsIdempotentElem.val_compress, idempotent_gmaData]
+  simp only [cornerEquiv_gmaData_apply, trace_fin_one, of_apply, IsIdempotentElem.val_compress,
+    idempotent_gmaData]
   exact sum_map_vecCons_mul_mul hτ he x
 
 end Idempotent
@@ -215,7 +204,7 @@ theorem idempotent_oddGMAData :
 theorem cornerEquiv_oddGMAData_apply (i : Fin 2)
     (b : ((hτ.oddGMAData hc hc0).isIdempotentElem_idempotent i).Corner) :
     (hτ.oddGMAData hc hc0).cornerEquiv i b =
-      algebraMap A _ (τ.quotientTrace hτ.map_mul_comm b.val) :=
+      of fun _ _ ↦ τ.quotientTrace hτ.map_mul_comm b.val :=
   (rfl)
 
 /-- The trace of `oddGMAData` is induced by `τ`. -/
