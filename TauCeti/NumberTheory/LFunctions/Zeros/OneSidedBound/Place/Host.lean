@@ -21,11 +21,17 @@ infinite places and their embeddings without an extra choice of basepoint. Every
 embedding of the host carries a CM sign `hostEmbeddingSign` (`1` when it agrees with the fixed
 inclusion on `P.baseRoot`, and `-1` otherwise), which determines both its value on `P.hostRoot s`
 and whether it equals `P.hostEmbedding s u` or its complex conjugate.
+The embeddings of CM sign `1` form the CM type `hostCMType`, whose member above each place is
+the embedding of the place label (`embedding_hostCMType`), so its members are indexed by the
+labels (`hostCMTypeEquiv`).
 
 The normalization follows `New.Parameters.placeMulEquiv` in
 `New/Reduction/Data/FieldsAndPlaces.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
 at `72fead1`. We use
 `NumberField.InfinitePlace.equivUnitsZMod` to label the places relative to the inclusion.
+The identification of the chosen embeddings of `hostCMType` and the equivalence
+`hostCMTypeEquiv` with the labels follow the approach of TauCetiProject/TauCeti#48932 by
+sqrt-of-2.
 -/
 
 public noncomputable section
