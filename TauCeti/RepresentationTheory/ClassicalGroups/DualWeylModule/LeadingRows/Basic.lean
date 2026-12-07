@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Data.Fin.Cast
 
 /-!
@@ -41,9 +42,12 @@ commutative ring `R`.
   `TauCeti.DualWeylModule.leadingWedgeMatrix_mulVec_of_notMem_range`, and
   `TauCeti.DualWeylModule.kroneckerPi_leadingWedgeMatrix_apply`: action of `leadingWedgeMatrix` on
   vectors and indicator entries of its Kronecker product `Matrix.kroneckerPi`.
-* `TauCeti.DualWeylModule.eval_bideterminant_fromBlocksOne_leadingWedge` and
-  `TauCeti.DualWeylModule.eval_bideterminant_fromBlocksOne_eq_zero`: evaluation of column-strict
-  bideterminants at `Matrix.fromBlocksOne q y`.
+* `TauCeti.DualWeylModule.eval_columnMinor_fromBlocks_leadingWedge`,
+  `TauCeti.DualWeylModule.eval_bideterminant_fromBlocks_leadingWedge`,
+  `TauCeti.DualWeylModule.eval_bideterminant_fromBlocksOne_leadingWedge`, and
+  `TauCeti.DualWeylModule.eval_bideterminant_fromBlocksOne_eq_zero`: Schur-complement evaluation of
+  column-strict bideterminants at block matrices `fromBlocks A B C D` (with `[Invertible A]`) and
+  specialization to `Matrix.fromBlocksOne q y`.
 * `TauCeti.DualWeylModule.leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector` and
   `TauCeti.DualWeylModule.kroneckerPi_leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector`:
   evaluation compatibility for one place and for a finite family of places with independent cutoffs
@@ -126,27 +130,92 @@ section Evaluation
 
 variable {R : Type*} [CommRing R] {q M n : ℕ} {μ : YoungDiagram}
 
-/-- For a column `j` of height `μ.colLen j ≤ q`, evaluating the `j`-th column minor of
-`leadingWedge q T₀` at `Matrix.fromBlocksOne q y` gives `1`. -/
-private theorem eval_columnMinor_fromBlocksOne_leadingWedge_of_colLen_le (hμ : μ.colLen 0 ≤ q + n)
-    (y : Matrix (Fin M) (Fin n) R) (T₀ : ColumnStrictFilling M (μ.dropRows q))
-    {j : ℕ} (hjq : μ.colLen j ≤ q) :
-    eval (fun p ↦ fromBlocksOne q y p.fst p.snd)
-        (columnMinor R μ hμ (leadingWedge q T₀).filling j) = 1 := by
-  rw [eval_columnMinor]
-  have hsub : (fromBlocksOne q y).submatrix
-      (fun i : Fin (μ.colLen j) ↦ (leadingWedge q T₀).filling i j
-        (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt))
-      (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ)) = 1 := by
+/-- **Per-column Schur-complement evaluation of `leadingWedge q T₀`.** At a block matrix
+`X = (fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm` with `[Invertible A]`,
+the `j`-th column minor of `leadingWedge q T₀` evaluates to the leading minor of `A` (when
+`μ.colLen j ≤ q`) or `A.det` times the `j`-th column minor of `T₀` at `D - C * ⅟A * B`. -/
+theorem eval_columnMinor_fromBlocks_leadingWedge (hμ : μ.colLen 0 ≤ q + n)
+    (A : Matrix (Fin q) (Fin q) R) [Invertible A] (B : Matrix (Fin q) (Fin n) R)
+    (C : Matrix (Fin M) (Fin q) R) (D : Matrix (Fin M) (Fin n) R)
+    (T₀ : ColumnStrictFilling M (μ.dropRows q)) (j : ℕ) :
+    eval (fun p ↦ (fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm
+          p.fst p.snd)
+        (columnMinor R μ hμ (leadingWedge q T₀).filling j) =
+      (if h : μ.colLen j ≤ q then (A.submatrix (Fin.castLE h) (Fin.castLE h)).det else A.det) *
+      eval (fun p ↦ (D - C * ⅟A * B) p.fst p.snd)
+        (columnMinor R (μ.dropRows q) (YoungDiagram.colLen_dropRows_le hμ) T₀.filling j) := by
+  let X := (fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm
+  have hμq := YoungDiagram.colLen_dropRows_le hμ
+  have hjμ := (μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ
+  by_cases hqj : μ.colLen j ≤ q
+  · have h0 : (μ.dropRows q).colLen j = 0 := by rw [YoungDiagram.colLen_dropRows]; omega
+    have : IsEmpty (Fin ((μ.dropRows q).colLen j)) := by rw [h0]; infer_instance
+    have hdet0 : eval (fun p ↦ (D - C * ⅟A * B) p.fst p.snd)
+        (columnMinor R (μ.dropRows q) hμq T₀.filling j) = 1 := by
+      rw [eval_columnMinor]; exact Matrix.det_isEmpty
+    simp only [hqj, ↓reduceDIte, hdet0, mul_one, eval_columnMinor]
+    congr 1; ext a b
+    have hcol : Fin.castLE hjμ b = Fin.castAdd n (Fin.castLE hqj b) := Fin.ext rfl
+    have hrow : (⟨(a : ℕ), lt_of_lt_of_le (lt_of_lt_of_le a.isLt hqj) (Nat.le_add_right q M)⟩ :
+        Fin (q + M)) = Fin.castAdd M (Fin.castLE hqj a) := Fin.ext rfl
+    simp [filling_leadingWedge_of_lt _ _ (lt_of_lt_of_le a.isLt hqj), hcol, hrow]
+  · simp only [hqj, ↓reduceDIte, eval_columnMinor]
+    let e : Fin (μ.colLen j) ≃ Fin q ⊕ Fin ((μ.dropRows q).colLen j) :=
+      (finCongr (by rw [YoungDiagram.colLen_dropRows]; omega)).trans finSumFinEquiv.symm
+    rw [← Matrix.det_reindex_self e]
+    let r (i : Fin ((μ.dropRows q).colLen j)) : Fin M :=
+      T₀.filling i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt)
+    let c := Fin.castLE (((μ.dropRows q).colLen_anti 0 j (Nat.zero_le j)).trans hμq)
+    have hblk : Matrix.reindex e e (X.submatrix
+        (fun i : Fin (μ.colLen j) ↦ (leadingWedge q T₀).filling i j
+          (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt)) (Fin.castLE hjμ)) =
+        Matrix.fromBlocks A (B.submatrix id c) (C.submatrix r id) (D.submatrix r c) := by
+      have hrow_inl (a : Fin q) : (leadingWedge q T₀).filling (e.symm (Sum.inl a)).val j
+          (YoungDiagram.mem_iff_lt_colLen.mpr (e.symm (Sum.inl a)).isLt) = Fin.castAdd M a := by
+        rw [filling_leadingWedge_of_lt _ _ (by simp [e])]; exact Fin.ext (by simp [e])
+      have hrow_inr (a : Fin ((μ.dropRows q).colLen j)) :
+          (leadingWedge q T₀).filling (e.symm (Sum.inr a)).val j
+            (YoungDiagram.mem_iff_lt_colLen.mpr (e.symm (Sum.inr a)).isLt) =
+            Fin.natAdd q (r a) := by
+        have h1 : (e.symm (Sum.inr a)).val = q + a.val := by simp [e]
+        simp [h1, filling_leadingWedge_add T₀ (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt), r]
+      have hc_inl (b : Fin q) : Fin.castLE hjμ (e.symm (Sum.inl b)) = Fin.castAdd n b :=
+        Fin.ext (by simp [e])
+      have hc_inr (b : Fin ((μ.dropRows q).colLen j)) :
+          Fin.castLE hjμ (e.symm (Sum.inr b)) = Fin.natAdd q (c b) := Fin.ext (by simp [e, c])
+      ext (a | a) (b | b)
+      · simp [X, hrow_inl, hc_inl]
+      · simp [X, hrow_inl, hc_inr]
+      · simp [X, hrow_inr, hc_inl]
+      · simp [X, hrow_inr, hc_inr]
+    rw [hblk, Matrix.det_fromBlocks₁₁]
+    refine congrArg (A.det * ·) (congrArg Matrix.det ?_)
     ext a b
-    have ha : (a : ℕ) < q := lt_of_lt_of_le a.isLt hjq
-    have hb : (b : ℕ) < q := lt_of_lt_of_le b.isLt hjq
-    have hcol :=
-      Fin.castLE_eq_castAdd ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) ⟨b, hb⟩ b.isLt
-    rw [submatrix_apply, filling_leadingWedge_of_lt _ _ ha, hcol, fromBlocksOne_apply_castAdd,
-      Matrix.one_apply]
-    simp [Fin.ext_iff]
-  rw [hsub, det_one]
+    simp [Matrix.mul_apply, r, c]
+
+/-- **Schur-complement evaluation of `leadingWedge q T₀`.** At a block matrix
+`X = (fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm` with `[Invertible A]`,
+evaluating `bideterminant R μ hμ (leadingWedge q T₀).filling` yields the bideterminant of `T₀` at
+the Schur complement `D - C * ⅟A * B`, multiplied by a product of leading minors of `A` independent
+of `T₀`. -/
+theorem eval_bideterminant_fromBlocks_leadingWedge (hμ : μ.colLen 0 ≤ q + n)
+    (A : Matrix (Fin q) (Fin q) R) [Invertible A] (B : Matrix (Fin q) (Fin n) R)
+    (C : Matrix (Fin M) (Fin q) R) (D : Matrix (Fin M) (Fin n) R)
+    (T₀ : ColumnStrictFilling M (μ.dropRows q)) :
+    eval (fun p ↦ (fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm
+          p.fst p.snd)
+        (bideterminant R μ hμ (leadingWedge q T₀).filling) =
+      (∏ j ∈ range (μ.rowLen 0),
+        if h : μ.colLen j ≤ q then (A.submatrix (Fin.castLE h) (Fin.castLE h)).det else A.det) *
+      eval (fun p ↦ (D - C * ⅟A * B) p.fst p.snd)
+        (bideterminant R (μ.dropRows q) (YoungDiagram.colLen_dropRows_le hμ) T₀.filling) := by
+  have hle : (μ.dropRows q).rowLen 0 ≤ μ.rowLen 0 := by
+    rw [YoungDiagram.rowLen_dropRows]; exact μ.rowLen_anti 0 q (Nat.zero_le q)
+  rw [bideterminant_eq_prod_range R μ hμ _ le_rfl,
+    bideterminant_eq_prod_range R (μ.dropRows q) (YoungDiagram.colLen_dropRows_le hμ) _ hle,
+    map_prod, map_prod, ← Finset.prod_mul_distrib]
+  exact Finset.prod_congr rfl fun j _ ↦
+    eval_columnMinor_fromBlocks_leadingWedge hμ A B C D T₀ j
 
 /-- For every column `j`, evaluating the `j`-th column minor of `leadingWedge q T₀` at
 `Matrix.fromBlocksOne q y` equals the `j`-th column minor of `T₀` at `y`. -/
@@ -156,52 +225,21 @@ theorem eval_columnMinor_fromBlocksOne_leadingWedge (hμ : μ.colLen 0 ≤ q + n
         (columnMinor R μ hμ (leadingWedge q T₀).filling j) =
       eval (fun p ↦ y p.fst p.snd)
         (columnMinor R (μ.dropRows q) (YoungDiagram.colLen_dropRows_le hμ) T₀.filling j) := by
-  by_cases hqj : q ≤ μ.colLen j
-  · have hμq := YoungDiagram.colLen_dropRows_le hμ
-    rw [eval_columnMinor, eval_columnMinor]
-    let e : Fin (μ.colLen j) ≃ Fin q ⊕ Fin ((μ.dropRows q).colLen j) :=
-      (finCongr (by rw [YoungDiagram.colLen_dropRows]; omega)).trans finSumFinEquiv.symm
-    rw [← Matrix.det_reindex_self e]
-    have hinl_lt (a : Fin q) : (e.symm (Sum.inl a)).val < q := by simp [e]
-    have hinr_val (a : Fin ((μ.dropRows q).colLen j)) :
-        (e.symm (Sum.inr a)).val = q + a.val := by simp [e]
-    have hcol_inl (b : Fin q) :
-        Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) (e.symm (Sum.inl b)) =
-          Fin.castAdd n b := by
-      have heq : e.symm (Sum.inl b) = ⟨b.val, lt_of_lt_of_le b.isLt hqj⟩ := Fin.ext (by simp [e])
-      rw [heq, Fin.castLE_eq_castAdd]
-    have hcol_inr (b : Fin ((μ.dropRows q).colLen j)) :
-        Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) (e.symm (Sum.inr b)) =
-          Fin.natAdd q (Fin.castLE
-            (((μ.dropRows q).colLen_anti 0 j (Nat.zero_le j)).trans hμq) b) :=
-      Fin.ext (by simp [e])
-    have hblk : Matrix.reindex e e ((fromBlocksOne q y).submatrix
-        (fun i : Fin (μ.colLen j) ↦ (leadingWedge q T₀).filling i j
-          (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt))
-        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ))) =
-        Matrix.fromBlocks (1 : Matrix (Fin q) (Fin q) R) 0 0
-          (y.submatrix (fun i : Fin ((μ.dropRows q).colLen j) ↦
-              T₀.filling i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt))
-            (Fin.castLE (((μ.dropRows q).colLen_anti 0 j (Nat.zero_le j)).trans hμq))) := by
-      ext (a | a) (b | b)
-      · have h1 : (⟨(e.symm (Sum.inl a)).val, hinl_lt a⟩ : Fin q) = a := Fin.ext (by simp [e])
-        simp only [reindex_apply, submatrix_apply, fromBlocks_apply₁₁,
-          filling_leadingWedge_of_lt _ _ (hinl_lt a), h1, hcol_inl b,
-          fromBlocksOne_castAdd_castAdd]
-      · simp only [reindex_apply, submatrix_apply, fromBlocks_apply₁₂, Matrix.zero_apply,
-          filling_leadingWedge_of_lt _ _ (hinl_lt a), hcol_inr b, fromBlocksOne_castAdd_natAdd]
-      · have ha : ((a : ℕ), j) ∈ μ.dropRows q := YoungDiagram.mem_iff_lt_colLen.mpr a.isLt
-        simp only [reindex_apply, submatrix_apply, fromBlocks_apply₂₁, Matrix.zero_apply,
-          hinr_val a, filling_leadingWedge_add T₀ ha, hcol_inl b, fromBlocksOne_natAdd_castAdd]
-      · have ha : ((a : ℕ), j) ∈ μ.dropRows q := YoungDiagram.mem_iff_lt_colLen.mpr a.isLt
-        simp only [reindex_apply, submatrix_apply, fromBlocks_apply₂₂,
-          hinr_val a, filling_leadingWedge_add T₀ ha, hcol_inr b, fromBlocksOne_natAdd_natAdd]
-    rw [hblk, det_fromBlocks_zero₂₁, det_one, one_mul]
-  · have h0 : (μ.dropRows q).colLen j = 0 := by rw [YoungDiagram.colLen_dropRows]; omega
-    rw [eval_columnMinor_fromBlocksOne_leadingWedge_of_colLen_le hμ y T₀ (Nat.le_of_not_le hqj),
-      eval_columnMinor]
-    have : IsEmpty (Fin ((μ.dropRows q).colLen j)) := by rw [h0]; infer_instance
-    rw [Matrix.det_isEmpty]
+  have h1 : (fun p : Fin (q + M) × Fin (q + n) ↦ fromBlocksOne q y p.fst p.snd) =
+      fun p ↦ (fromBlocks (1 : Matrix (Fin q) (Fin q) R) 0 0 y).submatrix
+        finSumFinEquiv.symm finSumFinEquiv.symm p.fst p.snd := by
+    funext p
+    simp only [fromBlocksOne_def, Matrix.reindex_apply]
+  let : Invertible (1 : Matrix (Fin q) (Fin q) R) := invertibleOne
+  rw [h1, eval_columnMinor_fromBlocks_leadingWedge hμ 1 0 0 y T₀ j]
+  have hpref : (if h : μ.colLen j ≤ q then
+      ((1 : Matrix (Fin q) (Fin q) R).submatrix (Fin.castLE h) (Fin.castLE h)).det
+      else (1 : Matrix (Fin q) (Fin q) R).det) = 1 := by
+    split_ifs with h
+    · rw [Matrix.submatrix_one _ (Fin.castLE_injective h), det_one]
+    · exact det_one
+  rw [hpref]
+  simp
 
 /-- Evaluating the bideterminant of `leadingWedge q T₀` at `Matrix.fromBlocksOne q y` recovers the
 bideterminant of `T₀` at `y`. -/
