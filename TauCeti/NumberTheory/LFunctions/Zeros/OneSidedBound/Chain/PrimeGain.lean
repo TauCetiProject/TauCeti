@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LocalPrimeSum
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SmallNonsplitPrimes
 import TauCeti.NumberTheory.PrimeCounting
@@ -129,22 +128,6 @@ theorem sum_primeWeight_mul_max_eq_sum_placeLocalPrimeSum :
   rw [← sum_vonMangoldt_mul_one_sub_legendreSym_eq_sum_localPrimeSum d (N := A) (A := A)
     le_rfl (fun n hn _ ↦ ite_eq_right (not_le.mpr hn))]
   exact sum_congr rfl fun n hn ↦ by rw [ite_eq_left (mem_Icc.mp hn).2, primeWeight_one]
-
-/-- For a kernel truncated at `A`, multiplication by `2 log p` recovers the terms of the
-Legendre-weighted von Mangoldt sum at the positive powers of `p` up to `A`, without any
-assumption on the original kernel beyond `A`. -/
-theorem two_mul_log_mul_localPrimeSum_ite_le_eq_sum_primeWeight {p : ℕ} (hp : p.Prime)
-    (f : ℕ → ℝ) :
-    (2 * Real.log p) * localPrimeSum d p (fun n ↦ if n ≤ A then f n else 0) =
-      ∑ e ∈ Icc 1 (Nat.log p A), primeWeight d 1 (p ^ e) * f (p ^ e) := by
-  rw [localPrimeSum_eq_sum_Icc_log hp (N := A) (fun _ _ hA ↦ ite_eq_right hA.not_ge), mul_sum]
-  refine sum_congr rfl fun e he ↦ ?_
-  obtain ⟨he₁, he₂⟩ := mem_Icc.mp he
-  have hA : A ≠ 0 := by rintro rfl; simp at he
-  rw [ite_eq_left (Nat.pow_le_of_le_log hA he₂), primeWeight_one,
-    ArithmeticFunction.vonMangoldt_apply_pow (Nat.ne_of_gt he₁),
-    ArithmeticFunction.vonMangoldt_apply_prime hp]
-  ring
 
 /-- Only primes below `U` are needed in the prime decomposition at a place when the order
 is at most `U * W` and the caps at indices from `U` to `A` are at least `W ≥ 0`.
