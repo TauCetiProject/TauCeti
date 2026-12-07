@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import Mathlib.RingTheory.ZMod.UnitsCyclic
 import Mathlib.Algebra.Algebra.ZMod
 import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
@@ -202,19 +203,15 @@ theorem exists_surjective_restrict_of_dvd {n m : ℕ} [NeZero m] (hnm : n ∣ m)
       ∀ σ x, ι (r σ x) = σ (ι x) := by
   obtain ⟨k, rfl⟩ := hnm
   have : NeZero n := ⟨left_ne_zero_of_mul (NeZero.ne (n * k))⟩
-  -- The `n`-th roots of unity of `L'` generate a copy `M` of `L` inside `L'`, normal over `F`.
+  -- The `n`-th roots of unity of `L'` generate a copy `M` of `L` inside `L'`; restrict along it.
   have hη : IsPrimitiveRoot (zeta (n * k) F L' ^ k) n :=
     (zeta_spec (n * k) F L').pow (NeZero.pos _) (mul_comm n k)
   let M := IntermediateField.adjoin F {zeta (n * k) F L' ^ k}
   have : IsCyclotomicExtension {n} F M := hη.intermediateField_adjoin_isCyclotomicExtension F
-  have : IsGalois F M := isGalois {n} F M
+  have : IsGalois F L := isGalois {n} F L
   have : IsGalois F L' := isGalois {n * k} F L'
-  let e := algEquiv {n} F M L
-  refine ⟨M.val.comp e.symm.toAlgHom, (AlgEquiv.autCongr e).toMonoidHom.comp
-    (AlgEquiv.restrictNormalHom M), (AlgEquiv.autCongr e).surjective.comp
-    (AlgEquiv.restrictNormalHom_surjective L'), fun σ x ↦ ?_⟩
-  -- `r σ` is the restriction of `σ` to `M`, carried to `L` by `e`.
-  simp [AlgEquiv.autCongr_apply, AlgEquiv.restrictNormalHom_apply]
+  let ι : L →ₐ[F] L' := M.val.comp (algEquiv {n} F M L).symm.toAlgHom
+  exact ⟨ι, ι.restrictNormalHom, ι.restrictNormalHom_surjective, ι.restrictNormalHom_commutes⟩
 
 /-- **Inversion descends in level.** For `n ∣ m`, if an automorphism of an `m`-th cyclotomic
 extension of `F` inverts the `m`-th roots of unity, then some automorphism of any `n`-th cyclotomic
