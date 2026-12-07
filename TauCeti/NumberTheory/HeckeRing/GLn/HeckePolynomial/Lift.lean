@@ -18,10 +18,12 @@ A Hecke polynomial on forms is evaluated with the reciprocal convention: the ter
 eigenvector it acts by the scalar reciprocal polynomial of the eigenvalues. When the eigenvalue
 polynomials of a lift `L` acquire a common `q`-Pochhammer factor, the evaluated operators
 intertwine through `L` up to that factor
-(`LinearMap.glnHeckePolynomialOperator_comp_eq_smul_of_eigenvalue_factorization`). At each root
-of the common factor the evaluated operator kills the entire range of the lift, not just images
-of eigenvectors (`LinearMap.range_le_ker_glnHeckePolynomialOperator_of_qPochhammer_dvd`). No
-injectivity of the lift is needed.
+(`LinearMap.glnHeckePolynomialOperator_comp_eq_smul_of_eigenvalue_factorization`). At each `x`
+with `α x q ^ i = 1` for some `i < r`, a zero of the factor `1 - α x q ^ i` of the common factor,
+the evaluated operator kills the entire range of the lift, not just images of eigenvectors
+(`LinearMap.range_le_ker_glnHeckePolynomialOperator_of_qPochhammer_dvd`). Over a ring with zero
+divisors the common factor can vanish at other points, which this does not cover. No injectivity
+of the lift is needed.
 
 The extra factor and the application to range annihilation are those of
 `New.DescentPair.hasHeckePolynomial_thetaLift` and
@@ -107,9 +109,10 @@ theorem glnHeckePolynomialOperator_comp_eq_smul_of_eigenvalue_factorization
     glnHeckePolynomialOperator_apply_of_forall_apply_eq_smul q T (c * x) (hT j),
     hfactor, eval_mul, eval_qPochhammer, eval_C, eval_X, eval_comp, map_smul, smul_smul]
 
-/-- At a zero of a common `q`-Pochhammer factor of the lifted generators' eigenvalue
-polynomials, the target Hecke operator annihilates the range of the lift. Over a field take
-`x = (α * q ^ i)⁻¹` for any `i < r` with `α * q ^ i ≠ 0`. No source Hecke action is needed. -/
+/-- Let `qPochhammer (α X) q r` divide the eigenvalue polynomials of all lifted generators. At an
+`x` with `α * x * q ^ i = 1` for some `i < r`, a zero of the factor `1 - α x q ^ i`, the target
+Hecke operator annihilates the range of the lift. Over a field take `x = (α * q ^ i)⁻¹` for any
+`i < r` with `α * q ^ i ≠ 0`. No source Hecke action is needed. -/
 theorem range_le_ker_glnHeckePolynomialOperator_of_qPochhammer_dvd
     {ι : Type*} {N r : ℕ} (L : V →ₗ[R] W) {q α x : R} {b : ι → V}
     (hb : Submodule.span R (Set.range b) = ⊤)
