@@ -40,6 +40,8 @@ that makes barycenters of probability measures unique in CAT(0) spaces.
   `y` in a CAT(0) space, `t ↦ d(z, γ t)²` is `2 d(x, y)²`-strongly convex on `[0, 1]`.
 * `TauCeti.IsGeodesicSegment.dist_sq_le` — the resulting comparison inequality
   `d(z, γ t)² ≤ (1 - t) d(z, x)² + t d(z, y)² - t (1 - t) d(x, y)²`.
+* `TauCeti.IsCATZeroSpace.dist_sq_add_dist_sq_le`: Reshetnyak's quadruple inequality
+  `d(x₁, x₃)² + d(x₂, x₄)² ≤ d(x₂, x₃)² + d(x₄, x₁)² + 2 d(x₁, x₂) d(x₃, x₄)`.
 * `TauCeti.IsCATZeroSpace.of_isometry` — a geodesic space embedding isometrically in a CAT(0)
   space is CAT(0).
 * `TauCeti.IsCATZeroSpace.of_normedAddTorsor` and `TauCeti.instIsCATZeroSpace` — real inner
@@ -105,6 +107,67 @@ theorem IsGeodesicSegment.dist_sq_le (hγ : IsGeodesicSegment γ x y) (z : X) {t
   simp only [smul_eq_mul, mul_zero, mul_one, zero_add, zero_sub, norm_neg, norm_one, one_pow,
     hγ.source, hγ.target] at h
   linarith
+
+/-- A weighted form of Reshetnyak's inequality. The point `q` at time `t` of a geodesic segment
+from `x₂` to `x₄` splits the diagonal `x₁ x₃`, and the comparison inequality bounds both pieces:
+`t (1 - t) d(x₁, x₃)² ≤ (1 - t) d(x₁, q)² + t d(q, x₃)²`, since the difference is
+`((1 - t) d(x₁, q) - t d(q, x₃))²`. -/
+private theorem IsCATZeroSpace.mul_dist_sq_add_dist_sq_le (x₁ x₂ x₃ x₄ : X) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) : t * (1 - t) * (dist x₁ x₃ ^ 2 + dist x₂ x₄ ^ 2) ≤
+      t * (1 - t) * (dist x₂ x₃ ^ 2 + dist x₄ x₁ ^ 2) + (1 - t) ^ 2 * dist x₁ x₂ ^ 2 +
+        t ^ 2 * dist x₃ x₄ ^ 2 := by
+  obtain ⟨σ, hσ⟩ := IsGeodesicSpace.exists_isGeodesicSegment x₂ x₄
+  have hu := mul_le_mul_of_nonneg_left (hσ.dist_sq_le x₁ ht) (sub_nonneg.2 ht.2)
+  have hv := mul_le_mul_of_nonneg_left (hσ.dist_sq_le x₃ ht) ht.1
+  rw [dist_comm x₁ x₄] at hu
+  rw [dist_comm x₃ x₂] at hv
+  set u := dist x₁ (σ t)
+  set v := dist x₃ (σ t)
+  have h13 : dist x₁ x₃ ≤ u + v :=
+    (dist_triangle x₁ (σ t) x₃).trans_eq (by rw [dist_comm (σ t) x₃])
+  have h13' := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ dist_nonneg h13 2)
+    (mul_nonneg ht.1 (sub_nonneg.2 ht.2))
+  nlinarith [sq_nonneg ((1 - t) * u - t * v)]
+
+/-- **Reshetnyak's quadruple inequality.** In a CAT(0) space, any four points satisfy
+`d(x₁, x₃)² + d(x₂, x₄)² ≤ d(x₂, x₃)² + d(x₄, x₁)² + 2 d(x₁, x₂) d(x₃, x₄)`
+(Sturm, Prop 2.4). -/
+theorem IsCATZeroSpace.dist_sq_add_dist_sq_le (x₁ x₂ x₃ x₄ : X) :
+    dist x₁ x₃ ^ 2 + dist x₂ x₄ ^ 2 ≤
+      dist x₂ x₃ ^ 2 + dist x₄ x₁ ^ 2 + 2 * dist x₁ x₂ * dist x₃ x₄ := by
+  set a := dist x₁ x₂
+  set b := dist x₃ x₄
+  rcases (dist_nonneg (x := x₁) (y := x₂)).eq_or_lt with ha | ha
+  · -- If `d(x₁, x₂) = 0`, then `x₁` and `x₂` have the same distances to `x₃` and `x₄`.
+    have h3 := PseudoMetricSpace.dist_eq_of_dist_zero x₃ ha.symm
+    have h4 := PseudoMetricSpace.dist_eq_of_dist_zero x₄ ha.symm
+    rw [dist_comm x₁ x₃, h3, dist_comm x₃ x₂, h4, dist_comm x₄ x₂, show a = 0 from ha.symm]
+    linarith
+  rcases (dist_nonneg (x := x₃) (y := x₄)).eq_or_lt with hb | hb
+  · -- If `d(x₃, x₄) = 0`, then `x₃` and `x₄` have the same distances to `x₁` and `x₂`.
+    rw [PseudoMetricSpace.dist_eq_of_dist_zero x₁ hb.symm,
+      PseudoMetricSpace.dist_eq_of_dist_zero x₂ hb.symm, dist_comm x₄ x₁, show b = 0 from hb.symm]
+    linarith
+  -- Otherwise apply the weighted form at `t = a / (a + b)`, where its three weights are
+  -- `a b`, `b²` and `a²` up to the common factor `(a + b)²`.
+  have hs : 0 < a + b := add_pos ha hb
+  set t := a / (a + b) with htdef
+  have h := mul_le_mul_of_nonneg_left (IsCATZeroSpace.mul_dist_sq_add_dist_sq_le x₁ x₂ x₃ x₄
+    (t := t) ⟨div_nonneg ha.le hs.le, (div_le_one hs).2 (le_add_of_nonneg_right hb.le)⟩)
+    (sq_nonneg (a + b))
+  have e1 : t * (1 - t) * (a + b) ^ 2 = a * b := by rw [htdef]; field_simp; ring
+  have e2 : (1 - t) ^ 2 * (a + b) ^ 2 = b ^ 2 := by rw [htdef]; field_simp; ring
+  have e3 : t ^ 2 * (a + b) ^ 2 = a ^ 2 := by rw [htdef]; field_simp
+  have key : a * b * (dist x₁ x₃ ^ 2 + dist x₂ x₄ ^ 2) ≤
+      a * b * (dist x₂ x₃ ^ 2 + dist x₄ x₁ ^ 2 + 2 * a * b) := by
+    calc a * b * (dist x₁ x₃ ^ 2 + dist x₂ x₄ ^ 2)
+        = (a + b) ^ 2 * (t * (1 - t) * (dist x₁ x₃ ^ 2 + dist x₂ x₄ ^ 2)) := by
+          rw [← e1]; ring
+      _ ≤ _ := h
+      _ = t * (1 - t) * (a + b) ^ 2 * (dist x₂ x₃ ^ 2 + dist x₄ x₁ ^ 2) +
+          (1 - t) ^ 2 * (a + b) ^ 2 * a ^ 2 + t ^ 2 * (a + b) ^ 2 * b ^ 2 := by ring
+      _ = _ := by rw [e1, e2, e3]; ring
+  linarith [le_of_mul_le_mul_left key (mul_pos ha hb)]
 
 /-- A geodesic space that embeds isometrically in a CAT(0) space is CAT(0): the CN inequality only
 involves distances, and an isometry sends midpoints to midpoints. The embedding need not be onto,
