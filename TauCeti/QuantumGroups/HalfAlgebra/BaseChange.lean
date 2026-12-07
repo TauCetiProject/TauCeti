@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.RingTheory.TensorProduct.AlgEquiv
 
 /-!
 # Scalar extension of Lusztig's half algebra
@@ -134,23 +135,24 @@ variable (hχ : ∀ i j, χ i j = χ j i)
 
 local notation "hχₛ" => fun i j => congrArg (algebraMap R S) (hχ i j)
 
-private def halfBaseChangeHom : S ⊗[R] Half χ hχ →ₐ[S] Half χₛ hχₛ :=
-  AlgHom.liftEquiv R S _ _ (halfLift χ hχ ((halfMk χₛ hχₛ).restrictScalars R |>.comp extend)
+private def halfBaseChangeHom : Half χ hχ →ₐ[R] Half χₛ hχₛ :=
+  halfLift χ hχ ((halfMk χₛ hχₛ).restrictScalars R |>.comp extend)
     fun x hx => by
       simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, halfMk_eq_zero_iff]
       simpa only [FreeAlgebra.baseChangeEquiv_tmul, one_smul] using
         (freeAlgebra_baseChangeEquiv_mem_halfRadical_iff S χ (1 ⊗ₜ[R] x)).mpr
-          (Submodule.tmul_mem_baseChange_of_mem 1 hx))
+          (Submodule.tmul_mem_baseChange_of_mem 1 hx)
 
-private theorem halfBaseChangeHom_baseChange_halfMk (x : S ⊗[R] FreeAlgebra R I) :
-    halfBaseChangeHom S χ hχ ((halfMk χ hχ).toLinearMap.baseChange S x) =
+private theorem halfBaseChangeHom_liftEquiv_baseChange_halfMk (x : S ⊗[R] FreeAlgebra R I) :
+    (halfBaseChangeHom S χ hχ).liftEquiv R S _ _ ((halfMk χ hχ).toLinearMap.baseChange S x) =
       halfMk χₛ hχₛ (FreeAlgebra.baseChangeEquiv R S x) := by
   induction x using TensorProduct.inductionOn with
   | tmul s x => simp [halfBaseChangeHom]
   | add x y hx hy => simp [hx, hy]
 
-private theorem halfBaseChangeHom_bijective :
-    Function.Bijective (halfBaseChangeHom S χ hχ) := by
+private theorem isBaseChange_halfBaseChangeHom :
+    IsBaseChange S (halfBaseChangeHom S χ hχ).toLinearMap := by
+  apply IsBaseChange.iff_liftEquiv_bijective.mpr
   let e := FreeAlgebra.baseChangeEquiv R S (X := I)
   let π := (halfMk χ hχ).toLinearMap.baseChange S
   have hπ : Function.Surjective π :=
@@ -159,7 +161,7 @@ private theorem halfBaseChangeHom_bijective :
   · apply (injective_iff_map_eq_zero _).mpr
     intro x hx
     obtain ⟨w, rfl⟩ := hπ x
-    rw [halfBaseChangeHom_baseChange_halfMk, halfMk_eq_zero_iff,
+    rw [halfBaseChangeHom_liftEquiv_baseChange_halfMk, halfMk_eq_zero_iff,
       freeAlgebra_baseChangeEquiv_mem_halfRadical_iff] at hx
     have hw : w ∈ LinearMap.ker π := by
       simpa [π, LinearMap.ker_baseChange] using hx
@@ -167,26 +169,26 @@ private theorem halfBaseChangeHom_bijective :
   · intro y
     obtain ⟨z, rfl⟩ := halfMk_surjective χₛ hχₛ y
     obtain ⟨w, rfl⟩ := e.surjective z
-    exact ⟨π w, halfBaseChangeHom_baseChange_halfMk S χ hχ w⟩
+    exact ⟨π w, halfBaseChangeHom_liftEquiv_baseChange_halfMk S χ hχ w⟩
 
 /-- The extension of a symmetric half algebra along a free scalar extension is the half
 algebra for the extended parameter matrix. In particular this applies to any field extension. -/
 def halfBaseChangeEquiv : S ⊗[R] Half χ hχ ≃ₐ[S] Half χₛ hχₛ :=
-  AlgEquiv.ofBijective (halfBaseChangeHom S χ hχ) (halfBaseChangeHom_bijective S χ hχ)
+  (isBaseChange_halfBaseChangeHom S χ hχ).algEquiv
 
 /-- The comparison of half algebras commutes with the quotient map after scalar extension. -/
 @[simp]
 theorem halfBaseChangeEquiv_baseChange_halfMk (x : S ⊗[R] FreeAlgebra R I) :
     halfBaseChangeEquiv S χ hχ ((halfMk χ hχ).toLinearMap.baseChange S x) =
       halfMk χₛ hχₛ (FreeAlgebra.baseChangeEquiv R S x) := by
-  rw [halfBaseChangeEquiv, AlgEquiv.ofBijective_apply]
-  exact halfBaseChangeHom_baseChange_halfMk S χ hχ x
+  rw [← AlgEquiv.toAlgHom_apply, halfBaseChangeEquiv, IsBaseChange.toAlgHom_algEquiv]
+  exact halfBaseChangeHom_liftEquiv_baseChange_halfMk S χ hχ x
 
 /-- The half-algebra scalar extension isomorphism on a representative. -/
 @[simp]
 theorem halfBaseChangeEquiv_tmul_halfMk (s : S) (x : FreeAlgebra R I) :
     halfBaseChangeEquiv S χ hχ (s ⊗ₜ[R] halfMk χ hχ x) = s • halfMk χₛ hχₛ (extend x) := by
-  simpa using halfBaseChangeEquiv_baseChange_halfMk S χ hχ (s ⊗ₜ[R] x)
+  simp [halfBaseChangeEquiv, halfBaseChangeHom]
 
 /-- Scalar extension sends a pure tensor with a simple generator to a scaled generator. -/
 @[simp]
@@ -197,8 +199,9 @@ theorem halfBaseChangeEquiv_tmul_generator (s : S) (i : I) :
 /-- The inverse scalar extension isomorphism sends a simple generator to its tensor with one. -/
 @[simp]
 theorem halfBaseChangeEquiv_symm_generator (i : I) :
-    (halfBaseChangeEquiv S χ hχ).symm (halfGenerator χₛ hχₛ i) = 1 ⊗ₜ[R] halfGenerator χ hχ i :=
-  (halfBaseChangeEquiv S χ hχ).symm_apply_eq.mpr (by simp)
+    (halfBaseChangeEquiv S χ hχ).symm (halfGenerator χₛ hχₛ i) = 1 ⊗ₜ[R] halfGenerator χ hχ i := by
+  simpa [halfBaseChangeEquiv, halfBaseChangeHom] using
+    (isBaseChange_halfBaseChangeHom S χ hχ).algEquiv_symm_apply (halfGenerator χ hχ i)
 
 /-- The inverse comparison acts on quotient representatives by inverse free-algebra base change. -/
 @[simp]
