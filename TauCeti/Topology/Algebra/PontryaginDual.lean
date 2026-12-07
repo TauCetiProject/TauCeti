@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.PontryaginDual
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Polish
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+public import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Circle.Arc
 
 /-!
@@ -35,6 +36,11 @@ circle `Circle.centeredArc (π / 2)` contains no nontrivial subgroup of the circ
 annihilator consists of the characters mapping the subgroup into that arc, so the annihilator of a
 compact subgroup is open (`Subgroup.isOpen_pontryaginAnnihilator`).
 
+Precomposition with a normal-subgroup quotient identifies its dual homeomorphically with the
+annihilator in the subspace compact-open topology, provided compact subsets of the quotient have
+compact lifts. The algebraic equivalence is `Subgroup.quotientContinuousMonoidHomEquiv`, whose
+maps use Mathlib's `PontryaginDual.map` and Tau Ceti's `ContinuousMonoidHom.quotientLift`.
+
 ## Main definitions
 
 * `TauCeti.circleEquivPontryaginDualInt`: the point `z` of the unit circle corresponds to the
@@ -43,6 +49,7 @@ compact subgroup is open (`Subgroup.isOpen_pontryaginAnnihilator`).
 ## References
 
 * W. Rudin, *Fourier Analysis on Groups*, Interscience (1962), §1.2 (the dual group).
+* W. Rudin, *Fourier Analysis on Groups*, Theorem 2.1.2 (quotient duals).
 -/
 
 public section
@@ -161,5 +168,80 @@ theorem isOpen_pontryaginAnnihilator {H : Subgroup G} (hH : IsCompact (H : Set G
     IsOpen (H.pontryaginAnnihilator : Set (PontryaginDual G)) := by
   rw [coe_pontryaginAnnihilator_eq_setOf_mapsTo]
   exact PontryaginDual.isOpen_setOfPred_mapsTo hH (Circle.isOpen_centeredArc _)
+
+section Quotient
+
+variable (H : Subgroup G) [H.Normal]
+
+open Set Filter Topology in
+private theorem continuous_quotientLift_of_compactLifts
+    (hcompact : ∀ K : Set (G ⧸ H), IsCompact K →
+      ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L) :
+    Continuous fun χ : H.pontryaginAnnihilator ↦
+      ContinuousMonoidHom.quotientLift χ.val H
+        (fun x hx ↦ MonoidHom.mem_ker.mpr (mem_pontryaginAnnihilator.mp χ.property x hx)) := by
+  apply (ContinuousMonoidHom.isInducing_toContinuousMap (G ⧸ H) Circle).continuous_iff.mpr
+  apply continuous_iff_continuousAt.mpr
+  intro χ
+  apply ContinuousMap.tendsto_nhds_compactOpen.mpr
+  intro K hK U hU hχ
+  obtain ⟨L, hL, hcover⟩ := hcompact K hK
+  let ψ := ContinuousMonoidHom.quotientLift χ.val H
+    (fun x hx ↦ MonoidHom.mem_ker.mpr (mem_pontryaginAnnihilator.mp χ.property x hx))
+  let M := L ∩ χ.val ⁻¹' (ψ '' K)
+  have hM : IsCompact M :=
+    hL.inter_right ((hK.image ψ.continuous).isClosed.preimage χ.val.continuous)
+  have hχM : MapsTo χ.val M U := fun x hx ↦ by
+    obtain ⟨q, hq, heq⟩ := hx.2
+    exact heq ▸ hχ hq
+  have hnear := ((PontryaginDual.isOpen_setOfPred_mapsTo hM hU).preimage
+    continuous_subtypeVal).mem_nhds hχM
+  filter_upwards [hnear] with χ' hχ'
+  intro q hq
+  obtain ⟨x, hxL, rfl⟩ := hcover hq
+  have hxM : x ∈ M := ⟨hxL, ⟨QuotientGroup.mk x, hq,
+    ContinuousMonoidHom.quotientLift_mk _ _ _ _⟩⟩
+  simpa only [ContinuousMonoidHom.quotientLift_mk] using hχ' hxM
+
+/-- Precomposition identifies quotient characters homeomorphically with characters trivial on
+the normal subgroup, whenever compact sets in the quotient admit compact lifts. -/
+def pontryaginDualQuotientEquivAnnihilator
+    (hcompact : ∀ K : Set (G ⧸ H), IsCompact K →
+      ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L) :
+    PontryaginDual (G ⧸ H) ≃ₜ* H.pontryaginAnnihilator := by
+  let e : PontryaginDual (G ⧸ H) ≃ H.pontryaginAnnihilator :=
+    (quotientContinuousMonoidHomEquiv (H := Circle) H).trans
+      (Equiv.subtypeEquivRight fun f ↦ by
+        simp only [mem_pontryaginAnnihilator, MonoidHom.mem_ker,
+          ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass])
+  exact { e with
+    map_mul' := fun χ ψ ↦ by
+      apply Subtype.ext
+      ext x
+      simp [e]
+    continuous_toFun := (PontryaginDual.map (quotientMkContinuousMonoidHom H)).continuous.subtype_mk _
+    continuous_invFun := continuous_quotientLift_of_compactLifts H hcompact }
+
+/-- Applying the quotient-dual equivalence and coercing to the ambient dual is precomposition
+with the quotient projection. -/
+@[simp]
+theorem coe_pontryaginDualQuotientEquivAnnihilator_apply
+    (hcompact : ∀ K : Set (G ⧸ H), IsCompact K →
+      ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L)
+    (χ : PontryaginDual (G ⧸ H)) :
+    (H.pontryaginDualQuotientEquivAnnihilator hcompact χ : PontryaginDual G) =
+      PontryaginDual.map (quotientMkContinuousMonoidHom H) χ := by
+  exact quotientContinuousMonoidHomEquiv_apply_coe H χ
+
+/-- A lifted quotient character evaluates on a coset by evaluating on its representative. -/
+@[simp]
+theorem pontryaginDualQuotientEquivAnnihilator_symm_apply_mk
+    (hcompact : ∀ K : Set (G ⧸ H), IsCompact K →
+      ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L)
+    (χ : H.pontryaginAnnihilator) (x : G) :
+    (H.pontryaginDualQuotientEquivAnnihilator hcompact).symm χ (x : G ⧸ H) = χ.val x :=
+  ContinuousMonoidHom.quotientLift_mk _ _ _ _
+
+end Quotient
 
 end Subgroup
