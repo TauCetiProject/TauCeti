@@ -13,9 +13,9 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 # Polynomial moments over finite measures
 
 A polynomial over a proper normed ring with multiplicative norm, of natural degree `d`, has
-the same `Lᑫ` membership condition as the `d`-th power of its argument, for every exponent `q`.
+the same `L^q` membership condition as the `d`-th power of its argument, for every exponent `q`.
 The zero polynomial is included: its natural degree is zero, and both the zero function and
-the constant one belong to `Lᑫ` over a finite measure. The ring may be trivial.
+the constant one belong to `L^q` over a finite measure. The ring may be trivial.
 The pointwise comparison is the existing global polynomial growth bound.
 
 ## References
@@ -30,7 +30,7 @@ namespace MeasureTheory
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ]
   {R : Type*} [NormedRing R] [NormMulClass R] [ProperSpace R] {q : ENNReal}
 
-/-- A polynomial of degree at most `n` preserves `Lᑫ` membership on the `n`-th moment class.
+/-- A polynomial of degree at most `n` preserves `L^q` membership on the `n`-th moment class.
 No nontrivial-ring, nonzero-polynomial, or positive-degree hypothesis is needed. -/
 theorem MemLp.polynomial_eval_of_degree_le {f : X → R} {n : ℕ}
     (hfn : MemLp (fun x ↦ f x ^ n) q μ) (hf : AEStronglyMeasurable f μ)
@@ -49,7 +49,7 @@ theorem MemLp.polynomial_eval_of_degree_le {f : X → R} {n : ℕ}
   exact .of_forall fun x ↦ by simpa only [Polynomial.eval_X_pow] using hC (f x)
 
 /-- Over a finite measure, evaluating a polynomial at an almost everywhere strongly measurable
-function belongs to `Lᑫ` exactly when its highest natural moment does, including `q = 0` and `∞`.
+function belongs to `L^q` exactly when its highest natural moment does, including `q = 0` and `∞`.
 The zero polynomial and the trivial ring are included. -/
 theorem AEStronglyMeasurable.memLp_polynomial_eval_iff_pow_natDegree {f : X → R}
     (hf : AEStronglyMeasurable f μ) (p : Polynomial R) :
