@@ -7,14 +7,14 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Hecke
 import TauCeti.LinearAlgebra.Eigenspace.Separation
-import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0Action
+import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0.Action
 
 /-!
 # The involution at infinity and the signs of modular symbols
 
 The matrix `ι = !![-1, 0; 0, 1]` has determinant `-1` and square `1`. It acts on the cusps by
 `x ↦ -x`, fixing `0` and `∞`, and it lies in the monoid `Σ₀(N)` of
-`TauCeti.NumberTheory.HeckeRing.GL2.Sigma0` (`HeckeRing.GL2.Sigma0.iota`). So when
+`TauCeti.NumberTheory.HeckeRing.GL2.Sigma0.Basic` (`HeckeRing.GL2.Sigma0.iota`). So when
 `Σ₀(N)` acts on the right on the coefficients `V` through `act`, every additive map `φ : Δ₀ → V` has
 the slash `(φ ∣ ι)(D) = φ(ι D) ∣ ι`, and `φ ∣ ι ∣ ι = φ`.
 
@@ -95,7 +95,7 @@ theorem slash_iota_mem_symb (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma
     slash act (Sigma0.iota N) φ ∈ symb ρ :=
   (mem_symb_iff_slash_eq hact hΓ).mpr fun γ ↦ by
     simpa only [slashRep_op] using Sigma0.apply_iota_apply_eq (A := slashRep act) hΓι
-      (fun _ hγ ↦ by rw [slashRep_op, slash_gamma0ToSigma0_eq_self hact hφ hγ]) γ.property
+      (fun _ ↦ slashRep_gamma0ToSigma0_eq_self hact hφ) γ.property
 
 /-- **The involution at infinity** `φ ↦ φ ∣ ι` of the modular symbols `Symb_Γ(V)`, for a subgroup
 `Γ ≤ Γ₀(N)` stable under conjugation by `ι` and a right action `act` of `Σ₀(N)` extending the

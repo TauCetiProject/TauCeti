@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Boundary
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Involution
-import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0Action
+import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0.Action
 
 /-!
 # Hecke operators and the involution on boundary and Eisenstein symbols
@@ -237,15 +237,18 @@ theorem heckeU_mem_eis (hact : IsSlashExtension act ρ) {q : ℕ} [Fact q.Prime]
 /-- **`T_p` preserves the Eisenstein symbols of level `Γ₀(N)`** for every prime `p`. -/
 theorem heckeT_mem_eis (hact : IsSlashExtension act ρ) {p : ℕ} [hp : Fact p.Prime]
     {φ : degreeZero ℤ →+ V} (hφ : φ ∈ eis ρ) : heckeT act p φ ∈ eis ρ := by
+  by_cases hpN : p ∣ N
+  · rw [heckeT_of_dvd hpN]
+    exact heckeU_mem_eis hact hpN hφ
+  have hcop : p.Coprime N := (Nat.Prime.coprime_iff_not_dvd hp.out).mpr hpN
   obtain ⟨ψ, hψ, rfl⟩ := mem_eis_iff.mp hφ
   have hψ' := (mem_bsymb_iff_cuspSlashRep_eq hact le_rfl).mp hψ
-  have hmem : (if h : p.Coprime N then cuspSlashRep act (op (Sigma0.scale N p hp.out.pos h)) ψ
-      else 0) + ∑ b, cuspSlashRep act (op (Sigma0.upperTri N p b)) ψ ∈ bsymb ρ :=
+  have hmem : cuspSlashRep act (op (Sigma0.scale N p hp.out.pos hcop)) ψ +
+      ∑ b, cuspSlashRep act (op (Sigma0.upperTri N p b)) ψ ∈ bsymb ρ :=
     (mem_bsymb_iff_cuspSlashRep_eq hact le_rfl).mpr fun γ _ ↦
-      Sigma0.apply_scale_add_sum_upperTri_apply_eq (fun γ ↦ hψ' γ γ.property) γ
+      Sigma0.apply_scale_add_sum_upperTri_apply_eq hcop (fun γ ↦ hψ' γ γ.property) γ
   convert restrictDivisor_mem_eis hmem using 1
-  rw [heckeT_def]
-  split_ifs <;> simp [map_sum, restrictDivisor_cuspSlashRep, heckeU_def, slashSum_apply]
+  simp [heckeT_of_coprime hcop, map_sum, restrictDivisor_cuspSlashRep, heckeU_def, slashSum_apply]
 
 /-- **`U_q` preserves the Eisenstein symbols**, as a submodule of `Symb_{Γ₀(N)}(V)`, for a prime
 `q ∣ N`: the hypothesis of `Submodule.mapQ` for the induced operator on

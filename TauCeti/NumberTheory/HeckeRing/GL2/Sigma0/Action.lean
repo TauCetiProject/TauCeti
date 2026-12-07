@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
-public import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0
+public import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0.Basic
 import TauCeti.GroupTheory.Coset.RightCosetFamily
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.Diagonal.PrimeCosets
 
@@ -36,8 +36,8 @@ maps on the degree-zero divisors and the slash on functions on the cusps are bot
 * `HeckeRing.GL2.Sigma0.apply_sum_apply_eq`: the sum over the right cosets of a double coset
   `Γ g Γ` of a vector fixed by `Γ` is again fixed by `Γ`.
 * `HeckeRing.GL2.Sigma0.apply_sum_upperTri_apply_eq`,
-  `HeckeRing.GL2.Sigma0.apply_scale_add_sum_upperTri_apply_eq`: the sums of `U_q` and `T_p`
-  preserve the vectors fixed by `Γ₀(N)`.
+  `HeckeRing.GL2.Sigma0.apply_scale_add_sum_upperTri_apply_eq`: the sums of `U_q` for `q ∣ N`
+  and of `T_p` for `p ∤ N` preserve the vectors fixed by `Γ₀(N)`.
 * `HeckeRing.GL2.Sigma0.apply_iota_apply_eq`: for `Γ` stable under `conjJ`, the action of `ι`
   preserves the vectors fixed by `Γ`.
 
@@ -136,27 +136,22 @@ theorem apply_sum_upperTri_apply_eq {q : ℕ} [Fact q.Prime] (hqN : q ∣ N)
     exact op_upperTriRep_smul_injective (G := Gamma0 N)
       (by simpa only [Sigma0.toGL_upperTri] using hij)
 
-/-- **The `T_p` sum of a `Γ₀(N)`-fixed vector is `Γ₀(N)`-fixed**, for a prime `p`: the vector
-`m ∣ !![p, 0; 0, 1] + ∑_{b < p} m ∣ !![1, b; 0, p]` when `p ∤ N`, and the `U_p` sum when `p ∣ N`.
-These matrices name the right cosets of `Γ₀(N) diag(1, p) Γ₀(N)`. -/
-theorem apply_scale_add_sum_upperTri_apply_eq {p : ℕ} [hp : Fact p.Prime]
+/-- **The `T_p` sum of a `Γ₀(N)`-fixed vector is `Γ₀(N)`-fixed**, for a prime `p ∤ N`: the vector
+`m ∣ !![p, 0; 0, 1] + ∑_{b < p} m ∣ !![1, b; 0, p]`. These matrices name the right cosets of
+`Γ₀(N) diag(1, p) Γ₀(N)`; for `p ∣ N` the `T_p` sum is the `U_p` sum of
+`apply_sum_upperTri_apply_eq`. -/
+theorem apply_scale_add_sum_upperTri_apply_eq {p : ℕ} [hp : Fact p.Prime] (hcop : p.Coprime N)
     (hm : ∀ γ : Gamma0 N, A (op (gamma0ToSigma0 N γ)) m = m) (γ : Gamma0 N) :
     A (op (gamma0ToSigma0 N γ))
-        ((if h : p.Coprime N then A (op (Sigma0.scale N p hp.out.pos h)) m else 0) +
-          ∑ b, A (op (Sigma0.upperTri N p b)) m) =
-      (if h : p.Coprime N then A (op (Sigma0.scale N p hp.out.pos h)) m else 0) +
-        ∑ b, A (op (Sigma0.upperTri N p b)) m := by
-  by_cases hpN : p ∣ N
-  · have h : ¬ p.Coprime N := fun h ↦ hp.out.ne_one (Nat.Coprime.eq_one_of_dvd h hpN)
-    simpa only [dite_eq_right h, zero_add] using apply_sum_upperTri_apply_eq hpN hm γ
-  have hcop : p.Coprime N := (Nat.Prime.coprime_iff_not_dvd hp.out).mpr hpN
+        (A (op (Sigma0.scale N p hp.out.pos hcop)) m + ∑ b, A (op (Sigma0.upperTri N p b)) m) =
+      A (op (Sigma0.scale N p hp.out.pos hcop)) m + ∑ b, A (op (Sigma0.upperTri N p b)) m := by
   -- The `p + 1` representatives, indexed by `Option (Fin p)`.
   let δ : Option (Fin p) → Sigma0 N
     | none => Sigma0.scale N p hp.out.pos hcop
     | some b => Sigma0.upperTri N p b
-  have hT : (if h : p.Coprime N then A (op (Sigma0.scale N p hp.out.pos h)) m else 0) +
-      ∑ b, A (op (Sigma0.upperTri N p b)) m = ∑ i, A (op (δ i)) m := by
-    rw [dite_eq_left hcop, Fintype.sum_option]
+  have hT : A (op (Sigma0.scale N p hp.out.pos hcop)) m + ∑ b, A (op (Sigma0.upperTri N p b)) m =
+      ∑ i, A (op (δ i)) m :=
+    (Fintype.sum_option fun i ↦ A (op (δ i)) m).symm
   -- Each coset `Γ₀(N) δᵢ` is the coset of the representative `primeRep σ p i` of
   -- `Γ₀(N) diag(1, p) Γ₀(N)`, where `σ ∈ Γ₀(N)` has bottom row `(N, p)`.
   set σ := gamma0Twist N p hcop
@@ -179,7 +174,6 @@ theorem apply_scale_add_sum_upperTri_apply_eq {p : ℕ} [hp : Fact p.Prime]
     exact congrArg Set.iUnion hfun.symm
   · rw [hfun]
     exact op_primeRep_smul_injective hp.out.one_lt
-
 
 /-- **The action of `ι` preserves the vectors fixed by `Γ`**, for a right action `A` of `Σ₀(N)`
 and a subgroup `Γ ≤ Γ₀(N)` stable under conjugation by `ι` (`Matrix.SpecialLinearGroup.conjJ`):
