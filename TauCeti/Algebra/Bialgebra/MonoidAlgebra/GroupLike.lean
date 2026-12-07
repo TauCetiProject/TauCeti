@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
 public import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
-import TauCeti.Algebra.Coalgebra.MonoidAlgebra
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike.Coefficient
 
 /-!
 # Group-like elements of monoid algebras
@@ -62,13 +62,7 @@ theorem isGroupLikeElem_iff_eq_single {R : Type u} [CommRing R]
   let : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
   constructor
   · intro hx
-    have hcoeff (g h : H) :
-        (if g = h then x.coeff g else 0) = x.coeff g * x.coeff h := by
-      have hcomul := congrArg
-        (fun y : TensorProduct R (MonoidAlgebra R H) (MonoidAlgebra R H) =>
-          (tensorEquiv R y).coeff (g, h)) hx.comul_eq_tmul_self
-      rw [tensorEquiv_comul_apply] at hcomul
-      simpa using hcomul
+    have hcoeff (g h : H) := (coeff_mul_coeff_of_isGroupLikeElem hx g h).symm
     have hcoeff_zero_or_one (g : H) : x.coeff g = 0 ∨ x.coeff g = 1 := by
       apply IsIdempotentElem.eq_zero_or_eq_one_of_preconnectedSpace
       exact isIdempotentElem_iff.mpr (by simpa using (hcoeff g g).symm)
