@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
+public import Mathlib.CategoryTheory.FiberedCategory.HomLift
+public import Mathlib.CategoryTheory.Products.Basic
 
 /-!
 # Internal pseudo double categories
@@ -141,6 +142,7 @@ theorem ComposablePair.sndFunctor_obj (X : ComposablePair src tgt) :
 theorem ComposablePair.sndFunctor_map {X Y : ComposablePair src tgt} (φ : X ⟶ Y) :
     (ComposablePair.sndFunctor src tgt).map φ = φ.snd := (rfl)
 
+/-- The strict fiber-product square commutes. -/
 theorem ComposablePair.fstFunctor_comp_tgt_eq_sndFunctor_comp_src :
     ComposablePair.fstFunctor src tgt ⋙ tgt = ComposablePair.sndFunctor src tgt ⋙ src := by
   refine Functor.ext (fun X => X.eq) fun X Y φ => ?_
@@ -215,6 +217,24 @@ theorem ComposableTriple.comp_snd {X Y Z : ComposableTriple src tgt} (φ : X ⟶
 theorem ComposableTriple.comp_thd {X Y Z : ComposableTriple src tgt} (φ : X ⟶ Y) (ψ : Y ⟶ Z) :
     (φ ≫ ψ).thd = φ.thd ≫ ψ.thd := (rfl)
 
+/-- Projection of equality transport onto the `fst` component. -/
+@[simp]
+theorem ComposableTriple.eqToHom_fst {P Q : ComposableTriple src tgt} (h : P = Q) :
+    (eqToHom h).fst = eqToHom (congrArg ComposableTriple.fst h) := by
+  subst h; rfl
+
+/-- Projection of equality transport onto the `snd` component. -/
+@[simp]
+theorem ComposableTriple.eqToHom_snd {P Q : ComposableTriple src tgt} (h : P = Q) :
+    (eqToHom h).snd = eqToHom (congrArg ComposableTriple.snd h) := by
+  subst h; rfl
+
+/-- Projection of equality transport onto the `thd` component. -/
+@[simp]
+theorem ComposableTriple.eqToHom_thd {P Q : ComposableTriple src tgt} (h : P = Q) :
+    (eqToHom h).thd = eqToHom (congrArg ComposableTriple.thd h) := by
+  subst h; rfl
+
 end FiberProduct
 
 end InternalPseudoDoubleCategory
@@ -233,9 +253,9 @@ structure InternalPseudoDoubleCategoryData (D₀ : Type u) [Category.{v} D₀]
   unit : D₀ ⥤ D₁
   /-- The loose composition functor `ComposablePair src tgt ⥤ D₁`. -/
   comp : InternalPseudoDoubleCategory.ComposablePair src tgt ⥤ D₁
-  /-- Strict left-identity equation for `unit ⋙ src`. -/
+  /-- The loose unit on `a` has source `a`: `unit ⋙ src = 𝟭 D₀`. -/
   unit_comp_src : unit ⋙ src = 𝟭 D₀
-  /-- Strict left-identity equation for `unit ⋙ tgt`. -/
+  /-- The loose unit on `a` has target `a`: `unit ⋙ tgt = 𝟭 D₀`. -/
   unit_comp_tgt : unit ⋙ tgt = 𝟭 D₀
   /-- Strict source equation for `comp`. -/
   comp_comp_src :
@@ -254,17 +274,10 @@ variable {D₀ : Type u} [Category.{v} D₀] {D₁ : Type w} [Category.{x} D₁]
 variable (I : InternalPseudoDoubleCategoryData.{u, v, w, x} D₀ D₁)
 
 /-- The combined source–target functor `D₁ ⥤ D₀ × D₀`. -/
-@[expose]
-def srcTgt : D₁ ⥤ D₀ × D₀ where
-  obj X := (I.src.obj X, I.tgt.obj X)
-  map φ := (I.src.map φ, I.tgt.map φ)
+abbrev srcTgt : D₁ ⥤ D₀ × D₀ := I.src.prod' I.tgt
 
 @[simp]
 theorem srcTgt_obj (X : D₁) : I.srcTgt.obj X = (I.src.obj X, I.tgt.obj X) := (rfl)
-
-@[simp]
-theorem srcTgt_map {X Y : D₁} (φ : X ⟶ Y) :
-    I.srcTgt.map φ = (I.src.map φ, I.tgt.map φ) := (rfl)
 
 theorem srcTgt_comp_fst : I.srcTgt ⋙ CategoryTheory.Prod.fst D₀ D₀ = I.src := rfl
 
@@ -310,10 +323,11 @@ theorem tgt_comp_map {X Y : ComposablePair I.src I.tgt} (φ : X ⟶ Y) :
       eqToHom (I.tgt_comp_obj X) ≫ I.tgt.map φ.snd ≫ eqToHom (I.tgt_comp_obj Y).symm :=
   Functor.congr_hom I.comp_comp_tgt φ
 
+/-- The loose unit functor lands over the diagonal. -/
 theorem unit_comp_srcTgt : I.unit ⋙ I.srcTgt = Functor.diag D₀ := by
   refine Functor.ext (fun a => Prod.ext (I.src_unit_obj a) (I.tgt_unit_obj a))
     fun a b f => ?_
-  ext <;> (simp [CategoryTheory.eqToHom_fst, CategoryTheory.eqToHom_snd]; rfl)
+  ext <;> simp [CategoryTheory.eqToHom_fst, CategoryTheory.eqToHom_snd]
 
 /-- The functor sending `m : D₁` to the composable pair `(unit (src m), m)`. -/
 @[expose, reducible]
@@ -448,6 +462,7 @@ def rightUnitTriple (X : ComposablePair I.src I.tgt) : ComposableTriple I.src I.
   ⟨X.fst, I.unit.obj (I.src.obj X.snd), X.snd,
     X.eq.trans (I.src_unit_obj _).symm, I.tgt_unit_obj _⟩
 
+/-- The two choices of middle unit give equal composable triples. -/
 theorem leftUnitTriple_eq_rightUnitTriple (X : ComposablePair I.src I.tgt) :
     I.leftUnitTriple X = I.rightUnitTriple X := by
   ext <;> simp [X.eq]
@@ -548,43 +563,47 @@ section API
 variable {D₀ : Type u} [Category.{v} D₀] {D₁ : Type w} [Category.{x} D₁]
 variable (I : _root_.TauCeti.InternalPseudoDoubleCategory.{u, v, w, x} D₀ D₁)
 
-private theorem map_inv_eq_eqToHom {F : D₁ ⥤ D₀} {X Y : D₁} (e : X ≅ Y)
-    {h : F.obj X = F.obj Y} (he : F.map e.hom = eqToHom h) :
-    F.map e.inv = eqToHom h.symm := by
-  have h1 : F.map e.hom ≫ F.map e.inv = 𝟙 (F.obj X) := by
-    rw [← F.map_comp, e.hom_inv_id, F.map_id]
-  rw [he] at h1
-  simpa using congrArg (eqToHom h.symm ≫ ·) h1
-
+/-- The inverse leftUnitor component projects under `src` to equality transport. -/
 theorem src_map_leftUnitor_inv (m : D₁) :
     I.src.map (I.leftUnitor.inv.app m) =
       eqToHom (I.src_leftUnitorPair_comp_obj m).symm :=
-  map_inv_eq_eqToHom (I.leftUnitor.app m) (I.src_map_leftUnitor m)
+  Iso.inv_ext (f := I.src.mapIso (I.leftUnitor.app m))
+    (by simp [I.src_map_leftUnitor])
 
+/-- The inverse leftUnitor component projects under `tgt` to equality transport. -/
 theorem tgt_map_leftUnitor_inv (m : D₁) :
     I.tgt.map (I.leftUnitor.inv.app m) =
       eqToHom (I.tgt_leftUnitorPair_comp_obj m).symm :=
-  map_inv_eq_eqToHom (I.leftUnitor.app m) (I.tgt_map_leftUnitor m)
+  Iso.inv_ext (f := I.tgt.mapIso (I.leftUnitor.app m))
+    (by simp [I.tgt_map_leftUnitor])
 
+/-- The inverse rightUnitor component projects under `src` to equality transport. -/
 theorem src_map_rightUnitor_inv (m : D₁) :
     I.src.map (I.rightUnitor.inv.app m) =
       eqToHom (I.src_rightUnitorPair_comp_obj m).symm :=
-  map_inv_eq_eqToHom (I.rightUnitor.app m) (I.src_map_rightUnitor m)
+  Iso.inv_ext (f := I.src.mapIso (I.rightUnitor.app m))
+    (by simp [I.src_map_rightUnitor])
 
+/-- The inverse rightUnitor component projects under `tgt` to equality transport. -/
 theorem tgt_map_rightUnitor_inv (m : D₁) :
     I.tgt.map (I.rightUnitor.inv.app m) =
       eqToHom (I.tgt_rightUnitorPair_comp_obj m).symm :=
-  map_inv_eq_eqToHom (I.rightUnitor.app m) (I.tgt_map_rightUnitor m)
+  Iso.inv_ext (f := I.tgt.mapIso (I.rightUnitor.app m))
+    (by simp [I.tgt_map_rightUnitor])
 
+/-- The inverse associator component projects under `src` to equality transport. -/
 theorem src_map_associator_inv (X : ComposableTriple I.src I.tgt) :
     I.src.map (I.associator.inv.app X) =
       eqToHom (I.src_pairLeft_comp_eq_pairRight_comp_obj X).symm :=
-  map_inv_eq_eqToHom (I.associator.app X) (I.src_map_associator X)
+  Iso.inv_ext (f := I.src.mapIso (I.associator.app X))
+    (by simp [I.src_map_associator])
 
+/-- The inverse associator component projects under `tgt` to equality transport. -/
 theorem tgt_map_associator_inv (X : ComposableTriple I.src I.tgt) :
     I.tgt.map (I.associator.inv.app X) =
       eqToHom (I.tgt_pairLeft_comp_eq_pairRight_comp_obj X).symm :=
-  map_inv_eq_eqToHom (I.associator.app X) (I.tgt_map_associator X)
+  Iso.inv_ext (f := I.tgt.mapIso (I.associator.app X))
+    (by simp [I.tgt_map_associator])
 
 theorem isHomLift_src_leftUnitor_hom (m : D₁) :
     I.src.IsHomLift (𝟙 (I.src.obj m)) (I.leftUnitor.hom.app m) :=

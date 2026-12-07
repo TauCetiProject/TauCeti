@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Internal.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Internal.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Basic
 
 /-!
 # Pseudo double categories from internal data
@@ -181,9 +182,9 @@ theorem cellVal_prop {a b c d : D₀}
         eqToHom (I.looseVal_prop m).2 ≫ g ≫ eqToHom (I.looseVal_prop n).2.symm :=
   α.property
 
-/-- Two cells of `PseudoDoubleCategoryStruct.ofInternal I` are equal iff their underlying
+/-- Two cells of `PseudoDoubleCategoryStruct.ofInternal I` are equal when their underlying
 morphisms in `D₁` agree. -/
-theorem cellVal_inj {a b c d : D₀}
+theorem cell_ext {a b c d : D₀}
     {m : (PseudoDoubleCategoryStruct.ofInternal I).Loose a b}
     {n : (PseudoDoubleCategoryStruct.ofInternal I).Loose c d}
     {f : a ⟶ c} {g : b ⟶ d}
@@ -309,7 +310,7 @@ theorem ofInternal_leftUnitor_naturality {a b c d : D₀}
   rcases α with ⟨α, hf, hg⟩
   have hf' : I.src.map α = f := by simpa using hf
   subst hf'
-  apply I.cellVal_inj
+  apply I.cell_ext
   simp only [ofInternal_vcomp_val, ofInternal_hcomp_val, ofInternal_unitCell_val,
     ofInternal_leftUnitor_val, eqToHom_ofInternal_leftUnitor_obj_eq_symm, Category.id_comp]
   exact I.leftUnitor.hom.naturality α
@@ -333,7 +334,7 @@ theorem ofInternal_rightUnitor_naturality {a b c d : D₀}
   rcases α with ⟨α, hf, hg⟩
   have hg' : I.tgt.map α = g := by simpa using hg
   subst hg'
-  apply I.cellVal_inj
+  apply I.cell_ext
   simp only [ofInternal_vcomp_val, ofInternal_hcomp_val, ofInternal_unitCell_val,
     ofInternal_rightUnitor_val, eqToHom_ofInternal_rightUnitor_obj_eq_symm, Category.id_comp]
   exact I.rightUnitor.hom.naturality α
@@ -354,11 +355,11 @@ theorem ofInternal_triangle {a b c : D₀}
       ((PseudoDoubleCategoryStruct.ofInternal I).cellId n) := by
   rcases m with ⟨m, rfl, rfl⟩
   rcases n with ⟨n, hn, rfl⟩
-  apply I.cellVal_inj
+  apply I.cell_ext
   simp only [ofInternal_vcomp_val, ofInternal_associator_val, ofInternal_hcomp_val,
     ofInternal_cellId_val, ofInternal_leftUnitor_val, ofInternal_rightUnitor_val,
     eqToHom_ofInternal_rightUnitor_obj_eq_symm, Category.id_comp]
-  dsimp [PseudoDoubleCategoryStruct.looseId, PseudoDoubleCategoryStruct.ofInternal, looseVal]
+  dsimp only [looseVal]
   let X : ComposablePair I.src I.tgt := ⟨m, n, hn.symm⟩
   let φR : ComposablePair.Hom (I.pairRight.obj (I.rightUnitTriple X)) X :=
     ⟨𝟙 m, I.leftUnitor.hom.app n, by dsimp [X]; simp [I.src_map_leftUnitor]⟩
@@ -375,7 +376,8 @@ theorem ofInternal_triangle {a b c : D₀}
         eqToHom (congrArg I.pairRight.obj (I.leftUnitTriple_eq_rightUnitTriple X)) ≫ φR :=
       ComposablePair.hom_ext (by simp [φR]) (by simp [φR])
     rw [hpair, I.comp.map_comp, eqToHom_map]
-  simpa [X, hL, φR] using I.triangle X
+  rw [hL]
+  exact I.triangle X
 
 /-- The interchange law for `PseudoDoubleCategoryStruct.ofInternal I`. -/
 theorem ofInternal_interchange {a b c a' b' c' a'' b'' c'' : D₀}
@@ -398,7 +400,7 @@ theorem ofInternal_interchange {a b c a' b' c' a'' b'' c'' : D₀}
     (PseudoDoubleCategoryStruct.ofInternal I).vcomp
       ((PseudoDoubleCategoryStruct.ofInternal I).hcomp α β)
       ((PseudoDoubleCategoryStruct.ofInternal I).hcomp α' β') hf hh := by
-  apply I.cellVal_inj
+  apply I.cell_ext
   let P : ComposablePair I.src I.tgt := ⟨m.val, m'.val, m.property.2.trans m'.property.1.symm⟩
   let Q : ComposablePair I.src I.tgt := ⟨n.val, n'.val, n.property.2.trans n'.property.1.symm⟩
   let R : ComposablePair I.src I.tgt := ⟨p.val, p'.val, p.property.2.trans p'.property.1.symm⟩
@@ -428,7 +430,7 @@ theorem ofInternal_associator_naturality {a b c d a' b' c' d' : D₀}
       ((PseudoDoubleCategoryStruct.ofInternal I).hcomp α
         ((PseudoDoubleCategoryStruct.ofInternal I).hcomp β γ))
       (Category.id_comp f) (Category.id_comp k) := by
-  apply I.cellVal_inj
+  apply I.cell_ext
   let X : ComposableTriple I.src I.tgt :=
     ⟨m.val, m'.val, m''.val, m.property.2.trans m'.property.1.symm,
       m'.property.2.trans m''.property.1.symm⟩
@@ -438,6 +440,32 @@ theorem ofInternal_associator_naturality {a b c d a' b' c' d' : D₀}
   exact I.associator.hom.naturality
     (⟨α.val, β.val, γ.val, by rw [α.property.2, β.property.1]; simp,
       by rw [β.property.2, γ.property.1]; simp⟩ : ComposableTriple.Hom X Y)
+
+/-- The pentagon identity for `PseudoDoubleCategoryStruct.ofInternal I`. -/
+theorem ofInternal_pentagon {a b c d e : D₀}
+    (m : (PseudoDoubleCategoryStruct.ofInternal I).Loose a b)
+    (n : (PseudoDoubleCategoryStruct.ofInternal I).Loose b c)
+    (p : (PseudoDoubleCategoryStruct.ofInternal I).Loose c d)
+    (q : (PseudoDoubleCategoryStruct.ofInternal I).Loose d e) :
+    let _inst := PseudoDoubleCategoryStruct.ofInternal I
+    vcomp
+        (vcomp (hcomp (PseudoDoubleCategoryStruct.associator m n p) (cellId q))
+          (PseudoDoubleCategoryStruct.associator m (looseComp n p) q)
+          (Category.id_comp _) (Category.id_comp _))
+        (hcomp (cellId m) (PseudoDoubleCategoryStruct.associator n p q))
+        (Category.id_comp _) (Category.id_comp _) =
+      vcomp (PseudoDoubleCategoryStruct.associator (looseComp m n) p q)
+        (PseudoDoubleCategoryStruct.associator m n (looseComp p q))
+        (Category.id_comp _) (Category.id_comp _) := by
+  let _inst := PseudoDoubleCategoryStruct.ofInternal I
+  apply I.cell_ext
+  simp only [ofInternal_vcomp_val, ofInternal_hcomp_val, ofInternal_associator_val,
+    ofInternal_cellId_val]
+  rw [Category.assoc]
+  exact I.pentagon
+    ((I.looseVal_prop m).2.trans (I.looseVal_prop n).1.symm)
+    ((I.looseVal_prop n).2.trans (I.looseVal_prop p).1.symm)
+    ((I.looseVal_prop p).2.trans (I.looseVal_prop q).1.symm)
 
 end OfInternalLaws
 
@@ -451,54 +479,24 @@ def PseudoDoubleCategory.ofInternal {D₀ : Type u} [Category.{v} D₀]
     (I : InternalPseudoDoubleCategory.{u, v, w, x} D₀ D₁) :
     PseudoDoubleCategory.{u, v, w, x} D₀ where
   toPseudoDoubleCategoryStruct := PseudoDoubleCategoryStruct.ofInternal I
-  id_vcomp α := I.cellVal_inj (Category.id_comp (I.cellVal α))
-  vcomp_id α := I.cellVal_inj (Category.comp_id (I.cellVal α))
+  id_vcomp α := I.cell_ext (Category.id_comp (I.cellVal α))
+  vcomp_id α := I.cell_ext (Category.comp_id (I.cellVal α))
   vcomp_assoc α β γ _ _ _ _ _ _ _ _ :=
-    I.cellVal_inj (Category.assoc (I.cellVal α) (I.cellVal β) (I.cellVal γ))
-  unitCell_id a := I.cellVal_inj (I.unit.map_id a)
-  unitCell_comp f g h := I.cellVal_inj (by subst h; exact (I.unit.map_comp f g).symm)
-  hcomp_cellId m m' := I.cellVal_inj (I.comp.map_id _)
+    I.cell_ext (Category.assoc (I.cellVal α) (I.cellVal β) (I.cellVal γ))
+  unitCell_id a := I.cell_ext (I.unit.map_id a)
+  unitCell_comp f g h := I.cell_ext (by subst h; exact (I.unit.map_comp f g).symm)
+  hcomp_cellId m m' := I.cell_ext (I.comp.map_id _)
   interchange := InternalPseudoDoubleCategory.ofInternal_interchange I
-  leftUnitor_vcomp_inv m := I.cellVal_inj (by
-    rw [InternalPseudoDoubleCategory.ofInternal_vcomp_val,
-      InternalPseudoDoubleCategory.ofInternal_leftUnitor_val,
-      InternalPseudoDoubleCategory.ofInternal_leftUnitorInv_val,
-      InternalPseudoDoubleCategory.ofInternal_cellId_val]
-    simp)
-  leftUnitorInv_vcomp m := I.cellVal_inj (by
-    rw [InternalPseudoDoubleCategory.ofInternal_vcomp_val,
-      InternalPseudoDoubleCategory.ofInternal_leftUnitorInv_val,
-      InternalPseudoDoubleCategory.ofInternal_leftUnitor_val,
-      InternalPseudoDoubleCategory.ofInternal_cellId_val]
-    simp)
-  rightUnitor_vcomp_inv m := I.cellVal_inj (by
-    rw [InternalPseudoDoubleCategory.ofInternal_vcomp_val,
-      InternalPseudoDoubleCategory.ofInternal_rightUnitor_val,
-      InternalPseudoDoubleCategory.ofInternal_rightUnitorInv_val,
-      InternalPseudoDoubleCategory.ofInternal_cellId_val]
-    simp)
-  rightUnitorInv_vcomp m := I.cellVal_inj (by
-    rw [InternalPseudoDoubleCategory.ofInternal_vcomp_val,
-      InternalPseudoDoubleCategory.ofInternal_rightUnitorInv_val,
-      InternalPseudoDoubleCategory.ofInternal_rightUnitor_val,
-      InternalPseudoDoubleCategory.ofInternal_cellId_val]
-    simp)
-  associator_vcomp_inv m n p := I.cellVal_inj (I.associator.hom_inv_id_app _)
-  associatorInv_vcomp m n p := I.cellVal_inj (I.associator.inv_hom_id_app _)
+  leftUnitor_vcomp_inv m := I.cell_ext (by simp)
+  leftUnitorInv_vcomp m := I.cell_ext (by simp)
+  rightUnitor_vcomp_inv m := I.cell_ext (by simp)
+  rightUnitorInv_vcomp m := I.cell_ext (by simp)
+  associator_vcomp_inv m n p := I.cell_ext (I.associator.hom_inv_id_app _)
+  associatorInv_vcomp m n p := I.cell_ext (I.associator.inv_hom_id_app _)
   leftUnitor_naturality := InternalPseudoDoubleCategory.ofInternal_leftUnitor_naturality I
   rightUnitor_naturality := InternalPseudoDoubleCategory.ofInternal_rightUnitor_naturality I
   associator_naturality := InternalPseudoDoubleCategory.ofInternal_associator_naturality I
-  pentagon {a b c d e} m n p q := I.cellVal_inj (by
-    simp only [InternalPseudoDoubleCategory.ofInternal_vcomp_val,
-      InternalPseudoDoubleCategory.ofInternal_hcomp_val,
-      InternalPseudoDoubleCategory.ofInternal_associator_val,
-      InternalPseudoDoubleCategory.ofInternal_cellId_val]
-    dsimp [PseudoDoubleCategoryStruct.looseComp, PseudoDoubleCategoryStruct.ofInternal,
-      InternalPseudoDoubleCategory.looseVal]
-    simpa [Category.assoc] using I.pentagon
-      ((I.looseVal_prop m).2.trans (I.looseVal_prop n).1.symm)
-      ((I.looseVal_prop n).2.trans (I.looseVal_prop p).1.symm)
-      ((I.looseVal_prop p).2.trans (I.looseVal_prop q).1.symm))
+  pentagon := InternalPseudoDoubleCategory.ofInternal_pentagon I
   triangle := InternalPseudoDoubleCategory.ofInternal_triangle I
 
 section OfInternalSimp

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Internal.OfInternal
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Internal.ToInternal
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Internal.OfInternal
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Internal.ToInternal
 
 /-!
 # Round-trip category isomorphism between internal and pseudo double categories
@@ -14,7 +14,8 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Internal.T
 Given `I : InternalPseudoDoubleCategory D₀ D₁`, applying the loose-arrow category construction
 to `TauCeti.PseudoDoubleCategory.ofInternal I` returns `D₁` up to a strict isomorphism of
 categories `TauCeti.InternalPseudoDoubleCategory.looseArrowIsoCat I` over `D₀ × D₀` that preserves
-`unit`, `comp`, and the coherence natural isomorphisms. Conversely, for any
+`unit` and `comp`, with componentwise compatibility for the coherence isomorphisms. Conversely,
+for any
 `PseudoDoubleCategory D`, `TauCeti.InternalPseudoDoubleCategory.ofInternalToInternalLooseEquiv`
 and `TauCeti.InternalPseudoDoubleCategory.ofInternalToInternalCellEquiv` compare
 `ofInternal (toInternal D)` with `D`.
@@ -24,7 +25,7 @@ and `TauCeti.InternalPseudoDoubleCategory.ofInternalToInternalCellEquiv` compare
 * `TauCeti.InternalPseudoDoubleCategory.looseArrowIsoCat` and
   `TauCeti.InternalPseudoDoubleCategory.composablePairIsoCat`: strict category isomorphisms over
   `D₀ × D₀` showing that `LooseArrow` of `ofInternal I` recovers `D₁` together with its unit,
-  composition, and coherence natural isomorphisms.
+  composition, and componentwise coherence compatibility.
 * `TauCeti.InternalPseudoDoubleCategory.ofInternalToInternalLooseEquiv` and
   `TauCeti.InternalPseudoDoubleCategory.ofInternalToInternalCellEquiv`: equivalences comparing the
   loose arrows and cells of `ofInternal (toInternal D)` with those of `D`.
@@ -44,16 +45,6 @@ namespace TauCeti
 
 open CategoryTheory PseudoDoubleCategoryStruct
 open scoped PseudoDoubleCategoryStruct
-
-private theorem eqToHom_comp_eq_of_eqToHom_comp {C : Type*} [Category C]
-    {A B X₁ X₂ Y₁ Y₂ : C} {f : X₁ ⟶ Y₁} {g : X₂ ⟶ Y₂}
-    (h₁ : A = X₁) (h₂ : Y₁ = B) (h₁' : A = X₂) (h₂' : Y₂ = B)
-    (hx : X₁ = X₂) (hy : Y₁ = Y₂) (hf : f ≍ g) :
-    eqToHom h₁ ≫ f ≫ eqToHom h₂ = eqToHom h₁' ≫ g ≫ eqToHom h₂' := by
-  subst hx hy
-  obtain rfl := eq_of_heq hf
-  rfl
-
 
 namespace InternalPseudoDoubleCategory
 
@@ -79,11 +70,14 @@ theorem cell_heq_of_val_eq {a b c d : D₀}
     {β : (PseudoDoubleCategory.ofInternal I).Cell m n f' g'}
     (hf : f = f') (hg : g = g') (h : I.cellVal α = I.cellVal β) : α ≍ β := by
   subst hf hg
-  exact heq_of_eq (I.cellVal_inj h)
+  exact heq_of_eq (I.cell_ext h)
 
-/-- Strict isomorphism of categories between `LooseArrow D₀` (for
-`PseudoDoubleCategory.ofInternal I`) and `D₁`, commuting strictly with `src`, `tgt`, `srcTgt`,
-`unit`, `comp`, and the coherence natural isomorphisms. -/
+/-- Strict isomorphism between the loose-arrow category of `PseudoDoubleCategory.ofInternal I`
+and `D₁`. The theorems `looseArrowIsoCat_functor_comp_srcTgt`,
+`unit_comp_looseArrowIsoCat_functor`, and `composablePairIsoCat_functor_comp` express its
+compatibility with boundaries, units, and composition. The theorems
+`looseArrowIsoCat_functor_map_leftUnitor`, `looseArrowIsoCat_functor_map_rightUnitor`, and
+`looseArrowIsoCat_functor_map_associator` express componentwise coherence compatibility. -/
 @[expose, reducible]
 def looseArrowIsoCat :
     @IsoCat
@@ -100,11 +94,11 @@ def looseArrowIsoCat :
     { obj m := ⟨I.src.obj m, I.tgt.obj m, ⟨m, rfl, rfl⟩⟩
       map α := ⟨I.src.map α, I.tgt.map α, ⟨α, by simp, by simp⟩⟩
       map_id _ := LooseArrow.Hom.ext (by simp) (by simp)
-        (I.cellVal_inj (by
+        (I.cell_ext (by
           simp only [LooseArrow.id_cell]
           rw [PseudoDoubleCategory.ofInternal_cell_cast_val]; rfl))
       map_comp _ _ := LooseArrow.Hom.ext (by simp) (by simp)
-        (I.cellVal_inj (by
+        (I.cell_ext (by
           simp only [LooseArrow.comp_cell]
           rw [PseudoDoubleCategory.ofInternal_cell_cast_val, ofInternal_vcomp_val])) }
   unit_eq := by
@@ -116,12 +110,12 @@ def looseArrowIsoCat :
           (I.looseVal_prop X.loose).1.symm (I.looseVal_prop X.loose).2.symm))
     · refine LooseArrow.Hom.ext ?_ ?_ ?_
       · simp only [Functor.id_map, Functor.comp_map, LooseArrow.comp_left,
-          PseudoDoubleCategory.LooseArrow.eqToHom_left, (I.cellVal_prop φ.cell).1]
+          LooseArrow.eqToHom_left, (I.cellVal_prop φ.cell).1]
         simp
       · simp only [Functor.id_map, Functor.comp_map, LooseArrow.comp_right,
-          PseudoDoubleCategory.LooseArrow.eqToHom_right, (I.cellVal_prop φ.cell).2]
+          LooseArrow.eqToHom_right, (I.cellVal_prop φ.cell).2]
         simp
-      · apply I.cellVal_inj
+      · apply I.cell_ext
         simp only [Functor.id_map, Functor.comp_map, LooseArrow.comp_cell]
         rw [PseudoDoubleCategory.ofInternal_cell_cast_val, ofInternal_vcomp_val,
           ofInternal_vcomp_val, looseArrow_eqToHom_cell_val, looseArrow_eqToHom_cell_val]
@@ -175,21 +169,25 @@ theorem looseArrowIsoCat_inverse_map_cell_val {m n : D₁} (α : m ⟶ n) :
       ((looseArrowIsoCat I).inverse.map α)) = α :=
   rfl
 
+/-- The inverse of `looseArrowIsoCat I` commutes strictly with `src`. -/
 theorem looseArrowIsoCat_inverse_comp_src :
     @Functor.comp _ _ _ _ _ _ (looseArrowIsoCat I).inverse
       (@PseudoDoubleCategory.src D₀ _ (PseudoDoubleCategory.ofInternal I)) = I.src :=
   Functor.hext (fun _ => rfl) fun _ _ _ => HEq.rfl
 
+/-- The inverse of `looseArrowIsoCat I` commutes strictly with `tgt`. -/
 theorem looseArrowIsoCat_inverse_comp_tgt :
     @Functor.comp _ _ _ _ _ _ (looseArrowIsoCat I).inverse
       (@PseudoDoubleCategory.tgt D₀ _ (PseudoDoubleCategory.ofInternal I)) = I.tgt :=
   Functor.hext (fun _ => rfl) fun _ _ _ => HEq.rfl
 
+/-- The inverse of `looseArrowIsoCat I` commutes strictly with `srcTgt`. -/
 theorem looseArrowIsoCat_inverse_comp_srcTgt :
     @Functor.comp _ _ _ _ _ _ (looseArrowIsoCat I).inverse
       (@PseudoDoubleCategory.srcTgt D₀ _ (PseudoDoubleCategory.ofInternal I)) = I.srcTgt :=
   Functor.hext (fun _ => rfl) fun _ _ _ => HEq.rfl
 
+/-- The functor of `looseArrowIsoCat I` commutes strictly with `src`. -/
 theorem looseArrowIsoCat_functor_comp_src :
     @Functor.comp _ _ _ _ _ _ (looseArrowIsoCat I).functor I.src =
       @PseudoDoubleCategory.src D₀ _ (PseudoDoubleCategory.ofInternal I) :=
@@ -200,6 +198,7 @@ theorem looseArrowIsoCat_functor_comp_src :
       (I.cellVal_prop (@LooseArrow.Hom.cell D₀ _
         (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct X Y φ)).1
 
+/-- The functor of `looseArrowIsoCat I` commutes strictly with `tgt`. -/
 theorem looseArrowIsoCat_functor_comp_tgt :
     @Functor.comp _ _ _ _ _ _ (looseArrowIsoCat I).functor I.tgt =
       @PseudoDoubleCategory.tgt D₀ _ (PseudoDoubleCategory.ofInternal I) :=
@@ -210,6 +209,7 @@ theorem looseArrowIsoCat_functor_comp_tgt :
       (I.cellVal_prop (@LooseArrow.Hom.cell D₀ _
         (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct X Y φ)).2
 
+/-- The functor of `looseArrowIsoCat I` commutes strictly with `srcTgt`. -/
 theorem looseArrowIsoCat_functor_comp_srcTgt :
     @Functor.comp _ _ _ _ _ _ (looseArrowIsoCat I).functor I.srcTgt =
       @PseudoDoubleCategory.srcTgt D₀ _ (PseudoDoubleCategory.ofInternal I) :=
@@ -231,12 +231,14 @@ theorem looseArrowIsoCat_functor_comp_srcTgt :
         exact (I.cellVal_prop (@LooseArrow.Hom.cell D₀ _
           (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct X Y φ)).2)
 
+/-- The functor of `looseArrowIsoCat I` preserves the loose unit functor. -/
 theorem unit_comp_looseArrowIsoCat_functor :
     @Functor.comp _ _ _ _ _ _
       (@PseudoDoubleCategory.unit D₀ _ (PseudoDoubleCategory.ofInternal I))
       (looseArrowIsoCat I).functor = I.unit :=
   Functor.hext (fun _ => rfl) fun _ _ _ => HEq.rfl
 
+/-- The inverse of `looseArrowIsoCat I` preserves the loose unit functor. -/
 theorem unit_comp_looseArrowIsoCat_inverse :
     @Functor.comp _ _ _ _ _ _ I.unit (looseArrowIsoCat I).inverse =
       @PseudoDoubleCategory.unit D₀ _ (PseudoDoubleCategory.ofInternal I) := by
@@ -248,12 +250,14 @@ theorem unit_comp_looseArrowIsoCat_inverse :
         (I.src_unit_obj a) (I.tgt_unit_obj a)))
   · refine LooseArrow.Hom.ext ?_ ?_ ?_
     · simp only [Functor.comp_map, LooseArrow.comp_left,
-        PseudoDoubleCategory.LooseArrow.eqToHom_left, I.src_unit_map f]
-      exact eqToHom_comp_eq_of_eqToHom_comp _ _ _ _ rfl rfl HEq.rfl
+        LooseArrow.eqToHom_left, I.src_unit_map f]
+      exact (conj_eqToHom_iff_heq' _ _ _ _).mpr
+        ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
     · simp only [Functor.comp_map, LooseArrow.comp_right,
-        PseudoDoubleCategory.LooseArrow.eqToHom_right, I.tgt_unit_map f]
-      exact eqToHom_comp_eq_of_eqToHom_comp _ _ _ _ rfl rfl HEq.rfl
-    · apply I.cellVal_inj
+        LooseArrow.eqToHom_right, I.tgt_unit_map f]
+      exact (conj_eqToHom_iff_heq' _ _ _ _).mpr
+        ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
+    · apply I.cell_ext
       simp only [Functor.comp_map, LooseArrow.comp_cell,
         PseudoDoubleCategory.ofInternal_cell_cast_val, ofInternal_vcomp_val,
         looseArrow_eqToHom_cell_val]
@@ -390,6 +394,7 @@ theorem composablePairIsoCat_inverse_map_sndCell_val {X Y : ComposablePair I.src
       ((composablePairIsoCat I).inverse.map φ)) = φ.snd :=
   rfl
 
+/-- The forward category isomorphisms preserve loose composition. -/
 theorem composablePairIsoCat_functor_comp :
     @Functor.comp _ _ _ _ _ _ (composablePairIsoCat I).functor I.comp =
       @Functor.comp _ _ _ _ _ _
@@ -397,6 +402,7 @@ theorem composablePairIsoCat_functor_comp :
         (looseArrowIsoCat I).functor :=
   Functor.hext (fun _ => rfl) fun _ _ _ => HEq.rfl
 
+/-- The inverse category isomorphisms preserve loose composition. -/
 theorem comp_comp_looseArrowIsoCat_inverse :
     @Functor.comp _ _ _ _ _ _ I.comp (looseArrowIsoCat I).inverse =
       @Functor.comp _ _ _ _ _ _ (composablePairIsoCat I).inverse
@@ -409,35 +415,38 @@ theorem comp_comp_looseArrowIsoCat_inverse :
         (I.src_comp_obj X) (I.tgt_comp_obj X)))
   · refine LooseArrow.Hom.ext ?_ ?_ ?_
     · simp only [Functor.comp_map, LooseArrow.comp_left,
-        PseudoDoubleCategory.LooseArrow.eqToHom_left, I.src_comp_map φ]
-      exact eqToHom_comp_eq_of_eqToHom_comp _ _ _ _ rfl rfl HEq.rfl
+        LooseArrow.eqToHom_left, I.src_comp_map φ]
+      exact (conj_eqToHom_iff_heq' _ _ _ _).mpr
+        ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
     · simp only [Functor.comp_map, LooseArrow.comp_right,
-        PseudoDoubleCategory.LooseArrow.eqToHom_right, I.tgt_comp_map φ]
-      exact eqToHom_comp_eq_of_eqToHom_comp _ _ _ _ rfl rfl HEq.rfl
-    · apply I.cellVal_inj
+        LooseArrow.eqToHom_right, I.tgt_comp_map φ]
+      exact (conj_eqToHom_iff_heq' _ _ _ _).mpr
+        ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
+    · apply I.cell_ext
       simp only [Functor.comp_map, LooseArrow.comp_cell,
         PseudoDoubleCategory.ofInternal_cell_cast_val, ofInternal_vcomp_val,
         looseArrow_eqToHom_cell_val]
       exact (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
 
+/-- The forward isomorphism preserves the leftUnitor coherence component. -/
 theorem looseArrowIsoCat_functor_map_leftUnitor (m : D₁) :
     (looseArrowIsoCat I).functor.map
       ((@PseudoDoubleCategory.leftUnitorNatIso D₀ _ (PseudoDoubleCategory.ofInternal I)).hom.app
         ((looseArrowIsoCat I).inverse.obj m)) = I.leftUnitor.hom.app m := by
   rw [looseArrowIsoCat_functor_map, PseudoDoubleCategory.leftUnitorNatIso_hom_app,
     ofInternal_leftUnitor_val]
-  simp
-  rfl
+  exact Category.id_comp (I.leftUnitor.hom.app m)
 
+/-- The forward isomorphism preserves the rightUnitor coherence component. -/
 theorem looseArrowIsoCat_functor_map_rightUnitor (m : D₁) :
     (looseArrowIsoCat I).functor.map
       ((@PseudoDoubleCategory.rightUnitorNatIso D₀ _ (PseudoDoubleCategory.ofInternal I)).hom.app
         ((looseArrowIsoCat I).inverse.obj m)) = I.rightUnitor.hom.app m := by
   rw [looseArrowIsoCat_functor_map, PseudoDoubleCategory.rightUnitorNatIso_hom_app,
     ofInternal_rightUnitor_val]
-  simp
-  rfl
+  exact Category.id_comp (I.rightUnitor.hom.app m)
 
+/-- The forward isomorphism preserves the associator coherence component. -/
 theorem looseArrowIsoCat_functor_map_associator (X : ComposableTriple I.src I.tgt) :
     (looseArrowIsoCat I).functor.map
       ((@PseudoDoubleCategory.associatorNatIso D₀ _ (PseudoDoubleCategory.ofInternal I)).hom.app
@@ -481,6 +490,28 @@ theorem ofInternalToInternalLooseEquiv_apply {a b : D}
 theorem ofInternalToInternalLooseEquiv_symm_apply {a b : D} (m : Loose a b) :
     (ofInternalToInternalLooseEquiv D a b).symm m = ⟨⟨a, b, m⟩, rfl, rfl⟩ := (rfl)
 
+/-- The left frame of a cell in the forward-backward construction is the original frame. -/
+theorem ofInternal_toInternal_cell_left {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d}
+    (α : (PseudoDoubleCategory.ofInternal (PseudoDoubleCategory.toInternal D)).Cell
+      ((ofInternalToInternalLooseEquiv D a b).symm m)
+      ((ofInternalToInternalLooseEquiv D c d).symm n) f g) : α.val.left = f := by
+  have h := α.property.left
+  -- The cell subtype records the frame after transport along the two endpoint equalities.
+  change α.val.left = eqToHom (rfl : a = a) ≫ f ≫ eqToHom (rfl : c = c) at h
+  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using h
+
+/-- The right frame of a cell in the forward-backward construction is the original frame. -/
+theorem ofInternal_toInternal_cell_right {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d}
+    (α : (PseudoDoubleCategory.ofInternal (PseudoDoubleCategory.toInternal D)).Cell
+      ((ofInternalToInternalLooseEquiv D a b).symm m)
+      ((ofInternalToInternalLooseEquiv D c d).symm n) f g) : α.val.right = g := by
+  have h := α.property.right
+  -- The cell subtype records the frame after transport along the two endpoint equalities.
+  change α.val.right = eqToHom (rfl : b = b) ≫ g ≫ eqToHom (rfl : d = d) at h
+  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using h
+
 /-- Cells of `ofInternal (toInternal D)` between `symm m` and `symm n` are equivalent to cells of
 `D` between `m` and `n`. -/
 @[expose]
@@ -491,23 +522,21 @@ def ofInternalToInternalCellEquiv {a b c d : D} (m : Loose a b) (n : Loose c d)
         ((ofInternalToInternalLooseEquiv D c d).symm n) f g ≃
       Cell m n f g where
   toFun α := α.val.cell.cast
-    (by
-      have h := α.property.left
-      change α.val.left = eqToHom (rfl : a = a) ≫ f ≫ eqToHom (rfl : c = c) at h
-      simpa using h)
-    (by
-      have h := α.property.right
-      change α.val.right = eqToHom (rfl : b = b) ≫ g ≫ eqToHom (rfl : d = d) at h
-      simpa using h)
+    (ofInternal_toInternal_cell_left D α)
+    (ofInternal_toInternal_cell_right D α)
   invFun α :=
     ⟨⟨f, g, α⟩,
-      by change f = eqToHom (rfl : a = a) ≫ f ≫ eqToHom (rfl : c = c); simp,
-      by change g = eqToHom (rfl : b = b) ≫ g ≫ eqToHom (rfl : d = d); simp⟩
+      by
+        -- The chosen loose-arrow representatives have reflexive endpoint identifications.
+        change f = eqToHom (rfl : a = a) ≫ f ≫ eqToHom (rfl : c = c); simp,
+      by
+        -- The chosen loose-arrow representatives have reflexive endpoint identifications.
+        change g = eqToHom (rfl : b = b) ≫ g ≫ eqToHom (rfl : d = d); simp⟩
   left_inv α := by
-    rcases α with ⟨⟨fl, fr, fc⟩, hf, hg⟩
-    change fl = eqToHom (rfl : a = a) ≫ f ≫ eqToHom (rfl : c = c) at hf
-    change fr = eqToHom (rfl : b = b) ≫ g ≫ eqToHom (rfl : d = d) at hg
-    simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at hf hg
+    have hf := ofInternal_toInternal_cell_left D α
+    have hg := ofInternal_toInternal_cell_right D α
+    rcases α with ⟨⟨fl, fr, fc⟩, _, _⟩
+    dsimp only at hf hg
     subst hf hg
     exact Subtype.ext (LooseArrow.Hom.ext rfl rfl (by simp))
   right_inv α := Cell.cast_rfl α
@@ -520,22 +549,20 @@ theorem ofInternalToInternalCellEquiv_apply {a b c d : D} {m : Loose a b} {n : L
       ((ofInternalToInternalLooseEquiv D c d).symm n) f g) :
     ofInternalToInternalCellEquiv D m n f g α =
       α.val.cell.cast
-        (by
-          have h := α.property.left
-          change α.val.left = eqToHom (rfl : a = a) ≫ f ≫ eqToHom (rfl : c = c) at h
-          simpa using h)
-        (by
-          have h := α.property.right
-          change α.val.right = eqToHom (rfl : b = b) ≫ g ≫ eqToHom (rfl : d = d) at h
-          simpa using h) := (rfl)
+        (ofInternal_toInternal_cell_left D α)
+        (ofInternal_toInternal_cell_right D α) := (rfl)
 
 @[simp]
 theorem ofInternalToInternalCellEquiv_symm_apply {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
     (ofInternalToInternalCellEquiv D m n f g).symm α =
       ⟨⟨f, g, α⟩,
-        by change f = eqToHom (rfl : a = a) ≫ f ≫ eqToHom (rfl : c = c); simp,
-        by change g = eqToHom (rfl : b = b) ≫ g ≫ eqToHom (rfl : d = d); simp⟩ := (rfl)
+        by
+          -- The chosen loose-arrow representatives have reflexive endpoint identifications.
+          change f = eqToHom (rfl : a = a) ≫ f ≫ eqToHom (rfl : c = c); simp,
+        by
+          -- The chosen loose-arrow representatives have reflexive endpoint identifications.
+          change g = eqToHom (rfl : b = b) ≫ g ≫ eqToHom (rfl : d = d); simp⟩ := (rfl)
 
 end ToInternalComparison
 

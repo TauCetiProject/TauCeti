@@ -426,6 +426,62 @@ theorem vcomp_heq_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : 
   subst hf₁ hg₁ hf₂ hg₂
   rfl
 
+/-- Tight composition respects heterogeneous equality of cells and equality of their boundaries. -/
+theorem vcomp_heq_of_heq {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategoryStruct.{u, v, w, x} D]
+    {a b c d e e' : D} {m₁ m₂ : PseudoDoubleCategoryStruct.Loose a b}
+    {n₁ n₂ : PseudoDoubleCategoryStruct.Loose c d}
+    {p₁ p₂ : PseudoDoubleCategoryStruct.Loose e e'}
+    {f₁ f₂ : a ⟶ c} {g₁ g₂ : b ⟶ d} {f₁' f₂' : c ⟶ e} {g₁' g₂' : d ⟶ e'}
+    {fh₁ : a ⟶ e} {gh₁ : b ⟶ e'} {fh₂ : a ⟶ e} {gh₂ : b ⟶ e'}
+    {α₁ : PseudoDoubleCategoryStruct.Cell m₁ n₁ f₁ g₁}
+    {β₁ : PseudoDoubleCategoryStruct.Cell n₁ p₁ f₁' g₁'}
+    {α₂ : PseudoDoubleCategoryStruct.Cell m₂ n₂ f₂ g₂}
+    {β₂ : PseudoDoubleCategoryStruct.Cell n₂ p₂ f₂' g₂'}
+    (hm : m₁ = m₂) (hn : n₁ = n₂) (hp : p₁ = p₂)
+    (hf₁ : f₁ = f₂) (hg₁ : g₁ = g₂) (hf₁' : f₁' = f₂') (hg₁' : g₁' = g₂')
+    (hα : α₁ ≍ α₂) (hβ : β₁ ≍ β₂)
+    (heq₁ : f₁ ≫ f₁' = fh₁) (heg₁ : g₁ ≫ g₁' = gh₁)
+    (heq₂ : f₂ ≫ f₂' = fh₂) (heg₂ : g₂ ≫ g₂' = gh₂) :
+    PseudoDoubleCategoryStruct.vcomp α₁ β₁ heq₁ heg₁ ≍
+      PseudoDoubleCategoryStruct.vcomp α₂ β₂ heq₂ heg₂ := by
+  subst hm hn hp hf₁ hg₁ hf₁' hg₁' heq₁ heg₁ heq₂ heg₂
+  obtain rfl := eq_of_heq hα
+  obtain rfl := eq_of_heq hβ
+  rfl
+
+/-- Loose composition respects heterogeneous equality of cells and equality of their boundaries. -/
+theorem hcomp_heq_of_heq {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategoryStruct.{u, v, w, x} D]
+    {a b c a' b' c' : D} {m₁ m₂ : PseudoDoubleCategoryStruct.Loose a b}
+    {n₁ n₂ : PseudoDoubleCategoryStruct.Loose b c}
+    {m₁' m₂' : PseudoDoubleCategoryStruct.Loose a' b'}
+    {n₁' n₂' : PseudoDoubleCategoryStruct.Loose b' c'}
+    {f₁ f₂ : a ⟶ a'} {g₁ g₂ : b ⟶ b'} {h₁ h₂ : c ⟶ c'}
+    {α₁ : PseudoDoubleCategoryStruct.Cell m₁ m₁' f₁ g₁}
+    {β₁ : PseudoDoubleCategoryStruct.Cell n₁ n₁' g₁ h₁}
+    {α₂ : PseudoDoubleCategoryStruct.Cell m₂ m₂' f₂ g₂}
+    {β₂ : PseudoDoubleCategoryStruct.Cell n₂ n₂' g₂ h₂}
+    (hm : m₁ = m₂) (hn : n₁ = n₂) (hm' : m₁' = m₂') (hn' : n₁' = n₂')
+    (hf : f₁ = f₂) (hg : g₁ = g₂) (hh : h₁ = h₂)
+    (hα : α₁ ≍ α₂) (hβ : β₁ ≍ β₂) :
+    PseudoDoubleCategoryStruct.hcomp α₁ β₁ ≍ PseudoDoubleCategoryStruct.hcomp α₂ β₂ := by
+  subst hm hn hm' hn' hf hg hh
+  obtain rfl := eq_of_heq hα
+  obtain rfl := eq_of_heq hβ
+  rfl
+
+/-- Associator cells respect equality of their three loose arrows. -/
+theorem associator_heq_of_eq {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategoryStruct.{u, v, w, x} D] {a b c d : D}
+    {m m' : PseudoDoubleCategoryStruct.Loose a b}
+    {n n' : PseudoDoubleCategoryStruct.Loose b c}
+    {p p' : PseudoDoubleCategoryStruct.Loose c d}
+    (hm : m = m') (hn : n = n') (hp : p = p') :
+    PseudoDoubleCategoryStruct.associator m n p ≍
+      PseudoDoubleCategoryStruct.associator m' n' p' := by
+  subst hm hn hp; rfl
+
 @[simp]
 theorem hcomp_cast {a b c a' b' c' : D} {m : Loose a b} {m' : Loose b c}
     {n : Loose a' b'} {n' : Loose b' c'}
