@@ -91,12 +91,28 @@ example : (√2).convErr 0 = √2 - 1 ∧ (√2).convErr 1 = 2 * √2 - 3 ∧ 0 
 
 /-! ### Best approximations -/
 
-/-- **Check.** `12 = q₃` is a best approximation of `√2`: every smaller positive `q` puts `q √2`
-strictly farther from an integer than `12 √2`. -/
-example (q : ℕ) (hq : 0 < q) (hq' : q < 12) :
-    ‖((12 * √2 : ℝ) : UnitAddCircle)‖ < ‖((q * √2 : ℝ) : UnitAddCircle)‖ := by
-  simpa using (isBestApprox_iff (ξ := √2) (q := 12) (by norm_num)).2
-    ⟨3, convDen_convNum_sqrt_two_values.2.2.1⟩ q hq hq'
+/-- **Example.** Lagrange's characterization on `√2`: up to `29`, the best approximations of `√2`
+are exactly `1, 2, 5, 12, 29`, the denominators `q₀, …, q₄`. A positive `q ≤ 29` puts `q √2`
+strictly closer to an integer than every smaller positive denominator does if and only if `q` is
+one of them. The case `q = 1 = q₀ < q₁ = 2` is the negative control: restricting the
+characterization to `n ≥ 1` would exclude this best approximation. -/
+example (q : ℕ) (hq : 0 < q) (hq' : q ≤ 29) :
+    (∀ q' : ℕ, 0 < q' → q' < q →
+        ‖((q * √2 : ℝ) : UnitAddCircle)‖ < ‖((q' * √2 : ℝ) : UnitAddCircle)‖) ↔
+      q ∈ ({1, 2, 5, 12, 29} : Finset ℕ) := by
+  obtain ⟨h1, h2, h3, h4, -⟩ := convDen_convNum_sqrt_two_values
+  rw [isBestApprox_iff hq]
+  constructor
+  · rintro ⟨n, rfl⟩
+    rcases le_or_gt n 4 with hn | hn
+    · interval_cases n <;> simp [convDen_zero, h1, h2, h3, h4]
+    · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hn
+      have : (√2).convDen 4 < (√2).convDen (4 + m + 1) :=
+        strictMono_convDen_succ irrational_sqrt_two (show 3 < 4 + m by omega)
+      omega
+  · simp only [Finset.mem_insert, Finset.mem_singleton]
+    rintro (rfl | rfl | rfl | rfl | rfl)
+    exacts [⟨0, convDen_zero _⟩, ⟨1, h1⟩, ⟨2, h2⟩, ⟨3, h3⟩, ⟨4, h4⟩]
 
 /-- **Check.** `3` is not a best approximation of `√2`: it lies strictly between the convergent
 denominators `q₁ = 2` and `q₂ = 5`. -/
