@@ -32,6 +32,8 @@ characteristic two the idempotent criterion identifies the zeros of the Artin–
   yields a unit.
 * `TauCeti.isUnit_sub_of_not_isUnit_of_isUnit`: subtracting a unit from a nonunit in a local ring
   yields a unit.
+* `TauCeti.IsLocalRing.exists_isUnit_add_eq`: in a local ring, an element is the sum of two
+  units when `2` is a unit or the element is not.
 * `TauCeti.IsLocalRing.sq_add_self_eq_zero_iff`: in characteristic two, `t² + t = 0` exactly
   when `t = 0` or `t = 1`.
 * `Nat.Coprime.isUnit_natCast`: if a natural number is not a unit, every coprime natural
@@ -127,6 +129,17 @@ theorem isUnit_sub_of_not_isUnit_of_isUnit {R : Type*} [Ring R] [IsLocalRing R] 
   have h := isUnit_add_of_isUnit_of_not_isUnit hb
     ((IsUnit.neg_iff a).not.mpr ha)
   simpa only [sub_eq_add_neg, neg_add_rev, neg_neg] using h.neg
+
+/-- In a local ring, an element `c` is the sum of two units when `2` is a unit or `c` is not a
+unit. -/
+theorem IsLocalRing.exists_isUnit_add_eq {R : Type*} [Ring R] [IsLocalRing R] (c : R)
+    (hc : IsUnit (2 : R) ∨ ¬IsUnit c) : ∃ s t : R, IsUnit s ∧ IsUnit t ∧ s + t = c := by
+  by_cases h1 : IsUnit (c - 1)
+  · exact ⟨1, c - 1, isUnit_one, h1, add_sub_cancel 1 c⟩
+  rcases hc with h2 | hc
+  · refine ⟨2, c - 1 - 1, h2, isUnit_sub_of_not_isUnit_of_isUnit h1 isUnit_one, ?_⟩
+    rw [sub_sub, one_add_one_eq_two, add_sub_cancel]
+  · exact absurd (isUnit_sub_of_not_isUnit_of_isUnit hc isUnit_one) h1
 
 /-- Over a local ring of characteristic two, the zeros of `t ↦ t² + t` are `0` and `1`. -/
 @[simp]
