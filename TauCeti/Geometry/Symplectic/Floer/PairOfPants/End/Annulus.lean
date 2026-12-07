@@ -140,12 +140,23 @@ theorem endClampChart_of_nonneg {q : Puncture} {z : ℝ × ℝ} (hz : 0 ≤ q.en
     endClampChart q z = endChart q z := by
   rw [endClampChart, heightClamp_of_nonneg hz, Puncture.endSign_mul_endSign_mul]
 
+/-- Along an input end the clamped end chart is the end chart at the heights `s ≥ 0`. -/
+theorem endClampChart_of_ne_inf_of_nonneg {q : Puncture} (hq : q ≠ .inf) {z : ℝ × ℝ}
+    (hz : 0 ≤ z.1) : endClampChart q z = endChart q z :=
+  endClampChart_of_nonneg (by rwa [Puncture.endSign_eq_one hq, one_mul])
+
 /-- The clamped end chart agrees with the end chart near every point with `±s > 0`. -/
 theorem endClampChart_eventuallyEq {q : Puncture} {z : ℝ × ℝ}
     (hz : 0 < q.endSign * z.1) : endClampChart q =ᶠ[𝓝 z] endChart q := by
   have hc : Continuous fun w : ℝ × ℝ ↦ q.endSign * w.1 := continuous_const.mul continuous_fst
   exact Filter.eventually_of_mem (hc.isOpen_preimage _ isOpen_Ioi |>.mem_nhds hz) fun w hw ↦
     endClampChart_of_nonneg (le_of_lt hw)
+
+/-- Along an input end the clamped end chart agrees with the end chart near every point with
+`s > 0`. -/
+theorem endClampChart_eventuallyEq_of_ne_inf {q : Puncture} (hq : q ≠ .inf) {z : ℝ × ℝ}
+    (hz : 0 < z.1) : endClampChart q =ᶠ[𝓝 z] endChart q :=
+  endClampChart_eventuallyEq (by rwa [Puncture.endSign_eq_one hq, one_mul])
 
 /-- The clamped end chart takes values in the pair of pants. -/
 theorem endClampChart_mem_thricePuncturedSphereReal (q : Puncture) (z : ℝ × ℝ) :
@@ -156,6 +167,11 @@ theorem endClampChart_mem_thricePuncturedSphereReal (q : Puncture) (z : ℝ × �
   have hπ := Real.pi_lt_d2
   have hl := Real.log_two_gt_d9
   nlinarith [Real.pi_pos]
+
+/-- The clamped end chart has period one in the angular coordinate. -/
+theorem endClampChart_add_one (q : Puncture) (s t : ℝ) :
+    endClampChart q (s, t + 1) = endClampChart q (s, t) := by
+  simp only [endClampChart, endChart_add_one]
 
 /-- The clamped end chart is smooth. -/
 theorem contDiff_endClampChart (q : Puncture) {n : ℕ∞} :
