@@ -28,6 +28,8 @@ binomial extensions. Elementary root-set and splitting facts are in
 
 * `IntermediateField.adjoin_rootSet_X_pow_two_sub_C`: a square root of `a` generates the root-set
   adjunction of `X ^ 2 - C a`.
+* `TauCeti.finiteDimensional_of_pow_eq_of_adjoin_eq_top`: a root of `X ^ n - C a` with `n ≠ 0`
+  generates a finite extension.
 * `TauCeti.isSeparable_of_pow_eq_of_adjoin_eq_top`: a root of `X ^ n - C a` with `n` invertible
   generates a separable extension.
 * `TauCeti.natCast_ne_zero_of_pow_eq_of_finrank_eq`: conversely, if a root of `X ^ n - C a`
@@ -75,6 +77,15 @@ theorem _root_.IntermediateField.adjoin_rootSet_X_pow_two_sub_C
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp (hx'.trans hδ.symm) with h | h
   · exact h ▸ IntermediateField.mem_adjoin_simple_self F δ
   · exact h ▸ neg_mem (IntermediateField.mem_adjoin_simple_self F δ)
+
+/-- **A radical extension is finite**: if `y` generates `E` over `F` with `y ^ n = a` for some
+`n ≠ 0`, then `E / F` is finite, since `y` is integral as a root of `X ^ n - C a`. -/
+theorem finiteDimensional_of_pow_eq_of_adjoin_eq_top {y : E} {n : ℕ} (hn : n ≠ 0)
+    (hy : y ^ n = algebraMap F E a) (hgen : F⟮y⟯ = ⊤) : FiniteDimensional F E := by
+  have hint : IsIntegral F y := .of_pow (Nat.pos_of_ne_zero hn) (hy ▸ isIntegral_algebraMap)
+  refine Module.finite_of_finrank_pos ?_
+  rw [← IntermediateField.finrank_top', ← hgen, IntermediateField.adjoin.finrank hint]
+  exact minpoly.natDegree_pos hint
 
 /-- **A radical extension with invertible exponent is separable**: if `y` generates `E` over `F`
 with `y ^ n = a`, and `n` is invertible in `F`, then `E / F` is separable, since `y` is a root of
