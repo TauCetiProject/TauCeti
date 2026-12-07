@@ -13,7 +13,7 @@ import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Volume
-import TauCeti.Analysis.MeanInequalities
+import TauCeti.Analysis.SpecialFunctions.BinaryEntropy
 
 /-!
 # The product inequality for the weak greedy algorithm
@@ -40,6 +40,7 @@ with `d_m + ε`, and `ε → 0` gives it with `d_m`.
 ## Main results
 
 * `TauCeti.prod_greedyError_sq_le`: the product inequality.
+* `TauCeti.greedyError_add_le_widths`: the shifted bound in terms of `σ_(N+1)` and `d_m`.
 * `TauCeti.greedyError_le_widths`: `σ_k ≤ √2 γ⁻¹ d_0^(m/k) d_m^((k-m)/k)` for `0 < m < k`.
 * `TauCeti.greedyError_two_mul_le`: `σ_(2n) ≤ γ⁻¹ √(2 d_0 d_n)` for bounded `K` and `γ > 0`.
 
@@ -161,47 +162,61 @@ theorem prod_greedyError_sq_le {K : Set V} (hK : Bornology.IsBounded K) {γ : �
   obtain ⟨H, hH, hHK⟩ := exists_forall_infDist_lt_of_kolmogorovWidth_lt hK hc
   exact prod_greedyError_sq_le_of_forall_infDist_lt hK hγ hg N hmk hH hHK
 
-/-- **Widths control the weak greedy errors** (Cohen–DeVore, Corollary 8.4 (i), first form):
-for `0 < m < k`, `σ_k ≤ √2 γ⁻¹ d_0^(m/k) d_m^((k-m)/k)`. -/
-theorem greedyError_le_widths {K : Set V} (hK : Bornology.IsBounded K) {γ : ℝ} (hγ : 0 < γ)
-    {g : ℕ → V} (hg : IsWeakGreedy K γ g) {k m : ℕ} (hm : 0 < m) (hmk : m < k) :
-    greedyError K g k ≤ √2 * γ⁻¹ * (kolmogorovWidth K 0 ^ ((m : ℝ) / k) *
+/-- The shifted width bound: for `0 < m < k`,
+`σ_(N+k) ≤ √2 γ⁻¹ σ_(N+1)^(m/k) d_m^((k-m)/k)`. This form permits iteration of the
+width estimate to transfer polynomial decay of widths to greedy errors. -/
+theorem greedyError_add_le_widths {K : Set V} (hK : Bornology.IsBounded K) {γ : ℝ} (hγ : 0 < γ)
+    {g : ℕ → V} (hg : IsWeakGreedy K γ g) (N : ℕ) {k m : ℕ} (hm : 0 < m) (hmk : m < k) :
+    greedyError K g (N + k) ≤ √2 * γ⁻¹ * (greedyError K g (N + 1) ^ ((m : ℝ) / k) *
       kolmogorovWidth K m ^ (((k : ℝ) - m) / k)) := by
   have hk : 0 < k := hm.trans hmk
   have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk.ne'
-  have hd0 := kolmogorovWidth_nonneg K 0
   have hdm := kolmogorovWidth_nonneg K m
-  have hσ1_nonneg := greedyError_nonneg K g 1
-  have hσ := greedyError_nonneg K g k
-  have hσ1 : greedyError K g 1 ≤ kolmogorovWidth K 0 :=
-    (antitone_greedyError hK g zero_le_one).trans (greedyError_zero K g).le
-  -- Compare the last error with the whole product, then bound its two-block coefficient.
-  have hprod := (greedyError_sq_pow_le_prod hK g 0 k).trans
-    (prod_greedyError_sq_le hK hγ hg 0 hmk.le)
-  simp only [zero_add] at hprod
-  have hup : (greedyError K g k ^ 2) ^ k ≤
-      γ⁻¹ ^ (2 * k) * (2 : ℝ) ^ k * kolmogorovWidth K 0 ^ (2 * m) *
+  have hσ1_nonneg := greedyError_nonneg K g (N + 1)
+  have hσ := greedyError_nonneg K g (N + k)
+  -- Compare the last error with the whole product; binary entropy bounds its coefficient.
+  have hprod := (greedyError_sq_pow_le_prod hK g N k).trans
+    (prod_greedyError_sq_le hK hγ hg N hmk.le)
+  have hup : (greedyError K g (N + k) ^ 2) ^ k ≤
+      γ⁻¹ ^ (2 * k) * (2 : ℝ) ^ k * greedyError K g (N + 1) ^ (2 * m) *
         kolmogorovWidth K m ^ (2 * (k - m)) := by
     refine hprod.trans ?_
     have hcoef : ((k : ℝ) / m) ^ m * ((k : ℝ) / (k - m)) ^ (k - m) ≤ (2 : ℝ) ^ k := by
-      have h :=
-        Real.add_div_rpow_mul_add_div_rpow_le_two_rpow (a := (m : ℝ)) (b := (k : ℝ) - m)
-          (by positivity) (sub_nonneg.2 (by exact_mod_cast hmk.le))
-      rw [add_sub_cancel] at h
-      simpa only [← Nat.cast_sub hmk.le, Real.rpow_natCast] using h
+      have heq := congrArg (fun x : ℝ ↦ x⁻¹)
+        (pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy hmk.le)
+      rw [mul_inv, ← inv_pow, inv_div, ← inv_pow, one_sub_div hk', inv_div,
+        Real.exp_neg, inv_inv] at heq
+      rw [heq, ← Real.exp_log (by norm_num : (0 : ℝ) < 2), ← Real.exp_natCast_mul]
+      exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left Real.binEntropy_le_log_two
+        (Nat.cast_nonneg k))
     gcongr
   -- Take the positive (2k)-th root; the width powers simplify to the interpolation exponents.
   rw [← pow_mul] at hup
   apply (pow_le_pow_iff_left₀ hσ (by positivity) (by omega : 2 * k ≠ 0)).1
   refine hup.trans_eq ?_
   rw [mul_pow, mul_pow, mul_pow, pow_mul (Real.sqrt 2), Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  rw [← Real.rpow_mul_natCast hd0, ← Real.rpow_mul_natCast hdm]
+  rw [← Real.rpow_mul_natCast hσ1_nonneg, ← Real.rpow_mul_natCast hdm]
   have he1 : (m : ℝ) / k * (2 * k : ℕ) = (2 * m : ℕ) := by push_cast; field_simp
   have he2 : ((k : ℝ) - m) / k * (2 * k : ℕ) = (2 * (k - m) : ℕ) := by
     simp only [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_sub hmk.le]
     field_simp
   rw [he1, he2, Real.rpow_natCast, Real.rpow_natCast]
   ring
+
+/-- **Widths control the weak greedy errors** (Cohen–DeVore, Corollary 8.4 (i), first form):
+for `0 < m < k`, `σ_k ≤ √2 γ⁻¹ d_0^(m/k) d_m^((k-m)/k)`. -/
+theorem greedyError_le_widths {K : Set V} (hK : Bornology.IsBounded K) {γ : ℝ} (hγ : 0 < γ)
+    {g : ℕ → V} (hg : IsWeakGreedy K γ g) {k m : ℕ} (hm : 0 < m) (hmk : m < k) :
+    greedyError K g k ≤ √2 * γ⁻¹ * (kolmogorovWidth K 0 ^ ((m : ℝ) / k) *
+      kolmogorovWidth K m ^ (((k : ℝ) - m) / k)) := by
+  have h := greedyError_add_le_widths hK hγ hg 0 hm hmk
+  simp only [zero_add] at h
+  refine h.trans ?_
+  have hσ1 : greedyError K g 1 ≤ kolmogorovWidth K 0 :=
+    (antitone_greedyError hK g zero_le_one).trans (greedyError_zero K g).le
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg (kolmogorovWidth_nonneg K m) _)
+  exact Real.rpow_le_rpow (greedyError_nonneg K g 1) hσ1 (by positivity)
 
 /-- **Widths control the weak greedy errors** (Cohen–DeVore, Corollary 8.4 (i), second form): for
 a bounded set `K` in a real inner product space and a weak greedy sequence `g` with constant
