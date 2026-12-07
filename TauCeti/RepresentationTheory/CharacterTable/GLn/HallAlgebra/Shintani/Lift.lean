@@ -50,11 +50,13 @@ of `E_m` descends simultaneously to `F` over `k` and to `F'` over `k'`.
 * `TauCeti.HallAlgebra.descendsTo_iff_forall`, `TauCeti.HallAlgebra.hasCommonLift_iff`,
   `TauCeti.HallAlgebra.liftsTo_iff_forall`: characterizing equivalences for `DescendsTo`,
   `HasCommonLift`, and `LiftsTo`.
-* `TauCeti.HallAlgebra.descendsTo_self_iff`, `TauCeti.HallAlgebra.DescendsTo.comp_reindex`,
+* `TauCeti.HallAlgebra.descendsTo_self_iff`, `TauCeti.HallAlgebra.DescendsTo.congr_toClassFunction`,
+  `TauCeti.HallAlgebra.DescendsTo.comp_reindex`,
   `TauCeti.HallAlgebra.DescendsTo.indClassFun_parabolic`: descent to `HallAlgebra k'` is
-  restriction to `GL_n(k')`, and descent is compatible with reindexing and parabolic induction of
-  conjugation-invariant diagonal-block functions.
+  restriction to `GL_n(k')`, and descent respects equality of rank restrictions, reindexing, and
+  parabolic induction of conjugation-invariant diagonal-block functions.
 * `TauCeti.HallAlgebra.LiftsTo.hasCommonLift`, `TauCeti.HallAlgebra.LiftsTo.exists_of_descendsTo`,
+  `TauCeti.HallAlgebra.LiftsTo.exists_iff_forall_descendsTo`,
   `TauCeti.HallAlgebra.LiftsTo.zero`, `TauCeti.HallAlgebra.LiftsTo.rankPart_of_hasCommonLift`,
   `TauCeti.HallAlgebra.LiftsTo.constOne`, `TauCeti.HallAlgebra.LiftsTo.one`,
   `TauCeti.HallAlgebra.LiftsTo.add`, `TauCeti.HallAlgebra.LiftsTo.sub`,
@@ -64,6 +66,7 @@ of `E_m` descends simultaneously to `F` over `k` and to `F'` over `k'`.
   `TauCeti.HallAlgebra.LiftsTo.neg_one_pow_smul_rankPart_pointwiseMul_moebius_mul_constOne`,
   `TauCeti.HallAlgebra.LiftsTo.domainSubring`,
   `TauCeti.HallAlgebra.LiftsTo.mem_domainSubring`,
+  `TauCeti.HallAlgebra.LiftsTo.mem_domainSubring_iff_forall_descendsTo`,
   `TauCeti.HallAlgebra.LiftsTo.exists_neg_of_pointwiseMul_moebius`,
   `TauCeti.HallAlgebra.LiftsTo.exists_of_pointwiseMul_moebius`:
   closure properties of Shintani lifts under differences, induction products, pointwise products,
@@ -79,9 +82,10 @@ of `E_m` descends simultaneously to `F` over `k` and to `F'` over `k'`.
 * T. Shintani, *Two remarks on irreducible characters of finite general linear groups*,
   J. Math. Soc. Japan 28 (1976), 396–414.
 * Adapted from `src/Lib/LocalGL/Shintani/CosetDescent.lean` (`New.DescendsTo`,
-  `New.HasCommonLift`, `New.Lift`, `New.Lift.lift_constOne`, `New.Lift.one`, `New.Lift.sub`,
-  `New.Lift.mul`, `New.Lift.mulMoebius`, `New.Lift.rankPart_mulMoebius_mul_constOne`,
-  `New.Lift.evalGL_mem_virtualChars`) of https://github.com/lsernau/grh-lean at commit
+  `New.HasCommonLift`, `New.Lift`, `New.Lift.exists_lift_of_descendsTo`, `New.Lift.lift_constOne`,
+  `New.Lift.one`, `New.Lift.sub`, `New.Lift.mul`, `New.Lift.mulMoebius`,
+  `New.Lift.rankPart_mulMoebius_mul_constOne`, `New.Lift.evalGL_mem_virtualChars`,
+  `New.exists_lift_greenCuspidal_add_eq_zero`) of https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic PBC).
 -/
 
@@ -194,6 +198,14 @@ theorem descendsTo_self_iff {Φ : GalSemidirect k k' n → ℂ} :
   have hs : s = inl (γ.map (algebraMap k' k')) := by simpa using hγ
   simpa [hs] using congrFun h γ
 
+/-- Descent depends only on the restricted class function on `GL n k₀`. -/
+theorem DescendsTo.congr_toClassFunction {Φ : GalSemidirect k k' n → ℂ} {X Y : HallAlgebra k₀}
+    (hΦ : DescendsTo Φ X) (hXY : X.toClassFunction n = Y.toClassFunction n) :
+    DescendsTo Φ Y :=
+  descendsTo_iff_forall.mpr fun σ hσ s γ hs hγ ↦
+    (descendsTo_iff_forall.mp hΦ σ hσ s γ hs hγ).trans
+      (congrFun (congrArg Subtype.val hXY) γ)
+
 /-- If in every rank `m` some `Z`-linear combination of characters of `GL_m(k') ⋊ Gal(k'/k)`
 descends to `F : HallAlgebra k`, then `F` lifts over `Z` to some `F' : HallAlgebra k'`. -/
 theorem LiftsTo.exists_of_descendsTo
@@ -210,6 +222,18 @@ theorem LiftsTo.exists_of_descendsTo
   refine hasCommonLift_iff.mpr ⟨Φ m, hΦ m, hdesc m, descendsTo_self_iff.mpr ?_⟩
   rw [toClassFunction_ofClassFunction]
   rfl
+
+/-- `F : HallAlgebra k` admits a `Z`-lift to `HallAlgebra k'` if and only if in every rank `m`
+some `Z`-linear combination of characters of `GL_m(k') ⋊ Gal(k'/k)` descends to `F`. -/
+theorem LiftsTo.exists_iff_forall_descendsTo :
+    (∃ F' : HallAlgebra k', LiftsTo Z F F') ↔
+      ∀ m : ℕ, ∃ Φ ∈ Submodule.span Z
+          (Set.range (FDRep.character (G := GalSemidirect k k' (Fin m)))),
+        DescendsTo (k := k) (k' := k') Φ F :=
+  ⟨fun ⟨_, h⟩ m ↦
+    let ⟨Φ, hΦ, hdesc, _⟩ := hasCommonLift_iff.mp (liftsTo_iff_forall.mp h m)
+    ⟨Φ, hΦ, hdesc⟩,
+    LiftsTo.exists_of_descendsTo⟩
 
 /-- Reindexing rows and columns along `e : n ≃ m` preserves `DescendsTo`. -/
 theorem DescendsTo.comp_reindex {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
@@ -483,6 +507,14 @@ theorem LiftsTo.mem_domainSubring {F : HallAlgebra k} :
     F ∈ LiftsTo.domainSubring R k k' ↔ ∃ F' : HallAlgebra k', LiftsTo R F F' :=
   Iff.rfl
 
+/-- Rankwise descent criterion for membership in `LiftsTo.domainSubring R k k'`. -/
+theorem LiftsTo.mem_domainSubring_iff_forall_descendsTo {F : HallAlgebra k} :
+    F ∈ LiftsTo.domainSubring R k k' ↔
+      ∀ m : ℕ, ∃ Φ ∈ Submodule.span R
+          (Set.range (FDRep.character (G := GalSemidirect k k' (Fin m)))),
+        DescendsTo (k := k) (k' := k') Φ F :=
+  LiftsTo.mem_domainSubring.trans LiftsTo.exists_iff_forall_descendsTo
+
 /-- Given `F, B, E : HallAlgebra k` with `F * constOne = -B`, `E c = B c * moebius c`, and
 `F = E * constOne`, an `R`-lift of `F · μ` yields an `R`-lift of `-F`. -/
 theorem LiftsTo.exists_neg_of_pointwiseMul_moebius {F B E : HallAlgebra k}
@@ -495,11 +527,10 @@ theorem LiftsTo.exists_neg_of_pointwiseMul_moebius {F B E : HallAlgebra k}
     ⟨HallAlgebra.constOne, LiftsTo.constOne⟩ (fun _ ⟨_, hG⟩ ↦ ⟨_, hG.pointwiseMul_moebius⟩)
     hFB hE hF ⟨I, hI⟩ (m + 1)
   obtain ⟨Φ, hΦ, hΦ_J, -⟩ := hasCommonLift_iff.mp (liftsTo_iff_forall.mp hJ m)
-  refine ⟨Φ, hΦ, descendsTo_iff_forall.mpr fun σ hσ s γ hs hγ ↦ ?_⟩
-  refine (descendsTo_iff_forall.mp hΦ_J σ hσ s γ hs hγ).trans ?_
-  have heq := congrFun (congrArg Subtype.val (toClassFunction_eq_neg_of_add_apply_eq_zero hJ0)) γ
-  simp only [toClassFunction_apply, HallAlgebra.neg_apply] at heq ⊢
-  exact (neg_eq_iff_eq_neg.mpr heq).symm
+  have heq : J.toClassFunction (Fin m) = (-F).toClassFunction (Fin m) := by
+    rw [toClassFunction_neg, toClassFunction_eq_neg_of_add_apply_eq_zero hJ0,
+      toClassFunction_neg, neg_neg]
+  exact ⟨Φ, hΦ, hΦ_J.congr_toClassFunction heq⟩
 
 /-- Given `F, B, E : HallAlgebra k` with `F * constOne = -B`, `E c = B c * moebius c`, and
 `F = E * constOne`, an `R`-lift of `F · μ` yields an `R`-lift of `B`. -/
