@@ -13,6 +13,8 @@ public import TauCeti.Algebra.Module.Projective.Local
 public import TauCeti.RingTheory.Idempotents.Conjugate
 public import TauCeti.Algebra.Group.Idempotent
 
+import TauCeti.RingTheory.Idempotents.Product
+
 /-!
 # Semiperfect rings and local idempotents
 
@@ -45,9 +47,9 @@ of `A ⧸ J(A)` is conjugate by a unit to a partial sum of the `ēᵢ`
 to an idempotent lifting `x`.
 
 **Examples.** In a local ring, `1` alone is such a decomposition. In a finite product of
-semiperfect rings, the decompositions of the factors, extended by zero, together decompose `1`,
-and the corners stay local (`IsIdempotentElem.isLocalRing_corner_pi_single`); so the product is
-semiperfect.
+semiperfect rings, the decompositions of the factors, extended by zero, together decompose `1`
+(`CompleteOrthogonalIdempotents.sigma_single`), and the corners stay local
+(`IsIdempotentElem.isLocalRing_corner_pi_single`); so the product is semiperfect.
 
 ## Main results
 
@@ -343,28 +345,7 @@ instance IsSemiperfectRing.pi {ι : Type*} [Finite ι] (L : ι → Type*) [∀ i
   have := Fintype.ofFinite ι
   choose n f hf hloc using fun i ↦
     IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner (A := L i)
-  let g : (Σ i, Fin (n i)) → ∀ i, L i := fun k ↦ Pi.single k.1 (f k.1 k.2)
-  have hg : CompleteOrthogonalIdempotents g := by
-    refine ⟨⟨fun k ↦ ?_, fun k l hkl ↦ ?_⟩, ?_⟩
-    · simp only [g, IsIdempotentElem, ← Pi.single_mul, ((hf k.1).idem k.2).eq]
-    · obtain ⟨i, j⟩ := k
-      obtain ⟨i', j'⟩ := l
-      by_cases hi : i = i'
-      · subst hi
-        have hj : j ≠ j' := fun h ↦ hkl (by rw [h])
-        simp only [g, ← Pi.single_mul, (hf i).ortho hj, Pi.single_zero]
-      · -- Idempotents supported in different factors are orthogonal.
-        ext m
-        by_cases hm : m = i
-        · subst hm
-          simp [g, Pi.single_eq_of_ne hi]
-        · simp [g, Pi.single_eq_of_ne hm]
-    · calc ∑ k, g k = ∑ i, Pi.single i (∑ j, f i j) := by
-            rw [Fintype.sum_sigma]
-            exact Finset.sum_congr rfl fun i _ ↦ (map_sum (AddMonoidHom.single L i) _ _).symm
-        _ = 1 := by
-            simp only [(hf _).complete]
-            exact Finset.univ_sum_single 1
+  have hg := CompleteOrthogonalIdempotents.sigma_single hf
   exact .of_isLocalRing_corner hg fun k ↦
     have := hloc k.1 k.2
     ((hf k.1).idem k.2).isLocalRing_corner_pi_single (hg.idem k)

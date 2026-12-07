@@ -109,11 +109,7 @@ instance IsLeftPerfectRing.pi {ι : Type*} [Finite ι] (L : ι → Type*) [∀ i
       isLeftTNilpotent_iff.mp IsLeftPerfectRing.isLeftTNilpotent (fun k ↦ a k i) (hmem i)
     refine ⟨Finset.univ.sup N, funext fun i ↦ ?_⟩
     rw [Pi.list_prod_apply, List.map_map, Pi.zero_apply]
-    -- An initial product that vanishes stays zero when further factors are appended.
-    induction Finset.univ.sup N, Finset.le_sup (f := N) (Finset.mem_univ i)
-      using Nat.le_induction with
-    | base => exact hN i
-    | succ m _ ih => rw [List.range_succ, List.map_append, List.prod_append, ih, zero_mul]
+    exact prod_range_eq_zero_of_le (Finset.le_sup (f := N) (Finset.mem_univ i)) (hN i)
 
 /-- Left perfectness transfers along a ring isomorphism. -/
 theorem _root_.RingEquiv.isLeftPerfectRing [IsLeftPerfectRing A] (e : A ≃+* B) :
