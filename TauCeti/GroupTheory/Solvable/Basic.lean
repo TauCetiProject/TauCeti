@@ -226,10 +226,15 @@ This applies Mathlib's `Group.isSolvable_of_ker_le_range` to the restricted homo
 theorem _root_.MonoidHom.isSolvable_comap {G K : Type*} [Group G] [Group K] (f : G →* K)
     [Group.IsSolvable f.ker] (N : Subgroup K) [Group.IsSolvable N] :
     Group.IsSolvable (N.comap f) := by
-  let g := (f.domRestrict (N.comap f)).codRestrict N fun x ↦ x.property
+  let d := f.domRestrict (N.comap f)
+  have hd : ∀ x, d x ∈ N := by
+    intro x
+    simpa only [d, MonoidHom.domRestrict_apply, Subgroup.mem_comap] using x.property
+  let g := d.codRestrict N hd
   have hgker : g.ker = f.ker.subgroupOf (N.comap f) := by
     dsimp only [g]
-    rw [MonoidHom.ker_codRestrict, MonoidHom.ker_domRestrict]
+    rw [MonoidHom.ker_codRestrict]
+    simpa only [d] using (MonoidHom.ker_domRestrict (K := N.comap f) f)
   have : Group.IsSolvable g.ker := hgker.symm ▸
     (f.ker.subgroupOfEquivOfLe (f.ker_le_comap N)).isSolvable_congr.mpr inferInstance
   exact Group.isSolvable_of_ker_le_range g.ker.subtype g (by simp)
