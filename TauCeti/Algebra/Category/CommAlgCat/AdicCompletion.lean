@@ -95,8 +95,8 @@ extended ideal `I.map (algebraMap R A^∧)`. -/
 theorem isAdicComplete_adicCompletion (hI : I.FG) (A : CommAlgCat.{w} R) :
     IsAdicComplete (I.map (algebraMap R ((adicCompletion.{u, w} R I).obj A)))
       ((adicCompletion.{u, w} R I).obj A) := by
-  rw [AdicCompletion.map_algebraMap_eq_map_map]
-  exact AdicCompletion.isAdicComplete_self (I.map (algebraMap R A)) (hI.map _)
+  simpa only [Ideal.map_algebraMap_map_algebraMap (A := A) (B := (adicCompletion.{u, w} R I).obj A)]
+    using AdicCompletion.isAdicComplete_self (I.map (algebraMap R A)) (hI.map _)
 
 /-- Universal property of `I`-adic completion: for finitely generated `I` and `I`-adically complete
 `B`, precomposition with `A ⟶ A^∧` gives `(A^∧ ⟶ B) ≃ (A ⟶ B)`. -/
@@ -112,7 +112,7 @@ noncomputable def adicCompletionHomEquiv (hI : I.FG) (A B : CommAlgCat.{w} R)
     have hle : ∀ f : (adicCompletion.{u, w} R I).obj A →ₐ[R] B,
         (I.map (algebraMap R A)).map (algebraMap A ((adicCompletion.{u, w} R I).obj A)) ≤
           (I.map (algebraMap R B)).comap f.toRingHom := fun f ↦ by
-      rw [← AdicCompletion.map_algebraMap_eq_map_map]
+      rw [Ideal.map_algebraMap_map_algebraMap]
       exact Ideal.map_algebraMap_le_comap I f
     refine AdicCompletion.ringHom_ext (J := I.map (algebraMap R B))
       (hI.map (algebraMap R A)) (hle _) (hle _) ?_
@@ -157,6 +157,10 @@ abbrev AdicCompleteAlg : Type (max u (w + 1)) :=
   ObjectProperty.FullSubcategory
     (fun A : CommAlgCat.{w} R ↦ IsAdicComplete (I.map (algebraMap R A)) A)
 
+instance (B : AdicCompleteAlg.{u, w} R I) :
+    IsAdicComplete (I.map (algebraMap R B.obj)) B.obj :=
+  B.property
+
 /-- The `I`-adic completion functor landing in `AdicCompleteAlg R I` when `I` is finitely
 generated. -/
 noncomputable abbrev adicCompletionToComplete (hI : I.FG) :
@@ -169,13 +173,11 @@ noncomputable def adicCompletionAdj (hI : I.FG) :
     adicCompletionToComplete.{u, w} R I hI ⊣ ObjectProperty.ι _ :=
   Adjunction.mkOfHomEquiv
     { homEquiv := fun A B ↦
-        have : IsAdicComplete (I.map (algebraMap R B.obj)) B.obj := B.property
         { toFun := fun f ↦ adicCompletionHomEquiv R I hI A B.obj f.hom
           invFun := fun f ↦ ObjectProperty.homMk ((adicCompletionHomEquiv R I hI A B.obj).symm f)
           left_inv := fun _ ↦ InducedCategory.hom_ext (Equiv.symm_apply_apply _ _)
           right_inv := fun _ ↦ Equiv.apply_symm_apply _ _ }
       homEquiv_naturality_left_symm := fun {A A' B} f g ↦ by
-        have : IsAdicComplete (I.map (algebraMap R B.obj)) B.obj := B.property
         apply InducedCategory.hom_ext
         apply (adicCompletionHomEquiv R I hI A B.obj).injective
         simp only [Equiv.coe_fn_symm_mk, ObjectProperty.FullSubcategory.comp_hom,
@@ -184,8 +186,6 @@ noncomputable def adicCompletionAdj (hI : I.FG) :
           ← (adicCompletionOf.{u, w} R I).naturality_assoc f,
           adicCompletionHomEquiv_symm_comp, Functor.id_map]
       homEquiv_naturality_right := fun {A B B'} f g ↦ by
-        have : IsAdicComplete (I.map (algebraMap R B.obj)) B.obj := B.property
-        have : IsAdicComplete (I.map (algebraMap R B'.obj)) B'.obj := B'.property
         simp only [Equiv.coe_fn_mk, ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.ι_map]
         rw [adicCompletionHomEquiv_apply, adicCompletionHomEquiv_apply, Category.assoc] }
 
@@ -203,7 +203,6 @@ theorem adicCompletionAdj_homEquiv_apply (hI : I.FG) (A : CommAlgCat.{w} R)
 theorem adicCompletionAdj_homEquiv_symm_apply (hI : I.FG) (A : CommAlgCat.{w} R)
     (B : AdicCompleteAlg.{u, w} R I) (f : A ⟶ B.obj) :
     ((adicCompletionAdj.{u, w} R I hI).homEquiv A B).symm f =
-      letI : IsAdicComplete (I.map (algebraMap R B.obj)) B.obj := B.property
       ObjectProperty.homMk ((adicCompletionHomEquiv R I hI A B.obj).symm f) := by
   simp only [adicCompletionAdj, Adjunction.mkOfHomEquiv_homEquiv, Equiv.coe_fn_symm_mk]
 
@@ -274,7 +273,6 @@ theorem completedExtendRestrictScalarsAdj_homEquiv_symm_apply_of (hI : I.FG)
     (s : S) (x : A) :
     (((completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).homEquiv A B).symm g).hom.hom
       (AdicCompletion.of _ _ (s ⊗ₜ[R] x)) = s • g.hom x := by
-  have : IsAdicComplete ((I.map (algebraMap R S)).map (algebraMap S B.obj)) B.obj := B.property
   simp only [completedExtendRestrictScalarsAdj, Adjunction.comp_homEquiv, Equiv.symm_trans_apply,
     extendRestrictScalarsAdj_homEquiv, ObjectProperty.ι_obj]
   rw [adicCompletionAdj_homEquiv_symm_apply, ObjectProperty.homMk_hom,
