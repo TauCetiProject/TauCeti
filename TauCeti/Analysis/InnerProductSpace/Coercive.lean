@@ -23,9 +23,9 @@ The inverse follows from Mathlib’s operator invertibility criterion for a
 uniform lower bound on the norm of the quadratic form. The inverse is coercive
 again, with constant `c / (‖N‖ + 1)²`
 (`ContinuousLinearMap.mul_norm_sq_le_re_inner_inverse_apply`), and the solution of `N u = f` has
-`‖u‖ ≤ ‖f‖ / c` (`ContinuousLinearMap.norm_inverse_apply_le_of_coercive`). The coercive operators
-form an open set (`ContinuousLinearMap.isOpen_setOf_coercive`), since a perturbation of norm `δ`
-lowers the coercivity constant by at most `δ`.
+`‖u‖ ≤ ‖f‖ / c` (`ContinuousLinearMap.norm_ringInverse_apply_le_of_coercive`). The coercive
+operators form an open set (`ContinuousLinearMap.isOpen_setOf_coercive`), since a perturbation
+of norm `δ` lowers the coercivity constant by at most `δ`.
 For complex operators the same argument applied to a scalar shift bounds the
 real part of every spectral value below by the coercivity constant.
 
@@ -98,7 +98,7 @@ theorem isInvertible_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ
 
 /-- The solution `u = N⁻¹ f` of `N u = f` for an operator `N` with a uniformly coercive real
 quadratic form, with constant `c > 0`, satisfies `‖u‖ ≤ ‖f‖ / c`. -/
-theorem norm_inverse_apply_le_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
+theorem norm_ringInverse_apply_le_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
     (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) (f : E) :
     ‖Ring.inverse N f‖ ≤ ‖f‖ / c := by
   have hNf : N (Ring.inverse N f) = f := by

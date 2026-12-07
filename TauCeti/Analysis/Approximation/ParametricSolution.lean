@@ -137,7 +137,7 @@ theorem paramSolution_polydisc [CompleteSpace V] (A₀ : V →L[ℂ] V) (Ψ : �
   have hcoer : ∀ v, r * ‖v‖ ^ 2 ≤ RCLike.re ⟪affineFamily A₀ Ψ z v, v⟫_ℂ := fun v =>
     (huea z hz v).trans_eq (inner_re_symm _ _)
   refine ⟨(affineFamily A₀ Ψ z).isUnit_of_coercive hr hcoer,
-    (affineFamily A₀ Ψ z).norm_inverse_apply_le_of_coercive hr hcoer f, fun j => ?_⟩
+    (affineFamily A₀ Ψ z).norm_ringInverse_apply_le_of_coercive hr hcoer f, fun j => ?_⟩
   -- Along the `j`-th variable, `T` is the affine map `F ζ = T(z) + (ζ - zⱼ) Ψⱼ`.
   have hsum : Summable fun k => z k • Ψ k := hΨ.of_norm_bounded fun k => by
     rw [norm_smul]
