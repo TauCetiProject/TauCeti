@@ -86,7 +86,7 @@ theorem re_trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_re_inner (T :
 /-- For a finite orthonormal family `w` that spans a subspace `W`, the trace of the compression
 `P_W ∘ T ∘ ι_W` of `T` to `W` is the sum of the diagonal entries `⟪wᵢ, T wᵢ⟫` of `T` along `w`. -/
 theorem trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner_of_span_eq
-    (T : E →ₗ[𝕜] E) {W : Submodule 𝕜 E} [FiniteDimensional 𝕜 W] {ι : Type*} [Fintype ι]
+    (T : E →ₗ[𝕜] E) {W : Submodule 𝕜 E} [W.HasOrthogonalProjection] {ι : Type*} [Fintype ι]
     {w : ι → E} (hw : Orthonormal 𝕜 w) (hW : Submodule.span 𝕜 (Set.range w) = W) :
     trace 𝕜 W ((W.orthogonalProjectionOnto : E →ₗ[𝕜] W) ∘ₗ T ∘ₗ W.subtype) =
       ∑ i, ⟪w i, T (w i)⟫ := by
