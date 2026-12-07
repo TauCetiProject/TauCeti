@@ -8,8 +8,6 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.ZMod.Basic
-import Mathlib.Algebra.BigOperators.Finprod
-import Mathlib.Order.Interval.Finset.Fin
 import TauCeti.Data.ZMod.Basic
 
 /-!
@@ -20,8 +18,11 @@ diagonal group `{(ξ₁, …, ξ_N) : ξᵢᴺ = 1, ∏ ξᵢ = 1} / μ_N`, whos
 *exponent vectors* `a ∈ (ℤ/Nℤ)^N` with `∑ a_j = 0`, the character being `ξ ↦ ∏ ξ_j ^ a_j`. The
 middle cohomology of the pencil splits into eigen-local-systems for these characters. The one
 attached to `a` has rank the number of elements of the *index set*
-`B(a) = {b ∈ ℤ/Nℤ : b + a_j ≠ 0 for every j}`, and `B(a)` records the eigenvalues, powers of a
-primitive `N`-th root of unity, of its local monodromy around the Fermat fibre `t = 0`.
+`B(a) = {b ∈ ℤ/Nℤ : b + a_j ≠ 0 for every j}`. The pencil is smooth at the Fermat fibre `t = 0`,
+so its own local monodromy there is trivial; the base change `t ↦ t′ = t^N` relates it to a
+quotient family over the line with coordinate `t′`, and, when that family is formed by rescaling
+a coordinate of exponent zero, `B(a)` records the eigenvalues, powers of a primitive `N`-th root of
+unity, of the local monodromy of the descended eigen-local-system around `t′ = 0`.
 
 This file develops the combinatorics of exponent vectors and index sets, with no geometry. For
 any vector `a`, `B(a)` is the complement of the negatives of the values of `a`, so it has
@@ -58,8 +59,10 @@ Two zero-shaped families are used in the switching arguments for potential autom
   `ZeroShapedDatum.sum_indexSet`: its index set has `n` elements, avoids `0`, and sums to zero.
 * `TauCeti.Dwork.card_selfDualIndexSet`, `TauCeti.Dwork.neg_mem_selfDualIndexSet`,
   `TauCeti.Dwork.sum_selfDualIndexSet`, `TauCeti.Dwork.indexSet_selfDualExponent`.
-* `TauCeti.Dwork.card_qianIndexSet`, `TauCeti.Dwork.sum_qianIndexSet`,
-  `TauCeti.Dwork.indexSet_qianExponent`.
+* `TauCeti.Dwork.mem_qianIndexSet`, `TauCeti.Dwork.card_qianIndexSet`,
+  `TauCeti.Dwork.sum_qianIndexSet`, `TauCeti.Dwork.indexSet_qianExponent`.
+* `TauCeti.Dwork.selfDualExponent_apply`, `TauCeti.Dwork.qianExponent_apply`: the entries of the
+  two explicit exponent vectors.
 
 ## References
 
@@ -122,19 +125,12 @@ theorem sum_indexSet (hN : Odd N) (a : ι → ZMod N) :
   rwa [h0, sum_image fun x _ y _ h ↦ neg_injective h, ← indexSet_eq_compl, sum_neg_distrib,
     add_neg_eq_zero] at h
 
-omit [NeZero N] in
-/-- If the nonzero entries of `a` are pairwise distinct, its distinct values add up to the sum of
-its entries. -/
-theorem sum_image_eq_sum (h : Set.InjOn a {j | a j ≠ 0}) :
-    ∑ v ∈ univ.image a, v = ∑ j, a j := by
-  classical
-  rw [← finsum_mem_coe_finset, coe_image, coe_univ, Set.image_univ, ← finsum_eq_sum_of_fintype]
-  exact finsum_mem_range' (f := id) h
-
 /-- For odd `N`, if the nonzero entries of `a` are pairwise distinct, then `∑ B(a) = ∑ a_j`. -/
 theorem sum_indexSet_eq_sum (hN : Odd N) (h : Set.InjOn a {j | a j ≠ 0}) :
     ∑ b ∈ indexSet a, b = ∑ j, a j := by
-  rw [sum_indexSet hN, sum_image_eq_sum h]
+  rw [sum_indexSet hN]
+  exact sum_image_of_pairwise_eq_zero fun i _ j _ hij he ↦
+    by_contra fun h0 ↦ hij (h h0 (fun h' ↦ h0 (he.trans h')) he)
 
 end IndexSet
 
@@ -194,8 +190,8 @@ def indexSet : Finset (ZMod N) :=
 theorem indexSet_def : D.indexSet = Dwork.indexSet D.a := (rfl)
 
 @[simp]
-theorem mem_indexSet {b : ZMod N} : b ∈ D.indexSet ↔ ∀ j, b + D.a j ≠ 0 :=
-  Dwork.mem_indexSet
+theorem mem_indexSet {b : ZMod N} : b ∈ D.indexSet ↔ ∀ j, b + D.a j ≠ 0 := by
+  rw [indexSet_def, Dwork.mem_indexSet]
 
 /-- The index set of a zero-shaped datum of rank `n` has `n` elements. -/
 theorem card_indexSet : #D.indexSet = n := by
@@ -205,6 +201,7 @@ theorem card_indexSet : #D.indexSet = n := by
 
 theorem zero_notMem_indexSet : (0 : ZMod N) ∉ D.indexSet := by
   obtain ⟨j, hj⟩ := D.exists_eq_zero
+  rw [indexSet_def]
   exact Dwork.zero_notMem_indexSet hj
 
 /-- For odd `N`, the index set of a zero-shaped datum sums to zero. -/
@@ -220,10 +217,6 @@ residue `x < N` in their index set then reduces to arithmetic on `x` and on the 
 taken by `w`. -/
 
 section Representatives
-
-private theorem natCast_inj_of_lt {x y : ℕ} (hx : x < N) (hy : y < N) :
-    (x : ZMod N) = y ↔ x = y := by
-  rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hy]
 
 private theorem natCast_mem_indexSet_iff [NeZero N] {w : Fin N → ℕ} (P : ℕ → Prop)
     (hw : ∀ j, w j < N) (hP : ∀ v, P v ↔ ∃ j, w j = v) {x : ℕ} (hx : x < N) :
@@ -248,22 +241,6 @@ private theorem natCast_mem_indexSet_iff [NeZero N] {w : Fin N → ℕ} (P : ℕ
     · exact h0 (by omega) ⟨j, by omega⟩
     · have := hw j
       exact hpos (by omega) ⟨j, by omega⟩
-
-private theorem card_filter_natCast_eq_zero {w : Fin N → ℕ} (hw : ∀ j, w j < N) {k k' : ℕ}
-    (hkk' : k ≤ k') (hk' : k' < N) (hzero : ∀ j : Fin N, w j = 0 ↔ k ≤ (j : ℕ) ∧ (j : ℕ) ≤ k') :
-    #{j | (w j : ZMod N) = 0} = k' + 1 - k := by
-  have : ({j | (w j : ZMod N) = 0} : Finset (Fin N)) = Icc ⟨k, by omega⟩ ⟨k', hk'⟩ := by
-    ext j
-    rw [mem_filter, mem_Icc, ← Nat.cast_zero, natCast_inj_of_lt (hw j) (by omega), hzero,
-      Fin.le_def, Fin.le_def]
-    simp
-  rw [this, Fin.card_Icc]
-
-private theorem injOn_natCast {w : Fin N → ℕ} (hw : ∀ j, w j < N)
-    (hinj : ∀ i j, w i = w j → w i ≠ 0 → i = j) :
-    Set.InjOn (fun j ↦ (w j : ZMod N)) {j | (w j : ZMod N) ≠ 0} := by
-  intro i hi j _ hij
-  exact hinj i j ((natCast_inj_of_lt (hw i) (hw j)).1 hij) fun h ↦ hi (by simp [h])
 
 end Representatives
 
@@ -295,7 +272,7 @@ theorem card_selfDualIndexSet {n : ℕ} (h : n ≤ N) : #(selfDualIndexSet N n) 
   rw [selfDualIndexSet, card_image_of_injOn, card_range]
   intro i hi j hj hij
   simp only [coe_range, Set.mem_Iio] at hi hj
-  have := (natCast_inj_of_lt (N := N) (by omega) (by omega)).1 hij
+  have := (ZMod.natCast_eq_natCast_iff_of_lt (n := N) (by omega) (by omega)).1 hij
   omega
 
 /-- For odd `N` and even `n`, the self-dual index set is stable under `b ↦ -b`. -/
@@ -329,6 +306,15 @@ private def selfDualRep (N n j : ℕ) : ℕ :=
 (`indexSet_selfDualExponent`). -/
 def selfDualExponent (N n : ℕ) (j : Fin N) : ZMod N :=
   (selfDualRep N n j : ZMod N)
+
+/-- The entries of the self-dual exponent vector: `j + 1` for `j < (N - n - 1)/2`, then `0` up to
+`j = (N - n - 1)/2 + n`, then `j`. -/
+theorem selfDualExponent_apply (N n : ℕ) (j : Fin N) :
+    selfDualExponent N n j =
+      if (j : ℕ) < (N - n - 1) / 2 then ((j : ℕ) : ZMod N) + 1
+      else if (j : ℕ) ≤ (N - n - 1) / 2 + n then 0 else ((j : ℕ) : ZMod N) := by
+  unfold selfDualExponent selfDualRep
+  split_ifs <;> simp
 
 section SelfDual
 
@@ -372,7 +358,8 @@ theorem indexSet_selfDualExponent [NeZero N] (hN : Odd N) (hn : Even n) (h : n <
 private theorem injOn_selfDualExponent (hN : Odd N) (hn : Even n) (h : n < N) :
     Set.InjOn (selfDualExponent N n) {j | selfDualExponent N n j ≠ 0} := by
   unfold selfDualExponent
-  refine injOn_natCast selfDualRep_lt fun i j hij hi ↦ Fin.ext ?_
+  refine ZMod.injOn_natCast_of_lt selfDualRep_lt fun i hi j _ hij ↦ Fin.ext ?_
+  rw [Set.mem_ofPred_eq] at hi
   obtain ⟨m, rfl⟩ := hN
   obtain ⟨k, rfl⟩ := hn
   have := i.isLt
@@ -390,7 +377,7 @@ def selfDualDatum (hN : Odd N) (hn : Even n) (h : n < N) : ZeroShapedDatum N n w
       indexSet_selfDualExponent hN hn h, sum_selfDualIndexSet hN hn]
   card_zero := by
     unfold selfDualExponent
-    rw [card_filter_natCast_eq_zero selfDualRep_lt (k := (N - n - 1) / 2)
+    rw [ZMod.card_filter_natCast_eq_zero selfDualRep_lt (k := (N - n - 1) / 2)
       (k' := (N - n - 1) / 2 + n) (by omega) (by obtain ⟨m, rfl⟩ := hN; omega) fun j ↦ by
         unfold selfDualRep
         split_ifs <;> (try simp only [false_iff, true_iff, not_and, not_le]) <;> omega]
@@ -403,8 +390,8 @@ theorem selfDualDatum_a (hN : Odd N) (hn : Even n) (h : n < N) :
 
 /-- The index set of the self-dual datum is the self-dual index set. -/
 theorem indexSet_selfDualDatum [NeZero N] (hN : Odd N) (hn : Even n) (h : n < N) :
-    (selfDualDatum hN hn h).indexSet = selfDualIndexSet N n :=
-  indexSet_selfDualExponent hN hn h
+    (selfDualDatum hN hn h).indexSet = selfDualIndexSet N n := by
+  rw [ZeroShapedDatum.indexSet_def, selfDualDatum_a, indexSet_selfDualExponent hN hn h]
 
 end SelfDual
 
@@ -432,6 +419,22 @@ private def qianRep (N n j : ℕ) : ℕ :=
 cases with `n + 1` zeros. Its index set is `qianIndexSet N n` (`indexSet_qianExponent`). -/
 def qianExponent (N n : ℕ) (j : Fin N) : ZMod N :=
   (qianRep N n j : ZMod N)
+
+/-- The entries of Qian's exponent vector: for `n` odd, `j + 1` for `j < 2`, `j + 2` for
+`j < (N - n)/2`, `j + n - 1` for `j < N - n - 1`, then `0`; for `n` even, `j + 1` for `j < 5`,
+`j + 2` for `j < (N - n + 1)/2`, `j + n - 2` for `j < N - n - 1`, then `0`. -/
+theorem qianExponent_apply (N n : ℕ) (j : Fin N) :
+    qianExponent N n j =
+      if n % 2 = 1 then
+        if (j : ℕ) < 2 then ((j : ℕ) : ZMod N) + 1
+        else if (j : ℕ) < (N - n) / 2 then ((j : ℕ) : ZMod N) + 2
+        else if (j : ℕ) < N - n - 1 then ((j : ℕ) : ZMod N) + n - 1 else 0
+      else
+        if (j : ℕ) < 5 then ((j : ℕ) : ZMod N) + 1
+        else if (j : ℕ) < (N - n + 1) / 2 then ((j : ℕ) : ZMod N) + 2
+        else if (j : ℕ) < N - n - 1 then ((j : ℕ) : ZMod N) + n - 2 else 0 := by
+  unfold qianExponent qianRep
+  split_ifs <;> simp (disch := omega) [Nat.cast_sub]
 
 section Qian
 
@@ -467,15 +470,12 @@ private theorem qianRep_range (hN : Odd N) (hn : 2 < n) (hNn : n + 7 < N) (v : �
 private theorem injOn_qianExponent (hn : 2 < n) (hNn : n + 7 < N) :
     Set.InjOn (qianExponent N n) {j | qianExponent N n j ≠ 0} := by
   unfold qianExponent
-  refine injOn_natCast (qianRep_lt hNn) fun i j hij hi ↦ Fin.ext ?_
+  refine ZMod.injOn_natCast_of_lt (qianRep_lt hNn) fun i hi j _ hij ↦ Fin.ext ?_
+  rw [Set.mem_ofPred_eq] at hi
   have := i.isLt
   have := j.isLt
   unfold qianRep at hij hi
   split_ifs at hij hi <;> omega
-
-private theorem natCast_mem_insert_natCast {x y : ℕ} (hx : x < N) (hy : y < N)
-    {s : Finset (ZMod N)} : (x : ZMod N) ∈ insert (y : ZMod N) s ↔ x = y ∨ (x : ZMod N) ∈ s := by
-  rw [mem_insert, natCast_inj_of_lt hx hy]
 
 private theorem natCast_mem_selfDualIndexSet {m x : ℕ} (hx : x < N) :
     (x : ZMod N) ∈ selfDualIndexSet N m ↔ (N + 1 - m) / 2 ≤ x ∧ x < (N + 1 - m) / 2 + m := by
@@ -504,7 +504,7 @@ private theorem qianIndexSet_odd_notMem (hn : 2 < n) (hNn : n + 7 < N) :
       (selfDualIndexSet N (n - 3))) ∧
     ((2 : ℕ) : ZMod N) ∉ insert ((N - 3 : ℕ) : ZMod N) (selfDualIndexSet N (n - 3)) ∧
     ((N - 3 : ℕ) : ZMod N) ∉ selfDualIndexSet N (n - 3) := by
-  simp (disch := omega) only [natCast_mem_insert_natCast, natCast_mem_selfDualIndexSet]
+  simp (disch := omega) only [ZMod.natCast_mem_insert_natCast, natCast_mem_selfDualIndexSet]
   omega
 
 /-- The isolated elements of Qian's index set of even rank are distinct and lie outside the middle
@@ -516,7 +516,7 @@ private theorem qianIndexSet_even_notMem (hn : 2 < n) (hNn : n + 7 < N) :
       (selfDualIndexSet N (n - 4))) ∧
     ((3 : ℕ) : ZMod N) ∉ insert ((N - 6 : ℕ) : ZMod N) (selfDualIndexSet N (n - 4)) ∧
     ((N - 6 : ℕ) : ZMod N) ∉ selfDualIndexSet N (n - 4) := by
-  simp (disch := omega) only [natCast_mem_insert_natCast, natCast_mem_selfDualIndexSet]
+  simp (disch := omega) only [ZMod.natCast_mem_insert_natCast, natCast_mem_selfDualIndexSet]
   omega
 
 /-- Qian's index set of rank `n > 2` has `n` elements once `N > n + 7`. -/
@@ -540,23 +540,32 @@ theorem sum_qianIndexSet (hN : Odd N) (hn : 2 < n) (hNn : n + 7 < N) :
   split_ifs with hp
   · obtain ⟨h₁, h₂, h₃⟩ := qianIndexSet_odd_notMem hn hNn
     rw [sum_insert h₁, sum_insert h₂, sum_insert h₃,
-      sum_selfDualIndexSet hN (Nat.even_iff.2 (by omega)), add_zero, ← Nat.cast_add,
-      ← Nat.cast_add, show 1 + (2 + (N - 3)) = N by omega, ZMod.natCast_self]
+      sum_selfDualIndexSet hN (Nat.even_iff.2 (by omega)), Nat.cast_sub (by omega),
+      ZMod.natCast_self]
+    push_cast
+    ring
   · obtain ⟨h₁, h₂, h₃, h₄⟩ := qianIndexSet_even_notMem hn hNn
     rw [sum_insert h₁, sum_insert h₂, sum_insert h₃, sum_insert h₄,
-      sum_selfDualIndexSet hN (Nat.even_iff.2 (by omega)), add_zero, ← Nat.cast_add,
-      ← Nat.cast_add, ← Nat.cast_add, show 1 + (2 + (3 + (N - 6))) = N by omega,
+      sum_selfDualIndexSet hN (Nat.even_iff.2 (by omega)), Nat.cast_sub (by omega),
       ZMod.natCast_self]
+    push_cast
+    ring
 
-private theorem mem_qianIndexSet_iff (hn : 2 < n) (hNn : n + 7 < N) {x : ℕ}
-    (hx : x < N) : (x : ZMod N) ∈ qianIndexSet N n ↔
-      (n % 2 = 1 ∧ (x = 1 ∨ x = 2 ∨ x = N - 3 ∨
-        ((N + 1 - (n - 3)) / 2 ≤ x ∧ x < (N + 1 - (n - 3)) / 2 + (n - 3)))) ∨
-      (n % 2 = 0 ∧ (x = 1 ∨ x = 2 ∨ x = 3 ∨ x = N - 6 ∨
-        ((N + 1 - (n - 4)) / 2 ≤ x ∧ x < (N + 1 - (n - 4)) / 2 + (n - 4)))) := by
-  rw [qianIndexSet_eq hNn]
+/-- Membership in Qian's index set of rank `n > 2`, read on the representative `b.val ∈ [0, N)`:
+`b` is `1`, `2` or `-3` (for `n` odd), or `1`, `2`, `3` or `-6` (for `n` even), or lies in the
+middle interval, the self-dual index set of rank `n - 3` or `n - 4`. -/
+@[simp]
+theorem mem_qianIndexSet (hn : 2 < n) (hNn : n + 7 < N) {b : ZMod N} :
+    b ∈ qianIndexSet N n ↔
+      (n % 2 = 1 ∧ (b.val = 1 ∨ b.val = 2 ∨ b.val = N - 3 ∨
+        ((N + 1 - (n - 3)) / 2 ≤ b.val ∧ b.val < (N + 1 - (n - 3)) / 2 + (n - 3)))) ∨
+      (n % 2 = 0 ∧ (b.val = 1 ∨ b.val = 2 ∨ b.val = 3 ∨ b.val = N - 6 ∨
+        ((N + 1 - (n - 4)) / 2 ≤ b.val ∧ b.val < (N + 1 - (n - 4)) / 2 + (n - 4)))) := by
+  have : NeZero N := ⟨by omega⟩
+  obtain ⟨x, hx, rfl⟩ : ∃ x < N, (x : ZMod N) = b := ⟨b.val, b.val_lt, ZMod.natCast_zmod_val b⟩
+  rw [ZMod.val_natCast_of_lt hx, qianIndexSet_eq hNn]
   split_ifs with hp <;>
-  simp (disch := omega) only [natCast_mem_insert_natCast, natCast_mem_selfDualIndexSet] <;>
+  simp (disch := omega) only [ZMod.natCast_mem_insert_natCast, natCast_mem_selfDualIndexSet] <;>
   omega
 
 /-- The index set of Qian's exponent vector of rank `n > 2` is Qian's index set, for odd
@@ -566,7 +575,7 @@ theorem indexSet_qianExponent [NeZero N] (hN : Odd N) (hn : 2 < n) (hNn : n + 7 
   ext b
   unfold qianExponent
   rw [← ZMod.natCast_zmod_val b, natCast_mem_indexSet_iff _ (qianRep_lt hNn)
-    (qianRep_range hN hn hNn) b.val_lt, mem_qianIndexSet_iff hn hNn b.val_lt]
+    (qianRep_range hN hn hNn) b.val_lt, ZMod.natCast_zmod_val, mem_qianIndexSet hn hNn]
   have := b.val_lt
   have := Nat.odd_iff.1 hN
   omega
@@ -581,7 +590,7 @@ def qianDatum (hN : Odd N) (hn : 2 < n) (hNn : n + 7 < N) : ZeroShapedDatum N n 
       sum_qianIndexSet hN hn hNn]
   card_zero := by
     unfold qianExponent
-    rw [card_filter_natCast_eq_zero (qianRep_lt hNn) (k := N - n - 1) (k' := N - 1) (by omega)
+    rw [ZMod.card_filter_natCast_eq_zero (qianRep_lt hNn) (k := N - n - 1) (k' := N - 1) (by omega)
       (by omega) fun j ↦ by
         have := j.isLt
         unfold qianRep
@@ -595,8 +604,8 @@ theorem qianDatum_a (hN : Odd N) (hn : 2 < n) (hNn : n + 7 < N) :
 
 /-- The index set of Qian's datum is Qian's index set. -/
 theorem indexSet_qianDatum [NeZero N] (hN : Odd N) (hn : 2 < n) (hNn : n + 7 < N) :
-    (qianDatum hN hn hNn).indexSet = qianIndexSet N n :=
-  indexSet_qianExponent hN hn hNn
+    (qianDatum hN hn hNn).indexSet = qianIndexSet N n := by
+  rw [ZeroShapedDatum.indexSet_def, qianDatum_a, indexSet_qianExponent hN hn hNn]
 
 end Qian
 
