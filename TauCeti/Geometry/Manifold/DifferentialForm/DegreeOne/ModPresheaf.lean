@@ -478,4 +478,48 @@ theorem formModPresheafMap_comp
 
 end Map
 
+/-! ### Weakening the condition on the one-forms -/
+
+section Inclusion
+
+variable {J P Λ} {P' : (b : B) → AddSubgroup (SmoothForm J B ℝ 1)}
+
+/-- **Weakening the condition on the one-forms.** If `P b ≤ P' b` at every point, every local
+one-form satisfying `P` modulo `Λ` is a local one-form satisfying `P'` modulo `Λ`. -/
+theorem formModSections_mono (hP : ∀ b, P b ≤ P' b) (V : Set B) :
+    formModSections J P Λ V ≤ formModSections J P' Λ V := fun τ hτ ↦
+  mem_formModSections_iff.2 fun b ↦ by
+    obtain ⟨α, hα, hτα⟩ := mem_formModSections_iff.1 hτ b
+    exact ⟨α, hα.mono fun y hy ↦ hP y hy, hτα⟩
+
+variable (J Λ) in
+/-- **The inclusion `P/Λ → P'/Λ`** of presheaves for a weaker condition `P' b ≥ P b` on the
+one-forms. It keeps the class at every point. For `P` the one-forms closed at each point and
+`P' = ⊤`, it is the inclusion `Z¹/Λ → Ω¹/Λ` of closed one-forms modulo `Λ` into all one-forms
+modulo `Λ`. -/
+def formModPresheafInclusion (hP : ∀ b, P b ≤ P' b) :
+    formModPresheaf J P Λ ⟶ formModPresheaf J P' Λ where
+  app V := ModuleCat.ofHom
+    (AddSubgroup.inclusion (formModSections_mono (Λ := Λ) hP (V.unop : Set B))).toIntLinearMap
+  naturality _ _ _ := ModuleCat.hom_ext (LinearMap.ext fun _ ↦ Subtype.ext (funext fun _ ↦ rfl))
+
+/-- The inclusion `P/Λ → P'/Λ` keeps the class at every point. -/
+@[simp]
+theorem formModPresheafInclusion_app_apply (hP : ∀ b, P b ≤ P' b)
+    {V : (Opens (TopCat.of B))ᵒᵖ} (τ : (formModPresheaf J P Λ).obj V) (y : (V.unop : Set B)) :
+    formModPresheaf.val ((formModPresheafInclusion J Λ hP).app V τ) y = formModPresheaf.val τ y :=
+  (rfl)
+
+/-- The inclusion `P/Λ → P'/Λ` commutes with the reductions modulo larger subgroups
+`Λ' b ≥ Λ b`. -/
+@[reassoc (attr := simp)]
+theorem formModPresheafInclusion_comp_formModPresheafMap (hP : ∀ b, P b ≤ P' b)
+    {Λ' : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ)} (hΛ : ∀ b, Λ b ≤ Λ' b) :
+    formModPresheafInclusion J Λ hP ≫ formModPresheafMap J P' hΛ =
+      formModPresheafMap J P hΛ ≫ formModPresheafInclusion J Λ' hP :=
+  NatTrans.ext (funext fun _ ↦ ModuleCat.hom_ext (LinearMap.ext fun _ ↦
+    Subtype.ext (funext fun _ ↦ rfl)))
+
+end Inclusion
+
 end TauCeti

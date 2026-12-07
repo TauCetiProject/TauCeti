@@ -160,6 +160,32 @@ theorem formModPresheafMap_bot_app_eq_zero_iff {V : Opens (TopCat.of B)}
   · simpa [formModPresheafMap_bot_app_val J P τ, QuotientAddGroup.eq_zero_iff] using
       h y y.property
 
+/-! ### Weakening the condition on the one-forms -/
+
+variable {P' : (b : B) → AddSubgroup (SmoothForm J B ℝ 1)}
+
+variable (Λ) in
+/-- **The inclusion `P/Λ ⟶ P'/Λ`** for a weaker condition `P' b ≥ P b` on the one-forms, as a
+morphism of sheaves. -/
+def formModSheafInclusion (hP : ∀ b, P b ≤ P' b) :
+    formModSheaf J P Λ ⟶ formModSheaf J P' Λ where
+  hom := formModPresheafInclusion J Λ hP
+
+/-- The underlying morphism of presheaves of the inclusion is
+`TauCeti.formModPresheafInclusion J Λ hP`. -/
+@[simp]
+theorem formModSheafInclusion_hom (hP : ∀ b, P b ≤ P' b) :
+    (formModSheafInclusion J P Λ hP).hom = formModPresheafInclusion J Λ hP :=
+  (rfl)
+
+/-- The inclusion `P/Λ ⟶ P'/Λ` commutes with the reductions modulo larger subgroups. -/
+@[reassoc (attr := simp)]
+theorem formModSheafInclusion_comp_formModSheafMap (hP : ∀ b, P b ≤ P' b)
+    (hΛ : ∀ b, Λ b ≤ Λ' b) :
+    formModSheafInclusion J P Λ hP ≫ formModSheafMap J P' hΛ =
+      formModSheafMap J P hΛ ≫ formModSheafInclusion J P Λ' hP :=
+  Sheaf.hom_ext (formModPresheafInclusion_comp_formModPresheafMap hP hΛ)
+
 end General
 
 /-! ### The sheaf `Λ` and the short exact sequence
@@ -220,6 +246,35 @@ theorem sectionRep_formModSequence_f_app_mem {V : Opens (TopCat.of B)}
     (σ : (formModSequence J P Λ).X₁.obj.obj (op V)) {y : B} (hy : y ∈ V) :
     formModPresheaf.sectionRep ((formModSequence J P Λ).f.hom.app (op V) σ) y ∈ Λ y :=
   (mem_range_formModSequence_f_app_iff J P Λ _).1 ⟨σ, rfl⟩ y hy
+
+variable {P} {P' : (b : B) → AddSubgroup (SmoothForm J B ℝ 1)}
+
+/-- **The morphism of sequences `(Λ ⟶ P/0 ⟶ P/Λ) ⟶ (Λ ⟶ P'/0 ⟶ P'/Λ)`** for a weaker condition
+`P' b ≥ P b` on the one-forms: the inclusions `P/0 ⟶ P'/0` and `P/Λ ⟶ P'/Λ`, and on the sheaves
+`Λ` the map they induce on kernels. For `P` the one-forms closed at each point and `P' = ⊤`, it
+compares Duistermaat's sequence `0 → Λ → Z¹ → Z¹/Λ → 0` with `0 → Λ → Ω¹ → Ω¹/Λ → 0`, so the
+connecting maps of the two sequences are compatible
+(`CategoryTheory.ShortComplex.ShortExact.cechCohomologyδ_naturality`). -/
+def formModSequenceMap (hP : ∀ b, P b ≤ P' b) :
+    formModSequence J P Λ ⟶ formModSequence J P' Λ where
+  τ₁ := kernel.map _ _ (formModSheafInclusion J P _ hP) (formModSheafInclusion J P Λ hP)
+    (formModSheafInclusion_comp_formModSheafMap J P hP fun _ ↦ bot_le).symm
+  τ₂ := formModSheafInclusion J P _ hP
+  τ₃ := formModSheafInclusion J P Λ hP
+  comm₁₂ := kernel.lift_ι _ _ _
+  comm₂₃ := formModSheafInclusion_comp_formModSheafMap J P hP fun _ ↦ bot_le
+
+/-- The middle component of `TauCeti.formModSequenceMap` is the inclusion `P/0 ⟶ P'/0`. -/
+@[simp]
+theorem formModSequenceMap_τ₂ (hP : ∀ b, P b ≤ P' b) :
+    (formModSequenceMap J Λ hP).τ₂ = formModSheafInclusion J P _ hP :=
+  (rfl)
+
+/-- The last component of `TauCeti.formModSequenceMap` is the inclusion `P/Λ ⟶ P'/Λ`. -/
+@[simp]
+theorem formModSequenceMap_τ₃ (hP : ∀ b, P b ≤ P' b) :
+    (formModSequenceMap J Λ hP).τ₃ = formModSheafInclusion J P Λ hP :=
+  (rfl)
 
 end Sequence
 
