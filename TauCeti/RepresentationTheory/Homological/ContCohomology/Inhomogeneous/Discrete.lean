@@ -26,7 +26,10 @@ model and conversely.
 
 The degree-`n` coordinates `finCochainEquiv0`, `finCochainEquiv1` and `finCochainEquiv2` identify
 `M`, `C¹(G, M)` and `C²(G, M)` with `C(G⁰, M)`, `C(G¹, M)` and `C(G², M)`, reading a function of
-`n` group elements as a function of an `n`-tuple. Through them:
+`n` group elements as a function of an `n`-tuple. Their evaluation lemmas are restated, as
+`finCochainEquiv0_apply_ofDiscreteModule`, `finCochainEquiv1_apply_ofDiscreteModule` and
+`finCochainEquiv2_apply_ofDiscreteModule`, for cochains valued in the carrier of
+`ofDiscreteModule R G M`, which is only semireducibly `M`. Through them:
 
 * the inhomogeneous differential is `d0`, `d1` and `d2`, so the cocycles of the inhomogeneous
   complex in degrees `0`, `1`, `2` are `H0`, `Z1` and `Z2`, and its coboundaries in degrees `1`
@@ -125,6 +128,37 @@ theorem finCochainEquiv2_symm_apply (f : C(Fin 2 → G, M)) (p : G × G) :
 
 end Coordinates
 
+section OfDiscreteModule
+
+variable {R : Type*} [Ring R] [TopologicalSpace R]
+  (G M : Type*) [Monoid G] [TopologicalSpace G]
+  [AddCommGroup M] [Module R M] [TopologicalSpace M] [DiscreteTopology M]
+  [DistribMulAction G M] [SMulCommClass G R M] [ContinuousSMul R M]
+
+-- The cochains of `continuousInhomogeneousCochains (ofDiscreteModule R G M)` take values in the
+-- bundled carrier `(ofDiscreteModule R G M).V`, which is only semireducibly `M`, so
+-- `finCochainEquiv0_apply`, `finCochainEquiv1_apply` and `finCochainEquiv2_apply` do not fire on
+-- them; the following restate them for that carrier.
+/-- `finCochainEquiv0_apply` for cochains valued in the carrier of `ofDiscreteModule R G M`. -/
+@[simp]
+theorem finCochainEquiv0_apply_ofDiscreteModule (m : M) (g : Fin 0 → G) :
+    DFunLike.coe (F := C(Fin 0 → G, (ofDiscreteModule R G M).V)) (finCochainEquiv0 G M m) g =
+      m := (rfl)
+
+/-- `finCochainEquiv1_apply` for cochains valued in the carrier of `ofDiscreteModule R G M`. -/
+@[simp]
+theorem finCochainEquiv1_apply_ofDiscreteModule (c : C1 G M) (g : Fin 1 → G) :
+    DFunLike.coe (F := C(Fin 1 → G, (ofDiscreteModule R G M).V)) (finCochainEquiv1 G M c) g =
+      c.val (g 0) := (rfl)
+
+/-- `finCochainEquiv2_apply` for cochains valued in the carrier of `ofDiscreteModule R G M`. -/
+@[simp]
+theorem finCochainEquiv2_apply_ofDiscreteModule (c : C2 G M) (g : Fin 2 → G) :
+    DFunLike.coe (F := C(Fin 2 → G, (ofDiscreteModule R G M).V)) (finCochainEquiv2 G M c) g =
+      c.val (g 0, g 1) := (rfl)
+
+end OfDiscreteModule
+
 section Differentials
 
 variable {R : Type*} [Ring R] [TopologicalSpace R]
@@ -138,18 +172,12 @@ theorem continuousInhomogeneousCochains_d_zero_finCochainEquiv0 (m : M) :
       (continuous_ofDiscreteModule_ρ G M)).d 0 1).hom (finCochainEquiv0 G M m) =
       finCochainEquiv1 G M ⟨d0 G M m, mem_C1_iff.mpr (continuous_d0_apply m)⟩ := by
   ext g
-  -- The cochains are evaluated in the bundled carrier `(ofDiscreteModule R G M).V`, which is only
-  -- semireducibly `M`, so `finCochainEquiv0_apply` and `finCochainEquiv1_apply` are restated for
-  -- that carrier. After rewriting, both sides are `g 0 • m - m`, the left one with the subtraction
-  -- of the carrier, so the last step is `rfl` at default transparency.
-  have key₀ : DFunLike.coe (F := C(Fin 0 → G, (ofDiscreteModule R G M).V))
-      (finCochainEquiv0 G M m) Fin.elim0 = m := (rfl)
-  have key₁ : DFunLike.coe (F := C(Fin 1 → G, (ofDiscreteModule R G M).V))
-      (finCochainEquiv1 G M ⟨d0 G M m, mem_C1_iff.mpr (continuous_d0_apply m)⟩) g =
-        d0 G M m (g 0) := (rfl)
   refine (continuousInhomogeneousCochains_d_zero_apply (X := ofDiscreteModule R G M) _ _ g).trans ?_
-  rw [key₀, ofDiscreteModule_ρ_apply_apply, key₁, d0_apply]
-  rfl
+  simp only [finCochainEquiv0_apply_ofDiscreteModule, ofDiscreteModule_ρ_apply_apply,
+    finCochainEquiv1_apply_ofDiscreteModule, d0_apply]
+  -- The left side is formed with the operations of the carrier `(ofDiscreteModule R G M).V`, which
+  -- `abel` identifies with those of `M`.
+  abel
 
 /-- In degree one the inhomogeneous differential is `d1`,
 `c ↦ ((g, h) ↦ g • c h - c (g * h) + c g)`. -/
@@ -159,17 +187,10 @@ theorem continuousInhomogeneousCochains_d_one_finCochainEquiv1 (c : C1 G M) :
       finCochainEquiv2 G M ⟨d1 G M c.val,
         mem_C2_iff.mpr (continuous_d1_apply (mem_C1_iff.mp c.property))⟩ := by
   ext g
-  -- As in degree zero, `finCochainEquiv1_apply` and `finCochainEquiv2_apply` are restated for the
-  -- bundled carrier `(ofDiscreteModule R G M).V`, and the two sides agree up to its operations.
-  have key₁ (h : G) : DFunLike.coe (F := C(Fin 1 → G, (ofDiscreteModule R G M).V))
-      (finCochainEquiv1 G M c) (fun _ ↦ h) = c.val h := (rfl)
-  have key₂ : DFunLike.coe (F := C(Fin 2 → G, (ofDiscreteModule R G M).V))
-      (finCochainEquiv2 G M ⟨d1 G M c.val,
-        mem_C2_iff.mpr (continuous_d1_apply (mem_C1_iff.mp c.property))⟩) g =
-        d1 G M c.val (g 0, g 1) := (rfl)
   refine (continuousInhomogeneousCochains_d_one_apply (X := ofDiscreteModule R G M) _ _ g).trans ?_
-  rw [key₁, key₁, key₁, ofDiscreteModule_ρ_apply_apply, key₂, d1_apply]
-  rfl
+  simp only [finCochainEquiv1_apply_ofDiscreteModule, ofDiscreteModule_ρ_apply_apply,
+    finCochainEquiv2_apply_ofDiscreteModule, d1_apply]
+  abel
 
 /-- In degree two the inhomogeneous differential is `d2`, read at `(g 0, g 1, g 2)`. -/
 theorem continuousInhomogeneousCochains_d_two_finCochainEquiv2_apply (c : C2 G M)
@@ -187,12 +208,8 @@ theorem continuousInhomogeneousCochains_d_two_finCochainEquiv2_apply (c : C2 G M
     ext i; fin_cases i <;> simp [Fin.contractNth]
   have h₃ : Fin.tail g = ![g 1, g 2] := by
     ext i; fin_cases i <;> rfl
-  -- The cochain is evaluated in the bundled carrier `(ofDiscreteModule R G M).V`, which is only
-  -- semireducibly `M`, so `finCochainEquiv2_apply` is restated for that carrier.
-  have key (a b : G) : DFunLike.coe (F := C(Fin 2 → G, (ofDiscreteModule R G M).V))
-      (finCochainEquiv2 G M c) ![a, b] = c.val (a, b) := (rfl)
-  simp only [h₀, h₁, h₂, h₃, key, ofDiscreteModule_ρ_apply_apply, Fin.val_zero, Fin.val_one,
-    Fin.val_two, zero_add, pow_one]
+  simp only [h₀, h₁, h₂, h₃, finCochainEquiv2_apply_ofDiscreteModule,
+    ofDiscreteModule_ρ_apply_apply, Fin.val_zero, Fin.val_one, Fin.val_two, zero_add, pow_one]
   abel
 
 /-- A degree-zero cochain is a cocycle exactly when it is `G`-invariant. -/
