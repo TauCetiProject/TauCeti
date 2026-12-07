@@ -181,9 +181,7 @@ theorem LaplacePrinciple.tendsto_log_measure_univ (h : LaplacePrinciple l ε μ 
     lintegral_one, EReal.coe_zero, zero_sub] at h0
   convert h0 using 2
   rw [EReal.coe_ennreal_iInf]
-  exact le_antisymm
-    (EReal.neg_le.2 (le_iInf fun x => EReal.neg_le.1 (le_iSup (fun y => -(I y : EReal)) x)))
-    (iSup_le fun x => EReal.neg_le_neg_iff.2 (iInf_le _ x))
+  simpa using EReal.sub_iInf 0 (fun x => (I x : EReal))
 
 /-- **Lower bound of Varadhan's lemma.** Under a large deviation principle, every lower
 semicontinuous `f` satisfies `sup_x (f x - I x) ≤ liminf ε i * log ∫⁻ exp (f / ε i) dμ i`. -/
