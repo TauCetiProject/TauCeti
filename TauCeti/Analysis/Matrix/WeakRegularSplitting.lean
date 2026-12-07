@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 import Mathlib.Analysis.Matrix.Spectrum
-import TauCeti.Analysis.Matrix.StationaryIteration
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.NeumannSeries
 
 /-!

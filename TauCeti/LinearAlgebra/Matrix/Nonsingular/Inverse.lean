@@ -202,6 +202,11 @@ theorem nonsing_inv_mulVec_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n �
     A⁻¹ *ᵥ (A *ᵥ v) = v := by
   rw [mulVec_mulVec, nonsing_inv_mul A h, one_mulVec]
 
+/-- For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`. -/
+theorem inv_mul_eq_one_sub_inv_mul {A M N : Matrix n n R} (hAMN : A = M - N) (hM : IsUnit M) :
+    M⁻¹ * A = 1 - M⁻¹ * N := by
+  rw [hAMN, Matrix.mul_sub, nonsing_inv_mul _ ((isUnit_iff_isUnit_det M).1 hM)]
+
 end Matrix
 
 namespace LinearMap

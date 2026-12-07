@@ -55,7 +55,6 @@ weights `d` by `d ∘ e`.
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_one_of_eq_one`, and
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero`: conjugate transpose swaps the outer
   factors of a hermitian pairing `Xᴴ * A * Y`.
-* `Matrix.IsHermitian.sub_of_conjTranspose_add`: if `Mᴴ + N` is hermitian, then so is `M - N`.
 -/
 
 public section
@@ -228,14 +227,5 @@ theorem IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero {n m₁ m₂ R : Ty
     [Semiring R] [StarRing R] {A : Matrix n n R} (hA : A.IsHermitian) {X : Matrix n m₁ R}
     {Y : Matrix n m₂ R} (h : Xᴴ * A * Y = 0) : Yᴴ * A * X = 0 := by
   rw [← conjTranspose_zero, ← h, hA.conjTranspose_mul_mul]
-
-/-- If `Mᴴ + N` is hermitian, then `M - N` is hermitian. -/
-theorem IsHermitian.sub_of_conjTranspose_add {n R : Type*} [AddCommGroup R] [StarAddMonoid R]
-    {M N : Matrix n n R} (h : (Mᴴ + N).IsHermitian) : (M - N).IsHermitian := by
-  have h' := h.eq
-  rw [conjTranspose_add, conjTranspose_conjTranspose] at h'
-  have hN : Nᴴ = Mᴴ + N - M := by rw [← h']; abel
-  rw [IsHermitian, conjTranspose_sub, hN]
-  abel
 
 end Matrix

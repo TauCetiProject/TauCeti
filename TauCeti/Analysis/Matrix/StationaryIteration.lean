@@ -34,8 +34,6 @@ need not have norm less than one in a given operator norm: `!![1/2, 1; 0, 1/2]` 
   error is `x k - x = G ^ k *ᵥ (x₀ - x)`.
 * `Matrix.isFixedPt_mulVec_add_nonsing_inv_mulVec_iff`: for a splitting `M * G = M - A` with `M`
   invertible, the fixed points of `x ↦ G *ᵥ x + M⁻¹ *ᵥ b` are the solutions of `A *ᵥ x = b`.
-* `Matrix.inv_mul_eq_one_sub_inv_mul`: for a splitting `A = M - N` with `M` invertible,
-  `M⁻¹ * A = 1 - M⁻¹ * N`.
 * `Matrix.tendsto_stationaryIterate_of_isFixedPt`: if `G` is topologically nilpotent, the iterates
   tend to every fixed point of `y ↦ G *ᵥ y + c`.
 * `Matrix.tendsto_stationaryIterate`: if `G` is topologically nilpotent, that is `G ^ k → 0`,
@@ -168,12 +166,6 @@ theorem isFixedPt_mulVec_add_nonsing_inv_mulVec_iff {M G A : Matrix ι ι R} (hM
   rw [Function.IsFixedPt, ← (mulVec_injective_of_isUnit ((isUnit_iff_isUnit_det M).mpr hM)).eq_iff,
     h]
   grind
-
-/-- For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`: the iteration matrix
-`M⁻¹ * N` is `1 - M⁻¹ * A`. -/
-theorem inv_mul_eq_one_sub_inv_mul {A M N : Matrix ι ι R} (hAMN : A = M - N) (hM : IsUnit M) :
-    M⁻¹ * A = 1 - M⁻¹ * N := by
-  rw [hAMN, Matrix.mul_sub, nonsing_inv_mul _ ((isUnit_iff_isUnit_det M).1 hM)]
 
 end Splitting
 

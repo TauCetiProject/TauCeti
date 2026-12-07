@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import TauCeti.Analysis.Matrix.JacobiSOR
 import TauCeti.Analysis.Matrix.DiscreteLyapunov
 import TauCeti.Analysis.Matrix.SpectralPower
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Topology.Algebra.IsOpenUnits
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import TauCeti.Topology.Instances.Matrix
@@ -29,8 +29,7 @@ With `Q = M⁻¹ * A`, so that `G = 1 - Q`, the splitting satisfies the identity
 
   `A - Gᴴ * A * G = Qᴴ * (Mᴴ + N) * Q`
 
-for Hermitian `A`, and `A` is Hermitian since `Mᴴ + N` is
-(`Matrix.IsHermitian.sub_of_conjTranspose_add`). If `A` is positive definite, then `Q`
+for Hermitian `A`, and `A` is Hermitian since `Mᴴ + N` is. If `A` is positive definite, then `Q`
 is invertible, so `A - Gᴴ * A * G` is positive definite, and the powers of `G` tend to zero by
 `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`. Conversely, if the powers
 of `G` tend to zero, then `Q = 1 - G` is invertible, `A - Gᴴ * A * G` is again positive definite,
@@ -110,7 +109,10 @@ positive definite. -/
 theorem isTopologicallyNilpotent_inv_mul_iff_posDef {A M N : Matrix ι ι 𝕜} (hAMN : A = M - N)
     (hM : IsUnit M) (hMN : (Mᴴ + N).PosDef) :
     IsTopologicallyNilpotent (M⁻¹ * N) ↔ A.PosDef := by
-  have hA : A.IsHermitian := hAMN ▸ hMN.isHermitian.sub_of_conjTranspose_add
+  -- `A = (Mᴴ + M) - (Mᴴ + N)` is a difference of Hermitian matrices.
+  have hA : A.IsHermitian := by
+    have h := (isHermitian_transpose_add_self M).sub hMN.isHermitian
+    rwa [add_sub_add_left_eq_sub, ← hAMN] at h
   have hQ := inv_mul_eq_one_sub_inv_mul hAMN hM
   -- If `M⁻¹ * A` is invertible, then `A - Gᴴ * A * G` is positive definite.
   have hP (hu : IsUnit (M⁻¹ * A)) : (A - (M⁻¹ * N)ᴴ * A * (M⁻¹ * N)).PosDef := by
