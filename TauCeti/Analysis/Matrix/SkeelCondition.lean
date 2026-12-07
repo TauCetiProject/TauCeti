@@ -72,15 +72,16 @@ namespace Matrix
 variable {n : Type*} [Fintype n]
 
 /-- If `0 ≤ ε` and `|ΔA| ≤ ε E` entrywise, then `‖B ΔA z‖∞ ≤ ε ‖ |B| E ‖∞ ‖z‖∞`. -/
-theorem norm_mulVec_mulVec_le_of_abs_le {B ΔA E : Matrix n n ℝ} {z : n → ℝ} {ε : ℝ}
+theorem norm_mulVec_mulVec_le_of_abs_le {l m p : Type*} [Fintype l] [Fintype m] [Fintype p]
+    {B : Matrix l m ℝ} {ΔA E : Matrix m p ℝ} {z : p → ℝ} {ε : ℝ}
     (hε : 0 ≤ ε) (hΔA : ∀ i j, |ΔA i j| ≤ ε * E i j) :
     ‖B *ᵥ (ΔA *ᵥ z)‖ ≤ ε * ‖B.map abs * E‖ * ‖z‖ := by
   have hle : |B *ᵥ (ΔA *ᵥ z)| ≤ ε • ((B.map abs * E) *ᵥ |z|) := fun i ↦ by
     calc |(B *ᵥ (ΔA *ᵥ z)) i| ≤ (B.map abs *ᵥ |ΔA *ᵥ z|) i := abs_mulVec_le _ _ i
       _ ≤ (B.map abs *ᵥ ((ε • E) *ᵥ |z|)) i := by
-          refine dotProduct_le_dotProduct_of_nonneg_left (fun l ↦ ?_) fun l ↦ abs_nonneg _
-          exact (abs_mulVec_le ΔA z l).trans <|
-            dotProduct_le_dotProduct_of_nonneg_right (fun j ↦ by simpa using hΔA l j)
+          refine dotProduct_le_dotProduct_of_nonneg_left (fun k ↦ ?_) fun k ↦ abs_nonneg _
+          exact (abs_mulVec_le ΔA z k).trans <|
+            dotProduct_le_dotProduct_of_nonneg_right (fun j ↦ by simpa using hΔA k j)
               (abs_nonneg z)
       _ = (ε • ((B.map abs * E) *ᵥ |z|)) i := by
           rw [smul_mulVec, mulVec_smul, ← mulVec_mulVec]

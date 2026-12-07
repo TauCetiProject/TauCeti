@@ -108,15 +108,15 @@ theorem componentwiseSensitivity_le_iff {A E : Matrix n n ℝ} {x f : n → ℝ}
 
 /-- The componentwise sensitivity of the solution `x = 0` vanishes. -/
 @[simp]
-theorem componentwiseSensitivity_zero_left (A E : Matrix n n ℝ) (f : n → ℝ) (ε : ℝ) :
+theorem componentwiseSensitivity_zero_vec (A E : Matrix n n ℝ) (f : n → ℝ) (ε : ℝ) :
     componentwiseSensitivity A 0 E f ε = 0 :=
   nonpos_iff_eq_zero.1 <| componentwiseSensitivity_le_iff.2 fun _ _ _ _ _ _ ↦ by simp
 
 /-- The componentwise condition number of the solution `x = 0` vanishes. -/
 @[simp]
-theorem componentwiseCond_zero_left (A E : Matrix n n ℝ) (f : n → ℝ) :
+theorem componentwiseCond_zero_vec (A E : Matrix n n ℝ) (f : n → ℝ) :
     componentwiseCond A 0 E f = 0 := by
-  rw [componentwiseCond_def, funext (componentwiseSensitivity_zero_left A E f)]
+  rw [componentwiseCond_def, funext (componentwiseSensitivity_zero_vec A E f)]
   exact limsup_const_bot
 
 variable [DecidableEq n]
