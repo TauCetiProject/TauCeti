@@ -392,30 +392,14 @@ theorem ofHom_eq_iff_exists_zpow_eq [Algebra ℤ R] (S : Submonoid ℤ) [IsLocal
     IsLocalizedModule.eq_iff_exists S (TensorProduct.mk ℤ R (Additive (A ⟶ B)) 1)]
   simp only [Submonoid.smul_def, ← ofMul_zpow, Additive.ofMul.injective.eq_iff]
 
-/-- Two integral homomorphisms have the same rational image exactly when some common nonzero
-integer power in the pointwise group law makes them equal. -/
-theorem ofHom_rat_eq_iff_exists_zpow_eq {f g : A ⟶ B} :
-    ofHom ℚ f = ofHom ℚ g ↔ ∃ n : ℤ, n ≠ 0 ∧ f ^ n = g ^ n := by
-  rw [ofHom_eq_iff_exists_zpow_eq ℤ⁰]
-  exact ⟨fun ⟨n, h⟩ ↦ ⟨n, nonZeroDivisors.ne_zero n.prop, h⟩,
-    fun ⟨n, hn, h⟩ ↦ ⟨⟨n, mem_nonZeroDivisors_of_ne_zero hn⟩, h⟩⟩
-
 /-- Two integral homomorphisms have the same rational homomorphism exactly when some nonzero
 integer power of the first agrees with the same power of the second, i.e. when their quotient
 is torsion in the pointwise homomorphism group. -/
 theorem ofHom_eq_ofHom_iff {f g : A ⟶ B} :
     ofHom ℚ f = ofHom ℚ g ↔ ∃ n : ℤ, n ≠ 0 ∧ f ^ n = g ^ n := by
-  have key : ofHom ℚ f = ofHom ℚ g ↔ TensorProduct.mk ℤ ℚ (Additive (A ⟶ B)) 1
-      (Additive.ofMul f) = TensorProduct.mk ℤ ℚ (Additive (A ⟶ B)) 1 (Additive.ofMul g) := by
-    rw [ofHom_def, ofHom_def, TensorProduct.mk_apply, TensorProduct.mk_apply]
-  rw [key, IsLocalizedModule.eq_iff_exists ℤ⁰]
-  constructor
-  · rintro ⟨n, h⟩
-    refine ⟨n, nonZeroDivisors.ne_zero n.property, Additive.ofMul.injective ?_⟩
-    simpa only [Submonoid.smul_def, ofMul_zpow] using h
-  · rintro ⟨n, hn, h⟩
-    exact ⟨⟨n, mem_nonZeroDivisors_of_ne_zero hn⟩, by
-      simpa only [Submonoid.smul_def, ofMul_zpow] using congrArg Additive.ofMul h⟩
+  rw [ofHom_eq_iff_exists_zpow_eq ℤ⁰]
+  exact ⟨fun ⟨n, h⟩ ↦ ⟨n, nonZeroDivisors.ne_zero n.prop, h⟩,
+    fun ⟨n, hn, h⟩ ↦ ⟨⟨n, mem_nonZeroDivisors_of_ne_zero hn⟩, h⟩⟩
 
 end
 
