@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.OuterMeasure.AE
@@ -82,6 +83,9 @@ complements have small measure the functions agree with families converging in m
 * `MeasureTheory.exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub`: the same for a
   sequence converging in `L¹`; in particular an `L¹` limit of constants is almost everywhere
   constant (`MeasureTheory.exists_ae_eq_const_of_tendsto_lintegral_enorm_sub`).
+* `MeasureTheory.exists_seq_tendsto_ae_zero_of_tendsto_eLpNorm`: extended nonnegative functions
+  tending to `0` in `Lᵖ` along a countably generated filter tend to `0` almost everywhere along a
+  sequence, without any measurability assumption.
 * `MeasureTheory.ae_le_of_tendsto_integral_norm_sub_sq`: almost everywhere bounds
   `φ x (f n x) ≤ c n`, for continuous `φ x`, pass to the limit in mean square.
 * `MeasureTheory.tendsto_measure_lt_of_le_add`: vanishing upper tails pass to a function
@@ -497,6 +501,37 @@ theorem exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub {α E : Type*}
     ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ x ∂μ, Tendsto (fun k ↦ f (ns k) x) atTop (𝓝 (g x)) :=
   (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero (h.congr fun n ↦
     (eLpNorm_one_eq_lintegral_eNorm ((hf n).sub hg)).symm)).exists_seq_tendsto_ae
+
+/-- **Convergence in `Lᵖ` of extended nonnegative functions gives an almost everywhere convergent
+sequence.** If `e i : α → ℝ≥0∞` satisfy `‖e i‖_p → 0` along a countably generated filter `l`, for
+some `p ≠ 0`, then there is a sequence `ns k` tending to `l` along which `e (ns k) → 0` almost
+everywhere. No measurability is assumed: the seminorms are eventually finite, which forces it. -/
+theorem exists_seq_tendsto_ae_zero_of_tendsto_eLpNorm {α ι : Type*} [MeasurableSpace α]
+    {μ : Measure α} {p : ℝ≥0∞} (hp : p ≠ 0) {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    {e : ι → α → ℝ≥0∞} (he : Tendsto (fun i ↦ eLpNorm (e i) p μ) l (𝓝 0)) :
+    ∃ ns : ℕ → ι, Tendsto ns atTop l ∧ ∀ᵐ x ∂μ, Tendsto (fun k ↦ e (ns k) x) atTop (𝓝 0) := by
+  -- The real parts `(e i x).toReal` tend to `0` in measure.
+  have hle (i : ι) : eLpNorm (fun x ↦ (e i x).toReal) p μ ≤ eLpNorm (e i) p μ := by
+    by_cases hm : AEStronglyMeasurable (e i) μ
+    · exact eLpNorm_mono_eNorm hm.aemeasurable.ennreal_toReal.aestronglyMeasurable fun x ↦ by
+        rw [Real.eNorm_eq_ofReal ENNReal.toReal_nonneg, eNorm_eq_self]
+        exact ENNReal.ofReal_toReal_le
+    · simp [eLpNorm_of_not_aestronglyMeasurable hm]
+  have hmeas : TendstoInMeasure μ (fun i x ↦ (e i x).toReal) l 0 :=
+    tendstoInMeasure_of_tendsto_eLpNorm hp (tendsto_of_tendsto_of_tendsto_of_le_of_le
+      tendsto_const_nhds he (fun _ ↦ zero_le) fun i ↦ by simpa using hle i)
+  obtain ⟨ns, hns, hae⟩ := hmeas.exists_seq_tendsto_ae'
+  -- From some `K` on, the functions `e (ns k)` are finite almost everywhere.
+  obtain ⟨K, hK⟩ :=
+    eventually_atTop.1 (hns.eventually (he.eventually_lt_const ENNReal.zero_lt_top))
+  have hfin : ∀ᵐ x ∂μ, ∀ k, e (ns (k + K)) x < ∞ :=
+    ae_all_iff.2 fun k ↦ TauCeti.ae_lt_top_of_eLpNorm_ne_top hp (hK _ (Nat.le_add_left K k)).ne
+  refine ⟨ns, hns, ?_⟩
+  filter_upwards [hae, hfin] with x hx hxf
+  rw [← tendsto_add_atTop_iff_nat K]
+  have h := (ENNReal.continuous_ofReal.tendsto 0).comp ((tendsto_add_atTop_iff_nat K).2 hx)
+  simp only [Function.comp_def, ENNReal.ofReal_zero] at h
+  exact h.congr fun k ↦ ENNReal.ofReal_toReal (hxf k).ne
 
 /-- **An `L¹` limit of constants is almost everywhere constant.** If the constants `c n`
 converge in `L¹(μ)` to `v`, for a nonzero measure `μ`, then `v` agrees almost everywhere with a
