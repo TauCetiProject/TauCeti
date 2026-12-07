@@ -8,14 +8,11 @@ module
 public import Mathlib.Algebra.Module.Shrink
 public import TauCeti.Algebra.Homology.BalancedTor.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Dimension
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 public import TauCeti.RingTheory.Flat.Balanced.Basic
 
 import TauCeti.Algebra.Homology.Ext.Equivalence
-import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Restriction
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Tor
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.DimensionShift
-import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Restriction
 import TauCeti.RingTheory.Flat.Balanced.SingleObj
 import TauCeti.RingTheory.Flat.Balanced.Tor
 
@@ -73,42 +70,6 @@ namespace TauCeti
 
 variable {A : Type u} [Ring A] [Small.{v} A]
 
-variable (A) in
-/-- Left `A`-modules in a universe `v` in which `A` is small are modules over the small model in
-`v` of the one-object category `SingleObj Aᵐᵒᵖ`. -/
-abbrev moduleCatEquivModCatSmallModel :
-    ModuleCat.{v} A ≌ ModCat.{v} (SmallModel.{v} (SingleObj Aᵐᵒᵖ)) :=
-  (moduleCatEquivModCat.{v} A).trans (ModCat.restrictSmallModel.{v} (SingleObj Aᵐᵒᵖ))
-
-variable (A) in
-/-- Right `A`-modules in a universe `v` in which `A` is small are right modules over the small
-model in `v` of the one-object category `SingleObj Aᵐᵒᵖ`. -/
-abbrev moduleCatMulOppositeEquivModCatSmallModelOp :
-    ModuleCat.{v} Aᵐᵒᵖ ≌ ModCat.{v} (SmallModel.{v} (SingleObj Aᵐᵒᵖ))ᵒᵖ :=
-  (moduleCatMulOppositeEquivModCatOp.{v} A).trans
-    (equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)).symm.op.restrictModCat
-
-instance : (moduleCatEquivModCatSmallModel.{v} A).functor.Additive :=
-  inferInstanceAs ((moduleCatEquivModCat.{v} A).functor ⋙ _).Additive
-
-/-- `Tor_i^A(N, M)` vanishes exactly when `Tor_i` vanishes at the corresponding modules over the
-small model of `SingleObj Aᵐᵒᵖ`. -/
-theorem isZero_balancedTor_obj_obj_iff_smallModel (R : Type t) [CommRing R] [Algebra R A]
-    (i : ℕ) (N : ModuleCat.{v} Aᵐᵒᵖ) (M : ModuleCat.{v} A) :
-    IsZero (((BalancedTor R A i).obj N).obj M) ↔
-      IsZero (((ModCat.tor i).obj
-        ((moduleCatMulOppositeEquivModCatSmallModelOp A).functor.obj N)).obj
-          ((moduleCatEquivModCatSmallModel A).functor.obj M)) :=
-  (isZero_balancedTor_obj_obj_iff R A i N M).trans
-    ((equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)).symm.isZero_tor_restrictModCat_iff i _ _).symm
-
-/-- A left module is flat exactly when the corresponding module over the small model of
-`SingleObj Aᵐᵒᵖ` is flat. -/
-theorem balancedFlat_iff_flat_smallModel (M : ModuleCat.{v} A) :
-    Module.BalancedFlat A M ↔ ((moduleCatEquivModCatSmallModel A).functor.obj M).Flat :=
-  Module.balancedFlat_iff_flat_singleObj.trans
-    ((equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)).symm.flat_restrictModCat_functor_iff _).symm
-
 /-- A left module `M` has flat dimension `< n` if `Tor_i^A(A ⧸ I, M)` vanishes for every `i ≥ n`
 and every finitely generated right ideal `I`. -/
 class HasFlatDimensionLT (M : ModuleCat.{v} A) (n : ℕ) : Prop where
@@ -150,7 +111,7 @@ theorem hasFlatDimensionLT_iff_smallModel (M : ModuleCat.{v} A) (n : ℕ) :
       ((moduleCatEquivModCatSmallModel A).functor.obj M).HasFlatDimensionLT n := by
   let E := moduleCatEquivModCatSmallModel.{v} A
   refine ⟨fun h ↦ ?_, fun h ↦ ⟨fun i hi I _ ↦
-    (isZero_balancedTor_obj_obj_iff_smallModel ℤ i _ M).mpr
+    (isZero_balancedTor_obj_obj_iff_smallModel ℤ A i _ M).mpr
       (ModCat.HasFlatDimensionLT.isZero_tor hi _)⟩⟩
   cases n with
   | zero =>
@@ -167,10 +128,10 @@ theorem hasFlatDimensionLT_iff_smallModel (M : ModuleCat.{v} A) (n : ℕ) :
     have : ((E.inverse ⋙ E.functor).obj K).Flat := by
       refine (balancedFlat_iff_flat_smallModel _).mp
         (Module.balancedFlat_of_isZero_balancedTor_one_shrink_quotient ℤ fun I hI ↦ ?_)
-      refine (isZero_balancedTor_obj_obj_iff_smallModel ℤ 1 _ _).mpr
+      refine (isZero_balancedTor_obj_obj_iff_smallModel ℤ A 1 _ _).mpr
         (((P.isZero_tor_succ_iff_isZero_tor_one_opcycles _ n).mp ?_).of_iso
           (((ModCat.tor 1).obj _).mapIso (E.counitIso.app K)))
-      exact (isZero_balancedTor_obj_obj_iff_smallModel ℤ (n + 1) _ M).mp
+      exact (isZero_balancedTor_obj_obj_iff_smallModel ℤ A (n + 1) _ M).mp
         (h.isZero_balancedTor_quotient le_rfl hI)
     have : K.Flat := ModCat.Flat.of_iso (E.counitIso.app K)
     exact (P.isZero_tor_succ_iff_isZero_tor_one_opcycles G n).mpr (ModCat.Flat.isZero_tor_one G)
@@ -199,9 +160,9 @@ private theorem forall_isZero_balancedTor_iff (i : ℕ) (M : ModuleCat.{v} A) :
     (∀ N : ModuleCat.{v} Aᵐᵒᵖ, IsZero (((BalancedTor R A i).obj N).obj M)) ↔
       ∀ G, IsZero (((ModCat.tor i).obj G).obj ((moduleCatEquivModCatSmallModel A).functor.obj M)) :=
   let E := moduleCatMulOppositeEquivModCatSmallModelOp.{v} A
-  ⟨fun h G ↦ ((isZero_balancedTor_obj_obj_iff_smallModel R i _ M).mp (h (E.inverse.obj G))).of_iso
+  ⟨fun h G ↦ ((isZero_balancedTor_obj_obj_iff_smallModel R A i _ M).mp (h (E.inverse.obj G))).of_iso
     (((ModCat.tor i).mapIso (E.counitIso.app G)).app _).symm,
-    fun h N ↦ (isZero_balancedTor_obj_obj_iff_smallModel R i N M).mpr (h _)⟩
+    fun h N ↦ (isZero_balancedTor_obj_obj_iff_smallModel R A i N M).mpr (h _)⟩
 
 /-- A left module `M` has flat dimension `< n` exactly when `Tor_i^A(N, M)` vanishes for every
 right module `N` and every `i ≥ n`. -/
@@ -280,26 +241,28 @@ theorem flatDimension_eq_bot_iff (M : ModuleCat.{v} A) : flatDimension M = ⊥ �
   exact ⟨IsZero.of_full_of_faithful_of_isZero _ M,
     (moduleCatEquivModCatSmallModel A).functor.map_isZero⟩
 
-/-- A module is flat exactly when it has flat dimension `≤ 0`. -/
-theorem balancedFlat_iff_hasFlatDimensionLE_zero (M : ModuleCat.{v} A) :
-    Module.BalancedFlat A M ↔ HasFlatDimensionLE M 0 :=
-  (balancedFlat_iff_flat_smallModel M).trans
-    ((ModCat.flat_iff_hasFlatDimensionLE_zero _).trans (hasFlatDimensionLT_iff_smallModel M 1).symm)
+/-- A module has flat dimension `≤ 0` exactly when it is flat. -/
+@[simp]
+theorem hasFlatDimensionLE_zero_iff (M : ModuleCat.{v} A) :
+    HasFlatDimensionLE M 0 ↔ Module.BalancedFlat A M :=
+  ((hasFlatDimensionLT_iff_smallModel M 1).trans
+    (ModCat.flat_iff_hasFlatDimensionLE_zero _).symm).trans
+      (balancedFlat_iff_flat_smallModel M).symm
 
 /-- A flat module has flat dimension `≤ 0`. -/
 instance (M : ModuleCat.{v} A) [Module.BalancedFlat A M] : HasFlatDimensionLT M 1 :=
-  (balancedFlat_iff_hasFlatDimensionLE_zero M).mp ‹_›
+  (hasFlatDimensionLE_zero_iff M).mpr ‹_›
 
 /-- A module of flat dimension `≤ 0` is flat. -/
 instance (priority := low) (M : ModuleCat.{v} A) [HasFlatDimensionLT M 1] :
     Module.BalancedFlat A M :=
-  (balancedFlat_iff_hasFlatDimensionLE_zero M).mpr ‹_›
+  (hasFlatDimensionLE_zero_iff M).mp ‹_›
 
 /-- A module has flat dimension `≤ 0` exactly when it is flat. -/
 @[simp]
 theorem flatDimension_le_zero_iff (M : ModuleCat.{v} A) :
     flatDimension M ≤ 0 ↔ Module.BalancedFlat A M := by
-  rw [balancedFlat_iff_hasFlatDimensionLE_zero, ← flatDimension_le_iff, Nat.cast_zero]
+  rw [← hasFlatDimensionLE_zero_iff, ← flatDimension_le_iff, Nat.cast_zero]
 
 /-- A module has flat dimension zero exactly when it is flat and nonzero. -/
 @[simp]
@@ -323,18 +286,6 @@ theorem flatDimension_le_projectiveDimension (M : ModuleCat.{v} A) :
   rw [flatDimension_eq_smallModel]
   exact (ModCat.flatDimension_le_projectiveDimension _).trans_eq
     ((moduleCatEquivModCatSmallModel A).projectiveDimension_functor_obj M)
-
-/-- The `n`-th syzygy of a chain complex of left modules is flat exactly when the `n`-th syzygy of
-the corresponding complex of modules over the small model of `SingleObj Aᵐᵒᵖ` is flat. -/
-theorem balancedFlat_opcycles_iff_smallModel (K : ChainComplex (ModuleCat.{v} A) ℕ) (n : ℕ) :
-    Module.BalancedFlat A (K.opcycles n) ↔
-      ((((moduleCatEquivModCatSmallModel A).functor.mapHomologicalComplex _).obj K).opcycles
-        n).Flat := by
-  let E := moduleCatEquivModCatSmallModel.{v} A
-  let e : ((E.functor.mapHomologicalComplex _).obj K).opcycles n ≅ E.functor.obj (K.opcycles n) :=
-    (K.sc n).mapOpcyclesIso E.functor
-  exact (balancedFlat_iff_flat_smallModel _).trans ⟨fun _ ↦ ModCat.Flat.of_iso e.symm,
-    fun _ ↦ ModCat.Flat.of_iso e⟩
 
 /-- `Tor`, flat resolution and syzygy characterizations of flat dimension `≤ n`:
 1. `M` has flat dimension `≤ n`;
@@ -381,9 +332,11 @@ theorem hasFlatDimensionLE_tfae (M : ModuleCat.{v} A) (n : ℕ) :
         (HomologicalComplex.singleMapHomologicalComplex E.inverse _ 0).hom.app _ ≫
           (ChainComplex.single₀ _).map (E.unitIso.inv.app M),
       inferInstance, fun i ↦ ?_, fun i hi ↦ E.inverse.map_isZero (hzero i hi)⟩
-    have : ((𝟭 _).obj (K.X i)).Flat := hflat i
-    have : ((E.inverse ⋙ E.functor).obj (K.X i)).Flat := ModCat.Flat.of_iso (E.counitIso.app _).symm
-    exact (balancedFlat_iff_flat_smallModel _).mpr this
+    have := hflat i
+    -- The counit goes from `(E.inverse ⋙ E.functor).obj (K.X i)` to `(𝟭 _).obj (K.X i)`, which is
+    -- `K.X i` by `Functor.id_obj`; naming the source `K.X i` lets its flatness be found.
+    exact (balancedFlat_iff_flat_smallModel _).mpr
+      (ModCat.Flat.of_iso (F := K.X i) (E.counitIso.app _).symm)
   tfae_finish
 
 end TauCeti

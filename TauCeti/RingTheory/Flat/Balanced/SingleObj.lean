@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Additive
+public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 public import TauCeti.RingTheory.Flat.Balanced.Basic
+
+import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
+import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Restriction
 
 /-!
 # Flat modules over a ring and over its one-object category
@@ -20,6 +25,9 @@ matrix of morphisms annihilating the row `β` is a matrix of ring elements annih
 `TauCeti.Module.balancedFlat_iff_equational_criterion` therefore identifies flatness of `M`
 (`TauCeti.Module.BalancedFlat`) with equational flatness (`TauCeti.ModCat.Flat`) of the
 corresponding module, in every module universe (`TauCeti.Module.balancedFlat_iff_flat_singleObj`).
+The same holds over the small model of `SingleObj Aᵐᵒᵖ` in a universe `v` in which `A` is small
+(`TauCeti.balancedFlat_iff_flat_smallModel`), also for the degree-`n` opcycles of a chain complex
+(`TauCeti.balancedFlat_opcycles_iff_smallModel`).
 -/
 
 public section
@@ -27,6 +35,8 @@ public section
 universe v u
 
 open CategoryTheory Opposite MulOpposite
+
+open scoped SmallModel
 
 namespace TauCeti.Module
 
@@ -60,3 +70,29 @@ theorem balancedFlat_iff_flat_singleObj :
     simpa [SingleObj.comp_as_mul] using hα i
 
 end TauCeti.Module
+
+namespace TauCeti
+
+variable {A : Type u} [Ring A] [Small.{v} A]
+
+/-- A left module is flat exactly when the corresponding module over the small model of
+`SingleObj Aᵐᵒᵖ` is flat. -/
+theorem balancedFlat_iff_flat_smallModel (M : ModuleCat.{v} A) :
+    Module.BalancedFlat A M ↔ ((moduleCatEquivModCatSmallModel A).functor.obj M).Flat :=
+  Module.balancedFlat_iff_flat_singleObj.trans
+    ((equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)).symm.flat_restrictModCat_functor_iff _).symm
+
+/-- The degree-`n` opcycles (the cokernel of the incoming differential) of a chain complex of left
+modules are flat exactly when the degree-`n` opcycles of the corresponding complex of modules over
+the small model of `SingleObj Aᵐᵒᵖ` are flat. -/
+theorem balancedFlat_opcycles_iff_smallModel (K : ChainComplex (ModuleCat.{v} A) ℕ) (n : ℕ) :
+    Module.BalancedFlat A (K.opcycles n) ↔
+      ((((moduleCatEquivModCatSmallModel A).functor.mapHomologicalComplex _).obj K).opcycles
+        n).Flat := by
+  let E := moduleCatEquivModCatSmallModel.{v} A
+  let e : ((E.functor.mapHomologicalComplex _).obj K).opcycles n ≅ E.functor.obj (K.opcycles n) :=
+    (K.sc n).mapOpcyclesIso E.functor
+  exact (balancedFlat_iff_flat_smallModel _).trans ⟨fun _ ↦ ModCat.Flat.of_iso e.symm,
+    fun _ ↦ ModCat.Flat.of_iso e⟩
+
+end TauCeti

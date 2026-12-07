@@ -109,14 +109,8 @@ theorem balancedFlat_of_isZero_balancedTor_one_shrink_quotient [Small.{v} A] {N 
   have hcomp : rTensor ℤ N I.subtype = rTensor ℤ N eA.toLinearMap ∘ₗ rTensor ℤ N f ∘ₗ
       rTensor ℤ N eI.symm.toLinearMap :=
     hom_ext fun _ _ ↦ by simp [f]
-  have hA : Function.LeftInverse (rTensor ℤ N eA.symm.toLinearMap)
-      (rTensor ℤ N eA.toLinearMap) :=
-    LinearMap.congr_fun (hom_ext (f := _ ∘ₗ _) (g := LinearMap.id) fun _ _ ↦ by simp)
-  have hI' : Function.LeftInverse (rTensor ℤ N eI.toLinearMap)
-      (rTensor ℤ N eI.symm.toLinearMap) :=
-    LinearMap.congr_fun (hom_ext (f := _ ∘ₗ _) (g := LinearMap.id) fun _ _ ↦ by simp)
   rw [hcomp]
-  exact hA.injective.comp (hf.comp hI'.injective)
+  exact (rTensor_injective eA).comp (hf.comp (rTensor_injective eI.symm))
 
 /-- A left module `M` is flat as soon as `Tor_1(A ⧸ I, M)` vanishes for every finitely generated
 right ideal `I`. -/

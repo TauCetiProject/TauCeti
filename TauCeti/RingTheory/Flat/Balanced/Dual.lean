@@ -9,9 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.Injective.Dimension
 public import TauCeti.Algebra.Module.CharacterModule.MulOpposite
 public import TauCeti.RingTheory.Flat.Balanced.Dimension
 
-import TauCeti.Algebra.Category.ModuleCat.CharacterModule
 import TauCeti.Algebra.Homology.Ext.Equivalence
-import TauCeti.CategoryTheory.Preadditive.ModCat.Dual
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Dual
 import TauCeti.RingTheory.Flat.Balanced.Lambek
 
@@ -54,7 +52,7 @@ theorem flatDimension_eq_injectiveDimension_characterModule (M : ModuleCat.{v} A
   let e := (equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)).symm
   rw [flatDimension_eq_smallModel, ModCat.flatDimension_eq_injectiveDimension_dual ℤ _
     ModuleCat.isCoseparator_uliftAddCircle]
-  exact (injectiveDimension_eq_of_iso (ModCat.dualRestrictIso ℤ _ e _ ≪≫
+  exact (injectiveDimension_eq_of_iso (ModCat.dualRestrictIso ℤ _ e.functor _ ≪≫
     e.op.restrictModCat.functor.mapIso (ModuleCat.dualSingleObjIso M))).trans
       ((moduleCatMulOppositeEquivModCatSmallModelOp.{v} A).injectiveDimension_functor_obj _)
 
