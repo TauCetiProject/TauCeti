@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Holder.Inclusion
 public import TauCeti.Analysis.Holder.LowOrder
 public import TauCeti.Analysis.Holder.Zygmund.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Besov
+public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Analysis.Sobolev.BesselPotential.NormEquivalence.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
@@ -71,6 +72,10 @@ the inclusion `C^{0,α'}(K) → C^{0,α}(K)` for `α < α'` on a compact set
   `BesselPotentialSpace.toCkHolderSpace_eq_iff`.
 * `BesselPotentialSpace.toCkHolderSpace_apply_congr`: the representative does not depend on
   `k` and `α`.
+* `BesselPotentialSpace.coeFn_inclusionLp_ae_eq_toCkHolderSpace`: the representative is almost
+  everywhere equal to the `Lᵖ` function of `u`.
+* `BesselPotentialSpace.exists_forall_ae_norm_inclusionLp_le`: the bound `‖u‖_∞ ≤ C ‖u‖_{H^{s,p}}`
+  for `s > n / p`.
 * `TemperedDistribution.MemSobolev.exists_toLpTop_eq`: a tempered distribution in `H^{s,p}` is
   given by a bounded `C^{k,α}` function.
 * `BesselPotentialSpace.restrictHolderSpace`,
@@ -157,6 +162,33 @@ theorem toCkHolderSpace_apply_congr {k' : ℕ} {α' : ℝ≥0} {hα0' : 0 < α'}
     (a₁ := (toCkHolderSpace F k hα0 hα1 h u).toBoundedContinuousFunction)
     (a₂ := (toCkHolderSpace F k' hα0' hα1' h' u).toBoundedContinuousFunction) (by simp)
   simpa using DFunLike.congr_fun this x
+
+/-- For `0 ≤ s`, the `Lᵖ` function of `u ∈ H^{s,p}(E, F)` (`BesselPotentialSpace.inclusionLp`) is
+almost everywhere equal to its continuous representative `toCkHolderSpace F k hα0 hα1 h u`. -/
+theorem coeFn_inclusionLp_ae_eq_toCkHolderSpace (hs : 0 ≤ s) (u : H^{s, p}(E, F)) :
+    inclusionLp hs u =ᵐ[volume] toCkHolderSpace F k hα0 hα1 h u := by
+  refine Lp.ae_eq_of_toTemperedDistribution_apply_eq _
+    (toCkHolderSpace F k hα0 hα1 h u).contDiff.continuous.locallyIntegrable fun φ ↦ ?_
+  rw [toTemperedDistribution_inclusionLp, ← toLpTop_toCkHolderSpace (hα0 := hα0) (hα1 := hα1)
+    (h := h) u, BoundedContinuousFunction.toTemperedDistribution_toLpTop_apply,
+    CkHolderSpace.coe_toBoundedContinuousFunction]
+
+/-- **`H^{s,p} ⊆ L^∞` for `s > n / p`.** For `0 ≤ s` and `s > n / p`, where `n` is the dimension
+of `E`, the `Lᵖ` function of `u ∈ H^{s,p}(E, F)` (`BesselPotentialSpace.inclusionLp`) is almost
+everywhere bounded by a constant times `‖u‖`. -/
+theorem exists_forall_ae_norm_inclusionLp_le (hs : 0 ≤ s) (hsp : finrank ℝ E / p.toReal < s) :
+    ∃ C, 0 ≤ C ∧ ∀ u : H^{s, p}(E, F), ∀ᵐ x ∂volume, ‖inclusionLp hs u x‖ ≤ C * ‖u‖ := by
+  set α : ℝ≥0 := Real.toNNReal (min (s - finrank ℝ E / p.toReal) (1 / 2))
+  have hα0 : 0 < α := Real.toNNReal_pos.2 (lt_min (by linarith) (by norm_num))
+  have hα1 : α < 1 := Real.toNNReal_lt_one.2 ((min_le_right _ _).trans_lt (by norm_num))
+  have h : ((0 : ℕ) : ℝ) + α ≤ s - finrank ℝ E / p.toReal := by
+    rw [Nat.cast_zero, zero_add, Real.coe_toNNReal _ (le_min (by linarith) (by norm_num))]
+    exact min_le_left _ _
+  set T := toCkHolderSpace F 0 hα0 hα1 h
+  refine ⟨‖T‖, norm_nonneg T, fun u ↦ ?_⟩
+  filter_upwards [coeFn_inclusionLp_ae_eq_toCkHolderSpace hs u] with x hx
+  rw [hx]
+  exact ((T u).norm_apply_le x).trans (T.le_opNorm u)
 
 end BesselPotentialSpace
 
@@ -251,17 +283,9 @@ variable {m : ℕ} {hα0 : 0 < α} {hα1 : α < 1} {h : k + α ≤ m - finrank �
 /-- `toCkHolderSpace hp hp_top m k hα0 hα1 h u` is almost everywhere equal to the value of `u`. -/
 theorem value_ae_eq_toCkHolderSpace (u : Wkp (volume : Measure E) ⊤ p m) :
     (value m u : E → ℝ) =ᵐ[volume] toCkHolderSpace hp hp_top m k hα0 hα1 h u := by
-  set v := toBesselPotentialSpace hp hp_top m u
-  set f := BesselPotentialSpace.toCkHolderSpace ℂ k hα0 hα1 h v
-  -- The `Lᵖ` function of `v` and the continuous function `f` have the same tempered distribution.
-  have hf : BesselPotentialSpace.inclusionLp (Nat.cast_nonneg m) v =ᵐ[volume] f := by
-    refine Lp.ae_eq_of_toTemperedDistribution_apply_eq _ f.contDiff.continuous.locallyIntegrable
-      fun φ ↦ ?_
-    rw [BesselPotentialSpace.toTemperedDistribution_inclusionLp,
-      ← BesselPotentialSpace.toLpTop_toCkHolderSpace (hα0 := hα0) (hα1 := hα1) (h := h) v,
-      toTemperedDistribution_toLpTop_apply]
-    simp [f]
-  filter_upwards [hf, coeFn_inclusionLp_toBesselPotentialSpace hp hp_top m u] with x hx hu
+  filter_upwards [BesselPotentialSpace.coeFn_inclusionLp_ae_eq_toCkHolderSpace (hα0 := hα0)
+      (hα1 := hα1) (h := h) (Nat.cast_nonneg m) (toBesselPotentialSpace hp hp_top m u),
+    coeFn_inclusionLp_toBesselPotentialSpace hp hp_top m u] with x hx hu
   rw [toCkHolderSpace, ContinuousLinearMap.comp_apply, CkHolderSpace.compLeftL_apply,
     ContinuousLinearMap.comp_apply, ← hx, hu, Complex.reCLM_apply, Complex.ofReal_re]
 
