@@ -56,8 +56,9 @@ nilpotence of `ζ - 1` for `p`-th roots of unity, and packages the ring of integ
 * `PadicComplex.norm_p`: `‖p‖ = p⁻¹` in `ℂ_[p]`.
 * `PadicComplex.norm_p_lt_one`, `PadicAlgCl.norm_p_lt_one`: `‖p‖ < 1` in `ℂ_[p]` and in
   `PadicAlgCl p`.
-* `PadicComplex.mem_range_coe_of_isIntegral`: every element of `ℂ_[p]` integral over `ℚ_[p]`
-  lies in the image of `PadicAlgCl p`.
+* `PadicComplex.mem_range_coe_of_isIntegral`, `PadicComplex.mem_range_coe_algHom`: every element
+  of `ℂ_[p]` integral over `ℚ_[p]` (and in particular the image of any element algebraic over
+  `ℚ_[p]` under a `ℚ_[p]`-algebra map into `ℂ_[p]`) lies in the image of `PadicAlgCl p`.
 * `PadicComplex.dense_setOf_isAlgebraic`: the algebraic numbers are dense in `ℂ_[p]`.
 * `PadicComplex.separableSpace`: `ℂ_[p]` is a separable space.
 * `PadicComplex.denselyNormedField`, `PadicAlgCl.denselyNormedField`: `ℂ_[p]` and `PadicAlgCl p`
@@ -184,6 +185,14 @@ theorem mem_range_coe_of_isIntegral {x : ℂ_[p]} (hx : IsIntegral ℚ_[p] x) :
   obtain ⟨y, hy⟩ := hx.mem_range_algebraMap_of_minpoly_splits (K := PadicAlgCl p)
     (IsAlgClosed.splits _)
   exact ⟨y, by rwa [← PadicComplex.coe_eq] at hy⟩
+
+variable {p} in
+/-- The image of an element `r` algebraic over `ℚ_p` under any `ℚ_p`-algebra homomorphism
+`γ : R →ₐ[ℚ_p] ℂ_p` lies in `PadicAlgCl p`. -/
+theorem mem_range_coe_algHom {R : Type*} [Ring R] [Algebra ℚ_[p] R]
+    (γ : R →ₐ[ℚ_[p]] ℂ_[p]) {r : R} (hr : IsAlgebraic ℚ_[p] r) :
+    γ r ∈ Set.range ((↑) : PadicAlgCl p → ℂ_[p]) :=
+  mem_range_coe_of_isIntegral (hr.isIntegral.map γ)
 
 /-- **The algebraic numbers are dense in `ℂ_[p]`.** -/
 theorem dense_setOf_isAlgebraic : Dense {x : ℂ_[p] | IsAlgebraic ℚ x} := by
