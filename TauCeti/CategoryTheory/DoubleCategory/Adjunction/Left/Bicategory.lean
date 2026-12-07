@@ -33,7 +33,7 @@ universe w v u
 
 namespace TauCeti.Bicategory.leftAdjointDoubleCategory
 
-open CategoryTheory StrictDoubleCategory
+open CategoryTheory StrictDoubleCategory Quiver
 open scoped Bicategory
 
 variable (B : Type u) [Bicategory.{w, v} B]
@@ -60,6 +60,44 @@ theorem pathEvaluation_map₂
     {a b : (leftAdjointDoubleCategory B).HorizontalBicategory} {p q : a ⟶ b} (α : p ⟶ q) :
     (pathEvaluation B).map₂ α =
       (horizontalEvaluation B a.obj b.obj).map α := (rfl)
+
+variable {B} in
+/-- Horizontal globular evaluation preserves right whiskering by a path. -/
+theorem horizontalEvaluation_hWhiskerRight {a b c : B}
+    {p q : (leftAdjointDoubleCategory B).HorizontalGlobular a b} (α : p ⟶ q) (r : Path b c) :
+    (horizontalEvaluation B a c).map (((leftAdjointDoubleCategory B).hWhiskerRight r).map α) =
+      Path.whiskerRightEval ((horizontalEvaluation B a b).map α) r := by
+  let hr : ((⟨b⟩ : (leftAdjointDoubleCategory B).HorizontalBicategory) ⟶ ⟨c⟩) := ⟨r⟩
+  have hm := (pathEvaluation B).toPseudofunctor.map₂_whisker_right
+    (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (f := p) (g := q) α hr
+  simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at hm
+  erw [Paths.whiskerRight_def, Paths.comp₂_def, Paths.comp₂_def] at hm
+  erw [Paths.eqToHom_def rfl, Paths.eqToHom_def rfl] at hm
+  -- The strict comparison endpoints compute to the same paths; expose their identities
+  -- before simp, which does not unfold the projection's object map at implicit transparency.
+  change _ = 𝟙 _ ≫ Path.whiskerRightEval ((horizontalEvaluation B a b).map α) r ≫ 𝟙 _ at hm
+  simp only [Category.id_comp, Category.comp_id] at hm
+  -- Path evaluation and globular evaluation have the same underlying cell map.
+  exact hm.trans rfl
+
+variable {B} in
+/-- Horizontal globular evaluation preserves left whiskering by a path. -/
+theorem horizontalEvaluation_hWhiskerLeft {a b c : B} (p : Path a b)
+    {q r : (leftAdjointDoubleCategory B).HorizontalGlobular b c} (α : q ⟶ r) :
+    (horizontalEvaluation B a c).map (((leftAdjointDoubleCategory B).hWhiskerLeft p).map α) =
+      Path.whiskerLeftEval p ((horizontalEvaluation B b c).map α) := by
+  let hp : ((⟨a⟩ : (leftAdjointDoubleCategory B).HorizontalBicategory) ⟶ ⟨b⟩) := ⟨p⟩
+  have hm := (pathEvaluation B).toPseudofunctor.map₂_whisker_left
+    (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) hp (g := q) (h := r) α
+  simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at hm
+  erw [Paths.whiskerLeft_def, Paths.comp₂_def, Paths.comp₂_def] at hm
+  erw [Paths.eqToHom_def rfl, Paths.eqToHom_def rfl] at hm
+  -- The strict comparison endpoints compute to the same paths; expose their identities
+  -- before simp, which does not unfold the projection's object map at implicit transparency.
+  change _ = 𝟙 _ ≫ Path.whiskerLeftEval p ((horizontalEvaluation B b c).map α) ≫ 𝟙 _ at hm
+  simp only [Category.id_comp, Category.comp_id] at hm
+  -- Path evaluation and globular evaluation have the same underlying cell map.
+  exact hm.trans rfl
 
 private abbrev generatorEvaluationAux :
     (horizontalRepresentation B).GeneratorBicategory ⥤ᵖ B :=
@@ -231,6 +269,17 @@ private theorem preimage_associator {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h
     Category.id_comp, Category.id_comp, Category.comp_id, Category.comp_id] at hp
   exact hp
 
+/-- Horizontal singleton evaluation sends the generator associator to the ambient associator. -/
+theorem horizontalEvaluation_map_associator_hom {a b c d : B}
+    (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    (horizontalEvaluation B a d).map
+        (@CategoryTheory.Bicategory.associator (horizontalRepresentation B).GeneratorBicategory
+          _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom.hom = (α_ f g h).hom := by
+  have ha := (fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨d⟩).map_preimage
+    (X := (f ≫ g) ≫ h) (Y := f ≫ g ≫ h) (α_ f g h).hom
+  rw [preimage_associator] at ha
+  exact ha
+
 variable (B)
 
 /-- Insert each original arrow and 2-cell as a singleton horizontal globular square.
@@ -304,5 +353,71 @@ theorem generatorEvaluation_comp_generatorInclusion :
   · intro a b f; rfl
   · intro a b f g α
     exact heq_of_eq ((fullyFaithfulGeneratorEvaluation B a b).preimage_map α)
+
+/-- Evaluating right whiskering of a horizontal globular cell between nonempty paths by a
+singleton path simply whiskers the evaluated 2-cell on the right by that arrow. -/
+@[simp]
+theorem horizontalEvaluation_hWhiskerRight_toPath {B : Type u} [Bicategory.{w, v} B]
+    {a b c b' d : B} {p : Quiver.Path a b} {g : b ⟶ c}
+    {q : Quiver.Path a b'} {h : b' ⟶ c}
+    (α : (⟨p.cons g⟩ : (leftAdjointDoubleCategory B).HorizontalGlobular a c) ⟶ ⟨q.cons h⟩)
+    (f : c ⟶ d) :
+    (horizontalEvaluation B a d).map
+        (((leftAdjointDoubleCategory B).hWhiskerRight f.toPath).map α) =
+      (horizontalEvaluation B a c).map α ▷ f := by
+  -- `hWhiskerRight` is bicategorical right whiskering in the horizontal globular bicategory.
+  change (pathEvaluation B).map₂
+    (@CategoryTheory.Bicategory.whiskerRight (leftAdjointDoubleCategory B).HorizontalBicategory
+      _ ⟨a⟩ ⟨c⟩ ⟨d⟩ _ _ α ⟨f.toPath⟩) = _
+  rw [(pathEvaluation B).map₂_whisker_right, StrictPseudofunctor.mapComp_eq_eqToIso,
+    StrictPseudofunctor.mapComp_eq_eqToIso]
+  simp only [pathEvaluation_map₂, eqToIso.hom, eqToIso.inv, Paths.eqToHom_def]
+  -- Unfold the evaluated globular endpoints to apply the path-whiskering formula.
+  erw [Paths.whiskerRight_toPath]
+  -- The strict path projection preserves concatenation definitionally, so its constraints
+  -- are reflexive; normalize only these outer comparison transports.
+  change 𝟙 _ ≫ (horizontalEvaluation B a c).map α ▷ f ≫ 𝟙 _ = _
+  simp
+
+/-- Evaluating the recursive horizontal representation isomorphism gives the equality
+isomorphism identifying the evaluated path with its representative. -/
+@[simp]
+theorem horizontalRepresentation_repIso_hom {B : Type u} [Bicategory.{w, v} B]
+    {a b : B} (p : Quiver.Path a b) :
+    (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).hom =
+      eqToHom (horizontalRepresentation_rep p).symm := by
+  induction p with
+  | nil =>
+    -- `HorizontalGlobular` endpoints compute `edgeId` to `Path.nil`.
+    erw [HorizontalRepresentation.repIso_nil, horizontalRepresentation_unitIso_hom]
+    rfl
+  | cons p f ih =>
+    cases p with
+    | nil =>
+      -- Singleton endpoints compute `Quiver.Hom.toPath` to `nil.cons f`.
+      erw [HorizontalRepresentation.repIso_cons_nil, Iso.refl_hom,
+        (horizontalEvaluation B a _).map_id]
+      rfl
+    | cons p g =>
+      -- erw identifies the globular endpoints with the evaluated path endpoints.
+      erw [HorizontalRepresentation.repIso_cons_cons, Iso.trans_hom, Functor.map_comp,
+        horizontalRepresentation_mulIso_hom, Category.comp_id]
+      exact (horizontalEvaluation_hWhiskerRight_toPath (q := .nil)
+        ((horizontalRepresentation B).repIso (p.cons g)).hom f).trans
+        (by
+          -- The evaluation functor object unfolds to the corresponding path composite.
+          erw [ih, CategoryTheory.Bicategory.eqToHom_whiskerRight]
+          rfl)
+
+/-- Evaluating the inverse recursive horizontal comparison gives the opposite equality map. -/
+@[simp]
+theorem horizontalRepresentation_repIso_inv {B : Type u} [Bicategory.{w, v} B]
+    {a b : B} (p : Quiver.Path a b) :
+    (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).inv =
+      eqToHom (horizontalRepresentation_rep p) := by
+  have h : (horizontalEvaluation B a b).mapIso ((horizontalRepresentation B).repIso p) =
+      eqToIso (horizontalRepresentation_rep p).symm :=
+    Iso.ext (horizontalRepresentation_repIso_hom p)
+  exact congrArg Iso.inv h
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory

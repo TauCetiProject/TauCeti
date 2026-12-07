@@ -43,10 +43,12 @@ interval, the derivative of a `C¹` function tends from inside to the within-int
 (`ContDiffOn.tendsto_deriv_nhdsGT`, `ContDiffOn.tendsto_deriv_nhdsLT`). Where that derivative is
 non-zero, the unit tangent `‖f'‖⁻¹ • f'` tends from inside to the normalized within-interval
 derivative (`ContDiffOn.tendsto_unitTangent_nhdsGT`, `ContDiffOn.tendsto_unitTangent_nhdsLT`).
-Where the derivative vanishes nowhere inside, the unit tangent extended by one-sided limits at the
-ends (`TauCeti.extendIoo`) is continuous on the closed interval
-(`ContDiffOn.continuousOn_extendIoo_unitTangent`) and has norm one
-(`TauCeti.norm_extendIoo_unitTangent`).
+A derivative that vanishes nowhere inside need not make the unit tangent converge at the ends, so
+the extension assumes both one-sided limits: if the derivative vanishes nowhere inside and the unit
+tangent tends to `v` at `a` from the right and to `w` at `b` from the left, then the unit tangent
+extended by `v` and `w` (`TauCeti.extendIoo`) is continuous on the closed interval
+(`ContDiffOn.continuousOn_extendIoo_unitTangent`), and on a nondegenerate interval `a < b` it has
+norm one (`TauCeti.norm_extendIoo_unitTangent`).
 
 ## `C²` extension from a closed interval
 
