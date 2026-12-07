@@ -80,6 +80,7 @@ theorem iteratedDeriv_const_div (k : ℕ) (c x : 𝕜) :
 
 /-- The `k`-th derivative of `x ↦ c / (x - a)` is `(-1)^k k! c / (x - a)^(k+1)`. At `x = a` both
 sides vanish, with the conventions `0⁻¹ = 0` and `c / 0 = 0`. -/
+@[simp]
 theorem iteratedDeriv_const_div_sub (k : ℕ) (c a x : 𝕜) :
     iteratedDeriv k (fun y ↦ c / (y - a)) x = (-1) ^ k * k ! * c / (x - a) ^ (k + 1) := by
   rw [congrFun (iteratedDeriv_comp_sub_const (n := k) (f := fun y ↦ c / y) (s := a)) x,

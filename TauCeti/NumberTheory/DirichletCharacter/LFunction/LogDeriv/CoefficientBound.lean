@@ -63,10 +63,12 @@ theorem negLogDerivTaylorCoeff_eq_pole_sub_iteratedDeriv_logDeriv_entireLFunctio
   rw [iteratedDeriv_sub hp.contDiffAt hlog.contDiffAt] at h
   simp only [negLogDerivTaylorCoeff_def, h, mul_sub, sub_div]
   congr 1
+  -- The two signs `(-1)^k` and the factorials `k!` cancel.
+  have hcancel : (-1 : ℂ) ^ k * (-1) ^ k * (k.factorial / k.factorial) = 1 := by
+    rw [← mul_pow, div_self (Nat.cast_ne_zero.mpr k.factorial_ne_zero)]
+    norm_num
   rw [TauCeti.iteratedDeriv_const_div_sub]
-  field_simp
-  rw [← pow_mul, mul_comm k, pow_mul, neg_one_sq, one_pow, one_mul,
-    mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr k.factorial_ne_zero)]
+  linear_combination (δ / (z - 1) ^ (k + 1)) * hcancel
 
 open Classical in
 /-- The Taylor expansion at any centre on a fixed line `Re z = σ > 1`, with a
