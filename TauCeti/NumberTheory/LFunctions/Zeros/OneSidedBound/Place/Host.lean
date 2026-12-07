@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.HostField
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.Basic
+public import TauCeti.NumberTheory.NumberField.CMType.Basic
 
 import TauCeti.Data.ZMod.Pow
 
@@ -208,5 +209,50 @@ theorem apply_hostRoot_eq_pow (σ : P.hostField s →+* ℂ) :
     simpa [Units.val_neg, Units.val_one, u] using
       (TauCeti.pow_val_neg (P.isPrimitiveRoot_coe_hostRoot s).pow_eq_one
         (u : ZMod (P.q₁ s))).symm
+
+/-! ### The CM type of the host -/
+
+/-- The CM type of the host: the complex embeddings of CM sign `1`, that is, the embeddings that
+agree with the fixed inclusion on `P.baseRoot`. -/
+def hostCMType : CMType (P.hostField s) where
+  carrier := {σ | P.hostEmbeddingSign s σ = 1}
+  star_mem_iff' σ := by
+    rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← ComplexEmbedding.conjugate,
+      hostEmbeddingSign_conjugate]
+    rcases Int.units_eq_one_or (P.hostEmbeddingSign s σ) with h | h <;> simp [h]
+
+/-- An embedding lies in the host CM type iff its CM sign is `1`. -/
+@[simp] theorem mem_hostCMType {σ : P.hostField s →+* ℂ} :
+    σ ∈ P.hostCMType s ↔ P.hostEmbeddingSign s σ = 1 :=
+  Iff.rfl
+
+/-- An embedding lies in the host CM type iff it extends the fixed inclusion of the base. -/
+theorem mem_hostCMType_iff_comp_algebraMap {σ : P.hostField s →+* ℂ} :
+    σ ∈ P.hostCMType s ↔
+      σ.comp (algebraMap P.baseField (P.hostField s)) = algebraMap P.baseField ℂ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (P.hostEmbeddingSign_eq_one_iff s σ).mpr
+    ((RingHom.congr_fun h P.baseRoot).trans (((P.hostEmbedding s 1).commutes P.baseRoot).symm.trans
+      ((P.hostEmbeddingSign_eq_one_iff s _).mp (P.hostEmbeddingSign_hostEmbedding s 1))))⟩
+  rw [P.eq_hostEmbedding_of_hostEmbeddingSign_eq_one s σ h]
+  exact RingHom.ext (P.hostEmbedding s _).commutes
+
+/-- Above each infinite place, the host CM type chooses the embedding of its label. -/
+@[simp] theorem embedding_hostCMType (w : InfinitePlace (P.hostField s)) :
+    (P.hostCMType s).embedding w = P.hostEmbedding s (P.hostPlaceEquiv s w) :=
+  (P.hostCMType s).embedding_eq_iff.mpr ⟨by simp, by simp⟩
+
+/-- The members of the host CM type, indexed by the labels of the places they induce. -/
+def hostCMTypeEquiv : P.hostCMType s ≃ (ZMod (P.q₁ s))ˣ :=
+  (P.hostCMType s).equivInfinitePlace.trans (P.hostPlaceEquiv s)
+
+/-- The label of a member of the host CM type is the label of its place. -/
+@[simp] theorem hostCMTypeEquiv_apply (σ : P.hostCMType s) :
+    P.hostCMTypeEquiv s σ = P.hostPlaceEquiv s (InfinitePlace.mk σ.val) := by
+  simp [hostCMTypeEquiv]
+
+/-- The member of the host CM type with a given label is the embedding of that label. -/
+@[simp] theorem coe_hostCMTypeEquiv_symm (u : (ZMod (P.q₁ s))ˣ) :
+    ((P.hostCMTypeEquiv s).symm u).val = P.hostEmbedding s u := by
+  simp [hostCMTypeEquiv]
 
 end TauCeti.OneSidedBound.Parameters
