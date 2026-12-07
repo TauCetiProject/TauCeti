@@ -82,30 +82,6 @@ theorem diagonalizableMap_inj [Nonempty S] {φ ψ : N →+ M} :
     diagonalizableMap S φ = diagonalizableMap S ψ ↔ φ = ψ :=
   (diagonalizableMap_injective S).eq_iff
 
-/-- Morphisms of commutative Hopf algebras over `R` that agree after multiplication by `r` induce
-morphisms of their spectra that agree after base change to `Spec R[1/r]`. -/
-private theorem mapGrp_map_hopfSpec_eq_of_smul_eq {R : Type u} [CommRing R]
-    {A B : CommHopfAlgCat.{u} R} (r : R) {F F' : A ⟶ B} (h : ∀ a, r • F.hom a = r • F'.hom a) :
-    (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r))))).mapGrp.map
-        ((hopfSpec (CommRingCat.of R)).map F.op) =
-      (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r))))).mapGrp.map
-        ((hopfSpec (CommRingCat.of R)).map F'.op) := by
-  rw [← cancel_mono (AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso _).hom,
-    AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso_hom_naturality,
-    AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso_hom_naturality]
-  congr 3
-  apply _root_.CommHopfAlgCat.hom_ext
-  rw [CommHopfAlgCat.hom_baseChangeMap, CommHopfAlgCat.hom_baseChangeMap]
-  ext z
-  induction z using TensorProduct.inductionOn with
-  | tmul s a =>
-    simp only [Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply]
-    -- `r` is a unit in `R[1/r]`, and `r • (s ⊗ y) = s ⊗ (r • y)`.
-    refine
-      ((IsLocalization.Away.algebraMap_isUnit (S := Localization.Away r) r).smul_left_cancel).mp ?_
-    rw [algebraMap_smul, algebraMap_smul, ← TensorProduct.tmul_smul, ← TensorProduct.tmul_smul, h]
-  | add x y hx hy => simp only [map_add, hx, hy]
-
 /-- Over an affine base `Spec R`, every homomorphism `D(M) ⟶ D(N)` agrees with some `D(φ)` after
 base change to a basic open neighbourhood `Spec R[1/r]` of any given point. -/
 private theorem exists_mapGrp_map_spec_eq (R : Type u) [CommRing R]
@@ -137,7 +113,8 @@ private theorem exists_mapGrp_map_spec_eq (R : Type u) [CommRing R]
       eqToHom_trans, eqToHom_refl, Category.comp_id]
   rw [hf, hD, Functor.map_comp, Functor.map_comp, Functor.map_comp, Functor.map_comp]
   congr 2
-  refine mapGrp_map_hopfSpec_eq_of_smul_eq r fun a ↦ ?_
+  refine AffineGroupSchemeCat.mapGrp_map_hopfSpec_eq_of_smul_eq
+    (IsLocalization.Away.algebraMap_isUnit r) fun a ↦ ?_
   induction a using _root_.MonoidAlgebra.induction_linear with
   | zero => simp
   | add a b ha hb => simp only [map_add, smul_add, ha, hb]
@@ -248,5 +225,11 @@ theorem diagonalizableMap_diagonalizableMapEquiv_symm [ConnectedSpace S]
     (f : diagonalizable S M ⟶ diagonalizable S N) :
     diagonalizableMap S ((diagonalizableMapEquiv S M N).symm f) = f :=
   (diagonalizableMapEquiv S M N).apply_symm_apply f
+
+/-- Over a connected base, `diagonalizableMapEquiv` sends `D(φ)` back to `φ`. -/
+@[simp]
+theorem diagonalizableMapEquiv_symm_diagonalizableMap [ConnectedSpace S] (φ : N →+ M) :
+    (diagonalizableMapEquiv S M N).symm (diagonalizableMap S φ) = φ :=
+  (diagonalizableMapEquiv S M N).symm_apply_apply φ
 
 end TauCeti.GroupScheme
