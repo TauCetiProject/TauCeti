@@ -89,42 +89,6 @@ theorem generatorBicategory_whiskerRight {f f' : a ⟶ b} (η : f ⟶ f') (g : b
   erw [compFunctor_map_hom]
   rfl
 
-/-- For a length-three path, the recursive representation comparison is the right whiskering
-of the first two generators' binary comparison, followed by the outer binary comparison. -/
-theorem repIso_triple {a b c d : O} (f : @Quiver.Hom O H a b)
-    (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
-    R.repIso (((@Quiver.Hom.toPath O H _ _ f).cons g).cons h) =
-      (D.hWhiskerRight (@Quiver.Hom.toPath O H _ _ h)).mapIso (R.mulIso f g) ≪≫
-        R.mulIso (R.mul f g) h := by
-  dsimp only [Quiver.Hom.toPath]
-  rw [repIso_cons_cons, repIso_cons_cons_nil]
-  rfl
-
-/-- Right-associated reduction of a length-three path to its chosen right-associated
-composite generator, using the binary comparison of the last two generators first. -/
-def rightReductionIso {a b c d : O} (f : @Quiver.Hom O H a b)
-    (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
-    D.HorizontalIso (((@Quiver.Hom.toPath O H _ _ f).cons g).cons h)
-      (@Quiver.Hom.toPath O H _ _ (R.mul f (R.mul g h))) :=
-  (D.hWhiskerLeft (@Quiver.Hom.toPath O H _ _ f)).mapIso (R.mulIso g h) ≪≫
-    R.mulIso f (R.mul g h)
-
-@[simp]
-theorem rightReductionIso_hom {a b c d : O} (f : @Quiver.Hom O H a b)
-    (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
-    (R.rightReductionIso f g h).hom =
-      (D.hWhiskerLeft (@Quiver.Hom.toPath O H _ _ f)).map (R.mulIso g h).hom ≫
-        (R.mulIso f (R.mul g h)).hom :=
-  (rfl)
-
-@[simp]
-theorem rightReductionIso_inv {a b c d : O} (f : @Quiver.Hom O H a b)
-    (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
-    (R.rightReductionIso f g h).inv =
-      (R.mulIso f (R.mul g h)).inv ≫
-        (D.hWhiskerLeft (@Quiver.Hom.toPath O H _ _ f)).map (R.mulIso g h).inv :=
-  (rfl)
-
 /-- The singleton image of the induced associator compares the inverse recursive left
 reduction with the right-associated reduction of the three-generator path. -/
 theorem singletonFunctor_mapIso_associator {a b c d : O} (f : @Quiver.Hom O H a b)

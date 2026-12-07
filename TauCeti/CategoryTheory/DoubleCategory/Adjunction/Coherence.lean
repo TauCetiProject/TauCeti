@@ -61,18 +61,18 @@ theorem horizontalEvaluation_repIso_triple {a b c d : B} (f : a ⟶ b) (g : b �
         ((horizontalRepresentation B).repIso ((f.toPath.cons g).cons h)) =
       Iso.refl ((f ≫ g) ≫ h) := by
   apply Iso.ext
-  erw [Functor.mapIso_hom, HorizontalRepresentation.repIso_triple, Iso.trans_hom,
-    Functor.map_comp, Functor.mapIso_hom, horizontalRepresentation_mulIso_hom,
-    Category.comp_id, horizontalEvaluation_hWhiskerRight, horizontalRepresentation_mulIso_hom,
-    Path.whiskerRightEval_def]
   have he : Path.evalComp (f.toPath.cons g) h.toPath = Iso.refl ((f ≫ g) ≫ h) :=
     (Path.evalComp_toPath (f.toPath.cons g) h).trans (Path.evalCons_cons f.toPath g h)
   have he' : Path.evalComp (f ≫ g).toPath h.toPath = Iso.refl ((f ≫ g) ≫ h) :=
     (Path.evalComp_toPath (f ≫ g).toPath h).trans (Path.evalCons_cons Path.nil (f ≫ g) h)
-  erw [he, he', Iso.refl_hom, Iso.refl_inv, id_whiskerRight, Category.id_comp,
-    Category.comp_id]
-  -- Both singleton composite paths evaluate to the same ambient composite.
-  rfl
+  rw [Functor.mapIso_hom, HorizontalRepresentation.repIso_triple]
+  erw [Iso.trans_hom, Functor.map_comp, Functor.mapIso_hom, horizontalEvaluation_hWhiskerRight,
+    horizontalRepresentation_mulIso_hom, horizontalRepresentation_mulIso_hom,
+    Path.whiskerRightEval_def, he, he']
+  simp only [Iso.refl_hom, Iso.refl_inv]
+  change (𝟙 ((f ≫ g) ≫ h) ≫ 𝟙 (f ≫ g) ▷ h ≫ 𝟙 ((f ≫ g) ≫ h)) ≫ 𝟙 ((f ≫ g) ≫ h) =
+    𝟙 ((f ≫ g) ≫ h)
+  simp only [id_whiskerRight, Category.id_comp]
 
 /-- Evaluating the right-associated reduction of a length-three horizontal path gives
 the ambient associator. -/
@@ -83,16 +83,17 @@ theorem horizontalEvaluation_rightReductionIso {a b c d : B}
         ((horizontalRepresentation B).rightReductionIso f g h) =
       α_ f g h := by
   apply Iso.ext
-  rw [Functor.mapIso_hom, HorizontalRepresentation.rightReductionIso_hom]
-  erw [Functor.map_comp, horizontalRepresentation_mulIso_hom, Category.comp_id,
-    horizontalEvaluation_hWhiskerLeft, horizontalRepresentation_mulIso_hom,
-    Path.whiskerLeftEval_def]
   have he : Path.evalComp f.toPath (g.toPath.cons h) = α_ f g h := by
     apply Iso.ext
     simp [Path.evalComp_cons, Path.evalCons_nil, Quiver.Hom.toPath]
   have he' : Path.evalComp f.toPath (g ≫ h).toPath = Iso.refl (f ≫ g ≫ h) :=
     (Path.evalComp_toPath f.toPath (g ≫ h)).trans (Path.evalCons_cons Path.nil f (g ≫ h))
-  erw [he, he', Iso.refl_inv, whiskerLeft_id, Category.comp_id, Category.comp_id]
+  rw [Functor.mapIso_hom, HorizontalRepresentation.rightReductionIso_hom]
+  erw [Functor.map_comp, horizontalEvaluation_hWhiskerLeft, horizontalRepresentation_mulIso_hom,
+    horizontalRepresentation_mulIso_hom, Path.whiskerLeftEval_def, he, he']
+  simp only [Iso.refl_inv]
+  change ((α_ f g h).hom ≫ f ◁ 𝟙 (g ≫ h) ≫ 𝟙 (f ≫ g ≫ h)) ≫ 𝟙 (f ≫ g ≫ h) = (α_ f g h).hom
+  simp only [whiskerLeft_id, Category.comp_id]
 
 /-- The horizontal associator square of `leftAdjointDoubleCategory B` evaluates to the
 ambient associator flanked by the horizontal globular unitors. -/
@@ -104,21 +105,21 @@ theorem cellEquiv_horizontalAssociator_hom {a b c d : B}
           (@CategoryTheory.Bicategory.associator
             (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom).cell =
       (ρ_ ((f ≫ g) ≫ h)).hom ≫ (α_ f g h).hom ≫ (λ_ (f ≫ g ≫ h)).inv := by
-  have hs := congrArg (fun e ↦ e.hom)
-    ((horizontalRepresentation B).singletonFunctor_mapIso_associator f g h)
-  have hev := congrArg (fun α ↦ (horizontalEvaluation B a d).map α) hs
-  conv at hev =>
-    rhs
-    rw [Iso.trans_hom, Iso.symm_hom]
-    erw [Functor.map_comp, ← Functor.mapIso_inv, ← Functor.mapIso_hom,
-      horizontalEvaluation_repIso_triple, horizontalEvaluation_rightReductionIso]
-  erw [Functor.mapIso_hom] at hev
-  erw [Iso.refl_inv, Category.id_comp] at hev
+  have ha := (generatorEvaluation B).toPseudofunctor.map₂_associator
+    (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) f g h
+  simp only [generatorEvaluation_map₂, generatorEvaluation_mapComp,
+    Iso.refl_hom, Iso.refl_inv] at ha
+  change (horizontalEvaluation B a d).map
+      (((leftAdjointDoubleCategory B).singletonFunctor a d).map
+        (@CategoryTheory.Bicategory.associator
+          (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom) =
+    𝟙 ((f ≫ g) ≫ h) ≫ 𝟙 (f ≫ g) ▷ h ≫ (α_ f g h).hom ≫ f ◁ 𝟙 (g ≫ h) ≫ 𝟙 (f ≫ g ≫ h) at ha
+  simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.comp_id] at ha
   have hc := cellEquiv_horizontalIso_hom
     (((leftAdjointDoubleCategory B).singletonFunctor a d).mapIso
       (@CategoryTheory.Bicategory.associator
         (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h))
-  erw [Functor.mapIso_hom, hev] at hc
+  erw [Functor.mapIso_hom, ha] at hc
   exact hc
 
 /-- Changing the top length-three path along `rightReductionIso` acts by the inverse
@@ -188,13 +189,19 @@ theorem rebracketHorizontalIso_assoc {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (
           (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h) := by
   apply Iso.ext
   apply (fullyFaithfulHorizontalEvaluation B a d).map_injective
-  erw [← Functor.mapIso_hom, ← Functor.mapIso_hom,
-    horizontalEvaluation_rebracketHorizontalIso, Prefunctor.rebracketIso_assoc]
-  erw [HorizontalRepresentation.singletonFunctor_mapIso_associator, Functor.mapIso_trans,
-    Functor.mapIso_symm, horizontalEvaluation_repIso_triple,
-    horizontalEvaluation_rightReductionIso, Iso.refl_symm, Iso.refl_trans]
-  -- The identity prefunctor lifts each formal composite to the displayed ambient bracketing.
-  rfl
+  have ha := (generatorEvaluation B).toPseudofunctor.map₂_associator
+    (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) f g h
+  simp only [generatorEvaluation_map₂, generatorEvaluation_mapComp,
+    Iso.refl_hom, Iso.refl_inv] at ha
+  change (horizontalEvaluation B a d).map
+      (((leftAdjointDoubleCategory B).singletonFunctor a d).map
+        (@CategoryTheory.Bicategory.associator
+          (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom) =
+    𝟙 ((f ≫ g) ≫ h) ≫ 𝟙 (f ≫ g) ▷ h ≫ (α_ f g h).hom ≫ f ◁ 𝟙 (g ≫ h) ≫ 𝟙 (f ≫ g ≫ h) at ha
+  simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.comp_id] at ha
+  erw [← Functor.mapIso_hom, horizontalEvaluation_rebracketHorizontalIso,
+    Prefunctor.rebracketIso_assoc]
+  exact ha.symm
 
 end leftAdjointDoubleCategory
 
@@ -369,13 +376,17 @@ theorem verticalEvaluation_repIso_triple {a b c d : B}
       Iso.refl ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) :=
     (Path.evalAdjunctionComp_cons_toPath (@Path.nil B (adjunctionQuiver B) a)
       ((F₁ ≫ F₂ : (⟨a⟩ : Adj B) ⟶ ⟨c⟩) : Adj.Hom a c) F₃).trans rfl
-  erw [Functor.mapIso_hom, HorizontalRepresentation.repIso_triple, Iso.trans_hom,
-    Functor.map_comp, unop_comp, Functor.mapIso_hom, verticalRepresentation_mulIso_hom,
-    unop_id, Category.id_comp, verticalEvaluation_hWhiskerRight,
-    verticalRepresentation_mulIso_hom, unop_id, id_whiskerRight, he, he',
-    Iso.refl_hom, Iso.refl_inv, Category.id_comp, Category.comp_id]
-  -- Evaluation of the opposite identity is the identity conjugate pair.
-  rfl
+  rw [Functor.mapIso_hom, HorizontalRepresentation.repIso_triple]
+  erw [Iso.trans_hom, Functor.map_comp, unop_comp, Functor.mapIso_hom,
+    verticalEvaluation_hWhiskerRight, verticalRepresentation_mulIso_hom,
+    verticalRepresentation_mulIso_hom, he, he']
+  simp only [Iso.refl_hom, Iso.refl_inv]
+  change (𝟙 (Opposite.op ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩))).unop ≫
+      𝟙 ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) ≫
+        (𝟙 (Opposite.op (F₁ ≫ F₂ : (⟨a⟩ : Adj B) ⟶ ⟨c⟩))).unop ▷ F₃ ≫
+          𝟙 ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) =
+    (𝟙 (Opposite.op ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩))).unop
+  simp only [unop_id, id_whiskerRight, Category.id_comp]
 
 private theorem evalAdjunctionComp_singleton_pair {a b c d : B}
     (F₁ : Adj.Hom a b) (F₂ : Adj.Hom b c) (F₃ : Adj.Hom c d) :
@@ -390,10 +401,18 @@ private theorem evalAdjunctionComp_singleton_pair {a b c d : B}
     (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₂)
     (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₃)
   erw [Path.evalAdjunctionComp_cons_toPath, Path.evalAdjunctionComp_cons_toPath,
-    Path.evalAdjunctionComp_cons_toPath, Iso.refl_hom, eqToHom_refl, id_whiskerRight,
-    whiskerLeft_id, Category.id_comp, Category.id_comp, Category.id_comp, Category.comp_id] at ha
-  -- Singleton adjunction evaluation retains the original full adjunction.
-  exact ha.trans rfl
+    Path.evalAdjunctionComp_cons_toPath, Iso.refl_hom, eqToHom_refl] at ha
+  change 𝟙 ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) ≫
+      (Path.evalAdjunctionComp (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₁)
+        (@Path.cons B (adjunctionQuiver B) _ _ _
+          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₂) F₃)).hom ≫
+        F₁ ◁ 𝟙 (F₂ ≫ F₃ : (⟨b⟩ : Adj B) ⟶ ⟨d⟩) =
+    𝟙 ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) ≫
+      𝟙 (F₁ ≫ F₂ : (⟨a⟩ : Adj B) ⟶ ⟨c⟩) ▷ F₃ ≫
+        (@CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom at ha
+  simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp] at ha
+  erw [Category.comp_id] at ha
+  exact ha
 
 /-- Evaluating the right-associated reduction of a length-three vertical path of specified
 adjunctions gives the reversed adjunction associator in the 2-cell dual. -/
@@ -411,11 +430,17 @@ theorem verticalEvaluation_rightReductionIso {a b c d : B}
       Iso.refl (F₁ ≫ (F₂ ≫ F₃) : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) :=
     (Path.evalAdjunctionComp_cons_toPath (@Path.nil B (adjunctionQuiver B) a) F₁
       ((F₂ ≫ F₃ : (⟨b⟩ : Adj B) ⟶ ⟨d⟩) : Adj.Hom b d)).trans rfl
-  erw [Functor.mapIso_hom, HorizontalRepresentation.rightReductionIso_hom,
-    Functor.map_comp, unop_comp, verticalRepresentation_mulIso_hom, unop_id, Category.id_comp,
-    verticalEvaluation_hWhiskerLeft, verticalRepresentation_mulIso_hom, unop_id, whiskerLeft_id,
-    he, evalAdjunctionComp_singleton_pair, Iso.refl_hom, Category.id_comp, Category.id_comp]
-  -- Opposite reverses the associator, as in the stated symm.op.
+  rw [Functor.mapIso_hom, HorizontalRepresentation.rightReductionIso_hom]
+  erw [Functor.map_comp, unop_comp, verticalEvaluation_hWhiskerLeft,
+    verticalRepresentation_mulIso_hom, verticalRepresentation_mulIso_hom,
+    he, evalAdjunctionComp_singleton_pair]
+  simp only [Iso.refl_hom]
+  change (𝟙 (Opposite.op (F₁ ≫ (F₂ ≫ F₃) : (⟨a⟩ : Adj B) ⟶ ⟨d⟩))).unop ≫
+      𝟙 (F₁ ≫ (F₂ ≫ F₃) : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) ≫
+        F₁ ◁ (𝟙 (Opposite.op (F₂ ≫ F₃ : (⟨b⟩ : Adj B) ⟶ ⟨d⟩))).unop ≫
+          (@CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).inv =
+    (@CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).symm.op.hom.unop
+  simp only [unop_id, whiskerLeft_id, Category.id_comp]
   rfl
 
 /-- The reversed left component of the vertical associator cell of `L(B)` on three
@@ -429,21 +454,15 @@ theorem verticalCellEquiv_verticalAssociator_hom {a b c d : B}
           (@CategoryTheory.Bicategory.associator
             (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom).cell =
       (α_ F₁.l F₂.l F₃.l).inv := by
-  have hs := congrArg (fun e ↦ e.hom)
-    ((verticalRepresentation B).singletonFunctor_mapIso_associator F₁ F₂ F₃)
-  have hev := congrArg (fun α ↦ ((verticalEvaluation B a d).map α).unop.τl) hs
-  conv at hev =>
-    rhs
-    rw [Iso.trans_hom, Iso.symm_hom]
-    erw [Functor.map_comp, unop_comp, Adj.comp_τl,
-      ← Functor.mapIso_inv, ← Functor.mapIso_hom,
-      verticalEvaluation_repIso_triple, verticalEvaluation_rightReductionIso]
-  erw [Functor.mapIso_hom] at hev
-  erw [Iso.refl_inv, Iso.op_hom, Iso.symm_hom, Quiver.Hom.unop_op,
-    Adj.associator_inv_τl] at hev
-  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply] at hev
-  erw [unop_id, Adj.id_τl, Category.comp_id] at hev
-  exact hev
+  have ha := (verticalGeneratorEvaluation B).toPseudofunctor.map₂_associator
+    (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) F₁ F₂ F₃
+  simp only [verticalGeneratorEvaluation_mapComp, Iso.refl_hom, Iso.refl_inv] at ha
+  erw [id_whiskerRight, whiskerLeft_id,
+    Category.id_comp, Category.id_comp, Category.comp_id, Category.comp_id] at ha
+  have hτ := congrArg (fun σ ↦ σ.unop.τl) ha
+  erw [verticalGeneratorEvaluation_map₂, verticalEvaluation_map_τl,
+    VerticalGlobular.homEquiv_apply, Co.unop_associator_hom, Adj.associator_inv_τl] at hτ
+  exact hτ
 
 end leftAdjointDoubleCategory
 
