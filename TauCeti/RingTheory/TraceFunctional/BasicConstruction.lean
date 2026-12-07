@@ -154,11 +154,7 @@ theorem basicConstruction_induction
 theorem traceExpectation_mul_lmul_mul_traceExpectation (x : B) :
     A.traceExpectation τ * Algebra.lmul K B x * A.traceExpectation τ =
       Algebra.lmul K B (A.traceExpectation τ x) * A.traceExpectation τ :=
-  LinearMap.ext fun z ↦ by
-    by_cases h : FiniteDimensional K A ∧ ∀ x ∈ A, (∀ y ∈ A, τ (x * y) = 0) → x = 0
-    · have := h.1
-      simp [traceExpectation_mul_of_mem_right h.2 x (traceExpectation_mem z)]
-    · simp [traceExpectation_of_not h]
+  LinearMap.ext fun z ↦ by simp [traceExpectation_mul_of_mem_right x (traceExpectation_mem z)]
 
 /-- Every element `z` of the basic construction satisfies `z (L b) e_A = L (z b) e_A`. -/
 theorem mul_lmul_mul_traceExpectation_of_mem_basicConstruction {z : Module.End K B}
@@ -239,11 +235,7 @@ multiplication by elements of `A`. -/
 theorem apply_mul_of_mem_basicConstruction {z : Module.End K B}
     (hz : z ∈ A.basicConstruction τ) (w : B) {a : B} (ha : a ∈ A) : z (w * a) = z w * a := by
   induction hz using basicConstruction_induction generalizing w with
-  | traceExpectation =>
-    by_cases h : FiniteDimensional K A ∧ ∀ x ∈ A, (∀ y ∈ A, τ (x * y) = 0) → x = 0
-    · have := h.1
-      exact traceExpectation_mul_of_mem_right h.2 w ha
-    · simp [traceExpectation_of_not h]
+  | traceExpectation => exact traceExpectation_mul_of_mem_right w ha
   | lmul x => simp [mul_assoc]
   | add z w' _ _ hz hw => rw [LinearMap.add_apply, LinearMap.add_apply, hz, hw, add_mul]
   | mul z w' _ _ hz hw => rw [mul_apply_eq_comp, mul_apply_eq_comp, hw, hz]
@@ -300,8 +292,8 @@ theorem exists_sum_mul_traceExpectation_mul_eq :
     have := LinearMap.BilinForm.apply_toDual_symm_apply (hB := hnd)
       (τ ∘ₗ A.val.toLinearMap ∘ₗ φ i) (z * y)
     simp only [LinearMap.compr₂_apply, LinearMap.mul_apply', LinearMap.comp_apply] at this
-    rw [mul_assoc, this, hφ i z ⟨y, hy⟩]
-    rfl
+    rw [mul_assoc, this, hφ i z ⟨y, hy⟩, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
+      MulMemClass.coe_mul]
   exact ⟨n, b, v, fun z ↦ by simp only [hv, hbφ]⟩
 
 /-- For a semisimple subalgebra `A` of a finite-dimensional algebra `B`, with the trace pairing of
