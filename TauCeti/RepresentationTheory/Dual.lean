@@ -215,7 +215,7 @@ variable {A G V W : Type*} [CommRing A] [Group G] [AddCommGroup V] [Module A V]
 /-- Restricting a pulled-back functional to fixed vectors is precomposition by the induced
 map on fixed vectors. No topology, smoothness or averaging is required. -/
 theorem _root_.Representation.IntertwiningMap.dualRestrict_dualMap_invariants
-    (f : IntertwiningMap ρ σ) (l : Module.Dual A W) :
+    (f : ρ.IntertwiningMap σ) (l : Module.Dual A W) :
     ρ.invariants.dualRestrict (f.toLinearMap.dualMap l) =
       f.invariantsMap.dualMap (σ.invariants.dualRestrict l) := by
   ext v
