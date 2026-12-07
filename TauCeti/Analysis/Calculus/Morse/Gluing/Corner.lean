@@ -205,19 +205,12 @@ private theorem isInvertible_fst_prod_gluedExitDeriv (g₀ : Eₛ)
         ContinuousLinearMap.inr ℝ Eₛ Eᵤ ∘L σ').IsInvertible) :
     ((ContinuousLinearMap.fst ℝ ℝ W).prod
       (WithLp.sndL 2 ℝ Fₛ Fᵤ ∘L gluedExitDeriv g₀ σ' Ψ')).IsInvertible := by
-  obtain ⟨L, hL⟩ := hΨ'
-  -- In the coordinates `(r, h)` the derivative is `(r, h) ↦ (r, L h + r • a)`, a shear of `L`.
-  refine ⟨(ContinuousLinearEquiv.refl ℝ ℝ).skewProd L
-    ((ContinuousLinearMap.id ℝ ℝ).smulRight
-      ((Ψ' (WithLp.toLp 2 (g₀, 0))).snd)), ContinuousLinearMap.ext fun z ↦ Prod.ext ?_ ?_⟩
-  · simp
-  · have hz : WithLp.toLp 2 (z.1 • g₀, σ' z.2) =
-        z.1 • WithLp.toLp 2 (g₀, (0 : Eᵤ)) + WithLp.toLp 2 ((0 : Eₛ), σ' z.2) := by
-      apply WithLp.ofLp_injective 2
-      ext <;> simp
-    have hLz := congrArg (fun f : W →L[ℝ] Fᵤ ↦ f z.2) hL
-    simp only [ContinuousLinearEquiv.coe_coe] at hLz
-    simp [gluedExitDeriv, ContinuousLinearEquiv.skewProd_apply, hLz, hz, add_comm]
+  -- The derivative preserves the gluing parameter, and its block on `h` is that of `hΨ'`.
+  refine (ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq
+    (ContinuousLinearMap.fst_comp_prod _ _)).2 ?_
+  convert hΨ' using 1
+  ext h
+  simp [gluedExitDeriv]
 
 omit [NormedSpace ℝ W] in
 /-- Near `0`, the entry point in the second box of the orbit through a glued exit carried by `Ψ`
