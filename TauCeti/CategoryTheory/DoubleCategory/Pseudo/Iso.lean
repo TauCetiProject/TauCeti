@@ -28,7 +28,8 @@ coherence cells, and coherence properties derived from invertibility:
 
 The globular algebra follows the names and conventions of `CategoryTheory.Bicategory` in
 `Mathlib.CategoryTheory.Bicategory.Basic`. Unit coherence uses its `unitors_equal` and
-`unitors_inv_equal` directly; its `pentagon_inv`, `whiskerLeft_rightUnitor` and
+`unitors_inv_equal` directly. The inverse pentagon and triangle identities are also supplied
+as cell-level lemmas; further identities such as `whiskerLeft_rightUnitor` and
 `leftUnitor_whiskerRight` are available through `LooseBicat D`.
 
 ## References
@@ -820,6 +821,52 @@ theorem leftUnitorInv_looseId_eq_rightUnitorInv_looseId (a : D) :
     leftUnitorInv (looseId a) = rightUnitorInv (looseId a) := by
   simpa only [LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_inv, CategoryStruct.id] using
     Bicategory.unitors_inv_equal (a := (⟨a⟩ : LooseBicat D))
+
+/-- The pentagon identity for inverse associator cells. -/
+theorem pentagon_inv {a b c d e : D}
+    (m : Loose a b) (n : Loose b c) (p : Loose c d) (q : Loose d e) :
+    vcomp (hcomp (cellId m) (associatorInv n p q))
+        (vcomp (associatorInv m (n ⊙ p) q) (hcomp (associatorInv m n p) (cellId q))
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _) =
+      vcomp (associatorInv m n (p ⊙ q)) (associatorInv (m ⊙ n) p q)
+        (Category.id_comp _) (Category.id_comp _) := by
+  have h := @Bicategory.pentagon_inv (LooseBicat D) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ ⟨e⟩ m n p q
+  -- Normalize the bicategory's induced hom-category before applying its public cell lemmas.
+  -- Its category projections do not match LooseHom.comp_def under simp's transparency.
+  dsimp only [Quiver.Hom, CategoryStruct.comp, Bicategory.homCategory, LooseHom.category,
+    Bicategory.toCategoryStruct, LooseBicat.categoryStruct] at h
+  simpa only [LooseBicat.associator_inv, LooseBicat.whiskerLeft_def,
+    LooseBicat.whiskerRight_def, Globular.comp_def,
+    Globular.whiskerLeft_def, Globular.whiskerRight_def] using h
+
+/-- The triangle identity with inverse associator and inverse unitors. -/
+theorem triangle_assoc_comp_left_inv {a b c : D} (m : Loose a b) (n : Loose b c) :
+    vcomp (hcomp (cellId m) (leftUnitorInv n)) (associatorInv m (looseId b) n)
+        (Category.id_comp _) (Category.id_comp _) =
+      hcomp (rightUnitorInv m) (cellId n) := by
+  have h := @Bicategory.triangle_assoc_comp_left_inv (LooseBicat D) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ m n
+  -- Normalize the induced hom-category and 1-cell identity to their loose-cell operations.
+  dsimp only [Quiver.Hom, CategoryStruct.comp, CategoryStruct.id, Bicategory.homCategory,
+    LooseHom.category, Bicategory.toCategoryStruct, LooseBicat.categoryStruct] at h
+  simpa only [LooseBicat.associator_inv, LooseBicat.leftUnitor_inv,
+    LooseBicat.rightUnitor_inv, LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
+    Globular.comp_def, Globular.whiskerLeft_def,
+    Globular.whiskerRight_def] using h
+
+/-- The triangle identity with the inverse associator composed with the right unitor. -/
+theorem triangle_assoc_comp_right {a b c : D} (m : Loose a b) (n : Loose b c) :
+    vcomp (associatorInv m (looseId b) n) (hcomp (rightUnitor m) (cellId n))
+        (Category.id_comp _) (Category.id_comp _) =
+      hcomp (cellId m) (leftUnitor n) := by
+  have h := @Bicategory.triangle_assoc_comp_right (LooseBicat D) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ m n
+  -- Normalize the induced hom-category and 1-cell identity to their loose-cell operations.
+  dsimp only [Quiver.Hom, CategoryStruct.comp, CategoryStruct.id, Bicategory.homCategory,
+    LooseHom.category, Bicategory.toCategoryStruct, LooseBicat.categoryStruct] at h
+  simpa only [LooseBicat.associator_inv, LooseBicat.leftUnitor_hom,
+    LooseBicat.rightUnitor_hom, LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
+    Globular.comp_def, Globular.whiskerLeft_def,
+    Globular.whiskerRight_def] using h
 
 end PseudoDoubleCategory
 

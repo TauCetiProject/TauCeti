@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.RegularValue.NormSq
-public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.ConcaveLevelSet
+public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.ConcaveLevelSet.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 import TauCeti.Geometry.Manifold.Boundary.DefiningFunction.Sublevel
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction

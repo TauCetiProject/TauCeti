@@ -308,6 +308,14 @@ theorem of_stableSymmetricOne :
     DirectSum.of _ 0 (stableSymmetricOne R) = (1 : SymmetricFunction R) :=
   ext_specialization fun d => by simp
 
+/-- The Schur function of a diagram, built from the diagram's partition along any equality of
+sizes, is the Schur function of its shape partition in degree `|μ|`. -/
+theorem of_stableSchur_toPartition (μ : YoungDiagram) {n : ℕ} (h : μ.card = n) :
+    (DirectSum.of _ n (stableSchur R (μ.toPartition h)) : SymmetricFunction R) =
+      DirectSum.of _ μ.card (stableSchur R (shapePartition μ)) := by
+  subst h
+  rw [toPartition_eq_shapePartition]
+
 end SymmetricFunction
 
 end CommSemiring
