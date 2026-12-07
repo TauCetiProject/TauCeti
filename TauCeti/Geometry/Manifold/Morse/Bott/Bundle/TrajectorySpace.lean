@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Bundle.Transversality
 public import TauCeti.Geometry.Manifold.Morse.Bott.TrajectorySpace
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Trajectories of a lifted pseudo-gradient are base trajectories times the fibre
@@ -20,7 +21,8 @@ Morse–Bott sense, with `dπ (Y z) = X (π z)`. The trajectories of `Y` lie ove
 (`TauCeti.IsBottAdaptedPseudoGradient.apply_flow`), and the trajectories of `Y` from the fibre
 `Z_a = π⁻¹ {a}` over a critical point `a` to the fibre over `b` are the points over the
 trajectories of `X` from `a` to `b`
-(`TauCeti.IsAdaptedPseudoGradient.biUnion_unstableSet_inter_biUnion_stableSet_preimage_singleton`).
+(`TauCeti.IsBottAdaptedPseudoGradient.biUnion_unstableSet_preimage` and
+`TauCeti.IsBottAdaptedPseudoGradient.biUnion_stableSet_preimage`).
 This file identifies them with pairs of a base trajectory and a point of `Z_a`,
 
 `𝓜_Z(Z_a, Z_b) ≃ₜ 𝓜_B(a, b) × Z_a`,
@@ -110,7 +112,7 @@ omit [CompactSpace B] [T2Space B] in
 whose fibre coordinate the orbits of `Y` are constant as long as they lie over its base set. If
 the backward endpoint of `z` and the backward orbit of `z` from the time `T` on lie over the base
 set, then the backward endpoint of `z` has the fibre coordinate of `φ_T z`. -/
-theorem snd_trivialization_unstableEndpoint (hY : IsBottAdaptedPseudoGradient (f ∘ π) Y)
+theorem snd_trivialization_unstableEndpoint {g : Z → ℝ} (hY : IsBottAdaptedPseudoGradient g Y)
     (e : Bundle.Trivialization N π)
     (hYe : ∀ z, ∀ t ≤ 0, (∀ s ∈ Icc t 0, π (hY.flow s z) ∈ e.baseSet) →
       (e (hY.flow t z)).2 = (e z).2)
@@ -143,7 +145,7 @@ theorem snd_trivialization_unstableEndpoint (hY : IsBottAdaptedPseudoGradient (f
 omit [CompactSpace B] [T2Space B] in
 /-- The backward orbit of a point whose backward endpoint lies over an open set `U` eventually
 lies over `U`. -/
-private theorem exists_forall_le_apply_flow_mem (hY : IsBottAdaptedPseudoGradient (f ∘ π) Y)
+private theorem exists_forall_le_apply_flow_mem {g : Z → ℝ} (hY : IsBottAdaptedPseudoGradient g Y)
     (hπ : Continuous π) {U : Set B} (hU : IsOpen U) {z : Z} (hz : π (hY.unstableEndpoint z) ∈ U) :
     ∃ T, ∀ s ≤ T, π (hY.flow s z) ∈ U :=
   eventually_atBot.1 <|
@@ -268,7 +270,7 @@ theorem exists_homeomorph_preimage_prod_of_subset_unstableSet {s : Set B}
   have hSo : ∀ p ∈ π ⁻¹' {a}, ∀ᶠ q in 𝓝 p, mfderiv 𝓘(ℝ, F) 𝓘(ℝ) (f ∘ π) q = 0 →
       q ∈ π ⁻¹' {a} := fun p hp ↦ by
     have hiso' : ∀ᶠ y in 𝓝 (π p), mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → y = a := by
-      rwa [show π p = a from hp]
+      rwa [mem_singleton_iff.1 (mem_preimage.1 hp)]
     filter_upwards [(hπ.continuous.tendsto p).eventually hiso'] with q hq hcrit
     refine hq (hX.eq_zero_iff.1 ?_)
     rw [← hYX, hY.eq_zero_of_mfderiv_eq_zero hcrit, map_zero]
@@ -323,8 +325,8 @@ theorem exists_orbitQuotient_homeomorph_prod (hX : IsBottAdaptedPseudoGradient f
       (⋃ q ∈ π ⁻¹' {b}, hY.flow.stableSet q) ∩ {z | (f ∘ π) z = c} =
       π ⁻¹' ((⋃ p ∈ ({a} : Set B), hX.flow.unstableSet p) ∩
         (⋃ q ∈ ({b} : Set B), hX.flow.stableSet q) ∩ {y | f y = c}) := by
-    rw [hX.biUnion_unstableSet_preimage hY hπ hYX, hX.biUnion_stableSet_preimage hY hπ hYX]
-    rfl
+    rw [hX.biUnion_unstableSet_preimage hY hπ hYX, hX.biUnion_stableSet_preimage hY hπ hYX,
+      preimage_inter, preimage_inter, preimage_ofPred_eq (p := fun y ↦ f y = c), comp_def]
   obtain ⟨Φ, hΦ⟩ := hX.exists_homeomorph_preimage_prod_of_subset_unstableSet hY hπ hYX e hYe hiso
     ha (s := (⋃ p ∈ ({a} : Set B), hX.flow.unstableSet p) ∩
       (⋃ q ∈ ({b} : Set B), hX.flow.stableSet q) ∩ {y | f y = c})
@@ -378,14 +380,9 @@ theorem exists_orbitQuotient_homeomorph_prod_comp_fst (hX : IsBottAdaptedPseudoG
         z.val.1 = y → (Ψ (Quotient.mk _ z)).1 = Quotient.mk _ y) ∧
         ∀ z, (Ψ (Quotient.mk _ z)).2 = z.val.2 := by
   -- The global trivialization of `B × N → B`.
-  let e : Bundle.Trivialization N (Prod.fst : B × N → B) :=
-    { toOpenPartialHomeomorph := (Homeomorph.refl (B × N)).toOpenPartialHomeomorph
-      baseSet := univ
-      open_baseSet := isOpen_univ
-      source_eq := by simp
-      target_eq := by simp
-      proj_toFun := fun _ _ ↦ rfl }
-  have he (p : B × N) : e p = p := (rfl)
+  let e := (Homeomorph.refl (B × N)).toTrivialization (proj := Prod.fst) fun _ ↦ rfl
+  have he (p : B × N) : e p = p := congrFun (Homeomorph.coe_toTrivialization _ _) p
+  have ha : a ∈ e.baseSet := eq_univ_iff_forall.1 (Homeomorph.toTrivialization_baseSet _ _) a
   have hπ : MDifferentiable 𝓘(ℝ, E × G) 𝓘(ℝ, E) (Prod.fst : B × N → B) := by
     rw [modelWithCornersSelf_prod]
     exact mdifferentiable_fst
@@ -395,13 +392,15 @@ theorem exists_orbitQuotient_homeomorph_prod_comp_fst (hX : IsBottAdaptedPseudoG
       Manifold.prodVectorField_fst]
   obtain ⟨Ψ, hΨ₁, hΨ₂⟩ := hX.exists_orbitQuotient_homeomorph_prod
     (hX.comp_fst (E' := G) (N := N)) hπ hYX e
-    (fun z t _ _ ↦ by rw [he, he, hX.flow_comp_fst_apply]) hiso (mem_univ a) hab
-  refine ⟨Ψ.trans ((Homeomorph.refl _).prodCongr (e.preimageSingletonHomeomorph (mem_univ a))),
+    (fun z t _ _ ↦ by rw [he, he, hX.flow_comp_fst_apply]) hiso ha hab
+  refine ⟨Ψ.trans ((Homeomorph.refl _).prodCongr (e.preimageSingletonHomeomorph ha)),
     fun z y hzy ↦ hΨ₁ z y hzy, fun z ↦ ?_⟩
   -- The fibre coordinate of the source `(ε(y), n)` of the trajectory through `(y, n)` is `n`.
   have h := (hΨ₂ (Quotient.mk _ z)).trans ((hX.comp_fst (E' := G) (N := N)).trajectorySource_mk z)
   rw [hX.unstableEndpoint_comp_fst] at h
-  exact congrArg Prod.snd h
+  simp only [Homeomorph.trans_apply, Homeomorph.coe_prodCongr, Prod.map_snd,
+    Bundle.Trivialization.preimageSingletonHomeomorph_apply, he]
+  rw [h]
 
 end Prod
 
