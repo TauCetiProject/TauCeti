@@ -49,10 +49,15 @@ compatibility of `CategoryTheory.Abelian.Ext.mapExactFunctor` with composition o
 functors, and with natural transformations.
 
 For module-valued coefficients there is also a linear comparison map
-(`CategoryTheory.Functor.extComparisonLinearMap`): the comparison as an `S`-linear map
+(`CategoryTheory.Functor.extComparisonLinearMap`), natural in the source
+(`CategoryTheory.Functor.extComparisonLinearMap_natural`): the comparison as an `S`-linear map
 between the cohomology groups with their scalar actions, compatible with the connecting
 homomorphisms of short exact sequences of coefficients
-(`CategoryTheory.Functor.extComparison_comp_extClass`).
+(`CategoryTheory.Functor.extComparison_comp_extClass`). More generally, for a `k`-algebra `K`,
+`CategoryTheory.Functor.extComparisonAlgebraLinearMap` makes `extComparison` `k`-linear from
+`G₀`-cohomology to `K`-module cohomology `Ψ`; it is natural in the source
+(`CategoryTheory.Functor.extComparisonAlgebraLinearMap_natural`) and is bijective iff
+`extComparison` is (`CategoryTheory.Functor.bijective_extComparisonAlgebraLinearMap_iff`).
 
 ## References
 
@@ -366,6 +371,21 @@ lemma extComparisonLinearMap_toExt_symm {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ')
         (extComparison φ (moduleCoeffMap β) α n y) := by
   apply (TauCeti.Abelian.ExtWithAction.toExt _).injective
   rw [extComparisonLinearMap_apply, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+
+/-- Naturality of `extComparisonLinearMap` in the source functors. -/
+lemma extComparisonLinearMap_natural {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ')
+    {f₀ : M ⟶ N} {f : M' ⟶ N'} {α₁ : N' ⟶ φ ⋙ N} {α₂ : M' ⟶ φ ⋙ M}
+    (h : f ≫ α₁ = α₂ ≫ φ.whiskerLeft f₀) (n : ℕ)
+    (x : TauCeti.Abelian.ExtWithAction (moduleScalarAction Φ) N n) :
+    extComparisonLinearMap β α₂ n
+        (TauCeti.Abelian.ExtWithAction.precompLinearMap _ (Ext.mk₀ f₀) (zero_add n) x) =
+      TauCeti.Abelian.ExtWithAction.precompLinearMap _ (Ext.mk₀ f) (zero_add n)
+        (extComparisonLinearMap β α₁ n x) := by
+  apply (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ')).injective
+  rw [extComparisonLinearMap_apply, TauCeti.Abelian.ExtWithAction.toExt_precompLinearMap,
+    TauCeti.Abelian.ExtWithAction.toExt_precompLinearMap, extComparisonLinearMap_apply]
+  exact (mk₀_comp_extComparison φ (moduleCoeffMap β) h
+    (TauCeti.Abelian.ExtWithAction.toExt _ x)).symm
 
 /-- The `S`-linear comparison map on `ExtWithAction` is bijective if and only if the underlying
 Ext comparison map on `AddCommGrpCat`-valued coefficients is bijective. -/

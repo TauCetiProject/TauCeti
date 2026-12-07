@@ -14,7 +14,7 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.Weighted.Ba
 
 Given a `K`-linear period map `extPeriodMapLinearMap` (`Comparison/PeriodMap.lean`), a `k`-linear
 comparison `extComparisonAlgebraLinearMap` (`Comparison.lean`) into the same `K`-module cohomology,
-a `k`-linear restriction-to-pairs comparison `extComparisonLinearMap`, and a weighted Ext
+a `k`-linear comparison `extComparisonLinearMap γ_pair` along `ψ`, and a weighted Ext
 comparison `weightedExtComparison` (`Total/Weighted/Basic.lean`), this file combines them with
 `LinearMap.existsUnique_apply_eq_smul_of_bijective_intertwine` and `LinearMap.semilinearCompSymm`
 (`Algebra/Module/LinearMap/WeightTransfer.lean`) to lift weighted comparison classes uniquely to
@@ -23,10 +23,11 @@ source pullbacks.
 
 ## Main results
 
-* `CategoryTheory.Functor.existsUnique_weight_and_semilinear_of_weightedExtComparison`: given a
-  weighted comparison class `weightedExtComparison φ_H β_H κ π α_HY h q x` whose
-  restriction-to-pairs preimage `ξ` transforms with weight `c g` under a family `g : G`, and a
-  bijective equivariant period map `J_Y = extPeriodMapLinearMap`, there is a unique vector `v` in
+* `existsUnique_extPeriodMapLinearMap_eq_extComparisonAlgebraLinearMap_and_weight_of_bijective`:
+  given a weighted comparison class `weightedExtComparison φ_H β_H κ π α_HY h q x` whose preimage
+  `ξ` under the `k`-linear comparison `extComparisonLinearMap γ_pair` along `ψ` transforms with
+  weight `c g` under a family `g : G`, and a bijective equivariant period map
+  `J_Y = extPeriodMapLinearMap`, there is a unique vector `v` in
   `K ⊗[S] ExtWithAction (moduleScalarAction Φ) N_eY (q + h • d)` satisfying `J_Y v = B_Y ξ`
   (where `ξ` is the unique preimage of the weighted class under `r_Y`); moreover, `v` has weight
   `algebraMap k K (c g)` for every `g : G`, and the concrete `ε`-semilinear composite
@@ -56,8 +57,8 @@ variable {C_e : Type u} [Category.{v} C_e] {C₀ : Type u₀} [Category.{v₀} C
   [HasExt.{t} (C_e ⥤ AddCommGrpCat.{w})] [HasExt.{t₀} (C₀ ⥤ AddCommGrpCat.{w})]
   [HasExt.{t_B} (C_B ⥤ AddCommGrpCat.{w})]
   [HasExt.{t_H} (C_H ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
-  {R₀ : Type*} [CommSemiring R₀]
-  {S k K : Type w} [CommRing S] [CommRing k] [CommRing K]
+  {R₀ : Type*} [CommSemiring R₀] {k : Type*} [CommRing k]
+  {S K : Type w} [CommRing S] [CommRing K]
   [Algebra R₀ K] [Algebra S K] [Algebra k K]
   {φ_J : C_B ⥤ C_e} {φ_B : C_B ⥤ C₀} {Φ : C_e ⥤ ModuleCat.{w} S} {Ψ : C_B ⥤ ModuleCat.{w} K}
   {G₀ : C₀ ⥤ ModuleCat.{w} k}
@@ -70,7 +71,7 @@ comparisons.** Given:
   `Ext(N_B, Ψ)` that is bijective at `Y` and equivariant under a family `g : G`,
 * a `k`-linear comparison `B = extComparisonAlgebraLinearMap β_B hβ_B` from `Ext(N₀, G₀)` to
   `Ext(N_B, Ψ)` that is bijective at `W` and commutes with the `G`-twists at `Y`,
-* a `k`-linear restriction-to-pairs comparison `r = extComparisonLinearMap γ_pair` from
+* a `k`-linear comparison `r = extComparisonLinearMap γ_pair` along `ψ` from
   `Ext(N₀, G₀)` to `Ext(N', S_pair)` that is bijective at `Y`,
 * a weighted comparison class `weightedExtComparison φ_H β_H κ π α_HY h q x` whose preimage
   `ξ` under `r_Y` transforms with scalar weight `c g : k` under `g : G`, and
@@ -86,7 +87,7 @@ satisfying:
    along `u_e` to `weightedExtComparison φ_H β_H κ π α_HW h q` applied to the pullback of `x`
    along `u_H`. By `mk₀_comp_weightedExtComparison`, this equals the pullback of the weighted
    class along `u'`. -/
-theorem existsUnique_weight_and_semilinear_of_weightedExtComparison
+theorem existsUnique_extPeriodMapLinearMap_eq_extComparisonAlgebraLinearMap_and_weight_of_bijective
     (γ_J : φ_J ⋙ (Φ ⋙ MonoidalCategory.tensorLeft (ModuleCat.of S K)) ⋙
       forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w} ⟶ moduleCoeff Ψ)
     (hγ_J : ∀ (a b : K),
@@ -194,9 +195,7 @@ theorem existsUnique_weight_and_semilinear_of_weightedExtComparison
       (ExtWithAction.precompLinearMap _ (Ext.mk₀ u') (zero_add _)) v ξ hv
       (extPeriodMapLinearMap_natural γ_J hγ_J hJ_nat (q + h • d) v)
       (extComparisonAlgebraLinearMap_natural β_B hβ_B hB_nat (q + h • d) ξ)
-      ((ExtWithAction.toExt _).injective (by
-        simp only [r_W, r_Y, extComparisonLinearMap_apply, ExtWithAction.toExt_precompLinearMap]
-        exact (mk₀_comp_extComparison ψ (moduleCoeffMap γ_pair) hr_nat _).symm))
+      (extComparisonLinearMap_natural γ_pair hr_nat (q + h • d) ξ)
     rw [hΘ_eq, ExtWithAction.toExt_precompLinearMap, extComparisonLinearMap_apply,
       ← TotalExt.comp_of_of (Ext.mk₀ u') _ (zero_add _), ← totalExtComparison_of, ← hξ_eq,
       mk₀_comp_weightedExtComparison φ_H β_H κ π hH_nat h q x]
