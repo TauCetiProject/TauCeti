@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Opposite
-public import Mathlib.CategoryTheory.IsoCat
 
 /-!
 # Loose arrows of the tight opposite
