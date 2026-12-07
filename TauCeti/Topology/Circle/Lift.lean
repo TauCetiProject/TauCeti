@@ -76,7 +76,7 @@ theorem lift_add_two_pi (hF : Continuous F) (hFf : ∀ θ, exp (F θ) = f (exp �
 /-- A lift of `f` moves by `2πn · deg f` under `n` full turns. -/
 theorem lift_add_int_mul_two_pi (hF : Continuous F) (hFf : ∀ θ, exp (F θ) = f (exp θ)) (θ : ℝ)
     (n : ℤ) : F (θ + n * (2 * π)) = F θ + n * (f.circleDegree * (2 * π)) :=
-  AddCircle.lift_add_int_mul_of_degree (lift_add_two_pi hF hFf) θ n
+  AddCircle.lift_add_int_mul (lift_add_two_pi hF hFf) θ n
 
 /-- A lift of a circle map of degree `1` moves by `2π` under a full turn. -/
 theorem lift_add_two_pi_of_circleDegree_eq_one (hd : f.circleDegree = 1) (hF : Continuous F)
@@ -170,7 +170,8 @@ theorem bijective_of_strictMono_lift {g : Circle → Circle} {G : ℝ → ℝ} (
   have hφ : ∀ θ : ℝ, (homeomorphCircle'.symm ∘ g ∘ homeomorphCircle') θ = G θ := fun θ ↦ by
     rw [comp_apply, comp_apply, homeomorphCircle'_apply_mk, ← hGg, ← homeomorphCircle'_apply_mk,
       Homeomorph.symm_apply_apply]
-  have := AddCircle.bijective_of_lift hG hGc hper hφ
+  have := AddCircle.bijective_of_lift two_pi_pos.ne' (d := 1) rfl hG.injective hGc
+    (fun θ ↦ by simpa using hper θ) hφ
   rwa [homeomorphCircle'.symm.bijective.of_comp_iff',
     homeomorphCircle'.bijective.of_comp_iff] at this
 

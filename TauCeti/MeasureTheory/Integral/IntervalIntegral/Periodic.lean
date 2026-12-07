@@ -149,7 +149,8 @@ theorem map_volume_le_of_lift {c : ℝ} (hc : 0 < c) (hcF : ∀ x, c ≤ F' x) :
     (fun x _ ↦ (hF x).hasFDerivAt.hasFDerivWithinAt) hmono.injective.injOn hc
     (fun x _ ↦ by simpa using (hcF x).trans (le_abs_self _))).trans ?_
   gcongr
-  exact image_Ioc_subset_of_lift hmono hper
+  have hFT : F T = F 0 + T := by simpa using hper 0
+  simpa only [hFT] using (hmono.strictMonoOn (Icc 0 T)).image_Ioc_subset
 
 /-- **Reverse pushforward bound for a circle map with derivative bounded above.** If the lift `F`
 of `φ` satisfies `0 < F' ≤ M`, then the measure of the circle is at most `M` times its pushforward
@@ -159,8 +160,9 @@ theorem volume_le_smul_map_volume_of_lift (hpos : ∀ x, 0 < F' x) {M : ℝ} (hM
       ENNReal.ofReal M • (volume : Measure (AddCircle T)).map φ := by
   have hmono : StrictMono F := strictMono_of_hasDerivAt_pos hF hpos
   have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
+  have hFT : F T = F 0 + T := by simpa using hper 0
   rw [map_volume_eq_of_lift hF hφ, ← Measure.map_smul _ AddCircle.measurable_mk'.aemeasurable,
-    ← (AddCircle.measurePreserving_mk T (F 0)).map_eq, ← image_Ioc_of_lift hmono hFc hper,
+    ← (AddCircle.measurePreserving_mk T (F 0)).map_eq, ← hFT, ← hFc.image_Ioc_of_strictMono hmono,
     ← map_withDensity_abs_det_fderiv_eq_addHaar volume measurableSet_Ioc.nullMeasurableSet
       (fun x _ ↦ (hF x).hasFDerivAt.hasFDerivWithinAt) hmono.injective.injOn,
     ← Measure.map_smul _ hFc.measurable.aemeasurable, ← withDensity_const]
@@ -174,8 +176,11 @@ private theorem measurable_of_lift_of_leftInverse (hpos : ∀ x, 0 < F' x)
     {ψ : AddCircle T → AddCircle T} (hψφ : Function.LeftInverse ψ φ) : Measurable ψ := by
   have hmono : StrictMono F := strictMono_of_hasDerivAt_pos hF hpos
   have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
-  rw [eq_homeomorphOfLift_symm_of_leftInverse hmono hFc hper hφ hψφ]
-  exact (homeomorphOfLift φ hmono hFc hper hφ).symm.continuous.measurable
+  have hper1 (x : ℝ) : F (x + T) = F x + (1 : ℤ) * T := by simpa using hper x
+  rw [eq_homeomorphOfLift_symm_of_leftInverse hT.out.ne' (d := 1) rfl hmono.injective hFc hper1
+    hφ hψφ]
+  exact (homeomorphOfLift φ hT.out.ne' (d := 1) rfl hmono.injective hFc hper1
+    hφ).symm.continuous.measurable
 
 /-- If the lift `F` of `φ` satisfies `0 < F' ≤ M` and `ψ` is a left inverse of `φ`, then `ψ` pushes
 the measure of the circle forward to at most `M` times itself. -/
