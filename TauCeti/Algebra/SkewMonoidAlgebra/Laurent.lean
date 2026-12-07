@@ -196,6 +196,24 @@ end RingHom
 
 namespace SkewPolynomial
 
+/-- The coefficient of a sum of monomials indexed by `Fin n` is the corresponding entry
+below `n` and zero at all other exponents. -/
+theorem coeff_sum_monomial_fin {R : Type*} [Semiring R] {n : ℕ} (c : Fin n → R) (j : ℕ) :
+    (∑ i : Fin n, monomial (i : ℕ) (c i) : SkewPolynomial R).coeff j =
+      if hj : j < n then c ⟨j, hj⟩ else 0 := by
+  classical
+  unfold coeff
+  rw [← SkewMonoidAlgebra.coeffAddEquiv_apply, map_sum, Finset.sum_apply']
+  simp only [SkewMonoidAlgebra.coeffAddEquiv_apply, monomial_def,
+    SkewMonoidAlgebra.coeff_single_apply, ofAdd.injective.eq_iff]
+  split_ifs with hj
+  · rw [Finset.sum_eq_single (⟨j, hj⟩ : Fin n)]
+    · simp
+    · intro b _ hb
+      exact ite_eq_right (fun e ↦ hb (Fin.ext e))
+    · simp
+  · exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right (by have := i.isLt; omega)
+
 variable (R : Type*) [Semiring R] [MulSemiringAction (Multiplicative ℤ) R]
 
 /-- The nonnegative skew operators, included in the skew Laurent operators. The natural-number
@@ -239,6 +257,12 @@ theorem coeff_toLaurent_natCast (p : SkewPolynomial R) (n : ℕ) :
     AddMonoidHom.toMultiplicative_apply_apply, Nat.coe_castAddMonoidHom, toAdd_ofAdd] using
     Finsupp.mapDomain_apply_of_injective
       (Nat.castAddMonoidHom_toMultiplicative_injective ℤ) (SkewMonoidAlgebra.coeff p) (ofAdd n)
+
+/-- At a nonnegative integer exponent, the Laurent coefficient is the original polynomial
+coefficient at the corresponding natural exponent. -/
+theorem coeff_toLaurent_of_nonneg (p : SkewPolynomial R) {i : ℤ} (hi : 0 ≤ i) :
+    (toLaurent R p).coeff (ofAdd i) = p.coeff i.toNat := by
+  simpa only [Int.toNat_of_nonneg hi] using coeff_toLaurent_natCast p i.toNat
 
 /-- The inclusion of skew polynomials into skew Laurent operators is injective. -/
 theorem toLaurent_injective : Function.Injective (toLaurent R) := by
