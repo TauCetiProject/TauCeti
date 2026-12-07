@@ -18,10 +18,14 @@ and transitive on any preordered measurable space, and is preserved by measurabl
 An almost surely ordered coupling implies this comparison, without topological assumptions, and
 so do almost surely ordered random variables on one space.
 
-Products of ordered laws are ordered: binary products of s-finite measures
-(`StochasticLE.prod`) and finite products of σ-finite measures (`StochasticLE.pi`), for the
-product and coordinatewise orders. Both compare one factor at a time along the sections of an
-upper set, which are again upper sets.
+Products of ordered measures are ordered: binary products (`StochasticLE.prod`), requiring
+only the second right-hand factor to be s-finite, and finite products of σ-finite measures
+(`StochasticLE.pi`), for the product and coordinatewise orders. The binary comparison uses
+`MeasureTheory.Measure.prod_apply_le` and `MeasureTheory.Measure.prod_apply` for sections of an
+upper set, and the layer-cake formula `MeasureTheory.lintegral_eq_lintegral_measure_ofReal_le`
+to compare their integrals (`StochasticLE.lintegral_le`). Finite products follow by splitting
+off one coordinate (`measurePreserving_piFinSuccAbove`, `Fin.insertNthOrderIso`) and reindexing
+(`MeasureTheory.Measure.pi_map_piCongrLeft`).
 
 With a closed source order and an inner-regular left measure, `StochasticLE.map_of_forall_le`
 compares pushforwards by two measurable maps that compare on ordered pairs; neither map needs
@@ -42,6 +46,7 @@ be used for expectations as well as events.
 public section
 
 open MeasureTheory ProbabilityTheory Set
+open scoped ENNReal
 
 universe u
 
@@ -117,22 +122,31 @@ theorem StochasticLE.map_of_forall_le [TopologicalSpace α] [OrderClosedTopology
   obtain ⟨x, hx, hxy⟩ := mem_upperClosure.mp hy
   exact hu (hfg x y hxy) (hKs hx)
 
-/-- **Products of ordered laws.** If `μ ≤st ν` and `μ₂ ≤st ν₂` for s-finite measures, then the
-product laws are ordered for the product order: `μ.prod μ₂ ≤st ν.prod ν₂`. -/
-theorem StochasticLE.prod {μ₂ ν₂ : Measure β} [SFinite μ] [SFinite ν] [SFinite μ₂]
-    [SFinite ν₂] (h : StochasticLE μ ν) (h₂ : StochasticLE μ₂ ν₂) :
+/-- Stochastic comparison orders the lower integrals of measurable monotone functions with
+values in the extended nonnegative reals. -/
+theorem StochasticLE.lintegral_le (h : StochasticLE μ ν) {f : α → ℝ≥0∞}
+    (hf : Measurable f) (hmono : Monotone f) : ∫⁻ x, f x ∂μ ≤ ∫⁻ x, f x ∂ν := by
+  rw [lintegral_eq_lintegral_measure_ofReal_le μ hf.aemeasurable,
+    lintegral_eq_lintegral_measure_ofReal_le ν hf.aemeasurable]
+  refine setLIntegral_mono' measurableSet_Ioi fun t _ ↦
+    h.measure_le (measurableSet_le measurable_const hf) ?_
+  intro x y hxy hx
+  exact hx.trans (hmono hxy)
+
+/-- **Products of ordered measures.** If `μ ≤st ν` and `μ₂ ≤st ν₂`, with `ν₂` s-finite, then
+`μ.prod μ₂ ≤st ν.prod ν₂` for the product order. -/
+theorem StochasticLE.prod {μ₂ ν₂ : Measure β} [SFinite ν₂]
+    (h : StochasticLE μ ν) (h₂ : StochasticLE μ₂ ν₂) :
     StochasticLE (μ.prod μ₂) (ν.prod ν₂) := by
-  -- Change the second factor along the vertical sections, then the first along the horizontal
-  -- ones; the sections of an upper set are upper sets.
-  have hsnd : StochasticLE (μ.prod μ₂) (μ.prod ν₂) := fun s hs hu ↦ by
-    rw [Measure.prod_apply hs, Measure.prod_apply hs]
-    exact lintegral_mono fun x ↦ h₂ _ (measurable_prodMk_left hs)
-      (hu.preimage fun _ _ hy ↦ Prod.mk_le_mk.2 ⟨le_rfl, hy⟩)
-  have hfst : StochasticLE (μ.prod ν₂) (ν.prod ν₂) := fun s hs hu ↦ by
-    rw [Measure.prod_apply_symm hs, Measure.prod_apply_symm hs]
-    exact lintegral_mono fun y ↦ h _ (measurable_prodMk_right hs)
-      (hu.preimage fun _ _ hx ↦ Prod.mk_le_mk.2 ⟨hx, le_rfl⟩)
-  exact hsnd.trans hfst
+  refine (stochasticLE_def _ _).2 fun s hs hu ↦ ?_
+  calc
+    μ.prod μ₂ s ≤ ∫⁻ x, μ₂ (Prod.mk x ⁻¹' s) ∂μ := Measure.prod_apply_le hs
+    _ ≤ ∫⁻ x, ν₂ (Prod.mk x ⁻¹' s) ∂μ := lintegral_mono fun x ↦
+      h₂.measure_le (measurable_prodMk_left hs) (hu.preimage (monotone_const.prodMk monotone_id))
+    _ ≤ ∫⁻ x, ν₂ (Prod.mk x ⁻¹' s) ∂ν :=
+      h.lintegral_le (measurable_measure_prodMk_left hs) fun _ _ hxy ↦
+        measure_mono fun _ hb ↦ hu (Prod.mk_le_mk_iff_left.mpr hxy) hb
+    _ = ν.prod ν₂ s := (Measure.prod_apply hs).symm
 
 end Preorder
 
@@ -151,7 +165,8 @@ theorem StochasticLE.pi {ι : Type*} [Fintype ι] {β : ι → Type u} [∀ i, M
     induction n with
     | zero =>
       intro γ _ _ μ ν _ _ _
-      rw [Measure.pi_of_empty μ, Measure.pi_of_empty ν]
+      simp only [Measure.pi_of_empty μ, Measure.pi_of_empty ν]
+      exact stochasticLE_refl _
     | succ n ih =>
       intro γ _ _ μ ν _ _ h
       rw [← ((measurePreserving_piFinSuccAbove μ 0).symm _).map_eq,
