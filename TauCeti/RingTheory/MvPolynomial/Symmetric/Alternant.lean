@@ -311,8 +311,7 @@ theorem sum_sign_smul_prod_X_pow_card_lt_eq_prod {ι β : Type*} [DecidableEq ι
     ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)),
         Perm.sign w • ∏ a, (X (w a) : MvPolynomial σ R) ^ #{b | f b = f a ∧ l b < l a} =
       ∏ a, ∏ b ∈ ({b | f b = f a ∧ l b < l a} : Finset σ), (X a - X b) := by
-  -- Replace `f` by a map with the same fibers into the linear order `ℕ`: the index of a
-  -- representative of the fiber, chosen from the fiber alone.
+  -- Replace `f` by a map into `ℕ` with the same fibers: an index of a fiber representative.
   obtain ⟨g, hg⟩ : ∃ g : σ → ℕ, ∀ a b, f a = f b ↔ g a = g b := by
     let r (a : σ) : σ := @Classical.epsilon σ ⟨a⟩ fun b ↦ f b = f a
     have hr (a : σ) : f (r a) = f a := Classical.epsilon_spec (p := fun b ↦ f b = f a) ⟨a, rfl⟩
