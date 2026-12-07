@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Combinatorics.Additive.Sidon.Basic
+import TauCeti.Data.ZMod.Pow
 import TauCeti.RingTheory.RootsOfUnity.ZMod
 import Mathlib.Tactic.LinearCombination
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
@@ -137,15 +138,6 @@ private theorem pow_val_boseResidue [Finite k] (hθ : orderOf θ = n) (a : k) :
   have : NeZero n := ⟨(bose_order_pos k).ne'⟩
   exact (boseResidue_eq_iff hθ).1 (ZMod.natCast_zmod_val _).symm
 
-omit [IsDomain L] [Algebra k L] in
-/-- Powers of `θ` at canonical representatives turn sums of residues into products. -/
-private theorem pow_val_add [Finite k] (hθ : orderOf θ = n) (x y : ZMod n) :
-    θ ^ (x + y).val = θ ^ x.val * θ ^ y.val := by
-  have : NeZero n := ⟨(bose_order_pos k).ne'⟩
-  rw [← pow_add, (IsPrimitiveRoot.iff_orderOf.2 hθ).pow_eq_pow_iff_natCast_eq
-    (bose_order_pos k).ne', Nat.cast_add, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val,
-    ZMod.natCast_zmod_val]
-
 private theorem boseResidue_injective [Finite k] (hθ : orderOf θ = n) :
     Function.Injective (boseResidue hθ) := by
   intro a b hab
@@ -212,12 +204,14 @@ theorem isSidon_boseSet (hθ : orderOf θ = n) : (boseSet k θ).IsSidon := by
   · rw [boseSet_eq_empty_of_infinite]
     exact isSidon_empty
   have : Fintype k := Fintype.ofFinite k
+  have : NeZero n := ⟨(bose_order_pos k).ne'⟩
+  have hθn : θ ^ n = 1 := hθ ▸ pow_orderOf_eq_one θ
   rw [boseSet_eq_image hθ, isSidon_iff]
   simp only [forall_mem_image, mem_univ, true_implies]
   intro a b c d h
   -- equal sums of residues give equal products of the elements `θ + c`
   have h' := congrArg (fun x : ZMod n ↦ θ ^ x.val) h
-  simp only [pow_val_add hθ, pow_val_boseResidue] at h'
+  simp only [TauCeti.pow_val_add hθn, pow_val_boseResidue] at h'
   rcases bose_mul_eq_mul hθ h' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · exact .inl ⟨rfl, rfl⟩
   · exact .inr ⟨rfl, rfl⟩
@@ -242,7 +236,7 @@ theorem not_dvd_val_sub_of_mem_boseSet (hθ : orderOf θ = n) {x y : ZMod n}
     (m := q + 1) (by rw [hθ, bose_order_factor k])
   set x := boseResidue hθ a - boseResidue hθ b
   have hx : θ ^ x.val = algebraMap k L (c ^ t) := by rw [ht, pow_mul, ← hc, map_pow]
-  have h := pow_val_add hθ (boseResidue hθ b) x
+  have h := TauCeti.pow_val_add (hθ ▸ pow_orderOf_eq_one θ) (boseResidue hθ b) x
   rw [add_sub_cancel, pow_val_boseResidue, pow_val_boseResidue, hx] at h
   rw [bose_eq_one_of_add_eq_mul hθ h, map_one] at hx
   -- so `θ ^ x.val = 1 = θ ^ 0`, and the residues agree
