@@ -19,9 +19,10 @@ the representation induced from a linear character `χ` has character `χ + χ�
 alternating group and vanishes on odd permutations. The character calculation uses the two
 cosets directly, so it holds over every field, including fields of positive characteristic.
 
-In characteristic zero, characters determine representations and the restriction is
-isomorphic to `χ ⊕ χ⁻¹`. Inducing either character gives the same representation. For a
-nontrivial linear character of `A₄`, this identifies the two constituents of the restriction
+Evaluation at the two cosets gives an isomorphism from the restriction to `χ ⊕ χ⁻¹`
+over every field. In characteristic zero, inducing either character gives the same
+representation. For a nontrivial linear character of `A₄`, this identifies the two constituents
+of the restriction
 of the two-dimensional irreducible of `S₄`. Over an algebraically closed field of
 characteristic zero, Frobenius reciprocity then shows that this is the unique irreducible
 of `S₄` lying over either constituent.
@@ -81,19 +82,179 @@ theorem character_indFDRep_ofLinearCharacter_alternatingGroup_inv
     simp [add_comm]
   · simp [character_indFDRep_eq_zero_of_notMem _ hg]
 
-variable [CharZero k]
+-- The native quotient chart evaluates at arbitrary `q.out`. Here the representatives
+-- `1` and `s` make the second constituent explicitly the inverse character.
+omit [Field k] [Nontrivial α] in
+private noncomputable def alternatingCoindProdInv [CommSemiring k]
+    (χ : alternatingGroup α →* kˣ) (i j : α) (hij : i ≠ j) (x : k × k) :
+    Representation.coindV (alternatingGroup α).subtype
+      (Representation.ofLinearCharacter χ) := by
+  classical
+  letI : Nontrivial α := ⟨⟨i, j, hij⟩⟩
+  let s := Equiv.swap i j
+  have hs : s ∉ alternatingGroup α := by
+    simp [s, Equiv.Perm.mem_alternatingGroup, hij]
+  exact
+    ⟨fun g ↦ if hg : g ∈ alternatingGroup α then (χ ⟨g, hg⟩ : k) * x.1
+      else (χ ⟨g * s, (Subgroup.mul_mem_iff_of_index_two
+        alternatingGroup.index_eq_two).mpr (iff_of_false hg hs)⟩ : k) * x.2,
+      fun n g ↦ by
+        have hm : (alternatingGroup α).subtype n * g ∈ alternatingGroup α ↔
+            g ∈ alternatingGroup α := (alternatingGroup α).mul_mem_cancel_left n.property
+        by_cases hg : g ∈ alternatingGroup α
+        · have hmul : (alternatingGroup α).subtype n * g ∈ alternatingGroup α := hm.mpr hg
+          simp only [dite_eq_left hg, dite_eq_left hmul,
+            Representation.ofLinearCharacter_apply]
+          have he : (⟨(alternatingGroup α).subtype n * g, hmul⟩ : alternatingGroup α) =
+              n * ⟨g, hg⟩ := rfl
+          rw [he, map_mul, Units.val_mul, mul_assoc]
+        · have hmul : (alternatingGroup α).subtype n * g ∉ alternatingGroup α := mt hm.mp hg
+          simp only [dite_eq_right hg, dite_eq_right hmul,
+            Representation.ofLinearCharacter_apply]
+          have hgs : g * s ∈ alternatingGroup α :=
+            (Subgroup.mul_mem_iff_of_index_two alternatingGroup.index_eq_two).mpr
+              (iff_of_false hg hs)
+          have hngs : (alternatingGroup α).subtype n * g * s ∈ alternatingGroup α :=
+            (Subgroup.mul_mem_iff_of_index_two alternatingGroup.index_eq_two).mpr
+              (iff_of_false hmul hs)
+          have he : (⟨(alternatingGroup α).subtype n * g * s, hngs⟩ : alternatingGroup α) =
+              n * ⟨g * s, hgs⟩ := Subtype.ext (mul_assoc _ _ _)
+          rw [he, map_mul, Units.val_mul, mul_assoc]⟩
+
+omit [Field k] [Nontrivial α] in
+private theorem alternatingCoindProdInv_val [CommSemiring k]
+    (χ : alternatingGroup α →* kˣ) (i j : α) (hij : i ≠ j) (x : k × k) :
+    (alternatingCoindProdInv χ i j hij x).val = (by
+      classical
+      letI : Nontrivial α := ⟨⟨i, j, hij⟩⟩
+      let s := Equiv.swap i j
+      have hs : s ∉ alternatingGroup α := by
+        simp [s, Equiv.Perm.mem_alternatingGroup, hij]
+      exact
+        fun g ↦ if hg : g ∈ alternatingGroup α then (χ ⟨g, hg⟩ : k) * x.1
+          else (χ ⟨g * s, (Subgroup.mul_mem_iff_of_index_two
+            alternatingGroup.index_eq_two).mpr (iff_of_false hg hs)⟩ : k) * x.2) := (rfl)
+
+omit [Field k] [Nontrivial α] in
+private noncomputable def alternatingCoindEquivProd [CommSemiring k]
+    (χ : alternatingGroup α →* kˣ) (i j : α) (hij : i ≠ j) :
+    Representation.coindV (alternatingGroup α).subtype
+      (Representation.ofLinearCharacter χ) ≃ₗ[k] k × k := by
+  classical
+  letI : Nontrivial α := ⟨⟨i, j, hij⟩⟩
+  let s := Equiv.swap i j
+  have hs : s ∉ alternatingGroup α := by
+    simp [s, Equiv.Perm.mem_alternatingGroup, hij]
+  have hss : s * s = 1 := by simp [s]
+  exact
+    { toFun := fun f ↦ (f 1, f s)
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl
+      invFun := alternatingCoindProdInv χ i j hij
+      left_inv := fun f ↦ by
+        apply Subtype.ext
+        funext g
+        simp only [alternatingCoindProdInv_val]
+        by_cases hg : g ∈ alternatingGroup α
+        · simpa [hg, Representation.ofLinearCharacter_apply] using
+            (f.property ⟨g, hg⟩ 1).symm
+        · have hgs : g * s ∈ alternatingGroup α :=
+            (Subgroup.mul_mem_iff_of_index_two alternatingGroup.index_eq_two).mpr
+              (iff_of_false hg hs)
+          simpa [hg, Representation.ofLinearCharacter_apply, mul_assoc, hss] using
+            (f.property ⟨g * s, hgs⟩ s).symm
+      right_inv := fun x ↦ by
+        simp only [alternatingCoindProdInv_val]
+        have hone (h : (1 : Equiv.Perm α) ∈ alternatingGroup α) :
+            (χ ⟨1, h⟩ : k) = 1 := by
+          change (χ 1 : k) = 1
+          simp
+        simp [hs, hss, hone] }
+
+omit [Field k] [Nontrivial α] in
+private theorem alternatingCoindEquivProd_apply [CommSemiring k]
+    (χ : alternatingGroup α →* kˣ) (i j : α) (hij : i ≠ j)
+    (f : Representation.coindV (alternatingGroup α).subtype
+      (Representation.ofLinearCharacter χ)) :
+    alternatingCoindEquivProd χ i j hij f = (f 1, f (Equiv.swap i j)) := (rfl)
+
+omit [Field k] [Nontrivial α] in
+private theorem alternatingCoindEquivProd_intertwines [CommSemiring k]
+    (χ : alternatingGroup α →* kˣ) (i j : α) (hij : i ≠ j)
+    (g : alternatingGroup α)
+    (f : Representation.coindV (alternatingGroup α).subtype
+      (Representation.ofLinearCharacter χ)) :
+    alternatingCoindEquivProd χ i j hij
+        (Representation.coind (alternatingGroup α).subtype
+          (Representation.ofLinearCharacter χ) g f) =
+      (Representation.ofLinearCharacter χ).prod (Representation.ofLinearCharacter χ⁻¹) g
+        (alternatingCoindEquivProd χ i j hij f) := by
+  classical
+  let s := Equiv.swap i j
+  have hs : s ∉ alternatingGroup α := by
+    simp [s, Equiv.Perm.mem_alternatingGroup, hij]
+  have hss : s * s = 1 := by simp [s]
+  simp only [alternatingCoindEquivProd_apply]
+  change ((Representation.coind (alternatingGroup α).subtype
+    (Representation.ofLinearCharacter χ) (g : Equiv.Perm α) f) 1,
+    (Representation.coind (alternatingGroup α).subtype
+      (Representation.ofLinearCharacter χ) (g : Equiv.Perm α) f) s) =
+    (Representation.ofLinearCharacter χ g (f 1),
+      Representation.ofLinearCharacter χ⁻¹ g (f s))
+  ext
+  · simpa [Representation.ofLinearCharacter_apply] using f.property g 1
+  · have h := f.property (MulAut.conjNormal s g) s
+    simpa [Representation.ofLinearCharacter_apply, MulAut.conjNormal_apply, mul_assoc,
+      hss, χ.map_conjNormal_alternatingGroup_eq_inv hs] using h
 
 /-- Restriction to the alternating group of the representation induced from `χ` is the
-direct sum of the two linear characters `χ` and `χ⁻¹`. -/
+direct sum of `χ` and `χ⁻¹`, over every field. -/
 theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
     (χ : alternatingGroup α →* kˣ) :
     Nonempty ((alternatingGroup α).resFDRep (indFDRep (FDRep.ofLinearCharacter χ)) ≅
       FDRep.ofLinearCharacter χ ⊞ FDRep.ofLinearCharacter χ⁻¹) := by
-  apply FDRep.nonempty_iso_of_character_eq
-  funext g
-  rw [FDRep.character_actionRes, FDRep.char_biprod]
-  simp only [Pi.add_apply, FDRep.char_ofLinearCharacter, MonoidHom.inv_apply]
-  exact character_indFDRep_ofLinearCharacter_alternatingGroup χ g
+  classical
+  rw [FDRep.ofLinearCharacter_def, FDRep.ofLinearCharacter_def]
+  obtain ⟨i, j, hij⟩ := exists_pair_ne α
+  let A := FDRep.of (Representation.ofLinearCharacter χ)
+  let B := FDRep.of (Representation.ofLinearCharacter χ⁻¹)
+  let X := (alternatingGroup α).resFDRep (indFDRep A)
+  let σ := Representation.ofLinearCharacter χ
+  have hA : A.ρ = σ := by
+    rw [FDRep.of_ρ']
+  have hB : B.ρ = Representation.ofLinearCharacter χ⁻¹ := by
+    rw [FDRep.of_ρ']
+  let C := (forget₂ (FDRep k (alternatingGroup α)) (Rep k (alternatingGroup α))).obj A
+  have hC : C = Rep.of σ := by
+    calc C = Rep.of A.ρ := FDRep.forget₂_obj A
+      _ = Rep.of σ := by rw [hA]
+  let eA := Representation.equivOfIso (eqToIso hC)
+  let eI := (Representation.equivOfIso
+    (eqToIso (Y := Rep.of (indFDRep A).ρ) (FDRep.forget₂_obj (indFDRep A)))).symm
+  let e₀ : Representation.Equiv X.ρ
+      ((Representation.ind (alternatingGroup α).subtype σ).comp
+        (alternatingGroup α).subtype) := by
+    exact (eI.trans ((indFDRepForgetEquiv A).trans
+      (eA.ind (alternatingGroup α).subtype))).res
+        (alternatingGroup α).subtype
+  let e₁ := (Representation.indCoindEquiv σ).res (alternatingGroup α).subtype
+  let e₂ : Representation.Equiv ((Representation.coind (alternatingGroup α).subtype σ).comp
+      (alternatingGroup α).subtype) (σ.prod (Representation.ofLinearCharacter χ⁻¹)) :=
+    .mk (alternatingCoindEquivProd χ i j hij)
+      (fun g ↦ LinearMap.ext (alternatingCoindEquivProd_intertwines χ i j hij g))
+  let e : Representation.Equiv X.ρ (Representation.prod A.ρ B.ρ) := by
+    rw [hA, hB]
+    exact e₀.trans (e₁.trans e₂)
+  let F := forget₂ (FDRep k (alternatingGroup α)) (Rep k (alternatingGroup α))
+  exact ⟨F.preimageIso (
+    eqToIso (Y := Rep.of X.ρ) (FDRep.forget₂_obj X) ≪≫ Rep.mkIso e ≪≫
+      Rep.prodIsoProduct (Rep.of A.ρ) (Rep.of B.ρ) ≪≫
+      (biprod.isoProd (Rep.of A.ρ) (Rep.of B.ρ)).symm ≪≫
+      biprod.mapIso (eqToIso (Y := Rep.of A.ρ) (FDRep.forget₂_obj A)).symm
+        (eqToIso (Y := Rep.of B.ρ) (FDRep.forget₂_obj B)).symm ≪≫
+      (F.mapBiprod A B).symm)⟩
+
+variable [CharZero k]
 
 /-- In characteristic zero, either of the inverse alternating-group linear characters
 induces to the same symmetric-group representation. -/
