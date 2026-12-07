@@ -380,21 +380,23 @@ end StasheffTermsMultilinear
 
 section MatrixPath
 
-variable (X : Type*) [Fintype X] [DecidableEq X]
+variable (X : Type*) [Fintype X] [DecidableEq X] {M' M'' : Type*} [AddCommGroup M'] [Module R M']
+  [AddCommGroup M''] [Module R M'']
 
-/-- **Summing along paths.** A multilinear map `f : A^{⊗ n} → End M` gives the multilinear map
-`Matrix X X A^{⊗ n} → End (X → M)` sending `F₁, …, Fₙ` and a row vector `φ : X → M` to the row
-vector whose `z`-component is the sum, over the paths `x₀ → x₁ → ⋯ → xₙ = z` in `X`, of
+/-- **Summing along paths.** A multilinear map `f : A^{⊗ n} → Hom(M, M')` gives the multilinear
+map `Matrix X X A^{⊗ n} → Hom(X → M, X → M')` sending `F₁, …, Fₙ` and a row vector `φ : X → M` to
+the row vector whose `z`-component is the sum, over the paths `x₀ → x₁ → ⋯ → xₙ = z` in `X`, of
 `f(F₁ x₀ x₁, …, Fₙ xₙ₋₁ xₙ)(φ x₀)` (`TauCeti.ungradedMatrixAct_apply`). It is linear in `f`.
 Applied to the operations of an `A∞` module it gives the operations of its matrix module
-(`TauCeti.UngradedAInfinityRightModule.matrixAct`), and applied to those of an `A∞` bimodule, the
-operations of its matrix bimodule. -/
+(`TauCeti.UngradedAInfinityRightModule.matrixAct`), applied to those of an `A∞` bimodule, the
+operations of its matrix bimodule, and applied to the components of a morphism of `A∞` bimodules,
+those of the morphism of matrix bimodules. -/
 noncomputable def ungradedMatrixAct (n : ℕ) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M) →ₗ[R]
-      MultilinearMap (RingHom.id R) (fun _ : Fin n => Matrix X X A) ((X → M) →ₗ[R] X → M) where
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M') →ₗ[R]
+      MultilinearMap (RingHom.id R) (fun _ : Fin n => Matrix X X A) ((X → M) →ₗ[R] X → M') where
   toFun f := ∑ x : Fin (n + 1) → X,
-    (LinearMap.llcomp R (X → M) M (X → M) (LinearMap.single R (fun _ => M) (x (Fin.last n))) ∘ₗ
-      LinearMap.lcomp R M (LinearMap.proj (x 0))).compMultilinearMap
+    (LinearMap.llcomp R (X → M) M' (X → M') (LinearMap.single R (fun _ => M') (x (Fin.last n))) ∘ₗ
+      LinearMap.lcomp R M' (LinearMap.proj (x 0))).compMultilinearMap
       (f.compLinearMap fun l => Matrix.entryLinearMap R A (x l.castSucc) (x l.succ))
   map_add' f g := by
     ext F φ : 2
@@ -406,7 +408,7 @@ noncomputable def ungradedMatrixAct (n : ℕ) :
 /-- The `z`-component of the path sum of `f` at `F₁, …, Fₙ` and `φ` is the sum over the paths
 `x₀ → ⋯ → xₙ = z` of `f(F₁ x₀ x₁, …, Fₙ xₙ₋₁ xₙ)(φ x₀)`. -/
 theorem ungradedMatrixAct_apply (n : ℕ)
-    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M))
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
     (F : Fin n → Matrix X X A) (φ : X → M) (z : X) :
     ungradedMatrixAct X n f F φ z = ∑ x : Fin (n + 1) → X,
       if x (Fin.last n) = z then f (fun l => F l (x l.castSucc) (x l.succ)) (φ (x 0)) else 0 := by
@@ -420,8 +422,8 @@ theorem ungradedMatrixAct_apply (n : ℕ)
 the path sum of `f` at `F₁, …, Fᵢ` and `φ` is the sum over the paths `w₀ → ⋯ → wᵢ₊ⱼ = z` of
 `g(G₁ wᵢ wᵢ₊₁, …)(f(F₁ w₀ w₁, …)(φ w₀))`. -/
 theorem ungradedMatrixAct_ungradedMatrixAct_apply {i j n : ℕ} (h : i + j = n)
-    (g : MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M))
-    (f : MultilinearMap (RingHom.id R) (fun _ : Fin i => A) (M →ₗ[R] M))
+    (g : MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M' →ₗ[R] M''))
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin i => A) (M →ₗ[R] M'))
     (G : Fin j → Matrix X X A) (F : Fin i → Matrix X X A) (φ : X → M) (z : X) :
     ungradedMatrixAct X j g G (ungradedMatrixAct X i f F φ) z = ∑ w : Fin (n + 1) → X,
       if w (Fin.last n) = z then
@@ -432,6 +434,8 @@ theorem ungradedMatrixAct_ungradedMatrixAct_apply {i j n : ℕ} (h : i + j = n)
       else 0 := by
   simp only [ungradedMatrixAct_apply]
   exact MultilinearMap.sum_ite_apply_sum_ite_eq_sum h g f G F φ z
+
+section Comp
 
 variable (act : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M))
 
@@ -450,6 +454,10 @@ theorem ungradedStasheffComp_ungradedMatrixAct (n : ℕ) (F : Fin n → Matrix X
   split_ifs
   · rfl
   · simp
+
+end Comp
+
+variable (act : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
 
 /-- The differential terms of the path sums of a family, for the entrywise differential, are sums
 over paths of its differential terms. -/
