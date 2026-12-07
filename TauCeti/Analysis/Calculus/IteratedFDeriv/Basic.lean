@@ -52,7 +52,10 @@ Bounded derivatives up to a finite order have a common bound
 (`TauCeti.exists_forall_norm_iteratedFDeriv_le_of_forall_exists`, and for derivatives of positive
 order `TauCeti.exists_forall_norm_iteratedFDeriv_le_of_forall_one_le`), and such a
 common bound is nonnegative and bounds the function itself
-(`TauCeti.nonneg_and_norm_le_of_norm_iteratedFDeriv_le`). Adding a constant to a function does not
+(`TauCeti.nonneg_and_norm_le_of_norm_iteratedFDeriv_le`). At a point where a function has norm
+at most one and its derivatives of orders `1` to `n` are at most `B`, all its derivatives of order
+at most `n` are at most `max B 1` (`TauCeti.norm_iteratedFDeriv_le_max_of_norm_le_one`).
+Adding a constant to a function does not
 change its iterated derivatives of positive order (`TauCeti.iteratedFDeriv_succ_add_const`), nor,
 at any order, the distance between the iterated derivatives of two functions shifted by the same
 constant (`TauCeti.dist_iteratedFDeriv_add_const`). The iterated derivatives of a scalar multiple
@@ -416,6 +419,16 @@ theorem nonneg_and_norm_le_of_norm_iteratedFDeriv_le {f : E → F} {N : ℕ} {G 
     0 ≤ G ∧ ∀ x, ‖f x‖ ≤ G :=
   have hf (x : E) : ‖f x‖ ≤ G := by simpa using hfG 0 (Nat.zero_le _) x
   ⟨(norm_nonneg _).trans (hf 0), hf⟩
+
+/-- If `‖f x‖ ≤ 1` and the derivatives of `f` of orders `1` to `n` at `x` are at most `B`, then
+every derivative of order at most `n` at `x` is at most `max B 1`. -/
+theorem norm_iteratedFDeriv_le_max_of_norm_le_one {f : E → F} {x : E} {B : ℝ} {n : ℕ}
+    (h₀ : ‖f x‖ ≤ 1) (hB : ∀ j, 1 ≤ j → j ≤ n → ‖iteratedFDeriv 𝕜 j f x‖ ≤ B) {j : ℕ}
+    (hj : j ≤ n) : ‖iteratedFDeriv 𝕜 j f x‖ ≤ max B 1 := by
+  rcases eq_or_ne j 0 with rfl | hj0
+  · rw [norm_iteratedFDeriv_zero]
+    exact h₀.trans (le_max_right _ _)
+  · exact (hB j (Nat.one_le_iff_ne_zero.2 hj0) hj).trans (le_max_left _ _)
 
 /-- The chain rule for `(D^j g) ∘ f` at `y`, where `D^j g` is differentiable at `f y` and `f` at
 `y`: the derivative is the bilinear expression `(D^{j+1} g ∘ f) ∘ Df`, read through the currying of
