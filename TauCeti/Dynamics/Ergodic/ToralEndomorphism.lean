@@ -25,7 +25,9 @@ the matrix (`TauCeti.toralEndomorphism_one`, `TauCeti.toralEndomorphism_mul`), s
 the toral endomorphisms of the powers of the matrix (`TauCeti.iterate_toralEndomorphism`).
 
 When `det A ≠ 0` the map is surjective (`TauCeti.toralEndomorphism_surjective`, from
-`Matrix.smulVecHom_addCircle_surjective`), since every `t : ℝ^ι` is `A (A⁻¹ t)` over `ℝ`. A
+`Matrix.smulVecHom_addCircle_surjective`), since every `t : ℝ^ι` is `A (A⁻¹ t)` over `ℝ`, and its
+kernel has `|det A|` points (`TauCeti.natCard_ker_toralEndomorphism`); it is infinite exactly when
+`det A = 0` (`TauCeti.finite_ker_toralEndomorphism_iff`). A
 continuous surjective additive homomorphism of compact groups carries a Haar measure to the Haar
 measure of the same total mass (Mathlib's `AddMonoidHom.measurePreserving`), so the toral
 endomorphism preserves the volume (`TauCeti.measurePreserving_toralEndomorphism`). When
@@ -115,6 +117,18 @@ theorem iterate_toralEndomorphism (A : Matrix ι ι ℤ) (n : ℕ) :
 theorem toralEndomorphism_surjective {A : Matrix ι ι ℤ} (hA : A.det ≠ 0) :
     Function.Surjective (toralEndomorphism A) :=
   Matrix.smulVecHom_addCircle_surjective (1 : ℝ) hA
+
+/-- The kernel of the toral endomorphism of `A` has `Nat.card` equal to `|det A|`: when
+`det A ≠ 0` it has exactly `|det A|` points, and otherwise it is infinite and both sides are
+`0`. -/
+theorem natCard_ker_toralEndomorphism (A : Matrix ι ι ℤ) :
+    Nat.card (toralEndomorphism A : UnitAddTorus ι →+ UnitAddTorus ι).ker = A.det.natAbs :=
+  A.natCard_ker_smulVecHom (1 : ℝ) one_ne_zero
+
+/-- The kernel of the toral endomorphism of `A` is finite exactly when `det A ≠ 0`. -/
+theorem finite_ker_toralEndomorphism_iff (A : Matrix ι ι ℤ) :
+    Finite (toralEndomorphism A : UnitAddTorus ι →+ UnitAddTorus ι).ker ↔ A.det ≠ 0 :=
+  A.finite_ker_smulVecHom_iff (p := (1 : ℝ))
 
 /-- **Toral endomorphisms preserve volume.** For an integer matrix of nonzero determinant, the
 toral endomorphism preserves the volume (Haar probability) of the torus. -/

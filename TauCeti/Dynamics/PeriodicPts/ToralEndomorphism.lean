@@ -17,7 +17,7 @@ torus `UnitAddTorus ι = (ℝ / ℤ)^ι` it induces. Since `f_A^n = f_{A^n}`, a 
 `f_A^n` exactly when `f_{1 - A^n} x = 0`: the fixed points of the `n`-th iterate are the kernel of
 the toral endomorphism of `1 - A ^ n` (`TauCeti.fixedPoints_iterate_toralEndomorphism`). The
 kernel of the map of the torus induced by an integer matrix `B` has `Nat.card` equal to
-`|det B|` (`Matrix.natCard_ker_smulVecHom`), so
+`|det B|` (`TauCeti.natCard_ker_toralEndomorphism`), so
 
 `#Fix(f_A^n) = |det (1 - A ^ n)|`
 
@@ -89,15 +89,14 @@ of `A` has `Nat.card` equal to `|det (1 - A ^ n)|`: when `det (1 - A ^ n) ≠ 0`
 `|det (1 - A ^ n)|` fixed points, and otherwise infinitely many, and both sides are `0`. -/
 theorem natCard_fixedPoints_iterate_toralEndomorphism (A : Matrix ι ι ℤ) (n : ℕ) :
     Nat.card (fixedPoints (⇑(toralEndomorphism A))^[n]) = (1 - A ^ n).det.natAbs := by
-  rw [fixedPoints_iterate_toralEndomorphism, SetLike.coe_sort_coe, toralEndomorphism_def,
-    Matrix.natCard_ker_smulVecHom (1 : ℝ) _ one_ne_zero]
+  rw [fixedPoints_iterate_toralEndomorphism, SetLike.coe_sort_coe, natCard_ker_toralEndomorphism]
 
 /-- The `n`-th iterate of the toral endomorphism of `A` has finitely many fixed points exactly when
 `det (1 - A ^ n) ≠ 0`. -/
 theorem finite_fixedPoints_iterate_toralEndomorphism_iff (A : Matrix ι ι ℤ) (n : ℕ) :
     (fixedPoints (⇑(toralEndomorphism A))^[n]).Finite ↔ (1 - A ^ n).det ≠ 0 := by
   rw [fixedPoints_iterate_toralEndomorphism, ← Set.finite_coe_iff, SetLike.coe_sort_coe,
-    toralEndomorphism_def, Matrix.finite_ker_smulVecHom_iff]
+    finite_ker_toralEndomorphism_iff]
 
 /-! ### Periodic points and points of finite order -/
 
@@ -110,8 +109,7 @@ theorem addOrderOf_dvd_natAbs_det_of_isPeriodicPt_toralEndomorphism {A : Matrix 
   have hmem : x ∈ (toralEndomorphism (1 - A ^ n) : UnitAddTorus ι →+ UnitAddTorus ι).ker := by
     rw [← SetLike.mem_coe, ← fixedPoints_iterate_toralEndomorphism]
     exact hx
-  have h := AddSubgroup.addOrderOf_dvd_natCard _ hmem
-  rwa [toralEndomorphism_def, Matrix.natCard_ker_smulVecHom (1 : ℝ) _ one_ne_zero] at h
+  exact natCard_ker_toralEndomorphism (1 - A ^ n) ▸ AddSubgroup.addOrderOf_dvd_natCard _ hmem
 
 /-- If `det (1 - A ^ n) ≠ 0` for every `n > 0`, every periodic point of the toral endomorphism of
 `A` has finite order. -/
