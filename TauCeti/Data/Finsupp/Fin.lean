@@ -22,7 +22,8 @@ Dually, `Finsupp.snoc s x : Fin (n + 1) →₀ M` appends `x` after `s`, and `Fi
 the last entry of `t`; these are the `Finsupp` versions of `Fin.snoc` and `Fin.init`. Adding or
 componentwise comparing two such vectors operates on initial parts and last entries separately. Two
 such vectors are compared lexicographically by their initial parts first, and then by their last
-entries.
+entries. A vector vanishing on every `i.castSucc` is `Finsupp.single (Fin.last n)` of its last entry
+(`Finsupp.eq_single_last_of_forall_castSucc`).
 
 Finally, `Finsupp.ext_iff_of_fin_three` says that a finitely supported function on `Fin 3` is
 determined by its values at any three distinct points, in whatever order they are listed.
@@ -129,6 +130,15 @@ theorem eq_snoc_iff {t : Fin (n + 1) →₀ M} {s : Fin n →₀ M} {y : M} :
     t = snoc s y ↔ init t = s ∧ t (Fin.last n) = y := by
   conv_lhs => rw [← snoc_init_self t]
   exact snoc_inj
+
+/-- A finitely supported function on `Fin (n + 1)` vanishing at every `i.castSucc` is concentrated
+at the last index. -/
+theorem eq_single_last_of_forall_castSucc {t : Fin (n + 1) →₀ M}
+    (h : ∀ i : Fin n, t i.castSucc = 0) : t = single (Fin.last n) (t (Fin.last n)) := by
+  ext j
+  cases j using Fin.lastCases with
+  | last => simp
+  | cast i => simp [h i, (Fin.castSucc_lt_last i).ne]
 
 /-- Componentwise comparison of `Finsupp.snoc` compares initial parts and last entries
 separately. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
+import Mathlib.Algebra.MvPolynomial.CommRing
 
 /-!
 # Coefficient vectors under variable embeddings
@@ -13,7 +14,8 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 The embedding `Polynomial.toMvPolynomial i` reindexes the native coefficient vector
 by sending an exponent `n` to the multivariate exponent `Finsupp.single i n`.
 This description lets coefficient constructions commute with placement in one coordinate.
-In particular, the partial degree of the placed polynomial in `Xᵢ` is its natural degree.
+In particular, the partial degree of the placed polynomial in `Xᵢ` is its natural degree, and the
+exponents of `Xᵢ - p(Xⱼ)` are those of `Xᵢ` and of the placed polynomial.
 -/
 
 public section
@@ -62,11 +64,15 @@ theorem support_toMvPolynomial (p : Polynomial R) (i : σ) :
   rw [← MvPolynomial.finsupp_support_eq_support, coeff_toMvPolynomial_eq_embDomain,
     Finsupp.support_embDomain, Polynomial.support]
 
-/-- An algebra map out of `MvPolynomial σ R` sends a polynomial placed in the coordinate `Xᵢ` to
-its evaluation at the image of `Xᵢ`. -/
-theorem algHom_toMvPolynomial {S : Type*} [CommSemiring S] [Algebra R S]
-    (f : MvPolynomial σ R →ₐ[R] S) (p : Polynomial R) (i : σ) :
-    f (p.toMvPolynomial i) = aeval (f (MvPolynomial.X i)) p := by
-  rw [aeval_algHom_apply, toMvPolynomial]
+/-- The exponents of `Xᵢ - p(Xⱼ)` are among the exponent `Finsupp.single i 1` of `Xᵢ` and the
+`Finsupp.single j n` with `n` an exponent of `p`. -/
+theorem support_X_sub_toMvPolynomial_subset {R : Type*} [CommRing R] [DecidableEq σ] (i j : σ)
+    (p : Polynomial R) :
+    (MvPolynomial.X i - p.toMvPolynomial j).support ⊆
+      insert (Finsupp.single i 1)
+        (p.support.map ⟨Finsupp.single j, Finsupp.single_injective j⟩) := by
+  rw [Finset.insert_eq, ← support_toMvPolynomial]
+  exact (MvPolynomial.support_sub _ _ _).trans
+    (Finset.union_subset_union MvPolynomial.support_monomial_subset le_rfl)
 
 end Polynomial
