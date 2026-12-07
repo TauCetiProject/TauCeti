@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Meromorphic.Divisor
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
+public import TauCeti.Analysis.Meromorphic.Divisor
 
 /-!
 # Period parallelograms
@@ -28,8 +28,9 @@ Stein–Shakarchi, *Complex Analysis*, Chapter 9, §1, pp. 262–265).
   translate in the parallelogram (Stein–Shakarchi, Proposition 9.1.1 (ii), p. 264).
 * `PeriodPair.bijOn_add_fract_sub_periodParallelogram`: reduction modulo the lattice maps any
   period parallelogram bijectively onto any other.
-* `PeriodPair.finite_support_divisor_inter_periodParallelogram`: a function on `ℂ` has finitely
-  many zeros and poles in a period parallelogram (Whittaker–Watson §20.12 (I), (II), p. 431).
+* `PeriodPair.finite_support_divisor_inter_periodParallelogram`: the divisor of a function on `ℂ`
+  has finite support in a period parallelogram, so a meromorphic function that is not locally
+  zero has finitely many zeros and poles there (Whittaker–Watson §20.12 (I), (II), p. 431).
 * `PeriodPair.finsum_mem_periodParallelogram_eq`: the sum over the parallelogram of a quantity
   with every lattice vector as period does not depend on the corner.
 -/
@@ -146,16 +147,14 @@ theorem add_fract_sub_sub_mem_lattice (a z : ℂ) :
   ring
 
 /-- Every point of `ℂ` has exactly one lattice translate in the period parallelogram with corner
-`a`. For `a = 0` this is Mathlib's `ZSpan.exist_unique_vadd_mem_fundamentalDomain`. -/
+`a`: Mathlib's `ZSpan.exist_unique_vadd_mem_fundamentalDomain`, applied to `z - a`. -/
 theorem existsUnique_add_mem_periodParallelogram (a z : ℂ) :
     ∃! l : L.lattice, z + l ∈ L.periodParallelogram a := by
-  refine ⟨⟨_, L.add_fract_sub_sub_mem_lattice a z⟩, ?_, fun l hl => Subtype.ext ?_⟩
-  · simpa using L.add_fract_sub_mem_periodParallelogram a z
-  have := eq_of_mem_periodParallelogram_of_sub_mem_lattice hl
-    (L.add_fract_sub_mem_periodParallelogram a z) (by
-      convert sub_mem l.property (L.add_fract_sub_sub_mem_lattice a z) using 1
-      ring)
-  exact eq_sub_of_add_eq' this
+  rw [lattice_eq_span_range_basis]
+  refine (existsUnique_congr fun l => ?_).mpr
+    (ZSpan.exist_unique_vadd_mem_fundamentalDomain L.basis (z - a))
+  rw [mem_periodParallelogram_iff_sub_mem_fundamentalDomain, Submodule.vadd_def, vadd_eq_add,
+    add_sub_right_comm, add_comm (z - a)]
 
 /-- Reduction modulo the lattice into the period parallelogram with corner `b` maps the period
 parallelogram with corner `a` bijectively onto it. -/
@@ -177,15 +176,15 @@ theorem bijOn_add_fract_sub_periodParallelogram (a b : ℂ) :
     ring
 
 /-- The divisor of a function on `ℂ` is supported at finitely many points of a period
-parallelogram. For a meromorphic function these are its zeros and poles in the parallelogram;
-otherwise the divisor is `0`. -/
+parallelogram. For a meromorphic function that does not vanish identically near any point, these
+are its zeros and poles in the parallelogram; otherwise the divisor may vanish at such points
+(for instance it is `0` for the zero function, and for a non-meromorphic function). -/
 theorem finite_support_divisor_inter_periodParallelogram {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] (f : ℂ → E) (a : ℂ) :
     (Function.support (MeromorphicOn.divisor f univ) ∩ L.periodParallelogram a).Finite := by
   rw [inter_comm]
-  exact Metric.finite_isBounded_inter_isClosed (MeromorphicOn.divisor f univ).discreteSupport
-    (L.isBounded_periodParallelogram a)
-    ((MeromorphicOn.divisor f univ).closedSupport isClosed_univ)
+  exact MeromorphicOn.divisor_finite_inter_support (L.isBounded_periodParallelogram a)
+    (subset_univ _)
 
 end
 
