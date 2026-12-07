@@ -37,7 +37,6 @@ convergent is a best approximation of the second kind.
 * `Real.abs_den_convergent_mul_sub_num_convergent_le`: the best approximation property.
 * `Real.abs_den_convergent_mul_sub_num_convergent_le_norm`: the same, with the distance of
   `q ξ` to the nearest integer measured in `UnitAddCircle`.
-* `Real.abs_convErr_le_norm_of_lt_convDen_succ`: the same, stated with `Real.convErr`.
 * `Real.norm_convDen_mul_lt_norm`: for `0 < q < qₙ`, `q ξ` is strictly farther from an integer
   than `qₙ ξ`.
 * `Real.isBestApprox_iff`: Lagrange's characterization: the best approximations of the second
@@ -126,14 +125,6 @@ theorem abs_den_convergent_mul_sub_num_convergent_le_norm (ξ : ℝ) (n : ℕ) {
   exact_mod_cast abs_den_convergent_mul_sub_num_convergent_le ξ n (q := q) (mod_cast hq)
     (by simpa using hq') (round ((q : ℝ) * ξ))
 
-/-- `Real.abs_den_convergent_mul_sub_num_convergent_le_norm` stated with `Real.convDen` and
-`Real.convErr`: for `0 < q < qₙ₊₁`, the point `q ξ` is at least `|qₙ ξ - pₙ|` away from an
-integer. -/
-theorem abs_convErr_le_norm_of_lt_convDen_succ (ξ : ℝ) {n q : ℕ} (hq : 0 < q)
-    (hq' : q < ξ.convDen (n + 1)) : |ξ.convErr n| ≤ ‖((q * ξ : ℝ) : UnitAddCircle)‖ := by
-  rw [convErr_def, convNum_def, convDen_def]
-  exact abs_den_convergent_mul_sub_num_convergent_le_norm ξ n hq.ne' (by rwa [← convDen_def])
-
 /-- The distance of `qₙ ξ` to the nearest integer is at most the error `|qₙ ξ - pₙ|`. -/
 theorem norm_convDen_mul_le_abs_convErr (ξ : ℝ) (n : ℕ) :
     ‖((ξ.convDen n * ξ : ℝ) : UnitAddCircle)‖ ≤ |ξ.convErr n| := by
@@ -150,7 +141,10 @@ theorem norm_convDen_mul_lt_norm (ξ : ℝ) (n : ℕ) {q : ℕ} (hq : 0 < q) (hq
     rcases (monotone_convDen ξ n.le_succ).lt_or_eq with h | h
     · calc _ ≤ |ξ.convErr (n + 1)| := norm_convDen_mul_le_abs_convErr ξ (n + 1)
         _ < |ξ.convErr n| := abs_convErr_succ_lt (not_terminatedAt_of_convDen_lt h)
-        _ ≤ _ := abs_convErr_le_norm_of_lt_convDen_succ ξ hq hq'
+        _ ≤ _ := by
+          rw [convErr_def, convNum_def, convDen_def]
+          exact abs_den_convergent_mul_sub_num_convergent_le_norm ξ n hq.ne'
+            (by rwa [← convDen_def])
     · rw [← h] at hq' ⊢
       exact ih hq'
 
@@ -180,8 +174,10 @@ theorem isBestApprox_iff {ξ : ℝ} {q : ℕ} (hq : 0 < q) :
       omega
     | succ n ih =>
       refine lt_of_le_of_ne (not_lt.1 fun h ↦ ?_) (hne _)
-      exact (hbest _ (convDen_pos ξ n) ih).not_ge ((norm_convDen_mul_le_abs_convErr ξ n).trans
-        (abs_convErr_le_norm_of_lt_convDen_succ ξ hq h))
+      have hn := abs_den_convergent_mul_sub_num_convergent_le_norm ξ n hq.ne'
+        (by rwa [← convDen_def])
+      rw [← convDen_def, ← convNum_def, ← convErr_def] at hn
+      exact (hbest _ (convDen_pos ξ n) ih).not_ge ((norm_convDen_mul_le_abs_convErr ξ n).trans hn)
   by_cases ht : ∃ N, (of ξ).TerminatedAt N
   · -- After termination, `q_N ξ` is an integer, which no `q` beats.
     obtain ⟨N, hN⟩ := ht
