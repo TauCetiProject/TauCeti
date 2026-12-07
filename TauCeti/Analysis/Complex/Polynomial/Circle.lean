@@ -90,13 +90,11 @@ theorem funext_on_circle {P Q : ℂ[X]} (h : ∀ z : Circle, P.eval (z : ℂ) = 
     infinite_range_of_injective (α := Circle) Circle.coe_injective
   exact eq_of_infinite_eval_eq _ _ (hinf.mono (by rintro _ ⟨z, rfl⟩; exact h z))
 
-/-- If the twisted values `conj z ^ n * P z` are real on the unit circle and `P` has degree at
-most `d` with `2 * n ≤ d`, then `reflect d (P.map conj) = X ^ (d - 2 * n) * P`. -/
-private lemma reflect_map_conj_eq_X_pow_mul {n d : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ d)
-    (hd : 2 * n ≤ d) (h : ∀ z : Circle, (conj (z : ℂ) ^ n * P.eval (z : ℂ)).im = 0) :
-    reflect d (P.map (starRingEnd ℂ)) = X ^ (d - 2 * n) * P := by
-  refine funext_on_circle fun z ↦ ?_
-  rw [eval_reflect_map_conj_circle hP, eval_mul, eval_pow, eval_X]
+/-- If the twisted values `conj z ^ n * P z` are real on the unit circle, then
+`z ^ d * conj (P z) = z ^ (d - 2 * n) * P z` there for `2 * n ≤ d`. -/
+private lemma pow_mul_conj_eval_eq {n d : ℕ} {P : ℂ[X]} (hd : 2 * n ≤ d)
+    (h : ∀ z : Circle, (conj (z : ℂ) ^ n * P.eval (z : ℂ)).im = 0) (z : Circle) :
+    (z : ℂ) ^ d * conj (P.eval (z : ℂ)) = (z : ℂ) ^ (d - 2 * n) * P.eval (z : ℂ) := by
   have hreal := Complex.conj_eq_iff_im.2 (h z)
   rw [map_mul, map_pow, Complex.conj_conj] at hreal
   have hpow : (z : ℂ) ^ d = (z : ℂ) ^ (d - 2 * n) * (z : ℂ) ^ n * (z : ℂ) ^ n := by
@@ -118,8 +116,13 @@ theorem natDegree_le_two_mul_of_forall_im_eq_zero {n : ℕ} {P : ℂ[X]}
   by_contra hlt
   rw [not_le] at hlt
   have hP0 : P ≠ 0 := by rintro rfl; simp at hlt
-  -- compare the constant coefficients of `reflect d (P.map conj) = X ^ (d - 2 * n) * P`
-  have h0 := congrArg (fun p : ℂ[X] ↦ p.coeff 0) (reflect_map_conj_eq_X_pow_mul le_rfl hlt.le h)
+  -- with `d = P.natDegree`, `reflect d (P.map conj) = X ^ (d - 2 * n) * P`: compare the constant
+  -- coefficients
+  have hrefl : reflect P.natDegree (P.map (starRingEnd ℂ)) = X ^ (P.natDegree - 2 * n) * P :=
+    funext_on_circle fun z ↦ by
+      rw [eval_reflect_map_conj_circle le_rfl, eval_mul, eval_pow, eval_X,
+        pow_mul_conj_eval_eq hlt.le h z]
+  have h0 := congrArg (fun p : ℂ[X] ↦ p.coeff 0) hrefl
   rw [coeff_reflect, revAt_zero, coeff_map, coeff_X_pow_mul', ite_eq_right (by omega)] at h0
   exact hP0 (leadingCoeff_eq_zero.1 ((_root_.map_eq_zero _).1 h0))
 
@@ -127,8 +130,10 @@ theorem natDegree_le_two_mul_of_forall_im_eq_zero {n : ℕ} {P : ℂ[X]}
 is equal to its conjugate reflection `reflect (2 * n) (P.map conj)`. -/
 theorem reflect_map_conj_eq_of_forall_im_eq_zero {n : ℕ} {P : ℂ[X]}
     (h : ∀ z : Circle, (conj (z : ℂ) ^ n * P.eval (z : ℂ)).im = 0) :
-    reflect (2 * n) (P.map (starRingEnd ℂ)) = P := by
-  simpa using reflect_map_conj_eq_X_pow_mul (natDegree_le_two_mul_of_forall_im_eq_zero h) le_rfl h
+    reflect (2 * n) (P.map (starRingEnd ℂ)) = P :=
+  funext_on_circle fun z ↦ by
+    rw [eval_reflect_map_conj_circle (natDegree_le_two_mul_of_forall_im_eq_zero h),
+      pow_mul_conj_eval_eq le_rfl h z, Nat.sub_self, pow_zero, one_mul]
 
 /-- A function `f : ℝ → ℂ` with `0 ≤ f t` for all `t` (in the `ComplexOrder` scope) and
 `f 0 = 0` has derivative `0` at `0`. -/
