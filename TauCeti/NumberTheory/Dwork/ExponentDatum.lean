@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.ZMod.Basic
+import Mathlib.Order.Interval.Finset.Fin
 import TauCeti.Data.ZMod.Basic
 
 /-!
@@ -242,6 +243,16 @@ private theorem natCast_mem_indexSet_iff [NeZero N] {w : Fin N → ℕ} (P : ℕ
     · have := hw j
       exact hpos (by omega) ⟨j, by omega⟩
 
+/-- A family `w : Fin N → ℕ` that vanishes exactly on the indices `k, …, k'` vanishes on
+`k' + 1 - k` indices. -/
+private theorem card_filter_eq_zero_of_iff {w : Fin N → ℕ} {k k' : ℕ} (hkk' : k ≤ k')
+    (hk' : k' < N) (hzero : ∀ j : Fin N, w j = 0 ↔ k ≤ (j : ℕ) ∧ (j : ℕ) ≤ k') :
+    #{j | w j = 0} = k' + 1 - k := by
+  have : ({j | w j = 0} : Finset (Fin N)) = Finset.Icc ⟨k, by omega⟩ ⟨k', hk'⟩ := by
+    ext j
+    simp [hzero, Fin.le_def]
+  rw [this, Fin.card_Icc]
+
 end Representatives
 
 /-! ### The self-dual data -/
@@ -377,10 +388,11 @@ def selfDualDatum (hN : Odd N) (hn : Even n) (h : n < N) : ZeroShapedDatum N n w
       indexSet_selfDualExponent hN hn h, sum_selfDualIndexSet hN hn]
   card_zero := by
     unfold selfDualExponent
-    rw [ZMod.card_filter_natCast_eq_zero selfDualRep_lt (k := (N - n - 1) / 2)
-      (k' := (N - n - 1) / 2 + n) (by omega) (by obtain ⟨m, rfl⟩ := hN; omega) fun j ↦ by
-        unfold selfDualRep
-        split_ifs <;> (try simp only [false_iff, true_iff, not_and, not_le]) <;> omega]
+    rw [ZMod.card_filter_natCast_eq_zero selfDualRep_lt,
+      card_filter_eq_zero_of_iff (k := (N - n - 1) / 2) (k' := (N - n - 1) / 2 + n) (by omega)
+        (by obtain ⟨m, rfl⟩ := hN; omega) fun j ↦ by
+          unfold selfDualRep
+          split_ifs <;> (try simp only [false_iff, true_iff, not_and, not_le]) <;> omega]
     omega
   injOn_nonzero := injOn_selfDualExponent hN hn h
 
@@ -589,8 +601,8 @@ def qianDatum (hN : Odd N) (hn : 2 < n) (hNn : n + 7 < N) : ZeroShapedDatum N n 
       sum_qianIndexSet hN hn hNn]
   card_zero := by
     unfold qianExponent
-    rw [ZMod.card_filter_natCast_eq_zero (qianRep_lt hNn) (k := N - n - 1) (k' := N - 1) (by omega)
-      (by omega) fun j ↦ by
+    rw [ZMod.card_filter_natCast_eq_zero (qianRep_lt hNn),
+      card_filter_eq_zero_of_iff (k := N - n - 1) (k' := N - 1) (by omega) (by omega) fun j ↦ by
         have := j.isLt
         unfold qianRep
         split_ifs <;> (try simp only [false_iff, true_iff, not_and, not_le]) <;> omega]
