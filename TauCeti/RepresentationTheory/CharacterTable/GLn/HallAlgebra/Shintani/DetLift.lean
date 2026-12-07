@@ -68,7 +68,7 @@ noncomputable def detNormLift {χ : MulChar k ℂ} {χ' : MulChar k' ℂ}
   SemidirectProduct.lift (χ'.toUnitHom.comp Matrix.GeneralLinearGroup.det) 1 fun σ ↦
     MonoidHom.ext fun g ↦ Units.ext <| by
       simp only [MonoidHom.one_apply, map_one, MulEquiv.coe_toMonoidHom, MulAut.one_apply,
-        MonoidHom.comp_apply, MulChar.coe_toUnitHom, val_det_glMapMulAut]
+        MonoidHom.comp_apply, MulChar.coe_toUnitHom, val_det_glMapMulAut, AlgEquiv.smul_def]
       exact MulChar.apply_algEquiv_of_eq_comp_norm hnorm σ g.det
 
 /-- Evaluation of `detNormLift hnorm` on `(g, σ)`. -/
@@ -107,10 +107,8 @@ theorem character_ofLinearCharacter_detNormLift_eq_detChar_of_pow_eq_inl
     have hval := congrArg Units.val hnh
     rw [Units.coe_prod, Matrix.GeneralLinearGroup.val_det_map] at hval
     rw [Algebra.norm_eq_prod_automorphisms, ← hval]
-    -- `Algebra.norm_eq_prod_automorphisms` uses `Fintype.ofFinite` while `normHom` uses the
-    -- classical `Fintype` instance; `convert` reconciles the two `Finset.univ` sets.
-    convert Finset.prod_congr rfl fun τ _ ↦ (val_det_glMapMulAut τ g.left).symm using 1
-    exact Finset.prod_congr rfl fun _ _ ↦ rfl
+    exact Finset.prod_congr (Finset.ext fun _ ↦ by simp) fun τ _ ↦ by
+      rw [← AlgEquiv.smul_def, ← val_det_glMapMulAut]
   have hnorm_eq : Algebra.norm k (g.left.det : k') = (γ.det : k) :=
     (algebraMap k k').injective hdet_pow
   have h1 := hnorm g.left.det

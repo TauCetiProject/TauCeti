@@ -334,8 +334,10 @@ theorem _root_.Matrix.GeneralLinearGroup.val_det_map {S : Type*} [CommRing S] (f
 /-- Coercion to `R` of the determinant of `glMapMulAut n R G g x` is `g • (x.det : R)`. -/
 theorem val_det_glMapMulAut (g : G) (x : GL n R) :
     ((glMapMulAut n R G g x).det : R) = g • (x.det : R) := by
-  rw [glMapMulAut_apply]
-  exact Matrix.GeneralLinearGroup.val_det_map (MulSemiringAction.toRingHom G R g) x
+  have h : glMapMulAut n R G g x =
+      GeneralLinearGroup.map (MulSemiringAction.toRingHom G R g) x :=
+    DFunLike.congr_fun (toMonoidHom_glMapMulAut (n := n) (R := R) (G := G) g) x
+  rw [h, Matrix.GeneralLinearGroup.val_det_map, MulSemiringAction.toRingHom_apply]
 
 end MulSemiringAction
 
