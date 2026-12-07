@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Assoc
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.EilenbergWatts
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Presentable
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 import Mathlib.Algebra.Category.Grp.Biproducts
@@ -38,7 +39,10 @@ Invertible bimodules also give Morita equivalences: if a `(D, C)`-bimodule `P` a
 `(C, D)`-bimodule `Q` satisfy `Q ⊗_D P ≅ C(-, -)` and `P ⊗_C Q ≅ D(-, -)`, then tensoring with
 `P` is an equivalence `ModCat C ≌ ModCat D` whose inverse is tensoring with `Q`
 (`TauCeti.ModCat.Bimod.tensorLeftEquivalence`). Its unit and counit come from the associativity
-and unit isomorphisms of `TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Assoc`.
+and unit isomorphisms of `TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Assoc`. Conversely, by
+the Eilenberg–Watts theorem both functors of an equivalence `e` are tensoring with bimodules, and
+these bimodules are mutually inverse because a bimodule is determined up to isomorphism by
+tensoring with it. Together this is the Morita theorem `TauCeti.ModCat.morita_tfae`.
 
 ## Main results
 
@@ -52,6 +56,9 @@ and unit isomorphisms of `TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Assoc`
   universe.
 * `TauCeti.ModCat.Bimod.tensorLeftEquivalence`: invertible bimodules `P`, `Q` give the
   equivalence `ModCat C ≌ ModCat D` tensoring with `P`.
+* `TauCeti.ModCat.nonempty_equivalence_iff_exists_invertible_bimod`: `ModCat.{v} C ≌ ModCat.{v} D`
+  if and only if there are invertible bimodules `P : Bimod D C` and `Q : Bimod C D`.
+* `TauCeti.ModCat.morita_tfae`: the **Morita theorem**, equating these four conditions.
 
 ## References
 
@@ -59,8 +66,10 @@ and unit isomorphisms of `TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Assoc`
   (Freyd's version of Morita equivalence: for idempotent complete additive categories,
   equivalent additive functor categories force equivalent categories, since the finitely
   generated projectives are the representables).
-* B. Mitchell, *Rings with several objects*, Adv. Math. 8 (1972), §6, pp. 26–29 (the tensor
-  product over `C`, its unit isomorphism `F ⊗_C C(-, p) ≅ F(p)` and its associativity).
+* B. Mitchell, *Rings with several objects*, Adv. Math. 8 (1972), §6, Theorem 6.1 and its
+  Remark 2, pp. 24–25 (colimit-preserving functors are determined by their values on the
+  representables), and pp. 26–29 (the tensor product over `C`, its unit isomorphism
+  `F ⊗_C C(-, p) ≅ F(p)` and its associativity).
 * D. Simson, *On pure global dimension of locally finitely presented Grothendieck categories*,
   Fund. Math. 96 (1977), proof of Theorem 5.6, p. 110.
 -/
@@ -262,6 +271,49 @@ theorem Bimod.tensorLeftEquivalence_inverse (P : Bimod.{v} D C) (Q : Bimod.{v} C
     (Bimod.tensorLeftEquivalence P Q eQP ePQ).inverse = Bimod.tensorLeft Q :=
   (rfl)
 
+/-- **Morita equivalence via invertible bimodules.** The module categories of `C` and `D` are
+equivalent if and only if there are bimodules `P : Bimod D C` and `Q : Bimod C D` with
+`Q ⊗_D P ≅ C(-, -)` and `P ⊗_C Q ≅ D(-, -)`. Given an equivalence `e`, `P` and `Q` are the
+Eilenberg–Watts bimodules of `e` and of its inverse. -/
+theorem nonempty_equivalence_iff_exists_invertible_bimod :
+    Nonempty (ModCat.{v} C ≌ ModCat.{v} D) ↔
+      ∃ (P : Bimod.{v} D C) (Q : Bimod.{v} C D),
+        Nonempty ((Bimod.tensor.obj Q).obj P ≅ regularBimod C) ∧
+          Nonempty ((Bimod.tensor.obj P).obj Q ≅ regularBimod D) := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨P, Q, ⟨eQP⟩, ⟨ePQ⟩⟩ ↦ ⟨Bimod.tensorLeftEquivalence P Q eQP ePQ⟩⟩
+  -- Both functors of `e` are tensoring with their Eilenberg–Watts bimodules, and the
+  -- composites of these bimodules are detected by tensoring.
+  let eP := Bimod.tensorLeftEilenbergWattsIso e.functor
+  let eQ := Bimod.tensorLeftEilenbergWattsIso e.inverse
+  refine ⟨Bimod.eilenbergWatts e.functor, Bimod.eilenbergWatts e.inverse, ?_, ?_⟩
+  · exact Bimod.nonempty_iso_iff_nonempty_tensorLeft_iso.2
+      ⟨Bimod.tensorLeftTensorIso _ _ ≪≫ Functor.isoWhiskerRight eP _ ≪≫
+        Functor.isoWhiskerLeft _ eQ ≪≫ e.unitIso.symm ≪≫ (Bimod.tensorLeftRegularIso C).symm⟩
+  · exact Bimod.nonempty_iso_iff_nonempty_tensorLeft_iso.2
+      ⟨Bimod.tensorLeftTensorIso _ _ ≪≫ Functor.isoWhiskerRight eQ _ ≪≫
+        Functor.isoWhiskerLeft _ eP ≪≫ e.counitIso ≪≫ (Bimod.tensorLeftRegularIso D).symm⟩
+
 end Invertible
+
+/-- **The Morita theorem for preadditive categories.** For preadditive categories `C` and `D`
+with common morphism universe `v`, essentially small in `v`, the following are equivalent:
+1. their module categories `ModCat.{v} C` and `ModCat.{v} D` are equivalent;
+2. their categories of finitely generated projective modules are equivalent;
+3. the idempotent completions `Karoubi (Mat_ C)` and `Karoubi (Mat_ D)` are equivalent;
+4. there are bimodules `P : Bimod D C` and `Q : Bimod C D` with `Q ⊗_D P ≅ C(-, -)` and
+   `P ⊗_C Q ≅ D(-, -)`. -/
+theorem morita_tfae (C : Type u₁) [Category.{v} C] [Preadditive C] [EssentiallySmall.{v} C]
+    (D : Type u₂) [Category.{v} D] [Preadditive D] [EssentiallySmall.{v} D] :
+    List.TFAE
+      [Nonempty (ModCat.{v} C ≌ ModCat.{v} D),
+        Nonempty ((proj C).FullSubcategory ≌ (proj D).FullSubcategory),
+        Nonempty (Karoubi (Mat_ C) ≌ Karoubi (Mat_ D)),
+        ∃ (P : Bimod.{v} D C) (Q : Bimod.{v} C D),
+          Nonempty ((Bimod.tensor.obj Q).obj P ≅ regularBimod C) ∧
+            Nonempty ((Bimod.tensor.obj P).obj Q ≅ regularBimod D)] := by
+  tfae_have 1 ↔ 2 := nonempty_equivalence_iff_nonempty_projEquivalence
+  tfae_have 2 ↔ 3 := nonempty_projEquivalence_iff_nonempty_karoubiMatEquivalence
+  tfae_have 1 ↔ 4 := nonempty_equivalence_iff_exists_invertible_bimod
+  tfae_finish
 
 end TauCeti.ModCat
