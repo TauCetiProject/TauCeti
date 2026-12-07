@@ -42,7 +42,8 @@ that local degree, the *unit local contribution*.
 
 In both cases this is `(-1) ^ q` times the diagonal entry of the induced map `f_#` of ordered
 chains at the cell (`AbstractSimplicialComplex.intCast_hopfSimplexIndex_realizationMap`), which
-is `sign π` or `0` (`TauCeti.OrderedSimplicialChain.tupleChain_vertexEmbedding_comp`). Summing over
+is `sign π` or `0` (`TauCeti.OrderedSimplicialChain.tupleChain_vertexEmbedding_comp`,
+`TauCeti.OrderedSimplicialChain.tupleChain_comp_vertexEmbedding_apply_self_eq_zero`). Summing over
 the simplices, the index of `|f|` is the alternating sum of the traces of `f_#` over every
 commutative ring
 (`PreAbstractSimplicialComplex.SimplicialMap.`
@@ -343,24 +344,6 @@ private theorem localDegree_chartReading_eq_zero
 
 end ChartReading
 
-/-- If `f` does not permute the vertices of a cell `c`, the chain `f_# c` has no component along
-`c`. -/
-private theorem tupleChain_apply_self_eq_zero {R : Type*} [Ring R] {q : ℕ}
-    (c : RealizationCell K q)
-    (hπ : ¬∃ π : Equiv.Perm (Fin (q + 1)), ∀ j, f (c.vertexEmbedding j) = c.vertexEmbedding (π j)) :
-    TauCeti.OrderedSimplicialChain.tupleChain R (f ∘ c.vertexEmbedding) c = 0 := by
-  by_contra h
-  have himage := TauCeti.OrderedSimplicialChain.val_eq_image_of_mem_support_tupleChain
-    (Finsupp.mem_support_iff.2 h)
-  refine hπ (c.vertexEmbedding.exists_perm_of_range_subset_image f ?_)
-  rintro _ ⟨j, rfl⟩
-  have hj : c.vertexEmbedding j ∈ c.val.val := by
-    rw [← c.image_vertexEmbedding]
-    exact Finset.mem_image_of_mem _ (Finset.mem_univ j)
-  rw [himage] at hj
-  obtain ⟨k, -, hk⟩ := Finset.mem_image.1 hj
-  exact ⟨_, ⟨k, rfl⟩, hk⟩
-
 variable {ε : ℝ} (hε₀ : 0 < ε) (hε : ∀ σ ∈ K, ε * σ.card < 1)
 
 /-- **The interior index of a simplicial self-map is its diagonal chain entry.** Let `f` be a
@@ -412,7 +395,8 @@ theorem intCast_hopfSimplexIndex_realizationMap [Finite ι] {R : Type*} [Ring R]
       Finsupp.single_eq_same, Units.smul_def, zsmul_one]
     simp
   · -- Otherwise both sides vanish.
-    rw [localDegree_chartReading_eq_zero f hσ o hW hπ, tupleChain_apply_self_eq_zero f c hπ]
+    rw [localDegree_chartReading_eq_zero f hσ o hW hπ,
+      TauCeti.OrderedSimplicialChain.tupleChain_comp_vertexEmbedding_apply_self_eq_zero f c hπ]
     simp
 
 end SimplicialMap
@@ -422,31 +406,6 @@ end AbstractSimplicialComplex
 namespace PreAbstractSimplicialComplex.SimplicialMap
 
 open AbstractSimplicialComplex CategoryTheory
-
-/-- A sum over the subsets of a finite vertex type of a function vanishing off the faces of `K` is
-the sum, over the dimensions `n` below the number of vertices, of its values on the `n`-cells. -/
-private theorem sum_finset_eq_sum_range_sum_realizationCell {ι : Type*} [Fintype ι]
-    {K : AbstractSimplicialComplex ι} [∀ n, Fintype (RealizationCell K n)]
-    {M : Type*} [AddCommMonoid M] (F : Finset ι → M) (hF : ∀ σ, σ ∉ K → F σ = 0) :
-    ∑ σ, F σ = ∑ n ∈ Finset.range (Fintype.card ι), ∑ c : RealizationCell K n, F c.val.val := by
-  classical
-  rw [← Finset.sum_filter_of_ne (p := (· ∈ K)) fun σ _ h ↦ by_contra fun hσ ↦ h (hF σ hσ),
-    ← Finset.sum_fiberwise_of_maps_to (g := fun σ ↦ σ.card - 1) (t := Finset.range _)
-      fun σ hσ ↦ ?_]
-  · refine Finset.sum_congr rfl fun n _ ↦ ?_
-    refine (Finset.sum_bij (fun (c : RealizationCell K n) _ ↦ c.val.val) (fun c _ ↦ ?_)
-      (fun c _ d _ h ↦ RealizationCell.ext h) (fun σ hσ ↦ ?_) fun _ _ ↦ rfl).symm
-    · simp [c.val.property, c.property]
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ
-      have hne := (K.isRelLowerSet_faces hσ.1).1
-      have hcard : σ.card = n + 1 := by have := hne.card_pos; omega
-      exact ⟨⟨⟨σ, hσ.1⟩, hcard⟩, Finset.mem_univ _, rfl⟩
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ
-    have hne := (K.isRelLowerSet_faces hσ).1
-    have := Finset.card_le_univ σ
-    simp only [Finset.mem_range]
-    have := hne.card_pos
-    omega
 
 variable {ι : Type*} [LinearOrder ι] [Finite ι] {K : AbstractSimplicialComplex ι}
   (f : SimplicialMap K.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
