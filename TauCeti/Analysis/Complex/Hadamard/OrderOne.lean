@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.CanonicalProduct.Divisor
 public import TauCeti.Analysis.Complex.GrowthOrder
 import TauCeti.Analysis.Analytic.IsolatedZeros
 import TauCeti.Analysis.Calculus.FDeriv.ConstantDirection
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 import TauCeti.Analysis.Complex.DivisorFactorization
 import TauCeti.Analysis.Complex.GrowthOrder.Zero.Summability
 import TauCeti.Analysis.Complex.IteratedDeriv
@@ -427,15 +428,13 @@ theorem OrderLE.hasSumLocallyUniformlyOn_logDeriv_sub (h : OrderLE f 1)
 private theorem iteratedDeriv_mul_one_div_sub_add_one_div {k : ℕ} (hk : 1 ≤ k) (c ρ z : ℂ) :
     iteratedDeriv k (fun w ↦ c * (1 / (w - ρ) + 1 / ρ)) z =
       c * ((-1) ^ k * k.factorial / (z - ρ) ^ (k + 1)) := by
-  have hfun : (fun w ↦ c * (1 / (w - ρ) + 1 / ρ)) = fun w ↦ c / ρ + c * (1 * w - ρ)⁻¹ := by
+  have hfun : (fun w ↦ c * (1 / (w - ρ) + 1 / ρ)) = fun w ↦ c / ρ + c / (w - ρ) := by
     funext w
-    simp only [one_mul]
     ring
-  have hexp : (-1 - k : ℤ) = -((k + 1 : ℕ) : ℤ) := by push_cast; ring
-  rw [hfun, iteratedDeriv_const_add (f := fun w ↦ c * (1 * w - ρ)⁻¹) (by omega),
-    iteratedDeriv_const_mul_field, iteratedDeriv_eq_iterate, iter_deriv_inv_linear_sub, hexp]
-  simp only [one_pow, mul_one, one_mul]
-  rw [zpow_neg, zpow_natCast, div_eq_mul_inv]
+  rw [hfun, iteratedDeriv_const_add (f := fun w ↦ c / (w - ρ)) (by omega),
+    congrFun (iteratedDeriv_comp_sub_const (n := k) (f := fun y ↦ c / y) (s := ρ)) z,
+    TauCeti.iteratedDeriv_const_div]
+  ring
 
 /-- **Higher derivatives of the logarithmic derivative.** For an entire function `f` of order at
 most one with `f 0 ≠ 0`, at every point `z` off its zeros and for every `k ≥ 1`, the `k`-th

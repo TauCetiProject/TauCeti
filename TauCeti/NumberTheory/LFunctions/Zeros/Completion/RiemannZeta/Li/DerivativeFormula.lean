@@ -60,16 +60,6 @@ open scoped Nat Real
 
 namespace TauCeti.LFunctions
 
-/-- `ξ` and `zetaEntireCompletion = 2ξ` have the same logarithmic derivative. -/
-private theorem logDeriv_riemannXi_eq_logDeriv_zetaEntireCompletion :
-    logDeriv riemannXi = logDeriv zetaEntireCompletion := by
-  have hfun : riemannXi = fun z ↦ zetaEntireCompletion z * (1 / 2) := by
-    funext z
-    rw [← two_mul_riemannXi]
-    ring
-  funext s
-  rw [hfun, logDeriv_mul_const _ _ (by norm_num)]
-
 /-- For `k ≥ 1`, `(ξ'/ξ)⁽ᵏ⁾(1) = ∑_ρ m_ρ (-1)^k k!/(1 - ρ)^(k+1)`, summed over the zeros. -/
 private theorem hasSum_iteratedDeriv_logDeriv_riemannXi_one {k : ℕ} (hk : 1 ≤ k) :
     HasSum (fun ρ : (MeromorphicOn.divisor zetaEntireCompletion Set.univ).support ↦
@@ -160,7 +150,10 @@ private theorem hasSum_re_one_sub_div_sub_one_pow (N : ℕ) :
     rw [one_sub_div_sub_one_pow_eq N hρ]
     simp only [mul_left_comm _ ((MeromorphicOn.divisor zetaEntireCompletion Set.univ ρ).toNat : ℂ),
       ← mul_sum]
-    simp [mul_re]
+    -- take real parts termwise; the natural-number casts are real, leaving a ring identity
+    simp only [one_div, add_re, mul_re, natCast_re, one_re, inv_re, sub_re, add_im, natCast_im,
+      one_im, add_zero, inv_im, sub_im, zero_sub, neg_neg, zero_mul, sub_zero, re_sum,
+      div_natCast_re, div_natCast_im, zero_div, im_sum, mul_im]
     ring
   · simp [re_sum, mul_re]
 

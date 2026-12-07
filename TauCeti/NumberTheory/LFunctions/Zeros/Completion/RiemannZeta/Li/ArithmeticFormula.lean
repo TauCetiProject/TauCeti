@@ -74,11 +74,7 @@ theorem logDeriv_riemannXi {s : ℂ} (hξ : riemannXi s ≠ 0) (hΓ : Gammaℝ s
   have hξ' : zetaEntireCompletion s ≠ 0 := by
     rw [← two_mul_riemannXi]
     exact mul_ne_zero two_ne_zero hξ
-  have hfun : riemannXi = fun z ↦ zetaEntireCompletion z * (1 / 2) := by
-    funext z
-    rw [← two_mul_riemannXi]
-    ring
-  rw [hfun, logDeriv_mul_const _ _ (by norm_num),
+  rw [logDeriv_riemannXi_eq_logDeriv_zetaEntireCompletion,
     logDeriv_zetaEntireCompletion_eq_add_logDeriv_Gammaℝ hξ' (Gammaℝ_add_two_ne_zero hΓ),
     logDeriv_Gammaℝ_add_two hΓ, DirichletCharacter.LFunctionTrivChar₁_one_eq_riemannZeta₁]
   ring
