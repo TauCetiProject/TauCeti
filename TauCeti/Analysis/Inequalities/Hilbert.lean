@@ -10,6 +10,7 @@ import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.Lebesgue.InvAdd
 import TauCeti.MeasureTheory.Measure.IntegerSlabs
 
 /-!
@@ -341,41 +342,6 @@ theorem hilbert_lintegral_sharp {p q : ℝ} (hpq : p.HolderConjugate q) {c : ℝ
 
 /-! ### Hilbert's inequality for series -/
 
-/-- Convexity of `t ↦ 1 / t` on a cell of length one:
-`1 / (d + s + 1/2) ≤ ∫ₛ^(s+1) dy / (d + y)`, by the tangent line at `d + s + 1/2` when
-`0 ≤ d + s`; otherwise the kernel is `∞` on a subinterval and the right side is `∞`. -/
-private theorem inv_ofReal_le_setLIntegral_Ioc (d s : ℝ) :
-    (ENNReal.ofReal (d + s + 1 / 2))⁻¹ ≤ ∫⁻ y in Ioc s (s + 1), (ENNReal.ofReal (d + y))⁻¹ := by
-  rcases lt_or_ge (d + s) 0 with h | h
-  · have hpos : 0 < min (s + 1) (-d) - s := by
-      rw [sub_pos, lt_min_iff]
-      constructor <;> linarith
-    calc _ ≤ ⊤ := le_top
-      _ = ∫⁻ _ in Ioc s (min (s + 1) (-d)), ⊤ := by
-          rw [setLIntegral_const, Real.volume_Ioc, ENNReal.top_mul (ENNReal.ofReal_pos.2 hpos).ne']
-      _ ≤ _ := (setLIntegral_mono' measurableSet_Ioc fun y hy ↦ by
-            rw [ENNReal.ofReal_of_nonpos (by linarith [hy.2, min_le_right (s + 1) (-d)]),
-              ENNReal.inv_zero]).trans
-          (lintegral_mono_set (Ioc_subset_Ioc_right (min_le_left _ _)))
-  obtain ⟨c, hc⟩ : ∃ c, c = d + s + 1 / 2 := ⟨_, rfl⟩
-  have hc0 : 0 < c := by linarith
-  have hint : ∫ y in Ioc s (s + 1), (2 * c - d - y) / c ^ 2 = c⁻¹ := by
-    rw [← intervalIntegral.integral_of_le (by linarith), intervalIntegral.integral_div,
-      intervalIntegral.integral_comp_sub_left (fun y ↦ y), integral_id]
-    field_simp
-    rw [hc]
-    ring
-  rw [← hc, ← ENNReal.ofReal_inv_of_pos hc0, ← hint, ofReal_integral_eq_lintegral_ofReal
-    (by fun_prop : Continuous fun y : ℝ ↦ (2 * c - d - y) / c ^ 2).integrableOn_Ioc
-    ((ae_restrict_mem measurableSet_Ioc).mono fun y hy ↦
-      div_nonneg (by linarith [hy.2]) (sq_nonneg c))]
-  refine setLIntegral_mono' measurableSet_Ioc fun y hy ↦ ?_
-  have hu : 0 < d + y := by linarith [hy.1]
-  rw [← ENNReal.ofReal_inv_of_pos hu]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [div_le_iff₀ (by positivity), inv_mul_eq_div, le_div_iff₀ hu]
-  nlinarith [sq_nonneg (c - (d + y))]
-
 /-- **Hilbert's inequality for series** (Hardy–Littlewood–Pólya, Theorem 323): for conjugate
 exponents `p` and `q`,
 `∑ₘ ∑ₙ aₘ bₙ / (m + n + 1) ≤ π / sin (π / p) ‖a‖_p ‖b‖_q`. -/
@@ -388,21 +354,21 @@ theorem hilbert_tsum_le {p q : ℝ} (hpq : p.HolderConjugate q) (a b : ℕ → �
   rw [setLIntegral_Ioi_eq_tsum_Ioc]
   refine tsum_le_tsum fun m ↦ ?_
   calc ∑' n, a m * b n / ((m : ℝ≥0∞) + n + 1)
-      ≤ ∑' n, ∫⁻ x in Ioc (m : ℝ) (m + 1), a m * b n * (ENNReal.ofReal (n + 1 / 2 + x))⁻¹ := by
+      ≤ ∑' n, ∫⁻ x in Ioc (m : ℝ) (m + 1), a m * b n * (ENNReal.ofReal (n + 2⁻¹ + x))⁻¹ := by
         refine tsum_le_tsum fun n ↦ ?_
-        have hmn : (m : ℝ≥0∞) + n + 1 = ENNReal.ofReal (n + 1 / 2 + m + 1 / 2) :=
+        have hmn : (m : ℝ≥0∞) + n + 1 = ENNReal.ofReal (n + 2⁻¹ + m + 2⁻¹) :=
           calc (m : ℝ≥0∞) + n + 1 = ENNReal.ofReal (m + n + 1) := by
                 exact_mod_cast (ENNReal.ofReal_natCast (m + n + 1)).symm
             _ = _ := by ring_nf
         rw [lintegral_const_mul _ (by fun_prop), div_eq_mul_inv, hmn]
         exact mul_le_mul_right (inv_ofReal_le_setLIntegral_Ioc _ _) _
-    _ = ∫⁻ x in Ioc (m : ℝ) (m + 1), ∑' n, a m * b n * (ENNReal.ofReal (n + 1 / 2 + x))⁻¹ :=
+    _ = ∫⁻ x in Ioc (m : ℝ) (m + 1), ∑' n, a m * b n * (ENNReal.ofReal (n + 2⁻¹ + x))⁻¹ :=
         (lintegral_tsum fun n ↦ by fun_prop).symm
     _ ≤ _ := setLIntegral_mono' measurableSet_Ioc fun x hx ↦ ?_
   rw [setLIntegral_Ioi_eq_tsum_Ioc]
   refine tsum_le_tsum fun n ↦ ?_
-  calc a m * b n * (ENNReal.ofReal (n + 1 / 2 + x))⁻¹
-      = a m * b n * (ENNReal.ofReal (x + n + 1 / 2))⁻¹ := by ring_nf
+  calc a m * b n * (ENNReal.ofReal (n + 2⁻¹ + x))⁻¹
+      = a m * b n * (ENNReal.ofReal (x + n + 2⁻¹))⁻¹ := by ring_nf
     _ ≤ a m * b n * ∫⁻ y in Ioc (n : ℝ) (n + 1), (ENNReal.ofReal (x + y))⁻¹ := by
         gcongr
         exact inv_ofReal_le_setLIntegral_Ioc _ _
@@ -434,11 +400,11 @@ private theorem lintegral_hilbertTest_le_tsum (N r s : ℝ) (hr : 0 ≤ r) (hs :
     indicator_of_notMem (fun h : (0 : ℝ) ∈ Icc 1 N ↦ by linarith [h.1]) _
   calc _ ≤ ∑' m : ℕ, ∑' n : ℕ,
         hilbertTest N r m * hilbertTest N s n / ENNReal.ofReal (m + n) := by
-        refine (setLIntegral_Ioi_le_tsum_Ico _).trans (tsum_le_tsum fun m ↦ ?_)
+        refine (setLIntegral_Ioi_eq_tsum_Ico _).trans_le (tsum_le_tsum fun m ↦ ?_)
         calc _ ≤ ∫⁻ _ in Ico (m : ℝ) (m + 1), ∑' n : ℕ,
               hilbertTest N r m * hilbertTest N s n / ENNReal.ofReal (m + n) :=
             setLIntegral_mono' measurableSet_Ico fun x hx ↦
-              (setLIntegral_Ioi_le_tsum_Ico _).trans (tsum_le_tsum fun n ↦
+              (setLIntegral_Ioi_eq_tsum_Ico _).trans_le (tsum_le_tsum fun n ↦
                 (setLIntegral_mono' measurableSet_Ico fun y hy ↦ ENNReal.div_le_div
                   (mul_le_mul' (hilbertTest_le_of_mem_Ico hr hx) (hilbertTest_le_of_mem_Ico hs hy))
                   (ENNReal.ofReal_le_ofReal (add_le_add hx.1 hy.1))).trans_eq

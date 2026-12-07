@@ -23,10 +23,10 @@ For any set function, this gives a sum over integer superlevel sets
 
 On `(0, ∞)` the cells are `(m, m + 1]` for `m : ℕ`, the sets where `⌈x⌉₊ = m + 1`
 (`TauCeti.mem_Ioc_natCast_iff_ceil_eq`): an integral over `(0, ∞)` is the sum of the integrals
-over these cells (`TauCeti.setLIntegral_Ioi_eq_tsum_Ioc`) and at most the sum over the cells
-`[m, m + 1)` (`TauCeti.setLIntegral_Ioi_le_tsum_Ico`). The step function `TauCeti.stepOfSeq a`
-of a sequence `a` equals `a m` on `(m, m + 1]`, and `∫₀^∞ g (stepOfSeq a x) dx = ∑ₘ g (a m)`
-(`TauCeti.setLIntegral_Ioi_stepOfSeq`).
+over these cells (`TauCeti.setLIntegral_Ioi_eq_tsum_Ioc`), and also the sum of the integrals over
+the cells `[m, m + 1)` (`TauCeti.setLIntegral_Ioi_eq_tsum_Ico`). The step function
+`TauCeti.stepOfSeq a` of a sequence `a` equals `a m` on `(m, m + 1]` and `a 0` on `(-∞, 0]`, and
+`∫₀^∞ g (stepOfSeq a x) dx = ∑ₘ g (a m)` (`TauCeti.setLIntegral_Ioi_stepOfSeq`).
 -/
 
 public section
@@ -103,12 +103,22 @@ theorem setLIntegral_Ioi_eq_tsum_Ioc (f : ℝ → ℝ≥0∞) :
       omega
   rw [← hU, lintegral_iUnion (fun _ ↦ measurableSet_Ioc) hd]
 
-/-- An integral over `(0, ∞)` is at most the sum of the integrals over the cells `[m, m + 1)`. -/
-theorem setLIntegral_Ioi_le_tsum_Ico (f : ℝ → ℝ≥0∞) :
-    ∫⁻ x in Ioi 0, f x ≤ ∑' m : ℕ, ∫⁻ x in Ico (m : ℝ) (m + 1), f x :=
-  (lintegral_mono_set fun (x : ℝ) (hx : x ∈ Ioi 0) ↦
-    mem_iUnion.2 ⟨⌊x⌋₊, mem_Ico.2 ⟨Nat.floor_le (le_of_lt hx), Nat.lt_floor_add_one x⟩⟩).trans
-      (lintegral_iUnion_le _ _)
+/-- An integral over `(0, ∞)` is the sum of the integrals over the cells `[m, m + 1)`: their
+union is `[0, ∞)`, which differs from `(0, ∞)` by a null set. -/
+theorem setLIntegral_Ioi_eq_tsum_Ico (f : ℝ → ℝ≥0∞) :
+    ∫⁻ x in Ioi 0, f x = ∑' m : ℕ, ∫⁻ x in Ico (m : ℝ) (m + 1), f x := by
+  have hU : ⋃ m : ℕ, Ico (m : ℝ) (m + 1) = Ici 0 := by
+    ext x
+    simp only [mem_iUnion, mem_Ico, mem_Ici]
+    exact ⟨fun ⟨m, hm, _⟩ ↦ m.cast_nonneg.trans hm,
+      fun hx ↦ ⟨⌊x⌋₊, Nat.floor_le hx, Nat.lt_floor_add_one x⟩⟩
+  have hd : Pairwise fun m n : ℕ ↦ Disjoint (Ico (m : ℝ) (m + 1)) (Ico (n : ℝ) (n + 1)) :=
+    fun m n hmn ↦ disjoint_left.2 fun x hm hn ↦ hmn <| by
+      have h₁ : (m : ℝ) < n + 1 := hm.1.trans_lt hn.2
+      have h₂ : (n : ℝ) < m + 1 := hn.1.trans_lt hm.2
+      norm_cast at h₁ h₂
+      omega
+  rw [setLIntegral_congr Ioi_ae_eq_Ici, ← hU, lintegral_iUnion (fun _ ↦ measurableSet_Ico) hd]
 
 /-- The step function of a sequence `a`, equal to `a m` on the cell `(m, m + 1]`; its value on
 `(-∞, 0]` is `a 0`. -/
@@ -118,6 +128,7 @@ noncomputable def stepOfSeq {α : Type*} (a : ℕ → α) (x : ℝ) : α := a (�
 theorem stepOfSeq_def {α : Type*} (a : ℕ → α) (x : ℝ) : stepOfSeq a x = a (⌈x⌉₊ - 1) := (rfl)
 
 /-- The step function of `a` equals `a 0` on `(-∞, 0]`. -/
+@[simp]
 theorem stepOfSeq_of_nonpos {α : Type*} (a : ℕ → α) {x : ℝ} (hx : x ≤ 0) :
     stepOfSeq a x = a 0 := by
   rw [stepOfSeq_def, Nat.ceil_eq_zero.2 hx, Nat.zero_sub]
