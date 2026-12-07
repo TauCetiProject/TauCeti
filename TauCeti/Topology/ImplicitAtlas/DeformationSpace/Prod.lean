@@ -177,38 +177,51 @@ their left parts `E₁_(B₁) × ℝ^(B₁) × X₁_(J₁)` and their right part
 private def coordProdHomeomorph (B J : Finset (A₁ ⊕ A₂)) :
     ((α : B) → Sum.elim E₁ E₂ α) × (B → ℝ) × (T₁ J.toLeft × T₂ J.toRight) ≃ₜ
       (((a : B.toLeft) → E₁ a) × (B.toLeft → ℝ) × T₁ J.toLeft) ×
-        (((b : B.toRight) → E₂ b) × (B.toRight → ℝ) × T₂ J.toRight) where
-  toFun p := ((((Equiv.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight) p.1).1,
-      ((Equiv.piFinsetSum (fun _ ↦ ℝ) B B.toLeft B.toRight) p.2.1).1, p.2.2.1),
-    (((Equiv.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight) p.1).2,
-      ((Equiv.piFinsetSum (fun _ ↦ ℝ) B B.toLeft B.toRight) p.2.1).2, p.2.2.2))
-  invFun q := ((Equiv.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight).symm (q.1.1, q.2.1),
-    (Equiv.piFinsetSum (fun _ ↦ ℝ) B B.toLeft B.toRight).symm (q.1.2.1, q.2.2.1),
-    q.1.2.2, q.2.2.2)
-  left_inv p :=
-    Prod.ext ((Equiv.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight).symm_apply_apply p.1) <|
-      Prod.ext ((Equiv.piFinsetSum (fun _ ↦ ℝ) B B.toLeft B.toRight).symm_apply_apply p.2.1) rfl
-  right_inv q := by
-    have hE := (Equiv.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight).apply_symm_apply
-      (q.1.1, q.2.1)
-    have hR := (Equiv.piFinsetSum (fun _ ↦ ℝ) B B.toLeft B.toRight).apply_symm_apply
-      (q.1.2.1, q.2.2.1)
-    rw [Prod.ext_iff] at hE hR
-    exact Prod.ext (Prod.ext hE.1 (Prod.ext hR.1 rfl)) (Prod.ext hE.2 (Prod.ext hR.2 rfl))
-  continuous_toFun := by
-    have hE := (Homeomorph.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight).continuous
-    have hR := (Homeomorph.piFinsetSum (fun _ ↦ ℝ) B B.toLeft B.toRight).continuous
-    rw [Homeomorph.coe_piFinsetSum] at hE hR
-    exact ((hE.comp continuous_fst).fst.prodMk ((hR.comp continuous_snd.fst).fst.prodMk
-      continuous_snd.snd.fst)).prodMk ((hE.comp continuous_fst).snd.prodMk
-        ((hR.comp continuous_snd.fst).snd.prodMk continuous_snd.snd.snd))
-  continuous_invFun := by
-    have hE := (Homeomorph.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight).symm.continuous
-    have hR := (Homeomorph.piFinsetSum (fun _ ↦ ℝ) B B.toLeft B.toRight).symm.continuous
-    rw [Homeomorph.coe_piFinsetSum_symm] at hE hR
-    exact (hE.comp (continuous_fst.fst.prodMk continuous_snd.fst)).prodMk
-      ((hR.comp (continuous_fst.snd.fst.prodMk continuous_snd.snd.fst)).prodMk
-        (continuous_fst.snd.snd.prodMk continuous_snd.snd.snd))
+        (((b : B.toRight) → E₂ b) × (B.toRight → ℝ) × T₂ J.toRight) :=
+  -- `E × (ℝ × (T₁ × T₂))` to `(E₁ × E₂) × ((ℝ₁ × ℝ₂) × (T₁ × T₂))` to
+  -- `(E₁ × E₂) × ((ℝ₁ × T₁) × (ℝ₂ × T₂))` to `(E₁ × (ℝ₁ × T₁)) × (E₂ × (ℝ₂ × T₂))`.
+  ((Homeomorph.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight).prodCongr
+      ((Homeomorph.piFinsetSum (fun _ ↦ ℝ) B B.toLeft B.toRight).prodCongr
+        (Homeomorph.refl _))).trans <|
+    ((Homeomorph.refl _).prodCongr (Homeomorph.prodProdProdComm _ _ _ _)).trans
+      (Homeomorph.prodProdProdComm _ _ _ _)
+
+section CoordProd
+
+omit [DecidableEq A₁] [DecidableEq A₂] [∀ a, NormedSpace ℝ (E₁ a)] [∀ a, FiniteDimensional ℝ (E₁ a)]
+  [∀ I, T2Space (T₁ I)] [∀ b, NormedSpace ℝ (E₂ b)] [∀ b, FiniteDimensional ℝ (E₂ b)]
+  [∀ I, T2Space (T₂ I)]
+
+/-- `coordProdHomeomorph` splits the obstruction coordinates and the parameters by
+`Equiv.piFinsetSum`. -/
+private theorem coordProdHomeomorph_apply (B J : Finset (A₁ ⊕ A₂))
+    (p : ((α : B) → Sum.elim E₁ E₂ α) × (B → ℝ) × (T₁ J.toLeft × T₂ J.toRight)) :
+    coordProdHomeomorph B J p =
+      ((((Equiv.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight) p.1).1,
+          ((Equiv.piFinsetSum (fun _ ↦ ℝ) B B.toLeft B.toRight) p.2.1).1, p.2.2.1),
+        (((Equiv.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight) p.1).2,
+          ((Equiv.piFinsetSum (fun _ ↦ ℝ) B B.toLeft B.toRight) p.2.1).2, p.2.2.2)) := by
+  simp only [coordProdHomeomorph, Homeomorph.trans_apply, Homeomorph.coe_prodCongr,
+    Homeomorph.coe_piFinsetSum, Homeomorph.refl_apply]
+  -- `Homeomorph.prodProdProdComm` rearranges the factors by definition.
+  rfl
+
+/-- The inverse of `coordProdHomeomorph` glues the obstruction coordinates and the parameters by
+the inverse of `Equiv.piFinsetSum`. -/
+private theorem coordProdHomeomorph_symm_apply (B J : Finset (A₁ ⊕ A₂))
+    (q : (((a : B.toLeft) → E₁ a) × (B.toLeft → ℝ) × T₁ J.toLeft) ×
+      (((b : B.toRight) → E₂ b) × (B.toRight → ℝ) × T₂ J.toRight)) :
+    (coordProdHomeomorph B J).symm q =
+      ((Equiv.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight).symm (q.1.1, q.2.1),
+        (Equiv.piFinsetSum (fun _ ↦ ℝ) B B.toLeft B.toRight).symm (q.1.2.1, q.2.2.1),
+        q.1.2.2, q.2.2.2) := by
+  simp only [coordProdHomeomorph, Homeomorph.symm_trans_apply, Homeomorph.prodCongr_symm,
+    Homeomorph.coe_prodCongr, Homeomorph.coe_piFinsetSum_symm, Homeomorph.refl_symm,
+    Homeomorph.refl_apply]
+  -- `Homeomorph.prodProdProdComm` rearranges the factors by definition.
+  rfl
+
+end CoordProd
 
 /-- **The deformation spaces of a product atlas are products** (Pardon, Definitions 4.2.1 and
 6.3.1): for finite `I`, `J ⊆ B` in `A₁ ⊕ A₂`, splitting a point `(e, t, x)` into its left and
@@ -221,7 +234,8 @@ def deformationSpaceProdHomeomorph (I : Finset (A₁ ⊕ A₂)) {J B : Finset (A
       𝒜₁.deformationSpace I.toLeft (toLeft_subset_toLeft hJB) ×
         𝒜₂.deformationSpace I.toRight (toRight_subset_toRight hJB) :=
   ((coordProdHomeomorph B J).subtype fun p ↦ (𝒜₁.mem_deformationSpace_prod_iff 𝒜₂).trans
-    (Set.mem_prod (p := coordProdHomeomorph B J p)).symm).trans (Homeomorph.Set.prod _ _)
+    (Iff.of_eq (congrArg (· ∈ _ ×ˢ _) (coordProdHomeomorph_apply B J p))).symm).trans
+    (Homeomorph.Set.prod _ _)
 
 variable {𝒜₁ 𝒜₂}
 
@@ -238,7 +252,7 @@ theorem val_deformationSpaceProdHomeomorph_apply_fst (p : (𝒜₁.prod 𝒜₂)
         ((a : B.toLeft) → E₁ a) × (B.toLeft → ℝ) × T₁ J.toLeft) =
       (((Equiv.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight) p.val.1).1,
         ((Equiv.piFinsetSum (fun _ ↦ ℝ) B B.toLeft B.toRight) p.val.2.1).1, p.val.2.2.1) :=
-  (rfl)
+  congrArg Prod.fst (coordProdHomeomorph_apply B J p.val)
 
 /-- The right part of a point of a deformation space of a product atlas: the right parts of its
 obstruction coordinates and of its parameters, and the second coordinate of its point of
@@ -249,7 +263,7 @@ theorem val_deformationSpaceProdHomeomorph_apply_snd (p : (𝒜₁.prod 𝒜₂)
         ((b : B.toRight) → E₂ b) × (B.toRight → ℝ) × T₂ J.toRight) =
       (((Equiv.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight) p.val.1).2,
         ((Equiv.piFinsetSum (fun _ ↦ ℝ) B B.toLeft B.toRight) p.val.2.1).2, p.val.2.2.2) :=
-  (rfl)
+  congrArg Prod.snd (coordProdHomeomorph_apply B J p.val)
 
 /-- The inverse of `TauCeti.ImplicitAtlas.Core.deformationSpaceProdHomeomorph` glues the
 obstruction coordinates and the parameters of the two parts and pairs their points of `X₁_(J₁)`
@@ -262,7 +276,7 @@ theorem val_deformationSpaceProdHomeomorph_symm_apply
       ((Equiv.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight).symm (q.1.val.1, q.2.val.1),
         (Equiv.piFinsetSum (fun _ ↦ ℝ) B B.toLeft B.toRight).symm (q.1.val.2.1, q.2.val.2.1),
         q.1.val.2.2, q.2.val.2.2) :=
-  (rfl)
+  coordProdHomeomorph_symm_apply B J (q.1.val, q.2.val)
 
 /-- **The splitting of a deformation space of a product atlas is equivariant**: under
 `Γ_B = Γ₁_(B₁) × Γ₂_(B₂)` (`Equiv.piFinsetSum`), the element of `Γ_B` glued from `g₁ ∈ Γ₁_(B₁)`
@@ -303,9 +317,9 @@ theorem mem_deformationSupport_prod_iff {K₁ : Set X₁} {K₂ : Set X₂}
   have he : p.val.1 = 0 ↔
       ((Equiv.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight) p.val.1).1 = 0 ∧
         ((Equiv.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight) p.val.1).2 = 0 := by
-    refine ⟨fun h ↦ ⟨by rw [h]; rfl, by rw [h]; rfl⟩, fun ⟨h₁, h₂⟩ ↦ funext ?_⟩
-    rintro ⟨a | b, h⟩
-    exacts [congrFun h₁ ⟨a, mem_toLeft.2 h⟩, congrFun h₂ ⟨b, mem_toRight.2 h⟩]
+    rw [← map_eq_zero_iff (AddEquiv.piFinsetSum (Sum.elim E₁ E₂) B B.toLeft B.toRight)
+      (EquivLike.injective _), AddEquiv.coe_piFinsetSum, Prod.ext_iff, Prod.fst_zero,
+      Prod.snd_zero]
   rw [he]
   constructor
   · rintro ⟨⟨he₁, he₂⟩, hx, hK⟩
