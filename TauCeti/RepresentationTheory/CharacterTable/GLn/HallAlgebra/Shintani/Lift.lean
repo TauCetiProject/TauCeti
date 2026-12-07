@@ -51,9 +51,10 @@ of `E_m` descends simultaneously to `F` over `k` and to `F'` over `k'`.
   `TauCeti.HallAlgebra.liftsTo_iff_forall`: characterizing equivalences for `DescendsTo`,
   `HasCommonLift`, and `LiftsTo`.
 * `TauCeti.HallAlgebra.descendsTo_self_iff`, `TauCeti.HallAlgebra.DescendsTo.comp_reindex`,
+  `TauCeti.HallAlgebra.indClassFun_galSemidirect_eq_of_pow_orderOf`,
   `TauCeti.HallAlgebra.DescendsTo.indClassFun_parabolic`: descent to `HallAlgebra k'` is
-  restriction to `GL_n(k')`, and descent is compatible with reindexing and parabolic induction of
-  conjugation-invariant diagonal-block functions.
+  restriction to `GL_n(k')`, and descent is compatible with reindexing and induction from
+  subgroups `B ⋊ Gal(k'/k)` closed under polynomial adjoin (including parabolic induction).
 * `TauCeti.HallAlgebra.LiftsTo.hasCommonLift`, `TauCeti.HallAlgebra.LiftsTo.zero`,
   `TauCeti.HallAlgebra.LiftsTo.rankPart_of_hasCommonLift`, `TauCeti.HallAlgebra.LiftsTo.constOne`,
   `TauCeti.HallAlgebra.LiftsTo.one`, `TauCeti.HallAlgebra.LiftsTo.add`,
@@ -304,6 +305,55 @@ theorem indClassFun_parabolic_mem_span_character {ι : Type*} [Fintype ι] [Line
 
 variable [Finite k']
 
+/-- **Shintani descent for induced class functions on `GalSemidirect k k' n`.** Given
+`B ≤ GL n k'` closed under `Algebra.adjoin k' {g}`, `P ≤ GalSemidirect k k' n` with
+`s ∈ P ↔ s.left ∈ B`, `B₀ ≤ GL n k₀` with `g.map (algebraMap k₀ k') ∈ B ↔ g ∈ B₀`,
+conjugation-invariant `Ψ : P → ℂ` and `X : B₀ → ℂ` matching on the `σ`-coset, we have
+`P.indClassFun Ψ s = B₀.indClassFun X γ` whenever `s` lies over `σ` with
+`s ^ orderOf σ = inl (γ.map (algebraMap k₀ k'))`. -/
+theorem indClassFun_galSemidirect_eq_of_pow_orderOf [Finite k₀]
+    {B : Subgroup (GL n k')} {P : Subgroup (GalSemidirect k k' n)} [P.FiniteIndex]
+    (hP : ∀ s, s ∈ P ↔ s.left ∈ B)
+    (hB_adj : ∀ g h : GL n k', g ∈ B →
+      (h : Matrix n n k') ∈ Algebra.adjoin k' {(g : Matrix n n k')} → h ∈ B)
+    {B₀ : Subgroup (GL n k₀)}
+    (hB₀ : ∀ g : GL n k₀, g.map (algebraMap k₀ k') ∈ B ↔ g ∈ B₀)
+    {Ψ : P → ℂ} (hΨ : ∀ y c : P, Ψ (c * y * c⁻¹) = Ψ y)
+    {X : B₀ → ℂ} (hX : ∀ y c : B₀, X (c * y * c⁻¹) = X y)
+    {σ : k' ≃ₐ[k] k'} (hσ : Set.range (algebraMap k₀ k') = Function.fixedPoints σ)
+    (hmatch : ∀ (g : P) (δ : B₀), g.val.right = σ →
+      g.val ^ orderOf σ = inl (δ.val.map (algebraMap k₀ k')) → Ψ g = X δ)
+    {s : GalSemidirect k k' n} {γ : GL n k₀}
+    (hs : s.right = σ) (hγ : s ^ orderOf σ = inl (γ.map (algebraMap k₀ k'))) :
+    P.indClassFun Ψ s = B₀.indClassFun X γ := by
+  classical
+  have : Finite (k' ≃ₐ[k] k') := Finite.of_injective _ DFunLike.coe_injective
+  have hord : orderOf (MulAction.toPermHom (k' ≃ₐ[k] k') k' σ) = orderOf σ :=
+    orderOf_injective _ (fun _ _ h ↦ AlgEquiv.ext fun x ↦ by simpa using Equiv.congr_fun h x) σ
+  obtain ⟨ρ, hρ, hρ_adj⟩ := exists_isTwistedRoot_glMapMulAut (n := n) σ hord
+  have hσ' : Set.range (algebraMap k₀ k') = Function.fixedPoints (σ • ·) := by
+    simpa only [AlgEquiv.smul_def] using hσ
+  let e : GL n k₀ ≃* fixedSubgroup (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom :=
+    fixedSubgroupGlMapMulAutEquiv (n := n) (G := k' ≃ₐ[k] k') hσ'
+  have he (g : GL n k₀) : (e g : GL n k') = g.map (algebraMap k₀ k') :=
+    coe_fixedSubgroupGlMapMulAutEquiv_apply (n := n) hσ' g
+  have hmem_iff (g : GL n k₀) : e g ∈ B.subgroupOf _ ↔ g ∈ B₀ := by
+    rw [Subgroup.mem_subgroupOf, he]; exact hB₀ g
+  let φ : B.subgroupOf (fixedSubgroup (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom) →* B₀ :=
+    { toFun x := ⟨e.symm x.val, (hmem_iff _).mp (by rw [e.apply_symm_apply]; exact x.property)⟩
+      map_one' := Subtype.ext (map_one e.symm)
+      map_mul' x y := Subtype.ext (map_mul e.symm x.val y.val) }
+  have hdesc := hρ.descendsOnCoset_indClassFun (Ψ := Ψ)
+    (fun δ hδ ↦ hB_adj δ.val (ρ δ) hδ (hρ_adj δ)) hP hΨ (X := fun δ ↦ X (φ δ))
+    (fun g δ hgr hgp ↦ hmatch g (φ δ) hgr (by
+      rw [← he (φ δ : GL n k₀)]
+      exact hgp.trans (congrArg inl (congrArg Subtype.val (e.apply_symm_apply δ.val)).symm)))
+  have hX_conj (y c) : X (φ (c * y * c⁻¹)) = X (φ y) := by
+    rw [map_mul, map_mul, map_inv]; exact hX (φ y) (φ c)
+  have h1 := (MonoidHom.descendsOnCoset_iff_forall.mp hdesc) s (e γ) hs (by rw [he]; exact hγ)
+  rw [h1, Subgroup.indClassFun_mulEquiv B₀ e hmem_iff hX_conj γ]
+  congr 1; funext p; exact congrArg X (Subtype.ext (e.symm_apply_apply p.val))
+
 /-- If conjugation-invariant functions `Ψ a` on the diagonal blocks
 `GalSemidirect k k' {i // b i = a}` descend to `Y a ∈ HallAlgebra k₀`, then the parabolic induction
 of `s ↦ ∏ a, Ψ a (semidirectDiagBlock b a s)` descends to
@@ -318,50 +368,26 @@ theorem DescendsTo.indClassFun_parabolic [Finite k₀] {ι : Type*} [Fintype ι]
       (∏ a : ι, rankPart (Fintype.card {i // b i = a}) (Y a)) := by
   classical
   intro σ hσ s γ hs hγ
-  have hord : orderOf (MulAction.toPermHom (k' ≃ₐ[k] k') k' σ) = orderOf σ :=
-    orderOf_injective _ (fun _ _ h ↦ AlgEquiv.ext fun x ↦ by simpa using Equiv.congr_fun h x) σ
-  obtain ⟨ρ, hρ, hρ_adj⟩ := exists_isTwistedRoot_glMapMulAut (n := n) σ hord
-  have hσ' : Set.range (algebraMap k₀ k') = Function.fixedPoints (σ • ·) := by
-    simpa only [AlgEquiv.smul_def] using hσ
-  let e : GL n k₀ ≃* fixedSubgroup (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom :=
-    fixedSubgroupGlMapMulAutEquiv (n := n) (G := k' ≃ₐ[k] k') hσ'
-  have he (g : GL n k₀) : (e g : GL n k') = g.map (algebraMap k₀ k') :=
-    coe_fixedSubgroupGlMapMulAutEquiv_apply (n := n) hσ' g
-  have hρ_mem (δ : fixedSubgroup (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom)
-      (hδ : (δ : GL n k') ∈ blockTriangularGroup k' b) : ρ δ ∈ blockTriangularGroup k' b :=
-    mem_blockTriangularGroup_iff.mpr (Matrix.mem_blockTriangularSubalgebra.mp
-      ((Algebra.adjoin_le (Set.singleton_subset_iff.mpr
-        (Matrix.mem_blockTriangularSubalgebra.mpr (mem_blockTriangularGroup_iff.mp hδ))))
-        (hρ_adj δ)))
   have hΦ_conj (y c : semidirectBlockTriangularGroup (R := k') (G := k' ≃ₐ[k] k') b) :
       (∏ a : ι, Ψ a (semidirectDiagBlock b a (c * y * c⁻¹))) =
         ∏ a : ι, Ψ a (semidirectDiagBlock b a y) :=
     Finset.prod_congr rfl fun a _ ↦ by rw [map_mul, map_mul, map_inv]; exact hΨ a _ _
-  have hmem_iff (g : GL n k₀) :
-      e g ∈ (blockTriangularGroup k' b).subgroupOf _ ↔ g ∈ blockTriangularGroup k₀ b := by
-    rw [Subgroup.mem_subgroupOf, he]
-    simp [mem_blockTriangularGroup_iff, Matrix.BlockTriangular]
-  let φ : (blockTriangularGroup k' b).subgroupOf _ →* blockTriangularGroup k₀ b :=
-    { toFun x := ⟨e.symm x.val, (hmem_iff _).mp (by rw [e.apply_symm_apply]; exact x.property)⟩
-      map_one' := Subtype.ext (map_one e.symm)
-      map_mul' x y := Subtype.ext (map_mul e.symm x.val y.val) }
-  let X (δ) : ℂ := ∏ a : ι, ((Y a).toClassFunction {i // b i = a}).val
-    (BlockTriangularGroup.diagBlock b a (φ δ))
-  have hdesc := hρ.descendsOnCoset_indClassFun
-    (Ψ := fun s ↦ ∏ a : ι, Ψ a (semidirectDiagBlock b a s))
-    hρ_mem (mem_semidirectBlockTriangularGroup_iff b) hΦ_conj (X := X) (fun g δ hgr hgp ↦
-      Finset.prod_congr rfl fun a _ ↦ hY a σ hσ (semidirectDiagBlock b a g) _
-        (by simpa using hgr) (semidirectDiagBlock_pow_eq_inl (algebraMap k₀ k') b a (by
-          rw [← he (φ δ : GL n k₀)]
-          exact hgp.trans (congrArg inl (congrArg Subtype.val (e.apply_symm_apply δ.val)).symm))))
-  have hX_conj (y c) : X (c * y * c⁻¹) = X y := Finset.prod_congr rfl fun a _ ↦ by
-    simp only [map_mul, map_inv]; exact ClassFunction.apply_conj ((Y a).toClassFunction _) _ _
-  have h1 := (MonoidHom.descendsOnCoset_iff_forall.mp hdesc) s (e γ) hs (by rw [he]; exact hγ)
-  rw [h1, Subgroup.indClassFun_mulEquiv (blockTriangularGroup k₀ b) e hmem_iff hX_conj γ,
+  have hX_conj (y c : blockTriangularGroup k₀ b) :
+      (∏ a : ι, ((Y a).toClassFunction {i // b i = a}).val
+          (BlockTriangularGroup.diagBlock b a (c * y * c⁻¹))) =
+        ∏ a : ι, ((Y a).toClassFunction {i // b i = a}).val
+          (BlockTriangularGroup.diagBlock b a y) :=
+    Finset.prod_congr rfl fun a _ ↦ by
+      simp only [map_mul, map_inv]; exact ClassFunction.apply_conj ((Y a).toClassFunction _) _ _
+  rw [indClassFun_galSemidirect_eq_of_pow_orderOf (mem_semidirectBlockTriangularGroup_iff b)
+    (fun g h hg hh ↦ mem_blockTriangularGroup_iff.mpr (Matrix.mem_blockTriangularSubalgebra.mp
+      ((Algebra.adjoin_le (Set.singleton_subset_iff.mpr
+        (Matrix.mem_blockTriangularSubalgebra.mpr (mem_blockTriangularGroup_iff.mp hg)))) hh)))
+    (fun g ↦ by simp [mem_blockTriangularGroup_iff, Matrix.BlockTriangular]) hΦ_conj hX_conj hσ
+    (fun g δ hgr hgp ↦ Finset.prod_congr rfl fun a _ ↦
+      hY a σ hσ (semidirectDiagBlock b a g) (BlockTriangularGroup.diagBlock b a δ)
+        (by simpa using hgr) (semidirectDiagBlock_pow_eq_inl (algebraMap k₀ k') b a hgp)) hs hγ,
     toClassFunction_prod_rankPart_eq_indClassFun b Y (fun _ ↦ Finset.mem_univ _)]
-  congr 1; ext p; simp only [X]
-  exact Finset.prod_congr rfl fun a _ ↦
-    congrArg _ (congrArg _ (Subtype.ext (e.symm_apply_apply _)))
 
 /-- Lifts are multiplicative under the Hall-algebra induction product. -/
 theorem LiftsTo.mul (hF : LiftsTo Z F F') (hG : LiftsTo Z G G') :

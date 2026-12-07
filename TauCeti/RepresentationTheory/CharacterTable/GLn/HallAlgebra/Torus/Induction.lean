@@ -8,12 +8,12 @@ module
 public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LeftMulMatrix
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Basic
+public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Frobenius
 public import TauCeti.RepresentationTheory.CharacterTable.Pairing
 public import TauCeti.RepresentationTheory.Induction.Character
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 import Mathlib.NumberTheory.MulChar.Lemmas
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Frobenius
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Basic
 import TauCeti.RepresentationTheory.Induction.FrobeniusReciprocity
 import TauCeti.RepresentationTheory.Induction.LinearCharacter
@@ -44,6 +44,9 @@ whose value at `1` is the index `[GL ι k : (unitsLeftMulMatrix b).range]`
 
 * `TauCeti.HallAlgebra.characterPairing_toClassFunction_greenCuspidal_fun_mul_moebius`: pairing
   `(C_η · μ)|_{GL ι k}` against any class function `h` reduces to the mean over `Lˣ`.
+* `TauCeti.HallAlgebra.toClassFunction_eq_indClassFun_of_rankInner_eq`: a Hall-algebra function
+  whose rank-`|ι|` inner product with every `Y` is a torus mean over `Aˣ` restricts on `GL ι k`
+  to the class function induced from `(unitsLeftMulMatrix B).range`.
 * `TauCeti.HallAlgebra.toClassFunction_greenCuspidal_fun_mul_moebius_eq_indClassFun`: on `GL ι k`
   for any `k`-basis `b : Module.Basis ι k L`, `(C_η · μ)|_{GL ι k}` equals `Subgroup.indClassFun`
   of `η ∘ φ` from `(TauCeti.unitsLeftMulMatrix b).range`.
@@ -108,6 +111,66 @@ theorem characterPairing_toClassFunction_greenCuspidal_fun_mul_moebius {ι : Typ
     · ext; simp
     · rw [← hj z, hBval (j z)]
 
+/-- If `A` is a finite `k`-algebra with basis `B : Module.Basis ι k A` and `X : HallAlgebra k` has
+rank-`|ι|` inner product with every `Y` equal to the mean over `t ∈ Aˣ` of
+`conj (η t) * Y (ofEnd (Algebra.lmul k A t))` for a conjugation-invariant `η : Aˣ → ℂ`, then
+`(X.toClassFunction ι).val` equals the class function induced from `(unitsLeftMulMatrix B).range`
+by `η` transferred along `unitsLeftMulMatrix B`. -/
+theorem toClassFunction_eq_indClassFun_of_rankInner_eq {k A ι : Type*} [Field k] [Fintype k]
+    [DecidableEq k] [Ring A] [Algebra k A] [Module.Finite k A] [Fintype ι] [DecidableEq ι]
+    [Fintype Aˣ] (B : Module.Basis ι k A) {η : Aˣ → ℂ} (hη : ∀ y c : Aˣ, η (c * y * c⁻¹) = η y)
+    (X : HallAlgebra k)
+    (hX : ∀ Y : HallAlgebra k,
+      rankInner (Fintype.card ι) X Y =
+        Finset.univ.expect fun t : Aˣ ↦ conj (η t) * Y (ofEnd (Algebra.lmul k A t.val))) :
+    (X.toClassFunction ι).val =
+      (unitsLeftMulMatrix B).range.indClassFun
+        (fun t ↦ η ((MonoidHom.ofInjective (unitsLeftMulMatrix_injective B)).symm t)) := by
+  classical
+  set Tsub := (unitsLeftMulMatrix B).range
+  let eT : Aˣ ≃* Tsub := MonoidHom.ofInjective (unitsLeftMulMatrix_injective B)
+  let f : ClassFunction ℂ Tsub := ⟨fun t ↦ η (eT.symm t), ClassFunction.mem_iff.mpr fun t s ↦ by
+    simpa [map_mul, map_inv] using hη (eT.symm t) (eT.symm s)⟩
+  have hG : IsUnit (Nat.card (GL ι k) : ℂ) :=
+    isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr (Nat.card_pos (α := GL ι k)).ne')
+  let _ : Invertible (Nat.card (GL ι k) : ℂ) := hG.invertible
+  have heq : X.toClassFunction ι = Tsub.indClassFunction f := by
+    refine sub_eq_zero.mp (ClassFunction.characterPairing_nondegenerate.left _ fun Z ↦ ?_)
+    rw [map_sub, LinearMap.sub_apply, sub_eq_zero, characterPairing_ind hG f Z]
+    obtain ⟨Y, hY⟩ := exists_toClassFunction_eq (k := k) ι
+      (ClassFunction.map (starRingEnd ℂ) (ClassFunction.invMap Z))
+    have hYval (x : GL ι k) :
+        conj (Y (ofEnd (Matrix.toLin' (x : Matrix ι ι k)))) = Z.val x⁻¹ := by
+      simpa [toClassFunction_apply, ClassFunction.map_apply, ClassFunction.invMap_apply,
+        starRingEnd_self_apply] using
+        congrArg (fun h : ClassFunction ℂ _ ↦ conj (h.val x)) hY
+    have hX' := congrArg conj (hX Y)
+    rw [← expect_toClassFunction_eq_rankInner ι X Y] at hX'
+    simp only [Finset.expect_eq_sum_div_card, Finset.card_univ, Fintype.card_eq_nat_card,
+      map_inv₀, map_sum, map_mul, map_natCast, starRingEnd_self_apply, toClassFunction_apply,
+      div_eq_inv_mul] at hX'
+    simp only [ClassFunction.characterPairing_apply]
+    have hL : (Nat.card (GL ι k) : ℂ)⁻¹ * ∑ x : GL ι k, (X.toClassFunction ι).val x * Z.val x⁻¹ =
+        (Nat.card Aˣ : ℂ)⁻¹ * ∑ t : Aˣ, η t * Z.val (unitsLeftMulMatrix B t)⁻¹ := by
+      calc (Nat.card (GL ι k) : ℂ)⁻¹ *
+              ∑ x : GL ι k, (X.toClassFunction ι).val x * Z.val x⁻¹
+          = (Nat.card (GL ι k) : ℂ)⁻¹ *
+              ∑ x : GL ι k, X (ofEnd (Matrix.toLin' (x : Matrix ι ι k))) *
+                conj (Y (ofEnd (Matrix.toLin' (x : Matrix ι ι k)))) := by
+            congr 1; exact Finset.sum_congr rfl fun x _ ↦ by rw [toClassFunction_apply, hYval]
+        _ = (Nat.card Aˣ : ℂ)⁻¹ *
+              ∑ t : Aˣ, η t * conj (Y (ofEnd (Algebra.lmul k A t.val))) := hX'
+        _ = (Nat.card Aˣ : ℂ)⁻¹ * ∑ t : Aˣ, η t * Z.val (unitsLeftMulMatrix B t)⁻¹ := by
+            congr 1; exact Finset.sum_congr rfl fun t _ ↦ by
+              rw [← ofEnd_toLin'_leftMulMatrix B t.val, ← coe_unitsLeftMulMatrix, hYval]
+    rw [hL, ← Nat.card_congr eT.toEquiv]
+    congr 1
+    refine (Fintype.sum_equiv eT.toEquiv _ _ fun t ↦ ?_).trans (by congr!)
+    have ht : (eT t : GL ι k) = unitsLeftMulMatrix B t :=
+      MonoidHom.ofInjective_apply (unitsLeftMulMatrix_injective B)
+    simp [f, ht]
+  exact (congrArg Subtype.val heq).trans (funext (Subgroup.indClassFunction_apply Tsub f))
+
 /-- **Torus induction formula for `C_η · μ` on `GL ι k`.** Relative to any `k`-basis
 `b : Module.Basis ι k L`, the restriction of `C_η · μ` to `GL ι k` equals the class function
 induced from `η ∘ φ` on `(TauCeti.unitsLeftMulMatrix b).range`. -/
@@ -118,29 +181,14 @@ theorem toClassFunction_greenCuspidal_fun_mul_moebius_eq_indClassFun {ι : Type*
         (fun t ↦ η (φ ((MonoidHom.ofInjective (unitsLeftMulMatrix_injective b)).symm t))) := by
   classical
   have : Finite L := Finite.of_equiv (ι → k) b.equivFun.symm.toEquiv
+  have : Module.Finite k L := Module.Finite.of_basis b
   let _ := Fintype.ofFinite k; let _ := Fintype.ofFinite Lˣ
-  set T := (unitsLeftMulMatrix b).range
-  let e : Lˣ ≃* T := MonoidHom.ofInjective (unitsLeftMulMatrix_injective b)
-  let lhs := HallAlgebra.toClassFunction (k := k) (fun c ↦ greenCuspidal K η c * moebius c) ι
-  let f : ClassFunction ℂ T := ⟨fun t ↦ η (φ (e.symm t)),
-    ClassFunction.mem_iff.mpr fun t s ↦ by simp [map_mul, map_inv, mul_inv_cancel_comm]⟩
-  have hG : IsUnit (Nat.card (GL ι k) : ℂ) :=
-    isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr (Nat.card_pos (α := GL ι k)).ne')
-  let _ : Invertible (Nat.card (GL ι k) : ℂ) := hG.invertible
-  have heq : lhs = T.indClassFunction f := by
-    refine sub_eq_zero.mp (ClassFunction.characterPairing_nondegenerate.left _ fun Z ↦ ?_)
-    rw [map_sub, LinearMap.sub_apply, sub_eq_zero, characterPairing_ind hG f Z,
-      characterPairing_toClassFunction_greenCuspidal_fun_mul_moebius
-        (Module.finrank_eq_card_basis b) φ η (j := unitsLeftMulMatrix b)
-        (fun z ↦ by rw [coe_unitsLeftMulMatrix]; exact ofEnd_toLin'_leftMulMatrix b (z : L)) Z]
-    simp only [ClassFunction.characterPairing_apply]
-    rw [← Nat.card_congr e.toEquiv]
-    congr 1
-    refine (Fintype.sum_equiv e.toEquiv _ _ fun z ↦ ?_).trans (by congr!)
-    have hez : (e z : GL ι k) = unitsLeftMulMatrix b z :=
-      MonoidHom.ofInjective_apply (unitsLeftMulMatrix_injective b)
-    simp [f, hez]
-  exact (congrArg Subtype.val heq).trans (funext (Subgroup.indClassFunction_apply T f))
+  refine toClassFunction_eq_indClassFun_of_rankInner_eq b (η := fun t ↦ η (φ t))
+    (fun y c ↦ by rw [mul_inv_cancel_comm]) _ fun Y ↦ ?_
+  rw [← Module.finrank_eq_card_basis b, ← rankInner_greenCuspidal_fun_mul_moebius (η := η) φ Y,
+    Module.finrank_eq_card_basis b, ← expect_toClassFunction_eq_rankInner ι,
+    ← expect_toClassFunction_eq_rankInner ι]
+  congr 1; funext g; simp only [toClassFunction_apply, map_mul, conj_moebius]; ring
 
 /-- When `θ : MulChar K ℂ` is a multiplicative character, `(C_θ · μ)|_{GL ι k}` is the character
 of the representation induced from the linear character `θ ∘ φ` on

@@ -939,4 +939,16 @@ theorem finrank_fixedField_stabilizer_out (K : Type*) [Field K] {M X : Type*}
           (MulAction.stabilizer (M ≃ₐ[K] M) x)) :=
   apply_fixedField_stabilizer_out K (fun e ↦ e.toLinearEquiv.finrank_eq) hx
 
+/-- If `σ : M ≃ₐ[K] M` has fixed field `K` in a finite-dimensional extension `M/K`, then `σ`
+generates `M ≃ₐ[K] M`. -/
+theorem zpowers_eq_top_of_range_eq_fixedPoints {K M : Type*} [Field K] [Field M] [Algebra K M]
+    [FiniteDimensional K M] {σ : M ≃ₐ[K] M}
+    (hσ : Set.range (algebraMap K M) = Function.fixedPoints σ) :
+    Subgroup.zpowers σ = ⊤ := by
+  ext τ; simp only [Subgroup.mem_top, iff_true]
+  refine (IntermediateField.fixingSubgroup_fixedField (Subgroup.zpowers σ)).le fun a ↦ ?_
+  obtain ⟨y, hy⟩ : (a : M) ∈ Set.range (algebraMap K M) :=
+    hσ.ge (a.property ⟨σ, Subgroup.mem_zpowers σ⟩)
+  simp [← hy]
+
 end TauCeti
