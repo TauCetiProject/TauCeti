@@ -25,7 +25,9 @@ envelope yields an equivalence with the category of finitely generated projectiv
 For an idempotent-complete `C` with finite biproducts, Yoneda already gives the equivalence.
 If `C` has hom universe `v`, the ambient category is `ModCat.{v} C`, with the value
 universe of Yoneda. A morphism between finitely generated projectives is a presentation, and
-`ModCat.presentationCokernel` takes it, functorially, to its finitely presented cokernel.
+`ModCat.presentationCokernel` takes it, functorially, to its finitely presented cokernel; every
+map of these cokernels comes from a morphism of presentations. The module map of cokernels
+induced by a morphism of presentations is `ModCat.presentationCokernelMap`.
 
 ## References
 
@@ -267,11 +269,12 @@ instance : (presentationCokernel C).Additive where
     exact ObjectProperty.hom_ext _ (congrArg (fun φ ↦ φ.hom) h)
 
 /-- Every map between cokernels of presentations by finitely generated projectives is induced
-by a morphism of presentations: the map lifts along the cokernel projection of the target from
-the projective target of the source presentation, and the lift restricts along the source
-presentation through the kernel of that projection. -/
+by a morphism of presentations. -/
 instance : (presentationCokernel C).Full where
   map_surjective {f g} m := by
+    -- The map lifts along the cokernel projection of the target from the projective target of
+    -- the source presentation, and the lift restricts along the source presentation through the
+    -- kernel of that projection.
     let m' : cokernel f.hom.hom ⟶ cokernel g.hom.hom := ObjectProperty.homMk m.hom
     let a₀ := Projective.factorThru (cokernel.π f.hom.hom ≫ m') (cokernel.π g.hom.hom)
     have h₀ : (f.hom.hom ≫ a₀) ≫ cokernel.π g.hom.hom = 0 := by
@@ -286,6 +289,42 @@ instance : (presentationCokernel C).Full where
     rw [presentationCokernel_map_hom, ← hm]
     refine congrArg InducedCategory.Hom.hom (coequalizer.hom_ext ?_)
     simp [a₀, m']
+
+section PresentationCokernelMap
+
+variable {f g h : Arrow (proj C).FullSubcategory}
+
+/-- The map of cokernels induced by a morphism `a : f ⟶ g` of presentations: the module map
+underlying `(presentationCokernel C).map a`. -/
+def presentationCokernelMap (a : f ⟶ g) : cokernel f.hom.hom ⟶ cokernel g.hom.hom :=
+  (ofFinitelyPresented C).map ((presentationCokernel C).map a)
+
+/-- The induced map of cokernels is the module map of `presentationCokernel`. -/
+theorem ofFinitelyPresented_map_presentationCokernel_map (a : f ⟶ g) :
+    (ofFinitelyPresented C).map ((presentationCokernel C).map a) = presentationCokernelMap a :=
+  (rfl)
+
+/-- The induced map of cokernels is induced by the target component. -/
+@[reassoc (attr := simp)]
+theorem π_presentationCokernelMap (a : f ⟶ g) :
+    cokernel.π f.hom.hom ≫ presentationCokernelMap a = a.right.hom ≫ cokernel.π g.hom.hom :=
+  cokernel.π_desc _ _ _
+
+/-- The identity of a presentation induces the identity of its cokernel. -/
+@[simp]
+theorem presentationCokernelMap_id (f : Arrow (proj C).FullSubcategory) :
+    presentationCokernelMap (𝟙 f) = 𝟙 _ :=
+  ((ofFinitelyPresented C).congr_map ((presentationCokernel C).map_id f)).trans
+    ((ofFinitelyPresented C).map_id _)
+
+/-- The induced map of cokernels preserves composition. -/
+@[simp]
+theorem presentationCokernelMap_comp (a : f ⟶ g) (b : g ⟶ h) :
+    presentationCokernelMap (a ≫ b) = presentationCokernelMap a ≫ presentationCokernelMap b :=
+  ((ofFinitelyPresented C).congr_map ((presentationCokernel C).map_comp a b)).trans
+    ((ofFinitelyPresented C).map_comp _ _)
+
+end PresentationCokernelMap
 
 /-- Finitely generated projectives are closed under retracts. -/
 instance : (proj C).IsStableUnderRetracts where
