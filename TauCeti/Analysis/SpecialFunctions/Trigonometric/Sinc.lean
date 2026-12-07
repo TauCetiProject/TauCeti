@@ -25,8 +25,10 @@ square has the integrable majorant `2 / (1 + x²)` (`Real.sinc_sq_le_two_div_one
 zero it is quadratically close to one, `|sinc x - 1| ≤ x² / 6`, and it factors the remainder of
 the cosine, `1 - cos x = (x² / 2) sinc (x / 2)²`. Consequently `sinc x` is at least `23 / 24`
 while `|x| ≤ 1 / 2` (`TauCeti.le_sinc_of_abs_le_half`). At the half-integers,
-`|sinc (π (1 / 2 + m))| = (2 / π) |2 m + 1|⁻¹` (`Real.abs_sinc_pi_mul_one_half_add_intCast`), and
-at the nonzero integers `sinc (π m) = 0` (`Real.sinc_pi_mul_intCast`).
+`|sinc (π (1 / 2 + m))| = (2 / π) |2 m + 1|⁻¹` (`Real.abs_sinc_pi_mul_one_half_add_intCast`), so
+`sinc (π (1 / 2 + m)) ^ 2 = (2 / π) ^ 2 / (2 m + 1) ^ 2`
+(`Real.sinc_pi_mul_one_half_add_intCast_sq`), and at the nonzero integers `sinc (π m) = 0`
+(`Real.sinc_pi_mul_intCast`).
 
 Since `cos (π x / 2)` vanishes at `x = ±1`, `sin (π x / 2)² - 1 = -cos (π x / 2)²` is the product
 of `x² - 1` with the continuous function `(π / 2)² sinc (π (1 - x) / 2) sinc (π (1 + x) / 2)`
@@ -186,6 +188,11 @@ theorem abs_sinc_pi_mul_one_half_add_intCast (m : ℤ) :
   rw [show π * (1 / 2 + m) = π / 2 * (2 * m + 1) by ring,
     sinc_of_ne_zero (mul_ne_zero (by positivity) h2m), hsin]
   simp [abs_mul, abs_of_pos pi_pos, div_eq_mul_inv, mul_comm]
+
+/-- At the half-integer points, `sinc (π (1 / 2 + m)) ^ 2 = (2 / π) ^ 2 / (2 m + 1) ^ 2`. -/
+theorem sinc_pi_mul_one_half_add_intCast_sq (m : ℤ) :
+    sinc (π * (1 / 2 + m)) ^ 2 = (2 / π) ^ 2 / (2 * (m : ℝ) + 1) ^ 2 := by
+  rw [← sq_abs, abs_sinc_pi_mul_one_half_add_intCast, mul_pow, inv_pow, sq_abs, ← div_eq_mul_inv]
 
 /-- `sinc` vanishes at the nonzero integer multiples of `π`. -/
 theorem sinc_pi_mul_intCast {m : ℤ} (hm : m ≠ 0) : sinc (π * m) = 0 := by
