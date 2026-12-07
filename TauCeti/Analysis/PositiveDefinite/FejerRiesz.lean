@@ -12,7 +12,31 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 /-!
 # The Fejér–Riesz theorem
 
-DOC
+A trigonometric polynomial `p z = ∑_{|k| ≤ n} a k z ^ k` that is nonnegative on the unit circle
+and not identically zero there is `‖q z‖ ^ 2` on the circle for exactly one polynomial `q` of
+degree at most `n` with no zero in the open unit disc and a positive constant coefficient.
+
+## Main statements
+
+* `TauCeti.existsUnique_polynomial_fejerRiesz`: the Fejér–Riesz theorem, with uniqueness of the
+  outer factor `q`.
+
+## Implementation notes
+
+We work with the polynomial `P = ∑ k, a k X ^ (k + n)`, so that `p z = conj z ^ n * P z` on the
+circle. Since `p` is real there, `P` equals its conjugate reflection `X ^ (2 n) * conj P (1 / X)`,
+so its nonzero roots come in pairs `ζ`, `(conj ζ)⁻¹`. A root on the circle is a double root, since
+otherwise `p` changes sign along the circle there. Existence goes by induction on `n`: divide out
+`(X - C η) * (X - C (conj η)⁻¹)` for a root `η` with `1 ≤ ‖η‖`, which divides `p` by
+`‖z - η‖ ^ 2` on the circle, and multiply the outer factor of the quotient by `X - C η`.
+Uniqueness goes by induction too: `q * q˜` is determined by `‖q‖ ^ 2` on the circle, where `q˜` is
+the conjugate reflection, and two outer factors share each root, which can then be divided out.
+
+## References
+
+* Michael A. Dritschel and James Rovnyak, *The operator Fejér–Riesz theorem*, arXiv:0903.3639,
+  version 1 (March 2009): §1, p. 2 (the classical Fejér–Riesz theorem), and the remark on
+  uniqueness after the proof of Theorem 2.1, p. 7.
 -/
 
 public section
@@ -115,7 +139,7 @@ private lemma nonneg_of_forall_ne {n : ℕ} {P : ℂ[X]} (η : ℂ)
   rw [← h0]
   refine ge_of_tendsto (hf.continuousAt.tendsto.mono_left nhdsWithin_le_nhds :
     Tendsto f (𝓝[>] 0) _) ?_
-  filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with t ht
+  filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with t ht
   exact h _ (hz ▸ mul_exp_ne z ht)
 
 /-- The derivative of `t ↦ ζ exp (t I)` at `0`. -/
@@ -286,8 +310,8 @@ private lemma hasOuterFactor_of_eq_mul {n : ℕ}
     have h := hnn z
     rw [hPR, conj_pow_mul_eval_eq hη0] at h
     have hpos : 0 < ‖(z : ℂ) - η‖ ^ 2 := pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hz)) 2
-    have h' := mul_nonneg
-      (show (0 : ℂ) ≤ ((‖(z : ℂ) - η‖ ^ 2)⁻¹ : ℝ) by exact_mod_cast (inv_pos.2 hpos).le) h
+    have hinv : (0 : ℂ) ≤ ((‖(z : ℂ) - η‖ ^ 2)⁻¹ : ℝ) := by exact_mod_cast (inv_pos.2 hpos).le
+    have h' := mul_nonneg hinv h
     rwa [← mul_assoc, ← Complex.ofReal_mul, inv_mul_cancel₀ hpos.ne', Complex.ofReal_one,
       one_mul] at h'
   obtain ⟨q, hq1, hq2, hq3⟩ := ih _ (mul_ne_zero (C_ne_zero.2 hc) hR0)
@@ -395,6 +419,22 @@ private lemma mul_reflect_div_eq {M : ℕ} {q₁ q₂ : ℂ[X]} {η : ℂ} (hq�
   rw [Ne, reflect_eq_zero_iff]
   exact Polynomial.map_ne_zero (X_sub_C_ne_zero η)
 
+/-- Removing a common factor `X - C η` with `η ≠ 0` keeps `q₁ 0 * conj (q₂ 0)` positive. -/
+private lemma coeff_zero_mul_conj_pos {r₁ r₂ : ℂ[X]} {η : ℂ} (hη : η ≠ 0)
+    (hc : 0 < ((X - C η) * r₁).coeff 0 * conj (((X - C η) * r₂).coeff 0)) :
+    0 < r₁.coeff 0 * conj (r₂.coeff 0) := by
+  have hη0 : 0 < ‖η‖ ^ 2 := pow_pos (norm_pos_iff.2 hη) 2
+  have hcη : conj η ≠ 0 := (_root_.map_ne_zero _).2 hη
+  have hc' : r₁.coeff 0 * conj (r₂.coeff 0) = ((‖η‖ ^ 2)⁻¹ : ℝ) *
+      (((X - C η) * r₁).coeff 0 * conj (((X - C η) * r₂).coeff 0)) := by
+    simp only [mul_coeff_zero, coeff_sub, coeff_X_zero, coeff_C_zero, map_mul, map_sub, map_zero]
+    push_cast
+    rw [← Complex.mul_conj']
+    field_simp
+    ring
+  rw [hc']
+  exact mul_pos (by exact_mod_cast inv_pos.2 hη0) hc
+
 /-- Uniqueness of the outer factor in polynomial form, by induction on `N`. -/
 private lemma eq_of_mul_reflect_eq : ∀ (N : ℕ) (q₁ q₂ : ℂ[X]), q₁.natDegree ≤ N →
     q₂.natDegree ≤ N → (∀ w : ℂ, ‖w‖ < 1 → q₁.eval w ≠ 0) →
@@ -431,20 +471,8 @@ private lemma eq_of_mul_reflect_eq : ∀ (N : ℕ) (q₁ q₂ : ℂ[X]), q₁.na
     · rw [natDegree_divByMonic _ (monic_X_sub_C η), natDegree_X_sub_C]; omega
     · exact fun h ↦ h₁ w hw (by rw [hdvd q₁ hη₁, eval_mul, h, mul_zero])
     · exact fun h ↦ h₂ w hw (by rw [hdvd q₂ hη₂, eval_mul, h, mul_zero])
-    · rw [hdvd q₁ hη₁, hdvd q₂ hη₂, mul_coeff_zero, mul_coeff_zero] at hc
-      have hηne : η ≠ 0 := fun h ↦ by rw [h] at hη₁; exact h₁ 0 (by simp) hη₁
-      have hη0 : 0 < ‖η‖ ^ 2 := pow_pos (norm_pos_iff.2 hηne) 2
-      have hcη : conj η ≠ 0 := (_root_.map_ne_zero _).2 hηne
-      have hc' : ((q₁ /ₘ (X - C η)).coeff 0 * conj ((q₂ /ₘ (X - C η)).coeff 0)) =
-          ((‖η‖ ^ 2)⁻¹ : ℝ) * ((X - C η).coeff 0 * (q₁ /ₘ (X - C η)).coeff 0 *
-            conj ((X - C η).coeff 0 * (q₂ /ₘ (X - C η)).coeff 0)) := by
-        simp only [coeff_sub, coeff_X_zero, coeff_C_zero, map_mul, map_sub, map_zero]
-        push_cast
-        rw [← Complex.mul_conj']
-        field_simp
-        ring
-      rw [hc']
-      exact mul_pos (by exact_mod_cast inv_pos.2 hη0) hc
+    · rw [hdvd q₁ hη₁, hdvd q₂ hη₂] at hc
+      exact coeff_zero_mul_conj_pos (fun h ↦ by rw [h] at hη₁; exact h₁ 0 (by simp) hη₁) hc
 
 end FejerRiesz
 
@@ -454,7 +482,7 @@ open FejerRiesz
 `∑_{|k| ≤ n} a k z ^ k` that is nonnegative on the circle and not identically zero there is
 `‖q z‖ ^ 2` on the circle for a polynomial `q` of degree at most `n` with no zero in the open
 unit disc and a positive constant coefficient. -/
-theorem exists_polynomial_fejerRiesz (n : ℕ) (a : ℤ → ℂ)
+private theorem exists_polynomial_fejerRiesz (n : ℕ) (a : ℤ → ℂ)
     (hnonneg : ∀ z : Circle, 0 ≤ ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k)
     (hne : ∃ z : Circle, ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k ≠ 0) :
     ∃ q : ℂ[X], q.natDegree ≤ n ∧ (∀ w : ℂ, ‖w‖ < 1 → q.eval w ≠ 0) ∧ 0 < q.coeff 0 ∧
