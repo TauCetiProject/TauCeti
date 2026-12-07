@@ -11,6 +11,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Order.UpperLower.Basic
 import Mathlib.Tactic.Ring
 
@@ -101,16 +102,12 @@ theorem lovaszExtension_eq_sum_of_antitone (f : Finset α → ℝ) (w : α → �
   -- the steps along an initial segment of the listing telescope
   have htel (c : ℕ) (hc : c ≤ n) :
       ∑ k ∈ univ.filter fun k : Fin n ↦ (k : ℕ) < c, (g (k + 1) - g k) = g c - g 0 := by
-    induction c with
-    | zero => simp
-    | succ c ih =>
-      have hseg : (univ.filter fun k : Fin n ↦ (k : ℕ) < c + 1) =
-          insert ⟨c, hc⟩ (univ.filter fun k : Fin n ↦ (k : ℕ) < c) := by
-        ext k
-        simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
-        omega
-      rw [hseg, sum_insert (by simp), ih (by omega)]
-      ring
+    rw [sum_filter, Fin.sum_univ_eq_sum_range (fun k ↦ if k < c then g (k + 1) - g k else 0),
+      ← sum_filter, ← sum_range_sub g c]
+    congr 1
+    ext k
+    simp only [mem_filter, mem_range]
+    omega
   -- a set of positions closed under passing to earlier positions is an initial segment
   have hinit (s : Set (Fin n)) (hs : IsLowerSet s) : ∃ c ≤ n, ∀ k, k ∈ s ↔ (k : ℕ) < c := by
     rcases hs.eq_univ_or_Iio with rfl | ⟨a, rfl⟩
@@ -155,6 +152,12 @@ theorem lovaszExtension_indicator (f : Finset α → ℝ) (S : Finset α) :
     obtain ⟨i, -, rfl⟩ := mem_image.1 ht
     by_cases hi : i ∈ S <;> simp [hi]
 
+/-- The Lovász extension at the constant vector `1`, the indicator of `univ`, is
+`f univ - f ∅`. -/
+@[simp]
+theorem lovaszExtension_one_right (f : Finset α → ℝ) : lovaszExtension f 1 = f univ - f ∅ := by
+  simpa using lovaszExtension_indicator f univ
+
 /-- The Lovász extension is positively homogeneous: `lovaszExtension f (c • w)` is
 `c * lovaszExtension f w` for `0 ≤ c`. -/
 theorem lovaszExtension_smul_right (f : Finset α → ℝ) (w : α → ℝ) {c : ℝ} (hc : 0 ≤ c) :
@@ -165,7 +168,8 @@ theorem lovaszExtension_smul_right (f : Finset α → ℝ) (w : α → ℝ) {c :
     obtain ⟨i, -, rfl⟩ := mem_image.1 ht
     simp
   rw [lovaszExtension_def, lovaszExtension_def, mul_sum,
-    show univ.image (c • w) = (univ.image w).image (c * ·) by rw [image_image]; rfl,
+    show univ.image (c • w) = (univ.image w).image (c * ·) by
+      simp only [image_image, Pi.smul_def, smul_eq_mul, Function.comp_def],
     sum_image fun _ _ _ _ h ↦ mul_left_cancel₀ hc.ne' h]
   refine sum_congr rfl fun t _ ↦ ?_
   have h₁ : (univ.filter fun i ↦ c * t ≤ (c • w) i) = univ.filter fun i ↦ t ≤ w i :=
@@ -189,11 +193,10 @@ theorem lovaszExtension_add_const_right (f : Finset α → ℝ) (w : α → ℝ)
   have he : Antitone (w ∘ e) := Tuple.antitone_sortDesc (w ∘ e₀)
   rw [lovaszExtension_eq_sum_of_antitone f (fun i ↦ w i + c) e fun j k hjk ↦ by simpa using he hjk,
     lovaszExtension_eq_sum_of_antitone f w e he]
-  -- the steps along the listing add up to `f univ - f ∅`, the extension at the indicator of `univ`
-  have hsum := lovaszExtension_eq_sum_of_antitone f (((univ : Finset α) : Set α).indicator 1) e
-    (by simpa [Function.comp_def] using antitone_const)
-  rw [lovaszExtension_indicator] at hsum
-  simp only [coe_univ, Set.indicator_univ, Pi.one_apply, one_mul] at hsum
+  -- the steps along the listing add up to `f univ - f ∅`, the extension at the constant `1`
+  have hsum := lovaszExtension_eq_sum_of_antitone f 1 e antitone_const
+  rw [lovaszExtension_one_right] at hsum
+  simp only [Pi.one_apply, one_mul] at hsum
   simp only [add_mul, sum_add_distrib, ← mul_sum, ← hsum]
 
 /-- The Lovász extension at the constant vector `c` is `c * (f univ - f ∅)`. -/
