@@ -17,7 +17,8 @@ Mathlib's `LinearPMap.HasCore` is the canonical abstraction for graph cores:
 recovers `A`. No second graph-core predicate is needed.
 
 A closed graph contains the limit of a domain-valued net whenever the vectors
-and their images both converge along a nontrivial filter. On first-countable spaces
+and their images both converge along a nontrivial filter. When the source-target product
+is sequential,
 sequences suffice, and this sequential condition characterises closed partial maps,
 `LinearPMap.isClosed_iff_forall_tendsto`. Dually, a closed set
 containing the graph of the restriction of a partial map to a core contains its
@@ -75,10 +76,11 @@ variable {R E F : Type*} [CommRing R]
 variable [AddCommGroup E] [AddCommGroup F] [Module R E] [Module R F]
 variable [TopologicalSpace E] [TopologicalSpace F]
 
-/-- **The sequential closed-graph criterion.** On first-countable spaces, a partial map `A` is
+/-- **The sequential closed-graph criterion.** On a sequential source-target product,
+a partial map `A` is
 closed if and only if, whenever domain vectors `u n` converge to `x` and their images `A (u n)`
 converge to `y`, the limit `x` lies in the domain of `A` and `A x = y`. -/
-theorem isClosed_iff_forall_tendsto [FirstCountableTopology E] [FirstCountableTopology F]
+theorem isClosed_iff_forall_tendsto [SequentialSpace (E × F)]
     {A : E →ₗ.[R] F} :
     A.IsClosed ↔ ∀ (u : ℕ → A.domain) (x : E) (y : F),
       Tendsto (fun n => (u n : E)) atTop (𝓝 x) → Tendsto (fun n => A (u n)) atTop (𝓝 y) →
@@ -122,7 +124,10 @@ theorem HasCore.exists_seq_tendsto [FrechetUrysohnSpace (E × F)]
       Tendsto (fun n ↦ A (z n)) atTop (𝓝 (A x)) := by
   obtain ⟨z, hfst, hsnd⟩ := A.exists_seq_tendsto_of_graph_subset_closure
     (hS.graph_subset_of_isClosed isClosed_closure subset_closure) x
-  refine ⟨fun n ↦ ⟨z n, (z n).property.2⟩, fun n ↦ (z n).property.1, hfst, ?_⟩
+  have hmem (n : ℕ) : (z n : E) ∈ S ∧ (z n : E) ∈ A.domain := by
+    have hz := (z n).property
+    rwa [domRestrict_domain, Submodule.mem_inf] at hz
+  refine ⟨fun n ↦ ⟨z n, (hmem n).2⟩, fun n ↦ (hmem n).1, hfst, ?_⟩
   exact hsnd.congr fun n ↦ domRestrict_apply rfl
 
 /-- A submodule `S` of the domain of a closed partial map `A` is a core for `A` if and only if the
