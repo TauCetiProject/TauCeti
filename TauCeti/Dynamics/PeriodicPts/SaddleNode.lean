@@ -88,7 +88,7 @@ theorem mem_and_apply_right_snd (hH : H.IsSaddleNode U p q) : q ∈ U ∧ φ₁ 
   (Set.ext_iff.1 hH.setOf_right q).2 (by simp)
 
 /-- No point of `U` is fixed by `φ₀`. -/
-theorem apply_ne (hH : H.IsSaddleNode U p q) {z : E} (hz : z ∈ U) : φ₀ z ≠ z :=
+theorem apply_left_ne (hH : H.IsSaddleNode U p q) {z : E} (hz : z ∈ U) : φ₀ z ≠ z :=
   fun h ↦ (Set.ext_iff.1 hH.setOf_left z).1 ⟨hz, h⟩
 
 end IsSaddleNode
@@ -106,7 +106,7 @@ theorem fixedPointIndex_right_eq_zero (hH : H.IsSaddleNode U p q) :
     (φ₁.comp U.subtypeVal).fixedPointIndex = 0 := by
   rw [← ContinuousMap.fixedPointIndex_eq_of_homotopy (H.compContinuousMap U.subtypeVal)
     hH.isCompact]
-  exact ContinuousMap.fixedPointIndex_eq_zero_of_forall_ne _ fun z ↦ hH.apply_ne z.property
+  exact ContinuousMap.fixedPointIndex_eq_zero_of_forall_ne _ fun z ↦ hH.apply_left_ne z.property
 
 /-- **The fixed points born at a saddle-node bifurcation have opposite signs**: the derivatives
 `P` and `Q` of `φ₁` at its fixed points `p` and `q`, with `1 - P` and `1 - Q` invertible, have
