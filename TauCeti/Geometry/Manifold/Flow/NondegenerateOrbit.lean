@@ -267,12 +267,11 @@ end Compact
 section CompactWindow
 
 /-- **Finitely many closed orbits of bounded period through a compact set.** If every return of a
-point of the compact set `K` to itself at a time in `(0, A]`, with `A > 0`, is nondegenerate,
-there are finitely many points `p` of `K` with least periods `T ∈ (0, A]`, on pairwise distinct
-orbits, such that every point of `K` returning to itself at a time in `(0, A]` lies on one of
-their orbits. -/
+point of the compact set `K` to itself at a time in `(0, A]` is nondegenerate, there are finitely
+many points `p` of `K` with least periods `T ∈ (0, A]`, on pairwise distinct orbits, such that
+every point of `K` returning to itself at a time in `(0, A]` lies on one of their orbits. -/
 theorem exists_finset_forall_flowOf_eq_of_isCompact {K : Set M} (hK : IsCompact K) {A : ℝ}
-    (hA : 0 < A) (hdom : ∀ x ∈ K, ∀ t ∈ Icc 0 A, (t, x) ∈ flowDomain v)
+    (hdom : ∀ x ∈ K, ∀ t ∈ Icc 0 A, (t, x) ∈ flowDomain v)
     (hnd : ∀ x ∈ K, ∀ t ∈ Ioc 0 A, flowOf v t x = x → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧
       mvfderiv I g x (v x) ≠ 0 ∧ ¬(returnDerivative v g t x).HasEigenvalue 1) :
     ∃ F : Finset (ℝ × M), (∀ y ∈ F, y.1 ∈ Ioc 0 A ∧ y.2 ∈ K ∧ flowOf v y.1 y.2 = y.2 ∧
@@ -280,6 +279,8 @@ theorem exists_finset_forall_flowOf_eq_of_isCompact {K : Set M} (hK : IsCompact 
       (∀ y ∈ F, ∀ y' ∈ F, y ≠ y' → ∀ s, flowOf v s y.2 ≠ y'.2) ∧
       ∀ x ∈ K, ∀ t ∈ Ioc 0 A, flowOf v t x = x → ∃ y ∈ F, ∃ r, flowOf v r y.2 = x := by
   classical
+  rcases le_or_gt A 0 with hA | hA
+  · exact ⟨∅, by simp, by simp, fun x _ t ht ↦ absurd (ht.1.trans_le ht.2) hA.not_gt⟩
   -- A zero of `v` returns to itself at every time, with no transverse section.
   have hK0 : ∀ x ∈ K, v x ≠ 0 := fun x hx h0 ↦ by
     obtain ⟨g, -, hgv, -⟩ := hnd x hx A ⟨hA, le_rfl⟩ (flowOf_eq_self_of_eq_zero hv h0 A)

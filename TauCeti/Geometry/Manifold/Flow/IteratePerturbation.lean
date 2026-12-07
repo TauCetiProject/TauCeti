@@ -295,15 +295,7 @@ theorem exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul_
               ¬(returnDerivative (v + a • W) g t' z).HasEigenvalue 1 := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have hv1 : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) := hv.of_le (by simp)
-  rcases le_or_gt A 0 with hA | hA
-  · -- No return time lies in `(0, A]`, and the field of the empty family of orbits does.
-    obtain ⟨W, hW, hWK, -⟩ :=
-      exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_add_smul
-        (ι := Empty) (p := Empty.elim) (T := Empty.elim) hv (fun i ↦ i.elim) (fun i ↦ i.elim)
-        (fun i ↦ i.elim) (fun i ↦ i.elim) (fun i ↦ i.elim) (N := N) fun i ↦ i.elim
-    exact ⟨W, hW, hWK, fun x _ t ht ↦ absurd (ht.1.trans_le ht.2) hA.not_gt, ∅,
-      countable_empty, fun a _ B x _ t ht ↦ absurd (ht.1.trans_le ht.2) hA.not_gt⟩
-  obtain ⟨F, hF, hdisj, hrep⟩ := exists_finset_forall_flowOf_eq_of_isCompact hv1 hK hA hdom hnd
+  obtain ⟨F, hF, hdisj, hrep⟩ := exists_finset_forall_flowOf_eq_of_isCompact hv1 hK hdom hnd
   have hdomy (y : F) := mem_flowDomain_of_flowOf_eq_of_ne_zero hv1
     (hdom _ (hF _ y.property).2.1 _ (Ioc_subset_Icc_self (hF _ y.property).1))
     (hF _ y.property).2.2.1 (hF _ y.property).1.1.ne'
