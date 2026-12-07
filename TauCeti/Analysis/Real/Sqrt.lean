@@ -25,6 +25,9 @@ Doubling the argument does not decrease the square root, with no sign hypothesis
 for `x ≤ 0`. Powers of `(√a)⁻¹` absorb integer
 powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the
 normalisation that leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem.
+Taking square roots turns a bound `Z ≤ (K² / r) (T + T')` into
+`√Z ≤ K r^(-1/2) (√T + √T')`, with no sign hypothesis on `T` or `T'`, the shape of `L²`
+estimates that gain a power of a large parameter `r`.
 
 The rational square-root map `k ↦ 2√k / (1 + k)` has complementary square
 `((1 - k) / (1 + k))²` and inverts `k ↦ (1 - √(1 - k²)) / (1 + √(1 - k²))` up to sign.
@@ -79,6 +82,8 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
 * `Real.inv_sqrt_le_of_inv_sq_le`: `(√ρ)⁻¹ ≤ d` when `0 < d` and `(d ^ 2)⁻¹ ≤ ρ`.
 * `Real.sqrt_div_le_sqrt_div_add_sqrt_div`: dividing by `p ≥ 0` preserves a square-root triangle
   inequality `√x ≤ √a + √b`.
+* `Real.sqrt_le_div_sqrt_mul_add_sqrt`: taking square roots in `Z ≤ (K² / r) (T + T')` gives
+  `√Z ≤ K r^(-1/2) (√T + √T')`.
 * `Real.inv_sqrt_pow_mul_pow`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `0 < a` and `2p ≤ n`.
 * `Real.sqrt_natCast_pow_self_pos`: `0 < √n ^ n` for every natural number `n`.
 * `Real.one_sub_sq_two_mul_sqrt_div_one_add`: the complementary square of `2√k / (1 + k)`.
@@ -264,6 +269,24 @@ theorem sqrt_div_le_sqrt_div_add_sqrt_div {x a b p : ℝ} (h : √x ≤ √a + �
     √(x / p) ≤ √(a / p) + √(b / p) := by
   rw [sqrt_div' _ hp, sqrt_div' _ hp, sqrt_div' _ hp, ← add_div]
   exact div_le_div_of_nonneg_right h (sqrt_nonneg p)
+
+/-- Taking square roots in a bound by a sum: if `Z ≤ (K² / r) (T + T')` with `0 < r` and
+`0 ≤ K`, then `√Z ≤ K r^(-1/2) (√T + √T')`. There is no sign hypothesis on `T` or `T'`, since
+`x ≤ (√x)²` for every real `x`. -/
+theorem sqrt_le_div_sqrt_mul_add_sqrt {r Z T T' K : ℝ} (hr : 0 < r) (hK : 0 ≤ K)
+    (hZ : Z ≤ K ^ 2 / r * (T + T')) :
+    √Z ≤ K / √r * (√T + √T') := by
+  refine sqrt_le_iff.2 ⟨by positivity, ?_⟩
+  rw [mul_pow, div_pow, sq_sqrt hr.le]
+  have hsq (x : ℝ) : x ≤ √x ^ 2 := by
+    rcases le_total 0 x with h | h
+    · rw [sq_sqrt h]
+    · rw [sqrt_eq_zero_of_nonpos h]
+      linarith
+  have hsum : T + T' ≤ (√T + √T') ^ 2 := by
+    nlinarith [sqrt_nonneg T, sqrt_nonneg T', hsq T, hsq T']
+  calc Z ≤ K ^ 2 / r * (T + T') := hZ
+    _ ≤ K ^ 2 / r * (√T + √T') ^ 2 := by gcongr
 
 /-- Powers of `(√a)⁻¹` absorb powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for
 `0 < a` and `2p ≤ n`. -/
