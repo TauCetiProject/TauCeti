@@ -21,7 +21,8 @@ An integer matrix `A : Matrix ι ι ℤ` acts on the unit torus `UnitAddTorus ι
 continuous additive map `TauCeti.toralEndomorphism A = Matrix.smulVecHom A UnitAddCircle`, the map
 induced by the linear map `A : ℝ^ι → ℝ^ι` (`TauCeti.toralEndomorphism_coe_pi`, and
 `TauCeti.toralEndomorphism_iterate_coe_pi` for its iterates). It is functorial in
-the matrix (`TauCeti.toralEndomorphism_one`, `TauCeti.toralEndomorphism_mul`).
+the matrix (`TauCeti.toralEndomorphism_one`, `TauCeti.toralEndomorphism_mul`), so its iterates are
+the toral endomorphisms of the powers of the matrix (`TauCeti.iterate_toralEndomorphism`).
 
 When `det A ≠ 0` the map is surjective (`TauCeti.toralEndomorphism_surjective`, from
 `Matrix.smulVecHom_addCircle_surjective`), since every `t : ℝ^ι` is `A (A⁻¹ t)` over `ℝ`. A
@@ -104,6 +105,12 @@ theorem toralEndomorphism_iterate_coe_pi (A : Matrix ι ι ℤ) (n : ℕ) (t : �
 theorem toralEndomorphism_one : toralEndomorphism (1 : Matrix ι ι ℤ) = .id _ :=
   Matrix.smulVecHom_one _
 
+/-- The iterates of the toral endomorphism of `A` are the toral endomorphisms of the powers of
+`A`. -/
+theorem iterate_toralEndomorphism (A : Matrix ι ι ℤ) (n : ℕ) :
+    (⇑(toralEndomorphism A))^[n] = ⇑(toralEndomorphism (A ^ n)) :=
+  A.iterate_smulVecHom UnitAddCircle n
+
 /-- A toral endomorphism of nonzero determinant is surjective. -/
 theorem toralEndomorphism_surjective {A : Matrix ι ι ℤ} (hA : A.det ≠ 0) :
     Function.Surjective (toralEndomorphism A) :=
@@ -144,6 +151,11 @@ theorem coe_toralAutomorphism (A : Matrix ι ι ℤ) (hA : IsUnit A.det) :
 theorem coe_toralAutomorphism_symm (A : Matrix ι ι ℤ) (hA : IsUnit A.det) :
     ⇑(toralAutomorphism A hA).symm = toralEndomorphism A⁻¹ :=
   (rfl)
+
+/-- A toral endomorphism of determinant `±1` is injective. -/
+theorem toralEndomorphism_injective {A : Matrix ι ι ℤ} (hA : IsUnit A.det) :
+    Function.Injective (toralEndomorphism A) :=
+  (toralAutomorphism A hA).injective
 
 /-- A toral automorphism preserves the volume of the torus. -/
 theorem measurePreserving_toralAutomorphism (A : Matrix ι ι ℤ) (hA : IsUnit A.det) :
