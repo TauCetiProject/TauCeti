@@ -38,8 +38,7 @@ gauge group acts on it.
   `TauCeti.PrincipalBundle.gaugePullback_adCovariantExtDeriv`). Hence `Φ_u^*` carries the kernels
   and images of the covariant derivatives of `A` onto those of `Φ_u^* A`, and induces a linear
   isomorphism `H¹_A ≃ H¹_(Φ_u^* A)`
-  (`TauCeti.PrincipalBundle.adCohomologyOne.gaugeEquiv`). Flatness is gauge invariant
-  (`TauCeti.PrincipalBundle.gaugeCurvature_mpullback_gaugeMap_eq_zero`).
+  (`TauCeti.PrincipalBundle.adCohomologyOne.gaugeEquiv`).
 
 ## Main definitions
 
@@ -58,10 +57,11 @@ gauge group acts on it.
 * `TauCeti.PrincipalBundle.gaugePullback_adCovariantDeriv`,
   `TauCeti.PrincipalBundle.gaugePullback_adCovariantExtDeriv`: gauge naturality of the covariant
   derivatives.
-* `TauCeti.PrincipalBundle.map_ker_adCovariantDeriv`,
-  `TauCeti.PrincipalBundle.map_ker_adCovariantExtDeriv`,
-  `TauCeti.PrincipalBundle.map_range_adCovariantDeriv`: a gauge transformation maps the parallel
-  sections, the closed one-forms and the exact one-forms of `A` onto those of `Φ_u^* A`.
+* `TauCeti.PrincipalBundle.map_gaugePullbackEquiv_ker_adCovariantDeriv`,
+  `TauCeti.PrincipalBundle.map_gaugePullbackEquiv_ker_adCovariantExtDeriv`,
+  `TauCeti.PrincipalBundle.map_gaugePullbackEquiv_range_adCovariantDeriv`: a gauge
+  transformation maps the parallel sections, the closed one-forms and the exact one-forms of `A`
+  onto those of `Φ_u^* A`.
 * `TauCeti.PrincipalBundle.adCohomologyOne.mk_eq_zero_iff`: a closed one-form has zero class
   exactly when it is `d_A ξ` for a section `ξ` of `ad P`.
 
@@ -142,14 +142,6 @@ theorem range_adCovariantDeriv_le_ker_adCovariantExtDeriv (hA : IsConnectionForm
 
 section Gauge
 
-omit [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless] in
-/-- **Flatness is gauge invariant**: if `F_A = 0`, then `F_(Φ_u^* A) = Φ_u^* F_A = 0`. -/
-theorem gaugeCurvature_mpullback_gaugeMap_eq_zero (u : gaugeGroup G P IB IG)
-    (hF : gaugeCurvature β A = 0) :
-    gaugeCurvature β (SmoothForm.mpullback (gaugeMap (u : ManifoldTotalSpace G P → G))
-      (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) A) = 0 := by
-  rw [← mpullback_gaugeCurvature, hF, map_zero]
-
 omit [IB.Boundaryless] in
 /-- **The covariant derivative is gauge natural**: `Φ_u^* (d_A ξ) = d_(Φ_u^* A) (Φ_u^* ξ)` for a
 section `ξ` of the adjoint bundle. -/
@@ -181,35 +173,44 @@ theorem gaugePullback_mem_ker_adCovariantExtDeriv (hA : IsConnectionForm A)
   rw [LinearMap.mem_ker, ← gaugePullback_adCovariantExtDeriv hβ hA, LinearMap.mem_ker.1 hb,
     map_zero]
 
+/-- Linear equivalences `e`, `e'` with `e' ∘ f = g ∘ e` carry the kernel of `f` onto the kernel
+of `g`. The kernel half of the gauge transport of the deformation complex in both degrees; unlike
+`LinearEquiv.map_ker_of_intertwine`, `f` and `g` need not be endomorphisms. -/
+private theorem map_ker_eq_ker_of_comm {M N M' N' : Type*} [AddCommGroup M] [Module ℝ M]
+    [AddCommGroup N] [Module ℝ N] [AddCommGroup M'] [Module ℝ M'] [AddCommGroup N'] [Module ℝ N']
+    (e : M ≃ₗ[ℝ] M') (e' : N ≃ₗ[ℝ] N') {f : M →ₗ[ℝ] N} {g : M' →ₗ[ℝ] N'}
+    (h : ∀ x, e' (f x) = g (e x)) :
+    (LinearMap.ker f).map (e : M →ₗ[ℝ] M') = LinearMap.ker g := by
+  ext y
+  rw [Submodule.mem_map_equiv, LinearMap.mem_ker, LinearMap.mem_ker, ← e'.map_eq_zero_iff, h,
+    LinearEquiv.apply_symm_apply]
+
 omit [IB.Boundaryless] in
 /-- A gauge transformation maps the parallel sections of the adjoint bundle for `A`, the kernel
 of `d_A`, onto those for `Φ_u^* A`. -/
-theorem map_ker_adCovariantDeriv (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG) :
+theorem map_gaugePullbackEquiv_ker_adCovariantDeriv (hA : IsConnectionForm A)
+    (u : gaugeGroup G P IB IG) :
     (LinearMap.ker (adCovariantDeriv hβ hA)).map
         (gaugePullbackEquiv (k := 0) u : adTensorialForms G P IB IG 0 →ₗ[ℝ] _) =
-      LinearMap.ker (adCovariantDeriv hβ (hA.mpullback_gaugeMap u.property)) := by
-  ext η
-  rw [Submodule.mem_map_equiv, LinearMap.mem_ker, LinearMap.mem_ker,
-    ← (gaugePullbackEquiv u).map_eq_zero_iff, gaugePullbackEquiv_apply,
-    gaugePullback_adCovariantDeriv, ← gaugePullbackEquiv_apply u ((gaugePullbackEquiv u).symm η),
-    LinearEquiv.apply_symm_apply]
+      LinearMap.ker (adCovariantDeriv hβ (hA.mpullback_gaugeMap u.property)) :=
+  map_ker_eq_ker_of_comm _ (gaugePullbackEquiv u) fun η ↦ by
+    rw [gaugePullbackEquiv_apply, gaugePullbackEquiv_apply, gaugePullback_adCovariantDeriv]
 
 /-- A gauge transformation maps the closed tensorial one-forms for `A`, the kernel of `d_A`, onto
 those for `Φ_u^* A`. -/
-theorem map_ker_adCovariantExtDeriv (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG) :
+theorem map_gaugePullbackEquiv_ker_adCovariantExtDeriv (hA : IsConnectionForm A)
+    (u : gaugeGroup G P IB IG) :
     (LinearMap.ker (adCovariantExtDeriv hβ hA)).map
         (gaugePullbackEquiv (k := 1) u : adTensorialForms G P IB IG 1 →ₗ[ℝ] _) =
-      LinearMap.ker (adCovariantExtDeriv hβ (hA.mpullback_gaugeMap u.property)) := by
-  ext η
-  rw [Submodule.mem_map_equiv, LinearMap.mem_ker, LinearMap.mem_ker,
-    ← (gaugePullbackEquiv u).map_eq_zero_iff, gaugePullbackEquiv_apply,
-    gaugePullback_adCovariantExtDeriv, ← gaugePullbackEquiv_apply u ((gaugePullbackEquiv u).symm η),
-    LinearEquiv.apply_symm_apply]
+      LinearMap.ker (adCovariantExtDeriv hβ (hA.mpullback_gaugeMap u.property)) :=
+  map_ker_eq_ker_of_comm _ (gaugePullbackEquiv u) fun η ↦ by
+    rw [gaugePullbackEquiv_apply, gaugePullbackEquiv_apply, gaugePullback_adCovariantExtDeriv]
 
 omit [IB.Boundaryless] in
 /-- A gauge transformation maps the exact tensorial one-forms for `A`, the image of `d_A`, onto
 those for `Φ_u^* A`. -/
-theorem map_range_adCovariantDeriv (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG) :
+theorem map_gaugePullbackEquiv_range_adCovariantDeriv (hA : IsConnectionForm A)
+    (u : gaugeGroup G P IB IG) :
     (LinearMap.range (adCovariantDeriv hβ hA)).map
         (gaugePullbackEquiv (k := 1) u : adTensorialForms G P IB IG 1 →ₗ[ℝ] _) =
       LinearMap.range (adCovariantDeriv hβ (hA.mpullback_gaugeMap u.property)) := by
@@ -289,11 +290,12 @@ along `Φ_u` maps `H¹_A(B; ad P)` isomorphically onto `H¹_(Φ_u^* A)(B; ad P)`
 def gaugeEquiv (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG) :
     adCohomologyOne hβ hA ≃ₗ[ℝ] adCohomologyOne hβ (hA.mpullback_gaugeMap u.property) :=
   Submodule.Quotient.equiv _ _
-    ((gaugePullbackEquiv u).ofSubmodules _ _ (map_ker_adCovariantExtDeriv hβ hA u)) <| by
+    ((gaugePullbackEquiv u).ofSubmodules _ _
+      (map_gaugePullbackEquiv_ker_adCovariantExtDeriv hβ hA u)) <| by
       ext ⟨η, hη⟩
       rw [Submodule.mem_map_equiv, Submodule.mem_comap, Submodule.mem_comap,
         Submodule.subtype_apply, Submodule.subtype_apply, LinearEquiv.ofSubmodules_symm_apply,
-        ← map_range_adCovariantDeriv hβ hA u, Submodule.mem_map_equiv]
+        ← map_gaugePullbackEquiv_range_adCovariantDeriv hβ hA u, Submodule.mem_map_equiv]
 
 @[simp]
 theorem gaugeEquiv_mk (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG)
