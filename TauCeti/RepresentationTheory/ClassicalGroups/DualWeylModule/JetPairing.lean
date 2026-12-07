@@ -50,6 +50,8 @@ self-pairing of `bideterminant R μ hμ T` by `(μ.card ! : R) ^ 3`
   `TauCeti.DualWeylModule.jetPairingMatrix_map`, and `TauCeti.DualWeylModule.hookNumber_map`:
   base change of bideterminant jet pairings, the jet-pairing matrix, and the hook number along any
   ring homomorphism.
+* `TauCeti.DualWeylModule.hookNumber_ne_zero`: `hookNumber R μ hN hμ ≠ 0` in every commutative ring
+  of characteristic zero.
 * `TauCeti.DualWeylModule.jetPairingMatrix_mul_schurMatrix_transpose`: the jet-pairing matrix `F`
   of the standard bideterminant basis satisfies `F * (schurMatrix μ g)ᵀ = schurMatrix μ gᵀ * F`.
 
@@ -188,6 +190,17 @@ theorem hookNumber_map [CommRing R] {S : Type*} [CommRing S] (f : R →+* S) {μ
     (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n) :
     f (hookNumber R μ hN hμ) = hookNumber S μ hN hμ :=
   map_jetPairing_bideterminant f hμ _ _
+
+/-- The hook number `hookNumber R μ hN hμ` is nonzero in every commutative ring of characteristic
+zero. -/
+theorem hookNumber_ne_zero [CommRing R] [CharZero R] {μ : YoungDiagram}
+    (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n) :
+    hookNumber R μ hN hμ ≠ 0 := by
+  have hpos : (0 : ℤ) < hookNumber ℤ μ hN hμ := by
+    rw [hookNumber_def]
+    exact jetPairing_bideterminant_highestWeight_pos ℤ μ hN hμ
+  rw [← hookNumber_map (Int.castRingHom R) hN hμ, eq_intCast]
+  exact Int.cast_ne_zero.mpr hpos.ne'
 
 /-- The jet-pairing matrix `jetPairingMatrix R N μ hμ` intertwines Schur matrices by transposition:
 `jetPairingMatrix R N μ hμ * (schurMatrix μ g)ᵀ = schurMatrix μ gᵀ * jetPairingMatrix R N μ hμ`. -/
