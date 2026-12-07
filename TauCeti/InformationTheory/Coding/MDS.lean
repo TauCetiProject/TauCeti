@@ -102,14 +102,10 @@ variable {R ι : Type*} [Ring R] [StrongRankCondition R] [Fintype ι] [Decidable
 has weight greater than `n - k`. -/
 theorem isMDS_iff_forall_hammingNorm (hC : C ≠ ⊥) :
     IsMDS C ↔ ∀ x ∈ C, x ≠ 0 → Fintype.card ι + 1 ≤ Module.finrank R C + hammingNorm x := by
-  rw [isMDS_iff_card_add_one_le]
-  refine ⟨fun h x hx hx0 ↦ h.trans ?_, fun h ↦ ?_⟩
-  · grw [hammingMinDist_le_hammingNorm C.zero_mem hx hx0]
-  · have hE : C.toAddSubgroup ≠ ⊥ := fun hE ↦
-      hC (Submodule.toAddSubgroup_injective (hE.trans Submodule.bot_toAddSubgroup.symm))
-    obtain ⟨x, hx, hx0, hd⟩ := exists_hammingNorm_eq_hammingMinDist hE
-    rw [Submodule.coe_toAddSubgroup] at hd
-    exact hd ▸ h x hx hx0
+  have hE : C.toAddSubgroup ≠ ⊥ := by simpa [← Submodule.toAddSubgroup_inj] using hC
+  rw [isMDS_iff_card_add_one_le, ← Nat.sub_le_iff_le_add', ← Submodule.coe_toAddSubgroup,
+    Set.le_hammingMinDist_iff_hammingNorm hE]
+  simp only [Submodule.mem_toAddSubgroup, Nat.sub_le_iff_le_add']
 
 end Ring
 
@@ -128,8 +124,7 @@ theorem IsMDS.isInformationSet (h : IsMDS C) {s : Set ι} (hs : s.ncard = Module
   have hz : s.ncard ≤ (Finset.univ.filter fun i ↦ x i = 0).card := by
     rw [← ncard_coe_finset, Finset.coe_filter_univ]
     exact ncard_le_ncard hxs
-  have := card_filter_eq_add_hammingDist x 0
-  simp only [Pi.zero_apply, hammingDist_zero_right] at this
+  have := card_filter_eq_zero_add_hammingNorm x
   omega
 
 /-- A nonzero linear code of dimension `k` is MDS exactly when every set of `k` coordinates is an
@@ -140,8 +135,7 @@ theorem isMDS_iff_forall_isInformationSet (hC : C ≠ ⊥) :
   refine (isMDS_iff_forall_hammingNorm hC).2 fun x hx hx0 ↦ ?_
   by_contra! hw
   -- A nonzero codeword of weight at most `n - k` vanishes on some set of `k` coordinates.
-  have := card_filter_eq_add_hammingDist x 0
-  simp only [Pi.zero_apply, hammingDist_zero_right] at this
+  have := card_filter_eq_zero_add_hammingNorm x
   obtain ⟨t, hzt, ht⟩ := Finset.exists_subset_card_eq
     (s := Finset.univ.filter fun i ↦ x i = 0) (n := Module.finrank F C) (by omega)
   have hs : (t : Set ι).ncard = Module.finrank F C := by rw [ncard_coe_finset, ht]

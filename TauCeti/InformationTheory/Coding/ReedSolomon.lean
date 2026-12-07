@@ -177,8 +177,7 @@ theorem card_sub_hammingNorm_grsEval_lt [DecidableEq F] (ha : Function.Injective
     Fintype.card ι - hammingNorm (grsEval a v p) < k := by
   -- The word vanishes at fewer than `k` coordinates.
   have hz := card_filter_grsEval_eq_zero_lt (s := Finset.univ) ha.injOn (fun i _ ↦ hv i) hp hp0
-  have h := card_filter_eq_add_hammingDist (grsEval a v p) 0
-  simp only [Pi.zero_apply, hammingDist_zero_right] at h
+  have h := card_filter_eq_zero_add_hammingNorm (grsEval a v p)
   omega
 
 /-- For `1 ≤ k ≤ n` every nonzero word of the generalized Reed–Solomon code has weight at least
