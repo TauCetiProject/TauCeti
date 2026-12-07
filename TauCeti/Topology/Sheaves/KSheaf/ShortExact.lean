@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 public import TauCeti.Topology.Sets.Compacts
 public import TauCeti.Topology.Sheaves.KSheaf.Homotopy
+import TauCeti.Topology.Sheaves.KSheaf.Kernel
 
 /-!
 # Short exact sequences and mapping cones of homotopy K-sheaves
@@ -165,29 +166,10 @@ section Colimit
 
 variable [HasFilteredColimitsOfSize.{w, w} C] [AB5OfSize.{w, w} C] [WeaklyLocallyCompactSpace X]
 
-/-- The short complex of the colimits of the sections of `S` over the compact neighbourhoods of
-`K`. -/
-private noncomputable abbrev colimitShortComplex
-    (S : ShortComplex (KPresheaf (CochainComplex C ℤ) X)) (K : Compacts X) :
-    ShortComplex (CochainComplex C ℤ) :=
-  ShortComplex.mk (colim.map (Functor.whiskerLeft (Set.mono_coe K.compactNhds).functor.op S.f))
-    (colim.map (Functor.whiskerLeft (Set.mono_coe K.compactNhds).functor.op S.g))
-    (colimit.hom_ext fun L ↦ by simp [f_app_comp_g_app_assoc])
-
-/-- The maps from the colimits of the sections of the three terms of `S` over the compact
-neighbourhoods of `K` to their sections over `K`. -/
-private noncomputable def colimitHom (S : ShortComplex (KPresheaf (CochainComplex C ℤ) X))
-    (K : Compacts X) : colimitShortComplex S K ⟶ sectionsShortComplex S K where
-  τ₁ := colimit.desc _ (S.X₁.coconeOfCompacts K)
-  τ₂ := colimit.desc _ (S.X₂.coconeOfCompacts K)
-  τ₃ := colimit.desc _ (S.X₃.coconeOfCompacts K)
-  comm₁₂ := colimit.hom_ext fun L ↦ by simp [coconeOfCompacts]
-  comm₂₃ := colimit.hom_ext fun L ↦ by simp [coconeOfCompacts]
-
 /-- Filtered colimits are exact, so the colimits of the sections of `S` over the compact
 neighbourhoods of `K` form a short exact sequence. -/
-private lemma shortExact_colimitShortComplex (hS : S.ShortExact) (K : Compacts X) :
-    (colimitShortComplex S K).ShortExact := by
+private lemma shortExact_map_colimNhds (hS : S.ShortExact) (K : Compacts X) :
+    (S.map (colimNhds K)).ShortExact := by
   let S' : ShortComplex ((K.compactNhds)ᵒᵖ ⥤ CochainComplex C ℤ) :=
     ShortComplex.mk (Functor.whiskerLeft (Set.mono_coe K.compactNhds).functor.op S.f)
       (Functor.whiskerLeft (Set.mono_coe K.compactNhds).functor.op S.g) (by
@@ -224,7 +206,7 @@ theorem exists_isColimit_quasiIso_desc_X₂ (K : Compacts X)
       _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K))) :
     ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₂)) (hc : IsColimit c),
       _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K)) :=
-  ⟨_, colimit.isColimit _, quasiIso_τ₂ (colimitHom S K) (shortExact_colimitShortComplex hS K)
+  ⟨_, colimit.isColimit _, quasiIso_τ₂ (colimNhdsHom K S) (shortExact_map_colimNhds hS K)
     (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists_isColimit h₁ _)
     (quasiIso_desc_of_exists_isColimit h₃ _)⟩
 
@@ -238,7 +220,7 @@ theorem exists_isColimit_quasiIso_desc_X₁ (K : Compacts X)
       _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K))) :
     ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₁)) (hc : IsColimit c),
       _root_.QuasiIso (hc.desc (S.X₁.coconeOfCompacts K)) :=
-  ⟨_, colimit.isColimit _, quasiIso_τ₁ (colimitHom S K) (shortExact_colimitShortComplex hS K)
+  ⟨_, colimit.isColimit _, quasiIso_τ₁ (colimNhdsHom K S) (shortExact_map_colimNhds hS K)
     (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists_isColimit h₂ _)
     (quasiIso_desc_of_exists_isColimit h₃ _)⟩
 
@@ -252,7 +234,7 @@ theorem exists_isColimit_quasiIso_desc_X₃ (K : Compacts X)
       _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K))) :
     ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₃)) (hc : IsColimit c),
       _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K)) :=
-  ⟨_, colimit.isColimit _, quasiIso_τ₃ (colimitHom S K) (shortExact_colimitShortComplex hS K)
+  ⟨_, colimit.isColimit _, quasiIso_τ₃ (colimNhdsHom K S) (shortExact_map_colimNhds hS K)
     (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists_isColimit h₁ _)
     (quasiIso_desc_of_exists_isColimit h₂ _)⟩
 

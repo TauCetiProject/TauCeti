@@ -216,18 +216,14 @@ theorem isIso_compactCoverCechCohomology_map_of_forall_isIso_app_singleton
     (hbot : IsIso (τ.app (op ⊥))) (hstalk : ∀ x : X, IsIso (τ.app (op {x}))) (n : ℕ) :
     IsIso ((compactCoverCechCohomology X (ModuleCat.{u} R) n).map τ) := by
   -- the kernel and the cokernel of `τ` vanish at `∅` and on every stalk
-  have hK (L : Compacts X) (_ : IsIso (τ.app (op L))) : IsZero ((kernel τ).obj (op L)) :=
-    (isZero_kernel_of_mono (τ.app (op L))).of_iso
-      (PreservesKernel.iso ((evaluation _ (ModuleCat.{u} R)).obj (op L)) τ)
-  have hC (L : Compacts X) (_ : IsIso (τ.app (op L))) : IsZero ((cokernel τ).obj (op L)) :=
-    (isZero_cokernel_of_epi (τ.app (op L))).of_iso
-      (PreservesCokernel.iso ((evaluation _ (ModuleCat.{u} R)).obj (op L)) τ)
   exact isIso_cechCohomology_map_of_isZero_kernel_of_isZero_cokernel _ _ τ
-    (isZero_compactCoverCechCohomology_obj_of_forall_isZero_singleton (hK ⊥ hbot)
+    (isZero_compactCoverCechCohomology_obj_of_forall_isZero_singleton
+      (isZero_kernel_obj_of_mono_app τ)
       (fun K ↦ nonempty_isColimit_coconeOfCompacts_kernel τ K (hF K) (hG K))
-      (fun x ↦ hK _ (hstalk x)))
-    (isZero_compactCoverCechCohomology_obj_of_forall_isZero_singleton (hC ⊥ hbot)
+      (fun x ↦ have := hstalk x; isZero_kernel_obj_of_mono_app τ))
+    (isZero_compactCoverCechCohomology_obj_of_forall_isZero_singleton
+      (isZero_cokernel_obj_of_epi_app τ)
       (fun K ↦ nonempty_isColimit_coconeOfCompacts_cokernel τ K (hF K) (hG K))
-      (fun x ↦ hC _ (hstalk x))) n
+      (fun x ↦ have := hstalk x; isZero_cokernel_obj_of_epi_app τ)) n
 
 end TopCat.KPresheaf

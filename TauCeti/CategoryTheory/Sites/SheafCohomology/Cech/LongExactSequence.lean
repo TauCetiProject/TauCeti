@@ -29,8 +29,11 @@ on which the Čech complexes are short exact, through `toCechCohomology`.
 The three exactness lemmas describe all positions in the long exact sequence, whose
 initial map in degree zero is monic. With exact products, a morphism of coefficients whose kernel
 and cokernel have no Čech cohomology therefore induces isomorphisms on Čech cohomology
-(`isIso_cechCohomology_map_of_isZero_kernel_of_isZero_cokernel`). This compares a presheaf with
-its sheafification using its locally zero kernel and cokernel.
+(`isIso_cechCohomology_map_of_isZero_kernel_of_isZero_cokernel`), through its projection to the
+coimage and the inclusion of the image
+(`isIso_cechCohomology_map_coimage_π_of_isZero_kernel`,
+`isIso_cechCohomology_map_image_ι_of_isZero_cokernel`). This compares a presheaf with its
+sheafification using its locally zero kernel and cokernel.
 
 The construction follows the Stacks Project, Cohomology of Sheaves, §20.15 (tag 09UY).
 It uses Mathlib's `ShortComplex.ShortExact.δ` and its naturality, and exactness of colimits;
@@ -236,23 +239,38 @@ theorem isIso_cechCohomology_map_f_of_isZero
         (cechCohomology_exact₁ E hE hS n)
   exact isIso_of_mono_of_epi _
 
+variable [AB4StarOfSize.{w} A] {P Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q)
+
+/-- With exact products, the projection `P ⟶ coim α` induces isomorphisms on Čech cohomology if
+the kernel of `α` has zero Čech cohomology in every degree. -/
+theorem isIso_cechCohomology_map_coimage_π_of_isZero_kernel
+    (hK : ∀ n, IsZero ((cechCohomology A E hE n).obj (kernel α))) (n : ℕ) :
+    IsIso ((cechCohomology A E hE n).map (Abelian.coimage.π α)) :=
+  -- the long exact sequence of `0 ⟶ ker α ⟶ P ⟶ coim α ⟶ 0`
+  isIso_cechCohomology_map_g_of_isZero (S := ShortComplex.mk (kernel.ι α) (Abelian.coimage.π α)
+    (by simp)) E hE (fun _ ↦ ShortComplex.ShortExact.map_of_exact
+      { exact := ShortComplex.exact_cokernel (kernel.ι α) } _) hK n
+
+/-- With exact products, the inclusion `im α ⟶ Q` induces isomorphisms on Čech cohomology if the
+cokernel of `α` has zero Čech cohomology in every degree. -/
+theorem isIso_cechCohomology_map_image_ι_of_isZero_cokernel
+    (hC : ∀ n, IsZero ((cechCohomology A E hE n).obj (cokernel α))) (n : ℕ) :
+    IsIso ((cechCohomology A E hE n).map (Abelian.image.ι α)) :=
+  -- the long exact sequence of `0 ⟶ im α ⟶ Q ⟶ coker α ⟶ 0`
+  isIso_cechCohomology_map_f_of_isZero (S := ShortComplex.mk (Abelian.image.ι α) (cokernel.π α)
+    (by simp)) E hE (fun _ ↦ ShortComplex.ShortExact.map_of_exact
+      { exact := ShortComplex.exact_kernel (cokernel.π α) } _) hC n
+
 /-- **Čech cohomology inverts morphisms with Čech-acyclic kernel and cokernel.** With exact
 products, a morphism of coefficients whose kernel and cokernel have zero Čech cohomology in every
 degree induces isomorphisms on Čech cohomology. -/
-theorem isIso_cechCohomology_map_of_isZero_kernel_of_isZero_cokernel [AB4StarOfSize.{w} A]
-    {P Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (hK : ∀ n, IsZero ((cechCohomology A E hE n).obj (kernel α)))
+theorem isIso_cechCohomology_map_of_isZero_kernel_of_isZero_cokernel
+    (hK : ∀ n, IsZero ((cechCohomology A E hE n).obj (kernel α)))
     (hC : ∀ n, IsZero ((cechCohomology A E hE n).obj (cokernel α))) (n : ℕ) :
     IsIso ((cechCohomology A E hE n).map α) := by
-  -- factor `α` through its coimage and image and use the long exact sequences of
-  -- `0 ⟶ ker α ⟶ P ⟶ coim α ⟶ 0` and `0 ⟶ im α ⟶ Q ⟶ coker α ⟶ 0`
-  let Sk := ShortComplex.mk (kernel.ι α) (Abelian.coimage.π α) (by simp)
-  have hSk : Sk.ShortExact := { exact := ShortComplex.exact_cokernel (kernel.ι α) }
-  have : IsIso ((cechCohomology A E hE n).map (Abelian.coimage.π α)) :=
-    isIso_cechCohomology_map_g_of_isZero E hE (fun _ ↦ hSk.map_of_exact _) hK n
-  let Sc := ShortComplex.mk (Abelian.image.ι α) (cokernel.π α) (by simp)
-  have hSc : Sc.ShortExact := { exact := ShortComplex.exact_kernel (cokernel.π α) }
-  have : IsIso ((cechCohomology A E hE n).map (Abelian.image.ι α)) :=
-    isIso_cechCohomology_map_f_of_isZero E hE (fun _ ↦ hSc.map_of_exact _) hC n
+  -- factor `α` through its coimage and image
+  have := isIso_cechCohomology_map_coimage_π_of_isZero_kernel E hE α hK n
+  have := isIso_cechCohomology_map_image_ι_of_isZero_cokernel E hE α hC n
   rw [← Abelian.coimage_image_factorisation α, Functor.map_comp, Functor.map_comp]
   infer_instance
 

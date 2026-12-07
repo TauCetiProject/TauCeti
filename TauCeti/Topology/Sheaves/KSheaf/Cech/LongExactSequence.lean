@@ -20,7 +20,7 @@ whose values are colimits over compact neighbourhoods (the third K-sheaf axiom),
 short exact on every stalk `F({x}) ⟶ G({x}) ⟶ H({x})` and at the empty set. It need not be
 exact on the other compact sets. Pardon's Lemma A.4.20 says that it still induces a long exact
 sequence of compact-cover Čech cohomology
-`⋯ ⟶ Hⁿ(F) ⟶ Hⁿ(G) ⟶ Hⁿ(H) ⟶ Hⁿ⁺¹(F) ⟶ Hⁿ⁺¹(G) ⟶ ⋯`.
+`0 ⟶ H⁰(F) ⟶ H⁰(G) ⟶ H⁰(H) ⟶ H¹(F) ⟶ ⋯ ⟶ Hⁿ(F) ⟶ Hⁿ(G) ⟶ Hⁿ(H) ⟶ Hⁿ⁺¹(F) ⟶ ⋯`.
 
 The sequence `0 ⟶ ker g ⟶ G ⟶ coim g ⟶ 0` of the right map `g : G ⟶ H` is short exact on every
 compact set, so it has the long exact sequence of
@@ -30,8 +30,8 @@ cohomology (`TopCat.KPresheaf.isIso_compactCoverCechCohomology_map_of_forall_isI
 for the first, and the vanishing of the Čech cohomology of `coker g` for the second). The connecting
 map `TopCat.KPresheaf.compactCoverCechCohomologyδ` is transported along these isomorphisms.
 
-The vanishing at `∅` cannot be dropped: the Čech complexes of a cover by two disjoint compact sets
-see the values on their empty intersection.
+The short exactness at `∅` cannot be dropped: the Čech complexes of a cover by two disjoint compact
+sets see the values on their empty intersection.
 
 ## Main definitions
 
@@ -41,10 +41,13 @@ see the values on their empty intersection.
 
 * `TopCat.KPresheaf.map_comp_compactCoverCechCohomologyδ_comp_map`: the connecting map is that of
   `0 ⟶ ker g ⟶ G ⟶ coim g ⟶ 0`, up to the isomorphisms induced by `coim g ⟶ H` and `F ⟶ ker g`.
-* `TopCat.KPresheaf.compactCoverCechCohomology_exact₁`,
-  `TopCat.KPresheaf.compactCoverCechCohomology_exact₂` and
-  `TopCat.KPresheaf.compactCoverCechCohomology_exact₃`: exactness of the long exact sequence at
-  `F`, `G` and `H` (Pardon, Lemma A.4.20).
+* `TopCat.KPresheaf.mono_compactCoverCechCohomology_map_zero`: exactness at `H⁰(F)`, that is,
+  `H⁰(F) ⟶ H⁰(G)` is a monomorphism (Pardon, Lemma A.4.20).
+* `TopCat.KPresheaf.compactCoverCechCohomology_exact₁`: exactness at `Hⁿ⁺¹(F)`, after the
+  connecting map (Pardon, Lemma A.4.20).
+* `TopCat.KPresheaf.compactCoverCechCohomology_exact₂` and
+  `TopCat.KPresheaf.compactCoverCechCohomology_exact₃`: exactness at `Hⁿ(G)` and `Hⁿ(H)`
+  (Pardon, Lemma A.4.20).
 
 ## References
 
@@ -92,40 +95,6 @@ private lemma coimage_π_comp_coimageToTarget (S : ShortComplex (KPresheaf (Modu
     Abelian.coimage.π S.g ≫ coimageToTarget S = S.g :=
   Abelian.coimage_image_factorisation S.g
 
-omit [CompactSpace X] [T2Space X] in
-/-- At a compact set where `S` is short exact, `S.X₁ ⟶ ker g` is an isomorphism. -/
-private lemma isIso_kernelLift_app {L : Compacts X}
-    (hL : (S.map ((evaluation _ (ModuleCat.{u} R)).obj (op L))).ShortExact) :
-    IsIso ((kernel.lift S.g S.f S.zero).app (op L)) := by
-  have hfac : (kernel.lift S.g S.f S.zero).app (op L) ≫ (kernel.ι S.g).app (op L) =
-      S.f.app (op L) := by
-    rw [← NatTrans.comp_app, kernel.lift_ι]
-  have : Mono (S.f.app (op L)) := hL.mono_f
-  have : Mono ((kernel.lift S.g S.f S.zero).app (op L)) := mono_of_mono_fac hfac
-  -- compare `0 ⟶ F(L) ⟶ G(L) ⟶ H(L)` with `0 ⟶ (ker g)(L) ⟶ G(L) ⟶ H(L)`
-  let φ : S.map ((evaluation _ (ModuleCat.{u} R)).obj (op L)) ⟶
-      (ShortComplex.kernelSequence S.g).map ((evaluation _ (ModuleCat.{u} R)).obj (op L)) :=
-    { τ₁ := (kernel.lift S.g S.f S.zero).app (op L)
-      τ₂ := 𝟙 _
-      τ₃ := 𝟙 _
-      comm₁₂ := hfac.trans (Category.comp_id _).symm }
-  have : Mono ((kernel.ι S.g).app (op L)) :=
-    ((evaluation _ (ModuleCat.{u} R)).obj (op L)).map_mono (kernel.ι S.g)
-  have : Epi ((kernel.lift S.g S.f S.zero).app (op L)) :=
-    ShortComplex.epi_of_mono_of_epi_of_mono φ hL.exact
-      (inferInstanceAs (Mono ((kernel.ι S.g).app (op L)))) (inferInstanceAs (Epi (𝟙 _)))
-      (inferInstanceAs (Mono (𝟙 _)))
-  exact isIso_of_mono_of_epi ((kernel.lift S.g S.f S.zero).app (op L))
-
-omit [CompactSpace X] [T2Space X] in
-/-- At a compact set where `S` is short exact, the cokernel of `g` vanishes. -/
-private lemma isZero_cokernel_obj {L : Compacts X}
-    (hL : (S.map ((evaluation _ (ModuleCat.{u} R)).obj (op L))).ShortExact) :
-    IsZero ((cokernel S.g).obj (op L)) :=
-  have : Epi (S.g.app (op L)) := hL.epi_g
-  (isZero_cokernel_of_epi (S.g.app (op L))).of_iso
-    (PreservesCokernel.iso ((evaluation _ (ModuleCat.{u} R)).obj (op L)) S.g)
-
 include h₁ h₂ h₃ hbot hstalk in
 /-- `S.X₁ ⟶ ker g` induces isomorphisms on compact-cover Čech cohomology. -/
 private lemma isIso_map_kernelLift (n : ℕ) :
@@ -140,15 +109,15 @@ include h₂ h₃ hbot hstalk in
 private lemma isIso_map_coimageToTarget (n : ℕ) :
     IsIso ((compactCoverCechCohomology X (ModuleCat.{u} R) n).map (coimageToTarget S)) := by
   -- `im g ⟶ H` has the cokernel of `g`, which has no Čech cohomology, as cokernel
-  have hC (m : ℕ) : IsZero ((compactCoverCechCohomology X (ModuleCat.{u} R) m).obj
-      (cokernel S.g)) :=
-    isZero_compactCoverCechCohomology_obj_of_forall_isZero_singleton (isZero_cokernel_obj hbot)
+  have hC (L : Compacts X)
+      (hL : (S.map ((evaluation _ (ModuleCat.{u} R)).obj (op L))).ShortExact) :
+      IsZero ((cokernel S.g).obj (op L)) :=
+    have : Epi (S.g.app (op L)) := hL.epi_g
+    isZero_cokernel_obj_of_epi_app S.g
+  have := isIso_cechCohomology_map_image_ι_of_isZero_cokernel _ _ S.g
+    (isZero_compactCoverCechCohomology_obj_of_forall_isZero_singleton (hC ⊥ hbot)
       (fun K ↦ nonempty_isColimit_coconeOfCompacts_cokernel S.g K (h₂ K) (h₃ K))
-      (fun x ↦ isZero_cokernel_obj (hstalk x)) m
-  let T := ShortComplex.mk (Abelian.image.ι S.g) (cokernel.π S.g) (by simp)
-  have hT : T.ShortExact := { exact := ShortComplex.exact_kernel (cokernel.π S.g) }
-  have : IsIso ((compactCoverCechCohomology X (ModuleCat.{u} R) n).map (Abelian.image.ι S.g)) :=
-    isIso_cechCohomology_map_f_of_isZero _ _ (fun _ ↦ hT.map_of_exact _) hC n
+      (fun x ↦ hC _ (hstalk x))) n
   rw [Functor.map_comp]
   infer_instance
 
@@ -174,6 +143,16 @@ def compactCoverCechCohomologyδ (n : ℕ) :
     kernelCoimageδ S n ≫
       inv ((compactCoverCechCohomology X (ModuleCat.{u} R) (n + 1)).map
         (kernel.lift S.g S.f S.zero))
+
+/-- The connecting map, preceded by the map induced by `coim g ⟶ H`, is the connecting map of
+`0 ⟶ ker g ⟶ G ⟶ coim g ⟶ 0` followed by the inverse of the map induced by `F ⟶ ker g`. -/
+private lemma map_coimageToTarget_comp_compactCoverCechCohomologyδ (n : ℕ) :
+    have := isIso_map_kernelLift h₁ h₂ h₃ hbot hstalk (n + 1)
+    (compactCoverCechCohomology X (ModuleCat.{u} R) n).map (coimageToTarget S) ≫
+        compactCoverCechCohomologyδ h₁ h₂ h₃ hbot hstalk n =
+      kernelCoimageδ S n ≫ inv ((compactCoverCechCohomology X (ModuleCat.{u} R) (n + 1)).map
+        (kernel.lift S.g S.f S.zero)) := by
+  simp [compactCoverCechCohomologyδ]
 
 /-- `Hⁿ(g)` factors through `Hⁿ(coim g)`. -/
 private lemma map_g_eq (n : ℕ) :
@@ -258,15 +237,11 @@ theorem compactCoverCechCohomology_exact₃ (n : ℕ) :
   refine ShortComplex.exact_of_iso ?_ (cechCohomology_exact₃ (S := kernelCoimage S)
     FiniteCompactCover.toFormalCoproduct (fun _ _ h ↦ h)
     (fun _ ↦ (shortExact_kernelCoimage S).map_of_exact _) n)
-  refine ShortComplex.isoMk (Iso.refl _)
+  exact ShortComplex.isoMk (Iso.refl _)
     (asIso ((compactCoverCechCohomology X (ModuleCat.{u} R) n).map (coimageToTarget S)))
     (asIso ((compactCoverCechCohomology X (ModuleCat.{u} R) (n + 1)).map
-      (kernel.lift S.g S.f S.zero))).symm (by simp [map_g_eq]) ?_
-  rw [← cancel_mono ((compactCoverCechCohomology X (ModuleCat.{u} R) (n + 1)).map
-    (kernel.lift S.g S.f S.zero))]
-  simp only [Iso.symm_hom, asIso_hom, asIso_inv, Category.assoc, IsIso.inv_hom_id,
-    Category.comp_id]
-  exact map_comp_compactCoverCechCohomologyδ_comp_map h₁ h₂ h₃ hbot hstalk n
+      (kernel.lift S.g S.f S.zero))).symm (by simp [map_g_eq])
+    (map_coimageToTarget_comp_compactCoverCechCohomologyδ h₁ h₂ h₃ hbot hstalk n)
 
 /-- **Pardon, Lemma A.4.20, exactness at the left term.** For a sequence `0 ⟶ F ⟶ G ⟶ H ⟶ 0` of
 K-presheaves of modules on a compact Hausdorff space satisfying the third K-sheaf axiom, which is
@@ -282,14 +257,25 @@ theorem compactCoverCechCohomology_exact₁ (n : ℕ) :
   refine ShortComplex.exact_of_iso ?_ (cechCohomology_exact₁ (S := kernelCoimage S)
     FiniteCompactCover.toFormalCoproduct (fun _ _ h ↦ h)
     (fun _ ↦ (shortExact_kernelCoimage S).map_of_exact _) n)
-  refine ShortComplex.isoMk
+  exact ShortComplex.isoMk
     (asIso ((compactCoverCechCohomology X (ModuleCat.{u} R) n).map (coimageToTarget S)))
     (asIso ((compactCoverCechCohomology X (ModuleCat.{u} R) (n + 1)).map
-      (kernel.lift S.g S.f S.zero))).symm (Iso.refl _) ?_ (by simp [map_f_eq])
-  rw [← cancel_mono ((compactCoverCechCohomology X (ModuleCat.{u} R) (n + 1)).map
-    (kernel.lift S.g S.f S.zero))]
-  simp only [Iso.symm_hom, asIso_hom, asIso_inv, Category.assoc, IsIso.inv_hom_id,
-    Category.comp_id]
-  exact map_comp_compactCoverCechCohomologyδ_comp_map h₁ h₂ h₃ hbot hstalk n
+      (kernel.lift S.g S.f S.zero))).symm (Iso.refl _)
+    (map_coimageToTarget_comp_compactCoverCechCohomologyδ h₁ h₂ h₃ hbot hstalk n)
+    (by simp [map_f_eq])
+
+include h₁ h₂ h₃ hbot hstalk in
+/-- **Pardon, Lemma A.4.20, the initial term.** For a sequence `0 ⟶ F ⟶ G ⟶ H ⟶ 0` of
+K-presheaves of modules on a compact Hausdorff space satisfying the third K-sheaf axiom, which is
+short exact on every stalk and at `∅`, the map `H⁰(F) ⟶ H⁰(G)` on compact-cover Čech cohomology
+is a monomorphism. -/
+theorem mono_compactCoverCechCohomology_map_zero :
+    Mono ((compactCoverCechCohomology X (ModuleCat.{u} R) 0).map S.f) := by
+  have := isIso_map_kernelLift h₁ h₂ h₃ hbot hstalk 0
+  -- `ker g ⟶ G` is monic in degree zero, by the long exact sequence of `0 ⟶ ker g ⟶ G ⟶ coim g ⟶ 0`
+  have := mono_cechCohomology_map_zero (S := kernelCoimage S) FiniteCompactCover.toFormalCoproduct
+    (fun _ _ h ↦ h) (fun _ ↦ (shortExact_kernelCoimage S).map_of_exact _)
+  rw [map_f_eq]
+  exact mono_comp _ _
 
 end TopCat.KPresheaf
