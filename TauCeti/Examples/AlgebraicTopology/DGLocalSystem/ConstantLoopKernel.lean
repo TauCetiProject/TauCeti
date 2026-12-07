@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.ConstantLoop
 public import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 
+import TauCeti.Geometry.Sphere.Connected
+
 /-!
 # Checks of the kernel of the direct map of the constant loops on spheres
 
@@ -90,9 +92,6 @@ theorem exists_homologyMap_directMap_constContractibleLoop_sphere_two_eq_zero_an
     ∃ z, (homologyMap (ν.directMap (fibrationLocalSystem ℤ
       (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) 0).hom z =
         0 ∧ Function.Injective fun d : ℤ ↦ d • z := by
-  have : PathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
-    isPathConnected_iff_pathConnectedSpace.1 <| isPathConnected_sphere
-      (by rw [← finrank_eq_rank, finrank_euclideanSpace_fin]; norm_num) 0 zero_le_one
   have := nontrivial_homotopyGroup_sphere (n := 0) finrank_euclideanSpace_fin x
   obtain ⟨f, hf, hf0⟩ :=
     BrownModel.exists_injective_homologyMap_directMap_constContractibleLoop_zero _ x M N ν hk_mem hk
@@ -142,9 +141,6 @@ def kernelHomologyMapDirectMapConstContractibleLoopSphereAddEquivInt :
     ↑(kernel (homologyMap (ν.directMap (fibrationLocalSystem ℤ
       (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x)))
         (-(n + 1 : ℕ))) : ModuleCat.{0} ℤ) ≃+ ℤ :=
-  have : PathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin (n + 4))) 1) :=
-    isPathConnected_iff_pathConnectedSpace.1 <| isPathConnected_sphere
-      (by rw [← finrank_eq_rank, finrank_euclideanSpace_fin]; norm_cast; omega) 0 zero_le_one
   (BrownModel.kernelHomologyMapDirectMapConstContractibleLoopAddEquiv ν hk_mem hk n
     fun _ hj ↦ subsingleton_homotopyGroup_sphere_of_lt (n := n + 3) finrank_euclideanSpace_fin
       (by simp; omega) x).symm.trans
