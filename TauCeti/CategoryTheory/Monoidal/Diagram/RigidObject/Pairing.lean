@@ -135,38 +135,6 @@ theorem leftDualExactPairing_cons (f : α → C) (p : α × ℤ) (L : WindingWor
           evalAppendIso f (leftDual L) [(p.1, p.2 - 1)] ≪≫
           whiskerLeftIso (Y := eval f [(p.1, p.2 - 1)]) _ (ρ_ _)) := (rfl)
 
-/-- Comparing the chosen right dual of `X₁ ⊗ X₂` with a transported tensor product pairing goes
-through the reversal of the chosen dual of the tensor product. This is the inductive step of
-`evalRightDualIso_eq_rightDualIso`, stated at a tensor product of objects so that it applies to
-`eval f (p :: L)`, which is such a tensor product only by definition. -/
-private theorem rightDualIso_exactPairingCongrRight_tensor {X₁ X₂ Y₁ Y₂ Y : C}
-    (q₁ : ExactPairing X₁ Y₁) (q₂ : ExactPairing X₂ Y₂) (i : Y ≅ Y₂ ⊗ Y₁) :
-    rightDualIso HasRightDual.exact
-        (@exactPairingCongrRight C _ _ (X₁ ⊗ X₂) Y (Y₂ ⊗ Y₁)
-          (@ExactPairing.tensor C _ _ X₁ X₂ Y₁ Y₂ q₁ q₂) i) =
-      rightDualTensorIso X₁ X₂ ≪≫
-        (rightDualIso HasRightDual.exact q₂ ⊗ᵢ rightDualIso HasRightDual.exact q₁) ≪≫ i.symm := by
-  rw [ExactPairing.rightDualIso_exactPairingCongrRight,
-    ← ExactPairing.rightDualIso_trans _
-      (@ExactPairing.tensor C _ _ X₁ X₂ X₁ᘁ X₂ᘁ HasRightDual.exact HasRightDual.exact),
-    ExactPairing.rightDualIso_tensor, Iso.trans_assoc, rightDualTensorIso]
-
-/-- Comparing the chosen left dual of `Y₁ ⊗ Y₂` with a transported tensor product pairing goes
-through the reversal of the chosen dual of the tensor product. This is the inductive step of
-`evalLeftDualIso_eq_leftDualIso`, stated at a tensor product of objects so that it applies to
-`eval f (p :: L)`, which is such a tensor product only by definition. -/
-private theorem leftDualIso_exactPairingCongrLeft_tensor {X₁ X₂ Y₁ Y₂ X : C}
-    (q₁ : ExactPairing X₁ Y₁) (q₂ : ExactPairing X₂ Y₂) (i : X ≅ X₂ ⊗ X₁) :
-    leftDualIso HasLeftDual.exact
-        (@exactPairingCongrLeft C _ _ X (X₂ ⊗ X₁) (Y₁ ⊗ Y₂)
-          (@ExactPairing.tensor C _ _ X₂ X₁ Y₂ Y₁ q₂ q₁) i) =
-      leftDualTensorIso Y₁ Y₂ ≪≫
-        (leftDualIso HasLeftDual.exact q₂ ⊗ᵢ leftDualIso HasLeftDual.exact q₁) ≪≫ i.symm := by
-  rw [ExactPairing.leftDualIso_exactPairingCongrLeft,
-    ← ExactPairing.leftDualIso_trans _
-      (@ExactPairing.tensor C _ _ (ᘁY₂) (ᘁY₁) Y₂ Y₁ HasLeftDual.exact HasLeftDual.exact),
-    ExactPairing.leftDualIso_tensor, Iso.trans_assoc, leftDualTensorIso]
-
 /-- The comparison `evalRightDualIso f L` between the chosen right dual of an evaluated word and
 the evaluated right dual word is the comparison between the chosen pairing and the nested
 pairing `rightDualExactPairing f L`. -/
@@ -187,7 +155,7 @@ theorem evalRightDualIso_eq_rightDualIso (f : α → C) (L : WindingWord α) :
     -- that of `L`; its left member `eval f (p :: L)` is `iteratedDual p.2 (f p.1) ⊗ eval f L` by
     -- definition, so the comparison lemma is applied as a term rather than by `rw`.
     rw [rightDualExactPairing_cons]
-    refine Eq.trans ?_ (rightDualIso_exactPairingCongrRight_tensor _ _ _).symm
+    refine Eq.trans ?_ (ExactPairing.rightDualIso_exactPairingCongrRight_tensor _ _ _).symm
     rw [← ih, ← iteratedDualRightDualIso_eq_rightDualIso, evalRightDualIso_cons]
     ext
     simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.trans_inv]
@@ -216,7 +184,7 @@ theorem evalLeftDualIso_eq_leftDualIso (f : α → C) (L : WindingWord α) :
     -- As for `evalRightDualIso_eq_rightDualIso`, the right member `eval f (p :: L)` of the nested
     -- pairing is a tensor product by definition, so the comparison lemma is applied as a term.
     rw [leftDualExactPairing_cons]
-    refine Eq.trans ?_ (leftDualIso_exactPairingCongrLeft_tensor _ _ _).symm
+    refine Eq.trans ?_ (ExactPairing.leftDualIso_exactPairingCongrLeft_tensor _ _ _).symm
     rw [← ih, ← iteratedDualLeftDualIso_eq_leftDualIso, evalLeftDualIso_cons]
     ext
     simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.trans_inv]

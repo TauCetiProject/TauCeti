@@ -188,6 +188,31 @@ noncomputable def iteratedDualLeftExactPairing :
     @exactPairingCongrLeft C _ _ _ (iteratedRightDual n X) _ HasRightDual.exact (eqToIso (by simp))
   | .negSucc n, X => HasLeftDual.exact (Y := iteratedLeftDual (n + 1) X)
 
+/-! As for the level shifts, the following equation lemmas hold by `rfl`, since the defining
+pattern matches fire on `(n : ℤ)`, `.negSucc n` and `(n : ℤ) + 1`. -/
+
+@[simp] theorem iteratedDualExactPairing_natCast (n : ℕ) (X : C) :
+    iteratedDualExactPairing (n : ℤ) X = HasRightDual.exact (X := iteratedRightDual n X) := (rfl)
+
+@[simp] theorem iteratedDualExactPairing_negSucc_zero (X : C) :
+    iteratedDualExactPairing (.negSucc 0) X = HasLeftDual.exact (Y := X) := (rfl)
+
+@[simp] theorem iteratedDualExactPairing_negSucc_succ (n : ℕ) (X : C) :
+    iteratedDualExactPairing (.negSucc (n + 1)) X =
+      HasLeftDual.exact (Y := iteratedLeftDual (n + 1) X) := (rfl)
+
+@[simp] theorem iteratedDualLeftExactPairing_zero (X : C) :
+    iteratedDualLeftExactPairing 0 X = HasLeftDual.exact (Y := X) := (rfl)
+
+@[simp] theorem iteratedDualLeftExactPairing_natCast_add_one (n : ℕ) (X : C) :
+    iteratedDualLeftExactPairing ((n : ℤ) + 1) X =
+      @exactPairingCongrLeft C _ _ _ (iteratedRightDual n X) _ HasRightDual.exact
+        (eqToIso (by simp)) := (rfl)
+
+@[simp] theorem iteratedDualLeftExactPairing_negSucc (n : ℕ) (X : C) :
+    iteratedDualLeftExactPairing (.negSucc n) X =
+      HasLeftDual.exact (Y := iteratedLeftDual (n + 1) X) := (rfl)
+
 /-- Raising the level by one is the comparison between the chosen right dual of the iterated dual
 at level `n` and the iterated dual at level `n + 1`, paired by `iteratedDualExactPairing`. -/
 theorem iteratedDualRightDualIso_eq_rightDualIso :

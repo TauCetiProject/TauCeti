@@ -95,6 +95,10 @@ morphism.
   of a pairing along an isomorphism, with the left dual analogues
   `CategoryTheory.ExactPairing.leftDualIso_trans`, `CategoryTheory.ExactPairing.leftDualIso_tensor`
   and `CategoryTheory.ExactPairing.leftDualIso_exactPairingCongrLeft`;
+* `CategoryTheory.ExactPairing.rightDualIso_exactPairingCongrRight_tensor` and
+  `CategoryTheory.ExactPairing.leftDualIso_exactPairingCongrLeft_tensor`: the comparison of the
+  chosen dual of a tensor product with a transported tensor product pairing, through
+  `CategoryTheory.rightDualTensorIso` and `CategoryTheory.leftDualTensorIso`;
 * `CategoryTheory.Iso.hom_tensorHom_leftAdjointMate_inv_comp_evaluation` and
   `CategoryTheory.Iso.coevaluation_comp_leftAdjointMate_inv_tensorHom_hom`: transport of the
   evaluation and coevaluation of left duals along `X ≅ Y`.
@@ -598,6 +602,34 @@ theorem leftDualIso_exactPairingCongrLeft {X₁ X₂ X₂' Y : C} (p : ExactPair
   rw [leftDualIso_hom, leftMate_comp_evaluation, Iso.trans_hom, Iso.symm_hom,
     TauCeti.exactPairingCongrLeft_evaluation]
   simp [leftDualIso_hom, leftMate_comp_evaluation]
+
+/-- Comparing the chosen right dual of `X₁ ⊗ X₂` with a tensor product pairing transported along
+`i : Y ≅ Y₂ ⊗ Y₁` goes through the reversal `rightDualTensorIso` of the chosen dual of the tensor
+product, the reversed tensor product of the comparisons for the factors, and the inverse of `i`. -/
+theorem rightDualIso_exactPairingCongrRight_tensor {X₁ X₂ Y₁ Y₂ Y : C} [HasRightDual X₁]
+    [HasRightDual X₂] [HasRightDual (X₁ ⊗ X₂)] (q₁ : ExactPairing X₁ Y₁) (q₂ : ExactPairing X₂ Y₂)
+    (i : Y ≅ Y₂ ⊗ Y₁) :
+    rightDualIso HasRightDual.exact
+        (@exactPairingCongrRight C _ _ (X₁ ⊗ X₂) Y (Y₂ ⊗ Y₁) (@tensor C _ _ X₁ X₂ Y₁ Y₂ q₁ q₂) i) =
+      rightDualTensorIso X₁ X₂ ≪≫
+        (rightDualIso HasRightDual.exact q₂ ⊗ᵢ rightDualIso HasRightDual.exact q₁) ≪≫ i.symm := by
+  rw [rightDualIso_exactPairingCongrRight,
+    ← rightDualIso_trans _ (@tensor C _ _ X₁ X₂ X₁ᘁ X₂ᘁ HasRightDual.exact HasRightDual.exact),
+    rightDualIso_tensor, Iso.trans_assoc, rightDualTensorIso]
+
+/-- Comparing the chosen left dual of `Y₁ ⊗ Y₂` with a tensor product pairing transported along
+`i : X ≅ X₂ ⊗ X₁` goes through the reversal `leftDualTensorIso` of the chosen dual of the tensor
+product, the reversed tensor product of the comparisons for the factors, and the inverse of `i`. -/
+theorem leftDualIso_exactPairingCongrLeft_tensor {X₁ X₂ Y₁ Y₂ X : C} [HasLeftDual Y₁]
+    [HasLeftDual Y₂] [HasLeftDual (Y₁ ⊗ Y₂)] (q₁ : ExactPairing X₁ Y₁) (q₂ : ExactPairing X₂ Y₂)
+    (i : X ≅ X₂ ⊗ X₁) :
+    leftDualIso HasLeftDual.exact
+        (@exactPairingCongrLeft C _ _ X (X₂ ⊗ X₁) (Y₁ ⊗ Y₂) (@tensor C _ _ X₂ X₁ Y₂ Y₁ q₂ q₁) i) =
+      leftDualTensorIso Y₁ Y₂ ≪≫
+        (leftDualIso HasLeftDual.exact q₂ ⊗ᵢ leftDualIso HasLeftDual.exact q₁) ≪≫ i.symm := by
+  rw [leftDualIso_exactPairingCongrLeft,
+    ← leftDualIso_trans _ (@tensor C _ _ (ᘁY₂) (ᘁY₁) Y₂ Y₁ HasLeftDual.exact HasLeftDual.exact),
+    leftDualIso_tensor, Iso.trans_assoc, leftDualTensorIso]
 
 end CategoryTheory.ExactPairing
 
