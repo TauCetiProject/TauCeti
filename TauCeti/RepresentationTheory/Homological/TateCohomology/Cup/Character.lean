@@ -128,7 +128,7 @@ private theorem coindBot_ρ_inv_sub_character (g : G)
   apply (coindBotEquivPi ℤ G (AddCircle (1 : ℚ))).injective
   rw [map_sub, map_neg]
   funext h
-  rw [Pi.sub_apply, Pi.neg_apply, coindBotEquivPi_apply, Representation.coind_apply_coe_apply,
+  rw [Pi.sub_apply, Pi.neg_apply, coindBotEquivPi_apply, Representation.coe_coind_apply,
     coindBotEquivPi_apply, coindBotEquivPi_apply, coindBotUnit_hom_apply_coe]
   simp only [coindBotEquivPi_symm_apply_coe, Representation.trivial_apply]
   rw [map_mul, ofMul_mul, map_add, map_inv, ofMul_inv, map_neg]
