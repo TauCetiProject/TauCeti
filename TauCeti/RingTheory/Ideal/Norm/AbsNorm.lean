@@ -270,7 +270,6 @@ theorem finite_submodule_cardQuot_eq {R M : Type*} [CommRing R] [AddCommGroup M]
     Finite {N : Submodule R M // N.cardQuot = i} := by
   let B : Submodule R M := Ideal.span {(i : R)} • ⊤
   have : Finite (M ⧸ B) := Module.finite_of_finite (R ⧸ Ideal.span {(i : R)})
-  have : Finite (Submodule R (M ⧸ B)) := Finite.of_injective SetLike.coe SetLike.coe_injective
   exact Finite.of_equiv _ (subtypeCardQuotQuotientEquiv (R := R) (M := M) i).symm
 
 /-- The index of a product of submodules of a finite dependent family is the product of

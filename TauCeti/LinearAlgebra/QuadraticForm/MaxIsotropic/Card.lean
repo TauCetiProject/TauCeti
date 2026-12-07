@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.IsotropicReduction
+import TauCeti.LinearAlgebra.Submodule.Basic
 import TauCeti.LinearAlgebra.Submodule.CardFinrank
 import TauCeti.LinearAlgebra.Submodule.Compl
 
@@ -189,13 +190,22 @@ theorem IsWeaklyMetabolic.natCard_isotropicReduction_fiber_of_finrank_eq_one [Fi
     Nat.card {Z : Q.maxIsotropicSubspaces // Q.isotropicReduction hX Z = U} =
       Nat.card K ^ (n - 1) + 1 := by
   set W := Q.isotropicReductionLift hX U
-  have hXW : X ≤ (W : Submodule K V) := le_isotropicReductionLift hX U
   -- the fibre is the canonical lift `W` together with the other members
-  rw [← Nat.card_congr (Equiv.optionSubtypeNe ⟨W, isotropicReduction_isotropicReductionLift hX U⟩),
-    Finite.card_option, Nat.card_congr (Equiv.subtypeEquivRight fun Z ↦ not_congr Subtype.ext_iff),
-    natCard_isotropicReduction_fiber_ne hX U hQ hV hX1, Submodule.natCard_isCompl,
-    (Submodule.comapSubtypeEquivOfLe hXW).finrank_eq, hX1, one_mul,
-    hQ.finrank_eq hV (mem_maxIsotropicSubspaces.mp W.property)]
+  have hopt : Nat.card {Z : Q.maxIsotropicSubspaces // Q.isotropicReduction hX Z = U} =
+      Nat.card {Z : {Z : Q.maxIsotropicSubspaces // Q.isotropicReduction hX Z = U} //
+        Z.val ≠ W} + 1 := by
+    rw [← Nat.card_congr
+        (Equiv.optionSubtypeNe ⟨W, isotropicReduction_isotropicReductionLift hX U⟩),
+      Finite.card_option,
+      Nat.card_congr (Equiv.subtypeEquivRight fun Z ↦ not_congr Subtype.ext_iff)]
+  -- the other members correspond to the `q ^ (n - 1)` complements of the line `X` in `W`
+  have hXW : finrank K (X.comap (W : Submodule K V).subtype) = 1 := by
+    rw [(Submodule.comapSubtypeEquivOfLe (le_isotropicReductionLift hX U)).finrank_eq, hX1]
+  have hWn : finrank K (W : Submodule K V) = n :=
+    hQ.finrank_eq hV (mem_maxIsotropicSubspaces.mp W.property)
+  have hcompl := natCard_isotropicReduction_fiber_ne hX U hQ hV hX1
+  rw [Submodule.natCard_isCompl, hXW, hWn, one_mul] at hcompl
+  rw [hopt, hcompl]
 
 end Fiber
 
@@ -221,14 +231,14 @@ theorem IsWeaklyMetabolic.ncard_maxIsotropicSubspaces [Finite K] (hQ : Q.IsWeakl
       have := hQ.finrank_symplecticNormal_add_two_mul_finrank hX
       rw [finrank_span_singleton hv] at this
       omega
-    have := Fintype.ofFinite (Q.orthogonalQuotientForm _ hX).maxIsotropicSubspaces
-    -- sum the fibre sizes of the reduction map over the maximal isotropics of `Xᗮ / X`
-    rw [← Nat.card_coe_set_eq, ← Nat.card_congr (Equiv.sigmaFiberEquiv (Q.isotropicReduction hX)),
-      Nat.card_sigma]
-    simp_rw [hQ.natCard_isotropicReduction_fiber_of_finrank_eq_one hX _ hV
-      (finrank_span_singleton hv)]
-    rw [Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq,
-      ih (hQ.orthogonalQuotientForm hX) hdim, smul_eq_mul, Finset.prod_range_succ,
-      Nat.add_sub_cancel]
+    -- each maximal isotropic subspace of `Xᗮ / X` has a fibre of size `q ^ n + 1`
+    have hsum : Q.maxIsotropicSubspaces.ncard =
+        (Q.orthogonalQuotientForm _ hX).maxIsotropicSubspaces.ncard * (Nat.card K ^ n + 1) := by
+      have := Fintype.ofFinite (Q.orthogonalQuotientForm _ hX).maxIsotropicSubspaces
+      rw [← Nat.card_coe_set_eq,
+        ← Nat.card_congr (Equiv.sigmaFiberEquiv (Q.isotropicReduction hX)), Nat.card_sigma]
+      simp [hQ.natCard_isotropicReduction_fiber_of_finrank_eq_one hX _ hV
+        (finrank_span_singleton hv)]
+    rw [hsum, ih (hQ.orthogonalQuotientForm hX) hdim, Finset.prod_range_succ]
 
 end QuadraticMap
