@@ -193,16 +193,14 @@ section Matrix
 variable {A : SL(2, ℂ)} (hA : (A : PSL(2, ℂ)) • ((0 : ℂ) : OnePoint ℂ) ≠ ∞)
 include hA
 
-private theorem coe_one_one_ne_zero : A 1 1 ≠ 0 :=
-  mt (ProjectiveSpecialLinearGroup.mk_smul_zero_eq_infty_iff A).2 hA
-
 /-- **The spherical derivative in matrix entries.** The class of `!![a, b; c, d] ∈ SL(2, ℂ)`, with
 `d ≠ 0`, has spherical derivative `1 / (|b| ^ 2 + |d| ^ 2)` at `0`. -/
 theorem sphericalDeriv_pslSecondJetHomeomorph_mk :
     sphericalDeriv (pslSecondJetHomeomorph ⟨(A : PSL(2, ℂ)), hA⟩).1
         (pslSecondJetHomeomorph ⟨(A : PSL(2, ℂ)), hA⟩).2.1 =
       (‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2)⁻¹ := by
-  have hd : 0 < ‖A 1 1‖ := norm_pos_iff.2 (coe_one_one_ne_zero hA)
+  have hd : 0 < ‖A 1 1‖ :=
+    norm_pos_iff.2 ((ProjectiveSpecialLinearGroup.mk_smul_zero_eq_infty_iff A).not.1 hA)
   rw [pslSecondJetHomeomorph_mk, sphericalDeriv, Units.val_mk0, norm_div, norm_inv, norm_pow]
   field_simp
   ring
@@ -216,12 +214,9 @@ theorem covariantSecondDeriv_pslSecondJetHomeomorph_mk :
         (pslSecondJetHomeomorph ⟨(A : PSL(2, ℂ)), hA⟩).2.2 =
       -2 * (A 0 0 * conj (A 0 1) + A 1 0 * conj (A 1 1)) /
         (A 1 1 ^ 2 * ((‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2 : ℝ) : ℂ)) := by
-  have hd := coe_one_one_ne_zero hA
+  have hd := (ProjectiveSpecialLinearGroup.mk_smul_zero_eq_infty_iff A).not.1 hA
   have hcd : conj (A 1 1) ≠ 0 := (map_ne_zero _).2 hd
-  have hNc : ((‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2 : ℝ) : ℂ) =
-      A 0 1 * conj (A 0 1) + A 1 1 * conj (A 1 1) := by
-    rw [Complex.ofReal_add, Complex.ofReal_pow, Complex.ofReal_pow, Complex.mul_conj',
-      Complex.mul_conj']
+  have hNc := Complex.ofReal_sq_norm_add_sq_norm (A 0 1) (A 1 1)
   have hN : A 0 1 * conj (A 0 1) + A 1 1 * conj (A 1 1) ≠ 0 := by
     rw [← hNc]
     exact Complex.ofReal_ne_zero.2 (SpecialLinearGroup.sq_norm_add_sq_norm_pos_fin_two A).ne'
@@ -255,13 +250,13 @@ theorem mem_range_toPSL_iff_sphericalDeriv_eq_one_and_covariantSecondDeriv_eq_ze
   obtain ⟨g, hg⟩ := g
   induction g using QuotientGroup.induction_on with
   | H A =>
-    have hd := coe_one_one_ne_zero hg
-    have hN0 : ((‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2 : ℝ) : ℂ) ≠ 0 :=
-      Complex.ofReal_ne_zero.2 (SpecialLinearGroup.sq_norm_add_sq_norm_pos_fin_two A).ne'
+    have hd := (ProjectiveSpecialLinearGroup.mk_smul_zero_eq_infty_iff A).not.1 hg
+    have hN0 : (‖A 0 1‖ : ℂ) ^ 2 + (‖A 1 1‖ : ℂ) ^ 2 ≠ 0 := by
+      exact_mod_cast (SpecialLinearGroup.sq_norm_add_sq_norm_pos_fin_two A).ne'
     rw [specialUnitaryGroup.mk_mem_range_toPSL_iff,
       SpecialLinearGroup.coe_mem_unitaryGroup_iff_fin_two,
       sphericalDeriv_pslSecondJetHomeomorph_mk hg,
-      covariantSecondDeriv_pslSecondJetHomeomorph_mk hg, inv_eq_one, div_eq_zero_iff,
-      or_iff_left (mul_ne_zero (pow_ne_zero 2 hd) hN0), mul_eq_zero, or_iff_right (by norm_num)]
+      covariantSecondDeriv_pslSecondJetHomeomorph_mk hg]
+    simp [hd, hN0]
 
 end OnePoint

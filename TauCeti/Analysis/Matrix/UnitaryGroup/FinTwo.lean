@@ -25,6 +25,7 @@ second column, which spans the image of `0`.
 
 ## Main results
 
+* `Complex.ofReal_sq_norm_add_sq_norm`: `|b| ^ 2 + |d| ^ 2 = b conj b + d conj d` in `ℂ`.
 * `Matrix.SpecialLinearGroup.sq_norm_add_sq_norm_pos_fin_two`: `0 < |b| ^ 2 + |d| ^ 2`.
 * `Matrix.SpecialLinearGroup.eq_conj_of_sq_norm_add_sq_norm_eq_one_fin_two`: a matrix of
   `SL(2, ℂ)` whose second column is a unit vector orthogonal to the first is
@@ -39,6 +40,13 @@ open ComplexConjugate Matrix
 
 open scoped MatrixGroups
 
+/-- The squared Hermitian norm `|b| ^ 2 + |d| ^ 2` of a vector `(b, d)` of `ℂ²`, as a complex
+number, is `b conj b + d conj d`. -/
+theorem Complex.ofReal_sq_norm_add_sq_norm (b d : ℂ) :
+    ((‖b‖ ^ 2 + ‖d‖ ^ 2 : ℝ) : ℂ) = b * conj b + d * conj d := by
+  rw [Complex.ofReal_add, Complex.ofReal_pow, Complex.ofReal_pow, Complex.mul_conj',
+    Complex.mul_conj']
+
 namespace Matrix.SpecialLinearGroup
 
 variable (A : SL(2, ℂ))
@@ -46,8 +54,7 @@ variable (A : SL(2, ℂ))
 /-- A unit vector `(b, d)` satisfies `b conj b + d conj d = 1`. -/
 private theorem mul_conj_add_mul_conj_eq_one {b d : ℂ} (h : ‖b‖ ^ 2 + ‖d‖ ^ 2 = 1) :
     b * conj b + d * conj d = 1 := by
-  rw [Complex.mul_conj', Complex.mul_conj']
-  exact_mod_cast h
+  rw [← Complex.ofReal_sq_norm_add_sq_norm, h, Complex.ofReal_one]
 
 /-- The second column `(b, d)` of a matrix of `SL(2, ℂ)` is nonzero: `0 < |b| ^ 2 + |d| ^ 2`. -/
 theorem sq_norm_add_sq_norm_pos_fin_two : 0 < ‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2 := by

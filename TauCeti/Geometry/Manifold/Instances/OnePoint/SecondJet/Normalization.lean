@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.SpecialLinearGroup.GramSchmidt
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.SecondJet.Covariant
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The jet normalization of Möbius transformations
@@ -85,8 +86,7 @@ theorem jetNormalizationHomotopy_smul_zero (t : I) (g : PSL(2, ℂ)) :
   | H A =>
     have hl : ((√(‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2) ^ (-(t : ℝ)) : ℝ) : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.2
-        (Real.rpow_pos_of_pos
-          (Real.sqrt_pos.2 (SpecialLinearGroup.sq_norm_add_sq_norm_pos_fin_two A)) _).ne'
+        (SpecialLinearGroup.sqrt_sq_norm_add_sq_norm_rpow_pos_fin_two A _).ne'
     rw [jetNormalizationHomotopy_mk]
     by_cases hd : A 1 1 = 0
     · rw [(mk_smul_zero_eq_infty_iff A).2 hd, mk_smul_zero_eq_infty_iff,
@@ -127,13 +127,16 @@ private theorem pslSecondJetHomeomorph_jetNormalizationHomotopy_mk (A : SL(2, �
           h'⟩ :=
   congrArg _ (Subtype.ext (jetNormalizationHomotopy_mk t A))
 
-/-- The square `λ ^ 2` of the factor `λ = √N ^ (-t)` by which the jet normalization multiplies the
-second column is `N ^ (-t)`. -/
-private theorem sq_sqrt_rpow_neg {N : ℝ} (hN : 0 ≤ N) :
-    (√N ^ (-(t : ℝ))) ^ 2 = N ^ (-(t : ℝ)) := by
-  rw [Real.rpow_pow_comm (Real.sqrt_nonneg N), Real.sq_sqrt hN]
+/-- The jet normalization at time `t` of a matrix whose class sends `0` to a finite point still
+has a class sending `0` to a finite point. -/
+private theorem mk_jetNormalizationHomotopy_smul_zero_ne_infty {A : SL(2, ℂ)}
+    (hA : (A : PSL(2, ℂ)) • ((0 : ℂ) : OnePoint ℂ) ≠ ∞) :
+    ((Matrix.SpecialLinearGroup.jetNormalizationHomotopy (t, A) : SL(2, ℂ)) : PSL(2, ℂ)) •
+      ((0 : ℂ) : OnePoint ℂ) ≠ ∞ := by
+  rwa [← jetNormalizationHomotopy_mk, jetNormalizationHomotopy_smul_zero]
 
 /-- **The jet normalization keeps the point of the second jet.** -/
+@[simp]
 theorem fst_pslSecondJetHomeomorph_jetNormalizationHomotopy :
     (pslSecondJetHomeomorph ⟨_, jetNormalizationHomotopy_mem_setOf_smul_zero_ne_infty t g⟩).1 =
       (pslSecondJetHomeomorph g).1 := by
@@ -143,6 +146,7 @@ theorem fst_pslSecondJetHomeomorph_jetNormalizationHomotopy :
 
 /-- **The jet normalization multiplies the derivative at `0` by `ρ ^ (-t)`**, where `ρ` is the
 spherical derivative at `0`. -/
+@[simp]
 theorem coe_fst_snd_pslSecondJetHomeomorph_jetNormalizationHomotopy :
     ((pslSecondJetHomeomorph
         ⟨_, jetNormalizationHomotopy_mem_setOf_smul_zero_ne_infty t g⟩).2.1 : ℂ) =
@@ -151,22 +155,19 @@ theorem coe_fst_snd_pslSecondJetHomeomorph_jetNormalizationHomotopy :
   obtain ⟨g, hg⟩ := g
   induction g using QuotientGroup.induction_on with
   | H A =>
-    have h' : ((Matrix.SpecialLinearGroup.jetNormalizationHomotopy (t, A) : SL(2, ℂ)) :
-        PSL(2, ℂ)) • ((0 : ℂ) : OnePoint ℂ) ≠ ∞ :=
-      by simpa only [Set.mem_ofPred_eq, jetNormalizationHomotopy_mk] using
-        jetNormalizationHomotopy_mem_setOf_smul_zero_ne_infty t ⟨_, hg⟩
+    have hN := Matrix.SpecialLinearGroup.sq_norm_add_sq_norm_pos_fin_two A
+    have h' := mk_jetNormalizationHomotopy_smul_zero_ne_infty t hg
     rw [pslSecondJetHomeomorph_jetNormalizationHomotopy_mk t A _ h',
       sphericalDeriv_pslSecondJetHomeomorph_mk hg, pslSecondJetHomeomorph_mk _ h',
       pslSecondJetHomeomorph_mk _ hg]
     simp only [Units.val_mk0]
     rw [Matrix.SpecialLinearGroup.jetNormalizationHomotopy_apply_one_one, mul_pow,
-      ← Complex.ofReal_pow,
-      sq_sqrt_rpow_neg t (Matrix.SpecialLinearGroup.sq_norm_add_sq_norm_pos_fin_two A).le,
-      Real.inv_rpow (Matrix.SpecialLinearGroup.sq_norm_add_sq_norm_pos_fin_two A).le,
-      Complex.ofReal_inv, mul_inv]
+      ← Complex.ofReal_pow, ← Real.rpow_div_two_eq_sqrt _ hN.le, Real.rpow_div_two_sq hN.le,
+      Real.inv_rpow hN.le, Complex.ofReal_inv, mul_inv]
 
 /-- **The jet normalization at time `t` has spherical derivative `ρ ^ (1 - t)`**, where `ρ` is the
 spherical derivative at `0` of the original transformation. -/
+@[simp]
 theorem sphericalDeriv_pslSecondJetHomeomorph_jetNormalizationHomotopy :
     sphericalDeriv
         (pslSecondJetHomeomorph ⟨_, jetNormalizationHomotopy_mem_setOf_smul_zero_ne_infty t g⟩).1
@@ -183,6 +184,7 @@ theorem sphericalDeriv_pslSecondJetHomeomorph_jetNormalizationHomotopy :
 
 /-- **The jet normalization at time `t` multiplies the covariant second derivative at `0` by
 `1 - t`.** -/
+@[simp]
 theorem covariantSecondDeriv_pslSecondJetHomeomorph_jetNormalizationHomotopy :
     covariantSecondDeriv
         (pslSecondJetHomeomorph ⟨_, jetNormalizationHomotopy_mem_setOf_smul_zero_ne_infty t g⟩).1
@@ -197,20 +199,16 @@ theorem covariantSecondDeriv_pslSecondJetHomeomorph_jetNormalizationHomotopy :
   | H A =>
     have hN := Matrix.SpecialLinearGroup.sq_norm_add_sq_norm_pos_fin_two A
     have hx : 0 < (‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2) ^ (-(t : ℝ)) := Real.rpow_pos_of_pos hN _
-    have hd : A 1 1 ≠ 0 := mt (mk_smul_zero_eq_infty_iff A).2 hg
-    have h' : ((Matrix.SpecialLinearGroup.jetNormalizationHomotopy (t, A) : SL(2, ℂ)) :
-        PSL(2, ℂ)) • ((0 : ℂ) : OnePoint ℂ) ≠ ∞ :=
-      by simpa only [Set.mem_ofPred_eq, jetNormalizationHomotopy_mk] using
-        jetNormalizationHomotopy_mem_setOf_smul_zero_ne_infty t ⟨_, hg⟩
+    have hd := (mk_smul_zero_eq_infty_iff A).not.1 hg
+    have h' := mk_jetNormalizationHomotopy_smul_zero_ne_infty t hg
     rw [pslSecondJetHomeomorph_jetNormalizationHomotopy_mk t A _ h',
       covariantSecondDeriv_pslSecondJetHomeomorph_mk h',
       covariantSecondDeriv_pslSecondJetHomeomorph_mk hg,
       Matrix.SpecialLinearGroup.mul_conj_add_mul_conj_jetNormalizationHomotopy,
       Matrix.SpecialLinearGroup.sq_norm_add_sq_norm_jetNormalizationHomotopy,
       Matrix.SpecialLinearGroup.jetNormalizationHomotopy_apply_one_one, mul_pow,
-      ← Complex.ofReal_pow, sq_sqrt_rpow_neg t hN.le, show -(2 * (t : ℝ)) = -(t : ℝ) * (2 : ℕ) by
-        push_cast; ring, Real.rpow_mul hN.le, Real.rpow_natCast, sub_eq_add_neg,
-      Real.rpow_add hN, Real.rpow_one]
+      ← Complex.ofReal_pow, ← Real.rpow_div_two_eq_sqrt _ hN.le, Real.rpow_div_two_sq hN.le,
+      sub_eq_neg_add, Real.rpow_add_one hN.ne']
     have hx' : (((‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2) ^ (-(t : ℝ)) : ℝ) : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.2 hx.ne'
     have hN' : ((‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hN.ne'
