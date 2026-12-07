@@ -54,8 +54,7 @@ uses what `S` and `σ` are.
   the geometric half of the composition theorem, and is not proved here.
 * **The chain homotopy.** When `F₀₁` and `F₁₂` commute with the integral Morse boundaries and the
   triangle identity holds, `F₀₂` commutes with them too
-  (`signedMorseBoundary_comp_signedContinuationMap_of_add_eq_comp_sub`, in the namespace
-  `TauCeti.IsAdaptedPseudoGradient`), and the graded homotopy is a chain homotopy
+  (`LinearMap.comp_eq_comp_of_comp_add_comp_eq_sub`), and the graded homotopy is a chain homotopy
   from the composite of the continuation morphisms to the direct one
   (`TauCeti.IsAdaptedPseudoGradient.signedTriangleHomotopy`). So the direct continuation induces
   the composite of the two continuations on Morse homology with coefficients in `R`
@@ -78,8 +77,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   two integral continuation maps.
 * `signedMorseBoundary_comp_signedDegreeOneMap_add_eq_comp_sub_iff`: the integral triangle identity
   in terms of the signed broken trajectories.
-* `signedMorseBoundary_comp_signedContinuationMap_of_add_eq_comp_sub`: the direct continuation map
-  is a chain map when the composite is one and the triangle identity holds.
 * `signedTriangleHomotopy`: the chain homotopy from the composite continuation morphism to the
   direct one.
 * `homologyMap_signedContinuationHom_eq_comp`: the direct continuation induces the composite of the
@@ -232,55 +229,13 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
   {α : Type*} {S : M → M → Set α}
   {σ : criticalPoints 𝓘(ℝ, E) f₀ → criticalPoints 𝓘(ℝ, E) f₂ → α → ℤ}
 
-include hsq₀ hsq₂ in
-/-- **The direct continuation is a chain map.** When the integral continuation maps `F₀₁` along
-`Φ` and `F₁₂` along `Ψ` commute with the integral Morse boundaries, the boundaries square to zero,
-and a signed degree-one map `H` satisfies `∂₂ ∘ H + H ∘ ∂₀ = F₁₂ ∘ F₀₁ - F₀₂`, the integral
-continuation map `F₀₂` along `Θ` commutes with the boundaries as well. -/
-theorem signedMorseBoundary_comp_signedContinuationMap_of_add_eq_comp_sub
-    (hcommΦ : hX₁.signedMorseBoundary 𝔬₁ hf₁ R ∘ₗ hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R =
-      hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R)
-    (hcommΨ : hX₂.signedMorseBoundary 𝔬₂ hf₂ R ∘ₗ hX₁.signedContinuationMap hX₂ 𝔬₁ 𝔬₂ Ψ hf₂ R =
-      hX₁.signedContinuationMap hX₂ 𝔬₁ 𝔬₂ Ψ hf₂ R ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ R)
-    (hH : hX₂.signedMorseBoundary 𝔬₂ hf₂ R ∘ₗ signedDegreeOneMap S σ hf₂ R +
-        signedDegreeOneMap S σ hf₂ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R =
-      hX₁.signedContinuationMap hX₂ 𝔬₁ 𝔬₂ Ψ hf₂ R ∘ₗ
-          hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R -
-        hX₀.signedContinuationMap hX₂ 𝔬₀ 𝔬₂ Θ hf₂ R) :
-    hX₂.signedMorseBoundary 𝔬₂ hf₂ R ∘ₗ hX₀.signedContinuationMap hX₂ 𝔬₀ 𝔬₂ Θ hf₂ R =
-      hX₀.signedContinuationMap hX₂ 𝔬₀ 𝔬₂ Θ hf₂ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R := by
-  -- Pointwise, `F₀₂ = F₁₂ ∘ F₀₁ - (∂₂ ∘ H + H ∘ ∂₀)`, and both `∂₂ ∘ F₀₂` and `F₀₂ ∘ ∂₀` reduce to
-  -- `F₁₂ ∘ F₀₁ ∘ ∂₀ - ∂₂ ∘ H ∘ ∂₀`, using `∂₂ ∘ ∂₂ = 0` and `∂₀ ∘ ∂₀ = 0`.
-  refine LinearMap.ext fun x ↦ ?_
-  have hA := LinearMap.congr_fun (LinearMap.comp_comp_eq_comp_comp_of_comp_eq hcommΨ.symm hcommΦ) x
-  have e₁ := LinearMap.congr_fun hH x
-  have e₂ := LinearMap.congr_fun hH (hX₀.signedMorseBoundary 𝔬₀ hf₀ R x)
-  have h₀ := LinearMap.congr_fun hsq₀ x
-  have h₂ := LinearMap.congr_fun hsq₂ (signedDegreeOneMap S σ hf₂ R x)
-  simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply,
-    LinearMap.zero_apply] at hA e₁ e₂ h₀ h₂
-  rw [h₀, map_zero, add_zero] at e₂
-  have g₁ : hX₀.signedContinuationMap hX₂ 𝔬₀ 𝔬₂ Θ hf₂ R x =
-      hX₁.signedContinuationMap hX₂ 𝔬₁ 𝔬₂ Ψ hf₂ R (hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R x) -
-        (hX₂.signedMorseBoundary 𝔬₂ hf₂ R (signedDegreeOneMap S σ hf₂ R x) +
-          signedDegreeOneMap S σ hf₂ R (hX₀.signedMorseBoundary 𝔬₀ hf₀ R x)) := by
-    rw [e₁, sub_sub_cancel]
-  have g₂ : hX₀.signedContinuationMap hX₂ 𝔬₀ 𝔬₂ Θ hf₂ R (hX₀.signedMorseBoundary 𝔬₀ hf₀ R x) =
-      hX₁.signedContinuationMap hX₂ 𝔬₁ 𝔬₂ Ψ hf₂ R
-          (hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R (hX₀.signedMorseBoundary 𝔬₀ hf₀ R x)) -
-        hX₂.signedMorseBoundary 𝔬₂ hf₂ R
-          (signedDegreeOneMap S σ hf₂ R (hX₀.signedMorseBoundary 𝔬₀ hf₀ R x)) := by
-    rw [e₂, sub_sub_cancel]
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, g₁, g₂, map_sub, map_add, h₂, zero_add, hA]
-
 /-- **The integral triangle homotopy.** When the integral continuation maps `F₀₁` along `Φ` and
 `F₁₂` along `Ψ` commute with the integral Morse boundaries and the signed degree-one map `H` of a
 slice family `S` with signs `σ` satisfies `∂₂ ∘ H + H ∘ ∂₀ = F₁₂ ∘ F₀₁ - F₀₂`, for the integral
 continuation map `F₀₂` along `Θ`, the graded degree-one maps form a chain homotopy from the
 composite of the continuation morphisms of `F₀₁` and `F₁₂` to the continuation morphism of `F₀₂`.
 The latter is a morphism because `F₀₂` commutes with the boundaries as well
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_comp_signedContinuationMap_of_add_eq_comp_sub`
-). -/
+(`LinearMap.comp_eq_comp_of_comp_add_comp_eq_sub`). -/
 noncomputable def signedTriangleHomotopy
     (hcommΦ : hX₁.signedMorseBoundary 𝔬₁ hf₁ R ∘ₗ hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R =
       hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R)
@@ -293,8 +248,8 @@ noncomputable def signedTriangleHomotopy
         hX₀.signedContinuationMap hX₂ 𝔬₀ 𝔬₂ Θ hf₂ R) :
     Homotopy (signedContinuationHom hsq₀ hsq₁ hcommΦ ≫ signedContinuationHom hsq₁ hsq₂ hcommΨ)
       (signedContinuationHom hsq₀ hsq₂
-        (signedMorseBoundary_comp_signedContinuationMap_of_add_eq_comp_sub hsq₀ hsq₂ hcommΦ
-          hcommΨ hH)) :=
+        (LinearMap.comp_eq_comp_of_comp_add_comp_eq_sub hsq₀ hsq₂
+          (LinearMap.comp_comp_eq_comp_comp_of_comp_eq hcommΨ.symm hcommΦ) hH)) :=
   signedDegreeOneHomotopy _ _
     (φAt := fun n ↦ hX₁.signedContinuationMapAt hX₂ 𝔬₁ 𝔬₂ Ψ hf₂ R n ∘ₗ
       hX₀.signedContinuationMapAt hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R n)
