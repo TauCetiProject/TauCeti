@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.GagliardoNirenberg.L2
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
 import TauCeti.MeasureTheory.Function.Lp.Duality
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 
 /-!
 # The convective term of a field in `H²` in dimension three
@@ -48,8 +49,6 @@ above, which this file does not prove, the bound gives the differential inequali
 ## Main statements
 
 * `TauCeti.eLpNorm_apply_le_of_finrank_eq_three`: the `L²` bound of the convective term.
-* `TauCeti.two_mul_abs_integral_inner_le_of_sq_le_mul`: an `L²` pairing absorbed into the
-  dissipation, in any dimension.
 * `TauCeti.two_mul_abs_integral_inner_apply_le_of_finrank_eq_three`: the convective term against
   the Laplacian, absorbed into the dissipation.
 
@@ -123,39 +122,6 @@ theorem eLpNorm_apply_le_of_finrank_eq_three (hE : finrank ℝ E = 3) {u : E →
         rw [hC]
         norm_num
         ring
-
-/-- **Absorbing an `L²` pairing into the dissipation.** Let `f, g ∈ L²(μ)` satisfy
-`‖f‖₂² ≤ A ‖g‖₂`. For every `ν > 0`,
-
-`2 |∫ ⟪f, g⟫| ≤ ν ‖g‖₂² + 2 A² ν⁻³`.
-
-This is the Cauchy–Schwarz inequality in `L²` followed by Young's inequality, applied twice. For
-the convective term `f = (b · ∇) u` and the Laplacian `g = Δu`, it is the step of the `H¹` energy
-estimate of the Navier–Stokes equations that absorbs the nonlinear term into the dissipation; the
-dimension enters only through the bound `A`. -/
-theorem two_mul_abs_integral_inner_le_of_sq_le_mul {α G : Type*} [MeasurableSpace α]
-    {μ : Measure α} [NormedAddCommGroup G] [InnerProductSpace ℝ G] {f g : α → G} {ν A : ℝ}
-    (hν : 0 < ν) (hf : eLpNorm f 2 μ ≠ ∞) (hg : eLpNorm g 2 μ ≠ ∞)
-    (hA : (eLpNorm f 2 μ).toReal ^ 2 ≤ A * (eLpNorm g 2 μ).toReal) :
-    2 * |∫ x, ⟪f x, g x⟫_ℝ ∂μ| ≤ ν * (eLpNorm g 2 μ).toReal ^ 2 + 2 * A ^ 2 / ν ^ 3 := by
-  -- Cauchy–Schwarz in `L²`: `|∫ ⟪f, g⟫| ≤ ‖f‖₂ ‖g‖₂`.
-  have hI : |∫ x, ⟪f x, g x⟫_ℝ ∂μ| ≤ (eLpNorm f 2 μ).toReal * (eLpNorm g 2 μ).toReal := by
-    have h := ENNReal.toReal_mono (ENNReal.mul_ne_top hf hg)
-      (enorm_integral_inner_le (𝕜 := ℝ) (p := 2) (q := 2) (μ := μ) (u := f) (v := g))
-    rwa [ENNReal.toReal_mul, toReal_eNorm, Real.norm_eq_abs] at h
-  set N := (eLpNorm f 2 μ).toReal
-  set d := (eLpNorm g 2 μ).toReal
-  -- `2 N d ≤ ν d² / 2 + 2 N² / ν`, then `2 N² / ν ≤ 2 A d / ν ≤ ν d² / 2 + 2 A² / ν³`.
-  have h₁ : ν / 2 * d ^ 2 + 2 * N ^ 2 / ν - 2 * N * d = (ν * d - 2 * N) ^ 2 / (2 * ν) := by
-    field_simp
-    ring
-  have h₂ : 2 * N ^ 2 / ν ≤ 2 * (A * d) / ν := div_le_div_of_nonneg_right (by linarith) hν.le
-  have h₃ : ν / 2 * d ^ 2 + 2 * A ^ 2 / ν ^ 3 - 2 * (A * d) / ν =
-      (ν ^ 2 * d - 2 * A) ^ 2 / (2 * ν ^ 3) := by
-    field_simp
-    ring
-  linarith [div_nonneg (sq_nonneg (ν * d - 2 * N)) (by positivity : (0 : ℝ) ≤ 2 * ν),
-    div_nonneg (sq_nonneg (ν ^ 2 * d - 2 * A)) (by positivity : (0 : ℝ) ≤ 2 * ν ^ 3)]
 
 /-- Squaring the bound of `eLpNorm_apply_le_of_finrank_eq_three`: if the convective term has
 `L²` norm `N ≤ 3 K ^ (3 / 2) a ^ (3 / 2) w ^ (1 / 2)`, where `a` and `w` are the `L²` norms of the

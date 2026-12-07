@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
@@ -49,8 +50,6 @@ with `tr Gᶜ = ⟪c, Δu⟫`. Summing over an orthonormal basis of `F` gives th
   `∫ ∑ᵢ ∑ⱼ ‖V (bᵢ) (bⱼ)‖² dμ = ∫ ‖∑ᵢ V (bᵢ) (bᵢ)‖² dμ`.
 * `TauCeti.HasWeakFDerivOn.eLpNorm_le_eLpNorm_sum_apply_apply`: the bound
   `‖V‖_{L²(μ)} ≤ ‖Δu‖_{L²(μ)}` with the pointwise operator norm of `V`.
-* `MeasureTheory.MemLp.sum_apply_apply`: the Laplacian `∑ᵢ V (bᵢ) (bᵢ)` of a Hessian `V ∈ Lᵖ`
-  lies in `Lᵖ`.
 -/
 
 public section
@@ -60,7 +59,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory ContinuousLinearMap
-open scoped ENNReal InnerProductSpace
+open scoped InnerProductSpace
 
 variable {E F ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -125,26 +124,6 @@ theorem HasWeakFDerivOn.integral_sum_sum_norm_sq_eq_integral_norm_sum_sq
   refine ((eq_adjoint_iff _ _).2 fun h k ↦ ?_).symm
   rw [comp_apply, comp_apply, hΦ, real_inner_comm (Φ j _) h, hΦ]
   exact congrArg _ ((congrArg (fun T ↦ T h k) hx).symm.trans (flip_apply _ _ _))
-
-/-- The values `x ↦ V x a a'` of a field `V ∈ Lᵖ` of bilinear maps at fixed vectors `a, a'` lie
-in `Lᵖ`. -/
-theorem _root_.MeasureTheory.MemLp.apply_apply {α 𝕜 G H : Type*} [MeasurableSpace α]
-    {ν : Measure α} [NontriviallyNormedField 𝕜] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-    [NormedAddCommGroup H] [NormedSpace 𝕜 H] {p : ℝ≥0∞} {V : α → G →L[𝕜] G →L[𝕜] H}
-    (hV : MemLp V p ν) (a a' : G) : MemLp (fun x ↦ V x a a') p ν :=
-  hV.of_le_mul (g := V) (f := fun x ↦ V x a a') (c := ‖a‖ * ‖a'‖)
-    (((apply 𝕜 H a').continuous.comp (apply 𝕜 (G →L[𝕜] H) a).continuous).comp_aestronglyMeasurable
-      hV.aestronglyMeasurable)
-    (ae_of_all _ fun x ↦ ((V x).le_opNorm₂ a a').trans_eq (by ring))
-
-/-- The trace `x ↦ ∑ᵢ V x (bᵢ) (bᵢ)` of a field `V ∈ Lᵖ` of bilinear maps along a finite family of
-vectors `(bᵢ)` lies in `Lᵖ`. When `V` is the weak Hessian of a field `u` and `(bᵢ)` is an
-orthonormal basis, this is the Laplacian `Δu`. -/
-theorem _root_.MeasureTheory.MemLp.sum_apply_apply {α 𝕜 G H : Type*} [MeasurableSpace α]
-    {ν : Measure α} [NontriviallyNormedField 𝕜] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-    [NormedAddCommGroup H] [NormedSpace 𝕜 H] {p : ℝ≥0∞} {V : α → G →L[𝕜] G →L[𝕜] H}
-    (hV : MemLp V p ν) (b : ι → G) : MemLp (fun x ↦ ∑ i, V x (b i) (b i)) p ν :=
-  memLp_finsetSum _ fun i _ ↦ hV.apply_apply (b i) (b i)
 
 /-- **A weak Hessian is bounded in `L²` by the Laplacian.** Let `μ` be an additive Haar measure,
 and let `u : E → F` have a weak derivative `U ∈ L²` on `E` with a weak derivative `V ∈ L²`. For

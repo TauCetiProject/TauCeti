@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
-import TauCeti.Analysis.PDE.Incompressible.Convective.Strong
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.Lp.Duality
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 
 /-!
 # The convective term of a field in `H²` in dimension two

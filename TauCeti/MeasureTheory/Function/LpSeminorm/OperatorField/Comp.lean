@@ -25,7 +25,10 @@ if `A_j → A` in `L^∞` with `A ∈ L^∞` and `B_j → B` in `Lᵖ` with `B �
 This holds for every exponent `p`, including `p = ∞`.
 
 A finite sum `x ↦ ∑ j, Ψ j ∘ H j x` of compositions of fields `H j ∈ Lᵖ` with fixed operators
-`Ψ j` lies in `Lᵖ` (`TauCeti.memLp_sum_clm_comp`).
+`Ψ j` lies in `Lᵖ` (`TauCeti.memLp_sum_clm_comp`). Likewise the values `x ↦ V x a a'` of a field
+`V ∈ Lᵖ` of bilinear maps at fixed vectors lie in `Lᵖ` (`MeasureTheory.MemLp.apply_apply`), and so
+does its trace `x ↦ ∑ᵢ V x (bᵢ) (bᵢ)` along a finite family of vectors
+(`MeasureTheory.MemLp.sum_apply_apply`), which is the Laplacian when `V` is a Hessian.
 -/
 
 public section
@@ -106,5 +109,23 @@ theorem memLp_sum_clm_comp {κ : Type*} [Fintype κ] {Ψ : κ → F →L[𝕜] G
   rw [Real.norm_eq_abs]
   exact (norm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ ↦
     (Ψ j).opNorm_comp_le (H j x)).trans (le_abs_self _))
+
+/-- The values `x ↦ V x a a'` of a field `V ∈ Lᵖ` of bilinear maps at fixed vectors `a, a'` lie
+in `Lᵖ`. -/
+theorem _root_.MeasureTheory.MemLp.apply_apply {V : X → E →L[𝕜] F →L[𝕜] G} (hV : MemLp V p ν)
+    (a : E) (a' : F) : MemLp (fun x ↦ V x a a') p ν :=
+  hV.of_le_mul (g := V) (f := fun x ↦ V x a a') (c := ‖a‖ * ‖a'‖)
+    (((ContinuousLinearMap.apply 𝕜 G a').continuous.comp
+      (ContinuousLinearMap.apply 𝕜 (F →L[𝕜] G) a).continuous).comp_aestronglyMeasurable
+        hV.aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ ((V x).le_opNorm₂ a a').trans_eq (by ring))
+
+/-- The trace `x ↦ ∑ᵢ V x (bᵢ) (bᵢ)` of a field `V ∈ Lᵖ` of bilinear maps along a finite family of
+vectors `(bᵢ)` lies in `Lᵖ`. When `V` is the weak Hessian of a field `u` and `(bᵢ)` is an
+orthonormal basis, this is the Laplacian `Δu`. -/
+theorem _root_.MeasureTheory.MemLp.sum_apply_apply {κ : Type*} [Fintype κ]
+    {V : X → E →L[𝕜] E →L[𝕜] G} (hV : MemLp V p ν) (b : κ → E) :
+    MemLp (fun x ↦ ∑ i, V x (b i) (b i)) p ν :=
+  memLp_finsetSum _ fun i _ ↦ hV.apply_apply (b i) (b i)
 
 end TauCeti
