@@ -125,9 +125,16 @@ theorem mk_neg_supportClass_pow_simplex (n : ℕ) [NeZero n] (ha : 0 < a) :
       activeMonomial_eq_prod (coe_map_some_eq_activeSet_simplex_zero ha.ne'), map_prod,
       Finset.prod_map]
     simp [I, mk_X_simplex]
-  rw [finrank_fin_fun, dualMeasure_facetPolyhedron_simplex n ha.le, hpt, supportClass_simplex,
-    neg_neg, ENNReal.toReal_ofReal (by positivity), mul_div_cancel₀ _ (by positivity), C_mul',
-    ← Ideal.Quotient.mkₐ_eq_mk ℝ, map_smul, smul_pow]
+  -- The class `-∑ j, c j D j` is `a x`, and `n! vol(Δ) = aⁿ`.
+  have hx : Ideal.Quotient.mk I (-supportClass (simplexSupport a)) =
+      a • Ideal.Quotient.mk I (X none) := by
+    rw [supportClass_simplex, neg_neg, C_mul', ← Ideal.Quotient.mkₐ_eq_mk ℝ, map_smul]
+  have hvol : (n ! : ℝ) * ((isIntegralLattice_intCast n).dualMeasure
+      (facetPolyhedron ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n))
+        (simplexSupport a))).toReal = a ^ n := by
+    rw [dualMeasure_facetPolyhedron_simplex n ha.le, ENNReal.toReal_ofReal (by positivity)]
+    field_simp
+  rw [finrank_fin_fun, hvol, hx, hpt, smul_pow]
 
 end Simplex
 
@@ -187,13 +194,17 @@ theorem IsDelzant.mk_neg_supportClass_pow_prod
           zero_mul, zero_mul]
     · intro hn
       simp at hn
+  -- The scalars: `binom(n + n', n) n! vol(Δ) n'! vol(Δ') = (n + n')! vol(Δ × Δ')`.
+  have hvol : ((n + n').choose n : ℝ) * ((n ! * (hi.dualMeasure (facetPolyhedron i u c)).toReal) *
+      (n' ! * (hi'.dualMeasure (facetPolyhedron i' u' c')).toReal)) =
+      (n + n')! * ((hi.prod hi').dualMeasure
+        (facetPolyhedron (i.prodMap i') (prodNormal u u') (Sum.elim c c'))).toReal := by
+    rw [hi.dualMeasure_facetPolyhedron_prod hi', ENNReal.toReal_mul,
+      ← Nat.add_choose_mul_factorial_mul_factorial n n', Nat.choose_symm_add]
+    push_cast
+    ring
   rw [hsum, finrank_prod, hexp, h, h', map_smul, map_smul, smul_mul_smul_comm,
-    ← hΔ.pointClass_prod ℝ hΔ' hi hi', smul_smul,
-    hi.dualMeasure_facetPolyhedron_prod hi', ENNReal.toReal_mul,
-    ← Nat.add_choose_mul_factorial_mul_factorial n n', Nat.choose_symm_add]
-  congr 1
-  push_cast
-  ring
+    ← hΔ.pointClass_prod ℝ hΔ' hi hi', smul_smul, hvol]
 
 omit hΔ hΔ' hi hi' in
 /-- **The volume identity for `ℂPᵐ × ℂPⁿ`.** For the product of the standard simplices of sizes
@@ -225,6 +236,33 @@ end Prod
 section CornerChop
 
 variable [DecidableEq ι] {s : Finset ι} {ε : ℝ} (k : Type*) [CommRing k]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- At a smooth vertex in an integral lattice, the facets `s` meeting there number `finrank ℝ V`. -/
+private theorem IsSmoothVertex.card_eq_finrank_real (hi : IsIntegralLattice i)
+    {v : StrongDual ℝ V} (hv : IsSmoothVertex i u c v)
+    (hs : (s : Set ι) = activeSet (facetPairing i u) c v) : s.card = finrank ℝ V :=
+  (hv.card_eq_finrank hs).trans hi.finrank_eq
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- If `a e = 0`, the factors `g l + e` multiply `a` as the factors `g l` do. -/
+private theorem mul_prod_add_eq_of_mul_eq_zero {R : Type*} [CommRing R] {a e : R} (g : ι → R)
+    (h : a * e = 0) (T : Finset ι) : a * ∏ l ∈ T, (g l + e) = a * ∏ l ∈ T, g l := by
+  classical
+  induction T using Finset.induction_on with
+  | empty => rfl
+  | insert l T hl ih =>
+    rw [Finset.prod_insert hl, Finset.prod_insert hl]
+    linear_combination (g l + e) * ih + (∏ l ∈ T, g l) * h
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The sign of the self-intersection term: `(-ε)ⁿ (-1)ⁿ⁻¹ = -εⁿ` for `n ≠ 0`. -/
+private theorem neg_pow_mul_neg_one_pow_sub_one {R : Type*} [CommRing R] (a : R) {n : ℕ}
+    (hn : n ≠ 0) : (-a) ^ n * (-1) ^ (n - 1) = -a ^ n := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
+  rw [Nat.add_sub_cancel]
+  ring_nf
+  simp
 
 /-- With `E π(D j) = 0` for every `j`, the exceptional divisor satisfies
 `E ∏_{j ∈ T} D (some j) = (-1) ^ |T| E ^ (|T| + 1)` for every set `T` of corner facets. -/
@@ -272,8 +310,7 @@ theorem IsDelzant.eventually_mk_X_none_pow_cornerChop (hV : 0 < finrank ℝ V) :
     nhdsWithin_le_nhds,
     hsv.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero (k := k) hi hvP hs]
     with ε (hε0 : 0 < ε) hε hE hΔ'
-  have hcard : s.card = finrank ℝ V :=
-    (card_eq_finrank_of_isSmoothVertex hsv hs).trans hi.finrank_eq
+  have hcard := hsv.card_eq_finrank_real hi hs
   obtain ⟨j₀, hj₀⟩ := Finset.card_pos.1 (hcard ▸ hV)
   obtain ⟨x, hx, hxA⟩ := hsv.exists_mem_extremePoints_cornerChop_activeSet_eq hi hs hε0 hε hj₀
   -- The monomial of the new vertex is `E ∏_{j ∈ s, j ≠ j₀} D (some j) = (-1)ⁿ⁻¹ Eⁿ`.
@@ -296,12 +333,11 @@ theorem IsDelzant.eventually_mk_cornerChopPullback_eq_pointClass (hV : 0 < finra
   have hsv := hΔ.isSmoothVertex v hv
   have hvP := extremePoints_subset hv
   filter_upwards [self_mem_nhdsWithin, (hsv.eventually_forall_lt_apply hi hvP hs).filter_mono
-    nhdsWithin_le_nhds, hsv.eventually_X_none_mul_X_some_mem_stanleyReisnerIdeal k hi hvP hs,
+    nhdsWithin_le_nhds,
+    hsv.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero (k := k) hi hvP hs,
     hsv.eventually_facetIdeal_le_comap_cornerChopPullback (k := k) hi hvP hs]
     with ε (hε0 : 0 < ε) hε hE hle hΔ' p hp
-  have hcard : s.card = finrank ℝ V :=
-    (card_eq_finrank_of_isSmoothVertex hsv hs).trans hi.finrank_eq
-  obtain ⟨j₀, hj₀⟩ := Finset.card_pos.1 (hcard ▸ hV)
+  obtain ⟨j₀, hj₀⟩ := Finset.card_pos.1 (hsv.card_eq_finrank_real hi hs ▸ hV)
   obtain ⟨y, hy', j', hj's, hy, hyA, hyA'⟩ :=
     hΔ.exists_edgeEnd_mem_extremePoints_cornerChop hi hv hs hε0 hε hj₀
   -- Replace `p` by the monomial of `y`, which represents the same class.
@@ -313,8 +349,8 @@ theorem IsDelzant.eventually_mk_cornerChopPullback_eq_pointClass (hV : 0 < finra
     rw [hp, ← activeMonomial_eq_prod hyA.symm, hΔ.mk_activeMonomial_eq_pointClass hi ⟨y, hy⟩]
   have hj'E : Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
       (X (some j')) * Ideal.Quotient.mk _ (X none) = 0 := by
-    rw [← map_mul, mul_comm, Ideal.Quotient.eq_zero_iff_mem]
-    exact stanleyReisnerIdeal_le_facetIdeal _ _ _ k (hE j' hj's)
+    rw [mul_comm]
+    simpa only [cornerChopPullback_X, hj's, ↓reduceIte, add_zero] using hE j'
   have hj' : j' ∉ s.erase j₀ := fun h ↦ hj's (Finset.mem_of_mem_erase h)
   -- The corner facets other than `j₀` pull back to `D (some l) + E`, and `j'` to `D (some j')`.
   have hprod : ∏ l ∈ s.erase j₀, Ideal.Quotient.mk
@@ -328,14 +364,7 @@ theorem IsDelzant.eventually_mk_cornerChopPullback_eq_pointClass (hV : 0 < finra
   simp only [cornerChopPullback_X, hj's, ↓reduceIte, add_zero, map_mul, map_prod,
     Function.Embedding.some_apply]
   -- Since `D (some j') E = 0`, the factors `D (some l) + E` multiply `D (some j')` as `D (some l)`.
-  generalize s.erase j₀ = T
-  induction T using Finset.induction_on with
-  | empty => rfl
-  | insert l T hl ih =>
-    rw [Finset.prod_insert hl, Finset.prod_insert hl]
-    linear_combination (Ideal.Quotient.mk _ (X (some l)) + Ideal.Quotient.mk _ (X none)) * ih +
-      (∏ l ∈ T, Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
-        (X (some l))) * hj'E
+  exact mul_prod_add_eq_of_mul_eq_zero _ hj'E _
 
 omit [DecidableEq ι] in
 /-- **The volume identity for a small corner chop.** Let `v` be a vertex of a Delzant polytope `Δ`
@@ -390,17 +419,18 @@ theorem IsDelzant.eventually_mk_neg_supportClass_pow_cornerChop
   have hfpt : f (hΔ.pointClass ℝ hi) = hΔ'.pointClass ℝ hi := by
     rw [← hq]
     exact hpt hΔ' q hq
+  -- The scalars: `n! vol(Δ) - εⁿ = n! vol(chop)`.
+  have hvol' : (finrank ℝ V)! * (hi.dualMeasure (facetPolyhedron i u c)).toReal -
+      ε ^ finrank ℝ V = (finrank ℝ V)! * (hi.dualMeasure (facetPolyhedron i (cornerChopNormal u s)
+        (cornerChopSupport c s ε))).toReal := by
+    rw [← hvol, ENNReal.toReal_add (hΔ'.dualMeasure_facetPolyhedron_lt_top hi).ne
+      ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal (by positivity)]
+    field_simp
+    ring
   rw [hsc, (Commute.all _ _).add_pow_eq_pow_add_pow_of_mul_eq_zero
       (by rw [mul_smul_comm, hxE, smul_zero]) hV.ne', ← map_pow, h,
-    map_smul, hfpt, smul_pow, hEpow hΔ', smul_smul, ← add_smul, ← hvol,
-    ENNReal.toReal_add (hΔ'.dualMeasure_facetPolyhedron_lt_top hi).ne ENNReal.ofReal_ne_top,
-    ENNReal.toReal_ofReal (by positivity), mul_add, mul_div_cancel₀ _ (by positivity)]
-  congr 1
-  -- `(-ε)ⁿ (-1)ⁿ⁻¹ = -εⁿ`.
-  obtain ⟨m, hm⟩ := Nat.exists_eq_add_one_of_ne_zero hV.ne'
-  have h1 : ((-1 : ℝ) ^ m) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
-  rw [hm, Nat.add_sub_cancel, neg_pow ε]
-  linear_combination (-ε ^ (m + 1)) * h1
+    map_smul, hfpt, smul_pow, hEpow hΔ', smul_smul, ← add_smul,
+    neg_pow_mul_neg_one_pow_sub_one ε hV.ne', ← sub_eq_add_neg, hvol']
 
 end CornerChop
 

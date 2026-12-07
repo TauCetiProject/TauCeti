@@ -91,7 +91,7 @@ point, is therefore Delzant (`TauCeti.Toric.isDelzant_simplex_cornerChop`), with
 * `TauCeti.Toric.some_mem_activeSet_cornerChop_iff`,
   `TauCeti.Toric.none_mem_activeSet_cornerChop_iff`: its old and new facets.
 * `TauCeti.Toric.notMem_facetPolyhedron_cornerChop`: the chopped corner is removed.
-* `TauCeti.Toric.card_eq_finrank_of_isSmoothVertex`: as many facets meet at a smooth vertex as
+* `TauCeti.Toric.IsSmoothVertex.card_eq_finrank`: as many facets meet at a smooth vertex as
   the rank of the lattice.
 * `TauCeti.Toric.IsSmoothVertex.exists_coord`: coordinates relative to a smooth vertex.
 * `TauCeti.Toric.IsSmoothVertex.eventually_forall_mem_facetPolyhedron`: the small simplex at a
@@ -220,7 +220,7 @@ section Coordinates
 variable {v : StrongDual ℝ V} {w : ι → StrongDual ℝ V}
 
 /-- At a smooth vertex there are as many active facets as the rank of the lattice. -/
-theorem card_eq_finrank_of_isSmoothVertex (hv : IsSmoothVertex i u c v)
+theorem IsSmoothVertex.card_eq_finrank (hv : IsSmoothVertex i u c v)
     (hs : (s : Set ι) = activeSet (facetPairing i u) c v) : s.card = Module.finrank ℤ N := by
   rw [← hv.ncard_activeSet, ← hs, ncard_coe_finset]
 
@@ -611,7 +611,7 @@ theorem IsDelzant.isDelzant_cornerChop [Finite ι] (hi : IsIntegralLattice i)
   have hsv := hΔ.isSmoothVertex v hv
   obtain ⟨w, hw, -⟩ := hsv.exists_coord hi hs
   have hvs := apply_eq_of_coe_eq_activeSet hs
-  have hcard := card_eq_finrank_of_isSmoothVertex hsv hs
+  have hcard := hsv.card_eq_finrank hs
   have hsp : Submodule.span ℤ (u '' s) = ⊤ := by
     rw [hs]; exact (isSmoothVertex_iff_linearIndepOn.1 hsv).2
   refine ⟨hΔ.isBounded.subset facetPolyhedron_cornerChop_subset, fun x hx' ↦ ?_, fun o ↦ ?_⟩
@@ -642,7 +642,7 @@ theorem IsDelzant.eventually_isDelzant_cornerChop [Finite ι] (hi : IsIntegralLa
   classical
   have hsv := hΔ.isSmoothVertex v hv
   obtain ⟨w, -, hx⟩ := hsv.exists_coord hi hs
-  have hcard := card_eq_finrank_of_isSmoothVertex hsv hs
+  have hcard := hsv.card_eq_finrank hs
   have hcard2 : 2 ≤ s.card := hcard ▸ hi.finrank_eq ▸ hV
   -- Points lying on only one old facet, and their (positive) depths relative to the corner.
   choose y hyP hyj using hΔ.irredundant
@@ -846,7 +846,7 @@ theorem IsSmoothVertex.ncard_extremePoints_facetPolyhedron_cornerChop [Finite ι
     have h' := congrArg (· (i (u j))) h
     by_contra hne
     simp [hw j hj j hj, hw k hk j hj, Ne.symm hne, hε0.ne'] at h'
-  have hcard := (card_eq_finrank_of_isSmoothVertex hv hs).trans hi.finrank_eq
+  have hcard := (hv.card_eq_finrank hs).trans hi.finrank_eq
   rw [hS, ncard_union_eq hdisj (hfin.subset sdiff_subset) (s.finite_toSet.image _),
     hinj.ncard_image, ncard_coe_finset, add_right_comm, ncard_sdiff_singleton_add_one hvΔ hfin,
     hcard]
