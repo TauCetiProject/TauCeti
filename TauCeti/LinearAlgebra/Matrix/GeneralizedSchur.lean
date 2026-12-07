@@ -20,11 +20,13 @@ unitriangular matrix. No block needs to be invertible.
 
 Over a field, Guttman's rank formula `rank M = rank A + rank (D - C G B)` holds. Its proof uses
 only the column operation by the upper factor and a row operation on the column space, so the
-row index of `C` and `D` need not be finite. For a
-symmetric matrix `[[A, B], [Bᵀ, D]]` with `A G B = B` the two triangular factors are transposes
-of each other, so the quadratic form of `M` is isometric to the product of the forms of `A` and
-of `D - Bᵀ G B`. Over a linearly ordered field this gives Haynsworth's inertia formula: the
-positive and the negative index of `M` are the sums of those of `A` and of `D - Bᵀ G B`.
+row index of `C` and `D` need not be finite.
+
+For a symmetric matrix `[[A, B], [Bᵀ, D]]` with `A G B = B`, take `Gᵀ` in the lower factor and
+`G` in the upper factor. Then the two triangular factors are transposes of each other, so the
+quadratic form of `M` is isometric to the product of the forms of `A` and of `D - Bᵀ G B`. Over
+a linearly ordered field this gives Haynsworth's inertia formula: the positive and the negative
+index of `M` are the sums of those of `A` and of `D - Bᵀ G B`.
 
 ## Main statements
 
