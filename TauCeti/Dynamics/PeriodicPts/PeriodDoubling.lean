@@ -221,7 +221,7 @@ theorem sign_det_one_sub_eq (hH : H.IsPeriodDoubling U p₀ p₁ q) {P₀ P₁ :
     SignType.sign (1 - P₁).det = SignType.sign (1 - P₀).det :=
   -- A fixed point of `φ_τ` is a fixed point of `φ_τ²`.
   H.sign_det_one_sub_eq_of_isCompact hH.isCompact
-    (fun _ (hp : H (_, _) = _) ↦ show H (_, H (_, _)) = _ by rw [hp, hp])
+    (fun _ hp ↦ by rw [Set.mem_ofPred_eq, hp, hp])
     hH.setOf_apply_left hH.setOf_apply_right hP₀ hP₁ hP₀' hP₁'
 
 /-- The signs of `det (1 - P₁)`, `det (1 + P₁)` and `det (1 - B A)` from those at `τ = 0`. -/

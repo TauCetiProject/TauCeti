@@ -97,6 +97,11 @@ index is computed by `TauCeti.twistIndex_coverTwistSign_orbitTorusTwistSign`.
 * `TauCeti.X_mul_derivative_torusWeightSeries_orbitTorusTwistSign`: the same identity, with the
   label `(σ, i)` computed by `TauCeti.twistLabel` from the signs `TauCeti.orbitTorusTwistSign`
   on the sign characters of the orbit torus.
+* `TauCeti.orbitTorusTwistSign_eq_of_sign_det_eq`: tori whose return maps have the same signs of
+  `det (1 ∓ P)` have the same signs.
+* `TauCeti.torusWeight_orbitTorusTwistSign_eq_not`: tori whose return maps have opposite signs of
+  `det (1 - Q)` and the same sign of `det (1 + Q)` have opposite untwisted signs and the same twist
+  index.
 * `TauCeti.coverTwistSign_orbitTorusTwistSign`,
   `TauCeti.twistIndex_coverTwistSign_orbitTorusTwistSign`: the signs and the twist index of a
   finite cover of an orbit torus are those of the iterated return map.
@@ -315,6 +320,36 @@ theorem forall_orbitTorusTwistSign_ne_zero_iff (P : Matrix (Fin 2) (Fin 2) R) :
   · simpa [orbitTorusTwistSign_def] using h (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1))
   · rw [orbitTorusTwistSign_def]
     split_ifs <;> simp [h₁, h₂]
+
+omit [IsStrictOrderedRing R] in
+/-- **Orbit tori with the same signs of `det (1 ∓ P)`** have the same four-twist signs. -/
+theorem orbitTorusTwistSign_eq_of_sign_det_eq {P' : Matrix (Fin 2) (Fin 2) R}
+    (h₁ : SignType.sign (1 - P').det = SignType.sign (1 - P).det)
+    (h₂ : SignType.sign (1 + P').det = SignType.sign (1 + P).det) :
+    orbitTorusTwistSign P' = orbitTorusTwistSign P := by
+  funext χ
+  simp only [orbitTorusTwistSign_def, h₁, h₂]
+
+omit [IsStrictOrderedRing R] in
+/-- **The weights of a pair of orbit tori born together.** If `sgn det (1 - Q') = -sgn det (1 - Q)`
+with `det (1 - Q) ≠ 0`, and `det (1 + Q)` and `det (1 + Q')` have the same sign, then the tori
+with the signs that `Q` and `Q'` prescribe have opposite untwisted signs and the same twist index:
+the weight of the second is `w_(!σ, j)` when that of the first is `w_(σ, j)`. -/
+theorem torusWeight_orbitTorusTwistSign_eq_not {Q Q' : Matrix (Fin 2) (Fin 2) R}
+    (hQ : (1 - Q).det ≠ 0) (h₁ : SignType.sign (1 - Q').det = -SignType.sign (1 - Q).det)
+    (h₂ : SignType.sign (1 + Q').det = SignType.sign (1 + Q).det) :
+    torusWeight (decide (orbitTorusTwistSign Q' 0 = 1))
+        (twistLabel (by simp) (orbitTorusTwistSign Q')) =
+      torusWeight (!decide (orbitTorusTwistSign Q 0 = 1))
+        (twistLabel (by simp) (orbitTorusTwistSign Q)) := by
+  have hlt : (1 + Q').det < 0 ↔ (1 + Q).det < 0 := by
+    rw [← sign_eq_neg_one_iff, ← sign_eq_neg_one_iff, h₂]
+  rw [twistLabel_orbitTorusTwistSign, twistLabel_orbitTorusTwistSign, orbitTorusTwistSign_zero,
+    orbitTorusTwistSign_zero, h₁, if_congr hlt rfl rfl]
+  congr 1
+  -- The untwisted sign of `Q` is `±1`.
+  rcases (sign_ne_zero.2 hQ).lt_or_gt with h | h <;>
+    generalize SignType.sign (1 - Q).det = x at h ⊢ <;> revert x <;> decide
 
 /-- **Orbit-torus weights are local zeta factors, with the label from the sign characters.** For a
 `2 × 2` matrix `P` of determinant one all of whose iterates are nondegenerate, the local series

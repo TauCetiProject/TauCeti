@@ -458,7 +458,8 @@ theorem Homotopy.sign_det_one_sub_eq_of_isCompact {φ₀ φ₁ : C(E, E)} (H : �
   let G := H.compContinuousMap U.subtypeVal
   have hG : IsCompact {p : unitInterval × U | G p = p.2} :=
     hK.of_isClosed_subset (isClosed_eq G.continuous (continuous_subtypeVal.comp continuous_snd))
-      fun p hp ↦ hHK p hp
+      fun p hp ↦ hHK p (by
+        simpa only [Set.mem_ofPred_eq, G, compContinuousMap_apply, Opens.subtypeVal_apply] using hp)
   have h := fixedPointIndex_eq_of_homotopy G hG
   -- The only fixed points are `p₀` at `τ = 0` and `p₁` at `τ = 1`.
   have h₀' : {z | φ₀.comp U.subtypeVal z = z} = {⟨p₀, hp₀U⟩} := by

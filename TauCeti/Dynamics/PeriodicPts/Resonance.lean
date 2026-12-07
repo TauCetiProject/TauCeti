@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.B
 public import TauCeti.Topology.Algebra.Module.Determinant
 
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.Dynamics.PeriodicPts.FDeriv
 import TauCeti.Logic.Function.Iterate
 import TauCeti.Topology.Homotopy.Iterate
@@ -132,37 +133,29 @@ theorem mem_left (hH : H.IsResonantBifurcation U n p₀ p₁ q q') : p₀ ∈ U 
 theorem mem_right (hH : H.IsResonantBifurcation U n p₀ p₁ q q') : p₁ ∈ U :=
   ((Set.ext_iff.1 hH.setOf_right p₁).2 (mem_insert _ _)).1
 
-/-- The points of an orbit of least period `n ≥ 1` have least period `n`. -/
-private theorem minimalPeriod_iterate_apply_of_eq {α : Type*} {f : α → α} {x : α}
-    (hx : minimalPeriod f x = n) (hn : 1 ≤ n) (i : ℕ) : minimalPeriod f (f^[i] x) = n := by
-  rw [minimalPeriod_apply_iterate (minimalPeriod_pos_iff_mem_periodicPts.1 (by omega)), hx]
-
-/-- A fixed point does not lie on an orbit of least period `n ≥ 2`. -/
-private theorem iterate_apply_ne_of_minimalPeriod_eq {α : Type*} {f : α → α} {x p : α}
-    (hx : minimalPeriod f x = n) (hn : 2 ≤ n) (hp : f p = p) (i : ℕ) : f^[i] x ≠ p := fun h ↦ by
-  have := minimalPeriod_iterate_apply_of_eq hx (by omega) i
-  rw [h, minimalPeriod_eq_one_iff_isFixedPt.2 hp] at this
-  omega
-
 /-- The points of the orbit of `q` have least period `n`. -/
 theorem minimalPeriod_iterate_apply (hH : H.IsResonantBifurcation U n p₀ p₁ q q') (i : ℕ) :
-    minimalPeriod φ₁ (φ₁^[i] q) = n :=
-  minimalPeriod_iterate_apply_of_eq hH.minimalPeriod_eq (by have := hH.two_le; omega) i
+    minimalPeriod φ₁ (φ₁^[i] q) = n := by
+  rw [minimalPeriod_apply_iterate (minimalPeriod_pos_iff_mem_periodicPts.1
+    (by have := hH.two_le; have := hH.minimalPeriod_eq; omega)), hH.minimalPeriod_eq]
 
 /-- The points of the orbit of `q'` have least period `n`. -/
 theorem minimalPeriod_iterate_apply' (hH : H.IsResonantBifurcation U n p₀ p₁ q q') (i : ℕ) :
-    minimalPeriod φ₁ (φ₁^[i] q') = n :=
-  minimalPeriod_iterate_apply_of_eq hH.minimalPeriod_eq' (by have := hH.two_le; omega) i
+    minimalPeriod φ₁ (φ₁^[i] q') = n := by
+  rw [minimalPeriod_apply_iterate (minimalPeriod_pos_iff_mem_periodicPts.1
+    (by have := hH.two_le; have := hH.minimalPeriod_eq'; omega)), hH.minimalPeriod_eq']
 
 /-- The fixed point `p₁` does not lie on the orbit of `q`. -/
 theorem iterate_apply_ne (hH : H.IsResonantBifurcation U n p₀ p₁ q q') (i : ℕ) :
     φ₁^[i] q ≠ p₁ :=
-  iterate_apply_ne_of_minimalPeriod_eq hH.minimalPeriod_eq hH.two_le hH.apply_right i
+  iterate_apply_ne_of_isFixedPt (by rw [hH.minimalPeriod_eq]; exact hH.two_le)
+    hH.apply_right i
 
 /-- The fixed point `p₁` does not lie on the orbit of `q'`. -/
 theorem iterate_apply_ne' (hH : H.IsResonantBifurcation U n p₀ p₁ q q') (i : ℕ) :
     φ₁^[i] q' ≠ p₁ :=
-  iterate_apply_ne_of_minimalPeriod_eq hH.minimalPeriod_eq' hH.two_le hH.apply_right i
+  iterate_apply_ne_of_isFixedPt (by rw [hH.minimalPeriod_eq']; exact hH.two_le)
+    hH.apply_right i
 
 /-- The orbits of `q` and `q'` are disjoint. -/
 theorem iterate_apply_ne_iterate_apply (hH : H.IsResonantBifurcation U n p₀ p₁ q q') {i j : ℕ}
@@ -206,20 +199,6 @@ namespace IsResonantBifurcation
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {φ₀ φ₁ : C(E, E)} {H : φ₀.Homotopy φ₁} {U : Opens E} {n : ℕ} {p₀ p₁ q q' : E}
 
-/-- The signs of `det (1 - d(φ₁^[n]))` along one of the two orbits, summed over the orbit. -/
-private theorem sum_sign_det_orbit [DecidableEq E] (hm : minimalPeriod φ₁ q = n) {Q : E →L[ℝ] E}
-    (hQ : HasFDerivAt φ₁^[n] Q q) (hd : ∀ i, DifferentiableAt ℝ φ₁ (φ₁^[i] q)) :
-    ∑ z ∈ (Finset.range n).image (φ₁^[·] q), (SignType.sign (1 - fderiv ℝ φ₁^[n] z).det : ℤ) =
-      n * SignType.sign (1 - Q).det := by
-  have hq : φ₁^[n] q = q := hm ▸ iterate_minimalPeriod
-  rw [Finset.sum_image fun i hi j hj h ↦
-      iterate_injOn_Iio_minimalPeriod (f := φ₁) (x := q) (by simpa [hm] using hi)
-        (by simpa [hm] using hj) h,
-    Finset.sum_congr rfl fun i hi ↦ by
-      rw [TauCeti.det_one_sub_fderiv_iterate_iterate_apply hq
-        (Finset.mem_range.1 hi).le hd, hQ.fderiv],
-    Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-
 /-- The signs of the fixed points of `φ₁^[n]` in `U`, summed: the fixed point `p₁` and the `n`
 points of each orbit. -/
 private theorem sum_sign_det_insert_union [DecidableEq E]
@@ -238,7 +217,8 @@ private theorem sum_sign_det_insert_union [DecidableEq E]
       obtain ⟨i, -, rfl⟩ := hz
       obtain ⟨j, hj, h⟩ := hz'
       exact hH.iterate_apply_ne_iterate_apply hj.le h.symm),
-    sum_sign_det_orbit hH.minimalPeriod_eq hQ hd, sum_sign_det_orbit hH.minimalPeriod_eq' hQ' hd',
+    TauCeti.sum_sign_det_one_sub_fderiv_iterate_orbit hH.minimalPeriod_eq hQ hd,
+    TauCeti.sum_sign_det_one_sub_fderiv_iterate_orbit hH.minimalPeriod_eq' hQ' hd',
     (hP₁.iterate hH.apply_right n).fderiv]
   ring
 
@@ -309,7 +289,9 @@ theorem sign_det_one_sub_pow_eq_add_mul (hH : H.IsResonantBifurcation U n p₀ p
       SignType.sign (1 - P₁ ^ n).det +
         n * (SignType.sign (1 - Q).det + SignType.sign (1 - Q').det) := by
   have hG := ContinuousMap.fixedPointIndex_eq_of_homotopy
-    ((H.iterate n).compContinuousMap U.subtypeVal) hH.isCompact
+    ((H.iterate n).compContinuousMap U.subtypeVal) (by
+      simpa only [compContinuousMap_apply, Opens.subtypeVal_apply, iterate_apply] using
+        hH.isCompact)
   -- At `τ = 0` the only fixed point is `p₀`.
   have h₀ : {z | (⟨φ₀^[n], φ₀.continuous.iterate n⟩ : C(E, E)).comp U.subtypeVal z = z} =
       {⟨p₀, hH.mem_left⟩} := by

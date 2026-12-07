@@ -30,7 +30,7 @@ variable {X : Type*} [TopologicalSpace X] {f₀ f₁ : C(X, X)}
 
 /-- The **`n`-th iterate of a homotopy** `H` of self-maps `f_τ` of `X`: the homotopy `τ ↦ f_τ^[n]`
 from `f₀^[n]` to `f₁^[n]`. -/
-@[expose] def iterate (H : f₀.Homotopy f₁) (n : ℕ) :
+def iterate (H : f₀.Homotopy f₁) (n : ℕ) :
     (⟨f₀^[n], f₀.continuous.iterate n⟩ : C(X, X)).Homotopy ⟨f₁^[n], f₁.continuous.iterate n⟩ where
   toFun p := (fun z ↦ H (p.1, z))^[n] p.2
   continuous_toFun := by
@@ -46,6 +46,6 @@ from `f₀^[n]` to `f₁^[n]`. -/
 @[simp]
 theorem iterate_apply (H : f₀.Homotopy f₁) (n : ℕ) (p : unitInterval × X) :
     H.iterate n p = (fun z ↦ H (p.1, z))^[n] p.2 :=
-  rfl
+  (rfl)
 
 end ContinuousMap.Homotopy

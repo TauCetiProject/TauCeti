@@ -65,11 +65,6 @@ operators of the orbit tori is a separate comparison.
 
 ## Main results
 
-* `TauCeti.orbitTorusTwistSign_eq_of_sign_det_eq`: tori whose return maps have the same signs of
-  `det (1 ∓ P)` have the same signs.
-* `TauCeti.torusWeight_orbitTorusTwistSign_eq_not`: tori whose return maps have opposite signs of
-  `det (1 - Q)` and the same sign of `det (1 + Q)` have opposite untwisted signs and the same twist
-  index.
 * `TauCeti.configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcation`: invariance
   of the count under the resonant bifurcation of an orbit torus.
 
@@ -89,40 +84,6 @@ open Function Matrix Topology TopologicalSpace
 
 namespace TauCeti
 
-section Signs
-
-variable {R : Type*} [CommRing R] [LinearOrder R] {P P' Q Q' : Matrix (Fin 2) (Fin 2) R}
-
-/-- **Orbit tori with the same signs of `det (1 ∓ P)`** have the same four-twist signs. -/
-theorem orbitTorusTwistSign_eq_of_sign_det_eq
-    (h₁ : SignType.sign (1 - P').det = SignType.sign (1 - P).det)
-    (h₂ : SignType.sign (1 + P').det = SignType.sign (1 + P).det) :
-    orbitTorusTwistSign P' = orbitTorusTwistSign P := by
-  funext χ
-  simp only [orbitTorusTwistSign_def, h₁, h₂]
-
-/-- **The weights of a pair of orbit tori born together.** If `sgn det (1 - Q') = -sgn det (1 - Q)`
-with `det (1 - Q) ≠ 0`, and `det (1 + Q)` and `det (1 + Q')` have the same sign, then the tori
-with the signs that `Q` and `Q'` prescribe have opposite untwisted signs and the same twist index:
-the weight of the second is `w_(!σ, j)` when that of the first is `w_(σ, j)`. -/
-theorem torusWeight_orbitTorusTwistSign_eq_not
-    (hQ : (1 - Q).det ≠ 0) (h₁ : SignType.sign (1 - Q').det = -SignType.sign (1 - Q).det)
-    (h₂ : SignType.sign (1 + Q').det = SignType.sign (1 + Q).det) :
-    torusWeight (decide (orbitTorusTwistSign Q' 0 = 1))
-        (twistLabel (by simp) (orbitTorusTwistSign Q')) =
-      torusWeight (!decide (orbitTorusTwistSign Q 0 = 1))
-        (twistLabel (by simp) (orbitTorusTwistSign Q)) := by
-  have hlt : (1 + Q').det < 0 ↔ (1 + Q).det < 0 := by
-    rw [← sign_eq_neg_one_iff, ← sign_eq_neg_one_iff, h₂]
-  rw [twistLabel_orbitTorusTwistSign, twistLabel_orbitTorusTwistSign, orbitTorusTwistSign_zero,
-    orbitTorusTwistSign_zero, h₁, if_congr hlt rfl rfl]
-  congr 1
-  -- The untwisted sign of `Q` is `±1`.
-  rcases (sign_ne_zero.2 hQ).lt_or_gt with h | h <;>
-    generalize SignType.sign (1 - Q).det = x at h ⊢ <;> revert x <;> decide
-
-end Signs
-
 variable {ι G : Type*} [AddCommGroup G] {r : ι → ι → Prop} {cls : ι → G} {w : ι → ℕ → ℤ}
   {s : Set ι} {A : G} {ω : G →+ ℝ}
 
@@ -132,11 +93,13 @@ homotopy of maps of the plane undergoing a resonant bifurcation of order `n` on 
 `P₀`, to the fixed point `p₁` of `φ₁`, with derivative `P₁`, and the orbits through `q` and `q'` of
 period `n` of `φ₁`, along which `φ₁` is differentiable, with return maps `Q` and `Q'` the
 derivatives of `φ₁^[n]` at `q` and `q'`, all nondegenerate as fixed points of the `n`-th iterates.
-Suppose that `det (1 + P₁)` has the sign of `det (1 + P₀)`, and `det (1 + Q')` that of
-`det (1 + Q)`, as holds close to the bifurcation. Let `c`, `c'`, `d` and `d'` be tori outside `s`
-weighted by the labels that the return maps `P₀`, `P₁`, `Q` and `Q'` prescribe: `c'` of the class
-of `c`, and `d` and `d'` of `n` times that class, compatible with each other and with `c'`, and
-with the same compatibility with the candidates of `s` as `c`. If the candidates have positive
+Suppose that `det (1 + Q')` has the sign of `det (1 + Q)`, as holds close to the bifurcation, and
+that `det (1 + P₁)` has the sign of `det (1 + P₀)`, as holds close to the bifurcation when the
+fixed point does not pass through the eigenvalue `-1`, so for `n ≥ 3` but not necessarily for
+`n = 2`. Let `c`, `c'`, `d` and `d'` be tori outside `s` weighted by the labels that the return
+maps `P₀`, `P₁`, `Q` and `Q'` prescribe: `c'` of the class of `c`, and `d` and `d'` of `n` times
+that class, compatible with each other and with `c'`, and with the same compatibility with the
+candidates of `s` as `c`. If the candidates have positive
 area `ω`, with finitely many of area at most `ω A`, then replacing `c` by `c'`, `d` and `d'` does
 not change the count in class `A`. -/
 theorem configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcation
