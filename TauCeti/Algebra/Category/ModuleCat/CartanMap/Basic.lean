@@ -261,6 +261,13 @@ instance : (finiteProjectiveModules R).IsClosedUnderBinaryProducts := by
     (finiteProjectiveModules_le_finiteModules R M hM)
     (finiteProjectiveModules_le_finiteModules R N hN)), inferInstance⟩
 
+/-- Finitely generated projective modules are closed under extensions. -/
+instance instIsClosedUnderExtensionsFiniteProjectiveModules :
+    (finiteProjectiveModules R).IsClosedUnderExtensions :=
+  (ExactStructure.isExtensionClosed_abelian_iff _).mp
+    (ExactStructure.isExtensionClosed_of_le_isProjective
+      (finiteProjectiveModules_le_isProjective R))
+
 /-- **The exact structure of the finitely generated modules**: the short exact sequences of
 `R`-modules all of whose terms are finitely generated. -/
 noncomputable def finiteModulesExactStructure :

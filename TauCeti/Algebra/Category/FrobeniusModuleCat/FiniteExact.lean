@@ -96,10 +96,6 @@ instance [IsNoetherianRing R] : PreservesFiniteLimits (forgetFG σ) :=
 /-- Finite projectivity of the underlying module is closed under extensions. -/
 instance : (isFiniteProjective σ).IsClosedUnderExtensions := by
   rw [isFiniteProjective_eq_inverseImage]
-  have : (finiteProjectiveModules R).IsClosedUnderExtensions :=
-    (ExactStructure.isExtensionClosed_abelian_iff _).mp
-      (ExactStructure.isExtensionClosed_of_le_isProjective
-        (finiteProjectiveModules_le_isProjective R))
   infer_instance
 
 /-- The exact structure on finite projective linearized modules induced from the abelian
