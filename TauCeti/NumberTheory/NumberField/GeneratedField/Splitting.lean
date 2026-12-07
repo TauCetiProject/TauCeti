@@ -47,6 +47,7 @@ theorem eventually_splitCompletely_adjoin_simple_of_pow_eq
       ((span {(p : ℤ)}).primesOver (𝓞 (K⟮x⟯.restrictScalars ℚ))).ncard =
         finrank ℚ (K⟮x⟯.restrictScalars ℚ) := by
   let M := K⟮x⟯.restrictScalars ℚ
+  -- Restricting scalars leaves the underlying type of K⟮x⟯ definitionally unchanged.
   let : Algebra K M := (inferInstance : Algebra K K⟮x⟯)
   have : NumberField M := K.numberField_adjoin_simple x (hx.tower_top (A := ℚ))
   let O := K.adjoinIntegerOrder x hx
@@ -73,20 +74,22 @@ theorem eventually_splitCompletely_adjoin_simple_of_pow_eq
   let f := ((frobenius (𝓞 M ⧸ P) p).comp (Ideal.Quotient.mk P)).toIntAlgHom
   have hfr (z : 𝓞 M) : f z = r z ↔ Ideal.Quotient.mk P z ^ p = Ideal.Quotient.mk P z := by
     simp only [f, r, RingHom.toIntAlgHom_apply, RingHom.comp_apply, frobenius_def]
-  have hS : K.generatedIntegerSubalgebra x ≤ AlgHom.equalizer f r := by
-    apply (K.generatedIntegerSubalgebra_le_iff x _).2
+  have hO : O.toRingOfIntegers ≤ AlgHom.equalizer f r := by
+    rw [K.toRingOfIntegers_adjoinIntegerOrder]
+    apply Algebra.adjoin_le
     rintro z (hz | hz)
-    · have hr : (z : M) ∈ Set.range (algebraMap K M) :=
+    · -- The chosen K-algebra structure on M lets coe_algebraMap_apply identify values in Ω.
+      have hr : (z : M) ∈ Set.range (algebraMap K M) :=
         ⟨⟨_, hz⟩, Subtype.ext (K⟮x⟯.coe_algebraMap_apply _)⟩
       obtain ⟨t, rfl⟩ :=
         (RingOfIntegers.mem_range_algebraMap_iff_coe_mem_range (K := K) z).2 hr
       exact (hfr _).2 (P.mk_algebraMap_pow_eq_of_ncard_primesOver_eq_finrank hK t)
     · exact (hfr z).2 (hgen P hP z hz)
   intro z
-  have hOz : (O.index : 𝓞 M) * z ∈ O.toRingOfIntegers :=
-    O.conductor_le_toRingOfIntegers (O.conductor.mul_mem_right z O.natCast_index_mem_conductor)
-  have hz : f (O.index • z) = r (O.index • z) := hS (by
-    simpa only [O, K.toRingOfIntegers_adjoinIntegerOrder, nsmul_eq_mul] using hOz)
+  have hz : f (O.index • z) = r (O.index • z) := hO (by
+    rw [nsmul_eq_mul]
+    exact O.conductor_le_toRingOfIntegers
+      (O.conductor.mul_mem_right z O.natCast_index_mem_conductor))
   rw [map_nsmul, map_nsmul, nsmul_eq_mul, nsmul_eq_mul] at hz
   exact (hfr z).1 (mul_left_cancel₀ (mt (CharP.cast_eq_zero_iff (𝓞 M ⧸ P) p O.index).mp hpd) hz)
 

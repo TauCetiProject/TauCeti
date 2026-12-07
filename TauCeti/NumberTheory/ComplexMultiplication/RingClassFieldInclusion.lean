@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.IndexEquation
 public import TauCeti.NumberTheory.ComplexMultiplication.IdealClass.Picard
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Kronecker
 public import TauCeti.NumberTheory.NumberField.GeneratedField.Splitting
-import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
 
 /-!
 # Ideal class invariants in the embedded ring class field
@@ -54,6 +53,7 @@ theorem adjoin_jInvariant_le_ringClassField_fieldRange (I : O.nonzeroFractionalI
   have : NumberField f.fieldRange := {}
   have := isGalois_ringClassField_of_finrank_eq_two O hK
   have := IsGalois.of_algEquiv f.equivFieldRange
+  -- Bauer reduces the inclusion to complete splitting at almost every rational prime.
   apply (IntermediateField.restrictScalars_le_iff ℚ).mp
   apply M.le_of_eventually_splitCompletely_imp_splitCompletely_rat f.fieldRange
   filter_upwards [K.eventually_splitCompletely_adjoin_simple_of_pow_eq x hint,
@@ -61,14 +61,17 @@ theorem adjoin_jInvariant_le_ringClassField_fieldRange (I : O.nonzeroFractionalI
     with p hgen hnorm hp hsplit
   have : Fact p.Prime := ⟨hp⟩
   have hs := (f.equivFieldRange.ncard_primesOver_eq_finrank_iff (Ideal.span {(p : ℤ)})).mp hsplit
+  -- Splitting in the ring class field gives an order element of norm p.
   obtain ⟨a, ha, hn⟩ := (hnorm hp).mp hs
   have : FaithfulSMul (𝓞 K) (𝓞 (ringClassField O)) :=
     (faithfulSMul_iff_algebraMap_injective (𝓞 K) (𝓞 (ringClassField O))).mpr
       (RingOfIntegers.algebraMap.injective K (ringClassField O))
   apply hgen hp
-  · rw [← RingOfIntegers.rank]
+  · -- Complete splitting descends to the quadratic base field.
+    rw [← RingOfIntegers.rank]
     exact Ideal.ncard_primesOver_eq_finrank_tower_bot (T := 𝓞 (ringClassField O))
       (Ideal.span {(p : ℤ)}) (by rwa [RingOfIntegers.rank])
+  -- Its cyclic self-isogeny gives a diagonal root, so Frobenius fixes the reduction.
   obtain ⟨τ, hj, hroot⟩ :=
     NumberFieldOrder.exists_isRoot_cyclicIsogenyPolynomial_of_norm hK hσ I hp.squarefree ha hn
   have hx : aevalAeval x x (modularPolynomial p) = 0 := by
@@ -77,18 +80,13 @@ theorem adjoin_jInvariant_le_ringClassField_fieldRange (I : O.nonzeroFractionalI
   have := hP.1
   have := hP.2
   have := P.charP_quotient_of_liesOver_span_int p
-  apply (aevalAeval_self_modularPolynomial_eq_zero_iff p _).mp
   let g := (M.val.restrictScalars ℤ).comp ((Algebra.ofId (𝓞 M) M).restrictScalars ℤ)
-  have hzD : aevalAeval z z (modularPolynomial p) = 0 := by
-    have hg : Function.Injective g := M.val.injective.comp RingOfIntegers.coe_injective
-    apply hg
-    have hgz : g z = x := by
-      simpa only [g, AlgHom.comp_apply, AlgHom.restrictScalars_apply, Algebra.ofId_apply,
-        ← RingOfIntegers.coe_eq_algebraMap, IntermediateField.coe_val] using hz
-    rw [Polynomial.map_aevalAeval, map_zero, hgz]
-    exact hx
-  simpa only [Polynomial.map_aevalAeval, RingHom.toIntAlgHom_apply, map_zero] using
-    congrArg (Ideal.Quotient.mk P).toIntAlgHom hzD
+  apply map_pow_eq_of_aevalAeval_self_modularPolynomial_eq_zero p g
+    (M.val.injective.comp RingOfIntegers.coe_injective) (Ideal.Quotient.mk P).toIntAlgHom z
+  have hgz : g z = x := by
+    simpa only [g, AlgHom.comp_apply, AlgHom.restrictScalars_apply, Algebra.ofId_apply,
+      ← RingOfIntegers.coe_eq_algebraMap, IntermediateField.coe_val] using hz
+  rwa [hgz]
 
 /-- The field of an invertible ideal class is contained in every compatible image of the
 ring class field. -/
