@@ -501,16 +501,17 @@ theorem IsNondegenerate.exists_pos_exists_pos_exists_forall_setIntegral_annulus_
     fun u U w₀ a b hab hU hu hfl hAU hAK hint hEa hEb hb ↦ ?_⟩
   have hsolA (w : ℂ) (hw : w ∈ {w : ℂ | a / 2 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 3 * b / 2}) :=
     hsol hU hu hfl (hAU w hw).1 (hAU w hw).2 (hAK hw).1 (hAK hw).2
+  simp only [forall₂_and] at hsolA
+  obtain ⟨hvc, hCR, hρ0, h₁, h₂⟩ := hsolA
   have hcmp {r₁ r₂ : ℝ} (hsub : {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂} ⊆
       {w : ℂ | a / 2 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 3 * b / 2}) :=
-    setIntegral_le_mul_add_setIntegral_annulus hA₁ hA₂ (fun w hw ↦ (hsolA w hw).1)
-      (fun w hw ↦ (hsolA w hw).2.2.1) (fun w hw ↦ (hsolA w hw).2.2.2.1)
-      (fun w hw ↦ (hsolA w hw).2.2.2.2) hint hsub
-  have hca := hcmp (r₁ := a / 2) (r₂ := 3 * a / 2)
+    setIntegral_le_mul_add_setIntegral_annulus hA₁ hA₂ hvc hρ0 h₁ h₂ hint hsub
+  obtain ⟨hEa0, hEva0, hEva, -⟩ := hcmp (r₁ := a / 2) (r₂ := 3 * a / 2)
     (setOf_le_norm_sub_le_subset le_rfl (by linarith))
-  have hcb := hcmp (r₁ := b / 2) (r₂ := 3 * b / 2)
+  obtain ⟨hEb0, hEvb0, hEvb, -⟩ := hcmp (r₁ := b / 2) (r₂ := 3 * b / 2)
     (setOf_le_norm_sub_le_subset (by linarith) le_rfl)
-  have hcN := hcmp (r₁ := a) (r₂ := b) (setOf_le_norm_sub_le_subset_half_three_halves w₀ a b)
+  obtain ⟨hEN0, -, -, hEN⟩ :=
+    hcmp (r₁ := a) (r₂ := b) (setOf_le_norm_sub_le_subset_half_three_halves w₀ a b)
   have hb0 : 0 ≤ b ^ 2 := sq_nonneg b
   -- The parts of the annulus have area at most `9π b² / 4`.
   have hV {r₁ r₂ : ℝ} (h : r₂ ≤ 3 * |b| / 2) :
@@ -524,15 +525,13 @@ theorem IsNondegenerate.exists_pos_exists_pos_exists_forall_setIntegral_annulus_
   have hδ'a := mul_add_lt_of_lt_div hK₁ hδ' hEa hb hb0
   have hδ'b := mul_add_lt_of_lt_div hK₁ hδ' hEb hb hb0
   have hneck' := hneck (u := fun w ↦ T (extChartAt I α (u (equivRealProdCLM w)))) (z₀ := w₀) hab
-    (fun w hw ↦ (hAU w hw).2) (fun w hw ↦ (hsolA w hw).1) (fun w hw ↦ (hsolA w hw).2.1)
-    (fun w hw ↦ ⟨_, (hAK hw).2, rfl⟩)
-    (hca.2.2.1.trans_lt ((mul_le_mul_of_nonneg_left (by linarith) hK₁).trans_lt hδ'a))
-    (hcb.2.2.1.trans_lt ((mul_le_mul_of_nonneg_left (by linarith) hK₁).trans_lt hδ'b))
+    (fun w hw ↦ (hAU w hw).2) hvc hCR (fun w hw ↦ ⟨_, (hAK hw).2, rfl⟩)
+    (hEva.trans_lt ((mul_le_mul_of_nonneg_left (by linarith) hK₁).trans_lt hδ'a))
+    (hEvb.trans_lt ((mul_le_mul_of_nonneg_left (by linarith) hK₁).trans_lt hδ'b))
     (hb.trans_le (div_le_self hδ'.le hκ))
-  refine ⟨hcN.1, le_mul_add_add_of_le hK₁ (by positivity) (le_max_right _ _) hca.1 hcb.1 hVN hVa
-    hVb hcN.2.2.2 (hneck'.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) ?_)) hca.2.2.1
-    hcb.2.2.1⟩
-  linarith [hca.2.1, hcb.2.1]
+  refine ⟨hEN0, le_mul_add_add_of_le hK₁ (by positivity) (le_max_right _ _) hEa0 hEb0 hVN hVa
+    hVb hEN (hneck'.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) ?_)) hEva hEvb⟩
+  linarith [hEva0, hEvb0]
 
 /-- **No energy is lost in the necks of Floer solutions in a chart.** Under the hypotheses on `ω`,
 `J`, `K_s`, `K_t` and `(z₀, y₀) ∈ W` of
@@ -637,9 +636,10 @@ theorem IsNondegenerate.exists_pos_forall_eventually_norm_sub_lt_annulus_inChart
   set v : ι → ℂ → EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) :=
     fun i w ↦ T (extChartAt I α (u i (equivRealProdCLM w)))
   -- On the annuli, the coordinate expressions satisfy the hypotheses of the neck estimates.
-  have hS := (hU.and (hu.and (hfl.and (hAU.and (hAK.and hint))))).mono fun i h w hw ↦
-    hsol h.1 h.2.1 h.2.2.1 (h.2.2.2.1 w hw).1 (h.2.2.2.1 w hw).2 (h.2.2.2.2.1 hw).1
-      (h.2.2.2.2.1 hw).2
+  have hS := hAK.mp <| hAU.mp <| hfl.mp <| hu.mp <| hU.mono fun i hU hu hfl hAU hAK w hw ↦
+    hsol hU hu hfl (hAU w hw).1 (hAU w hw).2 (hAK hw).1 (hAK hw).2
+  simp only [forall₂_and, eventually_and] at hS
+  obtain ⟨hvc, hCR, hρ0, h₁, h₂⟩ := hS
   have hcmp : ∀ᶠ i in l, ∀ r₁ r₂ : ℝ,
       {w : ℂ | r₁ ≤ ‖w - w₀ i‖ ∧ ‖w - w₀ i‖ ≤ r₂} ⊆
         {w : ℂ | a i / 2 ≤ ‖w - w₀ i‖ ∧ ‖w - w₀ i‖ ≤ 3 * b i / 2} →
@@ -648,11 +648,10 @@ theorem IsNondegenerate.exists_pos_forall_eventually_norm_sub_lt_annulus_inChart
         (A₁ + A₁ + 1) * (volume.real {w : ℂ | r₁ ≤ ‖w - w₀ i‖ ∧ ‖w - w₀ i‖ ≤ r₂} +
           ∫ w in {w : ℂ | r₁ ≤ ‖w - w₀ i‖ ∧ ‖w - w₀ i‖ ≤ r₂},
             ω.floerEnergyDensity Ks Kt (u i) (equivRealProdCLM w)) := by
-    filter_upwards [hS, hint] with i hS hint r₁ r₂ hsub
-    have h := setIntegral_le_mul_add_setIntegral_annulus hA₁ hA₂ (fun w hw ↦ (hS w hw).1)
-      (fun w hw ↦ (hS w hw).2.2.1) (fun w hw ↦ (hS w hw).2.2.2.1)
-      (fun w hw ↦ (hS w hw).2.2.2.2) hint hsub
-    exact ⟨h.2.1, h.2.2.1⟩
+    filter_upwards [hvc, hρ0, h₁, h₂, hint] with i hvc hρ0 h₁ h₂ hint r₁ r₂ hsub
+    obtain ⟨-, hv0, hv, -⟩ :=
+      setIntegral_le_mul_add_setIntegral_annulus hA₁ hA₂ hvc hρ0 h₁ h₂ hint hsub
+    exact ⟨hv0, hv⟩
   -- The coordinate energies of the collars tend to `0`.
   have hcollar {r₁ r₂ : ι → ℝ}
       (hsub : ∀ᶠ i in l, {w : ℂ | r₁ i ≤ ‖w - w₀ i‖ ∧ ‖w - w₀ i‖ ≤ r₂ i} ⊆
@@ -662,10 +661,10 @@ theorem IsNondegenerate.exists_pos_forall_eventually_norm_sub_lt_annulus_inChart
         ω.floerEnergyDensity Ks Kt (u i) (equivRealProdCLM w)) l (𝓝 0)) :
       Tendsto (fun i ↦ ∫ w in {w : ℂ | r₁ i ≤ ‖w - w₀ i‖ ∧ ‖w - w₀ i‖ ≤ r₂ i},
         ‖fderiv ℝ (v i) w 1‖ ^ 2) l (𝓝 0) :=
-    tendsto_zero_of_le_mul_add ((hcmp.and hsub).mono fun i h ↦ (h.1 _ _ h.2).1)
-      ((hcmp.and (hsub.and hr₂)).mono fun i h ↦ (h.1 _ _ h.2.1).2.trans
+    tendsto_zero_of_le_mul_add (hsub.mp <| hcmp.mono fun i hcmp hsub ↦ (hcmp _ _ hsub).1)
+      (hr₂.mp <| hsub.mp <| hcmp.mono fun i hcmp hsub hr₂ ↦ (hcmp _ _ hsub).2.trans
         (mul_le_mul_of_nonneg_left (by
-          gcongr; exact Complex.volume_real_setOf_le_norm_sub_le_le (w₀ i) h.2.2) (by linarith)))
+          gcongr; exact Complex.volume_real_setOf_le_norm_sub_le_le (w₀ i) hr₂) (by linarith)))
       hE hb
   have hEa' := hcollar (r₁ := fun i ↦ a i / 2) (r₂ := fun i ↦ 3 * a i / 2)
     (hab.mono fun i hab ↦ setOf_le_norm_sub_le_subset le_rfl (by linarith))
@@ -677,7 +676,7 @@ theorem IsNondegenerate.exists_pos_forall_eventually_norm_sub_lt_annulus_inChart
   have hmid := Floer.eventually_forall_norm_sub_lt_annulus_of_tendsto one_half_pos hg hW' hJ' hX'
     hD' ((isCompact_closedBall y₀ r).image T.continuous) hDKW' hJsq' htame' (u := v) (z₀ := w₀)
     (a := a) (b := b) ha hab (hAU.mono fun i h w hw ↦ (h w hw).2)
-    (hS.mono fun i h w hw ↦ (h w hw).1) (hS.mono fun i h w hw ↦ (h w hw).2.1)
+    hvc hCR
     (hAK.mono fun i h w hw ↦ ⟨_, (h hw).2, rfl⟩) hEa' hEb' hb
     (by positivity : 0 < ε / (‖(T.symm : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →L[ℝ] E)‖ + 1))
   filter_upwards [hmid] with i hmid w₁ hw₁ w₂ hw₂
