@@ -193,7 +193,7 @@ theorem isCollared_subtypeVal_boundary_euclideanQuadrant (n : ℕ) :
   rcases n.eq_zero_or_pos with rfl | hn
   · have : IsEmpty ((𝓡c 0).boundary (EuclideanQuadrant 0)) :=
       ⟨fun z ↦ let ⟨i, _⟩ := (mem_boundary_euclideanQuadrant_self_iff 0).1 z.property; i.elim0⟩
-    exact IsCollar.isCollared ⟨.of_isEmpty (fun p ↦ isEmptyElim p.1), isEmptyElim⟩
+    exact isCollared_of_isEmpty _
   have : NeZero n := ⟨hn.ne'⟩
   -- Depths in `[0, 1)` form an open subset of `[0, ∞)`.
   have hIco : (Subtype.val ⁻¹' Ico (0 : ℝ) 1 : Set (Ici (0 : ℝ))) = Subtype.val ⁻¹' Iio 1 := by
