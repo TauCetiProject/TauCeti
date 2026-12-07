@@ -8,7 +8,6 @@ module
 public import Mathlib.RepresentationTheory.FiniteIndex
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.CoextendScalars
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.ExtendScalars
-public import TauCeti.Algebra.MonoidAlgebra.CosetBasis
 public import TauCeti.Algebra.MonoidAlgebra.Finite
 public import TauCeti.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.FiniteIndex
