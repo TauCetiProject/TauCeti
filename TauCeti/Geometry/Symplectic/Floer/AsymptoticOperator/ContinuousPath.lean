@@ -235,22 +235,6 @@ end Loop
 
 section Path
 
-/-- The asymptotic operators `J₀ (d/dt - S(s))` of a family of loops `S` converge to the asymptotic
-operator of the limit loop. -/
-theorem tendsto_I_smul_loopOperator {α : Type*} {l : Filter α} {T : ℝ} [Fact (0 < T)]
-    {S : α → C(AddCircle T, F →L[ℝ] F)} {S' : C(AddCircle T, F →L[ℝ] F)}
-    (h : Tendsto S l (𝓝 S')) :
-    Tendsto (fun s ↦ I • CircleSobolev.loopOperator T (S s)) l
-      (𝓝 (I • CircleSobolev.loopOperator T S')) :=
-  (((CircleSobolev.continuous_loopOperator T).tendsto S').comp h).const_smul I
-
-/-- The asymptotic operators `J₀ (d/dt - S(s))` of a continuous family of loops `S` depend
-continuously on the parameter. -/
-theorem continuous_I_smul_loopOperator {α : Type*} [TopologicalSpace α] {T : ℝ} [Fact (0 < T)]
-    {S : α → C(AddCircle T, F →L[ℝ] F)} (hS : Continuous S) :
-    Continuous fun s ↦ I • CircleSobolev.loopOperator T (S s) :=
-  ((CircleSobolev.continuous_loopOperator T).comp hS).const_smul I
-
 variable {S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)}
 
 /-- **The index along invertible shifts.** If `A_μ - c ι` is invertible for every `μ ∈ [p, q]`,
@@ -307,7 +291,7 @@ private theorem domainSpectralFlow_eq_shiftConleyZehnderIndex_sub (hSc : Continu
     (domainSpectralFlow ι (fun μ ↦ I • CircleSobolev.loopOperator 1 (S μ)) a b : ℝ) =
       shiftConleyZehnderIndex (S b) (hS b) 0 - shiftConleyZehnderIndex (S a) (hS a) 0 := by
   have hι : IsCompactOperator ι := CircleSobolev.isCompactOperator_inclusion zero_lt_one
-  have hAc := continuous_I_smul_loopOperator hSc
+  have hAc := CircleSobolev.continuous_I_smul_loopOperator 1 hSc
   -- Shifts in `(0, 1)` admissible within a uniform radius `δ` of every parameter.
   obtain ⟨δ, hδ, hloc⟩ :=
     ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub hι
@@ -363,24 +347,6 @@ section Index
 
 variable {S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)}
 
-/-- Along a path `S` of loops with limits at both ends, the asymptotic operators
-`A(s) = i (d/dt - S(s))` differ from the asymptotic operator of a fixed loop `S'` by operators
-bounded through the inclusion `ι`, uniformly in `s`: the difference is the multiplication by
-`-i (S(s) - S')`. -/
-theorem exists_forall_norm_I_smul_loopOperator_sub_apply_le (hS : Continuous S)
-    {Sm Sp : C(AddCircle (1 : ℝ), F →L[ℝ] F)} (hbot : Tendsto S atBot (𝓝 Sm))
-    (htop : Tendsto S atTop (𝓝 Sp)) (S' : C(AddCircle (1 : ℝ), F →L[ℝ] F)) :
-    ∃ c, ∀ s x, ‖(I • CircleSobolev.loopOperator 1 (S s) -
-      I • CircleSobolev.loopOperator 1 S') x‖ ≤ c * ‖ι x‖ := by
-  obtain ⟨M, hM⟩ :=
-    exists_forall_norm_le_of_tendsto (F := C(AddCircle (1 : ℝ), F →L[ℝ] F)) hS hbot htop
-  refine ⟨M + ‖S'‖, fun s x ↦ ?_⟩
-  rw [sub_apply, smul_apply, smul_apply, ← smul_sub, norm_smul, Complex.norm_I, one_mul,
-    ContinuousLinearMap.coe_restrictScalars']
-  refine (CircleSobolev.norm_loopOperator_apply_sub_loopOperator_apply_le 1 _ _ x).trans ?_
-  gcongr
-  exact (norm_sub_le (S s) S').trans (by linarith [hM s])
-
 /-- Shifts of asymptotic operators of two loops differ by an operator bounded through `ι`: the
 difference of `A_T - c ι` and `A_T' - c' ι` is the multiplication by `-i (T - T')` minus
 `(c - c') ι`. -/
@@ -411,7 +377,8 @@ private def segmentFamily (S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)) (�
 
 private theorem continuous_segmentFamily (hSc : Continuous S) (μ₁ c₁ μ₂ c₂ : ℝ) :
     Continuous (segmentFamily S μ₁ c₁ μ₂ c₂) :=
-  (continuous_I_smul_loopOperator (hSc.comp (continuous_smoothSegmentPath μ₁ μ₂))).sub
+  (CircleSobolev.continuous_I_smul_loopOperator 1
+      (hSc.comp (continuous_smoothSegmentPath μ₁ μ₂))).sub
     ((continuous_smoothSegmentPath c₁ c₂).smul continuous_const)
 
 private theorem tendsto_segmentFamily_atBot (μ₁ c₁ μ₂ c₂ : ℝ) :
@@ -534,7 +501,7 @@ private theorem segmentIndex_eq_shiftConleyZehnderIndex_sub_zero (hSc : Continuo
     (segmentIndex hSc a 0 b 0 : ℝ) =
       shiftConleyZehnderIndex (S b) (hS b) 0 - shiftConleyZehnderIndex (S a) (hS a) 0 := by
   have hι : IsCompactOperator ι := CircleSobolev.isCompactOperator_inclusion zero_lt_one
-  have hAc := continuous_I_smul_loopOperator hSc
+  have hAc := CircleSobolev.continuous_I_smul_loopOperator 1 hSc
   -- Shifts admissible within a uniform radius `δ` of every parameter.
   obtain ⟨δ, hδ, hloc⟩ :=
     ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub
@@ -640,15 +607,18 @@ private theorem index_familyDomainTrajectoryOperator_eq_segmentIndex (hSc : Cont
       segmentIndex hTc 0 0 1 0 := by
   have hsymm {μ : ℝ} {T' : C(AddCircle (1 : ℝ), F →L[ℝ] F)} (hμ : T μ = T') :=
     by simpa [hμ] using inner_I_smul_loopOperator_sub_smul_comm (hTs μ) 0
-  obtain ⟨c, hc⟩ := exists_forall_norm_I_smul_loopOperator_sub_apply_le hSc hbot htop Sp
+  obtain ⟨c, hc⟩ :=
+    CircleSobolev.exists_forall_norm_I_smul_loopOperator_sub_apply_le 1 hSc hbot htop Sp
   obtain ⟨C, hC⟩ := exists_forall_norm_segmentFamily_sub_apply_le hTc 0 0 1 0
   have hbot' := tendsto_segmentFamily_atBot (S := T) 0 0 1 0
   have htop' := tendsto_segmentFamily_atTop (S := T) 0 0 1 0
   simp only [hT0, hT1, zero_smul, sub_zero] at hbot' htop' hC
   exact WeakDerivStep.index_familyDomainTrajectoryOperator_eq
     (CircleSobolev.isCompactOperator_inclusion zero_lt_one) (hsymm hT0) hm (hsymm hT1) hp hAL
-    (tendsto_I_smul_loopOperator hbot) (tendsto_I_smul_loopOperator htop)
-    (fun _ ↦ ⟨c, ae_of_all _ fun s _ x ↦ hc s x⟩)
+    (CircleSobolev.tendsto_I_smul_loopOperator 1 hbot)
+    (CircleSobolev.tendsto_I_smul_loopOperator 1 htop)
+    (fun _ ↦ ⟨c, ae_of_all _ fun s _ x ↦ by
+      rw [ContinuousLinearMap.coe_restrictScalars']; exact hc s x⟩)
     (memLp_segmentFamily hTc 0 0 1 0).coeFn_toLp hbot' htop'
     (fun _ ↦ ⟨C, ae_of_all _ fun s _ x ↦ hC s x⟩)
 
