@@ -227,8 +227,9 @@ from the twisted signs of `ℂ ⧸ Λ`,
 
 `s' φ = ∏ s χ`, over the sign characters `χ` of `Λ` restricting to `φ`,
 
-with the sign characters of `Λ'` read as those of the subgroup `Λ'.addSubgroupOf Λ` of `Λ`. Without
-nondegeneracy at `φ` this fails: `s' φ` is then `0`. -/
+with the sign characters of `Λ'` read as those of the subgroup `Λ'.addSubgroupOf Λ` of `Λ`. The
+hypothesis `s' φ ≠ 0` is used: an intermediate twist that is not a restriction contributes `0`
+rather than `+` when it is degenerate, so the statement may fail at a degenerate `φ`. -/
 theorem torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow [IsZLattice ℝ Λ.toIntSubmodule]
     [IsZLattice ℝ Λ'.toIntSubmodule] (hΛ : Λ' ≤ Λ) {n : ℕ} (hn : Λ'.relIndex Λ = 2 ^ n)
     (hν'_eq : ∀ z : ℂ, ν' z = ν z) (hμ'_eq : ∀ z : ℂ, μ' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤)

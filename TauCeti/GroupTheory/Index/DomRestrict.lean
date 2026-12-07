@@ -53,7 +53,12 @@ many homomorphisms `G →+ B` have a given pullback along `f`
 pull back to a given sign line of the cover. A subgroup whose finite index is divisible by a prime
 `p` lies in the kernel of a nonzero homomorphism to `ℤ/p`
 (`AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`); for `p = 2`, a cover of even degree
-factors through a double cover.
+factors through a double cover. The same holds relative to a subgroup `L ≥ H`, as for towers of
+covers: when `p` divides the finite relative index of `H` in `L`, some nonzero `ι : L →+ ℤ/p` has
+kernel, read in the ambient group, containing `H` and of index `p` in `L`
+(`AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_dvd_relIndex`). A homomorphism on `L` vanishes on
+an image `H = N.map L.subtype` exactly when it vanishes on `N`
+(`AddMonoidHom.comp_inclusion_eq_zero_iff_of_eq_map`).
 
 ## Main results
 
@@ -68,6 +73,10 @@ factors through a double cover.
   pullback along a homomorphism with image of finite index.
 * `AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`: a subgroup of finite index divisible by
   a prime `p` lies in the kernel of a nonzero homomorphism to `ℤ/p`.
+* `AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_dvd_relIndex`: for `H ≤ L` of finite relative
+  index divisible by a prime `p`, a kernel of index `p` in `L` containing `H`.
+* `AddMonoidHom.comp_inclusion_eq_zero_iff_of_eq_map`: a homomorphism on `L` vanishes on
+  `N.map L.subtype` iff its restriction to `N` vanishes.
 * `AddMonoidHom.domRestrict_ker_add_self`: adding `ι` does not change restrictions to `ker ι`.
 * `AddMonoidHom.index_ker_zmod`: a nonzero homomorphism to `ℤ/p` has kernel of index `p`.
 * `AddMonoidHom.domRestrict_eq_zero_iff_of_index_eq`: for `H` of index `p`, a homomorphism to
