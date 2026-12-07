@@ -46,29 +46,6 @@ open Structure
 
 variable {L : Language.{u, v}} {T : L.Theory}
 
-/-- If `φ` does not imply `ψ` over `T`, then some tuple in a model of `T` satisfies `φ` but not
-`ψ`. -/
-private theorem exists_realize_and_not_realize_of_not_imp {α : Type w} {φ ψ : L.Formula α}
-    (h : ¬φ ⟹[T] ψ) :
-    ∃ (M : ModelType.{u, v, max u v w} T) (x : α → M), φ.Realize x ∧ ¬ψ.Realize x := by
-  simpa [Theory.Imp, models_formula_iff, Formula.realize_imp] using h
-
-/-- Compactness for `insert χ Γ`: if `χ` is realized in a model of `T` together with the
-conjunction of each finite subset of `Γ`, then `χ` and all of `Γ` are realized at one tuple in one
-model of `T`. -/
-private theorem exists_modelType_forall_realize_insert {α : Type w} (χ : L.Formula α)
-    (Γ : Set (L.Formula α))
-    (h : ∀ s : Finset (L.Formula α), ↑s ⊆ Γ → ∃ (M : ModelType.{u, v, max u v w} T) (x : α → M),
-      χ.Realize x ∧ (Formula.iInf fun ψ : s => (ψ : L.Formula α)).Realize x) :
-    ∃ (M : ModelType.{u, v, max u v w} T) (x : α → M), ∀ ψ ∈ insert χ Γ, ψ.Realize x := by
-  classical
-  refine exists_modelType_forall_realize_of_finset (insert χ Γ) fun s hs => ?_
-  obtain ⟨M, x, hχ, hΓ⟩ := h (s.filter (· ∈ Γ)) fun ψ hψ => (Finset.mem_filter.1 hψ).2
-  refine ⟨M, x, fun ψ hψ => ?_⟩
-  rcases hs hψ with rfl | hψΓ
-  · exact hχ
-  · exact Formula.realize_iInf.1 hΓ ⟨ψ, Finset.mem_filter.2 ⟨hψ, hψΓ⟩⟩
-
 /-- If `φ` is not equivalent over `T` to a quantifier-free formula, then in some model of `T` there
 is a tuple at which `φ` fails although every quantifier-free consequence of `φ` holds. -/
 private theorem exists_not_realize_forall_realize_of_not_isQFEquivalent {α : Type w}
