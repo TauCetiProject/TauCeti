@@ -38,7 +38,6 @@ the single-site laws.
 
 ## Main results
 
-* `MeasureTheory.lintegral_updateFinset_singleton`: integrating over the spin at one site.
 * `TauCeti.Potential.partitionFunctionWith_singleton`:
   `Z_{{i}}(ω) = ∫ exp (-H_{{i}}(y ω_{-i})) ρ(dy)`.
 * `TauCeti.Potential.singleSiteLaw_eq_smul`: the single-site law is `Z_{{i}}(ω)⁻¹` times the
@@ -62,24 +61,6 @@ noncomputable section
 
 open MeasureTheory Set Function
 open scoped ENNReal
-
-namespace MeasureTheory
-
-variable {I E : Type*} [MeasurableSpace E] [DecidableEq I]
-
-/-- Integrating a function of `ζ ω_{-i}` over the spins `ζ` in `{i}` is integrating over the spin
-at `i`: `∫ f (ζ ω_{-i}) ρ^{{i}}(dζ) = ∫ f (update ω i y) ρ(dy)`. -/
-theorem lintegral_updateFinset_singleton (ρ : Measure E) (i : I) (ω : I → E)
-    (f : (I → E) → ℝ≥0∞) :
-    ∫⁻ ζ : ({i} : Finset I) → E, f (updateFinset ω {i} ζ) ∂Measure.pi (fun _ ↦ ρ) =
-      ∫⁻ y, f (update ω i y) ∂ρ := by
-  rw [← (measurePreserving_funUnique ρ ({i} : Finset I)).lintegral_comp_emb
-    (MeasurableEquiv.funUnique _ _).measurableEmbedding]
-  refine lintegral_congr fun ζ ↦ ?_
-  rw [updateFinset_singleton]
-  rfl
-
-end MeasureTheory
 
 namespace TauCeti.Potential
 
@@ -125,9 +106,7 @@ spin at that site. -/
 theorem partitionFunctionWith_singleton (i : I) (ω : I → E) :
     Φ.partitionFunctionWith ρ {i} ω =
       ∫⁻ y, ENNReal.ofReal (Real.exp (-Φ.hamiltonian {i} (update ω i y))) ∂ρ := by
-  rw [partitionFunctionWith_def]
-  exact lintegral_updateFinset_singleton ρ i ω fun x ↦
-    ENNReal.ofReal (Real.exp (-Φ.hamiltonian {i} x))
+  rw [partitionFunctionWith_eq_lmarginal, lmarginal_singleton]
 
 /-! ### Single-site laws -/
 
@@ -193,9 +172,10 @@ theorem map_eval_gibbsDistributionWith_singleton (i : I) (ω : I → E) :
   ext A hA
   rw [Measure.map_apply (measurable_pi_apply i) hA,
     gibbsDistributionWith_apply _ _ _ _ (measurable_pi_apply i hA), singleSiteLaw_eq_smul,
-    smul_apply, smul_eq_mul, withDensity_apply _ hA, ← lintegral_indicator hA,
-    lintegral_updateFinset_singleton]
+    smul_apply, smul_eq_mul, withDensity_apply _ hA, ← lintegral_indicator hA]
   congr 1
+  change lmarginal (fun _ ↦ ρ) {i} _ ω = _
+  rw [lmarginal_singleton]
   refine lintegral_congr fun y ↦ ?_
   by_cases hy : y ∈ A <;> simp [hy]
 
