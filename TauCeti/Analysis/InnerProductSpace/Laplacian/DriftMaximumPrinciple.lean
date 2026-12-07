@@ -458,21 +458,19 @@ theorem le_of_laplacian_add_fderiv_nonneg_of_lt_le_cylinder {f : ℂ → ℝ} {b
   have hgc : Continuous g := hcont.add (hwcd.continuous.const_smul ε)
   have hgper : Function.Periodic g I := fun y ↦ by simp only [g, hper y, hw, add_re, I_re,
     add_zero]
+  have h₁ (y : ℂ) (hy : |y.re| ≤ S) : ε * w y ≤ ε * C := mul_le_mul_of_nonneg_left (hwC y hy) hε.le
+  have h₂ : 0 ≤ ε * w z := mul_nonneg hε.le (Real.exp_pos _).le
   -- On the circles `|ℜ y| = S`, `g ≤ m + ε C < f z ≤ g z`, so `g` has a local maximum `z₁` with
   -- `|ℜ z₁| < S` and `g z ≤ g z₁`.
   obtain ⟨z₁, hgz, hz₁S, hloc⟩ := hgper.exists_isLocalMax_of_continuous hgc
     (le_max_right T |z.re|) fun y hy ↦ by
       have hf₁ : f y ≤ m := hends y (hy ▸ le_max_left _ _)
-      have h₁ : ε * w y ≤ ε * C := mul_le_mul_of_nonneg_left (hwC y hy.le) hε.le
-      have h₂ : 0 ≤ ε * w z := mul_nonneg hε.le (Real.exp_pos _).le
       simp only [g, smul_eq_mul]
-      linarith
+      linarith [h₁ y hy.le]
   -- At `z₁` the function `f` exceeds `m`, so `f` is a subsolution there and `g` a strict one.
   have hf₁ : m < f z₁ := by
-    have h₁ : ε * w z₁ ≤ ε * C := mul_le_mul_of_nonneg_left (hwC z₁ hz₁S.le) hε.le
-    have h₂ : 0 ≤ ε * w z := mul_nonneg hε.le (Real.exp_pos _).le
     simp only [g, smul_eq_mul] at hgz
-    linarith
+    linarith [h₁ z₁ hz₁S.le]
   have hpos : 0 < Δ g z₁ + fderiv ℝ g z₁ (b z₁) := by
     rw [laplacian_add_fderiv_add_const_smul f w (b z₁) ε z₁ (hcd hf₁) hwcd.contDiffAt]
     have hwpos := laplacian_add_fderiv_exp_inner_pos_of_norm_le (u := (1 : ℂ)) (by simp)
