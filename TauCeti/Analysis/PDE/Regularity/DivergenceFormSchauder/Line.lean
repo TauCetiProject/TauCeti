@@ -6,16 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled
-import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.IntervalDomain
 import TauCeti.Analysis.PDE.Regularity.FrozenCoefficient
-import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
+import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.Data.ENNReal.Inv
-import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
-import TauCeti.MeasureTheory.Function.PreciseRepresentative
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -44,15 +40,17 @@ dimension `d` for `q ≥ 2`; in dimension `d = 1` the exponent `1 - d/q` is posi
 
 On the line a datum `f ∈ L^q` is the derivative of its primitive. Write `B(x₀, 2r) = (s₀, s₁)`
 and `Φ(x) = ∫_{s₀}^{x} f`, regarded as a vector field on the line. Integration by parts
-(`TauCeti.intervalIntegral.integral_deriv_smul_primitive_eq_sub_of_le`) gives
+(`TauCeti.PDE.setIntegral_mul_eq_neg_setIntegral_inner_primitive`) gives
 `∫ f φ = -∫ ⟨Φ, ∇φ⟩` for every test function `φ` on `B(x₀, 2r)`, so the restriction of `u` to
 `B(x₀, 2r)` solves `-(a u')' = -(G - Φ)'` with no zeroth-order datum. By Hölder's inequality
 `Φ` is `(1 - 1/q)`-Hölder with constant `‖f‖_q`
-(`TauCeti.HasWeakLineDerivOn.norm_sub_le_rpow_mul_eLpNorm`). On the ball of diameter `4r` the
+(`TauCeti.PDE.holderOnWith_lineEquiv_primitive`). On the ball of diameter `4r` the
 Hölder exponents of `a`, `G` and `Φ` can all be lowered to `β` (`HolderOnWith.of_le`), at the cost
 of the factors `(4r)^{α-β}` and `(4r)^{1-1/q-β}`, and the estimate with a bounded datum, `q = ∞`,
 applies. The lowered constants scale back exactly: `r^{1+β} (4r)^{α-β} K_G = 4^{α-β} r^{1+α} K_G`
-and `r^{1+β} (4r)^{1-1/q-β} ‖f‖_q = 4^{1-1/q-β} r^{2-1/q} ‖f‖_q`.
+and `r^{1+β} (4r)^{1-1/q-β} ‖f‖_q = 4^{1-1/q-β} r^{2-1/q} ‖f‖_q`. The form with the supremum
+of `|u|` follows, since that supremum bounds the scaled `L²` norm of `u`
+(`TauCeti.PDE.rpow_neg_mul_sqrt_setIntegral_le`).
 
 ## Main declarations
 
@@ -83,72 +81,24 @@ namespace TauCeti
 
 namespace PDE
 
-/-- **Integration by parts against a primitive on the line.** For a test function `φ` on the
-interval domain `(s₀, s₁)` and `f` integrable along it, `∫ f φ = -∫ ⟨Φ, ∇φ⟩`, where
-`Φ(x) = ∫_{s₀}^{x} f` along the unit vector. -/
-private theorem setIntegral_mul_eq_neg_setIntegral_inner_primitive {s₀ s₁ : ℝ} (hs : s₀ ≤ s₁)
-    {f : EuclideanSpace ℝ (Fin 1) → ℝ}
-    (hf : IntervalIntegrable (fun t => f (lineEquiv t)) volume s₀ s₁)
-    (φ : 𝓓(intervalDomain s₀ s₁, ℝ)) :
-    ∫ x in intervalDomain s₀ s₁, f x * φ x =
-      -∫ x in intervalDomain s₀ s₁, ⟪lineEquiv (∫ t in s₀..x 0, f (lineEquiv t)),
-        ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ := by
-  set ψ : ℝ → ℝ := fun t => φ (lineEquiv t) with hψ
-  have hψd : ContDiff ℝ 1 ψ := (φ.contDiff.of_le (by simp)).comp lineEquiv.contDiff
-  have hφ : (φ : EuclideanSpace ℝ (Fin 1) → ℝ) = ψ ∘ lineEquiv.symm := by
-    funext x
-    simp [hψ]
-  have hgrad : ∀ x, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x = lineEquiv (deriv ψ (x 0)) :=
-    fun x => by
-      rw [hφ, gradient_comp_linearIsometryEquiv_right, LinearIsometryEquiv.symm_symm,
-        gradient_eq_deriv', lineEquiv_symm_apply]
-  -- `φ` vanishes at the right endpoint, which lies outside the interval domain.
-  have hψ₁ : ψ s₁ = 0 :=
-    image_eq_zero_of_notMem_tsupport (f := (φ : EuclideanSpace ℝ (Fin 1) → ℝ)) fun h => by
-      simpa using φ.tsupport_subset h
-  have key := TauCeti.intervalIntegral.integral_deriv_smul_primitive_eq_sub_of_le hs hψd hf
-  rw [hψ₁, zero_smul, zero_sub] at key
-  have hIoo {g : ℝ → ℝ} : ∫ t in Ioo s₀ s₁, g t = ∫ t in s₀..s₁, g t := by
-    rw [intervalIntegral.integral_of_le hs, integral_Ioc_eq_integral_Ioo]
-  calc ∫ x in intervalDomain s₀ s₁, f x * φ x
-      = ∫ (x : EuclideanSpace ℝ (Fin 1)) in intervalDomain s₀ s₁,
-          (fun t => ψ t • f (lineEquiv t)) (x 0) :=
-        setIntegral_congr_fun (intervalDomain s₀ s₁).isOpen.measurableSet fun x _ => by
-          simp [hψ, mul_comm]
-    _ = -∫ t in s₀..s₁, deriv ψ t • ∫ s in s₀..t, f (lineEquiv s) := by
-        rw [key, neg_neg, ← hIoo]
-        exact setIntegral_intervalDomain fun t => ψ t • f (lineEquiv t)
-    _ = -∫ (x : EuclideanSpace ℝ (Fin 1)) in intervalDomain s₀ s₁,
-          (fun t => deriv ψ t • ∫ s in s₀..t, f (lineEquiv s)) (x 0) := by
-        rw [← hIoo]
-        exact congrArg Neg.neg
-          (setIntegral_intervalDomain fun t => deriv ψ t • ∫ s in s₀..t, f (lineEquiv s)).symm
-    _ = _ := by
-        congr 1
-        refine setIntegral_congr_fun (intervalDomain s₀ s₁).isOpen.measurableSet fun x _ => ?_
-        simp only [hgrad, LinearIsometryEquiv.inner_map_map, smul_eq_mul]
-        simp [mul_comm]
-
-/-- The primitive `Φ(x) = ∫_{s₀}^{x} g` of `g ∈ L^q(s₀, s₁)`, `q ≥ 1`, along the unit vector of
-the line is `(1 - 1/q)`-Hölder on the interval domain `(s₀, s₁)` with constant `‖g‖_q`. -/
-private theorem holderOnWith_lineEquiv_primitive {s₀ s₁ : ℝ} (hs : s₀ < s₁) {g : ℝ → ℝ}
-    {q : ℝ≥0∞} (hq : 1 ≤ q) (hg : MemLp g q (volume.restrict (Ioo s₀ s₁))) :
-    HolderOnWith (eLpNorm g q (volume.restrict (Ioo s₀ s₁))).toNNReal
-      (1 - 1 / q.toReal).toNNReal
-      (fun x : EuclideanSpace ℝ (Fin 1) => lineEquiv (∫ t in s₀..x 0, g t))
-      (intervalDomain s₀ s₁) := by
+/-- For `f ∈ L^q(S)`, `q ≥ 1`, where `S` is the interval domain `(s₀, s₁)`, `f` is integrable
+along `(s₀, s₁)` and its primitive `Φ(x) = ∫_{s₀}^{x} f` along the unit vector of the line is
+`(1 - 1/q)`-Hölder on `S` with constant `‖f‖_{L^q(S)}`. -/
+private theorem intervalIntegrable_and_holderOnWith_primitive {s₀ s₁ : ℝ} (hs : s₀ < s₁)
+    {S : Set (EuclideanSpace ℝ (Fin 1))} (hS : (intervalDomain s₀ s₁ : Set _) = S)
+    {f : EuclideanSpace ℝ (Fin 1) → ℝ} {q : ℝ≥0∞} (hq : 1 ≤ q)
+    (hf : MemLp f q (volume.restrict S)) :
+    IntervalIntegrable (fun t => f (lineEquiv t)) volume s₀ s₁ ∧
+    HolderOnWith (eLpNorm f q (volume.restrict S)).toNNReal (1 - 1 / q.toReal).toNNReal
+      (fun x => lineEquiv (∫ t in s₀..x 0, f (lineEquiv t))) S := by
+  subst hS
+  have hg : MemLp (fun t => f (lineEquiv t)) q (volume.restrict (Ioo s₀ s₁)) :=
+    hf.comp_measurePreserving measurePreserving_lineEquiv_restrict
   have : IsFiniteMeasure (volume.restrict (Ioo s₀ s₁)) := Real.isFiniteMeasure_restrict_Ioo s₀ s₁
-  have hgi : IntegrableOn g (Ioo s₀ s₁) := hg.integrable hq
-  have hγ : 0 ≤ 1 - 1 / q.toReal := ENNReal.one_sub_one_div_toReal_nonneg hq
-  refine HolderOnWith.of_dist_le fun x hx y hy => ?_
-  have hd : dist x y = |x 0 - y 0| := by
-    rw [← lineEquiv.symm.dist_map, lineEquiv_symm_apply, lineEquiv_symm_apply, Real.dist_eq]
-  rw [LinearIsometryEquiv.dist_map, dist_eq_norm, Real.coe_toNNReal _ hγ,
-    ENNReal.coe_toNNReal_eq_toReal, hd, mul_comm]
-  exact (hasWeakLineDerivOn_intervalIntegral_left hgi).norm_sub_le_rpow_mul_eLpNorm hq hg
-    (TauCeti.intervalIntegral.continuousOn_primitive_interval_of_integrableOn_Ioo hgi
-      (left_mem_Icc.2 hs.le)) Filter.EventuallyEq.rfl
-    (Ioo_subset_Icc_self (mem_intervalDomain.1 hy)) (Ioo_subset_Icc_self (mem_intervalDomain.1 hx))
+  refine ⟨(intervalIntegrable_iff_integrableOn_Ioo_of_le hs.le).2 (hg.integrable hq), ?_⟩
+  rw [← eLpNorm_comp_measurePreserving hf.aestronglyMeasurable
+    measurePreserving_lineEquiv_restrict]
+  exact holderOnWith_lineEquiv_primitive hs hq hg
 
 /-- The weak equation `-(a u')' = f - G'` on `Ω`, tested against test functions, holds for the
 restriction of `u` to an interval domain `(s₀, s₁) ⊆ Ω`, tested against test functions there, in
@@ -295,27 +245,11 @@ private theorem exists_forall_energyFormH1_restrictL_eq_and_holderOnWith
         linarith [dist_triangle_right x y x₀, mem_ball.1 hx, mem_ball.1 hy])
   have h4r : ((4 * r).toNNReal : ℝ) = 4 * r := Real.coe_toNNReal _ (by positivity)
   -- The primitive `Φ` of `f` along the line.
-  set g : ℝ → ℝ := fun t => f (lineEquiv t)
-  have hfID : MemLp f q
-      (volume.restrict (intervalDomain s₀ s₁ : Set (EuclideanSpace ℝ (Fin 1)))) := by
-    rw [hID]
-    exact hf
-  have hg : MemLp g q (volume.restrict (Ioo s₀ s₁)) :=
-    hfID.comp_measurePreserving measurePreserving_lineEquiv_restrict
-  have hgN : eLpNorm g q (volume.restrict (Ioo s₀ s₁)) =
-      eLpNorm f q (volume.restrict (ball x₀ (2 * r))) := by
-    rw [← hID]
-    exact eLpNorm_comp_measurePreserving hfID.aestronglyMeasurable
-      measurePreserving_lineEquiv_restrict
-  have : IsFiniteMeasure (volume.restrict (Ioo s₀ s₁)) := Real.isFiniteMeasure_restrict_Ioo s₀ s₁
-  have hgi : IntervalIntegrable g volume s₀ s₁ :=
-    (intervalIntegrable_iff_integrableOn_Ioo_of_le hs.le).2 (hg.integrable hq)
-  have hΦ := holderOnWith_lineEquiv_primitive hs hq hg
-  rw [hID, hgN] at hΦ
+  obtain ⟨hgi, hΦ⟩ := intervalIntegrable_and_holderOnWith_primitive hs hID hq hf
   have hΦβ := hΦ.of_le hdiam ((Real.le_toNNReal_iff_coe_le hγ).2 hβq)
   have hGβ := (hGK.of_le hdiam hβα).sub hΦβ
-  refine ⟨fun x => G x - lineEquiv (∫ t in s₀..x 0, g t), Ka * (4 * r).toNNReal ^ ((α : ℝ) - β),
-    _, haK.of_le hdiam hβα, ?_, hGβ, ?_, fun φ => ?_⟩
+  refine ⟨fun x => G x - lineEquiv (∫ t in s₀..x 0, f (lineEquiv t)),
+    Ka * (4 * r).toNNReal ^ ((α : ℝ) - β), _, haK.of_le hdiam hβα, ?_, hGβ, ?_, fun φ => ?_⟩
   · push_cast [NNReal.coe_rpow, h4r]
     exact mul_mul_rpow_sub_mul_rpow_le hr hM
   · push_cast [NNReal.coe_rpow, h4r, Real.coe_toNNReal _ hγ, ENNReal.coe_toNNReal_eq_toReal]
@@ -390,13 +324,8 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_
   obtain ⟨hH, hsup⟩ := hS (u := W1p.restrictL hB u) (f := 0) h haK' hGK' hM' MemLp.zero hu' hr
     hID.ge
   -- The restriction has the same gradient near `B(x₀, r)` and the same values on `B(x₀, 2r)`.
-  have hpr : EqOn (preciseRepresentative volume (W1p.gradient (W1p.restrictL hB u) :
-        EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)))
-      (preciseRepresentative volume (W1p.gradient u :
-        EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1))) (ball x₀ r) := fun x hx =>
-    preciseRepresentative_congr_ae_nhds
-      ((intervalDomain _ _).isOpen.mem_nhds (hID.ge (ball_subset_ball (by linarith) hx)))
-      (W1p.gradient_restrictL_ae hB u)
+  have hpr := W1p.eqOn_preciseRepresentative_gradient_restrictL hB u (s := ball x₀ r)
+    ((ball_subset_ball (by linarith)).trans hID.ge)
   have hval := W1p.value_restrictL_ae_of_subset hB hID.ge u
   have hint : ∫ x in ball x₀ (2 * r), W1p.value (W1p.restrictL hB u) x ^ 2 =
       ∫ x in ball x₀ (2 * r), W1p.value u x ^ 2 :=
@@ -470,48 +399,31 @@ theorem
         C * (Mu + r ^ (2 - 1 / q.toReal) *
             (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal +
           r ^ (1 + (α : ℝ)) * KG) := by
-  obtain ⟨C₀, hC₀, hS⟩ :=
-    exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_of_ae_abs_le
-      (n := 0) hβ hβ1 le_rfl (q := ⊤) le_top (by simpa using hβ1.le) (lam := lam) (Lam := Lam)
-      (M := 4 ^ ((α : ℝ) - β) * M)
-  refine ⟨C₀ * (1 + 4 ^ ((α : ℝ) - β) + 4 ^ (1 - 1 / q.toReal - β)), by positivity, ?_⟩
+  obtain ⟨C, hC, hmain⟩ :=
+    exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_of_one_le hβ hβ1 hβα
+      hq hβq (lam := lam) (Lam := Lam) (M := M)
+  obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 2 ^ ((((0 : ℕ) : ℝ) + 1) / 2) *
+      √(volume.real (ball (0 : EuclideanSpace ℝ (Fin (0 + 1))) 1)) := ⟨_, rfl⟩
+  have hc0 : 0 ≤ c := hc ▸ by positivity
+  refine ⟨C * (c + 1), by positivity, ?_⟩
   intro Omega u a G f Ka KG x₀ r Mu h haK hGK hM hf hu hMu hr hball
-  obtain ⟨hID, hB, G', Ka', KG', haK', hM', hGK', hKG', hu'⟩ :=
-    exists_forall_energyFormH1_restrictL_eq_and_holderOnWith hβ hβα hq hβq h haK hGK hM hf hu hr
-      hball
-  have hval := W1p.value_restrictL_ae_of_subset hB hID.ge u
-  have hMu' : ∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)), |W1p.value (W1p.restrictL hB u) x| ≤ Mu :=
-    (hval.and hMu).mono fun x hx => hx.1 ▸ hx.2
-  obtain ⟨hH, hsup⟩ := hS (u := W1p.restrictL hB u) (f := 0) h haK' hGK' hM' MemLp.zero hu' hMu'
-    hr hID.ge
-  have hpr : EqOn (preciseRepresentative volume (W1p.gradient (W1p.restrictL hB u) :
-        EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)))
-      (preciseRepresentative volume (W1p.gradient u :
-        EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1))) (ball x₀ r) := fun x hx =>
-    preciseRepresentative_congr_ae_nhds
-      ((intervalDomain _ _).isOpen.mem_nhds (hID.ge (ball_subset_ball (by linarith) hx)))
-      (W1p.gradient_restrictL_ae hB u)
-  have hMu0 : 0 ≤ Mu :=
-    nonneg_of_ae_restrict_abs_le (measure_ball_pos volume x₀ (by positivity)).ne' hMu
-  have hQ : Mu + r ^ (2 - (((0 : ℕ) : ℝ) + 1) / (⊤ : ℝ≥0∞).toReal) *
-        (eLpNorm (0 : EuclideanSpace ℝ (Fin 1) → ℝ) ⊤
-          (volume.restrict (ball x₀ (2 * r)))).toReal +
-      r ^ (1 + (β : ℝ)) * KG' ≤
-      (1 + 4 ^ ((α : ℝ) - β) + 4 ^ (1 - 1 / q.toReal - β)) *
-        (Mu + r ^ (2 - 1 / q.toReal) * (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal +
-          r ^ (1 + (α : ℝ)) * KG) := by
-    rw [hKG']
-    simpa using add_mul_add_mul_le hMu0 (by positivity) (by positivity)
-      (by positivity : (0 : ℝ) ≤ 4 ^ ((α : ℝ) - β))
-      (by positivity : (0 : ℝ) ≤ 4 ^ (1 - 1 / q.toReal - β))
-  refine ⟨(hH.congr hpr).mono_const (Real.toNNReal_le_toNNReal ?_), fun x hx => ?_⟩
-  · calc _ ≤ C₀ * r ^ (-(1 + (β : ℝ))) * _ :=
-          mul_le_mul_of_nonneg_left hQ (mul_nonneg hC₀ (by positivity))
-      _ = _ := by ring
-  · rw [← hpr hx]
-    calc _ ≤ _ := hsup x hx
-      _ ≤ C₀ * _ := mul_le_mul_of_nonneg_left hQ hC₀
-      _ = _ := by ring
+  obtain ⟨hH, hsup⟩ := hmain h haK hGK hM hf hu hr hball
+  obtain ⟨hMu0, hU⟩ := rpow_neg_mul_sqrt_setIntegral_le (n := 0) hr hball hMu
+  rw [← hc] at hU
+  have h₂ : 0 ≤ r ^ (2 - 1 / q.toReal) *
+      (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal := by positivity
+  have h₃ : 0 ≤ r ^ (1 + (α : ℝ)) * KG := by positivity
+  -- The scaled `L²` term is at most `c M_u`.
+  have hQle : r ^ (-(1 / 2 : ℝ)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) +
+      r ^ (2 - 1 / q.toReal) * (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal +
+      r ^ (1 + (α : ℝ)) * KG ≤
+      (c + 1) * (Mu + r ^ (2 - 1 / q.toReal) *
+        (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal + r ^ (1 + (α : ℝ)) * KG) := by
+    norm_num at hU
+    nlinarith [mul_nonneg hc0 h₂, mul_nonneg hc0 h₃]
+  refine ⟨hH.mono_const (Real.toNNReal_le_toNNReal ?_), fun x hx => (hsup x hx).trans ?_⟩
+  · exact (mul_le_mul_of_nonneg_left hQle (by positivity)).trans_eq (by ring)
+  · exact (mul_le_mul_of_nonneg_left hQle hC).trans_eq (by ring)
 
 end PDE
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 import TauCeti.Analysis.PDE.Caccioppoli.Divergence
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
@@ -75,6 +76,8 @@ All in the `TauCeti.PDE` namespace.
   `exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_of_ae_abs_le_of_le_mul`:
   the two estimates normalized by `λ`, with constants depending on `λ` and `Λ` only through
   `Λ / λ`.
+* `rpow_neg_mul_sqrt_setIntegral_le`: an almost-everywhere bound `M_u` for `|u|` on `B(x₀, 2r)`
+  bounds the scaled `L²` term `r^{-d/2} ‖u‖_{L²(B(x₀, 2r))}` by a dimensional multiple of `M_u`.
 
 ## References
 
@@ -423,26 +426,6 @@ private theorem mul_add_add_le_mul_mul {C₀ K r A F F' X KG α β t : ℝ} (hr 
         gcongr
     _ = _ := by ring
 
-/-- A Hölder bound on a set `s ⊆ U` for the precise representative of the gradient of the
-restriction of `u ∈ H¹(Ω)` to an open `U ⊆ Ω` is one for the precise representative of `∇u`: the
-two gradients agree almost everywhere on `U`, a neighbourhood of every point of `s`. -/
-private theorem holderOnWith_preciseRepresentative_gradient_of_restrictL
-    {Omega U : Opens (EuclideanSpace ℝ (Fin (n + 1)))} (hU : U ≤ Omega) {u : W1p volume Omega 2}
-    {s : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hs : s ⊆ U) {C β : ℝ≥0}
-    (hH : HolderOnWith C β (preciseRepresentative volume (W1p.gradient (W1p.restrictL hU u) :
-      EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))) s) :
-    HolderOnWith C β (preciseRepresentative volume (W1p.gradient u :
-      EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))) s := by
-  have heq : EqOn (preciseRepresentative volume (W1p.gradient (W1p.restrictL hU u) :
-        EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))))
-      (preciseRepresentative volume (W1p.gradient u :
-        EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))) s :=
-    fun x hx => preciseRepresentative_congr_ae_nhds (U.isOpen.mem_nhds (hs hx))
-      (W1p.gradient_restrictL_ae hU u)
-  intro x hx y hy
-  rw [← heq hx, ← heq hy]
-  exact hH x hx y hy
-
 /-- **The Hölder half of the scaled estimate.** The constant of
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le` for the
 Hölder seminorm of `∇u` on `B(x₀, r)`. -/
@@ -500,8 +483,8 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_ball
     (h.mono_set (ball_subset_ball (by linarith))) (by rw [hth]; exact haK.mono hsub)
     (by rw [hth]; exact hGK.mono hsub) hM' (by rw [hth]; exact hfB') hu' (half_pos hr) hth.le
   rw [hth] at hH
-  have hH' := holderOnWith_preciseRepresentative_gradient_of_restrictL hB'
-    (ball_subset_ball (by linarith)) hH
+  have hH' := hH.congr
+    (W1p.eqOn_preciseRepresentative_gradient_restrictL hB' u (ball_subset_ball (by linarith)))
   refine hH'.mono_const (Real.toNNReal_le_toNNReal ?_)
   -- The `L²` norm of the gradient of the restriction is controlled by the Caccioppoli bound.
   have hgradB' : ‖W1p.gradient (W1p.restrictL hB' u)‖ ^ 2 ≤
@@ -720,7 +703,7 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le
 
 /-- A bound `|u| ≤ M_u` almost everywhere on `B(x₀, 2r)` bounds the scaled `L²` norm:
 `r^{-d/2} ‖u‖_{L²(B(x₀, 2r))} ≤ 2^{d/2} |B(0, 1)|^{1/2} M_u`, where `d = n + 1`. -/
-private theorem rpow_neg_mul_sqrt_setIntegral_le {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+theorem rpow_neg_mul_sqrt_setIntegral_le {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     {u : W1p volume Omega 2} {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {r Mu : ℝ} (hr : 0 < r)
     (hball : ball x₀ (2 * r) ⊆ Omega)
     (hMu : ∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)), |W1p.value u x| ≤ Mu) :
