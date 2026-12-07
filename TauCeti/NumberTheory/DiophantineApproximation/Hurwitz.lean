@@ -129,6 +129,19 @@ open GenContFract (of)
 
 variable {ξ : ℝ} {n : ℕ}
 
+/-- For `0 ≤ x`, the inequality `y ^ 2 - √5 x y + x ^ 2 ≤ 0` gives `y ≤ φ x`: the roots of
+`t ^ 2 - √5 t + 1` are `φ` and `φ - 1`. -/
+private theorem le_goldenRatio_mul_of_sq_sub_sqrt_five_mul_add_sq_nonpos {x y : ℝ} (hx : 0 ≤ x)
+    (h : y ^ 2 - √5 * x * y + x ^ 2 ≤ 0) : y ≤ φ * x := by
+  have hs2 : √5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+  have hfac : (y - φ * x) * (y - (φ - 1) * x) = y ^ 2 - √5 * x * y + x ^ 2 := by
+    rw [goldenRatio]
+    linear_combination (x ^ 2 / 4) * hs2
+  by_contra hc
+  have h₁ : 0 < y - φ * x := sub_pos.2 (not_le.1 hc)
+  have h₂ : 0 < y - (φ - 1) * x := by nlinarith
+  nlinarith [mul_pos h₁ h₂]
+
 /-- If two consecutive convergents `pₙ / qₙ` and `pₙ₊₁ / qₙ₊₁` both satisfy
 `qₖ |qₖ ξ - pₖ| ≥ 1 / √5`, then `qₙ₊₁ < φ qₙ`. -/
 theorem convDen_succ_lt_goldenRatio_mul_convDen
@@ -141,12 +154,10 @@ theorem convDen_succ_lt_goldenRatio_mul_convDen
     exact (by positivity : (0 : ℝ) < 1 / √5).not_ge hn
   have key := abs_convErr_mul_convDen_succ_add_abs_convErr_succ_mul_convDen h
   have hx : (0 : ℝ) < ξ.convDen n := cast_convDen_pos ξ n
-  have hxy : (ξ.convDen n : ℝ) ≤ ξ.convDen (n + 1) := mod_cast monotone_convDen ξ n.le_succ
   set x : ℝ := (ξ.convDen n : ℝ)
   set y : ℝ := (ξ.convDen (n + 1) : ℝ)
   set e := |ξ.convErr n|
   set f := |ξ.convErr (n + 1)|
-  have hs2 : √5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
   rw [div_le_iff₀ (by positivity)] at hn hn₁
   -- `y ^ 2 + x ^ 2 ≤ √5 x y (e y + f x) = √5 x y`
   have hq : y ^ 2 - √5 * x * y + x ^ 2 ≤ 0 := by
@@ -154,16 +165,7 @@ theorem convDen_succ_lt_goldenRatio_mul_convDen
       linear_combination (-(√5 * x * y)) * key
     nlinarith [mul_le_mul_of_nonneg_left hn (sq_nonneg y),
       mul_le_mul_of_nonneg_left hn₁ (sq_nonneg x)]
-  -- The roots of `t ^ 2 - √5 t + 1` are `φ` and `φ - 1`.
-  have hfac : (y - φ * x) * (y - (φ - 1) * x) = y ^ 2 - √5 * x * y + x ^ 2 := by
-    rw [goldenRatio]
-    linear_combination (x ^ 2 / 4) * hs2
-  have hpos : 0 < y - (φ - 1) * x := by
-    nlinarith [mul_pos (sub_pos.2 goldenRatio_lt_two) hx]
-  have hle : y ≤ φ * x := by
-    by_contra hc
-    nlinarith [mul_pos (sub_pos.2 (not_le.1 hc)) hpos]
-  refine hle.lt_of_ne fun heq ↦
+  refine (le_goldenRatio_mul_of_sq_sub_sqrt_five_mul_add_sq_nonpos hx.le hq).lt_of_ne fun heq ↦
     goldenRatio_irrational ⟨(ξ.convDen (n + 1) : ℚ) / ξ.convDen n, ?_⟩
   push_cast
   rw [div_eq_iff hx.ne']
