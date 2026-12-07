@@ -262,8 +262,7 @@ theorem restrictD_comp_restrictD (s : ℤ) (n : ℕ) :
 abbrev subcomplex (s : ℤ) : CochainComplex (ModuleCat.{v} R) ℕ :=
   CochainComplex.of (fun n ↦ ModuleCat.of R (𝓕.F s n))
     (fun n ↦ ModuleCat.ofHom (𝓕.restrictD s n)) fun n ↦ by
-      rw [← ModuleCat.ofHom_comp, 𝓕.restrictD_comp_restrictD]
-      rfl
+      rw [← ModuleCat.ofHom_comp, 𝓕.restrictD_comp_restrictD, ModuleCat.ofHom_zero]
 
 theorem subcomplex_d (s : ℤ) (n : ℕ) :
     (𝓕.subcomplex s).d n (n + 1) = ModuleCat.ofHom (𝓕.restrictD s n) :=
