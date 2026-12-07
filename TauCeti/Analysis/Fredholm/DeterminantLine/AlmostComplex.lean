@@ -90,6 +90,8 @@ in that setting, for an operator `A` intertwining almost complex structures `J` 
 
 * `TauCeti.IsComplexLinearMap.detLineOrientationTransport_eq_of_canonicalDetLineOrientation`: the
   canonical orientation as transport along any path equal to the segment.
+* `TauCeti.IsComplexLinearMap.canonicalDetLineOrientation_eq_units_smul`: scaling the complex
+  orientation of `A` scales the canonical orientation.
 * `TauCeti.IsComplexLinearMap.canonicalDetLineOrientation_self`: with no compact part, the
   canonical orientation is the complex orientation.
 * `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_forall_bijective`: the
@@ -190,6 +192,21 @@ theorem IsComplexLinearMap.canonicalDetLineOrientation_def
           (Module.Ray.map (LinearMap.detLineCongrOfEq (by rw [zero_smul, add_zero]))
             hA.complexDetLineOrientation)) := by
   rw [canonicalDetLineOrientation]
+
+/-- **Scaling the complex orientation scales the canonical orientation.** If the complex
+orientation of `A` for `J`, `J'` is `u` times its complex orientation for other almost complex
+structures `K`, `K'`, then the canonical orientation of `B` built from the first is `u` times that
+built from the second: transport along the segment from `A` to `B` commutes with scaling. -/
+theorem IsComplexLinearMap.canonicalDetLineOrientation_eq_units_smul
+    {K : AlmostComplexStructure E} {K' : AlmostComplexStructure F}
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAK : IsComplexLinearMap K K' (A : E →ₗ[ℝ] F))
+    (hAF : A.IsFredholm) (hK : IsCompactOperator ⇑(B - A))
+    [FiniteDimensional ℝ (LinearMap.ker (A : E →ₗ[ℝ] F))]
+    [FiniteDimensional ℝ (F ⧸ LinearMap.range (A : E →ₗ[ℝ] F))] {u : ℝˣ}
+    (h : hA.complexDetLineOrientation = u • hAK.complexDetLineOrientation) :
+    hA.canonicalDetLineOrientation hAF hK = u • hAK.canonicalDetLineOrientation hAF hK := by
+  rw [canonicalDetLineOrientation_def, canonicalDetLineOrientation_def, h,
+    Module.Ray.map_units_smul, detLineOrientationTransport_units_smul, Module.Ray.map_units_smul]
 
 /-- The canonical orientation of `B` is the complex orientation of `A` transported along any path
 `P` which is pointwise equal to the segment `t ↦ A + t (B - A)`. -/

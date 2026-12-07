@@ -194,8 +194,8 @@ theorem IsComplexLinearMap.canonicalDetLineOrientation_eq_neg_one_pow_smul_of_co
   have hcanK : hAK.canonicalDetLineOrientation hAF hBA = hBK.complexDetLineOrientation := by
     rw [canonicalDetLineOrientation_congr hKc hAK hAF hBA hBK hBF (by simpa using
       isCompactOperator_zero), canonicalDetLineOrientation_self]
-  rw [← hcanK, canonicalDetLineOrientation_def, canonicalDetLineOrientation_def, hcomplex,
-    Module.Ray.map_units_smul, detLineOrientationTransport_units_smul, Module.Ray.map_units_smul]
+  rw [← hcanK]
+  exact hA.canonicalDetLineOrientation_eq_units_smul hAK hAF hBA hcomplex
 
 /-- **Operators whose antilinear part anticommutes with an involution have no negative sign.**
 Let `σE`, `σF` be continuous involutions commuting with almost complex structures `J` (continuous)
@@ -246,8 +246,8 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_ne_neg_one_of
     (fun x ↦ by simp only [hK, map_neg, hJE])
     (fun y ↦ by simp only [hK', map_neg, hJF])
     (fun x ↦ by simp [hK, AlmostComplexStructure.apply_apply])
-    (fun y ↦ by simp [hK', AlmostComplexStructure.apply_apply]), hind, ← two_mul, pow_mul,
-    neg_one_sq, one_pow, one_smul]
+    (fun y ↦ by simp [hK', AlmostComplexStructure.apply_apply]), hind, Even.neg_one_pow ⟨_, rfl⟩,
+    one_smul]
   by_cases hb : Function.Bijective B
   · rw [hBK.detLineSign_complexDetLineOrientation_of_bijective hb]
     decide

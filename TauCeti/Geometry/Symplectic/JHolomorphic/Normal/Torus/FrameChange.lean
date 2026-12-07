@@ -84,7 +84,7 @@ up to these isomorphisms.
   linear on Sobolev sections and on `(0,1)`-forms.
 * `TauCeti.torusFrameSobolevEquiv_const_I`, `TauCeti.torusFrameZeroOneEquiv_const_I`: the change
   of trivialization by the constant `i` is multiplication by `i`.
-* `TauCeti.torusCauchyRiemannSobolevL_almostComplexStructure`: the realization of
+* `TauCeti.torusCauchyRiemannSobolevL_almostComplexStructure_eq_neg`: the realization of
   `∂bar + ν + μ conj` applied to `i w` is `i` times that of `∂bar + ν - μ conj` applied to `w`.
 * `TauCeti.torusLinearPhase_add_eq_neg`: the phase of a real linear form changes sign under
   translation by a half period.
@@ -445,7 +445,7 @@ theorem torusCauchyRiemannSobolevL_torusFrameSobolevEquiv
 `D = ∂bar + ν + μ conj` applied to `i w` is `i` times the realization of `∂bar + ν - μ conj` applied
 to `w`, for every `w` in `W^{1,p}`: this is the change of trivialization by the constant `i`, which
 turns `μ` into `μ conj i / i = -μ`. -/
-theorem torusCauchyRiemannSobolevL_almostComplexStructure (hp : p ≠ ⊤)
+theorem torusCauchyRiemannSobolevL_almostComplexStructure_eq_neg (hp : p ≠ ⊤)
     (w : SobolevSection A volume p 1) :
     torusCauchyRiemannSobolevL A hν hμ p (SobolevSection.almostComplexStructure A volume p 1 w) =
       zeroOneSobolevSections.almostComplexStructure A volume p 0

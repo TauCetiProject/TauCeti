@@ -104,11 +104,12 @@ label of this double cover. That it does carry it needs the cover signs to be th
 signs of the twisted normal operators of the new torus, which is not proved here. For the model
 operator on the double cover with coefficients pulled back from `C`, the signs of the restricted
 characters are the cover signs
-(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`); identifying
-the new torus's operators with that model operator, and the sign `+` of the other characters,
-remain open. Since changing `s ι` reverses the untwisted
-sign of the double cover (`TauCeti.coverTwistSign_ker_update`), the signs `s'` are those of the
-double cover of `C` after the flip with the untwisted sign reversed.
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`), and the
+signs of the other characters are not `-1`, so they are the sign `+` at nondegenerate data
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`); identifying
+the new torus's operators with that model operator remains open. Since changing `s ι` reverses the
+untwisted sign of the double cover (`TauCeti.coverTwistSign_ker_update`), the signs `s'` are those
+of the double cover of `C` after the flip with the untwisted sign reversed.
 The resulting invariance of the weighted count is
 `TauCeti.Geometry.Symplectic.JHolomorphic.Bifurcation.TwistSign`.
 

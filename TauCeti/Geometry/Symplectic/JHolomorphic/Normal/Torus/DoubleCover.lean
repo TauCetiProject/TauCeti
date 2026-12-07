@@ -12,9 +12,6 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DeckEigenspace
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Pullback
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Index
 import TauCeti.GroupTheory.Index.DomRestrict
-import TauCeti.LinearAlgebra.LinearEquiv.Basic
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Range
-import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 
 /-!
 # The realizations of the normal operator of a torus on its double covers
@@ -88,7 +85,8 @@ therefore complex linear for the almost complex structure `-i τ`, which commute
 canonical orientation is its complex orientation for `-i τ`, up to the sign `(-1)` to the complex
 index of the deck-invariant part of `∂bar + ν'`
 (`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_ne_neg_one_of_comp_eq`). That
-part is the operator `∂bar + ν'` of `C`, of index `0`.
+part is conjugate, through the pullbacks, to the operator `∂bar + ν` of `C` with the same lift to
+the plane, which has index `0`.
 
 The coefficients are given on each torus, with the relations between their lifts to the plane as
 hypotheses, so the statements apply to any choice of realization of the coefficients.
@@ -294,6 +292,32 @@ private theorem cexp_signCharacterLift_eq_neg_one [IsZLattice ℝ Λ.toIntSubmod
   rw [hω₀, uzpow_one] at h'
   simpa using h'
 
+/-- On a cover `ℂ ⧸ Λ' → ℂ ⧸ Λ` whose fibres are the orbits of the translation by `a`, the pullbacks
+of Sobolev sections and of `(0,1)`-forms are onto the sections and forms invariant under the
+translation. -/
+private theorem range_pullback_eq_eigenspace (hΛ : Λ' ≤ Λ) {a : ℂ ⧸ Λ'}
+    (hqa : ∀ x, AddSubgroup.quotientMapOfLE hΛ (a + x) = AddSubgroup.quotientMapOfLE hΛ x)
+    (hfib : ∀ x x', AddSubgroup.quotientMapOfLE hΛ x = AddSubgroup.quotientMapOfLE hΛ x' →
+      x' = x ∨ x' = a + x) :
+    LinearMap.range (SobolevSection.compLocalDiffeomorphL A' A _
+        (AddSubgroup.isLocalDiffeomorph_quotientMapOfLE Λ' hΛ (I := 𝓘(ℝ, ℂ)) (n := ∞))
+        (AddSubgroup.quotientMapOfLE_surjective hΛ) volume p 1 :
+        SobolevSection A volume p 1 →ₗ[ℝ] SobolevSection A' volume p 1) =
+      Module.End.eigenspace (SobolevSection.compDiffeomorphL A' A'
+        (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) volume p 1 :
+        Module.End ℝ (SobolevSection A' volume p 1)) 1 ∧
+    LinearMap.range (torusZeroOneCoverL hΛ A A' p 0 :
+        zeroOneSobolevSections A volume p 0 →ₗ[ℝ] zeroOneSobolevSections A' volume p 0) =
+      Module.End.eigenspace (torusZeroOneTranslateL A' p 0 a :
+        Module.End ℝ (zeroOneSobolevSections A' volume p 0)) 1 := by
+  have hq0 : AddSubgroup.quotientMapOfLE hΛ (0 : ℂ ⧸ Λ') = 0 :=
+    AddSubgroup.quotientMapOfLE_apply_mk hΛ 0
+  refine ⟨SobolevSection.range_compLocalDiffeomorphL_eq_eigenspace _ _
+    (fun x ↦ by rw [Diffeomorph.constVAdd_apply, vadd_eq_add]; exact hqa x)
+    fun x x' h ↦ by rw [Diffeomorph.constVAdd_apply, vadd_eq_add]; exact hfib x x' h, ?_⟩
+  exact range_torusZeroOneCoverL_eq_eigenspace (by simpa [hq0] using hqa 0)
+    fun x hx ↦ by simpa using hfib 0 x (hq0.trans hx.symm)
+
 include hν hμ in
 /-- **The invariant part on a double cover.** Let `ℂ ⧸ Λ' → ℂ ⧸ Λ` be a cover whose fibres are the
 orbits of the translation by `a`, with `a + a = 0`, and let the coefficients `ν'`, `μ'` on
@@ -311,17 +335,9 @@ private theorem torusDeckDetLineSign_eq_of_quotientMapOfLE (hΛ : Λ' ≤ Λ) {a
       (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign := by
   have hq := AddSubgroup.isLocalDiffeomorph_quotientMapOfLE Λ' hΛ (I := 𝓘(ℝ, ℂ)) (n := ∞)
   have hqs := AddSubgroup.quotientMapOfLE_surjective hΛ
-  have hq0 : AddSubgroup.quotientMapOfLE hΛ (0 : ℂ ⧸ Λ') = 0 :=
-    AddSubgroup.quotientMapOfLE_apply_mk hΛ 0
   -- The pullbacks are injective, complex linear and onto the invariant sections and forms, and
   -- they intertwine the operators.
-  have hE := SobolevSection.range_compLocalDiffeomorphL_eq_eigenspace (A := A') (B := A)
-    (μ := volume) (p := p) (k := 1) hq hqs
-    (τ := Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a)
-    (fun x ↦ by rw [Diffeomorph.constVAdd_apply, vadd_eq_add]; exact hqa x)
-    fun x x' h ↦ by rw [Diffeomorph.constVAdd_apply, vadd_eq_add]; exact hfib x x' h
-  have hF := range_torusZeroOneCoverL_eq_eigenspace (h := hΛ) (A := A) (A' := A') (p := p)
-    (k := 0) (by simpa [hq0] using hqa 0) fun x hx ↦ by simpa using hfib 0 x (hq0.trans hx.symm)
+  obtain ⟨hE, hF⟩ := range_pullback_eq_eigenspace (p := p) A A' hΛ hqa hfib
   have hqν := AddSubgroup.apply_eq_apply_quotientMapOfLE hΛ hν'_eq
   have hqμ := AddSubgroup.apply_eq_apply_quotientMapOfLE hΛ hμ'_eq
   -- The two sides are those of the abstract statement, by `torusCanonicalDetLineOrientation_def`
@@ -520,74 +536,38 @@ private theorem finrank_ker_restrictEigenspace_one_torusCauchyRiemannSobolevL
             p).restrictEigenspace h 1).range) := by
   obtain ⟨A⟩ : Nonempty (FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ)) :=
     FiniteBundleAtlas.nonempty
+  -- The pullbacks are injective and onto the invariant sections and forms, and they conjugate
+  -- the realization on `ℂ ⧸ Λ` to that on `ℂ ⧸ Λ'`.
   have hq := AddSubgroup.isLocalDiffeomorph_quotientMapOfLE Λ' hΛ (I := 𝓘(ℝ, ℂ)) (n := ∞)
   have hqs := AddSubgroup.quotientMapOfLE_surjective hΛ
-  have hq0 : AddSubgroup.quotientMapOfLE hΛ (0 : ℂ ⧸ Λ') = 0 :=
-    AddSubgroup.quotientMapOfLE_apply_mk hΛ 0
-  -- The pullbacks are isomorphisms onto the invariant sections and forms.
-  have hE := SobolevSection.range_compLocalDiffeomorphL_eq_eigenspace (A := A') (B := A)
-    (μ := volume) (p := p) (k := 1) hq hqs
-    (τ := Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a)
-    (fun x ↦ by rw [Diffeomorph.constVAdd_apply, vadd_eq_add]; exact hqa x)
-    fun x x' h ↦ by rw [Diffeomorph.constVAdd_apply, vadd_eq_add]; exact hfib x x' h
-  have hF := range_torusZeroOneCoverL_eq_eigenspace (h := hΛ) (A := A) (A' := A') (p := p)
-    (k := 0) (by simpa [hq0] using hqa 0) fun x hx ↦ by simpa using hfib 0 x (hq0.trans hx.symm)
-  let e₁ := ((SobolevSection.compLocalDiffeomorphL A' A _ hq hqs volume p 1).equivRange
-    (SobolevSection.compLocalDiffeomorphL_injective (A := A') (B := A) (hf := hq) (hfs := hqs))
-    (ContinuousLinearMap.isClosed_range_of_range_eq hE)).trans (ContinuousLinearEquiv.ofEq _ _ hE)
-  let e₂ := ((torusZeroOneCoverL hΛ A A' p 0).equivRange (torusZeroOneCoverL_injective hΛ A A' p 0)
-    (ContinuousLinearMap.isClosed_range_of_range_eq hF)).trans (ContinuousLinearEquiv.ofEq _ _ hF)
-  -- `equivRange` is the corestriction of the pullback to its range and `ofEq` the identity on
-  -- elements, both by definition.
-  have he₁ (x : SobolevSection A volume p 1) :
-      (e₁ x : SobolevSection A' volume p 1) =
-        SobolevSection.compLocalDiffeomorphL A' A _ hq hqs volume p 1 x := rfl
-  have he₂ (y : zeroOneSobolevSections A volume p 0) :
-      (e₂ y : zeroOneSobolevSections A' volume p 0) = torusZeroOneCoverL hΛ A A' p 0 y := rfl
-  -- They conjugate the realization on `ℂ ⧸ Λ` to the invariant part of that on `ℂ ⧸ Λ'`.
+  obtain ⟨hE, hF⟩ := range_pullback_eq_eigenspace (p := p) A A' hΛ hqa hfib
+  have hP := SobolevSection.compLocalDiffeomorphL_injective (A := A') (B := A) (μ := volume)
+    (p := p) (k := 1) (hf := hq) (hfs := hqs)
+  have hQ := torusZeroOneCoverL_injective hΛ A A' p 0
   have hAP := torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL_quotientMapOfLE (A := A)
     (A' := A') (μ := fun _ ↦ 0) (μ' := fun _ ↦ 0) hΛ hν contMDiff_const hν' contMDiff_const
     (AddSubgroup.apply_eq_apply_quotientMapOfLE hΛ hν'_eq) (fun _ ↦ rfl) hp_top
-  have hconj : e₂.toLinearEquiv.toLinearMap ∘ₗ
-      (torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p).toLinearMap =
-        ((torusCauchyRiemannSobolevL A' hν' (μ := fun _ ↦ 0) contMDiff_const
-          p).restrictEigenspace h 1).toLinearMap ∘ₗ e₁.toLinearEquiv.toLinearMap :=
-    LinearMap.ext fun x ↦ Subtype.ext (by simpa [he₁, he₂] using congr($hAP x).symm)
   -- On `ℂ ⧸ Λ` the kernel and the cokernel have the same dimension.
   have h₀ := ContinuousLinearMap.index_eq_finrank_sub
     (torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p)
   rw [index_torusCauchyRiemannSobolevL_eq_zero A hν contMDiff_const hp hp_top] at h₀
-  have h₁ : Module.finrank ℝ (torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const
-      p).ker = Module.finrank ℝ (_ ⧸ (torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0)
-        contMDiff_const p).range) := by
-    omega
-  have hk := (LinearMap.kerEquivOfComp e₁.toLinearEquiv e₂.toLinearEquiv hconj).finrank_eq
-  have hc := (LinearMap.cokerEquivOfComp e₁.toLinearEquiv e₂.toLinearEquiv hconj).finrank_eq
-  rw [← hk, ← hc]
-  exact h₁
+  rw [ContinuousLinearMap.finrank_ker_restrictEigenspace_one_eq_of_comp_eq h hP hQ hE hF hAP,
+    ContinuousLinearMap.finrank_coker_restrictEigenspace_one_eq_of_comp_eq h hP hQ hE hF hAP]
+  omega
 
 omit [DiscreteTopology Λ] in
 /-- **A sign character of `ker ι` that is not a restriction is `1` at twice a vector off `ker ι`.**
-If `φ` is not the restriction of a sign character of `Λ`, there is `ω₀ ∈ Λ` with `ι ω₀ = 1`
-(otherwise `ker ι = Λ`), and at `ω₀ + ω₀ ∈ ker ι` the character `φ` is `1`
-(`AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two`). So a lift `c` of `φ` has phase
-`e_(-2 c) (ω₀) = -1`. -/
+If `φ` is not the restriction of a sign character of `Λ`, there is `ω₀ ∈ Λ` with `ι ω₀ = 1` at
+which `φ (ω₀ + ω₀) = 1`
+(`AddMonoidHom.exists_eq_one_and_apply_add_self_eq_one_of_forall_domRestrict_ne`). So a lift `c`
+of `φ` has phase `e_(-2 c) (ω₀) = -1`. -/
 private theorem exists_linearPhase_neg_two_smul_eq_neg_one {ι : Λ →+ ZMod 2}
     {φ : ι.ker →+ ZMod 2} (hφ : ∀ χ : Λ →+ ZMod 2, χ.domRestrict ι.ker ≠ φ) (c : ℂ →L[ℝ] ℝ)
     (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype.domRestrict ι.ker g)) =
       (((-1 : ℤˣ) ^ φ g : ℤˣ) : ℂ)) :
     ∃ ω₀ : Λ, ι ω₀ = 1 ∧ linearPhase (-2 • c) (ω₀ : ℂ) = -1 := by
-  -- If `ι = 0`, every sign character of `ker ι = Λ` is a restriction.
-  obtain ⟨ω₀, hω₀⟩ : ∃ ω₀ : Λ, ι ω₀ = 1 := by
-    by_contra! h
-    refine hφ (φ.comp (AddMonoidHom.codRestrict (AddMonoidHom.id Λ) ι.ker fun g ↦
-      ι.mem_ker.2 ?_)) (AddMonoidHom.ext fun g ↦ rfl)
-    by_contra hg
-    exact h g (ZMod.ne_zero_iff_eq_one.1 hg)
-  have hφ₀ : φ ⟨ω₀ + ω₀, ι.add_self_mem_ker_zmod_two ω₀⟩ = 1 :=
-    ZMod.ne_zero_iff_eq_one.1 fun h ↦
-      let ⟨χ, hχ⟩ := (AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two hω₀).2 h
-      hφ χ hχ
+  obtain ⟨ω₀, hω₀, hφ₀⟩ :=
+    AddMonoidHom.exists_eq_one_and_apply_add_self_eq_one_of_forall_domRestrict_ne hφ
   refine ⟨ω₀, hω₀, ?_⟩
   -- `e_(-2 c) (ω₀)` is the inverse of `exp (2π i c (ω₀ + ω₀)) = (-1) ^ φ (ω₀ + ω₀) = -1`.
   have h := hc ⟨ω₀ + ω₀, ι.add_self_mem_ker_zmod_two ω₀⟩
@@ -624,7 +604,7 @@ private theorem detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_anti
         (SobolevSection.compDiffeomorphL A' A' (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) volume p 1 w)) =
       zeroOneSobolevSections.almostComplexStructure A' volume p 0
         (torusZeroOneTranslateL A' p 0 a (torusCauchyRiemannSobolevL A' hν' hμ' p w)) := by
-    rw [torusCauchyRiemannSobolevL_almostComplexStructure A' hν' hμ' hp_top,
+    rw [torusCauchyRiemannSobolevL_almostComplexStructure_eq_neg A' hν' hμ' hp_top,
       ← ContinuousLinearMap.comp_apply,
       torusCauchyRiemannSobolevL_comp_compDiffeomorphL_of_apply_add hν' hμ'.neg hν' hμ' hνa
         (fun x ↦ hμa x) hp_top, ContinuousLinearMap.comp_apply]
