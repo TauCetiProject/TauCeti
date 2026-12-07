@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Smoothing
 
 /-!
 # Images of symbols under maps of the coefficient spaces
@@ -13,7 +13,9 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Basic
 The image of a symbol under a continuous linear map of the coefficient spaces, such as conjugation
 by isomorphisms of `V` and `W`, or the passage `ℓ ∘ a ∘ e` to a scalar entry
 (`TauCeti.Symbol.entryMap`) and back (`TauCeti.Symbol.singleEntryMap`), has the same order
-(`TauCeti.Symbol.map`), and commutes with mixed, spatial and frequency derivatives
+(`TauCeti.Symbol.map`), vanishes wherever the symbol does
+(`TauCeti.Symbol.coefficient_map_eq_zero_of_coefficient_eq_zero`), and commutes with raising the
+order (`TauCeti.Symbol.map_inclusion`) and with mixed, spatial and frequency derivatives
 (`TauCeti.Symbol.mixedDeriv_map`, `TauCeti.Symbol.spatialDeriv_map`,
 `TauCeti.Symbol.frequencyDeriv_map`). In particular, if every value of a symbol commutes with an
 operator `T`, so do the values of its derivatives
@@ -67,6 +69,29 @@ theorem coefficient_map (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a : 
     (p : CoordinateSpace n × CoordinateSpace n) : (a.map Φ).coefficient p = Φ (a.coefficient p) :=
   (rfl)
 
+/-- The image under a continuous linear map of a difference of symbols is the difference of the
+images. -/
+@[simp]
+protected theorem map_sub (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a b : Symbol n V W m) :
+    (a - b).map Φ = a.map Φ - b.map Φ := by
+  ext1
+  funext p
+  simp
+
+/-- The image under a continuous linear map of a symbol vanishes wherever the symbol does. -/
+theorem coefficient_map_eq_zero_of_coefficient_eq_zero (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W'))
+    {a : Symbol n V W m} {p : CoordinateSpace n × CoordinateSpace n} (ha : a.coefficient p = 0) :
+    (a.map Φ).coefficient p = 0 := by
+  rw [coefficient_map, ha, map_zero]
+
+/-- Taking the image under a continuous linear map commutes with raising the order. -/
+@[simp]
+theorem map_inclusion (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) {m' : ℝ} (h : m ≤ m')
+    (a : Symbol n V W m) : (inclusion h a).map Φ = inclusion h (a.map Φ) := by
+  ext1
+  funext p
+  simp [coefficient_inclusion]
+
 /-- Mixed derivatives commute with the image under a continuous linear map. -/
 @[simp]
 theorem mixedDeriv_map (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a : Symbol n V W m)
@@ -119,7 +144,7 @@ theorem HasCompactSpatialSupport.map {a : Symbol n V W m} (ha : a.HasCompactSpat
     (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) : (a.map Φ).HasCompactSpatialSupport := by
   obtain ⟨K, hK, hKa⟩ := hasCompactSpatialSupport_iff.1 ha
   exact hasCompactSpatialSupport_iff.2
-    ⟨K, hK, fun x hx ξ ↦ by rw [coefficient_map, hKa x hx ξ, map_zero]⟩
+    ⟨K, hK, fun x hx ξ ↦ coefficient_map_eq_zero_of_coefficient_eq_zero Φ (hKa x hx ξ)⟩
 
 theorem IsSmoothing.map {a : Symbol n V W m} (ha : a.IsSmoothing)
     (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) : (a.map Φ).IsSmoothing :=
@@ -209,6 +234,13 @@ theorem coefficient_smulLeft_ofReal {ψ : CoordinateSpace n → ℝ}
     (p : CoordinateSpace n × CoordinateSpace n) :
     (smulLeft hψ a).coefficient p = ψ p.1 • a.coefficient p := by
   simp [Complex.coe_smul]
+
+/-- Multiplying by a smooth function of the position commutes with raising the order. -/
+@[simp]
+theorem smulLeft_inclusion {m' : ℝ} (h : m ≤ m') {ψ : CoordinateSpace n → ℂ}
+    (hψ : ContDiff ℝ ∞ ψ) (a : Symbol n V W m) :
+    smulLeft hψ (inclusion h a) = inclusion h (smulLeft hψ a) :=
+  Symbol.ext (funext fun p ↦ by simp [coefficient_inclusion])
 
 /-- Multiplying a symbol with compact spatial support by a smooth function of the position keeps
 compact spatial support. -/

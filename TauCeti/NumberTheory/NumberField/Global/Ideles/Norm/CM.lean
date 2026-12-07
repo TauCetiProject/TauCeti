@@ -144,6 +144,15 @@ theorem coe_ideleDivConj_apply (y : IdeleGroup (𝓞 E) E) :
     (ideleDivConj y : IdeleGroup (𝓞 E) E) = y / (complexConj E • y) :=
   (complexConj E).coe_normOneIdeleDivSmul_apply y
 
+/-- The conjugate of an idele has the conjugate complex coordinate at each infinite place. -/
+theorem _root_.NumberField.InfinitePlace.extensionEmbedding_ideleInfiniteCoord_complexConj_smul
+    (w : InfinitePlace E) (y : IdeleGroup (𝓞 E) E) :
+    extensionEmbedding w (w.ideleInfiniteCoord (complexConj E • y) : w.Completion) =
+      (starRingEnd ℂ) (extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion)) := by
+  simp only [coe_ideleInfiniteCoord, coe_idele_smul, adeleGaloisAction_fst]
+  rw [infiniteAdeleGaloisAction_apply, ← infiniteAdeleConj_def, infiniteAdeleConj_apply]
+  exact InfiniteAdeleRing.extensionEmbedding_star_apply _ w
+
 /-- At a complex place, division by conjugation squares the unit-modulus part of the idele
 coordinate. The complex coordinate is oriented by the place's chosen embedding. -/
 theorem _root_.NumberField.InfinitePlace.extensionEmbedding_ideleInfiniteCoord_ideleDivConj
@@ -151,13 +160,8 @@ theorem _root_.NumberField.InfinitePlace.extensionEmbedding_ideleInfiniteCoord_i
     extensionEmbedding w (w.ideleInfiniteCoord (ideleDivConj y).val : w.Completion) =
       (extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion) /
         ‖extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion)‖) ^ 2 := by
-  have hc : extensionEmbedding w (w.ideleInfiniteCoord (complexConj E • y) : w.Completion) =
-      (starRingEnd ℂ) (extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion)) := by
-    simp only [coe_ideleInfiniteCoord, coe_idele_smul, adeleGaloisAction_fst]
-    rw [infiniteAdeleGaloisAction_apply, ← infiniteAdeleConj_def, infiniteAdeleConj_apply]
-    exact InfiniteAdeleRing.extensionEmbedding_star_apply _ w
-  rw [coe_ideleDivConj_apply, map_div, Units.val_div_eq_div_val,
-    map_div₀, hc]
+  rw [coe_ideleDivConj_apply, map_div, Units.val_div_eq_div_val, map_div₀,
+    w.extensionEmbedding_ideleInfiniteCoord_complexConj_smul]
   exact RCLike.div_conj_eq_div_norm_sq _
 
 /-- Every adelic point of the CM norm-one torus is a quotient by complex conjugation. -/

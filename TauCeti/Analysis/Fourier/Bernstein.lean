@@ -20,7 +20,7 @@ The `L²` Fourier multiplier `T_σ` with symbol `σ` is convolution with the Sch
 `‖T_σ f‖_q ≤ ‖𝓕⁻ σ‖_c ‖f‖_p`, `1/c + 1/p = 1 + 1/q`,
 
 for every `f ∈ L²` (`SchwartzMap.eLpNorm_fourierMultiplierCLM_toLp_le_of_inv_add_inv_eq`, in
-`TauCeti.Analysis.Fourier.L2Multiplier`). For the
+`TauCeti.Analysis.Fourier.L2Multiplier.Basic`). For the
 dyadic multipliers `Mⱼ` of `ContDiffBump.dyadicMultiplier`, whose symbols are the dilates
 `σ₀ (2^{-j} ·)` of one Schwartz function, the kernels are the `L¹`-normalized dilates
 `2^{jn} 𝓕⁻ σ₀ (2^j ·)`, whose `L^c` norms grow like `2^{jn (1 - 1/c)}`. This gives

@@ -39,10 +39,15 @@ every factor (`Pi.fact_not_isUnit_natCast`).
 ## Main definitions
 
 * `ModP.piEquiv`: `ModP (∀ i, A i) p ≃+* ∀ i, ModP (A i) p`.
+* `ModP.prodEquiv`: `ModP (A × B) p ≃+* ModP A p × ModP B p`.
 * `PreTilt.piEquiv`: `PreTilt (∀ i, A i) p ≃+* ∀ i, PreTilt (A i) p`, by the projections.
+* `PreTilt.prodEquiv`: `PreTilt (A × B) p ≃+* PreTilt A p × PreTilt B p`, by the projections.
 * `PreTilt.wittVectorPiEquiv`: `A_inf(∏ A i) ≃+* ∏ A_inf(A i)`.
 
 ## Main results
+
+* `PreTilt.bijective_prod_map`: if `x ↦ (f₁ x, f₂ x)` is bijective, then
+  `x ↦ (PreTilt.map p f₁ x, PreTilt.map p f₂ x)` is bijective.
 
 * `PreTilt.untilt_piEquiv_apply`, `PreTilt.untilt_piEquiv_symm`: the tilt isomorphism is
   compatible with the sharp maps.
@@ -96,7 +101,45 @@ theorem piEquiv_symm_mk (a : ∀ i, A i) :
     (piEquiv p).symm (fun i ↦ Ideal.Quotient.mk _ (a i)) = Ideal.Quotient.mk _ a :=
   (piEquiv p).symm_apply_eq.mpr (piEquiv_mk p a).symm
 
+/-- Reduction modulo `p` commutes with binary products: `(A × B) ⧸ p ≃+* (A ⧸ p) × (B ⧸ p)`. -/
+noncomputable def prodEquiv {A B : Type*} [CommRing A] [CommRing B] :
+    ModP (A × B) p ≃+* ModP A p × ModP B p :=
+  RingEquiv.ofBijective ((map p (RingHom.fst A B)).prod (map p (RingHom.snd A B))) <| by
+    refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun q ↦ ?_⟩
+    · obtain ⟨⟨a, b⟩, rfl⟩ := Ideal.Quotient.mk_surjective x
+      rw [Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton]
+      have ha : (p : A) ∣ a := by
+        simpa [Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton] using congrArg Prod.fst hx
+      have hb : (p : B) ∣ b := by
+        simpa [Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton] using congrArg Prod.snd hx
+      rcases ha with ⟨a', rfl⟩
+      rcases hb with ⟨b', rfl⟩
+      exact ⟨(a', b'), Prod.ext rfl rfl⟩
+    · obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective q.1
+      obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective q.2
+      exact ⟨Ideal.Quotient.mk _ (a, b), Prod.ext (by simp [ha]) (by simp [hb])⟩
+
+@[simp]
+theorem prodEquiv_apply {A B : Type*} [CommRing A] [CommRing B] (x : ModP (A × B) p) :
+    prodEquiv p x = (map p (RingHom.fst A B) x, map p (RingHom.snd A B) x) :=
+  (rfl)
+
+theorem prodEquiv_mk {A B : Type*} [CommRing A] [CommRing B] (a : A) (b : B) :
+    prodEquiv p (Ideal.Quotient.mk _ (a, b)) = (Ideal.Quotient.mk _ a, Ideal.Quotient.mk _ b) :=
+  Prod.ext (by simp) (by simp)
+
+@[simp]
+theorem prodEquiv_symm_mk {A B : Type*} [CommRing A] [CommRing B] (a : A) (b : B) :
+    (prodEquiv p).symm (Ideal.Quotient.mk _ a, Ideal.Quotient.mk _ b) =
+      Ideal.Quotient.mk _ (a, b) :=
+  (prodEquiv p).symm_apply_eq.mpr (prodEquiv_mk p a b).symm
+
 end ModP
+
+/-- A binary product of rings has `p` a nonunit as soon as `p` is a nonunit in the first factor. -/
+instance Prod.fact_not_isUnit_natCast (p : ℕ) {A B : Type*} [CommRing A] [CommRing B]
+    [Fact ¬IsUnit (p : A)] : Fact ¬IsUnit (p : A × B) :=
+  ⟨fun h ↦ Fact.out (p := ¬IsUnit (p : A)) (h.map (RingHom.fst A B))⟩
 
 /-- A product of rings is a ring in which `p` is not a unit as soon as the family is nonempty and
 `p` is not a unit in any factor. -/
@@ -145,6 +188,55 @@ theorem untilt_piEquiv_apply (x : PreTilt (∀ i, A i) p) (i : ι) :
 theorem untilt_piEquiv_symm (y : ∀ i, PreTilt (A i) p) :
     ((piEquiv p).symm y).untilt = fun i ↦ (y i).untilt :=
   funext fun i ↦ by rw [← untilt_piEquiv_apply, RingEquiv.apply_symm_apply]
+
+/-- **The tilt of a binary product is the binary product of the tilts**: the projections induce a
+ring isomorphism `(A × B)♭ ≃+* A♭ × B♭`, the perfection of `ModP.prodEquiv`
+(`Perfection.mapEquiv`) followed by `Perfection.prodEquiv`. -/
+noncomputable def prodEquiv (p : ℕ) [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B]
+    [Fact ¬IsUnit (p : A)] [Fact ¬IsUnit (p : B)] :
+    PreTilt (A × B) p ≃+* PreTilt A p × PreTilt B p :=
+  -- `Nat.lcm.charP` shadows `Prod.charP` (`p.lcm p` is not defeq to `p`), so `Perfection.mapEquiv`
+  -- needs `Prod.charP` supplied explicitly here.
+  haveI : CharP (ModP A p × ModP B p) p := Prod.charP (ModP A p) (ModP B p) p
+  equivPerfection.trans <| (Perfection.mapEquiv p (ModP.prodEquiv p)).trans <|
+    (Perfection.prodEquiv p).trans (equivPerfection.symm.prodCongr equivPerfection.symm)
+
+@[simp]
+theorem prodEquiv_apply {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B]
+    [Fact ¬IsUnit (p : A)] [Fact ¬IsUnit (p : B)] (x : PreTilt (A × B) p) :
+    prodEquiv p x = (map p (RingHom.fst A B) x, map p (RingHom.snd A B) x) := by
+  have : CharP (ModP A p × ModP B p) p := Prod.charP (ModP A p) (ModP B p) p
+  refine Prod.ext ?_ ?_ <;> (ext n; simp [prodEquiv])
+
+/-- The coordinates of `(prodEquiv p).symm q` are the pairs of coordinates of `q.1` and `q.2`. -/
+@[simp]
+theorem coeff_prodEquiv_symm {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B]
+    [Fact ¬IsUnit (p : A)] [Fact ¬IsUnit (p : B)] (q : PreTilt A p × PreTilt B p) (n : ℕ) :
+    coeff n ((prodEquiv p).symm q) = (ModP.prodEquiv p).symm (coeff n q.1, coeff n q.2) := by
+  refine ((ModP.prodEquiv p).symm_apply_eq.mpr ?_).symm
+  have h1 := congrArg (coeff n) (congrArg Prod.fst ((prodEquiv p).apply_symm_apply q))
+  have h2 := congrArg (coeff n) (congrArg Prod.snd ((prodEquiv p).apply_symm_apply q))
+  rw [prodEquiv_apply, coeff_map] at h1 h2
+  exact Prod.ext h1.symm h2.symm
+
+/-- If two ring homomorphisms `f₁ : A →+* B₁` and `f₂ : A →+* B₂` identify `A` with `B₁ × B₂`,
+then `PreTilt.map p f₁` and `PreTilt.map p f₂` identify `PreTilt A p` with
+`PreTilt B₁ p × PreTilt B₂ p`. -/
+theorem bijective_prod_map {p : ℕ} [Fact p.Prime] {A B₁ B₂ : Type*} [CommRing A] [CommRing B₁]
+    [CommRing B₂] [Fact ¬IsUnit (p : A)] [Fact ¬IsUnit (p : B₁)] [Fact ¬IsUnit (p : B₂)]
+    (f₁ : A →+* B₁) (f₂ : A →+* B₂) (h : Function.Bijective fun x : A ↦ (f₁ x, f₂ x)) :
+    Function.Bijective fun x : PreTilt A p ↦ (map p f₁ x, map p f₂ x) := by
+  have h' : Function.Bijective (f₁.prod f₂) := h
+  let e : A ≃+* B₁ × B₂ := RingEquiv.ofBijective (f₁.prod f₂) h'
+  have hcomp : (fun x : PreTilt A p ↦ (map p f₁ x, map p f₂ x)) =
+      (prodEquiv p) ∘ mapEquiv p e := funext fun x ↦ by
+    simp only [Function.comp_apply, prodEquiv_apply, mapEquiv_apply, ← RingHom.comp_apply,
+      ← map_comp]
+    exact Prod.ext
+      (congrArg (fun g ↦ map p g x) (RingHom.fst_comp_prod f₁ f₂).symm)
+      (congrArg (fun g ↦ map p g x) (RingHom.snd_comp_prod f₁ f₂).symm)
+  rw [hcomp]
+  exact (prodEquiv p).bijective.comp (mapEquiv p e).bijective
 
 end PreTilt
 

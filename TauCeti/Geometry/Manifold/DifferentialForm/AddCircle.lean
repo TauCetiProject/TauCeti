@@ -46,7 +46,7 @@ coordinate form evaluates as the determinant in the real tangent coordinates.
 * `AddCircle.timeForm_apply_eq_mextDeriv_of_coe_apply`: on the source of a local real lift `c`,
   `dt_p` is the differential of `c`.
 * `AddCircle.isClosed_timeForm`, `AddCircle.timeForm_apply_ne_zero`: `dt_p` is closed and
-  nowhere vanishing.
+  nowhere vanishing; in particular it is not zero (`AddCircle.timeForm_ne_zero`).
 * `AddCircle.mpullback_add_right_timeForm`, `AddCircle.mpullback_zsmul_timeForm`,
   `AddCircle.mpullback_diffeomorphAddCircle_timeForm`, `AddCircle.mpullback_coverMap_timeForm`:
   the pullbacks of the time form along translations, integer multiplications, rescalings and
@@ -128,6 +128,10 @@ theorem timeForm_apply_ne_zero (x : AddCircle p) : (timeForm p).val x ≠ 0 := f
   -- The time form sends the tangent vector `1` to `1` (`AddCircle.timeForm_apply`).
   have h₁ : (1 : ℝ) = 0 := DFunLike.congr_fun h fun _ ↦ (1 : ℝ)
   exact one_ne_zero h₁
+
+/-- The time form is not the zero form. -/
+theorem timeForm_ne_zero : timeForm p ≠ 0 := fun h ↦
+  timeForm_apply_ne_zero p 0 (by simp [h])
 
 /-- The time form is closed: on the one-dimensional circle every two-form vanishes. -/
 theorem isClosed_timeForm : (timeForm p).IsClosed :=

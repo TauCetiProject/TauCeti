@@ -204,7 +204,8 @@ theorem _root_.IsClopen.hasProperHomotopyExtensionProperty (hA : IsClopen A) :
         have hp : p.val.2 ∉ A := p.property
         simp [r, hp]
       rw [h₁]
-      exact ((isProperMap_prodMk_left (0 : I)).comp isProperMap_snd_of_compactSpace).restrict ht
+      exact ((isClosed_singleton (x := (0 : I))).isProperMap_prodMk_left.comp
+        isProperMap_snd_of_compactSpace).restrict ht
   apply hasProperHomotopyExtensionProperty_of_retraction (r := ⟨r, hrp.continuous⟩) hrp
   · intro p
     by_cases h : p.2 ∈ A <;> simp [r, h, mem_cylinderExtensionDomain_iff]
@@ -239,7 +240,8 @@ theorem HasProperHomotopyExtensionProperty.exists_proper_retraction
     simp [f₀]
   have hf₀ : IsProperMap f₀ :=
     isProperMap_of_comp_of_inj f₀.continuous continuous_subtypeVal
-      (hf₀_comp ▸ isProperMap_prodMk_left (0 : I)) Subtype.val_injective
+      (hf₀_comp ▸ (isClosed_singleton (x := (0 : I))).isProperMap_prodMk_left)
+      Subtype.val_injective
   have hH₀_comp : Subtype.val ∘ (H₀ : I × A → cylinderExtensionDomain A) =
       Prod.map id Subtype.val := by
     funext ⟨t, a⟩

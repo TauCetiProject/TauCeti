@@ -64,8 +64,12 @@ diagram of a lens space are counted in `TauCeti.LowDimTopology.Heegaard.LensSpac
   `ε`-classes, as a function on classes.
 * `TauCeti.HeegaardRegionSystem.EpsilonClass.equivOfSurjective`: the identification of the
   `ε`-classes of two diagrams by a map of generators that preserves and reflects classes.
+* `TauCeti.HeegaardRegionSystem.EpsilonClass.embedding`: the embedding of the `ε`-classes of one
+  diagram into those of another by such a map, not necessarily meeting every class.
 * `TauCeti.HeegaardRegionSystem.EpsilonClass.epsilon`: the difference `ε` of two classes.
 * `TauCeti.HeegaardRegionSystem.epsilonSummand`: the chains supported on one class.
+* `TauCeti.HeegaardRegionSystem.epsilonProjection`: the projection of a chain onto the summand of
+  one class.
 
 ## Main results
 
@@ -180,19 +184,35 @@ section Equiv
 variable {n' : ℕ} {Point' Region' Basepoint' : Type*}
   {H' : HeegaardRegionSystem n' Point' Region' Basepoint'}
 
+/-- A map of generators that preserves and reflects lying in the same `ε`-class embeds the
+`ε`-classes of the first diagram into those of the second. -/
+def EpsilonClass.embedding (f : H.Generator → H'.Generator)
+    (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
+      H.epsilonClass x = H.epsilonClass y) : H.EpsilonClass ↪ H'.EpsilonClass where
+  toFun := EpsilonClass.lift (H'.epsilonClass ∘ f) fun x y => (hf x y).mpr
+  inj' c d := by
+    induction c using EpsilonClass.ind with
+    | h x =>
+      induction d using EpsilonClass.ind with
+      | h y => exact (hf x y).mp
+
+/-- The embedding sends the class of `x` to the class of `f x`. -/
+@[simp]
+theorem EpsilonClass.embedding_epsilonClass (f : H.Generator → H'.Generator)
+    (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
+      H.epsilonClass x = H.epsilonClass y) (x : H.Generator) :
+    EpsilonClass.embedding f hf (H.epsilonClass x) = H'.epsilonClass (f x) :=
+  (rfl)
+
 /-- A map of generators that preserves and reflects lying in the same `ε`-class, and meets every
 `ε`-class of the target, identifies the `ε`-classes of the two diagrams. -/
 noncomputable def EpsilonClass.equivOfSurjective (f : H.Generator → H'.Generator)
     (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
       H.epsilonClass x = H.epsilonClass y)
     (hs : Function.Surjective (H'.epsilonClass ∘ f)) : H.EpsilonClass ≃ H'.EpsilonClass :=
-  Equiv.ofBijective (EpsilonClass.lift (H'.epsilonClass ∘ f) fun x y => (hf x y).mpr)
-    ⟨fun c d => by
-      induction c using EpsilonClass.ind with
-      | h x =>
-        induction d using EpsilonClass.ind with
-        | h y => exact (hf x y).mp,
-    fun c => (hs c).elim fun x hx => ⟨H.epsilonClass x, hx⟩⟩
+  Equiv.ofBijective (EpsilonClass.embedding f hf)
+    ⟨(EpsilonClass.embedding f hf).injective, fun c =>
+      (hs c).elim fun x hx => ⟨H.epsilonClass x, hx⟩⟩
 
 /-- The identification sends the class of `x` to the class of `f x`. -/
 @[simp]
@@ -319,6 +339,79 @@ theorem isInternal_epsilonSummand (R : Type*) [Ring R] [DecidableEq H.EpsilonCla
     DirectSum.IsInternal (H.epsilonSummand R) :=
   DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (H.iSupIndep_epsilonSummand R)
     (H.iSup_epsilonSummand R)
+
+section Projection
+
+variable (S M : Type*) [Semiring S] [AddCommMonoid M] [Module S M] [DecidableEq H.EpsilonClass]
+
+/-- The projection of the chains with coefficients in `M` onto the summand of the `ε`-class `c`:
+it keeps the terms of a chain on the generators of `c` and discards the others. It is
+`Finsupp.restrictDom` to these generators, followed by the inclusion of the chains supported on
+them. -/
+noncomputable def epsilonProjection (c : H.EpsilonClass) :
+    (H.Generator →₀ M) →ₗ[S] H.Generator →₀ M :=
+  (Finsupp.supported M S {x | H.epsilonClass x = c}).subtype ∘ₗ
+    Finsupp.restrictDom M S {x | H.epsilonClass x = c}
+
+variable {H S M}
+
+@[simp]
+theorem epsilonProjection_apply (c : H.EpsilonClass) (v : H.Generator →₀ M) :
+    H.epsilonProjection S M c v = v.filter fun x => H.epsilonClass x = c :=
+  Finsupp.restrictDom_apply _ v
+
+/-- The projection onto the summand of `c` fixes the chains supported on `c`. -/
+theorem epsilonProjection_eq_self_iff {c : H.EpsilonClass} {v : H.Generator →₀ M} :
+    H.epsilonProjection S M c v = v ↔ ∀ x, H.epsilonClass x ≠ c → v x = 0 := by
+  rw [epsilonProjection_apply, Finsupp.filter_eq_self_iff]
+  exact forall_congr' fun x => not_imp_comm
+
+/-- The projections onto the summands are idempotent. -/
+theorem epsilonProjection_epsilonProjection (c : H.EpsilonClass) (v : H.Generator →₀ M) :
+    H.epsilonProjection S M c (H.epsilonProjection S M c v) = H.epsilonProjection S M c v :=
+  congr(((Finsupp.supported M S {x | H.epsilonClass x = c}).subtype
+    ($(Finsupp.restrictDom_comp_subtype (M := M) (R := S) {x | H.epsilonClass x = c})
+      (Finsupp.restrictDom M S {x | H.epsilonClass x = c} v))))
+
+variable (S) in
+/-- The projection onto the summand of `c` lands in the summand of `c`. -/
+theorem epsilonProjection_mem_epsilonSummand (c : H.EpsilonClass) (v : H.Generator →₀ S) :
+    H.epsilonProjection S S c v ∈ H.epsilonSummand S c :=
+  (Finsupp.restrictDom S S {x | H.epsilonClass x = c} v).property
+
+variable (S) in
+/-- **The projection onto the summand of `c` has image the summand of `c`.** -/
+theorem range_epsilonProjection (c : H.EpsilonClass) :
+    LinearMap.range (H.epsilonProjection S S c) = H.epsilonSummand S c := by
+  rw [epsilonProjection, LinearMap.range_comp, Finsupp.range_restrictDom, Submodule.map_top,
+    Submodule.range_subtype, epsilonSummand_eq_supported]
+
+/-- The projection onto the summand of `c` fixes exactly the chains of the summand of `c`. -/
+theorem epsilonProjection_eq_self_iff_mem {c : H.EpsilonClass} {v : H.Generator →₀ S} :
+    H.epsilonProjection S S c v = v ↔ v ∈ H.epsilonSummand S c :=
+  epsilonProjection_eq_self_iff.trans mem_epsilonSummand_iff.symm
+
+/-- The projections onto the summands of distinct classes are orthogonal. -/
+theorem epsilonProjection_epsilonProjection_of_ne {c d : H.EpsilonClass} (h : c ≠ d)
+    (v : H.Generator →₀ M) :
+    H.epsilonProjection S M c (H.epsilonProjection S M d v) = 0 := by
+  ext x
+  by_cases hx : H.epsilonClass x = c
+  · simp [hx, h]
+  · simp [hx]
+
+/-- The projections onto the summands add up to the identity. -/
+theorem sum_epsilonProjection [Fintype H.EpsilonClass] (v : H.Generator →₀ M) :
+    ∑ c, H.epsilonProjection S M c v = v := by
+  ext x
+  simp [Finsupp.filter_apply]
+
+/-- The projections onto the summands add up to the identity map. -/
+theorem sum_epsilonProjection_eq_id [Fintype H.EpsilonClass] :
+    ∑ c, H.epsilonProjection S M c = LinearMap.id :=
+  LinearMap.ext fun v => (LinearMap.sum_apply _ _ v).trans (sum_epsilonProjection v)
+
+end Projection
 
 end Summand
 

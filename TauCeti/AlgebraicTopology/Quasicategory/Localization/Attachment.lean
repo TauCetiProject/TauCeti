@@ -16,7 +16,9 @@ For a simplicial set `C` and a set `W` of its edges, `C.equivalenceAttachment W`
 pushout attaching a coherent isomorphism along every edge in `W`. A map from `C` to
 a quasicategory extends across this pushout exactly when it inverts every edge of `W`.
 Maps sending the marked edges to degenerate edges extend using constant maps on the
-attached copies. The pushout itself need not be a quasicategory.
+attached copies. Extensions can also be chosen relative to a quasicategory `B`, along any
+categorical fibration to `B` (`SSet.equivalenceAttachment.exists_lift`). The pushout itself
+need not be a quasicategory.
 
 ## References
 
@@ -167,6 +169,22 @@ theorem isEquivalence_of_extension {f : C ⟶ D} {g : C.equivalenceAttachment W 
     simp only [Edge.map_edge, Edge.mk'_edge, NatTrans.comp_app, types_comp_apply])).1
       ((isEquivalence_ι_app W w).map g)
 
+/-- **Relative extension across the attachment.** Let `p : D ⟶ B` be a categorical fibration over a
+quasicategory. A map `f : C ⟶ D` sending all the marked edges to equivalences, together with an
+extension `g` of `f ≫ p` across the attachment, extends across the attachment over `B`. -/
+theorem exists_lift [Quasicategory B] (p : D ⟶ B) [CategoricalFibration p] (f : C ⟶ D)
+    (g : C.equivalenceAttachment W ⟶ B) (h : f ≫ p = ι W ≫ g)
+    (hf : ∀ w : W, (Edge.mk' (f.app _ w.val)).IsEquivalence) :
+    ∃ l : C.equivalenceAttachment W ⟶ D, ι W ≫ l = f ∧ l ≫ p = g := by
+  have h' (w : W) : ∃ l : coherentIso ⟶ D,
+      coherentIso.edgeInclusion ≫ l = yonedaEquiv.symm w.val ≫ f ∧ l ≫ p = ofEdge W w ≫ g :=
+    CategoricalFibration.exists_lift_coherentIso p _ _ (by simp [h]) (by
+      rw [yonedaEquiv_symm_comp, yonedaEquiv.apply_symm_apply]
+      exact hf w)
+  choose l hl hlp using h'
+  refine ⟨desc W f l hl, ι_desc W f l hl, ?_⟩
+  apply hom_ext <;> simp [h, hlp]
+
 /-- A map to a quasicategory extends across the attachment if and only if it sends
 all the marked edges to equivalences. -/
 theorem exists_extension_iff [Quasicategory D] (f : C ⟶ D) :
@@ -175,13 +193,10 @@ theorem exists_extension_iff [Quasicategory D] (f : C ⟶ D) :
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨g, hg⟩ w
     exact isEquivalence_of_extension W hg w
-  · have h' (w : W) : ∃ g : coherentIso ⟶ D,
-        coherentIso.edgeInclusion ≫ g = yonedaEquiv.symm w.val ≫ f :=
-      (exists_extension_coherentIso_iff _).2 (by
-        rw [yonedaEquiv_symm_comp, yonedaEquiv.apply_symm_apply]
-        exact h w)
-    choose g hg using h'
-    exact ⟨desc W f g hg, ι_desc W f g hg⟩
+  · have := kanComplex_of_isTerminal (terminalIsTerminal (C := SSet.{u}))
+    obtain ⟨l, hl, -⟩ := exists_lift W (terminal.from D) f (terminal.from _)
+      (terminal.hom_ext _ _) h
+    exact ⟨l, hl⟩
 
 /-- When a map sends each marked edge to the degenerate edge at a specified vertex,
 it extends by the constant map on each attached coherent isomorphism. -/

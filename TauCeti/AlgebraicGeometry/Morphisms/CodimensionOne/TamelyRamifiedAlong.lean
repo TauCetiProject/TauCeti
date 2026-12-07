@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.Ramification
 public import TauCeti.RingTheory.RamificationInertia.TamelyRamifiedAlong
 
 import TauCeti.AlgebraicGeometry.ResidueField
-import TauCeti.AlgebraicGeometry.Scheme.StalkSpecializes
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.RingTheory.DiscreteValuationRing.MinimalPrime
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Localization.Ideal

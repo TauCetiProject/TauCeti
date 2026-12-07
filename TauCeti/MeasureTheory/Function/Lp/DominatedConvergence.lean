@@ -42,6 +42,8 @@ The results on `Lᵖ` seminorms over sets only need a topology and an extended n
 * `TauCeti.tendsto_eLpNorm_restrict_closedBall`: for a finite exponent and a measure vanishing on
   points, the `Lᵖ` norm of a function on the closed ball of radius `r` about a point tends to zero
   with `r`.
+* `TauCeti.tendsto_eLpNorm_restrict_compl_ball`: for a finite exponent, the `Lᵖ` norm of a function
+  in `Lᵖ` outside the ball of radius `r` about a point tends to zero as `r → ∞`.
 * `TauCeti.limsup_eLpNorm_restrict_le`: `limsup ‖g‖_{Lᵖ(s n)} ≤ ‖g‖_{Lᵖ(limsup s n)}` for
   `p < ∞` when the `s n` lie in a set `t` with `g ∈ Lᵖ(t)`.
 -/
@@ -188,6 +190,18 @@ theorem tendsto_eLpNorm_restrict_closedBall {α F : Type*} [MetricSpace α] [Mea
   filter_upwards [hne] with y hy
   filter_upwards [gt_mem_nhds (dist_pos.2 hy)] with r hr
   exact fun h ↦ not_le.2 hr (Metric.mem_closedBall.1 h)
+
+/-- For a finite exponent `q` and a function `g` in `L^q(μ)`, the `L^q` norm of `g` outside the
+ball of radius `r` about a point tends to zero as `r → ∞`: every point lies in the ball once `r`
+exceeds its distance to the centre. -/
+theorem tendsto_eLpNorm_restrict_compl_ball {α F : Type*} [PseudoMetricSpace α] [MeasurableSpace α]
+    [OpensMeasurableSpace α] {μ : Measure α} [TopologicalSpace F] [ENorm F] {q : ℝ≥0∞}
+    (hq : q ≠ ∞) {g : α → F} (hg : MemLp g q μ) (x : α) :
+    Tendsto (fun r ↦ eLpNorm g q (μ.restrict (Metric.ball x r)ᶜ)) atTop (𝓝 0) :=
+  tendsto_eLpNorm_restrict_of_ae_eventually_notMem hq hg
+    (.of_forall fun _ ↦ Metric.isOpen_ball.measurableSet.compl.nullMeasurableSet)
+    (.of_forall fun y ↦ (eventually_gt_atTop (dist y x)).mono fun _ hr ↦
+      Set.notMem_compl_iff.2 (Metric.mem_ball.2 hr))
 
 /-- **The reverse Fatou lemma for `Lᵖ` seminorms over sets.** Let `p < ∞`, let the sets `s n`
 be measurable and contained in `t`, and let `g ∈ Lᵖ(t)`. Then the limit superior of the `Lᵖ`

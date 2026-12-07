@@ -25,12 +25,16 @@ the measure on cut formulas that drives syntactic cut elimination; it is Gallier
 formula, adapted to these primitives.
 
 This file computes the meaning, the free variables, the depth and the complexity class of an
-instance, and shows that instances commute with substitution of terms for free variables.
+instance, and shows that instances commute with substitution of terms for free variables. It also
+defines the closure of a set of formulas under implication sides and universal instantiation, used
+to state the subformula property of cut-free LK derivations.
 
 ## Main definitions
 
 * `FirstOrder.Language.BoundedFormula.inst`: the instance of a formula at a tuple of terms.
 * `FirstOrder.Language.BoundedFormula.depth`: the depth of a formula.
+* `TauCeti.SequentCalculus.IsSubformulaInstance`: closure under implication sides and universal
+  instantiation using `FirstOrder.Language.BoundedFormula.inst`.
 
 ## Main results
 
@@ -49,6 +53,13 @@ instance, and shows that instances commute with substitution of terms for free v
 * `FirstOrder.Language.BoundedFormula.IsAtomic.inst`,
   `FirstOrder.Language.BoundedFormula.IsQF.inst`: instances of atomic and quantifier-free formulas
   are atomic and quantifier-free.
+
+* `TauCeti.SequentCalculus.IsSubformulaInstance.least`: the closure is contained in every
+  predicate containing the seeds and closed under both operations.
+* `TauCeti.SequentCalculus.IsSubformulaInstance.trans` and
+  `TauCeti.SequentCalculus.IsSubformulaInstance.mono`: transport between seed sets.
+* `IsSubformulaInstance.isSubformulaInstance_setOf_isSubformulaInstance_iff`:
+  taking subformula instances of the closure adds no formulas.
 
 ## References
 
@@ -332,3 +343,61 @@ theorem IsQF.inst {φ : L.BoundedFormula α k} (h : φ.IsQF) (ts : Fin k → L.T
   h.toFormula.subst _
 
 end FirstOrder.Language.BoundedFormula
+
+namespace TauCeti.SequentCalculus
+
+open FirstOrder Language BoundedFormula
+
+variable {L : Language}
+
+/-- `IsSubformulaInstance S` is the least predicate containing `S` closed under taking either
+side of an implication and instantiating the body of a universal formula at any term. -/
+inductive IsSubformulaInstance {α : Type*} (S : Set (L.Formula α)) : L.Formula α → Prop
+  /-- Each formula of `S` is a subformula instance of `S`. -/
+  | mem {φ} : φ ∈ S → IsSubformulaInstance S φ
+  /-- Take the antecedent of a subformula instance `φ → ψ`. -/
+  | imp_left {φ ψ : L.Formula α} : IsSubformulaInstance S (φ.imp ψ) → IsSubformulaInstance S φ
+  /-- Take the consequent of a subformula instance `φ → ψ`. -/
+  | imp_right {φ ψ : L.Formula α} : IsSubformulaInstance S (φ.imp ψ) → IsSubformulaInstance S ψ
+  /-- Instantiate the body of a subformula instance `∀′φ` at a term `t`. -/
+  | all_inst {φ : L.BoundedFormula α 1} (t : L.Term α) :
+      IsSubformulaInstance S φ.all → IsSubformulaInstance S (φ.inst ![t])
+
+/-- A predicate containing `S` and closed under implication projections and universal
+instantiation contains every subformula instance of `S`. -/
+theorem IsSubformulaInstance.least {α : Type*} {S : Set (L.Formula α)}
+    {P : L.Formula α → Prop} (hS : ∀ ⦃φ⦄, φ ∈ S → P φ)
+    (hImpLeft : ∀ ⦃φ ψ : L.Formula α⦄, P (φ.imp ψ) → P φ)
+    (hImpRight : ∀ ⦃φ ψ : L.Formula α⦄, P (φ.imp ψ) → P ψ)
+    (hAll : ∀ ⦃φ : L.BoundedFormula α 1⦄ (t : L.Term α), P φ.all → P (φ.inst ![t]))
+    {φ : L.Formula α} (hφ : IsSubformulaInstance S φ) : P φ := by
+  induction hφ with
+  | mem h => exact hS h
+  | imp_left _ ih => exact hImpLeft ih
+  | imp_right _ ih => exact hImpRight ih
+  | all_inst t _ ih => exact hAll t ih
+
+namespace IsSubformulaInstance
+
+variable {α : Type*} {S T : Set (L.Formula α)} {φ : L.Formula α}
+
+/-- If each seed in `S` is a subformula instance of `T`, then so is every subformula instance
+of `S`. -/
+theorem trans (hφ : IsSubformulaInstance S φ) (hST : S ⊆ {ψ | IsSubformulaInstance T ψ}) :
+    IsSubformulaInstance T φ :=
+  least (P := IsSubformulaInstance T) (fun _ h => hST h)
+    (fun _ _ h => h.imp_left) (fun _ _ h => h.imp_right) (fun _ t h => h.all_inst t) hφ
+
+/-- Enlarging the seed set preserves subformula instances. -/
+theorem mono (hφ : IsSubformulaInstance S φ) (hST : S ⊆ T) : IsSubformulaInstance T φ :=
+  hφ.trans fun _ h => .mem (hST h)
+
+/-- Taking subformula instances of subformula instances adds no formulas. -/
+@[simp]
+theorem isSubformulaInstance_setOf_isSubformulaInstance_iff :
+    IsSubformulaInstance {ψ | IsSubformulaInstance S ψ} φ ↔ IsSubformulaInstance S φ :=
+  ⟨fun h => h.trans Set.Subset.rfl, fun h => .mem h⟩
+
+end IsSubformulaInstance
+
+end TauCeti.SequentCalculus

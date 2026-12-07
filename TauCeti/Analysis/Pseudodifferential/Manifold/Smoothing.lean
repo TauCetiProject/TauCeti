@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Chart
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -22,7 +23,9 @@ operators that are classical pseudodifferential operators of every real order
 (`TauCeti.smoothingPseudodifferentialOperators`). Equivalently, they are the properly supported
 operators all of whose chart compressions are quantizations of smoothing symbols
 (`TauCeti.mem_smoothingPseudodifferentialOperators_iff_isSmoothing`). Their principal symbols
-vanish in every order.
+vanish in every order. Having order `-∞` is a local property of a properly supported operator `P`:
+it holds as soon as `f P g` has order `-∞` for all compactly supported smooth functions `f` and `g`
+(`TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_hasCompactSupport`).
 
 The patching of pseudodifferential operators from local data rests on two facts, as in
 Hörmander (III, §18.1) and Melrose (*Introduction to Microlocal Analysis*, §5.3):
@@ -61,10 +64,17 @@ operators is `TauCeti.exists_sub_patchedQuantization_mem_smoothingPseudodifferen
   symbols.
 * `TauCeti.isSmoothing_of_eq_complexChartCompression`: every chart symbol of an operator of order
   `-∞` is smoothing.
+* `OpenPartialHomeomorph.chartQuantization_mem_smoothingPseudodifferentialOperators`: chart
+  quantizations of classical symbols whose full symbol is smoothing have order `-∞`.
+* `TauCeti.mem_smoothingPseudodifferentialOperators_of_eq_complexChartCompression`: conversely, an
+  operator localized in a chart with a smoothing chart symbol has order `-∞`.
 * `TauCeti.mem_smoothingPseudodifferentialOperators_iff_forall_mem`: an operator has order `-∞`
   exactly when it has every order `m - N`, `N ∈ ℕ`, for one real `m`.
 * `TauCeti.classicalPrincipalSymbol_eq_zero_of_mem_smoothingPseudodifferentialOperators`: the
   principal symbol of an operator of order `-∞` vanishes in every order.
+* `TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_hasCompactSupport`: a properly
+  supported operator has order `-∞` as soon as all its localizations by compactly supported smooth
+  functions do.
 * `TauCeti.mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators`: pseudolocality.
 * `TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_mulLeft_comp_comp_mulLeft_mem`: order
   `-∞` is local: an operator has order `-∞` when its compressions by cutoffs in the charts of a
@@ -140,9 +150,7 @@ theorem mem_smoothingPseudodifferentialOperators_iff_isSmoothing (m : ℝ) :
   · refine mem_classicalPseudodifferentialOperators_iff.2 ⟨hP, fun e he φ ψ ↦ ?_⟩
     obtain ⟨r, hr, hop⟩ := h e he φ ψ
     obtain ⟨b, hb⟩ := Symbol.isSmoothing_iff.1 hr m'
-    refine ⟨ClassicalSymbol.ofIsSmoothing b (Symbol.isSmoothing_iff.2 fun m'' ↦
-      (Symbol.isSmoothing_iff.1 hr m'').imp fun _ h ↦ h.trans hb.symm),
-      fun u x ↦ ?_⟩
+    refine ⟨ClassicalSymbol.ofIsSmoothing b (hr.of_coefficient_eq hb), fun u x ↦ ?_⟩
     rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hb, hop]
 
 /-- **The chart symbols of an operator of order `-∞` are smoothing.** If `P` has order `-∞`, then
@@ -162,8 +170,53 @@ theorem isSmoothing_of_eq_complexChartCompression (hP : P ∈ smoothingPseudodif
   have hcoeff : r.coefficient = a.coefficient :=
     Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦
       funext fun x ↦ (hrq u x).trans (ha u x).symm
-  exact Symbol.isSmoothing_iff.2 fun m' ↦
-    (Symbol.isSmoothing_iff.1 hr m').imp fun _ h ↦ h.trans hcoeff
+  exact hr.of_coefficient_eq hcoeff.symm
+
+/-- **Chart quantizations of smoothing symbols have order `-∞`.** If the full symbol of the
+classical symbol `a` is smoothing, then its chart quantization by cutoffs `φ`, `ψ` has order
+`-∞`. -/
+theorem _root_.OpenPartialHomeomorph.chartQuantization_mem_smoothingPseudodifferentialOperators
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {m : ℝ} {a : ClassicalSymbol n ℂ ℂ m}
+    (ha : a.toSymbol.IsSmoothing) :
+    e.chartQuantization he φ ψ a ∈ smoothingPseudodifferentialOperators := by
+  refine mem_smoothingPseudodifferentialOperators_iff.2 fun μ ↦ ?_
+  -- In order `μ`, `a` has the full symbol of a classical symbol `b` of order `μ`.
+  obtain ⟨b, hb⟩ := Symbol.isSmoothing_iff.1 ha μ
+  rw [e.chartQuantization_congr he φ ψ
+    (b := ClassicalSymbol.ofIsSmoothing b (ha.of_coefficient_eq hb))
+    (by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hb])]
+  exact e.chartQuantization_mem_classicalPseudodifferentialOperators he _ _ _
+
+/-- **An operator localized in a chart with a smoothing chart symbol has order `-∞`.** Let `P` be
+an operator equal to its localization `u ↦ φ · P (ψ u)` by cutoffs `φ` and `ψ` in a chart `e`, read
+on `M`. If the chart compression of `P` by `φ` and `ψ` is the quantization of a smoothing symbol,
+then `P` has order `-∞`. This is a converse of
+`TauCeti.isSmoothing_of_eq_complexChartCompression`. -/
+theorem mem_smoothingPseudodifferentialOperators_of_eq_complexChartCompression
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    (hP : LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ 1) ∘ₗ P ∘ₗ
+      LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ 1) = P)
+    {m : ℝ} {a : Symbol n ℂ ℂ m} (ha : a.IsSmoothing)
+    (hop : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
+      quantizeSchwartzValue a.coefficient u x =
+        e.complexChartCompression he φ ψ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x) :
+    P ∈ smoothingPseudodifferentialOperators := by
+  -- `P` is the chart quantization, localized by cutoffs equal to `1` near the supports of `φ` and
+  -- `ψ`, of the smoothing symbol `a` seen as a classical symbol.
+  obtain ⟨φ₁, hφ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    φ.hasCompactSupport.isCompact φ.tsupport_subset
+  obtain ⟨ψ₁, hψ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    ψ.hasCompactSupport.isCompact ψ.tsupport_subset
+  rw [← hP, ← e.chartQuantization_eq_mulLeft_comp_comp_mulLeft he (P := P)
+    (a := ClassicalSymbol.ofIsSmoothing a ha)
+    (fun u x ↦ by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hop])
+    (fun y hy ↦ hφ₁.self_of_nhdsSet y hy) (fun y hy ↦ hψ₁.self_of_nhdsSet y hy)]
+  exact e.chartQuantization_mem_smoothingPseudodifferentialOperators he _ _
+    (by rwa [ClassicalSymbol.toSymbol_ofIsSmoothing])
 
 /-- **Operators of order `-∞` through the orders `m - N`.** For any real `m`, an operator has order
 `-∞` exactly when it is a classical pseudodifferential operator of order `m - N` for every natural
@@ -213,6 +266,28 @@ theorem comp_mulLeft_mem_smoothingPseudodifferentialOperators
   mem_smoothingPseudodifferentialOperators_iff.2 fun m ↦
     comp_mulLeft_mem_classicalPseudodifferentialOperators
       (mem_smoothingPseudodifferentialOperators_iff.1 hP m) g
+
+/-- **Order `-∞` is detected between compactly supported cutoffs.** A properly supported operator
+`P` has order `-∞` as soon as `f P g` has order `-∞` for all compactly supported smooth functions
+`f` and `g`. -/
+theorem mem_smoothingPseudodifferentialOperators_of_forall_hasCompactSupport
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] (hP : IsProperlySupported P)
+    (h : ∀ f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport f →
+      HasCompactSupport g → LinearMap.mulLeft ℂ f ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ g ∈
+        smoothingPseudodifferentialOperators) :
+    P ∈ smoothingPseudodifferentialOperators := by
+  refine mem_smoothingPseudodifferentialOperators_iff.2 fun m ↦
+    mem_classicalPseudodifferentialOperators_of_forall_mulLeft_comp_mem hP fun K hK ↦ ?_
+  -- A compactly supported `χ` equal to `1` near `K`, and a compactly supported `θ` with
+  -- `χ P θ = χ P`.
+  obtain ⟨χ, hχc, hχ⟩ := hK.exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
+  have hχc' : HasCompactSupport (ContMDiffMap.ofReal χ) :=
+    ContMDiffMap.hasCompactSupport_ofReal.2 hχc
+  obtain ⟨θ, hθc, hθ⟩ := hP.exists_hasCompactSupport_mulLeft_comp_comp_mulLeft_eq hχc'
+  refine ⟨ContMDiffMap.ofReal χ, fun x hx ↦ by simp [hχ.self_of_nhdsSet x hx], ?_⟩
+  rw [← hθ]
+  exact smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m
+    (h _ _ hχc' hθc)
 
 /-! ### Pseudolocality -/
 

@@ -9,6 +9,9 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.RingTheory.Polynomial.Basic
+public import Mathlib.RingTheory.Ideal.Colon
+import Mathlib.Algebra.MvPolynomial.CommRing
+import TauCeti.RingTheory.Ideal.Operations.TriangularProduct
 
 /-!
 # Polynomials with restricted support
@@ -42,6 +45,24 @@ with the native degree spaces.
 * `MvPolynomial.uniqueAlgEquiv_mem_degreeLT_iff`, `MvPolynomial.map_restrictSupport_uniqueAlgEquiv`:
   in one variable, the box `{μ | μ default < N}` corresponds to `Polynomial.degreeLT R N` under
   `MvPolynomial.uniqueAlgEquiv`.
+* `MvPolynomial.X_mem_colon_restrictSupportIdeal`: if `i ∈ s` and `d i ≤ 1`, then `X i` multiplies
+  `∏_{j ∈ s} X j` into the ideal spanned by the monomials not dividing `X^d`.
+* `MvPolynomial.mem_restrictSupportIdeal_compl_Iic_iff`: that ideal consists of the polynomials
+  with no monomial dividing `X^d`.
+* `MvPolynomial.coeff_mul_prod_add_eq_ite`: for factors `Γ t * ∏_{ty j = t} X j + ζ t` whose
+  corrections `ζ t`, multiplied by the variables of the earlier types, have no monomial dividing
+  `∏_j X j`, the coefficients of `F` times their product at the monomials dividing `∏_j X j`
+  vanish, except the top one, which is the constant term of `F * ∏_t Γ t`.
+
+## Provenance
+
+`MvPolynomial.X_mem_colon_restrictSupportIdeal` follows `New.Selmer.X_mem_colon_nonDivisorIdeal`
+in grh-lean (https://github.com/lsernau/grh-lean, at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/New/Congruences/FirstOrder/FittingBlock.lean`, generalized from the monomial `∏_j X_j` to
+any exponent `d` with `d i ≤ 1`. `MvPolynomial.coeff_mul_prod_add_eq_ite` follows
+`New.Selmer.coeff_mul_prod_of_mem_colon` in the same file, for any assignment of types to the
+variables.
 -/
 
 public section
@@ -182,6 +203,72 @@ theorem mem_restrictSupport_of_degreeOf_lt {n : σ} {d : ℕ} {F : MvPolynomial 
     (hF : F.degreeOf n < d) : F ∈ restrictSupport R {μ : σ →₀ ℕ | μ n < d} :=
   (mem_restrictSupport_iff (R := R)).mpr fun μ hμ ↦
     (degreeOf_lt_iff ((Nat.zero_le _).trans_lt hF)).mp hF μ hμ
+
+/-- If `i ∈ s` and `d i ≤ 1`, then `X i` multiplies `∏_{j ∈ s} X j` into the ideal spanned by the
+monomials that do not divide `X^d`: the product is a monomial in which `X i` occurs twice. -/
+theorem X_mem_colon_restrictSupportIdeal {d : σ →₀ ℕ} {s : Finset σ} {i : σ} (hi : i ∈ s)
+    (hd : d i ≤ 1) :
+    (X i : MvPolynomial σ R) ∈
+      (restrictSupportIdeal R (Set.Iic d)ᶜ (IsLowerSet.Iic d).compl).colon {∏ j ∈ s, X j} := by
+  classical
+  set d' : σ →₀ ℕ := Finsupp.single i 1 + ∑ j ∈ s, Finsupp.single j 1
+  have hmon : X i * ∏ j ∈ s, X j = monomial d' (1 : R) := by
+    simp only [d', X, ← monomial_sum_one, monomial_mul_monomial, one_mul]
+  have hd' : ¬d' ≤ d := fun h ↦ by
+    have h := h i
+    simp [d', hi, Finsupp.single_apply] at h
+    omega
+  rw [Submodule.mem_colon_singleton, smul_eq_mul, hmon]
+  intro e he
+  rwa [Finset.mem_singleton.1 (support_monomial_subset he)]
+
+/-- The ideal spanned by the monomials that do not divide `X^d` consists of the polynomials with
+no monomial dividing `X^d`. -/
+theorem mem_restrictSupportIdeal_compl_Iic_iff {d : σ →₀ ℕ} {p : MvPolynomial σ R} :
+    p ∈ restrictSupportIdeal R (Set.Iic d)ᶜ (IsLowerSet.Iic d).compl ↔ ∀ e ≤ d, p.coeff e = 0 := by
+  rw [← Submodule.restrictScalars_mem R, restrictScalars_restrictSupportIdeal,
+    mem_restrictSupport_iff]
+  refine ⟨fun h e he ↦ notMem_support_iff.1 fun hs ↦ h hs he, fun h e he hed ↦ ?_⟩
+  exact mem_support_iff.1 he (h e hed)
+
+/-- **Leading coefficients of triangular products.** Let each variable `j` have a type `ty j`
+in a finite linear order, and let `ζ t` be corrections such that `ζ t * ∏_{ty j < t} X j` has no
+monomial dividing `∏_j X j`. Then, at every monomial `X^e` dividing `∏_j X j`, the coefficient of
+`F * ∏_t (Γ t * ∏_{ty j = t} X j + ζ t)` is `0`, except at `∏_j X j` itself, where it is the
+constant term of `F * ∏_t Γ t`. -/
+theorem coeff_mul_prod_add_eq_ite {R : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
+    {T : Type*} [Fintype T] [LinearOrder T] (ty : σ → T) (F : MvPolynomial σ R)
+    {Γ ζ : T → MvPolynomial σ R}
+    (hζ : ∀ t, ∀ e ≤ ∑ j, Finsupp.single j 1, (ζ t * ∏ j with ty j < t, X j).coeff e = 0)
+    {e : σ →₀ ℕ} (he : e ≤ ∑ j, Finsupp.single j 1) :
+    (F * ∏ t, (Γ t * ∏ j with ty j = t, X j + ζ t)).coeff e =
+      if e = ∑ j, Finsupp.single j 1 then constantCoeff (F * ∏ t, Γ t) else 0 := by
+  classical
+  set d : σ →₀ ℕ := ∑ j, Finsupp.single j 1
+  -- The variables of the types `t' < t` are those `j` with `ty j < t`.
+  have hfib (t : T) : ∏ t' ∈ Finset.univ with t' < t, ∏ j with ty j = t',
+      (X j : MvPolynomial σ R) = ∏ j with ty j < t, X j := by
+    rw [← Finset.prod_fiberwise_of_maps_to (s := {j | ty j < t}) (t := {t' | t' < t}) (g := ty)
+      (fun j hj ↦ by simpa using hj)]
+    refine Finset.prod_congr rfl fun t' ht' ↦ Finset.prod_congr ?_ fun _ _ ↦ rfl
+    ext j
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨fun h ↦ ⟨h ▸ by simpa using ht', h⟩, And.right⟩
+  have hmem := Ideal.prod_mul_add_sub_prod_mul_prod_mem
+    (I := restrictSupportIdeal R (Set.Iic d)ᶜ (IsLowerSet.Iic d).compl) (Γ := Γ)
+    (m := fun t ↦ ∏ j with ty j = t, (X j : MvPolynomial σ R)) (ζ := ζ) Finset.univ
+    fun t _ ↦ by rw [hfib t]; exact mem_restrictSupportIdeal_compl_Iic_iff.2 (hζ t)
+  have hcoeff := mem_restrictSupportIdeal_compl_Iic_iff.1 (Ideal.mul_mem_left _ F hmem) e he
+  rw [mul_sub, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, sub_eq_zero] at hcoeff
+  -- The product of all the variables is the monomial `X^d`.
+  have hmon : ∏ t, ∏ j with ty j = t, (X j : MvPolynomial σ R) = monomial d 1 := by
+    rw [Finset.prod_fiberwise]
+    simp only [d, X, ← monomial_sum_one]
+  rw [hcoeff, hmon, ← mul_assoc, coeff_mul_monomial', mul_one]
+  by_cases hed : e = d
+  · simp [hed, constantCoeff_eq]
+  · have hde : ¬d ≤ e := fun h ↦ hed (le_antisymm he h)
+    simp [hed, hde]
 
 /-! ### Examples -/
 

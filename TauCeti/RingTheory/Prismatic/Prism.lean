@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 public import TauCeti.RingTheory.DeltaRing.Basic
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
 
 /-!
 # Prisms

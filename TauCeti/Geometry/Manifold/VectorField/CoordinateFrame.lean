@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
@@ -119,6 +120,18 @@ theorem _root_.Module.Basis.mvfderiv_localFrame_trivializationAt_eq_fderivWithin
     TangentBundle.symmL_trivializationAt_eq_core hx, tangentBundleCore_coordChange_achart,
     mvfderiv_apply_eq_mfderiv_apply]
   exact hcomp.symm
+
+/-- At a point in the chart target, the derivative in a basis direction within the model range
+equals the manifold derivative along the local frame at the corresponding source point. -/
+theorem _root_.Module.Basis.fderivWithin_comp_extChartAt_symm_apply (b : Basis ι 𝕜 E)
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] (x₀ : M)
+    {z : E} (hz : z ∈ (extChartAt I x₀).target) (g : M → F) (i : ι) :
+    fderivWithin 𝕜 (g ∘ (extChartAt I x₀).symm) (range I) z (b i) =
+      mvfderiv I g ((extChartAt I x₀).symm z)
+        ((trivializationAt E (TangentSpace I) x₀).localFrame b i ((extChartAt I x₀).symm z)) := by
+  have hx := extChartAt_symm_mem_chart_source hz
+  rw [b.mvfderiv_localFrame_trivializationAt_eq_fderivWithin x₀ hx g i,
+    (extChartAt I x₀).right_inv hz]
 
 end Frame
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.Semigroups.Group.Unitary
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -38,7 +38,8 @@ unitary group:
 * each operator commutes with every `L²` Fourier multiplier.
 
 Reversing time reverses the phase: `exp(i(-t)ω(D)) = exp(it(-ω)(D))`
-(`TauCeti.phasePropagator_neg`).
+(`TauCeti.phasePropagator_neg`), and more generally rescaling the phase by `c` rescales time by
+`c`: `exp(it(cω)(D)) = exp(i(ct)ω(D))` (`TauCeti.phasePropagator_smul`).
 
 The generator of the group is `i ω(D)` on its natural domain: `f ∈ L²` lies in the domain exactly
 when `ω 𝓕 f ∈ L²`, and then the generator `A` has `𝓕 (A f) = i ω 𝓕 f`. One inclusion is dominated
@@ -79,6 +80,9 @@ the half-wave phases are with `k = 1`, the propagator intertwines the normalized
 * `TauCeti.coeFn_fourier_complexGenerator_phaseGroup`,
   `TauCeti.complexGenerator_phaseGroup_apply_of_ae_eq`: the generator is `i ω(D)`,
   `𝓕 (A f) = i ω 𝓕 f`.
+* `TauCeti.phasePropagator_smul`, `TauCeti.eLpNorm_eLpNorm_phasePropagator_smul`: rescaling the
+  phase rescales time, `exp(it(cω)(D)) = exp(i(ct)ω(D))`, and divides the mixed norms
+  `L^q_t L^r_x` by `|c| ^ (1/q)`.
 * `TauCeti.phasePropagator_dilateLp`: for a phase positively homogeneous of degree `k`, the
   scaling law `exp(itω(D)) D_r = D_r exp(i(t / r ^ k)ω(D))`, and
   `TauCeti.eLpNorm_phasePropagator_dilateLp`, its effect on the `Lʳ` norms at a fixed time.
@@ -143,6 +147,12 @@ theorem star_phaseSymbol (t : ℝ) (ξ : E) :
 /-- Reversing time reverses the phase. -/
 theorem phaseSymbol_neg (t : ℝ) (ξ : E) : phaseSymbol ω (-t) ξ = phaseSymbol (-ω) t ξ := by
   simp [phaseSymbol_apply]
+
+/-- Rescaling the phase rescales time: the symbol of `exp(it(cω)(D))` is that of
+`exp(i(ct)ω(D))`. -/
+theorem phaseSymbol_smul (c t : ℝ) (ξ : E) :
+    phaseSymbol (c • ω) t ξ = phaseSymbol ω (c * t) ξ := by
+  simp only [phaseSymbol_apply, ContinuousMap.smul_apply, smul_eq_mul, mul_left_comm, mul_assoc]
 
 /-- The phase symbol is jointly continuous in time and frequency. -/
 theorem continuous_phaseSymbol_uncurry : Continuous fun p : ℝ × E ↦ phaseSymbol ω p.1 p.2 := by
@@ -228,14 +238,21 @@ theorem phasePropagator_apply_phasePropagator_neg_apply (t : ℝ)
     phasePropagator F ω t (phasePropagator F ω (-t) f) = f := by
   simpa using phasePropagator_neg_apply_phasePropagator_apply ω (-t) f
 
-/-- Reversing time reverses the phase: `exp(i(-t)ω(D)) = exp(it(-ω)(D))`. -/
-theorem phasePropagator_neg (t : ℝ) : phasePropagator F ω (-t) = phasePropagator F (-ω) t := by
+/-- **Rescaling the phase rescales time:** `exp(it(cω)(D)) = exp(i(ct)ω(D))`. For the Laplacian
+phase this converts between the normalizations `exp(itΔ)` and `exp(itcΔ)` of the Schrödinger
+group, such as Tao's `exp(itΔ/2)`; for `c = -1` it is `TauCeti.phasePropagator_neg`. -/
+theorem phasePropagator_smul (c t : ℝ) :
+    phasePropagator F (c • ω) t = phasePropagator F ω (c * t) := by
   rw [phasePropagator_def, phasePropagator_def]
   congr 1
   apply Lp.ext
-  filter_upwards [(memLp_phaseSymbol ω (-t)).coeFn_toLp,
-    (memLp_phaseSymbol (-ω) t).coeFn_toLp] with ξ h₁ h₂
-  rw [h₁, h₂, phaseSymbol_neg]
+  filter_upwards [(memLp_phaseSymbol (c • ω) t).coeFn_toLp,
+    (memLp_phaseSymbol ω (c * t)).coeFn_toLp] with ξ h₁ h₂
+  rw [h₁, h₂, phaseSymbol_smul]
+
+/-- Reversing time reverses the phase: `exp(i(-t)ω(D)) = exp(it(-ω)(D))`. -/
+theorem phasePropagator_neg (t : ℝ) : phasePropagator F ω (-t) = phasePropagator F (-ω) t := by
+  rw [← neg_one_smul ℝ ω, phasePropagator_smul, neg_one_mul]
 
 /-- `exp(itω(D))` has operator norm at most one. -/
 theorem norm_phasePropagator_le (t : ℝ) : ‖phasePropagator (E := E) F ω t‖ ≤ 1 :=
@@ -687,6 +704,18 @@ theorem eLpNorm_eLpNorm_phasePropagator_dilateLp
     ← Real.rpow_natCast_mul hl.le, ← Real.rpow_add hl]
   congr 3
   ring
+
+/-- **Mixed norms of a rescaled phase.** For `c ≠ 0`, the time rescaling
+`exp(it(cω)(D)) = exp(i(ct)ω(D))` divides the mixed norm `‖exp(itω(D)) f‖_{L^q_t L^r_x}`, `t ∈ ℝ`,
+by `|c| ^ (1/q)`, where `1 / q` is `1 / q.toReal`, which is `0` for `q = ∞`. No homogeneity of
+`ω` is needed. -/
+theorem eLpNorm_eLpNorm_phasePropagator_smul {c : ℝ} (hc : c ≠ 0) (f : Lp F 2 (volume : Measure E))
+    (q r : ℝ≥0∞) :
+    eLpNorm (fun t ↦ eLpNorm (phasePropagator F (c • ω) t f) r volume) q volume =
+      ENNReal.ofReal (|c| ^ (1 / q.toReal))⁻¹ *
+        eLpNorm (fun t ↦ eLpNorm (phasePropagator F ω t f) r volume) q volume := by
+  simpa [phasePropagator_smul] using eLpNorm_comp_smul_restrict_preimage (volume : Measure ℝ)
+    (fun t ↦ eLpNorm (phasePropagator F ω t f) r volume) hc q Set.univ
 
 /-- **Scaling fixes the regularity of a homogeneous Strichartz estimate.** Let the phase `ω` be
 positively homogeneous of degree `k`, let `q, r ≠ 0`, let `f₀ ∈ L²` be nonzero and let `B < ∞`. If

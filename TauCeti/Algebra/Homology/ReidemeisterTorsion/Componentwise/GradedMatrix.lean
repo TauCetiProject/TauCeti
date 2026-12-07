@@ -42,7 +42,11 @@ Exchanging the two parities, `e ↦ e + 1`, takes the componentwise inverse of t
 (`TauCeti.gradedMatrixTorsionClass_add_one`): the complex becomes the shift of
 `gradedMatrixComplex e D` by one, up to the sign of the differential. The componentwise inverse
 `TauCeti.TorsionClass.componentwiseInv` inverts the field components on which the complex is
-acyclic and keeps the zero components.
+acyclic and keeps the zero components. Reversing the arrows, that is, replacing `D` by the
+transpose of its image under a ring homomorphism `h`, also takes the componentwise inverse, now of
+the torsion itself and with no sign
+(`TauCeti.componentwiseParityTorsion_gradedMatrixComplex_transpose`,
+`TauCeti.gradedMatrixTorsionClass_transpose`): the complex of the transpose is the dual complex.
 
 Two normalizations fix the conventions. The complex without generators has torsion class `1`
 (`TauCeti.gradedMatrixTorsionClass_of_isEmpty`). The complex `0 → A → A → 0` with one odd
@@ -67,6 +71,11 @@ where `f a` does not vanish, and `0` on the others.
   `-D` has the torsion class of `D`.
 * `TauCeti.gradedMatrixTorsionClass_add_one`: exchanging the parities takes the componentwise
   inverse of the class.
+* `TauCeti.componentwiseParityTorsion_gradedMatrixComplex_congr`: equal parities and matrices
+  give equal componentwise torsions.
+* `TauCeti.componentwiseParityTorsion_gradedMatrixComplex_transpose`,
+  `TauCeti.gradedMatrixTorsionClass_transpose`: transposing the matrix takes the componentwise
+  inverse of the torsion and of its class.
 * `TauCeti.gradedMatrixTorsionClass_of_isEmpty`, `TauCeti.gradedMatrixTorsionClass_elementary`:
   the empty complex has class `1`, and `0 → A → A → 0` given by `a` has the class of `(f a)⁻¹`.
 
@@ -234,6 +243,65 @@ theorem gradedMatrixTorsionClass_add_one
     gradedMatrixTorsionClass_eq_mk σ,
     componentwiseParityTorsion_eq_of_toMatrix_eq (RingHom.id A) hd, RingHom.comp_id]
   exact TorsionClass.mk_componentwiseParityTorsion_shift_of_odd (c := c) odd_one f
+
+/-- **Congruence.** Two graded matrix complexes with equal parities and equal matrices have the
+same componentwise torsion in their bases of generators. -/
+theorem componentwiseParityTorsion_gradedMatrixComplex_congr {e' : ι → ZMod 2}
+    {D' : Matrix ι ι A} {hD' : ∀ i k, D' i k ≠ 0 → e' k = e' i + 1} {hDD' : D' * D' = 0}
+    (he : e' = e) (hM : D' = D) :
+    (gradedMatrixComplex e' D' hD' hDD').componentwiseParityTorsion
+        (fun a ↦ (gradedMatrixComplexBasis e' D' hD' hDD' a).reindex (Fintype.equivFin _)) f =
+      (gradedMatrixComplex e D hD hDD).componentwiseParityTorsion
+        (fun a ↦ (gradedMatrixComplexBasis e D hD hDD a).reindex (Fintype.equivFin _)) f := by
+  subst he hM
+  rfl
+
+/-- **The transposed graded matrix.** Reversing the arrows of `D`, that is, taking the transpose
+of its image under a ring homomorphism `h : A →+* A'`, with the same parities, takes the
+componentwise inverse of the componentwise torsion in the bases of generators: the complex of
+`(D.map h)ᵀ` is the dual of the complex of `D`, read through `h`. The components on which the
+complex of `D` is not acyclic stay `0`. There is no sign, since both complexes enumerate the
+generators of each parity in the same order. -/
+theorem componentwiseParityTorsion_gradedMatrixComplex_transpose {A' : Type*} [CommRing A']
+    (h : A →+* A') {hD' : ∀ i k, (D.map h)ᵀ i k ≠ 0 → e k = e i + 1}
+    {hDD' : (D.map h)ᵀ * (D.map h)ᵀ = 0} (f : A' →+* Q) :
+    (gradedMatrixComplex e (D.map h)ᵀ hD' hDD').componentwiseParityTorsion
+        (fun a ↦ (gradedMatrixComplexBasis e _ hD' hDD' a).reindex (Fintype.equivFin _)) f =
+      IsArtinianRing.componentwiseInv ((gradedMatrixComplex e D hD hDD).componentwiseParityTorsion
+        (fun a ↦ (gradedMatrixComplexBasis e D hD hDD a).reindex (Fintype.equivFin _))
+        (f.comp h)) := by
+  -- In the bases of generators, each differential of the complex of `(D.map h)ᵀ` is the
+  -- transpose of the image under `h` of the differential of the complex of `D` going back.
+  have hd (a b : ZMod 2) :
+      LinearMap.toMatrix
+        ((gradedMatrixComplexBasis e _ hD' hDD' a).reindex (Fintype.equivFin _))
+        ((gradedMatrixComplexBasis e _ hD' hDD' b).reindex (Fintype.equivFin _))
+        ((gradedMatrixComplex e (D.map h)ᵀ hD' hDD').d a b).hom =
+      ((LinearMap.toMatrix
+        ((gradedMatrixComplexBasis e D hD hDD b).reindex (Fintype.equivFin _))
+        ((gradedMatrixComplexBasis e D hD hDD a).reindex (Fintype.equivFin _))
+        ((gradedMatrixComplex e D hD hDD).d b a).hom).map h)ᵀ := by
+    ext r s
+    rw [transpose_apply, map_apply,
+      toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun a ↦ Fin _)
+        (fun a ↦ Fintype.equivFin _),
+      toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun a ↦ Fin _)
+        (fun a ↦ Fintype.equivFin _), transpose_apply, map_apply]
+  exact componentwiseParityTorsion_eq_componentwiseInv_of_toMatrix_eq_transpose
+    (C := gradedMatrixComplex e D hD hDD) (D := gradedMatrixComplex e (D.map h)ᵀ hD' hDD')
+    (c := fun a ↦ (gradedMatrixComplexBasis e D hD hDD a).reindex (Fintype.equivFin _))
+    (e := fun a ↦ (gradedMatrixComplexBasis e _ hD' hDD' a).reindex (Fintype.equivFin _))
+    h (hd 0 1) (hd 1 0) f
+
+/-- **The transposed graded matrix, modulo signed deck monomials.** The torsion class of
+`(D.map h)ᵀ` is the componentwise inverse of the torsion class of `D` read through `h`. -/
+theorem gradedMatrixTorsionClass_transpose {A' : Type*} [CommRing A'] (h : A →+* A')
+    {hD' : ∀ i k, (D.map h)ᵀ i k ≠ 0 → e k = e i + 1} {hDD' : (D.map h)ᵀ * (D.map h)ᵀ = 0}
+    (f : A' →+* Q) :
+    gradedMatrixTorsionClass e (D.map h)ᵀ hD' hDD' f m' =
+      TorsionClass.componentwiseInv m' (gradedMatrixTorsionClass e D hD hDD (f.comp h) m') := by
+  rw [gradedMatrixTorsionClass, gradedMatrixTorsionClass, TorsionClass.componentwiseInv_mk,
+    componentwiseParityTorsion_gradedMatrixComplex_transpose (hD := hD) (hDD := hDD)]
 
 /-- **Relabelling the generators.** Relabelling the generators along an equivalence `σ : κ ≃ ι`
 does not change the torsion class. -/

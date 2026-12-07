@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.LieKolchin
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Connected.GroupScheme
 import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 import TauCeti.RingTheory.Smooth.GeometricallyReduced

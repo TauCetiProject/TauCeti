@@ -74,6 +74,8 @@ the cotangent criterion detects.
   properties, and `TauCeti.HomologicalOrientation.shriekIntoRel_unique`,
   `TauCeti.HomologicalOrientation.shriekFromRel_unique`: the shriek maps are determined by them.
 * `TauCeti.HomologicalOrientation.shriekFromRel_comp_shriekIntoRel`: `φ_! ∘ π_! = (π ∘ φ)_!`.
+* `TauCeti.HomologicalOrientation.bijective_shriekIntoRel`: `π_!` is bijective when `π` induces a
+  bijection on cohomology and `∂X` is a manifold.
 * `TauCeti.HomologicalOrientation.zsmul_eq_zero_of_shriekIntoRel_eq_zero`: if
   `(π ∘ φ)_*[S] = d • [Q]`, the kernel of `π_!` is `d`-torsion.
 
@@ -261,6 +263,23 @@ theorem shriek_comp_eq_zero_of_shriekIntoRel_eq_zero (π : C(X, Q)) (φ : C(S, X
     oS.shriek hl oQ hn L (π.comp φ) hq hq'' y = 0 := by
   rw [← o.shriekFromRel_comp_shriekIntoRel hm hι hιf hf oQ hn oS hl L hG π φ hq hq' hq'',
     AddMonoidHom.comp_apply, hy, map_zero]
+
+/-! ### Bijectivity of `π_!` -/
+
+include hG in
+/-- **The shriek map of a cohomology equivalence is bijective.** If `π : X → Q` induces a bijection
+`π^* : Hᵖ(Q; L) → Hᵖ(X; L)`, as a homotopy equivalence does, then
+`π_! = D_X ∘ π^* ∘ D_Q⁻¹ : H_q(Q; L) → H_{q'}(X, ∂X; L)` is bijective: `D_Q` is Poincaré duality
+of `Q`, and `D_X` is Lefschetz duality of `X`, since `∂X` is a manifold. For the projection of the
+unit codisc bundle `D*Q → Q` of a closed oriented manifold this is the Thom isomorphism through
+which Barraud, Damian, Humilière and Oancea read the shriek maps of the cotangent criterion. -/
+theorem bijective_shriekIntoRel (π : C(X, Q)) (hq : p + q = n) (hq' : p + q' = m)
+    (hπ : Function.Bijective (TopCat.singularCohomologyMap (R := ModuleCat.of ℤ (ULift.{0} ℤ))
+      (k := ℤ) (M := L) (TopCat.ofHom π) p)) :
+    Function.Bijective (o.shriekIntoRel hm hι hιf hf oQ hn L π hq hq') :=
+  (o.bijective_absoluteCapFundamentalClassRel hm hι hιf hf L hG p q' hq').comp
+    (hπ.comp (AddEquiv.ofBijective _
+      (oQ.bijective_singularCapAddHom_fundamentalClass hn L p q hq)).symm.bijective)
 
 /-! ### Proposition 5.13: the kernel of `π_!` is torsion -/
 

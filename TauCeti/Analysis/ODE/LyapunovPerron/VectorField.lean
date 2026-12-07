@@ -601,7 +601,8 @@ private theorem exists_vectorFieldFamily_remainder_data (P : E →L[ℝ] E)
   · by_cases hc : c ∈ closedBall c₀ r
     · exact (hMc hc).symm ▸ hlipr c hc
     · simpa only [M, hc, ↓reduceIte] using hlipr c₀ (mem_closedBall_self hr.le)
-  · refine (hGu.mono ?_).congr (isOpen_ball.prod isOpen_ball) fun p hp ↦ ?_
+  · refine (hGu.mono ?_).congr <|
+      eventuallyEq_of_mem (isOpen_ball.prod isOpen_ball).mem_nhdsSet_self fun p hp ↦ ?_
     · rw [← closedBall_prod_same]
       exact prod_mono (ball_subset_closedBall.trans (closedBall_subset_closedBall hr2))
         (ball_subset_closedBall.trans (closedBall_subset_closedBall hr2))
@@ -669,7 +670,7 @@ theorem exists_localStableGraph_contDiffAt_prod :
     apply_localStableGraphMap hs hu hr.le (hM c) hsmall hP hAP,
     localStableGraphMap_map hs hu hr.le (hM c) hsmall hP, ?_, fun y hy hmaps ↦ ?_⟩,
     fun c hcr z hz ↦ contDiffAt_localStableGraphMap_prod_of_uniformContDiffOn hs hu hr.le
-      hsmall hM (hM0 c hcr) hn isOpen_ball hcr hMn (hball z hz)⟩
+      hsmall hM (hM0 c hcr) (isOpen_ball.mem_nhds hcr) hMn (hball z hz)⟩
   · have hset := setOf_exists_isIntegralCurveOn_mapsTo_closedBall_eq_image hs hu hr.le (hM c)
       hsmall (hM0 c hcr) hP hAP hρr.le
     rwa [hfield c hcr] at hset
@@ -711,7 +712,7 @@ theorem exists_localUnstableGraph_contDiffAt_prod :
     localUnstableGraphMap_zero hs hu hr.le (hM c) hsmall (hM0 c hcr), fun z ↦ ?_,
     localUnstableGraphMap_sub_map hs hu hr.le (hM c) hsmall hP, ?_, fun y hy hmaps ↦ ?_⟩,
     fun c hcr z hz ↦ contDiffAt_localUnstableGraphMap_prod_of_uniformContDiffOn hs hu hr.le
-      hsmall hM (hM0 c hcr) hn isOpen_ball hcr hMn (hball z hz)⟩
+      hsmall hM (hM0 c hcr) (isOpen_ball.mem_nhds hcr) hMn (hball z hz)⟩
   · simp only [sub_apply, id_apply, sub_eq_zero]
     exact (apply_localUnstableGraphMap hs hu hr.le (hM c) hsmall hP hAP z).symm
   · have hset := setOf_exists_isIntegralCurveOn_Iic_mapsTo_closedBall_eq_image hs hu hr.le (hM c)

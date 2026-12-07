@@ -248,19 +248,48 @@ enters only in the next section, where the cochain is pushed to `H¹`. -/
 variable (t : G ⧸ U → G)
   (ht : ∀ u : G ⧸ U, (QuotientGroup.mk (t u) : G ⧸ U) = u)
 
+omit [U.FiniteIndex] in
+/-- The **Shapiro `1`-cochain** attached to `f : U → M` and a transversal `t : G ⧸ U → G`,
+mapping `γ : G` to the `G ⧸ U`-indexed family `u ↦ t u • f (ℓᵗ_u γ)`. -/
+noncomputable def shapiroCochain1 (f : U → M) (γ : G) (u : G ⧸ U) : M :=
+  t u • f ⟨lWord U t u γ, lWord_mem U t ht u γ⟩
+
+omit [U.FiniteIndex] in
+/-- The defining formula for the Shapiro `1`-cochain. -/
+@[simp]
+theorem shapiroCochain1_apply (f : U → M) (γ : G) (u : G ⧸ U) :
+    shapiroCochain1 G M U t ht f γ u = t u • f ⟨lWord U t u γ, lWord_mem U t ht u γ⟩ := by
+  rfl
+
+omit [U.FiniteIndex] in
+/-- For a normalized transversal `t (⟦1⟧) = 1`, evaluating `shapiroCochain1` on `u ∈ U` at `⟦1⟧`
+recovers `f u`. -/
+theorem shapiroCochain1_apply_mk_one (ht1 : t (QuotientGroup.mk 1) = 1) (f : U → M) (u : U) :
+    shapiroCochain1 G M U t ht f u.val (QuotientGroup.mk 1) = f u := by
+  have hu : (⟨lWord U t (QuotientGroup.mk 1) u.val,
+      lWord_mem U t ht (QuotientGroup.mk 1) u.val⟩ : U) = u := by
+    ext
+    simpa [ht1] using lWord_mk_one_of_mem U t u.property
+  simp [shapiroCochain1_apply, ht1, hu]
+
 /-- **The degree-one corestriction cochain** for a transversal `t`,
-`(cor¹_t f) γ = ∑ u : G ⧸ U, t u • f (ℓᵗ_u γ)`, where `ℓᵗ` is the transversal word
+`(cor¹_t f) γ = ∑ u : G ⧸ U, shapiroCochain1 G M U t ht f γ u`, where `ℓᵗ` is the transversal word
 `TauCeti.lWord`, which lands in `U` by `TauCeti.lWord_mem`. -/
 noncomputable def cochainsCor1 : (U → M) →+ (G → M) where
-  toFun f γ := ∑ u : G ⧸ U, t u • f ⟨lWord U t u γ, lWord_mem U t ht u γ⟩
-  map_zero' := by ext γ; simp
-  map_add' f g := by ext γ; simp [smul_add, Finset.sum_add_distrib]
+  toFun f γ := ∑ u : G ⧸ U, shapiroCochain1 G M U t ht f γ u
+  map_zero' := by ext γ; simp [shapiroCochain1_apply]
+  map_add' f g := by ext γ; simp [shapiroCochain1_apply, smul_add, Finset.sum_add_distrib]
 
 /-- The defining formula for the degree-one corestriction cochain. -/
 @[simp]
 theorem cochainsCor1_apply (f : U → M) (γ : G) :
     cochainsCor1 G M U t ht f γ =
       ∑ u : G ⧸ U, t u • f ⟨lWord U t u γ, lWord_mem U t ht u γ⟩ := (rfl)
+
+/-- Summing `shapiroCochain1` over `G ⧸ U` recovers `cochainsCor1`. -/
+theorem sum_shapiroCochain1_eq_cochainsCor1 (f : U → M) (γ : G) :
+    ∑ u : G ⧸ U, shapiroCochain1 G M U t ht f γ u = cochainsCor1 G M U t ht f γ := by
+  simp [cochainsCor1_apply, shapiroCochain1_apply]
 
 /-- For a trivial coefficient action the representative factor `t u •` disappears, and the
 degree-one corestriction is the plain sum of the values of the cochain on the transversal words. -/
@@ -287,15 +316,15 @@ theorem smul_apply_lWord_of_isCocycle₁ {c : G → M} (hc : groupCohomology.IsC
   rw [sub_add_eq_add_sub, eq_sub_iff_add_eq, ← hc, ← hc, transversal_smul_mul_lWord]
 
 omit [U.FiniteIndex] in
-/-- The `1`-cocycle law of a cochain `f` on `U` at the factorization
-`ℓᵗ_u(γ * η) = ℓᵗ_u(γ) * ℓᵗ_{γ⁻¹ • u}(η)` of `TauCeti.lWord_mul_lWord`, translated by `t u`: the
-translated value at `ℓᵗ_u(γ * η)` is the translated value at `ℓᵗ_u(γ)` plus the value at
-`ℓᵗ_{γ⁻¹ • u}(η)` translated by `γ * t (γ⁻¹ • u)`. -/
-theorem smul_apply_lWord_mul_of_isCocycle₁ {f : U → M} (hf : groupCohomology.IsCocycle₁ f)
+/-- The Shapiro `1`-cochain of a `1`-cocycle `f` satisfies the `1`-cocycle law for the induced
+action `(γ • F) u = γ • F (γ⁻¹ • u)`: by the factorization
+`ℓᵗ_u(γ * η) = ℓᵗ_u(γ) * ℓᵗ_{γ⁻¹ • u}(η)` of `TauCeti.lWord_mul_lWord`,
+`shapiroCochain1 f (γ * η) u = shapiroCochain1 f γ u + γ • shapiroCochain1 f η (γ⁻¹ • u)`. -/
+theorem shapiroCochain1_mul_apply {f : U → M} (hf : groupCohomology.IsCocycle₁ f)
     (γ η : G) (u : G ⧸ U) :
-    t u • f ⟨lWord U t u (γ * η), lWord_mem U t ht u (γ * η)⟩ =
-      t u • f ⟨lWord U t u γ, lWord_mem U t ht u γ⟩ +
-        (γ * t (γ⁻¹ • u)) • f ⟨lWord U t (γ⁻¹ • u) η, lWord_mem U t ht (γ⁻¹ • u) η⟩ := by
+    shapiroCochain1 G M U t ht f (γ * η) u =
+      shapiroCochain1 G M U t ht f γ u + γ • shapiroCochain1 G M U t ht f η (γ⁻¹ • u) := by
+  simp only [shapiroCochain1_apply, ← mul_smul]
   rw [← mk_lWord_mul_mk_lWord U t ht u γ η, hf, Subgroup.smul_def, smul_add, smul_smul,
     transversal_mul_lWord, add_comm]
 
@@ -306,9 +335,9 @@ law for `cor¹_t f`, and the reindexed sum is what produces the leading `γ •`
 theorem cochainsCor1_isCocycle₁ {f : U → M} (hf : groupCohomology.IsCocycle₁ f) :
     groupCohomology.IsCocycle₁ (cochainsCor1 G M U t ht f) := by
   intro γ η
-  simp only [cochainsCor1_apply, smul_apply_lWord_mul_of_isCocycle₁ G M U t ht hf γ η, mul_smul,
+  simp only [← sum_shapiroCochain1_eq_cochainsCor1, shapiroCochain1_mul_apply G M U t ht hf γ η,
     Finset.sum_add_distrib, ← Finset.smul_sum]
-  rw [sum_translate G U (fun u => t u • f ⟨lWord U t u η, lWord_mem U t ht u η⟩) γ⁻¹, add_comm]
+  rw [sum_translate G U (fun u => shapiroCochain1 G M U t ht f η u) γ⁻¹, add_comm]
 
 /-- The degree-one corestriction of a coboundary is the coboundary of the degree-zero
 corestriction. -/
@@ -409,14 +438,20 @@ variable [TopologicalSpace G] [SeparatelyContinuousMul G]
 
 include hU
 
+omit [U.FiniteIndex] [ContinuousAdd M] in
+/-- The Shapiro `1`-cochain of a continuous cochain along an open subgroup `U` is continuous. -/
+theorem continuous_shapiroCochain1 {f : U → M} (hf : Continuous f) :
+    Continuous (shapiroCochain1 G M U t ht f) :=
+  continuous_pi fun u => (continuous_const_smul (t u)).comp <|
+    hf.comp ((continuous_lWord U t hU u).subtype_mk _)
+
 /-- The corestriction of a continuous cochain along an *open* subgroup is continuous. Continuity
 of the transversal `t` is not required: `TauCeti.continuous_lWord` needs only openness of `U`. -/
 theorem continuous_cochainsCor1 {f : U → M} (hf : Continuous f) :
     Continuous (cochainsCor1 G M U t ht f) := by
-  -- Put the cochain in the pointwise-sum form `continuous_finsetSum` expects.
-  rw [funext (cochainsCor1_apply G M U t ht f)]
+  rw [funext fun γ => (sum_shapiroCochain1_eq_cochainsCor1 G M U t ht f γ).symm]
   exact continuous_finsetSum _ fun u _ =>
-    ((hf.comp ((continuous_lWord U t hU u).subtype_mk _)).const_smul (t u))
+    (continuous_apply u).comp (continuous_shapiroCochain1 G M U t ht hU hf)
 
 end Continuity
 

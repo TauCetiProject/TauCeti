@@ -14,7 +14,7 @@ import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Group.NullFamily
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Data.Nat.ModEq
-import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # Maximum modulus for Tate algebras at roots of unity and at finite-extension points

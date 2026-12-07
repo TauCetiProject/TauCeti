@@ -123,6 +123,18 @@ theorem norm_iteratedCovariantDeriv_one :
     rw [iteratedCovariantDeriv_one_apply, continuousMultilinearCurryFin1_symm_apply]
   rw [h, LinearIsometryEquiv.norm_map]
 
+/-- The iterated covariant derivatives of the zero section vanish, for every connection. -/
+@[simp]
+theorem iteratedCovariantDeriv_zero_fun (n : ℕ) :
+    iteratedCovariantDeriv b (fun _ ↦ 0) n = 0 := by
+  induction n with
+  | zero =>
+    ext x m
+    simp
+  | succ n ih =>
+    ext x m
+    simp [iteratedCovariantDeriv_succ_apply, ih]
+
 /-! ### Regularity -/
 
 /-- The operator norm group structure on `E [×n]→L[ℝ] ℂ →L[ℝ] E [×(n + 1)]→L[ℝ] ℂ`, the

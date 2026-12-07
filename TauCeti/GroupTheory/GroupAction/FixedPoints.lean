@@ -47,6 +47,8 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   fixed by `g`.
 * `TauCeti.mem_fixedPoints_quotient_iff`: a point fixed by a normal subgroup `H` is fixed by the
   quotient action of `G ⧸ H` exactly when it is fixed by `G`.
+* `TauCeti.mem_fixedPoints_iff_of_coe_eq_image`: for a subgroup `K` given as an image `f '' S`,
+  fixed points only need to be tested against the elements `f a` with `a ∈ S`.
 * `TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq` and `TauCeti.fixedPoints_prod_of_smul_eq`:
   points fixed by a monoid are fixed by any monoid acting through it, and the fixed points of a
   componentwise action on a product are the pairs of fixed points.
@@ -136,6 +138,21 @@ theorem mem_fixedPoints_quotient_iff {y : fixedPoints H α} :
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
     exact Subtype.ext <| by
       simpa only [coe_quotient_smul_fixedPoints, coe_smul_fixedPoints_of_normal] using hy g
+
+variable {G α} {K : Subgroup G} {ι : Type*} {f : ι → G} {S : Set ι} in
+/-- A point is fixed by a subgroup `K` whose elements are the values `f a` for `a ∈ S`, such as the
+exponentials of the elements of a subspace of a Lie algebra, exactly when it is fixed by `f a` for
+every `a ∈ S`. -/
+theorem mem_fixedPoints_iff_of_coe_eq_image (hK : (K : Set G) = f '' S) {y : α} :
+    y ∈ fixedPoints K α ↔ ∀ a ∈ S, f a • y = y := by
+  refine ⟨fun hy a ha ↦ ?_, fun hy ⟨g, hg⟩ ↦ ?_⟩
+  · have hmem : f a ∈ K := by
+      rw [← SetLike.mem_coe, hK]
+      exact Set.mem_image_of_mem f ha
+    exact hy ⟨_, hmem⟩
+  · rw [← SetLike.mem_coe, hK] at hg
+    obtain ⟨a, ha, rfl⟩ := hg
+    exact hy a ha
 
 end FixedPoints
 

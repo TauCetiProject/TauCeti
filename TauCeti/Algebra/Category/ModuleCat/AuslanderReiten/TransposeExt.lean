@@ -65,7 +65,7 @@ right regular coefficient module. -/
 theorem rightTransposeEquivExt_smul (hp : Function.Injective Q.p) (a : A)
     (x : Q.rightTranspose) :
     Q.rightTransposeEquivExt k hp (a • x) = (Q.rightTransposeEquivExt k hp x).comp
-      (Ext.mk₀ (rightRegularEnd.{u, v} a).asHom) (add_zero 1) := by
+      (Ext.mk₀ (rightRegularEndRingEquiv.{u, v} a).asHom) (add_zero 1) := by
   obtain ⟨g, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   have hrep := rightTransposeRep_smul.{u, v} a g
   simp only [rightTransposeRep_eq] at hrep
@@ -76,8 +76,11 @@ theorem rightTransposeEquivExt_smul (hp : Function.Injective Q.p) (a : A)
 /-- The projective right-transpose comparison is linear over `A` when Ext carries the
 left action induced by the right regular coefficient module. -/
 noncomputable def rightTransposeLinearEquivExt (hp : Function.Injective Q.p) :
-    Q.rightTranspose ≃ₗ[A] Abelian.ExtWithAction (rightRegularEnd.{u, v} (A := A)) N 1 :=
-  let e := Abelian.ExtWithAction.toExt (rightRegularEnd.{u, v} (A := A)) (P := N) (n := 1)
+    Q.rightTranspose ≃ₗ[A]
+      Abelian.ExtWithAction
+        (RingHomClass.toRingHom (rightRegularEndRingEquiv.{u, v} (A := A))) N 1 :=
+  let e := Abelian.ExtWithAction.toExt
+    (RingHomClass.toRingHom (rightRegularEndRingEquiv.{u, v} (A := A))) (P := N) (n := 1)
   -- Use the integral action from the linear category when forgetting scalars.
   let m := @Ext.instModule ℤ _ _ _ _ ModuleCat.Algebra.instLinear _ N
     (ModuleCat.of Aᵐᵒᵖ (ULift.{v} A)) 1
@@ -93,14 +96,14 @@ noncomputable def rightTransposeLinearEquivExt (hp : Function.Injective Q.p) :
 @[simp↓]
 theorem rightTransposeLinearEquivExt_toExt (hp : Function.Injective Q.p)
     (x : Q.rightTranspose) :
-    Abelian.ExtWithAction.toExt rightRegularEnd.{u, v}
+    Abelian.ExtWithAction.toExt (RingHomClass.toRingHom rightRegularEndRingEquiv.{u, v})
       (Q.rightTransposeLinearEquivExt hp x) = Q.rightTransposeEquivExt ℤ hp x := by
   simp [rightTransposeLinearEquivExt]
 
 /-- The `A`-linear comparison sends a functional to the corresponding pushout class. -/
 theorem rightTransposeLinearEquivExt_mk (hp : Function.Injective Q.p)
     (g : Q.P₁ →ₗ[Aᵐᵒᵖ] A) :
-    Abelian.ExtWithAction.toExt rightRegularEnd.{u, v}
+    Abelian.ExtWithAction.toExt (RingHomClass.toRingHom rightRegularEndRingEquiv.{u, v})
       (Q.rightTransposeLinearEquivExt hp (Submodule.Quotient.mk g)) =
       (Q.shortExact_shortComplex hp).extClass.comp
         (Ext.mk₀ (ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ g))) (add_zero 1) := by

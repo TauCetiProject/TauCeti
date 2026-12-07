@@ -16,7 +16,7 @@ import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.Polynomial.Ultra
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.UltrametricSubst
 
@@ -86,6 +86,7 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
   logarithm are inverse.
 * `TauCeti.expDiscIsometryEquiv`: the exponential and logarithm give an isometric equivalence
   `ball 0 r₀ ≃ᵢ ball 1 r₀`.
+* `TauCeti.expBallEquivOneBall`: the exponential and logarithm give an equivalence of the two discs.
 * `TauCeti.injOn_exp_ball`: the exponential is injective on the disc.
 * `TauCeti.log_mul_of_commute_of_norm_sub_one_lt`, `TauCeti.log_mul_of_norm_sub_one_lt`:
   `log (y * w) = log y + log w` for commuting `y` and `w`.
@@ -344,6 +345,30 @@ noncomputable def expDiscIsometryEquiv (p : ℕ) [Fact p.Prime] (A : Type*)
 @[simp] theorem expDiscIsometryEquiv_symm_apply_coe
     (y : Metric.ball (1 : A) (amiceRadius p 0)) :
     ((expDiscIsometryEquiv p A).symm y : A) = log (y : A) := (rfl)
+
+variable (p A) in
+/-- On a complete ultrametric normed `ℚ_[p]`-algebra, `exp` and `log` are inverse maps between
+ the open discs of radius `amiceRadius p 0` about `0` and `1`, respectively
+ (Koblitz, Chapter IV, §1). -/
+noncomputable def expBallEquivOneBall :
+    {x : A // ‖x‖ < amiceRadius p 0} ≃ {y : A // ‖y - 1‖ < amiceRadius p 0} where
+  toFun x := ⟨exp (x : A),
+    (norm_exp_sub_one_of_norm_lt x.property).trans_lt x.property⟩
+  invFun y := ⟨log (y : A),
+    (norm_log_of_norm_sub_one_lt y.property).trans_lt y.property⟩
+  left_inv x := Subtype.ext (log_exp_of_norm_lt x.property)
+  right_inv y := Subtype.ext (exp_log_of_norm_sub_one_lt y.property)
+
+/-- The forward map of `expBallEquivOneBall` is `exp` on the disc about `0`. -/
+@[simp] theorem coe_expBallEquivOneBall_apply (x : {x : A // ‖x‖ < amiceRadius p 0}) :
+    ↑(expBallEquivOneBall p A x) = exp (x : A) := by
+  rw [expBallEquivOneBall, Equiv.coe_fn_mk]
+
+/-- The inverse map of `expBallEquivOneBall` is `log` on the disc about `1`. -/
+@[simp] theorem coe_expBallEquivOneBall_symm_apply
+    (y : {y : A // ‖y - 1‖ < amiceRadius p 0}) :
+    ↑((expBallEquivOneBall p A).symm y) = log (y : A) := by
+  rw [expBallEquivOneBall, Equiv.symm_mk, Equiv.coe_fn_mk]
 
 /-- **Integer combinations of logarithms stay in the disc.** If `0 < r ≤ r₀` and
 `‖αⱼ - 1‖ < r` for every `j ∈ s`, then `‖∑ⱼ nⱼ log αⱼ‖ < r` for all integers `nⱼ`. -/

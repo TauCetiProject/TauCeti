@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Slice
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Slice.WithLp
 public import TauCeti.Analysis.Fourier.Prod
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
@@ -49,6 +50,10 @@ seminorms of `f`, which gives continuity on Schwartz space.
 * `SchwartzMap.partialFourierSnd_partialFourierSnd`: for complete `F`, applied twice, the partial
   transform in the second variable is `f ↦ f (x, -y)`; `SchwartzMap.partialFourierSnd_bijective`:
   for complete `F`, it is bijective.
+* `SchwartzMap.integral_fourierChar_smul_fourier_toLp_snd`: for complete `F`, Fourier inversion
+  in the second variable, `∫ 𝐞 ⟪η, y⟫ • 𝓕 u (ξ, η) dη = 𝓕 (u (·, y)) ξ`, with the slice
+  `SchwartzMap.withLpSliceLeftCLM`; `SchwartzMap.integral_fourierChar_smul_fourier_toLp_fst` is
+  the version in the first variable.
 
 ## References
 
@@ -154,14 +159,6 @@ private def pfe {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] (f : V �
 private theorem pfe_eq_integral {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
     (f : V → G) : pfe e f = fun v ↦ ∫ y, 𝐞 (-⟪y, (e v).2⟫) • f (e.symm ((e v).1, y)) :=
   funext fun v ↦ fourier_eq _ (e v).2
-
-omit [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D] in
-/-- The slice `y ↦ f (e⁻¹ (x, y))` of a Schwartz function. -/
-private theorem slice_eq (f : 𝓢(V, F)) (x : E) :
-    ⇑(sliceRightCLM ℂ x (compCLMOfContinuousLinearEquiv ℂ e.symm f)) =
-      fun y ↦ f (e.symm (x, y)) := by
-  ext y
-  rw [sliceRightCLM_apply, compCLMOfContinuousLinearEquiv_apply, Function.comp_apply]
 
 /-- The slices `y ↦ g (e⁻¹ (x, y))` of a Schwartz function are integrable. -/
 private theorem integrable_slice {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
@@ -404,13 +401,6 @@ theorem coe_partialFourierSnd (f : 𝓢(WithLp 2 (E × D), F)) :
   simp only [prodContinuousLinearEquiv_apply, prodContinuousLinearEquiv_symm_apply, ofLp_fst,
     ofLp_snd]
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D] in
-/-- The fibres `y ↦ f (x, y)` of a Schwartz function on `WithLp 2 (E × D)` are Schwartz. -/
-private theorem exists_schwartz_eq_fibre_snd (f : 𝓢(WithLp 2 (E × D), F)) (x : E) :
-    ∃ g : 𝓢(D, F), ⇑g = fun y ↦ f (WithLp.toLp 2 (x, y)) :=
-  ⟨_, by simpa only [prodContinuousLinearEquiv_symm_apply] using
-    slice_eq (WithLp.prodContinuousLinearEquiv 2 ℝ E D) f x⟩
-
 variable [CompleteSpace F]
 
 /-- **Fourier inversion for the partial transform in the second variable**: for complete `F`, on
@@ -419,7 +409,8 @@ theorem partialFourierSnd_partialFourierSnd (f : 𝓢(WithLp 2 (E × D), F))
     (p : WithLp 2 (E × D)) :
     partialFourierSnd (partialFourierSnd f) p = f (WithLp.toLp 2 (p.fst, -p.snd)) := by
   rw [coe_partialFourierSnd, coe_partialFourierSnd]
-  obtain ⟨g, hg⟩ := exists_schwartz_eq_fibre_snd f p.fst
+  set g := withLpSliceRightCLM ℂ p.fst f
+  have hg := coe_withLpSliceRightCLM (𝕜 := ℂ) p.fst f
   refine Real.partialFourierSnd_partialFourierSnd ?_ ?_ ?_ <;> rw [← hg]
   · exact g.integrable (μ := volume)
   · rw [← fourier_coe]
@@ -491,16 +482,6 @@ theorem coe_partialFourierFst (f : 𝓢(WithLp 2 (E × D), F)) :
     ContinuousLinearEquiv.prodComm_apply, ContinuousLinearEquiv.prodComm_symm, Prod.swap_prod_mk,
     Prod.fst_swap, Prod.snd_swap, ofLp_fst, ofLp_snd]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ D] in
-/-- The fibres `x ↦ f (x, y)` of a Schwartz function on `WithLp 2 (E × D)` are Schwartz. -/
-private theorem exists_schwartz_eq_fibre_fst (f : 𝓢(WithLp 2 (E × D), F)) (y : D) :
-    ∃ g : 𝓢(E, F), ⇑g = fun x ↦ f (WithLp.toLp 2 (x, y)) :=
-  ⟨_, by simpa only [ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.prodComm_symm,
-    ContinuousLinearEquiv.prodComm_apply, Prod.swap_prod_mk,
-    prodContinuousLinearEquiv_symm_apply] using
-    slice_eq ((WithLp.prodContinuousLinearEquiv 2 ℝ E D).trans
-      (ContinuousLinearEquiv.prodComm ℝ E D)) f y⟩
-
 variable [CompleteSpace F]
 
 /-- **Fourier inversion for the partial transform in the first variable**: for complete `F`, on
@@ -509,7 +490,8 @@ theorem partialFourierFst_partialFourierFst (f : 𝓢(WithLp 2 (E × D), F))
     (p : WithLp 2 (E × D)) :
     partialFourierFst (partialFourierFst f) p = f (WithLp.toLp 2 (-p.fst, p.snd)) := by
   rw [coe_partialFourierFst, coe_partialFourierFst]
-  obtain ⟨g, hg⟩ := exists_schwartz_eq_fibre_fst f p.snd
+  set g := withLpSliceLeftCLM ℂ p.snd f
+  have hg := coe_withLpSliceLeftCLM (𝕜 := ℂ) p.snd f
   refine Real.partialFourierFst_partialFourierFst ?_ ?_ ?_ <;> rw [← hg]
   · exact g.integrable (μ := volume)
   · rw [← fourier_coe]
@@ -587,6 +569,36 @@ theorem partialFourierFst_partialFourierSnd_comm (f : 𝓢(WithLp 2 (E × D), F)
     partialFourierFst (partialFourierSnd f) = partialFourierSnd (partialFourierFst f) := by
   rw [← fourier_eq_partialFourierFst_partialFourierSnd,
     fourier_eq_partialFourierSnd_partialFourierFst]
+
+/-- **Fourier inversion in the second variable**: integrating the Fourier transform of `u`
+against `exp(2πi ⟪η, y⟫)` in the second frequency `η` gives the Fourier transform of the slice
+`u (·, y)` in the first variable. -/
+theorem integral_fourierChar_smul_fourier_toLp_snd [CompleteSpace F]
+    (u : 𝓢(WithLp 2 (E × D), F)) (ξ : E) (y : D) :
+    ∫ η, 𝐞 ⟪η, y⟫ • 𝓕 u (WithLp.toLp 2 (ξ, η)) = 𝓕 (withLpSliceLeftCLM ℂ y u) ξ := by
+  set h := withLpSliceRightCLM ℂ ξ (partialFourierFst u)
+  -- The Fourier transform of `u` is that of `h = 𝓕₁ u (ξ, ·)` in the second variable.
+  have hh (η : D) : 𝓕 u (WithLp.toLp 2 (ξ, η)) = 𝓕 h η := by
+    simp [h, fourier_eq_partialFourierSnd_partialFourierFst, Real.partialFourierSnd_apply,
+      fourier_coe, coe_withLpSliceRightCLM]
+  simp_rw [hh]
+  rw [← Real.fourierInv_eq, ← fourierInv_coe, FourierTransform.fourierInv_fourier_eq]
+  simp [h, Real.partialFourierFst_apply, fourier_coe, coe_withLpSliceLeftCLM]
+
+/-- **Fourier inversion in the first variable**: integrating the Fourier transform of `u` against
+`exp(2πi ⟪ξ, x⟫)` in the first frequency `ξ` gives the Fourier transform of the slice `u (x, ·)`
+in the second variable. -/
+theorem integral_fourierChar_smul_fourier_toLp_fst [CompleteSpace F]
+    (u : 𝓢(WithLp 2 (E × D), F)) (x : E) (η : D) :
+    ∫ ξ, 𝐞 ⟪ξ, x⟫ • 𝓕 u (WithLp.toLp 2 (ξ, η)) = 𝓕 (withLpSliceRightCLM ℂ x u) η := by
+  set h := withLpSliceLeftCLM ℂ η (partialFourierSnd u)
+  -- The Fourier transform of `u` is that of `h = 𝓕₂ u (·, η)` in the first variable.
+  have hh (ξ : E) : 𝓕 u (WithLp.toLp 2 (ξ, η)) = 𝓕 h ξ := by
+    simp [h, fourier_eq_partialFourierFst_partialFourierSnd, Real.partialFourierFst_apply,
+      fourier_coe, coe_withLpSliceLeftCLM]
+  simp_rw [hh]
+  rw [← Real.fourierInv_eq, ← fourierInv_coe, FourierTransform.fourierInv_fourier_eq]
+  simp [h, Real.partialFourierSnd_apply, fourier_coe, coe_withLpSliceRightCLM]
 
 end Partial
 

@@ -34,11 +34,16 @@ principal bundle instance) applies to them directly. The point `[(p, q), 1]` of 
 * `TauCeti.PrincipalBundle.Inverse`: the inverse of a principal `G`-bundle.
 * `TauCeti.PrincipalBundle.Tensor`: the tensor product of two principal `G`-bundles.
 * `TauCeti.PrincipalBundle.Tensor.mk`: the point `[(p, q), 1]` of `P ⊗ Q`.
+* `TauCeti.PrincipalBundle.Extend.mulPrincipalEquivTensor`: for continuous homomorphisms
+  `χ, ψ : G' → G` from a topological group `G'` and a principal `G'`-bundle `P`, the equivalence
+  `P ×_{χ ψ} G ≃ (P ×_χ G) ⊗ (P ×_ψ G)`.
 
 ## Main results
 
 * `TauCeti.PrincipalBundle.Tensor.mk_smul`: `[(p • g, q • h), 1] = [(p, q), 1] • (g h)`.
 * `Continuous.totalSpaceMk_tensorMk`: `Tensor.mk` is continuous on total spaces.
+* `TauCeti.PrincipalBundle.Extend.mulPrincipalEquivTensor_toEquiv_inl`: the equivalence
+  `P ×_{χ ψ} G ≃ (P ×_χ G) ⊗ (P ×_ψ G)` sends `[p, 1]` to `[p, 1] ⊗ [p, 1]`.
 
 ## References
 
@@ -112,5 +117,42 @@ theorem _root_.Continuous.totalSpaceMk_tensorMk {Z : Type*} [TopologicalSpace Z]
     (map_continuous (ContinuousMonoidHom.mul G))).comp (hp.totalSpaceMk_fiberProdMk hq)
 
 end TensorMk
+
+section MulEquivTensor
+
+variable {G} {G' : Type*} [Group G'] [TopologicalSpace G'] (P : B → Type*)
+  [TopologicalSpace (TotalSpace G' P)] [∀ b, TopologicalSpace (P b)] [FiberBundle G' P]
+  [∀ b, MulAction G'ᵐᵒᵖ (P b)] [PrincipalBundle G' P] (χ ψ : G' →ₜ* G)
+
+/-- **Extension along a product of homomorphisms is the tensor product of the extensions**: for
+continuous homomorphisms `χ, ψ : G' → G` into a commutative topological group, the map
+`p ↦ [p, 1] ⊗ [p, 1]` is `χ ψ`-equivariant from `P` to `(P ×_χ G) ⊗ (P ×_ψ G)`, so it induces an
+equivalence of principal `G`-bundles `P ×_{χ ψ} G ≃ (P ×_χ G) ⊗ (P ×_ψ G)`,
+`[p, g] ↦ ([p, 1] ⊗ [p, 1]) • g`. For `G = U(1)` and characters `χ`, `ψ`, it says that the line of
+the product character is the tensor product of the lines of `χ` and `ψ`. -/
+noncomputable def Extend.mulPrincipalEquivTensor :
+    Equiv G (Extend P ((χ * ψ : G' →ₜ* G) : G' →* G) (map_continuous (χ * ψ)))
+      (Tensor G (Extend P (χ : G' →* G) (map_continuous χ))
+        (Extend P (ψ : G' →* G) (map_continuous ψ))) :=
+  Extend.principalEquivOfEquivariant (P := P) ((χ * ψ : G' →ₜ* G) : G' →* G)
+    (map_continuous (χ * ψ))
+    (fun _ p ↦ Tensor.mk G (Extend.inl (χ : G' →* G) (map_continuous χ) p)
+      (Extend.inl (ψ : G' →* G) (map_continuous ψ) p))
+    (fun _ p g ↦ by
+      rw [Extend.inl_smul, Extend.inl_smul, Tensor.mk_smul]
+      simp only [MonoidHom.coe_ofClass, ContinuousMonoidHom.mul_apply])
+    ((Extend.continuous_inl P _ _).totalSpaceMk_tensorMk (Extend.continuous_inl P _ _))
+
+/-- The equivalence `P ×_{χ ψ} G ≃ (P ×_χ G) ⊗ (P ×_ψ G)` sends `[p, 1]` to `[p, 1] ⊗ [p, 1]`. -/
+@[simp]
+theorem Extend.mulPrincipalEquivTensor_toEquiv_inl {b : B} (p : P b) :
+    (Extend.mulPrincipalEquivTensor P χ ψ).toEquiv b
+        (Extend.inl ((χ * ψ : G' →ₜ* G) : G' →* G) (map_continuous (χ * ψ)) p) =
+      Tensor.mk G (Extend.inl (χ : G' →* G) (map_continuous χ) p)
+        (Extend.inl (ψ : G' →* G) (map_continuous ψ) p) := by
+  rw [Extend.mulPrincipalEquivTensor, Extend.principalEquivOfEquivariant_toEquiv,
+    Extend.equivOfEquivariant_inl]
+
+end MulEquivTensor
 
 end TauCeti.PrincipalBundle

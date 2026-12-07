@@ -16,7 +16,8 @@ public import TauCeti.CategoryTheory.Exact.Abelian
 
 Over any ring `R`, the middle term of a short exact sequence of `R`-modules with finitely
 generated ends is finitely generated. Equivalently, `ModuleCat.isFG R` is closed under extensions
-for the canonical exact structure of the abelian category `ModuleCat R`.
+for the canonical exact structure of the abelian category `ModuleCat R`, which gives the instance
+of Mathlib's `CategoryTheory.ObjectProperty.IsClosedUnderExtensions` for `ModuleCat.isFG R`.
 
 ## Main statements
 
@@ -45,5 +46,8 @@ theorem isExtensionClosed_finiteModules :
       Module.Finite.of_exact (f := S.f.hom) (g := S.g.hom)
       ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact S).1 hS.exact)
       hS.moduleCat_surjective_g
+
+instance : (ModuleCat.isFG.{v} R).IsClosedUnderExtensions :=
+  (ExactStructure.isExtensionClosed_abelian_iff _).1 (isExtensionClosed_finiteModules R)
 
 end TauCeti

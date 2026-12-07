@@ -8,12 +8,12 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Nat.Factorial.Basic
-import Mathlib.Algebra.BigOperators.Associated
 import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 import Mathlib.Analysis.SpecialFunctions.Log.Sum
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Data.Nat.Factorization.Defs
 import Mathlib.Data.Nat.Prime.Factorial
+import TauCeti.Data.Nat.Prime.Basic
 
 /-!
 # Factorizations of `n!` into bounded factors
@@ -92,12 +92,8 @@ theorem exists_multiset_prod_eq_factorial_iff :
     (∃ s : Multiset ℕ, (∀ a ∈ s, a ≤ B) ∧ s.prod = n !) ↔ ∀ p, p.Prime → p ≤ n → p ≤ B := by
   constructor
   · rintro ⟨s, hs, hprod⟩ p hp hpn
-    obtain ⟨a, ha, hpa⟩ := hp.prime.exists_mem_multiset_dvd
-      (hprod ▸ (hp.dvd_factorial).2 hpn)
-    have ha0 : a ≠ 0 := by
-      rintro rfl
-      exact factorial_ne_zero n (hprod ▸ prod_eq_zero ha)
-    exact (le_of_dvd (pos_of_ne_zero ha0) hpa).trans (hs a ha)
+    exact hp.le_of_dvd_multiset_prod_of_forall_dvd_le (hprod ▸ factorial_ne_zero n)
+      (fun a ha _ ↦ hs a ha) (hprod ▸ hp.dvd_factorial.mpr hpn)
   · intro h
     refine ⟨(n !).primeFactorsList, fun p hp ↦ ?_, by
       rw [prod_coe, prod_primeFactorsList (factorial_ne_zero n)]⟩
