@@ -36,7 +36,7 @@ operator `g P g⁻¹`, characterized by `Q (g u) = g (P u)` on smooth sections, 
   intertwining statement for bounded maps acting on smooth sections as multiplication by a smooth
   function (`TauCeti.intertwines_sectionChartSobolevRealization_of_apply_toLp_eq_smul`).
 * So `B` is self-adjoint, has compact resolvent, is nonnegative and injective when `A` is
-  (`TauCeti.isSelfAdjoint_sectionChartSobolevRealization_of_smulWithDensityEquiv` and the following
+  (`TauCeti.isSelfAdjoint_sectionChartSobolevRealization_of_eq_withDensity` and the following
   lemmas), and `U` carries the spectral powers of `A` to those of `B`: `U A^{-s} = B^{-s} U`
   (`TauCeti.smulWithDensityEquiv_comp_negPow_sectionChartSobolevRealization`). On smooth sections,
   `A^{-s} u = v` gives `B^{-s} (g u) = g v`
@@ -223,7 +223,7 @@ theorem sectionChartSobolevRealization_conj_smulWithDensityEquiv :
 
 /-- Under a change of density, the realization of `Q = g P g⁻¹` in `L²(E, μ)` is self-adjoint when
 the realization of `P` in `L²(E, |g|² μ)` is. -/
-theorem isSelfAdjoint_sectionChartSobolevRealization_of_smulWithDensityEquiv
+theorem isSelfAdjoint_sectionChartSobolevRealization_of_eq_withDensity
     (hA : IsSelfAdjoint
       (sectionChartSobolevRealization hν he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm)) :
     IsSelfAdjoint
@@ -233,7 +233,7 @@ theorem isSelfAdjoint_sectionChartSobolevRealization_of_smulWithDensityEquiv
 
 /-- Under a change of density, the realization of `Q = g P g⁻¹` in `L²(E, μ)` has compact resolvent
 when the realization of `P` in `L²(E, |g|² μ)` has. -/
-theorem hasCompactResolvent_sectionChartSobolevRealization_of_smulWithDensityEquiv
+theorem hasCompactResolvent_sectionChartSobolevRealization_of_eq_withDensity
     (h : (sectionChartSobolevRealization hν he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
       hm).HasCompactResolvent) :
     (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
@@ -243,28 +243,16 @@ theorem hasCompactResolvent_sectionChartSobolevRealization_of_smulWithDensityEqu
 
 /-- Under a change of density, the realization of `Q = g P g⁻¹` in `L²(E, μ)` is injective when
 the realization of `P` in `L²(E, |g|² μ)` is. -/
-theorem ker_sectionChartSobolevRealization_eq_bot_of_smulWithDensityEquiv
+theorem ker_sectionChartSobolevRealization_eq_bot_of_eq_withDensity
     (hker : (sectionChartSobolevRealization hν he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
       hm).ker = ⊥) :
     (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q hm).ker = ⊥ := by
-  have hX := intertwines_sectionChartSobolevRealization_smulWithDensityEquiv_symm g hgν hP hQ hPQ
-    (hμ := hμ) (hν := hν) (hm := hm) (he := he) (ψ := ψ) (t := t) (hρ := hρ) (b := b) (hψ := hψ)
-    (hρψ := hρψ)
-  refine (Submodule.eq_bot_iff _).2 fun y hy ↦ ?_
-  obtain ⟨y, rfl, hy0⟩ := LinearPMap.mem_ker_iff.1 hy
-  -- `U⁻¹ y` lies in the kernel of the realization of `P`, so it vanishes.
-  have hmem : (LpSection.smulWithDensityEquiv (F := V) (E := E) g hgν).symm y ∈
-      (sectionChartSobolevRealization hν he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm).ker :=
-    LinearPMap.mem_ker_iff.2 ⟨⟨_, hX.mem_domain y⟩, rfl, by
-      rw [← hX.apply_eq y]
-      simp [hy0]⟩
-  rw [hker, Submodule.mem_bot] at hmem
-  simpa using hmem
+  rw [← sectionChartSobolevRealization_conj_smulWithDensityEquiv g hgν hP hQ hPQ (hν := hν)]
+  exact LinearPMap.ker_conj_eq_bot_iff.2 hker
 
 /-- Under a change of density, the realization of `Q = g P g⁻¹` in `L²(E, μ)` has nonnegative
-quadratic form when the realization of `P` in `L²(E, |g|² μ)` has: `U` is unitary, so
-`⟪B (U x), U x⟫ = ⟪U (A x), U x⟫ = ⟪A x, x⟫`. -/
-theorem re_inner_sectionChartSobolevRealization_nonneg_of_smulWithDensityEquiv
+quadratic form when the realization of `P` in `L²(E, |g|² μ)` has, since `U` is unitary. -/
+theorem re_inner_sectionChartSobolevRealization_nonneg_of_eq_withDensity
     (hpos : ∀ u : (sectionChartSobolevRealization hν he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
       hm).domain, 0 ≤ RCLike.re ⟪(sectionChartSobolevRealization hν he ψ t ρ hρ b hψ hρψ he ψ t ρ
         hρ b hψ hρψ P hm) u, (u : LpSection ℂ V E 2 ν)⟫_ℂ)
@@ -272,18 +260,9 @@ theorem re_inner_sectionChartSobolevRealization_nonneg_of_smulWithDensityEquiv
       hm).domain) :
     0 ≤ RCLike.re ⟪(sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
       hm) u, (u : LpSection ℂ V E 2 μ)⟫_ℂ := by
-  have hX := intertwines_sectionChartSobolevRealization_smulWithDensityEquiv_symm g hgν hP hQ hPQ
-    (hμ := hμ) (hν := hν) (hm := hm) (he := he) (ψ := ψ) (t := t) (hρ := hρ) (b := b) (hψ := hψ)
-    (hρψ := hρψ)
-  -- `U⁻¹` is unitary and maps `B u` to `A (U⁻¹ u)`.
-  have hU (a b : LpSection ℂ V E 2 μ) :
-      ⟪((LpSection.smulWithDensityEquiv (F := V) (E := E) g hgν).symm.toContinuousLinearEquiv :
-          LpSection ℂ V E 2 μ →L[ℂ] LpSection ℂ V E 2 ν) a,
-        ((LpSection.smulWithDensityEquiv (F := V) (E := E) g hgν).symm.toContinuousLinearEquiv :
-          LpSection ℂ V E 2 μ →L[ℂ] LpSection ℂ V E 2 ν) b⟫_ℂ = ⟪a, b⟫_ℂ :=
-    LinearIsometryEquiv.inner_map_map _ a b
-  have h := hpos ⟨_, hX.mem_domain u⟩
-  rwa [← hX.apply_eq u, hU] at h
+  revert u
+  rw [← sectionChartSobolevRealization_conj_smulWithDensityEquiv g hgν hP hQ hPQ (hν := hν)]
+  exact LinearPMap.re_inner_conj_nonneg _ hpos
 
 variable {hA : IsSelfAdjoint
     (sectionChartSobolevRealization hν he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm)}
@@ -303,10 +282,14 @@ include hpos hker
 /-- **The spectral powers under a change of density.** For a unit `g` of the ring of complex
 smooth functions and the density `ν = |g|² μ`, let `P` and `Q = g P g⁻¹` be classical
 pseudodifferential operators of order `m ≥ 0`, and suppose that the realization `A` of `P` in
-`L²(E, ν)` is self-adjoint with compact resolvent, nonnegative and injective. Then so is the
-realization `B` of `Q` in `L²(E, μ)`, and multiplication by `g`, the unitary
-`U : L²(E, ν) ≃ L²(E, μ)`, carries the spectral powers of `A` to those of `B`: `U A^{-s} = B^{-s} U`
-for every real `s ≥ 0`. -/
+`L²(E, ν)` is self-adjoint with compact resolvent, nonnegative and injective, and that the
+realization `B` of `Q` in `L²(E, μ)` is self-adjoint with compact resolvent. The last two
+hypotheses follow from the first ones by
+`TauCeti.isSelfAdjoint_sectionChartSobolevRealization_of_eq_withDensity` and
+`TauCeti.hasCompactResolvent_sectionChartSobolevRealization_of_eq_withDensity`; they are
+arguments of the statement because `B^{-s}` depends on them. Then multiplication by `g`, the
+unitary `U : L²(E, ν) ≃ L²(E, μ)`, carries the spectral powers of `A` to those of `B`:
+`U A^{-s} = B^{-s} U` for every real `s ≥ 0`. -/
 theorem smulWithDensityEquiv_comp_negPow_sectionChartSobolevRealization (s : ℝ≥0) :
     ((LpSection.smulWithDensityEquiv (F := V) (E := E) g hgν).toContinuousLinearEquiv :
         LpSection ℂ V E 2 ν →L[ℂ] LpSection ℂ V E 2 μ) ∘L
@@ -318,8 +301,8 @@ theorem smulWithDensityEquiv_comp_negPow_sectionChartSobolevRealization (s : ℝ
           LpSection ℂ V E 2 ν →L[ℂ] LpSection ℂ V E 2 μ) :=
   (intertwines_sectionChartSobolevRealization_of_apply_toLp_eq_smul hν hμ _
     (LpSection.smulWithDensityEquiv_toLp g hgν) hP hQ hPQ).comp_negPow hpos hker
-    (re_inner_sectionChartSobolevRealization_nonneg_of_smulWithDensityEquiv g hgν hP hQ hPQ hpos)
-    (ker_sectionChartSobolevRealization_eq_bot_of_smulWithDensityEquiv g hgν hP hQ hPQ hker) s
+    (re_inner_sectionChartSobolevRealization_nonneg_of_eq_withDensity g hgν hP hQ hPQ hpos)
+    (ker_sectionChartSobolevRealization_eq_bot_of_eq_withDensity g hgν hP hQ hPQ hker) s
 
 /-- **The spectral powers under a change of density, on smooth sections.** In the setting of
 `TauCeti.smulWithDensityEquiv_comp_negPow_sectionChartSobolevRealization`, if smooth sections `u`
@@ -342,10 +325,10 @@ theorem toLp_smul_eq_negPow_sectionChartSobolevRealization_of_toLp_eq_negPow (s 
 `L : H^r(M; E) → H^{r + s m}(M; E)` extend the power `B^{-s}` of the realization of `Q = g P g⁻¹` in
 `L²(E, μ)` from smooth sections. Then the conjugate of `L` by the extensions of the multiplications
 by `g` and `g⁻¹` extends the power `A^{-s}` of the realization of `P` in `L²(E, |g|² μ)`: if smooth
-sections `u` and `v` satisfy `A^{-s} u = v`, then `g⁻¹ L (g u) = v`. Such extensions exist and are
-unique when `P` is moreover elliptic and `m > 0`
+sections `u` and `v` satisfy `A^{-s} u = v`, then `g⁻¹ L (g u) = v`. Such extensions `L` exist and
+are unique when `Q` is moreover elliptic, `m > 0`, and `B` is nonnegative and injective
 (`existsUnique_continuousLinearEquiv_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow` in the
-namespace `TauCeti.IsSectionClassicalElliptic`). -/
+namespace `TauCeti.IsSectionClassicalElliptic`, applied to `Q` and the density `μ`). -/
 theorem comp_comp_sectionChartSobolevExtension_smul_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow
     (s : ℝ≥0) (r : ℝ)
     (L : sectionChartSobolevSpace he ψ t ρ hρ b r →L[ℂ]
