@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Category.ProfiniteGrp.Basic
 public import TauCeti.RingTheory.Etale.Torsor.Tower.Basic
 
+import Mathlib.Data.Fintype.Order
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Compactness.InverseSystem
 
@@ -57,6 +58,8 @@ the action is moreover faithful, since each `G i` acts faithfully on the torsor 
   of neighbourhoods of `1`.
 * `TauCeti.FiniteEtaleTorsorTower.exists_eq_comp_toLevelGroup`: every locally constant function
   on `G` factors through some projection `G → G i`.
+* `TauCeti.FiniteEtaleTorsorTower.exists_apply_eq_toColim_toLevelGroup`: every locally constant
+  function `G → A_∞` comes from a function `G i → A_i` at some level.
 * `TauCeti.FiniteEtaleTorsorTower.smul_toColim`: `A_i → A_∞` is equivariant along `G → G i`.
 * `TauCeti.FiniteEtaleTorsorTower.isOpen_stabilizer`: every element of `A_∞` has an open
   stabiliser.
@@ -219,6 +222,20 @@ theorem exists_eq_comp_toLevelGroup {X : Type*} {f : T.group → X} (hf : IsLoca
   refine QuotientGroup.eq.mpr (hi ?_)
   rw [SetLike.mem_coe, MonoidHom.mem_ker, map_mul, map_inv]
   simp [Function.surjInv_eq]
+
+/-- **Locally constant functions on the limit group with values in the colimit come from a
+level.** Every locally constant function `f : G → A_∞` is of the form
+`g ↦ toColim i (φ (toLevelGroup i g))` for some level `i` and some `φ : G i → A_i`. -/
+theorem exists_apply_eq_toColim_toLevelGroup (f : LocallyConstant T.group T.colim) :
+    ∃ i, ∃ φ : T.G i → T.level i, ∀ g, f g = T.toColim i (φ (T.toLevelGroup i g)) := by
+  obtain ⟨i, F, hF⟩ := T.exists_eq_comp_toLevelGroup f.isLocallyConstant
+  -- The finitely many values of `F` all come from a common level `k ≥ i`.
+  choose j a ha using fun h ↦ T.exists_toColim (F h)
+  obtain ⟨M, hM⟩ := Finite.exists_le j
+  obtain ⟨k, hik, hMk⟩ := exists_ge_ge i M
+  refine ⟨k, fun h ↦ T.transition ((hM _).trans hMk) (a (T.π hik h)), fun g ↦ ?_⟩
+  rw [toColim_transition, ha, π_toLevelGroup]
+  exact congrFun hF g
 
 end Group
 
