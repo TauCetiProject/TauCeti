@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Cokernels
 public import TauCeti.Algebra.Module.AuslanderReiten.Transpose
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj.Transpose
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
@@ -194,36 +195,12 @@ theorem moduleCatMulOppositeEquivModCatOpDualIso_hom_naturality (f : P₁ →ₗ
   exact ((projDualValueEquiv_moduleCatMulOppositeEquivModCatOpDualIso_hom_app _ _ X _).trans
     (moduleCatEquivModCatDualAddEquiv_lcomp f d)).trans h.symm
 
-/-- If `f` and a surjection `π` form an exact sequence of modules, a functor preserving the
-cokernel of `f` identifies the image of the target of `π` with the cokernel of the image of `f`. -/
-private def mapIsoCokernelOfExact {R : Type u} [Ring R] {C : Type*} [Category C]
-    [HasZeroMorphisms C] (F : ModuleCat.{u} R ⥤ C) [F.PreservesZeroMorphisms]
-    {M N P : ModuleCat.{u} R} {f : M ⟶ N} {π : N ⟶ P} (hfπ : Function.Exact f.hom π.hom)
-    (hπ : Function.Surjective π.hom) [PreservesColimit (parallelPair f 0) F] :
-    F.obj P ≅ cokernel (F.map f) :=
-  F.mapIso ((cokernelIsCokernel f).coconePointUniqueUpToIso
-      (ModuleCat.isColimitCokernelCofork f π hfπ hπ)).symm ≪≫
-    PreservesCokernel.iso F f
-
-/-- The identification `mapIsoCokernelOfExact` is compatible with the quotient maps. -/
-@[reassoc]
-private theorem map_comp_mapIsoCokernelOfExact_hom {R : Type u} [Ring R] {C : Type*}
-    [Category C] [HasZeroMorphisms C] (F : ModuleCat.{u} R ⥤ C) [F.PreservesZeroMorphisms]
-    {M N P : ModuleCat.{u} R} {f : M ⟶ N} {π : N ⟶ P} (hfπ : Function.Exact f.hom π.hom)
-    (hπ : Function.Surjective π.hom) [PreservesColimit (parallelPair f 0) F] :
-    F.map π ≫ (mapIsoCokernelOfExact F hfπ hπ).hom = cokernel.π (F.map f) := by
-  have h := IsColimit.comp_coconePointUniqueUpToIso_inv (cokernelIsCokernel _)
-    (ModuleCat.isColimitCokernelCofork f π hfπ hπ) WalkingParallelPair.one
-  simp only [Cofork.app_one_eq_π, CokernelCofork.π_ofπ, Cofork.π_ofπ] at h
-  rw [mapIsoCokernelOfExact, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, ← Category.assoc,
-    ← Functor.map_comp, h, PreservesCokernel.π_iso_hom]
-
 /-- The ring transpose of `f` corresponds to the categorical transpose of its image. -/
 def moduleCatMulOppositeEquivModCatOpTransposeIso (f : P₁ →ₗ[A] P₀) :
     (moduleCatMulOppositeEquivModCatOp.{u} A).functor.obj
         (ModuleCat.of Aᵐᵒᵖ (AuslanderReitenTranspose f)) ≅
       ModCat.transpose (moduleCatEquivModCatProjHom f) :=
-  mapIsoCokernelOfExact (moduleCatMulOppositeEquivModCatOp.{u} A).functor
+  (moduleCatMulOppositeEquivModCatOp.{u} A).functor.mapIsoCokernelOfExact
       (f := ModuleCat.ofHom (f.lcomp Aᵐᵒᵖ A)) (π := ModuleCat.ofHom (AuslanderReitenTranspose.mk f))
       (LinearMap.exact_iff.2 (AuslanderReitenTranspose.ker_mk f))
       (AuslanderReitenTranspose.mk_surjective f) ≪≫
@@ -241,13 +218,13 @@ theorem moduleCatMulOppositeEquivModCatOp_map_mk_comp_transposeIso_hom (f : P₁
       (moduleCatMulOppositeEquivModCatOpDualIso (ModuleCat.of A P₁)
           (proj_moduleCatEquivModCat_functor_obj P₁)).hom ≫ cokernel.π _ := by
   rw [moduleCatMulOppositeEquivModCatOpTransposeIso, Iso.trans_hom,
-    map_comp_mapIsoCokernelOfExact_hom_assoc, cokernel.mapIso_hom, cokernel.π_desc]
+    Functor.map_comp_mapIsoCokernelOfExact_hom_assoc, cokernel.mapIso_hom, cokernel.π_desc]
 
 /-- The presented module `X` corresponds to the cokernel of the image of `f`. -/
 def moduleCatEquivModCatCokernelIso {X : ModuleCat.{u} A} {f : P₁ →ₗ[A] P₀} {π : P₀ →ₗ[A] X}
     (hfπ : Function.Exact f π) (hπ : Function.Surjective π) :
     (moduleCatEquivModCat.{u} A).functor.obj X ≅ cokernel (moduleCatEquivModCatProjHom f).hom :=
-  mapIsoCokernelOfExact (moduleCatEquivModCat.{u} A).functor (f := ModuleCat.ofHom f)
+  (moduleCatEquivModCat.{u} A).functor.mapIsoCokernelOfExact (f := ModuleCat.ofHom f)
     (π := ModuleCat.ofHom π) hfπ hπ
 
 /-- The comparison of cokernels is compatible with the quotient maps from `P₀`. -/
@@ -257,6 +234,6 @@ theorem moduleCatEquivModCat_map_comp_cokernelIso_hom {X : ModuleCat.{u} A} {f :
     (moduleCatEquivModCat.{u} A).functor.map (ModuleCat.ofHom π) ≫
         (moduleCatEquivModCatCokernelIso hfπ hπ).hom =
       cokernel.π (moduleCatEquivModCatProjHom f).hom :=
-  map_comp_mapIsoCokernelOfExact_hom _ hfπ hπ
+  Functor.map_comp_mapIsoCokernelOfExact_hom _ hfπ hπ
 
 end TauCeti
