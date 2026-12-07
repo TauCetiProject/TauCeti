@@ -44,14 +44,14 @@ proves these matching conditions, in the namespace `TauCeti.SmoothTwoForm.Compat
   (`tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_pantsContinuation_outer`), and for the
   continuation cylinder on the neck, read at `Lₖ q`, followed by a level at heights `bₖ` with
   `bₖ - Lₖ q → ∞`
-  (`tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_continuationNeck`): the neck
+  (`tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_pantsContinuation_neck`): the neck
   cylinder ends where the first outer level starts.
 * **The last level ends at the end orbit of the solutions.** If every `uₖ` converges along the end
   to the same orbit `x`, and no energy is lost beyond a level read at heights
-  `bₖ ≥ max 2 (Lₖ q + 1)`, then the loops of that level converge to `x` as `s → ∞`
-  (`tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart_pantsContinuation`);
+  `bₖ ≥ max 2 (Lₖ q + 1)`, then the loops of that level converge to `x` as `s → ∞`, by
+  `tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart_pantsContinuation_outer`;
   without outer levels, the neck cylinder itself ends at `x`
-  (`tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart_continuationNeck`).
+  (`tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart_pantsContinuation_neck`).
 
 Convergence is uniform in `t ∈ [0, 1]` after applying an injective immersion `e : M → F` into a
 finite-dimensional normed space, such as a Whitney embedding, and the convergence of the solutions
@@ -180,20 +180,13 @@ private theorem bandFloer (h₀ : σ.Compatible J₀)
   refine ⟨hu.comp (contDiff_positiveEndChart q _).contMDiff.contMDiffOn fun _ hz ↦
       positiveEndChart_mem_thricePuncturedSphereReal hz.1,
     fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one], fun z hz ↦ ?_⟩
-  have hS : positiveEndChart q z ∈ thricePuncturedSphereReal :=
-    positiveEndChart_mem_thricePuncturedSphereReal (by linarith [hB _ hz])
-  -- At `φ'_q(z)` the equation of the family is that of the pair of pants of `Hb`, for the
-  -- structure `Jb(±t)`; beyond the height `2` that datum is `Hb q (t) dt`.
-  have h := hfl _ hS
-  rw [hJ z hS hz, σ.perturbedMFDeriv_congr_perturbation u
-    (Ks' := fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
-    (Kt' := fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
-    (funext fun y ↦ by simp only [hK z hz y]) (funext fun y ↦ by simp only [hK z hz y])] at h
-  exact SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart (T₀ := 2)
-    (fun w y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw y) hHb
-    (fun t ↦ (hHbs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero)
-    (hB _ hz) ((hu.contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).mdifferentiableAt
-      (by norm_num)) h
+  -- The reading at the height `0` solves the Floer equation of the band data. The structure at
+  -- `z + (0, 0)` has a type depending on that point, so the shift is removed by rewriting.
+  have h := isComplexLinearMap_comp_positiveEndChart_add_pantsContinuation h₀ hHb hHbs (ρ := 0)
+    hB hK hJ (hu.of_le (by norm_num)) hfl (z := z) (by rwa [add_zero])
+  have hz0 (w : ℝ × ℝ) : w + ((0 : ℝ), (0 : ℝ)) = w := by rw [Prod.mk_zero_zero, add_zero]
+  rwa [show (fun w ↦ u (positiveEndChart q (w + ((0 : ℝ), (0 : ℝ))))) = u ∘ positiveEndChart q from
+    funext fun w ↦ by rw [hz0, comp_apply], hz0] at h
 
 /-- **Two levels across a band of an end of the continuation family.** The common form of the
 matching conditions between the collar and the neck and beyond the neck: on sets `Bₖ` of heights
@@ -339,29 +332,6 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_pantsContinuation_
 
 /-! ### Beyond the neck -/
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- Beyond the neck and the collar, at heights `s ≥ max 2 (L_q + 1)` of the end `q`, the datum of
-the continuation family is the pair-of-pants datum of `H` and its structure is `J₂ q (±t)`. -/
-private theorem outerBand (h₀ : σ.Compatible J₀)
-    (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M) (hJ₁ : ∀ q t, σ.Tames (J₁ q t))
-    (hJ₂ : ∀ q t, σ.Tames (J₂ q t)) (hJ₁p : Periodic (J₁ q) 1) (hJ₂p : Periodic (J₂ q) 1)
-    (L : Puncture → ℝ) :
-    (∀ ζ : ℝ × ℝ, ζ.1 ∈ Ici (max 2 (L q + 1)) → ∀ y,
-      pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm (positiveEndChart q ζ)) y =
-        pairOfPantsPerturbation H (equivRealProdCLM.symm (positiveEndChart q ζ)) y) ∧
-    ∀ (ζ : ℝ × ℝ) (hζS : positiveEndChart q ζ ∈ thricePuncturedSphereReal),
-      ζ.1 ∈ Ici (max 2 (L q + 1)) → h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
-        ⟨equivRealProdCLM.symm (positiveEndChart q ζ), hζS⟩ = J₂ q (q.endSign * ζ.2) := by
-  refine ⟨fun ζ hζ y ↦ ?_, fun ζ hζS hζ ↦ ?_⟩
-  · have h1 := (le_max_left _ _).trans hζ
-    have h2 := (le_max_right _ _).trans hζ
-    refine pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_le (r := q) ?_ ?_ y <;>
-      rw [endSign_mul_re_endCoord_positiveEndChart] <;> linarith
-  · have h2 := (le_max_right _ _).trans hζ
-    rw [h₀.pairOfPantsContinuationAlmostComplex_positiveEndChart J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p L
-      ((le_max_left _ _).trans hζ) hζS,
-      continuationAlmostComplex_of_one_le h₀ _ _ _ _ (by dsimp only; linarith)]
-
 /-- **Two levels beyond the neck of the continuation family meet.** Under the hypotheses on the
 solutions of `tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_pantsContinuation_inner`, fix
 an end `q` whose end structures `J₁ q t`, `J₂ q t` have period one, with `J₂ q t` jointly `C³` on
@@ -413,8 +383,11 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_pantsContinuation_
       TendstoUniformlyOn (fun s t ↦ e (g' (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) :=
   tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_of_band h₀ hH hHs (hJ₂ q) hJ₂p hJ₂s he
     he_inj hde hnd (B := fun k ↦ Ici (max 2 (L k q + 1))) (fun _ _ hs ↦ (le_max_left _ _).trans hs)
-    (fun k ↦ (outerBand h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p (L k)).1)
-    (fun k ↦ (outerBand (G := G) (H := H) h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p (L k)).2) hu hfl
+    (fun _ _ hζ ↦
+      pairOfPantsContinuationPerturbation_positiveEndChart_eq_pairOfPantsPerturbation_of_le
+        ((le_max_left _ _).trans hζ) ((le_max_right _ _).trans hζ))
+    (fun _ _ hζS hζ ↦ h₀.pairOfPantsContinuationAlmostComplex_positiveEndChart_eq_outerEndStructure
+      J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p ((le_max_left _ _).trans hζ) ((le_max_right _ _).trans hζ) hζS) hu hfl
     (fun k _ hs ↦ (ha k).trans hs.1.le) hba hE hg hg'
 
 /-- **The last level beyond the neck of the continuation family ends at the end orbit of the
@@ -427,7 +400,8 @@ them: for every `δ > 0` there is `R` such that the energy of `uₖ ∘ φ'_q` f
 `H'_q(t) dt` over `(bₖ + R, ∞) × [0, 1]` is eventually less than `δ`. If
 `e(uₖ(φ'_q(s + bₖ, t))) → e(g'(s, t))` for all large `s` and `t ∈ [0, 1]`, then the loops of `g'`
 converge uniformly to `e ∘ x` as `s → ∞`. -/
-theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart_pantsContinuation
+theorem
+  tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart_pantsContinuation_outer
     (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
     (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t)) (hJ₁p : Periodic (J₁ q) 1)
     (hJ₂p : Periodic (J₂ q) 1)
@@ -467,8 +441,12 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart_p
     bandData h₀ hH hHs (hJ₂ q) hJ₂p hJ₂s he he_inj hnd
   have hB (k : ℕ) : ∀ s ∈ Ici (max 2 (L k q + 1)), 2 ≤ s := fun _ hs ↦ (le_max_left _ _).trans hs
   have hr (k : ℕ) := bandFloer h₀ hH (hHs.of_le (by norm_num)) (hB k)
-    (outerBand h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p (L k)).1
-    (outerBand (G := G) (H := H) h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p (L k)).2 (hu k) (hfl k)
+    (fun ζ hζ ↦
+      pairOfPantsContinuationPerturbation_positiveEndChart_eq_pairOfPantsPerturbation_of_le
+        ((le_max_left _ _).trans hζ) ((le_max_right _ _).trans hζ))
+    (fun ζ hζS hζ ↦ h₀.pairOfPantsContinuationAlmostComplex_positiveEndChart_eq_outerEndStructure
+      J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p ((le_max_left _ _).trans hζ) ((le_max_right _ _).trans hζ) hζS)
+    (hu k) (hfl k)
   -- Beyond the heights `bₖ` the readings are Floer half-cylinders of the outer end data.
   have hsub (k : ℕ) : Ioi (b k) ⊆ Ici (max 2 (L k q + 1)) := fun _ hs ↦ (hb k).trans hs.le
   exact IsNondegenerate.tendstoUniformlyOn_atTop_of_floer_of_forall_tendstoUniformlyOn_atTop
@@ -514,7 +492,7 @@ let the neck positions satisfy `Lₖ q → ∞`, let the level `w` be read at th
 the energy of `uₖ ∘ φ'_q` for the datum `H'_q(t) dt` over `(Lₖ q + R, bₖ - R) × [0, 1]` is
 eventually less than `δ`. Then the loops of `w` converge uniformly to `e ∘ x` as `s → ∞` exactly
 when the loops of `g'` converge uniformly to `e ∘ x` as `s → -∞`. -/
-theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_continuationNeck
+theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_pantsContinuation_neck
     (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
     (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t)) (hJ₁p : Periodic (J₁ q) 1)
     (hJ₂p : Periodic (J₂ q) 1)
@@ -574,13 +552,14 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_continuationNeck
 
 /-- **Without levels beyond it, the continuation cylinder on the neck ends at the end orbit of the
 solutions.** Under the hypotheses of
-`tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart_pantsContinuation`, let the
-neck positions satisfy `Lₖ q → ∞` and let the level `w` be read at the neck positions,
+`tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart_pantsContinuation_outer`,
+let the neck positions satisfy `Lₖ q → ∞` and let the level `w` be read at the neck positions,
 `e(uₖ(φ'_q(s + Lₖ q, t))) → e(w(s, t))` for all large `s` and `t ∈ [0, 1]`. Suppose that no energy
 is lost beyond the necks: for every `δ > 0` there is `R` such that the energy of `uₖ ∘ φ'_q` for
 the datum `H'_q(t) dt` over `(Lₖ q + R, ∞) × [0, 1]` is eventually less than `δ`. Then the loops of
 `w` converge uniformly to `e ∘ x` as `s → ∞`. -/
-theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart_continuationNeck
+theorem
+  tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart_pantsContinuation_neck
     (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
     (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t)) (hJ₁p : Periodic (J₁ q) 1)
     (hJ₂p : Periodic (J₂ q) 1)
@@ -624,7 +603,8 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart_c
     obtain ⟨R, hR⟩ := hE δ hδ
     exact ⟨R, hR.mono fun k hk ↦ (lintegral_mono_set (prod_mono (Ioi_subset_Ioi
       (by linarith [le_max_right 2 (L k q + 1)])) subset_rfl)).trans_lt hk⟩
-  have h := tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart_pantsContinuation
+  have h :=
+    tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart_pantsContinuation_outer
     h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₂s hH hHs he he_inj hde hnd hu hfl hux
     (b := fun k ↦ max 2 (L k q + 1)) (fun _ ↦ le_rfl) hE'
     (g' := fun z ↦ w (z.1 + 1, z.2)) (eventually_tendsto_max_two_add_one hL hw)
