@@ -504,8 +504,8 @@ theorem inv_obj_eq {O : Type*} {H₁ : Category O} {V₁ : Category O}
   simpa only [hobj a] using e.inv_obj_hom_obj a
 
 /-- If a strict double isomorphism fixes objects and horizontal edges, so does its inverse. -/
-theorem inv_hMap_heq {O : Type*} {H₁ : Category O} {V₁ : Category O}
-    {D₁ : StrictDoubleCategory O H₁ V₁} {D₂ : StrictDoubleCategory O H₁ V₁}
+theorem inv_hMap_heq {O : Type*} {H₁ : Category O} {V₁ V₂ : Category O}
+    {D₁ : StrictDoubleCategory O H₁ V₁} {D₂ : StrictDoubleCategory O H₁ V₂}
     (e : StrictDoubleIso D₁ D₂) (hobj : ∀ a, e.hom.obj a = a)
     (hhMap : ∀ {a b : O} (f : Edge H₁ a b), e.hom.hMap f ≍ f)
     {a b : O} (f : Edge H₁ a b) : e.inv.hMap f ≍ f := by
@@ -514,8 +514,8 @@ theorem inv_hMap_heq {O : Type*} {H₁ : Category O} {V₁ : Category O}
     (hobj a).symm (hobj b).symm (hhMap f).symm).trans (e.inv_hMap_hom_hMap_heq f)
 
 /-- If a strict double isomorphism fixes objects and vertical edges, so does its inverse. -/
-theorem inv_vMap_heq {O : Type*} {H₁ : Category O} {V₁ : Category O}
-    {D₁ : StrictDoubleCategory O H₁ V₁} {D₂ : StrictDoubleCategory O H₁ V₁}
+theorem inv_vMap_heq {O : Type*} {H₁ H₂ : Category O} {V₁ : Category O}
+    {D₁ : StrictDoubleCategory O H₁ V₁} {D₂ : StrictDoubleCategory O H₂ V₁}
     (e : StrictDoubleIso D₁ D₂) (hobj : ∀ a, e.hom.obj a = a)
     (hvMap : ∀ {a b : O} (f : Edge V₁ a b), e.hom.vMap f ≍ f)
     {a b : O} (f : Edge V₁ a b) : e.inv.vMap f ≍ f := by

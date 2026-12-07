@@ -236,18 +236,6 @@ abbrev expandOrdinaryIso :
 variable {B} {a b c d : B} {p : Path a b} {q : Path c d}
   {l : @Path B (adjunctionQuiver B) a c} {r : @Path B (adjunctionQuiver B) b d}
 
-omit [Bicategory.Strict B] in
-private theorem leftCellEquiv_congr_heq
-    {p p' : Path a b} {q q' : Path c d}
-    {l l' : @Path B (adjunctionQuiver B) a c} {r r' : @Path B (adjunctionQuiver B) b d}
-    (hp : p = p') (hq : q = q') (hl : l = l') (hr : r = r')
-    {x : (leftAdjointDoubleCategory B).Cell p q l r}
-    {y : (leftAdjointDoubleCategory B).Cell p' q' l' r'} (hxy : x ≍ y) :
-    cellEquiv p q l r x ≍ cellEquiv p' q' l' r' y := by
-  subst hp hq hl hr
-  cases eq_of_heq hxy
-  rfl
-
 /-- Mapping an arbitrary left-adjoint path cell across `expandOrdinaryIso` evaluates to
 the same ambient 2-cell up to the strict path-evaluation equalities. -/
 theorem cellEquiv_expandOrdinaryIso_hom_map
@@ -274,7 +262,7 @@ theorem cellEquiv_expandOrdinaryIso_hom_map
   -- Unfold expanded-cell indexing to match `cellEquiv_extractOrdinaryIso_hom_map`.
   erw [cellEquiv_extractOrdinaryIso_hom_map]
   rw [ImplicitDoubleCategory.Representation.expandExtractCellEquiv_apply]
-  refine (leftCellEquiv_congr_heq
+  refine (cellEquiv_congr_heq
     (congrArg Quiver.Hom.toPath ((horizontalRepresentation B).rep_eq_composePath p).symm)
     (congrArg Quiver.Hom.toPath ((horizontalRepresentation B).rep_eq_composePath q).symm)
     (congrArg (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _)
