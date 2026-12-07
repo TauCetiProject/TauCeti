@@ -407,11 +407,10 @@ universe u v
 variable {k : Type u} [Ring k] [TopologicalSpace k] {G H : Type v} [Group G] [Group H]
   (X : TopRep k G) {φ ψ : H →* G} (a : G)
 
--- Exposed: the `rfl`-proof of `resConjHom_hom_apply` below reads off the underlying map.
 /-- **The action of `a` between restrictions along conjugate homomorphisms.** If
 `ψ x = a⁻¹ * φ x * a` for every `x`, then `m ↦ a • m` intertwines the restriction of `X` along `ψ`
 with its restriction along `φ`. -/
-@[expose] def resConjHom (h : ∀ x, ψ x = a⁻¹ * φ x * a) : TopRep.res ψ X ⟶ TopRep.res φ X :=
+def resConjHom (h : ∀ x, ψ x = a⁻¹ * φ x * a) : TopRep.res ψ X ⟶ TopRep.res φ X :=
   TopRep.ofHom
     { toContinuousLinearMap := X.ρ a
       isIntertwining' x := by
@@ -424,11 +423,9 @@ with its restriction along `φ`. -/
 @[simp]
 theorem resConjHom_hom_apply (h : ∀ x, ψ x = a⁻¹ * φ x * a) (m : X) :
     (resConjHom X a h).hom m = X.ρ a m :=
-  rfl
+  (rfl)
 
--- Exposed: the generated `@[simps]` lemmas are `rfl`-proofs about this body.
 /-- `resConjHom` is an isomorphism, with inverse the action of `a⁻¹`. -/
-@[expose, simps]
 def resConjIso (h : ∀ x, ψ x = a⁻¹ * φ x * a) : TopRep.res ψ X ≅ TopRep.res φ X where
   hom := resConjHom X a h
   inv := resConjHom X a⁻¹ fun x ↦ by rw [h]; group
@@ -439,6 +436,16 @@ def resConjIso (h : ∀ x, ψ x = a⁻¹ * φ x * a) : TopRep.res ψ X ≅ TopRe
   inv_hom_id := by
     ext m
     exact ContRepresentation.apply_inv_apply (π := X.ρ) (g := a) (v := m)
+
+@[simp]
+theorem resConjIso_hom (h : ∀ x, ψ x = a⁻¹ * φ x * a) :
+    (resConjIso X a h).hom = resConjHom X a h :=
+  (rfl)
+
+@[simp]
+theorem resConjIso_inv (h : ∀ x, ψ x = a⁻¹ * φ x * a) :
+    (resConjIso X a h).inv = resConjHom X a⁻¹ (fun x ↦ by rw [h]; group) :=
+  (rfl)
 
 variable [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [TopologicalSpace H]
   [IsTopologicalGroup H]
@@ -453,15 +460,7 @@ theorem map_comp_coeffMap_resConjHom (φ ψ : H →ₜ* G) (h : ∀ x, ψ x = a�
       _root_.ContinuousCohomology.map φ (𝟙 _) n := by
   let c : G →ₜ* G := ContinuousMonoidHom.ofClass (ContinuousAut.conj a⁻¹)
   have hc (x : G) : c x = a⁻¹ * x * a := by simp [c]
-  let f : TopRep.res (c : G →* G) X ⟶ X := TopRep.ofHom
-    { toContinuousLinearMap := X.ρ a
-      isIntertwining' x := by
-        ext m
-        simp only [ContinuousLinearMap.comp_apply, ContRepresentation.restrict_apply_apply,
-          MonoidHom.coe_ofClass, hc]
-        rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul]
-        congr 2
-        group }
+  let f : TopRep.res (c : G →* G) X ⟶ X := resConjHom X a (φ := MonoidHom.id G) hc
   have hψ : ψ.comp (ContinuousMonoidHom.id H) = c.comp φ :=
     ContinuousMonoidHom.ext fun x ↦ (h x).trans (hc _).symm
   -- `map c f` is the identity, and composing it with the restriction along `φ` gives that

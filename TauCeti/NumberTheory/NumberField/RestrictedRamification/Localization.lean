@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.Galois.Profinite
 public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Inertia
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.InnerConjugation
 

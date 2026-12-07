@@ -638,6 +638,10 @@ theorem range_map_le_range_infl (φ : H →ₜ* G) (N : Subgroup H) [N.Normal] (
         induction x using QuotientGroup.induction_on with | H h => ?_
         ext m
         simp [φbar, ContRepresentation.restrict_apply_apply]
+        -- Both sides are `X.ρ (φ h) m`: the coercion of `codRestrict` is the underlying map by
+        -- definition. `ContinuousLinearMap.coe_codRestrict_apply` cannot rewrite this, since `simp`
+        -- has restated the carrier of `hinv` in a definitionally equal but syntactically
+        -- different form.
         rfl }
   -- the pair `(φ, 𝟙)` is the pair `(φbar, fbar)` followed by inflation
   have key : _root_.ContinuousCohomology.map φ (𝟙 _) n =
@@ -654,6 +658,8 @@ theorem range_map_le_range_infl (φ : H →ₜ* G) (N : Subgroup H) [N.Normal] (
         (TopRep.res (φ : H →* G) X) N)) (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom
           (fbar.hom m))
     rw [TopRep.eqToHom_hom_apply]
+    -- The `cast` is along an equality of definitionally equal carriers, so it is the identity, and
+    -- `fbar` and `quotientToInvariantsι` are both the identity on underlying vectors.
     rfl
   rw [key]
   rintro _ ⟨y, rfl⟩
