@@ -25,7 +25,7 @@ The PBW Rees divided commutator
 
 public section
 
-namespace Algebra
+namespace TauCeti.Algebra
 
 universe u v
 
@@ -198,4 +198,4 @@ theorem dividedCommutator_jacobi (x y z : A)
   rw [← lie_skew ⁅x, y⁆ z, ← lie_skew ⁅y, z⁆ x, ← lie_skew ⁅z, x⁆ y,
     ← neg_add, ← neg_add, neg_eq_zero, add_rotate, lie_jacobi]
 
-end Algebra
+end TauCeti.Algebra
