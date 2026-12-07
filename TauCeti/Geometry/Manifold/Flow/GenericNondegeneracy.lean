@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.Flow.KupkaSmale
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Smoothing
-import Mathlib.Analysis.Normed.Module.Connected
+import Mathlib.Topology.Algebra.Module.Cardinality
 
 /-!
 # Generic vector fields have nondegenerate closed orbits
@@ -123,7 +123,7 @@ private theorem isClosed_setOf_not_isNondegenerateReturn {X : (x : M) → Tangen
   by_cases hyL : (⟨y.2, X y.2⟩ : TangentBundle I M) ∈ L
   · -- Either `y` is not a closed orbit or it is nondegenerate, and this persists nearby.
     have h := eventually_returnsNondegenerately (J := 𝓘(ℝ, ℝ)) (v := fun _ ↦ X) hfam (a₀ := 0)
-      ⟨hc.mem_flowDomain y.1 y.2, fun hper ↦ hy hper hyL⟩
+      (hc.mem_flowDomain y.1 y.2) fun hper ↦ hy hper hyL
     have hslice : Tendsto (fun z : ℝ × M ↦ ((0 : ℝ), z)) (𝓝 y) (𝓝 (0, y)) :=
       tendsto_const_nhds.prodMk_nhds tendsto_id
     filter_upwards [hslice.eventually h] with z hz
