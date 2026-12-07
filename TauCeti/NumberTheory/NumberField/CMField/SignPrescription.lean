@@ -350,12 +350,13 @@ private theorem exists_valuation_eq_exp_neg_one {x : 𝓞 L} (hx : complexConj L
       (-1) ^ Module.finrank ℚ K * ((Algebra.norm ℤ β : ℤ) : ℚ) := by
     have h1 : Algebra.norm ℚ (-1 : K) = (-1) ^ Module.finrank ℚ K := by
       simpa using Algebra.norm_algebraMap (S := K) (-1 : ℚ)
-    rw [Algebra.coe_norm_int, Algebra.coe_norm_int, ← Algebra.norm_norm (S := K), hN,
-      neg_eq_neg_one_mul, map_mul, h1, RingOfIntegers.coe_eq_algebraMap, hβ]
+    rw [Algebra.coe_norm_int, Algebra.coe_norm_int, ← Algebra.norm_norm (S := K), hN, ← h1,
+      ← map_mul]
+    simp [hβ]
   have hnat : (Algebra.norm ℤ β).natAbs = (Algebra.norm ℤ x).natAbs := by
     have hnorm' : Algebra.norm ℤ x = (-1) ^ Module.finrank ℚ K * Algebra.norm ℤ β := by
       exact_mod_cast hnorm
-    rw [hnorm', Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_neg, Int.natAbs_one, one_pow, one_mul]
+    simp [hnorm', Int.natAbs_mul, Int.natAbs_pow]
   let v : HeightOneSpectrum (𝓞 K) := ⟨Ideal.span {β}, Ideal.isPrime_of_irreducible_absNorm (by
     rw [Ideal.absNorm_span_singleton, hnat]
     exact Int.prime_iff_natAbs_prime.mp hxp), by
