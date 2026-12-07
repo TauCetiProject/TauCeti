@@ -68,6 +68,8 @@ function with values in a subring `R ⊆ ℂ` containing them again has its valu
   when `Ψ (d * j) = σ (Φ j)`.
 * `ZMod.sum_stdAddChar_symplectic_mul`: the symplectic characters
   `x ↦ stdAddChar (a₁ x₀ - a₀ x₁)` of `(ZMod N)²` are orthogonal.
+* `ZMod.dft_stdAddChar_mul`: the transform of the character `j ↦ stdAddChar (b * j)` is `N`
+  times the indicator function of `b`.
 
 ## References
 
@@ -254,6 +256,18 @@ theorem sum_stdAddChar_symplectic_mul (a y : Fin 2 → ZMod N) :
     ext i
     fin_cases i <;> simp [h0, h1]
   by_cases h1 : a 1 - y 1 = 0 <;> by_cases h0 : y 0 - a 0 = 0 <;> simp [hya, h0, h1, sq]
+
+omit [NeZero v] in
+/-- The discrete Fourier transform of the additive character `j ↦ e^{2πi b j / N}` is `N` times
+the indicator function of `b`. -/
+theorem dft_stdAddChar_mul (b : ZMod N) :
+    𝓕 (fun j ↦ stdAddChar (b * j)) = fun k ↦ if k = b then (N : ℂ) else 0 := by
+  ext k
+  rw [dft_apply]
+  simp only [smul_eq_mul, ← AddChar.map_add_eq_mul]
+  rw [Finset.sum_congr rfl fun j _ ↦ by rw [show -(j * k) + b * j = j * (b - k) by ring],
+    AddChar.sum_mulShift _ (isPrimitive_stdAddChar N), card]
+  simp only [sub_eq_zero, eq_comm, Nat.cast_ite, Nat.cast_zero]
 
 section Parseval
 
