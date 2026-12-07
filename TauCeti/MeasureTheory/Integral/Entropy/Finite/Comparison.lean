@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
 public import TauCeti.MeasureTheory.Integral.Entropy.Duality
 
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
