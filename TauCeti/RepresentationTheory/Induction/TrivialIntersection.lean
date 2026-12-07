@@ -49,7 +49,7 @@ with it on `S`.  The trivial-intersection subgroup case is `S = H \ {1}`.
   subgroup, which is the form Frobenius's theorem uses (applied there to a Frobenius complement).
 * `Subgroup.indClassFun_apply_coe_of_isTISet`: a class function supported on a
   trivial-intersection set `S` of `H` induces to a function agreeing with it on `S`, for any
-  subgroup `H`.
+  finite-index subgroup `H`.
 
 ## Implementation notes
 
@@ -76,7 +76,8 @@ variable {k : Type u} {G : Type v} [Field k] [Group G] {H : Subgroup G} {S : Set
 set.**  If `f` is a class function on `H` vanishing off the trivial-intersection set `S`, then
 `Ind_H^G f` agrees with `f` on `S`: a coset representative `t` with `t⁻¹ x t ∈ S` for some `x ∈ S`
 lies in `H`, so only the coset `H` itself contributes to the coset formula, with the value
-`f x`.  This asks nothing of `H` and nothing of the coefficients beyond a semiring structure. -/
+`f x`.  This asks nothing of the finite-index subgroup `H` beyond the trivial-intersection
+condition, and nothing of the coefficients beyond a semiring structure. -/
 theorem _root_.Subgroup.indClassFun_apply_coe_of_isTISet {R : Type*} [Semiring R]
     (H : Subgroup G) [H.FiniteIndex] (hS : IsTISet S H) {f : H → R} (hf : f ∈ ClassFunction R H)
     (hfS : ∀ y : H, (y : G) ∉ S → f y = 0) {x : H} (hx : (x : G) ∈ S) :
