@@ -9,7 +9,6 @@ public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.Analysis.Matrix.UnitaryGroup.FinTwo
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup.DeformationRetraction
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Quaternion.ComplexMatrix
 import TauCeti.Analysis.Complex.Basic
@@ -153,8 +152,6 @@ private theorem continuous_normalization :
   have hl := continuous_colScale
   have hlN : Continuous fun p : I × SL(2, ℂ) ↦ ((colScale p.1 p.2 * colNormSq p.2)⁻¹ : ℝ) :=
     (hl.mul hN).inv₀ fun p ↦ (mul_pos (colScale_pos _ _) (colNormSq_pos _)).ne'
-  have he : ∀ i j : Fin 2, Continuous fun p : I × SL(2, ℂ) ↦ p.2 i j :=
-    fun i j ↦ by fun_prop
   have hmu : Continuous fun p : I × SL(2, ℂ) ↦ colShear p.1 p.2 := by
     unfold colShear colInner
     refine Continuous.div ?_ (Complex.continuous_ofReal.comp hN)
@@ -163,13 +160,7 @@ private theorem continuous_normalization :
   refine Continuous.subtype_mk (continuous_matrix fun i j ↦ ?_) _
   fin_cases i <;> fin_cases j <;> simp only [normalizationMatrix, of_apply, cons_val',
     cons_val_zero, cons_val_one, empty_val', cons_val_fin_one, Fin.zero_eta,
-    Fin.mk_one, Fin.isValue]
-  · exact ((Complex.continuous_ofReal.comp hlN).mul
-      (Complex.continuous_conj.comp (he 1 1))).add (hmu.mul (he 0 1))
-  · exact (Complex.continuous_ofReal.comp hl).mul (he 0 1)
-  · exact ((Complex.continuous_ofReal.comp hlN).mul
-      (Complex.continuous_conj.comp (he 0 1))).neg.add (hmu.mul (he 1 1))
-  · exact (Complex.continuous_ofReal.comp hl).mul (he 1 1)
+    Fin.mk_one, Fin.isValue] <;> fun_prop
 
 /-- At time `0` the deformation is the identity. -/
 private theorem normalization_zero : normalization 0 A = A := by
@@ -335,6 +326,14 @@ theorem jetNormalizationHomotopy_apply_one_one :
       ((√(‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2) ^ (-(t : ℝ)) : ℝ) : ℂ) * A 1 1 :=
   (rfl)
 
+/-- At time `t` the square of the lower entry `d` of the second column becomes
+`(|b| ^ 2 + |d| ^ 2) ^ (-t) d ^ 2`. -/
+theorem jetNormalizationHomotopy_apply_one_one_sq :
+    jetNormalizationHomotopy (t, A) 1 1 ^ 2 =
+      (((‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2) ^ (-(t : ℝ)) : ℝ) : ℂ) * A 1 1 ^ 2 := by
+  rw [jetNormalizationHomotopy_apply_one_one, mul_pow, ← Complex.ofReal_pow,
+    Real.sqrt_rpow_sq (sq_norm_add_sq_norm_pos_fin_two A).le]
+
 /-- The jet normalization commutes with `A ↦ -A`. -/
 @[simp]
 theorem jetNormalizationHomotopy_neg :
@@ -350,8 +349,7 @@ theorem sq_norm_add_sq_norm_jetNormalizationHomotopy :
   rw [jetNormalizationHomotopy_apply_zero_one, jetNormalizationHomotopy_apply_one_one, norm_mul,
     norm_mul, Complex.norm_real,
     Real.norm_of_nonneg (sqrt_sq_norm_add_sq_norm_rpow_pos_fin_two A _).le, mul_pow, mul_pow,
-    ← mul_add, ← Real.rpow_div_two_eq_sqrt _ hN.le, Real.rpow_div_two_sq hN.le, sub_eq_neg_add,
-    Real.rpow_add_one hN.ne']
+    ← mul_add, Real.sqrt_rpow_sq hN.le, sub_eq_neg_add, Real.rpow_add_one hN.ne']
 
 /-- The deformation at time `t` is the matrix `Matrix.SpecialLinearGroup.normalizationMatrix`. -/
 private theorem coe_jetNormalizationHomotopy_eq_normalizationMatrix :
@@ -369,8 +367,7 @@ theorem mul_conj_add_mul_conj_jetNormalizationHomotopy :
   have hN : (colNormSq A : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (colNormSq_pos A).ne'
   have hl : (colScale t A : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (colScale_pos t A).ne'
   have hl2 : (‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2) ^ (-(t : ℝ)) = colScale t A ^ 2 := by
-    rw [colScale, ← Real.rpow_div_two_eq_sqrt _ (colNormSq_pos A).le,
-      Real.rpow_div_two_sq (colNormSq_pos A).le, colNormSq]
+    rw [colScale, Real.sqrt_rpow_sq (colNormSq_pos A).le, colNormSq]
   rw [coe_jetNormalizationHomotopy_eq_normalizationMatrix, hl2]
   simp only [normalizationMatrix, colShear, colInner, of_apply, cons_val', cons_val_one,
     cons_val_zero, empty_val', cons_val_fin_one, Fin.isValue, map_mul, Complex.conj_ofReal]

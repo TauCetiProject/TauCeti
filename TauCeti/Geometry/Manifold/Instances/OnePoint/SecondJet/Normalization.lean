@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.SpecialLinearGroup.GramSchmidt
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.SecondJet.Covariant
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -161,9 +160,8 @@ theorem coe_fst_snd_pslSecondJetHomeomorph_jetNormalizationHomotopy :
       sphericalDeriv_pslSecondJetHomeomorph_mk hg, pslSecondJetHomeomorph_mk _ h',
       pslSecondJetHomeomorph_mk _ hg]
     simp only [Units.val_mk0]
-    rw [Matrix.SpecialLinearGroup.jetNormalizationHomotopy_apply_one_one, mul_pow,
-      ← Complex.ofReal_pow, ← Real.rpow_div_two_eq_sqrt _ hN.le, Real.rpow_div_two_sq hN.le,
-      Real.inv_rpow hN.le, Complex.ofReal_inv, mul_inv]
+    rw [Matrix.SpecialLinearGroup.jetNormalizationHomotopy_apply_one_one_sq, Real.inv_rpow hN.le,
+      Complex.ofReal_inv, mul_inv]
 
 /-- **The jet normalization at time `t` has spherical derivative `ρ ^ (1 - t)`**, where `ρ` is the
 spherical derivative at `0` of the original transformation. -/
@@ -206,9 +204,8 @@ theorem covariantSecondDeriv_pslSecondJetHomeomorph_jetNormalizationHomotopy :
       covariantSecondDeriv_pslSecondJetHomeomorph_mk hg,
       Matrix.SpecialLinearGroup.mul_conj_add_mul_conj_jetNormalizationHomotopy,
       Matrix.SpecialLinearGroup.sq_norm_add_sq_norm_jetNormalizationHomotopy,
-      Matrix.SpecialLinearGroup.jetNormalizationHomotopy_apply_one_one, mul_pow,
-      ← Complex.ofReal_pow, ← Real.rpow_div_two_eq_sqrt _ hN.le, Real.rpow_div_two_sq hN.le,
-      sub_eq_neg_add, Real.rpow_add_one hN.ne']
+      Matrix.SpecialLinearGroup.jetNormalizationHomotopy_apply_one_one_sq, sub_eq_neg_add,
+      Real.rpow_add_one hN.ne']
     have hx' : (((‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2) ^ (-(t : ℝ)) : ℝ) : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.2 hx.ne'
     have hN' : ((‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hN.ne'
