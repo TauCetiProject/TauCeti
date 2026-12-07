@@ -58,7 +58,8 @@ theorem isAlmostSplit_iff_exists_isRepresentableProjectiveCover_radicalFunctorLi
   · intro h
     let hg := h.isRightAlmostSplit_g
     refine ⟨hg.mem_jacobsonRadical,
-      (isRepresentableProjectiveCover_radicalFunctorLift_iff _).2 ⟨hg, fun b hb ↦ ?_⟩⟩
+      (isRepresentableProjectiveCover_radicalFunctorLift_iff _).2
+        ⟨hg, IsRightMinimal.mk fun b hb ↦ ?_⟩⟩
     have hK := e.isKernelCokernelPair
     have hz : (𝟙 e.obj - b) ≫ e.g = 0 := by simp [sub_comp, hb]
     let t := hK.lift _ hz
@@ -75,7 +76,7 @@ theorem isAlmostSplit_iff_exists_isRepresentableProjectiveCover_radicalFunctorLi
       by_contra hp
       obtain ⟨t, ht⟩ := hg.factors _ (e.pushout f).g hp
       have hb : (e.pushoutInl f ≫ t) ≫ e.g = e.g := by simp [Category.assoc, ht]
-      have := hmin _ hb
+      have := hmin.isIso _ hb
       have hinv := (IsIso.inv_comp_eq (e.pushoutInl f ≫ t)).2 hb.symm
       have hzero : ((e.pushout f).f ≫ t ≫ inv (e.pushoutInl f ≫ t)) ≫ e.g = 0 := by
         simp [Category.assoc, hinv, ht]

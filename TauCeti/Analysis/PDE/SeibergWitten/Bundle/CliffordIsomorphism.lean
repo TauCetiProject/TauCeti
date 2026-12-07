@@ -128,8 +128,7 @@ theorem fiberOrientation_map_repr (s : SpinCStructure F E 4) {x : X} (p : s.P x)
     s.fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x =
       Orientation.map (Fin 4) (s.vectorFrame b p).symm.toLinearEquiv o := by
   -- `Spinᶜ(4)` acts on frames through `SO(4)`, by transformations of determinant `1`.
-  rw [s.fiberOrientation_eq_map_frameAt
-    (fun g ↦ by simp [QuadraticMap.det_coe_specialOrthogonalGroup]) _ p, ← Orientation.map_trans]
+  rw [s.fiberOrientation_eq_map_frameAt det_toSpecialOrthogonal_pos _ p, ← Orientation.map_trans]
   congr 2
   ext v
   simp

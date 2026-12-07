@@ -295,13 +295,9 @@ private theorem exists_norm_exp_mul_smul_sub_starProjection_le {s : ℝ} (hs : 0
     memLp_of_forall_inclusionLp_ae_eq hs hv
   obtain ⟨w, hw, hwK⟩ := hKproj f hf
   refine ⟨v - w, fun a ↦ ?_, ?_⟩
-  · have hsub : ⇑(inclusionLp hs (v a - w a)) =ᵐ[volume]
-        ⇑(inclusionLp hs (v a)) - ⇑(inclusionLp hs (w a)) := by
-      rw [map_sub]
-      exact Lp.coeFn_sub _ _
-    filter_upwards [hsub, hv a, hw a,
-      Lp.coeFn_sub f ((weakGaugeFixedKernel x).starProjection f)] with z hz hvz hwz hfz
-    simp only [Pi.sub_apply, hz, hvz, hwz, hfz, smul_sub, PiLp.sub_apply, Complex.ofReal_sub]
+  · exact coeFn_inclusionLp_sub_ae_eq_map_sub le_rfl hs
+      (fun z ↦ (Complex.ofRealCLM.comp (EuclideanSpace.proj a)).toAddMonoidHom.comp
+        (DistribSMul.toAddMonoidHom _ (Real.exp (c * φ z)))) (hv a) (hw a)
   · -- `‖exp(c φ) f‖_(L²) ≤ 4 ‖v‖`.
     have hN : (eLpNorm (fun z ↦ Real.exp (c * φ z) • f z) 2 volume).toReal ≤
         4 * ‖v‖ :=

@@ -32,10 +32,13 @@ a ring homomorphism out of `O` with kernel `ϖ O` vanishes at `x` exactly when `
   any ring `R`.
 * `Ideal.neZero_span_singleton_natCast`: `Ideal.span {(n : R)}` is nonzero for `n ≠ 0` in a
   characteristic-zero semiring, as an instance.
+* `Ideal.span_singleton_natCast_le_of_dvd`: divisibility `m ∣ n` in `ℕ` induces
+  `Ideal.span {(n : R)} ≤ Ideal.span {(m : R)}` in any commutative semiring `R`.
 * `Ideal.eq_of_forall_mul_eq_of_span_eq_top`: if `T` generates the unit ideal and `s x = t x` for
   every `x ∈ T`, then `s = t`.
 * `Ideal.span_range_subtypeNeLift_one_eq_top`: extending a family by `1` at one index generates the
   unit ideal.
+* `Ideal.span_singleton_le_comap_span_singleton`: `(a) ≤ f⁻¹ (f a)` for a ring homomorphism `f`.
 * `TauCeti.mem_span_singleton_iff_inv_mul_mem`: `x ∈ ϖ O ↔ ϖ⁻¹ x ∈ O` for a unit `ϖ` in a
   subring `O`.
 * `TauCeti.map_eq_zero_iff_inv_mul_mem`: `π x = 0 ↔ ϖ⁻¹ x ∈ O` for a ring homomorphism `π` out
@@ -66,6 +69,11 @@ instance neZero_span_singleton_natCast {R : Type*} [Semiring R] [CharZero R] (n 
     [NeZero n] : NeZero (Ideal.span {(n : R)}) :=
   ⟨span_singleton_natCast_ne_bot (NeZero.ne n)⟩
 
+/-- Divisibility `m ∣ n` in `ℕ` induces the principal ideal inclusion `n R ≤ m R`. -/
+theorem span_singleton_natCast_le_of_dvd {R : Type*} [CommSemiring R] {m n : ℕ} (h : m ∣ n) :
+    span {(n : R)} ≤ span {(m : R)} :=
+  span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast h)
+
 /-- In a commutative semiring, an element is determined by its products with the elements of a set
 generating the unit ideal: if `s * x = t * x` for every `x ∈ T` and `Ideal.span T = ⊤`, then
 `s = t`. -/
@@ -80,6 +88,12 @@ theorem span_range_subtypeNeLift_one_eq_top {R ι : Type*} [Semiring R] [Decidab
     (x : {j : ι // j ≠ i} → R) :
     span (Set.range (Function.subtypeNeLift i x (1 : R))) = ⊤ :=
   eq_top_of_isUnit_mem _ (subset_span ⟨i, by simp⟩) isUnit_one
+
+/-- A ring homomorphism `f` maps the principal ideal `(a)` into `(f a)`, so `(a)` lies in the
+preimage of `(f a)`. This is the inclusion needed to form `Ideal.quotientMap (span {f a}) f`. -/
+theorem span_singleton_le_comap_span_singleton {R S F : Type*} [Semiring R] [Semiring S]
+    [FunLike F R S] [RingHomClass F R S] (f : F) (a : R) : span {a} ≤ (span {f a}).comap f :=
+  (span_singleton_le_iff_mem _).mpr (mem_comap.mpr (mem_span_singleton_self _))
 
 end Ideal
 

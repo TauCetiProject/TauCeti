@@ -213,7 +213,7 @@ theorem indexGradedPieceD1X_single {b : ℤ} (x : {x // ind x = b + 1}) (n : ℤ
   · intro z _ hz
     simp [Finsupp.single_eq_of_ne' hz]
   · intro hy
-    simp [not_not.1 (m.mem_indexRowSupport_iff.not.1 hy)]
+    simp [m.m_eq_zero_of_notMem_indexRowSupport hy]
 
 /-! ### The first differential of the index spectral sequence -/
 

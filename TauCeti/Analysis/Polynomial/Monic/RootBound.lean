@@ -37,7 +37,8 @@ of `s` by its elementary symmetric functions (`Multiset.norm_lt_add_one_of_norm_
 
 The converse bound of the coefficients by the roots is
 `‖s.esymm k‖ ≤ (card s).choose k * M ^ k` for a multiset `s` of elements of norm at most `M`
-(`Multiset.norm_esymm_le`).
+(`Multiset.norm_esymm_le`), and likewise the power sums satisfy
+`‖∑_{a ∈ s} aᵏ‖ ≤ card s * M ^ k` (`Multiset.norm_sum_map_pow_le`).
 
 ## References
 
@@ -159,3 +160,15 @@ theorem Multiset.norm_esymm_le {K : Type*} [NormedField K] {s : Multiset K} {M :
             hM a (Multiset.mem_of_le ht.1 ha)
       _ = M ^ Multiset.card t := by rw [Multiset.map_const', Multiset.prod_replicate]
   · rw [Multiset.card_map, Multiset.card_powersetCard, nsmul_eq_mul]
+
+/-- **Power sums are bounded by the elements.** If every element of a multiset `s` has norm at most
+`M`, then the power sum `∑_{a ∈ s} aᵏ` has norm at most `card s * M ^ k`. This is the power-sum
+analogue of `Multiset.norm_esymm_le`. -/
+theorem Multiset.norm_sum_map_pow_le {α : Type*} [SeminormedRing α] [NormOneClass α]
+    {s : Multiset α} {M : ℝ} (hM : ∀ a ∈ s, ‖a‖ ≤ M) (k : ℕ) :
+    ‖(s.map (· ^ k)).sum‖ ≤ Multiset.card s * M ^ k := by
+  refine (norm_multiset_sum_le _).trans ?_
+  rw [Multiset.map_map]
+  refine (Multiset.sum_le_card_nsmul _ (M ^ k) fun r hr ↦ ?_).trans_eq (by simp [nsmul_eq_mul])
+  obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.1 hr
+  exact (norm_pow_le a k).trans (pow_le_pow_left₀ (norm_nonneg a) (hM a ha) k)

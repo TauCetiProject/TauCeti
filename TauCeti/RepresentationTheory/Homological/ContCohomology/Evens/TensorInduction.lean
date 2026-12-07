@@ -485,7 +485,6 @@ private theorem tensorContraction_class_graph [LocallyCompactSpace G]
     (DiscreteRep.tensorInduced U.toSubgroup U.isOpen' (twoTransversal U hU s hs)
       ((ofSmoothDiscrete ℤ U.toSubgroup).obj (characterCoeff U)))
   let : ContinuousSMul G B.obj.V := B.property.continuousSMul
-  let : ContinuousSMul G (trivialF2 G).V := (isSmoothDiscrete_trivialF2 G).continuousSMul
   let F : B.obj ⟶ trivialF2 G :=
     (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen'
       (twoTransversal U hU s hs)).hom.hom

@@ -185,7 +185,7 @@ theorem mpullback_timeDependentFlowOf_apply_of_mextDeriv_interior_eq_zero
     have hXu : MDifferentiable I I.tangent (fun y ↦ (⟨y, X u y⟩ : TangentBundle I M)) :=
       (hX.comp ((contMDiff_const (c := u)).prodMk contMDiff_id)).mdifferentiable one_ne_zero
     have h' := hasDerivAt_mpullback_timeDependentFlowOf_of_mem hX (hJ hu) (hβ _)
-    rw [mlieDerivForm_eq_mextDeriv_interior hβ hXu hdβ, hXβ u hu, mpullback_zero] at h'
+    rw [mlieDerivForm_eq_mextDeriv_interior hβ hXu hdβ, hXβ u hu, _root_.map_zero] at h'
     exact h'.hasDerivWithinAt
   have hconst := (convex_uIcc s t).norm_image_sub_le_of_norm_hasDerivWithin_le
     (f' := fun _ ↦ 0) (C := 0) hd (fun _ _ ↦ by simp) left_mem_uIcc right_mem_uIcc

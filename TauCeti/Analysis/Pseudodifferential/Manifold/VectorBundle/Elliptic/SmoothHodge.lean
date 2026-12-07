@@ -193,11 +193,10 @@ private theorem exists_adjoint_adjoint_adjoint_sectionChartSobolevRealization_to
   have hd := dense_adjoint_domain_sectionChartSobolevRealization (t := t) (hρ := hρ) (b := b)
     (t' := t') (hχ := hχ) (b' := b') hμ hψ hρψ hφ hχφ hP hP' hPP' hm
   -- `A† ≤ A†††`, since `A†` and its adjoint `A††` are densely defined.
-  have hle : A† ≤ A††† := LinearPMap.IsFormalAdjoint.le_adjoint
+  have hle : A† ≤ A††† := LinearPMap.le_adjoint_adjoint hd
     ((dense_domain_sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ
       P' hm).mono (sectionChartSobolevRealization_le_adjoint_adjoint hμ hψ hρψ hφ hχφ hP hP' hPP'
         hm).1)
-    (LinearPMap.adjoint_isFormalAdjoint hd)
   obtain ⟨hu, hAu⟩ := exists_adjoint_sectionChartSobolevRealization_toLp_eq (t := t) (hρ := hρ)
     (b := b) (t' := t') (hχ := hχ) (b' := b') hμ hψ hρψ hφ hχφ hP hP' hPP' hm u
   exact ⟨hle.1 hu, (LinearPMap.apply_comp_inclusion hle ⟨_, hu⟩).symm.trans hAu⟩

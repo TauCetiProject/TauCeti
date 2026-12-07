@@ -113,9 +113,7 @@ orthogonal. -/
 theorem dotProduct_self_typeDClassicalRootDatum_reflection (x : TypeDRoot n) (y : Fin n → ℤ) :
     (typeDClassicalRootDatum n).reflection x y ⬝ᵥ (typeDClassicalRootDatum n).reflection x y =
       y ⬝ᵥ y := by
-  have h := reflect_vecMul_dotProduct_self (M := 1) isSymm_one (u := x.val)
-    (by rw [vecMul_one]; exact x.property) y
-  simpa only [vecMul_one, typeDClassicalRootDatum_reflection_apply] using h
+  rw [typeDClassicalRootDatum_reflection_apply, reflect_dotProduct_self x.property]
 
 /-! ### The Bourbaki base -/
 

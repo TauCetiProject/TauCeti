@@ -33,7 +33,9 @@ whose derivative vanishes. If `D (D N) = 0`, then `Dⁱ (N ^ p)` is `p (p - 1) �
 The iterates of a multiple `b • D` by `b : A` are combinations
 `(b • D)^[n] = ∑ k ≤ n, c n k * D^[k]` of the iterates of `D`, with coefficients
 `c n k = smulIterCoeff D b n k` given by an explicit recursion; the coefficient of `D` in
-`(b • D)^[n + 1]` is `(b • D)^[n] b`.
+`(b • D)^[n + 1]` is `(b • D)^[n] b`. The same coefficients expand `(b • X) ^ n` for every
+operator `X` on an `A`-module with the Leibniz rule `X (c • m) = c • X m + D c • m`, such as the
+covariant derivative of a connection along `D`; the iterates of `b • D` are the case `X = D`.
 
 Over a ring, the derivative of the total inverse `Ring.inverse a` is `-(Ring.inverse a) ^ 2 • D a`,
 as for `⅟a`. If `D x = 1`, the divided power `x ^ (j + 1) / (j + 1)!` differentiates to
@@ -70,6 +72,8 @@ A derivation over any scalars `S` which vanishes on the image of `R` is `R`-line
 * `Derivation.iterate_smul_apply`: iterates of scalar multiples of a derivation.
 * `Derivation.exists_iterate_smul_eq_zero`: scalar multiples preserve local nilpotence.
 * `Derivation.smulIterCoeff`: the coefficients of the expansion of `(b • D)^[n]`, `b : A`.
+* `Derivation.smul_pow_eq_sum_of_leibniz`: `(b • X) ^ n` as a combination of the `X ^ k`, for an
+  operator `X` with the Leibniz rule along `D`.
 * `Derivation.iterate_smul_apply_eq_sum`: `(b • D)^[n]` as a combination of the `D^[k]`.
 * `Derivation.iterate_smul_apply_eq_add_sum`: the split expansion of `(b • D)^[n]` for `2 ≤ n`.
 * `Derivation.smulIterCoeff_succ_one`: the coefficient of `D` in `(b • D)^[n + 1]`.
@@ -297,32 +301,39 @@ theorem map_smulIterCoeff {S B : Type*} [CommSemiring S] [CommSemiring B] [Algeb
     | zero => simp
     | succ k => simp [smulIterCoeff_succ_succ, hf, ih]
 
-/-- **Iterates of `b • D`** for `b : A`: the `n`-th iterate is a combination of the iterates
-`D^[k]`, `k ≤ n`, with coefficients `smulIterCoeff D b n k`. -/
-theorem iterate_smul_apply_eq_sum (D : Derivation R A A) (b y : A) (n : ℕ) :
-    (b • D)^[n] y = ∑ k ∈ Finset.range (n + 1), smulIterCoeff D b n k * D^[k] y := by
+/-- **Powers of `b • X`** for an operator `X` on an `A`-module with the Leibniz rule along `D`:
+if `X (c • m) = c • X m + D c • m`, then `(b • X) ^ n` is the combination of the powers `X ^ k`,
+`k ≤ n`, with the coefficients `smulIterCoeff D b n k` of the expansion of `(b • D)^[n]`. For a
+connection, `X` is the covariant derivative along `D`. -/
+theorem smul_pow_eq_sum_of_leibniz [SMulCommClass R A M] (D : Derivation R A A)
+    {X : Module.End R M} (hX : ∀ (c : A) (m : M), X (c • m) = c • X m + D c • m) (b : A)
+    (n : ℕ) : (b • X) ^ n = ∑ k ∈ Finset.range (n + 1), smulIterCoeff D b n k • X ^ k := by
+  -- Commuting `X` past a scalar `c` produces the correction term `D c`.
+  have hXc (c : A) (Y : Module.End R M) :
+      b • X * (c • Y) = (b * c) • (X * Y) + (b * D c) • Y := by
+    ext m
+    simp [hX, mul_smul, smul_add]
   induction n with
   | zero => simp [smulIterCoeff_zero_left]
   | succ n ih =>
     -- Differentiating the coefficients shifts the index by one; the top term vanishes.
-    have hshift : ∑ k ∈ Finset.range (n + 1), b * (D^[k] y * D (smulIterCoeff D b n k)) =
-        ∑ k ∈ Finset.range (n + 1), b * D (smulIterCoeff D b n (k + 1)) * D (D^[k] y) +
-          b * D (smulIterCoeff D b n 0) * y := by
-      have key (f : ℕ → A) (hf : f (n + 1) = 0) :
-          ∑ k ∈ Finset.range (n + 1), f k = ∑ k ∈ Finset.range (n + 1), f (k + 1) + f 0 := by
-        rw [← Finset.sum_range_succ', Finset.sum_range_succ f (n + 1), hf, add_zero]
-      rw [key]
-      · simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
-        congr 1
-        · exact Finset.sum_congr rfl fun k _ ↦ by ring
-        · ring
-      · simp [smulIterCoeff_eq_zero_of_lt D b n.lt_succ_self]
-    rw [Function.iterate_succ_apply', ih, smul_apply, map_sum, Finset.sum_range_succ' _ (n + 1)]
-    simp only [leibniz, smul_eq_mul, smulIterCoeff, Finset.sum_add_distrib, add_mul,
-      Function.iterate_succ_apply', Function.iterate_zero_apply]
-    rw [mul_add, Finset.mul_sum, Finset.mul_sum, hshift]
-    simp only [mul_assoc]
-    ring
+    have hshift : ∑ k ∈ Finset.range (n + 1), (b * D (smulIterCoeff D b n k)) • X ^ k =
+        ∑ k ∈ Finset.range (n + 1), (b * D (smulIterCoeff D b n (k + 1))) • X ^ (k + 1) +
+          (b * D (smulIterCoeff D b n 0)) • X ^ 0 := by
+      rw [← Finset.sum_range_succ' (fun k ↦ (b * D (smulIterCoeff D b n k)) • X ^ k),
+        Finset.sum_range_succ _ (n + 1), smulIterCoeff_eq_zero_of_lt D b n.lt_succ_self]
+      simp
+    rw [pow_succ', ih, Finset.mul_sum, Finset.sum_range_succ' _ (n + 1)]
+    simp only [hXc, smulIterCoeff, add_smul, Finset.sum_add_distrib, hshift, ← pow_succ']
+    abel
+
+/-- **Iterates of `b • D`** for `b : A`: the `n`-th iterate is a combination of the iterates
+`D^[k]`, `k ≤ n`, with coefficients `smulIterCoeff D b n k`. -/
+theorem iterate_smul_apply_eq_sum (D : Derivation R A A) (b y : A) (n : ℕ) :
+    (b • D)^[n] y = ∑ k ∈ Finset.range (n + 1), smulIterCoeff D b n k * D^[k] y := by
+  simpa only [← coe_smul_linearMap, _root_.pow_apply_eq_iterate, coeFn_coe, LinearMap.sum_apply,
+    LinearMap.smul_apply, smul_eq_mul] using LinearMap.congr_fun
+      (D.smul_pow_eq_sum_of_leibniz (X := D.toLinearMap) (fun c m ↦ by simp [mul_comm]) b n) y
 
 /-- The expansion `iterate_smul_apply_eq_sum` for `n ≥ 2`, with its extreme coefficients
 `smulIterCoeff D b n 0 = 0` and `smulIterCoeff D b n n = b ^ n` made explicit. -/

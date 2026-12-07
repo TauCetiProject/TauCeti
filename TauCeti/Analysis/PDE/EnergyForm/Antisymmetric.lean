@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
@@ -19,6 +20,7 @@ import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.InnerProductSpace.Laplacian.PlaneWave
 import TauCeti.Analysis.PDE.ClassicalSolution
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Drift
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
@@ -282,7 +284,7 @@ theorem energyFormH1_ofTestFunctionₗ_eq_of_transpose_eq_neg
     rw [W1p.gradient_ofTestFunctionₗ, hx, matrixBilinearForm_apply]
     simp [Φ, sum_apply, sum_inner, inner_smul_left, dotProduct, Matrix.mulVec,
       gradient_apply_eq_fderiv_apply_single, TestFunction.lineDeriv_eq_fderiv ψ le_top,
-      PiLp.inner_apply, mul_comm]
+      PiLp.inner_apply, mul_comm (K _ _ _)]
   have hΨ : energyFormH1 0 g 0 u (W1p.ofTestFunctionₗ mu Ω 2 ψ) =
       ∫ x, ⟪Ψ x, W1p.gradient u x⟫_ℝ ∂mu := by
     rw [energyFormH1_def, ← hpair]
@@ -295,7 +297,8 @@ theorem energyFormH1_ofTestFunctionₗ_eq_of_transpose_eq_neg
   rw [hΦ, hΨ, ← sub_eq_zero, ← integral_sub (TestFunction.integrable_inner hloc Φ)
     (TestFunction.integrable_inner hloc Ψ), ← hzero]
   refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
-  simp only [innerSL_apply_apply, sub_apply, inner_sub_right, real_inner_comm]
+  simp only [innerSL_apply_apply, sub_apply, inner_sub_right]
+  rw [real_inner_comm (Φ x), real_inner_comm (Ψ x)]
 
 /-- Integration by parts of the products `(∂ⱼf) Kᵢⱼ` against a test function `ψ`, for `f` smooth
 and `K` with entries locally Lipschitz on `Ω`: by the Leibniz rule, `(∂ⱼf) Kᵢⱼ` has the weak

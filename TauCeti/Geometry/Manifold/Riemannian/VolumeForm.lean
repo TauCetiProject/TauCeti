@@ -27,9 +27,11 @@ The construction is total, as are the rough forms in the differential-form API. 
 characterization is that it evaluates to `1` on every positively oriented orthonormal basis, so any
 alternating top form bounded by `1` in absolute value on orthonormal frames is dominated pointwise
 by the Riemannian volume form (`TauCeti.abs_apply_le_abs_riemannianVolumeForm`,
-`TauCeti.abs_apply_le_riemannianVolumeForm`, `TauCeti.apply_le_riemannianVolumeForm`), and pulling
-back along a map whose differential preserves orientations and inner products recovers the source
-volume form (`TauCeti.mpullback_riemannianVolumeForm_apply_of_isOrientationPreservingAt`,
+`TauCeti.abs_apply_le_riemannianVolumeForm`, `TauCeti.apply_le_riemannianVolumeForm`), the
+coefficient `c` of a top form `c vol` is bounded by its comass
+(`TauCeti.abs_le_norm_smul_riemannianVolumeForm`), and pulling back along a map whose
+differential preserves orientations and inner products recovers the source volume form
+(`TauCeti.mpullback_riemannianVolumeForm_apply_of_isOrientationPreservingAt`,
 `TauCeti.mpullback_riemannianVolumeForm_of_isOrientationPreservingAt`).
 
 For a `C^n` metric on a `C^(n+1)` manifold the volume form is a `C^n` form
@@ -141,6 +143,20 @@ theorem abs_riemannianVolumeForm_apply_orthonormal
   rw [riemannianVolumeForm_def]
   rw [Orientation.volumeFormL_apply]
   exact (Manifold.Orientation.orientationAt o x).abs_volumeForm_apply_of_orthonormal b
+
+/-- The coefficient of a top form `c vol` on the Riemannian volume form is bounded by its comass:
+`|c| ≤ ‖c vol‖`. -/
+theorem abs_le_norm_smul_riemannianVolumeForm (o : Manifold.Orientation I M (Fin m)) (x : M)
+    (c : ℝ) : |c| ≤ ‖c • riemannianVolumeForm o x‖ := by
+  let := o.fact_finrank_tangentSpace x
+  let b : OrthonormalBasis (Fin m) ℝ (TangentSpace I x) :=
+    (stdOrthonormalBasis ℝ (TangentSpace I x)).reindex (finCongr Fact.out)
+  calc |c| = |(c • riemannianVolumeForm o x) b| := by
+        rw [smul_apply, smul_eq_mul, abs_mul,
+          abs_riemannianVolumeForm_apply_orthonormal, mul_one]
+    _ ≤ ‖c • riemannianVolumeForm o x‖ * ∏ i, ‖b i‖ :=
+        (Real.norm_eq_abs _).symm.trans_le ((c • riemannianVolumeForm o x).le_opNorm _)
+    _ = ‖c • riemannianVolumeForm o x‖ := by simp [b.norm_eq_one]
 
 /-- The Riemannian volume form vanishes nowhere. -/
 theorem riemannianVolumeForm_apply_ne_zero (o : Manifold.Orientation I M (Fin m)) (x : M) :
@@ -322,16 +338,12 @@ theorem mpullback_riemannianVolumeForm_apply_of_isOrientationPreservingAt
   ext v
   let := o.fact_finrank_tangentSpace x
   let := o'.fact_finrank_tangentSpace (f x)
-  obtain ⟨e, he, hmap⟩ := (Manifold.Orientation.isOrientationPreservingAt_iff _ _ _ _).1 ho
-  have he_apply (u : TangentSpace I x) : e u = mfderiv I I' f x u :=
-    DFunLike.congr_fun he u
-  let φ : TangentSpace I x ≃ₗᵢ[ℝ] TangentSpace I' (f x) :=
-    e.toLinearEquiv.isometryOfInner fun u w ↦ by
-      simpa only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
-          he_apply] using
-        hinner u w
+  obtain ⟨φ, hφ⟩ :=
+    TauCeti.exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible ho.isInvertible_mfderiv hinner
+  have hmap := (Manifold.Orientation.isOrientationPreservingAt_iff_of_coe_eq o o' f x
+    φ.toContinuousLinearEquiv (ContinuousLinearMap.ext hφ)).1 ho
   have hcomp : (fun i ↦ mfderiv I I' f x (v i)) = φ ∘ v :=
-    funext fun i ↦ (he_apply (v i)).symm
+    funext fun i ↦ (hφ (v i)).symm
   have hsymm : φ.symm ∘ (φ ∘ v) = v := funext fun i ↦ φ.symm_apply_apply (v i)
   rw [mpullback_apply, riemannianVolumeForm_apply, riemannianVolumeForm_apply, hcomp, ← hmap]
   exact ((o.orientationAt x).volumeForm_map φ (φ ∘ v)).trans

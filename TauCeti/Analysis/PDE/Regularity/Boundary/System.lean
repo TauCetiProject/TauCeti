@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.System
 public import TauCeti.Analysis.PDE.Regularity.CurvedBoundary
+import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import TauCeti.Topology.Instances.Matrix
 
 /-!

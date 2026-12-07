@@ -505,9 +505,7 @@ loops. -/
 private theorem map_subtypeVal_capCoverPath (hγ : γ.toCircle ∈ contractibleLoops X)
     (p : Path γ (Path.refl x)) :
     (capCoverPath hγ p).map continuous_subtypeVal = capFreeLoopPath p :=
-  Path.ext <| funext fun t ↦ by
-    rw [capCoverPath, Path.map_coe, Function.comp_apply,
-      Path.coe_subtypeHomeomorphOfPathComponentSubset_symm_apply]
+  Path.map_subtypeVal_subtypeHomeomorphOfPathComponentSubset_symm _ _
 
 /-- At time `t`, the path of contractible free loops of a disc `p` is the free loop of
 `p (σ t)`. -/

@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Analysis.Calculus.FDeriv.NormComparison
 import TauCeti.Analysis.Analytic.Submanifold.Immersion
 import TauCeti.Analysis.Analytic.Submanifold.Transport
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
 import TauCeti.Topology.Maps.DomRestrict
 
 /-!
@@ -124,8 +125,7 @@ private theorem exists_isAnalyticChart_image_tail (hψ : IsAnalyticSubmanifold d
   have hφψ : ∀ᶠ u in 𝓝 u₀, φ u ∈ c.source ∩ ψ := hc.eventually_symm_firstCoords_mem hvc hv
   have hφu₀ : φ u₀ = v := hc.symm_firstCoords_firstCoords_apply hvc hv
   let τ : (Fin (n + 1) → 𝕜) →L[𝕜] Fin n → 𝕜 := Pi.compRightL 𝕜 (fun _ ↦ 𝕜) Fin.succ
-  have hτ (w : Fin (n + 1) → 𝕜) : τ w = Fin.tail w :=
-    funext fun i ↦ Pi.compRightL_apply 𝕜 (fun _ ↦ 𝕜) Fin.succ w i
+  have hτ (w : Fin (n + 1) → 𝕜) : τ w = Fin.tail w := congrFun Fin.coe_compRightL_succ w
   set p : (Fin d → 𝕜) → Fin n → 𝕜 := fun u ↦ Fin.tail (φ u)
   have hp : AnalyticAt 𝕜 p u₀ := by
     simpa only [p, Function.comp_def, hτ] using (τ.analyticAt _).comp hφ

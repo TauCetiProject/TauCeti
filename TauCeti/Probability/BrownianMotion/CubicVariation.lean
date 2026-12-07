@@ -61,8 +61,8 @@ theorem integral_pow_six_sub (hB : IsPreBrownianReal B P) {s t : ℝ≥0} (hst :
 /-- The cubic increments on a deterministic grid are square-integrable. -/
 theorem memLp_cube_sub (hB : IsPreBrownianReal B P) (s t : ℝ≥0) :
     MemLp (fun ω => (B t ω - B s ω) ^ 3) 2 P := by
-  have h := TauCeti.memLp_two_eval_gaussianReal 0 (nnDist (t : ℝ) (s : ℝ))
-    (Polynomial.X ^ 3)
+  have h := TauCeti.memLp_eval_gaussianReal 0 (nnDist (t : ℝ) (s : ℝ))
+    (Polynomial.X ^ 3) ENNReal.ofNat_ne_top (p := 2)
   simp_rw [Polynomial.eval_X_pow] at h
   exact (hB.hasLaw_sub t s).memLp_comp h
 

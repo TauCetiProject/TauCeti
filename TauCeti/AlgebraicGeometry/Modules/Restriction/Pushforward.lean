@@ -30,11 +30,21 @@ public section
 
 noncomputable section
 
-open CategoryTheory Functor
+open CategoryTheory Limits Functor
 
 universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
+
+/-- If a module vanishes on a source open, its pushforward vanishes on every target open
+whose inverse image is contained in that source open. -/
+theorem isZero_restrict_pushforward_of_preimage_le (i : Z ⟶ X) (M : Z.Modules)
+    {U : X.Opens} {W : Z.Opens} (hUW : i ⁻¹ᵁ U ≤ W) (hW : IsZero (M.restrict W.ι)) :
+    IsZero (((pushforward i).obj M).restrict U.ι) := by
+  rw [isZero_restrict_iff]
+  intro V hV
+  rw [pushforward_obj_obj]
+  exact (isZero_restrict_iff M W).mp hW (i ⁻¹ᵁ V) ((i.preimage_mono hV).trans hUW)
 
 section Restriction
 

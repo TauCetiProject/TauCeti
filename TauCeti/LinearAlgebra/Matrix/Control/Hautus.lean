@@ -7,11 +7,13 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Control.Observability
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+import TauCeti.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.Matrix.Dual
 
 /-!
-# The Hautus eigenvector test
+# The Hautus eigenvector and rank tests
 
 The Popov–Belevitch–Hautus test reads observability and controllability off eigenvectors. An
 eigenvector `v` of the state matrix `A` with `C v = 0` spans an `A`-invariant line in the kernel
@@ -34,6 +36,11 @@ Over an algebraically closed field the converses hold: a nonzero unobservable su
 * `Matrix.isObservable_iff_forall_mulVec_eq_smul`,
   `Matrix.isControllable_iff_forall_vecMul_eq_smul`: over an algebraically closed field these
   eigenvector conditions characterize observability and controllability.
+* `Matrix.isControllable_iff_forall_rank_fromCols`: controllability is equivalent to full row
+  rank of `[c I − A, B]` for every scalar `c` in an algebraically closed extension.
+* `Matrix.isObservable_iff_forall_rank_fromRows`: observability is equivalent to full column rank
+  of the vertical block with entries `c I − A` and `C` for every scalar `c` in an algebraically
+  closed extension.
 
 ## References
 
@@ -124,6 +131,61 @@ theorem isControllable_iff_forall_vecMul_eq_smul [Fintype m] {B : Matrix n m K} 
     ← isObservable_iff_isControllable_transpose, isObservable_iff_forall_mulVec_eq_smul]
   simp only [mulVec_transpose, transpose_transpose]
 
+/-- **Hautus rank test.** Over an algebraically closed field, `(A, B)` is controllable if and
+only if the horizontal block matrix `[c I − A, B]` has rank `Fintype.card n`
+for every scalar `c` (Sontag, Lemma 3.3.7). -/
+theorem isControllable_iff_forall_rank_fromCols_of_isAlgClosed [Fintype m] {B : Matrix n m K} :
+    IsControllable A B ↔ ∀ c : K, (fromCols (c • (1 : Matrix n n K) - A) B).rank =
+      Fintype.card n := by
+  rw [isControllable_iff_forall_vecMul_eq_smul]
+  simp_rw [rank_eq_card_iff_vecMul_injective, ← coe_vecMulLinear, ← LinearMap.ker_eq_bot,
+    LinearMap.ker_eq_bot']
+  simp only [vecMulLinear_apply, vecMul_fromCols, vecMul_sub, vecMul_smul, vecMul_one]
+  simp only [← Sum.elim_zero_zero, Sum.elim_eq_iff, sub_eq_zero, and_imp]
+  exact ⟨fun h c w hw => h c w hw.symm, fun h c w hw => h c w hw.symm⟩
+
+/-- **Hautus rank test for observability.** Over an algebraically closed field, `(A, C)` is
+observable if and only if the vertical block with entries `c I − A` and `C` has full column
+rank for every scalar `c`. -/
+theorem isObservable_iff_forall_rank_fromRows_of_isAlgClosed {C : Matrix p n K} :
+    IsObservable A C ↔ ∀ c : K, (fromRows (c • 1 - A) C).rank = Fintype.card n := by
+  rw [isObservable_iff_forall_mulVec_eq_smul]
+  simp_rw [rank_eq_card_iff_mulVec_injective, ← coe_mulVecLin, ← LinearMap.ker_eq_bot,
+    LinearMap.ker_eq_bot']
+  simp only [mulVecLin_apply, fromRows_mulVec, sub_mulVec, smul_mulVec, one_mulVec,
+    ← Sum.elim_zero_zero, Sum.elim_eq_iff, sub_eq_zero, and_imp]
+  exact ⟨fun h c v hv => h c v hv.symm, fun h c v hv => h c v hv.symm⟩
+
 end IsAlgClosed
+
+section Field
+
+variable [Field K] {A : Matrix n n K} {L : Type*} [Field L] [Algebra K L] [IsAlgClosed L]
+
+/-- **Hautus rank test for controllability.** A pair `(A, B)` over `K` is controllable if and
+only if the horizontal block matrix `[c I − A, B]` has full row rank for every `c` in an
+algebraically closed extension `L`, with entries mapped along `algebraMap K L`. -/
+theorem isControllable_iff_forall_rank_fromCols [Fintype m] {B : Matrix n m K} :
+    IsControllable A B ↔ ∀ c : L,
+      (fromCols (c • 1 - A.map (algebraMap K L)) (B.map (algebraMap K L))).rank =
+        Fintype.card n := by
+  rw [← isControllable_iff_forall_rank_fromCols_of_isAlgClosed]
+  rw [isControllable_iff_rank_ctrbMatrix, isControllable_iff_rank_ctrbMatrix,
+    ← ctrbMatrix_map, rank_map]
+
+/-- **Hautus rank test for observability.** A pair `(A, C)` over `K` is observable if and
+only if the vertical block with entries `c I − A` and `C` has full column rank for every `c` in an
+algebraically closed extension `L`, with entries mapped along `algebraMap K L`. -/
+theorem isObservable_iff_forall_rank_fromRows [Finite p] {C : Matrix p n K} :
+    IsObservable A C ↔ ∀ c : L,
+      (fromRows (c • 1 - A.map (algebraMap K L)) (C.map (algebraMap K L))).rank =
+        Fintype.card n := by
+  let := Fintype.ofFinite p
+  rw [isObservable_iff_isControllable_transpose, isControllable_iff_forall_rank_fromCols (L := L)]
+  refine forall_congr' fun c => ?_
+  conv_rhs => rw [← rank_transpose]
+  simp only [transpose_fromRows, transpose_sub, transpose_smul, transpose_one, transpose_map]
+
+end Field
 
 end Matrix

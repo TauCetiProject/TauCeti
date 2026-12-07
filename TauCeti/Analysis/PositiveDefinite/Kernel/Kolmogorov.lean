@@ -158,6 +158,12 @@ theorem norm_kolmogorovFeature_sq (hK : Matrix.PosSemidef K) (a : α) :
     ‖kolmogorovFeature hK a‖ ^ 2 = RCLike.re (K a a) := by
   rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), inner_kolmogorovFeature hK]
 
+/-- The norm of a canonical feature vector is the square root of the real part of the
+corresponding diagonal kernel value. -/
+theorem norm_kolmogorovFeature (hK : Matrix.PosSemidef K) (a : α) :
+    ‖kolmogorovFeature hK a‖ = √(RCLike.re (K a a)) := by
+  rw [← norm_kolmogorovFeature_sq hK, Real.sqrt_sq (norm_nonneg _)]
+
 /-- The squared distance between two canonical feature vectors, expressed entirely in terms of
 the original kernel. -/
 @[simp]

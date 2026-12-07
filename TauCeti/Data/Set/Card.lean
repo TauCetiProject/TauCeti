@@ -81,7 +81,10 @@ this is the coefficient of a composite of two matrices whose entries are weighte
 signed counts.
 A sum of signs `±1` over a finite set, read in a ring of characteristic two, is the number of
 elements of the set (`Set.intCast_finsum_mem_eq_ncard_of_eq_one_or_eq_neg_one`): modulo two, a
-signed count is a count.
+signed count is a count. Over `ℤ` it is the number of signs `1` minus the number of signs `-1`
+(`Set.finsum_mem_eq_ncard_sub_ncard`). The points of a set whose image is the image of another set
+are counted along that correspondence (`Set.ncard_sep_eq`), and those of a set whose image is split
+into the images of two sets along that splitting (`Set.ncard_sep_eq_add`).
 
 A set of naturals with at most `n` elements up to `2n`, for arbitrarily large `n`, leaves at least
 `n + 1` numbers up to `2n` outside it for each such `n`, so its complement is infinite
@@ -110,6 +113,17 @@ finite set `T` has cardinality `(if P then 1 else 0) + ∑ a ∈ hT.toFinset, (S
 
 The preimage of a finite set `S` with finite fibres is counted fibrewise as
 `∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`).
+
+The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
+`Set.encard`s (`Finset.set_encard_biUnion`), the equality case of Mathlib's
+`Finset.set_encard_biUnion_le`.
+
+When each of finitely many sets `T a` lies in a finset `s` and has `k` elements, the pairs of an
+element `b ∈ s` and an index `a` with `b ∉ T a` number `(#s - k) * Nat.card α`
+(`Finset.sum_natCard_notMem_of_subset`): each index misses exactly `#s - k` elements of `s`. For
+sets in a finite type `β` this gives `(card β - k)` times the number of indices
+(`Set.sum_natCard_notMem`). Kelly's lemma on graph reconstruction counts copies of a graph that
+avoid a vertex this way, and its edge version counts copies that avoid an edge.
 -/
 
 public section
@@ -289,6 +303,68 @@ theorem intCast_finsum_mem_eq_ncard_of_eq_one_or_eq_neg_one {α R : Type*}
   rcases hw x (hs.mem_toFinset.1 hx) with h | h
   · rw [h, Int.cast_one, Nat.cast_one]
   · rw [h, Int.cast_neg, Int.cast_one, CharTwo.neg_one_eq_one, Nat.cast_one]
+
+/-- **A signed count is the difference of the numbers of positive and negative signs.** If `w`
+takes the values `±1` on a finite set `s`, then its sum over `s` is the number of points with
+`w = 1` minus the number of points with `w = -1`. -/
+theorem finsum_mem_eq_ncard_sub_ncard {α : Type*} {s : Set α} (hs : s.Finite)
+    {w : α → ℤ} (hw : ∀ x ∈ s, w x = 1 ∨ w x = -1) :
+    ∑ᶠ x ∈ s, w x = ({x ∈ s | w x = 1}.ncard : ℤ) - {x ∈ s | w x = -1}.ncard := by
+  classical
+  have h₁ : {x ∈ s | w x = 1} = ↑(hs.toFinset.filter fun x ↦ w x = 1) := by ext; simp
+  have h₂ : {x ∈ s | w x = -1} = ↑(hs.toFinset.filter fun x ↦ w x = -1) := by ext; simp
+  rw [h₁, h₂, ncard_coe_finset, ncard_coe_finset, finsum_mem_eq_finite_toFinset_sum _ hs,
+    Finset.card_filter, Finset.card_filter, Nat.cast_sum, Nat.cast_sum, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun x hx ↦ ?_
+  rcases hw x (hs.mem_toFinset.1 hx) with h | h <;> simp [h]
+
+/-- **Counting the points of a set along an image.** Let `ι` be injective and the image under `ι`
+of a set `B` be the image of a set `s` under a map `R`, injective on `s`. If a predicate `P` on the
+points of `B` agrees with `Ps` on the corresponding points of `s`, then the points of `B` satisfying
+`P` are as many as the points of `s` satisfying `Ps`. -/
+theorem ncard_sep_eq {Y α γ : Type*} {ι : Y → γ} (hι : Function.Injective ι) {B : Set Y}
+    {R : α → γ} {s : Set α} (hR : InjOn R s) (hB : ι '' B = R '' s) {P : Y → Prop}
+    {Ps : α → Prop} (hPs : ∀ y ∈ B, ∀ c ∈ s, ι y = R c → (P y ↔ Ps c)) :
+    {y ∈ B | P y}.ncard = {c ∈ s | Ps c}.ncard := by
+  have himage : ι '' {y ∈ B | P y} = R '' {c ∈ s | Ps c} := by
+    ext m
+    constructor
+    · rintro ⟨y, ⟨hyB, hyP⟩, rfl⟩
+      obtain ⟨c, hc, hcy⟩ : ι y ∈ R '' s := hB ▸ mem_image_of_mem ι hyB
+      exact ⟨c, ⟨hc, (hPs y hyB c hc hcy.symm).1 hyP⟩, hcy⟩
+    · rintro ⟨c, ⟨hc, hcP⟩, rfl⟩
+      obtain ⟨y, hyB, hy⟩ : R c ∈ ι '' B := hB ▸ mem_image_of_mem R hc
+      exact ⟨y, ⟨hyB, (hPs y hyB c hc hy).2 hcP⟩, hy⟩
+  rw [← ncard_image_of_injective _ hι, himage, (hR.mono (sep_subset _ _)).ncard_image]
+
+/-- **Counting the points of a set split into two images.** Let `ι` be injective and the image
+under `ι` of a set `B` be the disjoint union of the images of finite sets `s` and `t` under maps
+`R` and `R'`, injective on them. If on the points of `B` coming from `s` a predicate `P` agrees
+with `Ps`, and on those coming from `t` with `Pt`, then the points of `B` satisfying `P` are as
+many as the points of `s` satisfying `Ps` and of `t` satisfying `Pt` together. -/
+theorem ncard_sep_eq_add {Y α β γ : Type*} {ι : Y → γ} (hι : Function.Injective ι) {B : Set Y}
+    {R : α → γ} {R' : β → γ} {s : Set α} {t : Set β} (hs : s.Finite) (ht : t.Finite)
+    (hR : InjOn R s) (hR' : InjOn R' t) (hdisj : Disjoint (R '' s) (R' '' t))
+    (hB : ι '' B = R '' s ∪ R' '' t) {P : Y → Prop} {Ps : α → Prop} {Pt : β → Prop}
+    (hPs : ∀ y ∈ B, ∀ c ∈ s, ι y = R c → (P y ↔ Ps c))
+    (hPt : ∀ y ∈ B, ∀ c ∈ t, ι y = R' c → (P y ↔ Pt c)) :
+    {y ∈ B | P y}.ncard = {c ∈ s | Ps c}.ncard + {c ∈ t | Pt c}.ncard := by
+  have himage : ι '' {y ∈ B | P y} = R '' {c ∈ s | Ps c} ∪ R' '' {c ∈ t | Pt c} := by
+    ext m
+    constructor
+    · rintro ⟨y, ⟨hyB, hyP⟩, rfl⟩
+      rcases (hB ▸ mem_image_of_mem ι hyB : ι y ∈ R '' s ∪ R' '' t) with ⟨c, hc, hcy⟩ | ⟨c, hc, hcy⟩
+      · exact .inl ⟨c, ⟨hc, (hPs y hyB c hc hcy.symm).1 hyP⟩, hcy⟩
+      · exact .inr ⟨c, ⟨hc, (hPt y hyB c hc hcy.symm).1 hyP⟩, hcy⟩
+    · rintro (⟨c, ⟨hc, hcP⟩, rfl⟩ | ⟨c, ⟨hc, hcP⟩, rfl⟩)
+      · obtain ⟨y, hyB, hy⟩ : R c ∈ ι '' B := hB ▸ .inl (mem_image_of_mem R hc)
+        exact ⟨y, ⟨hyB, (hPs y hyB c hc hy).2 hcP⟩, hy⟩
+      · obtain ⟨y, hyB, hy⟩ : R' c ∈ ι '' B := hB ▸ .inr (mem_image_of_mem R' hc)
+        exact ⟨y, ⟨hyB, (hPt y hyB c hc hy).2 hcP⟩, hy⟩
+  rw [← ncard_image_of_injective _ hι, himage,
+    ncard_union_eq (hdisj.mono (image_mono (sep_subset _ _)) (image_mono (sep_subset _ _)))
+      ((hs.subset (sep_subset _ _)).image _) ((ht.subset (sep_subset _ _)).image _),
+    (hR.mono (sep_subset _ _)).ncard_image, (hR'.mono (sep_subset _ _)).ncard_image]
 
 /-- **The counting invariant gives coinfiniteness.** A set of naturals with at most `n` elements
 up to `2 * n`, for arbitrarily large `n`, has an infinite complement. -/
@@ -558,3 +634,45 @@ theorem Equiv.ncard_fiber_eq_of_preimage {A X Y : Type*} {p : X → Y} {q : A �
     {U : Set Y} (k : A ≃ p ⁻¹' U) (hk : ∀ a, p (k a).val = q a) {y : Y} (hy : y ∈ U) :
     (q ⁻¹' {y}).ncard = (p ⁻¹' {y}).ncard :=
   Set.ncard_congr' (k.fiberEquivOfPreimage hk hy)
+
+namespace Finset
+
+/-- The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
+`Set.encard`s: the equality case of `Finset.set_encard_biUnion_le`. -/
+theorem set_encard_biUnion {ι α : Type*} (t : Finset ι) {s : ι → Set α}
+    (hs : (t : Set ι).PairwiseDisjoint s) : (⋃ i ∈ t, s i).encard = ∑ i ∈ t, (s i).encard := by
+  rw [← set_biUnion_coe, t.finite_toSet.encard_biUnion hs, finsum_mem_coe_finset]
+
+/-- **Double counting.** When each of finitely many sets `T a` is contained in the finset `s` and
+has `k` elements, the pairs of an element `b ∈ s` and an index `a` with `b ∉ T a` number
+`(#s - k) * Nat.card α`: summing over the elements of `s` counts, for each index `a`, the
+`#s - k` elements of `s` outside `T a`. -/
+theorem sum_natCard_notMem_of_subset {α β : Type*} [Finite α] (s : Finset β)
+    (T : α → Set β) (hTs : ∀ a, T a ⊆ s) {k : ℕ} (hT : ∀ a, (T a).ncard = k) :
+    ∑ b ∈ s, Nat.card {a // b ∉ T a} = (#s - k) * Nat.card α := by
+  classical
+  have := Fintype.ofFinite α
+  calc ∑ b ∈ s, Nat.card {a // b ∉ T a} = ∑ a, #{b ∈ s | b ∉ T a} := by
+        simp_rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter]
+        exact sum_comm
+    _ = ∑ _a : α, (#s - k) := by
+        refine sum_congr rfl fun a _ => ?_
+        rw [← hT a, filter_not, card_sdiff_of_subset (filter_subset _ _)]
+        congr 1
+        rw [← Set.ncard_coe_finset]
+        congr 1
+        ext b
+        simpa using fun hb => hTs a hb
+    _ = (#s - k) * Nat.card α := by
+        simp [Nat.card_eq_fintype_card, mul_comm]
+
+end Finset
+
+/-- Double counting: if each of finitely many sets `T i` in a finite type `β` has `k` elements,
+then the pairs of a point `b` and an index `i` with `b ∉ T i` number `(card β - k)` times the
+number of indices. -/
+theorem Set.sum_natCard_notMem {ι β : Type*} [Finite ι] [Fintype β] (T : ι → Set β) {k : ℕ}
+    (hT : ∀ i, (T i).ncard = k) :
+    ∑ b, Nat.card {i // b ∉ T i} = (Fintype.card β - k) * Nat.card ι := by
+  rw [← Finset.card_univ]
+  exact Finset.sum_natCard_notMem_of_subset _ T (fun _ => by simp) hT

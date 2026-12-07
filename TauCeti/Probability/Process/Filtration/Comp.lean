@@ -21,6 +21,9 @@ discrete-time martingale results to be applied to the sampled processes. Convers
 time of the sampled filtration, read through the time map, is a stopping time of the original
 filtration (`MeasureTheory.IsStoppingTime.map`), and stopping the sampled process at it gives the
 original process stopped at the mapped time (`MeasureTheory.stoppedValue_comp_of_ne_top`).
+Sampling at later times preserves stopping times (`MeasureTheory.IsStoppingTime.comp_of_le`).
+When the trim is sigma-finite at one time, sampling at or after that time gives a sigma-finite
+filtration (`MeasureTheory.Filtration.sigmaFiniteFiltration_comp_of_le`).
 -/
 
 public section
@@ -47,6 +50,16 @@ instance {μ : Measure Ω} (ℱ : Filtration ι m) [SigmaFiniteFiltration μ ℱ
     -- The trim depends on the inclusion proof; unfold sampling here rather than rewriting it.
     change SigmaFinite (μ.trim (ℱ.le (τ n)))
     infer_instance
+
+/-- If the trim at time `n` is sigma-finite, sampling at times at least `n` gives a sigma-finite
+filtration. -/
+theorem sigmaFiniteFiltration_comp_of_le {μ : Measure Ω} {ℱ : Filtration ι m}
+    {g : κ → ι} (hg : Monotone g) {n : ι} (hn : ∀ i, n ≤ g i)
+    [SigmaFinite (μ.trim (ℱ.le n))] : SigmaFiniteFiltration μ (ℱ.comp hg) where
+  SigmaFinite i := by
+    have hni : ℱ n ≤ ℱ.comp hg i := by
+      simpa only [comp_apply] using ℱ.mono (hn i)
+    exact sigmaFiniteTrim_mono ((ℱ.comp hg).le i) hni
 
 /-- Measurable events at a sampled index are those at its sampling time. -/
 @[simp]
@@ -112,6 +125,14 @@ namespace MeasureTheory
 
 variable {Ω ι κ : Type*} {m : MeasurableSpace Ω} [Preorder ι] [PartialOrder κ] [Countable κ]
   {ℱ : Filtration ι m} {τ : κ → ι}
+
+omit [PartialOrder κ] [Countable κ] in
+/-- A stopping time `σ` remains a stopping time when the filtration at each time `i` is
+replaced by the filtration at a later time `g i`. -/
+theorem IsStoppingTime.comp_of_le {g : ι → ι} {σ : Ω → WithTop ι}
+    (hσ : IsStoppingTime ℱ σ) (hg : Monotone g) (hle : ∀ i, i ≤ g i) :
+    IsStoppingTime (ℱ.comp hg) σ := fun i ↦
+  (Filtration.measurableSet_comp_iff ℱ hg i).2 (ℱ.mono (hle i) _ (hσ i))
 
 /-- A stopping time of a filtration sampled along a monotone map `τ` with countable domain,
 read through `τ`, is a stopping time of the original filtration. -/

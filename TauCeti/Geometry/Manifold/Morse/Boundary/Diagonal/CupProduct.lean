@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Basic
 import TauCeti.LinearAlgebra.DirectSum.Finsupp
 
 /-!
@@ -49,8 +49,8 @@ complex of a product (`morseChainProdEquiv_comp_signedMorseBoundary` in the name
 for all linear forms `a` and `b` exactly when the diagonal is a chain map for this differential,
 `Δ ∘ ∂₀ = (∂₁ ⊗ 1 + σ₁ ⊗ ∂₂) ∘ Δ`
 (`signedMorseCupProduct_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalMap_comp_eq`).
-For `a` of degree `k`, `a ∘ σ₁` is `(-1) ^ k a` (`LinearMap.comp_signEquiv_eq_smul`), so this is
-the graded Leibniz rule
+For `a` of degree `k`, `a ∘ σ₁` is `(-1) ^ k a` (`LinearMap.comp_signEquiv_neg_one_pow_eq_smul`),
+so this is the graded Leibniz rule
 
 `δ(a ∪ b) = δa ∪ b + (-1) ^ k a ∪ δb`
 
@@ -65,11 +65,11 @@ coboundary, in either order, is a coboundary
 `signedMorseCupProduct_comp_signedMorseBoundary_right`). These are the identities by which the cup
 product descends to Morse cohomology; the induced product on cohomology is
 `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct`, in
-`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology`.
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology`.
 
 That the integral diagonal is a chain map, which needs the oriented ends of the one-dimensional
 spaces of Y-flow lines, is not proved here. The file
-`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedBroken` reduces it, and the Leibniz rule,
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Broken` reduces it, and the Leibniz rule,
 to signed counts of broken Y-flow lines.
 
 ## Main definitions
@@ -306,14 +306,8 @@ theorem signedMorseCupProduct_comp_signedMorseBoundary_of_degree {k : ℕ}
           (a ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ R) b +
         (-1 : ℤ) ^ k • hX₀.signedMorseCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R a
           (b ∘ₗ hX₂.signedMorseBoundary 𝔬₂ hf₂ R) := by
-  -- On the critical points where `a` does not vanish, the parity sign is `(-1) ^ k`.
-  have hσ : a ∘ₗ (Finsupp.signEquiv (A := R) R fun q : criticalPoints 𝓘(ℝ, E) f₁ ↦
-      (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₁ q).toLinearMap = (-1 : ℤ) ^ k • a := by
-    refine (a.comp_signEquiv_eq_smul (u := (-1) ^ k) fun q hq c ↦ ?_).trans (by
-      rw [Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one])
-    rw [← Finsupp.smul_single_one, map_smul, ha q fun hk ↦ hq (by rw [hk]), smul_zero]
   rw [(signedMorseCupProduct_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalMap_comp_eq
-    hf₁ hf₂ hf₀).2 hΔ a b, hσ,
+    hf₁ hf₂ hf₀).2 hΔ a b, a.comp_signEquiv_neg_one_pow_eq_smul ha,
     LinearMap.map_smul_of_tower, LinearMap.smul_apply]
 
 /-- **The cup product of two cocycles is a cocycle.** When the integral Morse diagonal is a chain

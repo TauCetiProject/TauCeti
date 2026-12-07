@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Star.Basic
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Tactic.FieldSimp
 import TauCeti.Algebra.Star.Pi
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Admissible unitary transvections in the unitary group of a Hermitian matrix
@@ -210,6 +210,16 @@ theorem reflection_mulVec (hA : A.IsHermitian) (v : n → K) (x : n → K) :
   rw [reflection, unitaryTransvection_mulVec]
   simp [sub_eq_add_neg]
 
+/-- If `⟨v, v⟩ = 2 ⟨v, x⟩` is nonzero, reflection in `v` sends `x` to `x - v`. -/
+theorem reflection_mulVec_eq_sub (hA : A.IsHermitian) {v x : n → K}
+    (hv : star v ⬝ᵥ A *ᵥ v ≠ 0)
+    (hvx : star v ⬝ᵥ A *ᵥ v = 2 * (star v ⬝ᵥ A *ᵥ x)) :
+    ((reflection hA v : GL n K) : Matrix n n K) *ᵥ x = x - v := by
+  have hcoef : 2 / (star v ⬝ᵥ A *ᵥ v) * (star v ⬝ᵥ A *ᵥ x) = 1 := by
+    field_simp
+    exact hvx.symm
+  rw [reflection_mulVec, hcoef, one_smul]
+
 /-- The reflection in a non-isotropic vector `v`, `⟨v, v⟩ ≠ 0`, sends `v` to `-v`. -/
 theorem reflection_mulVec_self (hA : A.IsHermitian) (v : n → K)
     (hv : star v ⬝ᵥ A *ᵥ v ≠ 0) :
@@ -252,6 +262,15 @@ theorem inv_reflection (hA : A.IsHermitian) (v : n → K) :
   rw [reflection, inv_unitaryTransvection]
   congr 1
   rw [star_neg, star_div₀, star_ofNat, hA.star_dotProduct_mulVec_comm v v]
+
+/-- For the identity Gram matrix, the matrix of a reflection is Hermitian. -/
+theorem conjTranspose_val_reflection_one (v : n → K) :
+    ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K)ᴴ =
+      ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) := by
+  have h := mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf
+    (reflection (isHermitian_one (α := K)) v).property
+  simpa only [one_mul, mul_one, ← Subgroup.coe_inv, inv_reflection,
+    star_eq_conjTranspose] using h.symm
 
 /-- Two consecutive reflections in the same direction cancel. -/
 @[simp]
