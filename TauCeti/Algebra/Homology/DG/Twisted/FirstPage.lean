@@ -129,6 +129,27 @@ noncomputable def twistedIndexSubobjectCokernelIso (p : ℤ) :
       (CochainComplex.filtrationEInt_coe _ (p + 1)) _ _).symm ≪≫
     m.twistedIndexCokernelIso dM hM p
 
+/-- The isomorphism `twistedIndexSubobjectCokernelIso` identifies the cokernel projection with
+restriction to the generators of index `p + 1`. -/
+@[reassoc (attr := simp)]
+theorem cokernel_π_comp_twistedIndexSubobjectCokernelIso_hom (p : ℤ) :
+    cokernel.π (Subobject.ofLE (m.twistedIndexSubobject hM p) (m.twistedIndexSubobject hM (p + 1))
+        (m.twistedIndexSubobject_mono hM (Int.le_add_one le_rfl))) ≫
+      (m.twistedIndexSubobjectCokernelIso dM hM p).hom =
+    Subobject.ofLEMk _ _ (m.twistedIndexSubobject_eq_mk hM (p + 1)).le ≫
+      m.twistedIndexCochainComplexProj dM hM (p + 1) := by
+  have hι : Subobject.ofLEMk _ _ (m.twistedIndexSubobject_eq_mk hM (p + 1)).le =
+      Subobject.ofLE _ _ (CochainComplex.filtrationEInt_coe _ (p + 1)).ge ≫
+        (CochainComplex.filtrationFunctorObjIso _ _ _).inv ≫
+          (m.twistedIndexFiltrationFunctorObjIso dM hM (p + 1)).hom := by
+    simp [← cancel_mono (m.twistedIndexCochainComplexι hM (p + 1))]
+  rw [hι, Category.assoc, Category.assoc, ← cokernel_π_comp_twistedIndexCokernelIso_hom,
+    twistedIndexSubobjectCokernelIso, Iso.trans_hom, Iso.symm_hom]
+  simp only [← Category.assoc]
+  congr 1
+  rw [Iso.comp_inv_eq]
+  simp
+
 /-- **The first page of the index spectral sequence.** Its object at `(p, q)`, on page `2` in
 Mathlib's numbering, is the cohomology `H^{p+q}` of the twisted complex `ℳ ⊗ ⟨P_{q+1}⟩` of the zero
 cocycle on the generators of index `q + 1`. -/
