@@ -11,6 +11,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.SignedCheckedR
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 public import TauCeti.Analysis.Normed.Lp.Finsupp
 import Mathlib.Tactic.Module
+import TauCeti.Logic.Equiv.Pi
 
 /-!
 # The signed checked R-matrix on `ℓ²`
@@ -49,6 +50,8 @@ planes spanned by `w` and `w'` for `a < b`, on which it acts by the symmetric ma
 
 * `TauCeti.l2SignedCheckedR_apply`: the coefficient of a word in the image of a vector.
 * `TauCeti.l2SignedCheckedR_toLp`: the operator extends the algebraic signed checked R-matrix.
+* `TauCeti.l2SignedCheckedR_single_one`, `TauCeti.inner_single_l2SignedCheckedR_single`: its value
+  on a basis word and its matrix coefficients in the basis of words.
 * `TauCeti.l2SignedCheckedR_mul_self`, `TauCeti.l2SignedCheckedR_mul_comm` and
   `TauCeti.l2SignedCheckedR_braid`: the quadratic relation, distant commutation and the braid
   relation.
@@ -66,7 +69,7 @@ planes spanned by `w` and `w'` for `a < b`, on which it acts by the symmetric ma
 public section
 
 open Finsupp
-open scoped lp ENNReal InnerProductSpace
+open scoped lp ENNReal InnerProductSpace ComplexConjugate
 
 namespace TauCeti
 
@@ -94,13 +97,6 @@ noncomputable def l2SignedCheckedR (s : 𝕜) (j k : Fin n) :
       (LinearIsometryEquiv.lpCongrLeft 2 𝕜 𝕜
         ((Equiv.swap j k).arrowCongr (Equiv.refl ι))).toContinuousLinearEquiv.toContinuousLinearMap
 
-omit [LinearOrder ι] in
-/-- Exchanging the letters at the strands `j` and `k` of a word. -/
-private theorem arrowCongr_swap_refl_apply (j k : Fin n) (u : Fin n → ι) :
-    (Equiv.swap j k).arrowCongr (Equiv.refl ι) u = u ∘ Equiv.swap j k := by
-  ext
-  simp [Equiv.arrowCongr_apply]
-
 /-- The coefficient of a word `u` in the image of a vector `v` under the signed checked R-matrix
 on `ℓ²`. It only involves the coefficients of `v` at `u` and at the word `u ∘ Equiv.swap j k`
 exchanging the letters at `j` and `k`, as for the algebraic operator
@@ -113,7 +109,7 @@ theorem l2SignedCheckedR_apply (s : 𝕜) (j k : Fin n) (v : ℓ²(Fin n → ι,
   simp only [l2SignedCheckedR, _root_.add_apply, ContinuousLinearMap.comp_apply,
     lp.coeFn_add, Pi.add_apply, lp.diagonalCLM_apply, ContinuousLinearEquiv.coe_coe,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.lpCongrLeft_apply,
-    Equiv.arrowCongr_symm, Equiv.refl_symm, Equiv.symm_swap, arrowCongr_swap_refl_apply]
+    Equiv.arrowCongr_symm, Equiv.refl_symm, Equiv.symm_swap, Equiv.arrowCongr_refl_right_apply]
   split_ifs <;> ring
 
 /-- **The signed checked R-matrix on `ℓ²` extends the algebraic one**: on a finitely supported
@@ -123,6 +119,28 @@ theorem l2SignedCheckedR_toLp (s : 𝕜) (j k : Fin n) (f : (Fin n → ι) →�
     l2SignedCheckedR pos s j k (toLp 2 f) = toLp 2 (signedCheckedR pos s j k f) := by
   ext u
   simp only [l2SignedCheckedR_apply, coeFn_toLp, signedCheckedR_apply]
+
+/-- The value of the signed checked R-matrix on `ℓ²` on a basis word, as for the algebraic
+operator (`TauCeti.signedCheckedR_single_one`). -/
+@[simp]
+theorem l2SignedCheckedR_single_one (s : 𝕜) (j k : Fin n) (w : Fin n → ι) :
+    l2SignedCheckedR pos s j k (lp.single 2 w 1) =
+      if w j = w k then (if pos (w j) then s ^ 2 else -1) • lp.single 2 w 1
+      else if w j < w k then
+        (s ^ 2 - 1) • lp.single 2 w 1 - s • lp.single 2 (w ∘ Equiv.swap j k) 1
+      else -(s • lp.single 2 (w ∘ Equiv.swap j k) 1) := by
+  classical
+  rw [← toLp_single, l2SignedCheckedR_toLp, signedCheckedR_single_one]
+  split_ifs <;> simp only [map_sub, map_neg, toLp_smul, toLp_single]
+
+/-- The matrix coefficients of the signed checked R-matrix on `ℓ²` in the orthonormal basis of
+words are those of the algebraic operator. -/
+theorem inner_single_l2SignedCheckedR_single (s : 𝕜) (j k : Fin n) (u w : Fin n → ι) :
+    ⟪lp.single 2 u (1 : 𝕜), l2SignedCheckedR pos s j k (lp.single 2 w 1)⟫_𝕜 =
+      signedCheckedR pos s j k (single w 1) u := by
+  classical
+  rw [lp.inner_single_left, ← toLp_single, l2SignedCheckedR_toLp, toLp_apply]
+  simp
 
 /-- The quadratic relation `X * X = (Q - 1) • X + Q • 1`, `Q = s ^ 2`, of the signed checked
 R-matrix on `ℓ²`, that is `(X - Q) (X + 1) = 0`. -/
@@ -161,9 +179,6 @@ its matrix in the orthonormal basis of words is real and symmetric. -/
 theorem isSelfAdjoint_l2SignedCheckedR {s : 𝕜} (hs : IsSelfAdjoint s) (j k : Fin n) :
     IsSelfAdjoint (l2SignedCheckedR pos s j k) := by
   classical
-  -- The coordinates of a vector are its inner products with the basis words.
-  have hcoord (x : ℓ²(Fin n → ι, 𝕜)) (u : Fin n → ι) : x u = ⟪lp.single 2 u (1 : 𝕜), x⟫_𝕜 := by
-    simp [lp.inner_single_left]
   refine lp.ext_continuousLinearMap_toLp (by simp) fun f ↦ ?_
   induction f using Finsupp.induction_linear with
   | zero => simp
@@ -171,12 +186,19 @@ theorem isSelfAdjoint_l2SignedCheckedR {s : 𝕜} (hs : IsSelfAdjoint s) (j k : 
   | single w a =>
     rw [← smul_single_one, toLp_smul, map_smul, map_smul, toLp_single]
     congr 1
+    -- The coefficients at a word `u` are the inner products with `u`, that is, the matrix
+    -- coefficients, which are real and symmetric.
     ext u
-    rw [hcoord, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right,
-      ← inner_conj_symm, ← hcoord, ← toLp_single, ← toLp_single, l2SignedCheckedR_toLp,
-      l2SignedCheckedR_toLp, toLp_apply, toLp_apply,
-      (isSelfAdjoint_signedCheckedR_single_apply pos hs j k u w).conj_eq,
-      signedCheckedR_single_apply_comm]
+    let X := l2SignedCheckedR pos s j k
+    calc star X (lp.single 2 w 1) u = ⟪lp.single 2 u (1 : 𝕜), star X (lp.single 2 w 1)⟫_𝕜 := by
+          simp [lp.inner_single_left]
+      _ = conj (signedCheckedR pos s j k (single u 1) w) := by
+          rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right,
+            ← inner_conj_symm, inner_single_l2SignedCheckedR_single]
+      _ = ⟪lp.single 2 u (1 : 𝕜), X (lp.single 2 w 1)⟫_𝕜 := by
+          rw [(isSelfAdjoint_signedCheckedR_single_apply pos hs j k u w).conj_eq,
+            signedCheckedR_single_apply_comm, inner_single_l2SignedCheckedR_single]
+      _ = X (lp.single 2 w 1) u := by simp [lp.inner_single_left]
 
 /-- The two-dimensional estimate behind the norm bound: on the plane spanned by a word with
 `w j < w k` and the word with these letters exchanged, the signed checked R-matrix acts by the
@@ -204,7 +226,8 @@ theorem norm_l2SignedCheckedR_le {s : 𝕜} (hs : IsSelfAdjoint s) (j k : Fin n)
     ‖l2SignedCheckedR pos s j k‖ ≤ max (‖s‖ ^ 2) 1 := by
   set M := max (‖s‖ ^ 2) 1
   set σ : (Fin n → ι) ≃ (Fin n → ι) := (Equiv.swap j k).arrowCongr (Equiv.refl ι)
-  have hσ (u : Fin n → ι) : σ u = u ∘ Equiv.swap j k := arrowCongr_swap_refl_apply j k u
+  have hσ (u : Fin n → ι) : σ u = u ∘ Equiv.swap j k := by
+    rw [Equiv.arrowCongr_refl_right_apply, Equiv.symm_swap]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
   set R := l2SignedCheckedR pos s j k
   -- Each word `u` is paired with `σ u`, exchanging its letters at `j` and `k`; on each pair the
