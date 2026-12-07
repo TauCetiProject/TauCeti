@@ -234,8 +234,7 @@ theorem sqrt_integral_norm_sq_le_of_unitSectionConnection {C : ℝ}
           √(2 * riemannianTotalVolume I M)) := by
   rcases isEmpty_or_nonempty M with hM | hM
   · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
-  have hC0 := nonneg_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ
-    hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC
+  have hC0 := coarse_constant_nonneg o h₂ κ hP₁ hP₂ hR hη hC
   have hCr : 8 * C ≤ r := by nlinarith [sq_nonneg C]
   -- `∫ |φ|² ≤ 2 Vol M`, from the coarse bound `|χ|² ≤ 1 + (C² + 8 C) / r ≤ 2`.
   have hφ := integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero o hQ hkl hρ
@@ -246,9 +245,7 @@ theorem sqrt_integral_norm_sq_le_of_unitSectionConnection {C : ℝ}
     he₀ he₂ hJ₀ hu hu₁ hcan hτJ hu₀ hDu hb hf hg hPσ hL hDbar hC hr hCr
   have hβ0 : 0 ≤ r / 16 * ∫ y, ‖σ y - P y (σ y)‖ ^ 2 ∂riemannianVolume I M :=
     mul_nonneg (by positivity) (integral_nonneg fun y ↦ by positivity)
-  refine Real.sqrt_le_div_sqrt_mul_add_sqrt hr (by positivity)
-    (integral_nonneg fun y ↦ innerCovariantDerivative_self_nonneg _ _ y)
-    (mul_nonneg zero_le_two riemannianTotalVolume_nonneg) ?_
+  refine Real.sqrt_le_div_sqrt_mul_add_sqrt hr (by positivity) ?_
   rw [mul_pow, mul_pow, Real.sq_sqrt zero_le_two]
   calc _ ≤ 8 * C ^ 2 / r * ((∫ x, (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
           (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ∂riemannianVolume I M) +

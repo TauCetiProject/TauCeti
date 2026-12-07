@@ -303,6 +303,32 @@ variable [IsContMDiffRiemannianBundle I ∞ F V]
 include hQ hkl hρ h₂ hcov hJs hJp hcl hcd hJc hcomp hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁
   hP₂ hR hη hD
 
+omit [FiniteDimensional ℂ W] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ F V] hQ hkl hρ hcov hJs hJp hcl hcd hJc hcomp hκc hκJ hG hσ
+  hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hη hD in
+include κ in
+/-- The curvature constant `K` is nonnegative, because the fibre at `x` is nonzero. -/
+private theorem curvature_constant_nonneg (x : M) : 0 ≤ K := by
+  have : Nontrivial (positiveHalfSpinors o ρ) := Module.nontrivial_of_finrank_eq_succ h₂
+  obtain ⟨w, hw⟩ := exists_ne (0 : positiveHalfSpinors o ρ)
+  have hs : 0 < ‖(κ x).symm (w : W)‖ := by simpa using hw
+  exact nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hR x _)) hs
+
+omit [FiniteDimensional ℂ W] [IsContMDiffRiemannianBundle I ∞ F V] hQ hkl hρ hcov hJs hJp hcl hcd
+  hJc hcomp hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hD in
+include κ in
+/-- **The coarse constant is nonnegative.** On a nonempty manifold whose spinor fibres are
+nonzero, if `|∇P| ≤ c₁`, `|∇*∇P| ≤ c₂`, the Clifford contraction of the curvature is bounded by
+`K` and `|η| ≤ K_η`, then every `C ≥ 2 n c₁ + c₂ + K + (√2 / 2) K_η` satisfies `0 ≤ C`. -/
+theorem coarse_constant_nonneg [Nonempty M] {C : ℝ}
+    (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) : 0 ≤ C := by
+  let x := Classical.arbitrary M
+  have := curvature_constant_nonneg o h₂ κ hR x
+  have := (norm_nonneg _).trans (hη x)
+  have := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₁ x)
+  have := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₂ x)
+  exact le_trans (by positivity) hC
+
 omit [IsContMDiffRiemannianBundle I ∞ F V] hcov hP hPadj hPP hPJ hP₁ hP₂ in
 /-- **The vector equation everywhere.** Under the hypotheses of this section,
 `|∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) (χ - P χ)| ≤ (K + (√2 / 2) K_η) |χ|` at every point. -/
@@ -379,18 +405,13 @@ private theorem projected_inequalities_innerCovariantDerivative {C : ℝ}
     rw [norm_neg, add_sub_cancel]
     exact forall_norm_roughLaplacian_add_smul_add_smul_le o hQ hkl hρ h₂ θ hJs hJp hcl hcd hJc hcomp
       τ κ hκc hκJ hG hσ hχ₀ hF hPκ hR hη hD y
-  -- The constants are nonnegative: `K ≥ 0` because the fibres are nonzero.
-  have hK : 0 ≤ K := by
-    have : Nontrivial (positiveHalfSpinors o ρ) := Module.nontrivial_of_finrank_eq_succ h₂
-    obtain ⟨w, hw⟩ := exists_ne (0 : positiveHalfSpinors o ρ)
-    have hs : 0 < ‖(κ x).symm (w : W)‖ := by simpa using hw
-    exact nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hR x _)) hs
+  -- The constants are nonnegative.
+  have hK := curvature_constant_nonneg o h₂ κ hR x
   have hKη : 0 ≤ Kη := (norm_nonneg _).trans (hη x)
-  refine ⟨le_trans ?_ hC, ((contMDiff_norm_sq_bundle I ∞ F V).comp hφ).of_le (by simp),
+  have : Nonempty M := ⟨x⟩
+  refine ⟨coarse_constant_nonneg o h₂ κ hP₁ hP₂ hR hη hC,
+    ((contMDiff_norm_sq_bundle I ∞ F V).comp hφ).of_le (by simp),
     ((contMDiff_norm_sq_bundle I ∞ F V).comp hβ).of_le (by simp), fun y ↦ ?_, fun y ↦ ?_⟩
-  · have := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₁ x)
-    have := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₂ x)
-    positivity
   · refine (neg_laplaceBeltrami_norm_sq_div_two_add_le_canonical hcov' hP hPadj hP₁' hP₂' hφ hβ
       (fun y ↦ hPP y (σ y)) hPβ (by positivity) hR' heq y).trans ?_
     gcongr
@@ -427,13 +448,6 @@ private theorem projected_inequalities {C : ℝ}
   -- The squared operator norm is at most the squared Hilbert–Schmidt norm.
   refine ⟨hC0, hα₂, hβ₂, fun y ↦ le_trans ?_ (hWα y), fun y ↦ le_trans ?_ (hWβ y)⟩ <;>
     gcongr <;> exact norm_sq_le_innerCovariantDerivative _ _ y
-
-/-- **The coarse constant is nonnegative.** Under the hypotheses of this section, on a nonempty
-manifold, every `C ≥ 2 n c₁ + c₂ + K + (√2 / 2) K_η` satisfies `0 ≤ C`. -/
-theorem nonneg_of_diracOperator_eq_zero [Nonempty M] {C : ℝ}
-    (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) : 0 ≤ C :=
-  (projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF
-    hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC (Classical.arbitrary M)).1
 
 /-- **Taubes's bound `|χ|² ≤ 1 + O(1 / r)` for solutions.** On a closed Riemannian manifold, let
 the smooth spinor `χ` solve the Dirac equation of the twisted connection `∇ + b ⊗ J` and, in a
@@ -680,8 +694,7 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOper
           √(2 * riemannianTotalVolume I M)) := by
   rcases isEmpty_or_nonempty M with hM | hM
   · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
-  have hC0 := nonneg_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ
-    hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC
+  have hC0 := coarse_constant_nonneg o h₂ κ hP₁ hP₂ hR hη hC
   have hCr : 8 * C ≤ r := by nlinarith [sq_nonneg C]
   set cov' := cov.addOneForm (smulRightOneForm θ J)
   have h := sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le
