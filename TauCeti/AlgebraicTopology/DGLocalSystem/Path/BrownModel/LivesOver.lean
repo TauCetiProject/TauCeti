@@ -91,10 +91,10 @@ open MooreReplacement
 
 variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
   [CWComplex C] {H : Type*} {R : Type} [CommRing R]
-  (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0))
+  (hτ : ∀ (n : ℕ) (j : cell C n), Nonempty (MoorePathBetween B b (map n j 0)))
   {p : C(E, B)}
 
-include τ in
+include hτ in
 /-- **The chain characterization of classes living over the fundamental class, on the Moore-path
 replacement, for every Brown model** (Barraud–Damian–Humilière–Oancea, Proposition 2.5, for the
 chains on the fibre). Let `C ⊆ B` be a CW complex whose `n`-skeleton is all of `B`, with a single
@@ -136,12 +136,12 @@ theorem BrownModel.livesOverFundamentalClass_endpoint_iff_notMem_range {P : Type
     (not_congr ?_)
   refine (TopPair.singularHomologyπ_singularCubicalHomologyIso_inv_eq_zero_iff
     (X := MooreReplacement p) _ z).trans ?_
-  rw [M.mem_range_iff_exists_sub_fibrationComparison_mem τ hbC hpC hn hind hx hxu hu, hz,
+  rw [M.mem_range_iff_exists_sub_fibrationComparison_mem hτ hbC hpC hn hind hx hxu hu, hz,
     preimageSkeleton_eq_preimage_skeletonLT _ n _ rfl,
     exists_cubicalChainModuleLof_sub_differential_mem_cubicalChainModuleSupportedIn_iff]
   simp only [TopCat.hom_ofHom]
 
-include τ in
+include hτ in
 /-- **The chain characterization of classes living over the fundamental class, for every Brown
 model** (Barraud–Damian–Humilière–Oancea, Proposition 2.5, for the chains on the fibre). Let
 `p : E → B` be a Hurewicz fibration and `C ⊆ B` a CW complex whose `n`-skeleton is all of `B`, with
@@ -177,7 +177,7 @@ theorem BrownModel.livesOverFundamentalClass_iff_notMem_range {P : Type*} {ind :
         LinearMap.range (cubicalChainModuleDifferential (Fiber p b) (MooreLoopSpace B b) R) := by
   refine ((fiberHomotopyEquiv hp).livesOverFundamentalClass_homologyMap_iff _).symm.trans ?_
   rw [fiberHomotopyEquiv_toFun, hα]
-  exact M.livesOverFundamentalClass_endpoint_iff_notMem_range τ hB j hind hx hxu hu z hz
+  exact M.livesOverFundamentalClass_endpoint_iff_notMem_range hτ hB j hind hx hxu hu z hz
 
 end TopCell
 
@@ -189,7 +189,7 @@ open MooreReplacement RowFiniteTwistingCocycle
 
 variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
   [CWComplex C] {H : Type*} {R : Type} [CommRing R]
-  (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0))
+  (hτ : ∀ (n : ℕ) (j : cell C n), Nonempty (MoorePathBetween B b (map n j 0)))
   {p : C(E, B)}
 
 omit [T2Space B] in
@@ -220,7 +220,7 @@ private theorem BrownModel.indexToTopColumnEInfty_eq_zero_iff {P : Type*} {ind :
   rw [indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero _ _ _ _ x' hx',
     topComponentCohomology_homologyπ_eq_zero_iff]
 
-include τ in
+include hτ in
 /-- **Classes living over the fundamental class, on the top column of the index spectral sequence,
 for the Moore-path replacement and every Brown model** (Barraud–Damian–Humilière–Oancea, Proposition
 2.6, for the chains on the fibre). Let `C ⊆ B` be a CW complex whose `n`-skeleton is all of `B`,
@@ -259,10 +259,10 @@ theorem BrownModel.livesOverFundamentalClass_endpoint_iff_indexToTopColumnEInfty
             ((M.cocycle.coefficientCochainComplex _).moduleCatCyclesMk u (-k + 1) (by simp) hu)) ≠
         0 := by
   have hu' := (M.cocycle.coefficientCochainComplex_d_eq_zero_iff _ rfl u).1 hu
-  rw [M.livesOverFundamentalClass_endpoint_iff_notMem_range τ hB j hind hx hxu hu' z hz,
+  rw [M.livesOverFundamentalClass_endpoint_iff_notMem_range hτ hB j hind hx hxu hu' z hz,
     ne_eq, M.indexToTopColumnEInfty_eq_zero_iff hind hx hxu u hu]
 
-include τ in
+include hτ in
 /-- **Classes living over the fundamental class, on the top column of the index spectral sequence,
 for every Brown model** (Barraud–Damian–Humilière–Oancea, Proposition 2.6, for the chains on the
 fibre). Let `p : E → B` be a Hurewicz fibration and `C ⊆ B` a CW complex whose `n`-skeleton is all
@@ -304,7 +304,7 @@ theorem BrownModel.livesOverFundamentalClass_iff_indexToTopColumnEInfty_ne_zero 
             ((M.cocycle.coefficientCochainComplex _).moduleCatCyclesMk u (-k + 1) (by simp) hu)) ≠
         0 := by
   have hu' := (M.cocycle.coefficientCochainComplex_d_eq_zero_iff _ rfl u).1 hu
-  rw [M.livesOverFundamentalClass_iff_notMem_range τ hp hB j hind hx hxu hu' z hz hα,
+  rw [M.livesOverFundamentalClass_iff_notMem_range hτ hp hB j hind hx hxu hu' z hz hα,
     ne_eq, M.indexToTopColumnEInfty_eq_zero_iff hind hx hxu u hu]
 
 end TopColumn

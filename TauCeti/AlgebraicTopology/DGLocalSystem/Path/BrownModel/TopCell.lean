@@ -87,8 +87,9 @@ open MooreReplacement
 
 variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
   [CWComplex C] {H : Type*} {R : Type} [CommRing R]
-  (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
-  {p : C(E, B)}
+  (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0))
+  (hτ : ∀ (n : ℕ) (j : cell C n), Nonempty (MoorePathBetween B b (map n j 0)))
+  (hC : pathComponent b ⊆ C) {p : C(E, B)}
 
 /-- **The components at the top cells detect the classes over the lower skeleton.** Let `C` be a
 CW complex of dimension at most `n` containing the path component of `b`, and `p` a map whose
@@ -132,7 +133,7 @@ universe uP
 
 variable {P : Type uP} {ind : P → ℤ}
 
-include τ hC
+include hτ hC
 
 /-- **The components at the generators of top index detect the classes over the lower skeleton,
 for every Brown model.** Let `C` be a CW complex of dimension at most `n` containing the path
@@ -141,8 +142,8 @@ Brown model at `b` whose generators have index at most `n`. For a cycle `u` of t
 of `M` with coefficients in the chains on the fibre, the image `Ψ_M u` under the fibration
 comparison is homologous to a chain over the preimage of the `(n - 1)`-skeleton of `C` exactly when
 the component of `u` at every generator of index `n` is a boundary of the chains on the fibre. The
-Moore paths `τ` from `b` to the centres of the cells are an auxiliary datum, on which the statement
-does not depend. -/
+hypothesis `hτ` only asks for Moore paths from `b` to the centres of the cells to exist; the proof
+chooses them to build Brown's model of `C`. -/
 theorem forall_mem_range_iff_exists_sub_fibrationComparison_mem (M : BrownModel B b H R P ind)
     (hpC : range (endpoint p) ⊆ C) {n : ℕ} (hn : ∀ x : Σ k, cell C k, x.1 ≤ n)
     (hind : ∀ x, ind x ≤ n)
@@ -155,6 +156,7 @@ theorem forall_mem_range_iff_exists_sub_fibrationComparison_mem (M : BrownModel 
           cubicalChainModuleDifferential (MooreReplacement p) H R w ∈
         cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) ((n : ℤ) - 1)) := by
   set hF := cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R
+  have τ (n : ℕ) (j : cell C n) : MoorePathBetween B b (map n j 0) := (hτ n j).some
   have h𝒜 (i : ℤ) (hi : 0 < i) := cubicalChainGrading_eq_bot (MooreLoopSpace B b) R hi
   -- Compare with Brown's model of `C`: `Ψ_M u - Ψ (ν u) = ∂ (K u)` for the cycle `u`.
   obtain ⟨η, K, hK⟩ := M.exists_rowFiniteHomologous_fibrationComparison_sub_eq
@@ -202,7 +204,7 @@ theorem mem_range_iff_exists_sub_fibrationComparison_mem (M : BrownModel B b H R
       ∃ w, M.fibrationComparison p u -
           cubicalChainModuleDifferential (MooreReplacement p) H R w ∈
         cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) ((n : ℤ) - 1)) := by
-  rw [← M.forall_mem_range_iff_exists_sub_fibrationComparison_mem τ hC hpC hn hind hu]
+  rw [← M.forall_mem_range_iff_exists_sub_fibrationComparison_mem hτ hC hpC hn hind hu]
   exact ⟨fun h x' hx' ↦ hxu x' hx' ▸ h, fun h ↦ h x hx⟩
 
 end BrownModel

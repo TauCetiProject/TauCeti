@@ -100,8 +100,9 @@ theorem livesOverFundamentalClass_iff_notMem_range_of_morseFibrationComparison_s
         ((TopPair.singularCubicalHomologyIso k _ (m + 1)).inv.hom μ)) = ⊤)
     (hΓ : IsUnit (NormalizedCubicalChain.augment _ k (Γ.chain q 0)))
     {W : Set (sphere (0 : EuclideanSpace ℝ ι) 1)} [CWComplex W]
-    (τ : ∀ (n : ℕ) (j : cell W n),
-      MoorePathBetween (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) (map n j 0))
+    (hτ : ∀ (n : ℕ) (j : cell W n),
+      Nonempty (MoorePathBetween (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h)
+        (map n j 0)))
     (hB : (skeletonLT W ((m + 2 + 1 : ℕ) : ℕ∞) : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) = univ)
     [Subsingleton (cell W (m + 2))] (j : cell W (m + 2))
     {Z : Type} [TopologicalSpace Z] {p' : C(Z, sphere (0 : EuclideanSpace ℝ ι) 1)}
@@ -151,7 +152,7 @@ theorem livesOverFundamentalClass_iff_notMem_range_of_morseFibrationComparison_s
       (isUnit_of_barraudCorneaCocycle_m_eq_smul_add hp hq h hX hc hdense hθ S hθh hμS t hμ
         hy.symm)
       hy.symm hΓ)
-    τ hp' hB j hind
+    hτ hp' hB j hind
     (by rw [manifoldMorseIndex_sphereHeight_of_coe_eq_self hp]) hxu hu z hz hα
 
 end IsAdaptedPseudoGradient
