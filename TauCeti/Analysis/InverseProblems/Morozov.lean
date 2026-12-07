@@ -37,8 +37,8 @@ is the closure of the range of `K*` (`(ker K)ᗮ = closure (range K*)`), the err
 * `TauCeti.existsUnique_isMinNormDiscrepancySolution`: existence and uniqueness, and the
   solution is `0` exactly when `‖y‖ ≤ δ`.
 * `TauCeti.IsMinNormDiscrepancySolution.unique`: uniqueness.
-* `TauCeti.isMinNormDiscrepancySolution_tikhonov`: a Tikhonov solution with residual `δ` is the
-  minimum norm solution with discrepancy `δ`.
+* `TauCeti.isMinNormDiscrepancySolution_tikhonov`: for `α ≥ 0`, a Tikhonov solution with residual
+  `δ` is the minimum norm solution with discrepancy `δ`.
 * `TauCeti.exists_morozov_parameter`: Morozov's discrepancy principle.
 * `TauCeti.IsMinNormDiscrepancySolution.norm_sub_sq_le`: the error estimate.
 * `TauCeti.norm_sub_le_of_isMinNormDiscrepancySolution`: the rate `2 √(‖z‖ δ)` for `x† = K* z`.
@@ -77,7 +77,7 @@ theorem isMinNormDiscrepancySolution_def (y : Y) (δ : ℝ) (x : X) :
     IsMinNormDiscrepancySolution K y δ x ↔ ‖K x - y‖ ≤ δ ∧ ∀ z, ‖K z - y‖ ≤ δ → ‖x‖ ≤ ‖z‖ :=
   Iff.rfl
 
-/-- The minimum norm solution with discrepancy `δ` is `0` exactly when `‖y‖ ≤ δ`. -/
+/-- Zero is a minimum norm solution with discrepancy `δ` exactly when `‖y‖ ≤ δ`. -/
 @[simp]
 theorem isMinNormDiscrepancySolution_zero_iff {y : Y} {δ : ℝ} :
     IsMinNormDiscrepancySolution K y δ 0 ↔ ‖y‖ ≤ δ := by

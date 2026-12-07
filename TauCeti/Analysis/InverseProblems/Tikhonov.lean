@@ -17,11 +17,11 @@ For a bounded operator `K : X →L[𝕜] Y` between Hilbert spaces and a paramet
 which is `0` on a noninvertible operator. For `α > 0` the operator `α I + K* K` is coercive and
 hence invertible (`ContinuousLinearMap.IsPositive.isUnit_smul_one_add`), `x_α = R_α y`
 is the unique solution of the regularized normal equation `α x + K* K x = K* y`, and it is the
-unique minimizer of the Tikhonov functional `‖K x - y‖² + α ‖x‖²`. The operator norm of `R_α`
-is at most `‖K‖ / α` and at most `1 / (2 √α)`. For `α > 0` the operator `R_α` is continuous
+unique minimizer of the Tikhonov functional `‖K x - y‖² + α ‖x‖²`. For `α > 0`, the operator norm
+of `R_α` is at most `‖K‖ / α` and at most `1 / (2 √α)`. For `α > 0` the operator `R_α` is continuous
 in `α`, and the residual `r = ‖K R_α y - y‖` is at least `‖y‖ - ‖K‖² ‖y‖ / α`; for every `α`,
 `α (‖y‖ - r) ≤ ‖K‖² r`. In a singular system
-`(σ, e, g)` of `K` the Tikhonov operator filters the coefficients:
+`(σ, e, g)` of `K` and for `α > 0`, the Tikhonov operator filters the coefficients:
 `R_α y = ∑ σᵢ / (α + σᵢ²) ⟪gᵢ, y⟫ eᵢ`.
 
 ## Main definitions
@@ -31,11 +31,13 @@ in `α`, and the residual `r = ‖K R_α y - y‖` is at least `‖y‖ - ‖K�
 ## Main statements
 
 * `TauCeti.tikhonov_spec`: the normal equation and the variational characterization of `R_α y`.
-* `TauCeti.norm_tikhonov_le`: `‖R_α‖ ≤ ‖K‖ / α` and `‖R_α‖ ≤ 1 / (2 √α)`.
+* `TauCeti.norm_tikhonov_le`: for `α > 0`, `‖R_α‖ ≤ ‖K‖ / α` and `‖R_α‖ ≤ 1 / (2 √α)`.
 * `TauCeti.continuousOn_tikhonov`: `R_α` is continuous in `α > 0`.
-* `TauCeti.norm_sub_div_le_norm_tikhonov_sub`: `‖y‖ - ‖K‖² ‖y‖ / α ≤ ‖K R_α y - y‖`.
-* `TauCeti.mul_sub_norm_tikhonov_sub_le`: `α (‖y‖ - r) ≤ ‖K‖² r` for the residual `r`.
-* `TauCeti.IsSingularSystem.hasSum_tikhonov`: the Tikhonov filter in a singular system.
+* `TauCeti.norm_sub_div_le_norm_tikhonov_sub`: for `α > 0`,
+  `‖y‖ - ‖K‖² ‖y‖ / α ≤ ‖K R_α y - y‖`.
+* `TauCeti.mul_sub_norm_tikhonov_sub_le`: for every real `α`, `α (‖y‖ - r) ≤ ‖K‖² r` for the
+  residual `r`.
+* `TauCeti.IsSingularSystem.hasSum_tikhonov`: the Tikhonov filter in a singular system for `α > 0`.
 * `ContinuousLinearMap.norm_sub_sq_add_mul_norm_sq_eq`: the Tikhonov functional around a
   solution of the normal equation `α x + K* K x = K* y`.
 
