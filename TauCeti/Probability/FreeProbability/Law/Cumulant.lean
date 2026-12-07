@@ -141,6 +141,7 @@ theorem ext_of_forall_freeCumulant_eq {μ ν : Measure ℝ} [IsProbabilityMeasur
 
 /-- The free cumulants of the point mass `δ_c` are `κ₁(δ_c) = c` and `κ_n(δ_c) = 0` for
 `n ≥ 2`. -/
+@[simp]
 theorem freeCumulant_dirac (c : ℝ) {n : ℕ} (hn : n ≠ 0) :
     (dirac c).freeCumulant n = if n = 1 then c else 0 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
@@ -155,6 +156,7 @@ theorem freeCumulant_dirac (c : ℝ) {n : ℕ} (hn : n ≠ 0) :
 
 /-- **Free cumulants under dilations.** Dilating a measure by `r` multiplies its `n`-th free
 cumulant by `r ^ n`: `κ_n(μ ∘ (r ·)⁻¹) = r ^ n κ_n(μ)`. -/
+@[simp]
 theorem freeCumulant_map_const_mul (r : ℝ) (n : ℕ) :
     (μ.map (r * ·)).freeCumulant n = r ^ n * μ.freeCumulant n := by
   -- A linear functional on `ℝ[X]` with the moments of `μ`, so that the cumulants are multilinear.
@@ -244,6 +246,7 @@ theorem freeCumulant_map_add_const {μ : Measure ℝ} [IsProbabilityMeasure μ]
 
 /-- The free cumulants of the semicircle law of centre `c` and variance `v` are `κ₁ = c`,
 `κ₂ = v` and `κ_n = 0` for `n ≥ 3`. -/
+@[simp]
 theorem freeCumulant_semicircleReal (c : ℝ) (v : ℝ≥0) {n : ℕ} (hn : n ≠ 0) :
     (semicircleReal c v).freeCumulant n = if n = 1 then c else if n = 2 then (v : ℝ) else 0 := by
   rcases eq_or_ne n 1 with rfl | hn1
