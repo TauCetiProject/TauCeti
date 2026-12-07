@@ -70,7 +70,7 @@ theorem eRank_fromBlocks_zero₁₂_zero₂₁ [IsDomain R] (A : Matrix m p R) (
   rw [h, map_add, hA, hD]
 
 /-- A matrix with a finite column index type has finite rank in `ℕ∞`. -/
-private theorem eRank_ne_top_of_finite_width [IsDomain R] [Finite q] (D : Matrix n q R) :
+private theorem eRank_ne_top_of_finite_width [StrongRankCondition R] [Finite q] (D : Matrix n q R) :
     D.eRank ≠ ⊤ :=
   ((eRank_le_card_width D).trans_lt ENat.card_lt_top_of_finite).ne
 
