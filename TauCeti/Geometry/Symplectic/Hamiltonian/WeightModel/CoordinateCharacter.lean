@@ -82,8 +82,7 @@ theorem torusCoordinateCharacter_apply (j : ι) (θ : Multiplicative (ι → Add
 theorem torusCoordinateCharacter_ofAdd_coe (j : ι) (t : ι → ℝ) :
     torusCoordinateCharacter j (Multiplicative.ofAdd fun k ↦ (t k : AddCircle (2 * π))) =
       Circle.exp (-t j) := by
-  rw [torusCoordinateCharacter_apply, toAdd_ofAdd, AddCircle.toCircle_apply_mk,
-    div_self two_pi_pos.ne', one_mul, Circle.exp_neg]
+  simp [torusCoordinateCharacter_apply, AddCircle.toCircle_apply_mk, two_pi_pos.ne']
 
 /-- **The rotation torus acts on `z_j` through the `j`-th coordinate character**:
 `(exp(-i θ) z)_j = exp(-i θ_j) z_j`. -/

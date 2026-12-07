@@ -321,9 +321,8 @@ theorem facetSection_eq_zero_iff
   have := hΔ.principalBundle_kernelTorus hi
   induction q using Quotient.inductionOn with | h x => ?_
   rw [hΔ.facetSection_mk_eq_zero_iff hi, DelzantQuotient.homeomorphOrbitRelQuotient_symm_mk,
-    DelzantQuotient.reducedMomentMap_mk_apply, complexCoordinate_eq_zero_iff, add_eq_right,
-    div_eq_zero_iff, or_iff_left two_ne_zero,
-    add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _), sq_eq_zero_iff, sq_eq_zero_iff]
+    DelzantQuotient.reducedMomentMap_mk_apply, complexCoordinate_eq_zero_iff]
+  simp [add_eq_zero_iff_of_nonneg, sq_nonneg]
 
 end IsDelzant
 
