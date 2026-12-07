@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.HolomorphicSphere
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
+public import TauCeti.Geometry.Manifold.Instances.OnePoint.Projectivization
 
-import TauCeti.Geometry.Manifold.Instances.OnePoint.Projectivization
 import TauCeti.Geometry.Manifold.Projectivization.Map
 
 /-!
@@ -21,8 +21,7 @@ Riemann sphere with `ℙ ℂ (Fin 2 → ℂ)` and
 with the identity `∀ x, homeomorphProjectivization (n + 1) (u x) = Projectivization.map A hA x`,
 as in `TauCeti.ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_one_iff`. This file
 constructs the sphere of a given `A`, `TauCeti.ComplexProjectiveSpace.line A hA`, so that these
-results can be applied to every injective `A`, and records that it is holomorphic, injective and
-of Fubini–Study area `1`.
+results can be applied to every injective `A`, and records that it is holomorphic and injective.
 
 ## Main definitions
 
@@ -35,8 +34,6 @@ of Fubini–Study area `1`.
   the line of `A` is the map `Projectivization.map A`.
 * `TauCeti.ComplexProjectiveSpace.mdifferentiable_line`: the line is holomorphic.
 * `TauCeti.ComplexProjectiveSpace.injective_line`: the line is injective.
-* `TauCeti.ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_line`: the line has Fubini–Study
-  area `1`.
 
 ## References
 
@@ -47,7 +44,7 @@ of Fubini–Study area `1`.
 
 public section
 
-open Function HomotopyGroup
+open Function
 open scoped Manifold ContDiff LinearAlgebra.Projectivization
 
 namespace TauCeti.ComplexProjectiveSpace
@@ -97,11 +94,5 @@ theorem mdifferentiable_line (hA : Injective A) :
 theorem injective_line (hA : Injective A) : Injective (line A hA) :=
   (homeomorphProjectivization (n + 1)).symm.injective.comp
     ((Projectivization.map_injective A hA).comp (OnePoint.equivProjectivization ℂ).injective)
-
-/-- **The line of an injective linear map has Fubini–Study area `1`.** -/
-theorem sphereIntegral_fubiniStudyForm_line (hA : Injective A) :
-    sphereIntegral (fubiniStudyForm (n + 1)).val (line A hA OnePoint.infty)
-      (map (line A hA) rfl ⟦riemannSphereSquare⟧) = 1 :=
-  sphereIntegral_fubiniStudyForm_eq_one_of_eq_map hA (homeomorphProjectivization_line hA)
 
 end TauCeti.ComplexProjectiveSpace

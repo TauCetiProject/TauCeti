@@ -238,11 +238,14 @@ theorem exists_normalizationClass_eq_and_markedLineEval_eq
   have hA := (mem_markedLineSpace_iff x).1 hx
   set w := ContinuousMap.sigma fun _ : Unit ↦ line _ hA
   have hline (z : OnePoint ℂ) : homeomorphProjectivization (n + 1) (w ⟨(), z⟩) =
-      Projectivization.map _ hA (OnePoint.equivProjectivization ℂ z) :=
-    homeomorphProjectivization_line hA z
+      Projectivization.map _ hA (OnePoint.equivProjectivization ℂ z) := by
+    rw [ContinuousMap.sigma_apply, homeomorphProjectivization_line]
   -- The line is injective, so it is constant on no component and separates the marks.
-  have hinj : Injective (w ∘ riemannSphereMarking.point) :=
-    (injective_line hA).comp fun l l' h ↦ riemannSphereMarking.point_injective
+  have hinj : Injective (w ∘ riemannSphereMarking.point) := by
+    have : w ∘ riemannSphereMarking.point = line _ hA ∘ Sigma.snd ∘ riemannSphereMarking.point :=
+      funext fun _ ↦ ContinuousMap.sigma_apply _ _
+    rw [this]
+    exact (injective_line hA).comp fun l l' h ↦ riemannSphereMarking.point_injective
       (Sigma.ext rfl (heq_of_eq h))
   refine ⟨_, riemannSphereMarking, w, fun _ ↦ mdifferentiable_line hA,
     normalizationClass_sigma_line hA hB,
@@ -250,8 +253,9 @@ theorem exists_normalizationClass_eq_and_markedLineEval_eq
     fun _ hc ↦ (OnePoint.coe_ne_infty (0 : ℂ) (injective_line hA (hc (0 : ℂ) OnePoint.infty))).elim,
     hinj, hline, rfl, rfl, rfl, ?_⟩
   exact markedLineEval_eq_of_forall_eq_map (fun _ ↦ Diffeomorph.refl 𝓘(ℂ, ℂ) (OnePoint ℂ) 1) hx
-    (g := 1) (fun z ↦ by rw [one_smul]; exact hline z) (by rw [one_smul]; rfl)
-    (by rw [one_smul]; rfl) (by rw [one_smul]; rfl)
+    (g := 1) (fun z ↦ by rw [one_smul, Diffeomorph.coe_refl, id]; exact hline z)
+    (by simp [riemannSphereMarking]) (by simp [riemannSphereMarking])
+    (by simp [riemannSphereMarking])
 
 /-- **A stable map in the line class through a hyperplane and two points.** Let `H = ℙ(ker φ)` be a
 hyperplane of `CPⁿ⁺¹` and `p ≠ q` two points off `H`. Then the line through `p` and `q`, on the
