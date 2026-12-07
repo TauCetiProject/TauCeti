@@ -80,13 +80,14 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-- A ring homomorphism `ι : A →+* B` from an algebraically closed field of characteristic zero to
 a field induces a bijection `σ ↦ ι ∘ σ` from the embeddings of a number field `K` into `A` to those
-into `B`. Composition with the injective `ι` is injective. For surjectivity, compare in an
-algebraic closure `C` of `B`: the embeddings of `K` into `A` and into `C` are both `[K : ℚ]` in
-number, so every `K →+* B →+* C` factors through `ι`. -/
+into `B`. -/
 theorem comp_left_bijective {A B : Type*} [Field A] [CharZero A] [IsAlgClosed A] [Field B]
     (ι : A →+* B) : Function.Bijective fun σ : K →+* A ↦ ι.comp σ := by
   have : CharZero B := (RingHom.charZero_iff ι.injective).mp inferInstance
   let j := algebraMap B (AlgebraicClosure B)
+  -- Composition with the injective `ι` is injective. For surjectivity, compare in the algebraic
+  -- closure of `B`: the embeddings of `K` into `A` and into it are both `[K : ℚ]` in number, so
+  -- every `K →+* B →+* AlgebraicClosure B` factors through `ι`.
   refine ⟨fun σ τ h ↦ RingHom.ext fun x ↦ ι.injective (DFunLike.congr_fun h x), fun σ ↦ ?_⟩
   obtain ⟨τ, hτ⟩ := ((Fintype.bijective_iff_injective_and_card
     fun σ : K →+* A ↦ (j.comp ι).comp σ).mpr

@@ -25,8 +25,8 @@ sum `|Perm α| • ∑ a, f a`.
 * `Equiv.Perm.prod_prod_apply`, `Equiv.Perm.sum_sum_apply`:
   `∏ a, ∏ σ, f (σ a) = (∏ a, f a) ^ |Perm α|`.
 * `Equiv.Perm.eq_of_forall_apply_mul_eq`, `Equiv.Perm.eq_of_forall_apply_add_eq`: if
-  `f (σ a) + f a = c` and `f (τ a) + f a = d` for all `a`, then `c = d`, in a codomain where
-  multiplication by `|α|` is injective.
+  `f (σ a) + f a = c` and `f (τ a) + f a = d` for all `a`, then `c = d`, in a codomain with
+  unique roots (`HasUniqueRoots`) or unique division (`HasUniqueDiv`).
 -/
 
 public section
@@ -53,15 +53,15 @@ theorem prod_prod_apply (f : α → M) :
 
 omit [Fintype α] [DecidableEq α] in
 /-- If `f (σ a) * f a = c` and `f (τ a) * f a = d` for all `a`, for two permutations `σ` and `τ`
-of a nonempty finite type `α`, then `c = d`: both `c ^ |α|` and `d ^ |α|` are `(∏ a, f a) ^ 2`, and
-`|α|`-th powers are injective in `M` (`HasUniqueRoots`). -/
+of a nonempty finite type `α`, then `c = d` in a monoid `M` with unique roots. -/
 @[to_additive /-- If `f (σ a) + f a = c` and `f (τ a) + f a = d` for all `a`, for two permutations
-`σ` and `τ` of a nonempty finite type `α`, then `c = d`: both `|α| • c` and `|α| • d` are
-`2 • ∑ a, f a`, and multiplication by `|α|` is injective on `M` (`HasUniqueDiv`). -/]
+`σ` and `τ` of a nonempty finite type `α`, then `c = d` in an additive monoid `M` with unique
+division. -/]
 theorem eq_of_forall_apply_mul_eq [Finite α] [Nonempty α] [HasUniqueRoots M] {f : α → M}
     {σ τ : Perm α} {c d : M} (hc : ∀ a, f (σ a) * f a = c) (hd : ∀ a, f (τ a) * f a = d) :
     c = d := by
   have := Fintype.ofFinite α
+  -- Both `c ^ |α|` and `d ^ |α|` are `(∏ a, f a) ^ 2`, and `|α|`-th powers are injective.
   have key (π : Perm α) (e : M) (he : ∀ a, f (π a) * f a = e) :
       e ^ Fintype.card α = (∏ a, f a) ^ 2 := by
     rw [← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_congr rfl fun a _ ↦ he a,

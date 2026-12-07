@@ -146,7 +146,7 @@ private theorem two_mul_log_norm_embeddingCharacter (μ : AlgebraicInfinityType 
 /-- **The embedding monomial has absolute value one on all units exactly when the conjugate sum
 is constant.** For an algebraic infinity type `μ` of a number field, `|∏_σ σ(u) ^ μ(σ)| = 1` for
 every unit `u` if and only if `μ(σ) + μ(conj ∘ σ)` does not depend on `σ`. At a real embedding
-the conjugate sum is `2 μ(σ)`. The forward direction is Dirichlet's unit theorem. -/
+the conjugate sum is `2 μ(σ)`. -/
 theorem forall_norm_embeddingCharacter_units_eq_one_iff (μ : AlgebraicInfinityType K) :
     (∀ u : (𝓞 K)ˣ,
       ‖(μ.embeddingCharacter (Units.map (algebraMap (𝓞 K) K).toMonoidHom u) : ℂ)‖ = 1) ↔
@@ -163,7 +163,7 @@ theorem forall_norm_embeddingCharacter_units_eq_one_iff (μ : AlgebraicInfinityT
     refine ⟨placeConjSum μ w₀, fun σ ↦ ?_⟩
     rw [add_apply_conjugate_eq_placeConjSum]
     -- The functional `y ↦ ∑_{v ≠ w₀} (s_v - s_{w₀}) y_v` vanishes on the unit lattice, which
-    -- spans the logarithmic space; so all its coefficients vanish.
+    -- spans the logarithmic space by Dirichlet's unit theorem; so all its coefficients vanish.
     let c : {v : InfinitePlace K // v ≠ w₀} → ℝ :=
       fun v ↦ placeConjSum μ v - placeConjSum μ w₀
     let f : logSpace K →ₗ[ℝ] ℝ := Fintype.linearCombination ℝ c
