@@ -36,7 +36,7 @@ def quotientEquivAnnihilator (H : Subgroup G) [H.Normal] :
   toFun χ := ⟨map (Subgroup.quotientMkContinuousMonoidHom H) χ,
     Subgroup.mem_pontryaginAnnihilator.mpr fun x hx ↦ by
       simpa only [map_apply, Subgroup.quotientMkContinuousMonoidHom_apply,
-        ContinuousMonoidHom.comp_apply] using
+        ContinuousMonoidHom.coe_comp, Function.comp_apply] using
         MonoidHom.mem_ker.mp (ContinuousMonoidHom.le_ker_comp_quotientMk χ hx)⟩
   invFun χ := ContinuousMonoidHom.quotientLift χ.val H fun x hx ↦
     MonoidHom.mem_ker.mpr (Subgroup.mem_pontryaginAnnihilator.mp χ.property x hx)
@@ -60,8 +60,9 @@ def quotientEquivAnnihilator (H : Subgroup G) [H.Normal] :
         (p.1 : PontryaginDual G) p.2 :=
       (continuous_eval (F := G →ₜ* Circle)).comp
         (continuous_subtypeVal.prodMap continuous_id)
-    simpa only [Function.comp_def, Function.uncurry, Prod.map, id_eq,
-      ContinuousMonoidHom.quotientLift_mk] using he
+    apply he.congr
+    intro p
+    exact (ContinuousMonoidHom.quotientLift_mk _ _ _ _).symm
 
 /-- Precomposition with the quotient map is the inclusion of the annihilator under the dual
 quotient isomorphism. -/
