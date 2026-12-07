@@ -49,9 +49,11 @@ countably carried, which hold under weaker hypotheses.
   diffuse parts of `μ_{ξ + η}` are `μ_η` and `μ_ξ`.
 * `TauCeti.ProjValMeasure.exists_diag_eq_withDensity_rnDeriv`: the absolutely continuous part of
   every diagonal measure is the diagonal measure of some vector.
-* `TauCeti.ProjValMeasure.exists_diag_absolutelyContinuous_forall_diag_ne_zero`: vectors charging
-  pairwise disjoint sets glue to a single vector charging all of them, keeping absolute
-  continuity.
+* `TauCeti.ProjValMeasure.exists_diag_absolutelyContinuous_sum_restrict_forall_diag_ne_zero`:
+  vectors charging countably many pairwise disjoint sets glue to a single vector charging all of
+  them, whose diagonal measure is dominated by the pieces of the glued diagonal measures.
+  `TauCeti.ProjValMeasure.exists_diag_absolutelyContinuous_forall_diag_ne_zero` keeps absolute
+  continuity with respect to a reference measure.
 * `TauCeti.ProjValMeasure.diag_add_add_of_spectralType`: `μ_f` is the sum of the measures of the
   three type components.
 * `TauCeti.ProjValMeasure.withDensity_rnDeriv_diag_of_spectralType`,
@@ -162,17 +164,20 @@ theorem exists_diag_eq_withDensity_rnDeriv (P : ProjValMeasure X H) (ν : Measur
   · exact ⟨0, by simp [rnDeriv_of_not_haveLebesgueDecomposition hdec]⟩
 
 open Function in
-/-- Spectrally disjoint vectors glue: if `A i` are pairwise disjoint measurable sets and each
-`g i` has diagonal measure absolutely continuous with respect to `ν` and charging `A i`, then a
-single vector with diagonal measure absolutely continuous with respect to `ν` charges every
-`A i`. -/
-theorem exists_diag_absolutelyContinuous_forall_diag_ne_zero (P : ProjValMeasure X H)
-    {ν : Measure X} {A : ℕ → Set X}
-    (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Disjoint on A)) {g : ℕ → H}
-    (hg : ∀ i, P.diag (g i) ≪ ν) (hgA : ∀ i, P.diag (g i) (A i) ≠ 0) :
-    ∃ f : H, P.diag f ≪ ν ∧ ∀ i, P.diag f (A i) ≠ 0 := by
+/-- Spectrally disjoint vectors glue: if `A i`, for `i` in a countable type, are pairwise disjoint
+measurable sets and each `g i` charges `A i`, then a single vector charges every `A i`, and its
+diagonal measure is absolutely continuous with respect to the sum of the restrictions of the
+diagonal measures of the `g i` to the `A i`. -/
+theorem exists_diag_absolutelyContinuous_sum_restrict_forall_diag_ne_zero
+    (P : ProjValMeasure X H) {ι : Type*} [Countable ι] {A : ι → Set X}
+    (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Disjoint on A)) {g : ι → H}
+    (hgA : ∀ i, P.diag (g i) (A i) ≠ 0) :
+    ∃ f : H, P.diag f ≪ Measure.sum (fun i ↦ (P.diag (g i)).restrict (A i)) ∧
+      ∀ i, P.diag f (A i) ≠ 0 := by
+  classical
+  let _ : Encodable ι := Encodable.ofCountable ι
   -- The projected vectors `w i = P(A i) (g i)` are nonzero and separated by the projections.
-  set w : ℕ → H := fun i ↦ P.proj (A i) (hA i) (g i)
+  set w : ι → H := fun i ↦ P.proj (A i) (hA i) (g i)
   have hw : ∀ i, w i ≠ 0 := fun i ↦ (P.diag_apply_eq_zero_iff (hA i) (g i)).not.1 (hgA i)
   have hPw : ∀ j i, P.proj (A j) (hA j) (w i) = if i = j then w j else 0 := by
     intro j i
@@ -181,30 +186,45 @@ theorem exists_diag_absolutelyContinuous_forall_diag_ne_zero (P : ProjValMeasure
       exact P.proj_apply_proj _ _ _
     · simp only [w, ← mul_apply_eq_comp,
         P.proj_mul_eq_zero_of_disjoint (hA j) (hA i) (hd (Ne.symm hij)), zero_apply]
-  -- Normalise the `w i` to norm `2⁻¹ ^ i` and sum.
-  set c : ℕ → ℂ := fun i ↦ ((2 : ℝ) ^ i * ‖w i‖ : ℝ)⁻¹
-  have hnorm : ∀ i, ‖c i • w i‖ = (2⁻¹ : ℝ) ^ i := by
+  -- Normalise the `w i` to norm `2⁻¹ ^ encode i` and sum.
+  set c : ι → ℂ := fun i ↦ ((2 : ℝ) ^ Encodable.encode i * ‖w i‖ : ℝ)⁻¹
+  have hnorm : ∀ i, ‖c i • w i‖ = (2⁻¹ : ℝ) ^ Encodable.encode i := by
     intro i
     have : ‖w i‖ ≠ 0 := norm_ne_zero_iff.2 (hw i)
     simp only [c, norm_smul, norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_mul,
       abs_pow, abs_two, abs_norm, inv_pow]
     field_simp
   have hsum : Summable fun i ↦ c i • w i :=
-    .of_norm_bounded summable_geometric_two fun i ↦ by simp [hnorm]
+    .of_norm_bounded summable_geometric_two_encode fun i ↦ by simp [hnorm]
   have hproj : ∀ (B : Set X) (hB : MeasurableSet B),
       P.proj B hB (∑' i, c i • w i) = ∑' i, c i • P.proj B hB (w i) := by
     intro B hB
     rw [ContinuousLinearMap.map_tsum _ hsum]
     simp
-  refine ⟨∑' i, c i • w i, AbsolutelyContinuous.mk fun B hB hνB ↦ ?_, fun j ↦ ?_⟩
+  refine ⟨∑' i, c i • w i, AbsolutelyContinuous.mk fun B hB hB0 ↦ ?_, fun j ↦ ?_⟩
   · have hzero : ∀ i, P.proj B hB (w i) = 0 := fun i ↦ by
-      rw [← P.diag_apply_eq_zero_iff hB, P.diag_proj, restrict_apply hB]
-      exact measure_mono_null Set.inter_subset_left (hg i hνB)
+      rw [← P.diag_apply_eq_zero_iff hB, P.diag_proj]
+      exact tsum_eq_zero_iff.1 ((Measure.sum_apply _ hB).symm.trans hB0) i
     rw [P.diag_apply_eq_zero_iff hB, hproj]
     simp [hzero]
   · rw [Ne, P.diag_apply_eq_zero_iff (hA j), hproj,
       tsum_eq_single j fun i hij ↦ by simp [hPw, hij], hPw]
     simp [c, hw j]
+
+open Function in
+/-- Spectrally disjoint vectors glue: if `A i`, for `i` in a countable type, are pairwise disjoint
+measurable sets and each `g i` has diagonal measure absolutely continuous with respect to `ν` and
+charging `A i`, then a single vector with diagonal measure absolutely continuous with respect to
+`ν` charges every `A i`. -/
+theorem exists_diag_absolutelyContinuous_forall_diag_ne_zero (P : ProjValMeasure X H)
+    {ν : Measure X} {ι : Type*} [Countable ι] {A : ι → Set X}
+    (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Disjoint on A)) {g : ι → H}
+    (hg : ∀ i, P.diag (g i) ≪ ν) (hgA : ∀ i, P.diag (g i) (A i) ≠ 0) :
+    ∃ f : H, P.diag f ≪ ν ∧ ∀ i, P.diag f (A i) ≠ 0 := by
+  obtain ⟨f, hf, hfA⟩ :=
+    P.exists_diag_absolutelyContinuous_sum_restrict_forall_diag_ne_zero hA hd hgA
+  exact ⟨f, hf.trans (absolutelyContinuous_sum_left fun i ↦
+    (absolutelyContinuous_of_le restrict_le_self).trans (hg i)), hfA⟩
 
 /-! ### The three spectral types
 

@@ -50,7 +50,9 @@ finite atoms and an atomless remainder.
 * `MeasureTheory.Measure.lintegral_measure_singleton`: `∫⁻ x, ν {x} ∂μ = ∑' x, ν {x} * μ {x}`.
 * `MeasureTheory.Measure.atomicPart_add_diffusePart`: `atomicPart μ + diffusePart μ = μ`.
 * `MeasureTheory.Measure.eq_atomicPart_and_eq_diffusePart_of_eq_add`: the split is unique among
-  sums of a countably carried measure and a measure with zero singleton masses.
+  sums of a countably carried measure and a measure with zero singleton masses; in particular a
+  measure carried by a countable set is its own atomic part
+  (`MeasureTheory.Measure.atomicPart_eq_self_of_countable`).
 * `MeasureTheory.Measure.mutuallySingular_atomicPart`: the atomic part is mutually singular to
   every measure with zero singleton masses.
 * `MeasureTheory.Measure.not_isAtom_diffusePart`: on a countably separated space, the diffuse part
@@ -299,6 +301,12 @@ theorem eq_atomicPart_and_eq_diffusePart_of_eq_add {μ ν₁ ν₂ : Measure X} 
       restrict_eq_self_of_ae_mem (mem_ae_iff.2 h₁)]
   · rw [diffusePart, hres, restrict_eq_zero.2 h₁, zero_add,
       restrict_eq_self_of_ae_mem (s := (positiveSingletons μ)ᶜ) (compl_mem_ae_iff.2 h₂)]
+
+omit [MeasurableSingletonClass X] in
+/-- A measure carried by a countable set is its own atomic part. -/
+theorem atomicPart_eq_self_of_countable {μ : Measure X} {S : Set X} (hS : S.Countable)
+    (hμ : μ Sᶜ = 0) : atomicPart μ = μ :=
+  (eq_atomicPart_and_eq_diffusePart_of_eq_add hS hμ (add_zero μ).symm).1.symm
 
 omit [MeasurableSingletonClass X] in
 /-- The diffuse part of a σ-finite measure on a countably separated space has no atoms. -/
