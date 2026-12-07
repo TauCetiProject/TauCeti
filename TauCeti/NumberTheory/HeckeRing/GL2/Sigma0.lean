@@ -60,6 +60,11 @@ positive-determinant part of `Σ₀(N)`.
 * `HeckeRing.GL2.Sigma0.toGL_upperTri`, `HeckeRing.GL2.Sigma0.toGL_scale`: the images of the
   elements `!![1, b; 0, p]` and `!![p, 0; 0, 1]` of `Σ₀(N)` are the representatives
   `upperTriRep p b` and `scaleRep p` of the right cosets of the Hecke double cosets.
+* `HeckeRing.GL2.Sigma0.upperTri_mul_upperTri`, `HeckeRing.GL2.Sigma0.commute_scale_scale`,
+  `HeckeRing.GL2.Sigma0.exists_scale_mul_upperTri_eq`: the products of the elements of the Hecke
+  operators. The products `!![1, a; 0, p] !![1, b; 0, q]` are the elements `!![1, c; 0, p q]`,
+  the diagonal elements commute, and for `p` coprime to `q` conjugation by `!![p, 0; 0, 1]`
+  permutes the right cosets of `Γ₀(N)` of the elements `!![1, b; 0, q]`.
 * `HeckeRing.GL2.Sigma0.iota_mul_iota`, `HeckeRing.GL2.Sigma0.coe_iota_mul_mul_iota`: `ι² = 1`, and
   conjugation by `ι` negates the off-diagonal entries; on `Γ₀(N)` it is
   `Matrix.SpecialLinearGroup.conjJ` (`HeckeRing.GL2.Sigma0.coe_iota_mul_gamma0ToSigma0_mul_iota`),
@@ -239,6 +244,50 @@ theorem toGL_scale (p : ℕ) (hp : 0 < p) (hpN : p.Coprime N) :
   ext i j
   rw [coe_toGL, coe_scale, coe_scaleRep p hp]
   fin_cases i <;> fin_cases j <;> simp
+
+/-! ### Products of the elements of the Hecke operators -/
+
+/-- `!![1, 0; 0, 1]` is the only element `upperTri N 1 b`. -/
+@[simp]
+theorem upperTri_one (b : Fin 1) : upperTri N 1 b = 1 :=
+  Subtype.ext <| by simp [Fin.fin_one_eq_zero b, Matrix.one_fin_two]
+
+/-- **`!![1, a; 0, p] !![1, b; 0, q] = !![1, b + q a; 0, p q]`**: the products of the elements of
+`U_p` and of `U_q` are the elements of `U_{p q}`, each obtained once, through the mixed-radix
+bijection `finProdFinEquiv : Fin p × Fin q ≃ Fin (p q)`, `(a, b) ↦ b + q a`. -/
+theorem upperTri_mul_upperTri (p q : ℕ) (a : Fin p) (b : Fin q) :
+    upperTri N p a * upperTri N q b = upperTri N (p * q) (finProdFinEquiv (a, b)) :=
+  toGL_injective <| by simp only [map_mul, toGL_upperTri, upperTriRep_mul_upperTriRep]
+
+/-- The diagonal elements `!![p, 0; 0, 1]` and `!![q, 0; 0, 1]` of `Σ₀(N)` commute. -/
+theorem commute_scale_scale (p q : ℕ) (hp : 0 < p) (hpN : p.Coprime N) (hq : 0 < q)
+    (hqN : q.Coprime N) : Commute (scale N p hp hpN) (scale N q hq hqN) :=
+  Subtype.ext <| by simp [mul_comm]
+
+/-- **`!![p, 0; 0, 1] !![1, b; 0, q]` and `!![1, p b mod q; 0, q] !![p, 0; 0, 1]` lie in the same
+right coset of `Γ₀(N)`**: the two matrices `!![p, p b; 0, q]` and `!![p, p b mod q; 0, q]` differ
+by a power of `T = !![1, 1; 0, 1]` on the left. When `p` is coprime to `q`, `b ↦ p b mod q` is a
+permutation of `Fin q`, so conjugation by `!![p, 0; 0, 1]` permutes the right cosets of `U_q`. -/
+theorem exists_scale_mul_upperTri_eq (p : ℕ) (hp : 0 < p) (hpN : p.Coprime N) {q : ℕ}
+    (b : Fin q) :
+    ∃ γ : Gamma0 N, scale N p hp hpN * upperTri N q b =
+      gamma0ToSigma0 N γ * (upperTri N q ⟨p * b % q, Nat.mod_lt _ b.pos⟩ * scale N p hp hpN) := by
+  have hT : (ModularGroup.T ^ ((p * b / q : ℕ) : ℤ) : SL(2, ℤ)) ∈ Gamma0 N := by
+    rw [Gamma0_mem, ModularGroup.coe_T_zpow]
+    simp
+  refine ⟨⟨_, hT⟩, Subtype.ext ?_⟩
+  rw [Submonoid.coe_mul, Submonoid.coe_mul, Submonoid.coe_mul, coe_gamma0ToSigma0,
+    ModularGroup.coe_T_zpow, coe_scale, coe_upperTri, coe_upperTri]
+  ext i j
+  fin_cases i <;> fin_cases j
+  · simp
+  · -- The upper-right entry: `p b = (p b mod q) + (p b / q) q`.
+    have h : ((p * b : ℕ) : ℤ) = ((p * b % q : ℕ) : ℤ) + ((p * b / q : ℕ) : ℤ) * q := by
+      rw [mul_comm _ (q : ℤ)]
+      exact_mod_cast (Nat.mod_add_div _ _).symm
+    simpa [Matrix.mul_apply, Fin.sum_univ_two] using h
+  · simp
+  · simp
 
 variable (N) in
 /-- **The involution `ι = !![-1, 0; 0, 1]`** as an element of `Σ₀(N)`. It has determinant `-1`
