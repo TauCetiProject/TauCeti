@@ -20,6 +20,9 @@ Let `M` be an invertible module over a commutative ring `R`. Tensoring with `M` 
 the cardinality of a finite module `T` (`Module.Invertible.card_tensorProduct`): `T` is a module
 over the finite ring `R / Ann(T)`, over which `M` becomes free of rank one, since the Picard group
 of a ring with finitely many maximal ideals is trivial (Mathlib).
+For an ideal `I` and an invertible submodule `N`, the index of `I • N` in `N` equals the index of
+`I` in `R` (`Submodule.relIndex_smul_of_invertible`). If the quotient ring is infinite, both
+indices are zero.
 
 Consequently the index of the line spanned by a pure tensor is multiplicative
 (`Submodule.cardQuot_span_singleton_tmul`): if `s ∈ L` has trivial annihilator and `L / R s` is
@@ -64,6 +67,24 @@ namespace Submodule
 
 variable {R : Type*} [CommRing R] {L M : Type*} [AddCommGroup L] [Module R L]
   [AddCommGroup M] [Module R M] [Module.Invertible R M]
+
+/-- Multiplication by an ideal on an invertible submodule has the same additive index
+as the ideal itself. -/
+theorem relIndex_smul_of_invertible (I : Ideal R) (N : Submodule R L)
+    [Module.Invertible R N] :
+    (I • N).toAddSubgroup.relIndex N.toAddSubgroup = Nat.card (R ⧸ I) := by
+  calc
+    _ = (I • (⊤ : Submodule R N)).cardQuot := by
+      simpa using (cardQuot_eq_relIndex_map_subtype N (I • ⊤)).symm
+    _ = Nat.card ((R ⧸ I) ⊗[R] N) :=
+      Nat.card_congr (quotTensorEquivQuotSMul N I).symm.toEquiv
+    _ = _ := by
+      let T := (R ⧸ I) ⊗[R] N
+      rcases finite_or_infinite (R ⧸ I) with h | h
+      · exact Module.Invertible.card_tensorProduct
+      · have : Infinite T := not_finite_iff_infinite.mp fun _ ↦
+          h.not_finite (Finite.of_injective _ (smul_left_injective' (M := R ⧸ I) (α := T)))
+        simp [Nat.card_eq_zero_of_infinite]
 
 /-- **The index of a pure tensor line is multiplicative.** If `s ∈ L` has trivial annihilator and
 `L / R s` is finite, then for `t` in an invertible module `M`,
