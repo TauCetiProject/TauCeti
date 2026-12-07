@@ -485,6 +485,12 @@ theorem detLineEquivOfBijective_symm_one_eq_ιMulti_tmul [Nontrivial R]
         (finrank_quotient_range_eq_zero_of_surjective hf.2)).toLinearMap :=
   detLineEquivOfBijective_symm_one hf 0 _ 0 (TauCeti.detLineEquivOfFinrankEqZero_ιMulti _ _)
 
+/-- Every element of the determinant line of a bijective map is its reading in the trivialization
+given by bijectivity times the generator `(detLineEquivOfBijective hf).symm 1`. -/
+theorem detLineEquivOfBijective_smul_symm_one [Nontrivial R] (hf : Function.Bijective f)
+    (x : f.detLine) : detLineEquivOfBijective hf x • (detLineEquivOfBijective hf).symm 1 = x := by
+  rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply]
+
 variable {g : M' →ₗ[R] N'} in
 /-- The isomorphism of determinant lines `det f ≃ det g` induced by linear isomorphisms
 `e₁ : ker f ≃ ker g` of kernels and `e₂ : coker f ≃ coker g` of cokernels. It is the tensor

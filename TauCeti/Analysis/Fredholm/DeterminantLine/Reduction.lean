@@ -75,6 +75,8 @@ finite-dimensional Lyapunov–Schmidt reduction.
 * `ContinuousLinearMap.detLineChartEquiv_detLineEquivOfBijective_symm_one`: at a bijective
   operator, the chart of a reduction reads the generator given by bijectivity as `(det A)⁻¹` times
   the normalized generator of `A`.
+* `TauCeti.bijective_of_bijective_reduction`: an operator with a bijective reduction to an
+  endomorphism is bijective.
 * `TauCeti.IsDetLineCoherentOn.exists_eventually_sign_detLineEquivOfBijective_eq`: near `x₀`, a
   continuous orientation has, at bijective members, the sign of the determinant of any reduction,
   up to a fixed sign.
@@ -441,6 +443,37 @@ variable {E F V X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteS
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup V]
   [NormedSpace ℝ V] [FiniteDimensional ℝ V] [TopologicalSpace X]
   {T : X → E →L[ℝ] F} {v : ∀ x, (T x : E →ₗ[ℝ] F).detLine} {s : Set X} {x₀ : X}
+
+omit [CompleteSpace E] [FiniteDimensional ℝ V] in
+/-- **Bijectivity from a bijective reduction.** If `σ` and `r` give a kernel chart of `T₀`, and an
+endomorphism `A` of `V` with `A (r e) + w = 0` for every solution of `T₀ e + σ w = 0` is bijective,
+then `T₀` is bijective. -/
+theorem bijective_of_bijective_reduction {T₀ : E →L[ℝ] F} {σ : V →L[ℝ] F} {r : E →L[ℝ] V}
+    (h : ((T₀.coprod σ).prod (r ∘L fst ℝ E V)).IsInvertible) {A : V →L[ℝ] V}
+    (hK : ∀ e w, T₀ e + σ w = 0 → A (r e) + w = 0) (hA : Function.Bijective A) :
+    Function.Bijective T₀ := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun e he ↦ ?_, fun f ↦ ?_⟩
+  · -- `A (r e) = 0`, so `r e = 0`, and the chart sends `(e, 0)` to `0`.
+    have hre : r e = 0 := hA.1 (by simpa using hK e 0 (by simp [he]))
+    have := h.bijective.1 (a₁ := (e, 0)) (a₂ := 0) (by simp [he, hre])
+    exact congrArg Prod.fst this
+  · -- Solve `T₀ e + σ w = f` with `r e = 0`, then cancel `σ w` by a solution of
+    -- `T₀ e₁ + σ w₁ = 0` with `r e₁ = A⁻¹ w`, for which `w₁ = -w`.
+    obtain ⟨⟨e, w⟩, hew⟩ := h.bijective.2 (f, 0)
+    obtain ⟨v, rfl⟩ := hA.2 w
+    obtain ⟨⟨e₁, w₁⟩, hew₁⟩ := h.bijective.2 (0, v)
+    simp only [ContinuousLinearMap.prod_apply, coprod_apply, comp_apply, coe_fst',
+      Prod.mk.injEq] at hew hew₁
+    have hw₁ : w₁ = -A v := by
+      have := hK e₁ w₁ hew₁.1
+      rw [hew₁.2] at this
+      exact eq_neg_of_add_eq_zero_right this
+    refine ⟨e + e₁, ?_⟩
+    rw [map_add, ← hew.1, ← sub_eq_zero]
+    have h₁ := hew₁.1
+    rw [hw₁, map_neg] at h₁
+    rw [← h₁]
+    abel
 
 /-- **Orientation signs at invertible operators are read off reductions.** Let `v` be a continuous
 orientation of the determinant lines of a family `T x : E →L[ℝ] F` over `s`, with `T` continuous
