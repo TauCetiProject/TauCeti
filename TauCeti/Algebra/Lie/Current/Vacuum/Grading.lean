@@ -215,6 +215,14 @@ theorem vacuumDegreePiece_eq_eigenspace (n : ℕ) :
       (isInternal_vacuumDegreePiece Φ hΦ hΦs a).submodule_iSup_eq_top |>.mp
         (vacuumDegreePiece_le_eigenspace Φ hΦ hΦs a)) n
 
+/-- In characteristic zero, the degree operator `L₀` has no eigenvectors with negative integer
+eigenvalue, at every level. -/
+theorem eigenspace_vacuumDegreeOperator_intCast_eq_bot {m : ℤ} (hm : m < 0) :
+    (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (m : K) = ⊥ :=
+  eigenspace_vacuumDegreeOperator_eq_bot Φ hΦ hΦs a fun n hn ↦ by
+    have := Int.cast_injective (α := K) ((Int.cast_natCast n).trans hn)
+    omega
+
 end Field
 
 end TauCeti.CurrentAlgebra

@@ -25,7 +25,10 @@ which in characteristic zero is the creation-degree grading. Since the field of 
 product `J^x(z)₍ₙ₎ Y(b, z)`, and `n`-th products add weights and subtract `n + 1`, induction over
 the generation of `V` by the modes shows that the field of every state of degree `p` has weight `p`.
 The weight bookkeeping is `VertexOperator.HasWeight`, adapted from F. K. Popov's VOA project, as in
-the Heisenberg case `TauCeti.HeisenbergFockSpace.gradedFormalVertexAxioms`.
+the Heisenberg case `TauCeti.HeisenbergFockSpace.gradedFormalVertexAxioms`. The graded structure and
+the weight argument complete Popov's affine-vacuum argument in `VOA/Foundations/AffineLie.lean` of
+Lean_VOA, revision faedf8eb9e3fe275d3ac09e645aac694e496e965. Fedor Popov supplied the formal source;
+Leonardo Rastelli supplied informal mathematics.
 
 The weight-one space consists of the generating states `x₋₁|0⟩`, and its Lie bracket
 `x₍₀₎ y = [x, y]₋₁|0⟩` is the bracket of `L`. So `x ↦ x₋₁|0⟩` is a Lie algebra isomorphism from `L`
@@ -53,6 +56,8 @@ product on weight one is the invariant form, `x₍₁₎ y = -a Φ(x, y) |0⟩`.
 * V. Kac, *Vertex Algebras for Beginners*, 2nd ed., §4.7, for the affine vertex algebras.
 * V. Kac, *Introduction to vertex algebras, Poisson vertex algebras, and integrable Hamiltonian
   PDE*, Proposition 4.5 and Theorem 4.1(a), for the Lie algebra on weight one.
+* F. K. Popov and L. Rastelli, [Lean_VOA](https://github.com/Fedor-Popov/Lean_VOA),
+  VOA/Foundations/AffineLie.lean, revision faedf8eb9e3fe275d3ac09e645aac694e496e965.
 -/
 
 public section
@@ -73,6 +78,13 @@ local notation "J" => currentField (envelopingAction (M := VacuumModule Φ hΦ h
 
 /-- The eigenspaces of the degree operator `L₀`, indexed by integers. -/
 local notation "G" => fun q : ℤ ↦ Module.End.eigenspace (vacuumDegreeOperator Φ hΦ hΦs a) (q : K)
+
+/-- In characteristic zero, the degree `n` piece is the eigenspace of `L₀` at the integer `n`, as
+indexed by the eigenspace grading. -/
+private theorem vacuumDegreePiece_eq_eigenspace_intCast (n : ℕ) :
+    vacuumDegreePiece Φ hΦ hΦs a n =
+      (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace ((n : ℤ) : K) := by
+  rw [Int.cast_natCast, vacuumDegreePiece_eq_eigenspace]
 
 /-- The states whose field has weight `p` for the eigenspace grading of `L₀`. -/
 private def weightSubmodule (p : ℤ) : Submodule K (VacuumModule Φ hΦ hΦs a) where
@@ -109,19 +121,12 @@ private theorem ncoeff_currentField_apply_mem_iSup (x : L) (n : ℤ) {p : ℕ}
         (a := a) 0 x
     convert hJ.nthProduct hw n using 1
     ring
+  rw [show (p : K) - n = ((p - n : ℤ) : K) by norm_cast] at hmem
   rcases le_or_gt 0 ((p : ℤ) - n) with hpn | hpn
   · obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le hpn
-    have hcast : (m : K) = (p : K) - n := by
-      have := congrArg (Int.cast (R := K)) hm
-      push_cast at this
-      exact this.symm
     refine Submodule.mem_iSup_of_mem m (Submodule.mem_inf.mpr ⟨?_, hm ▸ hweight⟩)
-    rw [vacuumDegreePiece_eq_eigenspace, hcast]
-    exact hmem
-  · rw [eigenspace_vacuumDegreeOperator_eq_bot Φ hΦ hΦs a (μ := (p : K) - n) (fun m hm ↦ by
-      have : ((m : ℤ) : K) = (((p : ℤ) - n : ℤ) : K) := by push_cast; exact hm
-      have := Int.cast_injective this
-      omega)] at hmem
+    rwa [vacuumDegreePiece_eq_eigenspace_intCast, ← hm]
+  · rw [eigenspace_vacuumDegreeOperator_intCast_eq_bot Φ hΦ hΦs a hpn] at hmem
     rw [(Submodule.mem_bot K).mp hmem]
     exact Submodule.zero_mem _
 
@@ -166,19 +171,15 @@ def vacuumGradedFormalVertexAxioms : GradedFormalVertexAxioms K (VacuumModule Φ
     exact vacuumDegreePiece_zero_eq_span Φ hΦ hΦs a
   ncoeff_field_apply_mem_grading := by
     intro p q r n v w hv hw hr
-    rw [vacuumDegreePiece_eq_eigenspace] at hw ⊢
-    have h := (hasWeight_vacuumFormalVertexAxioms_field Φ hΦ hΦs a hv).map_mem n
-      (q := q) (by simpa only [Int.cast_natCast] using hw)
-    rw [show (q : ℤ) + p - n - 1 = r by omega, Int.cast_natCast] at h
-    exact h
+    rw [vacuumDegreePiece_eq_eigenspace_intCast] at hw ⊢
+    have h := (hasWeight_vacuumFormalVertexAxioms_field Φ hΦ hΦs a hv).map_mem n hw
+    rwa [show (q : ℤ) + p - n - 1 = r by omega] at h
   ncoeff_field_apply_eq_zero := by
     intro p q n v w hv hw hn
-    rw [vacuumDegreePiece_eq_eigenspace] at hw
-    have h := (hasWeight_vacuumFormalVertexAxioms_field Φ hΦ hΦs a hv).map_mem n
-      (q := q) (by simpa only [Int.cast_natCast] using hw)
-    rwa [eigenspace_vacuumDegreeOperator_eq_bot Φ hΦ hΦs a (fun m hm ↦ by
-      have := Int.cast_injective (α := K) ((Int.cast_natCast m).trans hm)
-      omega), Submodule.mem_bot] at h
+    rw [vacuumDegreePiece_eq_eigenspace_intCast] at hw
+    have h := (hasWeight_vacuumFormalVertexAxioms_field Φ hΦ hΦs a hv).map_mem n hw
+    rwa [eigenspace_vacuumDegreeOperator_intCast_eq_bot Φ hΦ hΦs a (by omega),
+      Submodule.mem_bot] at h
 
 /-- The underlying formal vertex algebra is the affine vertex algebra. -/
 @[simp]
@@ -213,6 +214,14 @@ private def vacuumWeightOneLieHom :
       vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum,
       ncoeff_zero_currentField_ncoeff_currentField_vacuum]
 
+/-- The morphism `x ↦ x₋₁|0⟩`, written as the action of `x ⊗ t⁻¹` on the vacuum. -/
+private theorem coe_vacuumWeightOneLieHom_apply (x : L) :
+    (vacuumWeightOneLieHom Φ hΦ hΦs a x : VacuumModule Φ hΦ hΦs a) =
+      ofTwoCocycle.envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a
+        (HahnSeries.single (-1) (1 : K) ⊗ₜ[K] x) • vacuum Φ hΦ hΦs a := by
+  change ((J x)[[-1]]) (vacuum Φ hΦ hΦs a) = _
+  rw [ncoeff_currentField, envelopingAction_apply]
+
 /-- **The weight-one Lie algebra of the affine vertex algebra is `L`.** The map `x ↦ x₋₁|0⟩` is a
 Lie algebra isomorphism from `L` onto the weight-one space of the graded affine vertex algebra, with
 its bracket `x₍₀₎ y`. This holds at every level and central value, including the critical level and
@@ -221,13 +230,10 @@ def vacuumWeightOneLieEquiv : L ≃ₗ⁅K⁆ (vacuumGradedFormalVertexAxioms Φ
   LieEquiv.ofBijective (vacuumWeightOneLieHom Φ hΦ hΦs a)
     ⟨fun x y hxy ↦ envelopingι_single_smul_vacuum_injective (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs)
       (a := a) (m := -1) (by norm_num) (by
-        simpa only [vacuumWeightOneLieHom, LieHom.coe_mk, Subtype.mk.injEq, ncoeff_currentField,
-          envelopingAction_apply] using hxy),
+        simpa only [coe_vacuumWeightOneLieHom_apply] using congrArg Subtype.val hxy),
     fun v ↦ by
       obtain ⟨x, hx⟩ := (mem_vacuumDegreePiece_one_iff Φ hΦ hΦs a v).mp v.property
-      exact ⟨x, Subtype.ext <| by
-        simpa only [vacuumWeightOneLieHom, LieHom.coe_mk, ncoeff_currentField,
-          envelopingAction_apply] using hx⟩⟩
+      exact ⟨x, Subtype.ext <| (coe_vacuumWeightOneLieHom_apply Φ hΦ hΦs a x).trans hx⟩⟩
 
 /-- The isomorphism sends `x` to the generating state `x₋₁|0⟩`. -/
 @[simp]
