@@ -263,15 +263,12 @@ private theorem mem_rightMappingSpace_op_iff {n : ℕ} (σ : X _⦋n + 1⦌) :
     X.opObjEquiv.symm σ ∈
         (X.op.rightMappingSpace (X.opObjEquiv.symm y) (X.opObjEquiv.symm x)).obj (op ⦋n⦌) ↔
       σ ∈ (X.leftMappingSpace x y).obj (op ⦋n⦌) := by
-  have h₁ : rev.map (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ (Fin.last _)) =
-      SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ 0 :=
-    Hom.ext_zero_left _ _ (by simp [rev_map_apply])
   have h₂ : rev.map (SimplexCategory.const ⦋n⦌ ⦋0⦌ 0) = SimplexCategory.const ⦋n⦌ ⦋0⦌ 0 :=
     eq_const_to_zero _
   refine (mem_rightMappingSpace_iff _).trans (Iff.trans ?_ (mem_leftMappingSpace_iff σ).symm)
   -- Reversal turns the last vertex and the face opposite to it into the initial ones.
-  simp only [op_δ, op_map, Quiver.Hom.unop_op, h₁, h₂, Fin.rev_last, Equiv.apply_symm_apply,
-    Equiv.apply_eq_iff_eq]
+  simp only [op_δ, op_map, Quiver.Hom.unop_op, rev_map_const, h₂, Fin.rev_last,
+    Equiv.apply_symm_apply, Equiv.apply_eq_iff_eq]
   exact and_comm
 
 /-- **The left mapping space is the opposite of a right mapping space of the opposite**:
