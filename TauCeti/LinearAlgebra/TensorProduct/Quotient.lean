@@ -61,9 +61,9 @@ relations, for instance the rationalisation of a module over an integral group r
   `(R ⧸ I) ⊗[R] (R ⧸ J) ≃ₗ[R] R ⧸ (I ⊔ J)`, with its values on representatives.
 * `TensorProduct.quotTensorQuotEquivQuotQuot`: for `I • M ≤ P`, the `R ⧸ I`-linear isomorphism
   `(R ⧸ I) ⊗[R] (M ⧸ P) ≃ₗ[R ⧸ I] (M ⧸ I • M) ⧸ (P ⧸ I • M)`, with its values on representatives.
-* `TauCeti.submoduleQuotSMulTopOrderIso`: the order isomorphism between the `R`-submodules of
+* `TauCeti.submoduleQuotSMulOrderIso`: the order isomorphism between the `R`-submodules of
   `M ⧸ I • M` and the `R ⧸ I`-submodules of `(R ⧸ I) ⊗[R] M`;
-  `TauCeti.one_tmul_mem_submoduleQuotSMulTopOrderIso_iff` says that `1 ⊗ x` lies in the
+  `TauCeti.one_tmul_mem_submoduleQuotSMulOrderIso_iff` says that `1 ⊗ x` lies in the
   submodule attached to `N` exactly when the class of `x` lies in `N`.
 
 ## Main results
@@ -822,7 +822,7 @@ variable {R : Type*} (M : Type*) [CommRing R] [AddCommGroup M] [Module R M] (I :
 the `R ⧸ I`-submodules of `(R ⧸ I) ⊗[R] M`, through the identification
 `(R ⧸ I) ⊗[R] M ≅ M ⧸ I • M` of `TensorProduct.quotTensorEquivQuotSMul`: every scalar of `R ⧸ I`
 acts as a scalar of `R`. -/
-noncomputable def submoduleQuotSMulTopOrderIso :
+noncomputable def submoduleQuotSMulOrderIso :
     Submodule R (M ⧸ I • (⊤ : Submodule R M)) ≃o Submodule (R ⧸ I) ((R ⧸ I) ⊗[R] M) :=
   (Submodule.orderIsoMapComap (TensorProduct.quotTensorEquivQuotSMul M I).symm).trans
     { Submodule.equivOfScalarAction fun a : R ⧸ I ↦ by
@@ -833,10 +833,10 @@ noncomputable def submoduleQuotSMulTopOrderIso :
 /-- The vector `1 ⊗ x` of `(R ⧸ I) ⊗[R] M` lies in the submodule attached to a submodule `N` of
 `M ⧸ I • M` exactly when the class of `x` lies in `N`. -/
 @[simp]
-theorem one_tmul_mem_submoduleQuotSMulTopOrderIso_iff
+theorem one_tmul_mem_submoduleQuotSMulOrderIso_iff
     (N : Submodule R (M ⧸ I • (⊤ : Submodule R M))) (x : M) :
-    (1 : R ⧸ I) ⊗ₜ[R] x ∈ submoduleQuotSMulTopOrderIso M I N ↔ Submodule.Quotient.mk x ∈ N := by
-  simp [submoduleQuotSMulTopOrderIso, Submodule.mem_map_equiv]
+    (1 : R ⧸ I) ⊗ₜ[R] x ∈ submoduleQuotSMulOrderIso M I N ↔ Submodule.Quotient.mk x ∈ N := by
+  simp [submoduleQuotSMulOrderIso, Submodule.mem_map_equiv]
 
 end TauCeti
 

@@ -77,11 +77,11 @@ noncomputable def neighborSubspaceEquiv (L : fullLattices O K V) :
       {W : Submodule (ResidueField O) (ResidueField O ⊗[O] L) // W ≠ ⊥ ∧ W ≠ ⊤} :=
   (neighborEquiv L).trans <|
     (Submodule.iooOrderIsoQuotientOfMapEq _ (by simp)).toEquiv.trans <|
-    (submoduleQuotSMulTopOrderIso L (maximalIdeal O)).toEquiv.subtypeEquiv fun W ↦
+    (submoduleQuotSMulOrderIso L (maximalIdeal O)).toEquiv.subtypeEquiv fun W ↦
       -- `ResidueField O` is by definition `O ⧸ maximalIdeal O`, so `⊥` and `⊤` agree up to
       -- unfolding, which `exact` sees and `simp` does not.
-      ((map_eq_bot_iff (submoduleQuotSMulTopOrderIso L (maximalIdeal O))).not.and
-        (map_eq_top_iff (submoduleQuotSMulTopOrderIso L (maximalIdeal O))).not).symm
+      ((map_eq_bot_iff (submoduleQuotSMulOrderIso L (maximalIdeal O))).not.and
+        (map_eq_top_iff (submoduleQuotSMulOrderIso L (maximalIdeal O))).not).symm
 
 /-- **Membership in the subspace of a neighbour.** For `x ∈ L`, the vector `1 ⊗ x` of the
 reduction `κ ⊗[O] L` lies in the subspace attached to a neighbour `y` exactly when `x` lies in
@@ -93,7 +93,7 @@ theorem one_tmul_mem_neighborSubspaceEquiv_iff (L : fullLattices O K V)
       (x : V) ∈ (neighborEquiv L y : Submodule O V) := by
   simp only [neighborSubspaceEquiv, Equiv.trans_apply]
   -- `(1 : ResidueField O)` is by definition `(1 : O ⧸ maximalIdeal O)`.
-  exact (one_tmul_mem_submoduleQuotSMulTopOrderIso_iff L (maximalIdeal O) _ x).trans
+  exact (one_tmul_mem_submoduleQuotSMulOrderIso_iff L (maximalIdeal O) _ x).trans
     (Submodule.mk_mem_iooOrderIsoQuotientOfMapEq_iff _ _ _ x)
 
 /-- **No leaves.** If `dim_K V ≥ 2`, every lattice class has a neighbour. -/
