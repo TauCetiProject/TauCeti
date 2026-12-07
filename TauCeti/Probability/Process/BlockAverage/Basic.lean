@@ -188,23 +188,24 @@ normed structure in scope. -/
 
 section Order
 
-variable {ι Ω E : Type*} [AddCommMonoid E] [PartialOrder E] [IsOrderedAddMonoid E]
+variable {ι Ω E : Type*} [AddCommMonoid E] [Preorder E] [IsOrderedAddMonoid E]
   [Module ℚ≥0 E] [PosSMulMono ℚ≥0 E] {X : ι → Ω → E}
 
 /-- A block average of nonnegative coordinates is nonnegative. Only the sampled coordinates at the
 one point `ω` are constrained. -/
 theorem blockAverage_nonneg {n : ℕ} {k : Fin n → ι} {ω : Ω}
     (hX : ∀ i, 0 ≤ X (k i) ω) : 0 ≤ blockAverage X k ω := by
-  rw [blockAverage_apply_eq_expect]
-  exact Finset.expect_nonneg fun i _ => hX i
+  rw [blockAverage_apply_eq_expect, Finset.expect]
+  exact smul_nonneg (by positivity) (Finset.sum_nonneg fun i _ => hX i)
 
 /-- A nonempty block average of coordinates bounded above by `c` is at most `c`. Only the sampled
 coordinates at the one point `ω` are constrained. -/
 theorem blockAverage_le {n : ℕ} (hn : 0 < n) {k : Fin n → ι} {ω : Ω} {c : E}
     (hX : ∀ i, X (k i) ω ≤ c) : blockAverage X k ω ≤ c := by
-  have : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp hn
-  rw [blockAverage_apply_eq_expect]
-  exact Finset.expect_le Finset.univ_nonempty fun i _ => hX i
+  rw [blockAverage_apply_eq_expect, Finset.expect]
+  have hle := smul_le_smul_of_nonneg_left (a := ((Finset.univ : Finset (Fin n)).card : ℚ≥0)⁻¹)
+    (Finset.sum_le_card_nsmul Finset.univ _ c fun i _ => hX i) (by positivity)
+  rwa [← Nat.cast_smul_eq_nsmul ℚ≥0, inv_smul_smul₀ (by simpa using hn.ne')] at hle
 
 /-- A block average of coordinates bounded above by a nonnegative bound `c` is at most `c`,
 including for the empty block. Only the sampled coordinates at the one point `ω` are
