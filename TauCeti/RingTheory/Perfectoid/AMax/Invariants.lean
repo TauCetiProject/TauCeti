@@ -17,7 +17,7 @@ For a perfect ring `S` of characteristic `p` and `ε : S`,
 factorizations `frobeniusToACris : A_max →+* A_cris` and
 `frobeniusToBCrisPlus : B⁺_max →+* B_cris⁺`.
 
-Because `ι ∘ ψ = φ_max` and `ψ ∘ ι = φ_cris`, `RingHom.eqLocusEquivOfFactor` identifies the
+Because `ι ∘ ψ = φ_max` and `ψ ∘ ι = φ_cris`, `RingHom.eqLocusIdEquivOfFactor` identifies the
 Frobenius-fixed subrings `A_cris^{φ=1} ≃+* A_max^{φ=1}` and `(B_cris⁺)^{φ=1} ≃+* (B⁺_max)^{φ=1}`
 with no injectivity assumption on `toAMax` or `toBMaxPlus`.
 
@@ -85,14 +85,14 @@ local notation "φBCrisPlus" => Localization.awayNatCastMap p φACris
 `A_cris^{φ=1} ≃+* A_max^{φ=1}`. -/
 noncomputable def aMaxFrobeniusEqLocusEquiv :
     (φACris).eqLocus (RingHom.id Dhat) ≃+* (AMax.frobenius p ε).eqLocus (RingHom.id (AMax p ε)) :=
-  (toAMax p ε).toRingHom.eqLocusEquivOfFactor (frobeniusToACris p ε)
+  (toAMax p ε).toRingHom.eqLocusIdEquivOfFactor (frobeniusToACris p ε)
     (RingHom.ext (toAMax_frobeniusToACris p ε)) (RingHom.ext (frobeniusToACris_toAMax p ε))
 
 /-- Coercion of `aMaxFrobeniusEqLocusEquiv p ε y` to `AMax p ε` is `toAMax p ε y`. -/
 @[simp]
 theorem coe_aMaxFrobeniusEqLocusEquiv_apply (y : (φACris).eqLocus (RingHom.id Dhat)) :
     (aMaxFrobeniusEqLocusEquiv p ε y : AMax p ε) = toAMax p ε y :=
-  RingHom.coe_eqLocusEquivOfFactor_apply _ _ _ _ y
+  RingHom.coe_eqLocusIdEquivOfFactor_apply _ _ _ _ y
 
 /-- Coercion of `(aMaxFrobeniusEqLocusEquiv p ε).symm x` to `A_cris` is
 `frobeniusToACris p ε x`. -/
@@ -100,13 +100,13 @@ theorem coe_aMaxFrobeniusEqLocusEquiv_apply (y : (φACris).eqLocus (RingHom.id D
 theorem coe_aMaxFrobeniusEqLocusEquiv_symm_apply
     (x : (AMax.frobenius p ε).eqLocus (RingHom.id (AMax p ε))) :
     ((aMaxFrobeniusEqLocusEquiv p ε).symm x : Dhat) = frobeniusToACris p ε x :=
-  RingHom.coe_eqLocusEquivOfFactor_symm_apply _ _ _ _ x
+  RingHom.coe_eqLocusIdEquivOfFactor_symm_apply _ _ _ _ x
 
 /-- `A_max^{φ=1} = toAMax(A_cris^{φ=1})`. -/
 theorem map_aCrisFrobeniusEqLocus_toAMax :
     ((φACris).eqLocus (RingHom.id Dhat)).map (toAMax p ε : Dhat →+* AMax p ε) =
       (AMax.frobenius p ε).eqLocus (RingHom.id (AMax p ε)) :=
-  (toAMax p ε).toRingHom.map_eqLocus_eq_of_factor (frobeniusToACris p ε)
+  (toAMax p ε).toRingHom.map_eqLocus_id_eq_of_factor (frobeniusToACris p ε)
     (RingHom.ext (toAMax_frobeniusToACris p ε)) (RingHom.ext (frobeniusToACris_toAMax p ε))
 
 /-- `toBMaxPlus` and `frobeniusToBCrisPlus` restrict to inverse ring isomorphisms
@@ -114,7 +114,7 @@ theorem map_aCrisFrobeniusEqLocus_toAMax :
 noncomputable def bMaxPlusFrobeniusEqLocusEquiv :
     (φBCrisPlus).eqLocus (RingHom.id BCrisPlus) ≃+*
       (BMaxPlus.frobenius p ε).eqLocus (RingHom.id (BMaxPlus p ε)) :=
-  (toBMaxPlus p ε).eqLocusEquivOfFactor (frobeniusToBCrisPlus p ε)
+  (toBMaxPlus p ε).eqLocusIdEquivOfFactor (frobeniusToBCrisPlus p ε)
     (RingHom.ext (toBMaxPlus_frobeniusToBCrisPlus p ε))
     (RingHom.ext (frobeniusToBCrisPlus_toBMaxPlus p ε))
 
@@ -122,7 +122,7 @@ noncomputable def bMaxPlusFrobeniusEqLocusEquiv :
 @[simp]
 theorem coe_bMaxPlusFrobeniusEqLocusEquiv_apply (y : (φBCrisPlus).eqLocus (RingHom.id BCrisPlus)) :
     (bMaxPlusFrobeniusEqLocusEquiv p ε y : BMaxPlus p ε) = toBMaxPlus p ε y :=
-  RingHom.coe_eqLocusEquivOfFactor_apply _ _ _ _ y
+  RingHom.coe_eqLocusIdEquivOfFactor_apply _ _ _ _ y
 
 /-- Coercion of `(bMaxPlusFrobeniusEqLocusEquiv p ε).symm x` to `B_cris⁺` is
 `frobeniusToBCrisPlus p ε x`. -/
@@ -130,13 +130,13 @@ theorem coe_bMaxPlusFrobeniusEqLocusEquiv_apply (y : (φBCrisPlus).eqLocus (Ring
 theorem coe_bMaxPlusFrobeniusEqLocusEquiv_symm_apply
     (x : (BMaxPlus.frobenius p ε).eqLocus (RingHom.id (BMaxPlus p ε))) :
     ((bMaxPlusFrobeniusEqLocusEquiv p ε).symm x : BCrisPlus) = frobeniusToBCrisPlus p ε x :=
-  RingHom.coe_eqLocusEquivOfFactor_symm_apply _ _ _ _ x
+  RingHom.coe_eqLocusIdEquivOfFactor_symm_apply _ _ _ _ x
 
 /-- `(B⁺_max)^{φ=1} = toBMaxPlus((B_cris⁺)^{φ=1})`. -/
 theorem map_bCrisPlusFrobeniusEqLocus_toBMaxPlus :
     ((φBCrisPlus).eqLocus (RingHom.id BCrisPlus)).map (toBMaxPlus p ε) =
       (BMaxPlus.frobenius p ε).eqLocus (RingHom.id (BMaxPlus p ε)) :=
-  (toBMaxPlus p ε).map_eqLocus_eq_of_factor (frobeniusToBCrisPlus p ε)
+  (toBMaxPlus p ε).map_eqLocus_id_eq_of_factor (frobeniusToBCrisPlus p ε)
     (RingHom.ext (toBMaxPlus_frobeniusToBCrisPlus p ε))
     (RingHom.ext (frobeniusToBCrisPlus_toBMaxPlus p ε))
 
@@ -254,7 +254,7 @@ noncomputable def bMaxAwayFrobeniusEqLocusEquiv (t : Localization.Away (p : Dhat
     (ht : IsUnit (algebraMap BCrisPlus (Localization.Away t) (φBCrisPlus t))) :
     (bCrisAwayFrobenius p ε t ht).eqLocus (RingHom.id (Localization.Away t)) ≃+*
       (bMaxAwayFrobenius p ε t ht).eqLocus (RingHom.id (Localization.Away (toBMaxPlus p ε t))) :=
-  (Localization.awayMap (toBMaxPlus p ε) t).eqLocusEquivOfFactor (frobeniusToBCrisAway p ε t ht)
+  (Localization.awayMap (toBMaxPlus p ε) t).eqLocusIdEquivOfFactor (frobeniusToBCrisAway p ε t ht)
     (awayMap_toBMaxPlus_comp_frobeniusToBCrisAway p ε t ht)
     (frobeniusToBCrisAway_comp_awayMap_toBMaxPlus p ε t ht)
 
@@ -266,7 +266,7 @@ theorem coe_bMaxAwayFrobeniusEqLocusEquiv_apply (t : Localization.Away (p : Dhat
     (y : (bCrisAwayFrobenius p ε t ht).eqLocus (RingHom.id (Localization.Away t))) :
     (bMaxAwayFrobeniusEqLocusEquiv p ε t ht y : Localization.Away (toBMaxPlus p ε t)) =
       Localization.awayMap (toBMaxPlus p ε) t y :=
-  RingHom.coe_eqLocusEquivOfFactor_apply _ _ _ _ y
+  RingHom.coe_eqLocusIdEquivOfFactor_apply _ _ _ _ y
 
 /-- Coercion of `(bMaxAwayFrobeniusEqLocusEquiv p ε t ht).symm x` to `Localization.Away t` is
 `frobeniusToBCrisAway p ε t ht x`. -/
@@ -276,7 +276,7 @@ theorem coe_bMaxAwayFrobeniusEqLocusEquiv_symm_apply (t : Localization.Away (p :
     (x : (bMaxAwayFrobenius p ε t ht).eqLocus (RingHom.id (Localization.Away (toBMaxPlus p ε t)))) :
     ((bMaxAwayFrobeniusEqLocusEquiv p ε t ht).symm x : Localization.Away t) =
       frobeniusToBCrisAway p ε t ht x :=
-  RingHom.coe_eqLocusEquivOfFactor_symm_apply _ _ _ _ x
+  RingHom.coe_eqLocusIdEquivOfFactor_symm_apply _ _ _ _ x
 
 /-- The image of the Frobenius-fixed subring of `Localization.Away t` under
 `Localization.awayMap (toBMaxPlus p ε) t` equals the Frobenius-fixed subring of
@@ -286,7 +286,8 @@ theorem map_bCrisAwayFrobeniusEqLocus_awayMap_toBMaxPlus (t : Localization.Away 
     ((bCrisAwayFrobenius p ε t ht).eqLocus (RingHom.id (Localization.Away t))).map
         (Localization.awayMap (toBMaxPlus p ε) t) =
       (bMaxAwayFrobenius p ε t ht).eqLocus (RingHom.id (Localization.Away (toBMaxPlus p ε t))) :=
-  (Localization.awayMap (toBMaxPlus p ε) t).map_eqLocus_eq_of_factor (frobeniusToBCrisAway p ε t ht)
+  (Localization.awayMap (toBMaxPlus p ε) t).map_eqLocus_id_eq_of_factor
+    (frobeniusToBCrisAway p ε t ht)
     (awayMap_toBMaxPlus_comp_frobeniusToBCrisAway p ε t ht)
     (frobeniusToBCrisAway_comp_awayMap_toBMaxPlus p ε t ht)
 
