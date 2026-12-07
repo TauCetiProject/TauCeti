@@ -120,6 +120,14 @@ theorem MemWkp.exists_hasWeakIteratedLineDerivOn (h : MemWkp k p Ω u μ) {n : �
 theorem MemWkp.of_le (h : MemWkp k p Ω u μ) (hjk : j ≤ k) : MemWkp j p Ω u μ :=
   ⟨h.1, fun n hn => h.2 n (hn.trans hjk)⟩
 
+/-- Membership in `W^{k,p}(Ω; X)` only depends on the almost-everywhere class of the function on
+`Ω`. -/
+theorem MemWkp.congr_ae {w : E → X} (h : MemWkp k p Ω u μ) (huw : u =ᵐ[μ.restrict Ω] w) :
+    MemWkp k p Ω w μ :=
+  ⟨h.1.ae_eq huw, fun n hn v =>
+    let ⟨u', hu'Lp, hu'⟩ := h.2 n hn v
+    ⟨u', hu'Lp, hu'.congr_ae huw⟩⟩
+
 end MemWkp
 
 /-! ### The iterated weak-derivative graph -/
@@ -207,20 +215,6 @@ theorem SobolevGraphStage.next_value_apply (S : SobolevGraphStage μ Ω p X n)
     (u : S.next.Carrier) : S.next.value u = S.value (WeakDerivStep.prev S.highest u) :=
   congrArg S.value (WeakDerivStep.prevL_apply S.highest u)
 
-/-- The highest field of the next stage, evaluated at `v`, is the adjoined weak derivative in the
-direction `v 0`, evaluated at the remaining directions. -/
-theorem SobolevGraphStage.next_highest_apply_ae (S : SobolevGraphStage μ Ω p X n)
-    (u : S.next.Carrier) (v : Fin (n + 1) → E) :
-    (fun x => S.next.highest u x v)
-      =ᵐ[μ.restrict Ω] fun x => WeakDerivStep.weakFDeriv S.highest u x (v 0) (Fin.tail v) := by
-  filter_upwards [ContinuousLinearMap.coeFn_compLpL (p := p)
-    ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) X).symm
-      |>.toContinuousLinearEquiv : (E →L[ℝ] E [×n]→L[ℝ] X) →L[ℝ] E [×(n + 1)]→L[ℝ] X)
-    (WeakDerivStep.weakFDerivL S.highest u)] with x hx
-  refine (congrArg (· v) hx).trans ?_
-  rw [WeakDerivStep.weakFDerivL_apply]
-  exact continuousMultilinearCurryLeftEquiv_symm_apply _ v
-
 /-- The highest field of the next stage is the adjoined weak derivative, uncurried in `Lᵖ` so that
 the new direction is the first argument. -/
 theorem SobolevGraphStage.next_highest_apply (S : SobolevGraphStage μ Ω p X n)
@@ -240,6 +234,16 @@ theorem SobolevGraphStage.next_highest_ae_eq (S : SobolevGraphStage μ Ω p X n)
         (WeakDerivStep.weakFDeriv S.highest u x) := by
   rw [S.next_highest_apply u]
   exact ContinuousLinearMap.coeFn_compLpL _ _
+
+/-- The highest field of the next stage, evaluated at `v`, is the adjoined weak derivative in the
+direction `v 0`, evaluated at the remaining directions. -/
+theorem SobolevGraphStage.next_highest_apply_ae (S : SobolevGraphStage μ Ω p X n)
+    (u : S.next.Carrier) (v : Fin (n + 1) → E) :
+    (fun x => S.next.highest u x v)
+      =ᵐ[μ.restrict Ω] fun x => WeakDerivStep.weakFDeriv S.highest u x (v 0) (Fin.tail v) := by
+  filter_upwards [S.next_highest_ae_eq u] with x hx
+  rw [hx]
+  exact continuousMultilinearCurryLeftEquiv_symm_apply _ v
 
 end Graph
 
