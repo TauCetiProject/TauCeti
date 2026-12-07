@@ -162,6 +162,22 @@ theorem eulerChar_eq_sum_betti [Finite ι] (K : AbstractSimplicialComplex ι) {N
     ← TauCeti.finrank_orderedSimplicialChainComplex_X (K := K) 𝕜, betti_def]
   exact h
 
+omit [LinearOrder ι] in
+/-- If the faces of `L` are those of `K` and one more face `σ` with `n + 1` vertices, the faces of
+`L` with `n + 1` vertices are those of `K` and `σ`. -/
+theorem setOf_mem_card_eq_of_faces_eq_insert {K L : AbstractSimplicialComplex ι} {σ : Finset ι}
+    (hL : L.faces = insert σ K.faces) {n : ℕ} (hσ : σ.card = n + 1) :
+    {τ | τ ∈ L ∧ τ.card = n + 1} = insert σ {τ | τ ∈ K ∧ τ.card = n + 1} := by
+  ext τ
+  rw [Set.mem_ofPred_eq, ← mem_toPreAbstractSimplicialComplex,
+    ← PreAbstractSimplicialComplex.mem_faces, hL]
+  simp only [Set.mem_insert_iff, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨rfl | h, h'⟩
+    exacts [Or.inl rfl, Or.inr ⟨h, h'⟩]
+  · rintro (rfl | ⟨h, h'⟩)
+    exacts [⟨Or.inl rfl, hσ⟩, ⟨Or.inr h, h'⟩]
+
 /-- **Positive and negative simplices.** Adding to a complex on a finite vertex type one
 `(p + 1)`-simplex `σ` whose proper faces are present either raises `β_{p+1}` by one or lowers
 `β_p` by one, and changes no other Betti number. -/
@@ -181,20 +197,6 @@ theorem betti_insert_face [Finite ι] {K L : AbstractSimplicialComplex ι} {σ :
           (PreAbstractSimplicialComplex.SimplicialMap.injective_inclusion hKL).injOn).val.val =
         c.val.val :=
     fun c ↦ Finset.coe_injective (by simp [j])
-  have hset : ∀ n, {τ | τ ∈ L ∧ τ.card = n + 1} =
-      if n = p + 1 then insert σ {τ | τ ∈ K ∧ τ.card = n + 1}
-      else {τ | τ ∈ K ∧ τ.card = n + 1} := fun n ↦ by
-    ext τ
-    rw [Set.mem_ofPred_eq, ← mem_toPreAbstractSimplicialComplex,
-      ← PreAbstractSimplicialComplex.mem_faces, hL]
-    split_ifs with hn <;> simp only [Set.mem_insert_iff, Set.mem_ofPred_eq] <;> constructor
-    · rintro ⟨rfl | h, h'⟩
-      exacts [Or.inl rfl, Or.inr ⟨h, h'⟩]
-    · rintro (rfl | ⟨h, h'⟩)
-      exacts [⟨Or.inl rfl, by omega⟩, ⟨Or.inr h, h'⟩]
-    · rintro ⟨rfl | h, h'⟩
-      exacts [absurd (by omega : _) hn, ⟨h, h'⟩]
-    · exact fun h ↦ ⟨Or.inr h.1, h.2⟩
   refine ChainComplex.finrank_homology_eq_add_one_or_add_one_eq _ f (m := p)
     (fun n ↦ by
       rw [TauCeti.orderedSimplicialChainComplexMap_f]
@@ -218,8 +220,7 @@ theorem betti_insert_face [Finite ι] {K L : AbstractSimplicialComplex ι} {σ :
       exact ⟨⟨⟨d.val.val, hd⟩, d.property⟩, RealizationCell.ext (hval _)⟩) ?_
   rw [TauCeti.finrank_orderedSimplicialChainComplex_X,
     TauCeti.finrank_orderedSimplicialChainComplex_X,
-    hset]
-  simp only [↓reduceIte]
+    setOf_mem_card_eq_of_faces_eq_insert hL (by omega : σ.card = p + 1 + 1)]
   exact Set.ncard_insert_of_notMem (fun h : σ ∈ {τ | τ ∈ K ∧ τ.card = p + 1 + 1} ↦ hσK h.1)
     (K.finite_faces.subset fun τ hτ ↦ hτ.1)
 
