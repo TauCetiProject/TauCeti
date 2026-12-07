@@ -26,6 +26,8 @@ integral determinant `ad - bc` (`Matrix.det_fin_two_mem_one_of_mem_inv`).
 Invertibility of a fractional ideal `I` can be checked locally: it suffices that, for every
 maximal ideal `M` of `R`, the product `I * I⁻¹` contains an element of `R` outside `M`
 (`FractionalIdeal.isUnit_of_forall_isMaximal`).
+If the ideal `(a, b)` is invertible, then `1 = a u + b v` with `u` and `v` in its inverse
+(`FractionalIdeal.exists_mul_add_mul_eq_one_of_isUnit`).
 -/
 
 public section
@@ -84,6 +86,22 @@ theorem isUnit_of_forall_isMaximal {I : FractionalIdeal R⁰ K}
   rw [inv_eq, ← hJ, mem_coeIdeal] at hsJ
   obtain ⟨t, ht, hts⟩ := hsJ
   exact hs (hJM (IsFractionRing.injective R K hts ▸ ht))
+
+/-- If the ideal `(a, b)` is invertible, then `1 = a u + b v` for some `u` and `v` in its
+inverse. -/
+theorem exists_mul_add_mul_eq_one_of_isUnit {a b : R}
+    (h : IsUnit ((Ideal.span {a, b} : Ideal R) : FractionalIdeal R⁰ K)) :
+    ∃ u ∈ ((Ideal.span {a, b} : Ideal R) : FractionalIdeal R⁰ K)⁻¹,
+      ∃ v ∈ ((Ideal.span {a, b} : Ideal R) : FractionalIdeal R⁰ K)⁻¹,
+        algebraMap R K a * u + algebraMap R K b * v = 1 := by
+  have h1 := (mul_inv_cancel_iff_isUnit K).2 h ▸ one_mem_one (S := R⁰) (P := K)
+  generalize ((Ideal.span {a, b} : Ideal R) : FractionalIdeal R⁰ K)⁻¹ = J at h1 ⊢
+  rw [Ideal.span_insert, coeIdeal_sup, coeIdeal_span_singleton, coeIdeal_span_singleton, add_mul,
+    mem_add] at h1
+  obtain ⟨y, hy, z, hz, hyz⟩ := h1
+  obtain ⟨u, hu, rfl⟩ := mem_singleton_mul.1 hy
+  obtain ⟨v, hv, rfl⟩ := mem_singleton_mul.1 hz
+  exact ⟨u, hu, v, hv, hyz⟩
 
 end FractionalIdeal
 
