@@ -129,16 +129,15 @@ theorem integral_mem_graph_spectralIntegral_of_ae_mul_eq (P : ProjValMeasure X H
   have hr : x ∈ (P.spectralIntegral r r.measurable).domain :=
     P.mem_spectralIntegral_domain_of_ae_eq_boundedBorelFunction (g := r) r.measurable
       (Eventually.of_forall fun _ ↦ rfl)
-  have hprod : f * ⇑r =ᵐ[P.diag x] g := hfg
   have hx : x ∈ (P.spectralIntegral (f * ⇑r) (hf.mul r.measurable)).domain :=
     P.mem_spectralIntegral_domain_of_ae_eq_boundedBorelFunction
-      (hf.mul r.measurable) hprod
+      (hf.mul r.measurable) hfg
   have hm := (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
     hf r.measurable ⟨x, hr⟩).2 hx
   have hv := (P.spectralIntegral_apply_spectralIntegral_apply
     hf r.measurable ⟨x, hr⟩ hm).trans
       (P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction
-        (hf.mul r.measurable) hprod)
+        (hf.mul r.measurable) hfg)
   have hR : P.spectralIntegral r r.measurable ⟨x, hr⟩ = P.integral r x :=
     P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction (g := r) r.measurable
       (Eventually.of_forall fun _ ↦ rfl)

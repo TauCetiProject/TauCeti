@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SpectralIntegral
 public import Mathlib.Analysis.Real.Sqrt
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.CoordinateUniqueness
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral.Mul
+import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import Mathlib.Tactic.NormNum
 
 /-!
 # Positive self-adjoint square roots
@@ -34,17 +36,17 @@ open MeasureTheory
 open Filter Topology TauCeti
 open scoped ENNReal
 
-namespace LinearPMap
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+namespace TauCeti
 
 /-- The nonnegative square-root symbol, extended by zero on the negative half-line. -/
 def squareRootSymbol (t : ℝ) : ℂ := (Real.sqrt (max t 0) : ℂ)
 
+private theorem measurable_sqrt_max : Measurable (fun t : ℝ ↦ Real.sqrt (max t 0)) :=
+  (Real.continuous_sqrt.comp (continuous_id.max continuous_const)).measurable
+
 /-- The square-root symbol is measurable. -/
-theorem squareRootSymbol_measurable : Measurable squareRootSymbol :=
-  Complex.continuous_ofReal.measurable.comp
-    (Real.continuous_sqrt.comp (continuous_id.max continuous_const)).measurable
+theorem measurable_squareRootSymbol : Measurable squareRootSymbol :=
+  Complex.continuous_ofReal.measurable.comp measurable_sqrt_max
 
 /-- The square-root symbol's value at a real argument. -/
 @[simp]
@@ -55,22 +57,28 @@ private theorem norm_squareRootSymbol_sq (t : ℝ) : ‖squareRootSymbol t‖ ^ 
   rw [squareRootSymbol, Complex.norm_real, Real.norm_eq_abs,
     abs_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt (le_max_right t 0)]
 
+end TauCeti
+
+namespace LinearPMap
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
 /-- The full spectral square-root operator, with zero extension on the negative half-line. -/
 def positiveSqrt (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) : H →ₗ.[ℂ] H :=
-  (A.spectralPVM hA).spectralIntegral squareRootSymbol squareRootSymbol_measurable
+  (A.spectralPVM hA).spectralIntegral squareRootSymbol measurable_squareRootSymbol
 
 /-- The positive-root construction is its canonical square-root spectral integral. -/
 theorem _root_.IsSelfAdjoint.positiveSqrt_eq_spectralIntegral {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) :
     A.positiveSqrt hA =
-      (A.spectralPVM hA).spectralIntegral squareRootSymbol squareRootSymbol_measurable := (rfl)
+      (A.spectralPVM hA).spectralIntegral squareRootSymbol measurable_squareRootSymbol := (rfl)
 
 /-- The square-root spectral multiplier is self-adjoint for every self-adjoint `A`. -/
 theorem _root_.IsSelfAdjoint.isSelfAdjoint_positiveSqrt {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) : IsSelfAdjoint (A.positiveSqrt hA) := by
   rw [hA.positiveSqrt_eq_spectralIntegral]
-  exact (A.spectralPVM hA).isSelfAdjoint_spectralIntegral_ofReal
-    (Real.continuous_sqrt.comp (continuous_id.max continuous_const)).measurable
+  -- The symbol is the complex inclusion of the named measurable real function.
+  exact (A.spectralPVM hA).isSelfAdjoint_spectralIntegral_ofReal measurable_sqrt_max
 
 /-- Matrix elements of the root are the square-root symbol's polarized spectral integral. -/
 theorem _root_.IsSelfAdjoint.inner_positiveSqrt_apply {A : H →ₗ.[ℂ] H}
@@ -78,17 +86,19 @@ theorem _root_.IsSelfAdjoint.inner_positiveSqrt_apply {A : H →ₗ.[ℂ] H}
     inner ℂ y (A.positiveSqrt hA x) =
       ∫ᵛ t, squareRootSymbol t ∂[ContinuousLinearMap.mul ℝ ℂ;
         (A.spectralPVM hA).polarizedComplexMeasure y x] := by
-  unfold positiveSqrt at x ⊢
-  exact (A.spectralPVM hA).inner_spectralIntegral_apply squareRootSymbol_measurable x y
+  -- Rewrite the operator equality in the domain witness and the action together.
+  rw [hA.positiveSqrt_eq_spectralIntegral] at x ⊢
+  exact (A.spectralPVM hA).inner_spectralIntegral_apply measurable_squareRootSymbol x y
 
 /-- The root has nonnegative diagonal forms without a positivity assumption on `A`. -/
 theorem _root_.IsSelfAdjoint.re_inner_positiveSqrt_apply_nonneg {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (x : (A.positiveSqrt hA).domain) :
     0 ≤ (inner ℂ (A.positiveSqrt hA x) (x : H)).re := by
   rw [hA.isSelfAdjoint_positiveSqrt.isFormalAdjoint x x]
-  unfold positiveSqrt at x ⊢
-  exact (A.spectralPVM hA).re_inner_spectralIntegral_ofReal_nonneg
-    (Real.continuous_sqrt.comp (continuous_id.max continuous_const)).measurable x
+  -- Rewrite the operator equality in the domain witness and the action together.
+  rw [hA.positiveSqrt_eq_spectralIntegral] at x ⊢
+  -- squareRootSymbol_apply identifies the real-valued symbol without changing vectors.
+  exact (A.spectralPVM hA).re_inner_spectralIntegral_ofReal_nonneg measurable_sqrt_max x
     (Eventually.of_forall fun t ↦ Real.sqrt_nonneg _)
 
 /-- The full adjoint product of the root equals the original positive self-adjoint operator. -/
@@ -100,7 +110,7 @@ theorem _root_.IsSelfAdjoint.adjointComp_positiveSqrt {A : H →ₗ.[ℂ] H}
   let P := A.spectralPVM hA
   have hae : star squareRootSymbol * squareRootSymbol =ᶠ[P.ae]
       (fun t : ℝ ↦ (t : ℂ)) := by
-    filter_upwards [hA.spectralPVM_ae_nonneg hpos] with t ht
+    filter_upwards [(hA.spectralPVM_ae_le_iff 0).2 (by simpa only [zero_mul] using hpos)] with t ht
     simp only [Pi.mul_apply, Pi.star_apply, squareRootSymbol_apply,
       Complex.star_def, Complex.conj_ofReal]
     rw [← Complex.ofReal_mul, ← pow_two, Real.sq_sqrt (le_max_right t 0), max_eq_left ht]
@@ -119,26 +129,45 @@ theorem _root_.IsSelfAdjoint.mem_positiveSqrt_domain_iff {A : H →ₗ.[ℂ] H}
     rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), norm_squareRootSymbol_sq]
   simp only [he]
 
-/-- The root's norm is the finite real value of the original extended first moment. -/
+/-- The original second-moment domain is contained in the square-root first-moment
+domain, without assuming positivity of the original self-adjoint operator. -/
+theorem _root_.IsSelfAdjoint.domain_le_positiveSqrt_domain {A : H →ₗ.[ℂ] H}
+    (hA : IsSelfAdjoint A) : A.domain ≤ (A.positiveSqrt hA).domain := by
+  intro x hx
+  have hc : x ∈ ((A.spectralPVM hA).spectralIntegral (fun t : ℝ ↦ (t : ℂ))
+      Complex.continuous_ofReal.measurable).domain := by
+    rwa [hA.spectralIntegral_ofReal_spectralPVM]
+  have hi : Integrable (fun t : ℝ ↦ t ^ 2) ((A.spectralPVM hA).diag x) := by
+    simpa only [Complex.norm_real, Real.norm_eq_abs, sq_abs] using
+      ((A.spectralPVM hA).mem_spectralIntegral_domain_iff_integrable_norm_sq
+        Complex.continuous_ofReal.measurable x).1 hc
+  have hg : MemLp (fun t : ℝ ↦ t) 2 ((A.spectralPVM hA).diag x) :=
+    (memLp_two_iff_integrable_sq measurable_id.aestronglyMeasurable).2 hi
+  have ht : Integrable (fun t : ℝ ↦ t) ((A.spectralPVM hA).diag x) :=
+    memLp_one_iff_integrable.1 (hg.mono_exponent (by norm_num))
+  have hm : Integrable (fun t : ℝ ↦ max t 0) ((A.spectralPVM hA).diag x) := by
+    change Integrable ((fun t : ℝ ↦ t) ⊔ fun _ ↦ (0 : ℝ)) _
+    exact ht.sup (integrable_const (0 : ℝ))
+  rw [hA.positiveSqrt_eq_spectralIntegral]
+  apply ((A.spectralPVM hA).mem_spectralIntegral_domain_iff_integrable_norm_sq
+    measurable_squareRootSymbol x).2
+  simpa only [norm_squareRootSymbol_sq] using hm
+
+/-- The squared norm of the root's value is the finite real value of the extended first moment. -/
 theorem _root_.IsSelfAdjoint.norm_sq_positiveSqrt_apply {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (x : (A.positiveSqrt hA).domain) :
     ‖A.positiveSqrt hA x‖ ^ 2 =
       (∫⁻ t, ENNReal.ofReal (max t 0) ∂(A.spectralPVM hA).diag x).toReal := by
-  unfold positiveSqrt at x ⊢
-  let P := A.spectralPVM hA
-  have hi : Integrable (fun t : ℝ ↦ max t 0) (P.diag x) := by
+  -- Rewrite the same operator equality in the bundled domain and in its action.
+  rw [hA.positiveSqrt_eq_spectralIntegral] at x ⊢
+  have hi : Integrable (fun t : ℝ ↦ max t 0) ((A.spectralPVM hA).diag x) := by
     simpa only [norm_squareRootSymbol_sq] using
-      (P.mem_spectralIntegral_domain_iff_integrable_norm_sq
-        squareRootSymbol_measurable (x : H)).1 x.property
+      ((A.spectralPVM hA).mem_spectralIntegral_domain_iff_integrable_norm_sq
+        measurable_squareRootSymbol (x : H)).1 x.property
   have hI := ofReal_integral_eq_lintegral_ofReal hi
     (Eventually.of_forall fun t ↦ le_max_right t 0)
-  rw [← hI, ENNReal.toReal_ofReal (integral_nonneg fun t ↦ le_max_right t 0)]
-  have hx : (x : H) ∈ (P.spectralIntegral squareRootSymbol squareRootSymbol_measurable).domain :=
-    x.property
-  have hx_eq : x = (⟨(x : H), hx⟩ : (P.spectralIntegral squareRootSymbol
-      squareRootSymbol_measurable).domain) := Subtype.ext rfl
-  rw [hx_eq]
-  rw [P.norm_sq_spectralIntegral_apply]
+  rw [← hI, ENNReal.toReal_ofReal (integral_nonneg fun t ↦ le_max_right t 0),
+    (A.spectralPVM hA).norm_sq_spectralIntegral_apply]
   simp only [norm_squareRootSymbol_sq]
 
 /-- Every positive self-adjoint operator with the same full adjoint product equals the root. -/
@@ -169,24 +198,24 @@ theorem _root_.IsSelfAdjoint.positiveSqrt_eq_of_adjointComp_eq {A Q : H →ₗ.[
             (P.adjointComp_spectralIntegral Complex.continuous_ofReal.measurable).symm)
       _ = Q.adjointComp := congrArg LinearPMap.adjointComp hQ.spectralIntegral_ofReal_spectralPVM
       _ = A := hsq
-  have hF := hA.eq_spectralPVM_of_coordinate F hcoord
+  have hF := hA.eq_spectralPVM_of_spectralIntegral_ofReal_eq F hcoord
   have hae : squareRootSymbol ∘ (fun t : ℝ ↦ t ^ 2) =ᶠ[P.ae]
       (fun t : ℝ ↦ (t : ℂ)) := by
-    filter_upwards [hQ.spectralPVM_ae_nonneg hposQ] with t ht
+    filter_upwards [(hQ.spectralPVM_ae_le_iff 0).2 (by simpa only [zero_mul] using hposQ)] with t ht
     simp only [Function.comp_apply, squareRootSymbol_apply]
     rw [max_eq_left (sq_nonneg t), Real.sqrt_sq_eq_abs, abs_of_nonneg ht]
   rw [hA.positiveSqrt_eq_spectralIntegral]
   rw [← hF]
   calc
     _ = P.spectralIntegral (squareRootSymbol ∘ (fun t : ℝ ↦ t ^ 2))
-        (squareRootSymbol_measurable.comp (measurable_id.pow_const 2)) :=
+        (measurable_squareRootSymbol.comp (measurable_id.pow_const 2)) :=
       P.spectralIntegral_map _ _ _
     _ = P.spectralIntegral (fun t : ℝ ↦ (t : ℂ)) Complex.continuous_ofReal.measurable :=
       P.spectralIntegral_congr_ae _ _ hae
     _ = Q := hQ.spectralIntegral_ofReal_spectralPVM
 
 /-- A positive self-adjoint operator has a unique positive self-adjoint root whose
-natural square agrees on the entire original domain. -/
+full adjoint product equals the original partial map, including its domain. -/
 theorem _root_.IsSelfAdjoint.existsUnique_positiveSqrt {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (hpos : ∀ x : A.domain, 0 ≤ (inner ℂ (A x) (x : H)).re) :
     ∃! Q : H →ₗ.[ℂ] H, IsSelfAdjoint Q ∧

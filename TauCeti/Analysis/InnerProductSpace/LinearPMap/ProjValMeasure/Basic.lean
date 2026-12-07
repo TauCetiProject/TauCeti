@@ -552,15 +552,14 @@ theorem _root_.IsSelfAdjoint.spectralPVM_proj_Iio_eq_zero_iff (hA : IsSelfAdjoin
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.mpr (Set.mem_Iio.mp hs))
   exact Set.mem_iUnion.mpr ⟨n, Set.mem_Iic.mpr (by linarith)⟩
 
-/-- A positive self-adjoint operator has nonnegative spectral support. -/
-theorem _root_.IsSelfAdjoint.spectralPVM_ae_nonneg {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
-    (hpos : ∀ x : A.domain, 0 ≤ (inner ℂ (A x) (x : H)).re) :
-    ∀ᶠ t in (A.spectralPVM hA).ae, 0 ≤ t := by
-  have hz : (A.spectralPVM hA).proj (Set.Iio 0) measurableSet_Iio = 0 :=
-    (hA.spectralPVM_proj_Iio_eq_zero_iff 0).2 (by simpa only [zero_mul] using hpos)
-  filter_upwards [(A.spectralPVM hA).proj_eq_zero_iff_compl_mem_ae _
-    measurableSet_Iio |>.1 hz] with t ht
-  exact not_lt.1 ht
+/-- Spectral support above a real lower bound is equivalent to that lower bound on
+all original-domain diagonal forms. -/
+theorem _root_.IsSelfAdjoint.spectralPVM_ae_le_iff (hA : IsSelfAdjoint A) (c : ℝ) :
+    (∀ᶠ t in (A.spectralPVM hA).ae, c ≤ t) ↔
+      ∀ x : A.domain, c * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, x⟫_ℂ := by
+  rw [← hA.spectralPVM_proj_Iio_eq_zero_iff c,
+    (A.spectralPVM hA).proj_eq_zero_iff_compl_mem_ae _ measurableSet_Iio]
+  simp only [Set.mem_compl_iff, Set.mem_Iio, not_lt]
 
 /-- **Spectral support below `c` and the upper form bound.** The spectral measure of a
 self-adjoint partial linear map `A` vanishes on `(c, ∞)` exactly when `re ⟪A x, x⟫ ≤ c ‖x‖²` for

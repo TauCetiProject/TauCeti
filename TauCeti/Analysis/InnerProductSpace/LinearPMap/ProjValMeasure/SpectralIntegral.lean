@@ -8,6 +8,10 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Bounded
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
+import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral.Mul
+import TauCeti.LinearAlgebra.LinearPMap.Basic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Ring
 
 /-!
 # Recovering a self-adjoint operator from its spectral measure
@@ -19,7 +23,8 @@ the graph, and maximality of self-adjoint operators identifies the two partial m
 ## References
 
 * W. Rudin, *Functional Analysis*, 2nd ed., McGraw–Hill (1991), Theorem 13.30.
-* K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Section 5.5.
+* K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Section 5.5,
+  and §5.2, pp. 89–90, for uniqueness of the coordinate representation.
 -/
 
 public section
@@ -91,5 +96,42 @@ theorem _root_.IsSelfAdjoint.spectralIntegral_ofReal_spectralPVM (hA : IsSelfAdj
   have hT : IsSelfAdjoint T := by
     exact P.isSelfAdjoint_spectralIntegral_ofReal (f := fun s : ℝ => s) measurable_id
   exact LinearPMap.eq_of_le_of_isSelfAdjoint hT hA hTA
+
+/-- A PVM representing the entire coordinate operator is the canonical spectral PVM.
+The whole-map premise includes the coordinate's domain. -/
+theorem _root_.IsSelfAdjoint.eq_spectralPVM_of_spectralIntegral_ofReal_eq {A : H →ₗ.[ℂ] H}
+    (hA : IsSelfAdjoint A) (P : ProjValMeasure ℝ H)
+    (hcoord : P.spectralIntegral (fun t : ℝ ↦ (t : ℂ))
+      Complex.continuous_ofReal.measurable = A) : P = A.spectralPVM hA := by
+  apply (hA.eq_spectralPVM_iff P).2
+  intro z hz x
+  let r := BoundedBorelFunction.resolventSymbol z hz.ne'
+  let g : BoundedBorelFunction ℝ := z • r - 1
+  have hfg (t : ℝ) : (t : ℂ) * r t = g t := by
+    simp only [r, g, BoundedBorelFunction.resolventSymbol_apply,
+      _root_.smul_apply, _root_.sub_apply, _root_.one_apply, smul_eq_mul]
+    have hd : z - (t : ℂ) ≠ 0 := by
+      intro he
+      have hi := congrArg Complex.im he
+      simp only [Complex.sub_im, Complex.ofReal_im, sub_zero, Complex.zero_im] at hi
+      exact hz.ne' hi
+    field_simp [hd]
+    ring
+  have hp := P.integral_mem_graph_spectralIntegral_of_ae_mul_eq
+    Complex.continuous_ofReal.measurable r g x (Eventually.of_forall hfg)
+  rw [hcoord] at hp
+  have hm := mem_domain_of_mem_graph hp
+  have hv : A ⟨P.integral r x, hm⟩ = z • P.integral r x - x := by
+    have hv := ((image_iff hm).2 hp).symm
+    simpa only [g, _root_.map_sub, _root_.map_smul, _root_.map_one,
+      _root_.sub_apply, _root_.smul_apply,
+      one_apply_eq_self] using hv
+  have hr : z • P.integral r x - A ⟨P.integral r x, hm⟩ = x := by rw [hv]; abel
+  have hc := isResolventAt_resolvent (hA.mem_resolventSet_of_im_ne_zero hz.ne')
+  have he := hc.apply_smul_sub ⟨P.integral r x, hm⟩
+  rw [hr] at he
+  rw [he]
+  simpa only [r, BoundedBorelFunction.resolventSymbol_apply] using
+    (P.integral_diag_eq_inner_integral r x).symm
 
 end LinearPMap
