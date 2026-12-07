@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.RingTheory.Valuation.Discrete.Basic
-public import TauCeti.Algebra.Group.Hom.TwistedNorm
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 public import TauCeti.RingTheory.Isocrystal.NewtonVector
 public import TauCeti.RingTheory.Isocrystal.StandardBlock

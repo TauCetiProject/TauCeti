@@ -49,10 +49,7 @@ theorem IsIrreducible.finrank_eq_one_of_pairwise_commute (h : ρ.IsIrreducible)
   have := h.nontrivial
   obtain ⟨χ, v, hv, hχ⟩ :=
     TauCeti.exists_jointEigenvector_of_pairwise_commute (fun g ↦ ρ g) hc htri
-  have hev (g : G) : ∃ c : k, ρ g v = c • v := ⟨χ g, Module.End.mem_eigenspace_iff.1 (hχ g)⟩
-  have hline : lineSubrepresentation ρ v hev = ⊤ :=
-    (eq_bot_or_eq_top _).resolve_left (isAtom_lineSubrepresentation ρ hev hv).1
-  refine (finrank_eq_one_iff_of_ne_zero v hv).2 ?_
-  rw [← toSubmodule_lineSubrepresentation ρ v hev, hline, Subrepresentation.toSubmodule_top]
+  exact h.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g ↦
+    ⟨χ g, Module.End.mem_eigenspace_iff.1 (hχ g)⟩
 
 end Representation

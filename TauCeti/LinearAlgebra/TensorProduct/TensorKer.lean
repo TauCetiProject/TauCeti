@@ -117,6 +117,13 @@ theorem lTensor.equiv_mk (hd : Function.Exact d₁ d₂) (hd₂ : Function.Surje
   rw [lTensor.equiv, lTensor.linearEquiv_of_rightInverse, LinearEquiv.coe_mk, lTensor.toFun,
     Submodule.liftQ_apply]
 
+/-- The right exactness isomorphism `(K₂ ⊗ P) ⧸ range (d₁ ⊗ P) ≃ K₃ ⊗ P` of an exact sequence
+`K₁ → K₂ → K₃ → 0` sends the class of `y` to `(d₂ ⊗ P) y`. -/
+theorem rTensor.equiv_mk (hd : Function.Exact d₁ d₂) (hd₂ : Function.Surjective d₂)
+    (y : K₂ ⊗[R] P) : rTensor.equiv P hd hd₂ (Submodule.Quotient.mk y) = d₂.rTensor P y := by
+  rw [rTensor.equiv, rTensor.linearEquiv_of_rightInverse, LinearEquiv.coe_mk, rTensor.toFun,
+    Submodule.liftQ_apply]
+
 /-- Tensoring a complex `K₁ → K₂ → K₃` with `P` gives a complex. -/
 theorem range_lTensor_le_ker_lTensor (h : range d₁ ≤ ker d₂) :
     range (d₁.lTensor P) ≤ ker (d₂.lTensor P) := by

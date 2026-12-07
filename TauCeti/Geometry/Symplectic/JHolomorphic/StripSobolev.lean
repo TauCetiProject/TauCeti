@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.Strip.Fredholm
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Strip
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.Distribution.DuBoisReymond
 import TauCeti.Analysis.Fredholm.Basic
 import TauCeti.Analysis.Normed.Operator.Banach
@@ -162,30 +161,6 @@ theorem sq_norm_cauchyRiemann_jetLp (ξ : testSection L₀ L₁) :
   filter_upwards [cauchyRiemann_jetLp_ae_eq (J := J) ξ] with z hz
   rw [hz]
 
-omit [FiniteDimensional ℝ V] in
-/-- A `C²` map of the plane vanishing for `|s|` large agrees, near every point of the strip
-`ℝ × [0, 1]`, with a compactly supported `C²` map: multiply it by a bump function of `t` equal to
-one near `[0, 1]`. -/
-private theorem exists_hasCompactSupport_eventuallyEq_strip {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 2 ξ)
-    {R : ℝ} (hR : ∀ s t, R ≤ |s| → ξ (s, t) = 0) :
-    ∃ η : ℝ × ℝ → V, ContDiff ℝ 2 η ∧ HasCompactSupport η ∧
-      ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1, η =ᶠ[𝓝 z] ξ := by
-  let χ : ContDiffBump (1 / 2 : ℝ) := ⟨3 / 2, 2, by norm_num, by norm_num⟩
-  refine ⟨fun z ↦ χ z.2 • ξ z, (χ.contDiff.comp contDiff_snd).smul hξ, ?_, fun z hz ↦ ?_⟩
-  · refine HasCompactSupport.intro (K := Icc (-R) R ×ˢ Metric.closedBall (1 / 2) 2)
-      (isCompact_Icc.prod (isCompact_closedBall _ _)) fun z hz ↦ ?_
-    rw [mem_prod, not_and_or] at hz
-    rcases hz with hz | hz
-    · rw [hR z.1 z.2 (not_le.1 (mt abs_le.1 hz)).le, smul_zero]
-    · rw [Function.notMem_support.1 fun h ↦ hz (Metric.ball_subset_closedBall
-        (χ.support_eq ▸ h)), zero_smul]
-  · have h1 : χ =ᶠ[𝓝 z.2] 1 := χ.eventuallyEq_one_of_mem_ball <| by
-      rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-      constructor <;> linarith [hz.2.1, hz.2.2, show χ.rIn = 3 / 2 from rfl]
-    filter_upwards [h1.comp_tendsto continuous_snd.continuousAt] with w hw
-    simp only [Function.comp_apply, Pi.one_apply] at hw
-    rw [hw, one_smul]
-
 section InnerProductSpace
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -204,7 +179,7 @@ private theorem exists_setIntegral_energy_le_mul_setIntegral_cauchyRiemann
   refine ⟨C, hC, fun ξ hξS ↦ ?_⟩
   obtain ⟨hξ, h₀, h₁, R, hR⟩ := mem_testSection_iff.1 hξS
   -- On the strip, `ξ` agrees with a compactly supported `C²` map `η`.
-  obtain ⟨η, hη, hc, hηξ⟩ := exists_hasCompactSupport_eventuallyEq_strip hξ hR
+  obtain ⟨η, hη, hc, hηξ⟩ := exists_contDiff_hasCompactSupport_eventuallyEq (n := 2) hξ hR
   have hP : MeasurableSet (univ ×ˢ Icc (0 : ℝ) 1 : Set (ℝ × ℝ)) :=
     MeasurableSet.univ.prod measurableSet_Icc
   have hcongr (z : ℝ × ℝ) (hz : z ∈ univ ×ˢ Icc (0 : ℝ) 1) :

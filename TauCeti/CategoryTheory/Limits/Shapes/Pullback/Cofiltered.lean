@@ -31,7 +31,8 @@ compatible with a morphism `a : X ×_{Dᵢ} S ⟶ Y ×_{Dᵢ} S` over `S` base c
 up to the canonical isomorphisms, so it shares every property of morphisms respecting isomorphisms
 with `a` (`CategoryTheory.MorphismProperty.pullbackMap_iff_of_pullbackMap_comp_eq`).
 The comparison is `Cone.pullbackOverIso`, with the underlying identity recorded in
-`Cone.pullbackMap_eq_of_pullbackMap_comp_eq`.
+`Cone.pullbackMap_eq_of_pullbackMap_comp_eq`. The same comparison with the factors of each
+pullback swapped, `(Z ×_{Dᵢ} Dⱼ) ×_{Dⱼ} S ≅ Z ×_{Dᵢ} S`, is `Cone.pullbackSndOverIso`.
 
 Inheritance of a morphism property can be reduced to the diagram base changed along the target
 (`CategoryTheory.MorphismProperty.exists_pullbackMap_of_pullbackOver`). This transport requires
@@ -154,6 +155,51 @@ lemma Cone.pullbackOverIso_inv_snd_snd (c : Cone D) {i j : I} (hji : j ⟶ i)
     {Z : C} (s : Z ⟶ D.obj i) :
     (c.pullbackOverIso hji s).inv ≫ pullback.snd _ _ ≫ pullback.snd _ _ = pullback.snd _ _ := by
   simp [Cone.pullbackOverIso]
+
+/-- The comparison `Cone.pullbackOverIso` with the factors of each pullback swapped: base change
+of `s : Z ⟶ Dᵢ` along `D.map hji` and then along the cone projection to `Dⱼ` agrees with base
+change along the cone projection to `Dᵢ`. -/
+noncomputable def Cone.pullbackSndOverIso (c : Cone D) {i j : I} (hji : j ⟶ i)
+    {Z : C} (s : Z ⟶ D.obj i) :
+    pullback (pullback.snd s (D.map hji)) (c.π.app j) ≅ pullback s (c.π.app i) :=
+  pullbackLeftPullbackSndIso s (D.map hji) (c.π.app j) ≪≫ pullback.congrHom rfl (c.w hji)
+
+/-- The swapped cone base-change comparison preserves the projection to `Z`. -/
+@[reassoc (attr := simp)]
+lemma Cone.pullbackSndOverIso_hom_fst (c : Cone D) {i j : I} (hji : j ⟶ i)
+    {Z : C} (s : Z ⟶ D.obj i) :
+    (c.pullbackSndOverIso hji s).hom ≫ pullback.fst _ _ = pullback.fst _ _ ≫ pullback.fst _ _ := by
+  simp [Cone.pullbackSndOverIso]
+
+/-- The swapped cone base-change comparison commutes with projection to the cone point. -/
+@[reassoc (attr := simp)]
+lemma Cone.pullbackSndOverIso_hom_snd (c : Cone D) {i j : I} (hji : j ⟶ i)
+    {Z : C} (s : Z ⟶ D.obj i) :
+    (c.pullbackSndOverIso hji s).hom ≫ pullback.snd _ _ = pullback.snd _ _ := by
+  simp [Cone.pullbackSndOverIso]
+
+/-- The inverse swapped cone base-change comparison followed by the projections to `Z`. -/
+@[reassoc (attr := simp)]
+lemma Cone.pullbackSndOverIso_inv_fst_fst (c : Cone D) {i j : I} (hji : j ⟶ i)
+    {Z : C} (s : Z ⟶ D.obj i) :
+    (c.pullbackSndOverIso hji s).inv ≫ pullback.fst _ _ ≫ pullback.fst _ _ = pullback.fst _ _ := by
+  simp [Cone.pullbackSndOverIso]
+
+/-- The inverse swapped cone base-change comparison followed by projection to the stage `Dⱼ` is
+the cone projection. -/
+@[reassoc (attr := simp)]
+lemma Cone.pullbackSndOverIso_inv_fst_snd (c : Cone D) {i j : I} (hji : j ⟶ i)
+    {Z : C} (s : Z ⟶ D.obj i) :
+    (c.pullbackSndOverIso hji s).inv ≫ pullback.fst _ _ ≫ pullback.snd _ _ =
+      pullback.snd _ _ ≫ c.π.app j := by
+  simp [Cone.pullbackSndOverIso]
+
+/-- The inverse swapped cone base-change comparison commutes with projection to the cone point. -/
+@[reassoc (attr := simp)]
+lemma Cone.pullbackSndOverIso_inv_snd (c : Cone D) {i j : I} (hji : j ⟶ i)
+    {Z : C} (s : Z ⟶ D.obj i) :
+    (c.pullbackSndOverIso hji s).inv ≫ pullback.snd _ _ = pullback.snd _ _ := by
+  simp [Cone.pullbackSndOverIso]
 
 /-- Compatible maps at a stage and at the cone point are conjugate by the canonical
 base-change comparisons. -/
