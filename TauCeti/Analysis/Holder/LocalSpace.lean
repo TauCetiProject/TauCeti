@@ -68,6 +68,9 @@ topology.
   a function that is `C^k` on `Ω` with `k`-th derivative `α`-Hölder on every compact subset of `Ω`.
 * `TauCeti.CkHolderSpaceLoc.exists_eq_of_contDiffOn`: on a finite-dimensional space, a function
   that is `C^{k+1}` on `Ω` agrees on `Ω` with an element of `C^{k,α}_loc(Ω)` for every `α ≤ 1`.
+* `TauCeti.CkHolderSpaceLoc.exists_eq_of_forall_eventuallyEq`: on a finite-dimensional space, a
+  function that is constant near each point of `Ω` agrees on `Ω` with an element of
+  `C^{k,α}_loc(Ω)` for every `k` and every `α`.
 * `TauCeti.CkHolderSpaceLoc.instLocallyConvexSpace`, `TauCeti.CkHolderSpaceLoc.instT2Space`,
   `TauCeti.CkHolderSpaceLoc.instCompleteSpace` and
   `TauCeti.CkHolderSpaceLoc.instMetrizableSpace`: together with the topological vector space
@@ -430,6 +433,28 @@ theorem exists_eq_of_contDiffOn [LocallyCompactSpace E] {g : E → F}
     ∃ f : CkHolderSpaceLoc k α Ω F, ∀ x : Ω, g x = f x :=
   exists_eq_iff.2 ⟨hg.of_le (by exact_mod_cast k.le_succ), fun _ hKΩ hK ↦
     hg.exists_holderOnWith_iteratedFDeriv Ω.isOpen hα hK hKΩ⟩
+
+/-- On a locally compact, that is finite-dimensional, space, a function that is constant near each
+point of `Ω` agrees on `Ω` with an element of `C^{k,α}_loc(Ω)` for every `k` and every exponent
+`α`, including exponents above one: near each point of `Ω` its `k`-th derivative is constant. -/
+theorem exists_eq_of_forall_eventuallyEq [LocallyCompactSpace E] {g : E → F}
+    (hg : ∀ x ∈ (Ω : Set E), g =ᶠ[𝓝 x] fun _ ↦ g x) :
+    ∃ f : CkHolderSpaceLoc k α Ω F, ∀ x : Ω, g x = f x := by
+  -- Near each point of `Ω` every iterated derivative of `g` is that of a constant.
+  have hderiv : ∀ x ∈ (Ω : Set E), iteratedFDeriv ℝ k g =ᶠ[𝓝 x]
+      fun _ ↦ iteratedFDeriv ℝ k g x := by
+    intro x hx
+    have hconst : ∀ y, iteratedFDeriv ℝ k (fun _ : E ↦ g x) y =
+        iteratedFDeriv ℝ k (fun _ : E ↦ g x) x := by
+      rcases eq_or_ne k 0 with rfl | hk
+      · simp [iteratedFDeriv_zero_eq_comp]
+      · simp [iteratedFDeriv_const_of_ne hk]
+    filter_upwards [(hg x hx).eventuallyEq_nhds] with y hy
+    rw [(hy.iteratedFDeriv ℝ k).eq_of_nhds, ((hg x hx).iteratedFDeriv ℝ k).eq_of_nhds, hconst]
+  exact exists_eq_iff.2
+    ⟨fun x hx ↦ (contDiffAt_const.congr_of_eventuallyEq (hg x hx)).contDiffWithinAt,
+      fun K hKΩ hK ↦ hK.exists_holderOnWith_of_forall_eventuallyEq
+        (fun x hx ↦ hderiv x (hKΩ hx)) α⟩
 
 /-- On a locally compact space, `C^{k,α}_loc(Ω)` is Hausdorff: the restrictions to the open sets
 with compact closure in `Ω` separate points. -/

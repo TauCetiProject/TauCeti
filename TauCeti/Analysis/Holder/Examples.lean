@@ -247,23 +247,8 @@ variable {Ω : Opens ℝ}
 lies in no `C^{0,α}(Ω)` with `α > 0` (`TauCeti.not_exists_ckHolderSpaceOn_zero_eq_sign`). -/
 theorem exists_ckHolderSpaceLoc_eq_sign (k : ℕ) (α : ℝ≥0) (hΩ : (0 : ℝ) ∉ (Ω : Set ℝ)) :
     ∃ f : CkHolderSpaceLoc k α Ω ℝ, ∀ x : Ω, f x = Real.sign x := by
-  have hloc : ∀ x ∈ (Ω : Set ℝ), Real.sign =ᶠ[𝓝 x] fun _ ↦ Real.sign x := fun x hx ↦
-    Real.eventually_sign_eq_nhds fun h ↦ hΩ (h ▸ hx)
-  -- Near each point of `Ω` every iterated derivative of the sign function is that of a constant.
-  have hderiv : ∀ x ∈ (Ω : Set ℝ), iteratedFDeriv ℝ k Real.sign =ᶠ[𝓝 x]
-      fun _ ↦ iteratedFDeriv ℝ k Real.sign x := by
-    intro x hx
-    have hconst : ∀ y, iteratedFDeriv ℝ k (fun _ : ℝ ↦ Real.sign x) y =
-        iteratedFDeriv ℝ k (fun _ : ℝ ↦ Real.sign x) x := by
-      rcases eq_or_ne k 0 with rfl | hk
-      · simp [iteratedFDeriv_zero_eq_comp]
-      · simp [iteratedFDeriv_const_of_ne hk]
-    filter_upwards [(hloc x hx).eventuallyEq_nhds] with y hy
-    rw [(hy.iteratedFDeriv ℝ k).eq_of_nhds, ((hloc x hx).iteratedFDeriv ℝ k).eq_of_nhds, hconst]
-  obtain ⟨f, hf⟩ := CkHolderSpaceLoc.exists_eq_iff.2
-    ⟨fun x hx ↦ (contDiffAt_const.congr_of_eventuallyEq (hloc x hx)).contDiffWithinAt,
-      fun K hKΩ hK ↦ hK.exists_holderOnWith_of_forall_eventuallyEq
-        (fun x hx ↦ hderiv x (hKΩ hx)) α⟩
+  obtain ⟨f, hf⟩ := CkHolderSpaceLoc.exists_eq_of_forall_eventuallyEq (k := k) (α := α)
+    fun x hx ↦ Real.eventually_sign_eq_nhds fun h ↦ hΩ (h ▸ hx)
   exact ⟨f, fun x ↦ (hf x).symm⟩
 
 /-- On every open `Ω ⊆ ℝ` not containing `0`, the function `1/x` lies in `C^{k,α}_loc(Ω)` for every
