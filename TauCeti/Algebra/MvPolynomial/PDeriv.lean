@@ -42,7 +42,10 @@ or ideal-product error: if `xᵢ - tᵢ ∈ I`, `x'ᵢ - tᵢ ∈ I` and `x'ᵢ 
 `J = (e)` with `d ∣ e`). Specialising `x = t` and `I = J` linearises `p(x') - p(t)` modulo `I ^ 2`
 over any finite set `s` containing the variables of `p` at which `x'` and `t` differ. This is the
 several-variable form of `Polynomial.mul_dvd_eval_sub_eval_sub_mul` and the estimate behind
-Newton's method with an approximately invertible Jacobian.
+Newton's method with an approximately invertible Jacobian. The divisibility estimate holds as well
+at points of an algebra over the coefficient ring, such as the residues of an integer polynomial;
+along a direction `d` with `d ^ 2 = 0` it becomes the exact expansion
+`p(a + d b) = p(a) + d ∑ⱼ ∂ⱼp(a) bⱼ`.
 
 Over a commutative ring with `HasUniqueDiv`, a polynomial is uniquely determined by its formal
 partial derivatives and its constant coefficient (`MvPolynomial.pderiv.ext`, inherited from
@@ -99,6 +102,12 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   `d ^ 2 ∣ p(a + d b) - p(a) - d ∑ⱼ ∂ⱼp(a) bⱼ`.
 * `MvPolynomial.mul_dvd_eval_sub_eval_sub_sum_pderiv`: Taylor's divisibility estimate
   `d * e ∣ p(x') - p(x) - ∑ⱼ ∂ⱼp(t) (x'ⱼ - xⱼ)`.
+* `MvPolynomial.mul_dvd_aeval_sub_aeval_sub_sum_pderiv`: the same estimate at points of an algebra
+  over the coefficient ring.
+* `MvPolynomial.sq_dvd_aeval_add_smul_sub_sum_pderiv`: the first-order estimate modulo `d ^ 2`
+  along the translates `a + d • b` at points of an algebra over the coefficient ring.
+* `MvPolynomial.aeval_add_smul_of_sq_eq_zero`: the exact first-order expansion
+  `p(a + d b) = p(a) + d ∑ⱼ ∂ⱼp(a) bⱼ` when `d ^ 2 = 0`.
 * `MvPolynomial.pderiv.ext`: over a commutative ring with `HasUniqueDiv`, a polynomial is
   determined by its formal partial derivatives and its constant coefficient.
 * `MvPolynomial.eq_C_constantCoeff_of_forall_pderiv_eq_zero`,
@@ -481,6 +490,40 @@ theorem mul_dvd_eval_sub_eval_sub_sum_pderiv [Fintype σ] (p : MvPolynomial σ R
   refine eval_sub_eval_sub_sum_pderiv_mem_mul p (fun i ↦ Ideal.mem_span_singleton.mpr (hx i))
     (fun i ↦ Ideal.mem_span_singleton.mpr ?_) (fun i ↦ Ideal.mem_span_singleton.mpr (hxx' i))
   simpa using dvd_add (hde.trans (hxx' i)) (hx i)
+
+/-- **Taylor's divisibility estimate at points of an algebra.** For a polynomial `p` over `R` and
+points `t, x, x'` of a commutative `R`-algebra `S`, if `d ∣ xᵢ - tᵢ`, `d ∣ e` and `e ∣ x'ᵢ - xᵢ` for
+every `i`, then the gradient at `t` linearises `p` from `x` to `x'` up to an error divisible by
+`d * e`. -/
+theorem mul_dvd_aeval_sub_aeval_sub_sum_pderiv {R S : Type*} [CommSemiring R] [CommRing S]
+    [Algebra R S] [Fintype σ] (p : MvPolynomial σ R) {d e : S} {t x x' : σ → S}
+    (hx : ∀ i, d ∣ x i - t i) (hde : d ∣ e) (hxx' : ∀ i, e ∣ x' i - x i) :
+    d * e ∣ aeval x' p - aeval x p - ∑ j, aeval t (pderiv j p) * (x' j - x j) := by
+  simpa only [aeval_def, eval₂_eq_eval_map, pderiv_map] using
+    mul_dvd_eval_sub_eval_sub_sum_pderiv (map (algebraMap R S) p) hx hde hxx'
+
+/-- **First-order Taylor estimate modulo `d ^ 2` at points of an algebra.** For a polynomial `p`
+over `R` and points `a, b` of a commutative `R`-algebra `S`,
+`p(a + d b) - p(a) - d ∑ⱼ ∂ⱼp(a) bⱼ` is divisible by `d ^ 2`. -/
+theorem sq_dvd_aeval_add_smul_sub_sum_pderiv {R S : Type*} [CommSemiring R] [CommRing S]
+    [Algebra R S] [Fintype σ] (p : MvPolynomial σ R) (d : S) (a b : σ → S) :
+    d ^ 2 ∣ aeval (a + d • b) p - aeval a p - d * ∑ j, aeval a (pderiv j p) * b j := by
+  have h := mul_dvd_aeval_sub_aeval_sub_sum_pderiv p (d := d) (e := d) (t := a) (x := a)
+    (x' := a + d • b) (fun i ↦ by simp) dvd_rfl (fun i ↦ by simp)
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_sub_cancel_left] at h
+  rw [sq, Finset.mul_sum]
+  convert h using 2
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- **First-order Taylor expansion along a square-zero direction.** For a polynomial `p` over `R`,
+points `a, b` of a commutative `R`-algebra `S` and `d ∈ S` with `d ^ 2 = 0`,
+`p(a + d b) = p(a) + d ∑ⱼ ∂ⱼp(a) bⱼ`. This is the several-variable form of
+`Polynomial.aeval_add_of_sq_eq_zero`. -/
+theorem aeval_add_smul_of_sq_eq_zero {R S : Type*} [CommSemiring R] [CommRing S] [Algebra R S]
+    [Fintype σ] (p : MvPolynomial σ R) {d : S} (hd : d ^ 2 = 0) (a b : σ → S) :
+    aeval (a + d • b) p = aeval a p + d * ∑ j, aeval a (pderiv j p) * b j := by
+  have h := sq_dvd_aeval_add_smul_sub_sum_pderiv p d a b
+  rwa [hd, zero_dvd_iff, sub_sub, sub_eq_zero] at h
 
 end CommRing
 
