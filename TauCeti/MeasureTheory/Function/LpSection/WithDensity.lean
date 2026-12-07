@@ -71,17 +71,6 @@ private theorem norm_toLp_smul (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯)
   rw [ContMDiffSection.smul_apply_of_normedAlgebra, norm_smul,
     ENNReal.toReal_ofReal (by positivity), smul_eq_mul, mul_pow]
 
-/-- Multiplication of smooth sections by a unit `g` of the ring of complex smooth functions, as a
-linear equivalence with inverse the multiplication by `g⁻¹`. -/
-private def smulLinearEquiv (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯ˣ) :
-    Cₛ^∞⟮I; F, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮I; F, E⟯ where
-  toFun u := (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) • u
-  invFun u := ((g⁻¹ : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯ˣ) : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) • u
-  map_add' := smul_add _
-  map_smul' c u := (smul_comm c _ u).symm
-  left_inv u := by simp only [smul_smul, Units.inv_mul, one_smul]
-  right_inv u := by simp only [smul_smul, Units.mul_inv, one_smul]
-
 /-- **Multiplication by a smooth weight as a unitary.** For a unit `g` of the ring of complex
 smooth functions on a compact manifold and the measure `ν = |g|² μ`, multiplication by `g` is a
 linear isometric equivalence `L²(E, ν) ≃ L²(E, μ)` of the `L²` spaces of sections of a Hermitian
@@ -90,7 +79,7 @@ its inverse is multiplication by `g⁻¹` (`TauCeti.LpSection.smulWithDensityEqu
 def smulWithDensityEquiv (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯ˣ)
     (hν : ν = μ.withDensity fun x ↦ ENNReal.ofReal (‖(g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) x‖ ^ 2)) :
     LpSection ℂ F E 2 ν ≃ₗᵢ[ℂ] LpSection ℂ F E 2 μ :=
-  (smulLinearEquiv g).extendOfIsometry
+  (DistribMulAction.toLinearEquiv ℂ Cₛ^∞⟮I; F, E⟯ g).extendOfIsometry
     (ContMDiffSection.toLp 2 ν) (ContMDiffSection.toLp 2 μ)
     (ContMDiffSection.denseRange_toLp 2 ν ENNReal.ofNat_ne_top)
     (ContMDiffSection.denseRange_toLp 2 μ ENNReal.ofNat_ne_top)
@@ -105,7 +94,7 @@ variable (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯ˣ)
 theorem smulWithDensityEquiv_toLp (u : Cₛ^∞⟮I; F, E⟯) :
     smulWithDensityEquiv g hν (ContMDiffSection.toLp 2 ν u) =
       ContMDiffSection.toLp 2 μ ((g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) • u) :=
-  LinearEquiv.extendOfIsometry_eq (smulLinearEquiv g) _ _ _ _ _ u
+  LinearEquiv.extendOfIsometry_eq (DistribMulAction.toLinearEquiv ℂ _ g) _ _ _ _ _ u
 
 /-- The inverse of `TauCeti.LpSection.smulWithDensityEquiv` is multiplication by `g⁻¹`: on the
 class of a smooth section `u`, it is the class of `g⁻¹ u`. -/
@@ -113,6 +102,6 @@ class of a smooth section `u`, it is the class of `g⁻¹ u`. -/
 theorem smulWithDensityEquiv_symm_toLp (u : Cₛ^∞⟮I; F, E⟯) :
     (smulWithDensityEquiv g hν).symm (ContMDiffSection.toLp 2 μ u) =
       ContMDiffSection.toLp 2 ν (((g⁻¹ : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯ˣ) : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) • u) :=
-  LinearEquiv.extendOfIsometry_symm_eq (smulLinearEquiv g) _ _ _ _ _ u
+  LinearEquiv.extendOfIsometry_symm_eq (DistribMulAction.toLinearEquiv ℂ _ g) _ _ _ _ _ u
 
 end TauCeti.LpSection

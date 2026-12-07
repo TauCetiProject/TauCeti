@@ -346,6 +346,11 @@ instance instSMulCommClassContMDiffMapOfNormedAlgebra :
     SMulCommClass 𝕜' C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯ Cₛ^n⟮I; F, V⟯ where
   smul_comm c f s := by ext x; simp [smul_comm c (f x)]
 
+/-- `𝕜'`-valued functions commute with constant `𝕜'`-scalars acting on sections. -/
+instance instSMulCommClassContMDiffMapOfNormedAlgebra' :
+    SMulCommClass C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯ 𝕜' Cₛ^n⟮I; F, V⟯ :=
+  .symm _ _ _
+
 /-- A constant `𝕜'`-valued function acts on sections by its value. -/
 @[simp]
 theorem const_smul_of_normedAlgebra (c : 𝕜') (s : Cₛ^n⟮I; F, V⟯) :
