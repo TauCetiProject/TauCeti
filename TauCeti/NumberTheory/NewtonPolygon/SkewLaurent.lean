@@ -59,7 +59,7 @@ theorem mem_newtonFace {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
 
 /-- With a given real intercept, contact is equality of the coefficient height and the
 supporting line at that exponent. -/
-theorem mem_newtonFace_iff {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
+theorem mem_newtonFace_iff_of_intSupportingValue_eq {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
     {v : AddValuation K (WithTop ℝ)} {σ c : ℝ} {i : ℤ}
     (hc : intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) σ = c) :
     i ∈ P.newtonFace v σ ↔ v (P.coeff (ofAdd i)) = ((c + σ * i : ℝ) : WithTop ℝ) := by
@@ -197,7 +197,8 @@ private theorem valuation_coeff_mul_summand (n : ℤ) (a : Multiplicative ℤ) :
     push_cast
     ring
   dsimp only
-  rw [hline, WithTop.coe_add, v.map_mul, hv, ← he, mem_newtonFace_iff hc, mem_newtonFace_iff hd]
+  rw [hline, WithTop.coe_add, v.map_mul, hv, ← he,
+    mem_newtonFace_iff_of_intSupportingValue_eq hc, mem_newtonFace_iff_of_intSupportingValue_eq hd]
   simp only [ofAdd_toAdd] at hp ⊢
   refine ⟨add_le_add hp hq, ⟨fun h ↦ ?_, fun ⟨hp', hq'⟩ ↦ by rw [hp', hq']⟩⟩
   constructor
@@ -237,7 +238,7 @@ private theorem exists_add_of_mem_newtonFace_mul
     ∃ i ∈ P.newtonFace v σ, ∃ j ∈ Q.newtonFace v σ, i + j = n := by
   classical
   by_contra! h
-  have hcoeff := (mem_newtonFace_iff hmul).mp hn
+  have hcoeff := (mem_newtonFace_iff_of_intSupportingValue_eq hmul).mp hn
   rw [coeff_mul_left, Finsupp.sum] at hcoeff
   refine (v.map_lt_sum WithTop.coe_ne_top fun a _ ↦ ?_).ne hcoeff.symm
   have ht := valuation_coeff_mul_summand hv hc hd n a
@@ -272,12 +273,14 @@ private theorem newtonFace_mul_aux {lP uP lQ uQ : ℤ}
       lP + lQ ≤ n ∧ n ≤ uP + uQ := by
     obtain ⟨i, hi, j, hj, rfl⟩ := exists_add_of_mem_newtonFace_mul hv hc hd hmul hn
     exact ⟨add_le_add (hlP.2 hi) (hlQ.2 hj), add_le_add (huP.2 hi) (huQ.2 hj)⟩
-  exact ⟨hmul, ⟨(mem_newtonFace_iff hmul).mpr hl, fun _ hn ↦ (hbound hn).1⟩,
-    ⟨(mem_newtonFace_iff hmul).mpr hu, fun _ hn ↦ (hbound hn).2⟩⟩
+  exact ⟨hmul,
+    ⟨(mem_newtonFace_iff_of_intSupportingValue_eq hmul).mpr hl, fun _ hn ↦ (hbound hn).1⟩,
+    ⟨(mem_newtonFace_iff_of_intSupportingValue_eq hmul).mpr hu, fun _ hn ↦ (hbound hn).2⟩⟩
 
 omit hc hd in
 /-- At a common geometric slope, both endpoints of the lower supporting face of a product
-are obtained by adding the corresponding endpoints of the factors. -/
+are obtained by adding the corresponding endpoints of the factors when the coefficient action
+preserves the valuation. -/
 theorem isLeast_add_and_isGreatest_add_newtonFace_mul {lP uP lQ uQ : ℤ}
     (hlP : IsLeast (P.newtonFace v σ) lP) (huP : IsGreatest (P.newtonFace v σ) uP)
     (hlQ : IsLeast (Q.newtonFace v σ) lQ) (huQ : IsGreatest (Q.newtonFace v σ) uQ) :
@@ -306,7 +309,7 @@ theorem newtonFace_single (a : Multiplicative ℤ) {x : L} (hx : x ≠ 0) :
 
 include hv in
 /-- The lower supporting intercept of the product of two nonzero skew Laurent operators
-is the sum of their intercepts. -/
+is the sum of their intercepts when the coefficient action preserves the valuation. -/
 theorem intSupportingValue_coeff_mul (hP : P ≠ 0) (hQ : Q ≠ 0) :
     intSupportingValue (fun n ↦ v ((P * Q).coeff (ofAdd n))) σ =
       intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) σ +
@@ -335,7 +338,8 @@ theorem newtonSlopeMultiplicity_mul (hP : P ≠ 0) (hQ : Q ≠ 0) :
   omega
 
 include hv in
-/-- A unit has multiplicity zero at every geometric slope. -/
+/-- A unit has multiplicity zero at every geometric slope when the coefficient action
+preserves the valuation. -/
 theorem newtonSlopeMultiplicity_eq_zero_of_isUnit (hP : IsUnit P) :
     P.newtonSlopeMultiplicity v σ = 0 := by
   obtain ⟨u, rfl⟩ := hP
@@ -344,7 +348,8 @@ theorem newtonSlopeMultiplicity_eq_zero_of_isUnit (hP : IsUnit P) :
   exact Nat.eq_zero_of_add_eq_zero_right h.symm
 
 include hv in
-/-- Right multiplication by a unit preserves the multiplicity at every geometric slope. -/
+/-- Right multiplication by a unit preserves the multiplicity at every geometric slope when
+the coefficient action preserves the valuation. -/
 theorem newtonSlopeMultiplicity_mul_right_of_isUnit (hQ : IsUnit Q) :
     (P * Q).newtonSlopeMultiplicity v σ = P.newtonSlopeMultiplicity v σ := by
   by_cases hP : P = 0
@@ -353,7 +358,8 @@ theorem newtonSlopeMultiplicity_mul_right_of_isUnit (hQ : IsUnit Q) :
     newtonSlopeMultiplicity_eq_zero_of_isUnit hv hQ, add_zero]
 
 include hv in
-/-- Left multiplication by a unit preserves the multiplicity at every geometric slope. -/
+/-- Left multiplication by a unit preserves the multiplicity at every geometric slope when
+the coefficient action preserves the valuation. -/
 theorem newtonSlopeMultiplicity_mul_left_of_isUnit (hP : IsUnit P) :
     (P * Q).newtonSlopeMultiplicity v σ = Q.newtonSlopeMultiplicity v σ := by
   by_cases hQ : Q = 0
