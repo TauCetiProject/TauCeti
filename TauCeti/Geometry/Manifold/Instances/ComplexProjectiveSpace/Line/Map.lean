@@ -33,7 +33,7 @@ results can be applied to every injective `A`, and records that it is holomorphi
 * `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization_line`: read in `ℙ ℂ (Fin (n + 2) → ℂ)`,
   the line of `A` is the map `Projectivization.map A`.
 * `TauCeti.ComplexProjectiveSpace.mdifferentiable_line`: the line is holomorphic.
-* `TauCeti.ComplexProjectiveSpace.injective_line`: the line is injective.
+* `TauCeti.ComplexProjectiveSpace.line_injective`: the line is injective.
 
 ## References
 
@@ -91,7 +91,7 @@ theorem mdifferentiable_line (hA : Injective A) :
   (contMDiff_line hA 1).mdifferentiable one_ne_zero
 
 /-- **The line of an injective linear map is injective.** -/
-theorem injective_line (hA : Injective A) : Injective (line A hA) :=
+theorem line_injective (hA : Injective A) : Injective (line A hA) :=
   (homeomorphProjectivization (n + 1)).symm.injective.comp
     ((Projectivization.map_injective A hA).comp (OnePoint.equivProjectivization ℂ).injective)
 

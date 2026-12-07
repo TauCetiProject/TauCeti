@@ -246,13 +246,13 @@ theorem exists_normalizationClass_eq_and_markedLineEval_eq
     have : w ∘ riemannSphereMarking.point = line _ hA ∘ Sigma.snd ∘ riemannSphereMarking.point :=
       funext fun _ ↦ hw _ _
     rw [this]
-    exact (injective_line hA).comp fun l l' h ↦ riemannSphereMarking.point_injective
+    exact (line_injective hA).comp fun l l' h ↦ riemannSphereMarking.point_injective
       (Sigma.ext rfl (heq_of_eq h))
   refine ⟨_, riemannSphereMarking, w, fun i ↦ by simpa only [hw] using mdifferentiable_line hA,
     normalizationClass_sigma_line hA hB,
     isTree_serreGraph_iff_of_isEmpty.2 ⟨inferInstance, inferInstance⟩,
     fun i hc ↦ (OnePoint.coe_ne_infty (0 : ℂ)
-      (injective_line hA ((hw i _).symm.trans ((hc (0 : ℂ) OnePoint.infty).trans (hw i _))))).elim,
+      (line_injective hA ((hw i _).symm.trans ((hc (0 : ℂ) OnePoint.infty).trans (hw i _))))).elim,
     hinj, hline, rfl, rfl, rfl, ?_⟩
   exact markedLineEval_eq_of_forall_eq_map (fun _ ↦ Diffeomorph.refl 𝓘(ℂ, ℂ) (OnePoint ℂ) 1) hx
     (g := 1) (fun z ↦ by rw [one_smul, Diffeomorph.coe_refl, id]; exact hline z)
