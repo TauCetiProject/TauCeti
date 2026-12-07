@@ -134,33 +134,6 @@ private theorem exists_ne_zero_smul_cartanForm
       simpa only [map_sub, map_smul, sub_eq_zero] using (hker _).2 hk
     exact sub_eq_zero.1 (hℓ _ (by simp only [map_sub, map_smul, smul_eq_mul, hk']; ring))
 
-omit [FiniteDimensional ℝ F] [IsManifold J ∞ M] [FiniteDimensional ℝ E]
-  [∀ q, IsTopologicalAddGroup (V q)] [∀ q, ContinuousSMul ℝ (V q)] in
-/-- The tangent vector at a first jet `j` with coordinates `(0, 1, 0)` in the chart at a first jet
-`j₀`, a vertical vector, has Cartan form `1` in the trivialization of `V` at `π j₀`. -/
-private theorem continuousLinearMapAt_cartanForm_symmL
-    {j₀ j : TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)}
-    (hj : j.proj ∈ baseSet (H := H) ℝ V j₀.proj) :
-    (trivializationAt ℝ V j₀.proj).continuousLinearMapAt ℝ j.proj
-      (cartanForm I ℝ V j
-        ((trivializationAt (E × (ℝ × (E →L[ℝ] ℝ))) (TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))))
-          j₀).symmL ℝ j (0, 1, 0))) = 1 := by
-  have hs : j ∈ (chartAt (ModelProd H (ℝ × (E →L[ℝ] ℝ))) j₀).source := by
-    rw [FiberBundle.chartedSpace_chartAt]
-    simp only [mfld_simps]
-    refine ⟨?_, ((mem_baseSet_iff ℝ V).1 hj).2⟩
-    rw [Trivialization.mem_source, baseSet_trivializationAt]
-    exact hj
-  have hκ := mdifferentiableAt_extChartAt (I := I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) hs
-  rw [← coordCartanForm_mvfderiv_extChartAt hj hκ, mvfderiv_apply_eq_mfderiv_apply,
-    ← TangentBundle.continuousLinearMapAt_trivializationAt hs]
-  -- `erw`: the derivative of the chart lands in the tangent space of the model space, which is the
-  -- model space itself only through the `TangentSpace` synonym.
-  erw [Trivialization.continuousLinearMapAt_symmL _
-    (by rwa [TangentBundle.trivializationAt_baseSet])]
-  rw [coordCartanForm_apply]
-  simp
-
 omit [FiniteDimensional ℝ F] [FiniteDimensional ℝ E] [∀ q, IsTopologicalAddGroup (V q)]
   [∀ q, ContinuousSMul ℝ (V q)] in
 /-- **The ratio is smooth.** Let `A q` be linear maps from the tangent spaces of `J¹V` along the
@@ -194,7 +167,7 @@ private theorem contMDiffAt_of_lam_comp_eq_smul_cartanForm {ι : Λ → M} (hι 
     ContinuousLinearMap.comp_apply]
   have h1 := continuousLinearMapAt_cartanForm_symmL (I := I) (V := V)
     (j₀ := zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q₀)
-    (j := zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q) hq
+    (j := zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q) hq 1
   rw [Trivialization.symmL_continuousLinearMapAt _
       (by rwa [TangentBundle.trivializationAt_baseSet]), hc]
   -- `erw`: the Cartan form at `0_q` takes values in the fibre over `(0_q).proj`, which is `V q`
