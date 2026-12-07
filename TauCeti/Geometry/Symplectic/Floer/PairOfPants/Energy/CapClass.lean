@@ -31,7 +31,9 @@ where `κ₀ ⊔_u κ₁` is the cap class of `γ` glued from `κ₀` and `κ₁
 of `u` (`TauCeti.Floer.SphericalCapClass.pantsGlue` of `TauCeti.Floer.pairOfPantsHom`), and
 `ω(κ -ᵥ κ₀ ⊔_u κ₁)` is the area of the class of the period group by which `κ` differs from it.
 The term `ω(…)` and the actions do not depend on any disc chosen to bound the loops: the identity
-holds for all cap classes at once, and recapping one of them changes both sides by the same amount.
+holds for all cap classes at once. The left side `E(u)` involves no cap class; recapping one of
+them changes its capped action and the term `ω(κ -ᵥ κ₀ ⊔_u κ₁)` by amounts that cancel, so the
+right side does not depend on the choice.
 
 This is the energy identity `E(u) = A_{H₁}(x₁, D₁) + A_{H₂}(x₂, D₂) - A_{H₀}(x₀, D₀) + ω(A) -
 ∫ R_K(u)` of a capped pair of pants. The cap classes here are oriented from the loop to the centre
