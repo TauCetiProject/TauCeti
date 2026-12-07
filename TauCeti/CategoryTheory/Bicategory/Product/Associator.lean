@@ -32,21 +32,47 @@ variable (B : Type u₁) [Bicategory.{w₁, v₁} B]
 
 /-- Reassociate a triple product of bicategories to the right, preserving
 identity, composition and coherence by a strict 2-functor. -/
-@[simps! obj map map₂]
 def associator : StrictPseudofunctor ((B × C) × D) (B × (C × D)) :=
   StrictPseudofunctor.mk'
     { toPrelaxFunctor := PrelaxFunctor.mkOfHomFunctors (Equiv.prodAssoc B C D)
         (fun a b => CategoryTheory.prod.associator
-          (a.1.1 ⟶ b.1.1) (a.1.2 ⟶ b.1.2) (a.2 ⟶ b.2)) }
+          (a.1.1 ⟶ b.1.1) (a.1.2 ⟶ b.1.2) (a.2 ⟶ b.2))
+      map₂_whisker_left := by
+        intro a b c f g g' η
+        dsimp [PrelaxFunctor.mkOfHomFunctors, CategoryTheory.prod.associator]
+        simp
+      map₂_whisker_right := by
+        intro a b c f f' η g
+        dsimp [PrelaxFunctor.mkOfHomFunctors, CategoryTheory.prod.associator]
+        simp
+      map₂_left_unitor := by
+        intro a b f
+        dsimp [PrelaxFunctor.mkOfHomFunctors, CategoryTheory.prod.associator]
+        simp
+      map₂_right_unitor := by
+        intro a b f
+        dsimp [PrelaxFunctor.mkOfHomFunctors, CategoryTheory.prod.associator]
+        simp
+      map₂_associator := by
+        intro a b c d f g h
+        dsimp [PrelaxFunctor.mkOfHomFunctors, CategoryTheory.prod.associator]
+        simp }
 
 /-- Reassociate a triple product of bicategories to the left, preserving
 identity, composition and coherence by a strict 2-functor. -/
-@[simps! obj map map₂]
 def inverseAssociator : StrictPseudofunctor (B × (C × D)) ((B × C) × D) :=
   StrictPseudofunctor.mk'
     { toPrelaxFunctor := PrelaxFunctor.mkOfHomFunctors (Equiv.prodAssoc B C D).symm
         (fun a b => CategoryTheory.prod.inverseAssociator
           (a.1 ⟶ b.1) (a.2.1 ⟶ b.2.1) (a.2.2 ⟶ b.2.2))
+      map₂_whisker_left := by
+        intro a b c f g g' η
+        dsimp [PrelaxFunctor.mkOfHomFunctors, CategoryTheory.prod.inverseAssociator]
+        simp
+      map₂_whisker_right := by
+        intro a b c f f' η g
+        dsimp [PrelaxFunctor.mkOfHomFunctors, CategoryTheory.prod.inverseAssociator]
+        simp
       map₂_left_unitor := by
         intro a b f
         dsimp [PrelaxFunctor.mkOfHomFunctors, CategoryTheory.prod.inverseAssociator]
@@ -59,5 +85,47 @@ def inverseAssociator : StrictPseudofunctor (B × (C × D)) ((B × C) × D) :=
         intro a b c d f g h
         dsimp [PrelaxFunctor.mkOfHomFunctors, CategoryTheory.prod.inverseAssociator]
         simp }
+
+/-- Right rebracketing acts on objects by the usual cartesian product associator. -/
+@[simp]
+theorem associator_obj (a : (B × C) × D) :
+    (associator B C D).obj a = (a.1.1, (a.1.2, a.2)) := by
+  unfold associator
+  rfl
+
+/-- Right rebracketing reassociates the three component 1-morphisms. -/
+@[simp]
+theorem associator_map {a b : (B × C) × D} (f : a ⟶ b) :
+    HEq ((associator B C D).map f) (f.1.1, (f.1.2, f.2)) := by
+  unfold associator
+  rfl
+
+/-- Right rebracketing reassociates the three component 2-morphisms. -/
+@[simp]
+theorem associator_map₂ {a b : (B × C) × D} {f g : a ⟶ b} (η : f ⟶ g) :
+    HEq ((associator B C D).map₂ η) (η.1.1, (η.1.2, η.2)) := by
+  unfold associator
+  rfl
+
+/-- Left rebracketing acts on objects by the inverse cartesian product associator. -/
+@[simp]
+theorem inverseAssociator_obj (a : B × (C × D)) :
+    (inverseAssociator B C D).obj a = ((a.1, a.2.1), a.2.2) := by
+  unfold inverseAssociator
+  rfl
+
+/-- Left rebracketing reassociates the three component 1-morphisms. -/
+@[simp]
+theorem inverseAssociator_map {a b : B × (C × D)} (f : a ⟶ b) :
+    HEq ((inverseAssociator B C D).map f) ((f.1, f.2.1), f.2.2) := by
+  unfold inverseAssociator
+  rfl
+
+/-- Left rebracketing reassociates the three component 2-morphisms. -/
+@[simp]
+theorem inverseAssociator_map₂ {a b : B × (C × D)} {f g : a ⟶ b} (η : f ⟶ g) :
+    HEq ((inverseAssociator B C D).map₂ η) ((η.1, η.2.1), η.2.2) := by
+  unfold inverseAssociator
+  rfl
 
 end CategoryTheory.Bicategory.Prod
