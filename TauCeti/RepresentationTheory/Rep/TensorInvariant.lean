@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
+public import TauCeti.RepresentationTheory.Rep.TrivialAlgebra
 
 /-!
 # Tensoring a representation with an invariant
@@ -14,6 +15,11 @@ For an invariant `y` of a representation `N`, this file constructs the morphism 
 representations `M ⟶ M ⊗ N` that sends `m` to `m ⊗ₜ y`. It also records its additivity,
 linearity, naturality in both representations, and compatibility with the associator and
 braiding, as well as restriction along arbitrary homomorphisms of groups.
+
+For a `k`-algebra `R` with the trivial action, tensoring with the invariant `1 ∈ R` is a two-sided
+unit of multiplication (`Rep.tensorInvariant_one_trivialMul`,
+`Rep.tensorInvariant_one_braiding_trivialMul`), and tensoring a scalar with `1` followed by the
+left unitor is the algebra map (`Rep.tensorInvariant_one_leftUnitor`).
 -/
 
 public noncomputable section
@@ -192,5 +198,50 @@ theorem resMap_tensorInvariant_braiding {M : Rep k G} (N : Rep k G) {H : Type w}
   exact (TauCeti.Rep.tensorInvariant_braiding_hom_apply x y).trans
     ((congrArg (· ⊗ₜ[k] y) hx.symm).trans
       (TauCeti.Rep.tensorInvariant_braiding_hom_apply x' y).symm)
+
+end Rep
+
+namespace Rep
+
+section TrivialAlgebra
+
+variable (k : Type u) (G : Type v) [CommRing k] [Group G] (R : Type u) [Ring R] [Algebra k R]
+
+variable {k G R} in
+/-- Precomposing a morphism `f` out of `M ⊗ R` with `m ↦ m ⊗ 1` evaluates `f` at `m ⊗ 1`. -/
+private theorem tensorInvariant_one_comp_hom_apply {M P : Rep k G} (f : M ⊗ trivial k G R ⟶ P)
+    (m : M) :
+    (tensorInvariant M (⟨1, fun _ ↦ rfl⟩ : (trivial k G R).ρ.invariants) ≫ f).hom m =
+      f.hom (m ⊗ₜ[k] (1 : R)) :=
+  congrArg f.hom (tensorInvariant_hom_apply M _ m)
+
+/-- `1` is a right unit of multiplication: tensoring on the right with the invariant `1` and then
+multiplying is the identity. -/
+@[reassoc (attr := simp)]
+theorem tensorInvariant_one_trivialMul :
+    tensorInvariant (trivial k G R) (⟨1, fun _ ↦ rfl⟩ : (trivial k G R).ρ.invariants) ≫
+      trivialMul k G R = 𝟙 _ := by
+  ext a
+  exact (tensorInvariant_one_comp_hom_apply (trivialMul k G R) a).trans (by simp)
+
+/-- `1` is a left unit of multiplication: tensoring on the left with the invariant `1` and then
+multiplying is the identity. -/
+@[reassoc (attr := simp)]
+theorem tensorInvariant_one_braiding_trivialMul :
+    tensorInvariant (trivial k G R) (⟨1, fun _ ↦ rfl⟩ : (trivial k G R).ρ.invariants) ≫
+      (β_ _ _).hom ≫ trivialMul k G R = 𝟙 _ := by
+  ext a
+  exact (tensorInvariant_one_comp_hom_apply ((β_ _ _).hom ≫ trivialMul k G R) a).trans
+    (by simp)
+
+/-- Tensoring a scalar with `1 ∈ R` and multiplying out the left unitor is the algebra map. -/
+@[reassoc (attr := simp)]
+theorem tensorInvariant_one_leftUnitor :
+    tensorInvariant (trivial k G k) (⟨1, fun _ ↦ rfl⟩ : (trivial k G R).ρ.invariants) ≫
+      (λ_ (trivial k G R)).hom = trivialAlgebraMap k G R := by
+  rw [← whiskerRight_trivialAlgebraMap_trivialMul, ← Category.assoc,
+    ← hom_comp_tensorInvariant, Category.assoc, tensorInvariant_one_trivialMul, Category.comp_id]
+
+end TrivialAlgebra
 
 end Rep

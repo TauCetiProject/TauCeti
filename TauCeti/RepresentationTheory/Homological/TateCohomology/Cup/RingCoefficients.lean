@@ -11,12 +11,14 @@ public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Graded
 # The Tate cohomology ring of an algebra with trivial action
 
 Let `G` be a finite group, `k` a commutative ring and `R` a `k`-algebra, on which `G` acts
-trivially. Multiplication `R ⊗ R → R` is a morphism of representations (`Rep.trivialMul`),
-and the Tate cup product followed by it is the product
+trivially. Multiplication `R ⊗ R → R` is a morphism of representations (`Rep.trivialMul`, in
+`TauCeti/RepresentationTheory/Rep/TrivialAlgebra.lean`), and the Tate cup product followed by it
+is the product
 
 `Ĥᵖ(G, R) × Ĥ^q(G, R) → Ĥ^(p+q)(G, R)` (`TauCeti.TateCohomology.cupMul`)
 
-in all integer bidegrees. It has the class of `1` in degree zero as a two-sided unit
+in all integer bidegrees. It has the class of `1` in degree zero
+(`TauCeti.TateCohomology.trivialOne`) as a two-sided unit
 (`TauCeti.TateCohomology.cupMul_trivialOne`, `TauCeti.TateCohomology.trivialOne_cupMul`) and it
 is associative (`TauCeti.TateCohomology.cupMul_assoc`), because the cup product is associative
 and multiplication of `R` is unital and associative. For commutative `R` it is graded commutative
@@ -25,15 +27,10 @@ of odd degree has square zero (`TauCeti.TateCohomology.cupMul_self_eq_zero`).
 
 ## Main definitions
 
-* `Rep.trivialMul`: multiplication `R ⊗ R ⟶ R` as a morphism of trivial representations.
-* `Rep.trivialAlgebraMap`: the algebra map `k ⟶ R` as a morphism of trivial representations.
-* `TauCeti.TateCohomology.trivialOne`: the class of `1` in `Ĥ⁰(G, R)`.
 * `TauCeti.TateCohomology.cupMul`: the product `Ĥᵖ(G, R) × Ĥ^q(G, R) → Ĥ^(p+q)(G, R)`.
 
 ## Main results
 
-* `Rep.whiskerLeft_trivialAlgebraMap_trivialMul`, `Rep.whiskerRight_trivialAlgebraMap_trivialMul`:
-  multiplying by the image of a scalar is the scalar action.
 * `TauCeti.TateCohomology.cupMul_trivialOne`, `TauCeti.TateCohomology.trivialOne_cupMul`: the
   class of `1` is a two-sided unit.
 * `TauCeti.TateCohomology.cupMul_assoc`: the product is associative.
@@ -50,138 +47,13 @@ of odd degree has square zero (`TauCeti.TateCohomology.cupMul_self_eq_zero`).
 
 public noncomputable section
 
-universe u v
+universe u
 
-open CategoryTheory MonoidalCategory
-
-namespace Rep
-
-section Monoid
-
-variable (k : Type u) (G : Type v) [CommRing k] [Monoid G] (R : Type u) [Ring R] [Algebra k R]
-
-/-- Multiplication `R ⊗ R ⟶ R` of a `k`-algebra `R`, as a morphism of trivial representations. -/
-def trivialMul : trivial k G R ⊗ trivial k G R ⟶ trivial k G R :=
-  ofHom <| (LinearMap.mul' k R).intertwiningMap_of_isIntertwiningMap _ _ fun _ x ↦
-    congrArg (LinearMap.mul' k R) (LinearMap.congr_fun TensorProduct.map_id x)
-
-variable {k G R}
-
--- The left-hand side is stated through `dsimp%`, since `simp` reduces the carriers of the tensor
--- product of representations before it looks a term up.
-/-- `Rep.trivialMul` multiplies the two factors of an elementary tensor. -/
-@[simp]
-theorem trivialMul_hom_tmul (a b : R) :
-    (dsimp% ((trivialMul k G R).hom (a ⊗ₜ[k] b))) = a * b :=
-  LinearMap.mul'_apply
-
-variable (k G R)
-
-/-- Multiplication is associative: multiplying the first two factors and then the third is
-multiplying the last two factors and then the first. -/
-@[reassoc]
-theorem whiskerRight_trivialMul_trivialMul :
-    trivialMul k G R ▷ trivial k G R ≫ trivialMul k G R =
-      (α_ _ _ _).hom ≫ trivial k G R ◁ trivialMul k G R ≫ trivialMul k G R := by
-  ext x
-  induction x using TensorProduct.inductionOn with
-  | tmul x c =>
-    induction x using TensorProduct.inductionOn with
-    | tmul a b => simp [mul_assoc]
-    | add x y hx hy => simp_all [TensorProduct.add_tmul]
-  | add x y hx hy => simp_all
-
-/-- Multiplication is commutative when `R` is: exchanging the two factors does not change the
-product. -/
-@[reassoc (attr := simp)]
-theorem braiding_hom_trivialMul (R : Type u) [CommRing R] [Algebra k R] :
-    (β_ (trivial k G R) (trivial k G R)).hom ≫ trivialMul k G R = trivialMul k G R := by
-  ext x
-  induction x using TensorProduct.inductionOn with
-  | tmul a b => simp [mul_comm]
-  | add x y hx hy => simp_all
-
-/-- The algebra map `k → R`, as a morphism `k ⟶ R` of trivial representations. -/
-def trivialAlgebraMap : trivial k G k ⟶ trivial k G R :=
-  (trivialFunctor k G).map (ModuleCat.ofHom (Algebra.linearMap k R))
-
-variable {k G R} in
-/-- `Rep.trivialAlgebraMap` is the algebra map. -/
-@[simp]
-theorem trivialAlgebraMap_hom_apply (c : k) :
-    (dsimp% ((trivialAlgebraMap k G R).hom c)) = algebraMap k R c := by
-  simp [trivialAlgebraMap]
-
-/-- Multiplying on the right by the image of a scalar is the scalar action: the right unitor. -/
-theorem whiskerLeft_trivialAlgebraMap_trivialMul :
-    trivial k G R ◁ trivialAlgebraMap k G R ≫ trivialMul k G R = (ρ_ (trivial k G R)).hom := by
-  ext x
-  induction x using TensorProduct.inductionOn with
-  | tmul a c => simp [Algebra.smul_def, Algebra.commutes]
-  | add x y hx hy => simp_all
-
-/-- Multiplying on the left by the image of a scalar is the scalar action: the left unitor. -/
-theorem whiskerRight_trivialAlgebraMap_trivialMul :
-    trivialAlgebraMap k G R ▷ trivial k G R ≫ trivialMul k G R = (λ_ (trivial k G R)).hom := by
-  ext x
-  induction x using TensorProduct.inductionOn with
-  | tmul c a => simp [Algebra.smul_def]
-  | add x y hx hy => simp_all
-
-end Monoid
-
-variable (k : Type u) (G : Type v) [CommRing k] [Group G] (R : Type u) [Ring R] [Algebra k R]
-
-variable {k G R} in
-/-- Precomposing a morphism `f` out of `M ⊗ R` with `m ↦ m ⊗ 1` evaluates `f` at `m ⊗ 1`. -/
-private theorem tensorInvariant_one_comp_hom_apply {M P : Rep k G} (f : M ⊗ trivial k G R ⟶ P)
-    (m : M) :
-    (tensorInvariant M (⟨1, fun _ ↦ rfl⟩ : (trivial k G R).ρ.invariants) ≫ f).hom m =
-      f.hom (m ⊗ₜ[k] (1 : R)) :=
-  congrArg f.hom (tensorInvariant_hom_apply M _ m)
-
-/-- `1` is a right unit of multiplication: tensoring on the right with the invariant `1` and then
-multiplying is the identity. -/
-@[reassoc (attr := simp)]
-theorem tensorInvariant_one_trivialMul :
-    tensorInvariant (trivial k G R) (⟨1, fun _ ↦ rfl⟩ : (trivial k G R).ρ.invariants) ≫
-      trivialMul k G R = 𝟙 _ := by
-  ext a
-  exact (tensorInvariant_one_comp_hom_apply (trivialMul k G R) a).trans (by simp)
-
-/-- `1` is a left unit of multiplication: tensoring on the left with the invariant `1` and then
-multiplying is the identity. -/
-@[reassoc (attr := simp)]
-theorem tensorInvariant_one_braiding_trivialMul :
-    tensorInvariant (trivial k G R) (⟨1, fun _ ↦ rfl⟩ : (trivial k G R).ρ.invariants) ≫
-      (β_ _ _).hom ≫ trivialMul k G R = 𝟙 _ := by
-  ext a
-  exact (tensorInvariant_one_comp_hom_apply ((β_ _ _).hom ≫ trivialMul k G R) a).trans
-    (by simp)
-
-/-- Tensoring a scalar with `1 ∈ R` and multiplying out the left unitor is the algebra map. -/
-@[reassoc (attr := simp)]
-theorem tensorInvariant_one_leftUnitor :
-    tensorInvariant (trivial k G k) (⟨1, fun _ ↦ rfl⟩ : (trivial k G R).ρ.invariants) ≫
-      (λ_ (trivial k G R)).hom = trivialAlgebraMap k G R := by
-  rw [← whiskerRight_trivialAlgebraMap_trivialMul, ← Category.assoc,
-    ← hom_comp_tensorInvariant, Category.assoc, tensorInvariant_one_trivialMul, Category.comp_id]
-
-end Rep
+open CategoryTheory
 
 namespace TauCeti.TateCohomology
 
 variable {k G : Type u} [CommRing k] [Group G] [Fintype G] (R : Type u) [Ring R] [Algebra k R]
-
-/-- The class of `1` in degree-zero Tate cohomology `Ĥ⁰(G, R)` of a `k`-algebra `R` with the
-trivial action. It is the unit of `cupMul`. -/
-def trivialOne : tateCohomology (Rep.trivial k G R) 0 :=
-  H0π _ ⟨1, fun _ ↦ rfl⟩
-
-/-- `trivialOne` is the degree-zero class of the invariant `1`. -/
-theorem trivialOne_def :
-    trivialOne (k := k) (G := G) R = H0π (Rep.trivial k G R) ⟨1, fun _ ↦ rfl⟩ :=
-  (rfl)
 
 /-- **The product of Tate cohomology with coefficients in a `k`-algebra** `R` with the trivial
 action, `Ĥᵖ(G, R) × Ĥ^q(G, R) → Ĥʳ(G, R)` for `p + q = r`: the cup product

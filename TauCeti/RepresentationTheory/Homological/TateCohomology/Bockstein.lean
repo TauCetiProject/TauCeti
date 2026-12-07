@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.ZMod.MulCastHom
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
-import Mathlib.CategoryTheory.Abelian.ShortExact
+public import TauCeti.RepresentationTheory.Rep.Trivial
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Connecting.LowDegree
 import TauCeti.RepresentationTheory.Invariants
 
@@ -16,7 +15,8 @@ import TauCeti.RepresentationTheory.Invariants
 
 For a natural number `n ≠ 0`, multiplication by `n` followed by reduction modulo `n` is the short
 exact sequence `0 → ℤ/n → ℤ/n² → ℤ/n → 0`. With the trivial action of a group `G` it is a short
-exact sequence of integral representations (`Rep.bocksteinShortComplex`). For a finite group `G`,
+exact sequence of integral representations (`Rep.bocksteinShortComplex`, in
+`TauCeti/RepresentationTheory/Rep/Trivial.lean`). For a finite group `G`,
 its Tate connecting maps are the Bockstein operations `β : Ĥⁱ(G, ℤ/n) → Ĥⁱ⁺¹(G, ℤ/n)`
 (`TauCeti.TateCohomology.bockstein`), in every integer degree `i`.
 
@@ -32,13 +32,10 @@ the input of the Tate connecting maps.
 
 ## Main definitions
 
-* `Rep.bocksteinShortComplex`: the short complex `ℤ/n → ℤ/n² → ℤ/n` of trivial integral
-  representations.
 * `TauCeti.TateCohomology.bockstein`: the Bockstein `Ĥⁱ(G, ℤ/n) → Ĥⁱ⁺¹(G, ℤ/n)`.
 
 ## Main results
 
-* `Rep.bocksteinShortComplex_shortExact`: for `n ≠ 0`, `0 → ℤ/n → ℤ/n² → ℤ/n → 0` is short exact.
 * `TauCeti.TateCohomology.bockstein_HNegOneπ`: for a group of order `n`, the Bockstein sends the
   degree-`-1` class of `z ∈ ℤ/n` to the degree-`0` class of `z`.
 
@@ -51,52 +48,7 @@ the input of the Tate connecting maps.
 
 public noncomputable section
 
-universe u
-
 open CategoryTheory
-
-namespace Rep
-
-variable (G : Type u) [Monoid G] (n : ℕ)
-
--- The objects are stated as `Rep.trivial` and the definition is reducible, so that the Bockstein
--- maps are syntactically maps out of and into the trivial representation `ℤ/n`.
-/-- The Bockstein short complex `ℤ/n → ℤ/n² → ℤ/n` of trivial integral representations of `G`:
-multiplication by `n` followed by reduction modulo `n`. -/
-abbrev bocksteinShortComplex : ShortComplex (Rep ℤ G) where
-  X₁ := Rep.trivial ℤ G (ZMod n)
-  X₂ := Rep.trivial ℤ G (ZMod (n * n))
-  X₃ := Rep.trivial ℤ G (ZMod n)
-  f := (trivialFunctor ℤ G).map (ModuleCat.ofHom (ZMod.mulCastHom n rfl).toIntLinearMap)
-  g := (trivialFunctor ℤ G).map
-    (ModuleCat.ofHom (ZMod.castHom (Dvd.intro_left n rfl) (ZMod n)).toAddMonoidHom.toIntLinearMap)
-  zero := by
-    ext x
-    exact ZMod.castHom_mulCastHom n rfl x
-
--- Not `@[simp]`: `simp` already evaluates both maps through `Rep.trivialFunctor_map_hom` and
--- `ModuleCat.hom_ofHom`.
-/-- The first map of `ℤ/n → ℤ/n² → ℤ/n` is multiplication by `n`. -/
-theorem bocksteinShortComplex_f_hom_apply (x : ZMod n) :
-    (bocksteinShortComplex G n).f.hom x = ZMod.mulCastHom n rfl x :=
-  rfl
-
-/-- The second map of `ℤ/n → ℤ/n² → ℤ/n` is reduction modulo `n`. -/
-theorem bocksteinShortComplex_g_hom_apply (y : ZMod (n * n)) :
-    (bocksteinShortComplex G n).g.hom y = ZMod.castHom (Dvd.intro_left n rfl) (ZMod n) y :=
-  rfl
-
-/-- For `n ≠ 0`, the sequence `0 → ℤ/n → ℤ/n² → ℤ/n → 0` of trivial representations is short
-exact. -/
-theorem bocksteinShortComplex_shortExact [NeZero n] : (bocksteinShortComplex G n).ShortExact :=
-  -- the forgetful functor to `ModuleCat ℤ` is faithful, and sends the complex to the sequence of
-  -- underlying abelian groups
-  ShortExact.reflects_shortExact_of_faithful (forget₂ (Rep ℤ G) (ModuleCat ℤ))
-    (ModuleCat.shortComplex_shortExact _ (ZMod.exact_mulCastHom_castHom n rfl)
-      (ZMod.mulCastHom_injective n rfl (NeZero.ne n))
-      (ZMod.castHom_surjective (Dvd.intro_left n rfl)))
-
-end Rep
 
 namespace TauCeti.TateCohomology
 
