@@ -153,6 +153,11 @@ open MeasureTheory Metric Real
 theorem volume_real_ball (a : ℂ) {r : ℝ} (hr : 0 ≤ r) : volume.real (ball a r) = π * r ^ 2 := by
   simp [Measure.real, Complex.volume_ball, ENNReal.toReal_ofReal hr, mul_comm]
 
+/-- A closed disc of radius `r ≥ 0` in `ℂ` has real volume `π * r ^ 2`. -/
+theorem volume_real_closedBall (a : ℂ) {r : ℝ} (hr : 0 ≤ r) :
+    volume.real (closedBall a r) = π * r ^ 2 := by
+  simp [Measure.real, Complex.volume_closedBall, ENNReal.toReal_ofReal hr, mul_comm]
+
 /-- A closed unit disc in `ℂ` has volume `π`. -/
 theorem volume_closedBall_one (z : ℂ) : volume (closedBall z 1) = ENNReal.ofReal π := by
   rw [Complex.volume_closedBall, ENNReal.ofReal_one, one_pow, one_mul, ← ENNReal.ofReal_coe_nnreal,

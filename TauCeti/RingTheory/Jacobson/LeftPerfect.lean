@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Idempotents.Semiperfect
 public import TauCeti.RingTheory.Jacobson.Semilocal
 public import TauCeti.RingTheory.Jacobson.TNilpotent
 
@@ -22,13 +23,15 @@ perfect exactly when `SingleObj Aᵐᵒᵖ` is (`TauCeti.isLeftPerfectCategory_s
 properties of left perfect rings, for instance that semiprimary rings are left perfect
 (`TauCeti.IsLeftPerfectRing.of_isSemiprimaryRing`), are deduced from the categorical statements in
 `TauCeti.CategoryTheory.Preadditive.LeftPerfect`; semiperfectness and transfer along surjections
-are proved directly here.
+and to finite products are proved directly here.
 
 Left T-nilpotence makes every element of the radical nilpotent, so idempotents lift modulo the
 radical and a left perfect ring is semiperfect. Left perfectness passes to surjective images: the
 radical of a surjective image of a semilocal ring is the image of the radical
 (`RingHom.map_jacobson_of_surjective`), so a sequence in the radical of the image lifts to a
-sequence in the radical of the source.
+sequence in the radical of the source. A finite product of left perfect rings is semiperfect,
+hence semilocal, and the components of a sequence in its radical lie in the radicals of the
+factors, so T-nilpotence holds in each component and therefore in the product.
 
 ## Main definitions
 
@@ -39,6 +42,7 @@ sequence in the radical of the source.
 * `TauCeti.IsLeftPerfectRing.isSemiperfectRing`: a left perfect ring is semiperfect.
 * `RingHom.isLeftPerfectRing_of_surjective`: a surjective image of a left perfect ring is left
   perfect.
+* `TauCeti.IsLeftPerfectRing.pi`: a finite product of left perfect rings is left perfect.
 * `RingEquiv.isLeftPerfectRing_iff`: left perfectness is invariant under ring isomorphism.
 
 ## References
@@ -89,6 +93,23 @@ theorem _root_.RingHom.isLeftPerfectRing_of_surjective [IsLeftPerfectRing A] (f 
     refine ⟨n, ?_⟩
     have hb' : b = f ∘ a := funext fun i ↦ (hab i).symm
     rw [hb', ← List.map_map, ← map_list_prod, hn, map_zero]
+
+/-- **A finite product of left perfect rings is left perfect.** -/
+instance IsLeftPerfectRing.pi {ι : Type*} [Finite ι] (L : ι → Type*) [∀ i, Ring (L i)]
+    [∀ i, IsLeftPerfectRing (L i)] : IsLeftPerfectRing (∀ i, L i) where
+  toIsSemilocalRing := inferInstance
+  isLeftTNilpotent := by
+    have := Fintype.ofFinite ι
+    rw [isLeftTNilpotent_iff]
+    intro a ha
+    have hmem (i : ι) (k : ℕ) : a k i ∈ Ring.jacobson (L i) := by
+      rw [← (Pi.evalRingHom L i).map_jacobson_of_surjective (Function.surjective_eval i)]
+      exact Ideal.mem_map_of_mem _ (ha k)
+    choose N hN using fun i ↦
+      isLeftTNilpotent_iff.mp IsLeftPerfectRing.isLeftTNilpotent (fun k ↦ a k i) (hmem i)
+    refine ⟨Finset.univ.sup N, funext fun i ↦ ?_⟩
+    rw [Pi.list_prod_apply, List.map_map, Pi.zero_apply]
+    exact prod_range_eq_zero_of_le (Finset.le_sup (f := N) (Finset.mem_univ i)) (hN i)
 
 /-- Left perfectness transfers along a ring isomorphism. -/
 theorem _root_.RingEquiv.isLeftPerfectRing [IsLeftPerfectRing A] (e : A ≃+* B) :

@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Finite.Sum
 public import Mathlib.ModelTheory.Complexity
 public import TauCeti.ModelTheory.Complexity
+public import TauCeti.ModelTheory.Equivalence
 public import TauCeti.ModelTheory.Syntax
 
 /-!
@@ -29,11 +30,19 @@ in which elimination is verified for concrete theories, such as divisible ordere
 where one solves for the quantified variable in a quantifier-free condition. The names and
 statements follow the Mathlib quantifier elimination series
 leanprover-community/mathlib4#41112–#41116 (`Mathlib/ModelTheory/QuantifierElimination.lean`).
+
+Quantifier elimination passes to larger theories (`Theory.HasQuantifierElimination.mono`), and
+`IsQFEquivalent` is invariant under renaming free variables along an equivalence
+(`Theory.isQFEquivalent_relabel_equiv_iff`). Since the finite types of free variables suffice,
+quantifier elimination does not depend on the universe of the free-variable types
+(`Theory.hasQuantifierElimination_iff_universe`); this lets it be applied to sentences and to
+formulas in `Fin n`, whatever universe it was stated in. Quantifier elimination also persists after
+naming constants (`Theory.HasQuantifierElimination.onTheory_lhomWithConstants`).
 -/
 
 public section
 
-universe w u v
+universe w w' u v
 
 namespace FirstOrder.Language.Theory
 
@@ -203,5 +212,76 @@ theorem hasQuantifierElimination_iff_ex_isQFEquivalent_of_isQF (T : L.Theory) :
       isQFEquivalent_of_forall_isQF_ex h φ⟩
 
 end OneQuantifier
+
+section Invariance
+
+variable {T : L.Theory}
+
+/-- `IsQFEquivalent` passes to larger theories. -/
+theorem IsQFEquivalent.mono {T' : L.Theory} {α : Type w} {n : ℕ} {φ : L.BoundedFormula α n}
+    (h : T.IsQFEquivalent φ) (hT : T ⊆ T') : T'.IsQFEquivalent φ := by
+  obtain ⟨ψ, hψ, hφψ⟩ := h
+  exact .of_isQF hψ (hφψ.mono hT)
+
+/-- Quantifier elimination passes to larger theories, for instance to the union of the theory
+with any further set of sentences. -/
+theorem HasQuantifierElimination.mono {T' : L.Theory} (h : HasQuantifierElimination.{w} T)
+    (hT : T ⊆ T') : HasQuantifierElimination.{w} T' :=
+  fun φ => (h.isQFEquivalent φ).mono hT
+
+/-- Renaming the free variables of an `IsQFEquivalent` formula gives an `IsQFEquivalent`
+formula. -/
+theorem IsQFEquivalent.relabel {α : Type*} {β : Type*} {φ : L.Formula α}
+    (h : T.IsQFEquivalent φ) (g : α → β) : T.IsQFEquivalent (φ.relabel g) := by
+  obtain ⟨ψ, hψ, hφψ⟩ := h
+  refine .of_isQF (hψ.relabel (Sum.inl ∘ g)) fun M v xs => ?_
+  rw [Subsingleton.elim xs default]
+  exact Formula.realize_iff.2
+    (Formula.realize_relabel.trans (hφψ.realize_iff.trans Formula.realize_relabel.symm))
+
+/-- Renaming the free variables along an equivalence preserves and reflects
+`IsQFEquivalent`. -/
+@[simp]
+theorem isQFEquivalent_relabel_equiv_iff {α : Type*} {β : Type*} {φ : L.Formula α}
+    (e : α ≃ β) : T.IsQFEquivalent (φ.relabel e) ↔ T.IsQFEquivalent φ := by
+  refine ⟨fun h => ?_, (·.relabel e)⟩
+  refine (Iff.isQFEquivalent_iff fun M v xs => ?_).1 (h.relabel e.symm)
+  rw [Subsingleton.elim xs default]
+  refine Formula.realize_iff.2 ?_
+  rw [Formula.realize_relabel, Formula.realize_relabel]
+  simp [Function.comp_def]
+
+private theorem hasQuantifierElimination_of_universe (h : HasQuantifierElimination.{w} T) :
+    HasQuantifierElimination.{w'} T := by
+  refine (hasQuantifierElimination_iff_finite_isQFEquivalent T).2 fun {α} _ φ => ?_
+  obtain ⟨k, ⟨e⟩⟩ := Finite.exists_equiv_fin α
+  exact (isQFEquivalent_relabel_equiv_iff (e.trans Equiv.ulift.{w}.symm)).1
+    (h.isQFEquivalent _)
+
+/-- Quantifier elimination does not depend on the universe of the free-variable types. -/
+theorem hasQuantifierElimination_iff_universe :
+    HasQuantifierElimination.{w} T ↔ HasQuantifierElimination.{w'} T :=
+  ⟨hasQuantifierElimination_of_universe, hasQuantifierElimination_of_universe⟩
+
+/-- Quantifier elimination persists after naming constants: if `T` eliminates quantifiers, so does
+its image in the language `L[[γ]]`. -/
+theorem HasQuantifierElimination.onTheory_lhomWithConstants (h : HasQuantifierElimination.{w} T)
+    (γ : Type*) :
+    HasQuantifierElimination.{w} ((L.lhomWithConstants γ).onTheory T) := by
+  refine (hasQuantifierElimination_iff _).2 fun {α} φ => ?_
+  obtain ⟨ψ, hψ, hφψ⟩ := (HasQuantifierElimination.isQFEquivalent
+    (hasQuantifierElimination_iff_universe.1 h)
+    (BoundedFormula.constantsVarsEquiv φ)).exists_representative
+  refine .of_isQF (BoundedFormula.isQF_constantsVarsEquiv_symm_iff.2 hψ) fun M v xs => ?_
+  -- `M` is an `L[[γ]]`-structure; its reduct to `L` is a model of `T`, and the constants of `γ`
+  -- are read off as the extra free variables of `constantsVarsEquiv φ`.
+  let : L.Structure M := (L.lhomWithConstants γ).reduct M
+  have : M ⊨ T := (LHom.onTheory_model _ _).1 M.is_model
+  rw [BoundedFormula.realize_iff, ← BoundedFormula.realize_constantsVarsEquiv,
+    ← BoundedFormula.realize_constantsVarsEquiv (φ := BoundedFormula.constantsVarsEquiv.symm ψ),
+    BoundedFormula.constantsVarsEquiv.apply_symm_apply]
+  exact hφψ.realize_bd_iff
+
+end Invariance
 
 end FirstOrder.Language.Theory

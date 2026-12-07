@@ -7,7 +7,11 @@ module
 
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Plane
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
+import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Norm
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
 
@@ -32,6 +36,17 @@ exact form. Where `χ = 1` near `s` and `α ≠ 0`, `χ(s) τ` is the phase form
 `χ = 1` on `(c, ∞)` with `c ≥ 0`, `Θ` is therefore supported in `{s ≤ c}`
 (`CovariantDerivative.IsHermitianLine.tsupport_cutoffCurrent_subset`).
 
+At every point, including the zeros of `α`, the cutoff current is
+`Θ(v, w) = -(1 - χ(s)) f(v, w) + 2 χ'(s) ⟪J ∇_v α, ∇_w α⟫`
+(`CovariantDerivative.IsHermitianLine.cutoffCurrent_apply_pair`): away from the zeros,
+`d(χ(s) τ) = χ'(s) ds ∧ τ + χ(s) f`, and in the orthogonal frame `(α, J α)` of the fibre
+`(ds ∧ τ)(v, w) = 2 ⟪J ∇_v α, ∇_w α⟫`
+(`TauCeti.norm_sq_mul_inner_apply_of_skew`). This splits `Θ` into a multiple of the
+curvature and a two-form in `∇α` alone. For the trivial line over a vector space the same
+splitting (`TauCeti.SeibergWitten.cutoffCurrent_apply_pair`) is the form in which the distance of
+`Θ` to the cone of positive `(1,1)`-forms is estimated
+(`TauCeti.SeibergWitten.infDist_positiveCone_cutoffCurrent_le`).
+
 In Taubes's passage from solutions of the Seiberg–Witten equations on a symplectic four-manifold
 to pseudoholomorphic curves, `V` is the twisting line `E`, `α` is the component of the rescaled
 spinor along the canonical unit spinor, and `Θ` is the closed form, supported near the zeros of
@@ -43,6 +58,11 @@ construction for a connection form on a trivial line over a vector space, with i
 
 * `CovariantDerivative.cutoffPhaseForm`: the one-form `χ(|α|²) τ`.
 * `CovariantDerivative.cutoffCurrent`: the cutoff current `Θ = d(χ(|α|²) τ) - f`.
+
+## Main results
+
+* `CovariantDerivative.IsHermitianLine.cutoffCurrent_apply_pair`: the cutoff current on a pair of
+  tangent vectors.
 
 ## References
 
@@ -166,11 +186,14 @@ theorem mextDeriv_cutoffCurrent (hL : cov.IsHermitianLine J) {α : Π x : M, V x
       ((isSmoothBundleForm_def _ _).mpr (hτ.of_le (m := 2) (by simp)).contMDiff)]
   simp
 
-/-- **The cutoff current vanishes where `χ = 1`**: for a smooth section `α` of a Hermitian line, the
-cutoff current vanishes at a point `x` with `α x ≠ 0` where `χ` is `1` near `|α x|²`. -/
-theorem cutoffCurrent_eq_zero (hL : cov.IsHermitianLine J) {α : Π x : M, V x}
-    (hα : CMDiff ∞ (T% α)) {χ : ℝ → ℝ} {x : M} (hx : α x ≠ 0) (hχ : χ =ᶠ[𝓝 (‖α x‖ ^ 2)] 1) :
-    cov.cutoffCurrent J χ α x = 0 := by
+/-- Near a point `x` where `α x ≠ 0`, the cutoff phase form is `χ(|α|²) θ` for a smooth one-form
+`θ`, the phase form of the unit section `α / |α|`, which is `⟪J α, ∇α⟫ / |α|²` at `x` and whose
+exterior derivative at `x` is the curvature form. -/
+private theorem exists_cutoffPhaseForm_eventuallyEq_smul (hL : cov.IsHermitianLine J)
+    {α : Π x : M, V x} (hα : CMDiff ∞ (T% α)) {x : M} (hx : α x ≠ 0) :
+    ∃ θ : SmoothForm I M ℝ 1, cov.lineCurvatureForm J x = mextDeriv θ.val x ∧
+      (∀ v, θ.val x ![v] = cov.phaseForm J α x v / ‖α x‖ ^ 2) ∧
+      ∀ χ : ℝ → ℝ, ∀ᶠ y in 𝓝 x, cov.cutoffPhaseForm J χ α y = χ (‖α y‖ ^ 2) • θ.val y := by
   have hs : CMDiff ∞ (fun y ↦ ‖α y‖ ^ 2) := (contMDiff_norm_sq_bundle I ∞ F V).comp hα
   have hpos : 0 < ‖α x‖ ^ 2 := by positivity
   obtain ⟨g, hg, hgα⟩ := VectorBundle.exists_contMDiff_eq_inv_norm hα (half_pos hpos)
@@ -184,19 +207,83 @@ theorem cutoffCurrent_eq_zero (hL : cov.IsHermitianLine J) {α : Π x : M, V x}
     rw [Pi.smul_apply', hgα y hy.le]
     exact norm_smul_inv_norm (hα₀ y hy)
   obtain ⟨θ, hθ⟩ := cov.exists_smoothForm_eq_phaseForm J (g • α) hL.contMDiff hu
-  -- Near `x`, the cutoff phase form is the phase form `⟪J α, ∇α⟫ / |α|²` of the unit section
-  -- `g • α = α / |α|`, whose exterior derivative is the curvature form.
-  have hτ : ∀ᶠ y in 𝓝 x, cov.cutoffPhaseForm J χ α y = θ.val y := by
-    filter_upwards [hU.mem_nhds hxU, hs.continuous.continuousAt.eventually hχ] with y hy hχy
-    ext v
-    have hv : ![v 0] = v := FinVec.etaExpand_eq v
-    rw [cutoffPhaseForm_apply, ← hv, hθ,
-      phaseForm_smul cov J α (hL.inner_apply_left y) (hg.mdifferentiableAt (by simp))
-        (hα.mdifferentiableAt (by simp)),
-      hgα y hy.le]
-    simp [hχy]
-  rw [cutoffCurrent_apply, mextDeriv_congr_of_eventuallyEq hτ,
-    hL.lineCurvatureForm_eq_mextDeriv hu hU hu₁ θ hθ hxU, sub_self]
+  -- On `U`, the phase form of `g • α = α / |α|` is `⟪J α, ∇α⟫ / |α|²`.
+  have hθα : ∀ y ∈ U, ∀ v, θ.val y ![v] = cov.phaseForm J α y v / ‖α y‖ ^ 2 := by
+    intro y hy v
+    rw [hθ, phaseForm_smul cov J α (hL.inner_apply_left y) (hg.mdifferentiableAt (by simp))
+      (hα.mdifferentiableAt (by simp)), hgα y hy.le]
+    simp [div_eq_inv_mul]
+  refine ⟨θ, hL.lineCurvatureForm_eq_mextDeriv hu hU hu₁ θ hθ hxU, hθα x hxU, fun χ ↦ ?_⟩
+  filter_upwards [hU.mem_nhds hxU] with y hy
+  ext v
+  have hv : ![v 0] = v := FinVec.etaExpand_eq v
+  have hθv := hθα y hy (v 0)
+  rw [hv] at hθv
+  rw [cutoffPhaseForm_apply, smul_apply, smul_eq_mul, hθv]
+  ring
+
+/-- **The cutoff current vanishes where `χ = 1`**: for a smooth section `α` of a Hermitian line, the
+cutoff current vanishes at a point `x` with `α x ≠ 0` where `χ` is `1` near `|α x|²`. -/
+theorem cutoffCurrent_eq_zero (hL : cov.IsHermitianLine J) {α : Π x : M, V x}
+    (hα : CMDiff ∞ (T% α)) {χ : ℝ → ℝ} {x : M} (hx : α x ≠ 0) (hχ : χ =ᶠ[𝓝 (‖α x‖ ^ 2)] 1) :
+    cov.cutoffCurrent J χ α x = 0 := by
+  have hs : CMDiff ∞ (fun y ↦ ‖α y‖ ^ 2) := (contMDiff_norm_sq_bundle I ∞ F V).comp hα
+  obtain ⟨θ, hf, -, hτ⟩ := hL.exists_cutoffPhaseForm_eventuallyEq_smul hα hx
+  -- Near `x`, `χ(|α|²) = 1`, so the cutoff phase form is `θ`, whose exterior derivative is the
+  -- curvature form.
+  have hτ' : ∀ᶠ y in 𝓝 x, cov.cutoffPhaseForm J χ α y = θ.val y := by
+    filter_upwards [hτ χ, hs.continuous.continuousAt.eventually hχ] with y hy hχy
+    rw [hy, hχy, Pi.one_apply, one_smul]
+  rw [cutoffCurrent_apply, mextDeriv_congr_of_eventuallyEq hτ', hf, sub_self]
+
+/-- **The cutoff current on a pair of tangent vectors.** For a smooth section `α` of a Hermitian
+line and a cutoff `χ` vanishing near `0` and differentiable at `s = |α(x)|²`,
+
+`Θ(v, w) = -(1 - χ(s)) f(v, w) + 2 χ'(s) ⟪J ∇_v α, ∇_w α⟫`,
+
+where `-f = i F_∇`. Away from the zeros of `α` the second term is `χ'(s) (ds ∧ τ)(v, w)`, with
+`ds = 2 ⟪α, ∇α⟫` and `τ = ⟪J α, ∇α⟫ / s`; near the zeros of `α` it vanishes and `Θ = -f`. The
+identity holds at every point, including the zeros of `α`. -/
+theorem cutoffCurrent_apply_pair (hL : cov.IsHermitianLine J) {α : Π x : M, V x}
+    (hα : CMDiff ∞ (T% α)) {χ : ℝ → ℝ} {x : M} (hχ : DifferentiableAt ℝ χ (‖α x‖ ^ 2))
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (v w : TangentSpace I x) :
+    cov.cutoffCurrent J χ α x ![v, w] =
+      -(1 - χ (‖α x‖ ^ 2)) * cov.lineCurvatureForm J x ![v, w] +
+        2 * deriv χ (‖α x‖ ^ 2) * inner ℝ (J x (cov α x v)) (cov α x w) := by
+  have hs : CMDiff ∞ (fun y ↦ ‖α y‖ ^ 2) := (contMDiff_norm_sq_bundle I ∞ F V).comp hα
+  rcases eq_or_ne (α x) 0 with h | h
+  · -- Near a zero of `α` the cutoff phase form vanishes, and so do `χ(0)` and `χ'(0)`.
+    have hs₀ : (fun y ↦ ‖α y‖ ^ 2) x = 0 := by simp [h]
+    have hz : ∀ᶠ y in 𝓝 x, cov.cutoffPhaseForm J χ α y = (0 : RoughForm I M ℝ 1) y := by
+      filter_upwards [hs.continuous.continuousAt.eventually (hs₀ ▸ hχ₀)] with y hy
+      ext u
+      simp [hy]
+    have hd : deriv χ 0 = 0 := by
+      rw [hχ₀.deriv_eq]
+      simp
+    rw [cutoffCurrent_apply, mextDeriv_congr_of_eventuallyEq hz, mextDeriv_zero]
+    simp [h, hχ₀.self_of_nhds, hd]
+  · -- Away from the zeros, `d(χ(s) θ) = χ'(s) ds ∧ θ + χ(s) dθ` with `dθ = f` and
+    -- `ds = 2 ⟪α, ∇α⟫`.
+    obtain ⟨θ, hf, hθx, hτ⟩ := hL.exists_cutoffPhaseForm_eventuallyEq_smul hα h
+    have hc : MDiffAt (fun y ↦ χ (‖α y‖ ^ 2)) x :=
+      DifferentiableAt.comp_mdifferentiableAt (f := fun y ↦ ‖α y‖ ^ 2) hχ
+        (hs.mdifferentiableAt (by simp))
+    have hdc : ∀ u, mvfderiv I (fun y ↦ χ (‖α y‖ ^ 2)) x u =
+        deriv χ (‖α x‖ ^ 2) * (2 * inner ℝ (cov α x u) (α x)) := fun u ↦ by
+      -- The chain rule is stated for `χ ∘ g`; unfold it to the pointwise form used here.
+      have hcomp := mvfderiv_scalar_comp (I := I) (hs.mdifferentiableAt (by simp)) hχ
+      rw [Function.comp_def] at hcomp
+      rw [hcomp, smul_apply, smul_eq_mul,
+        hL.isMetricCompatible.mvfderiv_norm_sq (hα.mdifferentiableAt (by simp))]
+    rw [cutoffCurrent_apply, sub_apply, mextDeriv_congr_of_eventuallyEq (hτ χ),
+      mextDeriv_fun_smul_apply hc (θ.mdifferentiableAt x) v w, ← hf]
+    -- In the frame `(α, J α)` of the fibre, `|α|² ⟪J a, b⟫ = ⟪α, a⟫ ⟪J α, b⟫ - ⟪α, b⟫ ⟪J α, a⟫`.
+    have key := TauCeti.norm_sq_mul_inner_apply_of_skew (hL.finrank_fiber x)
+      (hL.inner_apply_left x) (α x) (cov α x v) (cov α x w)
+    simp only [hdc, hθx, phaseForm_apply, real_inner_comm] at key ⊢
+    field_simp
+    linear_combination -2 * deriv χ (‖α x‖ ^ 2) * key
 
 /-- **Support of the cutoff current.** If `χ = 1` on `(c, ∞)` with `c ≥ 0`, the cutoff current is
 supported in `{|α|² ≤ c}`. -/

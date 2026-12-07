@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm
+public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedCoordinates
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
@@ -64,6 +65,11 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
   `PeriodPair.IsNormalizedPointed.deriv_translatedY`, and
   `PeriodPair.IsNormalizedPointed.deriv_translatedY_zero`: `x' = 2 y + a₁ x`,
   `x'² = x (4 x² + a₁² x + 4)`, `y' = 1 + 3 x² - a₁ y` for `z + t ∉ Λ`, and `y'(0) = 1`.
+* `PeriodPair.IsNormalizedPointed.X_sq_dvd_taylorSeries_translatedY_sub_X` and
+  `PeriodPair.IsNormalizedPointed.X_pow_three_dvd_taylorSeries_translatedX_sub_X_sq`: the Taylor
+  series at `0` satisfy `y = z + O(z²)` and `x = z² + O(z³)`.
+* `PeriodPair.IsNormalizedPointed.derivative_taylorSeries_translatedY`: the Taylor series at `0`
+  satisfy the formal differential equation `y' = 1 + 3 x² - a₁ y`.
 * `PeriodPair.IsNormalizedPointed.nonsingular_orderTwoForm` and
   `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_add`: for `z + t ∉ Λ`,
   `(x(z), y(z))` is nonsingular on `orderTwoForm a₁` and `φ_C(z + t) = (x(z), y(z))`.
@@ -78,11 +84,21 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
   `grh/src/Lib/CM/Sigma/ThetaSections.lean` in `grh-lean`
   (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
   PBC), generalized from `CMLattice d` to any `PeriodPair.IsNormalizedPointed`.
+* Taylor expansions at `0` adapted from `New.CMLattice.isSeriesGenerator_translatedY` in
+  `grh/src/Lib/CM/FormalGroup/IntegralParameter.lean` and from
+  `New.CMLattice.X_sq_dvd_taylorVia_translatedX` and `New.CMLattice.coeff_two_taylorVia_translatedX`
+  in `grh/src/Lib/CM/Integrality/LogTheta.lean` in `grh-lean` (same commit and license),
+  generalized from the `p`-adic Taylor series of `CMLattice d` to the complex Taylor series of any
+  `PeriodPair.IsNormalizedPointed`.
+* The formal differential equation of the Taylor series of `y` adapted from
+  `New.CMLattice.derivative_taylorVia_translatedY` in `grh/src/Lib/CM/Sigma/ThetaSections.lean`
+  in `grh-lean` (same commit and license), generalized in the same way.
 -/
 
 public section
 
 open WeierstrassCurve
+open Filter Topology TauCeti
 
 namespace PeriodPair
 
@@ -278,6 +294,69 @@ theorem deriv_translatedY_zero (h : L.IsNormalizedPointed t a₁) :
   rw [h.deriv_translatedY (by simpa using h.notMem), L.translatedX_zero,
     L.translatedY_zero a₁ h.two_mul_mem]
   ring
+
+/-- `y = z + O(z²)`: the Taylor series of `y = L.translatedY t a₁` at `0` is `X` modulo `X²`. -/
+theorem X_sq_dvd_taylorSeries_translatedY_sub_X (h : L.IsNormalizedPointed t a₁) :
+    PowerSeries.X ^ 2 ∣ taylorSeries (L.translatedY t a₁) 0 - PowerSeries.X := by
+  have hy := L.analyticAt_translatedY a₁ (z := 0) (by simpa using h.notMem)
+  refine PowerSeries.X_pow_dvd_iff.2 fun m hm ↦ ?_
+  interval_cases m
+  · rw [map_sub, PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_taylorSeries,
+      L.translatedY_zero a₁ h.two_mul_mem]
+    simp
+  · rw [map_sub, hy.coeff_taylorSeries_eq_iteratedDeriv_div, iteratedDeriv_one,
+      h.deriv_translatedY_zero, PowerSeries.coeff_X]
+    simp
+
+/-- `x = z² + O(z³)`: the Taylor series of `x = L.translatedX t` at `0` is `X²` modulo `X³`. -/
+theorem X_pow_three_dvd_taylorSeries_translatedX_sub_X_sq (h : L.IsNormalizedPointed t a₁) :
+    PowerSeries.X ^ 3 ∣ taylorSeries (L.translatedX t) 0 - PowerSeries.X ^ 2 := by
+  have h0 : (0 : ℂ) + t ∉ L.lattice := by simpa using h.notMem
+  have hx := L.analyticAt_translatedX h0
+  -- the coefficient of `z²` is `x''(0) / 2`; near `0`, `x' = 2 y + a₁ x`, so
+  -- `x''(0) = 2 y'(0) + a₁ x'(0) = 2` with `y'(0) = 1` and `x'(0) = 0`
+  have hnhds : ∀ᶠ z in 𝓝 (0 : ℂ), z + t ∉ L.lattice :=
+    (L.isClosed_lattice.isOpen_compl.preimage (continuous_id.add continuous_const)).mem_nhds h0
+  have hderiv : deriv (L.translatedX t) =ᶠ[𝓝 0]
+      fun z ↦ 2 * L.translatedY t a₁ z + a₁ * L.translatedX t z :=
+    hnhds.mono fun z hz ↦ L.deriv_translatedX a₁ hz
+  have hsecond : deriv (deriv (L.translatedX t)) 0 = 2 := by
+    rw [hderiv.deriv_eq, (((h.hasDerivAt_translatedY h0).const_mul 2).fun_add
+      ((L.hasDerivAt_translatedX a₁ h0).const_mul a₁)).deriv, L.translatedX_zero,
+      L.translatedY_zero a₁ h.two_mul_mem]
+    ring
+  refine PowerSeries.X_pow_dvd_iff.2 fun m hm ↦ ?_
+  interval_cases m
+  · simp
+  · rw [map_sub, hx.coeff_taylorSeries_eq_iteratedDeriv_div, iteratedDeriv_one,
+      L.deriv_translatedX_zero h.notMem h.two_mul_mem, PowerSeries.coeff_X_pow]
+    simp
+  · rw [map_sub, hx.coeff_taylorSeries_eq_iteratedDeriv_div, iteratedDeriv_succ,
+      iteratedDeriv_one, hsecond, PowerSeries.coeff_X_pow]
+    norm_num
+
+/-- The Taylor series at `0` of `x = L.translatedX t` and `y = L.translatedY t a₁` satisfy the
+formal differential equation `y' = 1 + 3 x² - a₁ y`. -/
+theorem derivative_taylorSeries_translatedY (h : L.IsNormalizedPointed t a₁) :
+    PowerSeries.derivative (taylorSeries (L.translatedY t a₁) 0) =
+      1 + 3 * taylorSeries (L.translatedX t) 0 ^ 2 -
+        PowerSeries.C a₁ * taylorSeries (L.translatedY t a₁) 0 := by
+  have h0 : (0 : ℂ) + t ∉ L.lattice := by simpa using h.notMem
+  have hx := L.analyticAt_translatedX h0
+  have hy := L.analyticAt_translatedY a₁ h0
+  have hev : deriv (L.translatedY t a₁) =ᶠ[𝓝 0] (fun _ ↦ (1 : ℂ)) +
+      (fun _ ↦ (3 : ℂ)) * L.translatedX t ^ 2 - (fun _ ↦ a₁) * L.translatedY t a₁ := by
+    filter_upwards [(L.isClosed_lattice.isOpen_compl.preimage
+      (continuous_id.add continuous_const)).mem_nhds h0] with z hz
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Pi.pow_apply]
+    exact h.deriv_translatedY hz
+  rw [derivative_taylorSeries hy, taylorSeries_congr hev,
+    taylorSeries_sub (analyticAt_const.add (analyticAt_const.mul (hx.pow 2)))
+      (analyticAt_const.mul hy),
+    taylorSeries_add analyticAt_const (analyticAt_const.mul (hx.pow 2)),
+    taylorSeries_mul analyticAt_const (hx.pow 2), taylorSeries_mul analyticAt_const hy,
+    taylorSeries_pow hx, taylorSeries_const, taylorSeries_const, taylorSeries_const, map_one,
+    map_ofNat]
 
 /-- For `z + t ∉ Λ`, the translated point `(x(z), y(z))` is nonsingular on `orderTwoForm a₁`. -/
 theorem nonsingular_orderTwoForm (h : L.IsNormalizedPointed t a₁) {z : ℂ}

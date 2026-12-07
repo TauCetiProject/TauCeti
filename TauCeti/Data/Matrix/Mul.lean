@@ -48,7 +48,10 @@ depends on the family only through its entry covariance `∑ p, E p a b * E p c 
 rectangular matrix `U` intertwines `f a` and `g a` for every entry `a` of a list `L`, then `U`
 intertwines the ordered list products `(L.map f).prod` and `(L.map g).prod`. A square matrix
 fixes a vector `w` when its columns at the indices where `w` is nonzero are those of the identity
-matrix.
+matrix. Over a commutative semiring, a cleared right inverse `G' * F = c • 1` transports across a
+congruence `Jᵀ * G * J = G'` with right inverse `J * K = 1` to `G * (J * F * Jᵀ) = c • 1`, and a
+symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
+`K * Fᵀ * (G * J) = c • 1`.
 
 ## Main results
 
@@ -99,6 +102,10 @@ matrix.
   vector `e_j` exactly when its column `j` is that of `1`.
 * `Matrix.mulVec_mulVec_eq_smul_of_mul_eq_smul`: if `A * F = c • 1` for rectangular matrices `A`
   and `F` over a semiring, then `A *ᵥ (F *ᵥ w) = c • w`.
+* `Matrix.mul_mul_mul_transpose_eq_smul_one`: transports a cleared right inverse `G' * F = c • 1`
+  across `Jᵀ * G * J = G'` with `J * K = 1` to `G * (J * F * Jᵀ) = c • 1`.
+* `Matrix.mul_transpose_mul_mul_eq_smul_one`: gives the cleared left inverse
+  `K * Fᵀ * (G * J) = c • 1` from `Gᵀ = G`, `K * J = 1`, and `G * F = c • 1`.
 -/
 
 public section
@@ -436,5 +443,35 @@ theorem mulVec_mulVec_eq_smul_of_mul_eq_smul {m n' R : Type*} [Fintype m] [Finty
     (hAF : A * F = c • 1) (w : m → R) :
     A *ᵥ (F *ᵥ w) = c • w := by
   rw [mulVec_mulVec, hAF, smul_mulVec, one_mulVec]
+
+section CommSemiring
+
+variable {m n R : Type*} [Fintype m] [CommSemiring R]
+
+/-- Transport of a cleared right inverse across a congruence `Jᵀ * G * J = G'`: if `J * K = 1`,
+`Jᵀ * G * J = G'`, and `G' * F = c • 1`, then `G * (J * F * Jᵀ) = c • 1`. -/
+theorem mul_mul_mul_transpose_eq_smul_one [Fintype n] [DecidableEq m] [DecidableEq n]
+    {G : Matrix m m R} {G' : Matrix n n R} {J : Matrix m n R} {K : Matrix n m R}
+    {F : Matrix n n R} {c : R}
+    (hJK : J * K = 1) (hG : Jᵀ * G * J = G') (hF : G' * F = c • 1) :
+    G * (J * F * Jᵀ) = c • 1 := by
+  have hKJ : Kᵀ * Jᵀ = 1 := by rw [← transpose_mul, hJK, transpose_one]
+  calc G * (J * F * Jᵀ)
+    _ = Kᵀ * Jᵀ * G * (J * F * Jᵀ) := by rw [hKJ, Matrix.one_mul]
+    _ = Kᵀ * (Jᵀ * G * J * F) * Jᵀ := by simp only [Matrix.mul_assoc]
+    _ = c • 1 := by rw [hG, hF, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hKJ]
+
+/-- Cleared left inverse of a product `G * J` with a symmetric matrix `G`: if `Gᵀ = G`,
+`K * J = 1`, and `G * F = c • 1`, then `K * Fᵀ * (G * J) = c • 1`. -/
+theorem mul_transpose_mul_mul_eq_smul_one [DecidableEq m] [DecidableEq n]
+    {G : Matrix m m R} {J : Matrix m n R} {K : Matrix n m R} {F : Matrix m m R} {c : R}
+    (hG : Gᵀ = G) (hKJ : K * J = 1) (hF : G * F = c • 1) :
+    K * Fᵀ * (G * J) = c • 1 := by
+  have hFt : Fᵀ * G = c • 1 := by
+    rw [← hG, ← transpose_mul, hF, transpose_smul, transpose_one]
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc Fᵀ, hFt, Matrix.smul_mul, Matrix.one_mul,
+    Matrix.mul_smul, hKJ]
+
+end CommSemiring
 
 end Matrix
