@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.BlockAverage.Basic
+public import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.Ring
 
 /-!

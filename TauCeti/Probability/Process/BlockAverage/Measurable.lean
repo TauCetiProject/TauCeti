@@ -33,7 +33,7 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {X : ℕ → Ω → ℝ}
 @[fun_prop]
 theorem measurable_blockAverage {n : ℕ} (k : Fin n → ℕ)
     (hX : ∀ i, Measurable (X (k i))) : Measurable (blockAverage X k) := by
-  rw [blockAverage_eq_sum]
+  rw [blockAverage_eq_sum ℝ]
   simpa only [← Finset.sum_apply] using
     (Finset.measurable_sum Finset.univ fun i _ => hX i).const_smul (n : ℝ)⁻¹
 

@@ -337,9 +337,9 @@ theorem setIntegral_weight_mul_prefix_mul_indicator_eq_condExp
     exact hsum.const_smul ((n : ℝ)⁻¹)
   have havg_bdd : ∀ (n : ℕ) (x : ℕ → α), ‖birkhoffAverage ℝ (shift α) φ n x‖ ≤ 1 := by
     intro n x
-    rw [birkhoffAverage_eq_prefixAverage, prefixAverage_def, Real.norm_eq_abs,
-      abs_of_nonneg (blockAverage_nonneg fun i ↦ hind_nonneg _)]
-    exact blockAverage_le_one fun i ↦ hind_le _
+    rw [birkhoffAverage_eq_prefixAverage, prefixAverage_def, Real.norm_eq_abs, abs_of_nonneg]
+    · exact blockAverage_le_of_nonneg zero_le_one fun i ↦ hind_le _
+    · exact blockAverage_nonneg fun i ↦ hind_nonneg _
   have havg_int : ∀ n : ℕ, Integrable (birkhoffAverage ℝ (shift α) φ n) ρ := fun n ↦
     ⟨(havg_meas n).aestronglyMeasurable,
       .of_bounded (C := 1) (Filter.Eventually.of_forall (havg_bdd n))⟩

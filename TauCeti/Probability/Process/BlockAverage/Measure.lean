@@ -41,7 +41,7 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → 
 theorem memLp_blockAverage {p : ℝ≥0∞} {n : ℕ} (k : Fin n → ℕ)
     (hX_Lp : ∀ i, MemLp (X (k i)) p μ) :
     MemLp (blockAverage X k) p μ := by
-  rw [blockAverage_eq_sum]
+  rw [blockAverage_eq_sum ℝ]
   exact (memLp_finsetSum' _ fun i _ => hX_Lp i).const_smul _
 
 /-- **Conditional expectation commutes with block averages.** The conditional expectation of a
@@ -49,7 +49,7 @@ block average of integrable coordinates is the block average of their conditiona
 theorem condExp_blockAverage {m : MeasurableSpace Ω} {n : ℕ} (k : Fin n → ℕ)
     (hX : ∀ i, Integrable (X (k i)) μ) :
     μ[blockAverage X k | m] =ᵐ[μ] blockAverage (fun i => μ[X i | m]) k := by
-  rw [blockAverage_eq_sum]
+  rw [blockAverage_eq_sum ℝ]
   refine (condExp_smul _ _ _).trans ?_
   filter_upwards [condExp_finsetSum (μ := μ) (m := m) (s := Finset.univ)
     (f := fun i : Fin n => X (k i)) fun i _ => hX i] with ω hω

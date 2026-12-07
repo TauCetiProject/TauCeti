@@ -98,7 +98,7 @@ theorem Contractable.variance_blockAverage [IsFiniteMeasure μ] (hX : Contractab
     Var[blockAverage X k; μ] = (Var[X 0; μ] - cov[X 0, X 1; μ]) / n + cov[X 0, X 1; μ] := by
   have hmeas : ∀ m, AEMeasurable (X m) μ := fun m => (hX_L2 m).aestronglyMeasurable.aemeasurable
   have hne : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  rw [blockAverage_eq_sum, variance_smul, variance_sum (fun i => hX_L2 (k i)),
+  rw [blockAverage_eq_sum ℝ, variance_smul, variance_sum (fun i => hX_L2 (k i)),
     sum_sum_cov_eq hX hmeas hk]
   field_simp
   ring
@@ -127,7 +127,7 @@ theorem Contractable.covariance_blockAverage_of_disjoint [IsFiniteMeasure μ] (h
   have hmeas : ∀ p, AEMeasurable (X p) μ := fun p => (hX_L2 p).aestronglyMeasurable.aemeasurable
   have hne : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
   have hne' : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
-  rw [blockAverage_eq_sum, blockAverage_eq_sum, covariance_smul_left, covariance_smul_right,
+  rw [blockAverage_eq_sum ℝ, blockAverage_eq_sum ℝ, covariance_smul_left, covariance_smul_right,
     covariance_sum_sum (fun i => hX_L2 (k i)) (fun j => hX_L2 (k' j))]
   simp_rw [fun i j => hX.covariance_eq_of_ne (hmeas (k i)) (hmeas (k' j)) (hmeas 0) (hmeas 1)
     (hdisj i j) (by norm_num : (0 : ℕ) ≠ 1)]

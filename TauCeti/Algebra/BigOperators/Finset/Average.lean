@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Group.Invertible.Defs
 public import Mathlib.Algebra.Order.BigOperators.Expect
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.Group.Action.Basic
+import Mathlib.Algebra.Module.Rat
 import Mathlib.Data.Fintype.Order
 import Mathlib.Order.ConditionallyCompleteLattice.Indexed
 
@@ -33,6 +34,7 @@ This identity is useful for second-moment calculations without any independence 
 * `Finset.invOf_card_smul_sum_const`: `⅟#s • ∑ _i ∈ s, v = v`.
 * `Fintype.invOf_card_smul_sum_const`: the same over all of a finite type.
 * `Fintype.expect_prod_type`: the mean over `α × β` is the iterated mean.
+* `Fintype.prod_expect`: the product of finite means is the mean of products over choice functions.
 * `Fintype.inv_card_mul_sum_le_iSup`: the mean of finitely many reals is at most their supremum.
 * `TauCeti.average_sub_sq_eq_sum_sum`: the squared deviation as a double sum.
 -/
@@ -57,6 +59,14 @@ theorem Fintype.invOf_card_smul_sum_const [Fintype ι] [Invertible (Fintype.card
 theorem Fintype.expect_prod_type {α β N : Type*} [Fintype α] [Fintype β] [AddCommMonoid N]
     [Module ℚ≥0 N] (f : α × β → N) : 𝔼 p, f p = 𝔼 a, 𝔼 b, f (a, b) := by
   rw [← Finset.univ_product_univ, Finset.expect_product]
+
+/-- A product of finite averages equals the average of the products over choice functions. -/
+theorem Fintype.prod_expect {α : Type*} {κ : α → Type*} {N : Type*}
+    [Fintype α] [DecidableEq α] [∀ i, Fintype (κ i)] [CommSemiring N] [Module ℚ≥0 N]
+    (f : ∀ i, κ i → N) :
+    (∏ i, 𝔼 j, f i j) = 𝔼 x : ∀ i, κ i, ∏ i, f i (x i) := by
+  simp only [Finset.expect, Finset.card_univ, Finset.prod_smul, Fintype.prod_sum,
+    Fintype.card_pi, Nat.cast_prod, Finset.prod_inv_distrib]
 
 /-- The mean `(card ι)⁻¹ * ∑ i, f i` of finitely many reals is at most their supremum. For an
 empty index type both sides are `0`. -/
