@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import Mathlib.RepresentationTheory.Irreducible
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
 import TauCeti.RepresentationTheory.SolvableImage
 
 /-!

@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.SetLike.Fintype
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import TauCeti.GroupTheory.NormalSubgroup.MinimalNormal
-public import TauCeti.GroupTheory.Solvable
+public import TauCeti.GroupTheory.Solvable.Basic
 import Mathlib.Order.SupClosed
 
 /-!
