@@ -5,11 +5,11 @@ Authors: Bastiaan J Braams
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.SpecialFunctions.Zonal.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.LinearAlgebra.DFinsupp
-import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Analysis.SpecialFunctions.Zonal.Harmonic
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
@@ -37,6 +37,8 @@ iterating it down a chain of dimensions gives the Gel'fand–Tsetlin basis.
 ## Main results
 
 * `TauCeti.isHomogeneous_branchFactor`: the branching factor is homogeneous of degree `l - k`.
+* `TauCeti.eval_branchFactor`: the branching factor evaluates to
+  `|x|^{l-k} ω_{m+1+2k,l-k}(x_{m+1}/|x|)`.
 * `TauCeti.branchHarmonic_mem_harmonicSubmodule`: for `m ≥ 1`, `k ≤ l` and `h ∈ H_k(ℝᵐ)`,
   `branchHarmonic m l k h ∈ H_l(ℝ^{m+1})`.
 * `TauCeti.branchHarmonic_injective`: for `m ≥ 1` the branching map is injective.
@@ -127,6 +129,38 @@ theorem isHomogeneous_branchFactor (m l k : ℕ) :
     rwa [hdegree] at he
   · exact isHomogeneous_zero _ _ _
 
+/-- The branching factor evaluates to `|x|^{l-k} ω_{m+1+2k,l-k}(x_{m+1}/|x|)` for
+`m + 1 + 2k ≥ 2`; at `x = 0` the quotient takes the junk value `0`, and both sides are the
+constant term. -/
+theorem eval_branchFactor {m l k : ℕ} (hn : 2 ≤ m + 1 + 2 * k)
+    (x : EuclideanSpace ℝ (Fin (m + 1))) :
+    eval (fun i ↦ x i) (branchFactor m l k) =
+      ‖x‖ ^ (l - k) * (zonalPolynomial (m + 1 + 2 * k) (l - k)).eval (x (Fin.last m) / ‖x‖) := by
+  -- `|x| (x_{m+1} / |x|) = x_{m+1}`, also at `x = 0`, where `x_{m+1} = 0`
+  have hlast : ‖x‖ * (x (Fin.last m) / ‖x‖) = x (Fin.last m) :=
+    mul_div_cancel_of_imp' fun h ↦ norm_le_zero_iff.mp (h ▸ PiLp.norm_apply_le x _)
+  have hp := (zonalPolynomial (m + 1 + 2 * k) (l - k)).as_sum_range_C_mul_X_pow
+  rw [natDegree_zonalPolynomial hn] at hp
+  conv_rhs => rw [hp]
+  simp only [branchFactor_def, map_sum, apply_ite (eval _), map_zero, map_mul, map_pow, eval_C,
+    eval_X, eval_normSq, ← EuclideanSpace.real_norm_sq_eq, Polynomial.eval_finsetSum,
+    Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X,
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  by_cases hpar : Even (l - k - j)
+  · rw [ite_eq_left hpar, ← pow_mul]
+    -- split `|x| ^ (l - k)` as `|x| ^ (2 * ((l - k - j) / 2)) * |x| ^ j`
+    obtain ⟨d, hd⟩ : ∃ d, l - k = d := ⟨_, rfl⟩
+    rw [hd] at hpar hj ⊢
+    have he : d = 2 * ((d - j) / 2) + j := by
+      obtain ⟨t, ht⟩ := hpar
+      have := Finset.mem_range.mp hj
+      omega
+    conv_rhs => lhs; rw [he, pow_add]
+    conv_lhs => rw [← hlast]
+    ring
+  · rw [ite_eq_right hpar, coeff_zonalPolynomial_eq_zero_of_not_even hn hpar, zero_mul, mul_zero]
+
 /-- The substitution `yᵢ ↦ xᵢ` for `i ≤ m + 1` and `yᵢ ↦ 0` for the last `2k` variables, from
 polynomials in `m + 1 + 2k` variables to polynomials in `m + 1` variables. -/
 private noncomputable def zeroExtraVars (m k : ℕ) :
@@ -201,12 +235,6 @@ namespace Branching
 
 open Polynomial
 
-/-- In the last variable, the squared norm in `m + 1` variables is `X² + |x'|²`. -/
-private theorem finSuccEquiv'_last_normSq (m : ℕ) :
-    MvPolynomial.finSuccEquiv' ℝ (Fin.last m) (normSq (Fin (m + 1)) ℝ) =
-      Polynomial.X ^ 2 + Polynomial.C (normSq (Fin m) ℝ) := by
-  simp [normSq_def, Fin.sum_univ_castSucc, ← Fin.succAbove_last, add_comm]
-
 /-- In the last variable `T`, each nonzero term `T^j (T² + |x'|²)^((d - j)/2)` of the branching
 factor of degree `d = l - k` is monic of degree `d`. -/
 private theorem isMonicOfDegree_X_pow_mul_pow {m d j : ℕ} (hj : j ≤ d) (hpar : Even (d - j)) :
@@ -229,7 +257,7 @@ private theorem finSuccEquiv'_last_branchFactor (m l k : ℕ) :
       else 0 := by
   rw [branchFactor_def]
   simp only [map_sum, apply_ite (MvPolynomial.finSuccEquiv' ℝ (Fin.last m)), map_zero, map_mul,
-    map_pow, finSuccEquiv'_last_normSq, mul_assoc, MvPolynomial.finSuccEquiv'_C,
+    map_pow, finSuccEquiv'_normSq, mul_assoc, MvPolynomial.finSuccEquiv'_C,
     MvPolynomial.finSuccEquiv'_X_self]
 
 /-- In the last variable, the branching factor has degree at most `l - k`. -/

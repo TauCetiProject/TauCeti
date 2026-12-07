@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
+public import TauCeti.Algebra.MvPolynomial.Equiv
 public import TauCeti.RingTheory.MvPolynomial.Finrank
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import Mathlib.Algebra.MvPolynomial.Equiv
@@ -58,12 +59,15 @@ notation class `Laplacian`, so that this file stays purely algebraic.
 
 * `MvPolynomial.laplacian_mul`: the product rule `Δ (p q) = Δ p q + 2 ∑ᵢ ∂ᵢp ∂ᵢq + p Δ q`.
 * `MvPolynomial.laplacian_rename`: renaming the variables injectively commutes with `Δ`.
+* `MvPolynomial.pderiv_pderiv_X_pow`: `∂ᵢ² (Xᵢʲ) = j (j - 1) Xᵢ^(j-2)`.
 * `MvPolynomial.laplacian_X_pow_mul`: `Δ (Xᵢʲ h) = j (j - 1) Xᵢ^(j-2) h` for `h` harmonic and
   independent of `Xᵢ`.
 * `MvPolynomial.laplacian_addMonoidAlgebra_map`,
   `MvPolynomial.addMonoidAlgebra_map_mem_harmonicSubmodule`, `MvPolynomial.map_laplacian`,
   `MvPolynomial.map_normSq`, and `MvPolynomial.map_mem_harmonicSubmodule`: additive monoid
   homomorphisms commute with `Δ` and preserve `H_d`, and ring homomorphisms also preserve `r²`.
+* `MvPolynomial.finSuccEquiv'_normSq`: singling out the variable `Xₚ`, `r²` is `Xₚ²` plus the
+  squared norm in the other variables.
 * `MvPolynomial.IsHomogeneous.laplacian`: the Laplacian lowers the degree by two.
 * `MvPolynomial.laplacian_normSq_mul`: `Δ (r² q) = r² Δ q + (2n + 4e) q` for `q ∈ P_e`.
 * `MvPolynomial.IsHomogeneous.laplacian_normSq_pow_mul`:
@@ -103,6 +107,14 @@ notation class `Laplacian`, so that this file stays purely algebraic.
   (2001), Chapter 5 (harmonic polynomials and the decomposition of homogeneous polynomials).
 * E. M. Stein and G. Weiss, *Introduction to Fourier Analysis on Euclidean Spaces*, Princeton
   University Press (1971), Chapter IV, Section 2 (spherical harmonics).
+* N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 2,
+  Kluwer (1993), §9.3.1 (1)–(5), pp. 44–46 (the branching of dimensions).
+
+`MvPolynomial.pderiv_rename_eq_zero_of_notMem_range`, `MvPolynomial.laplacian_rename`,
+`MvPolynomial.laplacian_X_pow_mul`, `MvPolynomial.IsHomogeneous.laplacian_normSq_pow_mul`,
+`MvPolynomial.IsHomogeneous.laplacian_normSq_pow_mul_X_pow_mul` and
+`MvPolynomial.finrank_harmonicSubmodule_succ` are adapted from B. Braams, `lean-SFVK`
+(<https://github.com/bjbraams/lean-SFVK>), file `SFVK/Spheres/Branching.lean`.
 -/
 
 public section
@@ -193,31 +205,35 @@ theorem laplacian_rename {τ : Type*} [Fintype τ] {f : σ → τ} (hf : Functio
   · rw [pderiv_rename_eq_zero_of_notMem_range ht, map_zero]
   · rw [pderiv_rename hf, pderiv_rename hf]
 
+omit [Fintype σ] in
+/-- The second partial derivative of a power of the same variable:
+`∂ᵢ² (Xᵢʲ) = j (j - 1) Xᵢ^(j-2)`. -/
+theorem pderiv_pderiv_X_pow (i : σ) (j : ℕ) :
+    pderiv i (pderiv i (X i ^ j : MvPolynomial σ R)) = (j * (j - 1)) • X i ^ (j - 2) := by
+  rcases j with _ | _ | j
+  · simp
+  · simp
+  · simp only [pderiv_pow, pderiv_X_self, mul_one, pderiv_mul, Derivation.map_natCast, zero_mul,
+      zero_add, nsmul_eq_mul]
+    simp only [Nat.add_sub_cancel, Nat.reduceSubDiff, Nat.cast_mul, mul_assoc]
+
 /-- The Laplacian of `Xᵢʲ h` for a harmonic `h` that does not depend on `Xᵢ`:
 `Δ (Xᵢʲ h) = j (j - 1) Xᵢ^(j-2) h`. -/
 theorem laplacian_X_pow_mul (i : σ) {h : MvPolynomial σ R} (hh : laplacian h = 0)
     (hi : pderiv i h = 0) (j : ℕ) :
     laplacian (X i ^ j * h) = (j * (j - 1)) • (X i ^ (j - 2) * h) := by
   classical
-  have hderiv (x : σ) : pderiv x (X i ^ j : MvPolynomial σ R) =
-      if x = i then (j : MvPolynomial σ R) * X i ^ (j - 1) else 0 := by
-    rw [pderiv_pow]
-    split_ifs with hx
-    · rw [hx, pderiv_X_self, mul_one]
-    · rw [pderiv_X_of_ne (Ne.symm hx), mul_zero]
+  -- only the variable `Xᵢ` occurs in `Xᵢʲ`
+  have hne {x : σ} (hx : x ≠ i) : pderiv x (X i ^ j : MvPolynomial σ R) = 0 := by
+    rw [pderiv_pow, pderiv_X_of_ne (Ne.symm hx), mul_zero]
   have cross : ∑ x, pderiv x (X i ^ j) * pderiv x h = 0 :=
     Finset.sum_eq_zero fun x _ ↦ by
-      rw [hderiv]
-      split_ifs with hx
+      by_cases hx : x = i
       · rw [hx, hi, mul_zero]
-      · rw [zero_mul]
-  rw [laplacian_mul, hh, mul_zero, add_zero, cross, mul_zero, add_zero, laplacian_apply,
-    Finset.sum_eq_single i (fun x _ hx ↦ by rw [hderiv, ite_eq_right hx, map_zero]) (by simp),
-    hderiv, ite_eq_left rfl, pderiv_mul, (pderiv i).map_natCast, zero_mul, zero_add, pderiv_pow,
-    pderiv_X_self, mul_one, Nat.sub_sub, nsmul_eq_mul]
-  push_cast
-  rcases j with _ | _ | j <;> simp
-  ring
+      · rw [hne hx, zero_mul]
+  rw [laplacian_mul, hh, cross, laplacian_apply,
+    Finset.sum_eq_single i (fun x _ hx ↦ by rw [hne hx, map_zero]) (by simp),
+    pderiv_pderiv_X_pow, mul_zero, mul_zero, add_zero, add_zero, smul_mul_assoc]
 
 end Laplacian
 
@@ -246,6 +262,14 @@ theorem map_normSq {S : Type*} [CommSemiring S] (f : R →+* S) :
 
 theorem isHomogeneous_normSq : (normSq σ R).IsHomogeneous 2 :=
   IsHomogeneous.sum _ _ _ fun i _ ↦ (isHomogeneous_X R i).pow 2
+
+variable {R} in
+/-- Singling out the variable `Xₚ` of `n + 1` variables, the squared norm is `Xₚ² + r²`, where `r²`
+is the squared norm in the remaining `n` variables. -/
+theorem finSuccEquiv'_normSq {n : ℕ} (p : Fin (n + 1)) :
+    finSuccEquiv' R p (normSq (Fin (n + 1)) R) =
+      Polynomial.X ^ 2 + Polynomial.C (normSq (Fin n) R) := by
+  simp [normSq_def, Fin.sum_univ_succAbove _ p]
 
 /-- With no variables, `r² = 0`. -/
 @[simp]
@@ -813,7 +837,9 @@ theorem finrank_harmonicSubmodule_succ {m : ℕ} (hm : 1 ≤ m) (l : ℕ) :
       finrank_harmonicSubmodule_succ_eq_multichoose_add (Fintype.card_fin _),
       finrank_harmonicSubmodule (σ := Fin (n + 1)) (l + 1), Fintype.card_fin]
     rcases l with _ | l
-    · simp [finrank_harmonicSubmodule_of_le_one]
+    · rw [finrank_harmonicSubmodule_of_le_one zero_le_one, Fintype.card_fin, zero_add,
+        Nat.multichoose_one_right, Nat.multichoose_zero_right, Nat.multichoose_zero_right]
+      simp only [Nat.reduceLeDiff, ↓reduceIte, Nat.sub_zero]
       omega
     · rw [finrank_harmonicSubmodule_succ_eq_multichoose_add (Fintype.card_fin _)]
       simp only [show 2 ≤ l + 1 + 1 by omega, show l + 1 + 1 - 2 = l by omega, ↓reduceIte]
