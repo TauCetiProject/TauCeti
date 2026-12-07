@@ -22,7 +22,10 @@ points. This file records the combinatorial type of such a domain,
 * Nodes come in two kinds. An **interior node** (`Edge`) joins two interior points, as for closed
   nodal curves (`TauCeti.DualGraph`); a **boundary node** (`BoundaryEdge`) joins two boundary
   points. Each node keeps its two branches, so a node joining a component to itself contributes
-  two branches there.
+  two branches there. Nodes at which a whole boundary circle collapses to a point (the isolated
+  real nodes of the double, which appear for instance when an annulus degenerates to a disc with
+  an interior point) are not recorded, so the types here are not closed under every degeneration
+  of bordered domains.
 * The **interior special points** are indexed by `ι` and the **boundary special points** by `κ`.
   Marked points and punctures play the same role here: an interior puncture (a cylindrical end) is
   an interior special point and a boundary puncture (a strip-like end) a boundary special point.
@@ -280,13 +283,10 @@ contributes its two branches to the components it joins. -/
 theorem sum_doubleLogCanonicalDegree [Fintype ι] [Fintype κ] :
     ∑ v, G.doubleLogCanonicalDegree v =
       -2 * G.eulerChar + 2 * Fintype.card ι + Fintype.card κ := by
-  have h₁ := congrArg (Nat.cast : ℕ → ℤ) G.sum_valence
-  have h₂ := congrArg (Nat.cast : ℕ → ℤ) G.sum_boundaryValence
-  have h₃ := congrArg (Nat.cast : ℕ → ℤ) G.sum_numMarkings
-  have h₄ := congrArg (Nat.cast : ℕ → ℤ) G.sum_numBoundaryMarkings
-  push_cast at h₁ h₂ h₃ h₄
   simp only [doubleLogCanonicalDegree_def, eulerChar_def, sum_add_distrib, ← mul_sum,
-    sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, h₁, h₂, h₃, h₄]
+    sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, ← Nat.cast_sum, sum_valence,
+    sum_boundaryValence, sum_numMarkings, sum_numBoundaryMarkings]
+  push_cast
   ring
 
 /-! ### Stability -/
@@ -333,15 +333,11 @@ theorem IsStable.four_mul_card_edge_add_two_mul_card_boundaryEdge_le [Fintype ι
     (hG : G.IsStable) :
     4 * (Fintype.card G.Edge : ℤ) + 2 * Fintype.card G.BoundaryEdge ≤
       -6 * G.eulerChar + 4 * Fintype.card ι + 2 * Fintype.card κ := by
-  have h₁ := congrArg (Nat.cast : ℕ → ℤ) G.sum_valence
-  have h₂ := congrArg (Nat.cast : ℕ → ℤ) G.sum_boundaryValence
-  have h₃ := congrArg (Nat.cast : ℕ → ℤ) G.sum_numMarkings
-  have h₄ := congrArg (Nat.cast : ℕ → ℤ) G.sum_numBoundaryMarkings
-  push_cast at h₁ h₂ h₃ h₄
   have hsum := sum_le_sum fun v (_ : v ∈ univ) ↦
     two_mul_add_le_three_mul_doubleLogCanonicalDegree_of_pos (hG v)
-  simp only [sum_add_distrib, ← mul_sum, h₁, h₂, h₃, h₄,
-    G.sum_doubleLogCanonicalDegree] at hsum
+  simp only [sum_add_distrib, ← mul_sum, ← Nat.cast_sum, sum_valence, sum_boundaryValence,
+    sum_numMarkings, sum_numBoundaryMarkings, G.sum_doubleLogCanonicalDegree] at hsum
+  push_cast at hsum
   linarith
 
 /-- **Degree of a component of a stable domain.** On a stable domain the degree of each component
@@ -352,8 +348,7 @@ theorem IsStable.doubleLogCanonicalDegree_add_card_vertex_le [Fintype ι] [Finty
       -2 * G.eulerChar + 2 * Fintype.card ι + Fintype.card κ + 1 := by
   rw [← G.sum_doubleLogCanonicalDegree, ← add_sum_erase _ _ (mem_univ v)]
   have hcard : ((univ.erase v).card : ℤ) + 1 = Fintype.card G.Vertex := by
-    rw [card_erase_of_mem (mem_univ v), card_univ,
-      Nat.cast_sub (Fintype.card_pos_iff.mpr ⟨v⟩), Nat.cast_one, sub_add_cancel]
+    exact_mod_cast card_erase_add_one (mem_univ v)
   have : ((univ.erase v).card : ℤ) ≤ ∑ w ∈ univ.erase v, G.doubleLogCanonicalDegree w := by
     rw [card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
     exact sum_le_sum fun w _ ↦ by have := hG w; omega
@@ -393,6 +388,15 @@ abbrev ofDualGraph (G : DualGraph.{u} ι) : BorderedDualGraph.{u} ι PEmpty.{w +
 variable (G : DualGraph.{u} ι)
 
 @[simp]
+lemma endpoint_ofDualGraph (x : G.Edge) (i : Fin 2) :
+    (ofDualGraph.{u, v, w} G).endpoint x i = G.endpoint x i :=
+  rfl
+
+@[simp]
+lemma marking_ofDualGraph (i : ι) : (ofDualGraph.{u, v, w} G).marking i = G.marking i :=
+  rfl
+
+@[simp]
 lemma numBoundary_ofDualGraph (x : G.Vertex) : (ofDualGraph.{u, v, w} G).numBoundary x = 0 :=
   rfl
 
@@ -409,15 +413,26 @@ lemma numMarkings_ofDualGraph [Fintype ι] (x : G.Vertex) :
     (ofDualGraph.{u, v, w} G).numMarkings x = G.numMarkings x := by
   rw [numMarkings_def, DualGraph.numMarkings_def]
 
+/-- A closed domain has no boundary nodes. -/
+@[simp]
+lemma boundaryValence_ofDualGraph (x : G.Vertex) :
+    (ofDualGraph.{u, v, w} G).boundaryValence x = 0 :=
+  boundaryValence_eq_zero_of_numBoundary_eq_zero (numBoundary_ofDualGraph.{u, v, w} G x)
+
+/-- A closed domain has no boundary special points. -/
+@[simp]
+lemma numBoundaryMarkings_ofDualGraph (x : G.Vertex) :
+    (ofDualGraph.{u, v, w} G).numBoundaryMarkings x = 0 :=
+  numBoundaryMarkings_eq_zero_of_numBoundary_eq_zero (numBoundary_ofDualGraph.{u, v, w} G x)
+
 /-- The double of a closed component is two copies of it, so its degree is twice the
 log-canonical degree of the component. -/
 @[simp]
 theorem doubleLogCanonicalDegree_ofDualGraph [Fintype ι] (x : G.Vertex) :
     (ofDualGraph.{u, v, w} G).doubleLogCanonicalDegree x = 2 * G.logCanonicalDegree x := by
-  rw [doubleLogCanonicalDegree_def, DualGraph.logCanonicalDegree_def,
-    boundaryValence_eq_zero_of_numBoundary_eq_zero (numBoundary_ofDualGraph G x),
-    numBoundaryMarkings_eq_zero_of_numBoundary_eq_zero (numBoundary_ofDualGraph G x)]
-  simp only [valence_ofDualGraph, numMarkings_ofDualGraph]
+  rw [doubleLogCanonicalDegree_def, DualGraph.logCanonicalDegree_def]
+  simp only [boundaryValence_ofDualGraph, numBoundaryMarkings_ofDualGraph, valence_ofDualGraph,
+    numMarkings_ofDualGraph]
   ring
 
 /-- A closed domain is stable exactly when its dual graph is. -/
@@ -466,6 +481,25 @@ abbrev reindex (e : ι' → ι) (e' : κ' → κ) : BorderedDualGraph.{u} ι' κ
 variable (e : ι' → ι) (e' : κ' → κ)
 
 @[simp]
+lemma reindex_id : G.reindex id id = G :=
+  rfl
+
+/-- Reindexing twice is reindexing along the composites. -/
+@[simp]
+lemma reindex_reindex {ι'' : Type*} {κ'' : Type*} (f : ι'' → ι') (f' : κ'' → κ') :
+    (G.reindex e e').reindex f f' = G.reindex (e ∘ f) (e' ∘ f') :=
+  rfl
+
+@[simp]
+lemma endpoint_reindex (x : G.Edge) (i : Fin 2) : (G.reindex e e').endpoint x i = G.endpoint x i :=
+  rfl
+
+@[simp]
+lemma boundaryEndpoint_reindex (x : G.BoundaryEdge) (i : Fin 2) :
+    (G.reindex e e').boundaryEndpoint x i = G.boundaryEndpoint x i :=
+  rfl
+
+@[simp]
 lemma genus_reindex (x : G.Vertex) : (G.reindex e e').genus x = G.genus x :=
   rfl
 
@@ -496,20 +530,68 @@ lemma boundaryValence_reindex (x : G.Vertex) :
 lemma eulerChar_reindex : (G.reindex e e').eulerChar = G.eulerChar := by
   rw [eulerChar_def, eulerChar_def]
 
+/-- Reindexing only the boundary special points does not change the interior ones on a vertex. -/
+@[simp]
+lemma numMarkings_reindex_id [Fintype ι] (x : G.Vertex) :
+    (G.reindex id e').numMarkings x = G.numMarkings x := by
+  simp only [numMarkings_def, id]
+
+/-- Reindexing only the interior special points does not change the boundary ones on a vertex. -/
+@[simp]
+lemma numBoundaryMarkings_reindex_id [Fintype κ] (x : G.Vertex) :
+    (G.reindex e id).numBoundaryMarkings x = G.numBoundaryMarkings x := by
+  simp only [numBoundaryMarkings_def, id]
+
+variable {G} in
+/-- Reindexing along an equivalence does not change the number of interior special points on a
+vertex. -/
+@[simp]
+theorem numMarkings_reindex_equiv [Fintype ι] [Fintype ι'] (e : ι' ≃ ι) (x : G.Vertex) :
+    (G.reindex e e').numMarkings x = G.numMarkings x := by
+  simp only [numMarkings_def, card_filter]
+  exact e.sum_comp fun i ↦ if G.marking i = x then 1 else 0
+
+variable {G} in
+/-- Reindexing along an equivalence does not change the number of boundary special points on a
+vertex. -/
+@[simp]
+theorem numBoundaryMarkings_reindex_equiv [Fintype κ] [Fintype κ'] (e' : κ' ≃ κ) (x : G.Vertex) :
+    (G.reindex e e').numBoundaryMarkings x = G.numBoundaryMarkings x := by
+  simp only [numBoundaryMarkings_def, card_filter]
+  exact e'.sum_comp fun j ↦ if G.boundaryMarking j = x then 1 else 0
+
+/-- Forgetting the interior special point `none` removes it from the vertex carrying it. -/
+theorem numMarkings_reindex_some [Fintype ι] (G : BorderedDualGraph.{u} (Option ι) κ)
+    (x : G.Vertex) :
+    (G.reindex some e').numMarkings x + (if G.marking none = x then 1 else 0) =
+      G.numMarkings x := by
+  simp only [numMarkings_def, card_filter, Fintype.sum_option]
+  omega
+
+/-- Forgetting the boundary special point `none` removes it from the vertex carrying it. -/
+theorem numBoundaryMarkings_reindex_some [Fintype κ] (G : BorderedDualGraph.{u} ι (Option κ))
+    (x : G.Vertex) :
+    (G.reindex e some).numBoundaryMarkings x + (if G.boundaryMarking none = x then 1 else 0) =
+      G.numBoundaryMarkings x := by
+  simp only [numBoundaryMarkings_def, card_filter, Fintype.sum_option]
+  omega
+
 variable {G} in
 /-- Reindexing along an equivalence does not change the degrees. -/
 @[simp]
 theorem doubleLogCanonicalDegree_reindex_equiv [Fintype ι] [Fintype κ] [Fintype ι']
     [Fintype κ'] (e : ι' ≃ ι) (e' : κ' ≃ κ) (x : G.Vertex) :
     (G.reindex e e').doubleLogCanonicalDegree x = G.doubleLogCanonicalDegree x := by
-  have h₁ : (G.reindex e e').numMarkings x = G.numMarkings x := by
-    simp only [numMarkings_def, card_filter]
-    exact e.sum_comp fun i ↦ if G.marking i = x then 1 else 0
-  have h₂ : (G.reindex e e').numBoundaryMarkings x = G.numBoundaryMarkings x := by
-    simp only [numBoundaryMarkings_def, card_filter]
-    exact e'.sum_comp fun j ↦ if G.boundaryMarking j = x then 1 else 0
-  rw [doubleLogCanonicalDegree_def, doubleLogCanonicalDegree_def, h₁, h₂, genus_reindex,
-    numBoundary_reindex, valence_reindex, boundaryValence_reindex]
+  rw [doubleLogCanonicalDegree_def, doubleLogCanonicalDegree_def, numMarkings_reindex_equiv,
+    numBoundaryMarkings_reindex_equiv, genus_reindex, numBoundary_reindex, valence_reindex,
+    boundaryValence_reindex]
+
+variable {G} in
+/-- Reindexing along equivalences preserves stability. -/
+@[simp]
+theorem isStable_reindex_equiv_iff [Fintype ι] [Fintype κ] [Fintype ι'] [Fintype κ']
+    (e : ι' ≃ ι) (e' : κ' ≃ κ) : (G.reindex e e').IsStable ↔ G.IsStable := by
+  simp only [isStable_iff, doubleLogCanonicalDegree_reindex_equiv]
 
 /-- **Forgetting an interior special point** lowers the degree of the component carrying it by
 two and leaves the other degrees unchanged. -/
@@ -518,14 +600,10 @@ theorem doubleLogCanonicalDegree_reindex_some_id [Fintype ι] [Fintype κ]
     (G : BorderedDualGraph.{u} (Option ι) κ) (x : G.Vertex) :
     (G.reindex some id).doubleLogCanonicalDegree x =
       G.doubleLogCanonicalDegree x - if G.marking none = x then 2 else 0 := by
-  have h₁ : (G.reindex some id).numMarkings x + (if G.marking none = x then 1 else 0) =
-      G.numMarkings x := by
-    simp only [numMarkings_def, card_filter, Fintype.sum_option]
-    omega
-  have h₂ : (G.reindex some id).numBoundaryMarkings x = G.numBoundaryMarkings x := rfl
-  rw [doubleLogCanonicalDegree_def, doubleLogCanonicalDegree_def, h₂, genus_reindex,
-    numBoundary_reindex, valence_reindex, boundaryValence_reindex]
-  split_ifs at h₁ ⊢ <;> omega
+  have := G.numMarkings_reindex_some id x
+  rw [doubleLogCanonicalDegree_def, doubleLogCanonicalDegree_def, numBoundaryMarkings_reindex_id,
+    genus_reindex, numBoundary_reindex, valence_reindex, boundaryValence_reindex]
+  split_ifs at this ⊢ <;> omega
 
 /-- **Forgetting a boundary special point** lowers the degree of the component carrying it by
 one and leaves the other degrees unchanged. -/
@@ -534,14 +612,10 @@ theorem doubleLogCanonicalDegree_reindex_id_some [Fintype ι] [Fintype κ]
     (G : BorderedDualGraph.{u} ι (Option κ)) (x : G.Vertex) :
     (G.reindex id some).doubleLogCanonicalDegree x =
       G.doubleLogCanonicalDegree x - if G.boundaryMarking none = x then 1 else 0 := by
-  have h₁ : (G.reindex id some).numBoundaryMarkings x +
-      (if G.boundaryMarking none = x then 1 else 0) = G.numBoundaryMarkings x := by
-    simp only [numBoundaryMarkings_def, card_filter, Fintype.sum_option]
-    omega
-  have h₂ : (G.reindex id some).numMarkings x = G.numMarkings x := rfl
-  rw [doubleLogCanonicalDegree_def, doubleLogCanonicalDegree_def, h₂, genus_reindex,
-    numBoundary_reindex, valence_reindex, boundaryValence_reindex]
-  split_ifs at h₁ ⊢ <;> omega
+  have := G.numBoundaryMarkings_reindex_some id x
+  rw [doubleLogCanonicalDegree_def, doubleLogCanonicalDegree_def, numMarkings_reindex_id,
+    genus_reindex, numBoundary_reindex, valence_reindex, boundaryValence_reindex]
+  split_ifs at this ⊢ <;> omega
 
 end Reindex
 
@@ -568,15 +642,46 @@ abbrev smooth (g h : ℕ) (hκ : Nonempty κ → 0 < h) : BorderedDualGraph.{u} 
 
 variable {ι κ} (g h : ℕ) (hκ : Nonempty κ → 0 < h)
 
+@[simp]
+lemma genus_smooth (x : (smooth.{u} ι κ g h hκ).Vertex) : (smooth.{u} ι κ g h hκ).genus x = g :=
+  rfl
+
+@[simp]
+lemma numBoundary_smooth (x : (smooth.{u} ι κ g h hκ).Vertex) :
+    (smooth.{u} ι κ g h hκ).numBoundary x = h :=
+  rfl
+
+/-- A smooth domain has no interior nodes. -/
+@[simp]
+lemma valence_smooth (x : (smooth.{u} ι κ g h hκ).Vertex) :
+    (smooth.{u} ι κ g h hκ).valence x = 0 := by
+  simp [valence_def]
+
+/-- A smooth domain has no boundary nodes. -/
+@[simp]
+lemma boundaryValence_smooth (x : (smooth.{u} ι κ g h hκ).Vertex) :
+    (smooth.{u} ι κ g h hκ).boundaryValence x = 0 := by
+  simp [boundaryValence_def]
+
+/-- The single component of a smooth domain carries every interior special point. -/
+@[simp]
+lemma numMarkings_smooth [Fintype ι] (x : (smooth.{u} ι κ g h hκ).Vertex) :
+    (smooth.{u} ι κ g h hκ).numMarkings x = Fintype.card ι := by
+  simp [numMarkings_def]
+
+/-- The single component of a smooth domain carries every boundary special point. -/
+@[simp]
+lemma numBoundaryMarkings_smooth [Fintype κ] (x : (smooth.{u} ι κ g h hκ).Vertex) :
+    (smooth.{u} ι κ g h hκ).numBoundaryMarkings x = Fintype.card κ := by
+  simp [numBoundaryMarkings_def]
+
 /-- The degree of the double of a smooth connected domain is `2 (2 g - 2 + h + #ι) + #κ`. -/
 @[simp]
 theorem doubleLogCanonicalDegree_smooth [Fintype ι] [Fintype κ]
     (x : (smooth.{u} ι κ g h hκ).Vertex) :
     (smooth.{u} ι κ g h hκ).doubleLogCanonicalDegree x =
       2 * (2 * g - 2 + h + Fintype.card ι) + Fintype.card κ := by
-  rw [doubleLogCanonicalDegree_def, valence_def, boundaryValence_def, numMarkings_def,
-    numBoundaryMarkings_def]
-  simp
+  simp [doubleLogCanonicalDegree_def]
 
 /-- The Euler characteristic of the smooth connected domain of genus `g` with `h` boundary circles
 is `2 - 2 g - h`. -/
