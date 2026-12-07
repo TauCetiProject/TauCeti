@@ -210,8 +210,8 @@ the normal subgroup, whenever compact sets in the quotient admit compact lifts. 
 private def quotientCharacterEquiv : PontryaginDual (G ⧸ H) ≃ H.pontryaginAnnihilator :=
   (quotientContinuousMonoidHomEquiv (H := Circle) H).trans
     ((Equiv.cast (by rfl) : (G →ₜ* Circle) ≃ PontryaginDual G).subtypeEquiv
-      (p := fun f ↦ H ≤ (f : G →* Circle).ker)
-      (q := fun f ↦ f ∈ H.pontryaginAnnihilator) fun f ↦ by
+      (p := fun f : G →ₜ* Circle ↦ H ≤ (f : G →* Circle).ker)
+      (q := fun f : PontryaginDual G ↦ f ∈ H.pontryaginAnnihilator) fun f ↦ by
         rw [mem_pontryaginAnnihilator]
         change H ≤ (f : G →* Circle).ker ↔ ∀ x ∈ H, f x = 1
         constructor
