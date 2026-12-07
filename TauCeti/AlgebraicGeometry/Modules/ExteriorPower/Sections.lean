@@ -31,6 +31,8 @@ of `Scheme.Modules.symmetricPowerSectionsIso`.
   `⋀ⁿ_{Γ(X, U)} Γ(M, U) → Γ(⋀ⁿ M, U)`;
 * `AlgebraicGeometry.Scheme.Modules.exteriorPowerSections_restrict_mk`: it commutes with
   restriction of wedges;
+* `AlgebraicGeometry.Scheme.Modules.exteriorPower_map_app_exteriorPowerSections_mk`: the exterior
+  power of a morphism acts on wedges factorwise;
 * `AlgebraicGeometry.Scheme.Modules.bijective_exteriorPowerSections`: it is bijective for
   quasi-coherent `M` and affine `U`, giving the isomorphism
   `AlgebraicGeometry.Scheme.Modules.exteriorPowerSectionsEquiv`.
@@ -129,5 +131,32 @@ theorem exteriorPowerSections_restrict_mk (i : V ⟶ U) (n : ℕ) (m : Fin n →
         (ModuleCat.exteriorPower.mk (fun k ↦ M.presheaf.map i.op (m k) : Fin n → Γ(M, V))) := by
   rw [M.exteriorPowerSections_mk U, M.exteriorPowerSections_mk V]
   exact SheafOfModules.exteriorPower_obj_map_mk (R := X.sheaf) M i.op m
+
+/-- The exterior power `⋀ⁿ φ` of a morphism `φ : M ⟶ N` sends the section of `⋀ⁿ M` determined by
+a wedge `m₁ ∧ ⋯ ∧ mₙ` to the section determined by `φ m₁ ∧ ⋯ ∧ φ mₙ`. -/
+@[simp↓] -- Apply the morphism before rewriting the wedge to `exteriorPowerMk`.
+theorem exteriorPower_map_app_exteriorPowerSections_mk {N : X.Modules} (φ : M ⟶ N)
+    (U : X.Opens) {n : ℕ} (m : Fin n → Γ(M, U)) :
+    Hom.app (X := X) ((SheafOfModules.exteriorPower X.sheaf n).map φ) U
+        (M.exteriorPowerSections U n (ModuleCat.exteriorPower.mk m)) =
+      N.exteriorPowerSections U n (ModuleCat.exteriorPower.mk (φ.app U ∘ m)) := by
+  have h := ConcreteCategory.congr_hom (M.exteriorPowerSections_naturality φ U n)
+    (ModuleCat.exteriorPower.mk m)
+  -- Composites of morphisms of modules evaluate by definition, so `h` is the claim read backwards
+  -- with the exterior power of the map on sections still to be evaluated on the wedge.
+  exact h.symm.trans (congrArg (N.exteriorPowerSections U n).hom
+    (ModuleCat.exteriorPower.map_mk ((sectionsFunctor U).map φ) m))
+
+/-- Transport along an equality `k = k'` of degrees sends the section of `⋀ᵏ M` determined by a
+wedge `m₁ ∧ ⋯ ∧ mₖ` to the section of `⋀ᵏ' M` determined by the same wedge, reindexed along
+`Fin.cast`. -/
+theorem eqToHom_app_exteriorPowerSections_mk {k k' : ℕ} (e : k = k') (U : X.Opens)
+    (m : Fin k → Γ(M, U)) :
+    Hom.app (X := X) (eqToHom (congrArg
+        (fun k ↦ ((SheafOfModules.exteriorPower X.sheaf k).obj M : X.Modules)) e)) U
+        (M.exteriorPowerSections U k (ModuleCat.exteriorPower.mk m)) =
+      M.exteriorPowerSections U k' (ModuleCat.exteriorPower.mk (m ∘ Fin.cast e.symm)) := by
+  subst e
+  rfl
 
 end AlgebraicGeometry.Scheme.Modules
