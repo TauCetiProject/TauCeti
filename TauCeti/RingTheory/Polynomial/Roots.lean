@@ -297,6 +297,7 @@ theorem roots_prod_X_sub_C_map {ι : Type*} (s : Finset ι) (x : ι → F) :
 /-- The roots of a product of powers of linear factors over a finite family are the values of the
 family, each with the exponent of its factor as multiplicity: the version with multiplicities of
 `Polynomial.roots_prod_X_sub_C_map`. -/
+@[simp]
 theorem roots_prod_X_sub_C_pow {ι : Type*} (s : Finset ι) (x : ι → F) (l : ι → ℕ) :
     (∏ i ∈ s, (X - C (x i)) ^ l i).roots = ∑ i ∈ s, l i • ({x i} : Multiset F) := by
   rw [roots_prod _ _ (prod_ne_zero_iff.2 fun i _ ↦ pow_ne_zero _ (X_sub_C_ne_zero _))]
