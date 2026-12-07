@@ -31,14 +31,13 @@ assume an invertible Gram matrix. The cardinal expansion only needs symmetry on 
 ## Main results
 
 * `TauCeti.kernelInterpolant_spec`: with symmetry on entries involving centers and an invertible
-  Gram matrix, the
-  interpolant interpolates, it is the only combination of kernel sections at the centres that
-  does, it is `∑ⱼ yⱼ u_j*`, and `u_j*(x_k) = δ_{jk}`.
+  Gram matrix, the interpolant interpolates, it is the only combination of kernel sections at
+  the centres that does, it is `∑ⱼ yⱼ u_j*`, and `u_j*(x_k) = δ_{jk}`.
 * `Matrix.PosSemidef.powerQuadraticForm_nonneg`: `Q_z ≥ 0` for a positive semidefinite augmented
   Gram matrix.
-* `TauCeti.powerFunction_sq_le`: with a positive semidefinite augmented Gram matrix and an
-  invertible Gram matrix,
-  `P(z)² = Q_z(u*(z))` is the minimum of `Q_z`.
+* `Matrix.PosSemidef.powerFunction_sq_le`: with a positive semidefinite augmented Gram matrix
+  and an invertible Gram matrix, `P(z)² = Q_z(u*(z))` is the minimum of `Q_z`.
+* `TauCeti.powerFunction_sq_le`: the same for a positive semidefinite kernel.
 * `TauCeti.powerFunction_apply_center`: with an invertible Gram matrix the power function
   vanishes at the centres.
 
@@ -83,11 +82,10 @@ theorem _root_.Matrix.PosSemidef.gramMatrix {K : X → X → ℝ} (hK : Matrix.P
   rw [gramMatrix_eq_submatrix]
   exact hK.submatrix x
 
-/-- The Gram matrix of a symmetric kernel is symmetric. -/
-theorem transpose_gramMatrix {K : X → X → ℝ} (hK : ∀ z w, K z w = K w z) (x : Fin N → X) :
-    (gramMatrix K x)ᵀ = gramMatrix K x := by
-  rw [gramMatrix_eq_submatrix]
-  exact ((Matrix.IsSymm.ext fun i j ↦ hK j i).submatrix x).eq
+/-- The Gram matrix is symmetric when the kernel is symmetric on pairs of centres. -/
+theorem isSymm_gramMatrix {K : X → X → ℝ} {x : Fin N → X}
+    (hK : ∀ i j, K (x i) (x j) = K (x j) (x i)) : (gramMatrix K x).IsSymm :=
+  IsSymm.ext fun i j ↦ by rw [gramMatrix_apply, gramMatrix_apply, hK]
 
 /-- The kernel interpolant `∑ⱼ αⱼ K(·, xⱼ)` of the data `y` at the centres `x`, with
 `α = A⁻¹ y` for the Gram matrix `A`. For a singular Gram matrix it is `0`, since then
@@ -144,12 +142,11 @@ theorem sum_mul_apply_eq_gramMatrix_mulVec (K : X → X → ℝ) (x : Fin N → 
   exact Finset.sum_congr rfl fun j _ ↦ by rw [gramMatrix_apply, mul_comm]
 
 /-- With an invertible Gram matrix the kernel interpolant interpolates the data. -/
-@[simp]
 theorem kernelInterpolant_apply_center (K : X → X → ℝ) (x : Fin N → X)
-    (hA : (gramMatrix K x).det ≠ 0) (y : Fin N → ℝ) (i : Fin N) :
+    (hA : IsUnit (gramMatrix K x).det) (y : Fin N → ℝ) (i : Fin N) :
     kernelInterpolant K x y (x i) = y i := by
   rw [kernelInterpolant_def, sum_mul_apply_eq_gramMatrix_mulVec, mulVec_mulVec,
-    mul_nonsing_inv _ (isUnit_iff_ne_zero.2 hA), one_mulVec]
+    mul_nonsing_inv _ hA, one_mulVec]
 
 /-- With an invertible Gram matrix, every combination `∑ⱼ βⱼ K(·, xⱼ)` of kernel sections at the
 centres that interpolates `y` is the kernel interpolant. -/
@@ -174,7 +171,8 @@ theorem kernelInterpolant_eq_sum_cardinalFunction (K : X → X → ℝ) (x : Fin
       simp only [kernelInterpolant_def, dotProduct, hz]
     _ = y ⬝ᵥ ((gramMatrix K x)⁻¹ *ᵥ fun i ↦ K (x i) z) := by
       rw [dotProduct_comm, hK.inv.dotProduct_mulVec_comm]
-    _ = ∑ j, y j * cardinalFunction K x j z := rfl
+    _ = ∑ j, y j * cardinalFunction K x j z := by
+      simp only [dotProduct, cardinalFunction_def]
 
 /-- The cardinal vector solves the Gram system at every evaluation point. -/
 theorem gramMatrix_mulVec_cardinalFunction (K : X → X → ℝ) (x : Fin N → X)
@@ -183,14 +181,14 @@ theorem gramMatrix_mulVec_cardinalFunction (K : X → X → ℝ) (x : Fin N → 
   simp only [cardinalFunction_def, mulVec_mulVec, mul_nonsing_inv _ hA, one_mulVec]
 
 /-- With an invertible Gram matrix the cardinal functions satisfy `u_j*(x_k) = δ_{jk}`. -/
-@[simp]
 theorem cardinalFunction_apply_center (K : X → X → ℝ) (x : Fin N → X)
-    (hA : (gramMatrix K x).det ≠ 0) (j k : Fin N) :
+    (hA : IsUnit (gramMatrix K x).det) (j k : Fin N) :
     cardinalFunction K x j (x k) = if j = k then 1 else 0 := by
   have hu : (fun i ↦ cardinalFunction K x i (x k)) = Pi.single k 1 := by
-    apply mulVec_injective_of_isUnit ((isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 hA))
-    rw [gramMatrix_mulVec_cardinalFunction K x (isUnit_iff_ne_zero.2 hA), mulVec_single_one]
-    rfl
+    apply mulVec_injective_of_isUnit ((isUnit_iff_isUnit_det _).2 hA)
+    rw [gramMatrix_mulVec_cardinalFunction K x hA, mulVec_single_one]
+    ext i
+    rw [col_apply, gramMatrix_apply]
   simpa only [Pi.single_apply] using congrFun hu j
 
 /-- **The kernel interpolant.** With symmetry on entries involving centers and an invertible
@@ -205,11 +203,11 @@ theorem kernelInterpolant_spec (K : X → X → ℝ) (x : Fin N → X)
       (fun z ↦ ∑ j, β j * K z (x j)) = kernelInterpolant K x y) ∧
     (∀ z, kernelInterpolant K x y z = ∑ j, y j * cardinalFunction K x j z) ∧
     ∀ j k, cardinalFunction K x j (x k) = if j = k then 1 else 0 :=
-  ⟨kernelInterpolant_apply_center K x hA.ne_zero y,
+  ⟨kernelInterpolant_apply_center K x hA y,
     fun _ hβ ↦ eq_kernelInterpolant_of_forall_sum_eq K x hA hβ,
     fun z ↦ kernelInterpolant_eq_sum_cardinalFunction K x
-      (IsSymm.ext fun i j ↦ hK (x j) i) y z (hK z),
-    cardinalFunction_apply_center K x hA.ne_zero⟩
+      (isSymm_gramMatrix fun i j ↦ hK (x i) j) y z (hK z),
+    cardinalFunction_apply_center K x hA⟩
 
 /-! ### The power function -/
 
@@ -229,8 +227,9 @@ theorem powerQuadraticForm_eq_augmented_dotProduct (K : X → X → ℝ) (x : Fi
     powerQuadraticForm K x z u =
       Fin.cons 1 (-u) ⬝ᵥ (gramMatrix K (Fin.cons z x) *ᵥ Fin.cons 1 (-u)) := by
   rw [powerQuadraticForm_eq_sub_add_dotProduct]
-  simp [dotProduct, mulVec, Fin.sum_univ_succ, gramMatrix_apply, ← hz,
-    Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_neg_distrib, mul_add]
+  simp only [dotProduct, Finset.mul_sum, mulVec, gramMatrix_apply, Fin.sum_univ_succ,
+    Fin.cons_zero, mul_one, Fin.cons_succ, Pi.neg_apply, mul_neg, Finset.sum_neg_distrib, mul_add,
+    Finset.sum_add_distrib, one_mul, ← hz, neg_mul, neg_add_rev, neg_neg]
   simp only [mul_comm, ← Finset.sum_mul]
   ring
 
@@ -267,9 +266,8 @@ theorem powerFunction_sq (K : X → X → ℝ) (x : Fin N → X) (z : X)
 
 /-- **The power function minimizes `Q_z`.** With a positive semidefinite augmented Gram matrix
 and an invertible Gram matrix, `P(z)² = Q_z(u*(z))` is the minimum over `Fin N → ℝ`. -/
-theorem powerFunction_sq_le (K : X → X → ℝ) (x : Fin N → X)
-    (hA : IsUnit (gramMatrix K x).det) (z : X)
-    (hK : (gramMatrix K (Fin.cons z x)).PosSemidef) :
+theorem _root_.Matrix.PosSemidef.powerFunction_sq_le {K : X → X → ℝ} {x : Fin N → X} {z : X}
+    (hK : (gramMatrix K (Fin.cons z x)).PosSemidef) (hA : IsUnit (gramMatrix K x).det) :
     powerFunction K x z ^ 2 = powerQuadraticForm K x z (fun j ↦ cardinalFunction K x j z) ∧
       ∀ u : Fin N → ℝ, powerFunction K x z ^ 2 ≤ powerQuadraticForm K x z u := by
   have hG : (gramMatrix K x).PosSemidef := hK.submatrix Fin.succ
@@ -280,11 +278,18 @@ theorem powerFunction_sq_le (K : X → X → ℝ) (x : Fin N → X)
     le_add_iff_nonneg_right]
   simpa only [star_trivial] using hG.dotProduct_mulVec_nonneg (u - _)
 
-/-- **The power function vanishes at the centres** when the Gram matrix is invertible: there
-the cardinal vector is a unit vector `eⱼ`, and `Q_{xⱼ}(eⱼ) = 0`. -/
-@[simp]
+/-- **The power function minimizes `Q_z`.** For a positive semidefinite kernel with an invertible
+Gram matrix, `P(z)² = Q_z(u*(z))` is the minimum over `Fin N → ℝ`. -/
+theorem powerFunction_sq_le (K : X → X → ℝ) (hK : Matrix.PosSemidef K) (x : Fin N → X)
+    (hA : IsUnit (gramMatrix K x).det) (z : X) :
+    powerFunction K x z ^ 2 = powerQuadraticForm K x z (fun j ↦ cardinalFunction K x j z) ∧
+      ∀ u : Fin N → ℝ, powerFunction K x z ^ 2 ≤ powerQuadraticForm K x z u :=
+  (hK.gramMatrix (Fin.cons z x)).powerFunction_sq_le hA
+
+/-- **The power function vanishes at the centres** when the Gram matrix is invertible:
+`P(xⱼ) = 0`. -/
 theorem powerFunction_apply_center (K : X → X → ℝ) (x : Fin N → X)
-    (hA : (gramMatrix K x).det ≠ 0) (j : Fin N) :
+    (hA : IsUnit (gramMatrix K x).det) (j : Fin N) :
     powerFunction K x (x j) = 0 := by
   have hu : (fun i ↦ cardinalFunction K x i (x j)) = Pi.single j 1 := by
     ext i
@@ -292,7 +297,7 @@ theorem powerFunction_apply_center (K : X → X → ℝ) (x : Fin N → X)
   rw [powerFunction_def, hu, powerQuadraticForm_eq_sub_add_dotProduct,
     mulVec_single_one, single_one_dotProduct, single_one_dotProduct, col_apply,
     gramMatrix_apply]
-  ring_nf
-  exact Real.sqrt_zero
+  convert Real.sqrt_zero using 2
+  ring
 
 end TauCeti
