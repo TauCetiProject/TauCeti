@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Basic
-public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.Algebra.Module.Torsion.Free
 
 /-!
 # Character agreement on a double coset
@@ -28,8 +28,8 @@ namespace TauCeti
 /-- The value of a bi-equivariant function vanishes at a point with a stabilizing pair on which
 its characters disagree. The stabilizing equation `u * s = s * v` corresponds to the action by
 left translation and right inverse translation. -/
-theorem eq_zero_of_ne_characters_of_mul_eq_mul {k G E : Type*} [CommRing k] [IsDomain k]
-    [Group G] [AddCommGroup E] [Module k E] [Module.IsTorsionFree k E] {H K : Subgroup G}
+theorem eq_zero_of_ne_characters_of_mul_eq_mul {k G E : Type*} [Ring k] [IsCancelMulZero k]
+    [Group G] [AddCommMonoid E] [Module k E] [Module.IsTorsionFree k E] {H K : Subgroup G}
     (χ : H →* kˣ) (ψ : K →* kˣ) (A : G → E)
     (hA : ∀ (s : G) (u : H) (v : K),
       A ((u : G) * s * (v : G)⁻¹) = ((χ u : k) * ((ψ v)⁻¹ : kˣ)) • A s)
@@ -40,8 +40,8 @@ theorem eq_zero_of_ne_characters_of_mul_eq_mul {k G E : Type*} [CommRing k] [IsD
   have hscalar : (χ u : k) * ((ψ v)⁻¹ : kˣ) ≠ 1 := by
     intro h
     exact hne (mul_inv_eq_one.mp (Units.ext h))
-  have hann : ((χ u : k) * ((ψ v)⁻¹ : kˣ) - 1) • A s = 0 := by
-    rw [sub_smul, one_smul, ← he, sub_self]
-  exact (smul_eq_zero.mp hann).resolve_left (sub_ne_zero.mpr hscalar)
+  let : AddCommGroup E := Module.addCommMonoidToAddCommGroup k
+  by_contra hAne
+  exact hscalar (smul_left_injective k hAne (he.symm.trans (one_smul k (A s)).symm))
 
 end TauCeti
