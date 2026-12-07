@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.SpecialLinearGroup.GramSchmidt
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.SecondJet.Covariant
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The jet normalization of Möbius transformations
