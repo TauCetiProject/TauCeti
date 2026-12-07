@@ -5,14 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fredholm.Basic
-public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Gluing
-public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Gluing.Kernel
-public import Mathlib.Topology.Algebra.Module.Complement
-import TauCeti.Analysis.Fredholm.Stabilization
-import TauCeti.Analysis.Fredholm.VanishingStabilizer
-import TauCeti.Analysis.Sobolev.Strip.Stabilizer
-import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Gluing.Cut
+public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.Index
+public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
 
 /-!
 # The index of a cylinder operator glued into the end of a PSS-plane operator
@@ -36,7 +30,10 @@ as `s → +∞`, and `N(s, t)` converges to `G(t)` as `s → -∞`, uniformly in
 operator `D'` on the plane is *glued along the neck `R`* when its coefficient field is close to `M`
 below the height `log ‖w‖ / 2π = R` (the first end coordinate
 `TauCeti.Floer.PSSPlane.endLiftCoord`) and, read along `φ`, to the translated cylinder field
-`N(s - 2R, t)` beyond it.
+`N(s - 2R, t)` beyond it. All four results below are the instances, for the end lift as a band
+chart of the plane (`TauCeti.Floer.PSSPlane.endLiftBandChart`) and the far-end transfer
+`TauCeti.Floer.PSSPlane.farEndTransfer`, of the results of
+`TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.Index` for any domain with a band chart.
 
 * **Stabilizers.** If `D` and `D_N` are Fredholm, they have finite-dimensional stabilizers `S₁` and
   `S₂`, topological complements of their ranges, whose sections vanish beyond a common height on
@@ -45,7 +42,8 @@ below the height `log ‖w‖ / 2π = R` (the first end coordinate
   (`exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm`, in the
   namespace `TauCeti.Floer.PSSPlane`). The stabilizer of the plane vanishes where the height
   exceeds a bound, by the general
-  `ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_measurable`.
+  `ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_measurable` applied to
+  the height of the band chart.
 * **Kernels.** For stabilizers vanishing in this way whose stabilized operators are onto with
   finite-dimensional kernels `E₁` and `E₂`, the kernel `E'` of the stabilized glued operator has
   dimension `dim E₁ + dim E₂` for long necks
@@ -167,17 +165,16 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq
           (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).coprod ι₁).ker +
           finrank ℝ (((jetOperator 2 stripMeasure N).comp
             (CylinderSobolev.H1 V).subtypeL).coprod ι₂).ker := by
-  obtain ⟨δ₁, hδ₁, R₁, hR₁⟩ := exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le
-    hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂
-  obtain ⟨δ₂, hδ₂, R₂, hR₂⟩ := exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing
-    hM hN hMG hNG hι₂ hQ₁ hQ₂ B
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, max R₁ R₂, fun R hR M' hM' hMB hcore hend ↦ ?_⟩
-  obtain ⟨hfin, hle⟩ := hR₁ R (le_of_max_le_left hR) M' hM'
-    (hcore.mono fun z h hz ↦ (h hz).trans (min_le_left δ₁ δ₂))
-    (hend.mono fun ζ h hζ ↦ (h hζ).trans (min_le_left δ₁ δ₂))
-  exact ⟨hfin, le_antisymm hle (hR₂ R (le_of_max_le_right hR) M' hM' hMB
-    (hcore.mono fun z h hz ↦ (h hz).trans (min_le_right δ₁ δ₂))
-    (hend.mono fun ζ h hζ ↦ (h hζ).trans (min_le_right δ₁ δ₂)) hfin)⟩
+  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
+  simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply] using
+    endLiftBandChart.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq
+      continuous_cylindricalWeight.measurable contDiff_endLiftBandChart_chart
+      (fun K _ hK ↦ exists_forall_le_fst_endLiftBandChart_chart_notMem K hK)
+      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
+      (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
+      (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (by linarith)) hM hN
+      (by simpa only [endLiftBandChart_chart] using hMG) hNG
+      (by simpa only [endLiftBandChart_bandCoord, endBandCoord_apply] using hι₁) hι₂ hQ₁ hQ₂ B
 
 /-- **The gluing isomorphism of the stabilized kernels at the end of a PSS plane.** Under the
 hypotheses of
@@ -229,27 +226,16 @@ theorem exists_forall_ge_forall_endGluingKerMap_bijective
           M').comp (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).coprod
             (endLiftBandChart.endGluedStabilizer ι₁ ι₂ R))),
         ‖Q‖ ≤ C → Function.Bijective (endLiftBandChart.endGluingKerMap farEndTransfer M N hQ) := by
-  obtain ⟨δ₁, hδ₁, R₁, hR₁⟩ := exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq
-    hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂ B
-  obtain ⟨δ₂, hδ₂, R₂, hR₂⟩ := exists_forall_ge_forall_endGluingKerMap_injective hM hN hMG hNG
-    (ι₁ := ι₁) hι₂ B C
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, max R₁ R₂, fun R hR M' hM' hMB hcore hend Q hQ hQn ↦ ?_⟩
-  obtain ⟨hfin, hrank⟩ := hR₁ R (le_of_max_le_left hR) M' hM' hMB
-    (hcore.mono fun z h hz ↦ (h hz).trans (min_le_left δ₁ δ₂))
-    (hend.mono fun ζ h hζ ↦ (h hζ).trans (min_le_left δ₁ δ₂))
-  have hinj := hR₂ R (le_of_max_le_right hR) M' hM' hMB
-    (hcore.mono fun z h hz ↦ (h hz).trans (min_le_right δ₁ δ₂))
-    (hend.mono fun ζ h hζ ↦ (h hζ).trans (min_le_right δ₁ δ₂)) Q hQ hQn
-  have := Module.Free.of_divisionRing ℝ (((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ)))
-    M).comp (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).coprod ι₁).ker
-  have := Module.Free.of_divisionRing ℝ (((jetOperator 2 stripMeasure N).comp
-    (CylinderSobolev.H1 V).subtypeL).coprod ι₂).ker
-  -- An injective linear map between spaces of the same finite dimension is onto.
-  have hr := LinearMap.finrank_range_of_inj
-    (f := (endLiftBandChart.endGluingKerMap farEndTransfer M N hQ).toLinearMap) hinj
-  -- `hfin` is passed explicitly: instance search for it times out.
-  exact ⟨hinj, LinearMap.range_eq_top.1 (@Submodule.eq_top_of_finrank_eq _ _ _ _ _ hfin _
-    (hr.trans (finrank_prod.trans hrank.symm)))⟩
+  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
+  simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply] using
+    endLiftBandChart.exists_forall_ge_forall_endGluingKerMap_bijective
+      continuous_cylindricalWeight.measurable contDiff_endLiftBandChart_chart
+      (fun K _ hK ↦ exists_forall_le_fst_endLiftBandChart_chart_notMem K hK)
+      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
+      (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
+      (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (by linarith)) hM hN
+      (by simpa only [endLiftBandChart_chart] using hMG) hNG
+      (by simpa only [endLiftBandChart_bandCoord, endBandCoord_apply] using hι₁) hι₂ hQ₁ hQ₂ B C
 
 variable [CompleteSpace V]
 
@@ -314,20 +300,12 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isF
               (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).coprod
                 (endLiftBandChart.endGluedStabilizer S₁.subtypeL S₂.subtypeL R)).comp Q =
               ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
-  -- The stabilizer of the plane vanishes beyond a height, that of the cylinder for `|s|` large.
-  obtain ⟨S₁, hc₁, hS₁, ⟨T₁, hT₁⟩, Q₁, hQ₁⟩ :=
-    hD.exists_isTopCompl_forall_ae_eq_zero_of_measurable measurable_endLiftCoord.fst
-      ENNReal.ofNat_ne_top
-  obtain ⟨S₂, hc₂, hS₂, ⟨T₂, hT₂⟩, Q₂, hQ₂⟩ :=
-    hDN.exists_isTopCompl_forall_ae_eq_zero ENNReal.ofNat_ne_top
-  have hι₁ (σ : S₁) : ∀ᵐ z ∂(volume.restrict (univ : Set (ℝ × ℝ))),
-      max T₁ T₂ < (endLiftCoord z).1 → S₁.subtypeL σ z = 0 := by
-    filter_upwards [hT₁ σ σ.property] with z hz hzT using
-      hz ((le_max_left T₁ T₂).trans_lt hzT)
-  exact ⟨S₁, S₂, hc₁, hc₂, hS₁, hS₂, max T₁ T₂, hι₁,
-    ae_subtypeL_eq_zero_of_lt_neg hT₂ (le_max_right T₁ T₂), Q₁, Q₂, hQ₁, hQ₂,
-    exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing hM hN hMG hNG
-      (ae_subtypeL_eq_zero_of_lt_neg hT₂ (le_max_right T₁ T₂)) hQ₁ hQ₂⟩
+  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
+  simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply] using
+    endLiftBandChart.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm
+      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
+      (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
+      hM hN (by simpa only [endLiftBandChart_chart] using hMG) hNG hD hDN
 
 /-- **Index additivity for a cylinder glued into the end of a PSS plane.** Let `D` be a first-order
 operator on the plane, from `W^{1,2}(ℂ, V)` to `L²(ℂ, W)`, with an essentially bounded coefficient
@@ -369,26 +347,14 @@ theorem exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq
         ((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ))) M).comp
           (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).index +
         ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).index := by
-  obtain ⟨S₁, S₂, -, -, hS₁, hS₂, T, hι₁, hι₂, Q₁, Q₂, hQ₁, hQ₂, hglue⟩ :=
-    exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm hM hN hMG hNG
-      hD hDN
-  have := hD.finite_ker
-  have := hDN.finite_ker
-  have := (hD.coprod_of_finiteDimensional S₁.subtypeL).finite_ker
-  have := (hDN.coprod_of_finiteDimensional S₂.subtypeL).finite_ker
-  obtain ⟨δ₁, hδ₁, R₁, hR₁⟩ := exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq
-    hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂ B
-  obtain ⟨δ₂, hδ₂, R₂, _C, hR₂⟩ := hglue B
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, max R₁ R₂, fun R hR M' hM' hMB hcore hend ↦ ?_⟩
-  obtain ⟨hfin, hrank⟩ := hR₁ R (le_of_max_le_left hR) M' hM' hMB
-    (hcore.mono fun z h hz ↦ (h hz).trans (min_le_left δ₁ δ₂))
-    (hend.mono fun ζ h hζ ↦ (h hζ).trans (min_le_left δ₁ δ₂))
-  obtain ⟨Q, hQ, -⟩ := hR₂ R (le_of_max_le_right hR) M' hM' hMB
-    (hcore.mono fun z h hz ↦ (h hz).trans (min_le_right δ₁ δ₂))
-    (hend.mono fun ζ h hζ ↦ (h hζ).trans (min_le_right δ₁ δ₂))
-  exact ContinuousLinearMap.isFredholm_and_index_eq_add_of_surjective_coprod
-    (ContinuousLinearMap.rightInverse_of_comp hQ₁).surjective
-    (ContinuousLinearMap.rightInverse_of_comp hQ₂).surjective
-    (ContinuousLinearMap.rightInverse_of_comp hQ).surjective hfin hrank
+  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
+  simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply] using
+    endLiftBandChart.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq
+      continuous_cylindricalWeight.measurable contDiff_endLiftBandChart_chart
+      (fun K _ hK ↦ exists_forall_le_fst_endLiftBandChart_chart_notMem K hK)
+      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
+      (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
+      (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (by linarith)) hM hN
+      (by simpa only [endLiftBandChart_chart] using hMG) hNG hD hDN B
 
 end TauCeti.Floer.PSSPlane
