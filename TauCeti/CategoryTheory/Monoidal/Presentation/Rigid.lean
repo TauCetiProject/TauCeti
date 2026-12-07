@@ -259,11 +259,9 @@ right dual of the image is the identity: `lift fo fc h` preserves chosen right d
 nose. -/
 @[simp]
 theorem lift_mapRightDualIso (X : S.PresentedRigid R) :
-    (lift fo fc h).mapRightDualIso X = Iso.refl _ := by
-  ext
-  refine ExactPairing.rightHom_ext (X := (lift fo fc h).obj X) ?_
-  rw [Functor.mapRightDualIso_hom_whiskerRight_evaluation]
-  simp
+    (lift fo fc h).mapRightDualIso X = Iso.refl _ :=
+  (CategoryTheory.Quotient.lift_mapRightDualIso _ _ X).trans
+    (FreeRigid.lift_mapRightDualIso fo fc X.as)
 
 /-- The comparison between the image of the chosen left dual under `lift fo fc h` and the chosen
 left dual of the image is the identity: `lift fo fc h` preserves chosen left duals on the
