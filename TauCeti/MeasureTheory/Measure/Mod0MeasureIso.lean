@@ -100,19 +100,22 @@ theorem Mod0MeasureIso.ofMeasurePreserving_invFun {f : α → β} {g : β → α
   (rfl)
 
 /-- Scaling both measures by the same constant preserves a mod-zero isomorphism. -/
-def Mod0MeasureIso.smul (e : Mod0MeasureIso α β μ ν) (c : ℝ≥0∞) :
+def Mod0MeasureIso.smul {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞]
+    (e : Mod0MeasureIso α β μ ν) (c : R) :
     Mod0MeasureIso α β (c • μ) (c • ν) :=
   Mod0MeasureIso.ofMeasurePreserving (e.measurePreserving.smul_measure c)
     (e.measurePreserving_invFun.smul_measure c)
     (Measure.ae_smul_measure e.left_inv_ae c) (Measure.ae_smul_measure e.right_inv_ae c)
 
 @[simp]
-theorem Mod0MeasureIso.smul_toFun (e : Mod0MeasureIso α β μ ν) (c : ℝ≥0∞) :
+theorem Mod0MeasureIso.smul_toFun {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞]
+    (e : Mod0MeasureIso α β μ ν) (c : R) :
     (e.smul c).toFun = e.toFun := by
   simp only [Mod0MeasureIso.smul, Mod0MeasureIso.ofMeasurePreserving]
 
 @[simp]
-theorem Mod0MeasureIso.smul_invFun (e : Mod0MeasureIso α β μ ν) (c : ℝ≥0∞) :
+theorem Mod0MeasureIso.smul_invFun {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞]
+    (e : Mod0MeasureIso α β μ ν) (c : R) :
     (e.smul c).invFun = e.invFun := by
   simp only [Mod0MeasureIso.smul, Mod0MeasureIso.ofMeasurePreserving]
 
