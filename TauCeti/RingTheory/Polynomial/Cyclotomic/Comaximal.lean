@@ -236,8 +236,8 @@ theorem isCoprime_cyclotomic_mul_prime_pow_iff {n p e : ℕ} (hn : n ≠ 0) (hp 
   · intro h
     set I := Ideal.span {(p : R)}
     have hC : (p : (R ⧸ I)[X]) = 0 := by
-      rw [← C_eq_natCast, ← map_natCast (Ideal.Quotient.mk I),
-        Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span rfl), C_0]
+      rw [← C_eq_natCast, ← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.mk_singleton_self,
+        C_0]
     -- Reducing coefficients modulo `p` kills `p`, so `Φ_n` is a unit over `R / p`.
     have h' : IsUnit (cyclotomic n (R ⧸ I)) := by
       simpa [Ideal.map_span, Set.image_pair, hC, Ideal.map_top, Ideal.span_singleton_eq_top] using

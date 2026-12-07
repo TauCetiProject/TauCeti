@@ -53,11 +53,8 @@ example : (C 3 : ℤ[X]) ∣ cyclotomic 9 ℤ - cyclotomic 3 ℤ ^ 3 := by
 
 /-- In `(ℤ / 2)[q]` the constant `2` vanishes. -/
 private theorem two_eq_zero_quot : (2 : (ℤ ⧸ Ideal.span {((2 : ℕ) : ℤ)})[X]) = 0 := by
-  have h : (2 : ℤ ⧸ Ideal.span {((2 : ℕ) : ℤ)}) = 0 := by
-    simpa using (Ideal.Quotient.eq_zero_iff_mem (I := Ideal.span {((2 : ℕ) : ℤ)}) (a := 2)).2
-      (Ideal.subset_span (by simp))
-  have h' := congr_arg C h
-  rwa [map_ofNat, map_zero] at h'
+  have h := congr_arg C (Ideal.Quotient.mk_singleton_self ((2 : ℕ) : ℤ))
+  rwa [map_natCast, map_natCast, Nat.cast_ofNat, map_zero] at h
 
 example : quotientSpanCyclotomicMulPrimePowEquiv (R := ℤ) 3 Nat.prime_two two_ne_zero
     (Ideal.Quotient.mk _ X) = Ideal.Quotient.mk _ X := by
