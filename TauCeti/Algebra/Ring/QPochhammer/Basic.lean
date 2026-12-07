@@ -236,6 +236,21 @@ theorem qPochhammer_self (q : R) (n : ℕ) :
     qPochhammer q q n = ∏ i ∈ range n, (1 - q ^ (i + 1)) := by
   simp [qPochhammer_def, pow_succ']
 
+/-- Grouping the factors of `(q; q)_{d*N}` by exponent modulo `d` gives `d` products
+of length `N` with common base `q ^ d`. -/
+theorem prod_qPochhammer_progressions (q : R) (d N : ℕ) :
+    (∏ r ∈ range d, qPochhammer (q ^ (r + 1)) (q ^ d) N) =
+      qPochhammer q q (d * N) := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+      simp only [qPochhammer_succ, prod_mul_distrib, ih]
+      rw [Nat.mul_succ, qPochhammer_self q (d * N + d), prod_range_add,
+        qPochhammer_self q (d * N)]
+      congr 1
+      refine prod_congr rfl fun r _ ↦ ?_
+      rw [← pow_mul, ← pow_add, add_comm (r + 1), add_assoc]
+
 /-- The factors of `(a q; q)_n` use the powers of `q` from `1` through `n`. -/
 theorem qPochhammer_mul_eq_prod_Icc (a q : R) (n : ℕ) :
     qPochhammer (a * q) q n = ∏ i ∈ Icc 1 n, (1 - a * q ^ i) := by

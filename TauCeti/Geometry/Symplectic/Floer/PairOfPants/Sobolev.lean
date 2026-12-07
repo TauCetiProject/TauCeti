@@ -241,6 +241,18 @@ theorem sqrt_cylindricalWeight_positiveEndChart_pos (q : Puncture) (ζ : ℝ × 
   exact Real.sqrt_pos.2 ((inv_pos.2 (pow_pos hd 2)).trans_le
     (inv_norm_sub_endCenter_sq_le_cylindricalWeight q _))
 
+/-- **The cylindrical weight on an end chart, from above.** On the part `s ≥ 0` of the positive
+end chart `φ'_q`, the cylindrical weight at `φ'_q(ζ)` times the square of the conformal scale of
+`φ'_q` at `ζ` is at most `20π²`: there the conformal metric `ρ |dw|²` is at most `20π²` times the
+cylindrical metric `ds² + dt²` of the end. -/
+theorem cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le (q : Puncture)
+    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    cylindricalWeight (positiveEndChart q ζ) * positiveEndChartScale q ζ ^ 2 ≤ 20 * π ^ 2 := by
+  have h := (cylindricalWeight_endChart_mul_det_fderiv_mem_Icc q (z := q.endSign • ζ)
+    (by simpa [← mul_assoc] using hζ)).2
+  rwa [det_fderiv_endChart, ← positiveEndChart_apply, ← det_fderiv_positiveEndChart,
+    ← sq_positiveEndChartScale] at h
+
 /-- **The cylindrical weight under a horizontal translation.** Far from the punctures, at
 `|w| ≥ 4`, translating by `c ∈ [0, 1]` changes the cylindrical weight `ρ` of the pair of pants by
 at most a factor `8`: `ρ(w + c) ≤ 8 ρ(w)`. -/
@@ -308,14 +320,6 @@ theorem norm_sub_endCenter_sq_le_mul_inv_cylindricalWeight (q : Puncture) {z : �
     ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ ^ 2 ≤ 5 * (cylindricalWeight z)⁻¹ := by
   rw [← div_eq_mul_inv, le_div_iff₀ (isWeight_cylindricalWeight.pos z hz)]
   exact norm_sub_endCenter_sq_mul_cylindricalWeight_le q hz h
-
-/-- The distance from a point of the positive end chart of `q` to the center of the end:
-`|φ'_q(s, t) - c_q| = |b_q| exp (∓2πs)`, with the sign of the end. -/
-theorem norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter (q : Puncture) (ζ : ℝ × ℝ) :
-    ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖ =
-      ‖q.endScale‖ * exp (-(2 * π * (q.endSign * ζ.1))) := by
-  rw [positiveEndChart_apply, equivRealProdCLM_symm_endChart, norm_cylindricalEndLift_sub_endCenter]
-  simp [endRadius_def]
 
 /-- **The `W^{1,2}` density on the ends, from the weighted density.** On the part `±s ≥ 0` of the
 end `q`, the `W^{1,2}` density `‖∂s ζ‖² + ‖∂t ζ‖² + ‖ζ‖²` of `ζ = ξ ∘ φ_q` in the end coordinates

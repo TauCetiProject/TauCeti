@@ -42,6 +42,11 @@ If the commutator of `p` with a unit `u` is `u`, then that of `p` with `u⁻¹` 
 
 public section
 
+/-- In a monoid with distributive negation, both `1` and `-1` are units. -/
+theorem IsUnit.of_eq_one_or_eq_neg_one {M : Type*} [Monoid M] [HasDistribNeg M] {a : M}
+    (h : a = 1 ∨ a = -1) : IsUnit a :=
+  h.elim (· ▸ isUnit_one) (· ▸ isUnit_neg_one)
+
 namespace TauCeti
 
 variable {R : Type*} [Ring R]

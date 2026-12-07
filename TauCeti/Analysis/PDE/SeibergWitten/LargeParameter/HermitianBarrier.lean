@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Curl
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Codifferential
+import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 
 /-!
 # The Laplacian of the Hermitian part of the curvature, and a barrier for flat limits
@@ -77,6 +78,19 @@ bound holds over every compact set, zeros of `α` included. With forcing, if `r 
 bound is of order `1 / r` for forcing bounded in `C²`; near the zeros of `α` this argument does not
 absorb the forcing.
 
+**Lower bounds through the zeros, with forcing.** Where `α` is small the potential cannot absorb the
+forcing, which is instead paid for by a barrier. If `K` lies in a ball of radius `R` about `y₀`,
+the function `B(v, v) + (k / 8) (R² - |y - y₀|²) |v|²` is at least `B(v, v)` on `K` and has
+Laplacian smaller by `k |v|²`, so it is a supersolution of `Δ - (r / 2) |α|²`, whose potential is
+nonnegative, and the weak minimum principle gives `B ≥ min m 0 - k R² / 8` on unit vectors over `K`,
+whatever the size of `α` and of `r`
+(`TauCeti.SeibergWitten.min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub`).
+Through the least eigenvalue `⟪ω, F⟫ / 2 - |F⁻| / √2` of `B` and the `ω`-component of the curvature
+equation, this is Taubes's refined bound
+`|F⁻| ≤ (r / (4 √2)) w₊ + ‖η‖ / 2 + √2 (k R² / 8 - min m 0)` on `K`, with
+`w₊ = max (1 - |α|²) 0`
+(`TauCeti.SeibergWitten.norm_smul_sub_hodgeStar_le_of_add_hodgeStar_eq_sub`).
+
 The model is the leading order of Taubes's equations near a point at large `r`: the spinor has no
 component `β` off the canonical line, `J` is constant, and there is no background curvature.
 
@@ -109,6 +123,10 @@ on a manifold, are not treated here.
   resulting lower bound without forcing over every compact set, zeros of `α` included.
 * `TauCeti.SeibergWitten.min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub`: the
   lower bound with forcing over compact sets on which `|α|²` is bounded below.
+* `TauCeti.SeibergWitten.min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub`:
+  the lower bound with forcing over compact sets in a ball, zeros of `α` included.
+* `TauCeti.SeibergWitten.norm_smul_sub_hodgeStar_le_of_add_hodgeStar_eq_sub`: the resulting refined
+  bound on the anti-self-dual curvature.
 * `TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_sum`: the Laplacian of the
   Hermitian part of the curvature of an actual solution in a flat chart, in covariant form.
 
@@ -407,6 +425,30 @@ theorem min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq (hr : 0 
   linarith
 
 include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
+/-- The forced barrier identity makes `B(v, v)` a supersolution of `Δ - (r / 2) |α|²` up to the
+source `k` bounding `(d δ η)(v, J v)` at `x`: the gradient term `-r |∇_v α|²` of
+`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_add_extDeriv_codifferential` has a
+sign. -/
+private theorem laplacian_hermitianForm_apply_self_le_mul_add
+    (hkl' : 1 + 1 + 2 = finrank ℝ V) (hr : 0 ≤ r) {x : V} (hb : ContDiffAt ℝ 3 b x)
+    (hα : ContDiffAt ℝ 2 α x) {η : V → ⋀[ℝ]^2 V}
+    (hD : ∀ᶠ y in 𝓝 x, ∑ k, covariantDeriv b α y (e k) • ρ (ι Q (e k)) u₀ = 0)
+    (hF : ∀ᶠ y in 𝓝 x, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+      (r / 4) • J.kahlerForm -
+        (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (α y • u₀)) : ⋀[ℝ]^2 V) - η y)
+    {v : V} {k : ℝ}
+    (hη : extDeriv (o.codifferential hkl' fun y ↦ alternatingFormEquiv V 2 (η y)) x ![v, J v] ≤
+      k) :
+    Δ (fun y ↦ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) x ≤
+      r / 2 * ‖α x‖ ^ 2 *
+          J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b x)) v v + k := by
+  rw [laplacian_hermitianForm_apply_self_eq_add_extDeriv_codifferential hQ hkl he h₀ h₂₃ h₂ hρ hu₀
+    hu₀₁ hkl' hr hb hα hD hF v]
+  have : 0 ≤ r * ‖covariantDeriv b α x v‖ ^ 2 := by positivity
+  linarith
+
+include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
 /-- **The lower bound on the Hermitian part of the curvature of a forced flat limit, away from the
 zeros of the section.** Let `0 < r` and let `(b, α u₀)` solve the flat large-parameter Dirac
 equation and the curvature equation `F + ⋆F = (r / 4) ω - q(√r α u₀) - η` with forcing `η` on an
@@ -445,11 +487,92 @@ theorem min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub
     (fun y hy v hv _ _ ↦ ?_) hbdry
   have hyU : U ∈ 𝓝 y := hU.mem_nhds (hKU (interior_subset hy))
   refine ⟨fun _ ↦ v, rfl, Eventually.of_forall fun _ ↦ hv, contDiffAt_const, 0, ?_⟩
-  rw [map_zero, add_zero, laplacian_hermitianForm_apply_self_eq_add_extDeriv_codifferential hQ hkl
-    he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ hkl' hr.le (hb.contDiffAt hyU) (hα.contDiffAt hyU)
-    (eventually_of_mem hyU hD) (eventually_of_mem hyU hF) v]
-  have : 0 ≤ r * ‖covariantDeriv b α y v‖ ^ 2 := by positivity
-  linarith [hηK y (interior_subset hy) v hv]
+  rw [map_zero, add_zero]
+  exact laplacian_hermitianForm_apply_self_le_mul_add hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ hkl' hr.le
+    (hb.contDiffAt hyU) (hα.contDiffAt hyU) (eventually_of_mem hyU hD) (eventually_of_mem hyU hF)
+    (hηK y (interior_subset hy) v hv)
+
+include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
+/-- **The lower bound on the Hermitian part of the curvature of a forced flat limit, zeros of the
+section included.** Let `0 ≤ r` and let `(b, α u₀)` solve the flat large-parameter Dirac equation
+and the curvature equation `F + ⋆F = (r / 4) ω - q(√r α u₀) - η` with forcing `η` on an open set
+`U`, for a unit spinor `u₀` of the canonical line, with `b` of class `C³` and `α` of class `C²` on
+`U`. Let `K ⊆ U` be compact and contained in the closed ball of radius `R` about `y₀`, with
+`(d δ η)(v, J v) ≤ k` for unit vectors `v` over `K`, where `k ≥ 0`. If the Hermitian part `B` of the
+real curvature `F = -db` satisfies `B(v, v) ≥ m` for unit vectors `v` over the frontier of `K`, then
+`B(v, v) ≥ (min m 0 - k R² / 8) ‖v‖²` for every `v` over all of `K`, whatever the size of `α`
+and of `r`. -/
+theorem min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub
+    (hkl' : 1 + 1 + 2 = finrank ℝ V) (hr : 0 ≤ r) {U : Set V} (hU : IsOpen U)
+    (hb : ContDiffOn ℝ 3 b U) (hα : ContDiffOn ℝ 2 α U) {η : V → ⋀[ℝ]^2 V}
+    (hD : ∀ y ∈ U, ∑ k, covariantDeriv b α y (e k) • ρ (ι Q (e k)) u₀ = 0)
+    (hF : ∀ y ∈ U, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+      (r / 4) • J.kahlerForm -
+        (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (α y • u₀)) : ⋀[ℝ]^2 V) - η y)
+    {K : Set V} (hK : IsCompact K) (hKU : K ⊆ U) {y₀ : V} {R k m : ℝ}
+    (hKR : K ⊆ closedBall y₀ R) (hk : 0 ≤ k)
+    (hηK : ∀ y ∈ K, ∀ v ∈ sphere (0 : V) 1,
+      extDeriv (o.codifferential hkl' fun z ↦ alternatingFormEquiv V 2 (η z)) y ![v, J v] ≤ k)
+    (hbdry : ∀ ⦃y⦄, y ∈ frontier K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
+      m ≤ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) :
+    ∀ ⦃y⦄, y ∈ K → ∀ v, (min m 0 - k * R ^ 2 / 8) * ‖v‖ ^ 2 ≤
+      J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v := by
+  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
+  have hF₂ := contDiffOn_alternatingFormEquiv_symm_neg_extDeriv hU hb (r := 2) (by norm_num)
+  have h8 : 2 * (finrank ℝ V : ℝ) = 8 := by
+    rw [(Fact.out : finrank ℝ V = 4)]
+    norm_num
+  -- The forced barrier identity makes each `B(v, v)` a supersolution of `Δ - (r / 2) |α|²` up to
+  -- the source `k`; the potential `(r / 2) |α|²` is nonnegative and vanishes at the zeros of `α`.
+  have key := J.min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_le_mul_add
+    (c := fun y ↦ r / 2 * ‖α y‖ ^ 2) hK hKR hk (hF₂.continuousOn.mono hKU)
+    (fun y hy _ _ _ _ ↦ hF₂.contDiffAt (hU.mem_nhds (hKU (interior_subset hy))))
+    (fun _ _ _ _ _ _ ↦ by positivity) (fun y hy v hv _ _ ↦ by
+      have hyU : U ∈ 𝓝 y := hU.mem_nhds (hKU (interior_subset hy))
+      exact ⟨fun _ ↦ v, rfl, Eventually.of_forall fun _ ↦ hv, contDiffAt_const,
+        laplacian_hermitianForm_apply_self_le_mul_add hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ hkl' hr
+          (hb.contDiffAt hyU) (hα.contDiffAt hyU) (eventually_of_mem hyU hD)
+          (eventually_of_mem hyU hF) (hηK y (interior_subset hy) v hv)⟩) hbdry
+  intro y hy v
+  simpa only [h8] using key hy v
+
+include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
+/-- **The refined anti-self-dual curvature bound for a forced flat limit, zeros of the section
+included.** Under the hypotheses of
+`TauCeti.SeibergWitten.min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub`,
+the anti-self-dual part `F⁻ = (F - ⋆F) / 2` of the real curvature `F = -db` satisfies
+
+`‖F⁻‖ ≤ (r / (4 √2)) w₊ + ‖η‖ / 2 + √2 (k R² / 8 - min m 0)`,  `w₊ = max (1 - |α|²) 0`,
+
+at every point of `K`, the zeros of `α` included. -/
+theorem norm_smul_sub_hodgeStar_le_of_add_hodgeStar_eq_sub
+    (hkl' : 1 + 1 + 2 = finrank ℝ V) (hr : 0 ≤ r) {U : Set V} (hU : IsOpen U)
+    (hb : ContDiffOn ℝ 3 b U) (hα : ContDiffOn ℝ 2 α U) {η : V → ⋀[ℝ]^2 V}
+    (hD : ∀ y ∈ U, ∑ k, covariantDeriv b α y (e k) • ρ (ι Q (e k)) u₀ = 0)
+    (hF : ∀ y ∈ U, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+      (r / 4) • J.kahlerForm -
+        (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (α y • u₀)) : ⋀[ℝ]^2 V) - η y)
+    {K : Set V} (hK : IsCompact K) (hKU : K ⊆ U) {y₀ : V} {R k m : ℝ}
+    (hKR : K ⊆ closedBall y₀ R) (hk : 0 ≤ k)
+    (hηK : ∀ y ∈ K, ∀ v ∈ sphere (0 : V) 1,
+      extDeriv (o.codifferential hkl' fun z ↦ alternatingFormEquiv V 2 (η z)) y ![v, J v] ≤ k)
+    (hbdry : ∀ ⦃y⦄, y ∈ frontier K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
+      m ≤ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) :
+    ∀ ⦃y⦄, y ∈ K → ‖(2⁻¹ : ℝ) • ((alternatingFormEquiv V 2).symm (-extDeriv b y) -
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)))‖ ≤
+      r / (4 * √2) * max (1 - ‖α y‖ ^ 2) 0 + ‖η y‖ / 2 + √2 * (k * R ^ 2 / 8 - min m 0) := by
+  intro y hy
+  have hB := min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub hQ hkl he h₀
+    h₂₃ h₂ hρ hu₀ hu₀₁ hkl' hr hU hb hα hD hF hK hKU hKR hk hηK hbdry hy
+  -- The lower bound `B ≥ -C g` with `C = k R² / 8 - min m 0` feeds the pointwise bound, with
+  -- `β = 0`.
+  have h := norm_smul_sub_hodgeStar_le_mul_max_add h₀ h₂₃ hQ hkl he
+    (φ := α y • u₀) (β := 0) (F := (alternatingFormEquiv V 2).symm (-extDeriv b y)) (η := η y)
+    (by rw [map_smul, hu₀]) (map_zero _) hr (by rw [add_zero]; exact hF y (hKU hy))
+    (C := k * R ^ 2 / 8 - min m 0) fun v ↦ by convert hB v using 1; ring
+  rwa [norm_smul (α y), hu₀₁, mul_one, norm_zero, zero_pow two_ne_zero, add_zero] at h
 
 /-! ### Actual solutions -/
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexColimits
-public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
+public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Data
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 
 /-!
@@ -31,10 +31,6 @@ on standard simplices, and `SSet.join.homEquiv` identifies its maps from `X` wit
 
 ## Main definitions
 
-* `SSet.joinFiber p e`: the part of `X` over the vertex `e` of `Δ[n]` along `p : X ⟶ Δ[n]`. Join
-  data use the case `n = 1`.
-* `SSet.JoinData X K L`: the data of a map `X ⟶ K ⋆ L`, with its restriction
-  `SSet.JoinData.precomp` along maps `Y ⟶ X`.
 * `SSet.join K L`: the join `K ⋆ L`, whose simplices are the join data on standard simplices
   (`SSet.join.objEquiv`).
 * `SSet.join.π`: the projection `K ⋆ L ⟶ Δ[1]`.
@@ -43,8 +39,6 @@ on standard simplices, and `SSet.join.homEquiv` identifies its maps from `X` wit
   `0` and `1` are `K` and `L`, through the inverses of the inclusions.
 * `SSet.join.map`: the functoriality of the join in both variables.
 * `SSet.join.edgeMk`: the edge of `K ⋆ L` from a vertex of `K` to a vertex of `L`.
-* `SSet.joinFiberZeroRetraction`: the retraction of `Δ[m]` onto its part over the vertex `0` of
-  `Δ[1]`, when that part contains the vertex `0`.
 * `SSet.Subcomplex.unionJoin A B`: for subcomplexes `A` of `K` and `B` of `L`, the subcomplex
   `(A ⋆ L) ∪ (K ⋆ B)` of `K ⋆ L`, the domain of the pushout-join of their inclusions.
 
@@ -99,344 +93,6 @@ namespace SSet
 
 variable {X Y Z K L K' L' K'' L'' : SSet.{u}}
 
-/-- The part of a simplicial set `X` lying over the vertex `e` of `Δ[n]` along `p : X ⟶ Δ[n]`:
-the subcomplex of the simplices all of whose vertices are sent to `e`. -/
-@[expose]
-def joinFiber {n : ℕ} (p : X ⟶ Δ[n]) (e : Fin (n + 1)) : X.Subcomplex :=
-  (stdSimplex.face {e}).preimage p
-
-@[simp]
-lemma mem_joinFiber_iff {n : ℕ} (p : X ⟶ Δ[n]) (e : Fin (n + 1)) {d : ℕ} (x : X _⦋d⦌) :
-    x ∈ (joinFiber p e).obj _ ↔ ∀ j, p.app _ x j = e := by
-  simp [joinFiber]
-
-/-- The whole of `X` lies over the vertex `e` along the constant map at `e`. -/
-@[simp]
-lemma joinFiber_const_self {m : ℕ} (e : Fin (m + 1)) :
-    joinFiber (const (stdSimplex.const m e _) : X ⟶ Δ[m]) e = ⊤ := by
-  ext n x
-  induction n using Opposite.rec with | op n
-  induction n using SimplexCategory.rec with | _ n
-  simp only [mem_joinFiber_iff, stdSimplex.const_app_apply, implies_true, Subfunctor.top_obj,
-    Set.mem_univ]
-
-/-- Nothing lies over the vertex `e'` along the constant map at a different vertex `e`. -/
-@[simp]
-lemma joinFiber_const_of_ne {m : ℕ} {e e' : Fin (m + 1)} (h : e ≠ e') :
-    joinFiber (const (stdSimplex.const m e _) : X ⟶ Δ[m]) e' = ⊥ := by
-  ext n x
-  induction n using Opposite.rec with | op n
-  induction n using SimplexCategory.rec with | _ n
-  simp only [mem_joinFiber_iff, stdSimplex.const_app_apply, Subfunctor.bot_obj,
-    Set.mem_empty_iff_false, iff_false, not_forall]
-  exact ⟨0, h⟩
-
-/-- The part of `X` over the vertex `e` lies over `e`. -/
-@[reassoc (attr := simp)]
-lemma joinFiber_ι_comp {m : ℕ} (p : X ⟶ Δ[m]) (e : Fin (m + 1)) :
-    (joinFiber p e).ι ≫ p = const (stdSimplex.const m e _) := by
-  ext n ⟨x, hx⟩
-  induction n using Opposite.rec with | op n
-  induction n using SimplexCategory.rec with | _ n
-  exact stdSimplex.ext _ _ ((mem_joinFiber_iff p e x).1 hx)
-
-/-- A map `a : Y ⟶ X` lands in the part of `X` over the vertex `e` exactly when it lies over `e`. -/
-lemma range_le_joinFiber_iff {m : ℕ} (a : Y ⟶ X) (p : X ⟶ Δ[m]) (e : Fin (m + 1)) :
-    Subcomplex.range a ≤ joinFiber p e ↔ a ≫ p = const (stdSimplex.const m e _) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [← Subcomplex.lift_ι a h, Category.assoc, joinFiber_ι_comp, comp_const]
-  · rw [← Subcomplex.preimage_eq_top_iff, joinFiber, ← Subcomplex.preimage_comp, h,
-      ← joinFiber, joinFiber_const_self]
-
-/-- Maps out of `X` that agree on the part over the vertex `e` agree after composition with any map
-to `X` lying over `e`. -/
-lemma comp_eq_comp_of_joinFiber {m : ℕ} {p : X ⟶ Δ[m]} {e : Fin (m + 1)} {f g : X ⟶ Z}
-    (h : (joinFiber p e).ι ≫ f = (joinFiber p e).ι ≫ g) (a : Y ⟶ X)
-    (ha : a ≫ p = const (stdSimplex.const m e _)) : a ≫ f = a ≫ g := by
-  rw [← Subcomplex.lift_ι a ((range_le_joinFiber_iff a p e).2 ha), Category.assoc, h,
-    Category.assoc]
-
-/-- Maps to a standard simplex are equal when they agree on the parts over all vertices of another
-standard simplex. -/
-lemma hom_ext_joinFiber_stdSimplex {m k : ℕ} (p : X ⟶ Δ[m]) {f g : X ⟶ Δ[k]}
-    (h : ∀ e, (joinFiber p e).ι ≫ f = (joinFiber p e).ι ≫ g) : f = g := by
-  refine stdSimplex.hom_ext fun y ↦ ?_
-  have hy : y ∈ (joinFiber p (p.app _ y 0)).obj _ := by
-    rw [mem_joinFiber_iff]
-    intro j
-    fin_cases j
-    rfl
-  exact ConcreteCategory.congr_hom (NatTrans.congr_app (h (p.app _ y 0)) _) ⟨y, hy⟩
-
-/-- A vertex of `X` does not lie over the vertex `0` of `Δ[1]` exactly when it lies over the
-vertex `1`. -/
-lemma notMem_joinFiber_zero_iff_mem_one (p : X ⟶ Δ[1]) {x : X _⦋0⦌} :
-    x ∉ (joinFiber p 0).obj _ ↔ x ∈ (joinFiber p 1).obj _ := by
-  rw [mem_joinFiber_iff, mem_joinFiber_iff]
-  exact ⟨fun hx j ↦ Fin.eq_one_of_ne_zero _ fun h ↦ hx fun j' ↦
-    Subsingleton.elim (α := Fin 1) j j' ▸ h, fun hx h ↦ one_ne_zero ((hx 0).symm.trans (h 0))⟩
-
-/-- The vertex `j` of `Δ[m]` lies over the vertex `e` of `Δ[1]` along `q` exactly when `q` sends
-`j` to `e`. -/
-lemma obj₀Equiv_symm_mem_joinFiber_iff {m : ℕ} (q : Δ[m] ⟶ Δ[1]) (e : Fin 2) (j : Fin (m + 1)) :
-    stdSimplex.obj₀Equiv.symm j ∈ (joinFiber q e).obj (op ⦋0⦌) ↔ yonedaEquiv q j = e := by
-  simp [stdSimplex.hom_app_apply]
-
-/-- Every vertex of a simplex of `Δ[d]` over the vertex `c` of `Δ[1]` along `q` is sent to `c` by
-`q`. -/
-lemma yonedaEquiv_apply_of_mem_joinFiber {d : ℕ} {q : Δ[d] ⟶ Δ[1]} {c : Fin 2} {a : ℕ}
-    {y : Δ[d] _⦋a⦌} (hy : y ∈ (joinFiber q c).obj _) (t : Fin (a + 1)) :
-    yonedaEquiv q (y t) = c := by
-  rw [← stdSimplex.hom_app_apply]
-  exact (mem_joinFiber_iff _ _ _).1 hy t
-
-/-- A map to `Δ[k]` from the part of `Δ[d]` over a vertex `c` of `Δ[1]` is monotone on the vertices
-over `c`. -/
-lemma joinFiber_hom_vertex_le {d k : ℕ} {q : Δ[d] ⟶ Δ[1]} {c : Fin 2}
-    (g : (joinFiber q c : SSet) ⟶ Δ[k]) {j l : Fin (d + 1)} (hjl : j ≤ l)
-    (hj : yonedaEquiv q j = c) (hl : yonedaEquiv q l = c) :
-    g.app _ ⟨stdSimplex.obj₀Equiv.symm j, (obj₀Equiv_symm_mem_joinFiber_iff _ _ _).2 hj⟩ 0 ≤
-      g.app _ ⟨stdSimplex.obj₀Equiv.symm l, (obj₀Equiv_symm_mem_joinFiber_iff _ _ _).2 hl⟩ 0 := by
-  have hy : stdSimplex.edge d j l hjl ∈ (joinFiber q c).obj _ := by
-    rw [mem_joinFiber_iff]
-    intro t
-    fin_cases t <;> simpa [stdSimplex.hom_app_apply]
-  -- The edge from `j` to `l` goes to an edge of `Δ[k]` from the image of `j` to that of `l`.
-  have h : g.app _ ⟨_, hy⟩ 0 ≤ g.app _ ⟨_, hy⟩ 1 := stdSimplex.monotone_apply _ (Fin.zero_le 1)
-  rw [stdSimplex.subcomplex_hom_app_apply g _ hy 0
-      ((obj₀Equiv_symm_mem_joinFiber_iff _ _ _).2 (by simpa using hj)),
-    stdSimplex.subcomplex_hom_app_apply g _ hy 1
-      ((obj₀Equiv_symm_mem_joinFiber_iff _ _ _).2 (by simpa using hl))] at h
-  simpa only [stdSimplex.edge_apply_zero, stdSimplex.edge_apply_one] using h
-
-section retraction
-
-variable {m : ℕ} (q : Δ[m] ⟶ Δ[1]) (h : yonedaEquiv q 0 = 0)
-
-/-- The last vertex of `Δ[m]` lying over the vertex `0` of `Δ[1]`. -/
-private noncomputable def lastZero : Fin (m + 1) :=
-  (Finset.univ.filter fun j ↦ yonedaEquiv q j = 0).max' ⟨0, by simp [h]⟩
-
-private lemma apply_lastZero : yonedaEquiv q (lastZero q h) = 0 := by
-  have := Finset.max'_mem (Finset.univ.filter fun j ↦ yonedaEquiv q j = 0) ⟨0, by simp [h]⟩
-  simpa [lastZero] using this
-
-private lemma le_lastZero {j : Fin (m + 1)} (hj : yonedaEquiv q j = 0) : j ≤ lastZero q h :=
-  Finset.le_max' _ _ (by simp [hj])
-
-private lemma apply_min_lastZero (j : Fin (m + 1)) :
-    yonedaEquiv q (min j (lastZero q h)) = 0 :=
-  le_antisymm ((stdSimplex.monotone_apply _ (min_le_right _ _)).trans
-    (apply_lastZero q h).le) (Fin.zero_le _)
-
-/-- When the vertex `0` of `Δ[m]` lies over the vertex `0` of `Δ[1]` along `q`, the retraction of
-`Δ[m]` onto its part over `0`, which collapses the vertices over `1` onto the last vertex over
-`0`. -/
-noncomputable def joinFiberZeroRetraction : Δ[m] ⟶ (joinFiber q 0 : SSet) :=
-  Subcomplex.lift (stdSimplex.map (SimplexCategory.mkHom
-    ⟨fun j ↦ min j (lastZero q h), fun _ _ hab ↦ min_le_min_right _ hab⟩)) (by
-    rintro ⟨k⟩ _ ⟨y, rfl⟩
-    induction k using SimplexCategory.rec with | _ k
-    rw [mem_joinFiber_iff]
-    intro j
-    rw [stdSimplex.hom_app_apply]
-    exact apply_min_lastZero q h _)
-
-/-- The retraction `joinFiberZeroRetraction` fixes the part of `Δ[m]` over `0`. -/
-lemma joinFiberZeroRetraction_app_of_mem {k : ℕ} (y : Δ[m] _⦋k⦌)
-    (hy : y ∈ (joinFiber q 0).obj _) : (joinFiberZeroRetraction q h).app _ y = ⟨y, hy⟩ := by
-  apply Subtype.ext
-  refine stdSimplex.ext _ _ fun j ↦ ?_
-  have hyj := (mem_joinFiber_iff q 0 y).1 hy j
-  rw [stdSimplex.hom_app_apply] at hyj
-  exact min_eq_left (le_lastZero q h hyj)
-
-/-- The retraction `joinFiberZeroRetraction` is a retraction of the inclusion of the part of `Δ[m]`
-over `0`. -/
-@[reassoc (attr := simp)]
-lemma ι_joinFiberZeroRetraction : (joinFiber q 0).ι ≫ joinFiberZeroRetraction q h = 𝟙 _ := by
-  ext ⟨k⟩ ⟨y, hy⟩
-  induction k using SimplexCategory.rec with | _ k
-  exact congrArg Subtype.val (joinFiberZeroRetraction_app_of_mem q h y hy)
-
-end retraction
-
-/-- If the vertex `0` of `Δ[m]` does not lie over `0` along `q`, every vertex lies over `1`. -/
-private lemma yonedaEquiv_apply_eq_one_of_ne_zero {m : ℕ} {q : Δ[m] ⟶ Δ[1]}
-    (h : yonedaEquiv q 0 ≠ 0) (j : Fin (m + 1)) : yonedaEquiv q j = 1 := by
-  have h10 : ∀ a : Fin 2, a ≠ 0 → a = 1 := by decide
-  exact le_antisymm (Fin.le_last _) (h10 _ h ▸ stdSimplex.monotone_apply _ (Fin.zero_le j))
-
-/-- If the vertex `0` of `Δ[m]` does not lie over `0` along `q`, the whole of `Δ[m]` lies over
-`1`. -/
-lemma joinFiber_one_eq_top {m : ℕ} {q : Δ[m] ⟶ Δ[1]} (h : yonedaEquiv q 0 ≠ 0) :
-    joinFiber q 1 = ⊤ := by
-  ext k x
-  induction k using Opposite.rec with | op k
-  induction k using SimplexCategory.rec with | _ k
-  simp only [mem_joinFiber_iff, stdSimplex.hom_app_apply, Subfunctor.top_obj, Set.mem_univ,
-    iff_true]
-  exact fun _ ↦ yonedaEquiv_apply_eq_one_of_ne_zero h _
-
-/-- The data of a map from `X` to the join of `K` and `L`: a map `p : X ⟶ Δ[1]`, a map to `K` from
-the part of `X` over the vertex `0`, and a map to `L` from the part of `X` over the vertex `1`. -/
-structure JoinData (X K L : SSet.{u}) where
-  /-- The map to `Δ[1]`. -/
-  p : X ⟶ Δ[1]
-  /-- The map to `K` from the part over the vertex `0`. -/
-  left : (joinFiber p 0 : SSet) ⟶ K
-  /-- The map to `L` from the part over the vertex `1`. -/
-  right : (joinFiber p 1 : SSet) ⟶ L
-
-namespace JoinData
-
-/-- Join data are equal when their maps to `Δ[1]` agree and their maps to `K` and `L` agree on
-every simplex. -/
-@[ext]
-lemma ext {d d' : JoinData X K L} (hp : d.p = d'.p)
-    (hl : ∀ (n : SimplexCategoryᵒᵖ) (x : X.obj n) (hx : x ∈ (joinFiber d.p 0).obj n)
-      (hx' : x ∈ (joinFiber d'.p 0).obj n), d.left.app n ⟨x, hx⟩ = d'.left.app n ⟨x, hx'⟩)
-    (hr : ∀ (n : SimplexCategoryᵒᵖ) (x : X.obj n) (hx : x ∈ (joinFiber d.p 1).obj n)
-      (hx' : x ∈ (joinFiber d'.p 1).obj n), d.right.app n ⟨x, hx⟩ = d'.right.app n ⟨x, hx'⟩) :
-    d = d' := by
-  obtain ⟨p, l, r⟩ := d
-  obtain ⟨p', l', r'⟩ := d'
-  obtain rfl : p = p' := hp
-  congr 1
-  · ext n ⟨x, hx⟩
-    exact hl n x hx hx
-  · ext n ⟨x, hx⟩
-    exact hr n x hx hx
-
-/-- Equal join data have equal maps to `K`. -/
-lemma congr_left_app {d d' : JoinData X K L} (h : d = d') {n : SimplexCategoryᵒᵖ} (x : X.obj n)
-    (hx : x ∈ (joinFiber d.p 0).obj n) (hx' : x ∈ (joinFiber d'.p 0).obj n) :
-    d.left.app n ⟨x, hx⟩ = d'.left.app n ⟨x, hx'⟩ := by
-  subst h
-  rfl
-
-/-- Equal join data have equal maps to `L`. -/
-lemma congr_right_app {d d' : JoinData X K L} (h : d = d') {n : SimplexCategoryᵒᵖ} (x : X.obj n)
-    (hx : x ∈ (joinFiber d.p 1).obj n) (hx' : x ∈ (joinFiber d'.p 1).obj n) :
-    d.right.app n ⟨x, hx⟩ = d'.right.app n ⟨x, hx'⟩ := by
-  subst h
-  rfl
-
-/-- The restriction of join data on `X` along a map `g : Y ⟶ X`. -/
-@[expose, simps p]
-def precomp (d : JoinData X K L) (g : Y ⟶ X) : JoinData Y K L where
-  p := g ≫ d.p
-  left := (joinFiber d.p 0).fromPreimage g ≫ d.left
-  right := (joinFiber d.p 1).fromPreimage g ≫ d.right
-
-/-- Restricting explicit join data pulls back the two fibres and restricts their maps. -/
-@[simp]
-lemma precomp_mk (p : X ⟶ Δ[1]) (l : (joinFiber p 0 : SSet) ⟶ K)
-    (r : (joinFiber p 1 : SSet) ⟶ L) (g : Y ⟶ X) :
-    (mk p l r).precomp g =
-      mk (g ≫ p) ((joinFiber p 0).fromPreimage g ≫ l)
-        ((joinFiber p 1).fromPreimage g ≫ r) :=
-  (rfl)
-
--- Keep projections intact so the application-level simp lemmas below can apply.
-/-- The left component of restricted join data is the restriction of its left component. -/
-lemma precomp_left (d : JoinData X K L) (g : Y ⟶ X) :
-    (d.precomp g).left = (joinFiber d.p 0).fromPreimage g ≫ d.left :=
-  (rfl)
-
-/-- The right component of restricted join data is the restriction of its right component. -/
-lemma precomp_right (d : JoinData X K L) (g : Y ⟶ X) :
-    (d.precomp g).right = (joinFiber d.p 1).fromPreimage g ≫ d.right :=
-  (rfl)
-
-@[simp]
-lemma precomp_left_app (d : JoinData X K L) (g : Y ⟶ X) {n : SimplexCategoryᵒᵖ} (y : Y.obj n)
-    (hy : y ∈ (joinFiber (d.precomp g).p 0).obj n) :
-    dsimp% (d.precomp g).left.app n ⟨y, hy⟩ = d.left.app n ⟨g.app n y, hy⟩ :=
-  (rfl)
-
-@[simp]
-lemma precomp_right_app (d : JoinData X K L) (g : Y ⟶ X) {n : SimplexCategoryᵒᵖ} (y : Y.obj n)
-    (hy : y ∈ (joinFiber (d.precomp g).p 1).obj n) :
-    dsimp% (d.precomp g).right.app n ⟨y, hy⟩ = d.right.app n ⟨g.app n y, hy⟩ :=
-  (rfl)
-
-/-- Along join data on `Δ[k]` restricted by `g : Δ[k'] ⟶ Δ[k]`, the vertex `j` of `Δ[k']` lies over
-the vertex of `Δ[1]` over which `yonedaEquiv g j` lies. -/
-lemma yonedaEquiv_precomp_p_apply {k k' : ℕ} (d : JoinData Δ[k] K L) (g : Δ[k'] ⟶ Δ[k])
-    (j : Fin (k' + 1)) : yonedaEquiv (d.precomp g).p j = yonedaEquiv d.p (yonedaEquiv g j) := by
-  rw [precomp_p, yonedaEquiv_comp, stdSimplex.hom_app_apply]
-
-@[simp]
-lemma precomp_id (d : JoinData X K L) : d.precomp (𝟙 X) = d :=
-  ext (by simp) (fun _ _ _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl)
-
-@[simp]
-lemma precomp_precomp (d : JoinData X K L) (g : Y ⟶ X) (h : Z ⟶ Y) :
-    (d.precomp g).precomp h = d.precomp (h ≫ g) :=
-  ext (by simp) (fun _ _ _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl)
-
-/-- Composition of join data with maps `f : K ⟶ K'` and `g : L ⟶ L'`. -/
-def postcomp (d : JoinData X K L) (f : K ⟶ K') (g : L ⟶ L') : JoinData X K' L' where
-  p := d.p
-  left := d.left ≫ f
-  right := d.right ≫ g
-
-/-- Postcomposing explicit join data composes its two component maps. -/
-@[simp]
-lemma postcomp_mk (p : X ⟶ Δ[1]) (l : (joinFiber p 0 : SSet) ⟶ K)
-    (r : (joinFiber p 1 : SSet) ⟶ L) (f : K ⟶ K') (g : L ⟶ L') :
-    (mk p l r).postcomp f g = mk p (l ≫ f) (r ≫ g) :=
-  (rfl)
-
-@[simp]
-lemma postcomp_p (d : JoinData X K L) (f : K ⟶ K') (g : L ⟶ L') : (d.postcomp f g).p = d.p :=
-  (rfl)
-
-@[simp]
-lemma postcomp_left_app (d : JoinData X K L) (f : K ⟶ K') (g : L ⟶ L') {n : SimplexCategoryᵒᵖ}
-    (x : X.obj n) (hx : x ∈ (joinFiber (d.postcomp f g).p 0).obj n) :
-    dsimp% (d.postcomp f g).left.app n ⟨x, hx⟩ =
-      f.app n (d.left.app n ⟨x, by rwa [postcomp_p] at hx⟩) :=
-  (rfl)
-
-@[simp]
-lemma postcomp_right_app (d : JoinData X K L) (f : K ⟶ K') (g : L ⟶ L') {n : SimplexCategoryᵒᵖ}
-    (x : X.obj n) (hx : x ∈ (joinFiber (d.postcomp f g).p 1).obj n) :
-    dsimp% (d.postcomp f g).right.app n ⟨x, hx⟩ =
-      g.app n (d.right.app n ⟨x, by rwa [postcomp_p] at hx⟩) :=
-  (rfl)
-
-@[simp]
-lemma postcomp_id (d : JoinData X K L) : d.postcomp (𝟙 K) (𝟙 L) = d :=
-  ext rfl (fun _ _ _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl)
-
-@[simp]
-lemma postcomp_postcomp (d : JoinData X K L) (f : K ⟶ K') (g : L ⟶ L') (f' : K' ⟶ K'')
-    (g' : L' ⟶ L'') : (d.postcomp f g).postcomp f' g' = d.postcomp (f ≫ f') (g ≫ g') :=
-  ext rfl (fun _ _ _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl)
-
-lemma precomp_postcomp (d : JoinData X K L) (h : Y ⟶ X) (f : K ⟶ K') (g : L ⟶ L') :
-    (d.postcomp f g).precomp h = (d.precomp h).postcomp f g :=
-  ext rfl (fun _ _ _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl)
-
-/-- Composition of join data with monomorphisms is injective. -/
-lemma postcomp_injective (f : K ⟶ K') (g : L ⟶ L') [Mono f] [Mono g] :
-    Function.Injective fun d : JoinData X K L ↦ d.postcomp f g := by
-  rintro ⟨p, l, r⟩ ⟨p', l', r'⟩ h
-  obtain rfl : p = p' := congrArg JoinData.p h
-  simp only [postcomp, mk.injEq, heq_eq_eq, true_and, cancel_mono] at h
-  rw [h.1, h.2]
-
-variable (K L) in
-/-- Join data, as a presheaf on simplicial sets. -/
-@[expose, simps]
-def functor : SSet.{u}ᵒᵖ ⥤ Type u where
-  obj X := JoinData X.unop K L
-  map g := ↾fun d ↦ d.precomp g.unop
-
-end JoinData
-
 /-- The join `K ⋆ L` of simplicial sets `K` and `L`. Its `n`-simplices are the join data on
 `Δ[n]`: a splitting of the vertices of `Δ[n]` into an initial segment and a final segment, with a
 simplex of `K` on the first and a simplex of `L` on the second, either of which is omitted when its
@@ -444,31 +100,6 @@ segment is empty. -/
 @[expose]
 def join (K L : SSet.{u}) : SSet.{u} :=
   stdSimplex.op ⋙ JoinData.functor K L
-
-namespace JoinData
-
-/-- Restricting join data along the simplex `x` and evaluating its map to `K` on the top
-simplex gives the value of the map to `K` at `x`. -/
-lemma precomp_yonedaEquiv_symm_left_app (d : JoinData X K L) {n : SimplexCategory}
-    (x : X.obj (op n)) (hx : x ∈ (joinFiber d.p 0).obj _)
-    (h : yonedaEquiv (𝟙 _) ∈ (joinFiber (d.precomp (yonedaEquiv.symm x)).p 0).obj (op n)) :
-    (d.precomp (yonedaEquiv.symm x)).left.app _ ⟨yonedaEquiv (𝟙 _), h⟩ = d.left.app _ ⟨x, hx⟩ := by
-  refine (precomp_left_app d _ _ h).trans (congrArg (d.left.app (op n)) (Subtype.ext ?_))
-  dsimp only
-  rw [← yonedaEquiv_comp, Category.id_comp, Equiv.apply_symm_apply]
-
-/-- Restricting join data along the simplex `x` and evaluating its map to `L` on the top
-simplex gives the value of the map to `L` at `x`. -/
-lemma precomp_yonedaEquiv_symm_right_app (d : JoinData X K L) {n : SimplexCategory}
-    (x : X.obj (op n)) (hx : x ∈ (joinFiber d.p 1).obj _)
-    (h : yonedaEquiv (𝟙 _) ∈ (joinFiber (d.precomp (yonedaEquiv.symm x)).p 1).obj (op n)) :
-    (d.precomp (yonedaEquiv.symm x)).right.app _ ⟨yonedaEquiv (𝟙 _), h⟩ =
-      d.right.app _ ⟨x, hx⟩ := by
-  refine (precomp_right_app d _ _ h).trans (congrArg (d.right.app (op n)) (Subtype.ext ?_))
-  dsimp only
-  rw [← yonedaEquiv_comp, Category.id_comp, Equiv.apply_symm_apply]
-
-end JoinData
 
 namespace join
 
@@ -957,14 +588,16 @@ lemma exists_comp_inr_eq_iff {F : X ⟶ join K L} :
 @[reassoc (attr := simp)]
 lemma inl_map (f : K ⟶ K') (g : L ⟶ L') : inl K L ≫ map f g = f ≫ inl K' L' := by
   apply homEquiv.injective
-  rw [homEquiv_comp_map, homEquiv_comp, inl, inl, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  rw [homEquiv_comp_map, homEquiv_comp, inl, inl, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+    JoinData.postcomp_mk]
   refine JoinData.ext (by simp) (fun _ _ _ _ ↦ rfl) (fun n x hx _ ↦ ?_)
   simp at hx
 
 @[reassoc (attr := simp)]
 lemma inr_map (f : K ⟶ K') (g : L ⟶ L') : inr K L ≫ map f g = g ≫ inr K' L' := by
   apply homEquiv.injective
-  rw [homEquiv_comp_map, homEquiv_comp, inr, inr, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  rw [homEquiv_comp_map, homEquiv_comp, inr, inr, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+    JoinData.postcomp_mk]
   refine JoinData.ext (by simp) (fun n x hx _ ↦ ?_) (fun _ _ _ _ ↦ rfl)
   simp at hx
 
@@ -1113,13 +746,10 @@ lemma homEquiv_symm_objEquiv {n : SimplexCategory} (s : (join K L).obj (op n)) :
 /-- A simplex `t` of `K ⋆ L` none of whose vertices lies over `0` comes from `L`. -/
 lemma exists_eq_comp_inr {m : ℕ} (t : Δ[m] ⟶ join K L) (h : yonedaEquiv (homEquiv t).p 0 ≠ 0) :
     ∃ l : Δ[m] ⟶ L, t = l ≫ inr K L := by
-  have hs : yonedaEquiv t ∈ (joinFiber (univ K L).p 1).obj _ := by
-    rw [mem_joinFiber_iff]
-    intro j
-    rw [univ_p, ← yonedaEquiv_comp, ← homEquiv_p]
-    exact yonedaEquiv_apply_eq_one_of_ne_zero h j
-  refine ⟨yonedaEquiv.symm ((univ K L).right.app _ ⟨_, hs⟩), ?_⟩
-  rw [yonedaEquiv_symm_comp, inr_app_univ_right_app, Equiv.symm_apply_apply]
+  obtain ⟨l, hl⟩ := exists_comp_inr_eq_iff.2 (by
+    rw [← homEquiv_p]
+    exact stdSimplex.eq_const_of_yonedaEquiv_zero_eq_last (Fin.eq_one_of_ne_zero _ h))
+  exact ⟨l, hl.symm⟩
 
 /-- A simplex of `K ⋆ L` with join data `e` whose vertex `0` lies over `0` is the image, under
 `g ⋆ L`, of the simplex of `Δ[m] ⋆ L` with the same splitting and the same part in `L`, where
@@ -1173,7 +803,7 @@ lemma mem_range_map_ι_id_iff (A : K.Subcomplex) {n : SimplexCategory} (s : (joi
     exact Subtype.property _
   · rintro k _ ⟨y, rfl⟩
     exact h k y.val y.property
-  · rw [objEquiv_map_app, Equiv.apply_symm_apply]
+  · rw [objEquiv_map_app, Equiv.apply_symm_apply, JoinData.postcomp_mk]
     -- `Subcomplex.lift (objEquiv s).left _ ≫ A.ι` is `(objEquiv s).left` by definition, since
     -- `Subcomplex.lift` only restricts the codomain.
     exact JoinData.ext rfl (fun _ _ _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl)
@@ -1195,7 +825,7 @@ lemma mem_range_map_id_ι_iff (B : L.Subcomplex) {n : SimplexCategory} (s : (joi
     exact Subtype.property _
   · rintro k _ ⟨y, rfl⟩
     exact h k y.val y.property
-  · rw [objEquiv_map_app, Equiv.apply_symm_apply]
+  · rw [objEquiv_map_app, Equiv.apply_symm_apply, JoinData.postcomp_mk]
     -- `Subcomplex.lift (objEquiv s).right _ ≫ B.ι` is `(objEquiv s).right` by definition, since
     -- `Subcomplex.lift` only restricts the codomain.
     exact JoinData.ext rfl (fun _ _ _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl)
@@ -1264,7 +894,7 @@ lemma range_join_map_ι_ι :
     exact hA k y.val y.property
   · rintro k _ ⟨y, rfl⟩
     exact hB k y.val y.property
-  · rw [join.objEquiv_map_app, Equiv.apply_symm_apply]
+  · rw [join.objEquiv_map_app, Equiv.apply_symm_apply, JoinData.postcomp_mk]
     -- `lift _ _ ≫ ι` is the original map by definition, since `lift` only restricts the codomain.
     exact JoinData.ext rfl (fun _ _ _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl)
 
@@ -1305,118 +935,6 @@ lemma isPushout : IsPushout (join.map (𝟙 (A : SSet)) B.ι) (join.map A.ι (�
 end unionJoin
 
 end Subcomplex
-
-namespace JoinData
-
-variable {n : ℕ} {i : Fin (n + 3)} (h₀ : 0 < i) (hₙ : i < Fin.last (n + 2))
-  {q : Δ[n + 2] ⟶ Δ[1]}
-
-/-- If every vertex of `Δ[n + 2]` lies over the vertex `e` of `Δ[1]`, nothing lies over a
-different vertex `e'`. -/
-private lemma joinFiber_eq_bot_of_forall_eq {e e' : Fin 2} (h : e ≠ e')
-    (hq : ∀ v, yonedaEquiv q v = e) : joinFiber q e' = ⊥ := by
-  ext k x
-  induction k using Opposite.rec with | op k
-  induction k using SimplexCategory.rec with | _ k
-  simp only [mem_joinFiber_iff, stdSimplex.hom_app_apply, hq, Subfunctor.bot_obj,
-    Set.mem_empty_iff_false, iff_false, not_forall]
-  exact ⟨0, h⟩
-
-include h₀ hₙ in
-/-- If every vertex of `Δ[n + 2]` lies over the vertex `e` of `Δ[1]`, a map to a quasicategory `T`
-from the part of the inner horn over `e` extends to the part of `Δ[n + 2]` over `e`. -/
-private lemma exists_fromPreimage_horn_ι_comp_eq {T : SSet.{u}} [Quasicategory T] {e : Fin 2}
-    (hq : ∀ v, yonedaEquiv q v = e) (φ : (joinFiber (Λ[n + 2, i].ι ≫ q) e : SSet) ⟶ T) :
-    ∃ τ : (joinFiber q e : SSet) ⟶ T, (joinFiber q e).fromPreimage Λ[n + 2, i].ι ≫ τ = φ := by
-  have htop : joinFiber (Λ[n + 2, i].ι ≫ q) e = ⊤ := by
-    ext k x
-    induction k using Opposite.rec with | op k
-    induction k using SimplexCategory.rec with | _ k
-    simp only [Subfunctor.top_obj, Set.mem_univ, iff_true, mem_joinFiber_iff]
-    exact fun j ↦ (stdSimplex.hom_app_apply q x.val j).trans (hq _)
-  obtain ⟨τ, hτ⟩ := Quasicategory.hornFilling'
-    ((Subcomplex.topIso _).inv ≫ Subcomplex.homOfLE htop.ge ≫ φ) h₀ hₙ
-  refine ⟨(joinFiber q e).ι ≫ τ, ?_⟩
-  ext k x
-  exact (ConcreteCategory.congr_hom (NatTrans.congr_app hτ k) x.val).symm
-
-include h₀ hₙ in
-/-- Join data on an inner horn lying entirely over the vertex `0` of `Δ[1]` is the restriction of
-join data on the simplex when `K` is a quasicategory. -/
-private lemma exists_precomp_horn_ι_eq_of_forall_eq_zero [Quasicategory K]
-    (hq : ∀ v, yonedaEquiv q v = 0) (l : (joinFiber (Λ[n + 2, i].ι ≫ q) 0 : SSet) ⟶ K)
-    (r : (joinFiber (Λ[n + 2, i].ι ≫ q) 1 : SSet) ⟶ L) :
-    ∃ D : JoinData Δ[n + 2] K L, D.precomp Λ[n + 2, i].ι = ⟨Λ[n + 2, i].ι ≫ q, l, r⟩ := by
-  obtain ⟨τ, hτ⟩ := exists_fromPreimage_horn_ι_comp_eq h₀ hₙ hq l
-  have hbot := joinFiber_eq_bot_of_forall_eq (e' := 1) (by decide) hq
-  refine ⟨⟨q, τ, (Subcomplex.eqToIso hbot).hom ≫ Subcomplex.isInitialBot.to L⟩,
-    ext rfl (fun k x _ _ ↦ ?_) (fun k x _ hx ↦ ?_)⟩
-  · exact ConcreteCategory.congr_hom (NatTrans.congr_app hτ k) ⟨x, _⟩
-  · rw [joinFiber, Subcomplex.preimage_comp, ← joinFiber, hbot] at hx
-    simp at hx
-
-include h₀ hₙ in
-/-- Join data on an inner horn lying entirely over the vertex `1` of `Δ[1]` is the restriction of
-join data on the simplex when `L` is a quasicategory. -/
-private lemma exists_precomp_horn_ι_eq_of_forall_eq_one [Quasicategory L]
-    (hq : ∀ v, yonedaEquiv q v = 1) (l : (joinFiber (Λ[n + 2, i].ι ≫ q) 0 : SSet) ⟶ K)
-    (r : (joinFiber (Λ[n + 2, i].ι ≫ q) 1 : SSet) ⟶ L) :
-    ∃ D : JoinData Δ[n + 2] K L, D.precomp Λ[n + 2, i].ι = ⟨Λ[n + 2, i].ι ≫ q, l, r⟩ := by
-  obtain ⟨τ, hτ⟩ := exists_fromPreimage_horn_ι_comp_eq h₀ hₙ hq r
-  have hbot := joinFiber_eq_bot_of_forall_eq (e' := 0) (by decide) hq
-  refine ⟨⟨q, (Subcomplex.eqToIso hbot).hom ≫ Subcomplex.isInitialBot.to K, τ⟩,
-    ext rfl (fun k x _ hx ↦ ?_) (fun k x _ _ ↦ ?_)⟩
-  · rw [joinFiber, Subcomplex.preimage_comp, ← joinFiber, hbot] at hx
-    simp at hx
-  · exact ConcreteCategory.congr_hom (NatTrans.congr_app hτ k) ⟨x, _⟩
-
-include h₀ hₙ in
-/-- If the first vertex of `Δ[n + 2]` lies over `0` and the last over `1`, the parts of
-`Δ[n + 2]` over both vertices of `Δ[1]` are contained in the inner horn, so join data on the horn
-is the restriction of join data on the simplex. -/
-private lemma exists_precomp_horn_ι_eq_of_eq_zero_of_eq_one (h0 : yonedaEquiv q 0 = 0)
-    (hlast : yonedaEquiv q (Fin.last _) = 1) (l : (joinFiber (Λ[n + 2, i].ι ≫ q) 0 : SSet) ⟶ K)
-    (r : (joinFiber (Λ[n + 2, i].ι ≫ q) 1 : SSet) ⟶ L) :
-    ∃ D : JoinData Δ[n + 2] K L, D.precomp Λ[n + 2, i].ι = ⟨Λ[n + 2, i].ι ≫ q, l, r⟩ := by
-  -- A simplex over `e` misses every vertex not over `e`, so lies in the horn if such a vertex
-  -- is not `i`.
-  have hle (e : Fin 2) (v : Fin (n + 3)) (hv : v ≠ i) (hqv : yonedaEquiv q v ≠ e) :
-      joinFiber q e ≤ Λ[n + 2, i] := by
-    intro k x hx
-    induction k using Opposite.rec with | op k
-    induction k using SimplexCategory.rec with | _ k
-    rw [mem_horn_iff_notMem_range]
-    refine ⟨v, hv, ?_⟩
-    rintro ⟨j, rfl⟩
-    exact hqv ((stdSimplex.hom_app_apply q x j).symm.trans ((mem_joinFiber_iff q e x).1 hx j))
-  have hle₀ := hle 0 (Fin.last _) hₙ.ne' (by simp [hlast])
-  have hle₁ := hle 1 0 h₀.ne (by simp [h0])
-  refine ⟨⟨q, Subcomplex.lift (Subcomplex.homOfLE hle₀) ?_ ≫ l,
-    Subcomplex.lift (Subcomplex.homOfLE hle₁) ?_ ≫ r⟩,
-    ext rfl (fun _ _ _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl)⟩
-  all_goals rintro k _ ⟨⟨x, hx⟩, rfl⟩; exact hx
-
-include h₀ hₙ in
-/-- **Inner horn extension for join data**: if `K` and `L` are quasicategories, join data on an
-inner horn `Λ[n + 2, i]` is the restriction of join data on `Δ[n + 2]`. -/
-lemma exists_precomp_horn_ι_eq [Quasicategory K] [Quasicategory L]
-    (d : JoinData Λ[n + 2, i] K L) :
-    ∃ D : JoinData Δ[n + 2] K L, D.precomp Λ[n + 2, i].ι = d := by
-  obtain ⟨p, l, r⟩ := d
-  -- Extend the map to `Δ[1]`, then distinguish according to the endpoints of its vertex map.
-  obtain ⟨q, rfl⟩ := Quasicategory.hornFilling' p h₀ hₙ
-  have hmono := stdSimplex.monotone_apply (yonedaEquiv q)
-  by_cases hlast : yonedaEquiv q (Fin.last _) = 0
-  · exact exists_precomp_horn_ι_eq_of_forall_eq_zero h₀ hₙ
-      (fun v ↦ le_antisymm (hlast ▸ hmono (Fin.le_last v)) (Fin.zero_le _)) l r
-  by_cases h0 : yonedaEquiv q 0 = 1
-  · exact exists_precomp_horn_ι_eq_of_forall_eq_one h₀ hₙ
-      (fun v ↦ le_antisymm (Fin.le_last _) (h0 ▸ hmono (Fin.zero_le v))) l r
-  have h01 : ∀ a : Fin 2, a ≠ 1 → a = 0 := by decide
-  have h10 : ∀ a : Fin 2, a ≠ 0 → a = 1 := by decide
-  exact exists_precomp_horn_ι_eq_of_eq_zero_of_eq_one h₀ hₙ (h01 _ h0) (h10 _ hlast) l r
-
-end JoinData
 
 /-- **Joyal**: the join of two quasicategories is a quasicategory. -/
 instance join.quasicategory [Quasicategory K] [Quasicategory L] : Quasicategory (join K L) where

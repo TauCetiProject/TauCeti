@@ -671,8 +671,9 @@ theorem mpullback_mpullback_eq_of_eventually_smul_eq
         (SmoothForm.mpullback (Subtype.val : h.levelSubMulAction c → M) hemb.contMDiff σ).val := by
     rw [← SmoothForm.coe_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) k),
       h.mpullback_smul_mpullback_coe_levelSubMulAction hreg hn d hG k]
-  have hβ := RoughForm.mpullback_eq_of_eventually_smul_eq (I := 𝓘(ℝ, F)) hinv
-    (h.mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent hreg hn d) hγ hs₁
+  have hβ := RoughForm.mpullback_eq_of_eventually_smul_eq (I := 𝓘(ℝ, F))
+    (congrFun (hinv (γ v₁)) (s₁ v₁))
+    (h.mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent hreg hn d _) hγ hs₁
     (f₂ := s₂ ∘ φ) hrel
   rw [SmoothForm.coe_mpullback] at hβ
   -- Both sides are these pullbacks, by the chain rule through the inclusion `i`; the maps

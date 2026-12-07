@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.PurelyFinite
+public import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.Global.RayClass.ClassNumber
+import Mathlib.RingTheory.IntegralDomain
 
 /-!
 # Relative Galois groups, degrees, and norms in ray class field towers
@@ -32,6 +34,8 @@ This file reads the relative Galois theory of `rayClassField 𝔫 / rayClassFiel
   Gal(rayClassField 𝔪 / hilbertClassField K)`. When `𝔪.infinitePart = ∅`, composing with
   `residueUnitsQuotientEquivKerRayClassToClassGroup` gives the residue-unit quotient presentation
   `residueUnitsQuotientArtinEquiv` of `Gal(rayClassField 𝔪 / hilbertClassField K)`.
+  At a prime modulus this group is cyclic
+  (`isCyclic_hilbertClassField_rayClassField`).
 * Consequently `[rayClassField 𝔫 : rayClassField 𝔪] = #(classMap h).ker`
   (`finrank_rayClassField_rayClassField`), `[rayClassField 𝔪 : hilbertClassField K]` satisfies the
   relative ray class degree formula (`finrank_hilbertClassField_rayClassField_mul_index`),
@@ -71,6 +75,23 @@ theorem restrictNormalHom_rayClassArtinEquiv {𝔪 𝔫 : Modulus K} (h : 𝔪 �
   rw [rayClassArtinEquiv_apply, rayClassArtinEquiv_apply]
   exact restrictNormalHom_rayClassArtinMap (rayClassField 𝔪) h
     (isAdmissibleModulus_rayClassField 𝔪) (isAdmissibleModulus_rayClassField 𝔫) x
+
+/-- **Restriction between ray class fields along their inclusion is the transition map**: for
+`h : 𝔪 ∣ 𝔫`, restricting `rayClassArtinEquiv 𝔫 x` along the inclusion
+`rayClassField 𝔪 ≤ rayClassField 𝔫` gives `rayClassArtinEquiv 𝔪 (classMap h x)`. This is
+`restrictNormalHom_rayClassArtinEquiv` without a chosen scalar tower. -/
+theorem restrictNormalHom_inclusion_rayClassArtinEquiv {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
+    (x : RayClassGroup 𝔫) :
+    (IntermediateField.inclusion (rayClassField_mono h)).restrictNormalHom
+        (rayClassArtinEquiv 𝔫 x) =
+      rayClassArtinEquiv 𝔪 (classMap h x) := by
+  -- Make the inclusion the algebra map of a scalar tower, whose `IsScalarTower.toAlgHom` is the
+  -- inclusion itself.
+  let := (IntermediateField.inclusion (rayClassField_mono h)).toAlgebra
+  have : IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫) :=
+    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  rw [← restrictNormalHom_rayClassArtinEquiv h, ← AlgHom.restrictNormalHom_toAlgHom]
+  rfl
 
 /-- **Restriction from a ray class field to the Hilbert class field** sends the Artin symbol of a
 ray class `x` to the Hilbert-class Artin symbol of its ordinary ideal class
@@ -196,6 +217,20 @@ theorem residueUnitsQuotientArtinEquiv_mk_apply {𝔪 : Modulus K} (h : 𝔪.inf
     (u : (𝓞 K ⧸ 𝔪.finitePart)ˣ) (y : rayClassField 𝔪) :
     residueUnitsQuotientArtinEquiv h u y = rayClassArtinEquiv 𝔪 (residueRayClass 𝔪 u) y := by
   rw [← AlgEquiv.restrictScalars_apply K, restrictScalars_residueUnitsQuotientArtinEquiv_mk]
+
+/-- The ray extension of a purely finite prime modulus over the Hilbert class field is cyclic.
+This follows from reciprocity on the quotient of the cyclic residue-unit group by global units. -/
+theorem isCyclic_hilbertClassField_rayClassField {𝔪 : Modulus K}
+    (hprime : 𝔪.finitePart.IsPrime) (hempty : 𝔪.infinitePart = ∅)
+    [Algebra (hilbertClassField K) (rayClassField 𝔪)]
+    [IsScalarTower K (hilbertClassField K) (rayClassField 𝔪)] :
+    IsCyclic Gal(rayClassField 𝔪/hilbertClassField K) := by
+  have : 𝔪.finitePart.IsMaximal :=
+    Ring.DimensionLEOne.maximalOfPrime 𝔪.finitePart_ne_bot hprime
+  let _ := Ideal.Quotient.field 𝔪.finitePart
+  exact isCyclic_of_surjective
+    ((residueUnitsQuotientArtinEquiv hempty).toMonoidHom.comp (QuotientGroup.mk' _))
+    ((residueUnitsQuotientArtinEquiv hempty).surjective.comp (QuotientGroup.mk'_surjective _))
 
 /-! ### Relative degrees and Galois norms -/
 

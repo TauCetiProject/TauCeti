@@ -109,6 +109,11 @@ theorem symmetrizer_cast_ne_zero {R : Type*} [AddMonoidWithOne R] [CharZero R] (
     (A.symmetrizer i : R) ≠ 0 :=
   Nat.cast_ne_zero.mpr (A.symmetrizer_ne_zero i)
 
+/-- An entry `-1` of the generalized Cartan matrix lies off the diagonal. -/
+theorem ne_of_cartan_eq_neg_one {i j : I} (h : A.cartan i j = -1) : i ≠ j := by
+  rintro rfl
+  simp at h
+
 /-! ### The symmetrized matrix -/
 
 /-- The symmetrized matrix `B = (d i * a i j)` of a symmetrizable datum. -/

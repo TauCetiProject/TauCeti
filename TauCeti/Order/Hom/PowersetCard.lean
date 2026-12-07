@@ -37,8 +37,9 @@ sums over two- or three-element sets. For instance, a finite linear order with `
 For `k + p = N`, the indices `k, …, N - 1` of `Fin N` form the `p`-subset `TauCeti.topBlock h`,
 built through `Set.powersetCard.ofFinEmbEquiv` from the order embedding `a ↦ k + a`. Its increasing
 enumeration is `a ↦ k + a`, an index lies in it exactly when it is at least `k`, and every other
-`p`-subset meets the first `k` indices. Transported along a bijection `σ : Fin N ≃ ι`, it is the
-only `p`-subset of `ι` whose elements `t` all satisfy `k ≤ σ⁻¹ t`.
+`p`-subset meets the first `k` indices; its complement is the initial `k`-subset
+`0, …, k - 1` (`TauCeti.ofFinEmbEquiv_castLE_eq_compl_topBlock`). Transported along a bijection
+`σ : Fin N ≃ ι`, it is the only `p`-subset of `ι` whose elements `t` all satisfy `k ≤ σ⁻¹ t`.
 
 The shuffle of two disjoint fixed-cardinality subsets lists the increasing enumeration of the first
 followed by that of the second. Mapping along an order embedding (or order isomorphism) commutes
@@ -517,5 +518,14 @@ theorem forall_le_symm_iff_eq_map_topBlock {ι : Type*} (σ : Fin N ≃ ι) {k :
     rw [Set.powersetCard.val_map] at ht
     obtain ⟨j, hj, rfl⟩ := Finset.mem_map.1 ht
     simpa using (mem_topBlock h).1 hj
+
+/-- The bottom `k`-block `{0, …, k - 1}` is the complement of the top `p`-block `{k, …, N - 1}`. -/
+theorem ofFinEmbEquiv_castLE_eq_compl_topBlock {k : ℕ} (h : k + p = N) :
+    Set.powersetCard.ofFinEmbEquiv (Fin.castLEOrderEmb (by omega : k ≤ N)) =
+      Set.powersetCard.compl (by rw [Fintype.card_fin]; exact h) (topBlock h) := by
+  refine SetLike.ext fun x ↦ ?_
+  simp only [Set.powersetCard.mem_compl, Set.powersetCard.mem_ofFinEmbEquiv_iff_mem_range,
+    mem_topBlock]
+  simp [Fin.castLEOrderEmb, Fin.range_castLE]
 
 end TauCeti

@@ -154,8 +154,12 @@ theorem exists_cwComplex_subcomplex_homotopyEquiv_of_isManifoldStronglyPseudocon
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   have : IsManifold 𝓘(ℂ, E) ∞ M := IsManifold.of_ne_zero ∞ one_ne_zero ‹_›
   have : IsManifold 𝓘(ℝ, E) ∞ M := IsManifold.restrictScalars_of_ne_zero ∞ one_ne_zero ‹_›
-  exact hf.exists_cwComplex_subcomplex_homotopyEquiv_of_manifoldMorseIndex_le hp hbdd
-    fun x hx ↦ (hq x hx).manifoldMorseIndex_le_of_mem_criticalPoints (hf.contMDiff x) hx
+  obtain ⟨a, X, _, _, _, W, h, hW, e, hmono, htop, ha0, hreg, hWmono, hW0, hWuniv, hWfin, hfd, -,
+      hhW, hsymm, -, hWcell, -, hempty, hWempty⟩ :=
+    hf.exists_cwComplex_subcomplex_homotopyEquiv_of_manifoldMorseIndex_le hp hbdd
+      fun x hx ↦ (hq x hx).manifoldMorseIndex_le_of_mem_criticalPoints (hf.contMDiff x) hx
+  exact ⟨a, X, _, ‹_›, ‹_›, W, h, hW, hmono, htop, ha0, hreg, hWmono, hW0, hWuniv, hWfin, hfd,
+    hhW, hsymm, fun m ↦ ⟨e m⟩, hWcell, hempty, hWempty⟩
 
 /-- **CW homotopy model of a strongly `q`-pseudoconvex Morse exhaustion.** If `f : M → ℝ` is a
 proper, bounded-below Morse function on a Hausdorff complex manifold `M` of complex dimension `n`
@@ -406,9 +410,11 @@ theorem exists_cwComplex_subcomplex_homotopyEquiv_norm_sq_sub_comp
     obtain ⟨z₀, hmorse, hprop, hbdd, hidx⟩ :=
       exists_isMorse_isProperMap_bddBelow_and_manifoldMorseIndex_norm_sq_sub_comp_le
         hi.contMDiff hinj hip
-    obtain ⟨a, X, instTop, instT2, instCW, W, h, hW, hmono, htop, -, hrest⟩ :=
+    obtain ⟨a, X, instTop, instT2, instCW, W, h, hW, e, hmono, htop, -, hreg, hWmono, hW0, hWuniv,
+        hWfin, hfd, -, hhW, hsymm, -, hWcell, -, hempty, hWempty⟩ :=
       hmorse.exists_cwComplex_subcomplex_homotopyEquiv_of_manifoldMorseIndex_le hprop hbdd hidx
-    exact ⟨z₀, a, X, instTop, instT2, instCW, W, h, hW, hmorse, hmono, htop, hrest⟩
+    exact ⟨z₀, a, X, instTop, instT2, instCW, W, h, hW, hmorse, hmono, htop, hreg, hWmono, hW0,
+      hWuniv, hWfin, hfd, hhW, hsymm, fun m ↦ ⟨e m⟩, hWcell, hempty, hWempty⟩
 
 /-- **CW homotopy model along a proper holomorphic immersion** (Andreotti–Frankel; Milnor, Theorem
 7.2). Let `i : M → F` be a proper holomorphic immersion from a Hausdorff complex manifold `M` into a
