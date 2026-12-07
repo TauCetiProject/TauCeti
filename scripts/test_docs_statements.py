@@ -195,10 +195,11 @@ class StatementTextTests(unittest.TestCase):
                             statements.statement_sha256([], 's = "a b"'))
         self.assertEqual(statements.statement_text([], "a b"), ": a b")
 
-    def test_page_comparison_keeps_literal_whitespace(self):
-        self.assertEqual(statements._squash('f  x = "a  b" ∧ c = \'"\' ∧ d  = "\\" e"'),
-                         'fx="a  b"∧c=\'"\'∧d="\\" e"')
-        self.assertNotEqual(statements._squash('s = "a  b"'), statements._squash('s = "a b"'))
+    def test_page_comparison_keeps_tokens_and_literal_whitespace(self):
+        self.assertEqual(statements._layout(' f  x =\n  "a  b" ∧ c = \'"\' ∧ d  = "\\" e"'),
+                         'f x = "a  b" ∧ c = \'"\' ∧ d = "\\" e"')
+        self.assertNotEqual(statements._layout('s = "a  b"'), statements._layout('s = "a b"'))
+        self.assertNotEqual(statements._layout("f x"), statements._layout("fx"))
 
 
 class ExportTests(unittest.TestCase):
@@ -246,10 +247,17 @@ class ExportTests(unittest.TestCase):
     def test_sorried_and_implicit_flags_come_from_the_database(self):
         doc, db = self.ws.docs()
         _sql(db, "UPDATE name_info SET sorried = 1 WHERE name = 'Demo.Sub.gamma'")
-        _sql(db, "UPDATE declaration_args SET is_implicit = 1 WHERE module_name = 'Demo.Sub.B'")
+        _sql(db, "UPDATE declaration_args SET is_implicit = 1, binder = ? WHERE module_name = 'Demo.Sub.B'",
+             T("{n : Nat}"))
+        page = doc / "Demo" / "Sub" / "B.html"
+        text = page.read_text()
+        start = text.index('<span class="decl_args">', text.index('id="Demo.Sub.gamma"'))
+        end = text.index('<span class="decl_args"> :</span>', start)
+        page.write_text(text[:start] + '<span class="impl_arg"><span class="decl_args"><span class="fn">{n : Nat}'
+                        '</span></span> </span>' + text[end:])
         gamma = statements.collect(doc, db, self.ws.repo, "Demo", self.ws.analyzed)["declarations"]["Demo.Sub.gamma"]
         self.assertTrue(gamma["sorried"])
-        self.assertTrue(gamma["args"][0]["implicit"])
+        self.assertEqual(gamma["args"], [{"binder": "{n : Nat}", "implicit": True}])
 
     def test_operators_and_entities_in_a_statement_are_text(self):
         doc, db = self.ws.docs()
@@ -275,6 +283,11 @@ class ExportTests(unittest.TestCase):
             ("UPDATE name_info SET type = ? WHERE name = 'Demo.Sub.gamma'", (A(O("n"), " = ", O("n")),),
              "type of Demo.Sub.gamma differs"),
             ("UPDATE declaration_args SET binder = ? WHERE module_name = 'Demo.Sub.B'", (T("(m : Nat)"),),
+             "arguments of Demo.Sub.gamma differ"),
+            # layout aside, the page shows the database's tokens: none joined, none split
+            ("UPDATE declaration_args SET binder = ? WHERE module_name = 'Demo.Sub.B'", (T("(n :Nat)"),),
+             "arguments of Demo.Sub.gamma differ"),
+            ("UPDATE declaration_args SET is_implicit = 1 WHERE module_name = 'Demo.Sub.B'", (),
              "arguments of Demo.Sub.gamma differ"),
             ("DELETE FROM declaration_args WHERE module_name = 'Demo.A'", (),
              "arguments of Demo.instDecidableEqPoint.decEq differ"),
@@ -345,6 +358,7 @@ class ValidationTests(unittest.TestCase):
             (lambda p: gamma(p).update(type="n = n"), "statement_sha256 does not match"),
             (lambda p: gamma(p)["args"][0].update(binder="(m : Nat)"), "statement_sha256 does not match"),
             (lambda p: gamma(p)["args"][0].update(implicit=0), "invalid args"),
+            (lambda p: gamma(p)["args"][0].update(implicit=True), "invalid args"),
             (lambda p: gamma(p).update(sorried=0), "sorried"),
             (lambda p: gamma(p).update(uses=[]), "unexpected fields"),
             (lambda p: p.pop("mathlib"), "provenance"),

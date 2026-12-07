@@ -125,8 +125,10 @@ tree and database, and writes `statements.json.gz` beside `SOURCE_SHA`. It takes
 modules and kinds from the facts exporter's own collection, so every refusal above applies. For
 each declaration it reads the `name_info.type` and `declaration_args.binder` blobs, which are
 doc-gen4's `RenderedCode` serialized with leansqlite's `ToBinary`, and takes their text. It also
-refuses, and writes nothing, unless each declaration's type and binders, whitespace outside string literals aside, are
-exactly the signature on its module page, which doc-gen4 renders from the same rows. Failure is
+refuses, and writes nothing, unless each declaration's type and each binder are, token for token, those of the signature on its module page, which
+doc-gen4 renders from the same rows (only layout whitespace outside string literals may differ),
+and unless `implicit` is true exactly for the binders that do not open with `(` and that the page
+marks implicit. Failure is
 handled as for the facts file: the tree is saved and deployed without the file, with a warning.
 `docs_facts_fixture/statements.json` is the uncompressed file for the fixture;
 `scripts/test_docs_statements.py` keeps it current.

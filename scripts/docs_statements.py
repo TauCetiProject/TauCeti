@@ -39,6 +39,8 @@ _LITERAL_OR_SPACE = re.compile(r"""('\\?"'|"(?:\\.|[^"\\])*")|\s+""", re.S)
 _TAG = re.compile(r"<[^>]*>")
 _HEADER_RE = re.compile(r'<div class="decl_header">(.*?)<div class="decl_type">(.*?)</div>', re.S)
 _EXTENDS = '<span class="decl_extends">'
+_ARGS = '<span class="decl_args">'
+_IMPLICIT = '<span class="impl_arg">'
 
 
 # ----- statement text ------------------------------------------------------------------------
@@ -178,25 +180,38 @@ def _db_signatures(db_path, wanted):
     return rows
 
 
-def _squash(text: str) -> str:
-    """`text` with whitespace removed everywhere but inside a string literal."""
-    return _LITERAL_OR_SPACE.sub(lambda m: m.group(1) or "", text)
+def _layout(text: str) -> str:
+    """`text` with each whitespace run outside a string literal as one space, so that two texts
+    agree exactly when they differ in layout alone: no token is joined to its neighbour."""
+    return _LITERAL_OR_SPACE.sub(lambda m: m.group(1) or " ", text).strip()
 
 
-def _bare(fragment: str) -> str:
-    """The text of an HTML fragment, whitespace removed as by `_squash`."""
-    return _squash(html.unescape(_TAG.sub("", fragment)))
+def _shown(fragment: str) -> str:
+    """The text of an HTML fragment, laid out as by `_layout`."""
+    return _layout(html.unescape(_TAG.sub("", fragment)))
 
 
-def _page_signatures(text: str, page: str) -> dict[str, tuple[str, str, bool]]:
-    """`{name: (header text up to the type or `extends`, type text, has extends)}` from a module
-    page, whitespace removed."""
+def _explicit(binder: str) -> bool:
+    """Whether a binder is `( )` explicit, which is all doc-gen4's `is_implicit` records."""
+    return binder.lstrip().startswith("(")
+
+
+def _page_signatures(text: str, page: str) -> dict[str, tuple[str, list, str, bool]]:
+    """`{name: (kind and name, [(binder, implicit)], type, has extends)}` as a module page shows
+    them. doc-gen4 puts each binder in its own `decl_args` span, inside an `impl_arg` span when it
+    is implicit, and closes the binders of a declaration without `extends` with a `decl_args` of `:`."""
     out = {}
     for name, segment in facts._page_segments(text):
         header = _HEADER_RE.search(segment)
         _require(header is not None, f"{page}: declaration {name} has no signature; unrecognized markup")
         head, extends, _ = header.group(1).partition(_EXTENDS)
-        out[name] = (_bare(head), _bare(header.group(2)), bool(extends))
+        parts = head.split(_ARGS)
+        args = [(_shown(part), before.rstrip().endswith(_IMPLICIT)) for before, part in zip(parts, parts[1:])]
+        if not extends:
+            _require(bool(args) and args[-1] == (":", False),
+                     f"{page}: declaration {name} has no signature; unrecognized markup")
+            args.pop()
+        out[name] = (_shown(parts[0]), args, _shown(header.group(2)), bool(extends))
     return out
 
 
@@ -222,15 +237,16 @@ def collect(doc_dir, db_path, repo, root, source_commit):
         for name, info in decls.items():
             _require((module, name) in signatures, f"database: {name} is not rendered in {module}")
             type_text, sorried, args = signatures[(module, name)]
-            head, shown_type, extends = shown[name]
-            # The page is rendered from the same database, so a decoding error shows up here. The
-            # page's markup adds whitespace of its own, hence the comparison without whitespace
-            # outside string literals.
-            # The database holds plain text, where `<$>` is an operator and `&lt;` is itself.
-            expected_head = _squash(info["kind"] + name + "".join(a["binder"] for a in args))
-            _require(shown_type == _squash(type_text), f"{page}: type of {name} differs from the database")
-            _require(head == (expected_head if extends else expected_head + ":"),
+            head, shown_args, shown_type, _extends = shown[name]
+            # The page is rendered from the same database, so a decoding error shows up here. Its
+            # markup lays the signature out differently; the database holds plain text, where `<$>`
+            # is an operator and `&lt;` is itself.
+            _require(shown_type == _layout(type_text), f"{page}: type of {name} differs from the database")
+            _require(head == _layout(info["kind"] + " " + name)
+                     and shown_args == [(_layout(a["binder"]), a["implicit"]) for a in args],
                      f"{page}: arguments of {name} differ from the database")
+            _require(all(a["implicit"] != _explicit(a["binder"]) for a in args),
+                     f"database: an argument of {name} is marked implicit against its binder")
             declarations[name] = {
                 "module": module,
                 "kind": info["kind"],
@@ -268,7 +284,8 @@ def validate(packed: bytes) -> dict:
         args = info["args"]
         _require(isinstance(args, list) and all(
             isinstance(a, dict) and set(a) == {"binder", "implicit"} and isinstance(a["binder"], str)
-            and type(a["implicit"]) is bool for a in args), f"statements: invalid args for {name}")
+            and type(a["implicit"]) is bool and a["implicit"] != _explicit(a["binder"]) for a in args),
+            f"statements: invalid args for {name}")
         _require(isinstance(info["statement_sha256"], str)
                  and info["statement_sha256"] == statement_sha256(args, info["type"]),
                  f"statements: statement_sha256 does not match the statement of {name}")
