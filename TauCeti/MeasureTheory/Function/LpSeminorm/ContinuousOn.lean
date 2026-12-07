@@ -40,7 +40,7 @@ every `Lᵖ`, so for a finite exponent `p ≠ 0` its `Lᵖ` seminorm is the inte
 `(∫ ‖f‖ ^ p dμ) ^ (1 / p)` (`Continuous.eLpNorm_eq_integral_rpow_norm`). Along continuous functions
 `gᵢ` with `∑ᵢ gᵢ² = 1`, Minkowski's inequality in `L^{P/2}` then gives `‖u‖²_P ≤ ∑ᵢ ‖gᵢ u‖²_P`
 for every continuous real `u` and `P ≥ 2`
-(`integral_abs_rpow_rpow_le_sum_of_sum_sq_eq_one`).
+(`TauCeti.integral_abs_rpow_rpow_le_sum_of_sum_sq_eq_one`).
 
 In the other direction, for a measure that charges every nonempty open set
 (`MeasureTheory.Measure.IsOpenPosMeasure`), the `L^∞` seminorm bounds the value of `f` at every
@@ -165,7 +165,7 @@ theorem Continuous.eLpNorm_eq_integral_rpow_norm {F : Type*} [NormedAddCommGroup
 measure finite on compact sets, if continuous functions `gᵢ` satisfy `∑ᵢ gᵢ² = 1` and `P ≥ 2`,
 then `‖u‖²_P ≤ ∑ᵢ ‖gᵢ u‖²_P` for every continuous `u`, by the triangle inequality for
 `u² = ∑ᵢ (gᵢ u)²` in `L^{P/2}`. -/
-theorem integral_abs_rpow_rpow_le_sum_of_sum_sq_eq_one [CompactSpace X] {μ : Measure X}
+theorem TauCeti.integral_abs_rpow_rpow_le_sum_of_sum_sq_eq_one [CompactSpace X] {μ : Measure X}
     [IsFiniteMeasureOnCompacts μ] {ι : Type*} [Fintype ι] {P : ℝ} (hP : 2 ≤ P) {g : ι → X → ℝ}
     (hg : ∀ i, Continuous (g i)) (hsum : ∀ x, ∑ i, g i x ^ 2 = 1) {u : X → ℝ}
     (hu : Continuous u) :

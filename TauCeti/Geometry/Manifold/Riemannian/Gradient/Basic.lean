@@ -273,12 +273,12 @@ theorem mgradient_mul {g : M → ℝ} (hf : MDifferentiable I 𝓘(ℝ) f)
     mgradient I (f * g) = fun x ↦ f x • mgradient I g x + g x • mgradient I f x :=
   funext fun x ↦ mgradient_mul_apply (hf x) (hg x)
 
-/-- **Localizing the energy density along a partition of unity by squares.** If `∑ᵢ gᵢ² = 1`,
-then for every `δ > 0`,
-`∑ᵢ |∇(gᵢ u)|² ≤ (1 + δ) |∇u|² + (1 + δ⁻¹) u² ∑ᵢ |∇gᵢ|²`. -/
+/-- **Localizing the energy density along a partition of unity by squares.** If `∑ᵢ gᵢ² = 1`
+at a point `x` where the `gᵢ` and `u` are differentiable, then for every `δ > 0`,
+`∑ᵢ |∇(gᵢ u)|² ≤ (1 + δ) |∇u|² + (1 + δ⁻¹) u² ∑ᵢ |∇gᵢ|²` at `x`. -/
 theorem sum_norm_mgradient_mul_sq_le {ι : Type*} [Fintype ι] {g : ι → M → ℝ}
-    (hg : ∀ i, MDifferentiable I 𝓘(ℝ) (g i)) (hsum : ∀ x, ∑ i, g i x ^ 2 = 1) {u : M → ℝ}
-    (hu : MDifferentiable I 𝓘(ℝ) u) {δ : ℝ} (hδ : 0 < δ) (x : M) :
+    (hg : ∀ i, MDifferentiableAt I 𝓘(ℝ) (g i) x) (hsum : ∑ i, g i x ^ 2 = 1) {u : M → ℝ}
+    (hu : MDifferentiableAt I 𝓘(ℝ) u x) {δ : ℝ} (hδ : 0 < δ) :
     ∑ i, ‖mgradient I (g i * u) x‖ ^ 2 ≤
       (1 + δ) * ‖mgradient I u x‖ ^ 2 +
         (1 + δ⁻¹) * u x ^ 2 * ∑ i, ‖mgradient I (g i) x‖ ^ 2 := by
@@ -291,11 +291,11 @@ theorem sum_norm_mgradient_mul_sq_le {ι : Type*} [Fintype ι] {g : ι → M →
       ≤ ∑ i, ((1 + δ) * (g i x ^ 2 * ‖mgradient I u x‖ ^ 2) +
           (1 + δ⁻¹) * (u x ^ 2 * ‖mgradient I (g i) x‖ ^ 2)) := by
         refine Finset.sum_le_sum fun i _ ↦ ?_
-        rw [mgradient_mul_apply (hg i x) (hu x)]
+        rw [mgradient_mul_apply (hg i) hu]
         refine (hyoung _ _).trans_eq ?_
         simp only [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
     _ = _ := by
-        simp only [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul, hsum x]
+        simp only [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul, hsum]
         ring
 
 /-- The gradient commutes with multiplication by a real constant. -/

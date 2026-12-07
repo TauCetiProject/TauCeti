@@ -275,8 +275,8 @@ theorem sum_integral_norm_mgradient_mul_sq_le [CompactSpace M] {ι : Type*} [Fin
     ← integral_const_mul, ← integral_const_mul, ← integral_add (hint _ h₁) (hint _ h₂)]
   refine integral_mono (hint _ (continuous_finsetSum _ fun i _ ↦
     continuous_norm_sq_mgradient (hgu i))) (hint _ (h₁.add h₂)) fun x ↦ ?_
-  refine (sum_norm_mgradient_mul_sq_le (fun i ↦ (hg i).mdifferentiable one_ne_zero) hsum
-    (hu.mdifferentiable one_ne_zero) hδ x).trans ?_
+  refine (sum_norm_mgradient_mul_sq_le (fun i ↦ (hg i).mdifferentiableAt one_ne_zero) (hsum x)
+    (hu.mdifferentiableAt one_ne_zero) hδ).trans ?_
   have : (1 + δ⁻¹) * u x ^ 2 * ∑ i, ‖mgradient I (g i) x‖ ^ 2 ≤ (1 + δ⁻¹) * G * u x ^ 2 := by
     rw [mul_right_comm]
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hG x) (by positivity))
