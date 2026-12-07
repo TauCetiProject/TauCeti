@@ -384,11 +384,8 @@ theorem eventually_eventually_mul_lt_iff_of_mem_morseRootBrokenDiagonalSet {g : 
   -- Along the orbits below the level `c₀` in `W^u_{X₀}(p)`, `f₀` decreases and crosses `c₀`.
   filter_upwards [self_mem_nhdsWithin,
     nhdsWithin_le_nhds ((hcont₀.tendsto w.2.1).eventually (gt_mem_nhds hwc))] with y hyS hyc
-  have hyp := ((hX₀.mem_morseYSlice hX₁ hX₂).1 hyS).1
-  obtain ⟨a, hpa, hya⟩ := hX₀.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet hyp
-    (ne_of_apply_ne f₀ (hyc.trans hc₀).ne)
-  exact ⟨hX₀.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpa hya,
-    hX₀.exists_flow_eq_of_mem_unstableSet hyp hc₀ hyc⟩
+  exact hX₀.strictAnti_flow_and_exists_flow_eq_of_mem_unstableSet
+    ((hX₀.mem_morseYSlice hX₁ hX₂).1 hyS).1 hc₀ hyc
 
 /-! #### At the first leaf -/
 
@@ -551,11 +548,8 @@ theorem eventually_eventually_mul_lt_iff_of_mem_morseFirstLeafBrokenDiagonalSet 
   -- Along the orbits above the level `c₁` in `W^s_{X₁}(q)`, `f₁` decreases and crosses `c₁`.
   filter_upwards [self_mem_nhdsWithin,
     nhdsWithin_le_nhds ((hcont₁.tendsto w.2.1).eventually (lt_mem_nhds hwc))] with y hyS hyc
-  have hyq := ((hX₀.mem_morseYSlice hX₁ hX₂).1 hyS).2.1
-  obtain ⟨b, hbq, hyb⟩ := hX₁.exists_mem_unstableSet_inter_stableSet_of_mem_stableSet hyq
-    (ne_of_apply_ne f₁ (hc₁.trans hyc).ne')
-  exact ⟨hX₁.strictAnti_flow_of_mem_unstableSet_inter_stableSet hbq hyb,
-    hX₁.exists_flow_eq_of_mem_stableSet hyq hc₁ hyc⟩
+  exact hX₁.strictAnti_flow_and_exists_flow_eq_of_mem_stableSet
+    ((hX₀.mem_morseYSlice hX₁ hX₂).1 hyS).2.1 hc₁ hyc
 
 /-! #### At the second leaf -/
 
@@ -737,11 +731,8 @@ theorem eventually_eventually_mul_lt_iff_of_mem_morseSecondLeafBrokenDiagonalSet
   -- Along the orbits above the level `c₂` in `W^s_{X₂}(r)`, `f₂` decreases and crosses `c₂`.
   filter_upwards [self_mem_nhdsWithin,
     nhdsWithin_le_nhds ((hcont₂.tendsto w.2.1).eventually (lt_mem_nhds hwc))] with y hyS hyc
-  have hyr := ((hX₀.mem_morseYSlice hX₁ hX₂).1 hyS).2.2
-  obtain ⟨c, hcr, hyc'⟩ := hX₂.exists_mem_unstableSet_inter_stableSet_of_mem_stableSet hyr
-    (ne_of_apply_ne f₂ (hc₂.trans hyc).ne')
-  exact ⟨hX₂.strictAnti_flow_of_mem_unstableSet_inter_stableSet hcr hyc',
-    hX₂.exists_flow_eq_of_mem_stableSet hyr hc₂ hyc⟩
+  exact hX₂.strictAnti_flow_and_exists_flow_eq_of_mem_stableSet
+    ((hX₀.mem_morseYSlice hX₁ hX₂).1 hyS).2.2 hc₂ hyc
 
 end Ends
 
