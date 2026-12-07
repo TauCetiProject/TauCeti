@@ -11,7 +11,7 @@ import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Galoi
 import TauCeti.NumberTheory.ModularForms.DiamondOperators
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.GaloisConjugate
 import TauCeti.NumberTheory.ModularForms.Newforms.Conductor
-import TauCeti.NumberTheory.ModularForms.Newforms.OldGaloisConjugate
+import TauCeti.NumberTheory.ModularForms.Newforms.Old.GaloisConjugate
 
 /-!
 # Galois conjugates of newforms

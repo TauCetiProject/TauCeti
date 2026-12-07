@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
@@ -42,6 +43,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   valuation subring and in its nonunits is detected by any nonzero power.
 * `ValuationSubring.valuation_map_eq_one`: units of `O` map to units of every valuation subring
   whose pullback contains `O`.
+* `Valuation.monotone_iff_valuationSubring`: monotonicity of a family of field elements under a
+  valuation `v` agrees with monotonicity under the valuation of `v.valuationSubring`.
 * `ValuationSubring.exists_ne_zero_and_div_mem`: among finitely many elements, not all zero, one
   is nonzero and divides all the others in `O`.
 * `ValuationSubring.eq_of_le_of_nonunits_le`: a valuation subring equals any valuation subring
@@ -60,6 +63,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `RingHom.exists_valuationSubring_mem_and_mem_nonunits_iff`: for a ring map `φ` to a field and
   a prime `𝔭` containing its kernel, some valuation subring contains `φ(R)`, and `φ r` is a
   nonunit of it exactly when `r ∈ 𝔭`.
+* `RingEquiv.valuationSubringComap`: a field isomorphism `e` restricts to a ring isomorphism from
+  the pullback `O.comap e` of a valuation subring onto `O`.
 * `ValuationSubring.pointwise_smul_eq_comap`: the translate `g • A` is the pullback of `A` along
   the action of `g⁻¹`.
 * `ValuationSubring.comap_algebraMap_pointwise_smul`: translates of `A` by automorphisms fixing
@@ -71,6 +76,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   valuation subrings whose restrictions contain the base valuation subring.
 * `ValuationSubring.algebraMap_integralClosure_mem`: a valuation subring whose restriction
   contains the base valuation subring contains its integral closure.
+* `ValuationSubring.mem_of_isAlgebraic`: a valuation subring containing a subfield contains every
+  element algebraic over it.
 * `ValuationSubring.valuation_algebraMap_integralClosure_le_one`: the valuation of a
   valuation subring is at most `1` on the image of the integral closure of a ring integral
   over `ℤ`.
@@ -318,6 +325,19 @@ theorem isField_of_forall_valuationSubring_eq_top {R L : Type*} [CommRing R] [Fi
 
 end RingHom
 
+namespace RingEquiv
+
+variable {K L : Type*} [Field K] [Field L]
+
+/-- A field isomorphism `e : K ≃+* L` restricts to a ring isomorphism from the pullback
+`O.comap e` of a valuation subring `O` of `L` onto `O`. -/
+@[expose, simps!]
+def valuationSubringComap (e : K ≃+* L) (O : ValuationSubring L) :
+    O.comap (e : K →+* L) ≃+* O :=
+  e.restrict _ _ fun _ ↦ ValuationSubring.mem_comap
+
+end RingEquiv
+
 namespace ValuationSubring
 
 variable {K L : Type*} [Field K] [Field L]
@@ -365,6 +385,13 @@ theorem algebraMap_integralClosure_mem [Algebra K L] {O : ValuationSubring K}
 contains `ℤ` and is integrally closed. -/
 theorem mem_of_isIntegral_int (A : ValuationSubring L) {x : L} (hx : IsIntegral ℤ x) : x ∈ A :=
   Subring.isIntegrallyClosed_iff.mp inferInstance (hx.tower_top (A := A))
+
+/-- A valuation subring containing the image of a field `k` contains every element algebraic
+over `k`, since a valuation subring is integrally closed. -/
+theorem mem_of_isAlgebraic {k : Type*} [Field k] [Algebra k L] (A : ValuationSubring L)
+    (hk : ∀ c : k, algebraMap k L c ∈ A) {x : L} (hx : IsAlgebraic k x) : x ∈ A := by
+  have : A.valuation.IsTrivialOn k := .of_le_one _ fun c ↦ (A.valuation_le_one_iff _).2 (hk c)
+  exact Subring.isIntegrallyClosed_iff.mp inferInstance (hx.isIntegral.tower_top (A := A))
 
 /-- The valuation of a valuation subring of `L` is at most `1` on the image of the integral
 closure in `L` of a ring `R` integral over `ℤ` (such as `ℤ` itself or the ring of integers of a
@@ -520,4 +547,38 @@ theorem relIndex_leAddSubgroup_eq_card_residueField {K : Type*} [Field K] (A : V
     (QuotientAddGroup.quotientKerEquivOfSurjective (IsLocalRing.residue A).toAddMonoidHom
       IsLocalRing.residue_surjective).toEquiv
 
+/-- The inclusion between two valuation subrings `R ≤ S` commutes with coercion to the ambient
+field `K`. -/
+@[simp]
+theorem coe_inclusion {K : Type*} [Field K] {R S : ValuationSubring K} (h : R ≤ S) (a : R) :
+    ((R.inclusion S h a : S) : K) = (a : K) := by
+  rw [ValuationSubring.inclusion]
+  exact Subring.coe_inclusion h a
+
 end ValuationSubring
+
+namespace Valuation
+
+/-- Monotonicity of a family of field elements under a valuation `v` agrees with monotonicity under
+the valuation of `v.valuationSubring`. -/
+theorem monotone_iff_valuationSubring {K Γ₀ m : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] [Preorder m] (v : Valuation K Γ₀) (f : m → K) :
+    (Monotone fun i ↦ v (f i)) ↔ Monotone fun i ↦ v.valuationSubring.valuation (f i) :=
+  (Valuation.isEquiv_valuation_valuationSubring v).monotone_valuation_comp_map_iff
+    (ι := RingHom.id K) (t := f)
+
+end Valuation
+
+namespace RingHom
+
+/-- Restricting a field homomorphism `l : K →+* L` to a smaller valuation subring `O ≤ U.comap l`
+factors through `O.inclusion (U.comap l) h_le`. -/
+theorem restrict_eq_comp_inclusion {K L : Type*} [Field K] [Field L]
+    (l : K →+* L) (U : ValuationSubring L) (O : ValuationSubring K) (h_le : O ≤ U.comap l) :
+    l.restrict O U h_le =
+      (l.restrict (U.comap l) U (fun _ h ↦ h)).comp (O.inclusion (U.comap l) h_le) := by
+  ext a
+  rw [RingHom.comp_apply, RingHom.coe_restrict_apply l O U h_le,
+    RingHom.coe_restrict_apply l (U.comap l) U (fun _ h ↦ h), ValuationSubring.coe_inclusion]
+
+end RingHom

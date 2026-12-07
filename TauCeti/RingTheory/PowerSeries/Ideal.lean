@@ -14,6 +14,8 @@ import Mathlib.RingTheory.PowerSeries.CoeffMulMem
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.QuotSMulTop
+-- Proof-only: `prime_C_iff` is the one-variable case of the multivariate statement.
+import TauCeti.RingTheory.MvPowerSeries.Dvd
 
 /-!
 # Kernels of the coefficient maps of power series
@@ -28,9 +30,10 @@ one-variable form of `MvPowerSeries.ker_map_of_fg`.
 
 Applied to the quotient map `R → R ⧸ (r)`, whose kernel is principal, this identifies
 `R⟦X⟧ ⧸ (r)` with `(R ⧸ (r))⟦X⟧`. Hence a constant series `C r` is a prime element of `R⟦X⟧`
-exactly when `r` is a prime element of `R`, as for polynomials (`Polynomial.prime_C_iff`). Over a
-local domain with a prime `ϖ`, a series with nonzero reduction modulo the maximal ideal is not
-divisible by `C ϖ`, so it acts injectively on `R⟦X⟧ ⧸ (ϖ ^ m)`.
+exactly when `r` is a prime element of `R`, as for polynomials (`Polynomial.prime_C_iff`); this is
+the one-variable case of `MvPowerSeries.prime_C_iff`. Over a local domain with a prime `ϖ`, a
+series with nonzero reduction modulo the maximal ideal is not divisible by `C ϖ`, so it acts
+injectively on `R⟦X⟧ ⧸ (ϖ ^ m)`.
 
 A series whose coefficients lie in an ideal `J` has square zero after mapping along any ring
 homomorphism whose kernel contains `J * J`. For a finitely generated ideal `I`, the same kernel
@@ -169,13 +172,8 @@ theorem isPrime_map_C_of_fg {I : Ideal R} [I.IsPrime] (hI : I.FG) :
 /-- A constant power series `C r` is a prime element of `R⟦X⟧` if and only if `r` is a prime
 element of `R`. -/
 theorem prime_C_iff {r : R} : Prime (C r) ↔ Prime r := by
-  refine ⟨comap_prime C constantCoeff constantCoeff_C, fun hr ↦ ?_⟩
-  have hspan : (Ideal.span {r}).IsPrime := (Ideal.span_singleton_prime hr.ne_zero).2 hr
-  have hker : RingHom.ker (map (Ideal.Quotient.mk (Ideal.span {r}))) = Ideal.span {C r} := by
-    rw [ker_map_of_fg _ (by rw [Ideal.mk_ker]; exact ⟨{r}, by simp⟩), Ideal.mk_ker,
-      Ideal.map_span, Set.image_singleton]
-  refine (Ideal.span_singleton_prime ((map_ne_zero_iff C C_injective).2 hr.ne_zero)).1 ?_
-  exact hker ▸ RingHom.ker_isPrime _
+  rw [C_apply]
+  exact MvPowerSeries.prime_C_iff
 
 /-- Over a local domain `R` with a prime `ϖ`, a power series `g` with nonzero reduction modulo the
 maximal ideal acts injectively on `R⟦X⟧ ⧸ (ϖ ^ m)`. In Iwasawa theory these are the vertical

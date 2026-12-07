@@ -17,7 +17,7 @@ public import Mathlib.LinearAlgebra.Determinant
 -- `Function.Exact` occurs in `Function.Exact.toMatrix_mulVecLin`.
 public import Mathlib.Algebra.Exact.Basic
 
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Matrix realizations of endomorphisms and their action on a basis

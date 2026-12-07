@@ -37,6 +37,8 @@ product in elementary symmetric polynomials.
   `e₁(s t) = e₁(s) e₁(t)` for the product alphabet `s t`.
 * `MvPolynomial.esymm_card`: `e_n(X₁, …, X_n)` is the product of the variables, and
   `MvPolynomial.esymm_eq_zero_of_card_lt`: `e_k(X₁, …, X_n)` vanishes for `k > n`.
+* `MvPolynomial.constantCoeff_esymm`: `e_k(X₁, …, X_n)` has constant coefficient zero for
+  `k > 0`.
 * `MvPolynomial.map_rename_univ_val_map_X`, `MvPolynomial.map_aeval_snoc_zero_univ_val_map_X`:
   permuting the variables fixes the multiset of all variables, and setting the last of `d + 1`
   variables to zero turns it into that of the first `d` variables and a zero.
@@ -311,6 +313,17 @@ theorem MvPolynomial.esymm_eq_zero_of_card_lt {σ : Type*} [Fintype σ] {R : Typ
     [CommSemiring R] {k : ℕ} (h : Fintype.card σ < k) : MvPolynomial.esymm σ R k = 0 := by
   rw [MvPolynomial.esymm_eq_multiset_esymm]
   exact Multiset.esymm_of_card_lt (by simpa using h)
+
+/-- The constant coefficient of an elementary symmetric polynomial is `1` in degree zero and
+`0` in positive degree. -/
+@[simp]
+theorem MvPolynomial.constantCoeff_esymm {σ : Type*} [Fintype σ] {R : Type*} [CommSemiring R]
+    (n : ℕ) : MvPolynomial.constantCoeff (MvPolynomial.esymm σ R n) = if n = 0 then 1 else 0 := by
+  split_ifs with hn
+  · simp [hn]
+  simp only [MvPolynomial.esymm, map_sum, map_prod, MvPolynomial.constantCoeff_X]
+  refine Finset.sum_eq_zero fun t ht ↦ ?_
+  rw [Finset.prod_const, (Finset.mem_powersetCard.1 ht).2, zero_pow hn]
 
 /-- Renaming the variables by a permutation fixes the multiset of all variables. -/
 theorem MvPolynomial.map_rename_univ_val_map_X {σ : Type*} [Fintype σ] {R : Type*}

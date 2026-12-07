@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.Algebra.GroupAction.AlgHom
 import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.IntermediateField.Inclusion
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.Index.Basic
@@ -44,6 +45,8 @@ restriction, and conjugation transport properties.
   the composite of the restrictions.
 * `IntermediateField.restrictNormalHom_inclusion`: restricting through a larger normal
   intermediate field agrees with direct restriction.
+* `IntermediateField.restrictNormalHom_inclusion_restrictNormalHom_inclusion`: restriction along
+  inclusions of intermediate fields is transitive.
 * `IntermediateField.normalClosure_eq_fieldRange` and `AlgHom.exists_comp_eq_of_normal`: the
   embeddings of a normal extension all have the same image and differ by automorphisms.
 * `AlgHom.restrictNormalHom_surjective` and `AlgHom.ker_restrictNormalHom`: for a normal `K/F`
@@ -196,6 +199,16 @@ theorem _root_.IntermediateField.restrictNormalHom_inclusion
     Subalgebra.val_comp_inclusion (S := M.toSubalgebra) (T := N.toSubalgebra) h
   rw [← IntermediateField.restrictNormalHom_val N,
     AlgHom.restrictNormalHom_restrictNormalHom, hcomp, IntermediateField.restrictNormalHom_val]
+
+/-- **Restriction along inclusions is transitive**: for normal intermediate fields `E₁ ≤ E₂ ≤ E₃`
+of `K / F`, restricting from `E₃` to `E₂` and then to `E₁` is restricting from `E₃` to `E₁`. -/
+theorem _root_.IntermediateField.restrictNormalHom_inclusion_restrictNormalHom_inclusion
+    {E₁ E₂ E₃ : IntermediateField F K} [Normal F E₁] [Normal F E₂] (h₁₂ : E₁ ≤ E₂) (h₂₃ : E₂ ≤ E₃)
+    (σ : Gal(E₃/F)) :
+    (IntermediateField.inclusion h₁₂).restrictNormalHom
+        ((IntermediateField.inclusion h₂₃).restrictNormalHom σ) =
+      (IntermediateField.inclusion (h₁₂.trans h₂₃)).restrictNormalHom σ := by
+  rw [AlgHom.restrictNormalHom_restrictNormalHom, IntermediateField.inclusion_comp_inclusion]
 
 /-- **The normal closure of a normal extension is its image**: every `F`-embedding of a normal
 extension `M/F` into `K` has image the normal closure of `M` in `K`, so all of them have the

@@ -48,8 +48,10 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   the neck length tends to infinity, a subsequence of the solutions of a capping family converges
   on the whole pair of pants off a finite set `Z` of bubbling points with `#Z * δ ≤ E₀`.
 
-The bubbling points on the inserted plane, the asymptotic orbits of the limit, the bubbles at the
-points of `Z` and the Floer cylinders that break off along the neck are not treated here.
+The asymptotic orbits of the limit are derived in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.LimitOrbit`. The
+bubbling points on the inserted plane, the bubbles at the points of `Z` and the Floer cylinders that
+break off along the neck are not treated here.
 
 ## References
 

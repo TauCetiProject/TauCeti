@@ -493,6 +493,14 @@ lemma isProper_localizeToModel_iff {S : Scheme.{u}} [IsIntegral S] {C : Scheme.{
     (M.localizeToModel s).IsProper ↔ (M.localize s).IsProper :=
   Iff.rfl
 
+/-- Localizing a proper marked model at a point with a discrete valuation ring stalk gives a
+proper model over that stalk. -/
+instance isProper_localizeToModel {S : Scheme.{u}} [IsIntegral S] {C : Scheme.{u}}
+    {toK : C ⟶ Spec (.of S.functionField)} (M : MarkedModel S C toK) [M.IsProper]
+    (s : S) [IsDiscreteValuationRing (S.presheaf.stalk s)] :
+    (M.localizeToModel s).IsProper :=
+  (M.isProper_localizeToModel_iff s).mpr inferInstance
+
 section AffineBaseChange
 
 variable {R R' K K' : Type u} [CommRing R] [IsDomain R] [CommRing R'] [IsDomain R']

@@ -291,7 +291,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ca
     (fun r ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hJbs r).contMDiff) hL
     (eq_endCenter_one_or_of_ne_zero hz) x
   exact (hfam.comp (L, z, x)
-    contMDiff_prodMap_equivRealProdCLM_symm.contMDiffAt).contDiffAt.contDiffWithinAt
+    contMDiff_prodMap_id_prodMap_equivRealProdCLM_symm.contMDiffAt).contDiffAt.contDiffWithinAt
 
 /-! ### The long-neck end of the capping family -/
 

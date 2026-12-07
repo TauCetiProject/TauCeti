@@ -7,15 +7,17 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.Topology.MetricSpace.Cover
 public import TauCeti.Combinatorics.Additive.GeneralizedProgression
 
 import TauCeti.Analysis.Normed.Group.Cover
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.Combinatorics.Additive.AvoidingSubset
+import TauCeti.Combinatorics.Additive.MultiplesNearProgression
 import TauCeti.Data.Int.Interval
 
 /-!
-# Weak elements of a symmetric progression have many multiples near it
+# Weak elements of a symmetric progression
 
 Let `Q` be a symmetric generalized arithmetic progression of rank `r` in a real seminormed space,
 for instance the plane `ℂ`, and let `d` be the dimension of the span of its generators (so
@@ -24,21 +26,36 @@ for instance the plane `ℂ`, and let `d` be the dimension of the span of its ge
 `Q' = Q + {-k z, …, k z}`. The element `z` is *weak* when `Q'` is not much more dispersed than
 `Q`: `D(Q') ≤ l D(Q)` for a small `l`.
 
-This file proves that a weak element has many multiples near `Q`: at least
-`(2 k + 1) / (2 · 24 ^ r · 17 ^ d · l) - 1` of the integers `j` with `|j| ≤ 2 k` have `j z`
-within distance `2` of a point of `Q` (the hypothesis forces `l > 0`). This is a variant of
-estimate (26) in Tao and Vu's proof that the weak elements have small metric entropy (Lemma 9.1
-of their paper), which feeds the inverse Littlewood–Offord theorem behind the polynomial lower
-bound for the least singular value of a random matrix. There `Q` lies in `ℂ`, and estimate (26)
+This file proves Tao and Vu's Lemma 9.1: the weak elements have small metric entropy. In a space
+of finite dimension `e` (the ambient dimension, so `d ≤ e`) they have a `24`-net of at most
+`1 + 2 · 4 ^ (e + 1) · 21 ^ e · 11 ^ r · (2 · 24 ^ r · 17 ^ e · l) ^ (e + 2) · D(Q) / (2 k + 1)`
+points, provided `0 ≤ l` and `8 · 24 ^ r · 17 ^ e · l ≤ 2 k + 1`; in the plane, where `e = 2`, this
+is their bound `1 + O_r(l ^ 4 k⁻¹ D(Q))`. The factor `k⁻¹` is what makes the inverse
+Littlewood–Offord theorem behind the polynomial lower bound for the least singular value of a
+random matrix give a net of size `n ^ ((-1 / 2 + ε) n) p ^ (-n)` for the unit vectors whose random
+walks are concentrated with probability at least `p`: there each coordinate outside a few
+exceptional ones is weak for a progression of bounded rank and dimension `k = n ^ (1 / 2 - ε)`.
+
+The first step, which needs no finite dimensionality, is that a weak element has many multiples
+near `Q`: at least `(2 k + 1) / (2 · 24 ^ r · 17 ^ d · l) - 1` of the integers `j` with
+`|j| ≤ 2 k` have `j z` within distance `2` of a point of `Q` (the hypothesis forces `l ≥ 0`). This
+is a variant of estimate (26) in Tao and Vu's proof. There `Q` lies in `ℂ`, and estimate (26)
 reads `#L ≫_r k / l` for the set `L` of integers `j` with `|j| ≤ 2 k` and `j z` within distance
 `2` of the progression `2 Q` with doubled dimensions. The set counted here uses `Q` itself, which
-is contained in `2 Q`, so its lower bound implies theirs.
+is contained in `2 Q`, so its lower bound implies theirs. The second step, that the elements with
+many multiples near `Q` have small metric entropy, is
+`TauCeti.exists_finset_isCover_setOf_le_card_zsmul_near_symmetricGAP`.
 
 ## Main results
 
 * `TauCeti.two_mul_add_one_le_mul_card_filter_add_one_of_symmetricGAP_card_div_le`: if
   `D(Q') ≤ l D(Q)`, then `2 k + 1 ≤ 2 · 24 ^ r · 17 ^ d · l · (#L + 1)`, where
   `L = {j ∈ [-2 k, 2 k] | ‖j z - q‖ ≤ 2 for some q ∈ Q}`.
+* `TauCeti.exists_finset_isCover_setOf_symmetricGAP_card_div_le`: in a space of finite
+  dimension `e` (the ambient dimension, so `d ≤ e`), if `0 ≤ l` and
+  `8 · 24 ^ r · 17 ^ e · l ≤ 2 k + 1`, the weak elements have a `24`-net `Y` with
+  `#Y ≤ 1 + 2 · 4 ^ (e + 1) · 21 ^ e · 11 ^ r · a ^ (e + 2) · D(Q) / (2 k + 1)`, where
+  `a = 2 · 24 ^ r · 17 ^ e · l`.
 
 ## Implementation notes
 
@@ -56,10 +73,17 @@ avoid `L`. The sums `j z + y` with `j ∈ J` and `y ∈ H + S` are then pairwise
 `Q' + Q'`, whose cardinality is at most `2 ^ (r + 1) #Q'` by the doubling property. Comparing the
 two bounds with `D(Q') ≤ l D(Q)` gives `#J ≤ 2 · 24 ^ r · 17 ^ d · l`.
 
+For the metric entropy, let `e ≥ d` be the dimension of the ambient space. When `l = 0` no element
+is weak, since every dispersion is positive, so the empty set is a net. When `l > 0`, the first
+step and `17 ^ d ≤ 17 ^ e` show that every weak element has at least `m = ⌈(2 k + 1) / a⌉ - 1`
+multiples near `Q`, where `a = 2 · 24 ^ r · 17 ^ e · l` and `m ≥ 3` by the hypothesis on `l`. The
+second step then gives a `24`-net of at most `1 + 21 ^ e 11 ^ r I ^ (e + 1) D(Q) / m` points with
+`I = ⌊4 k / (m - 1)⌋`, and both `m` and `m - 1` are at least `(2 k + 1) / (2 a)`, so `I ≤ 4 a`.
+
 ## References
 
 * T. Tao and V. Vu, *Random matrices: the circular law*, Commun. Contemp. Math. 10 (2008),
-  261–307, https://arxiv.org/abs/0708.2895, proof of Lemma 9.1, estimate (26).
+  261–307, https://arxiv.org/abs/0708.2895, Lemma 9.1 and its proof.
 -/
 
 public section
@@ -257,5 +281,93 @@ theorem two_mul_add_one_le_mul_card_filter_add_one_of_symmetricGAP_card_div_le [
   calc (2 * k + 1 : ℝ) ≤ #J * (#L + 1) := by
         exact_mod_cast (Int.card_Icc_neg_natCast_natCast k).symm.trans_le hJcard
     _ ≤ 2 * 24 ^ Fintype.card ι * 17 ^ d * l * (#L + 1) := by gcongr
+
+/-- A weak element `z`, with `D(Q + {-k z, …, k z}) ≤ l D(Q)`, has at least `⌈(2 k + 1) / a⌉ - 1`
+multiples `j z` with `|j| ≤ 2 k` within distance `2` of `Q`, where `a = 2 · 24 ^ r · 17 ^ e · l`
+and `e` is the dimension of the ambient space. -/
+private theorem natCeil_div_sub_one_le_card_filter [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    (v : ι → E) (N : ι → ℕ) (z : E) (k : ℕ) {l : ℝ}
+    (hz : (#(symmetricGAP v N + symmetricGAP (fun _ : Unit ↦ z) fun _ ↦ k) : ℝ) /
+        #{x ∈ symmetricGAP v N + symmetricGAP (fun _ : Unit ↦ z) (fun _ ↦ k) | ‖x‖ ≤ 1} ≤
+      l * (#(symmetricGAP v N) / #{x ∈ symmetricGAP v N | ‖x‖ ≤ 1})) :
+    ⌈(2 * k + 1) / (2 * 24 ^ Fintype.card ι * 17 ^ finrank ℝ E * l)⌉₊ - 1 ≤
+      #{j ∈ Icc (-(2 * k : ℤ)) (2 * k) | ∃ q ∈ symmetricGAP v N, ‖j • z - q‖ ≤ 2} := by
+  have h := two_mul_add_one_le_mul_card_filter_add_one_of_symmetricGAP_card_div_le v N z k hz
+  have hspan : (17 : ℝ) ^ finrank ℝ (Submodule.span ℝ (Set.range v)) ≤ 17 ^ finrank ℝ E :=
+    pow_le_pow_right₀ (by norm_num) (Submodule.finrank_le _)
+  rcases le_or_gt l 0 with hl | hl
+  · -- For `l ≤ 0` the threshold is `⌈(2 k + 1) / a⌉ - 1 = 0`.
+    rw [Nat.ceil_eq_zero.2 (div_nonpos_of_nonneg_of_nonpos (by positivity)
+      (mul_nonpos_of_nonneg_of_nonpos (by positivity) hl)), Nat.zero_sub]
+    exact Nat.zero_le _
+  refine Nat.sub_le_iff_le_add.2 (Nat.ceil_le.2 ((div_le_iff₀' (by positivity)).2 ?_))
+  push_cast
+  exact h.trans (by gcongr)
+
+/-- **Weak elements of a progression have small metric entropy** (Tao–Vu, Lemma 9.1). Let `Q` be a
+symmetric progression of rank `r` in a real seminormed space of finite dimension `e`, let `k` be a
+natural number and let `0 ≤ l` with `8 · 24 ^ r · 17 ^ e · l ≤ 2 k + 1`. Call `z` *weak* if the
+dispersion `#Q' / #(Q' ∩ B(0, 1))` of `Q' = Q + {-k z, …, k z}` is at most `l` times the dispersion
+`D(Q) = #Q / #(Q ∩ B(0, 1))`, where `B(0, 1)` is the closed unit ball. The weak elements have a
+`24`-net `Y` with `#Y ≤ 1 + 2 · 4 ^ (e + 1) · 21 ^ e · 11 ^ r · a ^ (e + 2) · D(Q) / (2 k + 1)`,
+where `a = 2 · 24 ^ r · 17 ^ e · l`. In the plane, where `e = 2`, this is Tao and Vu's bound
+`1 + O_r(l ^ 4 k⁻¹ D(Q))`. -/
+theorem exists_finset_isCover_setOf_symmetricGAP_card_div_le [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] (v : ι → E) (N : ι → ℕ) (k : ℕ) {l : ℝ} (hl₀ : 0 ≤ l)
+    (hl : 8 * 24 ^ Fintype.card ι * 17 ^ finrank ℝ E * l ≤ 2 * k + 1) :
+    ∃ Y : Finset E, IsCover 24 {z : E |
+        (#(symmetricGAP v N + symmetricGAP (fun _ : Unit ↦ z) fun _ ↦ k) : ℝ) /
+          #{x ∈ symmetricGAP v N + symmetricGAP (fun _ : Unit ↦ z) (fun _ ↦ k) | ‖x‖ ≤ 1} ≤
+        l * (#(symmetricGAP v N) / #{x ∈ symmetricGAP v N | ‖x‖ ≤ 1})} (Y : Set E) ∧
+      (#Y : ℝ) ≤ 1 + 2 * 4 ^ (finrank ℝ E + 1) * 21 ^ finrank ℝ E * 11 ^ Fintype.card ι *
+        (2 * 24 ^ Fintype.card ι * 17 ^ finrank ℝ E * l) ^ (finrank ℝ E + 2) *
+          #(symmetricGAP v N) / ((2 * k + 1) * #{x ∈ symmetricGAP v N | ‖x‖ ≤ 1}) := by
+  classical
+  set r := Fintype.card ι
+  set d := finrank ℝ E
+  set Q := symmetricGAP v N
+  set B := {x ∈ Q | ‖x‖ ≤ 1}
+  set a : ℝ := 2 * 24 ^ r * 17 ^ d * l
+  have hB : (0 : ℝ) < #B := by
+    exact_mod_cast card_pos.2 ⟨0, mem_filter.2 ⟨zero_mem_symmetricGAP v N, by simp⟩⟩
+  rcases hl₀.eq_or_lt with rfl | hl₀
+  · -- For `l = 0` no element is weak, since every dispersion is positive.
+    refine ⟨∅, Metric.IsCover.anti (fun z hz ↦ ?_) SetRel.IsCover.empty, by simp [a]⟩
+    rw [Set.mem_ofPred_eq, zero_mul] at hz
+    have h0 : (0 : E) ∈ Q + symmetricGAP (fun _ : Unit ↦ z) fun _ ↦ k := by
+      simpa using add_mem_add (zero_mem_symmetricGAP v N) (zero_mem_symmetricGAP _ _)
+    exact absurd hz (div_pos (by exact_mod_cast card_pos.2 ⟨0, h0⟩)
+      (by exact_mod_cast card_pos.2 ⟨0, mem_filter.2 ⟨h0, by simp⟩⟩)).not_ge
+  -- Every weak element has at least `m = ⌈(2 k + 1) / a⌉ - 1 ≥ 2` multiples near `Q`, so the
+  -- second half of the proof applies with this `m`.
+  have ha : 0 < a := by positivity
+  have h4 : 4 ≤ (2 * k + 1) / a := (le_div_iff₀ ha).2 (by linarith)
+  have hm4 : 4 ≤ ⌈(2 * k + 1) / a⌉₊ := by exact_mod_cast h4.trans (Nat.le_ceil _)
+  set m := ⌈(2 * k + 1) / a⌉₊ - 1 with hm_def
+  have hm1 : (2 * k + 1) / (2 * a) ≤ ((m - 1 : ℕ) : ℝ) := by
+    rw [Nat.cast_sub (by omega), hm_def, Nat.cast_sub (by omega)]
+    have : (2 * k + 1) / (2 * a) = (2 * k + 1) / a / 2 := by ring
+    push_cast
+    linarith [Nat.le_ceil ((2 * k + 1) / a)]
+  have hI : ((4 * k / (m - 1) : ℕ) : ℝ) ≤ 4 * a := by
+    refine Nat.cast_div_le.trans ?_
+    rw [div_le_iff₀ ((by positivity : (0 : ℝ) < (2 * k + 1) / (2 * a)).trans_le hm1)]
+    calc ((4 * k : ℕ) : ℝ) ≤ 2 * (2 * k + 1) := by push_cast; linarith
+      _ = 4 * a * ((2 * k + 1) / (2 * a)) := by field_simp; norm_num
+      _ ≤ _ := by gcongr
+  have hm : 1 < m := by omega
+  obtain ⟨Y, hY, hcard⟩ := exists_finset_isCover_setOf_le_card_zsmul_near_symmetricGAP v N k hm
+  refine ⟨Y, hY.anti fun z hz ↦ natCeil_div_sub_one_le_card_filter v N z k hz,
+    hcard.trans ?_⟩
+  -- It remains to compare the bounds, using `(2 k + 1) / (2 a) ≤ m - 1 ≤ m` and `I ≤ 4 a`.
+  have hmpos : (2 * k + 1) / (2 * a) ≤ m := hm1.trans (by exact_mod_cast Nat.sub_le m 1)
+  gcongr 1 + ?_
+  calc 21 ^ d * 11 ^ r * (((4 * k / (m - 1) : ℕ) : ℕ) : ℝ) ^ (d + 1) * #Q / (m * #B)
+      ≤ 21 ^ d * 11 ^ r * (4 * a) ^ (d + 1) * #Q / ((2 * k + 1) / (2 * a) * #B) := by
+        gcongr
+    _ = 2 * 4 ^ (d + 1) * 21 ^ d * 11 ^ r * a ^ (d + 2) * #Q / ((2 * k + 1) * #B) := by
+        field_simp
+        rw [mul_pow, pow_succ a (d + 1)]
+        ring
 
 end TauCeti

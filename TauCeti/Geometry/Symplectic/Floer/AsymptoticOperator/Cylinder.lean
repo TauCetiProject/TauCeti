@@ -23,7 +23,8 @@ and Fredholmness with fixed-point nondegeneracy of the time-one flow, and unifor
 `(F, ω)` with `ω(v, w) = Im ⟪v, w⟫` gives frame-free corollaries complementing
 `isInvertible_loopOperator_iff_isNondegenerateFixedPt` and
 `eventually_isInvertible_loopOperator_sub_smul`
-(`TauCeti/Geometry/Symplectic/Floer/AsymptoticOperator.lean`).
+(`TauCeti/Geometry/Symplectic/Floer/AsymptoticOperator.lean`), together with the symmetry of the
+asymptotic operator `i (d/dt - S)` (`real_inner_I_smul_loopOperator_comm`).
 
 ## References
 
@@ -164,6 +165,22 @@ theorem injective_cylinderOperator (ω : SymplecticForm F) (hω : ∀ v w, ω v 
   ω.injective_cylinderOperator_of_trivializedCoeff (Φ := fun _ ↦ .id ℝ F) hH
     (differentiable_const _) (fun _ ↦ isInvertible_equiv (f := .refl ℝ F)) (fun _ ↦ hω) fun t ↦ by
       simp [hS t]
+
+/-- **The asymptotic operator is symmetric.** On `(F, ω)` with `ω(v, w) = Im ⟪v, w⟫`, where each
+`H t` is `C²` at `x t`, the asymptotic operator `i (d/dt - S)` of `S_t = dX_{H_t}(x(t))` is
+symmetric for the real inner product of `H⁰`: `⟪A a, b⟫ = ⟪a, A b⟫` for `a, b ∈ H¹`, both regarded
+in `H⁰`. -/
+theorem real_inner_I_smul_loopOperator_comm (ω : SymplecticForm F)
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im) {H : ℝ → F → ℝ} {x : ℝ → F}
+    (hH : ∀ t, ContDiffAt ℝ 2 (H t) (x t)) {S : C(AddCircle (1 : ℝ), F →L[ℝ] F)}
+    (hS : ∀ t : ℝ, S t = fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t))
+    (a b : CircleSobolev 1 F) :
+    inner ℝ (I • CircleSobolev.loopOperator 1 S a) (CircleSobolev.inclusion zero_le_one b) =
+      inner ℝ (CircleSobolev.inclusion zero_le_one a) (I • CircleSobolev.loopOperator 1 S b) :=
+  CircleSobolev.real_inner_I_smul_loopOperator_comm 1 S (fun θ v w ↦ by
+    induction θ using QuotientAddGroup.induction_on with | H t => ?_
+    rw [hS, ← hω, ← hω]
+    exact ω.apply_fderiv_hamiltonianVectorField_add (hH t) v w) a b
 
 /-- On `(F, ω)` (`ω(v, w) = Im ⟪v, w⟫`), along a `1`-periodic orbit of a `1`-periodic, jointly `C²`
 Hamiltonian with globally Lipschitz suspension, `cylinderOperator 1 S` is invertible iff `x(0)` is
