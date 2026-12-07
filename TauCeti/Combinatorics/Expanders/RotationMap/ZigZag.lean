@@ -226,6 +226,13 @@ theorem one_kronecker_normAdj_mulVec [Fintype V] [DecidableEq V] [Fintype P] [De
   simp only [Matrix.kroneckerMap_apply, Matrix.one_apply_eq, one_mul, normAdj_apply,
     div_eq_inv_mul, mul_assoc, ← Finset.mul_sum, hS]
 
+/-- On the cloud `{v} × P`, the matrix `1 ⊗ₖ normAdj S` acts as `normAdj S`. -/
+theorem one_kronecker_normAdj_mulVec_apply [Fintype V] [DecidableEq V] [Fintype P]
+    [DecidableEq P] [Fintype Q] (S : P × Q → P × Q) (h : V × P → ℝ) (v : V) (k : P) :
+    (((1 : Matrix V V ℝ) ⊗ₖ normAdj S) *ᵥ h) (v, k) = (normAdj S *ᵥ fun k' ↦ h (v, k')) k := by
+  rw [one_kronecker_normAdj_mulVec, normAdj_eq_inv_card_smul_map_adjCount, Matrix.smul_mulVec,
+    adjCount_mulVec, Pi.smul_apply, smul_eq_mul]
+
 end TauCeti
 
 namespace Equiv.Perm
@@ -379,13 +386,6 @@ private theorem abs_dotProduct_comp_le_zigZagBound {X : Type*} [Fintype X] {σ :
   · exact add_two_mul_add_le_zigZagBound ha ha1 hb hb1 hu1 (le_of_abs_le hu) hp hm hzp hzm hz h₁ h₂
 
 variable {V P Q : Type*} [Fintype V] [DecidableEq V] [Fintype P] [DecidableEq P] [Fintype Q]
-
-/-- On the cloud `{v} × P`, the matrix `1 ⊗ₖ normAdj S` acts as `normAdj S`. -/
-theorem one_kronecker_normAdj_mulVec_apply (S : P × Q → P × Q) (h : V × P → ℝ) (v : V)
-    (k : P) :
-    (((1 : Matrix V V ℝ) ⊗ₖ normAdj S) *ᵥ h) (v, k) = (normAdj S *ᵥ fun k' ↦ h (v, k')) k := by
-  rw [one_kronecker_normAdj_mulVec, normAdj_eq_inv_card_smul_map_adjCount, Matrix.smul_mulVec,
-    adjCount_mulVec, Pi.smul_apply, smul_eq_mul]
 
 /-- The quadratic form of the zig-zag product of two involutions is the quadratic form of the
 permutation `R` at `y = (1 ⊗ₖ normAdj S) *ᵥ α`. -/
