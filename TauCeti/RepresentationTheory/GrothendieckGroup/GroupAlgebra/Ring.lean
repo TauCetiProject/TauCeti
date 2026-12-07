@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Equivalence
+public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Restriction
 -- Non-public: `Action.resMonoidal`, restriction commutes with the tensor product.
 import TauCeti.CategoryTheory.Action.Monoidal
@@ -51,6 +52,8 @@ product over `k` with the diagonal action of `G`, the one of representations.
 
 * `TauCeti.fdRepK0RingEquiv_of`: the class of a representation goes to the class of its
   group-algebra module.
+* `TauCeti.exactK0_of_asModuleFG_eq_fdRep`: the class of a representation under
+  `Representation.asModuleFG` agrees with its class under `TauCeti.fdRepK0RingEquiv`.
 * `TauCeti.of_asModule_mul_of_asModule`: the product of the classes of two representations is the
   class of their tensor product.
 * `TauCeti.exactK0_one_eq_of_trivial`: the unit is the class of the trivial line.
@@ -119,6 +122,14 @@ theorem fdRepK0RingEquiv_of (V : FDRep k G) :
       ExactK0.of (FGModuleCat.of k[G] (Representation.asModule V.ρ)) :=
   (ExactK0.mapEquiv_of (fdRepEquivalence k G) _ _ V).trans
     (ExactK0.of_congr (ObjectProperty.isoMk _ (eqToIso (fdRepEquivalence_functor_obj_obj k G V))))
+
+/-- The class of a bundled representation agrees under `Representation.asModuleFG` and under
+`TauCeti.fdRepK0RingEquiv`. -/
+theorem exactK0_of_asModuleFG_eq_fdRep {F M W : Type u} [Field F] [Group M] [Finite M]
+    [AddCommGroup W] [Module F W] [FiniteDimensional F W] (ρ : Representation F M W) :
+    (ExactK0.of (Representation.asModuleFG ρ) : ExactK0 (finiteModulesExactStructure F[M])) =
+      fdRepK0RingEquiv F M (ExactK0.of (FDRep.of ρ)) := by
+  rw [fdRepK0RingEquiv_of, Representation.asModuleFG_def, FDRep.of_ρ']
 
 /-- The multiplication of `G₀(k[G])` is the transported multiplication of the Grothendieck ring of
 `FDRep k G`. -/

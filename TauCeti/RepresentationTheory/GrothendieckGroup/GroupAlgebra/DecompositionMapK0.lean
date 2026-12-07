@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Induction
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Reduction
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Ring
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.StableLattice
@@ -14,11 +13,6 @@ public import TauCeti.RepresentationTheory.Lattice
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RepresentationTheory.BaseChange
-import TauCeti.RepresentationTheory.GrothendieckGroup.BaseChange
-import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Finrank
-import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Projection
-import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
-import TauCeti.RepresentationTheory.Induction.BaseChange
 
 /-!
 # Brauer's decomposition homomorphism
@@ -49,6 +43,11 @@ The declarations in this file are ported from PaperLib:
 `PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
 google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
 licensed under the Apache License 2.0.
+
+## References
+
+* J.-P. Serre, *Linear Representations of Finite Groups*, Graduate Texts in Mathematics 42,
+  Springer (1977), Part III, §15.2 (the decomposition homomorphism `d : R_K(G) → R_k(G)`).
 -/
 
 public section
@@ -76,15 +75,10 @@ private lemma lTensor_injective_of_projective_quotient {L₁ L₂ L₃ : Type u}
     (hf : Injective f) (hfg : Exact f g) (hg : Surjective g) :
     Injective (f.lTensor k) := by
   obtain ⟨σ, hσ⟩ := Module.projective_lifting_property g LinearMap.id hg
-  have hmem (x : L₂) : x - σ (g x) ∈ LinearMap.range f := by
-    refine (hfg _).mp ?_
-    rw [map_sub, ← LinearMap.comp_apply, hσ, LinearMap.id_apply, sub_self]
-  let π : L₂ →ₗ[R] LinearMap.range f :=
-    (LinearMap.id - σ ∘ₗ g).codRestrict (LinearMap.range f) hmem
-  let τ : L₂ →ₗ[R] L₁ := (LinearEquiv.ofInjective f hf).symm.toLinearMap ∘ₗ π
-  have hτ : τ ∘ₗ f = LinearMap.id := LinearMap.ext fun x ↦ hf <| by
-    have hx : g (f x) = 0 := hfg.apply_apply_eq_zero x
-    simp [τ, π, hx]
+  have hσ' : ∃ l, g ∘ₗ l = LinearMap.id := ⟨σ, hσ⟩
+  have hsplit : ∃ l, l ∘ₗ f = LinearMap.id :=
+    ((hfg.split_tfae hf hg).out 1 2).mp hσ'
+  obtain ⟨τ, hτ⟩ := hsplit
   have hlt : τ.lTensor k ∘ₗ f.lTensor k = LinearMap.id := by
     rw [← LinearMap.lTensor_comp, hτ, LinearMap.lTensor_id]
   exact HasLeftInverse.injective ⟨τ.lTensor k, fun z ↦ LinearMap.congr_fun hlt z⟩
@@ -117,7 +111,6 @@ private lemma fdRepChosenLattice_spec (V : FDRep K G) :
   let L := fdRepChosenLattice (R := R) V
   have hfull : L.toSubmodule.IsFullLattice K :=
     (TauCeti.exists_isFullLattice_subrepresentation (O := R) K V.ρ).choose_spec
-  have : L.toSubmodule.IsFullLattice K := hfull
   have : Module.IsTorsionFree R V := .trans_faithfulSMul R K V
   have : Module.Finite R L.toSubmodule := Submodule.IsLattice.finite K L.toSubmodule
   exact ⟨hfull, inferInstance, inferInstance, ⟨L.rationalizationEquiv⟩⟩
@@ -274,14 +267,8 @@ private lemma fdRepShortExact_latticeMaps {V₁ V₂ V₃ : Type u}
     · intro hx
       have hg0 : g x.val = 0 := congrArg Subtype.val hx
       obtain ⟨v₁, hv₁⟩ := (hfg_ex x.val).mp hg0
-      have hv₁_mem : v₁ ∈ L₁.toSubmodule := by
-        -- `L₁` is the comap lattice along `f`, so membership of `v₁` in `L₁` is
-        -- definitionally membership of `f v₁` in `L₂` (comap membership and the
-        -- `restrictScalars` action are both definitional here); `change` exposes that
-        -- form, which no rewrite lemma states directly.
-        change f v₁ ∈ L₂.toSubmodule
-        rw [hv₁]
-        exact x.property
+      have hv₁_mem : v₁ ∈ L₁.toSubmodule :=
+        Submodule.mem_comap.mpr (by rw [LinearMap.restrictScalars_apply, hv₁]; exact x.property)
       exact ⟨⟨v₁, hv₁_mem⟩, Subtype.ext hv₁⟩
     · rintro ⟨y, rfl⟩
       exact Subtype.ext (hfg_ex.apply_apply_eq_zero y.val)
@@ -390,43 +377,11 @@ private lemma fdRepReductionObj_shortExact
   exact fdRepReductionObj_shortExact_of_latticeMaps hπ_surj hπ_ker L₁ L₃
     L₁.rationalizationEquiv L₃.rationalizationEquiv φ ψ hφ_inj hφψ_ex hψ_surj
 
-omit [IsDomain R] [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
-  [Field k] [Algebra R k] [Group G] [Finite G] in
-/-- Base change commutes with the tensor product of representations. -/
-private noncomputable def baseChangeTprodEquiv {A : Type u} [CommRing A] [Algebra R A]
-    {V W : Type u} [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
-    (ρ : _root_.Representation R G V) (σ : _root_.Representation R G W) :
-    (_root_.Representation.baseChange A (ρ.tprod σ)).Equiv
-      ((_root_.Representation.baseChange A ρ).tprod (_root_.Representation.baseChange A σ)) where
-  toLinearEquiv := TensorProduct.AlgebraTensorModule.distribBaseChange R A V W
-  isIntertwining' g := by
-    apply TensorProduct.AlgebraTensorModule.ext
-    intro a z
-    induction z using TensorProduct.inductionOn with
-    | tmul v w =>
-      simp [_root_.Representation.tprod_apply, LinearMap.baseChange_tmul,
-        TensorProduct.map_tmul, TensorProduct.AlgebraTensorModule.distribBaseChange_tmul]
-    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-
-omit [IsDomain R] [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
-  [Field k] [Algebra R k] [Group G] [Finite G] in
-/-- Base change of the trivial representation is the trivial representation. -/
-private noncomputable def baseChangeTrivialEquiv {A : Type u} [CommRing A] [Algebra R A] :
-    (_root_.Representation.baseChange A (_root_.Representation.trivial R G R)).Equiv
-      (_root_.Representation.trivial A G A) where
-  toLinearEquiv := TensorProduct.AlgebraTensorModule.rid R A A
-  isIntertwining' g := by
-    apply TensorProduct.AlgebraTensorModule.ext
-    intro a r
-    simp
-
 /-- The reduction class of the tensor unit is `1`. -/
 private lemma fdRepReductionObj_tensorUnit
     (hπ_surj : Surjective (algebraMap R k))
     (hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R) :
     fdRepReductionObj (R := R) (k := k) (MonoidalCategoryStruct.tensorUnit (FDRep K G)) = 1 := by
-  rw [exactK0_one_eq_of_trivial]
-  have : Module.IsTorsionFree R R := inferInstance
   let _ : Module.Finite k[G]
       (_root_.Representation.baseChange k (_root_.Representation.trivial R G R)).asModule :=
     Module.Finite.of_restrictScalars_finite k k[G] _
@@ -435,47 +390,34 @@ private lemma fdRepReductionObj_tensorUnit
   let htriv : (_root_.Representation.baseChange K
       (_root_.Representation.trivial R G R)).Equiv
       (MonoidalCategoryStruct.tensorUnit (FDRep K G)).ρ :=
-    { toLinearEquiv := TensorProduct.AlgebraTensorModule.rid R K K
-      isIntertwining' := fun g ↦ by
-        rw [FDRep.tensorUnit_ρ]
-        exact baseChangeTrivialEquiv.isIntertwining' g }
+    FDRep.isoToEquiv (baseChangeFDRepUnitIso (k := R) K)
   rw [fdRepReductionObj_eq_of_equiv hπ_surj hπ_ker
     (MonoidalCategoryStruct.tensorUnit (FDRep K G))
-    (_root_.Representation.trivial R G R) htriv]
-  let ek1 : (_root_.Representation.baseChange k
-      (_root_.Representation.trivial R G R)).asModule ≃ₗ[k[G]]
-      (_root_.Representation.trivial k G k).asModule :=
-    Representation.asModuleLinearEquivOfEquiv baseChangeTrivialEquiv
-  exact ExactK0.of_congr (LinearEquiv.toFGModuleCatIso ek1)
+    (_root_.Representation.trivial R G R) htriv, exactK0_of_asModuleFG_eq_fdRep]
+  have hunit : ExactK0.of (FDRep.of (_root_.Representation.baseChange k
+      (_root_.Representation.trivial R G R))) =
+      (1 : ExactK0 (ExactStructure.abelian (FDRep k G))) := by
+    rw [ExactK0.one_def]
+    exact ExactK0.of_congr (baseChangeFDRepUnitIso (k := R) k)
+  rw [hunit, map_one]
 
 omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] [Finite G] in
 /-- Scalar extension of a tensor product of lattices: the equivalence over `K` used for
 multiplicativity of the reduction class. -/
 private lemma baseChange_tprod_equiv_tensorObj (X Y : FDRep K G)
-    {LX LY : Type u} [AddCommGroup LX] [Module R LX] [AddCommGroup LY] [Module R LY]
+    {LX LY : Type u} [AddCommGroup LX] [Module R LX] [Module.Finite R LX]
+    [AddCommGroup LY] [Module R LY] [Module.Finite R LY]
     (ρX : _root_.Representation R G LX) (ρY : _root_.Representation R G LY)
     (eX : (_root_.Representation.baseChange K ρX).Equiv X.ρ)
     (eY : (_root_.Representation.baseChange K ρY).Equiv Y.ρ) :
     Nonempty ((_root_.Representation.baseChange K (ρX.tprod ρY)).Equiv
       (MonoidalCategoryStruct.tensorObj X Y).ρ) :=
-  ⟨baseChangeTprodEquiv ρX ρY |>.trans
-    { toLinearEquiv := TensorProduct.congr eX.toLinearEquiv eY.toLinearEquiv
-      isIntertwining' := fun g ↦ by
-        apply TensorProduct.ext'
-        intro u v
-        rw [LinearMap.comp_apply, LinearMap.comp_apply, FDRep.tensor_ρ,
-          _root_.Representation.tprod_apply]
-        -- The bundled `TensorProduct.congr` equivalence acts on pure tensors as
-        -- `TensorProduct.map` of the underlying linear maps by definition; `change`
-        -- exposes that definitional form so that `TensorProduct.map_tmul` can rewrite it.
-        change TensorProduct.map eX.toLinearMap eY.toLinearMap
-            (_root_.Representation.baseChange K ρX g u ⊗ₜ[K]
-              _root_.Representation.baseChange K ρY g v) =
-          TensorProduct.map (X.ρ g) (Y.ρ g) (eX u ⊗ₜ[K] eY v)
-        rw [TensorProduct.map_tmul, TensorProduct.map_tmul]
-        congr 1
-        · exact IntertwiningMap.isIntertwining _ _ eX.toIntertwiningMap g u
-        · exact IntertwiningMap.isIntertwining _ _ eY.toIntertwiningMap g v }⟩
+  ⟨(FDRep.isoToEquiv (baseChangeFDRepTensorIso K (FDRep.of ρX) (FDRep.of ρY))).trans
+    (FDRep.isoToEquiv (CategoryTheory.MonoidalCategory.tensorIso
+      (eX.toLinearEquiv.toFDRepIso fun g x ↦
+        IntertwiningMap.isIntertwining _ _ eX.toIntertwiningMap g x)
+      (eY.toLinearEquiv.toFDRepIso fun g x ↦
+        IntertwiningMap.isIntertwining _ _ eY.toIntertwiningMap g x)))⟩
 
 /-- The reduction class is multiplicative for the tensor product of representations. -/
 private lemma fdRepReductionObj_tensorObj
@@ -489,7 +431,6 @@ private lemma fdRepReductionObj_tensorObj
   let bXY := (Module.Free.chooseBasis R LX).tensorProduct (Module.Free.chooseBasis R LY)
   let _ : Module.Free R (LX ⊗[R] LY) := .of_basis bXY
   let _ : Module.Finite R (LX ⊗[R] LY) := .of_basis bXY
-  have : Module.IsTorsionFree R (LX ⊗[R] LY) := inferInstance
   obtain ⟨eXY⟩ := baseChange_tprod_equiv_tensorObj (R := R) X Y ρX ρY eX eY
   let WX : FDRep R G := FDRep.of ρX
   let WY : FDRep R G := FDRep.of ρY
@@ -540,14 +481,6 @@ noncomputable def decompositionMapK0
     ExactK0 (finiteModulesExactStructure K[G]) →+*
       ExactK0 (finiteModulesExactStructure k[G]) :=
   (decompositionMapFDRep (R := R) hπ_surj hπ_ker).comp (fdRepK0RingEquiv K G).symm.toRingHom
-
-/-- The class of a bundled representation agrees under `Representation.asModuleFG` and under
-`TauCeti.fdRepK0RingEquiv`. -/
-private lemma exactK0_of_asModuleFG_eq_fdRep {F M W : Type u} [Field F] [Group M] [Finite M]
-    [AddCommGroup W] [Module F W] [FiniteDimensional F W] (ρ : _root_.Representation F M W) :
-    (ExactK0.of (_root_.Representation.asModuleFG ρ) : ExactK0 (finiteModulesExactStructure F[M])) =
-      fdRepK0RingEquiv F M (ExactK0.of (FDRep.of ρ)) := by
-  rw [fdRepK0RingEquiv_of]; rfl
 
 /-- **Defining characterization of `TauCeti.decompositionMapK0` via any `G`-stable
 `R`-lattice**: if `L` is a finitely generated torsion-free `R`-representation of `G` whose
