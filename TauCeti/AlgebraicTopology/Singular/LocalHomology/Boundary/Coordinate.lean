@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.Orientation
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Coordinate
 
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Path
+
 /-!
 # The boundary orientation of a compact one-manifold oriented by coordinates
 
@@ -159,10 +161,9 @@ private lemma coe_boundary_apply_eq_of_isCollar (o : HomologicalOrientation M E 
         (pathPairHom (X := TopCat.of M) γ hγ₀ hγ₁) R 1).hom (ULift.up 1)) =
       (cubeRelClass R ≫ TopPair.singularHomologyMap
         (pathPairHom (X := TopCat.of X) P hP₀ hP₁) R 1).hom (ULift.up 1) := by
-    rw [localHomologyMap_def, ← ConcreteCategory.comp_apply, Category.assoc,
-      ← TopPair.singularHomologyMap_comp, pathPairHom_comp_ofSubsetMap]
-    have hγP : (ConcreteCategory.hom (TopCat.ofHom ⟨ι, hι.continuous⟩)).comp γ = P :=
-      ContinuousMap.ext hιγ
+    rw [← ConcreteCategory.comp_apply, Category.assoc,
+      singularHomologyMap_pathPairHom_localHomologyMap]
+    have hγP : (⟨ι, hι.continuous⟩ : C(M, X)).comp γ = P := ContinuousMap.ext hιγ
     simp only [hγP]
   refine (o.coe_boundary_apply_eq_localHomologySuccIso hn hι hιf hf hc z hx).trans ?_
   calc (hc.localHomologySuccIso R z 0).hom (localHomologyMap R ⟨ι, hι.continuous⟩ hpre 1
@@ -198,8 +199,8 @@ theorem coe_boundary_apply_eq_localHomologyPointClass_of_isLocalMin
   -- The path `t ↦ c (z, (1 + 2 t) / 4)` up the collar, through `c (z, 1 / 2)`.
   set τ : C(I, Ico (0 : ℝ) 1) := ⟨fun t ↦ ⟨(1 + 2 * t) / 4, by linarith [t.property.1],
     by linarith [t.property.2]⟩, by fun_prop⟩
-  have hτ₀ : ((τ 0 : Ico (0 : ℝ) 1) : ℝ) < 1 / 2 := by simp [τ]; norm_num
-  have hτ₁ : 1 / 2 < ((τ 1 : Ico (0 : ℝ) 1) : ℝ) := by simp [τ]; norm_num
+  have hτ₀ : ((τ 0 : Ico (0 : ℝ) 1) : ℝ) < 1 / 2 := by norm_num [τ]
+  have hτ₁ : 1 / 2 < ((τ 1 : Ico (0 : ℝ) 1) : ℝ) := by norm_num [τ]
   have hmem (t : Ico (0 : ℝ) 1) (ht : 0 < (t : ℝ)) : c (z, t) ∈ range ι := by
     by_contra h
     exact ht.ne' ((hc.apply_mem_range_iff (p := (z, t))).1 (by rwa [Subtype.range_coe]))
@@ -225,7 +226,7 @@ theorem coe_boundary_apply_eq_localHomologyPointClass_of_isLocalMin
       (Subtype.coe_lt_coe.1 (hτ₀.trans_eq CollarModel.coe_half.symm))
   have h₁ : (ψ ∘ ι) x < (ψ ∘ ι) (γ 1) := by
     rw [Function.comp_apply, Function.comp_apply, hιγ, hx]
-    exact lt_of_isLocalMin hc hψ hψi hcV hmin (by simp [τ]; norm_num)
+    exact lt_of_isLocalMin hc hψ hψi hcV hmin (by norm_num [τ])
       (Subtype.coe_lt_coe.1 (CollarModel.coe_half.trans_lt hτ₁))
   exact coe_boundary_apply_eq_of_isCollar hn hι hιf hf o hc z τ hτ₀ hτ₁ hx γ hιγ
     (fun h ↦ h₀.ne (congrArg (ψ ∘ ι) h)) (fun h ↦ h₁.ne' (congrArg (ψ ∘ ι) h))

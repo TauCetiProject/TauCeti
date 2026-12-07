@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenE
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Real
 public import TauCeti.Geometry.Manifold.Boundary.OrientingCoordinates
 
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Path
 import TauCeti.Topology.Path.RealCoordinate
 
 /-!
@@ -146,11 +147,10 @@ private lemma coe_cubeRelClass_pathPairHom_eq (hW : IsOpen W) (hg : ContinuousOn
       cubeRelClass R ≫ TopPair.singularHomologyMap
         (pathPairHom (X := TopCat.of ℝ) (B := {g x}ᶜ)
           ⟨fun t ↦ g (γ t), hg.comp_continuous γ.continuous hγ⟩ h₀ h₁) R 1 := by
-    have hgγ : (ConcreteCategory.hom (TopCat.ofHom ⟨W.domRestrict g, hj.continuous⟩)).comp γW =
+    have hgγ : (⟨W.domRestrict g, hj.continuous⟩ : C(W, ℝ)).comp γW =
         ⟨fun t ↦ g (γ t), hg.comp_continuous γ.continuous hγ⟩ :=
       ContinuousMap.ext fun t ↦ domRestrict_apply g W (γW t)
-    rw [localHomologyIsoOfIsOpenEmbedding_hom, localHomologyMap_def,
-      ← TopPair.singularHomologyMap_comp, pathPairHom_comp_ofSubsetMap]
+    rw [localHomologyIsoOfIsOpenEmbedding_hom, singularHomologyMap_pathPairHom_localHomologyMap]
     simp only [hgγ]
     -- `rfl`: the two sides differ only in the deleted point, `W.domRestrict g ⟨x, hx⟩` on the left
     -- and `g x` on the right, which agree by `Set.domRestrict_apply`; the endpoint proofs depend
@@ -163,11 +163,9 @@ private lemma coe_cubeRelClass_pathPairHom_eq (hW : IsOpen W) (hg : ContinuousOn
       cubeRelClass R ≫ TopPair.singularHomologyMap
         (pathPairHom (X := TopCat.of M) (B := {x}ᶜ) γ (fun h ↦ h₀ (congrArg g h))
           (fun h ↦ h₁ (congrArg g h))) R 1 := by
-    have hιγ : (ConcreteCategory.hom (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)).comp
-        γW = γ :=
+    have hιγ : (⟨Subtype.val, continuous_subtypeVal⟩ : C(W, M)).comp γW = γ :=
       ContinuousMap.ext fun _ ↦ rfl
-    rw [localHomologyIsoOfIsOpenEmbedding_hom, localHomologyMap_def,
-      ← TopPair.singularHomologyMap_comp, pathPairHom_comp_ofSubsetMap]
+    rw [localHomologyIsoOfIsOpenEmbedding_hom, singularHomologyMap_pathPairHom_localHomologyMap]
     simp only [hιγ]
   rw [← hg', ← hι]
   exact congrArg _ ((localHomologyIsoOfIsOpenEmbedding R hj ⟨x, hx⟩ 1).hom_inv_id_apply _).symm
@@ -315,14 +313,8 @@ private lemma exists_mem_nhds_localOrientationTransport (hφ : IsOrientingCoordi
       coe_localOrientationOfCoordinate_eq_neg_pathPairHom hE (hφ.isOpen x) (hφ.continuousOn x)
         (hφ.injOn x) (hK'U he) γ hγU (hγK e he).1 (hγK e he).2, map_neg]
     congr 1
-    have hcomp : pathPairHom (X := TopCat.of M) γ hγ₀ hγ₁ ≫
-        TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (compl_subset_compl.2 (singleton_subset_iff.2 he)) =
-        pathPairHom (X := TopCat.of M) (B := {e}ᶜ) γ
-          (fun h ↦ (hγK e he).1.ne (congrArg (φ x) h))
-          (fun h ↦ (hγK e he).2.ne' (congrArg (φ x) h)) :=
-      pathPairHom_comp_ofSubsetMap _ _ _ _ _
-    rw [localHomologyRestriction_def, ← ConcreteCategory.comp_apply, Category.assoc,
-      ← TopPair.singularHomologyMap_comp, hcomp]
+    rw [← ConcreteCategory.comp_apply, Category.assoc,
+      singularHomologyMap_pathPairHom_localHomologyRestriction]
   refine ⟨c.symm '' ball (c x) r, ?_, fun {a b} γ' hγ' ↦ Subtype.ext ?_⟩
   · simpa [hcxx] using c.symm.image_mem_nhds (c.map_source (mem_chart_source E x))
       (ball_mem_nhds _ hr)
