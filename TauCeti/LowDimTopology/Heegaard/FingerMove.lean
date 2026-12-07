@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.RelativeGrading
 public import TauCeti.LowDimTopology.Heegaard.StrongAdmissibility
-public import TauCeti.LowDimTopology.Heegaard.Swap
+public import TauCeti.LowDimTopology.Heegaard.Swap.Basic
 import TauCeti.GroupTheory.Perm.SumCongr
 
 /-!
