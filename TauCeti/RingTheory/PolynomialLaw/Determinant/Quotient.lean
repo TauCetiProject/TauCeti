@@ -41,7 +41,7 @@ is passed to the algebra `R ⧸ Ker(D)`, or to a group algebra `A[G ⧸ H]` alon
 * `TauCeti.Determinant.liftQ`: the determinant induced on `R ⧸ K` for `K ≤ Ker(D)`, with its
   kernel `TauCeti.Determinant.comap_ker_liftQ`, `TauCeti.Determinant.ker_liftQ_eq_bot_iff`,
   `TauCeti.Determinant.exists_comap_mkₐ_eq_iff_le_ker` (the kernel is the largest such `K`) and
-  `TauCeti.Determinant.ker_liftQ_ker` (the determinant induced on `R ⧸ Ker(D)` is faithful).
+  `TauCeti.Determinant.ker_liftQ_ker_eq_bot` (the determinant induced on `R ⧸ Ker(D)` is faithful).
 
 ## References
 
@@ -262,7 +262,7 @@ theorem exists_comap_mkₐ_eq_iff_le_ker :
 
 /-- **The determinant induced on `R ⧸ Ker(D)` is faithful.** -/
 @[simp]
-theorem ker_liftQ_ker : (D.liftQ D.ker le_rfl).ker = ⊥ :=
+theorem ker_liftQ_ker_eq_bot : (D.liftQ D.ker le_rfl).ker = ⊥ :=
   (D.ker_liftQ_eq_bot_iff le_rfl).mpr le_rfl
 
 end Quotient
