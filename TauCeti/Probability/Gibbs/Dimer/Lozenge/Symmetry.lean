@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Basic
-import TauCeti.MeasureTheory.Constructions.Cylinder.FullShift
 
 /-!
 # Translations and rotation of lozenge Gibbs measures

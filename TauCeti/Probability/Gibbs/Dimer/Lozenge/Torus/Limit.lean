@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Torus.Slope
-public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Symmetry
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Window
 import TauCeti.Probability.Gibbs.Dimer.Lozenge.LocalLimit

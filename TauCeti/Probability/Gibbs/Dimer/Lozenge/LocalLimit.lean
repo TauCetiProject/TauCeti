@@ -31,8 +31,9 @@ statistics.
 
 Local limits of finite measures are unique (`TauCeti.LocalConvergence.unique`), local limits of
 probability measures are probability measures (`TauCeti.LocalConvergence.isProbabilityMeasure`),
-a constant family converges to itself around the origin (`TauCeti.localConvergence_const`), and
-shifting every vertex `v_k` by `w` shifts the limit (`TauCeti.LocalConvergence.add_const`). Since
+a constant family converges to itself around the origin (`TauCeti.localConvergence_const`),
+shifting every vertex `v_k` by `w` shifts the limit (`TauCeti.LocalConvergence.add_const`), and
+local limits pass to reindexings such as subsequences (`TauCeti.LocalConvergence.comp`). Since
 cylinders are clopen and the space of probability measures on `TriEdge → Bool` is weakly compact,
 local convergence of probability measures is the weak convergence of the translated measures
 (`TauCeti.localConvergence_iff_tendsto`), in particular weak convergence itself around the origin
@@ -68,6 +69,7 @@ proving invariance, and identifying the limit, is the content of Aggarwal's univ
 
 * `TauCeti.LocalConvergence.unique`: local limits of finite measures are unique.
 * `TauCeti.LocalConvergence.add_const`: shifting the vertices shifts the limit.
+* `TauCeti.LocalConvergence.comp`: local limits pass to reindexings, such as subsequences.
 * `TauCeti.localConvergence_iff_tendsto`, `TauCeti.localConvergence_zero_iff_tendsto`: local
   convergence of probability measures is weak convergence of the translated measures.
 * `TauCeti.localConvergence_iff_forall_tendsto_true`: the criterion by correlation functions.
@@ -179,6 +181,14 @@ theorem LocalConvergence.add_const (h : LocalConvergence l μ v ν) (w : ℤ × 
 theorem LocalConvergence.mono_left {l' : Filter ι} (h : LocalConvergence l μ v ν) (hl : l' ≤ l) :
     LocalConvergence l' μ v ν := fun E σ =>
   (h E σ).mono_left hl
+
+/-- **Local limits pass to reindexings**: if the local statistics of `μ k` around `v k` converge
+along `l` to `ν` and `φ` tends to `l` along `l'`, then those of `μ (φ j)` around `v (φ j)` converge
+along `l'` to `ν`. For instance, local limits of sequences pass to subsequences. -/
+theorem LocalConvergence.comp {κ : Type*} {l' : Filter κ} {φ : κ → ι}
+    (h : LocalConvergence l μ v ν) (hφ : Tendsto φ l' l) :
+    LocalConvergence l' (μ ∘ φ) (v ∘ φ) ν := fun E σ =>
+  (h E σ).comp hφ
 
 /-- Weak convergence of the translated measures `τ_{−v k *} μ k` to `ν` gives local convergence to
 `ν`, since cylinders are clopen. -/
