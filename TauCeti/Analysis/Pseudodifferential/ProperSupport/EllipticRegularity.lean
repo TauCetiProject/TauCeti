@@ -382,6 +382,12 @@ theorem toDistr_postcomp_quantizeSobolev_smulLeft (b : Module.Basis ι ℂ V)
   exact toDistr_postcomp_quantizeUniformBesselPotentialSpace_smulLeft b ha hχ ENNReal.one_lt_two
     ENNReal.ofNat_ne_top T u hu ℓ
 
+end Vector
+
+section Coordinates
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V] {ι : Type*}
+
 /-- If the coordinates of `u ∈ H^{r,p}(ℝⁿ; V)` in a basis are the cut-off components `χ (c_j ∘ T)`,
 and `χ = 1` on the support of `φ`, then the coordinates of `φ u` are `φ (c_j ∘ T)`. -/
 theorem postcomp_smulLeftCLM_toDistr (b : Module.Basis ι ℂ V)
@@ -400,7 +406,7 @@ theorem postcomp_smulLeftCLM_toDistr (b : Module.Basis ι ℂ V)
   simp only [TemperedDistribution.smulLeftCLM_apply_apply,
     BesselPotentialSpace.toDistr_postcomp_apply, PointwiseConvergenceCLM.postcomp_apply_apply]
 
-end Vector
+end Coordinates
 
 end Symbol
 
