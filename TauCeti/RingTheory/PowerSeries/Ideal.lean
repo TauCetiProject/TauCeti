@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.MvPowerSeries.Ideal
 public import TauCeti.RingTheory.PowerSeries.Basic
 -- Proof-only: coefficients of products of series with coefficients in ideals.
 import Mathlib.RingTheory.PowerSeries.CoeffMulMem
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.QuotSMulTop
@@ -49,6 +51,7 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.ker_constantCoeff`, `PowerSeries.ker_constantCoeffAlgHom`,
   `PowerSeries.quotientSpanXAlgEquiv`: the constant coefficient, as an `A`-algebra homomorphism
   `S⟦X⟧ →ₐ[A] S`, has kernel `(X)`, giving the `A`-algebra isomorphism `S⟦X⟧ ⧸ (X) ≃ₐ[A] S`.
+  Through it, `S⟦X⟧ ⧸ (X)` has characteristic `p` and is perfect when `S` is.
 * `PowerSeries.isLocalHom_constantCoeff`: the constant coefficient is a local homomorphism.
 * `PowerSeries.ker_map_of_fg`: `ker (map f) = (ker f).map C` when `ker f` is finitely generated.
 * `PowerSeries.mem_map_C_iff_of_fg`, `PowerSeries.isPrime_map_C_of_fg`: for a finitely generated
@@ -117,6 +120,27 @@ theorem quotientSpanXAlgEquiv_symm_apply (s : S) :
   rw [AlgEquiv.symm_apply_eq, quotientSpanXAlgEquiv_mk, constantCoeff_C]
 
 end Ring
+
+section CharP
+
+variable {S : Type*} [CommRing S] (p : ℕ)
+
+/-- The residue ring `S⟦X⟧ ⧸ (X) ≃ S` has the characteristic of `S`. -/
+instance charP_quotient_span_X [CharP S p] : CharP (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) p :=
+  charP_of_injective_ringHom (f := (quotientSpanXAlgEquiv S S).symm.toRingEquiv.toRingHom)
+    (quotientSpanXAlgEquiv S S).symm.injective p
+
+/-- The residue ring `S⟦X⟧ ⧸ (X) ≃ S` is perfect when `S` is. -/
+instance perfectRing_quotient_span_X [PerfectRing S p] :
+    PerfectRing (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) p where
+  bijective_frobenius := by
+    let e : S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)} ≃+* S := quotientSpanXAlgEquiv S S
+    have h : (fun x : S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)} ↦ x ^ p) = e.symm ∘ (· ^ p) ∘ e :=
+      funext fun x ↦ by simp
+    rw [h]
+    exact e.symm.bijective.comp ((PerfectRing.bijective_frobenius (R := S)).comp e.bijective)
+
+end CharP
 
 /-- The constant coefficient is a local homomorphism: a power series is a unit exactly when its
 constant coefficient is. -/
