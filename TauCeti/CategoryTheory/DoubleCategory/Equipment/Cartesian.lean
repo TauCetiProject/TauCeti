@@ -267,9 +267,11 @@ theorem isCartesianCell_iff_isStronglyCartesian {a b c d : D} {m : Loose a b} {n
   · intro hα
     refine IsCartesianCell.mk' α fun {a' b' p h k} θ => ?_
     let φ' : (⟨a', b', p⟩ : LooseArrow.{u, v, w, x} D) ⟶ ⟨c, d, n⟩ := ⟨h ≫ f, k ≫ g, θ⟩
+    -- Prod composition reduces componentwise, so the composite base has frames as in φ'.
     have : (PseudoDoubleCategory.srcTgt D).IsHomLift
         (CategoryTheory.Prod.mkHom h k ≫ CategoryTheory.Prod.mkHom f g) φ' :=
       LooseArrow.isHomLift_srcTgt_mk (X := ⟨a', b', p⟩) (Y := ⟨c, d, n⟩) (h ≫ f) (k ≫ g) θ
+    -- The base equation below is reflexive by componentwise composition in Prod.
     obtain ⟨χ, ⟨hχ₁, hχ₂⟩, huniq⟩ :=
       Functor.IsStronglyCartesian.universal_property (PseudoDoubleCategory.srcTgt D)
         (CategoryTheory.Prod.mkHom f g)
@@ -342,9 +344,11 @@ theorem isOpcartesianCell_iff_isStronglyCocartesian {a b c d : D} {m : Loose a b
   · intro hα
     refine IsOpcartesianCell.mk' α fun {c' d' p h k} θ => ?_
     let φ' : (⟨a, b, m⟩ : LooseArrow.{u, v, w, x} D) ⟶ ⟨c', d', p⟩ := ⟨f ≫ h, g ≫ k, θ⟩
+    -- Prod composition reduces componentwise, so the composite base has frames as in φ'.
     have : (PseudoDoubleCategory.srcTgt D).IsHomLift
         (CategoryTheory.Prod.mkHom f g ≫ CategoryTheory.Prod.mkHom h k) φ' :=
       LooseArrow.isHomLift_srcTgt_mk (X := ⟨a, b, m⟩) (Y := ⟨c', d', p⟩) (f ≫ h) (g ≫ k) θ
+    -- The base equation below is reflexive by componentwise composition in Prod.
     obtain ⟨χ, ⟨hχ₁, hχ₂⟩, huniq⟩ :=
       Functor.IsStronglyCocartesian.universal_property (PseudoDoubleCategory.srcTgt D)
         (CategoryTheory.Prod.mkHom f g)
@@ -432,6 +436,8 @@ theorem isCartesianCell_vcomp_of_eq {a b c d e e' : D} {m : Loose a b} {n : Loos
     (hf : f ≫ f' = f'' := by cat_disch) (hg : g ≫ g' = g'' := by cat_disch) :
     IsCartesianCell (vcomp α β hf hg) := by
   subst hf hg
+  -- LooseArrow composition is definitionally vcomp with reflexive frame equalities;
+  -- composition in the product category is definitionally componentwise.
   refine IsCartesianCell.of_isStronglyCartesian (vcomp α β rfl rfl)
     (h := Functor.IsStronglyCartesian.comp (p := PseudoDoubleCategory.srcTgt D)
       (f := CategoryTheory.Prod.mkHom f g) (g := CategoryTheory.Prod.mkHom f' g')
@@ -451,6 +457,8 @@ theorem IsCartesianCell.of_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose c
     [IsCartesianCell β] (hf : f ≫ f' = f'') (hg : g ≫ g' = g'')
     [h : IsCartesianCell (vcomp α β hf hg)] : IsCartesianCell α := by
   subst hf hg
+  -- LooseArrow composition is definitionally vcomp with reflexive frame equalities;
+  -- composition in the product category is definitionally componentwise.
   have : (PseudoDoubleCategory.srcTgt D).IsStronglyCartesian
       (CategoryTheory.Prod.mkHom f g ≫ CategoryTheory.Prod.mkHom f' g')
       ((⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩) ≫
@@ -529,6 +537,8 @@ theorem isOpcartesianCell_vcomp_of_eq {a b c d e e' : D} {m : Loose a b} {n : Lo
     (hf : f ≫ f' = f'' := by cat_disch) (hg : g ≫ g' = g'' := by cat_disch) :
     IsOpcartesianCell (vcomp α β hf hg) := by
   subst hf hg
+  -- LooseArrow composition is definitionally vcomp with reflexive frame equalities;
+  -- composition in the product category is definitionally componentwise.
   refine IsOpcartesianCell.of_isStronglyCocartesian (vcomp α β rfl rfl)
     (h := Functor.IsStronglyCocartesian.comp (p := PseudoDoubleCategory.srcTgt D)
       (f := CategoryTheory.Prod.mkHom f g) (g := CategoryTheory.Prod.mkHom f' g')
@@ -548,6 +558,8 @@ theorem IsOpcartesianCell.of_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose
     [IsOpcartesianCell α] (hf : f ≫ f' = f'') (hg : g ≫ g' = g'')
     [h : IsOpcartesianCell (vcomp α β hf hg)] : IsOpcartesianCell β := by
   subst hf hg
+  -- LooseArrow composition is definitionally vcomp with reflexive frame equalities;
+  -- composition in the product category is definitionally componentwise.
   have : (PseudoDoubleCategory.srcTgt D).IsStronglyCocartesian
       (CategoryTheory.Prod.mkHom f g ≫ CategoryTheory.Prod.mkHom f' g')
       ((⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩) ≫

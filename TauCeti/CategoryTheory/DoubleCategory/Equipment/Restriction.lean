@@ -409,17 +409,9 @@ def uniqueUpToIso {a b c d : D} {f : a ⟶ c} {n : Loose c d} {g : b ⟶ d}
   hom := R₂.lift R₁.cell
   inv := R₁.lift R₂.cell
   hom_inv_id := by
-    refine IsCartesianCell.vcomp_ext R₁.cell (Category.id_comp f) (Category.id_comp g) ?_
-    rw [PseudoDoubleCategory.vcomp_assoc (R₂.lift R₁.cell) (R₁.lift R₂.cell) R₁.cell
-      (Category.id_comp _) (Category.id_comp _) (Category.id_comp _) (Category.id_comp _)
-      (Category.id_comp _) (Category.id_comp _) (Category.id_comp _) (Category.id_comp _)]
-    simp
+    rw [R₁.vcomp_lift (f'' := f) (g'' := g) (R₂.lift R₁.cell) R₂.cell, R₂.lift_vcomp, R₁.lift_self]
   inv_hom_id := by
-    refine IsCartesianCell.vcomp_ext R₂.cell (Category.id_comp f) (Category.id_comp g) ?_
-    rw [PseudoDoubleCategory.vcomp_assoc (R₁.lift R₂.cell) (R₂.lift R₁.cell) R₂.cell
-      (Category.id_comp _) (Category.id_comp _) (Category.id_comp _) (Category.id_comp _)
-      (Category.id_comp _) (Category.id_comp _) (Category.id_comp _) (Category.id_comp _)]
-    simp
+    rw [R₂.vcomp_lift (f'' := f) (g'' := g) (R₁.lift R₂.cell) R₁.cell, R₁.lift_vcomp, R₂.lift_self]
 
 @[simp]
 theorem uniqueUpToIso_hom {a b c d : D} {f : a ⟶ c} {n : Loose c d} {g : b ⟶ d}
@@ -543,11 +535,8 @@ def toCellIso {a b c d : D} {e₁ : a ≅ c} {e₂ : b ≅ d} {n : Loose c d}
   hom := R.cell
   inv := R.lift (cellId n) e₁.inv_hom_id e₂.inv_hom_id
   hom_inv_id := by
-    refine IsCartesianCell.vcomp_ext R.cell (Category.id_comp e₁.hom) (Category.id_comp e₂.hom) ?_
-    rw [PseudoDoubleCategory.vcomp_assoc R.cell (R.lift (cellId n) e₁.inv_hom_id e₂.inv_hom_id)
-      R.cell (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b) (f₂₃ := 𝟙 c) (g₂₃ := 𝟙 d)
-      (f₁₂₃ := e₁.hom) (g₁₂₃ := e₂.hom), R.lift_vcomp]
-    simp
+    rw [R.vcomp_lift (f'' := e₁.hom) (g'' := e₂.hom) R.cell (cellId n) e₁.inv_hom_id e₂.inv_hom_id,
+      PseudoDoubleCategory.vcomp_id, R.lift_self]
   inv_hom_id := R.lift_vcomp (cellId n) e₁.inv_hom_id e₂.inv_hom_id
 
 @[simp]
@@ -705,17 +694,9 @@ def uniqueUpToIso {a b c d : D} {f : a ⟶ c} {m : Loose a b} {g : b ⟶ d}
   hom := E₁.desc E₂.cell
   inv := E₂.desc E₁.cell
   hom_inv_id := by
-    refine IsOpcartesianCell.vcomp_ext E₁.cell (Category.comp_id f) (Category.comp_id g) ?_
-    rw [← PseudoDoubleCategory.vcomp_assoc E₁.cell (E₁.desc E₂.cell) (E₂.desc E₁.cell)
-      (Category.comp_id _) (Category.comp_id _) (Category.id_comp _) (Category.id_comp _)
-      (Category.comp_id _) (Category.comp_id _) (Category.comp_id _) (Category.comp_id _)]
-    simp
+    rw [E₁.desc_vcomp (f'' := f) (g'' := g) E₂.cell (E₂.desc E₁.cell), E₂.vcomp_desc, E₁.desc_self]
   inv_hom_id := by
-    refine IsOpcartesianCell.vcomp_ext E₂.cell (Category.comp_id f) (Category.comp_id g) ?_
-    rw [← PseudoDoubleCategory.vcomp_assoc E₂.cell (E₂.desc E₁.cell) (E₁.desc E₂.cell)
-      (Category.comp_id _) (Category.comp_id _) (Category.id_comp _) (Category.id_comp _)
-      (Category.comp_id _) (Category.comp_id _) (Category.comp_id _) (Category.comp_id _)]
-    simp
+    rw [E₂.desc_vcomp (f'' := f) (g'' := g) E₁.cell (E₁.desc E₂.cell), E₁.vcomp_desc, E₂.desc_self]
 
 @[simp]
 theorem uniqueUpToIso_hom {a b c d : D} {f : a ⟶ c} {m : Loose a b} {g : b ⟶ d}
@@ -840,11 +821,8 @@ def toCellIso {a b c d : D} {e₁ : a ≅ c} {e₂ : b ≅ d} {m : Loose a b}
   inv := E.desc (cellId m) e₁.hom_inv_id e₂.hom_inv_id
   hom_inv_id := E.vcomp_desc (cellId m) e₁.hom_inv_id e₂.hom_inv_id
   inv_hom_id := by
-    refine IsOpcartesianCell.vcomp_ext E.cell (Category.comp_id e₁.hom) (Category.comp_id e₂.hom) ?_
-    rw [← PseudoDoubleCategory.vcomp_assoc E.cell (E.desc (cellId m) e₁.hom_inv_id e₂.hom_inv_id)
-      E.cell (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b) (f₂₃ := 𝟙 c) (g₂₃ := 𝟙 d)
-      (f₁₂₃ := e₁.hom) (g₁₂₃ := e₂.hom), E.vcomp_desc]
-    simp
+    rw [E.desc_vcomp (f'' := e₁.hom) (g'' := e₂.hom) (cellId m) E.cell e₁.hom_inv_id e₂.hom_inv_id,
+      PseudoDoubleCategory.id_vcomp, E.desc_self]
 
 @[simp]
 theorem toCellIso_hom {a b c d : D} {e₁ : a ≅ c} {e₂ : b ≅ d} {m : Loose a b}
