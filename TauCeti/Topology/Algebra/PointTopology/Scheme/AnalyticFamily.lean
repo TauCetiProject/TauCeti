@@ -132,26 +132,14 @@ theorem isAnalyticFamilyAt_iff_of_isAffineOpen {U : X.Opens} (hU : IsAffineOpen 
     IsAnalyticFamilyAt φ w ↔
       ∀ s : Γ(X, U), AnalyticAt 𝕜 (fun z ↦ (φ z).val.sectionValue s) w := by
   refine ⟨fun h ↦ h U hw, fun h V hV s ↦ ?_⟩
-  -- A basic open `D (a)` of `U` around `φ w` inside `V`, on which `s * a ^ n = b`.
-  obtain ⟨a, haV, hwa⟩ := hU.exists_basicOpen_le ⟨_, hV⟩ hw
-  have := hU.isLocalization_basicOpen a
-  obtain ⟨n, b, hb⟩ := IsLocalization.Away.surj a (X.presheaf.map (homOfLE haV).op s)
-  -- The `algebraMap` of the localisation `Γ(X, D (a))` of `Γ(X, U)` is the restriction map.
-  have hb' : X.presheaf.map (homOfLE haV).op s *
-      X.presheaf.map (homOfLE (X.basicOpen_le a)).op a ^ n =
-        X.presheaf.map (homOfLE (X.basicOpen_le a)).op b := hb
+  -- Near `φ w`, the values satisfy `s * a ^ n = b` with `a`, `b` regular on `U`.
+  obtain ⟨a, b, n, hwa, hab⟩ := hU.exists_sectionValue_mul_pow_eq hw hV s
   have ha0 : (φ w).val.sectionValue a ≠ 0 :=
     ((Scheme.Hom.apply_closedPoint_mem_basicOpen_iff _ a).mp hwa).2.ne_zero
   refine ((h b).div ((h a).pow n) (pow_ne_zero n ha0)).congr ?_
   filter_upwards [(h a).continuousAt.eventually_ne ha0] with z hz
-  have hza : (φ z).val (closedPoint 𝕜) ∈ X.basicOpen a :=
-    (Scheme.Hom.apply_closedPoint_mem_basicOpen_iff _ a).mpr
-      ⟨Scheme.Hom.apply_closedPoint_mem_of_sectionValue_ne_zero _ hz, hz.isUnit⟩
-  have hza' := Scheme.preimage_eq_top_of_closedPoint_mem _ hza
-  have key := congrArg (φ z).val.sectionValue hb'
-  simp only [Scheme.Hom.sectionValue_mul, Scheme.Hom.sectionValue_pow _ hza',
-    Scheme.Hom.sectionValue_res _ _ hza'] at key
-  exact (eq_div_of_mul_eq (pow_ne_zero n hz) key).symm
+  exact (eq_div_of_mul_eq (pow_ne_zero n hz)
+    (hab _ (Scheme.Hom.preimage_basicOpen_eq_top_of_isUnit_sectionValue _ hz.isUnit))).symm
 
 /-- **Analytic families of points of an affine scheme.** A family `φ` of `k`-algebra homomorphisms
 `A → 𝕜`, seen as a family of `𝕜`-points of `Spec A`, is analytic at `w` if and only if `z ↦ φ z a`
