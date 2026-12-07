@@ -61,9 +61,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 ## Implementation notes
 
 The continuation maps along a map `φ` take the hypothesis that `θ ∘ φ` sends the critical points
-to `y₀` separately from the one for `θ`. For `φ` the identity the two say the same thing, and both
-are kept, as `hθφ` and `hθ`, so that the statements here are literally instances of the general
-ones rather than relying on the unfolding of `ContinuousMap.id`.
+to `y₀` separately from the one for `θ`. For `φ` the identity the two say the same thing, since
+`ContinuousMap.id M x` unfolds to `x`, so the statements here take the one hypothesis `hθ` and pass
+it in both places. That unfolding is beyond the transparency at which `rw` matches the hypothesis
+arguments, so the proofs rewrite with the general lemmas instantiated at `hθ₀ := hθ`.
 
 ## References
 
@@ -96,7 +97,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c₀))
   (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c₁))
   {Y : Type v} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
-  (hθφ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ (ContinuousMap.id M x) = y₀)
   (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
   {R : Type v} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
   {S₀ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
@@ -116,11 +116,11 @@ point `p` to a critical point `r ≠ p` with `ind p ≤ ind r` vanishes, since t
 along the identity from `p` to `r` is empty. -/
 theorem morseContinuationCocycle_id_ν_eq_zero {p r : criticalPoints 𝓘(ℝ, E) f} (hpr : p ≠ r)
     (hle : manifoldMorseIndex 𝓘(ℝ, E) f p ≤ manifoldMorseIndex 𝓘(ℝ, E) f r) :
-    (hX.morseContinuationCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθφ
+    (hX.morseContinuationCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ
       hθ T).ν p r = 0 := by
   have : IsEmpty (hX.morseContinuationSpace (ContinuousMap.id M) hX hf c₀ c₁ p r) :=
     isEmpty_coe_sort.2 (h.morseContinuationSpace_id_eq_empty hf (Subtype.coe_ne_coe.2 hpr) hle)
-  rw [morseContinuationCocycle_ν, Subsingleton.elim (T.chain p r) 0, map_zero]
+  rw [morseContinuationCocycle_ν (hθ₀ := hθ), Subsingleton.elim (T.chain p r) 0, map_zero]
 
 /-- **The diagonal of the continuation cocycle along the identity.** The continuation space along
 the identity from `p` to itself is a single point `u`, so the diagonal entry at `p` is the
@@ -130,12 +130,12 @@ theorem loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self
     (p : criticalPoints 𝓘(ℝ, E) f)
     (u : hX.morseContinuationSpace (ContinuousMap.id M) hX hf c₀ c₁ p p) :
     loopChainToGroupAlgebra Y y₀ R
-        ((hX.morseContinuationCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθφ
+        ((hX.morseContinuationCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ
           hθ T).ν p p) =
       algebraMap R _ (NormalizedCubicalChain.augment _ R (T.chain p p 0)) *
         MonoidAlgebra.of R _ (MooreLoopSpace.fundamentalGroupHom y₀
           (hX.morseContinuationEvaluation (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁
-            hθφ hθ p p u)) := by
+            hθ hθ p p u)) := by
   -- The continuation space from `p` to itself is a single point, on which the evaluation into
   -- Moore loops is constant.
   have hs : (hX.morseContinuationSpace (ContinuousMap.id M) hX hf c₀ c₁ p p).Subsingleton := by
@@ -143,17 +143,19 @@ theorem loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self
       (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)]
     exact subsingleton_singleton
   have he : hX.morseContinuationEvaluation (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁
-      hθφ hθ p p = ContinuousMap.const _ (hX.morseContinuationEvaluation (ContinuousMap.id M) hX h h
-        hf hf hc₀ hc₁ hdense₀ hdense₁ hθφ hθ p p u) :=
+      hθ hθ p p = ContinuousMap.const _ (hX.morseContinuationEvaluation (ContinuousMap.id M) hX h h
+        hf hf hc₀ hc₁ hdense₀ hdense₁ hθ hθ p p u) :=
     ContinuousMap.ext fun u' ↦ congrArg _ (Subtype.ext (hs u'.property u.property))
   -- The chain of the diagonal has degree `0`, so it is the image of its `0`-dimensional part.
   have hmem : T.chain p p ∈ cubicalChainGrading _ R (-((0 : ℕ) : ℤ)) := by
     simpa using T.mem_graded p p
-  rw [morseContinuationCocycle_ν]
+  rw [morseContinuationCocycle_ν (hθ₀ := hθ)]
   conv_lhs => rw [← cubicalChainLof_apply_self_of_mem hmem]
-  rw [he, cubicalChainSumMap_lof, NormalizedCubicalChain.map_const_zero, map_smul, map_smul,
-    loopChainToGroupAlgebra_lof_zero, loopZeroChainToGroupAlgebra_ofCube, SingularCube.point_apply,
-    Algebra.smul_def, ← MonoidAlgebra.of_apply, ContinuousMap.const_apply]
+  -- Pushed along the constant evaluation, it is the augmentation times the point chain of the
+  -- loop, which the group ring reads as that multiple of the loop's class.
+  rw [he, cubicalChainSumMap_lof, NormalizedCubicalChain.map_const_zero]
+  simp [loopChainToGroupAlgebra_lof_zero, loopZeroChainToGroupAlgebra_ofCube, Algebra.smul_def,
+    MonoidAlgebra.of_apply]
 
 /-- **The diagonal of the continuation cocycle along the identity is a unit in the group ring.**
 By `IsMorseSmale.loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self`, the diagonal entry
@@ -163,9 +165,9 @@ theorem isUnit_loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self
     (p : criticalPoints 𝓘(ℝ, E) f)
     (hT : IsUnit (NormalizedCubicalChain.augment _ R (T.chain p p 0))) :
     IsUnit (loopChainToGroupAlgebra Y y₀ R
-      ((hX.morseContinuationCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθφ
+      ((hX.morseContinuationCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ
         hθ T).ν p p)) := by
-  rw [h.loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self hf hc₀ hc₁ hdense₀ hdense₁ hθφ hθ
+  rw [h.loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self hf hc₀ hc₁ hdense₀ hdense₁ hθ
     T p ⟨_, (eq_singleton_iff_unique_mem.1 (h.morseContinuationSpace_id_self_eq_singleton hf
       (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property))).1⟩]
   exact (hT.map _).mul ((Group.isUnit _).map _)
@@ -178,13 +180,13 @@ theorem quasiIso_dgMorseComplexContinuationHom_id
     (hT : ∀ p, IsUnit (NormalizedCubicalChain.augment _ R (T.chain p p 0)))
     (𝓕 : DGLocalSystem Y y₀ R) :
     QuasiIso (hX.dgMorseComplexContinuationHom (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀
-      hdense₁ hθφ hθ T 𝓕) := by
-  rw [dgMorseComplexContinuationHom_def]
+      hdense₁ hθ hθ T 𝓕) := by
+  rw [dgMorseComplexContinuationHom_def (hθ₀ := hθ)]
   exact ContinuationCocycle.quasiIso_continuationHom_of_isUnit_loopChainToGroupAlgebra _
-    (fun p r hpr hne ↦ h.morseContinuationCocycle_id_ν_eq_zero hf hc₀ hc₁ hdense₀ hdense₁ hθφ hθ
+    (fun p r hpr hne ↦ h.morseContinuationCocycle_id_ν_eq_zero hf hc₀ hc₁ hdense₀ hdense₁ hθ
       T hne (Int.ofNat_le.1 hpr.le))
     (fun p ↦ h.isUnit_loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self hf hc₀ hc₁ hdense₀
-      hdense₁ hθφ hθ T p (hT p)) 𝓕.isDGRightModule
+      hdense₁ hθ T p (hT p)) 𝓕.isDGRightModule
 
 /-- **The direct map of the identity is a quasi-isomorphism.** For a continuation chain system `T`
 on the continuation spaces along the identity whose diagonal chains have unit augmentation, the
@@ -200,10 +202,10 @@ theorem quasiIso_dgMorseComplexDirectHom_id [DecidableEq (criticalPoints 𝓘(�
     (hT : ∀ p, IsUnit (NormalizedCubicalChain.augment _ R (T.chain p p 0)))
     (𝓕 : DGLocalSystem Y y₀ R) :
     QuasiIso (hX.dgMorseComplexDirectHom (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁
-      hθ₀ hθφ hθ g hg H Tm T 𝓕) :=
+      hθ₀ hθ hθ g hg H Tm T 𝓕) :=
   (hX.quasiIso_dgMorseComplexDirectHom_iff (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀
-    hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕).2
-    (h.quasiIso_dgMorseComplexContinuationHom_id hf hc₀ hc₁ hdense₀ hdense₁ hθφ hθ T hT 𝓕)
+    hdense₁ hθ₀ hθ hθ g hg H Tm T 𝓕).2
+    (h.quasiIso_dgMorseComplexContinuationHom_id hf hc₀ hc₁ hdense₀ hdense₁ hθ T hT 𝓕)
 
 end IsMorseSmale
 
