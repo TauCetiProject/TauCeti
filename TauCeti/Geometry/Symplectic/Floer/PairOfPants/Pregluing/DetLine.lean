@@ -667,7 +667,8 @@ noncomputable def preglueEndDetLineEquiv (ω : SymplecticForm V) {H : Puncture �
 into the end `q` for any stabilizers (`TauCeti.SymplecticForm.floerCylinderEndGluingDetLineEquiv`)
 at the stabilizations by the zero maps on `Unit` and the right inverse `Q × 0`, between the
 identifications of `det D_u` and `det D_{w_R}` with the determinant lines of the operators of their
-coefficient fields. So the regular and the stabilized glued orientations agree. -/
+coefficient fields. So `TauCeti.SymplecticForm.preglueEndDetLineEquiv` is the case of the zero
+stabilizers on `Unit` of `TauCeti.SymplecticForm.floerCylinderEndGluingDetLineEquiv`. -/
 theorem preglueEndDetLineEquiv_apply (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ}
     (q : Puncture) (hHs : ContDiff ℝ 2 (uncurry (H q))) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
