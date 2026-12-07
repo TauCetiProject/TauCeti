@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
+public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import TauCeti.Probability.Distributions.Stable.RandomMeasure
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.MeasureTheory.Function.Lp.Basic
-import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Basic
+import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Transport
 import TauCeti.Probability.Distributions.Gaussian.HilbertEmbedding
 import TauCeti.Probability.Distributions.Stable.Moments
@@ -29,10 +30,10 @@ of `∑ i, t i * 1_{B i}`, so its `Lᵖ` norm is that scale times the `Lᵖ` nor
 `q`-stable law, which is finite because `p < q`. Hence `1_{B i} ↦ c⁻¹ W (B i)` is isometric on
 the span of the indicators, and extends to the closure.
 
-On the unit interval the dyadic cells give such indicators, and the unit interval maps
-measure-preservingly onto every standard Borel probability space `(Ω', P')`, so `L^q(P')` embeds
-isometrically into `L^q` of the unit interval. Together with the case `p = q` and the Gaussian
-embedding of `L²` for `p > 2`
+For a separable measure `ν`, the sets of finite measure in a countable measure-dense family give
+such indicators, so `L^q(ν)` embeds isometrically into `Lᵖ(P)`; this covers every standard Borel
+probability space `(Ω', P')`. Together with the case `p = q` and the Gaussian embedding of `L²`
+for `p > 2`
 (`MeasureTheory.Measure.exists_linearIsometry_Lp_two_Lp_real_of_nullSingleton`), this gives
 `L^q(P') ↪ Lᵖ(P)` for every pair `1 ≤ p ≤ q ≤ 2`, and for `q = 2` with `p` finite. In
 particular `L^q(0, 1)` embeds isometrically into `Lᵖ(0, 1)` for these exponents.
@@ -42,6 +43,8 @@ particular `L^q(0, 1)` embeds isometrically into `Lᵖ(0, 1)` for these exponent
 * `MeasureTheory.Measure.exists_linearIsometry_Lp_Lp_real_of_dense_span`: for `1 ≤ p < q ≤ 2`,
   `L^q(ν)` embeds isometrically into `Lᵖ(P)` when the indicators of countably many sets of finite
   measure span a dense subspace of `L^q(ν)`.
+* `MeasureTheory.Measure.exists_linearIsometry_Lp_Lp_real_of_isSeparable`: for `1 ≤ p < q ≤ 2`,
+  `L^q(ν)` embeds isometrically into `Lᵖ(P)` for every separable measure `ν`.
 * `MeasureTheory.Measure.exists_linearIsometry_Lp_Lp_real_of_nullSingleton`: `L^q(P')` embeds
   isometrically into `Lᵖ(P)` for every standard Borel probability space `(Ω', P')`, when
   `1 ≤ p ≤ q ≤ 2`, or `q = 2` and `p` is finite.
@@ -59,7 +62,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Set TauCeti.Probability
-open scoped ENNReal NNReal unitInterval
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
@@ -71,7 +74,7 @@ omit [StandardBorelSpace Ω] [IsProbabilityMeasure P] [NullSingletonClass P] [Fa
 norm equal to the `Lᵖ` norm of the standard law `stableMeasure α 0 1 0` times the `L^α` norm of
 the corresponding combination of indicators. -/
 private theorem norm_sum_smul_toLp_eq {S : Type*} [MeasurableSpace S] {ν : Measure S}
-    {ι : Type*} [Countable ι] {B : ι → Set S} (hB : ∀ i, MeasurableSet (B i))
+    {ι : Type*} {B : ι → Set S} (hB : ∀ i, MeasurableSet (B i))
     (hfin : ∀ i, ν (B i) ≠ ∞) (hq : q ≠ ∞) {W : ι → Ω → ℝ}
     (hW : ∀ (s : Finset ι) (t : ι → ℝ), HasLaw (fun ω ↦ ∑ i ∈ s, t i * W i ω)
       (stableMeasure q.toReal 0 (eLpNorm (fun x ↦ ∑ i ∈ s, t i * (B i).indicator 1 x)
@@ -86,14 +89,14 @@ private theorem norm_sum_smul_toLp_eq {S : Type*} [MeasurableSpace S] {ν : Meas
       ‖∑ i ∈ s, t i • indicatorConstLp q (hB i) (hfin i) (1 : ℝ)‖ₑ := by
     rw [Lp.eNorm_sum_smul_eq_eLpNorm]
     refine eLpNorm_congr_ae ?_
-    filter_upwards [ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := q) (hs := hB i)
-      (hμs := hfin i) (c := (1 : ℝ))] with x hx
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [hx i, smul_eq_mul, Pi.one_def]
+    filter_upwards [(Filter.eventually_all_finset s).2 fun i _ ↦ indicatorConstLp_coeFn (p := q)
+      (hs := hB i) (hμs := hfin i) (c := (1 : ℝ))] with x hx
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    simp only [hx i hi, smul_eq_mul, Pi.one_def]
   have hw : (fun ω ↦ ∑ i ∈ s, t i • (hWmem i).toLp (W i) ω) =ᵐ[P]
       fun ω ↦ ∑ i ∈ s, t i * W i ω := by
-    filter_upwards [ae_all_iff.2 fun i ↦ (hWmem i).coeFn_toLp] with ω hω
-    simp only [hω, smul_eq_mul]
+    filter_upwards [(Filter.eventually_all_finset s).2 fun i _ ↦ (hWmem i).coeFn_toLp] with ω hω
+    exact Finset.sum_congr rfl fun i hi ↦ by simp only [hω i hi, smul_eq_mul]
   rw [Lp.norm_sum_smul_eq_toReal_eLpNorm, eLpNorm_congr_ae hw,
     h.eLpNorm_eq_enorm_mul_of_map_mul, ENNReal.ofReal_toReal hq, hv]
   simp [ENNReal.toReal_mul, mul_comm]
@@ -119,8 +122,8 @@ theorem exists_linearIsometry_Lp_Lp_real_of_dense_span {S : Type*} [MeasurableSp
     (memLp_id_stableMeasure_iff hα (by norm_num) hp).2
       (Or.inr (Or.inr (ENNReal.toReal_strict_mono hq_top hpq)))
   set c := (eLpNorm id p (stableMeasure q.toReal 0 1 0)).toReal with hc_def
-  have hc : 0 < c := ENNReal.toReal_pos (eLpNorm_id_stableMeasure_ne_zero hα (by norm_num) 0
-    one_ne_zero (zero_lt_one.trans_le Fact.out).ne') (hmem 1).eLpNorm_lt_top.ne
+  have hc : 0 < c := toReal_eLpNorm_id_stableMeasure_pos hα (by norm_num) 0 one_ne_zero
+    (zero_lt_one.trans_le Fact.out).ne' hp (ENNReal.toReal_strict_mono hq_top hpq)
   obtain ⟨W, -, hW⟩ := P.exists_hasLaw_sum_mul_stableMeasure_of_nullSingleton (ν := ν) hα hB hfin
   have hWmem (i : ι) : MemLp (W i) p P := by
     have h := hW {i} 1
@@ -141,6 +144,29 @@ theorem exists_linearIsometry_Lp_Lp_real_of_dense_span {S : Type*} [MeasurableSp
     field_simp
   exact ⟨f.extendOfIsometry he hf⟩
 
+/-- **`L^q` of a separable measure inside `Lᵖ`.** Let `1 ≤ p < q ≤ 2`. For every separable measure
+`ν`, the real space `L^q(ν)` embeds linearly and isometrically into `Lᵖ(P)` for every atomless
+standard Borel probability space `(Ω, P)`: the indicators of the sets of finite measure in a
+countable measure-dense family span a dense subspace of `L^q(ν)`
+(`MeasureTheory.Measure.MeasureDense.topologicalClosure_span_indicatorConstLp_eq_top`). -/
+theorem exists_linearIsometry_Lp_Lp_real_of_isSeparable {S : Type*} [MeasurableSpace S]
+    (ν : Measure S) [IsSeparable ν] (hpq : p < q) (hq : q ≤ 2) :
+    Nonempty (Lp ℝ q ν →ₗᵢ[ℝ] Lp ℝ p P) := by
+  have hq_top : q ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofNat_ne_top hq
+  obtain ⟨𝒜, h𝒜c, h𝒜⟩ := exists_countable_measureDense ν
+  let ι := {s : Set S // s ∈ 𝒜 ∧ ν s ≠ ∞}
+  have : Countable ι := (h𝒜c.mono (s₁ := {s | s ∈ 𝒜 ∧ ν s ≠ ∞}) fun _ h ↦ h.1).to_subtype
+  have hB (s : ι) : MeasurableSet s.val := h𝒜.measurable s.val s.property.1
+  refine P.exists_linearIsometry_Lp_Lp_real_of_dense_span ν hB (fun s ↦ s.property.2) ?_ hpq hq
+  -- The indicators of the members of `𝒜` of finite measure span a dense subspace.
+  have hD : (Submodule.span ℝ {(1 : ℝ)}).topologicalClosure = ⊤ :=
+    eq_top_mono (Submodule.le_topologicalClosure _) Ideal.span_singleton_one
+  rw [Submodule.dense_iff_topologicalClosure_eq_top, eq_top_iff,
+    ← h𝒜.topologicalClosure_span_indicatorConstLp_eq_top hq_top hD]
+  refine Submodule.topologicalClosure_mono (Submodule.span_le.2 ?_)
+  rintro - ⟨s, hs, -, hμs, c, rfl, rfl⟩
+  exact Submodule.subset_span ⟨⟨s, hs, hμs⟩, rfl⟩
+
 /-- **Lebesgue spaces inside Lebesgue spaces.** Let `(Ω', P')` be a standard Borel probability
 space and `(Ω, P)` an atomless one. If `1 ≤ p ≤ q ≤ 2`, or `q = 2` and `p` is finite, then the
 real space `L^q(P')` embeds linearly and isometrically into `Lᵖ(P)`. This applies in particular
@@ -149,15 +175,9 @@ theorem exists_linearIsometry_Lp_Lp_real_of_nullSingleton {Ω' : Type*} [Measura
     [StandardBorelSpace Ω'] (P' : Measure Ω') [IsProbabilityMeasure P']
     (h : (p ≤ q ∧ q ≤ 2) ∨ (q = 2 ∧ p ≠ ∞)) : Nonempty (Lp ℝ q P' →ₗᵢ[ℝ] Lp ℝ p P) := by
   rcases lt_trichotomy p q with hlt | rfl | hgt
-  · -- `p < q ≤ 2`: a stable random measure on the dyadic cells of the unit interval, which maps
-    -- measure-preservingly onto `(Ω', P')`.
-    have hq : q ≤ 2 := h.elim And.right fun h ↦ h.1.le
-    obtain ⟨T, hT⟩ := exists_measurePreserving_of_nullSingleton (volume : Measure I) P'
-    obtain ⟨J⟩ := P.exists_linearIsometry_Lp_Lp_real_of_dense_span (volume : Measure I)
-      TauCeti.unitInterval.measurableSet_dyadicCell (fun _ ↦ measure_ne_top _ _)
-      (TauCeti.unitInterval.dense_span_indicatorConstLp_dyadicCell ℝ
-        (ne_top_of_le_ne_top ENNReal.ofNat_ne_top hq)) hlt hq
-    exact ⟨J.comp (Lp.compMeasurePreservingₗᵢ ℝ T hT)⟩
+  · -- `p < q ≤ 2`: the probability measure `P'` is separable.
+    exact P.exists_linearIsometry_Lp_Lp_real_of_isSeparable P' hlt
+      (h.elim And.right fun h ↦ h.1.le)
   · -- `p = q`: compose with a measure-preserving map from `(Ω, P)` onto `(Ω', P')`.
     obtain ⟨T, hT⟩ := exists_measurePreserving_of_nullSingleton P P'
     exact ⟨Lp.compMeasurePreservingₗᵢ ℝ T hT⟩

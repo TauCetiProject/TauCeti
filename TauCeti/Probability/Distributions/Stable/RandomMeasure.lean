@@ -125,7 +125,9 @@ private theorem lintegral_enorm_rpow_indicatorVector (hα : 0 < α)
     (hB : ∀ i, MeasurableSet (B i)) (hfin : ∀ i, ν (B i) ≠ ∞) (L : StrongDual ℝ (κ → ℝ)) :
     ∫⁻ x, ‖L (indicatorVector B x)‖ₑ ^ α ∂ν =
       ↑(∑ σ, (‖L (cellVector σ)‖₊ * cellScale α ν B σ) ^ α) := by
-  have hcell : Measurable (cellPattern B) := TauCeti.measurable_pi_decide_mem hB
+  have hcell : Measurable (cellPattern B) := by
+    unfold cellPattern
+    exact TauCeti.measurable_pi_decide_mem hB
   simp_rw [indicatorVector_eq]
   rw [← lintegral_map (f := fun σ ↦ ‖L (cellVector σ)‖ₑ ^ α) (by fun_prop)
     hcell, lintegral_fintype]
@@ -157,8 +159,10 @@ private theorem map_cellLaw (hα : α ∈ Ioc 0 2) (hB : ∀ i, MeasurableSet (B
     (fun σ _ ↦ (measurePreserving_eval Q σ).hasLaw) fun σ ↦ L (cellVector σ)
   rw [cellLaw, map_map L.measurable (by fun_prop), hcomp, hLaw.map_eq]
   congr 1
-  have hmeas : Measurable fun x ↦ L (indicatorVector B x) :=
-    L.measurable.comp (measurable_pi_iff.2 fun i ↦ measurable_one.indicator (hB i))
+  have hind : Measurable (indicatorVector B) := by
+    unfold indicatorVector
+    exact measurable_pi_iff.2 fun i ↦ measurable_one.indicator (hB i)
+  have hmeas : Measurable fun x ↦ L (indicatorVector B x) := L.measurable.comp hind
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simp [hα.1]) ENNReal.ofReal_ne_top
     hmeas.aestronglyMeasurable, ENNReal.toReal_ofReal hα.1.le,
     lintegral_enorm_rpow_indicatorVector hα.1 hB hfin L]
@@ -178,8 +182,11 @@ private def stableFamily (α : ℝ) (ν : Measure S) (B : ι → Set S) (I : Fin
 private theorem map_stableFamily (hα : α ∈ Ioc 0 2) (hB : ∀ i, MeasurableSet (B i))
     (hfin : ∀ i, ν (B i) ≠ ∞) (I : Finset ι) (L : StrongDual ℝ (I → ℝ)) :
     (stableFamily α ν B I).map L = stableMeasure α 0
-      (eLpNorm (fun x ↦ L fun i ↦ (B i).indicator 1 x) (ENNReal.ofReal α) ν).toNNReal 0 :=
-  map_cellLaw (B := fun i : I ↦ B i) hα (fun i ↦ hB i) (fun i ↦ hfin i) L
+      (eLpNorm (fun x ↦ L fun i ↦ (B i).indicator 1 x) (ENNReal.ofReal α) ν).toNNReal 0 := by
+  have h := map_cellLaw (B := fun i : I ↦ B i) hα (fun i ↦ hB i) (fun i ↦ hfin i) L
+  unfold indicatorVector at h
+  unfold stableFamily
+  exact h
 
 private theorem isProbabilityMeasure_stableFamily (hα : α ∈ Ioc 0 2) (I : Finset ι) :
     IsProbabilityMeasure (stableFamily α ν B I) :=
@@ -193,22 +200,21 @@ private theorem isProjectiveMeasureFamily_stableFamily (hα : α ∈ Ioc 0 2)
   intro I J hJI
   have := isProbabilityMeasure_stableFamily (ν := ν) (B := B) hα J
   have := isProbabilityMeasure_stableFamily (ν := ν) (B := B) hα I
+  -- The restriction map from `I`-indexed to `J`-indexed vectors, as a continuous linear map.
   let r : (I → ℝ) →L[ℝ] (J → ℝ) :=
-    ContinuousLinearMap.pi fun j ↦ ContinuousLinearMap.proj ⟨j.val, hJI j.property⟩
-  -- `r` is the restriction map from `I`-indexed to `J`-indexed vectors.
-  have hr : ⇑r = Finset.restrict₂ (π := fun _ ↦ ℝ) hJI := by
-    ext z j
-    simp [r]
-  -- In particular `r` restricts the indicator vector of the sets indexed by `I` to the indicator
-  -- vector of those indexed by `J`.
-  have hind (x : S) : r (fun i : I ↦ (B i).indicator 1 x) = fun j : J ↦ (B j).indicator 1 x := by
-    ext j
-    simp [r]
+    Pi.compRightL ℝ (fun _ : I ↦ ℝ) fun j : J ↦ ⟨j.val, hJI j.property⟩
+  have hr : ⇑r = Finset.restrict₂ (π := fun _ ↦ ℝ) hJI := rfl
+  -- It restricts the indicator vector of the sets indexed by `I` to that of those indexed by `J`.
+  have hind (x : S) : r (fun i : I ↦ (B i).indicator 1 x) = fun j : J ↦ (B j).indicator 1 x :=
+    rfl
+  -- The one-dimensional laws of the two families correspond under `r`.
+  have hmap (L : StrongDual ℝ (J → ℝ)) :
+      (stableFamily α ν B I).map (L.comp r) = (stableFamily α ν B J).map L := by
+    rw [map_stableFamily hα hB hfin, map_stableFamily hα hB hfin]
+    simp only [ContinuousLinearMap.comp_apply, hind]
+  rw [← hr]
   refine Measure.ext_of_charFunDual (funext fun L ↦ ?_)
-  rw [charFunDual_eq_charFun_map_one, charFunDual_eq_charFun_map_one,
-    map_map L.measurable (Finset.measurable_restrict₂ hJI), ← hr, ← ContinuousLinearMap.coe_comp,
-    map_stableFamily hα hB hfin, map_stableFamily hα hB hfin]
-  simp only [ContinuousLinearMap.comp_apply, hind]
+  rw [charFunDual_map, charFunDual_eq_charFun_map_one, charFunDual_eq_charFun_map_one, hmap]
 
 end Family
 
@@ -233,17 +239,19 @@ theorem exists_hasLaw_sum_mul_stableMeasure_of_nullSingleton {Ω : Type*} [Measu
   refine ⟨fun i ω ↦ T ω i, fun i ↦ (measurable_pi_apply i).comp hT.measurable, fun s t ↦ ?_⟩
   let L : (s → ℝ) →L[ℝ] ℝ := ∑ i : s, t i • ContinuousLinearMap.proj i
   have hL (z : s → ℝ) : L z = ∑ i : s, t i * z i := by simp [L]
-  have hmeas : Measurable (L ∘ (s.restrict (π := fun _ ↦ ℝ))) :=
-    L.measurable.comp (Finset.measurable_restrict s)
   have hfun : (fun ω ↦ ∑ i ∈ s, t i * T ω i) = (L ∘ s.restrict) ∘ T := by
     funext ω
     simp [hL, Finset.sum_attach s fun i ↦ t i * T ω i]
-  rw [hfun]
-  refine ⟨hmeas.comp_aemeasurable hT.measurable.aemeasurable, ?_⟩
-  rw [← map_map hmeas hT.measurable, hT.map_eq, ← map_map L.measurable
-    (Finset.measurable_restrict s), hlim s, map_stableFamily hα hB hfin]
-  congr
-  funext x
-  simp [hL, Finset.sum_attach s fun i ↦ t i * (B i).indicator 1 x]
+  -- The law of `L` under the marginal of `μ` on `s` is the prescribed stable law.
+  have hlaw : (stableFamily α ν B s).map L = stableMeasure α 0
+      (eLpNorm (fun x ↦ ∑ i ∈ s, t i * (B i).indicator 1 x) (ENNReal.ofReal α) ν).toNNReal 0 := by
+    rw [map_stableFamily hα hB hfin]
+    congr
+    funext x
+    simp only [hL, Finset.sum_coe_sort s fun i ↦ t i * (B i).indicator 1 x]
+  have hrestrict : HasLaw (s.restrict (π := fun _ ↦ ℝ)) (stableFamily α ν B s) μ :=
+    ⟨(Finset.measurable_restrict s).aemeasurable, hlim s⟩
+  rw [hfun, ← hlaw]
+  exact ((HasLaw.mk L.measurable.aemeasurable rfl).comp hrestrict).comp hT.hasLaw
 
 end MeasureTheory.Measure
