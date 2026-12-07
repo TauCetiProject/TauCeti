@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Graded.CompletedBCHGroup
-public import TauCeti.Geometry.ScatteringDiagram.WallSpace.RestrictScalars
 public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Truncation
 
 /-!
@@ -74,15 +73,22 @@ noncomputable def wallGroup (w : SupportedRay d) (m : Λ →+ ℤ) : Subgroup (d
   ⨅ k : ℕ, ((H.truncated d k).wallRayLieSubalgebra w m).bchSubgroup.comap
     (CompletedGroup.projection k)
 
+/-- The wall group is the intersection over all orders `k` of the preimages of the BCH subgroups
+of the order-`k` ray wall Lie subalgebras. -/
+theorem wallGroup_def (w : SupportedRay d) (m : Λ →+ ℤ) :
+    H.wallGroup d w m = ⨅ k : ℕ, ((H.truncated d k).wallRayLieSubalgebra w m).bchSubgroup.comap
+      (CompletedGroup.projection k) := (rfl)
+
 variable {H d}
 
 /-- An element of the completed BCH group lies in a wall group exactly when its logarithm at every
 order lies in the finite-order ray wall sum. -/
+@[simp]
 theorem mem_wallGroup_iff {w : SupportedRay d} {m : Λ →+ ℤ} {θ : d.completedBCHGroup ℒ} :
     θ ∈ H.wallGroup d w m ↔
       ∀ k, BCHGroup.log (L := d.truncatedLie ℒ k) (CompletedGroup.projection k θ) ∈
         (H.truncated d k).raySubmodule w m := by
-  rw [wallGroup, Subgroup.mem_iInf]
+  rw [wallGroup_def, Subgroup.mem_iInf]
   exact forall_congr' fun k => Subgroup.mem_comap.trans
     (LieSubalgebra.mem_bchSubgroup.trans (mem_wallRayLieSubalgebra _ _ _ _))
 
