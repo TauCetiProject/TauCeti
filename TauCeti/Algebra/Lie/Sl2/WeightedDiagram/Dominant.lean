@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Sl2.Weyl.Cartan
 public import TauCeti.Algebra.Lie.Sl2.WeightedDiagram.Finite
 public import TauCeti.Algebra.Lie.AdjointAction.CartanConjugacy
 import TauCeti.Algebra.Lie.CartanExists
+import TauCeti.Algebra.Lie.Sl2.Borel
 import TauCeti.Algebra.Lie.Sl2.JacobsonMorozov
 import TauCeti.Algebra.Lie.Sl2.Spectrum
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
@@ -194,11 +195,7 @@ theorem exists_mem_intLieAlgebra_smul_mem_positiveNilradical (b : (rootSystem H)
   · exact ⟨1, one_mem _, by simp⟩
   obtain ⟨g, hg, h, hh, f, t⟩ :=
     exists_mem_intLieAlgebra_isSl2Triple_smul_of_isNilpotent_ad b he he0
-  -- `g • e` is an eigenvector of `ad h` with the positive eigenvalue `2`, and `h` is dominant
-  refine ⟨g, hg, mem_positiveNilradical_of_mem_genWeightSpaceOf
-    ((b.mem_dominantNeutralElements_iff h).mp hh).2 two_ne_zero ?_⟩
-  rw [mem_genWeightSpaceOf]
-  exact ⟨1, by simp [t.lie_h_e_nsmul, two_smul]⟩
+  exact ⟨g, hg, t.mem_positiveNilradical ((b.mem_dominantNeutralElements_iff h).mp hh).2⟩
 
 variable (K L) in
 /-- **Finitely many orbits of neutral elements.** Over an algebraically closed field, the neutral
