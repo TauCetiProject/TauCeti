@@ -213,19 +213,19 @@ theorem pow_mem_powers (i : ℕ) : p ^ i ∈ powers p :=
   ⟨i, rfl⟩
 
 variable (p) in
-theorem pow_mem_divisors_pow {i a : ℕ} (h : i ≤ a) : p ^ i ∈ divisors (p ^ a) :=
-  mem_divisors.2 ⟨pow_dvd_pow p h, pow_ne_zero a hp.out.ne_zero⟩
-
-variable (p) in
 /-- The divisors of `p ^ a` are powers of `p`. -/
 theorem divisors_pow_le_powers (a : ℕ) : divisors (p ^ a) ≤ powers p :=
   (divisors_le_iff (pow_ne_zero a hp.out.ne_zero)).2 (pow_mem_powers p a)
 
-/-- `Div(p ^ a)` is contained in `Div(p ^ b)` for `a ≤ b`. -/
-theorem divisors_pow_le_divisors_pow {a b : ℕ} (h : a ≤ b) : divisors (p ^ a) ≤ divisors (p ^ b) :=
-  divisors_le_divisors_of_dvd (pow_ne_zero b hp.out.ne_zero) (pow_dvd_pow p h)
-
 end Powers
+
+theorem pow_mem_divisors_pow {p i a : ℕ} (hp : p ≠ 0) (h : i ≤ a) : p ^ i ∈ divisors (p ^ a) :=
+  mem_divisors.2 ⟨pow_dvd_pow p h, pow_ne_zero a hp⟩
+
+/-- `Div(p ^ a)` is contained in `Div(p ^ b)` for `a ≤ b`. -/
+theorem divisors_pow_le_divisors_pow {p a b : ℕ} (hp : p ≠ 0) (h : a ≤ b) :
+    divisors (p ^ a) ≤ divisors (p ^ b) :=
+  divisors_le_divisors_of_dvd (pow_ne_zero b hp) (pow_dvd_pow p h)
 
 /-! ### Finite subtruncations -/
 
@@ -334,10 +334,10 @@ theorem powers_le_div {p : ℕ} [Fact p.Prime] (h : powers p ≤ S) : powers p �
   (powers_div_self p).ge.trans (div_le_div h p)
 
 /-- If `S` contains the divisors of `p ^ (a + 1)`, then `S / p` contains those of `p ^ a`. -/
-theorem divisors_pow_le_div {p a : ℕ} [hp : Fact p.Prime] (h : divisors (p ^ (a + 1)) ≤ S) :
+theorem divisors_pow_le_div {p a : ℕ} (hp : p ≠ 0) (h : divisors (p ^ (a + 1)) ≤ S) :
     divisors (p ^ a) ≤ S / p := by
   have hdiv := divisors_div (m := p ^ (a + 1)) (dvd_pow_self p a.succ_ne_zero)
-  rw [pow_succ, Nat.mul_div_cancel _ hp.out.pos] at hdiv
+  rw [pow_succ, Nat.mul_div_cancel _ (Nat.pos_of_ne_zero hp)] at hdiv
   exact hdiv ▸ div_le_div h p
 
 end TruncationSet

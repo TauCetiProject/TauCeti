@@ -7,13 +7,9 @@ module
 
 public import TauCeti.RingTheory.WittVector.Big.Teichmuller
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
-public import TauCeti.RingTheory.WittVector.Truncated.Frobenius
-public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 public import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
 public import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
-public import Mathlib.RingTheory.WittVector.Verschiebung
 
-import Mathlib.Algebra.MvPolynomial.Counit
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.WittVector.Ramified.PTypical
 
@@ -168,6 +164,7 @@ theorem toWittVector_teichmuller (h : powers p ≤ S) (r : R) :
   · simp [_root_.WittVector.teichmuller_coeff_pos, hp.out.ne_one]
 
 /-- The big Verschiebung `V_p` corresponds to the `p`-typical Verschiebung. -/
+@[simp]
 theorem toWittVector_verschiebung (h : powers p ≤ S) (x : BigWittVector (S / p) R) :
     toWittVector h (verschiebung p x) =
       _root_.WittVector.verschiebung (toWittVector (powers_le_div h) x) := by
@@ -179,6 +176,7 @@ theorem toWittVector_verschiebung (h : powers p ≤ S) (x : BigWittVector (S / p
       _root_.WittVector.verschiebung_coeff_succ, coeff_toWittVector]
 
 /-- The big Frobenius `F_p` corresponds to the `p`-typical Frobenius. -/
+@[simp]
 theorem toWittVector_frobenius (h : powers p ≤ S) (x : BigWittVector S R) :
     toWittVector (powers_le_div h) (frobenius p x) =
       _root_.WittVector.frobenius (toWittVector h x) := by
@@ -240,7 +238,7 @@ private theorem toTruncatedWittVectorFun_restrict (h : divisors (p ^ a) ≤ S)
     toTruncatedWittVectorFun (p := p) a (restrict h x) = toTruncatedWittVectorFun a x := by
   ext i
   simp [toTruncatedWittVectorFun,
-    coeff_restrict_of_mem h x (pow_mem_divisors_pow p (Nat.lt_succ_iff.1 i.isLt))]
+    coeff_restrict_of_mem h x (pow_mem_divisors_pow hp.out.ne_zero i.is_le)]
 
 private theorem toTruncatedWittVectorFun_restrict_powers (x : BigWittVector (powers p) R) :
     toTruncatedWittVectorFun (p := p) a (restrict (divisors_pow_le_powers p a) x) =
@@ -259,12 +257,21 @@ private theorem toTruncatedWittVectorFun_map₂ {A : Type u} [CommRing A]
     toTruncatedWittVectorFun (p := p) a (op x y) =
       op (toTruncatedWittVectorFun a x) (toTruncatedWittVectorFun a y) := by
   have hTP := divisors_pow_le_powers p a
+  -- A vector whose restriction to `Div(p ^ a)` agrees with one indexed by all powers of `p` has
+  -- the truncation of the latter's `p`-typical coordinates.
+  have key (z : BigWittVector (powers p) A) (w : BigWittVector S A)
+      (hzw : restrict hTP z = restrict h w) :
+      toTruncatedWittVectorFun a w =
+        _root_.WittVector.truncate (a + 1) (toWittVector le_rfl z) := by
+    rw [← toTruncatedWittVectorFun_restrict h, ← hzw, toTruncatedWittVectorFun_restrict_powers]
+  -- Lift `x` and `y` to the powers of `p` by extending their coordinates by zero.
   have hx := restrict_mk'_coeff hTP (restrict h x)
   have hy := restrict_mk'_coeff hTP (restrict h y)
-  rw [← toTruncatedWittVectorFun_restrict h, hop (restrict h), ← hx, ← hy, ← hop (restrict hTP),
-    toTruncatedWittVectorFun_restrict_powers, hop, hop,
-    ← toTruncatedWittVectorFun_restrict_powers, ← toTruncatedWittVectorFun_restrict_powers, hx, hy,
-    toTruncatedWittVectorFun_restrict, toTruncatedWittVectorFun_restrict]
+  have hxy : restrict hTP (op (mk' (restrict h x).coeff) (mk' (restrict h y).coeff)) =
+      restrict h (op x y) := by
+    rw [hop (restrict hTP), hop (restrict h), hx, hy]
+  rw [key _ _ hxy, key _ _ hx, key _ _ hy, hop (toWittVector le_rfl),
+    hop (_root_.WittVector.truncate (a + 1))]
 
 /-- For a truncation set `S` containing the divisors of `p ^ a`, the ring homomorphism
 `W_S(R) →+* W_{a+1}(R)` to the truncated `p`-typical Witt vectors of length `a + 1` that remembers
@@ -303,7 +310,7 @@ theorem truncate_toWittVector (a : ℕ) (h : powers p ≤ S) (x : BigWittVector 
 theorem truncate_toTruncatedWittVector (hab : a ≤ b) (h : divisors (p ^ b) ≤ S)
     (x : BigWittVector S R) :
     TruncatedWittVector.truncate (Nat.succ_le_succ hab) (toTruncatedWittVector b h x) =
-      toTruncatedWittVector a ((divisors_pow_le_divisors_pow hab).trans h) x := by
+      toTruncatedWittVector a ((divisors_pow_le_divisors_pow hp.out.ne_zero hab).trans h) x := by
   ext i
   simp
 
@@ -314,7 +321,7 @@ theorem toTruncatedWittVector_restrict (hT : divisors (p ^ a) ≤ T) (h : T ≤ 
     (x : BigWittVector S R) :
     toTruncatedWittVector a hT (restrict h x) = toTruncatedWittVector a (hT.trans h) x := by
   ext i
-  simp [coeff_restrict_of_mem h x (hT (pow_mem_divisors_pow p (Nat.lt_succ_iff.1 i.isLt)))]
+  simp [coeff_restrict_of_mem h x (hT (pow_mem_divisors_pow hp.out.ne_zero i.is_le))]
 
 /-- The truncated `p`-typical coordinates are natural in the coefficient ring. -/
 @[simp]
@@ -331,9 +338,9 @@ theorem toTruncatedWittVector_map (h : divisors (p ^ a) ≤ S) (f : R →+* R')
 theorem ghostComponent_toTruncatedWittVector (h : divisors (p ^ a) ≤ S) (x : BigWittVector S R)
     (i : Fin (a + 1)) :
     TruncatedWittVector.ghostComponent i (toTruncatedWittVector a h x) =
-      ghostMap x ⟨p ^ (i : ℕ), h (pow_mem_divisors_pow p (Nat.lt_succ_iff.1 i.isLt))⟩ := by
+      ghostMap x ⟨p ^ (i : ℕ), h (pow_mem_divisors_pow hp.out.ne_zero i.is_le)⟩ := by
   have hTP := divisors_pow_le_powers p a
-  have hi := pow_mem_divisors_pow p (Nat.lt_succ_iff.1 i.isLt)
+  have hi := pow_mem_divisors_pow hp.out.ne_zero i.is_le
   obtain ⟨z, hz⟩ : ∃ z : BigWittVector (powers p) R, restrict hTP z = restrict h x :=
     ⟨_, restrict_mk'_coeff hTP _⟩
   have hx : toTruncatedWittVector a h x =
@@ -352,15 +359,17 @@ theorem toTruncatedWittVector_teichmuller (h : divisors (p ^ a) ≤ S) (r : R) :
     toTruncatedWittVector a h (teichmuller S r) = TruncatedWittVector.teichmuller p (a + 1) r := by
   ext i
   rcases i with ⟨_ | i, hi⟩
-  · simp [coeff_one_teichmuller (S.one_mem_of_mem (h (pow_mem_divisors_pow p (Nat.zero_le a))))]
+  · simp [coeff_one_teichmuller
+      (S.one_mem_of_mem (h (pow_mem_divisors_pow hp.out.ne_zero (Nat.zero_le a))))]
   · simp [hp.out.ne_one]
 
 /-- The big Verschiebung `V_p` corresponds to the length-increasing truncated Verschiebung. -/
+@[simp]
 theorem toTruncatedWittVector_verschiebung (h : divisors (p ^ (a + 1)) ≤ S)
     (x : BigWittVector (S / p) R) :
     toTruncatedWittVector (a + 1) h (verschiebung p x) =
       TruncatedWittVector.verschiebung (a + 1)
-        (toTruncatedWittVector a (divisors_pow_le_div h) x) := by
+        (toTruncatedWittVector a (divisors_pow_le_div hp.out.ne_zero h) x) := by
   ext i
   induction i using Fin.cases with
   | zero =>
@@ -372,8 +381,9 @@ theorem toTruncatedWittVector_verschiebung (h : divisors (p ^ (a + 1)) ≤ S)
       TruncatedWittVector.verschiebung_coeff_succ, coeff_toTruncatedWittVector]
 
 /-- The big Frobenius `F_p` corresponds to the length-reducing truncated Frobenius. -/
+@[simp]
 theorem toTruncatedWittVector_frobenius (h : divisors (p ^ (a + 1)) ≤ S) (x : BigWittVector S R) :
-    toTruncatedWittVector a (divisors_pow_le_div h) (frobenius p x) =
+    toTruncatedWittVector a (divisors_pow_le_div hp.out.ne_zero h) (frobenius p x) =
       TruncatedWittVector.frobenius (a + 1) (toTruncatedWittVector (a + 1) h x) := by
   -- Both sides are natural in `R`, so it suffices to compare ghost components over an integral
   -- polynomial ring, where the truncated ghost components are injective.
@@ -405,7 +415,7 @@ def truncatedWittVectorEquiv (p : ℕ) [hp : Fact p.Prime] (a : ℕ) (R : Type*)
     · rw [coeff_eq_zero_of_notMem _ n hn, coeff_eq_zero_of_notMem _ n hn]
   right_inv x := by
     ext i
-    simp [pow_mem_divisors_pow p (Nat.lt_succ_iff.1 i.isLt), Nat.log_pow hp.out.one_lt]
+    simp [pow_mem_divisors_pow hp.out.ne_zero i.is_le, Nat.log_pow hp.out.one_lt]
 
 @[simp]
 theorem truncatedWittVectorEquiv_apply (x : BigWittVector (divisors (p ^ a)) R) :
