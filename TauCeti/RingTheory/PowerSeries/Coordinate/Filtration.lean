@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Nilpotent
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Jet
+public import TauCeti.RingTheory.PowerSeries.Coordinate.SemidirectProduct
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -28,8 +29,9 @@ addition to first order: for `φ ∈ K_N` and `ψ ∈ K_M`,
 * For `N ≥ 1` the coefficient of `X ^ (N + 1)` is a surjective homomorphism from `K_N` onto the
   additive group of `R` with kernel `K_(N + 1)`, so that `K_N / K_(N + 1) ≃ 𝔾_a(R)`, naturally in
   `R`. The coordinate `u⁻¹ φ(u X)`, that is `homothety u⁻¹ * φ * homothety u`, has `u ^ N` times
-  the leading coefficient of `φ`; so conjugation `φ ↦ u φ(u⁻¹ X)` by the homothety `X ↦ u X`
-  acts on this quotient through the character `u⁻ᴺ`.
+  the leading coefficient of `φ`; so the action `TauCeti.FormalCoordinate.homothetyConj` of `u`
+  on strict coordinates, conjugation `φ ↦ u φ(u⁻¹ X)` by the homothety `X ↦ u X`, preserves each
+  `K_N` and acts on this quotient through the character `u⁻ᴺ`.
 
 Finally the filtration is separated, `⨅ N, K_N = ⊥` (`TauCeti.FormalCoordinate.iInf_jetKernel`),
 and `Aut(O)(R)` is the inverse limit of its jet groups (`TauCeti.FormalCoordinate.jetLimitEquiv`).
@@ -53,6 +55,9 @@ and `Aut(O)(R)` is the inverse limit of its jet groups (`TauCeti.FormalCoordinat
   `K_N` is onto with kernel `K_(N + 1)`.
 * `TauCeti.FormalCoordinate.jetKernelLeadingCoeff_homothety_inv_mul_mul_homothety`: the
   coordinate `u⁻¹ φ(u X)` has `u ^ N` times the leading coefficient of `φ`.
+* `TauCeti.FormalCoordinate.homothetyConj_mem_jetKernel`,
+  `TauCeti.FormalCoordinate.jetKernelLeadingCoeff_homothetyConj`: the action `homothetyConj u`
+  of `u` on strict coordinates preserves `K_N` and multiplies the leading coefficient by `u⁻ᴺ`.
 
 ## References
 
@@ -262,5 +267,29 @@ theorem jetKernelLeadingCoeff_homothety_inv_mul_mul_homothety (u : Rˣ) (φ : je
     coeff_homothety_inv_mul_mul_homothety, pow_succ', ← mul_assoc, Units.inv_mul, one_mul]
 
 end Graded
+
+/-! ### The action of `𝔾_m` on the filtration -/
+
+/-- The action `homothetyConj u` of a unit on the strict coordinates, `φ ↦ u φ(u⁻¹ X)`, preserves
+each congruence subgroup `jetKernel R N`. Here `jetKernel R 1` is the group of strict coordinates
+on which `homothetyConj` acts, by `jetKernel_one`. -/
+theorem homothetyConj_mem_jetKernel {N : ℕ} (u : Rˣ) {φ : (linearCoeff (R := R)).ker}
+    (hφ : (φ : FormalCoordinate R) ∈ jetKernel R N) :
+    (homothetyConj R u φ : FormalCoordinate R) ∈ jetKernel R N := by
+  rw [coe_homothetyConj_apply]
+  simpa using homothety_inv_mul_mul_homothety_mem_jetKernel u⁻¹ hφ
+
+/-- **`𝔾_m` acts on the graded pieces through `u⁻ᴺ`**: for `N ≥ 1` the action `homothetyConj u`
+of a unit on the strict coordinates multiplies the leading coefficient of a coordinate in
+`jetKernel R N` by `u⁻ᴺ`. -/
+theorem jetKernelLeadingCoeff_homothetyConj (N : ℕ+) (u : Rˣ) {φ : (linearCoeff (R := R)).ker}
+    (hφ : (φ : FormalCoordinate R) ∈ jetKernel R N) :
+    (jetKernelLeadingCoeff R N ⟨homothetyConj R u φ, homothetyConj_mem_jetKernel u hφ⟩).toAdd =
+      ((u⁻¹ : Rˣ) : R) ^ (N : ℕ) * (jetKernelLeadingCoeff R N ⟨φ, hφ⟩).toAdd := by
+  have h := jetKernelLeadingCoeff_homothety_inv_mul_mul_homothety N u⁻¹ ⟨φ, hφ⟩
+  simp only [inv_inv] at h
+  rw [← h]
+  congr 3
+  exact coe_homothetyConj_apply u φ
 
 end TauCeti.FormalCoordinate
