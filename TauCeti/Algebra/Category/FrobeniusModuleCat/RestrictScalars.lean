@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
 
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 import Mathlib.LinearAlgebra.Dimension.Free
 
 /-!
@@ -125,8 +126,6 @@ instance : (restrictScalars f h).Faithful := by
 
 /-- Restriction of scalars preserves finite limits, in particular kernels. -/
 instance : PreservesFiniteLimits (restrictScalars f h) := by
-  have : (ModuleCat.restrictScalars.{u} f).IsRightAdjoint :=
-    (ModuleCat.extendRestrictScalarsAdj f).isRightAdjoint
   have e : restrictScalars f h ⋙ forget σ.toRingHom ≅
       forget τ.toRingHom ⋙ ModuleCat.restrictScalars f :=
     restrictScalarsCompForgetIso f h
@@ -135,8 +134,6 @@ instance : PreservesFiniteLimits (restrictScalars f h) := by
 
 /-- Restriction of scalars preserves finite colimits, in particular cokernels. -/
 instance : PreservesFiniteColimits (restrictScalars f h) := by
-  have : PreservesFiniteColimits (ModuleCat.restrictScalars.{u} f) :=
-    ⟨fun _ _ _ ↦ inferInstance⟩
   have e : restrictScalars f h ⋙ forget σ.toRingHom ≅
       forget τ.toRingHom ⋙ ModuleCat.restrictScalars f :=
     restrictScalarsCompForgetIso f h
