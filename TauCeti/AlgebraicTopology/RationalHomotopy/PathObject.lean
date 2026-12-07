@@ -185,12 +185,12 @@ theorem tensorEval_cohomologyMap_bijective [CharZero K] (hA : IsDGAlgebra 𝒜 d
 quasi-isomorphism. -/
 theorem dgTensorIncludeLeft_cohomologyMap_bijective [CharZero K] (hA : IsDGAlgebra 𝒜 dA) :
     Function.Bijective (dgTensorIncludeLeft hA (isDGAlgebra K)).cohomologyMap := by
-  have h₁ := congrArg DGAlgHom.cohomologyMap (tensorEval_comp_dgTensorIncludeLeft hA 0)
-  have h₂ := cohomologyMap_dgTensorIncludeLeft_comp_tensorEval hA 0
-  rw [DGAlgHom.cohomologyMap_comp, DGAlgHom.cohomologyMap_id] at h₁
-  rw [DGAlgHom.cohomologyMap_comp] at h₂
-  exact Function.bijective_iff_has_inverse.mpr ⟨(tensorEval hA 0).cohomologyMap,
-    fun x ↦ by simpa using DFunLike.congr_fun h₁ x, fun x ↦ by simpa using DFunLike.congr_fun h₂ x⟩
+  have hinv : Function.LeftInverse (tensorEval hA 0).cohomologyMap
+      (dgTensorIncludeLeft hA (isDGAlgebra K)).cohomologyMap := fun x ↦ by
+    rw [← GradedAlgHom.comp_apply, ← DGAlgHom.cohomologyMap_comp,
+      tensorEval_comp_dgTensorIncludeLeft, DGAlgHom.cohomologyMap_id, GradedAlgHom.id_apply]
+  exact ⟨hinv.injective,
+    (hinv.rightInverse_of_injective (tensorEval_cohomologyMap_bijective hA 0).1).surjective⟩
 
 end PolynomialInterval
 

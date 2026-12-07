@@ -268,28 +268,6 @@ theorem integral_dt (a b : K) : integral a b dt = b - a := by
   rw [dt, ← monomial_zero_one, integral_inr_monomial]
   simp
 
-/-- **The fundamental theorem of calculus** for polynomials: in characteristic zero the integral
-of `p' dt` from `a` to `b` is `p (b) - p (a)`. -/
-theorem integral_inr_derivative [CharZero K] (a b : K) (p : K[X]) :
-    integral a b (inr (derivative p)) = p.eval b - p.eval a := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp only [inr_add, map_add, hp, hq, eval_add]; ring
-  | monomial n c =>
-    cases n with
-    | zero => simp
-    | succ n =>
-      rw [derivative_monomial, Nat.add_sub_cancel, integral_inr_monomial, eval_monomial,
-        eval_monomial]
-      field_simp
-      push_cast
-      ring
-
-/-- **Stokes' theorem for the interval**: in characteristic zero the integral of an exact form
-`d x` from `a` to `b` is the difference `x (b) - x (a)` of the values of `x` at the two ends. -/
-theorem integral_trivSqZeroExtDifferential [CharZero K] (a b : K) (x : PolynomialInterval K) :
-    integral a b ((derivative' (R := K)).trivSqZeroExtDifferential x) = eval b x - eval a x := by
-  simp [integral_inr_derivative]
-
 /-- The integral `∫ₐᵗ x` of a polynomial form from `a` to a variable end point `t`, as a form of
 degree `0` in `t`: the form `p + q dt` integrates to the function `t ↦ ∫ₐᵗ q(s) ds`, and the
 monomial `c tⁿ dt` to `c (tⁿ⁺¹ - aⁿ⁺¹) / (n + 1)`. Its value at `b` is the integral `∫ₐᵇ x`
@@ -377,6 +355,19 @@ theorem integralFrom_inr_derivative [CharZero K] (a : K) (p : K[X]) :
         ← C_mul_X_pow_eq_monomial]
       have : (c * ↑(n + 1) / (↑n + 1) : K) = c := by push_cast; field_simp
       rw [this, mul_sub, ← C_mul]
+
+/-- **The fundamental theorem of calculus** for polynomials: in characteristic zero the integral
+of `p' dt` from `a` to `b` is `p (b) - p (a)`. -/
+theorem integral_inr_derivative [CharZero K] (a b : K) (p : K[X]) :
+    integral a b (inr (derivative p)) = p.eval b - p.eval a := by
+  rw [← eval_integralFrom, integralFrom_inr_derivative]
+  simp
+
+/-- **Stokes' theorem for the interval**: in characteristic zero the integral of an exact form
+`d x` from `a` to `b` is the difference `x (b) - x (a)` of the values of `x` at the two ends. -/
+theorem integral_trivSqZeroExtDifferential [CharZero K] (a b : K) (x : PolynomialInterval K) :
+    integral a b ((derivative' (R := K)).trivSqZeroExtDifferential x) = eval b x - eval a x := by
+  simp [integral_inr_derivative]
 
 /-- **The polynomial interval contracts onto each of its points**: in characteristic zero,
 `d ∫ₐᵗ x + ∫ₐᵗ d x = x - x (a)` for every form `x`, so `∫ₐᵗ` is a chain homotopy between the
