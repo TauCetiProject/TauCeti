@@ -15,6 +15,9 @@ import TauCeti.MeasureTheory.Constructions.Pi.Restriction
 The entries of `boxBoundaryResponse` are ordered so that a column gives the work of one
 Stokes traction against the velocities indexing the rows. The box work identity identifies
 these entries with integrated strain pairings, giving reciprocity and positive semidefiniteness.
+Since boundary work is bilinear, replacing the family by the linear combinations given by the
+columns of a matrix `C` changes the response matrix `R` to the congruent matrix `Cᵀ * R * C`.
+For divergence-free velocities, constant pressure shifts leave the matrix unchanged.
 For the work and reciprocity identities, see Kim and Karrila, *Microhydrodynamics*, §§2.2–2.3.
 -/
 
@@ -128,6 +131,59 @@ theorem dotProduct_boxBoundaryResponse_mulVec [Fintype κ] (hab : a ≤ b)
       simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.trace_sum,
         Matrix.trace_smul, smul_eq_mul, Finset.mul_sum, g, e]
       exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- **Congruence of the response matrix.** Replacing the family `(u i, p i)` by the linear
+combinations `∑ i, C i j • u i` and `∑ i, C i j • p i` turns the response matrix `R` into
+`Cᵀ * R * C`. The velocities need only be `C¹` and the pressures continuous on the closed box;
+no Stokes equations are assumed. -/
+theorem boxBoundaryResponse_sum_smul [Fintype κ] {ι : Type*} (hab : a ≤ b)
+    (hu : ∀ i x, x ∈ Icc a b → ContDiffAt ℝ 1 (u i) x)
+    (hp : ∀ i, ContinuousOn (p i) (Icc a b)) (C : Matrix κ ι ℝ) :
+    boxBoundaryResponse a b μ (fun j ↦ ∑ i, C i j • u i) (fun j ↦ ∑ i, C i j • p i) =
+      Cᵀ * boxBoundaryResponse a b μ u p * C := by
+  have huc i : ContinuousOn (u i) (Icc a b) :=
+    fun x hx ↦ (hu i x hx).continuousAt.continuousWithinAt
+  have hsu j x (hx : x ∈ Icc a b) : ContDiffAt ℝ 1 (∑ i, C i j • u i) x := by
+    rw [Finset.sum_fn]
+    exact ContDiffAt.sum fun i _ ↦ (hu i x hx).const_smul (C i j)
+  have hsp j : ContinuousOn (∑ i, C i j • p i) (Icc a b) := by
+    rw [Finset.sum_fn]
+    exact continuousOn_finsetSum _ fun i _ ↦ (hp i).const_smul (C i j)
+  ext k l
+  simp only [boxBoundaryResponse_apply, Matrix.mul_apply, transpose_apply]
+  calc
+    _ = ∑ i, C i k * ∑ j, C j l * boxBoundaryWork a b μ (u j) (p j) (u i) := by
+      rw [boxBoundaryWork_finsetSum_right hab μ _ _ fun i _ ↦
+        continuousOn_stress_mulVec μ (hsu l) (hsp l) ((huc i).const_smul (C i k))]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [boxBoundaryWork_smul_right, smul_eq_mul,
+        boxBoundaryWork_finsetSum_left hab μ (u := fun j ↦ C j l • u j) (fun j ↦ C j l • p j) _
+          (fun j _ x hx ↦ ((hu j x hx).const_smul (C j l)).differentiableAt one_ne_zero)
+          (fun j _ ↦ continuousOn_stress_mulVec μ
+            (fun x hx ↦ (hu j x hx).const_smul (C j l)) ((hp j).const_smul (C j l)) (huc i))]
+      simp only [boxBoundaryWork_smul_left, smul_eq_mul]
+    _ = _ := by
+      simp only [Finset.mul_sum, Finset.sum_mul]
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- **Pressure-gauge invariance of the response matrix.** Shifting each pressure `p i` by a
+constant `c i` leaves the response matrix unchanged when every velocity of the family is `C¹`
+on the closed box and divergence-free in its interior. -/
+theorem boxBoundaryResponse_add_pressure_of_trace_velocityGradient_eq_zero (hab : a ≤ b)
+    (c : κ → ℝ)
+    (hu : ∀ i x, x ∈ Icc a b → ContDiffAt ℝ 1 (u i) x)
+    (hp : ∀ i, ContinuousOn (p i) (Icc a b))
+    (hd : ∀ i x, x ∈ pi univ (fun k ↦ Ioo (a k) (b k)) → (velocityGradient (u i) x).trace = 0) :
+    boxBoundaryResponse a b μ u (fun i x ↦ p i x + c i) = boxBoundaryResponse a b μ u p := by
+  have huc i : ContinuousOn (u i) (Icc a b) :=
+    fun x hx ↦ (hu i x hx).continuousAt.continuousWithinAt
+  ext i j
+  simp only [boxBoundaryResponse_apply]
+  exact boxBoundaryWork_add_pressure_of_trace_velocityGradient_eq_zero hab μ (c j) (u j) (p j)
+    (continuousOn_stress_mulVec μ (hu j) (hp j) (huc i)) (huc i)
+    (fun x hx ↦ (hu i x (Ioo_subset_Icc_self (Set.pi_univ_Ioo_subset a b hx))).differentiableAt
+      one_ne_zero) (hd i)
 
 /-- A family of force-free Stokes solutions at nonnegative viscosity has a positive
 semidefinite response matrix on an ordered box. -/

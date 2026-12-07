@@ -95,11 +95,12 @@ public section
 
 noncomputable section
 
-open Set Function Filter Real TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
+open Set Function Filter Real MeasureTheory TauCeti.ThricePuncturedSphere
+  TauCeti.ThricePuncturedSphere.Puncture
 
 namespace TauCeti.Floer
 
-open MeasureTheory CylinderSobolev
+open CylinderSobolev
 open StripSobolev (stripMeasure)
 open scoped ENNReal
 
@@ -888,57 +889,6 @@ theorem eventually_forall_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt
         gcongr
         exact hsF t ht
     _ = ε := by field_simp; ring
-
-section RotatedCylinder
-
-open MeasureTheory
-open scoped ENNReal
-
-/-- **The rotated cylinder field is essentially bounded.** Along a `C¹` map `v` along which the
-coefficient field `D_v` on jets of the end datum is bounded, the rotation `a' + b' J_t(v)` of the
-end chart, its inverse `a' - b' J_t(v)` and the coefficient field of `D_v` are essentially
-bounded on the cylinder. -/
-theorem memLp_endModelRotation_and_floerJetCoeff (ω : SymplecticForm V)
-    {H : Puncture → ℝ → V → ℝ} {q : Puncture} (hHs : ContDiff ℝ 2 (uncurry (H q)))
-    {Jq : ℝ → V → AlmostComplexStructure V}
-    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ‖ ≤ Bv) :
-    MemLp (fun ζ ↦ endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ) ∞
-        StripSobolev.stripMeasure ∧
-      MemLp (fun ζ ↦ endModelRotation q (fun t ↦ -Jq t (v (ζ.1, t))) ζ) ∞
-        StripSobolev.stripMeasure ∧
-      MemLp (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v) ∞ StripSobolev.stripMeasure := by
-  have hH'2 := contDiff_uncurry_positiveEndHamiltonian hHs
-  have hFc : Continuous (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v) :=
-    ω.continuous_floerJetCoeff
-      (fun _ ↦ (hJq.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt)
-      (fun _ ↦ contDiffAt_const)
-      (fun _ ↦ (hH'2.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt) hv
-  have hJv : Continuous fun ζ : ℝ × ℝ ↦
-      (Jq ζ.2 (v (ζ.1, ζ.2))).toLinearMap.toContinuousLinearMap :=
-    hJq.continuous.comp (continuous_snd.prodMk (hv.continuous.comp
-      (continuous_fst.prodMk continuous_snd)))
-  have hJb (ζ : ℝ × ℝ) : ‖(Jq ζ.2 (v (ζ.1, ζ.2))).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
-    (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB ζ)
-  have hRc : Continuous fun ζ ↦ endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ := by
-    simp only [endModelRotation_eq]
-    exact ((continuous_endUnitTangent q).fst.smul continuous_const).add
-      ((continuous_endUnitTangent q).snd.smul hJv)
-  refine ⟨memLp_top_of_bound hRc.aestronglyMeasurable (1 + Bv) (.of_forall fun ζ ↦
-      (norm_endModelRotation_le _ _ _).trans (by linarith [hJb ζ])), ?_,
-    memLp_top_of_bound hFc.aestronglyMeasurable Bv (.of_forall hvB)⟩
-  refine memLp_top_of_bound ?_ (1 + Bv)
-    (.of_forall fun ζ ↦ (norm_endModelRotation_le _ _ _).trans ?_) <;>
-    simp only [endModelRotation_eq, AlmostComplexStructure.neg_toLinearMap, map_neg, norm_neg]
-  · exact (((continuous_endUnitTangent q).fst.smul continuous_const).add
-      ((continuous_endUnitTangent q).snd.smul hJv.neg)).aestronglyMeasurable
-  · linarith [hJb ζ]
-
-end RotatedCylinder
 
 section Nondegenerate
 

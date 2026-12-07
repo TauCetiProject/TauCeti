@@ -62,6 +62,8 @@ factorial.
 * `TauCeti.qPochhammer_base_one`: at base `q = 1`, `(x; 1)_n = (1 - x) ^ n`.
 * `TauCeti.qPochhammer_eq_zero_iff`: without zero divisors, `(x; q)_n = 0` exactly when
   `x q ^ i = 1` for some `i < n`.
+* `TauCeti.qPochhammer_ne_zero_of_pow_ne_one`: without zero divisors, if `q ^ n = 1` and
+  `x ^ n ≠ 1`, then no `(x; q)_k` vanishes.
 * `TauCeti.qFactorial_base_zero`, `TauCeti.qFactorial_dvd_of_le`, `TauCeti.isUnit_qFactorial_iff`:
   `q = 0` specialization, divisibility by index, and unit characterization for `[n]_q!`.
 * `TauCeti.qPochhammer_base_zero`, `TauCeti.qPochhammer_dvd_of_le`,
@@ -74,6 +76,8 @@ factorial.
 * `TauCeti.qPochhammerInt_neg_natCast_mul_qPochhammer`: `(a; q)_{-n} (a q⁻ⁿ; q)_n = 1`.
 * `TauCeti.qPochhammerInt_add`: concatenation `(a; q)_{i + j} = (a; q)_i (a q ^ i; q)_j` for all
   integers `i`, `j` with the three products defined.
+* `TauCeti.mul_qPochhammer_eq_of_add_one_mul`: if `r (i + 1) (1 - a q ^ i) = r i (1 - b q ^ i)` for
+  all integers `i`, then `r (j + m) (a q ^ j; q)_m = r j (b q ^ j; q)_m`.
 * `TauCeti.map_qPochhammerInt`: ring homomorphisms preserve the integer-indexed product.
 
 ## References
@@ -284,6 +288,18 @@ theorem qPochhammer_eq_zero_iff [NoZeroDivisors R] [Nontrivial R] {x q : R} {n :
     qPochhammer x q n = 0 ↔ ∃ i < n, x * q ^ i = 1 := by
   simp [qPochhammer_def, prod_eq_zero_iff, sub_eq_zero, eq_comm (a := (1 : R))]
 
+/-- If `q ^ n = 1` and `x ^ n ≠ 1`, no q-Pochhammer product `(x; q)_k` vanishes in a ring without
+zero divisors. -/
+theorem qPochhammer_ne_zero_of_pow_ne_one [NoZeroDivisors R] {x q : R} {n : ℕ} (hq : q ^ n = 1)
+    (hx : x ^ n ≠ 1) (k : ℕ) : qPochhammer x q k ≠ 0 := by
+  have : Nontrivial R := nontrivial_of_ne _ _ hx
+  rw [Ne, qPochhammer_eq_zero_iff]
+  rintro ⟨i, -, hi⟩
+  refine hx ?_
+  calc x ^ n = (q ^ n) ^ i * x ^ n := by rw [hq, one_pow, one_mul]
+    _ = (x * q ^ i) ^ n := by ring
+    _ = 1 := by rw [hi, one_pow]
+
 /-- The inverse-parameter formula: for units `x` and `q`,
 `(x⁻¹; q⁻¹)_n = (-1) ^ n x⁻ⁿ q^{-n(n-1)/2} (x; q)_n`. -/
 theorem qPochhammer_inv (x q : Rˣ) (n : ℕ) :
@@ -490,6 +506,33 @@ theorem qPochhammerInt_add_one {j : ℤ} (hj : j ∈ qPochhammerIntDomain a q)
     (hj₁ : j + 1 ∈ qPochhammerIntDomain a q) :
     qPochhammerInt a q (j + 1) hj₁ = qPochhammerInt a q j hj * (1 - a * ↑(q ^ j)) := by
   simpa using qPochhammerInt_add_natCast 1 hj (by simpa using hj₁)
+
+/-- If `q ^ n = 1`, shifting a parameter by an integer power of `q` does not change its `n`-th
+power: `(a q ^ j) ^ n = a ^ n`. -/
+theorem mul_zpow_pow_eq_pow_of_pow_eq_one {n : ℕ} (hq : (q : R) ^ n = 1) (j : ℤ) :
+    (a * ↑(q ^ j)) ^ n = a ^ n := by
+  have hqn : q ^ n = 1 := Units.ext (by simpa using hq)
+  have hqj : (q ^ j) ^ n = 1 := by rw [← zpow_natCast, zpow_comm, zpow_natCast, hqn, one_zpow]
+  rw [mul_pow, ← Units.val_pow_eq_pow_val, hqj, Units.val_one, mul_one]
+
+/-- If `r (i + 1) (1 - a q ^ i) = r i (1 - b q ^ i)` for every integer `i`, then
+`r (j + m) (a q ^ j; q)_m = r j (b q ^ j; q)_m` for every integer `j` and natural `m`. -/
+theorem mul_qPochhammer_eq_of_add_one_mul {b : R} {r : ℤ → R}
+    (h : ∀ i : ℤ, r (i + 1) * (1 - a * ↑(q ^ i)) = r i * (1 - b * ↑(q ^ i))) (j : ℤ) (m : ℕ) :
+    r (j + m) * qPochhammer (a * ↑(q ^ j)) q m = r j * qPochhammer (b * ↑(q ^ j)) q m := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [qPochhammer_succ, qPochhammer_succ, mul_assoc a, mul_assoc b, val_zpow_mul_pow,
+      Nat.cast_succ, ← add_assoc]
+    calc r (j + m + 1) * (qPochhammer (a * ↑(q ^ j)) q m * (1 - a * ↑(q ^ (j + m))))
+        = qPochhammer (a * ↑(q ^ j)) q m * (r (j + m + 1) * (1 - a * ↑(q ^ (j + m)))) := by ring
+      _ = r (j + m) * qPochhammer (a * ↑(q ^ j)) q m * (1 - b * ↑(q ^ (j + m))) := by
+        rw [h]
+        ring
+      _ = r j * (qPochhammer (b * ↑(q ^ j)) q m * (1 - b * ↑(q ^ (j + m)))) := by
+        rw [ih]
+        ring
 
 /-- **Concatenation of integer-indexed q-Pochhammer products**:
 `(a; q)_{i + j} = (a; q)_i (a q ^ i; q)_j` for all integers `i` and `j` such that the three

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Kronecker product of a finite family of matrices
@@ -38,6 +39,9 @@ Kronecker product `⊗ₖ`.
 * `Matrix.map_kroneckerPi`: entrywise monoid homomorphisms push inside `kroneckerPi`.
 * `Matrix.transpose_kroneckerPi`: transpose pushes inside `kroneckerPi`.
 * `Matrix.conjTranspose_kroneckerPi`: conjugate transpose pushes inside `kroneckerPi`.
+* `Matrix.conjTranspose_kroneckerPi_mul_mul` and
+  `Matrix.star_dotProduct_kroneckerPi_mulVec_of_conjTranspose_mul_mul`: sesquilinear triple
+  products and Hermitian-form preservation factor coordinatewise through `kroneckerPi`.
 * `Matrix.reindex_kroneckerPi`: reindexing `kroneckerPi` along `Equiv.piCongrRight` pushes
   inside `kroneckerPi`.
 * `Matrix.reindex_kroneckerPi_finTwo`: reindexing a two-factor `kroneckerPi` by `piFinTwoEquiv`
@@ -168,6 +172,29 @@ theorem conjTranspose_kroneckerPi {R : Type*} [CommMonoid R] [StarMul R]
     (kroneckerPi A)ᴴ = kroneckerPi fun s : S ↦ (A s)ᴴ := by
   ext β α
   simp only [kroneckerPi_apply, Matrix.conjTranspose_apply, star_prod]
+
+/-- A sesquilinear triple product of Kronecker products is the Kronecker product of the factor
+triple products. -/
+theorem conjTranspose_kroneckerPi_mul_mul {R : Type*} [CommSemiring R] [StarRing R]
+    [DecidableEq S] [∀ s : S, Fintype (a s)]
+    (A : ∀ s : S, Matrix (a s) (b s) R) (G : ∀ s : S, Matrix (a s) (a s) R)
+    (B : ∀ s : S, Matrix (a s) (c s) R) :
+    (kroneckerPi A)ᴴ * kroneckerPi G * kroneckerPi B =
+      kroneckerPi fun s : S ↦ (A s)ᴴ * G s * B s := by
+  rw [conjTranspose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul]
+
+/-- If each factor `A s` intertwines the Hermitian forms `G s` and `G' s`, then `kroneckerPi A`
+intertwines `kroneckerPi G` and `kroneckerPi G'`. -/
+theorem star_dotProduct_kroneckerPi_mulVec_of_conjTranspose_mul_mul {R : Type*}
+    [CommSemiring R] [StarRing R] [DecidableEq S]
+    [∀ s : S, Fintype (a s)] [∀ s : S, Fintype (b s)]
+    {A : ∀ s : S, Matrix (a s) (b s) R} {G : ∀ s : S, Matrix (a s) (a s) R}
+    {G' : ∀ s : S, Matrix (b s) (b s) R} (h : ∀ s, (A s)ᴴ * G s * A s = G' s)
+    (v w : (∀ s : S, b s) → R) :
+    star (kroneckerPi A *ᵥ v) ⬝ᵥ (kroneckerPi G *ᵥ (kroneckerPi A *ᵥ w)) =
+      star v ⬝ᵥ (kroneckerPi G' *ᵥ w) := by
+  rw [← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, conjTranspose_kroneckerPi_mul_mul]
+  simp only [h]
 
 /-- Reindexing the rows and columns of `kroneckerPi A` along `Equiv.piCongrRight` is the
 Kronecker product of the reindexed factor matrices. -/

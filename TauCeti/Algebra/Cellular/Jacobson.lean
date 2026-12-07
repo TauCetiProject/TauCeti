@@ -47,6 +47,10 @@ subset of the partitions exactly when `[1]_Q [2]_Q ⋯ [n]_Q = 0` with `Q = q²`
   every cell module into its cell radical.
 * `TauCeti.CellularBasis.ker_cellModuleQuotientPiAlgHom`: the kernel of the action on the simple
   heads is the Jacobson radical.
+* `TauCeti.CellularBasis.mem_jacobson_iff_forall_smul_eq_zero`: an element lies in the Jacobson
+  radical exactly when it acts by zero on every simple head.
+* `TauCeti.CellularBasis.lsmul_cellModule_quotient_surjective`: `B` maps onto `End_K(L(μ))` for
+  every cell with nonzero form.
 * `TauCeti.CellularBasis.cellModuleQuotientPiAlgHom_surjective`: the action on the simple heads is
   surjective.
 * `TauCeti.CellularBasis.finrank_quotient_jacobson`: `dim_K (B ⧸ J(B))` is the sum of the squares
@@ -130,6 +134,28 @@ theorem ker_cellModuleQuotientPiAlgHom [WellFoundedLT Λ] :
       (d.isSimpleModule_cellModule_quotient_iff μ).mpr hμ
     exact Module.mem_annihilator.mp (IsSemisimpleModule.jacobson_le_annihilator B _ ha) x
 
+/-- **The Jacobson radical of a cellular algebra.** When `<` on the cells is well-founded (in
+particular when there are finitely many cells), an element of `B` lies in the Jacobson radical
+exactly when it acts by zero on the head `D^μ = d.CellModule μ ⧸ d.cellRadical μ` of every cell `μ`
+with nonzero form. -/
+theorem mem_jacobson_iff_forall_smul_eq_zero [WellFoundedLT Λ] {b : B} :
+    b ∈ Ring.jacobson B ↔
+      ∀ μ, d.cellForm μ ≠ 0 → ∀ x : d.CellModule μ ⧸ d.cellRadical μ, b • x = 0 := by
+  rw [← d.ker_cellModuleQuotientPiAlgHom, RingHom.mem_ker, cellModuleQuotientPiAlgHom_eq_zero_iff]
+
+/-- **Burnside's theorem for the heads of a cellular algebra.** Over any field `K`, when
+`d.cellForm μ ≠ 0`, every `K`-linear endomorphism of the head
+`D^μ = d.CellModule μ ⧸ d.cellRadical μ` is the action of an element of `B`. No algebraic closure
+of `K` is needed, since `B`-linear endomorphisms of `D^μ` are scalars. -/
+theorem lsmul_cellModule_quotient_surjective {μ : Λ} (h : d.cellForm μ ≠ 0) :
+    Function.Surjective (Algebra.lsmul K K (d.CellModule μ ⧸ d.cellRadical μ) :
+      B →ₐ[K] Module.End K (d.CellModule μ ⧸ d.cellRadical μ)) := by
+  have : IsSimpleModule B (d.CellModule μ ⧸ d.cellRadical μ) :=
+    (d.isSimpleModule_cellModule_quotient_iff μ).mpr h
+  refine Algebra.lsmul_surjective_of_forall_end_eq_smul fun g ↦ ?_
+  obtain ⟨c, rfl⟩ := (d.algebraMap_end_cellModule_quotient_bijective h).2 g
+  exact ⟨c, fun m ↦ Module.algebraMap_end_apply K B _ c m⟩
+
 /-- **The simple heads of a cellular algebra are absolutely simple and pairwise non-isomorphic, so
 the action on them is surjective.** For a cellular `K`-algebra with finitely many cells, every
 family of `K`-linear endomorphisms of the simple heads `d.CellModule μ ⧸ d.cellRadical μ` is the
@@ -144,9 +170,7 @@ theorem cellModuleQuotientPiAlgHom_surjective [Finite Λ] :
     (A := B) (T := fun μ : {μ : Λ // d.cellForm μ ≠ 0} ↦ d.CellModule μ.val ⧸ d.cellRadical μ.val)
     (fun μ ν hne ↦
       d.isEmpty_cellModule_quotient_linearEquiv_of_ne μ.property (Subtype.coe_ne_coe.mpr hne))
-    (fun μ ↦ Algebra.lsmul_surjective_of_forall_end_eq_smul fun g ↦
-      ⟨d.endCellModuleQuotientAlgEquiv μ.property g, fun x ↦
-        (d.endCellModuleQuotientAlgEquiv_smul μ.property g x).symm⟩) f
+    (fun μ ↦ d.lsmul_cellModule_quotient_surjective μ.property) f
   exact ⟨a, funext ha⟩
 
 /-- **The semisimple quotient of a cellular algebra.** For a cellular `K`-algebra `B` with finitely

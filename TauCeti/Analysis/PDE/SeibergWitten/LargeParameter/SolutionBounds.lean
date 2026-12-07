@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.L2Bounds
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
-public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.ProjectedWeitzenbock
+public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Weitzenbock
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.VectorEquation
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism.ScalarOneForm

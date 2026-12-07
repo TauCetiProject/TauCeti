@@ -26,6 +26,7 @@ displacement smaller than the distance to a pole also gives a slit-plane quotien
 `‖a - b‖ ≤ ‖a‖ + ‖b‖` is strict, the symmetric form of Rouché's hypothesis. A product of two
 points in the right half-plane lies in the slit plane as well, and positive real scaling preserves
 it. A real line `t ↦ 1 + t c` with nonreal direction `c` stays in the slit plane.
+The slit plane is invariant under complex conjugation and under inversion `z ↦ z⁻¹`.
 
 For a point `z ≠ 1` of the unit circle, `-z` lies in the slit plane, and for a point `z ≠ 1` of
 the closed unit disc, `1 - z` has positive real part. When `‖x‖ + ‖y‖ < 1`, the point
@@ -68,7 +69,8 @@ star-convex about every negative real, hence connected.
 
 * `Complex.dense_slitPlane`
 * `Complex.closedBall_one_subset_slitPlane_iff`
-* `Complex.conj_mem_slitPlane`, `Complex.mem_slitPlane_iff_add_ofReal_ne_zero`
+* `Complex.conj_mem_slitPlane`, `Complex.inv_mem_slitPlane_iff`,
+  `Complex.mem_slitPlane_iff_add_ofReal_ne_zero`
 * `Complex.neg_mem_slitPlane_of_norm_eq_one`, `Complex.re_one_sub_pos`
 * `Complex.one_sub_mul_ofReal_mem_slitPlane`, `Complex.one_sub_ofReal_mul_mem_slitPlane`,
   `Complex.one_sub_sub_neg_mul_ofReal_mem_slitPlane`,
@@ -519,6 +521,16 @@ theorem im_eq_zero_of_notMem_slitPlane {z : ℂ} (hz : z ∉ slitPlane) : z.im =
 @[simp]
 theorem conj_mem_slitPlane {z : ℂ} : (starRingEnd ℂ) z ∈ slitPlane ↔ z ∈ slitPlane := by
   simp [mem_slitPlane_iff]
+
+/-- Inversion `z ↦ z⁻¹` preserves membership in the slit plane. -/
+@[simp]
+theorem inv_mem_slitPlane_iff {z : ℂ} : z⁻¹ ∈ slitPlane ↔ z ∈ slitPlane := by
+  simp only [mem_slitPlane_iff, inv_re, inv_im, neg_div, ne_eq, neg_eq_zero, div_eq_zero_iff,
+    normSq_eq_zero]
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  · have hn : 0 < normSq z := normSq_pos.mpr hz
+    simp only [hz, or_false, div_pos_iff_of_pos_right hn]
 
 /-- A complex number lies in the slit plane if and only if no nonnegative real translate
 vanishes. -/
