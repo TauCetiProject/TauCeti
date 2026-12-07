@@ -935,17 +935,6 @@ theorem commute_negPow (hker : A.ker = ⊥) (s : ℝ≥0) : Commute (A.negPow hA
   rw [negPow_def, CFC.rpow_def]
   exact Commute.cfc_nnreal (A.commute_greenOperator hA h hUdom hUA hker) _
 
-/-- **Equivariance of the positive powers.** A bounded operator `U` commuting with a strictly
-positive operator `A` preserves the domain of every positive power `A^s` and commutes with it. -/
-theorem posPow_apply_of_commute (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
-    (hker : A.ker = ⊥) (s : ℝ≥0) (u : (A.posPow hA h s).domain) :
-    ∃ hu : U u ∈ (A.posPow hA h s).domain,
-      A.posPow hA h s ⟨U u, hu⟩ = U (A.posPow hA h s u) := by
-  have hneg : A.negPow hA h s (U (A.posPow hA h s u)) = U u := by
-    simpa [negPow_posPow hpos hker] using
-      congr($((commute_negPow (hA := hA) (h := h) hUdom hUA hker s).eq) (A.posPow hA h s u))
-  exact posPow_apply_of_negPow_apply_eq hpos hker hneg
-
 end Commute
 
 /-! ### Intertwining operators -/
@@ -1051,5 +1040,25 @@ theorem Intertwines.posPow (hX : A.Intertwines B X) (s : ℝ≥0) :
     fun u ↦ (posPow_apply_of_negPow_apply_eq hposB hkerB (hneg u)).2.symm⟩
 
 end Intertwines
+
+section Commute
+
+variable {hA h} {U : H →L[ℂ] H} (hUdom : ∀ u ∈ A.domain, U u ∈ A.domain)
+  (hUA : ∀ u : A.domain, A ⟨U u, hUdom u u.property⟩ = U (A u))
+include hUA
+
+/-- **Equivariance of the positive powers.** A bounded operator `U` commuting with a strictly
+positive operator `A` preserves the domain of every positive power `A^s` and commutes with it.
+This is the case `B = A` of `LinearPMap.Intertwines.posPow`. -/
+theorem posPow_apply_of_commute (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
+    (hker : A.ker = ⊥) (s : ℝ≥0) (u : (A.posPow hA h s).domain) :
+    ∃ hu : U u ∈ (A.posPow hA h s).domain,
+      A.posPow hA h s ⟨U u, hu⟩ = U (A.posPow hA h s u) := by
+  have hX : (A.posPow hA h s).Intertwines (A.posPow hA h s) U :=
+    Intertwines.posPow hpos hker hpos hker
+      ⟨fun u ↦ hUdom u u.property, fun u ↦ (hUA u).symm⟩ s
+  exact ⟨hX.mem_domain u, (hX.apply_eq u).symm⟩
+
+end Commute
 
 end LinearPMap
