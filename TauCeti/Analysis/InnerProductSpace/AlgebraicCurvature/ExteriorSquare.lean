@@ -58,6 +58,8 @@ LinearMap.BilinMap.metricTrace ((ricci r).compLeft A)`.
   `TauCeti.FourTensor.curvatureEndomorphism_kulkarniNomizu`,
   `TauCeti.FourTensor.curvatureEndomorphism_kulkarniNomizu_innerₗ_comp`,
   `TauCeti.FourTensor.curvatureEndomorphism_constantCurvature`,
+  `TauCeti.FourTensor.curvatureEndomorphism_planeCurvature`,
+  `TauCeti.FourTensor.inner_curvatureEndomorphism_planeCurvature`,
   `TauCeti.FourTensor.ricci_eq_sum_inner_curvatureEndomorphism_of_antisymm`,
   `TauCeti.FourTensor.ricci_ofBivectorEnd`,
   `TauCeti.FourTensor.two_mul_trace_curvatureEndomorphism_comp_symmMap₂_id_of_antisymm`,
@@ -178,21 +180,21 @@ theorem ofBivectorEnd_apply (T : Module.End ℝ (⋀[ℝ]^2 V)) (u v z w : V) :
 first pair. -/
 theorem ofBivectorEnd_antisymm_first (T : Module.End ℝ (⋀[ℝ]^2 V)) (u v z w : V) :
     ofBivectorEnd T ![u, v, z, w] = -ofBivectorEnd T ![v, u, z, w] := by
-  rw [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  rw [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   exact ofExteriorSquareBilin_antisymm_first (bilinFormToEnd.symm T) u v z w
 
 /-- Every four-tensor pulled back from an endomorphism of `⋀[ℝ]^2 V` is antisymmetric in its
 last pair. -/
 theorem ofBivectorEnd_antisymm_last (T : Module.End ℝ (⋀[ℝ]^2 V)) (u v z w : V) :
     ofBivectorEnd T ![u, v, z, w] = -ofBivectorEnd T ![u, v, w, z] := by
-  rw [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  rw [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   exact ofExteriorSquareBilin_antisymm_last (bilinFormToEnd.symm T) u v z w
 
 /-- `ofBivectorEnd T` is bivector-symmetric if and only if `T` is symmetric. -/
 @[simp]
 theorem isBivectorSymmetric_ofBivectorEnd_iff {T : Module.End ℝ (⋀[ℝ]^2 V)} :
     IsBivectorSymmetric (ofBivectorEnd T) ↔ T.IsSymmetric := by
-  rw [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     isBivectorSymmetric_ofExteriorSquareBilin_iff, ← isSymmetric_bilinFormToEnd_iff,
     LinearEquiv.apply_symm_apply]
 
@@ -393,6 +395,26 @@ theorem curvatureEndomorphism_kulkarniNomizu_innerₗ_comp (A B : Module.End ℝ
     rw [isAlgebraicCurvature_constantCurvature.inner_curvatureEndomorphism_ιMulti,
       LinearMap.id_apply, constantCurvature_apply, exteriorPower.inner_ιMulti_two]
 
+/-- The bivector operator of the plane curvature tensor `planeCurvature u v` is the rank-one
+operator `ω ↦ ⟪u ∧ v, ω⟫ • (u ∧ v)`. -/
+@[simp]
+theorem curvatureEndomorphism_planeCurvature (u v : V) :
+    curvatureEndomorphism (planeCurvature u v) =
+      (innerₗ (⋀[ℝ]^2 V) (exteriorPower.ιMulti ℝ 2 ![u, v])).smulRight
+        (exteriorPower.ιMulti ℝ 2 ![u, v]) :=
+  exteriorPower.linearMap_ext_inner_ιMulti_two fun a b c d ↦ by
+    rw [(isAlgebraicCurvature_planeCurvature u v).inner_curvatureEndomorphism_ιMulti,
+      LinearMap.smulRight_apply, innerₗ_apply_apply, real_inner_smul_left,
+      exteriorPower.inner_ιMulti_two, exteriorPower.inner_ιMulti_two, planeCurvature_apply]
+
+/-- The quadratic form of the bivector operator of `planeCurvature u v` is the square of the
+pairing with `u ∧ v`. -/
+theorem inner_curvatureEndomorphism_planeCurvature (u v : V) (ω : ⋀[ℝ]^2 V) :
+    ⟪curvatureEndomorphism (planeCurvature u v) ω, ω⟫ =
+      ⟪exteriorPower.ιMulti ℝ 2 ![u, v], ω⟫ ^ 2 := by
+  rw [curvatureEndomorphism_planeCurvature, LinearMap.smulRight_apply, innerₗ_apply_apply,
+    real_inner_smul_left, sq]
+
 /-- In an orthonormal basis, the Ricci contraction of a pair-antisymmetric four-tensor is the
 sum of `curvatureEndomorphism r` pairings over `b i ∧ u` and `b i ∧ v`. -/
 theorem ricci_eq_sum_inner_curvatureEndomorphism_of_antisymm {ι : Type*} [Fintype ι]
@@ -516,7 +538,7 @@ theorem ofBivectorEnd_compContinuousLinearMap (f : W →L[ℝ] V)
     (ofBivectorEnd T).compContinuousLinearMap (fun _ ↦ f) =
       ofBivectorEnd (LinearMap.adjoint (exteriorPower.map 2 f.toLinearMap) ∘ₗ T ∘ₗ
         exteriorPower.map 2 f.toLinearMap) := by
-  simp only [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [f.ofExteriorSquareBilin_compContinuousLinearMap]
   congr 1
   apply bilinFormToEnd.injective

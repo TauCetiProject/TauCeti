@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.Localization.AsSubring
 public import TauCeti.RingTheory.Valuation.Center
 import TauCeti.RingTheory.Frobenius
-import TauCeti.RingTheory.Valuation.RamificationGroup
+import TauCeti.RingTheory.Valuation.Ramification.Group
 
 /-!
 # Valuation subrings centred at a prime, and the localization at the centre
@@ -180,8 +180,8 @@ instance : IsLocalization P.primeCompl (P.valuationSubringAtPrime L) :=
       (P.primeCompl_le_nonZeroDivisors_of_isFractionRing L) ↔ x ∈ P.valuationSubringAtPrime L := by
     rw [← ValuationSubring.mem_toSubring, valuationSubringAtPrime_toSubring]
     rfl
-  IsLocalization.isLocalization_of_algEquiv P.primeCompl <| AlgEquiv.ofRingEquiv
-    (f := { Equiv.subtypeEquivRight hmem with
+  IsLocalization.isLocalization_of_algEquiv P.primeCompl <| AlgEquiv.ofCommutes
+    (e := { Equiv.subtypeEquivRight hmem with
       map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl }) fun _ ↦ rfl
 
 /-- `B_P` is centred at `P`. -/

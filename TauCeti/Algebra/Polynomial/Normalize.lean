@@ -38,4 +38,11 @@ theorem natDegree_normalize' (p : R[X]) :
     (normalize p).natDegree = p.natDegree :=
   natDegree_eq_of_degree_eq (degree_normalize' p)
 
+/-- Normalizing a polynomial preserves its roots in any `R`-algebra. -/
+@[simp]
+theorem aeval_normalize_eq_zero_iff {S : Type*} [Semiring S] [Algebra R S] (x : S) (p : R[X]) :
+    aeval x (normalize p) = 0 ↔ aeval x p = 0 := by
+  rw [normalize_apply, map_mul]
+  exact ((Units.isUnit (normUnit p)).map (aeval x)).mul_left_eq_zero
+
 end Polynomial

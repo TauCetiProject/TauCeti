@@ -19,14 +19,15 @@ import TauCeti.RingTheory.NovikovSeries.Averaging
 Let `A ∈ GL(ι, ℤ)` act on the torus `ι → AddCircle p`, `p ≠ 0`, by `x ↦ A • x`, with
 `det (1 - Aⁿ) ≠ 0` for every `n ≥ 1`, and let `T = ℤⁱ / (1 - A) ℤⁱ`, a finite group with
 `|det (1 - A)|` elements. A point `y` of period `n` carries the torsion label `τₙ y ∈ T`
-(`Matrix.torsionLabel`). For the mapping torus `Y_A` of `A`, `T` is the torsion subgroup of
-`H₁(Y_A; ℤ)`, and up to sign `τₙ y` is the torsion part of the class of the closed orbit through
-`y` relative to the orbit through `0`; that identification of homology classes is not proved
-here, and the labels are used as they are defined. This file computes the orbit zeta function of
-`A` with each
-periodic orbit labelled by its torsion label and its period, in the Novikov ring
-`Nov(K, T × ℤ, N)` with `N (c, n) = n`, over a commutative `ℚ`-algebra `K`. With the Lefschetz
-signs `sgn det (1 - Aⁿ)` of the iterates, the result is
+(`Matrix.torsionLabel`). For the mapping torus `Y_A` of `A`, `H₁(Y_A; ℤ) ≃ T × ℤ`, and in these
+coordinates the class of the closed orbit through `y` is `(τₙ y, n)`
+(`TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_eq_torsionPeriodClassHom`); this file uses the
+labels as they are defined, and the orbit zeta function indexed by `H₁(Y_A; ℤ)` is deduced from
+its result in `TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.TorusAutomorphism`.
+This file computes the orbit zeta function of `A` with each periodic orbit labelled by its torsion
+label and its period, in the Novikov ring `Nov(K, T × ℤ, N)` with `N (c, n) = n`, over a
+commutative `ℚ`-algebra `K`. With the Lefschetz signs `sgn det (1 - Aⁿ)` of the iterates, the
+result is
 
 `ζ = 1 + P (ζ_A (e^(0, 1)) - 1)`,    `P = |T|⁻¹ ∑_{c ∈ T} e^(c, 0)`,
 

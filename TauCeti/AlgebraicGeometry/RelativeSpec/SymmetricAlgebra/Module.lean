@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.GlobalSectionsSmul
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Contraction
 public import TauCeti.AlgebraicGeometry.RelativeSpec.SymmetricAlgebra.Group
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.SMulVAddDistrib
 
 /-!
 # Scalar multiplication on `Spec_X (Sym F)`
@@ -43,7 +44,11 @@ addition of `𝕍(F)`, and the morphism `𝕍(F) ⟶ 𝕍(F')` induced by a map 
   `TauCeti.AlgebraicGeometry.lift_add_left_comp_relativeSpecSymmetricAlgebraSMul`: distributivity
   over the addition of points and of scalars;
 * `TauCeti.AlgebraicGeometry.isModHom_relativeSpec_map`: the morphism induced by `F' ⟶ F` is
-  `𝔸¹_X`-linear.
+  `𝔸¹_X`-linear;
+* `TauCeti.AlgebraicGeometry.smulVAddDistribClass_relativeSpecSymmetricAlgebra` and
+  `TauCeti.AlgebraicGeometry.smulVAddDistribClass_relativeSpecSymmetricAlgebra_map`: translation
+  of `𝕍(F)` on itself, and on `𝕍(F')` through the morphism induced by `F' ⟶ F`, distributes over
+  the scalar multiplication (`TauCeti.CategoryTheory.SMulVAddDistribClass`).
 
 ## References
 
@@ -215,6 +220,46 @@ instance isModHom_relativeSpec_map {F' F : QuasicoherentSheaf X} (a : F' ⟶ F) 
     IsModHom (𝔸(PUnit.{u + 1}; X).asOver X) ((MorphismProperty.Over.forget _ _ X).map
       ((relativeSpec X).map ((symmetricAlgebra X).map a).op)) :=
   isModHom_relativeSpec_map_toQuasicoherentAlgebra_map _ ((gradedSymmetricAlgebra X).map a)
+
+section Linear
+
+open TauCeti.CategoryTheory
+
+attribute [local instance] AddModObj.regular in
+/-- **Translation on a linear scheme is a morphism of cones.** The action of the group scheme
+`𝕍(F) = Spec_X (Sym F)` on itself by addition distributes over the scalar multiplication by the
+affine line `𝔸¹_X`: `c • (e + e') = c • e + c • e'`. -/
+instance smulVAddDistribClass_relativeSpecSymmetricAlgebra (F : QuasicoherentSheaf X) :
+    SMulVAddDistribClass (𝔸(PUnit.{u + 1}; X).asOver X)
+      ((MorphismProperty.Over.forget _ _ X).obj
+        ((relativeSpec X).obj (op ((symmetricAlgebra X).obj F))))
+      ((MorphismProperty.Over.forget _ _ X).obj
+        ((relativeSpec X).obj (op ((symmetricAlgebra X).obj F)))) :=
+  (smulVAddDistribClass_regular_iff _ _).2 fun _ c e e' ↦ by
+    simpa only [Hom.smul_def, smul_relativeSpecSymmetricAlgebra] using
+      lift_add_right_comp_relativeSpecSymmetricAlgebraSMul F c e e'
+
+/-- **Vector bundles act on abelian cones through linear maps.** For a map `a : G ⟶ F` of
+quasicoherent sheaves, the linear scheme `𝕍(F)` acts on `𝕍(G)` by translation through the
+induced homomorphism `𝕍(F) ⟶ 𝕍(G)`, and this action is a morphism of cones. -/
+theorem smulVAddDistribClass_relativeSpecSymmetricAlgebra_map {G F : QuasicoherentSheaf X}
+    (a : G ⟶ F) :
+    letI := AddModObj.regular ((MorphismProperty.Over.forget _ _ X).obj
+      ((relativeSpec X).obj (op ((symmetricAlgebra X).obj G))))
+    letI := AddMod.scalarRestriction ((MorphismProperty.Over.forget _ _ X).map
+      ((relativeSpec X).map ((symmetricAlgebra X).map a).op))
+      ((MorphismProperty.Over.forget _ _ X).obj
+        ((relativeSpec X).obj (op ((symmetricAlgebra X).obj G))))
+    SMulVAddDistribClass (𝔸(PUnit.{u + 1}; X).asOver X)
+      ((MorphismProperty.Over.forget _ _ X).obj
+        ((relativeSpec X).obj (op ((symmetricAlgebra X).obj F))))
+      ((MorphismProperty.Over.forget _ _ X).obj
+        ((relativeSpec X).obj (op ((symmetricAlgebra X).obj G)))) :=
+  letI := AddModObj.regular ((MorphismProperty.Over.forget _ _ X).obj
+    ((relativeSpec X).obj (op ((symmetricAlgebra X).obj G))))
+  SMulVAddDistribClass.scalarRestriction _
+
+end Linear
 
 end
 

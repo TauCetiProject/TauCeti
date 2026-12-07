@@ -74,6 +74,13 @@ theorem isRegular_vandermonde :
   IsRegular.prod fun _ _ ↦ IsRegular.prod fun _ hj ↦
     TauCeti.isRegular_X_sub_X (mem_Ioi.mp hj).ne'
 
+/-- The descending-staircase alternant is regular over every commutative coefficient ring. -/
+theorem _root_.TauCeti.isRegular_alternant_rev_fin_val :
+    IsRegular (TauCeti.alternant (Fin n) R (fun i => (Fin.rev i).val)) := by
+  rw [TauCeti.alternant_rev_fin_val_eq_vandermonde]
+  exact IsRegular.prod fun _ _ => IsRegular.prod fun _ hj =>
+    TauCeti.isRegular_X_sub_X (mem_Ioi.mp hj).ne
+
 /-- A polynomial divisible by each difference `X j - X i` of two variables is
 divisible by their product, the Vandermonde product. -/
 theorem vandermonde_dvd_of_forall_dvd {p : MvPolynomial (Fin n) R}

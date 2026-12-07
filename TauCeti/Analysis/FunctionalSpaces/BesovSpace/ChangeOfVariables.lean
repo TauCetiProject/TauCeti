@@ -77,8 +77,9 @@ is bounded below in terms of the derivative of `Φ⁻¹`, so `Φ^*` is bounded o
 * `TauCeti.BesovSpace.compCLEOfContDiff`: the isomorphism for a smooth diffeomorphism with bounded
   derivatives of every positive order.
 * `TauCeti.BesovSpace.translateEquiv`, `TauCeti.BesovSpace.compContinuousLinearEquiv`: translations,
-  with norms bounded uniformly in the translation
-  (`TauCeti.BesovSpace.exists_norm_translateEquiv_le`), and continuous linear automorphisms of `E`.
+  which commute with the Littlewood–Paley blocks (`TauCeti.BesovSpace.block_translateEquiv`) and so
+  are isometries (`TauCeti.BesovSpace.norm_translateEquiv_apply`), and continuous linear
+  automorphisms of `E`.
 
 ## References
 
@@ -1002,8 +1003,7 @@ private theorem compCLM_congr_equiv {Φ₁ Φ₂ : E ≃ E} (h : Φ₁ = Φ₂)
 
 variable (F φ s p q) in
 /-- **Translation on Besov spaces.** Translating by `a ∈ E`, `u ↦ u(· + a)`, is an isomorphism of
-`B^s_{p,q}` whose operator norm is bounded uniformly in `a`, `p` and `q`
-(`TauCeti.BesovSpace.exists_norm_translateEquiv_le`). -/
+`B^s_{p,q}`, and an isometry (`TauCeti.BesovSpace.norm_translateEquiv_apply`). -/
 def translateEquiv (a : E) : BesovSpace F φ s p q ≃L[ℂ] BesovSpace F φ s p q :=
   compCLE F φ s p q (Equiv.addRight a)
     (by dsimp only [Equiv.coe_addRight]; fun_prop)
@@ -1051,16 +1051,28 @@ theorem translateEquiv_add (a b : E) :
     toDistr_translateEquiv, compCLM_congr_equiv hab _ _ h₁ h₂,
     TemperedDistribution.compCLM_trans, ContinuousLinearMap.comp_apply]
 
-/-- **Uniform translation invariance of Besov norms.** There is `C`, depending only on `φ` and
-`s`, such that translation by any `a ∈ E` has operator norm at most `C` on `B^s_{p,q}` for all
-`1 ≤ p, q ≤ ∞`. -/
-theorem exists_norm_translateEquiv_le (φ : ContDiffBump (0 : E)) (s : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (a : E),
-      ‖(translateEquiv F φ s p q a : BesovSpace F φ s p q →L[ℂ] BesovSpace F φ s p q)‖ ≤ C := by
-  obtain ⟨C, hC, hnorm⟩ := exists_norm_compCLE_le (F := F) φ s 1
-  exact ⟨C, hC, fun {p q} _ _ a ↦ hnorm _ _ _ _
-    (fun _ hn _ x ↦ norm_iteratedFDeriv_addRight_le a hn x)
-    (fun _ hn _ x ↦ norm_iteratedFDeriv_addRight_le (-a) hn x)⟩
+/-- **Translation commutes with the Littlewood–Paley blocks.** The `j`-th block of the translate
+`u (· + a)` is the translate of the `j`-th block of `u`, as an `Lᵖ` function. -/
+@[simp]
+theorem block_translateEquiv (a : E) (u : BesovSpace F φ s p q) (j : ℕ) :
+    (translateEquiv F φ s p q a u).block j =
+      Lp.compMeasurePreserving (· + a) (measurePreserving_add_right volume a) (u.block j) := by
+  refine LinearMap.ker_eq_bot.1 Lp.ker_toTemperedDistributionCLM_eq_bot ?_
+  simp only [ContinuousLinearMap.coe_coe, Lp.toTemperedDistributionCLM_apply, coe_block,
+    toDistr_translateEquiv]
+  rw [littlewoodPaleyBlock_compCLM_addRight, ← coe_block]
+  exact compCLM_toTemperedDistribution_eq_compMeasurePreserving volume _ _
+    (measurePreserving_add_right volume a) _
+
+/-- **Translations are isometries of Besov spaces**: `‖u (· + a)‖ = ‖u‖` in `B^s_{p,q}`, since
+translation commutes with the Littlewood–Paley blocks and preserves `Lᵖ` norms. -/
+@[simp]
+theorem norm_translateEquiv_apply (a : E) (u : BesovSpace F φ s p q) :
+    ‖translateEquiv F φ s p q a u‖ = ‖u‖ := by
+  rw [← norm_weightedBlockNorms, ← norm_weightedBlockNorms]
+  refine congrArg _ (lp.ext (funext fun j ↦ ?_))
+  rw [weightedBlockNorms_apply, weightedBlockNorms_apply, block_translateEquiv,
+    Lp.norm_compMeasurePreserving]
 
 variable (F φ s p q) in
 /-- **Pullback along a continuous linear automorphism** `e` of `E`, as an isomorphism of

@@ -86,7 +86,10 @@ disc.
   a preconnected manifold is the signed count of preimages of any regular value.
 * `TauCeti.Manifold.Orientation.mapFundamentalClass_eq_degreeAtRegularValue_smul`: for a map
   between compact manifolds, with preconnected target, `f_*[M]` is the signed count of preimages
-  of a regular value times `[N]`.
+  of a regular value times `[N]`; for the integral fundamental classes this is
+  `Manifold.Orientation.singularHomologyMap_intFundamentalClass_eq_degreeAtRegularValue_smul`.
+* `Diffeomorph.mapFundamentalClass_toHomologicalOrientation`: an orientation-preserving
+  diffeomorphism of compact manifolds carries `[M]` to `[N]`.
 * `TauCeti.Manifold.Orientation.exists_singularHomologyMap_eq_degreeAtRegularValue_smul`: for a
   `C¹` map between compact connected boundaryless manifolds with any models, `f_* μ` is `±` the
   signed count of preimages of a regular value times `ν`, for any integral fundamental classes `μ`
@@ -319,6 +322,46 @@ theorem mapFundamentalClass_eq_degreeAtRegularValue_smul [CompactSpace M] [Compa
   rw [HomologicalOrientation.mapFundamentalClass_eq_degree_smul _ _ hE hF,
     degree_toHomologicalOrientation hE hF o o' f.continuous.isProperMap hy]
 
+/-- **The signed count of preimages computes the image of the integral fundamental class.** For a
+continuous map `f : M → N` between compact manifolds, with `N` preconnected, and a regular value `y`
+of `f`, `f_*[M]_ℤ = (degreeAtRegularValue o o' f y) • [N]_ℤ` in `Hₙ₊₁(N; ℤ)`, for the integral
+fundamental classes of the homological orientations of `o` and `o'`: the formula
+`TauCeti.Manifold.Orientation.mapFundamentalClass_eq_degreeAtRegularValue_smul` with coefficients
+in `ℤ` rather than `ULift ℤ`. -/
+theorem singularHomologyMap_intFundamentalClass_eq_degreeAtRegularValue_smul [CompactSpace M]
+    [CompactSpace N] [PreconnectedSpace N] {f : C(M, N)} {y : N} (hy : IsRegularValue I J f y) :
+    ContinuousMap.singularHomologyMap ℤ (n + 1) f
+        ((o.toHomologicalOrientation hE).intFundamentalClass hE) =
+      degreeAtRegularValue o o' f y • (o'.toHomologicalOrientation hF).intFundamentalClass hF := by
+  have hint := (o.toHomologicalOrientation hE).map_uliftIntIso_mapFundamentalClass hE f
+  rw [mapFundamentalClass_eq_degreeAtRegularValue_smul hE hF o o' hy] at hint
+  rw [HomologicalOrientation.intFundamentalClass_def (o'.toHomologicalOrientation hF) hF]
+  -- `hint` uses the map of `singularHomologyFunctor` on `TopCat.ofHom f`, which is
+  -- `ContinuousMap.singularHomologyMap` by definition; it closes the goal once the integer
+  -- degree is pulled out of the change of coefficients.
+  exact hint.symm.trans (map_zsmul (ModuleCat.Hom.hom _) _ _)
+
+/-- **Orientation-preserving diffeomorphisms preserve fundamental classes.** A `C^k`
+diffeomorphism `Φ : M ≃ N`, `k ≠ 0`, between compact manifolds with `N` preconnected, preserving
+the orientations `o` and `o'` at every point, carries the fundamental class of `M` to that of
+`N`. -/
+theorem _root_.Diffeomorph.mapFundamentalClass_toHomologicalOrientation [CompactSpace M]
+    [CompactSpace N] [PreconnectedSpace N] {k : WithTop ℕ∞} (Φ : M ≃ₘ^k⟮I, J⟯ N) (hk : k ≠ 0)
+    (hΦ : ∀ x, IsOrientationPreservingAt o o' Φ x) :
+    (o.toHomologicalOrientation hE).mapFundamentalClass hE Φ.toHomeomorph.toContinuousMap =
+      (o'.toHomologicalOrientation hF).fundamentalClass hF := by
+  rcases isEmpty_or_nonempty N with hN | ⟨⟨y⟩⟩
+  · -- Over an empty manifold every class satisfies the local characterization vacuously.
+    exact HomologicalOrientation.eq_fundamentalClass _ _ fun y ↦ isEmptyElim y
+  -- Every value is regular, with the single preimage `Φ.symm y`, where `Φ` preserves orientation.
+  have hfib : ⇑Φ ⁻¹' {y} = {Φ.symm y} :=
+    (Φ.toEquiv.image_symm_eq_preimage {y}).symm.trans Set.image_singleton
+  have hdeg : degreeAtRegularValue o o' Φ y = 1 := by
+    rw [degreeAtRegularValue_eq_ncard fun x _ ↦ hΦ x, hfib, Set.ncard_singleton, Nat.cast_one]
+  refine (mapFundamentalClass_eq_degreeAtRegularValue_smul hE hF o o'
+    (Φ.isLocalDiffeomorph.isRegularValue hk y)).trans ?_
+  rw [Homeomorph.coe_toContinuousMap, Diffeomorph.coe_toHomeomorph, hdeg, one_smul]
+
 end General
 
 section SameModel
@@ -384,17 +427,20 @@ theorem degree_toBoundarylessModel_toHomologicalOrientation [PreconnectedSpace N
     (o' : Manifold.Orientation 𝓘(ℝ, E) N (Fin (n + 1)))
     {f : C(M, N)} (hf : IsProperMap f) {y : N} (hy : IsRegularValue I 𝓘(ℝ, E) f y) :
     (o.toBoundarylessModel.toHomologicalOrientation hE).degree
-        (o'.toHomologicalOrientation hE) hE (f.comp (BoundarylessModel.homeomorph I M).symm) =
+        (o'.toHomologicalOrientation hE) hE (f.comp (BoundarylessModel.homeomorph I
+            M).symm.toContinuousMap) =
       degreeAtRegularValue o o' f y := by
-  have hcoe : ⇑(f.comp (BoundarylessModel.homeomorph I M).symm : C(BoundarylessModel I M, N)) =
+  have hcoe : ⇑(f.comp (BoundarylessModel.homeomorph I M).symm.toContinuousMap :
+      C(BoundarylessModel I M, N)) =
       f ∘ (BoundarylessModel.homeomorph I M).symm := by
-    rw [ContinuousMap.coe_comp, ContinuousMap.coe_ofClass]
-  have hproper : IsProperMap (f.comp (BoundarylessModel.homeomorph I M).symm :
+    rw [ContinuousMap.coe_comp, Homeomorph.coe_toContinuousMap]
+  have hproper : IsProperMap (f.comp (BoundarylessModel.homeomorph I M).symm.toContinuousMap :
       C(BoundarylessModel I M, N)) := by
     rw [hcoe]
     exact hf.comp (BoundarylessModel.homeomorph I M).symm.isProperMap
   have hy' : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ, E)
-      (f.comp (BoundarylessModel.homeomorph I M).symm : C(BoundarylessModel I M, N)) y := by
+      (f.comp (BoundarylessModel.homeomorph I M).symm.toContinuousMap : C(BoundarylessModel I M,
+          N)) y := by
     rw [hcoe]
     exact (BoundarylessModel.isRegularValue_comp_homeomorph_symm_iff f y).2 hy
   rw [degree_toHomologicalOrientation hE hE o.toBoundarylessModel o' hproper hy', hcoe,
@@ -411,7 +457,7 @@ theorem mapFundamentalClass_toBoundarylessModel_eq_degreeAtRegularValue_smul
     (o' : Manifold.Orientation 𝓘(ℝ, E) N (Fin (n + 1)))
     {f : C(M, N)} {y : N} (hy : IsRegularValue I 𝓘(ℝ, E) f y) :
     (o.toBoundarylessModel.toHomologicalOrientation hE).mapFundamentalClass hE
-        (f.comp (BoundarylessModel.homeomorph I M).symm) =
+        (f.comp (BoundarylessModel.homeomorph I M).symm.toContinuousMap) =
       degreeAtRegularValue o o' f y • (o'.toHomologicalOrientation hE).fundamentalClass hE := by
   rw [HomologicalOrientation.mapFundamentalClass_eq_degree_smul _ _ hE hE,
     o.degree_toBoundarylessModel_toHomologicalOrientation hE o'
@@ -463,8 +509,8 @@ private theorem exists_singularHomologyMap_eq_degreeAtRegularValue_smul_of_diffe
   let oN := o'.pullback ιN.contMDiff hιN (by simp [hV])
   -- Read on the copies, `f` is `g = ιN⁻¹ ∘ f ∘ ιM`, with the same degree at `ιN⁻¹ y`.
   let g : C(M', N') :=
-    (ιN.symm.toHomeomorph : C(N, N')).comp
-      (f.comp (ιM.toHomeomorph : C(M', M)))
+    (ContinuousMap.ofClass ιN.symm.toHomeomorph).comp
+      (f.comp (ContinuousMap.ofClass ιM.toHomeomorph))
   have hιg : ⇑ιN ∘ ⇑g = ⇑f ∘ ⇑ιM := funext fun x ↦ by simp [g]
   have hg : MDifferentiable 𝓘(ℝ, V) 𝓘(ℝ, V) g :=
     (ιN.symm.contMDiff.comp (hf.comp ιM.contMDiff)).mdifferentiable one_ne_zero
@@ -491,8 +537,8 @@ private theorem exists_singularHomologyMap_eq_degreeAtRegularValue_smul_of_diffe
   refine ⟨s₁ * s₂, ?_, ?_⟩
   · rcases hs₁ with rfl | rfl <;> rcases hs₂ with rfl | rfl <;> simp
   -- `f ∘ ιM = ιN ∘ g` carries `±[M']` to `±deg • ιN_*[N']`.
-  have hcomp : f.comp (ιM.toHomeomorph : C(M', M)) =
-      (ιN.toHomeomorph : C(N', N)).comp g :=
+  have hcomp : f.comp ιM.toHomeomorph.toContinuousMap =
+      ιN.toHomeomorph.toContinuousMap.comp g :=
     ContinuousMap.ext fun x ↦ (congrFun hιg x).symm
   rw [map_zsmul, ← HomologicalOrientation.mapFundamentalClass_comp, hcomp,
     HomologicalOrientation.mapFundamentalClass_comp, key, singularHomologyFunctor_obj_map_hom_apply,

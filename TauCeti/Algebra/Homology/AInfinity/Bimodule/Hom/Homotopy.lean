@@ -20,6 +20,14 @@ chain homotopies, so homotopic bimodule morphisms induce the same map on cohomol
 We provide reversal, concatenation, and composition with bimodule morphisms on both sides.
 These are the homotopies used in two-sided bar constructions and bimodule comparisons.
 
+On a block of left inputs, a module element and a block of right inputs, the bar map deconcatenates
+both blocks and applies the Taylor map to the inner pieces, the outer left piece carrying the Koszul
+twist of the left coaction (`TauCeti.AInfinityBimoduleHom.Homotopy.barMap_tmul_subword`). As for
+morphisms, the Taylor map is unsuspended into components
+`h_{i,1,j} : A^{⊗ i} ⊗ M ⊗ B^{⊗ j} → N` (`TauCeti.AInfinityBimoduleHom.Homotopy.component`), of
+cohomological degree `-1 - i - j`, which determine the homotopy; the component with no algebra
+inputs is the unary chain homotopy.
+
 The conventions follow V. Lyubashenko and O. Manzyuk,
 *A-infinity-bimodules and Serre A-infinity-functors*, and Getzler--Jones,
 *A-infinity algebras and the cyclic bar complex*, Sections 1--2. The interface parallels
@@ -295,6 +303,121 @@ theorem barMap_compLeft (h : Homotopy f g) (l : AInfinityBimoduleHom LL MM) :
 theorem taylor_compLeft (h : Homotopy f g) (l : AInfinityBimoduleHom LL MM) :
     (h.compLeft l).taylor = h.taylor ∘ₗ l.barMap := by
   simp only [taylor_def, barMap_compLeft, LinearMap.comp_assoc]
+
+/-! ### The bar map on pure words -/
+
+/-- The bar map of a homotopy on a block of an ambient tuple of `A`, a module element and a block
+of an ambient tuple of `B`: both blocks are deconcatenated, the Taylor map takes the inner pieces,
+and the outer left piece carries the Koszul twist of the left coaction, as an odd map passes it. -/
+theorem barMap_tmul_subword (h : Homotopy f g) {n : ℕ} (z : Fin n → A) (a l : ℕ) (x : M)
+    {n' : ℕ} (y : Fin n' → B) (c k : ℕ) :
+    h.barMap ((TensorWords.subword R z a l ⊗ₜ x) ⊗ₜ TensorWords.subword R y c k) =
+      ∑ q ∈ Finset.range (k + 1), ∑ p ∈ Finset.range (l + 1),
+        ((TensorWords.grading (AA.grading.shift 1)).koszulTwist (-1)
+              (TensorWords.subword R z a p) ⊗ₜ
+            h.taylor ((TensorWords.subword R z (a + p) (l - p) ⊗ₜ x) ⊗ₜ
+              TensorWords.subword R y c q)) ⊗ₜ
+          TensorWords.subword R y (c + q) (k - q) := by
+  rw [h.barMap_eq_cofreeLift, Comodule.Hom.cofreeLift_toLinearMap]
+  simp only [LinearMap.comp_apply, Comodule.cofree_coact_tmul, TensorWords.comul_eq_deconcatenation,
+    TensorWords.deconcatenation_subword, TensorProduct.tmul_sum, map_sum,
+    TensorProduct.assoc_symm_tmul, LinearMap.rTensor_tmul, Comodule.leftCoactRTensor_tmul,
+    Comodule.leftCofreeCoact_tmul, TensorProduct.sum_tmul, TensorProduct.assoc_tmul,
+    TensorProduct.map_tmul]
+
+/-! ### Unsuspended components -/
+
+/-- The unsuspended component of a bimodule homotopy with `i` left and `j` right algebra inputs:
+the two-sided unsuspension `TauCeti.AInfinityBimodule.unsuspend` of the restriction of its Taylor
+map to `(sA)^⊗i ⊗ sM ⊗ (sB)^⊗j`, curried with the module variable first. It has cohomological
+degree `-1 - i - j` (`TauCeti.AInfinityBimoduleHom.Homotopy.component_mem_piece`), one less than
+the component of a morphism. -/
+def component (h : Homotopy f g) (i j : ℕ) :
+    M →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin i ↦ A)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j ↦ B) N) :=
+  unsuspend AA.grading MM.grading BB.grading i j
+    (h.taylor ∘ₗ TensorProduct.map ((TensorWords.of R A i).rTensor M) (TensorWords.of R B j))
+
+/-- An unsuspended component evaluates the Taylor map on Koszul-twisted inputs. -/
+theorem component_apply (h : Homotopy f g) (i j : ℕ) (x : M) (a : Fin i → A) (b : Fin j → B) :
+    h.component i j x a b = h.taylor
+      ((TensorWords.of R A i (PiTensorProduct.tprod R
+          fun k ↦ AA.grading.koszulTwist ((i : ℤ) + j - k) (a k)) ⊗ₜ
+        MM.grading.koszulTwist j x) ⊗ₜ
+      TensorWords.of R B j (PiTensorProduct.tprod R
+        fun k ↦ BB.grading.koszulTwist ((j : ℤ) - 1 - k) (b k))) := by
+  rw [component, unsuspend_apply, LinearMap.comp_apply, TensorProduct.map_tmul,
+    LinearMap.rTensor_tmul]
+
+/-- On a pair of pure bar words, the Taylor map evaluates the unsuspended component on
+Koszul-twisted inputs. -/
+theorem taylor_tmul_of_tprod (h : Homotopy f g) (i j : ℕ) (x : M) (a : Fin i → A)
+    (b : Fin j → B) :
+    h.taylor ((TensorWords.of R A i (PiTensorProduct.tprod R a) ⊗ₜ x) ⊗ₜ
+      TensorWords.of R B j (PiTensorProduct.tprod R b)) =
+        h.component i j (MM.grading.koszulTwist j x)
+          (fun k ↦ AA.grading.koszulTwist ((i : ℤ) + j - k) (a k))
+          (fun k ↦ BB.grading.koszulTwist ((j : ℤ) - 1 - k) (b k)) := by
+  have e := apply_tmul_tprod_eq_unsuspend AA.grading MM.grading BB.grading i j
+    (h.taylor ∘ₗ TensorProduct.map ((TensorWords.of R A i).rTensor M) (TensorWords.of R B j))
+    x a b
+  rwa [LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.rTensor_tmul] at e
+
+/-- With no algebra inputs, the unsuspended component is the unary component. -/
+@[simp]
+theorem component_zero_zero_apply (h : Homotopy f g) (x : M) (a : Fin 0 → A) (b : Fin 0 → B) :
+    h.component 0 0 x a b = h.linearHomotopy x := by
+  rw [component_apply, TensorWords.of_tprod_eq_subword,
+    TensorWords.subword_length_zero R _ le_rfl, TensorWords.of_tprod_eq_subword,
+    TensorWords.subword_length_zero R _ le_rfl, linearHomotopy_apply]
+  simp only [Nat.cast_zero, InternalGrading.koszulTwist_zero, LinearMap.id_apply]
+
+/-- The unsuspended component with `i` left and `j` right inputs has cohomological degree
+`-1 - i - j` in the original gradings. -/
+theorem component_mem_piece (h : Homotopy f g) (i j : ℕ) {x : M} {p : ℤ}
+    (hx : x ∈ MM.grading.piece p) (a : Fin i → A) (d : Fin i → ℤ)
+    (ha : ∀ k, a k ∈ AA.grading.piece (d k)) (b : Fin j → B) (e : Fin j → ℤ)
+    (hb : ∀ k, b k ∈ BB.grading.piece (e k)) :
+    h.component i j x a b ∈ NN.grading.piece ((∑ k, d k) + p + (∑ k, e k) - 1 - i - j) := by
+  have hc := unsuspend_mem_piece AA.grading MM.grading BB.grading
+    (GN := NN.grading.shift 1) i j
+    (F := h.taylor ∘ₗ TensorProduct.map ((TensorWords.of R A i).rTensor M) (TensorWords.of R B j))
+    (-1) (fun hy a' d' ha' b' e' hb' ↦ by
+      rw [LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.rTensor_tmul]
+      exact h.isHomogeneous_taylor.map_mem
+        (tmul_of_tprod_mem_barGrading AA BB MM.grading i j a' d' ha' hy b' e' hb')) hx a d ha
+    b e hb
+  -- Reading the output in the unshifted grading of `N` adds one to its degree.
+  rw [InternalGrading.shift_piece, ← component] at hc
+  convert hc using 2
+  ring
+
+/-- Homotopies between fixed morphisms are determined by their unsuspended components. -/
+theorem ext_component {h h' : Homotopy f g} (e : ∀ i j, h.component i j = h'.component i j) :
+    h = h' :=
+  ext <| TensorWords.linearMap_ext_threefold R A fun i j a x b ↦ by
+    rw [taylor_tmul_of_tprod, taylor_tmul_of_tprod, e]
+
+@[simp]
+theorem component_refl (f : AInfinityBimoduleHom MM NN) (i j : ℕ) :
+    (refl f).component i j = 0 := by
+  ext x a b
+  rw [component_apply, taylor_refl, LinearMap.zero_apply, LinearMap.zero_apply,
+    _root_.zero_apply, _root_.zero_apply]
+
+@[simp]
+theorem component_symm (h : Homotopy f g) (i j : ℕ) :
+    h.symm.component i j = -h.component i j := by
+  ext x a b
+  rw [component_apply, taylor_symm, LinearMap.neg_apply, LinearMap.neg_apply,
+    _root_.neg_apply, _root_.neg_apply, component_apply]
+
+@[simp]
+theorem component_trans (h : Homotopy f g) (h' : Homotopy g k) (i j : ℕ) :
+    (h.trans h').component i j = h.component i j + h'.component i j := by
+  ext x a b
+  rw [component_apply, taylor_trans, LinearMap.add_apply, LinearMap.add_apply,
+    _root_.add_apply, _root_.add_apply, component_apply, component_apply]
 
 end Homotopy
 

@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.EmbeddingReal
-public import TauCeti.MeasureTheory.Measure.Atom
 public import TauCeti.Probability.Quantile
+
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Atomless standard-Borel transport to the unit interval
@@ -54,7 +55,8 @@ private def atomless_standardBorel_mod0MeasureIso (α) [MeasurableSpace α]
   have hne : Nonempty α := nonempty_of_isProbabilityMeasure μ
   have hprob : IsProbabilityMeasure (Measure.map (embeddingReal α) μ) := inferInstance
   have hnull : NullSingletonClass (Measure.map (embeddingReal α) μ) :=
-    nullSingletonClass_map_of_injective (measurableEmbedding_embeddingReal α).measurable
+    nullSingletonClass_map_of_injective
+      (measurableEmbedding_embeddingReal α).measurable.aemeasurable
       (measurableEmbedding_embeddingReal α).injective
   exact ((measurableEmbedding_embeddingReal α).mod0MeasureIso rfl).trans
     (@realMod0MeasureIso (Measure.map (embeddingReal α) μ) hprob hnull)

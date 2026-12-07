@@ -40,7 +40,9 @@ At infinity, the inverse natural power `t ↦ t⁻¹ ^ k` is integrable on `(c, 
 
 On bounded intervals, the even power `x ↦ |x| ^ p` is interval integrable for every `p > -1`
 (`TauCeti.intervalIntegrable_abs_rpow`), the two-sided form of Mathlib's
-`intervalIntegral.intervalIntegrable_rpow'`. So is `x ↦ |sin x| ^ p`
+`intervalIntegral.intervalIntegrable_rpow'`, and so are its translates `x ↦ |x + h| ^ p`
+(`TauCeti.intervalIntegrable_abs_add_rpow`) and the difference `| |x + h| ^ p - |x| ^ p |`
+(`TauCeti.intervalIntegrable_abs_abs_add_rpow_sub`). So is `x ↦ |sin x| ^ p`
 (`TauCeti.intervalIntegrable_abs_sin_rpow`), whose singularities at the zeros `kπ` of the sine
 are of this type by Jordan's inequality. For `p ≤ 0`, the latter dominates, up to a constant
 factor, the powers `|z - w| ^ p` of the distance from a point `z` running along a circle about `c`
@@ -138,6 +140,18 @@ theorem intervalIntegrable_abs_rpow {p : ℝ} (hp : -1 < p) (a b : ℝ) :
     · rw [IntervalIntegrable.iff_comp_neg]
       simpa only [abs_neg, neg_zero] using hpos (-c) (neg_nonneg.2 hc)
   exact (h a).symm.trans (h b)
+
+/-- For `p > -1`, the translate `x ↦ |x + h| ^ p` of `|x| ^ p` is interval integrable on every
+bounded interval. -/
+theorem intervalIntegrable_abs_add_rpow {p : ℝ} (hp : -1 < p) (h a b : ℝ) :
+    IntervalIntegrable (fun x : ℝ ↦ |x + h| ^ p) volume a b := by
+  simpa using (intervalIntegrable_abs_rpow hp (a + h) (b + h)).comp_add_right h
+
+/-- For `p > -1`, the difference `x ↦ | |x + h| ^ p - |x| ^ p |` between `|x| ^ p` and its
+translate by `h` is interval integrable on every bounded interval. -/
+theorem intervalIntegrable_abs_abs_add_rpow_sub {p : ℝ} (hp : -1 < p) (h a b : ℝ) :
+    IntervalIntegrable (fun x : ℝ ↦ |(|x + h| ^ p - |x| ^ p)|) volume a b :=
+  ((intervalIntegrable_abs_add_rpow hp h a b).sub (intervalIntegrable_abs_rpow hp a b)).abs
 
 /-- For `p > -1`, the power `x ↦ |sin x| ^ p` is interval integrable on every bounded interval,
 although it is unbounded near the zeros of the sine when `p < 0`. -/

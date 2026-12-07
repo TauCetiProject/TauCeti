@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.WithDensity.Compact
 
 /-!
@@ -16,9 +18,10 @@ For a set `U ⊆ ℂ` and a real weight `w`, the weighted area measure `w(z) dA(
 `TauCeti.weightedAreaMeasure U w`, Lebesgue measure on `U` with density `w` (negative values of `w`
 count as `0`). Integrals against it are weighted integrals over `U`
 (`TauCeti.lintegral_weightedAreaMeasure`). It is concentrated on `U` when `U` is measurable
-(`TauCeti.ae_mem_weightedAreaMeasure`). When `w` is continuous and positive on `U`, Lebesgue
-measure on each compact subset of `U` is at most a finite multiple of it
-(`TauCeti.exists_restrict_le_smul_weightedAreaMeasure`).
+(`TauCeti.ae_mem_weightedAreaMeasure`), and functions continuous on a measurable `U` are almost
+everywhere strongly measurable for it (`TauCeti.aestronglyMeasurable_weightedAreaMeasure`). When
+`w` is continuous and positive on `U`, Lebesgue measure on each compact subset of `U` is at most a
+finite multiple of it (`TauCeti.exists_restrict_le_smul_weightedAreaMeasure`).
 -/
 
 public noncomputable section
@@ -56,6 +59,14 @@ theorem weightedAreaMeasure_apply {A : Set ℂ} (hA : MeasurableSet A) :
 /-- A weighted area measure on a measurable set `U` is concentrated on `U`. -/
 theorem ae_mem_weightedAreaMeasure (hU : MeasurableSet U) : ∀ᵐ x ∂weightedAreaMeasure U w, x ∈ U :=
   (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem hU)
+
+/-- A function continuous on a measurable set `U` is almost everywhere strongly measurable for the
+weighted area measure on `U`, which is absolutely continuous with respect to Lebesgue measure on
+`U`. -/
+theorem aestronglyMeasurable_weightedAreaMeasure {E : Type*} [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] {f : ℂ → E} (hU : MeasurableSet U)
+    (hf : ContinuousOn f U) : AEStronglyMeasurable f (weightedAreaMeasure U w) :=
+  (hf.aestronglyMeasurable hU).mono_ac (withDensity_absolutelyContinuous _ _)
 
 /-- **Lebesgue measure is dominated by a positive weight.** If `w` is continuous and positive on
 `U`, Lebesgue measure on each compact subset `K` of `U` is at most a finite multiple of the

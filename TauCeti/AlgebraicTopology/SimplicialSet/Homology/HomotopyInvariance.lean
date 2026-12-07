@@ -24,6 +24,10 @@ subcomplex, and the chain homotopy is obtained from `Homotopy.descCokernel`.  Th
 compatibility of the chain homotopies of Mathlib's absolute homotopy invariance
 (`Mathlib/AlgebraicTopology/SimplicialSet/Homology/HomotopyInvariance.lean`, F. Odermatt,
 J. Riou), which comes from the commutative square of simplicial homotopies.
+
+On the summand of an `n`-simplex `x`, the chain homotopy of an absolute simplicial homotopy `H` is
+minus the alternating sum of the summands of the prism simplices of `x`
+(`SSet.Homotopy.ιChainComplex_chainComplexMap_hom`).
 -/
 
 @[expose] public section
@@ -55,6 +59,19 @@ lemma chainComplexMap_hom_comm (H : SSet.Homotopy f g) (H' : SSet.Homotopy f' g'
       simp only [SimplicialObject.Homotopy.whiskerRight_h, Functor.whiskeringRight_obj_map,
         Functor.whiskerRight_app, ← Functor.map_comp,
         H.toSimplicialObjectHomotopy_h_comm H' hu p i])
+
+/-- **The chain homotopy on a simplex.** The chain homotopy induced by a simplicial homotopy `H`
+sends the summand of an `n`-simplex `x` to minus the alternating sum of the summands of the prism
+simplices `H.toSimplicialObjectHomotopy.h k x`, `0 ≤ k ≤ n`. -/
+@[reassoc]
+lemma ιChainComplex_chainComplexMap_hom (H : SSet.Homotopy f g) (R : C) {n : ℕ} (x : X _⦋n⦌) :
+    X.ιChainComplex x ≫ (H.chainComplexMap R).hom n (n + 1) =
+      -∑ k : Fin (n + 1), ((-1 : ℤ) ^ (k : ℕ)) •
+        Y.ιChainComplex (R := R) (H.toSimplicialObjectHomotopy.h k x) := by
+  dsimp only [SSet.Homotopy.chainComplexMap, SimplicialObject.Homotopy.sSetChainComplexMap,
+    SimplicialObject.Homotopy.toChainHomotopy]
+  rw [SimplicialObject.Homotopy.ToChainHomotopy.hom_eq]
+  simp [Preadditive.comp_sum, ιChainComplex]
 
 end SSet.Homotopy
 

@@ -31,9 +31,9 @@ Inserting an entry commutes with dropping the first or last entry away from the 
 entries away from it (`Fin.contractNth_castSucc_castSucc_insertNth_succ`,
 `Fin.contractNth_succ_castSucc_insertNth_castSucc`).
 A tuple of length three is determined by its three entries. A tuple in a sum type that starts on
-the left, ends on the right and never steps from right to left steps from left to right exactly
-once. Finally, a tuple can be built by finite dependent choice, each entry chosen relative to the
-set of the earlier ones.
+the left and ends on the right steps from left to right, and does so exactly once if it never
+steps back from right to left. Finally, a tuple can be built by finite dependent choice, each
+entry chosen relative to the set of the earlier ones.
 
 ## Main results
 
@@ -52,7 +52,11 @@ set of the earlier ones.
 * `Fin.tail_tail_comp_swap_zero_one`: exchanging the first two entries leaves
   `Fin.tail (Fin.tail a)` unchanged.
 * `Fin.tail_snoc`: dropping the first entry commutes with appending a last one.
+* `Fin.tail_single_zero`, `Fin.tail_single_succ`: dropping the first entry of `Pi.single i x`
+  gives the zero tuple for `i = 0` and `Pi.single j x` for `i = j.succ`.
 * `Fin.snoc_tail_comp_rev`: appending the first entry to the reversed tail reverses the tuple.
+* `Fin.contractNth_castSucc_comp_rev`: contracting two adjacent entries commutes with reversing
+  the tuple, up to reversing the operation.
 * `Fin.init_comp_rev`: dropping the last entry of the reversed tuple is reversing the tail.
 * `Fin.init_cons`: dropping the last entry commutes with prepending a first one.
 * `Fin.snoc_self_zero_succ`: in `q 0, …, q n, q 0`, the entry after the `i`-th is `q (i + 1)`.
@@ -91,6 +95,10 @@ set of the earlier ones.
   contracting the two overwrites entry `j` by the contraction.
 * `Fin.contractNth_castSucc_window_apply`: contracting two adjacent entries inside a window of
   consecutive entries is contracting them in the whole tuple.
+* `Fin.contractNth_castSucc_castAdd_apply_castAdd`, `Fin.contractNth_castSucc_castAdd_apply_natAdd`,
+  `Fin.contractNth_castSucc_natAdd_apply_castAdd`, `Fin.contractNth_castSucc_natAdd_apply_natAdd`:
+  contracting inside one of the two blocks of a tuple of length `p + q + 1` contracts inside that
+  block and leaves the other block unchanged.
 * `Fin.insertNth_apply_zero_of_ne_zero`, `Fin.insertNth_apply_last_of_ne_last`: inserting away
   from the first (last) position keeps the first (last) entry.
 * `Fin.insertNth_apply_of_ne_fin_two`: in a pair, inserting at one position puts the single entry
@@ -105,6 +113,10 @@ set of the earlier ones.
 * `Fin.injective_comp_succAbove_of_eq` and `Fin.range_comp_succAbove_of_eq`: if `b p = b q`,
   deleting the entry at `p` or at `q` gives an injective tuple in the same cases, and does not
   change the set of entries.
+* `Fin.exists_isLeft_castSucc_and_isRight_succ`: a tuple in `α ⊕ β` from the left summand to the
+  right one steps from left to right somewhere.
+* `Fin.exists_isRight_castSucc_and_isLeft_succ_or_monotone`: a tuple in `α ⊕ β` either steps from
+  right to left somewhere or never leaves the right summand once it has entered it.
 * `Fin.existsUnique_isLeft_castSucc_and_isRight_succ`: a tuple in `α ⊕ β` from the left summand to
   the right one that never steps back steps from left to right exactly once.
 * `Fin.comp_succ_succAbove_comp_predAbove`: when adjacent entries at `p.castSucc` and `p.succ`
@@ -116,6 +128,7 @@ set of the earlier ones.
   its list of entries.
 * `Fin.exists_tuple_forall_image_Iio`: finite dependent choice, building a tuple each of whose
   entries is chosen relative to the set of the earlier entries.
+* `Fin.range_fin_two`: the range of a pair `u : Fin 2 → α` is `{u 0, u 1}`.
 -/
 
 public section
@@ -192,6 +205,22 @@ theorem tail_tail_comp_swap_zero_one {n : ℕ} (a : Fin (n + 2) → α) :
 theorem tail_snoc {n : ℕ} (a : Fin (n + 1) → α) (x : α) :
     tail (snoc a x : Fin (n + 2) → α) = snoc (tail a) x := by
   conv_lhs => rw [← cons_self_tail a, ← cons_snoc_eq_snoc_cons, tail_cons]
+
+/-- Dropping the first entry of `Pi.single 0 x` leaves the zero tuple. -/
+@[simp]
+theorem tail_single_zero {n : ℕ} {β : Fin (n + 1) → Type*} [∀ i, Zero (β i)] (x : β 0) :
+    tail (Pi.single 0 x) = 0 := by
+  ext j
+  simp [tail_def, succ_ne_zero]
+
+/-- Dropping the first entry of `Pi.single j.succ x` gives `Pi.single j x`. -/
+@[simp]
+theorem tail_single_succ {n : ℕ} {β : Fin (n + 1) → Type*} [∀ i, Zero (β i)] (j : Fin n)
+    (x : β j.succ) : tail (Pi.single j.succ x) = Pi.single j x := by
+  ext i
+  rcases eq_or_ne i j with rfl | h
+  · simp [tail_def]
+  · simp [tail_def, h]
 
 /-- Appending the first entry of `a` to its reversed tail is reversing `a`. -/
 theorem snoc_tail_comp_rev {α : Type*} {n : ℕ} (a : Fin (n + 1) → α) :
@@ -450,6 +479,26 @@ theorem contractNth_castSucc_comp_swap (hcomm : ∀ x y : α, op x y = op y x)
     simp only [Fin.contractNth_apply_of_gt _ _ _ _ hk, Function.comp_apply,
       Equiv.swap_apply_of_ne_of_ne h₁ h₂]
 
+/-- Reversing a tuple turns the contraction of its entries `j` and `j + 1` by `op` into the
+contraction of the entries `rev j` and `rev j + 1` of the reversed tuple by the opposite
+operation. -/
+theorem contractNth_castSucc_comp_rev (j : Fin n) (a : Fin (n + 1) → α) :
+    contractNth j.castSucc op a ∘ rev =
+      contractNth (rev j).castSucc (fun x y => op y x) (a ∘ rev) := by
+  funext k
+  have hk := k.isLt
+  have hj := j.isLt
+  rcases lt_trichotomy (k : ℕ) (n - 1 - j) with h | h | h
+  · rw [Function.comp_apply, contractNth_apply_of_gt _ _ _ _ (by simp; omega),
+      contractNth_apply_of_lt _ _ _ _ (by simp; omega)]
+    exact congrArg a (Fin.ext (by simp; omega))
+  · rw [Function.comp_apply, contractNth_apply_of_eq _ _ _ _ (by simp; omega),
+      contractNth_apply_of_eq _ _ _ _ (by simp; omega)]
+    exact congrArg₂ (fun i i' => op (a i) (a i')) (Fin.ext (by simp)) (Fin.ext (by simp; omega))
+  · rw [Function.comp_apply, contractNth_apply_of_lt _ _ _ _ (by simp; omega),
+      contractNth_apply_of_gt _ _ _ _ (by simp; omega)]
+    exact congrArg a (Fin.ext (by simp))
+
 /-- Inserting `x` at `j.castSucc` and then contracting the entries `j` and `j + 1` overwrites
 entry `j` of the tuple by `op x (a j)`. -/
 theorem contractNth_castSucc_insertNth_castSucc (j : Fin n) (x : α) (a : Fin n → α) :
@@ -480,6 +529,46 @@ theorem contractNth_castSucc_window_apply {m c : ℕ} (a : Fin (m + 1) → α) {
   · rw [contractNth_apply_of_gt _ _ _ _ (by simpa using hl),
       contractNth_apply_of_gt _ _ _ _ (by simp; omega)]
     exact congrArg a (Fin.ext (by simp; omega))
+
+/-- Contracting two adjacent entries among the first `p + 1` entries of a tuple of length
+`p + q + 1` and reading off one of the first `p` entries is contracting them in the first
+`p + 1` entries. -/
+theorem contractNth_castSucc_castAdd_apply_castAdd {p q : ℕ} (a : Fin (p + q + 1) → α)
+    (i k : Fin p) :
+    contractNth (castAdd q i).castSucc op a (castAdd q k) =
+      contractNth i.castSucc op
+        (fun k : Fin (p + 1) ↦ a (Fin.cast (Nat.add_right_comm p 1 q) (castAdd q k))) k := by
+  have := contractNth_castSucc_window_apply op a (x := 0) (c := p) (by omega) i k
+  simp only [Nat.zero_add] at this
+  exact this.symm
+
+/-- Contracting two adjacent entries among the first `p + 1` entries of a tuple of length
+`p + q + 1` leaves its last `q` entries unchanged. -/
+theorem contractNth_castSucc_castAdd_apply_natAdd {p q : ℕ} (a : Fin (p + q + 1) → α)
+    (i : Fin p) (j : Fin q) :
+    contractNth (castAdd q i).castSucc op a (natAdd p j) =
+      a (Fin.cast (Nat.add_right_comm p 1 q) (natAdd (p + 1) j)) := by
+  rw [contractNth_apply_of_gt _ _ _ _ (by simp; omega)]
+  exact congrArg a (Fin.ext (by simp; omega))
+
+/-- Contracting two adjacent entries among the last `q + 1` entries of a tuple of length
+`p + q + 1` leaves its first `p` entries unchanged. -/
+theorem contractNth_castSucc_natAdd_apply_castAdd {p q : ℕ} (a : Fin (p + q + 1) → α)
+    (j : Fin q) (k : Fin p) :
+    contractNth (natAdd p j).castSucc op a (castAdd q k) =
+      a (Fin.cast (Nat.add_assoc p q 1).symm (castAdd (q + 1) k)) := by
+  rw [contractNth_apply_of_lt _ _ _ _ (by simp; omega)]
+  exact congrArg a (Fin.ext (by simp))
+
+/-- Contracting two adjacent entries among the last `q + 1` entries of a tuple of length
+`p + q + 1` and reading off one of the last `q` entries is contracting them in the last
+`q + 1` entries. -/
+theorem contractNth_castSucc_natAdd_apply_natAdd {p q : ℕ} (a : Fin (p + q + 1) → α)
+    (j l : Fin q) :
+    contractNth (natAdd p j).castSucc op a (natAdd p l) =
+      contractNth j.castSucc op
+        (fun l : Fin (q + 1) ↦ a (Fin.cast (Nat.add_assoc p q 1).symm (natAdd p l))) l :=
+  (contractNth_castSucc_window_apply op a (x := p) le_rfl j l).symm
 
 end ContractNth
 
@@ -652,6 +741,31 @@ theorem range_comp_succAbove_of_eq {α : Type*} {n : ℕ} {b : Fin (n + 1) → �
   · obtain ⟨z, hz⟩ := exists_succAbove_eq hi
     exact ⟨z, by simp [hz]⟩
 
+/-- A tuple in `α ⊕ β` that starts in `α` and ends in `β` steps from `α` to `β` at some
+position. -/
+theorem exists_isLeft_castSucc_and_isRight_succ {α β : Type*} {n : ℕ}
+    (x : Fin (n + 1) → α ⊕ β) (h0 : (x 0).isLeft) (hlast : (x (last n)).isRight) :
+    ∃ l : Fin n, (x l.castSucc).isLeft ∧ (x l.succ).isRight := by
+  by_contra! hne
+  have hleft (k : Fin (n + 1)) : (x k).isLeft := by
+    induction k using Fin.induction with
+    | zero => exact h0
+    | succ k ih => simpa using hne k ih
+  exact absurd (hleft (last n)) (Sum.not_isLeft.mpr hlast)
+
+/-- A tuple in `α ⊕ β` either steps from `β` back to `α` at some position, or never leaves `β`
+once it has entered it. -/
+theorem exists_isRight_castSucc_and_isLeft_succ_or_monotone {α β : Type*} {n : ℕ}
+    (x : Fin (n + 1) → α ⊕ β) :
+    (∃ l : Fin n, (x l.castSucc).isRight ∧ (x l.succ).isLeft) ∨
+      Monotone fun k => (x k).isRight := by
+  refine or_iff_not_imp_left.mpr fun h => monotone_iff_le_succ.mpr fun l => ?_
+  push Not at h
+  have hl := h l
+  revert hl
+  cases (x l.castSucc).isRight <;> cases hs : (x l.succ).isRight <;>
+    simp [← Sum.not_isRight, hs]
+
 /-- A tuple in `α ⊕ β` that starts in `α`, ends in `β` and never steps from `β` back to `α` steps
 from `α` to `β` at exactly one position. -/
 theorem existsUnique_isLeft_castSucc_and_isRight_succ {α β : Type*} {n : ℕ}
@@ -668,13 +782,7 @@ theorem existsUnique_isLeft_castSucc_and_isRight_succ {α β : Type*} {n : ℕ}
   have hcross (l : Fin n) : (x l.castSucc).isLeft → (x l.succ).isRight →
       v l.castSucc = 0 ∧ v l.succ = 1 := fun h₁ h₂ => by
     simp [hv, h₁, Sum.not_isLeft.mpr h₂]
-  obtain ⟨l₀, h₁, h₂⟩ : ∃ l₀ : Fin n, (x l₀.castSucc).isLeft ∧ (x l₀.succ).isRight := by
-    by_contra! hne
-    have hleft (k : Fin (n + 1)) : (x k).isLeft := by
-      induction k using Fin.induction with
-      | zero => exact h0
-      | succ k ih => simpa using hne k ih
-    exact absurd (hleft (last n)) (Sum.not_isLeft.mpr hlast)
+  obtain ⟨l₀, h₁, h₂⟩ := exists_isLeft_castSucc_and_isRight_succ x h0 hlast
   refine ⟨l₀, ⟨h₁, h₂⟩, fun l ⟨hl₁, hl₂⟩ => ?_⟩
   obtain ⟨hv₁, hv₂⟩ := hcross l hl₁ hl₂
   obtain ⟨hv₀₁, hv₀₂⟩ := hcross l₀ h₁ h₂
@@ -852,5 +960,10 @@ theorem contractNth_succ_castSucc_insertNth_castSucc {j : Fin (n + 1)} {k : Fin 
   split_ifs <;> first | omega | rfl | (congr 1; omega) | (congr 2; omega)
 
 end InsertNth
+
+/-- The range of a pair `u : Fin 2 → α` is `{u 0, u 1}`. -/
+theorem range_fin_two {α : Type*} (u : Fin 2 → α) : Set.range u = {u 0, u 1} := by
+  ext x
+  simp [Fin.exists_fin_two, eq_comm]
 
 end Fin

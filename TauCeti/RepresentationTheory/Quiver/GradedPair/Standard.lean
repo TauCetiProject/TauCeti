@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.Basic
 public import TauCeti.RepresentationTheory.Quiver.Multisegment.Basic
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.StdBasis
 
 /-!
@@ -142,6 +143,21 @@ theorem standardVector_of_notMem {i : Fin m.card} {a : ℤ} (h : a ∉ occurrenc
     standardVector m i a = 0 := by
   simp [standardVector, h]
 
+/-- The coordinate of a standard vector at a valid label is one exactly when its occurrence
+and degree both agree with that label, and zero otherwise. -/
+theorem standardVector_standardIndexEquiv (i : Fin m.card) (a : ℤ) (z : StandardIndex m) :
+    standardVector m i a (standardIndexEquiv m z) =
+      if i = z.1 ∧ a = (z.2 : ℤ) then 1 else 0 := by
+  rw [← standardBasis_repr_apply m (standardVector m i a) z]
+  by_cases ha : a ∈ occurrenceInterval m i
+  · rw [standardVector_of_mem ha, Basis.repr_self, Finsupp.single_apply]
+    simp only [Sigma.subtype_ext_iff, StandardIndex.fst_mk, StandardIndex.coe_snd_mk]
+  · rw [standardVector_of_notMem ha]
+    have hn : ¬(i = z.1 ∧ a = (z.2 : ℤ)) := by
+      rintro ⟨rfl, rfl⟩
+      exact ha z.mem_occurrenceInterval
+    simp [hn]
+
 /-- Each basis vector of the standard space is a standard vector. -/
 theorem standardBasis_eq_standardVector (x : StandardIndex m) :
     standardBasis m x = standardVector m x.1 x.2 := by
@@ -225,7 +241,7 @@ private theorem grade_standardSpace_eq_span_mem (m : Multisegment) (a : ℤ) :
     exact ⟨i.val, rfl⟩
 
 /-- The standard vectors of the occurrences containing `a` are linearly independent. -/
-private theorem linearIndependent_standardVector_mem (m : Multisegment) (a : ℤ) :
+theorem linearIndependent_standardVector_mem (m : Multisegment) (a : ℤ) :
     LinearIndependent ℂ
       fun i : {i : Fin m.card // a ∈ occurrenceInterval m i} ↦ standardVector m i a := by
   have hinj : Function.Injective fun i : {i : Fin m.card // a ∈ occurrenceInterval m i} ↦
@@ -305,6 +321,15 @@ theorem standardPair_operator_standardBasis (d : StepDirection) (x : StandardInd
     (standardPair m d).operator (standardBasis m x) = standardVector m x.1 (x.2 + d.step) :=
   standardOperator_standardBasis m d x
 
+/-- A matrix entry of the standard operator is one exactly when the column label steps to the
+row label within the same interval occurrence, and zero otherwise. -/
+theorem toMatrix'_standardPair_operator (d : StepDirection) (x y : StandardIndex m) :
+    LinearMap.toMatrix' (standardPair m d).operator
+      (standardIndexEquiv m x) (standardIndexEquiv m y) =
+        if y.1 = x.1 ∧ (y.2 : ℤ) + d.step = x.2 then 1 else 0 := by
+  rw [LinearMap.toMatrix'_apply, ← standardBasis_apply, standardPair_operator_standardBasis,
+    standardVector_standardIndexEquiv]
+
 /-- On a valid label the standard operator in direction `d` moves the standard vector one step in
 direction `d`; the result is zero when this step leaves the interval. -/
 @[simp]
@@ -313,6 +338,13 @@ theorem standardPair_operator_standardVector (d : StepDirection) {i : Fin m.card
     (standardPair m d).operator (standardVector m i a) = standardVector m i (a + d.step) := by
   rw [standardVector_of_mem h, standardPair_operator_standardBasis,
     StandardIndex.coe_snd_mk, StandardIndex.fst_mk]
+
+/-- On a valid label the standard raising operator moves the standard vector up one degree;
+the result is zero when this step leaves the interval. -/
+theorem standardPair_up_operator_standardVector {i : Fin m.card} {a : ℤ}
+    (h : a ∈ occurrenceInterval m i) :
+    (standardPair m .up).operator (standardVector m i a) = standardVector m i (a + 1) := by
+  simpa only [StepDirection.step_up] using standardPair_operator_standardVector .up h
 
 /-- The standard raising operator kills the last vector of each interval block. -/
 @[simp]

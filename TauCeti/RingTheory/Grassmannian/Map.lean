@@ -221,7 +221,7 @@ variable {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
 theorem toSubmodule_baseChange_eq_range (P : G(d, N; R)) (i : M →ₗ[R] N)
     (hP : P.toSubmodule = LinearMap.range i) :
     (P.baseChange A).toSubmodule = LinearMap.range (i.baseChange A) := by
-  rw [toSubmodule_baseChange, hP, LinearMap.baseChange_range]
+  rw [toSubmodule_baseChange, hP, ← LinearMap.range_baseChange]
 
 /-- Over every coefficient algebra, image kernels identify the source Grassmannian with the
 upper incidence subfunctor. -/

@@ -16,9 +16,11 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
 import TauCeti.Analysis.InnerProductSpace.Laplacian.LocalExtr
 import TauCeti.Analysis.InnerProductSpace.SquaredDistance
+import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Weitzenbock
 import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.OrthonormalBasis
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
 
@@ -46,7 +48,9 @@ is additive in fields differentiable at the point (`flatDirac_add`) and affine i
 `D_{b + b'} ψ = D_b ψ + i c(b') ψ` (`flatDirac_add_connection`), where the Clifford multiplication
 `i c(b') φ` is the flat Dirac operator of the constant field `φ` for the connection `b'`
 (`flatDirac_const_eq_smul_ι`); it has norm `‖b'‖ ‖φ‖` (`norm_flatDirac_const`) and is
-locally Lipschitz in `(b', φ)` (`norm_flatDirac_const_sub_flatDirac_const_le`). Since the `c(eₖ)`
+locally Lipschitz in `(b', φ)` (`norm_flatDirac_const_sub_flatDirac_const_le`). Pulling a pair
+back along a dilation `z ↦ x₀ + c • z`, with connection form `z ↦ c • b (x₀ + c • z)`, multiplies
+the Dirac operator by `c` (`flatDirac_comp_add_smul`). Since the `c(eₖ)`
 satisfy the Clifford relations and the commutator of covariant derivatives is the
 curvature, `∇_v ∇_w ψ - ∇_w ∇_v ψ = i db(v, w) ψ` (`covariantDeriv_sub_swap`), the square of `D` is
 
@@ -58,7 +62,8 @@ inner product. Pairing with `ψ` turns the rough Laplacian into the Laplacian of
 
 `Δ |ψ|² / 2 = Re ⟪ψ, ∑ₖ ∇_{eₖ} ∇_{eₖ} ψ⟫ + ∑ₖ |∇_{eₖ} ψ|²`
 
-(`laplacian_norm_sq_eq`), with `Δ = div ∘ grad`. On the positive half-spinors of an oriented
+(`laplacian_norm_sq_eq`, and along a single direction `fderiv_fderiv_norm_sq_apply_self`), with
+`Δ = div ∘ grad`. On the positive half-spinors of an oriented
 four-space the Clifford action of `db` pairs with `ψ` through the quadratic two-form `q`,
 `Re ⟪ψ, i c₂(db) ψ⟫ = 4 ⟪q(ψ), db⟫` (`TauCeti.SeibergWitten.inner_quadraticTwoForm_eq_re_inner`),
 so a solution of the Dirac equation `D ψ = 0` taking a value in `W⁺` at `x` satisfies, at `x`,
@@ -96,6 +101,14 @@ compact manifold, which this file does not provide. For the flat limiting equati
 computation acquires the scalar curvature, the curvature of the canonical connection `A₀` and
 the derivatives of `u₀`; here the chart is flat and these terms are absent.
 
+The derivatives of the quadratic two-form of a field `Ψ` of positive spinors are gauge covariant:
+since `q'(ψ, i ψ) = 0` and `q'(i ψ, φ) = -q'(ψ, i φ)`, the connection terms cancel, and
+
+`D_v q(Ψ) = q'(Ψ, ∇_v Ψ)`,  `D² q(Ψ)(u, w) = q'(∇_u Ψ, ∇_w Ψ) + q'(Ψ, ∇_u ∇_w Ψ)`
+
+for every connection form `b` (`fderiv_quadraticTwoForm_comp_apply`,
+`fderiv_fderiv_quadraticTwoForm_comp_apply`).
+
 ## References
 
 * H. B. Lawson and M.-L. Michelsohn, *Spin Geometry*, Princeton University Press, 1989,
@@ -126,12 +139,22 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-! ### The covariant derivative -/
 
+/-- **The Leibniz rule for the covariant derivative**: for a function `α` and a spinor field `u`,
+both differentiable at `x`, `∇_v (α u) = (∇_a α)(v) u + α dᵥu`, where `α` carries the connection
+and `u` is differentiated with the trivial connection. -/
+theorem covariantDeriv_smul {α : V → ℂ} {u : V → W} (hα : DifferentiableAt ℝ α x)
+    (hu : DifferentiableAt ℝ u x) (v : V) :
+    covariantDeriv b (fun y ↦ α y • u y) x v =
+      covariantDeriv b α x v • u x + α x • fderiv ℝ u x v := by
+  rw [covariantDeriv_apply, fderiv_fun_smul hα hu, covariantDeriv_apply]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, add_smul, smul_assoc]
+  abel
+
 /-- The covariant derivative of `α u₀` for a constant spinor `u₀` is `(∇_a α) u₀`. -/
 theorem covariantDeriv_smul_const {α : V → ℂ} (hα : DifferentiableAt ℝ α x) (u₀ : W)
     (v : V) :
     covariantDeriv b (fun y ↦ α y • u₀) x v = covariantDeriv b α x v • u₀ := by
-  rw [covariantDeriv_apply, fderiv_smul_const hα, covariantDeriv_apply]
-  simp only [ContinuousLinearMap.smulRight_apply, add_smul, smul_assoc]
+  simpa using covariantDeriv_smul (b := b) hα (differentiableAt_const u₀) v
 
 /-! ### Second covariant derivatives and the curvature -/
 
@@ -281,6 +304,25 @@ private theorem re_inner_add_norm_sq_covariantDeriv (hψ : DifferentiableAt ℝ 
   linear_combination (2 * b x fun _ ↦ v) * h₂ (ψ x) (fderiv ℝ ψ x v) +
     (b x fun _ ↦ v) * real_inner_comm (fderiv ℝ ψ x v) (I • ψ x)
 
+/-- **The second derivative of `|ψ|²` through the covariant derivative**: for a `C²` spinor field
+and a differentiable connection form, along every vector `v`,
+
+`D² |ψ|² (v, v) = 2 (Re ⟪ψ, ∇_v ∇_v ψ⟫ + |∇_v ψ|²)`.
+
+The connection terms cancel because `|ψ|²` is gauge invariant. -/
+theorem fderiv_fderiv_norm_sq_apply_self (hψ : ContDiffAt ℝ 2 ψ x) (hb : DifferentiableAt ℝ b x)
+    (v : V) :
+    fderiv ℝ (fderiv ℝ fun y ↦ ‖ψ y‖ ^ 2) x v v =
+      2 * ((⟪ψ x, covariantDeriv b (fun y ↦ covariantDeriv b ψ y v) x v⟫_ℂ).re +
+        ‖covariantDeriv b ψ x v‖ ^ 2) := by
+  have hψ₁ : DifferentiableAt ℝ ψ x := hψ.differentiableAt (by norm_num)
+  have hψ₂ : DifferentiableAt ℝ (fderiv ℝ ψ) x :=
+    (hψ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  rw [re_inner_add_norm_sq_covariantDeriv hψ₁ hψ₂ hb]
+  let := InnerProductSpace.complexToReal (G := W)
+  simpa [real_inner_eq_re_inner ℂ, real_inner_self_eq_norm_sq, add_comm] using
+    fderiv_fderiv_norm_sq_sub_comp_apply (a := (0 : W)) hψ v v
+
 /-- **The Laplacian of `|ψ|²` through the covariant derivative**: for a `C²` spinor field and a
 differentiable connection form, in any orthonormal basis `(eₖ)`,
 
@@ -292,15 +334,9 @@ theorem laplacian_norm_sq_eq [FiniteDimensional ℝ V] (hψ : ContDiffAt ℝ 2 �
     Δ (fun y ↦ ‖ψ y‖ ^ 2) x =
       2 * ∑ k, ((⟪ψ x, covariantDeriv b (fun y ↦ covariantDeriv b ψ y (e k)) x
         (e k)⟫_ℂ).re + ‖covariantDeriv b ψ x (e k)‖ ^ 2) := by
-  have hψ₁ : DifferentiableAt ℝ ψ x := hψ.differentiableAt (by norm_num)
-  have hψ₂ : DifferentiableAt ℝ (fderiv ℝ ψ) x :=
-    (hψ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
   rw [laplacian_eq_iteratedFDeriv_orthonormalBasis _ e, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [re_inner_add_norm_sq_covariantDeriv hψ₁ hψ₂ hb, iteratedFDeriv_two_apply]
-  let := InnerProductSpace.complexToReal (G := W)
-  simpa [real_inner_eq_re_inner ℂ, real_inner_self_eq_norm_sq, add_comm] using
-    fderiv_fderiv_norm_sq_sub_comp_apply (a := (0 : W)) hψ (e k) (e k)
+  exact Finset.sum_congr rfl fun k _ ↦ by
+    simpa [iteratedFDeriv_two_apply] using fderiv_fderiv_norm_sq_apply_self hψ hb (e k)
 
 /-! ### The Dirac operator and the Weitzenböck formula -/
 
@@ -341,7 +377,7 @@ theorem flatDirac_add_connection (b b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ :
     flatDirac ρ (b + b') ψ x = flatDirac ρ b ψ x + flatDirac ρ b' (fun _ ↦ ψ x) x := by
   simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_apply, fderiv_fun_const,
     Pi.zero_apply, zero_apply, zero_add, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, add_smul, map_add, Finset.sum_add_distrib, add_assoc]
+    add_apply, add_smul, map_add, Finset.sum_add_distrib, add_assoc]
 
 /-- The flat Dirac operator is additive in fields differentiable at the point. -/
 theorem flatDirac_add {ζ : V → W} (hψ : DifferentiableAt ℝ ψ x) (hζ : DifferentiableAt ℝ ζ x) :
@@ -365,7 +401,7 @@ theorem flatDirac_smul_connection_const (c : ℝ) (φ : W) :
     flatDirac ρ (c • b) (fun _ ↦ φ) x = c • flatDirac ρ b (fun _ ↦ φ) x := by
   simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_apply, fderiv_fun_const,
     Pi.zero_apply, zero_apply, zero_add, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, mul_smul, Finset.smul_sum,
+    smul_apply, smul_eq_mul, mul_smul, Finset.smul_sum,
     LinearMap.map_smul_of_tower]
 
 /-- **The Clifford multiplication by a connection form**: the flat Dirac operator of a constant
@@ -385,6 +421,16 @@ theorem flatDirac_const_eq_smul_ι (φ : W) :
   conv_rhs => rw [← e.sum_repr' v]
   simp [covariantDeriv_apply, hv, map_sum, Finset.smul_sum, real_inner_comm,
     LinearMap.map_smul_of_tower, smul_comm I]
+
+/-- **The flat Dirac operator under an affine dilation.** Pulling a pair `(b, ψ)` back along
+`z ↦ x₀ + c • z`, which turns the connection form into `z ↦ c • b (x₀ + c • z)`, multiplies the flat
+Dirac operator by `c`. No differentiability is needed. -/
+theorem flatDirac_comp_add_smul (x₀ : V) (c : ℝ)
+    (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ : V → W) (y : V) :
+    flatDirac ρ (fun z ↦ c • b (x₀ + c • z)) (fun z ↦ ψ (x₀ + c • z)) y =
+      c • flatDirac ρ b ψ (x₀ + c • y) := by
+  simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_comp_add_smul,
+    smul_apply, LinearMap.map_smul_of_tower, Finset.smul_sum]
 
 variable [FiniteDimensional ℂ W]
 
@@ -450,6 +496,75 @@ theorem flatDirac_flatDirac (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hψ : ContDiffAt �
   rw [covariantDeriv_sub_swap hψ hb, inner_alternatingFormEquiv_symm_ιMulti]
 
 end Dirac
+
+/-! ### Covariant derivatives of the quadratic two-form -/
+
+section QuadraticTwoForm
+
+variable [Fact (finrank ℝ V = 4)] [FiniteDimensional ℂ W] (o : Orientation ℝ V (Fin 4)) {ρ}
+  (hkl : 2 + 2 = finrank ℝ V) {Ψ : V → positiveHalfSpinors o ρ}
+
+-- The dimension `Fact` makes the oriented four-space finite-dimensional.
+attribute [local instance] finiteDimensional_of_finrank_four
+
+/-- **The derivative of `q(Ψ)` is gauge covariant**: for a field `Ψ` of positive spinors
+differentiable at `x` and every connection form `b`, `D_v q(Ψ) = q'(Ψ, ∇_v Ψ)` at `x`, since
+`q'(Ψ, i Ψ) = 0`. -/
+theorem fderiv_quadraticTwoForm_comp_apply (hΨ : DifferentiableAt ℝ Ψ x) (v : V) :
+    fderiv ℝ (fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) x v =
+      quadraticTwoFormPolarL o ρ hkl (Ψ x) (covariantDeriv b Ψ x v) := by
+  have h : HasFDerivAt (fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V))
+      ((Submodule.subtypeL _).comp ((quadraticTwoFormPolar o ρ hkl (Ψ x)).comp
+        (fderiv ℝ Ψ x))) x :=
+    (Submodule.subtypeL _).hasFDerivAt.comp x
+      ((hasFDerivAt_quadraticTwoForm o ρ hkl (Ψ x)).comp x hΨ.hasFDerivAt)
+  simp [h.fderiv, covariantDeriv_apply]
+
+/-- **The second derivative of `q(Ψ)` is gauge covariant**: for a field `Ψ` of positive spinors of
+class `C²` at `x` and a connection form `b` differentiable at `x`,
+`D_v q'(Ψ, ∇_w Ψ) = q'(∇_v Ψ, ∇_w Ψ) + q'(Ψ, ∇_v ∇_w Ψ)` at `x`. The connection terms cancel
+because `q'(i ψ, φ) = -q'(ψ, i φ)`. -/
+theorem fderiv_quadraticTwoFormPolarL_covariantDeriv_apply (hΨ : ContDiffAt ℝ 2 Ψ x)
+    (hb : DifferentiableAt ℝ b x) (v w : V) :
+    fderiv ℝ (fun y ↦ quadraticTwoFormPolarL o ρ hkl (Ψ y) (covariantDeriv b Ψ y w)) x v =
+      quadraticTwoFormPolarL o ρ hkl (covariantDeriv b Ψ x v) (covariantDeriv b Ψ x w) +
+        quadraticTwoFormPolarL o ρ hkl (Ψ x)
+          (covariantDeriv b (fun y ↦ covariantDeriv b Ψ y w) x v) := by
+  have hΨ₁ : DifferentiableAt ℝ Ψ x := hΨ.differentiableAt (by norm_num)
+  have hΨ₂ : DifferentiableAt ℝ (fderiv ℝ Ψ) x :=
+    (hΨ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  have hD (φ : V → positiveHalfSpinors o ρ) (u : V) :
+      fderiv ℝ φ x u = covariantDeriv b φ x u - b x (fun _ ↦ u) • Complex.I • φ x := by
+    rw [covariantDeriv_apply, add_sub_cancel_right]
+  rw [(quadraticTwoFormPolarL o ρ hkl).fderiv_of_bilinear hΨ₁
+    (differentiableAt_covariantDeriv_apply hΨ₁ hΨ₂ hb w)]
+  simp only [_root_.add_apply, ContinuousLinearMap.precompR_apply,
+    ContinuousLinearMap.precompL_apply, ContinuousLinearMap.compL_apply,
+    ContinuousLinearMap.comp_apply, hD, map_sub, map_smul, _root_.sub_apply, _root_.smul_apply,
+    quadraticTwoFormPolarL_apply, quadraticTwoFormPolar_I_smul_left, Submodule.coe_neg]
+  module
+
+/-- **The second derivative of `q(Ψ)` in covariant form**: for a field `Ψ` of positive spinors of
+class `C²` at `x` and a connection form `b` differentiable at `x`,
+`D²q(Ψ)(u, w) = q'(∇_u Ψ, ∇_w Ψ) + q'(Ψ, ∇_u ∇_w Ψ)` at `x`. -/
+theorem fderiv_fderiv_quadraticTwoForm_comp_apply (hΨ : ContDiffAt ℝ 2 Ψ x)
+    (hb : DifferentiableAt ℝ b x) (u w : V) :
+    fderiv ℝ (fderiv ℝ fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) x u w =
+      quadraticTwoFormPolarL o ρ hkl (covariantDeriv b Ψ x u) (covariantDeriv b Ψ x w) +
+        quadraticTwoFormPolarL o ρ hkl (Ψ x)
+          (covariantDeriv b (fun y ↦ covariantDeriv b Ψ y w) x u) := by
+  have hq : ContDiffAt ℝ 2 (fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) x :=
+    contDiffAt_quadraticTwoForm_comp hkl hΨ
+  -- Near `x`, `D_w q(Ψ) = q'(Ψ, ∇_w Ψ)`.
+  have hev : (fun y ↦ fderiv ℝ (fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) y w) =ᶠ[𝓝 x]
+      fun y ↦ quadraticTwoFormPolarL o ρ hkl (Ψ y) (covariantDeriv b Ψ y w) :=
+    (hΨ.eventually (by simp)).mono fun y hy ↦
+      fderiv_quadraticTwoForm_comp_apply o hkl (hy.differentiableAt (by norm_num)) w
+  rw [← fderiv_clm_apply_const_apply
+    ((hq.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)) w u,
+    hev.fderiv_eq, fderiv_quadraticTwoFormPolarL_covariantDeriv_apply o hkl hΨ hb]
+
+end QuadraticTwoForm
 
 /-! ### Solutions of the Dirac equation in dimension four -/
 
@@ -545,25 +660,15 @@ theorem sum_covariantDeriv_eq_of_add_hodgeStar_eq (hψ : ContDiffAt ℝ 2 ψ x)
     ∑ k, covariantDeriv b (fun y ↦ covariantDeriv b ψ y (e k)) x (e k) =
       (((r / 4 * (‖χ‖ ^ 2 - 1)) • χ + (r / 2) • cliffordProjection o ρ (-ω) χ +
         (2⁻¹ : ℝ) • cliffordRestriction o ρ η χ : positiveHalfSpinors o ρ) : W) := by
-  rw [sum_covariantDeriv_eq_of_flatDirac_eq_zero hQ hψ hb hD e,
-    alternatingFormEquiv_symm_extDeriv]
-  set F := (alternatingFormEquiv V 2).symm (-extDeriv b x)
-  -- `C` kills the anti-self-dual part `F - ⋆F`, so `C(F + ⋆F) = 2 C(F)`.
-  have hCχ : (2 : ℝ) • cliffordRestriction o ρ F χ = cliffordRestriction o ρ
-      ((r / 4) • ω - r • (quadraticTwoForm o ρ hkl χ : ⋀[ℝ]^2 V) - η) χ := by
-    rw [← hF, map_add, _root_.add_apply, cliffordRestriction_hodgeStar o ρ hQ hkl, two_smul]
-  simp only [map_sub, map_smul, _root_.sub_apply, _root_.smul_apply,
-    cliffordRestriction_quadraticTwoForm_apply_self o hQ hkl hρ h₂,
-    cliffordRestriction_eq_cliffordProjection o ρ ω] at hCχ
-  have hP : cliffordProjection o ρ ω χ = χ - cliffordProjection o ρ (-ω) χ := by
-    rw [cliffordProjection_neg_apply]
+  rw [sum_covariantDeriv_eq_of_flatDirac_eq_zero hQ hψ hb hD e, hχ,
+    ← coe_cliffordRestriction_apply]
+  -- The two-vector `db = -F` satisfies `db + ⋆db = r q(χ) - (r / 4) ω + η`.
+  have hG : (alternatingFormEquiv V 2).symm (extDeriv b x) +
+      o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (extDeriv b x)) =
+        r • (quadraticTwoForm o ρ hkl χ : ⋀[ℝ]^2 V) - (r / 4) • ω + η := by
+    rw [alternatingFormEquiv_symm_extDeriv, map_neg (o.hodgeStar hkl), ← neg_add, hF]
     abel
-  rw [hχ, ← coe_cliffordRestriction_apply, map_neg, _root_.neg_apply]
-  congr 1
-  refine smul_right_injective _ (two_ne_zero (α := ℝ)) ?_
-  simp only [smul_neg, hCχ, hP, one_apply_eq_self, ← Complex.coe_smul]
-  push_cast
-  module
+  rw [cliffordRestriction_apply_of_add_hodgeStar_eq o hQ hkl hρ h₂ χ hG, add_assoc]
 
 include hQ hρ h₂ in
 /-- **Taubes's Weitzenböck identity for the large-parameter equations.** Let `ψ` be a `C²`

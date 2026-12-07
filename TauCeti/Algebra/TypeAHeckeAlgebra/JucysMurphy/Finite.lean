@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Embedding
+public import TauCeti.Algebra.TypeAHeckeAlgebra.BaseChange
 
 /-!
 # Jucys–Murphy elements in the finite Hecke tower
@@ -92,6 +93,19 @@ theorem jucysMurphy_succ (k : ℕ) (hk : k + 1 < n) :
   apply toInfinite_injective R q n
   simp only [map_mul, toInfinite_jucysMurphy, toInfinite_T,
     InfiniteTypeAHeckeAlgebra.jucysMurphy_succ]
+
+/-- Coefficient change preserves the normalized Jucys–Murphy elements, including at
+singular parameters. -/
+@[simp]
+theorem map_jucysMurphy {S : Type*} [CommRing S] [Algebra R S] {q' : Sˣ}
+    (h : algebraMap R S q = q') (i : Fin n) :
+    map n h (jucysMurphy q i) = jucysMurphy q' i := by
+  obtain ⟨i, hi⟩ := i
+  induction i with
+  | zero =>
+    let : NeZero n := ⟨by omega⟩
+    simp
+  | succ i ih => simp only [jucysMurphy_succ i hi, map_mul, map_T, ih]
 
 /-- Every finite normalized Jucys–Murphy element is a unit. -/
 theorem isUnit_jucysMurphy (i : Fin n) : IsUnit (jucysMurphy q i) := by
@@ -207,5 +221,46 @@ theorem commute_T_additiveJucysMurphy_add (i : Fin n) :
   simpa only [map_mul, map_add, toInfinite_T, toInfinite_additiveJucysMurphy,
     Fin.val_castSucc, Fin.val_succ] using
     (InfiniteTypeAHeckeAlgebra.commute_T_additiveJucysMurphy_add (q := q) i).eq
+
+private theorem commute_T_sum_additiveJucysMurphy (i : Fin n) :
+    Commute (T (n := n + 1) q i) (∑ k : Fin (n + 1), additiveJucysMurphy q k) := by
+  classical
+  let s := (Finset.univ.erase i.castSucc).erase i.succ
+  have hne : i.castSucc ≠ i.succ := by
+    intro h
+    have := congrArg Fin.val h
+    simp only [Fin.val_castSucc, Fin.val_succ] at this
+    omega
+  have hsum : (∑ k ∈ s, additiveJucysMurphy q k) +
+      (additiveJucysMurphy q i.castSucc + additiveJucysMurphy q i.succ) =
+        ∑ k : Fin (n + 1), additiveJucysMurphy q k := by
+    have h₁ := Finset.sum_erase_add Finset.univ (additiveJucysMurphy (R := R) q)
+      (Finset.mem_univ i.castSucc)
+    have h₂ := Finset.sum_erase_add (Finset.univ.erase i.castSucc)
+      (additiveJucysMurphy (R := R) q) (by simp [hne.symm] :
+        i.succ ∈ Finset.univ.erase i.castSucc)
+    dsimp [s]
+    rw [← h₁, ← h₂]
+    abel
+  rw [← hsum]
+  refine (Commute.sum_right s _ _ fun k hk => ?_).add_right
+    (commute_T_additiveJucysMurphy_add i)
+  have hk := Finset.mem_erase.mp hk
+  have hk' := Finset.mem_erase.mp hk.2
+  exact commute_T_additiveJucysMurphy (by
+    have hka : (k : ℕ) ≠ i := fun h => hk'.1 (Fin.ext h)
+    have hkb : (k : ℕ) ≠ (i : ℕ) + 1 := fun h => hk.1 (Fin.ext h)
+    omega)
+
+/-- The sum of the additive Jucys–Murphy elements is central over every commutative
+coefficient ring, including singular parameters. -/
+theorem commute_sum_additiveJucysMurphy (x : TypeAHeckeAlgebra R q n) :
+    Commute (∑ k : Fin n, additiveJucysMurphy q k) x := by
+  apply Algebra.commute_of_mem_adjoin_of_forall_mem_commute
+    (s := Set.range (T (n := n) q)) (by rw [adjoin_range_T]; trivial)
+  rintro _ ⟨i, rfl⟩
+  cases n with
+  | zero => exact Fin.elim0 i
+  | succ n => exact (commute_T_sum_additiveJucysMurphy i).symm
 
 end TauCeti.TypeAHeckeAlgebra

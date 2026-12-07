@@ -98,8 +98,8 @@ theorem isCoboundary₁_of_isCocycle₁_of_aut (f : Gal(L/K) → L) (hf : IsCocy
     simp_rw [smul_mul', smul_inv'', AlgEquiv.smul_def, hσc, ← Finset.mul_sum]
     exact inv_mul_cancel₀ hz
   have : SMulDistribClass Gal(L/K) L L := ⟨fun g r m ↦ smul_mul' g r m⟩
-  exact ⟨traceHomotopy (c⁻¹ * z) f, fun σ ↦ by
-    rw [← d0_apply, d0_traceHomotopy_of_isCocycle₁ hα hf]⟩
+  exact ⟨traceHomotopy (c⁻¹ * z) f, fun σ ↦
+    (d0_apply _ σ).symm.trans (congrFun (d0_traceHomotopy_of_isCocycle₁ hα hf) σ)⟩
 
 variable (K L : Type) [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
 

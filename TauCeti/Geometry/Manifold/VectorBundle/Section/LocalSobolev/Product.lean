@@ -23,10 +23,14 @@ chart.
 
 Let `Q : W × W' → W₂` be a smooth fibrewise bilinear map of vector bundles, a smooth section of
 `Hom(W, Hom(W', W₂))`, and `u`, `v` locally integrable sections of `W` and `W'`. If the
-distributional sections of `u` and `v` (`TauCeti.BundleDistribution.ofSection`) are `H^{k,p}` near
-`x`, with `n < p` and `k ≥ 1`, then so is the distributional section of `y ↦ Q y (u y) (v y)`
-(`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin`). If they are `L^p` and `L^q`
-near `x` with `p, q < ∞`, then it is `L^r` near `x` for `1 / r = 1 / p + 1 / q`, provided `1 < r`
+distributional sections of `u` and `v` (`TauCeti.BundleDistribution.ofSection`) are `H^{s,p}` near
+`x`, with `1 < p` and `s p > n`, then so is the distributional section of
+`y ↦ Q y (u y) (v y)`
+(`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_mul`). The same
+holds on the `L²` scale for every real order `s` with `n < 2 s`
+(`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_two_mul`). If
+they are `L^p` and `L^q` near `x` with `p, q < ∞`, then it is `L^r` near `x` for
+`1 / r = 1 / p + 1 / q`, provided `1 < r`
 (`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_zero`).
 
 The products are read in a restriction of the preferred chart at `x` and the preferred frames of
@@ -207,22 +211,41 @@ theorem isLocallyMemSobolevAt_ofSection_bilin_zero {p q r : ℝ≥0∞} [Fact (1
     (fun _ _ _ _ _ ha hb hg ha' hb' ↦
       Distribution.isLocallyMemSobolevAt_ofFun_bilin_zero ha hb hg ha' hb') Q hu hv hux hvx
 
-/-- **Products of locally `H^{k,p}` sections above the critical exponent.** Let `Q : W × W' → W₂`
-be a smooth fibrewise bilinear map, `n < p < ∞` with `1 < p`, where `n` is the dimension of `M`,
-and `k ≥ 1` an integer. If the distributional sections of the locally integrable sections `u` of
-`W` and `v` of `W'` are `H^{k,p}` near `x`, then so is the distributional section of
-`y ↦ Q y (u y) (v y)`. -/
-theorem isLocallyMemSobolevAt_ofSection_bilin {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] (hp : 1 < p)
-    (hpn : (finrank ℝ E : ℝ≥0) < p) {k : ℕ} (hk : k ≠ 0)
+/-- **Products of locally `H^{s,p}` sections of real order above the critical exponent.** Let
+`Q : W × W' → W₂` be a smooth fibrewise bilinear map, `1 < p < ∞` and `s` a real order with
+`s p > n`, where `n` is the dimension of `M`. If the distributional sections of the locally
+integrable sections `u` of `W` and `v` of `W'` are `H^{s,p}` near `x`, then so is the
+distributional section of `y ↦ Q y (u y) (v y)`. -/
+theorem isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_mul {p : ℝ≥0}
+    [Fact (1 ≤ (p : ℝ≥0∞))] (hp : 1 < p) {s : ℝ} (hsp : (finrank ℝ E : ℝ) < s * p)
     (Q : Cₛ^∞⟮I; G →L[ℝ] G' →L[ℝ] G₂, fun x ↦ W x →L[ℝ] W' x →L[ℝ] W₂ x⟯)
     {u : (x : M) → W x} {v : (x : M) → W' x} (hu : LocallyIntegrableSection I G u)
     (hv : LocallyIntegrableSection I G' v) {x : M}
-    (hux : IsLocallyMemSobolevAt k p (ofSection I G u) x)
-    (hvx : IsLocallyMemSobolevAt k p (ofSection I G' v) x) :
-    IsLocallyMemSobolevAt k p (ofSection I G₂ fun y ↦ Q y (u y) (v y)) x :=
+    (hux : IsLocallyMemSobolevAt s p (ofSection I G u) x)
+    (hvx : IsLocallyMemSobolevAt s p (ofSection I G' v) x) :
+    IsLocallyMemSobolevAt s p (ofSection I G₂ fun y ↦ Q y (u y) (v y)) x :=
   have hp' : 1 < (p : ℝ≥0∞) := by exact_mod_cast hp
   isLocallyMemSobolevAt_ofSection_bilin_of hp' ENNReal.coe_ne_top hp' ENNReal.coe_ne_top hp'
     ENNReal.coe_ne_top (fun _ _ _ _ _ ha hb hg ha' hb' ↦
-      Distribution.isLocallyMemSobolevAt_ofFun_bilin hp hpn hk ha hb hg ha' hb') Q hu hv hux hvx
+      Distribution.isLocallyMemSobolevAt_ofFun_bilin_of_finrank_lt_mul hp hsp ha hb hg ha' hb')
+    Q hu hv hux hvx
+
+/-- **Products of locally `H^s` sections above half the dimension.** Let `Q : W × W' → W₂` be a
+smooth fibrewise bilinear map and `n < 2 s`, where `n` is the dimension of `M`, for a real order
+`s`. If the distributional sections of the locally integrable sections `u` of `W` and `v` of `W'`
+are `H^s` near `x`, then so is the distributional section of `y ↦ Q y (u y) (v y)`. -/
+theorem isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_two_mul {s : ℝ}
+    (hs : finrank ℝ E < 2 * s)
+    (Q : Cₛ^∞⟮I; G →L[ℝ] G' →L[ℝ] G₂, fun x ↦ W x →L[ℝ] W' x →L[ℝ] W₂ x⟯)
+    {u : (x : M) → W x} {v : (x : M) → W' x} (hu : LocallyIntegrableSection I G u)
+    (hv : LocallyIntegrableSection I G' v) {x : M}
+    (hux : IsLocallyMemSobolevAt s 2 (ofSection I G u) x)
+    (hvx : IsLocallyMemSobolevAt s 2 (ofSection I G' v) x) :
+    IsLocallyMemSobolevAt s 2 (ofSection I G₂ fun y ↦ Q y (u y) (v y)) x :=
+  isLocallyMemSobolevAt_ofSection_bilin_of ENNReal.one_lt_two ENNReal.ofNat_ne_top
+    ENNReal.one_lt_two ENNReal.ofNat_ne_top ENNReal.one_lt_two ENNReal.ofNat_ne_top
+    (fun _ _ _ _ _ ha hb hg ha' hb' ↦
+      Distribution.isLocallyMemSobolevAt_ofFun_bilin_of_finrank_lt_two_mul hs ha hb hg ha' hb')
+    Q hu hv hux hvx
 
 end TauCeti.BundleDistribution

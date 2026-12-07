@@ -38,16 +38,21 @@ representation with projective group-algebra module is a retract of Mathlib's fr
 * `Representation.isNoetherian_asModule`, `Representation.isArtinian_asModule`: the
   `k[G]`-module of a representation on a Noetherian (Artinian) `k`-module is Noetherian (Artinian),
   so the `k[G]`-module of a finite-dimensional representation over a field has finite length.
+* `Representation.finite_asModule`: the `k[G]`-module of a representation on a finite `k`-module
+  is finitely generated.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_surjective_iff`: an intertwining map
   is surjective exactly when its attached `k[G]`-linear map is.
 * `Representation.finrank_moduleCat_asModule`: bundling the attached module and restricting
   scalars preserves the dimension of the representation.
 * `FDRep.finrank_end_eq_finrank_moduleEnd`: the categorical endomorphism space has
   the same dimension as the endomorphism algebra of the attached group-algebra module.
+* `FDRep.finrank_end_eq_one_of_finrank_eq_one`: a one-dimensional representation has a
+  one-dimensional endomorphism space.
 * `TauCeti.Representation.equivOfAsModuleLinearEquiv`: a `k[G]`-linear isomorphism
   `ρ.asModule ≃ₗ σ.asModule` is an equivalence of representations.
 * `TauCeti.Representation.asModuleLinearEquivOfEquiv`: the converse.
 * `TauCeti.Representation.nonempty_equiv_iff`: the two notions of isomorphism agree.
+* `TauCeti.Representation.isEmpty_equiv_iff`: so do the two notions of non-isomorphism.
 * `Representation.exists_retract_free_of_projective`: a representation whose
   `k[G]`-module is projective is a retract of the free representation `Representation.free k G V`.
 * `Representation.prodAsModuleEquiv`: the module of a product of representations is the
@@ -83,6 +88,23 @@ theorem finrank_end_eq_finrank_moduleEnd {k G : Type*} [CommRing k] [Monoid G]
   -- The carrier instances of the forgotten object reduce to those of `V`; the named
   -- action comparison then identifies the two intertwining spaces.
   simpa only [forget₂_ρ] using! h
+
+/-- A one-dimensional finite-dimensional representation over a field has a one-dimensional
+endomorphism space. -/
+theorem finrank_end_eq_one_of_finrank_eq_one {k G : Type*} [Field k] [Monoid G] (V : FDRep k G)
+    (h : Module.finrank k V = 1) : Module.finrank k (V ⟶ V) = 1 := by
+  let M := Representation.asModule V.ρ
+  have hM1 : Module.finrank k M = 1 := (Representation.asModuleEquiv V.ρ).finrank_eq.trans h
+  have : Nontrivial M := Module.nontrivial_of_finrank_eq_succ hM1
+  have : FiniteDimensional k M := Module.finite_of_finrank_eq_succ hM1
+  let f : Module.End k[G] M →ₗ[k] Module.End k M := LinearMap.restrictScalarsₗ k k[G] M M k
+  have hf : Function.Injective f := LinearMap.restrictScalars_injective k
+  have : FiniteDimensional k (Module.End k[G] M) := .of_injective f hf
+  rw [finrank_end_eq_finrank_moduleEnd]
+  refine le_antisymm ?_ Module.finrank_pos
+  calc Module.finrank k (Module.End k[G] M) ≤ Module.finrank k (Module.End k M) :=
+        LinearMap.finrank_le_finrank_of_injective hf
+    _ = 1 := by rw [Module.finrank_linearMap, hM1]
 
 end FDRep
 
@@ -155,6 +177,21 @@ instance _root_.Representation.isNoetherian_asModule [IsNoetherian k V] :
 instance _root_.Representation.isArtinian_asModule [IsArtinian k V] :
     IsArtinian k[G] ρ.asModule :=
   isArtinian_of_tower k (isArtinian_of_linearEquiv ρ.asModuleEquiv.symm)
+
+/-- The `k[G]`-module of a representation on a finite `k`-module is finite. -/
+instance _root_.Representation.finite_asModule [Module.Finite k V] :
+    Module.Finite k[G] ρ.asModule :=
+  .of_restrictScalars_finite k k[G] ρ.asModule
+
+/-- **The action of `k[G]` on `V` is its action on `ρ.asModule`**, transported along
+`Representation.asModuleEquiv`. -/
+theorem _root_.Representation.asAlgebraHom_eq_conj_lsmul (ρ : _root_.Representation k G V)
+    (x : k[G]) :
+    ρ.asAlgebraHom x = ρ.asModuleEquiv.conj (Algebra.lsmul k k ρ.asModule x) := by
+  ext v
+  obtain ⟨y, rfl⟩ := ρ.asModuleEquiv.surjective v
+  rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, Algebra.lsmul_coe,
+    _root_.Representation.asModuleEquiv_map_smul]
 
 /-- **Evaluation of the intertwining map attached to a `k[G]`-linear map.** This is the inverse
 direction of `Representation.IntertwiningMap.equivLinearMapAsModule_apply`, with the changes of
@@ -246,6 +283,12 @@ theorem nonempty_equiv_iff :
     Nonempty (ρ.Equiv σ) ↔ Nonempty (ρ.asModule ≃ₗ[k[G]] σ.asModule) :=
   ⟨fun ⟨φ⟩ ↦ ⟨asModuleLinearEquivOfEquiv φ⟩, fun ⟨f⟩ ↦ ⟨equivOfAsModuleLinearEquiv f⟩⟩
 
+/-- Two representations are inequivalent exactly when the `k[G]`-modules they carry are not
+isomorphic. -/
+theorem isEmpty_equiv_iff :
+    IsEmpty (ρ.Equiv σ) ↔ IsEmpty (ρ.asModule ≃ₗ[k[G]] σ.asModule) := by
+  simp only [← not_nonempty_iff, nonempty_equiv_iff]
+
 variable (ρ) in
 /-- **A projective representation is a retract of a free representation.** If the `k[G]`-module
 underlying `ρ` is projective, then there is an intertwining map onto `ρ` out of the free
@@ -265,7 +308,7 @@ theorem _root_.Representation.exists_retract_free_of_projective
     (_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ _).symm
       ((_root_.Representation.finsuppLEquivFreeAsModule k G V).toLinearMap ∘ₗ s), fun v => ?_⟩
   simp only [_root_.Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply,
-    LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   rw [← LinearMap.comp_apply, hs, LinearMap.id_apply, LinearEquiv.apply_symm_apply]
 
 variable (ρ σ) in

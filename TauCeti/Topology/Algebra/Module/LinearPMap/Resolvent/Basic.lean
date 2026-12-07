@@ -25,7 +25,9 @@ whose shift is not linear therefore does not belong to the resolvent set.
 
 This file gives the graph characterization, the two inverse identities, the fact that a point of the
 resolvent set is not an eigenvalue, and the fact that an operator has no proper extension sharing a
-resolvent point. The pointwise resolvent identity holds over rings, as does the second resolvent
+resolvent point. An approximate solution of `(lambda • I - A) x = y` determines the resolvent up to
+the resolvent of its error (`LinearPMap.resolvent_apply_eq_sub_of_smul_sub_apply_eq`). The pointwise
+resolvent identity holds over rings, as does the second resolvent
 identity `R_{A+V}(z) - R_A(z) = R_{A+V}(z) V R_A(z)` for a perturbation `V` defined on `dom A`
 (`LinearPMap.resolvent_add_sub_apply`). Over division rings resolvents commute, and the resolvent at
 `lambda` acts on an eigenvector for the eigenvalue `c` as multiplication by `(lambda - c)⁻¹`. For
@@ -251,6 +253,17 @@ theorem eq_of_le_of_mem_resolventSet {A B : X →ₗ.[𝕜] X} (hAB : A ≤ B)
     (hA : lambda ∈ resolventSet A) (hB : lambda ∈ resolventSet B) : A = B :=
   eq_of_le_of_smul_sub_surjective_of_injective hAB (smul_sub_bijective hA).surjective
     (smul_sub_bijective hB).injective
+
+/-- **The resolvent from an approximate solution.** If `x ∈ D(A)` solves `(lambda • I - A) x = y`
+up to an error `z`, that is `lambda • x - A x = y + z`, then `R(lambda) y = x - R(lambda) z`. For
+an approximate inverse `B` of `lambda • I - A` with remainder `T`, this reads
+`R(lambda) = B - R(lambda) T`. -/
+theorem resolvent_apply_eq_sub_of_smul_sub_apply_eq (h : lambda ∈ resolventSet A) (x : A.domain)
+    {y z : X} (hx : lambda • (x : X) - A x = y + z) :
+    resolvent A lambda y = x - resolvent A lambda z := by
+  have hR := resolvent_smul_sub_apply h x
+  rw [hx, ContinuousLinearMap.map_add] at hR
+  exact eq_sub_of_add_eq hR
 
 /-- The resolvent commutes with `A` on `D(A)`: `R(lambda) (A x) = A (R(lambda) x)`. -/
 theorem resolvent_apply_comm (h : lambda ∈ resolventSet A) (x : A.domain) :

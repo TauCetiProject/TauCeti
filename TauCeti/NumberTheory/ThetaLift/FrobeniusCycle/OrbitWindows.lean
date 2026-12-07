@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -14,7 +15,10 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 At selection density `δ = x ^ (-d)`, each cell has width `⌈1 / δ⌉`. The marked-tile
 search uses logarithmically many tiles, so even its enlarged window fits several times in
 an orbit of length at least `x ^ e`, provided `d < e`. The same comparison makes the expected
-number of selected positions in the enlarged window logarithmic in the scale.
+number of selected positions in the enlarged window logarithmic in the scale. The rounded
+long-window cutoff for the top count is likewise logarithmic, is at most forty times the
+expected count of the enlarged window, and the enlarged window times its square still fits in
+the orbit.
 
 The window sizes are from Levent Alpöge's `Formalism.MainNotions.G.TopChoiceBounds`
 in [`TopChoiceBounds.lean`][alpoege-rh].
@@ -126,5 +130,77 @@ theorem frobeniusOrbit_topCutoff_le_log (r : ℕ) (B H : ℝ) {x d : ℝ}
   dsimp only [N]
   push_cast
   linarith only [hceil, hmax, hlog]
+
+/-- For the marked-tile search length `⌈10^(6r+1) H log x⌉`, the rounded long-window cutoff is
+at most forty times the enlarged window length times the sampling density. -/
+theorem frobeniusOrbit_topCutoff_le_forty_mul (r : ℕ) (H : ℝ) {x d : ℝ} (hx : 0 < x) :
+    let M := ⌈(10 : ℝ) ^ (6 * r + 1) * H * log x⌉₊
+    let G : ℕ := (M + 5) * (6 * r + 1) * ⌈x ^ d⌉₊
+    let N := ⌈max (6 * exp 1 * G * x ^ (-d)) (H * logb 2 x)⌉₊ + 1
+    (N : ℝ) ≤ 40 * G * x ^ (-d) := by
+  intro M G N
+  have hu : 1 ≤ (⌈x ^ d⌉₊ : ℝ) * x ^ (-d) := by
+    calc
+      1 = x ^ d * x ^ (-d) := by rw [← rpow_add hx, add_neg_cancel, rpow_zero]
+      _ ≤ _ := mul_le_mul_of_nonneg_right (Nat.le_ceil _) (rpow_nonneg hx.le _)
+  have hmean : (M : ℝ) + 5 ≤ (G : ℝ) * x ^ (-d) := by
+    dsimp only [G]
+    push_cast
+    rw [mul_assoc, mul_assoc ((M : ℝ) + 5)]
+    exact le_mul_of_one_le_right (by positivity)
+      (one_le_mul_of_one_le_of_one_le (by linarith [Nat.cast_nonneg (α := ℝ) r]) hu)
+  have hH : H * log x ≤ M := by
+    by_cases h : 0 ≤ H * log x
+    · refine le_trans ?_ (Nat.le_ceil _)
+      rw [mul_assoc]
+      exact le_mul_of_one_le_left h (one_le_pow₀ (by norm_num))
+    · exact (le_of_not_ge h).trans (Nat.cast_nonneg _)
+  have hlg : (1 / 2 : ℝ) ≤ log 2 := by linarith [log_two_gt_d9]
+  have hbase : H * logb 2 x ≤ 2 * (G : ℝ) * x ^ (-d) := by
+    rw [logb, ← mul_div_assoc]
+    apply (div_le_iff₀ (by linarith : 0 < log 2)).mpr
+    have hb := mul_le_mul_of_nonneg_left hlg (show 0 ≤ 2 * (G : ℝ) * x ^ (-d) by positivity)
+    linarith only [hH, hmean, hb]
+  have h₀ : 0 ≤ 6 * exp 1 * (G : ℝ) * x ^ (-d) := by positivity
+  have h₁ : 6 * exp 1 * (G : ℝ) * x ^ (-d) ≤ 18 * G * x ^ (-d) := by
+    gcongr
+    linarith [exp_one_lt_three]
+  have hc := Nat.ceil_lt_add_one (h₀.trans (le_max_left _ (H * logb 2 x)))
+  have hm := max_le h₁ (hbase.trans (by gcongr; norm_num : 2 * (G : ℝ) * x ^ (-d) ≤ _))
+  dsimp only [N]
+  push_cast
+  linarith only [hc, hm, hmean, Nat.cast_nonneg (α := ℝ) M]
+
+/-- The enlarged tile window times the square of the rounded long-window cutoff fits twice in
+an orbit of length at least `x ^ e` when the cells grow at rate `x ^ d` with `d < e`. -/
+theorem eventually_frobeniusOrbit_tileWindow_mul_topCutoff_sq_le (r : ℕ) (B H : ℝ) {d e : ℝ}
+    (hd : 0 ≤ d) (hde : d < e) :
+    ∀ᶠ x : ℝ in atTop,
+      let G : ℕ := (⌈B * log x⌉₊ + 5) * (6 * r + 1) * ⌈x ^ d⌉₊
+      let N := ⌈max (6 * exp 1 * G * x ^ (-d)) (H * logb 2 x)⌉₊ + 1
+      2 * (G : ℝ) * (N : ℝ) ^ 2 ≤ x ^ e := by
+  let C := 2 * (|B| + 6) * (6 * (r : ℝ) + 1)
+  let D := max (12 * exp 1 * (|B| + 6) * (6 * (r : ℝ) + 1)) (H / log 2) + 2
+  have hpow : ∀ᶠ x : ℝ in atTop, 2 * C * D ^ 2 * log x ^ 3 ≤ x ^ (e - d) := by
+    have h := ((isLittleO_log_rpow_rpow_atTop (3 : ℕ) (sub_pos.mpr hde)).const_mul_left
+      (2 * C * D ^ 2)).eventuallyLE
+    filter_upwards [h, eventually_ge_atTop (0 : ℝ)] with x hx hx₀
+    rw [Real.rpow_natCast, Real.norm_of_nonneg (rpow_nonneg hx₀ _)] at hx
+    exact (le_abs_self _).trans hx
+  filter_upwards [eventually_ge_atTop (exp 1), hpow] with x hx hpow
+  intro G N
+  have hx₀ : 0 < x := (exp_pos 1).trans_le hx
+  have hG : (G : ℝ) * x ^ (-d) ≤ C * log x := frobeniusOrbit_tileWindow_mul_rpow_neg_le r B hx hd
+  have hN : (N : ℝ) ≤ D * log x := frobeniusOrbit_topCutoff_le_log r B H hx hd
+  apply (mul_le_mul_iff_of_pos_right (rpow_pos_of_pos hx₀ (-d))).mp
+  calc
+    2 * (G : ℝ) * (N : ℝ) ^ 2 * x ^ (-d) =
+        2 * ((G : ℝ) * x ^ (-d)) * (N : ℝ) ^ 2 := by ring
+    _ ≤ 2 * (C * log x) * (D * log x) ^ 2 := by
+      gcongr
+      exact mul_nonneg (by norm_num) ((by positivity : 0 ≤ (G : ℝ) * x ^ (-d)).trans hG)
+    _ = 2 * C * D ^ 2 * log x ^ 3 := by ring
+    _ ≤ x ^ (e - d) := hpow
+    _ = x ^ e * x ^ (-d) := by rw [sub_eq_add_neg, rpow_add hx₀]
 
 end TauCeti

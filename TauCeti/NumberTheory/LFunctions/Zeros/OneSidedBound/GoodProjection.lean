@@ -5,22 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.DoubleCoset.ClassSum
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ProjectionBudget
-public import TauCeti.RepresentationTheory.GroupAlgebra.CentralProjection
-import TauCeti.GroupTheory.DoubleCoset.Norm
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+public import TauCeti.RepresentationTheory.LevelForms.GroupAlgebra
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ProjectionBudget
 
 /-!
-# The archimedean cost of the good projection
+# The archimedean cost of the good projection on theta lifts
 
-A pointwise bound on a lifted form and its translates gives a bound for the weighted class
-sum of squared norms after the group-order-scaled projection. The coefficients are bounded
-at each complex embedding; the size bounds for the finite reduction group and the class set
-absorb the resulting cost into `x^99` on admissible data.
+A pointwise squared-norm bound for the conjugated lift bounds the class sum after the
+order-scaled central projector. For the product of general linear groups at the auxiliary
+places, the bound in the exponent is independent of the number of classes and residue sizes
+once they fit the admissible data's budget.
 
-This comparison is the class-sum argument of `New.Data.normSqAt_goodProjTranslate_le` in
-`New/UpperBound/Size/ArchimedeanSize.lean` of
-[lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src).
+This is the archimedean estimate of `New.Data.normSqAt_goodProjTranslate_le` in
+[lsernau/grh-lean, `New/UpperBound/Size/ArchimedeanSize.lean`][source].
+
+[source]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Size/ArchimedeanSize.lean
 -/
 
 public section
@@ -30,53 +30,67 @@ open scoped MatrixGroups NNReal
 
 namespace TauCeti.OneSidedBound.AdmissibleData
 
-/-- The order-scaled central projection of any translate satisfies a weighted class-sum
-squared norm bound of `exp (B + x^99)`. The evaluations can be semilinear for any fixed
-complex automorphism; only values at the chosen class representatives are needed. The input
-is a bound `exp B` on the squared norms of the evaluated orbit in the lifted representation. -/
-theorem doubleCosetClassSum_norm_sq_card_smul_asAlgebraHom_le
+/-- For the good projection, a squared-norm bound `exp B` on the observed orbit at the
+chosen class representatives gives a class-sum bound `exp (x^99 + B)`. This uses a class
+count of at most `exp (x^30)` and a product of coefficient-ring cardinalities of at most
+`(p₀ * p₁)^f`, where `f` is the number of infinite places of the host field. The semilinear
+observations need not intertwine the group action. -/
+theorem doubleCosetClassSum_norm_sq_card_nsmul_asAlgebraHom_apply_le
     {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x)
-    {i : Type*} [Fintype i] (R : i → Type*) [∀ j, Semiring (R j)] [∀ j, Finite (R j)]
-    {H V W : Type*} [Group H] {Γ K : Subgroup H}
-    [Finite (DoubleCoset.Quotient (Γ : Set H) K)] [AddCommMonoid V] [Module ℂ V]
-    [SeminormedAddCommGroup W] [Module ℂ W] [IsBoundedSMul ℂ W]
-    (ρ : Representation ℂ (∀ j, GL (Fin (3 ^ D.e')) (R j)) V)
-    (σ : ℂ ≃+* ℂ) (ev : H → V →ₛₗ[σ.toRingHom] W)
-    {e : MonoidAlgebra ℂ (∀ j, GL (Fin (3 ^ D.e')) (R j))}
-    (he : e ∈ centralIdempotents (MonoidAlgebra ℂ (∀ j, GL (Fin (3 ^ D.e')) (R j))))
-    (hclass : (Nat.card (DoubleCoset.Quotient (Γ : Set H) K) : ℝ) ≤ exp ((x : ℝ) ^ 30))
-    (hres : (∏ j, Nat.card (R j)) ≤
+    {ι G V E : Type*} [Fintype ι] [Group G] [AddCommMonoid V] [Module ℂ V]
+    [SeminormedAddCommGroup E] [Module ℂ E] [IsBoundedSMul ℂ E]
+    (R : ι → Type*) [∀ i, Semiring (R i)] [∀ i, Finite (R i)]
+    {Γ J : Subgroup G} [Finite (DoubleCoset.Quotient (Γ : Set G) J)]
+    (hclass : (Nat.card (DoubleCoset.Quotient (Γ : Set G) J) : ℝ) ≤ exp ((x : ℝ) ^ 30))
+    (hres : (∏ i, Nat.card (R i)) ≤
       (D.p₀ * D.p₁) ^ Fintype.card (InfinitePlace (P.hostField (22 * D.e))))
-    (s : ∀ j, GL (Fin (3 ^ D.e')) (R j)) {z : V} {B : ℝ}
-    (hz : ∀ g (q : DoubleCoset.Quotient (Γ : Set H) K), ‖ev q.out (ρ g z)‖ ^ 2 ≤ exp B) :
-    doubleCosetClassSum Γ K (fun h ↦
-      ‖ev h ((Nat.card (∀ j, GL (Fin (3 ^ D.e')) (R j)) : ℂ) • ρ.asAlgebraHom e (ρ s z))‖ ^ 2) ≤
-        exp (B + (x : ℝ) ^ 99) := by
-  let G := ∀ j, GL (Fin (3 ^ D.e')) (R j)
-  let C := DoubleCoset.Quotient (Γ : Set H) K
-  let n : ℝ := Nat.card G
-  let f (h : H) : ℝ := ‖ev h ((Nat.card G : ℂ) • ρ.asAlgebraHom e (ρ s z))‖ ^ 2
-  have hn : 0 < n := Nat.cast_pos.mpr Nat.card_pos
+    {H : Type*} [Group H] [Fintype H] (equiv : H ≃ ∀ i, GL (Fin (3 ^ D.e')) (R i))
+    (ρ : Representation ℂ H V)
+    {e : MonoidAlgebra ℂ H} (he : IsIdempotentElem e) (hc : e ∈ Subring.center (MonoidAlgebra ℂ H))
+    {σ : ℂ ≃+* ℂ} (ev : G → V →ₛₗ[σ.toRingHom] E) (s : H) (v : V) {B : ℝ}
+    (hB : ∀ (q : DoubleCoset.Quotient (Γ : Set G) J) t, ‖ev q.out (ρ t v)‖ ^ 2 ≤ exp B) :
+    doubleCosetClassSum Γ J (fun g ↦ ‖ev g (Fintype.card H • ρ.asAlgebraHom e (ρ s v))‖ ^ 2) ≤
+      exp ((x : ℝ) ^ 99 + B) := by
+  let C := DoubleCoset.Quotient (Γ : Set G) J
   have hC : (0 : ℝ) < Nat.card C := Nat.cast_pos.mpr Nat.card_pos
-  have hpoint (q : C) : ‖f q.out‖ ≤ n ^ 4 * exp B := by
-    have horbit (g : G) : ‖ev q.out (ρ g (ρ s z))‖ ≤ √(exp B) := by
-      rw [← mul_apply_eq_comp, ← map_mul, le_sqrt (norm_nonneg _) (exp_pos B).le]
-      exact hz (g * s) q
-    have hp := ρ.norm_map_card_smul_asAlgebraHom_le_of_mem_centralIdempotents σ (ev q.out)
-      he horbit
-    have hsq := pow_le_pow_left₀ (norm_nonneg _) hp 2
-    rw [mul_pow, ← pow_mul, sq_sqrt (exp_pos B).le] at hsq
-    simpa only [f, Real.norm_of_nonneg (sq_nonneg _), Nat.reduceMul] using hsq
-  have hcost : (Nat.card C : ℝ) * n ^ 4 ≤ exp ((x : ℝ) ^ 99) := by
-    apply le_exp_of_log_le
-    rw [log_mul hC.ne' (pow_ne_zero _ hn.ne'), log_pow, Nat.cast_ofNat]
-    exact D.log_classCount_add_four_mul_log_reductionOrder_le R hclass hres
+  have hH : (0 : ℝ) < Fintype.card H := Nat.cast_pos.mpr Fintype.card_pos
+  have hcard : Fintype.card H = Nat.card (∀ i, GL (Fin (3 ^ D.e')) (R i)) :=
+    Nat.card_eq_fintype_card.symm.trans (Nat.card_congr equiv)
+  have hlog := D.log_classCount_add_four_mul_log_reductionOrder_le R hclass hres
+  rw [← hcard] at hlog
+  have hpow : exp (4 * log (Fintype.card H)) = (Fintype.card H : ℝ) ^ 4 := by
+    simpa only [Nat.cast_ofNat, exp_log hH] using exp_natCast_mul 4 (log (Fintype.card H))
+  have hnorm :=
+    ρ.doubleCosetClassSum_norm_sq_card_nsmul_asAlgebraHom_apply_le Γ J he hc σ ev s v hB
+  refine hnorm.trans ?_
   calc
-    doubleCosetClassSum Γ K f ≤ ‖doubleCosetClassSum Γ K f‖ := le_abs_self _
-    _ ≤ (Nat.card C : ℝ) * (n ^ 4 * exp B) := norm_doubleCosetClassSum_le_natCard_mul hpoint
-    _ = ((Nat.card C : ℝ) * n ^ 4) * exp B := (mul_assoc ..).symm
-    _ ≤ exp (B + (x : ℝ) ^ 99) := by
-      rw [add_comm, exp_add]
-      exact mul_le_mul_of_nonneg_right hcost (exp_pos B).le
+    _ = exp (log (Nat.card C) + 4 * log (Fintype.card H) + B) := by
+      rw [exp_add, exp_add, exp_log hC, hpow]
+      ring
+    _ ≤ _ := exp_le_exp.mpr (add_le_add_left hlog B)
+
+/-- For a lift equivariant under right translation, the good projection costs at most
+`x^99` in the exponent of the squared class-sum norm under the stated class-count and
+residue-size bounds. Here `γ` are the translation representatives and `c` is the semilinear
+change of coefficients used for the norm. -/
+theorem doubleCosetClassSum_norm_sq_lift_card_nsmul_asAlgebraHom_apply_le
+    {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x)
+    {ι G V M E : Type*} [Fintype ι] [Group G] [AddCommMonoid V] [Module ℂ V]
+    [AddCommMonoid M] [Module ℂ M] [SeminormedAddCommGroup E] [Module ℂ E] [IsBoundedSMul ℂ E]
+    (R : ι → Type*) [∀ i, Semiring (R i)] [∀ i, Finite (R i)]
+    {Γ J : Subgroup G} [Finite (DoubleCoset.Quotient (Γ : Set G) J)]
+    (hclass : (Nat.card (DoubleCoset.Quotient (Γ : Set G) J) : ℝ) ≤ exp ((x : ℝ) ^ 30))
+    (hres : (∏ i, Nat.card (R i)) ≤
+      (D.p₀ * D.p₁) ^ Fintype.card (InfinitePlace (P.hostField (22 * D.e))))
+    {H : Type*} [Group H] [Fintype H] (equiv : H ≃ ∀ i, GL (Fin (3 ^ D.e')) (R i))
+    (ρ : Representation ℂ H V) (F : V →ₗ[ℂ] G → M) {γ : H → G}
+    {e : MonoidAlgebra ℂ H} (he : IsIdempotentElem e) (hc : e ∈ Subring.center (MonoidAlgebra ℂ H))
+    {σ : ℂ ≃+* ℂ} (c : M →ₛₗ[σ.toRingHom] E) (s : H) (v : V) {B : ℝ}
+    (hF : ∀ t g, F (ρ t v) g = F v (g * γ t)) (hB : ∀ g, ‖c (F v g)‖ ^ 2 ≤ exp B) :
+    doubleCosetClassSum Γ J (fun g ↦ ‖c (F (Fintype.card H • ρ.asAlgebraHom e (ρ s v)) g)‖ ^ 2) ≤
+      exp ((x : ℝ) ^ 99 + B) := by
+  exact D.doubleCosetClassSum_norm_sq_card_nsmul_asAlgebraHom_apply_le R hclass hres equiv ρ he hc
+    (fun g ↦ c.comp ((LinearMap.proj g).comp F)) s v fun q t ↦ by
+      simpa only [LinearMap.comp_apply, LinearMap.proj_apply, hF] using hB (q.out * γ t)
 
 end TauCeti.OneSidedBound.AdmissibleData

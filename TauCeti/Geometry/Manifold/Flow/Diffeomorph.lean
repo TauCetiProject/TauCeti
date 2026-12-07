@@ -35,6 +35,10 @@ Hausdorff boundaryless manifold.
   related fields have the same maximal intervals of existence at corresponding points.
 * `Diffeomorph.apply_flowOf`: a diffeomorphism carrying `X` to `Y` conjugates their maximal flows.
 
+* `Diffeomorph.flowOf_mpullback`: pulling back a field conjugates its maximal flow.
+* `VectorField.mpullback_eq_zero_of_eq_zero_off`: pullback along any map preserves vanishing
+  off the preimage.
+
 ## References
 
 * John M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
@@ -45,6 +49,25 @@ public section
 
 open Function Set
 open scoped ContDiff Manifold
+
+namespace VectorField
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {H : Type*} [TopologicalSpace H] {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {H' : Type*} [TopologicalSpace H'] {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  {I' : ModelWithCorners 𝕜 E' H'} {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+  {Y : (y : M') → TangentSpace I' y}
+
+/-- If the vector field `Y` vanishes off `K`, its pullback by `f` vanishes off the preimage
+`f ⁻¹' K`. -/
+theorem mpullback_eq_zero_of_eq_zero_off {f : M → M'} {K : Set M'}
+    (hY : ∀ y ∉ K, Y y = 0) :
+    ∀ x ∉ f ⁻¹' K, mpullback I I' f Y x = 0 := by
+  intro x hx
+  simp only [mpullback_apply, hY _ hx, map_zero]
+
+end VectorField
 
 namespace Diffeomorph
 
@@ -110,5 +133,13 @@ theorem apply_flowOf (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' 
   · rw [flowOf_of_notMem ht, flowOf_of_notMem]
     simpa only [mem_flowDomain, ψ.maximalIntegralCurveInterval_apply hn hXY] using
       mt mem_flowDomain.mpr ht
+
+/-- The pullback of a `C^1` field has the conjugate maximal flow, including at times outside
+the flow domain. -/
+theorem flowOf_mpullback (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
+    (t : ℝ) (x : M) :
+    flowOf (VectorField.mpullback I I' ψ Y) t x = ψ.symm (flowOf Y t (ψ x)) :=
+  ψ.symm_apply_apply _ |>.symm.trans
+    (congrArg ψ.symm (ψ.apply_flowOf hn hY (ψ.mfderiv_apply_mpullback hn Y) t x))
 
 end Diffeomorph

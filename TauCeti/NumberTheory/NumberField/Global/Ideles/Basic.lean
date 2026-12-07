@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
@@ -29,6 +30,9 @@ principal finite idele of the same element. The infinite component, read in the 
 is the `ℝ`-linear automorphism `TauCeti.GlobalNumberFields.mixedSpaceMulIdele` of the mixed space,
 and `TauCeti.GlobalNumberFields.continuousAddEquivMixedSpace_mul` says that reading infinite adeles
 in the mixed space turns multiplication by the infinite component of an idele into it.
+Through the mixed space, the infinite ideles `K_∞ˣ` are isomorphic as topological groups to the
+product `(ℝˣ)^{r₁} × (ℂˣ)^{r₂}` of real and complex units
+(`TauCeti.GlobalNumberFields.infiniteIdeleContinuousMulEquiv`).
 
 The coordinate maps `IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord` and
 `NumberField.InfinitePlace.ideleInfiniteCoord` read the local units of an idele.
@@ -514,5 +518,50 @@ theorem mixedSpaceMulIdele_apply (a : 𝔸[K]ˣ) (z : mixedEmbedding.mixedSpace 
     mixedSpaceMulIdele K a z =
       (IdeleGroup.toMixedUnits (𝓞 K) K a : mixedEmbedding.mixedSpace K) * z := by
   simp [mixedSpaceMulIdele, Units.smul_def]
+
+end TauCeti.GlobalNumberFields
+
+/-! ### The infinite ideles as a product of real and complex units -/
+
+namespace TauCeti.GlobalNumberFields
+
+variable (K : Type*) [Field K]
+
+/-- **The infinite ideles as a product of real and complex units**:
+`K_∞ˣ ≃ₜ* (ℝˣ)^{r₁} × (ℂˣ)^{r₂}`, through the mixed space. -/
+noncomputable def infiniteIdeleContinuousMulEquiv :
+    (InfiniteAdeleRing K)ˣ ≃ₜ*
+      ({w : InfinitePlace K // IsReal w} → ℝˣ) × ({w : InfinitePlace K // IsComplex w} → ℂˣ) :=
+  (Units.mapContinuousMulEquiv (InfiniteAdeleRing.continuousMulEquivMixedSpace K)).trans
+    ((ContinuousMulEquiv.prodUnits _ _).trans
+      (ContinuousMulEquiv.piUnits.prodCongr ContinuousMulEquiv.piUnits))
+
+variable {K}
+
+/-- The real coordinates of `infiniteIdeleContinuousMulEquiv` are those of the mixed space. -/
+@[simp]
+theorem coe_infiniteIdeleContinuousMulEquiv_fst_apply (x : (InfiniteAdeleRing K)ˣ)
+    (w : {w : InfinitePlace K // IsReal w}) :
+    ((infiniteIdeleContinuousMulEquiv K x).1 w : ℝ) =
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K x).1 w := by
+  simp [infiniteIdeleContinuousMulEquiv]
+
+/-- The complex coordinates of `infiniteIdeleContinuousMulEquiv` are those of the mixed space. -/
+@[simp]
+theorem coe_infiniteIdeleContinuousMulEquiv_snd_apply (x : (InfiniteAdeleRing K)ˣ)
+    (w : {w : InfinitePlace K // IsComplex w}) :
+    ((infiniteIdeleContinuousMulEquiv K x).2 w : ℂ) =
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K x).2 w := by
+  simp [infiniteIdeleContinuousMulEquiv]
+
+/-- The inverse of `infiniteIdeleContinuousMulEquiv` reads a family of real and complex units as
+an infinite adele through the mixed space. -/
+@[simp]
+theorem coe_infiniteIdeleContinuousMulEquiv_symm_apply
+    (y : ({w : InfinitePlace K // IsReal w} → ℝˣ) × ({w : InfinitePlace K // IsComplex w} → ℂˣ)) :
+    ((infiniteIdeleContinuousMulEquiv K).symm y : InfiniteAdeleRing K) =
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm
+        (fun w ↦ (y.1 w : ℝ), fun w ↦ (y.2 w : ℂ)) := by
+  simp [infiniteIdeleContinuousMulEquiv]
 
 end TauCeti.GlobalNumberFields

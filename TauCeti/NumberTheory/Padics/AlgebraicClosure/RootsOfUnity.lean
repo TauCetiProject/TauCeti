@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Degree.Defs
+public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.Algebra.CharP.LocalRing
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 public import TauCeti.Topology.Algebra.Valued.RootsOfUnity
+import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
+import TauCeti.FieldTheory.Minpoly.MultisetProd
 import TauCeti.Algebra.Group.Pow
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
@@ -36,7 +40,8 @@ Specializing the general local-field unramified-extension results in
   single exponent `j : ℕ` such that `σ ζ = ζ ^ p ^ j` for all `m`-th roots of unity `ζ`
   (`exists_forall_apply_eq_pow_prime_pow_of_pow_eq_one`).
 * For any `k : ℕ` and any `ζ : PadicAlgCl p` with `ζ ^ (p ^ k - 1) = 1`, the degree of `ζ` over
-  `ℚ_p` divides `k` (`natDegree_minpoly_dvd_of_pow_prime_pow_sub_one_eq_one`).
+  `ℚ_p` divides `k` (`natDegree_minpoly_dvd_of_pow_prime_pow_sub_one_eq_one`), and `ζ` is integral
+  over `ℤ_[p]` (for `k ≠ 0`) with `(minpoly ℤ_[p] ζ).natDegree ∣ k`.
 
 ## Main definitions and results
 
@@ -50,6 +55,13 @@ Specializing the general local-field unramified-extension results in
   single `j : ℕ`.
 * `TauCeti.PadicAlgCl.natDegree_minpoly_dvd_of_pow_prime_pow_sub_one_eq_one`: if
   `ζ ^ (p ^ k - 1) = 1`, then `(minpoly ℚ_[p] ζ).natDegree ∣ k`.
+* `TauCeti.PadicAlgCl.isIntegral_padicInt_of_pow_prime_pow_sub_one_eq_one` and
+  `TauCeti.PadicAlgCl.natDegree_minpoly_padicInt_dvd_of_pow_prime_pow_sub_one_eq_one`: if
+  `ζ ^ (p ^ k - 1) = 1`, then `ζ` is integral over `ℤ_[p]` (for `k ≠ 0`) and
+  `(minpoly ℤ_[p] ζ).natDegree ∣ k`.
+* `PadicAlgCl.exists_monic_natDegree_le_forall_aeval_eq_zero_of_pow_prime_pow_sub_one_eq_one`:
+  any finite set `S` of elements of `PadicAlgCl p` each satisfying `y ^ (p ^ a - 1) = 1` for some
+  `1 ≤ a ≤ r` is annihilated by a monic polynomial over `ℤ_[p]` of degree at most `S.card * r`.
 
 ## Provenance
 
@@ -58,7 +70,8 @@ in `grh/src/Lib/ClassField/Places/TameInertia.lean` and
 `New.Selmer.natDegree_minpoly_le_of_pow_eq_one` in
 `grh/src/Lib/General/NumberTheory/LargeResidueField.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
-Copyright 2026 Anthropic, PBC), proved here via the general local-field unramified-extension API.
+Copyright 2026 Anthropic, PBC), proved here via the general local-field unramified-extension API
+and `minpoly.isIntegrallyClosed_eq_field_fractions'`.
 -/
 
 public section
@@ -109,5 +122,46 @@ of degree dividing `k`. -/
 theorem natDegree_minpoly_dvd_of_pow_prime_pow_sub_one_eq_one {k : ℕ} {ζ : PadicAlgCl p}
     (hζ : ζ ^ (p ^ k - 1) = 1) : (minpoly ℚ_[p] ζ).natDegree ∣ k :=
   natDegree_minpoly_dvd_of_pow_natCard_pow_eq_self (K := ℚ_[p]) (pow_prime_pow_eq_self hζ)
+
+section IntegralMinpoly
+
+open scoped Polynomial
+
+/-- An element `ζ : PadicAlgCl p` with `ζ ^ (p ^ k - 1) = 1` (`k ≠ 0`) is integral over `ℤ_[p]`. -/
+theorem isIntegral_padicInt_of_pow_prime_pow_sub_one_eq_one {k : ℕ} (hk : k ≠ 0)
+    {ζ : PadicAlgCl p} (hζ : ζ ^ (p ^ k - 1) = 1) : IsIntegral ℤ_[p] ζ :=
+  IsIntegral.of_pow (Nat.sub_pos_of_lt (one_lt_pow₀ (Fact.out : p.Prime).one_lt hk))
+    (hζ ▸ isIntegral_one)
+
+/-- An element `ζ : PadicAlgCl p` with `ζ ^ (p ^ k - 1) = 1` has minimal polynomial over `ℤ_[p]` of
+degree dividing `k`. -/
+theorem natDegree_minpoly_padicInt_dvd_of_pow_prime_pow_sub_one_eq_one {k : ℕ}
+    {ζ : PadicAlgCl p} (hζ : ζ ^ (p ^ k - 1) = 1) :
+    (minpoly ℤ_[p] ζ).natDegree ∣ k := by
+  by_cases hk : k = 0
+  · simp [hk]
+  have hint := isIntegral_padicInt_of_pow_prime_pow_sub_one_eq_one hk hζ
+  have hmap := minpoly.isIntegrallyClosed_eq_field_fractions' ℚ_[p] hint
+  have hdeg : (minpoly ℤ_[p] ζ).natDegree = (minpoly ℚ_[p] ζ).natDegree := by
+    rw [hmap, Polynomial.natDegree_map_eq_of_injective (IsFractionRing.injective ℤ_[p] ℚ_[p])]
+  rw [hdeg]
+  exact natDegree_minpoly_dvd_of_pow_prime_pow_sub_one_eq_one hζ
+
+/-- **Integral annihilating polynomial of bounded degree for roots of unity.** Any finite set `S`
+of elements of `PadicAlgCl p`, each satisfying `y ^ (p ^ a - 1) = 1` for some `1 ≤ a ≤ r`, is
+annihilated by a monic polynomial `q ∈ ℤ_[p][X]` of degree at most `S.card * r`. -/
+theorem exists_monic_natDegree_le_forall_aeval_eq_zero_of_pow_prime_pow_sub_one_eq_one {r : ℕ}
+    (S : Finset (PadicAlgCl p))
+    (hS : ∀ y ∈ S, ∃ a ∈ Finset.Icc 1 r, y ^ (p ^ a - 1) = 1) :
+    ∃ q : ℤ_[p][X], q.Monic ∧ q.natDegree ≤ S.card * r ∧
+      ∀ y ∈ S, Polynomial.aeval y q = 0 := by
+  refine minpoly.exists_monic_natDegree_le_mul_aeval_eq_zero (M := S.val) le_rfl
+    (fun y hy ↦ ?_) (fun y hy ↦ ?_) <;> obtain ⟨a, ha, hy_pow⟩ := hS y hy <;>
+    have ha_mem := Finset.mem_Icc.mp ha
+  · exact isIntegral_padicInt_of_pow_prime_pow_sub_one_eq_one (by omega) hy_pow
+  · exact (Nat.le_of_dvd (by omega)
+      (natDegree_minpoly_padicInt_dvd_of_pow_prime_pow_sub_one_eq_one hy_pow)).trans ha_mem.2
+
+end IntegralMinpoly
 
 end TauCeti.PadicAlgCl

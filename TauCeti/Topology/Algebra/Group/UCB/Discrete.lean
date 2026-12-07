@@ -53,12 +53,15 @@ theorem ucb_eq_top : ucb G = ⊤ := by
 
 namespace UCB
 
+-- The multiplication on `G →ᵇ ℝ` is named through the ring structure: the direct instance
+-- `BoundedContinuousFunction.instMul` would be translated by `to_additive` to `instAdd`.
 variable (G) in
 /-- The canonical algebra equivalence from UCB to all bounded functions on a discrete group. -/
 @[to_additive
   /-- The canonical algebra equivalence from `AddUCB A` to all bounded functions on a discrete
   additive group. -/]
-def discreteAlgEquiv : UCB G ≃ₐ[ℝ] (G →ᵇ ℝ) :=
+def discreteAlgEquiv :
+    @AlgEquiv ℝ (UCB G) (G →ᵇ ℝ) _ _ _ NonUnitalNonAssocSemiring.toMul _ _ :=
   (Subalgebra.equivOfEq _ _ ucb_eq_top).trans Subalgebra.topEquiv
 
 @[to_additive (attr := simp)]

@@ -490,6 +490,26 @@ theorem IsWeakCRSolutionHalf.isWeakCRSolution_crReflection
 
 /-! ### Regularity up to the boundary -/
 
+/-- The twisted reflection of a weak Cauchy–Riemann solution has local `W^{1,r}` regularity on
+the full conjugation-invariant open set when the reflected coefficients satisfy the interior
+Sobolev hypotheses. The integrability condition is `1/p + 1/q < 1`, with finite `1 < r ≤ p`. -/
+theorem IsWeakCRSolutionHalf.memWkpLoc_twistedReflection [FiniteDimensional ℝ V]
+    (h : IsWeakCRSolutionHalf q Ω Λ J DJ S ξ η) (hΩ : MapsTo (starRingEnd ℂ) Ω Ω)
+    (hΛ : ∀ v, R v = v → v ∈ Λ)
+    (hc : IsSobolevCRCoefficients p Ω (crReflectionCoeff R.toContinuousLinearEquiv J)
+      (crReflectionDeriv R.toContinuousLinearEquiv DJ)
+      (crReflectionZeroth R.toContinuousLinearEquiv S))
+    (hp : 2 < p) (hJ2 : ∀ᵐ z ∂volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), J z * J z = -1)
+    (hpq : p⁻¹ + q⁻¹ < 1) (hr : 1 < r) (hr_top : r ≠ ⊤) (hrp : r ≤ p)
+    (hη : MemLpLoc r ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) η) :
+    MemWkpLoc r Ω 1 (twistedReflection (R : V →L[ℝ] V) ξ) := by
+  have hw := h.isWeakCRSolution_crReflection hR hΩ hΛ
+    ((memLpLoc_crReflectionCoeff_iff hΩ).1 hc.memLpLoc_coeff)
+    ((memLpLoc_crReflectionDeriv_iff hΩ).1 hc.memLpLoc_deriv)
+    ((memLpLoc_crReflectionZeroth_iff hΩ).1 hc.memLpLoc_zeroth) hpq.le
+  have hJJ := ae_crReflectionCoeff_mul_self (R := R.toContinuousLinearEquiv) hΩ hJ2
+  exact hw.memWkpLoc_one_of_le hc hp hJJ hpq hr hr_top hrp (hη.twistedReflection hΩ _)
+
 /-- **`W^{1,r}` regularity up to the real axis** (McDuff–Salamon, Lemma B.4.6 with a totally real
 boundary condition). Let `Ω` be invariant under conjugation, `R` an isometric involution of the
 finite-dimensional space `V` whose fixed vectors lie in `Λ`, and suppose that the reflected
@@ -506,14 +526,8 @@ theorem IsWeakCRSolutionHalf.memWkpLoc_one [FiniteDimensional ℝ V]
     (hpq : p⁻¹ + q⁻¹ < 1) (hr : 1 < r) (hr_top : r ≠ ⊤) (hrp : r ≤ p)
     (hη : MemLpLoc r ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) η) :
     MemWkpLoc r ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) 1 ξ := by
-  have hsub : (Ω : Set ℂ) ∩ {z | 0 ≤ z.im} ⊆ Ω := inter_subset_left
-  have hw := h.isWeakCRSolution_crReflection hR hΩ hΛ
-    ((memLpLoc_crReflectionCoeff_iff hΩ).1 hc.memLpLoc_coeff)
-    ((memLpLoc_crReflectionDeriv_iff hΩ).1 hc.memLpLoc_deriv)
-    ((memLpLoc_crReflectionZeroth_iff hΩ).1 hc.memLpLoc_zeroth) hpq.le
-  have hJJ := ae_crReflectionCoeff_mul_self (R := R.toContinuousLinearEquiv) hΩ hJ2
-  exact ((hw.memWkpLoc_one_of_le hc hp hJJ hpq hr hr_top hrp
-    (hη.twistedReflection hΩ _)).mono hsub).congr_ae
+  exact ((h.memWkpLoc_twistedReflection hR hΩ hΛ hc hp hJ2 hpq hr hr_top hrp hη).mono
+    (inter_subset_left : (Ω : Set ℂ) ∩ {z | 0 ≤ z.im} ⊆ Ω)).congr_ae
     (ae_restrict_of_ae_restrict_of_subset inter_subset_right (twistedReflection_ae_eq_restrict _ ξ))
 
 /-- **`W^{1,r}` regularity up to the real axis for Sobolev coefficients** (McDuff–Salamon,

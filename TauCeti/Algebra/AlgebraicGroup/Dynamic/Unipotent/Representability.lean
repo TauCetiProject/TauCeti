@@ -81,7 +81,7 @@ private theorem unipotentCoefficientIdeal_le_ker_iff
       g ∈ parabolic A l := by
     rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal l,
       CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-    simp only [IsConcreteLE.le_iff, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
+    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
   rw [unipotentCoefficientIdeal, sup_le_iff, hP, Ideal.span_le, mem_unipotent_iff]
   constructor
   · rintro ⟨hg, hcoeff⟩
@@ -160,7 +160,7 @@ theorem quotientPointsSubgroup_unipotentDefiningHopfIdeal
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
   have hker : (∀ x ∈ unipotentDefiningHopfIdeal l, g.ofConv x = 0) ↔
       (unipotentDefiningHopfIdeal l).toIdeal ≤ RingHom.ker g.ofConv := by
-    simp only [IsConcreteLE.le_iff, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
+    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
   rw [hker, unipotentDefiningHopfIdeal_toIdeal]
   exact unipotentCoefficientIdeal_le_ker_iff l g
 

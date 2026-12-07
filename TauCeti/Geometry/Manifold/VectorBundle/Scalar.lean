@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import Mathlib.Geometry.Manifold.Notation
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # Smooth scalar rescaling of vector bundles
@@ -20,7 +21,9 @@ More generally, over a `𝕜`-charted base, scalar multiplication by `𝕜'`-val
 field extension `𝕜 ⊆ 𝕜'` preserves `C^n` regularity and equips `C^n` sections with compatible
 `Module 𝕜'` and `IsScalarTower 𝕜 𝕜'` instances (`ContMDiffSection.instModuleOfNormedAlgebra`);
 multiplication by a constant of `𝕜'` also preserves differentiability of sections
-(`MDifferentiableAt.const_smul_section`).
+(`MDifferentiableAt.const_smul_section`), and multiplying the trivial line bundle by a `C^n`
+section `s`, `r ↦ r • s x`, is a `C^n` bundle map
+(`ContMDiffSection.contMDiff_toSpanSingleton_totalSpace`).
 
 For normal bundles, positive rescaling converts unit-radius fibre coordinates to a radius
 varying over the submanifold. It is the rescaling step in the variable-radius tubular
@@ -215,6 +218,15 @@ noncomputable instance (priority := low) instSMulOfNormedAlgebra : SMul 𝕜' C�
 
 @[simp] theorem coe_smul_of_normedAlgebra (c : 𝕜') (s : Cₛ^n⟮I; F, V⟯) :
     ⇑(c • s : Cₛ^n⟮I; F, V⟯) = c • ⇑s := (rfl)
+
+/-- **Multiplying by a section is a bundle map.** For a `C^n` section `s` of `V`, the fibre maps
+`r ↦ r • s x` form a `C^n` bundle map from the trivial line bundle to `V`. -/
+theorem contMDiff_toSpanSingleton_totalSpace (s : Cₛ^n⟮I; F, V⟯) :
+    ContMDiff (I.prod 𝓘(𝕜, 𝕜')) (I.prod 𝓘(𝕜, F)) n
+      (fun p : TotalSpace 𝕜' (Trivial B 𝕜') ↦
+        (⟨p.proj, LinearMap.toSpanSingleton 𝕜' (V p.proj) (s p.proj) p.snd⟩ : TotalSpace F V)) :=
+  (Trivial.contMDiff_mk_iff.mp contMDiff_id).2.smul_totalSpace
+    (s.contMDiff.comp (Bundle.contMDiff_proj (Trivial B 𝕜')))
 
 variable {W : B → Type*} [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace F W)]
   [FiberBundle F W] [∀ x, AddCommGroup (W x)] [∀ x, Module 𝕜 (W x)] [∀ x, Module 𝕜' (W x)]

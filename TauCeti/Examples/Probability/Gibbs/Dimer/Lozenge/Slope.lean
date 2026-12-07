@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Corner
+public import TauCeti.Examples.Probability.Gibbs.Dimer.Lozenge.Frozen.Basic
 public import TauCeti.Combinatorics.Tiling.Lozenge.RowTiling
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.ProductMeasure
@@ -35,9 +36,7 @@ open scoped NNReal
 
 namespace TauCeti.Examples.LozengeSlope
 
-/-- The frozen tiling by lozenges of the single type `k + 1`: all edges of direction `k`. -/
-def frozen (k : Fin 3) (e : TriEdge) : Bool :=
-  decide (e.k = k)
+open LozengeFrozen (frozen frozenAverage frozenAverage_def)
 
 /-- `δ_{M_{k+1}}` has slope `([k = 0], [k = 1])`. -/
 theorem lozengeSlope_dirac_frozen (k : Fin 3) :
@@ -82,13 +81,9 @@ theorem lozengeSlope_map_edgePermConfig_rot_dirac_frozen_zero :
     (by rw [ae_dirac_eq]; exact (isFrozenTiling_decide_k_eq 0).isTiling), h]
   norm_num
 
-/-- The average of the three frozen point masses. -/
-def frozenAverage : Measure (TriEdge → Bool) :=
-  (3 : ℝ≥0)⁻¹ • (Measure.dirac (frozen 0) + Measure.dirac (frozen 1) + Measure.dirac (frozen 2))
-
 /-- `(δ_{M₁} + δ_{M₂} + δ_{M₃}) / 3` has slope `(1/3, 1/3)`. -/
 theorem lozengeSlope_frozenAverage : lozengeSlope frozenAverage = (1 / 3, 1 / 3) := by
-  rw [frozenAverage, ← Measure.coe_nnreal_smul, lozengeSlope_smul, lozengeSlope_add,
+  rw [frozenAverage_def, lozengeSlope_smul, lozengeSlope_add,
     lozengeSlope_add, lozengeSlope_dirac_frozen_zero, lozengeSlope_dirac_frozen_one,
     lozengeSlope_dirac_frozen_two]
   ext <;> norm_num

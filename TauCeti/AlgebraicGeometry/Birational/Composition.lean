@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Birational.Composition
+public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+public import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Composition of partial and rational maps
@@ -18,6 +21,9 @@ It also gives the restriction `compDomainRestrict` of a partial map `f` to the d
 `f.comp g`, as a morphism into the domain of `g`, and shows that a composite `f.comp g` equal to
 the identity rational map is the inclusion of its domain. These are used to build partial
 isomorphisms from mutually inverse partial maps.
+
+Finally, a partial map `F` from an irreducible scheme, precomposed with the inclusion of its
+domain, is the partial map of its underlying morphism `F.hom`; the same holds for rational maps.
 
 ## Main results
 
@@ -33,6 +39,9 @@ isomorphisms from mutually inverse partial maps.
   `compDomainRestrict_ι`.
 * `AlgebraicGeometry.Scheme.PartialMap.comp_hom_eq_ι`: if `f.comp g` is the identity as a rational
   map, its underlying morphism is the inclusion of its domain.
+* `AlgebraicGeometry.Scheme.PartialMap.domain_ι_toPartialMap_comp` and
+  `AlgebraicGeometry.Scheme.PartialMap.domain_ι_toRationalMap_comp`: a partial map from an
+  irreducible scheme, restricted to its domain, is its underlying morphism.
 -/
 
 public section
@@ -114,5 +123,41 @@ theorem comp_hom_eq_ι [IsReduced X] [X.IsSeparated] (F : X.PartialMap Y) [IsDom
     (Limits.terminal.from X) (g := 𝟙 X) (by simp)).1 h
 
 end PartialMap
+
+end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry.Scheme
+
+variable {X Y : Scheme.{u}} [IrreducibleSpace X]
+
+/-- **A partial map restricted to its domain is its underlying morphism**: for a partial map
+`F : X ⇀ Y` from an irreducible scheme, the inclusion `F.domain ⟶ X` followed by `F` is the
+partial map of `F.hom : F.domain ⟶ Y`. -/
+theorem PartialMap.domain_ι_toPartialMap_comp (F : X.PartialMap Y) :
+    F.domain.ι.toPartialMap.comp F = F.hom.toPartialMap := by
+  have hdom : (F.domain.ι.toPartialMap.comp F).domain = F.hom.toPartialMap.domain := by
+    rw [comp_domain, Hom.toPartialMap_domain F.hom, eq_top_iff]
+    intro x _
+    -- `F.domain.ι.toPartialMap.domain` unfolds to `⊤` and `.hom` to `topIso.hom ≫ F.domain.ι`
+    exact ⟨⟨x, trivial⟩, x.property, rfl⟩
+  refine PartialMap.ext _ _ hdom ?_
+  have key : compDomainRestrict F.domain.ι.toPartialMap F =
+      (F.domain.toScheme.isoOfEq hdom).hom ≫ F.domain.toScheme.topIso.hom := by
+    rw [← cancel_mono F.domain.ι, compDomainRestrict_ι]
+    simp only [Hom.toPartialMap_hom, Scheme.topIso_hom]
+    -- `F.domain.ι.toPartialMap.domain` and `F.hom.toPartialMap.domain` unfold definitionally to
+    -- `⊤`, so `homOfLE_ι_assoc` and `isoOfEq_hom_ι` match `⊤.ι` only as terms
+    exact (homOfLE_ι_assoc _ _ _).trans (congrArg (· ≫ F.domain.ι) (isoOfEq_hom_ι _ hdom)).symm
+  rw [← compDomainRestrict_hom, key]
+  -- `F.hom.toPartialMap.hom` is `topIso.hom ≫ F.hom` only up to unfolding
+  -- `F.hom.toPartialMap.domain` to `⊤`, so a `Category.assoc` rewrite is ill-typed: apply as a term
+  exact Category.assoc _ _ _
+
+/-- **A partial map restricted to its domain, as rational maps**: for a partial map `F : X ⇀ Y`
+from an irreducible scheme, the inclusion `F.domain ⟶ X` followed by `F` is the rational map of
+`F.hom : F.domain ⟶ Y`. -/
+theorem PartialMap.domain_ι_toRationalMap_comp (F : X.PartialMap Y) :
+    F.domain.ι.toRationalMap.comp F.toRationalMap = F.hom.toRationalMap :=
+  (RationalMap.toRationalMap_comp _ _).trans (congrArg _ F.domain_ι_toPartialMap_comp)
 
 end AlgebraicGeometry.Scheme

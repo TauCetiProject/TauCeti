@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Geometry.Manifold.DeRham.Integration.Exact
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.CurvePairing
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Geometry.Manifold.DeRham.Integration.Homotopy

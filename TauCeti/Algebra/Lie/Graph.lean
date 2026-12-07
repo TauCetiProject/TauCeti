@@ -24,6 +24,7 @@ formalizations for group homomorphisms.
 
 ## Main results
 
+* `LieSubalgebra.eq_graph_iff`: recognition by the first projection and coordinate agreement.
 * `LieHom.mem_graph_iff`: membership in the graph is equality with the image.
 * `LieHom.graph_eq_range_prod`: the graph is the range of the product of the identity with the map.
 -/
@@ -81,3 +82,27 @@ theorem graphEquiv_symm_apply (f : L →ₗ⁅R⁆ L₂) (x : f.graph) :
     f.graphEquiv.symm x = x.val.1 := (rfl)
 
 end LieHom
+
+namespace LieSubalgebra
+
+/-- A Lie subalgebra is the graph of a given homomorphism exactly when its first projection
+is surjective and its second coordinate agrees with that homomorphism. -/
+theorem eq_graph_iff (S : LieSubalgebra R (L × L₂)) (f : L →ₗ⁅R⁆ L₂) :
+    S = f.graph ↔ Function.Surjective (fun x : S ↦ x.val.1) ∧
+      ∀ x : S, x.val.2 = f x.val.1 := by
+  constructor
+  · rintro rfl
+    exact ⟨fun a ↦ ⟨⟨(a, f a), (f.mem_graph_iff _).mpr rfl⟩, rfl⟩,
+      fun x ↦ (f.mem_graph_iff _).mp x.property⟩
+  · rintro ⟨hf, hc⟩
+    apply SetLike.ext
+    rintro ⟨a, b⟩
+    rw [f.mem_graph_iff]
+    constructor
+    · exact fun hz ↦ hc ⟨(a, b), hz⟩
+    · intro hab
+      obtain ⟨x, hx⟩ := hf a
+      have he : x.val = (a, b) := Prod.ext hx ((hc x).trans ((congrArg f hx).trans hab.symm))
+      exact he ▸ x.property
+
+end LieSubalgebra

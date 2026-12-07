@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Geometry.Contact.Gray.Distribution
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Opens
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.MFDeriv
 
 /-!
 # Relative Gray stability for families of contact structures

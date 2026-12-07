@@ -1,0 +1,311 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Contact.Gray
+public import TauCeti.Geometry.Manifold.Flow.TimeDependent.RestPoint
+
+/-!
+# Gray's isotopy at points where the first-order contact data do not move
+
+Let `α_t = ι_t^* α` be a smooth family of contact forms on a finite-dimensional boundaryless
+Hausdorff manifold `M`, represented by a one-form `α` on `ℝ × M`, with Gray vector field `Y_t`
+(`TauCeti.SmoothForm.grayVectorField`). Its time-dependent flow `φ_{s,t}`
+(`TauCeti.timeDependentFlowOf`) gives Gray's partial isotopy
+(`TauCeti.SmoothForm.grayPartialDiffeomorph`). This file studies a point `x` at which the
+first-order contact data of the family do not move: the value `(α_t)ₓ` does not depend on `t`, and
+neither does the restriction of `(dα_t)ₓ` to the hyperplane `ξₓ = ker (α_t)ₓ`.
+
+At such a point the contact hyperplane does not move
+(`TauCeti.SmoothForm.kerDistribution_eq_of_forall_apply_eq`), so the Gray vector field vanishes at
+all times (`TauCeti.SmoothForm.grayVectorField_eq_zero_of_forall_apply_eq`) and `φ_{s,t}` fixes
+`x`. Moreover the Gray rate `μ_t = (∂_t α_t)(R_{α_t})` vanishes at `x`
+(`TauCeti.SmoothForm.grayRate_eq_zero_of_forall_apply_eq`), so the rescaling factor
+`exp (∫ₛᵗ μ_u ∘ φ_{s,u} du)` of Gray's stability theorem is `1` at `x`, and `φ_{s,t}` pulls `α_t`
+back to `α_s` exactly at `x`
+(`TauCeti.SmoothForm.mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq`).
+Hence the differential `A = dφ_{s,t}(x)`, an operator on the single tangent space `T_x M`,
+preserves `αₓ`
+(`TauCeti.SmoothForm.apply_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq`): it
+preserves the contact hyperplane `ξₓ` and induces the identity on the contact line `T_x M ⧸ ξₓ`.
+It also preserves `dαₓ` on `ξₓ`
+(`TauCeti.SmoothForm.mextDeriv_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq`),
+so it restricts to a linear symplectomorphism of `(ξₓ, dαₓ)`.
+
+The same holds infinitesimally. The differentials `dφ_{s,t}(x)` solve the variational equation
+`A'(t) = L_t A(t)` (`TauCeti.hasDerivAt_mfderiv_timeDependentFlowOf_of_forall_eq_zero`), where
+`L_t` is the linearization of `Y_t` at its zero `x`, read in the preferred chart at `x`.
+Differentiating the two preserved identities at `t = s`, where `A(s) = 1`, shows that `L_t` takes
+values in `ξₓ`
+(`TauCeti.SmoothForm.apply_fderiv_mpullbackWithin_grayVectorField_of_forall_apply_eq`) and is
+infinitesimally symplectic on `(ξₓ, dαₓ)`:
+`dαₓ(L_t v, w) + dαₓ(v, L_t w) = 0` for `v, w ∈ ξₓ`
+(`TauCeti.SmoothForm.mextDeriv_fderiv_mpullbackWithin_grayVectorField_add_eq_zero`).
+
+These are the normal maps of the isotropic neighbourhood theorem of contact geometry. There two
+contact forms `α₀` and `α₁` which agree along an isotropic submanifold `N`, in value and in their
+exterior derivatives on the contact hyperplanes, are joined by the interpolation
+`α₀ + c(t) (α₁ - α₀)` (`TauCeti.SmoothForm.lineMapFamily`). Along `N` its slices take the value
+of `α₀`, and their exterior derivatives agree with `dα₀` on the contact hyperplanes, so its
+first-order contact data do not move there. Gray's isotopy of the interpolation fixes `N`
+pointwise, so its differentials along `N` fix the tangent spaces of `N`; by the results here they
+preserve `α₀` and the Levi form `dα₀` on the contact hyperplanes. So they induce symplectic maps of
+the conformal symplectic normal spaces of `N`, for the fixed identification of the contact lines,
+starting at the identity, and the linearizations `L_t` which generate them are infinitesimally
+symplectic.
+
+## Main results
+
+* `TauCeti.SmoothForm.grayRate_eq_zero_of_forall_apply_eq`: the Gray rate vanishes where the
+  value of the family does not move.
+* `TauCeti.SmoothForm.mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq`:
+  there the flow of the Gray vector field pulls `α_t` back to `α_s` exactly.
+* `TauCeti.SmoothForm.apply_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq`,
+  `TauCeti.SmoothForm.mextDeriv_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq`:
+  its differential preserves `αₓ`, and `dαₓ` on `ξₓ`.
+* `TauCeti.SmoothForm.apply_fderiv_mpullbackWithin_grayVectorField_of_forall_apply_eq`,
+  `TauCeti.SmoothForm.mextDeriv_fderiv_mpullbackWithin_grayVectorField_add_eq_zero`:
+  the linearization of the Gray vector field takes values in `ξₓ` and is infinitesimally
+  symplectic on it.
+
+## References
+
+* H. Geiges, *An Introduction to Contact Topology*, Cambridge Studies in Advanced Mathematics 109
+  (2008), Theorem 2.2.2 (Gray stability) and Section 2.5 (the isotropic neighbourhood theorem).
+* A. Weinstein, *Neighborhood classification of isotropic embeddings*, J. Differential Geom. 16
+  (1981), 125–128.
+-/
+
+public section
+
+noncomputable section
+
+open Filter Set
+open scoped ContDiff Manifold Topology
+
+namespace TauCeti.SmoothForm
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I ∞ M] {α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 1} {x : M}
+
+/-! ### The Gray rate -/
+
+omit [FiniteDimensional ℝ E] in
+/-- **The Gray rate vanishes where the family does not move.** If the value `(α_u)ₓ` of the slices
+of a smooth family of one-forms at `x` does not depend on `u`, then its velocity `(∂_t α_t)ₓ`
+vanishes, and so does the Gray rate `μ_t(x) = (∂_t α_t)ₓ(R_{α_t})`. -/
+theorem grayRate_eq_zero_of_forall_apply_eq
+    (hx : ∀ u, (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x =
+      (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x) (t : ℝ) :
+    α.grayRate (t, x) = 0 := by
+  -- The slices at `x` form a constant curve, so their velocity vanishes.
+  have hconst : HasDerivAt (F := E [⋀^Fin 1]→L[ℝ] ℝ)
+      (fun u ↦ (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x) 0 t :=
+    (hasDerivAt_const t _).congr_of_eventuallyEq (Eventually.of_forall hx)
+  have h := (α.hasDerivAt_mpullback_prodMk_timeDeriv t x).unique hconst
+  rw [grayRate_def, h]
+  -- The zero form on the model space `E`, which is the tangent space `T_x M`, vanishes.
+  exact IsZeroApply.zero_apply (F := E [⋀^Fin 1]→L[ℝ] ℝ) _
+
+/-! ### Gray's isotopy at a point with stationary contact data -/
+
+variable [T2Space M]
+  (hc : ∀ t, (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).IsContactForm)
+  (hx : ∀ u, (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x =
+    (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x)
+include hc hx
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] hc in
+/-- If the value of the slices at `x` does not move, neither does the contact hyperplane. This is
+the hypothesis of `TauCeti.SmoothForm.mem_grayPartialDiffeomorph_source` and
+`TauCeti.SmoothForm.grayPartialDiffeomorph_apply_eq_self`, so Gray's isotopy is defined at `x` and
+fixes it. -/
+theorem kerDistribution_eq_of_forall_apply_eq (u : ℝ) :
+    (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x =
+      (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x := by
+  ext v
+  rw [mem_kerDistribution, mem_kerDistribution, hx u]
+
+omit [T2Space M] in
+/-- If the value of the slices at `x` does not move, the Gray vector field vanishes at `x` at all
+times. -/
+theorem grayVectorField_eq_zero_of_forall_apply_eq (u : ℝ) : α.grayVectorField u x = 0 :=
+  grayVectorField_eq_zero_of_kerDistribution_eq hc (kerDistribution_eq_of_forall_apply_eq hx) u
+
+/-- **Gray's isotopy pulls the forms back exactly where the family does not move.** If the value
+`(α_u)ₓ` of a smooth family of contact forms at `x` does not depend on `u`, then the flow
+`φ_{s,t}` of the Gray vector field from `s` to `t`, the map of Gray's partial isotopy
+`TauCeti.SmoothForm.grayPartialDiffeomorph`, pulls `α_t` back to `α_s` at `x`: the rescaling
+factor `exp (∫ₛᵗ μ_u ∘ φ_{s,u} du)` is `1` there. That the isotopy is defined at `x` and fixes it
+is `TauCeti.SmoothForm.mem_grayPartialDiffeomorph_source` and
+`TauCeti.SmoothForm.grayPartialDiffeomorph_apply_eq_self`, applied to
+`TauCeti.SmoothForm.kerDistribution_eq_of_forall_apply_eq`. -/
+theorem mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq (s t : ℝ) :
+    TauCeti.mpullback I I (timeDependentFlowOf α.grayVectorField s t)
+        (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val x =
+      (mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) α).val x := by
+  have hK := kerDistribution_eq_of_forall_apply_eq hx
+  rw [← coe_grayPartialDiffeomorph hc,
+    mpullback_grayPartialDiffeomorph_apply hc (mem_grayPartialDiffeomorph_source hc hK s t)]
+  -- The flow fixes `x`, where the Gray rate vanishes at all times.
+  simp only [grayPartialDiffeomorph_apply_eq_self hc hK, grayRate_eq_zero_of_forall_apply_eq hx,
+    intervalIntegral.integral_zero, Real.exp_zero, one_smul]
+
+/-- **The differential of Gray's isotopy preserves the contact form where the family does not
+move.** If the value `(α_u)ₓ` of a smooth family of contact forms at `x` does not depend on `u`,
+then the differential `A` at `x` of the flow of the Gray vector field from `s` to `t`, which fixes
+`x`, satisfies `αₓ(A v) = αₓ(v)`. In particular it preserves the contact hyperplane `ξₓ` and
+induces the identity on the contact line `T_x M ⧸ ξₓ`. -/
+theorem apply_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq (s t : ℝ)
+    (v : TangentSpace I x) :
+    (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x
+        ![mfderiv I I (timeDependentFlowOf α.grayVectorField s t) x v] =
+      (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x ![v] := by
+  have h := congrArg (· ![v])
+    (mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq hc hx s t)
+  rw [TauCeti.mpullback_apply_one, ← grayPartialDiffeomorph_apply hc,
+    grayPartialDiffeomorph_apply_eq_self hc (kerDistribution_eq_of_forall_apply_eq hx), hx t,
+    hx s] at h
+  exact h
+
+/-- **The differential of Gray's isotopy is symplectic on the contact hyperplane where the
+first-order contact data do not move.** Let the value `(α_u)ₓ` of a smooth family of contact forms
+at `x` not depend on `u`, and let `(dα_u)ₓ` agree with `(dα_0)ₓ` on the contact hyperplane
+`ξₓ = ker (α_0)ₓ` for every `u`. Then the differential `A` at `x` of the flow of the Gray vector
+field from `s` to `t` preserves `(dα_0)ₓ` on `ξₓ`: `dαₓ(A v, A w) = dαₓ(v, w)` for `v, w ∈ ξₓ`. -/
+theorem mextDeriv_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq
+    (hd : ∀ u, ∀ v ∈ RoughForm.ker
+        (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x,
+      ∀ w ∈ RoughForm.ker (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x,
+        mextDeriv (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x ![v, w] =
+          mextDeriv (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x ![v, w])
+    (s t : ℝ) {v w : TangentSpace I x}
+    (hv : v ∈ RoughForm.ker (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x)
+    (hw : w ∈ RoughForm.ker (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x) :
+    mextDeriv (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x
+        ![mfderiv I I (timeDependentFlowOf α.grayVectorField s t) x v,
+          mfderiv I I (timeDependentFlowOf α.grayVectorField s t) x w] =
+      mextDeriv (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x ![v, w] := by
+  have hK := kerDistribution_eq_of_forall_apply_eq hx
+  -- The kernels of `(α_u)ₓ` and `(α_0)ₓ` agree, and `A` preserves them.
+  have hker (u : ℝ) {z : TangentSpace I x} :
+      z ∈ RoughForm.ker (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x ↔
+        z ∈ RoughForm.ker
+          (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x := by
+    rw [← kerDistribution_eq_ker, ← kerDistribution_eq_ker, hK u]
+  have hA {z : TangentSpace I x}
+      (hz : z ∈ RoughForm.ker (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val
+        x) :
+      mfderiv I I (timeDependentFlowOf α.grayVectorField s t) x z ∈
+        RoughForm.ker (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x := by
+    refine RoughForm.mem_ker.2 ?_
+    rw [apply_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq hc hx]
+    exact RoughForm.mem_ker.1 hz
+  -- Gray's isotopy pulls `α_t` back to a multiple of `α_s` near `x`, with factor `1` at `x`.
+  have h := (grayPartialDiffeomorph hc s t).mextDeriv_mfderiv_eq_mul_of_mpullback_eq_smul
+    (fun _ hy ↦ ⟨_, mpullback_grayPartialDiffeomorph_apply hc hy⟩)
+    (mem_grayPartialDiffeomorph_source hc hK s t)
+    (isContactForm_iff_forall_isContactFormAt.1 (hc s) x) (h := 1)
+    (by rw [one_smul, coe_grayPartialDiffeomorph hc,
+      mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq hc hx])
+    ((hker s).2 hv) ((hker s).2 hw)
+  rw [one_mul, grayPartialDiffeomorph_apply_eq_self hc hK, coe_grayPartialDiffeomorph hc,
+    hd s _ hv _ hw] at h
+  exact (hd t _ (hA hv) _ (hA hw)).symm.trans h
+
+/-! ### The linearization of the Gray vector field -/
+
+/-- If the value of the slices at `x` does not move, the differentials at `x` of the flow of the
+Gray vector field from time `t` solve the variational equation at `t`, with generator the
+linearization of `Y_t` in the preferred chart at `x`. -/
+private theorem hasDerivAt_mfderiv_timeDependentFlowOf_grayVectorField_self (t : ℝ) :
+    HasDerivAt (fun u ↦ (mfderiv I I (timeDependentFlowOf α.grayVectorField t u) x : E →L[ℝ] E))
+      (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x).symm
+        (α.grayVectorField t) (range I)) (extChartAt I x x)) t :=
+  hasDerivAt_mfderiv_timeDependentFlowOf_self_of_forall_eq_zero
+    ((contMDiff_grayVectorField hc).of_le (by simp))
+    (grayVectorField_eq_zero_of_forall_apply_eq hc hx) t
+
+/-- **The linearization of the Gray vector field takes values in the contact hyperplane where the
+family does not move.** If the value `(α_u)ₓ` of a smooth family of contact forms at `x` does not
+depend on `u`, then the Gray vector fields vanish at `x`, and the linearization `L_t` of `Y_t` at
+`x`, the derivative of its coordinate expression in the preferred chart at `x`, takes values in the
+contact hyperplane `ξₓ`: `αₓ(L_t v) = 0`. -/
+theorem apply_fderiv_mpullbackWithin_grayVectorField_of_forall_apply_eq (t : ℝ) (v : E) :
+    (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x
+        ![fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x).symm
+          (α.grayVectorField t) (range I)) (extChartAt I x x) v] = 0 := by
+  -- The one-form `αₓ` as a continuous linear functional.
+  obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : E →L[ℝ] ℝ, ∀ z : E,
+      ℓ z = (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x ![z] :=
+    ⟨LinearMap.toContinuousLinearMap (RoughForm.eval
+        (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x : E →ₗ[ℝ] ℝ),
+      fun z ↦ RoughForm.eval_apply _ x z⟩
+  -- The curve `u ↦ αₓ(dφ_{t,u}(x) v)` is constant, with velocity `αₓ(L_t v)` at `u = t`.
+  have hd := (ℓ.hasFDerivAt.comp_hasDerivAt t
+    ((ContinuousLinearMap.apply ℝ E v).hasFDerivAt.comp_hasDerivAt t
+      (hasDerivAt_mfderiv_timeDependentFlowOf_grayVectorField_self hc hx t))).unique
+    ((hasDerivAt_const t (ℓ v)).congr_of_eventuallyEq (Eventually.of_forall fun u ↦ by
+      simp only [Function.comp_apply, hℓ]
+      exact apply_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq hc hx t u v))
+  rwa [ContinuousLinearMap.apply_apply, hℓ] at hd
+
+/-- **The linearization of the Gray vector field is infinitesimally symplectic on the contact
+hyperplane where the first-order contact data do not move.** Let the value `(α_u)ₓ` of a smooth
+family of contact forms at `x` not depend on `u`, and let `(dα_u)ₓ` agree with `(dα_0)ₓ` on the
+contact hyperplane `ξₓ = ker (α_0)ₓ` for every `u`. Then the linearization `L_t` of the Gray vector
+field `Y_t` at its zero `x`, read in the preferred chart at `x`, satisfies
+`dαₓ(L_t v, w) + dαₓ(v, L_t w) = 0` for `v, w ∈ ξₓ`. Together with
+`TauCeti.SmoothForm.apply_fderiv_mpullbackWithin_grayVectorField_of_forall_apply_eq`, `L_t`
+restricts to an infinitesimally symplectic endomorphism of `(ξₓ, dαₓ)`. -/
+theorem mextDeriv_fderiv_mpullbackWithin_grayVectorField_add_eq_zero
+    (hd : ∀ u, ∀ v ∈ RoughForm.ker
+        (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x,
+      ∀ w ∈ RoughForm.ker (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x,
+        mextDeriv (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x ![v, w] =
+          mextDeriv (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x ![v, w])
+    (t : ℝ) {v w : E}
+    (hv : v ∈ RoughForm.ker (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x)
+    (hw : w ∈ RoughForm.ker (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x) :
+    mextDeriv (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x
+        ![fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x).symm
+          (α.grayVectorField t) (range I)) (extChartAt I x x) v, w] +
+      mextDeriv (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x
+        ![v, fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x).symm
+          (α.grayVectorField t) (range I)) (extChartAt I x x) w] = 0 := by
+  -- The two-form `dαₓ` as a continuous bilinear map.
+  obtain ⟨Bc, hB⟩ : ∃ Bc : E →L[ℝ] E →L[ℝ] ℝ, ∀ a b : E, Bc a b =
+      mextDeriv (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x ![a, b] :=
+    ⟨LinearMap.toContinuousLinearMap (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ
+      ((mextDerivₗ I 1 (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α)).bilinFormAt
+        x : E →ₗ[ℝ] E →ₗ[ℝ] ℝ)), fun a b ↦ by
+      simp only [LinearMap.coe_toContinuousLinearMap']
+      exact (mextDeriv_eq_bilinFormAt _ x a b).symm⟩
+  -- The differentials of the flow from time `t`, as a curve of operators on the model space.
+  obtain ⟨F, hF⟩ : ∃ F : ℝ → E →L[ℝ] E,
+      F = fun u ↦ mfderiv I I (timeDependentFlowOf α.grayVectorField t u) x := ⟨_, rfl⟩
+  have hA : HasDerivAt F (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x).symm
+      (α.grayVectorField t) (range I)) (extChartAt I x x)) t := by
+    subst hF
+    exact hasDerivAt_mfderiv_timeDependentFlowOf_grayVectorField_self hc hx t
+  have hFt : F t = ContinuousLinearMap.id ℝ E := by
+    rw [hF]
+    exact mfderiv_timeDependentFlowOf_self _ t x
+  have hAv := hA.clm_apply (hasDerivAt_const t v)
+  have hAw := hA.clm_apply (hasDerivAt_const t w)
+  rw [map_zero, add_zero] at hAv hAw
+  -- The curve `u ↦ dαₓ(F u v, F u w)` is constant; differentiate it at `u = t`.
+  have h := ((Bc.hasFDerivAt.comp_hasDerivAt t hAv).clm_apply hAw).unique
+    ((hasDerivAt_const t (Bc v w)).congr_of_eventuallyEq (Eventually.of_forall fun u ↦ by
+      dsimp only [Function.comp_apply]
+      rw [hB, hB, hF]
+      exact mextDeriv_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq hc hx hd t u hv
+        hw))
+  rwa [Function.comp_apply, hFt, ContinuousLinearMap.id_apply, ContinuousLinearMap.id_apply, hB,
+    hB] at h
+
+end TauCeti.SmoothForm

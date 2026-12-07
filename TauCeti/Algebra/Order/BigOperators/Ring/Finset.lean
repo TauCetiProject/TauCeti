@@ -10,9 +10,11 @@ public import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Ring.Basic
+import TauCeti.Data.Finset.Max
 
 /-!
-# Bounds on sums of squares, multiplicative-growth sums, simple poles, and signs of products
+# Bounds on finite sums: squares, growth, poles, signs, bipartition gaps, Bergström equality
 
 `Finset.sum_sq_le_sum_mul` bounds the sum of squares of nonnegative elements by their sum
 times a common upper bound, in a partially ordered semiring.
@@ -50,6 +52,24 @@ quotients.
 `(c - 1) * ∑ j ∈ Finset.Ico M m, f j + f M ≤ f m` for a sequence `f : ℕ → R` in a preordered,
 not necessarily associative ring with monotone addition satisfying `c * f k ≤ f (k + 1)` on
 `Finset.Ico M m` (`M ≤ m`).
+
+`TauCeti.sum_mul_le_of_bipartition_gap` bounds `∑ k ∈ S, L k * u k` for a zero-sum family `L`,
+nonnegative on `p` and nonpositive on `¬p`, when `u` jumps by at least `δ` from `p` to `¬p`.
+
+`TauCeti.sq_sum_div_eq_sum_sq_div_iff` is the equality case of Bergström's inequality (also called
+Sedrakyan's or Titu's lemma) `Finset.sq_sum_div_le_sum_sq_div`: in a linearly ordered semifield
+with `ExistsAddOfLE`, if `b > 0` on `s`, then `(∑ a i) ^ 2 / ∑ b i = ∑ a i ^ 2 / b i` if and only
+if `a i = c * b i` on `s` for some `c`. For nonempty `s` the constant is then necessarily
+`c = (∑ a i) / ∑ b i`, since summing `a i = c * b i` gives `∑ a i = c * ∑ b i` with `∑ b i > 0`.
+Over a field, `Finset.sum_sq_div_sub_sq_sum_div` measures how far the inequality is from equality:
+the deficit is the weighted sum of squared residuals `∑ (a i - c * b i) ^ 2 / b i` for that `c`.
+
+## References
+
+For the equality case of Bergström's inequality, the Cauchy-Schwarz equality case
+`DLMF.AlgebraicAnalytic.sq_sum_mul_eq_iff` of lean-DLMF
+(<https://github.com/bjbraams/lean-DLMF>, `DLMF/AlgebraicAnalytic/Calculus/Inequalities.lean`)
+was consulted.
 -/
 
 public section
@@ -180,6 +200,48 @@ theorem sub_one_mul_sum_Ico_add_le_of_mul_le {R : Type*} [NonAssocRing R] [Preor
   rw [← mul_sum, sum_Ico_sub f hm] at hle
   exact (add_le_add_left hle (f M)).trans_eq (sub_add_cancel (f m) (f M))
 
+/-- **Equality case of Bergström's inequality** (Sedrakyan's or Titu's lemma). In a linearly
+ordered semifield with `ExistsAddOfLE`, if `b > 0` on `s`, then
+`(∑ a i) ^ 2 / ∑ b i = ∑ a i ^ 2 / b i` if and only if `a` is a constant multiple of `b` on `s`.
+For empty `s` both sides are `0` and the condition holds. The inequality itself is
+`Finset.sq_sum_div_le_sum_sq_div`. -/
+theorem sq_sum_div_eq_sum_sq_div_iff {ι K : Type*} [Semifield K] [LinearOrder K]
+    [IsStrictOrderedRing K] [ExistsAddOfLE K] {s : Finset ι} {a b : ι → K}
+    (hb : ∀ i ∈ s, 0 < b i) :
+    (∑ i ∈ s, a i) ^ 2 / ∑ i ∈ s, b i = ∑ i ∈ s, a i ^ 2 / b i ↔
+      ∃ c : K, ∀ i ∈ s, a i = c * b i := by
+  constructor
+  · intro h
+    rcases s.eq_empty_or_nonempty with rfl | hs
+    · exact ⟨0, by simp⟩
+    set A := ∑ i ∈ s, a i
+    set B := ∑ i ∈ s, b i
+    have hB : 0 < B := sum_pos hb hs
+    refine ⟨A / B, fun i hi ↦ ?_⟩
+    -- Termwise AM-GM: `2 c a j ≤ a j ^ 2 / b j + c ^ 2 b j` with `c = A / B`. The two sides
+    -- have equal sums by `h`, so every term is an equality.
+    have hle : ∀ j ∈ s, 2 * (A / B) * a j ≤ a j ^ 2 / b j + (A / B) ^ 2 * b j := fun j hj ↦ by
+      have := two_mul_le_add_sq (a j) (A / B * b j)
+      rw [← mul_le_mul_iff_of_pos_right (hb j hj)]
+      convert this using 1 <;> field_simp [(hb j hj).ne']
+    have hsum : ∑ j ∈ s, 2 * (A / B) * a j = ∑ j ∈ s, (a j ^ 2 / b j + (A / B) ^ 2 * b j) := by
+      rw [sum_add_distrib, ← mul_sum, ← mul_sum, ← h]
+      field_simp
+      ring
+    have heq := congrArg (· * b i) ((sum_eq_sum_iff_of_le hle).mp hsum i hi)
+    refine two_mul_eq_add_sq_iff.mp ?_
+    convert heq using 1 <;> field_simp [(hb i hi).ne']
+  · rintro ⟨c, hc⟩
+    have hA : ∑ i ∈ s, a i = c * ∑ i ∈ s, b i := by
+      rw [mul_sum]
+      exact sum_congr rfl hc
+    have hA2 : ∑ i ∈ s, a i ^ 2 / b i = c ^ 2 * ∑ i ∈ s, b i := by
+      rw [mul_sum]
+      refine sum_congr rfl fun i hi ↦ ?_
+      rw [hc i hi]
+      field_simp [(hb i hi).ne']
+    rw [hA, hA2, mul_pow, sq (∑ i ∈ s, b i), mul_div_assoc, mul_self_div_self]
+
 /-- **Joint convexity of `x ^ 2 / u`.** For nonnegative weights `a` and `b` and positive `u`
 and `v`, `(a x + b y) ^ 2 / (a u + b v) ≤ a (x ^ 2 / u) + b (y ^ 2 / v)`. For positive weights
 this is the two-term case of Sedrakyan's lemma `Finset.sq_sum_div_le_sum_sq_div`; the weights may
@@ -195,5 +257,30 @@ theorem mul_add_mul_sq_div_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrd
     field_simp
     ring
   exact sub_nonneg.mp (he ▸ by positivity)
+
+/-- **Bipartition gap estimate for a zero-sum signed family.** If `∑ k ∈ S, L k = 0` with `L ≥ 0`
+on `p` and `L ≤ 0` on `¬p`, and `u i + δ ≤ u j` whenever `p i` and `¬p j`, then
+`∑ k ∈ S, L k * u k ≤ -(δ * ∑ k ∈ S with p k, L k)`. -/
+theorem sum_mul_le_of_bipartition_gap {ι R : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] {S : Finset ι} {p : ι → Prop} [DecidablePred p] {L u : ι → R} {δ : R}
+    (hu : ∀ i ∈ S, ∀ j ∈ S, p i → ¬p j → u i + δ ≤ u j) (hsum : ∑ k ∈ S, L k = 0)
+    (hpos : ∀ k ∈ S, p k → 0 ≤ L k) (hneg : ∀ k ∈ S, ¬p k → L k ≤ 0) :
+    ∑ k ∈ S, L k * u k ≤ -(δ * ∑ k ∈ S with p k, L k) := by
+  obtain ⟨A, hA_pos, hA_neg⟩ := exists_between_image_of_forall_le
+    (s := S.filter p) (t := S.filter fun j ↦ ¬p j) (f := fun i ↦ u i + δ) (g := u) (fun i hi j hj ↦
+      hu i (Finset.mem_filter.mp hi).1 j (Finset.mem_filter.mp hj).1
+        (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hj).2)
+  have hterm (k : ι) (hk : k ∈ S) : L k * u k ≤ L k * A - δ * if p k then L k else 0 := by
+    split_ifs with hp
+    · have hle : u k + δ ≤ A := hA_pos k (Finset.mem_filter.mpr ⟨hk, hp⟩)
+      have h1 : L k * (u k + δ) ≤ L k * A := mul_le_mul_of_nonneg_left hle (hpos k hk hp)
+      rw [mul_add, mul_comm (L k) δ] at h1
+      exact le_sub_iff_add_le.mpr h1
+    · have hle : A ≤ u k := hA_neg k (Finset.mem_filter.mpr ⟨hk, hp⟩)
+      rw [mul_zero, sub_zero]
+      exact mul_le_mul_of_nonpos_left hle (hneg k hk hp)
+  refine (Finset.sum_le_sum hterm).trans_eq ?_
+  simp only [Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.mul_sum, ← Finset.sum_filter, hsum,
+    zero_mul, zero_sub]
 
 end TauCeti
