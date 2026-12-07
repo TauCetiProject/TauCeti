@@ -193,6 +193,33 @@ theorem conj_gradedTensorSum_eq_hermitianDilation [CompleteSpace V₀] [Complete
       ContinuousLinearMap.withLpProdMap_id_neg_mul_self hΓb).conj _)
     (withLpProdMap_id_neg_mem_graph_conj_gradedTensorSum hΓb hΓ'c)
 
+/-- The external product block on a pure tensor `u ⊗ v`, for `u ∈ dom D_T` and `v ∈ dom D_S`,
+whose splitting lies in the even part: `K` sends it to the splitting of `D_T u ⊗ v + Γ u ⊗ D_S v`,
+which lies in the odd part. -/
+private theorem mem_graph_externalProductBlock_of_tmul [CompleteSpace V₀] [CompleteSpace W₀]
+    (hT : Dense (T.domain : Set V₀))
+    (hb : ∀ i, ∃ hi : b i ∈ T.hermitianDilation.domain,
+      T.hermitianDilation ⟨b i, hi⟩ = (lam i : 𝕜) • b i)
+    (hS : Dense (S.domain : Set W₀))
+    (hc : ∀ j, ∃ hj : c j ∈ S.hermitianDilation.domain,
+      S.hermitianDilation ⟨c j, hj⟩ = (mu j : 𝕜) • c j)
+    (u : T.hermitianDilation.domain) (v : S.hermitianDilation.domain)
+    {x : WithLp 2 (Completion (V₀ ⊗[𝕜] W₀) × Completion (V₁ ⊗[𝕜] W₁))}
+    {y : WithLp 2 (Completion (V₁ ⊗[𝕜] W₀) × Completion (V₀ ⊗[𝕜] W₁))}
+    (hx : evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁ ((u : WithLp 2 (V₀ × V₁)) ⊗ₜ[𝕜]
+      (v : WithLp 2 (W₀ × W₁))) = WithLp.toLp 2 (x, 0))
+    (hy : evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁ ((T.hermitianDilation u ⊗ₜ[𝕜]
+      (v : WithLp 2 (W₀ × W₁)) + (ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2
+        (-ContinuousLinearMap.id 𝕜 V₁) u ⊗ₜ[𝕜] S.hermitianDilation v :
+          WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)) :
+        Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) = WithLp.toLp 2 (0, y)) :
+    (x, y) ∈ (b.externalProductBlock c lam mu).graph := by
+  rw [mem_graph_externalProductBlock_iff (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hT hb)
+    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hS hc), ← hx, ← hy,
+    LinearIsometryEquiv.symm_apply_apply, LinearIsometryEquiv.symm_apply_apply]
+  exact coe_tmul_mem_graph_gradedTensorSum_of_isFormalAdjoint
+    (isFormalAdjoint_hermitianDilation hT) hb (isFormalAdjoint_hermitianDilation hS) hc u v
+
 /-- The external product block on `x ⊗ y ∈ V₀ ⊗̂ W₀`, for `x ∈ dom T` and `y ∈ dom S`:
 `K (x ⊗ y, 0) = (T x ⊗ y, x ⊗ S y)`. -/
 private theorem mem_graph_externalProductBlock_inl [CompleteSpace V₀] [CompleteSpace W₀]
@@ -207,25 +234,14 @@ private theorem mem_graph_externalProductBlock_inl [CompleteSpace V₀] [Complet
       WithLp.toLp 2 (((T x ⊗ₜ[𝕜] (y : W₀) : V₁ ⊗[𝕜] W₀) : Completion (V₁ ⊗[𝕜] W₀)),
         (((x : V₀) ⊗ₜ[𝕜] S y : V₀ ⊗[𝕜] W₁) : Completion (V₀ ⊗[𝕜] W₁)))) ∈
       (b.externalProductBlock c lam mu).graph := by
-  refine (mem_graph_evenToOddBlock_iff
-    (withLpProdMap_id_neg_mem_graph_conj_gradedTensorSum
-      (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hT hb)
-      (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hS hc))).2 ?_
-  rw [mem_graph_conj_iff]
-  have h := coe_tmul_mem_graph_gradedTensorSum_of_isFormalAdjoint (b := b) (c := c) (lam := lam)
-    (mu := mu) (Γ := (ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))
-    (isFormalAdjoint_hermitianDilation hT) hb (isFormalAdjoint_hermitianDilation hS) hc
+  refine mem_graph_externalProductBlock_of_tmul hT hb hS hc
     ⟨WithLp.toLp 2 ((x : V₀), ((0 : T†.domain) : V₁)),
       mem_hermitianDilation_domain.2 ⟨x.property, (0 : T†.domain).property⟩⟩
     ⟨WithLp.toLp 2 ((y : W₀), ((0 : S†.domain) : W₁)),
-      mem_hermitianDilation_domain.2 ⟨y.property, (0 : S†.domain).property⟩⟩
-  rw [hermitianDilation_apply_toLp, hermitianDilation_apply_toLp] at h
-  convert h using 1
-  refine Prod.ext ?_ ?_
+      mem_hermitianDilation_domain.2 ⟨y.property, (0 : S†.domain).property⟩⟩ ?_ ?_
   · simp
-  · rw [LinearIsometryEquiv.coe_symm_toLinearEquiv, LinearIsometryEquiv.symm_apply_eq]
-    simp [Completion.coe_add, ContinuousLinearMap.withLpProdMap_apply, WithLp.ext_iff,
-      Prod.ext_iff]
+  · rw [hermitianDilation_apply_toLp, hermitianDilation_apply_toLp]
+    simp [Completion.coe_add, ContinuousLinearMap.withLpProdMap_apply, WithLp.ext_iff, Prod.ext_iff]
 
 /-- The external product block on `x' ⊗ y' ∈ V₁ ⊗̂ W₁`, for `x' ∈ dom T†` and `y' ∈ dom S†`:
 `K (0, x' ⊗ y') = (-(x' ⊗ S† y'), T† x' ⊗ y')`. -/
@@ -241,26 +257,15 @@ private theorem mem_graph_externalProductBlock_inr [CompleteSpace V₀] [Complet
       WithLp.toLp 2 (-(((x' : V₁) ⊗ₜ[𝕜] S† y' : V₁ ⊗[𝕜] W₀) : Completion (V₁ ⊗[𝕜] W₀)),
         ((T† x' ⊗ₜ[𝕜] (y' : W₁) : V₀ ⊗[𝕜] W₁) : Completion (V₀ ⊗[𝕜] W₁)))) ∈
       (b.externalProductBlock c lam mu).graph := by
-  refine (mem_graph_evenToOddBlock_iff
-    (withLpProdMap_id_neg_mem_graph_conj_gradedTensorSum
-      (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hT hb)
-      (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hS hc))).2 ?_
-  rw [mem_graph_conj_iff]
-  have h := coe_tmul_mem_graph_gradedTensorSum_of_isFormalAdjoint (b := b) (c := c) (lam := lam)
-    (mu := mu) (Γ := (ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))
-    (isFormalAdjoint_hermitianDilation hT) hb (isFormalAdjoint_hermitianDilation hS) hc
+  refine mem_graph_externalProductBlock_of_tmul hT hb hS hc
     ⟨WithLp.toLp 2 (((0 : T.domain) : V₀), (x' : V₁)),
       mem_hermitianDilation_domain.2 ⟨(0 : T.domain).property, x'.property⟩⟩
     ⟨WithLp.toLp 2 (((0 : S.domain) : W₀), (y' : W₁)),
-      mem_hermitianDilation_domain.2 ⟨(0 : S.domain).property, y'.property⟩⟩
-  rw [hermitianDilation_apply_toLp, hermitianDilation_apply_toLp] at h
-  convert h using 1
-  refine Prod.ext ?_ ?_
+      mem_hermitianDilation_domain.2 ⟨(0 : S.domain).property, y'.property⟩⟩ ?_ ?_
   · simp
-  · rw [LinearIsometryEquiv.coe_symm_toLinearEquiv, LinearIsometryEquiv.symm_apply_eq]
+  · rw [hermitianDilation_apply_toLp, hermitianDilation_apply_toLp]
     simp [Completion.coe_add, Completion.coe_neg, TensorProduct.neg_tmul,
-      ContinuousLinearMap.withLpProdMap_apply, WithLp.ext_iff,
-      Prod.ext_iff]
+      ContinuousLinearMap.withLpProdMap_apply, WithLp.ext_iff, Prod.ext_iff]
 
 /-- **The external product block on pure tensors.** Let `T` and `S` be densely defined operators
 whose Hermitian dilations have Hilbert bases `b` and `c` of eigenvectors with real eigenvalues. For
