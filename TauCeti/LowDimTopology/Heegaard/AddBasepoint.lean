@@ -101,6 +101,9 @@ at the new points (`TauCeti.HeegaardRegionSystem.cornerCount_addBasepoint_inl`,
   to `(y, j)` is that from `x` to `y` when `i = j` and zero otherwise.
 * `TauCeti.HeegaardRegionSystem.hatDifferential_comp_addBasepointChainEquiv`: the hat
   differential of the new diagram is `∂ ⊗ 1` on `CF̂_b ⊗ W`.
+* `TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv_hatDifferential` and
+  `TauCeti.HeegaardRegionSystem.mem_ker_hatDifferential_addBasepoint_iff`: the same on the
+  components of a chain at the generators `(x, 0)` and `(x, 1)`, and its cycles.
 * `TauCeti.HeegaardRegionSystem.single_mem_hatDomains_addBasepoint`: each crescent is a counted
   domain from `(x, 0)` to `(x, 1)`, of Maslov index one and avoiding all basepoints.
 * `TauCeti.HeegaardRegionSystem.mem_periodicDomains_addBasepoint_iff` and
@@ -824,6 +827,36 @@ theorem hatDifferential_comp_addBasepointChainEquiv (hr₀ : r₀ ∈ Set.range 
   obtain ⟨⟨y, m⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
   simp [hatCoefficient_addBasepoint _ _ hr₀, finsuppTensorFinsupp'_apply_apply,
     Finsupp.single_apply]
+
+/-- The hat differential of the diagram with an added basepoint in a region containing a basepoint
+acts on the components of a chain at the generators `(x, 0)` and at the generators `(x, 1)`
+(`TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv`) by the hat differential of the
+original diagram. -/
+theorem addBasepointChainProdEquiv_hatDifferential (hr₀ : r₀ ∈ Set.range H.basepoint)
+    (c : (H.addBasepoint r₀).Generator →₀ ZMod 2) :
+    H.addBasepointChainProdEquiv r₀
+        ((H.addBasepoint r₀).hatDifferential (addBasepointEuler χ r₀) c) =
+      Prod.map (H.hatDifferential χ) (H.hatDifferential χ) (H.addBasepointChainProdEquiv r₀ c) := by
+  have h (y : H.Generator) (k : Fin 2) :
+      (H.addBasepoint r₀).hatDifferential (addBasepointEuler χ r₀) c
+          (H.addBasepointGenerator r₀ y k) =
+        ∑ x, c (H.addBasepointGenerator r₀ x k) * H.hatCoefficient χ x y := by
+    rw [hatDifferential_apply, Finsupp.sum_fintype _ _ (by simp),
+      ← (H.addBasepointGeneratorEquiv r₀).sum_comp, Fintype.sum_prod_type]
+    fin_cases k <;> simp [hatCoefficient_addBasepoint _ _ hr₀]
+  ext y <;> simp [h, hatDifferential_apply, Finsupp.sum_fintype]
+
+/-- A chain of the diagram with an added basepoint in a region containing a basepoint is a cycle of
+its hat differential exactly when its components at the generators `(x, 0)` and at the generators
+`(x, 1)` are cycles of the hat differential of the original diagram. -/
+theorem mem_ker_hatDifferential_addBasepoint_iff (hr₀ : r₀ ∈ Set.range H.basepoint)
+    {c : (H.addBasepoint r₀).Generator →₀ ZMod 2} :
+    c ∈ LinearMap.ker ((H.addBasepoint r₀).hatDifferential (addBasepointEuler χ r₀)) ↔
+      (H.addBasepointChainProdEquiv r₀ c).1 ∈ LinearMap.ker (H.hatDifferential χ) ∧
+        (H.addBasepointChainProdEquiv r₀ c).2 ∈ LinearMap.ker (H.hatDifferential χ) := by
+  rw [LinearMap.mem_ker, ← (H.addBasepointChainProdEquiv r₀).map_eq_zero_iff,
+    H.addBasepointChainProdEquiv_hatDifferential r₀ hr₀]
+  simp [Prod.ext_iff]
 
 end Differential
 

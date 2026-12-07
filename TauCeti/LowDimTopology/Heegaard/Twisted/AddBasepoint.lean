@@ -168,6 +168,13 @@ theorem addBasepointTwistedRingHom_single (Q : H.periodicDomains) (a : ZMod 2) :
       single (Multiplicative.ofAdd (H.addBasepointPeriodicDomainsEquiv r₀ (Q, 0))) a := by
   simp [addBasepointTwistedRingHom]
 
+/-- The ring map commutes with the augmentations `t^Q ↦ 1`. -/
+@[simp]
+theorem augmentation_addBasepointTwistedRingHom
+    (a : MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :
+    augmentation (ZMod 2) _ (H.addBasepointTwistedRingHom r₀ a) = augmentation (ZMod 2) _ a :=
+  RingHom.congr_fun (augmentation_comp_mapDomainRingHom (ZMod 2) _) a
+
 end Ring
 
 namespace ReferenceDomains
@@ -443,6 +450,13 @@ theorem addBasepointTwistedRetraction_addBasepointTwistedRingHom
     H.addBasepointTwistedRetraction r₀ (H.addBasepointTwistedRingHom r₀ a) = a :=
   RingHom.congr_fun (TauCeti.MonoidAlgebra.mapDomainRingHom_fst_comp_symm_comp_inl (ZMod 2)
     (H.addBasepointPeriodicDomainsEquiv r₀)) a
+
+/-- The retraction commutes with the augmentations `t^Q ↦ 1`. -/
+@[simp]
+theorem augmentation_addBasepointTwistedRetraction
+    (a : MonoidAlgebra (ZMod 2) (Multiplicative (H.addBasepoint r₀).periodicDomains)) :
+    augmentation (ZMod 2) _ (H.addBasepointTwistedRetraction r₀ a) = augmentation (ZMod 2) _ a :=
+  RingHom.congr_fun (augmentation_comp_mapDomainRingHom (ZMod 2) _) a
 
 /-- The retraction kills the Koszul coefficient `1 + t`: it sends `t` to `1`, and `1 + 1 = 0`. -/
 @[simp]
