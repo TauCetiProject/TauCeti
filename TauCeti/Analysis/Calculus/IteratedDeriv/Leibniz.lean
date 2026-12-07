@@ -196,22 +196,31 @@ theorem inv_factorial_smul_iteratedDeriv_succ_pow_smul [CharZero 𝕜] (n : ℕ)
   have hfun : (fun z ↦ z ^ n • h z) = (fun z : 𝕜 ↦ z ^ n) • h := by
     ext z
     simp only [Pi.smul_apply']
+  -- `zⁿ` differentiated `n + 1` times vanishes
+  have htop : iteratedDeriv (n + 1) (fun z : 𝕜 ↦ z ^ n) x = 0 := by
+    simp [iteratedDeriv_pow]
   -- drop the term `i = n + 1`, then reindex `i = n - k`
-  rw [hfun, hL, Finset.sum_range_succ, iteratedDeriv_pow,
-    Nat.descFactorial_of_lt (Nat.lt_succ_self n), Nat.cast_zero, zero_mul, zero_smul, smul_zero,
-    add_zero, ← Finset.sum_range_reflect, Finset.smul_sum]
+  rw [hfun, hL, Finset.sum_range_succ, htop]
+  simp only [zero_smul, smul_zero, add_zero]
+  rw [← Finset.sum_range_reflect, Finset.smul_sum]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
   have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  have hd := Nat.factorial_mul_descFactorial (Nat.sub_le n k)
-  rw [Nat.sub_sub_self hkn] at hd
-  rw [iteratedDeriv_pow, add_tsub_cancel_right, Nat.sub_sub_self hkn,
-    show n + 1 - (n - k) = k + 1 by omega,
-    Nat.choose_symm_of_eq_add (by omega : n + 1 = (n - k) + (k + 1)),
-    ← Nat.cast_smul_eq_nsmul 𝕜, smul_smul, smul_smul]
+  have hi : n + 1 - 1 - k = n - k := by omega
+  have hj : n + 1 - (n - k) = k + 1 := by omega
+  have hc : (n + 1).choose (n - k) = (n + 1).choose (k + 1) :=
+    Nat.choose_symm_of_eq_add (by omega)
+  -- `(zⁿ)⁽ⁿ⁻ᵏ⁾ = n!/k! zᵏ`
+  have hd : (n.descFactorial (n - k) : 𝕜) = n.factorial / k.factorial := by
+    have hk0 : (k.factorial : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
+    have hf := Nat.factorial_mul_descFactorial (Nat.sub_le n k)
+    rw [Nat.sub_sub_self hkn] at hf
+    rw [eq_div_iff hk0, ← hf]
+    push_cast
+    ring
+  rw [hi, hj, hc, iteratedDeriv_pow, Nat.sub_sub_self hkn, hd]
+  simp only [← Nat.cast_smul_eq_nsmul 𝕜, smul_smul]
   congr 1
-  have hk0 : (k.factorial : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
-  rw [← hd]
-  push_cast
+  have hn0 : (n.factorial : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
   field_simp
 
 end TauCeti

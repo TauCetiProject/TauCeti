@@ -117,7 +117,7 @@ theorem iteratedDeriv_logDeriv_riemannXi_one {m : ℕ} (hm : 1 ≤ m) :
   have hζ : ContDiffAt ℂ m (logDeriv riemannZeta₁) 1 :=
     ((differentiable_riemannZeta₁.analyticAt 1).logDeriv (by simp)).contDiffAt
   rw [logDeriv_riemannXi_eventuallyEq.iteratedDeriv_eq, iteratedDeriv_fun_add (hinv.add hΓ) hζ,
-    iteratedDeriv_fun_add hinv hΓ, iteratedDeriv_logDeriv_Gammaℝ hm (by simp),
+    iteratedDeriv_fun_add hinv hΓ, iteratedDeriv_logDeriv_Gammaℝ hm (by simp [Gammaℝ_one]),
     TauCeti.iteratedDeriv_logDeriv_riemannZeta₁_one, iteratedDeriv_eq_iterate]
   simp only [iter_deriv_inv, one_zpow, mul_one]
   rw [polygamma_apply_one_half hm]
@@ -150,6 +150,22 @@ private theorem choose_div_factorial_mul_iteratedDeriv_logDeriv_riemannXi_one (N
     show ((k + 1 : ℕ) : ℂ) + 1 = ((k + 2 : ℕ) : ℂ) by push_cast; ring]
   ring
 
+/-- The alternating binomial sum `∑_{k=2}^{N+1} (-1)^(k-1) C(N + 1, k) = -N`, which collects the
+contribution of `1/s` to Leibniz's rule. -/
+private theorem sum_range_choose_add_two_mul_neg_one_pow (N : ℕ) :
+    ∑ k ∈ range N, ((N + 1).choose (k + 2) : ℂ) * (-1) ^ (k + 1) = -N := by
+  have h := congrArg (Int.cast : ℤ → ℂ)
+    (Int.alternating_sum_range_choose_of_ne (n := N + 1) (Nat.succ_ne_zero N))
+  push_cast at h
+  rw [sum_range_succ', sum_range_succ'] at h
+  simp only [zero_add, Nat.choose_zero_right, Nat.choose_one_right] at h
+  rw [show ∑ k ∈ range N, ((N + 1).choose (k + 2) : ℂ) * (-1) ^ (k + 1) =
+      -∑ k ∈ range N, (-1) ^ (k + 1 + 1) * ((N + 1).choose (k + 1 + 1) : ℂ) by
+    rw [← sum_neg_distrib]
+    exact sum_congr rfl fun k _ ↦ by ring]
+  push_cast at h
+  linear_combination -h
+
 /-- **The arithmetic evaluation of Li's derivative formula** (Bombieri–Lagarias): for `n ≥ 1`,
 `(1/(n - 1)!) dⁿ/dsⁿ [s^(n-1) log ξ(s)]` at `s = 1` equals
 `1 - (n/2)(γ + log 4π) + ∑_{j=2}^{n} (-1)^j C(n, j)(1 - 2^(-j)) ζ(j) - ∑_{j=1}^{n} C(n, j) η_{j-1}`,
@@ -166,32 +182,35 @@ theorem iteratedDeriv_pow_mul_log_riemannXi_one_div_factorial {n : ℕ} (hn : 1 
   -- Leibniz's rule: the left side is `∑_{k ≤ N} C(N + 1, k + 1) (ξ'/ξ)⁽ᵏ⁾(1)/k!`
   have hL := TauCeti.inv_factorial_smul_iteratedDeriv_succ_pow_smul N hlog
   simp only [smul_eq_mul, one_pow, mul_one, iteratedDeriv_succ_log_riemannXi_one] at hL
-  -- the alternating binomial sum `∑_{k=2}^{N+1} (-1)^(k-1) C(N + 1, k) = -N`
-  have halt : ∑ k ∈ range N, ((N + 1).choose (k + 2) : ℂ) * (-1) ^ (k + 1) = -N := by
-    have h := congrArg (Int.cast : ℤ → ℂ)
-      (Int.alternating_sum_range_choose_of_ne (n := N + 1) (Nat.succ_ne_zero N))
-    push_cast at h
-    rw [sum_range_succ', sum_range_succ'] at h
-    simp only [zero_add, Nat.choose_zero_right, Nat.choose_one_right] at h
-    rw [show ∑ k ∈ range N, ((N + 1).choose (k + 2) : ℂ) * (-1) ^ (k + 1) =
-        -∑ k ∈ range N, (-1) ^ (k + 1 + 1) * ((N + 1).choose (k + 1 + 1) : ℂ) by
-      rw [← sum_neg_distrib]
-      exact sum_congr rfl fun k _ ↦ by ring]
-    push_cast at h
-    linear_combination -h
+  have halt := sum_range_choose_add_two_mul_neg_one_pow N
   have hIcc : ∑ j ∈ Icc 2 (N + 1), (-1) ^ j * ((N + 1).choose j : ℂ) * (1 - 1 / 2 ^ j) *
       riemannZeta j = ∑ k ∈ range N, (-1) ^ (k + 2) * ((N + 1).choose (k + 2) : ℂ) *
         (1 - 1 / 2 ^ (k + 2)) * riemannZeta ((k + 2 : ℕ) : ℂ) := by
     rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
     simp only [show N + 1 + 1 - 2 = N by omega, add_comm 2]
-  -- split off the term `k = 0`, which carries `γ` and `log 4π`
-  rw [Nat.add_sub_cancel, div_eq_inv_mul, hL, sum_range_succ',
-    sum_congr rfl fun k _ ↦ choose_div_factorial_mul_iteratedDeriv_logDeriv_riemannXi_one N k,
-    sum_sub_distrib, sum_add_distrib, halt,
-    iteratedDeriv_zero, logDeriv_riemannXi_one, hIcc,
-    sum_range_succ' (fun j ↦ ((N + 1).choose (j + 1) : ℂ) * zetaLogDerivCoeff j),
-    zetaLogDerivCoeff_zero]
-  simp only [Nat.choose_one_right, zero_add, Nat.cast_add, Nat.cast_one, ofReal_add]
-  ring
+  -- the Leibniz sum: the term `k = 0` carries `ξ'/ξ(1)`, the others `ζ(k + 2)` and `η_{k+1}`
+  have hsum : ∑ k ∈ range (N + 1), ((N + 1).choose (k + 1) / k ! : ℂ) *
+      iteratedDeriv k (logDeriv riemannXi) 1 =
+        ∑ k ∈ range N, ((N + 1).choose (k + 2) : ℂ) * (-1) ^ (k + 1) +
+          ∑ k ∈ range N, (-1) ^ (k + 2) * ((N + 1).choose (k + 2) : ℂ) *
+            (1 - 1 / 2 ^ (k + 2)) * riemannZeta ((k + 2 : ℕ) : ℂ) -
+          ∑ k ∈ range N, ((N + 1).choose (k + 2) : ℂ) * zetaLogDerivCoeff (k + 1) +
+          (N + 1) * logDeriv riemannXi 1 := by
+    rw [sum_range_succ', ← sum_add_distrib, ← sum_sub_distrib]
+    congr 1
+    · exact sum_congr rfl fun k _ ↦
+        choose_div_factorial_mul_iteratedDeriv_logDeriv_riemannXi_one N k
+    · simp
+  -- the `η`-sum: its term `j = 0` is `-(N + 1) γ`
+  have hη : ∑ j ∈ range (N + 1), ((N + 1).choose (j + 1) : ℂ) * zetaLogDerivCoeff j =
+      ∑ k ∈ range N, ((N + 1).choose (k + 2) : ℂ) * zetaLogDerivCoeff (k + 1) -
+        (N + 1) * (Real.eulerMascheroniConstant : ℂ) := by
+    rw [sum_range_succ']
+    simp only [zero_add, zetaLogDerivCoeff_zero, Nat.choose_one_right]
+    push_cast
+    ring
+  rw [Nat.add_sub_cancel, div_eq_inv_mul, hL, hsum, hη, hIcc, logDeriv_riemannXi_one]
+  push_cast
+  linear_combination halt
 
 end TauCeti.LFunctions
