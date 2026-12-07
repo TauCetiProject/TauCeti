@@ -144,9 +144,8 @@ linear factors `X - C (𝓕 v k)`: the Fourier matrix conjugates it to the diago
 `ZMod.dft v`. -/
 theorem charpoly_circulant (v : ZMod N → ℂ) :
     (circulant v).charpoly = ∏ k, (X - C (ZMod.dft v k)) := by
-  rw [circulant_eq_inv_dftMatrix_mul_diagonal_mul, Matrix.mul_assoc, charpoly_mul_comm,
-    Matrix.mul_assoc, mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp (isUnit_dftMatrix N)),
-    Matrix.mul_one, charpoly_diagonal]
+  rw [circulant_eq_inv_dftMatrix_mul_diagonal_mul, ← (isUnit_dftMatrix N).unit_spec,
+    charpoly_units_conj', charpoly_diagonal]
 
 /-- The eigenvalues of the circulant with first column `v`, counted with multiplicity as the
 roots of its characteristic polynomial, are the values of the discrete Fourier transform of `v`. -/
