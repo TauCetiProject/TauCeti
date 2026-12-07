@@ -17,11 +17,13 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 Let `x`, `y₁`, `y₂` be plane vortices with zero divisors `D₁ + D₂`, `D₁` and `D₂`, write
 `α_x = h α_{y₁} α_{y₂}`, and let `u` be the unitary gauge, `u h = |h|`. The file
 `TauCeti.Analysis.PDE.Vortex.Cluster.UnitaryGauge` shows that `u · x` is exponentially close in the
-separation `δ` of the clusters to the product field `mulField y₁ y₂` in `C¹`. This file proves the
+separation `δ` of the clusters to the product field `mulField y₁ y₂` pointwise. This file proves the
 same rate for the second derivatives of the section difference and of the connection difference,
 for every rate `0 < c < 1 / 2`, provided the cluster sections have bounded derivatives of order at
 most two, `|D α_{y_i}|, |D² α_{y_i}| ≤ B`, in the gauge in which they are given. The constants
-depend only on the degrees, `c` and `B`.
+depend only on the degrees, `c` and `B`. The derivatives of every order are bounded, under bounds on
+the derivatives of the cluster sections up to that order, in
+`TauCeti.Analysis.PDE.Vortex.Cluster.HigherDerivative`.
 
 **The ratio.** By the estimates of `UnitaryGauge`, `log |h|²` and its derivatives of order at most
 two are at most a constant times `ε = exp (-(c δ))`. Since `log |h|² ≤ 0`, the Faà di Bruno bound
