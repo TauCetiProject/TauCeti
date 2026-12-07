@@ -219,8 +219,7 @@ private theorem coe_vacuumWeightOneLieHom_apply (x : L) :
     (vacuumWeightOneLieHom Φ hΦ hΦs a x : VacuumModule Φ hΦ hΦs a) =
       ofTwoCocycle.envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a
         (HahnSeries.single (-1) (1 : K) ⊗ₜ[K] x) • vacuum Φ hΦ hΦs a := by
-  change ((J x)[[-1]]) (vacuum Φ hΦ hΦs a) = _
-  rw [ncoeff_currentField, envelopingAction_apply]
+  simp only [vacuumWeightOneLieHom, LieHom.coe_mk, ncoeff_currentField, envelopingAction_apply]
 
 /-- **The weight-one Lie algebra of the affine vertex algebra is `L`.** The map `x ↦ x₋₁|0⟩` is a
 Lie algebra isomorphism from `L` onto the weight-one space of the graded affine vertex algebra, with
