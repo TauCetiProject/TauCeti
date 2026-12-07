@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Basic
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 
 /-!
 # The flag-lowering subgroup of a unitary position
@@ -52,6 +53,9 @@ matrices `g - 1` and `inducedHom g - 1` have equal trace, and in a stationary po
 * `TauCeti.IsUnitaryPosition.trace_sub_one_eq_trace_inducedHom_sub_one`,
   `TauCeti.IsStationaryPosition.trace_mul_sub_one_sub_trace_mul_inducedHom_sub_one_eq`: trace
   and phase identities on `positionGroup J v`.
+* `TauCeti.lowersFlag_conj_fromBlocksInl_sub_one`,
+  `TauCeti.inducesModFlag_conj_fromBlocksInl_sub_one`: `w * fromBlocksInl J D g * w⁻¹ - 1` lowers
+  the flag of `w.toCols₂` with sum `0` and induces `g - 1` on `w.toCols₁`.
 
 ## References
 
@@ -75,9 +79,12 @@ matrices `g - 1` and `inducedHom g - 1` have equal trace, and in a stationary po
   `New.DiscreteSeries.IsPosition.formAdjoint_conj_mul`,
   `New.DiscreteSeries.IsPosition.inducedHom_eq`,
   `New.DiscreteSeries.IsPosition.inducedHom`, and
-  `New.DiscreteSeries.IsPosition.exists_inducedHom_eq` in
-  `src/New/Appendix/DiscreteSeries/PositionGroup.lean`, generalized to arbitrary fields with
-  involution and arbitrary invertible Hermitian Gram matrices `J`, `J'`.
+  `New.DiscreteSeries.IsPosition.exists_inducedHom_eq`, generalized to arbitrary fields with
+  involution and arbitrary invertible Hermitian Gram matrices `J`, `J'`, and
+  `TauCeti.lowersFlag_conj_fromBlocksInl_sub_one` and
+  `TauCeti.inducesModFlag_conj_fromBlocksInl_sub_one` are adapted from
+  `lowersFlag_conj_inl_sub_one` and `inducesOn_conj_inl_sub_one`, all in
+  `src/New/Appendix/DiscreteSeries/PositionGroup.lean`.
 -/
 
 public section
@@ -214,6 +221,39 @@ def positionGroup [StarRing K] (J : Matrix n n K) (v : Matrix n (Fin (d + 1)) K)
 @[simp] theorem mem_positionGroup_iff [StarRing K] {J : Matrix n n K} {g : unitaryGroupOf J} :
     g ∈ positionGroup J v ↔ ∃ σ, LowersFlag v (((g : GL n K) : Matrix n n K) - 1) σ := by
   rw [positionGroup, Subgroup.mem_subgroupOf, mem_flagLoweringSubgroup_iff]
+
+/-- When `w ∈ U(fromBlocks J 0 0 D)` has second column block `v`, the difference
+`w * fromBlocksInl J D g * w⁻¹ - 1` lowers the flag `v` with sum `0`. -/
+theorem lowersFlag_conj_fromBlocksInl_sub_one [StarRing K] {J : Matrix n n K}
+    {D : Matrix (Fin (d + 1)) (Fin (d + 1)) K} {v : Matrix (n ⊕ Fin (d + 1)) (Fin (d + 1)) K}
+    {w : unitaryGroupOf (fromBlocks J 0 0 D)}
+    (hw : ((w : GL (n ⊕ Fin (d + 1)) K) :
+      Matrix (n ⊕ Fin (d + 1)) (n ⊕ Fin (d + 1)) K).toCols₂ = v)
+    (g : unitaryGroupOf J) :
+    LowersFlag v
+      ((((w * unitaryGroupOf.fromBlocksInl J D g * w⁻¹ :
+          unitaryGroupOf (fromBlocks J 0 0 D)) :
+            GL (n ⊕ Fin (d + 1)) K) : Matrix (n ⊕ Fin (d + 1)) (n ⊕ Fin (d + 1)) K) - 1) 0 :=
+  lowersFlag_iff.mpr ⟨0, fun _ _ _ ↦ rfl, by
+    rw [Matrix.mul_zero, ← hw]; exact unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₂ w g,
+    by simp⟩
+
+/-- When `w ∈ U(fromBlocks J 0 0 D)` has first column block `i₀`, the difference
+`w * fromBlocksInl J D g * w⁻¹ - 1` induces `g - 1` on the image of `i₀`. -/
+theorem inducesModFlag_conj_fromBlocksInl_sub_one [StarRing K] {J : Matrix n n K}
+    {D : Matrix (Fin (d + 1)) (Fin (d + 1)) K} {v : Matrix (n ⊕ Fin (d + 1)) (Fin (d + 1)) K}
+    {i₀ : Matrix (n ⊕ Fin (d + 1)) n K} {w : unitaryGroupOf (fromBlocks J 0 0 D)}
+    (hw : ((w : GL (n ⊕ Fin (d + 1)) K) :
+      Matrix (n ⊕ Fin (d + 1)) (n ⊕ Fin (d + 1)) K).toCols₁ = i₀)
+    (g : unitaryGroupOf J) :
+    InducesModFlag v i₀
+      ((((w * unitaryGroupOf.fromBlocksInl J D g * w⁻¹ :
+          unitaryGroupOf (fromBlocks J 0 0 D)) :
+            GL (n ⊕ Fin (d + 1)) K) : Matrix (n ⊕ Fin (d + 1)) (n ⊕ Fin (d + 1)) K) - 1)
+      (((g : GL n K) : Matrix n n K) - 1) :=
+  inducesModFlag_iff.mpr ⟨0, by
+    rw [Matrix.mul_zero, add_zero, ← hw]
+    exact unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₁ w g⟩
 
 section PositionHom
 

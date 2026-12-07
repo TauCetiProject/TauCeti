@@ -20,10 +20,11 @@ This file collects general `Ext` API that Mathlib does not state in this form:
 
 * the transport of `Extⁿ(X, Y)` along isomorphisms `X ≅ X'` and `Y ≅ Y'`, additively as
   `TauCeti.extAddEquivOfIso` and `R`-linearly as `TauCeti.extLinearEquivOfIso`;
-* `CategoryTheory.Abelian.Ext.mk₀_sub`, `CategoryTheory.Abelian.Ext.sub_comp`,
-  `CategoryTheory.Abelian.Ext.zsmul_comp`, and `CategoryTheory.Abelian.Ext.comp_zsmul`: `Ext.mk₀`
-  and composition of `Ext` classes respect differences and `ℤ`-scalar multiplication, complementing
-  Mathlib's `mk₀_add`, `mk₀_neg`, `add_comp` and `neg_comp`;
+* `CategoryTheory.Abelian.Ext.mk₀_sub`, `CategoryTheory.Abelian.Ext.mk₀_nsmul`,
+  `CategoryTheory.Abelian.Ext.sub_comp`, `CategoryTheory.Abelian.Ext.nsmul_comp`,
+  `CategoryTheory.Abelian.Ext.zsmul_comp`, and `CategoryTheory.Abelian.Ext.comp_zsmul`:
+  `Ext.mk₀` and composition of `Ext` classes respect differences, `ℕ`-multiples, and `ℤ`-scalar
+  multiplication, complementing Mathlib's `mk₀_add`, `mk₀_neg`, `add_comp` and `neg_comp`;
 * `CategoryTheory.Abelian.Ext.comp_assoc_of_first_deg_zero`: associativity of composition when the
   first class has degree zero, complementing Mathlib's `comp_assoc_of_second_deg_zero` and
   `comp_assoc_of_third_deg_zero`, and `CategoryTheory.Abelian.Ext.precomp_mk₀_comp`: precomposition
@@ -404,11 +405,22 @@ theorem addEquiv₀_mk₀ {X Y : C} (f : X ⟶ Y) : addEquiv₀ (mk₀ f) = f :=
 theorem mk₀_sub {X Y : C} (f g : X ⟶ Y) : mk₀ (f - g) = mk₀ f - mk₀ g := by
   rw [sub_eq_add_neg, mk₀_add, mk₀_neg, ← sub_eq_add_neg]
 
+/-- `Ext.mk₀` respects `ℕ`-scalar multiplication. -/
+@[simp]
+theorem mk₀_nsmul {X Y : C} (n : ℕ) (f : X ⟶ Y) : mk₀.{w} (n • f) = n • mk₀.{w} f :=
+  map_nsmul (addEquiv₀ (X := X) (Y := Y)).symm n f
+
 /-- Composition of `Ext` classes is additive in the first argument: differences. -/
 @[simp]
 theorem sub_comp {X Y Z : C} {n : ℕ} (α β : Ext.{w} X Y n) {m : ℕ} (γ : Ext.{w} Y Z m) {p : ℕ}
     (h : n + m = p) : (α - β).comp γ h = α.comp γ h - β.comp γ h := by
   rw [sub_eq_add_neg, add_comp, neg_comp, ← sub_eq_add_neg]
+
+/-- Composition of `Ext` classes is `ℕ`-linear in the first argument. -/
+@[simp]
+theorem nsmul_comp {X Y Z : C} {n m p : ℕ} (k : ℕ) (α : Ext.{w} X Y n) (β : Ext.{w} Y Z m)
+    (h : n + m = p) : (k • α).comp β h = k • α.comp β h := by
+  rw [← bilinearComp_apply_apply, map_nsmul, AddMonoidHom.nsmul_apply, bilinearComp_apply_apply]
 
 /-- Composition of `Ext` classes is `ℤ`-linear in the first argument. -/
 @[simp]

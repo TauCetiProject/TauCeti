@@ -72,6 +72,12 @@ public section
 
 namespace TauCeti
 
+/-- The ordinary hypergeometric function is symmetric in its upper parameters. -/
+theorem ordinaryHypergeometric_symm {𝕂 𝔸 : Type*} [Field 𝕂] [Ring 𝔸] [Algebra 𝕂 𝔸]
+    [TopologicalSpace 𝔸] [IsTopologicalRing 𝔸] (a b c : 𝕂) (z : 𝔸) :
+    ₂F₁ a b c z = ₂F₁ b a c z := by
+  rw [ordinaryHypergeometric, ordinaryHypergeometricSeries_symm, ← ordinaryHypergeometric]
+
 /-- The ordinary hypergeometric function is the sum of the scalar power series with the
 hypergeometric coefficients. -/
 theorem ordinaryHypergeometric_eq_ofScalarsSum {𝕂 𝔸 : Type*} [Field 𝕂] [Ring 𝔸] [Algebra 𝕂 𝔸]

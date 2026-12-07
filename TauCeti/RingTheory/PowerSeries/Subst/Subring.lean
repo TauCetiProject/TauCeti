@@ -22,6 +22,10 @@ isogenies of elliptic curves:
 * `PowerSeries.constantCoeff_mem_of_mem_substSubring` and
   `PowerSeries.coeff_one_mem_of_mem_substSubring`: every element of `𝒪⟦y⟧` has constant term in
   `𝒪`, and linear coefficient in `𝒪` whenever `coeff 1 y ∈ 𝒪`.
+* `PowerSeries.coeff_two_mem_of_mem_substSubring`: if moreover `coeff 1 y` is right-regular, an
+  element of `𝒪⟦y⟧` with vanishing linear coefficient has quadratic coefficient in `𝒪`.
+* `PowerSeries.subst_map_subtype_injective`: for `y ≠ 0` over a ring without zero divisors,
+  `g ↦ g (y)` is injective on `𝒪⟦X⟧`.
 * `PowerSeries.exists_mul_eq_one_of_mem_substSubring`: an element `f ∈ 𝒪⟦y⟧` whose constant term
   is a unit of `𝒪` (in particular, `constantCoeff f = 1`) has an inverse in `𝒪⟦y⟧`.
 * `PowerSeries.rescale_mem_substSubring_of_mul_pow`: over any commutative ring `K`, if
@@ -38,6 +42,11 @@ Copyright 2026 Anthropic, PBC), `src/Lib/CM/Integrality/IsogenyIntegrality.lean`
 `New.CMLattice.rescale_translatedY_mem_integralSeriesRing` and
 `New.CMLattice.norm_le_one_of_mapsTo_lattice`, generalized from `ℂ_[p]` and `k = 3` to arbitrary
 subrings `𝒪 ≤ K` of a commutative ring `K` and arbitrary exponent `k : ℕ`.
+`PowerSeries.coeff_two_mem_of_mem_substSubring` and `PowerSeries.subst_map_subtype_injective` are
+adapted from `New.IsSeriesGenerator.norm_coeff_two_le_one` in
+`src/Lib/CM/Integrality/LogTheta.lean` and `New.IsSeriesGenerator.subst_injective` in
+`src/Lib/CM/FormalGroup/IntegralParameter.lean` (same commit), generalized from series
+generators over `ℂ_[p]` to arbitrary subrings `𝒪 ≤ K`.
 -/
 
 public section
@@ -91,6 +100,30 @@ theorem coeff_one_mem_of_mem_substSubring {hy₀ : constantCoeff y = 0} (hy₁ :
   obtain ⟨g, rfl⟩ := mem_substSubring_iff.1 hf
   rw [coeff_one_subst hy₀, coeff_map]
   exact 𝒪.mul_mem (coeff 1 g).property hy₁
+
+/-- **Quadratic coefficient in `𝒪⟦y⟧`.** If the linear coefficient of `y` lies in `𝒪` and is
+right-regular, then every `f ∈ 𝒪⟦y⟧` whose linear coefficient vanishes has quadratic coefficient
+in `𝒪`. -/
+theorem coeff_two_mem_of_mem_substSubring {hy₀ : constantCoeff y = 0} (hy₁ : coeff 1 y ∈ 𝒪)
+    (hreg : IsRightRegular (coeff 1 y)) {f : K⟦X⟧} (hf : f ∈ substSubring 𝒪 y hy₀)
+    (hf₁ : coeff 1 f = 0) : coeff 2 f ∈ 𝒪 := by
+  obtain ⟨g, rfl⟩ := mem_substSubring_iff.1 hf
+  -- `coeff 1 (g (y)) = coeff 1 g * coeff 1 y`, so regularity kills `coeff 1 g`
+  have hg₁ : ((coeff 1 g : 𝒪) : K) = 0 :=
+    hreg (by simpa [coeff_one_subst hy₀, coeff_map] using hf₁)
+  -- `coeff 2 (g (y)) = coeff 1 g * coeff 2 y + coeff 2 g * coeff 1 y ^ 2`
+  rw [coeff_two_subst hy₀]
+  simp only [coeff_map, Subring.coe_subtype, smul_eq_mul]
+  rw [hg₁, zero_mul, zero_add]
+  exact 𝒪.mul_mem (coeff 2 g).property (𝒪.pow_mem hy₁ 2)
+
+/-- For `y ≠ 0` over a ring without zero divisors, `g ↦ g (y)` is injective on `𝒪⟦X⟧`: every
+element of `𝒪⟦y⟧` has a unique representative. -/
+theorem subst_map_subtype_injective [NoZeroDivisors K] (hy₀ : constantCoeff y = 0) (hy : y ≠ 0) :
+    Function.Injective fun g : 𝒪⟦X⟧ ↦ (g.map 𝒪.subtype).subst y := by
+  have h := (substAlgHom_injective (R := K) (HasSubst.of_constantCoeff_zero' hy₀) hy).comp
+    (map_injective 𝒪.subtype Subtype.val_injective)
+  rwa [coe_substAlgHom] at h
 
 /-- **Unit criterion in `𝒪⟦y⟧`.** If `f ∈ 𝒪⟦y⟧` has constant term equal to a unit of `𝒪`, then `f`
 is invertible in `𝒪⟦y⟧`. -/

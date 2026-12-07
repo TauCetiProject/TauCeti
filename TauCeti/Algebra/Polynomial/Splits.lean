@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.Prime
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Splitting from the degrees of irreducible factors, and evaluating split polynomials
@@ -37,11 +38,11 @@ and scalar extension.
   roots `α`.
 * `Polynomial.Splits.eq_prod_roots_of_coeff_zero_eq_one`: the case of constant coefficient `1`,
   where the polynomial is the product of the factors `1 - α⁻¹ X` alone.
-* `Polynomial.Splits.exists_eq_prod_X_sub_C_units` and
-  `Polynomial.Splits.exists_injective_eq_prod_X_sub_C_units`: over a commutative ring `R`, a split
-  monic polynomial with unit constant term factors as a product of `natDegree` linear factors
-  `X - C (a i)` indexed by units `a : Fin f.natDegree → Rˣ`, with `a` injective when `f` is
-  squarefree.
+* `Polynomial.Splits.exists_eq_prod_X_sub_C`, `Polynomial.Splits.exists_eq_prod_X_sub_C_units`,
+  and `Polynomial.Splits.exists_injective_eq_prod_X_sub_C_units`: over a commutative ring `R`, a
+  split monic polynomial factors as a product of `natDegree` linear factors `X - C (a i)` indexed
+  by `a : Fin f.natDegree → R`, with `a` taking values in `Rˣ` when `f.coeff 0` is a unit and
+  injective when `f` is squarefree.
 * `Polynomial.Splits.eval_nonpos_of_forall_mem_erase_le`: over an ordered domain, a split
   polynomial with nonnegative leading coefficient is nonpositive between its largest root and the
   remaining ones.
@@ -118,24 +119,29 @@ theorem Splits.eq_prod_roots_of_coeff_zero_eq_one {f : K[X]} (hf : f.Splits)
     (h0 : f.coeff 0 = 1) : f = (f.roots.map fun α ↦ 1 - C α⁻¹ * X).prod := by
   simpa [h0] using hf.eq_C_mul_prod_roots_of_coeff_zero_ne_zero (by simp [h0])
 
+/-- **A split monic polynomial** over a commutative ring factors as a product of `f.natDegree`
+linear factors `X - C (a i)` indexed by `a : Fin f.natDegree → R`. -/
+theorem Splits.exists_eq_prod_X_sub_C {R : Type*} [CommRing R] {f : R[X]}
+    (hf_splits : f.Splits) (hf_monic : f.Monic) :
+    ∃ a : Fin f.natDegree → R, f = ∏ i : Fin f.natDegree, (X - C (a i)) := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact ⟨fun _ ↦ 0, Subsingleton.elim _ _⟩
+  obtain ⟨s, hs⟩ := splits_iff_exists_multiset.mp hf_splits
+  have hf_prod : f = (s.map fun r ↦ X - C r).prod := by
+    simpa [hf_monic.leadingCoeff] using hs
+  have hcard : s.card = Fintype.card (Fin f.natDegree) := by
+    rw [hf_prod, natDegree_multiset_prod_X_sub_C_eq_card, Fintype.card_fin]
+  obtain ⟨r, hr⟩ := s.exists_map_univ_eq hcard
+  exact ⟨r, hf_prod.trans (by
+    simp only [← hr, Multiset.map_map, Function.comp_def, Finset.prod_map_val])⟩
+
 /-- **A split monic polynomial with unit constant term** over a commutative ring factors as a
 product of `f.natDegree` linear factors `X - C (a i : R)` indexed by units
 `a : Fin f.natDegree → Rˣ`. -/
 theorem Splits.exists_eq_prod_X_sub_C_units {R : Type*} [CommRing R] {f : R[X]}
     (hf_splits : f.Splits) (hf_monic : f.Monic) (hf_coeff : IsUnit (f.coeff 0)) :
     ∃ a : Fin f.natDegree → Rˣ, f = ∏ i : Fin f.natDegree, (X - C (a i : R)) := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact ⟨fun _ ↦ 1, Subsingleton.elim _ _⟩
-  obtain ⟨s, hs⟩ := splits_iff_exists_multiset.mp hf_splits
-  have hf_prod : f = (s.map fun r ↦ X - C r).prod := by
-    simpa [hf_monic.leadingCoeff] using hs
-  have hlen : s.toList.length = f.natDegree := by
-    rw [hf_prod, natDegree_multiset_prod_X_sub_C_eq_card, Multiset.length_toList]
-  let r : Fin f.natDegree → R := fun i ↦ s.toList.get (i.cast hlen.symm)
-  have hfac : f = ∏ i : Fin f.natDegree, (X - C (r i)) := by
-    conv_lhs => rw [hf_prod]
-    rw [← Multiset.coe_toList s, Multiset.map_coe, Multiset.prod_coe, ← List.prod_ofFn]
-    exact congrArg List.prod (List.ext_getElem (by simp [hlen]) fun n hn _ ↦ by simp [r])
+  obtain ⟨r, hfac⟩ := hf_splits.exists_eq_prod_X_sub_C hf_monic
   have hunit (i : Fin f.natDegree) : IsUnit (r i) := by
     have hroot : f.IsRoot (r i) := by
       rw [IsRoot, hfac, eval_prod]
