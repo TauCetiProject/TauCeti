@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Manifold
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds
 import TauCeti.Analysis.InnerProductSpace.Complex
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
-import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Analysis.Real.Sqrt
 
 /-!
@@ -330,13 +329,9 @@ theorem integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_diracOperator_eq
   have hPP (x : M) :=
     apply_apply_eq_apply_of_apply_eq_inner_smul_add (hJ x) (hPu x) (hJJ x) (hu₁ x)
   have hPJ (x : M) := comp_eq_comp_of_apply_eq_inner_smul_add (hJ x) (hPu x) (hJJ x)
-  -- `|P χ|² ≤ |χ|² ≤ 2`, by Pythagoras for the symmetric projection `P`.
-  have hPσ (x : M) : ‖P x (σ x)‖ ^ 2 ≤ 2 := by
-    have hp : (P x : V x →ₗ[ℝ] V x).IsSymmetricProjection := ⟨LinearMap.ext (hPP x), hPadj x⟩
-    refine le_trans ?_ (norm_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
-      hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hCr' x)
-    rw [hp.norm_sq_eq_add_norm_sq (σ x)]
-    exact le_add_of_nonneg_right (sq_nonneg _)
+  -- `|P χ|² ≤ |χ|² ≤ 2`.
+  have hPσ := norm_apply_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
+    hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hCr'
   -- `∫ |∂bar_a α|² ≤ (8 C² / r) (∫ |∇'φ|² + ∫ |φ|²)`, and `∫ |∇'φ|²` is bounded through `L`.
   have hZ := integral_norm_sq_le_div_mul_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
     hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPκ hP₁ hP₂ hR hη hD he₀ he₂ hτJ hu hu₁ hcan hu₀

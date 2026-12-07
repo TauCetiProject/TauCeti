@@ -125,8 +125,9 @@ symplectic form), the `Ω`-component integrates to zero over the manifold
 * `TauCeti.SeibergWitten.norm_roughLaplacian_add_smul_add_smul_le_of_diracOperator_eq_zero`:
   Taubes's vector equation at a point, as a bound on `∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) β`.
 * `TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`: `|χ|² ≤ 1 + O(r⁻¹)`,
-  and so `|χ|² ≤ 2` once `r ≥ C² + 8 C`
-  (`TauCeti.SeibergWitten.norm_sq_le_two_of_diracOperator_eq_zero`).
+  and so `|χ|² ≤ 2` and `|P χ|² ≤ 2` once `r ≥ C² + 8 C`
+  (`TauCeti.SeibergWitten.norm_sq_le_two_of_diracOperator_eq_zero`,
+  `TauCeti.SeibergWitten.norm_apply_sq_le_two_of_diracOperator_eq_zero`).
 * `TauCeti.SeibergWitten.norm_sub_sq_le_div_mul_one_sub_add_div_sq_of_diracOperator_eq_zero`:
   `|β|² ≤ (4 C² / r) (1 - |φ|²) + O(r⁻²)`.
 * `TauCeti.SeibergWitten.norm_sub_sq_le_div_mul_max_add_div_sq_of_diracOperator_eq_zero`:
@@ -482,6 +483,21 @@ theorem norm_sq_le_two_of_diracOperator_eq_zero [CompactSpace M] [I.Boundaryless
   have : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
   linarith
 
+/-- **The coarse bound `|P χ|² ≤ 2` for solutions.** Under the hypotheses of
+`TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`, the component `φ = P χ`
+on the canonical line satisfies `|φ|² ≤ |χ|² ≤ 2` everywhere once `r ≥ C² + 8 C`. -/
+theorem norm_apply_sq_le_two_of_diracOperator_eq_zero [CompactSpace M] [I.Boundaryless] {C : ℝ}
+    (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r)
+    (hrK : C ^ 2 + 8 * C ≤ r) (x : M) : ‖P x (σ x)‖ ^ 2 ≤ 2 := by
+  obtain ⟨hC0, hα₂, hβ₂, hWα, hWβ⟩ := projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
+    hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC x
+  -- `|φ|² ≤ |φ|² + |β|² ≤ 1 + (C² + 8 C) / r ≤ 2`.
+  have hχ := norm_sq_add_norm_sq_le_one_add_div
+    (Dα := cov.addOneForm (smulRightOneForm θ J) (fun z ↦ P z (σ z)))
+    (Dβ := cov.addOneForm (smulRightOneForm θ J) (fun z ↦ σ z - P z (σ z))) hC0 hr hα₂ hβ₂ hWα hWβ x
+  have hdiv : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
+  nlinarith [sq_nonneg ‖σ x - P x (σ x)‖]
+
 /-- **Taubes's bound `|β|² ≤ (4 C² / r) (1 - |φ|²) + O(r⁻²)` for solutions.** Under the
 hypotheses of `TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`, the
 components `φ = P χ` on the canonical line and `β = χ - P χ` off it satisfy, for
@@ -685,7 +701,7 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOper
           √(2 * riemannianTotalVolume I M)) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x⟩⟩
   · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
-  obtain ⟨hC0, hα₂, hβ₂, hWα, hWβ⟩ := projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
+  obtain ⟨hC0, -⟩ := projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
     hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC x
   have hCr : 8 * C ≤ r := by nlinarith [sq_nonneg C]
   set cov' := cov.addOneForm (smulRightOneForm θ J)
@@ -700,13 +716,10 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOper
   simp only [cov'.norm_sqrt_innerCovariantDerivative_self_sq] at h
   refine h.trans ?_
   gcongr
-  -- `|φ|² ≤ |φ|² + |β|² ≤ 1 + (C² + 8 C) / r ≤ 2` everywhere.
-  have hφ (y : M) : ‖P y (σ y)‖ ^ 2 ≤ 2 := by
-    have hχ := norm_sq_add_norm_sq_le_one_add_div (Dα := cov' (fun z ↦ P z (σ z)))
-      (Dβ := cov' (fun z ↦ σ z - P z (σ z))) hC0 hr hα₂ hβ₂ hWα hWβ y
-    have hdiv : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
-    nlinarith [sq_nonneg ‖σ y - P y (σ y)‖]
-  exact integral_le_mul_riemannianTotalVolume (fun _ ↦ by positivity) hφ
+  -- `|φ|² ≤ 2` everywhere.
+  exact integral_le_mul_riemannianTotalVolume (fun _ ↦ by positivity)
+    (norm_apply_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp
+      τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hrK)
 
 end L2
 
