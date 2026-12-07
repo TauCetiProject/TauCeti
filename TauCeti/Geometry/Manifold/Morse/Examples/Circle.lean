@@ -175,6 +175,13 @@ theorem eq_circleCosMaxCrit_or_eq_circleCosMinCrit (x : criticalPoints 𝓘(ℝ)
 theorem circleCosMaxCrit_ne_circleCosMinCrit : circleCosMaxCrit ≠ circleCosMinCrit :=
   fun h ↦ Real.Angle.pi_ne_zero (congrArg Subtype.val h).symm
 
+/-- A function on the critical points of the cosine takes its value at the maximum `0` at every
+critical point other than the minimum `π`. -/
+theorem apply_eq_of_ne_circleCosMinCrit {α : Type*} {f : criticalPoints 𝓘(ℝ) circleCos → α}
+    {a : α} (hmax : f circleCosMaxCrit = a) {x : criticalPoints 𝓘(ℝ) circleCos}
+    (hx : x ≠ circleCosMinCrit) : f x = a :=
+  (congrArg f ((eq_circleCosMaxCrit_or_eq_circleCosMinCrit x).resolve_right hx)).trans hmax
+
 /-- The minimum `π` of the cosine is its least value on the circle. -/
 theorem circleCos_circleCosMinCrit_le (x : AddCircle (2 * π)) :
     circleCos circleCosMinCrit ≤ circleCos x := by

@@ -106,18 +106,14 @@ theorem isIso_serreSpectralSequenceMap_morseBrownModel_circleCos
           hθ hc K Γ hθ' hS₁ hS₂ (by omega) hr hΓ)).serreSpectralSequenceMap p
       (hX.morseBrownModel_comparison_mem_pathFromChainSkeleton _ _ hc hdense hθ K Γ _ (n := 1)
         circleCos_circleCosMinCrit_le hmin
-        (fun x hx ↦
-          (congrArg ind ((eq_circleCosMaxCrit_or_eq_circleCosMinCrit x).resolve_right hx)).trans
-            hmax)
-        (by rw [Nat.cast_one, skeletonLT_addCircleCWComplex_one]; exact mem_singleton _)
+        (fun _ ↦ apply_eq_of_ne_circleCosMinCrit hmax)
+        (zero_mem_skeletonLT_addCircleCWComplex_one (2 * π))
         (skeletonLT_addCircleCWComplex_two (2 * π)))
       (fun _ _ ↦ hX.morseBrownModel_cocycle_m_eq_zero _ _ hc hdense hθ K Γ _)) :=
   letI := addCircleCWComplex (2 * π)
   hX.isIso_serreSpectralSequenceMap_morseBrownModel _ _ hc hdense hθ K Γ _ (n := 1) p
     circleCos_circleCosMinCrit_le hmin
-    (fun x hx ↦
-      (congrArg ind ((eq_circleCosMaxCrit_or_eq_circleCosMinCrit x).resolve_right hx)).trans hmax)
-    hΓ
+    (fun _ ↦ apply_eq_of_ne_circleCosMinCrit hmax) hΓ
     (fun k hk hk₁ ↦ by
       obtain rfl : k = 1 := le_antisymm hk₁ hk
       rw [Nat.cast_one, skeletonLT_addCircleCWComplex_one])
