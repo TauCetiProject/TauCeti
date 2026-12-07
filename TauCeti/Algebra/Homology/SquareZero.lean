@@ -69,6 +69,8 @@ elements of `M`, on which such structure is defined. The image is represented in
 
 * `LinearMap.mem_boundariesInKer`: an element of the kernel is a boundary exactly when it lies in
   the image of `d`.
+* `LinearMap.exact_subtype_boundariesInKer_homologyπ`: the inclusion of the boundaries and
+  `LinearMap.homologyπ` are exact: a cycle has zero class exactly when it is a boundary.
 * `LinearMap.range_moduleCatToCycles_eq_boundariesInKer`: for `d ∘ d = 0`, the boundaries used by
   Mathlib's explicit homology of a short complex of modules are `d.boundariesInKer`.
 * `LinearMap.homologyMap_surjective_iff` and `LinearMap.homologyMap_injective_iff`: elementwise
@@ -158,6 +160,12 @@ theorem homologyπ_eq_homologyπ_iff (hd : d ∘ₗ d = 0) {z z' : M} (hz : z �
     (hz' : z' ∈ ker d) :
     d.homologyπ hd ⟨z, hz⟩ = d.homologyπ hd ⟨z', hz'⟩ ↔ z - z' ∈ range d := by
   rw [← sub_eq_zero, ← map_sub, homologyπ_eq_zero_iff, Submodule.coe_sub]
+
+/-- The boundaries, as a submodule of the cycles, and the class map `LinearMap.homologyπ` form an
+exact sequence: a cycle has zero class exactly when it is a boundary. -/
+theorem exact_subtype_boundariesInKer_homologyπ (hd : d ∘ₗ d = 0) :
+    Function.Exact d.boundariesInKer.subtype (d.homologyπ hd) :=
+  exact_subtype_mkQ d.boundariesInKer
 
 /-- A scalar multiple of the class of a cycle is the class of the scalar multiple of the cycle. -/
 theorem smul_homologyπ (hd : d ∘ₗ d = 0) (s : S) {z : M} (hz : z ∈ ker d) :
