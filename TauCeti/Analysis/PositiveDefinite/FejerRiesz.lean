@@ -340,10 +340,13 @@ private lemma eval_eq_zero_of_mul_reflect_eq {N : ℕ} {q₁ q₂ : ℂ[X]} (hq�
   have hη0 : η ≠ 0 := norm_pos_iff.1 (by linarith)
   by_contra hne
   have h := congrArg (eval η) heq
-  rw [eval_mul, eval_mul, hη, zero_mul, eval_reflect_map_conj hq₂ hη0] at h
+  rw [eval_mul, eval_mul, hη, zero_mul] at h
   have hroot : q₂.eval (conj η)⁻¹ = 0 := by
-    have := (mul_eq_zero.1 h.symm).resolve_left hne
-    simpa [hη0] using this
+    have h' : (reflect N (q₂.map (starRingEnd ℂ))).IsRoot η⁻¹⁻¹ := by
+      rw [inv_inv]; exact (mul_eq_zero.1 h.symm).resolve_left hne
+    rw [isRoot_reflect_inv_iff _ (by rwa [natDegree_map]) (inv_ne_zero hη0),
+      ← starRingEnd_self_apply η⁻¹, isRoot_map_iff (starRingEnd ℂ).injective, map_inv₀] at h'
+    exact h'
   have hle : 1 ≤ ‖(conj η)⁻¹‖ := not_lt.1 fun h ↦ h₂ _ h hroot
   rw [norm_inv, Complex.norm_conj] at hle
   have hη1' : ‖η‖ = 1 := le_antisymm (by
