@@ -320,8 +320,8 @@ theorem coeff_taylor_elim_zero_optionElim (a : σ → R) (p : MvPolynomial (Opti
     (u : σ →₀ ℕ) (q : ℕ) :
     (taylor (fun x ↦ x.elim 0 a) p).coeff (u.optionElim q) =
       (taylor a ((optionEquivLeft R σ p).coeff q)).coeff u := by
-  rw [← optionEquivLeft_coeff_coeff, optionEquivLeft_taylor_elim_zero, Polynomial.coeff_map]
-  rfl
+  rw [← optionEquivLeft_coeff_coeff, optionEquivLeft_taylor_elim_zero, Polynomial.coeff_map,
+    AlgHom.coe_toRingHom]
 
 /-- A Taylor shift over a commutative semiring is zero exactly when the original polynomial
 is zero. -/

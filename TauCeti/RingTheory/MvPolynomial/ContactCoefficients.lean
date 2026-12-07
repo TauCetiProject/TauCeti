@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import TauCeti.RingTheory.MvPolynomial.LocalOrder
 
 /-!
@@ -37,7 +36,8 @@ for the other coordinates; this multiplies `c_q` by `eᵠ` after applying `φ`
 (`MvPolynomial.coeff_optionEquivLeft_aeval_elim`). If the transformed polynomial is `e ^ d`
 times the controlled transform `f'`, then the coefficients `c'_q` of `f'` satisfy
 `e ^ (d - q) * c'_q = φ(c_q)`, that is, `c'_q = e ^ (-(d - q)) φ(c_q)`
-(`MvPolynomial.pow_sub_mul_coeff_optionEquivLeft_of_aeval_elim_eq`).
+(`MvPolynomial.pow_sub_mul_coeff_optionEquivLeft_of_aeval_elim_eq`). These two facts about
+`optionEquivLeft` use no order theory and are proved in `TauCeti.Algebra.MvPolynomial.Equiv`.
 
 ## Main definitions
 
@@ -51,9 +51,6 @@ times the controlled transform `f'`, then the coefficients `c'_q` of `f'` satisf
   common mark at `a` exactly when every `fᵢ` reaches its mark at `(0, a)`.
 * `TauCeti.one_le_orderAt_X_none_and_forall_iff`: with the contact pair `(z, 1)` adjoined, the
   cosupport of the family consists of the points `(0, a)` with `a` in the coefficient cosupport.
-* `MvPolynomial.coeff_optionEquivLeft_aeval_elim`,
-  `MvPolynomial.pow_sub_mul_coeff_optionEquivLeft_of_aeval_elim_eq`: the coefficients under a
-  blowup chart and under controlled transform.
 
 ## References
 
@@ -63,50 +60,6 @@ times the controlled transform `f'`, then the coefficients `c'_q` of `f'` satisf
 -/
 
 public section
-
-namespace MvPolynomial
-
-variable {σ τ R : Type*} [CommSemiring R]
-
-/-- The substitution `z ↦ e z`, `xⱼ ↦ φ(xⱼ)`, read on the coefficients of `z`: it applies `φ` to
-each coefficient and then substitutes `e z` for `z`. -/
-theorem optionEquivLeft_aeval_elim (φ : MvPolynomial σ R →ₐ[R] MvPolynomial τ R)
-    (e : MvPolynomial τ R) (f : MvPolynomial (Option σ) R) :
-    optionEquivLeft R τ
-        (aeval (fun x ↦ x.elim (rename some e * X none) fun j ↦ rename some (φ (X j))) f) =
-      ((optionEquivLeft R σ f).map (φ : MvPolynomial σ R →+* MvPolynomial τ R)).comp
-        (Polynomial.C e * Polynomial.X) := by
-  induction f using MvPolynomial.induction_on with
-  | C r => simp
-  | add p q hp hq => simp [hp, hq, Polynomial.add_comp]
-  | mul_X p i hp => cases i <;> simp [hp, Polynomial.map_mul, Polynomial.mul_comp]
-
-/-- Under the substitution `z ↦ e z`, `xⱼ ↦ φ(xⱼ)`, the coefficient of `zᵠ` is `eᵠ` times the
-image of the original coefficient under `φ`. -/
-theorem coeff_optionEquivLeft_aeval_elim (φ : MvPolynomial σ R →ₐ[R] MvPolynomial τ R)
-    (e : MvPolynomial τ R) (f : MvPolynomial (Option σ) R) (q : ℕ) :
-    (optionEquivLeft R τ
-        (aeval (fun x ↦ x.elim (rename some e * X none) fun j ↦ rename some (φ (X j))) f)).coeff q =
-      e ^ q * φ ((optionEquivLeft R σ f).coeff q) := by
-  rw [optionEquivLeft_aeval_elim, Polynomial.comp_C_mul_X_coeff, Polynomial.coeff_map,
-    AlgHom.coe_toRingHom, mul_comm]
-
-/-- **Coefficients of a controlled transform.** If the substitution `z ↦ e z`, `xⱼ ↦ φ(xⱼ)`
-carries `f` to `e ^ d * f'`, and `e` is left regular, then for `q ≤ d` the coefficient of `zᵠ`
-in `f'` is `e ^ (-(d - q))` times the image of the coefficient of `zᵠ` in `f`. -/
-theorem pow_sub_mul_coeff_optionEquivLeft_of_aeval_elim_eq
-    {φ : MvPolynomial σ R →ₐ[R] MvPolynomial τ R} {e : MvPolynomial τ R} (he : IsLeftRegular e)
-    {f : MvPolynomial (Option σ) R} {f' : MvPolynomial (Option τ) R} {d : ℕ}
-    (h : aeval (fun x ↦ x.elim (rename some e * X none) fun j ↦ rename some (φ (X j))) f =
-      rename some e ^ d * f') {q : ℕ} (hq : q ≤ d) :
-    e ^ (d - q) * (optionEquivLeft R τ f').coeff q = φ ((optionEquivLeft R σ f).coeff q) := by
-  have := coeff_optionEquivLeft_aeval_elim φ e f q
-  rw [h, map_mul, map_pow, optionEquivLeft_rename_some, ← Polynomial.C_pow,
-    Polynomial.coeff_C_mul, ← Nat.sub_add_cancel hq, pow_add, mul_comm (e ^ (d - q)),
-    mul_assoc] at this
-  exact he.pow q this
-
-end MvPolynomial
 
 namespace TauCeti
 
