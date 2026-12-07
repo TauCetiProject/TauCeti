@@ -33,7 +33,7 @@ null. The mod-zero isomorphism machinery it composes is
 `TauCeti.Mod0MeasureIso`; this module composes the two transports and
 exports the resulting theorem `exists_mpModNull_equiv_unitInterval`.
 Normalizing two finite measures of the same positive mass gives the isomorphism
-`exists_mod0MeasureIso_of_measure_univ_eq`.
+`nonempty_mod0MeasureIso_of_measure_univ_eq`.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Set Function
@@ -77,37 +77,20 @@ theorem exists_mpModNull_equiv_unitInterval
 
 /-- Two atomless finite standard Borel measures of the same positive mass are isomorphic
 modulo null sets. -/
-theorem exists_mod0MeasureIso_of_measure_univ_eq
+theorem nonempty_mod0MeasureIso_of_measure_univ_eq
     {α β : Type*} [MeasurableSpace α] [StandardBorelSpace α]
     [MeasurableSpace β] [StandardBorelSpace β]
     (μ : Measure α) (ν : Measure β) [IsFiniteMeasure μ]
     [NullSingletonClass μ] [NullSingletonClass ν] (hμ : μ univ ≠ 0)
     (h : μ univ = ν univ) : Nonempty (TauCeti.Mod0MeasureIso α β μ ν) := by
-  let c := μ univ
-  have hc : c ≠ ∞ := measure_ne_top μ univ
-  have hnormμ : c • (c⁻¹ • μ) = μ := by
-    rw [smul_smul, ENNReal.mul_inv_cancel hμ hc, one_smul]
-  have hnormν : c • (c⁻¹ • ν) = ν := by
-    rw [smul_smul, ENNReal.mul_inv_cancel hμ hc, one_smul]
-  have : IsProbabilityMeasure (c⁻¹ • μ) := ⟨by
-    simp [_root_.smul_apply, c, ENNReal.inv_mul_cancel hμ hc]⟩
-  have : IsProbabilityMeasure (c⁻¹ • ν) := ⟨by
-    rw [_root_.smul_apply, ← h]
-    exact ENNReal.inv_mul_cancel hμ hc⟩
-  have : NullSingletonClass (c⁻¹ • μ) := ⟨fun x ↦ by simp [_root_.smul_apply]⟩
-  have : NullSingletonClass (c⁻¹ • ν) := ⟨fun x ↦ by simp [_root_.smul_apply]⟩
-  obtain ⟨f, g, hf, hg, hfg, hgf⟩ := (c⁻¹ • μ).exists_mpModNull_equiv_unitInterval
-  obtain ⟨u, v, hu, hv, huv, hvu⟩ := (c⁻¹ • ν).exists_mpModNull_equiv_unitInterval
-  let e := (TauCeti.Mod0MeasureIso.ofMeasurePreserving hf hg hfg hgf).trans
-    (TauCeti.Mod0MeasureIso.ofMeasurePreserving hu hv huv hvu).symm
-  have he := e.measurePreserving.smul_measure c
-  have he' := e.measurePreserving_invFun.smul_measure c
-  rw [hnormμ, hnormν] at he
-  rw [hnormν, hnormμ] at he'
-  have hl := ae_smul_measure e.left_inv_ae c
-  have hr := ae_smul_measure e.right_inv_ae c
-  rw [hnormμ] at hl
-  rw [hnormν] at hr
-  exact ⟨TauCeti.Mod0MeasureIso.ofMeasurePreserving he he' hl hr⟩
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
+  have : NeZero μ := ⟨Measure.measure_univ_ne_zero.mp hμ⟩
+  have : NeZero ν := ⟨Measure.measure_univ_ne_zero.mp (h ▸ hμ)⟩
+  let e := (atomless_standardBorel_mod0MeasureIso α ((μ univ)⁻¹ • μ)).trans
+    (atomless_standardBorel_mod0MeasureIso β ((ν univ)⁻¹ • ν)).symm
+  have hcancel := ENNReal.mul_inv_cancel hμ (measure_ne_top μ univ)
+  have he := e.smul (μ univ)
+  rw [← h, smul_smul, smul_smul, hcancel, one_smul, one_smul] at he
+  exact ⟨he⟩
 
 end MeasureTheory.Measure
