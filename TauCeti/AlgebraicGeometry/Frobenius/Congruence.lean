@@ -93,6 +93,7 @@ theorem mono_set {m : I → ℤ} {𝔴 𝔴' : Set R} {p : ℕ} [Fact p.Prime] {
   h k x fun r hr ↦ hx r (h𝔴 hr)
 
 /-- A Frobenius congruence modulo `Ideal.span 𝔴` is equivalent to one modulo `𝔴`. -/
+@[simp]
 theorem _root_.TauCeti.AlgebraicGeometry.frobeniusCongruence_span_iff {m : I → ℤ} {𝔴 : Set R}
     {p : ℕ} [Fact p.Prime] {a : I → ℕ} {u : I → (W ⟶ Y)} :
     FrobeniusCongruence m (Ideal.span 𝔴 : Set R) p a u ↔ FrobeniusCongruence m 𝔴 p a u := by
