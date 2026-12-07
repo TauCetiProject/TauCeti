@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.RationalHomotopy.PolynomialHomotopy
 
-import TauCeti.Algebra.Homology.DG.Algebra.KoszulTwist
+import TauCeti.Algebra.Homology.Contraction.Linear.TensorProduct
 
 /-!
 # The polynomial path object of a differential graded algebra
@@ -25,9 +25,10 @@ The proof is a contraction of `A ⊗ Λ(t, dt)` onto `A`, with no Künneth theor
 `∫ₐᵗ : A ⊗ Λ(t, dt) → A ⊗ Λ(t, dt)`, `x ⊗ y ↦ (-1) ^ |x| x ⊗ ∫ₐᵗ y`,
 
 lowers degrees by one and satisfies `d ∫ₐᵗ + ∫ₐᵗ d = id - ι ∘ (id ⊗ ε_a)`, where `ι` is the
-inclusion. It is the tensor product of the identity of `A` with the contraction
-`TauCeti.PolynomialInterval.integralFrom` of the interval onto the point `a`, and the Koszul sign
-is that of moving the integral, of degree `-1`, past `x`. So `ι ∘ (id ⊗ ε_a)` and the identity
+inclusion. It is the tensor product (`TauCeti.LinearContraction.lTensor`) of `A` with the
+contraction `TauCeti.PolynomialInterval.linearContraction` of the interval onto the point `a`,
+whose homotopy is `TauCeti.PolynomialInterval.integralFrom`, and the Koszul sign is that of moving
+the integral, of degree `-1`, past `x`. So `ι ∘ (id ⊗ ε_a)` and the identity
 agree on cohomology; since `(id ⊗ ε_a) ∘ ι` is the identity, `ι` and `id ⊗ ε_a` are mutually
 inverse on cohomology.
 
@@ -42,9 +43,9 @@ inverse on cohomology.
   contraction formula `d ∫ₐᵗ + ∫ₐᵗ d = id - ι ∘ (id ⊗ ε_a)` in characteristic zero.
 * `TauCeti.PolynomialInterval.dgTensorIncludeLeft_cohomologyMap_bijective`: in characteristic zero
   the inclusion `A → A ⊗ Λ(t, dt)` is a quasi-isomorphism.
-* `TauCeti.PolynomialInterval.tensorEval_cohomologyMap_bijective` and
-  `TauCeti.PolynomialInterval.tensorEval_surjective`: every evaluation
-  `id_A ⊗ ε_a : A ⊗ Λ(t, dt) → A` is a surjective quasi-isomorphism in characteristic zero.
+* `TauCeti.PolynomialInterval.tensorEval_cohomologyMap_bijective`: every evaluation
+  `id_A ⊗ ε_a : A ⊗ Λ(t, dt) → A` is a quasi-isomorphism in characteristic zero; it is surjective
+  by `TauCeti.PolynomialInterval.tensorEval_surjective`.
 
 ## References
 
@@ -124,31 +125,39 @@ theorem dgTensorDifferential_tensorIntegralFrom_add_tensorIntegralFrom_dgTensorD
         (tensorIntegralFrom 𝒜 a z) + tensorIntegralFrom 𝒜 a
         (dgTensorDifferential 𝒜 _ dA (derivative' (R := K)).trivSqZeroExtDifferential z) =
       z - dgTensorIncludeLeft hA (isDGAlgebra K) (tensorEval hA a z) := by
-  have key : dgTensorDifferential 𝒜 _ dA (derivative' (R := K)).trivSqZeroExtDifferential ∘ₗ
-      tensorIntegralFrom 𝒜 a + tensorIntegralFrom 𝒜 a ∘ₗ
-      dgTensorDifferential 𝒜 _ dA (derivative' (R := K)).trivSqZeroExtDifferential =
-      LinearMap.id - (dgTensorIncludeLeft hA (isDGAlgebra K)).toGradedAlgHom.toAlgHom.toLinearMap ∘ₗ
-        (tensorEval hA a).toGradedAlgHom.toAlgHom.toLinearMap :=
-    gradedTensor_linearMap_ext _ _ fun p _ x hx y _ ↦ by
-      -- The contraction formula of the interval factor, tensored with `x`.
-      have hI : x ᵍ⊗ₜ[K] (derivative' (R := K)).trivSqZeroExtDifferential (integralFrom a y) +
-          x ᵍ⊗ₜ[K] integralFrom a ((derivative' (R := K)).trivSqZeroExtDifferential y) +
-          eval a y • (x ᵍ⊗ₜ[K] (1 : PolynomialInterval K) :
-            𝒜 ᵍ⊗[K] trivSqZeroExtGrading K K[X] K[X]) = x ᵍ⊗ₜ[K] y := by
-        rw [← gradedTensor_tmul_add, ← gradedTensor_tmul_smul, ← gradedTensor_tmul_add,
-          trivSqZeroExtDifferential_integralFrom_add_integralFrom_trivSqZeroExtDifferential,
-          Algebra.algebraMap_eq_smul_one, sub_add_cancel]
-      -- The two terms `± (-1) ^ p dA x ⊗ ∫ₐᵗ y` cancel, and the signs on `x ⊗ -` square to `1`.
-      simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sub_apply,
-        LinearMap.id_apply, AlgHom.toLinearMap_apply, GradedAlgHom.coe_toAlgHom,
-        DGAlgHom.coe_toGradedAlgHom, tensorEval_tmul, dgTensorIncludeLeft_apply,
-        tensorIntegralFrom_tmul_of_mem a hx, dgTensorDifferential_tmul_of_mem hx,
-        tensorIntegralFrom_tmul_of_mem a (hA.map_mem hx), Units.smul_def, map_zsmul, map_add,
-        gradedTensor_smul_tmul, Int.negOnePow_succ, Units.val_neg, smul_add, smul_smul,
-        ← Units.val_mul, Int.units_mul_self, Units.val_one, one_smul, neg_smul]
-      rw [← hI]
-      abel
-  simpa using LinearMap.congr_fun key z
+  have hdA : LinearMap.IsHomogeneous dA (InternalGrading.ofDecomposition 𝒜).piece
+      (InternalGrading.ofDecomposition 𝒜).piece 1 :=
+    LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by
+      simpa only [InternalGrading.ofDecomposition_piece] using
+        hA.map_mem (by simpa only [InternalGrading.ofDecomposition_piece] using hx)
+  -- This is the left tensor product of `A` with the contraction of the interval onto `a`.
+  set c := (linearContraction a).lTensor hdA
+  obtain ⟨w, rfl⟩ := (GradedTensorProduct.of K 𝒜 (trivSqZeroExtGrading K K[X] K[X])).surjective z
+  have hw : dgTensorIncludeLeft hA (isDGAlgebra K)
+      (tensorEval hA a (GradedTensorProduct.of K 𝒜 (trivSqZeroExtGrading K K[X] K[X]) w)) =
+      GradedTensorProduct.of K 𝒜 (trivSqZeroExtGrading K K[X] K[X]) (c.incl (c.proj w)) := by
+    induction w using TensorProduct.inductionOn with
+    | tmul x y =>
+      have := tensorEval_tmul hA a x y
+      simp only [GradedTensorProduct.tmul] at this
+      simp [c, this, GradedTensorProduct.tmul, Algebra.algebraMap_eq_smul_one,
+        TensorProduct.smul_tmul']
+    | add u v hu hv => simp only [map_add, hu, hv]
+  -- The differential of `A ⊗ Λ(t, dt)` is the endomorphism `dA ⊗ 1 + τ ⊗ d` of the contraction.
+  have hd (v : A ⊗[K] PolynomialInterval K) :
+      dgTensorDifferential 𝒜 _ dA (derivative' (R := K)).trivSqZeroExtDifferential
+        (GradedTensorProduct.of K 𝒜 (trivSqZeroExtGrading K K[X] K[X]) v) =
+      GradedTensorProduct.of K 𝒜 (trivSqZeroExtGrading K K[X] K[X])
+        ((dA.rTensor (PolynomialInterval K) +
+          TensorProduct.map ((InternalGrading.ofDecomposition 𝒜).koszulTwist 1)
+            (derivative' (R := K)).trivSqZeroExtDifferential : Module.End K _) v) := by
+    induction v using TensorProduct.inductionOn with
+    | tmul x y => exact (dgTensorDifferential_tmul x y).trans (by simp)
+    | add u v hu hv => simp only [map_add, hu, hv]
+  rw [hw]
+  simpa [c, hd, tensorIntegralFrom] using
+    congrArg (GradedTensorProduct.of K 𝒜 (trivSqZeroExtGrading K K[X] K[X]))
+      (LinearMap.congr_fun c.dM_comp_homotopy_add_homotopy_comp_dM w)
 
 /-- In characteristic zero the composite `ι ∘ (id ⊗ ε_a)` of an evaluation with the inclusion
 `ι : A → A ⊗ Λ(t, dt)` is the identity on cohomology. -/
@@ -182,11 +191,6 @@ theorem dgTensorIncludeLeft_cohomologyMap_bijective [CharZero K] (hA : IsDGAlgeb
   rw [DGAlgHom.cohomologyMap_comp] at h₂
   exact Function.bijective_iff_has_inverse.mpr ⟨(tensorEval hA 0).cohomologyMap,
     fun x ↦ by simpa using DFunLike.congr_fun h₁ x, fun x ↦ by simpa using DFunLike.congr_fun h₂ x⟩
-
-/-- Every evaluation `id_A ⊗ ε_a : A ⊗ Λ(t, dt) → A` is surjective: it sends `x ⊗ 1` to `x`. -/
-theorem tensorEval_surjective (hA : IsDGAlgebra 𝒜 dA) (a : K) :
-    Function.Surjective (tensorEval hA a) :=
-  fun x ↦ ⟨dgTensorIncludeLeft hA (isDGAlgebra K) x, by simp⟩
 
 end PolynomialInterval
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.Contraction.Linear.Basic
 public import TauCeti.Algebra.Homology.DG.Algebra.TrivSqZeroExt
 public import TauCeti.Algebra.Polynomial.Derivative
 
@@ -35,6 +36,8 @@ Here `Λ(t, dt)` is realised as the differential graded algebra of the derivatio
   a linear map `Λ(t, dt) → K` vanishing in degree `0`.
 * `TauCeti.PolynomialInterval.integralFrom`: the integral `∫ₐᵗ` of polynomial forms from `a` to a
   variable end point `t`, a linear map `Λ(t, dt) → Λ(t, dt)` with values in degree `0`.
+* `TauCeti.PolynomialInterval.linearContraction`: in characteristic zero the unit, the evaluation
+  at `a` and `∫ₐᵗ` form a contraction of `Λ(t, dt)` onto `K`.
 
 ## Main results
 
@@ -359,6 +362,7 @@ theorem trivSqZeroExtDifferential_integralFrom [CharZero K] (a : K) (x : Polynom
 
 /-- **The fundamental theorem of calculus** with a variable end point: in characteristic zero the
 integral `∫ₐᵗ p' ds` is the function `p - p (a)`. -/
+@[simp]
 theorem integralFrom_inr_derivative [CharZero K] (a : K) (p : K[X]) :
     integralFrom a (inr (derivative p)) = inl (p - C (p.eval a)) := by
   induction p using Polynomial.induction_on' with
@@ -386,6 +390,37 @@ theorem trivSqZeroExtDifferential_integralFrom_add_integralFrom_trivSqZeroExtDif
     coe_derivative', integralFrom_inr_derivative, eval_apply, algebraMap_eq_inl',
     Polynomial.algebraMap_eq]
   ext <;> simp
+
+/-- **The contraction of the polynomial interval onto the point `a`**: in characteristic zero the
+unit `K → Λ(t, dt)`, the evaluation `Λ(t, dt) → K` at `a` and the integral `∫ₐᵗ` form a
+contraction of `(Λ(t, dt), d)` onto `(K, 0)`, with contracting homotopy formula
+`d ∫ₐᵗ + ∫ₐᵗ d = id - x (a)`. -/
+noncomputable def linearContraction [CharZero K] (a : K) :
+    LinearContraction (derivative' (R := K)).trivSqZeroExtDifferential (0 : Module.End K K) where
+  incl := Algebra.linearMap K (PolynomialInterval K)
+  proj := (eval a).toGradedAlgHom.toAlgHom.toLinearMap
+  homotopy := integralFrom a
+  dM_comp_incl := LinearMap.ext_ring (by simp)
+  proj_comp_dM := by ext x; simp
+  proj_comp_incl := LinearMap.ext_ring (by simp)
+  dM_comp_homotopy_add_homotopy_comp_dM := LinearMap.ext fun x ↦ by
+    simpa using
+      trivSqZeroExtDifferential_integralFrom_add_integralFrom_trivSqZeroExtDifferential a x
+
+/-- The inclusion of the contraction of the interval onto a point is the unit `K → Λ(t, dt)`. -/
+@[simp]
+theorem linearContraction_incl [CharZero K] (a : K) :
+    (linearContraction a).incl = Algebra.linearMap K (PolynomialInterval K) := (rfl)
+
+/-- The projection of the contraction of the interval onto `a` is the evaluation at `a`. -/
+@[simp]
+theorem linearContraction_proj [CharZero K] (a : K) :
+    (linearContraction a).proj = (eval a).toGradedAlgHom.toAlgHom.toLinearMap := (rfl)
+
+/-- The homotopy of the contraction of the interval onto `a` is the integral `∫ₐᵗ`. -/
+@[simp]
+theorem linearContraction_homotopy [CharZero K] (a : K) :
+    (linearContraction a).homotopy = integralFrom a := (rfl)
 
 end PolynomialInterval
 
