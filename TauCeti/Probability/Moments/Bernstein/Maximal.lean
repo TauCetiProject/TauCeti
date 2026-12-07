@@ -146,14 +146,12 @@ theorem measureReal_exists_partialSum_ge_le_exp_mul_mgf (h_indep : iIndepFun X �
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
   rcases ht.eq_or_lt with rfl | ht
   · simp
-  -- A nonzero moment-generating function comes from an integrable exponential, and for `t ≠ 0`
+  -- A positive moment-generating function comes from an integrable exponential, and for `t ≠ 0`
   -- the summand is then almost everywhere measurable.
-  have hexp (i : ℕ) (hi : i < n) : Integrable (fun ω ↦ exp (t * X i ω)) μ := by
-    by_contra h
-    linarith [hmgf i hi, mgf_undef (μ := μ) (t := t) h]
+  have hexp (i : ℕ) (hi : i < n) : Integrable (fun ω ↦ exp (t * X i ω)) μ :=
+    mgf_pos_iff.1 (zero_lt_one.trans_le (hmgf i hi))
   have hXm (i : ℕ) (hi : i < n) : AEMeasurable (X i) μ :=
-    ((measurable_log.comp_aemeasurable (hexp i hi).aemeasurable).div_const t).congr
-      (.of_forall fun ω ↦ by simp [ht.ne'])
+    aemeasurable_of_aemeasurable_exp_mul ht.ne' (hexp i hi).aemeasurable
   obtain ⟨Y, hindY, hYm, hXY, hY0⟩ := exists_measurable_ae_eq h_indep hXm
   have hXYi (i : ℕ) (hi : i < n) : X i =ᵐ[μ] Y i := by
     filter_upwards [hXY] with ω hω using hω i hi
@@ -200,25 +198,8 @@ theorem measureReal_exists_partialSum_ge_le_of_ae_le (h_indep : iIndepFun X μ) 
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
   set v := ∑ i ∈ Finset.range n, ∫ ω, X i ω ^ 2 ∂μ
   have hv0 : 0 ≤ v := Finset.sum_nonneg fun i _ ↦ integral_nonneg fun ω ↦ sq_nonneg _
-  rcases hε.eq_or_lt with rfl | hε
-  · simp
-  rcases hv0.eq_or_lt with hv | hv
-  · -- Zero variance: the summands vanish almost surely, so the event is null.
-    have hzero : ∀ᵐ ω ∂μ, ∀ i ∈ Finset.range n, X i ω = 0 :=
-      (TauCeti.sum_integral_sq_eq_zero_iff fun i hi ↦
-        (hX i (Finset.mem_range.1 hi)).integrable_sq).1 hv.symm
-    have hnull : μ.real {ω | ∃ k ≤ n, ε ≤ partialSum X k ω} = 0 := by
-      rw [measureReal_eq_zero_iff]
-      refine measure_mono_null ?_ (ae_iff.1 hzero)
-      rintro ω ⟨k, hk, hεk⟩ hall
-      have hS : partialSum X k ω = 0 := (partialSum_apply X k ω).trans <|
-        Finset.sum_eq_zero fun i hi ↦
-          hall i (Finset.mem_range.2 ((Finset.mem_range.1 hi).trans_le hk))
-      linarith
-    rw [hnull]
-    positivity
-  -- Positive variance: optimise the maximal Chernoff bound over `t`.
-  refine TauCeti.le_exp_neg_sq_div_of_forall_le_exp_mul_exp hv hε.le fun t ht htb ↦ ?_
+  -- Optimise the maximal Chernoff bound over `t`.
+  refine TauCeti.le_exp_neg_sq_div_of_forall_le_exp_mul_exp hv0 hε fun t ht htb ↦ ?_
   have hexp (i : ℕ) (hi : i < n) : Integrable (fun ω ↦ exp (t * X i ω)) μ :=
     integrable_exp_mul_of_le t b ht (hX i hi).aestronglyMeasurable.aemeasurable (hb i hi)
   calc μ.real {ω | ∃ k ≤ n, ε ≤ partialSum X k ω}

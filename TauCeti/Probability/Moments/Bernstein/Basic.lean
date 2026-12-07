@@ -56,11 +56,12 @@ open scoped NNReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
-/-- **The optimised exponent of Bernstein's inequality.** Let `0 < v` and `0 ≤ ε`. If `p` is at
+/-- **The optimised exponent of Bernstein's inequality.** Let `0 ≤ v` and `0 ≤ ε`. If `p` is at
 most the Chernoff bound `exp (-t * ε) * exp (v * t ^ 2 / (2 * (1 - t * b / 3)))` for every `0 ≤ t`
 with `t * b < 3`, then `p ≤ exp (-ε ^ 2 / (2 * (v + b * ε / 3)))`, the value of that bound at
-`t = ε / (v + b * ε / 3)`. When `v + b * ε / 3 ≤ 0` the right side is at least `1`. -/
-theorem TauCeti.le_exp_neg_sq_div_of_forall_le_exp_mul_exp {p v b ε : ℝ} (hv : 0 < v)
+`t = ε / (v + b * ε / 3)` when `0 < v`, and at `t = 3 / (2 * b)` when `v = 0 < b * ε`. When
+`v + b * ε / 3 ≤ 0` the right side is at least `1`. -/
+theorem TauCeti.le_exp_neg_sq_div_of_forall_le_exp_mul_exp {p v b ε : ℝ} (hv : 0 ≤ v)
     (hε : 0 ≤ ε)
     (h : ∀ t, 0 ≤ t → t * b < 3 → p ≤ exp (-t * ε) * exp (v * t ^ 2 / (2 * (1 - t * b / 3)))) :
     p ≤ exp (-ε ^ 2 / (2 * (v + b * ε / 3))) := by
@@ -69,6 +70,17 @@ theorem TauCeti.le_exp_neg_sq_div_of_forall_le_exp_mul_exp {p v b ε : ℝ} (hv 
     have h0 : p ≤ 1 := by simpa using h 0 le_rfl (by norm_num)
     refine h0.trans (one_le_exp ?_)
     exact div_nonneg_of_nonpos (neg_nonpos.2 (sq_nonneg ε)) (by linarith)
+  rcases hv.eq_or_lt with rfl | hv
+  · -- Zero variance: `0 < b * ε`, and `t = 3 / (2 * b)` gives `exp (-3 * ε / (2 * b))`.
+    have hbε : 0 < b * ε := by linarith
+    have hb : 0 < b := pos_of_mul_pos_left hbε hε
+    have hε0 : ε ≠ 0 := right_ne_zero_of_mul hbε.ne'
+    have htb : 3 / (2 * b) * b = 3 / 2 := by field_simp
+    refine (h (3 / (2 * b)) (by positivity) (by rw [htb]; norm_num)).trans_eq ?_
+    rw [zero_mul, zero_div, exp_zero, mul_one]
+    congr 1
+    field_simp
+    ring
   set D := v + b * ε / 3 with hDdef
   set t := ε / D
   have htb : t * b < 3 := by
@@ -165,22 +177,8 @@ theorem measureReal_sum_ge_le_of_ae_le {ι : Type*} {X : ι → Ω → ℝ} (h_i
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
   set v := ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ
   have hv0 : 0 ≤ v := Finset.sum_nonneg fun i _ ↦ integral_nonneg fun ω ↦ sq_nonneg _
-  rcases hε.eq_or_lt with rfl | hε
-  · simp
-  rcases hv0.eq_or_lt with hv | hv
-  · -- Zero variance: the sum vanishes almost surely, so the event is null.
-    have hzero : ∀ᵐ ω ∂μ, ∑ i ∈ s, X i ω = 0 :=
-      ((TauCeti.sum_integral_sq_eq_zero_iff fun i hi ↦ (hX i hi).integrable_sq).1 hv.symm).mono
-        fun ω hω ↦ Finset.sum_eq_zero hω
-    have hnull : μ.real {ω | ε ≤ ∑ i ∈ s, X i ω} = 0 := by
-      rw [measureReal_eq_zero_iff]
-      refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 hzero)
-      simp only [Set.mem_ofPred_eq] at hω ⊢
-      linarith
-    rw [hnull]
-    positivity
-  -- Positive variance: optimise the Chernoff bound over `t`.
-  refine TauCeti.le_exp_neg_sq_div_of_forall_le_exp_mul_exp hv hε.le fun t ht htb ↦ ?_
+  -- Optimise the Chernoff bound over `t`.
+  refine TauCeti.le_exp_neg_sq_div_of_forall_le_exp_mul_exp hv0 hε fun t ht htb ↦ ?_
   have hS_le : ∀ᵐ ω ∂μ, ∑ i ∈ s, X i ω ≤ s.card * b := by
     filter_upwards [(Filter.eventually_all_finset s).2 hb] with ω hω
     simpa using Finset.sum_le_card_nsmul s (fun i ↦ X i ω) b hω
