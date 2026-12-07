@@ -173,7 +173,7 @@ theorem exists_ae_hasSum_and_forall_compLp_eq [SigmaFinite ν] [CompleteSpace X]
 L^q(ν)` be positive or have `q = ∞`, and let each functional `f ↦ ∫_E T f dν`, `ν E < ∞`, be
 integration against some `w ∈ L¹(μ)`. Then every `f ∈ L∞(μ; X)` has some `F ∈ L^q(ν; X)` with
 `l ∘ F = T (l ∘ f)` for every `l ∈ X*`. -/
-theorem exists_forall_compLp_eq [SigmaFinite μ] [SigmaFinite ν] [CompleteSpace X]
+private theorem exists_forall_compLp_eq [SigmaFinite μ] [SigmaFinite ν] [CompleteSpace X]
     (hw : ∀ E : Set R, MeasurableSet E → ν E < ∞ → ∃ w : S → 𝕜, Integrable w μ ∧
       ∀ f : Lp 𝕜 ∞ μ, ∫ t in E, T f t ∂ν = ∫ s, f s * w s ∂μ)
     (hT : T.IsPositiveOnLp ∨ q = ∞) (f : Lp X ∞ μ) :
