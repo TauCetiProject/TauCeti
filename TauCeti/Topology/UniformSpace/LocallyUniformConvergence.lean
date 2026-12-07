@@ -56,7 +56,9 @@ to the same limit (`TauCeti.tendstoLocallyUniformlyOn_of_forall_exists_subseq`).
 does not depend on its index converges locally uniformly to its constant value
 (`TauCeti.tendstoLocallyUniformly_const`).
 Locally uniform convergence on the whole space gives pointwise convergence
-(`TendstoLocallyUniformly.tendsto_at`).
+(`TendstoLocallyUniformly.tendsto_at`), and the pointwise limits of translates at shifts whose
+differences converge are translates of a locally uniform limit
+(`TendstoLocallyUniformly.apply_eq_apply_add_of_tendsto_sub`).
 Locally uniform convergence on the members of an open cover, to possibly different limits, is
 locally uniform convergence on the union to the pointwise limit
 (`TauCeti.tendstoLocallyUniformlyOn_iUnion_limUnder`).
@@ -196,6 +198,18 @@ theorem TendstoLocallyUniformly.comp_tendsto {ι ι' α β : Type*} [Topological
     (h : TendstoLocallyUniformly F f p) (hψ : Tendsto ψ q p) :
     TendstoLocallyUniformly (fun i ↦ F (ψ i)) f q :=
   tendstoLocallyUniformlyOn_univ.1 ((tendstoLocallyUniformlyOn_univ.2 h).comp_tendsto hψ)
+
+/-- **Limits of translates at converging shifts.** If the translates `y ↦ uᵢ (y + σᵢ)` converge
+locally uniformly to `g`, continuous at `z + δ`, the translates at the shifts `σ'ᵢ` converge at `z`
+to `g' z`, and `σ'ᵢ - σᵢ → δ`, then `g' z = g (z + δ)`. -/
+theorem TendstoLocallyUniformly.apply_eq_apply_add_of_tendsto_sub {ι α β : Type*} [AddGroup α]
+    [TopologicalSpace α] [ContinuousAdd α] [UniformSpace β] [T2Space β] {l : Filter ι} [l.NeBot]
+    {u : ι → α → β} {σ σ' : ι → α} {g g' : α → β} {δ z : α}
+    (h : TendstoLocallyUniformly (fun i y ↦ u i (y + σ i)) g l) (hg : ContinuousAt g (z + δ))
+    (hδ : Tendsto (fun i ↦ σ' i - σ i) l (𝓝 δ))
+    (hg' : Tendsto (fun i ↦ u i (z + σ' i)) l (𝓝 (g' z))) : g' z = g (z + δ) :=
+  tendsto_nhds_unique hg' <| (h.tendsto_comp hg (tendsto_const_nhds.add hδ)).congr fun i ↦ by
+    simp [add_assoc]
 
 /-- Locally uniform convergence of the maps `Fᵢ ∘ g` on an open set `s`, for an open map `g`
 injective on `s`, is locally uniform convergence of the maps `Fᵢ` on `g '' s`, to the limit read
