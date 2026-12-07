@@ -13,6 +13,8 @@ import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.Lp.Subsequence
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.Lebesgue.Support
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.MetricSpace.BallCutoff
 
 /-!
@@ -75,18 +77,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-! ### The translation estimate -/
 
-omit [NormedSpace ℝ F] in
-/-- The integral of `‖f x - f w‖` over `w ∈ closedBall x t` is measurable in `x`. -/
-private theorem measurable_setLIntegral_closedBall_enorm_sub (hf : StronglyMeasurable f) (t : ℝ) :
-    Measurable fun x => ∫⁻ w in closedBall x t, ‖f x - f w‖ₑ ∂μ := by
-  have hm : Measurable fun q : E × E =>
-      {q : E × E | dist q.2 q.1 ≤ t}.indicator (fun q => ‖f q.1 - f q.2‖ₑ) q :=
-    ((hf.comp_measurable measurable_fst).sub (hf.comp_measurable measurable_snd)).eNorm.indicator
-      (measurableSet_le (measurable_snd.dist measurable_fst) measurable_const)
-  convert hm.lintegral_prod_right' (ν := μ) using 1
-  funext x
-  exact (lintegral_indicator measurableSet_closedBall _).symm
-
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedSpace ℝ F] in
 /-- Averaging `‖f (x + h) - f x‖ ≤ ‖f (x + h) - f w‖ + ‖f x - f w‖` over `w ∈ B(x, t)`, for
 `‖h‖ ≤ t`. -/
@@ -141,8 +131,7 @@ private theorem setLIntegral_enorm_comp_add_sub_le_of_stronglyMeasurable
     rw [Metric.preimage_add_right_ball, add_sub_cancel_right] at hτ
     rw [hτ]
     refine (lintegral_lintegral_closedBall_enorm_sub_le hf (by positivity) (c + h) r).trans ?_
-    rw [Measure.addHaar_ball_mul_of_pos μ (0 : E) two_pos, ENNReal.ofReal_pow zero_le_two,
-      ENNReal.ofReal_ofNat]
+    rw [Measure.addHaar_ball_two_mul μ (0 : E) t]
     calc 2 ^ (n + 1) * η₂ * (2 ^ n * ρ) * μ (ball (c + h) (r + 2 * t))
         = ρ * (2 ^ (2 * n + 1) * η₂ * μ (ball (c + h) (r + 2 * t))) := by ring
       _ ≤ ρ * (2 ^ (2 * n + 1) * η₂ * V) := by
@@ -167,7 +156,8 @@ private theorem setLIntegral_enorm_comp_add_sub_le_of_stronglyMeasurable
         lintegral_mono (measure_ball_mul_enorm_comp_add_sub_le hf hh)
     _ = ∫⁻ x in ball c r, ∫⁻ w in closedBall (x + h) (2 * t), ‖f (x + h) - f w‖ₑ ∂μ ∂μ +
           ∫⁻ x in ball c r, ∫⁻ w in closedBall x t, ‖f x - f w‖ₑ ∂μ ∂μ :=
-        lintegral_add_right _ (measurable_setLIntegral_closedBall_enorm_sub hf t)
+        lintegral_add_right _ (measurable_setLIntegral_closedBall
+          ((hf.comp_measurable measurable_fst).sub (hf.comp_measurable measurable_snd)).eNorm t)
     _ ≤ ρ * (2 ^ (2 * n + 1) * η₂ * V) + ρ * (2 ^ (n + 1) * η₂ * V) := add_le_add hP hQ
     _ = ρ * ((2 ^ (2 * n + 1) + 2 ^ (n + 1)) * η₂ * V) := by ring
     _ ≤ ρ * (4 ^ (n + 1) * η₂ * V) := by gcongr; exact two_pow_add_two_pow_le_four_pow n
@@ -418,35 +408,6 @@ theorem exists_subseq_tendsto_setLIntegral_enorm_sub_of_vmoModulus_le {u : ℕ �
       (Or.inr ENNReal.ofNat_ne_top))
   exact ge_of_tendsto' hzero hball
 
-omit [μ.IsAddHaarMeasure] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
-/-- An almost everywhere bound `‖u n‖ ≤ Λ` passes to a limit in `L¹_loc`. -/
-private theorem ae_norm_le_of_tendsto_setLIntegral_enorm_sub {u : ℕ → E → F} {v : E → F}
-    (hv : AEStronglyMeasurable v μ) {Λ : ℝ} (hΛ : ∀ n, ∀ᵐ x ∂μ, ‖u n x‖ ≤ Λ)
-    (hlim : ∀ K, IsCompact K → Tendsto (fun n => ∫⁻ x in K, ‖u n x - v x‖ₑ ∂μ) atTop (𝓝 0)) :
-    ∀ᵐ x ∂μ, ‖v x‖ ≤ Λ := by
-  -- The bound passes to the limit on every closed ball.
-  have hball (m : ℕ) : ∀ᵐ x ∂μ.restrict (closedBall (0 : E) m), ‖v x‖ ≤ Λ := by
-    have hK : IsCompact (closedBall (0 : E) m) := isCompact_closedBall 0 m
-    have hle (n : ℕ) : ∫⁻ x in closedBall (0 : E) m, ENNReal.ofReal (‖v x‖ - Λ) ∂μ ≤
-        ∫⁻ x in closedBall (0 : E) m, ‖u n x - v x‖ₑ ∂μ := by
-      refine setLIntegral_mono_ae' hK.measurableSet ((hΛ n).mono fun x hx _ => ?_)
-      rw [← ofReal_norm]
-      refine ENNReal.ofReal_le_ofReal ?_
-      have h := norm_sub_norm_le (v x) (u n x)
-      rw [norm_sub_rev] at h
-      linarith
-    have h0 : ∫⁻ x in closedBall (0 : E) m, ENNReal.ofReal (‖v x‖ - Λ) ∂μ = 0 :=
-      le_antisymm (ge_of_tendsto' (hlim _ hK) hle) bot_le
-    have hm : AEMeasurable (fun x => ENNReal.ofReal (‖v x‖ - Λ))
-        (μ.restrict (closedBall (0 : E) m)) :=
-      (hv.norm.sub aestronglyMeasurable_const).aemeasurable.ennreal_ofReal.restrict
-    rw [lintegral_eq_zero_iff' hm] at h0
-    filter_upwards [h0] with x hx
-    rwa [Pi.zero_apply, ENNReal.ofReal_eq_zero, sub_nonpos] at hx
-  have h := (ae_restrict_iUnion_iff (fun m : ℕ => closedBall (0 : E) m) fun x => ‖v x‖ ≤ Λ).2
-    hball
-  rwa [iUnion_closedBall_nat, Measure.restrict_univ] at h
-
 /-- **Uniformly bounded sequences with a common VMO modulus.** Let `u n` be a sequence of
 functions `E → F` with `‖u n x‖ ≤ Λ` almost everywhere, whose VMO moduli are all bounded by a
 function `η` with `η(r) → 0` as `r → 0⁺`. Then a subsequence converges in `L¹_loc` to a function
@@ -469,8 +430,8 @@ theorem exists_memVMO_and_subseq_tendsto_setLIntegral_enorm_sub_of_norm_le {u : 
       _ = ENNReal.ofReal Λ * μ K := setLIntegral_const K _
   obtain ⟨v, hvi, hvη, φ, hφ, hlim⟩ :=
     exists_subseq_tendsto_setLIntegral_enorm_sub_of_vmoModulus_le hmeas hbdd hη huη
-  have hvΛ := ae_norm_le_of_tendsto_setLIntegral_enorm_sub hvi.aestronglyMeasurable
-    (fun j => hΛ (φ j)) hlim
+  have hvΛ := ae_norm_le_of_tendsto_setLIntegral_enorm_sub (fun j => hmeas (φ j))
+    hvi.aestronglyMeasurable (fun j => hΛ (φ j)) hlim
   refine ⟨v, memVMO_iff_tendsto.2 ⟨(memLp_top_of_bound hvi.aestronglyMeasurable Λ hvΛ).memBMO,
     ?_⟩, hvΛ, hvη, φ, hφ, hlim⟩
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hη (fun _ => bot_le) hvη

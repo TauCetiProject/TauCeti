@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Sarason's characterization of vanishing mean oscillation
@@ -216,8 +217,7 @@ theorem lintegral_lintegral_closedBall_enorm_sub_le (hf : StronglyMeasurable f) 
   have hσ0 : σ ≠ 0 := (measure_ball_pos μ _ (half_pos ht)).ne'
   have hσtop : σ ≠ ∞ := measure_ball_lt_top.ne
   have hρσ : μ (ball (0 : E) t) = 2 ^ finrank ℝ E * σ := by
-    rw [← mul_div_cancel₀ t two_ne_zero, Measure.addHaar_ball_mul_of_pos μ (0 : E) two_pos,
-      ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
+    rw [← Measure.addHaar_ball_two_mul μ (0 : E) (t / 2), mul_div_cancel₀ t two_ne_zero]
   refine (lintegral_lintegral_closedBall_enorm_sub_le_inv_mul hf ht c r).trans_eq ?_
   rw [hρσ]
   calc σ⁻¹ * (μ (ball c (r + t)) * ((2 ^ finrank ℝ E * σ) ^ 2 * (2 * vmoModulus f μ t)))
@@ -318,8 +318,7 @@ private theorem setLIntegral_enorm_sub_convolution_le {ψ : E → ℝ} (hψ : Co
   have hV : μ (ball c (r + t)) ≤ 2 ^ n * μ (ball c r) := by
     calc μ (ball c (r + t)) ≤ μ (ball c (2 * r)) := measure_mono (ball_subset_ball (by linarith))
       _ = 2 ^ n * μ (ball c r) := by
-          rw [Measure.addHaar_ball_mul_of_pos μ c two_pos, ENNReal.ofReal_pow zero_le_two,
-            ENNReal.ofReal_ofNat, ← Measure.addHaar_ball_center μ c r]
+          rw [Measure.addHaar_ball_two_mul μ c r]
   calc ∫⁻ x in ball c r, ‖f x - (ψ ⋆[lsmul ℝ ℝ, μ] f) x‖ₑ ∂μ
       ≤ ∫⁻ x in ball c r, ENNReal.ofReal M * ∫⁻ w in closedBall x t, ‖f x - f w‖ₑ ∂μ ∂μ :=
         lintegral_mono (enorm_sub_convolution_lsmul_le_mul_lintegral hψ hψc hψ1 hψt
