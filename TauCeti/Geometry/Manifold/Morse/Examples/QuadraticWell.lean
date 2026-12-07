@@ -64,7 +64,10 @@ trajectories of Morse functions
   containing `0` (`TauCeti.not_isMIntegralCurveOn_Ioo_neg_mgradient_sq`). The maximal trajectory
   `Γ` through `γ(1)` agrees with `s ↦ γ(1 + s)` exactly for `s ≥ -1`
   (`TauCeti.maximalIntegralCurve_neg_mgradient_sq_eq_iff`). This is why those theorems compare a
-  forward curve with the maximal trajectory through one of its values at a positive time.
+  forward curve with the maximal trajectory through one of its values at a positive time. That
+  comparison makes `γ` converge to `0` (`TauCeti.tendsto_mul_exp_neg_two_mul_max_zero`), and at
+  every time `t ≥ 0`, the endpoint included, `γ t` is at Riemannian distance exactly
+  `|x₀| exp (-2 t)` from `0` (`TauCeti.riemannianEDist_mul_exp_neg_two_mul_max_zero`).
 * **A rescaled metric.** The rate of convergence depends on the metric, through the Hessian read
   in it. For `a > 0`, give `ℝ` the metric `a dx²` (`TauCeti.scaledLineMetric`), on the copy
   `TauCeti.WithMetric (scaledLineMetric ha)` of `ℝ`. Then `grad x² = 2 x / a`
@@ -360,6 +363,24 @@ theorem maximalIntegralCurve_neg_mgradient_sq_eq_iff {x₀ : ℝ} (hx₀ : x₀ 
   · intro hs
     rw [max_eq_left (by linarith : 0 ≤ 1 + s)]
     ring_nf
+
+/-- **The forward curve with an endpoint converges to the critical point.** The curve
+`t ↦ x₀ exp (-2 max(t, 0))` converges to `0`: it is the trajectory through its value at time `1`,
+shifted in time, from that time on. -/
+theorem tendsto_mul_exp_neg_two_mul_max_zero (x₀ : ℝ) :
+    Tendsto (fun t ↦ x₀ * Real.exp (-(2 * max t 0))) atTop (𝓝 0) :=
+  ((isMIntegralCurveOn_Ici_neg_mgradient_sq x₀).tendsto_maximalIntegralCurve_iff
+    (contMDiff_neg_mgradient_one (isMorse_sq_real.contMDiff.of_le (by norm_num))) one_pos).1
+    (tendsto_maximalIntegralCurve_neg_mgradient_sq _)
+
+/-- **The forward curve with an endpoint decays at the rate `2` from time `0`.** At every time
+`t ≥ 0`, including the endpoint `0`, the curve `t ↦ x₀ exp (-2 max(t, 0))` is at Riemannian
+distance exactly `|x₀| exp (-2 t)` from the critical point `0`. -/
+theorem riemannianEDist_mul_exp_neg_two_mul_max_zero (x₀ : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    Manifold.riemannianEDist 𝓘(ℝ, ℝ) (x₀ * Real.exp (-(2 * max t 0))) 0 =
+      ENNReal.ofReal (|x₀| * Real.exp (-(2 * t))) := by
+  rw [max_eq_left ht, ← riemannianEDist_maximalIntegralCurve_neg_mgradient_sq,
+    maximalIntegralCurve_neg_mgradient_sq]
 
 /-! ### A rescaled metric -/
 

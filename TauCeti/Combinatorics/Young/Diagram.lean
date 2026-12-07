@@ -35,7 +35,7 @@ a finite type labelled by a row and injected into the cells, no two of them shar
 a column, by the cells of the first `k` rows.  The same row-by-row reading applies to any property
 of the cells, not only to counting them all: `YoungDiagram.card_filter_cells` counts the cells
 satisfying a predicate one row at a time, and `YoungDiagram.prod_cells_eq_prod_range` reads a
-product over the cells the same way.
+product over the cells the same way (`YoungDiagram.sum_cells_eq_sum_range` for a sum).
 
 The partial sums are the shape of every dominance statement about partitions, since dominance
 compares partial sums of decreasingly sorted parts, and the sorted parts of a partition are the
@@ -209,6 +209,10 @@ theorem card_filter_cells (μ : YoungDiagram) (p : ℕ × ℕ → Prop) [Decidab
 their row index by `Prod.fst`, and the fibre of `i` is the row `YoungDiagram.row μ i`, which is
 `{i} ×ˢ Finset.range (μ.rowLen i)`.  The range of rows is any range containing all of them, as in
 `YoungDiagram.card_eq_sum_range_rowLen`; a row past the last one contributes an empty product. -/
+@[to_additive /-- **A sum over the cells of a Young diagram, read row by row.**  The cells are
+fibred over their row index by `Prod.fst`, and the fibre of `i` is the row `YoungDiagram.row μ i`,
+which is `{i} ×ˢ Finset.range (μ.rowLen i)`.  The range of rows is any range containing all of
+them; a row past the last one contributes an empty sum. -/]
 theorem prod_cells_eq_prod_range {M : Type*} [CommMonoid M] (μ : YoungDiagram) {N : ℕ}
     (hN : μ.colLen 0 ≤ N) (f : ℕ × ℕ → M) :
     ∏ c ∈ μ.cells, f c = ∏ i ∈ Finset.range N, ∏ j ∈ Finset.range (μ.rowLen i), f (i, j) := by

@@ -20,7 +20,8 @@ order (`TauCeti.Symbol.map_inclusion`) and with mixed, spatial and frequency der
 `TauCeti.Symbol.frequencyDeriv_map`). In particular, if every value of a symbol commutes with an
 operator `T`, so do the values of its derivatives
 (`TauCeti.Symbol.commute_coefficient_spatialDeriv`,
-`TauCeti.Symbol.commute_coefficient_frequencyDeriv`).
+`TauCeti.Symbol.commute_coefficient_frequencyDeriv`). The scalar entry `ℓ ∘ T ∘ e` of an operator
+`T` has norm at most `‖ℓ‖ ‖e‖ ‖T‖` (`TauCeti.Symbol.norm_entryMap_apply_le`).
 
 The image of a symbol with estimates uniform in the position, or with compact spatial support, has
 the same property (`TauCeti.Symbol.IsUniform.map`, `TauCeti.Symbol.HasCompactSpatialSupport.map`),
@@ -126,6 +127,16 @@ def entryMap (ℓ : W →L[ℂ] ℂ) (e : V) : (V →L[ℂ] W) →L[ℝ] (ℂ �
 theorem entryMap_apply (ℓ : W →L[ℂ] ℂ) (e : V) (T : V →L[ℂ] W) :
     entryMap ℓ e T = ℓ ∘L T ∘L ContinuousLinearMap.toSpanSingleton ℂ e :=
   (rfl)
+
+/-- The scalar entry `ℓ ∘ T ∘ e` of an operator `T` has norm at most `‖ℓ‖ ‖e‖ ‖T‖`. -/
+theorem norm_entryMap_apply_le (ℓ : W →L[ℂ] ℂ) (e : V) (T : V →L[ℂ] W) :
+    ‖entryMap ℓ e T‖ ≤ ‖ℓ‖ * ‖e‖ * ‖T‖ := by
+  rw [entryMap_apply]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  rw [mul_assoc, mul_comm ‖e‖]
+  gcongr
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans_eq ?_
+  rw [ContinuousLinearMap.norm_toSpanSingleton]
 
 /-- The map `T ↦ w ∘ T ∘ K` of coefficients, placing a scalar entry `T : ℂ →L[ℂ] ℂ` into
 `V →L[ℂ] W` along a functional `K` on `V` and a vector `w ∈ W`; in the opposite direction to
