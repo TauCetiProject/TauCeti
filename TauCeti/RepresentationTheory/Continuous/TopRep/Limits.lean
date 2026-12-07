@@ -10,7 +10,14 @@ public import TauCeti.Topology.Category.TopCat.MappingSpace
 public import Mathlib.Topology.Category.TopCat.ULift
 
 /-!
-# Limits of coinduced representations
+# Limits of topological representations and of coinduced representations
+
+The forgetful functor from topological representations to types preserves limits of diagrams
+whose object type is small in the carrier universe (`TopRep.forget_preservesLimitsOfSize`), so
+a point of a limit is determined by its projections and every compatible family of points comes
+from one. The topology of a limit is induced by its projections
+(`TopRep.continuous_iff_of_isLimit`); in particular a limit of representations with jointly
+continuous action maps has a jointly continuous action map (`TopRep.continuous_ρ_of_isLimit`).
 
 For any topological group, `coind₁Functor` preserves limits of diagrams whose object type is
 small in the source representation's carrier universe, with no restriction on the morphism
@@ -27,6 +34,69 @@ open CategoryTheory Limits
 universe u v w t₁ t₂
 
 namespace TopRep
+
+/-! ### Points and topology of a limit -/
+
+section Underlying
+
+variable {R : Type u} [Ring R] [TopologicalSpace R] {G : Type v} [Monoid G]
+
+/-- The underlying topological space of a topological representation, as a functor. -/
+private abbrev forgetTopCat : TopRep.{w} R G ⥤ TopCat.{w} :=
+  toActionTopModFunc ⋙ Action.forget (TopModuleCat.{w} R) G ⋙ forget₂ (TopModuleCat.{w} R) TopCat
+
+/-- Forgetting to topological spaces and then to types is forgetting to types. -/
+private def forgetTopCatCompForgetIso :
+    forgetTopCat.{u, v, w} (R := R) (G := G) ⋙ forget TopCat ≅ forget (TopRep.{w} R G) :=
+  -- Both functors send a representation to its carrier and a morphism to its underlying function.
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦ rfl
+
+/-- The underlying topological space of a limit is the limit of the underlying spaces. -/
+private theorem forgetTopCat_preservesLimitsOfSize [UnivLE.{t₂, w}] :
+    PreservesLimitsOfSize.{t₁, t₂} (forgetTopCat.{u, v, w} (R := R) (G := G)) where
+  preservesLimitsOfShape {_J} _ := by
+    let : HasLimitsOfSize.{t₁, t₂} (ModuleCat.{w} R) := ModuleCat.hasLimitsOfSize
+    infer_instance
+
+/-- The underlying set of a limit of topological representations is the limit of the underlying
+sets, for diagrams whose object type is small in the carrier universe. Thus a point of a limit is
+determined by its projections (`CategoryTheory.Limits.Concrete.isLimit_ext`), and the points are
+the compatible families of points (`CategoryTheory.Limits.Types.isLimitEquivSections`). -/
+instance forget_preservesLimitsOfSize [UnivLE.{t₂, w}] :
+    PreservesLimitsOfSize.{t₁, t₂} (forget (TopRep.{w} R G)) where
+  preservesLimitsOfShape {_J} _ :=
+    have := forgetTopCat_preservesLimitsOfSize.{u, v, w, t₁, t₂} (R := R) (G := G)
+    preservesLimitsOfShape_of_natIso forgetTopCatCompForgetIso
+
+variable {J : Type t₂} [Category.{t₁} J] {F : J ⥤ TopRep.{w} R G} {c : Cone F}
+
+/-- **The topology of a limit is induced by its projections.** A map into the point of a limit
+cone of topological representations is continuous if and only if its composites with all the
+projections are continuous. -/
+theorem continuous_iff_of_isLimit [UnivLE.{t₂, w}] (hc : IsLimit c) {Y : Type*}
+    [TopologicalSpace Y] {f : Y → c.pt.V} :
+    Continuous f ↔ ∀ j, Continuous fun y ↦ (c.π.app j).hom (f y) := by
+  refine ⟨fun hf j ↦ (c.π.app j).hom.continuous.comp hf, fun hf ↦ ?_⟩
+  have := forgetTopCat_preservesLimitsOfSize.{u, v, w, t₁, t₂} (R := R) (G := G)
+  -- The underlying topological space of a representation carries, by definition, the topology of
+  -- its carrier, so Mathlib's description of the topology of a limit in `TopCat` applies to it.
+  have h : (inferInstance : TopologicalSpace c.pt.V) =
+      ⨅ j, .induced (c.π.app j).hom (inferInstance : TopologicalSpace (F.obj j).V) :=
+    TopCat.induced_of_isLimit _ (isLimitOfPreserves forgetTopCat hc)
+  have : @Continuous _ _ _ (⨅ j, TopologicalSpace.induced (c.π.app j).hom inferInstance) f :=
+    continuous_iInf_rng.2 fun j ↦ continuous_induced_rng.2 (hf j)
+  exact (congrArg (@Continuous Y c.pt.V _ · f) h).mpr this
+
+/-- **The action on a limit is jointly continuous.** If every representation in a diagram has a
+jointly continuous action map, so does the point of any limit cone. -/
+theorem continuous_ρ_of_isLimit [TopologicalSpace G] [UnivLE.{t₂, w}] (hc : IsLimit c)
+    (hF : ∀ j, Continuous fun p : G × (F.obj j).V ↦ (F.obj j).ρ p.1 p.2) :
+    Continuous fun p : G × c.pt.V ↦ c.pt.ρ p.1 p.2 :=
+  (continuous_iff_of_isLimit hc).2 fun j ↦
+    ((hF j).comp (continuous_fst.prodMk ((c.π.app j).hom.continuous.comp continuous_snd))).congr
+      fun p ↦ ((c.π.app j).hom.isIntertwining p.1 p.2).symm
+
+end Underlying
 
 variable (R : Type u) [Ring R] [TopologicalSpace R]
 
