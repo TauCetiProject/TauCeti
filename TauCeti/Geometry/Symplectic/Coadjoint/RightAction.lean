@@ -135,17 +135,15 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **The orbit map is equivariant for the right actions**: for the right action
 `y · g = g⁻¹ • y` on the orbit, `μ'(y · g) = μ'(y) ∘ Ad_g`, the right coadjoint action
 `ν · g = ν ∘ Ad_g` of the literature convention. This is
-`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.apply_equiv_symm_op_smul_apply` for the orbit map,
-proved here from the equivariance of the orbit map alone, without the hypotheses on `E` and `I`
-which make it a moment map. -/
+`TauCeti.LeftToRightAction.apply_equiv_symm_op_smul_apply` for the orbit map, which needs only the
+equivariance of the orbit map, not the hypotheses on `E` and `I` which make it a moment map. -/
 theorem orbitMap_equiv_symm_op_smul_apply (g : G)
     (y : LeftToRightAction G (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν))
     (η : GroupLieAlgebra I G) :
     (coadjointRepresentation ℝ I G).orbitMap ν ((LeftToRightAction.equiv G _).symm (op g • y)) η =
       (coadjointRepresentation ℝ I G).orbitMap ν ((LeftToRightAction.equiv G _).symm y)
-        (adjointContinuousLinearMap (I := I) g η) := by
-  rw [LeftToRightAction.equiv_symm_op_smul, Representation.orbitMap_smul,
-    coadjointRepresentation_apply, inv_inv]
+        (adjointContinuousLinearMap (I := I) g η) :=
+  LeftToRightAction.apply_equiv_symm_op_smul_apply (Representation.orbitMap_smul _ _) g y η
 
 /-- **The literature's infinitesimal coadjoint action.** Along the generator `ξ♯` of the right
 action, the component `⟨μ', η⟩` of the orbit map changes at the rate `⟨μ', ⁅ξ, η⁆⟩`: the

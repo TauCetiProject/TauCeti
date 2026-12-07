@@ -32,8 +32,9 @@ moved to the right action changes the sign of its contraction equation and keeps
   (`TauCeti.SmoothTwoForm.IsMomentMap.isHamiltonianVectorField_rightFundamentalVectorField`);
 * if `μ` is moreover equivariant, then `μ'` is equivariant for the right coadjoint action,
   `μ'(y · g) = μ'(y) ∘ Ad_g`
-  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.apply_equiv_symm_op_smul_apply`), the generators
-  differentiate it by `⟨dμ'(ξ♯), η⟩ = ⟨μ', ⁅ξ, η⁆⟩`
+  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.apply_equiv_symm_op_smul_apply`; this holds for
+  any coadjoint-equivariant map, `TauCeti.LeftToRightAction.apply_equiv_symm_op_smul_apply`), the
+  generators differentiate it by `⟨dμ'(ξ♯), η⟩ = ⟨μ', ⁅ξ, η⁆⟩`
   (`mvfderiv_apply_equiv_symm_rightFundamentalVectorField`, in the namespace
   `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`), and the values of `σ'` on generators are those
   of `σ`, `σ'(ξ♯, η♯) = ⟨μ', ⁅ξ, η⁆⟩` (`eval₂_mpullback_equiv_symm_rightFundamentalVectorField`, in
@@ -68,6 +69,20 @@ theorem eval₂_mpullback_equiv_symm (σ : SmoothTwoForm I' M) (y : LeftToRightA
     SmoothBundleForm.eval₂ (SmoothForm.mpullback (equiv G M).symm contMDiff_equiv_symm σ) y v w =
       SmoothBundleForm.eval₂ σ ((equiv G M).symm y) v w := by
   rw [SmoothForm.eval₂_mpullback, mfderiv_equiv_symm_apply, mfderiv_equiv_symm_apply]
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E H : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I 1 G] {N : Type*} [MulAction G N]
+
+/-- **A coadjoint-equivariant map is equivariant for the converted right actions**: if
+`μ(g • x) = Ad*_g μ(x)`, then for the right action `y · g = g⁻¹ • y`, `μ'(y · g) = μ'(y) ∘ Ad_g`,
+the right coadjoint action `ν · g = ν ∘ Ad_g`. -/
+theorem apply_equiv_symm_op_smul_apply {μ : N → Module.Dual 𝕜 (GroupLieAlgebra I G)}
+    (hμ : ∀ (g : G) (x : N), μ (g • x) = Lie.coadjointRepresentation 𝕜 I G g (μ x)) (g : G)
+    (y : LeftToRightAction G N) (η : GroupLieAlgebra I G) :
+    μ ((equiv G N).symm (op g • y)) η =
+      μ ((equiv G N).symm y) (Lie.adjointContinuousLinearMap (I := I) g η) := by
+  rw [equiv_symm_op_smul, hμ, Lie.coadjointRepresentation_apply, inv_inv]
 
 end LeftToRightAction
 
@@ -104,13 +119,12 @@ namespace IsEquivariantMomentMap
 
 /-- **An equivariant moment map is equivariant for the converted right actions**: for the right
 action `y · g = g⁻¹ • y`, `μ'(y · g) = μ'(y) ∘ Ad_g`, the right coadjoint action
-`ν · g = ν ∘ Ad_g`. -/
+`ν · g = ν ∘ Ad_g`. This is `TauCeti.LeftToRightAction.apply_equiv_symm_op_smul_apply`. -/
 theorem apply_equiv_symm_op_smul_apply (h : σ.IsEquivariantMomentMap μ) (g : G)
     (y : LeftToRightAction G M) (η : GroupLieAlgebra I G) :
     μ ((LeftToRightAction.equiv G M).symm (op g • y)) η =
-      μ ((LeftToRightAction.equiv G M).symm y) (Lie.adjointContinuousLinearMap (I := I) g η) := by
-  rw [LeftToRightAction.equiv_symm_op_smul, h.apply_smul, Lie.coadjointRepresentation_apply,
-    inv_inv]
+      μ ((LeftToRightAction.equiv G M).symm y) (Lie.adjointContinuousLinearMap (I := I) g η) :=
+  LeftToRightAction.apply_equiv_symm_op_smul_apply h.apply_smul g y η
 
 variable [FiniteDimensional ℝ E] [LieGroup I ∞ G]
 

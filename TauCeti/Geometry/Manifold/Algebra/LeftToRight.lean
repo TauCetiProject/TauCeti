@@ -152,7 +152,7 @@ theorem mvfderiv_comp_equiv_symm {F : Type*} [NormedAddCommGroup F] [NormedSpace
     (y : LeftToRightAction G M) :
     mvfderiv I' (fun y' ↦ f ((equiv G M).symm y')) y = mvfderiv I' f ((equiv G M).symm y) :=
   -- `(equiv G M).symm` is the identity map, and both sides carry the charts of `M`.
-  rfl
+  (rfl)
 
 variable [Group G]
 
