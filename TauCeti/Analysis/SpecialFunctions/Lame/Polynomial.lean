@@ -40,7 +40,7 @@ exactly the eigenvectors of fixed degree, with eigenvalue `h`.
   `A(ξ) = (1 + 2s)(1 − ξ)(1 − k²ξ) − (1 + 2c) ξ(1 − k²ξ) − (1 + 2d) k² ξ(1 − ξ)`,
   `h₀ = s(1 + k²) + c + d k² + 2sc + 2sd k²` and `t = s + c + d`.
 * `TauCeti.IsLamePolynomial n k h s c d P`: `sn^s cn^c dn^d P(sn²)` is a Lamé polynomial of order
-  `n` with eigenvalue `h`.
+  `n` with eigenvalue `h`; `TauCeti.isLamePolynomial_def` unfolds it without assuming `k² < 1`.
 
 ## Main results
 
@@ -140,6 +140,34 @@ def IsLamePolynomial (n : ℕ) (k h : ℝ) (s c d : Bool) (P : ℝ[X]) : Prop :=
     IsHillSolution (lamePotential n k) h
       (fun z ↦ ((lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2) : ℝ) : ℂ))
 
+/-- The defining property of `IsLamePolynomial`. -/
+theorem isLamePolynomial_def {n : ℕ} {k h : ℝ} {s c d : Bool} {P : ℝ[X]} :
+    IsLamePolynomial n k h s c d P ↔ P ≠ 0 ∧ 2 * P.natDegree + lameTypeDegree s c d = n ∧
+      IsHillSolution (lamePotential n k) h
+        (fun z ↦ ((lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2) : ℝ) : ℂ)) :=
+  Iff.rfl
+
+namespace IsLamePolynomial
+
+variable {n : ℕ} {k h : ℝ} {s c d : Bool} {P : ℝ[X]}
+
+/-- The polynomial part of a Lamé polynomial is nonzero. -/
+theorem ne_zero (hP : IsLamePolynomial n k h s c d P) : P ≠ 0 :=
+  hP.1
+
+/-- The order of a Lamé polynomial is `2 deg P + s + c + d`. -/
+theorem two_mul_natDegree_add_lameTypeDegree (hP : IsLamePolynomial n k h s c d P) :
+    2 * P.natDegree + lameTypeDegree s c d = n :=
+  hP.2.1
+
+/-- A Lamé polynomial solves Lamé's equation with `ν = n` and eigenvalue `h` on `ℝ`. -/
+theorem isHillSolution (hP : IsLamePolynomial n k h s c d P) :
+    IsHillSolution (lamePotential n k) h
+      (fun z ↦ ((lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2) : ℝ) : ℂ)) :=
+  hP.2.2
+
+end IsLamePolynomial
+
 /-! ### Derivatives of the type factors -/
 
 section Factors
@@ -230,22 +258,37 @@ private theorem factor_products {k : ℝ} (hk : k ^ 2 ≤ 1) (s c d : Bool) (z :
   have hcn := Real.jacobiSn_sq_add_jacobiCn_sq k z
   have hdn := Real.jacobiDn_sq_add_sq_mul_jacobiSn_sq hk z
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · cases s <;> cases c <;> simp
-    linear_combination (-(jacobiSn k z * jacobiCn k z)) * hdn
-  · cases s <;> cases d <;> simp
-    linear_combination (k ^ 2 * jacobiSn k z * jacobiDn k z) * hcn
-  · cases c <;> cases d <;> simp
-    ring
-  · cases s <;> simp
-    linear_combination (jacobiSn k z * jacobiDn k z ^ 2) * hcn +
-      (jacobiSn k z * (1 - jacobiSn k z ^ 2)) * hdn
-  · cases c <;> simp
-    linear_combination (jacobiSn k z ^ 2 * jacobiCn k z) * hdn
-  · cases d <;> simp
-    linear_combination (k ^ 2 * jacobiSn k z ^ 2 * jacobiDn k z) * hcn
-
-private theorem toNat_sq (b : Bool) : (b.toNat : ℝ) ^ 2 = b.toNat := by
-  cases b <;> simp
+  · cases s <;> cases c
+    case true.true =>
+      simp only [↓reduceIte, Bool.toNat_true, Nat.cast_one]
+      linear_combination (-(jacobiSn k z * jacobiCn k z)) * hdn
+    all_goals simp
+  · cases s <;> cases d
+    case true.true =>
+      simp only [↓reduceIte, Bool.toNat_true, Nat.cast_one]
+      linear_combination (-(k ^ 2 * jacobiSn k z * jacobiDn k z)) * hcn
+    all_goals simp
+  · cases c <;> cases d
+    case true.true =>
+      simp only [↓reduceIte, Bool.toNat_true, Nat.cast_one]
+      ring
+    all_goals simp
+  · cases s
+    case true =>
+      simp only [↓reduceIte, Bool.toNat_true, Nat.cast_one]
+      linear_combination (jacobiSn k z * jacobiDn k z ^ 2) * hcn +
+        (jacobiSn k z * (1 - jacobiSn k z ^ 2)) * hdn
+    case false => simp
+  · cases c
+    case true =>
+      simp only [↓reduceIte, Bool.toNat_true, Nat.cast_one]
+      linear_combination (-(jacobiSn k z ^ 2 * jacobiCn k z)) * hdn
+    case false => simp
+  · cases d
+    case true =>
+      simp only [↓reduceIte, Bool.toNat_true, Nat.cast_one]
+      linear_combination (-(k ^ 2 * jacobiSn k z ^ 2 * jacobiDn k z)) * hcn
+    case false => simp
 
 end Factors
 
@@ -287,6 +330,7 @@ private theorem hasDerivAt_deriv_lameTypeFactor_mul_eval {k : ℝ} (hk : k ^ 2 <
   refine hw₁.congr_deriv ?_
   obtain ⟨hsc, hsd, hcd, hsm, hcm, hdm⟩ := factor_products hk.le s c d z
   have hcndn := Real.jacobiCn_mul_jacobiDn_sq hk.le z
+  have toNat_sq (b : Bool) : (b.toNat : ℝ) ^ 2 = b.toNat := by cases b <;> simp
   simp only [lamePolynomialOperator_apply, eval_sub, smul_eq_C_mul, eval_add, eval_mul,
     eval_neg, eval_C, eval_X, eval_one, eval_ofNat, lamePotential_def,
     lameTypeFactor_def, lameTypeDegree_def, Nat.cast_add, Pi.mul_apply, Pi.add_apply,
@@ -438,17 +482,17 @@ theorem isLamePolynomial_one {k : ℝ} (hk : k ^ 2 < 1) (s c d : Bool) :
   simp [smul_eq_C_mul]
 
 /-- `sn` is a Lamé polynomial of order `1` with eigenvalue `1 + k²`. -/
-theorem isLamePolynomial_sn {k : ℝ} (hk : k ^ 2 < 1) :
+theorem isLamePolynomial_jacobiSn {k : ℝ} (hk : k ^ 2 < 1) :
     IsLamePolynomial 1 k (1 + k ^ 2) true false false 1 := by
   simpa [lameTypeDegree_def] using isLamePolynomial_one hk true false false
 
 /-- `cn` is a Lamé polynomial of order `1` with eigenvalue `1`. -/
-theorem isLamePolynomial_cn {k : ℝ} (hk : k ^ 2 < 1) :
+theorem isLamePolynomial_jacobiCn {k : ℝ} (hk : k ^ 2 < 1) :
     IsLamePolynomial 1 k 1 false true false 1 := by
   simpa [lameTypeDegree_def] using isLamePolynomial_one hk false true false
 
 /-- `dn` is a Lamé polynomial of order `1` with eigenvalue `k²`. -/
-theorem isLamePolynomial_dn {k : ℝ} (hk : k ^ 2 < 1) :
+theorem isLamePolynomial_jacobiDn {k : ℝ} (hk : k ^ 2 < 1) :
     IsLamePolynomial 1 k (k ^ 2) false false true 1 := by
   simpa [lameTypeDegree_def] using isLamePolynomial_one hk false false true
 
