@@ -65,11 +65,9 @@ Translated into a ball inside `Ω`, the `f_N` are test functions bounded in `W^{
 ## Main results
 
 * `TauCeti.Wkp.exists_seq_norm_ofTestFunctionₗ_le_and_tendsto_norm_iteratedFDeriv`: test functions
-  bounded in `W^{k,p}(Ω)` whose `l`-th derivatives at a point of `Ω` tend to infinity.
+  bounded in `W^{k,p}(Ω)` whose `l`-th derivatives at any given point of `Ω` tend to infinity.
 * `TauCeti.Wkp.not_exists_forall_norm_iteratedFDeriv_le_mul_norm_ofTestFunctionₗ`: no bound
   `‖Dˡ φ(x)‖ ≤ C ‖φ‖_{W^{k,p}(Ω)}` for test functions.
-* `TauCeti.Wkp.norm_iteratedFDeriv_le_norm_ofTestFunctionₗ_top`: the `i`-th derivative of a test
-  function, for `i ≤ k`, is bounded pointwise by its `W^{k,∞}(Ω)` norm.
 * `TauCeti.Wkp.not_exists_continuousLinearMap_apply_ofTestFunctionₗ_eq_ofTestFunctionₗ`: no
   continuous linear map `W^{k,p}(Ω) → W^{l,∞}(Ω)` is the identity on test functions.
 
@@ -384,17 +382,16 @@ namespace Wkp
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **Test functions bounded in `W^{k,p}(Ω)` with unbounded `l`-th derivatives.** Let `Ω` be a
-nonempty open subset of a space of dimension `n ≥ 1`, `1 < p`, and `(k - l) p = n` (so `p < ∞`).
-Then there are test functions on `Ω`, bounded in `W^{k,p}(Ω)`, whose `l`-th derivatives at a
-point of `Ω` tend to infinity. -/
+/-- **Test functions bounded in `W^{k,p}(Ω)` with unbounded `l`-th derivatives.** Let `Ω` be an
+open subset of a space of dimension `n ≥ 1`, `x₀ ∈ Ω`, `1 < p`, and `(k - l) p = n` (so `p < ∞`).
+Then there are test functions on `Ω`, bounded in `W^{k,p}(Ω)`, whose `l`-th derivatives at `x₀`
+tend to infinity. -/
 theorem exists_seq_norm_ofTestFunctionₗ_le_and_tendsto_norm_iteratedFDeriv [Nontrivial E]
-    {Omega : Opens E} (hΩ : (Omega : Set E).Nonempty) (hp1 : 1 < p) {k l : ℕ}
+    {Omega : Opens E} {x₀ : E} (hx₀ : x₀ ∈ Omega) (hp1 : 1 < p) {k l : ℕ}
     (hkl : ((k : ℝ) - l) * p.toReal = finrank ℝ E) :
-    ∃ (u : ℕ → 𝓓(Omega, ℝ)) (x₀ : E) (C : ℝ), x₀ ∈ Omega ∧
+    ∃ (u : ℕ → 𝓓(Omega, ℝ)) (C : ℝ),
       (∀ N, ‖ofTestFunctionₗ (mu := mu) (p := p) k (u N)‖ ≤ C) ∧
       Tendsto (fun N => ‖iteratedFDeriv ℝ l (u N) x₀‖) atTop atTop := by
-  obtain ⟨x₀, hx₀⟩ := hΩ
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 Omega.isOpen x₀ hx₀
   obtain ⟨f, C, hf, hf0, hfC, hfl⟩ := exists_seq_aux (mu := mu) hr hp1 hkl
   -- Translated to `x₀`, the `f_N` vanish off `closedBall x₀ (r / 3) ⊆ ball x₀ r ⊆ Ω`.
@@ -406,7 +403,7 @@ theorem exists_seq_norm_ofTestFunctionₗ_le_and_tendsto_norm_iteratedFDeriv [No
   let u : ℕ → 𝓓(Omega, ℝ) := fun N => ⟨fun y => f N (y - x₀),
     (hf N).comp (contDiff_id.sub contDiff_const),
     HasCompactSupport.intro (isCompact_closedBall x₀ (r / 3)) (hK N), hsupp N⟩
-  refine ⟨u, x₀, C, hx₀, fun N => (norm_ofTestFunctionₗ_le_sum_lpNorm_iteratedFDeriv k (u N)).trans
+  refine ⟨u, C, fun N => (norm_ofTestFunctionₗ_le_sum_lpNorm_iteratedFDeriv k (u N)).trans
     ((Finset.sum_congr rfl fun i _ => ?_).trans_le (hfC N)), ?_⟩
   · simp only [u, TestFunction.coe_mk, iteratedFDeriv_comp_sub', lpNorm_comp_sub_right]
   · simpa [u, iteratedFDeriv_comp_sub] using hfl
@@ -420,33 +417,15 @@ theorem not_exists_forall_norm_iteratedFDeriv_le_mul_norm_ofTestFunctionₗ [Non
     ¬ ∃ C : ℝ, ∀ (φ : 𝓓(Omega, ℝ)) (x : E),
       ‖iteratedFDeriv ℝ l φ x‖ ≤ C * ‖ofTestFunctionₗ (mu := mu) (p := p) k φ‖ := by
   rintro ⟨C, hC⟩
-  obtain ⟨u, x₀, B, -, hB, htend⟩ :=
-    exists_seq_norm_ofTestFunctionₗ_le_and_tendsto_norm_iteratedFDeriv (mu := mu) (l := l) hΩ hp1
+  obtain ⟨x₀, hx₀⟩ := hΩ
+  obtain ⟨u, B, hB, htend⟩ :=
+    exists_seq_norm_ofTestFunctionₗ_le_and_tendsto_norm_iteratedFDeriv (mu := mu) (l := l) hx₀ hp1
       hkl
   obtain ⟨N, hN⟩ := (htend.eventually_gt_atTop (max C 0 * B)).exists
   have h := (hC (u N) x₀).trans <|
     (mul_le_mul_of_nonneg_right (le_max_left C 0) (norm_nonneg _)).trans
       (mul_le_mul_of_nonneg_left (hB N) (le_max_right C 0))
   linarith
-
-/-- The `i`-th derivative of a test function on `Ω`, for `i ≤ k`, is bounded at every point by its
-`W^{k,∞}(Ω)` norm. -/
-theorem norm_iteratedFDeriv_le_norm_ofTestFunctionₗ_top {Omega : Opens E} {i k : ℕ} (hi : i ≤ k)
-    (φ : 𝓓(Omega, ℝ)) (x : E) :
-    ‖iteratedFDeriv ℝ i φ x‖ ≤ ‖ofTestFunctionₗ (mu := mu) (p := ⊤) k φ‖ := by
-  have hcont : Continuous (iteratedFDeriv ℝ i (φ : E → ℝ)) :=
-    φ.contDiff.continuous_iteratedFDeriv (by exact_mod_cast le_top)
-  by_cases hx : x ∈ Omega
-  · have hmem : MemLp (iteratedFDeriv ℝ i (φ : E → ℝ)) ⊤ (mu.restrict Omega) :=
-      (hcont.memLp_top_of_hasCompactSupport (φ.hasCompactSupport.iteratedFDeriv i) mu).restrict _
-    refine le_trans ?_ (lpNorm_iteratedFDeriv_le_of_contDiffOn k _
-      (φ.contDiff.of_le (by exact_mod_cast le_top)).contDiffOn (value_ofTestFunctionₗ_ae k φ) i
-      hi)
-    rw [← toReal_eLpNorm, ← ENNReal.ofReal_le_iff_le_toReal hmem.eLpNorm_ne_top, ofReal_norm]
-    exact hcont.continuousWithinAt.eNorm_le_eLpNorm_top_restrict (Omega.isOpen.mem_nhds hx)
-  · rw [image_eq_zero_of_notMem_tsupport fun h =>
-      hx (φ.tsupport_subset (tsupport_iteratedFDeriv_subset i h)), norm_zero]
-    exact norm_nonneg _
 
 /-- **The critical embedding misses `W^{l,∞}`.** For a nonempty open set `Ω` in a space of
 dimension `n ≥ 1`, `1 < p` and `(k - l) p = n`, no continuous linear map
