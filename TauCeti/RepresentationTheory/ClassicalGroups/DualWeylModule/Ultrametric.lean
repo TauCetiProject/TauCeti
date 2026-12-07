@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Basic
+public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.ProductRep
+import TauCeti.Analysis.Matrix.Ultra.Integral
 import TauCeti.Analysis.Matrix.Ultra.Mul
 import TauCeti.Analysis.Normed.Ring.Basic
-import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
 # Ultrametric sup-norm bounds for Schur matrices
@@ -21,6 +22,9 @@ Over an ultrametric seminormed commutative ring `R` with `‖1‖ = 1`, the clos
 commutes with base change along ring homomorphisms (`schurMatrix_map`), every matrix `z` with
 entries of norm at most `1` has Schur matrix with entries of norm at most `1`, so `schurMatrix μ z`
 acts as a sup-norm contraction on `BoundedSSYT N μ → R`.
+For the determinant-twisted product representation, left multiplication of the inputs by
+changes of basis over the closed unit ball preserves the coordinate sup norm. In particular,
+right translation of an adelic point by an integral change of basis acts this way on its inverse.
 
 ## Main results
 
@@ -32,6 +36,8 @@ acts as a sup-norm contraction on `BoundedSSYT N μ → R`.
   for any reindexed submatrix `(schurMatrix μ z).submatrix f g`.
 * `TauCeti.DualWeylModule.norm_kroneckerPi_schurMatrix_mulVec_le`: the multi-place
   Kronecker-product contraction `‖kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ)) *ᵥ ξ‖ ≤ ‖ξ‖`.
+* `TauCeti.DualWeylModule.norm_prodSchurRep_map_unitClosedBall_mul_mulVec`: invariance of the
+  coordinate sup norm under left multiplication of the inputs by integral changes of basis.
 
 ## Provenance
 
@@ -39,6 +45,11 @@ Adapted and generalized from `New.Rows.norm_schur_mulVec_le` in `src/Lib/GLn/Dua
 `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC),
 generalized from a field with an ultrametric absolute value to any ultrametric seminormed
 commutative ring with `‖1‖ = 1` and rectangular matrices.
+
+The gauge invariance is used in `New.IsShort.sub_translate` in
+[lsernau/grh-lean, New/UpperBound/Size/ShortColumns.lean][short-proof].
+
+[short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Size/ShortColumns.lean
 -/
 
 public section
@@ -95,6 +106,18 @@ theorem norm_kroneckerPi_schurMatrix_mulVec_le {Φ : Type*} [Fintype Φ] [Decida
     (fun T U ↦ by
       rw [kroneckerPi_apply]
       exact TauCeti.norm_prod_le_one fun τ _ ↦ norm_schurMatrix_apply_le_one (hz τ) (T τ) (U τ)) ξ
+
+/-- Left multiplication of the inputs by changes of basis over the closed unit ball preserves
+the coordinate sup norm in the determinant-twisted product Schur representation. -/
+theorem norm_prodSchurRep_map_unitClosedBall_mul_mulVec {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
+    {n : Φ → ℕ} (μ : Φ → YoungDiagram) [∀ τ, DecidableEq (BoundedSSYT (n τ) (μ τ))]
+    (e : Φ → ℤ) (u : ∀ τ, GL (Fin (n τ)) (Subring.unitClosedBall R))
+    (g : ∀ τ, GL (Fin (n τ)) R) (ξ : (∀ τ, BoundedSSYT (n τ) (μ τ)) → R) :
+    ‖(prodSchurRep μ e (fun τ ↦ Matrix.GeneralLinearGroup.map (Subring.unitClosedBall R).subtype
+      (u τ) * g τ)).val *ᵥ ξ‖ = ‖(prodSchurRep μ e g).val *ᵥ ξ‖ := by
+  simp only [coe_prodSchurRep_eq_kroneckerPi, map_mul, Units.val_mul, schurRep_map,
+    kroneckerPi_mul, ← mulVec_mulVec]
+  exact norm_kroneckerPi_mulVec_map_unitClosedBall (fun τ ↦ schurRep (μ τ) (e τ) (u τ)) _
 
 end DualWeylModule
 
