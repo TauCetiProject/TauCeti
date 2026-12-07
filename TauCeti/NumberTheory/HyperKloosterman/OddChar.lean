@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.HyperKloosterman.OrthogonalSum
 public import TauCeti.NumberTheory.HyperKloosterman.QuadraticHypergeometric
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.NumberTheory.GaussSum.Basic
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum
 
@@ -21,7 +22,7 @@ Let `F` be a finite field of odd characteristic with `q` elements, `ρ` its quad
 `g = ∑_y ρ(y) ψ (-y)` the quadratic Gauss sum of `ψ⁻¹`. For a unit `a` of `F`, the square of the
 classical Kloosterman sum `Kl₂(ψ, a) = ∑_{x ∈ Fˣ} ψ (x + a x⁻¹)` is related to the quadratic
 hypergeometric sum `H₃(ψ, b) = ∑_{x₁ x₂ x₃ = b y} ψ (x₁ + x₂ + x₃ - y) ρ(y)`
-(`TauCeti.quadraticHypergeometricSum`) by
+(`TauCeti.quadraticHypergeometricSum`) by Katz's identity
 
   `g (Kl₂(ψ, a)² - q) = H₃(ψ, 4a)`.
 
@@ -36,7 +37,8 @@ This is the trace identity of the comparison, found by Xu and Zhu, between the s
 representation of the odd orthogonal Bessel F-isocrystal and a hypergeometric F-isocrystal in odd
 characteristic. For the trivial character both sides vanish.
 
-The proof of the case `n = 1` is elementary. Writing the pairs `(x, y)` of
+The proof of Katz's identity given here is not Katz's argument but an elementary computation with
+character sums. Writing the pairs `(x, y)` of
 `Kl₂(ψ, a)² = ∑_{x, y} ψ (x + y + a (x + y) / (x y))` as `(s z, s (1 - z))`
 (`TauCeti.sq_hyperKloosterman_two_sub_card_eq_one_add_sum`) gives
 `Kl₂(ψ, a)² - q = 1 + ∑_{s ∈ Fˣ} ∑_{z ∈ F} ψ (s + a / (s z (1 - z)))`, with `0⁻¹ = 0`. Since
@@ -50,13 +52,15 @@ For a unit `y` the double sum is `Kl₃(ψ, 4a y) - 1`
 
 ## Main statements
 
-* `TauCeti.gaussSum_mul_sq_hyperKloosterman_two_sub_card_eq_quadraticHypergeometricSum`:
-  `g (Kl₂(ψ, a)² - q) = H₃(ψ, 4a)`.
+* `TauCeti.gaussSum_mul_sq_hyperKloosterman_two_sub_card_eq_quadraticHypergeometricSum`: Katz's
+  identity `g (Kl₂(ψ, a)² - q) = H₃(ψ, 4a)`.
 * `TauCeti.gaussSum_mul_orthogonalSum_sub_card_eq_quadraticHypergeometricSum`:
   `g (U_n(ψ, a) - q) = H_{2n+1}(ψ, 4a)` for `n ≥ 1`.
 
 ## References
 
+* N. Katz, *From Clausen to Carlitz: low-dimensional spin groups and identities among character
+  sums*, Mosc. Math. J. 9 (2009).
 * D. Xu and X. Zhu, *Bessel F-isocrystals for reductive groups*, Invent. Math. 227 (2022),
   997–1092, §1.2.9 and Corollary 5.3.11.
 -/
@@ -120,11 +124,13 @@ private theorem gaussSum_mul_sum_sum_eq_sub (hF : ringChar F ≠ 2) (hψ : ψ �
         gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom K)) ψ⁻¹ := by
   have hg : gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom K)) ψ⁻¹ =
       ∑ y : Fˣ, (quadraticChar F y : K) * ψ (-y) := by
-    rw [gaussSum, Fintype.sum_eq_add_sum_units]
-    simp
+    simp [MulChar.gaussSum_eq_sum_units, AddChar.inv_apply]
   have hgρ (v : F) : gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom K)) ψ⁻¹ *
       quadraticChar F v = ∑ y : F, (quadraticChar F y : K) * ψ (-(y * v)) := by
-    simpa only [AddChar.inv_apply] using gaussSum_mul_quadraticChar hF (inv_ne_one.mpr hψ) v
+    have hψ' : ψ⁻¹ ≠ 1 := inv_ne_one.mpr hψ
+    rw [← quadraticExpSum_one_eq_gaussSum hF hψ', mul_comm,
+      ← sum_quadraticChar_mul_addChar_mul hF hψ']
+    simp only [AddChar.inv_apply]
   set g := gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom K)) ψ⁻¹
   -- expand `g ρ(v) = ∑_y ρ(y) ψ (-(y v))` and substitute `v = 1 - t`
   have h₁ (s : Fˣ) : g * ∑ v : F, (quadraticChar F v : K) * ψ (s + b * (s * (1 - v))⁻¹) =
@@ -146,10 +152,10 @@ private theorem gaussSum_mul_sum_sum_eq_sub (hF : ringChar F ≠ 2) (hψ : ψ �
     zero_add]
   simp_rw [sum_units_sum_mul_add_add_mul_inv hψ b, mul_sub, mul_one, sum_sub_distrib, ← hg]
 
-/-- **The orthogonal identity for `n = 1`.** Over a finite field `F` of odd characteristic with
-`q` elements, with quadratic character `ρ`, for every additive character `ψ` with values in a
-domain and every unit `a`, the quadratic Gauss sum `g = ∑_y ρ(y) ψ (-y)` satisfies
-`g (Kl₂(ψ, a)² - q) = H₃(ψ, 4a)`. -/
+/-- **Katz's identity, the orthogonal identity for `n = 1`.** Over a finite field `F` of odd
+characteristic with `q` elements, with quadratic character `ρ`, for every additive character `ψ`
+with values in a domain and every unit `a`, the quadratic Gauss sum `g = ∑_y ρ(y) ψ (-y)`
+satisfies `g (Kl₂(ψ, a)² - q) = H₃(ψ, 4a)`. -/
 theorem gaussSum_mul_sq_hyperKloosterman_two_sub_card_eq_quadraticHypergeometricSum
     (hF : ringChar F ≠ 2) (ψ : AddChar F K) (a : Fˣ) :
     gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom K)) ψ⁻¹ *
@@ -169,7 +175,7 @@ theorem gaussSum_mul_sq_hyperKloosterman_two_sub_card_eq_quadraticHypergeometric
 /-- **The odd-characteristic orthogonal identity.** Over a finite field `F` of odd characteristic
 with `q` elements, with quadratic character `ρ`, for every additive character `ψ` with values in a
 domain, every `n ≥ 1` and every unit `a`, the quadratic Gauss sum `g = ∑_y ρ(y) ψ (-y)` satisfies
-`g (U_n(ψ, a) - q) = H_{2n+1}(ψ, 4a)`. -/
+`g (U_n(ψ, a) - q) = H_{2n+1}(ψ, 4a)`. At `n = 1` this is Katz's identity. -/
 theorem gaussSum_mul_orthogonalSum_sub_card_eq_quadraticHypergeometricSum (hF : ringChar F ≠ 2)
     (ψ : AddChar F K) {n : ℕ} (hn : 1 ≤ n) (a : Fˣ) :
     gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom K)) ψ⁻¹ *
