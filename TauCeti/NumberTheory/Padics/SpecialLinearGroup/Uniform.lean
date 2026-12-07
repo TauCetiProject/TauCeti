@@ -82,9 +82,9 @@ private theorem exists_congruenceSubgroup_subset {W : Set (firstCongruenceSubgro
     ∃ m, ∀ z : firstCongruenceSubgroup n p,
       (z : SpecialLinearGroup n ℤ_[p]) ∈ congruenceSubgroup n p m → z ∈ W := by
   have hW' := (isOpen_firstCongruenceSubgroup n p).isOpenEmbedding_subtypeVal.image_mem_nhds.mpr hW
-  obtain ⟨m, hm⟩ := exists_setOf_pow_dvd_sub_one_subset hW'
+  obtain ⟨m, -, hm⟩ := (hasBasis_nhds_one_congruenceSubgroup n p).mem_iff.mp hW'
   refine ⟨m, fun z hz ↦ ?_⟩
-  obtain ⟨w, hw, hwz⟩ := hm (mem_congruenceSubgroup_iff.mp hz)
+  obtain ⟨w, hw, hwz⟩ := hm hz
   exact Subtype.ext hwz ▸ hw
 
 /-- Modulo `p ^ (k + 2)`, the `m`-th power of `1 + p ^ (k + 1) A` is `1 + p ^ (k + 1) m A`. -/
@@ -188,31 +188,41 @@ private theorem eq_one_of_pow_eq_one (hp : p ≠ 2) {g : SpecialLinearGroup n �
 
 /-! ### Powers and commutators -/
 
+/-- Expansion of the determinant to first order: `det (1 + r • B) = 1 + r (trace B + r Q)` for
+some `Q`. -/
+private theorem exists_det_one_add_smul_eq {R : Type*} [CommRing R] (r : R) (B : Matrix n n R) :
+    ∃ Q, (1 + r • B).det = 1 + r * (B.trace + r * Q) := by
+  obtain ⟨Q, hQ⟩ : ∃ Q, (1 + r • B).det = 1 + B.trace * r + Q * r ^ 2 := ⟨_, det_one_add_smul r B⟩
+  exact ⟨Q, by rw [hQ]; ring⟩
+
+/-- If `1 + p ^ (k + 1) • B` has determinant one, then `p` divides the trace of `B`. -/
+private theorem dvd_trace_of_det_one_add_pow_smul_eq_one {k : ℕ} {B : Matrix n n ℤ_[p]}
+    (h : (1 + (p : ℤ_[p]) ^ (k + 1) • B).det = 1) : (p : ℤ_[p]) ∣ B.trace := by
+  obtain ⟨Q, hQ⟩ := exists_det_one_add_smul_eq ((p : ℤ_[p]) ^ (k + 1)) B
+  have hp : (p : ℤ_[p]) ^ (k + 1) ≠ 0 :=
+    pow_ne_zero _ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+  have h0 : (p : ℤ_[p]) ^ (k + 1) * (B.trace + (p : ℤ_[p]) ^ (k + 1) * Q) = 0 := by
+    linear_combination h - hQ
+  exact ⟨-((p : ℤ_[p]) ^ k * Q), by linear_combination (mul_eq_zero.mp h0).resolve_left hp⟩
+
 /-- **Lifting a `p`-th root modulo the next level.** For `p` odd or `j ≥ 1`, every
 `y ∈ G_(j+2)` agrees with the `p`-th power of some `x ∈ G_(j+1)` modulo `G_(j+3)`. -/
 private theorem exists_pow_inv_mul_mem_congruenceSubgroup {j : ℕ} (hpj : p ≠ 2 ∨ j ≠ 0)
     {y : SpecialLinearGroup n ℤ_[p]} (hy : y ∈ congruenceSubgroup n p (j + 2)) :
     ∃ x ∈ congruenceSubgroup n p (j + 1), (x ^ p)⁻¹ * y ∈ congruenceSubgroup n p (j + 3) := by
   set c : ℤ_[p] := (p : ℤ_[p]) with hc
-  have hc0 : c ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
   obtain ⟨B, hB⟩ := mem_congruenceSubgroup_iff_exists.mp hy
   -- `det (1 + c ^ (j + 2) • B) = 1` forces `c ∣ trace B`.
-  obtain ⟨t, ht⟩ : c ∣ B.trace := by
-    obtain ⟨Q, hQ⟩ : ∃ Q, (1 + c ^ (j + 2) • B).det =
-        1 + B.trace * c ^ (j + 2) + Q * (c ^ (j + 2)) ^ 2 :=
-      ⟨_, det_one_add_smul _ _⟩
-    have h0 : (B.trace + Q * c ^ (j + 2)) * c ^ (j + 2) = 0 := by
-      linear_combination (hB ▸ y.prop : (1 + c ^ (j + 2) • B).det = 1) - hQ
-    exact ⟨-(Q * c ^ (j + 1)), by
-      linear_combination (mul_eq_zero.mp h0).resolve_right (pow_ne_zero _ hc0)⟩
+  obtain ⟨t, ht⟩ : c ∣ B.trace := dvd_trace_of_det_one_add_pow_smul_eq_one (k := j + 1)
+    (hB ▸ y.prop : (1 + c ^ (j + 2) • B).det = 1)
   -- Hence `x₀ = 1 + c ^ (j + 1) • B` has determinant `≡ 1 (mod c ^ (j + 2))` and corrects to an
   -- element `x` of `SL_n(ℤ_p)` with `x ≡ x₀ (mod c ^ (j + 2))`.
   set x₀ : Matrix n n ℤ_[p] := 1 + c ^ (j + 1) • B
   have hdet₀ : toZModPow (j + 2) x₀.det = 1 := by
-    obtain ⟨Q, hQ⟩ : ∃ Q, x₀.det = 1 + B.trace * c ^ (j + 1) + Q * (c ^ (j + 1)) ^ 2 :=
-      ⟨_, det_one_add_smul _ _⟩
+    obtain ⟨Q, hQ⟩ : ∃ Q, x₀.det = 1 + c ^ (j + 1) * (B.trace + c ^ (j + 1) * Q) :=
+      exists_det_one_add_smul_eq _ B
     rw [← map_one (toZModPow (j + 2)), toZModPow_eq_iff_dvd_sub, ← hc, hQ, ht]
-    exact ⟨-(t + Q * c ^ j), by ring⟩
+    exact ⟨-(t + c ^ j * Q), by ring⟩
   set φ : ℤ_[p] →+* ZMod (p ^ (j + 2)) := toZModPow (j + 2)
   obtain ⟨x, hx, -⟩ := SpecialLinearGroup.exists_map_eq_of_map_eq φ
     ⟨x₀.map φ, by rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, hdet₀]⟩ x₀ rfl
@@ -303,8 +313,7 @@ theorem closedPowerSubgroup_firstCongruenceSubgroup (hp : p ≠ 2) :
   refine le_antisymm ((closedPowerSubgroup_le_iff ?_).mpr fun g ↦ ?_)
     (congruenceSubgroup_le_closedPowerSubgroup (J := 0) (Or.inl hp))
   · rw [Subgroup.coe_comap, Subgroup.coe_subtype]
-    exact (Subgroup.isClosed_of_isOpen _ (isOpen_congruenceSubgroup n p 2)).preimage
-      continuous_subtypeVal
+    exact (isClosed_congruenceSubgroup n p 2).preimage continuous_subtypeVal
   · rw [Subgroup.mem_comap, map_pow]
     exact pow_mem_congruenceSubgroup_succ (k := 0) ((congruenceSubgroup_one n p).ge g.property)
 

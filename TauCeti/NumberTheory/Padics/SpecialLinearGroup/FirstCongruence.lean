@@ -53,11 +53,13 @@ compact topological groups, `G₁` and `G₁^ι` are the groups whose completed 
 * `TauCeti.exists_setOf_pow_dvd_sub_one_subset`: every neighbourhood of `1` in `SL_n(ℤ_p)`, for
   instance an open subgroup, contains all matrices congruent to the identity modulo some power of
   `p`.
-* `TauCeti.mem_congruenceSubgroup_iff`, `TauCeti.congruenceSubgroup_one`,
-  `TauCeti.congruenceSubgroup_antitone`, `TauCeti.isOpen_congruenceSubgroup` and
-  `TauCeti.iInf_congruenceSubgroup`: the congruence filtration `G_k` consists of the matrices
-  congruent to the identity modulo `p ^ k`, starts at `G₁`, decreases, and is a filtration by open
-  subgroups with trivial intersection.
+* `TauCeti.mem_congruenceSubgroup_iff`, `TauCeti.congruenceSubgroup_zero`,
+  `TauCeti.congruenceSubgroup_one`, `TauCeti.congruenceSubgroup_antitone`,
+  `TauCeti.isOpen_congruenceSubgroup`, `TauCeti.isClosed_congruenceSubgroup`,
+  `TauCeti.hasBasis_nhds_one_congruenceSubgroup` and `TauCeti.iInf_congruenceSubgroup`: the
+  congruence filtration `G_k` consists of the matrices congruent to the identity modulo `p ^ k`,
+  starts at the whole group `G_0` and at `G₁`, decreases, and is a basis of neighbourhoods of `1`
+  by open and closed subgroups with trivial intersection.
 * `TauCeti.firstCongruenceSubgroupQuotientEquiv`: reduction gives `SL_n(ℤ_p) / G₁ ≃* SL_n(𝔽_p)`.
 * `TauCeti.index_firstCongruenceSubgroup`: `[SL_n(ℤ_p) : G₁] = |SL_n(𝔽_p)|`;
   `TauCeti.index_firstCongruenceSubgroup_fin_two`: `[SL₂(ℤ_p) : G₁] = p(p² - 1)`.
@@ -204,6 +206,12 @@ theorem mem_congruenceSubgroup_iff_exists {k : ℕ} {g : SpecialLinearGroup n �
 
 variable (n p)
 
+/-- The congruence subgroup of level `1 = p ^ 0` is the whole group. -/
+@[simp]
+theorem congruenceSubgroup_zero : congruenceSubgroup n p 0 = ⊤ := by
+  ext
+  simp
+
 /-- The congruence subgroup of level `p` is the first congruence subgroup. -/
 theorem congruenceSubgroup_one : congruenceSubgroup n p 1 = firstCongruenceSubgroup n p := by
   ext g
@@ -220,6 +228,20 @@ theorem isOpen_congruenceSubgroup (k : ℕ) :
     IsOpen (congruenceSubgroup n p k : Set (SpecialLinearGroup n ℤ_[p])) := by
   rw [congruenceSubgroup, MonoidHom.coe_ker]
   exact (isOpen_discrete {1}).preimage (continuous_toZModPow k).specialLinearGroup_map
+
+/-- The congruence subgroups are closed. -/
+instance isClosed_congruenceSubgroup (k : ℕ) :
+    IsClosed (congruenceSubgroup n p k : Set (SpecialLinearGroup n ℤ_[p])) :=
+  Subgroup.isClosed_of_isOpen _ (isOpen_congruenceSubgroup n p k)
+
+open Filter Topology in
+/-- The congruence subgroups form a basis of neighbourhoods of `1` in `SL_n(ℤ_p)`. -/
+theorem hasBasis_nhds_one_congruenceSubgroup :
+    (𝓝 (1 : SpecialLinearGroup n ℤ_[p])).HasBasis (fun _ ↦ True)
+      (fun k ↦ (congruenceSubgroup n p k : Set (SpecialLinearGroup n ℤ_[p]))) :=
+  ⟨fun _ ↦ ⟨fun hs ↦ (exists_setOf_pow_dvd_sub_one_subset hs).imp fun _ hk ↦
+      ⟨trivial, fun _ hg ↦ hk (mem_congruenceSubgroup_iff.mp hg)⟩,
+    fun ⟨k, _, hk⟩ ↦ mem_of_superset ((isOpen_congruenceSubgroup n p k).mem_nhds (one_mem _)) hk⟩⟩
 
 /-- The congruence subgroups intersect in the trivial subgroup: a matrix congruent to the identity
 modulo every power of `p` is the identity. -/
