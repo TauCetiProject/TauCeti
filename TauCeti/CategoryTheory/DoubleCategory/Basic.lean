@@ -201,17 +201,23 @@ theorem hComp_cast_cast {p p' : Edge H a b} {q q' : Edge H b c} {r r' : Edge H d
   subst hp hq hr ht hl hm hn
   rfl
 
-/-- Horizontal pasting respects identification of all input boundaries and cells. -/
-theorem hComp_heq {p p' : Edge H a b} {q q' : Edge H b c} {r r' : Edge H d e}
-    {t t' : Edge H e f} {l l' : Edge V a d} {m m' : Edge V b e} {n n' : Edge V c f}
-    (hp : p = p') (hq : q = q') (hr : r = r') (ht : t = t') (hl : l = l')
-    (hm : m = m') (hn : n = n')
+/-- Horizontal pasting respects identification of all object endpoints, boundaries and
+cells. -/
+theorem hComp_heq {a b c d e f a' b' c' d' e' f' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (he : e = e') (hf : f = f')
+    {p : Edge H a b} {p' : Edge H a' b'} {q : Edge H b c} {q' : Edge H b' c'}
+    {r : Edge H d e} {r' : Edge H d' e'} {t : Edge H e f} {t' : Edge H e' f'}
+    {l : Edge V a d} {l' : Edge V a' d'} {m : Edge V b e} {m' : Edge V b' e'}
+    {n : Edge V c f} {n' : Edge V c' f'}
+    (hp : p ≍ p') (hq : q ≍ q') (hr : r ≍ r') (ht : t ≍ t')
+    (hl : l ≍ l') (hm : m ≍ m') (hn : n ≍ n')
     {α : D.Cell p r l m} {α' : D.Cell p' r' l' m'}
     {β : D.Cell q t m n} {β' : D.Cell q' t' m' n'} (hα : α ≍ α') (hβ : β ≍ β') :
     D.hComp α β ≍ D.hComp α' β' := by
-  subst hp hq hr ht hl hm hn
-  cases hα
-  cases hβ
+  subst ha hb hc hd he hf
+  cases eq_of_heq hp; cases eq_of_heq hq; cases eq_of_heq hr; cases eq_of_heq ht
+  cases eq_of_heq hl; cases eq_of_heq hm; cases eq_of_heq hn
+  cases eq_of_heq hα; cases eq_of_heq hβ
   rfl
 
 /-- Transporting the left factor of a horizontal pasting, away from the common edge. -/
@@ -246,17 +252,23 @@ theorem vComp_cast_cast {p p' : Edge H a b} {q q' : Edge H c d} {r r' : Edge H e
   subst hp hq hr hl hm hn ht
   rfl
 
-/-- Vertical pasting respects identification of all input boundaries and cells. -/
-theorem vComp_heq {p p' : Edge H a b} {q q' : Edge H c d} {r r' : Edge H e f}
-    {l l' : Edge V a c} {m m' : Edge V b d} {n n' : Edge V c e} {t t' : Edge V d f}
-    (hp : p = p') (hq : q = q') (hr : r = r') (hl : l = l') (hm : m = m')
-    (hn : n = n') (ht : t = t')
+/-- Vertical pasting respects identification of all object endpoints, boundaries and
+cells. -/
+theorem vComp_heq {a b c d e f a' b' c' d' e' f' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (he : e = e') (hf : f = f')
+    {p : Edge H a b} {p' : Edge H a' b'} {q : Edge H c d} {q' : Edge H c' d'}
+    {r : Edge H e f} {r' : Edge H e' f'} {l : Edge V a c} {l' : Edge V a' c'}
+    {m : Edge V b d} {m' : Edge V b' d'} {n : Edge V c e} {n' : Edge V c' e'}
+    {t : Edge V d f} {t' : Edge V d' f'}
+    (hp : p ≍ p') (hq : q ≍ q') (hr : r ≍ r') (hl : l ≍ l')
+    (hm : m ≍ m') (hn : n ≍ n') (ht : t ≍ t')
     {α : D.Cell p q l m} {α' : D.Cell p' q' l' m'}
     {β : D.Cell q r n t} {β' : D.Cell q' r' n' t'} (hα : α ≍ α') (hβ : β ≍ β') :
     D.vComp α β ≍ D.vComp α' β' := by
-  subst hp hq hr hl hm hn ht
-  cases hα
-  cases hβ
+  subst ha hb hc hd he hf
+  cases eq_of_heq hp; cases eq_of_heq hq; cases eq_of_heq hr
+  cases eq_of_heq hl; cases eq_of_heq hm; cases eq_of_heq hn; cases eq_of_heq ht
+  cases eq_of_heq hα; cases eq_of_heq hβ
   rfl
 
 /-- Transporting the upper factor of a vertical pasting, away from the common edge. -/
@@ -311,44 +323,6 @@ theorem vId_congr_heq (D : DoubleCategoryStruct.{s} O H V)
     ∀ {a' b' : O}, a' = a → b' = b →
     ∀ {p' : Edge H a' b'}, p' ≍ p → D.vId p' ≍ D.vId p := by
   rintro _ _ rfl rfl _ rfl
-  rfl
-
-/-- Horizontal pasting respects heterogeneous boundary equality,
-including equality of their object endpoints. -/
-theorem hComp_congr_heq (D : DoubleCategoryStruct.{s} O H V)
-    {p : Edge H a b} {q : Edge H b c} {r : Edge H d e} {t : Edge H e f}
-    {l : Edge V a d} {m : Edge V b e} {n : Edge V c f}
-    (α : D.Cell p r l m) (β : D.Cell q t m n) :
-    ∀ {a' b' c' d' e' f' : O},
-    a' = a → b' = b → c' = c → d' = d → e' = e → f' = f →
-    ∀ {p' : Edge H a' b'} {q' : Edge H b' c'}
-      {r' : Edge H d' e'} {t' : Edge H e' f'}
-      {l' : Edge V a' d'} {m' : Edge V b' e'} {n' : Edge V c' f'},
-    p' ≍ p → q' ≍ q → r' ≍ r → t' ≍ t → l' ≍ l → m' ≍ m → n' ≍ n →
-    ∀ {α' : D.Cell p' r' l' m'} {β' : D.Cell q' t' m' n'},
-    α' ≍ α → β' ≍ β → D.hComp α' β' ≍ D.hComp α β := by
-  rintro _ _ _ _ _ _ rfl rfl rfl rfl rfl rfl _ _ _ _ _ _ _ rfl rfl rfl rfl rfl rfl rfl _ _ hα hβ
-  cases eq_of_heq hα
-  cases eq_of_heq hβ
-  rfl
-
-/-- Vertical pasting respects heterogeneous boundary equality,
-including equality of their object endpoints. -/
-theorem vComp_congr_heq (D : DoubleCategoryStruct.{s} O H V)
-    {p : Edge H a b} {q : Edge H c d} {r : Edge H e f}
-    {l : Edge V a c} {m : Edge V b d} {n : Edge V c e} {t : Edge V d f}
-    (α : D.Cell p q l m) (β : D.Cell q r n t) :
-    ∀ {a' b' c' d' e' f' : O},
-    a' = a → b' = b → c' = c → d' = d → e' = e → f' = f →
-    ∀ {p' : Edge H a' b'} {q' : Edge H c' d'}
-      {r' : Edge H e' f'} {l' : Edge V a' c'}
-      {m' : Edge V b' d'} {n' : Edge V c' e'} {t' : Edge V d' f'},
-    p' ≍ p → q' ≍ q → r' ≍ r → l' ≍ l → m' ≍ m → n' ≍ n → t' ≍ t →
-    ∀ {α' : D.Cell p' q' l' m'} {β' : D.Cell q' r' n' t'},
-    α' ≍ α → β' ≍ β → D.vComp α' β' ≍ D.vComp α β := by
-  rintro _ _ _ _ _ _ rfl rfl rfl rfl rfl rfl _ _ _ _ _ _ _ rfl rfl rfl rfl rfl rfl rfl _ _ hα hβ
-  cases eq_of_heq hα
-  cases eq_of_heq hβ
   rfl
 
 end Pasting

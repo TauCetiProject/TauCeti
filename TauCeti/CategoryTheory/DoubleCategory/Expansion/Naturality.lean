@@ -21,7 +21,10 @@ expanding and extracting a double isomorphism recovers it after conjugation by t
 comparison isomorphisms.
 
 The reverse comparison, from a strict represented implicit double category to its
-expansion after extraction, is natural in represented strict functors as well.
+expansion after extraction, is natural in represented strict functors as well. When an
+object- and edge-fixing strict double isomorphism identifies the extracted double category with
+another strict double category `E`, `ImplicitDoubleCategory.Representation.expandIso` packages
+the direct identity-boundary comparison with the expansion of `E`.
 
 The cell formulas retain arbitrary boundaries and allow independent object, edge and
 cell universes for the source and target double categories.
@@ -250,7 +253,7 @@ theorem expandExtractIso_trans_extract_trans_extractExpandIso :
     expandExtractIso_extract_trans_extractExpandIso, StrictDoubleIso.refl_trans]
 
 /-- The composite comparison acts on horizontal paths by the expanded strict isomorphism. -/
-theorem expandExtractIso_trans_hom_hMap {a b : O} (p : @Quiver.Path O H a b) :
+theorem expandExtractIso_trans_hom_hMap_heq {a b : O} (p : @Quiver.Path O H a b) :
     (R.expandExtractIso.trans e.expandRepresented).hom.hMap p ≍ e.hom.expand.hMap p := by
   rw [RepresentedImplicitDoubleIso.trans_hom,
     RepresentedImplicitDoubleFunctor.comp_toImplicitDoubleFunctor,
@@ -261,7 +264,7 @@ theorem expandExtractIso_trans_hom_hMap {a b : O} (p : @Quiver.Path O H a b) :
   rw [R.expandExtractIso_hom_hMap]
 
 /-- The composite comparison acts on vertical paths by the expanded strict isomorphism. -/
-theorem expandExtractIso_trans_hom_vMap {a b : O} (l : @Quiver.Path O V a b) :
+theorem expandExtractIso_trans_hom_vMap_heq {a b : O} (l : @Quiver.Path O V a b) :
     (R.expandExtractIso.trans e.expandRepresented).hom.vMap l ≍ e.hom.expand.vMap l := by
   rw [RepresentedImplicitDoubleIso.trans_hom,
     RepresentedImplicitDoubleFunctor.comp_toImplicitDoubleFunctor,
@@ -288,6 +291,259 @@ theorem expandExtractIso_trans_hom_map_heq {a b c d : O}
   exact (Cell.cast_heq (D := E.toDoubleCategoryStruct) _ _ _ _ _).symm
 
 end Comparison
+
+section ExpandIso
+
+private theorem mapPath_heq_self {Q : Type*} [Quiver Q] (φ : Q ⥤q Q)
+    (hobj : ∀ a, φ.obj a = a) (hmap : ∀ {a b : Q} (f : a ⟶ b), φ.map f ≍ f)
+    {a b : Q} (p : Quiver.Path a b) : φ.mapPath p ≍ p := by
+  have hφ : φ = Prefunctor.id Q := by
+    rcases φ with ⟨obj, map⟩
+    have ho : obj = id := funext hobj
+    subst ho
+    congr
+    funext a b f
+    exact eq_of_heq (hmap f)
+  cases hφ
+  rw [Prefunctor.mapPath_id]
+  rfl
+
+private theorem cell_eq_of_heq {O : Type*} {H : Category O} {V : Category O}
+    (E : StrictDoubleCategory O H V)
+    {a b c d a' b' c' d' : O} (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {p : Edge H a b} {p' : Edge H a' b'} {q : Edge H c d} {q' : Edge H c' d'}
+    {l : Edge V a c} {l' : Edge V a' c'} {r : Edge V b d} {r' : Edge V b' d'}
+    (hp : p ≍ p') (hq : q ≍ q') (hl : l ≍ l') (hr : r ≍ r') :
+    E.Cell p q l r = E.Cell p' q' l' r' := by
+  subst ha hb hc hd
+  cases eq_of_heq hp; cases eq_of_heq hq; cases eq_of_heq hl; cases eq_of_heq hr
+  rfl
+
+private theorem strictDoubleFunctor_map_congr_heq
+    {O₁ : Type*} {H₁ : Category O₁} {V₁ : Category O₁}
+    {O₂ : Type*} {H₂ : Category O₂} {V₂ : Category O₂}
+    {D₁ : StrictDoubleCategory O₁ H₁ V₁} {D₂ : StrictDoubleCategory O₂ H₂ V₂}
+    (F : StrictDoubleFunctor D₁ D₂)
+    {a b c d a' b' c' d' : O₁} (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {p : Edge H₁ a b} {p' : Edge H₁ a' b'} {q : Edge H₁ c d} {q' : Edge H₁ c' d'}
+    {l : Edge V₁ a c} {l' : Edge V₁ a' c'} {r : Edge V₁ b d} {r' : Edge V₁ b' d'}
+    (hp : p ≍ p') (hq : q ≍ q') (hl : l ≍ l') (hr : r ≍ r')
+    {α : D₁.Cell p q l r} {α' : D₁.Cell p' q' l' r'} (hα : α ≍ α') :
+    F.map α ≍ F.map α' := by
+  subst ha hb hc hd
+  cases eq_of_heq hp; cases eq_of_heq hq; cases eq_of_heq hl; cases eq_of_heq hr
+  cases eq_of_heq hα
+  rfl
+
+private theorem strictDoubleFunctor_hMap_congr_heq
+    {O₁ : Type*} {H₁ : Category O₁} {V₁ : Category O₁}
+    {O₂ : Type*} {H₂ : Category O₂} {V₂ : Category O₂}
+    {D₁ : StrictDoubleCategory O₁ H₁ V₁} {D₂ : StrictDoubleCategory O₂ H₂ V₂}
+    (F : StrictDoubleFunctor D₁ D₂)
+    {a b a' b' : O₁} (ha : a = a') (hb : b = b')
+    {f : Edge H₁ a b} {f' : Edge H₁ a' b'} (hf : f ≍ f') :
+    F.hMap f ≍ F.hMap f' := by
+  subst ha hb
+  cases eq_of_heq hf
+  rfl
+
+private theorem strictDoubleFunctor_vMap_congr_heq
+    {O₁ : Type*} {H₁ : Category O₁} {V₁ : Category O₁}
+    {O₂ : Type*} {H₂ : Category O₂} {V₂ : Category O₂}
+    {D₁ : StrictDoubleCategory O₁ H₁ V₁} {D₂ : StrictDoubleCategory O₂ H₂ V₂}
+    (F : StrictDoubleFunctor D₁ D₂)
+    {a b a' b' : O₁} (ha : a = a') (hb : b = b')
+    {f : Edge V₁ a b} {f' : Edge V₁ a' b'} (hf : f ≍ f') :
+    F.vMap f ≍ F.vMap f' := by
+  subst ha hb
+  cases eq_of_heq hf
+  rfl
+
+private theorem inv_obj_eq {O : Type*} {H₁ : Category O} {V₁ : Category O}
+    {H₂ : Category O} {V₂ : Category O}
+    {D₁ : StrictDoubleCategory O H₁ V₁} {D₂ : StrictDoubleCategory O H₂ V₂}
+    (e : StrictDoubleIso D₁ D₂) (hobj : ∀ a, e.hom.obj a = a) (a : O) :
+    e.inv.obj a = a := by
+  simpa only [hobj a] using e.inv_obj_hom_obj a
+
+private theorem inv_hMap_heq {O : Type*} {H₁ : Category O} {V₁ : Category O}
+    {D₁ : StrictDoubleCategory O H₁ V₁} {D₂ : StrictDoubleCategory O H₁ V₁}
+    (e : StrictDoubleIso D₁ D₂) (hobj : ∀ a, e.hom.obj a = a)
+    (hhMap : ∀ {a b : O} (f : Edge H₁ a b), e.hom.hMap f ≍ f)
+    {a b : O} (f : Edge H₁ a b) : e.inv.hMap f ≍ f :=
+  (strictDoubleFunctor_hMap_congr_heq e.inv (hobj a).symm (hobj b).symm
+    (hhMap f).symm).trans (e.inv_hMap_hom_hMap_heq f)
+
+private theorem inv_vMap_heq {O : Type*} {H₁ : Category O} {V₁ : Category O}
+    {D₁ : StrictDoubleCategory O H₁ V₁} {D₂ : StrictDoubleCategory O H₁ V₁}
+    (e : StrictDoubleIso D₁ D₂) (hobj : ∀ a, e.hom.obj a = a)
+    (hvMap : ∀ {a b : O} (f : Edge V₁ a b), e.hom.vMap f ≍ f)
+    {a b : O} (f : Edge V₁ a b) : e.inv.vMap f ≍ f :=
+  (strictDoubleFunctor_vMap_congr_heq e.inv (hobj a).symm (hobj b).symm
+    (hvMap f).symm).trans (e.inv_vMap_hom_vMap_heq f)
+
+variable {E : StrictDoubleCategory.{s₂} O R.horizontal.edgeCategory R.vertical.edgeCategory}
+  (e : StrictDoubleIso R.extract E)
+private theorem expandExtractIso_trans_hom_hMap_heq_self
+    (hobj : ∀ a, e.hom.obj a = a)
+    (hhMap : ∀ {a b : O} (f : @Quiver.Hom O H a b), e.hom.hMap f ≍ f)
+    {a b : O} (p : @Quiver.Path O H a b) :
+    (R.expandExtractIso.trans e.expandRepresented).hom.hMap p ≍ p :=
+  (R.expandExtractIso_trans_hom_hMap_heq e p).trans
+    (@mapPath_heq_self O H
+      (@Prefunctor.mk O H O H e.hom.obj (fun {_ _} f ↦ e.hom.hMap f))
+      hobj hhMap _ _ p)
+
+private theorem expandExtractIso_trans_hom_vMap_heq_self
+    (hobj : ∀ a, e.hom.obj a = a)
+    (hvMap : ∀ {a b : O} (f : @Quiver.Hom O V a b), e.hom.vMap f ≍ f)
+    {a b : O} (l : @Quiver.Path O V a b) :
+    (R.expandExtractIso.trans e.expandRepresented).hom.vMap l ≍ l :=
+  (R.expandExtractIso_trans_hom_vMap_heq e l).trans
+    (@mapPath_heq_self O V
+      (@Prefunctor.mk O V O V e.hom.obj (fun {_ _} f ↦ e.hom.vMap f))
+      hobj hvMap _ _ l)
+
+private theorem expandIso_left_inv
+    (hobj : ∀ a, e.hom.obj a = a)
+    (hhMap : ∀ {a b : O} (f : @Quiver.Hom O H a b), e.hom.hMap f ≍ f)
+    (hvMap : ∀ {a b : O} (f : @Quiver.Hom O V a b), e.hom.vMap f ≍ f)
+    {a b c d : O}
+    {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
+    {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d}
+    (h1 : E.Cell (e.hom.hMap (@composePath O R.horizontal.edgeCategory _ _ p))
+      (e.hom.hMap (@composePath O R.horizontal.edgeCategory _ _ q))
+      (e.hom.vMap (@composePath O R.vertical.edgeCategory _ _ l))
+      (e.hom.vMap (@composePath O R.vertical.edgeCategory _ _ r)) = E.expand.Cell p q l r)
+    (h2 : R.extract.Cell (e.inv.hMap (@composePath O R.horizontal.edgeCategory _ _ p))
+      (e.inv.hMap (@composePath O R.horizontal.edgeCategory _ _ q))
+      (e.inv.vMap (@composePath O R.vertical.edgeCategory _ _ l))
+      (e.inv.vMap (@composePath O R.vertical.edgeCategory _ _ r)) = R.extract.expand.Cell p q l r)
+    (γ : R.extract.expand.Cell p q l r) :
+    cast h2 (e.inv.map (cast h1 (e.hom.map γ))) = γ := by
+  apply eq_of_heq
+  refine (cast_heq _ _).trans ?_
+  refine (strictDoubleFunctor_map_congr_heq e.inv
+    (hobj a).symm (hobj b).symm (hobj c).symm (hobj d).symm
+    (hhMap _).symm (hhMap _).symm (hvMap _).symm (hvMap _).symm
+    (cast_heq _ (e.hom.map γ))).trans ?_
+  exact e.inv_map_hom_map_heq γ
+
+private theorem expandIso_right_inv
+    (hobj : ∀ a, e.hom.obj a = a)
+    (hhMap : ∀ {a b : O} (f : @Quiver.Hom O H a b), e.hom.hMap f ≍ f)
+    (hvMap : ∀ {a b : O} (f : @Quiver.Hom O V a b), e.hom.vMap f ≍ f)
+    {a b c d : O}
+    {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
+    {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d}
+    (h2 : R.extract.Cell (e.inv.hMap (@composePath O R.horizontal.edgeCategory _ _ p))
+      (e.inv.hMap (@composePath O R.horizontal.edgeCategory _ _ q))
+      (e.inv.vMap (@composePath O R.vertical.edgeCategory _ _ l))
+      (e.inv.vMap (@composePath O R.vertical.edgeCategory _ _ r)) = R.extract.expand.Cell p q l r)
+    (h1 : E.Cell (e.hom.hMap (@composePath O R.horizontal.edgeCategory _ _ p))
+      (e.hom.hMap (@composePath O R.horizontal.edgeCategory _ _ q))
+      (e.hom.vMap (@composePath O R.vertical.edgeCategory _ _ l))
+      (e.hom.vMap (@composePath O R.vertical.edgeCategory _ _ r)) = E.expand.Cell p q l r)
+    (β : E.expand.Cell p q l r) :
+    cast h1 (e.hom.map (cast h2 (e.inv.map β))) = β := by
+  apply eq_of_heq
+  refine (cast_heq _ _).trans ?_
+  refine (strictDoubleFunctor_map_congr_heq e.hom
+    (inv_obj_eq e hobj a).symm (inv_obj_eq e hobj b).symm
+    (inv_obj_eq e hobj c).symm (inv_obj_eq e hobj d).symm
+    (inv_hMap_heq e hobj hhMap _).symm (inv_hMap_heq e hobj hhMap _).symm
+    (inv_vMap_heq e hobj hvMap _).symm (inv_vMap_heq e hobj hvMap _).symm
+    (cast_heq _ (e.inv.map β))).trans ?_
+  exact e.hom_map_inv_map_heq β
+
+variable (hobj : ∀ a, e.hom.obj a = a)
+  (hhMap : ∀ {a b : O} (f : @Quiver.Hom O H a b), e.hom.hMap f ≍ f)
+  (hvMap : ∀ {a b : O} (f : @Quiver.Hom O V a b), e.hom.vMap f ≍ f)
+
+/-- Direct identity-boundary comparison from a represented implicit double category to the
+expansion of a strict double category `E` identified with `R.extract` by an object- and
+edge-fixing strict double isomorphism `e`. -/
+@[expose, simps! -isSimp hom_obj hom_hMap hom_vMap hom_hGenerator hom_vGenerator
+  inv_obj inv_hMap inv_vMap inv_hGenerator inv_vGenerator]
+def expandIso : RepresentedImplicitDoubleIso R E.expandRepresentation :=
+  RepresentedImplicitDoubleIso.ofCellEquivOfHeq
+    (fun {a b c d p q l r} ↦
+      (R.expandExtractCellEquiv p q l r).trans
+        { toFun := fun γ ↦ cast
+            (by
+              exact cell_eq_of_heq E (hobj a) (hobj b) (hobj c) (hobj d)
+                (hhMap _) (hhMap _) (hvMap _) (hvMap _))
+            (e.hom.map γ)
+          invFun := fun β ↦ cast
+            (by
+              exact cell_eq_of_heq R.extract (inv_obj_eq e hobj a) (inv_obj_eq e hobj b)
+                (inv_obj_eq e hobj c) (inv_obj_eq e hobj d)
+                (inv_hMap_heq e hobj hhMap _) (inv_hMap_heq e hobj hhMap _)
+                (inv_vMap_heq e hobj hvMap _) (inv_vMap_heq e hobj hvMap _))
+            (e.inv.map β)
+          left_inv := fun γ ↦ by exact expandIso_left_inv R e hobj hhMap hvMap _ _ γ
+          right_inv := fun β ↦ by exact expandIso_right_inv R e hobj hhMap hvMap _ _ β })
+    (R.expandExtractIso.trans e.expandRepresented).hom
+    (fun a ↦ by simpa only [expandExtractIso_trans_hom_obj] using hobj a)
+    (fun {a b} p ↦ by exact expandExtractIso_trans_hom_hMap_heq_self R e hobj hhMap p)
+    (fun {a b} l ↦ by exact expandExtractIso_trans_hom_vMap_heq_self R e hobj hvMap l)
+    (fun {a b c d p q l r} α ↦ by
+      dsimp only [Equiv.trans_apply, Equiv.coe_fn_mk]
+      exact (cast_heq _ _).trans (R.expandExtractIso_trans_hom_map_heq e α))
+
+-- Keep `hMap`/`vMap` projection lemmas non-simp: `ImplicitDoubleFunctor.{h,v}Map_eq_mapPath`
+-- is the simp normal form for path maps of non-reducible implicit double functors.
+attribute [simp] expandIso_hom_obj expandIso_hom_hGenerator
+  expandIso_hom_vGenerator expandIso_inv_obj
+  expandIso_inv_hGenerator expandIso_inv_vGenerator
+
+/-- The direct expansion comparison equals the composite of expansion-after-extraction and
+the expanded strict isomorphism as full represented double isomorphisms. -/
+theorem expandIso_eq_trans :
+    R.expandIso e hobj hhMap hvMap = R.expandExtractIso.trans e.expandRepresented :=
+  RepresentedImplicitDoubleIso.ofCellEquivOfHeq_eq _ _
+    (fun a ↦ by simpa only [expandExtractIso_trans_hom_obj] using hobj a)
+    (fun {a b} p ↦ expandExtractIso_trans_hom_hMap_heq_self R e hobj hhMap p)
+    (fun {a b} l ↦ expandExtractIso_trans_hom_vMap_heq_self R e hobj hvMap l)
+    (fun {a b c d p q l r} α ↦
+      (cast_heq _ _).trans (R.expandExtractIso_trans_hom_map_heq e α))
+
+/-- Inverse after forward comparison fixes every path cell. -/
+@[simp]
+theorem expandIso_inv_map_hom_map {a b c d : O}
+    {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
+    {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d} (α : D.Cell p q l r) :
+    (R.expandIso e hobj hhMap hvMap).inv.map
+        ((R.expandIso e hobj hhMap hvMap).hom.map α) = α :=
+  eq_of_heq ((R.expandIso e hobj hhMap hvMap).toStrictDoubleIso.inv_map_hom_map_heq α)
+
+/-- Forward after inverse comparison fixes every expanded cell. -/
+@[simp]
+theorem expandIso_hom_map_inv_map {a b c d : O}
+    {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
+    {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d} (α : E.expand.Cell p q l r) :
+    (R.expandIso e hobj hhMap hvMap).hom.map
+        ((R.expandIso e hobj hhMap hvMap).inv.map α) = α :=
+  eq_of_heq ((R.expandIso e hobj hhMap hvMap).toStrictDoubleIso.hom_map_inv_map_heq α)
+
+/-- Mapping a path cell across `expandIso` agrees heterogeneously with reducing the
+boundaries via `expandExtractCellEquiv` and applying `e.hom.map`. -/
+theorem expandIso_hom_map_heq {a b c d : O}
+    {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
+    {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d} (α : D.Cell p q l r) :
+    (R.expandIso e hobj hhMap hvMap).hom.map α ≍
+      e.hom.map (R.expandExtractCellEquiv p q l r α) :=
+  cast_heq _ _
+
+/-- Extracting `expandIso` and composing with `extractExpandIso` recovers `e` as an
+equality of full strict double isomorphisms. -/
+@[simp]
+theorem extract_expandIso_trans_extractExpandIso :
+    (R.expandIso e hobj hhMap hvMap).extract.trans E.extractExpandIso = e := by
+  simpa only [expandIso_eq_trans] using
+    R.expandExtractIso_trans_extract_trans_extractExpandIso e
+
+end ExpandIso
 
 end
 

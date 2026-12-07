@@ -201,7 +201,7 @@ theorem verticalEvaluation_map_τl {l r : (leftAdjointDoubleCategory B).Vertical
 
 /-- If vertical evaluation is an equality transport, its left component is the
 corresponding equality transport between evaluated left adjoints. -/
-theorem verticalCellEquiv_eqToHom
+theorem verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq
     {l r : @Path B (adjunctionQuiver B) a b}
     (α : (⟨l⟩ : (leftAdjointDoubleCategory B).VerticalGlobular a b) ⟶ ⟨r⟩)
     (h : r.evalAdjunction = l.evalAdjunction)

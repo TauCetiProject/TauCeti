@@ -144,10 +144,14 @@ theorem expandExtractCellEquiv_hComp {a b c d e f : O}
   apply eq_of_heq
   refine hcomp.trans ((heq_of_eq h).trans ((Cell.cast_heq _ _ _ _ _).trans ?_))
   refine HEq.trans ?_ (Cell.cast_heq _ _ _ _ _).symm
-  exact R.extract.hComp_heq (R.horizontal.rep_eq_composePath p)
-    (R.horizontal.rep_eq_composePath q) (R.horizontal.rep_eq_composePath r)
-    (R.horizontal.rep_eq_composePath t) (R.vertical.rep_eq_composePath l)
-    (R.vertical.rep_eq_composePath m) (R.vertical.rep_eq_composePath n) hα.symm hβ.symm
+  exact R.extract.hComp_heq rfl rfl rfl rfl rfl rfl
+    (heq_of_eq (R.horizontal.rep_eq_composePath p))
+    (heq_of_eq (R.horizontal.rep_eq_composePath q))
+    (heq_of_eq (R.horizontal.rep_eq_composePath r))
+    (heq_of_eq (R.horizontal.rep_eq_composePath t))
+    (heq_of_eq (R.vertical.rep_eq_composePath l))
+    (heq_of_eq (R.vertical.rep_eq_composePath m))
+    (heq_of_eq (R.vertical.rep_eq_composePath n)) hα.symm hβ.symm
 
 /-- The cell comparison preserves vertical pasting with arbitrary path boundaries. -/
 @[simp]

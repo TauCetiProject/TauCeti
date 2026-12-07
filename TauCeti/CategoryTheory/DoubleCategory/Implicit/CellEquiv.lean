@@ -217,7 +217,7 @@ private theorem map_hComp_of_heq (F : ImplicitDoubleFunctor D E)
   apply eq_of_heq
   refine (hφ _).trans ((heq_of_eq (F.map_hComp α β)).trans ?_)
   refine (Cell.cast_heq (D := E.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
-  exact hComp_congr_heq E.toDoubleCategoryStruct (φ α) (φ β)
+  exact E.toDoubleCategoryStruct.hComp_heq
     (hobj a) (hobj b) (hobj c) (hobj d) (hobj e) (hobj f)
     (hhMap p) (hhMap q) (hhMap r) (hhMap t) (hvMap l) (hvMap m) (hvMap n)
     (hφ α).symm (hφ β).symm
@@ -237,7 +237,7 @@ private theorem map_vComp_of_heq (F : ImplicitDoubleFunctor D E)
   apply eq_of_heq
   refine (hφ _).trans ((heq_of_eq (F.map_vComp α β)).trans ?_)
   refine (Cell.cast_heq (D := E.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
-  exact vComp_congr_heq E.toDoubleCategoryStruct (φ α) (φ β)
+  exact E.toDoubleCategoryStruct.vComp_heq
     (hobj a) (hobj b) (hobj c) (hobj d) (hobj e) (hobj f)
     (hhMap p) (hhMap q) (hhMap r) (hvMap l) (hvMap m) (hvMap n) (hvMap t)
     (hφ α).symm (hφ β).symm
