@@ -69,6 +69,9 @@ theorem isBezout [IsBezout R] : IsBezout S := by
   rw [this]
   exact (IsBezout.span_pair_isPrincipal a b).map_ringHom _
 
+instance [IsBezout R] : IsBezout (Localization M) :=
+  isBezout M _
+
 end Bezout
 
 end IsLocalization
