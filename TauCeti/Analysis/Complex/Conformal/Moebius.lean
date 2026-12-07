@@ -202,7 +202,9 @@ lemma differentiableOn_unitDiscMoebiusFormula (a : Complex.UnitDisc) :
       (ball (0 : ℂ) 1) :=
   differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one a.norm_lt_one
 
-private lemma unitDiscMoebius_neg_apply_unitDiscMoebius_apply_scalar {a z : ℂ}
+/-- The scalar Moebius formula centred at `-a` inverts the one centred at `a` at every point `z`
+where the denominators `1 - conj a * z` and `1 - conj a * a` do not vanish. -/
+lemma unitDiscMoebiusFormula_neg_apply_unitDiscMoebiusFormula {a z : ℂ}
     (hden : 1 - (starRingEnd ℂ) a * z ≠ 0)
     (hnorm : 1 - (starRingEnd ℂ) a * a ≠ 0) :
     (((z - a) / (1 - (starRingEnd ℂ) a * z) + a) /
@@ -231,7 +233,7 @@ private lemma unitDiscMoebius_neg_apply_unitDiscMoebius_apply (a z : Complex.Uni
     one_sub_conj_mul_ne_zero_unitDisc a a
   simp only [coe_unitDiscMoebius, Complex.UnitDisc.coe_neg, map_neg]
   simpa [sub_neg_eq_add] using
-    unitDiscMoebius_neg_apply_unitDiscMoebius_apply_scalar hden₁ hnorm
+    unitDiscMoebiusFormula_neg_apply_unitDiscMoebiusFormula hden₁ hnorm
 
 /-- The inverse of the unit-disc Moebius factor centered at `a` is the factor centered at `-a`. -/
 @[simp]
