@@ -226,8 +226,8 @@ theorem sectionPrincipalSymbol_mextDerivCoprodCodifferentialSection_apply
   have h₂ : sndLinearMap ℝ I _ _ ∞ _ _ (f • s) = f • sndLinearMap ℝ I _ _ ∞ _ _ s := by
     ext y
     simp
-  rw [mextDerivCoprodCodifferentialSection_apply, mextDerivCoprodCodifferentialSection_apply, h₁,
-    h₂, ContMDiffSection.coe_add, ContMDiffSection.coe_add, Pi.add_apply, Pi.add_apply, smul_add]
+  simp only [mextDerivCoprodCodifferentialSection_apply, h₁, h₂, ContMDiffSection.coe_add,
+    Pi.add_apply, smul_add]
   abel
 
 /-- **The principal symbol of `d* + d`** is `σ(d* + d)(ξ) β = (-ι_(ξ♯) β, ξ ∧ β)`. -/
@@ -266,28 +266,22 @@ covector, since composing it with that of `d* + d` gives `-‖ξ‖² Id`. -/
 theorem surjective_sectionPrincipalSymbol_mextDerivCoprodCodifferentialSection
     (hx : I.IsInteriorPoint x) {ξ : TangentSpace I x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
     Function.Surjective (sectionPrincipalSymbol I hx ⟨mextDerivCoprodCodifferentialSection o hkl,
-      mextDerivCoprodCodifferentialSection_mem_differentialOperators_one o hkl⟩ ξ) := by
-  have h := (isSectionLaplaceType_mextDerivCoprodCodifferentialSection_comp o hkl
-    ).sectionPrincipalSymbol_bijective hx hξ
-  rw [sectionPrincipalSymbol_comp hx
-    ⟨_, mextDerivCoprodCodifferentialSection_mem_differentialOperators_one o hkl⟩
-    ⟨_, codifferentialProdMextDerivSection_mem_differentialOperators_one o hkl⟩,
-    LinearMap.coe_comp] at h
-  exact h.surjective.of_comp
+      mextDerivCoprodCodifferentialSection_mem_differentialOperators_one o hkl⟩ ξ) :=
+  (isSectionLaplaceType_mextDerivCoprodCodifferentialSection_comp o hkl
+    ).surjective_sectionPrincipalSymbol_of_comp
+    (codifferentialProdMextDerivSection_mem_differentialOperators_one o hkl)
+    (mextDerivCoprodCodifferentialSection_mem_differentialOperators_one o hkl) hx hξ
 
 /-- The principal symbol `β ↦ (-ι_(ξ♯) β, ξ ∧ β)` of `d* + d` is injective at every nonzero
 covector. -/
 theorem injective_sectionPrincipalSymbol_codifferentialProdMextDerivSection
     (hx : I.IsInteriorPoint x) {ξ : TangentSpace I x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
     Function.Injective (sectionPrincipalSymbol I hx ⟨codifferentialProdMextDerivSection o hkl,
-      codifferentialProdMextDerivSection_mem_differentialOperators_one o hkl⟩ ξ) := by
-  have h := (isSectionLaplaceType_mextDerivCoprodCodifferentialSection_comp o hkl
-    ).sectionPrincipalSymbol_bijective hx hξ
-  rw [sectionPrincipalSymbol_comp hx
-    ⟨_, mextDerivCoprodCodifferentialSection_mem_differentialOperators_one o hkl⟩
-    ⟨_, codifferentialProdMextDerivSection_mem_differentialOperators_one o hkl⟩,
-    LinearMap.coe_comp] at h
-  exact h.injective.of_comp
+      codifferentialProdMextDerivSection_mem_differentialOperators_one o hkl⟩ ξ) :=
+  (isSectionLaplaceType_mextDerivCoprodCodifferentialSection_comp o hkl
+    ).injective_sectionPrincipalSymbol_of_comp
+    (codifferentialProdMextDerivSection_mem_differentialOperators_one o hkl)
+    (mextDerivCoprodCodifferentialSection_mem_differentialOperators_one o hkl) hx hξ
 
 end PrincipalSymbol
 
@@ -299,8 +293,9 @@ section Surface
 
 variable [T2Space M] (o : Manifold.Orientation I M (Fin 2))
 
-/-- On an oriented Riemannian surface, `(d* + d) ∘ (d + d*)` on `Λ⁰ T*M ⊕ Λ² T*M` is the Hodge
-Laplacian `Δ ⊕ Δ`, of Laplace type with constant `1`. -/
+/-- On an oriented Riemannian surface, `(d* + d) ∘ (d + d*)` on `Λ⁰ T*M ⊕ Λ² T*M` is of Laplace
+type with constant `1`: its diagonal blocks `d* d` and `d d*` are the Hodge Laplacians of `0`- and
+`2`-forms. -/
 theorem isSectionLaplaceType_codifferentialProdMextDerivSection_comp :
     IsSectionLaplaceType ⟨codifferentialProdMextDerivSection (k := 0) (l := 0) o rfl ∘ₗ
         mextDerivCoprodCodifferentialSection o rfl,
@@ -353,30 +348,24 @@ theorem isSectionLaplaceType_codifferentialProdMextDerivSection_comp :
 `d + d* : Γ(Λ⁰ T*M ⊕ Λ² T*M) → Γ(Λ¹ T*M)` is elliptic. -/
 theorem isSectionElliptic_mextDerivCoprodCodifferentialSection :
     IsSectionElliptic ⟨mextDerivCoprodCodifferentialSection (k := 0) (l := 0) o rfl,
-      mextDerivCoprodCodifferentialSection_mem_differentialOperators_one o rfl⟩ := by
-  refine isSectionElliptic_iff.2 fun x ↦ isSectionEllipticAt_iff.2 fun hx ξ hξ ↦ ?_
-  have h := (isSectionLaplaceType_codifferentialProdMextDerivSection_comp o
-    ).sectionPrincipalSymbol_bijective hx hξ
-  rw [sectionPrincipalSymbol_comp hx
-    ⟨_, codifferentialProdMextDerivSection_mem_differentialOperators_one (k := 0) (l := 0) o rfl⟩
-    ⟨_, mextDerivCoprodCodifferentialSection_mem_differentialOperators_one (k := 0) (l := 0) o
-      rfl⟩, LinearMap.coe_comp] at h
-  exact ⟨h.injective.of_comp, surjective_sectionPrincipalSymbol_mextDerivCoprodCodifferentialSection
-    o rfl hx hξ⟩
+      mextDerivCoprodCodifferentialSection_mem_differentialOperators_one o rfl⟩ :=
+  isSectionElliptic_iff.2 fun _ ↦ isSectionEllipticAt_iff.2 fun hx _ hξ ↦
+    ⟨(isSectionLaplaceType_codifferentialProdMextDerivSection_comp o
+      ).injective_sectionPrincipalSymbol_of_comp
+      (mextDerivCoprodCodifferentialSection_mem_differentialOperators_one o rfl)
+      (codifferentialProdMextDerivSection_mem_differentialOperators_one o rfl) hx hξ,
+    surjective_sectionPrincipalSymbol_mextDerivCoprodCodifferentialSection o rfl hx hξ⟩
 
 /-- On an oriented Riemannian surface, `d* + d : Γ(Λ¹ T*M) → Γ(Λ⁰ T*M ⊕ Λ² T*M)` is elliptic. -/
 theorem isSectionElliptic_codifferentialProdMextDerivSection :
     IsSectionElliptic ⟨codifferentialProdMextDerivSection (k := 0) (l := 0) o rfl,
-      codifferentialProdMextDerivSection_mem_differentialOperators_one o rfl⟩ := by
-  refine isSectionElliptic_iff.2 fun x ↦ isSectionEllipticAt_iff.2 fun hx ξ hξ ↦ ?_
-  have h := (isSectionLaplaceType_codifferentialProdMextDerivSection_comp o
-    ).sectionPrincipalSymbol_bijective hx hξ
-  rw [sectionPrincipalSymbol_comp hx
-    ⟨_, codifferentialProdMextDerivSection_mem_differentialOperators_one (k := 0) (l := 0) o rfl⟩
-    ⟨_, mextDerivCoprodCodifferentialSection_mem_differentialOperators_one (k := 0) (l := 0) o
-      rfl⟩, LinearMap.coe_comp] at h
-  exact ⟨injective_sectionPrincipalSymbol_codifferentialProdMextDerivSection o rfl hx hξ,
-    h.surjective.of_comp⟩
+      codifferentialProdMextDerivSection_mem_differentialOperators_one o rfl⟩ :=
+  isSectionElliptic_iff.2 fun _ ↦ isSectionEllipticAt_iff.2 fun hx _ hξ ↦
+    ⟨injective_sectionPrincipalSymbol_codifferentialProdMextDerivSection o rfl hx hξ,
+      (isSectionLaplaceType_codifferentialProdMextDerivSection_comp o
+        ).surjective_sectionPrincipalSymbol_of_comp
+        (mextDerivCoprodCodifferentialSection_mem_differentialOperators_one o rfl)
+        (codifferentialProdMextDerivSection_mem_differentialOperators_one o rfl) hx hξ⟩
 
 end Surface
 
