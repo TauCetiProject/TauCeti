@@ -788,15 +788,18 @@ noncomputable def leftSubgroupEquiv {N N' Q : Type*} [Group N] [Group N'] [Group
     leftSubgroup φ f.range hT ≃* N' ⋊[φ'] Q :=
   let m : N' ⋊[φ'] Q →* N ⋊[φ] Q :=
     SemidirectProduct.map f (MonoidHom.id Q) (fun q ↦ MonoidHom.ext (hact q))
-  have hm : Function.Injective m := fun _ _ h ↦ SemidirectProduct.ext
-    (hf (by simpa [m] using congrArg SemidirectProduct.left h))
-    (by simpa [m] using congrArg SemidirectProduct.right h)
-  have hrange : m.range = leftSubgroup φ f.range hT := by
-    ext s
-    constructor
-    · rintro ⟨p, rfl⟩; exact ⟨p.left, rfl⟩
-    · rintro ⟨x, hx⟩; exact ⟨⟨x, s.right⟩, SemidirectProduct.ext hx rfl⟩
-  (MulEquiv.subgroupCongr hrange).symm.trans (MonoidHom.ofInjective hm).symm
+  let m' := m.codRestrict (leftSubgroup φ f.range hT) fun p ↦
+    (mem_leftSubgroup φ f.range hT _).mpr ⟨p.left, rfl⟩
+  have hm_bij : Function.Bijective m' :=
+    ⟨fun _ _ h ↦ by
+      have h' : m _ = m _ := congrArg Subtype.val h
+      exact SemidirectProduct.ext
+        (hf (by simpa [m] using congrArg SemidirectProduct.left h'))
+        (by simpa [m] using congrArg SemidirectProduct.right h'),
+    fun s ↦ by
+      obtain ⟨x, hx⟩ := s.property
+      exact ⟨⟨x, s.val.right⟩, Subtype.ext (SemidirectProduct.ext hx rfl)⟩⟩
+  (MulEquiv.ofBijective m' hm_bij).symm
 
 /-- Evaluation of `(leftSubgroupEquiv f hf hact hT).symm`. -/
 @[simp]
@@ -804,9 +807,11 @@ theorem leftSubgroupEquiv_symm_apply_val {N N' Q : Type*} [Group N] [Group N'] [
     {φ : Q →* MulAut N} {φ' : Q →* MulAut N'} (f : N' →* N) (hf : Function.Injective f)
     (hact : ∀ (q : Q) (x : N'), f (φ' q x) = φ q (f x))
     (hT : ∀ q : Q, ∀ x ∈ f.range, φ q x ∈ f.range) (p : N' ⋊[φ'] Q) :
-    ((leftSubgroupEquiv f hf hact hT).symm p : N ⋊[φ] Q) = ⟨f p.left, p.right⟩ :=
-  SemidirectProduct.ext (by simp [leftSubgroupEquiv, MonoidHom.ofInjective]; rfl)
-    (by simp [leftSubgroupEquiv, MonoidHom.ofInjective]; rfl)
+    ((leftSubgroupEquiv f hf hact hT).symm p : N ⋊[φ] Q) = ⟨f p.left, p.right⟩ := by
+  rw [leftSubgroupEquiv, MulEquiv.symm_symm]
+  refine (congrArg Subtype.val (MulEquiv.ofBijective_apply _ _ p)).trans ?_
+  rw [MonoidHom.codRestrict_apply]
+  exact SemidirectProduct.ext (by simp) (by simp)
 
 /-- The left coordinate of `leftSubgroupEquiv` on an element of the form `inl (f x)`. -/
 @[simp]
@@ -818,7 +823,7 @@ theorem leftSubgroupEquiv_apply_inl {N N' Q : Type*} [Group N] [Group N'] [Group
     leftSubgroupEquiv f hf hact hT ⟨inl (f x), hx⟩ = inl x :=
   (leftSubgroupEquiv f hf hact hT).symm.injective <| Subtype.ext <| by
     rw [MulEquiv.symm_apply_apply, leftSubgroupEquiv_symm_apply_val]
-    rfl
+    exact SemidirectProduct.ext (by simp) (by simp)
 
 /-- The right coordinate of `leftSubgroupEquiv`. -/
 @[simp]
