@@ -38,8 +38,8 @@ cohomology.
 
 ## Main results
 
-* `TauCeti.free_singularHomology_onePoint_prod`: the integral homology of the product of two
-  Riemann spheres is free.
+* `TauCeti.free_singularHomology_onePoint_prod`: the homology of the product of two Riemann
+  spheres, with coefficients in any commutative ring, is free.
 * `Homeomorph.singularHomologyAction_onePoint_prod_eq_iff_of_flat`: two homeomorphisms of
   `S² × S²` act in the same way on integral homology exactly when they do on real homology.
 * `TauCeti.SmoothForm.homologicallyTrivialStabilizer_onePoint_prod_eq_of_flat`: on `S² × S²`, the
@@ -63,13 +63,14 @@ namespace TauCeti
 
 open AlgebraicTopology CategoryTheory MonoidalCategory
 
-/-- **The integral homology of `S² × S²` is free**, in every degree. The product
-`OnePoint ℂ × OnePoint ℂ` of two Riemann spheres is homeomorphic, by stereographic projection, to
-the product of two standard `2`-spheres, whose homology is free by the Künneth theorem. -/
-instance free_singularHomology_onePoint_prod (m : ℕ) :
-    Module.Free ℤ (((singularHomologyFunctor (ModuleCat.{0} ℤ) m).obj (ModuleCat.of ℤ ℤ)).obj
+/-- **The homology of `S² × S²` is free**, in every degree, with coefficients in any commutative
+ring `k`. The product `OnePoint ℂ × OnePoint ℂ` of two Riemann spheres is homeomorphic, by
+stereographic projection, to the product of two standard `2`-spheres, whose homology is free by the
+Künneth theorem. -/
+instance free_singularHomology_onePoint_prod (k : Type) [CommRing k] (m : ℕ) :
+    Module.Free k (((singularHomologyFunctor (ModuleCat.{0} k) m).obj (ModuleCat.of k k)).obj
       (TopCat.of (OnePoint ℂ × OnePoint ℂ))) :=
-  .of_equiv (((singularHomologyFunctor (ModuleCat.{0} ℤ) m).obj (ModuleCat.of ℤ ℤ)).mapIso
+  .of_equiv (((singularHomologyFunctor (ModuleCat.{0} k) m).obj (ModuleCat.of k k)).mapIso
     (TopCat.isoOfHomeo (X := TopCat.of (OnePoint ℂ × OnePoint ℂ))
       (Y := TopCat.sphere.{0} 2 ⊗ TopCat.sphere.{0} 2)
       (onePointHomeomorphTopCatSphere.prodCongr onePointHomeomorphTopCatSphere))).toLinearEquiv.symm
