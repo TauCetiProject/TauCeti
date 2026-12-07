@@ -132,7 +132,7 @@ theorem hasSum_poincareKernel [FiniteDimensional ℂ V] [DiscreteTopology L] (x 
 theorem poincareKernel_mem_thetaSpace [FiniteDimensional ℂ V] [DiscreteTopology L] (x : V) :
     h.poincareKernel x ∈ h.appellHumbertData.thetaSpace := by
   have hK : h.poincareKernel x = exp (-B x x) • h.appellHumbertData.poincareSeries (B x) :=
-    funext (h.poincareKernel_def x)
+    funext fun y ↦ by rw [Pi.smul_apply, smul_eq_mul, poincareKernel_def]
   rw [hK]
   exact Submodule.smul_mem _ _ (h.isPositive.poincareSeries_mem_thetaSpace (B x))
 
@@ -149,7 +149,7 @@ theorem normalizedTranslate_poincareKernel_of_mem (x : V) {m : V} (hm : m ∈ L)
   rw [hP, AppellHumbertData.factor_def, h.semichar_appellHumbertData_apply]
   -- the multiplier `χ (m) exp (form m y + form m m / 2)` cancels against `N_m`
   field_simp
-  rw [← exp_add, neg_add_cancel, exp_zero, one_mul]
+  simp [← exp_add]
 
 /-- The Poincaré kernel is jointly continuous for a finite-dimensional space `V` and discrete
 subgroup `L`. -/
