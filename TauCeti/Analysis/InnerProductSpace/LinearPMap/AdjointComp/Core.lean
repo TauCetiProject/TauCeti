@@ -36,7 +36,7 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
 
 /-- The natural composition domain of `T†T` is dense in the graph Hilbert space of `T`. -/
-theorem denseRange_toGraphSpace_adjointComp (T : E →ₗ.[𝕜] F) (hT : T.IsClosed) :
+theorem denseRange_toGraphSpace_adjointComp_domain (T : E →ₗ.[𝕜] F) (hT : T.IsClosed) :
     DenseRange (fun x : T.adjointComp.domain ↦
       T.toGraphSpace ⟨x, T.adjointComp_domain_le x.property⟩) := by
   let : CompleteSpace T.graphSpace := hT.completeSpace_graphSpace
@@ -67,14 +67,14 @@ theorem denseRange_toGraphSpace_adjointComp (T : E →ₗ.[𝕜] F) (hT : T.IsCl
   exact _root_.map_zero T.toGraphSpace
 
 /-- The natural domain of `T†T` is a graph core of a closed operator `T`. -/
-theorem IsClosed.hasCore_adjointComp {T : E →ₗ.[𝕜] F} (hT : T.IsClosed) :
+theorem IsClosed.hasCore_adjointComp_domain {T : E →ₗ.[𝕜] F} (hT : T.IsClosed) :
     T.HasCore T.adjointComp.domain :=
   hT.hasCore_of_denseRange_toGraphSpace T.adjointComp_domain_le
-    (T.denseRange_toGraphSpace_adjointComp hT)
+    (T.denseRange_toGraphSpace_adjointComp_domain hT)
 
 /-- The natural square domain of a self-adjoint operator is a graph core of that operator. -/
-theorem _root_.IsSelfAdjoint.hasCore_adjointComp {T : E →ₗ.[𝕜] E}
+theorem _root_.IsSelfAdjoint.hasCore_adjointComp_domain {T : E →ₗ.[𝕜] E}
     (hT : IsSelfAdjoint T) : T.HasCore T.adjointComp.domain :=
-  hT.isClosed.hasCore_adjointComp
+  hT.isClosed.hasCore_adjointComp_domain
 
 end LinearPMap
