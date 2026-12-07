@@ -783,6 +783,28 @@ theorem image_endChart_prod_Ico {q : Puncture} {P : Set ℝ} (hP : ∀ s ∈ P, 
       endChart_re_endCoord_fract_im_endCoord
         (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)⟩
 
+/-- The reading `(s, t) ↦ φ_q(±s, t)` of the end `q`, with the height `s ≥ 0` growing towards the
+puncture, maps the half-band `(0, ∞) × [0, 1)` onto the part of `S` beyond the height `0` on the
+end `q`. -/
+theorem image_endChart_endSign_mul_Ioi_prod_Ico (q : Puncture) :
+    (fun z : ℝ × ℝ ↦ endChart q (q.endSign * z.1, z.2)) '' (Ioi 0 ×ˢ Ico 0 1) =
+      thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord q z).1} := by
+  have h : (fun z : ℝ × ℝ ↦ endChart q (q.endSign * z.1, z.2)) '' (Ioi 0 ×ˢ Ico 0 1) =
+      endChart q '' ({s | 0 < q.endSign * s} ×ˢ Ico 0 1) := by
+    rw [← image_image (g := endChart q) (f := fun z : ℝ × ℝ ↦ (q.endSign * z.1, z.2))]
+    congr 1
+    ext ⟨s, t⟩
+    refine ⟨?_, fun ⟨hs, ht⟩ ↦ ⟨(q.endSign * s, t), ⟨?_, ht⟩, ?_⟩⟩
+    · rintro ⟨⟨s', t'⟩, ⟨hs', ht'⟩, h⟩
+      simp only [Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact ⟨by simpa [← mul_assoc] using hs', ht'⟩
+    · exact hs
+    · simp [← mul_assoc]
+  rw [h, image_endChart_prod_Ico fun s hs ↦ hs]
+  ext z
+  simp [fst_positiveEndCoord]
+
 /-- Closing a band of angular width one does not change its image under the end chart: the
 circles `t = 0` and `t = 1` have the same image. -/
 theorem image_endChart_prod_Icc_zero_one (q : Puncture) (P : Set ℝ) :
