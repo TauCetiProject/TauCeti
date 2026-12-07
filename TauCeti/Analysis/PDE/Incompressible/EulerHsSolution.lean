@@ -95,6 +95,10 @@ need an interval `a < b`: at a single time the derivative within `{a}` is arbitr
   chosen as `Π(u ⊗ u)`.
 * `TauCeti.IsEulerHsSolution.integral_laplacian_mul_eq_neg_integral_mul_trace`: the pressure
   Poisson equation `-Δp = tr ((∇u)²)`.
+* `TauCeti.memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal`,
+  `TauCeti.continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal`: the gradient of
+  a real field represented in `Hˢ` is bounded, and its sup norm is continuous along a continuous
+  `Hˢ` path.
 * `TauCeti.IsEulerHsSolution.memLp_top_fderiv`: `∇u(t)` is bounded.
 * `TauCeti.IsEulerHsSolution.continuousOn_lpNorm_fderiv`: `‖∇u(t)‖_∞` is continuous in `t`.
 * `TauCeti.IsEulerHsSolution.eLpNorm_sub_le`: **`L²` stability**,
@@ -256,6 +260,66 @@ private theorem contDiff_and_memLp_gradient (hs : (finrank ℝ E : ℝ) / 2 + 1 
   rw [hfd, hG]
   exact (toDual ℝ E).continuous.comp
     (hVc.neg.sub ((hU1.continuous_fderiv one_ne_zero).clm_apply hU1.continuous))
+
+/-! ### The gradient of a field represented in `Hˢ` -/
+
+section Gradient
+
+variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteSpace X]
+
+/-- The gradient of a real field represented by an element of `Hˢ`, `s > d / 2 + 1`, is
+bounded. -/
+theorem memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal
+    (hs : (finrank ℝ E : ℝ) / 2 + 1 < s) {w : H^{s}(E, WithLp 2 (Complexification X))}
+    {U : E → X} (hw : ∀ x, BesselPotentialSpace.toZeroAtInfty (by linarith) w x =
+      complexificationOfRealₗᵢ X (U x)) :
+    MemLp (fderiv ℝ U) ∞ volume := by
+  obtain ⟨C, -, hC⟩ := exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal (X := X)
+    (s := s) (by linarith)
+  exact memLp_top_of_bound ((contDiff_of_toZeroAtInfty_eq_complexificationOfReal _ (k := 1)
+    (by push_cast; linarith) hw).continuous_fderiv one_ne_zero).aestronglyMeasurable _
+    (.of_forall (hC hw))
+
+/-- **The sup norm of the gradient along a continuous `Hˢ` path is continuous.** If `w` is a
+path in `Hˢ`, `s > d / 2 + 1`, continuous on `I`, and `w t` represents the real field `U t` for
+`t ∈ I`, then `t ↦ ‖∇U(t)‖_∞` is continuous on `I`. -/
+theorem continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal
+    (hs : (finrank ℝ E : ℝ) / 2 + 1 < s) {w : ℝ → H^{s}(E, WithLp 2 (Complexification X))}
+    {U : ℝ → E → X} {I : Set ℝ} (hw : ContinuousOn w I)
+    (hU : ∀ t ∈ I, ∀ x, BesselPotentialSpace.toZeroAtInfty (by linarith) (w t) x =
+      complexificationOfRealₗᵢ X (U t x)) :
+    ContinuousOn (fun t ↦ lpNorm (fderiv ℝ (U t)) ∞ volume) I := by
+  obtain ⟨C, hC₀, hC⟩ := exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
+    (X := X) (s := s) (by linarith)
+  have hd (t : ℝ) (ht : t ∈ I) : Differentiable ℝ (U t) :=
+    (contDiff_of_toZeroAtInfty_eq_complexificationOfReal _ (k := 1) (by push_cast; linarith)
+      (hU t ht)).differentiable one_ne_zero
+  -- The gradients at two times differ by at most `C` times the distance of the `Hˢ` paths.
+  have hdist {t t' : ℝ} (ht : t ∈ I) (ht' : t' ∈ I) :
+      lpNorm (fderiv ℝ (U t) - fderiv ℝ (U t')) ∞ volume ≤ C * ‖w t - w t'‖ := by
+    have hrep (x : E) : BesselPotentialSpace.toZeroAtInfty (by linarith) (w t - w t') x =
+        complexificationOfRealₗᵢ X ((U t - U t') x) :=
+      toZeroAtInfty_sub_eq_complexificationOfReal _ (hU t ht) (hU t' ht') x
+    refine (lpNorm_mono_real (memLp_top_const (C * ‖w t - w t'‖)) fun x ↦ ?_).trans ?_
+    · rw [Pi.sub_apply, ← fderiv_sub (hd t ht x) (hd t' ht' x)]
+      exact hC hrep x
+    · simp [lpNorm_const ENNReal.top_ne_zero (NeZero.ne _), abs_of_nonneg hC₀]
+  intro t ht
+  rw [ContinuousWithinAt, tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (g := fun t' ↦ C * ‖w t' - w t‖) (.of_forall fun _ ↦ norm_nonneg _)
+    (eventually_nhdsWithin_of_forall fun t' ht' ↦ ?_) ?_
+  · rw [Real.norm_eq_abs, abs_sub_le_iff]
+    constructor
+    · linarith [lpNorm_le_lpNorm_add_lpNorm_sub' (f := fderiv ℝ (U t'))
+        (memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs (hU t ht)) le_top,
+        hdist ht' ht]
+    · rw [← norm_sub_rev]
+      linarith [lpNorm_le_lpNorm_add_lpNorm_sub' (f := fderiv ℝ (U t))
+        (memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs (hU t' ht')) le_top,
+        hdist ht ht']
+  · simpa using (((hw t ht).sub_const (w t)).norm.const_mul C)
+
+end Gradient
 
 /-! ### The energy identity at one time -/
 
@@ -729,41 +793,14 @@ theorem integral_laplacian_mul_eq_neg_integral_mul_trace (h : IsEulerHsSolution 
 theorem memLp_top_fderiv (h : IsEulerHsSolution hs a b u p) {t : ℝ} (ht : t ∈ Icc a b) :
     MemLp (fderiv ℝ (u t)) ∞ volume := by
   obtain ⟨w, -, -, -, -, hu, -⟩ := h.exists_hasDerivWithinAt
-  obtain ⟨C, -, hC⟩ := exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal (X := E)
-    (s := s) (by linarith)
-  exact memLp_top_of_bound ((h.contDiff (k := 1) (by push_cast; linarith) ht).continuous_fderiv
-    one_ne_zero).aestronglyMeasurable _ (.of_forall (hC (hu t ht)))
+  exact memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs (hu t ht)
 
 /-- **The sup norm of the gradient is continuous in time.** For an `Hˢ` solution of the Euler
 equations, `t ↦ ‖∇u(t)‖_∞` is continuous on `[a, b]`. -/
 theorem continuousOn_lpNorm_fderiv (h : IsEulerHsSolution hs a b u p) :
     ContinuousOn (fun t ↦ lpNorm (fderiv ℝ (u t)) ∞ volume) (Icc a b) := by
   obtain ⟨w, -, hw, -, -, hu, -⟩ := h.exists_hasDerivWithinAt
-  obtain ⟨C, hC₀, hC⟩ := exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
-    (X := E) (s := s) (by linarith)
-  -- The gradients at two times differ by at most `C` times the distance of the `Hˢ` paths.
-  have hdist {t t' : ℝ} (ht : t ∈ Icc a b) (ht' : t' ∈ Icc a b) :
-      lpNorm (fderiv ℝ (u t) - fderiv ℝ (u t')) ∞ volume ≤ C * ‖w t - w t'‖ := by
-    have hrep (x : E) : BesselPotentialSpace.toZeroAtInfty (by linarith) (w t - w t') x =
-        complexificationOfRealₗᵢ E ((u t - u t') x) :=
-      toZeroAtInfty_sub_eq_complexificationOfReal _ (hu t ht) (hu t' ht') x
-    refine (lpNorm_mono_real (memLp_top_const (C * ‖w t - w t'‖)) fun x ↦ ?_).trans ?_
-    · rw [Pi.sub_apply, ← fderiv_sub (h.differentiable_velocity t ht x)
-        (h.differentiable_velocity t' ht' x)]
-      exact hC hrep x
-    · simp [lpNorm_const ENNReal.top_ne_zero (NeZero.ne _), abs_of_nonneg hC₀]
-  intro t ht
-  rw [ContinuousWithinAt, tendsto_iff_norm_sub_tendsto_zero]
-  refine squeeze_zero' (g := fun t' ↦ C * ‖w t' - w t‖) (.of_forall fun _ ↦ norm_nonneg _)
-    (eventually_nhdsWithin_of_forall fun t' ht' ↦ ?_) ?_
-  · rw [Real.norm_eq_abs, abs_sub_le_iff]
-    constructor
-    · linarith [lpNorm_le_lpNorm_add_lpNorm_sub' (f := fderiv ℝ (u t')) (h.memLp_top_fderiv ht)
-        le_top, hdist ht' ht]
-    · rw [← norm_sub_rev]
-      linarith [lpNorm_le_lpNorm_add_lpNorm_sub' (f := fderiv ℝ (u t)) (h.memLp_top_fderiv ht')
-        le_top, hdist ht ht']
-  · simpa using (((hw t ht).sub_const (w t)).norm.const_mul C)
+  exact continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs hw hu
 
 /-- **`L²` stability of `Hˢ` solutions.** If `u` and `v` are `Hˢ` solutions of the Euler
 equations on `[a, b]`, with pressures `p` and `q`, then for every `t ∈ [a, b]`

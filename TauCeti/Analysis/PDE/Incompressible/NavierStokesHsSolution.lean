@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.EulerHsSolution
 public import TauCeti.Analysis.Sobolev.BesselPotential.Operator
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Fourier.Laplacian.Symbol
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
@@ -40,7 +41,7 @@ For two solutions `u` and `v` with viscosities `ν` and `ν'`, `w = u - v` satis
 
 the transport term `⟪w, (u·∇)w⟫` and the pressure term vanishing as in the Euler case
 (`TauCeti.inner_inclusionLp_sub_eq_neg_integral_inner`). The Laplacian is dissipative,
-`Re ⟪w, Δw⟫ ≤ 0` (`BesselPotentialSpace.re_inner_inclusionLp_laplacianCLM_nonpos`), so
+`Re ⟪w, Δw⟫ ≤ 0` (`MeasureTheory.Lp.re_inner_nonpos_of_laplacian_toTemperedDistribution_eq`), so
 
 `d/dt ‖w‖₂² ≤ 2 ‖∇v‖_∞ ‖w‖₂² + 2 |ν - ν'| ‖Δv‖₂ ‖w‖₂`.
 
@@ -94,7 +95,6 @@ open scoped BesselPotentialSpace ENNReal Gradient InnerProductSpace Laplacian
 open BesselPotentialSpace (coeFn_inclusionLp_ae_eq_complexificationOfReal
   contDiff_of_toZeroAtInfty_eq_complexificationOfReal
   eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal
-  exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
   inner_inclusionLp_eq_integral_inner memLp_two_of_toZeroAtInfty_eq_complexificationOfReal
   toZeroAtInfty_sub_eq_complexificationOfReal)
 
@@ -195,41 +195,14 @@ theorem memLp_two (h : IsNavierStokesHsSolution hs ν a b u p) {t : ℝ} (ht : t
 theorem memLp_top_fderiv (h : IsNavierStokesHsSolution hs ν a b u p) {t : ℝ}
     (ht : t ∈ Icc a b) : MemLp (fderiv ℝ (u t)) ∞ volume := by
   obtain ⟨w, -, -, -, -, -, hu, -⟩ := h.exists_hasDerivWithinAt
-  obtain ⟨C, -, hC⟩ := exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal (X := E)
-    (s := s) (by linarith)
-  exact memLp_top_of_bound ((h.contDiff (k := 1) (by push_cast; linarith) ht).continuous_fderiv
-    one_ne_zero).aestronglyMeasurable _ (.of_forall (hC (hu t ht)))
+  exact memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs (hu t ht)
 
 /-- **The sup norm of the gradient is continuous in time.** For an `Hˢ` solution of the
 Navier–Stokes equations, `t ↦ ‖∇u(t)‖_∞` is continuous on `[a, b]`. -/
 theorem continuousOn_lpNorm_fderiv (h : IsNavierStokesHsSolution hs ν a b u p) :
     ContinuousOn (fun t ↦ lpNorm (fderiv ℝ (u t)) ∞ volume) (Icc a b) := by
   obtain ⟨w, -, -, hw, -, -, hu, -⟩ := h.exists_hasDerivWithinAt
-  obtain ⟨C, hC₀, hC⟩ := exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
-    (X := E) (s := s) (by linarith)
-  -- The gradients at two times differ by at most `C` times the distance of the `Hˢ` paths.
-  have hdist {t t' : ℝ} (ht : t ∈ Icc a b) (ht' : t' ∈ Icc a b) :
-      lpNorm (fderiv ℝ (u t) - fderiv ℝ (u t')) ∞ volume ≤ C * ‖w t - w t'‖ := by
-    have hrep (x : E) : BesselPotentialSpace.toZeroAtInfty (by linarith) (w t - w t') x =
-        complexificationOfRealₗᵢ E ((u t - u t') x) :=
-      toZeroAtInfty_sub_eq_complexificationOfReal _ (hu t ht) (hu t' ht') x
-    refine (lpNorm_mono_real (memLp_top_const (C * ‖w t - w t'‖)) fun x ↦ ?_).trans ?_
-    · rw [Pi.sub_apply, ← fderiv_sub (h.differentiable_velocity t ht x)
-        (h.differentiable_velocity t' ht' x)]
-      exact hC hrep x
-    · simp [lpNorm_const ENNReal.top_ne_zero (NeZero.ne _), abs_of_nonneg hC₀]
-  intro t ht
-  rw [ContinuousWithinAt, tendsto_iff_norm_sub_tendsto_zero]
-  refine squeeze_zero' (g := fun t' ↦ C * ‖w t' - w t‖) (.of_forall fun _ ↦ norm_nonneg _)
-    (eventually_nhdsWithin_of_forall fun t' ht' ↦ ?_) ?_
-  · rw [Real.norm_eq_abs, abs_sub_le_iff]
-    constructor
-    · linarith [lpNorm_le_lpNorm_add_lpNorm_sub' (f := fderiv ℝ (u t')) (h.memLp_top_fderiv ht)
-        le_top, hdist ht' ht]
-    · rw [← norm_sub_rev]
-      linarith [lpNorm_le_lpNorm_add_lpNorm_sub' (f := fderiv ℝ (u t)) (h.memLp_top_fderiv ht')
-        le_top, hdist ht ht']
-  · simpa using (((hw t ht).sub_const (w t)).norm.const_mul C)
+  exact continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs hw hu
 
 /-! ### The energy method for a difference -/
 
@@ -319,9 +292,13 @@ private theorem re_inner_le {ν' : ℝ} (hν : 0 ≤ ν) (hs2 : 2 ≤ s)
       (memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs₀ hw₂)
   have hA := abs_integral_inner_apply_le (W := fun x ↦ U x - V x) hW2 hV
   -- The viscous term of the difference is dissipative.
-  have hB := BesselPotentialSpace.re_inner_inclusionLp_laplacianCLM_nonpos
-    (by linarith : (0 : ℝ) ≤ s - 2) ((w₁ - w₂).copy (s - 2 + 2) (by ring))
-  rw [BesselPotentialSpace.inclusionLp_copy (by linarith : (0 : ℝ) ≤ s)] at hB
+  have hB : (⟪g, BesselPotentialSpace.inclusionLp (by linarith : (0 : ℝ) ≤ s - 2)
+      (BesselPotentialSpace.laplacianCLM (s - 2)
+        ((w₁ - w₂).copy (s - 2 + 2) (by ring)))⟫_ℂ).re ≤ 0 :=
+    Lp.re_inner_nonpos_of_laplacian_toTemperedDistribution_eq (by
+      simp only [g, BesselPotentialSpace.toTemperedDistribution_inclusionLp,
+        BesselPotentialSpace.toDistr_laplacianCLM]
+      exact congrArg Δ (BesselPotentialSpace.toDistr_copy (w₁ - w₂) (by ring)).symm)
   -- The viscous term of `v` is bounded by Cauchy–Schwarz.
   have hC : (ν - ν') * (⟪g, Λ⟫_ℂ).re ≤ |ν - ν'| * ‖Λ‖ * ‖g‖ := by
     calc (ν - ν') * (⟪g, Λ⟫_ℂ).re ≤ |ν - ν'| * |(⟪g, Λ⟫_ℂ).re| := by
