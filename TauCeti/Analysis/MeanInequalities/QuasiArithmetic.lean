@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Topology.Order.IntermediateValue
-import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.Convex.AffineOn
 
 /-!
 # Quasi-arithmetic means
