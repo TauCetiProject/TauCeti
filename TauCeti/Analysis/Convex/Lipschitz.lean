@@ -51,7 +51,9 @@ open scoped NNReal
 
 namespace Convex
 
-variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+section Seminormed
+
+variable {E Y : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
   [PseudoMetricSpace Y] {s : Set E} {f : E → Y} {K : ℝ≥0}
 
 /-- A uniform local bound on distances from each centre gives the same global Lipschitz
@@ -117,6 +119,11 @@ theorem lipschitzOnWith_of_finite_closed_cover {ι : Type*} [Finite ι]
   filter_upwards [hnear.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with y hy hys
   obtain ⟨i, hi⟩ := mem_iUnion.mp (hcover hys)
   exact (hf i).dist_le_mul y ⟨hys, hi⟩ x ⟨hx, hy i hi⟩
+
+end Seminormed
+
+variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [PseudoMetricSpace Y] {s : Set E} {f : E → Y} {K : ℝ≥0}
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
