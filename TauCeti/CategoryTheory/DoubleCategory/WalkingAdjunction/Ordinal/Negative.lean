@@ -78,6 +78,12 @@ theorem card_minusOrdinal_obj (p : minus ⟶ minus) :
   conv_lhs => rw [hp]
   rw [minusOrdinal_obj_loopPow, unop_op, card_ofCard]
 
+/-- The opposite augmented ordinal of a negative endopath has cardinality half its path
+length. -/
+theorem minusOrdinal_obj_eq (p : minus ⟶ minus) :
+    minusOrdinal.obj p = op (ofCard (p.length / 2)) := by
+  rw [← card_minusOrdinal_obj p, _root_.AugmentedSimplexCategory.ofCard_card]
+
 /-- The negative empty path gives the opposite empty ordinal. -/
 @[simp]
 theorem minusOrdinal_obj_id : minusOrdinal.obj (𝟙 minus) = op .star := by

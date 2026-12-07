@@ -41,6 +41,10 @@ namespace AugmentedSimplexCategory
 
 open SimplexCategory
 
+/-- Including the underlying map of a map between nonempty augmented ordinals recovers it. -/
+lemma inclusion_map_down {x y : SimplexCategory} (f : WithInitial.of x ⟶ WithInitial.of y) :
+    inclusion.map (WithInitial.down f) = f := (rfl)
+
 /-- The number of elements of an object of the augmented simplex category: `0` for the empty
 ordinal and `n + 1` for `⦋n⦌`. -/
 @[expose]
@@ -221,7 +225,9 @@ theorem mono_iff_injective {X Y : AugmentedSimplexCategory} {f : X ⟶ Y} :
   cases X with
   | star =>
     cases Y with
-    | star => exact ⟨fun _ a ↦ a.elim0, fun _ ↦ inferInstanceAs (Mono (𝟙 WithInitial.star))⟩
+    | star =>
+      rw [WithInitial.starInitial.hom_ext f (𝟙 WithInitial.star)]
+      exact ⟨fun _ a ↦ a.elim0, fun _ ↦ inferInstance⟩
     | of y =>
       refine ⟨fun _ a ↦ a.elim0, fun _ ↦ ⟨fun {Z} _ _ _ ↦ ?_⟩⟩
       cases Z with
@@ -240,7 +246,9 @@ theorem epi_iff_surjective {X Y : AugmentedSimplexCategory} {f : X ⟶ Y} :
   cases X with
   | star =>
     cases Y with
-    | star => exact ⟨fun _ a ↦ a.elim0, fun _ ↦ inferInstanceAs (Epi (𝟙 WithInitial.star))⟩
+    | star =>
+      rw [WithInitial.starInitial.hom_ext f (𝟙 WithInitial.star)]
+      exact ⟨fun _ a ↦ a.elim0, fun _ ↦ inferInstance⟩
     | of y =>
       refine ⟨fun _ ↦ ?_, fun h ↦ ?_⟩
       · have heq : f ≫ inclusion.map (SimplexCategory.const y ⦋1⦌ 0) =
@@ -273,9 +281,14 @@ theorem eq_id_of_isIso {X : AugmentedSimplexCategory} (f : X ⟶ X) [IsIso f] : 
   cases X with
   | star => exact WithInitial.starInitial.hom_ext _ _
   | of x =>
-    have : IsIso (inclusion.map (WithInitial.down f)) := ‹IsIso f›
+    have : IsIso (inclusion.map (WithInitial.down f)) :=
+      (inclusion_map_down f).symm ▸ ‹IsIso f›
     have : IsIso (WithInitial.down f) := isIso_of_reflects_iso (WithInitial.down f) inclusion
-    exact congrArg inclusion.map (SimplexCategory.eq_id_of_isIso (WithInitial.down f))
+    have h := congrArg inclusion.map (SimplexCategory.eq_id_of_isIso (WithInitial.down f))
+    rw [inclusion_map_down] at h
+    have hid := inclusion_map_down (𝟙 (WithInitial.of x))
+    rw [WithInitial.down_id] at hid
+    exact h.trans hid
 
 noncomputable instance : SplitEpiCategory AugmentedSimplexCategory where
   isSplitEpi_of_epi {X Y} f _ := by
@@ -291,8 +304,22 @@ noncomputable instance : SplitEpiCategory AugmentedSimplexCategory where
       | star => exact (f : PEmpty).elim
       | of y =>
         have : Epi (WithInitial.down f) := (epi_inclusion_map_iff (WithInitial.down f)).mp ‹Epi f›
-        obtain ⟨⟨s⟩⟩ := isSplitEpi_of_epi (WithInitial.down f)
-        exact ⟨⟨inclusion.map s.section_, congrArg inclusion.map s.id⟩⟩
+        rw [← inclusion_map_down f]
+        exact (inclusion.isSplitEpi_iff (WithInitial.down f)).2 (isSplitEpi_of_epi _)
+
+/-- Every endomorphism monomorphism in `AugmentedSimplexCategory` is the identity. -/
+theorem eq_id_of_mono {X : AugmentedSimplexCategory} (f : X ⟶ X) [Mono f] : f = 𝟙 X := by
+  have : Epi f := epi_iff_surjective.mpr
+    (Finite.injective_iff_surjective.mp (mono_iff_injective.mp ‹Mono f›))
+  have : IsIso f := isIso_of_mono_of_epi f
+  exact eq_id_of_isIso f
+
+/-- Every endomorphism epimorphism in `AugmentedSimplexCategory` is the identity. -/
+theorem eq_id_of_epi {X : AugmentedSimplexCategory} (f : X ⟶ X) [Epi f] : f = 𝟙 X := by
+  have : Mono f := mono_iff_injective.mpr
+    (Finite.injective_iff_surjective.mpr (epi_iff_surjective.mp ‹Epi f›))
+  have : IsIso f := isIso_of_mono_of_epi f
+  exact eq_id_of_isIso f
 
 instance : HasStrongEpiMonoFactorisations AugmentedSimplexCategory where
   has_fac {X Y} f := by

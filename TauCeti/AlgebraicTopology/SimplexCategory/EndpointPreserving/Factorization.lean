@@ -171,6 +171,18 @@ instance : StrongEpiCategory BotPreserving :=
     (fun f _ ↦ (mono_iff_mono_hom f).mp inferInstance)
     (fun f _ ↦ (epi_iff_epi_hom f).mp inferInstance)
 
+/-- Every endomorphism monomorphism in `BotPreserving` is the identity. -/
+theorem eq_id_of_mono {X : BotPreserving} (f : X ⟶ X) [Mono f] : f = 𝟙 X := by
+  have := (mono_iff_mono_hom f).mp ‹Mono f›
+  apply WideSubcategory.hom_ext
+  exact _root_.SimplexCategory.eq_id_of_mono f.hom
+
+/-- Every endomorphism epimorphism in `BotPreserving` is the identity. -/
+theorem eq_id_of_epi {X : BotPreserving} (f : X ⟶ X) [Epi f] : f = 𝟙 X := by
+  have := (epi_iff_epi_hom f).mp ‹Epi f›
+  apply WideSubcategory.hom_ext
+  exact _root_.SimplexCategory.eq_id_of_epi f.hom
+
 instance : HasStrongEpiMonoFactorisations BotPreserving :=
   MorphismProperty.hasStrongEpiMonoFactorisations_wideSubcategory preservesBot
 
@@ -244,6 +256,18 @@ instance : StrongEpiCategory TopPreserving :=
   MorphismProperty.strongEpiCategory_wideSubcategory preservesTop
     (fun f _ ↦ (mono_iff_mono_hom f).mp inferInstance)
     (fun f _ ↦ (epi_iff_epi_hom f).mp inferInstance)
+
+/-- Every endomorphism monomorphism in `TopPreserving` is the identity. -/
+theorem eq_id_of_mono {X : TopPreserving} (f : X ⟶ X) [Mono f] : f = 𝟙 X := by
+  have := (mono_iff_mono_hom f).mp ‹Mono f›
+  apply WideSubcategory.hom_ext
+  exact _root_.SimplexCategory.eq_id_of_mono f.hom
+
+/-- Every endomorphism epimorphism in `TopPreserving` is the identity. -/
+theorem eq_id_of_epi {X : TopPreserving} (f : X ⟶ X) [Epi f] : f = 𝟙 X := by
+  have := (epi_iff_epi_hom f).mp ‹Epi f›
+  apply WideSubcategory.hom_ext
+  exact _root_.SimplexCategory.eq_id_of_epi f.hom
 
 instance : HasStrongEpiMonoFactorisations TopPreserving :=
   MorphismProperty.hasStrongEpiMonoFactorisations_wideSubcategory preservesTop
@@ -322,6 +346,18 @@ instance : StrongEpiCategory EndpointPreserving :=
   MorphismProperty.strongEpiCategory_wideSubcategory preservesEndpoints
     (fun f _ ↦ (mono_iff_mono_hom f).mp inferInstance)
     (fun f _ ↦ (epi_iff_epi_hom f).mp inferInstance)
+
+/-- Every endomorphism monomorphism in `EndpointPreserving` is the identity. -/
+theorem eq_id_of_mono {X : EndpointPreserving} (f : X ⟶ X) [Mono f] : f = 𝟙 X := by
+  have := (mono_iff_mono_hom f).mp ‹Mono f›
+  apply WideSubcategory.hom_ext
+  exact _root_.SimplexCategory.eq_id_of_mono f.hom
+
+/-- Every endomorphism epimorphism in `EndpointPreserving` is the identity. -/
+theorem eq_id_of_epi {X : EndpointPreserving} (f : X ⟶ X) [Epi f] : f = 𝟙 X := by
+  have := (epi_iff_epi_hom f).mp ‹Epi f›
+  apply WideSubcategory.hom_ext
+  exact _root_.SimplexCategory.eq_id_of_epi f.hom
 
 instance : HasStrongEpiMonoFactorisations EndpointPreserving :=
   MorphismProperty.hasStrongEpiMonoFactorisations_wideSubcategory preservesEndpoints

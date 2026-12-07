@@ -72,12 +72,6 @@ instance : minusOrdinal.IsIso := by
   rw [← minusSimplexIso_inverse_eq_minusOrdinal]
   exact minusSimplexIso.symm.isIso_functor
 
-/-- The opposite augmented ordinal of a negative endopath has cardinality half its path
-length. -/
-theorem minusOrdinal_obj_eq (p : minus ⟶ minus) :
-    minusOrdinal.obj p = op (ofCard (p.length / 2)) := by
-  rw [← card_minusOrdinal_obj p, ofCard_card]
-
 private theorem minusOrdinal_map_heq_of_plusOrdinal
     {p q : minus ⟶ minus} (α : p ⟶ q) {u v : plus ⟶ plus} {β : u ⟶ v}
     {X Y : _root_.AugmentedSimplexCategory} {γ : X ⟶ Y}
@@ -102,11 +96,14 @@ theorem minusOrdinal_map_unit_whiskered (a b : ℕ) :
   · exact (dualCell_whiskerLeft_whiskerRight_heq _ _ _).trans
       (Bicategory.whiskerLeft_whiskerRight_heq (by simp [swap]) rfl rfl
         (heq_of_eq dualCell_unit) (by simp [swap]))
-  · rw [fg_loopPow_comp_f_comp_gf, fg_loopPow_comp_f_comp_g_comp_fg_loopPow,
-      plusOrdinal_obj_loopPow]
-    exact (congrArg ofCard (by omega)).trans (ofCard_succ _)
-  · rw [Strict.comp_id, fg_loopPow_comp_f_comp_g_comp_fg_loopPow, plusOrdinal_obj_loopPow]
-    exact ofCard_succ _
+  · rw [plusOrdinal_obj_eq, inclusion_obj, ← ofCard_succ]
+    congr 1
+    simp only [length_comp, length_f, length_g, length_fg_loopPow]
+    omega
+  · rw [plusOrdinal_obj_eq, inclusion_obj, ← ofCard_succ]
+    congr 1
+    simp only [length_comp, length_id, length_f, length_g, length_fg_loopPow]
+    omega
 
 /-- The doubly whiskered counit on empty paths maps under `minusOrdinal` to the opposite of
 `∅ → [0]`. -/
@@ -115,6 +112,7 @@ theorem minusOrdinal_map_counit_whiskered_zero :
       (WithInitial.starInitial.to (.of ⦋0⦌)).op := by
   refine minusOrdinal_map_heq_of_plusOrdinal _ ?_ ?_ ?_ ?_ ?_ plusOrdinal_map_unit_whiskered_zero
   · rw [Strict.comp_id, Strict.comp_id]
+    -- swapPath preserves the empty path and exchanges the two generating edges.
     rfl
   · simp [swap]
   · exact (dualCell_whiskerLeft_whiskerRight_heq _ _ _).trans

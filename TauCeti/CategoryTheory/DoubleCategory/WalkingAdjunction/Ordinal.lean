@@ -140,6 +140,28 @@ theorem plusSimplex_obj_plusOrdinal_obj (p : plus ⟶ plus) :
   obtain ⟨X, rfl⟩ := plusSimplex_obj_bijective.surjective p
   rw [plusOrdinal_obj_plusSimplex_obj]
 
+/-- Path length is determined by the size of its plus ordinal interpretation. -/
+theorem length_eq_plusOrdinal_obj (p : plus ⟶ plus) :
+    p.length = 2 * (plusOrdinal.obj p).card := by
+  have h := congrArg Quiver.Path.length (plusSimplex_obj_plusOrdinal_obj p)
+  rw [length_plusSimplex_obj] at h
+  exact h.symm
+
+/-- The cardinality of the augmented ordinal of a positive endopath is half its path length. -/
+theorem plusOrdinal_obj_eq (p : plus ⟶ plus) :
+    plusOrdinal.obj p = TauCeti.AugmentedSimplexCategory.ofCard (p.length / 2) := by
+  have hlen : (plusOrdinal.obj p).card = p.length / 2 := by
+    have h := congrArg Quiver.Path.length (plusSimplex_obj_plusOrdinal_obj p)
+    rw [length_plusSimplex_obj] at h
+    omega
+  rw [← hlen, _root_.AugmentedSimplexCategory.ofCard_card]
+
+/-- Every plus endopath is the alternating loop indexed by half its length. -/
+@[simp]
+theorem fg_loopPow_length_div_two (p : plus ⟶ plus) :
+    (f ≫ g).loopPow (p.length / 2) = p := by
+  conv_rhs => rw [← plusSimplex_obj_plusOrdinal_obj p, plusOrdinal_obj_eq, plusSimplex_obj_ofCard]
+
 /-- The generating unit is the unique map from the empty ordinal to a singleton. -/
 @[simp]
 theorem plusOrdinal_map_unit :

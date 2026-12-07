@@ -180,15 +180,6 @@ theorem plusOrdinal_map_counit_whiskered (n m : ℕ) :
     (_root_.SimplexCategory.σ (n := n + m) ⟨m, by omega⟩)
   exact hmap.symm.trans hid
 
-/-- The cardinality of the augmented ordinal of a positive endopath is half its path length. -/
-theorem plusOrdinal_obj_eq (p : plus ⟶ plus) :
-    plusOrdinal.obj p = TauCeti.AugmentedSimplexCategory.ofCard (p.length / 2) := by
-  have hlen : (plusOrdinal.obj p).card = p.length / 2 := by
-    have h := congrArg Quiver.Path.length (plusSimplex_obj_plusOrdinal_obj p)
-    rw [length_plusSimplex_obj] at h
-    omega
-  rw [← hlen, _root_.AugmentedSimplexCategory.ofCard_card]
-
 /-- The doubly whiskered unit on empty paths maps under `plusOrdinal` to `∅ → [0]`. -/
 theorem plusOrdinal_map_unit_whiskered_zero :
     plusOrdinal.map (((𝟙 plus) ◁ unit) ▷ 𝟙 plus) ≍
@@ -197,6 +188,7 @@ theorem plusOrdinal_map_unit_whiskered_zero :
     simp only [id_whiskerLeft, whiskerRight_id, Strict.leftUnitor_eqToIso,
       Strict.rightUnitor_eqToIso, eqToIso.hom, eqToIso.inv,
       eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+    -- The strict unitors are equality transports; their remaining identity cell is unit.
     rfl
   exact (plusOrdinal.map_heq (by simp) (by simp) hcell).trans (heq_of_eq plusOrdinal_map_unit)
 

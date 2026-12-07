@@ -27,7 +27,7 @@ unique up to the identity equality on the intermediate object.
 * `CategoryTheory.Limits.StrongEpiMonoFactorisation.obj_eq_of_skeletal`: two strong epi-mono
   factorizations of the same morphism in a skeletal category have equal intermediate objects.
 * `CategoryTheory.Limits.StrongEpiMonoFactorisation.eq_of_skeletal` and
-  `CategoryTheory.Limits.epi_mono_factorisation_unique_of_skeletal`: in a skeletal category whose
+  `CategoryTheory.Limits.epi_mono_factorization_unique_of_skeletal`: in a skeletal category whose
   only endo-isomorphisms are identities, strong epi-mono (and, under `StrongEpiCategory`, general
   epi-mono) factorizations of the same morphism are unique.
 * `CategoryTheory.MorphismProperty.strongEpiCategory_wideSubcategory` and
@@ -47,12 +47,7 @@ theorem strongEpiCategory_imp_of_isEquivalence {C D : Type*} [Category* C] [Cate
   strongEpi_of_epi {X Y} f _ := by
     have : Epi (F.inv.map f) := F.inv.map_epi f
     have : StrongEpi (F.inv.map f) := strongEpi_of_epi _
-    have : StrongEpi (F.map (F.inv.map f)) := Adjunction.strongEpi_map_of_isEquivalence _
-    have hf : f = F.asEquivalence.counitIso.inv.app X ≫ F.map (F.inv.map f) ≫
-        F.asEquivalence.counitIso.hom.app Y := by
-      simp [Category.assoc]
-    rw [hf]
-    exact strongEpi_comp _ _
+    exact (F.inv.strongEpi_map_iff_strongEpi_of_isEquivalence f).mp inferInstance
 
 end CategoryTheory.Functor
 
@@ -84,7 +79,7 @@ theorem StrongEpiMonoFactorisation.eq_of_skeletal {C : Type*} [Category* C] (hS 
 
 /-- In a skeletal `StrongEpiCategory` whose only endo-isomorphisms are identities, epi-mono
 factorizations of the same morphism are unique. -/
-theorem epi_mono_factorisation_unique_of_skeletal {C : Type*} [Category* C] [StrongEpiCategory C]
+theorem epi_mono_factorization_unique_of_skeletal {C : Type*} [Category* C] [StrongEpiCategory C]
     (hS : Skeletal C) (hIso : ∀ {Z : C} (g : Z ⟶ Z) [IsIso g], g = 𝟙 Z)
     {X Y I₁ I₂ : C} {f : X ⟶ Y} (e₁ : X ⟶ I₁) (m₁ : I₁ ⟶ Y) [Epi e₁] [Mono m₁]
     (fac₁ : e₁ ≫ m₁ = f) (e₂ : X ⟶ I₂) (m₂ : I₂ ⟶ Y) [Epi e₂] [Mono m₂]
@@ -103,8 +98,8 @@ namespace CategoryTheory.MorphismProperty
 open Limits
 
 /-- A multiplicative wide subcategory of a `StrongEpiCategory` whose monomorphisms and
-epimorphisms are reflected by the ambient category is itself a `StrongEpiCategory` when `P`
-cancels along monomorphisms on the right. -/
+epimorphisms are preserved by the inclusion into the ambient category is itself a
+`StrongEpiCategory` when `P` cancels along monomorphisms on the right. -/
 theorem strongEpiCategory_wideSubcategory {C : Type*} [Category* C] [StrongEpiCategory C]
     (P : MorphismProperty C) [P.IsMultiplicative]
     [P.HasOfPostcompProperty (monomorphisms C)]

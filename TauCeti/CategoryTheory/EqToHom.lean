@@ -369,29 +369,16 @@ end CategoryTheory.WideSubcategory
 
 namespace CategoryTheory.MorphismProperty
 
-/-- Transport a morphism property along a heterogeneous equality of morphisms between equal
-endpoints. -/
-theorem of_heq {C : Type*} [Category* C] (W : MorphismProperty C) {X X' Y Y' : C}
-    {f : X ⟶ Y} {g : X' ⟶ Y'} (hX : X = X') (hY : Y = Y') (h : f ≍ g) (hg : W g) : W f := by
-  subst hX hY
-  obtain rfl := eq_of_heq h
-  exact hg
-
-/-- Reflect a morphism property across a strict functor retraction `G ⋙ F = 𝟭 D`. -/
-theorem of_comp_eq_id {C D : Type*} [Category* C] [Category* D] (W : MorphismProperty D)
-    {F : C ⥤ D} {G : D ⥤ C} (hGF : G ⋙ F = 𝟭 D) {X Y : D} {f : X ⟶ Y}
-    (hf : W (F.map (G.map f))) : W f :=
-  W.of_heq (Functor.congr_obj hGF X).symm (Functor.congr_obj hGF Y).symm
-    (Functor.hcongr_hom hGF f).symm hf
-
 /-- Transport a morphism property along a strict functor retraction `G ⋙ F = 𝟭 D` and a
 heterogeneous equality `G.map f ≍ g`. -/
 theorem map_of_heq_of_comp_eq_id {C D : Type*} [Category* C] [Category* D] (W : MorphismProperty D)
     {F : C ⥤ D} {G : D ⥤ C} (hGF : G ⋙ F = 𝟭 D) {X Y : D} {f : X ⟶ Y} (hf : W f)
     {A B : C} {g : A ⟶ B} (hA : G.obj X = A) (hB : G.obj Y = B) (h : G.map f ≍ g) :
-    W (F.map g) :=
-  W.of_heq ((congrArg F.obj hA.symm).trans (Functor.congr_obj hGF X))
-    ((congrArg F.obj hB.symm).trans (Functor.congr_obj hGF Y))
-    ((F.map_heq hA hB h).symm.trans (Functor.hcongr_hom hGF f)) hf
+    W (F.map g) := by
+  have hX := ((congrArg F.obj hA.symm).trans (Functor.congr_obj hGF X))
+  have hY := ((congrArg F.obj hB.symm).trans (Functor.congr_obj hGF Y))
+  exact W.of_eq hf hX.symm hY.symm
+    ((conj_eqToHom_iff_heq' _ _ hX hY.symm).mpr
+      ((F.map_heq hA hB h).symm.trans (Functor.hcongr_hom hGF f)))
 
 end CategoryTheory.MorphismProperty

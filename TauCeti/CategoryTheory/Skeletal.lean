@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Skeletal
+public import Mathlib.CategoryTheory.Functor.EpiMono
 public import Mathlib.CategoryTheory.Widesubcategory
 public import Mathlib.Data.Set.Finite.Range
 
@@ -113,6 +114,22 @@ theorem Skeletal.wideSubcategory {C : Type*} [Category* C] (hC : Skeletal C)
 theorem Functor.eq_id_of_isIso {C D : Type*} [Category* C] [Category* D]
     (F : C ⥤ D) [F.Faithful] (hD : ∀ {Y : D} (g : Y ⟶ Y) [IsIso g], g = 𝟙 Y)
     {X : C} (f : X ⟶ X) [IsIso f] : f = 𝟙 X :=
+  F.map_injective ((hD (F.map f)).trans (F.map_id X).symm)
+
+/-- A faithful functor preserving monomorphisms reflects the property that every
+endomorphism monomorphism is the identity. -/
+theorem Functor.eq_id_of_mono {C D : Type*} [Category* C] [Category* D]
+    (F : C ⥤ D) [F.Faithful] [F.PreservesMonomorphisms]
+    (hD : ∀ {Y : D} (g : Y ⟶ Y) [Mono g], g = 𝟙 Y)
+    {X : C} (f : X ⟶ X) [Mono f] : f = 𝟙 X :=
+  F.map_injective ((hD (F.map f)).trans (F.map_id X).symm)
+
+/-- A faithful functor preserving epimorphisms reflects the property that every
+endomorphism epimorphism is the identity. -/
+theorem Functor.eq_id_of_epi {C D : Type*} [Category* C] [Category* D]
+    (F : C ⥤ D) [F.Faithful] [F.PreservesEpimorphisms]
+    (hD : ∀ {Y : D} (g : Y ⟶ Y) [Epi g], g = 𝟙 Y)
+    {X : C} (f : X ⟶ X) [Epi f] : f = 𝟙 X :=
   F.map_injective ((hD (F.map f)).trans (F.map_id X).symm)
 
 end CategoryTheory
