@@ -328,8 +328,9 @@ private theorem airyZeta_inverse {ζ z : ℂ} (hz : z = (3 * ζ / 2) ^ (2 / 3 : 
   rcases eq_or_ne ζ 0 with rfl | hζ
   · left
     simp [hz]
-  have h := three_mul_div_two_cpow_two_thirds_arg_and_cpow_three_halves (ζ := ζ)
-  exact Or.inr ⟨by simp [hz, hζ], hz ▸ h.1.1, hz ▸ h.1.2, hz ▸ h.2.symm⟩
+  have h := arg_three_mul_div_two_cpow_two_thirds (ζ := ζ)
+  exact Or.inr ⟨by simp [hz, hζ], hz ▸ h.1, hz ▸ h.2,
+    hz ▸ two_thirds_mul_three_mul_div_two_cpow_two_thirds_cpow_three_halves.symm⟩
 
 /-- Solve both orders of the inverse J system together. -/
 private theorem besselJ_one_third_pair {ζ : ℂ} :

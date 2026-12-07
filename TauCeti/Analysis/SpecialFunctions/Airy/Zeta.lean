@@ -26,8 +26,9 @@ inverse, used in the Bessel representations of DLMF §9.6.
 * `Real.ofReal_airyZeta`, `Real.airyZeta_rpow_two_thirds`: the complex cast and real inverse.
 * `TauCeti.two_thirds_mul_cpow_three_halves_sq_div_four`: square of the complex coordinate.
 * `TauCeti.two_thirds_mul_cpow_three_halves_div_two_cpow`: principal powers of the half coordinate.
-* `TauCeti.three_mul_div_two_cpow_two_thirds_arg_and_cpow_three_halves`: the complex inverse
-  and its principal phase bounds.
+* `TauCeti.arg_three_mul_div_two_cpow_two_thirds`: principal phase bounds for the inverse.
+* `TauCeti.two_thirds_mul_three_mul_div_two_cpow_two_thirds_cpow_three_halves`: the complex
+  inverse identity.
 
 ## References
 
@@ -131,13 +132,10 @@ theorem two_thirds_mul_cpow_three_halves_div_two_cpow {z : ℂ}
     ← Complex.cpow_neg]
   norm_num
 
-/-- The principal inverse Airy coordinate has phase in `(-2π/3, 2π/3]` and recovers `ζ`.
-The zero case also satisfies both assertions. -/
-theorem three_mul_div_two_cpow_two_thirds_arg_and_cpow_three_halves {ζ : ℂ} :
-    let z := (3 * ζ / 2) ^ (2 / 3 : ℂ)
-    (-(2 * Real.pi / 3) < Complex.arg z ∧ Complex.arg z ≤ 2 * Real.pi / 3) ∧
-      (2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) = ζ := by
-  dsimp only
+/-- The principal inverse Airy coordinate has phase in `(-2π/3, 2π/3]`, including at zero. -/
+theorem arg_three_mul_div_two_cpow_two_thirds {ζ : ℂ} :
+    -(2 * Real.pi / 3) < Complex.arg ((3 * ζ / 2) ^ (2 / 3 : ℂ)) ∧
+      Complex.arg ((3 * ζ / 2) ^ (2 / 3 : ℂ)) ≤ 2 * Real.pi / 3 := by
   have hphase : Complex.arg (3 * ζ / 2) * (2 / 3) ∈
       Set.Ioc (-Real.pi) Real.pi := by
     constructor <;> linarith [Complex.neg_pi_lt_arg (3 * ζ / 2),
@@ -145,14 +143,20 @@ theorem three_mul_div_two_cpow_two_thirds_arg_and_cpow_three_halves {ζ : ℂ} :
   have harg : Complex.arg ((3 * ζ / 2) ^ (2 / 3 : ℂ)) =
       Complex.arg (3 * ζ / 2) * (2 / 3) := by
     simpa using arg_cpow_of_arg_mul_mem_Ioc hphase
+  constructor
+  · rw [harg]; linarith [Complex.neg_pi_lt_arg (3 * ζ / 2)]
+  · rw [harg]; linarith [Complex.arg_le_pi (3 * ζ / 2)]
+
+/-- The principal inverse Airy coordinate recovers `ζ`, including at zero. -/
+@[simp]
+theorem two_thirds_mul_three_mul_div_two_cpow_two_thirds_cpow_three_halves {ζ : ℂ} :
+    (2 / 3 : ℂ) * ((3 * ζ / 2) ^ (2 / 3 : ℂ)) ^ (3 / 2 : ℂ) = ζ := by
   have hinv := cpow_inv_cpow_of_arg_mem_Ioc (u := 3 * ζ / 2)
     (by norm_num : (0 : ℝ) < 3 / 2)
     ⟨by linarith [Complex.neg_pi_lt_arg (3 * ζ / 2), Real.pi_pos],
       by linarith [Complex.arg_le_pi (3 * ζ / 2), Real.pi_pos]⟩
   norm_num at hinv
-  refine ⟨⟨?_, ?_⟩, ?_⟩
-  · rw [harg]; linarith [Complex.neg_pi_lt_arg (3 * ζ / 2)]
-  · rw [harg]; linarith [Complex.arg_le_pi (3 * ζ / 2)]
-  · rw [hinv]; ring
+  rw [hinv]
+  ring
 
 end TauCeti
