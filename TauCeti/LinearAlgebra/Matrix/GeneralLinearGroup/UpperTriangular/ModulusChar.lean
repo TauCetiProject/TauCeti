@@ -110,16 +110,19 @@ theorem borelModulusChar_eq_prod_zpow (ν : G →* H) (t : m → G) :
         ((#(Finset.univ.filter fun k : m ↦ i < k) : ℤ) -
           #(Finset.univ.filter fun k : m ↦ k < i)) := by
   rw [borelModulusChar_apply, Finset.prod_mul_distrib, Finset.prod_inv_distrib]
-  have h1 : ∏ p ∈ (Finset.univ : Finset (m × m)).filter (fun p ↦ p.fst < p.snd), ν (t p.fst) =
-      ∏ i : m, ν (t i) ^ #(Finset.univ.filter fun k : m ↦ i < k) := by
+  have hprod (r : m → m → Prop) [DecidableRel r] :
+      ∏ p ∈ (Finset.univ : Finset (m × m)).filter (fun p ↦ r p.fst p.snd), ν (t p.fst) =
+        ∏ i : m, ν (t i) ^ #(Finset.univ.filter fun k : m ↦ r i k) := by
     rw [Finset.prod_filter, ← Finset.univ_product_univ, Finset.prod_product]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     simp [Finset.prod_ite, Finset.prod_const]
+  have h1 := hprod (· < ·)
   have h2 : ∏ p ∈ (Finset.univ : Finset (m × m)).filter (fun p ↦ p.fst < p.snd), ν (t p.snd) =
       ∏ j : m, ν (t j) ^ #(Finset.univ.filter fun k : m ↦ k < j) := by
-    rw [Finset.prod_filter, ← Finset.univ_product_univ, Finset.prod_product_right]
-    refine Finset.prod_congr rfl fun j _ ↦ ?_
-    simp [Finset.prod_ite, Finset.prod_const]
+    rw [Finset.prod_equiv (Equiv.prodComm m m) (s := (Finset.univ : Finset (m × m)).filter
+        fun p ↦ p.fst < p.snd) (t := (Finset.univ : Finset (m × m)).filter fun p ↦ p.snd < p.fst)
+        (g := fun p ↦ ν (t p.fst)) (by simp) (by simp)]
+    exact hprod (fun i k ↦ k < i)
   rw [h1, h2, ← Finset.prod_inv_distrib, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [zpow_sub, zpow_natCast, zpow_natCast]
@@ -188,17 +191,13 @@ theorem shiftedTorusChar_eq_borelModulusChar_mul {ν ν_half : G →* H}
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   have hpart := (Finset.card_filter_lt_add_card_filter_gt_add_one (Finset.mem_univ i)).trans
     Finset.card_univ
-  rw [hν (t i), ← pow_mul, ← zpow_natCast (ν_half (t i)), ← zpow_natCast (ν_half (t i))]
-  calc
-    θ i (t i) * ν_half (t i) ^ ((2 * #(Finset.univ.filter fun k : m ↦ i < k) : ℕ) : ℤ)
-      = ν_half (t i) ^ (((#(Finset.univ.filter fun k : m ↦ i < k) : ℤ) -
-          #(Finset.univ.filter fun k : m ↦ k < i)) + ((Fintype.card m - 1 : ℕ) : ℤ)) *
-          θ i (t i) := by
-        rw [mul_comm]; congr 2; omega
-    _ = ν_half (t i) ^ ((#(Finset.univ.filter fun k : m ↦ i < k) : ℤ) -
-          #(Finset.univ.filter fun k : m ↦ k < i)) *
-          (θ i (t i) * ν_half (t i) ^ ((Fintype.card m - 1 : ℕ) : ℤ)) := by
-        rw [zpow_add, mul_right_comm, mul_assoc]
+  have hexp : ((2 * #(Finset.univ.filter fun k : m ↦ i < k) : ℕ) : ℤ) =
+      ((#(Finset.univ.filter fun k : m ↦ i < k) : ℤ) -
+        #(Finset.univ.filter fun k : m ↦ k < i)) + ((Fintype.card m - 1 : ℕ) : ℤ) := by
+    omega
+  rw [hν (t i), ← pow_mul, ← zpow_natCast (ν_half (t i)), ← zpow_natCast (ν_half (t i)),
+    hexp, zpow_add]
+  ac_rfl
 
 end ShiftedFactorization
 
