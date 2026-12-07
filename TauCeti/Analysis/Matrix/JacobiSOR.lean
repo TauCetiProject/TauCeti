@@ -42,6 +42,8 @@ that need an inverse assume that the diagonal entries of `A` are units.
   `jacobiMatrix A`.
 * `Matrix.isFixedPt_jacobiMatrix_iff`: the fixed points of the Jacobi map are the solutions of
   `A *ᵥ x = b`.
+* `Matrix.jacobiMatrix_eq_neg_inv_mul_strictLowerPart_add_inv_mul_strictUpperPart`: the Jacobi
+  matrix is `-(D⁻¹ * L + D⁻¹ * U)` when the diagonal entries of `A` are units.
 * `Matrix.sorMatrix A ω`, `Matrix.sorIterate A ω b x₀`: the SOR iteration matrix and the SOR
   iterates.
 * `Matrix.diagonal_add_smul_strictLowerPart_eq`: `D + ω • L = ((1 - ω) • D - ω • U) + ω • A`.
@@ -53,6 +55,8 @@ that need an inverse assume that the diagonal entries of `A` are units.
 * `Matrix.sorMatrix_eq_one_sub_smul_nonsing_inv_mul`:
   `sorMatrix A ω = 1 - ω • ((D + ω • L)⁻¹ * A)`.
 * `Matrix.det_sorMatrix`: `det (sorMatrix A ω) = (1 - ω) ^ n`.
+* `Matrix.det_scalar_sub_sorMatrix`:
+  `det (t - sorMatrix A ω) = det ((t + ω - 1) • 1 + ω • (t • (D⁻¹ * L) + D⁻¹ * U))`.
 * `Matrix.isFixedPt_sorMatrix_iff`: the fixed points of the SOR map are the solutions of
   `A *ᵥ x = b`.
 
@@ -213,6 +217,20 @@ section SORLinearOrder
 
 variable [LinearOrder ι]
 
+/-- When the diagonal entries of `A` are units, the Jacobi matrix is `-(D⁻¹ * L + D⁻¹ * U)`,
+where `D`, `L` and `U` are the diagonal, the strictly lower and the strictly upper triangular
+parts of `A`. -/
+theorem jacobiMatrix_eq_neg_inv_mul_strictLowerPart_add_inv_mul_strictUpperPart
+    {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)) :
+    jacobiMatrix A = -((diagonal A.diag)⁻¹ * strictLowerPart A +
+      (diagonal A.diag)⁻¹ * strictUpperPart A) := by
+  have h : (diagonal A.diag)⁻¹ * (diagonal A.diag + strictLowerPart A + strictUpperPart A) =
+      (diagonal A.diag)⁻¹ * A := by
+    rw [diagonal_diag_add_strictLowerPart_add_strictUpperPart]
+  rw [jacobiMatrix_def, ← h, Matrix.mul_add, Matrix.mul_add,
+    nonsing_inv_mul _ (isUnit_det_diagonal_diag hA)]
+  abel
+
 /-- The determinant of `D + ω • L` is the product of the diagonal entries of `A`, where `D` and
 `L` are the diagonal and the strictly lower triangular parts of `A`. -/
 theorem det_diagonal_add_smul_strictLowerPart (A : Matrix ι ι R) (ω : R) :
@@ -269,6 +287,30 @@ theorem det_sorMatrix {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)) (ω : R)
   rw [sorMatrix, det_mul, det_nonsing_inv, det_diagonal_add_smul_strictLowerPart, hN]
   -- Cancel the unit `∏ i, A i i`.
   rw [mul_comm _ (∏ i, A i i), Ring.inverse_mul_cancel_left _ _ (IsUnit.prod_univ_iff.mpr hA)]
+
+/-- The determinant identity behind Young's relation: if the diagonal entries of `A` are units,
+then `det (t - sorMatrix A ω) = det ((t + ω - 1) • 1 + ω • (t • (D⁻¹ * L) + D⁻¹ * U))`, where
+`D`, `L` and `U` are the diagonal, the strictly lower and the strictly upper triangular parts of
+`A`. -/
+theorem det_scalar_sub_sorMatrix {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)) (ω t : R) :
+    (scalar ι t - sorMatrix A ω).det =
+      ((t + ω - 1) • 1 + ω • (t • ((diagonal A.diag)⁻¹ * strictLowerPart A) +
+        (diagonal A.diag)⁻¹ * strictUpperPart A)).det := by
+  have hDD : diagonal A.diag * (diagonal A.diag)⁻¹ = 1 :=
+    mul_nonsing_inv _ (isUnit_det_diagonal_diag hA)
+  -- Multiply `t - sorMatrix A ω` on the left by `D + ω • L` and factor out `D`.
+  have hP : (diagonal A.diag + ω • strictLowerPart A) * (scalar ι t - sorMatrix A ω) =
+      diagonal A.diag * ((t + ω - 1) • 1 + ω • (t • ((diagonal A.diag)⁻¹ * strictLowerPart A) +
+        (diagonal A.diag)⁻¹ * strictUpperPart A)) := by
+    rw [Matrix.mul_sub, diagonal_add_smul_strictLowerPart_mul_sorMatrix hA, scalar_apply,
+      ← smul_one_eq_diagonal]
+    simp only [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one, ← Matrix.mul_assoc, hDD,
+      Matrix.one_mul]
+    module
+  have hdet := congrArg det hP
+  rw [det_mul, det_mul, det_diagonal_add_smul_strictLowerPart, det_diagonal] at hdet
+  -- Cancel the unit `∏ i, A i i`.
+  exact (IsUnit.prod_univ_iff.mpr hA).mul_left_cancel hdet
 
 /-- If the diagonal entries of `A` are units and `ω` is a non-zero-divisor, the fixed points of
 the SOR map `x ↦ sorMatrix A ω *ᵥ x + ω • ((D + ω • L)⁻¹ *ᵥ b)` are exactly the solutions of

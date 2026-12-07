@@ -36,8 +36,10 @@ the critical embedding: it is bounded, compact above the critical order and not 
 * **Failure of compactness at the critical order.** No operator `W^{n+l,1}(V) → W^{l,∞}(V)`
   keeping the chart data is compact, for a nonempty manifold of positive dimension and a nonzero
   fibre, assuming extension by zero from one chart at order `n + l`
-  (`TauCeti.SobolevSection.not_isCompactOperator_top_of_hasExtensionByZero`), which holds over
-  surfaces (`TauCeti.SobolevSection.not_isCompactOperator_top`). The concentrating bumps of
+  (`TauCeti.SobolevSection.not_isCompactOperator_top_of_hasExtensionByZero`). This holds for
+  smooth bundles over compact Hausdorff manifolds in every dimension
+  (`TauCeti.SobolevSection.hasExtensionByZero`), so no such operator is compact there
+  (`TauCeti.SobolevSection.not_isCompactOperator_top`). The concentrating bumps of
   `TauCeti.SobolevSection.exists_seq_norm_le_and_le_norm_iteratedFDeriv_sub_of_hasExtensionByZero`
   form a bounded sequence in `W^{n+l,1}(V)` whose smooth chart readings have pairwise uniformly
   separated `l`-th derivatives, and the `W^{l,∞}` norm bounds these derivatives at every point of
@@ -51,7 +53,8 @@ the critical embedding: it is bounded, compact above the critical order and not 
   `W^{k,1}(V) → W^{l,∞}(V)` is compact for `n + l < k`.
 * `TauCeti.SobolevSection.not_isCompactOperator_top_of_hasExtensionByZero` and
   `TauCeti.SobolevSection.not_isCompactOperator_top`: the critical operator
-  `W^{n+l,1}(V) → W^{l,∞}(V)` is not compact, under extension by zero and over surfaces.
+  `W^{n+l,1}(V) → W^{l,∞}(V)` is not compact, under extension by zero and over every compact
+  Hausdorff base of positive dimension.
 
 ## References
 
@@ -173,6 +176,18 @@ theorem not_isCompactOperator_top_of_hasExtensionByZero [IsManifold 𝓘(ℝ, E)
     nlinarith
   linarith
 
+/-- **The critical Sobolev embedding into `W^{l,∞}` sections is not compact.** On a nonempty compact
+manifold without boundary of dimension `n ≥ 1`, given by a finite bundle atlas of a Hausdorff
+manifold, for a nonzero model fibre and a Haar measure `μ` on `E`, no operator
+`W^{n+l,1}(V) → W^{l,∞}(V)` keeping the chart data is compact. -/
+theorem not_isCompactOperator_top [T2Space M] {μ : Measure E} [μ.IsAddHaarMeasure]
+    {T : SobolevSection A μ 1 (finrank ℝ E + l) →L[ℝ] SobolevSection A μ ∞ l}
+    (hT : ∀ w i, A.sectionChartData.chartValueL μ ∞ l i (T w)
+      =ᵐ[μ.restrict (A.image i)]
+        A.sectionChartData.chartValueL μ 1 (finrank ℝ E + l) i w) :
+    ¬ IsCompactOperator T :=
+  not_isCompactOperator_top_of_hasExtensionByZero hasExtensionByZero hT
+
 end SobolevSection
 
 end General
@@ -189,18 +204,6 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(
   {A : FiniteBundleAtlas ℂ M F V} {l : ℕ}
 
 namespace SobolevSection
-
-/-- **The critical Sobolev embedding into `W^{l,∞}` sections over a surface is not compact.** Over
-a nonempty compact smooth surface and for a nonzero model fibre, no operator
-`W^{2+l,1}(V) → W^{l,∞}(V)` keeping the chart data is compact. -/
-theorem not_isCompactOperator_top
-    {T : SobolevSection A volume 1 (finrank ℝ ℂ + l) →L[ℝ] SobolevSection A volume ∞ l}
-    (hT : ∀ w i, A.sectionChartData.chartValueL volume ∞ l i (T w)
-      =ᵐ[volume.restrict (A.image i)]
-        A.sectionChartData.chartValueL volume 1 (finrank ℝ ℂ + l) i w) :
-    ¬ IsCompactOperator T :=
-  not_isCompactOperator_top_of_hasExtensionByZero
-    (hasExtensionByZero_of_le (n := ∞) (by simp) (mod_cast le_top)) hT
 
 /-- **Check.** Over a compact surface the critical embedding `W^{2,1}(V) → W^{0,∞}(V) = L^∞(V)`
 is a bounded operator that is not compact, while `W^{3,1}(V) → L^∞(V)` is compact. -/

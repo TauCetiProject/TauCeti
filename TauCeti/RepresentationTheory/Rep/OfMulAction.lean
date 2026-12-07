@@ -38,6 +38,11 @@ representative of its orbit, so the permutation representation `k[X]` is free ov
 ring, with basis the chosen representatives of the orbits. In particular it is a projective
 object of `Rep k G`.
 
+For a point `x` of a `G`-set `X`, the basis vector `[x]` is fixed by the stabilizer of `x`, so
+`r ↦ r • [x]` and `m ↦ [x] ⊗ m` are morphisms of representations of that stabilizer, from `k` to
+`k[X]` and from `M` to `k[X] ⊗ M`. Shapiro's lemma for transitive permutation representations is
+stated through them.
+
 ## Main definitions
 
 * `TauCeti.ofMulActionIsoCongr`: an equivariant equivalence of `G`-sets induces an isomorphism
@@ -49,6 +54,10 @@ object of `Rep k G`.
 * `TauCeti.quotientBotIsoLeftRegular`: `k[G ⧸ ⊥] ≅ k[G]` with the left regular action.
 * `TauCeti.ofMulActionIsoFree`: for a free action, `k[X]` is the free representation on the
   orbits.
+* `TauCeti.stabilizerSingleHom k G x`: the morphism `k ⟶ Res_{Stab x} k[X]`, `r ↦ r • [x]`, of
+  representations of the stabilizer of `x`.
+* `TauCeti.stabilizerSingleTensorHom x M`: the morphism
+  `Res_{Stab x} M ⟶ Res_{Stab x} (k[X] ⊗ M)`, `m ↦ [x] ⊗ m`.
 
 ## Main results
 
@@ -340,6 +349,61 @@ theorem quotientTopIsoTrivial_inv_hom_apply (r : k) :
   simp [quotientTopIsoTrivial, Representation.ofMulActionSubsingletonEquivTrivial]
 
 end QuotientTop
+
+section Stabilizer
+
+open MonoidalCategory
+open _root_.MulAction (stabilizer mem_stabilizer_iff)
+
+variable (k : Type u) [CommRing k] (G : Type u) [Group G] {X : Type u} [MulAction G X]
+
+/-- For a point `x` of a `G`-set `X`, the morphism of representations of the stabilizer of `x`
+from the trivial representation `k` to the permutation representation `k[X]`, sending `r` to
+`r • [x]`. -/
+noncomputable def stabilizerSingleHom (x : X) :
+    Rep.trivial k (stabilizer G x) k ⟶ Rep.res (stabilizer G x).subtype (Rep.ofMulAction k G X) :=
+  Rep.ofHom
+    { toLinearMap := MonoidAlgebra.lsingle x
+      isIntertwining' g := by
+        ext
+        simp [Representation.ofMulAction_single, mem_stabilizer_iff.mp g.prop] }
+
+@[simp]
+theorem stabilizerSingleHom_hom_toLinearMap (x : X) :
+    (stabilizerSingleHom k G x).hom.toLinearMap = MonoidAlgebra.lsingle x := by
+  simp [stabilizerSingleHom]
+
+@[simp]
+theorem stabilizerSingleHom_hom_apply (x : X) (r : k) :
+    (stabilizerSingleHom k G x).hom r = MonoidAlgebra.single x r := by
+  simp [stabilizerSingleHom]
+
+variable {k G}
+
+/-- For a point `x` of a `G`-set `X` and a representation `M` of `G`, the morphism of
+representations of the stabilizer of `x` from `M` to `k[X] ⊗ M`, sending `m` to `[x] ⊗ m`. -/
+noncomputable def stabilizerSingleTensorHom (x : X) (M : Rep.{u} k G) :
+    Rep.res (stabilizer G x).subtype M ⟶
+      Rep.res (stabilizer G x).subtype (Rep.ofMulAction k G X ⊗ M) :=
+  Rep.ofHom
+    { toLinearMap := TensorProduct.mk k _ _ (MonoidAlgebra.single x 1)
+      isIntertwining' g := by
+        ext
+        simp [Representation.ofMulAction_single, mem_stabilizer_iff.mp g.prop] }
+
+@[simp]
+theorem stabilizerSingleTensorHom_hom_toLinearMap (x : X) (M : Rep.{u} k G) :
+    (stabilizerSingleTensorHom x M).hom.toLinearMap =
+      TensorProduct.mk k _ _ (MonoidAlgebra.single x (1 : k)) := by
+  simp [stabilizerSingleTensorHom]
+
+-- Not `@[simp]`: `simp` rewrites the carrier and action of `k[X] ⊗ M` in the implicit type of the
+-- coercion on the left-hand side; `stabilizerSingleTensorHom_hom_toLinearMap` is the `simp` form.
+theorem stabilizerSingleTensorHom_hom_apply (x : X) (M : Rep.{u} k G) (m : M) :
+    (stabilizerSingleTensorHom x M).hom m = MonoidAlgebra.single x (1 : k) ⊗ₜ[k] m := by
+  simp [stabilizerSingleTensorHom]
+
+end Stabilizer
 
 section Free
 

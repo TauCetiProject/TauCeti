@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Binary
 public import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.QuadraticForm.Representation
@@ -400,6 +401,17 @@ exactly when `Q` vanishes on it and it has half the ambient dimension. -/
 theorem isMaxIsotropic_iff_two_mul_finrank_eq [FiniteDimensional K V] (hQ : Q.radical = ⊥) :
     Q.IsMaxIsotropic W ↔ Q.IsTotallyIsotropic W ∧ 2 * finrank K W = finrank K V :=
   and_congr_right fun hW ↦ hW.orthogonal_polarBilin_eq_self_iff hQ
+
+/-- In finite dimension, twice the dimension of a maximal isotropic subspace equals the
+ambient dimension plus the dimension of the polar kernel. -/
+theorem IsMaxIsotropic.two_mul_finrank_eq_finrank_add_finrank_ker [FiniteDimensional K V]
+    (hW : Q.IsMaxIsotropic W) : 2 * finrank K W = finrank K V + finrank K Q.polarBilin.ker := by
+  have hker : Q.polarBilin.ker ≤ W := by
+    rw [← LinearMap.BilinForm.orthogonal_top_eq_ker Q.isRefl_polarBilin]
+    exact hW.orthogonal_polarBilin_eq ▸ LinearMap.BilinForm.orthogonal_le le_top
+  have hd := LinearMap.BilinForm.finrank_add_finrank_orthogonal' (B := Q.polarBilin) W
+  rw [hW.orthogonal_polarBilin_eq, inf_eq_right.mpr hker] at hd
+  simpa only [two_mul] using hd
 
 /-- In a finite-dimensional quadratic space with trivial radical, a maximal isotropic subspace has
 half the ambient dimension. -/

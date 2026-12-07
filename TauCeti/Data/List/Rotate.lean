@@ -47,6 +47,9 @@ cycle of digits is compared with the same construction for a rotated cycle.
 * `List.prod_take_mul_prod_take_rotate`: the prefix products of a rotated list, computed from
   the prefix products of the doubled list.
 * `List.ofFn_comp_finRotate_pow`: precomposing with a power of `finRotate` rotates `List.ofFn`.
+* `List.rotate_eq_getElem_cons_drop_append_take` and
+  `List.rotate_add_one_eq_drop_append_take_append_getElem`: rotating by `k` brings the entry `l[k]`
+  to the front, and rotating once more moves it to the end.
 * `List.apply_rotate_of_append_singleton`: a function of lists that is unchanged by moving the
   first entry to the end is invariant under every rotation.
 * `List.rotate_flatten_replicate`: rotating the power `wⁿ = (replicate n w).flatten` of a word
@@ -219,6 +222,17 @@ theorem ofFn_comp_finRotate_pow {α : Type*} {n : ℕ} (f : Fin n → α) (k : �
     simp only [List.getElem_ofFn, Function.comp_apply, getElem_rotate, length_ofFn]
     congr 1
     exact Fin.ext (Fin.coe_finRotate_pow k ⟨i, hi⟩)
+
+/-- Rotating a list by `k < l.length` brings its entry `l[k]` to the front. -/
+theorem rotate_eq_getElem_cons_drop_append_take {α : Type*} {l : List α} {k : ℕ}
+    (hk : k < l.length) : l.rotate k = l[k] :: (l.drop (k + 1) ++ l.take k) := by
+  rw [rotate_eq_drop_append_take hk.le, drop_eq_getElem_cons hk, cons_append]
+
+/-- Rotating a list by `k + 1`, for `k < l.length`, moves its entry `l[k]` to the end. -/
+theorem rotate_add_one_eq_drop_append_take_append_getElem {α : Type*} {l : List α} {k : ℕ}
+    (hk : k < l.length) : l.rotate (k + 1) = l.drop (k + 1) ++ l.take k ++ [l[k]] := by
+  rw [← rotate_rotate, rotate_eq_getElem_cons_drop_append_take hk]
+  simp
 
 /-- A function of lists that does not change when the first entry is moved to the end is invariant
 under every rotation. -/

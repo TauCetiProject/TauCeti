@@ -291,7 +291,7 @@ private theorem HasGoodReduction.twistedTranslate_pow_mem_thetaBall_pow {a : ℕ
   have hfball : f ∈ D.thetaBall v f := mem_thetaBall_self hf
   -- the translate `s` of `f` by `(a + 1) • b` lies in the ball of `f`
   have hb' : (a + 1) • b ∈ D.riemannForm.dualSubmodule L := fun l hl ↦ by
-    simpa [riemannForm_nsmul] using hb l hl
+    simpa [map_nsmul] using hb l hl
   have hbt' := mem_torsionPoints_of_valuation_eq_one hN hNL hb'
   have hs := twistedTranslate_mem_thetaBall hb' hbt' hfball
   -- `t = f ^ a * s` is a theta function of `(a + 1) • D` and of a datum `D₁` on `L₀`
@@ -303,7 +303,7 @@ private theorem HasGoodReduction.twistedTranslate_pow_mem_thetaBall_pow {a : ℕ
     rwa [twistedTranslate_eq_of_form_eq D₀ hD₀, ← add_assoc, ← succ_nsmul, ← riemannChar_nsmul] at h
   -- the dual lattice of `L₀` for `D₁` lies in the dual lattice of `L` for `D`, as `L₀ ⊇ r⁻¹ L`
   have hE : D₁.riemannForm = (a + 1) • D.riemannForm := by
-    simp [D₁, riemannForm_add, riemannForm_ofAddChar, riemannForm_nsmul,
+    simp [D₁, map_add, riemannForm_ofAddChar, map_nsmul,
       riemannForm_eq_of_form_eq D₀ hD₀]
   have hdual : D₁.riemannForm.dualSubmodule L₀ ≤ D.riemannForm.dualSubmodule L := by
     rw [hE]

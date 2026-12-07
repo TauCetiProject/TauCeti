@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import TauCeti.LowDimTopology.Heegaard.MinusDifferential
+import Mathlib.Algebra.Field.ZMod
 
 /-!
 # The full multi-pointed differential of a Heegaard diagram
@@ -124,7 +125,10 @@ variable (H) in
 /-- The coefficient of the generator `y` in the full multi-pointed differential of the generator
 `x`: the sum of the monomials `∏_b X_b ^ n_b(D)` over the nonnegative domains `D` of Maslov index
 one from `x` to `y`. This is meaningful when the set `H.minusDomains χ x y` of these domains is
-finite; for an infinite set the coefficient is `0`. -/
+finite, for instance when the diagram is strongly admissible at `y` and its basepoints lie in
+distinct sphere-with-holes components of `Σ - α`
+(`StronglyAdmissible.finite_minusDomains_of_alphaComponent`); for an infinite set the coefficient
+is `0`. -/
 noncomputable def fullCoefficient (χ : Region → ℤ) (x y : H.Generator) :
     MvPolynomial Basepoint (ZMod 2) :=
   ∑ᶠ D ∈ H.minusDomains χ x y, ∏ b, X b ^ (D (H.basepoint b)).toNat
@@ -358,6 +362,32 @@ theorem aevalFullDifferential_zero (hfin : ∀ x y, (H.minusDomains χ x y).Fini
     simp [hatDifferential_single_apply, constantCoeff_fullCoefficient (hfin x y)]
 
 end Specialization
+
+section ForgetBasepoints
+
+variable {B₁ B₂ : Type*} [Fintype B₁] [Fintype B₂]
+
+/-- **Setting variables to `1` forgets their basepoints.** For a diagram whose basepoints are
+split as `B₁ ⊕ B₂`, keeping the variables of the basepoints in `B₁` and setting those in `B₂` to
+`1` in the full differential gives the full differential of the same diagram pointed at the
+basepoints in `B₁` alone: both count the same domains, recording only their multiplicities at the
+basepoints in `B₁`. For a grid diagram, with the `O`-markings in `B₁` and the `X`-markings in
+`B₂`, this is the filtered grid differential
+(`TauCeti.GridDiagram.fullDifferential_withBasepoints_comp_domLCongr`). -/
+theorem aevalFullDifferential_sumElim_X_one {χ : Region → ℤ}
+    (H : HeegaardRegionSystem n Point Region (B₁ ⊕ B₂)) :
+    H.aevalFullDifferential χ (Sum.elim X 1 : B₁ ⊕ B₂ → MvPolynomial B₁ (ZMod 2)) =
+      (H.withBasepoints fun b => H.basepoint (Sum.inl b)).fullDifferential χ := by
+  refine Finsupp.lhom_ext fun x a => Finsupp.ext fun y => ?_
+  rw [aevalFullDifferential_single_apply, fullDifferential_single_apply,
+    aeval_fullCoefficient _ fun m => Finset.prod_ne_zero_iff.2
+      fun b _ => pow_ne_zero _ (by cases b <;> simp [X_ne_zero]),
+    fullCoefficient_def]
+  congr 1
+  exact finsum_mem_congr (minusDomains_withBasepoints _).symm fun D _ => by
+    simp [Fintype.prod_sum_type]
+
+end ForgetBasepoints
 
 end HeegaardRegionSystem
 

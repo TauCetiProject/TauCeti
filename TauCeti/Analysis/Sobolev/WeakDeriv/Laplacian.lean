@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
+public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -39,6 +40,9 @@ used.
   integration by parts in one direction, `∫ ∂ᵥ∂ᵥφ • u = ∫ φ • ∂ᵥ∂ᵥu`.
 * `ContDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian`: Green's second identity
   against a test function, `∫ Δφ • u = ∫ φ • Δu`.
+* `ContDiffOn.integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_laplacian`: Green's first
+  identity against a test field, `∫ ⟪∇w, ∇φ⟫_HS = -∫ ⟪Δw, φ⟫`, for fields with values in a real
+  inner product space.
 * `ContDiffOn.eqOn_laplacian_of_forall_integral_laplacian_smul_eq`: conversely, a `C²` function
   whose distributional Laplacian is a continuous function `f` satisfies `Δu = f` pointwise.
 * `InnerProductSpace.HarmonicOnNhd.integral_laplacian_smul_eq_zero`: a harmonic function is
@@ -149,6 +153,62 @@ theorem _root_.ContDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian
         beta_reduce
         by_cases hx : x ∈ (Ω : Set E)
         · rw [hΔu x hx, Finset.smul_sum]
+        · simp [φ.zero_on_compl hx]
+
+/-- **Green's first identity against a test field.** For `w` of class `C²` on the open set `Ω`,
+with values in a real inner product space `G`, and a test field `φ` on `Ω` with values in `G`,
+`∫ ⟪∇w, ∇φ⟫_HS ∂μ = -∫ ⟪Δw, φ⟫ ∂μ`, where `⟪A, B⟫_HS = ∑ᵢ ⟪A eᵢ, B eᵢ⟫` is the Hilbert–Schmidt
+inner product. -/
+theorem _root_.ContDiffOn.integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_laplacian
+    {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G] {w : E → G}
+    (hw : ContDiffOn ℝ 2 w Ω) (φ : 𝓓(Ω, G)) :
+    ∫ x, (fderiv ℝ w x).hilbertSchmidtInner (fderiv ℝ (φ : E → G) x) ∂μ =
+      -∫ x, ⟪Δ w x, φ x⟫_ℝ ∂μ := by
+  have hΩ : IsOpen (Ω : Set E) := Ω.isOpen
+  set b := stdOrthonormalBasis ℝ E
+  have hKΩ : tsupport (φ : E → G) ⊆ Ω := φ.tsupport_subset
+  have hzero : ∀ x ∉ tsupport (φ : E → G), (φ : E → G) x = 0 ∧ fderiv ℝ (φ : E → G) x = 0 :=
+    fun x hx ↦ ⟨image_eq_zero_of_notMem_tsupport hx, fderiv_of_notMem_tsupport ℝ hx⟩
+  -- A function continuous on `Ω` that vanishes off the support of `φ` is integrable.
+  have hint {g : E → ℝ} (hg : ContinuousOn g Ω) (hg0 : ∀ x ∉ tsupport (φ : E → G), g x = 0) :
+      Integrable g μ :=
+    ((hg.mono hKΩ).integrableOn_compact φ.hasCompactSupport.isCompact
+      ).integrable_of_forall_notMem_eq_zero hg0
+  -- The first derivatives of `w` in the basis directions are `C¹` on `Ω`.
+  have hw₁ : ∀ i, ContDiffOn ℝ 1 (fun y ↦ fderiv ℝ w y (b i)) Ω := fun i ↦
+    (hw.fderiv_of_isOpen hΩ (by norm_num)).clm_apply contDiffOn_const
+  have hφ₁ : ∀ i, ContinuousOn (fun x ↦ fderiv ℝ (φ : E → G) x (b i)) Ω := fun i ↦
+    ((φ.contDiff.continuous_fderiv (by simp)).clm_apply continuous_const).continuousOn
+  have hI₁ (i) : Integrable (fun x ↦ ⟪fderiv ℝ (fun y ↦ fderiv ℝ w y (b i)) x (b i), φ x⟫_ℝ) μ :=
+    hint ((hw.continuousOn_fderiv_fderiv_apply hΩ (b i)).inner φ.continuous.continuousOn)
+      fun x hx ↦ by simp [(hzero x hx).1]
+  have hI₂ (i) : Integrable (fun x ↦ ⟪fderiv ℝ w x (b i), fderiv ℝ (φ : E → G) x (b i)⟫_ℝ) μ :=
+    hint ((hw₁ i).continuousOn.inner (hφ₁ i)) fun x hx ↦ by simp [(hzero x hx).2]
+  -- One integration by parts in each basis direction.
+  have hdir (i) : ∫ x, ⟪fderiv ℝ w x (b i), fderiv ℝ (φ : E → G) x (b i)⟫_ℝ ∂μ =
+      -∫ x, ⟪fderiv ℝ (fun y ↦ fderiv ℝ w y (b i)) x (b i), φ x⟫_ℝ ∂μ :=
+    integral_bilinear_hasFDerivAt_right_eq_neg_left_of_integrable (B := innerSL ℝ) (hI₁ i) (hI₂ i)
+      (hint ((hw₁ i).continuousOn.inner φ.continuous.continuousOn) fun x hx ↦ by
+        simp [(hzero x hx).1])
+      (fun x hx ↦ (((hw₁ i).differentiableOn one_ne_zero).differentiableAt
+        (hΩ.mem_nhds (hKΩ hx))).hasFDerivAt)
+      fun x _ ↦ (φ.contDiff.differentiable (by simp) x).hasFDerivAt
+  calc ∫ x, (fderiv ℝ w x).hilbertSchmidtInner (fderiv ℝ (φ : E → G) x) ∂μ
+      = ∑ i, ∫ x, ⟪fderiv ℝ w x (b i), fderiv ℝ (φ : E → G) x (b i)⟫_ℝ ∂μ := by
+        simp_rw [ContinuousLinearMap.hilbertSchmidtInner_eq_sum _ _ b]
+        exact integral_finsetSum _ fun i _ ↦ hI₂ i
+    _ = -∑ i, ∫ x, ⟪fderiv ℝ (fun y ↦ fderiv ℝ w y (b i)) x (b i), φ x⟫_ℝ ∂μ := by
+        rw [← Finset.sum_neg_distrib]
+        exact Finset.sum_congr rfl fun i _ ↦ hdir i
+    _ = -∫ x, ⟪Δ w x, φ x⟫_ℝ ∂μ := by
+        rw [← integral_finsetSum _ fun i _ ↦ hI₁ i]
+        congr 1
+        refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+        beta_reduce
+        by_cases hx : x ∈ (Ω : Set E)
+        · rw [laplacian_eq_sum_fderiv_fderiv_apply b
+            (((hw.fderiv_of_isOpen hΩ (by norm_num) : ContDiffOn ℝ 1 (fderiv ℝ w) Ω
+              ).differentiableOn one_ne_zero).differentiableAt (hΩ.mem_nhds hx)), sum_inner]
         · simp [φ.zero_on_compl hx]
 
 /-- **A `C²` distributional solution of `Δu = f` is a classical one.** If `u` is `C²` on the open

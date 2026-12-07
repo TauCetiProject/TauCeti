@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.PiTensorProduct.TwoStrand
 public import TauCeti.LinearAlgebra.SymmetricPower.Basis
+public import TauCeti.LinearAlgebra.TensorPower.Symmetric
 public import TauCeti.LinearAlgebra.TensorProduct.Symmetric
 public import TauCeti.LinearAlgebra.Trace.Exact
 
@@ -41,12 +42,18 @@ eigenspace presentation is the one a topological or analytic development has to 
 of `M ⊗[R] M` carries a topology where a quotient of a `PiTensorProduct` carries none — so these
 comparisons are what let a statement proved there be read as a statement about `Sym²` and `⋀²`.
 
+In degree two, `TensorPower.symmetricTensorsTwoEquiv` identifies the permutation-invariant
+submodule of the second tensor power with the flip-fixed submodule of the binary tensor square,
+without assuming that `2` is invertible.
+
 ## Main definitions
 
 * `TauCeti.tensorSwap` exchanges the two factors of a tensor square; it needs no hypothesis on
   `2`, and is what the two orders on a tensor square are compared by.
 * `TauCeti.tensorProductEquivTensorSquare` identifies the binary tensor square `M ⊗[R] M` with
   the second tensor power `⨂[R]^2 M`.
+* `TensorPower.symmetricTensorsTwoEquiv` identifies the symmetric tensors of degree two with
+  `TauCeti.symmetricTensors R M` and commutes with the maps induced by linear maps.
 * `SymmetricPower.toTensorSquare` embeds a symmetric square by averaging the two orders.
 * `exteriorPower.toTensorSquare` embeds an exterior square by alternating the two orders.
 * `TauCeti.tensorSquareEquivSymmetricExterior` is the resulting direct-sum decomposition.
@@ -56,6 +63,8 @@ comparisons are what let a statement proved there be read as a statement about `
 
 ## Main results
 
+* `TensorPower.tensorProductEquivTensorSquare_mem_symmetricTensors_iff` characterizes the
+  permutation-invariant tensors in the second tensor power as the images of flip-fixed tensors.
 * `exteriorPower.range_toTensorPower_two_eq_ker_symmetricPower_mk`: antisymmetrization and
   the symmetric quotient are exact without an assumption on `2`.
 * `exteriorPower.exact_toTensorPower_two_symmetricPower_mk`: the same exactness in the
@@ -88,15 +97,13 @@ public section
 
 open scoped TensorProduct
 
-universe v w
-
-variable (R : Type) (M : Type v)
+universe u v w
 
 namespace TauCeti
 
 section Swap
 
-variable [CommSemiring R] [AddCommMonoid M] [Module R M]
+variable (R : Type u) (M : Type v) [CommSemiring R] [AddCommMonoid M] [Module R M]
 
 /-- The swap of the two factors of a tensor square, `x ⊗ₜ y ↦ y ⊗ₜ x`. -/
 noncomputable def tensorSwap : (⨂[R]^2 M) ≃ₗ[R] ⨂[R]^2 M :=
@@ -185,9 +192,83 @@ theorem tensorProductEquivTensorSquare_comp_map {N : Type w} [AddCommMonoid N] [
   refine congrArg (PiTensorProduct.tprod R) (funext fun i ↦ ?_)
   fin_cases i <;> rfl
 
+/-- The inverse comparison sends the diagonal map on the second tensor power to `f ⊗ f`. -/
+@[simp]
+theorem tensorProductEquivTensorSquare_symm_map {N : Type w} [AddCommMonoid N] [Module R N]
+    (f : M →ₗ[R] N) (x : ⨂[R]^2 M) :
+    (tensorProductEquivTensorSquare R N).symm (PiTensorProduct.map (fun _ : Fin 2 ↦ f) x) =
+      TensorProduct.map f f ((tensorProductEquivTensorSquare R M).symm x) := by
+  apply (tensorProductEquivTensorSquare R N).injective
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+    using (DFunLike.congr_fun (tensorProductEquivTensorSquare_comp_map R M f)
+      ((tensorProductEquivTensorSquare R M).symm x)).symm
+
 end Swap
 
 end TauCeti
+
+/-! ### Symmetric tensors of degree two -/
+
+namespace TensorPower
+
+variable {R : Type u} {M : Type v} [CommSemiring R] [AddCommMonoid M] [Module R M]
+
+/-- Viewed in the second tensor power, a binary tensor is invariant under all permutations
+exactly when the binary flip fixes it. -/
+@[simp high]
+theorem tensorProductEquivTensorSquare_mem_symmetricTensors_iff {z : M ⊗[R] M} :
+    TauCeti.tensorProductEquivTensorSquare R M z ∈ symmetricTensors R M 2 ↔
+      z ∈ TauCeti.symmetricTensors R M := by
+  let e := TauCeti.tensorProductEquivTensorSquare R M
+  rw [mem_symmetricTensors, TauCeti.mem_symmetricTensors]
+  have hswap : TauCeti.tensorSwap R M (e z) = e z ↔ TensorProduct.comm R M M z = z := by
+    rw [← TauCeti.tensorProductEquivTensorSquare_comm, e.injective.eq_iff]
+  constructor
+  · intro h
+    have hfix := h (Equiv.swap 0 1)
+    rw [← TauCeti.tensorSwap.eq_1] at hfix
+    exact hswap.mp hfix
+  · intro h σ
+    rcases σ.eq_one_or_swap_fin_two with rfl | rfl
+    · simp only [Equiv.Perm.one_def, PiTensorProduct.reindex_refl, LinearEquiv.refl_apply]
+    · rw [← TauCeti.tensorSwap.eq_1]
+      exact hswap.mpr h
+
+variable (R M) in
+/-- In degree two, the symmetric tensors are the tensors fixed by the binary flip, via
+`TauCeti.tensorProductEquivTensorSquare` (Roby, *Lois polynômes*, III §5). -/
+noncomputable def symmetricTensorsTwoEquiv :
+    symmetricTensors R M 2 ≃ₗ[R] TauCeti.symmetricTensors R M :=
+  (TauCeti.tensorProductEquivTensorSquare R M).symm.ofSubmodules _ _
+    (Submodule.ext fun z ↦ (Submodule.mem_map_equiv _).trans
+      (tensorProductEquivTensorSquare_mem_symmetricTensors_iff (z := z)))
+
+/-- The comparison in degree two forgets the `Fin 2` indexing of the tensor factors. -/
+@[simp]
+theorem coe_symmetricTensorsTwoEquiv_apply (t : symmetricTensors R M 2) :
+    (symmetricTensorsTwoEquiv R M t : M ⊗[R] M) =
+      (TauCeti.tensorProductEquivTensorSquare R M).symm (t : ⨂[R]^2 M) := by
+  rw [symmetricTensorsTwoEquiv, LinearEquiv.ofSubmodules_apply]
+
+/-- The inverse comparison sends a flip-fixed tensor to the corresponding `Fin 2` tensor. -/
+@[simp]
+theorem coe_symmetricTensorsTwoEquiv_symm_apply (t : TauCeti.symmetricTensors R M) :
+    ((symmetricTensorsTwoEquiv R M).symm t : ⨂[R]^2 M) =
+      TauCeti.tensorProductEquivTensorSquare R M (t : M ⊗[R] M) := by
+  rw [symmetricTensorsTwoEquiv, LinearEquiv.ofSubmodules_symm_apply, LinearEquiv.symm_symm]
+
+/-- The comparison in degree two carries the map on symmetric tensors induced by `f` to
+the binary tensor map `f ⊗ f`. -/
+theorem symmetricTensorsTwoEquiv_mapSymmetricTensors {N : Type w} [AddCommMonoid N] [Module R N]
+    (f : M →ₗ[R] N) (t : symmetricTensors R M 2) :
+    (symmetricTensorsTwoEquiv R N (mapSymmetricTensors f 2 t) : N ⊗[R] N) =
+      TensorProduct.map f f (symmetricTensorsTwoEquiv R M t) := by
+  simp only [coe_symmetricTensorsTwoEquiv_apply, coe_mapSymmetricTensors_apply,
+    TauCeti.tensorProductEquivTensorSquare_symm_map]
+
+end TensorPower
+
+variable (R : Type) (M : Type v)
 
 namespace exteriorPower
 
@@ -391,7 +472,7 @@ theorem trace_piTensorProduct_map_two {R : Type} {M : Type*}
       = (SymmetricPower.map (ι := Fin 2) f) ∘ₗ (SymmetricPower.mk R (Fin 2) M) :=
     ext fun x ↦ (SymmetricPower.map_mk f x).symm
   have h := trace_eq_add_of_exact
-    exteriorPower.toTensorPower_injective_of_projective
+    exteriorPower.toTensorPower_injective_of_flat
     (range_eq_top.mp (SymmetricPower.range_mk R (Fin 2) M))
     exteriorPower.exact_toTensorPower_two_symmetricPower_mk
     (exteriorPower.toTensorPower_comp_map 2 f).symm hq
@@ -421,7 +502,7 @@ theorem trace_symmetricPower_sub_trace_exteriorPower {R : Type} {M : Type*}
         = (SymmetricPower.map (ι := Fin 2) f).comp (SymmetricPower.mk R (Fin 2) M) := by
     exact ext fun x ↦ by simp [← SymmetricPower.map_mk]
   have h := trace_eq_add_of_exact
-    exteriorPower.toTensorPower_injective_of_projective
+    exteriorPower.toTensorPower_injective_of_flat
     (range_eq_top.mp (SymmetricPower.range_mk R (Fin 2) M))
     exteriorPower.exact_toTensorPower_two_symmetricPower_mk
     hfi hfq

@@ -59,6 +59,8 @@ injective, the orbit projection is an open partial homeomorphism onto its image.
   every invariant subspace.
 * `Function.Injective.properlyDiscontinuousSMul`: proper discontinuity pulls back along an
   injective map of acting types that is compatible with the actions.
+* `MulActionHom.properlyDiscontinuousSMul`: both at once, proper discontinuity pulls back along a
+  continuous map equivariant along an injective map of acting types.
 * `Function.Surjective.properlyDiscontinuousSMul`: proper discontinuity pushes forward along a
   surjective map of acting types that is compatible with the actions.
 * `TauCeti.properlyDiscontinuousSMul_of_conjAct_smul_eq`: a conjugate `g H g⁻¹` of a
@@ -469,6 +471,26 @@ theorem properlyDiscontinuousSMul_of_conjAct_smul_eq {G X : Type*} [Group G] [To
 
 end TauCeti
 
+/-- **Proper discontinuity pulls back along continuous equivariant maps over injective maps of
+acting types.** If `φ : M → N` is injective, `f : X → Y` is continuous with
+`f (m • x) = φ m • f x`, and `N` acts properly discontinuously on `Y`, then `M` acts properly
+discontinuously on `X`. Its special cases are `Continuous.properlyDiscontinuousSMul` (where
+`φ = id`) and `Function.Injective.properlyDiscontinuousSMul` (where `f = id`). -/
+@[to_additive
+/-- **Proper discontinuity pulls back along continuous equivariant maps over injective maps of
+acting types.** If `φ : M → N` is injective, `f : X → Y` is continuous with
+`f (m +ᵥ x) = φ m +ᵥ f x`, and `N` acts properly discontinuously on `Y`, then `M` acts properly
+discontinuously on `X`. -/]
+theorem MulActionHom.properlyDiscontinuousSMul {M N X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [SMul M X] [SMul N Y] [ProperlyDiscontinuousSMul N Y] {φ : M → N}
+    (hφ : Function.Injective φ) (f : X →ₑ[φ] Y) (hf : Continuous f) :
+    ProperlyDiscontinuousSMul M X where
+  finite_disjoint_inter_image {K L} hK hL := by
+    refine ((ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := N) (hK.image hf)
+      (hL.image hf)).preimage hφ.injOn).subset ?_
+    rintro m ⟨_, ⟨x, hx, rfl⟩, hxL⟩
+    exact ⟨f (m • x), ⟨f x, ⟨x, hx, rfl⟩, (map_smulₛₗ f m x).symm⟩, ⟨m • x, hxL, rfl⟩⟩
+
 /-- **Proper discontinuity pulls back along continuous equivariant maps.** If `f : X → Y` is
 continuous and commutes with the actions of `G`, and `G` acts properly discontinuously on `Y`,
 then `G` acts properly discontinuously on `X`: an element moving a compact `K` to meet a compact
@@ -480,12 +502,8 @@ on `Y`, then `G` acts properly discontinuously on `X`. -/]
 theorem Continuous.properlyDiscontinuousSMul {G X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] [SMul G X] [SMul G Y] [ProperlyDiscontinuousSMul G Y] {f : X → Y}
     (hf : Continuous f) (hsmul : ∀ (g : G) (x : X), f (g • x) = g • f x) :
-    ProperlyDiscontinuousSMul G X where
-  finite_disjoint_inter_image {K L} hK hL := by
-    refine (ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := G) (hK.image hf)
-      (hL.image hf)).subset ?_
-    rintro g ⟨_, ⟨x, hx, rfl⟩, hxL⟩
-    exact ⟨f (g • x), ⟨f x, ⟨x, hx, rfl⟩, (hsmul g x).symm⟩, ⟨g • x, hxL, rfl⟩⟩
+    ProperlyDiscontinuousSMul G X :=
+  (⟨f, hsmul⟩ : X →ₑ[@id G] Y).properlyDiscontinuousSMul Function.injective_id hf
 
 /-- **Proper discontinuity pulls back along injective maps of acting types.** If `f : M → N` is
 injective, each `m` acts as `f m` does, and `N` acts properly discontinuously on `X`, then so does
@@ -497,12 +515,8 @@ injective, each `m` acts as `f m` does, and `N` acts properly discontinuously on
 `M`. -/]
 theorem Function.Injective.properlyDiscontinuousSMul {M N X : Type*} [TopologicalSpace X]
     [SMul M X] [SMul N X] [ProperlyDiscontinuousSMul N X] {f : M → N} (hf : Injective f)
-    (hsmul : ∀ (m : M) (x : X), f m • x = m • x) : ProperlyDiscontinuousSMul M X where
-  finite_disjoint_inter_image {K L} hK hL := by
-    refine ((ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := N) hK hL).preimage
-      hf.injOn).subset ?_
-    rintro m ⟨_, ⟨x, hx, rfl⟩, hxL⟩
-    exact ⟨m • x, ⟨x, hx, hsmul m x⟩, hxL⟩
+    (hsmul : ∀ (m : M) (x : X), f m • x = m • x) : ProperlyDiscontinuousSMul M X :=
+  (⟨id, fun m x ↦ (hsmul m x).symm⟩ : X →ₑ[f] X).properlyDiscontinuousSMul hf continuous_id
 
 /-- **Proper discontinuity pushes forward along surjective maps of acting types.** If
 `f : M → N` is surjective, each `f m` acts as `m` does, and `M` acts properly discontinuously on

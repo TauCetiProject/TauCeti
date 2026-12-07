@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 public import TauCeti.Analysis.Distribution.TestFunction.Lp
-public import TauCeti.Analysis.PDE.Incompressible.Solenoidal
+public import TauCeti.Analysis.PDE.Incompressible.Sobolev
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Derivative
 import TauCeti.Analysis.Distribution.TestFunction.Mollify
@@ -15,7 +15,7 @@ import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.PDE.Incompressible.Annihilator
 import TauCeti.Analysis.PDE.Incompressible.Convolution
 import TauCeti.Analysis.Sobolev.Mollification.Basic
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.Lp.Dual
 
 /-!
@@ -52,6 +52,10 @@ in `Lᵖ`.
   test fields.
 * `TauCeti.HasWeakFDerivOn.exists_mem_solenoidalSubmodule_eLpNorm_sub_le`: simultaneous
   approximation in `Lᵖ` of a solenoidal field and its weak derivative.
+* `TauCeti.SolenoidalW1p.IsTestField`: an element of `W^{1,p}_σ(E)` given by a test field.
+* `TauCeti.SolenoidalW1p.dense_setOf_exists_mem_solenoidalSubmodule`: the same density in the
+  space `W^{1,p}_σ(E)` itself. So a continuous linear functional on `H¹_σ(E)` is determined by its
+  values on solenoidal test fields.
 
 ## References
 
@@ -163,5 +167,44 @@ theorem HasWeakFDerivOn.exists_mem_solenoidalSubmodule_eLpNorm_sub_le (hp1 : 1 <
     rw [h]
     exact (eLpNorm_add_le Fact.out).trans <| add_le_add hn' <| (hK _ hfp).trans <|
       (mul_le_mul_right (hψu.trans (min_le_right _ _)) _).trans ENNReal.mul_div_le
+
+/-- An element `v` of `W^{1,p}_σ(E)` *is given by the test field* `φ` when its field and its weak
+derivative are the classes in `Lᵖ` of `φ` and of the derivative of `φ`. -/
+structure SolenoidalW1p.IsTestField (v : SolenoidalW1p E p μ) (φ : 𝓓((⊤ : Opens E), E)) :
+    Prop where
+  /-- The field of `v` is the class of `φ`. -/
+  toLpL_eq : (SolenoidalW1p.toLpL E p μ v : Lp E p μ) = TestFunction.ambientToLp ℝ p μ φ
+  /-- The weak derivative of `v` is the class of the derivative of `φ`. -/
+  weakFDerivL_eq : SolenoidalW1p.weakFDerivL E p μ v =
+    TestFunction.ambientToLp ℝ p μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)
+
+/-- **Solenoidal test fields are dense in `W^{1,p}_σ(E)`.** For `1 < p < ∞`, the elements of
+`W^{1,p}_σ(E)` given by a solenoidal test field (`TauCeti.SolenoidalW1p.IsTestField`) are dense.
+For `p = 2` this is density in `H¹_σ(E)`. -/
+theorem SolenoidalW1p.dense_setOf_exists_mem_solenoidalSubmodule (hp1 : 1 < p) (hp : p ≠ ∞) :
+    Dense {v : SolenoidalW1p E p μ |
+      ∃ φ ∈ TestFunction.solenoidalSubmodule (⊤ : Opens E), v.IsTestField φ} := by
+  open SolenoidalW1p in
+  refine Metric.dense_iff.2 fun v ε hε ↦ ?_
+  -- Approximate the field of `v` and its weak derivative by a solenoidal test field `φ`.
+  obtain ⟨φ, hφ, h₁, h₂⟩ := (hasWeakFDerivOn v).exists_mem_solenoidalSubmodule_eLpNorm_sub_le hp1
+    hp (mem_solenoidalLp_iff.1 (toLpL E p μ v).property) (Lp.memLp _) (Lp.memLp _)
+    (ENNReal.ofReal_pos.2 (half_pos hε)).ne'
+  -- The test field `φ` is itself an element `w` of `W^{1,p}_σ(E)`.
+  obtain ⟨w, hw, hw'⟩ := exists_toLpL_eq_and_weakFDerivL_eq (ambientToLp_mem_solenoidalLp_iff.2 hφ)
+    (TestFunction.hasWeakFDerivOn_ambientToLp (p := p) (ν := μ) (k := ⊤) le_top φ)
+  refine ⟨w, ?_, φ, hφ, hw, hw'⟩
+  -- The squared norm of `w - v` is the sum of two squares, each at most `(ε / 2)²`.
+  have e₁ : ‖toLpL E p μ (w - v)‖ ≤ ε / 2 := by
+    rw [map_sub, ← Submodule.norm_coe, Submodule.coe_sub, hw, TestFunction.norm_ambientToLp_sub]
+    exact ENNReal.toReal_le_of_le_ofReal (half_pos hε).le h₁
+  have e₂ : ‖weakFDerivL E p μ (w - v)‖ ≤ ε / 2 := by
+    rw [map_sub, hw', TestFunction.norm_ambientToLp_sub,
+      TestFunction.fderivCLM_apply_of_le φ le_top]
+    exact ENNReal.toReal_le_of_le_ofReal (half_pos hε).le h₂
+  have e := norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq (w - v)
+  rw [Metric.mem_ball, dist_eq_norm]
+  nlinarith [norm_nonneg (w - v), norm_nonneg (toLpL E p μ (w - v)),
+    norm_nonneg (weakFDerivL E p μ (w - v))]
 
 end TauCeti

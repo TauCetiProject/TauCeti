@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.PEquiv
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.LinearAlgebra.Matrix.Minor
 public import TauCeti.Order.Hom.PowersetCard
@@ -58,9 +60,12 @@ finite free module `F`, `LinearMap.det φ` multiplies `⋀[R]^r F` into
   `Matrix.det_eq_sum_compound_mul_compound_compl`,
   `Matrix.sum_compound_mul_compound_compl_eq_zero`: the generalised Laplace expansion along an
   `r`-element set of rows.
-* `Matrix.compound_mul_higherAdjugate` and `Matrix.higherAdjugate_mul_compound`:
-  `A.compound r * A.higherAdjugate r = A.det • 1` and
-  `A.higherAdjugate r * A.compound r = A.det • 1`.
+* `Matrix.compound_mul_higherAdjugate`, `Matrix.higherAdjugate_mul_compound`,
+  `Matrix.higherAdjugate_eq_det_smul_compound_inv`, and
+  `Matrix.compound_compl_eq_det_mul_compound_inv_transpose`: higher Cramer's rule and Jacobi's
+  complementary minor identity for invertible matrices.
+* `Matrix.compound_mul_revPerm_eq_sign_mul_topBlock`: right-multiplying by the order-reversing
+  permutation matrix moves the initial `r`-block to the complementary top block up to a sign.
 * `Matrix.higherAdjugate_zero`, `Matrix.higherAdjugate_one`, `Matrix.higherAdjugate_diagonal`,
   `Matrix.higherAdjugate_smul`, and `Matrix.higherAdjugate_mul_distrib`: zero, unit, diagonal,
   scalar, and multiplicative laws for `Matrix.higherAdjugate`.
@@ -731,5 +736,59 @@ theorem det_smul_mem_range_exteriorPower_map_toLin' {R ι : Type*} [CommRing R] 
     [DecidableEq ι] (A : Matrix ι ι R) (r : ℕ) (z : ⋀[R]^r (ι → R)) :
     A.det • z ∈ LinearMap.range (exteriorPower.map r A.toLin') := by
   simpa [Matrix.det_mulVecLin] using LinearMap.det_smul_mem_range_exteriorPower_map A.toLin' r z
+
+/-- For a square matrix `A` with invertible determinant, its `r`-th higher adjugate equals
+`A.det • A⁻¹.compound r`. -/
+theorem higherAdjugate_eq_det_smul_compound_inv {R ι : Type*} [CommRing R] [LinearOrder ι]
+    [Fintype ι] {A : Matrix ι ι R} (hA : IsUnit A.det) (r : ℕ) :
+    A.higherAdjugate r = A.det • A⁻¹.compound r := by
+  have hmul : A⁻¹.compound r * A.compound r = 1 := by
+    rw [← Matrix.compound_mul, Matrix.nonsing_inv_mul _ hA, Matrix.compound_one]
+  calc A.higherAdjugate r
+      = (A⁻¹.compound r * A.compound r) * A.higherAdjugate r := by rw [hmul, Matrix.one_mul]
+    _ = A⁻¹.compound r * (A.compound r * A.higherAdjugate r) := Matrix.mul_assoc _ _ _
+    _ = A.det • A⁻¹.compound r := by
+        rw [Matrix.compound_mul_higherAdjugate, Matrix.mul_smul, Matrix.mul_one]
+
+/-- **Jacobi's complementary-minor identity** in compound-matrix form: for an invertible square
+matrix `A` and `a`-element subsets `S, T`, the signed complementary `b × b` minor of `A` equals
+`A.det` times the `(S, T)` minor of `A⁻¹ᵀ`. -/
+theorem compound_compl_eq_det_mul_compound_inv_transpose {R ι : Type*} [CommRing R] [LinearOrder ι]
+    [Fintype ι] {a b : ℕ} (hab : b + a = Fintype.card ι) {A : Matrix ι ι R} (hA : IsUnit A.det)
+    (S T : Set.powersetCard ι a) :
+    (Set.powersetCard.sign S * Set.powersetCard.sign T) •
+        A.compound b (Set.powersetCard.compl hab S) (Set.powersetCard.compl hab T) =
+      A.det * A⁻¹ᵀ.compound a S T := by
+  have hT := congrArg Matrix.transpose (higherAdjugate_eq_det_smul_compound_inv hA a)
+  rw [Matrix.higherAdjugate_transpose, Matrix.transpose_smul, Matrix.compound_transpose] at hT
+  have hentry := congrFun (congrFun hT S) T
+  rw [Matrix.higherAdjugate_apply_of_add_eq Aᵀ hab, ← Matrix.compound_transpose A,
+    Matrix.transpose_apply, mul_comm (Set.powersetCard.sign T)] at hentry
+  simpa [smul_eq_mul] using hentry
+
+/-- Right-multiplying `A` by the order-reversal permutation matrix `Fin.revPerm.toPEquiv.toMatrix`
+carries the leading `a`-column minor on rows `S` to `(Fin.revPerm : Equiv.Perm (Fin a)).sign`
+times the minor on rows `S` and the top block `TauCeti.topBlock hab`. -/
+theorem compound_mul_revPerm_eq_sign_mul_topBlock {R : Type*} [CommRing R] {N a b : ℕ}
+    (hab : b + a = N) (A : Matrix (Fin N) (Fin N) R) (S : Set.powersetCard (Fin N) a) :
+    (A * (Fin.revPerm.toPEquiv.toMatrix : Matrix (Fin N) (Fin N) R)).compound a S
+        (Set.powersetCard.ofFinEmbEquiv (Fin.castLEOrderEmb (by omega : a ≤ N))) =
+      (((Fin.revPerm : Equiv.Perm (Fin a)).sign : ℤ) : R) *
+        A.compound a S (TauCeti.topBlock hab) := by
+  simp only [Matrix.compound_apply, Equiv.symm_apply_apply]
+  have hsub : (A * (Fin.revPerm.toPEquiv.toMatrix : Matrix (Fin N) (Fin N) R)).submatrix
+      (ofFinEmbEquiv.symm S) (Fin.castLEOrderEmb (by omega : a ≤ N)) =
+      (A.submatrix (ofFinEmbEquiv.symm S)
+        (ofFinEmbEquiv.symm (TauCeti.topBlock hab))).submatrix id Fin.revPerm := by
+    rw [PEquiv.mul_toMatrix_toPEquiv]
+    ext i k
+    simp only [Matrix.submatrix_apply, id_eq]
+    congr 1
+    ext
+    simp only [Fin.revPerm_symm, Fin.revPerm_apply, Fin.val_rev,
+      Fin.castLEOrderEmb_apply, Fin.val_castLE, TauCeti.val_ofFinEmbEquiv_symm_topBlock]
+    omega
+  rw [hsub, ← Matrix.det_transpose, Matrix.transpose_submatrix, Matrix.det_permute,
+    Matrix.det_transpose]
 
 end Matrix

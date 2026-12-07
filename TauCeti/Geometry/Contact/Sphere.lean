@@ -61,15 +61,20 @@ under the circle action `z ↦ u z` of the unit complex numbers
 the Hermitian inner product, and it takes the value `1 / 2` on the generator `i z` of that action
 (`TauCeti.SymplecticForm.sphereContactForm_apply_of_mvfderiv_eq_I_smul`).
 
-In the compatible case the Reeb orbits are the great circles `cos (2 t) x + sin (2 t) J x` of the
-complex lines through the points of `S`, the fibres of the Hopf fibration
+When the inner product is a multiple of the metric of a compatible complex structure,
+`ω(v, J w) = c ⟪v, w⟫`, then `K = J / c`, and the Reeb orbits are the great circles
+`cos (2 t / c) x + sin (2 t / c) J x` of the complex lines through the points of `S`, the fibres
+of the Hopf fibration
 (`TauCeti.SymplecticForm.isMIntegralCurve_reebVectorField_sphereContactForm_iff`), since the
 solutions of `γ' = θ J γ` are rotations
 (`TauCeti.AlmostComplexStructure.eq_cos_smul_add_sin_smul_of_hasDerivAt`). Every orbit is closed
-with minimal period `π`
+with minimal period `|c| π`
 (`TauCeti.SymplecticForm.periodic_iff_of_isMIntegralCurve_reebVectorField_sphereContactForm`), and
-the Reeb periods of the sphere are exactly the multiples `k π`
-(`TauCeti.SymplecticForm.exists_periodic_reebVectorField_sphereContactForm_iff`).
+the Reeb periods of the sphere are exactly the multiples `k c π`
+(`TauCeti.SymplecticForm.exists_periodic_reebVectorField_sphereContactForm_iff`). For
+`ω = Σⱼ dqⱼ ∧ dpⱼ` on `ℝ²ⁿ` the scale is `c = 1` and the minimal period is `π`; for the standard
+form `ω = 2 Σⱼ dxⱼ ∧ dyⱼ` on `ℂⁿ⁺¹` it is `c = 2`, the Reeb flow is the Hopf flow `z ↦ e^{it} z`
+and the minimal period is `2π` (`TauCeti.Geometry.Contact.Sphere.Hopf`).
 
 ## Main definitions
 
@@ -93,11 +98,11 @@ the Reeb periods of the sphere are exactly the multiples `k π`
 * `TauCeti.SymplecticForm.sphereContactForm_apply_of_mvfderiv_eq_I_smul`: for the Kähler form of
   `ℂ^ι`, it takes the value `1 / 2` on the generator `i z` of the circle action.
 * `TauCeti.SymplecticForm.isMIntegralCurve_reebVectorField_sphereContactForm_iff`: the Reeb
-  orbits of the unit sphere are the great circles `cos (2 t) x + sin (2 t) J x`.
+  orbits of the unit sphere are the great circles `cos (2 t / c) x + sin (2 t / c) J x`.
 * `TauCeti.SymplecticForm.periodic_iff_of_isMIntegralCurve_reebVectorField_sphereContactForm`:
-  every Reeb orbit has the periods `k π`, and no others.
+  every Reeb orbit has the periods `k c π`, and no others.
 * `TauCeti.SymplecticForm.exists_periodic_reebVectorField_sphereContactForm_iff`: the Reeb periods
-  of the unit sphere are the multiples of `π`.
+  of the unit sphere are the multiples of `c π`.
 
 ## References
 
@@ -352,97 +357,101 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 omit [FiniteDimensional ℝ E] in
 /-- The great circles `t ↦ cos (θ t) x + sin (θ t) J x` through the points of the unit sphere stay
-on it: for a compatible `J` the vectors `x` and `J x` are orthonormal, so the circle is the
-isometric image of the unit circle of `ℂ`. -/
-private theorem cos_smul_add_sin_smul_mem_sphere (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
-    {x : E} (hx : x ∈ sphere (0 : E) 1) (θ : ℝ) :
+on it: if the inner product is a multiple of the metric `ω(·, J ·)`, then `J` is an isometry, so
+the vectors `x` and `J x` are orthonormal and the circle is the isometric image of the unit circle
+of `ℂ`. -/
+private theorem cos_smul_add_sin_smul_mem_sphere {c : ℝ}
+    (hg : ∀ v w, ω v (J w) = c * ⟪v, w⟫) {x : E} (hx : x ∈ sphere (0 : E) 1) (θ : ℝ) :
     Real.cos θ • x + Real.sin θ • J x ∈ sphere (0 : E) 1 := by
-  have hJ (v w : E) : ⟪J v, J w⟫ = ⟪v, w⟫ := by
-    rw [inner_apply_left_eq_of_apply_apply_eq_inner hg, hg]
-  have h := J.norm_re_smul_add_im_smul hJ (norm_eq_of_mem_sphere ⟨x, hx⟩)
+  have h := J.norm_re_smul_add_im_smul (inner_apply_apply_eq_of_apply_apply_eq_mul_inner hg)
+    (norm_eq_of_mem_sphere ⟨x, hx⟩)
     (Complex.exp (θ * Complex.I))
   rw [Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im,
     Complex.norm_exp_ofReal_mul_I] at h
   rwa [mem_sphere_zero_iff_norm]
 
-/-- **The Reeb orbits of the unit sphere are great circles.** If the inner product of `E` is the
-metric `ω(·, J ·)`, a curve `γ` on the unit sphere is an integral curve of the Reeb vector field of
-the contact form `λ|S` exactly when it is the rotation `t ↦ cos (2 t) γ(0) + sin (2 t) J γ(0)` of
-its initial point along the complex line of `J` through it. These great circles are the fibres of
-the Hopf fibration. -/
-theorem isMIntegralCurve_reebVectorField_sphereContactForm_iff
-    (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) {γ : ℝ → sphere (0 : E) 1} :
+/-- **The Reeb orbits of the unit sphere are great circles.** If the inner product of `E` is a
+multiple of the metric `ω(·, J ·)`, `ω(v, J w) = c ⟪v, w⟫`, a curve `γ` on the unit sphere is an
+integral curve of the Reeb vector field of the contact form `λ|S` exactly when it is the rotation
+`t ↦ cos (2 t / c) γ(0) + sin (2 t / c) J γ(0)` of its initial point along the complex line of `J`
+through it. These great circles are the fibres of the Hopf fibration. -/
+theorem isMIntegralCurve_reebVectorField_sphereContactForm_iff {c : ℝ}
+    (hg : ∀ v w, ω v (J w) = c * ⟪v, w⟫) {γ : ℝ → sphere (0 : E) 1} :
     IsMIntegralCurve γ (ω.sphereContactForm n).reebVectorField ↔
-      ∀ t, (γ t : E) = Real.cos (2 * t) • (γ 0 : E) + Real.sin (2 * t) • J (γ 0 : E) := by
-  -- In ambient coordinates the Reeb field is `x ↦ 2 J x`.
+      ∀ t, (γ t : E) = Real.cos (2 / c * t) • (γ 0 : E) + Real.sin (2 / c * t) • J (γ 0 : E) := by
+  -- In ambient coordinates the Reeb field is `x ↦ (2 / c) J x`, as `ω(u, c⁻¹ J v) = ⟪u, v⟫`.
+  have hK := apply_inv_smul_apply_eq_inner_of_apply_apply_eq_mul_inner hg
   have hR (x : sphere (0 : E) 1) :
       mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) x
-        ((ω.sphereContactForm n).reebVectorField x) = (2 : ℝ) • J (x : E) := by
-    rw [← mvfderiv_apply_eq_mfderiv_apply]
-    exact ω.mvfderiv_reebVectorField_sphereContactForm hg x
+        ((ω.sphereContactForm n).reebVectorField x) = (2 / c) • J (x : E) := by
+    rw [← mvfderiv_apply_eq_mfderiv_apply, ω.mvfderiv_reebVectorField_sphereContactForm hK x,
+      smul_smul, div_eq_mul_inv]
   have hcoe (x : sphere (0 : E) 1) :
       HasMFDerivAt (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) x
         (mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) x) :=
     ((contMDiff_coe_sphere x).mdifferentiableAt one_ne_zero).hasMFDerivAt
   constructor
-  · -- The ambient curve solves `γ' = 2 J γ`, so it is a rotation.
+  · -- The ambient curve solves `γ' = (2 / c) J γ`, so it is a rotation.
     intro hγ
     rw [isMIntegralCurve_iff_isMIntegralCurveOn] at hγ
     have hmap := hγ.map_of_mfderiv_eq (f := ((↑) : sphere (0 : E) 1 → E))
-      (W := fun y : E ↦ (2 : ℝ) • J y) (fun t _ ↦ (hcoe (γ t)).mdifferentiableAt)
+      (W := fun y : E ↦ (2 / c) • J y) (fun t _ ↦ (hcoe (γ t)).mdifferentiableAt)
       (fun t _ ↦ hR (γ t))
     have hint := isMIntegralCurveOn_iff_isIntegralCurveOn.1 hmap
     exact J.eq_cos_smul_add_sin_smul_of_hasDerivAt (γ := fun t ↦ (γ t : E))
       fun t ↦ hasDerivWithinAt_univ.1 (hint t trivial)
   · -- The great circle is a curve on the sphere whose ambient velocity is the Reeb field.
     intro hγ
-    set c : ℝ → E := fun t ↦ Real.cos (2 * t) • (γ 0 : E) + Real.sin (2 * t) • J (γ 0 : E)
-    have hmem (t : ℝ) : c t ∈ sphere (0 : E) 1 :=
+    set r : ℝ → E := fun t ↦
+      Real.cos (2 / c * t) • (γ 0 : E) + Real.sin (2 / c * t) • J (γ 0 : E)
+    have hmem (t : ℝ) : r t ∈ sphere (0 : E) 1 :=
       cos_smul_add_sin_smul_mem_sphere hg (γ 0).property _
-    rw [show γ = Set.codRestrict c (sphere (0 : E) 1) hmem from funext fun t ↦ Subtype.ext (hγ t)]
+    rw [show γ = Set.codRestrict r (sphere (0 : E) 1) hmem from funext fun t ↦ Subtype.ext (hγ t)]
     refine isMIntegralCurve_codRestrict_sphere (by fun_prop) hmem fun t ↦ ?_
-    rw [ω.mvfderiv_reebVectorField_sphereContactForm hg]
-    exact J.hasDerivAt_cos_smul_add_sin_smul 2 (γ 0 : E) t
+    rw [ω.mvfderiv_reebVectorField_sphereContactForm hK, smul_smul, ← div_eq_mul_inv]
+    exact J.hasDerivAt_cos_smul_add_sin_smul (2 / c) (γ 0 : E) t
 
-/-- **The periods of a Reeb orbit of the unit sphere.** If the inner product of `E` is the metric
-`ω(·, J ·)`, every integral curve of the Reeb vector field of the contact form `λ|S` has period `T`
-exactly when `T` is an integer multiple of `π`: every Reeb orbit is closed, with minimal period
-`π`. -/
-theorem periodic_iff_of_isMIntegralCurve_reebVectorField_sphereContactForm
-    (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) {γ : ℝ → sphere (0 : E) 1}
+/-- **The periods of a Reeb orbit of the unit sphere.** If the inner product of `E` is a multiple
+of the metric `ω(·, J ·)`, `ω(v, J w) = c ⟪v, w⟫`, every integral curve of the Reeb vector field of
+the contact form `λ|S` has period `T` exactly when `T` is an integer multiple of `c π`: every Reeb
+orbit is closed, with minimal period `|c| π`. -/
+theorem periodic_iff_of_isMIntegralCurve_reebVectorField_sphereContactForm {c : ℝ}
+    (hg : ∀ v w, ω v (J w) = c * ⟪v, w⟫) {γ : ℝ → sphere (0 : E) 1}
     (hγ : IsMIntegralCurve γ (ω.sphereContactForm n).reebVectorField) (T : ℝ) :
-    Periodic γ T ↔ ∃ k : ℤ, T = k * π := by
+    Periodic γ T ↔ ∃ k : ℤ, T = k * (c * π) := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ E = n + 1)
+  have hc := ne_zero_of_apply_apply_eq_mul_inner hg
   have hγ' : ((↑) : sphere (0 : E) 1 → E) ∘ γ =
-      fun t ↦ Real.cos (2 * t) • (γ 0 : E) + Real.sin (2 * t) • J (γ 0 : E) :=
+      fun t ↦ Real.cos (2 / c * t) • (γ 0 : E) + Real.sin (2 / c * t) • J (γ 0 : E) :=
     funext ((isMIntegralCurve_reebVectorField_sphereContactForm_iff hg).1 hγ)
   have h0 : (γ 0 : E) ≠ 0 := ne_zero_of_mem_unit_sphere (γ 0)
   have hper : Periodic γ T ↔ Periodic (((↑) : sphere (0 : E) 1 → E) ∘ γ) T :=
     ⟨fun h t ↦ congrArg Subtype.val (h t), fun h t ↦ Subtype.ext (h t)⟩
   rw [hper, hγ', J.periodic_cos_smul_add_sin_smul_iff h0]
-  constructor
-  · rintro ⟨k, hk⟩
-    exact ⟨k, by linarith⟩
-  · rintro ⟨k, hk⟩
-    exact ⟨k, by rw [hk]; ring⟩
+  refine exists_congr fun k ↦ ⟨fun hk ↦ ?_, fun hk ↦ ?_⟩
+  · field_simp at hk
+    linear_combination hk
+  · rw [hk]
+    field_simp
 
-/-- **The Reeb periods of the unit sphere are the multiples of `π`.** If the inner product of `E`
-is the metric `ω(·, J ·)`, the Reeb vector field of the contact form `λ|S` of the unit sphere has a
-`T`-periodic integral curve exactly when `T` is an integer multiple of `π`. For `ℝ²ⁿ` with
-`ω = Σ dqⱼ ∧ dpⱼ` these are the periods `k π` of the closed Reeb orbits of `∂D²ⁿ`, the `k`-fold
-covers of the simple orbits of period `π`, which the slopes of the Hamiltonians defining
-`SH_*(D²ⁿ)` must avoid. -/
-theorem exists_periodic_reebVectorField_sphereContactForm_iff (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
-    (T : ℝ) :
+/-- **The Reeb periods of the unit sphere.** If the inner product of `E` is a multiple of the
+metric `ω(·, J ·)`, `ω(v, J w) = c ⟪v, w⟫`, the Reeb vector field of the contact form `λ|S` of the
+unit sphere has a `T`-periodic integral curve exactly when `T` is an integer multiple of `c π`.
+For `ℝ²ⁿ` with `ω = Σ dqⱼ ∧ dpⱼ`, where `c = 1`, these are the periods `k π` of the closed Reeb
+orbits of `∂D²ⁿ`, the `k`-fold covers of the simple orbits of period `π`, which the slopes of the
+Hamiltonians defining `SH_*(D²ⁿ)` must avoid. -/
+theorem exists_periodic_reebVectorField_sphereContactForm_iff {c : ℝ}
+    (hg : ∀ v w, ω v (J w) = c * ⟪v, w⟫) (T : ℝ) :
     (∃ γ : ℝ → sphere (0 : E) 1,
         IsMIntegralCurve γ (ω.sphereContactForm n).reebVectorField ∧ Periodic γ T) ↔
-      ∃ k : ℤ, T = k * π := by
+      ∃ k : ℤ, T = k * (c * π) := by
   constructor
   · rintro ⟨γ, hγ, hT⟩
     exact (periodic_iff_of_isMIntegralCurve_reebVectorField_sphereContactForm hg hγ T).1 hT
   · intro hT
     have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ E = n + 1)
     obtain ⟨x, hx⟩ := (NormedSpace.sphere_nonempty (x := (0 : E)) (r := 1)).2 zero_le_one
-    have hmem (t : ℝ) : Real.cos (2 * t) • x + Real.sin (2 * t) • J x ∈ sphere (0 : E) 1 :=
+    have hmem (t : ℝ) : Real.cos (2 / c * t) • x + Real.sin (2 / c * t) • J x ∈ sphere (0 : E) 1 :=
       cos_smul_add_sin_smul_mem_sphere hg hx _
     have hγ : IsMIntegralCurve (fun t ↦ (⟨_, hmem t⟩ : sphere (0 : E) 1))
         (ω.sphereContactForm n).reebVectorField :=

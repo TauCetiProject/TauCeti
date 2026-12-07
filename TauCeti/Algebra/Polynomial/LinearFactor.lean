@@ -48,6 +48,8 @@ polynomial by at most `k`, provided `q` commutes with its own Hasse derivatives 
 * `Polynomial.natDegree_C_sub_X`: the reversed linear factor `C x - X` has degree `1`.
 * `Polynomial.one_sub_C_mul_X_ne_zero`: the linear factor `1 - C c * X`, with constant
   coefficient `1`, is nonzero.
+* `Polynomial.X_sub_C_mul_X_sub_C_eq_iff`: two products of monic linear factors over a
+  noncommutative ring agree if and only if their sums and products of constant terms agree.
 * `Polynomial.isRoot_iff_exists_eq_C_mul_X_sub_C_of_natDegree_le_one`: a polynomial of
   `natDegree ≤ 1` has root `x` if and only if it is `C γ * (X - C x)` for some `γ`.
 * `Polynomial.eval_mul_pos_iff_of_natDegree_le_one`: a polynomial of degree at most one has
@@ -132,6 +134,21 @@ theorem natDegree_C_sub_X [Nontrivial R] (x : R) :
 /-- The linear polynomial `1 - C c * X` is nonzero, its constant coefficient being `1`. -/
 theorem one_sub_C_mul_X_ne_zero [Nontrivial R] (c : R) : (1 - C c * X : R[X]) ≠ 0 :=
   fun h => by simpa using congrArg (·.coeff 0) h
+
+/-- The expansion of a product of two monic linear factors over a noncommutative ring. -/
+theorem X_sub_C_mul_X_sub_C (a b : R) :
+    (X - C a) * (X - C b) = X ^ 2 - C (a + b) * X + C (a * b) := by
+  rw [sub_mul, mul_sub, mul_sub, X_mul_C, ← C_mul, C_add, add_mul, pow_two]
+  abel
+
+/-- Two products of monic linear factors over a noncommutative ring agree if and only if the sums
+and the products of their constant terms agree. -/
+theorem X_sub_C_mul_X_sub_C_eq_iff {a b c d : R} :
+    (X - C a) * (X - C b) = (X - C c) * (X - C d) ↔ a + b = c + d ∧ a * b = c * d := by
+  refine ⟨fun h ↦ ?_, fun ⟨h₁, h₂⟩ ↦ by rw [X_sub_C_mul_X_sub_C, X_sub_C_mul_X_sub_C, h₁, h₂]⟩
+  rw [X_sub_C_mul_X_sub_C, X_sub_C_mul_X_sub_C] at h
+  exact ⟨by simpa [coeff_X_pow, coeff_C, -neg_add_rev] using congrArg (·.coeff 1) h,
+    by simpa [coeff_X_pow, coeff_C] using congrArg (·.coeff 0) h⟩
 
 /-- A polynomial of degree at most one has the root `x` if and only if it is a left scalar
 multiple of `X - C x`, over any ring. -/

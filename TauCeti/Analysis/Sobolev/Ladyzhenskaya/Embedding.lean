@@ -12,7 +12,6 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Basic
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # The embedding `H¹(E, F) → L⁴(E, F)` in dimensions two to four
@@ -43,7 +42,8 @@ dimension three.
 
 * `TauCeti.HasWeakFDerivOn.eLpNorm_four_le`, `TauCeti.HasWeakFDerivOn.memLp_four`: the inequality
   and the resulting membership in `L⁴`, with the constant `TauCeti.ladyzhenskayaConst`.
-* `TauCeti.WeakDerivStep.toLpFourL`: the embedding `H¹(E, F) → L⁴(E, F)`.
+* `TauCeti.WeakDerivStep.toLpFourL`: the embedding `H¹(E, F) → L⁴(E, F)`, an instance of
+  `TauCeti.WeakDerivStep.toLpOfInterpolationL`.
 * `TauCeti.WeakDerivStep.eLpNorm_toLpFourL_comp_le`, `TauCeti.WeakDerivStep.memLp_toLpFourL_comp`:
   the energy class lies in `L^{8/d}(L⁴)`.
 
@@ -124,69 +124,39 @@ theorem memLp_prev_four (hd : finrank ℝ E ∈ Icc 2 4)
   (hasWeakFDerivOn_base_prev _ u).memLp_four hd (Lp.memLp_of_restrict_coe_opens_top _)
     (Lp.memLp_of_restrict_coe_opens_top _)
 
-/-- Ladyzhenskaya's inequality for the class in `L⁴` of a field in `H¹(E, F)`, as a bound in
-`ℝ≥0∞`. -/
-private theorem eNorm_toLp_prev_le (hd : finrank ℝ E ∈ Icc 2 4)
+/-- Ladyzhenskaya's inequality for a field in `H¹(E, F)`. -/
+private theorem eLpNorm_prev_four_le (hd : finrank ℝ E ∈ Icc 2 4)
     (u : WeakDerivStep volume ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    ‖(memLp_prev_four hd u).toLp _‖ₑ ≤ ladyzhenskayaConst (finrank ℝ E) *
+    eLpNorm (⇑(prev _ u)) 4 volume ≤ ladyzhenskayaConst (finrank ℝ E) *
       ‖prev _ u‖ₑ ^ (1 - finrank ℝ E / 4 : ℝ) * ‖weakFDeriv _ u‖ₑ ^ (finrank ℝ E / 4 : ℝ) := by
-  rw [Lp.eNorm_toLp, Lp.eNorm_def, Lp.eNorm_def, eLpNorm_restrict_coe_opens_top,
-    eLpNorm_restrict_coe_opens_top]
+  rw [Lp.eNorm_def, Lp.eNorm_def, eLpNorm_restrict_coe_opens_top, eLpNorm_restrict_coe_opens_top]
   exact (hasWeakFDerivOn_base_prev _ u).eLpNorm_four_le hd (Lp.memLp_of_restrict_coe_opens_top _)
     (Lp.memLp_of_restrict_coe_opens_top _)
 
-/-- Ladyzhenskaya's inequality for the class in `L⁴` of a field in `H¹(E, F)`. -/
-private theorem norm_toLp_prev_le (hd : finrank ℝ E ∈ Icc 2 4)
-    (u : WeakDerivStep volume ⊤ 2
-      (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    ‖(memLp_prev_four hd u).toLp _‖ ≤ ladyzhenskayaConst (finrank ℝ E) *
-      ‖prev _ u‖ ^ (1 - finrank ℝ E / 4 : ℝ) * ‖weakFDeriv _ u‖ ^ (finrank ℝ E / 4 : ℝ) := by
-  have hθ := div_four_mem_Icc hd.2
-  have h := ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
-    (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hθ.2) eNorm_ne_top))
-    (ENNReal.rpow_ne_top_of_nonneg hθ.1 eNorm_ne_top)) (eNorm_toLp_prev_le hd u)
-  simpa only [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.coe_toReal,
-    toReal_eNorm] using h
-
-/-- **The embedding `H¹(E, F) → L⁴(E, F)`** in dimension `d ∈ {2, 3, 4}`. -/
+/-- **The embedding `H¹(E, F) → L⁴(E, F)`** in dimension `d ∈ {2, 3, 4}`, given by Ladyzhenskaya's
+inequality. -/
 def toLpFourL (hd : finrank ℝ E ∈ Icc 2 4) :
     WeakDerivStep volume ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E)))) →L[ℝ]
       Lp F 4 (volume : Measure E) :=
-  LinearMap.mkContinuous
-    { toFun u := (memLp_prev_four hd u).toLp _
-      map_add' u v := by
-        rw [← MemLp.toLp_add]
-        refine MemLp.toLp_congr _ _ (Measure.ae_le_ae_restrict_coe_opens_top ?_)
-        rw [prev_add]
-        exact Lp.coeFn_add _ _
-      map_smul' c u := by
-        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
-        refine MemLp.toLp_congr _ _ (Measure.ae_le_ae_restrict_coe_opens_top ?_)
-        rw [prev_smul]
-        exact Lp.coeFn_smul _ _ }
-    (ladyzhenskayaConst (finrank ℝ E)) fun u ↦ by
-      have hθ := div_four_mem_Icc hd.2
-      refine (norm_toLp_prev_le hd u).trans ?_
-      rw [mul_assoc]
-      gcongr
-      calc ‖prev _ u‖ ^ (1 - finrank ℝ E / 4 : ℝ) * ‖weakFDeriv _ u‖ ^ (finrank ℝ E / 4 : ℝ)
-          ≤ ‖u‖ ^ (1 - finrank ℝ E / 4 : ℝ) * ‖u‖ ^ (finrank ℝ E / 4 : ℝ) := by
-            gcongr
-            · exact sub_nonneg.2 hθ.2
-            · exact norm_prev_le _ u
-            · exact norm_weakFDeriv_le _ u
-        _ = ‖u‖ := by
-            rw [← Real.rpow_add_of_nonneg (norm_nonneg u) (sub_nonneg.2 hθ.2) hθ.1,
-              sub_add_cancel, Real.rpow_one]
+  toLpOfInterpolationL (div_four_mem_Icc hd.2) (ladyzhenskayaConst (finrank ℝ E))
+    (eLpNorm_prev_four_le hd)
 
 /-- The embedding into `L⁴` does not change the field. -/
 theorem coeFn_toLpFourL (hd : finrank ℝ E ∈ Icc 2 4)
     (u : WeakDerivStep volume ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
     ⇑(toLpFourL hd u) =ᵐ[volume] ⇑(prev _ u) :=
-  (memLp_prev_four hd u).coeFn_toLp
+  coeFn_toLpOfInterpolationL _ u
+
+/-- Ladyzhenskaya's inequality on `H¹(E, F)`, in `ℝ≥0∞`. -/
+private theorem eNorm_toLpFourL_apply_le (hd : finrank ℝ E ∈ Icc 2 4)
+    (u : WeakDerivStep volume ⊤ 2
+      (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
+    ‖toLpFourL hd u‖ₑ ≤ ladyzhenskayaConst (finrank ℝ E) *
+      ‖prev _ u‖ₑ ^ (1 - finrank ℝ E / 4 : ℝ) * ‖weakFDeriv _ u‖ₑ ^ (finrank ℝ E / 4 : ℝ) :=
+  eNorm_toLpOfInterpolationL_apply_le _ u
 
 /-- **Ladyzhenskaya's inequality on `H¹(E, F)`** in dimension `d ∈ {2, 3, 4}`:
 `‖u‖₄ ≤ C(d) ‖u‖₂ ^ (1 - d / 4) ‖∇u‖₂ ^ (d / 4)`. -/
@@ -195,7 +165,7 @@ theorem norm_toLpFourL_apply_le (hd : finrank ℝ E ∈ Icc 2 4)
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
     ‖toLpFourL hd u‖ ≤ ladyzhenskayaConst (finrank ℝ E) *
       ‖prev _ u‖ ^ (1 - finrank ℝ E / 4 : ℝ) * ‖weakFDeriv _ u‖ ^ (finrank ℝ E / 4 : ℝ) :=
-  norm_toLp_prev_le hd u
+  norm_toLpOfInterpolationL_apply_le _ u
 
 /-! ### The energy class -/
 
@@ -211,30 +181,15 @@ theorem eLpNorm_toLpFourL_comp_le (hd : finrank ℝ E ∈ Icc 2 4) (hu : AEStron
       ladyzhenskayaConst (finrank ℝ E) *
         eLpNorm (fun t ↦ prev _ (u t)) ∞ ν ^ (1 - finrank ℝ E / 4 : ℝ) *
         eLpNorm (fun t ↦ weakFDeriv _ (u t)) 2 ν ^ (finrank ℝ E / 4 : ℝ) := by
-  set θ : ℝ := finrank ℝ E / 4 with hθ_def
-  have hθ : θ ∈ Icc (0 : ℝ) 1 := div_four_mem_Icc hd.2
-  have hθ0 : 0 < θ := div_pos (by exact_mod_cast two_pos.trans_le hd.1) four_pos
-  -- Absorb the constant into the gradient factor, as `C ‖∇u‖ ^ θ = ‖c ∇u‖ ^ θ`.
-  set c : ℝ≥0 := ladyzhenskayaConst (finrank ℝ E) ^ θ⁻¹ with hc_def
-  have hc (x : ℝ≥0∞) : (c * x) ^ θ = ladyzhenskayaConst (finrank ℝ E) * x ^ θ := by
-    rw [ENNReal.mul_rpow_of_nonneg _ _ hθ.1, ← ENNReal.coe_rpow_of_nonneg _ hθ.1, hc_def,
-      NNReal.rpow_inv_rpow hθ0.ne']
-  have hcs : ‖(c : ℝ)‖ₑ = c := by
-    rw [Real.eNorm_eq_ofReal c.coe_nonneg, ENNReal.ofReal_coe_nnreal]
-  have hexp : (8 / finrank ℝ E : ℝ≥0∞)⁻¹ =
-      ENNReal.ofReal (1 - θ) * ∞⁻¹ + ENNReal.ofReal θ * 2⁻¹ := by
-    rw [ENNReal.inv_eight_div_natCast, ← hθ_def]
-    simp
-  have h := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le (p₀ := ∞) (p₁ := 2)
-    (p := 8 / finrank ℝ E) (g := fun t ↦ toLpFourL hd (u t)) hθ hexp
+  have hθ := div_four_mem_Icc hd.2
+  refine eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le hθ ?_
     ((toLpFourL hd).continuous.comp_aestronglyMeasurable hu)
     (by simpa only [prevL_apply] using (prevL _).continuous.comp_aestronglyMeasurable hu)
-    (AEStronglyMeasurable.const_smul (by simpa only [weakFDerivL_apply] using
-      (weakFDerivL _).continuous.comp_aestronglyMeasurable hu) (c : ℝ)) (.of_forall fun t ↦ ?_)
-  · rw [eLpNorm_const_smul, hcs, hc] at h
-    exact h.trans_eq (by ring)
-  · rw [Pi.smul_apply, eNorm_smul, hcs, hc]
-    exact (eNorm_toLp_prev_le hd (u t)).trans_eq (by ring)
+    (by simpa only [weakFDerivL_apply] using
+      (weakFDerivL _).continuous.comp_aestronglyMeasurable hu)
+    (.of_forall fun t ↦ eNorm_toLpFourL_apply_le hd (u t))
+  rw [ENNReal.inv_eight_div_natCast]
+  simp
 
 /-- **The energy class lies in `L^{8/d}(L⁴)`** in dimension `d ∈ {2, 3, 4}`: an almost everywhere
 strongly measurable family in `H¹(E, F)` with `u ∈ L^∞(L²)` and `∇u ∈ L²(L²)` lies in

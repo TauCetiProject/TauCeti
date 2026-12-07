@@ -42,6 +42,8 @@ element of `cSd` can be chosen in `cSd`.
 
 * `IsHausdorff.eq_zero_of_isIdempotentElem_of_mem`: an idempotent in `I • S` vanishes when `S` is
   `I`-adically Hausdorff.
+* `IsHausdorff.eq_of_isIdempotentElem_of_sub_mem_radical`: for commutative `S`, two idempotents
+  congruent modulo the radical of `I S` are equal.
 
 * `IsAdicComplete.exists_isIdempotentElem_sub_mem_of_mul_eq`: an element `x₀` idempotent modulo
   `I • S` is congruent to an idempotent `e` of `S` such that `c * e = e` and `e * d = e` for given
@@ -69,6 +71,32 @@ theorem IsHausdorff.eq_zero_of_isIdempotentElem_of_mem {R S : Type*} [CommRing R
   · simp [Ideal.map_top]
   rw [← he.pow_succ_eq n, ← Ideal.mem_map_algebraMap_iff, Ideal.map_algebraMap_pow]
   exact Ideal.pow_mem_pow ((Ideal.mem_map_algebraMap_iff _).mpr h) _
+
+/-- **Idempotents congruent modulo the radical of `I S` are equal** when the commutative algebra
+`S` is `I`-adically Hausdorff. Equivalently, idempotents that agree modulo every prime ideal over
+`I S` are equal. Compare `IsIdempotentElem.eq_of_commute_of_sub_mem_jacobson`, which asks the
+difference to lie in the Jacobson radical instead; here only Hausdorffness is assumed. -/
+theorem IsHausdorff.eq_of_isIdempotentElem_of_sub_mem_radical {R S : Type*} [CommRing R]
+    [CommRing S] [Algebra R S] (I : Ideal R) [IsHausdorff I S] {e e' : S}
+    (he : IsIdempotentElem e) (he' : IsIdempotentElem e')
+    (h : e - e' ∈ (I.map (algebraMap R S)).radical) : e = e' := by
+  -- For idempotents `a`, `b` with `a - b` in the radical, `a * (1 - b) = (a - b) * (1 - b)` is an
+  -- idempotent in the radical, so a power of it, which is itself, lies in `I S`; hence `a = a * b`.
+  have key {a b : S} (ha : IsIdempotentElem a) (hb : IsIdempotentElem b)
+      (hab : a - b ∈ (I.map (algebraMap R S)).radical) : a = a * b := by
+    have hf : IsIdempotentElem (a * (1 - b)) := ha.mul hb.one_sub
+    have hsplit : a * (1 - b) = (a - b) * (1 - b) := by
+      rw [sub_mul, hb.mul_one_sub_self, sub_zero]
+    obtain ⟨m, hm⟩ := Ideal.mul_mem_right (1 - b) _ hab
+    rw [← hsplit] at hm
+    have hmem : a * (1 - b) ∈ I.map (algebraMap R S) := by
+      rw [← hf.pow_succ_eq m, pow_succ]
+      exact Ideal.mul_mem_right _ _ hm
+    have h0 := eq_zero_of_isIdempotentElem_of_mem I hf ((Ideal.mem_map_algebraMap_iff _).mp hmem)
+    rwa [mul_one_sub, sub_eq_zero] at h0
+  calc e = e * e' := key he he' h
+    _ = e' * e := mul_comm _ _
+    _ = e' := (key he' he (by rwa [← neg_sub, neg_mem_iff])).symm
 
 namespace IsAdicComplete
 

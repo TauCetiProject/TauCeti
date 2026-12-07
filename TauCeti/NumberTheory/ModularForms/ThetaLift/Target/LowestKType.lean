@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Interval.Finset.Nat
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetParameter
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Parameter
+public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -17,9 +18,11 @@ import Mathlib.Tactic.Ring
 
 The base rows have a positive stem followed by an alternating tail. In decreasing
 Harish-Chandra order, the correction `2ρ - 4ρ_c` for the doubled lowest `K`-type is the
-difference of the ordinary and twice the compact signed root counts. It cancels the
-stem and leaves a strictly decreasing sequence of negative weights in the tail. We compute the
-correction using alternating prefix sums, including for the base with one additional coordinate.
+difference of the ordinary and twice the compact signed root counts. We compute it using
+alternating prefix sums, including for the base with one additional coordinate. For even
+`k` and `m`, and under the scale bounds `k < 2g` and `(m + e)g ≤ κ + g`, the doubled
+lowest `K`-type vanishes on the stem and decreases strictly on the tail, where its
+values lie in `[-6(κ + g), -2(κ + g)]`.
 
 The weight calculation concerns `New.Data.abs_targetParameter_sub_lowestKType_le_and_eq`
 and `New.Data.exists_isSteep` in `New/Determinant/AuxiliaryForms/DeepLevelPoincarePeriod.lean`
@@ -38,37 +41,6 @@ def baseRowSign (h i : ℕ) : ℤ := (-1) ^ (i - h)
 
 /-- The sign is determined by the parity of the index measured from the end of the stem. -/
 @[simp] theorem baseRowSign_def (h i : ℕ) : baseRowSign h i = (-1 : ℤ) ^ (i - h) := (rfl)
-
-/-- The correction `2ρ - 4ρ_c` at coordinate `i` of an ordered row of length `n` with
-stem length `h`. Each Weyl count is the number of entries after `i` minus the number before
-it, restricted to entries of the same sign as `i` in the compact count. -/
-def baseRowWeylCorrection (h n i : ℕ) : ℤ :=
-  let after := Ico (i + 1) n
-  let before := range i
-  let sameSign (a : ℕ) := baseRowSign h a = baseRowSign h i
-  ((#after : ℤ) - #before) -
-    2 * ((#(after.filter sameSign) : ℤ) - #(before.filter sameSign))
-
-/-- The correction is the full signed Weyl count minus twice the compact signed Weyl count. -/
-theorem baseRowWeylCorrection_def (h n i : ℕ) :
-    baseRowWeylCorrection h n i =
-      let after := Ico (i + 1) n
-      let before := range i
-      let sameSign (a : ℕ) := baseRowSign h a = baseRowSign h i
-      ((#after : ℤ) - #before) -
-        2 * ((#(after.filter sameSign) : ℤ) - #(before.filter sameSign)) := (rfl)
-
-/-- The doubled lowest `K`-type weight at coordinate `i` of the base row with stem length
-`k - 1` and tail length `m + e`. The enlarged row has its doubled parameter shifted by `e = 1`,
-while the ordinary row has `e = 0`. -/
-def baseRowDoubledLowestKType (k κ g m e i : ℕ) : ℤ :=
-  2 * targetParameter k κ g i + e + baseRowWeylCorrection (k - 1) (k - 1 + m + e) i
-
-/-- Add the Weyl correction to the shifted doubled target parameter to get the doubled
-lowest `K`-type. -/
-theorem baseRowDoubledLowestKType_def (k κ g m e i : ℕ) :
-    baseRowDoubledLowestKType k κ g m e i =
-      2 * targetParameter k κ g i + e + baseRowWeylCorrection (k - 1) (k - 1 + m + e) i := (rfl)
 
 /-- The signed prefix sum of a row with a positive stem and an alternating tail. -/
 private theorem sum_range_base_signs (h j : ℕ) :
@@ -122,75 +94,123 @@ private theorem baseRow_signed_prefix_difference_eq {h m e i : ℕ} (hm : Even m
 /-- In an ordered base row with a positive stem of length `h` and an alternating tail of
 length `m + e`, the correction `2ρ - 4ρ_c` is `2i + 1 - h - e` on the stem and the
 coordinate sign times `h + 1 - e` on the tail. -/
-theorem baseRowWeylCorrection_eq {h m e i : ℕ} (hm : Even m) (he : e ≤ 1)
-    (hi : i < h + m + e) :
-    baseRowWeylCorrection h (h + m + e) i =
-      if i < h then 2 * (i : ℤ) + 1 - h - e else baseRowSign h i * ((h : ℤ) + 1 - e) := by
+theorem twoRhoOn_sub_two_mul_twoRhoOn_baseRow {h m e : ℕ} (hm : Even m) (he : e ≤ 1)
+    {l : Fin (h + m + e) → ℤ} (hl : StrictAnti l) (i : Fin (h + m + e)) :
+    twoRhoOn l (fun _ _ ↦ True) i -
+        2 * twoRhoOn l (fun a b ↦ baseRowSign h a = baseRowSign h b) i =
+      if (i : ℕ) < h then 2 * (i.val : ℤ) + 1 - h - e
+      else baseRowSign h i * ((h : ℤ) + 1 - e) := by
   let s := baseRowSign h
-  let after := Ico (i + 1) (h + m + e)
-  let before := range i
-  rw [baseRowWeylCorrection_def]
-  have hs (u : Finset ℕ) :
-      2 * (#(u.filter (fun a ↦ s a = s i)) : ℤ) - #u = s i * ∑ a ∈ u, s a := by
+  have hcard (u : Finset (Fin (h + m + e))) :
+      2 * (#(u.filter (fun a ↦ s i = s a.val)) : ℤ) - #u = s i * ∑ a ∈ u, s a := by
     calc
-      _ = ∑ a ∈ u, (2 * (if s a = s i then (1 : ℤ) else 0) - 1) := by
+      _ = ∑ a ∈ u, (2 * (if s i = s a then (1 : ℤ) else 0) - 1) := by
         rw [sum_sub_distrib, ← mul_sum, ← sum_filter]
         simp
       _ = _ := by
         rw [mul_sum]
         apply sum_congr rfl
         intro a _
-        by_cases ha : Even (a - h) <;> by_cases hi' : Even (i - h) <;>
-          simp [s, neg_one_pow_eq_ite, ha, hi']
+        by_cases ha : Even (a.val - h) <;> by_cases hi : Even (i.val - h) <;>
+          simp [s, neg_one_pow_eq_ite, ha, hi]
+  have hafter : (Ioi i).map Fin.valEmbedding = Ico (i.val + 1) (h + m + e) := by
+    rw [Fin.map_valEmbedding_Ioi]
+    ext a
+    simp only [mem_Ioo, mem_Ico, Nat.succ_le_iff]
+  have hbefore : (Iio i).map Fin.valEmbedding = range i := by
+    rw [Fin.map_valEmbedding_Iio, Nat.Iio_eq_range]
+  have hsumAfter : (∑ a ∈ Ioi i, s a) = ∑ a ∈ Ico (i.val + 1) (h + m + e), s a := by
+    simpa only [hafter, Fin.valEmbedding_apply] using (sum_map (Ioi i) Fin.valEmbedding s).symm
+  have hsumBefore : (∑ a ∈ Iio i, s a) = ∑ a ∈ range i, s a := by
+    simpa only [hbefore, Fin.valEmbedding_apply] using (sum_map (Iio i) Fin.valEmbedding s).symm
+  simp only [twoRhoOn_def, true_and, hl.lt_iff_gt]
   calc
-    _ = -((2 * (#(after.filter (fun a ↦ s a = s i)) : ℤ) - #after) -
-        (2 * (#(before.filter (fun a ↦ s a = s i)) : ℤ) - #before)) := by
-      dsimp only [s, after, before]
+    _ = -((2 * (#((Ioi i).filter (fun a ↦ s i = s a.val)) : ℤ) - #(Ioi i)) -
+        (2 * (#((Iio i).filter (fun a ↦ s i = s a.val)) : ℤ) - #(Iio i))) := by
+      simp only [@and_comm (baseRowSign h i = _) _, ← filter_filter, filter_gt_eq_Iio,
+        filter_lt_eq_Ioi, s]
       ring
-    _ = -(s i * ((∑ a ∈ range (h + m + e), s a) - (∑ a ∈ range (i + 1), s a) -
+    _ = -(s i * ((∑ a ∈ range (h + m + e), s a) - (∑ a ∈ range (i.val + 1), s a) -
         (∑ a ∈ range i, s a))) := by
-      rw [hs after, hs before, ← mul_sub]
-      simp only [after, before, sum_Ico_eq_sub _ (Nat.succ_le_of_lt hi)]
+      rw [hcard, hcard, ← mul_sub, hsumAfter, hsumBefore,
+        sum_Ico_eq_sub _ (Nat.succ_le_of_lt i.isLt)]
     _ = _ := by
       simp only [s, baseRowSign_def, baseRow_signed_prefix_difference_eq hm he]
       split <;> ring
 
-/-- The doubled lowest `K`-type vanishes at every coordinate of the positive stem when
-`k` and `m` are even, for both the ordinary row and the enlarged row. -/
-@[simp] theorem baseRowDoubledLowestKType_eq_zero_of_lt_sub_one {k κ g m e i : ℕ}
-    (hk₂ : Even k) (hm : Even m) (he : e ≤ 1) (hi : i < k - 1) :
-    baseRowDoubledLowestKType k κ g m e i = 0 := by
-  have hc := baseRowWeylCorrection_eq hm he (i := i) (h := k - 1) (by omega)
-  rw [baseRowDoubledLowestKType_def, hc, ite_eq_left hi,
-    targetParameter_of_succ_lt _ _ (by omega)]
+/-- Apply the doubled lowest `K`-type identity to the ordered base row and evaluate its
+signed root counts. The parameter shift `e` is zero on the ordinary row and one on the
+extended row. -/
+private theorem two_mul_lowestKType_baseRow_eq {k κ g m e : ℕ} (hk : 0 < k) (hk₂ : Even k)
+    (hm : Even m) (he : e ≤ 1)
+    (horder : StrictAnti (fun i : Fin (k - 1 + m + e) ↦ targetParameter k κ g i))
+    (i : Fin (k - 1 + m + e)) :
+    2 * lowestKType (fun a : Fin (k - 1 + m + e) ↦ baseRowSign (k - 1) a)
+        (fun a ↦ 2 * targetParameter k κ g a + e) i =
+      2 * targetParameter k κ g i + e +
+        (if (i : ℕ) < k - 1 then 2 * (i.val : ℤ) + 1 - (k - 1 : ℕ) - e
+          else baseRowSign (k - 1) i * (((k - 1 : ℕ) : ℤ) + 1 - e)) := by
+  let l (a : Fin (k - 1 + m + e)) := 2 * targetParameter k κ g a + e
+  have hl : StrictAnti l := fun a b hab ↦ by
+    have hab' : targetParameter k κ g b < targetParameter k κ g a := horder hab
+    dsimp only [l]
+    omega
+  have hpar : Even (l i + Fintype.card (Fin (k - 1 + m + e)) - 1) := by
+    obtain ⟨p, hp⟩ := hk₂
+    obtain ⟨q, hq⟩ := hm
+    refine ⟨targetParameter k κ g i + (p : ℤ) + q + e - 1, ?_⟩
+    simp only [l, Fintype.card_fin]
+    omega
+  rw [two_mul_lowestKType _ hl.injective i hpar, add_sub_assoc,
+    twoRhoOn_sub_two_mul_twoRhoOn_baseRow hm he hl]
+
+/-- For the ordered base row with even `k` and `m`, the doubled lowest `K`-type
+vanishes at each coordinate of the positive stem. -/
+theorem two_mul_lowestKType_baseRow_eq_zero_of_lt_sub_one {k κ g m e : ℕ}
+    (hk₂ : Even k) (hm : Even m) (he : e ≤ 1)
+    (horder : StrictAnti (fun i : Fin (k - 1 + m + e) ↦ targetParameter k κ g i))
+    (i : Fin (k - 1 + m + e)) (hi : (i : ℕ) < k - 1) :
+    2 * lowestKType (fun a : Fin (k - 1 + m + e) ↦ baseRowSign (k - 1) a)
+      (fun a ↦ 2 * targetParameter k κ g a + e) i = 0 := by
+  rw [two_mul_lowestKType_baseRow_eq (by omega) hk₂ hm he horder, ite_eq_left hi,
+    targetParameter_of_succ_lt _ _ (by omega : i.val + 1 < k)]
   rw [Nat.even_iff] at hk₂
   omega
 
 /-- The doubled lowest `K`-type on the tail is an arithmetic progression with an alternating
 Weyl correction of magnitude `k - e`. The tail index `a` is counted from zero. -/
-theorem baseRowDoubledLowestKType_sub_one_add {k κ g m e : ℕ} (hk : 0 < k) (hm : Even m)
-    (he : e ≤ 1) (a : Fin (m + e)) :
-    baseRowDoubledLowestKType k κ g m e (k - 1 + a) =
+theorem two_mul_lowestKType_baseRow_sub_one_add {k κ g m e : ℕ} (hk : 0 < k) (hk₂ : Even k)
+    (hm : Even m) (he : e ≤ 1)
+    (horder : StrictAnti (fun i : Fin (k - 1 + m + e) ↦ targetParameter k κ g i))
+    (a : Fin (m + e)) :
+    2 * lowestKType (fun b : Fin (k - 1 + m + e) ↦ baseRowSign (k - 1) b)
+        (fun b ↦ 2 * targetParameter k κ g b + e) ⟨k - 1 + a, by have := a.isLt; omega⟩ =
       -2 * (κ : ℤ) - 4 * ((a : ℕ) + 1 : ℤ) * g + e + (-1 : ℤ) ^ a.val * ((k : ℤ) - e) := by
-  have hc := baseRowWeylCorrection_eq (h := k - 1) (i := k - 1 + (a : ℕ)) hm he
-    (Nat.add_lt_add_left a.isLt (k - 1) |>.trans_eq (Nat.add_assoc (k - 1) m e).symm)
-  rw [baseRowDoubledLowestKType_def, hc, ite_eq_right (by omega), targetParameter_sub_one_add hk]
-  simp only [baseRowSign_def, Nat.add_sub_cancel_left]
+  rw [two_mul_lowestKType_baseRow_eq hk hk₂ hm he horder]
+  simp only [ite_eq_right (Nat.not_lt.mpr (Nat.le_add_right ..)),
+    targetParameter_sub_one_add hk, baseRowSign_def, Nat.add_sub_cancel_left]
   have hh : ((k - 1 : ℕ) : ℤ) + 1 - e = (k : ℤ) - e := by omega
   rw [hh]
   ring
 
-/-- The doubled lowest `K`-type of the base row vanishes on its positive stem. On the
-alternating tail it decreases strictly and takes values in `[-6B, -2B]`, where `B = κ + g`
-is the base lift weight. The condition `e ≤ 1` covers both the ordinary row (`e = 0`) and
-the enlarged row (`e = 1`), whose doubled parameter is shifted by one. -/
-theorem baseRowDoubledLowestKType_eq_zero_and_strictAnti_and_mem_Icc
+/-- The doubled lowest `K`-type of the base row vanishes on its positive stem. Under
+`k < 2g` and `(m + e)g ≤ κ + g`, it decreases strictly on the alternating tail and lies
+there in `[-6B, -2B]`, where `B = κ + g`. The condition `e ≤ 1` covers the ordinary row
+(`e = 0`) and the enlarged row (`e = 1`), whose doubled parameter is shifted by one. -/
+theorem two_mul_lowestKType_baseRow_eq_zero_and_strictAnti_and_mem_Icc
     {k κ g m e : ℕ} (hk : 0 < k) (hk₂ : Even k) (hm : Even m) (he : e ≤ 1)
     (hg : k < 2 * g) (hκ : (m + e) * g ≤ κ + g) :
-    (∀ i < k - 1, baseRowDoubledLowestKType k κ g m e i = 0) ∧
-      StrictAnti (fun a : Fin (m + e) ↦ baseRowDoubledLowestKType k κ g m e (k - 1 + a)) ∧
-      ∀ a : Fin (m + e), baseRowDoubledLowestKType k κ g m e (k - 1 + a) ∈
-        Set.Icc (-(6 * ((κ : ℤ) + g))) (-(2 * ((κ : ℤ) + g))) := by
+    let w (i : Fin (k - 1 + m + e)) :=
+      2 * lowestKType (fun a : Fin (k - 1 + m + e) ↦ baseRowSign (k - 1) a)
+        (fun a ↦ 2 * targetParameter k κ g a + e) i
+    let tail (a : Fin (m + e)) := w ⟨k - 1 + a, by have := a.isLt; omega⟩
+    (∀ i : Fin (k - 1 + m + e), (i : ℕ) < k - 1 → w i = 0) ∧
+      StrictAnti tail ∧ ∀ a, tail a ∈ Set.Icc (-(6 * ((κ : ℤ) + g))) (-(2 * ((κ : ℤ) + g))) := by
+  have hanti : StrictAnti (targetParameter k κ g) :=
+    strictAnti_targetParameter_iff.mpr ⟨by omega, fun _ ↦ by omega⟩
+  have horder : StrictAnti (fun i : Fin (k - 1 + m + e) ↦ targetParameter k κ g i) :=
+    fun _ _ hab ↦ hanti (Fin.lt_def.mp hab)
+  have htail := two_mul_lowestKType_baseRow_sub_one_add hk hk₂ hm he horder
   have hcorr (a : Fin (m + e)) :
       (-(k : ℤ) ≤ (-1 : ℤ) ^ a.val * ((k : ℤ) - e)) ∧
         ((-1 : ℤ) ^ a.val * ((k : ℤ) - e) ≤ k) := by
@@ -201,16 +221,16 @@ theorem baseRowDoubledLowestKType_eq_zero_and_strictAnti_and_mem_Icc
     · simp only [neg_one_mul]
       exact ⟨by omega, by omega⟩
   have hg' : (k : ℤ) < 2 * g := by exact_mod_cast hg
-  refine ⟨fun _ hi ↦ baseRowDoubledLowestKType_eq_zero_of_lt_sub_one hk₂ hm he hi, ?_, ?_⟩
+  refine ⟨two_mul_lowestKType_baseRow_eq_zero_of_lt_sub_one hk₂ hm he horder, ?_, ?_⟩
   · intro a b hab
     dsimp only
-    rw [baseRowDoubledLowestKType_sub_one_add hk hm he a,
-      baseRowDoubledLowestKType_sub_one_add hk hm he b]
+    rw [htail a, htail b]
     have hstep : (1 : ℤ) ≤ (b : ℕ) - (a : ℕ) := by have := Fin.lt_def.mp hab; omega
     have hmulg := mul_le_mul_of_nonneg_right hstep (Nat.cast_nonneg (α := ℤ) g)
     nlinarith only [hmulg, (hcorr a).1, (hcorr b).2, hg']
   · intro a
-    rw [baseRowDoubledLowestKType_sub_one_add hk hm he]
+    dsimp only
+    rw [htail a]
     have ha : ((a : ℕ) + 1 : ℤ) ≤ (m : ℤ) + e := by have := a.isLt; omega
     have hmul := mul_le_mul_of_nonneg_right ha (Nat.cast_nonneg (α := ℤ) g)
     have hlow := mul_le_mul_of_nonneg_right (by omega : (1 : ℤ) ≤ (a : ℕ) + 1)

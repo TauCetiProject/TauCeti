@@ -6,10 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.ODE.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.ODE.Transform
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 
 /-!
 # Integral curves of log-Lipschitz fields
@@ -52,6 +57,12 @@ The same estimate holds backward in time
 integral curves of two different fields, whose velocities differ by at most `C ℓ(r + δ)` when the
 curves are at distance `r` with `r + δ ≤ 1`, it holds for `r + δ` in place of `r`
 (`IsIntegralCurveOn.dist_add_le_exp_mul_rpow`). The other estimates are derived from this one.
+
+The same comparison gives Osgood's lemma for an integral inequality: a continuous `D ≥ 0` with
+`D t ≤ ∫ s in a..t, C ℓ(D s)`, where `ℓ(r) = r (1 + log⁺ r⁻¹)` agrees with `r (1 - log r)` on
+`[0, 1]`, vanishes (`TauCeti.eqOn_zero_of_le_integral_mul_one_add_posLog_inv`). It applies to
+quantities that are not distances of two integral curves, such as the distance of two flows
+averaged against a density.
 
 ## The argument
 
@@ -326,3 +337,52 @@ theorem IsIntegralCurveOn.eqOn_Icc_of_logLipschitz {γ₁ γ₂ : ℝ → E} {v 
           hv (s * -1) ⟨by linarith [hs.2], by linarith [hs.1, hc.2]⟩ hd)
       (by simpa using hγ) ht'
     simpa using h
+
+namespace TauCeti
+
+/-- **Osgood's lemma in integral form.** Let `D` be continuous and nonnegative on `[a, b]`, and
+let `D t ≤ ∫ s in a..t, C ℓ(D s)` for every `t ∈ [a, b]`, with `ℓ(r) = r (1 + log⁺ r⁻¹)`, which
+is `r (1 - log r)` for `r ≤ 1` and `r` for `r ≥ 1`. Then `D` vanishes on `[a, b]`.
+
+This is the scalar form of the uniqueness of integral curves of a log-Lipschitz field. It applies
+to averaged distances, such as the mean distance of two flows with respect to a density. -/
+theorem eqOn_zero_of_le_integral_mul_one_add_posLog_inv {D : ℝ → ℝ} {a b : ℝ} {C : ℝ≥0}
+    (hD : ContinuousOn D (Icc a b)) (hD₀ : ∀ t ∈ Icc a b, 0 ≤ D t)
+    (hle : ∀ t ∈ Icc a b, D t ≤ ∫ s in a..t, C * (D s * (1 + log⁺ (D s)⁻¹))) :
+    EqOn D 0 (Icc a b) := by
+  intro t ht
+  set g : ℝ → ℝ := fun s ↦ C * (D s * (1 + log⁺ (D s)⁻¹))
+  have hg : ContinuousOn g (Icc a b) :=
+    continuousOn_const.mul (continuousOn_mul_one_add_posLog_inv.comp hD fun s hs ↦ hD₀ s hs)
+  have hg₀ (s : ℝ) (hs : s ∈ Icc a b) : 0 ≤ g s :=
+    mul_nonneg C.coe_nonneg (mul_one_add_posLog_inv_nonneg (hD₀ s hs))
+  have hsub : Icc a t ⊆ Icc a b := Icc_subset_Icc_right ht.2
+  set F : ℝ → ℝ := fun s ↦ ∫ r in a..s, g r
+  have hF₀ (s : ℝ) (hs : s ∈ Icc a t) : 0 ≤ F s :=
+    intervalIntegral.integral_nonneg hs.1 fun r hr ↦ hg₀ r ⟨hr.1, hr.2.trans (hsub hs).2⟩
+  -- `F` is an integral curve of the field `g`, which does not depend on the position.
+  have hFc : IsIntegralCurveOn F (fun s _ ↦ g s) (Icc a t) := fun s hs ↦ by
+    have := Fact.mk hs
+    have hgt := hg.mono hsub
+    exact intervalIntegral.integral_hasDerivWithinAt_right
+      ((hg.mono (Icc_subset_Icc_right (hsub hs).2)).intervalIntegrable_of_Icc hs.1)
+      (hgt.stronglyMeasurableAtFilter_nhdsWithin measurableSet_Icc s) (hgt s hs)
+  have h0 : IsIntegralCurveOn (fun _ ↦ (0 : ℝ)) (fun _ _ ↦ 0) (Icc a t) := fun s _ ↦
+    hasDerivWithinAt_const _ _ _
+  -- Compare `F` with the zero curve: their distance is `F`, and `D ≤ F`.
+  have h := hFc.dist_add_le_exp_mul_rpow (δ := 0) (C := C) ht.1 h0 (fun s hs hs1 ↦ by
+      have hs' : s ∈ Icc a t := Ioo_subset_Icc_self hs
+      simp only [NNReal.coe_zero, add_zero, Real.dist_eq, sub_zero,
+        abs_of_nonneg (hF₀ s hs'), abs_of_nonneg (hg₀ s (hsub hs'))] at hs1 ⊢
+      have hDs : D s ≤ F s := hle s (hsub hs')
+      have hD1 : D s ≤ 1 := hDs.trans hs1
+      have hlog := mul_one_add_posLog_inv_of_le_one (hD₀ s (hsub hs')) hD1
+      simp only [g, hlog]
+      exact mul_le_mul_of_nonneg_left
+        (monotoneOn_mul_one_sub_log ⟨hD₀ s (hsub hs'), hD1⟩ ⟨hF₀ s hs', hs1⟩ hDs) C.coe_nonneg)
+    (by simpa [F] using exp_pos _)
+  simp only [NNReal.coe_zero, add_zero, dist_self, F, intervalIntegral.integral_same, Real.dist_eq,
+    sub_zero, zero_rpow (exp_pos _).ne', mul_zero] at h
+  exact le_antisymm ((hle t ht).trans ((le_abs_self _).trans h)) (hD₀ t ht)
+
+end TauCeti

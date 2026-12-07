@@ -36,7 +36,10 @@ event is a weakly continuous function of the measure
 (`TauCeti.continuous_measure_preimage_cylinder`). It suffices to test the traces of the
 cylinder sets `SymbolicDynamics.FullShift.cylinder s η = {x : x = η on s}`, which form a π-system
 (`SymbolicDynamics.FullShift.isPiSystem_cylinder`) containing arbitrarily small neighbourhoods of
-every point, `TauCeti.tendsto_of_forall_tendsto_fullShift_cylinder`.
+every point, `TauCeti.tendsto_of_forall_tendsto_fullShift_cylinder`. When the space of probability
+measures is compact, a family of probability measures has a weak limit as soon as the masses of the
+traces of the cylinder events prescribing a single pattern converge
+(`TauCeti.exists_tendsto_iff_forall_exists_tendsto_cylinder`).
 
 For `S = Bool` the *correlation functions* `ρ_F(μ) = μ{x : x = 1 on F}`, `F ⊆ I` finite
 (`MeasureTheory.ProbabilityMeasure.correlationFunction`), determine `μ`
@@ -137,6 +140,27 @@ theorem tendsto_iff_forall_tendsto_cylinder {ι : Type*} {l : Filter ι} [l.IsCo
     (isClopen_preimage_cylinder s t),
     fun h => tendsto_of_forall_tendsto_fullShift_cylinder fun s η => ?_⟩
   simpa only [FullShift.cylinder_eq_cylinder_singleton] using h s {s.restrict η}
+
+/-- **Existence of a weak limit from cylinder events.** When the space of probability measures on
+a set of configurations is compact, a family of probability measures has a weak limit along a
+countably generated filter iff the masses of the traces of the cylinder events prescribing a single
+pattern converge. -/
+theorem exists_tendsto_iff_forall_exists_tendsto_cylinder [CompactSpace (ProbabilityMeasure X)]
+    {ι : Type*} {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {μ : ι → ProbabilityMeasure X} :
+    (∃ ν, Tendsto μ l (𝓝 ν)) ↔ ∀ (s : Finset I) (η : s → S), ∃ c, Tendsto
+      (fun i => (μ i : Measure X) ((↑) ⁻¹' cylinder (α := fun _ : I => S) s {η})) l (𝓝 c) := by
+  refine ⟨fun ⟨ν, hν⟩ s η =>
+    ⟨_, ((continuous_measure_preimage_cylinder s {η}).tendsto ν).comp hν⟩, fun h => ?_⟩
+  -- A weak cluster point has the limiting masses on cylinder events, so it is the weak limit.
+  obtain ⟨ν, hν⟩ := exists_clusterPt_of_compactSpace (map μ l)
+  refine ⟨ν, tendsto_of_forall_tendsto_fullShift_cylinder fun s η => ?_⟩
+  obtain ⟨c, hc⟩ := h s (s.restrict η)
+  have hνc := eq_of_nhds_neBot (ClusterPt.mono (MapClusterPt.tendsto_comp
+    ((continuous_measure_preimage_cylinder s {s.restrict η}).tendsto ν) hν) hc)
+  simp only [FullShift.cylinder_eq_cylinder_singleton, ProbabilityMeasure.coeFn_def]
+  rw [hνc]
+  exact (ENNReal.tendsto_toNNReal_iff (hνc ▸ measure_ne_top _ _)
+    (fun _ => measure_ne_top _ _)).2 hc
 
 end Alphabet
 

@@ -14,6 +14,9 @@ For a section of an affine scheme over `R`, given by an algebra homomorphism
 `s : A →ₐ[R] R`, the conormal module of its image identifies with the pullback of
 `Ω[A⁄R]` along the section. In particular the conormal of a group scheme at its
 identity is the fibre of its relative differentials there.
+
+Finite presentation of relative differentials therefore implies finite presentation of
+the conormal module, without a noetherian hypothesis on the base.
 -/
 
 public section
@@ -53,5 +56,12 @@ instance instFiniteKerCotangent [Module.Finite A Ω[A⁄R]] :
     Module.Finite R (RingHom.ker (s : A →+* R)).Cotangent := by
   let := s.toAlgebra
   exact .equiv s.kerCotangentEquivTensorKaehler.symm
+
+/-- Finite presentation of relative differentials implies finite presentation of the
+conormal at every section. In particular this applies to finitely presented algebras. -/
+instance instFinitePresentationKerCotangent [Module.FinitePresentation A Ω[A⁄R]] :
+    Module.FinitePresentation R (RingHom.ker (s : A →+* R)).Cotangent := by
+  let := s.toAlgebra
+  exact .of_equiv s.kerCotangentEquivTensorKaehler.symm
 
 end AlgHom

@@ -22,11 +22,11 @@ surely, without any pathwise regularity assumption on the given version `N`.
 
 Consequently:
 * `N` remains a filtered Poisson process on `ℱ.rightCont`, on `ℱ.nullAugment P` (under
-  `P.completion`), and hence on `(ℱ.ambientNullAugmentation P).rightCont` and
+  `P.completion`), and hence on `(Filtration.ambientNullAugmentation P ℱ).rightCont` and
   `(ℱ.nullAugment P).rightCont`, with no path-continuity hypothesis;
 * for any filtration `ℱ`, the entire future increment process `(N (s + v) - N s)_v` is independent
   of `ℱ.rightCont s` (`indep_comap_shift_rightCont`);
-* both `(Filtration.natural N hmeas).ambientNullAugmentation P` and
+* both `Filtration.ambientNullAugmentation P (Filtration.natural N hmeas)` and
   `(Filtration.natural N hmeas).nullAugment P` are already right-continuous.
 
 See also the analogous Brownian results in `TauCeti.Probability.BrownianMotion.UsualFiltration`
@@ -138,7 +138,7 @@ original-space null augmentation. -/
 theorem rightCont_natural_le_ambientNullAugmentation (h : IsFilteredPoissonProcess ℱ α N P)
     (hmeas : ∀ t, StronglyMeasurable (N t)) :
     (Filtration.natural N hmeas).rightCont ≤
-      (Filtration.natural N hmeas).ambientNullAugmentation P :=
+      Filtration.ambientNullAugmentation P (Filtration.natural N hmeas) :=
   Filtration.rightCont_le_ambientNullAugmentation_of_rightCont_le_nullAugment
     (h.rightCont_natural_le_nullAugment hmeas)
 
@@ -146,7 +146,7 @@ theorem rightCont_natural_le_ambientNullAugmentation (h : IsFilteredPoissonProce
 right-continuous. -/
 theorem isRightContinuous_ambientNullAugmentation_natural (h : IsFilteredPoissonProcess ℱ α N P)
     (hmeas : ∀ t, StronglyMeasurable (N t)) :
-    ((Filtration.natural N hmeas).ambientNullAugmentation P).IsRightContinuous :=
+    (Filtration.ambientNullAugmentation P (Filtration.natural N hmeas)).IsRightContinuous :=
   Filtration.isRightContinuous_ambientNullAugmentation_of_rightCont_le_nullAugment
     (h.rightCont_natural_le_nullAugment hmeas)
 

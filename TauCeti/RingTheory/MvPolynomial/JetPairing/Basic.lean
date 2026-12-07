@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
+import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Data.Finsupp.Factorial
 import TauCeti.RingTheory.MvPolynomial.Basic
 
@@ -158,8 +161,8 @@ theorem coeff_jetPairingDualEquiv_symm
   -- The equivalence rewrites use the coefficient-function type underlying MvPowerSeries.
   erw [LinearEquiv.symm_trans_apply, LinearEquiv.piCongrRight_symm,
     LinearEquiv.piCongrRight_apply]
-  rw [LinearEquiv.smulOfUnit, DistribMulAction.toLinearEquiv_symm_apply, Units.smul_def,
-    smul_eq_mul, Module.Basis.constr_symm_apply, coe_basisMonomials]
+  rw [LinearEquiv.smulOfUnit_symm_apply, smul_eq_mul, Module.Basis.constr_symm_apply,
+    coe_basisMonomials]
 
 end CommSemiring
 
@@ -186,5 +189,53 @@ theorem eq_zero_of_X_mul_adjoint_pderiv {B : MvPolynomial σ R →ₛₗ[τ] MvP
   | mul_X q j hq => simp [mul_comm q, h_right, hq]
 
 end Adjoint
+
+section Ordered
+
+/-- Over a commutative linearly ordered ring, the jet self-pairing of any polynomial is
+nonnegative. -/
+theorem jetPairing_self_nonneg [CommRing R] [LinearOrder R] [IsOrderedRing R]
+    (p : MvPolynomial σ R) :
+    0 ≤ jetPairing p (p : MvPowerSeries σ R) := by
+  rw [jetPairing_eq_sum]
+  refine Finset.sum_nonneg fun d _ ↦ ?_
+  rw [MvPolynomial.coeff_coe, mul_right_comm]
+  exact mul_nonneg (mul_self_nonneg _) (Finset.prod_nonneg fun _ _ ↦ Nat.cast_nonneg _)
+
+/-- Over a commutative linearly ordered strict ordered ring, the jet self-pairing of any nonzero
+polynomial is strictly positive. -/
+theorem jetPairing_self_pos [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    {p : MvPolynomial σ R} (hp : p ≠ 0) :
+    0 < jetPairing p (p : MvPowerSeries σ R) := by
+  rw [jetPairing_eq_sum]
+  refine Finset.sum_pos (fun d hd ↦ ?_) (MvPolynomial.support_nonempty.mpr hp)
+  rw [MvPolynomial.coeff_coe, mul_right_comm]
+  exact mul_pos (mul_self_pos.mpr (MvPolynomial.mem_support_iff.mp hd))
+    (Finset.prod_pos fun _ _ ↦ Nat.cast_pos.mpr (Nat.factorial_pos _))
+
+/-- Over a commutative partially ordered ring, the jet pairing of two monomials with `±1`
+coefficients is at most `(α.degree)!`. -/
+theorem jetPairing_monomial_monomial_le [CommRing R] [PartialOrder R] [IsOrderedRing R]
+    (α β : σ →₀ ℕ) (ε ε' : ℤˣ) :
+    jetPairing (monomial α ((ε : ℤ) : R))
+      ((monomial β ((ε' : ℤ) : R) : MvPolynomial σ R) : MvPowerSeries σ R) ≤
+      (α.degree.factorial : R) := by
+  classical
+  rw [jetPairing_monomial, MvPolynomial.coeff_coe, mul_right_comm]
+  have hfac : (α.prod fun _ k ↦ (k.factorial : R)) ≤ (α.degree.factorial : R) := by
+    rw [← Nat.cast_finsuppProd]
+    exact Nat.mono_cast (Nat.le_of_dvd (Nat.factorial_pos _)
+      (Nat.prod_factorial_dvd_factorial_sum α.support α))
+  have hcoeff : ((ε : ℤ) : R) * (monomial β ((ε' : ℤ) : R)).coeff α ≤ 1 := by
+    rw [MvPolynomial.coeff_monomial]
+    by_cases hα : β = α
+    · simp only [hα, ↓reduceIte, ← Int.cast_mul, ← Units.val_mul]
+      rcases Int.units_eq_one_or (ε * ε') with h | h <;> simp [h, neg_le_self zero_le_one]
+    · simp [hα]
+  have hnn : 0 ≤ (α.prod fun _ k ↦ (k.factorial : R)) :=
+    Finset.prod_nonneg fun _ _ ↦ Nat.cast_nonneg _
+  exact (mul_le_mul_of_nonneg_right hcoeff hnn).trans (by simpa only [one_mul] using hfac)
+
+end Ordered
 
 end MvPolynomial

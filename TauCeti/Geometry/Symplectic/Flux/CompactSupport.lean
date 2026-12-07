@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Reparam
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 public import TauCeti.Geometry.Symplectic.Flux.Hamiltonian
 
@@ -62,6 +63,9 @@ ordinary homotopy invariance vanishes wherever `G` is stationary
 the same compactly supported flux (`TauCeti.Diffeotopy.compactFlux_eq_of_homotopy`,
 `TauCeti.Diffeotopy.IsHomotopy.compactFlux_eq`), and a loop contractible through such a homotopy
 has zero compactly supported flux (`TauCeti.Diffeotopy.compactFlux_eq_zero_of_homotopy_refl`).
+In particular reparametrizing time by a map fixing both ends, whose straight-line homotopy only
+passes through time slices of the diffeotopy, keeps the compactly supported flux
+(`TauCeti.Diffeotopy.compactFlux_reparam`).
 
 Similarly, a diffeotopy with a Hamiltonian `F`, read along the motion, has flux form `d g` for
 a smooth function `g` vanishing wherever `F (x, ·) = 0`. If `F` vanishes outside a compact set
@@ -99,6 +103,9 @@ time-one flow has compactly supported flux `[α]`.
 * `TauCeti.Diffeotopy.compactFlux_eq_of_final_eq`,
   `TauCeti.Diffeotopy.compactFlux_eq_zero_of_final_eq_refl`: for exact `σ`, the compactly
   supported flux depends only on the final diffeomorphism, and vanishes on loops.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.exists_mem_symplecticVectorFields_interiorₗ_eq`: the
+  vector field `(σ♭)⁻¹ α` of a compactly supported closed one-form `α` is symplectic, complete and
+  vanishes outside the support of `α`.
 * `TauCeti.Diffeotopy.exists_compactFlux_eq`: for a closed nondegenerate two-form, every class of
   `H¹_c(M)` is the compactly supported flux of a compactly supported symplectic flow.
 * `TauCeti.Diffeotopy.fluxForm_sub_fluxForm_mem_exactCompactlySupportedForms`: homotopy
@@ -107,6 +114,8 @@ time-one flow has compactly supported flux `[α]`.
 * `TauCeti.Diffeotopy.compactFlux_eq_of_homotopy`, `TauCeti.Diffeotopy.IsHomotopy.compactFlux_eq`,
   `TauCeti.Diffeotopy.compactFlux_eq_zero_of_homotopy_refl`: diffeotopies homotopic with a common
   compact support have the same compactly supported flux.
+* `TauCeti.Diffeotopy.compactFlux_reparam`: reparametrizations fixing both ends of time have the
+  same compactly supported flux.
 * `TauCeti.Diffeotopy.HasHamiltonian.fluxForm_mem_exactCompactlySupportedForms`,
   `TauCeti.Diffeotopy.HasHamiltonian.compactFlux_eq_zero`: a diffeotopy with a compactly
   supported Hamiltonian has compactly supported exact flux form and zero compactly supported flux.
@@ -490,6 +499,20 @@ theorem compactFlux_eq_zero_of_homotopy_refl [R1Space M] (σ : closedForms J M 2
     (fun x s ↦ by rw [h₁, hfinal, final_refl, Diffeomorph.coe_refl, id_eq]) hL hGL,
     compactFlux_refl]
 
+/-- **Reparametrization invariance of the compactly supported flux.** Reparametrizing a
+diffeotopy which is the identity outside a compact set by a smooth map of the unit interval fixing
+both of its ends does not change its compactly supported flux, for every closed two-form. -/
+theorem compactFlux_reparam [R1Space M] (σ : closedForms J M 2)
+    {ρ : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯} (h₀ : ρ 0 = 0) (h₁ : ρ 1 = 1)
+    (hΦ : Φ.final ∈ SmoothForm.diffeomorphStabilizer σ.val)
+    (h : (Φ.reparam ρ).final ∈ SmoothForm.diffeomorphStabilizer σ.val)
+    (hcΦ : Φ.fluxForm σ.val ∈ compactlySupportedForms J M 1)
+    (hc : (Φ.reparam ρ).fluxForm σ.val ∈ compactlySupportedForms J M 1) {K : Set M}
+    (hK : IsCompact K) (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ) :
+    (Φ.reparam ρ).compactFlux σ h hc = Φ.compactFlux σ hΦ hcΦ :=
+  -- Every stage of the straight-line homotopy is a time slice of `Φ`, so it fixes `Kᶜ`.
+  (Φ.isHomotopy_reparam h₀ h₁).compactFlux_eq σ hK (fun _ hx _ _ ↦ hΦK _ hx) h hΦ hc hcΦ
+
 end Homotopy
 
 /-! ### Compactly supported Hamiltonians -/
@@ -530,6 +553,27 @@ section Flow
 
 variable [FiniteDimensional ℝ E] [J.Boundaryless] [T2Space M]
 
+/-- **The symplectic vector field dual to a compactly supported closed one-form.** On a Hausdorff
+boundaryless finite-dimensional manifold with a closed nondegenerate two-form `σ`, the vector field
+`Y = (σ♭)⁻¹ α` of a compactly supported closed one-form `α` is symplectic, contracts with `σ` to
+`α`, is complete, and vanishes outside the support of `α`. -/
+theorem _root_.TauCeti.SmoothTwoForm.IsNondegenerate.exists_mem_symplecticVectorFields_interiorₗ_eq
+    {σ : closedForms J M 2} (hσ : SmoothTwoForm.IsNondegenerate σ.val)
+    (α : compactlySupportedClosedForms J M 1) :
+    ∃ Y : Cₛ^∞⟮J; E, TangentSpace J (M := M)⟯, Y ∈ SmoothTwoForm.symplecticVectorFields σ.val ∧
+      SmoothTwoForm.interiorₗ σ.val Y = α.val ∧ IsCompleteVectorField Y ∧
+      ∀ x ∉ _root_.tsupport (α := E [⋀^Fin 1]→L[ℝ] ℝ) α.val.val, Y x = 0 := by
+  obtain ⟨hαc, hαcl⟩ := (mem_compactlySupportedClosedForms J).mp α.property
+  have hYK (x : M) (hx : x ∉ _root_.tsupport (α := E [⋀^Fin 1]→L[ℝ] ℝ) α.val.val) :
+      hσ.interiorEquiv.symm α.val x = 0 :=
+    (hσ.interiorEquiv_symm_apply_eq_zero_iff α.val x).2 (image_eq_zero_of_notMem_tsupport hx)
+  refine ⟨hσ.interiorEquiv.symm α.val, ?_, hσ.interiorₗ_interiorEquiv_symm α.val,
+    isCompleteVectorField_of_isCompact_of_eq_zero_off
+      ((hσ.interiorEquiv.symm α.val).contMDiff.of_le (by simp))
+      ((mem_compactlySupportedForms J).mp hαc) hYK, hYK⟩
+  rw [SmoothTwoForm.mem_symplecticVectorFields_iff, hσ.interior_interiorEquiv_symm]
+  exact (mem_closedForms J _).mp hαcl
+
 /-- **Every compactly supported first de Rham class is a compactly supported flux.** On a
 Hausdorff boundaryless finite-dimensional manifold with a closed nondegenerate two-form `σ`, every
 class in `H¹_c(M)` is the compactly supported flux of a diffeotopy all of whose maps preserve `σ`
@@ -544,18 +588,11 @@ theorem exists_compactFlux_eq (σ : closedForms J M 2)
       Φ.compactFlux σ (SmoothForm.final_mem_diffeomorphStabilizer hΦ)
         (Φ.fluxForm_mem_compactlySupportedForms σ.val hK hΦK) = c := by
   obtain ⟨α, rfl⟩ := compactlySupportedDeRhamCohomology.mk_surjective J 1 c
-  obtain ⟨hαc, hαcl⟩ := (mem_compactlySupportedClosedForms J).mp α.property
   set K := _root_.tsupport (α := E [⋀^Fin 1]→L[ℝ] ℝ) α.val.val
-  have hK : IsCompact K := (mem_compactlySupportedForms J).mp hαc
+  have hK : IsCompact K :=
+    (mem_compactlySupportedForms J).mp ((mem_compactlySupportedClosedForms J).mp α.property).1
   -- The vector field `X = (σ♭)⁻¹ α` contracts to `α` and vanishes outside the support of `α`.
-  set X := hσ.interiorEquiv.symm α.val
-  have hX : X ∈ SmoothTwoForm.symplecticVectorFields σ.val := by
-    rw [SmoothTwoForm.mem_symplecticVectorFields_iff, hσ.interior_interiorEquiv_symm]
-    exact (mem_closedForms J _).mp hαcl
-  have hXK (x : M) (hx : x ∉ K) : X x = 0 :=
-    (hσ.interiorEquiv_symm_apply_eq_zero_iff α.val x).2 (image_eq_zero_of_notMem_tsupport hx)
-  have hc : IsCompleteVectorField X :=
-    isCompleteVectorField_of_isCompact_of_eq_zero_off (X.contMDiff.of_le (by simp)) hK hXK
+  obtain ⟨X, hX, hXα, hc, hXK⟩ := hσ.exists_mem_symplecticVectorFields_interiorₗ_eq α
   have hσc : SmoothForm.IsClosed σ.val :=
     (SmoothForm.isClosed_def _).2 ((mem_closedForms J σ.val).1 σ.property)
   have hΦ := compactlySupportedFlowDiffeotopy_eq_globalFlowDiffeotopy le_top X.contMDiff hK hXK hc 1
@@ -565,7 +602,7 @@ theorem exists_compactFlux_eq (σ : closedForms J M 2)
   rw [compactFlux_def]
   congr 1
   exact Subtype.ext ((hΦ ▸ fluxForm_globalFlowDiffeotopy hX hc 1).trans
-    ((one_smul ℝ _).trans (hσ.interiorₗ_interiorEquiv_symm α.val)))
+    ((one_smul ℝ _).trans hXα))
 
 end Flow
 

@@ -38,4 +38,10 @@ def toPermRingHom : RingAut S →* Equiv.Perm (R →+* S) where
 theorem toPermRingHom_apply (σ : RingAut S) (f : R →+* S) :
     toPermRingHom R S σ f = σ.toRingHom.comp f := (rfl)
 
+variable {R S} in
+/-- An automorphism acting trivially on the homomorphisms from `R` to `S` fixes each of them. -/
+theorem comp_eq_of_toPermRingHom_eq_one {σ : RingAut S} (h : toPermRingHom R S σ = 1)
+    (f : R →+* S) : (σ : S →+* S).comp f = f :=
+  DFunLike.congr_fun h f
+
 end RingAut
