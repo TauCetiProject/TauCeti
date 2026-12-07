@@ -20,9 +20,10 @@ a weight that vanishes only on an `m`-null set. The weights of the Fourier restr
 `w(ξ)² ⟨τ - h(ξ)⟩^{2b} · w(ξ)⁻² ⟨τ - h(ξ)⟩^{-2b} = 1`.
 
 So the unweighted pairing `⟨G, F⟩ = ∫∫ ⟪G(τ, ξ), F(τ, ξ)⟫ dτ dm(ξ)` of `G ∈ X^{1/w,-b}_h` and
-`F ∈ X^{w,b}_h` converges absolutely, it is bounded by `‖G‖ ‖F‖`, and it identifies `X^{1/w,-b}_h`
-with the antilinear dual of `X^{w,b}_h`: every continuous linear functional on `X^{w,b}_h` is
-`⟨G, ·⟩` for exactly one `G`, and its norm is `‖G‖`. For scalar-valued functions,
+`F ∈ X^{w,b}_h` converges absolutely and it is bounded by `‖G‖ ‖F‖` (`integrable_inner` and
+`norm_integral_inner_le`, which need no completeness of `E`). For complete `E` it identifies
+`X^{1/w,-b}_h` with the antilinear dual of `X^{w,b}_h`: every continuous linear functional on
+`X^{w,b}_h` is `⟨G, ·⟩` for exactly one `G`, and its norm is `‖G‖`. For scalar-valued functions,
 `⟪G, F⟫ = conj G · F`, so this is the pairing `∫∫ F · conj G dτ dm`.
 
 On the space-time side, for `Ξ = ℝ`, `w = ⟨ξ⟩^s` and Plancherel's theorem, this is the duality of
@@ -89,7 +90,6 @@ private def mulEquiv (hh : Measurable h) (hw : Measurable w) (hw0 : ∀ᵐ ξ �
     (weightL2MulIsometry 𝕜 (volume.prod m) (fourierRestrictionWeight h w b)
       (fourierRestrictionWeight h w⁻¹ (-b)) (ae_fourierRestrictionWeight_pos h hw0 b)
       (measurable_fourierRestrictionWeight hh hw b).aemeasurable
-      (measurable_fourierRestrictionWeight hh hw.inv (-b)).aemeasurable
       (ae_fourierRestrictionWeight_inv_neg_mul hw0))).trans
     (castLpₗᵢ (fourierRestrictionMeasure_def m h w b).symm)
 
@@ -109,7 +109,6 @@ theorem integrable_inner (hh : Measurable h) (hw : Measurable w) (hw0 : ∀ᵐ �
   simpa only [coeFn_castLpₗᵢ] using integrable_inner_of_mul_eq_one
     (ae_fourierRestrictionWeight_pos h hw0 b)
     (measurable_fourierRestrictionWeight hh hw b).aemeasurable
-    (measurable_fourierRestrictionWeight hh hw.inv (-b)).aemeasurable
     (ae_fourierRestrictionWeight_inv_neg_mul hw0)
     (castLpₗᵢ (𝕜 := 𝕜) (fourierRestrictionMeasure_def m h w⁻¹ (-b)) G)
     (castLpₗᵢ (𝕜 := 𝕜) (fourierRestrictionMeasure_def m h w b) F)

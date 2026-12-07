@@ -54,7 +54,9 @@ space, by Mathlib's `MeasureTheory.L2.innerProductSpace`.
 * `TauCeti.memLp_fourierRestrictionMeasure_iff`: `F` is in `X^{w,b}_h` exactly when it is
   measurable for the weighted measure and this integral is finite.
 * `TauCeti.fourierRestrictionWeight_inv_neg`: the weight of `(w⁻¹, -b)` is the reciprocal of the
-  weight of `(w, b)`, which makes `X^{1/w,-b}_h` the dual of `X^{w,b}_h`.
+  weight of `(w, b)`. When `h` and `w` are measurable and `w ≠ 0` `m`-a.e., this makes
+  `X^{1/w,-b}_h` the dual of `X^{w,b}_h` for complete `E`
+  (`TauCeti.FourierRestrictionSpace.dualEquiv`).
 * `TauCeti.fourierRestrictionMeasure_one_zero`: for `w = 1` and `b = 0` the measure is `dτ dm`,
   whatever `h` is, so `X^{1,0}_h = L²(ℝ × Ξ)`.
 * `TauCeti.absolutelyContinuous_fourierRestrictionMeasure`: if `w ≠ 0` almost everywhere, the
@@ -122,8 +124,9 @@ theorem fourierRestrictionWeight_pos {h w : Ξ → ℝ} (b : ℝ) {p : ℝ × Ξ
     (Real.rpow_pos_of_pos (by positivity) _)
 
 /-- The weight of `(w⁻¹, -b)` is the reciprocal of the weight of `(w, b)`, also where `w` vanishes,
-since `0⁻¹ = 0`. So the space `X^{1/w,-b}_h` is the dual of `X^{w,b}_h` under the unweighted
-pairing. -/
+since `0⁻¹ = 0`. When `h` and `w` are measurable, `w ≠ 0` `m`-almost everywhere and `E` is
+complete, it makes `X^{1/w,-b}_h` the dual of `X^{w,b}_h` under the unweighted pairing (see
+`TauCeti.FourierRestrictionSpace.dualEquiv`). -/
 theorem fourierRestrictionWeight_inv_neg (h w : Ξ → ℝ) (b : ℝ) :
     fourierRestrictionWeight h w⁻¹ (-b) = (fourierRestrictionWeight h w b)⁻¹ := by
   funext ⟨τ, ξ⟩
