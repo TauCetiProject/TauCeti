@@ -125,13 +125,6 @@ private theorem IsKHighest.glRelationCasimir_top_apply {ρ : Matrix n n ℂ →�
   push_cast
   simp only [hrem]
 
-omit [DecidableEq n] in
-/-- The compact rho sum is unchanged by encoding the signature as Booleans. -/
-theorem twoRhoOn_decide_eq_one (l : n → ℤ) (s : n → ℤˣ) (a : n) :
-    twoRhoOn l (fun i j ↦ decide (s i = 1) = decide (s j = 1)) a =
-      twoRhoOn l (fun i j ↦ s i = s j) a := by
-  simp only [twoRhoOn_def, Int.decide_units_eq_one_eq_iff]
-
 /-- **Casimir lower bound for `K`-highest vectors.** Let `l : n → ℤ` be injective and let
 `Λ : n → ℤ` satisfy
 `2 * Λ a = l a + twoRhoOn l (fun _ _ ↦ True) a - 2 * twoRhoOn l (fun a b ↦ ε a = ε b) a`.
@@ -196,6 +189,8 @@ theorem DiscreteSeries.HasGap.sum_card_sq_add_mul_nonneg {gap : ℕ} {s : n → 
     (hx_ne : x ≠ 0) :
     0 ≤ ∑ a : n, ((Fintype.card n : ℤ) ^ 2 + ν a * (ν a + l a)) := by
   exact hx.sum_card_sq_add_mul_nonneg hg.injective
-    (fun a ↦ by rw [twoRhoOn_decide_eq_one]; exact hg.two_mul_lowestKType a) hbound hx_ne
+    (fun a ↦ by
+      rw [twoRhoOn_congr l (fun i j ↦ Int.decide_units_eq_one_eq_iff (s i) (s j))]
+      exact hg.two_mul_lowestKType a) hbound hx_ne
 
 end TauCeti

@@ -8,9 +8,10 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Relation
 public import Mathlib.Analysis.InnerProductSpace.Basic
 
-import TauCeti.Algebra.BigOperators.Ring.Finset
-import TauCeti.Analysis.InnerProductSpace.ReInner
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
+import TauCeti.Analysis.InnerProductSpace.ReInner
 
 /-!
 # Compact Casimir expansion for factor actions
@@ -47,7 +48,12 @@ theorem relationCasimirOf_sum_slots {n ι A : Type*} [Fintype n] [Fintype ι] [R
   rw [← hmove]
   simp_rw [← sum_add_distrib]
   refine sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ ?_
-  exact add_sum_mul_add_sum (A₀ a b) (A₀ b a) (fun i ↦ B i a b) (fun i ↦ B i b a)
+  have hmix (i : ι) : mix a b i = A₀ a b * B i b a + B i a b * A₀ b a := by
+    simp only [mix, add_mul, mul_add]
+    abel
+  change (_ + ∑ i, B i a b) * (_ + ∑ i, B i b a) = _ + _ + ∑ i, mix a b i
+  simp_rw [hmix, sum_add_distrib, ← mul_sum, ← sum_mul, add_mul, mul_add]
+  abel
 
 /-- Two-factor and individual-slot bounds give at least `δ` per slot for a total-action
 eigenvector when the remaining-factor Casimir is nonnegative at that vector. -/

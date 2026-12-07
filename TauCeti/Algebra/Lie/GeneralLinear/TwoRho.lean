@@ -62,6 +62,13 @@ theorem twoRhoOn_def {α : Type*} [LT α] [DecidableLT α] (l : n → α) (r : n
         (Finset.univ.filter fun b ↦ r a b ∧ l a < l b).card :=
   (rfl)
 
+/-- Pointwise equivalent relations give the same signed root-count weight. -/
+theorem twoRhoOn_congr {α : Type*} [LT α] [DecidableLT α] (l : n → α)
+    {r r' : n → n → Prop} [DecidableRel r] [DecidableRel r']
+    (h : ∀ i j, r i j ↔ r' i j) : twoRhoOn l r = twoRhoOn l r' := by
+  funext a
+  simp only [twoRhoOn_def, h]
+
 /-- Negating an ordered-group-valued ordering map `l` negates `twoRhoOn l r`. -/
 @[simp]
 theorem twoRhoOn_neg {α : Type*} [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α]
