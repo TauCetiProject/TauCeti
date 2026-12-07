@@ -60,9 +60,72 @@ namespace TauCeti.ContCohomology
 
 open UpperUnitriangularGroup _root_.groupCohomology
 
-variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [ContinuousMul Γ]
-  {R : Type} [Ring R] [TopologicalSpace R] [DiscreteTopology R] [DistribMulAction Γ R]
-  [ContinuousSMul Γ R] {n : ℕ} [NeZero n]
+/-! ### The discrete quotient `Uₙ₊₁(R) / Z` with trivial coefficients -/
+
+variable {R : Type} [Ring R] {n : ℕ}
+
+/-- The trivial action of `Uₙ₊₁(R) / Z` on `Multiplicative R`, the coefficients of the corner
+extension class in Mathlib's group cohomology. -/
+private local instance quotientCenterMulDistribMulAction :
+    MulDistribMulAction (upperUnitriangularGroup (Fin (n + 1)) R ⧸
+      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) (Multiplicative R) :=
+  trivialMulDistribMulAction _ _
+
+/-- The trivial action of `Uₙ₊₁(R) / Z` on `R`, the coefficients of the corner extension class. -/
+private local instance quotientCenterDistribMulAction :
+    DistribMulAction (upperUnitriangularGroup (Fin (n + 1)) R ⧸
+      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) R :=
+  DistribMulAction.compHom R (1 : upperUnitriangularGroup (Fin (n + 1)) R ⧸
+    Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R) →* AddMonoid.End R)
+
+/-- `Uₙ₊₁(R) / Z` acts trivially on `R`: `1 : Uₙ₊₁(R) / Z →* AddMonoid.End R` is the identity
+everywhere. -/
+private theorem quotientCenter_smul (q : upperUnitriangularGroup (Fin (n + 1)) R ⧸
+    Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) (r : R) : q • r = r :=
+  congrArg (fun f : AddMonoid.End R ↦ f r) (MonoidHom.one_apply q)
+
+/-- The trivial action of `Uₙ₊₁(R) / Z` on `Multiplicative R` fixes every element. -/
+private theorem quotientCenter_smul_multiplicative (q : upperUnitriangularGroup (Fin (n + 1)) R ⧸
+    Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) (x : Multiplicative R) :
+    q • x = x :=
+  trivialMulDistribMulAction_smul q x
+
+/-- `(AddEquiv.additiveMultiplicative R).symm` intertwines the two trivial actions of
+`Uₙ₊₁(R) / Z`, on `R` and on the representation `Additive (Multiplicative R)`. -/
+private theorem additiveMultiplicative_symm_quotientCenter_smul
+    (q : upperUnitriangularGroup (Fin (n + 1)) R ⧸
+      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) (r : R) :
+    (AddEquiv.additiveMultiplicative R).symm (q • r) =
+      (Rep.ofMulDistribMulAction _ (Multiplicative R)).ρ (MulEquiv.refl _ q)
+        ((AddEquiv.additiveMultiplicative R).symm r) := by
+  rw [quotientCenter_smul, Rep.ofMulDistribMulAction_ρ_apply_apply,
+    quotientCenter_smul_multiplicative]
+  simp
+
+variable [TopologicalSpace R] [DiscreteTopology R]
+
+/-- For a discrete ring `R`, the quotient `Uₙ₊₁(R) / Z` is discrete. -/
+private local instance discreteTopology_quotientCenter :
+    DiscreteTopology (upperUnitriangularGroup (Fin (n + 1)) R ⧸
+      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) :=
+  QuotientGroup.discreteTopology (isOpen_discrete _)
+
+/-- The corner factor set `TauCeti.UpperUnitriangularGroup.cornerFactorSet`, read additively, is a
+continuous `2`-cocycle of the discrete group `Uₙ₊₁(R) / Z`. -/
+private theorem toAdd_cornerFactorSet_mem_Z2 [NeZero n] :
+    (fun q ↦ (cornerFactorSet (R := R) (n := n) q).toAdd) ∈
+      Z2 (upperUnitriangularGroup (Fin (n + 1)) R ⧸
+        Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) R := by
+  refine mem_Z2_iff.2 ⟨continuous_of_discreteTopology, fun g h k ↦ ?_⟩
+  -- The multiplicative cocycle identity of the factor set, read additively.
+  have := congrArg Multiplicative.toAdd ((cornerFactorSet (R := R) (n := n)).isMulCocycle₂ g h k)
+  simp only [toAdd_mul, trivialMulDistribMulAction_smul] at this
+  simpa only [quotientCenter_smul] using this
+
+/-! ### The pulled-back corner class -/
+
+variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [ContinuousMul Γ] [DistribMulAction Γ R]
+  [ContinuousSMul Γ R] [NeZero n]
 
 /-- **The pulled-back corner class** `β*u ∈ H²(Γ, R)`: the pullback along a continuous
 homomorphism `β : Γ → Uₙ₊₁(R) / Z`, `Z` the centre, of the class
@@ -76,43 +139,32 @@ noncomputable def pullbackCornerExtensionClass (htriv : ∀ (g : Γ) (r : R), g 
     (β : Γ →* upperUnitriangularGroup (Fin (n + 1)) R ⧸
       Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))
     (hβ : IsOpen (β.ker : Set Γ)) : H2 Γ R :=
-  letI := DistribMulAction.compHom R (1 : upperUnitriangularGroup (Fin (n + 1)) R ⧸
-    Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R) →* AddMonoid.End R)
-  letI := trivialMulDistribMulAction (upperUnitriangularGroup (Fin (n + 1)) R ⧸
-    Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) (Multiplicative R)
-  haveI : DiscreteTopology (upperUnitriangularGroup (Fin (n + 1)) R ⧸
-      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) :=
-    QuotientGroup.discreteTopology (isOpen_discrete _)
-  -- Both actions on the coefficients are trivial, so `ψ` and the identity are equivariant
-  -- by definition.
   explicitMap2 _ R Γ R ⟨β, (β.isLocallyConstant_of_isOpen_ker hβ).continuous⟩ (AddMonoidHom.id R)
-    continuous_id (fun g r ↦ (htriv g r).symm)
+    continuous_id
+    (fun g r ↦ by rw [AddMonoidHom.id_apply, AddMonoidHom.id_apply, quotientCenter_smul, htriv])
     ((explicitH2AddEquivGroupCohomology (MulEquiv.refl _) (AddEquiv.additiveMultiplicative R).symm
-      (fun _ _ ↦ rfl)).symm cornerExtensionClass)
+      additiveMultiplicative_symm_quotientCenter_smul).symm cornerExtensionClass)
 
-omit [ContinuousSMul Γ R] in
+omit [ContinuousMul Γ] [ContinuousSMul Γ R] in
 /-- The pullback of the corner factor set along a continuous homomorphism `β : Γ → Uₙ₊₁(R) / Z`,
 `(g, h) ↦ ∑_{0 < m < n} β(g)₀ₘ β(h)_{mn}` on representatives, is a continuous `2`-cocycle. -/
-theorem toAdd_cornerFactorSet_comp_mem_Z2 (htriv : ∀ (g : Γ) (r : R), g • r = r)
+theorem toAdd_cornerFactorSet_comp_mem_Z2 [SeparatelyContinuousMul Γ]
+    (htriv : ∀ (g : Γ) (r : R), g • r = r)
     (β : Γ →* upperUnitriangularGroup (Fin (n + 1)) R ⧸
       Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))
     (hβ : IsOpen (β.ker : Set Γ)) :
     (fun x : Γ × Γ ↦ (cornerFactorSet (β x.1, β x.2)).toAdd) ∈ Z2 Γ R := by
-  have hc : Continuous β := (β.isLocallyConstant_of_isOpen_ker hβ).continuous
-  have : DiscreteTopology (upperUnitriangularGroup (Fin (n + 1)) R ⧸
-      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) :=
-    QuotientGroup.discreteTopology (isOpen_discrete _)
-  refine mem_Z2_iff.2 ⟨(continuous_of_discreteTopology (f := fun q ↦
-    (cornerFactorSet (R := R) (n := n) q).toAdd)).comp
-      ((hc.comp continuous_fst).prodMk (hc.comp continuous_snd)), ?_⟩
-  -- The multiplicative cocycle identity of the factor set, read at `(β g, β h, β k)`.
-  intro g h k
-  let := trivialMulDistribMulAction (upperUnitriangularGroup (Fin (n + 1)) R ⧸
-    Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) (Multiplicative R)
-  have := congrArg Multiplicative.toAdd
-    ((cornerFactorSet (R := R) (n := n)).isMulCocycle₂ (β g) (β h) (β k))
-  simp only [toAdd_mul, trivialMulDistribMulAction_smul] at this
-  simpa only [map_mul, htriv] using this
+  -- The pullback of the cocycle of the discrete quotient along the compatible pair `(β, id)`.
+  have := cochainsMap2_mem_Z2 _ R Γ R ⟨β, (β.isLocallyConstant_of_isOpen_ker hβ).continuous⟩
+    (AddMonoidHom.id R) continuous_id
+    (fun g r ↦ by rw [AddMonoidHom.id_apply, AddMonoidHom.id_apply, quotientCenter_smul, htriv])
+    toAdd_cornerFactorSet_mem_Z2
+  -- The pulled-back cochain, read pointwise.
+  convert this using 1
+  ext ⟨g, h⟩
+  simp only [cochainsMap2_apply, AddMonoidHom.id_apply]
+  -- The bundled `⟨β, _⟩ : Γ →ₜ* Uₙ₊₁(R) / Z` coerces to `β` by definition.
+  rfl
 
 /-- **The pulled-back corner class is represented by the pulled-back factor set**: `β*u` is the
 class of `(g, h) ↦ ∑_{0 < m < n} β(g)₀ₘ β(h)_{mn}`, the corner factor set
@@ -123,33 +175,33 @@ theorem pullbackCornerExtensionClass_eq_H2pi (htriv : ∀ (g : Γ) (r : R), g �
     (hβ : IsOpen (β.ker : Set Γ)) :
     pullbackCornerExtensionClass htriv β hβ =
       H2pi Γ R ⟨_, toAdd_cornerFactorSet_comp_mem_Z2 htriv β hβ⟩ := by
-  let := DistribMulAction.compHom R (1 : upperUnitriangularGroup (Fin (n + 1)) R ⧸
-    Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R) →* AddMonoid.End R)
-  let := trivialMulDistribMulAction (upperUnitriangularGroup (Fin (n + 1)) R ⧸
-    Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) (Multiplicative R)
-  have : DiscreteTopology (upperUnitriangularGroup (Fin (n + 1)) R ⧸
-      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) :=
-    QuotientGroup.discreteTopology (isOpen_discrete _)
   -- In the explicit `H²` of the discrete quotient, `u` is the class of the corner factor set.
   have hu : (explicitH2AddEquivGroupCohomology (MulEquiv.refl (upperUnitriangularGroup
       (Fin (n + 1)) R ⧸ Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)))
-      (AddEquiv.additiveMultiplicative R).symm (fun _ _ ↦ rfl)).symm cornerExtensionClass =
-      H2pi _ R ⟨_, toAdd_cornerFactorSet_comp_mem_Z2 (fun _ _ ↦ rfl)
-        (MonoidHom.id (upperUnitriangularGroup (Fin (n + 1)) R ⧸
-          Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))) (isOpen_discrete _)⟩ := by
+      (AddEquiv.additiveMultiplicative R).symm
+      additiveMultiplicative_symm_quotientCenter_smul).symm cornerExtensionClass =
+      H2pi _ R ⟨_, toAdd_cornerFactorSet_mem_Z2⟩ := by
     rw [AddEquiv.symm_apply_eq, cornerExtensionClass_def, FactorSet.cohomologyClass_def]
-    exact (explicitH2AddEquivGroupCohomology_mk _ _ _ _
-      (cornerFactorSet (R := R) (n := n)).toCocycles₂
-      fun _ ↦ by rw [FactorSet.coe_toCocycles₂]; rfl).symm
+    refine (explicitH2AddEquivGroupCohomology_mk _ _ _ _
+      (cornerFactorSet (R := R) (n := n)).toCocycles₂ fun _ ↦ ?_).symm
+    rw [FactorSet.coe_toCocycles₂, MulEquiv.refl_symm, MulEquiv.refl_apply, MulEquiv.refl_apply,
+      Prod.mk.eta]
+    -- Both sides are the factor set at `q`: `(AddEquiv.additiveMultiplicative R).symm ∘ toAdd` is
+    -- `Additive.ofMul` by definition, and the carrier of `Rep.ofMulDistribMulAction` is
+    -- `Additive (Multiplicative R)` only up to unfolding, so the rewriting API does not apply.
+    rfl
   rw [pullbackCornerExtensionClass, hu]
-  refine (explicitMap2_mk _ _ _ _ _ _ _ _ _).trans
-    (congrArg (H2pi Γ R) (Subtype.ext (funext fun x ↦ ?_)))
-  exact cocyclesMap2_apply _ _ _ _ _ _ _ _ _ x.1 x.2
+  refine (explicitMap2_mk _ _ _ _ _ _ _ _ _).trans (congrArg (H2pi Γ R) (Subtype.ext ?_))
+  ext ⟨g, h⟩
+  rw [cocyclesMap2_apply, AddMonoidHom.id_apply]
+  -- Both sides are the factor set at `(β g, β h)`: the bundled `⟨β, _⟩ : Γ →ₜ* Uₙ₊₁(R) / Z`
+  -- coerces to `β` by definition.
+  rfl
 
-omit [ContinuousSMul Γ R] in
+omit [ContinuousMul Γ] [ContinuousSMul Γ R] in
 /-- The value of a defining system is a continuous `2`-cocycle. -/
-theorem DefiningSystem.value_mem_Z2 {χ : Fin n → Γ → R} (htriv : ∀ (g : Γ) (r : R), g • r = r)
-    (D : DefiningSystem Γ R n χ) : D.value ∈ Z2 Γ R := by
+theorem DefiningSystem.value_mem_Z2 [SeparatelyContinuousMul Γ] {χ : Fin n → Γ → R}
+    (htriv : ∀ (g : Γ) (r : R), g • r = r) (D : DefiningSystem Γ R n χ) : D.value ∈ Z2 Γ R := by
   have hval : D.value = -fun x : Γ × Γ ↦
       (cornerFactorSet (D.toQuotientLift x.1, D.toQuotientLift x.2)).toAdd :=
     funext fun x ↦ D.value_eq_neg_toAdd_cornerFactorSet x.1 x.2
