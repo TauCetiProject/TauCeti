@@ -75,6 +75,7 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
   `√(x * y ^ 2) = √x * |y|`.
 * `Real.sqrt_mul_eq_mul_sqrt_div`: `√(x * y) = y * √(x / y)` for `0 ≤ y`.
 * `Real.sqrt_div_mul_mul_sqrt_div`: `√(u / t) * t * √(u / t) = u` for `0 ≤ u / t` and `t ≠ 0`.
+* `Real.sqrt_mul_sqrt_of_mul_eq_one`: `√a * √a' = 1` for `0 ≤ a` and `a' * a = 1`.
 * `Real.sqrt_le_sqrt_two_mul`: `√x ≤ √(2 * x)`.
 * `Real.inv_sqrt_le_of_inv_sq_le`: `(√ρ)⁻¹ ≤ d` when `0 < d` and `(d ^ 2)⁻¹ ≤ ρ`.
 * `Real.sqrt_div_le_sqrt_div_add_sqrt_div`: dividing by `p ≥ 0` preserves a square-root triangle
@@ -249,6 +250,12 @@ nonnegative and `t ≠ 0`. -/
 theorem sqrt_div_mul_mul_sqrt_div {u t : ℝ} (h : 0 ≤ u / t) (ht : t ≠ 0) :
     √(u / t) * t * √(u / t) = u := by
   rw [mul_right_comm, mul_self_sqrt h, div_mul_cancel₀ _ ht]
+
+/-- Square roots of reciprocals multiply to `1`: if `0 ≤ a` and `a' * a = 1`, then
+`√a * √a' = 1`. -/
+theorem sqrt_mul_sqrt_of_mul_eq_one {a a' : ℝ} (ha : 0 ≤ a) (h : a' * a = 1) :
+    √a * √a' = 1 := by
+  rw [← sqrt_mul ha, mul_comm a, h, sqrt_one]
 
 /-- Doubling the argument does not decrease the square root. There is no sign hypothesis: both
 sides vanish when `x ≤ 0`. -/

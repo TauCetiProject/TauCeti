@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -75,11 +76,6 @@ theorem ae_pos_of_ae_mul_eq_one {α R : Type*} [MeasurableSpace α] [MulZeroOneC
     ∀ᵐ x ∂μ, 0 < w' x := by
   filter_upwards [hwpos, hww'] with x hx hxx
   exact pos_of_mul_pos_left (hxx ▸ one_pos) hx.le
-
-/-- If `0 < a` and `a' a = 1`, then `√a √a' = 1`. -/
-private theorem sqrt_mul_sqrt_of_mul_eq_one {a a' : ℝ} (ha : 0 < a) (h : a' * a = 1) :
-    √a * √a' = 1 := by
-  rw [← Real.sqrt_mul ha.le, mul_comm a, h, Real.sqrt_one]
 
 open scoped ENNReal NNReal
 
@@ -198,7 +194,8 @@ theorem coeFn_weightL2MulIsometry (w' : α → ℝ) (hwpos : ∀ᵐ x ∂μ, 0 <
     coeFn_weightL2Isometry 𝕜 μ w' hw'pos hw'm g, hwpos, hw'pos, hww'] with x h₁ h₂ hx hx' hxx
   -- `(√w)⁻¹ = √w'`, so the scalar is `√w' √w' = w'`.
   rw [weightL2MulIsometry, LinearIsometryEquiv.trans_apply, h₁, h₂, smul_smul,
-    inv_eq_of_mul_eq_one_right (sqrt_mul_sqrt_of_mul_eq_one hx hxx), Real.mul_self_sqrt hx'.le]
+    inv_eq_of_mul_eq_one_right (Real.sqrt_mul_sqrt_of_mul_eq_one hx.le hxx),
+    Real.mul_self_sqrt hx'.le]
 
 /-- The inverse of `weightL2MulIsometry` is multiplication by `w`. -/
 theorem coeFn_weightL2MulIsometry_symm (w' : α → ℝ) (hwpos : ∀ᵐ x ∂μ, 0 < w x)
@@ -213,7 +210,8 @@ theorem coeFn_weightL2MulIsometry_symm (w' : α → ℝ) (hwpos : ∀ᵐ x ∂μ
   -- `(√w')⁻¹ = √w`, so the scalar is `√w √w = w`.
   rw [weightL2MulIsometry, LinearIsometryEquiv.symm_trans, LinearIsometryEquiv.trans_apply,
     LinearIsometryEquiv.symm_symm, h₁, h₂, smul_smul,
-    inv_eq_of_mul_eq_one_left (sqrt_mul_sqrt_of_mul_eq_one hx hxx), Real.mul_self_sqrt hx.le]
+    inv_eq_of_mul_eq_one_left (Real.sqrt_mul_sqrt_of_mul_eq_one hx.le hxx),
+    Real.mul_self_sqrt hx.le]
 
 end TauCeti
 
@@ -237,8 +235,8 @@ private theorem inner_weightL2Isometry_ae_eq (hwpos : ∀ᵐ x ∂μ, 0 < w x)
       (hwm.of_ae_mul_eq_one hww') g,
     coeFn_weightL2Isometry 𝕜 μ w hwpos hwm f, hwpos, hww'] with x hg hf hx hxx
   simp only [hg, hf, RCLike.real_smul_eq_coe_smul (K := 𝕜), inner_smul_real_left,
-    inner_smul_real_right, smul_smul, ← RCLike.ofReal_mul, sqrt_mul_sqrt_of_mul_eq_one hx hxx,
-    RCLike.ofReal_one, one_smul]
+    inner_smul_real_right, smul_smul, ← RCLike.ofReal_mul,
+    Real.sqrt_mul_sqrt_of_mul_eq_one hx.le hxx, RCLike.ofReal_one, one_smul]
 
 /-- **The unweighted pairing.** If `w > 0` and `w' w = 1` almost everywhere, the inner product of
 `w' g` with `f` in `L²(w·μ; E)` is `∫ ⟪g, f⟫ dμ`. So, for complete `E`, the Riesz representation
