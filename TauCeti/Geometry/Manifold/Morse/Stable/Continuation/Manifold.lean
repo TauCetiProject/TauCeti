@@ -39,7 +39,8 @@ For a Morse–Smale map of class `C¹`, the following hold:
   (`TauCeti.exists_isSliceChart_inter_preimage_of_map_sup_eq_top`), applied to the slice charts of
   `W^u_{X₀}(a)` and of `W^s_{X₁}(b)`.
 * **Dimension.** That subspace is the tangent space of the intersection
-  (`IsMorseSmaleMap.span_mtangentConeAt_unstableSet_inter_preimage_stableSet`), of dimension
+  (`IsMorseSmaleMap.span_mtangentConeAt_unstableSet_inter_preimage_stableSet`, an instance of
+  `TauCeti.span_mtangentConeAt_inter_preimage_of_map_sup_eq_top`), of dimension
   `ind a - ind b`
   (`finrank_span_mtangentConeAt_unstableSet_inter_preimage_stableSet_add_manifoldMorseIndex`),
   so the intersection is a `C¹` manifold of that dimension
@@ -133,6 +134,7 @@ theorem isMorseSmaleMap_iff {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
 /-- **The identity is Morse–Smale exactly for a Morse–Smale pair.** For pseudo-gradients `X₀` and
 `X₁` on the same manifold, the identity of `M` is a Morse–Smale map for `(X₀, X₁)` exactly when
 `(X₀, X₁)` is a Morse–Smale pair. -/
+@[simp]
 theorem isMorseSmaleMap_id_iff {f₁ : M → ℝ} {X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
     {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁} :
     IsMorseSmaleMap hX₀ hX₁ id ↔ IsMorseSmalePair hX₀ hX₁ := by
@@ -227,24 +229,14 @@ theorem span_mtangentConeAt_unstableSet_inter_preimage_stableSet (h : IsMorseSma
       Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y) ⊓
         (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (φ y))).comap
           ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') φ y).toLinearMap : E →ₗ[ℝ] E') := by
-  set A := hX₀.flow.unstableSet a ∩ φ ⁻¹' hX₁.flow.stableSet b
-  -- The inclusion and `φ` carry tangent vectors of `A` into the tangent spaces of `W^u_{X₀}(a)`
-  -- and of `W^s_{X₁}(b)`.
-  have hle : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A y) ≤
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y) ⊓
-        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (φ y))).comap
-          ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') φ y).toLinearMap : E →ₗ[ℝ] E') := by
-    refine Submodule.span_le.2 fun v hv ↦ ⟨Submodule.subset_span
-      (mtangentConeAt_mono inter_subset_left _ hv), ?_⟩
-    have hd := ((hφ y).mdifferentiableAt one_ne_zero).hasMFDerivAt.hasMFDerivWithinAt (s := A)
-    refine Submodule.subset_span (mtangentConeAt_mono ?_ _ (hd.mapsTo_mtangentConeAt hv))
-    rintro _ ⟨w, hw, rfl⟩
-    exact hw.2
-  -- A slice chart flattens `A` onto the subspace, so both have the same dimension.
-  obtain ⟨q, hyq, hq, hs⟩ := h.exists_isSliceChart_unstableSet_inter_preimage_stableSet hf₀ hφ hy
-  exact Submodule.eq_of_le_of_finrank_eq hle
-    (hs.finrank_span_mtangentConeAt one_ne_zero hq (Submodule.isClosed_of_finiteDimensional _) hyq
-      hy)
+  obtain ⟨hyu, hys⟩ := hy
+  obtain ⟨L₁, q₁, -, hyq₁, hq₁, hs₁⟩ :=
+    hX₀.exists_isSliceChart_unstableSet hf₀ (hX₀.mfderiv_eq_zero_of_mem_unstableSet hyu) hyu
+  obtain ⟨L₂, ψ, -, hyψ, hψ, hs₂⟩ :=
+    hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hys) hys
+  exact span_mtangentConeAt_inter_preimage_of_map_sup_eq_top le_rfl hφ
+    (IsManifold.maximalAtlas_subset_of_le (by simp) hq₁) hs₁ hyq₁ hyu
+    (IsManifold.maximalAtlas_subset_of_le (by simp) hψ) hs₂ hyψ hys (h ⟨hyu, hys⟩)
 
 /-- **The intersection has dimension the index difference.** For a Morse–Smale map `φ` of class
 `C¹`, the tangent space of `W^u_{X₀}(a) ∩ φ⁻¹ W^s_{X₁}(b)` at each of its points has dimension

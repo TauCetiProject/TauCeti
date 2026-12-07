@@ -166,8 +166,8 @@ theorem finrank_parametrizedPairTangent_add_manifoldMorseIndex
     (d := d) htr
   rw [hX₁.finrank_quotient_span_mtangentConeAt_stableSet hzs,
     hX₀.finrank_prod_span_mtangentConeAt_unstableSet hf₀ hzu] at h
-  -- `W`, `S` and `d` are the local names of the pieces of `parametrizedPairTangent_def`.
-  rw [show hX₀.parametrizedPairTangent hX₁ Φ a b z = W ⊓ S.comap d from rfl, h, add_comm]
+  rw [parametrizedPairTangent_def]
+  exact h.trans (add_comm _ _)
 
 /-! ### Slice charts -/
 
@@ -251,34 +251,21 @@ theorem span_mtangentConeAt_univ_prod_unstableSet_inter_preimage_stableSet
     Submodule.span ℝ (mtangentConeAt (𝓘(ℝ).prod 𝓘(ℝ, E))
         (univ ×ˢ hX₀.flow.unstableSet a ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet b) z) =
       hX₀.parametrizedPairTangent hX₁ Φ a b z := by
-  set A := univ ×ˢ hX₀.flow.unstableSet a ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet b
   obtain ⟨-, hzu, hzs⟩ := mem_parametrizedPairSlice.1 hz
-  have hzA : z ∈ A := ⟨⟨mem_univ _, hzu⟩, hzs⟩
-  -- The projection to `M` and the family carry tangent vectors of `A` into the tangent spaces of
-  -- `W^u_{X₀}(a)` and of `W^s_{X₁}(b)`.
-  have hle : Submodule.span ℝ (mtangentConeAt (𝓘(ℝ).prod 𝓘(ℝ, E)) A z) ≤
-      hX₀.parametrizedPairTangent hX₁ Φ a b z := by
-    refine Submodule.span_le.2 fun v hv ↦ mem_parametrizedPairTangent.2 ⟨?_, ?_⟩
-    · refine Submodule.subset_span (mtangentConeAt_mono ?_ _
-        ((hasMFDerivAt_snd z).hasMFDerivWithinAt.mapsTo_mtangentConeAt hv))
-      rintro _ ⟨w, hw, rfl⟩
-      exact hw.1.2
-    · have hd := ((hΦ z).mdifferentiableAt one_ne_zero).hasMFDerivAt.hasMFDerivWithinAt (s := A)
-      refine Submodule.subset_span (mtangentConeAt_mono ?_ _ (hd.mapsTo_mtangentConeAt hv))
-      rintro _ ⟨w, hw, rfl⟩
-      exact hw.2
-  -- A slice chart flattens `A` onto the tangent space, so both have the same dimension.
-  obtain ⟨q, hzq, hq, hs⟩ :=
-    exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet hX₀ hf₀ hΦ hz htr
-  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as
-  -- `IsSliceChart.finrank_span_mtangentConeAt` needs.
+  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the cutting theorem
+  -- `span_mtangentConeAt_inter_preimage_of_map_sup_eq_top` needs.
   let _ := chartedSpaceProd ℝ E ℝ M
   have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
-  rw [← modelWithCornersSelf_prod] at hq
-  have hdim := hs.finrank_span_mtangentConeAt one_ne_zero hq
-    (Submodule.isClosed_of_finiteDimensional _) hzq hzA
-  rw [modelWithCornersSelf_prod] at hdim
-  exact Submodule.eq_of_le_of_finrank_eq hle hdim
+  obtain ⟨L₁, q₁, hzq₁, hq₁, hs₁⟩ := exists_isSliceChart_univ_prod_unstableSet hX₀ hf₀ hzu
+  obtain ⟨L₂, ψ, -, hyψ, hψ, hs₂⟩ :=
+    hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hzs) hzs
+  have hW := span_mtangentConeAt_univ_prod_unstableSet hX₀ hzu
+  rw [← modelWithCornersSelf_prod] at hq₁ hΦ hW htr
+  have h := span_mtangentConeAt_inter_preimage_of_map_sup_eq_top le_rfl hΦ hq₁ hs₁ hzq₁
+    ⟨mem_univ _, hzu⟩ (IsManifold.maximalAtlas_subset_of_le (m := 1) (n := ∞) (by simp) hψ) hs₂
+    hyψ hzs (by rw [hW]; exact htr)
+  rw [hW, modelWithCornersSelf_prod] at h
+  exact h
 
 namespace IsParametrizedMorseSmalePair
 

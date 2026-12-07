@@ -20,7 +20,8 @@ carries the tangent space of `s` onto a subspace which, together with the tangen
 subspace of the tangent vectors of `s` that the derivative of `F` carries into the tangent space of
 `t` (`TauCeti.exists_isSliceChart_inter_preimage_of_map_sup_eq_top`). For `s = M` this is the
 local form of the theorem that the preimage of an embedded submanifold under a transverse map is
-an embedded submanifold.
+an embedded submanifold. That subspace is the tangent space of the cut at `y`
+(`TauCeti.span_mtangentConeAt_inter_preimage_of_map_sup_eq_top`).
 
 Near `F y`, `t` is the zero set of its normal coordinates `P ∘ ψ`, for a slice chart `ψ` of `t`
 and a linear surjection `P` whose kernel is the model subspace of `ψ`. So `s ∩ F⁻¹ t` is the cut of
@@ -33,6 +34,7 @@ and a linear surjection `P` whose kernel is the model subspace of `ψ`. So `s �
   flattened set, read along a linear map transverse to it, are onto with the expected kernel.
 * `TauCeti.exists_isSliceChart_inter_preimage_of_map_sup_eq_top`: slice charts of the cut of a
   flattened set by the preimage of a flattened set under a transverse map.
+* `TauCeti.span_mtangentConeAt_inter_preimage_of_map_sup_eq_top`: the tangent space of that cut.
 
 ## References
 
@@ -160,5 +162,39 @@ theorem exists_isSliceChart_inter_preimage_of_map_sup_eq_top (hn : 1 ≤ n)
   rw [← Submodule.ker_projectionOnto hC.symm, SetLike.mem_coe, LinearMap.mem_ker, mem_preimage,
     mem_singleton_iff]
   simp only [g, P, LinearMap.coe_toContinuousLinearMap']
+
+/-- **The tangent space of a transverse preimage cut.** Under the hypotheses of
+`TauCeti.exists_isSliceChart_inter_preimage_of_map_sup_eq_top`, at a point `y ∈ s` the tangent
+cone of `s ∩ F⁻¹ t` spans the subspace of the tangent vectors of `s` at `y` that the derivative of
+`F` carries into the tangent space of `t` at `F y`: the inclusion and `F` carry tangent vectors of
+the cut into these tangent spaces, and the slice chart of the cut gives both the same dimension. -/
+theorem span_mtangentConeAt_inter_preimage_of_map_sup_eq_top (hn : 1 ≤ n)
+    (hF : ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, E') n F) {q : OpenPartialHomeomorph M E} {L : Submodule 𝕜 E}
+    (hq : q ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M) (hs : IsSliceChart q (L : Set E) s)
+    (hyq : y ∈ q.source) (hys : y ∈ s) (hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E') n M')
+    (ht : IsSliceChart ψ (L' : Set E') t) (hyψ : F y ∈ ψ.source) (hyt : F y ∈ t)
+    (htr : ((Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y)).map
+        ((mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') F y).toLinearMap : E →ₗ[𝕜] E') : Submodule 𝕜 E') ⊔
+      Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t (F y)) = ⊤) :
+    Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) (s ∩ F ⁻¹' t) y) =
+      Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y) ⊓
+        (Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t (F y))).comap
+          ((mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') F y).toLinearMap : E →ₗ[𝕜] E') := by
+  have hle : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) (s ∩ F ⁻¹' t) y) ≤
+      Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y) ⊓
+        (Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t (F y))).comap
+          ((mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') F y).toLinearMap : E →ₗ[𝕜] E') := by
+    refine Submodule.span_le.2 fun v hv ↦ ⟨Submodule.subset_span
+      (mtangentConeAt_mono inter_subset_left _ hv), ?_⟩
+    have hd := ((hF y).mdifferentiableAt (zero_lt_one.trans_le hn).ne').hasMFDerivAt
+      |>.hasMFDerivWithinAt (s := s ∩ F ⁻¹' t)
+    refine Submodule.subset_span (mtangentConeAt_mono ?_ _ (hd.mapsTo_mtangentConeAt hv))
+    rintro _ ⟨w, hw, rfl⟩
+    exact hw.2
+  obtain ⟨q', hyq', hq', hs'⟩ :=
+    exists_isSliceChart_inter_preimage_of_map_sup_eq_top hn hF hq hs hyq hψ ht hyψ hyt htr
+  exact Submodule.eq_of_le_of_finrank_eq hle
+    (hs'.finrank_span_mtangentConeAt (zero_lt_one.trans_le hn).ne' hq'
+      (Submodule.isClosed_of_finiteDimensional _) hyq' ⟨hys, hyt⟩)
 
 end TauCeti
