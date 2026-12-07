@@ -21,7 +21,7 @@ Pullback along a map with a local analytic inverse, such as a chart, is an equiv
 (`stalkPullbackEquiv`), with evaluation and function-germ laws in both directions.
 It is in particular bijective (`stalkPullback_bijective`), as is pullback along a continuous
 linear equivalence (`ContinuousLinearEquiv.holomorphicStalkPullback_bijective`) and along the
-inclusion of the top open subset (`stalkPrecomp_subtypeVal_top_bijective`). For a boundaryless
+inclusion of an open subset (`stalkPrecomp_subtypeVal_bijective`). For a boundaryless
 model, `OpenPartialHomeomorph.holomorphicStalkEquivModelSpace` identifies a manifold stalk with a
 stalk on a continuously linearly equivalent model space using any analytic chart, and
 `OpenPartialHomeomorph.holomorphicStalkEquivFin` specializes this to `Fin d → ℂ` for a `C¹` chart;
@@ -241,16 +241,20 @@ theorem toFilterGerm_stalkPullbackEquiv_symm
 end LocalInverse
 
 omit [TopologicalSpace Y] [ChartedSpace H' Y] in
-/-- Pulling holomorphic germs back along the inclusion of the top open subset `⊤ : Opens X` is
-bijective: the inclusion has the global analytic inverse `x ↦ ⟨x, trivial⟩`. -/
-theorem stalkPrecomp_subtypeVal_top_bijective (x : (⊤ : TopologicalSpace.Opens X)) :
-    Function.Bijective
-      (stalkPrecomp I (⊤ : TopologicalSpace.Opens X) Subtype.val contMDiff_subtypeVal x) := by
-  have hg : ContMDiff I I ω (fun y : X ↦ (⟨y, trivial⟩ : (⊤ : TopologicalSpace.Opens X))) :=
-    (ContMDiff.subtypeVal_comp_iff ⊤ _).1 contMDiff_id
+/-- Pulling holomorphic germs back along the inclusion of an open subset `U` of `X` is bijective:
+near each point of `U` the inclusion has the analytic local inverse `y ↦ ⟨y, _⟩`. -/
+theorem stalkPrecomp_subtypeVal_bijective (U : TopologicalSpace.Opens X) (x : U) :
+    Function.Bijective (stalkPrecomp I U Subtype.val contMDiff_subtypeVal x) := by
+  classical
+  have hU : ∀ᶠ y in 𝓝 (x : X), y ∈ U := U.isOpen.mem_nhds x.property
+  let g : X → U := fun y ↦ if hy : y ∈ U then ⟨y, hy⟩ else x
+  have hg : ∀ᶠ y in 𝓝 (x : X), ContMDiffAt I I ω g y := by
+    filter_upwards [hU.eventually_nhds] with y hy
+    refine (ContMDiffAt.subtypeVal_comp_iff U g y).mp ?_
+    exact contMDiffAt_id.congr_of_eventuallyEq (hy.mono fun y' hy' ↦ by simp [g, hy'])
   rw [← stalkPullback_eq_stalkPrecomp]
-  exact stalkPullback_bijective _ (Eventually.of_forall fun y ↦ hg y)
-    (Eventually.of_forall fun _ ↦ rfl) (Eventually.of_forall fun _ ↦ rfl)
+  exact stalkPullback_bijective _ hg (Eventually.of_forall fun y ↦ by simp [g, y.property])
+    (hU.mono fun y hy ↦ by simp [g, hy])
 
 end TauCeti.holomorphicStructureSheaf
 

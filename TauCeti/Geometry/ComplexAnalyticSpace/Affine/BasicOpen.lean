@@ -271,7 +271,7 @@ private theorem bijective_quotientMk_comp_stalkPrecomp_finInitTop
     Bijective ((Ideal.Quotient.mk (Ideal.span {topGraphEquationGerm p z})).comp
       (stalkPrecomp _ _ finInitTop contMDiff_finInitTop z)) := by
   let β := RingEquiv.ofBijective _
-    (stalkPrecomp_subtypeVal_top_bijective (I := 𝓘(ℂ, Fin (n + 1) → ℂ)) z)
+    (stalkPrecomp_subtypeVal_bijective (I := 𝓘(ℂ, Fin (n + 1) → ℂ)) ⊤ z)
   -- Both germs are represented by the evaluation of `Xₙ p - 1`.
   have hβ : topGraphEquationGerm p z = β (graphEquationGerm p z.val) := by
     refine toFilterGerm_nhds_injective z ?_
@@ -292,7 +292,7 @@ private theorem bijective_quotientMk_comp_stalkPrecomp_finInitTop
       e ∘ (Ideal.Quotient.mk (Ideal.span {graphEquationGerm p z.val})).comp
         (stalkPrecomp _ _ Fin.init contMDiff_finInit z.val) := funext hcomm
   refine (Bijective.of_comp_iff _
-    (stalkPrecomp_subtypeVal_top_bijective (I := 𝓘(ℂ, Fin n → ℂ)) (finInitTop z))).mp ?_
+    (stalkPrecomp_subtypeVal_bijective (I := 𝓘(ℂ, Fin n → ℂ)) ⊤ (finInitTop z))).mp ?_
   rw [hcomm']
   exact e.bijective.comp (bijective_quotientMk_comp_stalkPrecomp_init hz)
 
