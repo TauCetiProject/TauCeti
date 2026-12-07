@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Removable
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
+import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 
 /-!
 # The linearized operator of the quadratic model pair of pants is onto
@@ -525,17 +526,11 @@ theorem denseRange_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq
       (fun _ _ ↦ contDiffAt_const) (memLp_floerConformalJetCoeff_model c) hh
     have hη (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : DifferentiableAt ℝ η z :=
       ((hηc.contDiffAt (hU.mem_nhds hz)).differentiableAt two_ne_zero)
-    have hi : IntegrableOn (fun z ↦ ‖η z‖ ^ 2) thricePuncturedSphereReal := by
-      refine (((Lp.memLp h).integrable_norm_pow two_ne_zero).congr ?_)
-      exact hηae.mono fun z hz ↦ by
-        beta_reduce at hz ⊢
-        rw [← hz, innerSL_apply_norm]
+    obtain ⟨hnorm, hi⟩ := Lp.integral_norm_sq_eq_and_integrable_of_innerSL_ae_eq hηae
     have hη0 := eqOn_zero_of_floerLinearizationAdjoint_pairOfPants_div_two_mul_norm_sq_eq_zero
       hc₀ hc₁ hc hη hD hi
-    rw [Lp.eq_zero_iff_ae_eq_zero]
-    filter_upwards [hηae, ae_restrict_mem hU.measurableSet] with z hz hzU
-    rw [hη0 hzU, Pi.zero_apply] at hz
-    rw [Pi.zero_apply, ← norm_eq_zero, ← innerSL_apply_norm (𝕜 := ℝ), hz, norm_zero]
+    rw [setIntegral_eq_zero_of_forall_eq_zero fun z hz ↦ by simp [hη0 hz]] at hnorm
+    simpa using hnorm.symm
   have htop := Submodule.topologicalClosure_eq_top_iff.2 hbot
   rw [DenseRange, dense_iff_closure_eq, ← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range,
     ← Submodule.topologicalClosure_coe, htop, Submodule.top_coe]
