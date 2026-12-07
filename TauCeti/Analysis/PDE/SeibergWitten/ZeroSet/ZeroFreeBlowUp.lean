@@ -82,26 +82,6 @@ variable {e : OrthonormalBasis (Fin 4) ℝ V} {J : AlmostComplexStructure V}
   (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) {u₀ : positiveHalfSpinors o ρ}
   (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀) (hu₀₁ : ‖u₀‖ = 1)
 
-/-- A solution of the flat limiting equations in the frame `(u₀, v₀)` whose second component
-vanishes is a solution `(b, α u₀)` of the flat limiting equations on the canonical line. -/
-private theorem flat_of_flat_of_forall_eq_zero (v₀ : positiveHalfSpinors o ρ)
-    {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → Fin 2 → ℂ} (hα₁ : ∀ z, α z 1 = 0)
-    (hflat : ∀ y, ∑ i, ∑ j, covariantDeriv b (fun z ↦ α z j) y (e i) •
-        ρ (ι Q (e i)) ((![u₀, v₀] j : positiveHalfSpinors o ρ) : W) = 0 ∧
-      (alternatingFormEquiv V 2).symm (-extDeriv b y) +
-          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
-        (8⁻¹ : ℝ) • J.kahlerForm -
-          (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (∑ j, α y j • ![u₀, v₀] j) : ⋀[ℝ]^2 V)) :
-    (∀ y, ∑ k, covariantDeriv b (fun z ↦ α z 0) y (e k) • ρ (ι Q (e k)) u₀ = 0) ∧
-      ∀ y, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
-          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
-        (1 / 8 : ℝ) • J.kahlerForm -
-          (1 / 2 : ℝ) • (quadraticTwoForm o ρ hkl ((α y 0) • u₀) : ⋀[ℝ]^2 V) := by
-  have h0 : (fun z ↦ α z 1) = fun _ ↦ 0 := funext hα₁
-  refine ⟨fun y ↦ ?_, fun y ↦ ?_⟩
-  · simpa [Fin.sum_univ_two, h0, hα₁] using (hflat y).1
-  · simpa [Fin.sum_univ_two, hα₁, one_div] using (hflat y).2
-
 include hkl he h₀ h₂₃ hQ h₂ hρ hu₀ hu₀₁ in
 /-- The step of `tendsto_norm_of_eventually_ne_zero_rescale` after the extraction of a limit:
 if, along indices `N n → ∞`, unit gauges `u n` times the blown-up components `(α, β)` converge
@@ -128,26 +108,15 @@ private theorem tendsto_norm_of_tendstoLocallyUniformly_mul [MeasurableSpace V] 
         (8⁻¹ : ℝ) • J.kahlerForm -
           (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (∑ j, α' y j • ![u₀, v₀] j) : ⋀[ℝ]^2 V))
     (hG : TendstoLocallyUniformly
-      (fun n z ↦ u n z • ![α (N n) (x (N n) + h (N n) • z), β (N n) (x (N n) + h (N n) • z)])
-        α' atTop) :
+      (fun n z j ↦ u n z * ![α (N n), β (N n)] j (x (N n) + h (N n) • z)) α' atTop) :
     Tendsto (fun n ↦ ‖α (N n) (x (N n))‖) atTop (𝓝 1) := by
-  -- The gauges are unitary, so the moduli of the blown-up components converge.
-  have hnorm (j : Fin 2) (z : V) : Tendsto (fun n ↦
-      ‖![α (N n) (x (N n) + h (N n) • z), β (N n) (x (N n) + h (N n) • z)] j‖)
-      atTop (𝓝 ‖α' z j‖) := by
-    have := (((continuous_apply j).tendsto _).comp (hG.tendsto_at z)).norm
-    fin_cases j <;> simpa [norm_mul, hu] using this
-  -- The coarse bounds make the second component of the limit vanish and give `|α'₀| ≤ 1`.
-  have hKr : Tendsto (fun n ↦ K / r (N n)) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (hr.comp hN)
-  have hα'1 (z : V) : α' z 1 = 0 := by
-    have := le_of_tendsto_of_tendsto ((hnorm 1 z).pow 2) hKr
-      ((hN.eventually (hβ₁ z)).mono fun n hn ↦ by simpa using hn)
-    exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm this (sq_nonneg _)))
-  have hα'0 (z : V) : ‖α' z 0‖ ≤ 1 := (sq_le_one_iff₀ (norm_nonneg _)).1 <|
-    le_of_tendsto_of_tendsto ((hnorm 0 z).pow 2) (by simpa using tendsto_const_nhds.add hKr)
-      ((hN.eventually (hα₁ z)).mono fun n hn ↦ by simpa using hn)
-  obtain ⟨hD', hF'⟩ := flat_of_flat_of_forall_eq_zero hkl v₀ hα'1 hflat
+  -- The gauges are unitary, so the moduli of the blown-up components converge, and the coarse
+  -- bounds make the second component of the limit vanish and give `|α'₀| ≤ 1`.
+  obtain ⟨hnorm, hα'1, hα'0⟩ :=
+    tendsto_norm_and_apply_one_eq_zero_and_norm_apply_zero_le_one_of_tendstoLocallyUniformly hr hN
+      hu hG hα₁ hβ₁
+  obtain ⟨hD', hF'⟩ :=
+    sum_covariantDeriv_smul_eq_zero_and_add_hodgeStar_eq_of_forall_apply_one_eq_zero hkl hα'1 hflat
   -- The defect of the limit grows at most quadratically.
   have hgrowth (y : V) (R : ℝ) (hR : 1 ≤ R) :
       ∫ z in ball y R, (1 - ‖α' z 0‖ ^ 2) ∂μ ≤ 8 * max C 0 * (1 + 2 * c₀ ^ 2) * R ^ 2 :=
@@ -167,7 +136,7 @@ private theorem tendsto_norm_of_tendstoLocallyUniformly_mul [MeasurableSpace V] 
       ((hN.eventually (hZ R)).mono fun n hn ↦
         ⟨((hucont n).mul ((hα (N n)).comp (hdil n))).continuousOn.congr fun z _ ↦ by simp,
           fun y hy ↦ by
-            simp only [Function.comp_apply, Pi.smul_apply, Matrix.cons_val_zero, smul_eq_mul]
+            simp only [Function.comp_apply, Matrix.cons_val_zero]
             exact mul_ne_zero (norm_ne_zero_iff.1 (by rw [hu]; exact one_ne_zero)) (hn y hy)⟩
         ).frequently).1
   simpa [hvac 0] using hnorm 0 0
@@ -238,13 +207,10 @@ theorem tendsto_norm_of_eventually_ne_zero_rescale [MeasurableSpace V] [BorelSpa
       (fun n ↦ hrh (ψ n)) (fun n ↦ hb (ψ n)) (fun n j ↦ by fin_cases j <;> simp [hA, hα, hβ])
       (fun y ↦ (hψ.eventually (hD y)).mono fun n hn ↦ by simpa [hA, Fin.sum_univ_two] using hn)
       (fun y ↦ (hψ.eventually (hF y)).mono fun n hn ↦ by simpa [hA, Fin.sum_univ_two] using hn)
-      (fun y ↦ (hη y).comp hψ) (fun m R ↦ (hFb R m).imp fun _ hB n ↦ hB (ψ n)) fun m R ↦ by
-        obtain ⟨A₁, hA₁⟩ := hcovα R m
-        obtain ⟨A₂, hA₂⟩ := hcovβ R m
-        refine ⟨max A₁ A₂, fun n j z hz ↦ ?_⟩
-        fin_cases j
-        · simpa [hA] using (hA₁ (ψ n) z hz).trans (le_max_left _ _)
-        · simpa [hA] using (hA₂ (ψ n) z hz).trans (le_max_right _ _)
+      (fun y ↦ (hη y).comp hψ) (fun m R ↦ (hFb R m).imp fun _ hB n ↦ hB (ψ n)) fun m R ↦
+        exists_forall_norm_iteratedCovariantDeriv_vecCons_comp_le (f := fun n ↦ α (ψ n))
+          (g := fun n ↦ β (ψ n)) (y := fun n z ↦ x (ψ n) + h (ψ n) • z)
+          ((hcovα R m).imp fun _ hB n ↦ hB (ψ n)) ((hcovβ R m).imp fun _ hB n ↦ hB (ψ n))
   -- The blown-up fields in radial gauge converge locally uniformly to the limit.
   have hG := tendstoLocallyUniformly_iteratedFDeriv_zero_iff.1 (hconvα 0)
   refine ⟨φ, tendsto_norm_of_tendstoLocallyUniformly_mul hkl he h₀ h₂₃ hQ h₂ hρ hu₀ hu₀₁ v₀ hh hrh
@@ -252,9 +218,6 @@ theorem tendsto_norm_of_eventually_ne_zero_rescale [MeasurableSpace V] [BorelSpa
     (hψ.comp hφ.tendsto_atTop) (fun n ↦ norm_radialGauge 0 _)
     (fun n ↦ (contDiff_radialGauge (r := ⊤) 0
       (((hb (ψ (φ n))).comp (hdil (ψ (φ n)))).const_smul (h (ψ (φ n))))).continuous) hb' hα' hflat
-    ?_⟩
-  convert hG using 3 with n z
-  ext j
-  fin_cases j <;> simp [hA]
+    hG⟩
 
 end TauCeti.SeibergWitten

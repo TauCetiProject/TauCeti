@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 public import TauCeti.CategoryTheory.Preadditive.SingleObj
 public import TauCeti.Logic.Small.Opposite
 
+import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.Algebra.Category.ModuleCat.Noetherian
@@ -598,6 +599,25 @@ theorem isNoetherianObject_moduleCatEquivModCat_iff (M : ModuleCat.{v} A) :
   ((moduleCatEquivModCat A).isNoetherianObject_functor_obj_iff M).trans (isNoetherianObject_iff M)
 
 end ModuleCat
+
+namespace TauCeti
+
+variable {A : Type u} [Ring A] [Small.{v} A]
+
+/-- **Transfer of projectivity**, for a module type: a left `A`-module is projective exactly when
+the corresponding module over `SingleObj Aᵐᵒᵖ` is. -/
+theorem Module.projective_iff_projective_singleObj {M : Type v} [AddCommGroup M] [Module A M] :
+    Module.Projective A M ↔
+      Projective ((moduleCatEquivModCat A).functor.obj (ModuleCat.of A M)) := by
+  rw [ModuleCat.projective_moduleCatEquivModCat_functor_obj_iff, IsProjective.iff_projective]
+
+/-- **Transfer of projectivity**, from the side of `SingleObj Aᵐᵒᵖ`: a module over `SingleObj Aᵐᵒᵖ`
+is projective exactly when the corresponding left `A`-module is. -/
+theorem ModCat.projective_moduleCatEquivModCat_inverse_obj_iff (F : ModCat.{v} (SingleObj Aᵐᵒᵖ)) :
+    Module.Projective A ((moduleCatEquivModCat A).inverse.obj F) ↔ Projective F :=
+  (IsProjective.iff_projective _).trans ((moduleCatEquivModCat A).symm.map_projective_iff F)
+
+end TauCeti
 
 namespace TauCeti.ModCat
 

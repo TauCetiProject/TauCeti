@@ -256,6 +256,14 @@ theorem BundleTest.dualDensityCLE_apply_apply (g : ContMDiffRiemannianMetric I �
     BundleTest.dualDensityCLE g hμ s x v = g.inner x (s x) v • μ x := by
   simp [BundleTest.dualDensityCLE, dualDensityEquiv_apply_apply]
 
+/-- At each point, the identification is the fibre isomorphism `TauCeti.dualDensityEquiv g hμ x`
+applied to the value of the test. -/
+theorem BundleTest.dualDensityCLE_apply (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hμ : ∀ x, μ x ≠ 0) (s : BundleTest I F V) (x : M) :
+    BundleTest.dualDensityCLE g hμ s x = dualDensityEquiv g hμ x (s x) :=
+  ContinuousLinearMap.ext fun v ↦ by
+    rw [BundleTest.dualDensityCLE_apply_apply, dualDensityEquiv_apply_apply]
+
 /-- The inverse identification sends a dual-density test `φ` to the test `s` with
 `g(s x, v) μ x = φ x v` for every `x` and `v`. -/
 @[simp]

@@ -85,6 +85,20 @@ theorem ofScalars_coeff {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   ext n
   simp [ofScalars, mul_comm]
 
+open scoped NNReal in
+/-- Taking the coefficients of a scalar series at indices `d * n + r` gives a series with
+radius at least `ρ ^ d` whenever `ρ` is positive and below the original radius. -/
+theorem le_radius_ofScalars_comp_mul_add {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (p : FormalMultilinearSeries 𝕜 𝕜 𝕜) (d r : ℕ) {ρ : ℝ≥0} (hρpos : 0 < ρ)
+    (hρ : (ρ : ℝ≥0∞) < p.radius) :
+    ((ρ ^ d : ℝ≥0) : ℝ≥0∞) ≤ (ofScalars 𝕜 fun n ↦ p.coeff (d * n + r)).radius := by
+  obtain ⟨C, -, hC⟩ := (ofScalars 𝕜 p.coeff).norm_mul_pow_le_of_lt_radius
+    (by simpa only [ofScalars_coeff] using hρ)
+  have hρ' : 0 < (ρ : ℝ) := by exact_mod_cast hρpos
+  refine le_radius_of_bound _ (C / (ρ : ℝ) ^ r) fun n ↦ (le_div_iff₀ (pow_pos hρ' _)).2 ?_
+  simpa only [ofScalars_norm, NNReal.coe_pow, mul_assoc, ← pow_mul, ← pow_add] using
+    hC (d * n + r)
+
 variable {𝕜 E : Type*} [Field 𝕜] [Ring E] [Algebra 𝕜 E] [TopologicalSpace E] [IsTopologicalRing E]
 
 /-- Composing two scalar formal multilinear series gives the scalar series whose coefficients are
