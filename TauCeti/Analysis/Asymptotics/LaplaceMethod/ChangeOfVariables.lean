@@ -63,6 +63,16 @@ section ChangeOfVariables
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {q f : ℝ → E}
 
+/-- A function continuous on `[a, b]` with positive derivative on `(a, b)` is strictly
+increasing on `[a, b]`. -/
+private lemma strictMonoOn_Icc_of_hasDerivAt_pos (hpc : ContinuousOn p (Icc a b))
+    (hpd : ∀ t ∈ Ioo a b, HasDerivAt p (p' t) t) (hpos : ∀ t ∈ Ioo a b, 0 < p' t) :
+    StrictMonoOn p (Icc a b) :=
+  strictMonoOn_of_deriv_pos (convex_Icc a b) hpc fun t ht => by
+    rw [interior_Icc] at ht
+    rw [(hpd t ht).deriv]
+    exact hpos t ht
+
 /-- The substitution `v = p(t) - p(a)` of Laplace's method: if `p` is continuous on `[a, b]`
 with positive derivative on `(a, b)`, then `t ↦ p(t) - p(a)` maps `(a, b)` injectively onto
 `(0, p(b) - p(a))`. -/
@@ -70,11 +80,7 @@ private lemma image_sub_Ioo_and_injOn (hab : a < b) (hpc : ContinuousOn p (Icc a
     (hpd : ∀ t ∈ Ioo a b, HasDerivAt p (p' t) t) (hpos : ∀ t ∈ Ioo a b, 0 < p' t) :
     (fun t => p t - p a) '' Ioo a b = Ioo 0 (p b - p a) ∧
       InjOn (fun t => p t - p a) (Ioo a b) := by
-  have hmono : StrictMonoOn p (Icc a b) :=
-    strictMonoOn_of_deriv_pos (convex_Icc a b) hpc fun t ht => by
-      rw [interior_Icc] at ht
-      rw [(hpd t ht).deriv]
-      exact hpos t ht
+  have hmono := strictMonoOn_Icc_of_hasDerivAt_pos hpc hpd hpos
   refine ⟨?_, fun _ hs _ ht h =>
     hmono.injOn (Ioo_subset_Icc_self hs) (Ioo_subset_Icc_self ht) (sub_left_inj.mp h)⟩
   have himage : (fun t => p t - p a) '' Ioo a b = (fun v => v - p a) '' (p '' Ioo a b) :=
@@ -109,8 +115,8 @@ theorem exp_mul_smul_setIntegral_Ioo_eq (hab : a < b) (hpc : ContinuousOn p (Icc
     (fun t ht => ((hpd t ht).sub_const (p a)).hasDerivWithinAt) hinj, ← integral_smul]
   refine setIntegral_congr_fun measurableSet_Ioo fun t ht => ?_
   simp only [abs_of_pos (hpos t ht), hqf t ht, smul_smul]
-  rw [mul_comm (p' t), ← mul_assoc, ← Real.exp_add]
-  ring_nf
+  rw [mul_comm (p' t), ← mul_assoc, ← Real.exp_add,
+    show x * p a + -x * p t = -x * (p t - p a) by ring]
 
 /-- If `t ↦ e^{-x₀ p(t)} q(t)` is integrable on `(a, ∞)` and `p` is continuous on `[a, b]`, then
 `t ↦ e^{-x p(t)} q(t)` is integrable on `[a, b]` for every `x`. -/
@@ -123,7 +129,7 @@ private lemma integrableOn_Icc_exp_neg_mul_smul (hpc : ContinuousOn p (Icc a b))
     Real.continuous_exp.comp_continuousOn (continuousOn_const.mul hpc)
   refine (h.continuousOn_smul hc isCompact_Icc).congr_fun (fun t _ => ?_) measurableSet_Icc
   simp only [smul_smul, ← Real.exp_add]
-  ring_nf
+  rw [show (x₀ - x) * p t + -x₀ * p t = -x * p t by ring]
 
 /-- **The tail of Laplace's method is exponentially small.** If `p(t) ≥ p(a) + η` for `t ≥ b`
 and `t ↦ e^{-x₀ p(t)} q(t)` is integrable on `[b, ∞)`, then
@@ -171,7 +177,7 @@ private lemma integrableOn_Ici_exp_neg_mul_smul {η x₀ x : ℝ} (hpη : ∀ t 
       exact mul_le_mul_of_nonneg_left (hpη t ht) (sub_nonneg.2 hx)
   refine IntegrableOn.congr_fun (hint.bdd_smul _ hm hbd) (fun t _ => ?_) measurableSet_Ici
   simp only [Pi.smul_apply', smul_smul, ← Real.exp_add]
-  ring_nf
+  rw [show -((x - x₀) * p t) + -x₀ * p t = -x * p t by ring]
 
 end ChangeOfVariables
 
@@ -199,9 +205,8 @@ theorem hasAsymptoticExpansion_laplace_method_of_eq_deriv_smul {q f : ℝ → �
     HasAsymptoticExpansion atTop (fun s (x : ℝ) => (x : ℂ) ^ (-α s))
       (fun s => Complex.Gamma (α s) * c s)
       fun x => Real.exp (x * p a) • ∫ t in Ioi a, Real.exp (-x * p t) • q t := by
-  have hd : 0 < p b - p a := by
-    have h := ((nonempty_Ioo.2 hab).image fun t => p t - p a)
-    rwa [(image_sub_Ioo_and_injOn hab hpc hpd hpos).1, nonempty_Ioo] at h
+  have hd : 0 < p b - p a := sub_pos.2 <| strictMonoOn_Icc_of_hasDerivAt_pos hpc hpd hpos
+    (left_mem_Icc.2 hab.le) (right_mem_Icc.2 hab.le) hab
   have hintb : IntegrableOn (fun t => Real.exp (-x₀ * p t) • q t) (Ici b) :=
     hint.mono_set (Ici_subset_Ioi.2 hab)
   -- The transformed amplitude is integrable on `(0, p(b) - p(a))`.
