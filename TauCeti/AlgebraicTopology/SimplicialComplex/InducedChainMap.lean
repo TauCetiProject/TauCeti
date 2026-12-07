@@ -38,6 +38,8 @@ ordered chains.
   by the sign of the permutation.
 * `TauCeti.OrderedSimplicialChain.boundary_tupleChain`: the boundary of the chain of a tuple is
   the alternating sum of the chains of its deleted-entry tuples.
+* `TauCeti.OrderedSimplicialChain.map_inclusion_eq_lmapDomain`: the inclusion of a subcomplex
+  sends each cell to the cell with the same vertices.
 * `TauCeti.orderedSimplicialChainComplexMap_id`, `TauCeti.orderedSimplicialChainComplexMap_comp`:
   functoriality of the induced chain maps, packaged as the functor
   `TauCeti.OrderedSimplicialComplexCat.chains` on `TauCeti.OrderedSimplicialComplexCat`.
@@ -363,6 +365,19 @@ theorem boundary_comp_map (n : ℕ) :
     RealizationCell.vertexEmbedding_face, Function.comp_assoc]
 
 end Map
+
+/-- The inclusion of a subcomplex sends each cell to the cell with the same vertices. -/
+theorem map_inclusion_eq_lmapDomain (R : Type v) [Ring R] {L : AbstractSimplicialComplex ι}
+    (h : K.toPreAbstractSimplicialComplex ≤ L.toPreAbstractSimplicialComplex) (n : ℕ) :
+    map R (PreAbstractSimplicialComplex.SimplicialMap.inclusion h) n =
+      lmapDomain R R fun c : RealizationCell K n ↦
+        c.map (PreAbstractSimplicialComplex.SimplicialMap.inclusion h)
+          (PreAbstractSimplicialComplex.SimplicialMap.injective_inclusion h).injOn := by
+  refine lhom_ext' fun c ↦ LinearMap.ext_ring ?_
+  simp only [LinearMap.comp_apply, lsingle_apply, lmapDomain_apply, mapDomain_single]
+  refine map_single_of_strictMonoOn _ c ?_ 1
+  rw [PreAbstractSimplicialComplex.SimplicialMap.coe_inclusion]
+  exact strictMono_id.strictMonoOn _
 
 end OrderedSimplicialChain
 

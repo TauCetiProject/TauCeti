@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Data.Set.Card
-public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.AlgebraicTopology.SimplicialComplex.InducedChainMap
 import TauCeti.Algebra.Category.ModuleCat.Basic
@@ -125,22 +124,6 @@ theorem betti_def (K : AbstractSimplicialComplex ι) (p : ℕ) :
     K.betti 𝕜 p = finrank 𝕜 ((TauCeti.orderedSimplicialChainComplex K 𝕜).homology p) :=
   (rfl)
 
-/-- The ordered `n`-chains of a complex on a finite vertex type form a finitely generated
-module. -/
-instance [Finite ι] (K : AbstractSimplicialComplex ι) (n : ℕ) :
-    Module.Finite 𝕜 ((TauCeti.orderedSimplicialChainComplex K 𝕜).X n) := by
-  rw [TauCeti.orderedSimplicialChainComplex_X]
-  exact inferInstanceAs (Module.Finite 𝕜 (RealizationCell K n →₀ 𝕜))
-
-/-- The ordered `n`-chains of a complex are a free module whose rank is the number of faces with
-`n + 1` vertices. When there are infinitely many such faces, both sides are the junk value `0`. -/
-theorem finrank_orderedSimplicialChainComplex_X [StrongRankCondition 𝕜]
-    (K : AbstractSimplicialComplex ι) (n : ℕ) :
-    finrank 𝕜 ((TauCeti.orderedSimplicialChainComplex K 𝕜).X n) =
-      {σ | σ ∈ K ∧ σ.card = n + 1}.ncard := by
-  rw [TauCeti.orderedSimplicialChainComplex_X, ← card_realizationCell]
-  exact finrank_eq_nat_card_basis Finsupp.basisSingleOne
-
 /-- The Betti numbers vanish in every degree `p` such that every face has at most `p`
 vertices. -/
 theorem betti_eq_zero_of_forall_card_le [Nontrivial 𝕜] (K : AbstractSimplicialComplex ι) {p : ℕ}
@@ -175,24 +158,9 @@ theorem eulerChar_eq_sum_betti [Finite ι] (K : AbstractSimplicialComplex ι) {N
   rw [Finset.sum_range_succ, Finset.sum_range_succ _ N, hXN, hHN] at h
   simp only [Nat.cast_zero, mul_zero, add_zero] at h
   rw [K.toPreAbstractSimplicialComplex.eulerChar_eq_sum_ncard K.finite_faces hN]
-  simp_rw [mem_toPreAbstractSimplicialComplex, ← finrank_orderedSimplicialChainComplex_X 𝕜 K,
-    betti_def]
+  simp_rw [mem_toPreAbstractSimplicialComplex,
+    ← TauCeti.finrank_orderedSimplicialChainComplex_X (K := K) 𝕜, betti_def]
   exact h
-
-/-- The chain map induced by the inclusion of `K` into a complex with more faces sends a cell to
-the cell with the same vertices. -/
-private theorem map_inclusion_eq_lmapDomain {K L : AbstractSimplicialComplex ι}
-    (hKL : K.toPreAbstractSimplicialComplex ≤ L.toPreAbstractSimplicialComplex) (n : ℕ) :
-    TauCeti.OrderedSimplicialChain.map 𝕜
-        (PreAbstractSimplicialComplex.SimplicialMap.inclusion hKL) n =
-      lmapDomain 𝕜 𝕜 fun c : RealizationCell K n ↦
-        c.map (PreAbstractSimplicialComplex.SimplicialMap.inclusion hKL)
-          (PreAbstractSimplicialComplex.SimplicialMap.injOn_inclusion hKL _) := by
-  refine lhom_ext' fun c ↦ LinearMap.ext_ring ?_
-  simp only [LinearMap.comp_apply, lsingle_apply, lmapDomain_apply, mapDomain_single]
-  refine TauCeti.OrderedSimplicialChain.map_single_of_strictMonoOn _ c ?_ 1
-  rw [PreAbstractSimplicialComplex.SimplicialMap.coe_inclusion]
-  exact strictMono_id.strictMonoOn _
 
 /-- **Positive and negative simplices.** Adding to a complex on a finite vertex type one
 `(p + 1)`-simplex `σ` whose proper faces are present either raises `β_{p+1}` by one or lowers
@@ -209,7 +177,8 @@ theorem betti_insert_face [Finite ι] {K L : AbstractSimplicialComplex ι} {σ :
   set j := PreAbstractSimplicialComplex.SimplicialMap.inclusion hKL
   set f := TauCeti.orderedSimplicialChainComplexMap 𝕜 j
   have hval : ∀ {n} (c : RealizationCell K n),
-      (c.map j (PreAbstractSimplicialComplex.SimplicialMap.injOn_inclusion hKL _)).val.val =
+      (c.map j
+          (PreAbstractSimplicialComplex.SimplicialMap.injective_inclusion hKL).injOn).val.val =
         c.val.val :=
     fun c ↦ Finset.coe_injective (by simp [j])
   have hset : ∀ n, {τ | τ ∈ L ∧ τ.card = n + 1} =
@@ -230,13 +199,13 @@ theorem betti_insert_face [Finite ι] {K L : AbstractSimplicialComplex ι} {σ :
     (fun n ↦ by
       rw [TauCeti.orderedSimplicialChainComplexMap_f]
       refine (ModuleCat.injective_hom_eqToHom_comp_ofHom_comp_eqToHom _ _ _).2 ?_
-      rw [map_inclusion_eq_lmapDomain]
+      rw [TauCeti.OrderedSimplicialChain.map_inclusion_eq_lmapDomain]
       exact mapDomain_injective fun c d hcd ↦
         RealizationCell.ext (by rw [← hval c, ← hval d, hcd]))
     (fun n hn ↦ by
       rw [TauCeti.orderedSimplicialChainComplexMap_f]
       refine (ModuleCat.surjective_hom_eqToHom_comp_ofHom_comp_eqToHom _ _ _).2 ?_
-      rw [map_inclusion_eq_lmapDomain]
+      rw [TauCeti.OrderedSimplicialChain.map_inclusion_eq_lmapDomain]
       refine mapDomain_surjective fun d ↦ ?_
       have hd : d.val.val ∈ K := by
         have h := d.val.property
@@ -247,7 +216,9 @@ theorem betti_insert_face [Finite ι] {K L : AbstractSimplicialComplex ι} {σ :
         rw [h', hσ] at this
         omega
       exact ⟨⟨⟨d.val.val, hd⟩, d.property⟩, RealizationCell.ext (hval _)⟩) ?_
-  rw [finrank_orderedSimplicialChainComplex_X, finrank_orderedSimplicialChainComplex_X, hset]
+  rw [TauCeti.finrank_orderedSimplicialChainComplex_X,
+    TauCeti.finrank_orderedSimplicialChainComplex_X,
+    hset]
   simp only [↓reduceIte]
   exact Set.ncard_insert_of_notMem (fun h : σ ∈ {τ | τ ∈ K ∧ τ.card = p + 1 + 1} ↦ hσK h.1)
     (K.finite_faces.subset fun τ hτ ↦ hτ.1)

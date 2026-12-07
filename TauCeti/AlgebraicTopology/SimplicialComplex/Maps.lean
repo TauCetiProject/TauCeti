@@ -179,11 +179,10 @@ theorem coe_inclusion [DecidableEq α] (h : K ≤ K') : ⇑(inclusion h) = _root
 theorem inclusion_apply [DecidableEq α] (h : K ≤ K') (x : α) : inclusion h x = x :=
   (rfl)
 
-/-- The inclusion of a subcomplex is injective on every set of vertices. -/
-theorem injOn_inclusion [DecidableEq α] (h : K ≤ K') (s : Set α) :
-    Set.InjOn (inclusion h) s := by
+/-- The inclusion of a subcomplex is injective. -/
+theorem injective_inclusion [DecidableEq α] (h : K ≤ K') : Function.Injective (inclusion h) := by
   rw [coe_inclusion]
-  exact Set.injOn_id s
+  exact Function.injective_id
 
 end SimplicialMap
 
