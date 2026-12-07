@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Prod
 public import TauCeti.Geometry.Diffeomorphism.Inversion
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 
+import TauCeti.Topology.Algebra.Group.Connected
+
 /-!
 # Diffeomorphisms isotopic to the identity through form-preserving diffeomorphisms
 
@@ -89,6 +91,16 @@ through the product diffeotopy `TauCeti.Diffeotopy.prodCongr`.
   `TauCeti.SmoothForm.timeSlice_prodCongr_mem_diffeomorphStabilizer`,
   `TauCeti.SmoothForm.prodCongr_mem_isotopyStabilizer`: products of form-preserving
   diffeomorphisms and diffeotopies preserve the sum of the pulled-back forms.
+* `TauCeti.SmoothForm.mem_stabilizerPathComponentOne_iff`: on a compact manifold, the identity
+  path component of the stabilizer consists of the diffeomorphisms joined to the identity by a
+  continuous path of `σ`-preserving diffeomorphisms.
+* `TauCeti.SmoothForm.isotopyStabilizer_le_stabilizerPathComponentOne`: the endpoints of smooth
+  `σ`-preserving isotopies lie in the identity path component of the stabilizer.
+* `TauCeti.SmoothForm.normal_stabilizerPathComponentOne_subgroupOf`: the identity path component
+  is normal in the stabilizer of `σ` (an instance).
+* `TauCeti.SmoothForm.stabilizerPathComponentOne_eq_isotopyStabilizer_of_mem_nhds`: the identity
+  path component equals the isotopy stabilizer when the latter is a neighbourhood of the identity
+  in the stabilizer.
 
 ## References
 
@@ -306,7 +318,7 @@ theorem mem_stabilizerPathComponentOne_iff {φ : M ≃ₘ⟮J, J⟯ M} :
 `σ`. -/
 theorem stabilizerPathComponentOne_le_diffeomorphStabilizer :
     stabilizerPathComponentOne σ ≤ diffeomorphStabilizer σ :=
-  fun _ hφ ↦ (mem_stabilizerPathComponentOne_iff.1 hφ).mem.2
+  Subgroup.map_subtype_le _
 
 /-- The identity path component of the stabilizer of `σ` lies in the identity path component of
 the diffeomorphism group. -/
@@ -316,38 +328,34 @@ theorem stabilizerPathComponentOne_le_pathComponentOne :
   exact (mem_stabilizerPathComponentOne_iff.1 hφ).joined
 
 /-- The endpoints of smooth `σ`-preserving isotopies lie in the identity path component of the
-stabilizer of `σ`: a diffeotopy traces a continuous path from the identity to its final map. For a
-symplectic form, the endpoints of smooth symplectic isotopies lie in `Symp₀(M, ω)`. -/
+stabilizer of `σ`. For a symplectic form, the endpoints of smooth symplectic isotopies lie in
+`Symp₀(M, ω)`. -/
 theorem isotopyStabilizer_le_stabilizerPathComponentOne :
     isotopyStabilizer σ ≤ stabilizerPathComponentOne σ := by
+  -- A diffeotopy traces a continuous path from the identity to its final map.
   rintro _ ⟨Φ, hΦ, rfl⟩
   exact mem_stabilizerPathComponentOne_iff.2
     ⟨Φ.toPath, fun t ↦ by simpa only [Diffeotopy.toPath_apply, SetLike.mem_coe] using hΦ t⟩
 
-/-- Conjugating an element of the identity path component of the stabilizer of `σ` by an element
-`f` of the stabilizer stays in the identity path component: the path `γ` from the identity is
-carried to the path `f ∘ γ ∘ f⁻¹`. -/
-theorem mul_mul_inv_mem_stabilizerPathComponentOne {f φ : M ≃ₘ⟮J, J⟯ M}
-    (hf : f ∈ diffeomorphStabilizer σ) (hφ : φ ∈ stabilizerPathComponentOne σ) :
-    f * φ * f⁻¹ ∈ stabilizerPathComponentOne σ := by
-  have h := (mem_stabilizerPathComponentOne_iff.1 hφ).map
-    (f := fun g : M ≃ₘ⟮J, J⟯ M ↦ f * g * f⁻¹) (by fun_prop)
-  rw [mul_one, mul_inv_cancel] at h
-  refine mem_stabilizerPathComponentOne_iff.2 (h.mono ?_)
-  rintro _ ⟨g, hg, rfl⟩
-  exact mul_mem (mul_mem hf hg) (inv_mem hf)
-
 /-- The identity path component of the stabilizer of `σ` is a normal subgroup of the stabilizer.
 For a symplectic form, `Symp₀(M, ω)` is normal in `Symp(M, ω)`. -/
 instance normal_stabilizerPathComponentOne_subgroupOf :
-    ((stabilizerPathComponentOne σ).subgroupOf (diffeomorphStabilizer σ)).Normal :=
-  (Subgroup.normal_subgroupOf_iff stabilizerPathComponentOne_le_diffeomorphStabilizer).2
-    fun _ _ hφ hf ↦ mul_mul_inv_mem_stabilizerPathComponentOne hf hφ
+    ((stabilizerPathComponentOne σ).subgroupOf (diffeomorphStabilizer σ)).Normal := by
+  rw [stabilizerPathComponentOne, ← Subgroup.comap_subtype,
+    Subgroup.comap_map_eq_self_of_injective (Subgroup.subtype_injective _)]
+  infer_instance
+
+/-- Conjugating an element of the identity path component of the stabilizer of `σ` by an element
+`f` of the stabilizer stays in the identity path component. -/
+theorem mul_mul_inv_mem_stabilizerPathComponentOne {f φ : M ≃ₘ⟮J, J⟯ M}
+    (hf : f ∈ diffeomorphStabilizer σ) (hφ : φ ∈ stabilizerPathComponentOne σ) :
+    f * φ * f⁻¹ ∈ stabilizerPathComponentOne σ :=
+  (Subgroup.normal_subgroupOf_iff stabilizerPathComponentOne_le_diffeomorphStabilizer).1
+    normal_stabilizerPathComponentOne_subgroupOf _ _ hφ hf
 
 /-- If the endpoints of smooth `σ`-preserving isotopies form a neighbourhood of the identity in the
-stabilizer of `σ`, they are exactly the identity path component of the stabilizer. Such a
-neighbourhood is an open, hence closed, subgroup of the stabilizer, so it contains the connected
-component of the identity. For a symplectic form this identifies `Symp₀(M, ω)` with the endpoints
+stabilizer of `σ`, they are exactly the identity path component of the stabilizer. For a
+symplectic form this identifies `Symp₀(M, ω)` with the endpoints
 of smooth symplectic isotopies once these are known to be a weak Whitney neighbourhood of the
 identity in `Symp(M, ω)`. -/
 theorem stabilizerPathComponentOne_eq_isotopyStabilizer_of_mem_nhds
@@ -355,13 +363,11 @@ theorem stabilizerPathComponentOne_eq_isotopyStabilizer_of_mem_nhds
       Set (diffeomorphStabilizer σ)) ∈ 𝓝 1) :
     stabilizerPathComponentOne σ = isotopyStabilizer σ := by
   refine le_antisymm ?_ isotopyStabilizer_le_stabilizerPathComponentOne
-  set K := (isotopyStabilizer σ).subgroupOf (diffeomorphStabilizer σ)
-  have hK : IsOpen (K : Set (diffeomorphStabilizer σ)) := K.isOpen_of_mem_nhds h
+  -- A subgroup which is a neighbourhood of the identity contains the identity component.
   rintro _ ⟨ψ, hψ, rfl⟩
   rw [Subgroup.coe_pathComponentOne] at hψ
-  have hψK : ψ ∈ K := (IsClopen.connectedComponent_subset ⟨K.isClosed_of_isOpen hK, hK⟩
-    (one_mem K)) (pathComponent_subset_component 1 hψ)
-  exact Subgroup.mem_subgroupOf.1 hψK
+  exact Subgroup.mem_subgroupOf.1 (Subgroup.connectedComponentOfOne_le_of_mem_nhds_one h
+    (pathComponent_subset_component 1 hψ))
 
 end PathComponent
 
