@@ -20,20 +20,15 @@ semidefinite precision matrix `Q` of rank `r < card ι`; it has no normalizable 
 improper density `(2π)^{-r/2} (|Q|*)^{1/2} exp(−(x − μ)ᵀQ(x − μ)/2)` has Gaussian full
 conditionals at every site `i` with `Q i i > 0` and is invariant along the null space of `Q`.
 Here `|Q|*` is the generalized determinant, the product of the nonzero eigenvalues of `Q`.
+It is defined as `Matrix.pseudoDet` in `TauCeti.LinearAlgebra.Matrix.PseudoDet`.
 
 ## Main definitions
 
-* `Matrix.pseudoDet Q`: the generalized determinant `|Q|*`, up to the sign `(−1)^{n − m}` the
-  trailing coefficient of the characteristic polynomial of `Q`, whose trailing degree is `m`.
 * `TauCeti.improperDensity μ Q`: the improper density
   `(2π)^{-r/2} (|Q|*)^{1/2} exp(−(x − μ)ᵀQ(x − μ)/2)`, `r = rank Q`.
 
 ## Main results
 
-* `Matrix.IsHermitian.pseudoDet_eq_prod_eigenvalues`: for symmetric `Q`, `|Q|*` is the product
-  of the nonzero eigenvalues; `Matrix.PosSemidef.pseudoDet_pos`: it is positive for positive
-  semidefinite `Q`;
-  `Matrix.pseudoDet_zero`: `|0|* = 1`.
 * `TauCeti.fullConditional_improperDensity`: for positive semidefinite `Q`, the full conditional
   at `i` is the density of `N(μ_i − Q_{ii}⁻¹ ∑_{j ≠ i} Q_{ij}(x_j − μ_j), Q_{ii}⁻¹)` (both sides
   are `0` if `Q_{ii} = 0`).
