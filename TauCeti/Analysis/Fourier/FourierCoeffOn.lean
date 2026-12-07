@@ -28,8 +28,8 @@ the interval counterparts of Mathlib's `fourierCoeff.add`, bounds the coefficien
 on `(a, b]` (`TauCeti.norm_fourierCoeffOn_le`), and computes the coefficients of the
 Fourier monomials themselves (`TauCeti.fourierCoeffOn_fourier`), the interval counterpart of
 Mathlib's `fourierCoeff_fourier`, and of finite trigonometric polynomials
-(`TauCeti.fourierCoeffOn_trigPoly`). Their coefficients determine equality on the band
-(`TauCeti.bandTrigPoly_eq_iff`). In particular, the coefficients of a circle `c + w e^{2πimt/(b-a)}`
+(`TauCeti.fourierCoeffOn_trigPoly`). Their coefficients determine equality on any finite frequency
+set (`TauCeti.trigPoly_eq_iff`). In particular, the coefficients of a circle `c + w e^{2πimt/(b-a)}`
 are computed by `TauCeti.fourierCoeffOn_const_add_mul_fourier`. Conversely, a function continuous
 on `[a, b]`
 with values in a complete normed complex space is determined there by its Fourier coefficients
@@ -371,17 +371,18 @@ theorem fourierCoeffOn_trigPoly (s : Finset ℤ) (d : ℤ → ℂ) (k : ℤ) :
     AddCircle.fourierCoeff_fourier, Pi.single_apply]
   simp
 
-/-- Two band polynomials agree exactly when their coefficients agree on the band. -/
-theorem bandTrigPoly_eq_iff (N : ℕ) (d e : ℤ → ℂ) :
-    bandTrigPoly N d = bandTrigPoly N e ↔ ∀ k ∈ band N, d k = e k := by
+/-- Two finite trigonometric polynomials on the same frequency set agree exactly when their
+coefficients agree on that set. -/
+theorem trigPoly_eq_iff (s : Finset ℤ) (d e : ℤ → ℂ) :
+    trigPoly s d = trigPoly s e ↔ ∀ k ∈ s, d k = e k := by
   constructor
   · intro h k hk
     have hc := congrArg (fun f : ℝ → ℂ ↦
       AddCircle.fourierCoeffOn Real.two_pi_pos f k) h
-    simpa only [bandTrigPoly_def, fourierCoeffOn_trigPoly, ite_eq_left hk] using hc
+    simpa only [fourierCoeffOn_trigPoly, ite_eq_left hk] using hc
   · intro h
     funext x
-    simp only [bandTrigPoly_def, trigPoly_def]
+    simp only [trigPoly_def]
     exact Finset.sum_congr rfl fun k hk ↦ by rw [h k hk]
 
 end TauCeti

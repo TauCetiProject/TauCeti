@@ -125,8 +125,9 @@ theorem sampleDFT_bandTrigPoly (N : ℕ) [NeZero N] (d : ℤ → ℂ) {k : ℤ} 
 @[simp]
 theorem trigInterp_bandTrigPoly (N : ℕ) [NeZero N] (d : ℤ → ℂ) :
     trigInterp N (bandTrigPoly N d) = bandTrigPoly N d := by
-  rw [trigInterp_def, bandTrigPoly_eq_iff]
-  exact fun k hk ↦ sampleDFT_bandTrigPoly N d hk
+  rw [trigInterp_def, bandTrigPoly_def, bandTrigPoly_def, trigPoly_eq_iff]
+  intro k hk
+  simpa only [bandTrigPoly_def] using sampleDFT_bandTrigPoly N d hk
 
 /-- At the nodes the interpolant is the inverse discrete Fourier transform of the transform of
 the samples, that is the samples. -/

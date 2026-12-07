@@ -96,6 +96,10 @@ theorem bandTrigPoly_smul (N : ℕ) (c : ℂ) (d : ℤ → ℂ) :
 noncomputable def fourierPoly (N : ℕ) (c : ℤ → ℂ) (x : ℝ) : ℂ :=
   trigPoly (Icc (-(N : ℤ)) N) c x
 
+/-- A closed-band Fourier polynomial is finite trigonometric synthesis on that band. -/
+theorem fourierPoly_eq_trigPoly (N : ℕ) (c : ℤ → ℂ) :
+    fourierPoly N c = trigPoly (Icc (-(N : ℤ)) N) c := (rfl)
+
 /-- `fourierPoly N c x` is the sum `∑_{|j| ≤ N} c_j e^{ijx}`. -/
 theorem fourierPoly_def (N : ℕ) (c : ℤ → ℂ) (x : ℝ) :
     fourierPoly N c x = ∑ j ∈ Icc (-(N : ℤ)) N, c j * exp (j * x * I) := (rfl)
