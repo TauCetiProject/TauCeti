@@ -14,6 +14,7 @@ import TauCeti.Analysis.Fourier.Prod
 import TauCeti.Analysis.Normed.Lp.WithLp
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
@@ -99,11 +100,11 @@ theorem FourierBound.of_linearIsometryEquiv_domain (L : V ≃ₗᵢ[ℝ] W)
           exacts [LinearIsometry.norm_toContinuousLinearMap_le _,
             LinearIsometry.norm_toContinuousLinearMap_le _]
       _ = A := by simp
-  -- `C` and `D` are `Lp.compMeasurePreserving` bundled as linear isometries. Mathlib's
-  -- `Lp.compMeasurePreservingₗᵢ_apply_coe` only states this for the underlying classes of
-  -- functions, so unfold the bundling definitionally.
-  have hC (g : Lp X p (volume : Measure W)) : C g = Lp.compMeasurePreserving L hL g := rfl
-  have hD (g : Lp X q (volume : Measure V)) : D g = Lp.compMeasurePreserving L.symm hL' g := rfl
+  -- `C` and `D` are `Lp.compMeasurePreserving` bundled as linear isometries.
+  have hC (g : Lp X p (volume : Measure W)) : C g = Lp.compMeasurePreserving L hL g := by
+    simp only [C, LinearIsometry.coe_toContinuousLinearMap, Lp.compMeasurePreservingₗᵢ_apply]
+  have hD (g : Lp X q (volume : Measure V)) : D g = Lp.compMeasurePreserving L.symm hL' g := by
+    simp only [D, LinearIsometry.coe_toContinuousLinearMap, Lp.compMeasurePreservingₗᵢ_apply]
   -- `C f = f ∘ L`, whose Fourier transform is `𝓕 f ∘ L`.
   have hCf : (C f : V → X) =ᵐ[volume] f ∘ L := by
     rw [hC]
