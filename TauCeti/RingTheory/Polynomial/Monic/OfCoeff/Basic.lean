@@ -316,8 +316,8 @@ noncomputable def translateCoeffLinearEquiv (a : R) : (Fin n → R) ≃ₗ[R] (F
   ((degreeLTEquiv R n).symm.trans (taylorLinearEquiv a n)).trans (degreeLTEquiv R n)
 
 /-- `translateCoeffLinearEquiv a` reads off the coefficients of the Taylor shift by `a` of the
-polynomial with coefficients `v`. -/
-@[simp]
+polynomial with coefficients `v`. This is a rewrite lemma rather than a simp lemma, so that
+`simp` keeps the name `translateCoeffLinearEquiv a`. -/
 theorem translateCoeffLinearEquiv_apply (a : R) (v : Fin n → R) :
     translateCoeffLinearEquiv a v =
       degreeLTEquiv R n (taylorLinearEquiv a n ((degreeLTEquiv R n).symm v)) :=
