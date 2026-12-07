@@ -8,20 +8,23 @@ module
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
+public import TauCeti.RingTheory.Derivation.KatzCyclicVector
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Pencil
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.FieldTheory.Automorphism.Independence
 
 /-!
 # Cyclic vectors for finite-dimensional difference modules
 
 For a finite-dimensional difference module `(M, Φ)` of rank `n` over `(K, σ)`, a vector `v ∈ M`
-is *cyclic* (`TauCeti.FrobeniusModuleCat.IsCyclicVector`) if its Krylov orbit
+is *cyclic* (`TauCeti.IsCyclicVector`) if its Krylov orbit
 `(v, Φ(v), ..., Φⁿ⁻¹(v))` is linearly independent over `K` and spans `M`
 (`TauCeti.FrobeniusModuleCat.isCyclicVector_iff_span_eq_top`), and hence forms a basis
-`TauCeti.FrobeniusModuleCat.cyclicBasis`.
+`TauCeti.IsCyclicVector.basis`.
 
 When the fixed field `{t : K | σ t = t}` is infinite and `σ ^ k ≠ 1` for `0 < k < n`, every
 `n`-dimensional difference module admits a cyclic vector
@@ -55,50 +58,30 @@ section Definition
 
 variable {K : Type u} [Field K] {σ : K →+* K}
 
--- Exposed so that downstream modules can access the linear independence and spanning witnesses
--- for the Krylov iterates directly.
-/-- A vector `v` in a difference module `(M, Φ)` is *cyclic* if its first `n = finrank K M`
-iterates `v, Φ(v), ..., Φⁿ⁻¹(v)` form a `K`-basis of `M`, i.e., are linearly independent over
-`K` and span `M`. In particular, admitting a cyclic vector forces `M` to be finite-dimensional
-(`TauCeti.FrobeniusModuleCat.IsCyclicVector.finite`). -/
-@[expose]
-def IsCyclicVector (M : FrobeniusModuleCat σ) (v : M.carrier) : Prop :=
-  LinearIndependent K (fun i : Fin (finrank K M.carrier) ↦ M.frobenius^[i.val] v) ∧
-    Submodule.span K (Set.range fun i : Fin (finrank K M.carrier) ↦ M.frobenius^[i.val] v) = ⊤
-
-/-- The Krylov basis `(v, Φ(v), ..., Φⁿ⁻¹(v))` associated with a cyclic vector `v`. -/
-def cyclicBasis (M : FrobeniusModuleCat σ) {v : M.carrier} (hv : IsCyclicVector M v) :
-    Basis (Fin (finrank K M.carrier)) K M.carrier :=
-  Basis.mk hv.1 hv.2.ge
-
-/-- Any difference module admitting a cyclic vector is finite-dimensional over `K`. -/
-theorem IsCyclicVector.finite {M : FrobeniusModuleCat σ} {v : M.carrier}
-    (hv : IsCyclicVector M v) : Module.Finite K M.carrier :=
-  Module.Finite.of_basis (cyclicBasis M hv)
-
-/-- The `i`-th vector of `cyclicBasis M hv` is `M.frobenius^[i.val] v`. -/
-@[simp]
-theorem cyclicBasis_apply (M : FrobeniusModuleCat σ)
-    {v : M.carrier} (hv : IsCyclicVector M v) (i : Fin (finrank K M.carrier)) :
-    cyclicBasis M hv i = M.frobenius^[i.val] v :=
-  Basis.mk_apply hv.1 hv.2.ge i
+/-- The first `finrank K M` Frobenius iterates of a cyclic vector give a finite basis. -/
+theorem finite_of_isCyclicVector (M : FrobeniusModuleCat σ) {v : M.carrier}
+    (hv : TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v) :
+    Module.Finite K M.carrier :=
+  Module.Finite.of_basis hv.basis
 
 /-- In a finite-dimensional difference module, a vector is cyclic iff its first `finrank K M`
 iterates are linearly independent over `K`. -/
 theorem isCyclicVector_iff_linearIndependent (M : FrobeniusModuleCat σ)
     [Module.Finite K M.carrier] (v : M.carrier) :
-    IsCyclicVector M v ↔
+    TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v ↔
       LinearIndependent K fun i : Fin (finrank K M.carrier) ↦ M.frobenius^[i.val] v :=
-  ⟨fun hv ↦ hv.1, fun hv ↦ ⟨hv, hv.span_eq_top_of_card_eq_finrank' (Fintype.card_fin _)⟩⟩
+  TauCeti.isCyclicVector_iff.trans
+    ⟨And.left, fun hv ↦ ⟨hv, hv.span_eq_top_of_card_eq_finrank' (Fintype.card_fin _)⟩⟩
 
 /-- A vector is cyclic iff its first `finrank K M` iterates span `M`. -/
 theorem isCyclicVector_iff_span_eq_top (M : FrobeniusModuleCat σ) (v : M.carrier) :
-    IsCyclicVector M v ↔
+    TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v ↔
       Submodule.span K (Set.range fun i : Fin (finrank K M.carrier) ↦
         M.frobenius^[i.val] v) = ⊤ := by
-  refine ⟨fun hv ↦ hv.2, fun hspan ↦ ⟨?_, hspan⟩⟩
+  refine TauCeti.isCyclicVector_iff.trans ⟨And.right, fun hspan ↦ ⟨?_, hspan⟩⟩
   have : Module.Finite K M.carrier := ⟨hspan ▸ Submodule.fg_span (Set.finite_range _)⟩
-  refine linearIndependent_iff_card_eq_finrank_span.mpr ?_
+  apply linearIndependent_iff_card_eq_finrank_span.mpr
+  -- Unfold set rank to the span and use the Frobenius iterates as its generators.
   change Fintype.card (Fin (finrank K M.carrier)) =
     finrank K (Submodule.span K (Set.range fun i : Fin (finrank K M.carrier) ↦
       M.frobenius^[i.val] v))
@@ -108,7 +91,7 @@ end Definition
 
 section Helpers
 
-private theorem frobenius_iterate_smul {K : Type u} [Field K] {σ : K →+* K}
+private theorem frobenius_iterate_smul {K : Type u} [CommRing K] {σ : K →+* K}
     (M : FrobeniusModuleCat σ) (k : ℕ) (a : K) (x : M.carrier) :
     M.frobenius^[k] (a • x) = (σ ^ k) a • M.frobenius^[k] x := by
   induction k generalizing a x with
@@ -119,7 +102,7 @@ private theorem frobenius_iterate_smul {K : Type u} [Field K] {σ : K →+* K}
 
 /-- In any minimal linear dependence `Φʳ(v) = ∑_{j < r} dⱼ Φʲ(v)` over an invertible shift `σ`,
 the coefficient `d₀` of `v` is nonzero. -/
-theorem frobenius_iterate_repr_zero_ne_zero {K : Type u} [Field K] {σ : K ≃+* K}
+theorem frobenius_iterate_repr_zero_ne_zero {K : Type u} [CommRing K] [Nontrivial K] {σ : K ≃+* K}
     (M : FrobeniusModuleCat (σ : K →+* K)) {r : ℕ} (hr : 0 < r) (v : M.carrier)
     (hv : LinearIndependent K fun i : Fin r ↦ M.frobenius^[i.val] v)
     (d : Fin r → K) (hdep : M.frobenius^[r] v = ∑ j : Fin r, d j • M.frobenius^[j.val] v) :
@@ -143,31 +126,19 @@ theorem frobenius_iterate_repr_zero_ne_zero {K : Type u} [Field K] {σ : K ≃+*
   have hc_last := (Fintype.linearIndependent_iff.mp hv c hcomb) (Fin.last m)
   simp [c] at hc_last
 
-private theorem det_krylovBase_updateCol_last {K : Type*} [Field K] {r : ℕ}
+private theorem det_krylovBase_updateCol_last {K : Type*} [CommRing K] {r : ℕ}
     (A : Matrix (Fin (r + 1)) (Fin (r + 1)) K)
     (hcol : ∀ (i : Fin (r + 1)) (k : Fin r), A i k.castSucc = if i = k.castSucc then 1 else 0)
     (y : Fin (r + 1) → K) :
     (A.updateCol (Fin.last r) y).det = y (Fin.last r) := by
-  rw [Matrix.det_apply, Finset.sum_eq_single 1]
-  · simp only [map_one, Equiv.Perm.coe_one, id_eq, one_smul, Fin.prod_univ_castSucc,
-      Matrix.updateCol_self]
-    rw [Finset.prod_eq_one (fun k _ ↦ by simp [hcol]), one_mul]
-  · intro π _ hπ
-    by_contra hnz
-    have hfix : ∀ k : Fin r, π k.castSucc = k.castSucc := by
-      intro k
-      by_contra hk
-      apply hnz
-      refine smul_eq_zero_of_right _ (Finset.prod_eq_zero (Finset.mem_univ k.castSucc) ?_)
-      simp [hcol, hk]
-    have hlast : π (Fin.last r) = Fin.last r := by
-      by_contra hne
-      obtain ⟨k, hk⟩ := Fin.exists_castSucc_eq.mpr hne
-      exact (Fin.castSucc_lt_last k).ne (π.injective (hk.symm.trans (hfix k).symm)).symm
-    exact hπ (Equiv.ext (Fin.lastCases hlast hfix))
-  · simp
+  have h : A.updateCol (Fin.last r) y = (1 : Matrix _ _ K).updateCol (Fin.last r) y := by
+    ext i j
+    refine Fin.lastCases ?_ (fun k ↦ ?_) j
+    · simp
+    · simp [hcol, Matrix.one_apply]
+  rw [h, Matrix.det_one_updateCol]
 
-private theorem perm_eq_swap_of_krylov_nz {K : Type*} [Field K] {r : ℕ}
+private theorem perm_eq_swap_of_krylov_nz {K : Type*} [CommRing K] {r : ℕ}
     (A : Matrix (Fin (r + 1)) (Fin (r + 1)) K)
     (hcol : ∀ (i : Fin (r + 1)) (k : Fin r), A i k.castSucc = if i = k.castSucc then 1 else 0)
     (hlast_diag : A (Fin.last r) (Fin.last r) = 0)
@@ -202,7 +173,7 @@ private theorem perm_eq_swap_of_krylov_nz {K : Type*} [Field K] {r : ℕ}
     · simp [hfix k hkj, Equiv.swap_apply_of_ne_of_ne (Fin.castSucc_inj.ne.mpr hkj)
         (Fin.castSucc_lt_last k).ne]))
 
-private theorem det_krylovBase_updateCol_ne_last {K : Type*} [Field K] {r : ℕ}
+private theorem det_krylovBase_updateCol_ne_last {K : Type*} [CommRing K] {r : ℕ}
     (A : Matrix (Fin (r + 1)) (Fin (r + 1)) K) (d : Fin r → K)
     (hcol : ∀ (i : Fin (r + 1)) (k : Fin r), A i k.castSucc = if i = k.castSucc then 1 else 0)
     (hlast_diag : A (Fin.last r) (Fin.last r) = 0)
@@ -229,29 +200,6 @@ private theorem det_krylovBase_updateCol_ne_last {K : Type*} [Field K] {r : ℕ}
     exact hπ (perm_eq_swap_of_krylov_nz A hcol hlast_diag j y π hnz)
   · simp
 
-private theorem linearIndependent_ringEquiv_pow {K : Type u} [Field K] (σ : K ≃+* K) {r : ℕ}
-    (hord : ∀ k : ℕ, 0 < k → k ≤ r → σ ^ k ≠ 1) :
-    LinearIndependent K fun j : Fin (r + 1) ↦ ⇑(((σ : K →+* K) ^ j.val).toMonoidHom) := by
-  have hstep {a b : Fin (r + 1)} (hlt : a.val < b.val)
-      (hab : ((σ : K →+* K) ^ a.val).toMonoidHom = ((σ : K →+* K) ^ b.val).toMonoidHom) :
-      False := by
-    apply hord (b.val - a.val) (Nat.sub_pos_of_lt hlt) (by omega)
-    ext x
-    apply (σ ^ a.val).injective
-    have heq : ((σ : K →+* K) ^ a.val) x = ((σ : K →+* K) ^ b.val) x :=
-      DFunLike.congr_fun hab x
-    rw [RingHom.coe_pow, RingHom.coe_pow, RingHom.coe_coe, ← RingAut.coe_pow,
-      ← RingAut.coe_pow] at heq
-    change (σ ^ a.val) ((σ ^ (b.val - a.val)) x) = (σ ^ a.val) x
-    have hmul : (σ ^ a.val) ((σ ^ (b.val - a.val)) x) = (σ ^ (a.val + (b.val - a.val))) x := by
-      rw [pow_add]; rfl
-    rw [hmul, Nat.add_sub_cancel' hlt.le, heq]
-  refine (linearIndependent_monoidHom K K).comp _ fun i j hij ↦ ?_
-  rcases lt_trichotomy i.val j.val with hlt | heq | hgt
-  · exact False.elim (hstep hlt hij)
-  · exact Fin.ext heq
-  · exact False.elim (hstep hgt hij.symm)
-
 private theorem krylov_linear_term_ne_zero {K : Type u} [Field K] {σ : K ≃+* K}
     (M : FrobeniusModuleCat (σ : K →+* K)) {r : ℕ} (hr : 0 < r)
     (w : M.carrier) (ψ : M.carrier →ₗ[K] (Fin (r + 1) → K))
@@ -268,7 +216,8 @@ private theorem krylov_linear_term_ne_zero {K : Type u} [Field K] {σ : K ≃+* 
     fun j : Fin r ↦ -(ψ (M.frobenius^[j.val] w) (Fin.last r) * d j)
   have hlin : ∑ j : Fin (r + 1), g j • (fun x : K ↦ ((σ : K →+* K) ^ j.val) x) ≠ 0 := fun h0 ↦ by
     have hg0 := (Fintype.linearIndependent_iff.mp
-      (linearIndependent_ringEquiv_pow σ hord) g h0) ⟨0, Nat.succ_pos r⟩
+      (by simpa only [RingHom.coe_pow, RingHom.coe_coe, RingAut.coe_pow] using
+        σ.linearIndependent_pow_of_ne_one hord) g h0) ⟨0, Nat.succ_pos r⟩
     have h0eq : (⟨0, Nat.succ_pos r⟩ : Fin (r + 1)) = (⟨0, hr⟩ : Fin r).castSucc := rfl
     rw [h0eq] at hg0
     dsimp only [g] at hg0
@@ -350,7 +299,9 @@ private theorem exists_krylov_linearIndependent_succ {K : Type u} [Field K] {σ 
   let p : Polynomial K := Matrix.det ((Polynomial.X : Polynomial K) • B.map Polynomial.C +
     A.map Polynomial.C)
   have hp0 : p ≠ 0 := fun hp ↦ by
-    change p.coeff 1 ≠ 0 at ha; rw [hp, Polynomial.coeff_zero] at ha; exact ha rfl
+    have hcoeff : p.coeff 1 ≠ 0 := ha
+    rw [hp, Polynomial.coeff_zero] at hcoeff
+    exact hcoeff rfl
   obtain ⟨t, ht_fix, ht_eval⟩ := hinf.exists_notMem_finite (Polynomial.finite_setOfPred_isRoot hp0)
   have hdet : (t • B + A).det ≠ 0 := by
     simpa [p, Polynomial.IsRoot.def, Polynomial.eval_det_X_add_C] using ht_eval
@@ -387,7 +338,8 @@ theorem exists_cyclicVector {K : Type u} [Field K] {σ : K ≃+* K}
     (M : FrobeniusModuleCat (σ : K →+* K)) [Module.Finite K M.carrier]
     (hinf : {t : K | σ t = t}.Infinite)
     (hord : ∀ k : ℕ, 0 < k → k < finrank K M.carrier → σ ^ k ≠ 1) :
-    ∃ v : M.carrier, IsCyclicVector M v := by
+    ∃ v : M.carrier,
+      TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v := by
   classical
   by_cases h0 : finrank K M.carrier = 0
   · exact ⟨0, (isCyclicVector_iff_linearIndependent M 0).mpr
@@ -423,7 +375,8 @@ theorem exists_cyclicVector_of_algEquiv {k : Type*} {K : Type u} [Field k] [Infi
     [Field K] [Algebra k K] {σ : K ≃ₐ[k] K}
     (M : FrobeniusModuleCat (σ.toRingEquiv : K →+* K)) [Module.Finite K M.carrier]
     (hσ : ¬ IsOfFinOrder σ) :
-    ∃ v : M.carrier, IsCyclicVector M v := by
+    ∃ v : M.carrier,
+      TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v := by
   refine exists_cyclicVector M ?_ ?_
   · refine (Set.infinite_range_of_injective (algebraMap k K).injective).mono ?_
     rintro _ ⟨c, rfl⟩
@@ -433,15 +386,17 @@ theorem exists_cyclicVector_of_algEquiv {k : Type*} {K : Type u} [Field k] [Infi
     rw [isOfFinOrder_iff_pow_eq_one]
     refine ⟨m, hm0, AlgEquiv.ext fun x ↦ ?_⟩
     have hx := RingEquiv.congr_fun hpow x
-    change ((σ ^ m : K ≃ₐ[k] K) x) = x
-    simpa [AlgEquiv.coe_pow] using hx
+    -- Coercion from an algebra automorphism to a ring automorphism preserves its function.
+    simpa only [AlgEquiv.coe_pow, RingAut.coe_pow, AlgEquiv.coe_toRingEquiv,
+      RingAut.one_apply, AlgEquiv.one_apply] using hx
 
 /-- Over a field of characteristic zero, every finite-dimensional difference module for an
 automorphism `σ` of infinite order admits a cyclic vector. -/
 theorem exists_cyclicVector_of_charZero {K : Type u} [Field K] [CharZero K] {σ : K ≃+* K}
     (M : FrobeniusModuleCat (σ : K →+* K)) [Module.Finite K M.carrier]
     (hσ : ¬ IsOfFinOrder σ) :
-    ∃ v : M.carrier, IsCyclicVector M v := by
+    ∃ v : M.carrier,
+      TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v := by
   refine exists_cyclicVector M ?_ ?_
   · refine (Set.infinite_range_of_injective Nat.cast_injective).mono ?_
     rintro _ ⟨n, rfl⟩
@@ -452,11 +407,11 @@ theorem exists_cyclicVector_of_charZero {K : Type u} [Field K] [CharZero K] {σ 
 /-- The identity shift `σ = id` on a two-dimensional trivial difference module admits no cyclic
 vector, showing that the finite-order hypothesis in `exists_cyclicVector` is sharp. -/
 theorem not_exists_cyclicVector_refl_finTwo {K : Type u} [Field K] :
-    ¬ ∃ v, IsCyclicVector (MatrixDifferenceSystem.toFrobeniusModule
-      (σ := ((RingEquiv.refl K : K ≃+* K) : K →+* K)) ⟨2, 1⟩) v := by
+    let M := MatrixDifferenceSystem.toFrobeniusModule
+      (σ := ((RingEquiv.refl K : K ≃+* K) : K →+* K)) ⟨2, 1⟩
+    ¬ ∃ v, TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v := by
+  intro M
   rintro ⟨v, hv⟩
-  let M := MatrixDifferenceSystem.toFrobeniusModule
-    (σ := ((RingEquiv.refl K : K ≃+* K) : K →+* K)) ⟨2, 1⟩
   have hfro (x : M.carrier) : M.frobenius x = x := by
     have hsys : M.systemMatrix (Pi.basisFun K (Fin 2)) = 1 :=
       MatrixDifferenceSystem.systemMatrix_toFrobeniusModule ⟨2, 1⟩
@@ -466,9 +421,10 @@ theorem not_exists_cyclicVector_refl_finTwo {K : Type u} [Field K] :
   have hfin : finrank K M.carrier = 2 := Module.finrank_fin_fun K
   have heq : M.frobenius^[(⟨0, by omega⟩ : Fin (finrank K M.carrier)).val] v =
       M.frobenius^[(⟨1, by omega⟩ : Fin (finrank K M.carrier)).val] v := by
-    change M.frobenius^[0] v = M.frobenius^[1] v
-    rw [Function.iterate_zero, id_eq, Function.iterate_one, hfro]
-  have hinj := hv.1.injective heq
+    simp only [Function.iterate_zero, id_eq, Function.iterate_one, hfro]
+  have hind : LinearIndependent K (fun i : Fin (finrank K M.carrier) ↦ M.frobenius^[i.val] v) :=
+    (TauCeti.isCyclicVector_iff.mp hv).1
+  have hinj := hind.injective heq
   simpa using congrArg Fin.val hinj
 
 end Existence

@@ -15,6 +15,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import Mathlib.LinearAlgebra.Matrix.Rank
 -- `AdjoinRoot.powerBasis'` occurs in the statements below.
 public import Mathlib.RingTheory.AdjoinRoot
+public import TauCeti.LinearAlgebra.Matrix.Companion
 -- `Matrix.rank_sub_le_one_of_col_eq`: the companion matrices agree outside the last column.
 import TauCeti.LinearAlgebra.Matrix.Rank
 -- `AdjoinRoot.minpoly_root_of_monic`: a monic `p` is the minimal polynomial of its root.
@@ -100,16 +101,20 @@ it is the matrix of multiplication by `X` on `R[X] ⧸ (p)` in the basis `1, X, 
 (`Polynomial.leftMulMatrix_root_eq_companion`). The definition does not need `p` to be monic, but
 the results about it do. -/
 def companion (p : R[X]) : Matrix (Fin p.natDegree) (Fin p.natDegree) R :=
-  Matrix.of fun i j ↦
-    if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = p.natDegree then -p.coeff i else 0
+  TauCeti.companionMatrix fun i ↦ p.coeff i
 
 /-- The entries of the companion matrix: `1` on the subdiagonal, `-p.coeff i` in the last column,
 `0` elsewhere. The comparisons are between natural numbers, so no index wraps around. -/
 @[simp]
 theorem companion_apply (p : R[X]) (i j : Fin p.natDegree) :
     p.companion i j =
-      if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = p.natDegree then -p.coeff i else 0 :=
-  (rfl)
+      if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = p.natDegree then -p.coeff i else 0 := by
+  rw [companion, TauCeti.companionMatrix_apply]
+  by_cases hj : (j : ℕ) + 1 < p.natDegree
+  · simp [hj, hj.ne]
+  · have hlast : (j : ℕ) + 1 = p.natDegree := by omega
+    have hij : (i : ℕ) ≠ j + 1 := by omega
+    rw [ite_eq_right hj, ite_eq_right hij, ite_eq_left hlast]
 
 /-- Mapping the entries of the companion matrix of a monic polynomial `p` along a ring
 homomorphism gives the companion matrix of the image of `p`, reindexed along the equality of
@@ -172,10 +177,11 @@ theorem leftMulMatrix_root_eq_companion (hp : p.Monic) :
   have h := (AdjoinRoot.powerBasis' hp).leftMulMatrix
   rw [PowerBasis.minpolyGen_eq, AdjoinRoot.powerBasis'_gen, AdjoinRoot.minpoly_root_of_monic hp]
     at h
-  rw [h]
-  -- Both sides are `Matrix.of` of a function of the two indices; the index types
-  -- `Fin (powerBasis' hp).dim` and `Fin p.natDegree` agree only after unfolding `powerBasis'`, so
-  -- the entries are compared through the natural values of the indices.
+  have hcomp : p.companion = Matrix.of (fun i j : Fin p.natDegree ↦
+      if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = p.natDegree then -p.coeff i else 0) :=
+    Matrix.ext (p.companion_apply)
+  rw [h, hcomp]
+  -- The dimensions agree after unfolding the power basis; compare the natural index values.
   refine congrArg Matrix.of (funext₂ fun ⟨i, hi⟩ ⟨j, hj⟩ ↦ ?_)
   have hd : (AdjoinRoot.powerBasis' hp).dim = p.natDegree := AdjoinRoot.powerBasis'_dim hp
   dsimp only

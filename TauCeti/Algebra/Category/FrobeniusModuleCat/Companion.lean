@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.CyclicVector
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.LaurentModule
+public import TauCeti.LinearAlgebra.Matrix.Companion
+import TauCeti.Algebra.SkewPolynomial.Basic
 
 /-!
 # Cyclic presentations and companion difference systems
@@ -20,7 +22,7 @@ powers of `Φ`, `M` is isomorphic as a left `D`-module to the cyclic quotient `D
 (`TauCeti.FrobeniusModuleCat.cyclicPresentationEquiv`).
 
 In the Krylov basis `(v, Φ(v), ..., Φⁿ⁻¹(v))`, the Frobenius `Φ` acts by the companion matrix
-`TauCeti.FrobeniusModuleCat.companionMatrix c` with explicit inverse `companionMatrixInv` when
+`TauCeti.companionMatrix c` with explicit inverse `companionMatrixInv` when
 `n > 0` and `c₀` is a unit, giving an invertible system matrix `companionSystemMatrix` and a
 difference module isomorphism `TauCeti.FrobeniusModuleCat.cyclicCompanionIso` with
 `TauCeti.FrobeniusModuleCat.companionModule`. Conversely, for any monic skew polynomial
@@ -53,17 +55,21 @@ variable {K : Type u} [Field K] {σ : K →+* K}
 /-- The monic skew polynomial annihilator `Φⁿ + ∑_{j < n} cⱼ Φʲ` of a cyclic vector `v` in a
 finite-dimensional difference module `(M, Φ)` of rank `n`, where `Φⁿ(v) = ∑_{j < n} (-cⱼ) Φʲ(v)`. -/
 def cyclicAnnihilator (M : FrobeniusModuleCat σ)
-    {v : M.carrier} (hv : IsCyclicVector M v) : SkewPolynomial K :=
+    {v : M.carrier}
+    (hv : TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v) :
+    SkewPolynomial K :=
   SkewPolynomial.monomial (finrank K M.carrier) 1 +
     ∑ j : Fin (finrank K M.carrier),
       SkewPolynomial.monomial j.val
-        (-((cyclicBasis M hv).repr (M.frobenius^[finrank K M.carrier] v) j))
+        (-(hv.basis.repr (M.frobenius^[finrank K M.carrier] v) j))
 
 @[simp]
 theorem cyclicAnnihilator_coeff_lt (M : FrobeniusModuleCat σ)
-    {v : M.carrier} (hv : IsCyclicVector M v) (j : Fin (finrank K M.carrier)) :
+    {v : M.carrier}
+    (hv : TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v)
+    (j : Fin (finrank K M.carrier)) :
     (cyclicAnnihilator M hv).coeff j.val =
-      -((cyclicBasis M hv).repr (M.frobenius^[finrank K M.carrier] v) j) := by
+      -(hv.basis.repr (M.frobenius^[finrank K M.carrier] v) j) := by
   rw [cyclicAnnihilator, SkewPolynomial.coeff_add, SkewPolynomial.coeff_monomial,
     SkewPolynomial.coeff_finset_sum, Finset.sum_eq_single j]
   · simp [SkewPolynomial.coeff_monomial, j.isLt.ne.symm]
@@ -73,7 +79,8 @@ theorem cyclicAnnihilator_coeff_lt (M : FrobeniusModuleCat σ)
 
 @[simp]
 theorem cyclicAnnihilator_coeff_finrank (M : FrobeniusModuleCat σ)
-    {v : M.carrier} (hv : IsCyclicVector M v) :
+    {v : M.carrier}
+    (hv : TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v) :
     (cyclicAnnihilator M hv).coeff (finrank K M.carrier) = 1 := by
   rw [cyclicAnnihilator, SkewPolynomial.coeff_add, SkewPolynomial.coeff_monomial,
     SkewPolynomial.coeff_finset_sum, Finset.sum_eq_zero]
@@ -83,7 +90,9 @@ theorem cyclicAnnihilator_coeff_finrank (M : FrobeniusModuleCat σ)
 
 @[simp]
 theorem cyclicAnnihilator_coeff_gt (M : FrobeniusModuleCat σ)
-    {v : M.carrier} (hv : IsCyclicVector M v) {k : ℕ} (hk : finrank K M.carrier < k) :
+    {v : M.carrier}
+    (hv : TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v)
+    {k : ℕ} (hk : finrank K M.carrier < k) :
     (cyclicAnnihilator M hv).coeff k = 0 := by
   rw [cyclicAnnihilator, SkewPolynomial.coeff_add, SkewPolynomial.coeff_monomial,
     SkewPolynomial.coeff_finset_sum, Finset.sum_eq_zero]
@@ -95,18 +104,21 @@ theorem cyclicAnnihilator_coeff_gt (M : FrobeniusModuleCat σ)
 `finrank K M = 0`, the constant term is `1`). -/
 theorem cyclicAnnihilator_coeff_zero_ne_zero {σ : K ≃+* K}
     (M : FrobeniusModuleCat (σ : K →+* K))
-    {v : M.carrier} (hv : IsCyclicVector M v) :
+    {v : M.carrier}
+    (hv : TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v) :
     (cyclicAnnihilator M hv).coeff 0 ≠ 0 := by
   by_cases hn : 0 < finrank K M.carrier
   · have hzero : (0 : ℕ) = (⟨0, hn⟩ : Fin (finrank K M.carrier)).val := rfl
     rw [hzero, cyclicAnnihilator_coeff_lt]
     have hdep : M.frobenius^[finrank K M.carrier] v =
         ∑ j : Fin (finrank K M.carrier),
-          ((cyclicBasis M hv).repr (M.frobenius^[finrank K M.carrier] v) j) •
+          (hv.basis.repr (M.frobenius^[finrank K M.carrier] v) j) •
             M.frobenius^[j.val] v := by
-      have hsum := (cyclicBasis M hv).sum_repr (M.frobenius^[finrank K M.carrier] v)
-      simpa only [cyclicBasis_apply] using hsum.symm
-    exact neg_ne_zero.mpr (frobenius_iterate_repr_zero_ne_zero M hn v hv.1 _ hdep)
+      have hsum := hv.basis.sum_repr (M.frobenius^[finrank K M.carrier] v)
+      refine hsum.symm.trans (Finset.sum_congr rfl fun j _ ↦ ?_)
+      exact congrArg (_ • ·) (congrFun hv.coe_basis j)
+    exact neg_ne_zero.mpr
+      (frobenius_iterate_repr_zero_ne_zero M hn v (TauCeti.isCyclicVector_iff.mp hv).1 _ hdep)
   · have h0 : finrank K M.carrier = 0 := Nat.eq_zero_of_not_pos hn
     rw [← h0, cyclicAnnihilator_coeff_finrank]
     exact one_ne_zero
@@ -117,60 +129,50 @@ section Presentation
 
 variable {K : Type u} [Field K] (σ : K ≃+* K) [MulSemiringAction (Multiplicative ℤ) K]
 
+-- The Laurent module has the same elements as M.carrier. In Laurent scalar products,
+-- provide that carrier as the expected type of v so elaboration selects the Laurent action.
+
 /-- A cyclic vector is annihilated by the image of its cyclic annihilator polynomial in the skew
 Laurent operator ring. -/
 theorem toLaurent_cyclicAnnihilator_smul_eq_zero
     (hσ : ∀ r : K, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
     (M : FrobeniusModuleCat (σ : K →+* K))
-    {v : M.carrier} (hv : IsCyclicVector M v) :
+    {v : M.carrier}
+    (hv : TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v) :
     letI := TauCeti.skewLaurentNatAction K
     SkewPolynomial.toLaurent K (cyclicAnnihilator M hv) •
         (show (toSkewLaurentModule σ hσ).obj M from v) = 0 := by
   let := TauCeti.skewLaurentNatAction K
   let v₀ : (toSkewLaurentModule σ hσ).obj M := v
+  -- Name the Laurent carrier representative for the subsequent scalar products and sums.
   change SkewPolynomial.toLaurent K (cyclicAnnihilator M hv) • v₀ = 0
   rw [cyclicAnnihilator, _root_.map_add, _root_.map_sum, add_smul, Finset.sum_smul,
     toSkewLaurentModule_toLaurent_monomial_smul, one_smul]
   have hsum : ∑ j : Fin (finrank K M.carrier),
       SkewPolynomial.toLaurent K (SkewPolynomial.monomial j.val
-        (-((cyclicBasis M hv).repr (M.frobenius^[finrank K M.carrier] v) j))) • v₀ =
+        (-(hv.basis.repr (M.frobenius^[finrank K M.carrier] v) j))) • v₀ =
       -(M.frobenius^[finrank K M.carrier] v) := by
     calc _ = ∑ j : Fin (finrank K M.carrier),
-          (-((cyclicBasis M hv).repr (M.frobenius^[finrank K M.carrier] v) j)) •
+          (-(hv.basis.repr (M.frobenius^[finrank K M.carrier] v) j)) •
             M.frobenius^[j.val] v :=
           Finset.sum_congr rfl fun j _ ↦ toSkewLaurentModule_toLaurent_monomial_smul σ hσ M _ _ v₀
       _ = -(∑ j : Fin (finrank K M.carrier),
-          ((cyclicBasis M hv).repr (M.frobenius^[finrank K M.carrier] v) j) •
-            cyclicBasis M hv j) := by
+          (hv.basis.repr (M.frobenius^[finrank K M.carrier] v) j) •
+            hv.basis j) := by
           rw [← Finset.sum_neg_distrib]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [neg_smul, cyclicBasis_apply]
+          rw [neg_smul]
+          exact congrArg (fun x : M.carrier ↦ -(_ • x)) (congrFun hv.coe_basis j).symm
       _ = -(M.frobenius^[finrank K M.carrier] v) := by
-          rw [(cyclicBasis M hv).sum_repr]
+          rw [hv.basis.sum_repr]
   rw [hsum]
-  change M.frobenius^[finrank K M.carrier] v + -(M.frobenius^[finrank K M.carrier] v) = 0
   exact add_neg_cancel _
-
-private theorem skewPolynomial_eq_sum_of_coeff_ge {R : Type*} [Ring R] {n : ℕ}
-    (rem : SkewPolynomial R) (hrem : ∀ k, n ≤ k → rem.coeff k = 0) :
-    rem = ∑ j : Fin n, SkewPolynomial.monomial j.val (rem.coeff j.val) := by
-  apply SkewPolynomial.ext
-  intro k
-  rw [SkewPolynomial.coeff_finset_sum]
-  by_cases hk : k < n
-  · rw [Finset.sum_eq_single ⟨k, hk⟩]
-    · simp [SkewPolynomial.coeff_monomial]
-    · intro j _ hj
-      simp [SkewPolynomial.coeff_monomial, Fin.val_ne_of_ne hj]
-    · simp
-  · rw [hrem k (Nat.not_lt.mp hk), Finset.sum_eq_zero]
-    intro j _
-    simp [SkewPolynomial.coeff_monomial, (Nat.lt_of_lt_of_le j.isLt (Nat.not_lt.mp hk)).ne]
 
 private def cyclicPresentationMap
     (hσ : ∀ r : K, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
     (M : FrobeniusModuleCat (σ : K →+* K))
-    {v : M.carrier} (hv : IsCyclicVector M v) :
+    {v : M.carrier}
+    (hv : TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v) :
     letI := TauCeti.skewLaurentNatAction K
     (SkewMonoidAlgebra K (Multiplicative ℤ) ⧸
       (SkewMonoidAlgebra K (Multiplicative ℤ) ∙
@@ -188,45 +190,54 @@ private def cyclicPresentationMap
 private theorem cyclicPresentationMap_surjective
     (hσ : ∀ r : K, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
     (M : FrobeniusModuleCat (σ : K →+* K))
-    {v : M.carrier} (hv : IsCyclicVector M v) :
+    {v : M.carrier}
+    (hv : TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v) :
     Function.Surjective (cyclicPresentationMap σ hσ M hv) := by
   let := TauCeti.skewLaurentNatAction K
   intro y
   let y₀ : M.carrier := y
   refine ⟨Submodule.Quotient.mk (∑ j : Fin (finrank K M.carrier),
-    single (ofAdd (j.val : ℤ)) ((cyclicBasis M hv).repr y₀ j)), ?_⟩
+    single (ofAdd (j.val : ℤ)) (hv.basis.repr y₀ j)), ?_⟩
   simp only [cyclicPresentationMap, Submodule.liftQSpanSingleton_apply, LinearMap.coe_mk,
     AddHom.coe_mk]
   let v₀ : (toSkewLaurentModule σ hσ).obj M := v
+  -- Evaluate the quotient map in the Laurent carrier and use coordinates of y in M.carrier.
   change (∑ j : Fin (finrank K M.carrier),
-    (single (ofAdd (j.val : ℤ)) ((cyclicBasis M hv).repr y₀ j))) • v₀ = y₀
+    single (ofAdd (j.val : ℤ)) (hv.basis.repr y₀ j)) • v₀ = y₀
   rw [Finset.sum_smul]
-  refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans ((cyclicBasis M hv).sum_repr y₀)
-  rw [toSkewLaurentModule_single_natCast_smul, cyclicBasis_apply]
+  refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans (hv.basis.sum_repr y₀)
+  rw [toSkewLaurentModule_single_natCast_smul]
+  exact congrArg (_ • ·) (congrFun hv.coe_basis j).symm
 
 private theorem rem_eq_zero_of_toLaurent_smul
     (hσ : ∀ r : K, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
     (M : FrobeniusModuleCat (σ : K →+* K))
-    {v : M.carrier} (hv : IsCyclicVector M v) {rem : SkewPolynomial K}
+    {v : M.carrier}
+    (hv : TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v)
+    {rem : SkewPolynomial K}
     (hrem_hi : ∀ k, finrank K M.carrier ≤ k → rem.coeff k = 0)
     (hrem_smul : (letI := TauCeti.skewLaurentNatAction K;
       SkewPolynomial.toLaurent K rem • (show (toSkewLaurentModule σ hσ).obj M from v) = 0)) :
     rem = 0 := by
   let := TauCeti.skewLaurentNatAction K
   have hrem_sum : ∑ j : Fin (finrank K M.carrier), rem.coeff j.val • M.frobenius^[j.val] v = 0 := by
-    rw [skewPolynomial_eq_sum_of_coeff_ge rem hrem_hi, _root_.map_sum, Finset.sum_smul] at hrem_smul
+    rw [SkewPolynomial.eq_sum_monomial_of_coeff_ge rem hrem_hi, _root_.map_sum,
+      Finset.sum_smul] at hrem_smul
     refine Eq.trans ?_ hrem_smul
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     exact (toSkewLaurentModule_toLaurent_monomial_smul σ hσ M j.val (rem.coeff j.val)
       (show (toSkewLaurentModule σ hσ).obj M from v)).symm
-  rw [skewPolynomial_eq_sum_of_coeff_ge rem hrem_hi]
+  rw [SkewPolynomial.eq_sum_monomial_of_coeff_ge rem hrem_hi]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
-  rw [Fintype.linearIndependent_iff.mp hv.1 _ hrem_sum j, SkewPolynomial.monomial_zero_right]
+  have hind : LinearIndependent K (fun i : Fin (finrank K M.carrier) ↦ M.frobenius^[i.val] v) :=
+    (TauCeti.isCyclicVector_iff.mp hv).1
+  rw [Fintype.linearIndependent_iff.mp hind _ hrem_sum j, SkewPolynomial.monomial_zero_right]
 
 private theorem cyclicPresentationMap_injective
     (hσ : ∀ r : K, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
     (M : FrobeniusModuleCat (σ : K →+* K))
-    {v : M.carrier} (hv : IsCyclicVector M v) :
+    {v : M.carrier}
+    (hv : TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v) :
     Function.Injective (cyclicPresentationMap σ hσ M hv) := by
   let := TauCeti.skewLaurentNatAction K
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
@@ -269,7 +280,8 @@ to `v`, where `P = cyclicAnnihilator M hv`. -/
 def cyclicPresentationEquiv
     (hσ : ∀ r : K, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
     (M : FrobeniusModuleCat (σ : K →+* K))
-    {v : M.carrier} (hv : IsCyclicVector M v) :
+    {v : M.carrier}
+    (hv : TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v) :
     letI := TauCeti.skewLaurentNatAction K
     (SkewMonoidAlgebra K (Multiplicative ℤ) ⧸
       (SkewMonoidAlgebra K (Multiplicative ℤ) ∙
@@ -282,7 +294,8 @@ def cyclicPresentationEquiv
 theorem cyclicPresentationEquiv_mk
     (hσ : ∀ r : K, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
     (M : FrobeniusModuleCat (σ : K →+* K))
-    {v : M.carrier} (hv : IsCyclicVector M v)
+    {v : M.carrier}
+    (hv : TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v)
     (d : SkewMonoidAlgebra K (Multiplicative ℤ)) :
     letI := TauCeti.skewLaurentNatAction K
     cyclicPresentationEquiv σ hσ M hv (Submodule.Quotient.mk d) =
@@ -290,178 +303,6 @@ theorem cyclicPresentationEquiv_mk
   simp [cyclicPresentationEquiv, cyclicPresentationMap]
 
 end Presentation
-
-section CompanionMatrix
-
-variable {R : Type*} [Ring R]
-
-/-- The Frobenius companion matrix for the monic operator `Φⁿ + ∑_{j < n} cⱼ Φʲ`: columns
-`0 ≤ j < n - 1` shift `eⱼ ↦ e_{j+1}` and the last column is `-c`. This matrix represents
-`(M.systemMatrix (cyclicBasis M hv))⁻¹`, so `M.systemMatrix (cyclicBasis M hv)` is its inverse. -/
-def companionMatrix {n : ℕ} (c : Fin n → R) : Matrix (Fin n) (Fin n) R :=
-  Matrix.of fun i j ↦
-    if j.val + 1 < n then (if i.val = j.val + 1 then 1 else 0) else -c i
-
-/-- The explicit inverse of `companionMatrix c` when `n > 0` and `c₀` is a unit: for `l > 0`
-column `l` is `e_{l - 1}`, while column `0` encodes division by `-c₀`. -/
-def companionMatrixInv {n : ℕ} (hn : 0 < n) (c : Fin n → R) (hc : IsUnit (c ⟨0, hn⟩)) :
-    Matrix (Fin n) (Fin n) R :=
-  Matrix.of fun k l ↦
-    if l.val = 0 then
-      if hk : k.val + 1 < n then -(c ⟨k.val + 1, hk⟩ * (↑hc.unit⁻¹ : R))
-      else -(↑hc.unit⁻¹ : R)
-    else if k.val + 1 = l.val then 1 else 0
-
-private theorem companionMatrixInv_mul_companionMatrix_last {n : ℕ} (hn : 0 < n) (c : Fin n → R)
-    (hc : IsUnit (c ⟨0, hn⟩)) (k j : Fin n) (hj : ¬ j.val + 1 < n) :
-    ∑ l : Fin n, companionMatrixInv hn c hc k l * companionMatrix c l j =
-      if k = j then 1 else 0 := by
-  have hunit_mul : (↑hc.unit⁻¹ : R) * c ⟨0, hn⟩ = 1 :=
-    (congrArg ((↑hc.unit⁻¹ : R) * ·) hc.unit_spec.symm).trans
-      (by rw [← Units.val_mul, inv_mul_cancel, Units.val_one])
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ ⟨0, hn⟩)]
-  by_cases hk : k.val + 1 < n
-  · have hfirst : companionMatrixInv hn c hc k ⟨0, hn⟩ * companionMatrix c ⟨0, hn⟩ j =
-        c ⟨k.val + 1, hk⟩ := by
-      simp only [companionMatrixInv, companionMatrix, Matrix.of_apply, hj, hk, ↓reduceIte,
-        ↓reduceDIte]
-      rw [neg_mul_neg, mul_assoc, hunit_mul, mul_one]
-    have hkj : k ≠ j := fun h ↦ absurd (h ▸ hk) hj
-    simp only [hfirst, hkj, ↓reduceIte]
-    rw [Finset.sum_eq_single ⟨k.val + 1, hk⟩]
-    · simp [companionMatrixInv, companionMatrix, hj]
-    · intro l hl_mem hl
-      have hl0 : l.val ≠ 0 := fun h ↦ (Finset.mem_erase.mp hl_mem).1 (Fin.ext h)
-      have hlk : k.val + 1 ≠ l.val := fun h ↦ hl (Fin.ext h.symm)
-      simp [companionMatrixInv, hl0, hlk]
-    · simp
-  · have hfirst : companionMatrixInv hn c hc k ⟨0, hn⟩ * companionMatrix c ⟨0, hn⟩ j = 1 := by
-      simp only [companionMatrixInv, companionMatrix, Matrix.of_apply, hj, hk, ↓reduceIte,
-        ↓reduceDIte]
-      rw [neg_mul_neg, hunit_mul]
-    have hkj : k = j := Fin.ext (by omega)
-    rw [hfirst, Finset.sum_eq_zero, add_zero]
-    · simp only [hkj, ↓reduceIte]
-    · intro l hl
-      have hl0 : l.val ≠ 0 := fun h ↦ (Finset.mem_erase.mp hl).1 (Fin.ext h)
-      have hlk : k.val + 1 ≠ l.val := by omega
-      simp [companionMatrixInv, hl0, hlk]
-
-/-- Left inverse relation `companionMatrixInv hn c hc * companionMatrix c = 1`. -/
-theorem companionMatrixInv_mul_companionMatrix {n : ℕ} (hn : 0 < n) (c : Fin n → R)
-    (hc : IsUnit (c ⟨0, hn⟩)) :
-    companionMatrixInv hn c hc * companionMatrix c = 1 := by
-  ext k j
-  rw [Matrix.mul_apply, Matrix.one_apply]
-  by_cases hj : j.val + 1 < n
-  · rw [Finset.sum_eq_single ⟨j.val + 1, hj⟩]
-    · have hj0 : (⟨j.val + 1, hj⟩ : Fin n).val ≠ 0 := by dsimp; omega
-      simp only [companionMatrixInv, companionMatrix, Matrix.of_apply, hj, hj0, ↓reduceIte,
-        mul_one]
-      by_cases hkj : k = j
-      · subst hkj; simp
-      · have hne : k.val ≠ j.val := Fin.val_ne_of_ne hkj
-        simp [hkj, hne]
-    · intro l _ hl
-      have hlj : l.val ≠ j.val + 1 := Fin.val_ne_of_ne hl
-      simp [companionMatrix, hj, hlj]
-    · simp
-  · exact companionMatrixInv_mul_companionMatrix_last hn c hc k j hj
-
-private theorem companionMatrix_mul_companionMatrixInv_zero {n : ℕ} (hn : 0 < n) (c : Fin n → R)
-    (hc : IsUnit (c ⟨0, hn⟩)) (i l : Fin n) (hl : l.val = 0) :
-    ∑ k : Fin n, companionMatrix c i k * companionMatrixInv hn c hc k l =
-      if i = l then 1 else 0 := by
-  let last : Fin n := ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩
-  have hlast_val : last.val = n - 1 := rfl
-  have hlast_not : ¬ last.val + 1 < n := by omega
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ last)]
-  have hfirst : companionMatrix c i last * companionMatrixInv hn c hc last l =
-      c i * (↑hc.unit⁻¹ : R) := by
-    simp only [companionMatrix, companionMatrixInv, Matrix.of_apply, hl, ↓reduceIte, hlast_not,
-      dite_false, neg_mul_neg]
-  rw [hfirst]
-  by_cases hi : i.val = 0
-  · have hil : i = l := Fin.ext (hi.trans hl.symm)
-    have hl0 : l = ⟨0, hn⟩ := Fin.ext hl
-    simp only [hil, ↓reduceIte]
-    rw [Finset.sum_eq_zero, add_zero]
-    · rw [hl0]
-      exact (congrArg (· * (↑hc.unit⁻¹ : R)) hc.unit_spec.symm).trans
-        (by rw [← Units.val_mul, mul_inv_cancel, Units.val_one])
-    · intro k hk
-      have hklast : k.val ≠ last.val := fun h ↦ (Finset.mem_erase.mp hk).1 (Fin.ext h)
-      have hkn : k.val + 1 < n := by omega
-      have hne : l.val ≠ k.val + 1 := by omega
-      simp [companionMatrix, hkn, hne]
-  · have hil : i ≠ l := fun h ↦ hi (h ▸ hl)
-    simp only [hil, ↓reduceIte]
-    have him : i.val - 1 < n := by omega
-    rw [Finset.sum_eq_single ⟨i.val - 1, him⟩]
-    · have hk1 : (⟨i.val - 1, him⟩ : Fin n).val + 1 < n := by dsimp; omega
-      have hk2 : (⟨i.val - 1, him⟩ : Fin n).val + 1 = i.val := by dsimp; omega
-      have hkfin : (⟨(⟨i.val - 1, him⟩ : Fin n).val + 1, hk1⟩ : Fin n) = i := Fin.ext hk2
-      have hcm : companionMatrix c i ⟨i.val - 1, him⟩ = 1 := by
-        simp [companionMatrix, hk2]
-      have hcmi : companionMatrixInv hn c hc ⟨i.val - 1, him⟩ l = -(c i * (↑hc.unit⁻¹ : R)) := by
-        simp [companionMatrixInv, hl, hk1, hkfin]
-      rw [hcm, hcmi, one_mul, add_neg_cancel]
-    · intro k hk hki
-      have hklast : k.val ≠ last.val := fun h ↦ (Finset.mem_erase.mp hk).1 (Fin.ext h)
-      have hkn : k.val + 1 < n := by omega
-      have hne : i.val ≠ k.val + 1 := fun h ↦ hki (Fin.ext (by dsimp; omega))
-      simp only [companionMatrix, Matrix.of_apply, hkn, hne, ↓reduceIte, zero_mul]
-    · intro hmem
-      exfalso
-      exact hmem (Finset.mem_erase.mpr
-        ⟨fun h ↦ absurd (congrArg Fin.val h) (by dsimp [last]; omega), Finset.mem_univ _⟩)
-
-/-- Right inverse relation `companionMatrix c * companionMatrixInv hn c hc = 1`. -/
-theorem companionMatrix_mul_companionMatrixInv {n : ℕ} (hn : 0 < n) (c : Fin n → R)
-    (hc : IsUnit (c ⟨0, hn⟩)) :
-    companionMatrix c * companionMatrixInv hn c hc = 1 := by
-  ext i l
-  rw [Matrix.mul_apply, Matrix.one_apply]
-  by_cases hl : l.val = 0
-  · exact companionMatrix_mul_companionMatrixInv_zero hn c hc i l hl
-  · have hlm : l.val - 1 < n := by omega
-    rw [Finset.sum_eq_single ⟨l.val - 1, hlm⟩]
-    · have hk2 : (⟨l.val - 1, hlm⟩ : Fin n).val + 1 = l.val := by dsimp; omega
-      simp only [companionMatrix, companionMatrixInv, Matrix.of_apply, hl, hk2, ↓reduceIte,
-        mul_one]
-      by_cases hil : i = l
-      · subst hil; simp [i.isLt]
-      · have hne : i.val ≠ l.val := Fin.val_ne_of_ne hil
-        simp [hil, hne]
-    · intro k _ hkl
-      have hkne : k.val + 1 ≠ l.val := fun h ↦ hkl (Fin.ext (by dsimp; omega))
-      simp [companionMatrixInv, hl, hkne]
-    · simp
-
--- Exposed so that `.val` and `⁻¹.val` are definitionally `companionMatrixInv` and
--- `companionMatrix`.
-/-- The invertible system matrix in `GL (Fin n) R` associated to a monic skew polynomial
-`Φⁿ + ∑_{j < n} cⱼ Φʲ` with `n > 0` and unit constant term `c₀`: its underlying matrix is
-`companionMatrixInv hn c hc`, whose inverse is `companionMatrix c`. -/
-@[expose]
-def companionSystemMatrix {n : ℕ} (hn : 0 < n) (c : Fin n → R) (hc : IsUnit (c ⟨0, hn⟩)) :
-    GL (Fin n) R where
-  val := companionMatrixInv hn c hc
-  inv := companionMatrix c
-  val_inv := companionMatrixInv_mul_companionMatrix hn c hc
-  inv_val := companionMatrix_mul_companionMatrixInv hn c hc
-
-@[simp]
-theorem companionSystemMatrix_val {n : ℕ} (hn : 0 < n) (c : Fin n → R)
-    (hc : IsUnit (c ⟨0, hn⟩)) :
-    (companionSystemMatrix hn c hc).val = companionMatrixInv hn c hc := rfl
-
-@[simp]
-theorem companionSystemMatrix_inv {n : ℕ} (hn : 0 < n) (c : Fin n → R)
-    (hc : IsUnit (c ⟨0, hn⟩)) :
-    ((companionSystemMatrix hn c hc)⁻¹).val = companionMatrix c := rfl
-
-end CompanionMatrix
 
 section CompanionSystems
 
@@ -508,11 +349,11 @@ theorem frobenius_iterate_companionModule {R : Type u} [CommRing R] (σ : R →+
     have hsys : M.systemMatrix d = companionSystemMatrix hn c hc :=
       MatrixDifferenceSystem.systemMatrix_toFrobeniusModule (companionSystem σ hn c hc)
     rw [hsys, companionSystemMatrix_inv, Finset.sum_eq_single ⟨k + 1, hk⟩]
-    · simp only [companionMatrix, Matrix.of_apply, hk, ↓reduceIte, one_smul]
+    · simp only [companionMatrix_apply, hk, ↓reduceIte, one_smul]
       exact Pi.basisFun_apply R (Fin n) ⟨k + 1, hk⟩
     · intro j _ hj
       have hjk : j.val ≠ k + 1 := Fin.val_ne_of_ne hj
-      simp [companionMatrix, hk, hjk]
+      simp [companionMatrix_apply, hk, hjk]
     · simp
 
 section Comparison
@@ -522,54 +363,61 @@ variable {K : Type u} [Field K] {σ : K ≃+* K}
 /-- In the cyclic basis `(v, Φ(v), ..., Φⁿ⁻¹(v))`, the system matrix of `M` is the companion
 system matrix of `cyclicAnnihilator M hv`. -/
 theorem systemMatrix_cyclicBasis (M : FrobeniusModuleCat (σ : K →+* K))
-    {v : M.carrier} (hv : IsCyclicVector M v)
+    {v : M.carrier}
+    (hv : TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v)
     (hn : 0 < finrank K M.carrier) :
-    M.systemMatrix (cyclicBasis M hv) =
+    M.systemMatrix hv.basis =
       companionSystemMatrix hn (fun j ↦ (cyclicAnnihilator M hv).coeff j.val)
         (IsUnit.mk0 _ (by simpa using cyclicAnnihilator_coeff_zero_ne_zero M hv)) := by
-  refine (M.systemMatrix_eq_iff (cyclicBasis M hv) _).mpr fun i ↦ ?_
-  rw [companionSystemMatrix_inv, cyclicBasis_apply,
-    (Function.iterate_succ_apply' M.frobenius i.val v).symm]
+  refine (M.systemMatrix_eq_iff hv.basis _).mpr fun i ↦ ?_
+  rw [companionSystemMatrix_inv]
+  have hb (j : Fin (finrank K M.carrier)) : hv.basis j = M.frobenius^[j.val] v :=
+    congrFun hv.coe_basis j
+  rw [hb i, (Function.iterate_succ_apply' M.frobenius i.val v).symm]
   by_cases hi : i.val + 1 < finrank K M.carrier
   · rw [Finset.sum_eq_single ⟨i.val + 1, hi⟩]
-    · simp [companionMatrix, hi, cyclicBasis_apply]
+    · simp [companionMatrix_apply, hi, hb]
     · intro j _ hj
       have hij : j.val ≠ i.val + 1 := Fin.val_ne_of_ne hj
-      simp [companionMatrix, hi, hij]
+      simp [companionMatrix_apply, hi, hij]
     · simp
   · have hin : i.val.succ = finrank K M.carrier := by omega
     rw [hin]
     calc M.frobenius^[finrank K M.carrier] v
         = ∑ j : Fin (finrank K M.carrier),
-            ((cyclicBasis M hv).repr (M.frobenius^[finrank K M.carrier] v) j) •
-              cyclicBasis M hv j :=
-          ((cyclicBasis M hv).sum_repr _).symm
+            (hv.basis.repr (M.frobenius^[finrank K M.carrier] v) j) •
+              hv.basis j :=
+          (hv.basis.sum_repr _).symm
       _ = ∑ j : Fin (finrank K M.carrier),
             companionMatrix (fun l ↦ (cyclicAnnihilator M hv).coeff l.val) j i •
-              cyclicBasis M hv j := by
+              hv.basis j := by
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          simp [companionMatrix, hi, cyclicAnnihilator_coeff_lt]
+          simp [companionMatrix_apply, hi, cyclicAnnihilator_coeff_lt]
 
 /-- **Cyclic companion isomorphism.** Any nonzero finite-dimensional difference module `(M, Φ)`
 over `(K, σ)` with a cyclic vector `v` is isomorphic to the companion difference module of
 `cyclicAnnihilator M hv`. -/
 def cyclicCompanionIso (M : FrobeniusModuleCat (σ : K →+* K))
-    {v : M.carrier} (hv : IsCyclicVector M v) (hn : 0 < finrank K M.carrier) :
+    {v : M.carrier}
+    (hv : TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v)
+    (hn : 0 < finrank K M.carrier) :
     companionModule (σ : K →+* K) hn (fun j ↦ (cyclicAnnihilator M hv).coeff j.val)
       (IsUnit.mk0 _ (by simpa using cyclicAnnihilator_coeff_zero_ne_zero M hv)) ≅ M :=
   have hsys : companionSystem (σ : K →+* K) hn (fun j ↦ (cyclicAnnihilator M hv).coeff j.val)
         (IsUnit.mk0 _ (by simpa using cyclicAnnihilator_coeff_zero_ne_zero M hv)) =
-      ⟨finrank K M.carrier, M.systemMatrix (cyclicBasis M hv)⟩ :=
+      ⟨finrank K M.carrier, M.systemMatrix hv.basis⟩ :=
     MatrixDifferenceSystem.ext rfl (heq_of_eq (systemMatrix_cyclicBasis M hv hn).symm)
   (eqToIso (congrArg (MatrixDifferenceSystem.realization (σ : K →+* K)).obj hsys)) ≪≫
-    MatrixDifferenceSystem.realizationIso M (cyclicBasis M hv)
+    MatrixDifferenceSystem.realizationIso M hv.basis
 
 /-- The first standard coordinate vector `e₀` is cyclic in `companionModule σ hn c hc` when
 `n > 0`. -/
 theorem isCyclicVector_companionModule (σ : K →+* K) {n : ℕ} (hn : 0 < n) (c : Fin n → K)
     (hc : IsUnit (c ⟨0, hn⟩)) :
-    (companionModule σ hn c hc).IsCyclicVector (Pi.single ⟨0, hn⟩ (1 : K)) := by
-  let M := companionModule σ hn c hc
+    let M := companionModule σ hn c hc
+    TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier)
+      (Pi.single ⟨0, hn⟩ (1 : K)) := by
+  intro M
   have hfin : finrank K M.carrier = n := @Module.finrank_fin_fun K _ _ n
   have hind : LinearIndependent K
       (fun j : Fin n ↦ M.frobenius^[j.val] (Pi.single ⟨0, hn⟩ (1 : K))) := by
@@ -604,7 +452,7 @@ private theorem companionModule_frobenius_finrank (σ : K →+* K) {n : ℕ} (hn
   rw [hsys, companionSystemMatrix_inv]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [frobenius_iterate_companionModule σ hn c hc j.val j.isLt]
-  simp only [companionMatrix, Matrix.of_apply, hnot, ↓reduceIte]
+  simp only [companionMatrix_apply, hnot, ↓reduceIte]
   exact congrArg ((-c j) • ·)
     ((Pi.basisFun_apply K (Fin n) j).trans (congrArg (Pi.single · 1) (Fin.eta j j.isLt).symm))
 
@@ -617,19 +465,18 @@ private theorem cyclicAnnihilator_companionModule_coeff_lt (σ : K →+* K) {n :
   let hv := isCyclicVector_companionModule σ hn c hc
   have hfin : finrank K M.carrier = n := @Module.finrank_fin_fun K _ _ n
   have hstep : M.frobenius^[finrank K M.carrier] v₀ =
-      ∑ j : Fin (finrank K M.carrier), (-c (j.cast hfin)) • cyclicBasis M hv j := by
+      ∑ j : Fin (finrank K M.carrier), (-c (j.cast hfin)) • hv.basis j := by
     have hpow : M.frobenius^[finrank K M.carrier] v₀ = M.frobenius^[n] v₀ :=
       congrArg (M.frobenius^[·] v₀) hfin
     rw [hpow, companionModule_frobenius_finrank σ hn c hc]
     exact (Fintype.sum_equiv (finCongr hfin) _ _ fun j ↦
-      congrArg (-c (Fin.cast hfin j) • ·) (cyclicBasis_apply M hv j)).symm
+      congrArg (-c (Fin.cast hfin j) • ·) (congrFun hv.coe_basis j)).symm
   have hlt : k < finrank K M.carrier := hfin.symm ▸ hk
   calc (cyclicAnnihilator M hv).coeff k
-      = -((cyclicBasis M hv).repr (M.frobenius^[finrank K M.carrier] v₀) ⟨k, hlt⟩) :=
+      = -(hv.basis.repr (M.frobenius^[finrank K M.carrier] v₀) ⟨k, hlt⟩) :=
         cyclicAnnihilator_coeff_lt M hv ⟨k, hlt⟩
     _ = c ⟨k, hk⟩ := by
-        change -((cyclicBasis M hv).equivFun (M.frobenius^[finrank K M.carrier] v₀) ⟨k, hlt⟩) =
-          c ⟨k, hk⟩
+        rw [← Basis.equivFun_apply]
         rw [hstep, _root_.map_sum]
         simp only [map_smul, Basis.equivFun_self, Finset.sum_apply, Pi.smul_apply,
           smul_eq_mul, mul_ite, mul_one, mul_zero]
