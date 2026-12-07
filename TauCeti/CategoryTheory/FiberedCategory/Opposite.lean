@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
+public import TauCeti.CategoryTheory.FiberedCategory.BasedCategory
 public import TauCeti.CategoryTheory.FiberedCategory.CartesianFunctor
+public import TauCeti.CategoryTheory.FiberedCategory.Fiber
 public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Basic
 
 /-!
@@ -47,47 +49,6 @@ open CategoryTheory Category Opposite
 namespace CategoryTheory
 
 variable {𝒮 : Type u₁} {𝒳 : Type u₂} [Category.{v₁} 𝒮] [Category.{v₂} 𝒳] {p : 𝒳 ⥤ 𝒮}
-
-namespace IsHomLift
-
-/-- If `φ` lifts `f` through `p`, then `φ.op` lifts `f.op` through `p.op`. -/
-instance op {R S : 𝒮} {a b : 𝒳} (f : R ⟶ S) (φ : a ⟶ b) [p.IsHomLift f φ] :
-    p.op.IsHomLift f.op φ.op := by
-  subst_hom_lift p f φ
-  exact IsHomLift.map (p := p.op) φ.op
-
-/-- If `φ.op` lifts `f.op` through `p.op`, then `φ` lifts `f` through `p`. -/
-lemma of_op {R S : 𝒮} {a b : 𝒳} (f : R ⟶ S) (φ : a ⟶ b) [p.op.IsHomLift f.op φ.op] :
-    p.IsHomLift f φ := by
-  refine of_fac p f φ (congrArg unop (codomain_eq p.op f.op φ.op))
-    (congrArg unop (domain_eq p.op f.op φ.op)) ?_
-  have h := congrArg Quiver.Hom.unop (fac p.op f.op φ.op)
-  simpa [Functor.op_map] using h
-
-/-- A morphism `φ.op` lifts `f.op` through `p.op` iff `φ` lifts `f` through `p`. -/
-@[simp]
-lemma op_iff {R S : 𝒮} {a b : 𝒳} (f : R ⟶ S) (φ : a ⟶ b) :
-    p.op.IsHomLift f.op φ.op ↔ p.IsHomLift f φ :=
-  ⟨fun _ => of_op f φ, fun _ => inferInstance⟩
-
-/-- If `φ` lifts `f` through `p.op`, then `φ.unop` lifts `f.unop` through `p`. -/
-instance unop {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ} (f : R ⟶ S) (φ : a ⟶ b) [p.op.IsHomLift f φ] :
-    p.IsHomLift f.unop φ.unop := by
-  have : p.op.IsHomLift f.unop.op φ.unop.op := ‹p.op.IsHomLift f φ›
-  exact of_op f.unop φ.unop
-
-/-- If `φ.unop` lifts `f.unop` through `p`, then `φ` lifts `f` through `p.op`. -/
-lemma of_unop {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ} (f : R ⟶ S) (φ : a ⟶ b) [p.IsHomLift f.unop φ.unop] :
-    p.op.IsHomLift f φ :=
-  IsHomLift.op f.unop φ.unop
-
-/-- A morphism `φ.unop` lifts `f.unop` through `p` iff `φ` lifts `f` through `p.op`. -/
-@[simp]
-lemma unop_iff {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ} (f : R ⟶ S) (φ : a ⟶ b) :
-    p.IsHomLift f.unop φ.unop ↔ p.op.IsHomLift f φ :=
-  ⟨fun _ => of_unop f φ, fun _ => inferInstance⟩
-
-end IsHomLift
 
 namespace Functor
 
@@ -532,165 +493,13 @@ lemma IsFibered.pushforwardMap_comp_pushforwardPushforwardIso_inv {p : 𝒳 ⥤ 
 
 end Opfibration
 
-/-! ### Opposite fibers -/
-
-namespace Fiber
-
-/-- The canonical functor `(Fiber p S)ᵒᵖ ⥤ Fiber p.op (op S)`. -/
--- Exposed: the statements of `fiberInclusion_map_opFunctor_map`, `opEquivalence_unitIso`, and
--- `opEquivalence_counitIso` only typecheck when `opFunctor` unfolds.
-@[expose]
-def opFunctor (p : 𝒳 ⥤ 𝒮) (S : 𝒮) : (Fiber p S)ᵒᵖ ⥤ Fiber p.op (op S) where
-  obj x := mk (congrArg op x.unop.property)
-  map φ :=
-    have : p.IsHomLift (𝟙 S) φ.unop.val := φ.unop.property
-    ⟨φ.unop.val.op, IsHomLift.op (𝟙 S) φ.unop.val⟩
-
-/-- The canonical functor `Fiber p.op (op S) ⥤ (Fiber p S)ᵒᵖ`. -/
--- Exposed: the statements of `fiberInclusion_map_unopFunctor_map`, `opEquivalence_unitIso`, and
--- `opEquivalence_counitIso` only typecheck when `unopFunctor` unfolds.
-@[expose]
-def unopFunctor (p : 𝒳 ⥤ 𝒮) (S : 𝒮) : Fiber p.op (op S) ⥤ (Fiber p S)ᵒᵖ where
-  obj x := op (mk (congrArg unop x.property))
-  map φ :=
-    have : p.op.IsHomLift (𝟙 (op S)) φ.val := φ.property
-    op ⟨φ.val.unop, IsHomLift.unop (𝟙 (op S)) φ.val⟩
-
-@[simp]
-lemma fiberInclusion_obj_opFunctor_obj (p : 𝒳 ⥤ 𝒮) (S : 𝒮) (x : (Fiber p S)ᵒᵖ) :
-    fiberInclusion.obj ((opFunctor p S).obj x) = op (fiberInclusion.obj x.unop) :=
-  rfl
-
-@[simp]
-lemma fiberInclusion_map_opFunctor_map (p : 𝒳 ⥤ 𝒮) (S : 𝒮) {x y : (Fiber p S)ᵒᵖ} (φ : x ⟶ y) :
-    fiberInclusion.map ((opFunctor p S).map φ) = (fiberInclusion.map φ.unop).op :=
-  rfl
-
-@[simp]
-lemma fiberInclusion_obj_unopFunctor_obj (p : 𝒳 ⥤ 𝒮) (S : 𝒮) (x : Fiber p.op (op S)) :
-    fiberInclusion.obj ((unopFunctor p S).obj x).unop = (fiberInclusion.obj x).unop :=
-  rfl
-
-@[simp]
-lemma fiberInclusion_map_unopFunctor_map (p : 𝒳 ⥤ 𝒮) (S : 𝒮) {x y : Fiber p.op (op S)}
-    (φ : x ⟶ y) :
-    fiberInclusion.map ((unopFunctor p S).map φ).unop = (fiberInclusion.map φ).unop :=
-  rfl
-
-@[simp]
-lemma opFunctor_comp_unopFunctor (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
-    opFunctor p S ⋙ unopFunctor p S = 𝟭 (Fiber p S)ᵒᵖ :=
-  rfl
-
-@[simp]
-lemma unopFunctor_comp_opFunctor (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
-    unopFunctor p S ⋙ opFunctor p S = 𝟭 (Fiber p.op (op S)) :=
-  rfl
-
-lemma opFunctor_comp_fiberInclusion (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
-    opFunctor p S ⋙ fiberInclusion = (fiberInclusion (p := p) (S := S)).op :=
-  rfl
-
-lemma unopFunctor_comp_fiberInclusion (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
-    unopFunctor p S ⋙ (fiberInclusion (p := p) (S := S)).op = fiberInclusion :=
-  rfl
-
-/-- The canonical equivalence `(Fiber p S)ᵒᵖ ≌ Fiber p.op (op S)`. -/
--- Exposed: the statements of `opEquivalence_unitIso` and `opEquivalence_counitIso` only
--- typecheck when `opEquivalence` unfolds.
-@[expose]
-def opEquivalence (p : 𝒳 ⥤ 𝒮) (S : 𝒮) : (Fiber p S)ᵒᵖ ≌ Fiber p.op (op S) where
-  functor := opFunctor p S
-  inverse := unopFunctor p S
-  unitIso := Iso.refl _
-  counitIso := Iso.refl _
-  functor_unitIso_comp X := by
-    -- `opFunctor p S ⋙ unopFunctor p S` and `unopFunctor p S ⋙ opFunctor p S` are
-    -- definitionally `𝟭`, so the `Iso.refl _` unit and counit components are `𝟙`.
-    change (opFunctor p S).map (𝟙 X) ≫ 𝟙 ((opFunctor p S).obj X) = 𝟙 ((opFunctor p S).obj X)
-    rw [Functor.map_id, Category.comp_id]
-
-@[simp]
-lemma opEquivalence_functor (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
-    (opEquivalence p S).functor = opFunctor p S :=
-  (rfl)
-
-@[simp]
-lemma opEquivalence_inverse (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
-    (opEquivalence p S).inverse = unopFunctor p S :=
-  (rfl)
-
-@[simp]
-lemma opEquivalence_unitIso (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
-    (opEquivalence p S).unitIso = Iso.refl _ :=
-  (rfl)
-
-@[simp]
-lemma opEquivalence_counitIso (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
-    (opEquivalence p S).counitIso = Iso.refl _ :=
-  (rfl)
-
-end Fiber
-
 end Functor
 
 /-! ### Opposite based categories, functors, and natural transformations -/
 
-namespace BasedCategory
-
-/-- The opposite of a based category over `𝒮`, viewed as a based category over `𝒮ᵒᵖ`. -/
--- The body is exposed so `𝒳.op.obj` and `𝒳.op.p` reduce definitionally in `BasedFunctor` types.
-@[expose]
-def op (𝒳 : BasedCategory.{v₂, u₂} 𝒮) : BasedCategory.{v₂, u₂} 𝒮ᵒᵖ where
-  obj := 𝒳.objᵒᵖ
-  p := 𝒳.p.op
-
-@[simp]
-lemma op_obj (𝒳 : BasedCategory.{v₂, u₂} 𝒮) : 𝒳.op.obj = 𝒳.objᵒᵖ :=
-  (rfl)
-
-@[simp]
-lemma op_p (𝒳 : BasedCategory.{v₂, u₂} 𝒮) : 𝒳.op.p = 𝒳.p.op :=
-  (rfl)
-
-@[simp]
-lemma op_ofFunctor (p : 𝒳 ⥤ 𝒮) : (BasedCategory.ofFunctor p).op = BasedCategory.ofFunctor p.op :=
-  rfl
-
-end BasedCategory
-
 namespace BasedFunctor
 
 variable {𝒳 : BasedCategory.{v₂, u₂} 𝒮} {𝒴 : BasedCategory.{v₃, u₃} 𝒮}
-
-/-- The opposite of a based functor `F : 𝒳 ⥤ᵇ 𝒴`, as a based functor `𝒳.op ⥤ᵇ 𝒴.op`. -/
--- Exposed: the statements of `BasedFunctor.op_map` and `BasedNatTrans.op_toNatTrans` only
--- typecheck when `BasedFunctor.op` unfolds.
-@[expose]
-def op (F : 𝒳 ⥤ᵇ 𝒴) : 𝒳.op ⥤ᵇ 𝒴.op where
-  toFunctor := F.toFunctor.op
-  w := by
-    rw [BasedCategory.op_p, BasedCategory.op_p]
-    exact congrArg Functor.op F.w
-
-@[simp]
-lemma op_toFunctor (F : 𝒳 ⥤ᵇ 𝒴) : F.op.toFunctor = F.toFunctor.op :=
-  (rfl)
-
-lemma op_obj (F : 𝒳 ⥤ᵇ 𝒴) (a : 𝒳.op.obj) : F.op.obj a = Opposite.op (F.obj a.unop) :=
-  (rfl)
-
-lemma op_map (F : 𝒳 ⥤ᵇ 𝒴) {a b : 𝒳.op.obj} (φ : a ⟶ b) : F.op.map φ = (F.map φ.unop).op :=
-  (rfl)
-
-@[simp]
-lemma op_id (𝒳 : BasedCategory.{v₂, u₂} 𝒮) : (BasedFunctor.id 𝒳).op = BasedFunctor.id 𝒳.op :=
-  rfl
-
-@[simp]
-lemma op_comp {𝒵 : BasedCategory.{v₄, u₄} 𝒮} (F : 𝒳 ⥤ᵇ 𝒴) (G : 𝒴 ⥤ᵇ 𝒵) :
-    (F ⋙ G).op = F.op ⋙ G.op :=
-  rfl
 
 /-- `F.op` is cartesian iff `F` preserves cocartesian morphisms. -/
 lemma isCartesian_op_iff (F : 𝒳 ⥤ᵇ 𝒴) :
@@ -741,32 +550,5 @@ lemma Functor.Fiber.op_fiberFunctor_comp_unopFunctor (F : 𝒳 ⥤ᵇ 𝒴) (S :
   rfl
 
 end FiberCompatibility
-
-namespace BasedNatTrans
-
-variable {𝒳 : BasedCategory.{v₂, u₂} 𝒮} {𝒴 : BasedCategory.{v₃, u₃} 𝒮}
-
-/-- The opposite of a based natural transformation `α : F ⟶ G`. -/
-def op {F G : 𝒳 ⥤ᵇ 𝒴} (α : F ⟶ G) : G.op ⟶ F.op where
-  toNatTrans := NatTrans.op α.toNatTrans
-  isHomLift' a := IsHomLift.op (𝟙 (𝒳.p.obj a.unop)) (α.toNatTrans.app a.unop)
-
-@[simp]
-lemma op_toNatTrans {F G : 𝒳 ⥤ᵇ 𝒴} (α : F ⟶ G) :
-    (BasedNatTrans.op α).toNatTrans = NatTrans.op α.toNatTrans :=
-  (rfl)
-
-@[simp]
-lemma op_id (F : 𝒳 ⥤ᵇ 𝒴) :
-    BasedNatTrans.op (BasedNatTrans.id F) = BasedNatTrans.id F.op :=
-  (rfl)
-
-@[simp]
-lemma op_comp {F G H : 𝒳 ⥤ᵇ 𝒴} (α : F ⟶ G) (β : G ⟶ H) :
-    BasedNatTrans.op (BasedNatTrans.comp α β) =
-      BasedNatTrans.comp (BasedNatTrans.op β) (BasedNatTrans.op α) :=
-  (rfl)
-
-end BasedNatTrans
 
 end CategoryTheory
