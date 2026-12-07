@@ -43,10 +43,10 @@ Specifically:
   `z ≠ 1 ∨ 2 ≤ n` and `n ≤ 0 ∨ z.im ≠ 0 ∨ z.re ≤ 1`.
 * `TauCeti.Polylog.continuousOn_polylog_closedBall`: `polylog n` is continuous on
   `Metric.closedBall 0 1` for `2 ≤ n`.
-* `TauCeti.Polylog.continuousOn_polylog_ofReal_re`: for `2 ≤ n`, `x ↦ Re Liₙ(x)` is continuous on
-  the real ray `(-∞, 1]`.
 * `TauCeti.Polylog.continuousWithinAt_polylog_im_nonpos`: continuity of `polylog n` within the
   closed lower half-plane `{w | w.im ≤ 0}` for `z ≠ 1 ∨ 2 ≤ n`.
+* `TauCeti.Polylog.continuous_polylog_ofReal`: for `2 ≤ n`, `x ↦ polylog n x` is continuous on the
+  whole real line, the cut `(1, ∞)` included.
 
 ## References
 
@@ -126,14 +126,6 @@ theorem continuousOn_polylog_closedBall {n : ℤ} (hn : 2 ≤ n) :
     (Or.inr (Or.inr
       ((Complex.re_le_norm z).trans (mem_closedBall_zero_iff.mp hz))))).continuousWithinAt
 
-/-- For every integer weight `n ≥ 2`, the real part of `polylog n` is continuous on the real ray
-`(-∞, 1]`, along which `polylog n` is continuous as a function of a complex variable. -/
-theorem continuousOn_polylog_ofReal_re {n : ℤ} (hn : 2 ≤ n) :
-    ContinuousOn (fun x : ℝ ↦ (polylog n x).re) (Iic 1) := fun x hx ↦
-  (Complex.continuous_re.continuousAt.comp ((continuousAt_polylog (Or.inr hn)
-    (Or.inr (Or.inr (by simpa using hx)))).comp
-      Complex.continuous_ofReal.continuousAt)).continuousWithinAt
-
 /-- Every integer-weight polylogarithm is continuous within the closed lower half-plane
 `{w | w.im ≤ 0}` at every point `z` with `z ≠ 1 ∨ 2 ≤ n`. Continuity at `z = 1` requires
 `2 ≤ n`. -/
@@ -153,5 +145,13 @@ theorem continuousWithinAt_polylog_im_nonpos (n : ℤ) {z : ℂ} (hz : z ≠ 1 �
       filter_upwards [ae_restrict_mem measurableSet_Ioc,
         ae_restrict_of_ae (ae_one_sub_ofReal_mul_ne_zero z)] with t ht htz
       exact (continuousWithinAt_log_one_sub_ofReal_mul_im_nonpos ht.1.le htz).tendsto
+
+/-- For every integer weight `n ≥ 2`, `x ↦ polylog n x` is continuous on the whole real line: on
+the cut `(1, ∞)` its values are the boundary values from the lower half-plane, which contains the
+real line. -/
+theorem continuous_polylog_ofReal {n : ℤ} (hn : 2 ≤ n) : Continuous fun x : ℝ ↦ polylog n x :=
+  ContinuousOn.comp_continuous (s := {w : ℂ | w.im ≤ 0})
+    (fun _ _ ↦ continuousWithinAt_polylog_im_nonpos n (Or.inr hn)) Complex.continuous_ofReal
+    fun _ ↦ by simp
 
 end TauCeti.Polylog
