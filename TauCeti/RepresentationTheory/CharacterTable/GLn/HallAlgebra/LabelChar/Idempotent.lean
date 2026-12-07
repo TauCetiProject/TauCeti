@@ -267,6 +267,31 @@ theorem coeff_tupleIdempotent (T : ∀ w, MulChar (K w) ℂ) (n : Type*) [Fintyp
     (tupleIdempotent T n c).coeff g = ∏ w, (labelIdempotent (T w) n (c w)).coeff (g w) :=
   MonoidAlgebra.coeff_piTensor _ _
 
+/-- For polynomials splitting in the chosen extensions, the real part of the identity
+coefficient of the tuple element is the product of those of the local elements. -/
+theorem re_coeff_one_tupleIdempotent (T : ∀ w, MulChar (K w) ℂ) {n : Type*} [Fintype n]
+    [DecidableEq n] {c : ∀ w, (k w)[X]}
+    (hs : ∀ w, ((c w).map (algebraMap (k w) (K w))).Splits) :
+    ((tupleIdempotent T n c).coeff 1).re = ∏ w, ((labelIdempotent (T w) n (c w)).coeff 1).re := by
+  have hreal w : (((labelIdempotent (T w) n (c w)).coeff 1).re : ℂ) =
+      (labelIdempotent (T w) n (c w)).coeff 1 := by
+    by_cases hc : IsLabel (c w)
+    · by_cases hn : (c w).natDegree = Fintype.card n
+      · let : Fintype (GL n (k w)) := Fintype.ofFinite _
+        rw [labelIdempotent_of_isLabel (T w) hc hn, classFunctionIdempotent_coeff,
+          inv_one, ← Complex.ofReal_natCast, ← Complex.ofReal_inv,
+          ← Complex.re_add_im (((labelChar (T w) (c w)).toClassFunction n).val 1),
+          toClassFunction_labelChar_one_im (T w) (hs w)]
+        simp only [Complex.ofReal_zero, zero_mul, add_zero, ← Complex.ofReal_mul, Complex.ofReal_re]
+      · rw [labelIdempotent_eq_zero_of_natDegree_ne (T w) hn]
+        simp
+    · rw [labelIdempotent_eq_zero_of_not_isLabel (T w) hc]
+      simp
+  rw [coeff_tupleIdempotent]
+  simp only [Pi.one_apply]
+  rw [← Complex.ofReal_re (∏ w, ((labelIdempotent (T w) n (c w)).coeff 1).re),
+    Complex.ofReal_prod, Finset.prod_congr rfl (fun w _ ↦ hreal w)]
+
 /-- `tupleIdempotent T n c` lies in the center of `ℂ[∏_w GL n (k w)]`. -/
 theorem tupleIdempotent_mem_center (T : ∀ w, MulChar (K w) ℂ) (n : Type*) [Fintype n]
     [DecidableEq n] (c : ∀ w, (k w)[X]) :
