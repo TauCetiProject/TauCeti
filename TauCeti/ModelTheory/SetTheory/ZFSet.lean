@@ -32,8 +32,10 @@ depend on closure properties of the set.
 * `ZFSet.model_zfc`: the universe of sets is a model of ZFC.
 * `ZFSet.realize_foundation_coe`: every set satisfies Foundation.
 * `ZFSet.IsTransitive.coe_eq_iff_forall_mem`, `ZFSet.IsTransitive.forall_mem_imp_iff_forall_mem`,
-  `ZFSet.IsTransitive.exists_mem_and_iff_exists_mem`: in a transitive set, equality of an element
-  with a set of elements, and quantifiers bounded by an element, are determined inside the set.
+  `ZFSet.IsTransitive.exists_mem_and_iff_exists_mem`,
+  `ZFSet.IsTransitive.exists_mem_mem_and_iff_exists_mem`: in a transitive set, equality of an
+  element with a set of elements, and quantifiers bounded by an element, are determined inside the
+  set.
 * `ZFSet.IsTransitive.realize_extensionality`: a transitive set satisfies Extensionality.
 * `ZFSet.IsTransitive.realize_emptySet_iff`: a transitive set satisfies the Empty Set Axiom
   exactly when it contains the empty set.
@@ -139,6 +141,13 @@ element `X` of `M` is an existential quantifier over the elements of `X`. -/
 theorem IsTransitive.exists_mem_and_iff_exists_mem {M X : ZFSet.{u}} (hM : M.IsTransitive)
     (hX : X ∈ M) {φ : ZFSet.{u} → Prop} : (∃ a ∈ M, a ∈ X ∧ φ a) ↔ ∃ a ∈ X, φ a :=
   ⟨fun ⟨a, _, ha, h⟩ ↦ ⟨a, ha, h⟩, fun ⟨a, ha, h⟩ ↦ ⟨a, hM.mem_trans ha hX, ha, h⟩⟩
+
+/-- In a transitive set `M`, the elements of an element `X` of `M` belong to `M`, so an existential
+quantifier over the elements of `X` need not ask its witness to belong to `M`. This is the form
+that `simp` gives to the left side of `ZFSet.IsTransitive.exists_mem_and_iff_exists_mem`. -/
+theorem IsTransitive.exists_mem_mem_and_iff_exists_mem {M X : ZFSet.{u}} (hM : M.IsTransitive)
+    (hX : X ∈ M) {φ : ZFSet.{u} → Prop} : (∃ a ∈ X, a ∈ M ∧ φ a) ↔ ∃ a ∈ X, φ a :=
+  ⟨fun ⟨a, ha, _, h⟩ ↦ ⟨a, ha, h⟩, fun ⟨a, ha, h⟩ ↦ ⟨a, ha, hM.mem_trans ha hX, h⟩⟩
 
 /-- A transitive set satisfies Extensionality: two of its elements with the same elements in it
 have the same elements, all of which belong to it. -/

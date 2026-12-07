@@ -18,6 +18,8 @@ algebra not containing `⊥` is prime as soon as it contains an element or its c
 element. In a Boolean algebra a prime filter therefore interprets the Boolean connectives
 classically: it contains the Heyting implication `x ⇨ y` exactly when membership of `x` implies
 membership of `y`.
+The basic example is the principal filter of `True` (the top element `⊤`) in `Prop`, which
+consists of the true propositions.
 
 ## Main results
 
@@ -30,6 +32,8 @@ membership of `y`.
   exactly when membership of `x` implies membership of `y`.
 * `Order.PFilter.isPrime_iff_mem_or_compl_mem`: in a Boolean algebra, a filter not containing `⊥`
   is prime exactly when it contains each element or its complement.
+* `Order.PFilter.isPrime_principal_true`: the principal filter of `True` in `Prop`, whose members
+  are the true propositions (`Order.PFilter.mem_principal_true`), is prime.
 -/
 
 public section
@@ -90,6 +94,20 @@ theorem isPrime_of_mem_or_compl_mem (hF : ⊥ ∉ F) (h : ∀ x, x ∈ F ∨ x�
 element or its complement. -/
 theorem isPrime_iff_mem_or_compl_mem (hF : ⊥ ∉ F) : F.IsPrime ↔ ∀ x, x ∈ F ∨ xᶜ ∈ F :=
   ⟨fun hF' _ ↦ or_iff_not_imp_left.2 hF'.compl_mem_iff_notMem.2, isPrime_of_mem_or_compl_mem hF⟩
+
+/-! ### The principal filter of `True` in `Prop`
+
+The top element of `Prop` is `True`. The statements below are written with `True`, the simp
+normal form of `(⊤ : Prop)`, so that they apply to filters written either way without unfolding.
+-/
+
+/-- A proposition lies in the principal filter of `True` exactly when it holds. -/
+theorem mem_principal_true {p : Prop} : p ∈ principal True ↔ p := by
+  simp [mem_principal]
+
+/-- The principal filter of `True` in `Prop` is prime: a proposition or its negation holds. -/
+theorem isPrime_principal_true : (principal True).IsPrime :=
+  isPrime_of_mem_or_compl_mem (by simp) fun p ↦ by simpa using em p
 
 end PFilter
 

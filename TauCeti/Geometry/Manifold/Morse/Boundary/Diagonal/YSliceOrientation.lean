@@ -49,7 +49,7 @@ Morse–Smale triple:
   one with normal coordinates `w₂` for `W^s_{X₂}(r)`;
 * its kernel is the tangent space of the Y-slice, read through the unstable frame
   (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple.mem_ker_morseYComparison_iff`), of dimension
-  `k` (`TauCeti.IsAdaptedPseudoGradient.finrank_ker_morseYComparison`).
+  `k` (`TauCeti.IsAdaptedPseudoGradient.finrank_ker_of_surjective_prod`).
 
 So `0 → ker C → Vp → Vq × Vr → 0` is a short exact sequence, and `o₀` and the ordered product
 orientation `o₁ × o₂` (`Orientation.prod`) induce an orientation of `ker C`, subspace first
@@ -81,7 +81,9 @@ The comparison map depends continuously on the point of the Y-slice
 locally constant along the Y-slice
 (`TauCeti.IsAdaptedPseudoGradient.eventually_morseYSliceOrientation_eq_iff`). This is what makes the
 pointwise orientations an orientation of the arcs of the one-dimensional Y-slices, whose oriented
-ends the integral Leibniz rule of the cup product needs; those ends are not treated here.
+ends the integral Leibniz rule of the cup product needs. Near those ends the orientation is
+computed in `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.RootBroken` and
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.LeafBroken`.
 
 ## Main definitions
 
@@ -102,8 +104,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple`:
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `finrank_ker_morseYComparison_add`, `finrank_ker_morseYComparison`: where it is onto, the kernel
-  of the comparison map has dimension `ind p - ind q - ind r`.
+* `tendsto_morseYComparison_of_tendsto_pairComparison`: the comparison maps converge when their
+  two pair components do.
+* `finrank_ker_of_surjective_prod`: a surjection `Vp → Vq × Vr` has a kernel of dimension
+  `ind p - ind q - ind r`.
 * `shortExact_morseYSliceOrientation`, `morseYSliceOrientation_eq_iff`: the orientation is the
   unique one inducing `o₀` with the subspace first.
 * `morseYSliceOrientation_eq_orientation_iff`: its positive bases.
@@ -253,30 +257,32 @@ end IsMorseSmaleTriple
 
 end Comparison
 
-/-- **The dimension of the kernel of the comparison map.** Where the comparison map is onto, as at
-every point of the Y-slice for a Morse–Smale triple
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple.surjective_morseYComparison`), its kernel, the
-tangent space of the Y-slice, has dimension `ind p - ind q - ind r`. -/
-theorem finrank_ker_morseYComparison_add {y : M}
-    (hC : Surjective (hX₀.morseYComparison hX₁ hX₂ φp φq φr y)) :
-    Module.finrank ℝ (LinearMap.ker (hX₀.morseYComparison hX₁ hX₂ φp φq φr y).toLinearMap) +
-      (manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r) =
-        manifoldMorseIndex 𝓘(ℝ, E) f₀ p := by
-  have h := LinearMap.finrank_range_add_finrank_ker
-    (hX₀.morseYComparison hX₁ hX₂ φp φq φr y).toLinearMap
-  rw [LinearMap.range_eq_top.2 hC, finrank_top, φq.finrank_negativeWeight_fun_prod φr,
-    φp.finrank_negativeWeight_fun] at h
-  omega
+/-- **Comparison maps converge when their two components do.** If the comparison maps of the pairs
+`(X₀, X₁)` and `(X₀, X₂)` at points `wₙ` tend to `G₁` and `G₂`, then the comparison maps of the
+triple at `wₙ` tend to the pair of `G₁` and `G₂`. -/
+theorem tendsto_morseYComparison_of_tendsto_pairComparison {ι : Type*} {l : Filter ι} {w : ι → M}
+    {G₁ : ({i // φp.weight i < 0} → ℝ) →L[ℝ] ({i // φq.weight i < 0} → ℝ)}
+    {G₂ : ({i // φp.weight i < 0} → ℝ) →L[ℝ] ({i // φr.weight i < 0} → ℝ)}
+    (h₁ : Tendsto (fun n ↦ hX₀.pairComparison hX₁ φp φq (w n)) l (𝓝 G₁))
+    (h₂ : Tendsto (fun n ↦ hX₀.pairComparison hX₂ φp φr (w n)) l (𝓝 G₂)) :
+    Tendsto (fun n ↦ hX₀.morseYComparison hX₁ hX₂ φp φq φr (w n)) l (𝓝 (G₁.prod G₂)) := by
+  -- The comparison map of the triple is the pair of those of the pairs, and pairing continuous
+  -- linear maps is continuous.
+  simp_rw [morseYComparison_eq_prod]
+  exact ((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto _).comp (h₁.prodMk_nhds h₂)
 
-/-- **The dimension of the Y-slice.** Where the comparison map is onto, its kernel has dimension
-`k` when `ind p = k + (ind q + ind r)`. This is the dimension at which
-`TauCeti.IsAdaptedPseudoGradient.morseYSliceOrientation` orients the kernel. -/
-theorem finrank_ker_morseYComparison {y : M} {k : ℕ}
-    (hC : Surjective (hX₀.morseYComparison hX₁ hX₂ φp φq φr y))
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- **The dimension of the kernel of a surjection onto the leaf directions.** A surjective linear
+map `G : Vp → Vq × Vr`, such as the comparison map at a point of the Y-slice or its limit near a
+broken Y-flow line, has a kernel of dimension `k` when `ind p = k + (ind q + ind r)`. -/
+theorem finrank_ker_of_surjective_prod {k : ℕ}
+    {G : ({i // φp.weight i < 0} → ℝ) →L[ℝ]
+      ({i // φq.weight i < 0} → ℝ) × ({i // φr.weight i < 0} → ℝ)} (hG : Surjective G)
     (hk : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
       k + (manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r)) :
-    Module.finrank ℝ (LinearMap.ker (hX₀.morseYComparison hX₁ hX₂ φp φq φr y).toLinearMap) = k := by
-  have := finrank_ker_morseYComparison_add hC
+    Module.finrank ℝ (LinearMap.ker G.toLinearMap) = k := by
+  have := finrank_ker_add_of_surjective hG
+  rw [φq.finrank_negativeWeight_fun_prod φr] at this
   omega
 
 /-! ### Rigid Y-slices -/
@@ -405,7 +411,7 @@ noncomputable def morseYSliceOrientation
     Orientation ℝ (LinearMap.ker (hX₀.morseYComparison hX₁ hX₂ φp φq φr y).toLinearMap) (Fin k) :=
   Orientation.shortExactLeft
     (LinearMap.ker (hX₀.morseYComparison hX₁ hX₂ φp φq φr y).toLinearMap).subtype_injective
-    (LinearMap.exact_subtype_ker_map _) hC (finrank_ker_morseYComparison hC hk)
+    (LinearMap.exact_subtype_ker_map _) hC (finrank_ker_of_surjective_prod hC hk)
     (φq.finrank_negativeWeight_fun_prod φr) (Orientation.reindex ℝ _ (finCongr hk) o₀)
     (o₁.prod o₂ φq.finrank_negativeWeight_fun φr.finrank_negativeWeight_fun)
 
@@ -420,7 +426,7 @@ theorem morseYSliceOrientation_def
     hX₀.morseYSliceOrientation hX₁ hX₂ φp φq φr o₀ o₁ o₂ hk y hC =
       Orientation.shortExactLeft
         (LinearMap.ker (hX₀.morseYComparison hX₁ hX₂ φp φq φr y).toLinearMap).subtype_injective
-        (LinearMap.exact_subtype_ker_map _) hC (finrank_ker_morseYComparison hC hk)
+        (LinearMap.exact_subtype_ker_map _) hC (finrank_ker_of_surjective_prod hC hk)
         (φq.finrank_negativeWeight_fun_prod φr) (Orientation.reindex ℝ _ (finCongr hk) o₀)
         (o₁.prod o₂ φq.finrank_negativeWeight_fun φr.finrank_negativeWeight_fun) :=
   (rfl)
@@ -486,7 +492,7 @@ theorem morseYSliceOrientation_eq_orientation_iff
     hX₀.morseYSliceOrientation hX₁ hX₂ φp φq φr o₀ e₁.orientation e₂.orientation hk y hC =
         b.orientation ↔
       B.orientation = Orientation.reindex ℝ _ (finCongr hk) o₀ := by
-  rw [morseYSliceOrientation_eq_iff hC (finrank_ker_morseYComparison hC hk)
+  rw [morseYSliceOrientation_eq_iff hC (finrank_ker_of_surjective_prod hC hk)
       (φq.finrank_negativeWeight_fun_prod φr), Orientation.prod_basis_orientation,
     Orientation.shortExact_basis_orientation _ _ _ _ _ b _ B hB₁ hB₂]
 
@@ -562,7 +568,7 @@ theorem eventually_morseYSliceOrientation_eq_iff
     with y hy hC b hb
   rw [eq_comm,
     eq_comm (a := hX₀.morseYSliceOrientation hX₁ hX₂ φp φq φr o₀ o₁ o₂ hk y₀ hC₀)]
-  exact hy hC (finrank_ker_morseYComparison hC hk) b hb
+  exact hy hC (finrank_ker_of_surjective_prod hC hk) b hb
 
 end Orientation
 
@@ -631,12 +637,12 @@ theorem morseYSliceOrientation_map_negativeChange (hf₀ : IsMorse 𝓘(ℝ, E) 
         (hX₀.morseYSliceOrientation hX₁ hX₂ φp φq φr o₀ o₁ o₂ hk y hC) := by
   have hK := map_ker_morseYComparison_negativeChange hφp hφp' hφq hφq' hφr hφr' hf₀ hy
   set eK := (φp.negativeChange φp').ofSubmodules _ _ hK
-  rw [morseYSliceOrientation_eq_iff hC' (finrank_ker_morseYComparison hC' hk)
+  rw [morseYSliceOrientation_eq_iff hC' (finrank_ker_of_surjective_prod hC' hk)
       (φq'.finrank_negativeWeight_fun_prod φr'),
     ← Orientation.map_prod o₁ o₂ φq.finrank_negativeWeight_fun φr.finrank_negativeWeight_fun,
     ← Orientation.map_shortExact
       (LinearMap.ker (hX₀.morseYComparison hX₁ hX₂ φp φq φr y).toLinearMap).subtype_injective
-      (LinearMap.exact_subtype_ker_map _) hC (finrank_ker_morseYComparison hC hk)
+      (LinearMap.exact_subtype_ker_map _) hC (finrank_ker_of_surjective_prod hC hk)
       (φq.finrank_negativeWeight_fun_prod φr) _ _ _ eK
       (φp.negativeChange φp') ((φq.negativeChange φq').prodCongr (φr.negativeChange φr'))
       (LinearMap.ext fun v ↦ (LinearEquiv.ofSubmodules_apply _ hK v).symm)

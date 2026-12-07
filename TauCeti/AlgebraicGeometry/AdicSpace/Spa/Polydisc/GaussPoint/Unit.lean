@@ -109,7 +109,7 @@ noncomputable def unitGaussPoint (n : ℕ) (K : Type*) [NormedField K] [IsUltram
       ⟨(isContinuous_ofValuation_iff _).mpr (isContinuous_unitGaussValuation n K),
         fun _ hf ↦ (vle_ofValuation _ _ _).mpr <| by
           rw [map_one]
-          exact unitGaussValuation_le_one_of_mem_powerBoundedSubring hf⟩⟩
+          exact unitGaussValuation_le_one_iff_mem_powerBoundedSubring.mpr hf⟩⟩
 
 /-- The underlying point of `unitGaussPoint n K` in `Spv K⟨T⟩` is the valuation spectrum point of
 the unit Gauss valuation `unitGaussValuation n K`. -/
