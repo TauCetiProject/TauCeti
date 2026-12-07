@@ -52,6 +52,9 @@ coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
   `s₀`-th coordinate.
 * `Matrix.reindex_kroneckerPi_finTwo`: reindexing a two-factor `kroneckerPi` by `piFinTwoEquiv`
   recovers the binary Kronecker product `A 0 ⊗ₖ A 1`.
+* `Matrix.kroneckerPi_mulVec_comp_funUnique` and
+  `Matrix.star_comp_funUnique_dotProduct_kroneckerPi_mulVec_comp_funUnique`: over a `Unique`
+  index type, `kroneckerPi A` acts and pairs as the single factor `A default`.
 * `PiTensorProduct.toMatrix_map`: in the product bases, the matrix of a tensor product of linear
   maps is the `kroneckerPi` of their matrices.
 
@@ -319,6 +322,24 @@ theorem reindex_kroneckerPi_finTwo {R : Type*} [CommMonoid R] {a b : Fin 2 → T
     Matrix.reindex (piFinTwoEquiv a) (piFinTwoEquiv b) (kroneckerPi A) = A 0 ⊗ₖ A 1 := by
   ext ⟨i₀, i₁⟩ ⟨j₀, j₁⟩
   simp [Fin.prod_univ_two]
+
+/-- Over a `Unique` index type `S`, `kroneckerPi A` acts via `Equiv.funUnique S _` as the single
+factor matrix `A default`. -/
+theorem kroneckerPi_mulVec_comp_funUnique {R α β : Type*} [CommSemiring R] [Unique S] [Fintype β]
+    (A : S → Matrix α β R) (v : β → R) :
+    kroneckerPi A *ᵥ (v ∘ Equiv.funUnique S β) = (A default *ᵥ v) ∘ Equiv.funUnique S α := by
+  ext x
+  exact Fintype.sum_equiv (Equiv.funUnique S β) _ _ fun y ↦ by simp [kroneckerPi_apply]
+
+/-- Over a `Unique` index type `S`, the Hermitian pairing of `kroneckerPi A` on vectors pulled back
+along `Equiv.funUnique S _` equals the single-factor pairing of `A default`. -/
+theorem star_comp_funUnique_dotProduct_kroneckerPi_mulVec_comp_funUnique {R α β : Type*}
+    [CommSemiring R] [Star R] [Unique S] [Fintype α] [Fintype β]
+    (A : S → Matrix α β R) (u : α → R) (v : β → R) :
+    star (u ∘ Equiv.funUnique S α) ⬝ᵥ (kroneckerPi A *ᵥ (v ∘ Equiv.funUnique S β)) =
+      star u ⬝ᵥ (A default *ᵥ v) := by
+  rw [kroneckerPi_mulVec_comp_funUnique]
+  exact comp_equiv_dotProduct_comp_equiv (star u) (A default *ᵥ v) (Equiv.funUnique S α)
 
 end Matrix
 

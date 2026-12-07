@@ -69,19 +69,29 @@ theorem coeff_modularPolynomialOverJ (n : ℕ) [NeZero n] (k : ℕ) :
   simp only [modularPolynomialOverJ_eq_map, coeff_map, coe_mapRingHom,
     AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
 
+/-- A polynomial vanishing at every $(j(τ),j(gτ))$ also vanishes when its complex scalar extension
+is evaluated at the corresponding meromorphic functions. -/
+theorem aevalAeval_meromorphicJTransform_eq_zero {R : Type*} [CommSemiring R] [Algebra R ℂ]
+    {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val)
+    {P : R[X][Y]} (hP : ∀ τ : ℍ, aevalAeval (j τ) (j (g • τ)) P = 0) :
+    aevalAeval (R := ℂ) meromorphicJ (meromorphicJTransform g hg)
+      (P.map (mapRingHom (algebraMap R ℂ))) = 0 := by
+  apply MeromorphicFunction.ext
+  intro τ
+  have h := aevalAeval_apply_of_eq_coe (f := meromorphicJ) (g := meromorphicJTransform g hg)
+    (t := τ) (x := j τ) (by simp) (meromorphicJTransform_apply ..)
+    (P.map (mapRingHom (algebraMap R ℂ)))
+  rw [coe_aevalAeval_eq_evalEval, ← eval₂_eval₂RingHom_apply] at h
+  have hz := hP τ
+  rw [aevalAeval_eq_eval₂] at hz
+  simpa using h.trans (congrArg ((↑) : ℂ → OnePoint ℂ) hz)
+
 private theorem aeval_phi (n : ℕ) [NeZero n] :
     aeval (meromorphicJTransform (scaleGL n) val_det_scaleGL_pos)
       (modularPolynomialOverJ n) = 0 := by
   rw [modularPolynomialOverJ_eq_map, aeval_map_aeval]
-  ext τ
-  have H := aevalAeval_apply_of_eq_coe (f := meromorphicJ)
-    (g := meromorphicJTransform (scaleGL n) val_det_scaleGL_pos)
-    (t := τ) (x := j τ) (by simp) (meromorphicJTransform_apply ..) (complexModularPolynomial n)
-  -- Over ℂ the bivariate evaluation is evalEval. The integral modular equation uses iterated eval₂.
-  rw [complexModularPolynomial, coe_aevalAeval_eq_evalEval, ← eval₂_eval₂RingHom_apply] at H
-  have hroot := aevalAeval_j_scaleGL_smul_modularPolynomial (n := n) τ
-  rw [aevalAeval_eq_eval₂] at hroot
-  simpa using H.trans (congrArg ((↑) : ℂ → OnePoint ℂ) hroot)
+  exact aevalAeval_meromorphicJTransform_eq_zero val_det_scaleGL_pos
+    (aevalAeval_j_scaleGL_smul_modularPolynomial (n := n))
 
 /-- The modular polynomial over the complex level-one function field is monic. -/
 theorem monic_modularPolynomialOverJ (n : ℕ) [NeZero n] :
