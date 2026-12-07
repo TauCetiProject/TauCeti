@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Asymptotics
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 
 /-!

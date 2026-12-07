@@ -26,6 +26,7 @@ quasi-periodic with period `τ` in `z`. This file gives the translations by a la
 * `TauCeti.jacobiTheta₂_add_one_right`: `θ(z, τ + 1) = θ(z + 1/2, τ)`.
 * `TauCeti.integral_cexp_mul_jacobiTheta₂_mul_add`: the Fourier coefficients of `x ↦ θ(kx + w, τ)`
   for a nonzero integer `k`, by termwise integration of the theta series.
+* `TauCeti.tendsto_sum_mul_jacobiTheta₂`: finite weighted theta expansions at imaginary infinity.
 * `TauCeti.tendsto_jacobiTheta₂_comap_im_atTop`: `θ(z, τ) → 1` as `im τ → ∞`, for every fixed `z`.
 -/
 
@@ -141,6 +142,15 @@ theorem tendsto_jacobiTheta₂_comap_im_atTop (z : ℂ) :
   have h := tendsto_tsum_of_dominated_convergence (by
     simpa only [pow_zero, one_mul] using summable_pow_mul_jacobiTheta₂_term_bound |z.im| one_pos 0)
     hterm hbound
-  rwa [tsum_ite_eq] at h
+  unfold jacobiTheta₂
+  simpa only [tsum_ite_eq] using h
+
+/-- A fixed weighted sum of theta values tends to the sum of its weights at imaginary infinity. -/
+theorem tendsto_sum_mul_jacobiTheta₂ {α ι : Type*} [Fintype ι] {l : Filter α}
+    {τ : α → ℂ} (hτ : Tendsto τ l (comap im atTop)) (w z : ι → ℂ) :
+    Tendsto (fun t ↦ ∑ r, w r * jacobiTheta₂ (z r) (τ t)) l (𝓝 (∑ r, w r)) := by
+  simpa only [mul_one, Function.comp_def] using
+    tendsto_finsetSum Finset.univ fun r _ ↦
+      ((tendsto_jacobiTheta₂_comap_im_atTop (z r)).comp hτ).const_mul (w r)
 
 end TauCeti

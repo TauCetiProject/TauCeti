@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Metabolic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Pi
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.ZMod.Standard
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
+import TauCeti.Analysis.SpecialFunctions.Complex.Arctan
 import Mathlib.NumberTheory.SumFourSquares
 import TauCeti.LinearAlgebra.QuadraticForm.FourSquares
 
@@ -637,6 +637,9 @@ theorem gaussSign_zmodStandard_two : (zmodStandard 2 even_two).gaussSign = 1 := 
     ring
   rw [h]
   norm_num only [Nat.cast_ofNat]
-  exact Complex.sqrt_two_mul_exp_pi_mul_I_div_four.symm
+  have hpolar := Complex.one_add_mul_I_eq_sqrt_mul_exp 1
+  norm_num only [ofReal_one, one_mul, one_pow, one_add_one_eq_two, Real.arctan_one] at hpolar
+  have hangle : ((π / 4 : ℝ) : ℂ) * I = π * I / 4 := by push_cast; ring
+  rwa [hangle] at hpolar
 
 end TauCeti.FiniteQuadraticModule

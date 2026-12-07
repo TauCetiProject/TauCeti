@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.UnitNorm
 public import TauCeti.LinearAlgebra.IntegralLattice.Overlattice.GaussSum
 public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Discriminant
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
+import TauCeti.Analysis.SpecialFunctions.Complex.Arctan
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.GaussSum
 
 /-!
@@ -111,7 +111,12 @@ private theorem sqrt_two_mul_expCircle_toRatAddCircle_eight_one :
   have hexp : 2 * (π : ℂ) * I * ((1 / 8 : ℚ) : ℂ) = π * I / 4 := by
     push_cast
     ring
-  rw [h8, expCircle_coe, hexp, Complex.sqrt_two_mul_exp_pi_mul_I_div_four]
+  rw [h8, expCircle_coe, hexp]
+  have hpolar := Complex.one_add_mul_I_eq_sqrt_mul_exp 1
+  norm_num only [ofReal_one, one_mul, one_pow, one_add_one_eq_two, Real.arctan_one] at hpolar
+  have hangle : ((π / 4 : ℝ) : ℂ) * I = π * I / 4 := by push_cast; ring
+  rw [hangle] at hpolar
+  exact hpolar.symm
 
 /-- For `0 < m`, the discriminant form of `⟨2m⟩` has Gauss-sum invariant `1`:
 `(1 + i) √m = √(2m) · e^{2πi/8}`. -/
