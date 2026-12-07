@@ -107,12 +107,15 @@ theorem shiftedLegendre_succ_succ (n : ℕ) :
   refine mul_left_cancel₀ hne ?_
   linear_combination hJ
 
-/-- Bonnet's recurrence for shifted Legendre polynomials evaluated in a commutative ring. -/
-theorem shiftedLegendre_eval₂_succ_succ {R : Type*} [CommRing R] (n : ℕ) (u : R) :
+/-- Bonnet's recurrence for shifted Legendre polynomials evaluated in any ring, not necessarily
+commutative. -/
+theorem shiftedLegendre_eval₂_succ_succ {R : Type*} [Ring R] (n : ℕ) (u : R) :
     (n + 2 : R) * (shiftedLegendre (n + 2)).eval₂ (Int.castRingHom R) u =
       (2 * n + 3) * (1 - 2 * u) * (shiftedLegendre (n + 1)).eval₂ (Int.castRingHom R) u -
         (n + 1) * (shiftedLegendre n).eval₂ (Int.castRingHom R) u := by
-  have h := congrArg (eval₂RingHom (Int.castRingHom R) u) (shiftedLegendre_succ_succ n)
+  have h := congrArg (eval₂RingHom' (Int.castRingHom R) u fun a => Int.cast_commute a u)
+    (shiftedLegendre_succ_succ n)
+  simp only [map_mul, map_sub, map_add, map_natCast, map_ofNat, map_one] at h
   simpa using h
 
 end Polynomial
