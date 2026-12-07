@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.Algebra.MvPolynomial.Division
+public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.Algebra.Polynomial.Eval.Coeff
 public import Mathlib.Algebra.Ring.CompTypeclasses
 public import Mathlib.Data.Finsupp.Fin
@@ -43,6 +44,8 @@ discarding `X a` and renaming back.
   renaming is killed by `killCompl`.
 * `MvPolynomial.aeval_snoc_X_zero_eq_killCompl`: setting the last of `n + 1` variables to zero is
   `killCompl` along `Fin.castSucc`.
+* `TauCeti.aeval_snoc_zero_expand`: for `n ≠ 0`, setting the last variable to zero commutes with
+  the substitution `x_i ↦ x_iⁿ` of `MvPolynomial.expand n`.
 * `MvPolynomial.killCompl_eq_zero_iff_X_dvd`: when the range of the renaming is the complement of
   a single variable `X a`, discarding that variable kills exactly the multiples of `X a`.
 * `MvPolynomial.modMonomial_single_one_eq_rename_killCompl`: when the range of the renaming is the
@@ -229,5 +232,17 @@ noncomputable instance renameRingHomInvPairSymm (e : σ ≃ τ) :
       ((MvPolynomial.renameEquiv R e).toRingEquiv :
         MvPolynomial σ R →+* MvPolynomial τ R) :=
   RingHomInvPair.of_ringEquiv_symm (MvPolynomial.renameEquiv R e).toRingEquiv
+
+variable {R} in
+open _root_.MvPolynomial in
+/-- **Setting the last variable to zero commutes with `MvPolynomial.expand n`** for `n ≠ 0`, since
+`0 ^ n = 0`. -/
+theorem aeval_snoc_zero_expand (n : ℕ) [NeZero n] {d : ℕ} (p : MvPolynomial (Fin (d + 1)) R) :
+    aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (expand n p) =
+      expand n (aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) p) := by
+  rw [aeval_expand, expand_aeval]
+  congr 2
+  funext i
+  refine Fin.lastCases ?_ (fun i => ?_) i <;> simp [NeZero.ne n]
 
 end TauCeti
