@@ -112,10 +112,6 @@ theorem quotientJacobsonBaseChangeEquiv_mk_map (x : MonoidAlgebra k G) :
     quotientJacobsonBaseChangeEquiv
         (Ideal.Quotient.mk _ (MonoidAlgebra.map (algebraMap k L) x)) =
       (1 : L) ⊗ₜ[k] (Ideal.Quotient.mk _ x) := by
-  have hx : (tensorCommAlgEquivL k L G).symm
-        (MonoidAlgebra.map (algebraMap k L) x) =
-      (1 : L) ⊗ₜ[k] x :=
-    (AlgEquiv.symm_apply_eq _).mpr (tensorCommAlgEquivL_one_tmul k L G x).symm
   have h2 : (Ideal.quotientEquivAlg (Ring.jacobson (L ⊗[k] MonoidAlgebra k G))
       (Ring.jacobson (MonoidAlgebra L G)) (tensorCommAlgEquivL k L G)
       jacobson_eq_map_tensorCommAlgEquiv).symm
@@ -123,7 +119,7 @@ theorem quotientJacobsonBaseChangeEquiv_mk_map (x : MonoidAlgebra k G) :
       Ideal.Quotient.mk _ ((1 : L) ⊗ₜ[k] x) := by
     rw [AlgEquiv.symm_apply_eq, Ideal.quotientEquivAlg_mk]
     congr 1
-    exact (AlgEquiv.symm_apply_eq (tensorCommAlgEquivL k L G)).mp hx
+    exact (tensorCommAlgEquivL_one_tmul k L G x).symm
   rw [quotientJacobsonBaseChangeEquiv, AlgEquiv.trans_apply, h2]
   exact TauCeti.quotientJacobsonTensorEquiv_mk_tmul (A := MonoidAlgebra k G) L 1 x
 
