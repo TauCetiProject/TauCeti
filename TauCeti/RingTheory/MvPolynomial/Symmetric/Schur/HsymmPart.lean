@@ -201,14 +201,7 @@ of `μ`, one row for each part. -/
 theorem hsymmPart_eq_prod_hsymm_rowLen {σ : Type*} [Fintype σ] [DecidableEq σ] {n : ℕ}
     (μ : n.Partition) :
     hsymmPart σ R μ = ∏ i : Fin μ.parts.card, hsymm σ R ((ofPartition μ).rowLen i) := by
-  set l := (ofPartition μ).rowLens with hl
-  have hlen : l.length = μ.parts.card := by
-    rw [hl, YoungDiagram.length_rowLens, YoungDiagram.colLen_zero_ofPartition]
-  rw [← Fintype.prod_equiv (finCongr hlen) (fun i => hsymm σ R l[i.val]) _ fun i => by
-    rw [finCongr_apply, Fin.val_cast, ← YoungDiagram.getD_rowLens]
-    exact congrArg (hsymm σ R) (List.getD_eq_getElem _ _ _).symm]
-  rw [Fin.prod_univ_fun_getElem, hsymmPart, hl, YoungDiagram.rowLens_ofPartition_eq_sort_parts,
-    ← Multiset.prod_coe, ← Multiset.map_coe, Multiset.sort_eq]
+  rw [hsymmPart, YoungDiagram.prod_rowLen_ofPartition]
 
 /-- **`h_ν = ∑_μ K_{μν} s_μ`.**  In a finite alphabet, the product `h_ν = h_{ν₁} ⋯ h_{ν_k}` of the
 complete homogeneous symmetric polynomials over the parts of a partition `ν` of `n` expands in the
