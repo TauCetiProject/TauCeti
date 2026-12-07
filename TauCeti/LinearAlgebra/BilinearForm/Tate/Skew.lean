@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.BilinearForm.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Symmetric
+public import TauCeti.LinearAlgebra.QuadraticForm.TwoTorsion
 import Mathlib.LinearAlgebra.QuadraticForm.Basis
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.BilinearForm.Basic
@@ -28,8 +29,11 @@ This file computes it for a projective module `M` through the diagonal `B ↦ (x
 
 The diagonal of a skew-symmetric form is a quadratic form with zero polar form: an additive map
 `Q` with `Q (r • x) = r ^ 2 * Q x`, whose values are therefore killed by `2`. Equivalently, it is
-an `R`-linear map from `M` to the `2`-torsion of `R`, on which `R` acts through `r ↦ r ^ 2`. The
-diagonal of a norm vanishes. For projective `M` both bounds are attained:
+an `R`-linear map from `M` to the `2`-torsion `R[2]` of `R`, on which `R` acts through `r ↦ r ^ 2`:
+a map `M →ₛₗ[frobeniusModTwo R] R[2]` semilinear along the Frobenius modulo `2`
+(`LinearMap.BilinForm.skewDiagonalTwoTorsion`; see
+`TauCeti.LinearAlgebra.QuadraticForm.TwoTorsion`).
+The diagonal of a norm vanishes. For projective `M` both bounds are attained:
 
 * `LinearMap.BilinForm.IsAlt.exists_sub_flip_eq`: every alternating form on a projective module
   is a norm `C - C.flip`. Conversely every norm is alternating
@@ -40,11 +44,18 @@ diagonal of a norm vanishes. For projective `M` both bounds are attained:
 * `LinearMap.BilinForm.exact_skewNorm_skewDiagonal`: on a projective module, the skew-symmetric
   forms with vanishing diagonal are exactly the norms. So the diagonal identifies the
   skew-symmetric forms modulo norms with the quadratic forms of zero polar form.
+* `LinearMap.BilinForm.exact_skewNorm_skewDiagonalTwoTorsion` and
+  `LinearMap.BilinForm.skewDiagonalTwoTorsion_surjective`: on a projective module, the sequence
+  `BilinForm R M → skew-symmetric forms → (M →ₛₗ[frobeniusModTwo R] R[2]) → 0` of the norm and the
+  semilinear diagonal is exact. So the Tate group is `Hom_R(M, φ_* R[2])`, the `R`-linear maps into
+  the `2`-torsion with `r` acting by `r ^ 2`, on which `R` acts through its action on `R[2] ⊆ R`.
 
 None of this needs `2` to be invertible, and the Tate group need not vanish: for nonzero `a : R`
 with `2 * a = 0`, the form `(x, y) ↦ a * (x * y)` on `R` is skew-symmetric but is not a norm
 (`LinearMap.BilinForm.smul_mul_mem_skewSubmodule`,
-`LinearMap.BilinForm.sub_flip_ne_smul_mul`).
+`LinearMap.BilinForm.sub_flip_ne_smul_mul`). Nor can the Frobenius twist be dropped: over `𝔽₂[t]`
+the diagonal `x ↦ x * x` of the form `(x, y) ↦ x * y` is not linear
+(`LinearMap.BilinForm.not_exists_linearMap_eq_skewDiagonalTwoTorsion`).
 
 The symmetric counterpart, for the involution `B ↦ B.flip`, is
 `TauCeti.LinearAlgebra.BilinearForm.Tate.Symm`.
@@ -53,6 +64,8 @@ The symmetric counterpart, for the involution `B ↦ B.flip`, is
 
 * `LinearMap.BilinForm.skewNorm`: the norm `C ↦ C - C.flip`, valued in skew-symmetric forms.
 * `LinearMap.BilinForm.skewDiagonal`: the diagonal `B ↦ (x ↦ B x x)` of a skew-symmetric form.
+* `LinearMap.BilinForm.skewDiagonalTwoTorsion`: the same diagonal, as a map into the `2`-torsion
+  `R[2]` semilinear along the Frobenius `r ↦ r ^ 2` modulo `2`.
 
 ## References
 
@@ -65,6 +78,7 @@ public section
 
 open LinearMap (BilinForm)
 open QuadraticMap
+open TauCeti (frobeniusModTwo)
 
 namespace LinearMap.BilinForm
 
@@ -160,6 +174,50 @@ theorem mem_range_skewDiagonal [Module.Projective R M] {Q : QuadraticForm R M} :
   ext x
   simpa [hπ x] using congr($hBQ (s x))
 
+variable (R M) in
+/-- The diagonal `x ↦ B x x` of a skew-symmetric bilinear form, as a map into the `2`-torsion
+`R[2]` of `R` that is semilinear along the Frobenius `r ↦ r ^ 2` modulo `2`: an `R`-linear map
+into the Frobenius twist `φ_* R[2]`. -/
+def skewDiagonalTwoTorsion :
+    skewSubmodule R M →ₗ[R] (M →ₛₗ[frobeniusModTwo R] Submodule.torsionBy R R 2) where
+  toFun B := (skewDiagonal R M B).toTwoTorsion <| by
+    rw [skewDiagonal_apply]
+    exact mem_skewSubmodule_iff_polarBilin_toQuadraticMap_eq_zero.mp B.property
+  map_add' B C := by ext; simp
+  map_smul' r B := by ext; simp
+
+@[simp]
+theorem coe_skewDiagonalTwoTorsion_apply (B : skewSubmodule R M) (x : M) :
+    (skewDiagonalTwoTorsion R M B x : R) = (B : BilinForm R M) x x := by
+  simp [skewDiagonalTwoTorsion]
+
+variable (R M) in
+/-- The semilinear diagonal, read as a quadratic form, is the diagonal. -/
+theorem ofTwoTorsion_comp_skewDiagonalTwoTorsion :
+    ofTwoTorsion ∘ₗ skewDiagonalTwoTorsion R M = skewDiagonal R M := by
+  ext B x
+  simp
+
+/-- On a projective module, the skew-symmetric forms whose diagonal vanishes are exactly the
+norms `C - C.flip`. -/
+theorem exact_skewNorm_skewDiagonalTwoTorsion [Module.Projective R M] :
+    Function.Exact (skewNorm R M) (skewDiagonalTwoTorsion R M) := by
+  rw [← ofTwoTorsion_injective.comp_exact_iff_exact, ofTwoTorsion_comp_skewDiagonalTwoTorsion]
+  exact exact_skewNorm_skewDiagonal
+
+/-- **The Tate group of skew-symmetric forms as twisted `2`-torsion.** On a projective module,
+every map into the `2`-torsion `R[2]` that is semilinear along the Frobenius `r ↦ r ^ 2` modulo
+`2` is the diagonal of a skew-symmetric form. With
+`LinearMap.BilinForm.exact_skewNorm_skewDiagonalTwoTorsion`, the diagonal identifies the
+skew-symmetric forms modulo norms, the zeroth Tate cohomology of `C₂` acting on the forms with
+values in `-R`, with these maps, `Hom_R(M, φ_* R[2])`. The identification is `R`-linear when `R`
+acts on the maps through its action on `R[2] ⊆ R`. -/
+theorem skewDiagonalTwoTorsion_surjective [Module.Projective R M] :
+    Function.Surjective (skewDiagonalTwoTorsion R M) := fun f ↦ by
+  obtain ⟨B, hB⟩ := mem_range_skewDiagonal.2 (polarBilin_ofTwoTorsion f)
+  refine ⟨B, ofTwoTorsion_injective ?_⟩
+  rw [← LinearMap.comp_apply, ofTwoTorsion_comp_skewDiagonalTwoTorsion, hB]
+
 end AddCommGroup
 
 /-- The form `(x, y) ↦ a * (x * y)` on `R` is skew-symmetric when `2 * a = 0`. -/
@@ -177,5 +235,19 @@ theorem sub_flip_ne_smul_mul {a : R} (ha : a ≠ 0) (C : BilinForm R R) :
     C - C.flip ≠ a • LinearMap.mul R R := by
   intro h
   exact ha (by simpa using congr($h 1 1) : (0 : R) = a).symm
+
+open Polynomial in
+/-- **The Frobenius twist is needed.** Over `𝔽₂[t]`, the diagonal of the skew-symmetric form
+`(x, y) ↦ x * y`, which is semilinear along the Frobenius modulo `2`
+(`LinearMap.BilinForm.skewDiagonalTwoTorsion`), is not `𝔽₂[t]`-linear: it sends `t = t • 1` to
+`t * t`, while a linear map would send it to `t * 1 = t`. -/
+theorem not_exists_linearMap_eq_skewDiagonalTwoTorsion :
+    ¬∃ f : (ZMod 2)[X] →ₗ[(ZMod 2)[X]] (ZMod 2)[X], ∀ x, f x =
+      skewDiagonalTwoTorsion (ZMod 2)[X] (ZMod 2)[X]
+        ⟨LinearMap.mul _ _, mem_skewSubmodule.2 fun x y ↦ by simp [mul_comm, CharTwo.neg_eq]⟩
+        x := by
+  rintro ⟨f, hf⟩
+  have h : X * X = (X : (ZMod 2)[X]) := by simpa [hf] using f.map_smul X 1
+  simpa [natDegree_mul X_ne_zero X_ne_zero] using congrArg natDegree h
 
 end LinearMap.BilinForm
