@@ -18,8 +18,9 @@ import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
 Let `W : H → Ω → ℝ` be an isonormal Gaussian process. The exponentials `exp (W h)` have moments
 of every finite order, and their `L²` classes span a dense subspace of the square-integrable
 functionals of `W`. This is the totality of exponentials behind the Wiener–Itô chaos
-decomposition: an exponential is the `L²` sum of its Wick powers, so every functional of `W` is
-approximated by sums of Wick powers.
+decomposition: the normalized exponential `exp (W h - ‖h‖ ^ 2 / 2)` is the `L²` sum
+`∑ₙ :W(h)ⁿ: / n!` of the Wick powers of `W h`, so every functional of `W` is approximated by
+linear combinations of Wick powers.
 
 ## Main results
 
