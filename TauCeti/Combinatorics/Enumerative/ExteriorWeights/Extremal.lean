@@ -60,21 +60,15 @@ variable {m : ℕ} {w : Fin m → ℤ} {S S' T : Finset (Fin m)}
 
 /-! ### Subsets of least and greatest total weight -/
 
-/-- Exchanging a member `j` of `S` for a non-member `i` changes the total weight by
-`w i - w j`; the size is kept by `Finset.card_insert_erase`. -/
-private theorem sum_insert_erase {i j : Fin m} (hi : i ∉ S) (hj : j ∈ S) :
-    ∑ a ∈ insert i (S.erase j), w a = ∑ a ∈ S, w a - w j + w i := by
-  rw [Finset.sum_insert fun h => hi (Finset.mem_of_mem_erase h), ← Finset.add_sum_erase S w hj]
-  ring
-
 /-- In a subset of least total weight among those of its size, every member weighs at most
 every non-member. -/
 theorem weight_le_of_forall_sum_le
     (hS : ∀ T : Finset (Fin m), T.card = S.card → ∑ a ∈ S, w a ≤ ∑ a ∈ T, w a)
     {i j : Fin m} (hj : j ∈ S) (hi : i ∉ S) : w j ≤ w i := by
-  have hsum := sum_insert_erase (w := w) hi hj
-  have hcard := Finset.card_insert_erase hj hi
-  have := hS _ hcard
+  -- Exchanging `j` for `i` keeps the size and changes the total weight by `w i - w j`.
+  have := hS _ (Finset.card_insert_erase hj hi)
+  rw [Finset.sum_insert fun h => hi (Finset.mem_of_mem_erase h), Finset.sum_erase_eq_sub hj]
+    at this
   omega
 
 /-- A subset of least total weight among those of its size contains every index lighter than
@@ -90,9 +84,10 @@ every non-member. -/
 theorem weight_le_of_forall_sum_le'
     (hT : ∀ S : Finset (Fin m), S.card = T.card → ∑ a ∈ S, w a ≤ ∑ a ∈ T, w a)
     {i j : Fin m} (hj : j ∈ T) (hi : i ∉ T) : w i ≤ w j := by
-  have hsum := sum_insert_erase (w := w) hi hj
-  have hcard := Finset.card_insert_erase hj hi
-  have := hT _ hcard
+  -- Exchanging `j` for `i` keeps the size and changes the total weight by `w i - w j`.
+  have := hT _ (Finset.card_insert_erase hj hi)
+  rw [Finset.sum_insert fun h => hi (Finset.mem_of_mem_erase h), Finset.sum_erase_eq_sub hj]
+    at this
   omega
 
 /-- A subset of greatest total weight among those of its size contains every index heavier
