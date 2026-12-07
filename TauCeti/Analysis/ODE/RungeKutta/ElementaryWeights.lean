@@ -39,6 +39,8 @@ when the children of a vertex are reordered; so they descend to Butcher trees.
 * `TauCeti.ButcherTree.weight_mk_eq`, `TauCeti.ButcherTree.stageWeight_out_mk`,
   `TauCeti.ButcherTree.weight_mk`: the elementary weight and the stage weights of the
   representative of `mk τ` are those of `τ`.
+* `TauCeti.ButcherTree.stageWeight_out_node`, `TauCeti.ButcherTree.weight_node`: the weight
+  recursions over the multiset of children of a Butcher tree.
 
 ## References
 
@@ -84,6 +86,7 @@ theorem stageWeight_node_zero (ch : Fin 0 → OrderedTree) (j : Fin s) :
   simp
 
 /-- The elementary weight of the single vertex is `∑_j b_j`. -/
+@[simp]
 theorem weight_node_zero (ch : Fin 0 → OrderedTree) : (node 0 ch).weight T = ∑ j, T.b j := by
   simp [weight_def]
 
@@ -141,6 +144,25 @@ theorem weight_mk {s : ℕ} (T : ButcherTableau s) (τ : OrderedTree) :
     (ButcherTree.mk τ).weight T = τ.weight T ∧
       (ButcherTree.mk τ).out.stageWeight T = τ.stageWeight T :=
   ⟨weight_mk_eq T τ, stageWeight_out_mk T τ⟩
+
+/-- The stage weight of a rooted tree is the product of the contributions of its children. -/
+@[simp]
+theorem stageWeight_out_node {s : ℕ} (T : ButcherTableau s) (ts : Multiset ButcherTree)
+    (j : Fin s) : (node ts).out.stageWeight T j =
+      (ts.map fun t ↦ ∑ l, T.A j l * t.out.stageWeight T l).prod := by
+  obtain ⟨⟨m, ch⟩, h⟩ := mk_surjective (node ts)
+  have hs := congrArg children h
+  simp only [children_mk, childMultiset_node, children_node] at hs
+  rw [← hs, ← mk_node, stageWeight_out_mk, OrderedTree.stageWeight_node]
+  simp [Finset.prod_eq_multiset_prod, Function.comp_def]
+
+/-- The elementary weight of a rooted tree is the weighted sum of its stage weights,
+each expressed as a product over its children. -/
+@[simp]
+theorem weight_node {s : ℕ} (T : ButcherTableau s) (ts : Multiset ButcherTree) :
+    (node ts).weight T =
+      ∑ j, T.b j * (ts.map fun t ↦ ∑ l, T.A j l * t.out.stageWeight T l).prod := by
+  simp only [weight_def, OrderedTree.weight_def, stageWeight_out_node]
 
 end ButcherTree
 
