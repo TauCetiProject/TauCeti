@@ -226,9 +226,10 @@ theorem exists_norm_inner_toLp_block_le {q : ℝ≥0∞} {τ : ℝ}
       ‖⟪f.toLp 2, u.block j⟫_ℂ‖ ≤ K * (2 : ℝ) ^ (τ * j) * ‖u.block j‖ := by
   obtain ⟨L, hL⟩ := exists_sum_fourierMultiplierCLM_block_eq (G := F) (s := σ) (q := q) φ
   obtain ⟨K, hK⟩ := f.exists_norm_inner_le_of_sum_fourierMultiplierCLM_eq φ hτ L
-  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   exact ⟨K, fun u j ↦ hK hm j (u.block j) (hL hm u j)⟩
 
 /-- **The pairings of a Schwartz function with the blocks of `\dot B^σ_{2,q}` are absolutely

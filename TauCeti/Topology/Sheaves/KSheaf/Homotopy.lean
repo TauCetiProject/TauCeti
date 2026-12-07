@@ -170,8 +170,8 @@ variable {F} in
 /-- If the map to `F(K)` from some colimit of the `F(K')` over the compact neighbourhoods `K'` of
 `K` is a quasi-isomorphism, then so is the map from any such colimit. -/
 theorem quasiIso_desc_of_exists_isColimit {K : Compacts X}
-    (hF : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F)) (hc : IsColimit c),
-      QuasiIso (hc.desc (F.coconeOfCompacts K)))
+    (hF : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F))
+      (hc : IsColimit c), QuasiIso (hc.desc (F.coconeOfCompacts K)))
     {c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F)} (hc : IsColimit c) :
     QuasiIso (hc.desc (F.coconeOfCompacts K)) := by
   obtain ⟨c', hc', _⟩ := hF

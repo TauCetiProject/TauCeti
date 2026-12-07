@@ -219,10 +219,10 @@ include hS
 from colimits over the compact neighbourhoods of `K` are quasi-isomorphisms, so is the map to
 `F₂(K)`. -/
 theorem exists_isColimit_quasiIso_desc_X₂ (K : Compacts X)
-    (h₁ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₁)) (hc : IsColimit c),
-      _root_.QuasiIso (hc.desc (S.X₁.coconeOfCompacts K)))
-    (h₃ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₃)) (hc : IsColimit c),
-      _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K))) :
+    (h₁ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₁))
+      (hc : IsColimit c), _root_.QuasiIso (hc.desc (S.X₁.coconeOfCompacts K)))
+    (h₃ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₃))
+      (hc : IsColimit c), _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K))) :
     ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₂)) (hc : IsColimit c),
       _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K)) :=
   ⟨_, colimit.isColimit _, quasiIso_τ₂ (colimitHom S K) (shortExact_colimitShortComplex hS K)
@@ -233,10 +233,10 @@ theorem exists_isColimit_quasiIso_desc_X₂ (K : Compacts X)
 maps to `F₂(K)` and `F₃(K)` from colimits over the compact neighbourhoods of `K` are
 quasi-isomorphisms, so is the map to `F₁(K)`. -/
 theorem exists_isColimit_quasiIso_desc_X₁ (K : Compacts X)
-    (h₂ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₂)) (hc : IsColimit c),
-      _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K)))
-    (h₃ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₃)) (hc : IsColimit c),
-      _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K))) :
+    (h₂ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₂))
+      (hc : IsColimit c), _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K)))
+    (h₃ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₃))
+      (hc : IsColimit c), _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K))) :
     ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₁)) (hc : IsColimit c),
       _root_.QuasiIso (hc.desc (S.X₁.coconeOfCompacts K)) :=
   ⟨_, colimit.isColimit _, quasiIso_τ₁ (colimitHom S K) (shortExact_colimitShortComplex hS K)
@@ -247,10 +247,10 @@ theorem exists_isColimit_quasiIso_desc_X₁ (K : Compacts X)
 maps to `F₁(K)` and `F₂(K)` from colimits over the compact neighbourhoods of `K` are
 quasi-isomorphisms, so is the map to `F₃(K)`. -/
 theorem exists_isColimit_quasiIso_desc_X₃ (K : Compacts X)
-    (h₁ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₁)) (hc : IsColimit c),
-      _root_.QuasiIso (hc.desc (S.X₁.coconeOfCompacts K)))
-    (h₂ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₂)) (hc : IsColimit c),
-      _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K))) :
+    (h₁ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₁))
+      (hc : IsColimit c), _root_.QuasiIso (hc.desc (S.X₁.coconeOfCompacts K)))
+    (h₂ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₂))
+      (hc : IsColimit c), _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K))) :
     ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₃)) (hc : IsColimit c),
       _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K)) :=
   ⟨_, colimit.isColimit _, quasiIso_τ₃ (colimitHom S K) (shortExact_colimitShortComplex hS K)
@@ -353,11 +353,12 @@ variable {G : KPresheaf (CochainComplex C ℤ) X} (τ : F ⟶ G)
 cochain complexes, if the maps to `F(K)` and `G(K)` from colimits over the compact neighbourhoods
 of `K` are quasi-isomorphisms, so is the map to `cone (τ_K)`. -/
 theorem exists_isColimit_quasiIso_desc_mappingConeFunctor (K : Compacts X)
-    (hF : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F)) (hc : IsColimit c),
-      QuasiIso (hc.desc (F.coconeOfCompacts K)))
-    (hG : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ G)) (hc : IsColimit c),
-      QuasiIso (hc.desc (G.coconeOfCompacts K))) :
-    ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ NatTrans.mappingConeFunctor τ))
+    (hF : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F))
+      (hc : IsColimit c), QuasiIso (hc.desc (F.coconeOfCompacts K)))
+    (hG : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ G))
+      (hc : IsColimit c), QuasiIso (hc.desc (G.coconeOfCompacts K))) :
+    ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙
+        NatTrans.mappingConeFunctor τ))
       (hc : IsColimit c), QuasiIso (hc.desc (coconeOfCompacts (NatTrans.mappingConeFunctor τ) K)) :=
   -- the shift `F⟦1⟧` of `F` is the cokernel of `F ⟶ cone (𝟙 F)`, whose middle term is acyclic
   (NatTrans.shortExact_mappingConeInrShortComplex τ).exists_isColimit_quasiIso_desc_X₂ K hG

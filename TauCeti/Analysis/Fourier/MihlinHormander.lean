@@ -375,8 +375,8 @@ private theorem exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le
   have hm0 : ∀ ξ ≠ 0, ‖m ξ‖ ≤ 1 := fun ξ hξ ↦ by simpa using hmA 0 (Nat.zero_le _) ξ hξ
   refine Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto (B := 1)
     (.of_forall (norm_toLp_mihlinTrunc_le hm hm0)) ?_ f fun n ↦ hC hm hmA n f
-  filter_upwards [ae_all_iff.2 fun n ↦ (mihlinTrunc hm n).coeFn_toLp ∞ (volume : Measure V),
-    hm', Measure.ae_ne volume 0] with ξ h₁ h₂ h₃
+  filter_upwards [ae_all_iff.2 fun n ↦ (mihlinTrunc hm n).coeFn_toLp ENNReal.top_ne_zero
+      (volume : Measure V), hm', Measure.ae_ne volume 0] with ξ h₁ h₂ h₃
   simp only [h₁, h₂]
   exact tendsto_mihlinTrunc hm h₃
 
