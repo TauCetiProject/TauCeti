@@ -55,6 +55,8 @@ nothing more.
 * `TauCeti.Octonion.trialityTrilinearForm`: the trace of a triple octonion product as a bundled
   trilinear form.
 * `TauCeti.Octonion.imaginary`: the imaginary octonions, the kernel of the trace.
+* `TauCeti.Octonion.linearEquivProdImaginary`: when `2` is invertible, the splitting
+  `𝕆 ≃ R × imaginary R`, `x ↦ (½ trace x, x - ½ trace x • 1)`.
 
 ## Main results
 
@@ -877,6 +879,66 @@ theorem mem_imaginary_iff_conj_eq_neg {x : Octonion R} : x ∈ imaginary R ↔ c
 /-- The trace is a surjection onto the base ring: it already is on the scalar diagonal. -/
 theorem trace_surjective : Function.Surjective (trace : Octonion R →ₗ[R] R) :=
   fun r => ⟨⟨r, 0, 0, 0⟩, by simp⟩
+
+section Splitting
+
+variable [Invertible (2 : R)]
+
+/-- The imaginary part `x - ½ trace x • 1` of an octonion has vanishing trace. -/
+private theorem sub_smul_one_mem_imaginary (x : Octonion R) :
+    x - (⅟2 * trace x) • (1 : Octonion R) ∈ imaginary R := by
+  rw [mem_imaginary, _root_.map_sub, _root_.map_smul, trace_one, smul_eq_mul, mul_comm (⅟2 : R),
+    invOf_mul_cancel_right, sub_self]
+
+/-- The scalar part of `c • 1 + y`, for `y` imaginary, is `c`. -/
+private theorem invOf_two_mul_trace_smul_one_add (c : R) {y : Octonion R}
+    (hy : y ∈ imaginary R) : ⅟2 * trace (c • (1 : Octonion R) + y) = c := by
+  rw [_root_.map_add, _root_.map_smul, trace_one, mem_imaginary.1 hy, add_zero, smul_eq_mul,
+    mul_comm c, invOf_mul_cancel_left]
+
+/-- **The splitting `𝕆 = R · 1 ⊕ imaginary R`** when `2` is invertible: an octonion `x` goes to
+its scalar part `½ trace x` and its imaginary part `x - ½ trace x • 1`. The inverse sends `(c, y)`
+to `c • 1 + y`. -/
+def linearEquivProdImaginary : Octonion R ≃ₗ[R] R × imaginary R where
+  toFun x := (⅟2 * trace x, ⟨x - (⅟2 * trace x) • 1, sub_smul_one_mem_imaginary x⟩)
+  invFun p := p.1 • 1 + p.2
+  map_add' x y := by
+    refine Prod.ext ?_ (Subtype.ext ?_)
+    · simp only [_root_.map_add, mul_add, Prod.fst_add]
+    · simp only [_root_.map_add, mul_add, add_smul, Prod.snd_add, Submodule.coe_add]
+      abel
+  map_smul' c x := by
+    refine Prod.ext ?_ (Subtype.ext ?_)
+    · simp only [_root_.map_smul, smul_eq_mul, Prod.smul_fst, RingHom.id_apply]
+      ring
+    · simp only [_root_.map_smul, smul_eq_mul, Prod.smul_snd, Submodule.coe_smul,
+        RingHom.id_apply, smul_sub, smul_smul]
+      rw [mul_left_comm]
+  left_inv x := add_sub_cancel _ x
+  right_inv p := by
+    obtain ⟨c, y, hy⟩ := p
+    refine Prod.ext (invOf_two_mul_trace_smul_one_add c hy) (Subtype.ext ?_)
+    simp only [invOf_two_mul_trace_smul_one_add c hy, add_sub_cancel_left]
+
+/-- The first component of the splitting is the scalar part `½ trace x`. -/
+@[simp]
+theorem linearEquivProdImaginary_apply_fst (x : Octonion R) :
+    (linearEquivProdImaginary x).1 = ⅟2 * trace x := by
+  simp [linearEquivProdImaginary]
+
+/-- The second component of the splitting is the imaginary part `x - ½ trace x • 1`. -/
+@[simp]
+theorem coe_linearEquivProdImaginary_apply_snd (x : Octonion R) :
+    ((linearEquivProdImaginary x).2 : Octonion R) = x - (⅟2 * trace x) • 1 := by
+  simp [linearEquivProdImaginary]
+
+/-- The inverse of the splitting reassembles `c • 1 + y`. -/
+@[simp]
+theorem linearEquivProdImaginary_symm_apply (p : R × imaginary R) :
+    linearEquivProdImaginary.symm p = p.1 • (1 : Octonion R) + p.2 := by
+  simp [linearEquivProdImaginary]
+
+end Splitting
 
 /-- The imaginary octonions are free on the entries `a`, `v`, `w`: a vanishing trace forces
 `b = -a`, so `⟨a, -a, v, w⟩ ↦ (a, v, w)` is an `R`-linear isomorphism. Private: it exists only to

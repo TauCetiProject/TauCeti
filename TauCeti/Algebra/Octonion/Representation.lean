@@ -20,9 +20,10 @@ octonions `𝕆 = TauCeti.Octonion R`. Over a field of characteristic zero `Aut(
 `𝕆` with the representation `imaginaryRep ρ` on the imaginary octonions, that is `v ∘ ρ`.
 
 When `2` is invertible, `𝕆 = R · 1 ⊕ imaginary R` through `x ↦ (½ trace x, x - ½ trace x • 1)`
-(`TauCeti.Octonion.linearEquivProdImaginary`). Automorphisms fix `1` and preserve the trace, so
-this is an equivalence of `octonionRep ρ` with `1 ⊕ imaginaryRep ρ`, where `1` is the trivial
-representation on `R` (`TauCeti.Octonion.octonionRepEquivProd`). Consequently, over a field in
+(`TauCeti.Octonion.linearEquivProdImaginary`, in `TauCeti.Algebra.Octonion.Basic`). Automorphisms
+fix `1` and preserve the trace, so this is an equivalence of `octonionRep ρ` with
+`1 ⊕ imaginaryRep ρ`, where `1` is the trivial representation on `R`
+(`TauCeti.Octonion.octonionRepEquivProd`). Consequently, over a field in
 which `2 ≠ 0`:
 
 * `octonionRep ρ` is semisimple exactly when `imaginaryRep ρ` is
@@ -37,7 +38,6 @@ seven-dimensional representations `v ∘ ρ`.
 
 ## Main definitions
 
-* `TauCeti.Octonion.linearEquivProdImaginary`: the splitting `𝕆 ≃ R × imaginary R`.
 * `TauCeti.Octonion.imaginaryRep`: the representation `v ∘ ρ` on the imaginary octonions.
 * `TauCeti.Octonion.octonionRepEquivProd`: the equivalence `octonionRep ρ ≃ 1 ⊕ imaginaryRep ρ`.
 
@@ -61,66 +61,6 @@ namespace TauCeti
 namespace Octonion
 
 variable {R : Type*} [CommRing R]
-
-section Splitting
-
-variable [Invertible (2 : R)]
-
-/-- The imaginary part `x - ½ trace x • 1` of an octonion has vanishing trace. -/
-private theorem sub_smul_one_mem_imaginary (x : Octonion R) :
-    x - (⅟2 * trace x) • (1 : Octonion R) ∈ imaginary R := by
-  rw [mem_imaginary, _root_.map_sub, _root_.map_smul, trace_one, smul_eq_mul, mul_comm,
-    ← mul_assoc, mul_invOf_self, one_mul, sub_self]
-
-/-- The scalar part of `c • 1 + y`, for `y` imaginary, is `c`. -/
-private theorem invOf_two_mul_trace_smul_one_add (c : R) {y : Octonion R}
-    (hy : y ∈ imaginary R) : ⅟2 * trace (c • (1 : Octonion R) + y) = c := by
-  rw [_root_.map_add, _root_.map_smul, trace_one, mem_imaginary.1 hy, add_zero, smul_eq_mul,
-    mul_comm c, ← mul_assoc, invOf_mul_self, one_mul]
-
-/-- **The splitting `𝕆 = R · 1 ⊕ imaginary R`** when `2` is invertible: an octonion `x` goes to
-its scalar part `½ trace x` and its imaginary part `x - ½ trace x • 1`. The inverse sends `(c, y)`
-to `c • 1 + y`. -/
-def linearEquivProdImaginary : Octonion R ≃ₗ[R] R × imaginary R where
-  toFun x := (⅟2 * trace x, ⟨x - (⅟2 * trace x) • 1, sub_smul_one_mem_imaginary x⟩)
-  invFun p := p.1 • 1 + p.2
-  map_add' x y := by
-    refine Prod.ext ?_ (Subtype.ext ?_)
-    · simp only [_root_.map_add, mul_add, Prod.fst_add]
-    · simp only [_root_.map_add, mul_add, add_smul, Prod.snd_add, Submodule.coe_add]
-      abel
-  map_smul' c x := by
-    refine Prod.ext ?_ (Subtype.ext ?_)
-    · simp only [_root_.map_smul, smul_eq_mul, Prod.smul_fst, RingHom.id_apply]
-      ring
-    · simp only [_root_.map_smul, smul_eq_mul, Prod.smul_snd, Submodule.coe_smul,
-        RingHom.id_apply, smul_sub, smul_smul]
-      ring_nf
-  left_inv x := add_sub_cancel _ x
-  right_inv p := by
-    obtain ⟨c, y, hy⟩ := p
-    refine Prod.ext (invOf_two_mul_trace_smul_one_add c hy) (Subtype.ext ?_)
-    simp only [invOf_two_mul_trace_smul_one_add c hy, add_sub_cancel_left]
-
-/-- The first component of the splitting is the scalar part `½ trace x`. -/
-@[simp]
-theorem linearEquivProdImaginary_apply_fst (x : Octonion R) :
-    (linearEquivProdImaginary x).1 = ⅟2 * trace x := by
-  simp [linearEquivProdImaginary]
-
-/-- The second component of the splitting is the imaginary part `x - ½ trace x • 1`. -/
-@[simp]
-theorem coe_linearEquivProdImaginary_apply_snd (x : Octonion R) :
-    ((linearEquivProdImaginary x).2 : Octonion R) = x - (⅟2 * trace x) • 1 := by
-  simp [linearEquivProdImaginary]
-
-/-- The inverse of the splitting reassembles `c • 1 + y`. -/
-@[simp]
-theorem linearEquivProdImaginary_symm_apply (p : R × imaginary R) :
-    linearEquivProdImaginary.symm p = p.1 • (1 : Octonion R) + p.2 := by
-  simp [linearEquivProdImaginary]
-
-end Splitting
 
 section Representation
 
@@ -165,6 +105,13 @@ theorem toLinearEquiv_octonionRepEquivProd (ρ : Γ →* automorphismGroup R (Oc
     (octonionRepEquivProd ρ).toLinearEquiv = linearEquivProdImaginary :=
   (rfl)
 
+/-- The inverse of `TauCeti.Octonion.octonionRepEquivProd` reassembles `c • 1 + y`. -/
+@[simp]
+theorem octonionRepEquivProd_symm_apply (ρ : Γ →* automorphismGroup R (Octonion R))
+    (p : R × imaginary R) : (octonionRepEquivProd ρ).symm p = p.1 • (1 : Octonion R) + p.2 := by
+  rw [← Representation.Equiv.coe_symm, toLinearEquiv_octonionRepEquivProd,
+    linearEquivProdImaginary_symm_apply]
+
 end Representation
 
 section Field
@@ -177,13 +124,9 @@ representation on the imaginary octonions is. -/
 theorem isSemisimpleRepresentation_octonionRep_iff (ρ : Γ →* automorphismGroup K (Octonion K)) :
     (octonionRep ρ).IsSemisimpleRepresentation ↔ (imaginaryRep ρ).IsSemisimpleRepresentation := by
   let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  rw [(octonionRepEquivProd ρ).isSemisimpleRepresentation_iff]
-  exact ⟨fun _ => (Representation.IntertwiningMap.inr K (Representation.trivial K Γ K)
-    (imaginaryRep ρ)).isSemisimpleRepresentation_of_injective
-      (Function.LeftInverse.injective (g := Representation.IntertwiningMap.snd K _ _) fun x => by
-        rw [← Representation.IntertwiningMap.comp_apply,
-          Representation.IntertwiningMap.snd_comp_inr, Representation.IntertwiningMap.id_apply]),
-    fun _ => inferInstance⟩
+  rw [(octonionRepEquivProd ρ).isSemisimpleRepresentation_iff,
+    Representation.isSemisimpleRepresentation_prod_iff,
+    and_iff_right Representation.isSemisimpleRepresentation_trivial]
 
 /-- **The octonion representations of `ρ` and `ρ'` are equivalent exactly when `v ∘ ρ` and
 `v ∘ ρ'` are.** Over a field in which `2 ≠ 0`, both octonion representations are the trivial line
