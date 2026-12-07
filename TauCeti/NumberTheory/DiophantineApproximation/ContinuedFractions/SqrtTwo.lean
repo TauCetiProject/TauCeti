@@ -32,6 +32,8 @@ three-gap theorem computable at `√2`.
 
 ## Main results
 
+* `Real.floor_sqrt_two`, `Real.fract_sqrt_two`: the integer part `1` and the fractional part
+  `√2 - 1` of `√2`.
 * `TauCeti.partDens_of_sqrt_two`, `Real.partQuot_sqrt_two`: every partial denominator of
   `GenContFract.of √2` is `2`.
 * `Real.convNum_sqrt_two_zero`, `Real.convDen_sqrt_two_succ`, `Real.convNum_sqrt_two_succ`: the
@@ -53,19 +55,26 @@ open Real
 
 namespace TauCeti
 
+/-- The integer part of `√2` is `1`. -/
+@[simp]
+theorem _root_.Real.floor_sqrt_two : ⌊√2⌋ = 1 := by
+  simpa using floor_real_sqrt_eq_nat_sqrt (a := 2)
+
+/-- The fractional part of `√2` is `√2 - 1`. -/
+theorem _root_.Real.fract_sqrt_two : Int.fract √2 = √2 - 1 := by
+  rw [← Int.self_sub_floor, Real.floor_sqrt_two, Int.cast_one]
+
 /-- After the first step, the continued fraction algorithm for `√2` returns the integer part `2`
 and the fractional part `√2 - 1` at every step. -/
 private theorem stream_sqrt_two (n : ℕ) : IntFractPair.stream √2 (n + 1) = some ⟨2, √2 - 1⟩ := by
-  have hfloor : ⌊√2⌋ = 1 := by simpa using floor_real_sqrt_eq_nat_sqrt (a := 2)
-  have hfract : Int.fract √2 = √2 - 1 := by rw [← Int.self_sub_floor, hfloor, Int.cast_one]
   have hne : √2 - 1 ≠ 0 := by linarith [one_lt_sqrt_two]
   have hof : IntFractPair.of (√2 - 1)⁻¹ = ⟨2, √2 - 1⟩ := by
-    have hfloor' : ⌊√2 + 1⌋ = 2 := by rw [Int.floor_add_one, hfloor]; rfl
-    simp [IntFractPair.of, inv_sqrt_two_sub_one, hfloor', hfract]
+    have hfloor' : ⌊√2 + 1⌋ = 2 := by rw [Int.floor_add_one, Real.floor_sqrt_two]; norm_num
+    simp [IntFractPair.of, inv_sqrt_two_sub_one, hfloor', Real.fract_sqrt_two]
   induction n with
   | zero =>
     rw [IntFractPair.stream_succ_of_some (p := ⟨1, √2 - 1⟩) _ hne, hof]
-    simp [IntFractPair.stream, IntFractPair.of, hfloor, hfract]
+    simp [IntFractPair.stream, IntFractPair.of, Real.fract_sqrt_two]
   | succ n ih => rw [IntFractPair.stream_succ_of_some ih hne, hof]
 
 /-- Every partial denominator of the continued fraction of `√2` is `2`: the continued fraction is
@@ -82,7 +91,7 @@ theorem _root_.Real.partQuot_sqrt_two (k : ℕ) : Real.partQuot √2 k = 2 := by
 
 /-- The numerator of the zeroth convergent of `√2` is `⌊√2⌋ = 1`. -/
 theorem _root_.Real.convNum_sqrt_two_zero : Real.convNum √2 0 = 1 := by
-  simpa using floor_real_sqrt_eq_nat_sqrt (a := 2)
+  rw [Real.convNum_zero, Real.floor_sqrt_two]
 
 /-- The convergents of `√2` satisfy the first-order rule `qₙ₊₁ = pₙ + qₙ`,
 `pₙ₊₁ = pₙ + 2 qₙ` of the side and diagonal numbers. -/

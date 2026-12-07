@@ -91,6 +91,10 @@ example : (√2).convErr 0 = √2 - 1 ∧ (√2).convErr 1 = 2 * √2 - 3 ∧ 0 
 
 /-! ### Best approximations -/
 
+/-- Two-sided decimal bounds `1.41 < √2 < 1.415`, used for the numerical checks below. -/
+private theorem sqrt_two_bounds : (1.41 : ℝ) < √2 ∧ √2 < 1.415 :=
+  ⟨by rw [lt_sqrt (by norm_num)]; norm_num, by rw [sqrt_lt' (by norm_num)]; norm_num⟩
+
 /-- **Example.** Lagrange's characterization on `√2`: up to `29`, the best approximations of `√2`
 are exactly `1, 2, 5, 12, 29`, the denominators `q₀, …, q₄`. A positive `q ≤ 29` puts `q √2`
 strictly closer to an integer than every smaller positive denominator does if and only if `q` is
@@ -131,8 +135,7 @@ example : ¬∀ q : ℕ, 0 < q → q < 3 →
 
 /-- **Check.** Explicitly, `‖2√2‖ = 3 - 2√2 = 0.17…` is smaller than `‖3√2‖ = 3√2 - 4 = 0.24…`. -/
 example : ‖((2 * √2 : ℝ) : UnitAddCircle)‖ < ‖((3 * √2 : ℝ) : UnitAddCircle)‖ := by
-  have hlo : (1.41 : ℝ) < √2 := by rw [lt_sqrt (by norm_num)]; norm_num
-  have hhi : √2 < 1.42 := by rw [sqrt_lt' (by norm_num)]; norm_num
+  obtain ⟨hlo, hhi⟩ := sqrt_two_bounds
   have r2 : round (2 * √2) = 3 := by
     rw [round_eq, Int.floor_eq_iff]
     constructor <;> push_cast <;> linarith
@@ -154,8 +157,7 @@ example : 5 * |5 * √2 - 7| < 1 / √5 ∧ 5 * √2 - 7 < 1 / 12 := by
   have hlt := abs_convErr_lt_inv_convDen_succ (irrational_sqrt_two.not_of_terminatedAt 3)
   rw [herr, h3] at hlt
   refine ⟨?_, (le_abs_self _).trans_lt (by exact_mod_cast hlt)⟩
-  have hlo : (1.4 : ℝ) < √2 := by rw [lt_sqrt (by norm_num)]; norm_num
-  have hhi : √2 < 1.415 := by rw [sqrt_lt' (by norm_num)]; norm_num
+  obtain ⟨hlo, hhi⟩ := sqrt_two_bounds
   have h5 : √5 < 2.5 := by rw [sqrt_lt' (by norm_num)]; norm_num
   rw [lt_div_iff₀ (sqrt_pos.2 (by norm_num)), abs_of_pos (by linarith)]
   nlinarith
@@ -194,8 +196,7 @@ their sum `1`. -/
 example : (gaps √2 2).toFinset ⊆ {√2 - 1, 2 - √2, 1} := by
   have h := gaps_toFinset_subset_of_le_convDen_one (α := √2) (N := 2)
     (by rw [convDen_convNum_sqrt_two_values.1])
-  have hf : Int.fract √2 = √2 - 1 := by rw [← convErr_zero, convErr_sqrt_two]; ring
   have e : 1 - ((2 - 1 : ℕ) : ℝ) * (√2 - 1) = 2 - √2 := by norm_num; ring
-  rwa [hf, e, show 2 - √2 + (√2 - 1) = 1 by ring] at h
+  rwa [fract_sqrt_two, e, show 2 - √2 + (√2 - 1) = 1 by ring] at h
 
 end TauCeti.SqrtTwoRotationExamples
