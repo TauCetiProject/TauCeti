@@ -50,9 +50,9 @@ the end lift control each other on the end `s ≥ 0`: the end lift is conformal 
 `1 ≤ λ √ρ ≤ 2π` there (`TauCeti.Floer.PSSPlane.one_le_endLiftScale_mul_sqrt_cylindricalWeight`,
 `TauCeti.Floer.PSSPlane.cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift_le`), so
 `ρ^(-1/2) ‖∂t w‖ ≤ ‖d(w ∘ φ)‖`
-(`TauCeti.Floer.PSSPlane.norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_realChart`), and a
-derivative bounded by `B` in the metric gives `‖d(w ∘ φ)‖ ≤ 4π B`
-(`TauCeti.Floer.PSSPlane.norm_fderiv_comp_realChart_le`).
+(`norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_realChart_cylindricalEndLift`, in the
+namespace `TauCeti.Floer.PSSPlane`), and a derivative bounded by `B` in the metric gives
+`‖d(w ∘ φ)‖ ≤ 4π B` (`TauCeti.Floer.PSSPlane.norm_fderiv_comp_realChart_cylindricalEndLift_le`).
 
 **The bound on the derivative.** Below the height `R - 1` the pre-glued plane is `u`, near the pole
 included, whose derivative is bounded in the metric by hypothesis. Beyond it, read `w_R` in the end
@@ -89,87 +89,6 @@ namespace TauCeti.Floer.PSSPlane
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-! ### The derivative in the end lift -/
-
-/-- **The `t`-derivative in the cylindrical metric is bounded by the derivative in the end lift.**
-At the point `φ(ζ)` of the end of the plane, with `ζ.1 ≥ 0`, the derivative of any map `w` in the
-direction `(0, 1)`, measured in the cylindrical metric `ρ |dw|²` of the plane, is at most the
-derivative of `w ∘ φ` at `ζ`. -/
-theorem norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_realChart (w : ℝ × ℝ → V)
-    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
-    ‖(√(cylindricalWeight (realChart positive.cylindricalEndLift ζ)))⁻¹ •
-        fderiv ℝ w (realChart positive.cylindricalEndLift ζ) (0, 1)‖ ≤
-      ‖fderiv ℝ (w ∘ realChart positive.cylindricalEndLift) ζ‖ := by
-  by_cases hw : DifferentiableAt ℝ w (realChart positive.cylindricalEndLift ζ)
-  swap
-  · rw [fderiv_zero_of_not_differentiableAt hw, zero_apply, smul_zero, norm_zero]
-    exact norm_nonneg _
-  set r := endLiftScale ζ
-  set ρ := cylindricalWeight (realChart positive.cylindricalEndLift ζ)
-  obtain ⟨y, hy, hyr⟩ := endLiftBandChart.exists_fderiv_chart_eq_zero_one ζ
-  rw [endLiftBandChart_chart] at hy
-  rw [endLiftBandChart_scale] at hyr
-  have heq : fderiv ℝ w (realChart positive.cylindricalEndLift ζ) (0, 1) =
-      fderiv ℝ (w ∘ realChart positive.cylindricalEndLift) ζ y := by
-    rw [fderiv_comp ζ hw
-      ((contDiff_realChart positive.contDiff_cylindricalEndLift (n := 1)).differentiable
-        one_ne_zero ζ), ContinuousLinearMap.comp_apply, hy]
-  have hr : 0 < r := endLiftScale_pos ζ
-  have hρ : 1 ≤ r * √ρ := one_le_endLiftScale_mul_sqrt_cylindricalWeight hζ
-  have hsq : 0 < √ρ := Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos _ (mem_univ _))
-  rw [heq, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hsq.le)]
-  calc (√ρ)⁻¹ * ‖fderiv ℝ (w ∘ realChart positive.cylindricalEndLift) ζ y‖ ≤
-      (√ρ)⁻¹ * (‖fderiv ℝ (w ∘ realChart positive.cylindricalEndLift) ζ‖ * r⁻¹) := by
-        gcongr
-        exact (le_opNorm _ _).trans (by gcongr)
-    _ = ‖fderiv ℝ (w ∘ realChart positive.cylindricalEndLift) ζ‖ / (r * √ρ) := by field_simp
-    _ ≤ ‖fderiv ℝ (w ∘ realChart positive.cylindricalEndLift) ζ‖ :=
-        div_le_self (norm_nonneg _) hρ
-
-/-- **The derivative in the end lift is bounded by the derivative in the cylindrical metric.** If
-the derivative of `w` at the point `φ(ζ)` of the plane is at most `B` in the cylindrical metric
-`ρ |dw|²`, then the derivative of `w ∘ φ` at `ζ` is at most `4π B`. -/
-theorem norm_fderiv_comp_realChart_le {w : ℝ × ℝ → V} {ζ : ℝ × ℝ}
-    (hw : DifferentiableAt ℝ w (realChart positive.cylindricalEndLift ζ)) {B : ℝ}
-    (hB : ‖(√(cylindricalWeight (realChart positive.cylindricalEndLift ζ)))⁻¹ •
-      fderiv ℝ w (realChart positive.cylindricalEndLift ζ)‖ ≤ B) :
-    ‖fderiv ℝ (w ∘ realChart positive.cylindricalEndLift) ζ‖ ≤ 4 * π * B := by
-  set r := endLiftScale ζ
-  set ρ := cylindricalWeight (realChart positive.cylindricalEndLift ζ)
-  have hr : 0 < r := endLiftScale_pos ζ
-  have hρ0 : 0 < ρ := isWeight_cylindricalWeight.pos _ (mem_univ _)
-  have hB0 : 0 ≤ B := (norm_nonneg _).trans hB
-  -- The area factor `ρ r²` of the metric in the end lift is at most `4π²`, so `r √ρ ≤ 2π`.
-  have hρr : r * √ρ ≤ 2 * π := by
-    have h := cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift_le positive ζ
-    rw [← sq_endLiftScale] at h
-    rw [← Real.sqrt_le_sqrt_iff (by positivity), Real.sqrt_mul hρ0.le, Real.sqrt_sq hr.le] at h
-    calc r * √ρ = √ρ * r := mul_comm _ _
-      _ ≤ √(4 * π ^ 2) := h
-      _ = 2 * π := by
-        rw [show (4 : ℝ) * π ^ 2 = (2 * π) ^ 2 by ring, Real.sqrt_sq (by positivity)]
-  have hdw : ‖fderiv ℝ w (realChart positive.cylindricalEndLift ζ)‖ ≤ √ρ * B := by
-    have hρpos : 0 < √ρ := Real.sqrt_pos.2 hρ0
-    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hρpos.le)] at hB
-    calc ‖fderiv ℝ w (realChart positive.cylindricalEndLift ζ)‖ =
-          √ρ * ((√ρ)⁻¹ * ‖fderiv ℝ w (realChart positive.cylindricalEndLift ζ)‖) := by
-          field_simp
-      _ ≤ √ρ * B := by gcongr
-  have hdφ : ‖fderiv ℝ (realChart positive.cylindricalEndLift) ζ‖ ≤ 2 * r := by
-    simpa only [endLiftBandChart_chart, endLiftBandChart_scale] using
-      endLiftBandChart.norm_fderiv_chart_le ζ
-  rw [fderiv_comp ζ hw ((contDiff_realChart positive.contDiff_cylindricalEndLift
-    (n := 1)).differentiable one_ne_zero ζ)]
-  calc ‖(fderiv ℝ w (realChart positive.cylindricalEndLift ζ)).comp
-        (fderiv ℝ (realChart positive.cylindricalEndLift) ζ)‖ ≤
-        ‖fderiv ℝ w (realChart positive.cylindricalEndLift ζ)‖ *
-          ‖fderiv ℝ (realChart positive.cylindricalEndLift) ζ‖ :=
-        opNorm_comp_le _ _
-    _ ≤ (√ρ * B) * (2 * r) := by gcongr
-    _ = 2 * B * (r * √ρ) := by ring
-    _ ≤ 2 * B * (2 * π) := by gcongr
-    _ = 4 * π * B := by ring
-
 /-! ### The derivative of the pre-glued plane -/
 
 /-- **The `t`-derivative of the pre-glued plane is bounded uniformly in the gluing parameter.** Let
@@ -200,7 +119,8 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
       DifferentiableAt ℝ (u ∘ realChart positive.cylindricalEndLift) ζ ∧
         ‖fderiv ℝ (u ∘ realChart positive.cylindricalEndLift) ζ‖ ≤ 4 * π * B :=
     ⟨(hu _).comp ζ ((contDiff_realChart positive.contDiff_cylindricalEndLift
-      (n := 1)).differentiable one_ne_zero ζ), norm_fderiv_comp_realChart_le (hu _) (huB _)⟩
+      (n := 1)).differentiable one_ne_zero ζ),
+      norm_fderiv_comp_realChart_cylindricalEndLift_le (hu _) (huB _)⟩
   obtain ⟨D', hD'⟩ := Floer.exists_eventually_forall_norm_fderiv_preglue_sub_le hx
     (fun ζ _ ↦ (huφ ζ).1) hv hκ (fun ζ _ ↦ (huφ ζ).2) hvB hux hdux hvx
   refine ⟨max B D', ?_⟩
@@ -220,7 +140,7 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
     have hζ1 : ζ.1 = (positive.endCoord (Complex.equivRealProdCLM.symm z)).re := by
       rw [hζ, endBandCoord_apply, endLiftCoord_apply]
     rw [← realChart_positive_endBandCoord hz]
-    refine (norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_realChart _
+    refine (norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_realChart_cylindricalEndLift _
       (by rw [hζ1]; linarith)).trans ?_
     -- In the end lift the pre-glued plane is the translated pre-glued map of `u ∘ φ` and `v`.
     rw [preglueEnd_comp_realChart hxp hvp (by linarith), fderiv_comp_sub]

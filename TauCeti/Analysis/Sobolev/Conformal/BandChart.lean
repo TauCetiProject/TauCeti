@@ -229,6 +229,52 @@ theorem exists_fderiv_chart_eq_zero_one (ζ : ℝ × ℝ) :
     calc (r ^ 2)⁻¹ * ‖((b, a) : ℝ × ℝ)‖ ≤ (r ^ 2)⁻¹ * r := by gcongr
       _ = r⁻¹ := by field_simp
 
+section Weighted
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- **The weighted `t`-derivative is bounded by the derivative in the chart.** For `a ≥ 0`, the
+derivative of any map `w` at `φ(ζ)` in the direction `(0, 1)`, divided by `a`, is at most the
+derivative of `w ∘ φ` at `ζ` divided by `r(ζ) a`. For a weight `ρ` on the domain and
+`a = √ρ(φ(ζ))`, the left side is the derivative along `(0, 1)` in the metric `ρ (ds² + dt²)`. -/
+theorem norm_inv_smul_fderiv_apply_le_norm_fderiv_comp_chart_div (w : ℝ × ℝ → V) (ζ : ℝ × ℝ)
+    {a : ℝ} (ha : 0 ≤ a) :
+    ‖a⁻¹ • fderiv ℝ w (Φ.chart ζ) (0, 1)‖ ≤
+      ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ / (Φ.scale ζ * a) := by
+  by_cases hw : DifferentiableAt ℝ w (Φ.chart ζ)
+  swap
+  · rw [fderiv_zero_of_not_differentiableAt hw, zero_apply, smul_zero, norm_zero]
+    have := Φ.scale_pos ζ
+    positivity
+  obtain ⟨y, hy, hyr⟩ := Φ.exists_fderiv_chart_eq_zero_one ζ
+  have heq : fderiv ℝ w (Φ.chart ζ) (0, 1) = fderiv ℝ (w ∘ Φ.chart) ζ y := by
+    rw [fderiv_comp ζ hw (Φ.differentiable_chart ζ), ContinuousLinearMap.comp_apply, hy]
+  rw [heq, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ha), div_eq_mul_inv, mul_inv]
+  calc a⁻¹ * ‖fderiv ℝ (w ∘ Φ.chart) ζ y‖ ≤
+      a⁻¹ * (‖fderiv ℝ (w ∘ Φ.chart) ζ‖ * (Φ.scale ζ)⁻¹) := by
+        gcongr
+        exact (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)
+    _ = ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ * ((Φ.scale ζ)⁻¹ * a⁻¹) := by ring
+
+/-- **The derivative in the chart is bounded by the weighted derivative.** For `a > 0`, if the
+derivative of `w` at `φ(ζ)` divided by `a` is at most `B`, then the derivative of `w ∘ φ` at `ζ` is
+at most `2 B r(ζ) a`. For a weight `ρ` on the domain and `a = √ρ(φ(ζ))`, the hypothesis bounds the
+derivative of `w` in the metric `ρ (ds² + dt²)`. -/
+theorem norm_fderiv_comp_chart_le {w : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hw : DifferentiableAt ℝ w (Φ.chart ζ)) {a B : ℝ} (ha : 0 < a)
+    (hB : ‖a⁻¹ • fderiv ℝ w (Φ.chart ζ)‖ ≤ B) :
+    ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ ≤ 2 * B * (Φ.scale ζ * a) := by
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ha.le), inv_mul_le_iff₀ ha] at hB
+  rw [fderiv_comp ζ hw (Φ.differentiable_chart ζ)]
+  calc ‖(fderiv ℝ w (Φ.chart ζ)).comp (fderiv ℝ Φ.chart ζ)‖ ≤
+        ‖fderiv ℝ w (Φ.chart ζ)‖ * ‖fderiv ℝ Φ.chart ζ‖ :=
+        ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ (a * B) * (2 * Φ.scale ζ) :=
+        mul_le_mul hB (Φ.norm_fderiv_chart_le ζ) (norm_nonneg _) ((norm_nonneg _).trans hB)
+    _ = 2 * B * (Φ.scale ζ * a) := by ring
+
+end Weighted
+
 /-- A map of period one in the angular coordinate, read in the band coordinates and then in the
 chart, is the map itself. -/
 theorem apply_bandCoord_chart {α : Type*} {ξ : ℝ × ℝ → α} (hξp : ∀ s t, ξ (s, t + 1) = ξ (s, t))

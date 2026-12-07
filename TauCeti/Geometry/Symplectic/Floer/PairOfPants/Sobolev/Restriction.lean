@@ -80,28 +80,11 @@ theorem norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_positiveEndChart_div
     ‖(√(cylindricalWeight (positiveEndChart q ζ)))⁻¹ •
         fderiv ℝ w (positiveEndChart q ζ) (0, 1)‖ ≤
       ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ / (2 * π) := by
-  by_cases hw : DifferentiableAt ℝ w (positiveEndChart q ζ)
-  swap
-  · rw [fderiv_zero_of_not_differentiableAt hw, zero_apply, smul_zero, norm_zero]
-    positivity
-  set r := positiveEndChartScale q ζ
-  set ρ := cylindricalWeight (positiveEndChart q ζ)
-  obtain ⟨y, hy, hyr⟩ := exists_fderiv_positiveEndChart_eq_zero_one q ζ
-  have heq : fderiv ℝ w (positiveEndChart q ζ) (0, 1) = fderiv ℝ (w ∘ positiveEndChart q) ζ y := by
-    rw [fderiv_comp ζ hw (hasFDerivAt_positiveEndChart q ζ).differentiableAt,
-      ContinuousLinearMap.comp_apply, hy]
-  have hr : 0 < r := positiveEndChartScale_pos q ζ
-  have hρ : 2 * π ≤ r * √ρ := by
-    simpa only [positiveEndBandChart_scale, positiveEndBandChart_chart] using
-      two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ
-  have hsq : 0 < √ρ := sqrt_cylindricalWeight_positiveEndChart_pos q ζ
-  rw [heq, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hsq.le)]
-  calc (√ρ)⁻¹ * ‖fderiv ℝ (w ∘ positiveEndChart q) ζ y‖ ≤
-      (√ρ)⁻¹ * (‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ * r⁻¹) := by
-        gcongr
-        exact (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)
-    _ = ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ / (r * √ρ) := by field_simp
-    _ ≤ ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ / (2 * π) := by gcongr
+  have h := (positiveEndBandChart q).norm_inv_smul_fderiv_apply_le_norm_fderiv_comp_chart_div w ζ
+    (Real.sqrt_nonneg (cylindricalWeight ((positiveEndBandChart q).chart ζ)))
+  have hρ := two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ
+  rw [positiveEndBandChart_chart] at h hρ
+  exact h.trans (div_le_div_of_nonneg_left (norm_nonneg _) (by positivity) hρ)
 
 /-- **The derivative in an end chart is bounded by the derivative in the cylindrical metric.** If
 the derivative of `w` at the point `φ'_q(ζ)` of the end `q`, with `ζ.1 ≥ 0`, is at most `B` in the
@@ -112,6 +95,10 @@ theorem norm_fderiv_comp_positiveEndChart_le (q : Puncture) {w : ℝ × ℝ → 
     (hB : ‖(√(cylindricalWeight (positiveEndChart q ζ)))⁻¹ •
       fderiv ℝ w (positiveEndChart q ζ)‖ ≤ B) :
     ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ ≤ 10 * π * B := by
+  have h := (positiveEndBandChart q).norm_fderiv_comp_chart_le (ζ := ζ) (B := B)
+    (by rwa [positiveEndBandChart_chart]) (sqrt_cylindricalWeight_positiveEndChart_pos q ζ)
+    (by rwa [positiveEndBandChart_chart])
+  rw [positiveEndBandChart_chart, positiveEndBandChart_scale] at h
   set r := positiveEndChartScale q ζ
   set ρ := cylindricalWeight (positiveEndChart q ζ)
   have hr : 0 < r := positiveEndChartScale_pos q ζ
@@ -125,18 +112,7 @@ theorem norm_fderiv_comp_positiveEndChart_le (q : Puncture) {w : ℝ × ℝ → 
       _ ≤ √(20 * π ^ 2) := h
       _ ≤ √((5 * π) ^ 2) := Real.sqrt_le_sqrt (by nlinarith [Real.pi_pos])
       _ = 5 * π := Real.sqrt_sq (by positivity)
-  have hdw : ‖fderiv ℝ w (positiveEndChart q ζ)‖ ≤ √ρ * B := by
-    have hρpos : 0 < √ρ := sqrt_cylindricalWeight_positiveEndChart_pos q ζ
-    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hρpos.le)] at hB
-    calc ‖fderiv ℝ w (positiveEndChart q ζ)‖ =
-          √ρ * ((√ρ)⁻¹ * ‖fderiv ℝ w (positiveEndChart q ζ)‖) := by field_simp
-      _ ≤ √ρ * B := by gcongr
-  rw [fderiv_comp ζ hw (hasFDerivAt_positiveEndChart q ζ).differentiableAt]
-  calc ‖(fderiv ℝ w (positiveEndChart q ζ)).comp (fderiv ℝ (positiveEndChart q) ζ)‖ ≤
-        ‖fderiv ℝ w (positiveEndChart q ζ)‖ * ‖fderiv ℝ (positiveEndChart q) ζ‖ :=
-        ContinuousLinearMap.opNorm_comp_le _ _
-    _ ≤ (√ρ * B) * (2 * r) := by gcongr; exact norm_fderiv_positiveEndChart_le q ζ
-    _ = 2 * B * (r * √ρ) := by ring
+  calc ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ ≤ 2 * B * (r * √ρ) := h
     _ ≤ 2 * B * (5 * π) := by gcongr
     _ = 10 * π * B := by ring
 
