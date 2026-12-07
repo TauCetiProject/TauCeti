@@ -290,6 +290,22 @@ theorem IsHermitian.relativeEntropy_smul_smul (hρ : ρ.IsHermitian) (hσ : σ.P
     abel
   rw [h, trace_smul, RCLike.smul_re]
 
+/-- The logarithmic trace difference as a double sum over the eigenpairs of two Hermitian
+matrices, weighted by the squared overlaps of their eigenvectors. -/
+theorem IsHermitian.re_trace_mul_cfc_log_sub_eq_sum (hρ : ρ.IsHermitian)
+    (hσ : σ.IsHermitian) :
+    RCLike.re (ρ * (cfc Real.log ρ - cfc Real.log σ)).trace =
+      ∑ i, ∑ j, (hρ.eigenvalues i * Real.log (hρ.eigenvalues i) -
+          hρ.eigenvalues i * Real.log (hσ.eigenvalues j)) *
+        ‖⟪hρ.eigenvectorBasis i, hσ.eigenvectorBasis j⟫_𝕜‖ ^ 2 := by
+  have hD : ρ * (cfc Real.log ρ - cfc Real.log σ) =
+      cfc (fun x ↦ x * Real.log x) ρ * cfc (fun _ : ℝ ↦ (1 : ℝ)) σ -
+        cfc (fun x : ℝ ↦ x) ρ * cfc Real.log σ := by
+    rw [mul_sub, hρ.mul_cfc, cfc_const_one ℝ σ hσ.isSelfAdjoint, mul_one,
+      cfc_id' ℝ ρ hρ.isSelfAdjoint]
+  rw [hD, trace_sub, map_sub, hρ.re_trace_cfc_mul_cfc hσ, hρ.re_trace_cfc_mul_cfc hσ]
+  simp only [mul_one, ← Finset.sum_sub_distrib, sub_mul]
+
 /-- The gap in Klein's inequality as a double sum over eigenpairs: with eigenpairs `(aᵢ, uᵢ)` of
 `ρ` and `(bⱼ, vⱼ)` of `σ`, `Tr (ρ (log ρ - log σ)) - (Tr ρ - Tr σ)` is
 `∑ᵢ,ⱼ (aᵢ log aᵢ - aᵢ log bⱼ - (aᵢ - bⱼ)) ‖⟪uᵢ, vⱼ⟫‖²`. -/
@@ -300,18 +316,11 @@ theorem IsHermitian.re_trace_mul_sub_sub_eq_sum (hρ : ρ.IsHermitian) (hσ : σ
           hρ.eigenvalues i * Real.log (hσ.eigenvalues j) -
             (hρ.eigenvalues i - hσ.eigenvalues j)) *
         ‖⟪hρ.eigenvectorBasis i, hσ.eigenvectorBasis j⟫_𝕜‖ ^ 2 := by
-  -- Write every term as the trace of a product of a function of `ρ` and a function of `σ`.
-  have hD : ρ * (cfc Real.log ρ - cfc Real.log σ) =
-      cfc (fun x ↦ x * Real.log x) ρ * cfc (fun _ : ℝ ↦ (1 : ℝ)) σ -
-        cfc (fun x : ℝ ↦ x) ρ * cfc Real.log σ := by
-    rw [mul_sub, hρ.mul_cfc, cfc_const_one ℝ σ hσ.isSelfAdjoint, mul_one,
-      cfc_id' ℝ ρ hρ.isSelfAdjoint]
   have hρtr := hρ.re_trace_cfc_mul_cfc hσ (fun x ↦ x) (fun _ ↦ 1)
   have hσtr := hρ.re_trace_cfc_mul_cfc hσ (fun _ ↦ 1) (fun x ↦ x)
   rw [cfc_const_one ℝ σ hσ.isSelfAdjoint, mul_one, cfc_id' ℝ ρ hρ.isSelfAdjoint] at hρtr
   rw [cfc_const_one ℝ ρ hρ.isSelfAdjoint, one_mul, cfc_id' ℝ σ hσ.isSelfAdjoint] at hσtr
-  rw [hD, trace_sub, map_sub, hρ.re_trace_cfc_mul_cfc hσ, hρ.re_trace_cfc_mul_cfc hσ, hρtr,
-    hσtr]
+  rw [hρ.re_trace_mul_cfc_log_sub_eq_sum hσ, hρtr, hσtr]
   simp only [← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   ring
@@ -352,8 +361,10 @@ theorem PosSemidef.relativeEntropy_nonneg (hρ : ρ.PosSemidef) (hσ : σ.PosSem
 
 /-- **The equality case of Klein's inequality.** For positive semidefinite `ρ` and `σ`,
 `D(ρ ‖ σ) = Tr ρ - Tr σ` only for `ρ = σ`. -/
+@[simp]
 theorem PosSemidef.relativeEntropy_eq_iff (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) :
-    relativeEntropy ρ σ = ((RCLike.re ρ.trace - RCLike.re σ.trace : ℝ) : EReal) ↔ ρ = σ := by
+    relativeEntropy ρ σ = (RCLike.re ρ.trace : EReal) - (RCLike.re σ.trace : EReal) ↔ ρ = σ := by
+  rw [← EReal.coe_sub]
   refine ⟨fun heq ↦ ?_, fun h ↦ by simp [h]⟩
   have hker : LinearMap.ker σ.mulVecLin ≤ LinearMap.ker ρ.mulVecLin := by
     by_contra h
@@ -368,8 +379,8 @@ theorem PosSemidef.relativeEntropy_eq_iff (hρ : ρ.PosSemidef) (hσ : σ.PosSem
   have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hterm i j).1 (hsum i
     (Finset.mem_univ _)) j (Finset.mem_univ _)
   rw [mul_eq_zero, or_iff_left (by simpa using hij)] at hzero
-  exact Real.eq_of_mul_log_sub_mul_log_eq_sub (hρ.eigenvalues_nonneg i)
-    (hσ.eigenvalues_nonneg j) (hρ.1.eigenvalues_eq_zero_of_inner_ne_zero hσ.1 hker hij)
+  exact (Real.mul_log_sub_mul_log_eq_sub_iff (hρ.eigenvalues_nonneg i)
+    (hσ.eigenvalues_nonneg j) (hρ.1.eigenvalues_eq_zero_of_inner_ne_zero hσ.1 hker hij)).mp
     (by linarith)
 
 /-- The von Neumann entropy of a density matrix is at most `log (card n)`, the entropy of the
@@ -493,12 +504,8 @@ theorem PosSemidef.re_trace_mul_cfc_log_le {A B : Matrix n n 𝕜} (hA : A.PosSe
   have hB : B.PosSemidef := by simpa using hA.add hBA
   have hker : LinearMap.ker B.mulVecLin ≤ LinearMap.ker A.mulVecLin := fun x hx ↦
     hA.mulVec_eq_zero_of_posSemidef_sub hBA hx
-  have hAB : A * cfc Real.log B = cfc (fun x : ℝ ↦ x) A * cfc Real.log B := by
-    rw [cfc_id' ℝ A hA.1.isSelfAdjoint]
-  -- Expand both traces in the eigenbases of `A` and `B`.
-  rw [hAB, hA.1.mul_cfc, ← mul_one (cfc _ A), ← cfc_const_one ℝ B hB.1.isSelfAdjoint,
-    IsHermitian.re_trace_cfc_mul_cfc hA.1 hB.1, IsHermitian.re_trace_cfc_mul_cfc hA.1 hB.1,
-    ← sub_nonpos, ← Finset.sum_sub_distrib]
+  rw [← sub_nonpos, ← map_sub, ← trace_sub, ← mul_sub,
+    hA.1.re_trace_mul_cfc_log_sub_eq_sum hB.1]
   refine Finset.sum_nonpos fun i _ ↦ ?_
   set a := hA.1.eigenvalues i
   set w : n → ℝ := fun j ↦ ‖⟪hA.1.eigenvectorBasis i, hB.1.eigenvectorBasis j⟫_𝕜‖ ^ 2
@@ -507,10 +514,9 @@ theorem PosSemidef.re_trace_mul_cfc_log_le {A B : Matrix n n 𝕜} (hA : A.PosSe
     rw [OrthonormalBasis.sum_sq_norm_inner_left, hA.1.eigenvectorBasis.orthonormal.1 i, one_pow]
   obtain ha | ha := (hA.eigenvalues_nonneg i).eq_or_lt
   · simp [a, ← ha]
-  rw [← Finset.sum_sub_distrib]
   -- Bound each term by `log x ≤ x - 1`; the bounds sum to `a (a ∑ⱼ bⱼ⁻¹ wⱼ - 1)`, which is
   -- nonpositive by the inverse bound `a ⟪u, B⁻¹ u⟫ ≤ 1` for the eigenvector `u` of `a`.
-  calc ∑ j, (a * Real.log a * 1 * w j - a * Real.log (hB.1.eigenvalues j) * w j)
+  calc ∑ j, (a * Real.log a - a * Real.log (hB.1.eigenvalues j)) * w j
       ≤ ∑ j, a * (a * (hB.1.eigenvalues j)⁻¹ - 1) * w j := by
         refine Finset.sum_le_sum fun j _ ↦ ?_
         by_cases hij : ⟪hA.1.eigenvectorBasis i, hB.1.eigenvectorBasis j⟫_𝕜 = 0

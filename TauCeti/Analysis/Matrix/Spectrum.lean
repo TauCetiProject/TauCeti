@@ -399,8 +399,9 @@ theorem eq_of_eigenvalues_eq (hA : A.IsHermitian) (hB : B.IsHermitian)
   refine toEuclideanLin.injective (hB.eigenvectorBasis.toBasis.ext fun j ↦ ?_)
   simp only [OrthonormalBasis.coe_toBasis]
   rw [hB.toEuclideanLin_eigenvectorBasis]
-  refine hA.eigenvectorBasis.repr.injective (PiLp.ext fun i ↦ ?_)
-  rw [OrthonormalBasis.repr_apply_apply, OrthonormalBasis.repr_apply_apply, inner_smul_right,
+  refine InnerProductSpace.ext_inner_left_basis hA.eigenvectorBasis.toBasis fun i ↦ ?_
+  simp only [OrthonormalBasis.coe_toBasis]
+  rw [inner_smul_right,
     ← isSymmetric_toEuclideanLin_iff.mpr hA, hA.toEuclideanLin_eigenvectorBasis,
     inner_smul_left, RCLike.conj_ofReal]
   by_cases hij : ⟪hA.eigenvectorBasis i, hB.eigenvectorBasis j⟫_𝕜 = 0

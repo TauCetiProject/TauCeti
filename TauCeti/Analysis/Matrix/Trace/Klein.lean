@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Convex.Function
 public import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Convex.Strong
 
@@ -20,10 +19,10 @@ the trace of a product of functions of `A` and of `B` is the double sum
 variables therefore lift to trace inequalities.
 
 * **The generalized Klein inequality** (`TauCeti.re_trace_sum_cfc_mul_cfc_nonneg`): if
-  `∑ᵢ fᵢ(a) gᵢ(h) ≥ 0` for all `a, h ∈ I`, then `Tr ∑ᵢ fᵢ(A) gᵢ(B) ≥ 0` whenever the spectra of
-  `A` and `B` lie in `I`.
+  `∑ᵢ fᵢ(a) gᵢ(h) ≥ 0` for `a ∈ spectrum ℝ A` and `h ∈ spectrum ℝ B`, then
+  `Tr ∑ᵢ fᵢ(A) gᵢ(B) ≥ 0`. This is in `TauCeti.Analysis.Matrix.FunctionalCalculus`.
 * **Klein's inequality with a derivative** (`TauCeti.re_trace_mul_cfc_deriv_le`): for `f`
-  convex on `I` with derivative `f'` within `I` at every point of `I`,
+  convex on `I` with derivative `f'` within `I` at every point of the spectrum of `B`,
   `Tr ((A - B) f'(B)) ≤ Tr (f(A) - f(B))`. It is the generalized Klein inequality for the four
   pairs `(f, 1)`, `(1, -f)`, `(-id, f')`, `(1, id · f')`, by the supporting-line inequality
   `f(h) + (a - h) f'(h) ≤ f(a)` (`ConvexOn.add_le_of_hasFDerivWithinAt`).
@@ -52,50 +51,28 @@ Klein's inequality for the relative entropy, `Tr ρ - Tr σ ≤ D(ρ ‖ σ)`, a
 public section
 
 open Matrix
-open scoped InnerProductSpace
 
 variable {ι 𝕜 : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
 
 namespace TauCeti
 
-/-- **The generalized Klein inequality.** If `∑ᵢ fᵢ(a) gᵢ(h) ≥ 0` for all `a, h ∈ I`, then
-`Tr ∑ᵢ fᵢ(A) gᵢ(B) ≥ 0` for matrices `A`, `B` with spectra in `I`. If `A` or `B` is not
-Hermitian, the functional calculus of it is `0` by convention and the trace is `0`. -/
-theorem re_trace_sum_cfc_mul_cfc_nonneg {κ : Type*} [Fintype κ] {f g : κ → ℝ → ℝ} {I : Set ℝ}
-    (hfg : ∀ a ∈ I, ∀ h ∈ I, 0 ≤ ∑ i, f i a * g i h) {A B : Matrix ι ι 𝕜}
-    (hAI : spectrum ℝ A ⊆ I) (hBI : spectrum ℝ B ⊆ I) :
-    0 ≤ RCLike.re (∑ i, cfc (f i) A * cfc (g i) B).trace := by
-  by_cases hA : A.IsHermitian
-  swap
-  · simp [cfc_apply_of_not_predicate A (mt isHermitian_iff_isSelfAdjoint.2 hA)]
-  by_cases hB : B.IsHermitian
-  swap
-  · simp [cfc_apply_of_not_predicate B (mt isHermitian_iff_isSelfAdjoint.2 hB)]
-  simp only [trace_sum, map_sum, hA.re_trace_cfc_mul_cfc hB]
-  rw [Finset.sum_comm]
-  refine Finset.sum_nonneg fun j _ ↦ ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_nonneg fun k _ ↦ ?_
-  rw [← Finset.sum_mul]
-  exact mul_nonneg (hfg _ (hAI (hA.eigenvalues_mem_spectrum_real j)) _
-    (hBI (hB.eigenvalues_mem_spectrum_real k))) (by positivity)
-
 /-- **Klein's inequality with a derivative.** For `f` convex on `I` with derivative `f'` within
-`I` at every point of `I`, and Hermitian `A`, `B` with spectra in `I`,
+`I` at every point of the spectrum of `B`, and Hermitian `A`, `B` with spectra in `I`,
 `Tr ((A - B) f'(B)) ≤ Tr (f(A) - f(B))`. -/
 theorem re_trace_mul_cfc_deriv_le {f f' : ℝ → ℝ} {I : Set ℝ} (hf : ConvexOn ℝ I f)
-    (hd : ∀ x ∈ I, HasDerivWithinAt f (f' x) I x) {A B : Matrix ι ι 𝕜} (hA : A.IsHermitian)
+    {A B : Matrix ι ι 𝕜} (hd : ∀ x ∈ spectrum ℝ B, HasDerivWithinAt f (f' x) I x)
+    (hA : A.IsHermitian)
     (hB : B.IsHermitian) (hAI : spectrum ℝ A ⊆ I) (hBI : spectrum ℝ B ⊆ I) :
     RCLike.re ((A - B) * cfc f' B).trace ≤ RCLike.re (cfc f A - cfc f B).trace := by
   have key := re_trace_sum_cfc_mul_cfc_nonneg (A := A) (B := B)
     (f := ![f, fun _ ↦ 1, fun x ↦ -x, fun _ ↦ 1]) (g := ![fun _ ↦ 1, fun x ↦ -f x, f',
-      fun x ↦ x * f' x]) (I := I) (fun a ha h hh ↦ by
+      fun x ↦ x * f' x]) (fun a ha h hh ↦ by
         simp only [Fin.sum_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one,
           Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
         -- The supporting-line inequality `f(h) + (a - h) f'(h) ≤ f(a)`.
-        have hsup := hf.add_le_of_hasFDerivWithinAt hh ha (hd h hh).hasFDerivWithinAt
+        have hsup := hf.add_le_of_hasFDerivWithinAt (hBI hh) (hAI ha) (hd h hh).hasFDerivWithinAt
         rw [ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul] at hsup
-        linarith) hAI hBI
+        linarith)
   simp only [Fin.sum_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
     Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons] at key
   rw [cfc_const_one ℝ A hA.isSelfAdjoint, cfc_const_one ℝ B hB.isSelfAdjoint,
