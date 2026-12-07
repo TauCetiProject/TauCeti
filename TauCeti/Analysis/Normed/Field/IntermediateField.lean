@@ -24,6 +24,8 @@ a complete valued field.
 
 ## Main declarations
 
+* `IntermediateField.isometry_inclusion_topologicalClosure`: the inclusion of `A` into its
+  topological closure is an isometry.
 * `AlgHom.extendTopologicalClosure`: the continuous extension of a norm-preserving `K`-algebra map
   `A →ₐ[K] E` to `A.topologicalClosure`, with its uniqueness
   `AlgHom.extendTopologicalClosure_unique`.
@@ -42,7 +44,7 @@ variable {K L E : Type*} [Field K] [NormedField L] [Algebra K L] {A B : Intermed
 
 /-- The inclusion of an intermediate field of a normed field into its topological closure is an
 isometry. -/
-private theorem isometry_inclusion_topologicalClosure (A : IntermediateField K L) :
+theorem IntermediateField.isometry_inclusion_topologicalClosure (A : IntermediateField K L) :
     Isometry (inclusion A.le_topologicalClosure) :=
   Isometry.of_dist_eq fun _ _ ↦ rfl
 
@@ -51,36 +53,40 @@ namespace AlgHom
 variable [NormedRing E] [Algebra K E] [CompleteSpace E] (f : A →ₐ[K] E)
   (hf : ∀ x, ‖f x‖ = ‖(x : L)‖)
 
+/-- The extension of `f` to the topological closure of `A`, as a ring homomorphism; the underlying
+map of `AlgHom.extendTopologicalClosure`. -/
+private def extendClosureRingHom : A.topologicalClosure →+* E :=
+  IsDenseInducing.extendRingHom (i := (inclusion A.le_topologicalClosure).toRingHom)
+    (isometry_inclusion_topologicalClosure A).isUniformInducing
+    A.denseRange_inclusion_topologicalClosure
+    (AddMonoidHomClass.isometry_of_norm f hf).uniformContinuous
+
+private theorem extendClosureRingHom_apply_inclusion (x : A) :
+    extendClosureRingHom f hf (inclusion A.le_topologicalClosure x) = f x :=
+  IsDenseInducing.extendRingHom_eq _ _ _ x
+
+private theorem continuous_extendClosureRingHom : Continuous (extendClosureRingHom f hf) :=
+  IsDenseInducing.continuous_extendRingHom _ _ _
+
 /-- A norm-preserving `K`-algebra map `f : A →ₐ[K] E` from an intermediate field of a normed
 field into a complete normed ring extends to a `K`-algebra map on the topological closure of `A`.
 It is the unique continuous extension (`AlgHom.extendTopologicalClosure_unique`), and it preserves
 norms (`AlgHom.norm_extendTopologicalClosure_apply`). -/
 def extendTopologicalClosure : A.topologicalClosure →ₐ[K] E :=
-  { IsDenseInducing.extendRingHom (i := (inclusion A.le_topologicalClosure).toRingHom)
-      (isometry_inclusion_topologicalClosure A).isUniformInducing
-      A.denseRange_inclusion_topologicalClosure
-      (AddMonoidHomClass.isometry_of_norm f hf).uniformContinuous with
+  { extendClosureRingHom f hf with
     commutes' := fun r ↦ by
-      simpa using IsDenseInducing.extendRingHom_eq
-        (i := (inclusion A.le_topologicalClosure).toRingHom)
-        (isometry_inclusion_topologicalClosure A).isUniformInducing
-        A.denseRange_inclusion_topologicalClosure
-        (AddMonoidHomClass.isometry_of_norm f hf).uniformContinuous (algebraMap K A r) }
+      change extendClosureRingHom f hf _ = _
+      rw [← (inclusion A.le_topologicalClosure).commutes r,
+        extendClosureRingHom_apply_inclusion, f.commutes] }
 
 @[simp]
 theorem extendTopologicalClosure_apply_inclusion (x : A) :
     f.extendTopologicalClosure hf (inclusion A.le_topologicalClosure x) = f x :=
-  IsDenseInducing.extendRingHom_eq (i := (inclusion A.le_topologicalClosure).toRingHom)
-    (isometry_inclusion_topologicalClosure A).isUniformInducing
-    A.denseRange_inclusion_topologicalClosure
-    (AddMonoidHomClass.isometry_of_norm f hf).uniformContinuous x
+  extendClosureRingHom_apply_inclusion f hf x
 
 @[fun_prop]
 theorem continuous_extendTopologicalClosure : Continuous (f.extendTopologicalClosure hf) :=
-  IsDenseInducing.continuous_extendRingHom (i := (inclusion A.le_topologicalClosure).toRingHom)
-    (isometry_inclusion_topologicalClosure A).isUniformInducing
-    A.denseRange_inclusion_topologicalClosure
-    (AddMonoidHomClass.isometry_of_norm f hf).uniformContinuous
+  continuous_extendClosureRingHom f hf
 
 /-- The extension of a norm-preserving map to the topological closure preserves norms. -/
 theorem norm_extendTopologicalClosure_apply (x : A.topologicalClosure) :
@@ -136,22 +142,24 @@ private theorem extendClosureHom_apply_inclusion (x : A) :
   Subtype.ext <| (AlgHom.coe_codRestrict _ _ _ _).trans <|
     AlgHom.extendTopologicalClosure_apply_inclusion _ (norm_val_comp_apply e he) x
 
+/-- Extending `e.symm` after `e` gives the identity of the closure of `A`; applied to `e` and to
+`e.symm`, these are the two inverse laws of `AlgEquiv.extendTopologicalClosure`. -/
+private theorem extendClosureHom_symm_comp :
+    (extendClosureHom e.symm (norm_symm_apply e he)).comp (extendClosureHom e he) =
+      AlgHom.id K A.topologicalClosure :=
+  AlgHom.ext_topologicalClosure (by
+      rw [AlgHom.coe_comp]
+      exact (continuous_extendClosureHom _ _).comp (continuous_extendClosureHom _ _))
+    (by rw [AlgHom.coe_id]; exact continuous_id) fun x ↦ by
+      simp [extendClosureHom_apply_inclusion]
+
 /-- A norm-preserving `K`-algebra isomorphism `e : A ≃ₐ[K] B` between intermediate fields of a
 complete normed field extends to an isomorphism between their topological closures. It is the
 unique continuous such extension (`AlgEquiv.extendTopologicalClosure_unique`), and it preserves
 norms (`AlgEquiv.norm_extendTopologicalClosure_apply`). -/
 def extendTopologicalClosure : A.topologicalClosure ≃ₐ[K] B.topologicalClosure :=
   AlgEquiv.ofAlgHom (extendClosureHom e he) (extendClosureHom e.symm (norm_symm_apply e he))
-    (AlgHom.ext_topologicalClosure (by
-        rw [AlgHom.coe_comp]
-        exact (continuous_extendClosureHom _ _).comp (continuous_extendClosureHom _ _))
-      (by rw [AlgHom.coe_id]; exact continuous_id) fun y ↦ by
-        simp [extendClosureHom_apply_inclusion])
-    (AlgHom.ext_topologicalClosure (by
-        rw [AlgHom.coe_comp]
-        exact (continuous_extendClosureHom _ _).comp (continuous_extendClosureHom _ _))
-      (by rw [AlgHom.coe_id]; exact continuous_id) fun x ↦ by
-        simp [extendClosureHom_apply_inclusion])
+    (extendClosureHom_symm_comp e.symm (norm_symm_apply e he)) (extendClosureHom_symm_comp e he)
 
 private theorem coe_extendTopologicalClosure_apply (x : A.topologicalClosure) :
     (e.extendTopologicalClosure he x : L) =

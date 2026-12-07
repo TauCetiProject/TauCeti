@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Field.AlgebraicRadius
 public import TauCeti.Analysis.Normed.Field.IntermediateField
 
 import Mathlib.RingTheory.Polynomial.Tower
+import TauCeti.Analysis.Normed.Field.Ultra
 
 /-!
 # Temkin's primitive perturbation
@@ -22,7 +23,8 @@ algebraically closed ultrametric normed field containing `L` isometrically, for 
 over `K`.
 
 If `‖t' - t‖ < r_K(t)`, then `t` is transcendental over `K`, and sending `t` to `t'` preserves the
-norm of every rational function over `K` (`TauCeti.norm_aeval_eq_of_norm_sub_lt`). So it gives a
+norm of every polynomial over `K` (`TauCeti.norm_aeval_eq_of_norm_sub_lt`), hence of every
+rational function over `K`, a quotient of two polynomials. So it gives a
 norm-preserving `K`-isomorphism `K(t) ≃ K(t')`, which extends to the closures of these fields in
 `L`. The result is the *primitive perturbation*
 `TauCeti.primitivePerturbation : closure K(t) ≃ₐ[K] closure K(t')`, the unique continuous
@@ -59,33 +61,6 @@ open Polynomial IntermediateField
 
 namespace TauCeti
 
-section Division
-
-variable {M : Type*} [NormedField M] [IsUltrametricDist M]
-
-/-- In an ultrametric normed field, if `a'` and `b'` are relatively `ε`-close to `a` and `b ≠ 0`,
-and `‖b'‖ = ‖b‖`, then `a' / b'` is relatively `ε`-close to `a / b`. -/
-private theorem norm_div_sub_div_le {a b a' b' : M} {ε : ℝ} (hb : b ≠ 0)
-    (ha : ‖a' - a‖ ≤ ε * ‖a‖) (hb' : ‖b' - b‖ ≤ ε * ‖b‖) (hbb : ‖b'‖ = ‖b‖) :
-    ‖a' / b' - a / b‖ ≤ ε * ‖a / b‖ := by
-  have hb'0 : b' ≠ 0 := norm_ne_zero_iff.mp (hbb ▸ norm_ne_zero_iff.mpr hb)
-  have hnb : 0 < ‖b‖ := norm_pos_iff.mpr hb
-  have hsplit : a' / b' - a / b = ((a' - a) * b + a * (b - b')) / (b' * b) := by
-    field_simp
-    ring
-  have hnum : ‖(a' - a) * b + a * (b - b')‖ ≤ ε * ‖a‖ * ‖b‖ := by
-    refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
-    · rw [norm_mul]
-      exact mul_le_mul_of_nonneg_right ha hnb.le
-    · rw [norm_mul, norm_sub_rev]
-      calc ‖a‖ * ‖b' - b‖ ≤ ‖a‖ * (ε * ‖b‖) := mul_le_mul_of_nonneg_left hb' (norm_nonneg _)
-        _ = ε * ‖a‖ * ‖b‖ := by ring
-  rw [hsplit, norm_div, norm_mul, hbb, norm_div, div_le_iff₀ (mul_pos hnb hnb)]
-  calc ‖(a' - a) * b + a * (b - b')‖ ≤ ε * ‖a‖ * ‖b‖ := hnum
-    _ = ε * (‖a‖ / ‖b‖) * (‖b‖ * ‖b‖) := by field_simp
-
-end Division
-
 variable {K L M : Type*} [Field K] [NormedField L] [NormedField M] [IsUltrametricDist M]
   [IsAlgClosed M] [Algebra K L] [Algebra K M] [NormedAlgebra L M] [IsScalarTower K L M]
   {t t' : L}
@@ -121,6 +96,11 @@ private def simplePerturbation : K⟮t⟯ ≃ₐ[K] K⟮t'⟯ :=
   (RatFunc.algEquivOfTranscendental t (transcendental_left h)).symm.trans
     (RatFunc.algEquivOfTranscendental t' (transcendental_right h))
 
+omit [IsAlgClosed M] in
+private theorem simplePerturbation_gen :
+    simplePerturbation h (AdjoinSimple.gen K t) = AdjoinSimple.gen K t' :=
+  Subtype.ext <| by simp [simplePerturbation, AdjoinSimple.coe_gen]
+
 /-- The rational-function form of the perturbation estimates, computed in `M`. -/
 private theorem norm_coe_simplePerturbation (x : K⟮t⟯) :
     ‖(simplePerturbation h x : L) - x‖ ≤
@@ -130,7 +110,7 @@ private theorem norm_coe_simplePerturbation (x : K⟮t⟯) :
   have hM := norm_algebraMap_sub_lt h
   have hden : aeval (algebraMap L M t) u.denom ≠ 0 := fun h0 ↦
     transcendental_of_algebraicRadius_pos (algebraicRadius_pos h) ⟨_, u.denom_ne_zero, h0⟩
-  have key := norm_div_sub_div_le hden (norm_aeval_sub_aeval_le hM u.num)
+  have key := IsUltrametricDist.norm_div_sub_div_le hden (norm_aeval_sub_aeval_le hM u.num)
     (norm_aeval_sub_aeval_le hM u.denom) (norm_aeval_eq_of_norm_sub_lt hM u.denom)
   simp only [simplePerturbation, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply,
     RatFunc.algEquivOfTranscendental_apply]
@@ -166,10 +146,8 @@ variable (h : ‖t' - t‖ < algebraicRadius K (algebraMap L M t))
 theorem primitivePerturbation_apply_inclusion_gen :
     primitivePerturbation h (inclusion K⟮t⟯.le_topologicalClosure (AdjoinSimple.gen K t)) =
       inclusion K⟮t'⟯.le_topologicalClosure (AdjoinSimple.gen K t') := by
-  rw [primitivePerturbation, AlgEquiv.extendTopologicalClosure_apply_inclusion]
-  congr 1
-  apply Subtype.ext
-  simp [simplePerturbation, AdjoinSimple.coe_gen]
+  rw [primitivePerturbation, AlgEquiv.extendTopologicalClosure_apply_inclusion,
+    simplePerturbation_gen]
 
 /-- The primitive perturbation preserves norms. -/
 theorem norm_primitivePerturbation_apply (x : K⟮t⟯.topologicalClosure) :
@@ -211,9 +189,7 @@ theorem primitivePerturbation_unique
     refine adjoin_algHom_ext K fun y hy ↦ ?_
     rw [Set.mem_singleton_iff] at hy
     subst hy
-    have := primitivePerturbation_apply_inclusion_gen h
-    rw [primitivePerturbation, AlgEquiv.extendTopologicalClosure_apply_inclusion] at this
-    exact hgt.trans this.symm
+    exact hgt.trans (congrArg _ (simplePerturbation_gen h)).symm
   exact congr($this x)
 
 /-- For `t' = t` the primitive perturbation is the identity. -/

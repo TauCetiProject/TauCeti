@@ -10,6 +10,9 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.RingTheory.AlgebraicIndependent.Topological
 
+import Mathlib.Data.Multiset.Fintype
+import TauCeti.Analysis.Normed.Ring.Ultra
+
 /-!
 # The radius of an element over a subfield
 
@@ -121,57 +124,42 @@ theorem algebraicRadius_pos_iff_isTopAlgIndependent_singleton {K M : Type*} [Fie
 
 section Normed
 
-variable {K M : Type*} [CommRing K] [NormedField M] [IsUltrametricDist M] [Algebra K M] {t t' : M}
-
-/-- If every element of the multiset `s` is at distance at least `r` from `t` and
-`‖t' - t‖ < r`, then the products of the `t' - c` and of the `t - c` over `c ∈ s` differ by at
-most `‖t' - t‖ / r` times the norm of the second. -/
-private theorem norm_prod_sub_prod_le {r : ℝ} (h : ‖t' - t‖ < r) (s : Multiset M)
-    (hs : ∀ c ∈ s, r ≤ ‖t - c‖) :
-    ‖(s.map (t' - ·)).prod - (s.map (t - ·)).prod‖ ≤ ‖t' - t‖ / r * ‖(s.map (t - ·)).prod‖ := by
-  have hr : 0 < r := (norm_nonneg _).trans_lt h
-  induction s using Multiset.induction_on with
-  | empty => simpa using div_nonneg (norm_nonneg _) hr.le
-  | cons a s ih =>
-    simp only [Multiset.forall_mem_cons] at hs
-    have ha : ‖t' - a‖ = ‖t - a‖ := by
-      have hlt : ‖t' - t‖ < ‖t - a‖ := h.trans_le hs.1
-      rw [show t' - a = (t' - t) + (t - a) by abel,
-        IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne, max_eq_right hlt.le]
-    set P' := (s.map (t' - ·)).prod
-    set P := (s.map (t - ·)).prod
-    -- `(t' - a) P' - (t - a) P = (t' - a) (P' - P) + (t' - t) P`, and both terms are small.
-    have hsplit : (t' - a) * P' - (t - a) * P = (t' - a) * (P' - P) + (t' - t) * P := by ring
-    have h₁ : ‖(t' - a) * (P' - P)‖ ≤ ‖t' - t‖ / r * ‖(t - a) * P‖ := by
-      rw [norm_mul, norm_mul, ha, mul_left_comm]
-      exact mul_le_mul_of_nonneg_left (ih hs.2) (norm_nonneg _)
-    have h₂ : ‖(t' - t) * P‖ ≤ ‖t' - t‖ / r * ‖(t - a) * P‖ := by
-      rw [norm_mul, norm_mul, ← mul_assoc]
-      refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-      rw [div_mul_eq_mul_div, le_div_iff₀ hr]
-      exact mul_le_mul_of_nonneg_left hs.1 (norm_nonneg _)
-    simp only [Multiset.map_cons, Multiset.prod_cons]
-    rw [hsplit]
-    exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le h₁ h₂)
-
-variable [IsAlgClosed M]
+variable {K M : Type*} [CommRing K] [NormedField M] [IsUltrametricDist M] [IsAlgClosed M]
+  [Algebra K M] {t t' : M}
 
 /-- The perturbation estimate: if `‖t' - t‖ < r_K(t)`, then for every polynomial `p` over `K`,
 `‖p(t') - p(t)‖ ≤ ‖t' - t‖ / r_K(t) * ‖p(t)‖`. -/
 theorem norm_aeval_sub_aeval_le (h : ‖t' - t‖ < algebraicRadius K t) (p : K[X]) :
     ‖aeval t' p - aeval t p‖ ≤ ‖t' - t‖ / algebraicRadius K t * ‖aeval t p‖ := by
+  set r := algebraicRadius K t
   set q := p.map (algebraMap K M)
   rcases eq_or_ne q 0 with hq | hq
   · simp [← eval_map_algebraMap, q, hq]
-  have hroots : ∀ c ∈ q.roots, algebraicRadius K t ≤ ‖t - c‖ := fun c hc ↦ by
+  have hr : 0 < r := (norm_nonneg _).trans_lt h
+  have hroots : ∀ c ∈ q.roots, r ≤ ‖t - c‖ := fun c hc ↦ by
     rw [← dist_eq_norm]
     refine algebraicRadius_le_dist ⟨p, fun hp ↦ hq (by simp [q, hp]), ?_⟩
     rw [← eval_map_algebraMap]
     exact ((mem_roots hq).mp hc).eq_zero
+  -- Each factor `t' - c` is within `‖t' - t‖ / r * ‖t - c‖` of `t - c`.
+  classical
+  have hprod := norm_prod_sub_prod_le_mul_prod (s := (Finset.univ : Finset q.roots))
+    (f := fun c ↦ t' - c) (g := fun c ↦ t - c) (M := fun c ↦ ‖t - c‖)
+    (div_nonneg (norm_nonneg _) hr.le)
+    (fun c _ ↦ by
+      rw [← sub_add_sub_cancel t' t]
+      exact (IsUltrametricDist.norm_add_le_max _ _).trans
+        (max_le (h.trans_le (hroots c Multiset.coe_mem)).le le_rfl))
+    (fun _ _ ↦ le_rfl) fun c _ ↦ by
+      rw [sub_sub_sub_cancel_right]
+      calc ‖t' - t‖ = ‖t' - t‖ / r * r := (div_mul_cancel₀ _ hr.ne').symm
+        _ ≤ ‖t' - t‖ / r * ‖t - c‖ := by gcongr; exact hroots c Multiset.coe_mem
+  rw [← norm_prod] at hprod
+  simp only [Finset.prod_eq_multiset_prod, Multiset.map_univ] at hprod
   have hs := IsAlgClosed.splits q
   rw [← eval_map_algebraMap, ← eval_map_algebraMap, hs.eval_eq_prod_roots,
     hs.eval_eq_prod_roots, ← mul_sub, norm_mul, norm_mul, mul_left_comm]
-  exact mul_le_mul_of_nonneg_left (norm_prod_sub_prod_le h _ hroots) (norm_nonneg _)
+  exact mul_le_mul_of_nonneg_left hprod (norm_nonneg _)
 
 /-- If `‖t' - t‖ < r_K(t)`, then `t ↦ t'` preserves the norm of every polynomial expression over
 `K`: `‖p(t')‖ = ‖p(t)‖`. -/
