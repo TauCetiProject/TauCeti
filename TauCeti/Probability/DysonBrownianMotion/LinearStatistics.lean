@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.RealDeriv
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Basic.Complex.OfRealSub
 
 /-!
 # The Dyson generator on linear statistics of the empirical measure
@@ -78,7 +79,7 @@ private theorem sum_sum_Ioi_smul_inv_sq_sub_inv_sq {z : ℂ} (hz : z.im ≠ 0) {
       (∑ i, ((x i : ℂ) - z)⁻¹) * (∑ i, (((x i : ℂ) - z)⁻¹) ^ 2) -
         ∑ i, (((x i : ℂ) - z)⁻¹) ^ 3 := by
   set r : Fin n → ℂ := fun i ↦ ((x i : ℂ) - z)⁻¹ with hr
-  have hne (i : Fin n) : (x i : ℂ) - z ≠ 0 := fun h ↦ hz (by simpa using congrArg Complex.im h)
+  have hne (i : Fin n) : (x i : ℂ) - z ≠ 0 := Complex.ofReal_sub_ne_zero_of_im_ne_zero hz (x i)
   have hpair (i j : Fin n) (hij : i ≠ j) :
       (x i - x j)⁻¹ • (r j ^ 2 - r i ^ 2) = (r i + r j) * r i * r j := by
     have hxij : (x i : ℂ) - x j ≠ 0 := by exact_mod_cast sub_ne_zero.2 (hx.ne hij)
@@ -166,7 +167,7 @@ theorem dysonGenerator_resolventTransform_empiricalMeasureOfFintype (ℓ : ℂ �
           deriv (resolventTransform (empiricalMeasureOfFintype x : Measure ℝ)) z +
         ((2 / β - 1) / n) • ∫ t, resolvent z t ^ 3 ∂(empiricalMeasureOfFintype x : Measure ℝ)) := by
   set r : ℝ → ℂ := fun t ↦ ((t : ℂ) - z)⁻¹ with hr_def
-  have hne (t : ℝ) : (t : ℂ) - z ≠ 0 := fun h ↦ hz (by simpa using congrArg Complex.im h)
+  have hne := Complex.ofReal_sub_ne_zero_of_im_ne_zero hz
   have hres (t : ℝ) : resolvent z t = r t := Complex.resolvent_real_eq_inv z t
   have hr (t : ℝ) : HasDerivAt r (-r t ^ 2) t := by
     have := HasDerivAt.comp_ofReal (HasDerivAt.inv ((hasDerivAt_id (t : ℂ)).sub_const z) (hne t))
