@@ -90,6 +90,14 @@ theorem newtonFace_finite (P : SkewMonoidAlgebra K (Multiplicative ℤ))
   (P.support.finite_toSet.image toAdd).subset fun i hi ↦
     ⟨ofAdd i, mem_support_iff.mpr (coeff_ne_zero_of_mem_newtonFace hi), rfl⟩
 
+private theorem newtonFace_single_subset {v : AddValuation K (WithTop ℝ)} {σ : ℝ}
+    (a : Multiplicative ℤ) (x : K) : (single a x).newtonFace v σ ⊆ {a.toAdd} := by
+  refine Set.subset_singleton_iff.mpr fun i hi ↦ ?_
+  have hcoeff := coeff_ne_zero_of_mem_newtonFace hi
+  by_contra hia
+  have ha : a ≠ ofAdd i := fun h ↦ hia (by simpa using (congrArg toAdd h).symm)
+  exact hcoeff (by rw [coeff_single_apply, ite_eq_right ha])
+
 variable {L : Type*} [DivisionRing L]
 
 /-- A nonzero operator has a coefficient point on its lower supporting line at every
@@ -150,6 +158,19 @@ theorem newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest
 theorem newtonSlopeMultiplicity_zero (v : AddValuation K (WithTop ℝ)) (σ : ℝ) :
     (0 : SkewMonoidAlgebra K (Multiplicative ℤ)).newtonSlopeMultiplicity v σ = 0 := by
   simp [newtonSlopeMultiplicity, Int.csInf_empty, Int.csSup_empty]
+
+/-- A Laurent monomial has multiplicity zero at every geometric slope. -/
+@[simp]
+theorem newtonSlopeMultiplicity_single {v : AddValuation K (WithTop ℝ)} {σ : ℝ}
+    (a : Multiplicative ℤ) (x : K) : (single a x).newtonSlopeMultiplicity v σ = 0 := by
+  rcases Set.subset_singleton_iff_eq.mp (newtonFace_single_subset (v := v) (σ := σ) a x)
+    with h | h <;> simp [newtonSlopeMultiplicity, h, Int.csInf_empty, Int.csSup_empty]
+
+/-- The identity operator has no Newton slopes. -/
+@[simp]
+theorem newtonSlopeMultiplicity_one (v : AddValuation K (WithTop ℝ)) (σ : ℝ) :
+    (1 : SkewMonoidAlgebra K (Multiplicative ℤ)).newtonSlopeMultiplicity v σ = 0 := by
+  rw [one_def, newtonSlopeMultiplicity_single]
 
 section Mul
 
@@ -281,11 +302,7 @@ omit [MulSemiringAction (Multiplicative ℤ) L] in
 theorem newtonFace_single (a : Multiplicative ℤ) {x : L} (hx : x ≠ 0) :
     (single a x).newtonFace v σ = {a.toAdd} := by
   have hn := newtonFace_nonempty (P := single a x) (mt single_eq_zero.mp hx) v σ
-  refine hn.subset_singleton_iff.mp (Set.subset_singleton_iff.mpr fun i hi ↦ ?_)
-  have hcoeff := coeff_ne_zero_of_mem_newtonFace hi
-  by_contra hia
-  have ha : a ≠ ofAdd i := fun h ↦ hia (by simpa using (congrArg toAdd h).symm)
-  exact hcoeff (by rw [coeff_single_apply, ite_eq_right ha])
+  exact hn.subset_singleton_iff.mp (newtonFace_single_subset a x)
 
 include hv in
 /-- The lower supporting intercept of the product of two nonzero skew Laurent operators
@@ -316,22 +333,6 @@ theorem newtonSlopeMultiplicity_mul (hP : P ≠ 0) (hQ : Q ≠ 0) :
   have := hlP.2 huP.1
   have := hlQ.2 huQ.1
   omega
-
-omit [MulSemiringAction (Multiplicative ℤ) L] in
-/-- A Laurent monomial has multiplicity zero at every geometric slope. -/
-@[simp]
-theorem newtonSlopeMultiplicity_single (a : Multiplicative ℤ) (x : L) :
-    (single a x).newtonSlopeMultiplicity v σ = 0 := by
-  by_cases hx : x = 0
-  · simp [hx]
-  · simp [newtonSlopeMultiplicity, newtonFace_single a hx]
-
-omit [MulSemiringAction (Multiplicative ℤ) L] in
-/-- The identity operator has no Newton slopes. -/
-@[simp]
-theorem newtonSlopeMultiplicity_one (v : AddValuation L (WithTop ℝ)) (σ : ℝ) :
-    (1 : SkewMonoidAlgebra L (Multiplicative ℤ)).newtonSlopeMultiplicity v σ = 0 := by
-  rw [one_def, newtonSlopeMultiplicity_single]
 
 include hv in
 /-- A unit has multiplicity zero at every geometric slope. -/
