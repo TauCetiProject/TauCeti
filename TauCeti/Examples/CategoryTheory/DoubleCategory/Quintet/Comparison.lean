@@ -296,7 +296,7 @@ theorem quintet_repIso_singleton :
 /-- Replacing the empty top boundary of `(quintet Cat).expand.hId squaring.toPath` by
 `[𝟙 natCategory]` via the horizontal nullary comparison and returning via its inverse
 recovers the original cell. -/
-theorem quintet_changeTop_hUnitIso_roundtrip :
+theorem quintet_changeTop_symm_changeTop_hUnitIso :
     (quintet Cat).expand.changeTop
       ((quintet Cat).expandRepresentation.horizontal.unitIso natCategory).symm
       ((quintet Cat).expand.changeTop
@@ -312,7 +312,7 @@ theorem quintet_changeTop_hUnitIso_roundtrip :
 /-- Starting from a cell with top boundary `[𝟙 natCategory]`, replacing it by `[]` via the
 inverse horizontal nullary comparison and returning via the forward comparison recovers
 the cell. -/
-theorem quintet_changeTop_hUnitIso_symm_roundtrip
+theorem quintet_changeTop_changeTop_symm_hUnitIso
     (α : (quintet Cat).expand.Cell
       (@Quiver.Hom.toPath Cat (inferInstance : Category Cat).toQuiver natCategory natCategory
         ((quintet Cat).expandRepresentation.horizontal.unit natCategory))
@@ -330,7 +330,7 @@ theorem quintet_changeTop_hUnitIso_symm_roundtrip
 /-- Replacing the empty left boundary of `(quintet Cat).expand.vId squaring.toPath` by
 `[𝟙 natCategory]` via the vertical nullary comparison and returning via its inverse
 recovers the original cell. -/
-theorem quintet_changeLeft_vUnitIso_roundtrip :
+theorem quintet_changeLeft_symm_changeLeft_vUnitIso :
     (quintet Cat).expand.changeLeft
       ((quintet Cat).expandRepresentation.vertical.unitIso natCategory).symm
       ((quintet Cat).expand.changeLeft
