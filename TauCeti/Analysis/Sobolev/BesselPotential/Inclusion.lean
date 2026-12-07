@@ -123,7 +123,12 @@ public section
 noncomputable section
 
 open MeasureTheory FourierTransform TemperedDistribution
-open scoped ENNReal SchwartzMap BesselPotentialSpace Convolution
+open scoped ENNReal NNReal SchwartzMap BesselPotentialSpace Convolution
+
+/-- An order `s` with `s p > n`, where `n` is the dimension of `E`, is positive. -/
+theorem TauCeti.pos_of_finrank_lt_mul {E : Type*} [AddCommGroup E] [Module ℝ E] {s : ℝ}
+    {p : ℝ≥0} (hsp : (Module.finrank ℝ E : ℝ) < s * p) : 0 < s :=
+  pos_of_mul_pos_left ((Nat.cast_nonneg _).trans_lt hsp) p.coe_nonneg
 
 variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
