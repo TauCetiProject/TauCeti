@@ -337,7 +337,8 @@ private theorem exists_valuation_eq_exp_neg_one {x : 𝓞 L} (hx : complexConj L
   have hx0 : (x : L) * x ≠ 0 := mul_self_ne_zero.mpr fun h ↦
     hxp.ne_zero (by simp [RingOfIntegers.coe_eq_zero_iff.mp h])
   let b : K := ⟨x * x, hxK⟩
-  have hb : algebraMap K L b = x * x := rfl
+  have hb : algebraMap K L b = x * x := by
+    rw [Subfield.algebraMap_ofSubfield, Subfield.coe_subtype]
   let β : 𝓞 K := ⟨b, (isIntegral_algebraMap_iff (R := ℤ) (A := K) (B := L)).mp
     (hb ▸ (x * x).isIntegral_coe)⟩
   have hβ : algebraMap (𝓞 K) K β = b := RingOfIntegers.map_mk _ _
