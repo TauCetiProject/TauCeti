@@ -28,9 +28,10 @@ isomorphism of Banach spaces
 terminal-data map `u ↦ (∂ₜu + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u, u(·, T))` of the backward operator
 (`TauCeti.ParabolicCkHolderSpace.euclideanTerminalDataCLE`). No symmetry of `a`, no sign condition
 on `c` and no compatibility condition between the data is needed on the whole space. Since the
-initial-data operator is invertible, its inverse is continuous in operator norm as a function of
-the coefficients at every such triple
-(`TauCeti.ParabolicCkHolderSpace.continuousAt_inverse_initialDataL`).
+initial-data and terminal-data operators are invertible, their inverses are continuous in operator
+norm as functions of the coefficients at every such triple
+(`TauCeti.ParabolicCkHolderSpace.continuousAt_inverse_initialDataL` and
+`TauCeti.ParabolicCkHolderSpace.continuousAt_inverse_terminalDataL`).
 
 The inverses are bounded uniformly in the coefficients: for an ellipticity constant `λ > 0`, a bound
 `K` on the norms of the coefficients in `C_{par,b}^{k+α}` and a bound `T₀` on the horizon, there is
