@@ -46,7 +46,7 @@ a natural isomorphism of functors on `GrpCat`.
 
 ## Main results
 
-* `TauCeti.classifyingSpaceSingularHomologyIsoGroupHomology_eq`: the case `V = k`.
+* `TauCeti.classifyingSpaceSingularHomologyIsoGroupHomology_def`: the case `V = k`.
 * `MonoidHom.classifyingSpaceSingularHomologyIsoGroupHomologyTrivial_hom_naturality`,
   `MonoidHom.classifyingSpaceSingularHomologyIsoGroupHomologyTrivial_inv_naturality`,
   `MonoidHom.classifyingSpaceSingularHomologyIsoGroupHomology_hom_naturality`,
@@ -98,7 +98,7 @@ def classifyingSpaceSingularHomologyIsoGroupHomology (G : Type u) [Group G] (n :
 
 /-- `classifyingSpaceSingularHomologyIsoGroupHomology` is
 `classifyingSpaceSingularHomologyIsoGroupHomologyTrivial` with coefficients `V = k`. -/
-theorem classifyingSpaceSingularHomologyIsoGroupHomology_eq (G : Type u) [Group G] (n : ℕ) :
+theorem classifyingSpaceSingularHomologyIsoGroupHomology_def (G : Type u) [Group G] (n : ℕ) :
     classifyingSpaceSingularHomologyIsoGroupHomology k G n =
       classifyingSpaceSingularHomologyIsoGroupHomologyTrivial k k G n :=
   (rfl)
@@ -181,8 +181,7 @@ theorem classifyingSpaceSingularHomologyIsoGroupHomology_inv_naturality
         (𝟙 (Rep.trivial k G k)) n ≫ (classifyingSpaceSingularHomologyIsoGroupHomology k H n).inv =
       (classifyingSpaceSingularHomologyIsoGroupHomology k G n).inv ≫
         HomologicalComplex.homologyMap
-          ((singularChains k).map (TopCat.ofHom φ.classifyingSpaceMap)) n := by
-  rw [Iso.comp_inv_eq, Category.assoc,
-    φ.classifyingSpaceSingularHomologyIsoGroupHomology_hom_naturality k n, Iso.inv_hom_id_assoc]
+          ((singularChains k).map (TopCat.ofHom φ.classifyingSpaceMap)) n :=
+  φ.classifyingSpaceSingularHomologyIsoGroupHomologyTrivial_inv_naturality k k n
 
 end MonoidHom
