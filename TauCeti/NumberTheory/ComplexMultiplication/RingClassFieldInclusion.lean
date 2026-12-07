@@ -38,7 +38,8 @@ variable {K : IntermediateField ℚ ℂ} [NumberField K] [IsTotallyComplex K]
 variable (O : NumberFieldOrder K) (hK : finrank ℚ K = 2)
 
 /-- For every nonzero fractional ideal `I` of `O`, the field `K(j(I))` lies in the image of
-the ring class field under every `K`-algebra embedding into `ℂ` (Cox, Theorem 11.1(ii)). -/
+the ring class field under every `K`-algebra embedding into `ℂ`. This is the first inclusion of
+Cox, Theorem 11.1(ii). -/
 theorem adjoin_jInvariant_le_ringClassField_fieldRange (I : O.nonzeroFractionalIdeals)
     (e : ringClassField O →ₐ[K] ℂ) :
     K⟮O.jInvariant hK (IsTotallyComplex.complexEmbedding_not_isReal K.val.toRingHom) I⟯ ≤
