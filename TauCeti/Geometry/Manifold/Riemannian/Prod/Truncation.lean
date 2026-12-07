@@ -64,11 +64,12 @@ This is the case `M × N` of the single-manifold statement
 `TauCeti.Manifold.SobolevH1.exists_comp_projection_eq_integralOperatorL2`.
 
 Together these approximate the bounded amplified terms `S ⊗ 1` and `1 ⊗ S'` of an operator on
-`M × N`, in the norm of `H¹(M × N) → L²(M × N)`, by integral operators with smooth kernels built
-from finitely many products of eigenfunctions, with error at most `‖S‖ / R` (respectively
-`‖S'‖ / R`): apply the truncation estimate to the amplification read on `L²(M × N)`, whose norm
-is at most `‖S‖` by `ContinuousLinearMap.norm_rTensorCompletion_le` (or
-`ContinuousLinearMap.norm_lTensorCompletion_le`) and the unitarity of `prodL2Equiv`. These are
+`M × N`, in the norm of `H¹(M × N) → L²(M × N)`, by integral operators with smooth kernels, with
+error at most `‖S‖ / R` (respectively `‖S'‖ / R`); the statements record only that such kernels
+exist, while the proofs use the kernels of the truncations above. To prove them, apply the
+truncation estimate to the amplification read on `L²(M × N)`, whose norm is at most `‖S‖` by
+`ContinuousLinearMap.norm_rTensorCompletion_le` (or `ContinuousLinearMap.norm_lTensorCompletion_le`)
+and the unitarity of `prodL2Equiv`. These are
 `exists_norm_rTensorCompletion_comp_toLp_sub_integralOperatorL2_comp_toLp_le` and
 `exists_norm_lTensorCompletion_comp_toLp_sub_integralOperatorL2_comp_toLp_le` in the namespace
 `TauCeti.Manifold.SobolevH1`. Such amplified terms arise as the smoothing remainders of the factors
@@ -164,22 +165,6 @@ theorem norm_comp_toLp_sub_comp_projection_prod_comp_toLp_le
       (Manifold.smoothLaplaceBeltrami_prod_mul_of_eq_neg_smul (hμ p.1) (hν p.2))) T hR :)
 
 /-! ### Smooth kernels of the truncated amplifications -/
-
-omit [I.Boundaryless] [J.Boundaryless] [CompactSpace M] [T2Space M] [CompactSpace N]
-  [T2Space N] in
-/-- An operator on `L²(M) ⊗̂ L²(N)`, read on `L²(M × N)` through `prodL2Equiv`, has at most its
-norm. -/
-private theorem norm_conj_prodL2Equiv_le
-    (X : Completion (Lp ℝ 2 (riemannianVolume I M) ⊗[ℝ] Lp ℝ 2 (riemannianVolume J N)) →L[ℝ]
-      Completion (Lp ℝ 2 (riemannianVolume I M) ⊗[ℝ] Lp ℝ 2 (riemannianVolume J N))) :
-    ‖((prodL2Equiv I M J N).toContinuousLinearEquiv :
-          _ →L[ℝ] Lp ℝ 2 (riemannianVolume (I.prod J) (M × N))) ∘L X ∘L
-        ((prodL2Equiv I M J N).symm.toContinuousLinearEquiv :
-          Lp ℝ 2 (riemannianVolume (I.prod J) (M × N)) →L[ℝ] _)‖ ≤ ‖X‖ :=
-  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg X) fun f ↦ by
-    simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map] using
-      X.le_opNorm ((prodL2Equiv I M J N).symm f)
 
 omit [I.Boundaryless] [J.Boundaryless] [T2Space M] [T2Space N] in
 /-- The amplification `S ⊗ 1`, read on `L²(M × N)`, sends the product basis vector `B (i, j)`, the
@@ -289,8 +274,9 @@ the amplification `S ⊗ 1`, read on `L²(M × N)`, in the operator norm from `H
 
 `‖(S ⊗ 1) ∘ J - T_K ∘ J‖ ≤ ‖S‖ / R`,
 
-where `J : H¹(M × N) → L²(M × N)` is the value map. The operator `T_K` is the truncation of
-`S ⊗ 1` by the spectral projection of the shifted Laplacian of `M × N` at `R²`
+where `J : H¹(M × N) → L²(M × N)` is the value map. The statement records only that such a `K`
+exists. The proof takes for `T_K` the truncation of `S ⊗ 1` by the spectral projection of the
+shifted Laplacian of `M × N` at `R²`
 (`TauCeti.Manifold.SobolevH1.exists_rTensorCompletion_comp_projection_eq_integralOperatorL2`). -/
 theorem exists_norm_rTensorCompletion_comp_toLp_sub_integralOperatorL2_comp_toLp_le
     (hu : ∀ i, toLp (ofSmooth (u i)) = b i) (hμ : ∀ i, smoothLaplaceBeltrami I M (u i) = -μ i • u i)
@@ -316,8 +302,10 @@ theorem exists_norm_rTensorCompletion_comp_toLp_sub_integralOperatorL2_comp_toLp
     (fun p ↦ ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq
       (Manifold.smoothLaplaceBeltrami_prod_mul_of_eq_neg_smul (hμ p.1) (hν p.2))) _ hR
     fun p hp ↦ rTensorCompletion_mapₗᵢ_tensorProduct hv S (hw p.1 (by linarith [hν₀ p.2]))
-  exact ⟨K, hK.trans (div_le_div_of_nonneg_right ((norm_conj_prodL2Equiv_le _).trans
-    (ContinuousLinearMap.norm_rTensorCompletion_le S)) hR.le)⟩
+  exact ⟨K, hK.trans (div_le_div_of_nonneg_right (by
+    simpa only [ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
+      ContinuousLinearMap.opNorm_comp_linearIsometryEquiv] using
+      ContinuousLinearMap.norm_rTensorCompletion_le S) hR.le)⟩
 
 /-- **Approximation of `1 ⊗ S'` by operators with smooth kernels in `H¹(M × N)`.** Let `uᵢ` and
 `vⱼ` be smooth eigenfunctions, `Δ uᵢ = -μᵢ uᵢ` and `Δ vⱼ = -νⱼ vⱼ`, whose classes form Hilbert bases
@@ -328,7 +316,10 @@ operator `T_K` with a smooth kernel `K` on `(M × N) × (M × N)` approximating 
 
 `‖(1 ⊗ S') ∘ J - T_K ∘ J‖ ≤ ‖S'‖ / R`,
 
-where `J : H¹(M × N) → L²(M × N)` is the value map. -/
+where `J : H¹(M × N) → L²(M × N)` is the value map. The statement records only that such a `K`
+exists. The proof takes for `T_K` the truncation of `1 ⊗ S'` by the spectral projection of the
+shifted Laplacian of `M × N` at `R²`
+(`TauCeti.Manifold.SobolevH1.exists_lTensorCompletion_comp_projection_eq_integralOperatorL2`). -/
 theorem exists_norm_lTensorCompletion_comp_toLp_sub_integralOperatorL2_comp_toLp_le
     (hu : ∀ i, toLp (ofSmooth (u i)) = b i) (hμ : ∀ i, smoothLaplaceBeltrami I M (u i) = -μ i • u i)
     (hv : ∀ j, toLp (ofSmooth (v j)) = b' j)
@@ -353,7 +344,9 @@ theorem exists_norm_lTensorCompletion_comp_toLp_sub_integralOperatorL2_comp_toLp
     (fun p ↦ ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq
       (Manifold.smoothLaplaceBeltrami_prod_mul_of_eq_neg_smul (hμ p.1) (hν p.2))) _ hR
     fun p hp ↦ lTensorCompletion_mapₗᵢ_tensorProduct hu S' (hw' p.2 (by linarith [hμ₀ p.1]))
-  exact ⟨K, hK.trans (div_le_div_of_nonneg_right ((norm_conj_prodL2Equiv_le _).trans
-    (ContinuousLinearMap.norm_lTensorCompletion_le S')) hR.le)⟩
+  exact ⟨K, hK.trans (div_le_div_of_nonneg_right (by
+    simpa only [ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
+      ContinuousLinearMap.opNorm_comp_linearIsometryEquiv] using
+      ContinuousLinearMap.norm_lTensorCompletion_le S') hR.le)⟩
 
 end TauCeti.Manifold.SobolevH1
