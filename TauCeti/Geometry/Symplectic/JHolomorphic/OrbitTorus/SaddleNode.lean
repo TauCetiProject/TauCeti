@@ -88,10 +88,8 @@ theorem orbitTorusTwistSign_eq_update_zero_neg [DecidableEq (ℤ × ℤ →+ ZMo
       (-orbitTorusTwistSign P 0) := by
   have h₀ : (0 : ℤ × ℤ →+ ZMod 2) ≠ prodIntAddMonoidHomEquiv (ZMod 2) (0, 1) := fun h ↦ by
     simpa using DFunLike.congr_fun h (0, 1)
-  have hι : orbitTorusTwistSign P (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)) =
-      SignType.sign (1 + P).det := by
-    simp [orbitTorusTwistSign_def]
-  rw [orbitTorusTwistSign_eq_update_update P, h₁, h₂, ← hι, Function.update_comm h₀,
+  rw [orbitTorusTwistSign_eq_update_update P, h₁, h₂,
+    ← orbitTorusTwistSign_prodIntAddMonoidHomEquiv_zero_one, Function.update_comm h₀,
     Function.update_eq_self, orbitTorusTwistSign_zero]
 
 end Signs

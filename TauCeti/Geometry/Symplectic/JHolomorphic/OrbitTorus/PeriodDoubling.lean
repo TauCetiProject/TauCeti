@@ -97,10 +97,8 @@ theorem orbitTorusTwistSign_eq_update_neg [DecidableEq (ℤ × ℤ →+ ZMod 2)]
     orbitTorusTwistSign P₁ = Function.update (orbitTorusTwistSign P₀)
       (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1))
       (-orbitTorusTwistSign P₀ (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1))) := by
-  have hι : orbitTorusTwistSign P₀ (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)) =
-      SignType.sign (1 + P₀).det := by
-    simp [orbitTorusTwistSign_def]
-  rw [orbitTorusTwistSign_eq_update_update P₀, h₁, h₂, hι, ← orbitTorusTwistSign_zero,
+  rw [orbitTorusTwistSign_eq_update_update P₀, h₁, h₂,
+    orbitTorusTwistSign_prodIntAddMonoidHomEquiv_zero_one, ← orbitTorusTwistSign_zero,
     Function.update_eq_self]
 
 /-- **The weight of the double cover of an orbit torus along the orbit.** Let `ι` be the sign
