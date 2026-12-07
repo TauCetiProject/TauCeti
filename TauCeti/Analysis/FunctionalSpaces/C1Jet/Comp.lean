@@ -126,6 +126,20 @@ theorem add_comp (j k : C1Jet 𝕜 J V) (Φ : C1Jet ℝ K F) (hK : Convex ℝ K)
     (j + k).comp Φ hK hJ hΦ = j.comp Φ hK hJ hΦ + k.comp Φ hK hJ hΦ := by
   simpa only [compCLM_apply] using (compCLM 𝕜 V Φ hK hJ hΦ).map_add j k
 
+/-- Pullback preserves negation of jets. -/
+@[simp]
+theorem neg_comp (j : C1Jet 𝕜 J V) (Φ : C1Jet ℝ K F) (hK : Convex ℝ K)
+    (hJ : Convex ℝ J) (hΦ : ∀ x : K, Φ.value x ∈ J) :
+    (-j).comp Φ hK hJ hΦ = -(j.comp Φ hK hJ hΦ) := by
+  simpa only [compCLM_apply] using (compCLM 𝕜 V Φ hK hJ hΦ).map_neg j
+
+/-- Pullback preserves subtraction of jets. -/
+@[simp]
+theorem sub_comp (j k : C1Jet 𝕜 J V) (Φ : C1Jet ℝ K F) (hK : Convex ℝ K)
+    (hJ : Convex ℝ J) (hΦ : ∀ x : K, Φ.value x ∈ J) :
+    (j - k).comp Φ hK hJ hΦ = j.comp Φ hK hJ hΦ - k.comp Φ hK hJ hΦ := by
+  simpa only [compCLM_apply] using (compCLM 𝕜 V Φ hK hJ hΦ).map_sub j k
+
 /-- Pullback preserves scalar multiplication of jets. -/
 @[simp]
 theorem smul_comp (c : 𝕜) (j : C1Jet 𝕜 J V) (Φ : C1Jet ℝ K F) (hK : Convex ℝ K)
