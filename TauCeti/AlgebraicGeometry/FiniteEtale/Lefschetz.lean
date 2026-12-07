@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.PuncturedSpectrum
 public import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.RingTheory.Regular.Flat
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-import TauCeti.AlgebraicGeometry.FiniteEtale.Extension
+import TauCeti.AlgebraicGeometry.FiniteEtale.Sections
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
@@ -294,8 +294,8 @@ private lemma exists_lift_sections_of_isAdicComplete (hdepth : 2 ≤ depth (Modu
   intro ψ hψ
   let := (((Scheme.ΓSpecIso (.of A)).inv ≫
     (V.obj.hom ≫ (puncturedSpectrum A).ι).appTop).hom).toAlgebra
-  have := formallyEtale_localization_away_sections A hdepth V ha
-  have := formallyEtale_localization_away_sections A hdepth V hb
+  have := formallyEtale_away_sections_puncturedSpectrum hdepth V ha
+  have := formallyEtale_away_sections_puncturedSpectrum hdepth V hb
   let J := (Ideal.span {f}).map (algebraMap A R)
   have : IsAdicComplete J R :=
     (IsAdicComplete.map_algebraMap_iff _ _).mpr (IsAdicComplete.of_finite _ R)

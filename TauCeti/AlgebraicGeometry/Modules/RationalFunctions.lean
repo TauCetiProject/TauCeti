@@ -554,9 +554,8 @@ variable (X)
 It is the pushforward along `Spec K(X) ⟶ X` of multiplication by the corresponding global
 function on `Spec K(X)`, so no sheaf-theoretic gluing is needed to build it. -/
 def rationalFunctionsMul (f : X.functionField) :
-    rationalFunctions X ⟶ rationalFunctions X := by
-  let _ : Nonempty ((⊤ : X.Opens) : Type u) := instNonemptyTop
-  exact (Scheme.Modules.pushforward (fromSpecFunctionField X)).map
+    rationalFunctions X ⟶ rationalFunctions X :=
+  (Scheme.Modules.pushforward (fromSpecFunctionField X)).map
     (Scheme.Modules.globalSectionsSmul (SheafOfModules.unit _)
       ((rationalFunctionsRingEquiv (X := X) ⊤).symm f))
 
@@ -568,7 +567,6 @@ theorem rationalFunctionsEquiv_rationalFunctionsMul_app (f : X.functionField) (U
     [Nonempty U] (s : Γ(rationalFunctions X, U)) :
     rationalFunctionsEquiv U (Scheme.Modules.Hom.app (rationalFunctionsMul X f) U s) =
       f * rationalFunctionsEquiv U s := by
-  let _ : Nonempty ((⊤ : X.Opens) : Type u) := instNonemptyTop
   -- The pushforward of a scalar multiplication acts on sections over `U` as the scalar
   -- multiplication over the preimage of `U`, which is multiplication in the ring of sections.
   have hval : rationalFunctionsSectionsEquiv X U
@@ -589,7 +587,6 @@ theorem rationalFunctionsEquiv_rationalFunctionsMul_app (f : X.functionField) (U
 @[simp]
 theorem rationalFunctionsMul_mul (f g : X.functionField) :
     rationalFunctionsMul X (f * g) = rationalFunctionsMul X g ≫ rationalFunctionsMul X f := by
-  let _ : Nonempty ((⊤ : X.Opens) : Type u) := instNonemptyTop
   simp only [rationalFunctionsMul, map_mul]
   let M : (Spec X.functionField).Modules :=
     SheafOfModules.unit (Spec X.functionField).ringCatSheaf
@@ -606,7 +603,6 @@ theorem rationalFunctionsMul_mul (f g : X.functionField) :
 /-- Multiplication by `1` is the identity. -/
 @[simp]
 theorem rationalFunctionsMul_one : rationalFunctionsMul X 1 = 𝟙 _ := by
-  let _ : Nonempty ((⊤ : X.Opens) : Type u) := instNonemptyTop
   simp only [rationalFunctionsMul, map_one]
   let M : (Spec X.functionField).Modules :=
     SheafOfModules.unit (Spec X.functionField).ringCatSheaf
@@ -620,7 +616,6 @@ theorem rationalFunctionsMul_one : rationalFunctionsMul X 1 = 𝟙 _ := by
 /-- Multiplication by `0` is the zero endomorphism. -/
 @[simp]
 theorem rationalFunctionsMul_zero : rationalFunctionsMul X 0 = 0 := by
-  let _ : Nonempty ((⊤ : X.Opens) : Type u) := instNonemptyTop
   simp only [rationalFunctionsMul, map_zero]
   let M : (Spec X.functionField).Modules :=
     SheafOfModules.unit (Spec X.functionField).ringCatSheaf
