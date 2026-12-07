@@ -15,8 +15,11 @@ import Mathlib.Order.SupClosed
 # The solvable radical of a finite group
 
 `Subgroup.solvableRadical G` is the join of the normal solvable subgroups of `G`. It is
-characteristic for every group. For a finite group it is solvable, hence the largest normal
-solvable subgroup, and the quotient by it has trivial solvable radical.
+characteristic for every group. If its carrier is finite, it is solvable, hence the largest normal
+solvable subgroup. It is then trivial exactly when the group has no abelian minimal normal
+subgroup. The quotient by any solvable radical has trivial solvable radical, and surjective
+homomorphisms with solvable kernel preserve the radical. These statements apply in particular to
+every finite group.
 
 A join of solvable subgroups is solvable when the first normalizes the second, by Mathlib's
 `QuotientGroup.quotientInfEquivProdNormalizerQuotient` and
