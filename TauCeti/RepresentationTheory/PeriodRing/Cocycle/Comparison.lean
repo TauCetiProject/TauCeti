@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.PeriodRing.Cocycle.Basic
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Dimension.LinearMap
-import TauCeti.Algebra.Module.Filtration.Finrank
 import TauCeti.RepresentationTheory.PeriodRing.ChangeOfRing
 
 /-!
@@ -25,12 +24,8 @@ Properties of `Representation.periodCocycles B ρ` for a representation `ρ` of 
 * **Group cohomology and dimension**: `c ∈ ρ.periodCocycles B` iff `1 ⊗ c` lies in
   `groupCohomology.coboundaries₁ (Rep.of (ρ.periodRepresentation B))`, `ρ.periodCocycles B`
   lies in `cocycles₁` for nontrivial `B` over a field,
-  `dim_F (ρ.periodCocycles B) + dim_F ρ.invariants = dim_F V + dim_F (Z_B / B¹)`, and when a
-  multiset `J` records the graded-piece dimensions of an exhaustive decreasing filtration `Fil` on
-  a finite-dimensional `K`-space `D`, the cocycle rank formula
-  `dim_F (ρ.periodCocycles B) = dim_F V + [K : F] · #{u ∈ J : u < m}` is equivalent to the
-  Bloch–Kato dimension formula
-  `dim_F (Z_B / B¹) = [K : F] · dim_K (D / Fil m) + dim_F ρ.invariants`.
+  `dim_F (ρ.periodCocycles B) + dim_F ρ.invariants = dim_F V + dim_F (Z_B / B¹)`, and
+  `dim_F (ρ.periodCocycles B) = dim_F V + d ↔ dim_F (Z_B / B¹) = d + dim_F ρ.invariants`.
 
 ## Provenance
 
@@ -153,27 +148,6 @@ theorem finrank_periodCocycles_eq_add_iff [Group G] [MulSemiringAction G B]
         d + Module.finrank F ρ.invariants := by
   have h := finrank_periodCocycles_add_finrank_invariants B ρ
   omega
-
-/-- Given a field extension `K / F`, an exhaustive decreasing filtration `Fil` on a
-finite-dimensional `K`-space `D`, and a multiset `J : Multiset ℤ` whose multiplicities equal the
-graded-piece dimensions `finrank K (Fil u ⧸ Fil (u + 1))`, the cocycle rank formula
-`finrank F (ρ.periodCocycles B) = finrank F V + [K : F] · #{u ∈ J : u < m}` is equivalent to the
-Bloch–Kato dimension formula
-`finrank F (Z_B / B¹) = [K : F] · finrank K (D ⧸ Fil m) + finrank F ρ.invariants`. -/
-theorem finrank_periodCocycles_eq_add_mul_card_filter_lt_iff [Group G] [MulSemiringAction G B]
-    [SMulCommClass G F B] (ρ : Representation F G V) [Module.Finite F (ρ.periodCocycles B)]
-    {K D : Type*} [Field K] [Algebra F K] [AddCommGroup D] [Module K D] [Module.Finite K D]
-    {Fil : ℤ → Submodule K D} (hFil : Antitone Fil) (htop : ⨆ i, Fil i = ⊤)
-    {J : Multiset ℤ}
-    (hJ : ∀ u : ℤ, J.count u = Module.finrank K (Fil u ⧸ (Fil (u + 1)).comap (Fil u).subtype))
-    (m : ℤ) :
-    Module.finrank F (ρ.periodCocycles B) =
-        Module.finrank F V + Module.finrank F K * (J.filter (· < m)).card ↔
-      Module.finrank F (ρ.periodCocycles B ⧸
-        (LinearMap.range ρ.coboundary).comap (ρ.periodCocycles B).subtype) =
-        Module.finrank F K * Module.finrank K (D ⧸ Fil m) + Module.finrank F ρ.invariants := by
-  rw [TauCeti.card_filter_lt_eq_finrank_quotient_of_antitone hFil htop hJ m]
-  exact finrank_periodCocycles_eq_add_iff B ρ _
 
 end Finrank
 
