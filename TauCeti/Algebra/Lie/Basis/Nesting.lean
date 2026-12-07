@@ -52,14 +52,8 @@ variable {ι R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
 sends the whole span of these basis vectors there. -/
 theorem lie_mem_span_image_of_forall {e : Basis ι R L} {x : L} {s t : Set ι}
     (H : ∀ l ∈ s, ⁅x, e l⁆ ∈ span R (e '' t)) {y : L} (hy : y ∈ span R (e '' s)) :
-    ⁅x, y⁆ ∈ span R (e '' t) := by
-  induction hy using span_induction with
-  | mem _ hy =>
-    obtain ⟨l, hl, rfl⟩ := hy
-    exact H l hl
-  | zero => simp
-  | add _ _ _ _ hy hz => rw [lie_add]; exact add_mem hy hz
-  | smul c _ _ hy => rw [lie_smul]; exact smul_mem _ c hy
+    ⁅x, y⁆ ∈ span R (e '' t) :=
+  (span_le (p := (span R (e '' t)).comap (toEnd R L L x))).mpr (forall_mem_image.mpr H) hy
 
 variable [LinearOrder ι]
 

@@ -152,17 +152,12 @@ theorem exists_basis_weight_lowerCentralSeries :
       (∀ k x, x ∈ lowerCentralSeries K L L k ↔ ∀ i, w i ≤ k → b.repr x i = 0) ∧
       ∀ i j k, w k < w i + w j → b.repr ⁅b i, b j⁆ k = 0 := by
   obtain ⟨N, hN⟩ := LieModule.IsNilpotent.nilpotent K L L
-  obtain ⟨b, w, hweight, hmem⟩ := exists_basis_weight_of_antitone
-    (fun k ↦ (lowerCentralSeries K L L k).toSubmodule)
-    (fun _ _ h ↦ antitone_lowerCentralSeries K L L h)
-    (by simp) N (by simp [hN])
-  -- The basis is adapted to the lower central filtration, whose layer `k + 1` is `C k`.
-  have hadapted : (LieFiltration.lowerCentral K L).IsAdapted b w := by
-    refine LieFiltration.isAdapted_iff.mpr ⟨fun i ↦ (hweight i).1, fun j x ↦ ?_⟩
-    rcases j with _ | k
-    · simp
-    · simpa [Nat.lt_add_one_iff] using hmem k x
-  exact ⟨N, b, w, hweight, hmem, fun _ _ _ hk ↦ hadapted.repr_lie_eq_zero_of_lt hk⟩
+  -- An adapted basis for the lower central filtration, whose layer `k + 1` is `C k`.
+  obtain ⟨b, w, -, hwN, hadapted, -⟩ := LieFiltration.exists_isAdapted_isNesting
+    (LieFiltration.lowerCentral K L) (s := N) (by simp) (by simp [hN])
+  refine ⟨N, b, w, fun i ↦ ⟨hadapted.one_le i, hwN i⟩, fun k x ↦ ?_,
+    fun _ _ _ hk ↦ hadapted.repr_lie_eq_zero_of_lt hk⟩
+  simpa [Nat.lt_add_one_iff] using hadapted.mem_layer_iff (j := k + 1) (x := x)
 
 end LowerCentralSeries
 
