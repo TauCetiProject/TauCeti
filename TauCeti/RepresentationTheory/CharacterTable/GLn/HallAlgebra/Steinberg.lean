@@ -53,11 +53,13 @@ theorem rankPart_moebius_succ_eq_neg_sub_sum (n : ℕ) :
       ∑ j : Fin n, rankPart (j.val + 1) moebius * rankPart (n - j.val) constOne := by
   have hzero : rankPart (n + 1) ((moebius : HallAlgebra k) * constOne) = 0 := by
     rw [moebius_mul_constOne, one_eq_rankPart, rankPart_rankPart_of_ne (Nat.succ_ne_zero n)]
-  rw [rankPart_mul, Finset.sum_range_succ, Nat.sub_self, ← one_eq_rankPart, mul_one,
-    Finset.sum_range_succ', rankPart_zero_moebius, one_mul, Nat.sub_zero,
-    ← Fin.sum_univ_eq_sum_range] at hzero
-  simp only [Nat.add_sub_add_right] at hzero
-  rw [eq_neg_of_add_eq_zero_right hzero]
+  have hsplit : rankPart (n + 1) ((moebius : HallAlgebra k) * constOne) =
+      (∑ j : Fin n, rankPart (j.val + 1) moebius * rankPart (n - j.val) constOne) +
+        rankPart (n + 1) constOne + rankPart (n + 1) moebius := by
+    rw [rankPart_mul, Finset.sum_range_succ, Finset.sum_range_succ',
+      Fin.sum_univ_eq_sum_range (fun x ↦ rankPart (x + 1) moebius * rankPart (n - x) constOne)]
+    simp [← one_eq_rankPart]
+  rw [eq_neg_of_add_eq_zero_right (hsplit.symm.trans hzero)]
   abel
 
 /-- Alternating-sum expansion of `rankPart (n + 1) moebius` over cut sets `s : Finset (Fin n)`. -/
