@@ -58,9 +58,12 @@ namespace TauCeti
 
 section Compact
 
-/-! The local fixed-point indices of a self-map of a manifold, which make up its fixed-point index
-`ContinuousMap.globalFixedPointIndex`, are local degrees read in charts, for a model space in
-`Type`; so the model space below is in `Type`. -/
+/-! For a self-map with finitely many fixed points, all nondegenerate, the fixed-point index
+`ContinuousMap.globalFixedPointIndex` is the sum of their Lefschetz signs
+(`TauCeti.globalFixedPointIndex_eq_sum_fixedPointSign`), local degrees read in charts for a model
+space in `Type`. The proof below applies this formula to a short-time map of the flow, whose fixed
+points are the zeros of the field, and transfers the resulting index to the identity by homotopy
+invariance; so the model space below is in `Type`. -/
 
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]

@@ -34,8 +34,10 @@ zeros of `v`, with the indices of the zeros as Lefschetz signs. The fixed-point 
 identity is the Euler characteristic
 (`TauCeti.globalFixedPointIndex_id_eq_eulerChar`, in
 `TauCeti.Geometry.Manifold.FixedPointIndex.EulerCharacteristic`), since both are the index sum of
-the gradient of a Morse function for a smooth Riemannian metric
-(`TauCeti.IsMorse.finsum_sign_det_vectorFieldChartDerivative_mgradient`).
+the gradient of a Morse function for a smooth Riemannian metric: its zeros are the critical points,
+with indices `(-1)` to their Morse indices (`TauCeti.IsMorse.zeroSign_mgradient`), and the signed
+count of the critical points is the Euler characteristic
+(`TauCeti.IsMorse.sum_range_neg_one_pow_mul_toNat_criticalCount_eq_eulerChar`).
 
 ## Main results
 
@@ -61,9 +63,10 @@ namespace TauCeti
 
 section Compact
 
-/-! The local fixed-point indices of a self-map of a manifold, which make up its fixed-point index
-`ContinuousMap.globalFixedPointIndex`, are local degrees read in charts, for a model space in
-`Type`; so the model space below is in `Type`. -/
+/-! The model space below is in `Type` because the proof goes through
+`TauCeti.finsum_zeroSign_eq_globalFixedPointIndex_id`, which computes the fixed-point index of a
+short-time map of the flow, a map with finitely many nondegenerate fixed points, by local degrees
+read in charts for a model space in `Type`. -/
 
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]

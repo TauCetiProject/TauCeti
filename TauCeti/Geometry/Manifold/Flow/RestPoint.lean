@@ -34,17 +34,17 @@ jointly `C²`, so in the chart it is a `C²` function `Ψ(t, z)` of time and pos
 derivative at `t = 0` is `V`; the symmetry of its second derivative exchanges the time derivative
 of the spatial derivative `D_z Ψ (t, ·)` with the spatial derivative `DV` of the time derivative.
 
-Consequently, if the model space is finite-dimensional and `L` is injective, then for `t ≠ 0` close
-to `0` the rest point is a nondegenerate fixed point of the time-`t` map
-(`TauCeti.eventually_isNondegenerateFixedPt_flowOf`): `1` is not an eigenvalue of `dφ_t(p)`. For
-the Hamiltonian vector field of a Morse function this makes the critical points nondegenerate
-constant orbits of `ε F` for small `ε > 0`.
+On a finite-dimensional model the variational equation, which needs only a `C¹` field, gives
+`dφ_t(p) = 1 + t L + o(t)` again
+(`TauCeti.hasDerivAt_mfderiv_flowOf_of_eq_zero_of_finiteDimensional`). Consequently, if `L` is
+injective, then for `t ≠ 0` close to `0` the rest point is a nondegenerate fixed point of the
+time-`t` map (`TauCeti.eventually_isNondegenerateFixedPt_flowOf`): `1` is not an eigenvalue of
+`dφ_t(p)`. For the Hamiltonian vector field of a Morse function this makes the critical points
+nondegenerate constant orbits of `ε F` for small `ε > 0`.
 
-The comparison with the index of a zero is finite-dimensional. On a finite-dimensional model the
-variational equation, which needs only a `C¹` field, gives `dφ_t(p) = 1 + t L + o(t)` again
-(`TauCeti.hasDerivAt_mfderiv_flowOf_of_eq_zero_of_finiteDimensional`). If `p` is a nondegenerate
-zero, `TauCeti.zeroDet I v p = det L ≠ 0`, then the Lefschetz sign `sgn det (1 - dφ_t(p))` of the
-rest point is that of `(-t) ^ Module.finrank ℝ E * det L`
+The comparison with the index of a zero is finite-dimensional too. If `p` is a nondegenerate zero,
+`TauCeti.zeroDet I v p = det L ≠ 0`, then the Lefschetz sign `sgn det (1 - dφ_t(p))` of the rest
+point is that of `(-t) ^ Module.finrank ℝ E * det L`
 (`TauCeti.eventually_sign_fixedPointDet_flowOf`); for small `t < 0` it is the index
 `TauCeti.zeroSign I v p = sgn det L` of the zero, and `p` is a nondegenerate fixed point of the
 time-`t` map (`TauCeti.eventually_fixedPointSign_flowOf_eq_zeroSign`). On an infinite-dimensional
@@ -61,11 +61,11 @@ nondegeneracy there.
   point.
 * `TauCeti.hasDerivAt_mfderiv_flowOf_of_eq_zero`: the differentials of the time-`t` maps at a rest
   point have derivative the linearization of the field at `t = 0`.
-* `TauCeti.eventually_isNondegenerateFixedPt_flowOf`: on a finite-dimensional manifold, a rest
-  point with injective linearization is a nondegenerate fixed point of the time-`t` maps for small
-  `t ≠ 0`.
 * `TauCeti.hasDerivAt_mfderiv_flowOf_of_eq_zero_of_finiteDimensional`: the same linearization for
   a `C¹` field on a manifold modelled on a finite-dimensional space.
+* `TauCeti.eventually_isNondegenerateFixedPt_flowOf`: on a finite-dimensional manifold, a rest
+  point of a `C¹` field with injective linearization is a nondegenerate fixed point of the time-`t`
+  maps for small `t ≠ 0`.
 * `TauCeti.eventually_sign_fixedPointDet_flowOf`: on a finite-dimensional manifold, at a zero `p`
   of a `C¹` field with `zeroDet I v p ≠ 0`, `det (1 - dφ_t(p))` has the sign of
   `(-t) ^ Module.finrank ℝ E * zeroDet I v p` for small `t ≠ 0`.
@@ -152,29 +152,6 @@ theorem hasDerivAt_mfderiv_flowOf_of_eq_zero
   exact (mdifferentiableAt_flowOf_of_eq_zero hv1 hp t).mfderiv_eq_fderiv_extChartAt_conj
     (flowOf_eq_self_of_eq_zero hv1 hp t)
 
-/-- **A rest point with injective linearization is a nondegenerate fixed point of the short-time
-maps.** On a boundaryless manifold modelled on a finite-dimensional space, let `v` be a `C²` vector
-field vanishing at `p` whose coordinate expression in the preferred chart at `p` has injective
-derivative at the chart image of `p`. Then for every `t ≠ 0`
-close to `0`, the point `p` is a nondegenerate fixed point of the time-`t` map of the flow. -/
-theorem eventually_isNondegenerateFixedPt_flowOf [FiniteDimensional ℝ E]
-    (hv : CMDiff 2 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hp : v p = 0)
-    (hL : Injective (fderiv ℝ
-      (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I p).symm v (range I))
-        (extChartAt I p p))) :
-    ∀ᶠ t in 𝓝[≠] 0, IsNondegenerateFixedPt I (flowOf v t) p := by
-  have hv1 : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) := hv.of_le one_le_two
-  have hid : flowOf v 0 = id := funext (flowOf_zero v)
-  -- `mfderiv_id` is the identity of `TangentSpace I p`, which is `E` by definition.
-  have h0 : (mfderiv I I (flowOf v 0) p : E →L[ℝ] E) = ContinuousLinearMap.id ℝ E := by
-    rw [hid, mfderiv_id]
-    rfl
-  filter_upwards [(hasDerivAt_mfderiv_flowOf_of_eq_zero hv hp).eventually_eq_zero_of_apply_eq_self
-    (E := E) (A := fun t ↦ (mfderiv I I (flowOf v t) p : E →L[ℝ] E)) h0 hL] with t ht
-  -- `ht` is about vectors of `E`, which are the tangent vectors at `p` by definition.
-  exact isNondegenerateFixedPt_iff.2 ⟨flowOf_eq_self_of_eq_zero hv1 hp t,
-    mdifferentiableAt_flowOf_of_eq_zero hv1 hp t, ht⟩
-
 omit [CompleteSpace E] in
 /-- **Linearization of the flow of a `C¹` field at a rest point.** On a boundaryless manifold
 modelled on a finite-dimensional space, for a `C¹` vector field `v` vanishing at `p`, the
@@ -200,9 +177,28 @@ theorem hasDerivAt_mfderiv_flowOf_of_eq_zero_of_finiteDimensional [FiniteDimensi
   have h := hasDerivAt_mfderiv_extChartAt_comp_flowOf hv (mem_flowDomain_of_eq_zero hp 0)
     (z := p) (by rw [flowOf_zero]; exact mem_extChartAt_source p)
   simp only [hread, flowOf_zero] at h
-  rw [show (mfderiv I I (flowOf v 0) p : E →L[ℝ] E) = ContinuousLinearMap.id ℝ E from
-    ContinuousLinearMap.ext fun w ↦ mfderiv_flowOf_zero_apply_eq_self v p w] at h
+  rw [mfderiv_flowOf_zero_eq_one] at h
   exact h.congr_deriv (ContinuousLinearMap.comp_id _)
+
+omit [CompleteSpace E] in
+/-- **A rest point with injective linearization is a nondegenerate fixed point of the short-time
+maps.** On a boundaryless manifold modelled on a finite-dimensional space, let `v` be a `C¹` vector
+field vanishing at `p` whose coordinate expression in the preferred chart at `p` has injective
+derivative at the chart image of `p`. Then for every `t ≠ 0` close to `0`, the point `p` is a
+nondegenerate fixed point of the time-`t` map of the flow. -/
+theorem eventually_isNondegenerateFixedPt_flowOf [FiniteDimensional ℝ E]
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hp : v p = 0)
+    (hL : Injective (fderiv ℝ
+      (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I p).symm v (range I))
+        (extChartAt I p p))) :
+    ∀ᶠ t in 𝓝[≠] 0, IsNondegenerateFixedPt I (flowOf v t) p := by
+  filter_upwards [(hasDerivAt_mfderiv_flowOf_of_eq_zero_of_finiteDimensional hv hp)
+    |>.eventually_eq_zero_of_apply_eq_self (E := E)
+      (A := fun t ↦ (mfderiv I I (flowOf v t) p : E →L[ℝ] E)) (mfderiv_flowOf_zero_eq_one v p)
+      hL] with t ht
+  -- `ht` is about vectors of `E`, which are the tangent vectors at `p` by definition.
+  exact isNondegenerateFixedPt_iff.2 ⟨flowOf_eq_self_of_eq_zero hv hp t,
+    mdifferentiableAt_flowOf_of_eq_zero hv hp t, ht⟩
 
 omit [CompleteSpace E] in
 /-- **The Lefschetz sign of a rest point for the short-time maps.** On a boundaryless manifold
@@ -222,15 +218,12 @@ theorem eventually_sign_fixedPointDet_flowOf [FiniteDimensional ℝ E]
       (extChartAt I p).symm v (range I)) (extChartAt I p p)).det := by
     rw [zeroDet_eq_det_vectorFieldChartDerivative, vectorFieldChartDerivative_def, I.range_eq_univ,
       VectorField.mpullbackWithin_univ, ContinuousLinearMap.det]
-  have h0 : (mfderiv I I (flowOf v 0) p : E →L[ℝ] E) = (1 : E →L[ℝ] E) :=
-    ContinuousLinearMap.ext fun w ↦ mfderiv_flowOf_zero_apply_eq_self v p w
   filter_upwards [(hasDerivAt_mfderiv_flowOf_of_eq_zero_of_finiteDimensional hv hp)
     |>.eventually_sign_det_one_sub_eq (F := E)
-      (A := fun t ↦ (mfderiv I I (flowOf v t) p : E →L[ℝ] E)) h0 (hz ▸ hdet)] with t ht
-  rw [hz, ← ht, (mdifferentiableAt_flowOf_of_eq_zero hv hp t).hasMFDerivAt.fixedPointDet_eq,
-    ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_sub (1 : E →L[ℝ] E)
-      (mfderiv I I (flowOf v t) p : E →L[ℝ] E), ContinuousLinearMap.toLinearMap_one,
-    Module.End.one_eq_id]
+      (A := fun t ↦ (mfderiv I I (flowOf v t) p : E →L[ℝ] E)) (mfderiv_flowOf_zero_eq_one v p)
+      (hz ▸ hdet)] with t ht
+  rw [hz, ← ht,
+    (mdifferentiableAt_flowOf_of_eq_zero hv hp t).hasMFDerivAt.fixedPointDet_eq_det_one_sub]
 
 omit [CompleteSpace E] in
 /-- **The Lefschetz sign of a zero for the short-time maps of the flow.** On a boundaryless manifold
