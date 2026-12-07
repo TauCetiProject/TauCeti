@@ -162,11 +162,12 @@ coefficients `sₙ` lie in any algebra `S` over the `ℚ`-algebra `A`, which nee
 theorem derivative_mk_inv_smul {S : Type*} [CommRing S] [Algebra A S] (s : ℕ → S) :
     d⁄dX (mk fun n ↦ algebraMap ℚ A (n : ℚ)⁻¹ • s n) = mk fun n ↦ s (n + 1) := by
   ext n
-  simp only [coeff_derivative, coeff_mk]
-  -- Move the factor `n + 1` into the scalar, where it cancels against `(n + 1)⁻¹`.
-  rw [mul_comm, ← Nat.cast_add_one, ← map_natCast (algebraMap A S), ← Algebra.smul_def, smul_smul,
-    ← map_natCast (algebraMap ℚ A), ← map_mul,
-    mul_inv_cancel₀ (Nat.cast_ne_zero.mpr n.succ_ne_zero), map_one, one_smul]
+  -- The factor `n + 1` cancels against the scalar `(n + 1)⁻¹`, already in `ℚ`.
+  have hn : ((n + 1 : ℕ) : A) * algebraMap ℚ A ((n + 1 : ℕ) : ℚ)⁻¹ = 1 := by
+    rw [← map_natCast (algebraMap ℚ A), ← map_mul,
+      mul_inv_cancel₀ (Nat.cast_ne_zero.mpr n.succ_ne_zero), map_one]
+  rw [coeff_derivative, coeff_mk, coeff_mk, ← Nat.cast_add_one, ← map_natCast (algebraMap A S),
+    ← Algebra.commutes, ← Algebra.smul_def, smul_smul, hn, one_smul]
 
 /-- A power series with constant coefficient one has logarithm `∑ sₙ Xⁿ / n` exactly when
 `∑ sₙ₊₁ Xⁿ` is its logarithmic derivative, that is, when `(∑ sₙ₊₁ Xⁿ) * f = f'`. -/

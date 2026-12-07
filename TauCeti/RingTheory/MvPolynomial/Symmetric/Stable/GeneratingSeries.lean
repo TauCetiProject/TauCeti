@@ -135,10 +135,13 @@ theorem derivative_hsymmSeries : d⁄dX (hsymmSeries R) = psumSeries R * hsymmSe
         PowerSeries.mk fun n => if n = 0 then 0 else MvPolynomial.psum (Fin d) R n := by
       ext k
       rcases k with _ | k <;> simp [φ, coeff_succ_X_mul]
-    have h := congrArg (coeff n) (X_mul_derivative_mk_hsymm (Fin d) R)
-    rw [← hH, ← hP, ← map_X φ, derivative_map, ← map_mul, ← map_mul, coeff_map,
-      coeff_map] at h
-    exact h
+    -- The identity specialized to `d` variables is the finite one.
+    have hφ : map φ (X * d⁄dX (hsymmSeries R)) = map φ (hsymmSeries R * (X * psumSeries R)) := by
+      rw [map_mul, map_mul, map_X, ← derivative_map, hH, hP]
+      exact X_mul_derivative_mk_hsymm (Fin d) R
+    have hn := congrArg (coeff n) hφ
+    rw [coeff_map, coeff_map] at hn
+    exact hn
   rw [mul_left_comm (hsymmSeries R) X, mul_comm (hsymmSeries R)] at h
   exact X_mul_cancel h
 

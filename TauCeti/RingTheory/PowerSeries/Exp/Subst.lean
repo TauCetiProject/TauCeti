@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.Algebra.Module.Rat
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.MvPowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -177,7 +178,8 @@ with coefficients in an algebra `S` over the `ℚ`-algebra `A`. -/
 theorem derivative_subst_exp {g : S⟦X⟧} (hg : HasSubst g) :
     d⁄dX ((exp A).subst g) = d⁄dX g * (exp A).subst g := by
   have h : (exp A).subst g = (map (algebraMap A S) (exp A)).subst g := by
-    rw [map_algebraMap_eq_subst_X, subst_comp_subst_apply HasSubst.X' hg, subst_X hg]
+    rw [← coe_substAlgHom hg]
+    exact MvPowerSeries.substAlgHom_apply_eq_subst_map hg.const (exp A)
   rw [h, derivative_subst hg, derivative_map, derivative_exp, mul_comm]
 
 /-- **The exponential is the solution of `f′ = g′ f`**: a power series `f` with constant
