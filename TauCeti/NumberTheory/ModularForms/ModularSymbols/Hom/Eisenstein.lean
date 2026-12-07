@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Boundary
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Involution
+import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0Action
 
 /-!
 # Hecke operators and the involution on boundary and Eisenstein symbols
@@ -21,8 +22,8 @@ same formula, `(ψ ∣ δ)(c) = ψ(δ c) ∣ δ`. The boundary symbols `BSymb_Γ
 both `ψ ∣ δ` and the slash of the restriction of `ψ` take the value `(ψ(δ b) - ψ(δ a)) ∣ δ`.
 
 The coset arguments that make the Hecke operators preserve the modular symbols hold for every right
-action of `Σ₀(N)` (`TauCeti.ModularSymbol.apply_sum_apply_eq`,
-`TauCeti.ModularSymbol.apply_iota_apply_eq`), so they apply to the functions on the cusps as well:
+action of `Σ₀(N)` (`HeckeRing.GL2.Sigma0.apply_sum_apply_eq`,
+`HeckeRing.GL2.Sigma0.apply_iota_apply_eq`), so they apply to the functions on the cusps as well:
 a sum `∑ᵢ ψ ∣ δᵢ` over representatives of the right cosets of a double coset `Γ g Γ` is again a
 boundary symbol, and so is `ψ ∣ ι` when `Γ` is stable under conjugation by `ι`. Restricting to
 `Δ₀`, the **Eisenstein symbols** `Eis_Γ(V)`, the restrictions of the boundary symbols, are stable
@@ -50,7 +51,8 @@ which the connecting map to group cohomology identifies with parabolic cohomolog
 * `TauCeti.ModularSymbol.heckeT_mem_eis`, `TauCeti.ModularSymbol.heckeU_mem_eis`: `T_p` for every
   prime `p` and `U_q` for every prime `q ∣ N` preserve `Eis_{Γ₀(N)}(V)`.
 * `TauCeti.ModularSymbol.slash_iota_mem_eis`: the slash by `ι` preserves `Eis_Γ(V)`.
-* `TauCeti.ModularSymbol.comap_subtype_eis_le_comap_heckeTSymb`,
+* `TauCeti.ModularSymbol.comap_subtype_eis_le_comap_slashSumSymb`,
+  `TauCeti.ModularSymbol.comap_subtype_eis_le_comap_heckeTSymb`,
   `TauCeti.ModularSymbol.comap_subtype_eis_le_comap_heckeUSymb`,
   `TauCeti.ModularSymbol.comap_subtype_eis_le_comap_iotaSymb`: the same stability for the
   Eisenstein symbols as a submodule of `Symb_Γ(V)`, the hypothesis of `Submodule.mapQ` for the
@@ -119,12 +121,11 @@ theorem mem_bsymb_iff_cuspSlashRep_eq (hact : IsSlashExtension act ρ) (hΓ : Γ
       cuspSlashRep act (op (gamma0ToSigma0 N γ)) ψ = ψ := by
   refine ⟨fun hψ γ hγ ↦ funext fun c ↦ ?_, fun h ↦ mem_bsymb_iff.mpr fun γ c ↦ ?_⟩
   · rw [cuspSlashRep_apply, Sigma0.toGL_gamma0ToSigma0, hact.apply_gamma0ToSigma0 γ hγ,
-      apply_mapGL_smul hψ ⟨γ, hγ⟩ c, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one,
-      one_apply_eq_self]
+      apply_mapGL_smul hψ ⟨γ, hγ⟩ c, Representation.inv_self_apply]
   · have hc := congrFun (h ⟨γ, hΓ γ.property⟩ γ.property) c
     rw [cuspSlashRep_apply, Sigma0.toGL_gamma0ToSigma0,
       hact.apply_gamma0ToSigma0 _ γ.property] at hc
-    rw [← hc, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+    rw [← hc, Representation.self_inv_apply]
 
 /-- **The sum over the right cosets of a double coset preserves the boundary symbols.** If `δ` is
 a finite family in `Σ₀(N)` whose right cosets `Γ δᵢ` are pairwise distinct and cover the double
@@ -138,7 +139,7 @@ theorem sum_cuspSlashRep_mem_bsymb (hact : IsSlashExtension act ρ) (hΓ : Γ �
     {ψ : OnePoint ℚ → V} (hψ : ψ ∈ bsymb ρ) :
     ∑ i, cuspSlashRep act (op (δ i)) ψ ∈ bsymb ρ :=
   (mem_bsymb_iff_cuspSlashRep_eq hact hΓ).mpr fun _ hγ ↦
-    apply_sum_apply_eq hΓ ((mem_bsymb_iff_cuspSlashRep_eq hact hΓ).mp hψ) hcover hinj hγ
+    Sigma0.apply_sum_apply_eq hΓ ((mem_bsymb_iff_cuspSlashRep_eq hact hΓ).mp hψ) hcover hinj hγ
 
 /-- **The slash by `ι` preserves the boundary symbols** of a subgroup `Γ ≤ Γ₀(N)` stable under
 conjugation by `ι` (`Matrix.SpecialLinearGroup.conjJ`). -/
@@ -146,7 +147,7 @@ theorem cuspSlashRep_iota_mem_bsymb (hact : IsSlashExtension act ρ) (hΓ : Γ �
     (hΓι : ∀ γ ∈ Γ, conjJ γ ∈ Γ) {ψ : OnePoint ℚ → V} (hψ : ψ ∈ bsymb ρ) :
     cuspSlashRep act (op (Sigma0.iota N)) ψ ∈ bsymb ρ :=
   (mem_bsymb_iff_cuspSlashRep_eq hact hΓ).mpr fun _ hγ ↦
-    apply_iota_apply_eq hΓι ((mem_bsymb_iff_cuspSlashRep_eq hact hΓ).mp hψ) hγ
+    Sigma0.apply_iota_apply_eq hΓι ((mem_bsymb_iff_cuspSlashRep_eq hact hΓ).mp hψ) hγ
 
 end AddCommMonoid
 
@@ -182,6 +183,21 @@ theorem slashSum_mem_eis (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 N
   convert restrictDivisor_mem_eis (sum_cuspSlashRep_mem_bsymb hact hΓ hcover hinj hψ) using 1
   simp [map_sum, restrictDivisor_cuspSlashRep, slashSum_apply]
 
+/-- **The Hecke operator of a double coset preserves the Eisenstein symbols**, as a submodule of
+the modular symbols `Symb_Γ(V)`: the hypothesis of `Submodule.mapQ` for the induced operator on
+`Symb_Γ(V) / Eis_Γ(V)`. -/
+theorem comap_subtype_eis_le_comap_slashSumSymb (hact : IsSlashExtension act ρ)
+    (hΓ : Γ ≤ Gamma0 N) {ι : Type*} [Fintype ι] {δ : ι → Sigma0 N} {g : GL (Fin 2) ℚ}
+    (hcover : doubleCoset g (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) (Γ.map (mapGL ℚ)) =
+      ⋃ i, op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)))
+    (hinj : Function.Injective fun i ↦
+      op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ))) :
+    (eis ρ).comap (symb ρ).subtype ≤
+      ((eis ρ).comap (symb ρ).subtype).comap (slashSumSymb hact hΓ hcover hinj) :=
+  fun φ hφ ↦ Submodule.mem_comap.mpr <| by
+    simpa only [Submodule.mem_comap, Submodule.coe_subtype, coe_slashSumSymb_apply] using
+      slashSum_mem_eis hact hΓ hcover hinj (Submodule.mem_comap.mp hφ)
+
 /-- **The slash by `ι` preserves the Eisenstein symbols** of a subgroup `Γ ≤ Γ₀(N)` stable under
 conjugation by `ι`: it sends the restriction of a boundary symbol `ψ` to the restriction of the
 boundary symbol `ψ ∣ ι`. -/
@@ -214,7 +230,7 @@ theorem heckeU_mem_eis (hact : IsSlashExtension act ρ) {q : ℕ} [Fact q.Prime]
   have hψ' := (mem_bsymb_iff_cuspSlashRep_eq hact le_rfl).mp hψ
   have hmem : ∑ b, cuspSlashRep act (op (Sigma0.upperTri N q b)) ψ ∈ bsymb ρ :=
     (mem_bsymb_iff_cuspSlashRep_eq hact le_rfl).mpr fun γ _ ↦
-      apply_sum_upperTri_apply_eq hqN (fun γ ↦ hψ' γ γ.property) γ
+      Sigma0.apply_sum_upperTri_apply_eq hqN (fun γ ↦ hψ' γ γ.property) γ
   convert restrictDivisor_mem_eis hmem using 1
   simp [map_sum, restrictDivisor_cuspSlashRep, heckeU_def, slashSum_apply]
 
@@ -226,7 +242,7 @@ theorem heckeT_mem_eis (hact : IsSlashExtension act ρ) {p : ℕ} [hp : Fact p.P
   have hmem : (if h : p.Coprime N then cuspSlashRep act (op (Sigma0.scale N p hp.out.pos h)) ψ
       else 0) + ∑ b, cuspSlashRep act (op (Sigma0.upperTri N p b)) ψ ∈ bsymb ρ :=
     (mem_bsymb_iff_cuspSlashRep_eq hact le_rfl).mpr fun γ _ ↦
-      apply_scale_add_sum_upperTri_apply_eq (fun γ ↦ hψ' γ γ.property) γ
+      Sigma0.apply_scale_add_sum_upperTri_apply_eq (fun γ ↦ hψ' γ γ.property) γ
   convert restrictDivisor_mem_eis hmem using 1
   rw [heckeT_def]
   split_ifs <;> simp [map_sum, restrictDivisor_cuspSlashRep, heckeU_def, slashSum_apply]
