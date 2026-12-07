@@ -29,7 +29,9 @@ bicategory are determined by equalities of `1`-morphisms. So the comparisons of 
 Consequently, pulling `F : LocallyDiscrete Λ ⥤ᵖ C` back along the identity functor, or along a
 composite `f ⋙ g` instead of first along `g` and then along `f`, does not change its unit and
 composition comparisons. The restriction `F.over U` of `F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat` to the
-slice `Over U` is the instance `P = (Over.forget U).op.toPseudofunctor` of such a composite.
+slice `Over U` is the instance `P = (Over.forget U).op.toPseudofunctor` of such a composite, and
+the restriction `F.restrictFiber p` of `F : LocallyDiscrete (Γ × D) ⥤ᵖ B` to the fiber `{p} × D`
+is the instance `P = (Prod.sectR p D).toPseudofunctor`.
 The constant pseudofunctor `CategoryTheory.Pseudofunctor.constant C D` on `C` with fibre a
 category `D` is Mathlib's `Functor.toPseudofunctor'` of the constant functor at `D`: its pullback
 functors and its unit and composition isomorphisms are identities.
@@ -181,6 +183,20 @@ abbrev over : LocallyDiscrete (Over U)ᵒᵖ ⥤ᵖ Cat.{v', u'} :=
   (Over.forget U).op.toPseudofunctor.comp F
 
 end Over
+
+/-! ### Restriction to a fiber of a product -/
+
+section RestrictFiber
+
+variable {Γ : Type*} [Category* Γ] {D : Type*} [Category* D] {B : Type*} [Bicategory B]
+
+/-- The restriction of a pseudofunctor `F` out of `LocallyDiscrete (Γ × D)` to the fiber
+`{p} × D`, that is, its composite with `Prod.sectR p D`. Its value at `d : D` is `F.obj ⟨(p, d)⟩`
+and its value at `f : d₁ ⟶ d₂` is `F.map (𝟙 p, f)`. -/
+abbrev restrictFiber (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (p : Γ) : LocallyDiscrete D ⥤ᵖ B :=
+  (Prod.sectR p D).toPseudofunctor.comp F
+
+end RestrictFiber
 
 /-! ### The constant pseudofunctor -/
 

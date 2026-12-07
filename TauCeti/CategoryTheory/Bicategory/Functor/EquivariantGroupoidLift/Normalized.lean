@@ -138,8 +138,8 @@ unit, composition and commuting isomorphisms `L.transportId`, `L.transportComp` 
   transportCommIso := L.transportCommIso
   transportComp_associativity f g h fg gh fgh hfg hgh hfgh _ X :=
     L.transportComp_associativity f g h fg gh fgh hfg hgh hfgh X
-  transportComp_left_unitality := L.transportComp_left_unitality
-  transportComp_right_unitality := L.transportComp_right_unitality
+  transportComp_left_unitality g _ X := L.transportComp_left_unitality g X
+  transportComp_right_unitality g _ X := L.transportComp_right_unitality g X
   transportCommIso_comp := L.transportCommIso_comp
   transportCommIso_actComp := L.transportCommIso_actComp
   transportCommIso_id := L.transportCommIso_id
@@ -294,8 +294,8 @@ lemma jointComp_associativity {X Y Z W : Γ × SingleObj H} (f : X ⟶ Y) (g : Y
   rw [← N.transportComp_inv_naturality_assoc fg.1 h.1 fgh.1 (congrArg Prod.fst hfgh)]
   -- Step 3: associativity of the action.
   rw [← Functor.map_comp_assoc, actComp_associativity X.1 f.2 g.2 h.2 fg.2 gh.2 fgh.2
-    (congrArg Prod.snd hfg) (congrArg Prod.snd hgh) (congrArg Prod.snd hfgh)
-    (congrArg Prod.snd hfgh'), Functor.map_comp_assoc]
+    (congrArg Prod.snd hfg) (congrArg Prod.snd hgh) (congrArg Prod.snd hfgh),
+    Functor.map_comp_assoc]
   congr 1
   dsimp only [jointFunctor, Functor.comp_obj]
   -- Step 4: mixed coherence of `κ(f, -)` with the composition of `b` and `c`.
