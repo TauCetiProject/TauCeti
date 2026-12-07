@@ -211,10 +211,11 @@ private theorem fderiv_recenteredCutoff_add_one_eq_zero_of_notMem_image {a b : �
 
 /-! ### The energy of the far piece -/
 
-/-- The end charts in which the energy is measured: the positive end charts `φ'_p` on the input
-ends, and the shifted recentred chart `ψ(ζ) = φ'_∞(ζ + 1) + (c, 0)` on the output end. Each is
-smooth and reaches at least as far out on its end as the positive end chart. -/
-private theorem contDiff_and_le_fst_positiveEndCoord_update (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+/-- The end charts in which the energy along the input-exchange family is measured: the positive
+end charts `φ'_p` on the input ends, and the shifted recentred chart `ψ(ζ) = φ'_∞(ζ + 1) + (c, 0)`
+on the output end, for `0 ≤ c ≤ 1`. Each is `C²` and reaches at least as far out on its end as the
+positive end chart. -/
+theorem contDiff_and_le_fst_positiveEndCoord_update (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
     (q : Puncture) :
     ContDiff ℝ 2
         ((update positiveEndChart inf fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) q) ∧

@@ -149,7 +149,8 @@ theorem eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_
   -- The uniform injectivity estimate of the formal adjoint along `w_R`.
   have hunif :=
     eventually_sum_setIntegral_add_setIntegral_le_floerLinearizationAdjoint_preglueEnd_of_estimates
-    ω hH (fun p ↦ (hHs p).of_le (by norm_num)) q (R₁ := max R₁ 1)
+    ω hH (fun p ↦ (hHs p).of_le (by norm_num)) q (fun p ↦ contDiff_positiveEndChart p 2)
+    (fun p ζ _ ↦ (fst_positiveEndCoord_positiveEndChart p ζ).ge) rfl (R₁ := max R₁ 1)
     (fun z hz y ↦ (hJ z hz y).of_le (by norm_num)) hJe (fun ζ hζ ↦ hJeq ζ (hR₁ ζ hζ))
     (fun z hz y ↦ (hKs z hz y).of_le (by norm_num)) (fun z hz y ↦ (hKt z hz y).of_le (by norm_num))
     (fun z hz hzR ↦ hK z hz ((le_max_left _ _).trans hzR)) hx hxp (hu.of_le (by norm_num)) hu₂
