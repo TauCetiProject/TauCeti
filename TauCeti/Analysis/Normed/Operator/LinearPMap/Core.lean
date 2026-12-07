@@ -77,7 +77,7 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
   have hlim : Tendsto f M (𝓝 ((x : E), A x)) := tendsto_comap
   let z : T.domain →ₗ[R] A.domain := Submodule.inclusion domRestrict_le.1
   let w : T.domain →ₗ[R] B.domain := Submodule.inclusion hBD
-  have hfst : Tendsto (fun s ↦ (s : E)) M (𝓝 (x : E)) := hlim.fst_nhds
+  have hfst : Tendsto (fun (s : T.domain) ↦ (s : E)) M (𝓝 (x : E)) := hlim.fst_nhds
   have hsnd : Tendsto (fun s ↦ A (z s)) M (𝓝 (A x)) :=
     hlim.snd_nhds.congr fun s ↦ apply_comp_inclusion domRestrict_le s
   have hnorm' (s : T.domain) : ‖B (w s)‖ = ‖A (z s)‖ := by
@@ -91,10 +91,10 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
     have h := tendsto_uniformity_iff_dist_tendsto_zero.mp (cauchy_map_iff'.mp hsnd.cauchy_map)
     exact h.congr fun p ↦ (hdist p.1 p.2).symm
   obtain ⟨y, hy⟩ := cauchy_map_iff_exists_tendsto.mp hC
-  have hy' : Tendsto (fun s ↦ B ⟨s, hBD s.property⟩) M (𝓝 y) := by
+  have hy' : Tendsto (fun (s : T.domain) ↦ B ⟨s, hBD s.property⟩) M (𝓝 y) := by
     simpa only [w, Submodule.inclusion_apply] using hy
   obtain ⟨hx, hvalue⟩ := B.mem_domain_of_isClosed_graph_of_tendsto hB
-    (fun s ↦ hBD s.property) hfst hy'
+    (fun (s : T.domain) ↦ hBD s.property) hfst hy'
   have hnorm_lim : Tendsto (fun s ↦ ‖B (w s)‖) M (𝓝 ‖A x‖) :=
     hsnd.norm.congr fun s ↦ (hnorm' s).symm
   refine ⟨hx, ?_⟩
