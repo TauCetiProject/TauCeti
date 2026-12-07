@@ -400,9 +400,6 @@ theorem ribbonEvaluation_map_wordAppendIso_cons_cons_hom
             (α_ (F.obj P) (F.obj A) (F.obj B)).inv ≫
               Functor.LaxMonoidal.μ F P A ▷ F.obj B ≫
                 Functor.LaxMonoidal.μ F (P ⊗ A) B ≫ eqToHom (congrArg F.obj et.symm) := by
-  let F : S.toDualitySignature.FreeRigid ⥤ C := DualitySignature.FreeRigid.lift
-    (S := S.toDualitySignature) (fun c : S.toDualitySignature.Obj => I.obj c)
-    I.ribbonGeneratorMap
   let P : S.toDualitySignature.FreeRigid := ⟨p.object⟩
   let A : S.toDualitySignature.FreeRigid := ⟨S.wordObject (q :: a)⟩
   let B : S.toDualitySignature.FreeRigid := ⟨S.wordObject b⟩
@@ -445,9 +442,6 @@ theorem ribbonEvaluation_map_wordAppendIso_cons_cons_inv
             F.obj P ◁ (Functor.LaxMonoidal.μ F A B ≫
               F.map (S.wordAppendIso (q :: a) b).inv) ≫
                 Functor.LaxMonoidal.μ F P U ≫ eqToHom (congrArg F.obj es.symm) := by
-  let F : S.toDualitySignature.FreeRigid ⥤ C := DualitySignature.FreeRigid.lift
-    (S := S.toDualitySignature) (fun c : S.toDualitySignature.Obj => I.obj c)
-    I.ribbonGeneratorMap
   let P : S.toDualitySignature.FreeRigid := ⟨p.object⟩
   let A : S.toDualitySignature.FreeRigid := ⟨S.wordObject (q :: a)⟩
   let B : S.toDualitySignature.FreeRigid := ⟨S.wordObject b⟩
