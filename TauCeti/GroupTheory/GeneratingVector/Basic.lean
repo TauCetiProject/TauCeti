@@ -52,8 +52,8 @@ The products, the commutator `⁅a, b⁆ = a * b * a⁻¹ * b⁻¹` and the orde
   `(0; ∅)` exactly when it is trivial.
 * `TauCeti.GenVector.m_dvd_natCard`, `TauCeti.GenVector.isEmpty_of_not_dvd`: every period
   divides the order of the group.
-* `TauCeti.GenVector.prod_c_eq_one`: in a commutative group, the branch entries of a generating
-  vector have product one.
+* `TauCeti.GenVector.prod_c_eq_one_of_commGroup`: in a commutative group, the branch entries of
+  a generating vector have product one.
 * `TauCeti.GenVector.isEmpty_of_r_eq_one`,
   `TauCeti.GenVector.isEmpty_of_periods_eq_pair`: for quotient genus `0` there is no generating
   vector with one branch point, nor with two branch points of different periods.
@@ -130,7 +130,8 @@ theorem product_c_eq_one (v : GenVector G σ) (hh : σ.h = 0) : BranchTuple.prod
   exact absurd i.isLt (by omega)
 
 /-- In a commutative group, the branch entries of a generating vector have product one. -/
-theorem prod_c_eq_one {A : Type*} [CommGroup A] (v : GenVector A σ) : ∏ j, v.c j = 1 := by
+theorem prod_c_eq_one_of_commGroup {A : Type*} [CommGroup A] (v : GenVector A σ) :
+    ∏ j, v.c j = 1 := by
   simpa [commutatorElement_def, List.prod_ofFn] using v.rel
 
 /-- The orders of the branch entries, in order, are the periods of the signature. -/

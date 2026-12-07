@@ -76,7 +76,7 @@ theorem nonempty_zmod_iff {n : ℕ} [NeZero n] :
     obtain ⟨h1, h2, h4⟩ := (ZMod.exists_addOrderOf_eq_and_sum_eq_zero_iff (m := σ.m)).1
       ⟨fun j => (v.c j).toAdd, fun j => by
         rw [← orderOf_ofAdd_eq_addOrderOf]
-        exact v.orderOf_c j, by rw [← toAdd_prod, prod_c_eq_one v, toAdd_one]⟩
+        exact v.orderOf_c j, by rw [← toAdd_prod, prod_c_eq_one_of_commGroup v, toAdd_one]⟩
     refine ⟨h1, fun hh => Nat.dvd_antisymm h1 ?_, h2, h4⟩
     have hle : Subgroup.closure (Set.range v.a ∪ Set.range v.b ∪ Set.range v.c) ≤
         (powMonoidHom (univ.lcm σ.m)).ker := by
