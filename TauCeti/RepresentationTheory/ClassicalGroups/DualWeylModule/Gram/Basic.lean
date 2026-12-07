@@ -189,28 +189,6 @@ theorem weylKernel_eq_dotProduct_gramMatrix_mulVec (hμ : μ.colLen 0 ≤ n)
     vecMul_transpose]
   simp only [← tensorEmbedding_mulVec_evalVector_apply hμ, dotProduct]
 
-/-- Over the fraction field of an infinite integral domain `R`, the images of the evaluation
-vectors `evalVector μ hμ x` at `R`-valued matrices span `BoundedSSYT N μ → FractionRing R`,
-whenever `μ` has at most `n` rows. -/
-theorem span_range_algebraMap_evalVector_eq_top [IsDomain R] [Infinite R] (hμ : μ.colLen 0 ≤ n) :
-    Submodule.span (FractionRing R) (Set.range fun x : Matrix (Fin N) (Fin n) R ↦
-        algebraMap R (FractionRing R) ∘ evalVector μ hμ x) = ⊤ := by
-  let φ := algebraMap R (FractionRing R)
-  have hφ : Function.Injective φ := IsFractionRing.injective R (FractionRing R)
-  have hs := span_range_evalVector_eq_top (N := N) μ hμ
-    (s := fun _ ↦ Set.range φ) (fun _ ↦ Set.infinite_range_of_injective hφ) (g := 1) one_ne_zero
-  rw [eq_top_iff, ← hs, Submodule.span_le]
-  rintro _ ⟨x, rfl⟩
-  obtain ⟨x', hx'⟩ : x.val ∈ Set.range (Pi.map fun _ : Fin N × Fin n ↦ φ) := by
-    rw [Set.range_piMap]
-    exact x.prop.1
-  refine Submodule.subset_span ⟨Matrix.of fun a b ↦ x' (a, b), ?_⟩
-  have hx : (Matrix.of fun a b ↦ x.val (a, b)) = (Matrix.of fun a b ↦ x' (a, b)).map φ := by
-    ext a b
-    simp [← hx']
-  dsimp only
-  rw [hx, evalVector_map]
-
 /-- **Uniqueness of the Gram matrix.** Over an infinite integral domain, for instance `ℤ`, the
 Gram matrix is the only matrix `A` with `K(x, y) = ev_x ⬝ᵥ (A *ᵥ ev_y)` for all `N × n` matrices
 `x` and `y`: the evaluation vectors span the Weyl module over the field of fractions. -/
