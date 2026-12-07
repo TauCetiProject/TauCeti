@@ -163,6 +163,14 @@ theorem surjective_linearCombination_weightedSimplexNormal :
     rw [linearCombination_weightedSimplexNormal]
     simp⟩
 
+/-- **The normals of the weighted simplex generate `ℤ^κ`**, since the coordinate vectors are among
+them. This is the hypothesis under which the kernel torus is connected. -/
+theorem surjective_linearCombination_int_weightedSimplexNormal :
+    Function.Surjective (Fintype.linearCombination ℤ (weightedSimplexNormal w)) := fun n ↦
+  ⟨fun o ↦ o.elim 0 n, by
+    ext k
+    simp [Fintype.linearCombination_apply, Fintype.sum_option, Pi.single_apply]⟩
+
 /-- The functional on `ℝ^κ` taking the value `y k` on the coordinate vector `e k`. -/
 private def coordFunctional (y : κ → ℝ) : StrongDual ℝ (κ → ℝ) :=
   ∑ k, y k • ContinuousLinearMap.proj k
