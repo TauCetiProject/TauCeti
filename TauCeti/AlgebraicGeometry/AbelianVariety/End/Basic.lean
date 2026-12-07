@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import Mathlib.Algebra.Group.TypeTags.Basic
 public import Mathlib.Algebra.Ring.Equiv
 public import Mathlib.CategoryTheory.Conj
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 import Mathlib.Algebra.Group.TransferInstance
 import Mathlib.Data.Int.Cast.Lemmas
 
@@ -33,7 +34,9 @@ conjugation by an isomorphism transports Mathlib's `CategoryTheory.Iso.conj`.
   `AbelianVariety.End.instUnique` recognizing it as the zero ring when `A` has one endomorphism;
 * `AbelianVariety.mulBy A n`: the endomorphism `[n]`, with `AbelianVariety.mulBy_eq_zpow`
   identifying it with the `n`-th power map and `AbelianVariety.mulBy_comp` recording that every
-  homomorphism of abelian varieties commutes with it;
+  homomorphism of abelian varieties commutes with it, and
+  `AbelianVariety.intCast_asHom_eq_mulBy_hom` identifying it with the integer `n` in the
+  endomorphism ring of `A` as a commutative group scheme;
 * `AbelianVariety.End.congr`: an isomorphism of abelian varieties conjugates one endomorphism ring
   isomorphically onto the other.
 
@@ -277,6 +280,29 @@ group law. -/
 /-- Every homomorphism of abelian varieties commutes with multiplication by `n`. -/
 lemma mulBy_comp (n : ℤ) (f : A ⟶ B) : mulBy A n ≫ f = f ≫ mulBy B n := by
   simp [mulBy_eq_zpow]
+
+open scoped CategoryTheory.MonObj in
+/-- The integer `n` of the endomorphism ring of `A`, regarded as a commutative group object of
+schemes over `K`, is multiplication by `n`. This takes priority over the general
+`CategoryTheory.CommGrp.intCast_hom_hom_hom`, so that `mulBy A n` is the simp normal form. -/
+@[simp high]
+lemma intCast_asHom_eq_mulBy_hom (A : AbelianVariety K) (n : ℤ) :
+    (n : CategoryTheory.End (CommGrp.mk A.toOver)).asHom = (mulBy A n).hom := by
+  apply CommGrp.hom_ext
+  calc
+    _ = (𝟙 A.toOver) ^ n := CommGrp.intCast_hom_hom_hom _ _
+    _ = (Hom.toOverHom (𝟙 A)) ^ n := by rw [Hom.toOverHom_id]
+    _ = Hom.toOverHom (mulBy A n) := by
+      simp only [mulBy_eq_zpow, toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom,
+        ← Hom.homMulEquiv_apply, map_zpow, Grp.Hom.hom_hom_zpow]
+    _ = _ := by rw [toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom]
+
+/-- The natural number `n` of the endomorphism ring of `A`, regarded as a commutative group object
+of schemes over `K`, is multiplication by `n`. -/
+@[simp high]
+lemma natCast_asHom_eq_mulBy_hom (A : AbelianVariety K) (n : ℕ) :
+    (n : CategoryTheory.End (CommGrp.mk A.toOver)).asHom = (mulBy A n).hom := by
+  rw [← Int.cast_natCast, intCast_asHom_eq_mulBy_hom]
 
 /-- Conjugating `[n]` by an isomorphism of abelian varieties gives `[n]`.
 
