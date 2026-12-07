@@ -33,7 +33,7 @@ two components `ℓ > 0` and `ℓ < 0`.
   (`TauCeti.norm_fst_mem_Icc_and_norm_snd_le_kepler`). Hence over every compact set `K` of values
   with negative energy and nonzero angular momentum, the states off the collision set form a
   compact set (`TauCeti.isCompact_setOf_centralForceEnergyMomentum_kepler_mem`), and the
-  energy–momentum map is proper over every open set of such values, in particular over the
+  energy–momentum map is proper over every set of such values, in particular over the
   regular bound values (`TauCeti.isProperMap_restrictPreimage_centralForceEnergyMomentum_kepler`).
 * **Regularity and connected fibres.** Above the circular energy, `dH` and `dL` are independent
   (`TauCeti.isRegularPoint_centralForceEnergyMomentum_kepler`), so every value with nonzero angular
@@ -57,7 +57,7 @@ bundle, the setting of action–angle coordinates for the Kepler problem.
 
 * `TauCeti.keplerBoundRegularValues`: the open set of regular bound values.
 * `TauCeti.isProperMap_restrictPreimage_centralForceEnergyMomentum_kepler`: the energy–momentum map
-  is proper over every open set of values with negative energy and nonzero angular momentum.
+  is proper over every set of values with negative energy and nonzero angular momentum.
 * `TauCeti.isLagrangianTorusFibration_centralForceEnergyMomentum_kepler`: over every open set of
   regular bound values, the energy–momentum map is a regular Lagrangian torus fibration.
 
@@ -153,13 +153,13 @@ theorem isConnected_preimage_centralForceEnergyMomentum_kepler (hm : 0 < m) (hκ
 
 variable [FiniteDimensional ℝ V]
 
-/-- **The Kepler energy–momentum map is proper over the bound values.** For `m, κ > 0` and an open
-set `U` of values `(E, ℓ)` with `E < 0` and `ℓ ≠ 0`, for instance of regular bound values, the
-energy–momentum map `(H, L)` of the punctured phase space, restricted to the states over `U`, is a
-proper map onto `U`. -/
+/-- **The Kepler energy–momentum map is proper over the bound values.** For `m, κ > 0` and a set
+`U` of values `(E, ℓ)` with `E < 0` and `ℓ ≠ 0`, for instance an open set of regular bound values,
+the energy–momentum map `(H, L)` of the punctured phase space, restricted to the states over `U`, is
+a proper map onto `U`. -/
 theorem isProperMap_restrictPreimage_centralForceEnergyMomentum_kepler (hm : 0 < m)
-    (hκ : 0 < κ) {U : Opens (Fin 2 → ℝ)} (hU : ∀ c ∈ U, c 0 < 0 ∧ c 1 ≠ 0) :
-    IsProperMap ((U : Set (Fin 2 → ℝ)).restrictPreimage
+    (hκ : 0 < κ) {U : Set (Fin 2 → ℝ)} (hU : ∀ c ∈ U, c 0 < 0 ∧ c 1 ≠ 0) :
+    IsProperMap (U.restrictPreimage
       (centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘
         (Subtype.val : puncturedPhaseSpace V → V × V))) := by
   have hF : Continuous (centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘
