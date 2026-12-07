@@ -60,8 +60,7 @@ outward unit co-normal of a smooth submanifold with boundary.
   (in the namespace `Euclidean`): `V` is stationary if and only if `H_V = 0` almost everywhere
   and `σ_V = 0`.
 * `Euclidean.forall_enorm_firstVariation_le_iff`: `|H_V| ≤ Λ` almost everywhere and `σ_V = 0` if
-  and only if `|δV(X)| ≤ Λ ∫ |X| d‖V‖` for every `X`, and then `‖δV‖ ≤ Λ ‖V‖`
-  (`Euclidean.firstVariationMeasure_le_smul`).
+  and only if `|δV(X)| ≤ Λ ∫ |X| d‖V‖` for every `X`.
 
 ## References
 
@@ -154,22 +153,17 @@ point, `|H_V| = D_{‖V‖}‖δV‖`. -/
 theorem ae_enorm_generalizedMeanCurvature_eq_rnDeriv :
     ∀ᵐ x ∂(weight V).comap (↑), ‖generalizedMeanCurvature V x‖ₑ =
       (firstVariationMeasure V).rnDeriv ((weight V).comap (↑)) x := by
-  -- The density vanishes `‖V‖`-almost everywhere on the `‖δV‖`-null set where `|η| ≠ 1`.
-  filter_upwards [Measure.ae_rnDeriv_eq_zero_of_measure_eq_zero
-      (ae_iff.1 (ae_norm_firstVariationVector_eq_one (V := V))),
-    Measure.rnDeriv_lt_top (firstVariationMeasure V) ((weight V).comap (↑))] with x hx hlt
-  rw [generalizedMeanCurvature_apply, eNorm_smul, eNorm_neg,
-    Real.eNorm_eq_ofReal ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hlt.ne]
-  by_cases h1 : ‖firstVariationVector V x‖ = 1
-  · simp [← ofReal_norm, h1]
-  · simp [hx h1]
+  filter_upwards [Measure.ae_enorm_toReal_rnDeriv_smul_eq_rnDeriv
+    ae_norm_firstVariationVector_eq_one] with x hx
+  rwa [generalizedMeanCurvature_apply, neg_smul, eNorm_neg]
 
 /-- **The total variation measure splits as `‖δV‖ = |H_V| ‖V‖ + σ_V`.** -/
 theorem firstVariationMeasure_eq_withDensity_add :
     firstVariationMeasure V = ((weight V).comap (↑)).withDensity
       (fun x ↦ ‖generalizedMeanCurvature V x‖ₑ) + generalizedBoundaryMeasure V := by
-  rw [withDensity_congr_ae ae_enorm_generalizedMeanCurvature_eq_rnDeriv]
-  exact (Measure.rnDeriv_add_singularPart _ _).symm
+  simpa only [generalizedMeanCurvature_apply, generalizedBoundaryMeasure_def, neg_smul,
+    eNorm_neg] using (Measure.withDensity_enorm_toReal_rnDeriv_smul_add_singularPart
+      ae_norm_firstVariationVector_eq_one).symm
 
 /-- The absolutely continuous part `|H_V| ‖V‖` of `‖δV‖` is at most `‖δV‖`. -/
 theorem withDensity_generalizedMeanCurvature_le :
@@ -280,19 +274,6 @@ theorem isStationary_iff_generalizedMeanCurvature_ae_eq_zero_and_generalizedBoun
   simp [hx]
 
 /-! ### Bounded generalized mean curvature -/
-
-/-- **Domination of `‖δV‖` by the weight.** If `|δV(X)| ≤ Λ ∫ |X| d‖V‖` for every `C¹` vector
-field `X` with compact support in `W`, then `‖δV‖ ≤ Λ ‖V‖`. -/
-theorem firstVariationMeasure_le_smul {Λ : ℝ≥0}
-    (h : ∀ X : 𝓓^{1}(W, E), ‖firstVariation V X‖ₑ ≤ Λ * ∫⁻ x : W, ‖X x‖ₑ ∂(weight V).comap (↑)) :
-    firstVariationMeasure V ≤ Λ • (weight V).comap ((↑) : W → E) := by
-  by_cases hV : IsFiniteMeasureOnCompacts V
-  · rw [firstVariationMeasure_def]
-    refine massMeasure_le_of_enorm_apply_le _ fun X ↦ ?_
-    rw [lintegral_smul_measure]
-    exact h X
-  · rw [(isStationary_of_not_isFiniteMeasureOnCompacts hV).firstVariationMeasure_eq_zero]
-    exact Measure.zero_le _
 
 /-- **Bounded generalized mean curvature.** Let `V` have locally bounded first variation and
 `Λ ≥ 0`. Then `|δV(X)| ≤ Λ ∫ |X| d‖V‖` for every `C¹` vector field `X` with compact support in `W`
