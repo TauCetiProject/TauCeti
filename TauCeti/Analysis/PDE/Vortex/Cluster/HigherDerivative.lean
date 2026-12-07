@@ -25,8 +25,9 @@ In the coordinates of `TauCeti.Vortex.equation`, a field `x = (b₁, b₂, p, q)
 zero divisors `D₁ + D₂`, `D₁` and `D₂`, write `α_x = h α_{y₁} α_{y₂}` for a nowhere-vanishing
 factor `h`, and let `u h = |h|` be the unitary gauge of the clusters
 (`TauCeti.Analysis.PDE.Vortex.Cluster.UnitaryGauge`). There `u · x` is exponentially close in the
-separation `δ` of the clusters to the product field `mulField y₁ y₂`, pointwise and in `C¹`. This
-file proves the same for derivatives of every order: for every order `n` and every rate
+separation `δ` of the clusters to the product field `mulField y₁ y₂` pointwise. This file proves
+the `C¹` comparison of the whole fields and the same for derivatives of every order: for every
+order `n` and every rate
 `0 < c < 1 / 2`, uniformly over the divisors of given degrees whose cluster vortices share bounds
 on finitely many derivatives,
 
@@ -81,12 +82,34 @@ namespace TauCeti.Vortex
 
 variable {x y y₁ y₂ : ℂ → EuclideanSpace ℝ (Fin 4)}
 
-/-! ### Overlaps of the derivatives of the defects -/
+/-! ### Bounds on derivatives up to a fixed order -/
 
-/-- The section of a smooth field is smooth. -/
-private theorem contDiff_sectionValue_of_contDiff (hy : ContDiff ℝ ∞ y) :
-    ContDiff ℝ ∞ (sectionValue y) :=
-  contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_sectionValue_of_contDiffAt hy.contDiffAt
+/-- If `‖f z‖ ≤ 1` and the derivatives of `f` of orders `1` to `n` at `z` are at most `B`, then
+every derivative of order at most `n` at `z` is at most `max B 1`. -/
+private theorem norm_iteratedFDeriv_le_max_of_norm_le_one {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℂ → E} {z : ℂ} {B : ℝ} {n : ℕ} (h₀ : ‖f z‖ ≤ 1)
+    (hB : ∀ j, 1 ≤ j → j ≤ n → ‖iteratedFDeriv ℝ j f z‖ ≤ B) {j : ℕ} (hj : j ≤ n) :
+    ‖iteratedFDeriv ℝ j f z‖ ≤ max B 1 := by
+  rcases eq_or_ne j 0 with rfl | hj0
+  · rw [norm_iteratedFDeriv_zero]
+    exact h₀.trans (le_max_right _ _)
+  · exact (hB j (Nat.one_le_iff_ne_zero.2 hj0) hj).trans (le_max_left _ _)
+
+/-- The Leibniz bound for a bilinear map `L` of norm at most one: if `k ≤ n` and the derivatives of
+`f` and `g` of order at most `k` at `z` are at most `A`, then `‖Dᵏ L (f, g)‖ ≤ 2ⁿ A²` at `z`. -/
+private theorem norm_iteratedFDeriv_bilinear_le_two_pow_mul_sq {X Y W : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] (L : X →L[ℝ] Y →L[ℝ] W) (hL : ‖L‖ ≤ 1)
+    {f : ℂ → X} {g : ℂ → Y} {z : ℂ} {k n : ℕ} (hk : k ≤ n) (hf : ContDiffAt ℝ k f z)
+    (hg : ContDiffAt ℝ k g z) {A : ℝ} (hA₁ : ∀ i ≤ k, ‖iteratedFDeriv ℝ i f z‖ ≤ A)
+    (hA₂ : ∀ i ≤ k, ‖iteratedFDeriv ℝ i g z‖ ≤ A) :
+    ‖iteratedFDeriv ℝ k (fun w ↦ L (f w) (g w)) z‖ ≤ 2 ^ n * A ^ 2 := by
+  have hA : 0 ≤ A := (norm_nonneg _).trans (hA₁ 0 (Nat.zero_le k))
+  calc _ ≤ ‖L‖ * 2 ^ k * A * A := L.norm_iteratedFDeriv_le_of_bilinear_of_forall_le hf hg hA₁ hA₂
+    _ ≤ 1 * 2 ^ n * A * A := by gcongr; norm_num
+    _ = 2 ^ n * A ^ 2 := by ring
+
+/-! ### Overlaps of the derivatives of the defects -/
 
 /-- The squared modulus `|α|²` of the section of a smooth field is smooth. -/
 private theorem contDiff_sq_norm_sectionValue (hy : ContDiff ℝ ∞ y) :
@@ -102,28 +125,14 @@ private theorem norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_le (hy : ContDi
       ‖iteratedFDeriv ℝ j (fun w ↦ ‖sectionValue y w‖ ^ 2) z‖ ≤ B)
     {j : ℕ} (hj : j ≤ n) (z : ℂ) :
     ‖iteratedFDeriv ℝ j (fun w ↦ 1 - ‖sectionValue y w‖ ^ 2) z‖ ≤ max B 1 := by
-  rcases eq_or_ne j 0 with rfl | hj0
-  · rw [norm_iteratedFDeriv_zero, Real.norm_of_nonneg
+  refine norm_iteratedFDeriv_le_max_of_norm_le_one ?_ (fun j hj hjn ↦ ?_) hj
+  · rw [Real.norm_of_nonneg
       (sub_nonneg.2 (sq_norm_sectionValue_le_one (hy.of_le (by simp)) hysol hlim z))]
-    exact (sub_le_self _ (sq_nonneg _)).trans (le_max_right _ _)
+    exact sub_le_self _ (sq_nonneg _)
   · rw [fun_iteratedFDeriv_sub_apply contDiffAt_const
       ((contDiff_sq_norm_sectionValue hy).contDiffAt.of_le (by simp)),
-      iteratedFDeriv_const_of_ne hj0, Pi.zero_apply, zero_sub, norm_neg]
-    exact (hB j (Nat.one_le_iff_ne_zero.2 hj0) hj z).trans (le_max_left _ _)
-
-/-- Bounds `B` on the derivatives of `|α|²` of orders `1` to `n` bound all its derivatives of order
-at most `n` by `max B 1`, the order zero by `|α|² ≤ 1`. -/
-private theorem norm_iteratedFDeriv_sq_norm_sectionValue_le_max (hy : ContDiff ℝ 2 y)
-    (hysol : ∀ z, equation y z = 0)
-    (hlim : Tendsto (fun z ↦ 4 * (y z 2 ^ 2 + y z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) {B : ℝ} {n : ℕ}
-    (hB : ∀ j, 1 ≤ j → j ≤ n → ∀ z,
-      ‖iteratedFDeriv ℝ j (fun w ↦ ‖sectionValue y w‖ ^ 2) z‖ ≤ B)
-    (z : ℂ) {j : ℕ} (hj : j ≤ n) :
-    ‖iteratedFDeriv ℝ j (fun w ↦ ‖sectionValue y w‖ ^ 2) z‖ ≤ max B 1 := by
-  rcases eq_or_ne j 0 with rfl | hj0
-  · rw [norm_iteratedFDeriv_zero, Real.norm_of_nonneg (sq_nonneg _)]
-    exact (sq_norm_sectionValue_le_one hy hysol hlim z).trans (le_max_right _ _)
-  · exact (hB j (Nat.one_le_iff_ne_zero.2 hj0) hj z).trans (le_max_left _ _)
+      iteratedFDeriv_const_of_ne (Nat.one_le_iff_ne_zero.1 hj), Pi.zero_apply, zero_sub, norm_neg]
+    exact hB j hj hjn z
 
 /-- **Overlap of derivatives of two defects.** For all degrees `m₁` and `m₂`, orders `i` and `j`,
 every rate `0 ≤ c < 1 / 2` and every bound `B` there is a constant `K` with the following
@@ -268,14 +277,11 @@ private theorem norm_iteratedFDeriv_mul_mul_sub_sub_add_one_div_four_le {g s₁ 
     gcongr
   -- `s₁ s₂` has `k`-th derivative at most `2ᵏ A² ≤ 2ⁿ A²`.
   have hDs (k : ℕ) (hk : k ≤ n) :
-      ‖iteratedFDeriv ℝ k (fun w ↦ s₁ w * s₂ w) z‖ ≤ 2 ^ n * A ^ 2 := by
-    have h := (ContinuousLinearMap.mul ℝ ℝ).norm_iteratedFDeriv_le_of_bilinear_of_forall_le
-      (hs₁.contDiffAt.of_le (by exact_mod_cast hk)) (hs₂.contDiffAt.of_le (by exact_mod_cast hk))
-      (fun i hi ↦ hA₁ i (hi.trans hk)) fun i hi ↦ hA₂ i (hi.trans hk)
-    simp only [ContinuousLinearMap.mul_apply', ContinuousLinearMap.opNorm_mul, one_mul] at h
-    refine h.trans ?_
-    rw [mul_assoc, ← sq]
-    exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) hk) (sq_nonneg A)
+      ‖iteratedFDeriv ℝ k (fun w ↦ s₁ w * s₂ w) z‖ ≤ 2 ^ n * A ^ 2 :=
+    norm_iteratedFDeriv_bilinear_le_two_pow_mul_sq (ContinuousLinearMap.mul ℝ ℝ)
+      (ContinuousLinearMap.opNorm_mul_le ℝ ℝ) hk (hs₁.contDiffAt.of_le (by exact_mod_cast hk))
+      (hs₂.contDiffAt.of_le (by exact_mod_cast hk)) (fun i hi ↦ hA₁ i (hi.trans hk))
+      fun i hi ↦ hA₂ i (hi.trans hk)
   have hP : ContDiff ℝ n fun w ↦ g w - 1 := hg.sub contDiff_const
   have hS : ContDiff ℝ n fun w ↦ s₁ w * s₂ w := hs₁.mul hs₂
   have hQ₁ : ContDiff ℝ n fun w ↦ 1 - s₁ w := contDiff_const.sub hs₁
@@ -344,10 +350,15 @@ private theorem norm_iteratedFDeriv_laplacian_log_norm_sq_le {m₁ m₂ n : ℕ}
     ((contDiff_sq_norm_sectionValue hy₂).of_le (by simp))
     (sq_norm_le_one_of_sectionValue_eq_mul_mul hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁
       hframe₂ hD₁ hD₂ hh₂ hh₀ hα y) hε₀ hε₁ hlow
-    (fun j hj ↦ norm_iteratedFDeriv_sq_norm_sectionValue_le_max hy₁' hy₁sol
-      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₁) hB₁ y hj)
-    (fun j hj ↦ norm_iteratedFDeriv_sq_norm_sectionValue_le_max hy₂' hy₂sol
-      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂) hB₂ y hj) ho
+    (fun j ↦ norm_iteratedFDeriv_le_max_of_norm_le_one
+      ((Real.norm_of_nonneg (sq_nonneg _)).trans_le (sq_norm_sectionValue_le_one hy₁' hy₁sol
+        (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₁) y))
+      fun j hj hjn ↦ hB₁ j hj hjn y)
+    (fun j ↦ norm_iteratedFDeriv_le_max_of_norm_le_one
+      ((Real.norm_of_nonneg (sq_nonneg _)).trans_le (sq_norm_sectionValue_le_one hy₂' hy₂sol
+        (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂) y))
+      fun j hj hjn ↦ hB₂ j hj hjn y)
+    ho
 
 /-- The induction behind `exists_norm_iteratedFDeriv_log_norm_sq_le_mul_exp`: one pair of
 constants for all orders at most `n`, with `δ₀ ≥ 0`. -/
@@ -426,17 +437,9 @@ then at every point
 
 `‖Dⁿ (log |h|²)‖ ≤ K exp (-(c δ))`.
 
-The proof is an induction on `n` through the interior estimate for Poisson's equation
-(`TauCeti.norm_iteratedFDeriv_succ_le_of_norm_iteratedFDeriv_laplacian_le`), applied to
-`Dⁿ log |h|²`. Its Laplacian is `Dⁿ` of the right side of the scalar equation
-`4 Δ log |h|² = (|h|² - 1) s₁ s₂ + (1 - s₁) (1 - s₂)`, with `sₖ = |α_{yₖ}|²`
-(`TauCeti.Vortex.laplacian_log_norm_sq_eq_of_sectionValue_eq_mul`). By the Leibniz rule, the
-derivatives of the first term are small through those of `|h|² - 1 = exp (log |h|²) - 1` of lower
-order, and those of the second are sums of products of a derivative of `1 - s₁`, which decays away
-from the zeros of `D₁`, and one of `1 - s₂`, which decays away from those of `D₂`
-(`TauCeti.Vortex.exists_norm_iteratedFDeriv_one_sub_normSq_le_mul_exp_of_forall_le_norm_sub`).
-The bound `B` is needed near the zeros, and is uniform over every family of cluster vortices sharing
-it. The constants depend only on `m₁`, `m₂`, `n`, `c` and `B`. -/
+The bound `B` controls the cluster vortices near their zeros, where the decay of their defects gives
+nothing; it holds for each smooth framed vortex. The constants depend only on `m₁`, `m₂`, `n`, `c`
+and `B`. -/
 theorem exists_norm_iteratedFDeriv_log_norm_sq_le_mul_exp (m₁ m₂ n : ℕ) {c : ℝ} (B : ℝ)
     (hc₀ : 0 < c) (hc : c < 1 / 2) :
     ∃ K δ₀, ∀ (x y₁ y₂ : ℂ → EuclideanSpace ℝ (Fin 4)) (D₁ D₂ : Multiset ℂ) (h : ℂ → ℂ),
@@ -562,12 +565,9 @@ private theorem norm_iteratedFDeriv_sectionValue_le_max {m n : ℕ} (hy : ContDi
     (hysol : ∀ z, equation y z = 0)
     (hframe : Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
     {B : ℝ} (hB : ∀ j, 1 ≤ j → j ≤ n → ∀ z, ‖iteratedFDeriv ℝ j (sectionValue y) z‖ ≤ B)
-    (z : ℂ) {j : ℕ} (hj : j ≤ n) : ‖iteratedFDeriv ℝ j (sectionValue y) z‖ ≤ max B 1 := by
-  rcases eq_or_ne j 0 with rfl | hj0
-  · rw [norm_iteratedFDeriv_zero]
-    exact (norm_sectionValue_le_one (hy.of_le (by simp)) hysol
-      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) z).trans (le_max_right _ _)
-  · exact (hB j (Nat.one_le_iff_ne_zero.2 hj0) hj z).trans (le_max_left _ _)
+    (z : ℂ) {j : ℕ} (hj : j ≤ n) : ‖iteratedFDeriv ℝ j (sectionValue y) z‖ ≤ max B 1 :=
+  norm_iteratedFDeriv_le_max_of_norm_le_one (norm_sectionValue_le_one (hy.of_le (by simp)) hysol
+    (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) z) (fun j hj hjn ↦ hB j hj hjn z) hj
 
 /-- Bounds `B` on the derivatives of orders `1` to `n` of the section of a smooth plane vortex with
 an end framing bound the derivatives of order at most `n` of `|α|²` by `2ⁿ (max B 1)²`. -/
@@ -582,17 +582,11 @@ private theorem norm_iteratedFDeriv_sq_norm_sectionValue_le {m n : ℕ} (hy : Co
   -- The Leibniz bound for `|α|² = ⟪α, α⟫`, a bilinear form of norm at most one.
   have hα : ContDiffAt ℝ j (sectionValue y) z :=
     (contDiff_sectionValue_of_contDiff hy).contDiffAt.of_le (by simp)
-  have h := (innerSL ℝ).norm_iteratedFDeriv_le_of_bilinear_of_forall_le hα hα hA hA
   rw [show (fun w ↦ ‖sectionValue y w‖ ^ 2) =
       fun w ↦ innerSL ℝ (sectionValue y w) (sectionValue y w) from
     funext fun w ↦ by rw [innerSL_apply_apply, real_inner_self_eq_norm_sq]]
-  calc _ ≤ 1 * 2 ^ j * max B 1 * max B 1 := by
-        refine h.trans ?_
-        gcongr
-        exact norm_innerSL_le ℝ
-    _ ≤ 2 ^ n * max B 1 ^ 2 := by
-        rw [one_mul, mul_assoc, ← sq]
-        exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) hj) (sq_nonneg _)
+  exact norm_iteratedFDeriv_bilinear_le_two_pow_mul_sq (innerSL ℝ) (norm_innerSL_le ℝ) hj hα hα hA
+    hA
 
 /-- Bounds `B` on the derivatives of orders `1` to `n` of the sections of two smooth plane vortices
 with end framings bound the derivatives of order at most `n` of their product by
@@ -605,16 +599,13 @@ private theorem norm_iteratedFDeriv_sectionValue_mul_le {m₁ m₂ n : ℕ} (hy�
     (hB₂ : ∀ j, 1 ≤ j → j ≤ n → ∀ z, ‖iteratedFDeriv ℝ j (sectionValue y₂) z‖ ≤ B) (z : ℂ)
     {k : ℕ} (hk : k ≤ n) :
     ‖iteratedFDeriv ℝ k (fun w ↦ sectionValue y₁ w * sectionValue y₂ w) z‖ ≤
-      2 ^ n * max B 1 ^ 2 := by
-  have h := (ContinuousLinearMap.mul ℝ ℂ).norm_iteratedFDeriv_le_of_bilinear_of_forall_le
+      2 ^ n * max B 1 ^ 2 :=
+  norm_iteratedFDeriv_bilinear_le_two_pow_mul_sq (ContinuousLinearMap.mul ℝ ℂ)
+    (ContinuousLinearMap.opNorm_mul_le ℝ ℂ) hk
     ((contDiff_sectionValue_of_contDiff hy₁).contDiffAt.of_le (by simp))
     ((contDiff_sectionValue_of_contDiff hy₂).contDiffAt.of_le (by simp))
     (fun i hi ↦ norm_iteratedFDeriv_sectionValue_le_max hy₁ hy₁sol hframe₁ hB₁ z (hi.trans hk))
     fun i hi ↦ norm_iteratedFDeriv_sectionValue_le_max hy₂ hy₂sol hframe₂ hB₂ z (hi.trans hk)
-  simp only [ContinuousLinearMap.mul_apply', ContinuousLinearMap.opNorm_mul, one_mul] at h
-  refine h.trans ?_
-  rw [mul_assoc, ← sq]
-  exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) hk) (sq_nonneg _)
 
 /-- In the unitary gauge `u h = |h|`, the section difference is
 `α_{u · x} - α_{y₁} α_{y₂} = (exp (log |h|² / 2) - 1) α_{y₁} α_{y₂}`. -/
@@ -644,13 +635,9 @@ then at every point
 
 `‖Dⁿ (α_{u · x} - α_{y₁} α_{y₂})‖ ≤ K exp (-(c δ))`.
 
-The section difference is `(|h| - 1) α_{y₁} α_{y₂}`
-(`TauCeti.Vortex.sectionValue_gaugeTransform_eq_norm_mul_sectionValue_mulField`), and
-`|h| - 1 = exp (log |h|² / 2) - 1` has derivatives of order at most `n` that are `O(exp (-(c δ)))`,
-by `exists_norm_iteratedFDeriv_log_norm_sq_le_mul_exp` and `log |h|² ≤ 0`; the Leibniz rule then
-bounds the product. The bound `B` is on the derivatives of the cluster sections in the gauge in
-which they are given, which are the derivatives that enter the difference. The constants depend
-only on `m₁`, `m₂`, `n`, `c` and `B`. -/
+The bound `B` is on the derivatives of the cluster sections in the gauge in which they are given,
+which are the derivatives that enter the difference. The constants depend only on `m₁`, `m₂`, `n`,
+`c` and `B`. -/
 theorem exists_norm_iteratedFDeriv_sectionValue_gaugeTransform_sub_mulField_le_mul_exp
     (m₁ m₂ n : ℕ) {c : ℝ} (B : ℝ) (hc₀ : 0 < c) (hc : c < 1 / 2) :
     ∃ K δ₀, ∀ (x y₁ y₂ : ℂ → EuclideanSpace ℝ (Fin 4)) (D₁ D₂ : Multiset ℂ) (h : ℂ → ℂ)
@@ -731,11 +718,7 @@ connections and sections together, satisfy
 
 `‖D (u · x - mulField y₁ y₂)‖ ≤ K exp (-(c δ))`
 
-at every point. The connection rows are bounded by
-`exists_norm_iteratedFDeriv_connectionDifferenceCLM_gaugeTransform_mulField_le_mul_exp` at order
-one, whose bound on `|∇ |α_{yₖ}|²|` follows from `|D α_{yₖ}| ≤ B` and `|α_{yₖ}| ≤ 1`, and the
-section rows by `exists_norm_iteratedFDeriv_sectionValue_gaugeTransform_sub_mulField_le_mul_exp`
-at order one. With `exists_norm_gaugeTransform_sub_mulField_le_mul_exp`, the split vortex in the
+at every point. With `exists_norm_gaugeTransform_sub_mulField_le_mul_exp`, the split vortex in the
 unitary gauge of its clusters is exponentially close in the separation to the product field in
 `C¹`. The constants depend only on `m₁`, `m₂`, `c` and `B`. -/
 theorem exists_norm_fderiv_gaugeTransform_sub_mulField_le_mul_exp (m₁ m₂ : ℕ) {c : ℝ} (B : ℝ)

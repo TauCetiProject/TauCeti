@@ -427,6 +427,11 @@ theorem contDiffAt_sectionValue_of_contDiffAt {x : ℂ → EuclideanSpace ℝ (F
   rw [h]
   exact contDiffAt_const.mul ((hi 2).add ((hi 3).mul contDiffAt_const))
 
+/-- The section of a `C^n` field is `C^n`. -/
+theorem contDiff_sectionValue_of_contDiff {x : ℂ → EuclideanSpace ℝ (Fin 4)} {n : WithTop ℕ∞}
+    (hx : ContDiff ℝ n x) : ContDiff ℝ n (sectionValue x) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_sectionValue_of_contDiffAt hx.contDiffAt
+
 /-- The derivative of the section `α = 2 (p + i q)` in terms of those of its real coordinates. -/
 theorem fderiv_sectionValue_apply {x : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ}
     (hp : DifferentiableAt ℝ (fun w ↦ x w 2) z) (hq : DifferentiableAt ℝ (fun w ↦ x w 3) z)
