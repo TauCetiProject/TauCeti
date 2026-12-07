@@ -157,7 +157,8 @@ private theorem mu_bot_splitPartition {T : Finset α} (hT : T.Nonempty) (hTs : T
     mu 𝕜 ⊥ (⟨splitPartition s T hT hTs, isNoncrossing_splitPartition hconv⟩ :
         NoncrossingPartition s) =
       mu 𝕜 (⊥ : NoncrossingPartition T) ⊤ * mu 𝕜 (⊥ : NoncrossingPartition (s \ T)) ⊤ := by
-  rw [mu_bot_eq_prod_mu, parts_splitPartition hsT,
+  rw [mu_bot_eq_prod_mu, parts_splitPartition,
+    erase_eq_of_notMem (by simp [hT.ne_empty.symm, hsT.ne_empty.symm]),
     prod_pair fun h : T = s \ T => ?_]
   obtain ⟨t, ht⟩ := hT
   exact (mem_sdiff.1 (h ▸ ht : t ∈ s \ T)).2 ht

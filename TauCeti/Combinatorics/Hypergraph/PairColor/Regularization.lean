@@ -12,6 +12,7 @@ import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Data.Finset.Basic
+import TauCeti.Order.Partition.Equipartition
 import TauCeti.Order.Partition.Finpartition
 
 /-!
