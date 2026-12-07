@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.FiniteIndex
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.CoextendScalars
+public import TauCeti.Algebra.Category.ModuleCat.CartanMap.ExtendScalars
 public import TauCeti.Algebra.MonoidAlgebra.CosetBasis
 public import TauCeti.Algebra.MonoidAlgebra.Finite
 public import TauCeti.RepresentationTheory.Coinduced
@@ -51,6 +52,8 @@ isomorphism `Subgroup.subgroupOfEquivOfLe`, by restriction (`TauCeti.resK0`).
 
 * `TauCeti.indK0`: induction from a subgroup as a homomorphism of exact Grothendieck groups of
   finitely generated group-algebra modules.
+* `TauCeti.projIndK0`: induction from a subgroup as a homomorphism of exact Grothendieck groups
+  of finitely generated projective modules.
 
 ## Main results
 
@@ -106,6 +109,28 @@ theorem indK0_of (M : FGModuleCat.{u} k[S]) :
           .of_basis (MonoidAlgebra.basisCosets k S.subtype S.subtype_injective))
         (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype)).obj M) :=
   AlgHom.finiteModulesK0Coextend_of _ _ _ M
+
+/-- **Induction on `K₀` of finitely generated projective modules.** For a subgroup `S` of
+`G`, induction of finitely generated projective `k[S]`-modules to `k[G]`-modules, on
+Grothendieck groups: extension of scalars along the inclusion `k[S] →+* k[G]`. -/
+@[expose]
+noncomputable def projIndK0 :
+    ExactK0.{u} (finiteProjectiveModulesExactStructure k[S]) →+
+      ExactK0.{u} (finiteProjectiveModulesExactStructure k[G]) :=
+  (MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesK0Extend
+
+omit [Finite G] in
+/-- Induction of projective modules on `K₀`, evaluated on a generator: it is the class of
+any finitely generated projective `k[G]`-module isomorphic to the extension of scalars
+of the generator. -/
+theorem projIndK0_of_linearEquiv (Q : (finiteProjectiveModules k[↥S]).FullSubcategory)
+    (Q' : (finiteProjectiveModules k[G]).FullSubcategory)
+    (θ : BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) Q.obj
+      ≃ₗ[k[G]] Q'.obj) :
+    projIndK0 k S (ExactK0.of Q) =
+      (ExactK0.of Q' : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) := by
+  rw [projIndK0]
+  exact RingHom.finiteProjectiveModulesK0Extend_of_linearEquiv _ _ _ θ
 
 /-- **Induction of the class of a representation.** If `σ` is a representation of `G`
 equivalent to the representation induced from a representation `ρ` of `S`, then induction sends
