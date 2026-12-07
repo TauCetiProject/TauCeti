@@ -45,8 +45,10 @@ private theorem norm_toLp_integral_prod_right_le (f : Lp E p (μ.prod ν)) :
   exact ENNReal.toReal_mono (Lp.memLp f).eLpNorm_lt_top.ne
     (eLpNorm_integral_prod_right_le Fact.out (Lp.memLp f).aestronglyMeasurable)
 
-/-- Integrating the probability factor defines a contractive averaging map on `Lᵖ`. -/
-def Lp.averageProduct [CompleteSpace E] : Lp E p (μ.prod ν) →L[ℝ] Lp E p μ := by
+/-- Integrating the probability factor defines a contractive averaging map on `Lᵖ`.
+The Bochner integral is zero for incomplete value spaces. The recovery of functions
+pulled back from the first factor requires completeness. -/
+def Lp.averageProduct : Lp E p (μ.prod ν) →L[ℝ] Lp E p μ := by
   let A (f : Lp E p (μ.prod ν)) : Lp E p μ :=
     ((Lp.memLp f).integral_prod_right Fact.out).toLp (fun x ↦ ∫ y, f (x, y) ∂ν)
   have hA (f : Lp E p (μ.prod ν)) : (⇑(A f)) =ᵐ[μ] fun x ↦ ∫ y, f (x, y) ∂ν :=
@@ -71,27 +73,39 @@ def Lp.averageProduct [CompleteSpace E] : Lp E p (μ.prod ν) →L[ℝ] Lp E p �
       norm_toLp_integral_prod_right_le f
 
 /-- The averaged function is represented almost everywhere by the Bochner integral of the slice. -/
-theorem Lp.coeFn_averageProduct [CompleteSpace E] (f : Lp E p (μ.prod ν)) :
+theorem Lp.coeFn_averageProduct (f : Lp E p (μ.prod ν)) :
     ⇑(averageProduct f) =ᵐ[μ] fun x ↦ ∫ y, f (x, y) ∂ν := by
   unfold averageProduct
   exact ((Lp.memLp f).integral_prod_right Fact.out).coeFn_toLp
 
 /-- Averaging an element constructed from an `Lᵖ` function takes its slice integrals. -/
-theorem Lp.averageProduct_toLp [CompleteSpace E] {f : α × β → E} (hf : MemLp f p (μ.prod ν)) :
+theorem Lp.averageProduct_toLp {f : α × β → E} (hf : MemLp f p (μ.prod ν)) :
     averageProduct (hf.toLp f) =
       (hf.integral_prod_right Fact.out).toLp (fun x ↦ ∫ y, f (x, y) ∂ν) := by
   apply Lp.ext
   exact ((coeFn_averageProduct (hf.toLp f)).trans hf.coeFn_toLp.integral_prod_right).trans
     (hf.integral_prod_right Fact.out).coeFn_toLp.symm
 
+/-- For a complete value space, averaging a function pulled back from the first factor
+recovers the original function. -/
+theorem Lp.averageProduct_toLp_comp_fst [CompleteSpace E] {f : α → E} (hf : MemLp f p μ) :
+    averageProduct ((hf.comp_measurePreserving (measurePreserving_fst (ν := ν))).toLp
+      (f ∘ Prod.fst)) = hf.toLp f := by
+  apply Lp.ext
+  rw [averageProduct_toLp]
+  refine (MemLp.coeFn_toLp _).trans ?_
+  refine EventuallyEq.trans ?_ hf.coeFn_toLp.symm
+  exact Eventually.of_forall fun x ↦ by
+    simp only [Function.comp_apply, integral_const, probReal_univ, one_smul]
+
 /-- Averaging over the probability factor does not increase the `Lᵖ` norm. -/
-theorem Lp.norm_averageProduct_le [CompleteSpace E] (f : Lp E p (μ.prod ν)) :
+theorem Lp.norm_averageProduct_le (f : Lp E p (μ.prod ν)) :
     ‖averageProduct f‖ ≤ ‖f‖ := by
   unfold averageProduct
   exact norm_toLp_integral_prod_right_le f
 
 /-- The probability-factor averaging operator has norm at most one. -/
-theorem Lp.opNorm_averageProduct_le [CompleteSpace E] :
+theorem Lp.opNorm_averageProduct_le :
     ‖(averageProduct : Lp E p (μ.prod ν) →L[ℝ] Lp E p μ)‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by
     simpa only [one_mul] using norm_averageProduct_le (μ := μ) (ν := ν) f
