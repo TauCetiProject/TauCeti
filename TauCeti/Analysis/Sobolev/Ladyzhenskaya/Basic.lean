@@ -9,8 +9,10 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Sobolev.GraphStep.Density
 import TauCeti.MeasureTheory.Function.Holder
@@ -46,6 +48,9 @@ classical statement carries the constant `2`, which the inequality above improve
 * `TauCeti.W1p.eLpNorm_value_four_sq_le_of_finrank_eq_two` and
   `TauCeti.W1p.memLp_value_four_of_finrank_eq_two`: the inequality on `W^{1,2}(E)`, so
   `W^{1,2}(E)` embeds in `L⁴(E)`.
+* `TauCeti.HasWeakFDerivOn.eLpNorm_four_sq_le_four_mul_of_finrank_eq_two`: the inequality
+  `‖V‖₄² ≤ 4 ‖V‖₂ ‖W‖₂` for fields of operators `V` with weak derivative `W`, with pointwise
+  operator norms, from the inequality for the two columns of `V` in an orthonormal basis.
 
 ## Proof
 
@@ -240,5 +245,74 @@ theorem W1p.memLp_value_four_of_finrank_eq_two (hE : finrank ℝ E = 2)
   have h := (W1p.eLpNorm_value_four_sq_le_of_finrank_eq_two hE u).trans_lt (ENNReal.mul_lt_top
     (W1p.memLp_value u).eLpNorm_lt_top (W1p.memLp_gradient u).eLpNorm_lt_top)
   exact memLp_iff.2 ((ENNReal.pow_lt_top_iff.1 h).resolve_right two_ne_zero)
+
+section OperatorField
+
+variable [CompleteSpace F]
+
+/-- Ladyzhenskaya's inequality for one column `V (e)` of a field of operators, `‖e‖ = 1`. -/
+private theorem eLpNorm_apply_four_sq_le (hE : finrank ℝ E = 2) {V : E → E →L[ℝ] F}
+    {W : E → E →L[ℝ] E →L[ℝ] F} (hV : HasWeakFDerivOn volume ⊤ V W) (hV2 : MemLp V 2)
+    (hW2 : MemLp W 2) {e : E} (he : ‖e‖ = 1) :
+    eLpNorm (fun x ↦ V x e) 4 volume ^ 2 ≤ eLpNorm V 2 volume * eLpNorm W 2 volume := by
+  set L := ContinuousLinearMap.apply ℝ F e
+  have hle (A : E →L[ℝ] F) : ‖A e‖ ≤ ‖A‖ := by
+    simpa [he] using A.le_opNorm e
+  have hL : ‖L‖ ≤ 1 :=
+    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun A ↦ by simpa [L] using hle A
+  have hLW (x : E) : ‖L.comp (W x)‖ ≤ ‖W x‖ :=
+    (L.opNorm_comp_le (W x)).trans (mul_le_of_le_one_left (norm_nonneg _) hL)
+  have h2 : MemLp (fun x ↦ L (V x)) 2 volume := L.comp_memLp' hV2
+  have hWm : AEStronglyMeasurable (fun x ↦ L.comp (W x)) volume :=
+    (continuous_const.clm_comp continuous_id).comp_aestronglyMeasurable hW2.aestronglyMeasurable
+  -- `ContinuousLinearMap.comp_memLp'` does not apply on the doubly nested operator space: its two
+  -- topologies do not unify because `nhds` is not exposed, so the bound is proved by hand.
+  have hW' : MemLp (fun x ↦ L.comp (W x)) 2 volume :=
+    hW2.of_le_mul (g := W) (f := fun x ↦ L.comp (W x)) (c := 1) hWm
+      (ae_of_all _ fun x ↦ (hLW x).trans_eq (one_mul _).symm)
+  have h := (hV.clm_comp L).eLpNorm_four_sq_le_of_finrank_eq_two hE h2 hW'
+  refine h.trans (mul_le_mul' (eLpNorm_mono h2.aestronglyMeasurable fun x ↦ ?_)
+    (eLpNorm_mono (f := fun x ↦ L.comp (W x)) (g := W) hWm hLW))
+  simpa [L] using hle (V x)
+
+/-- **Ladyzhenskaya's inequality for fields of operators.** Let `E` have dimension two, and let
+`V ∈ L²`, a field of operators `E →L[ℝ] F` into an inner product space, have a weak derivative
+`W ∈ L²`. Then `‖V‖₄² ≤ 4 ‖V‖₂ ‖W‖₂`, with pointwise operator norms. The proof applies the scalar
+inequality to the two columns of `V` in an orthonormal basis. -/
+theorem HasWeakFDerivOn.eLpNorm_four_sq_le_four_mul_of_finrank_eq_two (hE : finrank ℝ E = 2)
+    {V : E → E →L[ℝ] F} {W : E → E →L[ℝ] E →L[ℝ] F} (hV : HasWeakFDerivOn volume ⊤ V W)
+    (hV2 : MemLp V 2) (hW2 : MemLp W 2) :
+    eLpNorm V 4 volume ^ 2 ≤ 4 * (eLpNorm V 2 volume * eLpNorm W 2 volume) := by
+  set b := (stdOrthonormalBasis ℝ E).reindex (finCongr hE)
+  set P := eLpNorm V 2 volume * eLpNorm W 2 volume
+  have hm (i : Fin 2) : AEStronglyMeasurable (fun x ↦ V x (b i)) volume :=
+    (ContinuousLinearMap.apply ℝ F (b i)).continuous.comp_aestronglyMeasurable
+      hV2.aestronglyMeasurable
+  -- Pointwise, `‖V x‖ ≤ ‖V x (b 0)‖ + ‖V x (b 1)‖`.
+  have hpt (x : E) : ‖V x‖ ≤ ‖‖V x (b 0)‖ + ‖V x (b 1)‖‖ := by
+    have h := (V x).opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis b
+    rw [Fin.sum_univ_two] at h
+    rw [Real.norm_of_nonneg (by positivity)]
+    nlinarith [norm_nonneg (V x (b 0)), norm_nonneg (V x (b 1)), norm_nonneg (V x)]
+  have h4 : eLpNorm V 4 volume ≤
+      eLpNorm (fun x ↦ V x (b 0)) 4 volume + eLpNorm (fun x ↦ V x (b 1)) 4 volume := by
+    calc eLpNorm V 4 volume ≤ eLpNorm (fun x ↦ ‖V x (b 0)‖ + ‖V x (b 1)‖) 4 volume :=
+          eLpNorm_mono hV2.aestronglyMeasurable hpt
+      _ ≤ eLpNorm (fun x ↦ ‖V x (b 0)‖) 4 volume + eLpNorm (fun x ↦ ‖V x (b 1)‖) 4 volume :=
+          eLpNorm_add_le (by norm_num)
+      _ = _ := by rw [eLpNorm_norm _ (hm 0), eLpNorm_norm _ (hm 1)]
+  have hcol (i : Fin 2) := eLpNorm_apply_four_sq_le hE hV hV2 hW2 (b.orthonormal.1 i)
+  have hsq := ENNReal.rpow_add_le_mul_rpow_add_rpow (eLpNorm (fun x ↦ V x (b 0)) 4 volume)
+    (eLpNorm (fun x ↦ V x (b 1)) 4 volume) (p := 2) one_le_two
+  simp only [ENNReal.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num, ENNReal.rpow_one] at hsq
+  calc eLpNorm V 4 volume ^ 2
+      ≤ (eLpNorm (fun x ↦ V x (b 0)) 4 volume + eLpNorm (fun x ↦ V x (b 1)) 4 volume) ^ 2 :=
+        pow_le_pow_left₀ zero_le h4 2
+    _ ≤ 2 * (eLpNorm (fun x ↦ V x (b 0)) 4 volume ^ 2 +
+          eLpNorm (fun x ↦ V x (b 1)) 4 volume ^ 2) := hsq
+    _ ≤ 2 * (P + P) := by gcongr <;> exact hcol _
+    _ = 4 * P := by ring
+
+end OperatorField
 
 end TauCeti
