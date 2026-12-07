@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.GeneratingVector.Basic
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import TauCeti.Data.ZMod.AddOrderOfSum
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Harvey's criterion for cyclic groups
@@ -60,25 +61,10 @@ open scoped commutatorElement
 
 variable {σ : Signature}
 
-/-- In a commutative group, the branch entries of a generating vector have product one. -/
-private theorem prod_c_eq_one {G : Type*} [CommGroup G] (v : GenVector G σ) :
-    ∏ j, v.c j = 1 := by
-  simpa [commutatorElement_def, List.prod_ofFn] using v.rel
-
-/-- A subgroup of `Multiplicative (ZMod n)` that contains elements whose orders have an `lcm`
-divisible by `n` is the whole group. -/
-private theorem eq_top_of_dvd_lcm_orderOf {n : ℕ} [NeZero n] {ι : Type*}
-    (H : Subgroup (Multiplicative (ZMod n))) {s : Finset ι} {g : ι → Multiplicative (ZMod n)}
-    (hg : ∀ j ∈ s, g j ∈ H) (hn : n ∣ s.lcm fun j => orderOf (g j)) : H = ⊤ := by
-  have hcard : Nat.card (Multiplicative (ZMod n)) = n := Nat.card_zmod n
-  refine H.eq_top_of_card_eq (Nat.dvd_antisymm H.card_subgroup_dvd_card ?_)
-  rw [hcard]
-  exact hn.trans (Finset.lcm_dvd fun j hj => H.orderOf_dvd_natCard (hg j hj))
-
-/-- **Harvey's criterion without hyperbolicity.** The cyclic group `Multiplicative (ZMod n)`
-has a generating vector of signature `σ = (h; m₁, …, m_r)` exactly when, with
-`M = lcm (m₁, …, m_r)`: `M ∣ n`, and `M = n` if `h = 0`; the `lcm` of any `r - 1` of the
-periods is `M`; and, if `M` is even, the number of periods divisible by the largest power of
+/-- **Harvey's criterion without hyperbolicity.** For `n ≠ 0`, the cyclic group
+`Multiplicative (ZMod n)` has a generating vector of signature `σ = (h; m₁, …, m_r)` exactly
+when, with `M = lcm (m₁, …, m_r)`: `M ∣ n`, and `M = n` if `h = 0`; the `lcm` of any `r - 1` of
+the periods is `M`; and, if `M` is even, the number of periods divisible by the largest power of
 `2` that divides `M` is even. -/
 theorem nonempty_zmod_iff {n : ℕ} [NeZero n] :
     Nonempty (GenVector (Multiplicative (ZMod n)) σ) ↔
@@ -114,11 +100,10 @@ theorem nonempty_zmod_iff {n : ℕ} [NeZero n] :
               closure_eq_top := ?_ }⟩
     · simp [commutatorElement_def, List.prod_ofFn, ← ofAdd_sum, hs]
     · rcases Nat.eq_zero_or_pos σ.h with hh | hh
-      · refine eq_top_of_dvd_lcm_orderOf _ (s := univ)
+      · refine Subgroup.eq_top_of_natCard_dvd_lcm_orderOf _ (s := univ)
           (fun j _ => Subgroup.subset_closure (Or.inr ⟨j, rfl⟩)) ?_
-        simp_rw [orderOf_ofAdd_eq_addOrderOf, hx]
-        exact (h0 hh).symm.dvd
-      · refine eq_top_of_dvd_lcm_orderOf _ (s := {(⟨0, hh⟩ : Fin σ.h)})
+        simpa [orderOf_ofAdd_eq_addOrderOf, hx] using (h0 hh).symm.dvd
+      · refine Subgroup.eq_top_of_natCard_dvd_lcm_orderOf _ (s := {(⟨0, hh⟩ : Fin σ.h)})
           (g := fun _ => Multiplicative.ofAdd (1 : ZMod n))
           (fun _ _ => Subgroup.subset_closure (Or.inl (Or.inl ⟨⟨0, hh⟩, rfl⟩))) ?_
         simp [orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one]

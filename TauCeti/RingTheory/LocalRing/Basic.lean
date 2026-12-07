@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.LocalRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Data.Int.GCD
 import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Basic facts about local rings
@@ -34,6 +35,9 @@ characteristic two the idempotent criterion identifies the zeros of the Artin–
   yields a unit.
 * `TauCeti.IsLocalRing.exists_isUnit_add_eq`: in a local ring, an element is the sum of two
   units when `2` is a unit or the element is not.
+* `TauCeti.IsLocalRing.exists_isUnit_sum_mul_eq_zero`: in a commutative local ring, weights of
+  which two are units admit unit coefficients with `∑ w_k u_k = 0`, when `2` is a unit or the sum
+  of the other weights is not.
 * `TauCeti.IsLocalRing.sq_add_self_eq_zero_iff`: in characteristic two, `t² + t = 0` exactly
   when `t = 0` or `t = 1`.
 * `Nat.Coprime.isUnit_natCast`: if a natural number is not a unit, every coprime natural
@@ -140,6 +144,35 @@ theorem IsLocalRing.exists_isUnit_add_eq {R : Type*} [Ring R] [IsLocalRing R] (c
   · refine ⟨2, c - 1 - 1, h2, isUnit_sub_of_not_isUnit_of_isUnit h1 isUnit_one, ?_⟩
     rw [sub_sub, one_add_one_eq_two, add_sub_cancel]
   · exact absurd (isUnit_sub_of_not_isUnit_of_isUnit hc isUnit_one) h1
+
+open Finset in
+/-- In a commutative local ring, weights `w` of which two, `w i` and `w j`, are units admit unit
+coefficients `u` with `∑ w_k u_k = 0`, when `2` is a unit or the sum of the other weights is not
+a unit. -/
+theorem IsLocalRing.exists_isUnit_sum_mul_eq_zero {R ι : Type*} [CommRing R] [IsLocalRing R]
+    [Fintype ι] [DecidableEq ι] (w : ι → R) {i j : ι} (hij : i ≠ j) (hi : IsUnit (w i))
+    (hj : IsUnit (w j)) (h : IsUnit (2 : R) ∨ ¬IsUnit (∑ k ∈ (univ.erase i).erase j, w k)) :
+    ∃ u : ι → R, (∀ k, IsUnit (u k)) ∧ ∑ k, w k * u k = 0 := by
+  obtain ⟨s, t, hs, ht, hst⟩ := IsLocalRing.exists_isUnit_add_eq
+    (-∑ k ∈ (univ.erase i).erase j, w k) (h.imp_right fun h hS => h (by simpa using hS.neg))
+  refine ⟨fun k => if k = i then ↑hi.unit⁻¹ * s else if k = j then ↑hj.unit⁻¹ * t else 1,
+    fun k => ?_, ?_⟩
+  · dsimp only
+    split_ifs
+    · exact (Units.isUnit _).mul hs
+    · exact (Units.isUnit _).mul ht
+    · exact isUnit_one
+  · rw [← add_sum_erase _ _ (mem_univ i),
+      ← add_sum_erase _ _ (mem_erase.2 ⟨hij.symm, mem_univ j⟩)]
+    have hrest : ∑ k ∈ (univ.erase i).erase j,
+        w k * (if k = i then ↑hi.unit⁻¹ * s else if k = j then ↑hj.unit⁻¹ * t else 1) =
+        ∑ k ∈ (univ.erase i).erase j, w k := by
+      refine sum_congr rfl fun k hk => ?_
+      obtain ⟨hkj, hki⟩ : k ≠ j ∧ k ≠ i := by simpa using hk
+      simp [hkj, hki]
+    rw [hrest]
+    simp only [↓reduceIte, hij.symm, ← mul_assoc, IsUnit.mul_val_inv, one_mul]
+    linear_combination hst
 
 /-- Over a local ring of characteristic two, the zeros of `t ↦ t² + t` are `0` and `1`. -/
 @[simp]

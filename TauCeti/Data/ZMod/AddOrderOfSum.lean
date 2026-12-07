@@ -12,15 +12,15 @@ import Mathlib.Algebra.BigOperators.ModEq
 import Mathlib.Algebra.BigOperators.Ring.Nat
 import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.RingTheory.ZMod.LocalRing
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Nat.Factorization.Basic
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
 # Elements of `ZMod n` with prescribed orders and sum zero
 
-Let `m : ι → ℕ` be a finite family with `lcm` equal to `M`. Elements `x_j` of `ZMod n` of
-additive orders `m_j` with `∑ x_j = 0` exist exactly when
+Let `n ≠ 0` and let `m : ι → ℕ` be a finite family with `lcm` equal to `M`. Elements `x_j` of
+`ZMod n` of additive orders `m_j` with `∑ x_j = 0` exist exactly when
 
 1. `M ∣ n`;
 2. the `lcm` of the `m_j` with any one index left out is still `M`;
@@ -31,8 +31,8 @@ This is the arithmetic content of Harvey's criterion for the signatures of cycli
 on compact Riemann surfaces: for an abelian group the product relation of a generating vector
 says that its branch entries sum to `0`.
 
-The second condition holds for any family with sum `0` in an additive commutative monoid: a
-multiple that kills all members but one kills that member too. For the third, multiply the
+The second condition holds for any family with sum `0` in an additive commutative monoid
+(`TauCeti.lcm_erase_addOrderOf_eq_of_sum_eq_zero`). For the third, multiply the
 relation by `M / 2`: the members whose order contains the full power of `2` in `M` go to the
 unique element of order `2`, and the others go to `0`. For the converse, write
 `x_j = (n / m_j) u_j` with `u_j` prime to `m_j`.
@@ -42,12 +42,7 @@ combined with the Chinese remainder theorem.
 
 ## Main statements
 
-* `TauCeti.lcm_erase_addOrderOf_eq_of_sum_eq_zero`: if a finite family in an additive
-  commutative monoid sums to `0`, then leaving out one member does not change the `lcm` of the
-  orders.
-* `ZMod.exists_addOrderOf_eq_and_sum_eq_zero_iff`: the existence criterion above.
-* `Nat.Prime.dvd_div_iff_not_ordProj_dvd`: for `m ∣ M ≠ 0`, a prime `p` divides `M / m` exactly
-  when `m` does not contain the full power of `p` in `M`.
+* `ZMod.exists_addOrderOf_eq_and_sum_eq_zero_iff`: the existence criterion above, for `n ≠ 0`.
 
 ## References
 
@@ -59,80 +54,11 @@ public section
 
 open Finset
 
-/-! ### Unit coefficients in a local ring and prime power parts -/
-
-/-- In a local ring, weights `w` of which two are units admit unit coefficients `u` with
-`∑ w_k u_k = 0`, if `2` is a unit or the sum of the other weights is not. -/
-private theorem exists_isUnit_sum_mul_eq_zero {R ι : Type*} [CommRing R] [IsLocalRing R]
-    [Fintype ι] [DecidableEq ι] (w : ι → R) {i j : ι} (hij : i ≠ j) (hi : IsUnit (w i))
-    (hj : IsUnit (w j)) (h : IsUnit (2 : R) ∨ ¬IsUnit (∑ k ∈ (univ.erase i).erase j, w k)) :
-    ∃ u : ι → R, (∀ k, IsUnit (u k)) ∧ ∑ k, w k * u k = 0 := by
-  obtain ⟨s, t, hs, ht, hst⟩ := TauCeti.IsLocalRing.exists_isUnit_add_eq
-    (-∑ k ∈ (univ.erase i).erase j, w k) (h.imp_right fun h hS => h (by simpa using hS.neg))
-  refine ⟨fun k => if k = i then ↑hi.unit⁻¹ * s else if k = j then ↑hj.unit⁻¹ * t else 1,
-    fun k => ?_, ?_⟩
-  · dsimp only
-    split_ifs
-    · exact (Units.isUnit _).mul hs
-    · exact (Units.isUnit _).mul ht
-    · exact isUnit_one
-  · rw [← add_sum_erase _ _ (mem_univ i),
-      ← add_sum_erase _ _ (mem_erase.2 ⟨hij.symm, mem_univ j⟩)]
-    have hrest : ∑ k ∈ (univ.erase i).erase j,
-        w k * (if k = i then ↑hi.unit⁻¹ * s else if k = j then ↑hj.unit⁻¹ * t else 1) =
-        ∑ k ∈ (univ.erase i).erase j, w k := by
-      refine sum_congr rfl fun k hk => ?_
-      obtain ⟨hkj, hki⟩ : k ≠ j ∧ k ≠ i := by simpa using hk
-      simp [hkj, hki]
-    rw [hrest]
-    simp only [↓reduceIte, hij.symm, ← mul_assoc, IsUnit.mul_val_inv, one_mul]
-    linear_combination hst
-
-namespace Nat
-
-/-- For a prime `p` and a divisor `m` of `M ≠ 0`, `p` divides the cofactor `M / m` exactly when
-`m` does not contain the full power of `p` in `M`. -/
-theorem Prime.dvd_div_iff_not_ordProj_dvd {p M m : ℕ} (hp : p.Prime) (hM : M ≠ 0) (hm : m ∣ M) :
-    p ∣ M / m ↔ ¬p ^ M.factorization p ∣ m := by
-  obtain ⟨c, hc⟩ := hm
-  have hm0 : m ≠ 0 := by rintro rfl; exact hM (by simpa using hc)
-  rw [hc, Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero hm0)]
-  refine ⟨fun hpc h => Nat.pow_succ_factorization_not_dvd hM hp ?_, fun h => ?_⟩
-  · have := Nat.mul_dvd_mul h hpc
-    rwa [← pow_succ, ← hc] at this
-  · by_contra hpc
-    refine h (Nat.Coprime.dvd_of_dvd_mul_right ((hp.coprime_iff_not_dvd.2 hpc).pow_left _) ?_)
-    rw [← hc]
-    exact Nat.ordProj_dvd M p
-
-end Nat
-
 /-! ### Elements of `ZMod n` with prescribed orders and sum zero -/
 
 section Family
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {m : ι → ℕ}
-
-omit [Fintype ι] in
-/-- If a finite family in an additive commutative monoid sums to `0`, then the `lcm` of the
-orders of all but one of its members is the `lcm` of all the orders. -/
-theorem TauCeti.lcm_erase_addOrderOf_eq_of_sum_eq_zero {G : Type*} [AddCommMonoid G]
-    {s : Finset ι} {x : ι → G} (hx : ∑ j ∈ s, x j = 0) (k : ι) :
-    (s.erase k).lcm (fun j => addOrderOf (x j)) = s.lcm fun j => addOrderOf (x j) := by
-  by_cases hks : k ∈ s
-  swap
-  · rw [erase_eq_of_notMem hks]
-  set L := (s.erase k).lcm fun j => addOrderOf (x j)
-  have hL : ∀ j ∈ s.erase k, L • x j = 0 := fun j hj =>
-    addOrderOf_dvd_iff_nsmul_eq_zero.1 (dvd_lcm hj)
-  have hk : L • x k = 0 := by
-    rw [← add_sum_erase _ _ hks] at hx
-    have := congrArg (L • ·) hx
-    simpa only [smul_add, smul_sum, sum_eq_zero hL, add_zero, smul_zero] using this
-  refine Nat.dvd_antisymm (lcm_mono (erase_subset k s)) (Finset.lcm_dvd fun j hj => ?_)
-  by_cases hjk : j = k
-  · exact hjk ▸ addOrderOf_dvd_of_nsmul_eq_zero hk
-  · exact dvd_lcm (mem_erase.2 ⟨hjk, hj⟩)
 
 omit [DecidableEq ι] in
 /-- If `p` divides `M = lcm m ≠ 0` and every member of `s` misses the full power of `p` in `M`,
@@ -151,8 +77,8 @@ private theorem lcm_ne_of_forall_not_ordProj_dvd {p : ℕ} (hp : p.Prime)
   exact absurd (Nat.le_of_dvd hpos hdvd) (not_le.2 (Nat.div_lt_self (Nat.pos_of_ne_zero hM)
     hp.one_lt))
 
-/-- If every `r - 1` of the `m_j` have `lcm M ≠ 0` and the prime `p` divides `M`, then at least
-two of the `m_j` contain the full power of `p` in `M`. -/
+/-- If the `lcm` of the `m_j` with any one index left out is `M ≠ 0` and the prime `p` divides
+`M`, then at least two of the `m_j` contain the full power of `p` in `M`. -/
 private theorem exists_ne_ordProj_dvd (h2 : ∀ j, (univ.erase j).lcm m = univ.lcm m)
     (hM : univ.lcm m ≠ 0) {p : ℕ} (hp : p.Prime) (hpM : p ∣ univ.lcm m) :
     ∃ i j, i ≠ j ∧ p ^ (univ.lcm m).factorization p ∣ m i ∧
@@ -213,7 +139,8 @@ private theorem exists_coprime_prime_pow_dvd_sum (h2 : ∀ j, (univ.erase j).lcm
     · left
       exact_mod_cast (ZMod.isUnit_natCast_iff_not_dvd_pow hp hk (a := 2)).2 fun h =>
         hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).1 h)
-  obtain ⟨u, hu, hsum⟩ := exists_isUnit_sum_mul_eq_zero _ hij (hunit i hi) (hunit j hj) h
+  obtain ⟨u, hu, hsum⟩ :=
+    TauCeti.IsLocalRing.exists_isUnit_sum_mul_eq_zero _ hij (hunit i hi) (hunit j hj) h
   refine ⟨fun l => (u l).val, fun l => ?_, ?_⟩
   · rw [← ZMod.isUnit_iff_coprime, ZMod.natCast_zmod_val]
     exact hu l
@@ -312,9 +239,10 @@ private theorem even_card_of_sum_eq_zero [NeZero n] {x : ι → ZMod n}
   rw [even_iff_two_dvd, ← addOrderOf_eq_prime (h2y i) hiy]
   exact addOrderOf_dvd_of_nsmul_eq_zero hsT
 
-/-- Elements of `ZMod n` with prescribed orders `m_j` and sum `0` exist exactly when the `lcm`
-`M` of the `m_j` divides `n`, every `r - 1` of the `m_j` have `lcm` equal to `M`, and, if `M` is
-even, the number of `m_j` divisible by the largest power of `2` that divides `M` is even. -/
+/-- For `n ≠ 0`, elements of `ZMod n` with prescribed orders `m_j` and sum `0` exist exactly when
+the `lcm` `M` of the `m_j` divides `n`, the `lcm` of the `m_j` with any one index left out is `M`,
+and, if `M` is even, the number of `m_j` divisible by the largest power of `2` that divides `M` is
+even. -/
 theorem exists_addOrderOf_eq_and_sum_eq_zero_iff [NeZero n] :
     (∃ x : ι → ZMod n, (∀ j, addOrderOf (x j) = m j) ∧ ∑ j, x j = 0) ↔
       univ.lcm m ∣ n ∧ (∀ j, (univ.erase j).lcm m = univ.lcm m) ∧
