@@ -19,12 +19,14 @@ A field-valued object of a pseudofunctor on schemes is a field together with an 
 spectrum. The point set identifies two such objects if their restrictions to a common field
 extension are isomorphic. Transitivity uses a common overfield of the two witness fields over the
 field of the middle object. A strong transformation induces a function on point sets, and
-invertible modifications induce equal functions. For stacks this is the carrier of the underlying
-topological space.
+invertible modifications induce equal functions. A strong transformation which is fully faithful
+over the spectrum of every field is injective on point sets. For stacks this is the carrier of the
+underlying topological space.
 
 ## References
 
 * [Stacks Project, Definition 100.4.2](https://stacks.math.columbia.edu/tag/04XG)
+* [Stacks Project, Lemma 100.8.5, Tag 0500](https://stacks.math.columbia.edu/tag/0500)
 -/
 
 public noncomputable section
@@ -218,6 +220,27 @@ theorem pointSetMap_toPoint (f : X ⟶ Y) (x : X.FieldValuedObject) :
     pointSetMap f x.toPoint = (x.map f).toPoint := by
   unfold pointSetMap
   rfl
+
+/-- A strong transformation which is fully faithful over the spectrum of every field is injective
+on point sets: if the images of two field-valued objects become isomorphic over a common field
+extension `L`, then so do the objects themselves (Stacks, Lemma 100.8.5). -/
+theorem pointSetMap_injective (f : X ⟶ Y)
+    (hf : ∀ (L : Type u) [Field L], (f.app (.mk (op (Spec (CommRingCat.of L))))).toFunctor.Full ∧
+      (f.app (.mk (op (Spec (CommRingCat.of L))))).toFunctor.Faithful) :
+    Function.Injective (pointSetMap f) := by
+  intro p q hpq
+  induction p using pointSetInductionOn with | _ x =>
+  induction q using pointSetInductionOn with | _ y =>
+  rw [pointSetMap_toPoint, pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff] at hpq
+  obtain ⟨L, _, i, j, ⟨e⟩⟩ := FieldValuedObject.related_iff.1 hpq
+  have := (hf L).1
+  have := (hf L).2
+  -- Pulling back commutes with `f` up to isomorphism, so `e` compares the images of the two
+  -- pulled-back objects, and the fully faithful component of `f` over `Spec L` lifts it.
+  refine FieldValuedObject.toPoint_eq_iff.2 <| FieldValuedObject.related_iff.2 ⟨L, inferInstance,
+    i, j, ⟨(f.app (.mk (op (Spec (CommRingCat.of L))))).toFunctor.preimageIso ?_⟩⟩
+  exact f.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x.obj ≪≫ e ≪≫
+    (f.naturalityObjIso (Spec.map (CommRingCat.ofHom j)).op.toLoc y.obj).symm
 
 /-- The identity transformation induces the identity function on point sets. -/
 @[simp]
