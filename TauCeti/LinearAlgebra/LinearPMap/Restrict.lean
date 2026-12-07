@@ -99,6 +99,7 @@ theorem mem_restrict_domain {x : U} : x ∈ (A.restrict hUV).domain ↔ (x : E) 
 
 /-- A restriction is everywhere defined exactly when its source submodule lies in the original
 domain. No invariance or linearity beyond the semilinear restriction is needed. -/
+@[simp]
 theorem restrict_domain_eq_top_iff : (A.restrict hUV).domain = ⊤ ↔ U ≤ A.domain := by
   rw [restrict_domain]
   exact Submodule.comap_subtype_eq_top
@@ -110,6 +111,23 @@ theorem coe_restrict_apply (x : (A.restrict hUV).domain) :
   (rfl)
 
 end Restrict
+
+section Composition
+
+variable {G : Type*} [Module R F] [AddCommGroup G] [Module R G]
+
+/-- Composition with a map admitting every intermediate value preserves the source domain. -/
+theorem comp_domain (g : F →ₗ.[R] G) (f : E →ₗ.[R] F)
+    (H : ∀ x : f.domain, f x ∈ g.domain) : (g.comp f H).domain = f.domain :=
+  (rfl)
+
+/-- Composition applies the first map to the admitted value of the second map. -/
+theorem comp_apply (g : F →ₗ.[R] G) (f : E →ₗ.[R] F)
+    (H : ∀ x : f.domain, f x ∈ g.domain) (x : (g.comp f H).domain) :
+    g.comp f H x = g ⟨f x, H x⟩ :=
+  (rfl)
+
+end Composition
 
 /-- The graph of the restriction is the preimage of the graph of `A` under the inclusion
 `U × V → E × F`. -/

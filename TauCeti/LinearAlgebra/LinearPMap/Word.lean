@@ -297,9 +297,7 @@ theorem domain_wordPMap_append (S : I → E →ₗ.[R] E) (u v : List I) :
     rw [Submodule.mem_comap]
     have hvalue : wordPMap S v ⟨x, hxv⟩ = y :=
       Option.some.inj ((applyWord_eq_some_wordPMap S v ⟨x, hxv⟩).symm.trans hy)
-    -- A LinearPMap acts by its bundled toFun; this is the defining application coercion.
-    change wordPMap S v ⟨x, hxv⟩ ∈ (wordPMap S u).domain
-    rw [hvalue]
+    rw [toFun_eq_coe, hvalue]
     exact hyD
   · rintro ⟨z, hz, rfl⟩
     exact mem_wordDomain_append.mpr
@@ -327,18 +325,10 @@ theorem wordPMap_append (S : I → E →ₗ.[R] E) (u v : List I) :
       (wordPMap S u).comp ((wordPMap S v).domRestrict (wordDomain S (u ++ v)))
         (wordPMap_append_apply_mem S u v) := by
   apply LinearPMap.ext
-  · -- In the selected mathlib version, comp, codRestrict and compPMap preserve the
-    -- second map's domain by definition; there is no separate comp_domain lemma.
-    change (wordPMap S (u ++ v)).domain =
-      ((wordPMap S v).domRestrict (wordDomain S (u ++ v))).domain
-    rw [domRestrict_domain, domain_wordPMap, domain_wordPMap,
+  · rw [comp_domain, domRestrict_domain, domain_wordPMap, domain_wordPMap,
       inf_eq_left.mpr (wordDomain_append_le S u v)]
   · intro x hx hy
-    -- comp is toFun.compPMap after codRestrict. Its application is definitionally
-    -- the prefix applied to the admitted suffix value; no comp_apply lemma is available.
-    change wordPMap S (u ++ v) ⟨x, hx⟩ =
-      wordPMap S u ⟨(wordPMap S v).domRestrict (wordDomain S (u ++ v)) ⟨x, hy⟩,
-        wordPMap_append_apply_mem S u v ⟨x, hy⟩⟩
+    rw [comp_apply]
     apply Option.some.inj
     refine (applyWord_eq_some_wordPMap S (u ++ v) ⟨x, hx⟩).symm.trans ?_
     rw [applyWord_append,
@@ -448,6 +438,26 @@ theorem applyWord_restrict_eq_some_iff
         refine ⟨⟨z, hzD'⟩, ih.mpr hz, hzRestrict, ?_⟩
         apply Subtype.ext
         exact (coe_restrict_apply (hinv i).apply_mem ⟨⟨z, hzD'⟩, hzRestrict⟩).trans hzy
+
+/-- Mapping restricted word evaluation into the ambient module preserves successful values
+and failures, without a total-domain hypothesis. -/
+theorem applyWord_restrict_map
+    {S : I → E →ₗ.[R] E} {D : Submodule R E}
+    (hinv : ∀ i, (S i).IsInvariant D) (w : List I) (x : D) :
+    (applyWord (fun i ↦ (S i).restrict (hinv i).apply_mem) w x).map Subtype.val =
+      applyWord S w (x : E) := by
+  cases hr : applyWord (fun i ↦ (S i).restrict (hinv i).apply_mem) w x with
+  | some y =>
+      simpa only [Option.map_some] using
+        ((applyWord_restrict_eq_some_iff hinv w).mp hr).symm
+  | none =>
+      cases ha : applyWord S w (x : E) with
+      | none => rfl
+      | some y =>
+          have hyD : y ∈ D := applyWord_mem_of_eq_some hinv ha x.property
+          have h := (applyWord_restrict_eq_some_iff hinv w (y := ⟨y, hyD⟩)).mpr ha
+          rw [hr] at h
+          cases h
 
 /-- Restricting a word equals the full bundled word of the restricted generators. -/
 theorem wordPMap_restrict
