@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.IsManifold.Prod
 public import TauCeti.Geometry.Manifold.Morse.Generic.Universal.Differential
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmoothZero
-import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Banach
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Range
