@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Localization.Basic
 public import TauCeti.NumberTheory.Padics.Complex.DeRhamInvariants
 import Mathlib.FieldTheory.Galois.Infinite
-import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.AlgebraicRatio
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Ratio
 
@@ -29,8 +28,6 @@ constant-term decompositions modulo `z` over a DVR `W`, the ratio descends to `�
   from a localization `B` of `A` to a DVR constant ring `W`.
 * `TauCeti.PadicComplex.exists_mem_fixedField_mul_eq_of_eventually_mul_smul_eq`: a ratio fixed near
   `1` in a de Rham-type DVR lies in a finite extension `E / ℚ_p`.
-* `TauCeti.PadicComplex.exists_pow_smul_eq_smul_of_eventually_mul_smul_eq`: ratios fixed near `1`
-  in `B` satisfy `ϖ k ^ r • b = w • b'` for some chart index `k`, `r : ℕ`, and `w : W k`.
 
 ## Provenance
 
@@ -166,55 +163,6 @@ theorem exists_mem_fixedField_mul_eq_of_eventually_mul_smul_eq {a b : K} (hb : b
     (fun g ↦ ht_smul g)).mp hfix
   rw [Subgroup.range_subtype, InfiniteGalois.fixedField_fixingSubgroup E] at hα
   exact ⟨E, hE_fin, α, hα, (div_eq_iff hb).mp hα_eq⟩
-
-/-- **Ratios of periods fixed near `1`.** If `b' ≠ 0` in a localization `B` of `A` embedding
-equivariantly into `K` and `b' * g • b = g • b' * b` for `g` near `1` in `Gal(PadicAlgCl p / ℚ_p)`,
-then `ϖ k ^ r • b = w • b'` for some chart index `k`, `r : ℕ`, and `w : W k`. -/
-theorem exists_pow_smul_eq_smul_of_eventually_mul_smul_eq
-    {A B κ : Type*} {W : κ → Type*} {J : κ → Type*} [Algebra ℚ_[p] K]
-    (hι_rat : ∀ q : ℚ_[p],
-      algebraMap R K (ι (algebraMap ℚ_[p] (PadicAlgCl p) q)) = algebraMap ℚ_[p] K q)
-    [CommRing A] [Algebra ℚ_[p] A] [Algebra A K] [IsScalarTower ℚ_[p] A K] [FaithfulSMul A K]
-    [CommRing B] [Algebra A B] [Algebra B K] [IsScalarTower A B K] [FaithfulSMul B K]
-    {M : Submonoid A} [IsLocalization M B]
-    [MulSemiringAction (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) B]
-    (hB_smul : ∀ (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (x : B),
-      g • algebraMap B K x = algebraMap B K (g • x))
-    [∀ k, CommRing (W k)] [∀ k, IsDomain (W k)] [∀ k, IsDiscreteValuationRing (W k)]
-    [∀ k, Algebra (W k) A] [∀ k, Algebra (W k) B] [∀ k, Algebra (W k) K]
-    [∀ k, IsScalarTower (W k) A K] [∀ k, IsScalarTower (W k) B K]
-    (ϖ : ∀ k, W k) (hϖ : ∀ k, Irreducible (ϖ k))
-    (hW_int : ∀ k (w : W k), IsIntegral ℚ_[p] (algebraMap (W k) K w))
-    (hchart : ∀ (E : IntermediateField ℚ_[p] (PadicAlgCl p)), FiniteDimensional ℚ_[p] E →
-      ∃ (k : κ) (z : A) (S_B : Set A) (coord : J k → A → A),
-        IsCoprime z (algebraMap (W k) A (ϖ k)) ∧
-        (∀ x : A, (∀ n : ℕ, z ^ n ∣ x) → x = 0) ∧
-        (∀ (n : ℕ) (x : A), z ^ n ≠ 0 → z ^ n * x ∈ S_B → x ∈ S_B) ∧
-        (∀ x ∈ S_B, ∀ᶠ m : ℕ in atTop,
-          ∃ (w : W k) (u : A), ϖ k ^ m • x = algebraMap (W k) A w + z * u) ∧
-        (∀ i x, coord i x ∈ S_B) ∧
-        (∀ x : A, (∀ i, coord i x = 0) → x = 0) ∧
-        (∀ α ∈ E, ∀ i {x y : A},
-          algebraMap A K x = algebraMap R K (ι α) * algebraMap A K y →
-          algebraMap A K (coord i x) = algebraMap R K (ι α) * algebraMap A K (coord i y)))
-    {b b' : B} (hb' : b' ≠ 0)
-    (h_ratio : ∀ᶠ g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p in 𝓝 1, b' * g • b = g • b' * b) :
-    ∃ (k : κ) (r : ℕ) (w : W k), ϖ k ^ r • b = w • b' := by
-  have hb'_K : algebraMap B K b' ≠ 0 := by
-    simpa using (FaithfulSMul.algebraMap_injective B K).ne hb'
-  have h_ratio_K : ∀ᶠ g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p in 𝓝 1,
-      algebraMap B K b' * g • algebraMap B K b = g • algebraMap B K b' * algebraMap B K b :=
-    h_ratio.mono fun g hg ↦ by simpa only [map_mul, hB_smul] using congrArg (algebraMap B K) hg
-  obtain ⟨E, hE_fin, α, hαE, hab⟩ := exists_mem_fixedField_mul_eq_of_eventually_mul_smul_eq
-    hmap θ hθ_smul ι hθ_ι hι_smul ht ht_smul hb'_K h_ratio_K
-  obtain ⟨k, z, S_B, coord, hcop, hz_sep, hSB_sat, hSB_dec, hcoord_mem, hcoord_sep, hcoord_ratio⟩ :=
-    hchart E hE_fin
-  let f : PadicAlgCl p →ₐ[ℚ_[p]] K :=
-    { toRingHom := (algebraMap R K).comp ι, commutes' := hι_rat }
-  have hα_int : IsIntegral ℚ_[p] (algebraMap R K (ι α)) :=
-    (Algebra.IsIntegral.isIntegral (R := ℚ_[p]) α).map f
-  exact ⟨k, exists_pow_smul_eq_smul_of_localization_ratio (M := M) (hϖ k) (hW_int k) hcop
-    hz_sep hSB_sat hSB_dec hα_int coord hcoord_mem hcoord_sep (hcoord_ratio α hαE) hb' hab⟩
 
 end DeRhamFixedRatio
 
