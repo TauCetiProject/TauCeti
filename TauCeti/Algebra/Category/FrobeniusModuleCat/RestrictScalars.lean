@@ -61,23 +61,26 @@ The semilinear automorphism acts by the original operator on the underlying addi
 def restrictScalars : FrobeniusModuleCat τ.toRingHom ⥤ FrobeniusModuleCat σ.toRingHom where
   obj M := ofFrobenius (σ := (σ : R →+* R)) ((ModuleCat.restrictScalars f).obj M.carrier)
     (restrictScalarsFrobenius f h M).toLinearMap
-  -- Build the induced morphism so the comparison with ordinary scalar restriction computes
-  -- definitionally on maps.
-  map {M N} g := InducedCategory.homMk ⟨(ModuleCat.restrictScalars f).map g.hom.f,
-    (map_comp_linearization_hom_iff _).mpr fun m ↦ by
-      rw [frobenius_ofFrobenius, frobenius_ofFrobenius]
-      -- Scalar restriction leaves the functions of both the operator and the morphism unchanged.
-      change g.hom.f (M.frobeniusEquiv m) = N.frobeniusEquiv (g.hom.f m)
-      exact (congrArg (fun x : M.carrier ↦ g.hom.f x) (M.frobeniusEquiv_apply m)).trans
-        ((map_frobenius g m).trans (N.frobeniusEquiv_apply _).symm)⟩
-  map_id _ := hom_ext (rfl)
-  map_comp _ _ := hom_ext (rfl)
+  map {M N} g := homMkOfFrobenius ((ModuleCat.restrictScalars f).map g.hom.f) fun m ↦ by
+    rw [frobenius_ofFrobenius, frobenius_ofFrobenius]
+    -- Scalar restriction leaves the functions of both the operator and the morphism unchanged.
+    change g.hom.f (M.frobeniusEquiv m) = N.frobeniusEquiv (g.hom.f m)
+    exact (congrArg (fun x : M.carrier ↦ g.hom.f x) (M.frobeniusEquiv_apply m)).trans
+      ((map_frobenius g m).trans (N.frobeniusEquiv_apply _).symm)
+  map_id M := hom_ext <| (homMkOfFrobenius_hom_f _ _).trans
+    ((ModuleCat.restrictScalars f).map_id M.carrier)
+  map_comp g k := hom_ext <| ((homMkOfFrobenius_hom_f _ _).trans
+    ((ModuleCat.restrictScalars f).map_comp g.hom.f k.hom.f)).trans
+      ((congrArg₂ (· ≫ ·) (homMkOfFrobenius_hom_f _ _).symm
+        (homMkOfFrobenius_hom_f _ _).symm).trans (comp_hom_f _ _).symm)
 
 /-- The comparison with ordinary scalar restriction is the identity on the underlying module. -/
 def restrictScalarsCompForgetIso :
     restrictScalars f h ⋙ forget (σ : R →+* R) ≅
       forget (τ : S →+* S) ⋙ ModuleCat.restrictScalars f :=
-  Iso.refl _
+  NatIso.ofComponents (fun M ↦ Iso.refl ((ModuleCat.restrictScalars f).obj M.carrier))
+    fun _ ↦ (Category.comp_id _).trans
+      ((homMkOfFrobenius_hom_f _ _).trans (Category.id_comp _).symm)
 
 /-- Under the comparison of underlying modules, the restricted Frobenius is the original
 Frobenius on elements. -/
@@ -108,13 +111,17 @@ theorem restrictScalars_frobenius_inv_app
       (e.inv_hom_id_apply m)).trans (e.inv_hom_id_apply (M.frobenius m)).symm)
 
 /-- Restriction of scalars is additive on horizontal maps. -/
-instance : (restrictScalars f h).Additive where
-  map_add := hom_ext (rfl)
+instance : (restrictScalars f h).Additive := by
+  have e : restrictScalars f h ⋙ forget σ.toRingHom ≅
+      forget τ.toRingHom ⋙ ModuleCat.restrictScalars f := restrictScalarsCompForgetIso f h
+  have := Functor.additive_of_iso e.symm
+  exact Functor.additive_of_comp_faithful _ (forget σ.toRingHom)
 
 /-- Restriction of scalars is faithful on horizontal maps. -/
-instance : (restrictScalars f h).Faithful where
-  map_injective he := hom_ext ((ModuleCat.restrictScalars f).map_injective
-    (congrArg (fun g ↦ g.hom.f) he))
+instance : (restrictScalars f h).Faithful := by
+  have e : restrictScalars f h ⋙ forget σ.toRingHom ≅
+      forget τ.toRingHom ⋙ ModuleCat.restrictScalars f := restrictScalarsCompForgetIso f h
+  exact e.faithful_of_comp
 
 /-- Restriction of scalars preserves finite limits, in particular kernels. -/
 instance : PreservesFiniteLimits (restrictScalars f h) := by
@@ -173,8 +180,7 @@ theorem finrank_restrictScalars (M : FrobeniusModuleCat τ.toRingHom) :
       Module.finrank K L * Module.finrank L M.carrier := by
   -- The restricted scalar action is the action used in the ordinary module tower law.
   let : Module K M.carrier := Module.compHom M.carrier (algebraMap K L)
-  have : IsScalarTower K L M.carrier :=
-    ⟨fun r s m ↦ by rw [Algebra.smul_def]; exact mul_smul (algebraMap K L r) s m⟩
+  have : IsScalarTower K L M.carrier := IsScalarTower.of_compHom K L M.carrier
   exact (Module.finrank_mul_finrank K L M.carrier).symm
 
 end Field
