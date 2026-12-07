@@ -12,6 +12,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -24,8 +25,7 @@ uniform lower bound on the norm of the quadratic form. The inverse is coercive
 again, with constant `c / (‖N‖ + 1)²`
 (`ContinuousLinearMap.mul_norm_sq_le_re_inner_inverse_apply`), and the solution of `N u = f` has
 `‖u‖ ≤ ‖f‖ / c` (`ContinuousLinearMap.norm_ringInverse_apply_le_of_coercive`). The coercive
-operators form an open set (`ContinuousLinearMap.isOpen_setOf_coercive`), since a perturbation
-of norm `δ` lowers the coercivity constant by at most `δ`.
+operators form an open set (`ContinuousLinearMap.isOpen_setOf_coercive`).
 For complex operators the same argument applied to a scalar shift bounds the
 real part of every spectral value below by the coercivity constant.
 
@@ -101,16 +101,13 @@ quadratic form, with constant `c > 0`, satisfies `‖u‖ ≤ ‖f‖ / c`. -/
 theorem norm_ringInverse_apply_le_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
     (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) (f : E) :
     ‖Ring.inverse N f‖ ≤ ‖f‖ / c := by
-  have hNf : N (Ring.inverse N f) = f := by
-    rw [← mul_apply_eq_comp, Ring.mul_inverse_cancel N (N.isUnit_of_coercive hc hcoer),
-      one_apply_eq_self]
+  have hNf := apply_ringInverse_apply (N.isUnit_of_coercive hc hcoer) f
   have h := N.mul_norm_le_norm_apply_of_coercive hcoer (Ring.inverse N f)
   rw [hNf] at h
   rwa [le_div_iff₀ hc, mul_comm]
 
-/-- The operators with a uniformly coercive real quadratic form form an open set: if
-`c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0`, then every `M` with `‖M - N‖ < c` satisfies the bound with
-constant `c - ‖M - N‖ > 0`. -/
+/-- The operators with a uniformly coercive real quadratic form, `c ‖z‖² ≤ re ⟪N z, z⟫` for
+some `c > 0`, form an open set. -/
 theorem isOpen_setOf_coercive :
     IsOpen {N : E →L[𝕜] E | ∃ c > 0, ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜} := by
   refine Metric.isOpen_iff.2 fun N ⟨c, hc, hN⟩ => ⟨c, hc, fun M hM => ?_⟩

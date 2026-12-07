@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # Holomorphy of the solution of an affine parametric coercive problem
@@ -98,16 +99,14 @@ theorem paramSolution_def (A₀ : V →L[ℂ] V) (Ψ : ℕ → V →L[ℂ] V) (f
 theorem affineFamily_apply_paramSolution {A₀ : V →L[ℂ] V} {Ψ : ℕ → V →L[ℂ] V} (f : V)
     {z : ℕ → ℂ} (h : IsUnit (affineFamily A₀ Ψ z)) :
     affineFamily A₀ Ψ z (paramSolution A₀ Ψ f z) = f := by
-  rw [paramSolution_def, ← mul_apply_eq_comp, Ring.mul_inverse_cancel _ h,
-    one_apply_eq_self]
+  rw [paramSolution_def, ContinuousLinearMap.apply_ringInverse_apply h]
 
 /-- Where `T(z)` is invertible, `u(z)` is the unique solution of `T(z) u = f`. -/
 theorem paramSolution_eq_iff {A₀ : V →L[ℂ] V} {Ψ : ℕ → V →L[ℂ] V} {f : V} {z : ℕ → ℂ}
     (h : IsUnit (affineFamily A₀ Ψ z)) {u : V} :
     paramSolution A₀ Ψ f z = u ↔ affineFamily A₀ Ψ z u = f := by
   refine ⟨fun hu => hu ▸ affineFamily_apply_paramSolution f h, fun hu => ?_⟩
-  rw [paramSolution_def, ← hu, ← mul_apply_eq_comp, Ring.inverse_mul_cancel _ h,
-    one_apply_eq_self]
+  rw [paramSolution_def, ← hu, ContinuousLinearMap.ringInverse_apply_apply h]
 
 /-- Changing the variable `zⱼ` to `ζ` changes `T(z)` by `(ζ - zⱼ) Ψⱼ`, when `k ↦ z_k Ψ_k` is
 summable. -/
