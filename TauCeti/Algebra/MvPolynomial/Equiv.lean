@@ -385,6 +385,15 @@ end Last
 
 section SigmaFinSucc
 
+/-- Nested coefficients of `AddMonoidAlgebra.curryAlgEquiv` match the coefficient at the pair
+`(m₁, m₂)`. -/
+theorem _root_.AddMonoidAlgebra.coeff_coeff_curryAlgEquiv {R A M N : Type*}
+    [CommSemiring R] [Semiring A] [Algebra R A] [AddMonoid M] [AddMonoid N]
+    (g : AddMonoidAlgebra A (M × N)) (m₁ : M) (m₂ : N) :
+    ((AddMonoidAlgebra.curryAlgEquiv R g).coeff m₁).coeff m₂ = g.coeff (m₁, m₂) := by
+  simp [AddMonoidAlgebra.curryAlgEquiv, AddMonoidAlgebra.curryRingEquiv,
+    AddMonoidAlgebra.curryAddEquiv]
+
 /-- Extracting nested coefficients of `MvPolynomial.sumAlgEquiv` recovers the coefficient at the
 corresponding combined exponent `Finsupp.sumFinsuppAddEquivProdFinsupp.symm (m₁, m₂)`. -/
 theorem coeff_coeff_sumAlgEquiv {R S₁ S₂ : Type*} [CommSemiring R]
@@ -392,11 +401,7 @@ theorem coeff_coeff_sumAlgEquiv {R S₁ S₂ : Type*} [CommSemiring R]
     ((sumAlgEquiv R S₁ S₂ f).coeff m₁).coeff m₂ =
       f.coeff (Finsupp.sumFinsuppAddEquivProdFinsupp.symm (m₁, m₂)) := by
   simp only [sumAlgEquiv, AlgEquiv.trans_apply]
-  have hcurry : ∀ (g : AddMonoidAlgebra R ((S₁ →₀ ℕ) × (S₂ →₀ ℕ))),
-      ((AddMonoidAlgebra.curryAlgEquiv R g).coeff m₁).coeff m₂ = g.coeff (m₁, m₂) := fun g ↦ by
-    simp [AddMonoidAlgebra.curryAlgEquiv, AddMonoidAlgebra.curryRingEquiv,
-      AddMonoidAlgebra.curryAddEquiv]
-  rw [hcurry, AddMonoidAlgebra.coeff_domCongr]
+  rw [AddMonoidAlgebra.coeff_coeff_curryAlgEquiv, AddMonoidAlgebra.coeff_domCongr]
 
 /-- Splitting `MvPolynomial (Σ i : Fin (k + 1), β i) R` into polynomials in the `0`-th fiber `β 0`
 over the polynomial ring in the remaining `k` fibers `Σ i : Fin k, β i.succ`. -/

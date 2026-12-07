@@ -214,8 +214,7 @@ theorem rename_mem_multiDualWeylModule (τ : Φ) {d : Fin (n τ) → ℕ}
   · intro τ' s t hst
     by_cases hτ : τ' = τ
     · subst hτ
-      rw [multiColumnOperation_rename_same, columnOperation_eq_C hf hst, Polynomial.map_C]
-      rfl
+      simp [multiColumnOperation_rename_same, columnOperation_eq_C hf hst]
     · exact multiColumnOperation_rename_ne R (Ne.symm hτ) s t f
 
 /-- A product of one-place dual Weyl vectors at distinct places `τ : Φ` belongs to
@@ -385,6 +384,7 @@ private theorem renameEquiv_prod_rename_bideterminant {Φ Ψ : Type*} [Fintype �
   simp only [renameEquiv_apply, map_prod]
   refine Fintype.prod_equiv e _ _ fun i ↦ ?_
   rw [MvPolynomial.rename_rename, Equiv.piCongrLeft_apply_apply]
+  -- `Equiv.sigmaCongrLeft e ⟨i, p⟩ = ⟨e i, p⟩` by definition.
   congr 1
 
 private theorem splitPlaceAlgEquiv_eq_sum_repr {k : ℕ} {N n : Fin (k + 1) → ℕ}
@@ -399,6 +399,21 @@ private theorem splitPlaceAlgEquiv_eq_sum_repr {k : ℕ} {N n : Fin (k + 1) → 
           bideterminant (MvPolynomial (Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ)) R)
             (μ 0) (hμ 0) (ssytFilling T₀) := by
   exact (sum_standardBasis_repr_smul (hμ 0) (splitPlaceAlgEquiv_mem_dualWeylModule hf)).symm
+
+private theorem sigmaFinSuccAlgEquiv_prod_rename_bideterminant_cons {k : ℕ}
+    {N n : Fin (k + 1) → ℕ} {μ : Fin (k + 1) → YoungDiagram} (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    (T₀ : BoundedSSYT (N 0) (μ 0)) (T' : ∀ τ : Fin k, BoundedSSYT (N τ.succ) (μ τ.succ)) :
+    sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ))
+        (∏ τ : Fin (k + 1), rename (Sigma.mk τ)
+          (bideterminant R (μ τ) (hμ τ)
+            (ssytFilling (Fin.cons (α := fun i : Fin (k + 1) ↦ BoundedSSYT (N i) (μ i))
+              T₀ T' τ)))) =
+      (∏ τ : Fin k, rename (Sigma.mk τ)
+          (bideterminant R (μ τ.succ) (hμ τ.succ) (ssytFilling (T' τ)))) •
+        bideterminant (MvPolynomial (Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ)) R)
+          (μ 0) (hμ 0) (ssytFilling T₀) := by
+  rw [sigmaFinSuccAlgEquiv_prod_rename, Fin.cons_zero, map_bideterminant, smul_eq_C_mul]
+  simp_rw [Fin.cons_succ]
 
 private theorem linearIndependent_prod_rename_bideterminant_ssytFilling_fin :
     ∀ {k : ℕ} (N n : Fin k → ℕ) (μ : Fin k → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ),
@@ -437,10 +452,7 @@ private theorem linearIndependent_prod_rename_bideterminant_ssytFilling_fin :
         rw [Finset.sum_smul]
         refine Finset.sum_congr rfl fun T' _ ↦ ?_
         have heT : eT (T₀, T') = Fin.cons T₀ T' := rfl
-        rw [heT, map_smul, sigmaFinSuccAlgEquiv_prod_rename, Fin.cons_zero, map_bideterminant,
-          smul_assoc, smul_eq_C_mul]
-        simp_rw [Fin.cons_succ]
-        rfl
+        rw [heT, map_smul, sigmaFinSuccAlgEquiv_prod_rename_bideterminant_cons, smul_assoc]
     have hli0 := Fintype.linearIndependent_iff.mp
       (linearIndependent_bideterminant_ssytFilling (R := S) (N 0) (μ 0) (hμ 0)) _ h0
     intro T
@@ -550,9 +562,7 @@ private theorem multiDualWeylModule_le_span_prod_rename_bideterminant_ssytFillin
         (ih (standardBasis_repr_splitPlaceAlgEquiv_mem_multiDualWeylModule hμ hf T₀))
       rintro _ ⟨T', rfl⟩
       refine Submodule.subset_span ⟨Fin.cons T₀ T', ?_⟩
-      dsimp only
-      rw [sigmaFinSuccAlgEquiv_prod_rename, Fin.cons_zero, map_bideterminant, smul_eq_C_mul]
-      simp_rw [Fin.cons_succ]; rfl
+      exact sigmaFinSuccAlgEquiv_prod_rename_bideterminant_cons hμ T₀ T'
     have hpre := Submodule.apply_mem_span_image_of_mem_span
       (sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ))).symm.toLinearMap hspan_F
     rw [AlgEquiv.toLinearMap_apply, AlgEquiv.symm_apply_apply] at hpre
