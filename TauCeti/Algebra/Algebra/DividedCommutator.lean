@@ -50,7 +50,8 @@ noncomputable def dividedCommutator : A →ₗ[R] A →ₗ[R] A :=
 theorem mul_dividedCommutator (x y : A) :
     h * dividedCommutator R A h hregular hdiv x y = x * y - y * x := by
   unfold dividedCommutator
-  exact LinearMap.codRestrict₂_apply _ _ _ _ x y
+  exact LinearMap.codRestrict₂_apply
+    (LinearMap.mul R A - (LinearMap.mul R A).flip) (LinearMap.mul R A h) hregular _ x y
 
 /-- The divided commutator is characterized by its ambient multiplication equation. -/
 theorem dividedCommutator_eq_iff (x y q : A) :
