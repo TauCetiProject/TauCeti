@@ -45,7 +45,8 @@ proves:
   (`PeriodPair.thetaSpace_eq_span_translatedTheta`), and the theta space of degree `m` is spanned
   by the monomial sections with `c ≤ 1` and `a + 2 b + 3 c = m`
   (`PeriodPair.IsNormalizedPointed.thetaSpace_eq_span_monomialSection`), by induction on `m`:
-  subtract a multiple of the monomial without `θ`, then divide by `θ`.
+  subtract a multiple of the monomial without `θ`, then divide by `θ` and use that multiplication
+  by `θ` raises the degree (`PeriodPair.mul_translatedTheta_mem_span_monomialSection`).
 
 ## References
 
@@ -249,6 +250,20 @@ theorem thetaSpace_eq_span_translatedTheta (L : PeriodPair) {t : ℂ} (ht : t �
   have h0 : L.translatedTheta t 0 = 0 := by rw [hθ, Pi.zero_apply]
   exact ht (by simpa using (L.translatedTheta_eq_zero_iff ht).mp h0)
 
+/-- Multiplication by `θ = L.translatedTheta t` maps the span of the monomial sections with
+`c ≤ 1` and `a + 2 b + 3 c = m` into the span of those with `a + 2 b + 3 c = m + 1`. -/
+theorem mul_translatedTheta_mem_span_monomialSection (L : PeriodPair) {t a₁ : ℂ} {m : ℕ}
+    {q : ℂ → ℂ} (hq : q ∈ Submodule.span ℂ {f | ∃ a b c : ℕ, c ≤ 1 ∧ a + 2 * b + 3 * c = m ∧
+      L.monomialSection t a₁ a b c = f}) :
+    q * L.translatedTheta t ∈ Submodule.span ℂ {f | ∃ a b c : ℕ, c ≤ 1 ∧
+      a + 2 * b + 3 * c = m + 1 ∧ L.monomialSection t a₁ a b c = f} := by
+  refine (Submodule.map_span_le (LinearMap.mulRight ℂ (L.translatedTheta t)) _ _).2 ?_
+    (Submodule.mem_map_of_mem hq)
+  rintro _ ⟨a, b, c, hc, rfl, rfl⟩
+  refine Submodule.subset_span ⟨a + 1, b, c, hc, by ring, ?_⟩
+  simp only [LinearMap.mulRight_apply, monomialSection_eq_mul_pow, pow_succ]
+  ring
+
 namespace IsNormalizedPointed
 
 variable {L : PeriodPair} {t a₁ : ℂ}
@@ -315,20 +330,10 @@ theorem thetaSpace_eq_span_monomialSection (h : L.IsNormalizedPointed t a₁) (m
         L.monomialSection t a₁ a b c = f} := by
   set Dθ := ZLattice.sigmaSignData L.lattice +
     TauCeti.AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)
-  set S : ℕ → Submodule ℂ (ℂ → ℂ) := fun m ↦ Submodule.span ℂ {f | ∃ a b c : ℕ, c ≤ 1 ∧
-    a + 2 * b + 3 * c = m ∧ L.monomialSection t a₁ a b c = f}
   refine le_antisymm ?_ (Submodule.span_le.2 ?_)
   swap
   · rintro _ ⟨a, b, c, -, rfl, rfl⟩
     exact h.monomialSection_mem_thetaSpace a b c
-  -- multiplication by `θ` raises the degree of a monomial by one
-  have hmul (m : ℕ) {q : ℂ → ℂ} (hq : q ∈ S m) : q * L.translatedTheta t ∈ S (m + 1) := by
-    refine (Submodule.map_span_le (LinearMap.mulRight ℂ (L.translatedTheta t)) _ _).2 ?_
-      (Submodule.mem_map_of_mem hq)
-    rintro _ ⟨a, b, c, hc, rfl, rfl⟩
-    refine Submodule.subset_span ⟨a + 1, b, c, hc, by ring, ?_⟩
-    simp only [LinearMap.mulRight_apply, monomialSection_eq_mul_pow, pow_succ]
-    ring
   induction m using Nat.twoStepInduction with
   | zero =>
     -- a section of degree `0` is a periodic entire function, hence constant
@@ -364,7 +369,7 @@ theorem thetaSpace_eq_span_monomialSection (h : L.IsNormalizedPointed t a₁) (m
     rw [show (m + 2) • Dθ - Dθ = (m + 1) • Dθ by rw [succ_nsmul, add_sub_cancel_right]] at hq
     rw [show f = q * L.translatedTheta t + k • L.monomialSection t a₁ 0 b₀ c₀ by
       rw [hqg, sub_add_cancel]]
-    exact add_mem (hmul (m + 1) (ih hq))
+    exact add_mem (L.mul_translatedTheta_mem_span_monomialSection (ih hq))
       (Submodule.smul_mem _ k (Submodule.subset_span ⟨0, b₀, c₀, by omega, hdeg, rfl⟩))
 
 end IsNormalizedPointed
