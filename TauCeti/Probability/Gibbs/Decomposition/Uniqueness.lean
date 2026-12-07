@@ -60,7 +60,7 @@ theorem join_eq_join_iff_of_ae_mem_extremePoints {ξ η : Measure (Measure X)}
       ρ.bind (fun ν => ν.map (fun ω => Q ω)) = ρ.bind Measure.dirac := by
         apply Measure.bind_congr_right
         filter_upwards [hρ] with ν hν
-        obtain ⟨_, -⟩ := mem_gibbsMeasures_iff.1 hν.1
+        have : IsProbabilityMeasure ν := (mem_gibbsMeasures_iff.1 hν.1).1
         simpa only [Measure.map_const, measure_univ, one_smul] using Measure.map_congr (hQ ν hν)
       _ = ρ := Measure.bind_dirac
   exact ⟨fun h => (recover ξ hξ).symm.trans
