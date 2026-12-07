@@ -390,7 +390,7 @@ completion of the inclusion of the kernel. -/
 @[simp]
 theorem coe_kerEquiv_apply [IsNoetherianRing R] [Module.Finite R M] [Module.Finite R N]
     (f : M →ₗ[R] N) (k : AdicCompletion I (LinearMap.ker f)) :
-    (kerEquiv I f k : AdicCompletion I M) = map I (LinearMap.ker f).subtype k :=
-  (rfl)
+    (kerEquiv I f k : AdicCompletion I M) = map I (LinearMap.ker f).subtype k := by
+  simp [kerEquiv]
 
 end AdicCompletion

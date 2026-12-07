@@ -323,8 +323,8 @@ private theorem piEquivOfFintype_symm_comp_total (H : ChainHypercube R C) :
       AdicCompletion.map I H.total ∘ₗ (AdicCompletion.piEquivOfFintype I C).symm.toLinearMap := by
   refine LinearMap.ext fun x ↦ (AdicCompletion.piEquivOfFintype I C).injective ?_
   have h := congr($(H.pi_comp_map_total I) ((AdicCompletion.piEquivOfFintype I C).symm x))
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, ← AdicCompletion.piEquivOfFintype_apply,
-    ← AdicCompletion.piEquivOfFintype_apply, LinearEquiv.apply_symm_apply] at h
+  simp only [LinearMap.comp_apply, ← AdicCompletion.piEquivOfFintype_apply,
+    LinearEquiv.apply_symm_apply] at h
   simp [h]
 
 section Noetherian
@@ -376,9 +376,7 @@ private theorem piEquivOfFintype_symm_total_apply (F : Hom H H')
       AdicCompletion.map I F.total ((AdicCompletion.piEquivOfFintype I C).symm x) := by
   rw [LinearEquiv.symm_apply_eq, AdicCompletion.piEquivOfFintype_apply]
   have h := congr($(F.pi_comp_map_total I) ((AdicCompletion.piEquivOfFintype I C).symm x))
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, ← AdicCompletion.piEquivOfFintype_apply I C,
-    LinearEquiv.apply_symm_apply] at h
-  exact h.symm
+  simpa [← AdicCompletion.piEquivOfFintype_apply I C] using h.symm
 
 variable [IsNoetherianRing R] [∀ S, Module.Finite R (C S)] [∀ S, Module.Finite R (C' S)]
 

@@ -105,10 +105,10 @@ private theorem map_boundariesInKer_kerEquiv_symm (hd : d ∘ₗ d = 0) :
     (AdicCompletion.map I d).boundariesInKer.map (AdicCompletion.kerEquiv I d).symm.toLinearMap =
       range (AdicCompletion.map I d.boundariesInKer.subtype) := by
   ext k
-  rw [Submodule.map_equiv_eq_comap_symm, LinearEquiv.symm_symm, Submodule.mem_comap,
-    mem_boundariesInKer, LinearEquiv.coe_toLinearMap, AdicCompletion.coe_kerEquiv_apply,
-    range_adicCompletionMap_eq_map I hd,
-    ← Submodule.mem_comap, Submodule.comap_map_eq_of_injective
+  simp only [Submodule.mem_map_equiv, LinearEquiv.symm_symm, mem_boundariesInKer,
+    AdicCompletion.coe_kerEquiv_apply]
+  rw [range_adicCompletionMap_eq_map I hd, ← Submodule.mem_comap,
+    Submodule.comap_map_eq_of_injective
       (AdicCompletion.map_injective_of_injective I (ker d).injective_subtype)]
 
 /-- **Homology commutes with adic completion of finite complexes.** For a square-zero
@@ -195,9 +195,8 @@ theorem homologyAdicCompletionEquiv_comp_homologyMap (f : M →ₗ[R] N) (hd : d
   have hfk : AdicCompletion.map I f (AdicCompletion.map I (ker d).subtype k) =
       AdicCompletion.map I (ker e).subtype (AdicCompletion.map I f' k) := by
     rw [AdicCompletion.map_comp_apply, hf', ← AdicCompletion.map_comp_apply]
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap, homologyMap_homologyπ, homologyπ_apply, homologyπ_apply,
-    homologyAdicCompletionEquiv_mk]
+  simp only [comp_apply, LinearEquiv.coe_toLinearMap, homologyMap_homologyπ]
+  simp only [homologyπ_apply, homologyAdicCompletionEquiv_mk]
   simp_rw [hfk, homologyAdicCompletionEquiv_mk, AdicCompletion.map_comp_apply, hπ]
 
 /-- **Completion preserves quasi-isomorphisms of finite complexes.** If a chain map `f` from
@@ -207,9 +206,8 @@ theorem bijective_homologyMap_adicCompletionMap (f : M →ₗ[R] N) (hd : d ∘�
     Bijective (homologyMap (AdicCompletion.map I f) (AdicCompletion.map_comp_map_eq_zero I hd)
       (AdicCompletion.map_comp_map_eq_zero I he)
       (AdicCompletion.map_comp_eq_comp_map I hf)) := by
-  have h := congrArg DFunLike.coe (homologyAdicCompletionEquiv_comp_homologyMap I f hd he hf)
-  rw [LinearMap.coe_comp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap] at h
+  have h := congr(⇑$(homologyAdicCompletionEquiv_comp_homologyMap I f hd he hf))
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] at h
   rw [← (e.homologyAdicCompletionEquiv I he).bijective.of_comp_iff', h]
   exact (AdicCompletion.map_bijective I hbij).comp (d.homologyAdicCompletionEquiv I hd).bijective
 
