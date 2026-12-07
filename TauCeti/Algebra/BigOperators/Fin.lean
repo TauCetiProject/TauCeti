@@ -282,8 +282,6 @@ theorem sum_castLE_le_sum {M : Type*} [AddCommMonoid M] [Preorder M] [Canonicall
 
 /-- Filtering a product over `Fin n` to indices `< k` equals the product over `Fin k` via
 `Fin.castLE`. -/
-@[to_additive /-- Filtering a sum over `Fin n` to indices `< k` equals the sum over `Fin k` via
-`Fin.castLE`. -/]
 theorem prod_ite_lt_eq_prod_castLE {M : Type*} [CommMonoid M] {n k : ℕ} (hk : k ≤ n)
     (f : Fin n → M) :
     ∏ i : Fin n, (if (i : ℕ) < k then f i else 1) = ∏ j : Fin k, f (castLE hk j) := by
