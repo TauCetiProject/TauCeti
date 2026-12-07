@@ -113,15 +113,11 @@ theorem IsVertexTransitive.fractionalChromaticNumber_eq (hG : G.IsVertexTransiti
   refine le_antisymm ?_ (card_div_indepNum_le_fractionalChromaticNumber G).1
   rcases isEmpty_or_nonempty V with hV | ⟨⟨x₀⟩⟩
   · simp [fractionalChromaticNumber_eq_zero_of_isEmpty]
-  have : Finite (G ≃g G) := Finite.of_injective _ RelIso.toEquiv_injective
   let : Fintype (G ≃g G) := Fintype.ofFinite _
   have : MulAction.IsPretransitive (G ≃g G) V := isVertexTransitive_iff_isPretransitive.1 hG
   have : Nonempty V := ⟨x₀⟩
   obtain ⟨T, hT⟩ := G.exists_isNIndepSet_indepNum
-  have hα : (0 : ℝ) < G.indepNum := by
-    rw [← cliqueNum_compl]
-    exact Nat.cast_pos.2 (Nat.pos_of_ne_zero Gᶜ.cliqueNum_ne_zero_of_finite)
-  have hn : (0 : ℝ) < Fintype.card V := by exact_mod_cast Fintype.card_pos
+  have hα : (0 : ℝ) < G.indepNum := Nat.cast_pos.2 G.indepNum_pos
   have hN : (0 : ℝ) < Fintype.card (G ≃g G) := by exact_mod_cast Fintype.card_pos
   set c : ℝ := Fintype.card V / (G.indepNum * Fintype.card (G ≃g G)) with hc
   have hindep (g : G ≃g G) : G.IsIndepSet ((g⁻¹ • T : Finset V) : Set V) := by
@@ -137,12 +133,11 @@ theorem IsVertexTransitive.fractionalChromaticNumber_eq (hG : G.IsVertexTransiti
       exact_mod_cast hcount
     rw [sum_const, nsmul_eq_mul, hc]
     refine le_of_eq ?_
-    field_simp
-    linarith
+    rw [← mul_div_assoc, mul_comm, hcount', mul_comm, div_self (mul_pos hα hN).ne']
   obtain ⟨w, hw, hsum⟩ := exists_isFractionalColoring_sum_eq_of_cover (G := G)
     (fun g : G ≃g G ↦ g⁻¹ • T) (fun _ ↦ c) (fun _ ↦ by positivity) (fun g _ ↦ hindep g) hcover
   refine (fractionalChromaticNumber_le_sum hw).trans_eq ?_
   rw [hsum, sum_const, card_univ, nsmul_eq_mul, hc]
-  field_simp
+  rw [← div_div, mul_div_cancel₀ _ hN.ne']
 
 end SimpleGraph

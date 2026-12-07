@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
-public import Mathlib.Combinatorics.SimpleGraph.Clique
+public import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
@@ -268,8 +268,8 @@ theorem indepNum_le_of_rowSum [Nonempty V] (hB : G.IsWeightedAdjMatrix B) {b : �
   set a : ℝ := (#s : ℝ) with ha_def
   have hn : 0 < n := Nat.cast_pos.2 Fintype.card_pos
   have ha : 0 < a := by
-    rw [ha_def, hs.card_eq, ← cliqueNum_compl]
-    exact Nat.cast_pos.2 (Nat.pos_of_ne_zero Gᶜ.cliqueNum_ne_zero_of_finite)
+    rw [ha_def, hs.card_eq]
+    exact Nat.cast_pos.2 G.indepNum_pos
   -- The all-ones vector `𝟙` is an eigenvector of `B` and of its transpose, with eigenvalue `b`.
   have hB1 : B *ᵥ 1 = b • 1 := funext fun x => by simp [mulVec, dotProduct, hrow]
   have h1B : 1 ᵥ* B = b • 1 := by rw [← mulVec_transpose, hB.isHermitian.isSymm.eq, hB1]
