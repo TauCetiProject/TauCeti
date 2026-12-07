@@ -197,10 +197,8 @@ theorem Hyperboloid.lorentzForm_self_eq_neg_one (p : hyperboloid E) :
 is `-1`. -/
 theorem Hyperboloid.minkowskiForm_self_eq_neg_one (hv : v ∈ hyperboloid E) :
     minkowskiForm E v v = -1 := by
-  rw [minkowskiForm_apply_self]
-  have h := (mem_hyperboloid.mp hv).2
-  rw [minkowskiNormSq_def] at h
-  linarith
+  rw [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply]
+  exact Hyperboloid.lorentzForm_self_eq_neg_one ⟨v, hv⟩
 
 /-- The negative Minkowski pairing of points of the upper hyperboloid is positive. -/
 theorem Hyperboloid.neg_minkowskiForm_pos (hv : v ∈ hyperboloid E)
