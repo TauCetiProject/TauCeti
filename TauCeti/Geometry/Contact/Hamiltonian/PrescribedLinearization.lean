@@ -16,8 +16,9 @@ import TauCeti.Geometry.Symplectic.Manifold.Flat
 
 Let `α` be a contact form on a Hausdorff, second countable, finite-dimensional manifold `M`
 without boundary, with contact hyperplanes `ξ = ker α`, and let `i : Q → M` be a smooth embedding
-with closed image. Along the image, prescribe a time-dependent family of endomorphisms
-`L u q` of `T_{i q} M`, jointly smooth in `(u, q)` in tangent coordinates, such that
+of a finite-dimensional smooth manifold `Q` without boundary, with closed image. Along the image,
+prescribe a time-dependent family of endomorphisms `L u q` of `T_{i q} M`, jointly smooth in
+`(u, q)` in tangent coordinates, such that
 
 * `L u q` takes values in `ξ_{i q}`;
 * the bilinear form `(v, w) ↦ dα(L u q v, w)` is symmetric;
@@ -141,7 +142,8 @@ variable [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ E'] [J.Boundaryless
 
 /-- **A contactomorphism germ with prescribed linearization along a closed embedded
 submanifold.** Let `α` be a contact form on a Hausdorff, second countable, finite-dimensional
-manifold without boundary, and `i : Q → M` a smooth embedding with closed image. Let `L u q` be
+manifold without boundary, and `i : Q → M` a smooth embedding of a finite-dimensional smooth
+manifold `Q` without boundary, with closed image. Let `L u q` be
 endomorphisms of `T_{i q} M`, jointly smooth in `(u, q)` in tangent coordinates, with values in the
 contact hyperplane `ξ_{i q} = ker α_{i q}`, with `(v, w) ↦ dα(L u q v, w)` symmetric, and vanishing
 on the tangent space of the submanifold. Then for all times `s` and `t` there is a partial
