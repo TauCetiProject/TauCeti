@@ -37,6 +37,13 @@ for algebras in any universe.
   `Ker(f)`.
 * `PolynomialLaw.ker_liftQ`: the kernel of `f.liftQ K hK` is the image of `Ker(f)` in `M ⧸ K`.
 * `PolynomialLaw.isFaithful_liftQ_ker`: the law induced on `M ⧸ Ker(f)` is faithful.
+* `PolynomialLaw.ker_comp_toPolynomialLaw_of_surjective`: along a surjective linear map `u`, the
+  kernel of `f ∘ u` is the preimage of `Ker(f)`.
+* `PolynomialLaw.liftOfSurjective f u hu h`: the law on `M'` induced by `f` along a surjective
+  linear map `u : M → M'` with kernel in `Ker(f)`, with `PolynomialLaw.liftOfSurjective_comp`,
+  its values `PolynomialLaw.liftOfSurjective_toFun'_baseChange` and
+  `PolynomialLaw.ground_liftOfSurjective_apply`, and its kernel
+  `PolynomialLaw.comap_ker_liftOfSurjective`.
 
 ## References
 
@@ -95,6 +102,31 @@ theorem ker_zero : (0 : M →ₚₗ[R] N).ker = ⊤ :=
 theorem ker_le_ker_comp (g : N →ₚₗ[R] P) (f : M →ₚₗ[R] N) : f.ker ≤ (g.comp f).ker :=
   fun _ hx S _ _ b m ↦ by
     rw [comp_toFun', Function.comp_apply, Function.comp_apply, hx]
+
+/-- The preimage of `Ker(g)` under a linear map `u` lies in the kernel of the composite of `g`
+with the law of `u`. -/
+theorem comap_ker_le_ker_comp_toPolynomialLaw (g : N →ₚₗ[R] P) (u : M →ₗ[R] N) :
+    g.ker.comap u ≤ (g.comp u.toPolynomialLaw).ker := fun x hx S _ _ b m ↦ by
+  simpa only [comp_toFun', Function.comp_apply, LinearMap.toPolynomialLaw_toFun', map_add,
+    baseChange_tmul] using (Submodule.mem_comap.mp hx) S b (u.baseChange S m)
+
+/-- Along a surjective linear map `u`, the kernel of the composite of `g` with the law of `u` is
+the preimage of `Ker(g)`. -/
+theorem ker_comp_toPolynomialLaw_of_surjective (g : N →ₚₗ[R] P) {u : M →ₗ[R] N}
+    (hu : Function.Surjective u) : (g.comp u.toPolynomialLaw).ker = g.ker.comap u := by
+  refine le_antisymm (fun x hx ↦ Submodule.mem_comap.mpr <| mem_ker.mpr fun S _ _ b n ↦ ?_)
+    (comap_ker_le_ker_comp_toPolynomialLaw g u)
+  obtain ⟨m, rfl⟩ := u.baseChange_surjective S hu n
+  simpa only [comp_toFun', Function.comp_apply, LinearMap.toPolynomialLaw_toFun', map_add,
+    baseChange_tmul] using hx S b m
+
+/-- Composing with the law of a surjective linear map is injective. -/
+theorem comp_toPolynomialLaw_injective {u : M →ₗ[R] N} (hu : Function.Surjective u) :
+    Function.Injective fun g : N →ₚₗ[R] P ↦ g.comp u.toPolynomialLaw := fun g g' h ↦ by
+  ext S _ _ y
+  obtain ⟨m, rfl⟩ := u.baseChange_surjective S hu y
+  simpa [comp_toFun', LinearMap.toPolynomialLaw_toFun'] using
+    congrArg (fun F : M →ₚₗ[R] P ↦ F.toFun' S m) h
 
 /-- Adding an element of the image of `S ⊗ K` does not change `f_S` when `K ≤ Ker(f)`. -/
 theorem toFun'_add_lTensor_subtype {f : M →ₚₗ[R] N} {K : Submodule R M} (hK : K ≤ f.ker)
@@ -216,16 +248,8 @@ theorem ground_liftQ_mk (hK : K ≤ f.ker) (x : M) :
 /-- A law on `M ⧸ K` is determined by its composite with the law of the quotient map. -/
 @[ext high]
 theorem ext_mkQ ⦃g g' : (M ⧸ K) →ₚₗ[R] N⦄
-    (h : g.comp K.mkQ.toPolynomialLaw = g'.comp K.mkQ.toPolynomialLaw) : g = g' := by
-  ext S _ _ y
-  obtain ⟨m, rfl⟩ := K.mkQ.lTensor_surjective S K.mkQ_surjective y
-  simpa [comp_toFun', LinearMap.toPolynomialLaw_toFun', baseChange_eq_lTensor] using
-    congrArg (fun F : M →ₚₗ[R] N ↦ F.toFun' S m) h
-
-/-- Composing with the law of the quotient map `M → M ⧸ K` is injective. -/
-theorem comp_mkQ_injective :
-    Function.Injective fun g : (M ⧸ K) →ₚₗ[R] N ↦ g.comp K.mkQ.toPolynomialLaw :=
-  ext_mkQ
+    (h : g.comp K.mkQ.toPolynomialLaw = g'.comp K.mkQ.toPolynomialLaw) : g = g' :=
+  comp_toPolynomialLaw_injective K.mkQ_surjective h
 
 /-- **The kernel is the largest submodule through which a law factors**: `f` factors through the
 quotient map `M → M ⧸ K` exactly when `K ≤ Ker(f)`. -/
@@ -238,15 +262,7 @@ theorem exists_eq_comp_mkQ_iff_le_ker :
 
 /-- The preimage in `M` of the kernel of the law induced on `M ⧸ K` is `Ker(f)`. -/
 theorem comap_mkQ_ker_liftQ (hK : K ≤ f.ker) : (f.liftQ K hK).ker.comap K.mkQ = f.ker := by
-  ext x
-  -- Both sides of the defining equation of `Ker(f.liftQ K hK)` at `K.mkQ x` lift to `S ⊗ M`.
-  have key (S : Type u) [CommSemiring S] [Algebra R S] (b : S) (m : S ⊗[R] M) :
-      (f.liftQ K hK).toFun' S (b ⊗ₜ K.mkQ x + K.mkQ.lTensor S m) = f.toFun' S (b ⊗ₜ x + m) := by
-    rw [← lTensor_tmul, ← map_add, liftQ_toFun'_lTensor_mkQ]
-  refine ⟨fun hx S _ _ b m ↦ ?_, fun hx S _ _ b y ↦ ?_⟩
-  · exact (key S b m).symm.trans ((hx S b _).trans (liftQ_toFun'_lTensor_mkQ hK S m))
-  · obtain ⟨m, rfl⟩ := K.mkQ.lTensor_surjective S K.mkQ_surjective y
-    exact (key S b m).trans ((hx S b m).trans (liftQ_toFun'_lTensor_mkQ hK S m).symm)
+  rw [← ker_comp_toPolynomialLaw_of_surjective _ K.mkQ_surjective, liftQ_comp_mkQ]
 
 /-- The kernel of the law induced on `M ⧸ K` is the image of `Ker(f)` in `M ⧸ K`. -/
 @[simp]
@@ -256,6 +272,53 @@ theorem ker_liftQ (hK : K ≤ f.ker) : (f.liftQ K hK).ker = f.ker.map K.mkQ := b
 /-- **The law induced on `M ⧸ Ker(f)` is faithful.** -/
 theorem isFaithful_liftQ_ker : (f.liftQ f.ker le_rfl).IsFaithful := by
   rw [isFaithful_iff, ker_liftQ, Submodule.mkQ_map_self]
+
+variable {M' : Type*} [AddCommGroup M'] [Module R M']
+
+/-- The polynomial law on `M'` induced by `f` along a surjective linear map `u : M →ₗ[R] M'` whose
+kernel lies in `Ker(f)`: the law `f.liftQ` on `M ⧸ ker u`, transported to `M'` by the first
+isomorphism theorem. It is the unique law whose composite with the law of `u` is `f`
+(`liftOfSurjective_comp`, `comp_toPolynomialLaw_injective`). -/
+def liftOfSurjective (f : M →ₚₗ[R] N) (u : M →ₗ[R] M') (hu : Function.Surjective u)
+    (h : LinearMap.ker u ≤ f.ker) : M' →ₚₗ[R] N :=
+  (f.liftQ _ h).comp (u.quotKerEquivOfSurjective hu).symm.toLinearMap.toPolynomialLaw
+
+/-- `f` is the composite of `f.liftOfSurjective u hu h` with the law of `u`. -/
+@[simp]
+theorem liftOfSurjective_comp {u : M →ₗ[R] M'} (hu : Function.Surjective u)
+    (h : LinearMap.ker u ≤ f.ker) : (f.liftOfSurjective u hu h).comp u.toPolynomialLaw = f := by
+  have hmk : (u.quotKerEquivOfSurjective hu).symm.toLinearMap ∘ₗ u = (LinearMap.ker u).mkQ := by
+    ext x
+    simp
+  rw [liftOfSurjective, ← comp_assoc, ← LinearMap.toPolynomialLaw_comp, hmk, liftQ_comp_mkQ]
+
+/-- The component of `f.liftOfSurjective u hu h` at `S` evaluated at the image of `m ∈ S ⊗ M` is
+`f_S(m)`. -/
+theorem liftOfSurjective_toFun'_baseChange {u : M →ₗ[R] M'} (hu : Function.Surjective u)
+    (h : LinearMap.ker u ≤ f.ker) (S : Type u) [CommSemiring S] [Algebra R S] (m : S ⊗[R] M) :
+    (f.liftOfSurjective u hu h).toFun' S (u.baseChange S m) = f.toFun' S m := by
+  simpa only [comp_toFun', Function.comp_apply, LinearMap.toPolynomialLaw_toFun'] using
+    congrArg (fun F : M →ₚₗ[R] N ↦ F.toFun' S m) (liftOfSurjective_comp hu h)
+
+/-- The `toFun` form of `liftOfSurjective_toFun'_baseChange`, for algebras `S` in any universe. -/
+@[simp]
+theorem liftOfSurjective_toFun_baseChange {u : M →ₗ[R] M'} (hu : Function.Surjective u)
+    (h : LinearMap.ker u ≤ f.ker) (S : Type*) [CommSemiring S] [Algebra R S] (m : S ⊗[R] M) :
+    (f.liftOfSurjective u hu h).toFun S (u.baseChange S m) = f.toFun S m := by
+  rw [← LinearMap.toPolynomialLaw_toFun, ← toFun_comp_apply, liftOfSurjective_comp]
+
+/-- On `M'`, the law `f.liftOfSurjective u hu h` sends `u x` to `f(x)`. -/
+@[simp]
+theorem ground_liftOfSurjective_apply {u : M →ₗ[R] M'} (hu : Function.Surjective u)
+    (h : LinearMap.ker u ≤ f.ker) (x : M) :
+    (f.liftOfSurjective u hu h).ground (u x) = f.ground x := by
+  rw [← u.ground_toPolynomialLaw, ← ground_comp, liftOfSurjective_comp]
+
+/-- The preimage under `u` of the kernel of `f.liftOfSurjective u hu h` is `Ker(f)`. -/
+@[simp]
+theorem comap_ker_liftOfSurjective {u : M →ₗ[R] M'} (hu : Function.Surjective u)
+    (h : LinearMap.ker u ≤ f.ker) : (f.liftOfSurjective u hu h).ker.comap u = f.ker := by
+  rw [← ker_comp_toPolynomialLaw_of_surjective _ hu, liftOfSurjective_comp]
 
 end CommRing
 
