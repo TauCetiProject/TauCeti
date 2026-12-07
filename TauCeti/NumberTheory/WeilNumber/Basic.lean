@@ -51,6 +51,9 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
 * `TauCeti.isWeilNumber_iff_forall_norm_apply_eq`: over a field algebraic over `ℚ`, this
   modulus condition at every complex embedding characterizes Weil numbers.
 * `TauCeti.isWeilNumber_map_iff`: field homomorphisms preserve and reflect Weil numbers.
+* `TauCeti.IsWeilNumber.of_aeval_minpoly_eq_zero`, `TauCeti.IsWeilNumber.of_irreducible`: Galois
+  conjugates of a Weil number, over `ℚ` or over any coefficient field, are Weil numbers of the
+  same weight.
 * `TauCeti.IsWeilNumber.of_aeval_eq_zero`: a root of a nonzero rational polynomial all of whose
   complex roots have absolute value `q ^ (n / 2)` is a Weil `q`-number of weight `n`.
 * `TauCeti.IsWeilNumber.ne_zero`, `TauCeti.IsWeilNumber.unique`: a Weil number is nonzero and
@@ -159,6 +162,30 @@ theorem isWeilNumber_map_iff {F : Type*} [FunLike F K L] [RingHomClass F K L] (f
   have hint : IsIntegral ℚ (f α) ↔ IsIntegral ℚ α :=
     isIntegral_algHom_iff (f : K →+* L).toRatAlgHom (f : K →+* L).injective
   rw [isWeilNumber_iff, isWeilNumber_iff, hmin, hint]
+
+/-- A root, in any field of characteristic zero, of the minimal polynomial over `ℚ` of a Weil
+`q`-number of weight `n` is a Weil `q`-number of weight `n`: Galois conjugates of a Weil number
+are Weil numbers of the same weight. -/
+theorem IsWeilNumber.of_aeval_minpoly_eq_zero (h : IsWeilNumber q n α) {β : L}
+    (hβ : aeval β (minpoly ℚ α) = 0) : IsWeilNumber q n β :=
+  of_aeval_eq_zero h.one_lt (minpoly.ne_zero h.isIntegral) hβ h.norm_eq_of_mem_aroots
+
+/-- Let `p` be an irreducible polynomial over a field `E`. If a root of `p` in a field over `E` is
+a Weil `q`-number of weight `n`, then so is every root of `p` in every field over `E`: two such
+roots are conjugate over `E`, hence over `ℚ`. -/
+theorem IsWeilNumber.of_irreducible {E : Type*} [Field E] [Algebra E K] [Algebra E L] {p : E[X]}
+    (hp : Irreducible p) (hα : aeval α p = 0) (h : IsWeilNumber q n α) {β : L}
+    (hβ : aeval β p = 0) : IsWeilNumber q n β := by
+  -- `E` embeds into `K`, so it has characteristic zero and is an algebra over `ℚ`.
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ K).injective
+  have : CharZero E := RingHom.charZero (algebraMap E K)
+  have hQ : aeval α ((minpoly ℚ α).map (algebraMap ℚ E)) = 0 := by
+    rw [aeval_map_algebraMap, minpoly.aeval]
+  have hdvd : p ∣ (minpoly ℚ α).map (algebraMap ℚ E) :=
+    (dvd_mul_right p _).trans ((minpoly.eq_of_irreducible hp hα).symm ▸ minpoly.dvd E α hQ)
+  refine h.of_aeval_minpoly_eq_zero ?_
+  rw [← aeval_map_algebraMap E]
+  exact aeval_eq_zero_of_dvd_aeval_eq_zero hdvd hβ
 
 /-- Over a field algebraic over `ℚ`, an element is a Weil `q`-number of weight `n` if and only
 if `1 < q` and every field embedding into `ℂ` sends it to a complex number of absolute value
