@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Olivine.Basic
-public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Microbial
+public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Microbial
 
 /-!
 # The fibres of the olivine projection
@@ -82,8 +82,7 @@ d-analytic point. -/
 theorem encard_preimage_toSpa_le_two (z : spa Aplus) :
     (toSpa ⁻¹' {z} : Set (OlivineSpectrum Aplus)).encard ≤ 2 := by
   rw [← (injOn_isDiscrete_preimage_toSpa z).encard_image]
-  exact (Set.encard_le_encard (Set.subset_univ _)).trans
-    (by rw [Set.encard_univ, ENat.card_eq_coe_fintype_card, Fintype.card_prop]; rfl)
+  exact (Set.encard_le_encard (Set.subset_univ _)).trans (by simp [Set.encard_univ])
 
 section Huber
 
@@ -111,33 +110,26 @@ theorem encard_preimage_toSpa_eq_two_iff (z : spa Aplus) :
   constructor
   · intro h2
     obtain ⟨x, y, hxy, hfib⟩ := Set.encard_eq_two.mp h2
-    have hx : x.toSpa = z :=
-      Set.mem_singleton_iff.mp (Set.mem_preimage.mp (hfib ▸ Set.mem_insert x {y}))
-    have hy : y.toSpa = z :=
-      Set.mem_singleton_iff.mp (Set.mem_preimage.mp (hfib ▸ Set.mem_insert_of_mem x rfl))
+    have hx : x ∈ toSpa ⁻¹' {z} := hfib ▸ Set.mem_insert x {y}
+    have hy : y ∈ toSpa ⁻¹' {z} := hfib ▸ Set.mem_insert_of_mem x rfl
     -- one of the two points is discrete and the other is d-analytic
-    have hd : ¬ (x.IsDiscrete ↔ y.IsDiscrete) := fun hd ↦
-      hxy (eq_of_point_eq (by rw [← coe_toSpa, ← coe_toSpa, hx, hy]) hd)
+    have hd : x.IsDiscrete ≠ y.IsDiscrete := fun hd ↦
+      hxy (injOn_isDiscrete_preimage_toSpa z hx hy hd)
     by_cases hxd : x.IsDiscrete
     · exact ⟨(exists_isDiscrete_iff z).mp ⟨x, hx, hxd⟩,
-        (exists_not_isDiscrete_iff z).mp ⟨y, hy, fun hyd ↦ hd (iff_of_true hxd hyd)⟩⟩
-    · exact ⟨(exists_isDiscrete_iff z).mp ⟨y, hy, not_not.mp fun hyd ↦ hd (iff_of_false hxd hyd)⟩,
+        (exists_not_isDiscrete_iff z).mp ⟨y, hy, fun hyd ↦ hd (by simp [hxd, hyd])⟩⟩
+    · exact ⟨(exists_isDiscrete_iff z).mp ⟨y, hy, by_contra fun hyd ↦ hd (by simp [hxd, hyd])⟩,
         (exists_not_isDiscrete_iff z).mp ⟨x, hx, hxd⟩⟩
   · rintro ⟨hana, hmic⟩
     obtain ⟨x, hx, hxd⟩ := (exists_isDiscrete_iff z).mpr hana
     obtain ⟨y, hy, hyd⟩ := (exists_not_isDiscrete_iff z).mpr hmic
     refine Set.encard_eq_two.mpr ⟨x, y, fun h ↦ hyd (h ▸ hxd), ?_⟩
     ext w
-    refine ⟨fun hw ↦ ?_, ?_⟩
-    · have hw : w.toSpa = z := Set.mem_singleton_iff.mp (Set.mem_preimage.mp hw)
-      by_cases hwd : w.IsDiscrete
-      · exact Or.inl (eq_of_point_eq (by rw [← coe_toSpa, ← coe_toSpa, hw, hx])
-          (iff_of_true hwd hxd))
-      · exact Or.inr (eq_of_point_eq (by rw [← coe_toSpa, ← coe_toSpa, hw, hy])
-          (iff_of_false hwd hyd))
-    · rintro (rfl | rfl)
-      exacts [Set.mem_preimage.mpr (Set.mem_singleton_iff.mpr hx),
-        Set.mem_preimage.mpr (Set.mem_singleton_iff.mpr hy)]
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_insert_iff]
+    refine ⟨fun hw ↦ ?_, by rintro (rfl | rfl) <;> assumption⟩
+    by_cases hwd : w.IsDiscrete
+    · exact Or.inl (injOn_isDiscrete_preimage_toSpa z hw hx (by simp [hwd, hxd]))
+    · exact Or.inr (injOn_isDiscrete_preimage_toSpa z hw hy (by simp [hwd, hyd]))
 
 /-- **Every other fibre is a single point.** Over a Huber ring, the fibre of the projection over
 `z` has exactly one point when `z` is analytic or not microbial. -/

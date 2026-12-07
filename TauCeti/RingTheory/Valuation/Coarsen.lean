@@ -126,6 +126,15 @@ theorem coarsenByUnits_apply (v : Valuation R Γ₀) (H : ConvexSubgroup Γ₀ˣ
     v.coarsenByUnits H r = coarsenMapOfValueGroup H (v r) :=
   Valuation.map_apply _ _ _
 
+/-- If `v(p) / v(q)` is the unit `u`, then the coarsened values satisfy `v/H(p) / v/H(q) = [u]`,
+the class of `u` in `Γ₀ˣ ⧸ H`. -/
+theorem coarsenByUnits_div_eq_coe_mk (v : Valuation R Γ₀) (H : ConvexSubgroup Γ₀ˣ) {u : Γ₀ˣ}
+    {p q : R} (hu : v p / v q = u) :
+    v.coarsenByUnits H p / v.coarsenByUnits H q =
+      ((QuotientGroup.mk u : Γ₀ˣ ⧸ H.toSubgroup) : WithZero (Γ₀ˣ ⧸ H.toSubgroup)) := by
+  rw [coarsenByUnits_apply, coarsenByUnits_apply, ← map_div₀, hu, coarsenMapOfValueGroup_apply_coe,
+    QuotientGroup.mk'_apply]
+
 /-- A value at most `1` whose unit avoids `H` lands strictly below `1` after coarsening. -/
 theorem coarsenByUnits_lt_one_of_notMem (v : Valuation R Γ₀) (H : ConvexSubgroup Γ₀ˣ)
     {a : R} (ha_ne : v a ≠ 0) (ha_le : v a ≤ 1)

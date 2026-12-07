@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Analytic
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGeneralization
+public import TauCeti.RingTheory.Valuation.Microbial
 
 /-!
 # Microbial points and their vertical generizations of rank at most one
@@ -27,10 +27,10 @@ values of `v`, the value group of `v/H` is the whole quotient `Γ_v ⧸ H`. So `
 valuation exactly when `H = Γ_v`, and it has rank at most one exactly when `Γ_v ⧸ H` is
 archimedean.
 
-On the adic spectrum of a Huber ring, every nontrivial vertical generization of a point of
-`Spa(A, A⁺)` again lies in `Spa(A, A⁺)`, since it is a coarsening by a proper convex subgroup.
-This is how Gleason's olivine spectrum detects microbial points: a point `z` of `Spa(A, A⁺)`
-carries a d-analytic olivine point exactly when `z` is microbial.
+Over a Huber ring, such a nontrivial vertical generization of a point of `Spa(A, A⁺)` again lies
+in `Spa(A, A⁺)` (`TauCeti.ValuationSpectrum.mem_spa_of_specializes_of_supp_eq`, in
+`Spa/Analytic.lean`). This is how Gleason's olivine spectrum detects microbial points: a point `z`
+of `Spa(A, A⁺)` carries a d-analytic olivine point exactly when `z` is microbial.
 
 ## Main results
 
@@ -40,10 +40,10 @@ carries a d-analytic olivine point exactly when `z` is microbial.
   the coarsening by `H` is trivial exactly when `H` is everything.
 * `TauCeti.ValuationSpectrum.isRankLeOne_ofValuation_coarsenByUnits_restrict_iff`: the coarsening
   by `H` has rank at most one exactly when `Γ_v ⧸ H` is archimedean.
+* `TauCeti.ValuationSpectrum.exists_coarsenByUnits_of_isMicrobial`: a microbial point has a
+  nontrivial vertical generization of rank at most one, obtained by coarsening.
 * `TauCeti.ValuationSpectrum.isMicrobial_iff_exists_specializes`: a point is microbial exactly when
   it has a nontrivial vertical generization of rank at most one.
-* `TauCeti.ValuationSpectrum.mem_spa_of_specializes_of_supp_eq`: over a Huber ring, nontrivial
-  vertical generizations of points of `Spa(A, A⁺)` lie in `Spa(A, A⁺)`.
 
 ## References
 
@@ -60,12 +60,6 @@ open Valuation MonoidWithZeroHom
 
 variable {A : Type*} [CommRing A]
 
-/-- A point of `Spv A` is the point defined by its canonical valuation restricted to its value
-group. -/
-@[simp]
-theorem ofValuation_valuation_restrict (v : Spv A) : ofValuation v.valuation.restrict = v :=
-  (ofValuation_eq_of_isEquiv v.valuation.isEquiv_restrict.symm).trans (ofValuation_valuation v)
-
 /-- **Vertical generizations are coarsenings.** If `a` is a vertical generization of `v`, then `a`
 is the coarsening of `v` by a convex subgroup of its value group. -/
 theorem exists_ofValuation_coarsenByUnits_eq {v a : Spv A} (h : a ⤳ v) (hsupp : a.supp = v.supp) :
@@ -81,15 +75,6 @@ section Coarsening
 
 variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (w : Valuation A Γ₀)
   (H : ConvexSubgroup (w.ValueGroup₀)ˣ)
-
-/-- The class of a unit `w(p) / w(q)` of the value group is the quotient of the coarsened values
-at `p` and `q`. -/
-private theorem coe_mk_eq_coarsenByUnits_div {u : (w.ValueGroup₀)ˣ} {p q : A}
-    (hu : w.restrict p / w.restrict q = u) :
-    ((QuotientGroup.mk u : (w.ValueGroup₀)ˣ ⧸ H.toSubgroup) : WithZero _) =
-      w.restrict.coarsenByUnits H p / w.restrict.coarsenByUnits H q := by
-  rw [coarsenByUnits_apply, coarsenByUnits_apply, ← map_div₀, hu,
-    TauCeti.coarsenMapOfValueGroup_apply_coe, QuotientGroup.mk'_apply]
 
 /-- **The coarsening by `H` is trivial exactly when `H` is the whole value group.** Coarsening a
 valuation `w` by a convex subgroup `H` of its value group `Γ_w` gives a trivial valuation exactly
@@ -110,8 +95,8 @@ theorem ofValuation_coarsenByUnits_restrict_mem_range_trivialSection_iff :
     have hone {r : A} (hr : 0 < w r) : c r = 1 := by
       refine ((htriv r).resolve_left fun h0 ↦ hr.ne' ?_).elim (fun h1 h2 ↦ le_antisymm h2 h1)
       rwa [nonpos_iff_eq_zero, coarsenByUnits_apply, map_eq_zero, restrict_eq_zero_iff] at h0
-    have hclass := coe_mk_eq_coarsenByUnits_div w H hpq
-    rw [hone hp, hone hq, div_one, ← WithZero.coe_one, WithZero.coe_inj,
+    have hclass := w.restrict.coarsenByUnits_div_eq_coe_mk H hpq
+    rw [hone hp, hone hq, div_one, ← WithZero.coe_one, WithZero.coe_inj, eq_comm,
       QuotientGroup.eq_one_iff] at hclass
     exact hu hclass
   · -- every nonzero value of `c` is the class of a unit, which `⊤` collapses to `1`
@@ -151,7 +136,7 @@ theorem isRankLeOne_ofValuation_coarsenByUnits_restrict_iff :
     obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective x
     obtain ⟨p, q, -, -, hpq⟩ := w.exists_div_eq_of_unit u
     exact ⟨ValuativeRel.valuation A p / ValuativeRel.valuation A q, by
-      rw [map_div₀, hfv, hfv, coe_mk_eq_coarsenByUnits_div w H hpq]⟩
+      rw [map_div₀, hfv, hfv, w.restrict.coarsenByUnits_div_eq_coe_mk H hpq]⟩
   refine ⟨fun x y hy ↦ ?_⟩
   obtain ⟨α, hα⟩ := hsurj x
   obtain ⟨β, hβ⟩ := hsurj y
@@ -165,6 +150,26 @@ theorem isRankLeOne_ofValuation_coarsenByUnits_restrict_iff :
 
 end Coarsening
 
+/-- **The rank-one coarsening of a microbial point.** A microbial point `v` of `Spv A` has a
+vertical generization obtained by coarsening `v` by a proper convex subgroup whose quotient is
+nontrivial and archimedean. -/
+theorem exists_coarsenByUnits_of_isMicrobial {v : Spv A} (hv : v.valuation.IsMicrobial) :
+    ∃ H : ConvexSubgroup (v.valuation.ValueGroup₀)ˣ, H ≠ ⊤ ∧
+      Nontrivial ((v.valuation.ValueGroup₀)ˣ ⧸ H.toSubgroup) ∧
+      MulArchimedean ((v.valuation.ValueGroup₀)ˣ ⧸ H.toSubgroup) ∧
+      (ofValuation (v.valuation.restrict.coarsenByUnits H)).supp = v.supp ∧
+      ofValuation (v.valuation.restrict.coarsenByUnits H) ⤳ v := by
+  obtain ⟨H, hnt, harch⟩ := isMicrobial_iff.mp hv
+  -- the convex subgroup is proper, as the quotient is nontrivial
+  have hH : H ≠ ⊤ := by
+    rintro rfl
+    rw [ConvexSubgroup.top_toSubgroup, QuotientGroup.nontrivial_iff] at hnt
+    exact hnt rfl
+  refine ⟨H, hH, hnt, harch, ?_, ?_⟩
+  · rw [supp_ofValuation, coarsenByUnits_supp, ← supp_ofValuation, ofValuation_valuation_restrict]
+  · simpa only [ofValuation_valuation_restrict] using
+      ofValuation_coarsenByUnits_specializes v.valuation.restrict H
+
 /-- **Microbial points are those with a rank-one vertical generization.** A point `v` of `Spv A`
 is microbial exactly when it has a vertical generization of rank at most one that is not a
 trivial valuation. -/
@@ -173,18 +178,10 @@ theorem isMicrobial_iff_exists_specializes {v : Spv A} :
       @ValuativeRel.IsRankLeOne A _ a.toValuativeRel ∧ a ∉ Set.range trivialSection := by
   constructor
   · intro hv
-    obtain ⟨H, hnt, harch⟩ := isMicrobial_iff.mp hv
-    have hH : H ≠ ⊤ := by
-      rintro rfl
-      rw [ConvexSubgroup.top_toSubgroup, QuotientGroup.nontrivial_iff] at hnt
-      exact hnt rfl
-    refine ⟨ofValuation (v.valuation.restrict.coarsenByUnits H), ?_, ?_,
+    obtain ⟨H, hH, -, harch, hsupp, hspec⟩ := exists_coarsenByUnits_of_isMicrobial hv
+    exact ⟨ofValuation (v.valuation.restrict.coarsenByUnits H), hspec, hsupp,
       (isRankLeOne_ofValuation_coarsenByUnits_restrict_iff _ H).mpr harch,
       (ofValuation_coarsenByUnits_restrict_mem_range_trivialSection_iff _ H).not.mpr hH⟩
-    · simpa only [ofValuation_valuation_restrict] using
-        ofValuation_coarsenByUnits_specializes v.valuation.restrict H
-    · rw [supp_ofValuation, coarsenByUnits_supp, ← supp_ofValuation,
-        ofValuation_valuation_restrict]
   · rintro ⟨a, h, hsupp, hrank, htriv⟩
     obtain ⟨H, rfl⟩ := exists_ofValuation_coarsenByUnits_eq h hsupp
     refine isMicrobial_iff.mpr ⟨H, ?_, (isRankLeOne_ofValuation_coarsenByUnits_restrict_iff _ H).mp
@@ -192,15 +189,5 @@ theorem isMicrobial_iff_exists_specializes {v : Spv A} :
     rw [QuotientGroup.nontrivial_iff, Ne, ← ConvexSubgroup.top_toSubgroup,
       ConvexSubgroup.toSubgroup_inj]
     exact (ofValuation_coarsenByUnits_restrict_mem_range_trivialSection_iff _ H).not.mp htriv
-
-/-- **Nontrivial vertical generizations stay in the adic spectrum.** Over a Huber ring, a vertical
-generization of a point of `Spa(A, A⁺)` that is not a trivial valuation lies in `Spa(A, A⁺)`: it is
-a coarsening by a proper convex subgroup. -/
-theorem mem_spa_of_specializes_of_supp_eq [TopologicalSpace A] [IsTopologicalRing A]
-    [Huber.IsHuberRing A] {Aplus : Subring A} {v a : Spv A} (hv : v ∈ spa Aplus) (h : a ⤳ v)
-    (hsupp : a.supp = v.supp) (ha : a ∉ Set.range trivialSection) : a ∈ spa Aplus := by
-  obtain ⟨H, rfl⟩ := exists_ofValuation_coarsenByUnits_eq h hsupp
-  exact ofValuation_coarsenByUnits_restrict_mem_spa hv
-    ((ofValuation_coarsenByUnits_restrict_mem_range_trivialSection_iff _ H).not.mp ha)
 
 end TauCeti.ValuationSpectrum
