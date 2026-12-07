@@ -57,6 +57,8 @@ drop of the action of its loops
 (`IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub` in
 `SmoothTwoForm`). So a Floer cylinder along which the action is constant has zero energy, and it
 is stationary (`SmoothTwoForm.IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq`).
+Likewise the limits `L₀` and `L₁` of the action at the two ends of a nonstationary Floer cylinder
+satisfy `L₁ < L₀` (`SmoothTwoForm.IsNondegenerate.lt_of_tendsto_contractibleLoopAction`).
 
 Apart from that totalized equivalence, these are statements about classical solutions; no Sobolev
 completion, compactness or transversality is asserted.
@@ -78,6 +80,8 @@ completion, compactness or transversality is asserted.
   translations act freely on nonstationary finite-energy solutions.
 * `SmoothTwoForm.IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq`: for a
   weakly exact form, a Floer cylinder along which the action is constant is stationary.
+* `SmoothTwoForm.IsNondegenerate.lt_of_tendsto_contractibleLoopAction`: for a weakly exact form,
+  the action drops strictly along a nonstationary Floer cylinder.
 
 ## References
 
@@ -439,6 +443,38 @@ theorem IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq
   -- Every loop of `u` is periodic and agrees with `u(0, ·)` on `[0, 1)`, so everywhere.
   intro s t
   refine congrFun ((hperₛ s).eq_of_eqOn_Ico (hperₛ 0) one_pos 0 fun t ht ↦ ?_) t
+  rw [zero_add] at ht
+  exact hst₀ s t (Ico_subset_Icc_self ht)
+
+/-- **The action drops strictly along a nonstationary Floer cylinder.** Let `ω`, `H`, `J` and `u`
+be as in `IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq`. If the actions of
+the loops `u(s, ·)` tend to `L₀` as `s → -∞` and to `L₁` as `s → ∞`, and `u` depends on `s`, then
+`L₁ < L₀`: the energy `L₀ - L₁` of `u` is positive, since a Floer cylinder of zero energy is
+stationary. -/
+theorem IsNondegenerate.lt_of_tendsto_contractibleLoopAction
+    (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u) (hper : ∀ s t, u (s, t + 1) = u (s, t))
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0)
+    (hcap : ∃ s w, IsCap I w fun t ↦ u (s, t)) {L₀ L₁ : ℝ}
+    (h₀ : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atBot (𝓝 L₀))
+    (h₁ : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atTop (𝓝 L₁))
+    (hns : ∃ s t, u (s, t) ≠ u (0, t)) : L₁ < L₀ := by
+  have hperₛ (s : ℝ) : Periodic (fun t ↦ u (s, t)) 1 := fun t ↦ hper s t
+  by_contra! hle
+  -- The energy `L₀ - L₁` of `u` vanishes, so `u` is stationary on the strip `ℝ × [0, 1]`.
+  have hst₀ := (hω.lintegral_floerEnergyDensity_eq_zero_iff hH (hu.of_le one_le_two) hJ
+    hfloer).1 (by
+      rw [hω.lintegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction hωe hH hu
+        (fun z ↦ hper z.1 z.2) J hJ hfloer hcap h₀ h₁]
+      exact ENNReal.ofReal_eq_zero.2 (sub_nonpos.2 hle))
+  -- Every loop of `u` is periodic and agrees with `u(0, ·)` on `[0, 1)`, so everywhere.
+  obtain ⟨s, t, hst⟩ := hns
+  refine hst (congrFun ((hperₛ s).eq_of_eqOn_Ico (hperₛ 0) one_pos 0 fun t ht ↦ ?_) t)
   rw [zero_add] at ht
   exact hst₀ s t (Ico_subset_Icc_self ht)
 
