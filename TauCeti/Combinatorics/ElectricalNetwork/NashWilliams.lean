@@ -88,9 +88,8 @@ theorem IsUnitFlow.two_le_sum_sum_abs (hθ : N.IsUnitFlow a z θ)
   rw [← h2]
   exact sum_le_sum fun x _ => by rw [sum_filter]; exact sum_le_sum fun y _ => hterm x y
 
-omit [Fintype V] in
 /-- At most two ordered pairs of vertices have a given underlying unordered pair. -/
-private theorem card_filter_mk_eq_le_two [Fintype V] (e : Sym2 V) :
+private theorem card_filter_mk_eq_le_two (e : Sym2 V) :
     #{p : V × V | s(p.1, p.2) = e} ≤ 2 := by
   induction e with
   | _ x y =>
