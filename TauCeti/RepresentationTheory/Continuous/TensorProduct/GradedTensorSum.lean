@@ -39,8 +39,6 @@ operator `D_P ⊗ 1 + Γ ⊗ D_Q` by which Atiyah and Singer form the external p
 
 ## Main results
 
-* `ContRepresentation.commute_mapLCompletion_externalTensorCompletion`: `Γ ⊗ Γ'` commutes with
-  `π ⊠̂ ρ` when `Γ` and `Γ'` commute with `π` and `ρ`.
 * `HilbertBasis.isEquivariant_gradedTensorSum`: the graded tensor sum `A ⊗ 1 + Γ ⊗ B` commutes
   with `π ⊠̂ ρ`.
 
@@ -59,18 +57,6 @@ open scoped InnerProductSpace
 variable {ι κ 𝕜 G H E F : Type*} [RCLike 𝕜] [Monoid G] [Monoid H] [NormedAddCommGroup E]
   [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
   {π : ContRepresentation 𝕜 G E} {ρ : ContRepresentation 𝕜 H F} {Γ : E →L[𝕜] E}
-
-namespace ContRepresentation
-
-/-- **The total grading commutes with the external tensor product.** If `Γ` commutes with every
-`π g` and `Γ'` with every `ρ h`, then `Γ ⊗ Γ'` commutes with every `π g ⊗ ρ h`. -/
-theorem commute_mapLCompletion_externalTensorCompletion {Γ' : F →L[𝕜] F}
-    (hΓ : ∀ g, Commute Γ (π g)) (hΓ' : ∀ h, Commute Γ' (ρ h)) (g : G × H) :
-    Commute (mapLCompletion Γ Γ') (π.externalTensorCompletion ρ g) := by
-  rw [externalTensorCompletion_apply, Commute, SemiconjBy, ← mapLCompletion_mul,
-    ← mapLCompletion_mul, (hΓ g.1).eq, (hΓ' g.2).eq]
-
-end ContRepresentation
 
 namespace HilbertBasis
 
