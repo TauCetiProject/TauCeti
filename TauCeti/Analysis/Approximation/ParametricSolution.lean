@@ -37,6 +37,8 @@ approximation of parametric solutions.
 
 * `TauCeti.differentiableOn_inverse_apply`: the operators with coercive real part form an open
   set, on which `T ↦ T⁻¹ f` is complex differentiable.
+* `TauCeti.affineFamily_apply_paramSolution`, `TauCeti.paramSolution_eq_iff`: where `T(z)` is
+  invertible, `u(z)` is the unique solution of `T(z) u = f`.
 * `TauCeti.affineFamily_update`: changing one variable changes `T(z)` by a multiple of the
   corresponding `Ψⱼ`.
 * `TauCeti.paramSolution_polydisc`: on the closed unit polydisc `T(z)` is invertible,
@@ -91,6 +93,21 @@ def paramSolution (A₀ : V →L[ℂ] V) (Ψ : ℕ → V →L[ℂ] V) (f : V) (z
 theorem paramSolution_def (A₀ : V →L[ℂ] V) (Ψ : ℕ → V →L[ℂ] V) (f : V) (z : ℕ → ℂ) :
     paramSolution A₀ Ψ f z = Ring.inverse (affineFamily A₀ Ψ z) f :=
   (rfl)
+
+/-- Where `T(z)` is invertible, `u(z)` solves `T(z) u(z) = f`. -/
+theorem affineFamily_apply_paramSolution {A₀ : V →L[ℂ] V} {Ψ : ℕ → V →L[ℂ] V} (f : V)
+    {z : ℕ → ℂ} (h : IsUnit (affineFamily A₀ Ψ z)) :
+    affineFamily A₀ Ψ z (paramSolution A₀ Ψ f z) = f := by
+  rw [paramSolution_def, ← mul_apply_eq_comp, Ring.mul_inverse_cancel _ h,
+    one_apply_eq_self]
+
+/-- Where `T(z)` is invertible, `u(z)` is the unique solution of `T(z) u = f`. -/
+theorem paramSolution_eq_iff {A₀ : V →L[ℂ] V} {Ψ : ℕ → V →L[ℂ] V} {f : V} {z : ℕ → ℂ}
+    (h : IsUnit (affineFamily A₀ Ψ z)) {u : V} :
+    paramSolution A₀ Ψ f z = u ↔ affineFamily A₀ Ψ z u = f := by
+  refine ⟨fun hu => hu ▸ affineFamily_apply_paramSolution f h, fun hu => ?_⟩
+  rw [paramSolution_def, ← hu, ← mul_apply_eq_comp, Ring.inverse_mul_cancel _ h,
+    one_apply_eq_self]
 
 /-- Changing the variable `zⱼ` to `ζ` changes `T(z)` by `(ζ - zⱼ) Ψⱼ`, when `k ↦ z_k Ψ_k` is
 summable. -/
