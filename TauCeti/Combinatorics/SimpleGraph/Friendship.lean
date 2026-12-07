@@ -68,8 +68,6 @@ include hG
 each neighbour of `v` is adjacent to a neighbour of `w`, its common neighbour with `w`, and two
 neighbours of `v` adjacent to the same neighbour `y` of `w` are common neighbours of `v` and `y`. -/
 private theorem degree_le_of_not_adj {v w : V} (hvw : ¬G.Adj v w) : G.degree v ≤ G.degree w := by
-  rcases eq_or_ne v w with rfl | hne
-  · rfl
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
   refine card_le_card_of_forall_subsingleton G.Adj (fun x hx ↦ ?_) (fun y hy ↦ ?_)
   · rw [mem_neighborFinset] at hx
@@ -175,13 +173,13 @@ theorem friendship_iff_windmill [Nonempty V] (G : SimpleGraph V) [DecidableRel G
   obtain ⟨u, -, hu⟩ := hu x hxc
   exact hvw ((hu v ⟨hvc, hvx.symm⟩).trans (hu w ⟨hwc, hwx.symm⟩).symm)
 
-/-- A friendship graph on a nonempty vertex set has an odd number of vertices: by the friendship
-theorem it is a windmill with centre `c`, whose degree is `n - 1`, and every other vertex has degree
-`2`, so the degree sum `3 (n - 1)` is even. -/
+/-- A friendship graph on a nonempty vertex set has an odd number of vertices. -/
 theorem odd_card_of_card_commonNeighbors_eq_one [Nonempty V]
     (hG : ∀ v w : V, v ≠ w → Fintype.card (G.commonNeighbors v w) = 1) :
     Odd (Fintype.card V) := by
   classical
+  -- The graph is a windmill with centre `c`, whose degree is `n - 1`, and every other vertex has
+  -- degree `2`, so the degree sum `3 (n - 1)` is even.
   obtain ⟨c, hc, hu⟩ := (friendship_iff_windmill G).1 hG
   have hdeg : ∀ w ∈ univ.erase c, G.degree w = 2 := by
     intro w hw
@@ -196,8 +194,8 @@ theorem odd_card_of_card_commonNeighbors_eq_one [Nonempty V]
     · exact (hc (Ne.symm hwc)).symm
     · exact hwu
   have hsum := G.sum_degrees_eq_twice_card_edges
-  rw [← add_sum_erase _ _ (mem_univ c), sum_congr rfl hdeg, sum_const, card_erase_of_mem
-    (mem_univ c), card_univ, (G.degree_eq_card_sub_one c).2 hc, smul_eq_mul] at hsum
+  rw [← add_sum_erase _ _ (mem_univ c), sum_congr rfl hdeg] at hsum
+  simp [card_erase_of_mem, (G.degree_eq_card_sub_one c).2 hc] at hsum
   have hpos : 0 < Fintype.card V := Fintype.card_pos
   rw [Nat.odd_iff]
   omega

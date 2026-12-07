@@ -142,17 +142,12 @@ theorem frame_quotient :
 /-- A strongly regular graph in which any two distinct vertices, adjacent or not, have exactly
 one common neighbour (`ℓ = μ = 1`) is complete. -/
 theorem eq_top_of_one_one (h : G.IsSRGWith n k 1 1) : G = ⊤ := by
-  -- Otherwise the restricted eigenvalues are `±√(k - 1)`, and the trace identity on their
-  -- multiplicities `a` and `b` gives `(a - b)² (k - 1) = k²`.
+  -- Otherwise the restricted eigenvalues are `±√(k - 1)`, and the multiplicity formulas for
+  -- their multiplicities `a` and `b` give `(a - b)² (k - 1) = k²`.
   by_contra htop
   obtain ⟨v, w, hvw, hadj⟩ := ne_top_iff_exists_not_adj.1 htop
   have hk : 1 ≤ k := h.le_of_ne_top htop
-  have htrace :=
-    h.adjEigenMultiplicity_srgEigenvalueR_mul_add_adjEigenMultiplicity_srgEigenvalueS_mul
-      one_pos htop
-  have hsum : srgEigenvalueR k 1 1 + srgEigenvalueS k 1 1 = 0 := by
-    simpa using srgEigenvalueR_add_srgEigenvalueS (k := k) (ℓ := 1) (μ := 1)
-  have hdiff := srgEigenvalueR_sub_srgEigenvalueS (k := k) (ℓ := 1) (μ := 1)
+  obtain ⟨-, hf, hg⟩ := h.adjEigenMultiplicity_spec one_pos htop
   have hΔ : √(srgDiscriminant k 1 1) ^ 2 = 4 * ((k : ℝ) - 1) := by
     rw [Real.sq_sqrt (srgDiscriminant_nonneg hk), srgDiscriminant_def]
     push_cast
@@ -160,7 +155,8 @@ theorem eq_top_of_one_one (h : G.IsSRGWith n k 1 1) : G = ⊤ := by
   set a := G.adjEigenMultiplicity (srgEigenvalueR k 1 1)
   set b := G.adjEigenMultiplicity (srgEigenvalueS k 1 1)
   have hfg : ((a : ℝ) - b) * √(srgDiscriminant k 1 1) = -2 * k := by
-    linear_combination 2 * htrace - ((a : ℝ) + b) * hsum - ((a : ℝ) - b) * hdiff
+    push_cast at hf hg
+    linear_combination (hf - hg) / 2
   have hreal : ((a : ℝ) - b) ^ 2 * ((k : ℝ) - 1) = (k : ℝ) ^ 2 := by
     linear_combination (((a : ℝ) - b) * √(srgDiscriminant k 1 1) - 2 * k) / 4 * hfg -
       ((a : ℝ) - b) ^ 2 / 4 * hΔ
