@@ -39,6 +39,8 @@ pseudofunctors.
   are isomorphic, compatibly with the identity and composition isomorphisms.
 * `CategoryTheory.Functor.Cocleavage.pseudofunctor`: the covariant pseudofunctor
   `LocallyDiscrete 𝒮 ⥤ᵖ Cat` of fibres and pushforward functors.
+* `CategoryTheory.Functor.Cocleavage.pushforwardCommSqIso`: the comparison of composite
+  pushforwards attached to a commutative square, obtained from the pseudofunctor.
 * `CategoryTheory.Functor.Cocleavage.pseudofunctorEquivalence`: the equivalence between the
   pseudofunctors of two cocleavages.
 
@@ -422,6 +424,82 @@ noncomputable def pseudofunctor : LocallyDiscrete 𝒮 ⥤ᵖ Cat.{v₂, u₂} :
       _ _ _ _ _ a)
     (fun _ _ a ↦ K.pushforwardComp'_hom_app_map_pushforwardId_hom_app _ _ a)
     (fun _ _ a ↦ K.pushforwardComp'_hom_app_pushforwardId_hom_app _ _ a)
+
+/-- The flexible composition comparison of the pseudofunctor is the chosen pushforward
+composition isomorphism, on components. -/
+@[simp]
+lemma pseudofunctor_mapComp'_hom_toNatTrans_app {R S T : LocallyDiscrete 𝒮}
+    (f : R ⟶ S) (g : S ⟶ T) (fg : R ⟶ T) (h : f ≫ g = fg)
+    (a : Fiber p R.as) :
+    (K.pseudofunctor.mapComp' f g fg h).hom.toNatTrans.app a =
+      (K.pushforwardComp' f.as g.as fg.as (by cases h; rfl)).hom.app a := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp]
+  -- The constructor stores this component; the Cat wrappers and LocallyDiscrete.as reduce.
+  rfl
+
+/-- The inverse flexible composition comparison of the pseudofunctor, on components. -/
+@[simp]
+lemma pseudofunctor_mapComp'_inv_toNatTrans_app {R S T : LocallyDiscrete 𝒮}
+    (f : R ⟶ S) (g : S ⟶ T) (fg : R ⟶ T) (h : f ≫ g = fg)
+    (a : Fiber p R.as) :
+    (K.pseudofunctor.mapComp' f g fg h).inv.toNatTrans.app a =
+      (K.pushforwardComp' f.as g.as fg.as (by cases h; rfl)).inv.app a := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp]
+  -- The constructor stores this component; the Cat wrappers and LocallyDiscrete.as reduce.
+  rfl
+
+section CommSqIso
+
+variable {R' R S' S : 𝒮} {h : R' ⟶ R} {f : R' ⟶ S'} {q : R ⟶ S} {u : S' ⟶ S}
+  (sq : CommSq h f q u)
+
+/-- For a commutative square `h ≫ q = f ≫ u`, the canonical isomorphism
+`K.pushforward f ⋙ K.pushforward u ≅ K.pushforward h ⋙ K.pushforward q`. -/
+noncomputable def pushforwardCommSqIso :
+    K.pushforward f ⋙ K.pushforward u ≅ K.pushforward h ⋙ K.pushforward q :=
+  Cat.Hom.toNatIso (K.pseudofunctor.isoMapOfCommSq sq.flip.toLoc)
+
+@[reassoc (attr := simp)]
+lemma pushforwardCommSqIso_hom_app_fac
+    (a : Fiber p R') :
+    K.hom f a ≫ K.hom u (K.obj f a) ≫
+        fiberInclusion.map ((K.pushforwardCommSqIso sq).hom.app a) =
+      K.hom h a ≫ K.hom q (K.obj h a) := by
+  -- The Cat endpoints reduce to the chosen pushforward functors only at reducible transparency.
+  dsimp only [pushforwardCommSqIso, Cat.Hom.toNatIso]
+  erw [Pseudofunctor.isoMapOfCommSq_eq _ _ (f ≫ u).toLoc rfl]
+  dsimp only [Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv,
+    Cat.Hom.toNatTrans_comp]
+  -- Component evaluation needs the same reduction of the Cat functor endpoints.
+  erw [NatTrans.comp_app, pseudofunctor_mapComp'_inv_toNatTrans_app,
+    pseudofunctor_mapComp'_hom_toNatTrans_app]
+  simp only [Quiver.Hom.toLoc]
+  -- The fibre endpoints are still presented as values of the Cat pseudofunctor.
+  erw [Functor.map_comp]
+  erw [pushforwardComp'_inv_app_fac_assoc, pushforwardComp'_hom_app_fac]
+
+@[reassoc (attr := simp)]
+lemma pushforwardCommSqIso_inv_app_fac
+    (a : Fiber p R') :
+    K.hom h a ≫ K.hom q (K.obj h a) ≫
+        fiberInclusion.map ((K.pushforwardCommSqIso sq).inv.app a) =
+      K.hom f a ≫ K.hom u (K.obj f a) := by
+  -- The Cat endpoints reduce to the chosen pushforward functors only at reducible transparency.
+  dsimp only [pushforwardCommSqIso, Cat.Hom.toNatIso]
+  erw [Pseudofunctor.isoMapOfCommSq_eq _ _ (f ≫ u).toLoc rfl]
+  dsimp only [Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv,
+    Cat.Hom.toNatTrans_comp]
+  -- Component evaluation needs the same reduction of the Cat functor endpoints.
+  erw [NatTrans.comp_app, pseudofunctor_mapComp'_inv_toNatTrans_app,
+    pseudofunctor_mapComp'_hom_toNatTrans_app]
+  simp only [Quiver.Hom.toLoc]
+  -- The fibre endpoints are still presented as values of the Cat pseudofunctor.
+  erw [Functor.map_comp]
+  erw [pushforwardComp'_inv_app_fac_assoc, pushforwardComp'_hom_app_fac]
+
+end CommSqIso
 
 variable (K' : p.Cocleavage)
 

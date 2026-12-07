@@ -147,10 +147,16 @@ lemma hom_ext_of_isCocartesian {a : 𝒳} {b c : Fiber p S} (f : R ⟶ S)
 noncomputable def isoOfIsCocartesian {a : 𝒳} {b c : Fiber p S} (f : R ⟶ S)
     (φ : a ⟶ fiberInclusion.obj b) (ψ : a ⟶ fiberInclusion.obj c) [IsCocartesian p f φ]
     [IsCocartesian p f ψ] : b ≅ c where
-  hom := homOfLift (IsCocartesian.map p f φ ψ)
-  inv := homOfLift (IsCocartesian.map p f ψ φ)
-  hom_inv_id := hom_ext_of_isCocartesian f φ (by simp)
-  inv_hom_id := hom_ext_of_isCocartesian f ψ (by simp)
+  hom :=
+    have : p.IsHomLift (𝟙 S) (IsCocartesian.codomainUniqueUpToIso p f φ ψ).hom := by
+      simpa only [IsCocartesian.codomainUniqueUpToIso] using IsCocartesian.map_isHomLift p f φ ψ
+    homOfLift (IsCocartesian.codomainUniqueUpToIso p f φ ψ).hom
+  inv :=
+    have : p.IsHomLift (𝟙 S) (IsCocartesian.codomainUniqueUpToIso p f φ ψ).inv := by
+      simpa only [IsCocartesian.codomainUniqueUpToIso] using IsCocartesian.map_isHomLift p f ψ φ
+    homOfLift (IsCocartesian.codomainUniqueUpToIso p f φ ψ).inv
+  hom_inv_id := hom_ext (IsCocartesian.codomainUniqueUpToIso p f φ ψ).hom_inv_id
+  inv_hom_id := hom_ext (IsCocartesian.codomainUniqueUpToIso p f φ ψ).inv_hom_id
 
 section isoOfIsCocartesian
 

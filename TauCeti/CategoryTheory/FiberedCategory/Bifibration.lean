@@ -33,9 +33,6 @@ comparison isomorphisms.
 
 * `CategoryTheory.Functor.pushforwardPullbackAdjunction`: the adjunction
   `K.pushforward f ⊣ L.pullback f`.
-* `CategoryTheory.Functor.Cleavage.pullbackCommSqIso` and
-  `CategoryTheory.Functor.Cocleavage.pushforwardCommSqIso`: the comparison isomorphisms attached
-  to a commutative square.
 * `CategoryTheory.Functor.beckChevalley`: the Beck–Chevalley transformation
   `L.pullback h ⋙ K.pushforward f ⟶ K.pushforward q ⋙ L.pullback u` for a commutative square
   `h ≫ q = f ≫ u`.
@@ -145,7 +142,7 @@ lemma pushforwardPullbackAdjunction_counit_app_fac {R S : 𝒮} (f : R ⟶ S) (b
 
 /-- The conjugate of `(K.pushforwardId R).symm` under `pushforwardPullbackAdjunction` and the
 identity adjunction is `L.pullbackId R`. -/
-lemma conjugateIsoEquiv_pushforwardId (R : 𝒮) :
+lemma conjugateIsoEquiv_pushforwardId_symm (R : 𝒮) :
     conjugateIsoEquiv (pushforwardPullbackAdjunction K L (𝟙 R)) Adjunction.id
         (K.pushforwardId R).symm =
       L.pullbackId R := by
@@ -166,7 +163,7 @@ lemma conjugateIsoEquiv_pushforwardIso (K' : p.Cocleavage) (L' : p.Cleavage) {R 
 
 /-- The conjugate of `(K.pushforwardComp' f g fg h).symm` under `pushforwardPullbackAdjunction` is
 `L.pullbackComp' f g fg h`. -/
-lemma conjugateIsoEquiv_pushforwardComp' [p.IsFibered] [p.op.IsFibered] {R S T : 𝒮} (f : R ⟶ S)
+lemma conjugateIsoEquiv_pushforwardComp'_symm [p.IsFibered] [p.op.IsFibered] {R S T : 𝒮} (f : R ⟶ S)
     (g : S ⟶ T) (fg : R ⟶ T) (h : f ≫ g = fg) :
     conjugateIsoEquiv (pushforwardPullbackAdjunction K L fg)
         ((pushforwardPullbackAdjunction K L f).comp (pushforwardPullbackAdjunction K L g))
@@ -178,109 +175,23 @@ lemma conjugateIsoEquiv_pushforwardComp' [p.IsFibered] [p.op.IsFibered] {R S T :
   dsimp only [Functor.comp_obj, Cocleavage.pushforward, Cleavage.pullback]
   simp
 
+/-- For a fibred functor, a fibre morphism from a chosen cocartesian codomain to a chosen
+cartesian domain is determined by precomposing with the cocartesian lift and postcomposing with
+the cartesian lift. -/
+lemma hom_ext_cocartesian_cartesian [p.IsFibered] {R S T : 𝒮} (f : R ⟶ S) (u : S ⟶ T)
+    (a : Fiber p R) (b : Fiber p T) {ψ ψ' : K.obj f a ⟶ L.obj u b}
+    (h : K.hom f a ≫ fiberInclusion.map ψ ≫ L.hom u b =
+      K.hom f a ≫ fiberInclusion.map ψ' ≫ L.hom u b) : ψ = ψ' := by
+  apply K.hom_ext
+  have : p.IsHomLift f (K.hom f a ≫ fiberInclusion.map ψ) := by
+    simpa only [Category.comp_id] using
+      (inferInstance : p.IsHomLift (f ≫ 𝟙 S) (K.hom f a ≫ fiberInclusion.map ψ))
+  have : p.IsHomLift f (K.hom f a ≫ fiberInclusion.map ψ') := by
+    simpa only [Category.comp_id] using
+      (inferInstance : p.IsHomLift (f ≫ 𝟙 S) (K.hom f a ≫ fiberInclusion.map ψ'))
+  exact IsStronglyCartesian.ext p u (L.hom u b) f (by simpa only [Category.assoc] using h)
+
 end Adjunction
-
-/-! ### Square comparison isomorphisms for pullbacks and pushforwards -/
-
-section CommSqIso
-
-variable {R' R S' S : 𝒮} {h : R' ⟶ R} {f : R' ⟶ S'} {q : R ⟶ S} {u : S' ⟶ S}
-  (sq : CommSq h f q u)
-
-/-- For a commutative square `h ≫ q = f ≫ u`, the canonical isomorphism
-`L.pullback q ⋙ L.pullback h ≅ L.pullback u ⋙ L.pullback f`. -/
-noncomputable def Cleavage.pullbackCommSqIso [p.IsFibered] (L : p.Cleavage) :
-    L.pullback q ⋙ L.pullback h ≅ L.pullback u ⋙ L.pullback f :=
-  (L.pullbackComp' h q (f ≫ u) sq.w).symm ≪≫ L.pullbackComp' f u (f ≫ u) rfl
-
-@[reassoc (attr := simp)]
-lemma Cleavage.pullbackCommSqIso_hom_app_fac [p.IsFibered] (L : p.Cleavage) (a : Fiber p S) :
-    fiberInclusion.map ((L.pullbackCommSqIso sq).hom.app a) ≫ L.hom f (L.obj u a) ≫ L.hom u a =
-      L.hom h (L.obj q a) ≫ L.hom q a := by
-  simp [Cleavage.pullbackCommSqIso]
-
-@[reassoc (attr := simp)]
-lemma Cleavage.pullbackCommSqIso_inv_app_fac [p.IsFibered] (L : p.Cleavage) (a : Fiber p S) :
-    fiberInclusion.map ((L.pullbackCommSqIso sq).inv.app a) ≫ L.hom h (L.obj q a) ≫ L.hom q a =
-      L.hom f (L.obj u a) ≫ L.hom u a := by
-  simp [Cleavage.pullbackCommSqIso]
-
-private lemma eqToHom_comp_cleavage_hom (L : p.Cleavage) {R S : 𝒮} {f₁ f₂ : R ⟶ S} (hf : f₁ = f₂)
-    (a : Fiber p S) :
-    eqToHom (congrArg (fun g ↦ fiberInclusion.obj (L.obj g a)) hf) ≫ L.hom f₂ a = L.hom f₁ a := by
-  subst hf
-  simp
-
-private lemma cocleavage_hom_comp_eqToHom (K : p.Cocleavage) {R S : 𝒮} {f₁ f₂ : R ⟶ S}
-    (hf : f₁ = f₂) (a : Fiber p R) :
-    K.hom f₁ a ≫ eqToHom (congrArg (fun g ↦ fiberInclusion.obj (K.obj g a)) hf) = K.hom f₂ a := by
-  subst hf
-  simp
-
-/-- `Cat.Hom.isoMk (L.pullbackCommSqIso sq)` agrees with `L.pseudofunctor.isoMapOfCommSq` on the
-corresponding commutative square in `LocallyDiscrete 𝒮ᵒᵖ`. -/
-lemma Cleavage.pullbackCommSqIso_eq_isoMapOfCommSq [p.IsFibered] (L : p.Cleavage) :
-    Cat.Hom.isoMk (L.pullbackCommSqIso sq) =
-      L.pseudofunctor.isoMapOfCommSq sq.op.flip.toLoc := by
-  refine Iso.ext (Cat.Hom₂.ext (NatTrans.ext (funext fun a ↦ ?_)))
-  have := L.isCartesian_hom_comp_hom f u (f ≫ u) rfl a
-  apply hom_ext_of_isCartesian (f ≫ u) (L.hom f (L.obj u a) ≫ L.hom u a)
-  rw [Pseudofunctor.isoMapOfCommSq, Pseudofunctor.mapComp', PrelaxFunctor.map₂Iso_eqToIso]
-  simp only [Cleavage.pullbackCommSqIso, Cat.Hom.isoMk_hom, NatTrans.toCatHom₂_toNatTrans,
-    Iso.trans_hom, Iso.symm_hom, Cat.Hom.toNatTrans_comp]
-  erw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app]
-  simp only [Functor.map_comp, Category.assoc]
-  rw [Cleavage.pullbackComp'_hom_app_fac, Cleavage.pullbackComp'_inv_app_fac]
-  erw [Cleavage.pullbackComp'_hom_app_fac]
-  simp only [eqToIso, Cat.Hom₂.eqToHom_toNatTrans]
-  erw [eqToHom_app, eqToHom_map, eqToHom_comp_cleavage_hom L sq.w a,
-    Cleavage.pullbackComp'_inv_app_fac]
-  rfl
-
-/-- For a commutative square `h ≫ q = f ≫ u`, the canonical isomorphism
-`K.pushforward f ⋙ K.pushforward u ≅ K.pushforward h ⋙ K.pushforward q`. -/
-noncomputable def Cocleavage.pushforwardCommSqIso [p.op.IsFibered] (K : p.Cocleavage) :
-    K.pushforward f ⋙ K.pushforward u ≅ K.pushforward h ⋙ K.pushforward q :=
-  (K.pushforwardComp' f u (f ≫ u) rfl).symm ≪≫ K.pushforwardComp' h q (f ≫ u) sq.w
-
-@[reassoc (attr := simp)]
-lemma Cocleavage.pushforwardCommSqIso_hom_app_fac [p.op.IsFibered] (K : p.Cocleavage)
-    (a : Fiber p R') :
-    K.hom f a ≫ K.hom u (K.obj f a) ≫
-        fiberInclusion.map ((K.pushforwardCommSqIso sq).hom.app a) =
-      K.hom h a ≫ K.hom q (K.obj h a) := by
-  simp [Cocleavage.pushforwardCommSqIso]
-
-@[reassoc (attr := simp)]
-lemma Cocleavage.pushforwardCommSqIso_inv_app_fac [p.op.IsFibered] (K : p.Cocleavage)
-    (a : Fiber p R') :
-    K.hom h a ≫ K.hom q (K.obj h a) ≫
-        fiberInclusion.map ((K.pushforwardCommSqIso sq).inv.app a) =
-      K.hom f a ≫ K.hom u (K.obj f a) := by
-  simp [Cocleavage.pushforwardCommSqIso]
-
-/-- `Cat.Hom.isoMk (K.pushforwardCommSqIso sq)` agrees with `K.pseudofunctor.isoMapOfCommSq` on the
-corresponding commutative square in `LocallyDiscrete 𝒮`. -/
-lemma Cocleavage.pushforwardCommSqIso_eq_isoMapOfCommSq [p.op.IsFibered] (K : p.Cocleavage) :
-    Cat.Hom.isoMk (K.pushforwardCommSqIso sq) =
-      K.pseudofunctor.isoMapOfCommSq sq.flip.toLoc := by
-  refine Iso.ext (Cat.Hom₂.ext (NatTrans.ext (funext fun a ↦ ?_)))
-  have hcomp := K.isCocartesian_hom_comp_hom f u (f ≫ u) rfl a
-  apply hom_ext_of_isCocartesian (f ≫ u) (K.hom f a ≫ K.hom u (K.obj f a))
-  rw [Pseudofunctor.isoMapOfCommSq, Pseudofunctor.mapComp', PrelaxFunctor.map₂Iso_eqToIso]
-  simp only [Cocleavage.pushforwardCommSqIso, Cat.Hom.isoMk_hom, NatTrans.toCatHom₂_toNatTrans,
-    Iso.trans_hom, Iso.symm_hom, Cat.Hom.toNatTrans_comp]
-  erw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app]
-  simp only [Functor.map_comp, Category.assoc]
-  rw [Cocleavage.pushforwardComp'_inv_app_fac_assoc, Cocleavage.pushforwardComp'_hom_app_fac]
-  erw [Cocleavage.pushforwardComp'_inv_app_fac_assoc]
-  simp only [eqToIso, Cat.Hom₂.eqToHom_toNatTrans]
-  erw [eqToHom_app, eqToHom_map]
-  erw [← Category.assoc, cocleavage_hom_comp_eqToHom K sq.w.symm a,
-    Cocleavage.pushforwardComp'_hom_app_fac]
-  rfl
-
-end CommSqIso
 
 /-! ### Beck–Chevalley transformations -/
 
@@ -328,17 +239,8 @@ lemma beckChevalley_app_uniq (sq : CommSq h f q u) (a : Fiber p R)
     (hτ : K.hom f (L.obj h a) ≫ fiberInclusion.map τ ≫ L.hom u (K.obj q a) =
       L.hom h a ≫ K.hom q a) :
     τ = (beckChevalley K L sq).app a := by
-  apply K.hom_ext
-  have _hlift : p.IsHomLift f (K.hom f (L.obj h a) ≫ fiberInclusion.map τ) := by
-    simpa only [Category.comp_id] using
-      (inferInstance : p.IsHomLift (f ≫ 𝟙 S') (K.hom f (L.obj h a) ≫ fiberInclusion.map τ))
-  have _hlift' : p.IsHomLift f
-      (K.hom f (L.obj h a) ≫ fiberInclusion.map ((beckChevalley K L sq).app a)) := by
-    simpa only [Category.comp_id] using
-      (inferInstance : p.IsHomLift (f ≫ 𝟙 S')
-        (K.hom f (L.obj h a) ≫ fiberInclusion.map ((beckChevalley K L sq).app a)))
-  exact IsStronglyCartesian.ext p u (L.hom u (K.obj q a)) f (by
-    simp only [Category.assoc, hτ, beckChevalley_app_fac])
+  apply hom_ext_cocartesian_cartesian K L f u
+  simp only [hτ, beckChevalley_app_fac]
 
 /-- When `p` is also opfibred, `beckChevalley K L sq` coincides with the mate of
 `K.pushforwardCommSqIso sq`. -/
@@ -415,30 +317,7 @@ lemma beckChevalley_congr (K' : p.Cocleavage) (L' : p.Cleavage) (sq : CommSq h f
         (L.pullback u).map ((K.pushforwardIso K' q).hom.app a) ≫
         (L.pullbackIso L' u).hom.app (K'.obj q a) := by
   dsimp only [Cocleavage.pushforward, Cleavage.pullback]
-  apply K.hom_ext
-  have _hlift₁ : p.IsHomLift f
-      (K.hom f (L.obj h a) ≫
-        fiberInclusion.map ((K.pushforward f).map ((L.pullbackIso L' h).hom.app a) ≫
-          (K.pushforwardIso K' f).hom.app (L'.obj h a) ≫
-          (beckChevalley K' L' sq).app a)) := by
-    simpa only [Category.comp_id] using
-      (inferInstance : p.IsHomLift (f ≫ 𝟙 S')
-        (K.hom f (L.obj h a) ≫
-          fiberInclusion.map ((K.pushforward f).map ((L.pullbackIso L' h).hom.app a) ≫
-            (K.pushforwardIso K' f).hom.app (L'.obj h a) ≫
-            (beckChevalley K' L' sq).app a)))
-  have _hlift₂ : p.IsHomLift f
-      (K.hom f (L.obj h a) ≫
-        fiberInclusion.map ((beckChevalley K L sq).app a ≫
-          (L.pullback u).map ((K.pushforwardIso K' q).hom.app a) ≫
-          (L.pullbackIso L' u).hom.app (K'.obj q a))) := by
-    simpa only [Category.comp_id] using
-      (inferInstance : p.IsHomLift (f ≫ 𝟙 S')
-        (K.hom f (L.obj h a) ≫
-          fiberInclusion.map ((beckChevalley K L sq).app a ≫
-            (L.pullback u).map ((K.pushforwardIso K' q).hom.app a) ≫
-            (L.pullbackIso L' u).hom.app (K'.obj q a))))
-  apply IsStronglyCartesian.ext p u (L'.hom u (K'.obj q a)) f
+  apply hom_ext_cocartesian_cartesian K L' f u
   simp
 
 /-- The Beck–Chevalley condition at an object `a` does not depend on the choice of cocleavage or
