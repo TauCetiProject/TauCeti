@@ -60,6 +60,24 @@ open TensorProduct
 
 namespace QuantizedEnvelopingAlgebra
 
+/-- The free algebra map substituting the raising generators for the simple generators. -/
+def positiveFree (K ι Y : Type*) [CommSemiring K] :
+    FreeAlgebra K ι →ₐ[K] FreeAlgebra K (Generator ι Y) :=
+  FreeAlgebra.lift K fun i => FreeAlgebra.ι K (.e i)
+
+/-- The free algebra map substituting the lowering generators for the simple generators. -/
+def negativeFree (K ι Y : Type*) [CommSemiring K] :
+    FreeAlgebra K ι →ₐ[K] FreeAlgebra K (Generator ι Y) :=
+  FreeAlgebra.lift K fun i => FreeAlgebra.ι K (.f i)
+
+@[simp] theorem positiveFree_ι {R ι Y : Type*} [CommSemiring R] (i : ι) :
+    positiveFree R ι Y (FreeAlgebra.ι R i) = FreeAlgebra.ι R (.e i) :=
+  FreeAlgebra.lift_ι_apply _ _
+
+@[simp] theorem negativeFree_ι {R ι Y : Type*} [CommSemiring R] (i : ι) :
+    negativeFree R ι Y (FreeAlgebra.ι R i) = FreeAlgebra.ι R (.f i) :=
+  FreeAlgebra.lift_ι_apply _ _
+
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
 
 /-- The torus and mixed relations of the quantized enveloping algebra, on
@@ -332,6 +350,20 @@ theorem positiveAlgHom_def : positiveAlgHom D q = FreeAlgebra.lift K (e D q) := 
   FreeAlgebra.lift_ι_apply _ _
 @[simp] theorem positiveAlgHom_ι (i : ι) : positiveAlgHom D q (FreeAlgebra.ι K i) = e D q i :=
   FreeAlgebra.lift_ι_apply _ _
+
+/-- Substituting free raising generators and imposing the torus and mixed relations gives the
+canonical raising map. -/
+@[simp] theorem mkAlgHom_comp_positiveFree :
+    (mkAlgHom D q).comp (positiveFree K ι Y) = positiveAlgHom D q := by
+  ext i
+  simp
+
+/-- Substituting free lowering generators and imposing the torus and mixed relations gives the
+canonical lowering map. -/
+@[simp] theorem mkAlgHom_comp_negativeFree :
+    (mkAlgHom D q).comp (negativeFree K ι Y) = negativeAlgHom D q := by
+  ext i
+  simp
 
 /-- The group homomorphism `Multiplicative Y →* U'ˣ` sending `ofAdd y` to the unit `K_y` with
 inverse `K_(-y)`. -/

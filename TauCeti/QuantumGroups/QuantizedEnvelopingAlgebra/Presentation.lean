@@ -33,24 +33,6 @@ noncomputable section
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
-/-- The free algebra map substituting the raising generators for the simple generators. -/
-def positiveFree (K ι Y : Type*) [CommSemiring K] :
-    FreeAlgebra K ι →ₐ[K] FreeAlgebra K (Generator ι Y) :=
-  FreeAlgebra.lift K fun i => FreeAlgebra.ι K (.e i)
-
-/-- The free algebra map substituting the lowering generators for the simple generators. -/
-def negativeFree (K ι Y : Type*) [CommSemiring K] :
-    FreeAlgebra K ι →ₐ[K] FreeAlgebra K (Generator ι Y) :=
-  FreeAlgebra.lift K fun i => FreeAlgebra.ι K (.f i)
-
-@[simp] theorem positiveFree_ι {R ι Y : Type*} [CommSemiring R] (i : ι) :
-    positiveFree R ι Y (FreeAlgebra.ι R i) = FreeAlgebra.ι R (.e i) :=
-  FreeAlgebra.lift_ι_apply _ _
-
-@[simp] theorem negativeFree_ι {R ι Y : Type*} [CommSemiring R] (i : ι) :
-    negativeFree R ι Y (FreeAlgebra.ι R i) = FreeAlgebra.ι R (.f i) :=
-  FreeAlgebra.lift_ι_apply _ _
-
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
 
 /-- The torus and mixed relations, together with the vanishing of every element of `H` after
@@ -65,26 +47,6 @@ inductive PresentationRelation (D : CartanDatum ι X Y) (q : K) (H : Set (FreeAl
 and mixed relations and the prescribed relations `H` on each half. -/
 abbrev Presentation (D : CartanDatum ι X Y) (q : K) (H : Set (FreeAlgebra K ι)) : Type _ :=
   RingQuot (PresentationRelation D q H)
-
-namespace WithoutSerre
-
-variable (D : CartanDatum ι X Y) (q : K)
-
-/-- Substituting free raising generators and imposing the torus and mixed relations gives the
-canonical raising map. -/
-@[simp] theorem mkAlgHom_comp_positiveFree :
-    (mkAlgHom D q).comp (positiveFree K ι Y) = positiveAlgHom D q := by
-  ext i
-  simp
-
-/-- Substituting free lowering generators and imposing the torus and mixed relations gives the
-canonical lowering map. -/
-@[simp] theorem mkAlgHom_comp_negativeFree :
-    (mkAlgHom D q).comp (negativeFree K ι Y) = negativeAlgHom D q := by
-  ext i
-  simp
-
-end WithoutSerre
 
 namespace Presentation
 
@@ -106,6 +68,70 @@ theorem ofWithoutSerre_surjective : Function.Surjective (ofWithoutSerre D q H) :
   intro u
   obtain ⟨x, rfl⟩ := RingQuot.mkAlgHom_surjective K (PresentationRelation D q H) u
   exact ⟨WithoutSerre.mkAlgHom D q x, ofWithoutSerre_mkAlgHom D q H x⟩
+
+/-! ### Generators and the torus and mixed relations -/
+
+/-- The raising generator `Eᵢ` in the presentation. -/
+def e (i : ι) : Presentation D q H := ofWithoutSerre D q H (WithoutSerre.e D q i)
+
+/-- The lowering generator `Fᵢ` in the presentation. -/
+def f (i : ι) : Presentation D q H := ofWithoutSerre D q H (WithoutSerre.f D q i)
+
+/-- The toral generator `K_y` in the presentation. -/
+def k (y : Y) : Presentation D q H := ofWithoutSerre D q H (WithoutSerre.k D q y)
+
+@[simp] theorem ofWithoutSerre_e (i : ι) :
+    ofWithoutSerre D q H (WithoutSerre.e D q i) = e D q H i := (rfl)
+
+@[simp] theorem ofWithoutSerre_f (i : ι) :
+    ofWithoutSerre D q H (WithoutSerre.f D q i) = f D q H i := (rfl)
+
+@[simp] theorem ofWithoutSerre_k (y : Y) :
+    ofWithoutSerre D q H (WithoutSerre.k D q y) = k D q H y := (rfl)
+
+@[simp] theorem k_zero : k D q H 0 = 1 := by
+  simpa only [map_one, ofWithoutSerre_k] using
+    congrArg (ofWithoutSerre D q H) (WithoutSerre.k_zero D q)
+
+@[simp] theorem k_mul_k (y z : Y) : k D q H y * k D q H z = k D q H (y + z) := by
+  simpa only [map_mul, ofWithoutSerre_k] using
+    congrArg (ofWithoutSerre D q H) (WithoutSerre.k_mul_k D q y z)
+
+theorem k_mul_e_mul_k_neg (y : Y) (i : ι) :
+    k D q H y * e D q H i * k D q H (-y) = q ^ D.pairing (D.root i) y • e D q H i := by
+  simpa using congrArg (ofWithoutSerre D q H) (WithoutSerre.k_mul_e_mul_k_neg D q y i)
+
+theorem k_mul_f_mul_k_neg (y : Y) (i : ι) :
+    k D q H y * f D q H i * k D q H (-y) = q ^ (-D.pairing (D.root i) y) • f D q H i := by
+  simpa using congrArg (ofWithoutSerre D q H) (WithoutSerre.k_mul_f_mul_k_neg D q y i)
+
+theorem k_mul_e (y : Y) (i : ι) :
+    k D q H y * e D q H i = q ^ D.pairing (D.root i) y • (e D q H i * k D q H y) := by
+  simpa using congrArg (ofWithoutSerre D q H) (WithoutSerre.k_mul_e D q y i)
+
+theorem k_mul_f (y : Y) (i : ι) :
+    k D q H y * f D q H i = q ^ (-D.pairing (D.root i) y) • (f D q H i * k D q H y) := by
+  simpa using congrArg (ofWithoutSerre D q H) (WithoutSerre.k_mul_f D q y i)
+
+theorem e_mul_k (y : Y) (i : ι) :
+    e D q H i * k D q H y = q ^ (-D.pairing (D.root i) y) • (k D q H y * e D q H i) := by
+  simpa using congrArg (ofWithoutSerre D q H) (WithoutSerre.e_mul_k D q y i)
+
+theorem f_mul_k (y : Y) (i : ι) :
+    f D q H i * k D q H y = q ^ D.pairing (D.root i) y • (k D q H y * f D q H i) := by
+  simpa using congrArg (ofWithoutSerre D q H) (WithoutSerre.f_mul_k D q y i)
+
+/-- The mixed relation `Eᵢ Fⱼ - Fⱼ Eᵢ = δᵢⱼ (Kᵢ - Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`. -/
+theorem e_mul_f_sub_f_mul_e [DecidableEq ι] (i j : ι) :
+    e D q H i * f D q H j - f D q H j * e D q H i =
+      if i = j then
+        (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
+          (k D q H (D.simpleTorus i) - k D q H (-D.simpleTorus i))
+      else 0 := by
+  simpa [apply_ite] using congrArg (ofWithoutSerre D q H)
+    (WithoutSerre.e_mul_f_sub_f_mul_e D q i j)
+
+/-! ### The prescribed relations and the universal property -/
 
 variable {D q H}
 
