@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Norm.Basic
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.RingTheory.LocalRing.Length
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
+import TauCeti.RingTheory.Artinian.Finite
 import TauCeti.RingTheory.NormTrace.Pi
 
 /-!
@@ -166,8 +167,7 @@ theorem Algebra.norm_eq_finprod_norm_residue_pow_length {K B : Type*} [Field K]
   let : Fintype (PrimeSpectrum B) := Fintype.ofFinite _
   let e := (PrimeSpectrum.toPiLocalizationEquiv B).restrictScalars K
   let (P : PrimeSpectrum B) : Module.Finite K (Localization.AtPrime P.asIdeal) :=
-    Module.Finite.of_surjective ((LinearMap.proj P).comp e.toLinearMap)
-      ((Function.surjective_eval P).comp e.surjective)
+    .of_isArtinianRing_of_isLocalization P.asIdeal.primeCompl _
   rw [← Algebra.norm_eq_of_algEquiv e, Algebra.norm_pi, finprod_eq_prod_of_fintype]
   refine Finset.prod_congr rfl fun P _ => ?_
   simp only [e, AlgEquiv.restrictScalars_apply, PrimeSpectrum.toPiLocalizationEquiv_apply_apply]

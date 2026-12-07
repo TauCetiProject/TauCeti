@@ -401,6 +401,23 @@ theorem floerOperator_comp_sub (ω : SymplecticForm V) (J : ℝ → V → V →L
       ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) f (z - (R, 0)) := by
   simp only [floerOperator_def, fderiv_comp_sub, Prod.snd_sub, sub_zero]
 
+/-- **A map that is locally a translate of a Floer cylinder solves the Floer equation.** For the
+cylindrical datum `K = H_t dt` and almost complex structures `J_t` independent of `s`, let `v`
+solve the Floer equation at `z - (a, 0)`. If `w` agrees near `z` with the translate
+`y ↦ v(y - (a, 0))`, then `w` solves the Floer equation at `z`: `du - X_K` is complex linear for
+`J_t` at `w(z)`. -/
+theorem isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_comp_sub (ω : SymplecticForm V)
+    (J : ℝ → V → AlmostComplexStructure V) (H : ℝ → V → ℝ) {v w : ℝ × ℝ → V} {a : ℝ}
+    {z : ℝ × ℝ}
+    (hv : ω.floerOperator (fun p y ↦ (J p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun p ↦ H p.2) v (z - (a, 0)) = 0)
+    (hw : w =ᶠ[𝓝 z] fun y ↦ v (y - (a, 0))) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (w z))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun p ↦ H p.2) w z : ℝ × ℝ →ₗ[ℝ] V) := by
+  rw [ω.perturbedFDeriv_congr_of_eventuallyEq _ _ hw, hw.eq_of_nhds]
+  refine (ω.floerOperator_eq_zero_iff (fun p y ↦ J p.2 y) _ _ _ z).1 ?_
+  rwa [floerOperator_comp_sub ω (fun t y ↦ (J t y).toLinearMap.toContinuousLinearMap)]
+
 /-- **The `J`-direction derivative of the Floer operator.** Along the line `J + q Y` of
 endomorphism fields, the coordinate Floer operator has derivative `Y(u)(∂t u - X_Kt)` at every
 parameter `q`. The fields may depend on the domain point. -/
