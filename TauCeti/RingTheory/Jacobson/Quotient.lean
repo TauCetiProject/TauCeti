@@ -10,6 +10,10 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import Mathlib.RingTheory.Jacobson.Semiprimary
+public import Mathlib.Data.Matrix.Mul
+import Mathlib.RingTheory.Artinian.Ring
+import Mathlib.RingTheory.LittleWedderburn
+import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
@@ -97,3 +101,28 @@ theorem AlgEquiv.finrank_quotient_jacobson_eq {k A B : Type*} [CommSemiring k]
   have : IsSemisimpleRing A := e.toRingEquiv.isSemisimpleRing_iff.mpr inferInstance
   exact ((Ideal.quotientEquivAlgOfEq k (IsSemisimpleRing.jacobson_eq_bot A)).trans
     ((AlgEquiv.quotientBot k A).trans e)).toLinearEquiv.finrank_eq
+
+namespace TauCeti
+
+universe u
+
+/-- **The radical quotient of a finite ring.** For a finite ring `A`, the quotient `A ⧸ J(A)` by
+the Jacobson radical is a finite product `∏ᵢ Mat_{nᵢ}(Kᵢ)` of matrix rings of positive size over
+finite fields. -/
+theorem exists_ringEquiv_quotient_jacobson_pi_matrix_field (A : Type u) [Ring A] [Finite A] :
+    ∃ (r : ℕ) (K : Fin r → Type u) (_ : ∀ i, Field (K i)) (_ : ∀ i, Finite (K i))
+      (n : Fin r → ℕ), (∀ i, NeZero (n i)) ∧
+      Nonempty (A ⧸ Ring.jacobson A ≃+* ∀ i, Matrix (Fin (n i)) (Fin (n i)) (K i)) := by
+  have : IsArtinianRing A := isArtinian_of_finite
+  have : Finite (A ⧸ Ring.jacobson A) := .of_surjective _ Ideal.Quotient.mk_surjective
+  obtain ⟨r, D, d, _, hd, ⟨e⟩⟩ :=
+    IsSemisimpleRing.exists_ringEquiv_pi_matrix_divisionRing (A ⧸ Ring.jacobson A)
+  -- Each `D i` is finite, being the image of the top-left entry of the `i`-th block; so it is a
+  -- field by Wedderburn's little theorem.
+  have hD (i : Fin r) : Finite (D i) := by
+    have : Finite (∀ i, Matrix (Fin (d i)) (Fin (d i)) (D i)) := .of_equiv _ e.toEquiv
+    exact .of_surjective (fun x : ∀ i, Matrix (Fin (d i)) (Fin (d i)) (D i) ↦ x i 0 0)
+      fun y ↦ ⟨Pi.single i (Matrix.of fun _ _ ↦ y), by simp⟩
+  exact ⟨r, D, fun i ↦ littleWedderburn (D i), hD, d, hd, ⟨e⟩⟩
+
+end TauCeti
