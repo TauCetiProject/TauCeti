@@ -43,7 +43,7 @@ A complex-linear operator that agrees with `D` on the real sections is `D_ℂ`
   the complexified fibres with the geometric symbol on the real fibres.
 * `TauCeti.isSectionClassicalEllipticAt_complexifyLinearMap_iff` and
   `TauCeti.isSectionClassicalElliptic_complexifyLinearMap_iff` compare ellipticity.
-* `TauCeti.isSectionClassicalElliptic_complexifyLinearMap_of_sectionPrincipalSymbol_eq_smul`: an
+* `TauCeti.isSectionClassicalElliptic_complexifyLinearMap_of_sectionPrincipalSymbol_eq_smul_id`: an
   operator whose geometric symbol is a nonzero scalar at every nonzero covector has an elliptic
   complexification.
 * `TauCeti.exact_sectionClassicalPrincipalSymbol_complexifyLinearMap_iff` compares exactness of
@@ -168,8 +168,10 @@ theorem isSectionClassicalElliptic_complexifyLinearMap_iff
 /-- **Complexified operators with scalar principal symbols are elliptic.** If the geometric
 principal symbol of a real differential operator `P : Γ(V) → Γ(V)` of order at most `k` is a
 nonzero real multiple of the identity at every nonzero covector, as for an operator of Laplace
-type, its complexification is an elliptic classical pseudodifferential operator of order `k`. -/
-theorem isSectionClassicalElliptic_complexifyLinearMap_of_sectionPrincipalSymbol_eq_smul
+type, its complexification is elliptic of order `k`: its classical principal symbol is bijective at
+every nonzero covector. That the complexification is a classical pseudodifferential operator of
+order `k` is `complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators`. -/
+theorem isSectionClassicalElliptic_complexifyLinearMap_of_sectionPrincipalSymbol_eq_smul_id
     {P : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; F, V⟯}
     (hP : P ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; F, V⟯ k)
     (h : ∀ (x : M) (ξ : TangentSpace I₀ x →L[ℝ] ℝ), ξ ≠ 0 → ∃ q : ℝ, q ≠ 0 ∧

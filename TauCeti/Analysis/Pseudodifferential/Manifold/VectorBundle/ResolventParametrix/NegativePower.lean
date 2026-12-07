@@ -322,7 +322,7 @@ theorem exists_negPow_sectionChartSobolevRealization_eq_integral_sectionChartSob
                 (by positivity) ∘L S := by
   intro hA h hpos hker
   have hP' := complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators P.property
-  have hPe := isSectionClassicalElliptic_complexifyLinearMap_of_sectionPrincipalSymbol_eq_smul
+  have hPe := isSectionClassicalElliptic_complexifyLinearMap_of_sectionPrincipalSymbol_eq_smul_id
     P.property fun y ζ hζ ↦ (hP y ζ hζ).imp fun _ hq ↦ ⟨hq.1.ne, hq.2⟩
   obtain ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, hR⟩ :=
     exists_sectionChartSobolevExtension_comp_sectionChartSobolevQuantization_sub_smul_eq_add b he₀
