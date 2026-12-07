@@ -191,9 +191,10 @@ variable {R A₁ A₂ A₃ A₄ A₅ A₆ : Type*} [Ring R] [AddCommGroup A₁] 
 
 /-- **Bases adapted to a six-term exact sequence.** For an exact sequence
 `0 → A₁ → A₂ → A₃ → A₄ → A₅ → A₆ → 0`, a basis `b₁` of `A₁`, bases `B₂`, `B₃`, `B₄` of the ranges
-of `f₂`, `f₃`, `f₄` and a basis `b₆` of `A₆` give lifts `v`, `w`, `x`, `y` and bases
+of `f₂`, `f₃`, `f₄` and a basis `b₆` of `A₆` give families `v`, `w`, `x`, `y` and bases
 `(f₁ ∘ b₁, v)`, `(f₂ ∘ v, w)`, `(f₃ ∘ w, x)` and `(f₄ ∘ x, y)` of `A₂`, …, `A₅`, with
-`f₅ ∘ y = b₆`. -/
+`f₅ ∘ y = b₆`. Of the lift equations only `f₅ ∘ y = b₆` is stated: the bases `B₂`, `B₃`, `B₄`
+(which `v`, `w`, `x` lift in the proof) only fix the block lengths. -/
 theorem exists_coe_eq_append_sixTerm (hf₁ : Function.Injective f₁) (h₁₂ : Function.Exact f₁ f₂)
     (h₂₃ : Function.Exact f₂ f₃) (h₃₄ : Function.Exact f₃ f₄) (h₄₅ : Function.Exact f₄ f₅)
     (hf₅ : Function.Surjective f₅) {a₁ r₂ r₃ r₄ a₆ : ℕ} (b₁ : Basis (Fin a₁) R A₁)
