@@ -192,10 +192,13 @@ variable {R : Type*} [CommSemiring R]
 theorem mahlerDerivation_one_add_X_pow (m : ℕ) :
     mahlerDerivation R ((1 + X) ^ m) = m • (1 + X : R⟦X⟧) ^ m := by
   cases m with
-  | zero => simp [mahlerDerivation_apply]
+  | zero => simp
   | succ m =>
-    simp [mahlerDerivation_apply, derivative_pow, pow_succ, nsmul_eq_mul,
-      mul_comm, mul_left_comm, mul_assoc]
+    rw [mahlerDerivation_apply, derivative_pow]
+    simp only [map_add, derivative_one, derivative_X, zero_add, Nat.succ_sub_one,
+      mul_one, nsmul_eq_mul]
+    rw [pow_succ]
+    ring
 
 end BinomialNat
 
