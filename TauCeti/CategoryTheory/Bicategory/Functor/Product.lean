@@ -34,11 +34,10 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
 /-- The cartesian product of two pseudofunctors, with componentwise comparisons. -/
 def prod (F : Pseudofunctor B C) (G : Pseudofunctor D E) :
     Pseudofunctor (B × D) (C × E) where
-  obj a := (F.obj a.1, G.obj a.2)
-  map f := (F.map f.1, G.map f.2)
-  map₂ η := (F.map₂ η.1, G.map₂ η.2)
-  map₂_id f := Prod.ext (F.map₂_id f.1) (G.map₂_id f.2)
-  map₂_comp η θ := Prod.ext (F.map₂_comp η.1 θ.1) (G.map₂_comp η.2 θ.2)
+  toPrelaxFunctor := PrelaxFunctor.mkOfHomFunctors
+    (fun a => (F.obj a.1, G.obj a.2))
+    (fun a b => (F.toPrelaxFunctor.mapFunctor a.1 b.1).prod
+      (G.toPrelaxFunctor.mapFunctor a.2 b.2))
   mapId a := Iso.prod (F.mapId a.1) (G.mapId a.2)
   mapComp f g := Iso.prod (F.mapComp f.1 g.1) (G.mapComp f.2 g.2)
   map₂_whisker_left := by
