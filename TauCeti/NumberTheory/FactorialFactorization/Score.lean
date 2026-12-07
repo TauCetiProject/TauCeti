@@ -34,7 +34,8 @@ imbalance indicator `log n` (when `imbalance ≠ 0`) and a prime penalty
 Whenever the total imbalance is nonzero, one elementary move strictly reduces the imbalance without
 increasing the score (`Nat.exists_factorialFactorizationScore_reduction`): divide out a surplus
 prime from a factor containing it, insert a large deficit prime as a new factor, or group small
-deficit primes into a single factor in `[n / L + 1, n]`. Strong induction on the imbalance then
+deficit primes into a single factor at most `n` (all of them if their product is at most `n`,
+otherwise a maximal group with product in `[n / L + 1, n]`). Strong induction on the imbalance then
 yields an exact factorization of `n!` with `factorialFactorCount n n * log n ≤ log (n!) + score`
 (`Nat.factorialFactorCount_mul_log_le_add_score`).
 
