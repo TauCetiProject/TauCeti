@@ -65,6 +65,19 @@ The Fredholm property and the index are transferred in
 `TauCeti.Analysis.Fredholm.SchurComplement`, and quantitative bounds in
 `TauCeti.Analysis.Normed.Operator.SchurComplement`.
 
+**Split operators.** An operator `T : P × E →L[R] F` on slow parameters `p ∈ P` and fast variables
+`x ∈ E`, whose target is split by `Π_f : F →L[R] Y` and `Π_s : F →L[R] W` with invertible fast block
+`Π_f ∘ T ∘ inr = A`, is such a block operator: with the fast variables first and read through
+`y ↦ (Π_f y, Π_s y)`, it is `(A B; C D)` with `B = Π_f ∘ T ∘ inl`, `C = Π_s ∘ T ∘ inr` and
+`D = Π_s ∘ T ∘ inl` (`ContinuousLinearMap.coprod_prod_coprod_eq_prod_comp_comp_prodComm`). So `T`
+is invertible, injective or surjective exactly when its Schur complement is, when the splitting is
+invertible, injective or bijective respectively
+(`ContinuousLinearMap.isInvertible_iff_isInvertible_schurComplement`,
+`ContinuousLinearMap.injective_iff_injective_schurComplement`,
+`ContinuousLinearMap.surjective_iff_surjective_schurComplement`). For the linearization `T` of a
+nonlinear map at a point of a fast graph, this Schur complement is the derivative of the reduced
+section (`TauCeti.Analysis.Calculus.LyapunovSchmidt`).
+
 This is the operator form of the matrix identity `Matrix.fromBlocks_eq_of_invertible₁₁`.
 
 ## References
@@ -353,3 +366,69 @@ theorem schurComplement_sub_schurComplement (A' : E₁ ≃L[R] F₁) (B' : E₂ 
 end Difference
 
 end ContinuousLinearEquiv
+
+namespace ContinuousLinearMap
+
+/-! ### Split operators -/
+
+section Split
+
+variable {R P E F Y W : Type*} [Ring R]
+  [TopologicalSpace P] [AddCommGroup P] [Module R P]
+  [TopologicalSpace E] [AddCommGroup E] [Module R E]
+  [TopologicalSpace F] [AddCommGroup F] [Module R F]
+  [TopologicalSpace Y] [AddCommGroup Y] [Module R Y] [IsTopologicalAddGroup Y]
+  [TopologicalSpace W] [AddCommGroup W] [Module R W] [IsTopologicalAddGroup W]
+  {T : P × E →L[R] F} {πf : F →L[R] Y} {πs : F →L[R] W} {A : E ≃L[R] Y}
+
+/-- **The linearization of a split problem is a block operator.** For `T : P × E →L[R] F` and
+projections `Π_f : F →L[R] Y`, `Π_s : F →L[R] W`, with fast block `Π_f ∘ T ∘ inr = A`, the operator
+`T`, with its fast variables put first and read through `y ↦ (Π_f y, Π_s y)`, is the block operator
+`(A B; C D)` with `B = Π_f ∘ T ∘ inl`, `C = Π_s ∘ T ∘ inr` and `D = Π_s ∘ T ∘ inl`. -/
+theorem coprod_prod_coprod_eq_prod_comp_comp_prodComm (hA : πf ∘L T ∘L inr R P E = A) :
+    ((A : E →L[R] Y).coprod (πf ∘L T ∘L inl R P E)).prod
+        ((πs ∘L T ∘L inr R P E).coprod (πs ∘L T ∘L inl R P E)) =
+      πf.prod πs ∘L T ∘L (ContinuousLinearEquiv.prodComm R E P : E × P →L[R] P × E) := by
+  rw [← hA]
+  ext v <;> simp [← map_add]
+
+/-- A split operator `T : P × E →L[R] F` with invertible fast block `Π_f ∘ T ∘ inr = A`, split by
+an invertible `y ↦ (Π_f y, Π_s y)`, is invertible exactly when its Schur complement
+`D - C A⁻¹ B` is. -/
+theorem isInvertible_iff_isInvertible_schurComplement [ContinuousAdd P]
+    [IsTopologicalAddGroup E] (hA : πf ∘L T ∘L inr R P E = A)
+    (hΘ : (πf.prod πs).IsInvertible) :
+    T.IsInvertible ↔ (A.schurComplement (πf ∘L T ∘L inl R P E) (πs ∘L T ∘L inr R P E)
+      (πs ∘L T ∘L inl R P E)).IsInvertible := by
+  obtain ⟨Θ, hΘ⟩ := hΘ
+  rw [← ContinuousLinearEquiv.isInvertible_coprod_prod_coprod_iff,
+    coprod_prod_coprod_eq_prod_comp_comp_prodComm hA, ← hΘ, isInvertible_equiv_comp,
+    isInvertible_comp_equiv]
+
+/-- A split operator `T : P × E →L[R] F` with invertible fast block `Π_f ∘ T ∘ inr = A`, split by
+an injective `y ↦ (Π_f y, Π_s y)`, is injective exactly when its Schur complement `D - C A⁻¹ B`
+is. -/
+theorem injective_iff_injective_schurComplement (hA : πf ∘L T ∘L inr R P E = A)
+    (hΘ : Function.Injective (πf.prod πs)) :
+    Function.Injective T ↔ Function.Injective (A.schurComplement (πf ∘L T ∘L inl R P E)
+      (πs ∘L T ∘L inr R P E) (πs ∘L T ∘L inl R P E)) := by
+  rw [← ContinuousLinearEquiv.injective_coprod_prod_coprod_iff,
+    coprod_prod_coprod_eq_prod_comp_comp_prodComm hA]
+  simp only [coe_comp, ContinuousLinearEquiv.coe_coe]
+  rw [hΘ.of_comp_iff, EquivLike.injective_comp]
+
+/-- A split operator `T : P × E →L[R] F` with invertible fast block `Π_f ∘ T ∘ inr = A`, split by
+a bijective `y ↦ (Π_f y, Π_s y)`, is surjective exactly when its Schur complement `D - C A⁻¹ B`
+is. -/
+theorem surjective_iff_surjective_schurComplement (hA : πf ∘L T ∘L inr R P E = A)
+    (hΘ : Function.Bijective (πf.prod πs)) :
+    Function.Surjective T ↔ Function.Surjective (A.schurComplement (πf ∘L T ∘L inl R P E)
+      (πs ∘L T ∘L inr R P E) (πs ∘L T ∘L inl R P E)) := by
+  rw [← ContinuousLinearEquiv.surjective_coprod_prod_coprod_iff,
+    coprod_prod_coprod_eq_prod_comp_comp_prodComm hA]
+  simp only [coe_comp, ContinuousLinearEquiv.coe_coe]
+  rw [Function.Surjective.of_comp_iff' hΘ, EquivLike.surjective_comp]
+
+end Split
+
+end ContinuousLinearMap

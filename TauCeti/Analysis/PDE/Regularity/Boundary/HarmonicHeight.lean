@@ -20,6 +20,7 @@ import TauCeti.Analysis.Sobolev.Wkp.SmoothClosure
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 
 /-!
 # A Dirichlet harmonic height at a flat boundary

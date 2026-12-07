@@ -33,6 +33,11 @@ for every dual-density test `φ` of `V` and every bundle test `t` of `W`
 (`ContinuousLinearMap.eq_sectionSchwartzKernel_iff`), and `K_A` is real-linear in `A`. Formally
 `A t (x) = ∫ K_A(x, y) t(y)`.
 
+Cutting off the operator cuts off the kernel: for smooth functions `f` on `M` and `g` on `N`, the
+kernel of `f A g` is `K_A` multiplied by `(x, y) ↦ f x * g y`
+(`ContinuousLinearMap.sectionSchwartzKernel_smulLeftCLM_comp_comp_smulLeftCLM`), so its support
+lies in the product of the supports of `f` and `g`, inside the support of `K_A`
+(`ContinuousLinearMap.dsupport_sectionSchwartzKernel_smulLeftCLM_comp_comp_smulLeftCLM_subset`).
 Near a product of cutoffs the kernel only sees the operator cut off around them: if `f₁ = 1` on
 the support of `f` and `g₁ = 1` on the support of `g`, then `f A g = f (f₁ A g₁) g`, so the kernels
 of `A` and `f₁ A g₁` agree on the tests `(f ⊗ g) Φ`
@@ -50,12 +55,19 @@ The kernel vanishes where the operator does: if `A t` vanishes on an open set `O
 `f₁ A g₁` above are zero (`TauCeti.BundleTest.smulLeftCLM_comp_comp_smulLeftCLM_eq_zero`). If
 `A` is local, as differential operators are, this holds for disjoint `O₁` and `O₂`, so `K_A` is
 supported on the diagonal (`ContinuousLinearMap.dsupport_sectionSchwartzKernel_subset_diagonal`).
+The converse, that `A t` vanishes on `O₁` for the tests `t` supported in `O₂` when `K_A` vanishes
+on `O₁ × O₂`, is `ContinuousLinearMap.disjoint_prod_dsupport_sectionSchwartzKernel_iff`, in
+`TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Restriction`.
 
 ## Main declarations
 
 * `ContinuousLinearMap.sectionSchwartzKernel`: the Schwartz kernel of an operator between bundle
   tests, with its values `ContinuousLinearMap.sectionSchwartzKernel_externalTensor` on external
   tensor products, which determine it (`ContinuousLinearMap.eq_sectionSchwartzKernel_iff`).
+* `ContinuousLinearMap.sectionSchwartzKernel_smulLeftCLM_comp_comp_smulLeftCLM`: the kernel of a
+  cut-off operator `f A g` is the cut-off kernel.
+* `ContinuousLinearMap.dsupport_sectionSchwartzKernel_smulLeftCLM_comp_comp_smulLeftCLM_subset`:
+  the support of the kernel of `f A g` lies in `(supp f × supp g) ∩ supp K_A`.
 * `ContinuousLinearMap.sectionSchwartzKernel_comp_smulLeftCLM_mulProd`: the kernel near a product
   of cutoffs depends only on the operator cut off around them.
 * `ContinuousLinearMap.exists_sectionSchwartzKernel_eq_of_mem_nhds`: near a point `(x, y)`, the
@@ -172,7 +184,45 @@ theorem sectionSchwartzKernel_zero :
     (0 : BundleTest J F' W →L[ℝ] BundleTest I F V).sectionSchwartzKernel = 0 := by
   simpa using sectionSchwartzKernel_smul 0 (0 : BundleTest J F' W →L[ℝ] BundleTest I F V)
 
+/-- The Schwartz kernel commutes with negation of the operator. -/
+theorem sectionSchwartzKernel_neg (A : BundleTest J F' W →L[ℝ] BundleTest I F V) :
+    (-A).sectionSchwartzKernel = -A.sectionSchwartzKernel := by
+  rw [eq_neg_iff_add_eq_zero, ← sectionSchwartzKernel_add, neg_add_cancel,
+    sectionSchwartzKernel_zero]
+
+/-- The Schwartz kernel is subtractive in the operator. -/
+theorem sectionSchwartzKernel_sub (A B : BundleTest J F' W →L[ℝ] BundleTest I F V) :
+    (A - B).sectionSchwartzKernel = A.sectionSchwartzKernel - B.sectionSchwartzKernel := by
+  rw [sub_eq_add_neg, sectionSchwartzKernel_add, sectionSchwartzKernel_neg, ← sub_eq_add_neg]
+
 /-! ### Localization and the diagonal -/
+
+/-- **The kernel of a cut-off operator.** The Schwartz kernel of `f A g`, for smooth functions `f`
+on `M` and `g` on `N`, is the kernel of `A` multiplied by `(x, y) ↦ f x * g y`:
+`K_{f A g}(x, y) = f(x) K_A(x, y) g(y)`. -/
+theorem sectionSchwartzKernel_smulLeftCLM_comp_comp_smulLeftCLM
+    (A : BundleTest J F' W →L[ℝ] BundleTest I F V) (f : C^∞⟮I, M; ℝ⟯) (g : C^∞⟮J, N; ℝ⟯) :
+    (smulLeftCLM f ∘L A ∘L smulLeftCLM g).sectionSchwartzKernel =
+      A.sectionSchwartzKernel ∘L smulLeftCLM (F := ProjectiveTensor ℝ (F →L[ℝ] ℝ) F')
+        (V := ExternalTensor ℝ (fun x ↦ V x →L[ℝ] DensityBundle I M x) W) (f.mulProd g) := by
+  refine (eq_sectionSchwartzKernel_iff.2 fun φ t ↦ ?_).symm
+  rw [comp_apply, smulLeftCLM_mulProd_externalTensor,
+    sectionSchwartzKernel_externalTensor_eq_integralDensity, BundleDistribution.ofSection_apply
+      (((smulLeftCLM f ∘L A ∘L smulLeftCLM g) t).contMDiff.continuous.locallyIntegrableSection I)]
+  congr 1
+  funext z
+  simp [comp_apply, smulLeftCLM_apply]
+
+/-- **The support of the kernel of a cut-off operator.** The support of the Schwartz kernel of
+`f A g`, for smooth functions `f` on `M` and `g` on `N`, lies in the product of the supports of `f`
+and `g`, and in the support of the kernel of `A`. -/
+theorem dsupport_sectionSchwartzKernel_smulLeftCLM_comp_comp_smulLeftCLM_subset
+    (A : BundleTest J F' W →L[ℝ] BundleTest I F V) (f : C^∞⟮I, M; ℝ⟯) (g : C^∞⟮J, N; ℝ⟯) :
+    dsupport (smulLeftCLM f ∘L A ∘L smulLeftCLM g).sectionSchwartzKernel ⊆
+      (tsupport f ×ˢ tsupport g) ∩ dsupport A.sectionSchwartzKernel := by
+  rw [sectionSchwartzKernel_smulLeftCLM_comp_comp_smulLeftCLM, coe_comp]
+  exact (dsupport_comp_smulLeftCLM_subset _ _).trans
+    (inter_subset_inter_left _ (ContMDiffMap.tsupport_mulProd_subset f g))
 
 /-- **Localizing the kernel.** If `f₁ = 1` on the support of `f` and `g₁ = 1` on the support of
 `g`, then `f A g = f (f₁ A g₁) g`, so the kernels of `A` and of the cut-off operator `f₁ A g₁`

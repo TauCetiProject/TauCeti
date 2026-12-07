@@ -505,6 +505,11 @@ theorem toGL_neg {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 
 variable {R : Type*} [CommRing R]
 
+/-- The lower-left entry of `g * h⁻¹` is the determinant of the bottom rows of `g` and `h`. -/
+theorem mul_inv_apply_one_zero (g h : SL(2, R)) :
+    (g * h⁻¹) 1 0 = g 1 0 * h 1 1 - g 1 1 * h 1 0 := by
+  simp [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, SL2_inv_expl, sub_eq_add_neg]
+
 /-- The top-left-entry rescaling is invariant under changing a lift by a central element. -/
 theorem zero_zero_smul_eq_of_div_mem_center {g g' : SL(2, R)}
     (h : g / g' ∈ Subgroup.center SL(2, R)) :

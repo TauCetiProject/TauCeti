@@ -128,6 +128,17 @@ theorem fromSpec_preimage_support (I : X.IdealSheafData) {U : X.Opens} (hU : IsA
   rw [Set.image_preimage_eq_inter_range, hU.range_fromSpec]
   exact (I.coe_support_inter ⟨U, hU⟩).trans (hU.fromSpec_image_zeroLocus _).symm
 
+/-- A point `x` of an affine open `U` lies in the support of `I` exactly when the ideal of
+sections of `I` over `U` is contained in the prime of `Γ(X, U)` corresponding to `x`. -/
+theorem mem_support_iff_ideal_le_primeIdealOf (I : X.IdealSheafData) (U : X.affineOpens) {x : X}
+    (hxU : x ∈ U.val) :
+    x ∈ I.support ↔ I.ideal U ≤ (U.property.primeIdealOf ⟨x, hxU⟩).asIdeal := by
+  have hU : IsAffineOpen U.val := U.property
+  have h : hU.fromSpec (hU.primeIdealOf ⟨x, hxU⟩) ∈ (I.support : Set X) ↔ _ :=
+    Set.ext_iff.mp (I.fromSpec_preimage_support hU) _
+  rw [hU.fromSpec_primeIdealOf] at h
+  exact h.trans (PrimeSpectrum.mem_zeroLocus _ _)
+
 /-- On an affine open `U`, the basic open `D(a)` of a section `a` of `I` on `U` lies in the
 complement of the support of `I`. -/
 theorem basicOpen_le_support_compl (I : X.IdealSheafData) {U : X.affineOpens} {a : Γ(X, U)}

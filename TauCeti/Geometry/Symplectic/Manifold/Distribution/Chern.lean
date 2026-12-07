@@ -70,6 +70,8 @@ Chern number is the first Chern number of `M` on its projection
   model fibre.
 * `TauCeti.SmoothTwoForm.restrictTorusChernNumber_eq_of_homotopy`: it is invariant under
   homotopies through maps of the torus.
+* `TauCeti.SmoothTwoForm.restrictTorusChernNumber_comp_squareSwap`: it changes sign when the two
+  coordinates of the torus are exchanged.
 * `TauCeti.SmoothTwoForm.torusClutchingNumber_eq_restrictTorusChernNumber_comp`: along a map
   whose differential identifies a tangent bundle with the distribution, carrying a two-form to `σ`,
   it is the torus clutching number of every tame complex structure on that tangent bundle.
@@ -338,6 +340,15 @@ theorem restrictTorusChernNumber_eq_of_homotopy (H : C(unitInterval × (Fin 2 �
   letI := hD.fiberBundle
   haveI := hD.vectorBundle
   torusClutchingNumber_eq_of_homotopy H hR hT
+
+/-- **Transposing the torus reverses the first Chern number.** The first Chern number of
+`(D, σ|D)` on `(s, t) ↦ u (t, s)` is minus that on `u`. -/
+theorem restrictTorusChernNumber_comp_squareSwap (u : C(Fin 2 → unitInterval, M)) :
+    σ.restrictTorusChernNumber hD h G (u.comp SingularCube.squareSwap) =
+      -σ.restrictTorusChernNumber hD h G u :=
+  letI := hD.fiberBundle
+  haveI := hD.vectorBundle
+  torusClutchingNumber_comp_squareSwap u
 
 /-- The chosen complex structure on `D` compatible with `σ|D` is tamed by `σ` on every fibre. -/
 private theorem tames_choose_restrict (x : M) (v : D x) (hv : v ≠ 0) :

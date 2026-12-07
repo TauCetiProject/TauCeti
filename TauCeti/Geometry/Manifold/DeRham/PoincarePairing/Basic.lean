@@ -25,8 +25,9 @@ cohomology, computed on classes by integrating a representative.
 
 Composing it with the wedge product `H^k_dR(M) → H^l_c(M) → H^(k+l)_c(M)` gives the Poincaré
 pairing `⟨[φ], [ψ]⟩ = ∫_M φ ∧ ψ` between de Rham cohomology and compactly supported de Rham
-cohomology in complementary degrees `k + l = n`. Poincaré duality, which is not proved here,
-asserts that this pairing identifies `H^k_dR(M)` with the dual of `H^l_c(M)`.
+cohomology in complementary degrees `k + l = n`. Poincaré duality asserts that this pairing
+identifies `H^k_dR(M)` with the dual of `H^l_c(M)`; it is proved in
+`TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality` (`TauCeti.bijective_poincarePairing`).
 
 Both maps need the manifold to be boundaryless. On `M = [0, 1]` the form `dx` is exact, yet the
 representative formula pairs it with the class of the constant function `1` to give
@@ -45,6 +46,8 @@ representative formula pairs it with the class of the constant function `1` to g
   compactly supported smooth top forms.
 * `TauCeti.integralTopForm_wedge_sub_left`: wedging with a fixed compactly supported form and
   integrating is additive in the other form, `∫ (A - B) ∧ θ = ∫ A ∧ θ - ∫ B ∧ θ`.
+* `TauCeti.integralTopForm_wedge_eq_of_sub_mem_exactForms`: forms whose difference is exact have
+  the same pairing `∫ A ∧ φ = ∫ B ∧ φ` with a compactly supported closed form `φ`.
 * `TauCeti.integralTopForm_cast_mextDerivₗ_wedge`: integration by parts,
   `∫ dα ∧ a = -(-1)^k ∫ α ∧ da` for a compactly supported form `a`.
 * `TauCeti.integralTopForm_wedge_extendByZero`: for open subsets `U ≤ W`,
@@ -66,7 +69,11 @@ representative formula pairs it with the class of the constant function `1` to g
   `TauCeti.poincarePairing_mk`.
 * `TauCeti.poincarePairing_extendByZero`: for open subsets `U ≤ W`, the pairing intertwines
   restriction `H^k_dR(W) → H^k_dR(U)` and extension by zero `H^l_c(U) → H^l_c(W)`.
-* `TauCeti.integralTopForm_wedge_self_eq_of_sub_mem_exactForms`: in even middle degree, the
+* `TauCeti.poincarePairing_map_map`: an orientation-preserving diffeomorphism intertwines the
+  Poincaré pairings.
+* `TauCeti.bijective_poincarePairing_iff_of_diffeomorph`: the pairing of `M` is bijective exactly
+  when that of an orientation-preservingly diffeomorphic manifold is.
+* `TauCeti.integralTopForm_wedge_self_eq_of_sub_mem_exactForms`: in every middle degree, the
   integral `∫_M φ ∧ φ` of a compactly supported closed form depends only on its de Rham class.
 
 ## References
@@ -166,6 +173,20 @@ theorem integralTopForm_wedge_sub_left (o : Manifold.Orientation I M (Fin (k + l
   exact integralTopForm_sub_of_mem_compactlySupportedForms o
     (SmoothForm.wedge_mem_compactlySupportedForms _ hθ)
     (SmoothForm.wedge_mem_compactlySupportedForms _ hθ)
+
+/-- On an oriented boundaryless manifold, forms `A` and `B` whose difference is exact have the same
+pairing `∫ A ∧ φ = ∫ B ∧ φ` with every compactly supported closed form `φ`. The primitive of
+`A - B` need not be compactly supported. -/
+theorem integralTopForm_wedge_eq_of_sub_mem_exactForms
+    (o : Manifold.Orientation I M (Fin (k + l))) {A B : SmoothForm I M ℝ k}
+    (hAB : A - B ∈ exactForms I M k) {φ : SmoothForm I M ℝ l}
+    (hφ : φ ∈ compactlySupportedClosedForms I M l) :
+    integralTopForm o (RoughForm.wedge A.val φ.val) =
+      integralTopForm o (RoughForm.wedge B.val φ.val) := by
+  have hz := integralTopForm_wedge_eq_zero_of_mem_exactForms o hAB hφ
+  rw [SmoothForm.coe_wedge,
+    integralTopForm_wedge_sub_left o A B ((mem_compactlySupportedClosedForms I).1 hφ).1] at hz
+  exact sub_eq_zero.1 hz
 
 /-- **Integration by parts against a compactly supported form.** On an oriented boundaryless
 manifold of dimension `k + l + 1`, a smooth `k`-form `α` and a compactly supported smooth `l`-form
@@ -357,33 +378,89 @@ theorem poincarePairing_extendByZero (o : Manifold.Orientation I M (Fin (k + l))
   exact integralTopForm_wedge_extendByZero o h φ.val
     (compactlySupportedClosedForms_le_compactlySupportedForms I l ψ.property)
 
+section Diffeomorph
+
+open Function
+
+variable {H' N : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E H'} [TopologicalSpace N]
+  [ChartedSpace H' N] [IsManifold J ∞ N] [BoundarylessManifold J N] [T2Space N]
+  [SigmaCompactSpace N]
+
+/-- **Naturality of the Poincaré pairing.** An orientation-preserving diffeomorphism `Φ : M ≃ N`
+intertwines the Poincaré pairings: `⟨Φ^* x, Φ^* y⟩_M = ⟨x, y⟩_N`. -/
+theorem poincarePairing_map_map (o : Manifold.Orientation I M (Fin (k + l)))
+    (o' : Manifold.Orientation J N (Fin (k + l))) (Φ : M ≃ₘ⟮I, J⟯ N)
+    (hΦ : ∀ x, o.IsOrientationPreservingAt o' Φ x) (x : deRhamCohomology J N k)
+    (y : compactlySupportedDeRhamCohomology J N l) :
+    poincarePairing I M o (deRhamCohomology.map Φ Φ.contMDiff k x)
+        (compactlySupportedDeRhamCohomology.map Φ Φ.contMDiff
+          (by simpa only [Diffeomorph.coe_toHomeomorph] using Φ.toHomeomorph.isProperMap) l y) =
+      poincarePairing J N o' x y := by
+  obtain ⟨φ, rfl⟩ := deRhamCohomology.mk_surjective J k x
+  obtain ⟨ψ, rfl⟩ := compactlySupportedDeRhamCohomology.mk_surjective J l y
+  rw [deRhamCohomology.map_mk, compactlySupportedDeRhamCohomology.map_mk, poincarePairing_mk,
+    poincarePairing_mk, closedForms.coe_mpullback,
+    compactlySupportedClosedForms.coe_mpullback, ← SmoothForm.coe_wedge,
+    ← SmoothForm.mpullback_wedge, SmoothForm.coe_mpullback, SmoothForm.coe_wedge]
+  simpa only [Diffeomorph.coe_toHomeomorph] using
+    Φ.toHomeomorph.isOpenEmbedding.integralTopForm_mpullback_of_isOrientationPreservingAt
+      hΦ (fun y _ ↦ ⟨Φ.symm y, Φ.apply_symm_apply y⟩)
+
+/-- **Poincaré duality is invariant under orientation-preserving diffeomorphisms.** If
+`Φ : M ≃ N` preserves the orientations `o` of `M` and `o'` of `N`, the Poincaré pairing of `M` is
+bijective exactly when that of `N` is. -/
+theorem bijective_poincarePairing_iff_of_diffeomorph
+    (o : Manifold.Orientation I M (Fin (k + l))) (o' : Manifold.Orientation J N (Fin (k + l)))
+    (Φ : M ≃ₘ⟮I, J⟯ N) (hΦ : ∀ x, o.IsOrientationPreservingAt o' Φ x) :
+    Bijective (poincarePairing I M o) ↔ Bijective (poincarePairing J N o') := by
+  set eA := deRhamCohomology.equivOfDiffeomorph Φ k with heA
+  set eC := compactlySupportedDeRhamCohomology.equivOfDiffeomorph Φ l with heC
+  have key : ⇑(poincarePairing I M o) =
+      ⇑eC.symm.dualMap ∘ ⇑(poincarePairing J N o') ∘ ⇑eA.symm := by
+    funext x
+    refine LinearMap.ext fun y ↦ ?_
+    rw [comp_apply, comp_apply, LinearEquiv.dualMap_apply, ← eA.apply_symm_apply x,
+      ← eC.apply_symm_apply y, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply, heA,
+      heC, deRhamCohomology.equivOfDiffeomorph_apply,
+      compactlySupportedDeRhamCohomology.equivOfDiffeomorph_apply]
+    exact poincarePairing_map_map o o' Φ hΦ _ _
+  rw [key, EquivLike.comp_bijective, EquivLike.bijective_comp]
+
+end Diffeomorph
+
 /-- **The integral of a wedge square depends only on the de Rham class**: on an oriented
-boundaryless manifold of dimension `k + k` with `k` even, compactly supported closed `k`-forms
-`φ` and `ψ` whose difference is exact satisfy `∫_M ψ ∧ ψ = ∫_M φ ∧ φ`. The primitive of `ψ - φ`
+boundaryless manifold of dimension `k + k`, compactly supported `k`-forms `φ` and `ψ` with
+`φ` closed and `ψ - φ` exact satisfy `∫_M ψ ∧ ψ = ∫_M φ ∧ φ`. The primitive of `ψ - φ`
 need not be compactly supported. For the curvature forms of two connections on a line bundle
 over a closed four-manifold, this is the independence of `∫_M F ∧ F` from the connection. -/
 theorem integralTopForm_wedge_self_eq_of_sub_mem_exactForms
-    (o : Manifold.Orientation I M (Fin (k + k))) (hk : Even k) {φ ψ : SmoothForm I M ℝ k}
+    (o : Manifold.Orientation I M (Fin (k + k))) {φ ψ : SmoothForm I M ℝ k}
     (hφ : φ ∈ compactlySupportedClosedForms I M k)
-    (hψ : ψ ∈ compactlySupportedClosedForms I M k) (hψφ : ψ - φ ∈ exactForms I M k) :
+    (hψ : ψ ∈ compactlySupportedForms I M k) (hψφ : ψ - φ ∈ exactForms I M k) :
     integralTopForm o (RoughForm.wedge ψ.val ψ.val) = integralTopForm o
         (RoughForm.wedge φ.val φ.val) := by
-  -- Forms of even degree commute, so `ψ ∧ ψ - φ ∧ φ = (ψ - φ) ∧ ψ + (ψ - φ) ∧ φ`, which is
-  -- compactly supported exact.
-  have hsub : SmoothForm.wedge ψ ψ - SmoothForm.wedge φ φ =
-      SmoothForm.wedge (ψ - φ) ψ + SmoothForm.wedge (ψ - φ) φ := by
-    simp only [map_sub, LinearMap.sub_apply, SmoothForm.wedge_comm_of_even hk φ ψ]
-    abel
-  have hmk := (compactlySupportedDeRhamCohomology.mk_eq_mk_iff I (k + k)
-    ⟨_, SmoothForm.wedge_mem_compactlySupportedClosedForms
-      ((mem_compactlySupportedClosedForms I).mp hψ).2 hψ⟩
-    ⟨_, SmoothForm.wedge_mem_compactlySupportedClosedForms
-      ((mem_compactlySupportedClosedForms I).mp hφ).2 hφ⟩).mpr <| by
-      rw [hsub]
-      exact add_mem (SmoothForm.wedge_mem_exactCompactlySupportedForms_of_left_mem hψφ hψ)
-        (SmoothForm.wedge_mem_exactCompactlySupportedForms_of_left_mem hψφ hφ)
-  simpa [SmoothForm.coe_wedge] using
-    congrArg (compactlySupportedDeRhamCohomology.integral o) hmk
+  rcases Nat.even_or_odd k with hk | hk
+  · have hclosed : ψ ∈ closedForms I M k := by
+      simpa using (closedForms I M k).add_mem (exactForms_le_closedForms I k hψφ)
+        ((mem_compactlySupportedClosedForms I).mp hφ).2
+    have hψc := (mem_compactlySupportedClosedForms I).mpr ⟨hψ, hclosed⟩
+    -- Forms of even degree commute, so `ψ ∧ ψ - φ ∧ φ = (ψ - φ) ∧ ψ + (ψ - φ) ∧ φ`, which is
+    -- compactly supported exact.
+    have hsub : SmoothForm.wedge ψ ψ - SmoothForm.wedge φ φ =
+        SmoothForm.wedge (ψ - φ) ψ + SmoothForm.wedge (ψ - φ) φ := by
+      simp only [map_sub, LinearMap.sub_apply, SmoothForm.wedge_comm_of_even hk φ ψ]
+      abel
+    have hmk := (compactlySupportedDeRhamCohomology.mk_eq_mk_iff I (k + k)
+      ⟨_, SmoothForm.wedge_mem_compactlySupportedClosedForms
+        hclosed hψc⟩
+      ⟨_, SmoothForm.wedge_mem_compactlySupportedClosedForms
+        ((mem_compactlySupportedClosedForms I).mp hφ).2 hφ⟩).mpr <| by
+        rw [hsub]
+        exact add_mem (SmoothForm.wedge_mem_exactCompactlySupportedForms_of_left_mem hψφ hψc)
+          (SmoothForm.wedge_mem_exactCompactlySupportedForms_of_left_mem hψφ hφ)
+    simpa [SmoothForm.coe_wedge] using
+      congrArg (compactlySupportedDeRhamCohomology.integral o) hmk
+  · rw [RoughForm.wedge_self_of_odd hk, RoughForm.wedge_self_of_odd hk]
 
 end TauCeti
 

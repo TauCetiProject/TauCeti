@@ -56,7 +56,7 @@ private theorem disjoint_chart_closure_preimage_zeroLocus_sdiff
   have hbase : Proj.toSpecCoeff (reesAlgebra.grade K)
       (affineBlowupι (Localization.Away a) haK x) =
       Spec.map (CommRingCat.ofHom (algebraMap R (K.affineBlowup a (Localization.Away a)))) x := by
-    rw [← Scheme.Hom.comp_apply, toSpecCoeff_reesAlgebra, affineBlowupι_toSpecZero]
+    rw [← Scheme.Hom.comp_apply, affineBlowupι_toSpecCoeff]
   rw [hbase] at hxI hxK
   -- Rewriting through the scheme carrier of Spec requires default transparency.
   erw [PrimeSpectrum.mem_zeroLocus, Spec.map_apply, PrimeSpectrum.comap_asIdeal,

@@ -158,8 +158,7 @@ private theorem exists_zpow_eq (hV : 2 ≤ Module.finrank k V) (a : LineBundleCl
     exact Subsingleton.elim _ _
   obtain ⟨n, hn⟩ := (hI.pullback_compl_eq_one_iff a).mp h
   refine ⟨n, ?_⟩
-  rwa [mk_toInvertibleSheaf_hyperplaneIdeal (b.ne_zero i),
-    lineBundleClass_twistingSheaf_eq_zpow k V (-1), zpow_neg_one, inv_inv] at hn
+  rwa [inv_mk_toInvertibleSheaf_hyperplaneIdeal (b.ne_zero i)] at hn
 
 /-- For `V` of dimension at least two, `m ↦ [𝒪(1)]^m` is a bijection from `ℤ` onto `Pic ℙ(V)`. -/
 private theorem bijective_zpowersHom (hV : 2 ≤ Module.finrank k V) :

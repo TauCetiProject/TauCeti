@@ -37,6 +37,16 @@ restricted to `Q` is the value of some `w ∈ W^{k,p}(Q)` with `‖w‖ ≤ C (R
 (`TauCeti.Wkp.exists_value_ae_eq_mul_and_norm_le_of_isCompact_closure_of_ae_bound`). This is the
 form in which the estimate is read in the charts of a manifold.
 
+Both estimates extend to finite products: for a nonempty finite set `s` of indices there is a
+constant `C` such that if `|u l| ≤ R l` almost everywhere for `l ∈ s`, the product `∏_{l ∈ s} u l`
+is the value of some `w ∈ W^{k,p}(E)` with
+
+`‖w‖_{W^{k,p}} ≤ C ∑_{l ∈ s} ‖u l‖_{W^{k,p}} ∏_{l' ∈ s, l' ≠ l} R l'`
+
+(`TauCeti.Wkp.exists_value_ae_eq_prod_and_norm_le_of_ae_bound`), and similarly on `Q`
+(`TauCeti.Wkp.exists_value_ae_eq_prod_and_norm_le_of_isCompact_closure_of_ae_bound`). These are
+the estimates for the coordinates of multilinear expressions in bounded Sobolev functions.
+
 ## The argument
 
 For test functions this is the Moser estimate for compactly supported `Cᵏ` functions
@@ -58,6 +68,9 @@ fixed test functions `ψ N` and `φ N`, whose derivatives are bounded, so they t
 On `Ω`, extend `u` and `v` from `Q` to bounded elements of `W^{k,p}(E)` by a cutoff
 (`TauCeti.Wkp.exists_value_ae_eq_of_isCompact_closure`), whose norms are at most a constant
 multiple of those of `u` and `v`, and restrict their product to `Q`.
+
+Finite products follow by induction on `s`: the product over `insert a t` is `u a` times the
+product over `t`, which is bounded by `∏_{l ∈ t} R l`, so the two-factor estimate applies.
 
 ## References
 
@@ -376,9 +389,8 @@ theorem exists_value_ae_eq_mul_and_norm_le_of_isCompact_closure_of_ae_bound (hp 
   -- Either `Ω` is null, so that `u = v = 0`, or the bounds `R` and `S` are nonnegative.
   have hRS : max R 0 * ‖v‖ + ‖u‖ * max S 0 = R * ‖v‖ + ‖u‖ * S := by
     rcases eq_or_ne (mu.restrict (Ω : Set E)) 0 with h0 | h0
-    · have hz (y : Wkp mu Ω p k) : ‖y‖ = 0 := norm_eq_zero.2 (ext k (Lp.ext (ae_iff.2
-        (measure_mono_null (Set.subset_univ _) (Measure.measure_univ_eq_zero.2 h0)))))
-      rw [hz u, hz v, mul_zero, mul_zero, zero_mul, zero_mul]
+    · rw [norm_eq_zero_of_restrict_eq_zero h0 u, norm_eq_zero_of_restrict_eq_zero h0 v,
+        mul_zero, mul_zero, zero_mul, zero_mul]
     · have := ae_neBot.2 h0
       rw [max_eq_left ((norm_nonneg _).trans hR.exists.choose_spec),
         max_eq_left ((norm_nonneg _).trans hS.exists.choose_spec)]
@@ -393,6 +405,113 @@ theorem exists_value_ae_eq_mul_and_norm_le_of_isCompact_closure_of_ae_bound (hp 
     _ = C₀ * C₁ * (R * ‖v‖ + ‖u‖ * S) := by
         rw [← hRS]
         ring
+
+/-- **The Moser estimate for finite products in `W^{k,p}(E) ∩ L^∞`.** Let `1 < p < ∞` and let `s`
+be a nonempty finite set of indices. There is a constant `C ≥ 0` such that for every family
+`u l ∈ W^{k,p}(E)` with `|u l| ≤ R l` almost everywhere for `l ∈ s`, the pointwise product of the
+values of the `u l`, `l ∈ s`, is the value of some `w ∈ W^{k,p}(E)` with
+
+`‖w‖ ≤ C ∑_{l ∈ s} ‖u l‖ ∏_{l' ∈ s, l' ≠ l} R l'`.
+
+Each term involves the Sobolev norm of only one factor; for two factors this is
+`TauCeti.Wkp.exists_value_ae_eq_mul_and_norm_le_of_ae_bound`. -/
+theorem exists_value_ae_eq_prod_and_norm_le_of_ae_bound (hp : 1 < p) (hp' : p ≠ ∞) (k : ℕ)
+    {ι : Type*} [DecidableEq ι] {s : Finset ι} (hs : s.Nonempty) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : ι → Wkp mu ⊤ p k) {R : ι → ℝ},
+      (∀ l ∈ s, ∀ᵐ x ∂mu, ‖value k (u l) x‖ ≤ R l) →
+      ∃ w : Wkp mu ⊤ p k, (value k w : E → ℝ) =ᵐ[mu] (fun x ↦ ∏ l ∈ s, value k (u l) x) ∧
+        ‖w‖ ≤ C * ∑ l ∈ s, ‖u l‖ * ∏ l' ∈ s.erase l, R l' := by
+  induction hs using Finset.Nonempty.cons_induction with
+  | singleton a => exact ⟨1, zero_le_one, fun u R _ ↦ ⟨u a, .of_forall fun x ↦ by simp, by simp⟩⟩
+  | cons a t hat _ ih =>
+    obtain ⟨C, -, hC⟩ := ih
+    obtain ⟨C₂, hC₂0, hC₂⟩ := exists_value_ae_eq_mul_and_norm_le_of_ae_bound (mu := mu) hp hp' k
+    refine ⟨C₂ * max C 1, by positivity, fun u R hR ↦ ?_⟩
+    have hR0 (l : ι) (hl : l ∈ Finset.cons a t hat) : 0 ≤ R l :=
+      (norm_nonneg _).trans (hR l hl).exists.choose_spec
+    have hRt (l : ι) (hl : l ∈ t) := hR l (Finset.mem_cons_of_mem hl)
+    obtain ⟨v, hv, hvn⟩ := hC u hRt
+    -- The product over `t` is bounded by the product of the bounds.
+    have hvR : ∀ᵐ x ∂mu, ‖value k v x‖ ≤ ∏ l ∈ t, R l := by
+      filter_upwards [hv, (Filter.eventually_all_finset t).2 hRt] with x hx hxR
+      rw [hx, norm_prod]
+      exact Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) hxR
+    obtain ⟨w, hw, hwn⟩ := hC₂ (u a) v (hR a (Finset.mem_cons_self a t)) hvR
+    refine ⟨w, ?_, hwn.trans ?_⟩
+    · filter_upwards [hw, hv] with x h₁ h₂
+      rw [h₁, h₂, Finset.prod_cons]
+    -- Splitting off `a`, the sum for `cons a t` is `‖u a‖ ∏_t R + R a ∑_{l ∈ t} ‖u l‖ ∏ R`.
+    have hsplit : ∑ l ∈ Finset.cons a t hat, ‖u l‖ * ∏ l' ∈ (Finset.cons a t hat).erase l, R l' =
+        ‖u a‖ * ∏ l ∈ t, R l + R a * ∑ l ∈ t, ‖u l‖ * ∏ l' ∈ t.erase l, R l' := by
+      rw [Finset.sum_cons, Finset.erase_cons, Finset.mul_sum]
+      congr 1
+      refine Finset.sum_congr rfl fun l hl ↦ ?_
+      rw [Finset.erase_cons_of_ne _ (by rintro rfl; exact hat hl), Finset.prod_cons]
+      ring
+    have hS : 0 ≤ ∑ l ∈ t, ‖u l‖ * ∏ l' ∈ t.erase l, R l' :=
+      Finset.sum_nonneg fun l _ ↦ mul_nonneg (norm_nonneg _) (Finset.prod_nonneg fun l' hl' ↦
+        hR0 l' (Finset.mem_cons_of_mem (Finset.mem_of_mem_erase hl')))
+    have hP : 0 ≤ ∏ l ∈ t, R l := Finset.prod_nonneg fun l hl ↦ hR0 l (Finset.mem_cons_of_mem hl)
+    have hRa := hR0 a (Finset.mem_cons_self a t)
+    have h₁ : R a * ‖v‖ ≤ R a * (max C 1 * ∑ l ∈ t, ‖u l‖ * ∏ l' ∈ t.erase l, R l') :=
+      mul_le_mul_of_nonneg_left (hvn.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hS)) hRa
+    have h₂ : ‖u a‖ * ∏ l ∈ t, R l ≤ max C 1 * (‖u a‖ * ∏ l ∈ t, R l) :=
+      le_mul_of_one_le_left (by positivity) (le_max_right _ _)
+    rw [hsplit]
+    calc C₂ * (R a * ‖v‖ + ‖u a‖ * ∏ l ∈ t, R l)
+        ≤ C₂ * (R a * (max C 1 * ∑ l ∈ t, ‖u l‖ * ∏ l' ∈ t.erase l, R l') +
+            max C 1 * (‖u a‖ * ∏ l ∈ t, R l)) := mul_le_mul_of_nonneg_left (add_le_add h₁ h₂) hC₂0
+      _ = C₂ * max C 1 * (‖u a‖ * ∏ l ∈ t, R l +
+            R a * ∑ l ∈ t, ‖u l‖ * ∏ l' ∈ t.erase l, R l') := by ring
+
+/-- **Interior Moser estimate for finite products in `W^{k,p}(Ω)`.** Let `1 < p < ∞`, let `Ω` be
+open, let `Q` be open with compact closure inside `Ω`, and let `s` be a nonempty finite set of
+indices. There is a constant `C ≥ 0` such that for every family `u l ∈ W^{k,p}(Ω)` with
+`|u l| ≤ R l` almost everywhere on `Ω` for `l ∈ s`, the pointwise product of the values of the
+`u l`, `l ∈ s`, restricted to `Q` is the value of some `w ∈ W^{k,p}(Q)` with
+
+`‖w‖ ≤ C ∑_{l ∈ s} ‖u l‖ ∏_{l' ∈ s, l' ≠ l} R l'`.
+
+No regularity of `∂Ω` is assumed. -/
+theorem exists_value_ae_eq_prod_and_norm_le_of_isCompact_closure_of_ae_bound (hp : 1 < p)
+    (hp' : p ≠ ∞) (k : ℕ) {Ω Q : Opens E} (hQc : IsCompact (closure (Q : Set E)))
+    (hQΩ : closure (Q : Set E) ⊆ Ω) {ι : Type*} [DecidableEq ι] {s : Finset ι}
+    (hs : s.Nonempty) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : ι → Wkp mu Ω p k) {R : ι → ℝ},
+      (∀ l ∈ s, ∀ᵐ x ∂mu.restrict Ω, ‖value k (u l) x‖ ≤ R l) →
+      ∃ w : Wkp mu Q p k, (value k w : E → ℝ) =ᵐ[mu.restrict (Q : Set E)]
+        (fun x ↦ ∏ l ∈ s, value k (u l) x) ∧
+        ‖w‖ ≤ C * ∑ l ∈ s, ‖u l‖ * ∏ l' ∈ s.erase l, R l' := by
+  obtain ⟨C₀, hC₀0, hC₀⟩ :=
+    exists_value_ae_eq_prod_and_norm_le_of_ae_bound (mu := mu) hp hp' k hs
+  obtain ⟨C₁, hC₁0, hC₁⟩ := exists_value_ae_eq_of_isCompact_closure (mu := mu) (p := p) hQc hQΩ k
+  refine ⟨C₀ * C₁, mul_nonneg hC₀0 hC₁0, fun u R hR ↦ ?_⟩
+  rcases eq_or_ne (mu.restrict (Ω : Set E)) 0 with h0 | h0
+  · -- If `Ω` is null, so is `Q`, and every element of `W^{k,p}(Ω)` vanishes.
+    have hQ0 : mu.restrict (Q : Set E) = 0 :=
+      Measure.restrict_eq_zero.2 (measure_mono_null (subset_closure.trans hQΩ)
+        (Measure.restrict_eq_zero.1 h0))
+    refine ⟨0, Filter.EventuallyEq.filter_mono Filter.eventually_bot (by rw [hQ0, ae_zero]), ?_⟩
+    simp [norm_eq_zero_of_restrict_eq_zero h0]
+  have := ae_neBot.2 h0
+  have hR0 (l : ι) (hl : l ∈ s) : 0 ≤ R l := (norm_nonneg _).trans (hR l hl).exists.choose_spec
+  -- Extend each `u l` from `Q` to a bounded element of `W^{k,p}(E)`.
+  choose g hg hgC hgR using fun l ↦ hC₁ (u l)
+  obtain ⟨w, hw, hwC⟩ := hC₀ g fun l hl ↦ hgR l (R l) (hR0 l hl) (hR l hl)
+  refine ⟨restrictL le_top k w, ?_, ?_⟩
+  · filter_upwards [value_restrictL_ae le_top k w, ae_restrict_of_ae hw,
+      (Filter.eventually_all_finset s).2 fun l _ ↦ hg l] with x h₁ h₂ h₃
+    rw [h₁, h₂]
+    exact Finset.prod_congr rfl h₃
+  calc ‖restrictL le_top k w‖ ≤ C₀ * ∑ l ∈ s, ‖g l‖ * ∏ l' ∈ s.erase l, R l' :=
+        (norm_restrictL_le le_top k w).trans hwC
+    _ ≤ C₀ * ∑ l ∈ s, C₁ * ‖u l‖ * ∏ l' ∈ s.erase l, R l' := by
+        gcongr with l
+        · exact Finset.prod_nonneg fun l' hl' ↦ hR0 l' (Finset.mem_of_mem_erase hl')
+        · exact hgC l
+    _ = C₀ * C₁ * ∑ l ∈ s, ‖u l‖ * ∏ l' ∈ s.erase l, R l' := by
+        simp only [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun l _ ↦ by ring
 
 end Wkp
 

@@ -51,6 +51,8 @@ the form takes values in `E`, as `TauCeti.leftMaurerCartanEval` does.
   by `Ad(h⁻¹)`.
 * `TauCeti.leftMaurerCartanForm_apply_mfderiv_mul`: along the multiplication,
   `θ_{g h}(dm (v, w)) = Ad(h⁻¹) (θ_g v) + θ_h w`.
+* `ContMDiffMonoidMorphism.leftMaurerCartanForm_apply_mfderiv`: a smooth homomorphism `φ`
+  satisfies `θ'_{φ g}(dφ_g v) = dφ_1 (θ_g v)`.
 * `TauCeti.leftMaurerCartanForm_apply_eq_zero_iff`: `θ_g` is injective, since it is the
   differential of a left translation.
 * `TauCeti.mpullback_leftMaurerCartanForm_eq_zero_iff`: a smooth map `u` into `G` has
@@ -166,6 +168,33 @@ theorem leftMaurerCartanForm_apply_mfderiv_mul (g h : G) (v : TangentSpace I g)
     (mpullback_mul_left_leftMaurerCartanForm (I := I) g)
   rw [SmoothForm.mpullback_apply_one] at hleft
   exact congrArg₂ (· + ·) (leftMaurerCartanForm_apply_mfderiv_mul_right g h v) hleft
+
+section Homomorphism
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G']
+  [IsManifold I' 1 G'] [LieGroup I' ∞ G']
+
+/-- **Naturality of the Maurer–Cartan form under homomorphisms.** A smooth homomorphism
+`φ : G → G'` intertwines the left Maurer–Cartan forms with its differential at the identity:
+`θ'_{φ g}(dφ_g v) = dφ_1 (θ_g v)`, that is `φ^* θ' = dφ_1 ∘ θ`. -/
+theorem _root_.ContMDiffMonoidMorphism.leftMaurerCartanForm_apply_mfderiv
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (g : G) (v : TangentSpace I g) :
+    (leftMaurerCartanForm I' G').val (φ g) ![mfderiv I I' φ g v] =
+      φ.toMonoidHom.groupLieAlgebraMap I I' ((leftMaurerCartanForm I G).val g ![v]) := by
+  have h := congrArg (fun ψ : SmoothForm I G E' 1 ↦ ψ.val g ![v])
+    (mpullback_leftInvariantSmoothForm φ
+      (ContinuousAlternatingMap.ofSubsingleton ℝ (GroupLieAlgebra I' G') E' 0
+        (ContinuousLinearMap.id ℝ E')))
+  rw [SmoothForm.mpullback_apply_one] at h
+  rw [leftMaurerCartanForm, leftMaurerCartanForm, h, leftInvariantSmoothForm_val,
+    leftInvariantForm_apply, leftInvariantSmoothForm_val, leftInvariantForm_apply]
+  -- As in `TauCeti.leftMaurerCartanForm_apply`, the identity of the Lie algebra applied to a
+  -- vector is that vector only by definition; `ofSubsingleton_apply_apply` does not fire.
+  rfl
+
+end Homomorphism
 
 /-- **The Maurer–Cartan form is injective on each tangent space**: `θ_g v = 0` only for `v = 0`,
 since `θ_g` is the differential of the left translation by `g⁻¹`, which is injective

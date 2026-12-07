@@ -52,11 +52,17 @@ centralizer of `x` does (`TauCeti.ker_commutatorProductCoboundary_eq_bot`).
   `(2g - 1)(r² - 1)` (`TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary`).
 * **The Euler formula.** On a twisted relation set, the quotient `H¹ = Z¹ / B¹` has dimension
   `dim H¹ = (2g - 2)(r² - 1) + 2 dim H⁰`
-  (`TauCeti.finrank_ker_quotient_range_commutatorProductCoboundary_add`), since `B¹` is the image of
-  `𝔰𝔲(r) / H⁰`. For a primitive `r`-th root of unity `ζ` the centralizer vanishes and
-  `dim H¹ = (2g - 2)(r² - 1)`
+  (`TauCeti.finrank_ker_quotient_range_commutatorProductCoboundary_add`, and
+  `TauCeti.finrank_ker_quotient_range_commutatorProductCoboundary_eq_add` for `g ≥ 1`), since `B¹`
+  is the image of `𝔰𝔲(r) / H⁰`. For a primitive `r`-th root of unity `ζ` the centralizer vanishes
+  and `dim H¹ = (2g - 2)(r² - 1)`
   (`TauCeti.finrank_ker_quotient_range_commutatorProductCoboundary_of_isPrimitiveRoot`); for
   `r = 2`, `ζ = -1` this is `6g - 6`.
+
+The named carrier `TauCeti.SpecialUnitaryDeformation.SurfaceH1` packages this quotient using
+`TauCeti.SpecialUnitaryDeformation.surfaceCoboundary`, the coboundary with codomain restricted
+to the cocycles. This permits linear maps on cocycles that preserve coboundaries to descend
+using `Submodule.mapQ`.
 
 ## References
 
@@ -341,6 +347,26 @@ theorem finrank_ker_quotient_range_commutatorProductCoboundary_add {ζ : ℂ}
   rw [finrank_specialUnitaryLieAlgebra, Fintype.card_fin] at hδ
   omega
 
+/-- **The Euler formula**, for positive genus: on a twisted relation set, the first cohomology
+`H¹ = Z¹ / B¹` of the deformation complex has dimension `(2g - 2)(r² - 1) + 2 dim H⁰`, where
+`H⁰`, the kernel of `δ`, is the trace-free infinitesimal centralizer of `x`. For the untwisted
+relation set `ζ = 1` this is the Euler characteristic count `dim H¹ = (2g - 2) dim G + 2 dim H⁰`
+of the group cohomology of the surface group with coefficients in `𝔰𝔲(r)` twisted by `Ad x`, for
+`G = SU(r)`. -/
+theorem finrank_ker_quotient_range_commutatorProductCoboundary_eq_add (hg : g ≠ 0) {ζ : ℂ}
+    {x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ}
+    (hx : x ∈ relationSet r ζ g) :
+    finrank ℝ (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x) ⧸
+        (LinearMap.range (commutatorProductCoboundary x)).comap
+          (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x)).subtype) =
+      (2 * g - 2) * (r * r - 1) +
+        2 * finrank ℝ (LinearMap.ker (commutatorProductCoboundary x)) := by
+  have h := finrank_ker_quotient_range_commutatorProductCoboundary_add hx
+  have hle : 2 * (r * r - 1) ≤ 2 * g * (r * r - 1) :=
+    Nat.mul_le_mul_right _ (by omega)
+  rw [Nat.sub_mul]
+  omega
+
 /-- **The Euler formula at an irreducible point.** For a primitive `r`-th root of unity `ζ`, the
 first cohomology of the deformation complex at a point of the twisted relation set `relationSet
 r ζ g` has dimension `(2g - 2)(r² - 1)`; for `r = 2`, `ζ = -1` this is `6g - 6`. -/
@@ -357,5 +383,70 @@ theorem finrank_ker_quotient_range_commutatorProductCoboundary_of_isPrimitiveRoo
     (eq_zero_of_commute_relationSet_of_trace_eq_zero hζ hx), finrank_bot, mul_zero, add_zero] at h
   rw [Nat.sub_mul]
   omega
+
+/-- Infinitesimal conjugation acts coordinatewise when a pair of holonomies is appended. -/
+@[simp]
+theorem commutatorProductCoboundary_snoc
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
+    (a : specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
+    (Y : specialUnitaryLieAlgebra (Fin r)) :
+    commutatorProductCoboundary (Fin.snoc x a) Y =
+      Fin.snoc (commutatorProductCoboundary x Y)
+        ((specialUnitaryAdjointRepresentation (Fin r)).coboundary Y
+            (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup a.1⁻¹),
+          (specialUnitaryAdjointRepresentation (Fin r)).coboundary Y
+            (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup a.2⁻¹)) := by
+  funext j
+  refine Fin.lastCases ?_ (fun i ↦ ?_) j <;>
+    apply Prod.ext <;> apply Subtype.ext <;> simp [← Matrix.star_eq_inv]
+
+namespace SpecialUnitaryDeformation
+
+variable {ζ : ℂ}
+
+/-- First-order deformations preserving the surface relation, in left-trivialized coordinates. -/
+noncomputable abbrev surfaceCocycles (x : relationSet r ζ g) :=
+  LinearMap.ker (commutatorProductLinearizationSpecialUnitary x.val)
+
+/-- Infinitesimal conjugations, regarded as surface cocycles. -/
+noncomputable def surfaceCoboundary (x : relationSet r ζ g) :
+    specialUnitaryLieAlgebra (Fin r) →ₗ[ℝ] surfaceCocycles x :=
+  (commutatorProductCoboundary x.val).codRestrict _ fun Y ↦
+    range_commutatorProductCoboundary_le_ker_commutatorProductLinearizationSpecialUnitary
+      x.property (LinearMap.mem_range_self _ Y)
+
+/-- The surface coboundary has the usual infinitesimal conjugation coordinates. -/
+@[simp]
+theorem coe_surfaceCoboundary_apply (x : relationSet r ζ g) (Y : specialUnitaryLieAlgebra (Fin r)) :
+    (surfaceCoboundary x Y).val = commutatorProductCoboundary x.val Y := (rfl)
+
+/-- Surface coboundaries are the infinitesimal conjugations inside the surface cocycles. -/
+theorem range_surfaceCoboundary (x : relationSet r ζ g) :
+    LinearMap.range (surfaceCoboundary x) =
+      (LinearMap.range (commutatorProductCoboundary x.val)).comap
+        (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x.val)).subtype :=
+  LinearMap.range_codRestrict _ _ _
+
+/-- First deformation cohomology of a surface tuple, cocycles modulo infinitesimal conjugation. -/
+abbrev SurfaceH1 (x : relationSet r ζ g) :=
+  surfaceCocycles x ⧸ LinearMap.range (surfaceCoboundary x)
+
+/-- At a primitive twist a surface tuple has no infinitesimal stabilizer, so infinitesimal
+conjugation into its cocycles is injective. -/
+theorem surfaceCoboundary_injective (hζ : IsPrimitiveRoot ζ r) (x : relationSet r ζ g) :
+    Function.Injective (surfaceCoboundary x) := by
+  intro Y Z h
+  exact (LinearMap.ker_eq_bot.mp (ker_commutatorProductCoboundary_eq_bot
+    (eq_zero_of_commute_relationSet_of_trace_eq_zero hζ x.property)))
+      (congrArg Subtype.val h)
+
+/-- At a primitive twist, surface deformation cohomology has dimension `(2g - 2)(r² - 1)`. -/
+theorem finrank_surfaceH1 (hζ : IsPrimitiveRoot ζ r) (x : relationSet r ζ g) :
+    finrank ℝ (SurfaceH1 x) = (2 * g - 2) * (r * r - 1) := by
+  unfold SurfaceH1
+  rw [range_surfaceCoboundary]
+  exact finrank_ker_quotient_range_commutatorProductCoboundary_of_isPrimitiveRoot hζ x.property
+
+end SpecialUnitaryDeformation
 
 end TauCeti

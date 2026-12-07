@@ -60,7 +60,7 @@ vanishes on the critical points of other indices (`TauCeti.signedMorseCochainExt
 (`TauCeti.signedMorseCochainRestriction`); restriction undoes extension. Both intertwine the
 coboundary `δa = a ∘ ∂` with the total boundary with coefficients in `R`. Products of cochains,
 such as the cup product of
-`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology`, are built from products of
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology`, are built from products of
 linear forms on all Morse chains through them.
 
 ## Main declarations

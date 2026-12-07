@@ -137,6 +137,9 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
   cutoff up to sign.
 * `TauCeti.neckCutoff_neg_two_div_eq_one`, `TauCeti.neckCutoff_neg_two_div_eq_zero` and their
   `two_div` counterparts: where the neck cutoffs for `a = ∓ 2 / R` equal `1` and vanish.
+* `TauCeti.slowCutoff`: the slowly varying cutoff `s ↦ ψ (2 s / R - 1)`, the right neck cutoff
+  shifted by `R`, equal to `0` below `R / 2` and to `1` beyond `R`, with slope `O(1 / R)`. It cuts
+  off the cylinder section transferred to an end when a cylinder is glued into it.
 * `TauCeti.exists_contDiff_antitone_cutoff`: a smooth nonincreasing step from a value `v ≥ 0` on
   `(-∞, a]` down to `0` on `[b, ∞)`, positive on `(-∞, b)` when `v > 0`.
 * `TauCeti.exists_contDiff_plateau`: a smooth function with values in `[0, 1]`, vanishing outside
@@ -960,6 +963,66 @@ theorem neckCutoff_neg_two_div_eq_zero {R s : ℝ} (hR : 0 < R) (hs : R / 2 ≤ 
 theorem neckCutoff_two_div_eq_zero {R s : ℝ} (hR : 0 < R) (hs : s ≤ -(R / 2)) :
     neckCutoff (2 / R) s = 0 :=
   neckCutoff_eq_zero (by field_simp; linarith)
+
+/-- **The slowly varying cutoff** `β_R(s) = ψ(2 s / R - 1)` of the gluing at an end, the right
+neck cutoff `TauCeti.neckCutoff (2 / R)` shifted by `R`: it is `0` below `R / 2`
+(`TauCeti.slowCutoff_eventuallyEq_zero`) and `1` beyond `R` (`TauCeti.slowCutoff_eventuallyEq_one`),
+with slope `O(1 / R)` (`TauCeti.abs_deriv_slowCutoff_le`). It cuts off the translated cylinder
+section that is transferred to the end. -/
+def slowCutoff (R : ℝ) : ℝ → ℝ :=
+  fun s ↦ neckCutoff (2 / R) (s - R)
+
+/-- The slowly varying cutoff is the right neck cutoff shifted by `R`. -/
+theorem slowCutoff_apply (R s : ℝ) : slowCutoff R s = neckCutoff (2 / R) (s - R) :=
+  (rfl)
+
+/-- The slowly varying cutoff `β_R(s) = ψ(2 s / R - 1)` is `C²`. -/
+theorem contDiff_slowCutoff (R : ℝ) : ContDiff ℝ 2 (slowCutoff R) :=
+  (contDiff_neckCutoff _).comp (contDiff_id.sub contDiff_const)
+
+/-- The slowly varying cutoff takes values in `[-1, 1]`. -/
+theorem abs_slowCutoff_le_one (R s : ℝ) : |slowCutoff R s| ≤ 1 :=
+  abs_neckCutoff_le_one _ _
+
+/-- The derivative of the slowly varying cutoff is that of the right neck cutoff, shifted by `R`. -/
+theorem deriv_slowCutoff (R s : ℝ) :
+    deriv (slowCutoff R) s = deriv (neckCutoff (2 / R)) (s - R) :=
+  deriv_comp_sub_const ..
+
+/-- The derivative of the slowly varying cutoff `β_R(s) = ψ(2 s / R - 1)` is at most `2 L / R`,
+for a bound `L` of the derivative of the smooth transition `ψ`. -/
+theorem abs_deriv_slowCutoff_le {R L : ℝ} (hR : 0 < R)
+    (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L) (s : ℝ) :
+    |deriv (slowCutoff R) s| ≤ 2 / R * L := by
+  rw [deriv_slowCutoff]
+  exact (abs_deriv_neckCutoff_le hL _ _).trans_eq (by rw [abs_of_pos (by positivity)])
+
+/-- Once `R ≥ 2 L`, for a bound `L` of the derivative of the smooth transition, the derivative of
+the slowly varying cutoff is at most `1`. -/
+theorem abs_deriv_slowCutoff_le_one {R L : ℝ} (hR : 0 < R)
+    (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L) (hRL : 2 * L ≤ R) (s : ℝ) :
+    |deriv (slowCutoff R) s| ≤ 1 :=
+  (abs_deriv_slowCutoff_le hR hL s).trans (by rw [div_mul_eq_mul_div, div_le_one hR]; linarith)
+
+/-- The slowly varying cutoff is `1` from the height `R` on. -/
+theorem slowCutoff_eq_one {R s : ℝ} (hR : 0 ≤ R) (hs : R ≤ s) : slowCutoff R s = 1 :=
+  neckCutoff_two_div_eq_one hR (sub_nonneg.2 hs)
+
+/-- The slowly varying cutoff vanishes up to the height `R / 2`. -/
+theorem slowCutoff_eq_zero {R s : ℝ} (hR : 0 < R) (hs : s ≤ R / 2) : slowCutoff R s = 0 :=
+  neckCutoff_two_div_eq_zero hR (by linarith)
+
+/-- The slowly varying cutoff vanishes near every `s < R / 2`. -/
+theorem slowCutoff_eventuallyEq_zero {R s : ℝ} (hR : 0 < R) (hs : s < R / 2) :
+    slowCutoff R =ᶠ[𝓝 s] fun _ ↦ 0 := by
+  filter_upwards [Iio_mem_nhds hs] with s' hs'
+  exact slowCutoff_eq_zero hR (mem_Iio.1 hs').le
+
+/-- The slowly varying cutoff is `1` near every `s > R`. -/
+theorem slowCutoff_eventuallyEq_one {R s : ℝ} (hR : 0 ≤ R) (hs : R < s) :
+    slowCutoff R =ᶠ[𝓝 s] fun _ ↦ 1 := by
+  filter_upwards [Ioi_mem_nhds hs] with s' hs'
+  exact slowCutoff_eq_one hR (mem_Ioi.1 hs').le
 
 /-- A smooth nonincreasing step down from a value `v ≥ 0` to `0`: for `a < b` there is a smooth
 antitone function `μ ≥ 0` equal to `v` on `(-∞, a]` and to `0` on `[b, ∞)`. When `v > 0` it is

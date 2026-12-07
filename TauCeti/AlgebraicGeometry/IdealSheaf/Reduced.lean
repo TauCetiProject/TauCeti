@@ -53,6 +53,11 @@ theorem isReduced_subscheme_iff_radical_eq : IsReduced I.subscheme ↔ I.radical
     rw [heq]
     infer_instance
 
+/-- A reduced closed subscheme is defined by the vanishing ideal of its support. -/
+theorem vanishingIdeal_support_of_isReduced [IsReduced I.subscheme] :
+    vanishingIdeal I.support = I :=
+  vanishingIdeal_support.trans (I.isReduced_subscheme_iff_radical_eq.mp inferInstance)
+
 /-- A closed subscheme is reduced exactly when its ideal on each affine open is radical. -/
 theorem isReduced_subscheme_iff_isRadical_ideal :
     IsReduced I.subscheme ↔ ∀ U : X.affineOpens, (I.ideal U).IsRadical := by

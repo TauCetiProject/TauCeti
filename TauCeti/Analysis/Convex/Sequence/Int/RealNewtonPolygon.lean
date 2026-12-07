@@ -33,6 +33,12 @@ unless all heights are infinite. For the coefficients `a n = v(xₙ)` of `∑ₙ
 is the Gauss valuation at radius `q ^ (-r)`, and at `r = 0` the coefficient infimum, which is
 different from the `π`-adic valuation.
 
+Multiplying series adds their Gauss valuations, and the transform turns the infimal convolution
+`TauCeti.infConv` into addition. So when some line of nonpositive slope lies below the points of
+`c`, neither `a` nor `b` has all heights infinite, and the coefficient formulas of `c` are the sums
+of those of `a` and `b`, the real Newton polygon of `c` is the closure of the infimal convolution
+of the polygons of `a` and `b`: the source slopes of the two polygons are put together.
+
 ## Main definitions
 
 * `TauCeti.realNewtonPolygon a`: the real Newton polygon of `a : ℤ → WithTop ℝ`.
@@ -47,10 +53,21 @@ different from the `π`-adic valuation.
 * `TauCeti.realNewtonPolygon_eq_top_iff`, `TauCeti.realNewtonPolygon_eq_of_forall_lt`: under
   the same hypothesis it is `⊤` at `x` exactly when all heights at `n ≤ x` are infinite, and it
   passes through every point `(k, a k)` whose heights at `n < k` are all infinite.
+* `TauCeti.infLegendre_infConv_realNewtonPolygon`: the transform of the infimal convolution of
+  two real Newton polygons, neither with all heights infinite, is the sum of the coefficient
+  formulas at every `r ≥ 0`.
+* `TauCeti.isGreatest_realNewtonPolygon_of_intSupportingValue_eq_add`: if some line of
+  nonpositive slope lies below the points of `c`, neither `a` nor `b` has all heights infinite,
+  and the coefficient formulas of `c` are the sums of those of `a` and `b`, the real Newton
+  polygon of `c` is the closure of the infimal convolution of the polygons of `a` and `b`.
 * `TauCeti.realNewtonPolygon_update_top`: a single point `(n, v)` has polygon `⊤` on `x < n`
   and `v` on `x ≥ n`.
 * `TauCeti.realNewtonPolygon_linear`, `TauCeti.infLegendre_realNewtonPolygon_linear`: the two
-  points `(0, s)` and `(1, 0)` have polygon `s (1 - x)` on `[0, 1]` and transform `min s r`.
+  points `(0, s)` and `(1, 0)` have polygon `s (1 - x)` on `[0, 1]` when `0 ≤ s`, and transform
+  `min s r`.
+* `TauCeti.infLegendre_infConv_realNewtonPolygon_linear`: the infimal convolution of the polygons
+  of two linear factors `(0, s), (1, 0)` and `(0, t), (1, 0)` has transform `min s r + min t r`;
+  when `0 ≤ s` and `0 ≤ t` these are the two slopes `s` and `t`.
 
 ## References
 
@@ -243,13 +260,62 @@ theorem infLegendre_realNewtonPolygon {r : ℝ} (hr : 0 ≤ r) :
   · rw [← sub_coe_le_iff]
     exact intSupportingValue_sub_le_realNewtonPolygon hr y
 
+/-- The real Newton polygon of data that are not all infinite is finite somewhere. -/
+theorem exists_realNewtonPolygon_ne_top (ha : a ≠ ⊤) : ∃ x, realNewtonPolygon a x ≠ ⊤ := by
+  obtain ⟨n, hn⟩ := Function.ne_iff.1 ha
+  exact ⟨n, ne_top_of_le_ne_top (by simpa using hn) (realNewtonPolygon_le a n)⟩
+
 /-- At negative source slopes the Legendre transform of the real Newton polygon is `⊥`, unless
 all heights are infinite. -/
 theorem infLegendre_realNewtonPolygon_of_neg (ha : a ≠ ⊤) {r : ℝ} (hr : r < 0) :
-    infLegendre (realNewtonPolygon a) r = ⊥ := by
-  obtain ⟨n, hn⟩ := Function.ne_iff.1 ha
-  exact infLegendre_eq_bot_of_neg (antitone_realNewtonPolygon a)
-    (ne_top_of_le_ne_top (by simpa using hn) (realNewtonPolygon_le a n)) hr
+    infLegendre (realNewtonPolygon a) r = ⊥ :=
+  let ⟨_, hn⟩ := exists_realNewtonPolygon_ne_top ha
+  infLegendre_eq_bot_of_neg (antitone_realNewtonPolygon a) hn hr
+
+/-! ### Products as infimal convolutions -/
+
+section Product
+
+variable {b c : ℤ → WithTop ℝ}
+
+/-- **The product rule for real Newton polygons.** At every source slope `r ≥ 0` the transform of
+the infimal convolution of the polygons of `a` and `b`, neither with all heights infinite, is the
+sum `infₙ (a n + r n) + infₙ (b n + r n)` of their coefficient formulas. -/
+theorem infLegendre_infConv_realNewtonPolygon (ha : a ≠ ⊤) (hb : b ≠ ⊤) {r : ℝ} (hr : 0 ≤ r) :
+    infLegendre (infConv (realNewtonPolygon a) (realNewtonPolygon b)) r =
+      intSupportingValue a (-r) + intSupportingValue b (-r) := by
+  rw [infLegendre_infConv (exists_realNewtonPolygon_ne_top ha) (exists_realNewtonPolygon_ne_top hb),
+    infLegendre_realNewtonPolygon hr, infLegendre_realNewtonPolygon hr]
+
+/-- **The polygon of a product is the closed infimal convolution.** Let some line of nonpositive
+slope lie below the points of `c`, let neither `a` nor `b` have all heights infinite, and let the
+coefficient formula of `c` be the sum of those of `a` and `b` at every source slope `r ≥ 0`, as
+for the Gauss valuations of a product of series. Then the real Newton polygon of `c` is the
+greatest lower-semicontinuous function with convex epigraph, never `⊥`, lying below the infimal
+convolution of the polygons of `a` and `b`. -/
+theorem isGreatest_realNewtonPolygon_of_intSupportingValue_eq_add
+    (hc : ∃ r, 0 ≤ r ∧ intSupportingValue c (-r) ≠ ⊥) (ha : a ≠ ⊤) (hb : b ≠ ⊤)
+    (h : ∀ r, 0 ≤ r →
+      intSupportingValue c (-r) = intSupportingValue a (-r) + intSupportingValue b (-r)) :
+    IsGreatest {S : ℝ → EReal | Convex ℝ {p : ℝ × ℝ | S p.1 ≤ p.2} ∧ LowerSemicontinuous S ∧
+      (∀ x, S x ≠ ⊥) ∧ S ≤ infConv (realNewtonPolygon a) (realNewtonPolygon b)}
+      (realNewtonPolygon c) := by
+  have hc' : c ≠ ⊤ := by
+    rintro rfl
+    have h₀ := h 0 le_rfl
+    rw [intSupportingValue_top] at h₀
+    exact EReal.add_ne_top (mt intSupportingValue_eq_top_iff.1 ha)
+      (mt intSupportingValue_eq_top_iff.1 hb) h₀.symm
+  refine isGreatest_of_infLegendre_eq_add (convex_epigraph_realNewtonPolygon c)
+    (lowerSemicontinuous_realNewtonPolygon c) (fun _ => realNewtonPolygon_ne_bot_iff.2 hc)
+    (exists_realNewtonPolygon_ne_top ha) (exists_realNewtonPolygon_ne_top hb) fun r => ?_
+  rcases lt_or_ge r 0 with hr | hr
+  · rw [infLegendre_realNewtonPolygon_of_neg hc' hr, infLegendre_realNewtonPolygon_of_neg ha hr,
+      EReal.bot_add]
+  · rw [infLegendre_realNewtonPolygon hr, infLegendre_realNewtonPolygon hr,
+      infLegendre_realNewtonPolygon hr, h r hr]
+
+end Product
 
 /-! ### Values at the left end -/
 
@@ -375,5 +441,23 @@ theorem infLegendre_realNewtonPolygon_linear (s : ℝ) {r : ℝ} (hr : 0 ≤ r) 
   rcases min_cases s r with ⟨hm, -⟩ | ⟨hm, -⟩ <;> rw [hm]
   · exact (intSupportingValue_le _ _ 0).trans (le_of_eq (by simp))
   · exact (intSupportingValue_le _ _ 1).trans (le_of_eq (by simp [-WithTop.coe_zero]))
+
+/-- The infimal convolution of the real Newton polygons of two linear factors `π - [b₁]` and
+`π - [b₂]` with `v(b₁) = s` and `v(b₂) = t` has transform `min s r + min t r` at every source
+slope `r ≥ 0`. When `0 ≤ s` and `0 ≤ t`, this says that it has the two slopes `s` and `t`. -/
+theorem infLegendre_infConv_realNewtonPolygon_linear (s t : ℝ) {r : ℝ} (hr : 0 ≤ r) :
+    infLegendre (infConv
+        (realNewtonPolygon
+          (Function.update (Function.update (⊤ : ℤ → WithTop ℝ) 0 (s : WithTop ℝ)) 1 (0 : ℝ)))
+        (realNewtonPolygon
+          (Function.update (Function.update (⊤ : ℤ → WithTop ℝ) 0 (t : WithTop ℝ)) 1 (0 : ℝ))))
+        r =
+      ((min s r + min t r : ℝ) : EReal) := by
+  have hne (u : ℝ) :
+      Function.update (Function.update (⊤ : ℤ → WithTop ℝ) 0 (u : WithTop ℝ)) 1 (0 : ℝ) ≠ ⊤ :=
+    Function.ne_iff.2 ⟨1, by simp⟩
+  rw [infLegendre_infConv (exists_realNewtonPolygon_ne_top (hne s))
+    (exists_realNewtonPolygon_ne_top (hne t)), infLegendre_realNewtonPolygon_linear s hr,
+    infLegendre_realNewtonPolygon_linear t hr, EReal.coe_add]
 
 end TauCeti

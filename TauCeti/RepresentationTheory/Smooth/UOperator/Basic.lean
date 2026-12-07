@@ -170,22 +170,17 @@ theorem uOperator_uOperator_apply {t t' : G}
     (h : ∀ c ∈ C, ∃ a b : G, c = a * b ∧ t * a * t⁻¹ ∈ C ∧ t'⁻¹ * b * t' ∈ C) {v : V}
     (hv : v ∈ invariants (ρ.comp C.subtype)) :
     ρ.uOperator C hC t (ρ.uOperator C hC t' v) = ρ.uOperator C hC (t * t') v := by
-  -- `U_t` takes the same value at `ρ(t') v` and at its average `U_{t'} v`
-  rw [uOperator_apply ρ C hC t', map_smoothAverage_of_forall_apply_eq _ hC _ fun c ↦ ?_,
-    uOperator_apply, uOperator_apply, map_mul, mul_apply_eq_comp]
-  -- `c = a b`, where `b` fixes `ρ(t') v` since `t'⁻¹ b t' ∈ C` and `v ∈ V^C`
-  obtain ⟨a, b, hcab, ha, hb⟩ := h c c.property
-  have hb' : ρ b (ρ t' v) = ρ t' v := by
-    apply mem_stabilizer.1
-    rw [stabilizer_conj, ← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv,
-      MulAut.conj_symm_apply]
-    exact mem_invariants_comp_subtype_iff.1 hv hb
-  -- and `U_t ρ(a) = U_{(t a t⁻¹) t} = U_t` since `t a t⁻¹ ∈ C`
-  have hta : ρ.uOperator C hC (t * a) = ρ.uOperator C hC t := by
-    rw [← uOperator_mul_left_of_mem ρ C hC ha t, inv_mul_cancel_right]
-  rw [MonoidHom.comp_apply, Subgroup.coe_subtype, hcab, map_mul, mul_apply_eq_comp, hb']
-  conv_rhs => rw [← hta]
-  rw [uOperator_apply, uOperator_apply, map_mul, mul_apply_eq_comp]
+  rw [uOperator_apply ρ C hC t', uOperator_apply ρ C hC t,
+    map_apply_smoothAverage_of_factor ρ C hC (smoothAverage (ρ.comp C.subtype) hC)
+      (fun c hc w ↦ smoothAverage_apply_apply (ρ.comp C.subtype) hC ⟨c, hc⟩ w) (v := ρ t' v)
+      fun c hc ↦ by
+        obtain ⟨a, b, hcab, ha, hb⟩ := h c hc
+        refine ⟨a, b, hcab, ha, ?_⟩
+        apply mem_stabilizer.1
+        rw [stabilizer_conj, ← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv,
+          MulAut.conj_symm_apply]
+        exact mem_invariants_comp_subtype_iff.1 hv hb,
+    uOperator_apply, map_mul, mul_apply_eq_comp]
 
 /-! ### The operators `U_t` on the invariants -/
 

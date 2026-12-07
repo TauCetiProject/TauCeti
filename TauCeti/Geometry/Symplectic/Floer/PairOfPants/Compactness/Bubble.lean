@@ -359,17 +359,13 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_of_rec
   refine ⟨δ, hδ, κ, hκ, fun p u E hpC hu hfl hint hE ↦ ?_⟩
   obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl,
     hint_v, hδm, hm, hmE, hbub⟩ := hacc hpC hu hfl hint hE
-  refine ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl,
-    hint_v, hδm, hm, hmE, fun z hz ↦ ?_⟩
-  obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwm⟩ := hbub z hz
   -- The bubble is holomorphic for the frozen structure `J_{p₀}(z, ·)`, a smooth structure tamed
   -- by `ω`.
-  obtain ⟨J₀, hJJ₀⟩ := hJ₀ p₀ hp₀ z (hZ hz)
-  obtain ⟨b, hbconv, hb, hbhol, hbS⟩ :=
-    hω.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq hωc
-      (hJt (p₀, z) (hCW ⟨hp₀, hZ hz⟩)) hJJ₀ he he_inj (hw.of_le (by simp)) hhol
-      (hκ p₀ hp₀ z (hZ hz)) hκw hwm hwconv
-  exact ⟨ψ, c', ε, b, J₀, hψ, hε, hc', hε0, hbconv, hJJ₀, hb, hbhol, hbS⟩
+  exact ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl,
+    hint_v, hδm, hm, hmE, fun z hz ↦
+      hω.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le hωc
+        (hJt (p₀, z) (hCW ⟨hp₀, hZ hz⟩)) (hJ₀ p₀ hp₀ z (hZ hz)) he he_inj
+        (hκ p₀ hp₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩
 
 /-- **Gromov–Floer compactness for families of Floer pairs of pants cylindrical in the fixed end
 charts, with a bubble at every bubbling point.** The case of an output end that is not recentred
