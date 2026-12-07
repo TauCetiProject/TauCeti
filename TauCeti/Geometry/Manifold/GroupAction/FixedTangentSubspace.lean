@@ -222,6 +222,19 @@ theorem mem_fixedTangentSubspace_iff_of_coe_eq_image (hK : (K : Set G) = f '' S)
     obtain ⟨a, ha, rfl⟩ := hg
     exact hv a ha
 
+/-- At a point whose stabilizer is the subgroup `K`, the tangent vectors fixed by `K` are the
+invariant vectors of the tangent representation of the stabilizer. -/
+theorem invariants_tangentRepresentation_eq_fixedTangentSubspace_of_stabilizer_eq {y : M}
+    (hK : stabilizer G y = K)
+    (hd : ∀ g ∈ stabilizer G y, MDifferentiableAt I I (fun z : M ↦ g • z) y) :
+    (tangentRepresentation hd).toRepresentation.invariants = fixedTangentSubspace I K y := by
+  have hy : y ∈ MulAction.fixedPoints K M := fun k ↦
+    mem_stabilizer_iff.1 (hK ▸ k.property : (k : G) ∈ stabilizer G y)
+  ext v
+  rw [mem_invariants_tangentRepresentation_iff,
+    mem_fixedTangentSubspace_iff_of_coe_eq_image (f := id) (S := K) (by simp) hy, hK]
+  rfl
+
 end Image
 
 section Trivial
