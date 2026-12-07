@@ -120,7 +120,9 @@ theorem cauchySeq_apply (h : V.IsRelativelyBounded A a b) (z : ℕ → A.domain)
     (hz : CauchySeq (fun n ↦ (z n : E))) (hAz : CauchySeq (fun n ↦ A (z n))) :
     CauchySeq (fun n ↦ V ⟨z n, h.domain_le (z n).property⟩) := by
   rw [cauchySeq_iff_tendsto_dist_atTop_0] at hz hAz ⊢
-  refine squeeze_zero (fun _ ↦ dist_nonneg) (fun p ↦ ?_) ?_
+  refine squeeze_zero
+    (g := fun p ↦ a * dist (z p.1 : E) (z p.2 : E) + b * dist (A (z p.1)) (A (z p.2)))
+    (fun _ ↦ dist_nonneg) (fun p ↦ ?_) ?_
   · simpa only [dist_eq_norm] using h.norm_sub_apply_le (z p.1) (z p.2)
   · simpa using (hz.const_mul a).add (hAz.const_mul b)
 
