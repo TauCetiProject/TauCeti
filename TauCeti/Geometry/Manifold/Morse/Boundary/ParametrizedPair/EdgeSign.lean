@@ -48,7 +48,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `bijective_parametrizedPairComparison_comp_inr`: at the points over the edges of a family with
   transverse edges, the comparison map at fixed parameter is an isomorphism.
-* `parametrizedEdgeSign_eq_one_or_eq_neg_one`: the signs of these points are `±1`.
+* `parametrizedEdgeSign_eq_one_or_eq_neg_one`, `parametrizedEdgeSign_eq_one_or_eq_neg_one_of_edge`:
+  the signs of these points are `±1`.
 
 ## References
 
@@ -169,6 +170,20 @@ theorem parametrizedEdgeSign_eq_one_or_eq_neg_one (hedge : HasTransverseEdges hX
       hX₀.parametrizedEdgeSign hX₁ φp φq Φ op oq hpq z = -1 :=
   Orientation.linearMapSign_eq_one_or_eq_neg_one_of_bijective
     (bijective_parametrizedPairComparison_comp_inr hφp hφq hedge hf₀ hpq hz he)
+
+/-- **The sign of the point `(l, y)` over the edge `λ = l` is `±1`**, for `l = 0` or `l = 1`,
+`y ∈ W^u_{X₀}(p)` with `Φ l y ∈ W^s_{X₁}(q)`, a family with transverse edges and a Morse function
+`f₀`. -/
+theorem parametrizedEdgeSign_eq_one_or_eq_neg_one_of_edge (hedge : HasTransverseEdges hX₀ hX₁ Φ)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    {op : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₀ p))}
+    {oq : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₁ q))}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q) {l : ℝ}
+    (hl : l = 0 ∨ l = 1) {y : M} (hy : y ∈ hX₀.flow.unstableSet p ∩ Φ l ⁻¹' hX₁.flow.stableSet q) :
+    hX₀.parametrizedEdgeSign hX₁ φp φq Φ op oq hpq (l, y) = 1 ∨
+      hX₀.parametrizedEdgeSign hX₁ φp φq Φ op oq hpq (l, y) = -1 :=
+  parametrizedEdgeSign_eq_one_or_eq_neg_one hφp hφq hedge hf₀ hpq
+    (mem_parametrizedPairSlice_of_edge hl hy) hl
 
 end EdgeSign
 

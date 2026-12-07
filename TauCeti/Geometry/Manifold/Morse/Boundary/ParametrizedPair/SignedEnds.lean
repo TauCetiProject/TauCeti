@@ -61,6 +61,10 @@ The local maxima and minima of a compact space oriented by coordinates are equal
 (`TauCeti.ncard_setOf_isLocalMax_eq_ncard_setOf_isLocalMin_of_forall_exists_homeomorph_Ico`), which
 is the identity.
 
+This is the parametrized counterpart of
+`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SignedChainMap`, with the points over the edges as
+two extra kinds of ends, and follows its construction and proof.
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`:
@@ -304,7 +308,8 @@ for a sign `ε`, near the middle component `w.2.1` of every record `w` close to 
 continuous along the parametrized intersection and `ε κ` orders it as `G w.2.1` does. Then `x` has
 a coordinate `ψ`, continuous and injective near it, ordering the records near every other nearby
 record `z` as `G z.2.1` does, with a local minimum at `x` if `ε s = 1` and a local maximum if
-`ε s = -1`. -/
+`ε s = -1`. This is `TauCeti.exists_orientingCoordinate_of_tendsto_comp_atBot` for the records,
+with the half-open chart at `x` and the separation of the ends from the local models. -/
 private theorem exists_coordinate_of_tendsto_atBot {G : ℝ × M → ℝ × M → ℝ}
     {Uref : parametrizedRecordClosure hX₀ hX₁ Φ p q c₀ c₁ →
       Set (parametrizedRecordClosure hX₀ hX₁ Φ p q c₀ c₁)}
@@ -332,37 +337,15 @@ private theorem exists_coordinate_of_tendsto_atBot {G : ℝ × M → ℝ × M �
   obtain ⟨-, hBx, -, -, -, hint, hsep⟩ := parametrizedRecordClosure_localModels h h₀ h₁ hf₀ hf₁
     hΦ hΨ hΨΦ hΦΨ hedge hind hc₀ hgap₀ hc₁ hgap₁
   obtain ⟨N, hN, δ, hδ, e, he⟩ := hBx x hxB
-  obtain ⟨hSo, hrec, -⟩ := parametrizedRecords_facts h h₀ h₁ hf₀ hf₁ hΦ hind hc₀ hgap₀ hc₁ hgap₁
-  -- Near `x`, the other points are records of points with `0 < λ < 1`.
-  have hnear₀ : ∀ᶠ w in 𝓝[≠] x, w ∈ interiorRecords hX₀ hX₁ Φ p q c₀ c₁ :=
-    (hsep x).mono fun w hw ↦ (hint w hw).1
-  have hval : Tendsto (↑) (𝓝[≠] x)
-      (𝓝[hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q]
-        (x : M × (ℝ × M) × M)) :=
-    tendsto_nhdsWithin_iff.2 ⟨continuous_subtypeVal.continuousAt.tendsto.mono_left
-      nhdsWithin_le_nhds, hnear₀.mono fun w hw ↦ (hrec w hw.1) ▸ mem_image_of_mem _ hw.1⟩
-  have hπc : Continuous fun w : parametrizedRecordClosure hX₀ hX₁ Φ p q c₀ c₁ ↦
-      (w : M × (ℝ × M) × M).2.1 :=
-    (continuous_fst.comp continuous_snd).comp continuous_subtypeVal
-  -- So near `x`, `κ` is continuous on the records and orders them like `G`.
-  have hnear : ∀ᶠ w in 𝓝 x, w ≠ x → w ∈ interiorRecords hX₀ hX₁ Φ p q c₀ c₁ ∧
-      ContinuousAt (fun w : parametrizedRecordClosure hX₀ hX₁ Φ p q c₀ c₁ ↦
-        κ (w : M × (ℝ × M) × M).2.1) w ∧
-      ∀ᶠ w' : parametrizedRecordClosure hX₀ hX₁ Φ p q c₀ c₁ in 𝓝 w,
-        (ε * κ (w : M × (ℝ × M) × M).2.1 < ε * κ (w' : M × (ℝ × M) × M).2.1 ↔
-          G (w : M × (ℝ × M) × M).2.1 (w : M × (ℝ × M) × M).2.1 <
-            G (w : M × (ℝ × M) × M).2.1 (w' : M × (ℝ × M) × M).2.1) ∧
-        (ε * κ (w' : M × (ℝ × M) × M).2.1 < ε * κ (w : M × (ℝ × M) × M).2.1 ↔
-          G (w : M × (ℝ × M) × M).2.1 (w' : M × (ℝ × M) × M).2.1 <
-            G (w : M × (ℝ × M) × M).2.1 (w : M × (ℝ × M) × M).2.1) := by
-    filter_upwards [eventually_nhdsWithin_iff.1 (hnear₀.and (hval.eventually hκ))] with w hw hwx
-    obtain ⟨hwP, hwc, hwB⟩ := hw hwx
-    have hπ := tendsto_nhdsWithin_iff.2 ⟨hπc.continuousAt, hSo.mem_nhds hwP.1⟩
-    exact ⟨hwP, hwc.tendsto.comp hπ, hπ.eventually hwB⟩
-  exact exists_orientingCoordinate_of_tendsto_atBot
+  obtain ⟨-, hrec, -⟩ := parametrizedRecords_facts h h₀ h₁ hf₀ hf₁ hΦ hind hc₀ hgap₀ hc₁ hgap₁
+  -- Near `x`, the other points are records of points with `0 < λ < 1`, so of the slice.
+  exact exists_orientingCoordinate_of_tendsto_comp_atBot
     (isOpen_interiorRecords h h₀ h₁ hf₀ hf₁ hΦ hind hc₀ hgap₀ hc₁ hgap₁) (fun hx ↦ hxS hx.1)
+    ((hsep x).mono fun w hw ↦ (hint w hw).1) continuous_subtypeVal
+    (π := fun w : M × (ℝ × M) × M ↦ w.2.1) (continuous_fst.comp continuous_snd)
+    (fun w hw ↦ (hrec w hw.1) ▸ mem_image_of_mem _ hw.1) (fun _ hw ↦ hw.1)
     (fun z hz ↦ have ⟨hUo, hUm, _, hUc, hUi⟩ := hUref z hz; ⟨hUo, hUm, hUc, hUi⟩) hN hδ e he hε hs
-    hnear (hlim.comp hval)
+    hlim hκ
 
 variable (hX₀ hX₁ Φ p q c₀ c₁) in
 /-- The function `w ↦ G z w.2.1` on the compactified parametrized intersection. -/
@@ -415,7 +398,7 @@ private theorem isLocalMin_isLocalMax_of_edge {G : ℝ × M → ℝ × M → ℝ
     refine tendsto_nhdsWithin_iff.2 ⟨hπx ▸ ((continuous_fst.comp continuous_snd).comp
       continuous_subtypeVal).continuousAt, ?_⟩
     filter_upwards [hSo.mem_nhds (show (x : M × (ℝ × M) × M).2.1 ∈ _ from hπx ▸ hz)] with w hw
-    exact ⟨⟨mem_univ _, (mem_parametrizedPairSlice.1 hw).2.1⟩, (mem_parametrizedPairSlice.1 hw).2.2⟩
+    exact parametrizedPairSlice_subset_prod_inter_preimage hw
   -- The other records near `x` lie over `0 < λ < 1`.
   have hnear : ∀ᶠ w in 𝓝 x, w = x ∨ w ∈ interiorRecords hX₀ hX₁ Φ p q c₀ c₁ := by
     filter_upwards [eventually_nhdsWithin_iff.1 (hsep x)] with w hw
@@ -503,8 +486,7 @@ private theorem parametrizedRecord_notMem_brokenRecords {l : ℝ} (hl : l = 0 �
       hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ∪
         hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁ :=
   (hX₀.disjoint_parametrizedRecords_brokenRecords hX₁ Φ).notMem_of_mem_left
-    (mem_image_of_mem _ (mem_parametrizedPairSlice.2
-      ⟨by rcases hl with rfl | rfl <;> simp, hy.1, hy.2⟩))
+    (mem_image_of_mem _ (mem_parametrizedPairSlice_of_edge hl hy))
 
 include h h₀ h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hedge hind hc₀ hgap₀ hc₁ hgap₁ in
 /-- **The coordinate at a configuration broken at the source.** The crossing times `σ` of the level
@@ -531,8 +513,8 @@ private theorem exists_coordinate_of_mem_parametrizedSourceBrokenRecords
   have hRs := hX₀.parametrizedSourceBrokenRecords_eq_image hX₁ Φ (q := q) (c₁ := c₁) hc₀ hgap₀
   obtain ⟨c, hc, hcx⟩ := hRs.subset hxs
   have hA := tendsto_of_mem_morseSourceBrokenDegreeOneSet (c₁ := c₁) hc₀ hgap₀ hc
-  have hB := eventually_eventually_mul_lt_iff_of_mem_morseSourceBrokenDegreeOneSet h h₀ hf₀ hΦ
-    𝔬₀ 𝔬₁ hind hc₀ hgap₀ (c₁ := c₁) hG hc
+  have hB := eventually_eventually_mul_lt_iff_of_mem_morseSourceBrokenDegreeOneSet h h₀ hf₀
+    (hΦ.of_le (by simp)) 𝔬₀ 𝔬₁ hind hc₀ hgap₀ (c₁ := c₁) hG hc
   dsimp only at hcx
   rw [hcx] at hA hB
   have hε := sourceBrokenDegreeOneSign_eq_one_or_eq_neg_one h h₀ hf₀ 𝔬₀ 𝔬₁ hc
@@ -575,9 +557,9 @@ private theorem exists_coordinate_of_mem_parametrizedTargetBrokenRecords
   obtain ⟨-, -, hBr⟩ := parametrizedRecords_facts h h₀ h₁ hf₀ hf₁ hΦ hind hc₀ hgap₀ hc₁ hgap₁
   have hRt := hX₀.parametrizedTargetBrokenRecords_eq_image hX₁ Φ (p := p) (c₀ := c₀) hc₁ hgap₁
   obtain ⟨c, hc, hcx⟩ := hRt.subset hxt
-  have hA := tendsto_of_mem_morseTargetBrokenDegreeOneSet (c₀ := c₀) hΦ hc₁ hgap₁ hc
+  have hA := tendsto_of_mem_morseTargetBrokenDegreeOneSet (c₀ := c₀) hΦ.continuous hc₁ hgap₁ hc
   have hB := eventually_eventually_mul_lt_iff_of_mem_morseTargetBrokenDegreeOneSet h h₁ hf₀ hf₁
-    hΦ 𝔬₀ 𝔬₁ hind hc₁ hgap₁ (c₀ := c₀) hG hc
+    (hΦ.of_le (by simp)) 𝔬₀ 𝔬₁ hind hc₁ hgap₁ (c₀ := c₀) hG hc
   dsimp only at hcx
   rw [hcx] at hA hB
   have hε := targetBrokenDegreeOneSign_eq_one_or_eq_neg_one h h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ hc
@@ -775,13 +757,7 @@ private theorem image_parametrizedRecord_edge {l : ℝ} (hl : l = 0 ∨ l = 1) :
     obtain ⟨-, hy₁, hy₂⟩ := mem_parametrizedPairSlice.1 hz
     exact ⟨y, ⟨hy₁, hy₂⟩, rfl⟩
   · rintro ⟨y, hy, rfl⟩
-    exact ⟨(l, y), ⟨mem_parametrizedPairSlice.2 ⟨by rcases hl with rfl | rfl <;> simp, hy.1, hy.2⟩,
-      rfl⟩, rfl⟩
-
-/-- Distinct pairs have distinct records. -/
-private theorem injective_parametrizedRecord :
-    Injective (hX₀.parametrizedRecord hX₁ Φ c₀ c₁) := fun z z' hzz' ↦ by
-  simpa [parametrizedRecord_apply] using congrArg (fun w : M × (ℝ × M) × M ↦ w.2.1) hzz'
+    exact ⟨(l, y), ⟨mem_parametrizedPairSlice_of_edge hl hy, rfl⟩, rfl⟩
 
 include h h₀ h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hedge hind hc₀ hgap₀ hc₁ hgap₁ in
 /-- The configurations broken at the source and at the target, and the points over the two edges,
@@ -805,23 +781,7 @@ private theorem finite_ends :
       (hX₀.injOn_parametrizedTargetBrokenRecords hX₁ Φ hc₁ hgap₁),
     Finite.of_finite_image (hfinE.subset (subset_union_left.trans subset_union_right)) ?_,
     Finite.of_finite_image (hfinE.subset (subset_union_right.trans subset_union_right)) ?_⟩ <;>
-  exact fun y _ y' _ hyy' ↦ congrArg Prod.snd (injective_parametrizedRecord hyy')
-
-/-- At an end `y` of a compact space modelled on the half-line and oriented by coordinates `φ`,
-if one of two conditions `A` and `A'` holds, with `A` forcing a local maximum of `φ y` at `y` and
-`A'` a local minimum, then `φ y` has a local maximum exactly when `A` holds and a local minimum
-exactly when `A'` holds. -/
-private theorem isLocalMax_iff_and_isLocalMin_iff {X : Type*} [TopologicalSpace X] {B : Set X}
-    (hB : ∀ x ∈ B, ∃ N ∈ 𝓝 x, ∃ (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
-      (e ⟨0, left_mem_Ico.2 hδ⟩ : X) = x)
-    (hX : ∀ x ∉ B, ∃ N ∈ 𝓝 x, ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N)) {U : X → Set X}
-    {φ : X → X → ℝ} (hφ : IsOrientingCoordinates U φ) {y : X} (hy : y ∈ B) {A A' : Prop}
-    (hAA : A ∨ A') (hA : A → IsLocalMax (φ y) y) (hA' : A' → IsLocalMin (φ y) y) :
-    (IsLocalMax (φ y) y ↔ A) ∧ (IsLocalMin (φ y) y ↔ A') := by
-  have hex := hφ.isLocalMax_iff_not_isLocalMin_of_forall_exists_homeomorph_Ico
-    (Module.finrank_self ℝ) hB hX hy
-  exact ⟨⟨fun hmax ↦ hAA.resolve_right fun h' ↦ hex.1 hmax (hA' h'), hA⟩,
-    ⟨fun hmin ↦ hAA.resolve_left fun h' ↦ hex.1 (hA h') hmin, hA'⟩⟩
+  exact fun y _ y' _ hyy' ↦ congrArg Prod.snd (hX₀.injective_parametrizedRecord hX₁ Φ c₀ c₁ hyy')
 
 include h h₀ h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hedge hind hc₀ hgap₀ hc₁ hgap₁ in
 /-- **Counting the ends by kind.** For a predicate `P` on the compactified parametrized
@@ -890,7 +850,7 @@ private theorem ncard_sep_ends {P : parametrizedRecordClosure hX₀ hX₁ Φ p q
   -- Count each kind through its records.
   have hinj (l : ℝ) : InjOn (fun y ↦ hX₀.parametrizedRecord hX₁ Φ c₀ c₁ (l, y))
       (hX₀.flow.unstableSet p ∩ Φ l ⁻¹' hX₁.flow.stableSet q) :=
-    fun y _ y' _ hyy' ↦ congrArg Prod.snd (injective_parametrizedRecord hyy')
+    fun y _ y' _ hyy' ↦ congrArg Prod.snd (hX₀.injective_parametrizedRecord hX₁ Φ c₀ c₁ hyy')
   congr 1
   · refine ncard_sep_eq_add Subtype.val_injective hfs hft
       (hX₀.injOn_parametrizedSourceBrokenRecords hX₁ Φ hc₀ hgap₀)
@@ -907,7 +867,7 @@ private theorem ncard_sep_ends {P : parametrizedRecordClosure hX₀ hX₁ Φ p q
       (fun y hy ↦ hP₀ y (hBeB hy)) (fun y hy ↦ hP₁ y (hBeB hy))
     · refine disjoint_left.2 ?_
       rintro _ ⟨y, -, rfl⟩ ⟨y', -, hyy'⟩
-      exact zero_ne_one (congrArg Prod.fst (injective_parametrizedRecord hyy')).symm
+      exact zero_ne_one (congrArg Prod.fst (hX₀.injective_parametrizedRecord hX₁ Φ c₀ c₁ hyy')).symm
     · rw [Subtype.image_preimage_coe, inter_eq_right.2 fun w hw ↦ hBsub
         (by rw [parametrizedEndRecords_def]; exact .inr hw),
         image_parametrizedRecord_edge (.inl rfl), image_parametrizedRecord_edge (.inr rfl)]
@@ -950,7 +910,8 @@ private theorem ncard_add_ncard_eq_ncard_add_ncard :
       Set (parametrizedRecordClosure hX₀ hX₁ Φ p q c₀ c₁)), ∀ {A A' : Prop}, A ∨ A' →
         (A → IsLocalMax (φ y) y) → (A' → IsLocalMin (φ y) y) →
           (IsLocalMax (φ y) y ↔ A) ∧ (IsLocalMin (φ y) y ↔ A') :=
-    fun y hy ↦ isLocalMax_iff_and_isLocalMin_iff hBm hXm hφ hy
+    fun y hy ↦ hφ.isLocalMax_iff_and_isLocalMin_iff_of_forall_exists_homeomorph_Ico
+      (Module.finrank_self ℝ) hBm hXm hy
   have hεs := fun (c : criticalPoints 𝓘(ℝ, E) f₀ × M × (ℝ × M))
       (hc : c ∈ morseSourceBrokenDegreeOneSet f₁ (hX₀.parametrizedPairSlice hX₁ Φ) hX₀ p q) ↦
     sourceBrokenDegreeOneSign_eq_one_or_eq_neg_one h h₀ hf₀ 𝔬₀ 𝔬₁ hc
@@ -959,10 +920,9 @@ private theorem ncard_add_ncard_eq_ncard_add_ncard :
     targetBrokenDegreeOneSign_eq_one_or_eq_neg_one h h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ hc
   have hεe := fun (l : ℝ) (hl : l = 0 ∨ l = 1) (y : M)
       (hy : y ∈ hX₀.flow.unstableSet p ∩ Φ l ⁻¹' hX₁.flow.stableSet q) ↦
-    parametrizedEdgeSign_eq_one_or_eq_neg_one (𝔬₀.coord_mfderiv_chart p)
+    parametrizedEdgeSign_eq_one_or_eq_neg_one_of_edge (𝔬₀.coord_mfderiv_chart p)
       (𝔬₁.coord_mfderiv_chart q) hedge hf₀ hind (op := 𝔬₀.orientation p) (oq := 𝔬₁.orientation q)
-      ((mem_parametrizedPairSlice (z := (l, y))).2
-        ⟨by rcases hl with rfl | rfl <;> simp, hy.1, hy.2⟩) hl
+      hl hy
   -- Count the local maxima and the local minima of the coordinates at the ends, by kind.
   have hmax := ncard_sep_ends h h₀ h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hedge hind hc₀ hgap₀ hc₁ hgap₁
     (P := fun x ↦ IsLocalMax (φ x) x)
@@ -1041,11 +1001,9 @@ theorem finsum_mem_brokenDegreeOneSign_eq_parametrizedEdgeCoeff_sub
     hc₁ hgap₁
   have hεe (l : ℝ) (hl : l = 0 ∨ l = 1) (y : M)
       (hy : y ∈ hX₀.flow.unstableSet p ∩ Φ l ⁻¹' hX₁.flow.stableSet q) :=
-    parametrizedEdgeSign_eq_one_or_eq_neg_one (𝔬₀.coord_mfderiv_chart p)
+    parametrizedEdgeSign_eq_one_or_eq_neg_one_of_edge (𝔬₀.coord_mfderiv_chart p)
       (𝔬₁.coord_mfderiv_chart q) hedge hf₀ hind (op := 𝔬₀.orientation p)
-      (oq := 𝔬₁.orientation q)
-      ((mem_parametrizedPairSlice (z := (l, y))).2
-        ⟨by rcases hl with rfl | rfl <;> simp, hy.1, hy.2⟩) hl
+      (oq := 𝔬₁.orientation q) hl hy
   rw [parametrizedEdgeCoeff_of_morseIndex_eq hind, parametrizedEdgeCoeff_of_morseIndex_eq hind,
     finsum_mem_eq_ncard_sub_ncard hft
       fun x hx ↦ targetBrokenDegreeOneSign_eq_one_or_eq_neg_one h h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ hx,

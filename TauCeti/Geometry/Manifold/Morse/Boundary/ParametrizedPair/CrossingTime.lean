@@ -14,7 +14,8 @@ import TauCeti.Dynamics.Flow.Lyapunov
 
 Let `f₀` and `f₁` be Morse functions on a compact boundaryless manifold `M`, with Morse–Smale
 pseudo-gradients `X₀` and `X₁` adapted to them and orientation data `𝔬₀`, `𝔬₁`, and `Φ` a
-Morse–Smale family of maps with `(λ, y) ↦ Φ λ y` smooth. For critical points `p` of `f₀` and `q` of
+Morse–Smale family of maps with `(λ, y) ↦ Φ λ y` continuously differentiable (only continuous
+for the limits of the crossing times at the target). For critical points `p` of `f₀` and `q` of
 `f₁` of the same index, the parametrized intersection from `p` to `q` is one-dimensional and
 oriented at each of its points, and its compactification, built from records in
 `M × (ℝ × M) × M` (`TauCeti.IsAdaptedPseudoGradient.parametrizedRecord`), has the records of the
@@ -85,7 +86,7 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
   {Φ : ℝ → M → M}
   (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ) (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
   (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
-  (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Φ))
+  (hΦc : Continuous (uncurry Φ)) (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
   (𝔬₀ : MorseOrientation f₀ X₀) (𝔬₁ : MorseOrientation f₁ X₁)
   {p : criticalPoints 𝓘(ℝ, E) f₀} {q : criticalPoints 𝓘(ℝ, E) f₁}
   (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q)
@@ -183,7 +184,7 @@ theorem tendsto_of_mem_morseSourceBrokenDegreeOneSet
     (by rw [ha₁c]; exact hza) hy₀ ?_), hy₀, hev.mono fun _ h ↦ h.1⟩
   simpa only [Flow.map_neg_apply_map] using hw
 
-include hΦ hc₁ hgap₁ in
+include hΦc hc₁ hgap₁ in
 /-- **Crossing times near a configuration broken at the target.** At the records `w` of points of
 the parametrized intersection tending to the record of a configuration `(b, z, y)` broken at the
 target, the image `Φ w.2.1` lies above the level `c₁`, its `X₁`-orbit crosses `c₁` at a time
@@ -220,7 +221,7 @@ theorem tendsto_of_mem_morseTargetBrokenDegreeOneSet
   set l := 𝓝[hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q]
     (hX₀.upperLevelPoint c₀ z.2, z, hX₁.levelPoint c₁ y)
   have hw : Tendsto (fun w : M × (ℝ × M) × M ↦ Φ w.2.1.1 w.2.1.2) l (𝓝 (Φ z.1 z.2)) :=
-    ((hΦ.continuous.comp (continuous_fst.comp continuous_snd)).tendsto _).mono_left
+    ((hΦc.comp (continuous_fst.comp continuous_snd)).tendsto _).mono_left
       nhdsWithin_le_nhds
   have hev : ∀ᶠ w in l, (w.2.1 ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧
       c₁ < f₁ (Φ w.2.1.1 w.2.1.2)) ∧
@@ -255,7 +256,7 @@ private theorem continuousWithinAt_levelCrossingTime_snd {w : ℝ × M}
     with z hz hzc
   exact ⟨hz, hzc⟩
 
-include hΦ hc₁ hgap₁ in
+include hΦc hc₁ hgap₁ in
 /-- The crossing time of the level `c₁` along the `X₁`-orbits of the images under the family is
 continuous along the parametrized intersection at its points with image above `c₁`. -/
 private theorem continuousWithinAt_levelCrossingTime_uncurry {w : ℝ × M}
@@ -266,10 +267,10 @@ private theorem continuousWithinAt_levelCrossingTime_uncurry {w : ℝ × M}
   have hτc := hX₁.continuousOn_levelCrossingTime_stableSet hc₁ hgap₁ (Φ w.1 w.2)
     ⟨(mem_parametrizedPairSlice.1 hwS).2.2, hc₁.trans hwc⟩
   refine (ContinuousWithinAt.comp (s := {z : ℝ × M | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧
-    f₁ q < f₁ (Φ z.1 z.2)}) (f := uncurry Φ) hτc hΦ.continuous.continuousWithinAt
+    f₁ q < f₁ (Φ z.1 z.2)}) (f := uncurry Φ) hτc hΦc.continuousWithinAt
       fun z hz ↦ ⟨(mem_parametrizedPairSlice.1 hz.1).2.2, hz.2⟩).mono_of_mem_nhdsWithin ?_
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-    (((hcont₁.comp hΦ.continuous).tendsto w).eventually (lt_mem_nhds (hc₁.trans hwc)))]
+    (((hcont₁.comp hΦc).tendsto w).eventually (lt_mem_nhds (hc₁.trans hwc)))]
     with z hz hzc
   exact ⟨hz, hzc⟩
 
@@ -307,7 +308,6 @@ theorem eventually_eventually_mul_lt_iff_of_mem_morseSourceBrokenDegreeOneSet
               -(hX₀.sourceBrokenDegreeOneSign 𝔬₀ (hX₀.parametrizedPairDegreeOneSign hX₁ 𝔬₀ 𝔬₁ Φ)
                 p q x : ℝ) * Flow.levelCrossingTime hX₀.flow f₀ c₀ w.2.1.2 ↔
             G w.2.1 w' < G w.2.1 w.2.1) := by
-  have hΦ₁ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ) := hΦ.of_le (by simp)
   obtain ⟨-, hy₀, hev⟩ := tendsto_of_mem_morseSourceBrokenDegreeOneSet (c₁ := c₁) hc₀ hgap₀ hx
   obtain ⟨a, y, z⟩ := x
   obtain ⟨hpa, hqa, hy, hz⟩ := (mem_morseSourceBrokenDegreeOneSet hX₀).1 hx
@@ -334,18 +334,15 @@ theorem eventually_eventually_mul_lt_iff_of_mem_morseSourceBrokenDegreeOneSet
         (hX₀.levelPoint c₀ y, z, hX₁.lowerLevelPoint c₁ (Φ z.1 z.2))) (𝓝 z) :=
     ((continuous_fst.comp continuous_snd).tendsto _).mono_left nhdsWithin_le_nhds
   have hord := eventually_lt_iff_mul_levelCrossingTime_sub_pos_of_parametrizedSourceBroken hφp
-    hφa hφq h₀ h hf₀ hΦ₁ hpa hqa ha₁ hz (𝔬₀.orientation p) (𝔬₀.orientation a)
+    hφa hφq h₀ h hf₀ hΦ hpa hqa ha₁ hz (𝔬₀.orientation p) (𝔬₀.orientation a)
     (𝔬₁.orientation q) hw (hev.mono fun _ h ↦ h.1) (by rw [ha₁c]; exact hy₀)
   rw [ha₁c, hε] at hord
   filter_upwards [hord, hev] with w hwo ⟨hwS, hwc⟩
   obtain ⟨hGd, hGpos⟩ := hG w.2.1 hwS
   refine ⟨?_, ?_⟩
   · exact continuousWithinAt_levelCrossingTime_snd hc₀ hgap₀ hwS hwc
-  · have hSA : hX₀.parametrizedPairSlice hX₁ Φ p q ⊆
-        univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet q := fun z hz ↦
-      ⟨⟨mem_univ _, (mem_parametrizedPairSlice.1 hz).2.1⟩, (mem_parametrizedPairSlice.1 hz).2.2⟩
-    filter_upwards [nhdsWithin_mono _ hSA (hwo (G w.2.1) hGd fun hC b hb ↦ hGpos hC b hb)]
-      with w' hw'
+  · filter_upwards [nhdsWithin_mono _ parametrizedPairSlice_subset_prod_inter_preimage
+      (hwo (G w.2.1) hGd fun hC b hb ↦ hGpos hC b hb)] with w' hw'
     constructor
     · rw [hw'.1, mul_sub, sub_pos]
     · rw [hw'.2, mul_sub, sub_pos, neg_mul, neg_mul, neg_lt_neg_iff]
@@ -384,8 +381,8 @@ theorem eventually_eventually_mul_lt_iff_of_mem_morseTargetBrokenDegreeOneSet
               (hX₁.targetBrokenDegreeOneSign 𝔬₁ (hX₀.parametrizedPairDegreeOneSign hX₁ 𝔬₀ 𝔬₁ Φ)
                 p q x : ℝ) * Flow.levelCrossingTime hX₁.flow f₁ c₁ (Φ w.2.1.1 w.2.1.2) ↔
             G w.2.1 w' < G w.2.1 w.2.1) := by
-  have hΦ₁ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ) := hΦ.of_le (by simp)
-  obtain ⟨-, hy₀, hev⟩ := tendsto_of_mem_morseTargetBrokenDegreeOneSet (c₀ := c₀) hΦ hc₁ hgap₁ hx
+  obtain ⟨-, hy₀, hev⟩ :=
+    tendsto_of_mem_morseTargetBrokenDegreeOneSet (c₀ := c₀) hΦ.continuous hc₁ hgap₁ hx
   obtain ⟨b, z, y⟩ := x
   obtain ⟨hpb, hbq, hz, hy⟩ := (mem_morseTargetBrokenDegreeOneSet hX₁).1 hx
   dsimp only at hpb hbq hz hy hy₀ hev ⊢
@@ -411,18 +408,15 @@ theorem eventually_eventually_mul_lt_iff_of_mem_morseTargetBrokenDegreeOneSet
         (hX₀.upperLevelPoint c₀ z.2, z, hX₁.levelPoint c₁ y)) (𝓝 z) :=
     ((continuous_fst.comp continuous_snd).tendsto _).mono_left nhdsWithin_le_nhds
   have hord := eventually_lt_iff_mul_levelCrossingTime_sub_pos_of_parametrizedTargetBroken hφp
-    hφb hφq h₁ h hf₀ hf₁ hΦ₁ hpb hbq hz ha₂ (𝔬₀.orientation p) (𝔬₁.orientation b)
+    hφb hφq h₁ h hf₀ hf₁ hΦ hpb hbq hz ha₂ (𝔬₀.orientation p) (𝔬₁.orientation b)
     (𝔬₁.orientation q) hw (hev.mono fun _ h ↦ h.1) (by rw [ha₂c]; exact hy₀)
   rw [ha₂c, hε] at hord
   filter_upwards [hord, hev] with w hwo ⟨hwS, hwc⟩
   obtain ⟨hGd, hGpos⟩ := hG w.2.1 hwS
   refine ⟨?_, ?_⟩
-  · exact continuousWithinAt_levelCrossingTime_uncurry hΦ hc₁ hgap₁ hwS hwc
-  · have hSA : hX₀.parametrizedPairSlice hX₁ Φ p q ⊆
-        univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet q := fun z hz ↦
-      ⟨⟨mem_univ _, (mem_parametrizedPairSlice.1 hz).2.1⟩, (mem_parametrizedPairSlice.1 hz).2.2⟩
-    filter_upwards [nhdsWithin_mono _ hSA (hwo (G w.2.1) hGd fun hC b hb ↦ hGpos hC b hb)]
-      with w' hw'
+  · exact continuousWithinAt_levelCrossingTime_uncurry hΦ.continuous hc₁ hgap₁ hwS hwc
+  · filter_upwards [nhdsWithin_mono _ parametrizedPairSlice_subset_prod_inter_preimage
+      (hwo (G w.2.1) hGd fun hC b hb ↦ hGpos hC b hb)] with w' hw'
     constructor
     · rw [hw'.1, mul_sub, sub_pos]
     · rw [hw'.2, mul_sub, sub_pos, neg_mul, neg_mul, neg_lt_neg_iff]

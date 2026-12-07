@@ -137,6 +137,11 @@ theorem parametrizedRecord_apply (c₀ c₁ : ℝ) (z : ℝ × M) :
       (hX₀.upperLevelPoint c₀ z.2, z, hX₁.lowerLevelPoint c₁ (Φ z.1 z.2)) :=
   (rfl)
 
+/-- Distinct points of a parametrized intersection have distinct records. -/
+theorem injective_parametrizedRecord (c₀ c₁ : ℝ) :
+    Injective (hX₀.parametrizedRecord hX₁ Φ c₀ c₁) := fun z z' hzz' ↦ by
+  simpa [parametrizedRecord_apply] using congrArg (fun w : M × (ℝ × M) × M ↦ w.2.1) hzz'
+
 /-- The records of the configurations broken at the source: a point of a trajectory of `X₀` from
 `p` to a critical point `a` on the level `c₀`, a point `z = (λ, y)` of the parametrized
 intersection from `a` to `q`, and the point of the `X₁`-orbit of `Φ λ y` on the level

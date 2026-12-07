@@ -167,6 +167,9 @@ private theorem eventually_lt_iff_lt_and_lt_iff_lt_of_mvfderiv_pos
         (-1 : ℝ) * (mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) k z).comp
           ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp z.2)) (-v) := by
       rw [mvfderiv_const_smul_field]
+      -- `((c • D).comp F) w = c * D.comp F w` by `comp_apply` and `smul_apply`, which hold by
+      -- `rfl`; they cannot be rewritten with, since `F` lands in `TangentSpace 𝓘(ℝ, E) z.2`, which
+      -- is `E` only up to unfolding, so the composite is type-correct only up to that unfolding.
       rfl
     rw [hk, map_neg, neg_one_mul, neg_neg]
   filter_upwards [IsParametrizedMorseSmalePair.eventually_lt_iff_lt_of_mvfderiv_pos hφp hφr h hf₀
@@ -314,10 +317,9 @@ theorem eventually_lt_iff_mul_sub_pos_of_parametrizedSourceBroken (h₀ : hX₀.
             (f₀ (hX₀.flow (-T n) x.2) - f₀ (hX₀.flow (-T n) (w n).2))) := by
   have hwl' : ∀ᶠ n in l,
       w n ∈ univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet r :=
-    hwl.mono fun _ hn ↦ ⟨⟨mem_univ _, (mem_parametrizedPairSlice.1 hn).2.1⟩,
-      (mem_parametrizedPairSlice.1 hn).2.2⟩
+    hwl.mono fun _ hn ↦ parametrizedPairSlice_subset_prod_inter_preimage hn
   have hz₀' : z₀ ∈ univ ×ˢ hX₀.flow.unstableSet a ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet r :=
-    ⟨⟨mem_univ _, (mem_parametrizedPairSlice.1 hz₀).2.1⟩, (mem_parametrizedPairSlice.1 hz₀).2.2⟩
+    parametrizedPairSlice_subset_prod_inter_preimage hz₀
   -- A basis `b₀` of the kernel of the limit of the comparison maps, its negative `b₀'`, and
   -- vectors `vₙ` of the kernels of the comparison maps at `wₙ`, converging to `b₀ 0`.
   have hG := surjective_parametrizedPairComparison_comp_prodMap_snd_trajectoryComparison hφp hφa
@@ -494,10 +496,9 @@ theorem eventually_lt_iff_mul_sub_pos_of_parametrizedTargetBroken (h₁ : hX₁.
             (f₁ (hX₁.flow (T n) (Φ x.1 x.2)) - f₁ (hX₁.flow (T n) (Φ (w n).1 (w n).2)))) := by
   have hwl' : ∀ᶠ n in l,
       w n ∈ univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet r :=
-    hwl.mono fun _ hn ↦ ⟨⟨mem_univ _, (mem_parametrizedPairSlice.1 hn).2.1⟩,
-      (mem_parametrizedPairSlice.1 hn).2.2⟩
+    hwl.mono fun _ hn ↦ parametrizedPairSlice_subset_prod_inter_preimage hn
   have hz₀' : z₀ ∈ univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet b :=
-    ⟨⟨mem_univ _, (mem_parametrizedPairSlice.1 hz₀).2.1⟩, (mem_parametrizedPairSlice.1 hz₀).2.2⟩
+    parametrizedPairSlice_subset_prod_inter_preimage hz₀
   -- A basis `e₀` of the kernel of the limit of the comparison maps, its negative `e₀'`, and
   -- vectors `vₙ` of the kernels of the comparison maps at `wₙ`, converging to `e₀ 0`.
   have hG := surjective_snd_comp_trajectoryComparison_comp_parametrizedPairComparison hφp hφb hφr
