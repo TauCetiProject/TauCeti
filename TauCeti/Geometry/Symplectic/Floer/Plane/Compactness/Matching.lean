@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
-import TauCeti.Geometry.Symplectic.Floer.Tameness
-import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -91,54 +89,16 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {e : M → F} {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
 
-/-! ### The end data and the readings of the solutions -/
+/-! ### The end structures and the readings of the solutions -/
 
-omit [FiniteDimensional ℝ F] in
-/-- The end datum `ε H(ε t) dt` and the end structures `J_∞(t)` of a PSS plane satisfy the
-hypotheses of the matching conditions for Floer cylinders: the end Hamiltonian is `C²` and of
-period one, the data read on the cylinder are `C²` in the charts of `M`, the structures are
-uniformly tame through `e`, and the one-periodic orbits of the end Hamiltonian are isolated. -/
-private theorem endData (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
+/-- The end structures `J_∞(t)` of structures `J` with `J(ℓ(s, t), x) = J_∞(t, x)` for `s ≥ T₀`
+have period one in `t`, because the end lift `ℓ` does. -/
+private theorem periodic_of_forall_eq_comp_realChart_positive
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s → J (realChart positive.cylindricalEndLift (s, t)) x = Jend t x)
-    (hJend : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α Jend)
-      (univ ×ˢ (extChartAt I α).target))
-    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jend t x))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    (hnd : ∀ x ∈ periodicSolutions
-        (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1,
-      IsNondegenerateFixedPt I (timeDependentFlowOf
-        (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 0 1) (x 0)) :
-    ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry fun t x ↦ p.endSign * H (p.endSign * t) x) ∧
-      Periodic (fun t x ↦ p.endSign * H (p.endSign * t) x) 1 ∧
-      (∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jend z.2)
-        (univ ×ˢ (extChartAt I α).target)) ∧
-      (∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
-          fun (z : ℝ × ℝ) x ↦ p.endSign * H (p.endSign * z.2) x)
-        (univ ×ˢ (extChartAt I α).target)) ∧
-      (∃ c > 0, ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (Jend t x v)) ∧
-      ∀ x ∈ periodicSolutions
-          (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1,
-        ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
-          (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1,
-          x' 0 = y → x' = x := by
-  have hH' := contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs
-  have hcyl (α : M) :=
-    hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 2)
-      hH' hJend α
-  -- The end structures have period one, since the end lift does, so they are uniformly tame.
-  have hJper : Periodic Jend 1 := fun t ↦ funext fun x ↦ by
-    rw [← hJe T₀ (t + 1) x le_rfl, ← hJe T₀ t x le_rfl, realChart_cylindricalEndLift_add_one]
-  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic one_pos hJper
-    isCompact_univ (fun α _ ↦ (hJend α).continuousOn.mono fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-    (fun t _ x _ ↦ hJt t x) he
-  -- Nondegenerate orbits are isolated.
-  have : T2Space M := .of_injective_continuous he_inj he.continuous
-  exact ⟨hH'.of_le (by norm_num), p.periodic_endSign_mul hH, fun α ↦ (hcyl α).1,
-    fun α ↦ (hcyl α).2, ⟨c, hc, fun t x v ↦ hJc t x (mem_univ x) v⟩, fun x hx ↦
-      hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq (hH'.of_le (by norm_num))
-        hx (hnd x hx)⟩
+    (hJe : ∀ s t x, T₀ ≤ s → J (realChart positive.cylindricalEndLift (s, t)) x = Jend t x) :
+    Periodic Jend 1 := fun t ↦ funext fun x ↦ by
+  rw [← hJe T₀ (t + 1) x le_rfl, ← hJe T₀ t x le_rfl, realChart_cylindricalEndLift_add_one]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- **The reading of a PSS plane along its end.** Let `u` be a `C³` solution on the plane of the
@@ -222,8 +182,12 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_comp_realChart_positive
       (fun s t ↦ e (v (realChart positive.cylindricalEndLift (s, t)))) (fun t ↦ e (x t)) atTop
       (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) := by
-  obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    endData hω p hH hHs (hJe 0) hJend hJt he he_inj hnd
+  have hH₃ := contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs
+  have hH₂ := hH₃.of_le (m := 2) (by norm_num)
+  have hHper := p.periodic_endSign_mul hH
+  obtain ⟨hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
+    hω.contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt hH₃ hJend hJt
+      (periodic_of_forall_eq_comp_realChart_positive (hJe 0)) he he_inj hnd
   have hr (k : ℕ) := reading p hH hHs (hJe k) (hu k) (hfl k)
   -- Beyond the height `T₁ = max T₀ 2` the readings are Floer cylinders of the end data.
   set T₁ := max T₀ 2
@@ -278,8 +242,12 @@ theorem tendstoUniformlyOn_comp_realChart_positive_of_tendstoUniformlyOn_atBot
     (hgx : TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (v (realChart positive.cylindricalEndLift (s, t))))
       (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    endData hω p hH hHs (hJe 0) hJend hJt he he_inj hnd
+  have hH₃ := contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs
+  have hH₂ := hH₃.of_le (m := 2) (by norm_num)
+  have hHper := p.periodic_endSign_mul hH
+  obtain ⟨hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
+    hω.contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt hH₃ hJend hJt
+      (periodic_of_forall_eq_comp_realChart_positive (hJe 0)) he he_inj hnd
   have hr (k : ℕ) := reading p hH hHs (hJe k) (hu k) (hfl k)
   -- Beyond the height `T₁ = max T₀ 2` the readings are Floer cylinders of the end data.
   set T₁ := max T₀ 2
@@ -340,8 +308,12 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_comp_realChart_pos
       Tendsto (fun k ↦ e (u k (realChart positive.cylindricalEndLift (s + R k, t)))) atTop
         (𝓝 (e (g (s, t))))) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    endData hω p hH hHs (hJe 0) hJend hJt he he_inj hnd
+  have hH₃ := contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs
+  have hH₂ := hH₃.of_le (m := 2) (by norm_num)
+  have hHper := p.periodic_endSign_mul hH
+  obtain ⟨hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
+    hω.contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt hH₃ hJend hJt
+      (periodic_of_forall_eq_comp_realChart_positive (hJe 0)) he he_inj hnd
   have hr (k : ℕ) := reading p hH hHs (hJe k) (hu k) (hfl k)
   -- Beyond the height `T₁ = max T₀ 2` the readings are Floer cylinders of the end data.
   set T₁ := max T₀ 2
@@ -395,8 +367,12 @@ theorem
         (𝓝 (e (v (realChart positive.cylindricalEndLift (s, t)))))) :
     TendstoUniformlyOn (fun s t ↦ e (v (realChart positive.cylindricalEndLift (s, t))))
       (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    endData hω p hH hHs (hJe 0) hJend hJt he he_inj hnd
+  have hH₃ := contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs
+  have hH₂ := hH₃.of_le (m := 2) (by norm_num)
+  have hHper := p.periodic_endSign_mul hH
+  obtain ⟨hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
+    hω.contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt hH₃ hJend hJt
+      (periodic_of_forall_eq_comp_realChart_positive (hJe 0)) he he_inj hnd
   have hr (k : ℕ) := reading p hH hHs (hJe k) (hu k) (hfl k)
   -- Beyond the height `T₁ = max T₀ 2` the readings are Floer cylinders of the end data.
   set T₁ := max T₀ 2
