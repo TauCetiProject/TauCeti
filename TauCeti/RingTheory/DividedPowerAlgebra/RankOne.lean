@@ -97,13 +97,13 @@ def liftRankOne (s : ℕ → A) (hs₀ : s 0 = 1)
     (fun r ↦ by simp [hs₀])
     (fun n r m ↦ by simp [mul_pow, mul_smul])
     (fun m n r ↦ by
-      dsimp only
-      rw [smul_mul_smul_comm, hs, ← pow_add, smul_comm])
+      simp only [smul_mul_smul_comm, hs, ← pow_add]
+      exact smul_comm _ _ _)
     (fun n u v ↦ by
-      dsimp only
-      rw [add_pow', Finset.sum_smul]
+      simp only [add_pow', Finset.sum_smul]
       refine Finset.sum_congr rfl fun kl hkl ↦ ?_
-      rw [smul_mul_smul_comm, hs, (mem_antidiagonal.mp hkl), smul_comm, smul_assoc])
+      simp only [smul_mul_smul_comm, hs, mem_antidiagonal.mp hkl]
+      rw [smul_comm (u ^ kl.1 * v ^ kl.2), smul_assoc])
 
 /-- The value of `liftRankOne` on a divided power `γₙ(r) = rⁿ • γₙ`. -/
 @[simp]
@@ -255,8 +255,8 @@ theorem aeval_dp_one_at_one_dividedPower_X (n : ℕ) :
     aeval (dp R 1 (1 : R)) (dividedPower n (X : R[X])) = dp R n 1 := by
   have h : dp R 1 (1 : R) ^ n = n.factorial • dp R n 1 := by
     rw [← natFactorial_mul_dp_eq, nsmul_eq_mul]
-  rw [dividedPower_def, map_rat_smul, map_pow, aeval_X, h, ← Nat.cast_smul_eq_nsmul ℚ]
-  simp [smul_smul, Nat.factorial_ne_zero]
+  simp [dividedPower_def, map_rat_smul, h, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul,
+    Nat.factorial_ne_zero]
 
 /-- Over a `ℚ`-algebra the rank-one divided power algebra is the polynomial ring, with `γₙ`
 going to `Xⁿ / n!`. The inverse is evaluation at `γ₁`. -/
