@@ -7,9 +7,7 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.RingTheory.Finiteness.Finsupp
-import Mathlib.RingTheory.PrincipalIdealDomain
 
 /-!
 # Prime elements from noetherian quotients of valuation rings

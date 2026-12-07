@@ -7,8 +7,8 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-public import Mathlib.FieldTheory.Finite.Basic
-public import TauCeti.RingTheory.Valuation.ValuationRing.NoetherianQuotient
+import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.RingTheory.Valuation.ValuationRing.NoetherianQuotient
 
 /-!
 # p-valuations and prime elements
