@@ -65,6 +65,23 @@ theorem minusOrdinal_obj_loopPow (n : ℕ) :
   -- swap_minus identifies the exchanged endpoint with plus.
   exact congrArg op (plusOrdinal_obj_loopPow n)
 
+/-- Swapping a negative endopath of length `2 * (n + 1)` and applying `plusOrdinal` gives
+the `n`-simplex in `AugmentedSimplexCategory`. -/
+theorem plusOrdinal_obj_swapPath_of_length {p : WalkingAdjunction.minus ⟶ .minus} {n : ℕ}
+    (h : p.length = 2 * (n + 1)) :
+    plusOrdinal.obj (swapPath p) = _root_.AugmentedSimplexCategory.inclusion.obj ⦋n⦌ := by
+  rw [eq_loopPow_g_f_of_length h, swapPath_loopPow_g_f, plusOrdinal_obj_loopPow_succ]
+
+/-- A negative endopath of length `2 * (n + 1)` gives the opposite `n`-simplex in
+`AugmentedSimplexCategoryᵒᵖ`. -/
+theorem minusOrdinal_obj_of_length {p : WalkingAdjunction.minus ⟶ .minus} {n : ℕ}
+    (h : p.length = 2 * (n + 1)) :
+    minusOrdinal.obj p = op (_root_.AugmentedSimplexCategory.inclusion.obj ⦋n⦌) := by
+  rw [eq_loopPow_g_f_of_length h, minusOrdinal_obj_loopPow,
+    TauCeti.AugmentedSimplexCategory.ofCard_succ]
+  -- The augmented inclusion sends an object to WithInitial.of, also under op.
+  rfl
+
 /-- The cardinality of the opposite augmented ordinal of a negative endopath is half
 its path length. -/
 @[simp]

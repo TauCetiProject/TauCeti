@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Skeletal
+public import Mathlib.CategoryTheory.Widesubcategory
 public import Mathlib.Data.Set.Finite.Range
 
 /-!
@@ -25,7 +26,9 @@ subcategory that is invariant under isomorphism in the ambient category descends
 This is how types of isomorphism classes are built from the skeleton of a full subcategory, for
 example the isomorphism classes of simple representations or of line bundles.
 
-A category retract of a skeletal category is skeletal (`Functor.skeletal_of_comp_eq_id`).
+If a functor into a skeletal category is injective on objects, its domain is skeletal
+(`CategoryTheory.Functor.skeletal_of_injective_obj`); in particular, any multiplicative wide
+subcategory of a skeletal category is skeletal (`CategoryTheory.Skeletal.wideSubcategory`).
 
 ## Main results
 
@@ -37,7 +40,10 @@ A category retract of a skeletal category is skeletal (`Functor.skeletal_of_comp
   ambient category contains a copy of each of its objects;
 * `CategoryTheory.ObjectProperty.skeletonLift` descends a function on a full subcategory that is
   invariant under isomorphism in the ambient category to its skeleton, with computation rule
-  `CategoryTheory.ObjectProperty.skeletonLift_toSkeleton`.
+  `CategoryTheory.ObjectProperty.skeletonLift_toSkeleton`;
+* `CategoryTheory.Functor.skeletal_of_injective_obj` and `CategoryTheory.Skeletal.wideSubcategory`:
+  transfer of skeletality along functors injective on objects and to multiplicative wide
+  subcategories.
 -/
 
 public section
@@ -96,14 +102,22 @@ end ObjectProperty
 
 end CategoryTheory
 
-namespace CategoryTheory.Functor
+namespace CategoryTheory
 
-/-- A category retract of a skeletal category is skeletal. -/
-theorem skeletal_of_comp_eq_id {C D : Type*} [Category* C] [Category* D]
-    (F : C ⥤ D) (G : D ⥤ C) (hcomp : G ⋙ F = 𝟭 D) (hC : Skeletal C) : Skeletal D := by
-  intro X Y ⟨i⟩
-  have hobj : G.obj X = G.obj Y := hC ⟨G.mapIso i⟩
-  exact (Functor.congr_obj hcomp X).symm.trans
-    ((congrArg F.obj hobj).trans (Functor.congr_obj hcomp Y))
+namespace Functor
 
-end CategoryTheory.Functor
+/-- If a functor into a skeletal category is injective on objects, its domain is skeletal. -/
+theorem skeletal_of_injective_obj {C D : Type*} [Category* C] [Category* D]
+    (G : D ⥤ C) (hG : Function.Injective G.obj) (hC : Skeletal C) : Skeletal D :=
+  fun _ _ ⟨i⟩ ↦ hG (hC ⟨G.mapIso i⟩)
+
+end Functor
+
+/-- A multiplicative wide subcategory of a skeletal category is skeletal. -/
+theorem Skeletal.wideSubcategory {C : Type*} [Category* C]
+    {P : MorphismProperty C} [P.IsMultiplicative] (hC : Skeletal C) :
+    Skeletal (WideSubcategory P) :=
+  (wideSubcategoryInclusion P).skeletal_of_injective_obj
+    (fun _ _ ↦ congrArg WideSubcategory.mk) hC
+
+end CategoryTheory

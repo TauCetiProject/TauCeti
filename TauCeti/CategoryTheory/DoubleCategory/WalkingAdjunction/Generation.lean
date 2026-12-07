@@ -36,14 +36,6 @@ namespace TauCeti.WalkingAdjunction
 
 open CategoryTheory Bicategory
 
-/-- The elementary cells in a fixed hom-category: insert one unit or delete one
-counit, with arbitrary free paths before and after it. -/
-inductive HomGenerator (a b : WalkingAdjunction) : MorphismProperty (a ⟶ b)
-  | unit (l : a ⟶ plus) (r : plus ⟶ b) :
-      HomGenerator a b ((l ◁ WalkingAdjunction.unit) ▷ r)
-  | counit (l : a ⟶ minus) (r : minus ⟶ b) :
-      HomGenerator a b ((l ◁ WalkingAdjunction.counit) ▷ r)
-
 /-- Elementary unit insertions in a fixed hom-category, with arbitrary free paths before and
 after `WalkingAdjunction.unit`. -/
 inductive UnitGenerator (a b : WalkingAdjunction) : MorphismProperty (a ⟶ b)
@@ -56,29 +48,27 @@ inductive CounitGenerator (a b : WalkingAdjunction) : MorphismProperty (a ⟶ b)
   | counit (l : a ⟶ minus) (r : minus ⟶ b) :
       CounitGenerator a b ((l ◁ WalkingAdjunction.counit) ▷ r)
 
+/-- The elementary cells in a fixed hom-category: insert one unit or delete one
+counit, with arbitrary free paths before and after it. -/
+def HomGenerator (a b : WalkingAdjunction) : MorphismProperty (a ⟶ b) :=
+  UnitGenerator a b ⊔ CounitGenerator a b
+
 /-- Every elementary generator in `(a ⟶ b)` is either a doubly whiskered unit or a doubly
 whiskered counit. -/
 theorem homGenerator_eq_sup (a b : WalkingAdjunction) :
     HomGenerator a b = UnitGenerator a b ⊔ CounitGenerator a b := by
-  ext p q α
-  constructor
-  · rintro (⟨l, r⟩ | ⟨l, r⟩)
-    · exact Or.inl (.unit l r)
-    · exact Or.inr (.counit l r)
-  · rintro (⟨l, r⟩ | ⟨l, r⟩)
-    · exact .unit l r
-    · exact .counit l r
+  rw [HomGenerator]
 
 /-- Doubly whiskered units are elementary generators. -/
 theorem unitGenerator_le_homGenerator (a b : WalkingAdjunction) :
     UnitGenerator a b ≤ HomGenerator a b := by
-  rw [homGenerator_eq_sup]
+  rw [HomGenerator]
   exact le_sup_left
 
 /-- Doubly whiskered counits are elementary generators. -/
 theorem counitGenerator_le_homGenerator (a b : WalkingAdjunction) :
     CounitGenerator a b ≤ HomGenerator a b := by
-  rw [homGenerator_eq_sup]
+  rw [HomGenerator]
   exact le_sup_right
 
 end TauCeti.WalkingAdjunction
@@ -146,8 +136,8 @@ theorem homGenerator_multiplicativeClosure (a b : WalkingAdjunction) :
     (HomGenerator a b).multiplicativeClosure = ⊤ := by
   apply MorphismProperty.eq_top_of_walkingAdjunction_generators
   · intro l r
-    exact .of _ (.unit l r)
+    exact .of _ (unitGenerator_le_homGenerator a b _ (.unit l r))
   · intro l r
-    exact .of _ (.counit l r)
+    exact .of _ (counitGenerator_le_homGenerator a b _ (.counit l r))
 
 end TauCeti.WalkingAdjunction

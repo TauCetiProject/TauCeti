@@ -21,8 +21,11 @@ the one-vertex interval `⦋0⦌` to the empty path `𝟙 minus`, while its stri
 inverse `intervalOrdinal` sends `(gf)ⁿ` to `⦋n⦌`.
 
 On morphisms, `intervalOrdinal` sends the generating counit `g ≫ f ⟶ 𝟙 minus`
-to the unique endpoint-preserving map `⦋1⦌ ⟶ ⦋0⦌`, while `intervalSimplex`
-maps inner cofaces `EndpointPreserving.δ` to duals of positive resolution
+to the unique endpoint-preserving map `⦋1⦌ ⟶ ⦋0⦌`, doubly whiskered units to
+endpoint-preserving inner cofaces (`intervalOrdinal_map_unit_whiskered`), and
+nonempty doubly whiskered counits to endpoint-preserving codegeneracies
+(`intervalOrdinal_map_counit_whiskered`). Meanwhile `intervalSimplex` maps inner
+cofaces `EndpointPreserving.δ` to duals of positive resolution
 degeneracies, codegeneracies `EndpointPreserving.σ` to duals of positive
 resolution faces, and `EndpointPreserving.toZero` to duals of positive
 resolution counits.
@@ -206,6 +209,39 @@ theorem intervalOrdinal_map_counit :
   EndpointPreserving.hom_ext' (by
     ext i : 2
     exact Subsingleton.elim (α := Fin 1) _ _)
+
+/-- Left-and-right whiskered units act on `intervalOrdinal` as endpoint-preserving
+inner cofaces. -/
+theorem intervalOrdinal_map_unit_whiskered (a b : ℕ) :
+    intervalOrdinal.map
+        ((((g ≫ f).loopPow a ≫ g) ◁ unit) ▷ ((f ≫ g).loopPow b ≫ f)) ≍
+      EndpointPreserving.δ (n := a + b) ⟨b, by omega⟩ := by
+  rw [intervalOrdinal_map, ← TauCeti.AugmentedSimplexCategory.cut_map_σ_op ⟨b, by omega⟩]
+  refine (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans ?_)
+  refine Functor.map_heq TauCeti.AugmentedSimplexCategory.cut ?_ ?_
+    (minusOrdinal_map_unit_whiskered a b)
+  · refine minusOrdinal_obj_of_length ?_
+    simp only [length_comp, length_id, length_gf_loopPow, length_fg_loopPow, length_g, length_f]
+    omega
+  · refine minusOrdinal_obj_of_length ?_
+    simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_g, length_f]
+    omega
+
+/-- Nonempty left-and-right whiskered counits act on `intervalOrdinal` as endpoint-preserving
+codegeneracies. -/
+theorem intervalOrdinal_map_counit_whiskered {a b k : ℕ} (h : a + b = k + 1) :
+    intervalOrdinal.map (((g ≫ f).loopPow a ◁ counit) ▷ (g ≫ f).loopPow b) ≍
+      EndpointPreserving.σ (n := k + 1) ⟨b, by omega⟩ := by
+  rw [intervalOrdinal_map, ← TauCeti.AugmentedSimplexCategory.cut_map_δ_op (n := k) ⟨b, by omega⟩]
+  refine (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans ?_)
+  refine Functor.map_heq TauCeti.AugmentedSimplexCategory.cut ?_ ?_
+    (minusOrdinal_map_counit_whiskered h)
+  · refine minusOrdinal_obj_of_length ?_
+    simp only [length_comp, length_gf_loopPow, length_g, length_f]
+    omega
+  · refine minusOrdinal_obj_of_length ?_
+    simp only [length_comp, length_id, length_gf_loopPow]
+    omega
 
 private theorem intervalSimplex_map_heq_of_uncut {X Y : EndpointPreserving}
     {U V : AugmentedSimplexCategoryᵒᵖ} {f : X ⟶ Y} {g : U ⟶ V}

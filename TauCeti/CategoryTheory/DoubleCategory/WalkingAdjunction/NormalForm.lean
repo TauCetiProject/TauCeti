@@ -14,16 +14,15 @@ public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Generation
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.MinusSimplex.Interval
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Simplex.Bot
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Simplex.Top
-public import TauCeti.CategoryTheory.MorphismProperty.MultiplicativeClosure
+import TauCeti.CategoryTheory.MorphismProperty.Basic
 
 /-!
 # Normal-Form Factorization in the Walking Adjunction
 
 This module establishes the Schanuel–Street epi-mono normal-form factorization and uniqueness
 for 2-cells in `WalkingAdjunction`:
-* whiskered unit and counit ordinal-action formulas for `minusOrdinal` and `intervalOrdinal`;
-* skeletality, strong epi-mono factorizations, and unique `image` / `image.ι` / `factorThruImage`
-  in every hom-category `(a ⟶ b)`;
+* skeletality, endomorphism rigidity, strong epi-mono factorizations, and path-length
+  monotonicity in every hom-category `(a ⟶ b)`;
 * exact characterizations of epimorphisms (`Epi α ↔ (CounitGenerator a b).multiplicativeClosure α`)
   and monomorphisms (`Mono α ↔ (UnitGenerator a b).multiplicativeClosure α`) across all four
   hom-categories;
@@ -45,141 +44,26 @@ namespace TauCeti.WalkingAdjunction
 
 public section
 
-/-! ### Path decompositions and ordinal-action formulas for negative and interval cells -/
-
-private lemma plusOrdinal_obj_loopPow_succ (n : ℕ) :
-    plusOrdinal.obj ((f ≫ g).loopPow (n + 1)) =
-      _root_.AugmentedSimplexCategory.inclusion.obj ⦋n⦌ := by
-  rw [plusOrdinal_obj_loopPow, TauCeti.AugmentedSimplexCategory.ofCard_succ]
-  -- The augmented inclusion sends an object to WithInitial.of.
-  rfl
-
-private lemma plusOrdinal_obj_of_length {p : WalkingAdjunction.plus ⟶ .plus} {n : ℕ}
-    (h : p.length = 2 * (n + 1)) :
-    plusOrdinal.obj p = _root_.AugmentedSimplexCategory.inclusion.obj ⦋n⦌ := by
-  rw [eq_loopPow_f_g_of_length h, plusOrdinal_obj_loopPow_succ]
-
-private lemma plusOrdinal_obj_swapPath_of_length {p : WalkingAdjunction.minus ⟶ .minus} {n : ℕ}
-    (h : p.length = 2 * (n + 1)) :
-    plusOrdinal.obj (swapPath p) = _root_.AugmentedSimplexCategory.inclusion.obj ⦋n⦌ := by
-  rw [eq_loopPow_g_f_of_length h, swapPath_loopPow_g_f, plusOrdinal_obj_loopPow_succ]
-
-private lemma minusOrdinal_obj_of_length {p : WalkingAdjunction.minus ⟶ .minus} {n : ℕ}
-    (h : p.length = 2 * (n + 1)) :
-    minusOrdinal.obj p = op (_root_.AugmentedSimplexCategory.inclusion.obj ⦋n⦌) := by
-  rw [eq_loopPow_g_f_of_length h, minusOrdinal_obj_loopPow,
-    TauCeti.AugmentedSimplexCategory.ofCard_succ]
-  -- The augmented inclusion sends an object to WithInitial.of, also under op.
-  rfl
-
-/-- Left-and-right whiskered units act on `minusOrdinal` as opposite codegeneracies
-in `AugmentedSimplexCategory`. -/
-theorem minusOrdinal_map_unit_whiskered (a b : ℕ) :
-    minusOrdinal.map
-        ((((g ≫ f).loopPow a ≫ g) ◁ unit) ▷ ((f ≫ g).loopPow b ≫ f)) ≍
-      (_root_.AugmentedSimplexCategory.inclusion.map
-        (_root_.SimplexCategory.σ (n := a + b) ⟨b, by omega⟩)).op := by
-  rw [← Quiver.Hom.op_unop (minusOrdinal.map _), minusOrdinal_map]
-  refine Quiver.Hom.op_heq ?_ ?_ ?_
-  · rw [minusOrdinal_obj, Opposite.unop_op]
-    refine plusOrdinal_obj_swapPath_of_length ?_
-    simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_f, length_g]
-    omega
-  · rw [minusOrdinal_obj, Opposite.unop_op]
-    refine plusOrdinal_obj_swapPath_of_length ?_
-    simp only [length_comp, length_id, length_gf_loopPow, length_fg_loopPow, length_f, length_g]
-    omega
-  · refine (Functor.map_heq plusOrdinal ?_ ?_ ?_).trans
-      (plusOrdinal_map_counit_whiskered a b)
-    · rw [swapPath_comp, swapPath_comp, swapPath_loopPow_g_f_comp_g,
-        swapPath_loopPow_f_g_comp_f]
-      -- After exchanging endpoints, the path and cell wrappers compute to the displayed terms.
-      rfl
-    · rw [swapPath_comp, swapPath_comp, swapPath_loopPow_g_f_comp_g,
-        swapPath_loopPow_f_g_comp_f]
-      -- After exchanging endpoints, the path and cell wrappers compute to the displayed terms.
-      rfl
-    · refine (dualCell_whiskerLeft_whiskerRight_heq _ unit _).trans ?_
-      rw [dualCell_unit, swapPath_loopPow_g_f_comp_g, swapPath_loopPow_f_g_comp_f]
-      -- After exchanging endpoints, the path and cell wrappers compute to the displayed terms.
-      rfl
-
-/-- Nonempty left-and-right whiskered counits act on `minusOrdinal` as opposite cofaces
-in `AugmentedSimplexCategory`. -/
-theorem minusOrdinal_map_counit_whiskered {a b k : ℕ} (h : a + b = k + 1) :
-    minusOrdinal.map (((g ≫ f).loopPow a ◁ counit) ▷ (g ≫ f).loopPow b) ≍
-      (_root_.AugmentedSimplexCategory.inclusion.map
-        (_root_.SimplexCategory.δ (n := k) ⟨b, by omega⟩)).op := by
-  rw [← Quiver.Hom.op_unop (minusOrdinal.map _), minusOrdinal_map]
-  refine Quiver.Hom.op_heq ?_ ?_ ?_
-  · rw [minusOrdinal_obj, Opposite.unop_op]
-    refine plusOrdinal_obj_swapPath_of_length ?_
-    simp only [length_comp, length_gf_loopPow, length_id]
-    omega
-  · rw [minusOrdinal_obj, Opposite.unop_op]
-    refine plusOrdinal_obj_swapPath_of_length ?_
-    simp only [length_comp, length_gf_loopPow, length_g, length_f]
-    omega
-  · refine (Functor.map_heq plusOrdinal ?_ ?_ ?_).trans
-      (plusOrdinal_map_unit_whiskered h)
-    · rw [swapPath_comp, swapPath_comp, swapPath_loopPow_g_f, swapPath_id]
-      exact congrArg (_ ≫ ·) (swapPath_loopPow_g_f b)
-    · rw [swapPath_comp, swapPath_comp, swapPath_loopPow_g_f, swapPath_comp, swapPath_g, swapPath_f]
-      exact congrArg (_ ≫ ·) (swapPath_loopPow_g_f b)
-    · refine (dualCell_whiskerLeft_whiskerRight_heq _ counit _).trans ?_
-      rw [dualCell_counit, swapPath_loopPow_g_f, swapPath_loopPow_g_f]
-      -- After exchanging endpoints, the path and cell wrappers compute to the displayed terms.
-      rfl
-
-/-- Left-and-right whiskered units act on `intervalOrdinal` as endpoint-preserving
-inner cofaces. -/
-theorem intervalOrdinal_map_unit_whiskered (a b : ℕ) :
-    intervalOrdinal.map
-        ((((g ≫ f).loopPow a ≫ g) ◁ unit) ▷ ((f ≫ g).loopPow b ≫ f)) ≍
-      EndpointPreserving.δ (n := a + b) ⟨b, by omega⟩ := by
-  rw [intervalOrdinal_map, ← TauCeti.AugmentedSimplexCategory.cut_map_σ_op ⟨b, by omega⟩]
-  refine (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans ?_)
-  refine Functor.map_heq TauCeti.AugmentedSimplexCategory.cut ?_ ?_
-    (minusOrdinal_map_unit_whiskered a b)
-  · refine minusOrdinal_obj_of_length ?_
-    simp only [length_comp, length_id, length_gf_loopPow, length_fg_loopPow, length_g, length_f]
-    omega
-  · refine minusOrdinal_obj_of_length ?_
-    simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_g, length_f]
-    omega
-
-/-- Nonempty left-and-right whiskered counits act on `intervalOrdinal` as endpoint-preserving
-codegeneracies. -/
-theorem intervalOrdinal_map_counit_whiskered {a b k : ℕ} (h : a + b = k + 1) :
-    intervalOrdinal.map (((g ≫ f).loopPow a ◁ counit) ▷ (g ≫ f).loopPow b) ≍
-      EndpointPreserving.σ (n := k + 1) ⟨b, by omega⟩ := by
-  rw [intervalOrdinal_map, ← TauCeti.AugmentedSimplexCategory.cut_map_δ_op (n := k) ⟨b, by omega⟩]
-  refine (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans ?_)
-  refine Functor.map_heq TauCeti.AugmentedSimplexCategory.cut ?_ ?_
-    (minusOrdinal_map_counit_whiskered h)
-  · refine minusOrdinal_obj_of_length ?_
-    simp only [length_comp, length_gf_loopPow, length_g, length_f]
-    omega
-  · refine minusOrdinal_obj_of_length ?_
-    simp only [length_comp, length_id, length_gf_loopPow]
-    omega
-
-/-! ### Skeletality, epi-mono factorizations, and unique images in hom-categories -/
+/-! ### Skeletality, strong epi-mono factorizations, and path-length monotonicity -/
 
 /-- Every hom-category `(a ⟶ b)` in `WalkingAdjunction` is skeletal. -/
 theorem hom_skeletal : ∀ (a b : WalkingAdjunction), Skeletal (a ⟶ b)
   | .plus, .plus =>
-    Functor.skeletal_of_comp_eq_id plusSimplex plusOrdinal plusOrdinal_comp_plusSimplex
+    plusOrdinal.skeletal_of_injective_obj
+      (Function.LeftInverse.injective plusSimplex_obj_plusOrdinal_obj)
       TauCeti.AugmentedSimplexCategory.skeletal
   | .plus, .minus =>
-    Functor.skeletal_of_comp_eq_id botSimplex botOrdinal botOrdinal_comp_botSimplex
+    botOrdinal.skeletal_of_injective_obj
+      (Function.LeftInverse.injective botSimplex_obj_botOrdinal_obj)
       BotPreserving.skeletal
   | .minus, .plus =>
-    Functor.skeletal_of_comp_eq_id topSimplex topOrdinal topOrdinal_comp_topSimplex
+    topOrdinal.skeletal_of_injective_obj
+      (Function.LeftInverse.injective topSimplex_obj_topOrdinal_obj)
       TopPreserving.skeletal
   | .minus, .minus =>
-    Functor.skeletal_of_comp_eq_id intervalSimplex intervalOrdinal
-      intervalOrdinal_comp_intervalSimplex EndpointPreserving.skeletal
+    intervalOrdinal.skeletal_of_injective_obj
+      (Function.LeftInverse.injective intervalSimplex_obj_intervalOrdinal_obj)
+      EndpointPreserving.skeletal
 
 /-- Every 2-cell automorphism in `WalkingAdjunction` is the identity. -/
 theorem eq_id_of_isIso :
@@ -312,7 +196,7 @@ instance : Mono unit := by
     exact (TauCeti.AugmentedSimplexCategory.mono_iff_injective _).mpr fun a ↦ a.elim0
   exact plusOrdinal.mono_of_mono_map this
 
-private lemma mono_whisker_unit_plus :
+private lemma mono_whiskerLeft_unit_whiskerRight_plus :
     ∀ {b : WalkingAdjunction} (l : WalkingAdjunction.plus ⟶ .plus)
       (r : WalkingAdjunction.plus ⟶ b), Mono ((l ◁ unit) ▷ r)
   | .plus, l, r => by
@@ -326,7 +210,7 @@ private lemma mono_whisker_unit_plus :
       have hnil : (Quiver.Path.nil : WalkingAdjunction.plus ⟶ .plus) =
           𝟙 WalkingAdjunction.plus := rfl
       rw [hnil]
-      rw [id_whisker_unit_whisker_id]
+      rw [id_whiskerLeft_unit_whiskerRight_id]
       infer_instance
     | succ n =>
       refine Functor.mono_of_map_heq plusOrdinal _ ?_ ?_ (plusOrdinal_map_unit_whiskered hmk)
@@ -338,7 +222,7 @@ private lemma mono_whisker_unit_plus :
         omega
   | .minus, l, r => by
     obtain ⟨m, rfl⟩ := eq_loopPow_f_g l
-    obtain ⟨k, rfl⟩ := eq_loopPow_f_g_comp_f r
+    obtain ⟨k, rfl⟩ : ∃ k, r = (f ≫ g).loopPow k ≫ f := ⟨_, (loopPow_comp_f_botOrdinal_obj r).symm⟩
     refine Functor.mono_of_map_heq botOrdinal _ ?_ ?_ (botOrdinal_map_unit_whiskered m k)
     · refine botOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_fg_loopPow, length_f]
@@ -347,11 +231,11 @@ private lemma mono_whisker_unit_plus :
       simp only [length_comp, length_fg_loopPow, length_f, length_g]
       omega
 
-private lemma mono_whisker_unit_minus :
+private lemma mono_whiskerLeft_unit_whiskerRight_minus :
     ∀ {b : WalkingAdjunction} (l : WalkingAdjunction.minus ⟶ .plus)
       (r : WalkingAdjunction.plus ⟶ b), Mono ((l ◁ unit) ▷ r)
   | .plus, l, r => by
-    obtain ⟨m, rfl⟩ := eq_loopPow_g_f_comp_g l
+    obtain ⟨m, rfl⟩ : ∃ m, l = (g ≫ f).loopPow m ≫ g := ⟨_, (loopPow_comp_g_topOrdinal_obj l).symm⟩
     obtain ⟨k, rfl⟩ := eq_loopPow_f_g r
     refine Functor.mono_of_map_heq topOrdinal _ ?_ ?_ (topOrdinal_map_unit_whiskered m k)
     · refine topOrdinal_obj_of_length ?_
@@ -361,8 +245,8 @@ private lemma mono_whisker_unit_minus :
       simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g]
       omega
   | .minus, l, r => by
-    obtain ⟨m, rfl⟩ := eq_loopPow_g_f_comp_g l
-    obtain ⟨k, rfl⟩ := eq_loopPow_f_g_comp_f r
+    obtain ⟨m, rfl⟩ : ∃ m, l = (g ≫ f).loopPow m ≫ g := ⟨_, (loopPow_comp_g_topOrdinal_obj l).symm⟩
+    obtain ⟨k, rfl⟩ : ∃ k, r = (f ≫ g).loopPow k ≫ f := ⟨_, (loopPow_comp_f_botOrdinal_obj r).symm⟩
     refine Functor.mono_of_map_heq intervalOrdinal _ ?_ ?_ (intervalOrdinal_map_unit_whiskered m k)
     · refine intervalOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_fg_loopPow, length_gf_loopPow, length_f, length_g]
@@ -372,10 +256,10 @@ private lemma mono_whisker_unit_minus :
       omega
 
 /-- Every doubly whiskered unit is a monomorphism in its hom-category. -/
-instance mono_whisker_unit :
+instance mono_whiskerLeft_unit_whiskerRight :
     ∀ {a b : WalkingAdjunction} (l : a ⟶ plus) (r : plus ⟶ b), Mono ((l ◁ unit) ▷ r)
-  | .plus, _, l, r => mono_whisker_unit_plus l r
-  | .minus, _, l, r => mono_whisker_unit_minus l r
+  | .plus, _, l, r => mono_whiskerLeft_unit_whiskerRight_plus l r
+  | .minus, _, l, r => mono_whiskerLeft_unit_whiskerRight_minus l r
 
 /-- Every elementary unit generator is a monomorphism. -/
 theorem mono_of_unitGenerator {a b : WalkingAdjunction} {p q : a ⟶ b} {α : p ⟶ q}
@@ -390,12 +274,13 @@ instance : Epi counit := by
     infer_instance
   exact intervalOrdinal.epi_of_epi_map this
 
-private lemma epi_whisker_counit_plus :
+private lemma epi_whiskerLeft_counit_whiskerRight_plus :
     ∀ {b : WalkingAdjunction} (l : WalkingAdjunction.plus ⟶ .minus)
       (r : WalkingAdjunction.minus ⟶ b), Epi ((l ◁ counit) ▷ r)
   | .plus, l, r => by
-    obtain ⟨m, rfl⟩ := eq_loopPow_f_g_comp_f l
-    obtain ⟨k, rfl⟩ := eq_g_comp_loopPow_f_g r
+    obtain ⟨m, rfl⟩ : ∃ m, l = (f ≫ g).loopPow m ≫ f := ⟨_, (loopPow_comp_f_botOrdinal_obj l).symm⟩
+    obtain ⟨k, rfl⟩ : ∃ k, r = g ≫ (f ≫ g).loopPow k :=
+      ⟨_, (loopPow_comp_g_topOrdinal_obj r).symm.trans (gf_loopPow_comp_g _)⟩
     refine Functor.epi_of_map_heq plusOrdinal _ ?_ ?_ (plusOrdinal_map_counit_whiskered m k)
     · refine plusOrdinal_obj_of_length ?_
       simp only [length_comp, length_fg_loopPow, length_f, length_g]
@@ -404,7 +289,7 @@ private lemma epi_whisker_counit_plus :
       simp only [length_comp, length_id, length_fg_loopPow, length_f, length_g]
       omega
   | .minus, l, r => by
-    obtain ⟨m, rfl⟩ := eq_loopPow_f_g_comp_f l
+    obtain ⟨m, rfl⟩ : ∃ m, l = (f ≫ g).loopPow m ≫ f := ⟨_, (loopPow_comp_f_botOrdinal_obj l).symm⟩
     obtain ⟨k, rfl⟩ := eq_loopPow_g_f r
     refine Functor.epi_of_map_heq botOrdinal _ ?_ ?_ (botOrdinal_map_counit_whiskered m k)
     · refine botOrdinal_obj_of_length ?_
@@ -414,12 +299,12 @@ private lemma epi_whisker_counit_plus :
       simp only [length_comp, length_id, length_fg_loopPow, length_gf_loopPow, length_f]
       omega
 
-private lemma epi_whisker_counit_minus :
+private lemma epi_whiskerLeft_counit_whiskerRight_minus :
     ∀ {b : WalkingAdjunction} (l : WalkingAdjunction.minus ⟶ .minus)
       (r : WalkingAdjunction.minus ⟶ b), Epi ((l ◁ counit) ▷ r)
   | .plus, l, r => by
     obtain ⟨m, rfl⟩ := eq_loopPow_g_f l
-    obtain ⟨k, rfl⟩ := eq_loopPow_g_f_comp_g r
+    obtain ⟨k, rfl⟩ : ∃ k, r = (g ≫ f).loopPow k ≫ g := ⟨_, (loopPow_comp_g_topOrdinal_obj r).symm⟩
     refine Functor.epi_of_map_heq topOrdinal _ ?_ ?_ (topOrdinal_map_counit_whiskered m k)
     · refine topOrdinal_obj_of_length ?_
       simp only [length_comp, length_gf_loopPow, length_f, length_g]
@@ -438,7 +323,7 @@ private lemma epi_whisker_counit_minus :
       have hnil : (Quiver.Path.nil : WalkingAdjunction.minus ⟶ .minus) =
           𝟙 WalkingAdjunction.minus := rfl
       rw [hnil]
-      rw [id_whisker_counit_whisker_id]
+      rw [id_whiskerLeft_counit_whiskerRight_id]
       infer_instance
     | succ n =>
       refine Functor.epi_of_map_heq intervalOrdinal _ ?_ ?_
@@ -451,10 +336,10 @@ private lemma epi_whisker_counit_minus :
         omega
 
 /-- Every doubly whiskered counit is an epimorphism in its hom-category. -/
-instance epi_whisker_counit :
+instance epi_whiskerLeft_counit_whiskerRight :
     ∀ {a b : WalkingAdjunction} (l : a ⟶ minus) (r : minus ⟶ b), Epi ((l ◁ counit) ▷ r)
-  | .plus, _, l, r => epi_whisker_counit_plus l r
-  | .minus, _, l, r => epi_whisker_counit_minus l r
+  | .plus, _, l, r => epi_whiskerLeft_counit_whiskerRight_plus l r
+  | .minus, _, l, r => epi_whiskerLeft_counit_whiskerRight_minus l r
 
 /-- Every elementary counit generator is an epimorphism. -/
 theorem epi_of_counitGenerator {a b : WalkingAdjunction} {p q : a ⟶ b} {α : p ⟶ q}
@@ -464,7 +349,7 @@ theorem epi_of_counitGenerator {a b : WalkingAdjunction} {p q : a ⟶ b} {α : p
 
 private lemma mem_unitClosure_of_mono_plus_plus {p q : WalkingAdjunction.plus ⟶ .plus}
     (α : p ⟶ q) [Mono α] : (UnitGenerator plus plus).multiplicativeClosure α := by
-  refine MorphismProperty.mem_multiplicativeClosure_of_comp_eq_id _
+  refine MorphismProperty.of_comp_eq_id _
     plusSimplex plusOrdinal plusOrdinal_comp_plusSimplex ?_
   let motive : MorphismProperty _root_.AugmentedSimplexCategory :=
     fun {X Y} h ↦ (UnitGenerator plus plus).multiplicativeClosure (plusSimplex.map h)
@@ -472,14 +357,14 @@ private lemma mem_unitClosure_of_mono_plus_plus {p q : WalkingAdjunction.plus �
     (fun X ↦ ?_) ?_ (fun {X n} h i hh ↦ ?_) (plusOrdinal.map α)
   · dsimp only [motive]; rw [plusSimplex.map_id]; exact MorphismProperty.id_mem _ _
   · dsimp only [motive]
-    refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _
+    refine MorphismProperty.map_of_heq_of_comp_eq_id _
       plusSimplex plusOrdinal plusOrdinal_comp_plusSimplex
-      (.unit (𝟙 plus) (𝟙 plus)) ?_ ?_ ?_
+      (.of _ (.unit (𝟙 plus) (𝟙 plus))) ?_ ?_ ?_
     · rw [Strict.id_comp, Strict.comp_id, plusOrdinal_obj_id]
     · rw [Strict.id_comp, Strict.comp_id]
       exact (congrArg plusOrdinal.obj (WalkingAdjunctionQuiver.length_injective _ _
         (by simp [length_comp]))).trans (plusOrdinal_obj_loopPow_succ 0)
-    · rw [id_whisker_unit_whisker_id]
+    · rw [id_whiskerLeft_unit_whiskerRight_id]
       simp only [Functor.map_comp, eqToHom_map,
         eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
       exact heq_of_eq plusOrdinal_map_unit
@@ -492,9 +377,9 @@ private lemma mem_unitClosure_of_mono_plus_plus {p q : WalkingAdjunction.plus �
     rw [hcomp]
     refine MorphismProperty.comp_mem _ _ _ hh ?_
     have hmn : (n + 1 - i.val) + i.val = n + 1 := by omega
-    refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _
+    refine MorphismProperty.map_of_heq_of_comp_eq_id _
       plusSimplex plusOrdinal plusOrdinal_comp_plusSimplex
-      (.unit ((f ≫ g).loopPow (n + 1 - i.val)) ((f ≫ g).loopPow i.val)) ?_ ?_ ?_
+      (.of _ (.unit ((f ≫ g).loopPow (n + 1 - i.val)) ((f ≫ g).loopPow i.val))) ?_ ?_ ?_
     · refine plusOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_fg_loopPow]
       omega
@@ -506,7 +391,7 @@ private lemma mem_unitClosure_of_mono_plus_plus {p q : WalkingAdjunction.plus �
 
 private lemma mem_unitClosure_of_mono_plus_minus {p q : WalkingAdjunction.plus ⟶ .minus}
     (α : p ⟶ q) [Mono α] : (UnitGenerator plus minus).multiplicativeClosure α := by
-  refine MorphismProperty.mem_multiplicativeClosure_of_comp_eq_id _
+  refine MorphismProperty.of_comp_eq_id _
     botSimplex botOrdinal botOrdinal_comp_botSimplex ?_
   let motive : MorphismProperty BotPreserving :=
     fun {X Y} h ↦ (UnitGenerator plus minus).multiplicativeClosure (botSimplex.map h)
@@ -515,9 +400,9 @@ private lemma mem_unitClosure_of_mono_plus_minus {p q : WalkingAdjunction.plus �
   · dsimp only [motive]; rw [botSimplex.map_id]; exact MorphismProperty.id_mem _ _
   · dsimp only [motive]; rw [botSimplex.map_comp]
     refine MorphismProperty.comp_mem _ _ _ hh ?_
-    refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _
+    refine MorphismProperty.map_of_heq_of_comp_eq_id _
       botSimplex botOrdinal botOrdinal_comp_botSimplex
-      (.unit ((f ≫ g).loopPow (n - i.val)) ((f ≫ g).loopPow i.val ≫ f)) ?_ ?_ ?_
+      (.of _ (.unit ((f ≫ g).loopPow (n - i.val)) ((f ≫ g).loopPow i.val ≫ f))) ?_ ?_ ?_
     · refine botOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_fg_loopPow, length_f]
       omega
@@ -529,7 +414,7 @@ private lemma mem_unitClosure_of_mono_plus_minus {p q : WalkingAdjunction.plus �
 
 private lemma mem_unitClosure_of_mono_minus_plus {p q : WalkingAdjunction.minus ⟶ .plus}
     (α : p ⟶ q) [Mono α] : (UnitGenerator minus plus).multiplicativeClosure α := by
-  refine MorphismProperty.mem_multiplicativeClosure_of_comp_eq_id _
+  refine MorphismProperty.of_comp_eq_id _
     topSimplex topOrdinal topOrdinal_comp_topSimplex ?_
   let motive : MorphismProperty TopPreserving :=
     fun {X Y} h ↦ (UnitGenerator minus plus).multiplicativeClosure (topSimplex.map h)
@@ -538,9 +423,9 @@ private lemma mem_unitClosure_of_mono_minus_plus {p q : WalkingAdjunction.minus 
   · dsimp only [motive]; rw [topSimplex.map_id]; exact MorphismProperty.id_mem _ _
   · dsimp only [motive]; rw [topSimplex.map_comp]
     refine MorphismProperty.comp_mem _ _ _ hh ?_
-    refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _
+    refine MorphismProperty.map_of_heq_of_comp_eq_id _
       topSimplex topOrdinal topOrdinal_comp_topSimplex
-      (.unit ((g ≫ f).loopPow (n - i.val) ≫ g) ((f ≫ g).loopPow i.val)) ?_ ?_ ?_
+      (.of _ (.unit ((g ≫ f).loopPow (n - i.val) ≫ g) ((f ≫ g).loopPow i.val))) ?_ ?_ ?_
     · refine topOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_fg_loopPow, length_gf_loopPow, length_g]
       omega
@@ -552,7 +437,7 @@ private lemma mem_unitClosure_of_mono_minus_plus {p q : WalkingAdjunction.minus 
 
 private lemma mem_unitClosure_of_mono_minus_minus {p q : WalkingAdjunction.minus ⟶ .minus}
     (α : p ⟶ q) [Mono α] : (UnitGenerator minus minus).multiplicativeClosure α := by
-  refine MorphismProperty.mem_multiplicativeClosure_of_comp_eq_id _ intervalSimplex intervalOrdinal
+  refine MorphismProperty.of_comp_eq_id _ intervalSimplex intervalOrdinal
     intervalOrdinal_comp_intervalSimplex ?_
   let motive : MorphismProperty EndpointPreserving :=
     fun {X Y} h ↦ (UnitGenerator minus minus).multiplicativeClosure (intervalSimplex.map h)
@@ -561,9 +446,9 @@ private lemma mem_unitClosure_of_mono_minus_minus {p q : WalkingAdjunction.minus
   · dsimp only [motive]; rw [intervalSimplex.map_id]; exact MorphismProperty.id_mem _ _
   · dsimp only [motive]; rw [intervalSimplex.map_comp]
     refine MorphismProperty.comp_mem _ _ _ hh ?_
-    refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _ intervalSimplex intervalOrdinal
+    refine MorphismProperty.map_of_heq_of_comp_eq_id _ intervalSimplex intervalOrdinal
       intervalOrdinal_comp_intervalSimplex
-      (.unit ((g ≫ f).loopPow (n - i.val) ≫ g) ((f ≫ g).loopPow i.val ≫ f)) ?_ ?_ ?_
+      (.of _ (.unit ((g ≫ f).loopPow (n - i.val) ≫ g) ((f ≫ g).loopPow i.val ≫ f))) ?_ ?_ ?_
     · refine intervalOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_fg_loopPow, length_gf_loopPow, length_f, length_g]
       omega
@@ -575,7 +460,7 @@ private lemma mem_unitClosure_of_mono_minus_minus {p q : WalkingAdjunction.minus
 
 private lemma mem_counitClosure_of_epi_plus_plus {p q : WalkingAdjunction.plus ⟶ .plus}
     (α : p ⟶ q) [Epi α] : (CounitGenerator plus plus).multiplicativeClosure α := by
-  refine MorphismProperty.mem_multiplicativeClosure_of_comp_eq_id _
+  refine MorphismProperty.of_comp_eq_id _
     plusSimplex plusOrdinal plusOrdinal_comp_plusSimplex ?_
   let motive : MorphismProperty _root_.AugmentedSimplexCategory :=
     fun {X Y} h ↦ (CounitGenerator plus plus).multiplicativeClosure (plusSimplex.map h)
@@ -590,9 +475,9 @@ private lemma mem_counitClosure_of_epi_plus_plus {p q : WalkingAdjunction.plus �
       plusSimplex.map_comp _ _
     rw [hcomp]
     refine MorphismProperty.comp_mem _ _ _ ?_ hh
-    refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _
+    refine MorphismProperty.map_of_heq_of_comp_eq_id _
       plusSimplex plusOrdinal plusOrdinal_comp_plusSimplex
-      (.counit ((f ≫ g).loopPow (n - i.val) ≫ f) (g ≫ (f ≫ g).loopPow i.val)) ?_ ?_ ?_
+      (.of _ (.counit ((f ≫ g).loopPow (n - i.val) ≫ f) (g ≫ (f ≫ g).loopPow i.val))) ?_ ?_ ?_
     · refine plusOrdinal_obj_of_length ?_
       simp only [length_comp, length_fg_loopPow, length_f, length_g]
       omega
@@ -604,7 +489,7 @@ private lemma mem_counitClosure_of_epi_plus_plus {p q : WalkingAdjunction.plus �
 
 private lemma mem_counitClosure_of_epi_plus_minus {p q : WalkingAdjunction.plus ⟶ .minus}
     (α : p ⟶ q) [Epi α] : (CounitGenerator plus minus).multiplicativeClosure α := by
-  refine MorphismProperty.mem_multiplicativeClosure_of_comp_eq_id _
+  refine MorphismProperty.of_comp_eq_id _
     botSimplex botOrdinal botOrdinal_comp_botSimplex ?_
   let motive : MorphismProperty BotPreserving :=
     fun {X Y} h ↦ (CounitGenerator plus minus).multiplicativeClosure (botSimplex.map h)
@@ -613,9 +498,9 @@ private lemma mem_counitClosure_of_epi_plus_minus {p q : WalkingAdjunction.plus 
   · dsimp only [motive]; rw [botSimplex.map_id]; exact MorphismProperty.id_mem _ _
   · dsimp only [motive]; rw [botSimplex.map_comp]
     refine MorphismProperty.comp_mem _ _ _ ?_ hh
-    refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _
+    refine MorphismProperty.map_of_heq_of_comp_eq_id _
       botSimplex botOrdinal botOrdinal_comp_botSimplex
-      (.counit ((f ≫ g).loopPow (n - i.val) ≫ f) ((g ≫ f).loopPow i.val)) ?_ ?_ ?_
+      (.of _ (.counit ((f ≫ g).loopPow (n - i.val) ≫ f) ((g ≫ f).loopPow i.val))) ?_ ?_ ?_
     · refine botOrdinal_obj_of_length ?_
       simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g]
       omega
@@ -627,7 +512,7 @@ private lemma mem_counitClosure_of_epi_plus_minus {p q : WalkingAdjunction.plus 
 
 private lemma mem_counitClosure_of_epi_minus_plus {p q : WalkingAdjunction.minus ⟶ .plus}
     (α : p ⟶ q) [Epi α] : (CounitGenerator minus plus).multiplicativeClosure α := by
-  refine MorphismProperty.mem_multiplicativeClosure_of_comp_eq_id _
+  refine MorphismProperty.of_comp_eq_id _
     topSimplex topOrdinal topOrdinal_comp_topSimplex ?_
   let motive : MorphismProperty TopPreserving :=
     fun {X Y} h ↦ (CounitGenerator minus plus).multiplicativeClosure (topSimplex.map h)
@@ -636,9 +521,9 @@ private lemma mem_counitClosure_of_epi_minus_plus {p q : WalkingAdjunction.minus
   · dsimp only [motive]; rw [topSimplex.map_id]; exact MorphismProperty.id_mem _ _
   · dsimp only [motive]; rw [topSimplex.map_comp]
     refine MorphismProperty.comp_mem _ _ _ ?_ hh
-    refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _
+    refine MorphismProperty.map_of_heq_of_comp_eq_id _
       topSimplex topOrdinal topOrdinal_comp_topSimplex
-      (.counit ((g ≫ f).loopPow (n - i.val)) ((g ≫ f).loopPow i.val ≫ g)) ?_ ?_ ?_
+      (.of _ (.counit ((g ≫ f).loopPow (n - i.val)) ((g ≫ f).loopPow i.val ≫ g))) ?_ ?_ ?_
     · refine topOrdinal_obj_of_length ?_
       simp only [length_comp, length_gf_loopPow, length_f, length_g]
       omega
@@ -650,7 +535,7 @@ private lemma mem_counitClosure_of_epi_minus_plus {p q : WalkingAdjunction.minus
 
 private lemma mem_counitClosure_of_epi_minus_minus {p q : WalkingAdjunction.minus ⟶ .minus}
     (α : p ⟶ q) [Epi α] : (CounitGenerator minus minus).multiplicativeClosure α := by
-  refine MorphismProperty.mem_multiplicativeClosure_of_comp_eq_id _ intervalSimplex intervalOrdinal
+  refine MorphismProperty.of_comp_eq_id _ intervalSimplex intervalOrdinal
     intervalOrdinal_comp_intervalSimplex ?_
   let motive : MorphismProperty EndpointPreserving :=
     fun {X Y} h ↦ (CounitGenerator minus minus).multiplicativeClosure (intervalSimplex.map h)
@@ -664,23 +549,23 @@ private lemma mem_counitClosure_of_epi_minus_minus {p q : WalkingAdjunction.minu
       have hi : EndpointPreserving.σ i = EndpointPreserving.toZero (EndpointPreserving.mk 1) :=
         Subsingleton.elim _ _
       rw [hi]
-      refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _ intervalSimplex intervalOrdinal
+      refine MorphismProperty.map_of_heq_of_comp_eq_id _ intervalSimplex intervalOrdinal
         intervalOrdinal_comp_intervalSimplex
-        (.counit (𝟙 minus) (𝟙 minus)) ?_ ?_ ?_
+        (.of _ (.counit (𝟙 minus) (𝟙 minus))) ?_ ?_ ?_
       · rw [Strict.id_comp, Strict.comp_id]
         refine intervalOrdinal_obj_of_length ?_
         simp only [length_comp, length_g, length_f]
       · rw [Strict.id_comp, Strict.comp_id, intervalOrdinal_obj_id]
-      · rw [id_whisker_counit_whisker_id]
+      · rw [id_whiskerLeft_counit_whiskerRight_id]
         simp only [Functor.map_comp, eqToHom_map, eqToHom_comp_heq_iff,
           comp_eqToHom_heq_iff, intervalOrdinal_map_counit]
         -- The terminal interval map is the image of the generating counit.
         rfl
     | succ k =>
       have hmk : (k + 1 - i.val) + i.val = k + 1 := by omega
-      refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _ intervalSimplex intervalOrdinal
+      refine MorphismProperty.map_of_heq_of_comp_eq_id _ intervalSimplex intervalOrdinal
         intervalOrdinal_comp_intervalSimplex
-        (.counit ((g ≫ f).loopPow (k + 1 - i.val)) ((g ≫ f).loopPow i.val)) ?_ ?_ ?_
+        (.of _ (.counit ((g ≫ f).loopPow (k + 1 - i.val)) ((g ≫ f).loopPow i.val))) ?_ ?_ ?_
       · refine intervalOrdinal_obj_of_length ?_
         simp only [length_comp, length_gf_loopPow, length_f, length_g]
         omega

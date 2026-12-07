@@ -40,6 +40,8 @@ and avoid exposing the definitional equality of the objects being transported.
   identifications `Y i ≅ F.obj (X i)`, to the image under a functor `F` of the transport.
 * `TauCeti.eqToIso_conjugate_trans`: conjugating an isomorphism in two stages by `eqToIso` agrees
   with conjugating along the composite object equalities.
+* `CategoryTheory.Functor.mono_of_map_heq` and `CategoryTheory.Functor.epi_of_map_heq`: a faithful
+  functor reflects monomorphisms and epimorphisms through heterogeneous equality of images.
 * `CategoryTheory.Functor.map_heq`: a functor sends morphisms which agree up to equalities of their
   endpoints to morphisms which agree in the same way.
 * `CategoryTheory.Functor.eqToHom_conjugate_map_conjugate`: transporting a morphism along object

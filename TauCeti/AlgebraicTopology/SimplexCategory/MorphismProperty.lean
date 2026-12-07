@@ -17,7 +17,7 @@ arbitrary maps on the left. These cancellation conditions hold for preservation
 of either or both endpoints. The result lets one prove properties of restricted
 simplex maps without introducing words that leave the wide subcategory.
 
-Multiplicative wide subcategories are skeletal and have only identity automorphisms.
+Multiplicative wide subcategories have only identity automorphisms.
 The mono/epi induction principles use cancellation along monomorphisms or epimorphisms,
 respectively. When the inclusion preserves monomorphisms, epimorphic precomposition
 cancellation also gives strong epimorphisms; together with monomorphic postcomposition
@@ -35,13 +35,6 @@ open MorphismProperty
 namespace TauCeti.SimplexCategory
 
 variable {P : MorphismProperty SimplexCategory} [P.IsMultiplicative]
-
-/-- Any multiplicative wide subcategory of `SimplexCategory` is skeletal. -/
-theorem skeletal_wideSubcategory_of_simplexCategory : Skeletal (WideSubcategory P) := by
-  intro X Y ⟨e⟩
-  have hobj : X.obj = Y.obj :=
-    SimplexCategory.skeletal ⟨(wideSubcategoryInclusion P).mapIso e⟩
-  exact congrArg WideSubcategory.mk hobj
 
 /-- Every automorphism in a multiplicative wide subcategory of `SimplexCategory` is
 the identity. -/

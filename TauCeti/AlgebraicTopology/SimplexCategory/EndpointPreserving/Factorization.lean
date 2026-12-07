@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving
 public import TauCeti.AlgebraicTopology.SimplexCategory.MorphismProperty
+import TauCeti.CategoryTheory.Skeletal
 
 /-!
 # Factorizations and induction in endpoint-preserving simplex categories
@@ -18,7 +19,7 @@ strong epimorphisms, strong epi-mono factorizations, and mono/epi induction prin
 
 Every monomorphism and epimorphism in each of these categories is detected by its underlying
 monotone map, i.e., injectivity and surjectivity respectively. In particular, every
-epimorphism is strong and every morphism admits a unique strong epi-mono factorization.
+epimorphism is strong and every morphism admits a strong epi-mono factorization.
 Note that epimorphisms in `Δ_∂` need not split, since the unique map `⦋1⦌ ⟶ ⦋0⦌` has
 no section preserving both endpoints.
 
@@ -157,7 +158,7 @@ instance {n : ℕ} (i : Fin (n + 1)) : Epi (σ i) :=
 
 /-- `Δ_⊥` is skeletal. -/
 theorem skeletal : Skeletal BotPreserving :=
-  skeletal_wideSubcategory_of_simplexCategory
+  Skeletal.wideSubcategory _root_.SimplexCategory.skeletal
 
 /-- Every automorphism in `Δ_⊥` is the identity. -/
 theorem eq_id_of_isIso {X : BotPreserving} (f : X ⟶ X) [IsIso f] : f = 𝟙 X :=
@@ -262,7 +263,7 @@ instance {n : ℕ} (i : Fin (n + 1)) : Epi (σ i) :=
 
 /-- `Δ_⊤` is skeletal. -/
 theorem skeletal : Skeletal TopPreserving :=
-  skeletal_wideSubcategory_of_simplexCategory
+  Skeletal.wideSubcategory _root_.SimplexCategory.skeletal
 
 /-- Every automorphism in `Δ_⊤` is the identity. -/
 theorem eq_id_of_isIso {X : TopPreserving} (f : X ⟶ X) [IsIso f] : f = 𝟙 X :=
@@ -375,7 +376,7 @@ instance : Epi (toZero (mk 1)) := by
 
 /-- `Δ_∂` is skeletal. -/
 theorem skeletal : Skeletal EndpointPreserving :=
-  skeletal_wideSubcategory_of_simplexCategory
+  Skeletal.wideSubcategory _root_.SimplexCategory.skeletal
 
 /-- Every automorphism in `Δ_∂` is the identity. -/
 theorem eq_id_of_isIso {X : EndpointPreserving} (f : X ⟶ X) [IsIso f] : f = 𝟙 X :=

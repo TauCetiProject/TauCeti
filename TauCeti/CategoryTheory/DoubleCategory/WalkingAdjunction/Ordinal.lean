@@ -127,6 +127,22 @@ theorem plusOrdinal_obj_loopPow (n : ℕ) :
   rw [plusOrdinal_obj, ordinalInterpretation_map_loopPow_obj,
     iterate_adjoinBot_forgetBot_obj_star]
 
+/-- An alternating endopath with `n + 1` pairs becomes the `n`-simplex in
+`AugmentedSimplexCategory`. -/
+theorem plusOrdinal_obj_loopPow_succ (n : ℕ) :
+    plusOrdinal.obj ((f ≫ g).loopPow (n + 1)) =
+      _root_.AugmentedSimplexCategory.inclusion.obj ⦋n⦌ := by
+  rw [plusOrdinal_obj_loopPow, TauCeti.AugmentedSimplexCategory.ofCard_succ]
+  -- The augmented inclusion sends an object to WithInitial.of.
+  rfl
+
+/-- A positive endopath of length `2 * (n + 1)` becomes the `n`-simplex in
+`AugmentedSimplexCategory`. -/
+theorem plusOrdinal_obj_of_length {p : WalkingAdjunction.plus ⟶ .plus} {n : ℕ}
+    (h : p.length = 2 * (n + 1)) :
+    plusOrdinal.obj p = _root_.AugmentedSimplexCategory.inclusion.obj ⦋n⦌ := by
+  rw [eq_loopPow_f_g_of_length h, plusOrdinal_obj_loopPow_succ]
+
 /-- Realizing an ordinal as a path and interpreting it back recovers the ordinal. -/
 @[simp]
 theorem plusOrdinal_obj_plusSimplex_obj (X : AugmentedSimplexCategory) :
