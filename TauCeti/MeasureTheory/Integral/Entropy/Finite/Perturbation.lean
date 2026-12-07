@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import Mathlib.Probability.Moments.Variance
 
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Analysis.Calculus.SecondOrderExpansion
 
 /-!
@@ -17,7 +16,7 @@ import TauCeti.Analysis.Calculus.SecondOrderExpansion
 
 The quadratic entropy limit at the constant function one turns log-Sobolev inequalities
 into variance bounds. Entropy continuity for the separate strictly positive approximation
-argument is available in `TauCeti.MeasureTheory.Integral.Entropy.Finite`.
+argument is available in `TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic`.
 
 The constant-function perturbation follows the strategy of Colin Defant's
 [CycleCutoff proof](https://github.com/AxiomMath/CycleCutoff/blob/4e849131d4de455192aaae9ef510b90a1e81fb2b/CycleCutoff/Generator/LsiImpliesPoincare.lean#L60-L130).
@@ -31,8 +30,14 @@ open scoped Topology ProbabilityTheory
 
 namespace MeasureTheory.Measure
 
-/-- For a probability measure on a finite state space, the entropy of `(1 + t f)²` divided by
-`t²` tends to twice the variance of `f` as nonzero `t` tends to zero. -/
+private theorem hasDerivAt_log_add_one_mul_of_eq_one {u v : ℝ → ℝ} {a b t : ℝ}
+    (hu : HasDerivAt u a t) (hv : HasDerivAt v b t) (h : u t = 1) :
+    HasDerivAt (fun s => (Real.log (u s) + 1) * v s) (a * v t + b) t := by
+  simpa only [h, div_one, Real.log_one, zero_add, one_mul] using
+    ((hu.log (by simpa only [h] using one_ne_zero)).add_const 1).fun_mul hv
+
+/-- For a probability measure on a finite state space with measurable singletons, the entropy
+of `(1 + t f)²` divided by `t²` tends to twice the variance of `f` as nonzero `t` tends to zero. -/
 theorem tendsto_entropy_sq_affine_div_sq {S : Type*} [Finite S] [MeasurableSpace S]
     [MeasurableSingletonClass S] (μ : Measure S) [IsProbabilityMeasure μ] (f : S → ℝ) :
     Tendsto (fun t : ℝ => μ.entropy (fun x => (1 + t * f x) ^ 2) / t ^ 2)
@@ -45,6 +50,7 @@ theorem tendsto_entropy_sq_affine_div_sq {S : Type*} [Finite S] [MeasurableSpace
   let dm (t : ℝ) := ∑ x, w x * dg x t
   let D (t : ℝ) :=
     (∑ x, w x * ((Real.log (g x t) + 1) * dg x t)) - (Real.log (m t) + 1) * dm t
+  have hg0 (x : S) : g x 0 = 1 := by simp [g]
   have hm0 : m 0 = 1 := by simp [m, g, w, sum_measureReal_singleton]
   have hg (x : S) (t : ℝ) : HasDerivAt (g x) (dg x t) t := by
     simpa [g, dg] using (((hasDerivAt_id t).mul_const (f x)).const_add 1).fun_pow 2
@@ -56,7 +62,7 @@ theorem tendsto_entropy_sq_affine_div_sq {S : Type*} [Finite S] [MeasurableSpace
     simp only [entropy_def, integral_fintype Integrable.of_finite, smul_eq_mul, w, m]
   have hD : ∀ᶠ t in 𝓝 0, HasDerivAt (fun t => μ.entropy (fun x => g x t)) (D t) t := by
     filter_upwards [eventually_all.2 fun x =>
-      (hg x 0).continuousAt.eventually_ne (y := 0) (by simp [g]),
+      (hg x 0).continuousAt.eventually_ne (y := 0) (by simp [hg0]),
       (hm 0).continuousAt.eventually_ne (y := 0) (by simp [hm0])] with t hgt hmt
     simp_rw [he]
     exact (HasDerivAt.fun_sum fun x _ =>
@@ -67,6 +73,9 @@ theorem tendsto_entropy_sq_affine_div_sq {S : Type*} [Finite S] [MeasurableSpace
   have hD0 : HasDerivAt D (2 * (2 * Var[f; μ])) 0 := by
     let firstMoment := ∑ x, w x * f x
     let secondMoment := ∑ x, w x * f x ^ 2
+    have hvar : Var[f; μ] = secondMoment - firstMoment ^ 2 := by
+      simp only [variance_eq_sub (MemLp.of_discrete : MemLp f 2 μ), integral_fintype
+        Integrable.of_finite, Pi.pow_apply, smul_eq_mul, secondMoment, firstMoment, w]
     have sum_scale (c : ℝ) (p : S → ℝ) : ∑ x, w x * (c * p x) = c * ∑ x, w x * p x := by
       simp only [Finset.mul_sum, mul_left_comm (w _) c]
     have hdg0 (x : S) : dg x 0 = 2 * f x := by simp [dg]
@@ -77,15 +86,12 @@ theorem tendsto_entropy_sq_affine_div_sq {S : Type*} [Finite S] [MeasurableSpace
     have hdm : HasDerivAt dm (∑ x, w x * (2 * f x ^ 2)) 0 :=
       HasDerivAt.fun_sum fun x _ ↦ (hdg x).const_mul (w x)
     refine ((HasDerivAt.fun_sum (u := univ) fun x _ =>
-      ((((hg x 0).log (by simp [g])).add_const 1).fun_mul (hdg x)).const_mul (w x)).sub
-        ((((hm 0).log (by simp [hm0])).add_const 1).fun_mul hdm)).congr_deriv ?_
-    have hg0 (x : S) : g x 0 = 1 := by simp [g]
+      (hasDerivAt_log_add_one_mul_of_eq_one (hg x 0) (hdg x) (hg0 x)).const_mul (w x)).sub
+        (hasDerivAt_log_add_one_mul_of_eq_one (hm 0) hdm hm0)).congr_deriv ?_
     have hlogSum : ∑ x, w x * ((2 * f x) * (2 * f x) + 2 * f x ^ 2) = 6 * secondMoment := by
       simp only [secondMoment, Finset.mul_sum]
       exact Finset.sum_congr rfl fun x _ => by ring
-    simp [hg0, hm0, hdg0, hdm0, hlogSum,
-      sum_scale 2 (fun x => f x ^ 2), variance_eq_sub (MemLp.of_discrete : MemLp f 2 μ),
-      integral_fintype Integrable.of_finite, smul_eq_mul, secondMoment, firstMoment, w]
+    simp only [hdg0, hdm0, hlogSum, sum_scale 2 (fun x => f x ^ 2), hvar]
     ring
   -- The value and first derivative vanish, so the limit is half the second derivative.
   exact hD0.tendsto_div_sq_nhdsNE hD (by simp) (by simp [D, g, hm0, dm])

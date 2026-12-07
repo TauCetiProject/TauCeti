@@ -146,8 +146,9 @@ theorem entropy_nonneg {α : Type*} [MeasurableSpace α] (μ : Measure α)
   linarith
 
 /-- A measure with a finite positive singleton mass and an infinite singleton mass admits a
-squared observable of negative entropy. The infinite atom makes the observable nonintegrable
-while its contribution to the integral of the `x log x` transform is zero. -/
+squared observable of negative entropy under the totalized Bochner integral. The infinite atom
+makes the squared observable nonintegrable, so its integral is zero by convention. The atom
+also contributes zero to the integral of the `x log x` transform. -/
 theorem exists_entropy_sq_neg_of_singletons {α : Type*} [MeasurableSpace α]
     [MeasurableSingletonClass α] (μ : Measure α) {x y : α}
     (hx : 0 < μ.real {x}) (hy : μ {y} = ⊤) :

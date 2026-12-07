@@ -9,7 +9,9 @@ public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Asymptotics.Lemmas
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import Mathlib.Analysis.Calculus.LHopital
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 import TauCeti.Analysis.Calculus.Bilinear
 
@@ -114,24 +116,20 @@ theorem _root_.HasDerivAt.tendsto_div_sq_nhdsNE {f d : ℝ → ℝ} {a : ℝ}
     (hd : HasDerivAt d (2 * a) 0) (hf : ∀ᶠ t in 𝓝 0, HasDerivAt f (d t) t)
     (hf0 : f 0 = 0) (hd0 : d 0 = 0) :
     Tendsto (fun t => f t / t ^ 2) (𝓝[≠] 0) (𝓝 a) := by
-  let L := (ContinuousLinearMap.mul ℝ ℝ).flip
-  have hL : HasFDerivAt (fun t => L (d t))
-      (L.comp (ContinuousLinearMap.toSpanSingleton ℝ (2 * a))) 0 :=
-    L.hasFDerivAt.comp 0 hd.hasFDerivAt
-  have h := isLittleO_sub_taylor_two_of_hasFDerivAt
-    (hf.mono fun _ ht => ht.hasFDerivAt) hL
-  have hquad (t : ℝ) : 2⁻¹ * (t * (2 * a) * t) = a * t ^ 2 := by ring
-  have hrem : (fun t => f t - a * t ^ 2) =o[𝓝 0] fun t => t ^ 2 := by
-    simpa [L, hf0, hd0, ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul, Real.norm_eq_abs,
-      hquad] using h
-  have hlim : Tendsto (fun t => a + (f t - a * t ^ 2) / t ^ 2) (𝓝[≠] 0) (𝓝 a) := by
-    simpa only [add_zero] using
-      (hrem.tendsto_div_nhds_zero.const_add a).mono_left nhdsWithin_le_nhds
-  refine hlim.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with t ht
-  have ht0 : t ≠ 0 := by simpa using ht
-  rw [sub_div, mul_div_cancel_right₀ _ (pow_ne_zero _ ht0)]
-  ring
+  have hsq (t : ℝ) : HasDerivAt (fun x : ℝ => x ^ 2) (2 * t) t := by
+    simpa using (hasDerivAt_pow 2 t)
+  have hdlim : Tendsto (fun t => d t / t) (𝓝[≠] 0) (𝓝 (2 * a)) := by
+    simpa only [zero_add, hd0, sub_zero, smul_eq_mul, div_eq_inv_mul] using hd.tendsto_slope_zero
+  have hquot : Tendsto (fun t => d t / (2 * t)) (𝓝[≠] 0) (𝓝 a) := by
+    simpa only [div_div, mul_comm _ (2 : ℝ), mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0)]
+      using hdlim.div_const 2
+  refine HasDerivAt.lhopital_zero_nhdsNE (hf.filter_mono nhdsWithin_le_nhds)
+    (.of_forall hsq) ?_ ?_ ?_ hquot
+  · filter_upwards [self_mem_nhdsWithin] with t ht
+    exact mul_ne_zero (by norm_num) (by simpa using ht)
+  · simpa only [hf0] using hf.self_of_nhds.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+  · simpa only [zero_pow (by decide : 2 ≠ 0)] using
+      (hsq 0).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
 
 /-- **The second-order Taylor expansion with cubic remainder.** If `f` has derivative `f'` and
 `f'` has derivative `f''` near `x`, and `f''` is Lipschitz at `x` in the sense that
