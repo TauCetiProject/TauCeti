@@ -129,7 +129,7 @@ theorem contDiffOn_chartZeroOneGram :
       (fun y ↦ (e.symm y (antilinearOfOneL F u)).hilbertSchmidtInner
         (e.symm y (antilinearOfOneL F v))) e.baseSet := fun y hy ↦
     have hy' := e.open_baseSet.mem_nhds hy
-    have hs (L : ℂ →L[ℝ] F) := (e.contMDiffOn_section_symm (n := ∞) e.open_baseSet subset_rfl
+    have hs (L : ℂ →L[ℝ] F) := (e.contMDiffOn_section_symm (n := ∞) subset_rfl
       (u := fun _ ↦ L) contMDiffOn_const).contMDiffAt hy'
     ((hs _).hilbertSchmidtInner_bundle (hs _)).contMDiffWithinAt
   rw [← contMDiffOn_iff_contDiffOn]

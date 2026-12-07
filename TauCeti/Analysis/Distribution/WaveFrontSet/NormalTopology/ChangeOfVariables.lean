@@ -10,11 +10,12 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology
 import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Convex.Cone.InfDist
-import TauCeti.Analysis.Distribution.TestFunction.DominatedSeries
 import TauCeti.Analysis.Distribution.TestFunction.FourierSeries
+import TauCeti.Analysis.Distribution.TestFunction.Frechet
 import TauCeti.Analysis.Distribution.TestFunction.LatticeSeries
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Fourier.NonstationaryPhase.Basic
+import TauCeti.Analysis.LocallyConvex.DominatedSeries
 import TauCeti.Analysis.Normed.Module.Cone
 
 /-!
@@ -530,7 +531,8 @@ private theorem exists_seminorm_localFourier_le_of_cutoff
   have h := one_add_pow_mul_norm_localFourier_le (he := he) (he' := he') (hU := hU)
     (hUΩ := hUΩ) u.toDistribution hge hKΩ hχ L hL hq hC₁0 (apply_nonneg _ u) (hC₁ · ξ)
     (fun m hm ↦ by simpa using le_seminorm (i (N + q)) u (η := -m) hm)
-    (ContDiffMapSupportedIn.summable_smul_of_le hb fun k m ↦ by simpa using hbound ⟨ξ, hξ⟩ k m)
+    ((ContDiffMapSupportedIn.withSeminorms ..).summable_smul_of_le hb fun k m ↦ by
+      simpa using hbound ⟨ξ, hξ⟩ k m)
     (hp'le u _ (mem_image_of_mem _ (mem_insert_of_mem _ ⟨⟨ξ, hξ⟩, rfl⟩)))
   refine h.trans_eq ?_
   simp only [add_apply, smul_apply, NNReal.smul_def, Real.coe_toNNReal _ hK₀,

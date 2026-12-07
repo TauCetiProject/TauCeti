@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Weak convergence of derivatives along locally uniform limits
@@ -141,7 +142,7 @@ theorem tendsto_integral_smul_fderiv_apply_of_tendstoLocallyUniformlyOn [FiniteD
   have hφK' : ∀ x ∉ K, φ x = 0 := fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hx (hφK h)
   have haK : ∀ x ∉ K, a x = 0 := fun x hx ↦
     image_eq_zero_of_notMem_tsupport fun h ↦ hx (self_subset_cthickening _ h)
-  have hφa : ∀ x, |φ x - a x| ≤ η := fun x ↦ by simpa [Real.dist_eq] using hφ x
+  have hφa : ∀ x, ‖φ x - a x‖ ≤ η := fun x ↦ by simpa [dist_eq_norm] using hφ x
   have hmid := Metric.tendsto_nhds.1
     (tendsto_integral_testFunction_smul_fderiv_apply_of_tendstoLocallyUniformlyOn (μ := μ) hΩ hu
       hv hlim φ w) (ε / 2) (half_pos hε)

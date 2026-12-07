@@ -74,6 +74,11 @@ instance full_toStackification_app (a : LocallyDiscrete Cᵒᵖ) :
     ((toStackification.{w, v', u'} J F).app a).toFunctor.Full :=
   (fullyFaithfulToObjFunctor.{w} J F a.as.unop).full
 
+/-- The components of the unit of the stackification are faithful. -/
+instance faithful_toStackification_app (a : LocallyDiscrete Cᵒᵖ) :
+    ((toStackification.{w, v', u'} J F).app a).toFunctor.Faithful :=
+  (fullyFaithfulToObjFunctor.{w} J F a.as.unop).faithful
+
 /-- The unit of the stackification is locally essentially surjective. -/
 instance isLocallyEssSurj_toStackification :
     (toStackification.{w, v', u'} J F).IsLocallyEssSurj J where

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Global
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.Limit
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.Closed
 
 /-!
 # Compactness of the input-exchange family on the whole pair of pants
@@ -39,18 +41,26 @@ jointly in the parameter, the domain point and the target point
 (`TauCeti.Floer.contMDiffAt_uncurry_exchangePerturbation_apply`), so their Hamiltonian vector
 fields are `C²` in every chart and bounded over compact parts of `C × S`, and the Floer energy
 over `S` exceeds the topological energy by at most `B₀ + B₁ + B_∞`
-(`IsNondegenerate.setIntegral_floerEnergyDensity_exchangePerturbation_le`).
+(`IsNondegenerate.setIntegral_floerEnergyDensity_exchangePerturbation_le`). That bound needs the
+energy density to be integrable over `S`, which holds for every solution whose end loops converge
+and whose symplectic area density is integrable
+(`IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop`), so the
+solutions are not assumed to have finite energy.
 
 The structures `J_c` are taken cylindrical beyond some height `T₀` on each end, in the end chart
 of an input end and in the end chart recentred at `c` of the output end, with end structures
-independent of `c`. The bubbles at the points of `Z`, the regularity of the limit and the Floer
-cylinders breaking off along the three ends are not treated here.
+independent of `c`. For smooth solutions the limit is a `C¹` solution for the limit parameter, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.Regularity`. The bubbles at the
+points of `Z` and the Floer cylinders breaking off along the three ends are not treated here.
 
 ## Main results
 
 * `exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_exchange_thricePuncturedSphereReal`, in
   the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`: whole-domain compactness off finitely many
   bubbling points for the input-exchange family in a closed manifold.
+* `exists_forall_norm_mvfderiv_hamiltonianVectorField_exchange_le`, in the same namespace: the
+  Hamiltonian vector fields of the family are bounded over compact sets of parameters and points
+  of `S`.
 
 ## References
 
@@ -74,6 +84,29 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
 
+omit [I.Boundaryless] in
+/-- Over a compact set of pairs `(c, z)` of a parameter and a point of `S = ℂ ∖ {0, 1}` (in real
+coordinates), the pushforwards through a `C¹` map `e` into a normed space of the Hamiltonian vector
+fields of both components of the input-exchange family are bounded by one constant, uniformly in
+the point of the closed manifold `M`. -/
+theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_exchange_le
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {D : Set (ℝ × (ℝ × ℝ))} (hD : IsCompact D) (hDS : ∀ q ∈ D, q.2 ∈ thricePuncturedSphereReal)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ L, ∀ q ∈ D, ∀ x,
+      ‖mvfderiv I e x (ω.hamiltonianVectorField
+        (fun y ↦ exchangePerturbation H q.1 (equivRealProdCLM.symm q.2) y 1) x)‖ ≤ L ∧
+      ‖mvfderiv I e x (ω.hamiltonianVectorField
+        (fun y ↦ exchangePerturbation H q.1 (equivRealProdCLM.symm q.2) y Complex.I) x)‖ ≤ L := by
+  have hL (w : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD he
+    (f := fun (p : ℝ × (ℝ × ℝ)) y ↦ exchangePerturbation H p.1 (equivRealProdCLM.symm p.2) y w)
+    fun p hp x ↦ contMDiffAt_uncurry_exchangePerturbation_apply hH hHs w (hDS p hp) x
+  obtain ⟨Ls, hLs⟩ := hL 1
+  obtain ⟨Lt, hLt⟩ := hL Complex.I
+  exact ⟨max Ls Lt, fun q hq x ↦ ⟨(hLs q hq x).trans (le_max_left _ _),
+    (hLt q hq x).trans (le_max_right _ _)⟩⟩
+
 /-- **Solutions of the input-exchange family in a closed manifold converge off finitely many
 bubbling points on the whole pair of pants.** Let `ω` be a nondegenerate two-form on a closed
 manifold `M`, let `H_q` be period-one `C³` Hamiltonians with `|H_q| ≤ B_q`, and let `K_c` be the
@@ -87,9 +120,10 @@ embedding, and over every compact `D ⊆ S` let the structures `J_c`, `c ∈ C`,
 with respect to `e`. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³`
 maps from `S` to `M` solving the Floer equation `(du - X_{K_{cₖ}})^{0,1} = 0` for the structures
 `J_{cₖ}(z, u)`, with `cₖ ∈ C`, whose input loops `uₖ(φ_q(R + i t))` and recentred output loops
-`uₖ(cₖ + φ_∞(-R + i t))` converge pointwise to loops `xₖ q` as `R → ∞`, whose Floer energy and
-symplectic area densities are integrable over `S`, and whose topological energy
-`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`. Then there are a subsequence `φ`, a limit
+`uₖ(cₖ + φ_∞(-R + i t))` converge pointwise to loops `xₖ q` as `R → ∞`, whose symplectic area
+densities are integrable over `S`, and whose topological energy
+`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`; their Floer energy densities are then
+integrable over `S`. Then there are a subsequence `φ`, a limit
 `c₀ ∈ C` of the parameters `c_{φ n}`, a finite set `Z ⊆ S` with `#Z * δ ≤ A + B₀ + B₁ + B_∞` and a
 map `v : S \ Z → M`, continuous, such that along `φ` every disc about a point of `Z` eventually
 carries energy at least `δ`, the energy densities are eventually bounded near every point of
@@ -127,10 +161,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_exchange_thricePu
       (∀ k, ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + Puncture.inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop
           (𝓝 (x k Puncture.inf t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x Complex.I) (u k))
-        thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -156,11 +186,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_exchange_thricePu
           (thricePuncturedSphereReal \ ↑Z) ∧
         ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   set S := thricePuncturedSphereReal
-  -- Each component `(c, z) ↦ K_c(z)(w)` of the perturbations is `C³` jointly in the parameter,
-  -- the domain point of `S` and the target point, so its Hamiltonian vector field is `C²` in
-  -- every chart, and bounded over compact parts of `C × S`.
-  have hK (w : ℂ) (p : ℝ × (ℝ × ℝ)) (hp : p ∈ univ ×ˢ S) (x : M) :=
-    contMDiffAt_uncurry_exchangePerturbation_apply (n := (2 : ℕ∞) + 1) hH hHs w hp.2 x
   have hWS : IsOpen (W ∩ univ ×ˢ S) := hW.inter (isOpen_univ.prod isOpen_thricePuncturedSphereReal)
   have hCWS : C ×ˢ S ⊆ W ∩ univ ×ˢ S := subset_inter hCW (prod_mono (subset_univ _) subset_rfl)
   have hBD (D : Set (ℝ × ℝ)) (hD : IsCompact D) (hDS : D ⊆ S) :
@@ -168,25 +193,21 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_exchange_thricePu
         ‖mvfderiv I e x (ω.hamiltonianVectorField
           (fun y ↦ exchangePerturbation H c (equivRealProdCLM.symm z) y 1) x)‖ ≤ L ∧
         ‖mvfderiv I e x (ω.hamiltonianVectorField
-          (fun y ↦ exchangePerturbation H c (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤ L := by
-    have hL (w : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact
-      (hC.prod hD) he (f := fun (p : ℝ × (ℝ × ℝ)) y ↦
-        exchangePerturbation H p.1 (equivRealProdCLM.symm p.2) y w)
-      fun p hp x ↦ (hK w p ⟨mem_univ _, hDS hp.2⟩ x).of_le (by norm_num)
-    obtain ⟨Ls, hLs⟩ := hL 1
-    obtain ⟨Lt, hLt⟩ := hL Complex.I
-    exact ⟨max Ls Lt, fun c hc z hz x ↦ ⟨(hLs (c, z) ⟨hc, hz⟩ x).trans (le_max_left _ _),
-      (hLt (c, z) ⟨hc, hz⟩ x).trans (le_max_right _ _)⟩⟩
+          (fun y ↦ exchangePerturbation H c (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤ L :=
+    -- The Hamiltonian vector fields are bounded over the compact part `C × D` of `C × S`.
+    (hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_exchange_le hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) (hC.prod hD) (fun p hp ↦ hDS hp.2) he).imp
+      fun _ h c hc z hz x ↦ h (c, z) ⟨hc, hz⟩ x
   -- Beyond the height `2` the family is `H_q(t) dt` on the input ends, and its translate by `c` is
   -- `H_∞(t) dt` on the output end.
   obtain ⟨δ, hδ, hconv⟩ :=
     hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_recentered
       (K := fun c ↦ exchangePerturbation H c) (J := J) hWS hC hCWS
       (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK 1) α).mono
-        (prod_mono inter_subset_right subset_rfl))
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK Complex.I) α).mono
-        (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation hH hHs 1
+        α).mono (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation hH hHs
+        Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
       hJt hJc hBD (a := id) continuousOn_id (T₀ := max T₀ 2)
       (fun c hc q hq w x hw ↦ exchangePerturbation_eq_smul_endAngularForm (hC₀₁ hc).1
         (hC₀₁ hc).2 hq ((le_max_right _ _).trans hw) x)
@@ -194,7 +215,13 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_exchange_thricePu
         (hC₀₁ hc).2 ((le_max_right _ _).trans hw) x) hH hHs
       (fun c hc q hq s t x hs ↦ hJe c hc q hq s t x ((le_max_left _ _).trans hs))
       (fun c hc s t x hs ↦ hJe' c hc s t x ((le_max_left _ _).trans hs)) he he_inj
-  refine ⟨δ, hδ, fun c u x A hcC hu hfl hx hxinf hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun c u x A hcC hu hfl hx hxinf harea htop ↦ ?_⟩
+  -- The energy densities are integrable over `S`, since the end loops converge.
+  have hint (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hB (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
+      ((hu k).of_le (by norm_num)) (hx k) (hxinf k) (harea k)
+      (fun z hz ↦ hJt _ (hcC k) z hz _) (hfl k)
   -- The Floer energy over `S` is at most the topological energy plus `B₀ + B₁ + B_∞`.
   exact hconv (p := c) (E := A + ∑ q, B q) hcC hu hfl hint fun k ↦
     hω.setIntegral_floerEnergyDensity_exchangePerturbation_le hH

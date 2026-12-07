@@ -10,6 +10,7 @@ import TauCeti.Analysis.PDE.Ellipticity.PosDef
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.PDE.Regularity.HigherOrder
 import TauCeti.Analysis.Sobolev.W1p.Localization
+import TauCeti.Analysis.Sobolev.Wkp.Classical
 
 /-!
 # All-order local regularity at a flat Dirichlet boundary

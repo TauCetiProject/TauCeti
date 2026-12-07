@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
+import TauCeti.Analysis.Matrix.FunctionalCalculus
 
 /-!
 # Real powers of positive semidefinite matrices
@@ -34,6 +35,14 @@ open scoped MatrixOrder ComplexOrder
 namespace Matrix
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
+
+/-- A real power of a nonnegative matrix acts on an eigenvector by the corresponding real
+power of its eigenvalue. -/
+theorem toEuclideanLin_rpow_apply_of_apply_eq_smul {X : Matrix n n 𝕜} (hX : 0 ≤ X) {μ : ℝ}
+    {v : EuclideanSpace 𝕜 n} (hv : toEuclideanLin X v = (μ : 𝕜) • v) (t : ℝ) :
+    toEuclideanLin (X ^ t) v = ((μ ^ t : ℝ) : 𝕜) • v := by
+  rw [CFC.rpow_eq_cfc_real hX]
+  exact (nonneg_iff_posSemidef.mp hX).isHermitian.toEuclideanLin_cfc_apply_of_apply_eq_smul _ hv
 
 /-- The determinant of a real power `X ^ s` of a positive semidefinite matrix is the real power
 `(det X) ^ s` of its determinant, which is a nonnegative real number. -/

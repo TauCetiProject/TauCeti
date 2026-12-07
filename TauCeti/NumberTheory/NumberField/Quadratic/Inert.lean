@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 import Mathlib.NumberTheory.RamificationInertia.Galois
 import Mathlib.RingTheory.Ideal.Int
+import TauCeti.NumberTheory.RamificationInertia.Tower
 
 /-!
 # A conjugation-stable prime over an unramified rational prime is inert
@@ -40,6 +41,8 @@ Euler to Eisenstein*, §2.2, for the classical genus theory in which this dichot
 
 ## Main results
 
+* `Ideal.isUnramifiedIn_of_inertiaDeg_eq_two`: a prime of residue degree two in a quadratic
+  field lies over an unramified prime of `ℤ`.
 * `NumberField.primesOver_eq_singleton_of_map_eq_self`: a prime fixed by the nontrivial
   automorphism is the unique prime above the rational prime it lies over.
 * `NumberField.map_span_eq_of_notMem_ramifiedPrimes`: if that rational prime is moreover
@@ -116,3 +119,22 @@ theorem map_span_eq_of_notMem_ramifiedPrimes (hK : finrank ℚ K = 2) (hp : p.Pr
   simp [he]
 
 end NumberField
+
+/-- In a quadratic number field, a prime of residue degree two lies over an unramified ideal of
+`ℤ`: the residue degree already accounts for the extension degree. -/
+theorem Ideal.isUnramifiedIn_of_inertiaDeg_eq_two {K : Type*} [Field K] [CharZero K]
+    (P : Ideal (𝓞 K)) (hK : finrank ℚ K = 2) (hf : P.inertiaDeg ℤ = 2) :
+    Algebra.IsUnramifiedIn (𝓞 K) (P.under ℤ) := by
+  have : FiniteDimensional ℚ K := Module.finite_of_finrank_pos (by rw [hK]; decide)
+  have : NumberField K := ⟨⟩
+  have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
+  have : P.IsPrime := by
+    by_contra hP
+    exact (by decide : (2 : ℕ) ≠ 0) (hf.symm.trans (P.inertiaDeg_of_not_isPrime ℤ hP))
+  have hle := TauCeti.RamificationInertia.ramificationIdx_mul_inertiaDeg_le_finrank ℤ P
+  rw [hf, NumberField.RingOfIntegers.rank, hK] at hle
+  have hpos := P.ramificationIdx_pos ℤ
+  rw [Algebra.isUnramifiedIn_iff_forall_ramificationIdx_eq_one]
+  intro Q _ hQ
+  rw [ramificationIdx_eq_of_isGaloisGroup (P.under ℤ) Q P Gal(K/ℚ)]
+  omega

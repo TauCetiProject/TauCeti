@@ -32,8 +32,9 @@ import Mathlib.Tactic.Ring
 This file collects elementary facts about finite ordinal types, including the classification of
 permutations of `Fin 2`, the consecutive pair `(castSucc i, succ i)` that is the extreme pair
 `(0, n)` of `Fin (n + 1)`, sums of indices and of reversed indices, indicator sums indexed by
-`Fin n`, the final value of a partial product, sums of families vanishing beyond an index, and the
-cyclic index arithmetic of `Fin 3`.
+`Fin n`, the final value of a partial product, sums of families vanishing beyond an index, the
+signed count `Fin.card_filter_lt_sub_card_filter_gt` of indices above versus below `i : Fin N`,
+and the cyclic index arithmetic of `Fin 3`.
 
 `Fintype.sum_ite_eq` evaluates a sum whose indicator compares two elements of the index type.
 When the comparison is instead between a natural number and the `Fin.val` of the index — as it is
@@ -57,6 +58,7 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.finRotate_neg_finRotate`: negation modulo `n` reverses the rotation, `-(i + 1) + 1 = -i`.
 * `Fin.coe_finRotate_pow`: a power of the rotation `finRotate n` adds its exponent modulo `n`;
   `Fin.coe_finRotate_of_add_one_lt` is the step away from the last index, where no wrapping occurs.
+* `Fin.finRotate_pow_apply_zero`: the `k`-th power of `finRotate (n + 1)` sends `0` to `k`.
 * `Fin.coe_finRotate_eq_ite`: the value of `finRotate n` on any `Fin n`, with wrap-around
   determined by whether the index plus one equals `n`.
 * `Fin.finCongr_finRotate`: transport along an equality of lengths commutes with rotation.
@@ -64,9 +66,6 @@ range, so the value is a `dite` rather than a plain application.
   `Fin.image_range_ofNat_eq_image_univ`: at least `k` consecutive times visit every entry of a
   tuple of length `k`.
 * `Finset.sum_range_const_sub_succ`: the sum of a reversed initial segment of natural numbers.
-* `Finset.card_filter_castSucc_lt_succ`: counting the elements of a set of indices below `i.succ`
-  rather than `i.castSucc` adds `1` exactly when `i` belongs to it.
-* `Finset.card_filter_val_lt_le`: at most `j` indices have value below `j`.
 * `Fin.sum_val_eq_choose_two`: the sum of the values of `Fin n` is `n.choose 2`.
 * `Fin.sum_rev_castLE`: the sum of the values of a reversed embedded finite ordinal.
 * `Fin.castLE_last`: the last index of an initial segment embeds as the specified endpoint.
@@ -76,6 +75,9 @@ range, so the value is a `dite` rather than a plain application.
   the first `m` indices is injective.
 * `Fin.map_partialProd`, `Fin.comp_partialProd`: applying a monoid homomorphism entrywise commutes
   with `Fin.partialProd` (`Fin.map_partialSum` and `Fin.comp_partialSum` for `Fin.partialSum`).
+* `Fin.forall_eq_prod_Iio_iff`, `Fin.forall_eq_sum_Iio_iff`: a family on `Fin k` is the family of
+  partial products (sums) over `Finset.Iio` of `f` exactly when it starts at `1` (`0`) and each
+  step multiplies by (adds) the corresponding value of `f`.
 * `Fin.partialProd_last_eq_mul_tail`, `Fin.partialProd_last_eq_init_mul`: the final partial
   product of a tuple in a monoid, split at its first or its last entry.
 * `Fin.castSucc_add_one_of_ne_last`, `Fin.castSucc_sub_one_of_ne_zero`: how `Fin.castSucc`
@@ -152,6 +154,8 @@ range, so the value is a `dite` rather than a plain application.
   is constant.
 * `TauCeti.eq_add_one_or_eq_add_two_fin_three`: a distinct index of `Fin 3` is one of the two
   shifts of the other.
+* `TauCeti.funext_fin_three`: two functions on `Fin 3` agreeing at an index and at its two shifts
+  are equal.
 * `TauCeti.add_one_add_one_fin_three`, `TauCeti.add_one_add_two_fin_three`,
   `TauCeti.add_two_add_one_fin_three` and `TauCeti.add_two_add_two_fin_three`: the shifts by `1`
   and `2` compose cyclically in `Fin 3`.
@@ -160,11 +164,16 @@ range, so the value is a `dite` rather than a plain application.
   read off the value.
 * `TauCeti.sum_ite_val_add`: a sum against the indicator of `b = k + j` picks out the summand at
   `b - j`, or vanishes when there is no such index.
+* `TauCeti.sum_ite_eq_val` and `TauCeti.sum_ite_val_eq`: the case `j = 0`, a sum against the
+  indicator of `b = k` picks out the summand at `b`.
 * `TauCeti.finSigmaFinEquiv_lt_finSigmaFinEquiv_iff`: listing blocks consecutively orders their
   entries lexicographically.
 * `TauCeti.exists_foldl_eq_of_parent`: a decreasing parent table gives paths from its root.
 * `TauCeti.notMem_Ioo_castSucc_succ`: a monotone `Fin` family has no value strictly between
   consecutive entries.
+* `TauCeti.twoBlockPartition`, `TauCeti.twoBlockPartition_apply`,
+  `TauCeti.card_twoBlockPartition_zero`, and `TauCeti.card_twoBlockPartition_one`: the two-block
+  ranking of `Fin m` into sizes `r` and `m - r`.
 * `Fin.exists_succ_lt_lt_castSucc`: a `Fin` family in a linear order that starts above a level,
   ends below it and never equals it drops below the level at some step.
 * `Antitone.eq_of_mem_Ioo_of_mem_Icc_fin`: for an antitone `Fin` family, the open interval between
@@ -207,27 +216,6 @@ theorem sum_range_const_sub_succ (N k : ℕ) (hk : k ≤ N) :
       rw [sum_range_id, Nat.choose_two_right]
       omega
 
-/-- Counting the elements of `S` below `i.succ` adds `1` to those below `i.castSucc` when
-`i ∈ S`. -/
-theorem card_filter_castSucc_lt_succ {n : ℕ} (S : Finset (Fin n)) (i : Fin n) :
-    #{s ∈ S | s.castSucc < i.succ} =
-      #{s ∈ S | s.castSucc < i.castSucc} + if i ∈ S then 1 else 0 := by
-  have h : ({s ∈ S | s.castSucc < i.succ} : Finset (Fin n)) =
-      {s ∈ S | s.castSucc < i.castSucc} ∪ {s ∈ S | s = i} := by
-    ext s
-    simp only [mem_filter, mem_union, Fin.castSucc_lt_succ_iff, Fin.castSucc_lt_castSucc_iff,
-      le_iff_lt_or_eq]
-    tauto
-  rw [h, card_union_of_disjoint (disjoint_filter.mpr fun s _ h h' ↦ by simp [h'] at h)]
-  split_ifs with hi <;> simp [filter_eq', hi]
-
-/-- At most `j` elements of a set of indices have value below `j`. -/
-theorem card_filter_val_lt_le {n : ℕ} (S : Finset (Fin n)) (j : ℕ) : #{s ∈ S | s.val < j} ≤ j :=
-  calc #{s ∈ S | s.val < j} ≤ #{s : Fin n | s.val < j} :=
-        card_le_card (filter_subset_filter _ (subset_univ S))
-    _ = min n j := Fin.card_filter_val_lt
-    _ ≤ j := min_le_right n j
-
 end Finset
 
 namespace Fin
@@ -245,6 +233,16 @@ extreme pair `(0, n)`. -/
 theorem not_castSucc_eq_zero_and_succ_eq_last {n : ℕ} (hn : 2 ≤ n) (i : Fin n) :
     ¬ (i.castSucc = 0 ∧ i.succ = last n) :=
   mt (castSucc_eq_zero_and_succ_eq_last_iff i).1 (by omega)
+
+/-- In `Fin n`, `i + 1 = 0` exactly when `i` is the last index. -/
+theorem add_one_eq_zero_iff {n : ℕ} [NeZero n] (i : Fin n) :
+    i + 1 = 0 ↔ (i : ℕ) + 1 = n := by
+  rw [Fin.ext_iff, Fin.val_add, Fin.val_zero, Fin.val_one']
+  rcases (Nat.succ_le_of_lt i.isLt).lt_or_eq with h | h
+  · rw [Nat.add_mod_mod, Nat.mod_eq_of_lt h]
+    omega
+  · rw [Nat.add_mod_mod, show (i : ℕ) + 1 = n from h, Nat.mod_self]
+    simp
 
 /-- The last index of the initial segment ending at `i` embeds as `i`. -/
 theorem castLE_last {n : ℕ} (i : Fin (n + 1)) :
@@ -402,6 +400,34 @@ theorem prod_univ_eq_prod_castLE_mul {M : Type*} [CommMonoid M] {n : ℕ} (i : F
     Finset.prod_map]
   simp only [castLEEmb_apply]
 
+/-- A family on `Fin k` is the family of partial products over `Finset.Iio` of `f` exactly when
+it starts at `1` and each successive term is the previous one times the corresponding value
+of `f`. -/
+@[to_additive /-- A family on `Fin k` is the family of partial sums over `Finset.Iio` of `f`
+exactly when it starts at `0` and each successive term is the previous one plus the
+corresponding value of `f`. -/]
+theorem forall_eq_prod_Iio_iff {M : Type*} [CommMonoid M] {k : ℕ} (s f : Fin k → M) :
+    (∀ i, s i = ∏ l ∈ Finset.Iio i, f l) ↔
+      (∀ i : Fin k, i.val = 0 → s i = 1) ∧
+        ∀ i j : Fin k, j.val = i.val + 1 → s j = s i * f i := by
+  have hzero (i : Fin k) (hi : i.val = 0) : Finset.Iio i = ∅ := by
+    ext l
+    simp [Fin.lt_def, hi]
+  have hprod (i j : Fin k) (hij : j.val = i.val + 1) :
+      ∏ l ∈ Finset.Iio j, f l = (∏ l ∈ Finset.Iio i, f l) * f i := by
+    have hstep : Finset.Iio j = insert i (Finset.Iio i) := by
+      ext l
+      simp only [Finset.mem_Iio, Finset.mem_insert, Fin.lt_def, Fin.ext_iff]
+      omega
+    rw [hstep, Finset.prod_insert Finset.notMem_Iio_self, mul_comm]
+  refine ⟨fun h ↦ ⟨fun i hi ↦ by simp [h i, hzero i hi],
+    fun i j hij ↦ by rw [h i, h j, hprod i j hij]⟩, fun ⟨h0, hs⟩ ↦ ?_⟩
+  rintro ⟨i, hi⟩
+  induction i with
+  | zero => simp [h0 ⟨0, hi⟩ rfl, hzero ⟨0, hi⟩ rfl]
+  | succ i ih =>
+    rw [hs ⟨i, by omega⟩ ⟨i + 1, hi⟩ rfl, ih (by omega), hprod ⟨i, by omega⟩ ⟨i + 1, hi⟩ rfl]
+
 /-- Conjugating forward rotation of a finite ordinal by reversal gives backward rotation. -/
 @[simp]
 theorem rev_finRotate_rev {n : ℕ} (i : Fin n) :
@@ -450,6 +476,13 @@ theorem coe_finRotate_pow {n : ℕ} (k : ℕ) (c : Fin n) :
     have : NeZero n := ⟨Nat.pos_iff_ne_zero.mp c.pos⟩
     rw [pow_succ', Equiv.Perm.mul_apply, finRotate_apply, val_add, ih, val_one',
       ← Nat.add_mod, ← add_assoc]
+
+/-- The `k`-th power of the cyclic permutation `finRotate (n + 1)` sends `0` to `k`. -/
+@[simp]
+theorem finRotate_pow_apply_zero {n : ℕ} (k : Fin (n + 1)) :
+    (finRotate (n + 1) ^ (k : ℕ)) 0 = k := by
+  ext
+  rw [coe_finRotate_pow, val_zero, zero_add, Nat.mod_eq_of_lt k.isLt]
 
 /-- Away from the last index, the cyclic permutation `finRotate n` adds one without wrapping
 around. -/
@@ -1243,6 +1276,18 @@ theorem sum_ite_val_add {M : Type*} [AddCommMonoid M] {n : ℕ} (f : Fin n → M
     have := k.isLt
     exact ite_eq_right (by omega)
 
+/-- **An indicator of an index value picks out one summand.** Summing `f` over `Fin n` against the
+indicator of `b = k` gives `f` at the index `b` when that is a valid index, and `0` otherwise: the
+case `j = 0` of `TauCeti.sum_ite_val_add`. -/
+theorem sum_ite_eq_val {M : Type*} [AddCommMonoid M] {n : ℕ} (f : Fin n → M) (b : ℕ) :
+    ∑ k : Fin n, (if b = (k : ℕ) then f k else 0) = if h : b < n then f ⟨b, h⟩ else 0 := by
+  simpa using sum_ite_val_add f b 0
+
+/-- `TauCeti.sum_ite_eq_val` with the indicator of `k = b`. -/
+theorem sum_ite_val_eq {M : Type*} [AddCommMonoid M] {n : ℕ} (f : Fin n → M) (b : ℕ) :
+    ∑ k : Fin n, (if (k : ℕ) = b then f k else 0) = if h : b < n then f ⟨b, h⟩ else 0 := by
+  simpa [eq_comm] using sum_ite_eq_val f b
+
 open _root_.Finset in
 /-- Listing blocks of sizes `d 0, …, d (k - 1)` consecutively, `finSigmaFinEquiv` orders the
 entries lexicographically: first by block, then by position within the block. -/
@@ -1281,6 +1326,15 @@ theorem finSigmaFinEquiv_lt_finSigmaFinEquiv_iff {k : ℕ} {d : Fin k → ℕ}
 theorem eq_add_one_or_eq_add_two_fin_three {i j : Fin 3} (h : i ≠ j) : i = j + 1 ∨ i = j + 2 := by
   revert h; revert i j; decide
 
+/-- **Two functions on `Fin 3` agreeing at an index and at its two shifts are equal.** -/
+theorem funext_fin_three {α : Sort*} {f g : Fin 3 → α} (i : Fin 3) (h₀ : f i = g i)
+    (h₁ : f (i + 1) = g (i + 1)) (h₂ : f (i + 2) = g (i + 2)) : f = g := by
+  funext j
+  obtain rfl | hj := eq_or_ne j i
+  · exact h₀
+  obtain rfl | rfl := eq_add_one_or_eq_add_two_fin_three hj
+  exacts [h₁, h₂]
+
 /-- **Shifting an index of `Fin 3` by one twice is shifting it by two.** -/
 theorem add_one_add_one_fin_three (j : Fin 3) : j + 1 + 1 = j + 2 := by revert j; decide
 
@@ -1309,4 +1363,46 @@ theorem apply_fin_eq_of_val_eq {ι : Sort*} {f : ι → ℕ} {α : Sort*}
   subst hab
   exact congrArg (x a) (Fin.ext hj)
 
+/-- The two-block ranking of `Fin m` placing indices `< r` in block `0` and indices `≥ r` in
+block `1`. -/
+def twoBlockPartition (m r : ℕ) (i : Fin m) : Fin 2 :=
+  if i.val < r then 0 else 1
+
+/-- Evaluation of `twoBlockPartition m r` at `i : Fin m`. -/
+theorem twoBlockPartition_apply (m r : ℕ) (i : Fin m) :
+    twoBlockPartition m r i = if i.val < r then 0 else 1 := by
+  rfl
+
+/-- The first block of `twoBlockPartition m r` has cardinality `r` whenever `r ≤ m`. -/
+theorem card_twoBlockPartition_zero {m r : ℕ} (hrm : r ≤ m) :
+    Fintype.card {i : Fin m // twoBlockPartition m r i = 0} = r := by
+  simp [twoBlockPartition_apply, Fintype.card_subtype, Fin.card_filter_val_lt, hrm]
+
+/-- The second block of `twoBlockPartition m r` has cardinality `m - r` whenever `r ≤ m`. -/
+theorem card_twoBlockPartition_one {m r : ℕ} (hrm : r ≤ m) :
+    Fintype.card {i : Fin m // twoBlockPartition m r i = 1} = m - r := by
+  have hpred : ∀ i : Fin m, (twoBlockPartition m r i = 1) ↔ ¬ twoBlockPartition m r i = 0 :=
+    fun i ↦ by simp only [twoBlockPartition_apply]; split_ifs <;> simp
+  simp [hpred, Fintype.card_subtype_compl, card_twoBlockPartition_zero hrm]
+
 end TauCeti
+
+/-- Consecutive elements `a, b : Fin n` with `(a : ℕ) + 1 = b` form a cover pair `a ⋖ b`. -/
+theorem Fin.covBy_of_val_add_one_eq {n : ℕ} {a b : Fin n} (h : (a : ℕ) + 1 = b) : a ⋖ b :=
+  Fin.covBy_iff.mpr (Nat.covBy_iff_add_one_eq.mpr h)
+
+/-- A cover pair `a ⋖ b` in `Fin n` consists of consecutive elements: `(a : ℕ) + 1 = b`. -/
+theorem Fin.val_add_one_eq_of_covBy {n : ℕ} {a b : Fin n} (h : a ⋖ b) : (a : ℕ) + 1 = b :=
+  Nat.covBy_iff_add_one_eq.mp h.coe_fin
+
+/-- `i.castSucc` is covered by `i.succ` in `Fin (n + 1)`. -/
+theorem Fin.castSucc_covBy_succ {n : ℕ} (i : Fin n) : i.castSucc ⋖ i.succ :=
+  Fin.covBy_of_val_add_one_eq rfl
+
+/-- For `i : Fin N`, the difference between the number of indices strictly above `i` and strictly
+below `i` is `(N : ℤ) - 1 - 2 * i`. -/
+theorem Fin.card_filter_lt_sub_card_filter_gt {N : ℕ} (i : Fin N) :
+    ((Finset.univ.filter fun k : Fin N ↦ i < k).card : ℤ) -
+      (Finset.univ.filter fun k : Fin N ↦ k < i).card = (N : ℤ) - 1 - 2 * (i : ℤ) := by
+  rw [Finset.filter_lt_eq_Ioi, Finset.filter_gt_eq_Iio, Fin.card_Ioi, Fin.card_Iio]
+  omega

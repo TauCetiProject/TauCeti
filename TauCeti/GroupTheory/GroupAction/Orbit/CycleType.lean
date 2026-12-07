@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.Perm.Partition
 public import TauCeti.GroupTheory.GroupAction.Orbit.Card
 public import TauCeti.Algebra.GroupAction.PermutationRepresentation
 import Mathlib.Data.ZMod.QuotientGroup
+import TauCeti.Data.Multiset.Replicate
 
 /-!
 # Cycle lengths of a group element acting on a finite set
@@ -85,14 +86,9 @@ theorem fullCycleType_toPerm_eq_replicate {G X : Type*} [Group G] [MulAction G X
       _ = orderOf g := by
           rw [IsCancelSMul.stabilizer_eq_bot, Subgroup.index_bot, Nat.card_zpowers]
   -- The number of parts is then forced by the parts summing to `Nat.card X`.
-  refine Multiset.eq_replicate.mpr ⟨?_, hmem⟩
-  have hsum := Equiv.Perm.sum_fullCycleType (toPerm g : Equiv.Perm X)
-  rw [Multiset.eq_replicate_card.mpr hmem, Multiset.sum_replicate, smul_eq_mul,
-    ← Nat.card_eq_fintype_card] at hsum
-  rcases Nat.eq_zero_or_pos (orderOf g) with h0 | hpos
-  · rw [h0, Nat.div_zero, Multiset.card_eq_zero, Multiset.eq_zero_iff_forall_notMem]
-    exact fun n hn ↦ (Equiv.Perm.pos_of_mem_fullCycleType hn).ne' (h0 ▸ hmem n hn)
-  · rw [← hsum, Nat.mul_div_cancel _ hpos]
+  rw [Nat.card_eq_fintype_card, ← Equiv.Perm.sum_fullCycleType]
+  exact Multiset.eq_replicate_sum_div_of_forall_eq hmem fun h0 ↦
+    (Equiv.Perm.pos_of_mem_fullCycleType h0).ne' rfl
 
 /-- **The raw cycle type of a free action.** If `G` acts freely on a finite set `X`, then an
 element `g ≠ 1` has no fixed points, so the cycle type of the permutation it induces, which omits

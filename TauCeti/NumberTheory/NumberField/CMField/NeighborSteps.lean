@@ -140,13 +140,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 section Conjugation
 
-/-- The ideal of `conj w` is the image of that of `w` under conjugation of the integers. -/
-private theorem asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
-    (conjPlace w).asIdeal =
-      w.asIdeal.map (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) := by
-  rw [← eq_conjPlace_iff.2 <| RingEquiv.valuation_equivOfRingEquiv (complexConj E).toRingEquiv w,
-    asIdeal_equivOfRingEquiv]
-
 /-- The conjugate of a finite adele supported at `w` vanishes at every place `u` with
 `conj u ≠ w`. -/
 private theorem finiteAdeleConj_single_apply_of_ne {u w : HeightOneSpectrum (𝓞 E)}
@@ -350,8 +343,7 @@ private theorem injOn_neighborResidues_prod (h : conjPlace w = w) {ϖ : w.adicCo
   set τ := adicCompletionCongr w w _ (valuation_complexConj_of_conjPlace_eq h)
   have hτ (x : w.adicCompletion E) (hx : x ∈ w.adicCompletionIntegers E) :
       τ x ∈ w.adicCompletionIntegers E :=
-    (mem_adicCompletionIntegers _ _ _).2
-      ((valued_adicCompletionCongr _ x).trans_le ((mem_adicCompletionIntegers _ _ _).1 hx))
+    adicCompletionCongr_mem_adicCompletionIntegers_iff _ |>.2 hx
   rintro ⟨-, -⟩ ⟨⟨t₁, h₁, hs₁, rfl⟩, ⟨t₁', h₁', hs₁', rfl⟩⟩ ⟨-, -⟩
     ⟨⟨t₂, h₂, hs₂, rfl⟩, ⟨t₂', h₂', hs₂', rfl⟩⟩ heq
   simp only [← map_mul, ← map_add] at heq
@@ -413,27 +405,9 @@ theorem ncard_neighborResidues_sq_le {ϖ : w.adicCompletion E} (hϖ : Valued.v �
 integer `y`: on a residue field with a prime number of elements every element is the class of
 an integer, so conjugation would act trivially on it. -/
 private theorem mem_higherDegreePrimes_of_conjPlace_eq (h : conjPlace w = w) {y : 𝓞 E}
-    (hy : y - ringOfIntegersComplexConj E y ∉ w.asIdeal) : w ∈ TauCeti.higherDegreePrimes E := by
-  rw [TauCeti.mem_higherDegreePrimes_iff_not_prime_absNorm]
-  intro hp
-  have : NeZero (Ideal.absNorm w.asIdeal) := ⟨hp.ne_zero⟩
-  have hconj {x : 𝓞 E} (hx : x ∈ w.asIdeal) : ringOfIntegersComplexConj E x ∈ w.asIdeal := by
-    have e : RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv x =
-        ringOfIntegersComplexConj E x := RingOfIntegers.ext (by simp)
-    have := Ideal.mem_map_of_mem (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) hx
-    rwa [← asIdeal_conjPlace, h, e] at this
-  let := Fintype.ofFinite (𝓞 E ⧸ w.asIdeal)
-  have hcard : Fintype.card (𝓞 E ⧸ w.asIdeal) = Ideal.absNorm w.asIdeal := by
-    rw [Ideal.absNorm_apply, Submodule.cardQuot_apply, Nat.card_eq_fintype_card]
-  obtain ⟨z, hz⟩ := (ZMod.ringEquivOfPrime _ hp hcard).surjective (Ideal.Quotient.mk _ y)
-  obtain ⟨n, rfl⟩ := ZMod.natCast_zmod_surjective z
-  rw [map_natCast, ← map_natCast (Ideal.Quotient.mk w.asIdeal), Ideal.Quotient.eq] at hz
-  have hn := hconj (neg_mem hz)
-  rw [neg_sub, map_sub, map_natCast] at hn
-  have := neg_mem (add_mem hn hz)
-  rw [show -(ringOfIntegersComplexConj E y - n + (n - y)) = y - ringOfIntegersComplexConj E y by
-    ring] at this
-  exact hy this
+    (hy : y - ringOfIntegersComplexConj E y ∉ w.asIdeal) : w ∈ TauCeti.higherDegreePrimes E :=
+  TauCeti.mem_higherDegreePrimes_iff_not_prime_absNorm.2 fun hp ↦
+    hy (w.sub_ringOfIntegersComplexConj_mem_of_prime_absNorm hp h y)
 
 end Residues
 
@@ -614,11 +588,7 @@ theorem summable_stepWeight {M : ℕ} (hM : 2 * Nat.card ι < M)
     Summable fun u : HeightOneSpectrum (𝓞 E) ↦ u.stepWeight ι M (ϖ u) := by
   obtain ⟨y, hy⟩ := exists_ringOfIntegersComplexConj_ne (K := E)
   -- The nonzero integer `y − conj y` lies in only finitely many places.
-  have hfin : {u : HeightOneSpectrum (𝓞 E) |
-      y - ringOfIntegersComplexConj E y ∈ u.asIdeal}.Finite := by
-    have : Ideal.span {y - ringOfIntegersComplexConj E y} ≠ 0 := by
-      simpa [sub_eq_zero] using hy.symm
-    simpa only [← Ideal.dvd_span_singleton] using Ideal.finite_factors this
+  have hfin := TauCeti.NumberField.IsCMField.finite_setOf_sub_ringOfIntegersComplexConj_mem hy
   have h₁ : Summable fun u : HeightOneSpectrum (𝓞 E) ↦
       (Ideal.absNorm u.asIdeal : ℝ) ^ (-(3 / 2 : ℝ)) :=
     summable_of_sum_le (fun _ ↦ by positivity)
@@ -677,8 +647,7 @@ theorem prod_one_sub_placeSign_mul_rpow [DecidableEq (HeightOneSpectrum (𝓞 E)
     ∏ u ∈ {w, conjPlace w}, (1 - u.placeSign * (Ideal.absNorm u.asIdeal : ℝ) ^ (-s)) =
       1 - (Ideal.absNorm w.asIdeal : ℝ) ^ (-(2 * s)) := by
   have e : -(2 * s) = -s * 2 := by ring
-  rw [Finset.prod_pair (Ne.symm h), placeSign_conjPlace_of_ne h, asIdeal_conjPlace,
-    Ideal.absNorm_map_of_ringEquiv, e,
+  rw [Finset.prod_pair (Ne.symm h), placeSign_conjPlace_of_ne h, absNorm_asIdeal_conjPlace, e,
     Real.rpow_mul (Nat.cast_nonneg _), Real.rpow_two]
   have := congrArg (Int.cast : ℤ → ℝ) (placeSign_mul_self (w := w))
   push_cast at this ⊢

@@ -8,10 +8,12 @@ module
 public import Mathlib.Algebra.Group.Submonoid.Operations
 
 /-!
-# Coercions under equality of submonoids
+# Ambient values of isomorphisms of submonoids
 
 The equivalence induced by equality of submonoids preserves the ambient value in both
-directions. The additive statements apply to equality of additive submonoids.
+directions. More generally, an isomorphism of submonoids (or subgroups) that agrees with an
+ambient isomorphism `φ` has inverse agreeing with `φ.symm`. The additive statements apply to
+additive submonoids and subgroups.
 -/
 
 public section
@@ -36,5 +38,16 @@ theorem submonoidCongr_symm_apply (h : S = T) (x : T) :
     ((submonoidCongr h).symm x : M) = x := by
   subst h
   rfl
+
+/-- An isomorphism `φS : ↥A ≃* ↥B` of multiplicatively closed subsets that agrees with an ambient
+isomorphism `φ` has inverse agreeing with `φ.symm`. -/
+@[to_additive
+  /-- An isomorphism `φS : ↥A ≃+ ↥B` of additively closed subsets that agrees with an ambient
+  isomorphism `φ` has inverse agreeing with `φ.symm`. -/]
+theorem coe_symm_apply_of_coe_apply {G H σ τ : Type*} [Mul G] [Mul H] [SetLike σ G]
+    [SetLike τ H] [MulMemClass σ G] [MulMemClass τ H] (φ : G ≃* H) {A : σ} {B : τ}
+    {φS : A ≃* B} (hφS : ∀ a : A, (φS a : H) = φ a) (b : B) : (φS.symm b : G) = φ.symm b := by
+  apply φ.injective
+  simpa using (hφS (φS.symm b)).symm
 
 end MulEquiv

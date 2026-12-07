@@ -29,7 +29,8 @@ symplectic forms that agree near a set is made to vanish near a smaller set, bef
 Moser argument.
 
 As elsewhere in the de Rham theory of open subsets, `W` is an open subset of an ambient manifold
-`M`, and `U ≤ W`; the case of `M` itself is `W = ⊤`.
+`M`, and `U ≤ W`; the case of `M` itself is `W = ⊤`, which is transported to `M` along the
+diffeomorphism `Diffeomorph.ofTop`.
 
 ## Main results
 
@@ -38,6 +39,8 @@ As elsewhere in the de Rham theory of open subsets, `W` is an open subset of an 
 * `TauCeti.exists_eventuallyEq_mextDerivₗ_of_subsingleton_deRhamCohomology`: a `(k + 1)`-form
   closed on an open subset `U` without cohomology in degree `k + 1` is exact near a closed subset
   of `U`.
+* `TauCeti.exists_eventuallyEq_mextDerivₗ_of_forall_mem_mextDeriv_eq_zero`: the same for a form on
+  `M` itself whose exterior derivative vanishes at the points of `U`.
 
 ## References
 
@@ -104,5 +107,36 @@ theorem exists_eventuallyEq_mextDerivₗ_of_subsingleton_deRhamCohomology {k : �
       ∀ x : W, (x : M) ∉ U → ∀ᶠ y in 𝓝 x, μ.val y = 0 :=
   exists_eventuallyEq_mextDerivₗ h hK hKU <|
     (deRhamCohomology.mk_eq_zero_iff I (k + 1) ⟨_, hη⟩).mp (hU.elim _ _)
+
+/-- **Relative primitives of forms closed on an open subset.** Let `U` be an open subset of `M`
+without de Rham cohomology in degree `k + 1` and `η` a smooth `(k + 1)`-form on `M` whose exterior
+derivative vanishes at every point of `U`. For every closed `K ⊆ U` there is a smooth `k`-form `μ`
+on `M` with `dμ = η` near `K`. So `η - dμ` vanishes near `K` and differs from `η` by an exact
+form. -/
+theorem exists_eventuallyEq_mextDerivₗ_of_forall_mem_mextDeriv_eq_zero {U : Opens M} {k : ℕ}
+    (hU : Subsingleton (deRhamCohomology I U (k + 1))) {K : Set M} (hK : IsClosed K)
+    (hKU : K ⊆ U) {η : SmoothForm I M ℝ (k + 1)} (hη : ∀ x ∈ U, mextDeriv η.val x = 0) :
+    ∃ μ : SmoothForm I M ℝ k, ∀ᶠ x in 𝓝ˢ K, (mextDerivₗ I k μ).val x = η.val x := by
+  -- Work on the open subset `⊤`, identified with `M` by the diffeomorphism `Φ`.
+  let Φ : (⊤ : Opens M) ≃ₘ⟮I, I⟯ M := Diffeomorph.ofTop ⊤ rfl
+  have hΦ (x : (⊤ : Opens M)) : Φ x = x := Diffeomorph.ofTop_apply x
+  obtain ⟨μ, hμ, -⟩ := exists_eventuallyEq_mextDerivₗ_of_subsingleton_deRhamCohomology
+    (le_top : U ≤ ⊤) hU (K := Φ ⁻¹' K) (hK.preimage Φ.continuous)
+    (fun x hx ↦ hKU (by rwa [mem_preimage, hΦ] at hx))
+    (η := SmoothForm.mpullback Φ Φ.contMDiff η) (by
+      rw [mem_closedForms_iff_mextDerivₗ_eq_zero, SmoothForm.mextDerivₗ_mpullback,
+        SmoothForm.mextDerivₗ_mpullback]
+      refine Subtype.ext (funext fun y ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
+      have hy : Φ (Opens.inclusion (le_top : U ≤ ⊤) y) = (y : M) := hΦ _
+      rw [SmoothForm.mpullback_apply, SmoothForm.mpullback_apply, mextDerivₗ_apply, hy,
+        hη _ y.property]
+      simp)
+  refine ⟨SmoothForm.mpullback Φ.symm Φ.symm.contMDiff μ, ?_⟩
+  have hT : Tendsto Φ.symm (𝓝ˢ K) (𝓝ˢ (Φ ⁻¹' K)) :=
+    Φ.symm.continuous.tendsto_nhdsSet fun x hx ↦ by simpa using hx
+  filter_upwards [hT.eventually hμ] with x hx
+  rw [SmoothForm.mextDerivₗ_mpullback, ← SmoothForm.mpullback_symm_mpullback Φ η]
+  ext v
+  rw [SmoothForm.mpullback_apply, SmoothForm.mpullback_apply, hx]
 
 end TauCeti

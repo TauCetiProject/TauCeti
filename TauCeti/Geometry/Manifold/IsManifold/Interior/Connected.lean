@@ -1,0 +1,114 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Convex.Topology
+public import TauCeti.Geometry.Manifold.IsManifold.Interior.Boundary
+
+/-!
+# Preconnectedness of the manifold interior
+
+The intrinsic interior of a preconnected `C^n` manifold with `n ≠ 0` is preconnected,
+including manifolds with boundary or corners.
+This transfers preconnectedness to the open interior, where results for boundaryless manifolds
+can be applied.
+
+## Main results
+
+* `ModelWithCorners.isPreconnected_interior`: the interior of a preconnected `C^n` manifold with
+  `n ≠ 0` is preconnected.
+* `ModelWithCorners.isPreconnected_interior_of_chart`: more generally, the interior of a
+  preconnected charted space is preconnected as soon as every extended preferred chart detects
+  interior points.
+-/
+
+public section
+
+open Manifold Metric Set
+open scoped ContDiff Manifold Topology
+
+namespace ModelWithCorners
+
+/-- Near any point, the interior points form a preconnected set, provided the extended chart at
+that point detects interior points. -/
+private theorem exists_nhds_isPreconnected_inter_interior_of_chart
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+    [TopologicalSpace M] [ChartedSpace H M] {I : ModelWithCorners 𝕜 E H}
+    [NormedSpace ℝ E] (x : M)
+    (hInterior : ∀ y ∈ (extChartAt I x).source,
+      y ∈ I.interior M ↔ extChartAt I x y ∈ interior (range I)) :
+    ∃ U ∈ 𝓝 x, IsPreconnected (U ∩ I.interior M) := by
+  let e := extChartAt I x
+  obtain ⟨r, hr, hrTarget⟩ := Metric.mem_nhdsWithin_iff.mp
+    (extChartAt_target_mem_nhdsWithin (I := I) x)
+  let B := ball (e x) r
+  let T := B ∩ interior (range I)
+  let U := e.source ∩ e ⁻¹' B
+  have hT : T ⊆ e.target :=
+    (inter_subset_inter_right B interior_subset).trans hrTarget
+  have hU : U ∈ 𝓝 x := Filter.inter_mem (extChartAt_source_mem_nhds (I := I) x)
+    (extChartAt_preimage_mem_nhds_of_mem_nhdsWithin (mem_extChartAt_source (I := I) x)
+      (mem_nhdsWithin_of_mem_nhds (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self hr))))
+  have hImage : e.symm '' T = U ∩ I.interior M := by
+    ext y
+    constructor
+    · rintro ⟨z, hz, rfl⟩
+      have hs := e.map_target (hT hz)
+      have he := e.right_inv (hT hz)
+      exact ⟨⟨hs, by simpa only [mem_preimage, he] using hz.1⟩,
+        (hInterior _ hs).2 (by simpa only [e, he] using hz.2)⟩
+    · rintro ⟨⟨hy, hyB⟩, hyI⟩
+      exact ⟨e y, ⟨hyB, (hInterior y hy).1 hyI⟩, e.left_inv hy⟩
+  refine ⟨U, hU, ?_⟩
+  rw [← hImage]
+  exact ((convex_ball (e x) r).inter I.convex_range.interior).isPreconnected.image _
+    ((continuousOn_extChartAt_symm x).mono hT)
+
+/-- The interior of a preconnected charted space is preconnected when every extended preferred
+chart detects interior points: it reads a point of its source in the interior of the range of `I`
+exactly when that point is an interior point. -/
+theorem isPreconnected_interior_of_chart
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+    [TopologicalSpace M] [ChartedSpace H M] {I : ModelWithCorners 𝕜 E H}
+    [PreconnectedSpace M]
+    (hInterior : ∀ x, ∀ y ∈ (extChartAt I x).source,
+      y ∈ I.interior M ↔ extChartAt I x y ∈ interior (range I)) :
+    IsPreconnected (I.interior M) := by
+  wlog h𝕜 : IsRCLikeNormedField 𝕜
+  · simpa [ModelWithCorners.interior, IsInteriorPoint,
+      I.range_eq_univ_of_not_isRCLikeNormedField h𝕜] using
+      (isPreconnected_univ : IsPreconnected (univ : Set M))
+  let _ := IsRCLikeNormedField.rclike 𝕜
+  let _ : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
+  intro u v hu hv hcover hsu hsv
+  have hclosed : (univ : Set M) ⊆ closure (I.interior M ∩ u) ∪ closure (I.interior M ∩ v) := by
+    rw [← closure_union, ← inter_union_distrib_left, inter_eq_left.mpr hcover]
+    exact fun x _ ↦ dense_interior_of_chart hInterior x
+  obtain ⟨x, -, hxu, hxv⟩ := isPreconnected_closed_iff.mp isPreconnected_univ _ _
+    isClosed_closure isClosed_closure hclosed
+    (hsu.mono fun _ hy ↦ ⟨mem_univ _, subset_closure hy⟩)
+    (hsv.mono fun _ hy ↦ ⟨mem_univ _, subset_closure hy⟩)
+  obtain ⟨U, hU, hconn⟩ :=
+    exists_nhds_isPreconnected_inter_interior_of_chart (I := I) x (hInterior x)
+  obtain ⟨y, hyU, hyI, hyu⟩ := mem_closure_iff_nhds.mp hxu U hU
+  obtain ⟨z, hzU, hzI, hzv⟩ := mem_closure_iff_nhds.mp hxv U hU
+  obtain ⟨w, hw, hwuv⟩ :=
+    hconn u v hu hv (inter_subset_right.trans hcover) ⟨y, ⟨hyU, hyI⟩, hyu⟩ ⟨z, ⟨hzU, hzI⟩, hzv⟩
+  exact ⟨w, hw.2, hwuv⟩
+
+/-- The intrinsic interior of a preconnected `C^n` manifold with `n ≠ 0`, possibly with
+boundary or corners, is preconnected. -/
+theorem isPreconnected_interior
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+    [TopologicalSpace M] [ChartedSpace H M] {I : ModelWithCorners 𝕜 E H}
+    {n : ℕ∞ω} [IsManifold I n M]
+    [PreconnectedSpace M] (hn : n ≠ 0) : IsPreconnected (I.interior M) :=
+  isPreconnected_interior_of_chart fun _ _ ↦ I.mem_interior_iff_extChartAt_mem_interior_range hn
+
+end ModelWithCorners

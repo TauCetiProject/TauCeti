@@ -8,8 +8,10 @@ module
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Defs
 public import TauCeti.Dynamics.Flow.Basic
+public import Mathlib.Topology.IsLocalHomeomorph
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Dynamics.Flow.OmegaLimit
+import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
@@ -60,13 +62,22 @@ index pair `(P, L)` in the Conley–Zehnder argument, the stopped flow is theref
 the pair `(P, L)` homotopic to the identity relative to `L` which carries `E_t` into `L`.
 
 Finally the forward-trapped set `S⁺` is carried by the flow towards the maximal invariant subset
-`Inv(P) = {x | ∀ t, ϕ t x ∈ P}`: when `P` is compact and `α` is Hausdorff, `S⁺` is eventually
-carried into every open neighbourhood of `Inv(P)`
-(`Flow.eventually_mapsTo_setOf_exitTime_eq_top`), by the attraction of sets eventually mapped
-into `P` (`Flow.eventually_mapsTo_of_isCompact_of_isOpen` in
-`TauCeti/Dynamics/Flow/OmegaLimit.lean`). On the forward invariant set `S⁺`
-(`Flow.isForwardInvariant_setOf_exitTime_eq_top`), each time-`t` map with `t ≥ 0` is homotopic to
-the identity (`Flow.homotopic_id_restrict` in `TauCeti/Dynamics/Flow/Basic.lean`).
+`Inv(P) = {x | ∀ t, ϕ t x ∈ P}`, which is closed when `P` is
+(`Flow.isClosed_setOf_forall_apply_mem` in `TauCeti/Dynamics/Flow/OmegaLimit.lean`): when `P` is
+compact and `α` is Hausdorff, `S⁺` is eventually carried into every open neighbourhood of
+`Inv(P)` (`Flow.eventually_mapsTo_setOf_exitTime_eq_top`), by the attraction of sets eventually
+mapped into `P` (`Flow.eventually_mapsTo_of_isCompact_of_isOpen` in the same file). On the
+forward invariant set `S⁺` (`Flow.isForwardInvariant_setOf_exitTime_eq_top`), each time-`t` map
+with `t ≥ 0` is homotopic to the identity (`Flow.homotopic_id_restrict` in
+`TauCeti/Dynamics/Flow/Basic.lean`).
+
+Exit times are natural under semiconjugacies. If a map `π : β → α` carries the trajectories of a
+flow `ψ` on `β` to those of `ϕ`, then the exit time of `x` from `π⁻¹(P)` under `ψ` is the exit time
+of `π x` from `P` under `ϕ` (`Flow.exitTime_preimage`). When `π` is a surjective local
+homeomorphism, such as the projection of a space onto its quotient by a discrete group, continuity
+of the exit time therefore descends from `π⁻¹(P)` to `P`
+(`Flow.continuousOn_exitTime_of_isLocalHomeomorph`); this is how exit times of a flow on a
+quotient are computed from a lifted flow.
 
 ## Main definitions
 
@@ -83,6 +94,7 @@ the identity (`Flow.homotopic_id_restrict` in `TauCeti/Dynamics/Flow/Basic.lean`
 * `Flow.isClosed_setOf_le_exitTime`, `Flow.isClosed_setOf_exitTime_le`: the sets `N_t` and `E_t`
   are closed.
 * `Flow.exitTime_eq_zero_iff_frequently`: the exit time vanishes exactly at immediate exits.
+* `Flow.exitTime_preimage`: exit times are preserved by semiconjugacies of flows.
 * `Flow.upperSemicontinuous_exitTime`: the exit time from a closed set is upper semicontinuous.
 * `Flow.lowerSemicontinuousWithinAt_exitTime`, `Flow.continuousOn_exitTime`: lower
   semicontinuity at a point with an interior trajectory and a common initial interval in `P` for
@@ -91,6 +103,8 @@ the identity (`Flow.homotopic_id_restrict` in `TauCeti/Dynamics/Flow/Basic.lean`
   the points of exit time zero.
 * `Flow.mapsTo_stopAtExit_setOf_exitTime_le`: the stopped flow at time `t` sends the points
   leaving by time `t` to points of exit time zero.
+* `Flow.continuousOn_exitTime_of_isLocalHomeomorph`: continuity of the exit time descends along a
+  local homeomorphism.
 * `Flow.eventually_mapsTo_setOf_exitTime_eq_top`: for compact `P`, the points whose forward orbit
   stays in `P` eventually enter every open neighbourhood of the maximal invariant subset of `P`.
 
@@ -248,6 +262,14 @@ theorem ofReal_le_exitTime {t : ℝ} (h : ∀ s ∈ Icc (0 : ℝ) t, ϕ s x ∈ 
   rcases lt_or_ge t 0 with ht | ht
   · simp [ENNReal.ofReal_of_nonpos ht.le]
   · exact le_exitTime fun s hs ↦ h s ⟨hs.1, hs.2.trans_eq (Real.coe_toNNReal t ht)⟩
+
+/-- **Exit times under a semiconjugacy.** If `f` carries the trajectories of a flow `ψ` to those
+of `ϕ`, the exit time of `y` from `f ⁻¹' P` under `ψ` is the exit time of `f y` from `P` under
+`ϕ`. -/
+theorem exitTime_preimage {β : Type*} [TopologicalSpace β] {ψ : Flow ℝ β} {f : β → α}
+    (hf : ∀ t y, f (ψ t y) = ϕ t (f y)) (y : β) :
+    ψ.exitTime (f ⁻¹' P) y = ϕ.exitTime P (f y) := by
+  simp only [exitTime, mem_preimage, hf]
 
 /-- A trajectory lying outside `P` at a time `s ≥ 0` leaves `P` by time `s`. -/
 theorem exitTime_le_of_apply_notMem {s : ℝ} (hs : 0 ≤ s) (h : ϕ s x ∉ P) :
@@ -461,5 +483,23 @@ theorem eventually_mapsTo_setOf_exitTime_eq_top [T2Space α] (hP : IsCompact P) 
     (eventually_ge_atTop 0 |>.mono fun _ ht _ hx ↦ exitTime_eq_top_iff.1 hx _ ht) hU hPU
 
 end Limit
+
+/-! ### Semiconjugate flows -/
+
+section Semiconj
+
+variable {β : Type*} [TopologicalSpace β] {ϕ : Flow ℝ α} {ψ : Flow ℝ β} {π : β → α} {P : Set α}
+
+/-- **Continuity of the exit time descends along a local homeomorphism.** Let a local
+homeomorphism `π` carry the trajectories of `ψ` to those of `ϕ`, and let `P` lie in the range of
+`π`. If the exit time from `π⁻¹(P)` under `ψ` is continuous on `π⁻¹(P)`, then the exit time from
+`P` under `ϕ` is continuous on `P`: near each point of `P` it is the lifted exit time composed with
+a local inverse of `π` (`IsLocalHomeomorph.continuousOn_of_comp`). -/
+theorem continuousOn_exitTime_of_isLocalHomeomorph (hπ : IsLocalHomeomorph π)
+    (h : ∀ t x, π (ψ t x) = ϕ t (π x)) (hP : P ⊆ range π)
+    (hc : ContinuousOn (ψ.exitTime (π ⁻¹' P)) (π ⁻¹' P)) : ContinuousOn (ϕ.exitTime P) P :=
+  hπ.continuousOn_of_comp hP <| hc.congr fun x _ ↦ (exitTime_preimage h x).symm
+
+end Semiconj
 
 end Flow

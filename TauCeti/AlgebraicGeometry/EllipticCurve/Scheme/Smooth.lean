@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.AlgebraicGeometry.Curves.Category
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Nonsingular
@@ -16,6 +15,10 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 public import TauCeti.RingTheory.Smooth.Jacobian
+
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.FormallySmooth
+import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Affine
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Chart
 
 /-!
 # Smoothness of the projective Weierstrass model
@@ -32,6 +35,12 @@ of the point is a nonzero solution of the projective equation over `k`, hence no
 the discriminant is a unit in `k`, and Euler's relation `3W = Σ Xⱼ ∂W/∂Xⱼ` with `Xᵢ = 1` shows that
 some `∂W/∂Xⱼ` with `j ≠ i` is nonzero there.
 
+Conversely, if `W.projModel` is smooth over `Spec R` then the discriminant is a unit. Smoothness
+makes the ring of the chart `Z ≠ 0`, the spectrum of the affine coordinate ring of `W`, formally
+smooth over `R`. If the discriminant lay in a maximal ideal `m`, the model would acquire a singular
+point over an algebraic closure of `R ⧸ m`, which obstructs formal smoothness
+(`WeierstrassCurve.Affine.not_formallySmooth_coordinateRing_of_isSingular`).
+
 ## Main results
 
 * `WeierstrassCurve.Projective.isStandardSmoothOfRelativeDimension_localizationAway_pderiv`: the
@@ -43,6 +52,8 @@ some `∂W/∂Xⱼ` with `j ≠ i` is nonzero there.
   elliptic Weierstrass curve is smooth of relative dimension one over the base.
 * `WeierstrassCurve.smooth_projModelOver`: the projective model of an elliptic Weierstrass curve
   is smooth over the base.
+* `WeierstrassCurve.smooth_projModelOver_iff`: a Weierstrass curve has smooth projective model
+  over the base exactly when its discriminant is a unit.
 * `WeierstrassCurve.topologicalKrullDim_projModel`: over a field, the projective model of an
   elliptic curve has dimension one.
 * `WeierstrassCurve.isDiscreteValuationRing_stalk_projModel`: over a field, the local rings of the
@@ -219,6 +230,24 @@ instance smoothOfRelativeDimension_over_projModel [W.IsElliptic] :
     SmoothOfRelativeDimension 1 (W.projModel ↘ Spec (.of R)) := by
   rw [over_projModel]
   infer_instance
+
+/-- Projective smoothness implies formal smoothness of each standard affine chart ring over
+`R`. -/
+private theorem formallySmooth_chartRing_of_smooth_projModelOver [Smooth W.projModelOver]
+    (i : Fin 3) : Algebra.FormallySmooth R (W.toProjective.ChartRing i) := by
+  have : Smooth (W.chartι i ≫ W.projModelOver) := inferInstance
+  rw [chartι_projModelOver, HasRingHomProperty.Spec_iff (P := @Smooth), CommRingCat.hom_ofHom,
+    RingHom.smooth_algebraMap] at this
+  infer_instance
+
+/-- **The projective Weierstrass model is smooth over the base exactly when the discriminant is a
+unit.** -/
+theorem smooth_projModelOver_iff : Smooth W.projModelOver ↔ W.IsElliptic := by
+  refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
+  have := W.formallySmooth_chartRing_of_smooth_projModelOver 2
+  have : Algebra.FormallySmooth R W.toAffine.CoordinateRing :=
+    .of_equiv W.toProjective.chartRingTwoEquivCoordinateRing
+  exact Affine.isElliptic_of_formallySmooth_coordinateRing
 
 section Field
 

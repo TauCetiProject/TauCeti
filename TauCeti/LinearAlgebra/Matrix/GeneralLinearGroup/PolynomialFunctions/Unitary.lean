@@ -73,22 +73,10 @@ theorem eq_of_eval_eq_on_pi_unitaryGroup {Φ : Type*} {p q : MvPolynomial (Φ ×
       eval (fun x => U x.1 x.2.1 x.2.2) p = eval (fun x => U x.1 x.2.1 x.2.2) q) :
     p = q := by
   refine MvPolynomial.funext fun x => ?_
-  -- Only the shape `U * diagonal d * V` of the singular value decomposition is used; it is
-  -- transported from `Fin (Fintype.card ι)` along an enumeration of `ι`.
+  -- Only the shape `U * diagonal d * V` of the singular value decomposition is used.
   have hsvd (τ : Φ) : ∃ (d : ι → ℂ) (U V : Matrix.unitaryGroup ι ℂ),
-      Matrix.of (fun i j => x (τ, i, j)) = (U : Matrix ι ι ℂ) * Matrix.diagonal d * V := by
-    let e := Fintype.equivFin ι
-    obtain ⟨d, U, V, hUV⟩ : ∃ (d : Fin (Fintype.card ι) → ℂ)
-        (U V : Matrix.unitaryGroup (Fin (Fintype.card ι)) ℂ),
-        (Matrix.of fun i j => x (τ, i, j)).submatrix e.symm e.symm =
-          (U : Matrix _ _ ℂ) * Matrix.diagonal d * (V : Matrix _ _ ℂ) :=
-      ⟨_, Matrix.exists_unitary_mul_diagonal_mul_unitary _⟩
-    refine ⟨d ∘ e, ⟨(U : Matrix _ _ ℂ).submatrix e e, Matrix.submatrix_equiv_mem_unitary.mpr
-        U.property⟩,
-      ⟨(V : Matrix _ _ ℂ).submatrix e e, Matrix.submatrix_equiv_mem_unitary.mpr V.property⟩, ?_⟩
-    rw [← Matrix.submatrix_diagonal_equiv, Matrix.submatrix_mul_equiv,
-      Matrix.submatrix_mul_equiv, ← hUV, Matrix.submatrix_submatrix]
-    simp
+      Matrix.of (fun i j => x (τ, i, j)) = (U : Matrix ι ι ℂ) * Matrix.diagonal d * V :=
+    Matrix.exists_unitary_mul_diagonal_mul_unitary_of_fintype _
   choose d U V hA using hsvd
   -- Substituting `U τ * diagonal z_τ * V τ` for the matrix of variables, as a polynomial in `z`.
   let F : Φ × ι × ι → MvPolynomial (Φ × ι) ℂ := fun ⟨τ, i, j⟩ =>

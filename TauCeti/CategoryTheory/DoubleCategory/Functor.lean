@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Functor.Basic
-public import TauCeti.CategoryTheory.DoubleCategory.Basic
+public import TauCeti.Combinatorics.Quiver.Prefunctor
+public import TauCeti.CategoryTheory.DoubleCategory.Transpose
 
 /-!
 # Strict double functors and double isomorphisms
@@ -111,6 +112,20 @@ theorem map_cast (F : StrictDoubleFunctor D₁ D₂) {a b c d : O₁} {p p' : Ed
       (F.map α).cast (congrArg F.hMap hp) (congrArg F.hMap hq) (congrArg F.vMap hl)
         (congrArg F.vMap hr) := by
   subst hp hq hl hr
+  rfl
+
+/-- Mapping cells respects identification of their endpoints, boundaries and values. -/
+theorem map_congr_heq
+    (F : StrictDoubleFunctor D₁ D₂)
+    {a b c d a' b' c' d' : O₁} (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {p : Edge H₁ a b} {p' : Edge H₁ a' b'} {q : Edge H₁ c d} {q' : Edge H₁ c' d'}
+    {l : Edge V₁ a c} {l' : Edge V₁ a' c'} {r : Edge V₁ b d} {r' : Edge V₁ b' d'}
+    (hp : p ≍ p') (hq : q ≍ q') (hl : l ≍ l') (hr : r ≍ r')
+    {α : D₁.Cell p q l r} {α' : D₁.Cell p' q' l' r'} (hα : α ≍ α') :
+    F.map α ≍ F.map α' := by
+  subst ha hb hc hd
+  cases eq_of_heq hp; cases eq_of_heq hq; cases eq_of_heq hl; cases eq_of_heq hr
+  cases eq_of_heq hα
   rfl
 
 /-- The functor of horizontal edges underlying a strict double functor. -/
@@ -291,6 +306,65 @@ theorem comp_vFunctor (F : StrictDoubleFunctor D₁ D₂) (G : StrictDoubleFunct
     (F.comp G).vFunctor = @Functor.comp O₁ V₁ O₂ V₂ O₃ V₃ F.vFunctor G.vFunctor :=
   rfl
 
+/-- Transpose a strict double functor, exchanging its horizontal and vertical edge maps. -/
+-- Section exposure makes the object and edge endpoints of the transposed cell map compute.
+def transpose (F : StrictDoubleFunctor D₁ D₂) :
+    StrictDoubleFunctor D₁.transpose D₂.transpose where
+  obj := F.obj
+  hMap := F.vMap
+  hMap_id := F.vMap_id
+  hMap_comp := F.vMap_comp
+  vMap := F.hMap
+  vMap_id := F.hMap_id
+  vMap_comp := F.hMap_comp
+  map α := F.map α
+  -- Unfolding the transpose and transport compares the same four boundary equalities
+  -- in their exchanged order; no equality of cells is assumed.
+  map_hId f := by
+    simpa only [StrictDoubleCategory.transpose, DoubleCategoryStruct.transpose,
+      Cell.cast] using F.map_vId f
+  map_vId f := by
+    simpa only [StrictDoubleCategory.transpose, DoubleCategoryStruct.transpose,
+      Cell.cast] using F.map_hId f
+  map_hComp α β := by
+    simpa only [StrictDoubleCategory.transpose, DoubleCategoryStruct.transpose,
+      Cell.cast] using F.map_vComp α β
+  map_vComp α β := by
+    simpa only [StrictDoubleCategory.transpose, DoubleCategoryStruct.transpose,
+      Cell.cast] using F.map_hComp α β
+
+@[simp]
+theorem transpose_obj (F : StrictDoubleFunctor D₁ D₂) (a : O₁) :
+    F.transpose.obj a = F.obj a := (rfl)
+
+@[simp]
+theorem transpose_hMap (F : StrictDoubleFunctor D₁ D₂) {a b : O₁} (f : Edge V₁ a b) :
+    F.transpose.hMap f = F.vMap f := (rfl)
+
+@[simp]
+theorem transpose_vMap (F : StrictDoubleFunctor D₁ D₂) {a b : O₁} (f : Edge H₁ a b) :
+    F.transpose.vMap f = F.hMap f := (rfl)
+
+@[simp]
+theorem transpose_map (F : StrictDoubleFunctor D₁ D₂) {a b c d : O₁}
+    {p : Edge V₁ a b} {q : Edge V₁ c d} {l : Edge H₁ a c} {r : Edge H₁ b d}
+    (α : D₁.transpose.Cell p q l r) : F.transpose.map α = F.map α := (rfl)
+
+@[simp]
+theorem transpose_id : (id D₁).transpose = id D₁.transpose := by
+  apply hext <;> intros <;> rfl
+
+@[simp]
+theorem transpose_comp (F : StrictDoubleFunctor D₁ D₂) (G : StrictDoubleFunctor D₂ D₃) :
+    (F.comp G).transpose = F.transpose.comp G.transpose := by
+  apply hext <;> intros <;> rfl
+
+/-- Transposing a strict double functor twice recovers the original functor. -/
+@[simp]
+theorem transpose_transpose (F : StrictDoubleFunctor D₁ D₂) :
+    F.transpose.transpose = F := by
+  apply hext <;> intros <;> rfl
+
 end StrictDoubleFunctor
 
 /-- A double isomorphism between strict double categories: strict double functors in both
@@ -420,6 +494,34 @@ theorem inv_map_hom_map_heq (e : StrictDoubleIso D₁ D₂) {a b c d : O₁} {p 
     {q : Edge H₁ c d} {l : Edge V₁ a c} {r : Edge V₁ b d} (α : D₁.Cell p q l r) :
     e.inv.map (e.hom.map α) ≍ α :=
   StrictDoubleFunctor.hcongr_map e.hom_inv_id α
+
+/-- If a strict double isomorphism fixes objects, its inverse fixes objects. -/
+theorem inv_obj_eq {O : Type*} {H₁ : Category O} {V₁ : Category O}
+    {H₂ : Category O} {V₂ : Category O}
+    {D₁ : StrictDoubleCategory O H₁ V₁} {D₂ : StrictDoubleCategory O H₂ V₂}
+    (e : StrictDoubleIso D₁ D₂) (hobj : ∀ a, e.hom.obj a = a) (a : O) :
+    e.inv.obj a = a := by
+  simpa only [hobj a] using e.inv_obj_hom_obj a
+
+/-- If a strict double isomorphism fixes objects and horizontal edges, so does its inverse. -/
+theorem inv_hMap_heq {O : Type*} {H₁ : Category O} {V₁ V₂ : Category O}
+    {D₁ : StrictDoubleCategory O H₁ V₁} {D₂ : StrictDoubleCategory O H₁ V₂}
+    (e : StrictDoubleIso D₁ D₂) (hobj : ∀ a, e.hom.obj a = a)
+    (hhMap : ∀ {a b : O} (f : Edge H₁ a b), e.hom.hMap f ≍ f)
+    {a b : O} (f : Edge H₁ a b) : e.inv.hMap f ≍ f := by
+  let : Category O := H₁
+  exact (Prefunctor.map_congr_heq e.inv.hFunctor.toPrefunctor
+    (hobj a).symm (hobj b).symm (hhMap f).symm).trans (e.inv_hMap_hom_hMap_heq f)
+
+/-- If a strict double isomorphism fixes objects and vertical edges, so does its inverse. -/
+theorem inv_vMap_heq {O : Type*} {H₁ H₂ : Category O} {V₁ : Category O}
+    {D₁ : StrictDoubleCategory O H₁ V₁} {D₂ : StrictDoubleCategory O H₂ V₁}
+    (e : StrictDoubleIso D₁ D₂) (hobj : ∀ a, e.hom.obj a = a)
+    (hvMap : ∀ {a b : O} (f : Edge V₁ a b), e.hom.vMap f ≍ f)
+    {a b : O} (f : Edge V₁ a b) : e.inv.vMap f ≍ f := by
+  let : Category O := V₁
+  exact (Prefunctor.map_congr_heq e.inv.vFunctor.toPrefunctor
+    (hobj a).symm (hobj b).symm (hvMap f).symm).trans (e.inv_vMap_hom_vMap_heq f)
 
 /-- The inverse of a double isomorphism followed by the isomorphism fixes every horizontal edge,
 up to the identification of its endpoints given by `hom_obj_inv_obj`. -/

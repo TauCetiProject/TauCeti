@@ -173,15 +173,15 @@ theorem isFiniteMeasure_restrict_imageOpens_level_three_inf (i j : Fin D.size ×
 def constantCochain (i j : Fin D.size × Fin 2) :
     bergmanSpace ℂ ((D.chart₂ i).imageOpens (D.level 3 i ⊓ D.level 3 j)) := by
   let := D.isFiniteMeasure_restrict_imageOpens_level_three_inf i j
-  exact BergmanSpace.of (fun _ : ℂ ↦ (j.2.val : ℂ) - i.2.val)
+  exact WeightedBergmanSpace.of (fun _ : ℂ ↦ (j.2.val : ℂ) - i.2.val)
     (differentiableOn_const _) (memLp_const _)
 
 /-- The Bergman representative evaluates to the actual constant coboundary. -/
 theorem representative_constantCochain (i j : Fin D.size × Fin 2) {x : X}
     (hx : x ∈ D.level 3 i ⊓ D.level 3 j) :
-    BergmanSpace.representative (D.constantCochain i j) (D.chart₂ i x) =
+    WeightedBergmanSpace.representative (D.constantCochain i j) (D.chart₂ i x) =
       (j.2.val : ℂ) - i.2.val := by
-  exact BergmanSpace.representative_of _ _ _
+  exact WeightedBergmanSpace.representative_of _ _ _
     ((D.chart₂ i).map_mem_imageOpens
       (OpenPartialHomeomorph.preimageBall_subset_source hx.1) hx)
 
@@ -199,7 +199,7 @@ def constantCocycle : D.cocycles := by
 /-- Every point lies in an actual duplicated middle overlap with cocycle reading one. -/
 theorem exists_representative_constantCocycle_eq_one (x : X) :
     ∃ i j, x ∈ D.level 3 i ⊓ D.level 3 j ∧
-      BergmanSpace.representative (D.constantCocycle.val i j) (D.chart₂ i x) = 1 := by
+      WeightedBergmanSpace.representative (D.constantCocycle.val i j) (D.chart₂ i x) = 1 := by
   obtain ⟨i, hi⟩ := mem_iUnion.mp (D.iUnion_preimageBall_eq_univ.ge (mem_univ x))
   have hm0 : x ∈ D.level 3 (i, 0) := D.inner_le_level_three (i, 0)
     (by simpa only [inner, chart₂, center₂, radius₂, SetLike.mem_coe] using hi)
@@ -217,7 +217,7 @@ theorem constantCocycle_ne_zero (x : X) : D.constantCocycle ≠ 0 := by
       congrArg (fun ξ ↦ ξ.val i j) h
   have hmem := (D.chart₂ i).map_mem_imageOpens
     (D.level_four_subset_source i (D.level_three_le_level_four i hx.1)) hx
-  rw [hξ, BergmanSpace.representative_zero hmem] at heval
+  rw [hξ, WeightedBergmanSpace.representative_zero hmem] at heval
   exact zero_ne_one heval
 
 end DiscCover

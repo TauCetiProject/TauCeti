@@ -35,6 +35,8 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
   level at least `3`.
 * `DirichletCharacter.exists_alt_unit_in_coset_with_char_separation`: character separation within
   a fibre of the reduction map.
+* `DirichletCharacter.sum_mul_apply_sub_eq_zero_of_isPrimitive`: if `χ ψ` is primitive, then the
+  convolution `∑_x χ(x) ψ(t - x)` vanishes at every nonunit `t`.
 * `DirichletCharacter.factorsThrough_gcd_of_changeLevel_factorsThrough`: a factorisation of the
   lift to a multiple level through `d` descends to a factorisation of `χ` through `gcd (N, d)`,
   and `DirichletCharacter.factorsThrough_div_of_changeLevel_factorsThrough`: its arithmetic
@@ -82,8 +84,9 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
   to the level and congruent to `1` modulo `d`. This is how a divisibility of the conductor is
   read off the values of the Kronecker symbol at odd arguments.
 * `DirichletCharacter.changeLevel_mul`: raising the levels of the factors raises their common-level
-  product; `DirichletCharacter.changeLevel_trans_mul_toUnitHom` reads raising a product through an
-  intermediate level on unit homomorphisms.
+  product; `DirichletCharacter.changeLevel_mul_eq_mul_changeLevel` expresses this at any common
+  multiple of the two levels. `DirichletCharacter.changeLevel_trans_mul_toUnitHom` reads raising
+  a product through an intermediate level on unit homomorphisms.
 * `DirichletCharacter.mul_apply_neg_one`: the common-level product multiplies the values at `-1`.
 * `DirichletCharacter.changeLevel_apply_neg_one`,
   `DirichletCharacter.primitiveCharacter_apply_neg_one`, `DirichletCharacter.even_changeLevel_iff`,
@@ -106,6 +109,8 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
   coefficients against every pair of character multiplicities.
 * `DirichletCharacter.ne_one_of_mul_eq_one_right`: if `χ ≠ 1` and `χ.mul ψ = 1` for `ψ` of nonzero
   level, then `ψ ≠ 1`.
+* `DirichletCharacter.changeLevel_ofUnitHom_pow_eq_one_iff`: a power of the zero extension of a
+  unit homomorphism `χ`, raised to a nonzero level, is trivial exactly when that power of `χ` is.
 
 ## Provenance
 
@@ -273,11 +278,42 @@ theorem exists_alt_unit_in_coset_with_char_separation {R : Type*} [CommMonoidWit
     ∃ u' : (ZMod N)ˣ,
       ZMod.unitsMap hd u' = ZMod.unitsMap hd u ∧ χ.toUnitHom u' ≠ χ.toUnitHom u := by
   rw [factorsThrough_iff_ker_unitsMap hd] at h_not_fac
-  obtain ⟨v, hv_ker, hv_chi⟩ := IsConcreteLE.not_le_iff_exists.mp h_not_fac
+  obtain ⟨v, hv_ker, hv_chi⟩ := not_le_iff_exists_mem_notMem.mp h_not_fac
   have hv_ker' : ZMod.unitsMap hd v = 1 := MonoidHom.mem_ker.mp hv_ker
   have hv_chi' : χ.toUnitHom v ≠ 1 := hv_chi ∘ MonoidHom.mem_ker.mpr
   exact ⟨u * v, by rw [map_mul, hv_ker', mul_one],
     by rw [map_mul, Ne, mul_eq_left]; exact hv_chi'⟩
+
+/-- If `χ ψ` is primitive, then the convolution `∑_x χ(x) ψ(t - x)` vanishes at every nonunit
+`t`. The values lie in any commutative semiring in which nonzero factors cancel. -/
+theorem sum_mul_apply_sub_eq_zero_of_isPrimitive {R : Type*} [CommSemiring R]
+    [IsCancelMulZero R] {N : ℕ} [NeZero N] {χ ψ : DirichletCharacter R N}
+    (h : (χ * ψ).IsPrimitive) {t : ZMod N} (ht : ¬IsUnit t) : ∑ x, χ x * ψ (t - x) = 0 := by
+  -- A unit `u ≡ 1` modulo `N / gcd(t, N)` fixes `t`, so the convolution at `t` is `(χ ψ)(u)`
+  -- times itself, and primitivity gives such a `u` with `(χ ψ)(u) ≠ 1`.
+  set g := t.val.gcd N
+  have hg : g ∣ N := Nat.gcd_dvd_right _ _
+  have hd : N / g ∣ N := Nat.div_dvd_of_dvd hg
+  have hg1 : 1 < g := by
+    have hg0 : 0 < g := Nat.gcd_pos_of_pos_right _ (NeZero.pos N)
+    have hg1 : g ≠ 1 := fun h1 ↦ ht <| by
+      rw [← ZMod.natCast_zmod_val t]
+      exact (ZMod.isUnit_iff_coprime _ _).mpr (Nat.coprime_iff_gcd_eq_one.mpr h1)
+    omega
+  -- The conductor `N` of `χ ψ` does not divide `N / g`, a positive number less than `N`.
+  have hnf : ¬(χ * ψ).FactorsThrough (N / g) := fun hf ↦ by
+    have hdvd := conductor_dvd_of_mem_conductorSet _ ((mem_conductorSet_iff _).mpr hf)
+    rw [(isPrimitive_def _).mp h] at hdvd
+    exact (Nat.div_pos (Nat.le_of_dvd (NeZero.pos N) hg) (by omega)).ne'
+      (Nat.eq_zero_of_dvd_of_lt hdvd (Nat.div_lt_self (NeZero.pos N) hg1))
+  obtain ⟨u, hu1, hχψu1⟩ := exists_alt_unit_in_coset_with_char_separation hd hnf 1
+  have hu : u ∈ (ZMod.unitsMap hd).ker := MonoidHom.mem_ker.2 (hu1.trans (map_one _))
+  rw [map_one] at hχψu1
+  have hχψu : (χ * ψ) (u : ZMod N) ≠ 1 := fun h ↦
+    hχψu1 (Units.ext (by rw [MulChar.coe_toUnitHom, h, Units.val_one]))
+  -- The convolution at `t = u t` is `(χ ψ)(u)` times the convolution at `t`.
+  refine eq_zero_of_mul_eq_self_left hχψu ?_
+  rw [← MulChar.sum_mul_apply_mul_sub_eq, ZMod.unit_mul_eq_self_of_mem_ker_unitsMap hu]
 
 /-- **A factorisation found at a multiple level descends to the gcd.** If the lift of `ψ` mod `N`
 to a multiple level `M` factors through `d`, then `ψ` factors through `gcd (N, d)`:
@@ -602,6 +638,13 @@ theorem changeLevel_mul {R : Type*} [CommMonoidWithZero R] {m n m' n' : ℕ}
       (hn.trans (Nat.dvd_lcm_right m' n'))) = (χ.changeLevel hm).mul (ψ.changeLevel hn) := by
   simp only [DirichletCharacter.mul, MonoidHom.map_mul, ← changeLevel_trans]
 
+/-- At a common multiple of the two levels, raising the common-level product agrees with
+multiplying the two raised characters. -/
+theorem changeLevel_mul_eq_mul_changeLevel {R : Type*} [CommMonoidWithZero R] {m n k : ℕ}
+    (χ : DirichletCharacter R m) (ψ : DirichletCharacter R n) (hm : m ∣ k) (hn : n ∣ k) :
+    (χ.mul ψ).changeLevel (Nat.lcm_dvd hm hn) = χ.changeLevel hm * ψ.changeLevel hn := by
+  simp only [DirichletCharacter.mul, MonoidHom.map_mul, ← changeLevel_trans]
+
 /-- **Raising a product through an intermediate level.** If `a ∣ m`, `b ∣ m` and `m ∣ n`, the
 product of `χ₁` and `χ₂` raised directly to level `n` is, on units, their product raised to
 level `m` composed with the reduction `(ZMod n)ˣ → (ZMod m)ˣ`. -/
@@ -721,5 +764,13 @@ theorem ne_one_of_mul_eq_one_right {R : Type*} [CommMonoidWithZero R] {M N : ℕ
   · have : NeZero (M.lcm N) := ⟨Nat.lcm_ne_zero hM (NeZero.ne N)⟩
     rw [DirichletCharacter.mul, map_one, mul_one, changeLevel_eq_one_iff] at hχψ
     exact hχ hχψ
+
+/-- A power of the zero extension of a unit homomorphism `χ : (ZMod N)ˣ →* Rˣ`, raised to a
+nonzero level `Q`, is trivial exactly when the same power of `χ` is trivial. -/
+theorem changeLevel_ofUnitHom_pow_eq_one_iff {R : Type*} [CommMonoidWithZero R] {N Q : ℕ}
+    [NeZero Q] (hN : N ∣ Q) {χ : (ZMod N)ˣ →* Rˣ} {n : ℕ} :
+    changeLevel hN (MulChar.ofUnitHom χ) ^ n = 1 ↔ χ ^ n = 1 := by
+  rw [← map_pow, changeLevel_eq_one_iff, MulChar.ofUnitHom_eq,
+    ← MulChar.mulEquivToUnitHom_symm_apply, ← map_pow, MulEquiv.map_eq_one_iff]
 
 end DirichletCharacter

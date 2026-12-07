@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.SerreDuality
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import TauCeti.AlgebraicGeometry.Curves.Genus.ConstantExtension
+import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
 import TauCeti.AlgebraicGeometry.Curves.Smooth
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rational
@@ -23,6 +24,8 @@ assumption on `k`. Then `X` has a closed point `x` whose residue field `κ(x)` i
 extension of `k` of degree at most `2g - 2`. Consequently `X` acquires a rational point over a
 finite separable extension `K / k` of degree at most `2g - 2`, namely `K = κ(x)`: the base change
 `X ×_k K` has a section over `Spec K`.
+Without the degree bound, the same holds in every genus
+(`AlgebraicGeometry.Scheme.exists_finiteDimensional_and_isSeparable_and_section`).
 
 This is the first factor of the degree bound `(2g - 2) · (ℓ^{2g})!` in the Stacks Project's proof of
 semistable reduction: a rational point over a small separable extension is what lets torsion line
@@ -89,9 +92,6 @@ theorem exists_finrank_residueField_le_and_isSeparable_of_two_le_genus
   have := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of k))
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
   have := IsCurveOver.of_smooth k X
-  have := isDiscreteValuationRing_stalk_of_smooth (X := X) k
-  have hdim := IsCurveOver.coheight_le_one (k := k) (X := X)
-  have hex := IsCurveOver.valuativeCriterion_existence k X
   have hF := IsCurveOver.isFunctionField (k := k) (X := X)
   have hk : IsIntegrallyClosedIn k X.functionField :=
     isIntegrallyClosedIn_functionField_of_geometricallyIntegral
@@ -126,14 +126,10 @@ theorem exists_finrank_residueField_le_and_isSeparable_of_two_le_genus
     hF.exists_transcendental_and_isSeparable_adjoin_and_finrank_le_of_constantCompositum_eq_top hk
       hsep h H isIntegrallyClosedIn_of_isAlgClosed
       (genus_eq_genus_functionField_of_constantCompositum_eq_top h) (hgF ▸ hg)
-  obtain ⟨P, hP, hPsep⟩ := exists_place_degree_le_finrank_and_isSeparable hF t
+  obtain ⟨P, hP, _⟩ := exists_place_degree_le_finrank_and_isSeparable hF t
   -- The place is the place of a closed point, whose residue field is that of the place.
-  obtain ⟨x, rfl⟩ := CodimensionOnePoint.toPlace_surjective (k := k) hex hdim P
-  let e := X.toPlaceResidueFieldAlgEquiv (k := k) (x : X)
-  have := (X.toPlace (k := k) (x : X)).finiteDimensional_residueField hF
-  refine ⟨x, e.symm.toLinearEquiv.finiteDimensional, ?_, AlgEquiv.Algebra.isSeparable e.symm⟩
-  rw [← Scheme.toPlace_degree, ← hgF]
-  exact hP.trans ht
+  obtain ⟨x, h₁, h₂, h₃⟩ := X.exists_finrank_residueField_eq_degree_and_isSeparable P
+  exact ⟨x, h₁, h₂ ▸ hgF ▸ hP.trans ht, h₃⟩
 
 /-- **A smooth curve of genus at least two has a rational point over a separable extension of
 degree at most `2g - 2`.** Let `X` be a smooth proper geometrically integral curve over `k` of genus
@@ -149,9 +145,6 @@ theorem exists_finrank_le_and_section_of_two_le_genus
         pullback (X ↘ Spec (.of k)) (Spec.map (CommRingCat.ofHom (algebraMap k K))),
         s ≫ pullback.snd _ _ = 𝟙 _ := by
   obtain ⟨x, h₁, h₂, h₃⟩ := X.exists_finrank_residueField_le_and_isSeparable_of_two_le_genus hg
-  -- The point `Spec κ(x) ⟶ X` lies over `k`, so it is a section of the base change to `κ(x)`.
-  refine ⟨_, _, _, h₁, h₂, h₃, pullback.lift (X.fromSpecResidueField x) (𝟙 _) ?_,
-    pullback.lift_snd _ _ _⟩
-  rw [X.fromSpecResidueField_comp_over (k := k), Category.id_comp]
+  exact ⟨_, _, _, h₁, h₂, h₃, X.exists_section_pullback_residueField x⟩
 
 end AlgebraicGeometry.Scheme

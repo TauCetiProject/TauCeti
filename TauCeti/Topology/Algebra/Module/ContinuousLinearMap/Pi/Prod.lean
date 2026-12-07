@@ -26,6 +26,10 @@ This file collects supplementary results about continuous linear maps on indexed
 * `ContinuousLinearMap.restrictScalars_proj`: restricting the scalars of a coordinate projection
   gives the coordinate projection over the smaller ring, for example the complex projection of
   `ι → ℂ` viewed as a real-linear map is the real projection.
+* `Fin.coe_compRightL_succ`: right composition with `Fin.succ`, the bundled continuous linear map
+  `Pi.compRightL R φ Fin.succ`, is `Fin.tail`. Rewriting with this equation lets the derivative of
+  a function of `Fin.tail z` be read off from the derivative `Pi.compRightL R φ Fin.succ` of the
+  tail.
 -/
 
 public section
@@ -85,3 +89,15 @@ theorem restrictScalars_proj {A : Type*} [Semiring A] [∀ i, Module A (φ i)] (
 end Pi
 
 end ContinuousLinearMap
+
+namespace Fin
+
+variable {R : Type*} [Semiring R] {n : ℕ} {φ : Fin (n + 1) → Type*}
+  [∀ i, AddCommMonoid (φ i)] [∀ i, Module R (φ i)] [∀ i, TopologicalSpace (φ i)]
+
+/-- The bundled continuous linear map `Pi.compRightL R φ Fin.succ` is `Fin.tail`. -/
+theorem coe_compRightL_succ : ⇑(Pi.compRightL R φ Fin.succ) = Fin.tail := by
+  ext z i
+  simp [Fin.tail_def]
+
+end Fin

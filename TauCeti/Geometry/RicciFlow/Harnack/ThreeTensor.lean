@@ -1,0 +1,80 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
+-/
+module
+
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ContractedBianchi
+
+/-!
+# Hamilton's three-tensor
+
+The antisymmetrized covariant derivative of Ricci curvature appears in the mixed
+term of Hamilton's matrix Harnack quadratic. Its trace is half the scalar-curvature
+differential by the contracted second Bianchi identity.
+
+## References
+
+* B. Kleiner and J. Lott, *Notes on Perelman's papers*, Appendix F.
+* https://github.com/frenzymath/lean-eval-submissions
+* https://github.com/frenzymath/PoincareConjecture
+-/
+
+public noncomputable section
+
+open Bundle
+open scoped ContDiff Manifold
+
+namespace CovariantDerivative
+
+variable {E H M : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
+  [ContMDiffCovariantDerivative cov ∞]
+
+/-- Hamilton's three-tensor is `P(u, v, w) = (∇ᵤ Ric)(v,w) - (∇ᵥ Ric)(u,w)`. -/
+def harnackP (x : M) (u v w : TangentSpace I x) : ℝ :=
+  cov.derivRicciTensor x v w u - cov.derivRicciTensor x u w v
+
+/-- Evaluate Hamilton's three-tensor as the difference of two covariant Ricci derivatives. -/
+theorem harnackP_def (x : M) (u v w : TangentSpace I x) :
+    cov.harnackP x u v w =
+      cov.derivRicciTensor x v w u - cov.derivRicciTensor x u w v := (rfl)
+
+/-- Hamilton's three-tensor is antisymmetric in its first two arguments. -/
+theorem harnackP_antisymm (x : M) (u v w : TangentSpace I x) :
+    cov.harnackP x u v w = -cov.harnackP x v u w := by
+  simp only [harnackP_def, neg_sub]
+
+variable [RiemannianBundle (TangentSpace I : M → Type _)]
+  [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)]
+
+/-- The cyclic sum of Hamilton's three-tensor vanishes for a metric-compatible,
+torsion-free connection. -/
+theorem IsLeviCivitaConnection.harnackP_cyclic_eq_zero
+    (hcov : CovariantDerivative.IsLeviCivitaConnection (I := I) (M := M) cov)
+    (x : M) (u v w : TangentSpace I x) :
+    cov.harnackP x u v w + cov.harnackP x v w u + cov.harnackP x w u v = 0 := by
+  simp only [harnackP_def]
+  have hsymm := hcov.isMetricCompatible.derivRicciTensor_comm hcov.torsion x
+  rw [hsymm w u, hsymm w v, hsymm u v]
+  ring
+
+/-- Tracing the last two slots of Hamilton's three-tensor gives half the scalar
+curvature differential. -/
+theorem IsLeviCivitaConnection.two_mul_sum_harnackP_eq_mvfderiv_scalarCurvature
+    (hcov : CovariantDerivative.IsLeviCivitaConnection (I := I) (M := M) cov) (x : M)
+    {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x))
+    (v : TangentSpace I x) :
+    2 * (∑ i, cov.harnackP x v (b i) (b i)) = mvfderiv I cov.scalarCurvature x v := by
+  simp only [harnackP_def, Finset.sum_sub_distrib, mul_sub,
+    hcov.isMetricCompatible.sum_derivRicciTensor_self_eq_mvfderiv_scalarCurvature x b v]
+  simp_rw [hcov.isMetricCompatible.derivRicciTensor_comm hcov.torsion x v,
+    hcov.isMetricCompatible.two_mul_sum_derivRicciTensor_eq_mvfderiv_scalarCurvature
+      hcov.torsion x b v]
+  ring
+
+end CovariantDerivative

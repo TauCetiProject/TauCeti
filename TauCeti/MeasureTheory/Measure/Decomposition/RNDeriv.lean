@@ -35,6 +35,9 @@ A measure dominated by a multiple of a σ-finite measure, `μ ≤ c • ν`, has
 `dμ/dν ≤ c` holds `ν`-almost everywhere. For `c = ENNReal.ofReal M` this gives a measurable
 real density `f` with `0 ≤ f ≤ M` everywhere and `μ = f ν`.
 
+A measure `μ` is absolutely continuous with respect to `ν` exactly when the reverse density
+`dν/dμ` is positive `μ`-almost everywhere.
+
 ## Main results
 
 * `MeasureTheory.Measure.ofReal_toReal_rnDeriv`: `ENNReal.ofReal ∘ (μ.rnDeriv ν ·).toReal`
@@ -45,14 +48,18 @@ real density `f` with `0 ≤ f ≤ M` everywhere and `μ = f ν`.
 * `MeasureTheory.Measure.integrable_sq_sqrt_toReal_rnDeriv_sub`: `(√(dμ/dκ) - √(dν/dκ))²` is
   `κ`-integrable for finite `μ` and `ν`.
 * `MeasureTheory.Measure.rnDeriv_le_of_le_smul`: `dμ/dν ≤ c` almost everywhere if `μ ≤ c • ν`.
+* `MeasureTheory.Measure.rnDeriv_le_inv_of_smul_le`: `dμ/dν ≤ c⁻¹` almost everywhere if
+  `c • μ ≤ ν`.
 * `MeasureTheory.Measure.exists_eq_withDensity_of_le_smul`: `μ ≤ M • ν` is `f ν` for a measurable
   `f` with values in `[0, M]`.
+* `MeasureTheory.Measure.absolutelyContinuous_iff_ae_rnDeriv_pos`: `μ ≪ ν` if and only if
+  `0 < dν/dμ` holds `μ`-almost everywhere.
 -/
 
 public section
 
 open MeasureTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
@@ -103,6 +110,17 @@ theorem rnDeriv_le_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {c : ℝ≥0
   rw [setLIntegral_const, ← smul_eq_mul, ← smul_apply]
   exact (setLIntegral_rnDeriv_le s).trans (h s)
 
+/-- If a σ-finite measure `ν` dominates `c • μ` for a finite nonnegative coefficient `c`,
+then `dμ/dν` is bounded by the extended reciprocal of `c` almost everywhere for `ν`. -/
+theorem rnDeriv_le_inv_of_smul_le {μ ν : Measure α} [SigmaFinite ν] {c : ℝ≥0}
+    (h : (c : ℝ≥0∞) • μ ≤ ν) : μ.rnDeriv ν ≤ᵐ[ν] fun _ ↦ (c : ℝ≥0∞)⁻¹ := by
+  by_cases hc : (c : ℝ≥0∞) = 0
+  · rw [hc, ENNReal.inv_zero]
+    exact ae_of_all _ fun _ ↦ le_top
+  apply rnDeriv_le_of_le_smul
+  simpa only [smul_smul, ENNReal.inv_mul_cancel hc ENNReal.coe_ne_top, one_smul] using
+    smul_le_smul_left (c : ℝ≥0∞)⁻¹ h
+
 /-- A measure with `μ ≤ M • ν`, for a σ-finite `ν` and `0 ≤ M`, is `f ν` for a measurable density
 `f` with `0 ≤ f ≤ M` everywhere. -/
 theorem exists_eq_withDensity_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {M : ℝ} (hM : 0 ≤ M)
@@ -118,5 +136,16 @@ theorem exists_eq_withDensity_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {
   filter_upwards [rnDeriv_le_of_le_smul h] with x hx
   rw [min_eq_left (ENNReal.toReal_le_of_le_ofReal hM hx),
     ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hx)]
+
+/-- A measure `μ` is absolutely continuous with respect to `ν` exactly when the reverse density
+`dν/dμ` is positive `μ`-almost everywhere. The forward direction is
+`MeasureTheory.Measure.rnDeriv_pos'`; the converse holds for arbitrary measures, since
+`μ ≪ μ.withDensity (dν/dμ) ≤ ν`. -/
+theorem absolutelyContinuous_iff_ae_rnDeriv_pos {μ ν : Measure α} [HaveLebesgueDecomposition ν μ]
+    [SigmaFinite μ] : μ ≪ ν ↔ ∀ᵐ x ∂μ, 0 < ν.rnDeriv μ x := by
+  refine ⟨rnDeriv_pos', fun h ↦ ?_⟩
+  refine (withDensity_absolutelyContinuous' (ν.measurable_rnDeriv μ).aemeasurable ?_).trans
+    (withDensity_rnDeriv_le ν μ).absolutelyContinuous
+  filter_upwards [h] with x hx using hx.ne'
 
 end MeasureTheory.Measure

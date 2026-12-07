@@ -197,6 +197,24 @@ theorem derivativeIdeal_span (s : Set R) :
     simp only [Set.iUnion_subset_iff, Set.image_subset_iff]
     exact fun D f hf ↦ apply_mem_derivativeIdeal k D (subset_span hf)
 
+/-- If the values of a family of derivations at each generator span the value of every
+derivation there, the family suffices to compute the derivative ideal. -/
+theorem derivativeIdeal_span_eq_of_apply_mem_span {ι : Type*} (s : Set R)
+    (δ : ι → Derivation k R R)
+    (hδ : ∀ (D : Derivation k R R) (f : R), f ∈ s →
+      D f ∈ span (Set.range fun i ↦ δ i f)) :
+    (span s).derivativeIdeal k = span (s ∪ ⋃ i, δ i '' s) := by
+  refine le_antisymm ?_ (span_le.mpr
+    (Set.union_subset (subset_span.trans (le_derivativeIdeal k _)) ?_))
+  · rw [derivativeIdeal_span]
+    refine span_le.mpr (Set.union_subset (subset_span.trans (span_mono Set.subset_union_left)) ?_)
+    simp only [Set.iUnion_subset_iff, Set.image_subset_iff]
+    intro D f hf
+    refine span_mono (Set.range_subset_iff.mpr fun i ↦ ?_) (hδ D f hf)
+    exact Or.inr (Set.mem_iUnion.mpr ⟨i, Set.mem_image_of_mem _ hf⟩)
+  · simp only [Set.iUnion_subset_iff, Set.image_subset_iff]
+    exact fun i f hf ↦ apply_mem_derivativeIdeal k (δ i) (subset_span hf)
+
 /-- The derivative ideal of a product satisfies the Leibniz inclusion
 `(I * J).derivativeIdeal k ≤ I.derivativeIdeal k * J ⊔ I * J.derivativeIdeal k`. -/
 theorem derivativeIdeal_mul_le (I J : Ideal R) :

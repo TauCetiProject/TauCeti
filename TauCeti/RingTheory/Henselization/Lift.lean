@@ -63,7 +63,7 @@ variable {R : Type u} [CommRing R] {I : Ideal R}
 ideal of the target inside its Jacobson radical. In particular, maps of pairs from the
 henselization of `(R, I)` to a henselian pair are unique. -/
 theorem algHom_ext_of_map_le_jacobson {S : Type*} [CommRing S] [Algebra R S]
-    (hI : I.map (algebraMap R S) ≤ Ideal.jacobson ⊥) {f g : algebra I →ₐ[R] S} : f = g := by
+    (hI : I.map (algebraMap R S) ≤ Ring.jacobson S) {f g : algebra I →ₐ[R] S} : f = g := by
   refine AlgHom.ext fun x => ?_
   obtain ⟨B, b, rfl⟩ := exists_stage_eq I x
   exact DFunLike.congr_fun (B.property.algHom_ext hI (f := f.comp (stage I B))
@@ -73,10 +73,11 @@ theorem algHom_ext_of_map_le_jacobson {S : Type*} [CommRing S] [Algebra R S]
 `I` generates an ideal of the target inside its Jacobson radical. -/
 theorem ringHom_ext_of_map_le_jacobson {T : Type*} [CommRing T] {g₁ g₂ : algebra I →+* T}
     (h : g₁.comp (algebraMap R (algebra I)) = g₂.comp (algebraMap R (algebra I)))
-    (hI : I.map (g₁.comp (algebraMap R (algebra I))) ≤ Ideal.jacobson ⊥) : g₁ = g₂ := by
+    (hI : I.map (g₁.comp (algebraMap R (algebra I))) ≤ Ring.jacobson T) : g₁ = g₂ := by
   let : Algebra R T := (g₁.comp (algebraMap R (algebra I))).toAlgebra
-  have hfg := algHom_ext_of_map_le_jacobson (I := I) hI (f := ⟨g₁, fun _ ↦ rfl⟩)
-    (g := ⟨g₂, fun r ↦ (DFunLike.congr_fun h r).symm⟩)
+  have hfg := algHom_ext_of_map_le_jacobson (I := I) hI
+    (f := { toRingHom := g₁, commutes' := fun _ ↦ rfl })
+    (g := { toRingHom := g₂, commutes' := fun r ↦ (DFunLike.congr_fun h r).symm })
   exact RingHom.ext fun x ↦ DFunLike.congr_fun hfg x
 
 section Lift
@@ -93,8 +94,7 @@ variable (J) in
 private theorem stageLift_comp (hIJ : I.map (algebraMap R S) ≤ J)
     {B C : Neighbourhood.{u, u} I} (f : B ⟶ C) :
     (stageLift J hIJ C).comp f.hom.hom = stageLift J hIJ B :=
-  B.property.algHom_ext (hIJ.trans (show J ≤ Ideal.jacobson ⊥ by
-    simpa only [Ideal.jacobson_bot] using (HenselianRing.jac (I := J))))
+  B.property.algHom_ext (hIJ.trans HenselianRing.jac)
 
 /-- The `R`-algebra map from the henselization of `(R, I)` to a henselian pair `(S, J)` with
 `IS ⊆ J`. It is the unique `R`-algebra map (`existsUnique_lift`). -/
@@ -104,15 +104,13 @@ noncomputable def lift (hIJ : I.map (algebraMap R S) ≤ J) : algebra I →ₐ[R
 /-- Every `R`-algebra map from the henselization of `(R, I)` to a henselian pair `(S, J)` with
 `IS ⊆ J` is `lift`. -/
 theorem eq_lift (hIJ : I.map (algebraMap R S) ≤ J) (f : algebra I →ₐ[R] S) : f = lift hIJ :=
-  algHom_ext_of_map_le_jacobson (hIJ.trans (show J ≤ Ideal.jacobson ⊥ by
-    simpa only [Ideal.jacobson_bot] using (HenselianRing.jac (I := J))))
+  algHom_ext_of_map_le_jacobson (hIJ.trans HenselianRing.jac)
 
 /-- On the stage of an étale neighbourhood `B`, `lift` restricts to any `R`-algebra map
 `B → S`: there is exactly one such map. -/
 theorem lift_comp_stage (hIJ : I.map (algebraMap R S) ≤ J) (B : Neighbourhood.{u, u} I)
     (φ : B.obj →ₐ[R] S) : (lift hIJ).comp (stage I B) = φ :=
-  B.property.algHom_ext (hIJ.trans (show J ≤ Ideal.jacobson ⊥ by
-    simpa only [Ideal.jacobson_bot] using (HenselianRing.jac (I := J))))
+  B.property.algHom_ext (hIJ.trans HenselianRing.jac)
 
 /-- On the stage of an étale neighbourhood `B`, `lift` agrees with any `R`-algebra map
 `B → S`. -/

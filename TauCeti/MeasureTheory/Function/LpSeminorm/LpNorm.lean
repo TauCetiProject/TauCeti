@@ -22,6 +22,10 @@ the `lpNorm` form of Mathlib's `MeasureTheory.eLpNorm_le_mul_eLpNorm_of_ae_le_mu
 multiplication by a bounded measurable coefficient, as for the lower-order terms of a
 differential operator.
 
+A pointwise bound `‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖` by functions dominated by `f` bounds the `Lᵖ` norm by
+a sum for `1 ≤ p`, `lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ`
+(`MeasureTheory.lpNorm_le_sum_lpNorm_of_ae_le_sum`).
+
 Scaling by a constant `c ≥ 0` multiplies the `Lᵖ` norm by `c`
 (`MeasureTheory.lpNorm_const_smul_of_nonneg`). More generally, scalar multiplication by a function
 bounded by `c` multiplies the `Lᵖ` norm by at most `c`
@@ -33,9 +37,11 @@ lower-order terms `⟪b, G⟫ + c V` of a second-order operator over `ℝ` or `�
 they can be moved to the right-hand side of an equation
 (`MeasureTheory.Lp.exists_ae_eq_norm_le_of_add_inner_add_mul_ae_eq`).
 
-For `p = 2`, the squared `L²` norm of an almost everywhere strongly measurable function is the
-integral of its squared pointwise norm (`MeasureTheory.lpNorm_two_sq_eq_integral_norm_sq`), the
-`p = 2` analogue of Mathlib's `MeasureTheory.lpNorm_one_eq_integral_norm`.
+For a natural exponent `n ≠ 0`, the `n`-th power of the `Lⁿ` norm of an almost everywhere
+strongly measurable function is the integral of `‖f‖ⁿ`
+(`MeasureTheory.lpNorm_natCast_pow_eq_integral_norm_pow`); for `n = 2` this is the squared `L²`
+norm as the integral of the squared pointwise norm, the analogue of Mathlib's
+`MeasureTheory.lpNorm_one_eq_integral_norm`.
 
 For a right-invariant measure on an additive group, translation does not change the `Lᵖ` norm
 (`MeasureTheory.lpNorm_comp_sub_right`).
@@ -69,6 +75,30 @@ theorem lpNorm_le_mul_lpNorm_of_ae_le_mul {f : α → F} {g : α → G} {c : ℝ
   rw [← toReal_eLpNorm, ← toReal_eLpNorm, ← ENNReal.toReal_ofReal hc, ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hg.eLpNorm_ne_top)
     (eLpNorm_le_mul_eLpNorm_of_ae_le_mul hf h p)
+
+/-- **A pointwise bound by a sum bounds `lpNorm` by a sum.** For `1 ≤ p`, if
+`‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖` and each `g i` is almost everywhere strongly measurable with
+`‖g i x‖ ≤ ‖f x‖`, both for almost every `x`, then
+`lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ`. No integrability is assumed: if `f` is not in
+`Lᵖ(μ)`, its norm is `0`. -/
+theorem lpNorm_le_sum_lpNorm_of_ae_le_sum (hp : 1 ≤ p) {ι : Type*} {s : Finset ι} {f : α → F}
+    {g : ι → α → G} (hg : ∀ i ∈ s, AEStronglyMeasurable (g i) μ)
+    (hgf : ∀ i ∈ s, ∀ᵐ x ∂μ, ‖g i x‖ ≤ ‖f x‖) (hfg : ∀ᵐ x ∂μ, ‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖) :
+    lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ := by
+  by_cases hf : MemLp f p μ
+  · have hgm (i : ι) (hi : i ∈ s) : MemLp (g i) p μ := hf.of_le (hg i hi) (hgf i hi)
+    calc lpNorm f p μ ≤ 1 * lpNorm (∑ i ∈ s, fun x ↦ ‖g i x‖) p μ :=
+          lpNorm_le_mul_lpNorm_of_ae_le_mul hf.aestronglyMeasurable
+            (memLp_finsetSum' _ fun i hi ↦ (hgm i hi).norm) <| hfg.mono fun x hx ↦ by
+              rwa [one_mul, Finset.sum_apply,
+                Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
+      _ ≤ ∑ i ∈ s, lpNorm (fun x ↦ ‖g i x‖) p μ := by
+          rw [one_mul]
+          exact lpNorm_sum_le (fun i hi ↦ (hgm i hi).norm) hp
+      _ = ∑ i ∈ s, lpNorm (g i) p μ :=
+          Finset.sum_congr rfl fun i hi ↦ lpNorm_norm (hgm i hi).aestronglyMeasurable p
+  · rw [lpNorm_of_not_memLp hf]
+    exact Finset.sum_nonneg fun _ _ ↦ lpNorm_nonneg
 
 /-- If `g` is integrable and `eLpNorm f 1 μ ≤ eLpNorm g 1 μ`, then
 `∫ x, ‖f x‖ ∂μ ≤ ∫ x, ‖g x‖ ∂μ`. No measurability hypothesis on `f` is needed: finiteness of
@@ -166,14 +196,16 @@ theorem Lp.exists_ae_eq_norm_le_of_add_inner_add_mul_ae_eq {𝕜 E : Type*} [RCL
   rw [h1, Pi.sub_apply, h2, ← hx]
   ring
 
-/-- **The squared `L²` norm as an integral.** The squared `L²` norm of an almost everywhere
-strongly measurable function is the integral of its squared pointwise norm. -/
-theorem lpNorm_two_sq_eq_integral_norm_sq {f : α → F} (hf : AEStronglyMeasurable f μ) :
-    lpNorm f 2 μ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂μ := by
-  rw [lpNorm_eq_integral_norm_rpow_toReal two_ne_zero ENNReal.ofNat_ne_top hf,
-    ENNReal.toReal_ofNat, ← Real.rpow_natCast,
-    ← Real.rpow_mul (integral_nonneg fun _ ↦ by positivity)]
-  norm_num
+/-- **The `n`-th power of the `Lⁿ` norm as an integral.** For a natural exponent `n ≠ 0`, the
+`n`-th power of the `Lⁿ` norm of an almost everywhere strongly measurable function is the integral
+of the `n`-th power of its pointwise norm. -/
+theorem lpNorm_natCast_pow_eq_integral_norm_pow {f : α → F} (hf : AEStronglyMeasurable f μ)
+    {n : ℕ} (hn : n ≠ 0) : lpNorm f n μ ^ n = ∫ x, ‖f x‖ ^ n ∂μ := by
+  rw [lpNorm_eq_integral_norm_rpow_toReal (Nat.cast_ne_zero.2 hn) (ENNReal.natCast_ne_top n) hf,
+    ENNReal.toReal_natCast, ← Real.rpow_natCast,
+    ← Real.rpow_mul (integral_nonneg fun _ ↦ by positivity),
+    inv_mul_cancel₀ (Nat.cast_ne_zero.2 hn), Real.rpow_one]
+  simp only [Real.rpow_natCast]
 
 /-- **The `L²` norm as the square root of the integral.** -/
 theorem lpNorm_two_eq_sqrt_integral_norm_sq {f : α → F} (hf : AEStronglyMeasurable f μ) :
@@ -181,6 +213,17 @@ theorem lpNorm_two_eq_sqrt_integral_norm_sq {f : α → F} (hf : AEStronglyMeasu
   rw [lpNorm_eq_integral_norm_rpow_toReal two_ne_zero ENNReal.ofNat_ne_top hf,
     ENNReal.toReal_ofNat, Real.sqrt_eq_rpow]
   norm_num
+
+/-- **Cauchy–Schwarz for pointwise norms.** The integral of the product of the norms of two
+square-integrable functions is bounded by the product of their `L²` norms. -/
+theorem MemLp.integral_norm_mul_norm_le_lpNorm_mul_lpNorm {f : α → F} {g : α → G}
+    (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    ∫ x, ‖f x‖ * ‖g x‖ ∂μ ≤ lpNorm f 2 μ * lpNorm g 2 μ := by
+  have h := Lp.integral_norm_mul_norm_le (hf.toLp f) (hg.toLp g)
+  rw [Lp.norm_toLp, Lp.norm_toLp, toReal_eLpNorm, toReal_eLpNorm] at h
+  refine le_of_eq_of_le (integral_congr_ae ?_) h
+  filter_upwards [hf.coeFn_toLp, hg.coeFn_toLp] with x hfx hgx
+  rw [hfx, hgx]
 
 /-- **The `L²` Minkowski triangle inequality** in square-root-of-integral form. -/
 theorem MemLp.sqrt_integral_norm_add_sq_le {f g : α → F}

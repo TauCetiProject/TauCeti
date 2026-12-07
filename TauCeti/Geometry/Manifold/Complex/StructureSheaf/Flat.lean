@@ -52,7 +52,7 @@ theorem flat_stalkPrecomp_fst (a : E) (w : ℂ) :
   let e : ((holomorphicStructureSheaf 𝓘(ℂ, E × ℂ) (E × ℂ)).presheaf.stalk (a, w) ⧸
       Ideal.span {x}) ≃ₐ[(holomorphicStructureSheaf 𝓘(ℂ, E) E).presheaf.stalk a]
       (holomorphicStructureSheaf 𝓘(ℂ, E) E).presheaf.stalk a :=
-    AlgEquiv.ofRingEquiv (f := hyperplaneQuotientEquiv a w) fun c ↦ by
+    AlgEquiv.ofCommutes (e := hyperplaneQuotientEquiv a w) fun c ↦ by
       rw [← Ideal.Quotient.mk_algebraMap, hyperplaneQuotientEquiv_mk, Algebra.algebraMap_self_apply]
       exact restrictHyperplane_stalkPrecomp_fst a w c
   have : Module.Flat ((holomorphicStructureSheaf 𝓘(ℂ, E) E).presheaf.stalk a)
@@ -62,7 +62,7 @@ theorem flat_stalkPrecomp_fst (a : E) (w : ℂ) :
         _).trans e.toLinearEquiv)
   refine Module.Flat.of_flat_quotSMulTop_of_isSMulRegular (x := x) ?_
     (.of_ne_zero (hyperplaneCoordinateGerm_ne_zero a w))
-  rw [IsLocalRing.jacobson_eq_maximalIdeal ⊥ bot_ne_top, maximalIdeal_stalk, RingHom.mem_ker]
+  rw [IsLocalRing.ringJacobson_eq_maximalIdeal, maximalIdeal_stalk, RingHom.mem_ker]
   exact OpenPartialHomeomorph.eval_holomorphicLinearCoordinateGerm _ _ _ _ _
 
 end TauCeti.holomorphicStructureSheaf

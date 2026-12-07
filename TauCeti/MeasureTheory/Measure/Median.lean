@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
-import TauCeti.Probability.Quantile
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
+public import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.Probability.Quantile.Median
 
 /-!
 # Medians of real functions
@@ -27,6 +28,12 @@ the mean: `{f ≤ ∫ f}` may have arbitrarily small measure.
 
 * `TauCeti.exists_measure_univ_le_two_mul_measure_setOf_le_and_ge`: every almost everywhere
   measurable real function on a finite measure space has a median.
+* `MeasureTheory.Measure.exists_measureReal_lt_le_half`: the same on a probability space, stated
+  with strict inequalities: at most half of the mass lies strictly above the median, and at most
+  half strictly below it.
+* `TauCeti.exists_ae_eq_const_of_forall_half_lt_measureReal`: if every measurable set of positive
+  mass carries more than half of the mass of a probability measure, every almost everywhere
+  measurable real function is almost everywhere constant.
 -/
 
 public section
@@ -75,5 +82,41 @@ theorem exists_measure_univ_le_two_mul_measure_setOf_le_and_ge (hf : AEMeasurabl
     rw [← compl_Iio, prob_compl_eq_one_sub measurableSet_Iio, ← ENNReal.one_sub_inv_two]
     exact tsub_le_tsub_left h 1
   exact ⟨ν.quantile 2⁻¹, hhalf _ measurableSet_Iic hle, hhalf _ measurableSet_Ici hge⟩
+
+end TauCeti
+
+namespace MeasureTheory.Measure
+
+/-- A real random variable `f` on a probability space has a median: a value `m` such that at most
+half of the mass lies where `f > m`, and at most half where `f < m`. -/
+theorem exists_measureReal_lt_le_half {Ω : Type*} [MeasurableSpace Ω] (ν : Measure Ω)
+    [IsProbabilityMeasure ν] {f : Ω → ℝ} (hf : AEMeasurable f ν) :
+    ∃ m, ν.real {x | m < f x} ≤ 2⁻¹ ∧ ν.real {x | f x < m} ≤ 2⁻¹ := by
+  have h := (ν.map f).isMedian_quantile_half
+  exact ⟨(ν.map f).quantile 2⁻¹,
+    map_measureReal_apply_of_aemeasurable hf measurableSet_Ioi ▸ h.measureReal_Ioi_le,
+    map_measureReal_apply_of_aemeasurable hf measurableSet_Iio ▸ h.measureReal_Iio_le⟩
+
+end MeasureTheory.Measure
+
+namespace TauCeti
+
+open MeasureTheory
+
+/-- If every measurable set of positive mass carries more than half of the mass of a probability
+measure `μ`, every almost everywhere measurable real function `X` is almost everywhere constant:
+it is almost everywhere equal to a median. -/
+theorem exists_ae_eq_const_of_forall_half_lt_measureReal {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ]
+    (h : ∀ s, MeasurableSet s → 0 < μ.real s → 2⁻¹ < μ.real s) {X : Ω → ℝ}
+    (hX : AEMeasurable X μ) : ∃ m, X =ᵐ[μ] fun _ => m := by
+  obtain ⟨m, h₁, h₂⟩ := μ.exists_measureReal_lt_le_half hX.measurable_mk.aemeasurable
+  have hnull {s : Set Ω} (hs : MeasurableSet s) (hle : μ.real s ≤ 2⁻¹) : μ s = 0 := by
+    by_contra hne
+    exact (h s hs (ENNReal.toReal_pos hne (measure_ne_top μ s))).not_ge hle
+  exact ⟨m, hX.ae_eq_mk.trans <| measure_mono_null (fun x (hx : hX.mk X x ≠ m) =>
+    hx.lt_or_gt.symm) (measure_union_null
+      (hnull (measurableSet_lt measurable_const hX.measurable_mk) h₁)
+      (hnull (measurableSet_lt hX.measurable_mk measurable_const) h₂))⟩
 
 end TauCeti

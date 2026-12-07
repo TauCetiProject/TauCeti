@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal
+public import TauCeti.Geometry.Symplectic.Manifold.Invariants.FixedLocus.Normal
+public import TauCeti.Geometry.Manifold.Algebra.SMul
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Geometry.Manifold.TubularNeighborhood.PrescribedDifferential
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Symplectic.Manifold.PrescribedDerivative
+import TauCeti.Geometry.Symplectic.Manifold.PrescribedDerivative.Equivariant
 
 /-!
 # The symplectic neighbourhood theorem
@@ -55,10 +58,32 @@ neighbourhoods, with `φ ∘ i = j ∘ f` and differential the ambient extension
 words, two compact nonempty symplectic submanifolds that are symplectomorphic by `f`, and whose
 symplectic normal bundles are isomorphic over `f`, have symplectomorphic neighbourhoods.
 
+The theorem has an equivariant form along submanifolds of fixed points. Let a group `Γ` act on
+`M` and `N` by smooth maps preserving `θ` and `σ` and fixing `i(Q)` and `j(Q')` pointwise, so that
+it acts linearly on the normal spaces by the isotropy representations
+(`TauCeti.SmoothEmbedding.fixedNormalRepresentation`). If each `C q` intertwines them, then the
+ambient extension intertwines the differentials of the action
+(`TauCeti.SmoothEmbedding.symplecticNormalExtension_mfderiv_smul`), because the differentials fix
+the tangent spaces of the submanifolds and act on symplectic representatives through the isotropy
+representations. For a compact Lie group `Γ`, the equivariant tubular construction
+`TauCeti.SmoothEmbedding.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_smul_eq_self` and the
+equivariant relative Moser theorem
+(`TauCeti.SmoothTwoForm.exists_equivariant_diffeomorph_opens_mfderiv_eq_of_eval₂_eq`) then give
+the **equivariant symplectic neighbourhood theorem**
+(`exists_equivariant_diffeomorph_opens_mfderiv_eq_symplecticNormalExtension`, in the namespace
+`TauCeti.SmoothEmbedding`): the symplectomorphism `φ` can be chosen `Γ`-equivariant, between
+`Γ`-invariant neighbourhoods. So near a compact symplectic submanifold of fixed points, such as a
+compact component of the fixed set of a compact group of symplectomorphisms, the action and the
+form are determined up to equivariant symplectomorphism by the submanifold with its induced form
+and the isotropy representation on its symplectic normal bundle.
+
 ## References
 
 * D. McDuff and D. Salamon, *Introduction to Symplectic Topology*, third edition, Oxford
   University Press, 2017, Theorem 3.4.10.
+* V. Guillemin and S. Sternberg, *Symplectic Techniques in Physics*, Cambridge University Press,
+  1984, Section 22 (equivariant Moser and Darboux theorems and local normal forms along fixed
+  points).
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
   Springer, 2001, Theorems 7.4 and 8.4.
 -/
@@ -353,6 +378,58 @@ variable [FiniteDimensional ℝ E'] [IsManifold I ∞ Q] [IsManifold I' ∞ Q']
   {P P' : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [NormedAddCommGroup P'] [NormedSpace ℝ P'] [FiniteDimensional ℝ P']
 
+/-- The ambient extension of a symplectomorphism of the submanifolds and a smooth symplectic
+isomorphism of their normal bundles satisfies the hypotheses of the neighbourhood theorems with a
+prescribed ambient derivative: it is smooth in tangent coordinates, invertible, extends the
+differential of `j ∘ f` along `i`, and carries `σ` to `θ`. -/
+private theorem symplecticNormalExtension_prescribed
+    (i : SmoothEmbedding I J ∞ Q M) (hi : hθ.HasSymplecticTangentImages I i)
+    (j : SmoothEmbedding I' K ∞ Q' N) (hj : hσ.HasSymplecticTangentImages I' j)
+    (f : Q ≃ₘ⟮I, I'⟯ Q')
+    (hf : SmoothForm.mpullback (j ∘ f) (j.contMDiff.comp f.contMDiff) σ =
+      SmoothForm.mpullback i i.contMDiff θ)
+    (hn : (∞ : ℕ∞ω) ≠ 0)
+    (C : ∀ q, i.isImmersion.NormalSpace q hn →L[ℝ] j.isImmersion.NormalSpace (f q) hn)
+    (hCinv : ∀ q, (C q).IsInvertible)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
+    (hdim' : Module.finrank ℝ P' = Module.finrank ℝ F - Module.finrank ℝ E')
+    (hC : letI := i.normalSpaceFiberBundle hn hdim
+      letI := j.normalSpaceFiberBundle hn hdim'
+      ContMDiff (I.prod 𝓘(ℝ, P)) (I'.prod 𝓘(ℝ, P')) ∞
+        (fun p : TotalSpace P (fun q ↦ i.isImmersion.NormalSpace q hn) ↦
+          (⟨f p.proj, C p.proj p.snd⟩ : TotalSpace P'
+              (fun q' ↦ j.isImmersion.NormalSpace q' hn))))
+    (hCω : ∀ q ν ν', j.symplecticNormalForm hj (f q) hn (C q ν) (C q ν') =
+      i.symplecticNormalForm hi q hn ν ν') :
+    (∀ q, ContMDiffAt I 𝓘(ℝ, V →L[ℝ] F) ∞
+        (inTangentCoordinates J K i (j ∘ f) (symplecticNormalExtension θ i j hj f hn hn C) q) q) ∧
+      (∀ q, (symplecticNormalExtension θ i j hj f hn hn C q).IsInvertible) ∧
+      (∀ q, (symplecticNormalExtension θ i j hj f hn hn C q).comp (mfderiv I J i q) =
+        mfderiv I K (j ∘ f) q) ∧
+      ∀ q v w, SmoothBundleForm.eval₂ σ (j (f q))
+        (symplecticNormalExtension θ i j hj f hn hn C q v)
+        (symplecticNormalExtension θ i j hj f hn hn C q w) =
+          SmoothBundleForm.eval₂ θ (i q) v w := by
+  set A := symplecticNormalExtension θ i j hj f hn hn C
+  have hg : ContMDiff I K ∞ (j ∘ f) := j.contMDiff.comp f.contMDiff
+  have hdg (q : Q) : mfderiv I K (j ∘ f) q = (mfderiv I' K j (f q)).comp (mfderiv I I' f q) :=
+    mfderiv_comp q (j.contMDiff.mdifferentiableAt (by simp))
+      (f.contMDiff.mdifferentiableAt (by simp))
+  have hAsmooth := contMDiff_symplecticNormalExtension i hi j hj f.contMDiff hn C
+    (contMDiff_symplecticNormalRepresentative_comp_normalClass i j hj hn C hdim hdim' hC)
+  refine ⟨fun q ↦ ?_, fun q ↦ ?_, fun q ↦ ?_, fun q v w ↦ ?_⟩
+  · exact Bundle.Pullback.contMDiffAt_inCoordinates_of_contMDiffAt i
+      (⟨j ∘ f, hg.continuous⟩ : C(Q, N)) (hg q) A fun _ ↦ hAsmooth _
+  · exact isInvertible_symplecticNormalExtension i hi j hj f hn hn C q
+      (f.isInvertible_mfderiv (by simp)) (hCinv q)
+  · ext u
+    rw [ContinuousLinearMap.comp_apply, symplecticNormalExtension_mfderiv i hi j hj f hn hn C,
+      hdg, ContinuousLinearMap.comp_apply]
+  · refine eval₂_symplecticNormalExtension i hi j hj f hn hn C q (fun u w ↦ ?_) (hCω q) v w
+    have h := congrArg (fun φ ↦ SmoothBundleForm.eval₂ φ q u w) hf
+    simp only [SmoothForm.eval₂_mpullback, hdg, ContinuousLinearMap.comp_apply] at h
+    exact h
+
 /-- **The symplectic neighbourhood theorem.** Let `i : Q → M` and `j : Q' → N` be embeddings of
 symplectic submanifolds of manifolds with symplectic forms `θ` and `σ`, with `Q` compact, let
 `f : Q → Q'` be a diffeomorphism carrying the form induced by `σ` to the form induced by `θ`, and
@@ -389,41 +466,162 @@ theorem exists_diffeomorph_opens_mfderiv_eq_symplecticNormalExtension [I.Boundar
       SmoothForm.mpullback φ φ.contMDiff
           (SmoothForm.mpullback (Subtype.val : U₁ → N) contMDiff_subtypeVal σ) =
         SmoothForm.mpullback (Subtype.val : U₀ → M) contMDiff_subtypeVal θ := by
-  set A := symplecticNormalExtension θ i j hj f hn hn C
-  have hg : ContMDiff I K ∞ (j ∘ f) := j.contMDiff.comp f.contMDiff
-  have hdg (q : Q) : mfderiv I K (j ∘ f) q = (mfderiv I' K j (f q)).comp (mfderiv I I' f q) :=
-    mfderiv_comp q (j.contMDiff.mdifferentiableAt (by simp))
-      (f.contMDiff.mdifferentiableAt (by simp))
-  -- The ambient extension realizes the prescribed data: it is smooth in tangent coordinates,
-  -- invertible, extends `d (j ∘ f)` and is symplectic.
-  have hAsmooth := contMDiff_symplecticNormalExtension i hi j hj f.contMDiff hn C
-    (contMDiff_symplecticNormalRepresentative_comp_normalClass i j hj hn C hdim hdim' hC)
-  have hA (q : Q) : ContMDiffAt I 𝓘(ℝ, V →L[ℝ] F) ∞ (inTangentCoordinates J K i (j ∘ f) A q) q :=
-    Bundle.Pullback.contMDiffAt_inCoordinates_of_contMDiffAt i (⟨j ∘ f, hg.continuous⟩ : C(Q, N))
-      (hg q) A fun _ ↦ hAsmooth _
-  have hAinv (q : Q) : (A q).IsInvertible :=
-    isInvertible_symplecticNormalExtension i hi j hj f hn hn C q
-      (f.isInvertible_mfderiv (by simp)) (hCinv q)
-  have hAi (q : Q) : (A q).comp (mfderiv I J i q) = mfderiv I K (j ∘ f) q := by
-    ext u
-    rw [ContinuousLinearMap.comp_apply, symplecticNormalExtension_mfderiv i hi j hj f hn hn C,
-      hdg, ContinuousLinearMap.comp_apply]
-  have hAω (q : Q) (v w : TangentSpace J (i q)) :
-      SmoothBundleForm.eval₂ σ (j (f q)) (A q v) (A q w) = SmoothBundleForm.eval₂ θ (i q) v w := by
-    refine eval₂_symplecticNormalExtension i hi j hj f hn hn C q (fun u w ↦ ?_) (hCω q) v w
-    have h := congrArg (fun φ ↦ SmoothBundleForm.eval₂ φ q u w) hf
-    simp only [SmoothForm.eval₂_mpullback, hdg, ContinuousLinearMap.comp_apply] at h
-    exact h
+  obtain ⟨hA, hAinv, hAi, hAω⟩ :=
+    symplecticNormalExtension_prescribed i hi j hj f hf hn C hCinv hdim hdim' hC hCω
   -- Realize `A` as the differential of a partial diffeomorphism, then correct it by Moser.
-  obtain ⟨Ψ, hsrc, -, -, hval, hd⟩ := i.exists_partialDiffeomorph_mfderiv_eq hg
-    (j.isEmbedding.isInducing.comp f.toHomeomorph.isInducing) hA hAinv hAi isOpen_univ
-    (subset_univ _) isOpen_univ (subset_univ _)
+  obtain ⟨Ψ, hsrc, -, -, hval, hd⟩ := i.exists_partialDiffeomorph_mfderiv_eq
+    (j.contMDiff.comp f.contMDiff) (j.isEmbedding.isInducing.comp f.toHomeomorph.isInducing) hA
+    hAinv hAi isOpen_univ (subset_univ _) isOpen_univ (subset_univ _)
   obtain ⟨U₀, U₁, φ, hφ, hpull⟩ := SmoothTwoForm.exists_diffeomorph_opens_mfderiv_eq_of_eval₂_eq
     i hθc (fun q ↦ hθ.nondegenerate_bilinFormAt (i q)) hσc Ψ (fun q ↦ hsrc (mem_range_self q))
     fun q v w ↦ by
       rw [hd q, hval q]
       exact hAω q v w
   refine ⟨U₀, U₁, φ, fun q ↦ ?_, hpull⟩
+  obtain ⟨h, hφq, hdφ⟩ := hφ q
+  exact ⟨h, hφq.trans (hval q), fun v ↦ (hdφ v).trans (DFunLike.congr_fun (hd q) v)⟩
+
+/-! ### Equivariance along submanifolds of fixed points -/
+
+section Equivariant
+
+variable {Γ : Type*} [Group Γ] [MulAction Γ M] [MulAction Γ N]
+  [ContMDiffConstSMul J ∞ Γ M] [ContMDiffConstSMul K ∞ Γ N]
+
+omit [FiniteDimensional ℝ E'] [IsManifold I ∞ Q] [IsManifold I' ∞ Q'] in
+/-- **The ambient extension is equivariant along submanifolds of fixed points.** Let a group `Γ`
+act on `M` and `N` by smooth maps preserving `θ` and `σ`, and fixing the symplectic submanifolds
+`i(Q)` and `j(Q')` pointwise. If the normal-bundle maps `C q` intertwine the isotropy
+representations of `Γ` on the normal spaces, then the ambient extension intertwines the
+differentials of the action: `A (d(a •) v) = d(a •) (A v)`. -/
+theorem symplecticNormalExtension_mfderiv_smul
+    (hθΓ : ∀ a : Γ, SmoothForm.mpullback (fun x : M ↦ a • x) (contMDiff_const_smul a) θ = θ)
+    (hσΓ : ∀ a : Γ, SmoothForm.mpullback (fun y : N ↦ a • y) (contMDiff_const_smul a) σ = σ)
+    (i : SmoothEmbedding I J ∞ Q M) (hi : hθ.HasSymplecticTangentImages I i)
+    (hiΓ : ∀ (a : Γ) q, a • i q = i q) (j : SmoothEmbedding I' K ∞ Q' N)
+    (hj : hσ.HasSymplecticTangentImages I' j) (hjΓ : ∀ (a : Γ) q', a • j q' = j q')
+    (f : Q → Q') (hn : (∞ : ℕ∞ω) ≠ 0)
+    (C : ∀ q, i.isImmersion.NormalSpace q hn →L[ℝ] j.isImmersion.NormalSpace (f q) hn)
+    (hCΓ : ∀ (a : Γ) q ν, C q (i.fixedNormalRepresentation hiΓ q hn
+        (fun b ↦ ContMDiffConstSMul.mdifferentiable_const_smul (n := ∞) (by simp) b _) a ν) =
+      j.fixedNormalRepresentation hjΓ (f q) hn
+        (fun b ↦ ContMDiffConstSMul.mdifferentiable_const_smul (n := ∞) (by simp) b _) a (C q ν))
+    (a : Γ) (q : Q) (v : TangentSpace J (i q)) :
+    symplecticNormalExtension θ i j hj f hn hn C q (mfderiv J J (a • ·) (i q) v) =
+      mfderiv K K (a • ·) (j (f q)) (symplecticNormalExtension θ i j hj f hn hn C q v) := by
+  have hdi (b : Γ) : MDifferentiableAt J J (fun x : M ↦ b • x) (i q) :=
+    ContMDiffConstSMul.mdifferentiable_const_smul (n := ∞) (by simp) b _
+  have hdj (b : Γ) : MDifferentiableAt K K (fun y : N ↦ b • y) (j (f q)) :=
+    ContMDiffConstSMul.mdifferentiable_const_smul (n := ∞) (by simp) b _
+  -- At the fixed points `i q` and `j (f q)`, the differentials of `a •` are endomorphisms of the
+  -- tangent spaces there; they are ascribed so, the tangent spaces at `a • i q` and at `i q` being
+  -- only definitionally equal.
+  set T : TangentSpace J (i q) →L[ℝ] TangentSpace J (i q) := mfderiv J J (a • ·) (i q)
+  set S : TangentSpace K (j (f q)) →L[ℝ] TangentSpace K (j (f q)) :=
+    mfderiv K K (a • ·) (j (f q))
+  -- `d(a •)` fixes tangent vectors of the submanifolds and acts on symplectic representatives
+  -- through the isotropy representations.
+  have hTi (u : TangentSpace I q) : T (mfderiv I J i q u) = mfderiv I J i q u :=
+    i.mfderiv_smul_eq_self_of_mem_tangentRange hiΓ (hdi a) hn
+      ((i.isImmersion.mem_tangentRange_iff q hn _).2 ⟨u, rfl⟩)
+  have hTν (ν : i.isImmersion.NormalSpace q hn) : T (i.symplecticNormalRepresentative hi q hn ν) =
+      i.symplecticNormalRepresentative hi q hn (i.fixedNormalRepresentation hiΓ q hn hdi a ν) :=
+    (i.symplecticNormalRepresentative_fixedNormalRepresentation hiΓ hθΓ hi q hn hdi a ν).symm
+  have hSj (w : TangentSpace I' (f q)) : S (mfderiv I' K j (f q) w) = mfderiv I' K j (f q) w :=
+    j.mfderiv_smul_eq_self_of_mem_tangentRange hjΓ (hdj a) hn
+      ((j.isImmersion.mem_tangentRange_iff (f q) hn _).2 ⟨w, rfl⟩)
+  have hSν (μ : j.isImmersion.NormalSpace (f q) hn) :
+      S (j.symplecticNormalRepresentative hj (f q) hn μ) = j.symplecticNormalRepresentative hj
+        (f q) hn (j.fixedNormalRepresentation hjΓ (f q) hn hdj a μ) :=
+    (j.symplecticNormalRepresentative_fixedNormalRepresentation hjΓ hσΓ hj (f q) hn hdj a μ).symm
+  -- The goal mentions `d(a •)_(i q)` with codomain the tangent space at `a • i q`, so `set` cannot
+  -- abstract it as `T`; restate the goal with `T`, definitionally the same map.
+  change symplecticNormalExtension θ i j hj f hn hn C q (T v) =
+    S (symplecticNormalExtension θ i j hj f hn hn C q v)
+  -- Split `v` into its tangential part and the symplectic representative of its normal class.
+  conv_lhs => rw [← mfderiv_tangentialPart_add i hi hn q v]
+  rw [map_add, hTi, hTν, map_add, symplecticNormalExtension_mfderiv i hi j hj f hn hn C,
+    symplecticNormalExtension_symplecticNormalRepresentative i hi j hj f hn hn C, hCΓ,
+    symplecticNormalExtension_apply, map_add, hSj, hSν]
+
+end Equivariant
+
+/-- **The equivariant symplectic neighbourhood theorem along submanifolds of fixed points.** Let a
+compact Lie group `Γ` act smoothly on `M` and `N`, preserving the symplectic forms `θ` and `σ`, let
+`i : Q → M` and `j : Q' → N` be embeddings of symplectic submanifolds whose images are fixed
+pointwise by `Γ`, with `Q` compact and nonempty, let `f : Q → Q'` be a diffeomorphism carrying the
+form induced by `σ` to the form induced by `θ`, and let `C q : ν_i(q) → ν_j(f q)` be a smooth
+isomorphism of normal bundles over `f` carrying the normal symplectic form of `j` to that of `i`
+and intertwining the isotropy representations of `Γ` on the normal spaces. Then there are
+`Γ`-invariant open neighbourhoods `U₀` of `i(Q)` and `U₁` of `j(Q')` and a `Γ`-equivariant
+diffeomorphism `φ : U₀ → U₁` pulling `σ` back to `θ`, with `φ (i q) = j (f q)`, whose differential
+at `i q` is the ambient extension of `df_q` and `C q`. So near a compact symplectic submanifold of
+fixed points, a symplectic action of a compact Lie group is determined, up to equivariant
+symplectomorphism, by the submanifold and the isotropy representation on its symplectic normal
+bundle. -/
+theorem exists_equivariant_diffeomorph_opens_mfderiv_eq_symplecticNormalExtension
+    [I.Boundaryless] [J.Boundaryless] [K.Boundaryless] [CompactSpace Q] [Nonempty Q] [T2Space M]
+    [SecondCountableTopology M] [T2Space N] [SecondCountableTopology N]
+    {EΓ HΓ Γ : Type*} [NormedAddCommGroup EΓ] [NormedSpace ℝ EΓ] [TopologicalSpace HΓ]
+    (IΓ : ModelWithCorners ℝ EΓ HΓ) [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+    [CompactSpace Γ] [T2Space Γ] [ChartedSpace HΓ Γ] [IsManifold IΓ ∞ Γ]
+    [MulAction Γ M] [ContMDiffSMul IΓ J ∞ Γ M] [MulAction Γ N] [ContMDiffSMul IΓ K ∞ Γ N]
+    (hθc : θ.IsClosed) (hσc : σ.IsClosed)
+    (hθΓ : ∀ a : Γ, mpullback J J (a • ·) θ.val = θ.val)
+    (hσΓ : ∀ a : Γ, mpullback K K (a • ·) σ.val = σ.val)
+    (i : SmoothEmbedding I J ∞ Q M) (hi : hθ.HasSymplecticTangentImages I i)
+    (hiΓ : ∀ (a : Γ) q, a • i q = i q) (j : SmoothEmbedding I' K ∞ Q' N)
+    (hj : hσ.HasSymplecticTangentImages I' j) (hjΓ : ∀ (a : Γ) q', a • j q' = j q')
+    (f : Q ≃ₘ⟮I, I'⟯ Q')
+    (hf : SmoothForm.mpullback (j ∘ f) (j.contMDiff.comp f.contMDiff) σ =
+      SmoothForm.mpullback i i.contMDiff θ)
+    (hn : (∞ : ℕ∞ω) ≠ 0)
+    (C : ∀ q, i.isImmersion.NormalSpace q hn →L[ℝ] j.isImmersion.NormalSpace (f q) hn)
+    (hCinv : ∀ q, (C q).IsInvertible)
+    (hCω : ∀ q ν ν', j.symplecticNormalForm hj (f q) hn (C q ν) (C q ν') =
+      i.symplecticNormalForm hi q hn ν ν')
+    (hCΓ : ∀ (a : Γ) q ν, C q (i.fixedNormalRepresentation hiΓ q hn
+        (fun b ↦ ContMDiffSMul.mdifferentiable_const_smul (I := IΓ) (n := ∞) (by simp) b _) a ν) =
+      j.fixedNormalRepresentation hjΓ (f q) hn
+        (fun b ↦ ContMDiffSMul.mdifferentiable_const_smul (I := IΓ) (n := ∞) (by simp) b _) a
+        (C q ν))
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
+    (hdim' : Module.finrank ℝ P' = Module.finrank ℝ F - Module.finrank ℝ E')
+    (hC : letI := i.normalSpaceFiberBundle hn hdim
+      letI := j.normalSpaceFiberBundle hn hdim'
+      ContMDiff (I.prod 𝓘(ℝ, P)) (I'.prod 𝓘(ℝ, P')) ∞
+        (fun p : TotalSpace P (fun q ↦ i.isImmersion.NormalSpace q hn) ↦
+          (⟨f p.proj, C p.proj p.snd⟩ : TotalSpace P'
+              (fun q' ↦ j.isImmersion.NormalSpace q' hn)))) :
+    ∃ (U₀ : Opens M) (U₁ : Opens N) (φ : U₀ ≃ₘ⟮J, K⟯ U₁),
+      (∀ q, ∃ h : i q ∈ U₀, (φ ⟨i q, h⟩ : N) = j (f q) ∧
+        ∀ v, mfderiv J K φ ⟨i q, h⟩ v = symplecticNormalExtension θ i j hj f hn hn C q v) ∧
+      (∀ (a : Γ) (x : U₀), ∃ h : a • (x : M) ∈ U₀, (φ ⟨a • (x : M), h⟩ : N) = a • (φ x : N)) ∧
+      SmoothForm.mpullback φ φ.contMDiff
+          (SmoothForm.mpullback (Subtype.val : U₁ → N) contMDiff_subtypeVal σ) =
+        SmoothForm.mpullback (Subtype.val : U₀ → M) contMDiff_subtypeVal θ := by
+  have : ContMDiffConstSMul J ∞ Γ M := ContMDiffSMul.contMDiffConstSMul IΓ
+  have : ContMDiffConstSMul K ∞ Γ N := ContMDiffSMul.contMDiffConstSMul IΓ
+  obtain ⟨hA, hAinv, hAi, hAω⟩ :=
+    symplecticNormalExtension_prescribed i hi j hj f hf hn C hCinv hdim hdim' hC hCω
+  have hAΓ := symplecticNormalExtension_mfderiv_smul
+    (fun a ↦ Subtype.ext ((SmoothForm.coe_mpullback _ _ θ).trans (hθΓ a)))
+    (fun a ↦ Subtype.ext ((SmoothForm.coe_mpullback _ _ σ).trans (hσΓ a))) i hi hiΓ j hj hjΓ f hn
+    C hCΓ
+  -- Realize `A` as the differential of an equivariant partial diffeomorphism, then correct it by
+  -- the equivariant Moser theorem.
+  obtain ⟨Ψ, hsrc, -, -, -, hΨΓ, hval, hd⟩ :=
+    i.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_smul_eq_self IΓ hiΓ
+      (j.contMDiff.comp f.contMDiff) (j.isEmbedding.isInducing.comp f.toHomeomorph.isInducing)
+      (fun a q ↦ hjΓ a (f q)) hA hAinv hAi hAΓ isOpen_univ (subset_univ _) isOpen_univ
+      (subset_univ _)
+  obtain ⟨U₀, U₁, φ, hφ, hφΓ, hpull⟩ :=
+    SmoothTwoForm.exists_equivariant_diffeomorph_opens_mfderiv_eq_of_eval₂_eq Γ IΓ i
+      (fun a q ↦ ⟨q, (hiΓ a q).symm⟩) hθc hθΓ (fun q ↦ hθ.nondegenerate_bilinFormAt (i q)) hσc
+      hσΓ Ψ (fun q ↦ hsrc (mem_range_self q)) (fun a x hx _ ↦ hΨΓ a x hx) fun q v w ↦ by
+        rw [hd q, hval q]
+        exact hAω q v w
+  refine ⟨U₀, U₁, φ, fun q ↦ ?_, hφΓ, hpull⟩
   obtain ⟨h, hφq, hdφ⟩ := hφ q
   exact ⟨h, hφq.trans (hval q), fun v ↦ (hdφ v).trans (DFunLike.congr_fun (hd q) v)⟩
 

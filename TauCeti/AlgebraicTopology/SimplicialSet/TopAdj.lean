@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.TopAdj
 public import TauCeti.Geometry.Convex.ConvexSpace.Topology
 public import TauCeti.Geometry.Convex.ConvexSpace.PathConnectedSpaceStdSimplex
+import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 
 /-!
 # Naturality of singular simplices
@@ -42,7 +43,11 @@ coordinates `w` is the point `SSet.toTopObjMk x w`. These points are natural in 
 simplex, and continuous maps out of `|X|` are determined by their values on them
 (`SSet.toTop_hom_ext`). In particular, the singular simplices of the unit interval given by the
 simplices `⦋n⦌ ⟶ ⦋1⦌` of `Δ[1]` through `SSet.stdSimplex.toSSetObjI` are affine in barycentric
-coordinates (`SSet.stdSimplex.coe_homeomorph_toSSetObjEquiv_toSSetObjI_app`).
+coordinates (`SSet.stdSimplex.coe_homeomorph_toSSetObjEquiv_toSSetObjI_app`). On a standard simplex,
+the classifying map of a simplex acts via `SSet.toTopObjMk`
+(`SSet.toTop_map_yonedaEquiv_symm_toTopHomeo_symm`), face inclusions act on barycentric coordinates
+(`SSet.toTopHomeo_toTop_map_δ`), `|Δ[n]|` is compact and Hausdorff, and the realization of the
+empty subcomplex `⊥` is initial (`SSet.isInitialToTopBot`).
 -/
 
 public section
@@ -148,12 +153,12 @@ variable {X : TopCat.{u}}
 /-- The singular `1`-simplex of a map from the unit interval, along the parametrization
 `Convexity.StdSimplex.homeomorphI` of the standard `1`-simplex. -/
 def simplex₁ (g : C(I, X)) : (TopCat.toSSet.obj X) _⦋1⦌ :=
-  (X.toSSetObjEquiv _).symm (g.comp (StdSimplex.homeomorphI : C(StdSimplex ℝ (Fin 2), I)))
+  (X.toSSetObjEquiv _).symm (g.comp StdSimplex.homeomorphI.toContinuousMap)
 
 @[simp]
 lemma toSSetObjEquiv_simplex₁ (g : C(I, X)) :
     X.toSSetObjEquiv _ (simplex₁ g) =
-      g.comp (StdSimplex.homeomorphI : C(StdSimplex ℝ (Fin 2), I)) :=
+      g.comp StdSimplex.homeomorphI.toContinuousMap :=
   Equiv.apply_symm_apply _ _
 
 /-- The `i`-th face of the singular `1`-simplex of a map `g` from the unit interval is the
@@ -164,7 +169,7 @@ private lemma δ_zero_simplex₁_eq_δ_one_simplex₁ (g : C(I, X)) (i : Fin 2) 
   apply (X.toSSetObjEquiv _).injective
   ext w
   rw [TopCat.toSSetObjEquiv_δ_apply, toSSetObjEquiv_simplex₁, ContinuousMap.comp_apply,
-    ContinuousMap.coe_ofClass, ht, TopCat.toSSetObj₀Equiv_symm_apply, Equiv.apply_symm_apply]
+    Homeomorph.coe_toContinuousMap, ht, TopCat.toSSetObj₀Equiv_symm_apply, Equiv.apply_symm_apply]
   -- The right-hand side is the constant map at `g t`, written as a structure.
   rfl
 
@@ -200,26 +205,26 @@ abbrev target₁ (s : (TopCat.toSSet.obj X) _⦋1⦌) : X := X.toSSetObjEquiv _ 
 /-- A singular `1`-simplex as a path from its first to its last vertex. -/
 def path₁ (s : (TopCat.toSSet.obj X) _⦋1⦌) : Path (source₁ s) (target₁ s) where
   toContinuousMap := (X.toSSetObjEquiv _ s).comp
-    (StdSimplex.homeomorphI.symm : C(I, StdSimplex ℝ (Fin 2)))
+    StdSimplex.homeomorphI.symm.toContinuousMap
   source' := by simp [source₁]
   target' := by simp [target₁]
 
 lemma path₁_apply (s : (TopCat.toSSet.obj X) _⦋1⦌) (t : I) :
     path₁ s t = X.toSSetObjEquiv _ s (StdSimplex.homeomorphI.symm t) := by
-  rw [path₁, ← Path.coe_toContinuousMap, ContinuousMap.comp_apply, ContinuousMap.coe_ofClass]
+  rw [path₁, ← Path.coe_toContinuousMap, ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap]
 
 /-- The first vertex of the singular `1`-simplex of a map from the unit interval is its value
 at `0`. -/
 @[simp]
 lemma source₁_simplex₁ (g : C(I, X)) : source₁ (simplex₁ g) = g 0 := by
-  rw [source₁, toSSetObjEquiv_simplex₁, ContinuousMap.comp_apply, ContinuousMap.coe_ofClass,
+  rw [source₁, toSSetObjEquiv_simplex₁, ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
     StdSimplex.homeomorphI_single_zero]
 
 /-- The last vertex of the singular `1`-simplex of a map from the unit interval is its value
 at `1`. -/
 @[simp]
 lemma target₁_simplex₁ (g : C(I, X)) : target₁ (simplex₁ g) = g 1 := by
-  rw [target₁, toSSetObjEquiv_simplex₁, ContinuousMap.comp_apply, ContinuousMap.coe_ofClass,
+  rw [target₁, toSSetObjEquiv_simplex₁, ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
     StdSimplex.homeomorphI_single_one]
 
 @[simp]
@@ -232,7 +237,7 @@ lemma simplex₁_path₁ (s : (TopCat.toSSet.obj X) _⦋1⦌) :
 @[simp]
 lemma path₁_simplex₁_apply (g : C(I, X)) (t : I) : path₁ (simplex₁ g) t = g t := by
   have : (X.toSSetObjEquiv _ (simplex₁ g)).comp
-      (StdSimplex.homeomorphI.symm : C(I, StdSimplex ℝ (Fin 2))) = g := by
+      StdSimplex.homeomorphI.symm.toContinuousMap = g := by
     ext t
     simp
   exact congr($this t)
@@ -381,6 +386,38 @@ lemma stdSimplex.coe_homeomorph_toSSetObjEquiv_toSSetObjI_app {n : ℕ}
   change ((StdSimplex.homeomorphI ((SimplexCategory.toTopHomeo ⦋1⦌) _)) : ℝ) = _
   rw [hnat]
   exact StdSimplex.homeomorphI_apply_coe _
+
+/-- Realizing the classifying map `yonedaEquiv.symm σ : Δ[n] ⟶ X` of an `n`-simplex `σ` sends
+the point with barycentric coordinates `w` to `SSet.toTopObjMk σ w`. -/
+@[simp]
+lemma toTop_map_yonedaEquiv_symm_toTopHomeo_symm {n : ℕ} (σ : X _⦋n⦌)
+    (w : StdSimplex ℝ (Fin (n + 1))) :
+    toTop.map (yonedaEquiv.symm σ) (⦋n⦌.toTopHomeo.symm w) = toTopObjMk σ w := by
+  rw [toTopObjMk_def]
+  have hunit := sSetTopAdj_unit_app_app_down X (Opposite.op ⦋n⦌) σ
+  exact (ConcreteCategory.congr_hom hunit (ULift.up w)).symm
+
+/-- Realizing a simplicial face map `stdSimplex.δ j` acts on barycentric coordinates via
+`StdSimplex.map j.succAbove`. -/
+@[simp]
+lemma toTopHomeo_toTop_map_δ {m : ℕ} (j : Fin (m + 2)) (z : |(Δ[m] : SSet.{u})|) :
+    ⦋m + 1⦌.toTopHomeo (toTop.map (stdSimplex.δ j) z) =
+      (⦋m⦌.toTopHomeo z).map j.succAbove :=
+  SimplexCategory.toTopHomeo_naturality_apply (SimplexCategory.δ j) z
+
+/-- The geometric realization of a standard simplex is compact. -/
+instance compactSpace_toTop_stdSimplex (n : ℕ) : CompactSpace |(Δ[n] : SSet.{u})| :=
+  (SimplexCategory.toTopHomeo.{u} ⦋n⦌).symm.compactSpace
+
+/-- The geometric realization of a standard simplex is Hausdorff. -/
+instance t2Space_toTop_stdSimplex (n : ℕ) : T2Space |(Δ[n] : SSet.{u})| :=
+  (SimplexCategory.toTopHomeo.{u} ⦋n⦌).isEmbedding.t2Space
+
+/-- The geometric realization of the empty subcomplex `⊥` of any simplicial set is initial in
+`TopCat`. -/
+noncomputable def isInitialToTopBot (X : SSet.{u}) :
+    Limits.IsInitial |((⊥ : X.Subcomplex) : SSet.{u})| :=
+  Limits.IsInitial.isInitialObj toTop _ Subcomplex.isInitialBot
 
 end SSet
 

@@ -74,6 +74,8 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
 * `TauCeti.completedGroupAlgebra.proj_lift`, `TauCeti.completedGroupAlgebra.algHom_ext`: the
   universal property, an algebra homomorphism into `R[[Γ]]` is determined by its compositions
   with the projections and `lift` has the prescribed ones.
+* `TauCeti.completedGroupAlgebra.mapRingHom_comp_proj_surjective`: reducing the coefficients
+  along a surjection `R → S` and projecting to a level gives a surjection `R[[Γ]] → S[Γ ⧸ U]`.
 * `TauCeti.completedGroupAlgebra.proj_of`: a group element projects to the corresponding basis
   element of the quotient group algebra.
 * `TauCeti.completedGroupAlgebra.isUnit_iff_forall_isUnit_proj`: an element is a unit exactly
@@ -86,6 +88,10 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
 * `TauCeti.completedGroupAlgebra.exists_mem_span_range_of_proj_eq`,
   `TauCeti.completedGroupAlgebra.dense_span_range_of`: every element agrees at any given level
   with an `R`-linear combination of group elements, so the span of the group elements is dense.
+* `TauCeti.completedGroupAlgebra.linearMap_ext_of_continuous`,
+  `TauCeti.completedGroupAlgebra.algHom_ext_of_continuous`: continuous linear maps and continuous
+  algebra homomorphisms out of `R[[Γ]]` into a Hausdorff space agree once they agree on the group
+  elements.
 * `TauCeti.completedGroupAlgebra.isUniformInducing_coeffFamily`: over a uniform coefficient ring,
   the uniformity of the completed group algebra is the one induced along the coefficient map,
   and the algebra is a uniform additive group when `R` is.
@@ -282,6 +288,17 @@ theorem proj_surjective (U : OpenNormalSubgroup Γ) : Function.Surjective (proj 
   | smul r x hx =>
     obtain ⟨x', rfl⟩ := hx
     exact ⟨r • x', map_smul _ _ _⟩
+
+variable {R Γ} in
+/-- **The reduction to a finite level is surjective.** For a surjection `φ : R →+* S` of
+coefficient rings, reducing the coefficients of `R[[Γ]]` along `φ` and projecting to the level of
+an open normal subgroup `U` gives a surjective ring homomorphism `R[[Γ]] → S[Γ ⧸ U]`. -/
+theorem mapRingHom_comp_proj_surjective {S : Type*} [Semiring S] {φ : R →+* S}
+    (hφ : Function.Surjective φ) (U : OpenNormalSubgroup Γ) :
+    Function.Surjective
+      ((MonoidAlgebra.mapRingHom (Γ ⧸ U.toSubgroup) φ).comp (proj R Γ U).toRingHom) := by
+  simpa [MonoidAlgebra.coe_mapRingHom] using
+    (MonoidAlgebra.map_surjective φ.toAddMonoidHom hφ).comp (proj_surjective R Γ U)
 
 variable {R Γ} in
 /-- An element of the completed group algebra is a unit exactly when each of its projections
@@ -502,6 +519,27 @@ theorem dense_span_range_of :
     rw [← mapDomain_mapOfLE_proj (hV U hU) y, hyx, mapDomain_mapOfLE_proj]
   rw [coeffFamily_apply, this, ← coeffFamily_apply]
   exact mem_of_mem_nhds (hs U)
+
+variable {R Γ}
+
+/-- **Continuous linear maps out of `R[[Γ]]` are determined by the group elements.** Two
+continuous `R`-linear maps from the completed group algebra to a Hausdorff module agree once they
+agree on every group element, since the group elements span a dense submodule. -/
+theorem linearMap_ext_of_continuous {M : Type*} [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+    [T2Space M] {f g : completedGroupAlgebra R Γ →ₗ[R] M} (hf : Continuous f) (hg : Continuous g)
+    (h : ∀ γ : Γ, f (of R Γ γ) = g (of R Γ γ)) : f = g :=
+  LinearMap.coe_injective <| hf.ext_on (dense_span_range_of R Γ) hg <|
+    LinearMap.eqOn_span' (Set.forall_mem_range.2 h)
+
+/-- **Continuous algebra homomorphisms out of `R[[Γ]]` are determined by the group elements.**
+Two continuous `R`-algebra homomorphisms from the completed group algebra to a Hausdorff
+`R`-algebra agree once they agree on every group element. -/
+theorem algHom_ext_of_continuous {A : Type*} [Semiring A] [Algebra R A] [TopologicalSpace A]
+    [T2Space A] {f g : completedGroupAlgebra R Γ →ₐ[R] A} (hf : Continuous f) (hg : Continuous g)
+    (h : ∀ γ : Γ, f (of R Γ γ) = g (of R Γ γ)) : f = g :=
+  AlgHom.toLinearMap_injective (linearMap_ext_of_continuous hf hg h)
+
+variable (R Γ)
 
 section FiniteQuotients
 

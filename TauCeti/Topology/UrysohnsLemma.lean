@@ -25,6 +25,10 @@ supported Urysohn cutoff equal to `1` on a compact set outside which `‖ψ‖ <
 
 In a completely regular space, every point `x` of an open set `U` carries an `RCLike`-valued Urysohn
 function `g` with `‖g‖ ≤ 1`, `g x = 1` and `g = 0` off `U` (`TauCeti.exists_bump_of_isOpen`).
+
+A cutoff `0 ≤ φ ≤ 1` equal to `1` on `K` and to `0` off `U` differs from the indicator of any `s`
+with `K ⊆ s ⊆ U` by at most the indicator of `U \ K`
+(`TauCeti.abs_indicator_one_sub_le_indicator_sdiff`).
 -/
 
 public section
@@ -73,6 +77,26 @@ theorem Continuous.exists_hasCompactSupport_norm_sub_le {X E : Type*} [Topologic
       exact (mem_ball_zero_iff.1 (hK hx)).le
 
 namespace TauCeti
+
+/-- A function `φ` with values in `[0, 1]`, equal to `1` on `K` and to `0` outside `U`, differs
+from the indicator of any `s` with `K ⊆ s ⊆ U` by at most the indicator of `U \ K`. -/
+theorem abs_indicator_one_sub_le_indicator_sdiff {α : Type*} {s K U : Set α} {φ : α → ℝ}
+    (hKs : K ⊆ s) (hsU : s ⊆ U) (hφK : EqOn φ 1 K) (hφU : EqOn φ 0 Uᶜ)
+    (hφ01 : ∀ x, φ x ∈ Icc 0 1) (x : α) :
+    |s.indicator 1 x - φ x| ≤ (U \ K).indicator 1 x := by
+  by_cases hxK : x ∈ K
+  · rw [indicator_of_notMem fun h : x ∈ U \ K ↦ h.2 hxK]
+    simp [hKs hxK, hφK hxK]
+  by_cases hxU : x ∈ U
+  · rw [indicator_of_mem (mem_sdiff_of_mem hxU hxK), Pi.one_apply, abs_le]
+    have := hφ01 x
+    by_cases hxs : x ∈ s
+    · simp only [hxs, indicator_of_mem, Pi.one_apply, mem_Icc] at this ⊢
+      constructor <;> linarith
+    · simp only [hxs, not_false_eq_true, indicator_of_notMem, mem_Icc] at this ⊢
+      constructor <;> linarith
+  · have hxs : x ∉ s := fun h ↦ hxU (hsU h)
+    simp [hxs, hxU, hφU hxU]
 
 /-- An Urysohn function at `x`: `‖g‖ ≤ 1`, `g x = 1`, and `g` vanishes off the open set `U ∋ x`. -/
 theorem exists_bump_of_isOpen {X 𝕜 : Type*} [TopologicalSpace X] [CompletelyRegularSpace X]

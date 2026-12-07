@@ -30,6 +30,8 @@ the acting group: an action of `G` on `α` and the action of the subgroup
 * `Equiv.map_permCongrHom_le_alternatingGroup_iff`: transport preserves evenness.
 * `Equiv.conj_eq_permCongrHom`: conjugation by a permutation is transport along that
   permutation.
+* `Equiv.permCongrHom_eq_trans_conj`: transports along two equivalences differ by conjugation by
+  the renumbering permutation.
 * `Equiv.isPretransitive_map_permCongrHom_iff`: transport preserves transitivity, and
   `Equiv.isPretransitive_map_conj_iff`: so does conjugation.
 * `Equiv.map_inf_alternatingGroup_permCongrHom`: transport preserves the even part of a subgroup.
@@ -80,6 +82,15 @@ theorem isPreprimitive_map_permCongrHom_iff (e : α ≃ β) (G : Subgroup (Perm 
     IsPreprimitive (G.map e.permCongrHom.toMonoidHom) β ↔ IsPreprimitive G α :=
   (isPreprimitive_congr (e.permCongrHom.subgroupMap G).surjective
     (f := permCongrHomMulActionHom e G) e.bijective).symm
+
+/-- **Renumbering conjugates the transport.** Transporting permutations along `e'` is transporting
+them along `e` and then conjugating by the renumbering permutation `e.symm.trans e'`. So the
+transport of a permutation representation along two numberings of its points gives two
+representations that differ by one conjugation. -/
+theorem permCongrHom_eq_trans_conj (e e' : α ≃ β) :
+    e'.permCongrHom = e.permCongrHom.trans (MulAut.conj (e.symm.trans e')) := by
+  ext σ x
+  simp [permCongrHom_coe, MulAut.conj_apply]
 
 /-- **Reading a permutation group through two equivalences differs by exactly one conjugation**,
 by the re-indexing permutation `e.symm.trans e'`. So the transported subgroup is well defined
@@ -142,7 +153,7 @@ theorem isPretransitive_inf_alternatingGroup_map_permCongrHom_iff (e : α ≃ β
 preserves the sign of every permutation. -/
 theorem map_permCongrHom_le_alternatingGroup_iff (e : α ≃ β) (G : Subgroup (Perm α)) :
     G.map e.permCongrHom.toMonoidHom ≤ alternatingGroup β ↔ G ≤ alternatingGroup α := by
-  simp [IsConcreteLE.le_iff, Perm.mem_alternatingGroup,
+  simp [IsMemLE.le_iff_mem_imp_mem, Perm.mem_alternatingGroup,
     permCongrHom_coe, Perm.sign_permCongr]
 
 end Equiv

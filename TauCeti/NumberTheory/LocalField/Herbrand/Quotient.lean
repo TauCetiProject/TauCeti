@@ -30,8 +30,6 @@ the finite-index content of the theorem.
 
 All declarations live in `TauCeti.LocalFieldsRamification`.
 
-* `lowerIndex_mul_restrictScalars_of_forall_le`:
-  `i_G(σ τ) = min (i_H(τ), i_G(σ))` for `σ` of largest lower index in its coset.
 * `ramificationIndex_mul_lowerIndex_restrictNormal_eq_sum_card`:
   `e(M/L) · i_{G/H}(σ|_L) = ∑_{k < i_G(σ)} #H_k` for such `σ`.
 * `coe_herbrand_lowerIndex_sub_one`: Serre's lemma
@@ -63,33 +61,13 @@ variable {K L M : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Field M] [ValuativeRel M] [TopologicalSpace M]
   [IsNonarchimedeanLocalField M]
-  [Algebra K L] [ValuativeExtension K L] [Module.Finite K L] [Normal K L]
-  [Algebra L M] [ValuativeExtension L M] [Module.Finite L M] [IsGalois L M]
-  [Algebra K M] [ValuativeExtension K M] [Module.Finite K M]
+  [Algebra K L] [ValuativeExtension K L] [Normal K L]
+  [Algebra L M] [ValuativeExtension L M] [IsGalois L M]
+  [Algebra K M] [ValuativeExtension K M]
   [IsScalarTower K L M]
 
-omit [ValuativeExtension K L] [Module.Finite K L] [Normal K L] [IsGalois L M] in
-/-- If `σ` has the largest lower index in its coset `σ H`, `H = Gal(M/L)`, then
-`i_G(σ τ) = min (i_H(τ), i_G(σ))` for every `τ ∈ H`. -/
-theorem lowerIndex_mul_restrictScalars_of_forall_le (σ : M ≃ₐ[K] M)
-    (hσ : ∀ τ : M ≃ₐ[L] M, lowerIndex 𝒪[M] (σ * τ.restrictScalars K) ≤ lowerIndex 𝒪[M] σ)
-    (τ : M ≃ₐ[L] M) :
-    lowerIndex 𝒪[M] (σ * τ.restrictScalars K) =
-      min (lowerIndex 𝒪[M] τ) (lowerIndex 𝒪[M] σ) := by
-  rw [← lowerIndex_restrictScalars (K := K) τ]
-  exact TauCeti.IsLocalRing.lowerIndex_mul_eq_min_of_le (hσ τ)
-
-omit [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [ValuativeExtension K L]
-  [Module.Finite K L] [Normal K L] [ValuativeExtension L M] [Module.Finite L M] [IsGalois L M] in
-/-- Every coset `σ H` contains an element of largest lower index. -/
-theorem exists_forall_lowerIndex_mul_restrictScalars_le (σ : M ≃ₐ[K] M) :
-    ∃ τ₀ : M ≃ₐ[L] M, ∀ τ : M ≃ₐ[L] M,
-      lowerIndex 𝒪[M] (σ * τ₀.restrictScalars K * τ.restrictScalars K) ≤
-        lowerIndex 𝒪[M] (σ * τ₀.restrictScalars K) := by
-  obtain ⟨_, ⟨τ₀, rfl⟩, hτ₀⟩ := Subgroup.exists_mem_forall_lowerIndex_mul_le
-    (S := 𝒪[M]) (AlgEquiv.restrictScalarsHom K : (M ≃ₐ[L] M) →* (M ≃ₐ[K] M)).range σ
-  refine ⟨τ₀, fun τ ↦ ?_⟩
-  simpa only [AlgEquiv.restrictScalarsHom_apply] using hτ₀ _ ⟨τ, rfl⟩
+section
+attribute [local instance] finite_of_valuativeExtension
 
 /-- **Serre's lemma on the lower index of a quotient**, in counting form. If `σ` has the
 largest lower index in its coset `σ H`, and `i_G(σ) = j` is finite, then
@@ -100,8 +78,11 @@ theorem ramificationIndex_mul_lowerIndex_restrictNormal_eq_sum_card (σ : M ≃�
     (ramificationIndex L M : ℕ∞) * lowerIndex 𝒪[L] (σ.restrictNormal L) =
       ∑ k ∈ Finset.range j, (Nat.card (lowerRamificationGroup L M k) : ℕ∞) := by
   rw [ramificationIndex_mul_lowerIndex_restrictNormal_eq_sum σ]
-  simp_rw [lowerIndex_mul_restrictScalars_of_forall_le σ hσ, hj, lowerRamificationGroup_def]
-  exact TauCeti.IsLocalRing.sum_min_lowerIndex_natCast (G := M ≃ₐ[L] M) (S := 𝒪[M]) j
+  exact σ.sum_lowerIndex_mul_restrictScalars_eq_sum_card hj hσ
+
+end
+
+variable [Module.Finite K L] [Module.Finite L M] [Module.Finite K M]
 
 omit [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [ValuativeExtension K L]
   [Module.Finite K L] [ValuativeExtension L M] [Module.Finite L M] [IsGalois L M] in

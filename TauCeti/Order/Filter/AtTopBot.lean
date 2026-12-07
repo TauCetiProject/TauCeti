@@ -53,12 +53,31 @@ In a ring of characteristic zero without zero divisors, `a + k * b` vanishes for
 numbers `k` exactly when `a = b = 0`, and otherwise it is nonzero for all large `k`
 (`TauCeti.eventually_add_mul_eq_zero_iff`): it vanishes for at most one `k` unless `b = 0`. In an
 Archimedean ordered semiring, truncating a finite `WithTop` element at natural casts eventually
-stabilizes (`WithTop.eventually_min_natCast_eq`).
+stabilizes (`WithTop.eventually_min_natCast_eq`). For any integer `m`, `min 0 (m - n)` tends to
+`-∞` as `n : ℕ` tends to `∞` (`TauCeti.tendsto_min_zero_sub_nat`).
+
+An eventual right inverse of a map monotone on a final interval tends to `atTop`
+(`MonotoneOn.tendsto_atTop_of_eventually_apply_eq`).
 -/
 
 public section
 
 open Filter
+
+/-- An eventual right inverse of a function monotone on `[a, ∞)` tends to `+∞` if its
+values eventually lie in `[a, ∞)`. -/
+theorem MonotoneOn.tendsto_atTop_of_eventually_apply_eq {α β : Type*}
+    [LinearOrder α] [LinearOrder β] [NoMaxOrder β] {f : α → β} {a : α}
+    (hmono : MonotoneOn f (Set.Ici a)) {g : β → α}
+    (hg : ∀ᶠ y in atTop, a ≤ g y ∧ f (g y) = y) : Tendsto g atTop atTop := by
+  refine tendsto_atTop.mpr fun M => ?_
+  set M' := max M a
+  filter_upwards [hg, eventually_gt_atTop (f M')] with y hy hyM
+  by_contra hlt
+  push Not at hlt
+  have h1 : f (g y) ≤ f M' := hmono (Set.mem_Ici.mpr hy.1)
+    (Set.mem_Ici.mpr (le_max_right M a)) (hlt.le.trans (le_max_left M a))
+  exact hyM.not_ge (hy.2 ▸ h1)
 
 namespace TauCeti
 
@@ -253,6 +272,11 @@ theorem eventually_add_mul_eq_zero_iff {R : Type*} [Ring R] [NoZeroDivisors R] [
     exact ⟨by simpa [hb] using hk', hb⟩
   · push Not at h
     exact .of_forall fun k ↦ iff_of_false (h k) fun ⟨ha, hb⟩ ↦ h 0 (by simp [ha, hb])
+
+/-- For any fixed integer `m`, `min 0 (m - n)` tends to `-∞` as `n : ℕ` tends to `∞`. -/
+theorem tendsto_min_zero_sub_nat (m : ℤ) :
+    Tendsto (fun n : ℕ ↦ min (0 : ℤ) (m - n)) atTop atBot :=
+  tendsto_atBot.2 fun N ↦ eventually_atTop.2 ⟨(m - N).toNat, fun n hn ↦ by omega⟩
 
 end TauCeti
 

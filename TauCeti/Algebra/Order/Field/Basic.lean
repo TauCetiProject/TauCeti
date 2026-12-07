@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
-import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Field
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -40,10 +40,11 @@ It also records a perturbation bound for quotients, `|x / a - y / b| ≤ 2 (e + 
 `(1 - δ) b ≤ a ≤ b`, `δ ≤ 1 / 2` and `|x - y| ≤ e`, the comparison
 `2 t / (t² + ρ²) ≤ (2 t / r) (2 r / (r² + ρ²))` for `0 < t`, `0 < r ≤ ρ`, which compares the
 profiles `2 t / (t² + ρ²)` of two scales `t` and `r` outside the radius `r`, and the clearing
-bound `a * b ≤ 1` from `a ≤ (1 + b)⁻¹` for `0 ≤ b`, and an error-budget bound: if `0 ≤ ε`, `0 < K`
-and `K` dominates `a + b` then `ε / (2 K) * a + b * (ε / (2 K)) ≤ ε / 2`. It also records the
-absorption bound `C (K₀ + N) ≤ 2 C (1 + γ) (K + N)` from `K₀ + N = K + γ N + 2 β e H`,
-`H ≤ C (K₀ + N)` and `2 C β e H ≤ H / 2`, together with the bookkeeping bound
+bound `a * b ≤ 1` from `a ≤ (1 + b)⁻¹` for `0 ≤ b`, the identity `min 1 y * max 1 y⁻¹ = 1` for
+`0 < y`, and an error-budget bound: if `0 ≤ ε`, `0 < K` and `K` dominates `a + b` then
+`ε / (2 K) * a + b * (ε / (2 K)) ≤ ε / 2`. It also records the absorption bound
+`C (K₀ + N) ≤ 2 C (1 + γ) (K + N)` from `K₀ + N = K + γ N + 2 β e H`, `H ≤ C (K₀ + N)` and
+`2 C β e H ≤ H / 2`, together with the bookkeeping bound
 `C (M + N P + N) ≤ C (1 + P) (M + N)` for nonnegative `C`, `M` and `P`.
 
 It records that `(b - a)⁻¹ ≤ 2 / b` for `0 < b` and `2 a < b`, and that
@@ -56,6 +57,9 @@ than `M / ε`, then the barrier `ε * (c * (1 + n ^ 2))` exceeds `r`.
 It also records that `|p| * (C₀ * (Lam / lam)) ≤ A` follows from
 `|p| ≤ A / (C₀ + 1) * (lam / Lam)`, the choice of exponent range in an estimate where `p` is
 multiplied by a constant `C₀` times a ratio `Lam / lam` of ellipticity bounds.
+
+It records that a quotient `p / q` with `0 < q` is bounded by `c` in absolute value once
+`|p| ≤ c q` (`TauCeti.abs_div_le_of_abs_le`).
 
 It further records the power inequality `L * r ^ (n - 1) ≤ 2 ^ (n + 1) * ((m + 1) * (r / 2) ^ n)`
 from `L / (2 r) < m + 1`, which bounds the volume of a convex set containing a ball and a point.
@@ -71,6 +75,11 @@ nonnegative elements in a linearly ordered semifield the bounded-metric gauge `t
 nonnegative, strictly below `1`, monotone, subadditive, subhomogeneous under factors `≥ 1`, and
 zero only at `0`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between `0` and `w` when
 `0 ≤ ε`, and below `1 / ε` when `0 < ε`.
+Finally, `C x² ≤ F x` with `0 < C` and `x, F ≥ 0` gives `x ≤ F / C`, the last step of an energy
+estimate.
+
+It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` from
+`q * S ^ 2 ≤ B * P ^ 2 + M * S * P` for positive `q` and nonnegative `B`, `M`, `P`.
 
 ## Main results
 
@@ -95,6 +104,7 @@ zero only at `0`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between `0`
   `(1 - δ) b ≤ a ≤ b` of the denominator with `δ ≤ 1 / 2` and `|x - y| ≤ e`.
 * `TauCeti.two_mul_div_add_sq_le_mul`: `2 t / (t² + ρ²) ≤ (2 t / r) (2 r / (r² + ρ²))` for
   `0 < t` and `0 < r ≤ ρ`.
+* `TauCeti.min_one_mul_max_one_inv`: `min 1 y * max 1 y⁻¹ = 1` for `0 < y`.
 * `TauCeti.mul_le_one_of_le_inv_one_add`: `a * b ≤ 1` for `0 ≤ b` and `a ≤ (1 + b)⁻¹`.
 * `TauCeti.pow_five_lt_of_mul_div_le`: `ε ^ 5 < g` from `0 < ε`, `ε * n ^ 2 < M`,
   `0 < D ≤ n ^ 2` and `ε ^ 2 * ε ^ 2 * (M / D) ≤ g`.
@@ -126,14 +136,34 @@ zero only at `0`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between `0`
   `TauCeti.div_one_add_mul_le_one_div`: for `0 ≤ w`, the truncation `w / (1 + ε w)` lies between
   `0` and `w` when `0 ≤ ε`, and is at most `1 / ε` when `0 < ε`.
 * `TauCeti.two_mul_sq_inv_mul_lt_one_iff`: `2 * (r ^ 2)⁻¹ * t < 1` iff `t < r ^ 2 / 2` for `r ≠ 0`.
+* `TauCeti.exists_mem_Ioo_zero_one_sub_ne_intCast`: every element `r` of a linearly ordered field
+  admits `δ ∈ (0, 1)` such that `r - δ` is not an integer.
+* `TauCeti.ne_intCast_of_mem_Ioo_zero_one`, `TauCeti.neg_ne_intCast_of_mem_Ioo_zero_one`: neither
+  an element of `(0, 1)` nor its negation is an integer.
 * `TauCeti.add_mul_div_le_add`: `t + m * M / t ≤ m + M` for `0 < t` and `m ≤ t ≤ M`.
 * `TauCeti.mul_le_sq_div_of_add_mul_le`: `a * b ≤ c ^ 2 / (4 * k)` for `0 < k` and
   `0 ≤ a + k * b ≤ c`.
+* `TauCeti.le_div_of_mul_sq_le_mul`: `x ≤ F / C` from `C x² ≤ F x` for `0 < C`, `0 ≤ F` and
+  `0 ≤ x`, the last step of an energy estimate.
+* `TauCeti.strictMonoOn_add_inv`: the sum of an element and its inverse increases on `Set.Ici 1`.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- If `q S² ≤ B P² + M S P` with `q > 0` and `B, M, P ≥ 0`, then `S ≤ ((M + B) / q + 1) P`. -/
+theorem le_mul_of_mul_sq_le {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {q B M S P : α} (hq : 0 < q) (hB : 0 ≤ B) (hM : 0 ≤ M)
+    (hP : 0 ≤ P) (h : q * S ^ 2 ≤ B * P ^ 2 + M * S * P) : S ≤ ((M + B) / q + 1) * P := by
+  by_contra hlt
+  rw [not_le] at hlt
+  have hA0 : 0 ≤ (M + B) / q := by positivity
+  have hSP : P < S := by nlinarith
+  have h1 := mul_lt_mul_of_pos_left hlt (mul_pos hq (hP.trans_lt hSP))
+  have h3 : q * S * (((M + B) / q + 1) * P) = (M + B + q) * P * S := by field_simp
+  nlinarith [mul_le_mul_of_nonneg_left hSP.le (mul_nonneg hB hP),
+    mul_nonneg (mul_nonneg hq.le hP) (hP.trans hSP.le)]
 
 /-- Normalizing by a nonzero square converts a scale inequality into a bound on time. -/
 theorem two_mul_sq_inv_mul_lt_one_iff {K : Type*} [Field K] [LinearOrder K]
@@ -292,6 +322,28 @@ theorem two_mul_div_add_sq_le_mul {α : Type*} [Field α] [LinearOrder α] [IsSt
   rw [div_mul_div_comm, mul_comm r, ← mul_assoc, mul_div_mul_right _ _ hr.ne',
     div_le_div_iff₀ (by positivity) (by positivity)]
   nlinarith [mul_le_mul hρ hρ hr.le (hr.le.trans hρ)]
+
+/-- For `0 < y`, the factors `min 1 y` and `max 1 y⁻¹` are inverse to each other. -/
+theorem min_one_mul_max_one_inv {α : Type*} [Semifield α] [LinearOrder α]
+    [IsStrictOrderedRing α] {y : α} (hy : 0 < y) : min 1 y * max 1 y⁻¹ = 1 := by
+  rcases le_total y 1 with h | h
+  · rw [min_eq_right h, max_eq_right ((one_le_inv₀ hy).2 h), mul_inv_cancel₀ hy.ne']
+  · rw [min_eq_left h, max_eq_left (inv_le_one_of_one_le₀ h), one_mul]
+
+/-- The sum of an element and its inverse is strictly increasing on `Set.Ici 1`. -/
+theorem strictMonoOn_add_inv {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α] :
+    StrictMonoOn (fun x : α => x + x⁻¹) (Set.Ici 1) := by
+  intro a ha b hb hab
+  have ha₀ : 0 < a := zero_lt_one.trans_le ha
+  have hb₀ : 0 < b := zero_lt_one.trans_le hb
+  have hp : 1 < a * b := by
+    calc
+      1 < b := lt_of_le_of_lt ha hab
+      _ ≤ a * b := le_mul_of_one_le_left hb₀.le ha
+  have hdiff : b + b⁻¹ - (a + a⁻¹) = (b - a) * (a * b - 1) / (a * b) := by
+    field
+  exact sub_pos.mp (hdiff ▸ div_pos (mul_pos (sub_pos.mpr hab) (sub_pos.mpr hp))
+    (mul_pos ha₀ hb₀))
 
 /-- If `0 ≤ b` and `a ≤ (1 + b)⁻¹`, then `a * b ≤ 1`. -/
 theorem mul_le_one_of_le_inv_one_add {α : Type*} [Semifield α] [LinearOrder α]
@@ -536,6 +588,33 @@ theorem div_one_add_eq_zero_iff {α : Type*} [Semifield α] [LinearOrder α] [Is
     {t : α} (ht : 0 ≤ t) : t / (1 + t) = 0 ↔ t = 0 :=
   div_eq_zero_iff.trans (or_iff_left (add_pos_of_pos_of_nonneg zero_lt_one ht).ne')
 
+/-- An element of `(0, 1)` is never an integer. -/
+theorem ne_intCast_of_mem_Ioo_zero_one {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] {δ : R} (hδ : δ ∈ Set.Ioo (0 : R) 1)
+    (m : ℤ) : δ ≠ m := fun hm ↦ by
+  have h1 : 0 < m := Int.cast_pos.mp (hm ▸ hδ.1)
+  have h2 : m < (1 : ℤ) := Int.cast_lt (R := R).mp (by rw [Int.cast_one, ← hm]; exact hδ.2)
+  omega
+
+/-- The negation of an element of `(0, 1)` is never an integer. -/
+theorem neg_ne_intCast_of_mem_Ioo_zero_one {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] {δ : R} (hδ : δ ∈ Set.Ioo (0 : R) 1)
+    (m : ℤ) : -δ ≠ m := fun hm ↦
+  ne_intCast_of_mem_Ioo_zero_one hδ (-m) (by rw [Int.cast_neg, ← hm, neg_neg])
+
+/-- For any element `r` of a linearly ordered field, there exists `δ ∈ (0, 1)` such that
+`r - δ` is not an integer. -/
+theorem exists_mem_Ioo_zero_one_sub_ne_intCast {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (r : K) :
+    ∃ δ ∈ Set.Ioo (0 : K) 1, ∀ m : ℤ, r - δ ≠ m := by
+  by_cases h : ∃ m : ℤ, r = (m : K) + 1 / 2
+  · obtain ⟨m₀, hm₀⟩ := h
+    have h14 : (1 / 4 : K) < 1 := by linarith [zero_lt_one' K]
+    refine ⟨1 / 4, ⟨by positivity, h14⟩, fun m hm ↦ ?_⟩
+    exact ne_intCast_of_mem_Ioo_zero_one ⟨by positivity, h14⟩ (m - m₀) (by push_cast; linarith)
+  · have h12 : (1 / 2 : K) < 1 := by linarith [zero_lt_one' K]
+    exact ⟨1 / 2, ⟨by positivity, h12⟩, fun m hm ↦ h ⟨m, by linarith⟩⟩
+
 /-- For `0 < t` with `m ≤ t ≤ M`, `t + m * M / t ≤ m + M`: this is `(t - m) * (t - M) ≤ 0`
 divided by `t`. -/
 theorem add_mul_div_le_add {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
@@ -551,6 +630,15 @@ theorem mul_le_sq_div_of_add_mul_le {K : Type*} [Field K] [LinearOrder K]
     (h : a + k * b ≤ c) : a * b ≤ c ^ 2 / (4 * k) := by
   rw [le_div_iff₀ (by positivity)]
   nlinarith [sq_nonneg (a - k * b), mul_self_le_mul_self h₀ h]
+
+/-- The last step of an energy estimate: from `C x² ≤ F x` with `0 < C` and `0 ≤ x`, `0 ≤ F`, the
+bound `x ≤ F / C`. -/
+theorem le_div_of_mul_sq_le_mul {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {x C F : K} (hC : 0 < C) (hF : 0 ≤ F) (hx : 0 ≤ x) (h : C * x ^ 2 ≤ F * x) : x ≤ F / C := by
+  rcases hx.eq_or_lt with rfl | hpos
+  · positivity
+  · rw [le_div_iff₀ hC]
+    nlinarith
 
 /-- The truncation `w / (1 + ε w)` of `w ≥ 0`, `ε ≥ 0`, is nonnegative. -/
 theorem div_one_add_mul_nonneg {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
@@ -568,6 +656,13 @@ theorem div_one_add_mul_le_one_div {α : Type*} [Semifield α] [LinearOrder α]
   rw [div_le_div_iff₀ (add_pos_of_pos_of_nonneg zero_lt_one (mul_nonneg hε.le hw)) hε, one_mul,
     mul_comm]
   exact le_add_of_nonneg_left zero_le_one
+
+/-- A quotient with positive denominator `q` is bounded by `c` in absolute value as soon as its
+numerator is bounded by `c * q`. -/
+theorem abs_div_le_of_abs_le {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {p q c : α} (hq : 0 < q) (h : |p| ≤ c * q) : |p / q| ≤ c := by
+  rw [abs_div, abs_of_pos hq, div_le_iff₀ hq]
+  exact h
 
 end TauCeti
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import Mathlib.AlgebraicGeometry.Group.Affine
+import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 
 /-!
 # The map from a `k`-algebra to the stalks of its spectrum
@@ -15,7 +16,8 @@ For a `k`-algebra `R`, the scheme `Spec R` lies over `Spec k` (Mathlib's
 `AlgebraicGeometry.specOverSpec`), so each of its stalks is a `k`-algebra
 (`Scheme.stalkBaseAlgebra`). This file shows that the localization map
 `StructureSheaf.toStalk R x` is a `k`-algebra map for that structure, and that at the closed
-point of a local ring it is bijective.
+point of a local ring it is bijective. At the generic point of a domain, the function field, the
+`k`-algebra structure factors through `R`.
 
 This lives apart from `TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra` because importing
 `specOverSpec` there makes it a second `Over` instance on `Spec k` over itself, which breaks
@@ -27,6 +29,15 @@ instance search for `Scheme.Hom.IsOver` in importers of that file.
   `Spec R` at `x`, as a `k`-algebra map.
 * `TauCeti.AlgebraicGeometry.StructureSheaf.toStalkAlgHom_closedPoint_bijective`: for a local
   `k`-algebra `R`, the map to the stalk at the closed point is bijective.
+* `TauCeti.AlgebraicGeometry.StructureSheaf.isScalarTower_functionField_Spec`: for a `k`-algebra
+  `A` that is a domain, the `k`-algebra structure of the function field of `Spec A` factors
+  through `A`.
+
+## References
+
+The scalar tower follows the computation of base scalars in
+`QPainleve/AlgebraicGeometry/OrderOfVanishing/Base.lean` from QPainleve
+(https://github.com/q-painleve-lean/QPainleve, Apache-2.0).
 -/
 
 public section
@@ -68,6 +79,16 @@ lemma toStalkAlgHom_closedPoint_bijective [IsLocalRing R] :
   have h := ConcreteCategory.bijective_of_isIso (stalkClosedPointIso R).inv
   rw [stalkClosedPointIso_inv] at h
   exact coe_toStalkAlgHom k R _ ▸ h
+
+/-- For a domain `A` that is a `k`-algebra, the function field of `Spec A`, the stalk at the
+generic point, is a `k`-algebra through `A`: the base-ring map is `k → A → K(Spec A)`. -/
+instance isScalarTower_functionField_Spec (A : Type u) [CommRing A] [IsDomain A] [Algebra k A] :
+    IsScalarTower k A (Spec (.of A)).functionField := by
+  refine IsScalarTower.of_algebraMap_eq fun c ↦ ?_
+  rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
+    Scheme.baseRingToFunctionField_apply, Scheme.Modules.baseRingToGlobalSections_Spec_apply]
+  exact StructureSheaf.algebraMap_germ_apply ⊤ (genericPoint (Spec (.of A))) trivial
+    (algebraMap k A c)
 
 end TauCeti.AlgebraicGeometry.StructureSheaf
 

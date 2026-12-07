@@ -329,11 +329,11 @@ theorem W1p.inner_gradient_add_integral_mul_value_eq_zero {u : W1p mu ⊤ 2} {f 
     dsimp only
     rw [hz, RCLike.inner_apply, conj_trivial, mul_comm]
   let T : W1p mu ⊤ 2 →L[ℝ] ℝ :=
-    (innerSL ℝ (W1p.gradient u)).comp W1p.gradientL + (innerSL ℝ (hf'.toLp f)).comp W1p.valueL
+    (innerSL ℝ (W1p.gradient u)).comp W1p.gradient + (innerSL ℝ (hf'.toLp f)).comp W1p.value
   have hT (w : W1p mu ⊤ 2) :
       T w = ⟪W1p.gradient u, W1p.gradient w⟫ + ∫ z, f z * W1p.value w z ∂mu := by
     simp only [T, FunLike.coe_add, Pi.add_apply, ContinuousLinearMap.comp_apply,
-      innerSL_apply_apply, W1p.gradientL_apply, W1p.valueL_apply, hval]
+      innerSL_apply_apply, hval]
   rw [← hT]
   refine (W1p.denseRange_ofTestFunctionₗ_top (mu := mu) (p := 2) (by norm_num)).induction_on
     v (isClosed_eq T.continuous continuous_const) fun φ ↦ ?_

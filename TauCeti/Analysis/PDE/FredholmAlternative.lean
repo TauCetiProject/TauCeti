@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.Compatibility
 public import TauCeti.Analysis.InnerProductSpace.Variational.Fredholm
 public import TauCeti.Analysis.PDE.DirichletProblem
+public import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 public import TauCeti.Analysis.Sobolev.RellichKondrachov
 
 /-!
@@ -39,7 +40,8 @@ solutions of the homogeneous adjoint problem; for `L²` forcing `f` the conditio
 differs from the kernel `{u | ∀ v, B(u, v) = 0}`, but the two have the same finite dimension.
 So if the homogeneous problem has only the trivial solution, every problem `B(u, ·) = ℓ` has
 exactly one solution, although `B` need not be coercive. Every uniformly elliptic operator with
-bounded measurable coefficients satisfies Gårding's inequality on a bounded domain.
+bounded measurable coefficients satisfies Gårding's inequality on a bounded domain, under either
+ellipticity predicate.
 
 For boundary values `g ∈ H¹(Ω)`, the problem `B(u, ·) = ℓ` with `u - g ∈ H¹₀(Ω)` is the problem
 `B(w, ·) = ℓ - B(g, ·)` for `w = u - g ∈ H¹₀(Ω)`, so it is solvable exactly when `ℓ w = B(g, w)`
@@ -80,6 +82,13 @@ solution `u ∈ H¹(ℝⁿ)` when `∫ f ≠ 0`
   `TauCeti.PDE.UniformlyEllipticOn.exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff` and
   `TauCeti.PDE.UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq`,
   their versions with boundary values.
+* `exists_forall_energyFormH1_eq_iff`, `existsUnique_forall_energyFormH1_eq`,
+  `exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff` and
+  `existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq` in the namespace
+  `TauCeti.PDE.IsUniformlyEllipticAE`: the same four statements for an inverse-coercive principal
+  coefficient, not necessarily symmetric, and lower-order coefficients bounded almost everywhere,
+  through Gårding's inequality
+  `TauCeti.PDE.IsUniformlyEllipticAE.garding_energyFormH1_self_norm_of_norm_le`.
 
 ## References
 
@@ -396,19 +405,20 @@ theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_garding
 
 end Garding
 
-namespace UniformlyEllipticOn
+namespace IsUniformlyEllipticAE
 
 variable [DecidableEq ι] {lam Lam beta gamma : ℝ}
 
-/-- Gårding's inequality for the bundled energy form of a uniformly elliptic operator with bounded
-measurable coefficients, in the form consumed by the compatibility theorems. -/
+/-- Gårding's inequality for the bundled energy form of an inverse-coercive operator with
+essentially bounded measurable lower-order coefficients, in the form consumed by the
+compatibility theorems. -/
 private theorem garding_energyFormH1L0
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
     (hb : AEStronglyMeasurable b (mu.restrict Omega))
     (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
+    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
+    (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma)
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (w : W1p0 mu Omega 2) :
     lam / 2 * ‖w‖ ^ 2 ≤ energyFormH1L0 hcoeff w w +
@@ -416,6 +426,111 @@ private theorem garding_energyFormH1L0
   rw [energyFormH1L0_apply, W1p0.valueL_apply]
   exact sub_le_iff_le_add.mp (h.garding_energyFormH1_self_norm_of_norm_le ha hb hc hb_bound
     hc_bound w)
+
+/-- **The Fredholm compatibility condition for inverse-coercive operators.** On a bounded open
+set, let `a` be measurable and inverse-coercive, not necessarily symmetric, and let `b` and `c` be
+measurable with `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere, with no sign condition on `c` and no
+smallness of `b`. For `ℓ ∈ H⁻¹(Ω)` the weak problem `B(u, ·) = ℓ` for
+`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has a solution `u ∈ H¹₀(Ω)` exactly when `ℓ` vanishes on the weak
+adjoint kernel `{w | ∀ v, B(v, w) = 0}`. -/
+theorem exists_forall_energyFormH1_eq_iff
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
+    (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma)
+    (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
+    (∃ u : W1p0 mu Omega 2, ∀ v : W1p0 mu Omega 2,
+        energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) = ℓ v) ↔
+      ∀ w : W1p0 mu Omega 2,
+        (∀ v : W1p0 mu Omega 2,
+          energyFormH1 a b c (v : W1p mu Omega 2) (w : W1p mu Omega 2) = 0) → ℓ w = 0 := by
+  have hcoeff := h.memLp_energyIntegrand ha hb hc hb_bound hc_bound
+  simpa only [energyFormH1L0_apply] using
+    exists_forall_energyFormH1L0_eq_iff_of_garding hOmega hcoeff (half_pos h.pos)
+      (h.garding_energyFormH1L0 ha hb hc hb_bound hc_bound hcoeff) ℓ
+
+/-- **Uniqueness implies existence for inverse-coercive operators.** On a bounded open set, let
+`a` be measurable and inverse-coercive and let `b` and `c` be measurable and essentially bounded.
+If the homogeneous Dirichlet problem for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has only the trivial weak
+solution, then for every `ℓ ∈ H⁻¹(Ω)` the weak problem `B(u, ·) = ℓ` has exactly one solution
+`u ∈ H¹₀(Ω)`. -/
+theorem existsUnique_forall_energyFormH1_eq
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
+    (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma)
+    (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    (hker : ∀ u : W1p0 mu Omega 2,
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) = 0) →
+        u = 0)
+    (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
+    ∃! u : W1p0 mu Omega 2, ∀ v : W1p0 mu Omega 2,
+      energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) = ℓ v := by
+  have hcoeff := h.memLp_energyIntegrand ha hb hc hb_bound hc_bound
+  simpa only [energyFormH1L0_apply] using
+    existsUnique_forall_energyFormH1L0_eq_of_garding hOmega hcoeff (half_pos h.pos)
+      (h.garding_energyFormH1L0 ha hb hc hb_bound hc_bound hcoeff)
+      (by simpa only [energyFormH1L0_apply] using hker) ℓ
+
+/-- **The compatibility condition with boundary values for inverse-coercive operators.** On a
+bounded open set, let `a` be measurable and inverse-coercive, not necessarily symmetric, and let
+`b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere. For `g ∈ H¹(Ω)` and
+`ℓ ∈ H⁻¹(Ω)` the weak problem `L u = ℓ` in `Ω`, `u = g` on `∂Ω`, for
+`L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u`, has a solution exactly when `ℓ w = B(g, w)` for every `w` in
+the weak adjoint kernel `{w | ∀ v, B(v, w) = 0}`. -/
+theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
+    (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma)
+    (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
+    (∃ u : W1p mu Omega 2, u - g ∈ w1p0Submodule mu Omega 2 ∧
+        ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = ℓ v) ↔
+      ∀ w : W1p0 mu Omega 2,
+        (∀ v : W1p0 mu Omega 2,
+          energyFormH1 a b c (v : W1p mu Omega 2) (w : W1p mu Omega 2) = 0) →
+        ℓ w = energyFormH1 a b c g (w : W1p mu Omega 2) := by
+  have hcoeff := h.memLp_energyIntegrand ha hb hc hb_bound hc_bound
+  exact exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff_of_garding hOmega hcoeff
+    (half_pos h.pos) (h.garding_energyFormH1L0 ha hb hc hb_bound hc_bound hcoeff) g ℓ
+
+/-- **Uniqueness implies existence for inverse-coercive operators, with boundary values.** On a
+bounded open set, let `a` be measurable and inverse-coercive and let `b` and `c` be measurable and
+essentially bounded. If the homogeneous Dirichlet problem for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has
+only the trivial weak solution, then for every `g ∈ H¹(Ω)` and `ℓ ∈ H⁻¹(Ω)` there is exactly one
+`u ∈ H¹(Ω)` with `u - g ∈ H¹₀(Ω)` and `B(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`. -/
+theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
+    (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma)
+    (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    (hker : ∀ u : W1p0 mu Omega 2,
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) = 0) →
+        u = 0)
+    (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
+    ∃! u : W1p mu Omega 2, u - g ∈ w1p0Submodule mu Omega 2 ∧
+      ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = ℓ v := by
+  have hcoeff := h.memLp_energyIntegrand ha hb hc hb_bound hc_bound
+  exact existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_garding hOmega hcoeff
+    (half_pos h.pos) (h.garding_energyFormH1L0 ha hb hc hb_bound hc_bound hcoeff)
+    (by simpa only [energyFormH1L0_apply] using hker) g ℓ
+
+end IsUniformlyEllipticAE
+
+namespace UniformlyEllipticOn
+
+variable [DecidableEq ι] {lam Lam beta gamma : ℝ}
 
 /-- **The Fredholm compatibility condition for uniformly elliptic operators.** On a bounded open
 set, let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable, with no sign
@@ -436,11 +551,10 @@ theorem exists_forall_energyFormH1_eq_iff
       ∀ w : W1p0 mu Omega 2,
         (∀ v : W1p0 mu Omega 2,
           energyFormH1 a b c (v : W1p mu Omega 2) (w : W1p mu Omega 2) = 0) → ℓ w = 0 := by
-  have hcoeff := memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
-    (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound
-  simpa only [energyFormH1L0_apply] using
-    exists_forall_energyFormH1L0_eq_iff_of_garding hOmega hcoeff (half_pos h.pos)
-      (h.garding_energyFormH1L0 ha hb hc hb_bound hc_bound hcoeff) ℓ
+  have hΩ := Omega.isOpen.measurableSet
+  have hAE := h.isUniformlyEllipticAE (mu := mu) hΩ.nullMeasurableSet
+  exact hAE.exists_forall_energyFormH1_eq_iff ha hb hc
+    ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) hOmega ℓ
 
 /-- **Uniqueness implies existence for uniformly elliptic operators.** On a bounded open set, let
 `a` be uniformly elliptic and let `b` and `c` be bounded and measurable. If the homogeneous
@@ -460,12 +574,10 @@ theorem existsUnique_forall_energyFormH1_eq
     (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
     ∃! u : W1p0 mu Omega 2, ∀ v : W1p0 mu Omega 2,
       energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) = ℓ v := by
-  have hcoeff := memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
-    (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound
-  simpa only [energyFormH1L0_apply] using
-    existsUnique_forall_energyFormH1L0_eq_of_garding hOmega hcoeff (half_pos h.pos)
-      (h.garding_energyFormH1L0 ha hb hc hb_bound hc_bound hcoeff)
-      (by simpa only [energyFormH1L0_apply] using hker) ℓ
+  have hΩ := Omega.isOpen.measurableSet
+  have hAE := h.isUniformlyEllipticAE (mu := mu) hΩ.nullMeasurableSet
+  exact hAE.existsUnique_forall_energyFormH1_eq ha hb hc
+    ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) hOmega hker ℓ
 
 /-- **The compatibility condition with boundary values for uniformly elliptic operators.** On a
 bounded open set, let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable,
@@ -488,10 +600,10 @@ theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff
         (∀ v : W1p0 mu Omega 2,
           energyFormH1 a b c (v : W1p mu Omega 2) (w : W1p mu Omega 2) = 0) →
         ℓ w = energyFormH1 a b c g (w : W1p mu Omega 2) := by
-  have hcoeff := memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
-    (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound
-  exact exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff_of_garding hOmega hcoeff
-    (half_pos h.pos) (h.garding_energyFormH1L0 ha hb hc hb_bound hc_bound hcoeff) g ℓ
+  have hΩ := Omega.isOpen.measurableSet
+  have hAE := h.isUniformlyEllipticAE (mu := mu) hΩ.nullMeasurableSet
+  exact hAE.exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff ha hb hc
+    ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) hOmega g ℓ
 
 /-- **Uniqueness implies existence for uniformly elliptic operators, with boundary values.** On a
 bounded open set, let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable. If
@@ -512,13 +624,13 @@ theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq
     (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
     ∃! u : W1p mu Omega 2, u - g ∈ w1p0Submodule mu Omega 2 ∧
       ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = ℓ v := by
-  have hcoeff := memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
-    (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound
-  exact existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_garding hOmega hcoeff
-    (half_pos h.pos) (h.garding_energyFormH1L0 ha hb hc hb_bound hc_bound hcoeff)
-    (by simpa only [energyFormH1L0_apply] using hker) g ℓ
+  have hΩ := Omega.isOpen.measurableSet
+  have hAE := h.isUniformlyEllipticAE (mu := mu) hΩ.nullMeasurableSet
+  exact hAE.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq ha hb hc
+    ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) hOmega hker g ℓ
 
 end UniformlyEllipticOn
+
 
 end PDE
 

@@ -31,7 +31,12 @@ zero section, with `f (Θ v) = c + ½ Hessₛ (v, v)`, and an `ε₀ > 0` such t
 the band `f⁻¹[c - ε, c + ε]` is compact and its critical points lie on the submanifold, then the
 sublevel `{f ≤ c + ε}` strong deformation retracts onto `{f ≤ c - ε} ∪ Θ(D_ε)`. For an isolated
 nondegenerate critical point the base is a point and this is Milnor's attachment of a cell of
-dimension the index.
+dimension the index. The deformation exists for every Morse–Bott normal form `Θ`, smooth, defined
+on the zero section and sending it to the submanifold
+(`exists_sublevel_union_negativeDiscBundle_deformation_of_normalForm`, in the namespace
+`IsNondegenerateCriticalSubmanifold`), so the attachment can be read through any such normal
+form, for instance one transported along a diffeomorphism, and not only through the one the
+Morse–Bott lemma produces.
 
 A level may carry several critical submanifolds, of different dimensions. For finitely many compact
 ones `i a : S a → M` with pairwise disjoint images on the level `f = c`, crossing the level attaches
@@ -69,22 +74,37 @@ section, such a sublevel lies in any given compact neighbourhood of the compact 
 
 * `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.negativeDiscBundle`: the negative disc bundle of
   a critical submanifold relative to a fibre metric. It increases with its size
-  (`IsCriticalSubmanifold.negativeDiscBundle_mono`), contains the zero section for nonnegative
-  sizes (`IsCriticalSubmanifold.zeroSection_mem_negativeDiscBundle`), and consists of negative
-  normal vectors
-  (`IsCriticalSubmanifold.mem_negativeNormalSpace_of_mem_negativeDiscBundle`).
+  (`IsCriticalSubmanifold.negativeDiscBundle_mono`), is carried from size `ε'` into size `ε` by
+  scalars `a` with `|a| ≤ √(ε / ε')` (`IsCriticalSubmanifold.mk_smul_mem_negativeDiscBundle`),
+  contains the zero section for nonnegative sizes
+  (`IsCriticalSubmanifold.zeroSection_mem_negativeDiscBundle`), and consists of negative normal
+  vectors (`IsCriticalSubmanifold.mem_negativeNormalSpace_of_mem_negativeDiscBundle`).
 * `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.negativeSphereBundle`: the negative sphere bundle
   `S_ε = {v ∈ ν⁻ | -½ Hessₛ (v, v) = ε}`, contained in the negative disc bundle of the same size
   (`IsCriticalSubmanifold.negativeSphereBundle_subset_negativeDiscBundle`).
+* `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.rescale`: the rescaling
+  `(u, w) ↦ (a u, b w)` of the components of a normal vector in `ν⁻` and `ν⁺`. It rescales their
+  normal Hessians by `a²` and `b²` (`IsNondegenerateCriticalSubmanifold.normalHessian_rescale`) and
+  is jointly smooth in the scales and the vector
+  (`IsNondegenerateCriticalSubmanifold.contMDiff_rescale`). Rescaling by `1` is the identity
+  (`IsNondegenerateCriticalSubmanifold.rescale_one_one`), by `0` gives the zero section
+  (`IsNondegenerateCriticalSubmanifold.rescale_zero_zero`), and rescalings compose by multiplying
+  the scales (`IsNondegenerateCriticalSubmanifold.rescale_rescale`).
 
 ## Main results
 
+In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
+
+* `exists_sublevel_union_negativeDiscBundle_deformation_of_normalForm`: crossing the level of a
+  compact Morse–Bott submanifold, every Morse–Bott normal form attaches its negative disc bundle,
+  up to a strong deformation retraction.
+* `exists_sublevel_union_negativeDiscBundle_deformation`: the same for a normal form given by the
+  Morse–Bott lemma.
+
 In the namespace `TauCeti.SmoothEmbedding`:
 
-* `IsNondegenerateCriticalSubmanifold.exists_sublevel_union_negativeDiscBundle_deformation`:
-  crossing the level of a compact Morse–Bott submanifold attaches its negative disc bundle, up to
-  a strong deformation retraction.
-* `exists_sublevel_union_iUnion_negativeDiscBundle_deformation`: the same for finitely many
+* `exists_sublevel_union_iUnion_negativeDiscBundle_deformation_of_normalForm` and
+  `exists_sublevel_union_iUnion_negativeDiscBundle_deformation`: the same for finitely many
   disjoint compact Morse–Bott submanifolds on one level, each with its own model.
 * `IsNondegenerateCriticalSubmanifold.isCompact_negativeDiscBundle` and
   `IsNondegenerateCriticalSubmanifold.isCompact_negativeSphereBundle`: over a compact Morse–Bott
@@ -163,6 +183,31 @@ theorem negativeDiscBundle_mono : Monotone (h.negativeDiscBundle hn P g) := fun 
   (mem_negativeDiscBundle hn).2
     ⟨((mem_negativeDiscBundle hn).1 hx).1, ((mem_negativeDiscBundle hn).1 hx).2.trans hεε'⟩
 
+variable {h P g} [FiniteDimensional ℝ E] in
+/-- A vector of the negative disc bundle of size `ε'`, scaled by `a` with `|a| ≤ √(ε / ε')`, lies
+in the negative disc bundle of size `ε`. -/
+theorem mk_smul_mem_negativeDiscBundle {ε ε' a : ℝ} (hε : 0 ≤ ε)
+    (ha : |a| ≤ √(ε / ε')) {x : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn}
+    (hx : x ∈ h.negativeDiscBundle hn P g ε') :
+    TotalSpace.mk' P x.proj (a • x.snd) ∈ h.negativeDiscBundle hn P g ε := by
+  obtain ⟨hxν, hxq⟩ := (mem_negativeDiscBundle hn).1 hx
+  refine (mem_negativeDiscBundle hn).2 ⟨Submodule.smul_mem _ a hxν, ?_⟩
+  -- `TotalSpace.mk'` is the anonymous constructor, so the rescaled vector has fibre `a • x.snd`.
+  change -(2⁻¹ * h.normalHessian hn x.proj (a • x.snd) (a • x.snd)) ≤ ε
+  rw [normalHessian_smul_smul]
+  rcases le_or_gt ε' 0 with hε' | hε'
+  · -- For `ε' ≤ 0` the bound `√(ε / ε')` vanishes, so `a = 0`.
+    obtain rfl : a = 0 := abs_nonpos_iff.1
+      (ha.trans (Real.sqrt_eq_zero'.2 (div_nonpos_of_nonneg_of_nonpos hε hε')).le)
+    simpa using hε
+  have hq : 0 ≤ -(2⁻¹ * h.normalHessian hn x.proj x.snd x.snd) := by
+    linarith [h.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace hn g hxν]
+  have ha2 : a ^ 2 ≤ ε / ε' := by
+    rw [← sq_abs, ← Real.sq_sqrt (div_nonneg hε hε'.le)]
+    exact pow_le_pow_left₀ (abs_nonneg a) ha 2
+  nlinarith [mul_le_mul ha2 hxq hq (div_nonneg hε hε'.le), sq_nonneg a,
+    div_mul_cancel₀ ε hε'.ne']
+
 /-- The zero section lies in the negative disc bundle of any nonnegative size. -/
 theorem zeroSection_mem_negativeDiscBundle {ε : ℝ} (hε : 0 ≤ ε) (s : S) :
     zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ h.negativeDiscBundle hn P g ε :=
@@ -210,8 +255,9 @@ private def posSq (x : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) : 
   2⁻¹ * h.normalHessian hn x.proj (x.snd - h.negativeNormalProjection hn g x.proj x.snd)
     (x.snd - h.negativeNormalProjection hn g x.proj x.snd)
 
-/-- Rescale the negative part of a normal vector by `a` and its positive part by `b`. -/
-private def rescale (a b : ℝ) (x : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) :
+/-- Rescale the negative part of a normal vector by `a` and its positive part by `b`, the parts
+being its components in the negative and positive normal spaces relative to the fibre metric `g`. -/
+def rescale (a b : ℝ) (x : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) :
     TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn :=
   ⟨x.proj, a • h.negativeNormalProjection hn g x.proj x.snd +
     b • (x.snd - h.negativeNormalProjection hn g x.proj x.snd)⟩
@@ -231,10 +277,26 @@ private theorem posSq_mk : h.posSq hn g
       (v - h.negativeNormalProjection hn g s v) :=
   rfl
 
-private theorem rescale_def (a b : ℝ) : h.rescale hn g a b x =
+theorem rescale_def (a b : ℝ) : h.rescale hn g a b x =
     ⟨x.proj, a • h.negativeNormalProjection hn g x.proj x.snd +
       b • (x.snd - h.negativeNormalProjection hn g x.proj x.snd)⟩ :=
-  rfl
+  (rfl)
+
+/-- Rescaling the components of a normal vector keeps its base point. -/
+@[simp]
+theorem rescale_proj (a b : ℝ) : (h.rescale hn g a b x).proj = x.proj :=
+  (rfl)
+
+/-- Rescaling the components of a normal vector by `a` and `b` rescales their normal Hessians by
+`a ^ 2` and `b ^ 2`, and these add up to the normal Hessian of the rescaled vector. -/
+theorem normalHessian_rescale (a b : ℝ) :
+    h.normalHessian hn (h.rescale hn g a b x).proj (h.rescale hn g a b x).snd
+        (h.rescale hn g a b x).snd =
+      a ^ 2 * h.normalHessian hn x.proj (h.negativeNormalProjection hn g x.proj x.snd)
+          (h.negativeNormalProjection hn g x.proj x.snd) +
+        b ^ 2 * h.normalHessian hn x.proj (x.snd - h.negativeNormalProjection hn g x.proj x.snd)
+          (x.snd - h.negativeNormalProjection hn g x.proj x.snd) :=
+  h.normalHessian_smul_add_smul hn g a b x.snd
 
 private theorem negSq_nonneg : 0 ≤ h.negSq hn g x := by
   have := h.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace hn g
@@ -287,7 +349,9 @@ private theorem posSq_rescale (a b : ℝ) :
     sub_self, smul_zero, add_zero, add_sub_cancel_left, LinearMap.smul_apply, smul_eq_mul]
   ring
 
-private theorem rescale_one_one : h.rescale hn g 1 1 x = x := by
+/-- Rescaling both components of a normal vector by `1` leaves it unchanged. -/
+@[simp]
+theorem rescale_one_one : h.rescale hn g 1 1 x = x := by
   simp only [rescale, one_smul, add_sub_cancel]
 
 private theorem rescale_one_of_posSq_eq_zero (b : ℝ) (hx : h.posSq hn g x = 0) :
@@ -296,7 +360,8 @@ private theorem rescale_one_of_posSq_eq_zero (b : ℝ) (hx : h.posSq hn g x = 0)
   simp only [rescale, h.sub_negativeNormalProjection_eq_zero_of_posSq_eq_zero hn g x hx,
     smul_zero]
 
-private theorem rescale_zero_zero :
+/-- Rescaling both components of a normal vector by `0` gives the zero vector at its base point. -/
+theorem rescale_zero_zero :
     h.rescale hn g 0 0 x = zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) x.proj := by
   simp [rescale, zeroSection]
 
@@ -343,7 +408,8 @@ private theorem setOf_posSq_eq_zero_and_negSq_eq (ε : ℝ) :
     rw [← hx.2, h.two_inv_mul_normalHessian hn g x, ht]
     ring
 
-private theorem rescale_rescale (a b a' b' : ℝ) :
+/-- Rescalings of the components of a normal vector compose by multiplying the scales. -/
+theorem rescale_rescale (a b a' b' : ℝ) :
     h.rescale hn g a b (h.rescale hn g a' b' x) = h.rescale hn g (a * a') (b * b') x := by
   simp [rescale_def, smul_smul]
 
@@ -415,6 +481,21 @@ private theorem contMDiff_negSq_posSq_rescale (h : i.IsNondegenerateCriticalSubm
   simp only [rescale, TotalSpace.mk', Pi.add_apply, Pi.smul_apply', comp_apply,
     hlin, map_add, map_smul]
 
+/-- **Rescaling the components of normal vectors is jointly smooth** in the two scales and the
+normal vector. -/
+theorem contMDiff_rescale (h : i.IsNondegenerateCriticalSubmanifold f)
+    (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
+    (g : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    ContMDiff (𝓘(ℝ, ℝ × ℝ).prod (J.prod 𝓘(ℝ, P))) (J.prod 𝓘(ℝ, P)) ∞
+      fun p : (ℝ × ℝ) × TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
+        h.rescale hn g.toRiemannianMetric p.1.1 p.1.2 p.2 :=
+  (h.contMDiff_negSq_posSq_rescale hn hfs hdim g).2.2
+
 end IsNondegenerateCriticalSubmanifold
 
 end Attachment
@@ -429,6 +510,103 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [∀ a, TopologicalSpace (S a)] [∀ a, ChartedSpace (H' a) (S a)] [∀ a, IsManifold (J a) ∞ (S a)]
   [∀ a, NormedAddCommGroup (P a)] [∀ a, NormedSpace ℝ (P a)] [∀ a, FiniteDimensional ℝ (P a)]
   {f : M → ℝ} {i : ∀ a, SmoothEmbedding (J a) I ∞ (S a) M} (hn : (∞ : ℕ∞ω) ≠ 0)
+
+/-- **Every Morse–Bott normal form attaches the negative disc bundles across a critical level.**
+Let `i a : S a → M`, for `a` in a finite index type, be nondegenerate critical submanifolds of a
+smooth function `f` on a Hausdorff, finite-dimensional, boundaryless manifold, each modelled on
+its own space, with `S a` compact and pairwise disjoint images. Let `g a` be a smooth fibre metric
+on the normal bundle of `i a`, and let `Θ a` be any smooth partial diffeomorphism from the total
+space of the normal bundle of `i a` to `M`, defined on the zero section and sending it to `i a`,
+which puts `f` in the Morse–Bott normal form `f (Θ a v) = c + ½ Hessₛ (v, v)` on its source.
+
+Then there is an `ε₀ > 0` with the following property. Let `0 < ε < ε₀` be such that the band
+`f⁻¹[c - ε, c + ε]` is compact and all its critical points lie on the submanifolds. Then each
+negative disc bundle `D a ε` relative to `g a`
+(`TauCeti.SmoothEmbedding.IsCriticalSubmanifold.negativeDiscBundle`) lies in the source of `Θ a`,
+the images `Θ a (D a ε)` are pairwise disjoint, and `{f ≤ c - ε} ∪ ⋃ a, Θ a (D a ε)` is a strong
+deformation retract of `{f ≤ c + ε}`: there is a retraction of `{f ≤ c + ε}` onto it, and a
+homotopy in `{f ≤ c + ε}` from this retraction to the identity which fixes it pointwise.
+
+Such normal forms exist by the Morse–Bott lemma on the normal bundle
+(`IsNondegenerateCriticalSubmanifold.exists_morseBott_partialDiffeomorph_normalBundle`), which gives
+`exists_sublevel_union_iUnion_negativeDiscBundle_deformation`. Here the normal forms are arbitrary,
+so the attachment can be read through any of them, for instance through normal forms transported
+along a diffeomorphism. -/
+theorem exists_sublevel_union_iUnion_negativeDiscBundle_deformation_of_normalForm [T2Space M]
+    [Finite ι] [∀ a, CompactSpace (S a)]
+    (h : ∀ a, (i a).IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f) {c : ℝ}
+    (hd : Pairwise (Disjoint on fun a ↦ range (i a)))
+    (hdim : ∀ a, Module.finrank ℝ (P a) = Module.finrank ℝ E - Module.finrank ℝ (E' a))
+    (g : letI : ∀ a, FiberBundle (P a) fun s ↦ (i a).isImmersion.NormalSpace s hn :=
+        fun a ↦ (i a).normalSpaceFiberBundle hn (hdim a)
+      letI : ∀ a, VectorBundle ℝ (P a) fun s ↦ (i a).isImmersion.NormalSpace s hn :=
+        fun a ↦ (i a).normalSpaceVectorBundle hn (hdim a)
+      ∀ a, ContMDiffRiemannianMetric (J a) ∞ (P a) fun s ↦ (i a).isImmersion.NormalSpace s hn)
+    (Θ : letI : ∀ a, FiberBundle (P a) fun s ↦ (i a).isImmersion.NormalSpace s hn :=
+        fun a ↦ (i a).normalSpaceFiberBundle hn (hdim a)
+      ∀ a, PartialDiffeomorph ((J a).prod 𝓘(ℝ, P a)) I
+        (TotalSpace (P a) fun s ↦ (i a).isImmersion.NormalSpace s hn) M ∞)
+    (hΘz : ∀ a s, zeroSection (P a) (fun s ↦ (i a).isImmersion.NormalSpace s hn) s ∈ (Θ a).source)
+    (hΘi : ∀ a s, Θ a (zeroSection (P a) (fun s ↦ (i a).isImmersion.NormalSpace s hn) s) = i a s)
+    (hΘf : ∀ a, ∀ x ∈ (Θ a).source,
+      f (Θ a x) = c + 2⁻¹ * (h a).normalHessian hn x.proj x.snd x.snd) :
+    letI : ∀ a, FiberBundle (P a) fun s ↦ (i a).isImmersion.NormalSpace s hn :=
+      fun a ↦ (i a).normalSpaceFiberBundle hn (hdim a)
+    letI : ∀ a, VectorBundle ℝ (P a) fun s ↦ (i a).isImmersion.NormalSpace s hn :=
+      fun a ↦ (i a).normalSpaceVectorBundle hn (hdim a)
+    ∃ ε₀ > 0, ∀ ε ∈ Ioo 0 ε₀, IsCompact (f ⁻¹' Icc (c - ε) (c + ε)) →
+      criticalPoints I f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ ⋃ a, range (i a) →
+      (∀ a, (h a).negativeDiscBundle hn (P a) (g a).toRiemannianMetric ε ⊆ (Θ a).source) ∧
+      Pairwise (Disjoint on fun a ↦
+        Θ a '' (h a).negativeDiscBundle hn (P a) (g a).toRiemannianMetric ε) ∧
+      ∃ r : C({y | f y ≤ c + ε}, ↥({y | f y ≤ c + ε} ∩ ({y | f y ≤ c - ε} ∪
+          ⋃ a, Θ a '' (h a).negativeDiscBundle hn (P a) (g a).toRiemannianMetric ε))),
+        (∀ y, r (ContinuousMap.inclusion inter_subset_left y) = y) ∧
+        Nonempty (((ContinuousMap.inclusion inter_subset_left).comp r).HomotopyRel
+          (ContinuousMap.id _) {y | (y : M) ∈ {y | f y ≤ c - ε} ∪
+            ⋃ a, Θ a '' (h a).negativeDiscBundle hn (P a) (g a).toRiemannianMetric ε}) := by
+  have (a : ι) : T2Space (S a) := (i a).isEmbedding.t2Space
+  let : ∀ a, FiberBundle (P a) fun s ↦ (i a).isImmersion.NormalSpace s hn :=
+    fun a ↦ (i a).normalSpaceFiberBundle hn (hdim a)
+  let : ∀ a, VectorBundle ℝ (P a) fun s ↦ (i a).isImmersion.NormalSpace s hn :=
+    fun a ↦ (i a).normalSpaceVectorBundle hn (hdim a)
+  choose hs ht hσ using fun a ↦ (h a).contMDiff_negSq_posSq_rescale hn hfs (hdim a) (g a)
+  -- The curves `b ↦ σ 1 b x` are smooth.
+  have hσd (a : ι) (x : TotalSpace (P a) fun s ↦ (i a).isImmersion.NormalSpace s hn) :
+      MDifferentiableAt 𝓘(ℝ) ((J a).prod 𝓘(ℝ, P a))
+        (fun b ↦ (h a).rescale hn (g a).toRiemannianMetric 1 b x) 1 :=
+    (((hσ a).comp ((contDiff_const.prodMk contDiff_id).contMDiff.prodMk contMDiff_const)) 1)
+      |>.mdifferentiableAt (by simp)
+  -- The image of each zero section is the submanifold.
+  have hZ (a : ι) :
+      range (i a) = Θ a '' range
+          (zeroSection (P a) fun s ↦ (i a).isImmersion.NormalSpace s hn) := by
+    rw [← range_comp]
+    exact congrArg range (funext fun s ↦ (hΘi a s).symm)
+  obtain ⟨ε₀, hε₀, hmain⟩ := exists_sublevel_union_iUnion_image_deformation hfs Θ hs ht
+    (fun a ↦ (h a).negSq_nonneg hn (g a).toRiemannianMetric)
+    (fun a ↦ (h a).posSq_nonneg hn (g a).toRiemannianMetric)
+    (fun a x hx ↦ by
+      rw [hΘf a x hx, (h a).two_inv_mul_normalHessian hn (g a).toRiemannianMetric x]; ring)
+    (fun a ↦ isCompact_range (Bundle.contMDiff_zeroSection (n := ∞) (IB := J a) _ _).continuous)
+    (fun a ↦ by rintro _ ⟨s, rfl⟩; exact hΘz a s)
+    (fun a ↦ by
+      rintro _ ⟨s, rfl⟩
+      exact ⟨(h a).negSq_zeroSection hn _ s, (h a).posSq_zeroSection hn _ s⟩)
+    (fun a x hs ht ↦ ⟨x.proj, (h a).eq_zeroSection_of_negSq_eq_zero hn _ x hs ht⟩)
+    (fun a b hab ↦ by simpa only [← hZ] using hd hab)
+    (fun a ↦ (h a).rescale hn (g a).toRiemannianMetric) (fun a ↦ (hσ a).continuous) hσd
+    (fun a b' b x ↦ (h a).negSq_rescale hn _ x b' b)
+    (fun a b' b x ↦ (h a).posSq_rescale hn _ x b' b) (fun a ↦ (h a).rescale_one_one hn _)
+    (fun a b x hx ↦ (h a).rescale_one_of_posSq_eq_zero hn _ x b hx)
+    (fun a x ↦ ⟨x.proj, ((h a).rescale_zero_zero hn _ x).symm⟩)
+  refine ⟨ε₀, hε₀, fun ε hε hcomp hcrit ↦ ?_⟩
+  have hD (a : ι) :=
+    (h a).setOf_posSq_eq_zero_and_negSq_le hn (P := P a) (g a).toRiemannianMetric ε
+  obtain ⟨hsrc, hdisj, hr⟩ := hmain ε hε hcomp (by simpa only [hZ] using hcrit)
+  refine ⟨fun a ↦ hD a ▸ hsrc a,
+    fun a b hab ↦ by simpa only [Function.onFun, hD] using hdisj hab, ?_⟩
+  rwa [iUnion_congr fun a ↦ congrArg (Θ a '' ·) (hD a).symm]
 
 /-- **Crossing a critical level of finitely many compact Morse–Bott submanifolds attaches their
 negative disc bundles.** Let `i a : S a → M`, for `a` in a finite index type, be nondegenerate
@@ -480,53 +658,13 @@ theorem exists_sublevel_union_iUnion_negativeDiscBundle_deformation [T2Space M]
           Nonempty (((ContinuousMap.inclusion inter_subset_left).comp r).HomotopyRel
             (ContinuousMap.id _) {y | (y : M) ∈ {y | f y ≤ c - ε} ∪
               ⋃ a, Θ a '' (h a).negativeDiscBundle hn (P a) (g a).toRiemannianMetric ε}) := by
-  have (a : ι) : T2Space (S a) := (i a).isEmbedding.t2Space
   let : ∀ a, FiberBundle (P a) fun s ↦ (i a).isImmersion.NormalSpace s hn :=
     fun a ↦ (i a).normalSpaceFiberBundle hn (hdim a)
-  let : ∀ a, VectorBundle ℝ (P a) fun s ↦ (i a).isImmersion.NormalSpace s hn :=
-    fun a ↦ (i a).normalSpaceVectorBundle hn (hdim a)
-  -- The Morse–Bott lemma on each normal bundle.
-  have hΘ := fun a ↦ (h a).exists_morseBott_partialDiffeomorph_normalBundle hn
-    (k := ⊤) (by simp) (hdim a) isOpen_univ (subset_univ _) (hfs.contMDiffOn.of_le (by simp))
-  choose Θ hΘz hΘi _ hΘf using hΘ
-  refine ⟨Θ, hΘz, hΘi, fun a x hx ↦ by rw [hΘf a x hx, hc], ?_⟩
-  choose hs ht hσ using fun a ↦ (h a).contMDiff_negSq_posSq_rescale hn hfs (hdim a) (g a)
-  -- The curves `b ↦ σ 1 b x` are smooth.
-  have hσd (a : ι) (x : TotalSpace (P a) fun s ↦ (i a).isImmersion.NormalSpace s hn) :
-      MDifferentiableAt 𝓘(ℝ) ((J a).prod 𝓘(ℝ, P a))
-        (fun b ↦ (h a).rescale hn (g a).toRiemannianMetric 1 b x) 1 :=
-    (((hσ a).comp ((contDiff_const.prodMk contDiff_id).contMDiff.prodMk contMDiff_const)) 1)
-      |>.mdifferentiableAt (by simp)
-  -- The image of each zero section is the submanifold.
-  have hZ (a : ι) :
-      range (i a) = Θ a '' range
-          (zeroSection (P a) fun s ↦ (i a).isImmersion.NormalSpace s hn) := by
-    rw [← range_comp]
-    exact congrArg range (funext fun s ↦ (hΘi a s).symm)
-  obtain ⟨ε₀, hε₀, hmain⟩ := exists_sublevel_union_iUnion_image_deformation hfs Θ hs ht
-    (fun a ↦ (h a).negSq_nonneg hn (g a).toRiemannianMetric)
-    (fun a ↦ (h a).posSq_nonneg hn (g a).toRiemannianMetric)
-    (fun a x hx ↦ by
-      rw [hΘf a x hx, hc, (h a).two_inv_mul_normalHessian hn (g a).toRiemannianMetric x]; ring)
-    (fun a ↦ isCompact_range (Bundle.contMDiff_zeroSection (n := ∞) (IB := J a) _ _).continuous)
-    (fun a ↦ by rintro _ ⟨s, rfl⟩; exact hΘz a s)
-    (fun a ↦ by
-      rintro _ ⟨s, rfl⟩
-      exact ⟨(h a).negSq_zeroSection hn _ s, (h a).posSq_zeroSection hn _ s⟩)
-    (fun a x hs ht ↦ ⟨x.proj, (h a).eq_zeroSection_of_negSq_eq_zero hn _ x hs ht⟩)
-    (fun a b hab ↦ by simpa only [← hZ] using hd hab)
-    (fun a ↦ (h a).rescale hn (g a).toRiemannianMetric) (fun a ↦ (hσ a).continuous) hσd
-    (fun a b' b x ↦ (h a).negSq_rescale hn _ x b' b)
-    (fun a b' b x ↦ (h a).posSq_rescale hn _ x b' b) (fun a ↦ (h a).rescale_one_one hn _)
-    (fun a b x hx ↦ (h a).rescale_one_of_posSq_eq_zero hn _ x b hx)
-    (fun a x ↦ ⟨x.proj, ((h a).rescale_zero_zero hn _ x).symm⟩)
-  refine ⟨ε₀, hε₀, fun ε hε hcomp hcrit ↦ ?_⟩
-  have hD (a : ι) :=
-    (h a).setOf_posSq_eq_zero_and_negSq_le hn (P := P a) (g a).toRiemannianMetric ε
-  obtain ⟨hsrc, hdisj, hr⟩ := hmain ε hε hcomp (by simpa only [hZ] using hcrit)
-  refine ⟨fun a ↦ hD a ▸ hsrc a,
-    fun a b hab ↦ by simpa only [Function.onFun, hD] using hdisj hab, ?_⟩
-  rwa [iUnion_congr fun a ↦ congrArg (Θ a '' ·) (hD a).symm]
+  choose Θ hΘz hΘi hΘf using fun a ↦
+    (h a).exists_morseBott_partialDiffeomorph_normalBundle_of_forall_apply_eq hn (hdim a) hfs (hc a)
+  exact ⟨Θ, hΘz, hΘi, hΘf,
+    exists_sublevel_union_iUnion_negativeDiscBundle_deformation_of_normalForm hn h hfs hd hdim g Θ
+      hΘz hΘi hΘf⟩
 
 end FamilyAttachment
 
@@ -541,6 +679,56 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   (hn : (∞ : ℕ∞ω) ≠ 0)
 
 namespace IsNondegenerateCriticalSubmanifold
+
+/-- **Every Morse–Bott normal form attaches the negative disc bundle across a critical level.**
+Let `i : S → M` be a nondegenerate critical submanifold of a smooth function `f` on a Hausdorff,
+finite-dimensional, boundaryless manifold, with `S` compact, and let `g` be a smooth fibre metric
+on the normal bundle of `i`. Let `Θ` be any smooth partial diffeomorphism from the total space of
+the normal bundle to `M`, defined on the zero section and sending it to `i`, which puts `f` in the
+Morse–Bott normal form `f (Θ v) = c + ½ Hessₛ (v, v)` on its source.
+
+Then there is an `ε₀ > 0` with the following property. Let `0 < ε < ε₀` be such that the band
+`f⁻¹[c - ε, c + ε]` is compact and all its critical points lie on `i`. Then the negative disc
+bundle `D_ε` relative to `g` (`TauCeti.SmoothEmbedding.IsCriticalSubmanifold.negativeDiscBundle`)
+lies in the source of `Θ`, and `{f ≤ c - ε} ∪ Θ(D_ε)` is a strong deformation retract of
+`{f ≤ c + ε}`: there is a retraction of `{f ≤ c + ε}` onto it, and a homotopy in `{f ≤ c + ε}` from
+this retraction to the identity which fixes it pointwise. -/
+theorem exists_sublevel_union_negativeDiscBundle_deformation_of_normalForm [T2Space M]
+    [CompactSpace S] (h : i.IsNondegenerateCriticalSubmanifold f)
+    (hfs : ContMDiff I 𝓘(ℝ) ∞ f) {c : ℝ}
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
+    (g : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn)
+    (Θ : letI := i.normalSpaceFiberBundle hn hdim
+      PartialDiffeomorph (J.prod 𝓘(ℝ, P)) I
+        (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) M ∞)
+    (hΘz : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ Θ.source)
+    (hΘi : ∀ s, Θ (zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s) = i s)
+    (hΘf : ∀ x ∈ Θ.source, f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    ∃ ε₀ > 0, ∀ ε ∈ Ioo 0 ε₀, IsCompact (f ⁻¹' Icc (c - ε) (c + ε)) →
+      criticalPoints I f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ range i →
+      h.negativeDiscBundle hn P g.toRiemannianMetric ε ⊆ Θ.source ∧
+      ∃ r : C({y | f y ≤ c + ε}, ↥({y | f y ≤ c + ε} ∩
+          ({y | f y ≤ c - ε} ∪ Θ '' h.negativeDiscBundle hn P g.toRiemannianMetric ε))),
+        (∀ y, r (ContinuousMap.inclusion inter_subset_left y) = y) ∧
+        Nonempty (((ContinuousMap.inclusion inter_subset_left).comp r).HomotopyRel
+          (ContinuousMap.id _) {y | (y : M) ∈
+            {y | f y ≤ c - ε} ∪ Θ '' h.negativeDiscBundle hn P g.toRiemannianMetric ε}) := by
+  obtain ⟨ε₀, hε₀, hmain⟩ :=
+    exists_sublevel_union_iUnion_negativeDiscBundle_deformation_of_normalForm (ι := Unit)
+      (S := fun _ ↦ S) (P := fun _ ↦ P) (J := fun _ ↦ J) (i := fun _ ↦ i) hn (fun _ ↦ h) hfs
+      Subsingleton.pairwise (fun _ ↦ hdim) (fun _ ↦ g) (fun _ ↦ Θ) (fun _ ↦ hΘz) (fun _ ↦ hΘi)
+      (fun _ ↦ hΘf)
+  refine ⟨ε₀, hε₀, fun ε hε hcomp hcrit ↦ ?_⟩
+  obtain ⟨hsrc, -, hr⟩ := hmain ε hε hcomp (by rwa [iUnion_const])
+  let := i.normalSpaceFiberBundle hn hdim
+  let := i.normalSpaceVectorBundle hn hdim
+  rw [show (⋃ _ : Unit, Θ '' h.negativeDiscBundle hn P g.toRiemannianMetric ε) =
+    Θ '' h.negativeDiscBundle hn P g.toRiemannianMetric ε from iUnion_const _] at hr
+  exact ⟨hsrc (), hr⟩
 
 /-- **Crossing the level of a compact Morse–Bott submanifold attaches its negative disc bundle.**
 Let `i : S → M` be a nondegenerate critical submanifold of a smooth function `f` on a Hausdorff,
@@ -579,18 +767,12 @@ theorem exists_sublevel_union_negativeDiscBundle_deformation [T2Space M]
           Nonempty (((ContinuousMap.inclusion inter_subset_left).comp r).HomotopyRel
             (ContinuousMap.id _) {y | (y : M) ∈
               {y | f y ≤ c - ε} ∪ Θ '' h.negativeDiscBundle hn P g.toRiemannianMetric ε}) := by
-  obtain ⟨Θ, hΘz, hΘi, hΘf, ε₀, hε₀, hmain⟩ :=
-    exists_sublevel_union_iUnion_negativeDiscBundle_deformation (ι := Unit) (S := fun _ ↦ S)
-      (P := fun _ ↦ P) (J := fun _ ↦ J) (i := fun _ ↦ i) hn (fun _ ↦ h) hfs (fun _ ↦ hc)
-      Subsingleton.pairwise (fun _ ↦ hdim) (fun _ ↦ g)
-  refine ⟨Θ (), hΘz (), hΘi (), hΘf (), ε₀, hε₀, fun ε hε hcomp hcrit ↦ ?_⟩
-  obtain ⟨hsrc, -, hr⟩ := hmain ε hε hcomp (by rwa [iUnion_const])
   let := i.normalSpaceFiberBundle hn hdim
-  let := i.normalSpaceVectorBundle hn hdim
-  rw [show (⋃ a, Θ a '' h.negativeDiscBundle hn P g.toRiemannianMetric ε) =
-    Θ () '' h.negativeDiscBundle hn P g.toRiemannianMetric ε from
-      Set.ext fun _ ↦ by simp only [mem_iUnion, Unique.exists_iff]] at hr
-  exact ⟨hsrc (), hr⟩
+  obtain ⟨Θ, hΘz, hΘi, hΘf⟩ :=
+    h.exists_morseBott_partialDiffeomorph_normalBundle_of_forall_apply_eq hn hdim hfs hc
+  exact ⟨Θ, hΘz, hΘi, hΘf,
+    h.exists_sublevel_union_negativeDiscBundle_deformation_of_normalForm hn hfs hdim g Θ hΘz hΘi
+      hΘf⟩
 
 /-- **The negative disc bundle of a compact Morse–Bott submanifold is compact.** Let `i : S → M`
 be a nondegenerate critical submanifold of a smooth function, with `S` compact and Hausdorff, and

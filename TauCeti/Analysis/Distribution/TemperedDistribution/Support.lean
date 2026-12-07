@@ -12,8 +12,10 @@ import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Multilinear.Basis
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
+import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 
 /-!
@@ -26,6 +28,12 @@ A Schwartz function whose closed support avoids `dsupport T` is the limit of its
 dilated compactly supported cutoffs, whose supports also avoid `dsupport T`, and on compactly
 supported functions the localization principle for test functions applies. In particular `T` is zero
 exactly when its support is empty.
+
+Vanishing on an open ball about the origin passes to the closed ball: a test function supported in
+the closed ball need not vanish near the boundary sphere, but its dilates `g (c⁻¹ • ·)`, `c < 1`,
+are supported in the open ball and converge to it in Schwartz space as `c → 1`
+(`SchwartzMap.tendsto_dilate`). Likewise vanishing outside a closed ball passes to the complement of
+the open ball. Only the continuity of `T` on Schwartz space is used, not its finite order.
 
 The main results describe the tempered distributions supported at a point `x`.
 
@@ -50,6 +58,10 @@ in Tate's local theory at the archimedean places.
 
 ## Main results
 
+* `Distribution.TemperedDistribution.isVanishingOn_of_frequently_smul_subset`: vanishing passes to
+  sets dilated into the vanishing set by scales arbitrarily close to `1`, with the cases
+  `Distribution.TemperedDistribution.isVanishingOn_closedBall_of_isVanishingOn_ball` and
+  `Distribution.TemperedDistribution.isVanishingOn_compl_ball_of_isVanishingOn_compl_closedBall`.
 * `Distribution.TemperedDistribution.isVanishingOn_compl_dsupport`: the localization principle.
 * `Distribution.TemperedDistribution.isVanishingOn_iff_disjoint_dsupport`,
   `Distribution.TemperedDistribution.dsupport_eq_empty_iff`: its consequences for open sets and
@@ -81,6 +93,67 @@ open scoped Topology ContDiff SchwartzMap Distributions LineDeriv
 namespace Distribution.TemperedDistribution
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+section Dilation
+
+open scoped Pointwise
+
+variable [AddCommGroup F] [Module ℂ F] [TopologicalSpace F] [T2Space F]
+
+/-- **Vanishing passes to sets dilated into the vanishing set.** If a tempered distribution `T`
+vanishes on `U`, and `c • S ⊆ U` for scales `c` arbitrarily close to `1`, then `T` vanishes on
+`S`. A test function supported in `S` is the limit in Schwartz space of its dilates
+`g (c⁻¹ • ·)`, which are supported in `c • S`. -/
+theorem isVanishingOn_of_frequently_smul_subset {T : 𝓢'(E, F)} {U S : Set E}
+    (hT : IsVanishingOn T U) (hS : ∃ᶠ c in 𝓝 (1 : ℝ), c • S ⊆ U) : IsVanishingOn T S := by
+  intro g hg
+  let A := {c : ℝ | c ≠ 0 ∧ c • S ⊆ U}
+  let l : Filter A := comap Subtype.val (𝓝 1)
+  have : l.NeBot := comap_neBot_iff_frequently.2 <| by
+    rw [Subtype.range_coe]
+    exact (hS.and_eventually (eventually_ne_nhds one_ne_zero)).mono fun c hc ↦ ⟨hc.2, hc.1⟩
+  have hlim : Tendsto (fun c : A ↦ (c : ℝ)⁻¹) l (𝓝 1) := by
+    simpa only [Function.comp_def, inv_one] using
+      (tendsto_inv₀ (one_ne_zero (α := ℝ))).comp (tendsto_comap (f := ((↑) : A → ℝ)))
+  have ht := g.tendsto_dilate (fun c : A ↦ inv_ne_zero c.property.1) one_ne_zero hlim
+  rw [SchwartzMap.dilate_one] at ht
+  refine tendsto_nhds_unique (((T : 𝓢(E, ℂ) →L[ℂ] F).continuous.tendsto g).comp ht)
+    (tendsto_const_nhds.congr fun c ↦ (hT _ ?_).symm)
+  -- The dilate `g (c⁻¹ • ·)` is supported in `c • tsupport g ⊆ c • S ⊆ U`.
+  refine (closure_minimal (fun x hx ↦ ?_) ((isClosed_tsupport g).smul₀ (c : ℝ))).trans
+    ((Set.smul_set_mono hg).trans c.property.2)
+  rw [Function.mem_support, SchwartzMap.dilate_apply] at hx
+  exact ⟨(c : ℝ)⁻¹ • x, subset_tsupport g hx, smul_inv_smul₀ c.property.1 x⟩
+
+/-- **Vanishing on an open ball gives vanishing on the closed ball.** A tempered distribution that
+vanishes on the open ball of radius `r > 0` about the origin vanishes on every test function
+supported in the closed ball, even though such a function need not vanish near the boundary
+sphere. -/
+theorem isVanishingOn_closedBall_of_isVanishingOn_ball {T : 𝓢'(E, F)} {r : ℝ} (hr : 0 < r)
+    (hT : IsVanishingOn T (Metric.ball 0 r)) : IsVanishingOn T (Metric.closedBall 0 r) := by
+  refine isVanishingOn_of_frequently_smul_subset hT <|
+    ((frequently_lt_nhds (1 : ℝ)).and_eventually (lt_mem_nhds one_pos)).mono ?_
+  rintro c ⟨hc₁, hc₀⟩ _ ⟨x, hx, rfl⟩
+  rw [mem_closedBall_zero_iff] at hx
+  rw [mem_ball_zero_iff, norm_smul, Real.norm_eq_abs, abs_of_pos hc₀]
+  calc c * ‖x‖ ≤ c * r := by gcongr
+    _ < r := mul_lt_of_lt_one_left hr hc₁
+
+/-- **Vanishing outside a closed ball gives vanishing outside the open ball.** A tempered
+distribution that vanishes outside the closed ball of radius `r > 0` about the origin vanishes on
+every test function supported outside the open ball. -/
+theorem isVanishingOn_compl_ball_of_isVanishingOn_compl_closedBall {T : 𝓢'(E, F)} {r : ℝ}
+    (hr : 0 < r) (hT : IsVanishingOn T (Metric.closedBall 0 r)ᶜ) :
+    IsVanishingOn T (Metric.ball 0 r)ᶜ := by
+  refine isVanishingOn_of_frequently_smul_subset hT <| (frequently_gt_nhds (1 : ℝ)).mono ?_
+  rintro c hc _ ⟨x, hx, rfl⟩
+  rw [Set.mem_compl_iff, mem_ball_zero_iff, not_lt] at hx
+  rw [Set.mem_compl_iff, mem_closedBall_zero_iff, not_le, norm_smul, Real.norm_eq_abs,
+    abs_of_pos (one_pos.trans hc)]
+  calc r < c * r := lt_mul_of_one_lt_left hr hc
+    _ ≤ c * ‖x‖ := by gcongr
+
+end Dilation
 
 variable [FiniteDimensional ℝ E]
 
@@ -151,13 +224,9 @@ at `x`. -/
 theorem exists_apply_eq_zero_of_dsupport_subset_singleton {T : 𝓢'(E, F)} {x : E}
     (hT : dsupport T ⊆ {x}) :
     ∃ N : ℕ, ∀ f : 𝓢(E, ℂ), (∀ i ≤ N, iteratedFDeriv ℝ i f x = 0) → T f = 0 := by
-  -- `T` is bounded by finitely many Schwartz seminorms; `N` is the largest order among them.
-  have hq : Continuous ((normSeminorm ℂ F).comp (T : 𝓢(E, ℂ) →L[ℂ] F).toLinearMap) :=
-    continuous_norm.comp (T : 𝓢(E, ℂ) →L[ℂ] F).continuous
-  obtain ⟨S, c, -, hc⟩ := Seminorm.bound_sum_of_continuous (schwartz_withSeminorms ℂ E ℂ) _ hq
-  have hc' (φ : 𝓢(E, ℂ)) : ‖T φ‖ ≤ c * ∑ i ∈ S, SchwartzMap.seminorm ℂ i.1 i.2 φ :=
-    (hc φ).trans_eq (by simp [schwartzSeminormFamily, NNReal.smul_def])
-  refine ⟨S.sup Prod.snd, fun f hf ↦ ?_⟩
+  -- `T` has some finite order `N`.
+  obtain ⟨N, hN⟩ := TemperedDistribution.exists_tendsto_zero_of_tendsto_seminorm T
+  refine ⟨N, fun f hf ↦ ?_⟩
   have hvan : IsVanishingOn T {x}ᶜ :=
     (isVanishingOn_compl_dsupport T).mono (compl_subset_compl.2 hT)
   set b : ContDiffBump (0 : E) := ⟨1 / 2, 1, by norm_num, by norm_num⟩
@@ -173,17 +242,12 @@ theorem exists_apply_eq_zero_of_dsupport_subset_singleton {T : 𝓢'(E, F)} {x :
     have hb : b (t • (y - x)) = 1 := b.one_of_mem_closedBall (Metric.ball_subset_closedBall hy)
     simp [g, SchwartzMap.smulLeftCLM_comp_smul_sub_apply b.contDiff b.hasCompactSupport ht.ne',
       hb]
-  have hlim : Tendsto (fun t ↦ c * ∑ i ∈ S, SchwartzMap.seminorm ℂ i.1 i.2 (g t)) atTop
-      (𝓝 0) := by
-    -- The Schwartz seminorms do not depend on the scalar field.
-    simpa [SchwartzMap.seminorm_apply] using (tendsto_finsetSum S fun i hi ↦
-      SchwartzMap.tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_zero
-        b.contDiff b.tsupport_eq.subset f hf i.1 (Finset.le_sup (f := Prod.snd) hi)).const_mul
-        (c : ℝ)
-  refine norm_le_zero_iff.1 (ge_of_tendsto hlim ?_)
+  -- The seminorms of order at most `N` of the cut-off functions tend to zero.
+  refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_) (hN fun k n hn ↦
+    SchwartzMap.tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_zero
+      b.contDiff b.tsupport_eq.subset f hf k hn)
   filter_upwards [eventually_gt_atTop 0] with t ht
-  rw [heq t ht]
-  exact hc' _
+  exact heq t ht
 
 end PointSupport
 

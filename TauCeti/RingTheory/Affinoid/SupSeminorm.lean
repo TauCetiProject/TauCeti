@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Unbundled.IsPowMulFaithful
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 public import TauCeti.Analysis.Normed.Unbundled.RootBound
 public import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Point norms and the supremum seminorm of an affinoid algebra
@@ -47,6 +48,13 @@ that affinoid algebras are Jacobson rings.
   algebra norm on an affinoid algebra.
 * `TauCeti.IsAffinoidAlgebra.isUnit_iff_forall_pointNorm_ne_zero`: `f` is a unit if and only if
   `|f(x)| ≠ 0` at every classical point `x`.
+* `MaximalSpectrum.pointNorm_inverse`: `|u⁻¹(x)| = |u(x)|⁻¹` for a unit `u`.
+* `MaximalSpectrum.pointNorm_mul`, `MaximalSpectrum.pointNorm_eq_zero_iff`,
+  `MaximalSpectrum.pointNorm_mul_inverse_le_one_iff` and
+  `TauCeti.isUnit_iff_forall_pointNorm_ne_zero`: at classical points with residue field algebraic
+  over `K`, the absolute value is multiplicative and vanishes exactly on the point, and for a unit
+  `c`, `|(b c⁻¹)(x)| ≤ 1` iff `|b(x)| ≤ |c(x)|`; so if all residue fields are algebraic, the units
+  are the functions without zeros. These give the affinoid and dagger forms.
 * `TauCeti.IsAffinoidAlgebra.bddAbove_range_pointNorm`: the point norms of `f` are bounded.
 * `TauCeti.isUnit_one_sub_of_supSeminorm_lt_one`: if the point norms of `a` are bounded and
   `|a|sup < 1`, then `1 - a` is a unit.
@@ -201,6 +209,77 @@ theorem _root_.MaximalSpectrum.pointNorm_pow [IsUltrametricDist K] (x : MaximalS
   · rw [spectralNorm_eq_zero_of_not_isAlgebraic hy,
       spectralNorm_eq_zero_of_not_isAlgebraic fun h ↦ hy (h.of_pow hn), zero_pow hn.ne']
 
+section IsAlgebraic
+
+/-! ### Classical points with algebraic residue field
+
+The following facts hold at every classical point whose residue field is algebraic over `K`, as
+it is for affinoid and dagger algebras. -/
+
+/-- At a classical point with residue field algebraic over `K`, the absolute value `|f(x)|`
+vanishes exactly when `f` lies in the maximal ideal `x`. -/
+theorem _root_.MaximalSpectrum.pointNorm_eq_zero_iff (x : MaximalSpectrum A)
+    [Algebra.IsAlgebraic K (A ⧸ x.asIdeal)] {f : A} :
+    pointNorm K x f = 0 ↔ f ∈ x.asIdeal := by
+  let := Ideal.Quotient.field x.asIdeal
+  rw [← Ideal.Quotient.eq_zero_iff_mem]
+  refine ⟨fun h ↦ eq_zero_of_map_spectralNorm_eq_zero h (Algebra.IsAlgebraic.isAlgebraic _),
+    fun h ↦ ?_⟩
+  rw [pointNorm, h, spectralNorm_zero]
+
+/-- **The units are the functions without zeros**: if every residue field of `A` is algebraic
+over `K`, then `f` is a unit if and only if `|f(x)| ≠ 0` at every classical point `x`. -/
+theorem isUnit_iff_forall_pointNorm_ne_zero
+    [∀ x : MaximalSpectrum A, Algebra.IsAlgebraic K (A ⧸ x.asIdeal)] {f : A} :
+    IsUnit f ↔ ∀ x : MaximalSpectrum A, pointNorm K x f ≠ 0 := by
+  simp_rw [Ne, MaximalSpectrum.pointNorm_eq_zero_iff]
+  refine ⟨fun hf x hx ↦ x.isMaximal.ne_top (Ideal.eq_top_of_isUnit_mem _ hx hf), fun h ↦ ?_⟩
+  by_contra hf
+  obtain ⟨M, hM, hfM⟩ := Ideal.exists_le_maximal _ (Ideal.span_singleton_ne_top hf)
+  exact h ⟨M, hM⟩ (hfM (Ideal.mem_span_singleton_self f))
+
+variable [IsUltrametricDist K] [CompleteSpace K]
+
+/-- At a classical point with residue field algebraic over `K`, the absolute value is
+multiplicative: `|(f * g)(x)| = |f(x)| * |g(x)|`. -/
+theorem _root_.MaximalSpectrum.pointNorm_mul (x : MaximalSpectrum A)
+    [Algebra.IsAlgebraic K (A ⧸ x.asIdeal)] (f g : A) :
+    pointNorm K x (f * g) = pointNorm K x f * pointNorm K x g := by
+  let := Ideal.Quotient.field x.asIdeal
+  -- The spectral norm is multiplicative as the bundled `spectralMulAlgNorm`.
+  simp only [pointNorm, map_mul, ← spectralMulAlgNorm_def]
+
+open IntermediateField in
+/-- The absolute value of the inverse of a unit at a classical point is the inverse absolute
+value: `|u⁻¹(x)| = |u(x)|⁻¹`. No algebraicity is needed: if `u(x)` is transcendental over `K`, so
+is `u⁻¹(x)`, and both sides vanish. -/
+theorem _root_.MaximalSpectrum.pointNorm_inverse (x : MaximalSpectrum A) {u : A}
+    (hu : IsUnit u) : pointNorm K x (Ring.inverse u) = (pointNorm K x u)⁻¹ := by
+  let := Ideal.Quotient.field x.asIdeal
+  simp only [pointNorm, hu.map_ringInverse, Ring.inverse_eq_inv']
+  generalize Ideal.Quotient.mk x.asIdeal u = y
+  by_cases hy : IsAlgebraic K y
+  · -- Pass to the finite extension `K⟮y⟯`, where the spectral norm is multiplicative.
+    have : FiniteDimensional K K⟮y⟯ := IntermediateField.adjoin.finiteDimensional hy.isIntegral
+    have hg : algebraMap K⟮y⟯ (A ⧸ x.asIdeal) (IntermediateField.AdjoinSimple.gen K y) = y :=
+      IntermediateField.AdjoinSimple.algebraMap_gen K y
+    rw [← hg, ← map_inv₀, ← spectralNorm.eq_of_tower, ← spectralNorm.eq_of_tower,
+      ← spectralMulAlgNorm_def, ← spectralMulAlgNorm_def, map_inv₀]
+  · rw [spectralNorm_eq_zero_of_not_isAlgebraic hy,
+      spectralNorm_eq_zero_of_not_isAlgebraic fun h ↦ hy (by simpa using h.inv), inv_zero]
+
+/-- At a classical point with residue field algebraic over `K`, for a unit `c`,
+`|(b c⁻¹)(x)| ≤ 1` if and only if `|b(x)| ≤ |c(x)|`. -/
+theorem _root_.MaximalSpectrum.pointNorm_mul_inverse_le_one_iff (x : MaximalSpectrum A)
+    [Algebra.IsAlgebraic K (A ⧸ x.asIdeal)] {b c : A} (hc : IsUnit c) :
+    pointNorm K x (b * Ring.inverse c) ≤ 1 ↔ pointNorm K x b ≤ pointNorm K x c := by
+  have hpos : 0 < pointNorm K x c :=
+    (pointNorm_nonneg c).lt_of_ne' fun h ↦
+      x.isMaximal.ne_top (Ideal.eq_top_of_isUnit_mem _ (x.pointNorm_eq_zero_iff.mp h) hc)
+  rw [x.pointNorm_mul, x.pointNorm_inverse hc, ← div_eq_mul_inv, div_le_one hpos]
+
+end IsAlgebraic
+
 namespace IsAffinoidAlgebra
 
 variable [IsUltrametricDist K] [CompleteSpace K]
@@ -213,22 +292,16 @@ private theorem isAlgebraic_quotient (hA : IsAffinoidAlgebra K A) (x : MaximalSp
 
 /-- The absolute value `|f(x)|` vanishes exactly when `f` lies in the maximal ideal `x`. -/
 theorem pointNorm_eq_zero_iff (hA : IsAffinoidAlgebra K A) {x : MaximalSpectrum A} {f : A} :
-    pointNorm K x f = 0 ↔ f ∈ x.asIdeal := by
-  let := Ideal.Quotient.field x.asIdeal
+    pointNorm K x f = 0 ↔ f ∈ x.asIdeal :=
   have := hA.isAlgebraic_quotient x
-  rw [← Ideal.Quotient.eq_zero_iff_mem]
-  refine ⟨fun h ↦ eq_zero_of_map_spectralNorm_eq_zero h (Algebra.IsAlgebraic.isAlgebraic _),
-    fun h ↦ ?_⟩
-  rw [pointNorm, h, spectralNorm_zero]
+  x.pointNorm_eq_zero_iff
 
 /-- The absolute value at a classical point is multiplicative:
 `|(f * g)(x)| = |f(x)| * |g(x)|`. -/
 theorem pointNorm_mul (hA : IsAffinoidAlgebra K A) (x : MaximalSpectrum A) (f g : A) :
-    pointNorm K x (f * g) = pointNorm K x f * pointNorm K x g := by
-  let := Ideal.Quotient.field x.asIdeal
+    pointNorm K x (f * g) = pointNorm K x f * pointNorm K x g :=
   have := hA.isAlgebraic_quotient x
-  -- The spectral norm is multiplicative as the bundled `spectralMulAlgNorm`.
-  simp only [pointNorm, map_mul, ← spectralMulAlgNorm_def]
+  x.pointNorm_mul f g
 
 /-- The absolute value at a classical point is ultrametric. -/
 theorem pointNorm_add_le (hA : IsAffinoidAlgebra K A) (x : MaximalSpectrum A) (f g : A) :
@@ -241,19 +314,9 @@ theorem pointNorm_add_le (hA : IsAffinoidAlgebra K A) (x : MaximalSpectrum A) (f
 /-- **The units of an affinoid algebra are the functions without zeros**: `f` is a unit if and
 only if `|f(x)| ≠ 0` at every classical point `x`. -/
 theorem isUnit_iff_forall_pointNorm_ne_zero (hA : IsAffinoidAlgebra K A) {f : A} :
-    IsUnit f ↔ ∀ x : MaximalSpectrum A, pointNorm K x f ≠ 0 := by
-  simp_rw [Ne, hA.pointNorm_eq_zero_iff]
-  refine ⟨fun hf x hx ↦ x.isMaximal.ne_top (Ideal.eq_top_of_isUnit_mem _ hx hf), fun h ↦ ?_⟩
-  by_contra hf
-  obtain ⟨M, hM, hfM⟩ := Ideal.exists_le_maximal _ (Ideal.span_singleton_ne_top hf)
-  exact h ⟨M, hM⟩ (hfM (Ideal.mem_span_singleton_self f))
-
-/-- The absolute value of the inverse of a unit is the inverse absolute value:
-`|u⁻¹(x)| = |u(x)|⁻¹`. -/
-theorem pointNorm_inverse (hA : IsAffinoidAlgebra K A) (x : MaximalSpectrum A) {u : A}
-    (hu : IsUnit u) : pointNorm K x (Ring.inverse u) = (pointNorm K x u)⁻¹ :=
-  eq_inv_of_mul_eq_one_left <| by rw [← hA.pointNorm_mul, Ring.inverse_mul_cancel u hu,
-    pointNorm_one]
+    IsUnit f ↔ ∀ x : MaximalSpectrum A, pointNorm K x f ≠ 0 :=
+  have := hA.isAlgebraic_quotient
+  TauCeti.isUnit_iff_forall_pointNorm_ne_zero
 
 /-- A surjective algebra map from a completely normed affinoid algebra onto a finite field
 extension of `K` does not increase norms, for the spectral norm of the extension. It is stated
@@ -313,6 +376,13 @@ theorem pointNorm_le_supSeminorm_of_bddAbove {f : A}
     (x : MaximalSpectrum A) : pointNorm K x f ≤ supSeminorm K f := by
   rw [supSeminorm_eq_iSup]
   exact le_ciSup hb x
+
+/-- If the absolute values of `f` at the classical points are bounded, then for `r ≥ 0`,
+`|f|sup ≤ r` if and only if `|f(x)| ≤ r` at every classical point `x`. -/
+theorem supSeminorm_le_iff_of_bddAbove {f : A} {r : ℝ}
+    (hb : BddAbove (Set.range fun x : MaximalSpectrum A ↦ pointNorm K x f)) (hr : 0 ≤ r) :
+    supSeminorm K f ≤ r ↔ ∀ x, pointNorm K x f ≤ r :=
+  ⟨fun h x ↦ (pointNorm_le_supSeminorm_of_bddAbove hb x).trans h, supSeminorm_le hr⟩
 
 /-- The supremum seminorm vanishes on the zero algebra, which has no maximal ideals. -/
 theorem supSeminorm_eq_zero_of_subsingleton [Subsingleton A] (f : A) : supSeminorm K f = 0 := by
@@ -425,7 +495,7 @@ theorem pointNorm_le_supSeminorm (hA : IsAffinoidAlgebra K A) (x : MaximalSpectr
 
 theorem supSeminorm_le_iff (hA : IsAffinoidAlgebra K A) {f : A} {r : ℝ} (hr : 0 ≤ r) :
     supSeminorm K f ≤ r ↔ ∀ x, pointNorm K x f ≤ r :=
-  ⟨fun h x ↦ (hA.pointNorm_le_supSeminorm x f).trans h, supSeminorm_le hr⟩
+  supSeminorm_le_iff_of_bddAbove (hA.bddAbove_range_pointNorm f) hr
 
 /-- The supremum seminorm is bounded by every complete ultrametric algebra norm. -/
 theorem supSeminorm_le_norm {A : Type*} [NormedCommRing A] [NormedAlgebra K A]

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PlaceOfInt
-import TauCeti.Data.ZMod.PrincipalUnits
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.PrimeSum
+import TauCeti.Data.ZMod.ReductionFiber
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.PlaceAverage
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Laplace
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TwoCutoffs
@@ -40,7 +40,7 @@ noncomputable def totalRemainder (P : Parameters) (s : ℕ) (B : Finset (ZMod (P
   let π := ZMod.unitsMap (P.q₀_dvd_q₁ s)
   let κ := fun τ ↦ if τ ∈ B then a / x else a / x₁
   ∑ τ ∈ univ.filter (fun τ ↦ π τ = 1),
-    ((∑ n ∈ Icc 1 N, primeWeight P.d 1 n * max (a / n - κ (P.placeOfInt s (-(n : ℤ)) * τ)) 0) -
+    (P.placePrimeSum s N κ a τ -
       a * (log a - (∑ σ, log (κ σ)) / Fintype.card (ZMod (P.q₁ s))ˣ + (logDerivMean P.d 1 1).re))
 
 /-- Expand the total remainder as the place sum with the two cutoff weights and the
@@ -50,8 +50,7 @@ theorem totalRemainder_def (P : Parameters) (s : ℕ) (B : Finset (ZMod (P.q₁ 
     let π := ZMod.unitsMap (P.q₀_dvd_q₁ s)
     let κ := fun τ ↦ if τ ∈ B then a / x else a / x₁
     P.totalRemainder s B N a x x₁ = ∑ τ ∈ univ.filter (fun τ ↦ π τ = 1),
-      ((∑ n ∈ Icc 1 N,
-        primeWeight P.d 1 n * max (a / n - κ (P.placeOfInt s (-(n : ℤ)) * τ)) 0) -
+      (P.placePrimeSum s N κ a τ -
         a * (log a - (∑ σ, log (κ σ)) / Fintype.card (ZMod (P.q₁ s))ˣ +
           (logDerivMean P.d 1 1).re)) := (rfl)
 
@@ -79,16 +78,21 @@ theorem totalRemainder_eq_primeRemainder (P : Parameters) {s N : ℕ}
   have h := (ZMod.unitsMap (P.q₀_dvd_q₁ s)).sum_sub_log_eq_rieszSum_sub_log
     (ZMod.unitsMap_surjective _) B hB (fun n ↦ P.placeOfInt s (-(n : ℤ))) (primeWeight P.d 1)
     (logDerivMean P.d 1 1).re (logDerivMean P.d P.q₀ 1).re ha hx hx₁ hN
-  simpa only [totalRemainder_def, hweight, ZMod.card_units_eq_totient, ← hre, ← hre₁] using h
+  simpa only [totalRemainder_def, placePrimeSum_def, hweight, ZMod.card_units_eq_totient,
+    ← hre, ← hre₁] using h
 
-/-- An upper bound on the scaled total remainder gives a bound at the short cutoff.
+/-- Given the two-cutoff decomposition of the total remainder, an upper bound on the
+scaled total remainder gives a bound at the short cutoff.
 The cardinality inequality is the only sparsity input: it pays for the ratio of the
 base-class-one labels to the exceptional labels. -/
 theorem primeRemainder_le_of_totalRemainder_bound (P : Parameters) {s N : ℕ}
     {B : Finset (ZMod (P.q₁ s))ˣ} {a x x₁ m L : ℝ}
-    (hB : ∀ τ ∈ B, ZMod.unitsMap (P.q₀_dvd_q₁ s) τ = -1)
-    (ha : 0 < a) (hx : 0 < x) (hx₁ : 0 < x₁) (hN : ⌊max x x₁⌋₊ ≤ N) (hm : 0 < m)
+    (ha : 0 < a) (hm : 0 < m)
     (hsize : ((univ.filter fun τ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ s) τ = 1).card : ℝ) ≤ B.card * L)
+    (hdecomp : P.totalRemainder s B N a x x₁ =
+      a * ((B.card : ℝ) * (primeRemainder P.d P.q₀ x - primeRemainder P.d P.q₀ x₁) +
+        ((univ.filter fun τ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ s) τ = 1).card : ℝ) *
+          primeRemainder P.d 1 x₁))
     (hmain : m * P.totalRemainder s B N a x x₁ ≤ (Fintype.card (ZMod (P.q₁ s))ˣ : ℝ) * a * L ^ 5) :
     primeRemainder P.d P.q₀ x ≤ (P.q₀.totient : ℝ) * L ^ 6 / m +
       |primeRemainder P.d P.q₀ x₁| + L * |primeRemainder P.d 1 x₁| := by
@@ -111,6 +115,6 @@ theorem primeRemainder_le_of_totalRemainder_bound (P : Parameters) {s N : ℕ}
   rw [hcard'] at hmain
   exact primeRemainder_le_of_two_cutoff_identity ha hm (Nat.cast_nonneg A.card) hBpos
     (Nat.cast_nonneg P.q₀.totient) hsize
-    (P.totalRemainder_eq_primeRemainder hB ha.le hx hx₁ hN) hmain
+    hdecomp hmain
 
 end TauCeti.OneSidedBound.Parameters

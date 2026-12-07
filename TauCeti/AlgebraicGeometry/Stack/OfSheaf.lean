@@ -38,6 +38,11 @@ schemes (`StackInGroupoids.isEquivalence_lift_ofSheafMap_yoneda_map_app`).
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofSheafMap`: the morphism of stacks induced by a
   morphism of fppf sheaves, with `ofSheafMapId` and `ofSheafMapComp` comparing it with identities
   and composites.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.exists_ofSheafMap_eq`,
+  `TauCeti.AlgebraicGeometry.StackInGroupoids.ofSheafMap_injective`: every morphism between stacks
+  in setoids of fppf sheaves is induced by a unique morphism of sheaves.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.exists_ofSheafMap_yoneda_map_eq`: every morphism
+  between represented stacks is induced by a morphism of schemes.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofScheme`: the stack represented by a scheme, with
   `ofScheme.objEquiv` identifying the objects of its fibre over `T` with the morphisms `T ⟶ X`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofSheafMapCompIsoOfEq`: the invertible modification
@@ -86,6 +91,12 @@ def ofSheafMap {F G : Sheaf Scheme.fppfTopology (Type u)} (α : F ⟶ G) :
     (ofSheaf F).Hom (ofSheaf G) :=
   Pseudofunctor.ofPresheafMap α.hom
 
+/-- The underlying strong transformation is the one induced by the presheaf morphism. -/
+lemma ofSheafMap_def {F G : Sheaf Scheme.fppfTopology (Type u)} (α : F ⟶ G) :
+    ofSheafMap α = Pseudofunctor.ofPresheafMap α.hom := by
+  unfold ofSheafMap
+  rfl
+
 /-- The morphism of stacks induced by `α` applies `α` to the underlying elements. -/
 @[simp]
 lemma ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj {F G : Sheaf Scheme.fppfTopology (Type u)}
@@ -101,6 +112,13 @@ lemma ofSheafMap_app_toFunctor_obj {F G : Sheaf Scheme.fppfTopology (Type u)} (�
     (T : LocallyDiscrete Scheme.{u}ᵒᵖ) (x : (ofSheaf F).toSchPseudofunctor.obj T) :
     ((ofSheafMap α).app T).toFunctor.obj x = ⟨⟨α.hom.app T.as x.down.as⟩⟩ :=
   (rfl)
+
+/-- Every morphism between the stacks in setoids of fppf sheaves is induced by a morphism of
+sheaves. -/
+theorem exists_ofSheafMap_eq {F G : Sheaf Scheme.fppfTopology (Type u)}
+    (η : (ofSheaf F).Hom (ofSheaf G)) : ∃ α : F ⟶ G, η = ofSheafMap α := by
+  obtain ⟨α, hα⟩ := Pseudofunctor.exists_eq_ofPresheafMap η
+  exact ⟨⟨α⟩, hα.trans (ofSheafMap_def _).symm⟩
 
 open scoped Pseudofunctor.StrongTrans in
 /-- The morphism of stacks induced by the identity of an fppf sheaf is isomorphic to the
@@ -124,6 +142,11 @@ def ofSheafMapComp {F G H : Sheaf Scheme.fppfTopology (Type u)} (α : F ⟶ G) (
 def ofScheme (X : Scheme.{u}) : StackInGroupoids.{u} :=
   ofSheaf (Scheme.fppfTopology.yoneda.obj X)
 
+/-- The fibres of the stack represented by a scheme are discrete categories. -/
+instance isDiscrete_ofScheme_obj (X : Scheme.{u}) (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
+    IsDiscrete ((ofScheme X).toSchPseudofunctor.obj S) :=
+  isDiscrete_ofSheaf_obj _ S
+
 /-- The objects of the fibre of the stack represented by `X` over `T` are the morphisms
 `T ⟶ X`. -/
 def ofScheme.objEquiv (X T : Scheme.{u}) :
@@ -138,6 +161,21 @@ lemma ofScheme.objEquiv_map_toFunctor_obj (X : Scheme.{u}) {T T' : Scheme.{u}} (
     ofScheme.objEquiv X T' (((ofScheme X).toSchPseudofunctor.map f.op.toLoc).toFunctor.obj M) =
       f ≫ ofScheme.objEquiv X T M :=
   ofSheaf.objEquiv_map_toFunctor_obj _ f M
+
+/-- A morphism of fppf sheaves is determined by the morphism of stacks in setoids it induces. -/
+lemma ofSheafMap_injective {F G : Sheaf Scheme.fppfTopology (Type u)} :
+    Function.Injective (ofSheafMap : (F ⟶ G) → (ofSheaf F).Hom (ofSheaf G)) := fun α β h ↦ by
+  rw [ofSheafMap_def, ofSheafMap_def] at h
+  exact Sheaf.hom_ext (Pseudofunctor.eq_of_ofPresheafMap_modification
+    (h ▸ Pseudofunctor.StrongTrans.Modification.id _))
+
+/-- Every morphism between represented stacks is induced by a morphism of schemes. -/
+theorem exists_ofSheafMap_yoneda_map_eq {T Y : Scheme.{u}}
+    (y : (ofScheme T).Hom (ofScheme Y)) :
+    ∃ t : T ⟶ Y, y = ofSheafMap (Scheme.fppfTopology.yoneda.map t) := by
+  obtain ⟨α, rfl⟩ := exists_ofSheafMap_eq y
+  obtain ⟨t, rfl⟩ := Scheme.fppfTopology.yoneda.map_surjective α
+  exact ⟨t, rfl⟩
 
 open scoped Pseudofunctor.StrongTrans in
 /-- A commutative square `f ≫ α = g ≫ β` of fppf sheaves gives an invertible modification

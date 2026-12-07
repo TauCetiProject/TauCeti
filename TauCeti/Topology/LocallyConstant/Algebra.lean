@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Topology.DiscreteQuotient
 public import Mathlib.Topology.LocallyConstant.Algebra
+import Mathlib.Algebra.BigOperators.Pi
 
 /-!
 # Scalar towers and precomposition for locally constant functions
@@ -16,8 +17,9 @@ Mathlib equips `LocallyConstant X Y` with the pointwise actions on `Y`. This fil
 records that the pointwise actions inherit scalar towers and commuting actions from `Y`, which
 is what makes `LocallyConstant X N` a target for linear maps out of tensor products such as
 `N ⊗[R] M` with its `S`-module structure, and that evaluation commutes with finite sums
-(`LocallyConstant.finsetSum_apply`). On a finite discrete space every locally constant function
-is a combination of characteristic functions of points (`LocallyConstant.sum_smul_charFn`).
+(`LocallyConstant.finsetSum_apply`). A finite product of locally constant functions is locally
+constant (`IsLocallyConstant.finsetProd`). On a finite discrete space every locally constant
+function is a combination of characteristic functions of points (`LocallyConstant.sum_smul_charFn`).
 
 It also packages precomposition with a locally constant map `π : X → Y` as a linear map
 `IsLocallyConstant.funLeft` from all functions on `Y` to locally constant functions on `X`, the
@@ -58,7 +60,29 @@ theorem sum_smul_charFn [Fintype X] [DiscreteTopology X] [Semiring Y] (f : Local
   ext y
   simp [coe_charFn, Set.indicator_apply]
 
+/-- An integer cast into `LocallyConstant X Y` is the corresponding constant function. -/
+theorem intCast_eq_const [IntCast Y] (n : ℤ) : (n : LocallyConstant X Y) = const X (n : Y) :=
+  (rfl)
+
 end LocallyConstant
+
+namespace IsLocallyConstant
+
+/-- A finite product of locally constant functions is locally constant. -/
+@[to_additive /-- A finite sum of locally constant functions is locally constant. -/]
+theorem finsetProd {ι X M : Type*} [TopologicalSpace X] [CommMonoid M] (s : Finset ι)
+    {f : ι → X → M} (hf : ∀ i ∈ s, IsLocallyConstant (f i)) :
+    IsLocallyConstant fun x ↦ ∏ i ∈ s, f i x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.prod_empty]
+    exact IsLocallyConstant.const 1
+  | insert i s hi h =>
+    simp only [Finset.prod_insert hi]
+    exact (hf i (Finset.mem_insert_self i s)).mul (h fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))
+
+end IsLocallyConstant
 
 section FunLeft
 

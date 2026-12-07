@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Group.Basic
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Topology.Sets.Opens
 
 /-!
 # Upper halves of open planar sets
@@ -31,11 +32,21 @@ closed upper part of a conjugation-invariant open set
 conjugation-invariant open set lies in a conjugation-invariant open set with compact closure inside
 it (`TauCeti.exists_mapsTo_conj_between_and_isCompact_closure`). If the closure of `U` lies in `Ω`,
 the closure of `U ∩ {0 ≤ im}` lies in `Ω ∩ {0 ≤ im}`
-(`TauCeti.closure_inter_setOf_im_nonneg_subset`). A local property holds on
+(`TauCeti.closure_inter_setOf_im_nonneg_subset`), so if moreover the closure of `U` is compact,
+`U ∩ {0 ≤ im}` lies in an open set with compact closure in any open set containing `Ω ∩ {0 ≤ im}`
+(`TauCeti.exists_inter_setOf_im_nonneg_subset_and_isCompact_closure`). A local property holds on
 `Ω ∩ {0 ≤ im}` once it holds on the upper half of `Ω` and on the half-discs centred on the real
 axis (`TauCeti.inter_setOf_im_nonneg_induction`). A function continuous on `Ω ∩ {0 ≤ im}` and
 zero on `Ω ∩ ℝ` is uniformly small near the axis on compact sets
 (`TauCeti.exists_forall_norm_lt_of_im_lt`).
+
+The non-real complex numbers are dense (`Complex.dense_setOf_im_ne_zero`).
+
+Vertical approaches `t ↦ x ± t * I` along `𝓝[>] 0` map into the open upper and lower half-plane
+neighbourhood filters at `x : ℝ` (`Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos`,
+`Real.tendsto_ofReal_sub_mul_I_nhdsWithin_im_neg`), and complex conjugation maps the open upper
+half-plane neighbourhood filter at `z : ℂ` into the open lower half-plane neighbourhood filter at
+`conj z` (`Complex.tendsto_conj_nhdsWithin_im_pos`).
 -/
 
 public noncomputable section
@@ -145,6 +156,19 @@ theorem closure_inter_setOf_im_nonneg_subset {Ω U : Set ℂ} (hUΩ : closure U 
   (closure_minimal (Set.inter_subset_inter_left _ subset_closure)
     (isClosed_closure.inter (Complex.isClosed_setOfPred_le_im 0))).trans
     (Set.inter_subset_inter_left _ hUΩ)
+
+/-- If `Ω₁ ∩ {0 ≤ im} ⊆ Ω₂` for an open `Ω₂`, the closed upper part `U ∩ {0 ≤ im}` of a set `U` with
+compact closure in `Ω₁` lies in an open set with compact closure in `Ω₂`. -/
+theorem exists_inter_setOf_im_nonneg_subset_and_isCompact_closure {Ω₁ : Set ℂ} {Ω₂ : Opens ℂ}
+    (hΩ : Ω₁ ∩ {z | 0 ≤ z.im} ⊆ Ω₂) {U : Set ℂ} (hUc : IsCompact (closure U))
+    (hUΩ : closure U ⊆ Ω₁) :
+    ∃ W : Opens ℂ, U ∩ {z | 0 ≤ z.im} ⊆ W ∧ closure (W : Set ℂ) ⊆ Ω₂ ∧
+      IsCompact (closure (W : Set ℂ)) :=
+  (Opens.exists_between_and_isCompact_closure
+    (hUc.of_isClosed_subset isClosed_closure (closure_mono Set.inter_subset_left))
+    ((closure_inter_setOf_im_nonneg_subset hUΩ).trans hΩ)).imp
+    fun _ h => ⟨subset_closure.trans h.1, h.2⟩
+
 /-- **Induction on half-discs.** A property `P` of subsets of `ℂ` holds on `Ω ∩ {0 ≤ im}` if it
 can be checked on relative neighbourhoods of each point, and holds on the upper half
 `Ω ∩ {0 < im}` and on the half-discs `ball x r ∩ {0 ≤ im}` centred on the real axis inside `Ω`. -/
@@ -167,6 +191,47 @@ theorem inter_setOf_im_nonneg_induction {Ω : Opens ℂ} (P : Set ℂ → Prop)
         fun w hw => ⟨hw.1, hw.2.2⟩⟩, hbd z.re r hr hrΩ⟩
 
 end TauCeti
+
+namespace Real
+
+/-- Approaching a real point `x` vertically from above along `t ↦ x + t * I` (`t → 0+`) maps into
+the open upper half-plane neighbourhood filter at `x`. -/
+theorem tendsto_ofReal_add_mul_I_nhdsWithin_im_pos (x : ℝ) :
+    Filter.Tendsto (fun t : ℝ ↦ (x : ℂ) + t * Complex.I) (𝓝[>] 0) (𝓝[{z : ℂ | 0 < z.im}] x) := by
+  have hcont : Continuous fun t : ℝ ↦ (x : ℂ) + t * Complex.I :=
+    continuous_const.add (Complex.continuous_ofReal.mul continuous_const)
+  simpa using (hcont.continuousWithinAt (s := Set.Ioi 0) (x := 0)).tendsto_nhdsWithin
+    fun t ht ↦ by simpa using ht
+
+end Real
+
+namespace Complex
+
+/-- The non-real complex numbers are dense in `ℂ`. -/
+theorem dense_setOf_im_ne_zero : Dense {z : ℂ | z.im ≠ 0} :=
+  (dense_compl_singleton (0 : ℝ)).preimage isOpenMap_im
+
+open scoped ComplexConjugate in
+/-- Complex conjugation maps the open upper half-plane neighbourhood filter at `z` into the open
+lower half-plane neighbourhood filter at `conj z`. -/
+theorem tendsto_conj_nhdsWithin_im_pos (z : ℂ) :
+    Filter.Tendsto (conj : ℂ → ℂ) (𝓝[{w : ℂ | 0 < w.im}] z)
+      (𝓝[{w : ℂ | w.im < 0}] (conj z)) :=
+  Complex.continuous_conj.continuousWithinAt.tendsto_nhdsWithin fun w hw ↦ by simpa using hw
+
+end Complex
+
+namespace Real
+
+/-- Approaching a real point `x` vertically from below along `t ↦ x - t * I` (`t → 0+`) maps into
+the open lower half-plane neighbourhood filter at `x`. -/
+theorem tendsto_ofReal_sub_mul_I_nhdsWithin_im_neg (x : ℝ) :
+    Filter.Tendsto (fun t : ℝ ↦ (x : ℂ) - t * Complex.I) (𝓝[>] 0) (𝓝[{z : ℂ | z.im < 0}] x) := by
+  simpa [Function.comp_def, sub_eq_add_neg] using
+    (Complex.tendsto_conj_nhdsWithin_im_pos (x : ℂ)).comp
+      (tendsto_ofReal_add_mul_I_nhdsWithin_im_pos x)
+
+end Real
 
 /-- The interior of the half-disc `Ω ∩ {0 ≤ im}`, as an open set, is the upper half of `Ω`. -/
 theorem TopologicalSpace.Opens.interior_inter_setOf_im_nonneg_eq_upperHalf (Ω : Opens ℂ) :

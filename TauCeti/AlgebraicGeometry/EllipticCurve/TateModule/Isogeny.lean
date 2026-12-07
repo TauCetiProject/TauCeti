@@ -24,7 +24,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.Unramified
 -- Proof-only: a prime different from the residue characteristic.
 import TauCeti.Algebra.CharP.Lemmas
 -- Proof-only: a `p`-primary image of a torsion point has a `p`-primary preimage.
-import TauCeti.GroupTheory.Torsion
+import TauCeti.Algebra.Group.Primary.Basic
 -- Proof-only: a prime different from the residue characteristic is nonzero in `K^{alg}`.
 import TauCeti.NumberTheory.LocalField.NatCastValuation
 -- Proof-only: the order of the residue field is prime to the integers nonzero in it.
@@ -145,7 +145,7 @@ theorem point_map_eq_self_of_nsmul_eq_zero {W₁ W₂ : WeierstrassCurve.Affine 
       ((Hom.degree_eq_zero_iff f).not.2 hf) (pow_ne_zero k hℓ.ne_zero), hd.symm⟩
   -- so some point `P₀` of `ℓ`-power order has the same image as `P`
   obtain ⟨P₀, ⟨n, hP₀⟩, hfP₀⟩ :=
-    exists_mem_primaryComponent_apply_eq f.pointMapHom hℓ hP ⟨k, by simpa using hQ⟩
+    exists_mem_primaryComponent_apply_eq f.pointMapHom hP ⟨k, by simpa using hQ⟩
   -- `f` commutes with `σ`, which fixes `P₀`
   have hσ := Hom.pointMap_map_algebraMap_map (Hom.ofIsogeny φ) σ.toAlgHom P₀
   simp only [Hom.pointMapHom_apply] at hfP₀
