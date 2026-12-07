@@ -129,6 +129,23 @@ theorem matrixDeriv_apply (A : Matrix ι ι ℝ) (s : Cₛ^∞⟮I; ι → ℝ, 
     CovariantDerivative.alongVectorField_apply, CovariantDerivative.trivial_apply]
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The zero matrix gives the zero operator: `0 ∇_X = 0`. -/
+@[simp]
+theorem matrixDeriv_zero : matrixDeriv X (0 : Matrix ι ι ℝ) = 0 :=
+  LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ by
+    rw [matrixDeriv_apply, LinearMap.zero_apply, ContMDiffSection.coe_zero, Pi.zero_apply]
+    exact Matrix.zero_mulVec _
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The identity matrix gives the derivative along `X`: `1 ∇_X = ∇_X`. -/
+theorem matrixDeriv_one [DecidableEq ι] :
+    matrixDeriv X (1 : Matrix ι ι ℝ) =
+      (CovariantDerivative.trivial (I := I) (M := M) (ι → ℝ)).alongVectorField X :=
+  LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ by
+    rw [matrixDeriv_apply, Matrix.one_mulVec, CovariantDerivative.alongVectorField_apply,
+      CovariantDerivative.trivial_apply]
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- `A ∇_X` has order at most one. -/
 theorem matrixDeriv_mem_differentialOperators_one (A : Matrix ι ι ℝ) :
     matrixDeriv X A ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯
@@ -207,12 +224,11 @@ theorem lie_matrixDeriv_matrixAction_mem_differentialOperators_zero_iff
       BoundarylessManifold.isInteriorPoint hx h
   · -- In both cases the commutator `⁅A, B⁆ ∇_X` is zero.
     have h0 : matrixDeriv X ⁅A, B⁆ = 0 := by
-      refine LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_
       rcases h with rfl | h
-      · simp only [matrixDeriv_apply, ContMDiffSection.coe_zero, Pi.zero_apply, map_zero]
+      · refine LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_
+        simp only [matrixDeriv_apply, ContMDiffSection.coe_zero, Pi.zero_apply, map_zero]
         exact Matrix.mulVec_zero _
-      · rw [matrixDeriv_apply, commute_iff_lie_eq.1 h]
-        exact Matrix.zero_mulVec _
+      · exact commute_iff_lie_eq.1 h ▸ matrixDeriv_zero X
     rw [lie_matrixDeriv_matrixAction, h0]
     exact zero_mem _
 
@@ -226,16 +242,8 @@ theorem lie_alongVectorField_matrixAction_mem_differentialOperators_zero (B : Ma
       differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; ι → ℝ, Bundle.Trivial M (ι → ℝ)⟯
         Cₛ^∞⟮I; ι → ℝ, Bundle.Trivial M (ι → ℝ)⟯ 0 := by
   classical
-  have h1 : matrixDeriv X 1 =
-      (CovariantDerivative.trivial (I := I) (M := M) (ι → ℝ)).alongVectorField X :=
-    LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ by
-      rw [matrixDeriv_apply, Matrix.one_mulVec, CovariantDerivative.alongVectorField_apply,
-        CovariantDerivative.trivial_apply]
-  have h0 : matrixDeriv X (0 : Matrix ι ι ℝ) = 0 :=
-    LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ by
-      rw [matrixDeriv_apply, LinearMap.zero_apply, ContMDiffSection.coe_zero, Pi.zero_apply]
-      exact Matrix.zero_mulVec _
-  rw [← h1, lie_matrixDeriv_matrixAction, (Commute.one_left B).lie_eq, h0]
+  rw [← matrixDeriv_one, lie_matrixDeriv_matrixAction, (Commute.one_left B).lie_eq,
+    matrixDeriv_zero]
   exact zero_mem _
 
 /-! ### The check with `e₁₂` and `e₂₁` -/
