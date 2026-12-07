@@ -63,11 +63,23 @@ theorem freePairingWithNorms_one_right (x : FreeAlgebra R I) :
     freePairingWithNorms χ c x 1 = algebraMapInv x := by
   simp [freePairingWithNorms_apply]
 
+/-- Pairing with a scalar on the left multiplies the constant term by that scalar. -/
+@[simp]
+theorem freePairingWithNorms_algebraMap_left (r : R) (y : FreeAlgebra R I) :
+    freePairingWithNorms χ c (algebraMap R (FreeAlgebra R I) r) y = r * algebraMapInv y := by
+  simp [freePairingWithNorms_apply]
+
 /-- Left multiplication by a generator is adjoint to its skew derivative times its norm. -/
 @[simp]
 theorem freePairingWithNorms_ι_mul_left (i : I) (x y : FreeAlgebra R I) :
     freePairingWithNorms χ c (ι R i * x) y =
       c i * freePairingWithNorms χ c x (freeRemove χ i y) := by
+  simp [freePairingWithNorms_apply]
+
+/-- Pairing with a generator gives its norm times the constant term of the skew derivative. -/
+@[simp]
+theorem freePairingWithNorms_ι_left (i : I) (y : FreeAlgebra R I) :
+    freePairingWithNorms χ c (ι R i) y = c i * algebraMapInv (freeRemove χ i y) := by
   simp [freePairingWithNorms_apply]
 
 /-- For a braiding symmetric at `i`, right multiplication by generator `i` is adjoint to its
@@ -79,11 +91,9 @@ theorem freePairingWithNorms_mul_ι_left {i : I} (hχ : ∀ j, χ i j = χ j i)
   simp [freePairingWithNorms_apply, freePairing_mul_ι_left χ hχ]
 
 /-- The free generators are orthogonal with norms `c i`. -/
-@[simp]
 theorem freePairingWithNorms_ι_ι (i j : I) :
     freePairingWithNorms χ c (ι R i) (ι R j) = if i = j then c i else 0 := by
-  simp only [freePairingWithNorms_apply, freeHalfScale_ι, map_smul, LinearMap.smul_apply,
-    smul_eq_mul, freePairing_ι_ι, mul_ite, mul_one, mul_zero]
+  simp
 
 /-- Changing the generator norms preserves symmetry of the free pairing. -/
 theorem isSymm_freePairingWithNorms (hχ : ∀ i j, χ i j = χ j i) :
