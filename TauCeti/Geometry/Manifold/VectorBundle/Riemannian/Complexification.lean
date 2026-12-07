@@ -62,6 +62,8 @@ with `L²` methods.
   real inner products, `ℂ ⊗ E` is a `C^n` Riemannian bundle.
 * `Bundle.ContMDiffRiemannianMetric.isContMDiffRiemannianBundle_rclikeToReal_complexification`:
   the same with the real structures of the fibres read off their Hermitian metrics.
+* `Bundle.ContMDiffRiemannianMetric.continuousFiberNorm_complexification`: its norm is continuous on
+  the total space of `ℂ ⊗ E`.
 * `Bundle.ContMDiffRiemannianMetric.complexificationInnerProductSpace_inner`: the Hermitian metric
   in terms of real and imaginary parts.
 * `Bundle.ContMDiffRiemannianMetric.complexificationInnerProductSpace_inner_eq_complexification`:
@@ -232,6 +234,19 @@ theorem isContMDiffRiemannianBundle_complexification (g : ContMDiffRiemannianMet
   letI : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] E x) := g.complexificationRealInnerProductSpace
   ⟨⟨g.complexification.inner, g.complexification.contMDiff, fun x v w ↦
     g.complexificationRealInnerProductSpace_inner x v w⟩⟩
+
+/-- The norm `‖s + i t‖ = √(g(s, s) + g(t, t))` of the complexified metric is continuous on the
+total space of `ℂ ⊗ E`, as is the norm of any continuous Riemannian metric. This is the continuity
+of the fibre norm that the `L²` theory of sections of `ℂ ⊗ E` needs. -/
+theorem continuousFiberNorm_complexification (g : ContMDiffRiemannianMetric IB n F E) :
+    letI : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] E x) := g.complexificationNormedAddCommGroup
+    ContinuousFiberNorm (Complexification F) fun x ↦ ℂ ⊗[ℝ] E x :=
+  letI : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] E x) := g.complexificationNormedAddCommGroup
+  letI : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] E x) := g.complexificationRealInnerProductSpace
+  have := g.isContMDiffRiemannianBundle_complexification
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := IB) (n := n)
+    (F := Complexification F) (V := fun x ↦ ℂ ⊗[ℝ] E x)
+  inferInstance
 
 /-- **The Hermitian metric of the complexification**: the complex inner product on a fibre
 `ℂ ⊗[ℝ] E x` whose real part is the complexified metric,
