@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Bounded
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AdjointComp
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral.Mul
 
 /-!
@@ -151,8 +152,8 @@ theorem _root_.IsSelfAdjoint.spectralPVM_adjointComp_eq_map_sq {Q : H →ₗ.[�
     Q.adjointComp.spectralPVM
         (LinearPMap.isSelfAdjoint_adjointComp Q hQ.isClosed hQ.dense_domain) =
       (Q.spectralPVM hQ).map (fun t : ℝ ↦ t ^ 2) (measurable_id.pow_const 2) := by
-  apply (LinearPMap.isSelfAdjoint_adjointComp Q hQ.isClosed hQ.dense_domain).
-    spectralPVM_eq_map_of_spectralIntegral_ofReal_eq
+  have h := LinearPMap.isSelfAdjoint_adjointComp Q hQ.isClosed hQ.dense_domain
+  apply h.spectralPVM_eq_map_of_spectralIntegral_ofReal_eq
   exact ((Q.spectralPVM hQ).adjointComp_spectralIntegral_ofReal measurable_id).symm.trans
     (congrArg LinearPMap.adjointComp hQ.spectralIntegral_ofReal_spectralPVM)
 
