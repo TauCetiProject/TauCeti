@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.LinearMultistep.Basic
 import Mathlib.Algebra.Polynomial.Taylor
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.Taylor.Basic
 
 /-!
@@ -36,17 +37,24 @@ are bounded by Taylor's theorem in the normed space, `TauCeti.norm_sub_taylorWit
 This defect bound is what combines with a discrete stability estimate to give the rate of
 convergence of a method.
 
+A method *has order at least `p`* (`LinearMultistepMethod.HasOrder`) when, along every smooth real
+function `y`, the defect for the field `y'` is bounded by `C h^(p+1)` uniformly over the steps that
+fit in any given bounded interval. This holds exactly when the order conditions hold up to `p`
+(`LinearMultistepMethod.hasOrder_iff_orderConditions`): sufficiency is the defect bound, and
+necessity comes from `y (t) = t^q`, whose defect at `0` is the single monomial `h^q c_q`
+(`LinearMultistepMethod.defect_pow`), with `c_q = ∑ j, α j j^q - q ∑ j, β j j^(q-1)`.
+
 ## References
 
 * E. Süli, *Numerical Solution of Ordinary Differential Equations*, lecture notes, University of
-  Oxford, 2022, Section 3.2, (46) and (47).
+  Oxford, 2022, Section 3.2, Definition 6, (46) and (47).
 * D. Mirzaei, *Lecture notes: numerical solution of ODEs*, arXiv:2412.19959, 2024, Theorem 6.3.
 -/
 
 public section
 
-open Polynomial Set
-open scoped Nat
+open Filter Polynomial Set Topology Asymptotics
+open scoped Nat ContDiff
 
 namespace TauCeti
 
@@ -327,6 +335,115 @@ theorem norm_defect_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   rw [hdef]
   exact norm_sum_smul_sub_smul_sum_smul_le hpos.le hR hS
 
+/-! ### Order -/
+
+/-- The defect of `s ↦ s^q` at `0`, for its derivative `s ↦ q s^(q-1)` as the field, is the
+monomial `h^q (∑ j, α j j^q - q ∑ j, β j j^(q-1))`: it vanishes for every step exactly when the
+order condition for `q` holds. -/
+theorem defect_pow (q : ℕ) (h : ℝ) :
+    m.defect (fun s _ ↦ (q : ℝ) * s ^ (q - 1)) (fun s ↦ s ^ q) 0 h =
+      h ^ q * (∑ j : Fin (k + 1), m.α j * ((j : ℕ) : ℝ) ^ q -
+        q * ∑ j : Fin (k + 1), m.β j * ((j : ℕ) : ℝ) ^ (q - 1)) := by
+  rcases q with _ | q
+  · simp [defect_def]
+  · simp only [defect_def, zero_add, smul_eq_mul, mul_pow, Nat.add_sub_cancel, mul_sub,
+      Finset.mul_sum]
+    congr 1 <;> refine Finset.sum_congr rfl fun j _ ↦ ?_ <;> push_cast <;> ring
+
+/-- A method has order at least `p` when, for every smooth `y : ℝ → ℝ` and every interval
+`[a, b]`, there is `C` with `|∑ j, α j y (t + j h) - h ∑ j, β j y' (t + j h)| ≤ C h^(p+1)` whenever
+`a ≤ t`, `0 ≤ h` and `t + k h ≤ b`. The expression is the defect of `y` for the field `y'`, of
+which `y` is a solution. -/
+def HasOrder (p : ℕ) : Prop :=
+  ∀ y : ℝ → ℝ, ContDiff ℝ ∞ y → ∀ a b : ℝ, ∃ C : ℝ, ∀ t h : ℝ, a ≤ t → 0 ≤ h →
+    t + k * h ≤ b →
+      |∑ j : Fin (k + 1), m.α j * y (t + (j : ℕ) * h) -
+          h * ∑ j : Fin (k + 1), m.β j * deriv y (t + (j : ℕ) * h)| ≤ C * h ^ (p + 1)
+
+/-- Unfolding the order of a method. -/
+theorem hasOrder_iff {p : ℕ} :
+    m.HasOrder p ↔ ∀ y : ℝ → ℝ, ContDiff ℝ ∞ y → ∀ a b : ℝ, ∃ C : ℝ, ∀ t h : ℝ, a ≤ t → 0 ≤ h →
+      t + k * h ≤ b →
+        |∑ j : Fin (k + 1), m.α j * y (t + (j : ℕ) * h) -
+            h * ∑ j : Fin (k + 1), m.β j * deriv y (t + (j : ℕ) * h)| ≤ C * h ^ (p + 1) :=
+  Iff.rfl
+
+variable {m}
+
+/-- A method of order at least `p` satisfies the order conditions up to `p`. -/
+theorem HasOrder.orderConditions {p : ℕ} (h : m.HasOrder p) : m.OrderConditions p := by
+  intro q hq
+  obtain ⟨C, hC⟩ := h (· ^ q) (contDiff_id.pow q) 0 1
+  set c := ∑ j : Fin (k + 1), m.α j * ((j : ℕ) : ℝ) ^ q -
+    q * ∑ j : Fin (k + 1), m.β j * ((j : ℕ) : ℝ) ^ (q - 1)
+  -- the defect of `s ↦ s^q` at `0` is `h^q c`, so `h^q c = O(h^(p+1)) = o(h^q)` as `h → 0⁺`
+  have hbound : ∀ᶠ h in 𝓝[>] (0 : ℝ), ‖h ^ q * c‖ ≤ C * ‖h ^ (p + 1)‖ := by
+    filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / (k + 1) by positivity)] with h ⟨hpos, hh⟩
+    have hk : (0 : ℝ) + k * h ≤ 1 := by
+      rw [lt_div_iff₀ (by positivity)] at hh
+      nlinarith
+    rw [Real.norm_eq_abs, Real.norm_of_nonneg (by positivity), ← m.defect_pow q h]
+    simpa [defect_def, deriv_pow_field] using hC 0 h le_rfl hpos.le hk
+  have ho : (fun h : ℝ ↦ h ^ q * c) =o[𝓝[>] 0] fun h ↦ h ^ q :=
+    (IsBigO.of_bound C hbound).trans_isLittleO
+      ((isLittleO_pow_pow (by omega)).mono nhdsWithin_le_nhds)
+  -- hence the constant `c` tends to `0`
+  have hc : Tendsto (fun _ : ℝ ↦ c) (𝓝[>] 0) (𝓝 0) := by
+    refine ((isLittleO_iff_tendsto fun h hh ↦ by simp [hh]).1 ho).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with h (hpos : 0 < h)
+    field_simp
+  exact sub_eq_zero.1 (tendsto_nhds_unique tendsto_const_nhds hc)
+
+/-- A method satisfying the order conditions up to `p` has order at least `p`. -/
+theorem OrderConditions.hasOrder {p : ℕ} (hord : m.OrderConditions p) : m.HasOrder p := by
+  intro y hy a b
+  have hα : ∑ j : Fin (k + 1), m.α j = 0 := by simpa using hord.rho_eval_one
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · -- a `0`-step method: `α 0 = 0`, and `β 0 = 0` unless `p = 0`
+    obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
+      (hy.continuous_deriv (by simp)).continuousOn (s := Icc a b)
+    refine ⟨|m.β 0| * M, fun t h hat hh htb ↦ ?_⟩
+    have hα0 : m.α 0 = 0 := by simpa using hα
+    have hyM : |deriv y t| ≤ M := by simpa using hM t ⟨hat, by simpa using htb⟩
+    rcases p with _ | p
+    · have := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hyM (abs_nonneg (m.β 0))) hh
+      simp [hα0, abs_mul, abs_of_nonneg hh]
+      linarith
+    · have hβ0 : m.β 0 = 0 := by simpa using (hord 1 (by omega)).symm
+      simp [hα0, hβ0]
+  -- a method with `0 < k`: the defect bound on `[t, t + k h] ⊆ [a, b]`
+  have hyp : ContDiff ℝ (p + 1 : ℕ) y := contDiff_infty.1 hy (p + 1)
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (hyp.continuous_iteratedDeriv' (p + 1)).continuousOn (s := Icc a b)
+  refine ⟨M * ∑ j : Fin (k + 1), (|m.α j| * ((j : ℕ) : ℝ) ^ (p + 1) / (p + 1)! +
+    |m.β j| * ((j : ℕ) : ℝ) ^ p / p !), fun t h hat hh htb ↦ ?_⟩
+  rcases hh.eq_or_lt with rfl | hpos
+  · simp [← Finset.sum_mul, hα]
+  have hI : Icc t (t + k * h) ⊆ Icc a b := Icc_subset_Icc hat htb
+  have hlt : t < t + k * h := lt_add_of_pos_right t (mul_pos (Nat.cast_pos.2 hk) hpos)
+  have hdef := m.norm_defect_le (f := fun s _ ↦ deriv y s) hk hpos.le hord
+    (fun s _ ↦ (hy.differentiable (by simp)).differentiableAt.hasDerivAt.hasDerivWithinAt)
+    (by exact_mod_cast hyp.contDiffOn) (M := M) fun s hs ↦ by
+      rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc hlt) hyp.contDiffAt hs]
+      exact hM s (hI hs)
+  rw [defect_def, Real.norm_eq_abs] at hdef
+  simp only [smul_eq_mul] at hdef
+  exact hdef.trans_eq (by ring)
+
+variable (m)
+
+/-- **Order and the order conditions.** A linear multistep method has order at least `p`, its
+defect along every smooth curve being `O(h^(p+1))`, if and only if it satisfies the order
+conditions up to `p`. -/
+theorem hasOrder_iff_orderConditions {p : ℕ} : m.HasOrder p ↔ m.OrderConditions p :=
+  ⟨HasOrder.orderConditions, OrderConditions.hasOrder⟩
+
+variable {m}
+
+/-- A method of order at least `p` has order at least any `q ≤ p`. -/
+theorem HasOrder.mono {p q : ℕ} (h : m.HasOrder p) (hqp : q ≤ p) : m.HasOrder q :=
+  (h.orderConditions.mono hqp).hasOrder
+
 -- The two-step Adams–Bashforth method satisfies the order conditions up to 2 but not up to 3.
 example : ∃ m : LinearMultistepMethod 2,
     m.α = ![0, -1, 1] ∧ m.β = ![-1 / 2, 3 / 2, 0] ∧
@@ -336,6 +453,22 @@ example : ∃ m : LinearMultistepMethod 2,
     interval_cases q <;> norm_num [Fin.sum_univ_succ]
   · intro h
     have h3 := h 3 le_rfl
+    norm_num [Fin.sum_univ_succ] at h3
+
+-- For the two-step Adams–Bashforth method and `y = t³`, the defect at `0` is `5h³/2`, so its
+-- order is exactly `2`.
+example (h : ℝ) :
+    (⟨![0, -1, 1], ![-1 / 2, 3 / 2, 0]⟩ : LinearMultistepMethod 2).defect
+      (fun s _ ↦ 3 * s ^ 2) (· ^ 3) 0 h = 5 / 2 * h ^ 3 := by
+  norm_num [defect_def, Fin.sum_univ_succ]
+  ring
+
+example : (⟨![0, -1, 1], ![-1 / 2, 3 / 2, 0]⟩ : LinearMultistepMethod 2).HasOrder 2 ∧
+    ¬ (⟨![0, -1, 1], ![-1 / 2, 3 / 2, 0]⟩ : LinearMultistepMethod 2).HasOrder 3 := by
+  simp only [hasOrder_iff_orderConditions]
+  refine ⟨fun q hq ↦ ?_, fun h ↦ ?_⟩
+  · interval_cases q <;> norm_num [Fin.sum_univ_succ]
+  · have h3 := h 3 le_rfl
     norm_num [Fin.sum_univ_succ] at h3
 
 end LinearMultistepMethod
