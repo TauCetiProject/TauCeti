@@ -258,11 +258,9 @@ theorem exists_equiv_of_sigma_equiv {ι s t : Type*} [Finite ι] [Nonempty ι] [
     refine Fintype.card_congr (Equiv.subtypeEquiv eMatch fun p ↦ ?_)
     have hclsp : clsL p.snd = clsR (eMatch p).snd := Quotient.sound (heMatch p)
     rw [hclsp]
-  let e : s ≃ t := (Equiv.sigmaFiberEquiv clsL).symm.trans <|
-    (Equiv.sigmaCongrRight fun c ↦ Fintype.equivOfCardEq (hcard c)).trans
-      (Equiv.sigmaFiberEquiv clsR)
-  exact ⟨e, fun i ↦ Quotient.exact (by simpa [e, Equiv.sigmaFiberEquiv] using
-    ((Fintype.equivOfCardEq (hcard (clsL i))) ⟨i, rfl⟩).property.symm)⟩
+  let ef : ∀ c, {i : s // clsL i = c} ≃ {j : t // clsR j = c} :=
+    fun c ↦ Fintype.equivOfCardEq (hcard c)
+  exact ⟨Equiv.ofFiberEquiv ef, fun i ↦ Quotient.exact (Equiv.ofFiberEquiv_map ef i).symm⟩
 
 /-- **Krull-Schmidt cancellation of a finite nonempty power**: if `M` has finite length, `N` is
 Artinian, and `(ι → M) ≃ₗ[A] (ι → N)` for a finite nonempty index type `ι`, then `M ≃ₗ[A] N`. -/

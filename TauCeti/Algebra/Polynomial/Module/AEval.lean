@@ -169,34 +169,14 @@ theorem nonempty_map_linearEquiv_fun {k₀ k' n : Type*} [Field k₀] [Field k']
     simp only [coordEquiv, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
       Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.GeneralLinearGroup.map_apply,
       map_sum, ← Algebra.smul_def, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  let ψ := (AEval'.of (((γ.map (algebraMap k₀ k') : Matrix.GeneralLinearGroup n k') :
-      Matrix n n k').mulVecLin.restrictScalars k₀)).symm.trans
-    (coordEquiv.trans (LinearEquiv.piCongrRight fun _ : Fin d ↦
-      AEval'.of (γ : Matrix n n k₀).mulVecLin))
-  have hX (w : n → k') : ψ ((Polynomial.X : k₀[X]) • AEval'.of _ w) =
-      (Polynomial.X : k₀[X]) • ψ (AEval'.of _ w) := by
-    ext j
-    rw [AEval'.X_smul_of, Pi.smul_apply]
-    simp only [ψ, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
-      LinearEquiv.piCongrRight_apply, LinearMap.restrictScalars_apply]
-    rw [AEval'.X_smul_of, hcoord w j]
-  refine ⟨{
-    toFun := ψ
-    invFun := ψ.symm
-    map_add' := ψ.map_add
-    left_inv := ψ.left_inv
-    right_inv := ψ.right_inv
-    map_smul' := fun p x ↦ ?_ }⟩
-  obtain ⟨v, rfl⟩ := (AEval'.of _).surjective x
-  simp only [RingHom.id_apply]
-  induction p using Polynomial.induction_on' generalizing v with
-  | add p q hp hq => rw [add_smul, add_smul, map_add, hp, hq]
-  | monomial m c =>
-    induction m generalizing v with
-    | zero => ext j; simp [ψ, Polynomial.monomial_zero_left]
-    | succ m ih =>
-      have hstep : Polynomial.monomial (m + 1) c = Polynomial.monomial m c * Polynomial.X := by
-        rw [mul_comm, Polynomial.X_mul_monomial]
-      rw [hstep, mul_smul, mul_smul, AEval'.X_smul_of, ih, ← AEval'.X_smul_of, hX]
+  let ψ : (n → k') ≃ₗ[k₀] (Fin d → AEval' (γ : Matrix n n k₀).mulVecLin) :=
+    coordEquiv.trans (LinearEquiv.piCongrRight fun _ : Fin d ↦
+      AEval'.of (γ : Matrix n n k₀).mulVecLin)
+  refine ⟨LinearEquiv.ofAEval (((γ.map (algebraMap k₀ k') : Matrix.GeneralLinearGroup n k') :
+      Matrix n n k').mulVecLin.restrictScalars k₀) ψ fun w ↦ ?_⟩
+  ext j
+  simp only [ψ, LinearEquiv.trans_apply, LinearEquiv.piCongrRight_apply,
+    Pi.smul_apply, AEval'.X_smul_of]
+  exact congrArg (AEval'.of (γ : Matrix n n k₀).mulVecLin) (hcoord w j)
 
 end Module.AEval'

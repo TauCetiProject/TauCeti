@@ -44,9 +44,8 @@ the character induced from the trivial character of the normal subgroup `GL_m(k'
 ## Main results
 
 * `TauCeti.HallAlgebra.shintaniNorm_def`: unfolding of `shintaniNorm` to `MonoidHom.twistedNorm`.
-* `TauCeti.HallAlgebra.inl_mul_inr_pow_eq_twistedNorm`,
-  `TauCeti.HallAlgebra.inl_mul_inr_pow_orderOf_eq_shintaniNorm`,
-  `TauCeti.HallAlgebra.shintaniNorm_twisted_conj`: twisted-norm powers in `GalSemidirect k k' n`
+* `TauCeti.HallAlgebra.inl_mul_inr_pow_orderOf_eq_shintaniNorm`,
+  `TauCeti.HallAlgebra.shintaniNorm_twisted_conj`: `(inl δ * inr σ) ^ orderOf σ = inl (Nm_σ(δ))`
   and behavior of `Nm_σ` under `σ`-twisted conjugation.
 * `TauCeti.HallAlgebra.exists_conj_pow_orderOf_eq_map`,
   `TauCeti.HallAlgebra.exists_isConj_map_shintaniNorm`: every `inl δ * inr σ` is conjugate by
@@ -96,27 +95,11 @@ theorem shintaniNorm_def (σ : k' ≃ₐ[k] k') (δ : GL n k') :
       MonoidHom.twistedNorm (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom (orderOf σ) δ :=
   (rfl)
 
-/-- `(inl δ * inr σ) ^ m = inl (twistedNorm σ m δ) * inr (σ ^ m)` in `GalSemidirect k k' n`. -/
-theorem inl_mul_inr_pow_eq_twistedNorm (σ : k' ≃ₐ[k] k') (m : ℕ) (δ : GL n k') :
-    (inl δ * inr σ : GalSemidirect k k' n) ^ m =
-      inl (MonoidHom.twistedNorm (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom m δ) *
-        inr (σ ^ m) := by
-  induction m with
-  | zero => simp [MonoidHom.twistedNorm_zero]
-  | succ m ih =>
-    rw [pow_succ', ih, pow_succ', MonoidHom.twistedNorm_succ]
-    refine SemidirectProduct.ext ?_ (by simp [mul_assoc])
-    simp only [SemidirectProduct.mul_left, SemidirectProduct.left_inl,
-      SemidirectProduct.left_inr, SemidirectProduct.right_inl, SemidirectProduct.right_inr,
-      map_one, mul_one, one_mul, mul_assoc]
-    -- `MulEquiv.coe_toMonoidHom` identifies `(glMapMulAut ... σ).toMonoidHom` with `glMapMulAut`.
-    rfl
-
 /-- Inside `GalSemidirect k k' n`, `(inl δ * inr σ) ^ orderOf σ = inl (shintaniNorm σ δ)`. -/
 @[simp]
 theorem inl_mul_inr_pow_orderOf_eq_shintaniNorm (σ : k' ≃ₐ[k] k') (δ : GL n k') :
     (inl δ * inr σ : GalSemidirect k k' n) ^ orderOf σ = inl (shintaniNorm σ δ) := by
-  rw [inl_mul_inr_pow_eq_twistedNorm, pow_orderOf_eq_one, map_one, mul_one, shintaniNorm_def]
+  rw [TauCeti.inl_mul_inr_pow, pow_orderOf_eq_one, map_one, mul_one, shintaniNorm_def]
 
 /-- The Shintani norm of a `σ`-twisted conjugate of `δ` is conjugate to `shintaniNorm σ δ` in
 `GL_n(k')`. -/
@@ -272,16 +255,12 @@ theorem LiftsTo.zero_card_aut_smul_constOne {Z : Type*} [CommSemiring Z] [Algebr
     simp [Subgroup.indClassFun_apply_of_notMem H (1 : H → ℂ) hsH]
   · rw [descendsTo_self_iff]
     funext g
-    rw [Subgroup.indClassFun_apply]
     have hgH : inl g ∈ H := by simp [H]
-    let := Fintype.ofFinite (GalSemidirect k k' (Fin m) ⧸ H)
-    rw [Finset.sum_congr rfl fun t _ ↦ by
-      rw [dite_eq_left (by simpa [mul_assoc] using ‹H.Normal›.conj_mem' _ hgH (Quotient.out t)),
-        Pi.one_apply]]
-    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one,
+    rw [show (1 : H → ℂ) = fun x : H ↦ (1 : GalSemidirect k k' (Fin m) → ℂ) x from rfl,
+      H.indClassFun_comp_subtype_apply_of_normal (fun _ _ ↦ rfl) (inl g)]
+    simp only [hgH, ↓reduceIte, Pi.one_apply, nsmul_eq_mul, mul_one, H.index_eq_card,
       toClassFunction_apply, HallAlgebra.smul_apply, HallAlgebra.constOne_apply]
     congr 1
-    rw [← Nat.card_eq_fintype_card]
     exact Nat.card_congr
       (QuotientGroup.quotientKerEquivOfSurjective _ SemidirectProduct.rightHom_surjective).toEquiv
 
