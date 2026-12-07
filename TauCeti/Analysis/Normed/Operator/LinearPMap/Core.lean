@@ -101,7 +101,7 @@ theorem exists_mem_domain_tendsto_of_graph_subset_closure
       Tendsto (fun s : (A.domRestrict D).domain ↦ B ⟨s, hBD s.property⟩)
         (Filter.comap (fun s : (A.domRestrict D).domain ↦ ((s : E), (A.domRestrict D) s))
           (𝓝 ((x : E), A x))) (𝓝 (B ⟨x, hx⟩)) := by
-  haveI := A.graph_comap_neBot_of_graph_subset_closure hD x
+  have := A.graph_comap_neBot_of_graph_subset_closure hD x
   have hlim := A.graph_comap_tendsto D x
   obtain ⟨y, hy⟩ := cauchy_map_iff_exists_tendsto.mp hC
   obtain ⟨hx, hvalue⟩ := B.mem_domain_of_isClosed_graph_of_tendsto hB
@@ -133,7 +133,7 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
   classical
   let T := A.domRestrict D
   let M := Filter.comap (fun s : T.domain ↦ ((s : E), T s)) (𝓝 ((x : E), A x))
-  haveI := A.graph_comap_neBot_of_graph_subset_closure hD x
+  have := A.graph_comap_neBot_of_graph_subset_closure hD x
   have hlim := A.graph_comap_tendsto D x
   let z : T.domain →ₗ[R] A.domain := Submodule.inclusion domRestrict_le.1
   have hsnd : Tendsto (fun s ↦ A (z s)) M (𝓝 (A x)) :=
@@ -144,16 +144,16 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
       dist (B ⟨s, hBD s.property⟩) (B ⟨t, hBD t.property⟩) =
         dist (A (z s)) (A (z t)) := by
     have h := hnorm' (s - t)
-    rw [← Submodule.inclusion_apply hBD (s - t), map_sub, B.map_sub,
+    rw [← Submodule.inclusion_apply hBD (s - t), (Submodule.inclusion hBD).map_sub, B.map_sub,
       z.map_sub, A.map_sub] at h
     simpa only [dist_eq_norm, Submodule.inclusion_apply] using h
-  have hC : Cauchy (Filter.map (fun s ↦ B ⟨s, hBD s.property⟩) M) := by
+  have hC : Cauchy (Filter.map (fun s : T.domain ↦ B ⟨s, hBD s.property⟩) M) := by
     apply cauchy_map_iff'.mpr
     apply tendsto_uniformity_iff_dist_tendsto_zero.mpr
     have h := tendsto_uniformity_iff_dist_tendsto_zero.mp (cauchy_map_iff'.mp hsnd.cauchy_map)
     exact h.congr fun p ↦ (hdist p.1 p.2).symm
   obtain ⟨hx, hy⟩ := A.exists_mem_domain_tendsto_of_graph_subset_closure hBD hD hB x hC
-  have hnorm_lim : Tendsto (fun s ↦ ‖B ⟨s, hBD s.property⟩‖) M (𝓝 ‖A x‖) :=
+  have hnorm_lim : Tendsto (fun s : T.domain ↦ ‖B ⟨s, hBD s.property⟩‖) M (𝓝 ‖A x‖) :=
     hsnd.norm.congr fun s ↦ (hnorm' s).symm
   exact ⟨hx, tendsto_nhds_unique hy.norm hnorm_lim⟩
 

@@ -80,7 +80,7 @@ theorem isRelativelyBounded_of_graph_subset_closure (A : E →ₗ.[R] F)
       ‖B ⟨x, hx⟩‖ ≤ a * ‖(x : E)‖ + b * ‖A x‖ := by
     let T := A.domRestrict D
     let M := Filter.comap (fun s : T.domain ↦ ((s : E), T s)) (𝓝 ((x : E), A x))
-    haveI := A.graph_comap_neBot_of_graph_subset_closure hD x
+    have := A.graph_comap_neBot_of_graph_subset_closure hD x
     have hlim := A.graph_comap_tendsto D x
     have hfst := hlim.fst_nhds
     have hsnd := hlim.snd_nhds
