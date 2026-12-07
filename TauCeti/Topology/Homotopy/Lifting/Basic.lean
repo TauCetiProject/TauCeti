@@ -208,6 +208,16 @@ theorem HasHomotopyLiftingProperty.comp_subtypeVal (hp : HasHomotopyLiftingPrope
     exact hS (f x.2).property h'
   exact ⟨⟨fun x ↦ ⟨G x, hGS x⟩, by fun_prop⟩, hG, fun a ↦ Subtype.ext (hG₀ a)⟩
 
+/-- The homotopy lifting property passes to the corestriction `E → S` of `p` to a subset `S` of the
+base containing its range: a lift along `p` of a homotopy valued in `S` is a lift along the
+corestriction. -/
+theorem HasHomotopyLiftingProperty.codRestrict (hp : HasHomotopyLiftingProperty p A) {S : Set B}
+    (hS : ∀ e, p e ∈ S) : HasHomotopyLiftingProperty (Set.codRestrict p S hS) A := by
+  intro f H hH
+  obtain ⟨G, hG, hG₀⟩ := hp f ((⟨Subtype.val, continuous_subtypeVal⟩ : C(S, B)).comp H)
+    fun a ↦ congrArg Subtype.val (hH a)
+  exact ⟨G, funext fun x ↦ Subtype.ext (congrFun hG x), hG₀⟩
+
 /-- If the restriction `U.restrictPreimage p : p ⁻¹' U → U` over `U : Set B` has the homotopy
 lifting property with respect to `A`, then every homotopy `H : C(I × A, B)` valued in `U` whose
 initial map lifts along `p` to `f : C(A, E)` lifts along `p` to a homotopy `G : C(I × A, E)`
