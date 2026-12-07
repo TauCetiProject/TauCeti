@@ -10,8 +10,8 @@ public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 
 /-!
 # The `Lᵖ` norm of a smooth bump
@@ -66,12 +66,12 @@ theorem exists_seq_tendsto_rOut_zero_ae_eq_normed (p : ENNReal) (μ : Measure E)
     [IsFiniteMeasureOnCompacts μ] :
     ∃ (phi : ℕ → ContDiffBump c) (ρ : ℕ → Lp ℝ p μ), Tendsto (fun n ↦ (phi n).rOut) atTop (𝓝 0) ∧
       ∀ n, (ρ n : E → ℝ) =ᵐ[μ] (phi n).normed μ := by
-  let phi (n : ℕ) : ContDiffBump c :=
-    ⟨1 / ((n : ℝ) + 1) / 2, 1 / ((n : ℝ) + 1), by positivity, half_lt_self (by positivity)⟩
+  let phi : ℕ → ContDiffBump c := ContDiffBump.shrinking one_pos
   -- `normed` divides by a constant, so its support lies in that of the bump.
   have hsupp (n : ℕ) : HasCompactSupport ((phi n).normed μ) :=
     (phi n).hasCompactSupport.mono fun _ hx ↦ (div_ne_zero_iff.1 hx).1
   exact ⟨phi, fun n ↦ (((phi n).continuous_normed (μ := μ)).memLp_of_hasCompactSupport
-    (hsupp n)).toLp _, tendsto_one_div_add_atTop_nhds_zero_nat, fun n ↦ MemLp.coeFn_toLp _⟩
+    (hsupp n)).toLp _, ContDiffBump.tendsto_rOut_shrinking one_pos,
+    fun n ↦ MemLp.coeFn_toLp _⟩
 
 end TauCeti.ContDiffBump
