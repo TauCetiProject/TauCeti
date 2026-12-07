@@ -83,12 +83,7 @@ variable {F G R V : Type*} (B E : Type*) [Field F] [CommRing B] [Algebra F B]
 theorem lsmul_baseChange_mem_periodInvariants (ρ : Representation R G V) (r : R)
     {x : B ⊗[F] V} (hx : x ∈ (ρ.restrictScalars F).periodInvariants B E) :
     (Algebra.lsmul F F V r).baseChange B x ∈ (ρ.restrictScalars F).periodInvariants B E := by
-  have hmap : ∀ y : B ⊗[F] V, (Algebra.lsmul F F V r).baseChange B y =
-      TensorProduct.map (AlgHom.id F B).toLinearMap (Algebra.lsmul F F V r) y := fun y ↦ by
-    induction y using TensorProduct.inductionOn with
-    | tmul b v => simp
-    | add _ _ hy₁ hy₂ => simp [hy₁, hy₂]
-  rw [hmap x]
+  rw [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_def, ← AlgHom.toLinearMap_id]
   exact (ρ.restrictScalars F).tensorMap_mem_periodInvariants (AlgHom.id F B)
     (Algebra.lsmul F F V r) (fun g ↦ ⟨g, fun _ ↦ rfl, fun v ↦ by simp⟩) hx
 
@@ -98,33 +93,23 @@ def periodInvariantsLsmul (ρ : Representation R G V) :
     R →+* Module.End E ((ρ.restrictScalars F).periodInvariants B E) where
   toFun r := (ρ.restrictScalars F).periodInvariantsEnd B E (AlgHom.id F B)
     (Algebra.lsmul F F V r) (fun _ ↦ AlgHom.id_apply _)
-    (fun _ hx ↦ (ρ.restrictScalars F).tensorMap_mem_periodInvariants (AlgHom.id F B)
-      (Algebra.lsmul F F V r) (fun g ↦ ⟨g, fun _ ↦ rfl, fun v ↦ by simp⟩) hx)
+    (fun _ hx ↦ by
+      simpa [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_def] using
+        ρ.lsmul_baseChange_mem_periodInvariants B E r hx)
   map_one' := LinearMap.ext fun x ↦ Subtype.ext <| by
-    rw [periodInvariantsEnd_apply_coe, map_one, Module.End.one_eq_id, AlgHom.toLinearMap_id,
-      TensorProduct.map_id, LinearMap.id_apply, one_apply_eq_self]
+    simp [← LinearMap.lTensor_def, Module.End.one_eq_id]
   map_mul' r₁ r₂ := LinearMap.ext fun x ↦ Subtype.ext <| by
-    rw [mul_apply_eq_comp, periodInvariantsEnd_apply_coe, periodInvariantsEnd_apply_coe,
-      periodInvariantsEnd_apply_coe, map_mul, Module.End.mul_eq_comp, AlgHom.toLinearMap_id]
-    induction (x : B ⊗[F] V) using TensorProduct.inductionOn with
-    | tmul b v => simp
-    | add _ _ hx₁ hx₂ => simp [hx₁, hx₂]
-  map_zero' := LinearMap.ext fun x ↦ Subtype.ext <| by
-    rw [periodInvariantsEnd_apply_coe, map_zero, LinearMap.zero_apply, ZeroMemClass.coe_zero]
-    simp
+    simp [← LinearMap.lTensor_def, LinearMap.lTensor_mul]
+  map_zero' := LinearMap.ext fun x ↦ Subtype.ext <| by simp
   map_add' r₁ r₂ := LinearMap.ext fun x ↦ Subtype.ext <| by
-    rw [LinearMap.add_apply, Submodule.coe_add, periodInvariantsEnd_apply_coe,
-      periodInvariantsEnd_apply_coe, periodInvariantsEnd_apply_coe, map_add,
-      TensorProduct.map_add_right, LinearMap.add_apply]
+    simp [← LinearMap.lTensor_def]
 
 /-- Evaluation of `periodInvariantsLsmul` as an element of `B ⊗[F] V`. -/
 @[simp]
 theorem coe_periodInvariantsLsmul_apply (ρ : Representation R G V) (r : R)
     (x : (ρ.restrictScalars F).periodInvariants B E) :
     (ρ.periodInvariantsLsmul B E r x : B ⊗[F] V) = (Algebra.lsmul F F V r).baseChange B x := by
-  rw [periodInvariantsLsmul, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
-    periodInvariantsEnd_apply_coe, AlgHom.toLinearMap_id, LinearMap.baseChange_eq_lTensor]
-  rfl
+  simp [periodInvariantsLsmul, LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_def]
 
 /-- Composing `periodInvariantsLsmul` with `periodLinearExt` recovers the `R`-action on
 `B ⊗[F] V`. -/
@@ -189,7 +174,6 @@ theorem tensorMap_baseChange_mem_periodInvariants (bS : Module.Basis ι R S)
 
 /-- `periodInvariantsBaseChangeEquiv` intertwines `periodInvariantsEnd` of `φ ⊗ f.baseChange S`
 with the coordinatewise `periodInvariantsEnd` of `φ ⊗ f`. -/
-@[simp]
 theorem periodInvariantsBaseChangeEquiv_periodInvariantsEnd (bS : Module.Basis ι R S)
     (ρ : Representation R G V) (φ : B →ₐ[F] B) (f : Module.End R V)
     (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B e)
