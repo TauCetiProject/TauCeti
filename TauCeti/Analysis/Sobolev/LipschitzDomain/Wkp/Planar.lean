@@ -79,16 +79,6 @@ open scoped ENNReal NNReal
 
 namespace Wkp
 
-/-- The image of a disc of `ℂ` under `Complex.equivRealProdL2` is a Lipschitz domain. For a
-nonpositive radius the disc is empty. -/
-private theorem isLipschitzDomainWith_image_complexBall (c : ℂ) (r : ℝ) :
-    (Complex.equivRealProdL2 '' ball c r).IsLipschitzDomainWith 1 := by
-  rw [Complex.equivRealProdL2.image_ball]
-  rcases lt_or_ge 0 r with hr | hr
-  · exact isLipschitzDomainWith_ball _ hr one_pos
-  · rw [ball_eq_empty.2 hr]
-    exact (isLipschitzDomainWith_iff _ _).2 ⟨isOpen_empty, by simp⟩
-
 /-- The image of the half-disc `{z | |z| < r, 0 < Im z}` under `Complex.equivRealProdL2Swap` is
 the model half-disc, a Lipschitz domain. -/
 private theorem exists_isLipschitzDomainWith_image_complexHalfDisc (r : ℝ) :

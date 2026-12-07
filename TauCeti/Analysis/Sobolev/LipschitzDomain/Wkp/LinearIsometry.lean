@@ -13,13 +13,14 @@ import TauCeti.Analysis.Sobolev.Wkp.Compactness
 /-!
 # Rellich–Kondrachov on isometric copies of Lipschitz domains
 
-The Lipschitz-domain theorems are stated on the model space `WithLp 2 (ℝ × E)`. Transporting
-`W^{k,p}` along a linear isometry `e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E)`
-(`TauCeti.Wkp.compLinearIsometryEquiv`) carries them to any open `Ω ⊆ F` whose image `e '' Ω` is
-a Lipschitz domain; by `TauCeti.isLipschitzDomainWith_image_iff` this condition only involves
-local graph charts of `Ω` itself. For `F = ℂ` the isometries are `Complex.equivRealProdL2` and
-`Complex.equivRealProdL2Swap`; the planar discs and half-discs are treated in
-`TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Planar`.
+The higher-order Rellich–Kondrachov theorem
+(`TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RellichKondrachov`) is stated on the model space
+`WithLp 2 (ℝ × E)`. Transporting `W^{k,p}` along a linear isometry
+`e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E)` (`TauCeti.Wkp.compLinearIsometryEquiv`) carries it to any open
+`Ω ⊆ F` whose image `e '' Ω` is a Lipschitz domain; by `TauCeti.isLipschitzDomainWith_image_iff`
+this condition only involves local graph charts of `Ω` itself. For `F = ℂ` the isometries are
+`Complex.equivRealProdL2` and `Complex.equivRealProdL2Swap`; the planar discs and half-discs are
+treated in `TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Planar`.
 
 This file proves, for a bounded such `Ω`, the higher-order Rellich–Kondrachov theorem: forgetting
 the highest weak derivative is a compact operator `W^{k+1,p}(Ω) → W^{k,p}(Ω)` for every `k` and

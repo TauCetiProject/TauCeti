@@ -235,8 +235,7 @@ theorem Wkp.exists_lpEmbeddingL_of_isLipschitzDomain (k : ℕ) {q : ℝ≥0∞} 
   have : Nontrivial F := by
     refine Module.nontrivial_of_finrank_pos (R := ℝ) (Nat.pos_of_ne_zero fun h => ?_)
     have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-    simp [h] at hexp
-    exact hp0 (ENNReal.inv_eq_top.1 hexp.symm)
+    simpa [h, hp0] using hexp.symm
   set n : ℝ≥0∞ := (finrank ℝ F : ℝ≥0∞)
   obtain ⟨r, hr, hrinv⟩ := exists_inv_eq_inv_add_of_ne_top hq n⁻¹
   have hrexp : r⁻¹ + k * n⁻¹ = p⁻¹ := by
