@@ -34,17 +34,21 @@ cycles: the chains of `S_n` of cubical degree `q` with vanishing cubical boundar
 (`TauCeti.PlumbingGraph.sublevelCubeCycles`), with class map
 `TauCeti.PlumbingGraph.sublevelCubeCycleClass`, and the chains of the lattice complex of cubical
 degree `q` with vanishing lattice differential (`TauCeti.PlumbingGraph.latticeChainCycles`), with
-class map `TauCeti.PlumbingGraph.latticeChainCycleClass`. Each class map is onto, and a cycle has
-class zero exactly when it is the boundary of a chain of cubical degree `q + 1`. The weight
+class map `TauCeti.PlumbingGraph.latticeChainCycleClass`. Both are instances of
+`HomologicalComplex.moduleCatHomologyClassOfSubmodule`, for complexes whose terms are submodules
+of one module and whose differential is an endomorphism of it. Each class map is onto, and a cycle
+has class zero exactly when it is the boundary of a chain of cubical degree `q + 1`. The weight
 decomposition restricts to an isomorphism of `𝔽₂`-vector spaces between the direct sum of the
 cycles of the `S_n` and the cycles of the lattice complex
-(`TauCeti.PlumbingGraph.sublevelCubeCyclesDecomposition`).
+(`TauCeti.PlumbingGraph.sublevelCubeCyclesDecomposition`), on which `U` acts by the inclusions
+`S_n ⊆ S_{n + 1}` (`TauCeti.PlumbingGraph.X_smul_sublevelCubeCyclesDecomposition`).
 
 **The isomorphism.** Sending a lattice cycle to the family of the classes of its weight
 projections is `𝔽₂[U]`-linear, onto, and kills exactly the boundaries; this is the content of
 the descriptions of the cycles and boundaries of the lattice complex weight by weight
 (`TauCeti.PlumbingGraph.latticeDifferential_apply_eq_zero_iff`,
-`TauCeti.PlumbingGraph.exists_latticeDifferential_eq_iff`). It induces the isomorphism of
+`TauCeti.PlumbingGraph.exists_latticeDifferential_eq_iff`). Through
+`HomologicalComplex.homologyLinearEquivOfSubmodule` it induces the isomorphism of
 `𝔽₂[U]`-modules `TauCeti.PlumbingGraph.latticeChainHomologyEquiv`, which sends the class of the
 weight-`n` embedding `U ^ (n - w(c)) c` of a cycle `c` of `S_n` to the class of `c` in the summand
 `n` (`TauCeti.PlumbingGraph.latticeChainHomologyEquiv_latticeChainCycleClass_embedding`).
@@ -66,6 +70,8 @@ homologies.
 * `TauCeti.PlumbingGraph.latticeChainCycles` and `TauCeti.PlumbingGraph.latticeChainCycleClass`:
   the cycles of the lattice complex of cubical degree `q` and their classes in lattice homology.
 * `TauCeti.PlumbingGraph.sublevelCubeCyclesDecomposition`: the weight decomposition of the cycles.
+* `TauCeti.PlumbingGraph.sublevelCubeCyclesShift`: the inclusions `S_n ⊆ S_{n + 1}` on the direct
+  sum of the cycles of the sublevel sets.
 * `TauCeti.PlumbingGraph.latticeChainHomologyEquiv`: lattice homology in cubical degree `q` is
   `⨁ₙ H_q(S_n; 𝔽₂)` as an `𝔽₂[U]`-module.
 
@@ -128,17 +134,6 @@ theorem sublevelCubeCycles_le_sublevelCubeChains (n : ℤ) (q : ℕ) :
     P.sublevelCubeCycles k n q ≤ P.sublevelCubeChains k n :=
   inf_le_left.trans (P.sublevelCubeDegreeChains_le_sublevelCubeChains k n q)
 
--- A chain supported on zero-dimensional cubes has vanishing cubical boundary: a point has no
--- faces.
-private theorem cubicalBoundary_eq_zero_of_mem_sublevelCubeDegreeChains_zero {n : ℤ}
-    {c : PlumbingCube V →₀ ZMod 2} (hc : c ∈ P.sublevelCubeDegreeChains k n 0) :
-    PlumbingCube.cubicalBoundary V c = 0 := by
-  rw [PlumbingCube.cubicalBoundary_apply, Finsupp.sum]
-  refine Finset.sum_eq_zero fun C hC => ?_
-  have hdir : C.directions = ∅ :=
-    Finset.card_eq_zero.mp (mem_sublevelCubeDegreeChains.mp hc C hC).2
-  rw [PlumbingCube.faceSum_eq_sum, hdir, Finset.sum_empty, smul_zero]
-
 /-- The identification of the degree-`q` term of the cubical chain complex of `S_n` with the
 chains of `S_n` of cubical degree `q`. -/
 private noncomputable def sublevelCubeChainComplexXEquiv (n : ℤ) (q : ℕ) :
@@ -156,53 +151,19 @@ private theorem coe_sublevelCubeChainComplexXEquiv_d (n : ℤ) (q : ℕ)
     (P.sublevelCubeBoundaryDegree k n q (P.sublevelCubeChainComplexXEquiv k n (q + 1) x)))).trans
     (P.coe_sublevelCubeBoundaryDegree_apply k n q _)
 
-/-- A cycle of `S_n` as an element of the degree-`q` term of the cubical chain complex of `S_n`. -/
-private noncomputable def sublevelCubeCyclesToX (n : ℤ) (q : ℕ) :
-    P.sublevelCubeCycles k n q →ₗ[ZMod 2] (P.sublevelCubeChainComplex k n).X q :=
-  (P.sublevelCubeChainComplexXEquiv k n q).symm.toLinearMap ∘ₗ Submodule.inclusion inf_le_left
-
-private theorem sublevelCubeChainComplexXEquiv_sublevelCubeCyclesToX (n : ℤ) (q : ℕ)
-    (z : P.sublevelCubeCycles k n q) :
-    (P.sublevelCubeChainComplexXEquiv k n q (P.sublevelCubeCyclesToX k n q z) :
-      PlumbingCube V →₀ ZMod 2) = z := by
-  rw [sublevelCubeCyclesToX, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.apply_symm_apply]
-  rfl
-
-private theorem sublevelCubeChainComplex_d_sublevelCubeCyclesToX (n : ℤ) (q : ℕ) (l : ℕ)
-    (z : P.sublevelCubeCycles k n q) :
-    (P.sublevelCubeChainComplex k n).d q l (P.sublevelCubeCyclesToX k n q z) = 0 := by
-  by_cases hl : (ComplexShape.down ℕ).Rel q l
-  · obtain rfl : l + 1 = q := hl
-    refine (P.sublevelCubeChainComplexXEquiv k n l).injective (Subtype.ext ?_)
-    rw [coe_sublevelCubeChainComplexXEquiv_d,
-      sublevelCubeChainComplexXEquiv_sublevelCubeCyclesToX, map_zero,
-      (mem_sublevelCubeCycles.mp z.property).2, ZeroMemClass.coe_zero]
-  · rw [(P.sublevelCubeChainComplex k n).shape _ _ hl]
-    rfl
-
 /-- The **class of a cycle** of `S_n` in its cubical homology `H_q(S_n; 𝔽₂)`. -/
 noncomputable def sublevelCubeCycleClass (n : ℤ) (q : ℕ) :
     P.sublevelCubeCycles k n q →ₗ[ZMod 2] P.sublevelCubeHomology k n q :=
-  (P.sublevelCubeChainComplex k n).moduleCatHomologyClass rfl (P.sublevelCubeCyclesToX k n q)
-    fun z => P.sublevelCubeChainComplex_d_sublevelCubeCyclesToX k n q _ z
+  (P.sublevelCubeChainComplex k n).moduleCatHomologyClassOfSubmodule
+    (P.sublevelCubeChainComplexXEquiv k n) (PlumbingCube.cubicalBoundary V)
+    (P.coe_sublevelCubeChainComplexXEquiv_d k n) q
 
 /-- Every class in `H_q(S_n; 𝔽₂)` is the class of a cycle. -/
 theorem sublevelCubeCycleClass_surjective (n : ℤ) (q : ℕ) :
-    Function.Surjective (P.sublevelCubeCycleClass k n q) := by
-  refine HomologicalComplex.moduleCatHomologyClass_surjective _ _ _ _ fun x hx => ?_
-  set e := P.sublevelCubeChainComplexXEquiv k n q
-  have hc : (e x : PlumbingCube V →₀ ZMod 2) ∈ P.sublevelCubeCycles k n q := by
-    refine mem_sublevelCubeCycles.mpr ⟨(e x).property, ?_⟩
-    cases q with
-    | zero =>
-      exact P.cubicalBoundary_eq_zero_of_mem_sublevelCubeDegreeChains_zero k (e x).property
-    | succ q =>
-      have hx' := (P.sublevelCubeChainComplex k n).d_apply_eq_zero_of_d_next_apply_eq_zero rfl
-        hx q
-      rw [← coe_sublevelCubeChainComplexXEquiv_d, hx', map_zero, ZeroMemClass.coe_zero]
-  exact ⟨⟨_, hc⟩, e.injective (Subtype.ext
-    (P.sublevelCubeChainComplexXEquiv_sublevelCubeCyclesToX k n q _))⟩
+    Function.Surjective (P.sublevelCubeCycleClass k n q) :=
+  HomologicalComplex.moduleCatHomologyClassOfSubmodule_surjective _ _ _ _
+    (fun _ hc => PlumbingCube.cubicalBoundary_eq_zero_of_forall_directions_eq_empty fun C hC =>
+      Finset.card_eq_zero.mp (mem_sublevelCubeDegreeChains.mp hc C hC).2) q
 
 /-- **Boundaries of a sublevel set.** A cycle of `S_n` of cubical degree `q` has class zero in
 `H_q(S_n; 𝔽₂)` exactly when it is the cubical boundary of a chain of `S_n` of cubical degree
@@ -210,19 +171,8 @@ theorem sublevelCubeCycleClass_surjective (n : ℤ) (q : ℕ) :
 theorem sublevelCubeCycleClass_eq_zero_iff {n : ℤ} {q : ℕ} (z : P.sublevelCubeCycles k n q) :
     P.sublevelCubeCycleClass k n q z = 0 ↔
       ∃ b ∈ P.sublevelCubeDegreeChains k n (q + 1),
-        PlumbingCube.cubicalBoundary V b = (z : PlumbingCube V →₀ ZMod 2) := by
-  refine (HomologicalComplex.moduleCatHomologyClass_eq_zero_iff _ _ _ _
-    (ChainComplex.prev ℕ q) z).trans ?_
-  set e₁ := P.sublevelCubeChainComplexXEquiv k n (q + 1)
-  constructor
-  · rintro ⟨y, hy⟩
-    refine ⟨e₁ y, (e₁ y).property, ?_⟩
-    rw [← coe_sublevelCubeChainComplexXEquiv_d, hy,
-      sublevelCubeChainComplexXEquiv_sublevelCubeCyclesToX]
-  · rintro ⟨b, hb, hbz⟩
-    refine ⟨e₁.symm ⟨b, hb⟩, (P.sublevelCubeChainComplexXEquiv k n q).injective (Subtype.ext ?_)⟩
-    rw [coe_sublevelCubeChainComplexXEquiv_d, LinearEquiv.apply_symm_apply,
-      sublevelCubeChainComplexXEquiv_sublevelCubeCyclesToX, hbz]
+        PlumbingCube.cubicalBoundary V b = (z : PlumbingCube V →₀ ZMod 2) :=
+  HomologicalComplex.moduleCatHomologyClassOfSubmodule_eq_zero_iff _ _ _ _ z
 
 /-- **The inclusions on classes of cycles.** The map `H_q(S_n; 𝔽₂) → H_q(S_m; 𝔽₂)` induced by the
 inclusion `S_n ⊆ S_m` sends the class of a cycle of `S_n` to its class as a cycle of `S_m`. -/
@@ -231,17 +181,26 @@ theorem sublevelCubeHomologyMap_sublevelCubeCycleClass {n m : ℤ} (h : n ≤ m)
     P.sublevelCubeHomologyMap k h q (P.sublevelCubeCycleClass k n q z) =
       P.sublevelCubeCycleClass k m q
         (Submodule.inclusion (P.sublevelCubeCycles_mono k h q) z) := by
-  rw [sublevelCubeHomologyMap_def, sublevelCubeCycleClass, sublevelCubeCycleClass]
+  rw [sublevelCubeHomologyMap_def, sublevelCubeCycleClass, sublevelCubeCycleClass,
+    HomologicalComplex.moduleCatHomologyClassOfSubmodule_eq_moduleCatHomologyClass,
+    HomologicalComplex.moduleCatHomologyClassOfSubmodule_eq_moduleCatHomologyClass]
   refine HomologicalComplex.homologyMap_moduleCatHomologyClass (R := ZMod 2)
     (Z := P.sublevelCubeCycles k n q) (Z' := P.sublevelCubeCycles k m q) _ _ _ _ _ _
     (Submodule.inclusion (P.sublevelCubeCycles_mono k h q)) (fun w => ?_) z
-  rw [sublevelCubeInclusion_f]
-  refine (P.sublevelCubeChainComplexXEquiv k m q).injective (Subtype.ext ?_)
-  rw [sublevelCubeChainComplexXEquiv_sublevelCubeCyclesToX]
-  exact (congrArg Subtype.val (Iso.inv_hom_id_apply (eqToIso (P.sublevelCubeChainComplex_X k m q))
+  -- `sublevelCubeCycles` is the meet of the chains of `S_n` of cubical degree `q` with the kernel
+  -- of the cubical boundary; `change` spells out the inclusion of one into the other.
+  set e := P.sublevelCubeChainComplexXEquiv k
+  have hc (n : ℤ) : P.sublevelCubeCycles k n q ≤ P.sublevelCubeDegreeChains k n q := inf_le_left
+  refine (e m q).injective (Subtype.ext ?_)
+  change (e m q ((P.sublevelCubeInclusion k h).f q ((e n q).symm (Submodule.inclusion (hc n) w))) :
+      PlumbingCube V →₀ ZMod 2) =
+    e m q ((e m q).symm (Submodule.inclusion (hc m)
+      (Submodule.inclusion (P.sublevelCubeCycles_mono k h q) w)))
+  rw [LinearEquiv.apply_symm_apply, sublevelCubeInclusion_f]
+  refine (congrArg Subtype.val (Iso.inv_hom_id_apply (eqToIso (P.sublevelCubeChainComplex_X k m q))
     (Submodule.inclusion (P.sublevelCubeDegreeChains_mono k h q)
-      (P.sublevelCubeChainComplexXEquiv k n q (P.sublevelCubeCyclesToX k n q w))))).trans
-    (P.sublevelCubeChainComplexXEquiv_sublevelCubeCyclesToX k n q w)
+      (e n q ((e n q).symm (Submodule.inclusion (hc n) w)))))).trans ?_
+  simp only [LinearEquiv.apply_symm_apply, Submodule.coe_inclusion]
 
 /-! ### The `𝔽₂[U]`-module `⨁ₙ H_q(S_n; 𝔽₂)` -/
 
@@ -297,54 +256,25 @@ private theorem coe_latticeChainComplexXEquiv_d (q : ℕ) (x : (P.latticeChainCo
     (P.latticeDifferentialDegree k q (P.latticeChainComplexXEquiv k (q + 1) x)))).trans
     (P.latticeDifferentialDegree_apply k q _)
 
-/-- A cycle of the lattice complex as an element of the degree-`q` term of the lattice chain
-complex. -/
-private noncomputable def latticeChainCyclesToX (q : ℕ) :
-    P.latticeChainCycles k q →ₗ[PlumbingCoefficient] (P.latticeChainComplex k).X q :=
-  (P.latticeChainComplexXEquiv k q).symm.toLinearMap ∘ₗ Submodule.inclusion inf_le_left
-
-private theorem latticeChainComplexXEquiv_latticeChainCyclesToX (q : ℕ)
-    (z : P.latticeChainCycles k q) :
-    (P.latticeChainComplexXEquiv k q (P.latticeChainCyclesToX k q z) : PlumbingChain V) = z := by
-  rw [latticeChainCyclesToX, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.apply_symm_apply]
-  rfl
-
-private theorem latticeChainComplex_d_latticeChainCyclesToX (q : ℕ) (l : ℕ)
-    (z : P.latticeChainCycles k q) :
-    (P.latticeChainComplex k).d q l (P.latticeChainCyclesToX k q z) = 0 := by
-  by_cases hl : (ComplexShape.down ℕ).Rel q l
-  · obtain rfl : l + 1 = q := hl
-    refine (P.latticeChainComplexXEquiv k l).injective (Subtype.ext ?_)
-    rw [coe_latticeChainComplexXEquiv_d, latticeChainComplexXEquiv_latticeChainCyclesToX,
-      map_zero, (mem_latticeChainCycles.mp z.property).2, ZeroMemClass.coe_zero]
-  · rw [(P.latticeChainComplex k).shape _ _ hl]
-    rfl
+-- The differential of the lattice complex kills the chains of cubical degree zero.
+private theorem latticeDifferential_eq_zero_of_mem_degreePart_zero {c : PlumbingChain V}
+    (hc : c ∈ PlumbingChain.degreePart V 0) : P.latticeDifferential k c = 0 :=
+  P.latticeDifferential_eq_zero_of_forall_directions_eq_empty k fun C hC =>
+    Finset.card_eq_zero.mp ((PlumbingChain.mem_degreePart V 0 _).mp hc C hC)
 
 /-- The **class of a cycle** of the lattice complex in lattice homology. -/
 noncomputable def latticeChainCycleClass (q : ℕ) :
     P.latticeChainCycles k q →ₗ[PlumbingCoefficient] P.latticeChainHomology k q :=
   (eqToIso (P.latticeChainHomology_def k q)).symm.toLinearEquiv.toLinearMap ∘ₗ
-    (P.latticeChainComplex k).moduleCatHomologyClass rfl (P.latticeChainCyclesToX k q)
-      fun z => P.latticeChainComplex_d_latticeChainCyclesToX k q _ z
+    (P.latticeChainComplex k).moduleCatHomologyClassOfSubmodule (P.latticeChainComplexXEquiv k)
+      (P.latticeDifferential k) (P.coe_latticeChainComplexXEquiv_d k) q
 
 /-- Every class in lattice homology is the class of a cycle. -/
 theorem latticeChainCycleClass_surjective (q : ℕ) :
-    Function.Surjective (P.latticeChainCycleClass k q) := by
-  refine (LinearEquiv.surjective _).comp
-    (HomologicalComplex.moduleCatHomologyClass_surjective _ _ _ _ fun x hx => ?_)
-  set e := P.latticeChainComplexXEquiv k q
-  have hc : (e x : PlumbingChain V) ∈ P.latticeChainCycles k q := by
-    refine mem_latticeChainCycles.mpr ⟨(e x).property, ?_⟩
-    cases q with
-    | zero =>
-      refine P.latticeDifferential_eq_zero_of_forall_directions_eq_empty k fun C hC => ?_
-      exact Finset.card_eq_zero.mp ((PlumbingChain.mem_degreePart V 0 _).mp (e x).property C hC)
-    | succ q =>
-      have hx' := (P.latticeChainComplex k).d_apply_eq_zero_of_d_next_apply_eq_zero rfl hx q
-      rw [← coe_latticeChainComplexXEquiv_d, hx', map_zero, ZeroMemClass.coe_zero]
-  exact ⟨⟨_, hc⟩, e.injective (Subtype.ext
-    (P.latticeChainComplexXEquiv_latticeChainCyclesToX k q _))⟩
+    Function.Surjective (P.latticeChainCycleClass k q) :=
+  (LinearEquiv.surjective _).comp
+    (HomologicalComplex.moduleCatHomologyClassOfSubmodule_surjective _ _ _ _
+      (fun _ => P.latticeDifferential_eq_zero_of_mem_degreePart_zero k) q)
 
 /-- **Boundaries of the lattice complex.** A cycle of the lattice complex of cubical degree `q`
 has class zero in lattice homology exactly when it is the lattice differential of a chain of
@@ -352,20 +282,9 @@ cubical degree `q + 1`. -/
 theorem latticeChainCycleClass_eq_zero_iff {q : ℕ} (z : P.latticeChainCycles k q) :
     P.latticeChainCycleClass k q z = 0 ↔
       ∃ b ∈ PlumbingChain.degreePart V (q + 1),
-        P.latticeDifferential k b = (z : PlumbingChain V) := by
-  rw [latticeChainCycleClass, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.map_eq_zero_iff]
-  refine (HomologicalComplex.moduleCatHomologyClass_eq_zero_iff _ _ _ _
-    (ChainComplex.prev ℕ q) z).trans ?_
-  set e₁ := P.latticeChainComplexXEquiv k (q + 1)
-  constructor
-  · rintro ⟨y, hy⟩
-    refine ⟨e₁ y, (e₁ y).property, ?_⟩
-    rw [← coe_latticeChainComplexXEquiv_d, hy, latticeChainComplexXEquiv_latticeChainCyclesToX]
-  · rintro ⟨b, hb, hbz⟩
-    refine ⟨e₁.symm ⟨b, hb⟩, (P.latticeChainComplexXEquiv k q).injective (Subtype.ext ?_)⟩
-    rw [coe_latticeChainComplexXEquiv_d, LinearEquiv.apply_symm_apply,
-      latticeChainComplexXEquiv_latticeChainCyclesToX, hbz]
+        P.latticeDifferential k b = (z : PlumbingChain V) :=
+  (LinearEquiv.map_eq_zero_iff _).trans
+    (HomologicalComplex.moduleCatHomologyClassOfSubmodule_eq_zero_iff _ _ _ _ z)
 
 /-! ### The weight decomposition of the cycles -/
 
@@ -478,15 +397,29 @@ theorem coe_sublevelCubeCyclesDecomposition_symm_apply (q : ℕ) (z : P.latticeC
 
 /-! ### Lattice homology as the homology of the sublevel sets -/
 
-/-- The inclusions `S_n ⊆ S_{n + 1}` on the direct sum of the cycles of the sublevel sets. -/
-private noncomputable def sublevelCubeCyclesShift (q : ℕ) :
+/-- The inclusions `S_n ⊆ S_{n + 1}` on the direct sum of the cycles of the sublevel sets: the map
+on the cycles which multiplication by `U` induces
+(`TauCeti.PlumbingGraph.X_smul_sublevelCubeCyclesDecomposition`). -/
+noncomputable def sublevelCubeCyclesShift (q : ℕ) :
     (⨁ n : ℤ, P.sublevelCubeCycles k n q) →ₗ[ZMod 2] ⨁ n : ℤ, P.sublevelCubeCycles k n q :=
   DirectSum.toModule (ZMod 2) ℤ _ fun n =>
     (DirectSum.lof (ZMod 2) ℤ (fun n => P.sublevelCubeCycles k n q) (n + 1)).comp
       (Submodule.inclusion (P.sublevelCubeCycles_mono k (Int.le_add_one le_rfl) q))
 
--- `U` acts on the decomposition of the cycles by the inclusions `S_n ⊆ S_{n + 1}`.
-private theorem X_smul_sublevelCubeCyclesDecomposition (q : ℕ)
+/-- The shift sends a cycle `c` of `S_n`, placed in summand `n`, to the same cycle placed in
+summand `n + 1`. -/
+@[simp]
+theorem sublevelCubeCyclesShift_lof (q : ℕ) (n : ℤ) (c : P.sublevelCubeCycles k n q) :
+    P.sublevelCubeCyclesShift k q
+        (DirectSum.lof (ZMod 2) ℤ (fun n => P.sublevelCubeCycles k n q) n c) =
+      DirectSum.lof (ZMod 2) ℤ (fun n => P.sublevelCubeCycles k n q) (n + 1)
+        (Submodule.inclusion (P.sublevelCubeCycles_mono k (Int.le_add_one le_rfl) q) c) :=
+  DirectSum.toModule_lof _ _ _
+
+/-- **`U` on the cycles is induced by the inclusions `S_n ⊆ S_{n + 1}`.** Under the weight
+decomposition of the cycles, multiplication by `U` is the inclusion of the cycles of each sublevel
+set into the next. -/
+theorem X_smul_sublevelCubeCyclesDecomposition (q : ℕ)
     (x : ⨁ n : ℤ, P.sublevelCubeCycles k n q) :
     (X : PlumbingCoefficient) • P.sublevelCubeCyclesDecomposition k q x =
       P.sublevelCubeCyclesDecomposition k q (P.sublevelCubeCyclesShift k q x) := by
@@ -494,9 +427,9 @@ private theorem X_smul_sublevelCubeCyclesDecomposition (q : ℕ)
   | zero => simp
   | of n c =>
     refine Subtype.ext ?_
-    rw [Submodule.coe_smul, ← DirectSum.lof_eq_of (ZMod 2), sublevelCubeCyclesShift,
-      DirectSum.toModule_lof, LinearMap.comp_apply, coe_sublevelCubeCyclesDecomposition_lof,
-      coe_sublevelCubeCyclesDecomposition_lof, Submodule.coe_inclusion,
+    rw [Submodule.coe_smul, ← DirectSum.lof_eq_of (ZMod 2), sublevelCubeCyclesShift_lof,
+      coe_sublevelCubeCyclesDecomposition_lof, coe_sublevelCubeCyclesDecomposition_lof,
+      Submodule.coe_inclusion,
       P.X_smul_characteristicWeightEmbedding k
         (P.sublevelCubeCycles_le_sublevelCubeChains k n q c.property)]
   | add x y hx hy => rw [map_add, smul_add, hx, hy, map_add, map_add]
@@ -510,8 +443,8 @@ private theorem lmap_sublevelCubeCycleClass_sublevelCubeCyclesShift (q : ℕ)
   induction x using DirectSum.induction_on with
   | zero => simp
   | of n c =>
-    rw [← DirectSum.lof_eq_of (ZMod 2), sublevelCubeCyclesShift, DirectSum.toModule_lof,
-      LinearMap.comp_apply, DirectSum.lmap_lof, DirectSum.lmap_lof, sublevelCubeHomologyShift_lof,
+    rw [← DirectSum.lof_eq_of (ZMod 2), sublevelCubeCyclesShift_lof, DirectSum.lmap_lof,
+      DirectSum.lmap_lof, sublevelCubeHomologyShift_lof,
       sublevelCubeHomologyMap_sublevelCubeCycleClass]
   | add x y hx hy => simp [hx, hy]
 
@@ -555,67 +488,24 @@ private theorem latticeChainCyclesToAEval_apply (q : ℕ) (z : P.latticeChainCyc
         ((P.sublevelCubeCyclesDecomposition k q).symm z)) :=
   (rfl)
 
-private theorem latticeChainCyclesToSublevelHomology_eq_zero_iff (q : ℕ)
-    (z : P.latticeChainCycles k q) :
-    P.latticeChainCyclesToSublevelHomology k q z = 0 ↔ P.latticeChainCycleClass k q z = 0 := by
-  rw [latticeChainCycleClass_eq_zero_iff, exists_latticeDifferential_eq_iff,
-    latticeChainCyclesToSublevelHomology, LinearMap.comp_apply, DirectSum.ext_iff]
-  simp only [LinearEquiv.coe_toLinearMap, DirectSum.lmap_apply, DirectSum.zero_apply,
-    sublevelCubeCycleClass_eq_zero_iff, coe_sublevelCubeCyclesDecomposition_symm_apply]
+-- A cycle of the lattice complex has classes of weight projections zero exactly when it is the
+-- lattice differential of a chain of the next cubical degree.
+private theorem latticeChainCyclesToAEval_eq_zero_iff (q : ℕ) (z : P.latticeChainCycles k q) :
+    P.latticeChainCyclesToAEval k q z = 0 ↔
+      ∃ b ∈ PlumbingChain.degreePart V (q + 1),
+        P.latticeDifferential k b = (z : PlumbingChain V) := by
+  rw [latticeChainCyclesToAEval_apply, LinearEquiv.map_eq_zero_iff,
+    exists_latticeDifferential_eq_iff, DirectSum.ext_iff]
+  simp only [DirectSum.lmap_apply, DirectSum.zero_apply, sublevelCubeCycleClass_eq_zero_iff,
+    coe_sublevelCubeCyclesDecomposition_symm_apply]
 
--- Cycles with the same class in lattice homology have the same classes of weight projections.
-private theorem latticeChainCyclesToSublevelHomology_eq_iff (q : ℕ)
-    (z w : P.latticeChainCycles k q) :
-    P.latticeChainCyclesToSublevelHomology k q z = P.latticeChainCyclesToSublevelHomology k q w ↔
-      P.latticeChainCycleClass k q z = P.latticeChainCycleClass k q w := by
-  rw [← sub_eq_zero, ← map_sub, latticeChainCyclesToSublevelHomology_eq_zero_iff, map_sub,
-    sub_eq_zero]
-
--- Cycles with the same class in lattice homology have the same image in `⨁ₙ H_q(S_n; 𝔽₂)`.
-private theorem latticeChainCyclesToAEval_eq_of_latticeChainCycleClass_eq (q : ℕ)
-    {z w : P.latticeChainCycles k q}
-    (h : P.latticeChainCycleClass k q z = P.latticeChainCycleClass k q w) :
-    P.latticeChainCyclesToAEval k q z = P.latticeChainCyclesToAEval k q w :=
-  congrArg (Module.AEval'.of (P.sublevelCubeHomologyShift k q))
-    ((P.latticeChainCyclesToSublevelHomology_eq_iff k q z w).mpr h)
-
-/-- The map from lattice homology to `⨁ₙ H_q(S_n; 𝔽₂)` sending the class of a cycle to the family
-of the classes of its weight projections. -/
-private noncomputable def latticeChainHomologyToAEval (q : ℕ) :
-    P.latticeChainHomology k q →ₗ[PlumbingCoefficient]
-      Module.AEval' (P.sublevelCubeHomologyShift k q) where
-  toFun x := P.latticeChainCyclesToAEval k q
-    (Function.surjInv (P.latticeChainCycleClass_surjective k q) x)
-  map_add' x y := by
-    rw [← map_add]
-    refine P.latticeChainCyclesToAEval_eq_of_latticeChainCycleClass_eq k q ?_
-    simp only [map_add, Function.surjInv_eq (P.latticeChainCycleClass_surjective k q)]
-  map_smul' p x := by
-    rw [RingHom.id_apply, ← map_smul]
-    refine P.latticeChainCyclesToAEval_eq_of_latticeChainCycleClass_eq k q ?_
-    simp only [map_smul, Function.surjInv_eq (P.latticeChainCycleClass_surjective k q)]
-
-private theorem latticeChainHomologyToAEval_latticeChainCycleClass (q : ℕ)
-    (z : P.latticeChainCycles k q) :
-    P.latticeChainHomologyToAEval k q (P.latticeChainCycleClass k q z) =
-      P.latticeChainCyclesToAEval k q z :=
-  P.latticeChainCyclesToAEval_eq_of_latticeChainCycleClass_eq k q
-    (Function.surjInv_eq (P.latticeChainCycleClass_surjective k q) _)
-
-private theorem latticeChainHomologyToAEval_bijective (q : ℕ) :
-    Function.Bijective (P.latticeChainHomologyToAEval k q) := by
-  refine ⟨fun x y hxy => ?_, fun y => ?_⟩
-  · obtain ⟨z, rfl⟩ := P.latticeChainCycleClass_surjective k q x
-    obtain ⟨w, rfl⟩ := P.latticeChainCycleClass_surjective k q y
-    rw [latticeChainHomologyToAEval_latticeChainCycleClass,
-      latticeChainHomologyToAEval_latticeChainCycleClass] at hxy
-    exact (P.latticeChainCyclesToSublevelHomology_eq_iff k q z w).mp
-      ((Module.AEval'.of (P.sublevelCubeHomologyShift k q)).injective hxy)
-  · obtain ⟨x, hx⟩ := (DirectSum.lmap_surjective _).mpr
-      (fun n => P.sublevelCubeCycleClass_surjective k n q) ((Module.AEval'.of _).symm y)
-    refine ⟨P.latticeChainCycleClass k q (P.sublevelCubeCyclesDecomposition k q x), ?_⟩
-    rw [latticeChainHomologyToAEval_latticeChainCycleClass, latticeChainCyclesToAEval_apply,
-      LinearEquiv.symm_apply_apply, hx, LinearEquiv.apply_symm_apply]
+private theorem latticeChainCyclesToAEval_surjective (q : ℕ) :
+    Function.Surjective (P.latticeChainCyclesToAEval k q) := fun y => by
+  obtain ⟨x, hx⟩ := (DirectSum.lmap_surjective _).mpr
+    (fun n => P.sublevelCubeCycleClass_surjective k n q) ((Module.AEval'.of _).symm y)
+  refine ⟨P.sublevelCubeCyclesDecomposition k q x, ?_⟩
+  rw [latticeChainCyclesToAEval_apply, LinearEquiv.symm_apply_apply, hx,
+    LinearEquiv.apply_symm_apply]
 
 /-- **Lattice homology is the homology of the sublevel sets.** In cubical degree `q`, the lattice
 homology of `P` and `k` is isomorphic as an `𝔽₂[U]`-module to the direct sum over `n : ℤ` of the
@@ -626,7 +516,12 @@ weight projections (`TauCeti.PlumbingGraph.latticeChainHomologyEquiv_latticeChai
 noncomputable def latticeChainHomologyEquiv (q : ℕ) :
     P.latticeChainHomology k q ≃ₗ[PlumbingCoefficient]
       Module.AEval' (P.sublevelCubeHomologyShift k q) :=
-  LinearEquiv.ofBijective _ (P.latticeChainHomologyToAEval_bijective k q)
+  (eqToIso (P.latticeChainHomology_def k q)).toLinearEquiv ≪≫ₗ
+    (P.latticeChainComplex k).homologyLinearEquivOfSubmodule (P.latticeChainComplexXEquiv k)
+      (P.latticeDifferential k) (P.coe_latticeChainComplexXEquiv_d k)
+      (fun _ => P.latticeDifferential_eq_zero_of_mem_degreePart_zero k)
+      (P.latticeChainCyclesToAEval k q) (P.latticeChainCyclesToAEval_surjective k q)
+      (P.latticeChainCyclesToAEval_eq_zero_iff k q)
 
 /-- The isomorphism `TauCeti.PlumbingGraph.latticeChainHomologyEquiv` sends the class of a cycle of
 the lattice complex to the family of the classes of its weight projections, the cycles of the
@@ -635,9 +530,12 @@ sublevel sets given by the decomposition of the cycles
 theorem latticeChainHomologyEquiv_latticeChainCycleClass (q : ℕ) (z : P.latticeChainCycles k q) :
     P.latticeChainHomologyEquiv k q (P.latticeChainCycleClass k q z) =
       Module.AEval'.of _ (DirectSum.lmap (fun n => P.sublevelCubeCycleClass k n q)
-        ((P.sublevelCubeCyclesDecomposition k q).symm z)) :=
-  (P.latticeChainHomologyToAEval_latticeChainCycleClass k q z).trans
-    (P.latticeChainCyclesToAEval_apply k q z)
+        ((P.sublevelCubeCyclesDecomposition k q).symm z)) := by
+  rw [latticeChainHomologyEquiv, LinearEquiv.trans_apply]
+  exact (congrArg _
+    ((eqToIso (P.latticeChainHomology_def k q)).toLinearEquiv.apply_symm_apply _)).trans
+    (HomologicalComplex.homologyLinearEquivOfSubmodule_moduleCatHomologyClassOfSubmodule _ _ _ _
+      _ _ _ _ z)
 
 /-- **The isomorphism on a single weight.** The isomorphism
 `TauCeti.PlumbingGraph.latticeChainHomologyEquiv` sends the class of the weight-`n` embedding
