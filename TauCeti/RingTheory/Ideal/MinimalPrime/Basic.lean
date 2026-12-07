@@ -25,8 +25,8 @@ A reduced `P`-algebra `B` is torsion-free as soon as no nonzerodivisor of `P` va
 for any minimal prime `p` of `B`: each quotient `B ⧸ p` is then a torsion-free domain, and `B`
 embeds into their product.
 
-In a domain, a product `p * q` of two non-associated primes generates a radical ideal with exactly
-the two minimal primes `(p)` and `(q)`: this is the ideal of a hypersurface with two components.
+In a domain, the minimal primes over the ideal of a product `p * q` of two non-associated primes
+are exactly `(p)` and `(q)`: this is the ideal of a hypersurface with two components.
 
 ## Main results
 
@@ -41,9 +41,8 @@ the two minimal primes `(p)` and `(q)`: this is the ideal of a hypersurface with
   minimal prime is zero.
 * `Ideal.comap_mem_minimalPrimes_of_ringEquiv`, `minimalPrimes.equivOfRingEquiv`: a ring
   isomorphism `A ≃+* B` identifies the minimal primes of `A` with those of `B`.
-* `Ideal.isRadical_span_singleton_mul` and `Ideal.minimalPrimes_span_singleton_mul`: in a domain,
-  the ideal of a product `p * q` of two non-associated primes is radical, with minimal primes
-  `(p)` and `(q)`.
+* `Ideal.minimalPrimes_span_singleton_mul`: in a domain, the minimal primes over the ideal of a
+  product `p * q` of two non-associated primes are `(p)` and `(q)`.
 * `TauCeti.isTorsionFree_of_algebraMap_quotient_minimalPrimes_ne_zero`: a reduced algebra in whose
   components no nonzerodivisor of `P` vanishes is torsion-free over `P`.
 * `TauCeti.isTorsionFree_quotient_span_singleton_mul`: the quotient of a domain by a product of two
@@ -95,16 +94,6 @@ theorem comap_mem_minimalPrimes_of_ringEquiv {A B : Type*} [CommSemiring A] [Com
     simpa only [Ideal.mem_comap, RingEquiv.apply_symm_apply] using hq (Ideal.mem_comap.mp hy)
   simpa only [Ideal.mem_comap, RingEquiv.symm_apply_apply] using
     hp.2 ⟨Ideal.comap_isPrime _ q, bot_le⟩ hle (Ideal.mem_comap.mp hx)
-
-/-- In a domain, the ideal of a product `p * q` of two non-associated prime elements is
-radical. -/
-theorem isRadical_span_singleton_mul {A : Type*} [CommSemiring A] [IsDomain A] {p q : A}
-    (hp : Prime p) (hq : Prime q) (hpq : ¬Associated p q) : (span {p * q}).IsRadical := by
-  rintro x ⟨n, hn⟩
-  rw [mem_span_singleton] at hn ⊢
-  obtain ⟨y, rfl⟩ := hp.dvd_of_dvd_pow ((dvd_mul_right p q).trans hn)
-  refine mul_dvd_mul_left p <| (hq.dvd_or_dvd (hq.dvd_of_dvd_pow
-    ((dvd_mul_left q p).trans hn))).resolve_left fun h ↦ hpq (hq.associated_of_dvd hp h).symm
 
 /-- In a domain, the minimal primes over the ideal of a product `p * q` of two non-associated
 prime elements are exactly the ideals of `p` and of `q`. -/
