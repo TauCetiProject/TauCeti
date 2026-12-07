@@ -253,6 +253,7 @@ theorem alternant_fin_val_eq_vandermonde (n : ℕ) :
 
 /-- Renaming the variables along a bijection `e` of alphabets turns the alternant of `α` into
 the alternant of `α ∘ e.symm`. -/
+@[simp]
 theorem rename_equiv_alternant {τ : Type*} [Fintype τ] [DecidableEq τ] (e : τ ≃ σ)
     (α : τ → ℕ) : rename e (alternant τ R α) = alternant σ R (α ∘ e.symm) := by
   rw [alternant_def, alternant_def, AlgHom.map_det, ← Matrix.det_reindex_self e]
@@ -268,6 +269,9 @@ theorem alternant_card_lt_eq_prod {β : Type*} [LinearOrder β] {l : σ → β}
     alternant σ R (fun a => #{b | l b < l a}) =
       ∏ a, ∏ b ∈ ({b | l b < l a} : Finset σ), (X a - X b) := by
   let _ : LinearOrder σ := LinearOrder.lift' l hl
+  -- In the order pulled back along `l`, `x < y` means `l x < l y` by definition of
+  -- `LinearOrder.lift'`.
+  have hlt (x y : σ) : x < y ↔ l x < l y := Iff.rfl
   let g : Fin (Fintype.card σ) ≃o σ := Fintype.orderIsoFinOfCardEq σ rfl
   -- The letters below `a` are the images under `g` of the numbers below `g.symm a`.
   have hfilter (a : σ) :
@@ -276,11 +280,11 @@ theorem alternant_card_lt_eq_prod {β : Type*} [LinearOrder β] {l : σ → β}
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, Finset.mem_Iio]
     constructor
     · intro hb
-      exact ⟨g.symm b, g.symm.lt_iff_lt.2 hb, by simp⟩
+      exact ⟨g.symm b, g.symm.lt_iff_lt.2 ((hlt b a).2 hb), by simp⟩
     · rintro ⟨i, hi, rfl⟩
       have := g.lt_iff_lt.2 hi
       rw [OrderIso.apply_symm_apply] at this
-      exact this
+      exact (hlt _ _).1 this
   have hδ : (fun a => #{b | l b < l a}) = (fun i : Fin (Fintype.card σ) => (i : ℕ)) ∘
       g.toEquiv.symm := by
     funext a
