@@ -111,9 +111,7 @@ theorem apply_mem (hθ : θ.IsCartanInvolution) {I : LieIdeal K L} {x : L} (hx :
 (`LieEquiv.IsCartanInvolution.isCartanInvolution_restrictIdeal`). -/
 def restrictIdeal (hθ : θ.IsCartanInvolution) (I : LieIdeal K L) : I ≃ₗ⁅K⁆ I :=
   θ.ofSubalgebras I.toLieSubalgebra I.toLieSubalgebra <|
-    LieSubalgebra.map_eq_of_mem θ (fun _ ↦ hθ.apply_mem) fun _ hy ↦ by
-      rw [hθ.symm_apply]
-      exact hθ.apply_mem hy
+    LieSubalgebra.map_eq_self_of_involutive θ hθ.involutive fun _ ↦ hθ.apply_mem
 
 @[simp]
 theorem coe_restrictIdeal_apply (hθ : θ.IsCartanInvolution) (I : LieIdeal K L) (x : I) :

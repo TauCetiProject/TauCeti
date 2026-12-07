@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 import Mathlib.LinearAlgebra.Prod
 import TauCeti.Algebra.Lie.CartanInvolution.Prod
 import TauCeti.Algebra.Lie.CompactRealForm.Commute
+import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
 # The real rank of a real Lie algebra
@@ -205,7 +206,7 @@ theorem realRank_prod_le : realRank (L × L') ≤ realRank L + realRank L' := by
     (by rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩; exact congrArg Prod.snd (h𝔄.lie_eq_zero hp hq))
   calc finrank ℝ 𝔄 ≤ finrank ℝ (𝔞.prod 𝔞') :=
         Submodule.finrank_mono ((Submodule.le_prod_iff ℝ L L').mpr ⟨h𝔄𝔞, h𝔄𝔞'⟩)
-    _ = finrank ℝ 𝔞 + finrank ℝ 𝔞' := by rw [(𝔞.prodEquiv 𝔞').finrank_eq, finrank_prod]
+    _ = finrank ℝ 𝔞 + finrank ℝ 𝔞' := Submodule.finrank_prod 𝔞 𝔞'
     _ ≤ realRank L + realRank L' :=
         add_le_add (finrank_le_realRank hθ h𝔞) (finrank_le_realRank hθ' h𝔞')
 
@@ -223,7 +224,7 @@ private theorem add_realRank_le_realRank_prod {θ : L ≃ₗ⁅ℝ⁆ L} (hθ : 
     (fun p hp ↦ LieEquiv.mem_cartanP_prodCongr.mpr ⟨h𝔞.le_cartanP hp.1, h𝔞'.le_cartanP hp.2⟩)
     (fun p hp q hq ↦ Prod.ext (h𝔞.lie_eq_zero hp.1 hq.1) (h𝔞'.lie_eq_zero hp.2 hq.2))
   calc realRank L + realRank L' = finrank ℝ (𝔞.prod 𝔞') := by
-        rw [(𝔞.prodEquiv 𝔞').finrank_eq, finrank_prod, h𝔞r, h𝔞'r]
+        rw [Submodule.finrank_prod, h𝔞r, h𝔞'r]
     _ ≤ finrank ℝ 𝔄 := Submodule.finrank_mono hle
     _ ≤ realRank (L × L') := finrank_le_realRank (hθ₁.prodCongr hθ₂) h𝔄
 
