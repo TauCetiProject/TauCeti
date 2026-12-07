@@ -85,12 +85,6 @@ private theorem quotientCenter_smul (q : upperUnitriangularGroup (Fin (n + 1)) R
     Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) (r : R) : q • r = r :=
   congrArg (fun f : AddMonoid.End R ↦ f r) (MonoidHom.one_apply q)
 
-/-- The trivial action of `Uₙ₊₁(R) / Z` on `Multiplicative R` fixes every element. -/
-private theorem quotientCenter_smul_multiplicative (q : upperUnitriangularGroup (Fin (n + 1)) R ⧸
-    Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) (x : Multiplicative R) :
-    q • x = x :=
-  trivialMulDistribMulAction_smul q x
-
 /-- `(AddEquiv.additiveMultiplicative R).symm` intertwines the two trivial actions of
 `Uₙ₊₁(R) / Z`, on `R` and on the representation `Additive (Multiplicative R)`. -/
 private theorem additiveMultiplicative_symm_quotientCenter_smul
@@ -100,7 +94,7 @@ private theorem additiveMultiplicative_symm_quotientCenter_smul
       (Rep.ofMulDistribMulAction _ (Multiplicative R)).ρ (MulEquiv.refl _ q)
         ((AddEquiv.additiveMultiplicative R).symm r) := by
   rw [quotientCenter_smul, Rep.ofMulDistribMulAction_ρ_apply_apply,
-    quotientCenter_smul_multiplicative]
+    trivialMulDistribMulAction_smul]
   simp
 
 variable [TopologicalSpace R] [DiscreteTopology R]
