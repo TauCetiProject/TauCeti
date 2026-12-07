@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Manifold
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds
-import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 
 /-!
 # Taubes's `L²` bound on `∂bar_a α` for solutions of the large-parameter equations
@@ -20,8 +19,10 @@ spinor and `β` orthogonal to the complex line `ℂ u₀`. Among his coarse esti
 
 on the complex-antilinear part of the covariant derivative of `α`, with `C` independent of `r` and
 of the solution: the `L²` norm of `∂bar_a α` is smaller by `r^(-1/2)` than that of `∇_a α`. This
-file derives it for the solutions of
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds`, from two results.
+file derives, for the solutions of
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds`, the form of this estimate with
+the `L²` norm `‖∇''φ‖₂` of the covariant derivative of `φ = α u₀` in place of `‖∇_a α‖₂`, from
+two results.
 
 * **The projected Dirac equation.** Let `∇'` be the connection adapted to the unit section `u₀`
   (`CovariantDerivative.unitSectionConnection`) of a reference connection `∇₀`, and suppose the
@@ -42,15 +43,18 @@ Together, for `0 < r` and `8 C ≤ r`,
 `∫ |D|² + (r / 16) ∫ |β|² ≤ (8 C² / r) (∫ |∇''φ|² + ∫ |φ|²)`
 
 (`TauCeti.SeibergWitten.integral_norm_sq_add_mul_integral_norm_sq_le_of_unitSectionConnection`),
-and, since `|φ|² ≤ |χ|² ≤ 1 + (C² + 8 C) / r ≤ 2` once `C² + 8 C ≤ r`,
+and, since `∫ |φ|² ≤ 2 Vol M` once `C² + 8 C ≤ r`
+(`TauCeti.SeibergWitten.`
+`integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero`),
 
 `‖D‖₂ ≤ (2 √2 C / √r) (‖∇''φ‖₂ + √(2 Vol M))`
 
 (`TauCeti.SeibergWitten.sqrt_integral_norm_sq_le_of_unitSectionConnection`). Here `‖∇''φ‖₂` is
 the `L²` norm of the Hilbert–Schmidt norm of the covariant derivative of `φ = α u₀`, which is
-`∇''φ = (dα + i b α) u₀ + α ∇' u₀`, a complex number `z` acting by `Re z + Im z J`. When `J` is an
-isometry and `|∇' u₀|` is bounded, as on a closed manifold, `‖∇''φ‖₂` is at most
-`‖dα + i b α‖₂` plus a constant times `‖φ‖₂ ≤ √(2 Vol M)`, and the bound is Taubes's estimate.
+`∇''φ = (dα + i b α) u₀ + α ∇' u₀`, a complex number `z` acting by `Re z + Im z J`. Reaching
+Taubes's form with `‖∇_a α‖₂` on the right, and the roadmap's form with `‖∂_a α‖₂`, still needs a
+bound `‖∇''φ‖₂ ≤ ‖dα + i b α‖₂ + C''`. One expects it when `J` is an isometry and `|∇' u₀|` is
+bounded, but this file does not prove it.
 
 As in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds`, the frames, the
 projection `P`, the canonical spinor `u₀` and the reference connections are inputs: on a
@@ -215,9 +219,10 @@ with `0 < r` and `C² + 8 C ≤ r`,
 
 `‖D‖₂ ≤ (2 √2 C / √r) (‖∇''φ‖₂ + √(2 Vol M))`,
 
-with `‖∇''φ‖₂` the `L²` norm of the Hilbert–Schmidt norm of `∇''φ`. This is Taubes's estimate
-`‖∂bar_a α‖₂ ≤ C' r^(-1/2) (‖∇_a α‖₂ + 1)`: the coarse bound `|χ|² ≤ 1 + (C² + 8 C) / r ≤ 2`
-bounds `‖φ‖₂²` by `2 Vol M`. -/
+with `‖∇''φ‖₂` the `L²` norm of the Hilbert–Schmidt norm of `∇''φ`: the coarse bound
+`|χ|² ≤ 1 + (C² + 8 C) / r ≤ 2` bounds `‖φ‖₂²` by `2 Vol M`. This is Taubes's estimate
+`‖∂bar_a α‖₂ ≤ C' r^(-1/2) (‖∇_a α‖₂ + 1)` with `‖∇''φ‖₂` in place of `‖∇_a α‖₂`; comparing the
+two needs a bound `‖∇''φ‖₂ ≤ ‖∇_a α‖₂ + C''`, which is not proved here. -/
 theorem sqrt_integral_norm_sq_le_of_unitSectionConnection {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r)
     (hrK : C ^ 2 + 8 * C ≤ r) :
@@ -226,47 +231,29 @@ theorem sqrt_integral_norm_sq_le_of_unitSectionConnection {C : ℝ}
         (√(∫ x, (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
             (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ∂riemannianVolume I M) +
           √(2 * riemannianTotalVolume I M)) := by
-  rcases isEmpty_or_nonempty M with hM | ⟨⟨x⟩⟩
+  rcases isEmpty_or_nonempty M with hM | hM
   · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
-  set T := ∫ x, (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
-    (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ∂riemannianVolume I M
-  set T' := 2 * riemannianTotalVolume I M
-  -- The constants are nonnegative: `u x` is a unit vector, so `K ≥ 0`.
-  have hK : 0 ≤ K := by
-    have h := hR x (u x)
-    rw [hu₁ x, mul_one] at h
-    exact (norm_nonneg _).trans h
-  have hC0 : 0 ≤ C := le_trans (add_nonneg (add_nonneg
-    (mul_nonneg (by positivity) ((norm_nonneg (cov.hom cov P x)).trans (hP₁ x)))
-    ((norm_nonneg _).trans (hP₂ x)))
-    (add_nonneg hK (mul_nonneg (by positivity) ((norm_nonneg (η x)).trans (hη x))))) hC
+  have hC0 := nonneg_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ
+    hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC
   have hCr : 8 * C ≤ r := by nlinarith [sq_nonneg C]
-  have hT : 0 ≤ T := integral_nonneg fun y ↦ innerCovariantDerivative_self_nonneg _ _ y
-  have hT' : 0 ≤ T' := mul_nonneg zero_le_two riemannianTotalVolume_nonneg
-  -- `|φ|² ≤ |χ|² ≤ 1 + (C² + 8 C) / r ≤ 2` everywhere.
-  have hφ : ∫ y, ‖P y (σ y)‖ ^ 2 ∂riemannianVolume I M ≤ T' := by
-    refine integral_le_mul_riemannianTotalVolume (fun _ ↦ by positivity) fun y ↦ ?_
-    have hPσ' : ‖P y (σ y)‖ ≤ ‖σ y‖ :=
-      (ContinuousLinearMap.isSymmetricProjection_of_apply (hPP y) (hPadj y)).norm_apply_le (σ y)
-    have hχ := norm_sq_le_one_add_div_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
-      hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr y
-    have hdiv : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
-    nlinarith [pow_le_pow_left₀ (norm_nonneg _) hPσ' 2]
+  -- `∫ |φ|² ≤ 2 Vol M`, from the coarse bound `|χ|² ≤ 1 + (C² + 8 C) / r ≤ 2`.
+  have hφ := integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero o hQ hkl hρ
+    h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη
+    hD hC hr hrK
   have hZ := integral_norm_sq_add_mul_integral_norm_sq_le_of_unitSectionConnection o hQ hkl hρ h₂
     hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD
     he₀ he₂ hJ₀ hu hu₁ hcan hτJ hu₀ hDu hb hf hg hPσ hL hDbar hC hr hCr
   have hβ0 : 0 ≤ r / 16 * ∫ y, ‖σ y - P y (σ y)‖ ^ 2 ∂riemannianVolume I M :=
     mul_nonneg (by positivity) (integral_nonneg fun y ↦ by positivity)
-  refine Real.sqrt_le_iff.2 ⟨mul_nonneg (div_nonneg (mul_nonneg (by positivity) hC0)
-    (Real.sqrt_nonneg r)) (by positivity), ?_⟩
-  have hsum : T + T' ≤ (√T + √T') ^ 2 := by
-    nlinarith [Real.sqrt_nonneg T, Real.sqrt_nonneg T', Real.sq_sqrt hT, Real.sq_sqrt hT']
-  calc ∫ y, ‖Dbar y‖ ^ 2 ∂riemannianVolume I M
-      ≤ 8 * C ^ 2 / r * (T + ∫ y, ‖P y (σ y)‖ ^ 2 ∂riemannianVolume I M) := by linarith
-    _ ≤ 8 * C ^ 2 / r * (T + T') := by gcongr
-    _ ≤ 8 * C ^ 2 / r * (√T + √T') ^ 2 := by gcongr
-    _ = (2 * √2 * C / √r * (√T + √T')) ^ 2 := by
-      rw [mul_pow, div_pow, mul_pow, mul_pow, Real.sq_sqrt hr.le, Real.sq_sqrt zero_le_two]
-      ring
+  refine sqrt_le_div_sqrt_mul_add_sqrt hr (by positivity)
+    (integral_nonneg fun y ↦ innerCovariantDerivative_self_nonneg _ _ y)
+    (mul_nonneg zero_le_two riemannianTotalVolume_nonneg) ?_
+  rw [mul_pow, mul_pow, Real.sq_sqrt zero_le_two]
+  calc _ ≤ 8 * C ^ 2 / r * ((∫ x, (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
+          (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ∂riemannianVolume I M) +
+        ∫ y, ‖P y (σ y)‖ ^ 2 ∂riemannianVolume I M) := by linarith
+    _ ≤ _ := by
+      rw [show 2 ^ 2 * 2 * C ^ 2 = 8 * C ^ 2 by ring]
+      gcongr
 
 end TauCeti.SeibergWitten

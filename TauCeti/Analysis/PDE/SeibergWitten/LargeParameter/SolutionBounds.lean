@@ -144,7 +144,9 @@ symplectic form), the `Ω`-component integrates to zero over the manifold
   the integrated Weitzenböck inequality for `φ`.
 * `TauCeti.SeibergWitten.`
   `sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOperator_eq_zero`:
-  `‖∇'β‖₂ + √r ‖β‖₂ ≤ (16 C / √r) (‖∇'φ‖₂ + √(2 Vol M))`.
+  `‖∇'β‖₂ + √r ‖β‖₂ ≤ (16 C / √r) (‖∇'φ‖₂ + √(2 Vol M))`, from
+  `TauCeti.SeibergWitten.`
+  `integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero`, `∫ |φ|² ≤ 2 Vol M`.
 
 ## References
 
@@ -425,6 +427,13 @@ private theorem projected_inequalities {C : ℝ}
   refine ⟨hC0, hα₂, hβ₂, fun y ↦ le_trans ?_ (hWα y), fun y ↦ le_trans ?_ (hWβ y)⟩ <;>
     gcongr <;> exact norm_sq_le_innerCovariantDerivative _ _ y
 
+/-- **The coarse constant is nonnegative.** Under the hypotheses of this section, on a nonempty
+manifold, every `C ≥ 2 n c₁ + c₂ + K + (√2 / 2) K_η` satisfies `0 ≤ C`. -/
+theorem nonneg_of_diracOperator_eq_zero [Nonempty M] {C : ℝ}
+    (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) : 0 ≤ C :=
+  (projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF
+    hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC (Classical.arbitrary M)).1
+
 /-- **Taubes's bound `|χ|² ≤ 1 + O(1 / r)` for solutions.** On a closed Riemannian manifold, let
 the smooth spinor `χ` solve the Dirac equation of the twisted connection `∇ + b ⊗ J` and, in a
 Clifford frame at every point, the large-parameter curvature equation
@@ -632,6 +641,23 @@ theorem integral_innerCovariantDerivative_le_mul_integral_add_mul_integral_of_di
       ‖σ y - P y (σ y)‖) (mul_nonneg hC0 (norm_nonneg (P y (σ y))))
   nlinarith [hWα y]
 
+/-- **The `L²` norm of the canonical component of solutions.** Under the hypotheses of
+`TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`, on a compact manifold
+without boundary, for `0 < r` and `C² + 8 C ≤ r` the component `φ = P χ` satisfies
+`∫ |φ|² ≤ 2 Vol M`: the coarse bound gives `|φ|² ≤ |χ|² ≤ 1 + (C² + 8 C) / r ≤ 2` everywhere. -/
+theorem integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero {C : ℝ}
+    (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r)
+    (hrK : C ^ 2 + 8 * C ≤ r) :
+    ∫ x, ‖P x (σ x)‖ ^ 2 ∂riemannianVolume I M ≤ 2 * riemannianTotalVolume I M := by
+  refine integral_le_mul_riemannianTotalVolume (fun _ ↦ by positivity) fun y ↦ ?_
+  obtain ⟨hC0, hα₂, hβ₂, hWα, hWβ⟩ := projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
+    hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC y
+  have hχ := norm_sq_add_norm_sq_le_one_add_div
+    (Dα := cov.addOneForm (smulRightOneForm θ J) (fun z ↦ P z (σ z)))
+    (Dβ := cov.addOneForm (smulRightOneForm θ J) (fun z ↦ σ z - P z (σ z))) hC0 hr hα₂ hβ₂ hWα hWβ y
+  have hdiv : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
+  nlinarith [sq_nonneg ‖σ y - P y (σ y)‖]
+
 /-- **Taubes's `L²` bound on `β` for solutions, in norms.** Under the hypotheses of
 `TauCeti.SeibergWitten.integral_norm_sq_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero`,
 with `0 < r` and `C² + 8 C ≤ r`,
@@ -651,10 +677,10 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOper
         (√(∫ x, (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
             (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ∂riemannianVolume I M) +
           √(2 * riemannianTotalVolume I M)) := by
-  rcases isEmpty_or_nonempty M with hM | ⟨⟨x⟩⟩
+  rcases isEmpty_or_nonempty M with hM | hM
   · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
-  obtain ⟨hC0, hα₂, hβ₂, hWα, hWβ⟩ := projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
-    hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC x
+  have hC0 := nonneg_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ
+    hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC
   have hCr : 8 * C ≤ r := by nlinarith [sq_nonneg C]
   set cov' := cov.addOneForm (smulRightOneForm θ J)
   have h := sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le
@@ -668,13 +694,9 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOper
   simp only [cov'.norm_sqrt_innerCovariantDerivative_self_sq] at h
   refine h.trans ?_
   gcongr
-  -- `|φ|² ≤ |φ|² + |β|² ≤ 1 + (C² + 8 C) / r ≤ 2` everywhere.
-  have hφ (y : M) : ‖P y (σ y)‖ ^ 2 ≤ 2 := by
-    have hχ := norm_sq_add_norm_sq_le_one_add_div (Dα := cov' (fun z ↦ P z (σ z)))
-      (Dβ := cov' (fun z ↦ σ z - P z (σ z))) hC0 hr hα₂ hβ₂ hWα hWβ y
-    have hdiv : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
-    nlinarith [sq_nonneg ‖σ y - P y (σ y)‖]
-  exact integral_le_mul_riemannianTotalVolume (fun _ ↦ by positivity) hφ
+  exact integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero o hQ hkl hρ h₂
+    hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD
+    hC hr hrK
 
 end L2
 

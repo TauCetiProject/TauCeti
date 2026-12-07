@@ -163,7 +163,7 @@ theorem integral_norm_sq_add_mul_integral_norm_sq_le {g : X → ℝ} (hr : 0 < r
 
 /-- Taking square roots in an `L²` bound: if `Z ≤ (K² / r) (T + T')`, then
 `√Z ≤ K r^(-1/2) (√T + √T')`. -/
-private theorem sqrt_le_div_sqrt_mul_add_sqrt {Z T T' K : ℝ} (hr : 0 < r) (hK : 0 ≤ K)
+theorem sqrt_le_div_sqrt_mul_add_sqrt {Z T T' K : ℝ} (hr : 0 < r) (hK : 0 ≤ K)
     (hT : 0 ≤ T) (hT' : 0 ≤ T') (hZ : Z ≤ K ^ 2 / r * (T + T')) :
     √Z ≤ K / √r * (√T + √T') := by
   refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
