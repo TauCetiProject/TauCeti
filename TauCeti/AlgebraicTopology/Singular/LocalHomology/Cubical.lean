@@ -46,6 +46,8 @@ boundary to integral relative cubical homology, where fundamental chains live.
   of a relative class carried along a map that sends its subspace off an open set agree with
   those of an absolute class on a whole preconnected subset of the open set as soon as they agree
   at one of its points.
+* `TauCeti.isCubicalRepresentative_ofCube_point`: the point cube represents the class of the point
+  in relative cubical homology.
 * `TauCeti.injective_homologyMap_cokernel_π_of_isCollared`: for a manifold interior whose
   complement `∂X` is compact and collared, the map `Hₙ(X) → Hₙ(X, ∂X)` on top-degree normalized
   cubical homology is injective, the cubical form of
@@ -292,6 +294,40 @@ theorem injective_homologyMap_cokernel_π_of_isCollared {X : TopCat.{u}} [T2Spac
   exact (ConcreteCategory.congr_hom e a).symm.trans
     ((congrArg (TopPair.singularCubicalHomologyIso k _ n).inv.hom hab).trans
       (ConcreteCategory.congr_hom e b))
+
+variable (k) in
+/-- **The point cube represents the class of the point.** In the relative cubical homology
+`H₀(X, X ∖ S; k)`, the point cube at `x` represents the class corresponding, under the
+cubical–singular comparison, to the class of `x` in the singular homology `H₀(X, X ∖ S; k)`. -/
+theorem isCubicalRepresentative_ofCube_point {X : Type u} [TopologicalSpace X] (S : Set X)
+    (x : X) :
+    (TopPair.ofSubset (Sᶜ : Set (TopCat.of X))).IsCubicalRepresentative k
+      (NormalizedCubicalChain.ofCube (TopCat.of X) k (SingularCube.point x))
+      ((TopPair.singularCubicalHomologyIso k _ 0).hom
+        (localHomologyPointClass (ModuleCat.of k k) S (x : TopCat.of X) 1)) := by
+  obtain ⟨ν, hν⟩ := TopPair.exists_isCubicalRepresentative_of_dim_zero
+    (P := TopPair.ofSubset (Sᶜ : Set (TopCat.of X)))
+    (NormalizedCubicalChain.ofCube (TopCat.of X) k (SingularCube.point x))
+  -- The point cube is the cycle `cubicalCycleOfPoint`, whose relative class is `ν`.
+  have hνz := TopPair.homologyMap_homologyπ_eq_of_isCubicalRepresentative k _
+    (cubicalCycleOfPoint k (X := TopCat.of X) x) hν (by
+      -- The ambient space of the pair is `X` only up to unfolding, so `rw` does not apply.
+      erw [iCycles_cubicalCycleOfPoint, LinearEquiv.apply_symm_apply, sub_self]
+      exact zero_mem _)
+  -- Read in singular homology, the relative class of the point cycle is the class of the point.
+  have h := TopPair.singularHomologyπ_eq_singularCubicalHomologyIso_inv_homologyMap_apply k
+    (TopPair.ofSubset (Sᶜ : Set (TopCat.of X))) 0
+    ((singularHomology₀Section (ModuleCat.of k k) (x : TopCat.of X)).hom 1)
+  -- The ambient space of the pair is `X` only up to unfolding, so `rw` does not apply.
+  erw [singularCubicalHomologyIso_hom_singularHomology₀Section, hνz] at h
+  have hp : localHomologyPointClass (ModuleCat.of k k) S (x : TopCat.of X) 1 =
+      (TopPair.singularCubicalHomologyIso k _ 0).inv ν := by
+    rw [← h, localHomologyPointClass_def]
+    -- The goal is `(f ≫ g) 1 = g (f 1)`, which holds by the definition of composition in
+    -- `ModuleCat`. The composite is well typed only after unfolding the singular homology of the
+    -- pair's ambient space to that of `X`, so `ConcreteCategory.comp_apply` does not rewrite it.
+    rfl
+  rwa [hp, Iso.inv_hom_id_apply]
 
 namespace HomologicalOrientation
 
