@@ -34,14 +34,19 @@ on it. This does not require a closed subgroup or a Hausdorff quotient. -/
 def quotientEquivAnnihilator (H : Subgroup G) [H.Normal] :
     PontryaginDual (G ⧸ H) ≃ₜ* H.pontryaginAnnihilator where
   toFun χ := ⟨map (Subgroup.quotientMkContinuousMonoidHom H) χ,
-    Subgroup.mem_pontryaginAnnihilator.mpr fun x hx ↦ by simp [QuotientGroup.eq_one_iff.mpr hx]⟩
+    Subgroup.mem_pontryaginAnnihilator.mpr fun x hx ↦ by
+      simpa only [map_apply, Subgroup.quotientMkContinuousMonoidHom_apply,
+        ContinuousMonoidHom.comp_apply] using
+        MonoidHom.mem_ker.mp (ContinuousMonoidHom.le_ker_comp_quotientMk χ hx)⟩
   invFun χ := ContinuousMonoidHom.quotientLift χ.val H fun x hx ↦
     MonoidHom.mem_ker.mpr (Subgroup.mem_pontryaginAnnihilator.mp χ.property x hx)
-  left_inv χ := PontryaginDual.ext fun q ↦ QuotientGroup.induction_on q fun x ↦ by simp
+  left_inv χ := by
+    simpa only [Subgroup.quotientContinuousMonoidHomEquiv_symm_apply,
+      Subgroup.quotientContinuousMonoidHomEquiv_apply_coe] using
+      (Subgroup.quotientContinuousMonoidHomEquiv (H := Circle) H).left_inv χ
   right_inv χ := by
     apply Subtype.ext
-    ext x
-    simp
+    exact ContinuousMonoidHom.quotientLift_comp_quotientMk χ.val H _
   map_mul' χ ψ := by
     apply Subtype.ext
     ext x
@@ -53,8 +58,9 @@ def quotientEquivAnnihilator (H : Subgroup G) [H.Normal] :
       (QuotientGroup.isOpenQuotientMap_mk (N := H))).continuous_comp_iff]
     have he : Continuous fun p : H.pontryaginAnnihilator × G ↦
         (p.1 : PontryaginDual G) p.2 :=
-      continuous_eval.comp (continuous_subtypeVal.prodMap continuous_id)
-    simpa only [Function.comp_def, Function.uncurry, Prod.map,
+      (continuous_eval (F := G →ₜ* Circle)).comp
+        (continuous_subtypeVal.prodMap continuous_id)
+    simpa only [Function.comp_def, Function.uncurry, Prod.map, id_eq,
       ContinuousMonoidHom.quotientLift_mk] using he
 
 /-- Precomposition with the quotient map is the inclusion of the annihilator under the dual
@@ -63,7 +69,7 @@ quotient isomorphism. -/
 theorem quotientEquivAnnihilator_apply_coe (H : Subgroup G) [H.Normal]
     (χ : PontryaginDual (G ⧸ H)) :
     (quotientEquivAnnihilator H χ : PontryaginDual G) =
-      map (Subgroup.quotientMkContinuousMonoidHom H) χ := rfl
+      map (Subgroup.quotientMkContinuousMonoidHom H) χ := (rfl)
 
 /-- The quotient character corresponding to an annihilator character evaluates on a coset by
 evaluating that character on a representative. -/
