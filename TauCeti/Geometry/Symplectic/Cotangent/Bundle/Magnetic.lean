@@ -36,9 +36,10 @@ translation covers the identity of `M` (`TauCeti.vectorBundleTranslateDiffeomorp
 changes neither the projection to `M` of a map into `T*M` nor hence its degree over `M`, and it
 carries the zero section to the graph of `-σ`.
 
-Barraud, Damian, Humilière and Oancea work with the opposite canonical form `ω_src = dλ = -ω`, the
-exact magnetic form `ω_src + π^*dσ` and the translation `Ψ_σ(q, p) = (q, p + σ_q)`, which is a
-symplectomorphism from `ω_src + π^*dσ` to `ω_src`
+Barraud, Damian, Humilière and Oancea work with the opposite canonical form `ω_src = dλ = -ω`
+(their `ω_Q = Σ dp_i ∧ dq_i` of §1.2, written `d(p dq)` in §4.2), the exact magnetic form
+`ω_src + π^*dσ` and the translation `Ψ_σ(q, p) = (q, p + σ_q)` of the proof of their Corollary D,
+which is a symplectomorphism from `ω_src + π^*dσ` to `ω_src`
 (`TauCeti.CotangentBundle.isSymplectomorphism_vectorBundleTranslateDiffeomorph`). The fibre
 negation `ν(q, p) = (q, -p)` (`TauCeti.CotangentBundle.fiberNeg`) translates between the two
 conventions. It covers the identity of `M`, so it carries `ω_src + π^*dσ` to `ω + π^*dσ`
@@ -88,7 +89,8 @@ Theorems A and C are, gives the same theorem for `ω_σ`.
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, Corollary D.
+  Applications to cotangent bundles*, arXiv:2404.07953, §1.2 and §4.2 (the convention
+  `ω = dλ`), and Corollary D and its proof (the translation `Ψ_σ`).
 -/
 
 public section
@@ -167,8 +169,8 @@ theorem mpullback_fiberNeg_twistedSymplecticForm (β : SmoothTwoForm I M) :
 
 /-- **The fibre negation is a symplectomorphism from `-ω + π^*β` to `ω + π^*β`.** For `β = dσ`
 this identifies the exact magnetic form `ω_src + π^*dσ` of Barraud–Damian–Humilière–Oancea, whose
-canonical form is `ω_src = dλ = -ω`, with the exact magnetic form `ω + π^*dσ`
-(`TauCeti.CotangentBundle.magneticSymplecticForm`). -/
+canonical form is `ω_src = dλ = -ω` (their §1.2 and §4.2), with the exact magnetic form
+`ω + π^*dσ` (`TauCeti.CotangentBundle.magneticSymplecticForm`). -/
 theorem isSymplectomorphism_fiberNeg (β : SmoothTwoForm I M) :
     SmoothTwoForm.IsSymplectomorphism
       (-symplecticForm I M +
@@ -189,8 +191,9 @@ theorem isSymplectomorphism_vectorBundleTranslateDiffeomorph_neg (σ : SmoothFor
     (mpullback_vectorBundleTranslateDiffeomorph_neg_symplecticForm σ)
 
 /-- **The fibre translation in the source's convention.** The translation `Ψ_σ(q, p) = (q, p + σ_q)`
-of Barraud–Damian–Humilière–Oancea is a symplectomorphism from their exact magnetic form
-`ω_src + π^*dσ` to their canonical form `ω_src`, where `ω_src = -ω`. -/
+of Barraud–Damian–Humilière–Oancea (the proof of their Corollary D) is a symplectomorphism from
+their exact magnetic form `ω_src + π^*dσ` to their canonical form `ω_src`, where `ω_src = -ω`
+(their §1.2 and §4.2). -/
 theorem isSymplectomorphism_vectorBundleTranslateDiffeomorph (σ : SmoothForm I M ℝ 1) :
     SmoothTwoForm.IsSymplectomorphism
       (-symplecticForm I M +
@@ -203,9 +206,9 @@ theorem isSymplectomorphism_vectorBundleTranslateDiffeomorph (σ : SmoothForm I 
 
 /-- **The fibre negation conjugates the two magnetic fibre translations**: `ν ∘ Ψ_σ = Ψ'_σ ∘ ν`,
 where `ν(q, p) = (q, -p)` is the fibre negation, `Ψ_σ(q, p) = (q, p + σ_q)` is the fibre
-translation of Barraud–Damian–Humilière–Oancea and `Ψ'_σ(q, p) = (q, p - σ_q)` is the magnetic
-fibre translation of the convention `ω = -dλ`. Since `ν` is an involution
-(`TauCeti.CotangentBundle.fiberNeg_symm`), `Ψ'_σ = ν ∘ Ψ_σ ∘ ν⁻¹`. -/
+translation of Barraud–Damian–Humilière–Oancea (the proof of their Corollary D) and
+`Ψ'_σ(q, p) = (q, p - σ_q)` is the magnetic fibre translation of the convention `ω = -dλ`. Since
+`ν` is an involution (`TauCeti.CotangentBundle.fiberNeg_symm`), `Ψ'_σ = ν ∘ Ψ_σ ∘ ν⁻¹`. -/
 theorem vectorBundleTranslateDiffeomorph_trans_fiberNeg (σ : SmoothForm I M ℝ 1) :
     (vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv σ)
         (SmoothForm.degreeOneEquiv σ).contMDiff).trans (fiberNeg I M) =
