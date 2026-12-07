@@ -31,7 +31,8 @@ compact coordinatewise, since each scalar coordinate is a `W^{1,p}(U)` function.
 
 The model-space domains `Ω ⊆ ℝ × E` with a uniform Lipschitz constant
 (`Set.IsLipschitzDomainWith`) and their images under linear isometries are special cases, through
-`Set.IsLipschitzDomainWith.isLipschitzDomain` and `Set.isLipschitzDomain_image_iff`.
+`Set.IsLipschitzDomainWith.isLipschitzDomain` and
+`Set.isLipschitzDomain_image_linearIsometryEquiv_iff`.
 
 ## Main declarations
 

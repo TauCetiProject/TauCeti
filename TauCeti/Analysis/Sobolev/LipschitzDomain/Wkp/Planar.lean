@@ -121,10 +121,9 @@ weak derivative is a compact operator `W^{k+1,p} → W^{k,p}` for every `k` and 
 theorem isCompactOperator_lowerOrderL_complexBall (c : ℂ) (r : ℝ) (k : ℕ) :
     IsCompactOperator (lowerOrderL (mu := volume) (p := p)
       (Omega := ⟨ball c r, isOpen_ball⟩) k) := by
-  have h := (isLipschitzDomainWith_image_complexBall c r).isLipschitzDomain
-  rw [← LinearIsometryEquiv.coe_toAffineIsometryEquiv, isLipschitzDomain_image_iff] at h
-  exact isCompactOperator_lowerOrderL_of_isLipschitzDomain (U := ⟨ball c r, isOpen_ball⟩) h
-    isBounded_ball k
+  exact isCompactOperator_lowerOrderL_of_isLipschitzDomain (U := ⟨ball c r, isOpen_ball⟩)
+    ((isLipschitzDomain_image_linearIsometryEquiv_iff _).1
+      (isLipschitzDomainWith_image_complexBall c r).isLipschitzDomain) isBounded_ball k
 
 /-- **Rellich–Kondrachov on the planar half-disc.** On the half-disc
 `{z | |z| < r, 0 < Im z} = Complex.equivRealProdL2Swap ⁻¹' halfDisc r` in `ℂ`, forgetting the
@@ -134,11 +133,12 @@ theorem isCompactOperator_lowerOrderL_complexHalfDisc (r : ℝ) (k : ℕ) :
     IsCompactOperator (lowerOrderL (mu := volume) (p := p)
       (Omega := ⟨Complex.equivRealProdL2Swap ⁻¹' halfDisc r,
         (halfDisc r).isOpen.preimage Complex.equivRealProdL2Swap.continuous⟩) k) := by
-  obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_image_complexHalfDisc r
-  have h := hL.isLipschitzDomain
-  rw [← LinearIsometryEquiv.coe_toAffineIsometryEquiv, isLipschitzDomain_image_iff] at h
-  exact isCompactOperator_lowerOrderL_of_isLipschitzDomain (U := ⟨_, (halfDisc r).isOpen.preimage
-    Complex.equivRealProdL2Swap.continuous⟩) h (isBounded_complexHalfDisc r) k
+  refine isCompactOperator_lowerOrderL_of_isLipschitzDomain (U := ⟨_, (halfDisc r).isOpen.preimage
+    Complex.equivRealProdL2Swap.continuous⟩)
+    ((isLipschitzDomain_image_linearIsometryEquiv_iff (E := ℝ) Complex.equivRealProdL2Swap).1 ?_)
+    (isBounded_complexHalfDisc r) k
+  rw [Opens.coe_mk, image_preimage_eq _ Complex.equivRealProdL2Swap.surjective]
+  exact isLipschitzDomain_halfDisc r
 
 /-- **Rellich–Kondrachov on a half-disc centred on the real axis.** On the upper half
 `ball x r ∩ {0 < im}` of a disc of `ℂ` centred at a real point `x`, forgetting the highest weak
@@ -146,11 +146,9 @@ derivative is a compact operator `W^{k+1,p} → W^{k,p}` for every `k` and every
 theorem isCompactOperator_lowerOrderL_upperHalf_complexBall (x r : ℝ) (k : ℕ) :
     IsCompactOperator (lowerOrderL (mu := volume) (p := p)
       (Omega := (⟨ball (x : ℂ) r, isOpen_ball⟩ : Opens ℂ).upperHalf) k) := by
-  obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_halfDisc r
-  have h := (hL.image_affineIsometryEquiv (AffineIsometryEquiv.constVAdd ℝ (WithLp 2 (ℝ × ℝ))
-    (Complex.equivRealProdL2Swap x))).isLipschitzDomain
-  rw [← image_upperHalf_complexBall, ← LinearIsometryEquiv.coe_toAffineIsometryEquiv,
-    isLipschitzDomain_image_iff] at h
+  have h := (isLipschitzDomain_halfDisc r).image
+    (AffineIsometryEquiv.constVAdd ℝ (WithLp 2 (ℝ × ℝ)) (Complex.equivRealProdL2Swap x))
+  rw [← image_upperHalf_complexBall, isLipschitzDomain_image_linearIsometryEquiv_iff] at h
   exact isCompactOperator_lowerOrderL_of_isLipschitzDomain h
     (isBounded_ball.subset fun _ hz => (Opens.mem_upperHalf.1 hz).1) k
 

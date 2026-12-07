@@ -12,21 +12,22 @@ import TauCeti.Analysis.Normed.Operator.Compact.Basic
 /-!
 # Morrey on isometric copies of Lipschitz domains
 
-The Lipschitz-domain theorems are stated on the model space `WithLp 2 (ℝ × E)`. Transporting
-`W^{k,p}` along a linear isometry `e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E)`
-(`TauCeti.Wkp.compLinearIsometryEquiv`) carries them to any open `Ω ⊆ F` whose image `e '' Ω` is
-a Lipschitz domain; by `TauCeti.isLipschitzDomainWith_image_iff` this condition only involves
-local graph charts of `Ω` itself. For `F = ℂ` the isometries are `Complex.equivRealProdL2` and
-`Complex.equivRealProdL2Swap`; the planar discs and half-discs are treated in
-`TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Planar`.
+The Lipschitz-domain Morrey and Hölder theorems are stated on the model space
+`WithLp 2 (ℝ × E)`. Transporting `W^{k,p}` along a linear isometry
+`e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E)` (`TauCeti.Wkp.compLinearIsometryEquiv`) carries them to any open
+`Ω ⊆ F` whose image `e '' Ω` is a Lipschitz domain; by `TauCeti.isLipschitzDomainWith_image_iff`
+this condition only involves local graph charts of `Ω` itself. For `F = ℂ` the isometries are
+`Complex.equivRealProdL2` and `Complex.equivRealProdL2Swap`; the planar discs and half-discs are
+treated in `TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Planar`.
 
 This file proves, for a bounded such `Ω` of dimension `n`, the higher-order Morrey and Hölder
 embeddings: for `n < q < ∞` with `1/p - k/n ≤ 1/q ≤ 1/p`, and for `n < k p`, members of
 `W^{k+1,p}(Ω)`, respectively `W^{k,p}(Ω)`, have Hölder representatives on `closure Ω`, depending
 linearly and boundedly on them, and the embeddings into Hölder spaces of smaller exponent are
 compact. The higher-order Rellich–Kondrachov theorem needs no transport: such an `Ω` is a Lipschitz
-domain of `F` (`Set.IsLipschitzDomainWith.isLipschitzDomain` and `Set.isLipschitzDomain_image_iff`),
-so `TauCeti.Wkp.isCompactOperator_lowerOrderL_of_isLipschitzDomain` applies to it directly.
+domain of `F` (`Set.IsLipschitzDomainWith.isLipschitzDomain` and
+`Set.isLipschitzDomain_image_linearIsometryEquiv_iff`), so
+`TauCeti.Wkp.isCompactOperator_lowerOrderL_of_isLipschitzDomain` applies to it directly.
 
 For the Hölder embeddings, the representative given on `closure (e '' Ω)` is composed with the
 isometry `closure Ω → closure (e '' Ω)` induced by `e` (`TauCeti.HolderSpace.compLipschitzL`).
