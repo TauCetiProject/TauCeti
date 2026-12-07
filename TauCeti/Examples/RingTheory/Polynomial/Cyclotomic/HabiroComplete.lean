@@ -44,10 +44,10 @@ section Integers
 variable [HasDerivedCategory.{w} (ModuleCat.{0} ℤ[X])]
 
 -- `ℤ[q]/(q - 1)`, placed in degree zero, is Habiro-complete in `D(ℤ[q])`, since `q - 1` kills it.
--- Hence the unit of its Habiro completion is an isomorphism: the derived tower returns it.
+-- Hence the unit of its Habiro completion is an isomorphism.
 example : habiroComplete ℤ ((singleFunctor (ModuleCat ℤ[X]) 0).obj
       (.of ℤ[X] (ℤ[X] ⧸ Ideal.span {(X - 1 : ℤ[X])}))) ∧
-    IsIso ((reflectorAdjunction (habiroComplete ℤ).ι).unit.app
+    IsIso ((derivedCompletionAtUnit (xPowSubOneSubmonoid ℤ)).app
       ((singleFunctor (ModuleCat ℤ[X]) 0).obj
         (.of ℤ[X] (ℤ[X] ⧸ Ideal.span {(X - 1 : ℤ[X])})))) := by
   set M := (singleFunctor (ModuleCat ℤ[X]) 0).obj (.of ℤ[X] (ℤ[X] ⧸ Ideal.span {(X - 1 : ℤ[X])}))
@@ -57,7 +57,8 @@ example : habiroComplete ℤ ((singleFunctor (ModuleCat ℤ[X]) 0).obj
       rw [pow_one, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, smul_eq_mul]
       exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
   have hM : habiroComplete ℤ M := habiroComplete_singleFunctor_iff.2 (.of_smul_eq_zero one_pos h)
-  exact ⟨hM, Functor.essImage.unit_isIso ⟨⟨M, hM⟩, ⟨Iso.refl _⟩⟩⟩
+  refine ⟨hM, (isIso_derivedCompletionAtUnit_app_iff _ M).2 ?_⟩
+  rwa [← habiroComplete_eq_derivedCompleteAt]
 
 end Integers
 
@@ -66,29 +67,17 @@ section Rationals
 variable [HasDerivedCategory.{w} (ModuleCat.{0} ℚ[X])]
 
 -- The Habiro completion of `ℚ(q)`, placed in degree zero, vanishes: every `q ^ m - 1` acts
--- invertibly on `ℚ(q)`, so the unit of the completion is zero.
-example : IsZero ((habiroComplete ℚ).ι.obj ((reflector (habiroComplete ℚ).ι).obj
-    ((singleFunctor (ModuleCat ℚ[X]) 0).obj (.of ℚ[X] (RatFunc ℚ))))) := by
+-- invertibly on `ℚ(q)`, so it has no nonzero map to a Habiro-complete object.
+example : IsZero ((derivedCompletionAt (xPowSubOneSubmonoid ℚ)).obj
+    ((singleFunctor (ModuleCat ℚ[X]) 0).obj (.of ℚ[X] (RatFunc ℚ)))) := by
   have hS : xPowSubOneSubmonoid ℚ ≤ nonZeroDivisors ℚ[X] :=
     (xPowSubOneSubmonoid_le_iff ℚ).2 fun n ↦ mem_nonZeroDivisors_of_ne_zero
       (by simpa using X_pow_sub_C_ne_zero n.succ_pos (1 : ℚ))
-  let M := (singleFunctor (ModuleCat ℚ[X]) 0).obj (.of ℚ[X] (RatFunc ℚ))
-  have hL : localizationComplete (xPowSubOneSubmonoid ℚ)
-      ((reflector (habiroComplete ℚ).ι).obj M).obj := by
-    rw [← habiroComplete_eq_localizationComplete]
-    exact ((reflector (habiroComplete ℚ).ι).obj M).property
-  have hη : (reflectorAdjunction (habiroComplete ℚ).ι).unit.app M = 0 :=
-    singleFunctor_hom_eq_zero_of_bijective_smul _ (Y := .of ℚ[X] (RatFunc ℚ)) (fun s hs ↦ by
-      have hs' : algebraMap ℚ[X] (RatFunc ℚ) s ≠ 0 :=
-        (map_ne_zero_iff _ (RatFunc.algebraMap_injective ℚ)).2 (nonZeroDivisors.ne_zero (hS hs))
-      simpa only [Algebra.smul_def] using mulLeft_bijective₀ _ hs') 0 hL _
-  rw [IsZero.iff_id_eq_zero, ← CategoryTheory.Functor.map_id,
-    ← CategoryTheory.Functor.map_zero (habiroComplete ℚ).ι]
-  congr 1
-  apply ((reflectorAdjunction (habiroComplete ℚ).ι).homEquiv _ _).injective
-  rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit, CategoryTheory.Functor.map_id,
-    CategoryTheory.Functor.map_zero, Limits.comp_zero]
-  exact (Category.comp_id _).trans hη
+  refine isZero_derivedCompletionAt_obj_of_leftOrthogonal fun N φ hN ↦
+    hN.singleFunctor_hom_eq_zero_of_bijective_smul (Y := .of ℚ[X] (RatFunc ℚ)) (fun s hs ↦ ?_) 0 φ
+  have hs' : algebraMap ℚ[X] (RatFunc ℚ) s ≠ 0 :=
+    (map_ne_zero_iff _ (RatFunc.algebraMap_injective ℚ)).2 (nonZeroDivisors.ne_zero (hS hs))
+  simpa only [Algebra.smul_def] using mulLeft_bijective₀ _ hs'
 
 end Rationals
 
