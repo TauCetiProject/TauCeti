@@ -80,17 +80,6 @@ namespace TauCeti
 
 namespace PDE
 
-/-- A Hölder bound for `g` on `s` gives one with the same constant and exponent for any `h` on a
-set `t` that `TauCeti.PDE.lineEquiv` maps into `s`, provided `h` varies on `t` at most as much as
-`g ∘ lineEquiv`. -/
-private theorem holderOnWith_of_dist_le_comp_lineEquiv {Y : Type*} [PseudoMetricSpace Y]
-    {C α : ℝ≥0} {g : EuclideanSpace ℝ (Fin 1) → Y} {s : Set (EuclideanSpace ℝ (Fin 1))}
-    (hg : HolderOnWith C α g s) {t : Set ℝ} (hts : MapsTo lineEquiv t s) {h : ℝ → ℝ}
-    (hh : ∀ τ ∈ t, ∀ σ ∈ t, dist (h τ) (h σ) ≤ dist (g (lineEquiv τ)) (g (lineEquiv σ))) :
-    HolderOnWith C α h t :=
-  HolderOnWith.of_dist_le fun τ hτ σ hσ => (hh τ hτ σ hσ).trans
-    (by simpa only [lineEquiv.dist_map] using hg.dist_le (hts hτ) (hts hσ))
-
 /-- Read along `TauCeti.PDE.lineEquiv` on a set `t` that it maps into `s`, the entry `a₀₀` of a
 `1 × 1` coefficient matrix that is uniformly elliptic with constants `λ`, `Λ` on `s`, and whose
 bilinear forms are `α`-Hölder on `s` with constant `K_a`, lies between `λ` and `Λ` and is `α`-Hölder
@@ -104,7 +93,7 @@ private theorem forall_le_apply_zero_zero_and_holderOnWith
       HolderOnWith Ka α (fun τ => a (lineEquiv τ) 0 0) t := by
   refine ⟨fun τ hτ => ⟨?_, (le_abs_self _).trans (h.abs_apply_le (hts hτ) 0 0)⟩,
     holderOnWith_of_dist_le_comp_lineEquiv haK hts fun τ _ σ _ => ?_⟩
-  · simpa [Matrix.toQuadraticForm', Matrix.toLinearMap₂'_apply'] using
+  · simpa [Matrix.toQuadraticForm'_apply, Matrix.mulVec_single] using
       h.lower_bound (hts hτ) (EuclideanSpace.single 0 1)
   · -- The entry is the bilinear form at the unit vector.
     have hb := (matrixBilinearForm (a (lineEquiv τ)) -
@@ -123,15 +112,6 @@ private theorem holderOnWith_neg_apply_zero_comp_lineEquiv
   holderOnWith_of_dist_le_comp_lineEquiv hGK hts fun τ _ σ _ => by
     rw [dist_neg_neg, Real.dist_eq, dist_eq_norm, ← PiLp.sub_apply]
     exact PiLp.norm_apply_le (G (lineEquiv τ) - G (lineEquiv σ)) (0 : Fin 1)
-
-/-- An integral over `Ω` of a function `g` vanishing off an interval domain `(c₀, c₁) ⊆ Ω` is the
-integral of `g ∘ lineEquiv` over the real interval `(c₀, c₁)`. -/
-private theorem setIntegral_eq_setIntegral_Ioo_of_forall_notMem
-    {Omega : Opens (EuclideanSpace ℝ (Fin 1))} {c₀ c₁ : ℝ} (hB : intervalDomain c₀ c₁ ≤ Omega)
-    {g : EuclideanSpace ℝ (Fin 1) → ℝ} (hg : ∀ x, x 0 ∉ Ioo c₀ c₁ → g x = 0) :
-    ∫ x in Omega, g x = ∫ t in Ioo c₀ c₁, g (lineEquiv t) := by
-  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero Omega.isOpen.measurableSet hB
-    fun x hx => hg x (by simpa using hx.2), setIntegral_intervalDomain_eq_setIntegral_Ioo]
 
 /-- **The weak equation on the line, restricted to an interval.** Let `u ∈ H¹(Ω)` solve
 `-(a u')' = f - G'` weakly on an open set `Ω` of the Euclidean line, tested against test functions
@@ -156,11 +136,10 @@ private theorem setIntegral_mul_gradient_mul_deriv_eq_sub
     fun x hx => hB (by simpa using hx)
   set ψ : 𝓓(Omega, ℝ) := φ.compOfIsProperMap lineEquiv.symm.contDiff.contDiffOn
     lineEquiv.symm.toHomeomorph.isProperMap hsub
-  have hψ : (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) = φ ∘ lineEquiv.symm :=
-    TestFunction.compOfIsProperMap_apply _ _ _ _
+  have hψ : (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) = fun y => φ (y 0) :=
+    (TestFunction.compOfIsProperMap_apply _ _ _ _).trans (funext fun y => by simp)
   have hgψ : ∀ x, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) x 0 = deriv φ (x 0) := fun x => by
-    rw [hψ, gradient_comp_linearIsometryEquiv_right, LinearIsometryEquiv.symm_symm,
-      gradient_eq_deriv', lineEquiv_symm_apply, lineEquiv_apply_zero]
+    rw [hψ, gradient_comp_apply_zero, lineEquiv_apply_zero]
   have hφ0 : ∀ t ∉ Ioo c₀ c₁, φ t = 0 ∧ deriv φ t = 0 := fun t ht => by
     have ht' : t ∉ tsupport (φ : ℝ → ℝ) := fun h => ht (φ.tsupport_subset h)
     exact ⟨image_eq_zero_of_notMem_tsupport ht',
@@ -188,9 +167,7 @@ private theorem setIntegral_mul_gradient_mul_deriv_eq_sub
   have hG : ∫ x in Omega, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ =
       ∫ t in Ioo c₀ c₁, G (lineEquiv t) 0 * deriv φ t := by
     have hin : ∀ x, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ = G x 0 * deriv φ (x 0) :=
-      fun x => by
-        rw [PiLp.inner_apply, Fin.sum_univ_one, hgψ, real_inner_eq_re_inner, RCLike.inner_apply]
-        simp [mul_comm]
+      fun x => by simp only [PiLp.inner_apply, Fin.sum_univ_one, hgψ, Real.inner_apply]
     simp_rw [hin]
     rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem hB fun x hx => by simp [(hφ0 _ hx).2]]
     simp
@@ -199,18 +176,6 @@ private theorem setIntegral_mul_gradient_mul_deriv_eq_sub
     simp [hψ]
   rw [hL, hG, hf] at h
   simp only [neg_mul, integral_neg, sub_neg_eq_add, h, add_comm]
-
-/-- The ball `B(x₀, r)` of the line is the interval domain `(x₀ 0 - r, x₀ 0 + r)`. -/
-private theorem coe_intervalDomain_sub_add_eq_ball (x₀ : EuclideanSpace ℝ (Fin 1)) (r : ℝ) :
-    (intervalDomain (x₀ 0 - r) (x₀ 0 + r) : Set (EuclideanSpace ℝ (Fin 1))) = ball x₀ r := by
-  rw [coe_intervalDomain_eq_ball, show (x₀ 0 - r + (x₀ 0 + r)) / 2 = x₀ 0 by ring,
-    show (x₀ 0 + r - (x₀ 0 - r)) / 2 = r by ring, lineEquiv_ofLp_zero]
-
-/-- `TauCeti.PDE.lineEquiv` maps `[x₀ 0 - r, x₀ 0 + r]` into `B(x₀, ρ)` when `r < ρ`. -/
-private theorem mapsTo_lineEquiv_Icc_ball (x₀ : EuclideanSpace ℝ (Fin 1)) {r ρ : ℝ} (hrρ : r < ρ) :
-    MapsTo lineEquiv (Icc (x₀ 0 - r) (x₀ 0 + r)) (ball x₀ ρ) := fun t ht => by
-  rw [mem_ball, ← lineEquiv_ofLp_zero x₀, lineEquiv.dist_map, Real.dist_eq, abs_lt]
-  constructor <;> linarith [ht.1, ht.2]
 
 /-- An almost-everywhere bound `|u| ≤ M_u` on the interval domain `(c₀, c₁)` bounds the endpoint
 values of the transfer of `u ∈ H¹(Ω)` to the real interval `(c₀, c₁)`, read off a continuous
@@ -239,19 +204,6 @@ private theorem abs_intervalTraceL_add_abs_le_and_nonneg
   rw [W1p.intervalTraceL_apply, hwv, hwv]
   have h₀ := hend _ (left_mem_Icc.2 hc.le)
   exact ⟨by linarith [hend _ (right_mem_Icc.2 hc.le)], (abs_nonneg _).trans h₀⟩
-
-/-- The `Lᵠ` norm of `f ∘ lineEquiv` on `(c₀, c₁)` is at most that of `f` on any set containing
-the interval domain `(c₀, c₁)`, on which `f` is in `Lᵠ`. -/
-private theorem toReal_eLpNorm_comp_lineEquiv_le {c₀ c₁ : ℝ} {s : Set (EuclideanSpace ℝ (Fin 1))}
-    (hs : (intervalDomain c₀ c₁ : Set (EuclideanSpace ℝ (Fin 1))) ⊆ s)
-    {f : EuclideanSpace ℝ (Fin 1) → ℝ} {q : ℝ≥0∞} (hf : MemLp f q (volume.restrict s)) :
-    (eLpNorm (fun t => f (lineEquiv t)) q (volume.restrict (Ioo c₀ c₁))).toReal ≤
-      (eLpNorm f q (volume.restrict s)).toReal := by
-  rw [← Function.comp_def, eLpNorm_comp_measurePreserving
-    (hf.mono_measure (Measure.restrict_mono hs le_rfl)).aestronglyMeasurable
-    measurePreserving_lineEquiv_restrict]
-  exact ENNReal.toReal_mono hf.eLpNorm_ne_top
-    (eLpNorm_mono_measure _ (Measure.restrict_mono hs le_rfl))
 
 /-- The precise representative of the gradient of `u ∈ H¹(Ω)` on an interval domain inside `Ω` is
 the derivative, carried to the line by `TauCeti.PDE.lineEquiv`, of a `C¹` function `w` agreeing on
