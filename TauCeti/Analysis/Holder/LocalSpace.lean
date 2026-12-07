@@ -11,6 +11,7 @@ public import Mathlib.Topology.Metrizable.Uniformity
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
@@ -40,9 +41,13 @@ finite-dimensional `E`.
 
 `C^{k,α}_loc(Ω)` is not the Banach space `C^{k,α}(Ω)` of `TauCeti.CkHolderSpaceOn`, which asks
 for bounded derivatives and a global Hölder seminorm over all of `Ω`; the latter includes
-continuously into the former (`TauCeti.CkHolderSpaceOn.toLocL`). On `Ω = (-1, 0) ∪ (0, 1)` the
-sign function lies in `C^{0,α}_loc(Ω)` but not in `C^{0,α}(Ω)`, and on `(0, 1)` the function
-`x ↦ 1 / x` lies in every `C^{k,α}_loc` but is unbounded. Nor is `C^{k,α}_loc(Ω)` a Banach space
+continuously into the former (`TauCeti.CkHolderSpaceOn.toLocL`). A function that is `C^{k+1}` on
+`Ω` lies in `C^{k,α}_loc(Ω)` for every `α ≤ 1`, with no bound on it or its derivatives
+(`TauCeti.CkHolderSpaceLoc.exists_eq_of_contDiffOn`). On `Ω = (-1, 0) ∪ (0, 1)` the sign function
+lies in `C^{0,α}_loc(Ω)` (`TauCeti.exists_ckHolderSpaceLoc_eq_sign`) but not in `C^{0,α}(Ω)`
+(`TauCeti.not_exists_ckHolderSpaceOn_zero_eq_sign`), and on `(0, 1)` the function `x ↦ 1 / x` lies
+in every `C^{k,α}_loc` with `α ≤ 1` (`TauCeti.exists_ckHolderSpaceLoc_eq_inv`) but is unbounded
+(`TauCeti.not_exists_ckHolderSpaceOn_eq_inv`). Nor is `C^{k,α}_loc(Ω)` a Banach space
 under some other norm: for `α ≤ 1`, nonempty `Ω` in a nontrivial finite-dimensional space and a
 nontrivial codomain `F`, no neighbourhood of zero is bounded
 (`TauCeti.CkHolderSpaceLoc.not_exists_isVonNBounded_mem_nhds_zero`), so no norm induces its
@@ -61,6 +66,8 @@ topology.
   (`TauCeti.CkHolderSpaceLoc.continuous_iff`, `TauCeti.CkHolderSpaceLoc.tendsto_nhds_iff`).
 * `TauCeti.CkHolderSpaceLoc.ofContDiffOn`: on a finite-dimensional space, the element defined by
   a function that is `C^k` on `Ω` with `k`-th derivative `α`-Hölder on every compact subset of `Ω`.
+* `TauCeti.CkHolderSpaceLoc.exists_eq_of_contDiffOn`: on a finite-dimensional space, a function
+  that is `C^{k+1}` on `Ω` agrees on `Ω` with an element of `C^{k,α}_loc(Ω)` for every `α ≤ 1`.
 * `TauCeti.CkHolderSpaceLoc.instLocallyConvexSpace`, `TauCeti.CkHolderSpaceLoc.instT2Space`,
   `TauCeti.CkHolderSpaceLoc.instCompleteSpace` and
   `TauCeti.CkHolderSpaceLoc.instMetrizableSpace`: together with the topological vector space
@@ -413,6 +420,16 @@ theorem exists_eq_iff [LocallyCompactSpace E] {g : E → F} :
       ∀ K ⊆ (Ω : Set E), IsCompact K → ∃ C, HolderOnWith C α (iteratedFDeriv ℝ k g) K :=
   ⟨fun ⟨f, hf⟩ ↦ ⟨f.contDiffOn hf, fun _ hKΩ hK ↦ f.exists_holderOnWith_iteratedFDeriv hf hKΩ hK⟩,
     fun ⟨hg, hH⟩ ↦ ⟨ofContDiffOn g hg hH, fun x ↦ (ofContDiffOn_apply g hg hH x).symm⟩⟩
+
+/-- On a locally compact, that is finite-dimensional, space, a function that is `C^{k+1}` on `Ω`
+agrees on `Ω` with an element of `C^{k,α}_loc(Ω)` for every `α ≤ 1`: its `k`-th derivative is
+`C¹`, hence Lipschitz, on every compact subset of `Ω`. No bound on the function or its derivatives
+is needed, unlike for the Banach space `C^{k,α}(Ω)`. -/
+theorem exists_eq_of_contDiffOn [LocallyCompactSpace E] {g : E → F}
+    (hg : ContDiffOn ℝ (k + 1) g Ω) (hα : α ≤ 1) :
+    ∃ f : CkHolderSpaceLoc k α Ω F, ∀ x : Ω, g x = f x :=
+  exists_eq_iff.2 ⟨hg.of_le (by exact_mod_cast k.le_succ), fun _ hKΩ hK ↦
+    hg.exists_holderOnWith_iteratedFDeriv Ω.isOpen hα hK hKΩ⟩
 
 /-- On a locally compact space, `C^{k,α}_loc(Ω)` is Hausdorff: the restrictions to the open sets
 with compact closure in `Ω` separate points. -/
