@@ -46,6 +46,11 @@ characteristic local facts behind the Koszul construction of that connection:
 * `TauCeti.Manifold.christoffelFirstKind`: the Christoffel symbols of the first kind.
 * `TauCeti.Manifold.christoffelSecondKind`: the Christoffel symbols of the second kind.
 * `TauCeti.Manifold.christoffelSecondKindOfJet`: the Christoffel formula on metric first jets.
+* `TauCeti.Manifold.christoffelSecondKindOfJet_comm`,
+  `TauCeti.Manifold.apply_christoffelSecondKindOfJet` and
+  `TauCeti.Manifold.snd_apply_eq_apply_christoffelSecondKindOfJet_add`: symmetry, lowering the
+  index, and metric compatibility of the Christoffel formula at an invertible metric value, with
+  no finite dimensionality.
 * `ContinuousLinearMap.IsInvertible.contDiffAt_christoffelSecondKindOfJet`:
   smoothness at invertible metric values.
 * `TauCeti.Manifold.apply_christoffelSecondKind`: lowering the index of `Γ` gives `Γ₁`.
@@ -147,6 +152,40 @@ theorem christoffelSecondKindOfJet_apply
       j.1.inverse ((2⁻¹ : ℝ) • (j.2 u v + j.2 v u - (j.2.flip u).flip v)) := by
   simp [christoffelSecondKindOfJet]
 
+/-- The Christoffel formula is symmetric on a metric first jet whose derivative component is
+symmetric in its last two arguments, as the derivative of a field of symmetric forms is. -/
+theorem christoffelSecondKindOfJet_comm
+    {j : (E →L[ℝ] E →L[ℝ] ℝ) × (E →L[ℝ] E →L[ℝ] E →L[ℝ] ℝ)}
+    (hj : ∀ u v w, j.2 u v w = j.2 u w v) (u v : E) :
+    christoffelSecondKindOfJet j u v = christoffelSecondKindOfJet j v u := by
+  rw [christoffelSecondKindOfJet_apply, christoffelSecondKindOfJet_apply]
+  congr 2
+  ext w
+  simp only [add_apply, sub_apply, flip_apply, hj w v u]
+  abel
+
+/-- Lowering the index of the Christoffel formula on a metric first jet with invertible metric
+value gives the Christoffel symbols of the first kind of the jet. -/
+theorem apply_christoffelSecondKindOfJet
+    {j : (E →L[ℝ] E →L[ℝ] ℝ) × (E →L[ℝ] E →L[ℝ] E →L[ℝ] ℝ)} (hj : j.1.IsInvertible)
+    (u v w : E) :
+    j.1 (christoffelSecondKindOfJet j u v) w = (j.2 u v w + j.2 v u w - j.2 w u v) / 2 := by
+  rw [christoffelSecondKindOfJet_apply, hj.self_apply_inverse]
+  simp [div_eq_inv_mul]
+
+/-- **Metric compatibility of the Christoffel formula on jets.** On a metric first jet `(G, D)`
+with `G` symmetric and invertible as a map into the continuous dual, and `D` symmetric in its last
+two arguments, the Christoffel formula `Γ` satisfies `D(u)(v, w) = G(Γ(u, v), w) + G(v, Γ(u, w))`.
+-/
+theorem snd_apply_eq_apply_christoffelSecondKindOfJet_add
+    {j : (E →L[ℝ] E →L[ℝ] ℝ) × (E →L[ℝ] E →L[ℝ] E →L[ℝ] ℝ)} (hinv : j.1.IsInvertible)
+    (h₁ : ∀ v w, j.1 v w = j.1 w v) (h₂ : ∀ u v w, j.2 u v w = j.2 u w v) (u v w : E) :
+    j.2 u v w =
+      j.1 (christoffelSecondKindOfJet j u v) w + j.1 v (christoffelSecondKindOfJet j u w) := by
+  rw [h₁ v, apply_christoffelSecondKindOfJet hinv, apply_christoffelSecondKindOfJet hinv,
+    h₂ u w v]
+  ring
+
 /-- **The Christoffel symbols of the second kind** of a field of bilinear forms `g` at `x`: the
 bilinear map `Γ` with `g(Γ(u, v), w) = Γ₁(u, v)(w)`, obtained from the Christoffel symbols of the
 first kind `Γ₁` by inverting the musical map `g x : E →L[ℝ] E →L[ℝ] ℝ`. When `g x` is not
@@ -213,8 +252,9 @@ theorem christoffelSecondKind_apply (g : E → E →L[ℝ] E →L[ℝ] ℝ) (x u
 /-- The Christoffel symbols of the second kind of a metric are symmetric. In coordinates this
 is torsion-freeness of the Levi-Civita connection. -/
 theorem christoffelSecondKind_comm (hsymm : ∀ᶠ y in 𝓝 x, (g y).toBilinForm.IsSymm) (u v : E) :
-    christoffelSecondKind g x u v = christoffelSecondKind g x v u := by
-  rw [christoffelSecondKind_apply, christoffelSecondKind_apply, christoffelFirstKind_comm hsymm]
+    christoffelSecondKind g x u v = christoffelSecondKind g x v u :=
+  christoffelSecondKindOfJet_comm
+    (fderiv_apply_apply_comm (hsymm.mono fun _ ↦ isSymm_toBilinForm_iff.1)) u v
 
 section FiniteDimensional
 
@@ -225,7 +265,9 @@ gives the Christoffel symbols of the first kind: `g(Γ(u, v), w) = Γ₁(u, v)(w
 @[simp]
 theorem apply_christoffelSecondKind (hnd : (g x).toBilinForm.Nondegenerate) (u v w : E) :
     g x (christoffelSecondKind g x u v) w = christoffelFirstKind g x u v w := by
-  rw [christoffelSecondKind_apply, (isInvertible_of_separatingLeft hnd.1).self_apply_inverse]
+  rw [christoffelSecondKind_def,
+    apply_christoffelSecondKindOfJet (j := (g x, fderiv ℝ g x))
+      (isInvertible_of_separatingLeft hnd.1), christoffelFirstKind_apply]
 
 /-- **Metric compatibility in coordinates.** The derivative of a symmetric nondegenerate metric
 is `Dg(u)(v, w) = g(Γ(u, v), w) + g(v, Γ(u, w))`. -/
@@ -233,11 +275,10 @@ theorem fderiv_apply_eq_christoffelSecondKind_add
     (hsymm : ∀ᶠ y in 𝓝 x, (g y).toBilinForm.IsSymm) (hnd : (g x).toBilinForm.Nondegenerate)
     (u v w : E) :
     fderiv ℝ g x u v w =
-      g x (christoffelSecondKind g x u v) w + g x v (christoffelSecondKind g x u w) := by
-  have hv : g x v (christoffelSecondKind g x u w) = g x (christoffelSecondKind g x u w) v :=
-    isSymm_toBilinForm_iff.1 hsymm.self_of_nhds _ _
-  rw [hv, apply_christoffelSecondKind hnd, apply_christoffelSecondKind hnd,
-    christoffelFirstKind_add_christoffelFirstKind hsymm]
+      g x (christoffelSecondKind g x u v) w + g x v (christoffelSecondKind g x u w) :=
+  snd_apply_eq_apply_christoffelSecondKindOfJet_add (j := (g x, fderiv ℝ g x))
+    (isInvertible_of_separatingLeft hnd.1) (isSymm_toBilinForm_iff.1 hsymm.self_of_nhds)
+    (fderiv_apply_apply_comm (hsymm.mono fun _ ↦ isSymm_toBilinForm_iff.1)) u v w
 
 /-- **Uniqueness of the Christoffel symbols.** At a point where the metric is symmetric and
 nondegenerate, a symmetric bilinear map `A` with `Dg(u)(v, w) = g(A(u, v), w) + g(v, A(u, w))`

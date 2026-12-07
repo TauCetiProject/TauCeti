@@ -54,6 +54,12 @@ theorem coboundary_apply (ρ : Representation R Γ T) (x : T) (g : Γ) :
     ρ.coboundary x g = ρ g x - x := by
   rfl
 
+/-- Coboundaries commute with any scalar action on `T` that commutes with `ρ`. -/
+theorem coboundary_smul {S : Type*} [DistribSMul S T] (ρ : Representation R Γ T) (s : S) (x : T)
+    (hs : ∀ g : Γ, ρ g (s • x) = s • ρ g x) :
+    ρ.coboundary (s • x) = s • ρ.coboundary x :=
+  funext fun g ↦ by simp [hs g, smul_sub]
+
 /-- Evaluating `ρ.coboundary` on a product satisfies the `1`-cocycle law. -/
 theorem coboundary_apply_mul (ρ : Representation R Γ T) (x : T) (g h : Γ) :
     ρ.coboundary x (g * h) = ρ g (ρ.coboundary x h) + ρ.coboundary x g := by

@@ -419,6 +419,18 @@ theorem norm_mulLoop_le (hs : 1 / 2 < s) {S : C(AddCircle T, F →L[ℝ] F)} {M 
   rw [← mulLoopL2_inclusion T hs]
   exact norm_mulLoopL2_apply_le T hM _
 
+/-- **Changing the loop changes `L_S` by a multiplication.** The operators `L_{S₁}` and `L_{S₂}`
+differ by the multiplication by `S₂ - S₁`, so on `a ∈ H¹` their difference is bounded by the
+uniform norm of `S₁ - S₂` times the `H⁰` norm of `a`. -/
+theorem norm_loopOperator_apply_sub_loopOperator_apply_le (S₁ S₂ : C(AddCircle T, F →L[ℝ] F))
+    (a : CircleSobolev 1 F) :
+    ‖loopOperator T S₁ a - loopOperator T S₂ a‖ ≤ ‖S₁ - S₂‖ * ‖inclusion zero_le_one a‖ := by
+  have h : loopOperator T S₁ a - loopOperator T S₂ a = -mulLoop T (by norm_num) (S₁ - S₂) a := by
+    rw [loopOperator_apply, loopOperator_apply, mulLoop_sub, sub_apply]
+    abel
+  rw [h, norm_neg]
+  exact norm_mulLoop_le T _ (S₁ - S₂).norm_coe_le_norm a
+
 /-- **The `H¹` estimate for `ζ ↦ ζ' - S ζ`.** If `‖S t‖ ≤ M` for every `t`, the `H¹` norm of `a`
 is controlled by the `H⁰` norms of `a` and of `L_S a = a' - S a`:
 `‖a‖² ≤ 2 ‖a‖²_{H⁰} + 2 (T / 2π)² (‖L_S a‖ + M ‖a‖_{H⁰})²`. -/

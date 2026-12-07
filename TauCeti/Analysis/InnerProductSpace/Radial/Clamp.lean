@@ -36,6 +36,8 @@ radius `b`. In a real inner product space it is smooth away from `c`
 * `TauCeti.norm_radialClamp_sub`: its distance from the center is the smooth lower truncation of
   the distance of the point; where that is positive, the clamp avoids the center
   (`TauCeti.radialClamp_ne_of_pos`).
+* `TauCeti.norm_radialClamp_sub_mem_Ioc`: for `0 < a` and `b ≤ a` it moves every point other than
+  the center into the punctured closed ball of radius `a`.
 -/
 
 public section
@@ -85,6 +87,22 @@ theorem radialClamp_ne_of_pos (hx : x ≠ c) (h : 0 < smoothLowerTruncation a b 
   have hn := norm_radialClamp_sub_of_pos hx h
   rw [he, sub_self, norm_zero] at hn
   exact h.ne hn
+
+/-- When the threshold `b` lies below `a > 0`, the radial clamp moves every point `x ≠ c` into the
+punctured closed ball of radius `a` about `c`. -/
+theorem norm_radialClamp_sub_mem_Ioc (ha : 0 < a) (hba : b ≤ a) (hx : x ≠ c) :
+    ‖radialClamp c a b x - c‖ ∈ Ioc 0 a := by
+  have hd : 0 < ‖x - c‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
+  -- The clamped distance lies between `‖x - c‖` and `a`, and is `a` beyond `a`.
+  have hg : smoothLowerTruncation a b ‖x - c‖ ∈ Ioc 0 a := by
+    rcases le_or_gt ‖x - c‖ a with h | h
+    · have hm := uIcc_of_ge h ▸ smoothLowerTruncation_mem_uIcc a b ‖x - c‖
+      exact ⟨hd.trans_le hm.1, hm.2⟩
+    · rw [smoothLowerTruncation_of_div_nonpos
+        (div_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith))]
+      exact ⟨ha, le_rfl⟩
+  rw [norm_radialClamp_sub_of_pos hx hg.1]
+  exact hg
 
 end NormedSpace
 

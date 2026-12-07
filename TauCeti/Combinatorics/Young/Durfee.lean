@@ -96,22 +96,9 @@ private theorem mem_map_rightShift {s : Finset (ℕ × ℕ)} {d i j : ℕ} :
 
 private def durfeeTail (μ : YoungDiagram) (d : ℕ) (h : (d, d) ∉ μ) :
     {a : YoungDiagram // a.rowLen 0 ≤ d} :=
-  ⟨ofRowLens (μ.rowLens.drop d) ((List.sortedGE_iff_pairwise.mp μ.rowLens_sorted).drop.sortedGE), by
-    refine le_of_not_gt fun hd ↦ h ?_
-    obtain ⟨_, hd'⟩ := mem_ofRowLens.mp (mem_iff_lt_rowLen.mpr hd)
-    exact mem_iff_lt_rowLen.mpr (by
-      simpa only [List.getElem_drop, Nat.add_zero, get_rowLens] using hd')⟩
-
-private theorem mem_durfeeTail {μ : YoungDiagram} {d i j : ℕ} {h : (d, d) ∉ μ} :
-    (i, j) ∈ (durfeeTail μ d h).val ↔ (d + i, j) ∈ μ := by
-  rw [durfeeTail, mem_ofRowLens]
-  simp only [List.length_drop, length_rowLens, List.getElem_drop, get_rowLens]
-  constructor
-  · rintro ⟨_, hj⟩
-    exact mem_iff_lt_rowLen.mpr hj
-  · intro hm
-    have hi := lt_colLen_zero_of_mem hm
-    exact ⟨by omega, mem_iff_lt_rowLen.mp hm⟩
+  ⟨μ.dropRows d, by
+    rw [rowLen_dropRows, Nat.add_zero]
+    exact le_of_not_gt fun hd ↦ h (mem_iff_lt_rowLen.mpr hd)⟩
 
 private def glueCells (d : ℕ) (a b : YoungDiagram) : Finset (ℕ × ℕ) :=
   (rect d d).cells ∪ (a.cells.map (rightShift d) ∪ b.cells.map (rowShift d))
@@ -201,11 +188,11 @@ private theorem durfeeSplit_fst (μ : YoungDiagram) :
 
 private theorem durfeeSplit_mem_right_iff (μ : YoungDiagram) (i j : ℕ) :
     (i, j) ∈ (durfeeSplit μ).2.1.val ↔ (j, μ.durfeeSize + i) ∈ μ := by
-  simp only [durfeeSplit, mem_durfeeTail, mem_transpose, Prod.swap_prod_mk]
+  simp only [durfeeSplit, durfeeTail, mem_dropRows, mem_transpose, Prod.swap_prod_mk]
 
 private theorem durfeeSplit_mem_below_iff (μ : YoungDiagram) (i j : ℕ) :
     (i, j) ∈ (durfeeSplit μ).2.2.val ↔ (μ.durfeeSize + i, j) ∈ μ := by
-  simp only [durfeeSplit, mem_durfeeTail]
+  simp only [durfeeSplit, durfeeTail, mem_dropRows]
 
 private def durfeeJoin (p : DurfeeDiagramData) : YoungDiagram :=
   durfeeGlue p.1 p.2.1.val p.2.2.val p.2.1.property p.2.2.property
