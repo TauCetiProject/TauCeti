@@ -14,8 +14,10 @@ import Mathlib.Algebra.Ring.Int.Parity
 # Sums of squares of integers
 
 An integer vector has coordinate squares summing to one exactly when it is a signed coordinate
-unit `±eᵢ`. The classification works over any finite index type and separates this arithmetic
-fact from its applications to lattice roots.
+unit `±eᵢ`. The classification `finsuppSum_sq_eq_one_iff` is proved for finitely supported
+integer vectors over any index type, and `sum_sq_eq_one_iff` is its corollary for a finite index
+type. This separates the arithmetic fact from its applications: the roots of integer lattices,
+and the norm-one vectors of the form of a basis over `ℤ` (`Module.Basis.toDual_self_eq_one_iff`).
 
 Four integers whose squares sum to a multiple of `4` all have the same parity, because
 `X ^ 2 % 4 = X % 2`. Two integers whose squares sum to `4 n` are both even, so halving them
