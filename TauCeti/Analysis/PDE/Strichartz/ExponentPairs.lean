@@ -29,7 +29,7 @@ the Schrödinger equation has `σ = d / 2`, and its admissible pairs, `2 / q + d
 
 This file describes both sets in the `(1 / q, 1 / r)` plane, through the map
 `(q, r) ↦ (1 / q, 1 / r)`, which is injective on them
-(`TauCeti.injOn_inv_toReal_strichartzAdmissiblePairs`).
+(`TauCeti.injOn_toReal_inv_strichartzAdmissiblePairs`).
 They lie in the square `[0, 1/2]²`, and in it they are cut out by the line `x + σ y = σ / 2` through
 `(0, 1/2)`, the image of `(∞, 2)`:
 
@@ -108,7 +108,7 @@ theorem sharpStrichartzAdmissiblePairs_subset_strichartzAdmissiblePairs :
 
 /-- The map `(q, r) ↦ (1 / q, 1 / r)` is injective on the `σ`-admissible pairs, so they are
 determined by their reciprocals. -/
-theorem injOn_inv_toReal_strichartzAdmissiblePairs :
+theorem injOn_toReal_inv_strichartzAdmissiblePairs :
     InjOn (Prod.map (fun q : ℝ≥0∞ ↦ (q⁻¹).toReal) (fun r : ℝ≥0∞ ↦ (r⁻¹).toReal))
       (strichartzAdmissiblePairs σ) := by
   rintro ⟨q, r⟩ ⟨hq, hr, -⟩ ⟨q', r'⟩ ⟨hq', hr', -⟩ h
@@ -198,6 +198,14 @@ private theorem zero_inv_two_mem_setOf_eq (σ : ℝ) :
       {z : ℝ × ℝ | z ∈ Icc (0 : ℝ) 2⁻¹ ×ˢ Icc (0 : ℝ) 2⁻¹ ∧ z.1 + σ * z.2 = σ / 2} :=
   ⟨⟨⟨le_rfl, by norm_num⟩, by norm_num, le_rfl⟩, by ring⟩
 
+/-- For `0 ≤ σ`, the origin lies in the square `[0, 1/2]²` on or below the line
+`x + σ y = σ / 2`. -/
+private theorem zero_mem_setOf_le (h0 : 0 ≤ σ) :
+    (0 : ℝ × ℝ) ∈
+      {z : ℝ × ℝ | z ∈ Icc (0 : ℝ) 2⁻¹ ×ˢ Icc (0 : ℝ) 2⁻¹ ∧ z.1 + σ * z.2 ≤ σ / 2} :=
+  ⟨⟨⟨le_rfl, by norm_num⟩, le_rfl, by norm_num⟩,
+    by simp only [Prod.fst_zero, Prod.snd_zero, mul_zero, add_zero]; linarith⟩
+
 /-- For `1 ≤ σ`, the point `(1/2, 1/2 - 1 / (2σ))` lies in the square `[0, 1/2]²` on the line
 `x + σ y = σ / 2`. -/
 private theorem endpoint_mem_setOf_eq (h1 : 1 ≤ σ) :
@@ -254,10 +262,8 @@ private theorem setOf_le_eq_convexHull_of_le_one (h0 : 0 ≤ σ) (h1 : σ ≤ 1)
         linarith
       · field_simp
     have hw : 2 * x / σ + 2 * y ≤ 1 := by
-      rcases h0.eq_or_lt with rfl | hσ
-      · simp only [zero_mul, add_zero, zero_div, div_zero, zero_add] at hl ⊢
-        linarith
-      · rw [div_add' _ _ _ hσ.ne', div_le_one hσ]; linarith
+      have : 2 * x / σ ≤ 1 - 2 * y := div_le_of_le_mul₀ h0 (by linarith) (by linarith)
+      linarith
     have hw0 : 0 ≤ 2 * x / σ := div_nonneg (by linarith) h0
     have h := (convex_convexHull ℝ ({0, (σ / 2, 0), (0, 2⁻¹)} : Set (ℝ × ℝ))).sum_mem
       (t := Finset.univ) (w := ![1 - 2 * x / σ - 2 * y, 2 * x / σ, 2 * y])
@@ -283,8 +289,7 @@ private theorem setOf_le_eq_convexHull_of_le_one (h0 : 0 ≤ σ) (h1 : σ ≤ 1)
         Prod.mk_add_mk, add_zero]
       ring
   · rintro _ (rfl | rfl | rfl)
-    · exact ⟨⟨⟨le_rfl, by norm_num⟩, le_rfl, by norm_num⟩,
-        by simp only [Prod.fst_zero, Prod.snd_zero, mul_zero, add_zero]; linarith⟩
+    · exact zero_mem_setOf_le h0
     · exact ⟨⟨⟨by linarith, by linarith⟩, le_rfl, by norm_num⟩, by simp⟩
     · exact And.imp_right le_of_eq (zero_inv_two_mem_setOf_eq σ)
 
@@ -313,9 +318,11 @@ private theorem setOf_le_eq_convexHull_of_one_le (h1 : 1 ≤ σ) :
       (t := Finset.univ) (w := ![(1 - 2 * x) * (1 - y / D), 2 * x * (1 - y / D),
         2 * x * (y / D), (1 - 2 * x) * (y / D)])
       (z := ![0, (2⁻¹, 0), (2⁻¹, 2⁻¹ - (2 * σ)⁻¹), (0, 2⁻¹)])
-      (by simpa [Fin.forall_fin_succ] using ⟨mul_nonneg (by linarith) (by linarith : 0 ≤ 1 - y / D),
-        mul_nonneg (by linarith) (by linarith : 0 ≤ 1 - y / D), mul_nonneg (by linarith) hθ0,
-        mul_nonneg (by linarith : 0 ≤ 1 - 2 * x) hθ0⟩)
+      (fun i _ ↦ by
+        fin_cases i <;>
+          simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Matrix.cons_val_zero,
+            Matrix.cons_val_one, Matrix.cons_val] <;>
+          apply mul_nonneg <;> linarith)
       (by
         simp only [Fin.sum_univ_four, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
           Matrix.cons_val]
@@ -335,8 +342,7 @@ private theorem setOf_le_eq_convexHull_of_one_le (h1 : 1 ≤ σ) :
     · ring
     · linear_combination -h2
   · rintro _ (rfl | rfl | rfl | rfl)
-    · exact ⟨⟨⟨le_rfl, by norm_num⟩, le_rfl, by norm_num⟩,
-        by simp only [Prod.fst_zero, Prod.snd_zero, mul_zero, add_zero]; linarith⟩
+    · exact zero_mem_setOf_le hσ.le
     · exact ⟨⟨⟨by norm_num, le_rfl⟩, le_rfl, by norm_num⟩,
         by simp only [mul_zero, add_zero]; linarith⟩
     · exact And.imp_right le_of_eq (endpoint_mem_setOf_eq h1)
