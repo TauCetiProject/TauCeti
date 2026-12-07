@@ -63,7 +63,7 @@ theorem transcendental_of_order_ne_zero {k : Type*} [CommRing k] [NoZeroDivisors
     have hQ : HahnSeries.ofPowerSeries ℤ k Q = J :=
       LaurentSeries.X_order_mul_powerSeriesPart hn.symm
     have hQ0 : PowerSeries.constantCoeff Q = 0 := by
-      have : n ≠ 0 := by rintro rfl; simp_all
+      have : n ≠ 0 := by rintro rfl; omega
       simp [Q, zero_pow this]
     have hQne : Q ≠ 0 := fun h ↦ hJ (by rw [← hQ, h, map_zero])
     rw [← hQ, ← _root_.LaurentSeries.coe_algebraMap,

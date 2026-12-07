@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 import TauCeti.RingTheory.LaurentSeries.Transcendence
 
@@ -152,7 +153,7 @@ private theorem coe_ratFuncEquivLambdaField_apply (N : ℕ+) (r : RatFunc ℚ) :
       (RatFunc.algEquivOfTranscendental _
         ((transcendental_laurentQExpansion_modularLambda N).restrictScalars
           (algebraMap ℚ ℂ).injective) r : LaurentSeries ℂ) :=
-  (rfl)
+  RingEquiv.coe_subfieldCongr_apply (lambdaField_eq_toSubfield_adjoin N).symm _
 
 /-- `ratFuncEquivLambdaField` evaluates a polynomial with rational coefficients at the expansion
 of `λ`. -/
@@ -226,6 +227,7 @@ def lambdaFieldExpandEquiv (N d : ℕ+) : lambdaField N ≃+* lambdaField ((d : 
 @[simp]
 theorem coe_lambdaFieldExpandEquiv_apply (N d : ℕ+) (x : lambdaField N) :
     (lambdaFieldExpandEquiv N d x : LaurentSeries ℂ) = LaurentSeries.expand ℂ d x :=
-  Subring.coe_equivMapOfInjective_apply _ _ (LaurentSeries.expand_injective d) x
+  (RingEquiv.coe_subfieldCongr_apply (map_expand_lambdaField N d) _).trans
+    (Subring.coe_equivMapOfInjective_apply _ _ (LaurentSeries.expand_injective d) x)
 
 end TauCeti.ModularForm
