@@ -41,6 +41,12 @@ is `λ = ρ = 0`, the Jacobi function is the constant `1`.
   §11.4.6.
 * T. H. Koornwinder, *Jacobi functions and analysis on noncompact semisimple Lie groups*, in
   *Special Functions: Group Theoretical Aspects and Applications*, Reidel, 1984, §2.
+* lean-SFVK (B. J. Braams, <https://github.com/bjbraams/lean-SFVK>), file
+  `SFVK/RankOne/JacobiEstimates.lean`, a prior formalization of both bounds under the same names
+  `norm_jacobiFunction_le_one` and `norm_jacobiFunction_le_exp` and the same hypotheses, which the
+  statements here follow. The proof here runs the Lyapunov argument once on complex-valued
+  solutions, with the energy `|u'|² + (|λ|² + ρ²) |u|²` and the weight `e^{-2 |Im λ| t}`, so that
+  one argument gives both bounds.
 -/
 
 public section
