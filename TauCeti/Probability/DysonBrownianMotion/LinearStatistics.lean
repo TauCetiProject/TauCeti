@@ -11,9 +11,8 @@ public import TauCeti.Probability.Process.EmpiricalMeasure
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Complex.RealDeriv
+import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Basic.Complex.OfRealSub
 
@@ -71,26 +70,27 @@ variable {β : ℝ} {n : ℕ}
 
 /-- The partial-fraction identity behind the Burgers drift: for distinct coordinates, summing
 `((xⱼ - z)⁻² - (xᵢ - z)⁻²) / (xᵢ - xⱼ)` over the pairs `i < j` gives
-`(∑ᵢ (xᵢ - z)⁻¹) (∑ᵢ (xᵢ - z)⁻²) - ∑ᵢ (xᵢ - z)⁻³`. -/
-private theorem sum_sum_Ioi_smul_inv_sq_sub_inv_sq {z : ℂ} (hz : z.im ≠ 0) {x : Fin n → ℝ}
-    (hx : Function.Injective x) :
+`(∑ᵢ (xᵢ - z)⁻¹) (∑ᵢ (xᵢ - z)⁻²) - ∑ᵢ (xᵢ - z)⁻³`, written with the resolvent kernel
+`resolvent z t = (t - z)⁻¹`. -/
+private theorem sum_sum_Ioi_smul_resolvent_sq_sub_resolvent_sq {z : ℂ} (hz : z.im ≠ 0)
+    {x : Fin n → ℝ} (hx : Function.Injective x) :
     ∑ i, ∑ j ∈ Finset.Ioi i,
-        (x i - x j)⁻¹ • ((((x j : ℂ) - z)⁻¹) ^ 2 - (((x i : ℂ) - z)⁻¹) ^ 2) =
-      (∑ i, ((x i : ℂ) - z)⁻¹) * (∑ i, (((x i : ℂ) - z)⁻¹) ^ 2) -
-        ∑ i, (((x i : ℂ) - z)⁻¹) ^ 3 := by
-  set r : Fin n → ℂ := fun i ↦ ((x i : ℂ) - z)⁻¹ with hr
-  have hne (i : Fin n) : (x i : ℂ) - z ≠ 0 := Complex.ofReal_sub_ne_zero_of_im_ne_zero hz (x i)
+        (x i - x j)⁻¹ • (resolvent z (x j) ^ 2 - resolvent z (x i) ^ 2) =
+      (∑ i, resolvent z (x i)) * (∑ i, resolvent z (x i) ^ 2) - ∑ i, resolvent z (x i) ^ 3 := by
   have hpair (i j : Fin n) (hij : i ≠ j) :
-      (x i - x j)⁻¹ • (r j ^ 2 - r i ^ 2) = (r i + r j) * r i * r j := by
+      (x i - x j)⁻¹ • (resolvent z (x j) ^ 2 - resolvent z (x i) ^ 2) =
+        (resolvent z (x i) + resolvent z (x j)) * resolvent z (x i) * resolvent z (x j) := by
     have hxij : (x i : ℂ) - x j ≠ 0 := by exact_mod_cast sub_ne_zero.2 (hx.ne hij)
-    have hi := hne i
-    have hj := hne j
-    rw [Complex.real_smul, hr]
+    have hi := Complex.ofReal_sub_ne_zero_of_im_ne_zero hz (x i)
+    have hj := Complex.ofReal_sub_ne_zero_of_im_ne_zero hz (x j)
+    rw [Complex.real_smul, Complex.resolvent_real_eq_inv, Complex.resolvent_real_eq_inv]
     push_cast
     field_simp
     ring
-  have hsum : ∑ i, ∑ j ∈ Finset.Ioi i, (x i - x j)⁻¹ • (r j ^ 2 - r i ^ 2) =
-      ∑ i, ∑ j ∈ Finset.Ioi i, (r i + r j) * r i * r j :=
+  have hsum : ∑ i, ∑ j ∈ Finset.Ioi i,
+        (x i - x j)⁻¹ • (resolvent z (x j) ^ 2 - resolvent z (x i) ^ 2) =
+      ∑ i, ∑ j ∈ Finset.Ioi i,
+        (resolvent z (x i) + resolvent z (x j)) * resolvent z (x i) * resolvent z (x j) :=
     Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j hj ↦
       hpair i j (Finset.mem_Ioi.1 hj).ne
   rw [hsum, Finset.sum_mul_sum_sq_eq_sum_pow_three_add_sum_sum_Ioi, add_sub_cancel_left]
@@ -144,46 +144,48 @@ theorem dysonGenerator_resolventTransform_empiricalMeasureOfFintype (ℓ : ℂ �
       ℓ (resolventTransform (empiricalMeasureOfFintype x : Measure ℝ) z *
           deriv (resolventTransform (empiricalMeasureOfFintype x : Measure ℝ)) z +
         ((2 / β - 1) / n) • ∫ t, resolvent z t ^ 3 ∂(empiricalMeasureOfFintype x : Measure ℝ)) := by
-  set r : ℝ → ℂ := fun t ↦ ((t : ℂ) - z)⁻¹ with hr_def
-  have hne := Complex.ofReal_sub_ne_zero_of_im_ne_zero hz
-  have hres (t : ℝ) : resolvent z t = r t := Complex.resolvent_real_eq_inv z t
-  have hr (t : ℝ) : HasDerivAt r (-r t ^ 2) t := by
-    have := HasDerivAt.comp_ofReal (HasDerivAt.inv ((hasDerivAt_id (t : ℂ)).sub_const z) (hne t))
-    simpa [hr_def, div_eq_mul_inv, inv_pow] using this
-  have hr' (t : ℝ) : HasDerivAt (fun s ↦ -r s ^ 2) (2 * r t ^ 3) t := by
+  have hr (t : ℝ) : HasDerivAt (resolvent z) (-resolvent z t ^ 2) t :=
+    spectrum.hasDerivAt_resolvent_const_left (Complex.mem_resolventSet_real hz t)
+  have hr' (t : ℝ) :
+      HasDerivAt (fun s ↦ -resolvent z s ^ 2) ((2 : ℝ) • resolvent z t ^ 3) t := by
     convert HasDerivAt.fun_neg (HasDerivAt.fun_pow (hr t) 2) using 1
+    rw [Complex.real_smul]
+    push_cast
     ring
   have hfun : (fun y : Fin n → ℝ ↦
       ℓ (resolventTransform (empiricalMeasureOfFintype y : Measure ℝ) z)) =
-      fun y ↦ ∫ t, ℓ (r t) ∂(empiricalMeasureOfFintype y : Measure ℝ) := by
+      fun y ↦ ∫ t, ℓ (resolvent z t) ∂(empiricalMeasureOfFintype y : Measure ℝ) := by
     funext y
     rw [resolventTransform_apply, integral_empiricalMeasureOfFintype_of_measurableSingletonClass,
-      integral_empiricalMeasureOfFintype_of_measurableSingletonClass]
-    simp_rw [hres]
-    rw [map_smul, map_sum, smul_eq_mul]
-  rw [hfun, dysonGenerator_integral_empiricalMeasureOfFintype (f := fun t ↦ ℓ (r t))
-    (f' := fun t ↦ ℓ (-r t ^ 2))
-    (f'' := fun t ↦ ℓ (2 * r t ^ 3))
-    (fun i ↦ .of_forall fun t ↦ HasFDerivAt.comp_hasDerivAt t ℓ.hasFDerivAt (hr t))
-    (fun i ↦ HasFDerivAt.comp_hasDerivAt (x i) ℓ.hasFDerivAt (hr' (x i))),
+      integral_empiricalMeasureOfFintype_of_measurableSingletonClass, map_smul, map_sum,
+      smul_eq_mul]
+  rw [hfun, dysonGenerator_integral_empiricalMeasureOfFintype
+    (f := fun t ↦ ℓ (resolvent z t)) (f' := fun t ↦ ℓ (-resolvent z t ^ 2))
+    (f'' := fun t ↦ ℓ ((2 : ℝ) • resolvent z t ^ 3))
+    (fun i ↦ .of_forall fun t ↦ ℓ.hasFDerivAt.comp_hasDerivAt t (hr t))
+    (fun i ↦ ℓ.hasFDerivAt.comp_hasDerivAt (x i) (hr' (x i))),
     (hasDerivAt_resolventTransform_of_im_ne_zero hz).deriv, resolventTransform_apply]
-  simp only [integral_empiricalMeasureOfFintype_of_measurableSingletonClass, hres,
-    Fintype.card_fin]
-  have key : ∑ i, ∑ j ∈ Finset.Ioi i, (x i - x j)⁻¹ • (r (x j) ^ 2 - r (x i) ^ 2) =
-      (∑ i, r (x i)) * (∑ i, r (x i) ^ 2) - ∑ i, r (x i) ^ 3 :=
-    sum_sum_Ioi_smul_inv_sq_sub_inv_sq hz hx
-  have e₁ : ∑ i, ℓ (2 * r (x i) ^ 3) = ℓ (2 * ∑ i, r (x i) ^ 3) := by
-    rw [Finset.mul_sum, map_sum]
-  have e₂ : ∑ i, ∑ j ∈ Finset.Ioi i, (ℓ (-r (x i) ^ 2) - ℓ (-r (x j) ^ 2)) * (x i - x j)⁻¹ =
-      ℓ (∑ i, ∑ j ∈ Finset.Ioi i, (x i - x j)⁻¹ • (r (x j) ^ 2 - r (x i) ^ 2)) := by
+  simp only [integral_empiricalMeasureOfFintype_of_measurableSingletonClass, Fintype.card_fin]
+  -- Move both real terms inside `ℓ`, then conclude from the complex identity `hC`.
+  have e₁ : (β * n ^ 2)⁻¹ * ∑ i, ℓ ((2 : ℝ) • resolvent z (x i) ^ 3) =
+      ℓ ((β * n ^ 2)⁻¹ • ∑ i, (2 : ℝ) • resolvent z (x i) ^ 3) := by
+    rw [map_smul, map_sum, smul_eq_mul]
+  have e₂ : ((n : ℝ) ^ 2)⁻¹ * ∑ i, ∑ j ∈ Finset.Ioi i,
+        (ℓ (-resolvent z (x i) ^ 2) - ℓ (-resolvent z (x j) ^ 2)) * (x i - x j)⁻¹ =
+      ℓ (((n : ℝ) ^ 2)⁻¹ • ∑ i, ∑ j ∈ Finset.Ioi i,
+        (x i - x j)⁻¹ • (resolvent z (x j) ^ 2 - resolvent z (x i) ^ 2)) := by
     simp only [map_sum, map_smul, map_sub, map_neg, smul_eq_mul]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-  rw [e₁, e₂, key, ← smul_eq_mul (a := (β * n ^ 2)⁻¹), ← map_smul,
-    ← smul_eq_mul (a := ((n : ℝ) ^ 2)⁻¹), ← map_smul, ← map_add]
-  congr 1
-  simp only [Complex.real_smul]
-  push_cast
-  ring
+    exact congrArg _ <| Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  have hC : (β * n ^ 2)⁻¹ • ∑ i, (2 : ℝ) • resolvent z (x i) ^ 3 +
+      ((n : ℝ) ^ 2)⁻¹ • ∑ i, ∑ j ∈ Finset.Ioi i,
+        (x i - x j)⁻¹ • (resolvent z (x j) ^ 2 - resolvent z (x i) ^ 2) =
+      ((n : ℝ)⁻¹ • ∑ i, resolvent z (x i)) * ((n : ℝ)⁻¹ • ∑ i, resolvent z (x i) ^ 2) +
+        ((2 / β - 1) / n) • ((n : ℝ)⁻¹ • ∑ i, resolvent z (x i) ^ 3) := by
+    rw [sum_sum_Ioi_smul_resolvent_sq_sub_resolvent_sq hz hx, ← Finset.smul_sum]
+    simp only [Complex.real_smul]
+    push_cast
+    ring
+  rw [e₁, e₂, ← map_add, hC]
 
 /-- **The drift of the empirical resolvent transform is the Burgers drift up to `O(n⁻¹)`.** For
 `z` off the real axis and a configuration with distinct coordinates, the generator of
