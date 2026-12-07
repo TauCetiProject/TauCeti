@@ -97,19 +97,6 @@ private theorem congr_apply_eq_of_totalSpaceMk_eq {a b c : M} (hab : a = b)
   obtain rfl : φ₂ = ψ₂ := LinearEquiv.ext fun u ↦ h₂ u u rfl
   rfl
 
-omit [TopologicalSpace M] [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [NormedAddCommGroup F₂]
-  [NormedSpace 𝕜 F₂] [FiberBundle F₁ E₁] [VectorBundle 𝕜 F₁ E₁] [FiberBundle F₂ E₂]
-  [VectorBundle 𝕜 F₂ E₂] in
-/-- On one fibre, the fibrewise tensor product of the fibre maps of `g` is the tensor product of
-the two linear equivalences. -/
-private theorem bundleTensorCongr_apply_eq_congr (g : G) (y : M)
-    (t : E₁ (g⁻¹ • y) ⊗[𝕜] E₂ (g⁻¹ • y)) :
-    bundleTensorCongr (E₁ := fun x ↦ E₁ (g⁻¹ • x)) (E₂ := fun x ↦ E₂ (g⁻¹ • x)) (Φ₁ g) (Φ₂ g) y t =
-      _root_.TensorProduct.congr (Φ₁ g y).toLinearEquiv (Φ₂ g y).toLinearEquiv t := by
-  induction t using _root_.TensorProduct.inductionOn with
-  | tmul v w => simp
-  | add t t' ht ht' => simp only [map_add, ht, ht']
-
 /-- **Continuity of the action on the tensor product.** For bundles of finite rank over a complete
 field, the map sending `g` and a tensor `t` over `y` to the tensor
 `((Φ₁ g y)⁻¹ ⊗ (Φ₂ g y)⁻¹) t` over `g⁻¹ • y` is continuous on `G` times the total space of the
@@ -133,12 +120,9 @@ private theorem continuous_tensorProductSymm [CompleteSpace 𝕜] [FiniteDimensi
   set b₂ := trivializationAt F₂ E₂ y₀
   -- The set of pairs `(g, y)` on which all four charts are defined is a neighbourhood of
   -- `(g₀, y₀)`.
-  have hU : {p : G × M | p.2 ∈ b₁.baseSet ∩ b₂.baseSet ∧ p.1⁻¹ • p.2 ∈ a₁.baseSet ∩ a₂.baseSet}
-      ∈ 𝓝 (q₀.1, y₀) :=
-    ((continuous_snd.isOpen_preimage _ (b₁.open_baseSet.inter b₂.open_baseSet)).inter
-      (Φ₁.continuous_inv_smul.isOpen_preimage _ (a₁.open_baseSet.inter a₂.open_baseSet))).mem_nhds
-      ⟨⟨mem_baseSet_trivializationAt F₁ E₁ y₀, mem_baseSet_trivializationAt F₂ E₂ y₀⟩,
-        mem_baseSet_trivializationAt F₁ E₁ x₀, mem_baseSet_trivializationAt F₂ E₂ x₀⟩
+  have hU : ∀ᶠ p : G × M in 𝓝 (q₀.1, y₀),
+      p.2 ∈ b₁.baseSet ∩ b₂.baseSet ∧ p.1⁻¹ • p.2 ∈ a₁.baseSet ∩ a₂.baseSet :=
+    Φ₁.eventually_mem_baseSet_inter q₀.1 y₀
   -- The inverse fibre maps of the two factors read in charts, and the tensor read in the chart
   -- at `y₀`.
   have hA₁ := ((Φ₁.continuousOn_continuousLinearMapAt_comp_symm_comp_symmL a₁ b₁).continuousAt
@@ -180,7 +164,7 @@ def tensorProduct : LinearBundleAction 𝕜 PF₁F₂ TE₁E₂ G where
       (fun u u' huu' ↦ Φ₁.apply_one_of_totalSpaceMk_eq y huu')
       (fun u u' huu' ↦ Φ₂.apply_one_of_totalSpaceMk_eq y huu')
       (congrArg (fun x ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) x (s x)) hy)
-    simpa only [bundleTensorCongr_apply_eq_congr, _root_.TensorProduct.congr_refl_refl,
+    simpa only [bundleTensorCongr_apply, _root_.TensorProduct.congr_refl_refl,
       LinearEquiv.refl_apply] using h
   map_mul' g h s y := by
     have hgh : (g * h)⁻¹ • y = h⁻¹ • g⁻¹ • y := by rw [mul_inv_rev, mul_smul]
@@ -191,7 +175,7 @@ def tensorProduct : LinearBundleAction 𝕜 PF₁F₂ TE₁E₂ G where
       (fun u u' huu' ↦ Φ₂.apply_mul_of_totalSpaceMk_eq g h y huu')
       (congrArg (fun x ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) x (s x)) hgh)
     rw [_root_.TensorProduct.congr_trans] at key
-    simpa only [bundleTensorCongr_apply_eq_congr, LinearEquiv.trans_apply] using key
+    simpa only [bundleTensorCongr_apply, LinearEquiv.trans_apply] using key
   continuous_symm' := by
     simpa only [bundleTensorCongr_symm] using Φ₁.continuous_tensorProductSymm Φ₂
 
