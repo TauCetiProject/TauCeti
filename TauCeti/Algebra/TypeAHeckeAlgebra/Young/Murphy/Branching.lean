@@ -165,8 +165,8 @@ theorem exists_linearEquiv_cellModule_murphyCellularBasis_strandIncl
       ((StandardYoungTableau.cornerFunEquiv hμ).symm (e₁ (strandIncl K q n x • v))) =
       x • LinearEquiv.piCongrRight f ((StandardYoungTableau.cornerFunEquiv hμ).symm (e₁ v)) := by
     funext c
-    rw [he₁, seminormalBlockRep_apply_eq_seminormalRep, hbr, LinearEquiv.symm_apply_apply,
-      LinearEquiv.piCongrRight_apply, Pi.smul_apply, LinearEquiv.piCongrRight_apply, hf]
+    rw [he₁, seminormalBlockRep_apply_eq_seminormalRep, hbr]
+    simp only [LinearEquiv.symm_apply_apply, LinearEquiv.piCongrRight_apply, Pi.smul_apply, hf]
   simp only [LinearEquiv.trans_apply, h₃]
   -- Reindexing the summands is linear over `H_n(q)`.
   exact (LinearEquiv.piCongrLeft (TypeAHeckeAlgebra K q n) φ σ).map_smul x _
