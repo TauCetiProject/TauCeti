@@ -53,8 +53,9 @@ along `β`, reaches `p_{1-a}`, the successor `alphaNext a` or `betaNext a`
 (`TauCeti.circleTimesSphereTorusPoint_add_alphaNext`,
 `TauCeti.graphCircleMap_circleTimesSphereHeight_betaNext`), and the arcs in between contain no
 other intersection point (`TauCeti.circleTimesSphereTorusPoint_add_notMem`,
-`TauCeti.graphCircleMap_circleTimesSphereHeight_add_notMem`). The regions and the domain
-comparison are not treated here.
+`TauCeti.graphCircleMap_circleTimesSphereHeight_add_notMem`). The regions are compared in
+`TauCeti.LowDimTopology.Heegaard.CircleTimesSphere.Torus.Region`; the domain comparison is not
+treated here.
 
 ## References
 
@@ -108,6 +109,22 @@ theorem circleTimesSphereHeight_eq_zero_iff {ε : ℝ} (hε : ε ≠ 0) {θ : Un
     circleTimesSphereHeight ε θ = 0 ↔ θ = 0 ∨ θ = ((1 / 2 : ℝ) : UnitAddCircle) := by
   rw [circleTimesSphereHeight_apply, mul_eq_zero, or_iff_right hε,
     AddCircle.im_toCircle_eq_zero_iff one_ne_zero]
+
+/-- For `ε > 0` the height `ε sin (2π t)` is positive for `0 < t < 1/2`: there `β` lies above
+`α`. -/
+theorem circleTimesSphereHeight_coe_pos {ε : ℝ} (hε : 0 < ε) {t : ℝ}
+    (ht : t ∈ Ioo (0 : ℝ) (1 / 2)) : 0 < circleTimesSphereHeight ε t := by
+  rw [circleTimesSphereHeight_coe]
+  exact mul_pos hε (sin_pos_of_pos_of_lt_pi (by nlinarith [pi_pos, ht.1])
+    (by nlinarith [pi_pos, ht.2]))
+
+/-- For `ε > 0` the height `ε sin (2π t)` is negative for `1/2 < t < 1`: there `β` lies below
+`α`. -/
+theorem circleTimesSphereHeight_coe_neg {ε : ℝ} (hε : 0 < ε) {t : ℝ}
+    (ht : t ∈ Ioo (1 / 2 : ℝ) 1) : circleTimesSphereHeight ε t < 0 := by
+  rw [circleTimesSphereHeight_coe, show 2 * π * t = 2 * π * (t - 1 / 2) + π by ring, sin_add_pi]
+  exact mul_neg_of_pos_of_neg hε (neg_neg_of_pos (sin_pos_of_pos_of_lt_pi
+    (by nlinarith [pi_pos, ht.1]) (by nlinarith [pi_pos, ht.2])))
 
 /-! ### The two intersection points -/
 

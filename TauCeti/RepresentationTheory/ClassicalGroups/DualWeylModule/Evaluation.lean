@@ -31,9 +31,11 @@ be used to test linear maps on the Weyl module.
 
 * `TauCeti.DualWeylModule.evalVector_map`: base change of evaluation vectors.
 * `TauCeti.DualWeylModule.evalVector_apply_highestWeight_of_blockTriangular`,
-  `TauCeti.DualWeylModule.evalVector_apply_eq_zero_of_blockTriangular`, and
-  `TauCeti.DualWeylModule.evalVector_of_blockTriangular`: upper triangular matrices scale
-  `evalVector μ hμ 1` by the product of diagonal powers.
+  `TauCeti.DualWeylModule.evalVector_apply_eq_zero_of_blockTriangular`,
+  `TauCeti.DualWeylModule.evalVector_of_blockTriangular`, and
+  `TauCeti.DualWeylModule.evalVector_one_eq_single_highestWeight`: upper triangular matrices scale
+  `evalVector μ hμ 1` by the product of diagonal powers, and `evalVector μ hμ 1` is
+  `Pi.single (highestWeight μ hμ) 1`.
 * `TauCeti.DualWeylModule.span_range_evalVector_eq_top`,
   `TauCeti.DualWeylModule.span_range_algebraMap_evalVector_eq_top`, and
   `TauCeti.DualWeylModule.eq_zero_of_dotProduct_evalVector_eq_zero`: evaluations on a box with
@@ -218,6 +220,21 @@ theorem evalVector_of_blockTriangular (hμ : μ.colLen 0 ≤ N) {B : Matrix (Fin
     simp
   · rw [Pi.smul_apply, smul_eq_mul, evalVector_apply_eq_zero_of_blockTriangular hμ hB hT,
       evalVector_apply_eq_zero_of_blockTriangular hμ Matrix.blockTriangular_one hT, mul_zero]
+
+/-- The evaluation vector at the identity matrix `1 : Matrix (Fin N) (Fin N) R` is the standard
+basis vector at `BoundedSSYT.highestWeight μ hμ`. -/
+@[simp]
+theorem evalVector_one_eq_single_highestWeight [DecidableEq (BoundedSSYT N μ)]
+    (hμ : μ.colLen 0 ≤ N) :
+    evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R) =
+      Pi.single (BoundedSSYT.highestWeight μ hμ) 1 := by
+  ext T
+  by_cases hT : T = BoundedSSYT.highestWeight μ hμ
+  · subst hT
+    simpa using evalVector_apply_highestWeight_of_blockTriangular hμ (R := R)
+      Matrix.blockTriangular_one
+  · rw [Pi.single_eq_of_ne hT]
+    exact evalVector_apply_eq_zero_of_blockTriangular hμ Matrix.blockTriangular_one hT
 
 end BlockTriangular
 

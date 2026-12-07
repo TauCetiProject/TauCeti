@@ -13,6 +13,7 @@ public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
+public import TauCeti.RepresentationTheory.RestrictScalars
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RingTheory.TensorProduct.Free
@@ -51,6 +52,8 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
   `F`-linear representation of `G`.
 * `Representation.periodInvariants B E ρ`: Fontaine's `D_B(V) = (B ⊗[F] V)^G`, as an `E`-module.
 * `Representation.periodInvariants.map B E f`: functoriality of `D_B` along an intertwining map.
+* `Representation.periodInvariantsLsmul B E ρ`: commuting coefficient action
+  `R →+* Module.End E D_B(ρ)` for an `R`-representation `ρ`.
 * `Representation.periodComparison B E ρ`: the comparison map `B ⊗[E] D_B(V) → B ⊗[F] V`.
 
 ## Main results
@@ -62,6 +65,9 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
   trivial representation.
 * `Representation.periodAction_baseChange`: base change of an intertwining map commutes with
   `Representation.periodAction`.
+* `Representation.periodAction_eq_baseChange_of_smul_eq`,
+  `Representation.baseChange_eq_id_of_periodAction_eq_on_spanning`: an element acting trivially on
+  `B` acts by `(ρ g).baseChange B`, which equals `LinearMap.id` when it fixes a `B`-spanning set.
 * `Representation.periodInvariants.map_injective`: `D_B` preserves injectivity of intertwining maps.
 * `Representation.linearIndependent_coe_periodInvariants`: elements of `D_B(V)` that are
   independent over `E` are independent over `B` in `B ⊗[F] V`.
@@ -150,6 +156,24 @@ theorem periodAction_baseChange {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module
   induction x using TensorProduct.inductionOn with
   | tmul b v => simp [f.isIntertwining]
   | add x y hx hy => simp [hx, hy]
+
+/-- If `g : G` acts trivially on `B`, then `ρ.periodAction B g` coincides with the `B`-linear
+base change `(ρ g).baseChange B`. -/
+theorem periodAction_eq_baseChange_of_smul_eq {g : G} (hg : ∀ b : B, g • b = b)
+    (x : B ⊗[F] V) :
+    ρ.periodAction B g x = (ρ g).baseChange B x := by
+  have hid : (MulSemiringAction.toAlgHom F B g).toLinearMap = LinearMap.id :=
+    LinearMap.ext hg
+  rw [periodAction_apply, hid, LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_def]
+
+/-- If `g : G` acts trivially on `B` and fixes a `B`-spanning subset `S` of `B ⊗[F] V`, then
+`(ρ g).baseChange B = LinearMap.id`. -/
+theorem baseChange_eq_id_of_periodAction_eq_on_spanning {g : G} (hg : ∀ b : B, g • b = b)
+    {S : Set (B ⊗[F] V)} (hspan : Submodule.span B S = ⊤)
+    (hfix : ∀ x ∈ S, ρ.periodAction B g x = x) :
+    (ρ g).baseChange B = LinearMap.id := by
+  refine LinearMap.ext_on hspan fun x hx ↦ ?_
+  rw [← periodAction_eq_baseChange_of_smul_eq ρ hg, hfix x hx, LinearMap.id_apply]
 
 /-- Base change along a representation equivalence `e : ρ₁.Equiv ρ₂` preserves and reflects
 eigenvectors of the diagonal `G`-action `periodAction B`. -/
@@ -249,6 +273,28 @@ theorem periodInvariants.map_comp (g : ρ₂.IntertwiningMap ρ₃) (f : ρ₁.I
       (periodInvariants.map B E g).comp (periodInvariants.map B E f) := by
   ext x
   simp [LinearMap.baseChange_comp]
+
+/-- The commuting coefficient action `R →+* Module.End E D_B(ρ)` obtained by applying
+`periodInvariants.map` to the scalar multiplication intertwining maps of an `R`-representation
+`ρ`. -/
+def periodInvariantsLsmul {R : Type*} [CommSemiring R] [Algebra F R] [Module R V]
+    [IsScalarTower F R V] (ρ : Representation R G V) :
+    R →+* Module.End E ((ρ.restrictScalars F).periodInvariants B E) where
+  toFun r := periodInvariants.map B E (ρ₁ := ρ.restrictScalars F) (ρ₂ := ρ.restrictScalars F)
+    ⟨Algebra.lsmul F F V r, fun g ↦ LinearMap.ext fun v ↦ by simp⟩
+  map_one' := LinearMap.ext fun x ↦ Subtype.ext <| by simp [Module.End.one_eq_id]
+  map_mul' r₁ r₂ := LinearMap.ext fun x ↦ Subtype.ext <| by
+    simp [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_mul]
+  map_zero' := LinearMap.ext fun x ↦ Subtype.ext <| by simp
+  map_add' r₁ r₂ := LinearMap.ext fun x ↦ Subtype.ext <| by simp
+
+/-- Evaluation of `periodInvariantsLsmul` as an element of `B ⊗[F] V`. -/
+@[simp]
+theorem coe_periodInvariantsLsmul_apply {R : Type*} [CommSemiring R] [Algebra F R] [Module R V]
+    [IsScalarTower F R V] (ρ : Representation R G V) (r : R)
+    (x : (ρ.restrictScalars F).periodInvariants B E) :
+    (ρ.periodInvariantsLsmul B E r x : B ⊗[F] V) = (Algebra.lsmul F F V r).baseChange B x :=
+  periodInvariants.coe_map _ x
 
 /-- A representation equivalence `e : ρ₁.Equiv ρ₂` induces an `E`-linear equivalence between the
 period invariants `ρ₁.periodInvariants B E` and `ρ₂.periodInvariants B E`. -/
