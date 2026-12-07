@@ -82,15 +82,15 @@ private theorem mul_spechtChar_swap_two (μ : Nat.Partition 2) {i j : Fin 2} (hi
   · have hC : ∑ i ∈ range 2, ∑ j ∈ range ((ofPartition μ).rowLen i), cellContent (i, j) = 1 := by
       simp [Finset.sum_range_succ, rowLen_ofPartition, h]
     obtain rfl : μ = Nat.Partition.indiscrete 2 := Nat.Partition.ext (by
-      rw [Nat.Partition.indiscrete_parts two_ne_zero, ← Multiset.sort_eq μ.parts (· ≥ ·), h]
-      rfl)
+      rw [Nat.Partition.indiscrete_parts two_ne_zero, ← Multiset.sort_eq μ.parts (· ≥ ·), h,
+        Multiset.coe_singleton])
     rw [hC]
     simp [finrank_spechtModule_indiscrete]
   · have hC : ∑ i ∈ range 2, ∑ j ∈ range ((ofPartition μ).rowLen i), cellContent (i, j) = -1 := by
       simp [Finset.sum_range_succ, rowLen_ofPartition, h]
     obtain rfl : μ = Nat.Partition.ones 2 := Nat.Partition.ext (by
-      rw [Nat.Partition.ones_parts, ← Multiset.sort_eq μ.parts (· ≥ ·), h]
-      rfl)
+      rw [Nat.Partition.ones_parts, ← Multiset.sort_eq μ.parts (· ≥ ·), h,
+        ← Multiset.coe_replicate, List.replicate_succ, List.replicate_one])
     rw [hC]
     simp [finrank_spechtModule_ones, Perm.sign_swap hij]
 
