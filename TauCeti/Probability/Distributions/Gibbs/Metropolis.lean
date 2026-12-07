@@ -34,9 +34,9 @@ kernel is the Metropolis–Hastings kernel `TauCeti.metropolisHastingsKernel` of
 which is symmetric in `x` and `y`. So the kernel satisfies detailed balance with respect to the
 Gibbs law `TauCeti.gibbs U β` for every `β` (`TauCeti.isReversible_metropolis`), and the Gibbs law
 is invariant whenever the kernel is Markov (`TauCeti.invariant_metropolis`), for instance for a
-nonnegative proposal whose rows sum to at most `1` and `β ≥ 0`. This is what makes
-the time-inhomogeneous chain of Metropolis kernels at increasing inverse temperatures, simulated
-annealing, follow the Gibbs laws that concentrate on the minimizers of `U`.
+nonnegative proposal whose rows sum to at most `1` and `β ≥ 0`. Invariance of the Gibbs law at
+each fixed `β` is the ingredient on which the convergence of simulated annealing, the chain of
+Metropolis kernels at increasing inverse temperatures, to the minimizers of `U` is built.
 
 ## Main definitions
 
@@ -116,10 +116,9 @@ private theorem exp_neg_mul_max_le_one {β : ℝ} (hβ : 0 ≤ β) (t : ℝ) :
 `min 1 (exp (-β b) / exp (-β a))` of the weights `exp (-β a)` and `exp (-β b)`. -/
 private theorem exp_neg_mul_max_sub_eq_min {β : ℝ} (hβ : 0 ≤ β) (a b : ℝ) :
     exp (-(β * max (b - a) 0)) = min 1 (exp (-(β * b)) / exp (-(β * a))) := by
-  rw [← exp_sub, ← exp_zero, ← exp_monotone.map_min, mul_max_of_nonneg _ _ hβ, mul_zero,
-    ← min_neg_neg, neg_zero, min_comm]
-  congr 2
-  ring
+  rw [← exp_sub, ← exp_zero, ← exp_monotone.map_min]
+  congr 1
+  rcases le_total a b with h | h <;> grind [mul_le_mul_of_nonneg_left h hβ]
 
 /-- For a nonnegative row of the proposal summing to at most `1` and `β ≥ 0`, the probability of
 staying at `x` is at least the self-proposal `q x x`. -/
@@ -171,7 +170,7 @@ private theorem exp_neg_mul_mul_metropolisMatrix {q : S → S → ℝ} (U : S �
     (h : x ≠ y) : exp (-(β * U x)) * metropolisMatrix q U β x y =
       q x y * exp (-(β * max (U x) (U y))) := by
   have hmax : max (U x) (U y) = U x + max (U y - U x) 0 := by
-    rw [← max_add_add_left, add_sub_cancel, add_zero, max_comm]
+    grind
   simp only [acceptRejectMatrix_apply_of_ne _ _ h, Matrix.of_apply]
   rw [mul_left_comm, ← exp_add, hmax, mul_add, neg_add]
 
@@ -203,11 +202,8 @@ theorem isMarkovKernel_metropolis {q : S → S → ℝ} (U : S → ℝ) {β : �
 of the weights `exp (-β U)`. -/
 theorem metropolis_eq_metropolisHastingsKernel {q : S → S → ℝ} (U : S → ℝ) {β : ℝ}
     (hqs : ∀ x y, q x y = q y x) (hβ : 0 ≤ β) :
-    metropolis q U β = metropolisHastingsKernel (fun x ↦ exp (-(β * U x))) (.of q) := by
-  have h : acceptRejectMatrix (.of q) (fun x y ↦ exp (-(β * max (U y - U x) 0))) = _ :=
-    metropolisMatrix_eq_metropolisHastingsMatrix U hqs hβ
-  ext1 x
-  rw [acceptRejectKernel_apply, acceptRejectKernel_apply, h]
+    metropolis q U β = metropolisHastingsKernel (fun x ↦ exp (-(β * U x))) (.of q) :=
+  acceptRejectKernel_congr_matrix (metropolisMatrix_eq_metropolisHastingsMatrix U hqs hβ)
 
 /-- **Detailed balance** for the Metropolis kernel: for a symmetric proposal, the Metropolis kernel
 is reversible with respect to the Gibbs law `π_β`, for every inverse temperature `β`. -/

@@ -255,6 +255,13 @@ theorem acceptRejectKernel_apply (q : Matrix ι ι ℝ) (a : ι → ι → ℝ) 
     acceptRejectKernel q a x = ∑ y, ENNReal.ofReal (acceptRejectMatrix q a x y) • Measure.dirac y :=
   (rfl)
 
+/-- The accept–reject kernel depends only on its transition matrix. -/
+theorem acceptRejectKernel_congr_matrix {q q' : Matrix ι ι ℝ} {a a' : ι → ι → ℝ}
+    (h : acceptRejectMatrix q a = acceptRejectMatrix q' a') :
+    acceptRejectKernel q a = acceptRejectKernel q' a' := by
+  ext1 x
+  rw [acceptRejectKernel_apply, acceptRejectKernel_apply, h]
+
 @[simp]
 theorem acceptRejectKernel_apply_singleton (q : Matrix ι ι ℝ) (a : ι → ι → ℝ) (x y : ι) :
     acceptRejectKernel q a x {y} = ENNReal.ofReal (acceptRejectMatrix q a x y) := by
