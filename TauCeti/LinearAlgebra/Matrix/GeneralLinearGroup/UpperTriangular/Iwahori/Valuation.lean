@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Dominant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.RingTheory.Valuation.Basic
@@ -29,6 +30,8 @@ through the valuation of `A` and establishes diagonal conjugation, splitting, no
 transvection membership properties:
 
 * `TauCeti.mem_map_iwahoriOne_iff`: membership in `I₁` via entrywise valuation bounds.
+* `TauCeti.mem_map_iwahoriOne_of_mem_map_parahoricSubgroup_toDual`: an element of the
+  `OrderDual.toDual`-parahoric subgroup with diagonal entries `≡ 1` mod `𝔪` lies in `I₁`.
 * `TauCeti.diagGL_mem_map_iwahoriOne_iff`: membership of a diagonal matrix in `I₁`.
 * `TauCeti.diagGL_mul_mul_inv_mem_map_iwahoriOne_of_isUpperTriangular`: for dominant `diagGL t`
   and upper-triangular `u ∈ I₁`, `diagGL t * u * (diagGL t)⁻¹ ∈ I₁`.
@@ -120,6 +123,18 @@ theorem mem_map_iwahoriOne_iff {g : GL m K} :
     refine ⟨k, hk, ?_⟩
     ext i j
     rw [GeneralLinearGroup.map_apply, ValuationSubring.algebraMap_apply, hkM, hM]
+
+/-- Every element of `TauCeti.parahoricSubgroup OrderDual.toDual (IsLocalRing.maximalIdeal A)` in
+`GL m K` whose diagonal entries satisfy `A.valuation (g i i - 1) < 1` lies in the pro-`p` Iwahori
+subgroup `I₁`. -/
+theorem mem_map_iwahoriOne_of_mem_map_parahoricSubgroup_toDual {g : GL m K}
+    (hg : g ∈ (parahoricSubgroup (fun i : m ↦ OrderDual.toDual i)
+      (IsLocalRing.maximalIdeal A)).map (GeneralLinearGroup.map (algebraMap A K)))
+    (hdiag : ∀ i : m, A.valuation ((g : Matrix m m K) i i - 1) < 1) :
+    g ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) := by
+  obtain ⟨h1, hlow, _⟩ := (mem_map_parahoricSubgroup_iff A).mp hg
+  exact (mem_map_iwahoriOne_iff A).mpr
+    ⟨h1, fun i j hji ↦ hlow i j (OrderDual.toDual_lt_toDual.mpr hji), hdiag⟩
 
 /-- A diagonal matrix lies in the pro-`p` Iwahori subgroup of `GL m K` exactly when every diagonal
 entry satisfies `v (t i - 1) < 1`. -/
