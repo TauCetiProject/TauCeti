@@ -68,6 +68,14 @@ variable {R} (E : R.PathEvaluation)
 
 include E
 
+/-- Evaluation as a functor on each horizontal globular hom-category. -/
+@[expose, simps]
+def toFunctor (a b : B) : D.HorizontalGlobular a b ⥤ (a ⟶ b) where
+  obj p := p.edge.eval
+  map α := E.map α
+  map_id p := E.map_id p
+  map_comp α β := E.map_comp α β
+
 /-- The chosen representative is the ambient left-associated evaluation. -/
 theorem rep_eq_eval {a b : B} (p : Path a b) : R.rep p = p.eval := by
   induction p with
@@ -93,11 +101,13 @@ theorem map_repIso_hom {a b : B} (p : Path a b) :
   induction p with
   | nil =>
     erw [repIso_nil, E.map_unitIso_hom]
+    -- The empty path evaluates to the ambient identity; equality proofs are irrelevant.
     rfl
   | cons p f ih =>
     cases p with
     | nil =>
       erw [repIso_cons_nil, Iso.refl_hom, E.map_id]
+      -- A singleton represents itself, so its equality transport is the identity.
       rfl
     | cons p g =>
       erw [repIso_cons_cons, Iso.trans_hom, E.map_comp, E.map_mulIso_hom,
@@ -125,7 +135,16 @@ theorem map_rightReductionIso_hom {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h :
       (Path.evalCons_cons Path.nil f (R.mul g h))
   erw [he, he', Iso.refl_inv, Bicategory.whiskerLeft_eqToHom]
   erw [Category.comp_id, Category.assoc, eqToHom_trans]
+  -- The remaining transports have the same endpoints; their equality proofs are irrelevant.
   rfl
+
+/-- Right-associated reduction evaluates to the associator followed by the equality
+transport identifying the chosen composite with ambient composition. -/
+theorem map_rightReductionIso {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    (E.toFunctor a d).mapIso (R.rightReductionIso f g h) =
+      (α_ f g h) ≪≫ eqToIso (by rw [toFunctor_obj, Path.eval_toPath, E.mul_eq, E.mul_eq]) := by
+  apply Iso.ext
+  exact E.map_rightReductionIso_hom f g h
 
 end PathEvaluation
 

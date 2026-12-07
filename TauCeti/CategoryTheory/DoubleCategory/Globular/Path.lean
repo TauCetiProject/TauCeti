@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Path.Functor
+public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.OfBicategory.Basic
-public import TauCeti.CategoryTheory.DoubleCategory.Representation.PathEvaluation
+public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Evaluation
 
 /-!
 # Represented globular paths in a bicategory
@@ -402,10 +403,11 @@ theorem horizontalEvaluation_rightReductionIso {a b c d : B}
     (horizontalEvaluation B a d).mapIso
         ((horizontalRepresentation B).rightReductionIso f g h) =
       α_ f g h := by
-  apply Iso.ext
-  have he := (horizontalPathEvaluation B).map_rightReductionIso_hom f g h
-  erw [eqToHom_refl, Category.comp_id] at he
-  exact he
+  have he := (horizontalPathEvaluation B).map_rightReductionIso f g h
+  -- Chosen composites are ambient composites, so the final equality is reflexive.
+  change (horizontalEvaluation B a d).mapIso
+    ((horizontalRepresentation B).rightReductionIso f g h) = (α_ f g h) ≪≫ Iso.refl _ at he
+  simpa only [Iso.trans_refl] using he
 
 variable (B)
 
@@ -509,24 +511,16 @@ unitor. -/
 theorem horizontalEvaluation_map_leftUnitor_hom {a b : B} (f : a ⟶ b) :
     (horizontalEvaluation B a b).map
         (@CategoryTheory.Bicategory.leftUnitor (horizontalRepresentation B).GeneratorBicategory
-          _ ⟨a⟩ ⟨b⟩ f).hom.hom = (λ_ f).hom := by
-  have he := (generatorEvaluation B).map₂_left_unitor
-    f
-  simp only [generatorEvaluation_mapComp, generatorEvaluation_mapId, Iso.refl_hom] at he
-  erw [CategoryTheory.Bicategory.id_whiskerRight, Category.id_comp, Category.id_comp] at he
-  exact he
+          _ ⟨a⟩ ⟨b⟩ f).hom.hom = (λ_ f).hom :=
+  eq_of_heq ((generatorEvaluation B).map₂_leftUnitor_hom_heq f)
 
 /-- Horizontal singleton evaluation sends the generator right unitor to the ambient right
 unitor. -/
 theorem horizontalEvaluation_map_rightUnitor_hom {a b : B} (f : a ⟶ b) :
     (horizontalEvaluation B a b).map
         (@CategoryTheory.Bicategory.rightUnitor (horizontalRepresentation B).GeneratorBicategory
-          _ ⟨a⟩ ⟨b⟩ f).hom.hom = (ρ_ f).hom := by
-  have he := (generatorEvaluation B).map₂_right_unitor
-    f
-  simp only [generatorEvaluation_mapComp, generatorEvaluation_mapId, Iso.refl_hom] at he
-  erw [CategoryTheory.Bicategory.whiskerLeft_id, Category.id_comp, Category.id_comp] at he
-  exact he
+          _ ⟨a⟩ ⟨b⟩ f).hom.hom = (ρ_ f).hom :=
+  eq_of_heq ((generatorEvaluation B).map₂_rightUnitor_hom_heq f)
 
 /-- Horizontal singleton evaluation sends the generator associator to the ambient
 associator. -/
@@ -534,15 +528,8 @@ theorem horizontalEvaluation_map_associator_hom {a b c d : B}
     (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     (horizontalEvaluation B a d).map
         (@CategoryTheory.Bicategory.associator (horizontalRepresentation B).GeneratorBicategory
-          _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom.hom = (α_ f g h).hom := by
-  have he := (generatorEvaluation B).map₂_associator
-    f g h
-  simp only [generatorEvaluation_mapComp, Iso.refl_hom,
-    Iso.refl_inv] at he
-  erw [CategoryTheory.Bicategory.id_whiskerRight, CategoryTheory.Bicategory.whiskerLeft_id,
-    Category.id_comp, Category.id_comp,
-    Category.comp_id, Category.comp_id] at he
-  exact he
+          _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom.hom = (α_ f g h).hom :=
+  eq_of_heq ((generatorEvaluation B).map₂_associator_hom_heq f g h)
 
 variable (B) in
 /-- The recovered generator hom-category is equivalent to the original one, with an explicit

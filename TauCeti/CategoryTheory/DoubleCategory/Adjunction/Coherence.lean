@@ -85,10 +85,11 @@ theorem horizontalEvaluation_rightReductionIso {a b c d : B}
     (horizontalEvaluation B a d).mapIso
         ((horizontalRepresentation B).rightReductionIso f g h) =
       α_ f g h := by
-  apply Iso.ext
-  have he := (horizontalPathEvaluation B).map_rightReductionIso_hom f g h
-  erw [eqToHom_refl, Category.comp_id] at he
-  exact he
+  have he := (horizontalPathEvaluation B).map_rightReductionIso f g h
+  -- Chosen composites are ambient composites, so the final equality is reflexive.
+  change (horizontalEvaluation B a d).mapIso
+    ((horizontalRepresentation B).rightReductionIso f g h) = (α_ f g h) ≪≫ Iso.refl _ at he
+  simpa only [Iso.trans_refl] using he
 
 /-- The horizontal associator square of `leftAdjointDoubleCategory B` evaluates to the
 ambient associator flanked by the horizontal globular unitors. -/

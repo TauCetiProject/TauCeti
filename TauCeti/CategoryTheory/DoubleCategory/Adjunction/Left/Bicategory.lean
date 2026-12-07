@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Representation
 public import TauCeti.CategoryTheory.DoubleCategory.Quintet.Bicategory
-public import TauCeti.CategoryTheory.DoubleCategory.Representation.PathEvaluation
+public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Evaluation
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 
 /-!
@@ -206,15 +206,8 @@ theorem horizontalEvaluation_map_associator_hom {a b c d : B}
     (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     (horizontalEvaluation B a d).map
         (@CategoryTheory.Bicategory.associator (horizontalRepresentation B).GeneratorBicategory
-          _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom.hom = (α_ f g h).hom := by
-  have he := (generatorEvaluation B).map₂_associator
-    f g h
-  simp only [generatorEvaluation_mapComp, Iso.refl_hom,
-    Iso.refl_inv] at he
-  erw [CategoryTheory.Bicategory.id_whiskerRight, CategoryTheory.Bicategory.whiskerLeft_id,
-    Category.id_comp, Category.id_comp,
-    Category.comp_id, Category.comp_id] at he
-  exact he
+          _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom.hom = (α_ f g h).hom :=
+  eq_of_heq ((generatorEvaluation B).map₂_associator_hom_heq f g h)
 
 variable (B)
 

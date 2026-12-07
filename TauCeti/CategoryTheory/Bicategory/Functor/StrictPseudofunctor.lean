@@ -18,7 +18,8 @@ be proved from the underlying maps, without comparing redundant coherence data.
 A prelax lift through a locally faithful strict 2-functor is itself strict when its
 arrow maps preserve identities and composition (`ofComp`).
 
-The inverse unitors are preserved up to the equality transports supplied by strictness.
+The unitors and associator are preserved up to the equality transports supplied by
+strictness, also expressed as heterogeneous equalities.
 
 A strict 2-functor faithful on 2-cells reflects the required equalities of coherence
 isomorphisms once the source arrow laws are known. Injectivity on arrows suffices
@@ -61,6 +62,29 @@ theorem hext {F G : StrictPseudofunctor B C}
   exact ext (PrelaxFunctor.hext h_obj h_map h_map₂)
 
 open Bicategory
+
+/-- A strict 2-functor preserves the left unitor up to equality of its boundaries. -/
+theorem map₂_leftUnitor_hom_heq (F : StrictPseudofunctor B C) {a b : B} (f : a ⟶ b) :
+    HEq (F.map₂ (λ_ f).hom) (λ_ (F.map f)).hom := by
+  rw [F.map₂_left_unitor, F.mapComp_eq_eqToIso, F.mapId_eq_eqToIso]
+  simp only [eqToIso.hom, eqToHom_whiskerRight, eqToHom_trans_assoc]
+  exact eqToHom_comp_heq ..
+
+/-- A strict 2-functor preserves the right unitor up to equality of its boundaries. -/
+theorem map₂_rightUnitor_hom_heq (F : StrictPseudofunctor B C) {a b : B} (f : a ⟶ b) :
+    HEq (F.map₂ (ρ_ f).hom) (ρ_ (F.map f)).hom := by
+  rw [F.map₂_right_unitor, F.mapComp_eq_eqToIso, F.mapId_eq_eqToIso]
+  simp only [eqToIso.hom, whiskerLeft_eqToHom, eqToHom_trans_assoc]
+  exact eqToHom_comp_heq ..
+
+/-- A strict 2-functor preserves the associator up to equality of its boundaries. -/
+theorem map₂_associator_hom_heq (F : StrictPseudofunctor B C) {a b c d : B}
+    (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    HEq (F.map₂ (α_ f g h).hom) (α_ (F.map f) (F.map g) (F.map h)).hom := by
+  rw [F.map₂_associator]
+  simp only [F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv, eqToHom_whiskerRight,
+    whiskerLeft_eqToHom, eqToHom_trans, eqToHom_trans_assoc]
+  exact (conj_eqToHom_iff_heq' _ _ _ _).mp rfl
 
 /-- A strict 2-functor preserves the inverse left unitor up to its strictness transports. -/
 theorem map₂_leftUnitor_inv (F : StrictPseudofunctor B C) {a b : B} (f : a ⟶ b) :
