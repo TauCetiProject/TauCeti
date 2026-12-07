@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Logic.Propositional.Clause
+import TauCeti.Logic.Propositional.Clause.Basic
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Tactic.FinCases

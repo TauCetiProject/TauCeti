@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Logic.Propositional.Clause
+public import TauCeti.Logic.Propositional.Clause.Basic
 public import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Fin.Pigeonhole
 

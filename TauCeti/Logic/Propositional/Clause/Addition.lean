@@ -5,7 +5,7 @@ Authors: jcguu95
 -/
 module
 
-public import TauCeti.Logic.Propositional.Clause
+public import TauCeti.Logic.Propositional.Clause.Basic
 public import Mathlib.Logic.Function.Basic
 
 /-!

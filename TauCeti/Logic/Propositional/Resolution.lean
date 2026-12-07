@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.Card
-public import TauCeti.Logic.Propositional.Clause
+public import TauCeti.Logic.Propositional.Clause.Basic
 
 /-!
 # Resolvents and resolution derivations
