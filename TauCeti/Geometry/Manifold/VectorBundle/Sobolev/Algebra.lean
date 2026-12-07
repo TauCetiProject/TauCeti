@@ -62,9 +62,9 @@ square-integrable sections to be locally integrable (Hölder's inequality).
 
 In the same way, for `1 < p < ∞` and a real order `s` with `s p > n`, the multiplication is a
 continuous bilinear map `H^{s,p}(Hom(V₁, V₂)) × H^{s,p}(V₁) → H^{s,p}(V₂)`
-(`TauCeti.SquareChartPartition.besselPotentialHomMulOfRealOrderL`), characterized by its
+(`TauCeti.SquareChartPartition.besselPotentialHomMulOfFinrankLtMulL`), characterized by its
 distributional sections
-(`besselPotentialToDistribution_besselPotentialHomMulOfRealOrderL`). Here the spaces
+(`besselPotentialToDistribution_besselPotentialHomMulOfFinrankLtMulL`). Here the spaces
 embed in the `Lᵖ` sections `W^{0,p}`. The product of two `Lᵖ` sections need not be locally
 integrable when `p < 2`, but the factors are square-integrable by the Sobolev embedding
 `H^{s,p} ⊆ H^{s - δ,q} ⊆ H^{0,2}` for an exponent `q ≥ 2`, `δ = n (1 / p - 1 / q) < s`, in
@@ -79,9 +79,9 @@ dimension zero every section is locally integrable.
 * `TauCeti.SquareChartPartition.sobolevHomMulOfFinrankLtTwoMulL`: continuous multiplication of
   `H^s` sections for `n < 2 s`, with
   `TauCeti.SquareChartPartition.toDistribution_sobolevHomMulOfFinrankLtTwoMulL`.
-* `TauCeti.SquareChartPartition.besselPotentialHomMulOfRealOrderL`: continuous
+* `TauCeti.SquareChartPartition.besselPotentialHomMulOfFinrankLtMulL`: continuous
   multiplication of `H^{s,p}` sections for `s p > n`, with
-  `besselPotentialToDistribution_besselPotentialHomMulOfRealOrderL`.
+  `besselPotentialToDistribution_besselPotentialHomMulOfFinrankLtMulL`.
 
 ## References
 
@@ -572,19 +572,19 @@ with `s p > n`. Applying sections of the hom bundle `Hom(V₁, V₂)` to section
 a continuous bilinear map `H^{s,p}(Hom(V₁, V₂)) × H^{s,p}(V₁) → H^{s,p}(V₂)`, for any square chart
 partitions `P₁`, `P₂`, `P₃` of the three dual-density bundles defining the Bessel-potential spaces.
 So `‖α ξ‖_{H^{s,p}} ≤ C ‖α‖_{H^{s,p}} ‖ξ‖_{H^{s,p}}`. It is characterized by its distributional
-sections (`besselPotentialToDistribution_besselPotentialHomMulOfRealOrderL`): the
+sections (`besselPotentialToDistribution_besselPotentialHomMulOfFinrankLtMulL`): the
 product of elements given by locally integrable sections `φ` and `σ` is given by `x ↦ φ x (σ x)`.
 -/
-def besselPotentialHomMulOfRealOrderL (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p) :
+def besselPotentialHomMulOfFinrankLtMulL (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p) :
     P₁.besselPotentialSpace s p →L[ℝ] P₂.besselPotentialSpace s p →L[ℝ]
       P₃.besselPotentialSpace s p :=
   besselPotentialHomMulL P₁ P₂ P₃ (exists_closure_dom_subset_baseSet F₂ V₂).choose
     (exists_closure_dom_subset_baseSet F₂ V₂).choose_spec hp hsp
 
-/-- The product `TauCeti.SquareChartPartition.besselPotentialHomMulOfRealOrderL` of elements
+/-- The product `TauCeti.SquareChartPartition.besselPotentialHomMulOfFinrankLtMulL` of elements
 of `H^{s,p}(Hom(V₁, V₂))` and `H^{s,p}(V₁)` whose distributional sections are those of locally
 integrable sections `φ` and `σ` has the distributional section of `x ↦ φ x (σ x)`. -/
-theorem besselPotentialToDistribution_besselPotentialHomMulOfRealOrderL (hp : 1 < p)
+theorem besselPotentialToDistribution_besselPotentialHomMulOfFinrankLtMulL (hp : 1 < p)
     (hsp : (finrank ℝ E : ℝ) < s * p) {α : P₁.besselPotentialSpace s p}
     {ξ : P₂.besselPotentialSpace s p} {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {σ : ∀ x, V₁ x}
     (hφ : LocallyIntegrableSection 𝓘(ℝ, E) (F₁ →L[ℝ] F₂) φ)
@@ -592,7 +592,7 @@ theorem besselPotentialToDistribution_besselPotentialHomMulOfRealOrderL (hp : 1 
     (hα : P₁.besselPotentialToDistribution s p α = ofSection 𝓘(ℝ, E) (F₁ →L[ℝ] F₂) φ)
     (hξ : P₂.besselPotentialToDistribution s p ξ = ofSection 𝓘(ℝ, E) F₁ σ) :
     P₃.besselPotentialToDistribution s p
-        (P₁.besselPotentialHomMulOfRealOrderL P₂ P₃ hp hsp α ξ) =
+        (P₁.besselPotentialHomMulOfFinrankLtMulL P₂ P₃ hp hsp α ξ) =
       ofSection 𝓘(ℝ, E) F₂ fun x ↦ φ x (σ x) :=
   besselPotentialToDistribution_besselPotentialHomMulL P₁ P₂ P₃ _ _ hp hsp hφ hσ hα hξ
 
