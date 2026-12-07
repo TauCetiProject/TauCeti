@@ -61,8 +61,7 @@ private lemma exists_isCompl_equiv (e : V ≃ₗ[k] H × W) (he : ∀ h : H, e h
       (M := H) (M₂ := W))
     simpa [Submodule.orderIsoMapComap_apply, hH, ← LinearMap.range_comp, j] using hc
   refine ⟨LinearMap.range j, hHZ, LinearEquiv.ofInjective j hj, fun h w ↦ e.injective ?_⟩
-  have hjw : ((LinearEquiv.ofInjective j hj w : LinearMap.range j) : V) = j w := rfl
-  rw [Submodule.coe_prodEquivOfIsCompl', map_add, he, hjw]
+  rw [Submodule.coe_prodEquivOfIsCompl', map_add, he, LinearEquiv.ofInjective_apply]
   simp [j]
 
 /-- Forward map of `fixingSubgroupEquivProd`: conjugates `blockTriangularUnit 1 g x` along `e`. -/
@@ -145,14 +144,18 @@ private lemma fixingBlockParam_surjective (e : V ≃ₗ[k] H × W) (he : ∀ h :
   · exact Units.ext (LinearMap.ext fun z ↦ by simp)
   · exact LinearMap.ext fun z ↦ by simp
 
+/-- Bijectivity of `fixingBlockParam`. -/
+private lemma fixingBlockParam_bijective (e : V ≃ₗ[k] H × W) (he : ∀ h : H, e h = (h, 0)) :
+    Function.Bijective (fixingBlockParam e he) :=
+  ⟨fixingBlockParam_injective e he, fixingBlockParam_surjective e he⟩
+
 /-- Given `e : V ≃ₗ[k] H × W` identifying `H` with the first factor, the pointwise fixer
 `fixingSubgroup (Module.End k V)ˣ (H : Set V)` is parametrized bijectively by
 `(Module.End k W)ˣ × (W →ₗ[k] H)` via block upper triangular automorphisms, obtained by restricting
 `Submodule.stabilizerBlockEquiv` to automorphisms with `H`-block equal to `1`. -/
 noncomputable def fixingSubgroupEquivProd (e : V ≃ₗ[k] H × W) (he : ∀ h : H, e h = (h, 0)) :
     ((Module.End k W)ˣ × (W →ₗ[k] H)) ≃ fixingSubgroup (Module.End k V)ˣ (H : Set V) :=
-  Equiv.ofBijective (fixingBlockParam e he)
-    (⟨fixingBlockParam_injective e he, fixingBlockParam_surjective e he⟩ : Function.Bijective _)
+  Equiv.ofBijective (fixingBlockParam e he) (fixingBlockParam_bijective e he)
 
 /-- Underlying endomorphism of `e.fixingSubgroupEquivProd he p`. -/
 @[simp]
@@ -160,8 +163,7 @@ theorem coe_fixingSubgroupEquivProd_apply (e : V ≃ₗ[k] H × W) (he : ∀ h :
     (p : (Module.End k W)ˣ × (W →ₗ[k] H)) :
     ((e.fixingSubgroupEquivProd he p).val : Module.End k V) =
       e.symm.conj (Module.End.blockTriangular (1 : Module.End k H) p.fst.val p.snd) := by
-  have h : e.fixingSubgroupEquivProd he p = fixingBlockParam e he p := rfl
-  rw [h]
+  simp only [fixingSubgroupEquivProd, Equiv.coe_ofBijective]
   ext v
   simp [fixingBlockParam, LinearEquiv.conj_apply]
 
