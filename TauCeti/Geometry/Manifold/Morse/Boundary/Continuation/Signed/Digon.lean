@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Endpoints
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.ChainMap
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Hom
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair.SignedEnds
+public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential
 public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Diffeomorph
 
 /-!
@@ -50,13 +51,12 @@ continuation maps along `Φ 0` and `Φ 1` are chain maps
 family and Morse–Smale pseudo-gradients adapted to Morse functions, the boundary identity reads
 `∂₁ ∘ K + K ∘ ∂₀ = Θ₀_* - Θ₁_*` for the integral continuation maps along `Θ₀ = Φ 0` and
 `Θ₁ = Φ 1` (`signedMorseBoundary_comp_signedDegreeOneMap_add_eq_signedContinuationMap_sub`).
-When the integral Morse boundaries square to zero, the graded maps of `K` therefore form a chain
-homotopy from the integral continuation morphism along `Θ₀` to that along `Θ₁`
-(`signedDigonHomotopy`), and the two induce the same map on Morse homology with coefficients in any
-ring (`homologyMap_signedContinuationHom_eq`), all three in the namespace
-`TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`. This is the integral counterpart
-of the mod-two digon homotopy `TauCeti.morseDigonHomotopy`, for which the edge maps are the
-mod-two continuation maps by definition.
+The graded maps of `K` therefore form a chain homotopy from the integral continuation morphism
+along `Θ₀` to that along `Θ₁` (`signedDigonHomotopy`), and the two induce the same map on Morse
+homology with coefficients in any ring (`homologyMap_signedContinuationHom_eq`), all three in the
+namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`. This is the integral
+counterpart of the mod-two digon homotopy `TauCeti.morseDigonHomotopy`, for which the edge maps
+are the mod-two continuation maps by definition.
 
 ## Main definitions
 
@@ -196,24 +196,24 @@ theorem signedMorseBoundary_comp_signedDegreeOneMap_add_eq_signedContinuationMap
   exact h.signedMorseBoundary_comp_signedDegreeOneMap_add_eq_parametrizedEdgeMap_sub h₀ h₁ hf₀ hf₁
     hΦ hΨ hΨΦ hΦΨ hedge 𝔬₀ 𝔬₁ R
 
-variable (hsq₀ : hX₀.signedMorseBoundary 𝔬₀ hf₀ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R = 0)
-  (hsq₁ : hX₁.signedMorseBoundary 𝔬₁ hf₁ R ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ R = 0)
-
 /-- **The integral digon homotopy.** For a smooth Morse–Smale family `Φ` with transverse edges and
-a smooth inverse family, between Morse–Smale pseudo-gradients adapted to Morse functions whose
-integral Morse boundaries with coefficients in `R` square to zero, the graded maps of the signed
-degree-one map of the rigid parametrized intersections form a chain homotopy from the integral
-continuation morphism along `Θ₀ = Φ 0` to that along `Θ₁ = Φ 1`. The integral continuation maps
-along the two edges are chain maps by
+a smooth inverse family, between Morse–Smale pseudo-gradients adapted to Morse functions, the
+graded maps of the signed degree-one map of the rigid parametrized intersections, with coefficients
+in any ring `R`, form a chain homotopy from the integral continuation morphism along `Θ₀ = Φ 0` to
+that along `Θ₁ = Φ 1`. The integral continuation maps along the two edges are chain maps by
 `TauCeti.IsAdaptedPseudoGradient.HasTransverseEdges.signedMorseBoundary_comp_signedContinuationMap`.
 -/
 noncomputable def signedDigonHomotopy :
     Homotopy
-      (signedContinuationHom hsq₀ hsq₁ (hedge.signedMorseBoundary_comp_signedContinuationMap
-        (.inl rfl) hΘ₀ (fun _ ↦ hΦ.mdifferentiable (by simp) _) h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ R))
-      (signedContinuationHom hsq₀ hsq₁ (hedge.signedMorseBoundary_comp_signedContinuationMap
-        (.inr rfl) hΘ₁ (fun _ ↦ hΦ.mdifferentiable (by simp) _) h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ R)) :=
-  signedContinuationHomotopy hsq₀ hsq₁ _ _
+      (signedContinuationHom (h₀.signedMorseBoundary_comp_signedMorseBoundary hf₀ 𝔬₀)
+        (h₁.signedMorseBoundary_comp_signedMorseBoundary hf₁ 𝔬₁)
+        (hedge.signedMorseBoundary_comp_signedContinuationMap (.inl rfl) hΘ₀
+          (fun _ ↦ hΦ.mdifferentiable (by simp) _) h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ R))
+      (signedContinuationHom (h₀.signedMorseBoundary_comp_signedMorseBoundary hf₀ 𝔬₀)
+        (h₁.signedMorseBoundary_comp_signedMorseBoundary hf₁ 𝔬₁)
+        (hedge.signedMorseBoundary_comp_signedContinuationMap (.inr rfl) hΘ₁
+          (fun _ ↦ hΦ.mdifferentiable (by simp) _) h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ R)) :=
+  signedContinuationHomotopy _ _ _ _
     (h.signedMorseBoundary_comp_signedDegreeOneMap_add_eq_signedContinuationMap_sub h₀ h₁ hf₀ hf₁
       hΦ hΨ hΨΦ hΦΨ hedge hΘ₀ hΘ₁ 𝔬₀ 𝔬₁)
 
@@ -221,10 +221,10 @@ noncomputable def signedDigonHomotopy :
 of the rigid parametrized intersections. -/
 @[simp]
 theorem signedDigonHomotopy_hom (i j : ℕ) :
-    (h.signedDigonHomotopy h₀ h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hedge hΘ₀ hΘ₁ 𝔬₀ 𝔬₁ hsq₀ hsq₁).hom i j =
+    (h.signedDigonHomotopy h₀ h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hedge hΘ₀ hΘ₁ 𝔬₀ 𝔬₁ (R := R)).hom i j =
       ModuleCat.ofHom (signedDegreeOneMapAt (hX₀.parametrizedPairSlice hX₁ Φ)
         (hX₀.parametrizedPairDegreeOneSign hX₁ 𝔬₀ 𝔬₁ Φ) hf₁ R i j) :=
-  signedContinuationHomotopy_hom hsq₀ hsq₁ _ _ _ i j
+  signedContinuationHomotopy_hom _ _ _ _ _ i j
 
 include h hΨ hΨΦ hΦΨ in
 /-- **Homotopic continuations induce the same map on integral Morse homology.** Under the
@@ -232,12 +232,16 @@ hypotheses of `signedDigonHomotopy`, the integral continuation morphisms along `
 `Θ₁ = Φ 1` induce the same map on Morse homology with coefficients in `R`, in every degree. -/
 theorem homologyMap_signedContinuationHom_eq (n : ℕ) :
     HomologicalComplex.homologyMap
-        (signedContinuationHom hsq₀ hsq₁ (hedge.signedMorseBoundary_comp_signedContinuationMap
-          (.inl rfl) hΘ₀ (fun _ ↦ hΦ.mdifferentiable (by simp) _) h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ R)) n =
+        (signedContinuationHom (h₀.signedMorseBoundary_comp_signedMorseBoundary hf₀ 𝔬₀)
+          (h₁.signedMorseBoundary_comp_signedMorseBoundary hf₁ 𝔬₁)
+          (hedge.signedMorseBoundary_comp_signedContinuationMap (.inl rfl) hΘ₀
+            (fun _ ↦ hΦ.mdifferentiable (by simp) _) h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ R)) n =
       HomologicalComplex.homologyMap
-        (signedContinuationHom hsq₀ hsq₁ (hedge.signedMorseBoundary_comp_signedContinuationMap
-          (.inr rfl) hΘ₁ (fun _ ↦ hΦ.mdifferentiable (by simp) _) h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ R)) n :=
-  (h.signedDigonHomotopy h₀ h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hedge hΘ₀ hΘ₁ 𝔬₀ 𝔬₁ hsq₀ hsq₁).homologyMap_eq n
+        (signedContinuationHom (h₀.signedMorseBoundary_comp_signedMorseBoundary hf₀ 𝔬₀)
+          (h₁.signedMorseBoundary_comp_signedMorseBoundary hf₁ 𝔬₁)
+          (hedge.signedMorseBoundary_comp_signedContinuationMap (.inr rfl) hΘ₁
+            (fun _ ↦ hΦ.mdifferentiable (by simp) _) h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ R)) n :=
+  (h.signedDigonHomotopy h₀ h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hedge hΘ₀ hΘ₁ 𝔬₀ 𝔬₁).homologyMap_eq n
 
 end IsParametrizedMorseSmalePair
 

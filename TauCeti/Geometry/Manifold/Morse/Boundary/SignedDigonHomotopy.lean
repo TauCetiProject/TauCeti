@@ -88,8 +88,10 @@ that the broken counts add up to the difference of the signed counts of the poin
 `∂₁ ∘ K + K ∘ ∂₀ = E₀ - E₁`
 (`signedMorseBoundary_comp_signedDegreeOneMap_add_eq_parametrizedEdgeMap_sub`), both in the
 namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`. When `Φ 0` and `Φ 1` are
-diffeomorphisms, `E₀` and `E₁` are the integral continuation maps along them, so `K` is a chain
-homotopy between the two continuation morphisms over `R`
+diffeomorphisms and `(λ, y) ↦ Φ λ y` is differentiable along the edges, `E₀` and `E₁` are the
+integral continuation maps along them; for a smooth family with transverse edges and a smooth
+inverse family, between Morse–Smale pseudo-gradients adapted to Morse functions, `K` is then a
+chain homotopy between the two continuation morphisms over `R`
 (`TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Digon`).
 
 ## Main definitions
