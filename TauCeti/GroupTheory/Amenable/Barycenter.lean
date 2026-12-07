@@ -59,6 +59,13 @@ namespace TauCeti
 variable {G E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] {K : Set E}
 
+/-- A real function `a` on a convex set `K` is *affine* if it preserves convex combinations of two
+points: `a (s • y + t • z) = s * a y + t * a z` for all `y, z ∈ K` and `s, t ≥ 0` with
+`s + t = 1`. -/
+def IsAffineOn (hKc : Convex ℝ K) (a : K → ℝ) : Prop :=
+  ∀ (y z : K) (s t : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1),
+    a ⟨s • (y : E) + t • (z : E), hKc y.property z.property hs ht hst⟩ = s * a y + t * a z
+
 namespace Mean
 
 /-- **Barycenters of orbits.** Let `G` act jointly continuously on a compact convex set `K`. For a
@@ -68,12 +75,9 @@ affine function `a : K → ℝ` takes at `x` the value of `m` at the orbit funct
 theorem exists_forall_apply_compOrbitAlgHom_eq [CompactSpace K] (hKc : Convex ℝ K)
     [MulAction G K] [ContinuousSMul G K] (m : Mean G) (x₀ : K) :
     ∃ x : K, ∀ a : C(K, ℝ),
-      (∀ (y z : K) (s t : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1),
-        a ⟨s • (y : E) + t • (z : E), hKc y.property z.property hs ht hst⟩ = s * a y + t * a z) →
-      m (UCB.compOrbitAlgHom x₀ a) = a x := by
+      IsAffineOn hKc a → m (UCB.compOrbitAlgHom x₀ a) = a x := by
   classical
-  let ι := {a : C(K, ℝ) // ∀ (y z : K) (s t : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1),
-    a ⟨s • (y : E) + t • (z : E), hKc y.property z.property hs ht hst⟩ = s * a y + t * a z}
+  let ι := {a : C(K, ℝ) // IsAffineOn hKc a}
   let S : ι → Set K := fun a => {x | m (UCB.compOrbitAlgHom x₀ a.val) = a.val x}
   suffices H : ∀ u : Finset ι, (Set.univ ∩ ⋂ i ∈ u, S i).Nonempty by
     obtain ⟨x, -, hx⟩ := isCompact_univ.inter_iInter_nonempty S
@@ -131,22 +135,19 @@ theorem exists_forall_smul_eq_of_amenable [Amenable G] [SeparatingDual ℝ E] (h
   refine ⟨x, fun h => Subtype.ext <| (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun φ => ?_⟩
   -- Both `φ` and `y ↦ φ (h • y)` are continuous affine functions on `K`.
   let a : C(K, ℝ) := ⟨fun y => φ y, by fun_prop⟩
-  have ha : ∀ (y z : K) (s t : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1),
-      a ⟨s • (y : E) + t • (z : E), hKc y.property z.property hs ht hst⟩ = s * a y + t * a z := by
+  have ha : IsAffineOn hKc a := by
     intro y z s t _ _ _
     simp [a]
   let ah : C(K, ℝ) := a.comp (Homeomorph.smul h : K ≃ₜ K).toContinuousMap
-  have hah : ∀ (y z : K) (s t : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1),
-      ah ⟨s • (y : E) + t • (z : E), hKc y.property z.property hs ht hst⟩ =
-        s * ah y + t * ah z := by
+  have hah : IsAffineOn hKc ah := by
     intro y z s t hs ht hst
     simp [ah, a, haff h y z s t hs ht hst]
   -- The orbit function of `y ↦ φ (h • y)` is a left translate of that of `φ`.
   have htr : UCB.compOrbitAlgHom ⟨y₀, hy₀⟩ ah =
       UCB.leftTranslation h⁻¹ (UCB.compOrbitAlgHom ⟨y₀, hy₀⟩ a) := by
     rw [UCB.leftTranslation_compOrbitAlgHom, inv_inv]
-  calc φ ((h • x : K) : E) = ah x := rfl
+  calc φ ((h • x : K) : E) = ah x := by simp [ah, a]
     _ = a x := by rw [← hx ah hah, htr, hm.apply_leftTranslation, hx a ha]
-    _ = φ x := rfl
+    _ = φ x := by simp [a]
 
 end TauCeti
