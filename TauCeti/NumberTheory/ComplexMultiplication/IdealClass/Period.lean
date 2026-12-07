@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.LevelOne.MultiplierModularEquati
 public import TauCeti.NumberTheory.ModularForms.LevelOne.SingularModuli
 import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.ComplexEmbedding
 import Mathlib.NumberTheory.NumberField.Norm
+import TauCeti.NumberTheory.NumberField.ComplexEmbedding.IsReal
 
 /-!
 # Quadratic periods of ideal classes
@@ -39,15 +40,6 @@ namespace TauCeti.GlobalNumberFields.NumberFieldOrder
 variable {K : Type*} [Field K] [NumberField K] {O : NumberFieldOrder K}
 variable {σ : K →+* ℂ}
 
-/-- A nonreal embedding of a number field takes a nonreal value on each order. -/
-theorem exists_im_ne_zero (O : NumberFieldOrder K) (hσ : ¬ ComplexEmbedding.IsReal σ) :
-    ∃ a : O.toSubalgebra, (σ a).im ≠ 0 := by
-  by_contra! h
-  apply hσ
-  apply ComplexEmbedding.isReal_iff.mpr
-  apply IsLocalization.ringHom_ext (nonZeroDivisors O.toSubalgebra)
-  exact RingHom.ext fun a ↦ Complex.conj_eq_iff_im.mpr (h a)
-
 /-- The normalized period of an ideal represents its elliptic invariant and every
 element of the order acts on its period lattice. -/
 theorem exists_jInvariant_eq_j_and_mem_leftOrder (hK : Module.finrank ℚ K = 2)
@@ -70,7 +62,8 @@ theorem exists_quadratic_jInvariant_eq_j (hK : Module.finrank ℚ K = 2)
     ∃ (τ : ℍ) (a b c : ℤ), O.jInvariant hK hσ I = TauCeti.ModularForm.j τ ∧
       a ≠ 0 ∧ (a : ℂ) * τ ^ 2 + b * τ + c = 0 := by
   obtain ⟨τ, hj, hmul⟩ := exists_jInvariant_eq_j_and_mem_leftOrder hK hσ I
-  obtain ⟨v, hv⟩ := O.exists_im_ne_zero hσ
+  obtain ⟨v, hv⟩ :=
+    TauCeti.NumberField.exists_im_algebraMap_ne_zero_of_not_isReal O.toSubalgebra hσ
   obtain ⟨a, b, hab⟩ := PeriodPair.mem_lattice.mp
     (Submodule.mem_leftOrder_iff.mp (hmul v) _ τ.periodPair.ω₁_mem_lattice)
   obtain ⟨c, d, hcd⟩ := PeriodPair.mem_lattice.mp
