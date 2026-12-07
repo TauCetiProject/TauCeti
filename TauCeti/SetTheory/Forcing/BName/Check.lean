@@ -236,6 +236,13 @@ theorem mem_val_iff {x : BName.{v, w} B} {U : Set B} {z : PSet.{w}} :
   -- and `(mk ι c wt).Index` on the right, which reduces to `ι` (`index_mk`).
   exact Iff.rfl
 
+/-- The valuation of `x` at `U` is a subset of a pre-set `z` exactly when the valuation of each
+child of `x` whose weight lies in `U` is a member of `z`. -/
+theorem val_subset_iff {x : BName.{v, w} B} {U : Set B} {z : PSet.{w}} :
+    x.val U ⊆ z ↔ ∀ i, x.weight i ∈ U → (x.child i).val U ∈ z := by
+  simp only [PSet.subset_iff, mem_val_iff]
+  exact ⟨fun h i hi ↦ h ⟨i, hi, .refl _⟩, fun h _ ⟨i, hi, hw⟩ ↦ (PSet.Mem.congr_left hw).2 (h i hi)⟩
+
 end TauCeti.Forcing.BName
 
 namespace PSet

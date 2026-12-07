@@ -28,6 +28,8 @@ In `L²` the cast preserves inner products, `⟪f, g⟫_𝕜 = ⟪f, g⟫_ℝ` f
 (`MeasureTheory.Lp.inner_ofRealCLM_compLp`), and the real and imaginary parts of the inner product
 of a cast real `f` with `w : L² 𝕜` are the inner products of `f` with the real and imaginary parts
 of `w` (`MeasureTheory.Lp.re_inner_ofRealCLM_compLp`, `MeasureTheory.Lp.im_inner_ofRealCLM_compLp`).
+Over `ℂ`, the real part of the inner product of `f + i g` and `f' + i g'` is `⟪f, f'⟫ + ⟪g, g'⟫`
+(`MeasureTheory.Lp.re_inner_ofRealCLM_compLp_add_I_smul`).
 -/
 
 public section
@@ -147,6 +149,18 @@ theorem im_inner_ofRealCLM_compLp (f : Lp ℝ 2 μ) (w : Lp 𝕜 2 μ) :
   filter_upwards [(RCLike.ofRealCLM (K := 𝕜)).coeFn_compLp f,
     (RCLike.imCLM (K := 𝕜)).coeFn_compLp w] with x hf hw
   simp [hf, hw, mul_comm]
+
+/-- The real part of the inner product in complex `L²` of `f + i g` and `f' + i g'`, for real
+`f, g, f', g'`, is `⟪f, f'⟫ + ⟪g, g'⟫`. -/
+theorem re_inner_ofRealCLM_compLp_add_I_smul (f g f' g' : Lp ℝ 2 μ) :
+    RCLike.re ⟪(RCLike.ofRealCLM (K := ℂ)).compLp f +
+        Complex.I • (RCLike.ofRealCLM (K := ℂ)).compLp g,
+      (RCLike.ofRealCLM (K := ℂ)).compLp f' +
+        Complex.I • (RCLike.ofRealCLM (K := ℂ)).compLp g'⟫_ℂ =
+      ⟪f, f'⟫_ℝ + ⟪g, g'⟫_ℝ := by
+  simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
+    inner_ofRealCLM_compLp]
+  simp
 
 end MeasureTheory.Lp
 

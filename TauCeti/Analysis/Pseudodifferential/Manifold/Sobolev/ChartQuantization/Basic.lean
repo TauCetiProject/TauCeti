@@ -37,6 +37,8 @@ on parameter-dependent symbols, viewed as symbols of any larger order
   `u ↦ ∑ᵢ (θᵢ · Op(Tᵢ) (ψᵢ · (u ∘ eᵢ⁻¹))) ∘ eᵢ`.
 * `TauCeti.chartSobolevInclusion_comp_chartSobolevQuantization`: raising the order of the symbols
   is following the quantization by an inclusion of Sobolev spaces.
+* `TauCeti.chartSobolevQuantization_comp_chartSobolevInclusion`: the chart quantization commutes
+  with the inclusions of Sobolev spaces.
 * `TauCeti.chartSobolevQuantization_sub`: the chart quantization is additive in the symbols.
 * `TauCeti.exists_forall_norm_chartSobolevQuantization_le`,
   `TauCeti.continuousOn_chartSobolevInclusion_comp_chartSobolevQuantization_toSymbol`: uniform
@@ -155,6 +157,19 @@ theorem chartSobolevInclusion_comp_chartSobolevQuantization
   rw [ContinuousLinearMap.comp_apply, chartSobolevQuantization_toChartSobolevSpace he θ ψ hφ,
     chartSobolevQuantization_toChartSobolevSpace he θ ψ hφ]
   simp [Symbol.coefficient_inclusion]
+
+variable {φ} in
+/-- **Changing the Sobolev order.** The chart quantization on the Sobolev scale commutes with the
+inclusions of Sobolev spaces: for `r ≤ r'`, quantizing the inclusion in `H^r(M)` of an element of
+`H^{r'}(M)` gives the inclusion in `H^{r - m}(M)` of its quantization in `H^{r' - m}(M)`. -/
+theorem chartSobolevQuantization_comp_chartSobolevInclusion
+    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) (T : ι → Symbol n ℂ ℂ m)
+    (hT : ∀ i, (T i).HasCompactSpatialSupport) {r r' : ℝ} (h : r ≤ r') :
+    chartSobolevQuantization he φ θ ψ T hT r ∘L chartSobolevInclusion he φ h =
+      chartSobolevInclusion he φ (sub_le_sub_right h m) ∘L
+        chartSobolevQuantization he φ θ ψ T hT r' := by
+  refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
+  simp [chartSobolevQuantization_toChartSobolevSpace he θ ψ hφ]
 
 /-- **Uniform bounds.** If symbols `Tᵢ(a)` all vanish at the positions outside a compact set `Kᵢ`
 and each of their seminorms on `Kᵢ` is bounded uniformly in `a ∈ s`, then their chart quantizations
