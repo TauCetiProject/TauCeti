@@ -16,8 +16,10 @@ The forgetful functor from topological representations to types preserves limits
 whose object type is small in the carrier universe (`TopRep.forget_preservesLimitsOfSize`), so
 a point of a limit is determined by its projections and every compatible family of points comes
 from one. The topology of a limit is induced by its projections
-(`TopRep.continuous_iff_of_isLimit`); in particular a limit of representations with jointly
-continuous action maps has a jointly continuous action map (`TopRep.continuous_ρ_of_isLimit`).
+(`TopRep.continuous_iff_of_isLimit`). Hence a compatible family of continuous maps into the
+representations of the diagram lifts to a continuous map into the limit
+(`TopRep.continuousMapLiftOfIsLimit`), and a limit of representations with jointly continuous
+action maps has a jointly continuous action map (`TopRep.continuous_ρ_of_isLimit`).
 
 For any topological group, `coind₁Functor` preserves limits of diagrams whose object type is
 small in the source representation's carrier universe, with no restriction on the morphism
@@ -86,6 +88,37 @@ theorem continuous_iff_of_isLimit [UnivLE.{t₂, w}] (hc : IsLimit c) {Y : Type*
   have : @Continuous _ _ _ (⨅ j, TopologicalSpace.induced (c.π.app j).hom inferInstance) f :=
     continuous_iInf_rng.2 fun j ↦ continuous_induced_rng.2 (hf j)
   exact (congrArg (@Continuous Y c.pt.V _ · f) h).mpr this
+
+/-- The point of a limit with prescribed compatible projections, through
+`CategoryTheory.Limits.Types.isLimitEquivSections`. -/
+private def liftOfIsLimit [UnivLE.{t₂, w}] (hc : IsLimit c) (x : ∀ j, (F.obj j).V)
+    (hx : ∀ ⦃i j⦄ (u : i ⟶ j), (F.map u).hom (x i) = x j) : c.pt.V :=
+  (Types.isLimitEquivSections (isLimitOfPreserves (forget _) hc)).symm ⟨x, fun u ↦ hx u⟩
+
+private theorem π_liftOfIsLimit [UnivLE.{t₂, w}] (hc : IsLimit c) (x : ∀ j, (F.obj j).V)
+    (hx : ∀ ⦃i j⦄ (u : i ⟶ j), (F.map u).hom (x i) = x j) (j : J) :
+    (c.π.app j).hom (liftOfIsLimit hc x hx) = x j :=
+  Types.isLimitEquivSections_symm_apply (isLimitOfPreserves (forget _) hc) _ j
+
+/-- **Continuous maps into a limit.** A family of continuous maps `Y → F j` compatible with the
+transition maps of `F` lifts to a continuous map `Y → c.pt` into the point of a limit cone, whose
+composites with the projections are the given maps (`TopRep.π_continuousMapLiftOfIsLimit`). This is
+the introduction rule matching `TopRep.continuous_iff_of_isLimit`. -/
+def continuousMapLiftOfIsLimit [UnivLE.{t₂, w}] (hc : IsLimit c) {Y : Type*}
+    [TopologicalSpace Y] (f : ∀ j, C(Y, (F.obj j).V))
+    (hf : ∀ ⦃i j⦄ (u : i ⟶ j) y, (F.map u).hom (f i y) = f j y) : C(Y, c.pt.V) where
+  toFun y := liftOfIsLimit hc (fun j ↦ f j y) fun _ _ u ↦ hf u y
+  continuous_toFun := (continuous_iff_of_isLimit hc).2 fun j ↦
+    (f j).continuous.congr fun y ↦
+      (π_liftOfIsLimit hc (fun j ↦ f j y) (fun _ _ u ↦ hf u y) j).symm
+
+/-- The projections of `TopRep.continuousMapLiftOfIsLimit` are the prescribed continuous maps. -/
+@[simp]
+theorem π_continuousMapLiftOfIsLimit [UnivLE.{t₂, w}] (hc : IsLimit c) {Y : Type*}
+    [TopologicalSpace Y] (f : ∀ j, C(Y, (F.obj j).V))
+    (hf : ∀ ⦃i j⦄ (u : i ⟶ j) y, (F.map u).hom (f i y) = f j y) (j : J) (y : Y) :
+    Hom.hom (A := c.pt) (c.π.app j) (continuousMapLiftOfIsLimit hc f hf y) = f j y :=
+  π_liftOfIsLimit hc (fun j ↦ f j y) (fun _ _ u ↦ hf u y) j
 
 /-- **The action on a limit is jointly continuous.** If every representation in a diagram has a
 jointly continuous action map, so does the point of any limit cone. -/

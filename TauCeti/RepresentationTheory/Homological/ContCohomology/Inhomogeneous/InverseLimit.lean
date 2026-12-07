@@ -55,33 +55,7 @@ universe u v w t₁ t₂
 variable {k : Type u} {G : Type v} [Ring k] [TopologicalSpace k] [Group G]
   {J : Type t₂} [Category.{t₁} J] {F : J ⥤ TopRep.{max v w} k G} {c : Cone F}
 
-/-! ### Continuous maps into a limit -/
-
-/-- The point of a limit with prescribed compatible projections, through
-`CategoryTheory.Limits.Types.isLimitEquivSections`. -/
-private def liftOfIsLimit [UnivLE.{t₂, max v w}] (hc : IsLimit c) (x : ∀ j, (F.obj j).V)
-    (hx : ∀ ⦃i j⦄ (u : i ⟶ j), (F.map u).hom (x i) = x j) : c.pt.V :=
-  (Types.isLimitEquivSections (isLimitOfPreserves (forget _) hc)).symm ⟨x, fun u ↦ hx u⟩
-
-private theorem π_liftOfIsLimit [UnivLE.{t₂, max v w}] (hc : IsLimit c) (x : ∀ j, (F.obj j).V)
-    (hx : ∀ ⦃i j⦄ (u : i ⟶ j), (F.map u).hom (x i) = x j) (j : J) :
-    (c.π.app j).hom (liftOfIsLimit hc x hx) = x j :=
-  Types.isLimitEquivSections_symm_apply (isLimitOfPreserves (forget _) hc) _ j
-
-/-- The continuous map into a limit with prescribed compatible continuous projections. -/
-private def continuousMapLiftOfIsLimit [UnivLE.{t₂, max v w}] (hc : IsLimit c) {Y : Type*}
-    [TopologicalSpace Y] (f : ∀ j, C(Y, (F.obj j).V))
-    (hf : ∀ ⦃i j⦄ (u : i ⟶ j) y, (F.map u).hom (f i y) = f j y) : C(Y, c.pt.V) where
-  toFun y := liftOfIsLimit hc (fun j ↦ f j y) fun _ _ u ↦ hf u y
-  continuous_toFun := (continuous_iff_of_isLimit hc).2 fun j ↦
-    (f j).continuous.congr fun y ↦
-      (π_liftOfIsLimit hc (fun j ↦ f j y) (fun _ _ u ↦ hf u y) j).symm
-
-private theorem π_continuousMapLiftOfIsLimit [UnivLE.{t₂, max v w}] (hc : IsLimit c) {Y : Type*}
-    [TopologicalSpace Y] (f : ∀ j, C(Y, (F.obj j).V))
-    (hf : ∀ ⦃i j⦄ (u : i ⟶ j) y, (F.map u).hom (f i y) = f j y) (j : J) (y : Y) :
-    (c.π.app j).hom (continuousMapLiftOfIsLimit hc f hf y) = f j y :=
-  π_liftOfIsLimit hc (fun j ↦ f j y) (fun _ _ u ↦ hf u y) j
+/-! ### Linear maps into continuous maps to a limit -/
 
 /-- The linear map into continuous maps to a limit with prescribed compatible projections. -/
 private def linearMapLiftOfIsLimit [UnivLE.{t₂, max v w}] (hc : IsLimit c) {Y : Type*}
@@ -90,13 +64,8 @@ private def linearMapLiftOfIsLimit [UnivLE.{t₂, max v w}] (hc : IsLimit c) {Y 
     (hπ : ∀ m ⦃i j⦄ (u : i ⟶ j) y, (F.map u).hom (π i m y) = π j m y) :
     M →ₗ[k] C(Y, c.pt.V) where
   toFun m := continuousMapLiftOfIsLimit hc (fun j ↦ π j m) (hπ m)
-  map_add' m m' := ContinuousMap.ext fun y ↦ Concrete.isLimit_ext _ hc _ _ fun j ↦ by
-    rw [ContinuousMap.add_apply, map_add, π_continuousMapLiftOfIsLimit,
-      π_continuousMapLiftOfIsLimit, π_continuousMapLiftOfIsLimit, map_add,
-      ContinuousMap.add_apply]
-  map_smul' r m := ContinuousMap.ext fun y ↦ Concrete.isLimit_ext _ hc _ _ fun j ↦ by
-    rw [ContinuousMap.smul_apply, map_smul, π_continuousMapLiftOfIsLimit,
-      π_continuousMapLiftOfIsLimit, map_smul, ContinuousMap.smul_apply, RingHom.id_apply]
+  map_add' m m' := ContinuousMap.ext fun y ↦ Concrete.isLimit_ext _ hc _ _ fun j ↦ by simp
+  map_smul' r m := ContinuousMap.ext fun y ↦ Concrete.isLimit_ext _ hc _ _ fun j ↦ by simp
 
 private theorem π_linearMapLiftOfIsLimit [UnivLE.{t₂, max v w}] (hc : IsLimit c) {Y : Type*}
     [TopologicalSpace Y] {M : Type*} [AddCommGroup M] [Module k M]
@@ -192,8 +161,19 @@ theorem continuousInhomogeneousCochainsCone_π_app
 
 /-! ### Continuous cochains into a limit -/
 
--- Below, `continuousInhomogeneousCochainsMap_f_apply` at `ContinuousMonoidHom.id G` evaluates the
--- cochain map at `fun i ↦ g i`, which is `g` by definition of the identity homomorphism.
+/-- A factorisation `φ ≫ ψ = χ` of maps of modules, where `ψ` is the degree-`n` component of the
+cochain map induced by `f` at the identity of `G`, says pointwise that `χ m = f ∘ φ m`. -/
+private theorem hom_apply_apply_of_comp_continuousInhomogeneousCochainsMap_f_eq
+    {X Y : TopRep.{max v w} k G} {f : X ⟶ Y} {hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2}
+    {hY : Continuous fun p : G × Y.V ↦ Y.ρ p.1 p.2} {n : ℕ} {M : ModuleCat.{max v w} k}
+    {φ : M ⟶ ModuleCat.of k C(Fin n → G, X.V)} {χ : M ⟶ ModuleCat.of k C(Fin n → G, Y.V)}
+    (h : φ ≫ (continuousInhomogeneousCochainsMap X Y (ContinuousMonoidHom.id G) f hX hY).f n = χ)
+    (m : M) (g : Fin n → G) :
+    f.hom (φ.hom m g) = χ.hom m g := by
+  rw [← h]
+  -- The composite evaluates `φ m` at `fun i ↦ (ContinuousMonoidHom.id G) (g i)`, which is `g`.
+  exact (continuousInhomogeneousCochainsMap_f_apply (ContinuousMonoidHom.id G) f hX hY n
+    (φ.hom m) g).symm
 
 /-- In each degree, the cone of continuous inhomogeneous cochains of a limit cone is a limit cone
 of modules: a continuous map `Gⁿ → c.pt` is a compatible family of continuous maps `Gⁿ → F j`. -/
@@ -202,26 +182,23 @@ private def isLimitEvalContinuousInhomogeneousCochainsCone [UnivLE.{t₂, max v 
     (hcρ : Continuous fun p : G × c.pt.V ↦ c.pt.ρ p.1 p.2) (n : ℕ) :
     IsLimit ((HomologicalComplex.eval _ _ n).mapCone
       (continuousInhomogeneousCochainsCone F hF c hcρ)) where
+  -- In the three fields below, a morphism of the degree-`n` diagram, or a projection of the
+  -- degree-`n` cone, is by definition the degree-`n` component of
+  -- `TopRep.continuousInhomogeneousCochainsMap` at `ContinuousMonoidHom.id G`, so the cone
+  -- equations are factorisations to which
+  -- `hom_apply_apply_of_comp_continuousInhomogeneousCochainsMap_f_eq` applies.
   lift s :=
     let π (j : J) : s.pt →ₗ[k] C(Fin n → G, (F.obj j).V) := (s.π.app j).hom
-    have hπ (m : s.pt) ⦃i j : J⦄ (u : i ⟶ j) (g : Fin n → G) :
-        (F.map u).hom (π i m g) = π j m g := by
-      have h : (_ : C(Fin n → G, (F.obj j).V)) = π j m :=
-        LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (s.w u)) m
-      exact (continuousInhomogeneousCochainsMap_f_apply (ContinuousMonoidHom.id G) (F.map u)
-        (hF i) (hF j) n (π i m) g).symm.trans (ContinuousMap.congr_fun h g)
     ModuleCat.ofHom (X := s.pt) (Y := ModuleCat.of k C(Fin n → G, c.pt.V))
-      (linearMapLiftOfIsLimit hc π hπ)
-  fac s j := ModuleCat.hom_ext <| LinearMap.ext fun m ↦ ContinuousMap.ext fun g ↦
-    (continuousInhomogeneousCochainsMap_f_apply (ContinuousMonoidHom.id G) (c.π.app j) hcρ (hF j)
-      n _ g).trans (π_linearMapLiftOfIsLimit hc _ _ j m g)
-  uniq s φ hφ := ModuleCat.hom_ext <| LinearMap.ext fun m ↦ ContinuousMap.ext fun g ↦
-    Concrete.isLimit_ext _ hc _ _ fun j ↦ by
-      have h : (_ : C(Fin n → G, (F.obj j).V)) = (s.π.app j).hom m :=
-        LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (hφ j)) m
-      exact (continuousInhomogeneousCochainsMap_f_apply (ContinuousMonoidHom.id G) (c.π.app j) hcρ
-        (hF j) n _ g).symm.trans ((ContinuousMap.congr_fun h g).trans
-          (π_linearMapLiftOfIsLimit hc (fun j ↦ (s.π.app j).hom) _ j m g).symm)
+      (linearMapLiftOfIsLimit hc π fun m _ _ u g ↦
+        hom_apply_apply_of_comp_continuousInhomogeneousCochainsMap_f_eq (s.w u) m g)
+  fac _ j := ModuleCat.hom_ext <| LinearMap.ext fun m ↦ ContinuousMap.ext fun g ↦
+    (hom_apply_apply_of_comp_continuousInhomogeneousCochainsMap_f_eq rfl m g).symm.trans
+      (π_linearMapLiftOfIsLimit hc _ _ j m g)
+  uniq s _ hφ := ModuleCat.hom_ext <| LinearMap.ext fun m ↦ ContinuousMap.ext fun g ↦
+    Concrete.isLimit_ext _ hc _ _ fun j ↦
+      (hom_apply_apply_of_comp_continuousInhomogeneousCochainsMap_f_eq (hφ j) m g).trans
+        (π_linearMapLiftOfIsLimit hc (fun j ↦ (s.π.app j).hom) _ j m g).symm
 
 /-- **Continuous cochains into a limit are the limit of continuous cochains.** For a limit cone
 `c` of topological representations, `C(G•, c.pt)` is the limit of the complexes `C(G•, F j)` of
