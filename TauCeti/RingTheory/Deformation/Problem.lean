@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.CompactlyGenerated.Basic
 public import TauCeti.RingTheory.Deformation.FixedDeterminant
+public import TauCeti.RingTheory.Deformation.Restriction
 
 /-!
 # Deformation problems
@@ -44,7 +45,8 @@ of the deformation functor. The lifts with a fixed determinant `χ` form a defor
 version of any deformation problem.
 
 The local conditions of a global deformation problem are deformation problems for the
-restrictions of a global residual representation to decomposition groups.
+restrictions of a global residual representation to decomposition groups. Pulling such a local
+problem back along restriction gives a deformation problem for the global residual representation.
 
 ## Main definitions
 
@@ -54,6 +56,8 @@ restrictions of a global residual representation to decomposition groups.
 * `TauCeti.Deformation.DeformationProblem.strictClassSubfunctor D`: the subfunctor of the
   deformation functor of strict classes of lifts in `D`.
 * `TauCeti.Deformation.DeformationProblem.fixedDet χ hχ`: the lifts with determinant `χ`.
+* `TauCeti.Deformation.DeformationProblem.comap ι D`: for `ι : H →ₜ* G` and a deformation problem
+  `D` for `ρbar ∘ ι`, the lifts of `ρbar` whose restriction along `ι` satisfies `D`.
 
 ## Main results
 
@@ -66,6 +70,8 @@ restrictions of a global residual representation to decomposition groups.
   separated filtration.
 * `TauCeti.Deformation.DeformationProblem.mk_mem_strictClassSubfunctor_obj_iff`: a strict class
   lies in `D` exactly when one, equivalently every, representative does.
+* `TauCeti.Deformation.DeformationProblem.mem_comap_strictClassSubfunctor_obj_iff`: a strict class
+  satisfies the pullback of `D` exactly when its restriction satisfies `D`.
 
 ## References
 
@@ -431,6 +437,64 @@ theorem strictClassSubfunctor_fixedDet (χ : G →* Λˣ)
   obtain ⟨ρ, rfl⟩ := StrictClass.mk_surjective c
   exact ((mk_mem_strictClassSubfunctor_obj_iff _).trans mem_fixedDet_obj_iff).trans
     StrictClass.mk_mem_fixedDetStrictClassFunctor_obj_iff.symm
+
+/-! ### Pulling back along restriction -/
+
+section Comap
+
+variable {H : Type*} [Monoid H] [TopologicalSpace H]
+
+/-- The *pullback* of a deformation problem `D` for `ρbar ∘ ι` along a continuous homomorphism
+`ι : H →ₜ* G`: the lifts of `ρbar` whose restriction along `ι` satisfies `D`. When `ι` is the map
+from a decomposition group to a global Galois group, this imposes the local condition `D` on global
+lifts. -/
+def comap (ι : H →ₜ* G) (D : DeformationProblem Λ (ρbar.comp (ι : H →* G))) :
+    DeformationProblem Λ ρbar where
+  obj A := {ρ | ρ.restrict ι ∈ D.obj A}
+  map f ρ hρ := (congrArg (· ∈ D.obj _) (Lift.restrict_map ι f ρ)).mpr (D.map_mem f hρ)
+  residue_mem' ρ := D.residue_mem _
+  mem_of_map_mem' f hf ρ hρ := D.mem_of_map_mem f hf (by rwa [← Lift.restrict_map])
+  mem_pullback' f g hg ρ h₁ h₂ :=
+    D.mem_pullback' f g hg (by rwa [← Lift.restrict_map]) (by rwa [← Lift.restrict_map])
+  smul_mem' a ρ hρ := by
+    have h := D.smul_mem' a hρ
+    rw [← Lift.restrict_smul] at h
+    exact h
+
+/-- A lift satisfies the pullback of `D` along `ι` exactly when its restriction along `ι` satisfies
+`D`. -/
+@[simp]
+theorem mem_comap_obj_iff {ι : H →ₜ* G} {D : DeformationProblem Λ (ρbar.comp (ι : H →* G))}
+    {ρ : Lift ρbar A} : ρ ∈ (D.comap ι).obj A ↔ ρ.restrict ι ∈ D.obj A :=
+  Iff.rfl
+
+/-- Pulling back the unrestricted problem gives the unrestricted problem. -/
+@[simp]
+theorem comap_top (ι : H →ₜ* G) :
+    (⊤ : DeformationProblem Λ (ρbar.comp (ι : H →* G))).comap ι = ⊤ :=
+  ext fun _ _ ↦ by simp
+
+/-- Pulling back along `ι` is monotone. -/
+theorem comap_mono (ι : H →ₜ* G) {D D' : DeformationProblem Λ (ρbar.comp (ι : H →* G))}
+    (h : D ≤ D') : D.comap ι ≤ D'.comap ι :=
+  le_iff.mpr fun _ _ hρ ↦ le_iff.mp h _ _ hρ
+
+/-- Pulling back along `ι` commutes with intersections of two problems. -/
+@[simp]
+theorem comap_inf (ι : H →ₜ* G) (D D' : DeformationProblem Λ (ρbar.comp (ι : H →* G))) :
+    (D ⊓ D').comap ι = D.comap ι ⊓ D'.comap ι :=
+  ext fun _ _ ↦ by simp
+
+/-- A strict class satisfies the pullback of `D` along `ι` exactly when its restriction along `ι`
+satisfies `D`. -/
+@[simp]
+theorem mem_comap_strictClassSubfunctor_obj_iff {ι : H →ₜ* G}
+    {D : DeformationProblem Λ (ρbar.comp (ι : H →* G))} {c : StrictClass ρbar A} :
+    c ∈ (D.comap ι).strictClassSubfunctor.obj A ↔ c.restrict ι ∈ D.strictClassSubfunctor.obj A := by
+  obtain ⟨ρ, rfl⟩ := StrictClass.mk_surjective c
+  simp
+
+end Comap
 
 end DeformationProblem
 
