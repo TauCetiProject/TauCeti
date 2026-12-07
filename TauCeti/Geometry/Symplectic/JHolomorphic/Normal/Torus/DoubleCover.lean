@@ -565,8 +565,8 @@ private theorem finrank_ker_restrictEigenspace_one_torusCauchyRiemannSobolevL
   have h₀ := ContinuousLinearMap.index_eq_finrank_sub
     (torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p)
   rw [index_torusCauchyRiemannSobolevL_eq_zero A hν contMDiff_const hp hp_top] at h₀
-  rw [ContinuousLinearMap.finrank_ker_restrictEigenspace_one_eq_of_comp_eq h hP hQ hE hF hAP,
-    ContinuousLinearMap.finrank_coker_restrictEigenspace_one_eq_of_comp_eq h hP hQ hE hF hAP]
+  rw [ContinuousLinearMap.finrank_ker_restrictEigenspace_eq_of_comp_eq h hP hQ hE hF hAP,
+    ContinuousLinearMap.finrank_coker_restrictEigenspace_eq_of_comp_eq h hP hQ hE hF hAP]
   omega
 
 omit [DiscreteTopology Λ] in
@@ -618,8 +618,8 @@ private theorem detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_anti
         (SobolevSection.compDiffeomorphL A' A' (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) volume p 1 w)) =
       zeroOneSobolevSections.almostComplexStructure A' volume p 0
         (torusZeroOneTranslateL A' p 0 a (torusCauchyRiemannSobolevL A' hν' hμ' p w)) := by
-    rw [torusCauchyRiemannSobolevL_almostComplexStructure_eq_neg A' hν' hμ' hp_top,
-      ← ContinuousLinearMap.comp_apply,
+    rw [torusCauchyRiemannSobolevL_almostComplexStructure_eq_almostComplexStructure_neg_coeff A' hν'
+        hμ' hp_top, ← ContinuousLinearMap.comp_apply,
       torusCauchyRiemannSobolevL_comp_compDiffeomorphL_of_apply_add hν' hμ'.neg hν' hμ' hνa
         (fun x ↦ hμa x) hp_top, ContinuousLinearMap.comp_apply]
   rw [torusCanonicalDetLineOrientation_def]

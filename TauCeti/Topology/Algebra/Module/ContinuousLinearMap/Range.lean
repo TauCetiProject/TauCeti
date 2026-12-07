@@ -22,8 +22,8 @@ The range of a product `f × g` of continuous linear maps is the product of thei
 topological modules (`ContinuousLinearMap.rangeProdMapEquiv`).
 
 A continuous linear map whose range is a complete submodule of a separated uniform space has closed
-range (`ContinuousLinearMap.isClosed_range_of_range_eq`). If moreover the map is injective and
-defined on a Banach space, it is an isomorphism onto that submodule
+range (`ContinuousLinearMap.isClosed_range_of_range_eq`). If moreover the map is injective,
+defined on a Banach space and the submodule is complete, it is an isomorphism onto that submodule
 (`ContinuousLinearMap.equivOfRangeEq`).
 -/
 
@@ -66,14 +66,17 @@ variable {𝕜 𝕜' E G : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNo
   {σ : 𝕜 →+* 𝕜'} {σ' : 𝕜' →+* 𝕜} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
   [RingHomIsometric σ] [RingHomIsometric σ']
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
-  [NormedAddCommGroup G] [NormedSpace 𝕜' G] [CompleteSpace G] {T : E →SL[σ] G}
+  [NormedAddCommGroup G] [NormedSpace 𝕜' G] {T : E →SL[σ] G}
   {S : Submodule 𝕜' G} [CompleteSpace S]
 
 /-- An injective continuous linear map `T` from a Banach space whose range is a complete submodule
-`S` of a Banach space, as an isomorphism onto `S` (by the open mapping theorem). -/
+`S` of a normed space, as an isomorphism onto `S` (by the open mapping theorem). Unlike
+`ContinuousLinearMap.equivRange`, this needs no completeness of `G`. -/
 noncomputable def equivOfRangeEq (hT : Function.Injective T)
     (h : LinearMap.range (T : E →ₛₗ[σ] G) = S) : E ≃SL[σ] S :=
-  (T.equivRange hT (isClosed_range_of_range_eq h)).trans (ContinuousLinearEquiv.ofEq _ _ h)
+  ((LinearEquiv.ofInjective (T : E →ₛₗ[σ] G) hT).trans
+    (LinearEquiv.ofEq _ _ h)).toContinuousLinearEquivOfContinuous
+      (T.continuous.subtype_mk fun x ↦ h ▸ LinearMap.mem_range_self (T : E →ₛₗ[σ] G) x)
 
 /-- `equivOfRangeEq hT h` sends `x` to `T x`. -/
 @[simp]

@@ -101,10 +101,6 @@ exchanges the two eigenspaces.
   sign is the product of the signs of the invariant parts of the operator and of its conjugate.
 * `IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_one_eq`: injective
   maps onto the `1`-eigenspaces identify the sign on them with the sign of the conjugate operator.
-* `ContinuousLinearMap.finrank_ker_restrictEigenspace_one_eq_of_comp_eq`,
-  `ContinuousLinearMap.finrank_coker_restrictEigenspace_one_eq_of_comp_eq`: such maps identify the
-  kernel and the cokernel of the restriction to the `1`-eigenspaces with those of the conjugate
-  operator.
 
 ## References
 
@@ -450,54 +446,6 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul_of_ant
     hA.detLineSign_canonicalDetLineOrientation_eq_mul hσE hσF hJE hJF hAF hK hAσ hBσ,
     hA.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq hσE hσF hJE hJF hAF
       hK hAσ hBσ hA' hA'F hK' hA'σ hB'σ hg hg' hgJ hg'J hAg hBg]
-
-/-- The isomorphisms onto the `1`-eigenspaces given by `P` and `Q` conjugate `A₀` to the
-restriction of `A`. -/
-private theorem comp_restrictEigenspace_one_eq {A : E →L[ℝ] F} (hAσ : A.comp σE = σF.comp A)
-    {E₀ F₀ : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E₀] [CompleteSpace E₀]
-    [NormedAddCommGroup F₀] [NormedSpace ℝ F₀] [CompleteSpace F₀] {A₀ : E₀ →L[ℝ] F₀}
-    {P : E₀ →L[ℝ] E} {Q : F₀ →L[ℝ] F} (hP : Function.Injective P) (hQ : Function.Injective Q)
-    (hPr : LinearMap.range (P : E₀ →ₗ[ℝ] E) = eigenspace (σE : End ℝ E) 1)
-    (hQr : LinearMap.range (Q : F₀ →ₗ[ℝ] F) = eigenspace (σF : End ℝ F) 1)
-    (hAP : A.comp P = Q.comp A₀) :
-    ((ContinuousLinearMap.equivOfRangeEq hQ hQr).toLinearEquiv :
-          F₀ →ₗ[ℝ] eigenspace (σF : End ℝ F) 1) ∘ₗ (A₀ : E₀ →ₗ[ℝ] F₀) =
-      (A.restrictEigenspace hAσ 1 : eigenspace (σE : End ℝ E) 1 →ₗ[ℝ]
-        eigenspace (σF : End ℝ F) 1) ∘ₗ (ContinuousLinearMap.equivOfRangeEq hP hPr).toLinearEquiv :=
-  LinearMap.ext fun x ↦ Subtype.ext (by simpa using congr($hAP x).symm)
-
-/-- **Kernels on the `1`-eigenspaces through a conjugate operator.** Let `A` intertwine `σE` and
-`σF`, and let `P` and `Q` be injective operators onto the `1`-eigenspaces of `σE` and `σF` which
-conjugate an operator `A₀` to `A`. Then the kernel of the restriction of `A` to the
-`1`-eigenspaces has the dimension of the kernel of `A₀`. -/
-theorem _root_.ContinuousLinearMap.finrank_ker_restrictEigenspace_one_eq_of_comp_eq
-    {A : E →L[ℝ] F} (hAσ : A.comp σE = σF.comp A) {E₀ F₀ : Type*} [NormedAddCommGroup E₀]
-    [NormedSpace ℝ E₀] [CompleteSpace E₀] [NormedAddCommGroup F₀] [NormedSpace ℝ F₀]
-    [CompleteSpace F₀] {A₀ : E₀ →L[ℝ] F₀} {P : E₀ →L[ℝ] E} {Q : F₀ →L[ℝ] F}
-    (hP : Function.Injective P) (hQ : Function.Injective Q)
-    (hPr : LinearMap.range (P : E₀ →ₗ[ℝ] E) = eigenspace (σE : End ℝ E) 1)
-    (hQr : LinearMap.range (Q : F₀ →ₗ[ℝ] F) = eigenspace (σF : End ℝ F) 1)
-    (hAP : A.comp P = Q.comp A₀) :
-    finrank ℝ (A.restrictEigenspace hAσ 1).ker = finrank ℝ A₀.ker :=
-  (LinearMap.kerEquivOfComp _ _
-    (comp_restrictEigenspace_one_eq hAσ hP hQ hPr hQr hAP)).finrank_eq.symm
-
-/-- **Cokernels on the `1`-eigenspaces through a conjugate operator.** Let `A` intertwine `σE` and
-`σF`, and let `P` and `Q` be injective operators onto the `1`-eigenspaces of `σE` and `σF` which
-conjugate an operator `A₀` to `A`. Then the cokernel of the restriction of `A` to the
-`1`-eigenspaces has the dimension of the cokernel of `A₀`. -/
-theorem _root_.ContinuousLinearMap.finrank_coker_restrictEigenspace_one_eq_of_comp_eq
-    {A : E →L[ℝ] F} (hAσ : A.comp σE = σF.comp A) {E₀ F₀ : Type*} [NormedAddCommGroup E₀]
-    [NormedSpace ℝ E₀] [CompleteSpace E₀] [NormedAddCommGroup F₀] [NormedSpace ℝ F₀]
-    [CompleteSpace F₀] {A₀ : E₀ →L[ℝ] F₀} {P : E₀ →L[ℝ] E} {Q : F₀ →L[ℝ] F}
-    (hP : Function.Injective P) (hQ : Function.Injective Q)
-    (hPr : LinearMap.range (P : E₀ →ₗ[ℝ] E) = eigenspace (σE : End ℝ E) 1)
-    (hQr : LinearMap.range (Q : F₀ →ₗ[ℝ] F) = eigenspace (σF : End ℝ F) 1)
-    (hAP : A.comp P = Q.comp A₀) :
-    finrank ℝ (eigenspace (σF : End ℝ F) 1 ⧸ (A.restrictEigenspace hAσ 1).range) =
-      finrank ℝ (F₀ ⧸ A₀.range) :=
-  (LinearMap.cokerEquivOfComp _ _
-    (comp_restrictEigenspace_one_eq hAσ hP hQ hPr hQr hAP)).finrank_eq.symm
 
 /-- **The sign on the `1`-eigenspaces as the sign of a conjugate operator.** Let `A` be a Fredholm
 operator intertwining the almost complex structures `J` and `J'`, and `B` an operator with `B - A`
