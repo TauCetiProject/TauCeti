@@ -112,10 +112,13 @@ theorem cyclicAnnihilator_coeff_zero_ne_zero {σ : K ≃+* K}
     (hv : TauCeti.IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) v) :
     (cyclicAnnihilator M hv).coeff 0 ≠ 0 := by
   by_cases hn : 0 < finrank K M.carrier
-  · have hzero : (0 : ℕ) = (⟨0, hn⟩ : Fin (finrank K M.carrier)).val := rfl
+  · have : NeZero (finrank K M.carrier) := ⟨hn.ne'⟩
+    have hfun : ⇑M.frobeniusEquiv = ⇑M.frobenius := funext M.frobeniusEquiv_apply
+    have hzero : (0 : ℕ) = (0 : Fin (finrank K M.carrier)).val := rfl
     rw [hzero, cyclicAnnihilator_coeff_lt]
-    exact neg_ne_zero.mpr (frobenius_iterate_repr_zero_ne_zero M hn v
-      (TauCeti.isCyclicVector_iff.mp hv).1 _ (frobenius_iterate_finrank_eq_sum M hv))
+    refine neg_ne_zero.mpr ?_
+    simpa only [hfun] using M.frobeniusEquiv.repr_iterate_zero_ne_zero hv.basis
+      (fun i ↦ by rw [cyclicBasis_apply, hfun])
   · have h0 : finrank K M.carrier = 0 := Nat.eq_zero_of_not_pos hn
     rw [← h0, cyclicAnnihilator_coeff_finrank]
     exact one_ne_zero

@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.Polynomial
 public import Mathlib.LinearAlgebra.Span.Defs
 public import Mathlib.SetTheory.Cardinal.Defs
 import Mathlib.Algebra.Group.Pi.Units
-import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.RingTheory.SimpleRing.Basic
 import Mathlib.Algebra.Polynomial.Roots
@@ -62,31 +61,6 @@ theorem eval_det_X_add_C (A B : Matrix n n R) (t : R) :
   congr 1
   ext i j
   simp [mul_comm (A i j)]
-
-/-- The linear coefficient of `det (X • A + B)` is the sum of the determinants obtained by
-replacing one column of `B` with the corresponding column of `A`. -/
-theorem coeff_det_X_add_C_one (A B : Matrix n n R) :
-    (Matrix.det ((X : R[X]) • A.map C + B.map C)).coeff 1 =
-      ∑ j : n, Matrix.det (B.updateCol j fun i ↦ A i j) := by
-  have hcoeff : (Matrix.det ((X : R[X]) • A.map C + B.map C)).coeff 1 =
-      evalRingHom 0 (derivative (Matrix.det ((X : R[X]) • A.map C + B.map C))) := by
-    rw [coe_evalRingHom, ← coeff_zero_eq_eval_zero, coeff_derivative]; simp
-  rw [hcoeff, Matrix.det_apply, map_sum, map_sum]
-  simp_rw [Units.smul_def, map_zsmul, derivative_prod_finset, map_sum, map_mul, map_prod,
-    Matrix.add_apply, Matrix.smul_apply, Matrix.map_apply, smul_eq_mul,
-    derivative_add, derivative_mul, derivative_X, derivative_C, mul_zero, add_zero, one_mul,
-    map_add, map_mul, coe_evalRingHom, eval_X, zero_mul, eval_C, zero_add, Finset.smul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Matrix.det_apply]
-  refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  simp only [Units.smul_def]
-  congr 2
-  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j), mul_comm _ (A (σ j) j)]
-  simp only [Matrix.updateCol_self]
-  congr 1
-  refine Finset.prod_congr rfl fun k hk ↦ ?_
-  rw [Matrix.updateCol_ne (Finset.ne_of_mem_erase hk)]
 
 end Polynomial
 
