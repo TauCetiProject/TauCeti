@@ -185,12 +185,6 @@ private theorem inv_six_add_finrank_inv (hE : finrank ℝ E = 3) :
     ENNReal.toReal_add (by simp) (by simp)]
   norm_num
 
-/-- The Hölder triple `(6, 6, 3)`. -/
-private theorem holderTriple_six_six_three : ENNReal.HolderTriple 6 6 3 := by
-  refine ⟨?_⟩
-  rw [← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp), ENNReal.toReal_add (by simp) (by simp)]
-  norm_num
-
 variable (E) in
 /-- **Strong solutions for initial values in `H¹_σ`, in terms of `‖∇u₀‖₂`.** Let `E` have
 dimension three. There is a constant `c > 0`, independent of `ν`, `u₀` and `T`, such that for
@@ -205,7 +199,6 @@ theorem exists_isNavierStokesStrongSolution_of_mul_gradientForm_sq_le (hE : finr
         IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume u₀) 0 T v := by
   have : Fact ((1 : ℝ≥0∞) ≤ 3) := ⟨by norm_num⟩
   have : Fact ((1 : ℝ≥0∞) ≤ 6) := ⟨by norm_num⟩
-  have := holderTriple_six_six_three
   obtain ⟨c, hc, h⟩ := exists_isNavierStokesStrongSolution_of_mul_pow_four_le E 3 6 hE
     (by norm_num) (inv_six_add_finrank_inv hE)
   refine ⟨c, hc, fun ν hν u₀ T hT hsmall ↦ ?_⟩
@@ -233,7 +226,6 @@ theorem exists_isNavierStokesStrongSolution_of_norm_mul_sqrt_le (hE : finrank �
         IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume u₀) 0 T v := by
   have : Fact ((1 : ℝ≥0∞) ≤ 3) := ⟨by norm_num⟩
   have : Fact ((1 : ℝ≥0∞) ≤ 6) := ⟨by norm_num⟩
-  have := holderTriple_six_six_three
   obtain ⟨c, hc, h⟩ := exists_isNavierStokesStrongSolution_of_enorm_mul_le E 3 6 hE
     (by norm_num) (inv_six_add_finrank_inv hE)
   refine ⟨c, hc, fun ν hν u₀ hsmall T hT ↦ ?_⟩

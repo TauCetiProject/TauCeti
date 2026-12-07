@@ -11,7 +11,7 @@ public import TauCeti.Analysis.PDE.Incompressible.Sobolev
 public import TauCeti.Analysis.PDE.Incompressible.StokesSemigroup
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.InnerProductSpace.Renorming
-import TauCeti.Analysis.InnerProductSpace.Variational.EnergySpace
+import TauCeti.Analysis.InnerProductSpace.Variational.Forcing
 import TauCeti.Analysis.ODE.Gronwall.Quadratic
 import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Commute
 import TauCeti.Analysis.PDE.Parabolic.IntegrableForcing
@@ -806,7 +806,7 @@ private theorem exists_gradientForm_add_inner_eq
       ⟪(toLpL E 2 volume z : Lp E 2 (volume : Measure E)), toLpL E 2 volume y⟫_ℝ =
         ⟪(w : Lp E 2 (volume : Measure E)), toLpL E 2 volume y⟫_ℝ := by
   -- The form `A₁ = A + ι* ι` is coercive and symmetric. `H¹_σ(E)` carries no inner product, so
-  -- Lax–Milgram is applied in the energy space of `A₁`.
+  -- Lax–Milgram is the dual-forcing map of the Hermitian form of `A₁`.
   set A₁ := (1 : ℝ) • gradientForm (volume : Measure E) +
     (1 : ℝ) • (toLpL E 2 (volume : Measure E)).gelfandDual.comp (toLpL E 2 volume)
   have hA₁ (x y : SolenoidalW1p E 2 (volume : Measure E)) : A₁ x y = gradientForm volume x y +
@@ -817,17 +817,11 @@ private theorem exists_gradientForm_add_inner_eq
   have hcoer : IsCoercive A₁ :=
     (toLpL E 2 (volume : Measure E)).isCoercive_add_smul_gelfandDual_comp one_pos
       (mul_norm_sq_sub_le_smul_gradientForm zero_le_one)
-  set B := hcoer.coerciveHermitianForm
-  -- The Riesz representation theorem in the energy space of `A₁`.
-  set z := B.toEnergySpace.symm ((InnerProductSpace.toDual ℝ B.EnergySpace).symm
-    (((toLpL E 2 (volume : Measure E)).gelfandDual w).comp
-      (B.toEnergySpace.symm : B.EnergySpace →L[ℝ] SolenoidalW1p E 2 (volume : Measure E))))
-  refine ⟨z, fun y ↦ ?_⟩
-  have h1 := B.inner_toEnergySpace z y
-  rw [IsCoercive.coerciveHermitianForm_form_apply, hsymm y z, add_self_div_two] at h1
-  rw [← hA₁, ← h1, ContinuousLinearEquiv.apply_symm_apply, InnerProductSpace.toDual_symm_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.symm_apply_apply, gelfandDual_apply, Submodule.coe_inner]
+  refine ⟨hcoer.coerciveHermitianForm.dualForcing ((toLpL E 2 volume).gelfandDual w), fun y ↦ ?_⟩
+  have h1 := hcoer.coerciveHermitianForm.form_dualForcing_apply
+    ((toLpL E 2 (volume : Measure E)).gelfandDual w) y
+  rwa [IsCoercive.coerciveHermitianForm_form_apply, hsymm y, add_self_div_two, hA₁,
+    gelfandDual_apply, Submodule.coe_inner] at h1
 
 /-- **The Laplacian tested against `H¹_σ`.** Let `u ∈ H¹_σ(E)` have weak Laplacian `Δu = L ∈ L²`.
 Then `∫ ⟪∇u, ∇v⟫ = -⟪L, v⟫` for every `v ∈ H¹_σ(E)`. This is the converse of
