@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.Dimension.Localization
+import TauCeti.LinearAlgebra.Matrix.Rank.ERank
 
 /-!
 # Rank of block triangular matrices over a domain
@@ -69,11 +70,6 @@ theorem eRank_fromBlocks_zero₁₂_zero₂₁ [IsDomain R] (A : Matrix m p R) (
   simp only [← toENat_cRank, cRank]
   rw [h, map_add, hA, hD]
 
-/-- A matrix with a finite column index type has finite rank in `ℕ∞`. -/
-private theorem eRank_ne_top_of_finite_width [StrongRankCondition R] [Finite q] (D : Matrix n q R) :
-    D.eRank ≠ ⊤ :=
-  ((eRank_le_card_width D).trans_lt ENat.card_lt_top_of_finite).ne
-
 /-- Over a commutative domain, the rank of the block diagonal matrix `[[A, 0], [0, D]]` is
 `rank A + rank D` when the column index types `p` and `q` are finite. -/
 theorem rank_fromBlocks_zero₁₂_zero₂₁ [IsDomain R] [Finite p] [Finite q] (A : Matrix m p R)
@@ -114,9 +110,8 @@ index `m` of `A` and the column index `q` of `D` are finite; `n` and `p` need no
 theorem rank_fromBlocks_zero₁₂_of_mul_eq [IsDomain R] [Fintype m] [Finite q] (A : Matrix m p R)
     {C : Matrix n p R} (D : Matrix n q R) {L : Matrix n m R} (hL : L * A = C) :
     (fromBlocks A 0 C D).rank = A.rank + D.rank := by
-  have hA : A.eRank ≠ ⊤ :=
-    ((eRank_le_card_height A).trans_lt ENat.card_lt_top_of_finite).ne
   rw [← eRank_toNat_eq_rank, eRank_fromBlocks_zero₁₂_of_mul_eq A D hL,
-    ENat.toNat_add hA (eRank_ne_top_of_finite_width D), eRank_toNat_eq_rank, eRank_toNat_eq_rank]
+    ENat.toNat_add (eRank_ne_top_of_finite_height A) (eRank_ne_top_of_finite_width D),
+    eRank_toNat_eq_rank, eRank_toNat_eq_rank]
 
 end Matrix
