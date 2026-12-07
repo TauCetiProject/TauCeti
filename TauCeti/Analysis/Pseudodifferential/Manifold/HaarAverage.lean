@@ -601,8 +601,8 @@ private theorem integrable_and_classicalPrincipalSymbol_pushforwardOperator_eq_i
         (hgood g hg).1 (hgood g hg).2 (hκδ g) hδχ hψ hψL hys ξ]
     · simp [image_eq_zero_of_notMem_tsupport hg]
   have hF : Continuous F :=
-    (a.continuous_coefficient_principal_adjoint_ringInverse_fderiv hκc hκd hκu).clm_apply
-      continuous_const
+    (a.continuous_coefficient_principal_adjoint_ringInverse_fderiv (hκc (e y)) (hκd (e y))
+      fun g ↦ hκu g (e y)).clm_apply continuous_const
   refine ⟨(Continuous.integrable_of_hasCompactSupport
     (f := fun g ↦ (θ g).toNNReal • (ψ (e y) • F g))
     ((continuous_real_toNNReal.comp hθc).smul (hF.const_smul (ψ (e y)))) (.of_compactSpace _)).congr
