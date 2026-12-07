@@ -394,10 +394,20 @@ def homologyCyclicFloerComplexIso (a b : ℤ) (ha : ∀ i, a ≤ e i) (hb : ∀ 
     (r : ZMod n) :
     (cyclicFloerComplex q hq hn hker hD hDD).homology r ≅
       ⨁ fun j : ({j ∈ Finset.Icc a b | (j : ZMod n) = r} : Finset ℤ) ↦
-        (gradedMatrixComplex e M hM hMM).homology j :=
-  (cyclicPSSHomotopyEquiv q hq hn hker hM hMM hD hΦ hΨ hK hK' hDD hΦD hΨD hΦΨ
-      hΨΦ).toHomologyIso r ≪≫
-    PeriodicComplex.homologyGradedMatrixComplexIntCastIso n e M hM hMM a b ha hb r
+        (gradedMatrixComplex e M hM hMM).homology j := by
+  classical
+  exact homologyCyclicComplexIsoOfLaurentEquiv hM hMM
+    (d := fun p : Σ _ : ι, PeriodGroup ω c ↦ (e p.1 : ZMod n)) (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq hn hker Int.cast_one hD)
+    (kernelComp_mapKernelOfMatrix_coefficientComparison_self_eq_zero q hq hDD)
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_zero q hq hn hker hΨ)
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_zero q hq hn hker hΦ)
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_neg_one q hq hn hker hK')
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_neg_one q hq hn hker hK)
+    (kernelComp_mapKernelOfMatrix_coefficientComparison_laurentKernelOfMatrix q hq hΨD)
+    (kernelComp_laurentKernelOfMatrix_mapKernelOfMatrix_coefficientComparison q hq hΦD)
+    (kernelComp_sub_ite_eq_of_mul_sub_one (map_coefficientComparison_mul_sub_one q hq hΨΦ))
+    (kernelComp_sub_ite_eq_laurentKernelOfMatrix q hq hΦΨ) a b ha hb r
 
 end Cyclic
 
