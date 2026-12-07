@@ -54,8 +54,8 @@ and `ρ` is `C^(n+1)`, the generator is jointly `C^n` in `(τ, y)`
 `ρ'(τ) • (Dh - 1) ∘ (Dh_τ)⁻¹` evaluated at `h_τ⁻¹ y`
 (`TauCeti.hasFDerivAt_displacementIsotopyGenerator`). It vanishes at the fixed points of `h`, so
 its support at each time lies in the set moved by `h`, and it vanishes at the times where
-`ρ' = 0`; in particular, for a cutoff `ρ` equal to `0` up to `τ₀` and to `1` from `τ₁` on, it
-vanishes outside the open slab `(τ₀, τ₁)`
+`ρ' = 0`; in particular, for a cutoff `ρ` that is constant up to `τ₀` and constant from `τ₁` on,
+it vanishes outside the open slab `(τ₀, τ₁)`
 (`TauCeti.displacementIsotopyGenerator_of_notMem_Ioo`). Its size and its Lipschitz constant are
 controlled by those of the displacement: `‖Z_τ y‖ ≤ |ρ'(τ)| C` when `‖h z - z‖ ≤ C` everywhere
 (`TauCeti.norm_displacementIsotopyGenerator_le`), and `Z_τ` is
@@ -454,14 +454,14 @@ theorem displacementIsotopyGenerator_of_deriv_eq_zero (hu : LipschitzWith c fun 
   funext y
   rw [displacementIsotopyGenerator_apply, hτ, zero_smul, Pi.zero_apply]
 
-/-- **The generator vanishes outside the open slab** `(τ₀, τ₁)` of a cutoff `ρ` that is `0` up to
-`τ₀` and `1` from `τ₁` on. -/
+/-- **The generator vanishes outside the open slab** `(τ₀, τ₁)` of a cutoff `ρ` that is constant
+up to `τ₀` and constant from `τ₁` on. -/
 theorem displacementIsotopyGenerator_of_notMem_Ioo (hu : LipschitzWith c fun z ↦ h z - z)
-    (hc : c < 1) (hρ : ∀ τ, |ρ τ| ≤ 1) {τ₀ τ₁ τ : ℝ} (hρ₀ : ∀ τ ≤ τ₀, ρ τ = 0)
-    (hρ₁ : ∀ τ, τ₁ ≤ τ → ρ τ = 1) (hτ : τ ∉ Ioo τ₀ τ₁) :
+    (hc : c < 1) (hρ : ∀ τ, |ρ τ| ≤ 1) {τ₀ τ₁ τ : ℝ} (hρ₀ : ∀ τ ≤ τ₀, ρ τ = ρ τ₀)
+    (hρ₁ : ∀ τ, τ₁ ≤ τ → ρ τ = ρ τ₁) (hτ : τ ∉ Ioo τ₀ τ₁) :
     displacementIsotopyGenerator hu hc hρ τ = 0 :=
   displacementIsotopyGenerator_of_deriv_eq_zero hu hc hρ <|
-    deriv_eq_zero_of_not_mem_Ioo (fun τ hτ ↦ (hρ₀ τ hτ).trans (hρ₀ τ₀ le_rfl).symm) hρ₁ τ hτ
+    deriv_eq_zero_of_not_mem_Ioo hρ₀ hρ₁ τ hτ
 
 /-- **Size of the generator**: if the displacement is bounded by `C`, then
 `‖Z_τ y‖ ≤ |ρ'(τ)| C`. -/
