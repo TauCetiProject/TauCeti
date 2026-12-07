@@ -33,36 +33,28 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {C : Type u₂} [Bicategory.{w₂, v₂} C]
 
 /-- The 2-cell dual of a strict pseudofunctor, retaining its strict comparison maps. -/
-@[expose]
 def co (F : StrictPseudofunctor B C) : StrictPseudofunctor (Co B) (Co C) where
   toPseudofunctor := F.toPseudofunctor.co
   map_id a := congrArg op (F.map_id a.unco)
   mapId_eq_eqToIso a := by
     apply Iso.ext
-    change (F.mapId a.unco).inv.op =
-      (eqToIso (congrArg op (F.map_id a.unco))).hom
-    rw [F.mapId_eq_eqToIso]
-    change (eqToHom (F.map_id a.unco).symm).op =
-      eqToHom (congrArg op (F.map_id a.unco))
-    exact eqToHom_op _
+    simp [Pseudofunctor.co_mapId, F.mapId_eq_eqToIso, eqToHom_op]
+    rfl
   map_comp f g := congrArg op (F.map_comp (unop f) (unop g))
   mapComp_eq_eqToIso f g := by
     apply Iso.ext
-    change (F.mapComp (unop f) (unop g)).inv.op =
-      (eqToIso (congrArg op (F.map_comp (unop f) (unop g)))).hom
-    rw [F.mapComp_eq_eqToIso]
-    change (eqToHom (F.map_comp (unop f) (unop g)).symm).op =
-      eqToHom (congrArg op (F.map_comp (unop f) (unop g)))
-    exact eqToHom_op _
+    simp [Pseudofunctor.co_mapComp, F.mapComp_eq_eqToIso, eqToHom_op]
+    rfl
 
 @[simp]
 theorem co_toPseudofunctor (F : StrictPseudofunctor B C) :
-    F.co.toPseudofunctor = F.toPseudofunctor.co := rfl
+    F.co.toPseudofunctor = F.toPseudofunctor.co := (rfl)
 
 /-- Dualizing the identity strict 2-functor gives the identity on the 2-cell dual. -/
 @[simp]
 theorem co_id : (StrictPseudofunctor.id B).co = StrictPseudofunctor.id (Co B) := by
   apply ext
+  -- Extensionality asks for prelax data; the strict identity projects to the usual identity.
   change (Pseudofunctor.id B).co.toPrelaxFunctor =
     (Pseudofunctor.id (Co B)).toPrelaxFunctor
   exact congrArg Pseudofunctor.toPrelaxFunctor Pseudofunctor.co_id
@@ -74,6 +66,7 @@ variable {D : Type u₃} [Bicategory.{w₃, v₃} D]
 theorem co_comp (F : StrictPseudofunctor B C) (G : StrictPseudofunctor C D) :
     (F.comp G).co = F.co.comp G.co := by
   apply ext
+  -- The strict composition projects to pseudofunctor composition before forgetting comparisons.
   change (F.toPseudofunctor.comp G.toPseudofunctor).co.toPrelaxFunctor =
     (F.toPseudofunctor.co.comp G.toPseudofunctor.co).toPrelaxFunctor
   exact congrArg Pseudofunctor.toPrelaxFunctor (Pseudofunctor.co_comp _ _)
