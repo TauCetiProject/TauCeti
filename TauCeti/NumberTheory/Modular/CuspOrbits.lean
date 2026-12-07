@@ -77,15 +77,7 @@ private theorem exists_T_zpow_smul_eq_iff (γ γ' : SL(2, ℤ)) :
     simpa [QuotientGroup.mk_mul, QuotientGroup.mk_inv, QuotientGroup.mk_zpow, mul_assoc] using hj
   · rintro ⟨h, hh, hc⟩
     -- `γ h γ'⁻¹` fixes `∞`, so it is `±Tᵐ`, and its image in `PSL(2, ℤ)` is that of `Tᵐ`.
-    obtain ⟨m, hm⟩ : ∃ m : ℤ, ((γ * h * γ'⁻¹ : SL(2, ℤ)) : PSL(2, ℤ)) = (T : PSL(2, ℤ)) ^ m := by
-      generalize γ * h * γ'⁻¹ = g at hc ⊢
-      rcases ModularGroup.eq_T_zpow_or_eq_neg_T_zpow_of_c_eq_zero hc with hT | hT
-      · exact ⟨g 0 1, by
-          rw [← QuotientGroup.mk_zpow, Matrix.ProjectiveSpecialLinearGroup.mk_eq_mk_iff]
-          exact .inl hT.symm⟩
-      · exact ⟨-g 0 1, by
-          rw [← QuotientGroup.mk_zpow, Matrix.ProjectiveSpecialLinearGroup.mk_eq_mk_iff]
-          exact .inr (neg_eq_iff_eq_neg.mpr hT).symm⟩
+    obtain ⟨m, hm⟩ := ModularGroup.exists_coe_eq_T_zpow_of_c_eq_zero hc
     refine ⟨-m, ?_⟩
     have hh' : (h : PSL(2, ℤ)) = (γ : PSL(2, ℤ))⁻¹ * (T : PSL(2, ℤ)) ^ m * γ' := by
       rw [← hm, QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv]
