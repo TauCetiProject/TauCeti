@@ -719,14 +719,6 @@ theorem contDiff_uncurry_positiveEndHamiltonian {E : Type*} [NormedAddCommGroup 
     (hH : ContDiff ℝ n (uncurry (H q))) : ContDiff ℝ n (uncurry (positiveEndHamiltonian H q)) :=
   contDiff_const.mul (hH.comp ((contDiff_const.mul contDiff_fst).prodMk contDiff_snd))
 
-/-- The positive end Hamiltonian of a `Cⁿ` end Hamiltonian, read as a cylinder datum
-`(s, t) ↦ H'_q(t)` that does not depend on `s`, is `Cⁿ`. -/
-theorem contDiff_uncurry_positiveEndHamiltonian_snd {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {H : Puncture → ℝ → E → ℝ} {q : Puncture} {n : WithTop ℕ∞}
-    (hH : ContDiff ℝ n (uncurry (H q))) :
-    ContDiff ℝ n (uncurry fun w : ℝ × ℝ ↦ positiveEndHamiltonian H q w.2) :=
-  (contDiff_uncurry_positiveEndHamiltonian hH).comp (contDiff_fst.snd.prodMk contDiff_snd)
-
 /-- The positive end Hamiltonian of a `Cⁿ` end Hamiltonian on a manifold is `Cⁿ`. -/
 theorem contMDiff_uncurry_positiveEndHamiltonian {E G M : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M]

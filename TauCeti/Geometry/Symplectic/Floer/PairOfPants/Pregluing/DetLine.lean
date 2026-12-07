@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
 public import TauCeti.Analysis.Sobolev.JetOperator.DetLine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.DetLine
+public import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Fredholm.DeterminantLine.Surjective
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing
@@ -154,7 +155,7 @@ private theorem surjective_jetOperator_endModelRotation_comp_floerJetCoeff_copro
             (CylinderSobolev.H1 V).subtypeL).coprod
         (0 : Unit →L[ℝ] Lp V 2 StripSobolev.stripMeasure)) := fun y ↦ by
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω
-    (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB
+    (contDiff_uncurry_positiveEndHamiltonian hHs).uncurry_comp_snd hJq hv hvB
   -- Multiplication by the inverse rotation followed by the rotation is the identity.
   have hinv := Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id (p := 2)
     hRot' hRot (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ)
@@ -253,7 +254,7 @@ noncomputable def floerCylinderEndGluingDetLineEquiv (ω : SymplecticForm V) (q 
         ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight →ₗ[ℝ]
           Lp V 2 (volume.restrict thricePuncturedSphereReal)).detLine :=
   have hRot := memLp_endModelRotation_and_floerJetCoeff ω
-    (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB
+    (contDiff_uncurry_positiveEndHamiltonian hHs).uncurry_comp_snd hJq hv hvB
   (TensorProduct.congr (LinearEquiv.refl ℝ _)
     ((LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
       (floerSobolevOperator_def ω 2 _ _ _ v))).trans
@@ -304,11 +305,11 @@ theorem floerCylinderEndGluingDetLineEquiv_apply (ω : SymplecticForm V) (q : Pu
           (floerSobolevOperator_def ω 2 _ _ _ v))).trans
           (detLineJetOperatorCompEquiv
             (memLp_endModelRotation_and_floerJetCoeff ω (q := q)
-              (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB).1
+              (contDiff_uncurry_positiveEndHamiltonian hHs).uncurry_comp_snd hJq hv hvB).1
             (memLp_endModelRotation_and_floerJetCoeff ω (q := q)
-              (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB).2.1
+              (contDiff_uncurry_positiveEndHamiltonian hHs).uncurry_comp_snd hJq hv hvB).2.1
             (memLp_endModelRotation_and_floerJetCoeff ω (q := q)
-              (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB).2.2
+              (contDiff_uncurry_positiveEndHamiltonian hHs).uncurry_comp_snd hJq hv hvB).2.2
             (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ)
             (.of_forall fun ζ ↦ endModelRotation_neg_comp_endModelRotation q _ ζ)
             (CylinderSobolev.H1 V).subtypeL)) t) :=
@@ -953,7 +954,7 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul
                 hvB (rightInverse_of_comp hQu).surjective (rightInverse_of_comp hQv).surjective R
                 hQ h t := by
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω
-    (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB
+    (contDiff_uncurry_positiveEndHamiltonian hHs).uncurry_comp_snd hJq hv hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff ω J Ks Kt u
   have :=
     finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff ω q hHs hJq hv hvB

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Model
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Index
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.Normed.Operator.Surjective
@@ -916,7 +917,7 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued
   have hMG := tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff ω hH hHs hJq hT₀ hJeq hK
     hx hu hF hUx hdUx
   obtain ⟨hRot, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω
-    (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB
+    (contDiff_uncurry_positiveEndHamiltonian hHs).uncurry_comp_snd hJq hv hvB
   obtain ⟨BM, hMae⟩ : ∃ BM, ∀ᵐ z ∂volume.restrict thricePuncturedSphereReal,
       ‖ω.floerConformalJetCoeff cylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z‖ ≤ BM :=
@@ -1029,7 +1030,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued ω hH q hHs hJq hJqp hJ
       hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω
-    (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB
+    (contDiff_uncurry_positiveEndHamiltonian hHs).uncurry_comp_snd hJq hv hvB
   -- The linear gluing estimate, with the right inverse of `D_v` after the inverse rotation.
   obtain ⟨δ, hδ, R₀, Cg, hglue⟩ := exists_forall_ge_exists_rightInverse_jetOperator_endGluing q
     hM hN hMG hNG (Q₁ := Qu) (by rwa [floerConformalSobolevOperator_def] at hQu)
@@ -1112,7 +1113,7 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued ω hH q hHs hJq hJqp hJ
       hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω
-    (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB
+    (contDiff_uncurry_positiveEndHamiltonian hHs).uncurry_comp_snd hJq hv hvB
   -- The rotation `a' + b' J_t(v)` is invertible, so rotating `D_v` keeps it Fredholm of the same
   -- index.
   have hGG' : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
