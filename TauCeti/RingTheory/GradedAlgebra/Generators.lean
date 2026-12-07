@@ -257,11 +257,8 @@ theorem wordSpan_single_one (e : I → A) (i : I) :
   apply le_antisymm
   · rw [wordSpan_le_iff]
     intro l hl
-    have hlen : l.length = 1 := by
-      simpa [map_list_sum, List.map_map, Function.comp_def] using congrArg Finsupp.degree hl
-    obtain ⟨j, rfl⟩ := List.length_eq_one_iff.mp hlen
-    have hji : j = i := Finsupp.single_left_injective (by decide : (1 : ℕ) ≠ 0) (by simpa using hl)
-    simp [hji]
+    obtain rfl : l = [i] := (List.sum_map_single_one_eq_single_iff (R := ℕ) (m := 1)).mp hl
+    simp
   · exact (Submodule.span_singleton_le_iff_mem _ _).mpr
       (mem_wordSpan_self e (fun j => Finsupp.single j (1 : ℕ)) i)
 
