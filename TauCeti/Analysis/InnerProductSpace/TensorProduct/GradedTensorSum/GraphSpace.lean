@@ -28,10 +28,10 @@ when `Γ` is a grading anticommuting with `A`, so that the cross terms of `‖D 
 graph norm of `D` is equivalent to the norm of the intersection.
 
 For first-order elliptic operators `A` and `B` on closed manifolds `X` and `Y`, whose graph spaces
-are the Sobolev spaces `H¹(X)` and `H¹(Y)` with equivalent norms, the intersection
-`(H¹(X) ⊗̂ L²(Y)) ∩ (L²(X) ⊗̂ H¹(Y))` is the Sobolev space `H¹` of the product written through the
-two factors, so these results identify the domain of the product operator of Atiyah and Singer
-with `H¹` of the product.
+are the Sobolev spaces `H¹(X)` and `H¹(Y)` with equivalent norms, these results identify the domain
+of the product operator of Atiyah and Singer with the intersection
+`(H¹(X) ⊗̂ L²(Y)) ∩ (L²(X) ⊗̂ H¹(Y))` of the two partial Sobolev spaces. This intersection is
+expected to be the Sobolev space `H¹` of the product, but that comparison is not made here.
 
 ## Main results
 

@@ -63,8 +63,8 @@ with the operator of `P` and `Q` on smooth sections.
   namespace `TauCeti.IsSectionClassicalElliptic`).
   The graph norm of `D` is computed in the partial graph spaces by
   `HilbertBasis.norm_sq_add_norm_sq_eq_two_mul_norm_sq_add_norm_gradedTensorSum_apply_sq`. For
-  operators of order `1` this identifies the domain of `D` with the Sobolev space `H¹` of the
-  product written through the two factors.
+  operators of order `1` this intersection is expected to be the Sobolev space `H¹` of the
+  product, but its comparison with `H¹` on `M × N` is not made here.
 * **The product formula.** The kernel of `D` is finite-dimensional and invariant under the total
   grading `Γ ⊗ Γ₂`, and its graded dimension is the product of the indices of `P` and `Q`:
 
