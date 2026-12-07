@@ -43,7 +43,10 @@ Frobenius-fixed subrings.
   `TauCeti.Perfectoid.bCrisAwayFrobenius`, `TauCeti.Perfectoid.bCrisAwayFrobenius_algebraMap`,
   `TauCeti.Perfectoid.bMaxAwayFrobenius`, `TauCeti.Perfectoid.bMaxAwayFrobenius_algebraMap`,
   `TauCeti.Perfectoid.awayMap_toBMaxPlus_comp_frobeniusToBCrisAway`,
-  `TauCeti.Perfectoid.frobeniusToBCrisAway_comp_awayMap_toBMaxPlus`:
+  `TauCeti.Perfectoid.awayMap_toBMaxPlus_frobeniusToBCrisAway`,
+  `TauCeti.Perfectoid.frobeniusToBCrisAway_comp_awayMap_toBMaxPlus`,
+  `TauCeti.Perfectoid.frobeniusToBCrisAway_awayMap_toBMaxPlus`,
+  `TauCeti.Perfectoid.bMaxAwayFrobenius_awayMap_toBMaxPlus`:
   localized Frobenius factorization on `Localization.Away t` and
   `Localization.Away (toBMaxPlus p ε t)` compatible with `Localization.awayMap (toBMaxPlus p ε) t`.
 * `TauCeti.Perfectoid.bMaxAwayFrobeniusEqLocusEquiv`,
@@ -208,6 +211,15 @@ theorem awayMap_toBMaxPlus_comp_frobeniusToBCrisAway (t : Localization.Away (p :
   ext x
   simp [Localization.awayMap]
 
+/-- Element-wise form of `awayMap_toBMaxPlus_comp_frobeniusToBCrisAway`. -/
+@[simp]
+theorem awayMap_toBMaxPlus_frobeniusToBCrisAway (t : Localization.Away (p : Dhat))
+    (ht : IsUnit (algebraMap BCrisPlus (Localization.Away t) (φBCrisPlus t)))
+    (y : Localization.Away (toBMaxPlus p ε t)) :
+    Localization.awayMap (toBMaxPlus p ε) t (frobeniusToBCrisAway p ε t ht y) =
+      bMaxAwayFrobenius p ε t ht y :=
+  RingHom.congr_fun (awayMap_toBMaxPlus_comp_frobeniusToBCrisAway p ε t ht) y
+
 /-- `frobeniusToBCrisAway ∘ Localization.awayMap (toBMaxPlus p ε) t = bCrisAwayFrobenius`. -/
 theorem frobeniusToBCrisAway_comp_awayMap_toBMaxPlus (t : Localization.Away (p : Dhat))
     (ht : IsUnit (algebraMap BCrisPlus (Localization.Away t) (φBCrisPlus t))) :
@@ -216,6 +228,24 @@ theorem frobeniusToBCrisAway_comp_awayMap_toBMaxPlus (t : Localization.Away (p :
   apply IsLocalization.ringHom_ext (Submonoid.powers t)
   ext x
   simp [Localization.awayMap]
+
+/-- Element-wise form of `frobeniusToBCrisAway_comp_awayMap_toBMaxPlus`. -/
+@[simp]
+theorem frobeniusToBCrisAway_awayMap_toBMaxPlus (t : Localization.Away (p : Dhat))
+    (ht : IsUnit (algebraMap BCrisPlus (Localization.Away t) (φBCrisPlus t)))
+    (x : Localization.Away t) :
+    frobeniusToBCrisAway p ε t ht (Localization.awayMap (toBMaxPlus p ε) t x) =
+      bCrisAwayFrobenius p ε t ht x :=
+  RingHom.congr_fun (frobeniusToBCrisAway_comp_awayMap_toBMaxPlus p ε t ht) x
+
+/-- `Localization.awayMap (toBMaxPlus p ε) t` intertwines `bCrisAwayFrobenius` and
+`bMaxAwayFrobenius`. -/
+theorem bMaxAwayFrobenius_awayMap_toBMaxPlus (t : Localization.Away (p : Dhat))
+    (ht : IsUnit (algebraMap BCrisPlus (Localization.Away t) (φBCrisPlus t)))
+    (x : Localization.Away t) :
+    bMaxAwayFrobenius p ε t ht (Localization.awayMap (toBMaxPlus p ε) t x) =
+      Localization.awayMap (toBMaxPlus p ε) t (bCrisAwayFrobenius p ε t ht x) := by
+  rw [← frobeniusToBCrisAway_awayMap_toBMaxPlus p ε t ht, awayMap_toBMaxPlus_frobeniusToBCrisAway]
 
 /-- `Localization.awayMap (toBMaxPlus p ε) t` and `frobeniusToBCrisAway` restrict to inverse ring
 isomorphisms between the Frobenius-fixed subrings of `Localization.Away t` and
