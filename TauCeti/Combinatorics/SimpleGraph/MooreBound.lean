@@ -7,14 +7,17 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Combinatorics.SimpleGraph.Girth
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.Tactic.Ring.RingNF
+import TauCeti.Combinatorics.SimpleGraph.Girth
 import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
-# The Moore bound for the diameter
+# The Moore bounds for the diameter and for the girth, and Moore graphs
 
 Let `G` be a graph whose vertices all have at most `k` neighbours, and fix a vertex `x`. The ball
 of radius `1` around `x` is `{x}`. At most `k` vertices lie at distance `1` from `x`, and at most
@@ -23,6 +26,19 @@ neighbour at distance `i`, so at most `k - 1` of its neighbours lie at distance 
 vertices that a walk of length at most `d` joins to `x` number at most the Moore number
 `1 + k ∑_(i < d) (k - 1) ^ i`. The graph need not be finite or connected. If the eccentricity of
 `x` is at most `d`, or if the graph is connected of diameter `d`, these are all the vertices.
+
+The edges from the vertices at distance `i` from `x` to the vertices at distance `i + 1` can be
+counted from both ends. If no cycle has length at most `2t`, then for `1 ≤ i < t` each vertex at
+distance `i` from `x` has one neighbour at distance `i - 1` and none at distance `i`, and each
+vertex at distance `i + 1` has one neighbour at distance `i`. So if all degrees are at least `d`,
+then at least `d (d - 1) ^ i` vertices lie at distance `i + 1` for `i < t`, and the graph has at
+least `mooreBound d t` vertices.
+
+Conversely, let `G` have diameter `D ≥ 1`, degrees at most `k` and `mooreBound k D` vertices.
+Then the count above is exact at each distance from each vertex `x`. So each vertex at distance
+`1 ≤ i ≤ D` from `x` has one neighbour at distance `i - 1`, and no edge joins two vertices at the
+same distance `i < D`. A cycle of length at most `2D` through `x` contradicts this at a vertex of
+the cycle at maximal distance from `x`.
 
 ## Main definitions
 
@@ -42,13 +58,21 @@ vertices that a walk of length at most `d` joins to `x` number at most the Moore
   eccentricity of some vertex is at most `d`, then there are at most `mooreBound k d` vertices.
 * `SimpleGraph.Connected.card_le_mooreBound`: a connected finite graph whose degrees are at most
   `k` has at most `mooreBound k G.diam` vertices.
+* `SimpleGraph.mooreBound_le_card`: a finite graph on a nonempty vertex type whose degrees are at
+  least `d` and which has no cycle of length at most `2t` has at least `mooreBound d t` vertices.
+* `SimpleGraph.card_eq_mooreBound_iff`: a finite graph of diameter `D ≥ 1` whose degrees are at
+  most `k` has exactly `mooreBound k D` vertices if and only if it is `k`-regular and has no
+  cycle of length at most `2D`. These graphs are the Moore graphs.
 
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, monograph version of 1 February 2011
   (`win.tue.nl/~aeb/2WF02/spectra.pdf`), published by Springer, Universitext, 2012: §12.7,
   pp. 177–178 of that file. The text states the bound for `k`-regular graphs; the same count
-  gives it for graphs whose degrees are at most `k`.
+  gives it for graphs whose degrees are at most `k`. Moore graphs are defined there by equality
+  in the bound.
+* A. E. Brouwer and H. Van Maldeghem, *Strongly Regular Graphs*, Cambridge University Press,
+  2022: §10.19, p. 268, where Moore graphs are defined by diameter `d` and girth `2d + 1`.
 -/
 
 public section
@@ -203,5 +227,268 @@ theorem Connected.card_le_mooreBound [Fintype V] [DecidableRel G.Adj] (hconn : G
   refine card_le_mooreBound_of_eccent_le hdeg (x := Classical.arbitrary V) ?_
   rw [natCast_diam_eq_ediam_iff.mpr (connected_iff_ediam_ne_top.mp hconn)]
   exact eccent_le_ediam
+
+/-! ### The Moore bound for the girth and the graphs attaining the Moore bound -/
+
+/-- Let `c` be a cycle through `x`. Suppose that each vertex at distance `1 ≤ j ≤ D` from `x` has
+only one neighbour at distance `j - 1`, and that no edge joins two vertices at the same distance
+`j < D` from `x`. Then `c` has length more than `2D`: a vertex of `c` at maximal distance from
+`x` contradicts one of the two conditions. -/
+theorem Walk.IsCycle.two_mul_lt_length {x : V} {c : G.Walk x x} (hc : c.IsCycle) {D : ℕ}
+    (hpar : ∀ u u' w, G.Adj u w → G.Adj u' w → G.dist x u + 1 = G.dist x w →
+      G.dist x u' + 1 = G.dist x w → G.dist x w ≤ D → u = u')
+    (hsib : ∀ v w, G.Adj v w → G.dist x v < D → G.dist x v ≠ G.dist x w) :
+    2 * D < c.length := by
+  by_contra! hlen
+  have h3 := hc.three_le_length
+  have hle (j : ℕ) : G.dist x (c.getVert j) ≤ j :=
+    (G.dist_le (c.take j)).trans (by rw [Walk.take_length]; omega)
+  have hle' (j : ℕ) : G.dist x (c.getVert j) ≤ c.length - j := by
+    rw [dist_comm]; exact (G.dist_le (c.drop j)).trans (by rw [Walk.drop_length])
+  have h1 : G.dist x (c.getVert 1) = 1 :=
+    dist_eq_one_iff_adj.mpr (by simpa using c.adj_getVert_succ (i := 0) (by omega))
+  obtain ⟨j, hj, hmax⟩ := exists_max_image (range (c.length + 1))
+    (fun j ↦ G.dist x (c.getVert j)) ⟨0, by simp⟩
+  have hM : 1 ≤ G.dist x (c.getVert j) := h1 ▸ hmax 1 (by simp; omega)
+  rw [mem_range] at hj
+  obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by have := hle j; omega⟩
+  have hi : i + 1 < c.length := by have := hle' (i + 1); omega
+  have hab := c.adj_getVert_succ (i := i) (by omega)
+  have hbe := c.adj_getVert_succ (i := i + 1) hi
+  have ha := hmax i (by simp; omega)
+  have he := hmax (i + 1 + 1) (by simp; omega)
+  have := hle i; have := hle' (i + 1 + 1); have := hle (i + 1); have := hle' (i + 1)
+  rcases hab.diff_dist_adj (u := x) with h | h | h
+  · exact hsib _ _ hab (by omega) h.symm
+  · rcases hbe.diff_dist_adj (u := x) with h' | h' | h'
+    · exact hsib _ _ hbe.symm (by omega) h'
+    · omega
+    · have heq := hpar _ _ _ hab hbe.symm h.symm (by omega) (by omega)
+      rcases Nat.eq_zero_or_pos i with rfl | hi0
+      · exact absurd (hc.getVert_injOn' (by simp only [Set.mem_Iio]; omega)
+          (by simp only [Set.mem_Iio]; omega) heq) (by omega)
+      · exact absurd (hc.getVert_injOn (by simp only [Set.mem_Ioc]; omega)
+          (by simp only [Set.mem_Ioc]; omega) heq) (by omega)
+  · omega
+
+section Girth
+
+variable [Fintype V] [DecidableRel G.Adj]
+
+/-- The edges from the vertices at distance `i` from `x` to the vertices at distance `i + 1`,
+counted at both ends: the number of neighbours one step further from `x`, summed over the
+vertices at distance `i`, equals the number of neighbours one step closer to `x`, summed over the
+vertices at distance `i + 1`. -/
+theorem sum_card_adj_dist_eq_add_one_eq_sum (x : V) (i : ℕ) :
+    ∑ v ∈ ({v | G.dist x v = i} : Finset V), #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} =
+      ∑ w ∈ ({w | G.dist x w = i + 1} : Finset V),
+        #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} := by
+  classical
+  convert sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (r := G.Adj)
+    (s := ({v | G.dist x v = i} : Finset V)) (t := ({w | G.dist x w = i + 1} : Finset V))
+    using 1
+  · refine sum_congr rfl fun v hv ↦ congrArg card ?_
+    simp only [mem_filter, mem_univ, true_and] at hv
+    ext z
+    simp [bipartiteAbove, hv, and_comm]
+  · refine sum_congr rfl fun w hw ↦ congrArg card ?_
+    simp only [mem_filter, mem_univ, true_and] at hw
+    ext z
+    simp only [bipartiteBelow, mem_filter, mem_univ, true_and, hw]
+    constructor
+    · rintro ⟨h, h'⟩; exact ⟨by omega, h.symm⟩
+    · rintro ⟨h, h'⟩; exact ⟨h'.symm, by omega⟩
+
+/-- A vertex `w` that is not at distance `0` from `x` has a neighbour one step closer to `x`. -/
+theorem one_le_card_adj_dist_add_one_eq {x w : V} (hw : G.dist x w ≠ 0) :
+    1 ≤ #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} := by
+  obtain ⟨u, hu, hdu⟩ := exists_adj_dist_add_one_eq hw
+  exact one_le_card.mpr ⟨u, by simp [hu.symm, hdu]⟩
+
+/-- Suppose that each vertex at distance `i` from `x` has at most `m` neighbours at distance
+`i + 1`, and that there are at least `m` times as many vertices at distance `i + 1` as at
+distance `i`. Then each vertex at distance `i` has exactly `m` neighbours at distance `i + 1`,
+and each vertex at distance `i + 1` has exactly one neighbour at distance `i`. -/
+theorem card_adj_eq_of_mul_card_le {x : V} {i m : ℕ}
+    (hle : ∀ v, G.dist x v = i → #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} ≤ m)
+    (hcard : m * #({v | G.dist x v = i} : Finset V) ≤ #({w | G.dist x w = i + 1} : Finset V)) :
+    (∀ v, G.dist x v = i → #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} = m) ∧
+      ∀ w, G.dist x w = i + 1 → #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} = 1 := by
+  have hpar (w : V) (hw : w ∈ ({w | G.dist x w = i + 1} : Finset V)) :
+      1 ≤ #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} :=
+    one_le_card_adj_dist_add_one_eq (by simp at hw; omega)
+  have hle' (v : V) (hv : v ∈ ({v | G.dist x v = i} : Finset V)) :
+      #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} ≤ m := hle v (by simpa using hv)
+  have h1 := sum_le_sum hpar
+  have h2 := sum_le_sum hle'
+  have h3 := sum_card_adj_dist_eq_add_one_eq_sum (G := G) x i
+  simp only [sum_const, smul_eq_mul, mul_one] at h1 h2
+  rw [mul_comm] at hcard
+  refine ⟨fun v hv ↦ ?_, fun w hw ↦ ?_⟩
+  · exact (sum_eq_sum_iff_of_le hle').mp (by rw [sum_const, smul_eq_mul]; omega) v
+      (by simpa using hv)
+  · exact ((sum_eq_sum_iff_of_le hpar).mp (by rw [sum_const, smul_eq_mul, mul_one]; omega) w
+      (by simpa using hw)).symm
+
+/-- Let `1 ≤ i` and suppose that no cycle has length at most `2i + 2`. If all degrees are at
+least `d`, then there are at least `d - 1` times as many vertices at distance `i + 1` from `x` as
+at distance `i`. -/
+theorem card_dist_eq_mul_le_card_dist_eq_add_one {x : V} {d i : ℕ} (hi : 1 ≤ i)
+    (hdeg : ∀ v, d ≤ G.degree v) (hg : ((2 * i + 3 : ℕ) : ℕ∞) ≤ G.egirth) :
+    #({v | G.dist x v = i} : Finset V) * (d - 1) ≤ #({w | G.dist x w = i + 1} : Finset V) := by
+  have hpar (w : V) (hw : G.dist x w ≤ i + 1) :
+      #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} ≤ 1 := by
+    refine card_le_one.mpr fun a ha b hb ↦ ?_
+    simp only [mem_filter, mem_univ, true_and] at ha hb
+    exact eq_of_adj_of_dist_add_one_eq ha.1.symm hb.1.symm ha.2 hb.2
+      (lt_of_lt_of_le (by norm_cast; omega) hg)
+  have hchild (v : V) (hv : v ∈ ({v | G.dist x v = i} : Finset V)) :
+      d - 1 ≤ #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} := by
+    simp only [mem_filter, mem_univ, true_and] at hv
+    have hsib : #{z | G.Adj v z ∧ G.dist x z = G.dist x v} = 0 := by
+      refine card_eq_zero.mpr (filter_eq_empty_iff.mpr fun z _ h ↦ ?_)
+      exact dist_ne_of_adj h.1 (Reachable.of_dist_ne_zero (by omega))
+        (lt_of_lt_of_le (by rw [hv]; norm_cast; omega) hg) h.2.symm
+    have := card_adj_dist_add_card_add_card_eq_degree (G := G) x v
+    have := hpar v (by omega)
+    have := hdeg v
+    omega
+  calc #({v | G.dist x v = i} : Finset V) * (d - 1)
+      ≤ ∑ v ∈ ({v | G.dist x v = i} : Finset V),
+          #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} := by
+        rw [← smul_eq_mul, ← sum_const]; exact sum_le_sum hchild
+    _ = ∑ w ∈ ({w | G.dist x w = i + 1} : Finset V),
+          #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} :=
+        sum_card_adj_dist_eq_add_one_eq_sum x i
+    _ ≤ ∑ _w ∈ ({w | G.dist x w = i + 1} : Finset V), 1 :=
+        sum_le_sum fun w hw ↦ hpar w (by simp at hw; omega)
+    _ = #({w | G.dist x w = i + 1} : Finset V) := by simp
+
+/-- If all degrees are at least `d` and no cycle has length at most `2t`, then for `i < t` at
+least `d (d - 1) ^ i` vertices lie at distance `i + 1` from `x`. -/
+theorem mul_pow_le_card_dist_eq_add_one {d t : ℕ} (hdeg : ∀ v, d ≤ G.degree v)
+    (hg : ((2 * t + 1 : ℕ) : ℕ∞) ≤ G.egirth) (x : V) :
+    ∀ i < t, d * (d - 1) ^ i ≤ #({v | G.dist x v = i + 1} : Finset V)
+  | 0, _ => by rw [pow_zero, mul_one, zero_add, card_dist_eq_one_eq_degree]; exact hdeg x
+  | i + 1, hi => by
+    have ih := mul_pow_le_card_dist_eq_add_one hdeg hg x i (by omega)
+    calc d * (d - 1) ^ (i + 1) = d * (d - 1) ^ i * (d - 1) := by ring
+      _ ≤ #({v | G.dist x v = i + 1} : Finset V) * (d - 1) := Nat.mul_le_mul_right _ ih
+      _ ≤ #({v | G.dist x v = i + 1 + 1} : Finset V) :=
+        card_dist_eq_mul_le_card_dist_eq_add_one (by omega) hdeg
+          (le_trans (by norm_cast; omega) hg)
+
+/-- **The Moore bound for the girth.** A finite graph on a nonempty vertex type whose degrees are
+at least `d` and which has no cycle of length at most `2t` has at least
+`mooreBound d t = 1 + d + d (d - 1) + ⋯ + d (d - 1) ^ (t - 1)` vertices. The graph need not be
+connected. -/
+theorem mooreBound_le_card [Nonempty V] {d t : ℕ} (hdeg : ∀ v, d ≤ G.degree v)
+    (hgirth : ((2 * t + 1 : ℕ) : ℕ∞) ≤ G.egirth) : mooreBound d t ≤ Fintype.card V := by
+  obtain ⟨x⟩ := ‹Nonempty V›
+  calc mooreBound d t = 1 + ∑ i ∈ range t, d * (d - 1) ^ i := by rw [mooreBound_def, mul_sum]
+    _ ≤ #({v | G.dist x v = 0} : Finset V) +
+          ∑ i ∈ range t, #({v | G.dist x v = i + 1} : Finset V) := by
+        gcongr with i hi
+        · exact one_le_card.mpr ⟨x, by simp⟩
+        · exact mul_pow_le_card_dist_eq_add_one hdeg hgirth x i (mem_range.mp hi)
+    _ = ∑ i ∈ range (t + 1), #({v | G.dist x v = i} : Finset V) := by
+        rw [sum_range_succ', add_comm]
+    _ = #({v | G.dist x v ∈ range (t + 1)} : Finset V) := sum_card_fiberwise_eq_card_filter _ _ _
+    _ ≤ Fintype.card V := card_le_univ _
+
+/-- Let `G` be a graph whose degrees are at most `k` and which has `mooreBound k G.diam`
+vertices. Then for each `i < G.diam` exactly `k (k - 1) ^ i` vertices lie
+at distance `i + 1` from each vertex `x`. -/
+theorem card_dist_eq_add_one_of_card_eq_mooreBound (hdeg : ∀ v, G.degree v ≤ k)
+    (hcard : Fintype.card V = mooreBound k G.diam) (x : V) {i : ℕ}
+    (hi : i < G.diam) : #({v | G.dist x v = i + 1} : Finset V) = k * (k - 1) ^ i := by
+  have hconn : G.Connected := by
+    by_contra h
+    have := diam_eq_zero_of_not_connected h
+    omega
+  have := hconn.nonempty
+  have hD : G.ediam ≠ ⊤ := connected_iff_ediam_ne_top.mp hconn
+  have hle (j : ℕ) (_ : j ∈ range G.diam) :
+      #({v | G.dist x v = j + 1} : Finset V) ≤ k * (k - 1) ^ j := by
+    have h := encard_setOf_dist_eq_add_one_le (G := G) (k := k) (fun v ↦ by simpa using hdeg v) x j
+    have h2 : ({v | G.dist x v = j + 1} : Set V).encard =
+        #({v | G.dist x v = j + 1} : Finset V) := by
+      rw [← Set.encard_coe_eq_coe_finsetCard]; simp
+    rw [h2] at h
+    exact_mod_cast h
+  have hsum : Fintype.card V = ∑ j ∈ range (G.diam + 1), #({v | G.dist x v = j} : Finset V) := by
+    rw [← card_univ]
+    exact card_eq_sum_card_fiberwise fun v _ ↦ by
+      simpa [Nat.lt_succ_iff] using dist_le_diam hD
+  rw [sum_range_succ', hconn.preconnected.card_dist_eq_zero_eq_one, hcard, mooreBound_def,
+    mul_sum, add_comm, add_left_inj] at hsum
+  exact (sum_eq_sum_iff_of_le hle).mp hsum.symm i (mem_range.mpr hi)
+
+/-- Let `G` be a graph whose degrees are at most `k` and which has `mooreBound k G.diam`
+vertices. For `i < G.diam`, each vertex at distance `i + 1` from `x` has
+exactly one neighbour at distance `i`, and for `1 ≤ i < G.diam`, each vertex at distance `i` has
+exactly `k - 1` neighbours at distance `i + 1`. -/
+theorem card_adj_eq_of_card_eq_mooreBound (hdeg : ∀ v, G.degree v ≤ k)
+    (hcard : Fintype.card V = mooreBound k G.diam) (x : V) {i : ℕ}
+    (hi : i < G.diam) :
+    (1 ≤ i → ∀ v, G.dist x v = i → #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} = k - 1) ∧
+      ∀ w, G.dist x w = i + 1 → #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} = 1 := by
+  have hL := card_dist_eq_add_one_of_card_eq_mooreBound hdeg hcard x hi
+  have hsplit (v : V) := card_adj_dist_add_card_add_card_eq_degree (G := G) x v
+  rcases i with _ | i
+  · refine ⟨fun h ↦ absurd h (by omega), (card_adj_eq_of_mul_card_le (m := k) (fun v _ ↦ ?_)
+      ?_).2⟩
+    · have := hsplit v; have := hdeg v; omega
+    · have hconn : G.Connected := by
+        by_contra h
+        have := diam_eq_zero_of_not_connected h
+        omega
+      rw [hconn.preconnected.card_dist_eq_zero_eq_one, hL]; simp
+  · have hL' := card_dist_eq_add_one_of_card_eq_mooreBound hdeg hcard x (i := i) (by omega)
+    have h := card_adj_eq_of_mul_card_le (G := G) (x := x) (i := i + 1) (m := k - 1)
+      (fun v hv ↦ ?_) ?_
+    · exact ⟨fun _ ↦ h.1, h.2⟩
+    · have := hsplit v; have := hdeg v
+      have := one_le_card_adj_dist_add_one_eq (G := G) (x := x) (w := v) (by omega)
+      omega
+    · rw [hL', hL, pow_succ]
+      exact le_of_eq (by ring)
+
+/-- **The graphs attaining the Moore bound.** A finite graph of diameter `D ≥ 1` whose degrees are
+at most `k` has exactly `mooreBound k D` vertices if and only if it is `k`-regular and has no
+cycle of length at most `2D`. Such a graph is a Moore graph. The diameter condition makes the
+graph connected, since Mathlib gives a disconnected graph the diameter `0`. -/
+theorem card_eq_mooreBound_iff (hdeg : ∀ v, G.degree v ≤ k) (hD : 1 ≤ G.diam) :
+    Fintype.card V = mooreBound k G.diam ↔
+      G.IsRegularOfDegree k ∧ ((2 * G.diam + 1 : ℕ) : ℕ∞) ≤ G.egirth := by
+  have hconn : G.Connected := by
+    by_contra h
+    have := diam_eq_zero_of_not_connected h
+    omega
+  refine ⟨fun hcard ↦ ⟨fun x ↦ ?_, le_egirth.mpr fun x c hc ↦ ?_⟩, fun ⟨hreg, hg⟩ ↦ ?_⟩
+  · rw [← card_dist_eq_one_eq_degree]
+    simpa using card_dist_eq_add_one_of_card_eq_mooreBound hdeg hcard x (i := 0) (by omega)
+  · refine Nat.cast_le.mpr (hc.two_mul_lt_length (D := G.diam)
+      (fun u u' w hu hu' hdu hdu' hw ↦ ?_) fun v w hvw hv ↦ ?_)
+    · obtain ⟨i, hi⟩ : ∃ i, G.dist x w = i + 1 := ⟨G.dist x w - 1, by omega⟩
+      have h1 := (card_adj_eq_of_card_eq_mooreBound hdeg hcard x (i := i) (by omega)).2 w hi
+      exact card_le_one.mp h1.le u (by simp [hu.symm, hdu]) u' (by simp [hu'.symm, hdu'])
+    · intro heq
+      rcases Nat.eq_zero_or_pos (G.dist x v) with h0 | hpos
+      · obtain rfl := ((hconn.preconnected x v).dist_eq_zero_iff).mp h0
+        have := dist_eq_one_iff_adj.mpr hvw
+        omega
+      · have hc := (card_adj_eq_of_card_eq_mooreBound hdeg hcard x hv).1 hpos v rfl
+        have := card_adj_dist_add_card_add_card_eq_degree (G := G) x v
+        have := one_le_card_adj_dist_add_one_eq (G := G) (x := x) (w := v) (by omega)
+        have : 1 ≤ #{z | G.Adj v z ∧ G.dist x z = G.dist x v} :=
+          one_le_card.mpr ⟨w, by simp [hvw, heq]⟩
+        have := hdeg v
+        omega
+  · have := hconn.nonempty
+    exact le_antisymm (hconn.card_le_mooreBound hdeg)
+      (mooreBound_le_card (fun v ↦ (hreg v).ge) hg)
+
+end Girth
 
 end SimpleGraph
