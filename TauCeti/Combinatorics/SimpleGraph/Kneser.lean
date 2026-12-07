@@ -66,7 +66,7 @@ among them) are vertex- and arc-transitive.
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Universitext, Springer, 2012,
   Section 1.4.5, p. 10 (the Petersen graph).
 * C. Godsil and G. Royle, *Algebraic Graph Theory*, Graduate Texts in Mathematics 207, Springer,
-  2001, §3.2 (vertex- and arc-transitive graphs).
+  2001, §3.1 (vertex-transitive graphs) and §4.1 (arc-transitive graphs).
 
 The count of the edges of the Petersen graph by the handshake lemma follows B. Braams,
 `lean-ASGT` (<https://github.com/bjbraams/lean-ASGT>), file `ASGT/GraphSpectra/Families.lean`
