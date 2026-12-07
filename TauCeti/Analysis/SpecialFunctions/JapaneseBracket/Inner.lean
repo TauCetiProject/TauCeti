@@ -12,6 +12,7 @@ import Mathlib.Analysis.InnerProductSpace.Continuous
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # A linear function divided by the Japanese bracket
@@ -40,15 +41,11 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- For `a ≥ 0`, `a ^ (-1 / 2) = (√a)⁻¹`. -/
-private theorem rpow_neg_half_eq_inv_sqrt {a : ℝ} (ha : 0 ≤ a) : a ^ (-1 / 2 : ℝ) = (√a)⁻¹ := by
-  rw [Real.rpow_div_two_eq_sqrt _ ha, Real.rpow_neg_one]
-
 /-- The symbol `⟪x, v⟫ (1 + ‖x‖ ^ 2) ^ (-1 / 2)` is bounded by `‖v‖`. -/
 theorem abs_inner_mul_one_add_norm_sq_rpow_neg_half_le (x v : E) :
     |inner ℝ x v * (1 + ‖x‖ ^ 2) ^ (-1 / 2 : ℝ)| ≤ ‖v‖ := by
   have h1 : 0 < 1 + ‖x‖ ^ 2 := by positivity
-  rw [abs_mul, abs_of_pos (Real.rpow_pos_of_pos h1 _), rpow_neg_half_eq_inv_sqrt h1.le,
+  rw [abs_mul, abs_of_pos (Real.rpow_pos_of_pos h1 _), ← Real.inv_sqrt_eq_rpow,
     ← div_eq_mul_inv, div_le_iff₀ (Real.sqrt_pos.2 h1)]
   calc |inner ℝ x v| ≤ ‖x‖ * ‖v‖ := abs_real_inner_le_norm x v
     _ ≤ √(1 + ‖x‖ ^ 2) * ‖v‖ := by
@@ -73,12 +70,11 @@ theorem tendsto_inner_smul_mul_one_add_norm_sq_rpow_neg_half {ι : Type*} {l : F
     {c : ι → ℝ} (hc : Tendsto c l atTop) (v : E) {x : E} (hx : x ≠ 0) :
     Tendsto (fun i ↦ inner ℝ (c i • x) v * (1 + ‖c i • x‖ ^ 2) ^ (-1 / 2 : ℝ)) l
       (𝓝 (inner ℝ x v / ‖x‖)) := by
-  have hx' : 0 < ‖x‖ ^ 2 := by positivity
   have hlim : Tendsto (fun i ↦ inner ℝ x v * ((c i)⁻¹ ^ 2 + ‖x‖ ^ 2) ^ (-1 / 2 : ℝ)) l
       (𝓝 (inner ℝ x v * (0 ^ 2 + ‖x‖ ^ 2) ^ (-1 / 2 : ℝ))) :=
     tendsto_const_nhds.mul ((((tendsto_inv_atTop_zero.comp hc).pow 2).add_const _).rpow_const
       (Or.inl (by positivity)))
-  rw [zero_pow two_ne_zero, zero_add, rpow_neg_half_eq_inv_sqrt hx'.le,
+  rw [zero_pow two_ne_zero, zero_add, ← Real.inv_sqrt_eq_rpow,
     Real.sqrt_sq (norm_nonneg x), ← div_eq_mul_inv] at hlim
   refine hlim.congr' ((hc.eventually_gt_atTop 0).mono fun i hi ↦ ?_)
   -- `1 + ‖c x‖ ^ 2 = c ^ 2 (c⁻² + ‖x‖ ^ 2)`.
@@ -87,7 +83,7 @@ theorem tendsto_inner_smul_mul_one_add_norm_sq_rpow_neg_half {ι : Type*} {l : F
     field_simp
   dsimp only
   rw [h, Real.mul_rpow (by positivity) (by positivity), inner_smul_left,
-    rpow_neg_half_eq_inv_sqrt (sq_nonneg _), Real.sqrt_sq hi.le]
+    ← Real.inv_sqrt_eq_rpow (c i ^ 2), Real.sqrt_sq hi.le]
   simp only [conj_trivial]
   field_simp
 
