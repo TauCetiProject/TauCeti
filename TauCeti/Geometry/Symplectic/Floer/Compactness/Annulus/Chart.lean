@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
-import TauCeti.Geometry.Symplectic.Floer.Chart.Structure
 import TauCeti.Geometry.Symplectic.PolarCompatible
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
@@ -38,8 +37,8 @@ statement remains true for every smaller radius, so the three may be used with a
   (`IsNondegenerate.exists_pos_exists_pos_exists_forall_setIntegral_annulus_le_inChartAt` in the
   namespace `TauCeti.SmoothTwoForm`). There are `δ > 0` and `C` such that, if the collars
   `a / 2 ≤ |w - w₀| ≤ 3a / 2` and `b / 2 ≤ |w - w₀| ≤ 3b / 2` of the neck `a ≤ |w - w₀| ≤ b`
-  have energies `E_a`, `E_b` less than `δ`, and `b² < δ`, then the energy of the neck is at most
-  `C (E_a + E_b + b²)`, whatever the modulus `b / a`.
+  have energies `E_a`, `E_b` less than `δ`, and `b² < δ`, then the energy of the neck is
+  nonnegative and at most `C (E_a + E_b + b²)`, whatever the modulus `b / a`.
 * **No energy is lost in the necks**
   (`IsNondegenerate.exists_pos_forall_tendsto_setIntegral_annulus_inChartAt`). Along a filter, if
   the energies of the collars and the outer radii tend to `0`, so do the energies of the necks.
@@ -49,12 +48,11 @@ statement remains true for every smaller radius, so the three may be used with a
   chart coordinates at distances tending to `0`.
 
 The proof writes the chart coordinates in linear coordinates `T` on a Euclidean space in which
-`J(z₀, y₀)` is an orthogonal complex structure `J_c`
-(`TauCeti.AlmostComplexStructure.exists_continuousLinearEquiv_euclideanSpace_conj`). Near
-`(z₀, T y₀)` the structure `J` read in these coordinates stays within `1 / 2` of `J_c`, so it is
-tamed with constant `1 / 2` by the constant form `⟪J_c ·, ·⟫`, and the coordinate expression
-`T ∘ φ ∘ u` of a solution, for the chart `φ` at `α`, solves the coordinate Floer equation. So the
-neck estimates in coordinates
+`J(z₀, y₀)` is an orthogonal complex structure `J_c`. Near `(z₀, y₀)` the structure `J` read in
+these coordinates is tamed with constant `1 / 2` by the constant form `⟪J_c ·, ·⟫`
+(`TauCeti.AlmostComplexStructure.exists_eventually_half_mul_norm_sq_le_symplecticForm`), and
+the coordinate expression `T ∘ φ ∘ u` of a solution, for the chart `φ` at `α`, solves the
+coordinate Floer equation. So the neck estimates in coordinates
 (`TauCeti.Floer.exists_pos_exists_forall_integral_norm_fderiv_one_sq_annulus_le`,
 `TauCeti.Floer.tendsto_integral_norm_fderiv_one_sq_annulus_of_tendsto`,
 `TauCeti.Floer.eventually_forall_norm_sub_lt_annulus_of_tendsto`) apply to it. On a compact
@@ -89,15 +87,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {Ks Kt : ℝ × ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-
-/-- A part `r₁ ≤ |w - w₀| ≤ r₂` of an annulus with `r₂ ≤ 3 |b| / 2` has area at most `9π b² / 4`. -/
-private theorem volume_real_annulus_le (w₀ : ℂ) {r₁ r₂ b : ℝ} (hr₂ : r₂ ≤ 3 * |b| / 2) :
-    volume.real {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂} ≤ 9 / 4 * π * b ^ 2 := by
-  refine (measureReal_mono (fun w hw ↦ ?_) (measure_closedBall_lt_top (x := w₀)).ne).trans
-    ((Complex.volume_real_closedBall w₀ (by positivity : 0 ≤ 3 * |b| / 2)).trans
-      (by rw [div_pow, mul_pow, sq_abs]; ring)).le
-  rw [mem_closedBall, dist_eq_norm]
-  exact hw.2.trans hr₂
 
 /-- The thresholds of the neck estimate: if the energy `x` of a collar and the square `y` of the
 outer radius are below `δ' / (K (3π + 1) + 1)`, then `K (9π y / 4 + x) < δ'`. -/
@@ -157,35 +146,18 @@ private theorem exists_pos_forall_half_mul_norm_sq_le_symplecticForm [I.Boundary
       (∀ z ∈ closedBall z₀ r, ∀ y ∈ closedBall y₀ r, (z, y) ∈ W ∧ y ∈ (extChartAt I α).target) ∧
       ∀ z ∈ closedBall z₀ r, ∀ y ∈ closedBall y₀ r, ∀ v, 1 / 2 * ‖v‖ ^ 2 ≤
         Jc.symplecticForm hJc v (T (Floer.almostComplexInChartAt I α J (z, y) (T.symm v))) := by
-  set Jch := Floer.almostComplexInChartAt I α J
-  -- The structure read in the chart at `(z₀, y₀)` is a complex structure on `E`.
-  let A : AlmostComplexStructure E :=
-    ⟨(Jch (z₀, y₀)).toLinearMap, LinearMap.ext fun v ↦ by
-      simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearMap.neg_apply,
-        LinearMap.id_apply] using Floer.almostComplexInChartAt_apply_apply hy₀ z₀ v⟩
-  obtain ⟨Jc, hJc, T, hT⟩ := A.exists_continuousLinearEquiv_euclideanSpace_conj
-  set V := EuclideanSpace ℝ (Fin (Module.finrank ℝ E))
-  set f : (ℝ × ℝ) × E → V →L[ℝ] V :=
-    fun p ↦ (T : E →L[ℝ] V) ∘L Jch p ∘L (T.symm : V →L[ℝ] E)
-  have hcenter (v : V) : f (z₀, y₀) v = Jc v := (hT (T.symm v)).trans (by rw [T.apply_symm_apply])
+  -- Near `(z₀, y₀)` the structure in suitable coordinates `T` is tamed by a constant form.
+  obtain ⟨Jc, hJc, T, hev⟩ :=
+    AlmostComplexStructure.exists_eventually_half_mul_norm_sq_le_symplecticForm
+      (hJ.continuousAt (hW.mem_nhds hp₀)) (Floer.almostComplexInChartAt_apply_apply hy₀ z₀)
   have hW₁ : IsOpen (W ∩ univ ×ˢ (extChartAt I α).target) :=
     hW.inter (isOpen_univ.prod (isOpen_extChartAt_target α))
-  have hcont : ContinuousAt f (z₀, y₀) :=
-    (continuousAt_const.clm_comp ((hJ.continuousAt (hW.mem_nhds hp₀)).clm_comp
-      continuousAt_const))
-  -- Near `(z₀, y₀)` the structure in the coordinates `T` stays within `1 / 2` of `J_c`.
   obtain ⟨r, hr, hsub⟩ := Metric.nhds_basis_closedBall.mem_iff.1
-    (Filter.Eventually.and (hW₁.mem_nhds ⟨hp₀, mem_univ _, hy₀⟩)
-      (Metric.tendsto_nhds.1 hcont (1 / 2) one_half_pos))
+    (Filter.Eventually.and (hW₁.mem_nhds ⟨hp₀, mem_univ _, hy₀⟩) hev)
   rw [← closedBall_prod_same] at hsub
-  refine ⟨r, hr, Jc, hJc, T, fun z hz y hy ↦ ?_, fun z hz y hy v ↦
-    AlmostComplexStructure.half_mul_norm_sq_le_symplecticForm_apply hJc (T := f (z, y))
-      hcenter ?_ v⟩
-  · have h := hsub (mk_mem_prod hz hy)
-    exact ⟨h.1.1, h.1.2.2⟩
-  · have h := (hsub (mk_mem_prod hz hy)).2
-    rw [dist_eq_norm] at h
-    exact h.le
+  refine ⟨r, hr, Jc, hJc, T, fun z hz y hy ↦ ?_, fun z hz y hy ↦ (hsub (mk_mem_prod hz hy)).2.2⟩
+  have h := hsub (mk_mem_prod hz hy)
+  exact ⟨h.1.1, h.1.2.2⟩
 
 /-- **A Floer solution read in a chart and in linear coordinates.** Let `u` be `C³` and solve the
 Floer equation for `J(z, u)` on an open set `U`, and let `w ∈ ℂ` have real coordinates
@@ -226,7 +198,7 @@ private theorem contDiffAt_and_fderiv_I_sub_eq_comp_extChartAt {V : Type*}
   have hv : (fun w ↦ T (e (u (L' w)))) = (T ∘ (e ∘ u)) ∘ L' := rfl
   refine ⟨T.contDiff.contDiffAt.comp w hvc, ?_, ?_⟩
   · rw [hv, fderiv_comp_equivRealProdCLM_one, T.comp_fderiv]
-    rfl
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, L']
   · rw [hv]
     refine (Floer.fderiv_comp_equivRealProdCLM_I_sub_iff_fderiv_stdComplexLineImag_sub
       (J := fun p ↦ (T : E →L[ℝ] V) ∘L Floer.almostComplexInChartAt I α J (p.1, T.symm p.2) ∘L
@@ -442,13 +414,13 @@ private theorem setIntegral_le_mul_add_setIntegral_annulus {V : Type*} [NormedAd
     setIntegral_le_mul_measureReal_add_setIntegral_of_le hK.isClosed.measurableSet
       hK.measure_lt_top.ne hA₂ hA₂ hρint hvint (fun _ _ ↦ sq_nonneg _) fun w hw ↦ h₂ w (hsub hw)⟩
 
-/-- Along a filter, quantities `f i` with `0 ≤ f i ≤ K (9π b i² / 4 + g i)` tend to `0` when `g i`
-and `b i` do. -/
+/-- Along a filter, quantities `f i` with `0 ≤ f i ≤ K (π (3 |b i| / 2)² + g i)` tend to `0` when
+`g i` and `b i` do. -/
 private theorem tendsto_zero_of_le_mul_add {ι : Type*} {l : Filter ι} {f g b : ι → ℝ} {K : ℝ}
-    (h0 : ∀ᶠ i in l, 0 ≤ f i) (hle : ∀ᶠ i in l, f i ≤ K * (9 / 4 * π * b i ^ 2 + g i))
+    (h0 : ∀ᶠ i in l, 0 ≤ f i) (hle : ∀ᶠ i in l, f i ≤ K * (π * (3 * |b i| / 2) ^ 2 + g i))
     (hg : Tendsto g l (𝓝 0)) (hb : Tendsto b l (𝓝 0)) : Tendsto f l (𝓝 0) := by
-  have hlim : Tendsto (fun i ↦ K * (9 / 4 * π * b i ^ 2 + g i)) l (𝓝 0) := by
-    simpa using (((hb.pow 2).const_mul (9 / 4 * π)).add hg).const_mul K
+  have hlim : Tendsto (fun i ↦ K * (π * (3 * |b i| / 2) ^ 2 + g i)) l (𝓝 0) := by
+    simpa using ((((hb.abs.const_mul 3).div_const 2).pow 2).const_mul π |>.add hg).const_mul K
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim h0 hle
 
 omit [FiniteDimensional ℝ E] in
@@ -478,7 +450,8 @@ coordinate of `ℝ × ℝ`, within `r` of `z₀`. Let `u` map the annulus into t
 coordinates within `r` of `y₀`, and let the energy density
 `e(u) = ω(∂ₛu - X_{K_s}, ∂ₜu - X_{K_t})` be integrable on it. If the energies `E_a`, `E_b` of the
 collars `a / 2 ≤ |w - w₀| ≤ 3a / 2` and `b / 2 ≤ |w - w₀| ≤ 3b / 2` are less than `δ`, and
-`b² < δ`, then the energy of the neck `a ≤ |w - w₀| ≤ b` is at most `C (E_a + E_b + b²)`.
+`b² < δ`, then the energy of the neck `a ≤ |w - w₀| ≤ b` is nonnegative and at most
+`C (E_a + E_b + b²)`.
 
 No bound on the modulus `b / a` of the neck or on its own energy is assumed, and the statement
 remains true for every smaller radius. -/
@@ -505,6 +478,8 @@ theorem IsNondegenerate.exists_pos_exists_pos_exists_forall_setIntegral_annulus_
       ∫ w in {w : ℂ | b / 2 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 3 * b / 2},
         ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) < δ →
       b ^ 2 < δ →
+      0 ≤ ∫ w in {w : ℂ | a ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ b},
+          ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) ∧
       ∫ w in {w : ℂ | a ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ b},
           ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) ≤
         C * ((∫ w in {w : ℂ | a / 2 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 3 * a / 2},
@@ -537,12 +512,14 @@ theorem IsNondegenerate.exists_pos_exists_pos_exists_forall_setIntegral_annulus_
     (setOf_le_norm_sub_le_subset (by linarith) le_rfl)
   have hcN := hcmp (r₁ := a) (r₂ := b) (setOf_le_norm_sub_le_subset_half_three_halves w₀ a b)
   have hb0 : 0 ≤ b ^ 2 := sq_nonneg b
-  have hVa := volume_real_annulus_le w₀ (r₁ := a / 2) (b := b)
-    (by linarith [le_abs_self b] : 3 * a / 2 ≤ 3 * |b| / 2)
-  have hVb := volume_real_annulus_le w₀ (r₁ := b / 2) (b := b)
-    (by linarith [le_abs_self b] : 3 * b / 2 ≤ 3 * |b| / 2)
-  have hVN := volume_real_annulus_le w₀ (r₁ := a) (b := b)
-    (by linarith [le_abs_self b, abs_nonneg b] : b ≤ 3 * |b| / 2)
+  -- The parts of the annulus have area at most `9π b² / 4`.
+  have hV {r₁ r₂ : ℝ} (h : r₂ ≤ 3 * |b| / 2) :
+      volume.real {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂} ≤ 9 / 4 * π * b ^ 2 :=
+    (Complex.volume_real_setOf_le_norm_sub_le_le w₀ h).trans_eq
+      (by rw [div_pow, mul_pow, sq_abs]; ring)
+  have hVa := hV (r₁ := a / 2) (by linarith [le_abs_self b] : 3 * a / 2 ≤ 3 * |b| / 2)
+  have hVb := hV (r₁ := b / 2) (by linarith [le_abs_self b] : 3 * b / 2 ≤ 3 * |b| / 2)
+  have hVN := hV (r₁ := a) (by linarith [le_abs_self b, abs_nonneg b] : b ≤ 3 * |b| / 2)
   -- The coordinate energies of the collars are below the threshold of the coordinate estimate.
   have hδ'a := mul_add_lt_of_lt_div hK₁ hδ' hEa hb hb0
   have hδ'b := mul_add_lt_of_lt_div hK₁ hδ' hEb hb hb0
@@ -552,9 +529,9 @@ theorem IsNondegenerate.exists_pos_exists_pos_exists_forall_setIntegral_annulus_
     (hca.2.2.1.trans_lt ((mul_le_mul_of_nonneg_left (by linarith) hK₁).trans_lt hδ'a))
     (hcb.2.2.1.trans_lt ((mul_le_mul_of_nonneg_left (by linarith) hK₁).trans_lt hδ'b))
     (hb.trans_le (div_le_self hδ'.le hκ))
-  refine le_mul_add_add_of_le hK₁ (by positivity) (le_max_right _ _) hca.1 hcb.1 hVN hVa hVb
-    hcN.2.2.2 (hneck'.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) ?_)) hca.2.2.1
-    hcb.2.2.1
+  refine ⟨hcN.1, le_mul_add_add_of_le hK₁ (by positivity) (le_max_right _ _) hca.1 hcb.1 hVN hVa
+    hVb hcN.2.2.2 (hneck'.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) ?_)) hca.2.2.1
+    hcb.2.2.1⟩
   linarith [hca.2.1, hcb.2.1]
 
 /-- **No energy is lost in the necks of Floer solutions in a chart.** Under the hypotheses on `ω`,
@@ -599,31 +576,17 @@ theorem IsNondegenerate.exists_pos_forall_tendsto_setIntegral_annulus_inChartAt
   obtain ⟨r, hr, δ, hδ, C, hneck⟩ :=
     hω.exists_pos_exists_pos_exists_forall_setIntegral_annulus_le_inChartAt α hW hJ hXs hXt hJt
       hp₀ hy₀
-  -- Shrink the radius so that the energy densities are nonnegative on the necks.
-  obtain ⟨r₂, hr₂, hsub⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (hW.mem_nhds hp₀)
-  rw [← closedBall_prod_same] at hsub
-  refine ⟨min r r₂, lt_min hr hr₂, fun {ι} l u U w₀ a b hab hU hu hfl hAU hAK hint hEa hEb hb ↦ ?_⟩
+  refine ⟨r, hr, fun {ι} l u U w₀ a b hab hU hu hfl hAU hAK hint hEa hEb hb ↦ ?_⟩
   have hb2 : Tendsto (fun i ↦ b i ^ 2) l (𝓝 0) := by simpa using hb.pow 2
   have hsum := ((hEa.add hEb).add hb2).const_mul C
   rw [add_zero, add_zero, mul_zero] at hsum
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum ?_ ?_
-  · filter_upwards [hfl, hAU, hAK] with i hfl hAU hAK
-    refine setIntegral_nonneg (isCompact_setOf_le_norm_sub_le _ _ _).isClosed.measurableSet
-      fun w hw ↦ ?_
-    have hwA := setOf_le_norm_sub_le_subset_half_three_halves (w₀ i) (a i) (b i) hw
-    have hz := (hAU w hwA).2
-    have hy := (hAK hwA).2
-    refine hω.floerEnergyDensity_nonneg_of_tames_inChartAt (D := closedBall z₀ r₂)
-      (K := closedBall y₀ r₂) (fun z hz y hy ↦ hJt (z, y) (hsub ⟨hz, hy⟩))
-      (closedBall_subset_closedBall (min_le_right r r₂) hz) (hAK hwA).1
-      (closedBall_subset_closedBall (min_le_right r r₂) hy) (hfl _ (hAU w hwA).1)
-  · filter_upwards [hab, hU, hu, hfl, hAU, hAK, hint, hEa.eventually (gt_mem_nhds hδ),
+  -- The collar estimate bounds the neck energies from both sides eventually.
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum ?_ ?_ <;>
+    filter_upwards [hab, hU, hu, hfl, hAU, hAK, hint, hEa.eventually (gt_mem_nhds hδ),
       hEb.eventually (gt_mem_nhds hδ), hb2.eventually (gt_mem_nhds hδ)]
       with i hab hU hu hfl hAU hAK hint hEa hEb hb2
-    exact hneck hab hU hu hfl
-      (fun w hw ↦ ⟨(hAU w hw).1, closedBall_subset_closedBall (min_le_left r r₂) (hAU w hw).2⟩)
-      (fun w hw ↦ ⟨(hAK hw).1, closedBall_subset_closedBall (min_le_left r r₂) (hAK hw).2⟩)
-      hint hEa hEb hb2
+  · exact (hneck hab hU hu hfl hAU hAK hint hEa hEb hb2).1
+  · exact (hneck hab hU hu hfl hAU hAK hint hEa hEb hb2).2
 
 /-- **The middles of the necks of Floer solutions in a chart shrink to points.** Under the
 hypotheses on `ω`, `J`, `K_s`, `K_t` and `(z₀, y₀) ∈ W` of
@@ -701,8 +664,9 @@ theorem IsNondegenerate.exists_pos_forall_eventually_norm_sub_lt_annulus_inChart
         ‖fderiv ℝ (v i) w 1‖ ^ 2) l (𝓝 0) :=
     tendsto_zero_of_le_mul_add ((hcmp.and hsub).mono fun i h ↦ (h.1 _ _ h.2).1)
       ((hcmp.and (hsub.and hr₂)).mono fun i h ↦ (h.1 _ _ h.2.1).2.trans
-        (mul_le_mul_of_nonneg_left (by gcongr; exact volume_real_annulus_le (w₀ i) h.2.2)
-          (by linarith))) hE hb
+        (mul_le_mul_of_nonneg_left (by
+          gcongr; exact Complex.volume_real_setOf_le_norm_sub_le_le (w₀ i) h.2.2) (by linarith)))
+      hE hb
   have hEa' := hcollar (r₁ := fun i ↦ a i / 2) (r₂ := fun i ↦ 3 * a i / 2)
     (hab.mono fun i hab ↦ setOf_le_norm_sub_le_subset le_rfl (by linarith))
     (hab.mono fun i hab ↦ by linarith [le_abs_self (b i)]) hEa
