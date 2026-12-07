@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.End.Aeval
 
 For a representation `ρ : Representation R G V` over an `F`-algebra `R`, a free `R`-algebra `S`
 (with no finiteness hypothesis, covering infinite coefficient-field extensions such as
-`E ⊆ ℚ_p^alg`), and a period ring `B` over `F` with `G`-invariant scalar subring `E`, this file
+`R = L`, `S = ℚ_p^alg` for a finite extension `L/ℚ_p`), and a period ring `B` over `F` with `G`-invariant scalar subring `E`, this file
 shows how `Representation.periodLinearExt` and annihilating polynomials behave under scalar
 extension from `R` to `S`.
 
