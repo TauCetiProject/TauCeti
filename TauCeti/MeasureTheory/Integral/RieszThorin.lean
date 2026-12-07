@@ -49,7 +49,7 @@ inequality, both use an endpoint `∞`, which is why the exponents are not restr
 
 The bound passes from simple functions to bounded operators between Bochner spaces that agree on
 common elements: see `ContinuousLinearMap.rieszThorin` in
-`TauCeti.Analysis.Normed.Interpolation.RieszThorin.Basic`.
+`TauCeti.MeasureTheory.Integral.RieszThorin.Bochner`.
 
 ## Operators on `L²`
 
