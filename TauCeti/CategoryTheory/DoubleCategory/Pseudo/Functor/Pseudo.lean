@@ -7,12 +7,11 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Lax
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Oplax
-public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
-# Pseudo double functors, strict pseudo double functors, and actions
+# Pseudo double functors, strict pseudo double functors, and double isomorphisms
 
 A pseudo double functor `F : PseudoDoubleFunctor D E` between pseudo double categories is a
 prelax double functor whose unit and composition comparison cells `mapUnit` and `mapComp` are
@@ -20,9 +19,7 @@ globular isomorphisms satisfying the lax naturality and coherence axioms. It can
 
 * an underlying normal lax double functor `toLax : LaxDoubleFunctor D E`;
 * an underlying normal oplax double functor `toOplax : OplaxDoubleFunctor D E`;
-* a pseudofunctor `toPseudofunctor : LooseBicat D ⥤ᵖ LooseBicat E` on loose bicategories;
-* transport of loose adjunctions and adjoint equivalences via
-  `toPseudofunctor.mapAdjunction` and `toPseudofunctor.mapEquivalence`.
+* a pseudofunctor `toPseudofunctor : LooseBicat D ⥤ᵖ LooseBicat E` on loose bicategories.
 
 A `StrictPseudoDoubleFunctor` is a pseudo double functor whose unit and composition comparisons
 agree with `GlobularIso.eqToIso` for strict equalities on loose identities and compositions,
@@ -33,7 +30,7 @@ inducing `toStrictPseudofunctor : StrictPseudofunctor (LooseBicat D) (LooseBicat
 
 * `TauCeti.PseudoDoubleFunctor`: pseudo double functors, conversions to lax/oplax double functors
   (`toLax`, `toOplax`, `ofLax`, `ofOplax`), induced pseudofunctors (`toPseudofunctor`), identity
-  and composition, with actions on loose adjunctions and equivalences through `toPseudofunctor`.
+  and composition.
 * `TauCeti.StrictPseudoDoubleFunctor`: strict pseudo double functors, identity, composition, and
   `toStrictPseudofunctor`.
 * `TauCeti.PseudoDoubleIso`: strict isomorphisms of pseudo double categories (`refl`, `symm`,
@@ -236,7 +233,7 @@ theorem toPseudofunctor_toLax (F : PseudoDoubleFunctor D E) :
     have h := F.toPseudofunctor.toOplax.map₂_associator
       (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) m n p
     dsimp only [Pseudofunctor.toOplax, toPseudofunctor, Pseudofunctor.mkOfLax,
-      toLax, LaxDoubleFunctor.toLaxFunctor] at h
+      toLax, LaxDoubleFunctor.toLaxFunctor, PrelaxDoubleFunctor.toPrelaxFunctor] at h
     simp only [Iso.symm_hom, GlobularIso.toIso_inv, LooseBicat.associator_hom,
       LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def] at h
     exact h
@@ -244,7 +241,7 @@ theorem toPseudofunctor_toLax (F : PseudoDoubleFunctor D E) :
     have h := (F.toPseudofunctor.toOplax.map₂_leftUnitor
       (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) m).symm
     dsimp only [Pseudofunctor.toOplax, toPseudofunctor, Pseudofunctor.mkOfLax,
-      toLax, LaxDoubleFunctor.toLaxFunctor] at h
+      toLax, LaxDoubleFunctor.toLaxFunctor, PrelaxDoubleFunctor.toPrelaxFunctor] at h
     simp only [Iso.symm_hom, GlobularIso.toIso_inv, LooseBicat.leftUnitor_hom,
       LooseBicat.whiskerRight_def] at h
     exact h
@@ -252,7 +249,7 @@ theorem toPseudofunctor_toLax (F : PseudoDoubleFunctor D E) :
     have h := (F.toPseudofunctor.toOplax.map₂_rightUnitor
       (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) m).symm
     dsimp only [Pseudofunctor.toOplax, toPseudofunctor, Pseudofunctor.mkOfLax,
-      toLax, LaxDoubleFunctor.toLaxFunctor] at h
+      toLax, LaxDoubleFunctor.toLaxFunctor, PrelaxDoubleFunctor.toPrelaxFunctor] at h
     simp only [Iso.symm_hom, GlobularIso.toIso_inv, LooseBicat.rightUnitor_hom,
       LooseBicat.whiskerLeft_def] at h
     exact h
@@ -422,7 +419,7 @@ pseudo double functor. -/
     have h := (ofOplaxPseudofunctor F).toLax.map₂_associator
       (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) m n p
     dsimp only [Pseudofunctor.toLax, ofOplaxPseudofunctor, Pseudofunctor.mkOfOplax,
-      OplaxDoubleFunctor.toOplaxFunctor] at h
+      OplaxDoubleFunctor.toOplaxFunctor, PrelaxDoubleFunctor.toPrelaxFunctor] at h
     simp only [GlobularIso.toIso_inv, LooseBicat.associator_hom,
       LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def] at h
     simp only [CellIso.symm_hom]
@@ -431,7 +428,7 @@ pseudo double functor. -/
     have h := ((ofOplaxPseudofunctor F).toLax.map₂_leftUnitor_hom
       (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) m).symm
     dsimp only [Pseudofunctor.toLax, ofOplaxPseudofunctor, Pseudofunctor.mkOfOplax,
-      OplaxDoubleFunctor.toOplaxFunctor] at h
+      OplaxDoubleFunctor.toOplaxFunctor, PrelaxDoubleFunctor.toPrelaxFunctor] at h
     simp only [GlobularIso.toIso_inv, LooseBicat.leftUnitor_hom,
       LooseBicat.whiskerRight_def] at h
     simp only [CellIso.symm_hom]
@@ -440,7 +437,7 @@ pseudo double functor. -/
     have h := ((ofOplaxPseudofunctor F).toLax.map₂_rightUnitor_hom
       (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) m).symm
     dsimp only [Pseudofunctor.toLax, ofOplaxPseudofunctor, Pseudofunctor.mkOfOplax,
-      OplaxDoubleFunctor.toOplaxFunctor] at h
+      OplaxDoubleFunctor.toOplaxFunctor, PrelaxDoubleFunctor.toPrelaxFunctor] at h
     simp only [GlobularIso.toIso_inv, LooseBicat.rightUnitor_hom,
       LooseBicat.whiskerLeft_def] at h
     simp only [CellIso.symm_hom]
@@ -761,13 +758,19 @@ double functor. -/
   __ := F.toPseudoDoubleFunctor.toPseudofunctor
   map_id a := F.mapLoose_id a.obj
   mapId_eq_eqToIso a := by
-    dsimp only [PseudoDoubleFunctor.toPseudofunctor, Pseudofunctor.mkOfLax]
-    rw [F.mapUnit_eq_eqToIso, GlobularIso.eqToIso_toIso]
+    rw [PseudoDoubleFunctor.toPseudofunctor_mapId, F.mapUnit_eq_eqToIso,
+      GlobularIso.eqToIso_toIso]
+    ext
+    simp only [Iso.symm_hom, eqToIso.inv]
+    -- Identify the StrictPseudofunctor/LooseBicat endpoints and hom-category instance in eqToHom.
     rfl
   map_comp m n := F.mapLoose_comp m n
   mapComp_eq_eqToIso m n := by
-    dsimp only [PseudoDoubleFunctor.toPseudofunctor, Pseudofunctor.mkOfLax]
-    rw [F.mapComp_eq_eqToIso, GlobularIso.eqToIso_toIso]
+    rw [PseudoDoubleFunctor.toPseudofunctor_mapComp, F.mapComp_eq_eqToIso,
+      GlobularIso.eqToIso_toIso]
+    ext
+    simp only [Iso.symm_hom, eqToIso.inv]
+    -- Identify the StrictPseudofunctor/LooseBicat endpoints and hom-category instance in eqToHom.
     rfl
 
 @[simp]

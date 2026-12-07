@@ -325,7 +325,7 @@ theorem comp_mapGlobular (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFunctor 
     {a b : D} {m n : Loose a b} (α : Globular m n) :
     (F.comp G).mapGlobular α = G.mapGlobular (F.mapGlobular α) := by
   simp only [mapGlobular_def, comp_mapCell, mapCell_cast, Cell.cast_cast]
-  rfl
+  exact (Cell.cast_inj _ _).2 rfl
 
 @[simp]
 theorem comp_toPrelaxFunctor (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFunctor E K) :

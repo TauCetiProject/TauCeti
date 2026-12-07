@@ -8,11 +8,17 @@ module
 public import Mathlib.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
-# Pulling back bicategorical operations through a locally fully faithful pseudofunctor
+# Extensionality, underlying lax functors, and pullbacks for pseudofunctors
 
-Local preimages preserve whiskering and coherence after inserting the pseudofunctor's
-comparison maps. These formulas supply the coherence laws for inverse constructions,
-including when the comparisons reduce to identities for a strict 2-functor.
+Extensionality of pseudofunctors (`Pseudofunctor.hext`, `Pseudofunctor.ext_toLax`) and
+compatibility of `toLax` with identity and composition (`Pseudofunctor.id_toLax`,
+`Pseudofunctor.comp_toLax`), together with pulling back bicategorical operations through a
+locally fully faithful pseudofunctor.
+
+For a locally fully faithful pseudofunctor, local preimages preserve whiskering and coherence
+after inserting the pseudofunctor's comparison maps. These formulas supply the coherence laws
+for inverse constructions, including when the comparisons reduce to identities for a strict
+2-functor.
 -/
 
 public section

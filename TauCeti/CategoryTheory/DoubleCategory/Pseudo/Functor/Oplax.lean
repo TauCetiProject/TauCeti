@@ -148,11 +148,7 @@ theorem mapComp_naturality_globular_right (F : OplaxDoubleFunctor D E) {a b c : 
 /-- The oplax functor between loose bicategories induced by an oplax double functor. -/
 -- The body is exposed so `obj`, `map`, `mapId`, and `mapComp` compute definitionally.
 @[expose] def toOplaxFunctor (F : OplaxDoubleFunctor D E) : LooseBicat D ⥤ᵒᵖᴸ LooseBicat E where
-  obj a := ⟨F.obj a.obj⟩
-  map m := F.mapLoose m
-  map₂ α := F.mapGlobular α
-  map₂_id m := by simp [LooseBicat.id₂_def]
-  map₂_comp α β := by simp [LooseBicat.comp₂_def]
+  toPrelaxFunctor := F.toPrelaxDoubleFunctor.toPrelaxFunctor
   mapId a := F.mapUnit a.obj
   mapComp m n := F.mapComp m n
   mapComp_naturality_left {a b c m m'} α n :=
@@ -163,22 +159,25 @@ theorem mapComp_naturality_globular_right (F : OplaxDoubleFunctor D E) {a b c : 
     -- The final rfl computes the designated LooseBicat composition in the dependent
     -- comparison-cell types; rewriting comp_def there has an ill-typed motive.
     convert F.mapComp_assoc m n p using 1 <;>
-      (simp [LooseBicat.associator_hom, LooseBicat.whiskerLeft_def,
-        LooseBicat.whiskerRight_def]; rfl)
+      (simp [LooseBicat.associator_hom]; rfl)
   map₂_leftUnitor {a b} m := by
+    -- Compute the designated LooseBicat and PrelaxFunctor operations in the dependent
+    -- comparison-cell types; id_def/comp_def cannot rewrite that type with a well-typed motive.
     have h : F.mapGlobular (leftUnitor m) =
         Globular.comp (F.mapComp (𝟙 a) m)
           (Globular.comp (Globular.whiskerRight (F.mapUnit a.obj) (F.mapLoose m))
             (leftUnitor (F.mapLoose m))) := (F.mapUnit_left m).symm
     convert h using 1 <;>
-      simp [LooseBicat.leftUnitor_hom, LooseBicat.whiskerRight_def, LooseBicat.comp₂_def]
+      (simp [LooseBicat.leftUnitor_hom]; rfl)
   map₂_rightUnitor {a b} m := by
+    -- Compute the designated LooseBicat and PrelaxFunctor operations in the dependent
+    -- comparison-cell types; id_def/comp_def cannot rewrite that type with a well-typed motive.
     have h : F.mapGlobular (rightUnitor m) =
         Globular.comp (F.mapComp m (𝟙 b))
           (Globular.comp (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit b.obj))
             (rightUnitor (F.mapLoose m))) := (F.mapUnit_right m).symm
     convert h using 1 <;>
-      simp [LooseBicat.rightUnitor_hom, LooseBicat.whiskerLeft_def, LooseBicat.comp₂_def]
+      (simp [LooseBicat.rightUnitor_hom]; rfl)
 
 @[simp]
 theorem toOplaxFunctor_obj (F : OplaxDoubleFunctor D E) (a : LooseBicat D) :
@@ -235,14 +234,6 @@ theorem id_mapComp {a b c : D} (m : Loose a b) (n : Loose b c) :
 
 @[simp]
 theorem id_toOplaxFunctor : (id D).toOplaxFunctor = OplaxFunctor.id (LooseBicat D) := by
-  have hpre : (id D).toOplaxFunctor.toPrelaxFunctor =
-      (OplaxFunctor.id (LooseBicat D)).toPrelaxFunctor := by
-    dsimp only [toOplaxFunctor, PrelaxFunctor.id, PrelaxFunctorStruct.id, Prefunctor.id, id,
-      PrelaxDoubleFunctor.id]
-    congr 1
-    congr 1
-    funext a b m n α
-    exact PrelaxDoubleFunctor.id_mapGlobular α
   have hid : ∀ a : LooseBicat D, HEq ((id D).toOplaxFunctor.mapId a)
       ((OplaxFunctor.id (LooseBicat D)).mapId a) := fun a => heq_of_eq (by
     dsimp only [toOplaxFunctor, id, PrelaxDoubleFunctor.id, Functor.id, OplaxFunctor.id]
@@ -258,7 +249,7 @@ theorem id_toOplaxFunctor : (id D).toOplaxFunctor = OplaxFunctor.id (LooseBicat 
     -- Compute the designated LooseBicat operation in the dependent identity-cell type;
     -- id_def/comp_def cannot rewrite that type with a well-typed motive.
     rfl)
-  exact OplaxFunctor.hext hpre hid hcomp
+  exact OplaxFunctor.hext PrelaxDoubleFunctor.id_toPrelaxFunctor hid hcomp
 
 private theorem comp_mapUnit_naturality (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E K)
     {a c : D} (f : a ⟶ c) :
@@ -358,14 +349,6 @@ theorem comp_mapComp (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E K)
 @[simp]
 theorem comp_toOplaxFunctor (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E K) :
     (F.comp G).toOplaxFunctor = F.toOplaxFunctor.comp G.toOplaxFunctor := by
-  have hpre : (F.comp G).toOplaxFunctor.toPrelaxFunctor =
-      (F.toOplaxFunctor.comp G.toOplaxFunctor).toPrelaxFunctor := by
-    dsimp only [toOplaxFunctor, PrelaxFunctor.comp, PrelaxFunctorStruct.comp, Prefunctor.comp, comp,
-      PrelaxDoubleFunctor.comp, Functor.comp]
-    congr 1
-    congr 1
-    funext a b m n α
-    exact PrelaxDoubleFunctor.comp_mapGlobular F.toPrelaxDoubleFunctor G.toPrelaxDoubleFunctor α
   have hid : ∀ a : LooseBicat D, HEq ((F.comp G).toOplaxFunctor.mapId a)
       ((F.toOplaxFunctor.comp G.toOplaxFunctor).mapId a) := fun a => heq_of_eq
     (LooseBicat.comp₂_def (a := ⟨G.obj (F.obj a.obj)⟩) (b := ⟨G.obj (F.obj a.obj)⟩)
@@ -375,7 +358,9 @@ theorem comp_toOplaxFunctor (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor
         ((F.toOplaxFunctor.comp G.toOplaxFunctor).mapComp m n) := fun {a _ c} m n => heq_of_eq
     (LooseBicat.comp₂_def (a := ⟨G.obj (F.obj a.obj)⟩) (b := ⟨G.obj (F.obj c.obj)⟩)
       (G.mapGlobular (F.mapComp m n)) (G.mapComp (F.mapLoose m) (F.mapLoose n))).symm
-  exact OplaxFunctor.hext hpre hid hcomp
+  exact OplaxFunctor.hext
+    (PrelaxDoubleFunctor.comp_toPrelaxFunctor F.toPrelaxDoubleFunctor G.toPrelaxDoubleFunctor)
+    hid hcomp
 
 @[simp]
 theorem id_comp (F : OplaxDoubleFunctor D E) : (id D).comp F = F := by
