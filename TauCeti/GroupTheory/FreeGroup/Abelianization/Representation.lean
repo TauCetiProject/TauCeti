@@ -39,6 +39,10 @@ kernel `IA_ι` contains the inner automorphisms, so `B` descends to a surjection
 * `FreeGroup.expSum_autMatrix`: `expSum (γ w) = autMatrix γ *ᵥ expSum w`.
 * `TauCeti.FreeGroup.toMatrix_abelianizationMap`: `autToGL γ` is the matrix of the map that `γ`
   induces on the abelianization, in the basis of the classes of the generators.
+* `TauCeti.FreeGroup.lift_comp_mulAut`: automorphisms act on homomorphisms from `F_ι` to a ring
+  through row vectors on the right, `ψ_v ∘ γ = ψ_{v ᵥ* B(γ)}`.
+* `TauCeti.FreeGroup.autMatrix_permAut`: `B` sends a permutation of the generators to its
+  permutation matrix.
 * `FreeGroupBasis.autToGL_map`: the change-of-basis formula.
 * `TauCeti.FreeGroup.autToGL_surjective`: `autToGL` is surjective.
 * `FreeGroup.conj_mem_IA`: inner automorphisms lie in `IA_ι`.
@@ -114,6 +118,14 @@ theorem autMatrix_mul (γ δ : MulAut (_root_.FreeGroup ι)) :
   have := congrFun (expSum_autMatrix γ (δ (.of j))) i
   simpa [Matrix.mul_apply, mulVec, dotProduct] using this
 
+/-- The matrix of the automorphism permuting the generators by `σ` is the permutation matrix
+with its `1` in position `(σ j, j)`. -/
+@[simp]
+theorem autMatrix_permAut (σ : Equiv.Perm ι) :
+    autMatrix (permAut σ) = Matrix.permMatrixHom σ := by
+  ext i j
+  simp [PEquiv.toMatrix_apply, Pi.single_apply, Equiv.Perm.inv_def, Equiv.symm_apply_eq]
+
 /-- **The abelianization representation** `B : Aut(F_ι) →* GL_ι(ℤ)`: the `(i, j)` entry of
 `autToGL γ` is the exponent sum of `g_i` in `γ(g_j)`. -/
 def autToGL : MulAut (_root_.FreeGroup ι) →* GL ι ℤ :=
@@ -139,6 +151,19 @@ theorem toMatrix_abelianizationMap (γ : MulAut (_root_.FreeGroup ι)) :
   rw [LinearMap.toMatrix_apply, coe_autToGL, autMatrix_apply, expSum_eq_repr,
     FreeGroupBasis.abelianizationBasis_ofFreeGroup_apply]
   simp [Group.Abelianization.map_of]
+
+/-- **Automorphisms act on homomorphisms to a ring through row vectors on the right.** For
+`v : ι → R`, let `ψ_v : F_ι →* Multiplicative R` send `g_i` to `v i`. Then
+`ψ_v ∘ γ = ψ_{v ᵥ* B(γ)}`, where the integer matrix `B(γ)` is mapped to `R`; for `R = ℤ` the map
+is the identity. -/
+theorem lift_comp_mulAut {R : Type*} [Ring R] (v : ι → R) (γ : MulAut (_root_.FreeGroup ι)) :
+    (lift fun i => Multiplicative.ofAdd (v i)).comp
+        (γ : _root_.FreeGroup ι →* _root_.FreeGroup ι) =
+      lift fun j => Multiplicative.ofAdd ((v ᵥ* (autToGL γ : Matrix ι ι ℤ).map Int.cast) j) := by
+  refine ext_hom _ _ fun j => ?_
+  rw [MonoidHom.comp_apply, lift_apply_eq_prod_zpow, lift_apply_of,
+    ← Multiplicative.toAdd.injective.eq_iff]
+  simp [vecMul, dotProduct, toAdd_prod, Int.cast_comm]
 
 /-- `autToGL` of the automorphism inverting `g_i` is the diagonal matrix with `-1` at `i` and `1`
 elsewhere. -/
@@ -285,6 +310,6 @@ theorem autToGL_map (b : FreeGroupBasis ι G) (δ γ : MulAut G) :
   rw [← _root_.map_inv, ← _root_.map_mul, ← _root_.map_mul, autToGL, autToGL,
     MonoidHom.comp_apply, MonoidHom.comp_apply]
   exact congrArg TauCeti.FreeGroup.autToGL <| MulEquiv.ext fun x => by
-    simp [FreeGroupBasis.map, MulAut.congr_apply, MulAut.mul_apply]
+    simp [FreeGroupBasis.map, MulAut.congr_apply]
 
 end FreeGroupBasis

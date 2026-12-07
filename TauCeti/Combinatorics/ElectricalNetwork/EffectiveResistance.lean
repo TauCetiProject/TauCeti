@@ -61,6 +61,11 @@ disconnected network, even between two vertices of one component.
   of a connected network are positive.
 * `TauCeti.ElectricalNetwork.effResistance_eq_div`: the effective resistance is the voltage drop
   over the current of any potential harmonic away from `a` and `z`.
+* `TauCeti.ElectricalNetwork.laplacian_mulVec_voltage`: on a preconnected network the Laplacian of
+  the voltage is `δ_a - δ_z`.
+* `TauCeti.ElectricalNetwork.voltage_nonneg` and
+  `TauCeti.ElectricalNetwork.voltage_le_effResistance`: the voltage takes its values in
+  `[0, R(a ↔ z)]`.
 
 ## References
 
@@ -373,5 +378,63 @@ theorem effResistance_eq_div (hN : N.graph.Preconnected) {W : V → ℝ}
       _ = (W a - W z) / N.effResistance a z := by
           rw [N.sum_cond_mul_voltage_sub_eq_one hN ha, mul_one]
   rw [hsum, div_div_cancel₀ (sub_ne_zero.2 hWaz)]
+
+/-! ### The Laplacian and the range of the voltage -/
+
+/-- Effective resistance is nonnegative. -/
+theorem effResistance_nonneg (a z : V) : 0 ≤ N.effResistance a z := by
+  by_cases hN : N.graph.Connected
+  · rcases eq_or_ne a z with rfl | ha
+    · simp
+    · exact (N.effResistance_pos hN.preconnected ha).le
+  · simp [N.effResistance_eq_zero_of_not_connected hN]
+
+/-- On a preconnected network the Laplacian of the voltage of a unit current from `a` to `z` is
+`δ_a - δ_z`. For `a = z` both sides are `0`. -/
+theorem laplacian_mulVec_voltage (hN : N.graph.Preconnected) (a z : V) :
+    N.laplacian *ᵥ N.voltage a z = Pi.single a 1 - Pi.single z 1 := by
+  set w : V → ℝ := Pi.single a 1 - Pi.single z 1
+  have hoff (x : V) (hx : x ≠ z) : (N.laplacian *ᵥ N.voltage a z) x = w x := by
+    rw [N.laplacian_mulVec_voltage_apply hN hx]
+    simp [w, Pi.single_apply, hx]
+  -- The entries of the Laplacian of a potential sum to `0`, as do those of `δ_a - δ_z`.
+  have hsum : ∑ x, (N.laplacian *ᵥ N.voltage a z) x = ∑ x, w x := by
+    rw [← one_dotProduct, dotProduct_mulVec, ← mulVec_transpose, N.isSymm_laplacian.eq,
+      laplacian_mulVec_one, zero_dotProduct]
+    simp [w, sum_sub_distrib]
+  funext x
+  rcases eq_or_ne x z with rfl | hx
+  · rw [← add_sum_erase _ _ (mem_univ x), ← add_sum_erase _ _ (mem_univ x),
+      sum_congr rfl fun y hy => hoff y (ne_of_mem_erase hy)] at hsum
+    exact add_right_cancel hsum
+  · exact hoff x hx
+
+/-- The voltage of a unit current from `a` to `z` is nonnegative. -/
+theorem voltage_nonneg (a z x : V) : 0 ≤ N.voltage a z x := by
+  by_cases hN : N.graph.Connected
+  swap
+  · simp [N.voltage_eq_zero_of_not_connected hN]
+  -- By the minimum principle the voltage is at least its value at `a` or at `z`.
+  obtain ⟨b, hb, -, hxb⟩ := N.exists_mem_le_of_harmonicAt (f := -N.voltage a z) (B := {a, z}) x
+    ⟨z, by simp, hN.preconnected x z⟩ fun w _ hw => N.harmonicAt_neg_iff.2 (N.harmonicAt_voltage hw)
+  rcases hb with rfl | rfl
+  · have := N.effResistance_nonneg b z
+    rw [effResistance_def] at this
+    simp only [Pi.neg_apply, neg_le_neg_iff] at hxb
+    linarith
+  · simpa using hxb
+
+/-- The voltage of a unit current from `a` to `z` is at most the effective resistance
+`R(a ↔ z)`, its value at `a`. -/
+theorem voltage_le_effResistance (a z x : V) : N.voltage a z x ≤ N.effResistance a z := by
+  by_cases hN : N.graph.Connected
+  swap
+  · simp [N.voltage_eq_zero_of_not_connected hN, N.effResistance_eq_zero_of_not_connected hN]
+  -- By the maximum principle the voltage is at most its value at `a` or at `z`.
+  obtain ⟨b, hb, -, hxb⟩ := N.exists_mem_le_of_harmonicAt (f := N.voltage a z) (B := {a, z}) x
+    ⟨z, by simp, hN.preconnected x z⟩ fun w _ hw => N.harmonicAt_voltage hw
+  rcases hb with rfl | rfl
+  · rwa [effResistance_def]
+  · exact hxb.trans ((N.voltage_apply_right _ _).trans_le (N.effResistance_nonneg _ _))
 
 end TauCeti.ElectricalNetwork

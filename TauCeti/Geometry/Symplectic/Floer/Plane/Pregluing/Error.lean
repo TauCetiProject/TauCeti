@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing
+public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
+public import TauCeti.Analysis.Sobolev.Conformal.W1p
+import TauCeti.Analysis.Sobolev.Conformal.BandChart.AreaMeasure
 import TauCeti.Geometry.Symplectic.Floer.Plane.Linearization
+import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
-# The pre-gluing error of the pre-glued PSS plane in `L²`
+# The pre-gluing error of the pre-glued PSS plane in `L²` and in `Lᵖ`
 
 Let `u` be a map on the positive PSS plane `ℂ`, in the real coordinates `ℝ × ℝ ≃ ℂ`, solving the
 Floer equation of data `(J, K_s, K_t)` that are, beyond the height `r` of the end lift
@@ -51,8 +55,20 @@ pointwise bound in the end lift is
   (`TauCeti.Floer.PSSPlane.setLIntegral_ofReal_comp_realChart_cylindricalEndLift_eq`), which is at
   most `2 ((1 + M) c)²` for the bound `c` of `F'`.
 
+The Newton iteration on `W^{1,p}`, `p > 2`, of the Floer section of the cylindrical metric
+`ρ (ds² + dt²)` measures the defect instead by `ρ^(-1/2) F(w_R)` in `Lᵖ(ℂ, ρ ds dt)`, the norm of
+the target of the `W^{1,p}` realization of the linearized operator
+(`TauCeti.SymplecticForm.floerConformalW1pOperator`). It is exponentially small there too, for every
+`2 ≤ p < ∞` (`exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le`, in
+the namespace `TauCeti.Floer.PSSPlane`): on the neck the conformal scale `λ` of `φ` times
+`‖F(w_R) ∘ φ‖` is at most `(1 + M) c`, and the area factor `λ² ρ ∘ φ` of the cylindrical metric in
+the end lift is at least `2π²` where `s ≥ 0`
+(`two_mul_pi_sq_le_cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift`, in the
+namespace `TauCeti.Floer.PSSPlane`), which bounds the `Lᵖ` norm of a function supported on the
+image of the neck (`TauCeti.ConformalBandChart.memLp_inv_sqrt_smul_areaMeasure_and_eLpNorm_le`).
+
 The target is a symplectic vector space. Every PSS plane is the positive plane for the Hamiltonian
-`ε H(ε t)` (`TauCeti.Floer.PSSPlane.perturbation_eq_positive`), so the estimate covers the
+`ε H(ε t)` (`TauCeti.Floer.PSSPlane.perturbation_eq_positive`), so the estimates cover the
 negative plane as well.
 
 ## References
@@ -309,6 +325,81 @@ private theorem continuousOn_floerOperator
     (hJz.clm_apply ((hd.clm_apply continuous_const).sub
       (hXt.comp (continuous_id.prodMk hw.continuous))).continuousAt)
 
+/-- **The pre-gluing error on the neck, uniformly in `R`.** Under the hypotheses of
+`exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le`, there is `c₀` such that for every
+large `R` the Floer operator of the pre-glued plane `w_R` is continuous on the part
+`‖w‖ > exp (2π r)` of the plane, vanishes off the image under the end lift `φ` of the neck
+`N = [R - 1, R + 1] × [0, 1)`, which lies in that part, and the Jacobian of `φ` times
+`‖F(w_R) ∘ φ‖²` is at most `(c₀ e^{-κ R})²` on `N`. -/
+private theorem exists_eventually_floerOperator_preglueEnd_bound
+    (hJe : Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap))
+    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiff ℝ 1 u)
+    (huF : ∀ z, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z = 0)
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ realChart positive.cylindricalEndLift) (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ realChart positive.cylindricalEndLift) (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (H t) (x t))‖ ≤ C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (H t) (x t))‖ ≤ C * Real.exp (κ * s)) :
+    ∃ c₀, ∀ᶠ R in atTop, 0 ≤ c₀ * Real.exp (-(κ * R)) ∧ r < R - 1 ∧
+      ContinuousOn (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+          (preglueEnd x u v R))
+        {z | Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖} ∧
+      (∀ z ∉ realChart positive.cylindricalEndLift '' (Icc (R - 1) (R + 1) ×ˢ Ico (0 : ℝ) 1),
+        ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+          (preglueEnd x u v R) z = 0) ∧
+      ∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Ico (0 : ℝ) 1,
+        (fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det *
+          ‖ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+          (preglueEnd x u v R) (realChart positive.cylindricalEndLift ζ)‖ ^ 2 ≤
+            (c₀ * Real.exp (-(κ * R))) ^ 2 := by
+  set φ := realChart positive.cylindricalEndLift
+  set Je' : ℝ → V → V →L[ℝ] V := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap
+  set T := max (r + 1) 2
+  have hT₁ : r + 1 ≤ T := le_max_left _ _
+  have hT₂ : 2 ≤ T := le_max_right _ _
+  have hx₁ : ContDiff ℝ 1 x :=
+    ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHs.of_le (by norm_num)) hx
+  -- Beyond the height `T` the end of `u` solves the Floer equation of the end data, so the
+  -- pre-gluing error read in `φ` is at most `C' e^{-κ R}` there.
+  have hUF : ∀ ζ ∈ Ioi T ×ˢ Icc (0 : ℝ) 1, ω.floerOperator (fun p ↦ Je' p.2) (fun _ _ ↦ 0)
+      (fun p ↦ H p.2) (u ∘ φ) ζ = 0 := fun ζ hζ ↦
+    floerOperator_comp_realChart_eq_zero_of_max_le ω hH hHs hJeq hK hζ.1.le
+      (hu.differentiable one_ne_zero _) (huF _)
+  obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueEnd_comp_realChart_le
+    (J := Je') (T := T) hHs hJe hx hxp hκ
+    (.of_forall fun s t _ ↦
+      ((hu.comp (contDiff_realChart positive.contDiff_cylindricalEndLift)).differentiable
+        one_ne_zero) (s, t)) hux hdux hUF
+    (.of_forall fun s t _ ↦ hv.differentiable one_ne_zero (s, t)) hvx hdvx hvp fun z _ ↦ hvF z
+  obtain ⟨M, hM⟩ := exists_eventually_norm_le_preglueEnd_comp hJe hx₁.continuous hxp hvp hκ hux hvx
+  refine ⟨(1 + max M 0) * C', ?_⟩
+  filter_upwards [hC', hM, eventually_ge_atTop (T + 2)] with R hR hMR hRT
+  have hw : ContDiff ℝ 1 (preglueEnd x u v R) := contDiff_preglueEnd hx₁ hxp hu hv hvp (by linarith)
+  have hc0 : 0 ≤ (1 + max M 0) * C' * Real.exp (-(κ * R)) := by
+    have := (norm_nonneg _).trans (hR (R, 0) ⟨show T < R by linarith, by simp⟩)
+    rw [mul_assoc]
+    positivity
+  refine ⟨hc0, by linarith, continuousOn_floerOperator ω hH hHs hJeq hK hJe hw,
+    fun z hz ↦ floerOperator_preglueEnd_eq_zero_of_notMem ω hH hHs hJeq hK hx₁ hxp hu huF hv hvp
+      hvF hRT hz, fun ζ hζ ↦ ?_⟩
+  -- On the neck, the Jacobian of `φ` times `‖F(w_R) ∘ φ‖²` is at most `c²`.
+  have hζT : T < ζ.1 := by linarith [hζ.1.1]
+  have hζI : ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1 := ⟨hζ.1, Ico_subset_Icc_self hζ.2⟩
+  refine (det_mul_norm_floerOperator_sq_le_of_max_le ω hH hHs hJeq hK hζT.le
+    (hw.differentiable one_ne_zero (φ ζ))).trans (pow_le_pow_left₀ (by positivity) ?_ 2)
+  rw [mul_assoc]
+  exact mul_le_mul (by gcongr; exact (hMR ζ hζI).trans (le_max_left M 0)) (hR ζ ⟨hζT, hζI.2⟩)
+    (norm_nonneg _) (by positivity)
+
 /-- **The pre-gluing error of a PSS plane in `L²`.** Let `H` be a jointly `C²` Hamiltonian of
 period one, and let `(J, K_s, K_t)` be Floer data on the positive PSS plane which, beyond the height
 `r` of the end lift `φ(s, t) = exp (2π (s + i t))`, are a continuous family `J_e(t)` of almost
@@ -341,48 +432,77 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le
           (preglueEnd x u v R)) 2 ∧
         (eLpNorm (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
           (preglueEnd x u v R)) 2).toReal ≤ C' * Real.exp (-(κ * R)) := by
-  set φ := realChart positive.cylindricalEndLift
-  set Je' : ℝ → V → V →L[ℝ] V := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap
-  set T := max (r + 1) 2
-  have hT₁ : r + 1 ≤ T := le_max_left _ _
-  have hT₂ : 2 ≤ T := le_max_right _ _
-  have hx₁ : ContDiff ℝ 1 x :=
-    ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHs.of_le (by norm_num)) hx
-  -- Beyond the height `T` the end of `u` solves the Floer equation of the end data, so the
-  -- pre-gluing error read in `φ` is at most `C' e^{-κ R}` there.
-  have hUF : ∀ ζ ∈ Ioi T ×ˢ Icc (0 : ℝ) 1, ω.floerOperator (fun p ↦ Je' p.2) (fun _ _ ↦ 0)
-      (fun p ↦ H p.2) (u ∘ φ) ζ = 0 := fun ζ hζ ↦
-    floerOperator_comp_realChart_eq_zero_of_max_le ω hH hHs hJeq hK hζ.1.le
-      (hu.differentiable one_ne_zero _) (huF _)
-  obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueEnd_comp_realChart_le
-    (J := Je') (T := T) hHs hJe hx hxp hκ
-    (.of_forall fun s t _ ↦
-      ((hu.comp (contDiff_realChart positive.contDiff_cylindricalEndLift)).differentiable
-        one_ne_zero) (s, t)) hux hdux hUF
-    (.of_forall fun s t _ ↦ hv.differentiable one_ne_zero (s, t)) hvx hdvx hvp fun z _ ↦ hvF z
-  obtain ⟨M, hM⟩ := exists_eventually_norm_le_preglueEnd_comp hJe hx₁.continuous hxp hvp hκ hux hvx
-  refine ⟨2 * ((1 + max M 0) * C'), ?_⟩
-  filter_upwards [hC', hM, eventually_ge_atTop (T + 2)] with R hR hMR hRT
-  have hw : ContDiff ℝ 1 (preglueEnd x u v R) := contDiff_preglueEnd hx₁ hxp hu hv hvp (by linarith)
-  set c := (1 + max M 0) * (C' * Real.exp (-(κ * R)))
-  have hc0 : 0 ≤ c := by
-    have := (norm_nonneg _).trans (hR (R, 0) ⟨show T < R by linarith, by simp⟩)
-    positivity
-  -- Off the neck the pre-gluing error vanishes.
-  have hvan (z : ℝ × ℝ) (hz : z ∉ φ '' (Icc (R - 1) (R + 1) ×ˢ Ico (0 : ℝ) 1)) :
-      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
-        (preglueEnd x u v R) z = 0 :=
-    floerOperator_preglueEnd_eq_zero_of_notMem ω hH hHs hJeq hK hx₁ hxp hu huF hv hvp hvF hRT hz
-  -- On the neck, the Jacobian of `φ` times `‖F(w_R) ∘ φ‖²` is at most `c²`.
-  refine (memLp_and_eLpNorm_le_of_eq_zero_of_notMem_image hc0 (by linarith)
-    (continuousOn_floerOperator ω hH hHs hJeq hK hJe hw) hvan fun ζ hζ ↦ ?_).imp_right
-    fun h ↦ h.trans_eq (by simp only [c]; ring)
-  have hζT : T < ζ.1 := by linarith [hζ.1.1]
-  have hζI : ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1 := ⟨hζ.1, Ico_subset_Icc_self hζ.2⟩
-  refine (det_mul_norm_floerOperator_sq_le_of_max_le ω hH hHs hJeq hK hζT.le
-    (hw.differentiable one_ne_zero (φ ζ))).trans (pow_le_pow_left₀ (by positivity) ?_ 2)
-  exact mul_le_mul (by gcongr; exact (hMR ζ hζI).trans (le_max_left M 0)) (hR ζ ⟨hζT, hζI.2⟩)
-    (norm_nonneg _) (by positivity)
+  obtain ⟨c₀, hc₀⟩ := exists_eventually_floerOperator_preglueEnd_bound ω hH hHs hJeq hK hJe hx hxp
+    hu huF hv hvp hvF hκ hux hdux hvx hdvx
+  refine ⟨2 * c₀, ?_⟩
+  filter_upwards [hc₀] with R ⟨hc, hrR, hF, hvan, hbd⟩
+  exact (memLp_and_eLpNorm_le_of_eq_zero_of_notMem_image hc hrR hF hvan hbd).imp_right
+    fun h ↦ h.trans_eq (by ring)
+
+/-- **The pre-gluing error of a PSS plane in `Lᵖ`, `2 ≤ p < ∞`.** Under the hypotheses of
+`exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le`, for every large `R` the defect
+`ρ^(-1/2) F(w_R)` of the pre-glued plane `w_R = preglueEnd x u v R`, for the cylindrical weight `ρ`
+of the plane, lies in `Lᵖ(ℂ, ρ ds dt)` and has norm at most `C' e^{-κ R}`. This is the norm of the
+target of the `W^{1,p}` realization of the linearized operator of the cylindrical metric
+(`TauCeti.SymplecticForm.floerConformalW1pOperator`), in which the Newton iteration of the Floer
+section of a conformal metric measures the defect of an approximate solution. -/
+theorem exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le
+    (hJe : Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap))
+    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiff ℝ 1 u)
+    (huF : ∀ z, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z = 0)
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ realChart positive.cylindricalEndLift) (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ realChart positive.cylindricalEndLift) (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (H t) (x t))‖ ≤ C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (H t) (x t))‖ ≤ C * Real.exp (κ * s))
+    {p : ℝ≥0∞} (hp : 2 ≤ p) (hp' : p ≠ ∞) :
+    ∃ C', ∀ᶠ R in atTop,
+      MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ •
+          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+            (preglueEnd x u v R) z) p (ConformalSobolev.areaMeasure univ cylindricalWeight) ∧
+        (eLpNorm (fun z ↦ (√(cylindricalWeight z))⁻¹ •
+          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+            (preglueEnd x u v R) z) p
+          (ConformalSobolev.areaMeasure univ cylindricalWeight)).toReal ≤
+          C' * Real.exp (-(κ * R)) := by
+  obtain ⟨c₀, hc₀⟩ := exists_eventually_floerOperator_preglueEnd_bound ω hH hHs hJeq hK hJe hx hxp
+    hu huF hv hvp hvF hκ hux hdux hvx hdvx
+  refine ⟨(2 * (2 * π ^ 2) ^ (1 - p.toReal / 2)) ^ p.toReal⁻¹ * c₀, ?_⟩
+  filter_upwards [hc₀, eventually_ge_atTop 1] with R ⟨hc, hrR, hF, hvan, hbd⟩ hR1
+  have h := endLiftBandChart.memLp_inv_sqrt_smul_areaMeasure_and_eLpNorm_le
+    continuous_cylindricalWeight.measurable.aemeasurable hp hp'
+    (memLp_and_eLpNorm_le_of_eq_zero_of_notMem_image hc hrR hF hvan
+      hbd).1.aestronglyMeasurable.restrict (a := R - 1)
+    (b := R + 1) (c := c₀ * Real.exp (-(κ * R))) (m := 2 * π ^ 2) (by linarith) (by positivity)
+    (.of_forall fun z hz ↦ hvan z ?_) (fun ζ hζ ↦ ?_) (fun ζ hζ ↦ ?_)
+  · refine ⟨h.1, h.2.trans_eq ?_⟩
+    rw [show R + 1 - (R - 1) = 2 by ring]
+    ring
+  · -- A point of the image of the neck has band coordinates in the neck.
+    rintro ⟨ζ, hζ, rfl⟩
+    have hb := endLiftBandChart.bandCoord_chart hζ.2
+    rw [endLiftBandChart_chart] at hb
+    exact hz (by rw [hb]; exact hζ.1)
+  · -- On the neck, the conformal scale times the pre-gluing error read in the chart is at most
+    -- `c₀ e^{-κ R}`.
+    rw [endLiftBandChart_scale, endLiftBandChart_chart]
+    refine (pow_le_pow_iff_left₀ (mul_nonneg (endLiftScale_pos ζ).le (norm_nonneg _)) hc
+      two_ne_zero).1 ?_
+    rw [mul_pow, sq_endLiftScale]
+    exact hbd ζ hζ
+  · -- The area factor of the cylindrical metric along the end lift is at least `2π²`.
+    rw [endLiftBandChart_scale, endLiftBandChart_chart, sq_endLiftScale]
+    exact (two_mul_pi_sq_le_cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift positive
+      (by rw [endSign_positive, one_mul]; linarith [hζ.1.1])).trans_eq (mul_comm _ _)
 
 end EndData
 

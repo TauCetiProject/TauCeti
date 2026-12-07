@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.GroupTheory.Index
-public import TauCeti.RepresentationTheory.PeriodRing.Filter
+public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
 import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.RepresentationTheory.PeriodRing.Descent
 

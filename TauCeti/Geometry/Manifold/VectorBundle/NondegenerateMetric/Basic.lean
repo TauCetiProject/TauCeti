@@ -69,7 +69,7 @@ public section
 noncomputable section
 
 open Bundle FiberBundle
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold
 
@@ -116,6 +116,18 @@ theorem mdifferentiableAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M :=
     MDiffAt (fun y ↦ g y (Y y) (Z y)) x := by
   have h := (g.contMDiff.mdifferentiable hk).mdifferentiableAt.clm_bundle_apply₂ hY hZ
   simpa [mdifferentiableAt_section] using h
+
+/-- Pairing two continuous vector fields with a nondegenerate metric of any class `C^k`,
+continuous metrics included, gives a continuous function. -/
+protected theorem continuous_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    {Y Z : Π x : M, TangentSpace I x}
+    (hY : Continuous fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Y x))
+    (hZ : Continuous fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Z x)) :
+    Continuous fun x ↦ g x (Y x) (Z x) := by
+  have h := (Trivial.homeomorphProd M ℝ).continuous.comp <|
+    Continuous.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ)
+      g.contMDiff.continuous hY hZ
+  simpa only [Function.comp_def, Trivial.homeomorphProd_apply] using continuous_snd.comp h
 
 /-- Evaluation of a nondegenerate metric is symmetric in its tangent arguments. -/
 theorem apply_comm (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
@@ -367,6 +379,19 @@ theorem chartMetric_extChartAt_self_apply (x₀ : M) (u w : E) :
     ← Trivialization.symmL_apply (R := ℝ) _ hbase, ← Trivialization.symmL_apply (R := ℝ) _ hbase,
     symmL_trivializationAt_self, symmL_trivializationAt_self]
 
+/-- At the centre of its chart, the chart metric is the metric itself, as a bilinear form. -/
+theorem chartMetric_extChartAt_self (x₀ : M) :
+    g.chartMetric x₀ (extChartAt I x₀ x₀) = g x₀ :=
+  ContinuousLinearMap.ext fun u ↦ ContinuousLinearMap.ext fun w ↦
+    g.chartMetric_extChartAt_self_apply x₀ u w
+
+/-- Lowering the regularity of a metric does not change its chart metric. -/
+@[simp]
+theorem chartMetric_ofLE {l : ℕ∞ω} (hlk : l ≤ k) (x₀ : M) :
+    (g.ofLE hlk).chartMetric x₀ = g.chartMetric x₀ := by
+  funext z
+  simp only [chartMetric_def, inCoordinates_eq_tangentBilinFormInCoordinates, ofLE_apply]
+
 /-- At the centre of its chart, the Gram matrix of the chart metric in a basis `b` of the model
 space is the Gram matrix of the metric. -/
 theorem toMatrix₂_chartMetric_extChartAt_self {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -382,6 +407,12 @@ theorem isSymm_chartMetric {z : E} (hz : z ∈ (extChartAt I x₀).target) :
     LinearMap.IsSymm (g.chartMetric x₀ z).toBilinForm :=
   LinearMap.BilinForm.isSymm_iff.1 <|
     g.isSymm_inCoordinates x₀ (by simpa using (extChartAt I x₀).map_target hz)
+
+/-- Near the chart image of its centre, within `range I`, the chart metric is symmetric. -/
+theorem eventually_isSymm_chartMetric (x₀ : M) :
+    ∀ᶠ z in 𝓝[Set.range I] extChartAt I x₀ x₀, (g.chartMetric x₀ z).toBilinForm.IsSymm :=
+  Filter.eventually_of_mem (extChartAt_target_mem_nhdsWithin x₀) fun _ hz ↦
+    LinearMap.BilinForm.isSymm_iff.mpr (g.isSymm_chartMetric hz)
 
 /-- The chart metric is nondegenerate at every point of the chart target. -/
 theorem nondegenerate_chartMetric {z : E} (hz : z ∈ (extChartAt I x₀).target) :

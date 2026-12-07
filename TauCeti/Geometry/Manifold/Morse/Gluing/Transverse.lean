@@ -10,7 +10,6 @@ import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Calculus.Morse.Gluing.Centre
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Data.Set.Function
-import TauCeti.Geometry.Manifold.Morse.Bott.LevelCrossing
 
 /-!
 # Half-open gluing charts into a transverse set
@@ -35,7 +34,7 @@ of compactified one-dimensional moduli spaces:
   trajectory from `q` to `r`, with `ind q = ind r + 1`, the pairs are the trajectories from `p` to
   `r` recorded on two levels, and the chart is the boundary chart of the compactified space of
   index-two trajectories at a broken trajectory
-  (`IsMorseSmale.exists_homeomorph_Ico_of_mem_unstableSet_inter_stableSet`), whose boundary points
+  (see `TauCeti.Geometry.Manifold.Morse.Boundary.Gluing`), whose boundary points
   therefore come in pairs (`TauCeti.even_ncard_of_forall_exists_homeomorph_Ico`).
 * **Morse–Smale pairs.** For `Z` the stable manifold of a critical point of a second
   pseudo-gradient, the chart is the boundary chart at a configuration breaking at the source of the
@@ -78,9 +77,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `IsMorseSmale.exists_homeomorph_Ico_of_isSliceChart`: the half-open gluing chart into a
   transverse set, also through the critical point `q`.
-* `IsMorseSmale.exists_homeomorph_Ico_of_mem_unstableSet_inter_stableSet`: for consecutive
-  indices, a broken trajectory has a neighbourhood homeomorphic to `[0, δ)` among the unbroken
-  trajectories recorded on two levels.
 
 ## References
 
@@ -1305,122 +1301,6 @@ theorem IsMorseSmale.exists_homeomorph_Ico_of_isSliceChart {hX : IsAdaptedPseudo
         rw [Flow.map_add, ht, hss', ← ht', Flow.map_neg_apply_map])
   exact exists_homeomorph_Ico_of_gluingArc hpq' ha₁ hδ hfa₁.1 hfy₁.1 hfyq hBc hB₀ hBS
     hBq hBinj' hBfwd
-
-/-- **The level cut of a stable manifold at a broken trajectory.** For a point `a₂` of a
-trajectory from `q` to `r`, with `ind q = ind r + 1`, the level cut `W^s(r) ∩ {f = f a₂}` is
-flattened near `a₂` by a chart of the maximal atlas onto a subspace of dimension `n - ind q`, and
-is transverse to `W^u(q)` at `a₂`. -/
-private theorem IsMorseSmale.exists_isSliceChart_stableSet_inter_level
-    {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-    {q r a₂ : M}
-    (hqr : manifoldMorseIndex 𝓘(ℝ, E) f q = manifoldMorseIndex 𝓘(ℝ, E) f r + 1)
-    (ha₂ : a₂ ∈ hX.flow.unstableSet q ∩ hX.flow.stableSet r) :
-    ∃ (L : Submodule ℝ E) (φZ : OpenPartialHomeomorph M E),
-      φZ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M ∧
-      IsSliceChart φZ (L : Set E) (hX.flow.stableSet r ∩ f ⁻¹' {f a₂}) ∧ a₂ ∈ φZ.source ∧
-      Module.finrank ℝ L + manifoldMorseIndex 𝓘(ℝ, E) f q = Module.finrank ℝ E ∧
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet r ∩ f ⁻¹' {f a₂}) a₂) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet q) a₂) = ⊤ := by
-  have hqr' : q ≠ r := by rintro rfl; omega
-  -- The level cut is the level slice of the invariant set `W^s(r)` at `a₂`, where `df ≠ 0`.
-  obtain ⟨L, φr, -, ha₂φr, hφr, hSr⟩ :=
-    hX.exists_isSliceChart_stableSet (hX.mfderiv_eq_zero_of_mem_stableSet ha₂.2) ha₂.2
-  have hB := hX.isBottAdaptedPseudoGradient
-  have hTr : IsInvariant hB.flow (hX.flow.stableSet r) :=
-    hX.isBottAdaptedPseudoGradient_flow ▸ hX.flow.isInvariant_stableSet r
-  have hy0 := hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hqr' ha₂
-  set T := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet r) a₂) with hTdef
-  set U := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet q) a₂)
-  -- `df` is `df_{a₂}` read on `E`, which is `TangentSpace 𝓘(ℝ, E) a₂` only by definition, so `rw`
-  -- cannot pass between `mvfderiv` and `df`; the `change` below restates `hspan` across this.
-  set df : E →ₗ[ℝ] ℝ := (mvfderiv 𝓘(ℝ, E) f a₂).toLinearMap
-  set v₀ : E := X a₂
-  have hXT : v₀ ∈ T := Submodule.subset_span
-    (hX.mem_mtangentConeAt_of_isInvariant (hX.flow.isInvariant_stableSet r) ha₂.2)
-  have hXU : v₀ ∈ U := Submodule.subset_span
-    (hX.mem_mtangentConeAt_of_isInvariant (hX.flow.isInvariant_unstableSet q) ha₂.1)
-  have hdf : df v₀ ≠ 0 := (hX.mvfderiv_apply_lt_zero a₂ hy0).ne
-  set K : Submodule ℝ E := LinearMap.ker df with hKdef
-  have hlevel : {x | f x = f a₂} = f ⁻¹' {f a₂} := by ext; simp
-  obtain ⟨φZ, ha₂φZ, hφZ, hZ⟩ := hB.exists_isSliceChart_inter_level_of_isInvariant hf.contMDiff
-    hTr ha₂.2 hy0 hφr ha₂φr hSr rfl
-  have hspan := hB.span_mtangentConeAt_inter_level_of_isInvariant hf.contMDiff hTr ha₂.2 hy0 hφr
-    ha₂φr hSr rfl
-  rw [hlevel] at hZ hspan
-  -- It has dimension `n - ind q`: cutting `W^s(r)` by the transverse hyperplane `ker df`.
-  have hdim : Module.finrank ℝ ↥(T ⊓ (mvfderiv 𝓘(ℝ, E) f a₂).ker) +
-      manifoldMorseIndex 𝓘(ℝ, E) f q = Module.finrank ℝ E := by
-    have hcut := hB.finrank_span_mtangentConeAt_inf_ker_add_one_of_isInvariant hTr ha₂.2 hy0
-    have hT := hX.finrank_span_mtangentConeAt_stableSet_add_manifoldMorseIndex ha₂.2
-    rw [← hTdef] at hT hcut
-    omega
-  -- Read the kernel of the differential on `E` (see `df`).
-  rw [← hTdef] at hspan
-  change _ = T ⊓ K at hspan
-  -- It is transverse to `W^u(q)`: a tangent vector of `W^s(r)` is a vector of the cut plus a
-  -- multiple of `X a₂`, which is tangent to `W^u(q)`.
-  have htr : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
-      (hX.flow.stableSet r ∩ f ⁻¹' {f a₂}) a₂) ⊔ U = ⊤ := by
-    rw [hspan]
-    refine top_unique ((h.span_mtangentConeAt_sup_eq_top ha₂).symm.le.trans
-      (sup_le (le_sup_right) fun v hv ↦ ?_))
-    have hv' : v - (df v / df v₀) • v₀ ∈ T ⊓ K := by
-      refine Submodule.mem_inf.2 ⟨T.sub_mem hv (T.smul_mem _ hXT), ?_⟩
-      rw [hKdef, LinearMap.mem_ker, map_sub, map_smul, smul_eq_mul, div_mul_cancel₀ _ hdf,
-        sub_self]
-    exact Submodule.mem_sup.2 ⟨_, hv', _, U.smul_mem _ hXU, sub_add_cancel _ _⟩
-  exact ⟨_, φZ, hφZ, hZ, ha₂φZ, hdim, htr⟩
-
-/-- **Gluing at a broken trajectory.** Let `X` be a Morse–Smale adapted pseudo-gradient for a
-Morse function `f` on a compact manifold, and `p`, `q`, `r` critical points of consecutive indices
-`ind p = ind q + 1 = ind r + 2`. Record trajectories from `p` to `r` by their points on two levels:
-take a point `a₁` of a trajectory from `p` to `q` and a point `a₂` of a trajectory from `q` to `r`,
-and let `S` be the set of pairs `(w₁, w₂)` of points of one trajectory from `p` to `r` with
-`f w₁ = f a₁` and `f w₂ = f a₂`. Then the broken trajectory `(a₁, a₂)` has a neighbourhood `N` in
-`S ∪ {(a₁, a₂)}` homeomorphic to a half-open interval `[0, δ)`, with `(a₁, a₂)` corresponding to
-`0`.
-
-So the broken trajectories are endpoints of the compactified space of index-two trajectories
-recorded on two levels, and every broken trajectory is a limit of unbroken ones. This is the case
-of `IsMorseSmale.exists_homeomorph_Ico_of_isSliceChart` in which the transverse set is the level
-cut `W^s(r) ∩ {f = f a₂}`. -/
-theorem IsMorseSmale.exists_homeomorph_Ico_of_mem_unstableSet_inter_stableSet
-    {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-    {p q r a₁ a₂ : M}
-    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
-    (hqr : manifoldMorseIndex 𝓘(ℝ, E) f q = manifoldMorseIndex 𝓘(ℝ, E) f r + 1)
-    (ha₁ : a₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q)
-    (ha₂ : a₂ ∈ hX.flow.unstableSet q ∩ hX.flow.stableSet r) :
-    ∃ (N : Set (M × M)) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
-      (e ⟨0, left_mem_Ico.2 hδ⟩ : M × M) = (a₁, a₂) ∧
-      N ⊆ insert (a₁, a₂) {w | w.1 ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r ∧
-        f w.1 = f a₁ ∧ f w.2 = f a₂ ∧ ∃ t, hX.flow t w.1 = w.2} ∧
-      N ∈ 𝓝[insert (a₁, a₂) {w | w.1 ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r ∧
-        f w.1 = f a₁ ∧ f w.2 = f a₂ ∧ ∃ t, hX.flow t w.1 = w.2}] (a₁, a₂) := by
-  -- The transverse set is the level cut `W^s(r) ∩ {f = f a₂}`.
-  obtain ⟨L, φZ, hφZ, hZ, ha₂φZ, hdim, htr⟩ :=
-    h.exists_isSliceChart_stableSet_inter_level hf hqr ha₂
-  obtain ⟨N, δ, hδ, e, he₀, hN, hNw⟩ :=
-    h.exists_homeomorph_Ico_of_isSliceChart hf hpq ha₁ ha₂.1 hφZ hZ ha₂φZ ⟨ha₂.2, rfl⟩ hdim
-      htr
-  -- The recorded points of `W^u(p) ∩ Z` are the pairs of points of trajectories from `p` to `r`.
-  have hS : {w : M × M | w.2 ∈ hX.flow.unstableSet p ∩ (hX.flow.stableSet r ∩ f ⁻¹' {f a₂}) ∧
-      f w.1 = f a₁ ∧ ∃ t, hX.flow t w.1 = w.2} =
-      {w | w.1 ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r ∧
-        f w.1 = f a₁ ∧ f w.2 = f a₂ ∧ ∃ t, hX.flow t w.1 = w.2} := by
-    ext w
-    simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_singleton_iff]
-    constructor
-    · rintro ⟨⟨hu, hs, hw2⟩, hw1, t, ht⟩
-      rw [← ht] at hu hs
-      exact ⟨⟨(Flow.apply_mem_unstableSet_iff _ _).1 hu, (Flow.apply_mem_stableSet_iff _ _).1 hs⟩,
-        hw1, hw2, t, ht⟩
-    · rintro ⟨⟨hu, hs⟩, hw1, hw2, t, ht⟩
-      refine ⟨⟨?_, ?_, hw2⟩, hw1, t, ht⟩
-      · rw [← ht]; exact (Flow.apply_mem_unstableSet_iff _ _).2 hu
-      · rw [← ht]; exact (Flow.apply_mem_stableSet_iff _ _).2 hs
-  rw [hS] at hN hNw
-  exact ⟨N, δ, hδ, e, he₀, hN, hNw⟩
 
 end IsAdaptedPseudoGradient
 

@@ -23,6 +23,8 @@ increments of the curve.
 
 * `AbsolutelyContinuousOnInterval.variation_vectorMeasureIcc_eq_withDensity`: the variation
   measure has the metric derivative as its density on `(a, b]`.
+* `LipschitzOnWith.variation_vectorMeasureIcc_le`: for a `K`-Lipschitz curve the variation
+  measure is at most `K` times Lebesgue measure on `(a, b]`.
 * `AbsolutelyContinuousOnInterval.variation_vectorMeasureIcc_absolutelyContinuous` and
   `AbsolutelyContinuousOnInterval.variation_vectorMeasure_IccExtend_absolutelyContinuous`: the
   variation measures of the finite-horizon and of the whole-line Stieltjes vector measure are
@@ -32,6 +34,7 @@ increments of the curve.
 public section
 
 open MeasureTheory Set
+open scoped NNReal
 
 namespace AbsolutelyContinuousOnInterval
 
@@ -94,3 +97,19 @@ theorem variation_vectorMeasure_IccExtend_absolutelyContinuous
   exact hγ.variation_vectorMeasureIcc_absolutelyContinuous hBV hab
 
 end AbsolutelyContinuousOnInterval
+
+/-- The variation measure of the finite-horizon Stieltjes vector measure of a curve that is
+`K`-Lipschitz on `[a, b]` is at most `K` times Lebesgue measure on `(a, b]`. -/
+theorem LipschitzOnWith.variation_vectorMeasureIcc_le {E : Type*} [NormedAddCommGroup E]
+    [CompleteSpace E] {γ : ℝ → E} {a b : ℝ} {K : ℝ≥0} (hγ : LipschitzOnWith K γ (Icc a b))
+    (hBV : BoundedVariationOn γ (Icc a b)) (hab : a ≤ b) :
+    (hBV.vectorMeasureIcc hab).variation ≤ K • volume.restrict (Ioc a b) := by
+  have hac : AbsolutelyContinuousOnInterval γ a b :=
+    LipschitzOnWith.absolutelyContinuousOnInterval (by rwa [uIcc_of_le hab])
+  rw [hac.variation_vectorMeasureIcc_eq_withDensity hBV hab, ENNReal.smul_def,
+    ← withDensity_const]
+  refine withDensity_mono ?_
+  -- The Lipschitz bound on the speed holds on the interior `(a, b)`, which has full measure.
+  rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc.symm]
+  filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
+  exact hγ.metricDerivative_le (Icc_mem_nhds ht.1 ht.2)

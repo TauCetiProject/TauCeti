@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
+import TauCeti.MeasureTheory.Integral.Rectangle
 
 /-!
 # The energy of Floer cylinders with a flux term
@@ -49,7 +50,10 @@ paths `u (s, ·)`, from `s = 0` to `s = 1`. The identity over the strip therefor
 energy of a Floer cylinder is minus the integral of `Y_X` along the flow line from `u (s₀, ·)` to
 `u (s₁, ·)`: it is the drop of a primitive of `Y_X` from the input end to the output end. In
 particular, when `σ(J ·, ·)` is nonnegative this integral is nonpositive
-(`TauCeti.cylinderFluxAction_comp_prodMap_affine_nonpos`).
+(`TauCeti.cylinderFluxAction_comp_prodMap_affine_nonpos`). When `σ(J ·, ·)` is positive definite,
+the energy density is continuous and vanishes only where `∂_s u` does, so a Floer cylinder of zero
+energy over a nondegenerate rectangle does not depend on `s` there
+(`TauCeti.apply_eq_of_setIntegral_apply_apply_self_eq_zero`).
 
 ## Main results
 
@@ -62,6 +66,8 @@ particular, when `σ(J ·, ·)` is nonnegative this integral is nonpositive
   minus the action with a flux term of the rescaled cylinder.
 * `TauCeti.cylinderFluxAction_comp_prodMap_affine_nonpos`: the integral of the action one-form
   along a Floer cylinder is nonpositive.
+* `TauCeti.apply_eq_of_setIntegral_apply_apply_self_eq_zero`: a Floer cylinder of zero energy over
+  a nondegenerate rectangle does not depend on `s` there, when `σ(J ·, ·)` is positive definite.
 
 ## References
 
@@ -222,6 +228,61 @@ theorem setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add (hσ : IsSmoot
     fun z hz ↦ apply_apply_self_eq_neg_add_fluxDensity hu J (hJ z hz)
   rw [setIntegral_congr_fun measurableSet_Icc hpt, integral_neg, integral_add hA hFi,
     hσ.setIntegral_eq_rectangleIntegral hu hab, hflux]
+
+/-- **A Floer cylinder of zero energy does not depend on `s`.** Let `σ` be a continuous two-form,
+`X_t` a time-dependent vector field whose one-forms `θ_t = ι_(X_t) σ` are jointly continuous in
+the time and the point, and `u` a `C¹` map solving the Floer equation
+`∂_s u + J (∂_t u - X_t(u)) = 0` on a nondegenerate rectangle `[a₁, b₁] × [a₂, b₂]`, for
+structures `J` with `σ(J v, v) > 0` for every nonzero tangent vector `v`, as when `σ(J ·, ·)` is a
+metric. If its energy `∫ σ(J ∂_s u, ∂_s u)` over the rectangle vanishes, then `u (s, t) = u (a₁, t)`
+on the rectangle. -/
+theorem apply_eq_of_setIntegral_apply_apply_self_eq_zero [T2Space M] (hσ : IsSmoothForm I 0 σ)
+    {a b : ℝ × ℝ} (hab₁ : a.1 < b.1) (hab₂ : a.2 < b.2) (hθ : ∀ x, ∀ t ∈ Icc a.2 b.2,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
+        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
+          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
+          (RoughForm.interior (X q.1) σ q.2)) (t, x))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (J : (z : ℝ × ℝ) → AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Icc a b, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1) - X z.2 (u z)) = 0)
+    (hpos : ∀ z ∈ Icc a b, ∀ v : TangentSpace I (u z), v ≠ 0 → 0 < σ (u z) ![J z v, v])
+    (h : ∫ z in Icc a b, σ (u z) ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)),
+        mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] = 0)
+    {z : ℝ × ℝ} (hz : z ∈ Icc a b) : u z = u (a.1, z.2) := by
+  set g : ℝ × ℝ → ℝ := fun z ↦ σ (u z) ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)),
+    mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] with hg
+  -- The energy density is minus the area density minus the flux density, so it is continuous.
+  have hgc : ContinuousOn g (Icc a b) := continuousOn_apply_apply_self hσ hθ hu J hJ
+  have hg₀ : ∀ z ∈ Icc a b, 0 ≤ g z := fun z hz ↦ by
+    by_cases hv : mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) = 0
+    · simp only [hg, hv, map_zero]
+      exact ((σ (u z)).map_coord_zero 0 rfl).ge
+    · exact (hpos z hz _ hv).le
+  -- A continuous nonnegative function with zero integral vanishes on the rectangle.
+  rw [Icc_prod_eq] at hgc hg₀ h
+  have hg0 : EqOn g 0 (Icc a b) := by
+    rw [Icc_prod_eq]
+    exact eqOn_zero_of_setIntegral_rect_eq_zero hab₁ hab₂ hgc hg₀ h
+  -- So `∂_s u` vanishes on the rectangle, and each curve `s ↦ u (s, t)` is constant on it.
+  have hd (w : ℝ × ℝ) (hw : w ∈ Icc a b) : mfderiv 𝓘(ℝ, ℝ × ℝ) I u w (1, 0) = 0 := by
+    by_contra hv
+    exact (hpos w hw _ hv).ne' (hg0 hw)
+  have hc : MDifferentiable 𝓘(ℝ, ℝ) I fun s ↦ u (s, z.2) :=
+    (hu.comp (contDiff_id.prodMk contDiff_const).contMDiff).mdifferentiable one_ne_zero
+  have hc₀ (s : ℝ) (hs : s ∈ Ioo a.1 b.1) : mfderiv 𝓘(ℝ, ℝ) I (fun s ↦ u (s, z.2)) s = 0 := by
+    have hvel : Manifold.curveVelocity I (fun s ↦ u (s, z.2)) s = 0 := by
+      rw [Manifold.curveVelocity_eq_mfderiv_fst (f := fun s t ↦ u (s, t)) (t := z.2)
+        ((hu (s, z.2)).mdifferentiableAt one_ne_zero)]
+      exact hd (s, z.2) ⟨⟨hs.1.le, hz.1.2⟩, ⟨hs.2.le, hz.2.2⟩⟩
+    ext1
+    exact Manifold.curveVelocity_apply.symm.trans hvel
+  have hm : (a.1 + b.1) / 2 ∈ Ioo a.1 b.1 := ⟨by linarith, by linarith⟩
+  have hconst : EqOn (fun s ↦ u (s, z.2)) (fun _ ↦ u ((a.1 + b.1) / 2, z.2)) (Icc a.1 b.1) :=
+    EqOn.of_subset_closure (fun s hs ↦ hc.mdifferentiableOn.apply_eq_of_mfderiv_eq_zero isOpen_Ioo
+      isPreconnected_Ioo hc₀ hs hm) hc.continuous.continuousOn continuousOn_const
+      Ioo_subset_Icc_self (by rw [closure_Ioo hab₁.ne])
+  exact (hconst ⟨hz.1.1, hz.2.1⟩).trans (hconst ⟨le_rfl, hab₁.le⟩).symm
 
 /-- **The energy of a Floer cylinder with a flux term over a strip.** If a `C¹` map `u` solves the
 Floer equation `∂_s u + J (∂_t u - X_t(u)) = 0` on `[s₀, s₁] × [0, 1]`, its energy there is minus

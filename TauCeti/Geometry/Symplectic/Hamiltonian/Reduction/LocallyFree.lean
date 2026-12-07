@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
 public import TauCeti.Geometry.Symplectic.Manifold.Opens
 
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
+import TauCeti.Geometry.Manifold.GroupAction.Slice.Chart
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 import TauCeti.Topology.Algebra.GroupAction.SliceChart
 
@@ -63,17 +64,21 @@ Every element of `K` is kept, including those acting trivially on the slice: for
 acting on `ℂ²` with weights `(2, 2)` every point of a nonzero level has stabilizer `ℤ / 2`, and
 the chart retains it. No freeness of `G_c` on the level and no quotient manifold is used.
 
-**Transitions.** Two such charts are related by the group elements carrying points of one slice
-to points of the other. If `g • s₁ v₁ = s₂ v₂` for a second slice `s₂`, then near `v₁` there are a
-map `γ` to `G_c` and a map `φ` to the second slice, smooth at `v₁`, with `γ v₁ = g`, `φ v₁ = v₂` and
-`γ v • s₁ v = s₂ (φ v)` (`TauCeti.exists_contMDiffAt_smul_eq_slice_and_smul_eq_slice_iff`). The
-element `γ v` varies with `v`, but the level form is `G_c`-invariant and vanishes on the orbit
-directions of `G_c`, so it does not see `γ`: the transition `φ` pulls the form of the second chart
-back to that of the first at `v₁`
-(`mpullback_mpullback_eq_of_eventually_smul_eq`, in the namespace
-`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`, with the level form API in
-`TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace`). This holds for every arrow
-`g` between the two charts, not only for one transition per pair of orbits.
+**Transitions.** The level forms of different charts are compatible. If `g ∈ G_c` carries a point
+`s₁ v₁` of one slice to a point `s₂ v₂` of another, then near `v₁` the slice map of `s₂` gives a
+transition `φ`, with `φ v₁ = v₂`, and a map `γ` to `G_c`, with `γ v₁ = g`, both smooth at `v₁`, such
+that `γ v • s₁ v = s₂ (φ v)` (`TauCeti.exists_contMDiffAt_smul_eq_slice_and_smul_eq_slice_iff`); the
+other elements of `G_c` carrying `s₁ v` into the second slice differ from `γ v` by the stabilizer of
+that slice. Such a transition pulls the level form of the second slice back to that of the first
+near `v₁` (`exists_contMDiffAt_smul_eq_slice_and_mpullback_mpullback_eq`, in the same namespace).
+The element `γ v` varies with `v`, so the transition is not given by a single element of `G_c`, but
+the level form is `G_c`-invariant and vanishes on the orbit directions of `G_c`, since
+`σ(ξ_M, u) = ⟨dμ u, ξ⟩` vanishes for `u` tangent to the level, so it does not see `γ`. This
+compatibility holds for any maps into an arbitrary regular level
+(`mpullback_mpullback_eq_of_eventually_smul_eq`, with the level form API in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace`), for every arrow `g` between the
+two charts, not only for one transition per pair of orbits. Neither statement uses the
+nondegeneracy of `σ`.
 
 ## Main results
 
@@ -83,6 +88,9 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
   transverse to the orbits.
 * `exists_slice_isSymplectic_mpullback`: at a locally free point, a finite-isotropy slice on which
   the level form pulls back to a symplectic form invariant under the stabilizer.
+* `exists_contMDiffAt_smul_eq_slice_and_mpullback_mpullback_eq`: the transitions into a slice
+  through a given element of `G_c`, smooth and unique up to the stabilizer of the slice, preserve
+  the level form.
 
 ## References
 
@@ -97,7 +105,7 @@ public section
 noncomputable section
 
 open Module Set TopologicalSpace
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -295,6 +303,74 @@ theorem exists_slice_isSymplectic_mpullback [ProperSMul G M] (hσ : σ.IsSymplec
       (funext fun v ↦ ?_), hG]
     simp only [Function.comp_apply]
     rw [(hUinv k v v.property).2, SubMulAction.val_smul, Subgroup.smul_def]
+
+/-! ### Transitions between slices -/
+
+omit [FiniteDimensional ℝ F] in
+/-- **Arrow charts of a locally free level preserve the level form.** Let `s₂ : V → μ⁻¹(c)` be a
+slice whose slice map `(g, w) ↦ g • s₂ w` is a local diffeomorphism on `G_c × U₂`, for an open
+`U₂`, and on which `g ∈ G_c` carries `s₂ v` to `s₂ w`, for `v, w ∈ U₂`, exactly when `g` lies in
+a set `K` and `A g v = w`; the slices of `exists_slice_isSymplectic_mpullback`, with `K` the
+finite stabilizer and `A` its linear action, are of this kind. Let `s₁ : P → μ⁻¹(c)` be smooth at
+`v₁`, for instance another such slice, and let `g ∈ G_c` carry `s₁ v₁` to `s₂ v₂` with
+`v₂ ∈ U₂`. Then there are `γ : P → G_c` and a transition `φ : P → V`, smooth at `v₁`, with
+`γ v₁ = g` and `φ v₁ = v₂`, such that for `v` near `v₁`:
+
+* `φ v ∈ U₂` and `γ v • s₁ v = s₂ (φ v)`;
+* for `w ∈ U₂`, an element `k ∈ G_c` carries `s₁ v` to `s₂ w` exactly when `k (γ v)⁻¹ ∈ K` and
+  `A (k (γ v)⁻¹) (φ v) = w`;
+* `φ` pulls the level form of `s₂` back to that of `s₁` at `v`:
+  `φ^* ((i ∘ s₂)^* σ) = (i ∘ s₁)^* σ`, for the inclusion `i` of the level. -/
+theorem exists_contMDiffAt_smul_eq_slice_and_mpullback_mpullback_eq
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {s₂ : V → h.levelSubMulAction c}
+    {U₂ : Set V} (hU₂ : IsOpen U₂)
+    {K : Set ((Lie.coadjointRepresentation ℝ I G).stabilizer c)} {A : K → V → V}
+    {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
+    {J : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P] [IsManifold J 1 P]
+    {s₁ : P → h.levelSubMulAction c} {v₁ : P} {g : (Lie.coadjointRepresentation ℝ I G).stabilizer c}
+    {v₂ : V} (hv₂ : v₂ ∈ U₂) (hg : g • s₁ v₁ = s₂ v₂) :
+    letI := d.chartedSpace
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    IsLocalDiffeomorphOn (𝓘(ℝ, F).prod 𝓘(ℝ, V)) 𝓘(ℝ, Fin n → ℝ) ∞
+        (fun q : (Lie.coadjointRepresentation ℝ I G).stabilizer c × V ↦ q.1 • s₂ q.2)
+        (univ ×ˢ U₂) →
+      (∀ (k : (Lie.coadjointRepresentation ℝ I G).stabilizer c), ∀ v ∈ U₂, ∀ w ∈ U₂,
+        k • s₂ v = s₂ w ↔ ∃ hk : k ∈ K, A ⟨k, hk⟩ v = w) →
+      ContMDiffAt J 𝓘(ℝ, Fin n → ℝ) ∞ s₁ v₁ →
+      ∃ (γ : P → (Lie.coadjointRepresentation ℝ I G).stabilizer c) (φ : P → V),
+        ContMDiffAt J 𝓘(ℝ, F) ∞ γ v₁ ∧ ContMDiffAt J 𝓘(ℝ, V) ∞ φ v₁ ∧ γ v₁ = g ∧ φ v₁ = v₂ ∧
+        ∀ᶠ v in 𝓝 v₁, φ v ∈ U₂ ∧ γ v • s₁ v = s₂ (φ v) ∧
+          (∀ k : (Lie.coadjointRepresentation ℝ I G).stabilizer c, ∀ w ∈ U₂,
+            k • s₁ v = s₂ w ↔ ∃ hk : k * (γ v)⁻¹ ∈ K, A ⟨_, hk⟩ (φ v) = w) ∧
+          mpullback J 𝓘(ℝ, V) φ (mpullback 𝓘(ℝ, V) I' (fun y ↦ (s₂ y : M)) σ.val) v =
+            mpullback J I' (fun y ↦ (s₁ y : M)) σ.val v := by
+  let := d.chartedSpace
+  have := d.lieGroup
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  have := h.isManifold_levelSubMulAction hreg hn
+  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
+    (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
+  intro hloc hiff hs₁
+  obtain ⟨γ, φ, hγ, hφ, hγv₁, hφv₁, hev⟩ :=
+    exists_contMDiffAt_smul_eq_slice_and_smul_eq_slice_iff hU₂ hloc hiff hs₁ hv₂ hg
+  refine ⟨γ, φ, hγ, hφ, hγv₁, hφv₁, ?_⟩
+  -- The maps `γ`, `φ` and `s₁`, smooth at `v₁`, are `C¹` at every point near `v₁`.
+  have hγ1 := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1 (hγ.of_le (by simp))
+  have hφ1 := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1 (hφ.of_le (by simp))
+  have hs₁1 := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1 (hs₁.of_le (by simp))
+  filter_upwards [hev, eventually_eventually_nhds.2 hev, hγ1, hφ1, hs₁1]
+    with v ⟨hφU, hrel, hK⟩ hev' hγv hφv hs₁v
+  refine ⟨hφU, hrel, hK, ?_⟩
+  -- The slice `s₂` is smooth on `U₂`, as the slice map restricted to `{1} × U₂`.
+  have hs₂ : MDifferentiableAt 𝓘(ℝ, V) 𝓘(ℝ, Fin n → ℝ) s₂ (φ v) := by
+    have hA := ((hloc ⟨(1, φ v), mem_univ _, hφU⟩).contMDiffAt.mdifferentiableAt
+      (by simp)).comp (φ v) (mdifferentiableAt_const.prodMk mdifferentiableAt_id)
+    simpa only [Function.comp_def, one_smul] using hA
+  exact h.mpullback_mpullback_eq_of_eventually_smul_eq hreg hn d hG
+    (hγv.mdifferentiableAt one_ne_zero) (hs₁v.mdifferentiableAt one_ne_zero)
+    (hφv.mdifferentiableAt one_ne_zero) hs₂ (hev'.mono fun _ h' ↦ h'.2.1)
 
 end IsEquivariantMomentMap
 

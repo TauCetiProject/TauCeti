@@ -219,6 +219,14 @@ theorem majorana_mul_majorana_add_swap_of_ne {m : ℕ} {j k : Fin m} (hjk : j �
   rw [majorana_def, majorana_def, CliffordAlgebra.ι_mul_ι_add_swap,
     (isOrtho_cliffordForm_single hjk 1 1).polar_eq_zero, map_zero]
 
+/-- The anticommutator of two Majorana generators: `c_j * c_k + c_k * c_j = 2 δ_jk`. -/
+theorem majorana_mul_majorana_add_swap (m : ℕ) (j k : Fin m) :
+    majorana m j * majorana m k + majorana m k * majorana m j = if j = k then 2 else 0 := by
+  by_cases h : j = k
+  · subst h
+    simp [one_add_one_eq_two]
+  · simp [h, majorana_mul_majorana_add_swap_of_ne h]
+
 /-- Distinct Majorana generators anticommute: `c_j * c_k = -(c_k * c_j)`. -/
 theorem majorana_mul_majorana_comm_of_ne {m : ℕ} {j k : Fin m} (hjk : j ≠ k) :
     majorana m j * majorana m k = -(majorana m k * majorana m j) :=

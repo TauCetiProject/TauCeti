@@ -570,13 +570,8 @@ theorem eq_mul_conj_torusLinearPhase_div (hμ₀ : ∀ z : ℂ, μ z = μ₀ z *
     μ' x = μ x * conj (torusLinearPhase Λ (c' - c) (cexp_sub_eq_one_of_signTwisted hc hc') x) /
       torusLinearPhase Λ (c' - c) (cexp_sub_eq_one_of_signTwisted hc hc') x := by
   obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
-  rw [torusLinearPhase_mk, mul_div_assoc, conj_linearPhase_div, hμ₀, hμ₀', mul_assoc]
-  congr 1
-  simp only [linearPhase_apply, ← Complex.exp_add]
-  congr 1
-  simp only [smul_apply, sub_apply]
-  push_cast
-  ring
+  rw [torusLinearPhase_mk, mul_div_assoc, conj_linearPhase_div, hμ₀, hμ₀', mul_assoc,
+    ← linearPhase_add_left, smul_sub, add_sub_cancel]
 
 /-- **The realization of a twisted operator does not depend on the lift of its sign character.**
 Let `c` and `c'` be real linear forms lifting the same sign character `χ`, so that

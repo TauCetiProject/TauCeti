@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.CategoryTheory.Category.Preorder
+public import Mathlib.CategoryTheory.ConcreteCategory.Basic
 public import Mathlib.Geometry.Manifold.ChartedSpace
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.Glue
+import TauCeti.Topology.OpenPartialHomeomorph.ClosedBall
 
 /-!
 # Transport along paths of a presheaf on the subsets of a manifold
@@ -26,7 +28,10 @@ set `φ.symm '' K`, the transport is the unique map compatible with the restrict
 (`TauCeti.map_comp_chartTransportMap`), and this property together with compatibility with
 composition characterizes the transport (`TauCeti.eq_chartTransportMap`). Restrictions from `F M`
 to the points of `M` are parallel for this transport
-(`TauCeti.map_univ_comp_chartTransportMap`).
+(`TauCeti.map_univ_comp_chartTransportMap`). Conversely, in a concrete category, a family of
+elements of `F {x}` over an open set `V` that is invariant under transport along paths in `V` is
+represented on a closed ball of the chart at every point of `V`
+(`TauCeti.exists_map_eq_of_transport`).
 
 The main examples are the local homology groups `Hₖ(M, M ∖ S)`: with constant coefficients this is
 `TauCeti.localHomologySystem`, the orientation local system of `M` in the top degree, and with
@@ -389,6 +394,56 @@ theorem eq_chartTransportMap
     exact (hpatch P (γ.map continuous_subtypeVal) fun s ↦ (γ s).property).trans
       (P.chartTransportMap_mk hF (γ.map continuous_subtypeVal) fun s ↦ (γ s).property).symm
   exact eq_of_heq (Functor.hcongr_hom hG f)
+
+/-- **Transport-invariant families are represented on chart balls.** Let `F` take values in a
+concrete category, let `t` be a family of maps `F {x} ⟶ F {y}` along path classes satisfying the
+conclusion of `TauCeti.map_comp_chartTransportMap` along paths inside compact convex sets of
+charts (for instance the transport `TauCeti.chartTransportMap`), let `V` be open, and let
+`s x ∈ F {x}`, `x ∈ V`, be carried to each other by `t` along every path in `V`. Then every
+`x ∈ V` is the centre of a closed ball `K` of its chart, with `K` in the target of the chart and
+its image a neighbourhood of `x` inside `V`, such that some element of `F (φ.symm '' K)` restricts
+to `s y` at every point `y` of the image. -/
+theorem exists_map_eq_of_transport {FA : A → A → Type*} {CA : A → Type*}
+    [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA]
+    (t : ∀ {x y : FundamentalGroupoid M}, (x ⟶ y) → (F.obj (op {x.as}) ⟶ F.obj (op {y.as})))
+    (hchart : ∀ (φ : OpenPartialHomeomorph M E) {K : Set E}, Convex ℝ K → IsCompact K →
+      K ⊆ φ.target → ∀ {x y : M} (γ : Path x y) (hγ : ∀ s, γ s ∈ φ.symm '' K),
+        F.map (homOfLE (singleton_subset_iff.2 (γ.source ▸ hγ 0))).op ≫
+            t (Path.Homotopic.Quotient.mk γ :
+              FundamentalGroupoid.mk x ⟶ FundamentalGroupoid.mk y) =
+          F.map (homOfLE (singleton_subset_iff.2 (γ.target ▸ hγ 1))).op)
+    {V : Set M} (hV : IsOpen V) {s : ∀ x : V, ToType (F.obj (op {x.val}))}
+    (hs : ∀ {a b : M} (γ : Path a b) (hγ : ∀ τ, γ τ ∈ V),
+      t (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk a ⟶ FundamentalGroupoid.mk b)
+        (s ⟨a, γ.source ▸ hγ 0⟩) = s ⟨b, γ.target ▸ hγ 1⟩)
+    (x : V) :
+    ∃ r > 0, closedBall (chartAt E (x : M) x) r ⊆ (chartAt E (x : M)).target ∧
+      ∃ hKV : (chartAt E (x : M)).symm '' closedBall (chartAt E (x : M) x) r ⊆ V,
+      (chartAt E (x : M)).symm '' closedBall (chartAt E (x : M) x) r ∈ 𝓝 (x : M) ∧
+      ∃ β : ToType (F.obj (op ((chartAt E (x : M)).symm '' closedBall (chartAt E (x : M) x) r))),
+        ∀ y (hy : y ∈ (chartAt E (x : M)).symm '' closedBall (chartAt E (x : M) x) r),
+          F.map (homOfLE (singleton_subset_iff.2 hy)).op β = s ⟨y, hKV hy⟩ := by
+  let φ := chartAt E (x : M)
+  have hx : (x : M) ∈ φ.source := mem_chart_source E (x : M)
+  obtain ⟨r, hr, hrt, hrV, hrn⟩ :=
+    φ.exists_symm_image_closedBall_subset hx (hV.mem_nhds x.property)
+  let K := closedBall (φ x) r
+  have hxK : φ x ∈ K := mem_closedBall_self hr.le
+  have hxS : (x : M) ∈ φ.symm '' K := ⟨φ x, hxK, φ.left_inv hx⟩
+  -- The restriction to the centre is an isomorphism; lift `s x` through it.
+  have hiso := hF φ (convex_closedBall _ _) (isCompact_closedBall _ _) hrt hx hxK
+  let e := asIso (F.map (homOfLE (singleton_subset_iff.2 hxS)).op)
+  refine ⟨r, hr, hrt, hrV, hrn, e.inv (s x), fun y hy ↦ ?_⟩
+  -- Transport along a path from the centre inside the ball.
+  have hpc : IsPathConnected (φ.symm '' K) :=
+    ((convex_closedBall _ _).isPathConnected ⟨φ x, hxK⟩).image'
+      (φ.symm.continuousOn.mono hrt)
+  obtain ⟨γ, hγ⟩ := hpc.joinedIn _ hxS y hy
+  have h := ConcreteCategory.congr_hom
+    (hchart φ (convex_closedBall _ _) (isCompact_closedBall _ _) hrt γ hγ) (e.inv (s x))
+  rw [ConcreteCategory.comp_apply] at h
+  rw [← h, ← hs γ fun τ ↦ hrV (hγ τ)]
+  exact congrArg _ (e.inv_hom_id_apply (s x))
 
 /-- **Restrictions of a global section are parallel.** The restrictions `F M ⟶ F {x}` to the points
 of `M` are compatible with the transport along every path class. -/
