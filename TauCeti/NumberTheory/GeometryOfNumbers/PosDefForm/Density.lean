@@ -134,18 +134,13 @@ theorem isGreatest_packingRadius [NeZero n] :
   have hnorm : ‖(p : FormSpace A)‖ = 2 * A.packingRadius := by
     rw [packingRadius_def, mul_div_cancel₀ _ two_ne_zero, ← hx, ← norm_sq_stdLatticeEquiv,
       Real.sqrt_sq (norm_nonneg _)]
-  have hhalf : 2⁻¹ * ‖(p : FormSpace A)‖ = A.packingRadius := by
-    rw [hnorm]
-    ring
+  have hmid : ‖(2⁻¹ : ℝ) • (p : FormSpace A)‖ = A.packingRadius := by
+    simp [norm_smul, hnorm]
   -- The midpoint of `0` and `p` lies at distance `ρ(A) < r` from both.
   refine Set.not_disjoint_iff.2 ⟨(2⁻¹ : ℝ) • (p : FormSpace A), ?_, ?_⟩ (hr hp0)
-  · rw [mem_ball, dist_eq_norm, show (2⁻¹ : ℝ) • (p : FormSpace A) - p =
-      (-2⁻¹ : ℝ) • (p : FormSpace A) by module, norm_smul, Real.norm_eq_abs, abs_neg,
-      abs_of_pos (by norm_num), hhalf]
-    exact hlt
-  · rw [mem_ball, Submodule.coe_zero, dist_zero_right, norm_smul, Real.norm_eq_abs,
-      abs_of_pos (by norm_num), hhalf]
-    exact hlt
+  · have hsub : (p : FormSpace A) - (2⁻¹ : ℝ) • p = (2⁻¹ : ℝ) • p := by module
+    rwa [mem_ball, dist_comm, dist_eq_norm, hsub, hmid]
+  · simpa [hmid] using hlt
 
 /-! ### Center density and density -/
 
