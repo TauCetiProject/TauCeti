@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.CyclicRoots
 import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.RingTheory.Idempotents.RootOfOne
