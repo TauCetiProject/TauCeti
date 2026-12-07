@@ -423,17 +423,15 @@ theorem ballGreenKernel_le_newtonianKernel_sub (hn : n ≠ 1) (x y : EuclideanSp
 on the line `⟪x, y⟫² = ‖x‖² ‖y‖²`, so the reflection polynomial is `(1 - ⟪x, y⟫)²`. -/
 theorem ballGreenCorrector_one (x y : EuclideanSpace ℝ (Fin 1)) :
     ballGreenCorrector 1 x y = -|1 - ⟪x, y⟫_ℝ| / 2 := by
-  have hvol : volume.real (ball (0 : EuclideanSpace ℝ (Fin 1)) 1) = 2 := by
-    rw [Measure.real_def, EuclideanSpace.volume_ball_fin_one]
-    norm_num
   have hP : ‖x‖ ^ 2 * ‖y‖ ^ 2 - 2 * ⟪x, y⟫_ℝ + 1 = (1 - ⟪x, y⟫_ℝ) ^ 2 := by
     have hxy : ⟪x, y⟫_ℝ = x 0 * y 0 := by simp [PiLp.inner_apply, mul_comm]
     rw [hxy, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq]
     simp only [Fin.sum_univ_one]
     ring
-  rw [ballGreenCorrector_def, hvol, hP, show (2 - ((1 : ℕ) : ℝ)) / 2 = 1 / 2 by norm_num,
-    ← Real.sqrt_eq_rpow, Real.sqrt_sq_eq_abs]
-  norm_num
+  have hexp : (2 - (1 : ℝ)) / 2 = 1 / 2 := by norm_num
+  rw [ballGreenCorrector_def,
+    volume_real_ball_of_finrank_eq_one finrank_euclideanSpace_fin 0 zero_le_one, hP, Nat.cast_one,
+    hexp, ← Real.sqrt_eq_rpow, Real.sqrt_sq_eq_abs]
   ring
 
 /-- **The Green kernel of the unit interval.** In dimension one

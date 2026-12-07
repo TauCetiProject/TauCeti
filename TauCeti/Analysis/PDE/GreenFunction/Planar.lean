@@ -186,9 +186,8 @@ theorem planarGreenKernel_le_planarNewtonianKernel_sub_iff {a z : ℂ} :
     planarGreenKernel a z ≤ planarNewtonianKernel (z - a) ↔
       ‖1 - starRingEnd ℂ a * z‖ ≤ 1 := by
   have hc : 0 < (2 * Real.pi)⁻¹ := inv_pos.mpr (mul_pos (by norm_num) Real.pi_pos)
-  rw [planarGreenKernel_def, sub_le_self_iff, planarNewtonianKernel_def,
-    ← Real.log_nonpos_iff (norm_nonneg _)]
-  constructor <;> intro h <;> nlinarith
+  rw [planarGreenKernel_def, sub_le_self_iff, planarNewtonianKernel_def, neg_mul, ← mul_neg,
+    mul_nonneg_iff_of_pos_left hc, neg_nonneg, Real.log_nonpos_iff (norm_nonneg _)]
 
 /-- **The planar Green kernel is not dominated by the Newtonian kernel.** For every pole `a ≠ 0`,
 `Φ(-a - a) < G(a, -a)`: the reflected point gives `‖1 - conj a * (-a)‖ = 1 + ‖a‖² > 1`. So, unlike
