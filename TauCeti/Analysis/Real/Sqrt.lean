@@ -25,9 +25,9 @@ Doubling the argument does not decrease the square root, with no sign hypothesis
 for `x ≤ 0`. Powers of `(√a)⁻¹` absorb integer
 powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the
 normalisation that leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem.
-Taking square roots turns a bound `Z ≤ (K² / r) (T + T')` with `T, T' ≥ 0` into
-`√Z ≤ K r^(-1/2) (√T + √T')`, the shape of `L²` estimates that gain a power of a large
-parameter `r`.
+Taking square roots turns a bound `Z ≤ (K² / r) (T + T')` into
+`√Z ≤ K r^(-1/2) (√T + √T')`, with no sign hypothesis on `T` or `T'`, the shape of `L²`
+estimates that gain a power of a large parameter `r`.
 
 The rational square-root map `k ↦ 2√k / (1 + k)` has complementary square
 `((1 - k) / (1 + k))²` and inverts `k ↦ (1 - √(1 - k²)) / (1 + √(1 - k²))` up to sign.
