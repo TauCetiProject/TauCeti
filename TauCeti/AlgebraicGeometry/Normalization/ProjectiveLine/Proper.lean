@@ -50,7 +50,9 @@ flat model of `F` over `Spec R`, of finite presentation.
 The proofs of separatedness and universal closedness follow those for the two-chart model of a
 function field over a field (`TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Separated` and
 `TauCeti.AlgebraicGeometry.Curves.TwoChartModel.UniversallyClosed`), with integral closures of
-`R[u]` and `R[u⁻¹]` in place of holomorphy rings.
+`R[u]` and `R[u⁻¹]` in place of holomorphy rings. Both models use the shared gluing criterion
+`AlgebraicGeometry.IsSeparated.pushout_desc_specMap` and the shared two-chart case split
+`AlgebraicGeometry.ValuativeCommSq.hasLift_of_twoCharts`.
 
 ## Main results
 
@@ -139,36 +141,13 @@ private theorem lift_surjective :
     Subtype.ext ?_⟩
   simp [mul_right_comm _ (z : B), ← mul_pow]
 
-/-- The overlap of the two charts is a closed subscheme of their product over `R`. -/
-private theorem isClosedImmersion_lift :
-    IsClosedImmersion (pullback.lift _ _ (specMap_algebraMap_condition R u)) := by
-  -- Through `Spec A₀ ×_R Spec A∞ ≅ Spec (A₀ ⊗_R A∞)`, the overlap map is `Spec` of the
-  -- multiplication `A₀ ⊗_R A∞ → A₀∞`.
-  have e : pullback.lift _ _ (specMap_algebraMap_condition R u) =
-      Spec.map (CommRingCat.ofHom (Algebra.TensorProduct.lift (finiteChartRestriction R u)
-        (infinityChartRestriction R u) fun _ _ ↦ .all _ _).toRingHom) ≫
-        (pullbackSpecIso R _ _).inv := by
-    apply pullback.hom_ext
-    · simp only [AlgHom.toRingHom_eq_coe, Category.assoc, limit.lift_π, PullbackCone.mk_pt,
-        PullbackCone.mk_π_app, pullbackSpecIso_inv_fst, ← Spec.map_comp]
-      congr 1
-      ext
-      simp
-    · simp only [AlgHom.toRingHom_eq_coe, Category.assoc, limit.lift_π, PullbackCone.mk_pt,
-        PullbackCone.mk_π_app, pullbackSpecIso_inv_snd, ← Spec.map_comp]
-      congr 1
-      ext
-      simp
-  rw [e, MorphismProperty.cancel_right_of_respectsIso (P := @IsClosedImmersion)]
-  exact .spec_of_surjective _ (lift_surjective R u)
-
 /-- **The normalized projective line is separated.** By Mathlib's instances, every morphism out
 of it, in particular its structure morphism to `Spec R`, is then separated. -/
 instance : (projectiveLineNormalization R u).IsSeparated := by
   have := isOpenImmersion_specMap_finiteChartRestriction R u
   have := isOpenImmersion_specMap_infinityChartRestriction R u
-  have : IsSeparated (pushout.desc _ _ (specMap_algebraMap_condition R u)) :=
-    (IsSeparated.pushout_desc_iff _ _ _ _ _).mpr (isClosedImmersion_lift R u)
+  have := IsSeparated.pushout_desc_specMap _ _ (lift_surjective R u)
+    (specMap_algebraMap_condition R u)
   have : IsSeparated (projectiveLineNormalization R u ↘ Spec (.of R)) := by
     rw [over_eq]
     infer_instance
@@ -207,9 +186,11 @@ private theorem hasLift_of_isInteger {X : Scheme.{u}} [X.Over (Spec (.of R))]
     | mem y hy =>
       obtain rfl := Set.mem_singleton_iff.mp hy
       have hgen : algebraMap (adjoin R {(v : B)}) (integralClosure (adjoin R {(v : B)}) B)
-          ⟨v, subset_adjoin hy⟩ = v.integralClosureAdjoinGen R := by
-        rw [← SetLike.coe_eq_coe, Units.coe_integralClosureAdjoinGen]
-        rfl
+          ⟨v, subset_adjoin hy⟩ = v.integralClosureAdjoinGen R :=
+        -- Both sides are `v` in `B`: the inclusions into `B` are the algebra maps to `B`.
+        Subtype.ext ((IsScalarTower.algebraMap_apply (adjoin R {(v : B)})
+          (integralClosure (adjoin R {(v : B)}) B) B ⟨v, subset_adjoin hy⟩).symm.trans
+            (v.coe_integralClosureAdjoinGen (R := R)).symm)
       simpa only [g, RingHom.comp_apply, hgen] using hv
     | algebraMap r => exact ⟨κ r, congr($hR r).symm⟩
     | add y w hy hw hy' hw' =>
@@ -224,69 +205,17 @@ private theorem hasLift_of_isInteger {X : Scheme.{u}} [X.Over (Spec (.of R))]
   ext b
   exact g.codRestrictOfInjective_comp_apply _ _ hg b
 
-/-- Moving a point between two charts through their overlap: let `Spec A₁₂` be the overlap of
-charts `Spec A₁` and `Spec A₂` of `X`, where `A₁ → A₁₂` is the localization away from `s`, and let
-`s' ∈ A₂` restrict to the inverse of `s`. A `K`-point `Spec φ` of the first chart with `φ s ≠ 0`
-lies in the overlap, so it is a `K`-point `Spec ψ` of the second chart, and `ψ s' = (φ s)⁻¹`. -/
-private theorem exists_specMap_comp_eq {X : Scheme.{u}} {A₁ A₂ A₁₂ : CommRingCat.{u}}
-    (r₁ : A₁ ⟶ A₁₂) (r₂ : A₂ ⟶ A₁₂) (c₁ : Spec A₁ ⟶ X) (c₂ : Spec A₂ ⟶ X)
-    (w : Spec.map r₁ ≫ c₁ = Spec.map r₂ ≫ c₂) (s : A₁) (s' : A₂)
-    (hloc : letI := r₁.hom.toAlgebra; IsLocalization.Away s A₁₂) (hss' : r₁ s * r₂ s' = 1)
-    {K : Type u} [Field K] (φ : A₁ ⟶ .of K) (hφ : φ s ≠ 0) :
-    ∃ ψ : A₂ ⟶ .of K, Spec.map ψ ≫ c₂ = Spec.map φ ≫ c₁ ∧ ψ s' = (φ s)⁻¹ := by
-  let := r₁.hom.toAlgebra
-  -- `φ` extends to the overlap, the localization of `A₁` away from `s`.
-  have hu : IsUnit (φ s) := isUnit_iff_ne_zero.mpr hφ
-  let l := IsLocalization.Away.lift s (S := A₁₂) (g := φ.hom) hu
-  have hl : r₁ ≫ CommRingCat.ofHom l = φ :=
-    CommRingCat.hom_ext (IsLocalization.Away.lift_comp s hu)
-  have hls : l (r₂ s') * φ s = 1 := by
-    rw [← IsLocalization.Away.lift_eq (S := A₁₂) s hu s, ← map_mul, mul_comm]
-    exact (congrArg l hss').trans (map_one l)
-  refine ⟨r₂ ≫ CommRingCat.ofHom l, ?_, eq_inv_of_mul_eq_one_left hls⟩
-  rw [Spec.map_comp_assoc, ← w, ← Spec.map_comp_assoc, hl]
-
 /-- **The normalized projective line satisfies the existence part of the valuative criterion**
 over `Spec R`: for a valuation ring `V` with fraction field `K`, every `K`-point of
 `projectiveLineNormalization R u` over a `V`-point of `Spec R` extends to a `V`-point. -/
 theorem valuativeCriterion_existence :
-    ValuativeCriterion.Existence (projectiveLineNormalization R u ↘ Spec (.of R)) := by
-  intro S
-  -- `Spec K` is a single point, so the `K`-point factors through any chart containing its image.
-  obtain ⟨q⟩ : Nonempty (Spec (.of S.K)) := inferInstanceAs (Nonempty (PrimeSpectrum S.K))
-  have hsub {Y : Scheme.{u}} (ι : Y ⟶ projectiveLineNormalization R u)
-      (h : S.i₁ q ∈ Set.range ι) : Set.range S.i₁ ⊆ Set.range ι := by
-    rintro _ ⟨q', rfl⟩
-    rwa [Subsingleton.elim (α := PrimeSpectrum S.K) q' q]
+    ValuativeCriterion.Existence (projectiveLineNormalization R u ↘ Spec (.of R)) := fun S ↦
   -- `u` on the finite chart and `u⁻¹` on the chart at infinity are inverse on the overlap.
-  have huu : finiteChartRestriction R u (u.integralClosureAdjoinGen R) *
-      infinityChartRestriction R u (u⁻¹.integralClosureAdjoinGen R) = 1 :=
-    Subtype.ext (by simp)
-  rcases (Set.ext_iff.mp (range_ιFinite_union_range_ιInfinity R u) (S.i₁ q)).mpr trivial with
-    hq | hq
-  · let φ := Spec.preimage (IsOpenImmersion.lift (ιFinite R u) S.i₁ (hsub _ hq))
-    have hφ : Spec.map φ ≫ ιFinite R u = S.i₁ := by
-      simp only [φ, Spec.map_preimage, IsOpenImmersion.lift_fac]
-    by_cases hV : IsLocalization.IsInteger S.R (φ (u.integralClosureAdjoinGen R))
-    · exact hasLift_of_isInteger R S u _ (ιFinite_over R u) φ hφ hV
-    -- Otherwise `φ u` is nonzero with inverse in `V`, and the point lies on the chart at infinity.
-    have h0 : φ (u.integralClosureAdjoinGen R) ≠ 0 := fun h ↦ hV (h ▸ IsLocalization.isInteger_zero)
-    obtain ⟨ψ, hψ, hψu⟩ := exists_specMap_comp_eq _ _ _ _ (condition R u) _ _
-      (isLocalization_away_finiteChartRestriction R u) huu φ h0
-    refine hasLift_of_isInteger R S u⁻¹ _ (ιInfinity_over R u) ψ (hψ.trans hφ) ?_
-    exact hψu ▸ (ValuationRing.isInteger_or_isInteger S.R (φ _)).resolve_left hV
-  · let ψ := Spec.preimage (IsOpenImmersion.lift (ιInfinity R u) S.i₁ (hsub _ hq))
-    have hψ : Spec.map ψ ≫ ιInfinity R u = S.i₁ := by
-      simp only [ψ, Spec.map_preimage, IsOpenImmersion.lift_fac]
-    by_cases hV : IsLocalization.IsInteger S.R (ψ (u⁻¹.integralClosureAdjoinGen R))
-    · exact hasLift_of_isInteger R S u⁻¹ _ (ιInfinity_over R u) ψ hψ hV
-    -- Otherwise `ψ u⁻¹` is nonzero with inverse in `V`, and the point lies on the finite chart.
-    have h0 : ψ (u⁻¹.integralClosureAdjoinGen R) ≠ 0 :=
-      fun h ↦ hV (h ▸ IsLocalization.isInteger_zero)
-    obtain ⟨φ, hφ, hφu⟩ := exists_specMap_comp_eq _ _ _ _ (condition R u).symm _ _
-      (isLocalization_away_infinityChartRestriction R u) (by rw [mul_comm]; exact huu) ψ h0
-    refine hasLift_of_isInteger R S u _ (ιFinite_over R u) φ (hφ.trans hψ) ?_
-    exact hφu ▸ (ValuationRing.isInteger_or_isInteger S.R (ψ _)).resolve_left hV
+  S.hasLift_of_twoCharts _ _ _ _ (condition R u) (range_ιFinite_union_range_ιInfinity R u) _ _
+    (isLocalization_away_finiteChartRestriction R u)
+    (isLocalization_away_infinityChartRestriction R u) (Subtype.ext (by simp))
+    (fun φ hφ hV ↦ hasLift_of_isInteger R S u _ (ιFinite_over R u) φ hφ hV)
+    (fun ψ hψ hV ↦ hasLift_of_isInteger R S u⁻¹ _ (ιInfinity_over R u) ψ hψ hV)
 
 /-- **The normalized projective line is universally closed over `Spec R`**, by the valuative
 criterion: it is quasi-compact, being covered by two affine charts. -/
@@ -299,14 +228,15 @@ instance : UniversallyClosed (projectiveLineNormalization R u ↘ Spec (.of R)) 
 rings `A₀` and `A∞` are finitely generated `R`-algebras. -/
 instance [FiniteType R (finiteChart R u)] [FiniteType R (infinityChart R u)] :
     LocallyOfFiniteType (projectiveLineNormalization R u ↘ Spec (.of R)) := by
-  -- Instance search does not find that `LocallyOfFiniteType` is local at the source, so the
-  -- instance coming from its ring-hom property is supplied by hand.
-  have := HasRingHomProperty.instIsZariskiLocalAtSource (P := @LocallyOfFiniteType)
-  exact over_of_isZariskiLocalAtSource R u _
-    ((HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mpr
-      (RingHom.finiteType_algebraMap.mpr inferInstance))
-    ((HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mpr
-      (RingHom.finiteType_algebraMap.mpr inferInstance))
+  have := isOpenImmersion_specMap_finiteChartRestriction R u
+  have := isOpenImmersion_specMap_infinityChartRestriction R u
+  have : LocallyOfFiniteType (Spec.map (CommRingCat.ofHom (algebraMap R (finiteChart R u)))) :=
+    HasRingHomProperty.Spec_iff.mpr (RingHom.finiteType_algebraMap.mpr inferInstance)
+  have : LocallyOfFiniteType (Spec.map (CommRingCat.ofHom (algebraMap R (infinityChart R u)))) :=
+    HasRingHomProperty.Spec_iff.mpr (RingHom.finiteType_algebraMap.mpr inferInstance)
+  have := LocallyOfFiniteType.pushout_desc _ _ _ _ (specMap_algebraMap_condition R u)
+  rw [over_eq]
+  infer_instance
 
 /-- **The normalized projective line is proper over `Spec R`** when both chart rings `A₀` and `A∞`
 are finitely generated `R`-algebras: it is separated and universally closed in general. -/
