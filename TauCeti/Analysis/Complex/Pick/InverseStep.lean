@@ -89,9 +89,9 @@ theorem IsSchurFunction.schurUnstep {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ →
     (differentiableOn_id.mul hg.differentiableOn) (mapsTo_ball_mul_self hg.mapsTo)
 
 /-- For `‖γ‖ < 1` and a function `g` that maps the open unit disc into the closed unit disc and
-is differentiable at `0`, the Schur step of `schurUnstep γ g` equals `g` on the open unit disc. -/
+is continuous at `0`, the Schur step of `schurUnstep γ g` equals `g` on the open unit disc. -/
 theorem eqOn_schurStep_schurUnstep {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ → ℂ}
-    (hg : MapsTo g (ball 0 1) (closedBall 0 1)) (hg₀ : DifferentiableAt ℂ g 0) :
+    (hg : MapsTo g (ball 0 1) (closedBall 0 1)) (hg₀ : ContinuousAt g 0) :
     EqOn (schurStep (schurUnstep γ g)) g (ball 0 1) := by
   have hconj : EqOn (schwarzPickConjugate (schurUnstep γ g) 0) (fun z ↦ z * g z) (ball 0 1) := by
     intro z hz
@@ -106,7 +106,12 @@ theorem eqOn_schurStep_schurUnstep {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ → 
   rw [schurStep_eq_dslope_schwarzPickConjugate]
   rcases eq_or_ne z 0 with rfl | hne
   · rw [dslope_same, hev.deriv_eq]
-    exact ((hasDerivAt_id (0 : ℂ)).mul hg₀.hasDerivAt).deriv.trans (by simp)
+    have hd : HasDerivAt (fun z ↦ z * g z) (g 0) 0 := by
+      rw [hasDerivAt_iff_tendsto_slope]
+      refine (hg₀.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
+      filter_upwards [self_mem_nhdsWithin] with z hz
+      rw [slope_def_field, zero_mul, sub_zero, sub_zero, mul_div_cancel_left₀ _ hz]
+    exact hd.deriv
   · rw [dslope_of_ne _ hne, slope_def_field, hconj hz, schwarzPickConjugate_apply_zero]
     simp only [sub_zero]
     exact mul_div_cancel_left₀ _ hne
