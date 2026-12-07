@@ -39,14 +39,15 @@ which `TauCeti.TypeDStructure.typeABoxTypeD` constructs the box tensor product.
 `ρ₁, ρ₂, ρ₃` of `Z` are `σ₃, σ₂, σ₁` seen from `-Z`.
 
 * The generator of `torusRho₃Rho₂TypeA` lies over `ι₀`, so the box tensor product has the single
-  generator `x ⊗ x₀` (`TauCeti.StrandsAlgebra.card_torusRho₃Rho₂BoxIdentityTypeD`). The only path
-  along which the operations of the module do not vanish is `x₀ → x₁ → x₀`, with coefficients
-  `ρ₃ ⊗ σ₁` and `ρ₂ ⊗ σ₂`, where `m₃(x, ρ₃, ρ₂) = x`. So the structure map is
+  generator `x ⊗ x₀` (`TauCeti.StrandsAlgebra.card_boxGenerators_torusIdentityTypeDD_two`). The
+  only path along which the operations of the module do not vanish is `x₀ → x₁ → x₀`, with
+  coefficients `ρ₃ ⊗ σ₁` and `ρ₂ ⊗ σ₂`, where `m₃(x, ρ₃, ρ₂) = x`. So the structure map is
   `δ¹ (x ⊗ x₀) = σ₁ σ₂ ⊗ (x ⊗ x₀) = σ₁₂ ⊗ (x ⊗ x₀)`
   (`TauCeti.StrandsAlgebra.torusRho₃Rho₂BoxIdentityTypeD_coeff`), at the idempotent `ι₀` of `-Z`.
 * The generator of `torusRho₂Rho₁TypeA` lies over `ι₁`, so the box tensor product has the single
-  generator `x ⊗ x₁` (`TauCeti.StrandsAlgebra.card_torusRho₂Rho₁BoxIdentityTypeD`), and the path
-  `x₁ → x₀ → x₁` with coefficients `ρ₂ ⊗ σ₂` and `ρ₁ ⊗ σ₃`, where `m₃(x, ρ₂, ρ₁) = x`, gives
+  generator `x ⊗ x₁` (`TauCeti.StrandsAlgebra.card_boxGenerators_torusIdentityTypeDD_one`), and
+  the path `x₁ → x₀ → x₁` with coefficients `ρ₂ ⊗ σ₂` and `ρ₁ ⊗ σ₃`, where
+  `m₃(x, ρ₂, ρ₁) = x`, gives
   `δ¹ (x ⊗ x₁) = σ₂ σ₃ ⊗ (x ⊗ x₁) = σ₂₃ ⊗ (x ⊗ x₁)`
   (`TauCeti.StrandsAlgebra.torusRho₂Rho₁BoxIdentityTypeD_coeff`), at the idempotent `ι₁` of `-Z`.
 
@@ -67,8 +68,8 @@ points, pairs and chords as `Z` (`TauCeti.PointedMatchedCircle.genusOne_reverse_
   `TauCeti.StrandsAlgebra.lTensorFinite_torusIdentityTypeDD_torusRho₂Rho₁TypeA`: the finiteness
   `TauCeti.TypeDStructure.LTensorFinite` under which the box tensor products are defined, the
   hypothesis of the general results on `TauCeti.TypeDStructure.typeABoxTypeD`.
-* `TauCeti.StrandsAlgebra.card_torusRho₃Rho₂BoxIdentityTypeD`,
-  `TauCeti.StrandsAlgebra.card_torusRho₂Rho₁BoxIdentityTypeD`: each has a single generator.
+* `TauCeti.StrandsAlgebra.card_boxGenerators_torusIdentityTypeDD_two`,
+  `TauCeti.StrandsAlgebra.card_boxGenerators_torusIdentityTypeDD_one`: each has a single generator.
 * `TauCeti.StrandsAlgebra.torusRho₃Rho₂BoxIdentityTypeD_idem`,
   `TauCeti.StrandsAlgebra.torusRho₂Rho₁BoxIdentityTypeD_idem`: its idempotent.
 * `TauCeti.StrandsAlgebra.torusRho₃Rho₂BoxIdentityTypeD_coeff`,
@@ -231,8 +232,8 @@ theorem lTensorFinite_torusIdentityTypeDD_torusRho₃Rho₂TypeA :
 `DD` bimodule**, a type `D` structure over the torus algebra of `-Z`. The module has the single
 generator `x = 1` over the idempotent `ι₀` of `Z`, the idempotent of the point `2`, so the
 generators of the box tensor product are the generators of the bimodule over `ι₀`. It has the
-single generator `x ⊗ x₀` (`TauCeti.StrandsAlgebra.card_torusRho₃Rho₂BoxIdentityTypeD`) and the
-structure map `δ¹ (x ⊗ x₀) = σ₁₂ ⊗ (x ⊗ x₀)`
+single generator `x ⊗ x₀` (`TauCeti.StrandsAlgebra.card_boxGenerators_torusIdentityTypeDD_two`) and
+the structure map `δ¹ (x ⊗ x₀) = σ₁₂ ⊗ (x ⊗ x₀)`
 (`TauCeti.StrandsAlgebra.torusRho₃Rho₂BoxIdentityTypeD_coeff`). -/
 def torusRho₃Rho₂BoxIdentityTypeD :
     TypeDStructure (matchedSummandDifferential R genusOne.reverse.pair 1)
@@ -259,7 +260,7 @@ private theorem snd_eq_zero_of_torusRho₃Rho₂
 
 omit [CharP R 2] in
 /-- **The box tensor product has the single generator `x ⊗ x₀`.** -/
-theorem card_torusRho₃Rho₂BoxIdentityTypeD :
+theorem card_boxGenerators_torusIdentityTypeDD_two :
     Fintype.card ((torusIdentityTypeDD R).boxGenerators
       fun _ : Unit => (⟨genusOne.pair 2, 2, rfl⟩ : Set.range genusOne.pair)) = 1 :=
   Fintype.card_eq_one_iff.2 ⟨⟨((), 0), Subtype.ext (by simp)⟩, fun p =>
@@ -306,8 +307,8 @@ theorem lTensorFinite_torusIdentityTypeDD_torusRho₂Rho₁TypeA :
 `DD` bimodule**, a type `D` structure over the torus algebra of `-Z`. The module has the single
 generator `x = 1` over the idempotent `ι₁` of `Z`, the idempotent of the point `1`, so the
 generators of the box tensor product are the generators of the bimodule over `ι₁`. It has the
-single generator `x ⊗ x₁` (`TauCeti.StrandsAlgebra.card_torusRho₂Rho₁BoxIdentityTypeD`) and the
-structure map `δ¹ (x ⊗ x₁) = σ₂₃ ⊗ (x ⊗ x₁)`
+single generator `x ⊗ x₁` (`TauCeti.StrandsAlgebra.card_boxGenerators_torusIdentityTypeDD_one`) and
+the structure map `δ¹ (x ⊗ x₁) = σ₂₃ ⊗ (x ⊗ x₁)`
 (`TauCeti.StrandsAlgebra.torusRho₂Rho₁BoxIdentityTypeD_coeff`). -/
 def torusRho₂Rho₁BoxIdentityTypeD :
     TypeDStructure (matchedSummandDifferential R genusOne.reverse.pair 1)
@@ -334,7 +335,7 @@ private theorem snd_eq_one_of_torusRho₂Rho₁
 
 omit [CharP R 2] in
 /-- **The box tensor product has the single generator `x ⊗ x₁`.** -/
-theorem card_torusRho₂Rho₁BoxIdentityTypeD :
+theorem card_boxGenerators_torusIdentityTypeDD_one :
     Fintype.card ((torusIdentityTypeDD R).boxGenerators
       fun _ : Unit => (⟨genusOne.pair 1, 1, rfl⟩ : Set.range genusOne.pair)) = 1 :=
   Fintype.card_eq_one_iff.2 ⟨⟨((), 1), Subtype.ext (by simp)⟩, fun p =>
