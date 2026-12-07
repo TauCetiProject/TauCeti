@@ -89,6 +89,58 @@ open Bundle MulOpposite Set
 
 namespace TauCeti.OrthonormalFrameBundle
 
+/-! ### Postcomposition with fibrewise isometries over a map of bases -/
+
+section FiberBaseMap
+
+variable {𝕜 : Type*} [RCLike 𝕜] {B B' : Type*} {F F' : Type*} {E : B → Type*} {E' : B' → Type*}
+  [∀ b, NormedAddCommGroup (E b)] [∀ b, InnerProductSpace 𝕜 (E b)]
+  [∀ b, NormedAddCommGroup (E' b)] [∀ b, InnerProductSpace 𝕜 (E' b)]
+  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+
+namespace Fiber
+
+/-- Postcomposing an orthonormal frame of `E b` with a linear isometric equivalence
+`Φ b : E b ≃ₗᵢ[𝕜] E' (g b)` over a map of bases `g : B → B'` gives an orthonormal frame of
+`E' (g b)`. Over the identity of `B` this is `TauCeti.OrthonormalFrameBundle.Fiber.map`. -/
+def baseMap (g : B → B') (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' (g b)) {b : B} (φ : Fiber 𝕜 F E V b) :
+    Fiber 𝕜 F' E' V (g b) :=
+  ofFrame (φ.frame.trans (Φ b))
+
+@[simp]
+theorem frame_baseMap (g : B → B') (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' (g b)) {b : B}
+    (φ : Fiber 𝕜 F E V b) :
+    (baseMap (F' := F') g Φ φ).frame = φ.frame.trans (Φ b) :=
+  (rfl)
+
+@[simp]
+theorem baseMap_ofFrame (g : B → B') (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' (g b)) {b : B}
+    (φ : V ≃ₗᵢ[𝕜] E b) :
+    baseMap (F := F) (F' := F') g Φ (ofFrame φ) = ofFrame (φ.trans (Φ b)) :=
+  (rfl)
+
+/-- Postcomposition of frames over maps of bases is functorial: postcomposing with `Φ` over `g` and
+then with `Ψ` over `g'` is postcomposing with the composite isometries over `g' ∘ g`. -/
+@[simp]
+theorem baseMap_baseMap {B'' F'' : Type*} {E'' : B'' → Type*} [∀ b, NormedAddCommGroup (E'' b)]
+    [∀ b, InnerProductSpace 𝕜 (E'' b)] (g : B → B') (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' (g b))
+    (g' : B' → B'') (Ψ : ∀ b, E' b ≃ₗᵢ[𝕜] E'' (g' b)) {b : B} (φ : Fiber 𝕜 F E V b) :
+    baseMap (F' := F'') g' Ψ (baseMap (F' := F') g Φ φ) =
+      baseMap (g' ∘ g) (fun b ↦ (Φ b).trans (Ψ (g b))) φ :=
+  Fiber.ext (LinearIsometryEquiv.trans_assoc _ _ _)
+
+/-- Postcomposing frames with fibre isometries over a map of bases commutes with the right action
+of the unitary group. -/
+@[simp]
+theorem baseMap_smul [CompleteSpace V] (g : B → B') (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' (g b)) {b : B}
+    (u : (unitary (V →L[𝕜] V))ᵐᵒᵖ) (φ : Fiber 𝕜 F E V b) :
+    baseMap (F' := F') g Φ (u • φ) = u • baseMap g Φ φ :=
+  Fiber.ext (LinearIsometryEquiv.trans_assoc _ _ _)
+
+end Fiber
+
+end FiberBaseMap
+
 section FiberMap
 
 variable {𝕜 : Type*} [RCLike 𝕜] {B : Type*} {F F' F'' : Type*} {E E' E'' : B → Type*}
@@ -100,19 +152,27 @@ variable {𝕜 : Type*} [RCLike 𝕜] {B : Type*} {F F' F'' : Type*} {E E' E'' :
 namespace Fiber
 
 /-- Postcomposing an orthonormal frame of `E b` with a linear isometric equivalence
-`Φ b : E b ≃ₗᵢ[𝕜] E' b` gives an orthonormal frame of `E' b`. -/
+`Φ b : E b ≃ₗᵢ[𝕜] E' b` gives an orthonormal frame of `E' b`: the case of
+`TauCeti.OrthonormalFrameBundle.Fiber.baseMap` over the identity of `B`. -/
 def map (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' b) {b : B} (φ : Fiber 𝕜 F E V b) : Fiber 𝕜 F' E' V b :=
-  ofFrame (φ.frame.trans (Φ b))
+  baseMap id Φ φ
+
+/-- Over the identity of `B`, postcomposition over a map of bases is
+`TauCeti.OrthonormalFrameBundle.Fiber.map`. -/
+@[simp]
+theorem baseMap_id (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' b) {b : B} (φ : Fiber 𝕜 F E V b) :
+    baseMap (F' := F') id Φ φ = map Φ φ :=
+  (rfl)
 
 @[simp]
 theorem frame_map (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' b) {b : B} (φ : Fiber 𝕜 F E V b) :
     (map (F' := F') Φ φ).frame = φ.frame.trans (Φ b) :=
-  (rfl)
+  frame_baseMap id Φ φ
 
 @[simp]
 theorem map_ofFrame (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' b) {b : B} (φ : V ≃ₗᵢ[𝕜] E b) :
     map (F := F) (F' := F') Φ (ofFrame φ) = ofFrame (φ.trans (Φ b)) :=
-  (rfl)
+  baseMap_ofFrame id Φ φ
 
 /-- The identity family of fibre isometries acts as the identity on frames. -/
 @[simp]
@@ -125,7 +185,7 @@ theorem map_refl {b : B} (φ : Fiber 𝕜 F E V b) :
 theorem map_map (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' b) (Ψ : ∀ b, E' b ≃ₗᵢ[𝕜] E'' b)
     {b : B} (φ : Fiber 𝕜 F E V b) :
     map (F' := F'') Ψ (map (F' := F') Φ φ) = map (fun b ↦ (Φ b).trans (Ψ b)) φ :=
-  Fiber.ext (LinearIsometryEquiv.trans_assoc _ _ _)
+  baseMap_baseMap id Φ id Ψ φ
 
 /-- Postcomposing frames with fibre isometries commutes with the right action of the unitary
 group. -/
@@ -133,7 +193,7 @@ group. -/
 theorem map_smul [CompleteSpace V] (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' b)
     {b : B} (g : (unitary (V →L[𝕜] V))ᵐᵒᵖ) (φ : Fiber 𝕜 F E V b) :
     map (F' := F') Φ (g • φ) = g • map Φ φ :=
-  Fiber.ext (LinearIsometryEquiv.trans_assoc _ _ _)
+  baseMap_smul id Φ g φ
 
 variable (F F' V) in
 /-- The equivalence of frame fibres over `b` induced by `Φ`. -/
@@ -243,13 +303,22 @@ theorem continuous_totalSpace_frame_apply [TopologicalSpace B] [NormedAddCommGro
   exact congrArg
     (fun p : OrthonormalFrameBundle 𝕜 F E V ↦ (⟨p.proj, p.frame v⟩ : TotalSpace F E)) hp
 
+/-- If the fibrewise isometries `Φ` over a map of bases `g : B → B'` are continuous on
+vector-bundle total spaces, the induced map of frame-bundle total spaces over `g` is continuous. -/
+theorem continuous_totalSpaceMk_baseMap {B' F₁ : Type*} {E₁ : B' → Type*}
+    [∀ b, NormedAddCommGroup (E₁ b)] [∀ b, InnerProductSpace 𝕜 (E₁ b)]
+    [TopologicalSpace (TotalSpace F₁ E₁)] {g : B → B'} {Φ : ∀ b, E b ≃ₗᵢ[𝕜] E₁ (g b)}
+    (hΦ : Continuous fun x : TotalSpace F E ↦ TotalSpace.mk' F₁ (g x.proj) (Φ x.proj x.snd)) :
+    Continuous fun p : TotalSpace (unitary (V →L[𝕜] V)) (Fiber 𝕜 F E V) ↦
+      TotalSpace.mk' (unitary (V →L[𝕜] V)) (g p.proj) (Fiber.baseMap (F' := F₁) g Φ p.snd) :=
+  continuous_totalSpace_iff.2 fun v ↦ hΦ.comp (continuous_totalSpace_iff.1 continuous_id v)
+
 /-- If the fibrewise isometries `Φ` are continuous on vector-bundle total spaces, the induced map on
 frame-bundle total spaces is continuous. -/
 theorem continuous_totalSpaceMap {Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' b}
     (hΦ : Continuous fun x : TotalSpace F E ↦ (⟨x.proj, Φ x.proj x.snd⟩ : TotalSpace F' E')) :
     Continuous (totalSpaceMap (F := F) (F' := F') (V := V) Φ) :=
-  continuous_totalSpace_iff.2 fun v ↦
-    hΦ.comp (continuous_totalSpace_iff.1 continuous_id v)
+  continuous_totalSpaceMk_baseMap (g := id) hΦ
 
 variable (V) in
 /-- A family of fibrewise linear isometries continuous in both directions on vector-bundle total
@@ -309,77 +378,6 @@ theorem continuous_totalSpaceMap_iff [TopologicalSpace B] [NormedAddCommGroup F]
 end TotalSpaceMap
 
 end FiberMap
-
-/-! ### Postcomposition with fibrewise isometries over a map of bases -/
-
-section FiberBaseMap
-
-variable {𝕜 : Type*} [RCLike 𝕜] {B B' : Type*} {F F' : Type*} {E : B → Type*} {E' : B' → Type*}
-  [∀ b, NormedAddCommGroup (E b)] [∀ b, InnerProductSpace 𝕜 (E b)]
-  [∀ b, NormedAddCommGroup (E' b)] [∀ b, InnerProductSpace 𝕜 (E' b)]
-  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
-
-namespace Fiber
-
-/-- Postcomposing an orthonormal frame of `E b` with a linear isometric equivalence
-`Φ b : E b ≃ₗᵢ[𝕜] E' (g b)` over a map of bases `g : B → B'` gives an orthonormal frame of
-`E' (g b)`. Over the identity of `B` this is `TauCeti.OrthonormalFrameBundle.Fiber.map`. -/
-def baseMap (g : B → B') (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' (g b)) {b : B} (φ : Fiber 𝕜 F E V b) :
-    Fiber 𝕜 F' E' V (g b) :=
-  ofFrame (φ.frame.trans (Φ b))
-
-@[simp]
-theorem frame_baseMap (g : B → B') (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' (g b)) {b : B}
-    (φ : Fiber 𝕜 F E V b) :
-    (baseMap (F' := F') g Φ φ).frame = φ.frame.trans (Φ b) :=
-  (rfl)
-
-@[simp]
-theorem baseMap_ofFrame (g : B → B') (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' (g b)) {b : B}
-    (φ : V ≃ₗᵢ[𝕜] E b) :
-    baseMap (F := F) (F' := F') g Φ (ofFrame φ) = ofFrame (φ.trans (Φ b)) :=
-  (rfl)
-
-/-- Over the identity of `B`, postcomposition over a map of bases is
-`TauCeti.OrthonormalFrameBundle.Fiber.map`. -/
-@[simp]
-theorem baseMap_id {E'' : B → Type*} [∀ b, NormedAddCommGroup (E'' b)]
-    [∀ b, InnerProductSpace 𝕜 (E'' b)] (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E'' b) {b : B}
-    (φ : Fiber 𝕜 F E V b) :
-    baseMap (F' := F') id Φ φ = map Φ φ :=
-  (rfl)
-
-/-- Postcomposition of frames over maps of bases is functorial: postcomposing with `Φ` over `g` and
-then with `Ψ` over `g'` is postcomposing with the composite isometries over `g' ∘ g`. -/
-@[simp]
-theorem baseMap_baseMap {B'' F'' : Type*} {E'' : B'' → Type*} [∀ b, NormedAddCommGroup (E'' b)]
-    [∀ b, InnerProductSpace 𝕜 (E'' b)] (g : B → B') (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' (g b))
-    (g' : B' → B'') (Ψ : ∀ b, E' b ≃ₗᵢ[𝕜] E'' (g' b)) {b : B} (φ : Fiber 𝕜 F E V b) :
-    baseMap (F' := F'') g' Ψ (baseMap (F' := F') g Φ φ) =
-      baseMap (g' ∘ g) (fun b ↦ (Φ b).trans (Ψ (g b))) φ :=
-  Fiber.ext (LinearIsometryEquiv.trans_assoc _ _ _)
-
-/-- Postcomposing frames with fibre isometries over a map of bases commutes with the right action
-of the unitary group. -/
-@[simp]
-theorem baseMap_smul [CompleteSpace V] (g : B → B') (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' (g b)) {b : B}
-    (u : (unitary (V →L[𝕜] V))ᵐᵒᵖ) (φ : Fiber 𝕜 F E V b) :
-    baseMap (F' := F') g Φ (u • φ) = u • baseMap g Φ φ :=
-  Fiber.ext (LinearIsometryEquiv.trans_assoc _ _ _)
-
-end Fiber
-
-variable [CompleteSpace V] [TopologicalSpace (TotalSpace F E)] [TopologicalSpace (TotalSpace F' E')]
-
-/-- If the fibrewise isometries `Φ` over `g` are continuous on vector-bundle total spaces, the
-induced map of frame-bundle total spaces over `g` is continuous. -/
-theorem continuous_totalSpaceMk_baseMap {g : B → B'} {Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' (g b)}
-    (hΦ : Continuous fun x : TotalSpace F E ↦ TotalSpace.mk' F' (g x.proj) (Φ x.proj x.snd)) :
-    Continuous fun p : TotalSpace (unitary (V →L[𝕜] V)) (Fiber 𝕜 F E V) ↦
-      TotalSpace.mk' (unitary (V →L[𝕜] V)) (g p.proj) (Fiber.baseMap (F' := F') g Φ p.snd) :=
-  continuous_totalSpace_iff.2 fun v ↦ hΦ.comp (continuous_totalSpace_iff.1 continuous_id v)
-
-end FiberBaseMap
 
 /-! ### Reconstruction of `E` as an associated bundle -/
 
