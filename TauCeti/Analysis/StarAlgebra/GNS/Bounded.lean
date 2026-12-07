@@ -36,7 +36,8 @@ When `A` is unital, the elements `a : A` with `Continuous (φ.leftMul a)` form a
 subalgebra `φ.boundedSubalgebra : StarSubalgebra ℂ A` with a canonical `⋆`-representation in the
 C⋆-algebra `φ.HilbertGNS →L[ℂ] φ.HilbertGNS`. Whenever a star-generating set of `A` acts boundedly,
 `φ.boundedSubalgebra = ⊤` and `φ` is realized as the vector functional
-`φ.hilbertPositiveLinearMap` at `φ.hilbertCyclicVector` (a unit vector when `φ 1 = 1`). Conversely,
+`φ.hilbertPositiveLinearMap` at `φ.hilbertCyclicVector` (a unit vector when `φ 1 = 1`). The space
+`φ.HilbertGNS` is zero exactly when `φ 1 = 0` (`subsingleton_hilbertGNS_iff`). Conversely,
 any realization of `φ` through a `⋆`-homomorphism into a C⋆-algebra satisfies the quadratic-form
 bound with `R = ‖f a‖`.
 
@@ -438,6 +439,22 @@ theorem norm_hilbertCyclicVector_sq : ‖φ.hilbertCyclicVector‖ ^ 2 = (φ 1).
 space. -/
 theorem norm_hilbertCyclicVector (hφ : φ 1 = 1) : ‖φ.hilbertCyclicVector‖ = 1 := by
   rw [φ.norm_hilbertCyclicVector_eq, φ.norm_cyclicVector hφ]
+
+/-- The completed GNS space of a positive functional on a unital star algebra is zero exactly when
+the functional vanishes at `1`, that is, when it is the zero functional. -/
+theorem subsingleton_hilbertGNS_iff : Subsingleton φ.HilbertGNS ↔ φ 1 = 0 := by
+  constructor
+  · intro h
+    have hre : (φ 1).re = 0 := by
+      rw [← φ.norm_hilbertCyclicVector_sq, Subsingleton.elim φ.hilbertCyclicVector 0, norm_zero,
+        sq, mul_zero]
+    have him : (φ 1).im = 0 := by simpa using (φ.square_nonneg 1).2.symm
+    exact Complex.ext hre him
+  · intro hφ
+    refine subsingleton_of_forall_eq 0 fun v => ?_
+    refine φ.denseRange_hilbertClassMap.induction_on v (isClosed_eq (by fun_prop) (by fun_prop))
+      fun a => ?_
+    rw [φ.hilbertClassMap_eq_zero_iff, φ.apply_eq_zero_of_apply_one_eq_zero hφ]
 
 /-- The vector functional `T ↦ ⟪φ.hilbertCyclicVector, T φ.hilbertCyclicVector⟫_ℂ` on bounded
 operators of the completed GNS Hilbert space, as a `PositiveLinearMap`. When `φ 1 = 1`, it is a
