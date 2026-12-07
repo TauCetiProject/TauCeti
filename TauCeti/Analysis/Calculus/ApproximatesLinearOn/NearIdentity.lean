@@ -72,7 +72,7 @@ private theorem exists_contDiffAt_cutoff_deviation {F : E × P → E} {O : Set (
   obtain ⟨U₀, hU₀o, hLU₀, hU₀⟩ := mem_nhdsSet_iff_exists.1 hF₀
   obtain ⟨U, V, hUo, hVo, hLU, hpV, hUV⟩ := generalized_tube_lemma hL
     (isCompact_singleton (x := p₀)) (hO.inter (hU₀o.prod isOpen_univ)) fun ⟨x, p⟩ ⟨hx, hp⟩ ↦ by
-      obtain rfl : p = p₀ := hp
+      obtain rfl : p = p₀ := mem_singleton_iff.1 hp
       exact ⟨hLO x hx, hLU₀ hx, mem_univ _⟩
   -- A cutoff `χ` equal to `1` near `L`, supported in `U`.
   obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) (Ω := ⟨U, hUo⟩) hL hLU
@@ -83,7 +83,9 @@ private theorem exists_contDiffAt_cutoff_deviation {F : E × P → E} {O : Set (
   · -- `χ ∘ fst` is supported in `U × P`, and `F` is smooth on `U × V`.
     refine (contDiffOn_smul_of_tsupport_subset (χ := fun q : E × P ↦ χ q.1) (t := univ ×ˢ V)
       (χ.contDiff.comp contDiff_fst).contDiffOn
-      ((hF.mono fun q' (hq' : q' ∈ univ ×ˢ V ∩ U ×ˢ univ) ↦ (hUV ⟨hq'.2.1, hq'.1.2⟩).1).sub
+      ((hF.mono fun q' hq' ↦ by
+          rw [mem_inter_iff, mem_prod, mem_prod] at hq'
+          exact (hUV ⟨hq'.2.1, hq'.1.2⟩).1).sub
         contDiffOn_fst)
       (hUo.prod isOpen_univ) ((tsupport_comp_subset_preimage _ continuous_fst).trans
         fun q' hq' ↦ ⟨χ.tsupport_subset hq', mem_univ _⟩)).contDiffAt
@@ -155,7 +157,8 @@ private theorem exists_contDiff_perturbation {F : E × P → E} {O : Set (E × P
     rw [abs_of_nonneg (hθI p).1]
     exact mul_le_of_le_one_left (norm_nonneg _) (hθI p).2
   refine ⟨{p | θ p = 1}, hθ1.filter_mono (by rw [nhdsSet_singleton]), fun q ↦ θ q.2 • G q,
-    ?_, fun p hp x hx ↦ by simp [show θ p = 1 from hp, hGL p x hx], fun p x ↦ ?_, fun p x ↦ ?_⟩
+    ?_, fun p hp x hx ↦ by
+      rw [mem_ofPred_eq] at hp; simp [hp, hGL p x hx], fun p x ↦ ?_, fun p x ↦ ?_⟩
   · -- `θ ∘ snd` is supported in `E × V'`, and `G` is smooth on `E × V`.
     exact ContDiffOn.contDiff_smul_of_tsupport_subset (ψ := fun q : E × P ↦ θ q.2) (s := univ ×ˢ V)
       (fun q hq ↦ (hGV q hq.2).contDiffWithinAt) (isOpen_univ.prod hVo)

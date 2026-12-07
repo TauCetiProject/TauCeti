@@ -67,8 +67,8 @@ A Lie group acting smoothly on `M` satisfies the smoothness hypothesis on the in
 `(ρ g)⁻¹ = ρ g⁻¹` and inversion is smooth.
 
 For a classical operator `P`, cutoffs `r_x` in charts adding up to `1`, and `χ_x = 1` near the
-support of `r_x`, split `P` into chart pieces `r_x P χ_x` and pieces `r_x P (1 - χ_x)` of order
-`-∞` (pseudolocality, `TauCeti.mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators`).
+support of `r_x`, the chart pieces `r_x P χ_x` are chart quantizations, and `P - ∑_x r_x P χ_x`
+has order `-∞` (`TauCeti.sub_sum_chartQuantization_mem_smoothingPseudodifferentialOperators`).
 For a chart piece in a chart `e`, near each `g₀ ∈ G` the transition maps
 `y ↦ e((ρ g)⁻¹ (ρ g₀ (e⁻¹ y)))` are the identity at `g = g₀`, so near the supports of the cutoffs
 they agree with homeomorphisms `κ_p` of `ℝⁿ` close to the identity and smooth in the chart
@@ -558,7 +558,7 @@ private theorem exists_isOpen_forall_exists_mem_classical_integral_smul {m : ℝ
     (fun g ↦ hκδ (ι g)) hθ0 hθc.measurable.real_toNNReal (fun g hg ↦ by
       rw [hιc g hg]; exact (hU g (hθU hg)).2) (fun z hz ↦ hψ1.self_of_nhdsSet z hz)
     (fun z hz ↦ hψ'1.self_of_nhdsSet z hz) (fun z hz ↦ hφ'1.self_of_nhdsSet z hz) u y
-    (fun g z ↦ rfl) hint heq
+    (fun g z ↦ by simp [v, uA, OpenPartialHomeomorph.cutoffPushforwardSchwartz_apply]) hint heq
 
 /-- **The Haar average of a chart piece.** For a classical pseudodifferential operator `P` of
 order `m` and cutoffs `r`, `χ` in a chart `e`, the Haar average of the piece `T = r P χ` is a
@@ -625,56 +625,54 @@ theorem exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushfo
     ∃ Q ∈ classicalPseudodifferentialOperators m, ∀ u x,
       Integrable (fun g ↦ (ρ g).pushforwardOperator P u x) ν ∧
         Q u x = ∫ g, (ρ g).pushforwardOperator P u x ∂ν := by
-  -- Cutoffs `rₓ` in the charts of `M` adding up to `1`, and `χₓ = 1` near their supports.
+  -- Cutoffs `rₓ` in charts adding up to `1`, `χₓ = 1` near `supp rₓ` and `ψₓ = 1` near `supp χₓ`.
   have he (x : M) := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) x
   obtain ⟨s, r, hr⟩ := exists_sum_complexCutoffPullback_eq_one
     (fun x : M ↦ chartAt (CoordinateSpace n) x) he (mem_chart_source _)
   choose χ hχ _ using fun x ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
     (Ω := ⟨(chartAt (CoordinateSpace n) x).target, (chartAt (CoordinateSpace n) x).open_target⟩)
     (r x).hasCompactSupport.isCompact (r x).tsupport_subset
-  -- `P = ∑ₓ (rₓ P χₓ + rₓ P (1 - χₓ))`, the second pieces of order `-∞` by pseudolocality.
-  have hsum : LinearMap.mulLeft ℂ (∑ x ∈ s, (chartAt _ x).complexCutoffPullback (he x) (r x) 1) ∘ₗ
-      P = ∑ x ∈ s, (LinearMap.mulLeft ℂ ((chartAt _ x).complexCutoffPullback (he x) (r x) 1) ∘ₗ
-        P ∘ₗ LinearMap.mulLeft ℂ ((chartAt _ x).complexCutoffPullback (he x) (χ x) 1) +
-      LinearMap.mulLeft ℂ ((chartAt _ x).complexCutoffPullback (he x) (r x) 1) ∘ₗ P ∘ₗ
-        LinearMap.mulLeft ℂ (1 - (chartAt _ x).complexCutoffPullback (he x) (χ x) 1)) := by
-    ext u p
-    simp [Finset.sum_mul, sub_mul, mul_sub]
-  rw [hr, LinearMap.mulLeft_one, LinearMap.id_comp] at hsum
+  choose ψ hψ _ using fun x ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
+    (Ω := ⟨(chartAt (CoordinateSpace n) x).target, (chartAt (CoordinateSpace n) x).open_target⟩)
+    (χ x).hasCompactSupport.isCompact (χ x).tsupport_subset
+  choose a ha using fun x ↦ (mem_classicalPseudodifferentialOperators_iff.1 hP).2 _ (he x) (r x)
+    (χ x)
+  have hχ' (x : M) : EqOn (χ x) 1 (tsupport (r x)) := fun z hz ↦ (hχ x).self_of_nhdsSet z hz
+  have hψ' (x : M) : EqOn (ψ x) 1 (tsupport (χ x)) := fun z hz ↦ (hψ x).self_of_nhdsSet z hz
+  -- The chart quantization of `aₓ` is the piece `rₓ P χₓ`, so `P - ∑ₓ rₓ P χₓ` has order `-∞`.
+  have hR := sub_sum_chartQuantization_mem_smoothingPseudodifferentialOperators hP hr
+    (fun x _ ↦ hχ x) (fun x _ ↦ ha x) (fun x _ ↦ hχ' x) fun x _ ↦ hψ' x
+  rw [Finset.sum_congr rfl fun x _ ↦
+    (chartAt _ x).chartQuantization_eq_mulLeft_comp_comp_mulLeft (he x) (ha x) (hχ' x) (hψ' x)]
+    at hR
   choose QT hQT hQTeq using fun x ↦
     exists_mem_classical_integral_pushforwardOperator_mulLeft_comp_comp_mulLeft ν hP (he x) (r x)
       (χ x) hρ
-  have hR (x : M) := mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators hP
-    ((chartAt _ x).disjoint_tsupport_complexCutoffPullback_one_sub (he x) (hχ x))
-  choose QR hQR hQReq using fun x ↦
+  obtain ⟨QR, hQR, hQReq⟩ :=
     exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_pushforwardOperator ν hμ hμρ
-      hρ (hR x)
+      hρ hR
   have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
-  choose K hK hRK using fun x ↦
-    exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferentialOperators hμ (hR x)
-  have hRi (x : M) :=
-    integrable_pushforwardOperator_apply ν hμρ (hK x).continuous hρ.continuous (hRK x)
-  refine ⟨∑ x ∈ s, (QT x + QR x), Submodule.sum_mem _ fun x _ ↦ add_mem (hQT x)
-    (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m (hQR x)),
+  obtain ⟨K, hK, hRK⟩ :=
+    exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferentialOperators hμ hR
+  have hRi := integrable_pushforwardOperator_apply ν hμρ hK.continuous hρ.continuous hRK
+  refine ⟨∑ x ∈ s, QT x + QR, add_mem (Submodule.sum_mem _ fun x _ ↦ hQT x)
+    (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m hQR),
     fun u y ↦ ?_⟩
+  have hi := integrable_finsetSum s fun x _ ↦ (hQTeq x u y).1
   have hsplit (g : G) : (ρ g).pushforwardOperator P u y = ∑ x ∈ s,
-      ((ρ g).pushforwardOperator (LinearMap.mulLeft ℂ ((chartAt _ x).complexCutoffPullback (he x)
+      (ρ g).pushforwardOperator (LinearMap.mulLeft ℂ ((chartAt _ x).complexCutoffPullback (he x)
         (r x) 1) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ ((chartAt _ x).complexCutoffPullback (he x) (χ x) 1))
           u y +
-      (ρ g).pushforwardOperator (LinearMap.mulLeft ℂ ((chartAt _ x).complexCutoffPullback (he x)
-        (r x) 1) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (1 - (chartAt _ x).complexCutoffPullback (he x)
-          (χ x) 1)) u y) := by
-    conv_lhs => rw [hsum]
-    simp only [map_sum, map_add, LinearMap.sum_apply, LinearMap.add_apply, ContMDiffMap.coe_sum,
-      ContMDiffMap.coe_add, Finset.sum_apply, Pi.add_apply]
-  have hi (x : M) := (hQTeq x u y).1.add (hRi x u y)
-  refine ⟨(integrable_finsetSum s fun x _ ↦ hi x).congr (.of_forall fun g ↦ (hsplit g).symm), ?_⟩
-  rw [integral_congr_ae (.of_forall hsplit), integral_finsetSum s fun x _ ↦ ?_,
-    LinearMap.sum_apply, ContMDiffMap.coe_sum, Finset.sum_apply]
-  · refine Finset.sum_congr rfl fun x _ ↦ ?_
-    rw [integral_add (hQTeq x u y).1 (hRi x u y), ← (hQTeq x u y).2, ← hQReq x u y,
-      LinearMap.add_apply, ContMDiffMap.coe_add, Pi.add_apply]
-  · exact hi x
+      (ρ g).pushforwardOperator (P - ∑ x ∈ s, LinearMap.mulLeft ℂ
+        ((chartAt _ x).complexCutoffPullback (he x) (r x) 1) ∘ₗ P ∘ₗ
+          LinearMap.mulLeft ℂ ((chartAt _ x).complexCutoffPullback (he x) (χ x) 1)) u y := by
+    simp [map_sub, map_sum]
+  refine ⟨(hi.add (hRi u y)).congr (.of_forall fun g ↦ (hsplit g).symm), ?_⟩
+  rw [integral_congr_ae (.of_forall hsplit), integral_add hi (hRi u y),
+    integral_finsetSum s fun x _ ↦ (hQTeq x u y).1, ← hQReq u y, LinearMap.add_apply,
+    LinearMap.sum_apply, ContMDiffMap.coe_add, ContMDiffMap.coe_sum, Pi.add_apply,
+    Finset.sum_apply]
+  exact congrArg (· + _) (Finset.sum_congr rfl fun x _ ↦ (hQTeq x u y).2)
 
 end Classical
 
