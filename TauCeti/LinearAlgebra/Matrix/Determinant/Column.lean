@@ -24,8 +24,9 @@ relations among the entries. The construction is alternating in rows, but not in
 general. Over a commutative ring it recovers `Matrix.det`, and when the entries of a matrix
 pairwise commute over an arbitrary ring it lifts to a matrix over a commutative subring
 (`Matrix.exists_isMulCommutative_subring_map_eq`), so `columnDet` is also alternating in columns
-(`Matrix.columnDet_eq_zero_of_column_eq`, `Matrix.columnDet_permute'`) and invariant under
-transposition (`Matrix.columnDet_transpose_of_commute`).
+(`Matrix.columnDet_eq_zero_of_column_eq`, `Matrix.columnDet_submatrix_eq_zero_of_not_injective`,
+`Matrix.columnDet_permute'`) and invariant under transposition
+(`Matrix.columnDet_transpose_of_commute`).
 
 See A. Chervov, G. Falqui and V. Rubtsov, *Algebraic properties of Manin matrices I*, §3.1.
 -/
@@ -179,14 +180,14 @@ theorem columnDet_smul_of_upper_smul_eq_zero {S M : Type*} [CommMonoid S]
 
 /-- A matrix with pairwise-commuting entries over a ring is the image of a matrix over a
 commutative subring. -/
-theorem exists_isMulCommutative_subring_map_eq (A : Matrix (Fin n) (Fin n) R)
-    (hcomm : ∀ i j k l, Commute (A i j) (A k l)) :
-    ∃ (S : Subring R) (_ : IsMulCommutative S) (B : Matrix (Fin n) (Fin n) S),
+theorem exists_isMulCommutative_subring_map_eq {m k : Type*} (A : Matrix m k R)
+    (hcomm : ∀ i j i' j', Commute (A i j) (A i' j')) :
+    ∃ (S : Subring R) (_ : IsMulCommutative S) (B : Matrix m k S),
       A = B.map S.subtype :=
-  ⟨Subring.closure (Set.range fun p : Fin n × Fin n ↦ A p.fst p.snd),
+  ⟨Subring.closure (Set.range fun p : m × k ↦ A p.fst p.snd),
     Subring.isMulCommutative_closure (by
       rintro _ ⟨⟨r₁, c₁⟩, rfl⟩ _ ⟨⟨r₂, c₂⟩, rfl⟩ _; exact hcomm r₁ c₁ r₂ c₂),
-    of fun r c ↦ ⟨A r c, Subring.subset_closure ⟨(r, c), rfl⟩⟩, by ext r c; rfl⟩
+    of fun r c ↦ ⟨A r c, Subring.subset_closure ⟨(r, c), rfl⟩⟩, by ext r c; simp⟩
 
 /-- The column determinant of a matrix with pairwise-commuting entries vanishes when two distinct
 columns agree. -/
@@ -198,6 +199,15 @@ theorem columnDet_eq_zero_of_column_eq (A : Matrix (Fin n) (Fin n) R)
   rw [← RingHom.map_columnDet, columnDet_eq_det,
     det_zero_of_column_eq hij (fun r ↦ Subtype.ext (h r)), map_zero]
 
+/-- The column determinant of a submatrix with pairwise-commuting entries vanishes whenever its
+column index map is not injective. -/
+theorem columnDet_submatrix_eq_zero_of_not_injective {m k : Type*} (A : Matrix m k R)
+    (hcomm : ∀ i j i' j', Commute (A i j) (A i' j')) (a : Fin n → m) {s : Fin n → k}
+    (hs : ¬ Function.Injective s) : (A.submatrix a s).columnDet = 0 := by
+  obtain ⟨j₁, j₂, hjeq, hne⟩ := Function.not_injective_iff.mp hs
+  exact columnDet_eq_zero_of_column_eq (A.submatrix a s)
+    (fun _ _ _ _ ↦ hcomm _ _ _ _) hne (fun r ↦ by simp [hjeq])
+
 /-- Permuting the columns of a matrix with pairwise-commuting entries multiplies its column
 determinant by the sign of the permutation. -/
 theorem columnDet_permute' (A : Matrix (Fin n) (Fin n) R)
@@ -205,9 +215,7 @@ theorem columnDet_permute' (A : Matrix (Fin n) (Fin n) R)
     (A.submatrix id e).columnDet = sign e • A.columnDet := by
   open scoped IsMulCommutative in
   obtain ⟨S, _, B, rfl⟩ := exists_isMulCommutative_subring_map_eq A hcomm
-  have hsub : (B.map S.subtype).submatrix id e = (B.submatrix id e).map S.subtype := by
-    ext r c; rfl
-  rw [hsub, ← RingHom.map_columnDet, ← RingHom.map_columnDet, columnDet_eq_det,
+  rw [Matrix.submatrix_map, ← RingHom.map_columnDet, ← RingHom.map_columnDet, columnDet_eq_det,
     columnDet_eq_det, det_permute', map_mul, map_intCast, Units.smul_def, zsmul_eq_mul]
 
 /-- Transposing a matrix with pairwise-commuting entries leaves its column determinant
@@ -216,8 +224,7 @@ theorem columnDet_transpose_of_commute (A : Matrix (Fin n) (Fin n) R)
     (hcomm : ∀ i j k l, Commute (A i j) (A k l)) : Aᵀ.columnDet = A.columnDet := by
   open scoped IsMulCommutative in
   obtain ⟨S, _, B, rfl⟩ := exists_isMulCommutative_subring_map_eq A hcomm
-  have htr : (B.map S.subtype)ᵀ = Bᵀ.map S.subtype := by ext r c; rfl
-  rw [htr, ← RingHom.map_columnDet, ← RingHom.map_columnDet, columnDet_eq_det,
+  rw [← Matrix.transpose_map, ← RingHom.map_columnDet, ← RingHom.map_columnDet, columnDet_eq_det,
     columnDet_eq_det, det_transpose]
 
 end Matrix
