@@ -14,6 +14,7 @@ import Mathlib.Data.EReal.BigOperators
 import TauCeti.Analysis.Matrix.Kronecker
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import TauCeti.InformationTheory.KullbackLeibler.KLFun
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
@@ -75,6 +76,8 @@ spin systems.
   eigenvectors;
 * `Matrix.PosSemidef.relativeEntropy_eq_iff` — the equality case of Klein's inequality:
   `D(ρ ‖ σ) = Tr ρ - Tr σ` only for `ρ = σ`;
+* `Matrix.PosSemidef.relativeEntropy_eq_zero_iff` — for `ρ` and `σ` of equal trace,
+  `D(ρ ‖ σ) = 0` only for `ρ = σ`;
 * `Matrix.PosSemidef.relativeEntropy_nonneg` — positivity of the relative entropy of two positive
   semidefinite matrices of equal trace, in particular of two density matrices;
 * `Matrix.PosSemidef.vonNeumannEntropy_nonneg` and
@@ -379,9 +382,24 @@ theorem PosSemidef.relativeEntropy_eq_iff (hρ : ρ.PosSemidef) (hσ : σ.PosSem
   have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hterm i j).1 (hsum i
     (Finset.mem_univ _)) j (Finset.mem_univ _)
   rw [mul_eq_zero, or_iff_left (by simpa using hij)] at hzero
-  exact (Real.mul_log_sub_mul_log_eq_sub_iff (hρ.eigenvalues_nonneg i)
-    (hσ.eigenvalues_nonneg j) (hρ.1.eigenvalues_eq_zero_of_inner_ne_zero hσ.1 hker hij)).mp
-    (by linarith)
+  rcases (hσ.eigenvalues_nonneg j).eq_or_lt with hb | hb
+  · rw [← hb, hρ.1.eigenvalues_eq_zero_of_inner_ne_zero hσ.1 hker hij hb.symm]
+  -- The vanishing term is `b klFun (a / b)`, and `klFun` vanishes on `[0, ∞)` only at `1`.
+  have hkl : hσ.1.eigenvalues j * InformationTheory.klFun
+      (hρ.1.eigenvalues i / hσ.1.eigenvalues j) = 0 := by
+    rw [TauCeti.mul_klFun_div hb.ne']
+    linarith
+  rwa [mul_eq_zero, or_iff_right hb.ne',
+    InformationTheory.klFun_eq_zero_iff (div_nonneg (hρ.eigenvalues_nonneg i) hb.le),
+    div_eq_one_iff_eq hb.ne'] at hkl
+
+/-- **The equality case of the positivity of relative entropy.** For positive semidefinite `ρ`
+and `σ` of equal trace, in particular for two density matrices, `D(ρ ‖ σ) = 0` only for
+`ρ = σ`. -/
+@[simp]
+theorem PosSemidef.relativeEntropy_eq_zero_iff (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef)
+    (htr : ρ.trace = σ.trace) : relativeEntropy ρ σ = 0 ↔ ρ = σ := by
+  rw [← hρ.relativeEntropy_eq_iff hσ, htr, ← EReal.coe_sub, sub_self, EReal.coe_zero]
 
 /-- The von Neumann entropy of a density matrix is at most `log (card n)`, the entropy of the
 maximally mixed state `(card n)⁻¹ • 1`. -/

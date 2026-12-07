@@ -29,7 +29,6 @@ second differences are `O(|h|)`, although it is not Lipschitz near `0`.
   `u * log u - a * log a ≥ (u - a) * (log a + 1)`.
 * `Real.sub_le_mul_log_sub_mul_log`: for `0 ≤ a, b` with `a = 0` whenever `b = 0`,
   `a - b ≤ a * log a - a * log b`, the scalar form of Klein's inequality.
-* `Real.mul_log_sub_mul_log_eq_sub_iff`: equality holds there only for `a = b`.
 * `Real.mul_log_le_mul_log_add`, `Real.mul_log_add_le_mul_log_add`: for `x, s ≥ 0`,
   `x * log x ≤ x * log (x + s) ≤ x * log x + s`.
 * `Real.mul_negMulLog_div`, `Real.mul_log_div_nonneg`: `q * negMulLog (p / q) = p * log (q / p)`,
@@ -510,20 +509,3 @@ theorem mul_log_sub_mul_log_sub_le_sq_div {a u : ℝ} (ha : 0 < a) (hu : 0 ≤ u
   nlinarith [mul_le_mul_of_nonneg_left hlog (mul_nonneg hu.le ha.le)]
 
 end TauCeti
-
-namespace Real
-
-/-- The equality case of the scalar Klein inequality `Real.sub_le_mul_log_sub_mul_log`: for
-`0 ≤ a, b` with `a = 0` whenever `b = 0`, `a * log a - a * log b = a - b` iff `a = b`. -/
-@[simp]
-theorem mul_log_sub_mul_log_eq_sub_iff {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (hab : b = 0 → a = 0) : a * log a - a * log b = a - b ↔ a = b := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-  rcases hb.eq_or_lt with rfl | hb
-  · exact hab rfl
-  have hgap := TauCeti.sq_sqrt_sub_sqrt_le_mul_log_sub_mul_log_sub hb ha
-  have hsqrt : √a = √b := by nlinarith [sq_nonneg (√a - √b)]
-  exact (sq_sqrt ha).symm.trans
-    ((congrArg (fun x : ℝ ↦ x ^ 2) hsqrt).trans (sq_sqrt hb.le))
-
-end Real
