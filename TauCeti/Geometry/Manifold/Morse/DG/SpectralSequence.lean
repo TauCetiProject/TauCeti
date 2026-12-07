@@ -190,14 +190,15 @@ private theorem fibrationComparison_single_of_forall_le (hq : ∀ y, f q ≤ f y
         (MoorePathBetween.toMoorePathFrom y₀ _) (pathChainPoint R (τ₀ j)))
         (Fiber.appendFromMap p y₀)
         (Finsupp.single j₀ (NormalizedCubicalChain.augment _ R (Γ.chain q 0) • α)) := by
+  -- The path of length zero from `y₀` to `j₀` is the constant path at `y₀`.
+  have hτ : MoorePathBetween.toMoorePathFrom y₀ _ (τ₀ j₀) = MoorePathFrom.refl Y y₀ :=
+    MoorePathFrom.ext (by
+      rw [MoorePathFrom.toMoorePath_refl, MoorePathBetween.toMoorePath_toMoorePathFrom, hτ₀])
   rw [fibrationComparison_morseBrownModel, morseFibrationComparison_single,
     hX.evaluatedChain_morseCellEvaluation_of_forall_le h hf hc hdense hθ K Γ hq hq₀,
     coefficientPairing_single, pathChainPoint_def, cubicalChainModuleLinearMap_lof,
-    NormalizedCubicalChain.map_ofCube, SingularCube.comp_point, map_smul, map_smul,
+    NormalizedCubicalChain.map_ofCube, SingularCube.comp_point, hτ, map_smul, map_smul,
     LinearMap.smul_apply]
-  congr 5
-  refine MoorePathFrom.ext ?_
-  rw [MoorePathFrom.toMoorePath_refl, MoorePathBetween.toMoorePath_toMoorePathFrom, hτ₀]
 
 /-- **The stages between `0` and `n - 1`**: the stage of the index filtration consists of the
 coefficients at the minimum `q`, the chains over the preimage of the stage of the skeletal

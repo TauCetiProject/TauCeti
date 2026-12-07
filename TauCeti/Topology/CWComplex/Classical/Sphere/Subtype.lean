@@ -18,12 +18,14 @@ The CW structure `TauCeti.sphereCWComplex` lives on the unit sphere `Sⁿ` as a 
 whole of that space the CW structure `TauCeti.cwComplexUniv` of the CW complex `Sⁿ`
 (`TauCeti.sphereSpaceCWComplex`). It keeps the two cells: for `1 ≤ k ≤ n`, `skeletonLT k`, the
 `(k - 1)`-skeleton, is the pole (`TauCeti.skeletonLT_sphereSpaceCWComplex`), and the `n`-skeleton
-is everything (`TauCeti.skeletonLT_sphereSpaceCWComplex_eq_univ`).
+is everything (`TauCeti.skeletonLT_sphereSpaceCWComplex_eq_univ`); in every dimension the pole lies
+in the `0`-skeleton (`TauCeti.spherePolePoint_mem_skeletonLT_one`).
 
 ## Main definitions
 
 * `TauCeti.sphereSpaceCWComplex h`: the CW structure on the sphere as a space, with one `0`-cell
-  at the pole and one `n`-cell.
+  at the pole and one `n`-cell; it is finite (`TauCeti.finite_sphereSpaceCWComplex`) with no cells
+  of dimension greater than `n` (`TauCeti.isEmpty_cell_sphereSpaceCWComplex`).
 -/
 
 public section
@@ -42,9 +44,25 @@ variable {ι : Type u} [Fintype ι] {n : ℕ} (h : Fintype.card ι = n + 1)
 whole subtype `sphere (0 : EuclideanSpace ℝ ι) 1` given by the CW structure
 `TauCeti.sphereCWComplex` on the subset `Sⁿ` of `EuclideanSpace ℝ ι`. It has one `0`-cell, at the
 pole `TauCeti.spherePolePoint h`, and one `n`-cell. -/
-abbrev sphereSpaceCWComplex : CWComplex (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) :=
+@[instance_reducible]
+def sphereSpaceCWComplex : CWComplex (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) :=
   letI := sphereCWComplex h
   cwComplexUniv (sphere (0 : EuclideanSpace ℝ ι) 1)
+
+/-- The CW structure on the sphere as a space is finite. -/
+theorem finite_sphereSpaceCWComplex :
+    letI := sphereSpaceCWComplex h
+    RelCWComplex.Finite (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) :=
+  letI := sphereCWComplex h
+  haveI := finite_sphereCWComplex h
+  finite_cwComplexUniv _
+
+/-- The CW structure on the sphere as a space has no cells of dimension greater than `n`. -/
+theorem isEmpty_cell_sphereSpaceCWComplex {m : ℕ} (hm : n + 1 ≤ m) :
+    letI := sphereSpaceCWComplex h
+    IsEmpty (cell (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) m) :=
+  letI := sphereCWComplex h
+  (cwComplexUnivCellEquiv _ m).isEmpty_congr.2 (isEmpty_cell_sphereCWComplex h hm)
 
 /-- For `1 ≤ k ≤ n`, `skeletonLT k` of the CW structure on the sphere as a space, the
 `(k - 1)`-skeleton, is the pole. -/
@@ -63,11 +81,21 @@ everything: there are no cells of dimension greater than `n`. -/
 theorem skeletonLT_sphereSpaceCWComplex_eq_univ :
     letI := sphereSpaceCWComplex h
     (skeletonLT (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) ((n + 1 : ℕ) : ℕ∞) :
-      Set (sphere (0 : EuclideanSpace ℝ ι) 1)) = univ := by
-  let _ := sphereCWComplex h
-  refine Subtype.val_injective.image_injective ?_
-  rw [image_cwComplexUniv_skeletonLT, image_univ, Subtype.range_coe]
-  exact skeletonLT_eq_complex_of_isEmpty_cell _ (n + 1) fun _ hm ↦
-    isEmpty_cell_sphereCWComplex h hm
+      Set (sphere (0 : EuclideanSpace ℝ ι) 1)) = univ :=
+  letI := sphereSpaceCWComplex h
+  skeletonLT_eq_complex_of_isEmpty_cell _ (n + 1) fun _ hm ↦
+    isEmpty_cell_sphereSpaceCWComplex h hm
+
+/-- The pole lies in the `0`-skeleton, `skeletonLT 1`, of the CW structure on the sphere as a
+space. -/
+theorem spherePolePoint_mem_skeletonLT_one :
+    letI := sphereSpaceCWComplex h
+    spherePolePoint h ∈ (skeletonLT (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1))
+      ((1 : ℕ) : ℕ∞) : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rw [skeletonLT_sphereSpaceCWComplex_eq_univ h]
+    exact mem_univ _
+  · rw [skeletonLT_sphereSpaceCWComplex h (by simp) (by exact_mod_cast hn)]
+    exact mem_singleton _
 
 end TauCeti

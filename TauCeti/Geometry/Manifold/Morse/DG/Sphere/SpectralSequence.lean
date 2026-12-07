@@ -116,20 +116,14 @@ theorem isIso_serreSpectralSequenceMap_morseBrownModel_sphereHeight
           hp hq h hX hc hdense hθ S K Γ hθh hμS t hμ hΓ)).serreSpectralSequenceMap p'
       (hX.morseBrownModel_comparison_mem_pathFromChainSkeleton _ _ hc hdense hθ K Γ _ (n := m + 2)
         (sphereHeight_le_of_coe_eq_neg hq)
-        (by rw [manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq, Nat.cast_zero])
-        (fun _ hx ↦ by rw [manifoldMorseIndex_sphereHeight_of_ne hq hx])
-        (by
-          rw [skeletonLT_sphereSpaceCWComplex h (k := ((1 : ℕ) : ℕ∞)) (by simp)
-            (by exact_mod_cast (by omega : 1 ≤ m + 2))]
-          exact mem_singleton _)
-        (skeletonLT_sphereSpaceCWComplex_eq_univ h))
+        (natCast_manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq)
+        (fun _ ↦ natCast_manifoldMorseIndex_sphereHeight_of_ne hq)
+        (spherePolePoint_mem_skeletonLT_one h) (skeletonLT_sphereSpaceCWComplex_eq_univ h))
       (fun _ _ ↦ hX.morseBrownModel_cocycle_m_eq_zero _ _ hc hdense hθ K Γ _)) :=
   letI := sphereSpaceCWComplex h
   hX.isIso_serreSpectralSequenceMap_morseBrownModel _ _ hc hdense hθ K Γ _ p'
-    (sphereHeight_le_of_coe_eq_neg hq)
-    (by rw [manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq, Nat.cast_zero])
-    (fun _ hx ↦ by rw [manifoldMorseIndex_sphereHeight_of_ne hq hx])
-    hΓ
+    (sphereHeight_le_of_coe_eq_neg hq) (natCast_manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq)
+    (fun _ ↦ natCast_manifoldMorseIndex_sphereHeight_of_ne hq) hΓ
     (fun j hj hjn ↦ skeletonLT_sphereSpaceCWComplex h (by exact_mod_cast hj)
       (by exact_mod_cast hjn))
     (skeletonLT_sphereSpaceCWComplex_eq_univ h) τ

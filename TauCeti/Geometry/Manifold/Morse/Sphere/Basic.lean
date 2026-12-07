@@ -642,6 +642,22 @@ theorem manifoldMorseIndex_sphereHeight_of_ne {v : sphere (0 : E) 1}
   rw [(mem_criticalPoints_sphereHeight_iff.1 x.property).resolve_right
     fun h ↦ hx (Subtype.ext (h.trans hq.symm)), manifoldMorseIndex_sphereHeight_self]
 
+/-- The critical point of the height function at the south pole has Morse index `0`, read in any
+additive monoid with one, such as the integers grading the Morse complex. -/
+theorem natCast_manifoldMorseIndex_sphereHeight_of_coe_eq_neg {R : Type*} [AddMonoidWithOne R]
+    {v : sphere (0 : E) 1} {q : criticalPoints (𝓡 n) (sphereHeight v)}
+    (hq : (q : sphere (0 : E) 1) = -v) :
+    (manifoldMorseIndex (𝓡 n) (sphereHeight v) q : R) = 0 := by
+  rw [manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq, Nat.cast_zero]
+
+/-- Every critical point of the height function other than the one at the south pole has Morse
+index `n`, read in any additive monoid with one, such as the integers grading the Morse complex. -/
+theorem natCast_manifoldMorseIndex_sphereHeight_of_ne {R : Type*} [AddMonoidWithOne R]
+    {v : sphere (0 : E) 1} {q : criticalPoints (𝓡 n) (sphereHeight v)}
+    (hq : (q : sphere (0 : E) 1) = -v) {x : criticalPoints (𝓡 n) (sphereHeight v)} (hx : x ≠ q) :
+    (manifoldMorseIndex (𝓡 n) (sphereHeight v) x : R) = n := by
+  rw [manifoldMorseIndex_sphereHeight_of_ne hq hx]
+
 /-- The critical point of the height function at the south pole is a global minimum. -/
 theorem sphereHeight_le_of_coe_eq_neg {v : sphere (0 : E) 1}
     {q : criticalPoints (𝓡 n) (sphereHeight v)} (hq : (q : sphere (0 : E) 1) = -v)
