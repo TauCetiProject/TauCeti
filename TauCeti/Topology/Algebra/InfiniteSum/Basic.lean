@@ -44,6 +44,9 @@ the defining predicates.
   fibers `a ∈ F`.
 * `Inseparable.hasProd_iff`, `Inseparable.hasSum_iff`: inseparable points are equivalent as limits
   of an infinite product (sum).
+* `HasProd.tendsto_finprod_mem`, `HasSum.tendsto_finsum_mem`: the finite products (sums) over a
+  monotone family of sets exhausting the support, each meeting it in a finite set, tend to the
+  infinite product (sum).
 -/
 
 public section
@@ -208,3 +211,30 @@ theorem Inseparable.hasProd_iff {α β : Type*} [CommMonoid α] [TopologicalSpac
     {f : β → α} {a b : α} {L : SummationFilter β} (h : Inseparable a b) :
     HasProd f a L ↔ HasProd f b L := by
   simp only [HasProd, h.nhds_eq]
+
+open Filter Set Topology in
+/-- Let `s` be a monotone family of sets, each meeting the multiplicative support of `f` in a
+finite set, which together cover that support. If `f` has product `a`, then the finite products
+`∏ᶠ x ∈ s i, f x` tend to `a`. -/
+@[to_additive /-- Let `s` be a monotone family of sets, each meeting the support of `f` in a finite
+set, which together cover that support. If `f` has sum `a`, then the finite sums
+`∑ᶠ x ∈ s i, f x` tend to `a`. -/]
+theorem HasProd.tendsto_finprod_mem {ι α M : Type*} [Preorder ι] [CommMonoid M]
+    [TopologicalSpace M] {f : α → M} {a : M} (hf : HasProd f a) {s : ι → Set α}
+    (hs : Monotone s) (hfin : ∀ i, (s i ∩ mulSupport f).Finite)
+    (hcover : mulSupport f ⊆ ⋃ i, s i) :
+    Tendsto (fun i ↦ ∏ᶠ x ∈ s i, f x) atTop (𝓝 a) := by
+  classical
+  -- Pass to the subtype `mulSupport f`, on which the truncations `s i` become finsets
+  -- exhausting the index type.
+  let t (i : ι) : Finset (mulSupport f) := (hfin i).toFinset.subtype (· ∈ mulSupport f)
+  have ht : Tendsto t atTop atTop := by
+    refine tendsto_atTop_finset_of_monotone (fun i j hij x hx ↦ ?_) fun x ↦ ?_
+    · simp only [t, Finset.mem_subtype, Finite.mem_toFinset] at hx ⊢
+      exact ⟨hs hij hx.1, hx.2⟩
+    · obtain ⟨i, hi⟩ := mem_iUnion.1 (hcover x.property)
+      exact ⟨i, by simp [t, hi, x.property]⟩
+  refine ((hasProd_subtype_mulSupport.2 hf).comp ht).congr fun i ↦ ?_
+  rw [finprod_mem_eq_prod_of_inter_mulSupport_eq _ (t := (hfin i).toFinset)
+    (by rw [Finite.coe_toFinset, inter_assoc, inter_self])]
+  exact Finset.prod_subtype_of_mem f fun x hx ↦ ((Finite.mem_toFinset _).1 hx).2

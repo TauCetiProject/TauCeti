@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapAdjunction
 import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
 # Comparisons between cohomology theories of functors
@@ -380,6 +381,31 @@ lemma bijective_extComparisonLinearMap_iff {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ �
     funext (extComparisonLinearMap_apply β α n)
   rw [← (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ')).bijective.of_comp_iff',
     hcomp, (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ)).bijective.of_comp_iff]
+
+/-- `IsExtComparisonBijective` for `moduleCoeffMap β` is equivalent to bijectivity of
+`extComparisonLinearMap β α n` in every degree `n`. -/
+lemma isExtComparisonBijective_moduleCoeffMap_iff {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (α : N' ⟶ φ ⋙ N) :
+    IsExtComparisonBijective.{t, t'} φ (moduleCoeffMap β) α ↔
+      ∀ n, Function.Bijective (extComparisonLinearMap.{t, t'} β α n) := by
+  rw [isExtComparisonBijective_iff]
+  exact forall_congr' fun n ↦ (bijective_extComparisonLinearMap_iff β α n).symm
+
+/-- Bijectivity of `Ext` comparison maps is invariant under compatible natural isomorphisms of
+the coefficient functors. -/
+lemma isExtComparisonBijective_iff_of_coeff_iso
+    {G : C ⥤ AddCommGrpCat.{w}} {G' : C' ⥤ AddCommGrpCat.{w}}
+    {φ : C' ⥤ C} {β : φ ⋙ F ⟶ F'} {β' : φ ⋙ G ⟶ G'} {α : N' ⟶ φ ⋙ N}
+    (γ : F ≅ G) (γ' : F' ≅ G') (hcomm : β ≫ γ'.hom = φ.whiskerLeft γ.hom ≫ β') :
+    IsExtComparisonBijective.{t, t'} φ β α ↔ IsExtComparisonBijective.{t, t'} φ β' α := by
+  rw [isExtComparisonBijective_iff, isExtComparisonBijective_iff]
+  refine forall_congr' fun n ↦ ?_
+  have hsq : (TauCeti.extAddEquivOfIso (Iso.refl N') γ' n) ∘ extComparison.{t, t'} φ β α n =
+      extComparison.{t, t'} φ β' α n ∘ (TauCeti.extAddEquivOfIso (Iso.refl N) γ n) := by
+    funext x
+    simp only [Function.comp_apply, TauCeti.extAddEquivOfIso_apply, Iso.refl_inv, Ext.mk₀_id_comp]
+    exact (extComparison_comp_mk₀ φ hcomm.symm α x).symm
+  rw [← (TauCeti.extAddEquivOfIso (Iso.refl N') γ' n).bijective.of_comp_iff', hsq,
+    (TauCeti.extAddEquivOfIso (Iso.refl N) γ n).bijective.of_comp_iff]
 
 /-- Comparison maps commute with the connecting homomorphisms of the long exact sequences
 of two short exact sequences of coefficients related by a ladder `(β₁, β₂, γ)`. -/

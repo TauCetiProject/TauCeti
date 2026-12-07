@@ -675,11 +675,22 @@ theorem ext_ae {k : ℕ} {u v : Wkp mu ⊤ p k} (h : (value k u : E → ℝ) =�
     u = v :=
   ext k (Lp.ext (by rwa [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top]))
 
+/-- On a null domain every Sobolev space is trivial. -/
+theorem subsingleton_of_restrict_eq_zero (k : ℕ) (h : mu.restrict (Omega : Set E) = 0) :
+    Subsingleton (Wkp mu Omega p k) :=
+  ⟨fun _ _ ↦ ext k (Lp.ext (Filter.Eventually.filter_mono (ae_eq_bot.2 h).le
+    Filter.eventually_bot))⟩
+
+/-- On a null domain every Sobolev function has norm zero. -/
+theorem norm_eq_zero_of_restrict_eq_zero {k : ℕ} (h : mu.restrict (Omega : Set E) = 0)
+    (u : Wkp mu Omega p k) : ‖u‖ = 0 := by
+  have := subsingleton_of_restrict_eq_zero (p := p) k h
+  rw [Subsingleton.elim u 0, norm_zero]
+
 /-- On an empty domain every Sobolev space is trivial. -/
 theorem subsingleton_of_eq_empty (k : ℕ) (h : (Omega : Set E) = ∅) :
     Subsingleton (Wkp mu Omega p k) :=
-  ⟨fun _ _ ↦ ext k (Lp.ext (Filter.Eventually.filter_mono
-    (ae_eq_bot.2 (Measure.restrict_eq_zero.2 (by simp [h]))).le Filter.eventually_bot))⟩
+  subsingleton_of_restrict_eq_zero k (Measure.restrict_eq_zero.2 (by simp [h]))
 
 /-- The graph norm controls the one-order-lower Sobolev component. -/
 theorem norm_lowerOrder_le (k : ℕ) (u : Wkp mu Omega p (k + 1)) :

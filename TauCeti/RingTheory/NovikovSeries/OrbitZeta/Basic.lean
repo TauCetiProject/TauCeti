@@ -89,6 +89,9 @@ orbit zeta function of a single orbit is computed in
   function.
 * `TauCeti.NovikovSeries.orbitLog_sigma`, `TauCeti.NovikovSeries.orbitZeta_sigma`: listing the
   `i`-th orbit `c i` times multiplies its signs by `c i`.
+* `TauCeti.NovikovSeries.orbitLog_sumElim`, `TauCeti.NovikovSeries.orbitZeta_sumElim`: the orbit
+  logarithm of a disjoint union of orbit families is the sum, and the orbit zeta function the
+  product.
 * `TauCeti.NovikovSeries.hasSum_orbitLog_sigma_fin`: listing the `i`-th orbit `c i` times and
   dividing the weight of each copy by `c i` sums to the orbit logarithm.
 * `TauCeti.NovikovSeries.finite_setOf_succ_nsmul_eq`,
@@ -395,6 +398,26 @@ theorem orbitZeta_sigma (ε : ι → ℕ → ℤ) (c : ι → ℕ) :
     orbitZeta K N (fun p : (i : ι) × Fin (c i) => γ p.1) (fun p => ε p.1) =
       orbitZeta K N γ (fun i n => c i * ε i n) := by
   rw [orbitZeta_def, orbitZeta_def, orbitLog_sigma]
+
+/-- **Disjoint unions of orbits.** The orbit logarithm of the disjoint union of two families of
+orbits, each of positive periods with only finitely many below each cutoff, is the sum of their
+orbit logarithms. -/
+theorem orbitLog_sumElim {ι' : Type*} {γ' : ι' → H} (hpos : ∀ i, 0 < N (γ i))
+    (hfin : Tendsto (fun i => N (γ i)) cofinite atTop) (hpos' : ∀ i, 0 < N (γ' i))
+    (hfin' : Tendsto (fun i => N (γ' i)) cofinite atTop) (ε : ι → ℕ → ℤ) (ε' : ι' → ℕ → ℤ) :
+    orbitLog K N (Sum.elim γ γ') (Sum.elim ε ε') = orbitLog K N γ ε + orbitLog K N γ' ε' := by
+  rw [orbitLog, ← (Equiv.sumProdDistrib ι ι' ℕ).symm.tsum_eq]
+  exact (HasSum.sum (hasSum_orbitLog hpos hfin ε) (hasSum_orbitLog hpos' hfin' ε')).tsum_eq
+
+/-- **Disjoint unions of orbits.** The orbit zeta function of the disjoint union of two families
+of orbits, each of positive periods with only finitely many below each cutoff, is the product of
+their orbit zeta functions. -/
+theorem orbitZeta_sumElim {ι' : Type*} {γ' : ι' → H} (hpos : ∀ i, 0 < N (γ i))
+    (hfin : Tendsto (fun i => N (γ i)) cofinite atTop) (hpos' : ∀ i, 0 < N (γ' i))
+    (hfin' : Tendsto (fun i => N (γ' i)) cofinite atTop) (ε : ι → ℕ → ℤ) (ε' : ι' → ℕ → ℤ) :
+    orbitZeta K N (Sum.elim γ γ') (Sum.elim ε ε') = orbitZeta K N γ ε * orbitZeta K N γ' ε' := by
+  rw [orbitZeta_def, orbitZeta_def, orbitZeta_def, orbitLog_sumElim hpos hfin hpos' hfin']
+  exact exp_add_of_mem_posIdeal (orbitLog_mem_posIdeal hpos ε) (orbitLog_mem_posIdeal hpos' ε')
 
 /-- **The orbit logarithm as a sum over the points of the orbits.** List the `i`-th orbit
 `c i ≠ 0` times, think of `c i` as its number of points, and weight the `(k + 1)`-fold iterate of

@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.RepresentationTheory.Compact.Haar
 
 /-!
 # Invariant connections by Haar averaging
@@ -66,6 +67,12 @@ connection moved by the action in place of the metric.
 
 ## Main results
 
+* `TauCeti.LinearBundleAction.continuous_mapCovariantDerivative_difference_apply`: the differences
+  `g • ∇ - ∇` depend continuously on `g`, so they can be integrated over a compact group.
+* `TauCeti.LinearBundleAction.integrable_mapCovariantDerivative_difference_apply`: hence they are
+  integrable for a finite measure.
+* `TauCeti.LinearBundleAction.averageCovariantDerivative_difference_apply`: `∇^G - ∇` is the
+  average of the differences `g • ∇ - ∇`.
 * `TauCeti.LinearBundleAction.averageCovariantDerivative_apply_eq_add`: `∇^G` is `∇` plus the
   averaged differences, on every section.
 * `TauCeti.LinearBundleAction.averageCovariantDerivative_apply`: `∇^G` is the average of the moved
@@ -237,8 +244,11 @@ private theorem contMDiffAt_apply_alongMap
 
 variable (cov : CovariantDerivative IB F E) [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
 
-/-- The difference `g • ∇ - ∇` depends continuously on `g`. -/
-private theorem continuous_difference_apply (y : B) (u : E y) (v : TangentSpace IB y) :
+/-- **The moved connections depend continuously on the group element.** For a smooth connection
+`∇`, the difference `g • ∇ - ∇`, evaluated at `y` on a vector `u` and a tangent vector `v`, depends
+continuously on `g`. -/
+theorem continuous_mapCovariantDerivative_difference_apply (y : B) (u : E y)
+    (v : TangentSpace IB y) :
     Continuous fun g : G ↦
       (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g cov).difference
         cov y u v := by
@@ -258,6 +268,17 @@ private theorem continuous_difference_apply (y : B) (u : E y) (v : TangentSpace 
 
 variable [CompactSpace G] [MeasurableSpace G] [OpensMeasurableSpace G] (μ : Measure G)
 
+/-- **The moved connections are integrable in the group element.** For a smooth connection `∇` and
+a finite measure `μ` on a compact Lie group, the difference `g • ∇ - ∇`, evaluated at `y` on a
+vector `u` and a tangent vector `v`, is integrable in `g`. -/
+theorem integrable_mapCovariantDerivative_difference_apply [IsFiniteMeasure μ] (y : B) (u : E y)
+    (v : TangentSpace IB y) :
+    Integrable (fun g : G ↦
+      (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g cov).difference
+        cov y u v) μ :=
+  (Φ.continuous_mapCovariantDerivative_difference_apply hΦ cov y u
+    v).integrable_of_hasCompactSupport (.of_compactSpace _)
+
 /-- The averaged one-form `∫ (g • ∇ - ∇) dμ(g)` at `y`, evaluated on vectors, is the integral of
 the differences evaluated on them. -/
 private theorem averageOneForm_apply [IsFiniteMeasure μ] (y : B) (u : E y)
@@ -266,9 +287,12 @@ private theorem averageOneForm_apply [IsFiniteMeasure μ] (y : B) (u : E y)
       ∫ g, (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g
         cov).difference cov y u v ∂μ := by
   have := VectorBundle.finiteDimensional ℝ F E y
+  -- Instance search for the normed group of maps into maps, `E y →L[ℝ] EB →L[ℝ] E y`, exceeds its
+  -- budget once the fibre-metric API (imported for metric connections) is in scope; supply it.
+  let : NormedAddCommGroup (E y →L[ℝ] EB →L[ℝ] E y) := ContinuousLinearMap.toNormedAddCommGroup
   have hc : Continuous fun g : G ↦ Φ.differenceEB hΦ cov g y :=
     continuous_clm_apply.2 fun u ↦ continuous_clm_apply.2 fun v ↦
-      (Φ.continuous_difference_apply hΦ cov y u v).congr fun g ↦
+      (Φ.continuous_mapCovariantDerivative_difference_apply hΦ cov y u v).congr fun g ↦
         (Φ.differenceEB_apply hΦ cov g y u v).symm
   rw [averageOneForm]
   -- `ContinuousLinearMap.integral_apply` cannot rewrite here: `averageOneForm` is applied as a map
@@ -289,6 +313,18 @@ theorem averageCovariantDerivative_apply_eq_add [IsFiniteMeasure μ] (σ : ∀ x
         cov).difference cov y (σ y) v ∂μ := by
   rw [averageCovariantDerivative, CovariantDerivative.addOneForm_apply,
     add_apply, averageOneForm_apply]
+
+/-- **The difference of the Haar average from `∇` is the average of the differences.** For a
+compact Lie group `G`, a smooth connection `∇` and a finite measure `μ`,
+`(∇^G - ∇) u v = ∫ (g • ∇ - ∇) u v dμ(g)`. -/
+theorem averageCovariantDerivative_difference_apply [IsFiniteMeasure μ] (y : B) (u : E y)
+    (v : TangentSpace IB y) :
+    (Φ.averageCovariantDerivative hΦ cov μ).difference cov y u v =
+      ∫ g, (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g
+        cov).difference cov y u v ∂μ := by
+  rw [CovariantDerivative.difference_apply_eq_extend, sub_apply,
+    Φ.averageCovariantDerivative_apply_eq_add, FiberBundle.extend_apply_self]
+  abel
 
 omit [FiniteDimensional ℝ EB] [IsManifold IB ∞ B] [T2Space B] [LieGroup IG ∞ G]
   [CovariantDerivative.ContMDiffCovariantDerivative cov ∞] [CompactSpace G] [MeasurableSpace G]
@@ -314,9 +350,9 @@ theorem averageCovariantDerivative_apply [IsProbabilityMeasure μ] {σ : ∀ x, 
   have := VectorBundle.finiteDimensional ℝ F E y
   simp_rw [Φ.averageCovariantDerivative_apply_eq_add,
     Φ.mapCovariantDerivative_apply_eq_add hΦ cov _ hσ]
-  rw [integral_add (integrable_const _) ((Φ.continuous_difference_apply hΦ cov y (σ y) v)
-    |>.integrable_of_hasCompactSupport (.of_compactSpace _)), integral_const, probReal_univ,
-    one_smul]
+  rw [integral_add (integrable_const _)
+    (Φ.integrable_mapCovariantDerivative_difference_apply hΦ cov μ y (σ y) v), integral_const,
+    probReal_univ, one_smul]
 
 /-- **The Haar average is invariant.** For a compact Lie group `G`, a smooth connection `∇` and a
 left-invariant probability measure `μ`, the Haar average `∇^G` commutes with the action: on a
@@ -456,10 +492,7 @@ theorem LinearBundleAction.exists_contMDiffCovariantDerivative_smul_section
     (I := IB) (F := F) (V := E) (n := ⊤) (k := ∞) (by simp)
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
   borelize G
-  let μ : Measure G := Measure.haarMeasure ⊤
-  have hμ := Measure.haarMeasure_self (G := G) (K₀ := ⊤)
-  rw [TopologicalSpace.PositiveCompacts.coe_top] at hμ
-  have : IsProbabilityMeasure μ := ⟨hμ⟩
+  let μ : Measure G := haarProb G
   exact ⟨Φ.averageCovariantDerivative hΦ cov μ,
     Φ.contMDiffCovariantDerivative_averageCovariantDerivative hΦ cov μ,
     fun g _ _ hσ ↦ Φ.averageCovariantDerivative_smul_section hΦ cov μ g hσ⟩

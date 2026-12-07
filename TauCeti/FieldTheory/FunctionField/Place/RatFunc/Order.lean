@@ -268,6 +268,12 @@ theorem ord_adicOfIrreducible_X_algebraMap_mul_X_zpow_mul_X_sub_one_zpow {c : k}
   rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc, ord_adicOfIrreducible_X_self, h1]
   ring
 
+/-- The monomial `c X ^ n` has order `n` at the place `X = 0`. -/
+theorem ord_adicOfIrreducible_X_C_mul_X_zpow {c : k} (hc : c ≠ 0) (n : ℤ) :
+    (adicOfIrreducible (irreducible_X (R := k))).ord (RatFunc.C c * RatFunc.X ^ n) = n := by
+  simpa [RatFunc.algebraMap_eq_C] using
+    ord_adicOfIrreducible_X_algebraMap_mul_X_zpow_mul_X_sub_one_zpow hc n 0
+
 /-- The order of `c X ^ a (X - 1) ^ b` at the place `X = 1` is `b`. -/
 theorem ord_adicOfIrreducible_X_sub_one_algebraMap_mul_X_zpow_mul_X_sub_one_zpow {c : k}
     (hc : c ≠ 0) (a b : ℤ) :

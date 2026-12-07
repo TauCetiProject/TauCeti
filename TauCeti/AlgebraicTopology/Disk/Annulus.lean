@@ -26,6 +26,7 @@ is combined with a deformation of the surrounding annulus, as in cell reattachme
   recovered from its coordinates.
 * `TauCeti.TopCat.annulusPoint`: the point with given annulus coordinates, with the round trips
   `TauCeti.TopCat.annulusParam_annulusPoint` and `TauCeti.TopCat.annulusDir_annulusPoint`.
+* `TauCeti.TopCat.ballScale`: the scaling of the ball of radius `ρ` onto the disk.
 * `TauCeti.TopCat.discGlue`: the gluing of a map on the ball of radius `d` and a map on the
   annulus, with a parameter space `P`.
 -/
@@ -83,6 +84,11 @@ theorem diskBoundaryInclusion_annulusDir (hd : 0 < d)
     (w : {w : TopCat.disk.{u} k // d ≤ ‖w.down.val‖}) :
     TopCat.diskBoundaryInclusion k (annulusDir hd w) = diskRadialPush k hd.le (1, w.val) :=
   ULift.ext (Subtype.ext (TopCat.coe_diskBoundaryInclusion_apply_down k _))
+
+/-- A point of the boundary sphere lies in the annulus `d ≤ ‖w‖` for every `d ≤ 1`. -/
+theorem le_norm_diskBoundaryInclusion (hd₁ : d ≤ 1) (s : TopCat.diskBoundary.{u} k) :
+    d ≤ ‖(TopCat.diskBoundaryInclusion k s).down.val‖ :=
+  (norm_diskBoundaryInclusion s).symm ▸ hd₁
 
 /-- The direction of a point of the boundary sphere is the point itself. -/
 @[simp]
@@ -187,6 +193,35 @@ theorem smul_diskBoundary_mem_closedBall (hd : 0 ≤ d) (θ : TopCat.diskBoundar
     d • (θ.down : EuclideanSpace ℝ (Fin k)) ∈ closedBall (0 : EuclideanSpace ℝ (Fin k)) d := by
   rw [mem_closedBall_zero_iff, norm_smul, mem_sphere_zero_iff_norm.1 θ.down.property,
     Real.norm_of_nonneg hd, mul_one]
+
+/-- Scaling by `ρ⁻¹` sends the closed ball of radius `ρ` onto the disk. -/
+def ballScale (k : ℕ) {ρ : ℝ} (hρ : 0 < ρ) :
+    C(closedBall (0 : EuclideanSpace ℝ (Fin k)) ρ, TopCat.disk.{u} k) :=
+  ⟨fun v ↦ ULift.up ⟨ρ⁻¹ • v.val, by
+    have h := mem_closedBall_zero_iff.1 v.property
+    rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hρ.le]
+    calc ρ⁻¹ * ‖v.val‖ ≤ ρ⁻¹ * ρ := mul_le_mul_of_nonneg_left h (inv_nonneg.2 hρ.le)
+      _ = 1 := inv_mul_cancel₀ hρ.ne'⟩, by fun_prop⟩
+
+@[simp]
+theorem coe_ballScale_down {ρ : ℝ} (hρ : 0 < ρ) (v : closedBall (0 : EuclideanSpace ℝ (Fin k)) ρ) :
+    ((ballScale k hρ v).down : EuclideanSpace ℝ (Fin k)) = ρ⁻¹ • v.val :=
+  (rfl)
+
+/-- Scaling by `ρ⁻¹` divides norms by `ρ`. -/
+theorem norm_ballScale_down {ρ : ℝ} (hρ : 0 < ρ)
+    (v : closedBall (0 : EuclideanSpace ℝ (Fin k)) ρ) :
+    ‖((ballScale k hρ v).down : EuclideanSpace ℝ (Fin k))‖ = ‖v.val‖ / ρ := by
+  rw [coe_ballScale_down, norm_smul_of_nonneg (inv_nonneg.2 hρ.le), inv_mul_eq_div]
+
+/-- Scaling by `ρ⁻¹` sends the point `ρ • θ` of the sphere of radius `ρ` to the boundary point
+`θ` of the disk. -/
+@[simp]
+theorem ballScale_smul_diskBoundary {ρ : ℝ} (hρ : 0 < ρ) (θ : TopCat.diskBoundary.{u} k) :
+    ballScale k hρ ⟨ρ • θ.down.val, smul_diskBoundary_mem_closedBall hρ.le θ⟩ =
+      TopCat.diskBoundaryInclusion k θ :=
+  ULift.ext (Subtype.ext ((coe_ballScale_down hρ _).trans ((inv_smul_smul₀ hρ.ne' _).trans
+    (TopCat.coe_diskBoundaryInclusion_apply_down k θ).symm)))
 
 /-- The function underlying `TauCeti.TopCat.discGlue`. -/
 private def discGlueFun (hd : 0 < d) (A : C(P × closedBall (0 : EuclideanSpace ℝ (Fin k)) d, Y))
