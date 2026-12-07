@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Prod
 
-import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.MomentMap
-
 /-!
 # Naturality of cross-sections of moment maps
 
@@ -96,8 +94,7 @@ theorem surjective_dualRestrict_comp_differential_of_surjective_mfderiv
     refine ⟨v, ?_⟩
     rw [LinearMap.comp_apply, LinearMap.comp_apply,
       ← h.differential_mfderiv_eq_of_comp_eq h' (i := φ) (p := id) (funext hμ) x hφ
-        mdifferentiableAt_id v, mfderiv_id]
-    rfl
+        mdifferentiableAt_id v, mfderiv_id, ContinuousLinearMap.id_apply, id_eq]
   · -- Otherwise `dφ_x = 0`, so both sides vanish.
     exact ⟨0, by simp [mfderiv_zero_of_not_mdifferentiableAt hφ]⟩
 
