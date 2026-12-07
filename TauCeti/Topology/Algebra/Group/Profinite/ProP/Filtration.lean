@@ -102,6 +102,22 @@ private theorem filtrationChain_eq_top_of_le {n : ℕ} (hn : (filtrationChain hG
   | base => exact hn
   | succ i _ ih => rw [filtrationChain_succ, filtrationStep_of_eq_top hG htors ih, ih]
 
+omit [Fact p.Prime] [TopologicalSpace M] [DiscreteTopology M] [Finite M] in
+/-- A subgroup whose cardinality is `p ^ i` for `i` strictly below `padicValNat p (Nat.card M)` is
+proper. -/
+private theorem ne_top_of_natCard_eq_pow {N : AddSubgroup M} {i : ℕ}
+    (hcard : Nat.card N = p ^ i) (hi : i < padicValNat p (Nat.card M)) : N ≠ ⊤ := by
+  intro htop
+  rw [htop, AddSubgroup.card_top] at hcard
+  rw [hcard] at hi
+  rw [Nat.padicValNat_def] at hi
+  by_cases hp2 : 2 ≤ p
+  · have hle : multiplicity p (p ^ i) ≤ i :=
+      (Nat.pow_le_pow_iff_right (by omega : 1 < p)).mp
+        (Nat.le_of_dvd (Nat.pow_pos (by omega)) (pow_multiplicity_dvd p (p ^ i)))
+    omega
+  · interval_cases p <;> simp at hi
+
 /-- The orders along the trivial filtration: the `i`-th term has order `p ^ i` as long as `i` is
 at most the `p`-adic valuation of `|M|`. -/
 private theorem natCard_filtrationChain :
@@ -112,11 +128,8 @@ private theorem natCard_filtrationChain :
   | succ i ih =>
     intro hi
     have hcard := ih (Nat.le_of_succ_le hi)
-    have hne : (filtrationChain hG htors i).val ≠ ⊤ := by
-      intro htop
-      rw [htop, AddSubgroup.card_top, htors.natCard_eq_pow_padicValNat] at hcard
-      have := Nat.pow_right_injective hp.out.two_le hcard
-      omega
+    have hne : (filtrationChain hG htors i).val ≠ ⊤ :=
+      ne_top_of_natCard_eq_pow hcard (Nat.lt_of_succ_le hi)
     obtain ⟨x, hx, hxN, hpx, -⟩ := filtrationStep_of_ne_top hG htors hne
     rw [filtrationChain_succ, hx,
       (filtrationChain hG htors i).val.natCard_sup_zmultiples_of_nsmul_mem hxN hpx,
@@ -142,13 +155,8 @@ theorem exists_filtration_of_isProP :
     fun i ↦ (filtrationChain hG htors i).property, hcard, fun i hi ↦ ?_⟩
   · rw [← AddSubgroup.card_eq_iff_eq_top, hcard _ le_rfl]
     exact htors.natCard_eq_pow_padicValNat.symm
-  · have hne : (filtrationChain hG htors i).val ≠ ⊤ := by
-      intro htop
-      have := hcard i hi.le
-      rw [htop, AddSubgroup.card_top, htors.natCard_eq_pow_padicValNat] at this
-      have := Nat.pow_right_injective hp.out.two_le this
-      omega
-    obtain ⟨x, hx, hxN, hpx, hgx⟩ := filtrationStep_of_ne_top hG htors hne
+  · obtain ⟨x, hx, hxN, hpx, hgx⟩ := filtrationStep_of_ne_top hG htors
+      (ne_top_of_natCard_eq_pow (hcard i hi.le) hi)
     exact ⟨x, by simp only [filtrationChain_succ, hx], hxN, hpx, hgx⟩
 
 end Filtration
@@ -170,7 +178,8 @@ theorem exists_filtration_with_trivial_factors_of_isProP (hG : IsProP p G)
   obtain ⟨N, h0, hmono, htop, hN, hcard, hgen⟩ := exists_filtration_of_isProP hG htors
   refine ⟨N, hN, h0, hmono, htop, hcard, fun i hi ↦ ?_⟩
   obtain ⟨x, hx, hxN, hpx, hgx⟩ := hgen i hi
-  exact ⟨⟨AddSubgroup.subquotientEquivZModOfEqSupZmultiples hx hxN hpx⟩,
+  exact ⟨⟨(N (i + 1)).subquotientEquivZModOfEqSupZMultiples hx
+      ((N (i + 1)).natCard_quotient_addSubgroupOf_of_eq_sup_zmultiples hx hxN hpx)⟩,
     subquotient_smul_eq_self_of_eq_sup_zmultiples (hN i) hx hgx⟩
 
 end TauCeti

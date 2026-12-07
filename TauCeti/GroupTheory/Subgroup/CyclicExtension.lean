@@ -19,10 +19,11 @@ Neither the ambient group nor `x` is assumed finite, and the representatives nee
 be distinct. This is the individual extension step in power-conjugate order bounds.
 
 When `K = N ⊔ zpowers x` with `N` normal in `K`, the class of `x` generates the quotient
-`K ⧸ N.subgroupOf K`. If moreover `x ∉ N` and `x ^ p ∈ N` for a prime `p`, then this quotient
-has order `p`, so adjoining `x` multiplies `Nat.card N` by `p` (without assuming finiteness), and
-in the additive case `K ⧸ N.addSubgroupOf K` is additively equivalent to `ZMod p` via an
-equivalence sending the class of `x` to `1`.
+`K ⧸ N.subgroupOf K`, whose cardinality equals the order of that class (giving a `Nat.card`
+product formula for `N ⊔ zpowers x` and an equivalence with `Multiplicative (ZMod n)`, or `ZMod n`
+additively, sending the class of `x` to the canonical generator `1`). Specializing to `x ∉ N` and
+`x ^ p ∈ N` for a prime `p` gives quotient cardinality `p` and
+`Nat.card (N ⊔ zpowers x : Subgroup G) = p * Nat.card N`.
 -/
 
 public section
@@ -88,97 +89,192 @@ theorem card_sup_zpowers_le (H : Subgroup G) [Finite H] {x : G} {m : ℕ}
 @[to_additive
   /-- If `K = N ⊔ zmultiples x` with `N` normal in `K`, then the class of `x` generates the
   quotient `K ⧸ N.addSubgroupOf K`. -/]
-theorem zpowers_mk_eq_top_of_eq_sup_zpowers {N K : Subgroup G} [(N.subgroupOf K).Normal]
-    {x : G} (hgen : K = N ⊔ zpowers x) :
+theorem zpowers_mk_eq_top_of_eq_sup_zpowers (K : Subgroup G) {N : Subgroup G}
+    [(N.subgroupOf K).Normal] {x : G} (hgen : K = N ⊔ zpowers x) :
     zpowers (QuotientGroup.mk ⟨x, hgen ▸ mem_sup_right (mem_zpowers x)⟩ :
       K ⧸ N.subgroupOf K) = ⊤ := by
-  let q := QuotientGroup.mk' (N.subgroupOf K)
-  set y : K ⧸ N.subgroupOf K := q ⟨x, hgen ▸ mem_sup_right (mem_zpowers x)⟩
-  have hK : K ≤ ((zpowers y).comap q).map K.subtype := by
-    refine hgen.le.trans (sup_le (fun n hn ↦ ⟨⟨n, hgen ▸ mem_sup_left hn⟩, ?_, rfl⟩)
-      (zpowers_le.mpr ⟨⟨x, hgen ▸ mem_sup_right (mem_zpowers x)⟩, mem_zpowers y, rfl⟩))
-    rw [SetLike.mem_coe, mem_comap, QuotientGroup.mk'_apply,
-      (QuotientGroup.eq_one_iff _).mpr (mem_subgroupOf.mpr hn)]
-    exact one_mem _
-  rw [eq_top_iff]
-  rintro z -
-  obtain ⟨⟨w, hw⟩, rfl⟩ := QuotientGroup.mk_surjective z
-  obtain ⟨⟨w', hw'⟩, hw'mem, rfl⟩ := hK hw
-  exact hw'mem
+  have htop : N.subgroupOf K ⊔ (zpowers x).subgroupOf K = ⊤ := by
+    subst hgen
+    exact codisjoint_iff.mp (codisjoint_subgroupOf_sup N (zpowers x))
+  have hz : (zpowers x).subgroupOf K = zpowers ⟨x, hgen ▸ mem_sup_right (mem_zpowers x)⟩ := by
+    apply map_subtype_inj.mp
+    rw [map_subgroupOf_eq_of_le (hgen ▸ le_sup_right), MonoidHom.map_zpowers, coe_subtype]
+  have hmap := congrArg (map (QuotientGroup.mk' (N.subgroupOf K))) (hz ▸ htop)
+  rw [map_sup, QuotientGroup.map_mk'_self, bot_sup_eq, MonoidHom.map_zpowers,
+    QuotientGroup.mk'_apply, map_top_of_surjective _ (QuotientGroup.mk'_surjective _)] at hmap
+  exact hmap
+
+/-- If `K = N ⊔ zpowers x` with `N` normal in `K`, then `Nat.card (K ⧸ N.subgroupOf K)` equals the
+order of the class of `x` in `K ⧸ N.subgroupOf K` (both `0` when the quotient is infinite). -/
+@[to_additive
+  /-- If `K = N ⊔ zmultiples x` with `N` normal in `K`, then `Nat.card (K ⧸ N.addSubgroupOf K)`
+  equals the additive order of the class of `x` in `K ⧸ N.addSubgroupOf K` (both `0` when the
+  quotient is infinite). -/]
+theorem natCard_quotient_subgroupOf_eq_orderOf_of_eq_sup_zpowers (K : Subgroup G)
+    {N : Subgroup G} [(N.subgroupOf K).Normal] {x : G} (hgen : K = N ⊔ zpowers x) :
+    Nat.card (K ⧸ N.subgroupOf K) =
+      orderOf (QuotientGroup.mk ⟨x, hgen ▸ mem_sup_right (mem_zpowers x)⟩ :
+        K ⧸ N.subgroupOf K) :=
+  (orderOf_eq_card_of_zpowers_eq_top (K.zpowers_mk_eq_top_of_eq_sup_zpowers hgen)).symm
+
+/-- If `N` is normal in `N ⊔ zpowers x`, then `Nat.card (N ⊔ zpowers x : Subgroup G)` equals the
+order of the class of `x` in `(N ⊔ zpowers x) ⧸ N` times `Nat.card N`. When `N` is finite and the
+class of `x` has finite order this expresses the subgroup order ratio; otherwise both sides are
+`0`. -/
+@[to_additive natCard_sup_zmultiples_eq_addOrderOf_mul
+  /-- If `N` is normal in `N ⊔ zmultiples x`, then `Nat.card (N ⊔ zmultiples x : AddSubgroup G)`
+  equals the additive order of the class of `x` in `(N ⊔ zmultiples x) ⧸ N` times `Nat.card N`.
+  When `N` is finite and the class of `x` has finite order this expresses the subgroup order ratio;
+  otherwise both sides are `0`. -/]
+theorem natCard_sup_zpowers_eq_orderOf_mul (N : Subgroup G) {x : G}
+    [(N.subgroupOf (N ⊔ zpowers x)).Normal] :
+    Nat.card (N ⊔ zpowers x : Subgroup G) =
+      orderOf (QuotientGroup.mk ⟨x, mem_sup_right (mem_zpowers x)⟩ :
+        (N ⊔ zpowers x : Subgroup G) ⧸ N.subgroupOf (N ⊔ zpowers x)) * Nat.card N := by
+  rw [← N.relIndex_mul_card (N ⊔ zpowers x), inf_eq_left.mpr le_sup_left, relIndex, index_eq_card,
+    (N ⊔ zpowers x).natCard_quotient_subgroupOf_eq_orderOf_of_eq_sup_zpowers rfl]
 
 /-- If `K = N ⊔ zpowers x` with `N` normal in `K`, `x ∉ N`, and `x ^ p ∈ N` for a prime `p`,
 then the quotient `K ⧸ N.subgroupOf K` has cardinality `p`. -/
 @[to_additive
   /-- If `K = N ⊔ zmultiples x` with `N` normal in `K`, `x ∉ N`, and `p • x ∈ N` for a prime `p`,
   then the quotient `K ⧸ N.addSubgroupOf K` has cardinality `p`. -/]
-theorem natCard_quotient_subgroupOf_of_eq_sup_zpowers {p : ℕ} [Fact p.Prime]
-    {N K : Subgroup G} [(N.subgroupOf K).Normal] {x : G}
+theorem natCard_quotient_subgroupOf_of_eq_sup_zpowers (K : Subgroup G) {p : ℕ} [Fact p.Prime]
+    {N : Subgroup G} [(N.subgroupOf K).Normal] {x : G}
     (hgen : K = N ⊔ zpowers x) (hx : x ∉ N) (hpx : x ^ p ∈ N) :
     Nat.card (K ⧸ N.subgroupOf K) = p := by
   set y : K ⧸ N.subgroupOf K := QuotientGroup.mk ⟨x, hgen ▸ mem_sup_right (mem_zpowers x)⟩
   have hy1 : y ≠ 1 := fun h ↦ hx (mem_subgroupOf.mp ((QuotientGroup.eq_one_iff _).mp h))
   have hyp : y ^ p = 1 := by
-    rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
-    exact mem_subgroupOf.mpr hpx
-  rw [← Subgroup.card_top, ← zpowers_mk_eq_top_of_eq_sup_zpowers hgen, Nat.card_zpowers,
-    orderOf_eq_prime hyp hy1]
+    rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, mem_subgroupOf, Subgroup.coe_pow]
+    exact hpx
+  exact (K.natCard_quotient_subgroupOf_eq_orderOf_of_eq_sup_zpowers hgen).trans
+    (orderOf_eq_prime hyp hy1)
 
-/-- Adjoining to a subgroup `N` an element `x ∉ N` with `x ^ p ∈ N` for a prime `p` such that `N`
-is normal in `N ⊔ zpowers x` multiplies its order by `p`. -/
+/-- If `N` is normal in `N ⊔ zpowers x`, `x ∉ N`, and `x ^ p ∈ N` for a prime `p`, then
+`Nat.card (N ⊔ zpowers x : Subgroup G) = p * Nat.card N`. When `N` is finite this expresses an
+order ratio of `p`; when `N` is infinite both sides are `0`. -/
 @[to_additive
-  /-- Adjoining to a subgroup `N` an element `x ∉ N` with `p • x ∈ N` for a prime `p` such that
-  `N` is normal in `N ⊔ zmultiples x` multiplies its order by `p`. -/]
+  /-- If `N` is normal in `N ⊔ zmultiples x`, `x ∉ N`, and `p • x ∈ N` for a prime `p`, then
+  `Nat.card (N ⊔ zmultiples x : AddSubgroup G) = p * Nat.card N`. When `N` is finite this expresses
+  an order ratio of `p`; when `N` is infinite both sides are `0`. -/]
 theorem natCard_sup_zpowers_of_pow_mem (N : Subgroup G) {p : ℕ} [Fact p.Prime] {x : G}
     [(N.subgroupOf (N ⊔ zpowers x)).Normal] (hx : x ∉ N) (hpx : x ^ p ∈ N) :
     Nat.card (N ⊔ zpowers x : Subgroup G) = p * Nat.card N := by
-  rw [card_eq_card_quotient_mul_card_subgroup (N.subgroupOf (N ⊔ zpowers x)),
-    natCard_quotient_subgroupOf_of_eq_sup_zpowers rfl hx hpx,
-    Nat.card_congr (subgroupOfEquivOfLe le_sup_left).toEquiv]
+  rw [← N.relIndex_mul_card (N ⊔ zpowers x), inf_eq_left.mpr le_sup_left, relIndex, index_eq_card,
+    (N ⊔ zpowers x).natCard_quotient_subgroupOf_of_eq_sup_zpowers rfl hx hpx]
+
+/-- If `K = N ⊔ zpowers x` with `N` normal in `K` and `Nat.card (K ⧸ N.subgroupOf K) = n`, then
+`K ⧸ N.subgroupOf K` is multiplicatively equivalent to `Multiplicative (ZMod n)`, sending the class
+of `x` to `Multiplicative.ofAdd 1`. This is the inverse of Mathlib's `zmodMulEquivOfGenerator`
+specialized to the class of `x`. -/
+noncomputable def subquotientEquivZModOfEqSupZPowers (K : Subgroup G) {N : Subgroup G}
+    [(N.subgroupOf K).Normal] {x : G} {n : ℕ}
+    (hgen : K = N ⊔ zpowers x) (hn : Nat.card (K ⧸ N.subgroupOf K) = n) :
+    (K ⧸ N.subgroupOf K) ≃* Multiplicative (ZMod n) :=
+  (zmodMulEquivOfGenerator
+    (fun z ↦ (K.zpowers_mk_eq_top_of_eq_sup_zpowers hgen).symm ▸ mem_top z) hn).symm
+
+/-- `Subgroup.subquotientEquivZModOfEqSupZPowers` sends the class of `x` to
+`Multiplicative.ofAdd 1`. -/
+@[simp]
+theorem subquotientEquivZModOfEqSupZPowers_apply_mk (K : Subgroup G) {N : Subgroup G}
+    [(N.subgroupOf K).Normal] {x : G} {n : ℕ}
+    (hgen : K = N ⊔ zpowers x) (hn : Nat.card (K ⧸ N.subgroupOf K) = n) :
+    K.subquotientEquivZModOfEqSupZPowers hgen hn
+      (QuotientGroup.mk ⟨x, hgen ▸ mem_sup_right (mem_zpowers x)⟩) = Multiplicative.ofAdd 1 := by
+  simp [subquotientEquivZModOfEqSupZPowers]
+
+/-- The inverse of `Subgroup.subquotientEquivZModOfEqSupZPowers` sends
+`Multiplicative.ofAdd (k : ZMod n)` to the `k`-th power of the class of `x`. -/
+@[simp]
+theorem subquotientEquivZModOfEqSupZPowers_symm_apply_ofAdd_intCast (K : Subgroup G)
+    {N : Subgroup G} [(N.subgroupOf K).Normal] {x : G} {n : ℕ}
+    (hgen : K = N ⊔ zpowers x) (hn : Nat.card (K ⧸ N.subgroupOf K) = n) (k : ℤ) :
+    (K.subquotientEquivZModOfEqSupZPowers hgen hn).symm (Multiplicative.ofAdd (k : ZMod n)) =
+      (QuotientGroup.mk ⟨x, hgen ▸ mem_sup_right (mem_zpowers x)⟩ : K ⧸ N.subgroupOf K) ^ k := by
+  simp [subquotientEquivZModOfEqSupZPowers]
+
+/-- The inverse of `Subgroup.subquotientEquivZModOfEqSupZPowers` sends `Multiplicative.ofAdd 1` to
+the class of `x`. -/
+@[simp]
+theorem subquotientEquivZModOfEqSupZPowers_symm_apply_ofAdd_one (K : Subgroup G)
+    {N : Subgroup G} [(N.subgroupOf K).Normal] {x : G} {n : ℕ}
+    (hgen : K = N ⊔ zpowers x) (hn : Nat.card (K ⧸ N.subgroupOf K) = n) :
+    (K.subquotientEquivZModOfEqSupZPowers hgen hn).symm (Multiplicative.ofAdd 1) =
+      QuotientGroup.mk ⟨x, hgen ▸ mem_sup_right (mem_zpowers x)⟩ := by
+  simp [subquotientEquivZModOfEqSupZPowers]
+
+/-- A multiplicative equivalence from `K ⧸ N.subgroupOf K` to `Multiplicative (ZMod n)` sending the
+class of `x` to `Multiplicative.ofAdd 1` equals `K.subquotientEquivZModOfEqSupZPowers hgen hn`. -/
+theorem eq_subquotientEquivZModOfEqSupZPowers_of_apply_mk (K : Subgroup G) {N : Subgroup G}
+    [(N.subgroupOf K).Normal] {x : G} {n : ℕ}
+    (hgen : K = N ⊔ zpowers x) (hn : Nat.card (K ⧸ N.subgroupOf K) = n)
+    (e : (K ⧸ N.subgroupOf K) ≃* Multiplicative (ZMod n))
+    (he : e (QuotientGroup.mk ⟨x, hgen ▸ mem_sup_right (mem_zpowers x)⟩) =
+      Multiplicative.ofAdd 1) :
+    e = K.subquotientEquivZModOfEqSupZPowers hgen hn := by
+  refine MulEquiv.ext fun z ↦ ?_
+  obtain ⟨k, hk⟩ := mem_zpowers_iff.mp
+    ((K.zpowers_mk_eq_top_of_eq_sup_zpowers hgen).symm ▸ mem_top z)
+  rw [← hk, map_zpow, map_zpow, he, subquotientEquivZModOfEqSupZPowers_apply_mk]
 
 end Subgroup
 
 namespace AddSubgroup
 
-variable {p : ℕ} [Fact p.Prime] {M : Type*} [AddGroup M]
+variable {M : Type*} [AddGroup M]
 
-/-- If `K = N ⊔ zmultiples x` with `N` normal in `K`, `x ∉ N`, and `p • x ∈ N` for a prime `p`,
-then `K ⧸ N.addSubgroupOf K` is additively equivalent to `ZMod p`, sending the class of `x` to
-`1`. -/
-noncomputable def subquotientEquivZModOfEqSupZmultiples {N K : AddSubgroup M}
-    [(N.addSubgroupOf K).Normal] {x : M}
-    (hgen : K = N ⊔ zmultiples x) (hx : x ∉ N) (hpx : p • x ∈ N) :
-    (K ⧸ N.addSubgroupOf K) ≃+ ZMod p :=
+/-- If `K = N ⊔ zmultiples x` with `N` normal in `K` and `Nat.card (K ⧸ N.addSubgroupOf K) = n`,
+then `K ⧸ N.addSubgroupOf K` is additively equivalent to `ZMod n`, sending the class of `x` to `1`.
+This is the inverse of Mathlib's `zmodAddEquivOfGenerator` specialized to the class of `x`. -/
+noncomputable def subquotientEquivZModOfEqSupZMultiples (K : AddSubgroup M) {N : AddSubgroup M}
+    [(N.addSubgroupOf K).Normal] {x : M} {n : ℕ}
+    (hgen : K = N ⊔ zmultiples x) (hn : Nat.card (K ⧸ N.addSubgroupOf K) = n) :
+    (K ⧸ N.addSubgroupOf K) ≃+ ZMod n :=
   (zmodAddEquivOfGenerator
-    (fun z ↦ (zmultiples_mk_eq_top_of_eq_sup_zmultiples hgen).symm ▸ mem_top z)
-    (natCard_quotient_addSubgroupOf_of_eq_sup_zmultiples hgen hx hpx)).symm
+    (fun z ↦ (K.zmultiples_mk_eq_top_of_eq_sup_zmultiples hgen).symm ▸ mem_top z) hn).symm
 
-/-- `AddSubgroup.subquotientEquivZModOfEqSupZmultiples` sends the class of `x` to `1`. -/
+/-- `AddSubgroup.subquotientEquivZModOfEqSupZMultiples` sends the class of `x` to `1`. -/
 @[simp]
-theorem subquotientEquivZModOfEqSupZmultiples_apply_mk {N K : AddSubgroup M}
-    [(N.addSubgroupOf K).Normal] {x : M}
-    (hgen : K = N ⊔ zmultiples x) (hx : x ∉ N) (hpx : p • x ∈ N) :
-    subquotientEquivZModOfEqSupZmultiples hgen hx hpx
+theorem subquotientEquivZModOfEqSupZMultiples_apply_mk (K : AddSubgroup M) {N : AddSubgroup M}
+    [(N.addSubgroupOf K).Normal] {x : M} {n : ℕ}
+    (hgen : K = N ⊔ zmultiples x) (hn : Nat.card (K ⧸ N.addSubgroupOf K) = n) :
+    K.subquotientEquivZModOfEqSupZMultiples hgen hn
       (QuotientAddGroup.mk ⟨x, hgen ▸ mem_sup_right (mem_zmultiples x)⟩) = 1 := by
-  simp [subquotientEquivZModOfEqSupZmultiples]
+  simp [subquotientEquivZModOfEqSupZMultiples]
 
-/-- The inverse of `AddSubgroup.subquotientEquivZModOfEqSupZmultiples` sends `(k : ZMod p)` to
+/-- The inverse of `AddSubgroup.subquotientEquivZModOfEqSupZMultiples` sends `(k : ZMod n)` to
 `k` times the class of `x`. -/
 @[simp]
-theorem subquotientEquivZModOfEqSupZmultiples_symm_apply_intCast {N K : AddSubgroup M}
-    [(N.addSubgroupOf K).Normal] {x : M}
-    (hgen : K = N ⊔ zmultiples x) (hx : x ∉ N) (hpx : p • x ∈ N) (k : ℤ) :
-    (subquotientEquivZModOfEqSupZmultiples hgen hx hpx).symm k =
+theorem subquotientEquivZModOfEqSupZMultiples_symm_apply_intCast (K : AddSubgroup M)
+    {N : AddSubgroup M} [(N.addSubgroupOf K).Normal] {x : M} {n : ℕ}
+    (hgen : K = N ⊔ zmultiples x) (hn : Nat.card (K ⧸ N.addSubgroupOf K) = n) (k : ℤ) :
+    (K.subquotientEquivZModOfEqSupZMultiples hgen hn).symm k =
       k • QuotientAddGroup.mk ⟨x, hgen ▸ mem_sup_right (mem_zmultiples x)⟩ := by
-  simp [subquotientEquivZModOfEqSupZmultiples]
+  simp [subquotientEquivZModOfEqSupZMultiples]
 
-/-- The inverse of `AddSubgroup.subquotientEquivZModOfEqSupZmultiples` sends `1` to the class of
+/-- The inverse of `AddSubgroup.subquotientEquivZModOfEqSupZMultiples` sends `1` to the class of
 `x`. -/
 @[simp]
-theorem subquotientEquivZModOfEqSupZmultiples_symm_apply_one {N K : AddSubgroup M}
-    [(N.addSubgroupOf K).Normal] {x : M}
-    (hgen : K = N ⊔ zmultiples x) (hx : x ∉ N) (hpx : p • x ∈ N) :
-    (subquotientEquivZModOfEqSupZmultiples hgen hx hpx).symm 1 =
+theorem subquotientEquivZModOfEqSupZMultiples_symm_apply_one (K : AddSubgroup M)
+    {N : AddSubgroup M} [(N.addSubgroupOf K).Normal] {x : M} {n : ℕ}
+    (hgen : K = N ⊔ zmultiples x) (hn : Nat.card (K ⧸ N.addSubgroupOf K) = n) :
+    (K.subquotientEquivZModOfEqSupZMultiples hgen hn).symm 1 =
       QuotientAddGroup.mk ⟨x, hgen ▸ mem_sup_right (mem_zmultiples x)⟩ := by
-  simp [subquotientEquivZModOfEqSupZmultiples]
+  simp [subquotientEquivZModOfEqSupZMultiples]
+
+/-- An additive equivalence from `K ⧸ N.addSubgroupOf K` to `ZMod n` sending the class of `x` to
+`1` equals `K.subquotientEquivZModOfEqSupZMultiples hgen hn`. -/
+theorem eq_subquotientEquivZModOfEqSupZMultiples_of_apply_mk (K : AddSubgroup M)
+    {N : AddSubgroup M} [(N.addSubgroupOf K).Normal] {x : M} {n : ℕ}
+    (hgen : K = N ⊔ zmultiples x) (hn : Nat.card (K ⧸ N.addSubgroupOf K) = n)
+    (e : (K ⧸ N.addSubgroupOf K) ≃+ ZMod n)
+    (he : e (QuotientAddGroup.mk ⟨x, hgen ▸ mem_sup_right (mem_zmultiples x)⟩) = 1) :
+    e = K.subquotientEquivZModOfEqSupZMultiples hgen hn := by
+  refine AddEquiv.ext fun z ↦ ?_
+  obtain ⟨k, hk⟩ := mem_zmultiples_iff.mp
+    ((K.zmultiples_mk_eq_top_of_eq_sup_zmultiples hgen).symm ▸ mem_top z)
+  rw [← hk, map_zsmul, map_zsmul, he, subquotientEquivZModOfEqSupZMultiples_apply_mk]
 
 end AddSubgroup
