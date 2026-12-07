@@ -241,6 +241,14 @@ theorem representedMatesDoubleIso_toStrictDoubleIso :
   apply StrictDoubleIso.ext
   rfl
 
+/-- The represented mates cell map is the original mates map on every path boundary. -/
+@[simp]
+theorem representedMatesDoubleIso_hom_map {a b c d : B} {p : Quiver.Path a b}
+    {q : Quiver.Path c d} {l : @Quiver.Path B (adjunctionQuiver B) a c}
+    {r : @Quiver.Path B (adjunctionQuiver B) b d}
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    (representedMatesDoubleIso B).hom.map α = (matesDoubleIso B).hom.map α := rfl
+
 /-- The forward functor is the existing generator-preserving mates functor. -/
 @[simp]
 theorem representedMatesDoubleIso_hom_toImplicitDoubleFunctor :
