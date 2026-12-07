@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Discriminant
 public import Mathlib.RingTheory.Trace.Basic
 import TauCeti.FieldTheory.Minpoly
+import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 
 /-!
 # Trace lemmas for field extensions
@@ -23,6 +24,8 @@ This file collects reusable trace facts for field extensions.
   trace-vanishing statement for any field extension.
 * `TauCeti.Algebra.discr_one_elem_eq_trace_sq_sub_four_mul_norm`: in a quadratic algebra, the
   trace-form discriminant of `{1, x}` is `tr(x)² - 4 N(x)`.
+* `Module.Basis.discr_eq_trace_sq_sub_four_mul_norm`: the same formula for a basis `1, α`
+  indexed by `Fin 2`.
 * `TauCeti.Algebra.discr_one_elem_eq_of_sq_algebraMap`: in a quadratic extension, the
   trace-form discriminant of the square-root basis `{1, x}` is `4a` when `x² = a` and
   `x ∉ F`.
@@ -133,6 +136,22 @@ theorem exists_trace_mul_ne_zero [FiniteDimensional F L] [Algebra.IsSeparable F 
 end Algebra
 
 end TauCeti
+
+namespace Module.Basis
+
+/-- The discriminant of a basis `1, α` of an `R`-algebra `S`, indexed by `Fin 2`, is
+`tr(α)² - 4 N(α)`. The basis makes `S` a quadratic algebra over `R`, so this is
+`TauCeti.Algebra.discr_one_elem_eq_trace_sq_sub_four_mul_norm` read in the basis. -/
+theorem discr_eq_trace_sq_sub_four_mul_norm {R S : Type*} [CommRing R] [Nontrivial R]
+    [CommRing S] [Algebra R S] (b : Basis (Fin 2) R S) (hb : b 0 = 1) :
+    Algebra.discr R b = Algebra.trace R S (b 1) ^ 2 - 4 * Algebra.norm R (b 1) := by
+  have := Algebra.IsQuadraticExtension.of_basis b
+  have hb' : ⇑b = ![1, b 1] := by
+    ext i
+    fin_cases i <;> simp [hb]
+  rw [congrArg (Algebra.discr R) hb', TauCeti.Algebra.discr_one_elem_eq_trace_sq_sub_four_mul_norm]
+
+end Module.Basis
 
 namespace NumberField
 

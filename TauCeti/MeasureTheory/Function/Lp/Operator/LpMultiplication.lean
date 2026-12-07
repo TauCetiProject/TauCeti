@@ -26,7 +26,8 @@ via `(ContinuousLinearMap.id 𝕜 (E →L[𝕜] F)).holderL μ ∞ p p`, proving
 * `1`, `algebraMap`, and `A * B` laws (`operatorMultiplication_one`,
   `operatorMultiplication_algebraMap`, `operatorMultiplication_comp_operatorMultiplication`);
 * multiplication by a field of maps with essentially bounded pointwise inverses is invertible
-  (`isInvertible_operatorMultiplication_of_comp_eq_id`);
+  (`isInvertible_operatorMultiplication_of_comp_eq_id`), and multiplication by a field of maps
+  injective almost everywhere has zero kernel (`ker_operatorMultiplication_eq_bot`);
 * the `L²` adjoint `adjoint_operatorMultiplication` and `operatorMultiplicationStarAlgHom`;
 * more generally, for a continuous bilinear map `B : E →L[ℝ] F →L[ℝ] G` into real Hilbert
   spaces, the `L²` adjoint of Hölder multiplication `f ↦ B(b, f)` by `b ∈ L^∞(μ; E)` is Hölder
@@ -48,6 +49,7 @@ Multiplication by the indicator of a measurable set `s` is the operator
 by zero (`TauCeti.extendByZeroRestrict_LpToLpRestrictCLM`), is the identity for `univ`,
 zero for `∅` and composes by intersection (`indicatorMultiplication_comp_indicatorMultiplication`),
 cut-offs to a set and its complement add up to the identity (`indicatorMultiplication_add_compl`),
+so their norms bound the norm (`norm_le_norm_indicatorMultiplication_add_compl`),
 it splits as `1_{s ∪ t} f = 1_s f + 1_{t \ s} f`
 (`indicatorMultiplication_add_indicatorMultiplication_diff`), it restricts constant indicator
 classes (`indicatorMultiplication_indicatorConstLp`), it is a contraction
@@ -187,6 +189,17 @@ theorem operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id {
     operatorMultiplication_ae (hG.toLp G) f, hG.coeFn_toLp, hG'.coeFn_toLp, h]
     with x h₁ h₂ h₃ h₄ h₅
   rw [comp_apply, h₁, h₂, h₃, h₄, ← comp_apply, h₅, id_apply, id_apply]
+
+/-- Multiplication by an essentially bounded field `A` of maps that are injective almost everywhere
+has zero kernel on `Lᵖ`. -/
+theorem ker_operatorMultiplication_eq_bot {A : Lp (E →L[𝕜] F) ∞ μ}
+    (hA : ∀ᵐ x ∂μ, Function.Injective (A x)) :
+    (operatorMultiplication p A).ker = ⊥ := by
+  refine LinearMap.ker_eq_bot'.2 fun f hf ↦ Lp.ext ?_
+  filter_upwards [operatorMultiplication_eq_iff.1 hf, hA, Lp.coeFn_zero E p μ,
+    Lp.coeFn_zero F p μ] with x h₁ h₂ h₃ h₄
+  rw [h₃]
+  exact h₂ (by rw [h₁, h₄, Pi.zero_apply, Pi.zero_apply, map_zero])
 
 /-- Multiplication by an essentially bounded field `G` of maps whose pointwise inverses `G'` are
 essentially bounded is invertible on `Lᵖ`. -/
@@ -391,6 +404,12 @@ theorem indicatorMultiplication_add_compl (hs : MeasurableSet s) (f : Lp E p μ)
     indicatorMultiplication 𝕜 p hs f + indicatorMultiplication 𝕜 p hs.compl f = f := by
   simpa [Set.compl_eq_univ_sdiff] using
     indicatorMultiplication_add_indicatorMultiplication_diff (𝕜 := 𝕜) hs .univ f
+
+/-- The `Lᵖ` norm of a class is at most the sum of the norms of its cut-offs to a measurable set
+and to its complement. -/
+theorem norm_le_norm_indicatorMultiplication_add_compl (hs : MeasurableSet s) (f : Lp E p μ) :
+    ‖f‖ ≤ ‖indicatorMultiplication 𝕜 p hs f‖ + ‖indicatorMultiplication 𝕜 p hs.compl f‖ :=
+  (congrArg norm (indicatorMultiplication_add_compl hs f).symm).trans_le (norm_add_le _ _)
 
 /-- Applying `indicatorMultiplication` does not increase the `Lᵖ` norm. -/
 theorem norm_indicatorMultiplication_apply_le (hs : MeasurableSet s) (f : Lp E p μ) :

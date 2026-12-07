@@ -147,6 +147,16 @@ section Hom
 theorem tensorObj_frobenius (D D' : FiniteIsocrystal.{u} σ) :
     (D ⊗ D').frobenius = TensorProduct.map D.frobenius D'.frobenius := (rfl)
 
+/-- The iterates of the Frobenius `Φ ⊗ Φ'` of `D ⊗ D'` act factorwise on pure tensors. -/
+theorem tensorObj_frobenius_iterate_tmul (D D' : FiniteIsocrystal.{u} σ) (n : ℕ) (x : D)
+    (y : D') :
+    (D ⊗ D').frobenius^[n] (x ⊗ₜ[L] y) = D.frobenius^[n] x ⊗ₜ[L] D'.frobenius^[n] y := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih, Function.iterate_succ_apply',
+      Function.iterate_succ_apply', tensorObj_frobenius, TensorProduct.map_tmul]
+
 @[simp]
 theorem tensorUnit_frobenius_apply (c : L) : (𝟙_ (FiniteIsocrystal.{u} σ)).frobenius c = σ c :=
   (rfl)

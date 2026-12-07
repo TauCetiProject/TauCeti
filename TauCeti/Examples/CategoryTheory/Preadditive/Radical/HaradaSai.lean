@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.FGModuleCat.HaradaSai
 public import Mathlib.RingTheory.DualNumber
 public import TauCeti.Algebra.Category.FGModuleCat.Residue.AlmostSplit
+import TauCeti.Algebra.Category.FGModuleCat.Residue.Radical
 import TauCeti.Algebra.Category.FGModuleCat.Residue.Indecomposable
 import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
@@ -24,7 +25,9 @@ square-zero element `ε`. The only finitely generated indecomposable modules, up
 are `R` and its residue field (`TauCeti.indecomposable_iff_nonempty_iso_regular_or_residueFG`).
 They have lengths two and one, so the Harada–Sai bound gives
 `rad³ = 0` in `mod R`. The composite of the quotient map with multiplication by `ε`
-is a nonzero element of `rad²(R, R)`.
+is a nonzero element of `rad²(R, R)`
+(`TauCeti.residueSequence_g_comp_f_mem_jacobsonRadicalSq`,
+`TauCeti.residueSequence_g_comp_f_ne_zero`).
 
 The calculation applies to both the dual numbers over a field and `ℤ/p²ℤ` for prime `p`.
 In particular, both realize the exponent `2 ^ 2 - 1` in the Harada–Sai bound.
@@ -73,14 +76,9 @@ theorem jacobsonRadicalIdeal_pow_three_eq_bot_and_sq_ne_bot
       rw [(FGModuleCat.isoToLinearEquiv e).length_eq, Ideal.length_quotient_eq_one]
       exact one_le_two
   · intro h
-    let S := residueSequence hm hε
-    have hS : S.IsAlmostSplit := isAlmostSplit_residueSequence hm hε hε₀
-    have hmem := comp_mem_jacobsonRadicalSq
-      (mem_jacobsonRadical_iff_not_isSplitEpi.mpr hS.isRightAlmostSplit_g.not_isSplitEpi)
-      (mem_jacobsonRadical_iff_not_isSplitMono.mpr hS.isLeftAlmostSplit_f.not_isSplitMono)
+    have hmem := residueSequence_g_comp_f_mem_jacobsonRadicalSq hm hε hε₀
     rw [← jacobsonRadicalIdeal_sq_hom, h, MorphismIdeal.mem_bot] at hmem
-    have heval := congrArg (fun a ↦ a.hom.hom (1 : R)) hmem
-    exact hε₀ (by simpa [S] using heval)
+    exact residueSequence_g_comp_f_ne_zero hm hε hε₀ hmem
 
 /-- For the dual numbers over a field, the categorical radical has nilpotency index three. -/
 theorem jacobsonRadicalIdeal_pow_three_eq_bot_and_sq_ne_bot_dualNumber (k : Type u) [Field k] :
@@ -94,7 +92,7 @@ theorem jacobsonRadicalIdeal_pow_three_eq_bot_and_sq_ne_bot_zmod (p : ℕ) [Fact
     jacobsonRadicalIdeal (FGModuleCat.{0} (ZMod (p ^ 2))) ^ 3 = ⊥ ∧
       jacobsonRadicalIdeal (FGModuleCat.{0} (ZMod (p ^ 2))) ^ 2 ≠ ⊥ :=
   jacobsonRadicalIdeal_pow_three_eq_bot_and_sq_ne_bot (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-    (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl)
+    (ZMod.natCast_mul_self_eq_zero p)
     (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)
 
 end TauCeti

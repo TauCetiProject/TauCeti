@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.GroupTheory.Subgroup.Simple
 public import TauCeti.GroupTheory.NormalSubgroup.Socle
-import TauCeti.GroupTheory.Automorphism.Outer
+import TauCeti.GroupTheory.Automorphism.Outer.Basic
 import TauCeti.GroupTheory.DerivedCentralQuotient
 
 /-!

@@ -39,6 +39,29 @@ open scoped Manifold ContDiff
 
 noncomputable section
 
+namespace Complex
+
+/-- Under the canonical identification of the tangent space of `ℂ` with `ℂ`, the right-angle
+rotation for the standard model orientation is multiplication by `Complex.I`.
+
+Adapted from Giada Franz's unit-disk orientation check in `ForTauCeti`,
+[8502f52e](https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/8502f52e18020541617643a93db6b41c83b93064). -/
+theorem fromTangentSpace_rotation_complex (x : ℂ) (v : TangentSpace 𝓘(ℝ, ℂ) x) :
+    letI := (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) Complex.orientation
+      (by simp)).fact_finrank_tangentSpace x
+    NormedSpace.fromTangentSpace x (((Manifold.Orientation.model (I := 𝓘(ℝ, ℂ))
+        Complex.orientation (by simp)).orientationAt x).rightAngleRotation v) =
+      Complex.I * NormedSpace.fromTangentSpace x v := by
+  let := (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) Complex.orientation
+    (by simp)).fact_finrank_tangentSpace x
+  let f : TangentSpace 𝓘(ℝ, ℂ) x ≃ₗᵢ[ℝ] ℂ :=
+    { toLinearEquiv := (NormedSpace.fromTangentSpace x).toLinearEquiv
+      norm_map' := fun z ↦ by rw [norm_tangentSpace_vectorSpace]; rfl }
+  refine Orientation.rightAngleRotation_map_complex _ f ?_ v
+  exact Manifold.Orientation.map_orientationAt_model Complex.orientation (by simp) x
+
+end Complex
+
 namespace TauCeti.Manifold.Orientation
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]

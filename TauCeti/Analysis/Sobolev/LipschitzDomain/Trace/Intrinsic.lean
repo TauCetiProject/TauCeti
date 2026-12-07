@@ -403,7 +403,7 @@ theorem W1p.mem_w1p0Submodule_iff_eqOn_frontier_of_isLipschitzDomain (hp : p ≠
     u ∈ w1p0Submodule mu Ω p ↔ EqOn f 0 (frontier (Ω : Set F)) := by
   simpa using W1p.sub_mem_w1p0Submodule_iff_eqOn_frontier_of_isLipschitzDomain hp hΩ hb
     (v := 0) (g := 0) hf continuous_zero.continuousOn hu
-    (by rw [W1p.value_zero]; exact Lp.coeFn_zero _ _ _)
+    (by rw [map_zero]; exact Lp.coeFn_zero _ _ _)
 
 variable {E₀ : Type*} [NormedAddCommGroup E₀] [InnerProductSpace ℝ E₀] [FiniteDimensional ℝ E₀]
   [MeasurableSpace E₀] [BorelSpace E₀]

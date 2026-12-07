@@ -617,14 +617,10 @@ theorem chainFiltrationAbutmentIso_hom_naturality (n : ℕ) :
         (chainFiltrationAbutmentIso G hX' n).hom =
       (chainFiltrationAbutmentIso F hX n).hom ≫
         HomologicalComplex.homologyMap (F.map g ≫ α.app Y') n := by
-  rw [chainFiltrationAbutmentIso, chainFiltrationAbutmentIso, chainFiltrationMap]
-  -- The homology objects of the extended complexes carry `HasHomology` instances that `rw` does
-  -- not identify, so the square is assembled as a term.
-  exact (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _)
-    (CochainComplex.spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_hom
-      _ _ _)).trans <| (Category.assoc _ _ _).trans <| (congrArg
-      ((CochainComplex.filtrationAbutmentIso _ (monotone_chainFiltration F hX) _).hom ≫ ·)
-      (extendHomologyIso_hom_naturality _ _ _)).trans (Category.assoc _ _ _).symm
+  rw [chainFiltrationAbutmentIso_eq, chainFiltrationAbutmentIso_eq, chainFiltrationMap_def]
+  -- The abutment is indexed by `ComplexShape.embeddingDownNat.f n`, which unfolds to `-n`, so the
+  -- index hypothesis of the generic lemma holds by `rfl`.
+  exact CochainComplex.filtrationAbutmentIso_trans_extendHomologyIso_hom_naturality _ _ _ rfl
 
 end ChainFunctorMap
 

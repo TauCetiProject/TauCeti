@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Lie.Orthogonal.TypeD.SpinCarrier.Generated.Positive.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 
 /-!
 # Free base change of the generated positive type-D spin subgroup
@@ -29,8 +30,9 @@ the integral toral closure.
 
 The construction follows the type-B spin comparison in
 `TauCeti.Algebra.Lie.Orthogonal.TypeB.SpinCarrier.Generated.Positive.BaseChange`,
-using the full spin-carrier generator comparisons in `Generated.Basic` and the common-kernel
-and quotient-transport constructions in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`.
+using the full spin-carrier generator comparisons in `Generated.Basic`, the common-kernel
+base-change construction in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free`, and the
+quotient-transport constructions in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`.
 -/
 
 public section

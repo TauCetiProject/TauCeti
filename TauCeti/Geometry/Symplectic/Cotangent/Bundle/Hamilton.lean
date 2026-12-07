@@ -9,8 +9,10 @@ public import TauCeti.Analysis.Normed.Operator.Mul
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Hyperregular
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ModelSpace
 public import TauCeti.Geometry.Symplectic.Cotangent.SignConvention
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Hamilton's equations on the cotangent bundle of a normed space

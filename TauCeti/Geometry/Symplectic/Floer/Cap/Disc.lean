@@ -32,6 +32,10 @@ This file computes it, and its area, when `F` is the image of a disc in the plan
   spaces are contractible (`Path.contractibleSpace_of_module`). Then the cap of `F`
   is the class of the image under `v` of any disc bounding `β`
   (`TauCeti.Floer.RawCap.transportAlong_id_eq_mk_of_forall_apply_eq`).
+* **The disc of a smooth based cap.** A smooth based cap `u` of `γ` run backwards,
+  `(s, t) ↦ u (1 - s, t)`, is such a free homotopy
+  (`TauCeti.Floer.IsSmoothBasedCap.freeHomotopy`), and its cap is the raw cap of `u`
+  (`TauCeti.Floer.IsSmoothBasedCap.transportAlong_freeHomotopy`).
 * **Its area.** Let `v` be a smooth map from a real normed space `V`, such as the plane, into a
   compact manifold `M`, and let `β` be a smooth `1`-periodic curve in `V`. The based cone
   `(s, t) ↦ (1 - s) • β t + s • β 0` is a smooth based cap of `β`, so its image under `v` is a
@@ -57,6 +61,8 @@ This file computes it, and its area, when `F` is the image of a disc in the plan
 
 * `TauCeti.Floer.RawCap.transportAlong_id_eq_mk_of_forall_apply_eq`: the cap of the image of a
   disc in a space with unique caps of its constant loops is the image of any disc there.
+* `TauCeti.Floer.IsSmoothBasedCap.transportAlong_freeHomotopy`: the cap of the disc swept out by
+  a smooth based cap is its raw cap.
 * `TauCeti.Floer.RawCap.area_transportAlong_id_of_forall_apply_eq`,
   `TauCeti.Floer.SphericalCapClass.area_ofDisc_of_forall_apply_eq`: the area of the cap of the
   image of a smooth disc in a real normed space is the integral over the image of a cone.
@@ -156,6 +162,49 @@ theorem transportAlong_id_eq_mk_of_forall_apply_eq {X Z : Type*} [TopologicalSpa
         ⟨Path.Homotopy.transRefl Q⟩
 
 end RawCap
+
+namespace IsSmoothBasedCap
+
+open scoped _root_.Manifold ContDiff
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  {x : M} {γ : Ω M x} {u : ℝ × ℝ → M}
+
+/-- The free homotopy of loops `(s, t) ↦ u (1 - s, t)` from the constant loop at the centre to `γ`
+swept out by a smooth based cap `u` of `γ` run backwards. -/
+def freeHomotopy (hu : IsSmoothBasedCap I γ u) :
+    HomotopyWith (Path.refl x).toContinuousMap γ.toContinuousMap fun g => g 0 = g 1 where
+  toFun q := u (1 - q.1, q.2)
+  continuous_toFun := hu.contMDiff.continuous.comp (by fun_prop)
+  map_zero_left t := by
+    simpa using hu.apply_one t
+  map_one_left t := by
+    simpa using hu.apply_zero t
+  prop' s := by
+    simpa using (hu.apply_add_one (1 - s, 0)).symm
+
+@[simp]
+theorem freeHomotopy_apply (hu : IsSmoothBasedCap I γ u) (q : unitInterval × unitInterval) :
+    hu.freeHomotopy q = u (1 - q.1, q.2) :=
+  (rfl)
+
+/-- **The raw cap of a smooth based cap is the cap of the disc it sweeps out.** The trivial cap of
+the constant loop lifted along the free homotopy swept out by a smooth based cap `u` run backwards
+is the raw cap of `u`. -/
+@[simp]
+theorem transportAlong_freeHomotopy (hu : IsSmoothBasedCap I γ u) :
+    RawCap.transportAlong hu.freeHomotopy (𝟙 _) = hu.homotopyClass := by
+  have hseam (s : unitInterval) : hu.freeHomotopy (s, 0) = x := by
+    simpa using hu.apply_seam (unitInterval.symm s)
+  have hpath : hu.freeHomotopy.loopPath hseam = hu.comp_prodMap_one_sub.toPath :=
+    Path.ext <| funext fun s ↦ Path.ext <| funext fun t ↦ by
+      simp [IsSmoothBasedHomotopy.toPath_apply]
+  rw [RawCap.transportAlong_of_forall_eq _ hseam, hpath, Category.comp_id,
+    ← IsSmoothBasedHomotopy.homotopyClass_def,
+    IsSmoothBasedHomotopy.homotopyClass_comp_prodMap_one_sub, IsIso.inv_inv]
+
+end IsSmoothBasedCap
 
 section Area
 

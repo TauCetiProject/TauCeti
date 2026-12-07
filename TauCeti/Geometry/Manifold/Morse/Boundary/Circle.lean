@@ -82,8 +82,9 @@ homotopy from `S` to the identity (`circleCosTwoExchangeHomotopy`), and `S` indu
 homology (`homologyMap_circleCosTwoExchange`). These are the matrices `D = I - S`, `S` and
 `K = -I` of the circle continuation examples, where continuation maps computed along different
 paths differ on chains by the exchange `S` (modulo two,
-`TauCeti.morseContinuationMap_single_circleCosTwoMaxCrit_add_pi`). Continuation maps on homology
-are not treated here.
+`TauCeti.morseContinuationMap_single_circleCosTwoMaxCrit_add_pi`). The integral continuation maps
+on homology are compared in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Circle.Homology`.
 
 ## Main results
 
@@ -111,10 +112,22 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `signedMorseBoundaryCoeff_circleCosTwo_eq_ite`: for the orientations `+∂_θ` of the maxima and
   the negative orientations of the minima, the integral Morse differential is `I - S`.
 * `exists_morseOrientation_fundamentalSign_circleCosTwo_eq_one`: these orientations exist.
+* `signedMorseBoundary_single_circleCosTwoMaxCrit_of_eq_ite`: for the differential `I - S`, the
+  boundary of `p_j` is `q_j - q_{j + 1}`.
+* `signedMorseFundamentalChain_circleCosTwo`: the fundamental chain is `σ₀ p₀ + σ₁ p₁`, for the
+  fundamental signs `σⱼ` of the maxima.
+* `signedMorseBoundaryCoeff_mul_self_circleCosTwo`: the boundary coefficients from the maxima to
+  the minima are signs.
+* `fundamentalSign_mul_signedMorseBoundaryCoeff_add_circleCosTwo`: the coefficient
+  `σ₀ c₀ + σ₁ c₁` of `q₀` in the boundary of the fundamental chain vanishes.
+* `signedMorseBoundary_single_circleCosTwoMaxCrit`: the integral Morse boundary of a maximum is
+  the combination of the two minima with its boundary coefficients.
 * `signedMorseBoundaryAt_zero_circleCosTwo_eq_zero_iff`: the cycles of degree one.
 * `mem_range_signedMorseBoundaryAt_zero_circleCosTwo_iff`: the boundaries of degree zero.
 * `nonempty_linearEquiv_homology_zero_signedMorseComplex_circleCosTwo`,
   `nonempty_linearEquiv_homology_one_signedMorseComplex_circleCosTwo`: `H₀ = H₁ = R`.
+* `signedMorseComplex_circleCosTwo_hom_ext`: a morphism out of the integral Morse complex is
+  determined by its values on the critical points.
 * `circleCosTwoExchange`, `circleCosTwoExchange_f_zero_single`,
   `circleCosTwoExchange_f_one_single`: the exchange `S` as a chain map, when `D = I - S`.
 * `circleCosTwoExchangeHomotopy`, `circleCosTwoExchangeHomotopy_hom_zero_one_single`: the chain
@@ -709,6 +722,31 @@ theorem signedMorseBoundaryCoeff_circleCosTwo_eq_ite (hδ : 0 < δ)
   rw [signedMorseBoundaryCoeff_circleCosTwo hδ hX 𝔬 i j, hmax, hmin]
   split_ifs <;> norm_num
 
+/-- **The boundary of a maximum for the differential `I - S`.** For `δ > 0` and orientations for
+which the coefficient of `q_i` in the integral Morse boundary of `p_j` is `1` when `i = j` and `-1`
+otherwise, the integral Morse boundary of `a • p_j`, with coefficients in any ring, is
+`a • q_j - a • q_{j + 1}`. -/
+theorem signedMorseBoundary_single_circleCosTwoMaxCrit_of_eq_ite (hδ : 0 < δ)
+    {hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X}
+    {𝔬 : MorseOrientation (circleCosTwo δ r) X}
+    (hD : ∀ i j : Fin 2, hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j)
+      (circleCosTwoMinCrit δ r i) = if i = j then 1 else -1)
+    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) {R : Type*} [Ring R] (j : Fin 2) (a : R) :
+    hX.signedMorseBoundary 𝔬 hf R (Finsupp.single (circleCosTwoMaxCrit δ r j) a) =
+      Finsupp.single (circleCosTwoMinCrit δ r j) a -
+        Finsupp.single (circleCosTwoMinCrit δ r (j + 1)) a := by
+  ext q
+  rw [signedMorseBoundary_single_apply, Finsupp.sub_apply, Finsupp.single_apply,
+    Finsupp.single_apply]
+  obtain ⟨i, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r q
+  · -- The maxima have the index of `p_j`, so their coefficients vanish.
+    rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by
+      rw [manifoldMorseIndex_circleCosTwoMaxCrit hδ, manifoldMorseIndex_circleCosTwoMaxCrit hδ]
+      omega)]
+    simp
+  · simp only [hD, circleCosTwoMinCrit_inj]
+    fin_cases i <;> fin_cases j <;> simp
+
 /-- **Orientations `+∂_θ` exist.** For `δ > 0` and every pseudo-gradient adapted to
 `θ ↦ δ cos (2 (θ - r))`, there are orientations of the unstable manifolds orienting both maxima by
 `+∂_θ` (fundamental sign `1` for the positive orientation of the circle) and both minima
@@ -740,6 +778,86 @@ theorem exists_morseOrientation_fundamentalSign_circleCosTwo_eq_one (hδ : 0 < �
     rcases 𝔬₀.augmentationSign_eq_one_or_eq_neg_one
       (manifoldMorseIndex_circleCosTwoMinCrit hδ r i) with h | h <;> simp [h, hfund]
 
+/-- **The fundamental chain of the circle.** For `δ > 0`, every adapted pseudo-gradient, all
+orientation data and every orientation `oS` of the circle, the fundamental chain is
+`σ₀ p₀ + σ₁ p₁`, for the fundamental signs `σⱼ` of the two maxima `pⱼ`: the minima have
+index `0`. -/
+theorem signedMorseFundamentalChain_circleCosTwo (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
+    (𝔬 : MorseOrientation (circleCosTwo δ r) X)
+    (oS : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)))
+    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) (R : Type*) [Ring R] :
+    hX.signedMorseFundamentalChain 𝔬 oS hf R =
+      Finsupp.single (circleCosTwoMaxCrit δ r 0)
+          (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 0) : R) +
+        Finsupp.single (circleCosTwoMaxCrit δ r 1)
+          (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 1) : R) := by
+  ext x
+  obtain ⟨j, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r x
+  · fin_cases j <;> simp
+  · rw [signedMorseFundamentalChain_apply, fundamentalSign_of_morseIndex_ne (by
+      rw [manifoldMorseIndex_circleCosTwoMinCrit hδ, finrank_self]; exact zero_ne_one)]
+    simp
+
+/-- **The boundary coefficients of the circle are signs.** For `δ > 0`, every adapted
+pseudo-gradient and all orientation data, the integral Morse boundary coefficient from either
+maximum to either minimum squares to `1` in every commutative ring. -/
+theorem signedMorseBoundaryCoeff_mul_self_circleCosTwo (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
+    (𝔬 : MorseOrientation (circleCosTwo δ r) X) {R : Type*} [CommRing R] (i j : Fin 2) :
+    (hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j) (circleCosTwoMinCrit δ r i) : R) *
+      hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j) (circleCosTwoMinCrit δ r i) =
+        1 := by
+  have hε := fundamentalSign_mul_self (R := R) (hX := hX) (𝔬 := 𝔬)
+    (oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
+    (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j)
+  have hη := 𝔬.augmentationSign_mul_self (R := R) (manifoldMorseIndex_circleCosTwoMinCrit hδ r i)
+  rw [signedMorseBoundaryCoeff_circleCosTwo hδ hX 𝔬 i j]
+  split_ifs <;> push_cast <;>
+    linear_combination hη + (𝔬.augmentationSign (circleCosTwoMinCrit δ r i) : R) ^ 2 * hε
+
+/-- **The fundamental chain of the circle is a cycle at `q₀`.** For `δ > 0`, every adapted
+pseudo-gradient, all orientation data and every orientation `oS` of the circle, the boundary
+coefficients `cⱼ` from the two maxima `pⱼ` to the minimum `q₀` satisfy `σ₀ c₀ + σ₁ c₁ = 0`, for
+the fundamental signs `σⱼ`: this is the coefficient of `q₀` in the boundary of the fundamental
+cycle. -/
+theorem fundamentalSign_mul_signedMorseBoundaryCoeff_add_circleCosTwo (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
+    (𝔬 : MorseOrientation (circleCosTwo δ r) X)
+    (oS : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)))
+    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) (R : Type*) [Ring R] :
+    (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 0) : R) *
+        hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r 0) (circleCosTwoMinCrit δ r 0) +
+      (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 1) : R) *
+        hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r 1) (circleCosTwoMinCrit δ r 0) =
+      0 := by
+  have h := congrArg (· (circleCosTwoMinCrit δ r 0))
+    (IsMorseSmale.signedMorseBoundary_signedMorseFundamentalChain (𝔬 := 𝔬) (oM := oS) hf (R := R)
+      (hX.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ)))
+  simpa [signedMorseFundamentalChain_circleCosTwo hδ hX 𝔬 oS hf R,
+    signedMorseBoundary_single_apply] using h
+
+/-- **The boundary of a maximum of the circle.** For `δ > 0`, every adapted pseudo-gradient and
+all orientation data, the integral Morse boundary of the maximum `p_j` is the combination of the two
+minima `q_0` and `q_1` with the boundary coefficients from `p_j`. -/
+theorem signedMorseBoundary_single_circleCosTwoMaxCrit (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
+    (𝔬 : MorseOrientation (circleCosTwo δ r) X) (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r))
+    (R : Type*) [Ring R] (j : Fin 2) :
+    hX.signedMorseBoundary 𝔬 hf R (Finsupp.single (circleCosTwoMaxCrit δ r j) 1) =
+      Finsupp.single (circleCosTwoMinCrit δ r 0)
+          (hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j)
+            (circleCosTwoMinCrit δ r 0) : R) +
+        Finsupp.single (circleCosTwoMinCrit δ r 1)
+          (hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j)
+            (circleCosTwoMinCrit δ r 1) : R) := by
+  ext x
+  obtain ⟨i, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r x
+  · rw [signedMorseBoundary_single_apply, signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one
+      (by rw [manifoldMorseIndex_circleCosTwoMaxCrit hδ, manifoldMorseIndex_circleCosTwoMaxCrit hδ];
+          omega)]
+    simp
+  · fin_cases i <;> simp
 
 /-! ### The integral Morse homology of the circle -/
 
@@ -1015,6 +1133,42 @@ theorem nonempty_linearEquiv_homology_zero_signedMorseComplex_circleCosTwo (hδ 
   rw [← hd, ← ChainComplex.prev ℕ 0] at hexact
   exact ⟨((K.isoHomologyι 0 0 ChainComplex.next_nat_zero (K.shape 0 0 (by simp))) ≪≫
     (K.sc 0).moduleCatOpcyclesIso).toLinearEquiv.trans (hexact.linearEquivOfSurjective hψ)⟩
+
+/-- **Morphisms out of the integral Morse complex of the circle are determined on the critical
+points.** For `δ > 0`, two morphisms from the integral Morse complex of `θ ↦ δ cos (2 (θ - r))` to a
+chain complex of `R`-modules agree when they agree on the minima `q_i` in degree `0` and on the
+maxima `p_j` in degree `1`: there are no other critical points, and no chains of higher index. -/
+theorem signedMorseComplex_circleCosTwo_hom_ext (hδ : 0 < δ)
+    {hsq : hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0}
+    {C : ChainComplex (ModuleCat R) ℕ} {F G : hX.signedMorseComplex 𝔬 hf R hsq ⟶ C}
+    (h₀ : ∀ i, (F.f 0).hom (Finsupp.single
+        ⟨circleCosTwoMinCrit δ r i, manifoldMorseIndex_circleCosTwoMinCrit hδ r i⟩ 1) =
+      (G.f 0).hom (Finsupp.single
+        ⟨circleCosTwoMinCrit δ r i, manifoldMorseIndex_circleCosTwoMinCrit hδ r i⟩ 1))
+    (h₁ : ∀ j, (F.f 1).hom (Finsupp.single
+        ⟨circleCosTwoMaxCrit δ r j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r j⟩ 1) =
+      (G.f 1).hom (Finsupp.single
+        ⟨circleCosTwoMaxCrit δ r j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r j⟩ 1)) :
+    F = G := by
+  ext n : 1
+  match n with
+  | 0 =>
+    refine ModuleCat.hom_ext (Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring ?_)
+    obtain ⟨i, hi⟩ :=
+      exists_eq_circleCosTwoMin_of_manifoldMorseIndex_eq_zero hδ r p.val.property p.property
+    obtain rfl : p = ⟨circleCosTwoMinCrit δ r i, manifoldMorseIndex_circleCosTwoMinCrit hδ r i⟩ :=
+      Subtype.ext (Subtype.ext (by rw [coe_circleCosTwoMinCrit, hi]))
+    exact h₀ i
+  | 1 =>
+    refine ModuleCat.hom_ext (Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring ?_)
+    obtain ⟨j, hj⟩ :=
+      exists_eq_circleCosTwoMax_of_manifoldMorseIndex_eq_one hδ r p.val.property p.property
+    obtain rfl : p = ⟨circleCosTwoMaxCrit δ r j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r j⟩ :=
+      Subtype.ext (Subtype.ext (by rw [coe_circleCosTwoMaxCrit, hj]))
+    exact h₁ j
+  | n + 2 =>
+    -- There are no chains of index `n + 2`.
+    exact (isZero_signedMorseComplex_X_of_finrank_lt hsq (by simp)).eq_of_src _ _
 
 /-! ### The exchange of the critical points and the chain homotopy `K = -I` -/
 

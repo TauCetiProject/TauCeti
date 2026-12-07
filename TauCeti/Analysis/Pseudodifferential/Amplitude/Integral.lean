@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Amplitude.Classical
 public import TauCeti.Analysis.Pseudodifferential.Amplitude.LeftSymbol
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Integral
 import TauCeti.Analysis.Fourier.Decay
+import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Cutoff
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 
 /-!

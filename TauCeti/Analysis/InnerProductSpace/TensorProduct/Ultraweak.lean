@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion
+public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.Slice
 public import TauCeti.Analysis.InnerProductSpace.UltraweakTopology
+import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.Equiv
+import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.HilbertSum
 
 /-!
 # Ultraweak continuity of tensor-product amplifications and slice maps

@@ -332,15 +332,14 @@ theorem IsPseudoIsomorphism.exists_reverse [IsNoetherianRing A] [Module.Finite A
     ∃ g : N →ₗ[A] M, IsPseudoIsomorphism g := by
   have := hf.finite_iff.mpr ‹Module.Finite A N›
   obtain ⟨γ, hker, hcoker, hγ⟩ := hf.exists_mem_annihilator_notMem hN
-  obtain ⟨g, -, hgf⟩ := f.exists_comp_eq_lsmul_of_mem_annihilator hker hcoker
-  refine ⟨g, .of_bijective_localizedModule_map fun 𝔭 h𝔭 ↦ ?_⟩
+  refine ⟨f.scaledInverse hker hcoker, .of_bijective_localizedModule_map fun 𝔭 h𝔭 ↦ ?_⟩
   have hfloc := hf.bijective_localizedModule_map 𝔭 h𝔭
   by_cases hmem : 𝔭 ∈ Module.support A N
-  · -- Here `γ` is a unit, and `g` is `γ²` times the inverse of `f`.
+  · -- Here `γ` is a unit, and the scaled inverse is `γ²` times the inverse of `f`.
     have hγ𝔭 : γ * γ ∈ 𝔭.asIdeal.primeCompl :=
       Submonoid.mul_mem _ (hγ 𝔭 hmem h𝔭) (hγ 𝔭 hmem h𝔭)
     have := LocalizedModule.bijective_map_lsmul M hγ𝔭
-    rw [← hgf, LocalizedModule.map_comp, LinearMap.coe_comp] at this
+    rw [← f.scaledInverse_comp hker hcoker, LocalizedModule.map_comp, LinearMap.coe_comp] at this
     exact (Function.Bijective.of_comp_iff _ hfloc).mp this
   · -- Here `N` vanishes, and so does `M`.
     have := Module.notMem_support_iff.mp hmem

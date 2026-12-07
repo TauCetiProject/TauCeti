@@ -58,6 +58,9 @@ It also records that `|p| * (C₀ * (Lam / lam)) ≤ A` follows from
 `|p| ≤ A / (C₀ + 1) * (lam / Lam)`, the choice of exponent range in an estimate where `p` is
 multiplied by a constant `C₀` times a ratio `Lam / lam` of ellipticity bounds.
 
+It records that a quotient `p / q` with `0 < q` is bounded by `c` in absolute value once
+`|p| ≤ c q` (`TauCeti.abs_div_le_of_abs_le`).
+
 It further records the power inequality `L * r ^ (n - 1) ≤ 2 ^ (n + 1) * ((m + 1) * (r / 2) ^ n)`
 from `L / (2 r) < m + 1`, which bounds the volume of a convex set containing a ball and a point.
 
@@ -653,6 +656,13 @@ theorem div_one_add_mul_le_one_div {α : Type*} [Semifield α] [LinearOrder α]
   rw [div_le_div_iff₀ (add_pos_of_pos_of_nonneg zero_lt_one (mul_nonneg hε.le hw)) hε, one_mul,
     mul_comm]
   exact le_add_of_nonneg_left zero_le_one
+
+/-- A quotient with positive denominator `q` is bounded by `c` in absolute value as soon as its
+numerator is bounded by `c * q`. -/
+theorem abs_div_le_of_abs_le {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {p q c : α} (hq : 0 < q) (h : |p| ≤ c * q) : |p / q| ≤ c := by
+  rw [abs_div, abs_of_pos hq, div_le_iff₀ hq]
+  exact h
 
 end TauCeti
 

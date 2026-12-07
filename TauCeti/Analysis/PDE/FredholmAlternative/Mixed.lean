@@ -42,7 +42,7 @@ bounded measurable coefficients satisfies Gårding's inequality on all of `H¹(�
 ellipticity predicate (`TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_norm_of_norm_le`,
 `TauCeti.PDE.IsUniformlyEllipticAE.garding_energyFormH1_self_norm_of_norm_le`), and so on every
 `H¹_Γ(Ω)`. A bounded Lipschitz domain has the Rellich property
-(`TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv`), which
+(`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv`), which
 gives the Fredholm alternative for the mixed problem of every such operator on a bounded Lipschitz
 domain. On a merely bounded open set the Rellich property can fail, which is why it is a
 hypothesis here, rather than boundedness as in the Dirichlet case
@@ -161,7 +161,7 @@ unify the structures of `H¹_Γ(Ω)` against metavariables. -/
 
 section Garding
 
-variable (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+variable (hJ : IsCompactOperator ((W1p.value (mu := mu) (Omega := Omega) (p := 2)).comp
     (W1pVanishingOn mu Omega 2 Γ).subtypeL))
   (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
   {C₀ β : ℝ} (hC₀ : 0 < C₀)
@@ -174,10 +174,9 @@ omit hJ hC₀ in
 /-- Gårding's inequality in the form of the abstract Fredholm theorems. -/
 private theorem garding_energyFormH1LVanishingOn (w : W1pVanishingOn mu Omega 2 Γ) :
     C₀ * ‖w‖ ^ 2 ≤ energyFormH1LVanishingOn hcoeff Γ w w +
-      β * ‖((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+      β * ‖((W1p.value (mu := mu) (Omega := Omega) (p := 2)).comp
         (W1pVanishingOn mu Omega 2 Γ).subtypeL) w‖ ^ 2 := by
-  rw [energyFormH1LVanishingOn_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-    W1p.valueL_apply]
+  rw [energyFormH1LVanishingOn_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
   exact hgarding w
 
 /-- **The Fredholm compatibility condition for the mixed problem.** Let the value map
@@ -307,7 +306,7 @@ theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff
     (hc : AEStronglyMeasurable c (mu.restrict Omega))
     (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
     (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma)
-    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+    (hJ : IsCompactOperator ((W1p.value (mu := mu) (Omega := Omega) (p := 2)).comp
       (W1pVanishingOn mu Omega 2 Γ).subtypeL))
     (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :
     (∃ u : W1p mu Omega 2, u - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ ∧
@@ -331,7 +330,7 @@ theorem finiteDimensional_ker_energyFormH1LVanishingOn
     (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
     (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma)
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
-    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+    (hJ : IsCompactOperator ((W1p.value (mu := mu) (Omega := Omega) (p := 2)).comp
       (W1pVanishingOn mu Omega 2 Γ).subtypeL)) :
     FiniteDimensional ℝ (energyFormH1LVanishingOn hcoeff Γ).ker :=
   finiteDimensional_ker_energyFormH1LVanishingOn_of_garding hJ hcoeff (half_pos h.pos)
@@ -350,7 +349,7 @@ theorem existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq
     (hc : AEStronglyMeasurable c (mu.restrict Omega))
     (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
     (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma)
-    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+    (hJ : IsCompactOperator ((W1p.value (mu := mu) (Omega := Omega) (p := 2)).comp
       (W1pVanishingOn mu Omega 2 Γ).subtypeL))
     (hker : ∀ u : W1pVanishingOn mu Omega 2 Γ,
       (∀ v : W1pVanishingOn mu Omega 2 Γ,
@@ -385,7 +384,7 @@ theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff
     (hc : AEStronglyMeasurable c (mu.restrict Omega))
     (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+    (hJ : IsCompactOperator ((W1p.value (mu := mu) (Omega := Omega) (p := 2)).comp
       (W1pVanishingOn mu Omega 2 Γ).subtypeL))
     (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :
     (∃ u : W1p mu Omega 2, u - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ ∧
@@ -410,7 +409,7 @@ theorem finiteDimensional_ker_energyFormH1LVanishingOn
     (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
-    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+    (hJ : IsCompactOperator ((W1p.value (mu := mu) (Omega := Omega) (p := 2)).comp
       (W1pVanishingOn mu Omega 2 Γ).subtypeL)) :
     FiniteDimensional ℝ (energyFormH1LVanishingOn hcoeff Γ).ker := by
   have hΩ := Omega.isOpen.measurableSet
@@ -431,7 +430,7 @@ theorem existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq
     (hc : AEStronglyMeasurable c (mu.restrict Omega))
     (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+    (hJ : IsCompactOperator ((W1p.value (mu := mu) (Omega := Omega) (p := 2)).comp
       (W1pVanishingOn mu Omega 2 Γ).subtypeL))
     (hker : ∀ u : W1pVanishingOn mu Omega 2 Γ,
       (∀ v : W1pVanishingOn mu Omega 2 Γ,
@@ -488,7 +487,7 @@ theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff_of_isL
           energyFormH1 a b c (v : W1p volume Omega 2) (w : W1p volume Omega 2) = 0) →
         ℓ w = energyFormH1 a b c g (w : W1p volume Omega 2) :=
   h.exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff ha hb hc hb_bound hc_bound
-    ((W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv hV hVb e
+    ((W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv hV hVb e
       hVΩ).comp_clm _) g ℓ
 
 end IsUniformlyEllipticAE
@@ -550,7 +549,7 @@ theorem existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_of_i
     ∃! u : W1p volume Omega 2, u - g ∈ w1pVanishingOnSubmodule volume Omega 2 Γ ∧
       ∀ v : W1pVanishingOn volume Omega 2 Γ, energyFormH1 a b c u v = ℓ v :=
   h.existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq ha hb hc hb_bound hc_bound
-    ((W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv hV hVb e
+    ((W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv hV hVb e
       hVΩ).comp_clm _) hker g ℓ
 
 end UniformlyEllipticOn

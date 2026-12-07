@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.KLR.BraidPolynomial
 public import TauCeti.RingTheory.MvPolynomial.OrderedEval
 public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
+public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
@@ -27,7 +28,8 @@ satisfying
 `QuiverHeckeAlgebra.Relations`, and `QuiverHeckeAlgebra.hom_ext` gives uniqueness. The sign
 convention is
 `ψᵣ yᵣ₊₁ e(i) = (yᵣ ψᵣ + δ)e(i)`, so equal-colour crossings act by minus the polynomial
-Demazure operator.
+Demazure operator. In particular, on two strands of equal colour `ψ² = 0`, `ψ yᵣ ψ = -ψ` and
+`ψ yᵣ₊₁ ψ = ψ`, as for the nilHecke algebra.
 
 ## References
 
@@ -44,6 +46,38 @@ noncomputable section
 open MvPolynomial
 
 namespace TauCeti.KLR
+
+namespace Parameters
+
+variable {I k : Type*} [CommRing k] {A : SymmetrizableDatum I} (P : Parameters A k)
+  {B : Type*} [Ring B] [Algebra k B]
+
+/-- If `a_ij = -1`, then `Q_ij(u, v) = t_ij u + Q_ij(0, v)`, in any algebra: the variable `u`
+occurs only in the leading term. -/
+theorem orderedProdEval_Q_eq_smul_add_of_cartan_eq_neg_one {i j : I} (hij : A.cartan i j = -1)
+    (u v : B) :
+    orderedProdEval ![u, v] (P.Q i j) =
+      (P.t i j (A.ne_of_cartan_eq_neg_one hij) : k) • u + orderedProdEval ![0, v] (P.Q i j) := by
+  have h := A.ne_of_cartan_eq_neg_one hij
+  have hdeg := edgeDegree_eq_one_of_cartan_eq_neg_one A hij
+  have hp (p : Fin (edgeDegree A i j)) : (p : ℕ) = 0 := Nat.lt_one_iff.mp (hdeg ▸ p.isLt)
+  rw [Q_of_cartan_ne_zero P h (by omega)]
+  simp [hdeg, hp, C_mul_X_pow_eq_monomial, C_mul_X_eq_monomial]
+  abel
+
+/-- If `a_ij = -1`, then `Q_ji(u, v) = Q_ji(u, 0) + t_ij v`, in any algebra: the variable `v`
+occurs only in the leading term. -/
+theorem orderedProdEval_Q_eq_add_smul_of_cartan_eq_neg_one {i j : I} (hij : A.cartan i j = -1)
+    (u v : B) :
+    orderedProdEval ![u, v] (P.Q j i) =
+      orderedProdEval ![u, 0] (P.Q j i) + (P.t i j (A.ne_of_cartan_eq_neg_one hij) : k) • v := by
+  have h := A.ne_of_cartan_eq_neg_one hij
+  have hdeg := edgeDegree_eq_one_of_cartan_eq_neg_one A hij
+  have hq (q : Fin (edgeDegree A i j)) : (q : ℕ) = 0 := Nat.lt_one_iff.mp (hdeg ▸ q.isLt)
+  rw [Q_of_cartan_ne_zero P (Ne.symm h) (fun h0 => by simp [(A.zero_comm i j).mpr h0] at hij)]
+  simp [hdeg, hq, C_mul_X_pow_eq_monomial, C_mul_X_eq_monomial]
+
+end Parameters
 
 namespace QuiverHeckeAlgebra
 
@@ -175,15 +209,61 @@ theorem e_mul_e (i j : Fin n → I) :
   simpa [apply_ite]
     using mkAlgHom_rel (Rel.idempotents (P := P) i j)
 
+variable (P n) in
+/-- Sequence idempotents are idempotent. -/
+theorem isIdempotentElem_e (i : Fin n → I) : IsIdempotentElem (e (P := P) i) := by
+  simp [IsIdempotentElem]
+
+/-- Sequence idempotents commute with each other. -/
+theorem commute_e (i j : Fin n → I) : Commute (e (P := P) i) (e j) := by
+  rw [commute_iff_eq, e_mul_e, e_mul_e]
+  by_cases h : i = j
+  · rw [h]
+  · simp [h, Ne.symm h]
+
 /-- The sequence idempotents sum to the unit. -/
 theorem sum_e : ∑ i : Fin n → I, e (P := P) i = 1 := by
   simpa using mkAlgHom_rel (Rel.sum_idempotents (P := P))
+
+/-- Two elements agreeing after right multiplication by every sequence idempotent are equal. -/
+theorem eq_of_forall_mul_e_eq {a b : QuiverHeckeAlgebra P n} (h : ∀ i, a * e i = b * e i) :
+    a = b := by
+  rw [← mul_one a, ← mul_one b, ← sum_e, Finset.mul_sum, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => h i
 
 /-- Dots commute with sequence idempotents. -/
 theorem commute_y_e (r : Fin n) (i : Fin n → I) :
     Commute (y (P := P) r) (e i) := by
   simpa [commute_iff_eq]
     using mkAlgHom_rel (Rel.dot_idempotent (P := P) r i)
+
+/-- A dot power on `e(i)` splits off one dot on `e(i)`, since `e(i)` is an idempotent commuting
+with the dots. -/
+theorem y_pow_succ_mul_e (r : Fin n) (m : ℕ) (i : Fin n → I) :
+    y (P := P) r ^ (m + 1) * e i = y r ^ m * e i * (y r * e i) := by
+  rw [(commute_y_e r i).symm.mul_mul_mul_comm, ← pow_succ]
+  simp
+
+/-- Sequence idempotents commute with polynomials in a dot. -/
+theorem commute_e_aeval_y (i : Fin n → I) (r : Fin n) (p : Polynomial k) :
+    Commute (e (P := P) i) (Polynomial.aeval (y r) p) :=
+  Algebra.commute_of_mem_adjoin_singleton_of_commute (Polynomial.aeval_mem_adjoin_singleton k _)
+    (commute_y_e r i).symm
+
+/-- Sequence idempotents commute with polynomials in the dots taken in any order: for
+`σ : Fin m → Fin n`, `e(i)` commutes with `p(y_{σ 1}, …, y_{σ m})`. -/
+theorem commute_e_orderedProdEval {m : ℕ} (i : Fin n → I) (σ : Fin m → Fin n)
+    (p : MvPolynomial (Fin m) k) :
+    Commute (e (P := P) i) (orderedProdEval (fun r ↦ y (σ r)) p) := by
+  induction p using MvPolynomial.induction_on' with
+  | monomial d a =>
+    rw [orderedProdEval_monomial]
+    refine (Commute.list_prod_right _ _ fun z hz ↦ ?_).smul_right a
+    obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hz
+    exact (commute_y_e _ i).symm.pow_right _
+  | add p q hp hq =>
+    rw [map_add]
+    exact hp.add_right hq
 
 /-- A crossing exchanges the two adjacent colours of a sequence idempotent. -/
 theorem psi_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
@@ -227,6 +307,20 @@ theorem y_mul_psi (r : Fin (n - 1)) (i : Fin n → I) :
           if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * e (P := P) i := by
   simpa using mkAlgHom_rel (Rel.y_mul_psi (P := P) r i)
 
+/-- A crossing of two different colours moves the right dot to the left strand:
+`ψᵣ yᵣ₊₁ e(i) = yᵣ ψᵣ e(i)` when `iᵣ ≠ iᵣ₊₁`. -/
+theorem psi_mul_y_mul_e_of_ne (r : Fin (n - 1)) (i : Fin n → I)
+    (h : i ⟨r, by omega⟩ ≠ i ⟨r + 1, by omega⟩) :
+    psi (P := P) r * y ⟨r + 1, by omega⟩ * e i = y ⟨r, by omega⟩ * psi r * e i := by
+  simpa [h] using psi_mul_y (P := P) r i
+
+/-- A crossing of two different colours moves the left dot to the right strand:
+`yᵣ₊₁ ψᵣ e(i) = ψᵣ yᵣ e(i)` when `iᵣ ≠ iᵣ₊₁`. -/
+theorem y_mul_psi_mul_e_of_ne (r : Fin (n - 1)) (i : Fin n → I)
+    (h : i ⟨r, by omega⟩ ≠ i ⟨r + 1, by omega⟩) :
+    y (P := P) ⟨r + 1, by omega⟩ * psi r * e i = psi r * y ⟨r, by omega⟩ * e i := by
+  simpa [h] using y_mul_psi (P := P) r i
+
 /-- A crossing squared is the parameter polynomial on each colour sequence. -/
 theorem psi_mul_self_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
     psi (P := P) r * psi (P := P) r * e (P := P) i =
@@ -234,6 +328,16 @@ theorem psi_mul_self_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
           (P.Q (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) * e (P := P) i := by
   simpa [AlgHom.map_orderedProdEval_vec2]
     using mkAlgHom_rel (Rel.quadratic (P := P) r i)
+
+/-- A crossing of two disconnected colours squares to their constant unit: `ψᵣ² e(i) = t e(i)`
+when `iᵣ ≠ iᵣ₊₁` have Cartan entry zero. Hence right multiplications by `ψᵣ e(i)` and by
+`t⁻¹ ψᵣ e(sᵣ i)` are mutually inverse isomorphisms between the projectives `R e(sᵣ i)` and
+`R e(i)` (the second composite uses `t_ij = t_ji`). -/
+theorem psi_mul_self_mul_e_of_cartan_eq_zero (r : Fin (n - 1)) (i : Fin n → I)
+    (h : i ⟨r, by omega⟩ ≠ i ⟨r + 1, by omega⟩)
+    (hA : A.cartan (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩) = 0) :
+    psi (P := P) r * psi r * e i = algebraMap k _ (P.t _ _ h : k) * e i := by
+  rw [psi_mul_self_mul_e, P.Q_of_cartan_eq_zero h hA, orderedProdEval_C]
 
 /-- The braid defect is the divided-difference polynomial when the outside colours agree. -/
 theorem psi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin n → I) :
@@ -246,6 +350,133 @@ theorem psi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin n → I) 
         else 0 := by
   simpa [AlgHom.map_orderedProdEval_vec3, apply_ite]
     using mkAlgHom_rel (Rel.braid (P := P) h i)
+
+/-- A sequence idempotent moves to the right of a crossing with its adjacent colours
+exchanged. -/
+theorem e_mul_psi (j : Fin n → I) (r : Fin (n - 1)) :
+    e (P := P) j * psi r =
+      psi r * e (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
+  rw [psi_mul_e]
+  congr 2
+  ext t
+  simp
+
+/-- A crossing of two strands of equal colour commutes with the sequence idempotent. -/
+theorem commute_psi_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    Commute (psi (P := P) r) (e i) := by
+  rw [commute_iff_eq, psi_mul_e]
+  congr 2
+  exact funext (Equiv.apply_swap_eq_self h)
+
+/-- A crossing of two strands of equal colour squares to zero. -/
+theorem psi_mul_self_mul_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    psi (P := P) r * psi r * e i = 0 := by
+  rw [psi_mul_self_mul_e, h, P.Q_self, map_zero, zero_mul]
+
+/-- On two strands of equal colour, `ψᵣ yᵣ ψᵣ e(i) = -ψᵣ e(i)`. -/
+theorem psi_mul_y_mul_psi_mul_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    psi (P := P) r * y ⟨r, by omega⟩ * psi r * e i = -(psi r * e i) := by
+  have hy := y_mul_psi (P := P) r i
+  simp only [h, ↓reduceIte, add_mul, one_mul] at hy
+  have hs := (commute_psi_e_of_eq (P := P) r h).eq
+  calc psi (P := P) r * y ⟨r, by omega⟩ * psi r * e i
+      = (psi r * y ⟨r, by omega⟩ * e i) * psi r := by rw [mul_assoc _ (psi r), hs, ← mul_assoc]
+    _ = y ⟨r + 1, by omega⟩ * (psi r * psi r * e i) - psi r * e i := by
+      rw [eq_sub_of_add_eq hy.symm, sub_mul, mul_assoc, ← hs]
+      simp only [mul_assoc]
+    _ = -(psi r * e i) := by rw [psi_mul_self_mul_e_of_eq r h, mul_zero, zero_sub]
+
+/-- On two strands of equal colour, `ψᵣ yᵣ₊₁ ψᵣ e(i) = ψᵣ e(i)`. -/
+theorem psi_mul_y_succ_mul_psi_mul_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    psi (P := P) r * y ⟨r + 1, by omega⟩ * psi r * e i = psi r * e i := by
+  have hy := psi_mul_y (P := P) r i
+  simp only [h, ↓reduceIte, add_mul, one_mul] at hy
+  have hs := (commute_psi_e_of_eq (P := P) r h).eq
+  calc psi (P := P) r * y ⟨r + 1, by omega⟩ * psi r * e i
+      = (psi r * y ⟨r + 1, by omega⟩ * e i) * psi r := by
+        rw [mul_assoc _ (psi r), hs, ← mul_assoc]
+    _ = y ⟨r, by omega⟩ * (psi r * psi r * e i) + psi r * e i := by
+      rw [hy, add_mul, mul_assoc, ← hs]
+      simp only [mul_assoc]
+    _ = psi r * e i := by rw [psi_mul_self_mul_e_of_eq r h, mul_zero, zero_add]
+
+section Diagonal
+
+/-- The diagonal element `∑ᵢ f(i) e(i)` attached to a function on colour sequences. -/
+def diagonal (f : (Fin n → I) → k) : QuiverHeckeAlgebra P n :=
+  ∑ i, f i • e i
+
+/-- The diagonal element is the sum of the sequence idempotents weighted by `f`. -/
+theorem diagonal_def (f : (Fin n → I) → k) : diagonal (P := P) f = ∑ i, f i • e i :=
+  (rfl)
+
+@[simp]
+theorem diagonal_mul_e (f : (Fin n → I) → k) (i : Fin n → I) :
+    diagonal (P := P) f * e i = f i • e i := by
+  simp [diagonal, Finset.sum_mul]
+
+@[simp]
+theorem e_mul_diagonal (f : (Fin n → I) → k) (i : Fin n → I) :
+    e i * diagonal (P := P) f = f i • e i := by
+  simp [diagonal, Finset.mul_sum]
+
+/-- The diagonal element of the constant function `1` is the identity. -/
+@[simp]
+theorem diagonal_one : diagonal (P := P) (n := n) 1 = 1 := by
+  simp [diagonal, sum_e]
+
+/-- The diagonal element is additive in its weights. -/
+theorem diagonal_add (f g : (Fin n → I) → k) :
+    diagonal (P := P) (f + g) = diagonal f + diagonal g := by
+  simp [diagonal, add_smul, Finset.sum_add_distrib]
+
+/-- The diagonal element commutes with scalar multiplication of its weights. -/
+theorem diagonal_smul (c : k) (f : (Fin n → I) → k) :
+    diagonal (P := P) (c • f) = c • diagonal f := by
+  simp [diagonal, Finset.smul_sum, smul_smul]
+
+/-- The diagonal element is multiplicative in its weights. -/
+theorem diagonal_mul_diagonal (f g : (Fin n → I) → k) :
+    diagonal (P := P) f * diagonal g = diagonal (f * g) := by
+  refine eq_of_forall_mul_e_eq fun i => ?_
+  rw [mul_assoc, diagonal_mul_e, mul_smul_comm, diagonal_mul_e, diagonal_mul_e, smul_smul,
+    Pi.mul_apply, mul_comm]
+
+theorem commute_diagonal_e (f : (Fin n → I) → k) (i : Fin n → I) :
+    Commute (diagonal (P := P) f) (e i) := by
+  rw [commute_iff_eq, diagonal_mul_e, e_mul_diagonal]
+
+theorem commute_diagonal_y (f : (Fin n → I) → k) (r : Fin n) :
+    Commute (diagonal (P := P) f) (y r) :=
+  Commute.sum_left _ _ _ fun i _ => ((commute_y_e r i).symm).smul_left _
+
+theorem commute_diagonal_diagonal (f g : (Fin n → I) → k) :
+    Commute (diagonal (P := P) f) (diagonal g) :=
+  Commute.sum_right _ _ _ fun i _ => (commute_diagonal_e f i).smul_right _
+
+/-- Diagonal elements move past a crossing by permuting the two colours it crosses. -/
+theorem diagonal_mul_psi (f : (Fin n → I) → k) (r : Fin (n - 1)) :
+    diagonal (P := P) f * psi r =
+      psi r * diagonal (fun i => f (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)) := by
+  refine eq_of_forall_mul_e_eq fun i => ?_
+  rw [mul_assoc, psi_mul_e, ← mul_assoc, diagonal_mul_e, mul_assoc, diagonal_mul_e,
+    smul_mul_assoc, mul_smul_comm, psi_mul_e]
+
+theorem diagonal_mul_psi_assoc (f : (Fin n → I) → k) (r : Fin (n - 1))
+    (z : QuiverHeckeAlgebra P n) :
+    diagonal f * (psi r * z) =
+      psi r * (diagonal (fun i => f (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)) * z) := by
+  rw [← mul_assoc, diagonal_mul_psi, mul_assoc]
+
+theorem diagonal_mul_y_assoc (f : (Fin n → I) → k) (r : Fin n) (z : QuiverHeckeAlgebra P n) :
+    diagonal f * (y r * z) = y r * (diagonal f * z) := by
+  rw [← mul_assoc, (commute_diagonal_y f r).eq, mul_assoc]
+
+end Diagonal
 
 section UniversalProperty
 
@@ -398,6 +629,25 @@ theorem hom_ext {f g : QuiverHeckeAlgebra P n →ₐ[k] B}
   | idempotent i => exact he i
   | dot r => exact hy r
   | crossing r => exact hpsi r
+
+/-- Ring homomorphisms are determined by their values on scalars, sequence idempotents, dots and
+crossings. This applies to maps which are not linear over the coefficient ring, such as
+coefficient changes. -/
+theorem ringHom_ext {C : Type*} [Semiring C] {f g : QuiverHeckeAlgebra P n →+* C}
+    (hk : ∀ a, f (algebraMap k _ a) = g (algebraMap k _ a))
+    (he : ∀ i, f (e i) = g (e i)) (hy : ∀ r, f (y r) = g (y r))
+    (hpsi : ∀ r, f (psi r) = g (psi r)) : f = g := by
+  apply RingHom.ext
+  intro z
+  obtain ⟨a, rfl⟩ := mkAlgHom_surjective z
+  induction a using FreeAlgebra.induction with
+  | grade0 a => simpa only [AlgHom.commutes] using hk a
+  | grade1 a => cases a with
+    | idempotent i => exact he i
+    | dot r => exact hy r
+    | crossing r => exact hpsi r
+  | mul a b ha hb => simpa only [map_mul] using congrArg₂ (· * ·) ha hb
+  | add a b ha hb => simpa only [map_add] using congrArg₂ (· + ·) ha hb
 
 /-- Any algebra map with the specified generator values is the universal representation. -/
 theorem lift_unique (h : Relations (P := P) E Y Ψ) (f : QuiverHeckeAlgebra P n →ₐ[k] B)

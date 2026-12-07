@@ -88,6 +88,8 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
 * `Matrix.toMvPolynomial_eq_sum_smul_X` writes a row polynomial as a sum of scalar multiples of
   variables, and `Matrix.pderiv_toMvPolynomial` computes its partial derivative using
   `MvPolynomial.pderiv_X_self` and `MvPolynomial.pderiv_X_of_ne`.
+* `Matrix.toMvPolynomial_replicateRow_single`: every row equal to the basis vector
+  `Pi.single j 1` gives the coordinate variable `X j`.
 * `Matrix.eval_aeval_toMvPolynomial`: substituting the rows of a rectangular matrix `A` as linear
   forms gives the polynomial `x ↦ p(A x)`.
 -/
@@ -463,6 +465,15 @@ theorem toMvPolynomial_eq_sum_smul_X {σ τ R : Type*} [CommSemiring R]
     A.toMvPolynomial i = ∑ j, A i j • MvPolynomial.X j := by
   -- Mathlib defines the row polynomial using monomials rather than scalar multiples.
   simp only [toMvPolynomial, MvPolynomial.smul_eq_C_mul, MvPolynomial.C_mul_X_eq_monomial]
+
+/-- Every row of the matrix whose rows all equal the basis vector `Pi.single j 1` gives the
+coordinate variable `X j`. -/
+@[simp]
+theorem toMvPolynomial_replicateRow_single {ι τ R : Type*} [CommSemiring R] [Fintype τ]
+    [DecidableEq τ] (j : τ) :
+    (replicateRow ι (Pi.single j (1 : R))).toMvPolynomial = fun _ ↦ MvPolynomial.X j := by
+  ext1 k
+  simp [toMvPolynomial_eq_sum_smul_X, Pi.single_apply]
 
 /-- The partial derivative of row `i` of `A` in variable `j` is the constant polynomial
 with value `A i j`. -/

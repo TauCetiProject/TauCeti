@@ -37,6 +37,8 @@ particular `U_{diag t} (U_{diag t'} v) = U_{diag (t * t')} v` on `V^{I₁}`.
   `ρ.invariantsUOperator _ hI t`.
 * `Representation.coe_iwahoriUOperatorHom_apply`: identifies the coerced value of
   `ρ.iwahoriUOperatorHom hI t` on an invariant vector with `ρ.uOperator _ hI t`.
+* `Representation.uOperator_comm_iwahori`: the pro-`p` Iwahori `U`-operators for dominant
+  diagonal matrices commute on `I₁`-invariant vectors.
 * `Representation.uOperator_diagGL_uOperator_diagGL_apply`:
   `U_{diag t} ∘ U_{diag t'} = U_{diag (t * t')}` on `I₁`-invariants for dominant `t`, `t'`.
 * `Representation.doubleCosetOperator_diagGL_apply_eq_prod_relIndex_smul_uOperator`: for dominant
@@ -121,6 +123,27 @@ theorem coe_iwahoriUOperatorHom_apply (ρ : Representation R (GL m K) V) [IsSmoo
         (GeneralLinearGroup.map (algebraMap _ K))).subtype)) :
     (ρ.iwahoriUOperatorHom hI t v : V) = ρ.uOperator _ hI t v := by
   simp only [iwahoriUOperatorHom_apply, coe_invariantsUOperator_apply]
+
+/-- For a smooth `R`-linear representation `ρ` of `GL_m(K)` such that the pro-`p` Iwahori
+subgroup `I₁` is compact with pro-order invertible in `R`, the pro-`p` Iwahori `U`-operators
+for any two dominant diagonal matrices `s, t ∈ T⁺` commute on `I₁`-invariant vectors:
+`U_s (U_t v) = U_t (U_s v)`. -/
+theorem uOperator_comm_iwahori (ρ : Representation R (GL m K) V) [IsSmooth ρ]
+    [CompactSpace ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ K)))]
+    (hI : TauCeti.HasUnitProOrder R
+      ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))))
+    (s t : (Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m)
+    {v : V} (hv : v ∈ invariants (ρ.comp
+      ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))).subtype)) :
+    ρ.uOperator _ hI s (ρ.uOperator _ hI t v) = ρ.uOperator _ hI t (ρ.uOperator _ hI s v) := by
+  have hcomm : Commute (ρ.iwahoriUOperatorHom hI s) (ρ.iwahoriUOperatorHom hI t) :=
+    Commute.map ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid_mul_comm s t)
+      (ρ.iwahoriUOperatorHom hI)
+  simpa only [mul_apply_eq_comp, coe_iwahoriUOperatorHom_apply] using
+    congrArg (fun f ↦ (f ⟨v, hv⟩ : V)) hcomm.eq
 
 /-- For a smooth `R`-linear representation `ρ` of `GL_m(K)` such that the pro-`p` Iwahori
 subgroup `I₁` is compact with pro-order invertible in `R`, and dominant diagonal matrices `t`, `t'`

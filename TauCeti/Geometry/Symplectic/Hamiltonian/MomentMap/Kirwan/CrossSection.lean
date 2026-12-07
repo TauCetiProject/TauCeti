@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Basic
 public import TauCeti.RepresentationTheory.ReflectingHyperplane.FundamentalDomain
+import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Subgroup.Torus.OrbitType
 
 /-!
@@ -41,6 +42,10 @@ reduction work, for every coadjoint-equivariant map, with no smooth or symplecti
   (`exists_mem_openChamber_apply_smul_eq_iff`). So two points `g • y` and `h • y'` with
   `y, y' ∈ Y` agree only when `h⁻¹ g ∈ T` (`inv_mul_mem_torus_of_smul_eq_smul`): the map
   `G ×_T Y → M`, `[g, y] ↦ g • y`, is injective.
+* **The larger cross-section `{x | μ x ∈ 𝔪°}`.** Write `𝔪 = ⨆ i, F_i` for the sum of the root
+  planes. If `μ x = B p` with `p ∈ t` regular, then the stabilizer of `x` in `G` lies in `T`
+  (`stabilizer_le_of_apply_eq`). Whenever the chamber map sends `x` into the open chamber and
+  `μ x ∈ 𝔪°`, `μ x` is such a covector (`exists_eq_and_forall_apply_ne_zero_of_chamberMap`).
 * **The saturation.** The chamber map `μ₊` (`TauCeti.IsRootPlaneDecomposition.chamberMap`) is `p`
   on the fibre `μ⁻¹(B p)` of a point `p` of the chamber (`chamberMap_eq_of_apply_eq`), and the
   saturation `G · Y` is the preimage `μ₊⁻¹(C°)` of the open chamber
@@ -65,8 +70,11 @@ The remaining results are in the namespace `TauCeti.IsRootPlaneDecomposition`.
 * `mem_torus_of_mem_openChamber_of_apply_smul_eq`, `exists_mem_openChamber_apply_smul_eq_iff`:
   the stabilizer comparison for the principal cross-section.
 * `inv_mul_mem_torus_of_smul_eq_smul`: injectivity of `G ×_T Y → M`.
-* `chamberMap_eq_of_apply_eq`, `chamberMap_mem_openChamber_iff`,
-  `isOpen_setOf_chamberMap_mem_openChamber`: the saturation of `Y` is the open set `μ₊⁻¹(C°)`.
+* `stabilizer_le_of_apply_eq`, `exists_eq_and_forall_apply_ne_zero_of_chamberMap`: the stabilizer
+  comparison on `{x | μ x ∈ 𝔪°}`.
+* `chamberMap_eq_of_apply_eq`, `chamberMap_mem_openChamber_of_apply_eq`,
+  `chamberMap_mem_openChamber_iff`, `isOpen_setOf_chamberMap_mem_openChamber`: the saturation of
+  `Y` is the open set `μ₊⁻¹(C°)`.
 
 ## References
 
@@ -107,15 +115,37 @@ theorem apply_smul_eq_of_mem_torus [MulAction G M] {μ : M → Dual ℝ (GroupLi
     (hμ : ∀ (g : G) (x : M), μ (g • x) = coadjointRepresentation ℝ I G g (μ x))
     {g : G} (hg : g ∈ T) {y : M} {p : t} (hy : μ y = B p) :
     μ (g • y) = μ y := by
-  -- `p` is the image of an element of the Lie algebra of `T`, whose covector `T` fixes.
-  have hp : (p : GroupLieAlgebra I G) ∈ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
-      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap := ht ▸ p.property
-  obtain ⟨Z, hZ, hZp⟩ := Submodule.mem_map.mp hp
-  rw [hμ, hy, ← hZp]
-  exact le_stabilizer_coadjointRepresentation_of_mem_lieSubalgebraOfSubgroup hB hZ hg
+  rw [hμ, hy]
+  exact le_stabilizer_coadjointRepresentation_apply hB ht p hg
 
 end TauCeti.Lie
+
+namespace TauCeti.IsRootPlaneDecomposition
+
+open Lie
+
+omit [IsMulCommutative T] in
+/-- **The stabilizer comparison.** Let `T` be a torus of the compact connected Lie group `G` and
+`μ` a coadjoint-equivariant map. If `μ y = B p` for a point `p ∈ t` at which no root vanishes,
+then the stabilizer of `y` in `G` lies in `T`. -/
+theorem stabilizer_le_of_apply_eq {ι : Type*} [Finite ι] {α : ι → Dual ℝ t}
+    {F : ι → Submodule ℝ (GroupLieAlgebra I G)} {J : (i : ι) → Module.End ℝ (F i)}
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (hV : ∀ i, F i ≠ ⊥)
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    [MulAction G M] {μ : M → Dual ℝ (GroupLieAlgebra I G)}
+    (hμ : ∀ (g : G) (x : M), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) {y : M} {p : t}
+    (hy : μ y = B p) (hp : ∀ i, α i p ≠ 0) : MulAction.stabilizer G y ≤ T := by
+  -- The coadjoint stabilizer of `B p` is `T`, and every `g` fixing `y` fixes `B p = μ y`.
+  rw [← (hD.stabilizer_coadjointRepresentation_apply_eq_iff hT ht hB hsep
+    (ne_zero_of_forall_apply_ne_zero hp) hV p).mpr hp]
+  intro g hg
+  rw [Representation.mem_stabilizer, ← hy, ← hμ, MulAction.mem_stabilizer_iff.mp hg]
+
+end TauCeti.IsRootPlaneDecomposition
 
 namespace TauCeti.IsRootPlaneDecomposition
 
@@ -166,12 +196,9 @@ theorem mem_torus_of_mem_openChamber_of_apply_smul_eq {g : G} {y : M} {p q : t}
     (hp : p ∈ openChamber α X) (hq : q ∈ closedChamber α X) (hy : μ y = B p)
     (hgy : μ (g • y) = B q) : g ∈ T := by
   have hp' := apply_ne_zero_of_mem_openChamber hp
-  have hV (i : ι) : F i ≠ ⊥ := fun h ↦ by
-    have := hF i
-    rw [Submodule.finrank_eq_zero.mpr h] at this
-    omega
+  have hV (i : ι) : F i ≠ ⊥ := Submodule.one_le_finrank_iff.mp (one_le_two.trans (hF i).ge)
   rw [← (hD.stabilizer_coadjointRepresentation_apply_eq_iff hT.isTorus ht hB hsep
-    (fun i h ↦ hp' i (by simp [h])) hV p).mpr hp']
+    (ne_zero_of_forall_apply_ne_zero hp') hV p).mpr hp']
   exact hD.mem_stabilizer_of_apply_smul_eq_of_mem_closedChamber hT hB hsep hF ht hX hμ
     (openChamber_subset_closedChamber hp) hq hy hgy
 
@@ -209,6 +236,15 @@ theorem chamberMap_eq_of_apply_eq {x : M} {p : t} (hp : p ∈ closedChamber α X
   (hD.chamberMap_eq_iff hT hB hsep hF ht hX).mpr
     (hx ▸ (coadjointRepresentation ℝ I G).orbitRel.refl _)
 
+include hD in
+/-- If `μ x = B p` for a point `p` of the open Weyl chamber of `X`, then `μ₊ x` lies in the open
+chamber. -/
+theorem chamberMap_mem_openChamber_of_apply_eq {x : M} {p : t} (hp : p ∈ openChamber α X)
+    (hx : μ x = B p) :
+    ((hD.chamberMap hT hB hsep hF ht hX μ x : closedChamber α X) : t) ∈ openChamber α X := by
+  rw [hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX (openChamber_subset_closedChamber hp) hx]
+  exact hp
+
 /-- **The saturation of the principal cross-section.** For a coadjoint-equivariant map `μ`, the
 chamber map sends `x` into the open Weyl chamber of `X` exactly when some translate `g • x` lies in
 the principal cross-section, `μ (g • x) = B q` with `q` in the open chamber. -/
@@ -224,9 +260,8 @@ theorem chamberMap_mem_openChamber_iff [MulAction G M]
         (hD.orbitRel_chamberMap hT hB hsep hF ht hX (μ := μ) x))
     exact ⟨g, _, hx, by rw [hμ, hg]⟩
   · rintro ⟨g, q, hq, hgx⟩
-    rw [← hD.chamberMap_smul hT hB hsep hF ht hX hμ g x,
-      hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX (openChamber_subset_closedChamber hq) hgx]
-    exact hq
+    rw [← hD.chamberMap_smul hT hB hsep hF ht hX hμ g x]
+    exact hD.chamberMap_mem_openChamber_of_apply_eq hT hB hsep hF ht hX hq hgx
 
 /-- **The saturation of the principal cross-section is open.** For a continuous map `μ` into `𝔤*`
 with its module topology, the set of points whose chamber map lies in the open Weyl chamber of `X`
@@ -238,5 +273,24 @@ theorem isOpen_setOf_chamberMap_mem_openChamber [TopologicalSpace M]
       openChamber α X} :=
   (isOpen_openChamber (x₀ := X) fun i ↦ LinearMap.continuous_of_finiteDimensional (α i)).preimage
     (continuous_subtypeVal.comp (hD.continuous_chamberMap hT hB hsep hF ht hX hμ))
+
+/-! ### Regular values over the open chamber -/
+
+include hD hT hB hsep hF ht hX in
+/-- **Regular values on the cross-section over the open chamber.** If the chamber map sends `x`
+into the open Weyl chamber of `X` and `μ x` vanishes on the root planes, then `μ x` is the
+covector `B p` of a point `p ∈ t` at which no root vanishes. -/
+theorem exists_eq_and_forall_apply_ne_zero_of_chamberMap {x : M}
+    (hx : ((hD.chamberMap hT hB hsep hF ht hX μ x : closedChamber α X) : t) ∈ openChamber α X)
+    (hxμ : μ x ∈ (⨆ i, F i).dualAnnihilator) :
+    ∃ p : t, μ x = B p ∧ ∀ i, α i p ≠ 0 := by
+  obtain ⟨p, hp⟩ := hD.exists_eq_of_mem_dualAnnihilator
+    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep
+    (ne_zero_of_forall_apply_ne_zero hX) hxμ
+  refine ⟨p, hp, hD.apply_ne_zero_of_orbitRel_coadjointRepresentation hT ht hB hsep
+    (fun i ↦ Submodule.one_le_finrank_iff.mp (one_le_two.trans (hF i).ge))
+    (apply_ne_zero_of_mem_openChamber hx) ?_⟩
+  rw [← hp]
+  exact hD.orbitRel_chamberMap hT hB hsep hF ht hX x
 
 end TauCeti.IsRootPlaneDecomposition

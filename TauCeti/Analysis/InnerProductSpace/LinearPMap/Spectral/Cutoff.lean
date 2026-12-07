@@ -60,8 +60,11 @@ finitely many eigenvectors, up to an error controlled in the form norm.
 * `LinearPMap.IsFormalAdjoint.mul_norm_projection_sq_le_re_inner`,
   `LinearPMap.IsFormalAdjoint.mul_norm_apply_sub_apply_projection_sq_le_re_inner`: the spectral
   truncation estimate above, for nonnegative eigenvalues.
-* `LinearPMap.HasCompactResolvent.hasFiniteRange_projection_setOf_le`: with compact resolvent and
-  eigenvalues bounded below, the spectral truncation `Π_R` has finite rank.
+* `LinearPMap.HasCompactResolvent.finite_setOf_le`,
+  `LinearPMap.HasCompactResolvent.exists_finset_projection_setOf_le_apply_eq_sum`,
+  `LinearPMap.HasCompactResolvent.hasFiniteRange_projection_setOf_le`: with compact resolvent and
+  eigenvalues bounded below, only finitely many eigenvalues are at most `R`, and the spectral
+  truncation `Π_R` is a finite sum of rank-one maps, so it has finite rank.
 * `LinearPMap.HasCompactResolvent.exists_pos_mul_norm_sq_le_re_inner`,
   `LinearPMap.HasCompactResolvent.exists_pos_mul_norm_le_norm_apply`: positive spectral gaps on the
   complement of the eigenvectors with nonpositive, respectively zero, eigenvalues.
@@ -239,18 +242,39 @@ theorem IsFormalAdjoint.mul_norm_apply_sub_apply_projection_sq_le_re_inner
   exact (mul_nonpos_of_nonpos_of_nonneg hR.le (sq_nonneg _)).trans
     (mul_nonneg (sq_nonneg _) (hform.nonneg fun k ↦ mul_nonneg (hlam k) (sq_nonneg _)))
 
+/-- **Spectral windows are finite.** Let `A` have compact resolvent and a Hilbert basis `b` of
+eigenvectors, `A (b k) = λ k • b k` with real eigenvalues bounded below by `m`. Then for every `R`
+only finitely many eigenvalues satisfy `λ k ≤ R`. -/
+theorem HasCompactResolvent.finite_setOf_le (h : A.HasCompactResolvent)
+    (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : 𝕜) • b k) {m : ℝ}
+    (hlam : ∀ k, m ≤ lam k) (R : ℝ) : {k | lam k ≤ R}.Finite := by
+  refine ((h.northcott_norm_of_orthonormal b.orthonormal hb).finite_le (max R (-m))).subset ?_
+  intro k (hk : lam k ≤ R)
+  simp only [Set.mem_ofPred_eq, norm_ofReal, abs_le]
+  constructor <;> linarith [hlam k, le_max_left R (-m), le_max_right R (-m)]
+
+/-- **Spectral truncations are finite sums.** Let `A` have compact resolvent and a Hilbert basis
+`b` of eigenvectors, `A (b k) = λ k • b k` with real eigenvalues bounded below by `m`. Then for
+every `R` there is a finite set `S` of indices, exactly those with `λ k ≤ R`, such that the
+spectral truncation is `b.projection {k | λ k ≤ R} f = ∑_{k ∈ S} ⟪b k, f⟫ b k`. -/
+theorem HasCompactResolvent.exists_finset_projection_setOf_le_apply_eq_sum
+    (h : A.HasCompactResolvent)
+    (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : 𝕜) • b k) {m : ℝ}
+    (hlam : ∀ k, m ≤ lam k) (R : ℝ) :
+    ∃ S : Finset κ, (∀ k, k ∈ S ↔ lam k ≤ R) ∧
+      ∀ f, b.projection {k | lam k ≤ R} f = ∑ k ∈ S, ⟪b k, f⟫_𝕜 • b k := by
+  obtain ⟨S, hS⟩ : ∃ S : Finset κ, (S : Set κ) = {k | lam k ≤ R} :=
+    ⟨_, (h.finite_setOf_le b hb hlam R).coe_toFinset⟩
+  exact ⟨S, fun k ↦ by simpa using Set.ext_iff.1 hS k, fun f ↦ by rw [← hS, b.projection_eq_sum]⟩
+
 /-- **Spectral truncations have finite rank.** Let `A` have compact resolvent and a Hilbert basis
 `b` of eigenvectors, `A (b k) = λ k • b k` with real eigenvalues bounded below by `m`. Then for
 every `R` the spectral truncation `b.projection {k | λ k ≤ R}` has finite rank. -/
 theorem HasCompactResolvent.hasFiniteRange_projection_setOf_le (h : A.HasCompactResolvent)
     (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : 𝕜) • b k) {m : ℝ}
     (hlam : ∀ k, m ≤ lam k) (R : ℝ) :
-    (b.projection {k | lam k ≤ R} : E →ₗ[𝕜] E).HasFiniteRange := by
-  refine b.hasFiniteRange_projection _ <|
-    ((h.northcott_norm_of_orthonormal b.orthonormal hb).finite_le (max R (-m))).subset ?_
-  intro k (hk : lam k ≤ R)
-  simp only [Set.mem_ofPred_eq, norm_ofReal, abs_le]
-  constructor <;> linarith [hlam k, le_max_left R (-m), le_max_right R (-m)]
+    (b.projection {k | lam k ≤ R} : E →ₗ[𝕜] E).HasFiniteRange :=
+  b.hasFiniteRange_projection _ (h.finite_setOf_le b hb hlam R)
 
 end HilbertBasis
 

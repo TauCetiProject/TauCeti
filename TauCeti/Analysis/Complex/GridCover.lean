@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Topology.MetricSpace.Cover
+public import TauCeti.Analysis.Normed.Group.Cover
 import Mathlib.Algebra.Order.Round
 import Mathlib.Data.Int.Interval
 
@@ -25,6 +26,9 @@ rectangle aligned with `w`, of side `2 ‖w‖` along `w` and side `2 s ‖w‖`
   integers `j`, `k` gives a grid point `δ (j + k i)` within distance `δ` of `u`, for `δ > 0`.
 * `Complex.exists_isCover_setOf_norm_le_abs_im_div_le`: the points `z` with `‖z‖ ≤ ‖w‖` and
   `|Im (z / w)| ≤ s` are covered at radius `δ ‖w‖` by at most `(2 / δ + 2) (2 s / δ + 2)` points.
+* `Complex.card_le_card_filter_norm_le_mul_of_abs_im_div_le`: a finite set `A` of such points has
+  at most `(2 / δ + 2) (2 s / δ + 2)` times as many elements as there are differences of elements
+  of `A` of norm at most `2 δ ‖w‖`.
 
 ## Implementation notes
 
@@ -32,8 +36,10 @@ This is Step 3 of Tao and Vu's lacunarity lemma (Lemma 7.1). There `wᵢ` has ma
 finite set `Qᵢ`, and a secondary vector `wᵢ'` maximizes `Kᵢ = 1 + K |Im (wᵢ' / wᵢ)|` over `Qᵢ`.
 So `Qᵢ` lies in the set above with `w = wᵢ` and `s = (Kᵢ - 1) / K`. With the mesh `δ = 1 / (2 K)`,
 the theorem covers `Qᵢ` by at most `(4 K + 2) (4 Kᵢ - 2)` discs of radius `‖wᵢ‖ / (2 K)`, which
-is their bound `O(K Kᵢ)`. Their pigeonhole Lemma 6.4 turns such a cover into the lower bound
-`#Qᵢ₊₁ ≫ #Qᵢ / (K Kᵢ)`.
+is their bound `O(K Kᵢ)`. Their pigeonhole Lemma 6.4
+(`Metric.IsCover.card_le_card_filter_norm_le_mul_card`) turns such a cover into the lower bound
+`#Qᵢ₊₁ ≫ #Qᵢ / (K Kᵢ)`, which is
+`Complex.card_le_card_filter_norm_le_mul_of_abs_im_div_le`.
 
 ## References
 
@@ -114,5 +120,36 @@ theorem exists_isCover_setOf_norm_le_abs_im_div_le (w : ℂ) {δ : ℝ≥0} (hδ
         = ‖w‖ * ‖z / w - δ * ((round ((z / w).re / δ) : ℂ) + round ((z / w).im / δ) * I)‖ := by
           rw [← Complex.norm_mul, mul_sub, ← hz, mul_assoc]
       _ ≤ ‖w‖ * δ := mul_le_mul_of_nonneg_left (norm_sub_mul_round_le _ hδ') (norm_nonneg w)
+
+open Finset in
+open scoped Pointwise in
+/-- **Short differences in a thin rectangle aligned with `w`.** For a mesh `δ > 0`, a finite set
+`A` of points `z` with `‖z‖ ≤ ‖w‖` and `|Im (z / w)| ≤ s` has at most
+`(2 / δ + 2) (2 s / δ + 2)` times as many elements as there are differences `x - y` of elements
+of `A` with `‖x - y‖ ≤ 2 δ ‖w‖`. -/
+theorem card_le_card_filter_norm_le_mul_of_abs_im_div_le {A : Finset ℂ} {w : ℂ} {δ s : ℝ}
+    (hδ : 0 < δ) (hA : ∀ z ∈ A, ‖z‖ ≤ ‖w‖ ∧ |(z / w).im| ≤ s) :
+    (#A : ℝ) ≤ #{x ∈ A - A | ‖x‖ ≤ 2 * δ * ‖w‖} * ((2 / δ + 2) * (2 * s / δ + 2)) := by
+  classical
+  -- for `s < 0` the set `A` is empty
+  rcases lt_or_ge s 0 with hs | hs
+  · obtain rfl : A = ∅ :=
+      eq_empty_of_forall_notMem fun z hz ↦ ((abs_nonneg _).trans (hA z hz).2).not_gt hs
+    simp
+  have hδ' : (δ.toNNReal : ℝ) = δ := Real.coe_toNNReal _ hδ.le
+  obtain ⟨C, hC, hcov⟩ :=
+    exists_isCover_setOf_norm_le_abs_im_div_le w (Real.toNNReal_pos.2 hδ) hs
+  rw [hδ'] at hC
+  have h := Metric.IsCover.card_le_card_filter_norm_le_mul_card
+    (Metric.IsCover.anti (fun z hz ↦ hA z hz) hcov)
+  -- the radius `2 (δ ‖w‖₊)` of the pigeonhole lemma, as a real number
+  have hr : #{x ∈ A - A | ‖x‖ ≤ 2 * ((δ.toNNReal * ‖w‖₊ : ℝ≥0) : ℝ)} ≤
+      #{x ∈ A - A | ‖x‖ ≤ 2 * δ * ‖w‖} := card_le_card fun x hx ↦ by
+    rw [mem_filter] at hx ⊢
+    refine ⟨hx.1, hx.2.trans_eq ?_⟩
+    rw [NNReal.coe_mul, hδ', coe_nnNorm, mul_assoc]
+  calc (#A : ℝ) ≤ #{x ∈ A - A | ‖x‖ ≤ 2 * δ * ‖w‖} * #C := by
+        exact_mod_cast h.trans (Nat.mul_le_mul_right _ hr)
+    _ ≤ _ := by gcongr
 
 end Complex

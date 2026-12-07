@@ -791,6 +791,12 @@ theorem MemLittleBesov.sub {u v : 𝓢'(E, F)} (hu : u.MemLittleBesov φ s p)
     (hv : v.MemLittleBesov φ s p) : (u - v).MemLittleBesov φ s p := by
   simpa [sub_eq_add_neg] using hu.add hv.neg
 
+/-- A finite sum of tempered distributions in `b^s_{p,∞}(E, F)` lies in `b^s_{p,∞}(E, F)`. -/
+theorem MemLittleBesov.sum {ι : Type*} {t : Finset ι} {g : ι → 𝓢'(E, F)}
+    (hg : ∀ i ∈ t, (g i).MemLittleBesov φ s p) : (∑ i ∈ t, g i).MemLittleBesov φ s p :=
+  Finset.sum_induction g (MemLittleBesov φ s p) (fun _ _ ↦ MemLittleBesov.add) MemLittleBesov.zero
+    hg
+
 /-- Every dyadic partial sum `∑_{j < N} Δⱼ u` of `u ∈ b^s_{p,∞}(E, F)` (`1 ≤ p ≤ ∞`) lies in
 `b^s_{p,∞}(E, F)`. -/
 theorem MemLittleBesov.sum_littlewoodPaleyBlock {u : 𝓢'(E, F)} (hu : u.MemLittleBesov φ s p)
@@ -829,6 +835,20 @@ theorem MemLittleBesov.postcomp {u : 𝓢'(E, F)} (hu : u.MemLittleBesov φ s p)
   obtain ⟨v, hv, rfl⟩ := hu
   exact ⟨_, TauCeti.BesovSpace.postcomp_mem_littleBesov L hv,
     TauCeti.BesovSpace.toDistr_postcomp L v⟩
+
+/-- **Little Besov regularity is tested on coordinates.** For a basis `(e_j)` of a
+finite-dimensional `F` with coordinate functionals `(c_j)`, a tempered distribution `u` with values
+in `F` lies in `b^s_{p,∞}(E, F)` exactly when each coordinate `ψ ↦ c_j (u ψ)` lies in
+`b^s_{p,∞}(E, ℂ)`. -/
+theorem memLittleBesov_iff_forall_postcomp_coord [FiniteDimensional ℂ F] {ι : Type*}
+    (b : Module.Basis ι ℂ F) {u : 𝓢'(E, F)} :
+    u.MemLittleBesov φ s p ↔
+      ∀ j, MemLittleBesov φ s p
+        (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) (b.coord j).toContinuousLinearMap u) := by
+  refine ⟨fun hu j ↦ hu.postcomp _, fun h ↦ ?_⟩
+  have := FiniteDimensional.fintypeBasisIndex b
+  rw [← PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord b u]
+  exact MemLittleBesov.sum fun j _ ↦ (h j).postcomp _
 
 /-- Applying a continuous conjugate-linear map `L : F →L⋆[ℂ] G`, for instance complex conjugation,
 to the values of a distribution in `b^s_{p,∞}(E, F)` produces a distribution in `b^s_{p,∞}(E, G)`:

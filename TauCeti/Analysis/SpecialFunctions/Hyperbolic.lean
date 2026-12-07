@@ -8,12 +8,12 @@ module
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ComplexDeriv
 import TauCeti.Data.Nat.Factorial.Basic
@@ -63,6 +63,9 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
 * `Real.cosh_add_le_exp_abs_mul_cosh` — `cosh (x + y) ≤ exp |y| * cosh x`: a shift by `y` changes
   `Real.cosh` by a factor between `exp (-|y|)` and `exp |y|`.
 * `Real.bijOn_cosh_sub_one_Ioi` — `u ↦ cosh u - 1` maps `(0, ∞)` bijectively onto `(0, ∞)`.
+* `Real.abs_lt_arcosh_iff`, `Real.abs_le_arcosh_iff` and `Real.image_cosh_Ioi_abs` — for
+  `1 ≤ u`, `|s| < arcosh u ↔ cosh s < u` and `|s| ≤ arcosh u ↔ cosh s ≤ u`, so `Real.cosh` maps
+  `(|s|, ∞)` onto `(cosh s, ∞)`.
 * `Real.hasDerivAt_log_cosh`, `Real.abs_sub_log_two_le_log_cosh` and `Real.log_cosh_le_abs` —
   `log (cosh x)` has derivative `tanh x` and lies between `|x| - log 2` and `|x|`, so it is a
   smooth version of `|x|`.
@@ -79,6 +82,8 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
 * `Complex.norm_cosh_le` — `‖cosh z‖ ≤ (‖exp z‖ + ‖exp (-z)‖) / 2` for complex `z`.
 * `Complex.norm_cosh_mul_le` — `‖cosh z * w‖ ≤ (‖exp z * w‖ + ‖exp (-z) * w‖) / 2` for complex
   `z` and `w`.
+* `Complex.norm_sq_sinh_eq` — `‖sinh w‖ ^ 2 = (cosh (2 Re w) - cos (2 Im w)) / 2`.
+* `Complex.eventually_sinh_ne_zero` — the zeros of `Complex.sinh` are isolated.
 * `Real.four_mul_sinh_half_sq` — `4 * sinh (r / 2) ^ 2 = (exp (r / 2) - exp (-(r / 2))) ^ 2`.
 * `Real.cosh_eq_one_add_two_mul_sinh_half_sq` — `cosh x = 1 + 2 * sinh (x / 2) ^ 2`, the
   half-argument formula that turns `cosh` into a square under the substitution
@@ -434,6 +439,20 @@ theorem bijOn_cosh_sub_one_Ioi :
   dsimp only
   rw [cosh_arcosh hτ'.le, add_sub_cancel_right]
 
+/-- For `1 ≤ u`, `|s| < arcosh u` exactly when `cosh s < u`. -/
+theorem abs_lt_arcosh_iff {s u : ℝ} (hu : 1 ≤ u) : |s| < arcosh u ↔ cosh s < u := by
+  conv_rhs => rw [← cosh_arcosh hu, cosh_lt_cosh, abs_of_nonneg (arcosh_nonneg hu)]
+
+/-- For `1 ≤ u`, `|s| ≤ arcosh u` exactly when `cosh s ≤ u`. -/
+theorem abs_le_arcosh_iff {s u : ℝ} (hu : 1 ≤ u) : |s| ≤ arcosh u ↔ cosh s ≤ u := by
+  conv_rhs => rw [← cosh_arcosh hu, cosh_le_cosh, abs_of_nonneg (arcosh_nonneg hu)]
+
+/-- The hyperbolic cosine maps `(|s|, ∞)` onto `(cosh s, ∞)`. -/
+theorem image_cosh_Ioi_abs (s : ℝ) : cosh '' Set.Ioi |s| = Set.Ioi (cosh s) := by
+  rw [← cosh_abs s]
+  exact continuous_cosh.continuousOn.image_Ioi_of_strictMonoOn
+    (cosh_strictMonoOn.mono (Set.Ici_subset_Ici.2 (abs_nonneg s))) tendsto_cosh_atTop
+
 /-- The derivative of `log (cosh x)` is `tanh x`. -/
 theorem hasDerivAt_log_cosh (x : ℝ) :
     HasDerivAt (fun x ↦ log (cosh x)) (tanh x) x :=
@@ -481,7 +500,7 @@ end Real
 
 namespace Complex
 
-open scoped Real
+open scoped Real Topology
 
 /-- `1 + exp (2 * z) = 2 * cosh z * exp z`. -/
 theorem one_add_exp_two_mul (z : ℂ) : 1 + exp (2 * z) = 2 * cosh z * exp z := by
@@ -559,6 +578,28 @@ theorem norm_cosh_mul_le (z w : ℂ) : ‖cosh z * w‖ ≤ (‖exp z * w‖ + �
         gcongr
         exact norm_cosh_le z
     _ = _ := by rw [norm_mul, norm_mul]; ring
+
+/-- `‖sinh w‖ ^ 2 = (cosh (2 Re w) - cos (2 Im w)) / 2`, that is `sinh² (Re w) + sin² (Im w)`. -/
+theorem norm_sq_sinh_eq (w : ℂ) :
+    ‖sinh w‖ ^ 2 = (Real.cosh (2 * w.re) - Real.cos (2 * w.im)) / 2 := by
+  rw [← ofReal_inj, ofReal_pow, ← mul_conj', ← sinh_conj]
+  -- product to sum: `sinh w sinh conj w = (cosh (w + conj w) - cosh (w - conj w)) / 2`
+  have h : sinh w * sinh (starRingEnd ℂ w) =
+      (cosh (w + starRingEnd ℂ w) - cosh (w - starRingEnd ℂ w)) / 2 := by
+    rw [cosh_add, cosh_sub]
+    ring
+  -- `w + conj w = 2 Re w` and `w - conj w = (2 Im w) i`, and `cosh (t i) = cos t`
+  rw [h, add_conj, sub_conj, cosh_mul_I]
+  push_cast
+  ring
+
+/-- The zeros of `sinh` are isolated: `sinh w ≠ 0` for every `w ≠ w₀` near `w₀`. -/
+theorem eventually_sinh_ne_zero (w₀ : ℂ) : ∀ᶠ w in 𝓝[≠] w₀, sinh w ≠ 0 := by
+  rcases eq_or_ne (sinh w₀) 0 with h | h
+  · -- At a zero, `cosh w₀ ≠ 0` since `cosh² - sinh² = 1`, so `sinh` has a simple zero.
+    have hc : cosh w₀ ≠ 0 := fun hc ↦ by simpa [h, hc] using cosh_sq_sub_sinh_sq w₀
+    simpa [h] using (hasDerivAt_sinh w₀).eventually_ne hc
+  · exact nhdsWithin_le_nhds (continuous_sinh.continuousAt.eventually_ne h)
 
 /-- The derivative of the complex hyperbolic tangent at a point `z` with `cosh z ≠ 0` is
 `1 / cosh z ^ 2`, as for `Real.hasDerivAt_tanh`. -/

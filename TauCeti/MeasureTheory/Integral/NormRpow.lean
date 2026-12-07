@@ -45,6 +45,8 @@ at most `|x - Re e| ^ s`.
 
 * `TauCeti.integrableOn_norm_rpow_ball`: integrability on a centred ball, and
   `TauCeti.integrableOn_norm_rpow_ball_iff`: its converse on a nontrivial space.
+* `TauCeti.integrable_norm_rpow_mul_of_support_subset_ball`: the kernel times a bounded cutoff
+  supported in a centred ball is integrable on the whole space.
 * `TauCeti.integral_norm_rpow_ball`: the exact radial integral.
 * `TauCeti.integrableOn_norm_rpow_compl_closedBall_iff`,
   `TauCeti.memLp_norm_rpow_compl_closedBall_iff`: integrability and `Lᵖ` membership outside a
@@ -167,6 +169,15 @@ theorem integrableOn_norm_rpow_ball {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ
   · filter_upwards with x
     rw [neg_neg, one_mul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _)]
   · exact (by fun_prop : Measurable fun x : E => ‖x‖ ^ s).aestronglyMeasurable
+
+/-- When `-dim E < s`, the kernel `x ↦ ‖x‖ ^ s` times an almost everywhere bounded cutoff `c`
+supported in a centred ball is integrable on the whole space. -/
+theorem integrable_norm_rpow_mul_of_support_subset_ball {s : ℝ}
+    (hs : -(Module.finrank ℝ E : ℝ) < s) {R C : ℝ} {c : E → ℝ} (hc : AEStronglyMeasurable c mu)
+    (hcC : ∀ᵐ x ∂mu, ‖c x‖ ≤ C) (hcR : Function.support c ⊆ ball 0 R) :
+    Integrable (fun x : E => ‖x‖ ^ s * c x) mu :=
+  (integrableOn_iff_integrable_of_support_subset ((Function.support_mul_subset_right _ _).trans
+    hcR)).1 ((integrableOn_norm_rpow_ball hs).mul_bdd hc.restrict (ae_restrict_of_ae hcC))
 
 /-- On a nontrivial space, the kernel `x ↦ ‖x‖ ^ s` is integrable on a ball of positive radius
 centred at the origin exactly when `-dim E < s`. -/

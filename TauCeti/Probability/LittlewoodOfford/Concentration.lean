@@ -8,9 +8,12 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+public import Mathlib.Probability.ConditionalProbability
+public import Mathlib.Probability.HasLaw
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.RadialMoments
+import TauCeti.MeasureTheory.Constructions.Pi.Cond
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.GaussianSmoothing
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 
@@ -42,6 +45,13 @@ ball probability and gives the polynomial lower bound for the least singular val
 with `M` deterministic of polynomial norm and `N` a matrix of i.i.d. entries of finite nonzero
 variance.
 
+Three elementary comparisons reduce the steps to bounded ones and let the weights move. Scaling
+the weights by `c ≠ 0` and the radius by `‖c‖` leaves the small ball probability unchanged.
+Conditioning the step law on a set `S` lowers it by at most `card ι * P(x ∉ S)`, so truncating
+steps of finite second moment at a large level costs little. For steps almost surely bounded by
+`T`, weights with `T ∑ᵢ ‖vᵢ - wᵢ‖ ≤ δ` give walks within `δ` of each other, hence
+`p_{r,x}(v) ≤ p_{r+δ,x}(w)`; this is what allows the weights to be rounded to a fine lattice.
+
 ## Main definitions
 
 * `TauCeti.Probability.weightedSumLaw ν v`: the law of `∑ᵢ vᵢ xᵢ` for independent `xᵢ` of law
@@ -54,6 +64,15 @@ variance.
 
 * `TauCeti.Probability.concentrationProb_eq_integral`: the Fourier representation of `P_μ(v)`.
 * `TauCeti.Probability.smallBallProb_le_ofReal_exp_mul`: `p_{r,x}(v) ≤ exp(π r²) P_1(v)`.
+* `ProbabilityTheory.HasLaw.measure_norm_add_dotProduct_le_le_smallBallProb`: if the random
+  vector `Y` has independent coordinates of law `ν`, then `P(‖c + Y ⬝ u‖ ≤ s) ≤ p_{s,x}(u)` for
+  every constant `c`.
+* `TauCeti.Probability.smallBallProb_smul`: `p_{‖c‖ r,x}(c v) = p_{r,x}(v)` for `c ≠ 0`, from the
+  scaling of the walk law `TauCeti.Probability.weightedSumLaw_smul`.
+* `TauCeti.Probability.smallBallProb_le_smallBallProb_cond_add`: conditioning the steps on `S`
+  lowers `p_{r,x}(v)` by at most `card ι * P(x ∉ S)`.
+* `TauCeti.Probability.smallBallProb_le_smallBallProb_add`: for steps almost surely bounded by
+  `T` and `T ∑ᵢ ‖vᵢ - wᵢ‖ ≤ δ`, `p_{r,x}(v) ≤ p_{r+δ,x}(w)`.
 * `TauCeti.Probability.concentrationProb_le_comp`: `P_μ` does not increase when the weight vector
   is extended.
 * `TauCeti.Probability.concentrationProb_comp_equiv`: `P_μ` is invariant under permutations of the
@@ -64,9 +83,19 @@ variance.
 * `TauCeti.Probability.concentrationProb_sumElim_sigma_le_prod_rpow`: Hölder's inequality
   `P_μ(v w_1 ⋯ w_m) ≤ ∏ᵢ P_μ(v w_i^m)^{1/m}`, and its pigeonhole form
   `TauCeti.Probability.exists_concentrationProb_sumElim_sigma_le`.
-* `TauCeti.Probability.smallBallProb_le_iff`, `TauCeti.Probability.concentrationProb_nonneg` and
-  `TauCeti.Probability.concentrationProb_le_one`: the supremum defining `p_{r,x}(v)` and the range
-  `0 ≤ P_μ(v) ≤ 1`.
+* `TauCeti.Probability.smallBallProb_le_iff`, `TauCeti.Probability.smallBallProb_eq_zero_of_neg`
+  and `TauCeti.Probability.concentrationProb_nonneg`: the supremum defining `p_{r,x}(v)`,
+  `p_{r,x}(v) = 0` for `r < 0` and every step law `ν`, and `0 ≤ P_μ(v)`.
+* `TauCeti.Probability.smallBallProb_le_one` and `TauCeti.Probability.concentrationProb_le_one`:
+  for a probability measure `ν`, `p_{r,x}(v) ≤ 1`, and `P_μ(v) ≤ 1` when `μ ≤ 2`.
+* `TauCeti.Probability.weightedSumLaw_zero`, `TauCeti.Probability.smallBallProb_zero` and
+  `TauCeti.Probability.concentrationProb_zero`: for a probability measure `ν` and zero weights,
+  the walk law is the Dirac mass at `0`, `p_{r,x}(0) = 1` for `r ≥ 0`, and `P_μ(0) = 1` for
+  `μ ≤ 2`.
+* `TauCeti.Probability.weightedSumLaw_of_isEmpty`, `TauCeti.Probability.smallBallProb_of_isEmpty`
+  and `TauCeti.Probability.concentrationProb_of_isEmpty`: with no weights and for every step law
+  `ν`, the walk law is the Dirac mass at `0`, `p_{r,x}(v) = 1` for `r ≥ 0`, and `P_μ(v) = 1` for
+  every `μ`.
 
 ## Implementation notes
 
@@ -79,6 +108,7 @@ here is their formula (8) after the measure-preserving substitution `ξ ↦ conj
 
 * T. Tao and V. Vu, *Random matrices: the circular law*, Commun. Contemp. Math. 10 (2008),
   261–307, Definition 3.1, §4 (formulas (5)–(8), Lemmas 4.2 and 4.3, Lemma 4.5(i), (ii), (iv), (v)),
+  the truncation (29) and rounding opening §10, and the proof of Lemma 11.4,
   https://arxiv.org/abs/0708.2895.
 -/
 
@@ -104,6 +134,20 @@ instance (ν : Measure ℂ) [IsProbabilityMeasure ν] (v : ι → ℂ) :
     IsProbabilityMeasure (weightedSumLaw ν v) := by
   rw [weightedSumLaw]
   infer_instance
+
+/-- With zero weights the walk is `0`, so its law is the Dirac mass at `0` when `ν` is a
+probability measure. -/
+@[simp]
+theorem weightedSumLaw_zero (ν : Measure ℂ) [IsProbabilityMeasure ν] :
+    weightedSumLaw ν (0 : ι → ℂ) = Measure.dirac 0 := by
+  simp [weightedSumLaw_def, Measure.map_const]
+
+/-- With no weights the walk is the empty sum `0`, so its law is the Dirac mass at `0` for every
+step law `ν`. -/
+@[simp]
+theorem weightedSumLaw_of_isEmpty [IsEmpty ι] (ν : Measure ℂ) (v : ι → ℂ) :
+    weightedSumLaw ν v = Measure.dirac 0 := by
+  simp [weightedSumLaw_def, Measure.map_const, Measure.pi_empty_univ]
 
 /-- The characteristic function of the random walk with weights `v` is the product of the
 characteristic functions of the steps, evaluated at `conj vᵢ * t`. -/
@@ -201,6 +245,119 @@ theorem smallBallProb_le_iff {ν : Measure ℂ} {v : ι → ℂ} {r : ℝ} {c : 
 theorem smallBallProb_mono (ν : Measure ℂ) (v : ι → ℂ) : Monotone (smallBallProb ν v) :=
   fun _ _ hrs ↦ iSup_mono fun _ ↦ measure_mono (closedBall_subset_closedBall hrs)
 
+/-- At a negative radius every closed ball is empty, so the small ball probability is `0` for
+every step law `ν` and all weights `v`. -/
+@[simp]
+theorem smallBallProb_eq_zero_of_neg (ν : Measure ℂ) (v : ι → ℂ) {r : ℝ} (hr : r < 0) :
+    smallBallProb ν v r = 0 := by
+  simp [smallBallProb_def, closedBall_eq_empty.2 hr]
+
+/-- The small ball probability of a walk with steps of a probability law is at most `1`. -/
+theorem smallBallProb_le_one (ν : Measure ℂ) [IsProbabilityMeasure ν] (v : ι → ℂ) (r : ℝ) :
+    smallBallProb ν v r ≤ 1 :=
+  smallBallProb_le_iff.2 fun _ ↦ prob_le_one
+
+/-- With zero weights the walk is `0`, so its small ball probability at every radius `r ≥ 0`
+is `1` when `ν` is a probability measure. -/
+@[simp]
+theorem smallBallProb_zero (ν : Measure ℂ) [IsProbabilityMeasure ν] {r : ℝ} (hr : 0 ≤ r) :
+    smallBallProb ν (0 : ι → ℂ) r = 1 := by
+  refine le_antisymm (smallBallProb_le_one ν 0 r)
+    ((le_of_eq ?_).trans (measure_closedBall_le_smallBallProb ν 0 0 r))
+  simp [hr]
+
+/-- With no weights the walk is the empty sum `0`, so its small ball probability at every radius
+`r ≥ 0` is `1` for every step law `ν`. -/
+@[simp]
+theorem smallBallProb_of_isEmpty [IsEmpty ι] (ν : Measure ℂ) (v : ι → ℂ) {r : ℝ} (hr : 0 ≤ r) :
+    smallBallProb ν v r = 1 := by
+  refine le_antisymm (smallBallProb_le_iff.2 fun z ↦ ?_)
+    ((le_of_eq ?_).trans (measure_closedBall_le_smallBallProb ν v 0 r))
+  · rw [weightedSumLaw_of_isEmpty]
+    exact prob_le_one
+  · simp [hr]
+
+/-- The walk law of a set is the product law of the steps on its preimage under
+`y ↦ ∑ᵢ vᵢ yᵢ`. -/
+theorem weightedSumLaw_apply (ν : Measure ℂ) (v : ι → ℂ) {s : Set ℂ} (hs : MeasurableSet s) :
+    weightedSumLaw ν v s = Measure.pi (fun _ : ι ↦ ν) ((fun y ↦ ∑ i, v i * y i) ⁻¹' s) :=
+  Measure.map_apply (by fun_prop) hs
+
+/-- If the random vector `Y` has independent coordinates of law `ν`, then its scalar product
+with `u`, shifted by any constant `c`, lies in the closed disc of radius `s` about `0` with
+probability at most the small ball probability `p_{s,x}(u)`. -/
+theorem _root_.ProbabilityTheory.HasLaw.measure_norm_add_dotProduct_le_le_smallBallProb
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ν : Measure ℂ} {Y : Ω → ι → ℂ}
+    (hY : HasLaw Y (Measure.pi fun _ : ι ↦ ν) P) (c : ℂ) (u : ι → ℂ) (s : ℝ) :
+    P {ω | ‖c + Y ω ⬝ᵥ u‖ ≤ s} ≤ smallBallProb ν u s := by
+  have hmeas : Measurable fun y : ι → ℂ ↦ ∑ i, u i * y i := by fun_prop
+  have hpre : {ω | ‖c + Y ω ⬝ᵥ u‖ ≤ s} =
+      Y ⁻¹' ((fun y ↦ ∑ i, u i * y i) ⁻¹' closedBall (-c) s) := by
+    ext ω
+    simp [dotProduct, mul_comm, dist_eq_norm, add_comm]
+  rw [hpre, ← Measure.map_apply_of_aemeasurable hY.aemeasurable
+    (hmeas measurableSet_closedBall), hY.map_eq,
+    ← weightedSumLaw_apply _ _ measurableSet_closedBall]
+  exact measure_closedBall_le_smallBallProb _ _ _ _
+
+/-- Scaling the weights by `c` scales the random walk by `c`. -/
+theorem weightedSumLaw_smul (ν : Measure ℂ) (c : ℂ) (v : ι → ℂ) :
+    weightedSumLaw ν (c • v) = (weightedSumLaw ν v).map (c * ·) := by
+  rw [weightedSumLaw_def, weightedSumLaw_def, Measure.map_map (by fun_prop) (by fun_prop)]
+  congr 1 with y
+  simp [Finset.mul_sum, mul_assoc]
+
+/-- Scaling the weights by `c ≠ 0` and the radius by `‖c‖` does not change the small ball
+probability: `p_{‖c‖ r, x}(c v) = p_{r, x}(v)`. -/
+theorem smallBallProb_smul (ν : Measure ℂ) {c : ℂ} (hc : c ≠ 0) (v : ι → ℂ) (r : ℝ) :
+    smallBallProb ν (c • v) (‖c‖ * r) = smallBallProb ν v r := by
+  have hpre (z : ℂ) : (c * ·) ⁻¹' closedBall z (‖c‖ * r) = closedBall (z / c) r := by
+    ext x
+    rw [Set.mem_preimage, mem_closedBall, mem_closedBall, dist_eq_norm, dist_eq_norm,
+      show c * x - z = c * (x - z / c) by field_simp, norm_mul,
+      mul_le_mul_iff_of_pos_left (norm_pos_iff.2 hc)]
+  simp only [smallBallProb_def, weightedSumLaw_smul,
+    Measure.map_apply (measurable_const_mul c) measurableSet_closedBall, hpre]
+  exact Function.Surjective.iSup_comp (f := (· / c)) (fun y ↦ ⟨y * c, mul_div_cancel_right₀ y hc⟩)
+    fun z ↦ weightedSumLaw ν v (closedBall z r)
+
+/-- **Truncating the steps.** Conditioning the step law `ν` on a set `S` lowers the small ball
+probability by at most `card ι * P(x ∉ S)`, the probability that some step leaves `S`. -/
+theorem smallBallProb_le_smallBallProb_cond_add (ν : Measure ℂ) [IsProbabilityMeasure ν]
+    (v : ι → ℂ) (r : ℝ) (S : Set ℂ) :
+    smallBallProb ν v r ≤ smallBallProb ν[|S] v r + Fintype.card ι * ν Sᶜ := by
+  refine smallBallProb_le_iff.2 fun z ↦ ?_
+  rw [weightedSumLaw_apply _ _ measurableSet_closedBall]
+  refine (Measure.pi_le_pi_cond_add_card_mul ν S _).trans ?_
+  rw [← weightedSumLaw_apply _ _ measurableSet_closedBall]
+  gcongr
+  exact measure_closedBall_le_smallBallProb _ _ _ _
+
+/-- **Moving the weights.** If the steps are almost surely bounded by `T` and the weight vectors
+satisfy `T ∑ᵢ ‖vᵢ - wᵢ‖ ≤ δ`, then the walks with weights `v` and `w` stay within `δ` of each
+other, so `p_{r,x}(v) ≤ p_{r+δ,x}(w)`. -/
+theorem smallBallProb_le_smallBallProb_add (ν : Measure ℂ) [SigmaFinite ν] {T : ℝ}
+    (hν : ∀ᵐ x ∂ν, ‖x‖ ≤ T) {v w : ι → ℂ} {δ : ℝ} (hvw : T * ∑ i, ‖v i - w i‖ ≤ δ) (r : ℝ) :
+    smallBallProb ν v r ≤ smallBallProb ν w (r + δ) := by
+  refine smallBallProb_le_iff.2 fun z ↦ ?_
+  have hall : ∀ᵐ y ∂(Measure.pi fun _ : ι ↦ ν), ∀ i, ‖y i‖ ≤ T :=
+    ae_all_iff.2 fun i ↦ (Measure.tendsto_eval_ae_ae (i := i)).eventually hν |>.mono fun _ h ↦ h
+  refine le_trans ?_ (measure_closedBall_le_smallBallProb ν w z (r + δ))
+  rw [weightedSumLaw_apply _ _ measurableSet_closedBall,
+    weightedSumLaw_apply _ _ measurableSet_closedBall]
+  refine measure_mono_ae ?_
+  filter_upwards [hall] with y hy hyv
+  rw [Set.mem_preimage, mem_closedBall, dist_eq_norm] at hyv ⊢
+  -- For bounded steps the two walks differ by `‖∑ᵢ (wᵢ - vᵢ) yᵢ‖ ≤ T ∑ᵢ ‖vᵢ - wᵢ‖ ≤ δ`.
+  have hdiff : ‖∑ i, w i * y i - ∑ i, v i * y i‖ ≤ δ := by
+    rw [← Finset.sum_sub_distrib]
+    refine (norm_sum_le _ _).trans (le_trans ?_ hvw)
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    rw [← sub_mul, norm_mul, norm_sub_rev, mul_comm]
+    exact mul_le_mul_of_nonneg_right (hy i) (norm_nonneg _)
+  linarith [norm_sub_le_norm_sub_add_norm_sub (∑ i, w i * y i) (∑ i, v i * y i) z]
+
 /-- The concentration probability `P_μ(v) = E exp(-π |W_{x(μ)}(v)|²)` of Tao and Vu: the
 Gaussian smoothing at `0` of the random walk with weights `v` whose steps are the lazy
 symmetrization `x(μ)` of a variable of law `ν`. -/
@@ -219,6 +376,21 @@ theorem concentrationProb_nonneg (ν : Measure ℂ) (μ : ℝ≥0) (v : ι → �
     0 ≤ concentrationProb ν μ v :=
   integral_nonneg fun _ ↦ (exp_pos _).le
 
+/-- With zero weights the walk is `0`, so the concentration probability is `1` when `μ ≤ 2` and
+`ν` is a probability measure. -/
+@[simp]
+theorem concentrationProb_zero (ν : Measure ℂ) [IsProbabilityMeasure ν] {μ : ℝ≥0} (hμ : μ ≤ 2) :
+    concentrationProb ν μ (0 : ι → ℂ) = 1 := by
+  have := isProbabilityMeasure_lazySymmetrization ν hμ
+  simp [concentrationProb_def]
+
+/-- With no weights the walk is `0`, so the concentration probability is `1` for every step law
+`ν` and every `μ`. -/
+@[simp]
+theorem concentrationProb_of_isEmpty [IsEmpty ι] (ν : Measure ℂ) (μ : ℝ≥0) (v : ι → ℂ) :
+    concentrationProb ν μ v = 1 := by
+  simp [concentrationProb_def]
+
 /-- The concentration probability is at most `1` when `μ ≤ 2` and `ν` is a probability
 measure. -/
 theorem concentrationProb_le_one (ν : Measure ℂ) [IsProbabilityMeasure ν] {μ : ℝ≥0}
@@ -233,8 +405,9 @@ theorem concentrationProb_le_one (ν : Measure ℂ) [IsProbabilityMeasure ν] {�
 
 /-- Each factor `1 - μ/2 + μ/2 ‖charFun ν t‖²` of the Fourier representation lies in `[0, 1]`
 when `μ ≤ 2`. -/
-private theorem factor_mem_Icc (ν : Measure ℂ) [IsProbabilityMeasure ν] {μ : ℝ≥0} (hμ : μ ≤ 2)
-    (t : ℂ) : 1 - μ / 2 + μ / 2 * ‖charFun ν t‖ ^ 2 ∈ Set.Icc (0 : ℝ) 1 := by
+theorem one_sub_div_two_add_div_two_mul_norm_charFun_sq_mem_Icc (ν : Measure ℂ)
+    [IsProbabilityMeasure ν] {μ : ℝ≥0} (hμ : μ ≤ 2) (t : ℂ) :
+    1 - μ / 2 + μ / 2 * ‖charFun ν t‖ ^ 2 ∈ Set.Icc (0 : ℝ) 1 := by
   have h1 : ‖charFun ν t‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _) (norm_charFun_le_one t)
   have hμ' : (μ : ℝ) ≤ 2 := by exact_mod_cast hμ
   have hμ0 : (0 : ℝ) ≤ μ := μ.property
@@ -246,8 +419,8 @@ private theorem prod_factor_mem_Icc (ν : Measure ℂ) [IsProbabilityMeasure ν]
     (hμ : μ ≤ 2) (v : ι → ℂ) (s : Finset ι) (ξ : ℂ) :
     ∏ i ∈ s, (1 - μ / 2 + μ / 2 * ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2) ∈
       Set.Icc (0 : ℝ) 1 :=
-  ⟨Finset.prod_nonneg fun _ _ ↦ (factor_mem_Icc ν hμ _).1,
-    Finset.prod_le_one₀ (fun _ _ ↦ (factor_mem_Icc ν hμ _).1) fun _ _ ↦ (factor_mem_Icc ν hμ _).2⟩
+  have h := one_sub_div_two_add_div_two_mul_norm_charFun_sq_mem_Icc ν hμ
+  ⟨Finset.prod_nonneg fun _ _ ↦ (h _).1, Finset.prod_le_one₀ (fun _ _ ↦ (h _).1) fun _ _ ↦ (h _).2⟩
 
 /-- The integrand of the Fourier representation is integrable. -/
 private theorem integrable_prod_factor_mul (ν : Measure ℂ) [IsProbabilityMeasure ν] {μ : ℝ≥0}
@@ -349,7 +522,8 @@ theorem antitoneOn_concentrationProb (ν : Measure ℂ) [IsProbabilityMeasure ν
   intro μ₁ hμ₁ μ₂ hμ₂ h
   rw [Set.mem_Iic] at hμ₁ hμ₂
   refine concentrationProb_le_of_prod_factor_le ν hμ₂ hμ₁ v v fun ξ ↦
-    Finset.prod_le_prod₀ (fun i _ ↦ (factor_mem_Icc ν hμ₂ _).1) fun i _ ↦ ?_
+    Finset.prod_le_prod₀
+      (fun i _ ↦ (one_sub_div_two_add_div_two_mul_norm_charFun_sq_mem_Icc ν hμ₂ _).1) fun i _ ↦ ?_
   have h1 : ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2 ≤ 1 :=
     pow_le_one₀ (norm_nonneg _) (norm_charFun_le_one _)
   have h' : (μ₁ : ℝ) ≤ μ₂ := NNReal.coe_le_coe.2 h
@@ -382,11 +556,13 @@ theorem concentrationProb_le_div_card_comp_snd (ν : Measure ℂ) [IsProbability
       _ = (1 - μ / k / 2 + μ / k / 2 * f) ^ k := by ring
   simp only [Fintype.prod_prod_type_right, Function.comp_apply, Finset.prod_const,
     Finset.card_univ, NNReal.coe_div, NNReal.coe_natCast]
-  exact Finset.prod_le_prod₀ (fun i _ ↦ (factor_mem_Icc ν hμ _).1) fun i _ ↦
-    hfactor (by positivity) (pow_le_one₀ (norm_nonneg _) (norm_charFun_le_one _)) _
+  exact Finset.prod_le_prod₀
+    (fun i _ ↦ (one_sub_div_two_add_div_two_mul_norm_charFun_sq_mem_Icc ν hμ _).1) fun i _ ↦
+      hfactor (by positivity) (pow_le_one₀ (norm_nonneg _) (norm_charFun_le_one _)) _
 
-/-- The concentration probability as the lower Lebesgue integral of its Fourier integrand. -/
-private theorem ofReal_concentrationProb_eq_lintegral (ν : Measure ℂ) [IsProbabilityMeasure ν]
+/-- For `μ ≤ 2`, the concentration probability is the lower Lebesgue integral of the integrand of
+its Fourier representation `TauCeti.Probability.concentrationProb_eq_integral`. -/
+theorem ofReal_concentrationProb_eq_lintegral (ν : Measure ℂ) [IsProbabilityMeasure ν]
     {μ : ℝ≥0} (hμ : μ ≤ 2) (v : ι → ℂ) :
     ENNReal.ofReal (concentrationProb ν μ v) = ∫⁻ ξ : ℂ, ENNReal.ofReal
       ((∏ i, (1 - μ / 2 + μ / 2 * ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2)) *

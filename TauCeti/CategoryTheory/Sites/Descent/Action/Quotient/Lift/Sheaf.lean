@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Lift.Presheaf
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.IsStack
 
@@ -23,8 +24,8 @@ prestack `[X/G]` (Mathlib's `Pseudofunctor.IsPrestack`, through
 `Pseudofunctor.IsPrestack.exists_map_eq`); the glued morphism is an isomorphism because the
 fibres of `[X/G]` are groupoids. Together with the action of `G` on the lifts
 (`liftPresheaf_bijective_smul_prod`, `exists_covering_nonempty_liftPresheaf`) this is the
-torsor property of `π` (Stacks, Lemma 78.22.2 (04M9) for the groupoid of the action); packaging
-it as a torsor under the sheaf of points of `G` on the slice is not done here.
+torsor property of `π` (Stacks, Lemma 78.22.2 (04M9) for the groupoid of the action);
+`Lift/Torsor.lean` packages it as a torsor under the sheaf of points of `G` on the slice.
 
 ## Main definitions and results
 
@@ -91,10 +92,13 @@ theorem exists_pullback_eq {b : (actionQuotient G X J).obj (.mk (op Y))} {R : Si
   have hxs : xs.Compatible := by
     rw [Presieve.compatible_iff_sieveCompatible]
     intro V W g h hg
-    exact (congrArg Lift.x (hl g hg h)).symm
+    have := congrArg Lift.x (hl g hg h)
+    rw [Lift.map_x, Lift.pullback_x] at this
+    simpa [xs, yoneda_obj_map] using this.symm
   obtain ⟨x, hx, -⟩ := GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable (J := J)
     (yoneda.obj X) R hR xs hxs
-  have hx' : ∀ ⦃V : C⦄ (g : V ⟶ Y) (hg : R g), g ≫ x = (l g hg).x := hx
+  have hx' : ∀ ⦃V : C⦄ (g : V ⟶ Y) (hg : R g), g ≫ x = (l g hg).x := fun _ g hg ↦ by
+    simpa [xs, yoneda_obj_map] using hx g hg
   -- Glue the isomorphisms from the restrictions of the point of `x` to those of `b`.
   let s : ∀ ⦃V : C⦄ (g : V ⟶ Y), R g →
       ((Q.map g.op.toLoc).toFunctor.obj (point J x) ⟶ (Q.map g.op.toLoc).toFunctor.obj b) :=
@@ -106,7 +110,7 @@ theorem exists_pullback_eq {b : (actionQuotient G X J).obj (.mk (op Y))} {R : Si
     -- By `hl`, `l (h ≫ g)` is the transport of the restriction of `l g`; compare their
     -- isomorphisms at the common point `(h ≫ g) ≫ x`.
     have hrhs := iso_hom_congr (hl g hg h) (y := (h ≫ g) ≫ x)
-      (by rw [Category.assoc, hx' g hg]; rfl) (hx' (h ≫ g) hg')
+      (by rw [Category.assoc, hx' g hg, Lift.map_x, Lift.pullback_x]) (hx' (h ≫ g) hg')
     have key := mapComp'_hom_app_comp_map_pointPullbackIso_hom J (G := G) x g h (hx' g hg)
     rw [Functor.map_comp] at key
     simp only [s]
@@ -136,7 +140,7 @@ private theorem map_liftPresheaf_map_homMk (a : (actionQuotient G X J).obj (.mk 
       ((Cat.Hom.toNatIso ((actionQuotient G X J).mapComp' U.hom.op.toLoc g.op.toLoc
         (g ≫ U.hom).op.toLoc)).app a) = Lift.pullback g L := by
   rw [liftPresheaf_map_apply]
-  exact (Lift.map_map _ _ _).trans ((Lift.map_congr (Iso.symm_self_id _) _).trans (Lift.map_refl _))
+  exact Lift.map_symm_map _ _
 
 /-- Restricting a section of the presheaf of lifts over `g ≫ U.hom` along `h` and transporting
 it to a lift of the restriction of `U.hom^* a` is the same as transporting first and then
@@ -153,13 +157,11 @@ private theorem map_pullback_map_mapComp' (a : (actionQuotient G X J).obj (.mk (
           ((Cat.Hom.toNatIso ((actionQuotient G X J).mapComp' U.hom.op.toLoc (h ≫ g).op.toLoc
             ((h ≫ g) ≫ U.hom).op.toLoc)).app a) := by
   rw [liftPresheaf_map_apply]
-  refine (congrArg (Lift.map _) (Lift.pullback_map h _ L)).trans ?_
-  rw [Lift.map_map, Lift.map_map]
-  refine Lift.map_congr (Iso.ext ?_) _
+  refine Lift.map_pullback_map h _ _ _ _ ?_ L
   have key := (actionQuotient G X J).mapComp'_hom_app_comp_map_mapComp'_hom_app U.hom.op.toLoc
     g.op.toLoc h.op.toLoc (g ≫ U.hom).op.toLoc (h ≫ g).op.toLoc ((h ≫ g) ≫ U.hom).op.toLoc rfl
     rfl (congrArg (fun k ↦ k.op.toLoc) (Category.assoc h g U.hom).symm) rfl a
-  rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Iso.symm_hom]
+  rw [Iso.symm_hom, Iso.symm_hom]
   exact (Iso.comp_inv_eq _).2 ((Iso.eq_inv_comp _).2 key |>.trans (Category.assoc _ _ _).symm)
 
 variable [J.Subcanonical]
@@ -182,26 +184,23 @@ theorem isSheaf_liftPresheaf (a : (actionQuotient G X J).obj (.mk (op T))) :
     (fun _ g hg ↦ (x (Over.homMk g : Over.mk (g ≫ U.hom) ⟶ U) (hS' g hg)).map (e g))
     (fun V g hg W h ↦ (map_pullback_map_mapComp' J a U g h _).trans (congrArg (Lift.map _) (by
       rw [← hx.to_sieveCompatible]
+      -- `Over.homMk h ≫ Over.homMk g` is `Over.homMk (h ≫ g)` by `rfl` (`Over.homMk_comp`), and
+      -- `rw` cannot rewrite it under `x` because the membership proof depends on the arrow.
       congr 1)))
   have hLx : ∀ ⦃V : C⦄ (g : V ⟶ U.left) (hg : R g),
       (liftPresheaf J a).map (Over.homMk g : Over.mk (g ≫ U.hom) ⟶ U).op L =
         x (Over.homMk g) (hS' g hg) := fun V g hg ↦
-    (congrArg (Lift.map _) (hL g hg)).trans ((Lift.map_map _ _ _).trans
-      ((Lift.map_congr (Iso.self_symm_id _) _).trans (Lift.map_refl _)))
+    (congrArg (Lift.map _) (hL g hg)).trans (Lift.map_map_symm _ _)
   refine ⟨L, fun V f hf ↦ ?_, fun L' hL' ↦ ?_⟩
-  · -- `f` factors through `Over.homMk f.left : Over.mk (f.left ≫ U.hom) ⟶ U` by an isomorphism
-    -- `k` over `T` whose underlying arrow is the identity.
-    let k' : Over.mk (f.left ≫ U.hom) ⟶ V :=
-      Over.homMk (𝟙 _) ((Category.id_comp _).trans (Over.w f).symm)
-    have hg : R f.left := (Sieve.overEquiv_iff S f.left).2 (by
-      convert S.downward_closed hf k' using 1
-      ext
-      simp [k'])
-    let k : V ⟶ Over.mk (f.left ≫ U.hom) :=
-      Over.homMk (𝟙 _) ((Category.id_comp _).trans (Over.w f))
+  · -- `f` factors through `Over.homMk f.left : Over.mk (f.left ≫ U.hom) ⟶ U` by the isomorphism
+    -- `Over.mapMkIso f.left (Over.w f)` over `T`, whose underlying arrow is the identity.
+    let k : V ⟶ Over.mk (f.left ≫ U.hom) := (Over.mapMkIso f.left (Over.w f)).inv
     have hfk : f = k ≫ Over.homMk f.left := by
       ext
       simp [k]
+    have hg : R f.left := (Sieve.overEquiv_iff S f.left).2 (by
+      rw [(Iso.inv_comp_eq _).1 hfk.symm]
+      exact S.downward_closed hf _)
     calc (liftPresheaf J a).map f.op L
         = (liftPresheaf J a).map k.op
             ((liftPresheaf J a).map (Over.homMk f.left : Over.mk (f.left ≫ U.hom) ⟶ U).op L) :=
@@ -216,7 +215,7 @@ theorem isSheaf_liftPresheaf (a : (actionQuotient G X J).obj (.mk (op T))) :
 
 /-- The sheaf of lifts of an object `a` of `[X/G]` over `T` on the slice over `T`, see
 `liftPresheaf`. -/
-def liftSheaf (a : (actionQuotient G X J).obj (.mk (op T))) :
+@[expose] def liftSheaf (a : (actionQuotient G X J).obj (.mk (op T))) :
     Sheaf (J.over T) (Type v) where
   obj := liftPresheaf J a
   property := isSheaf_liftPresheaf J a

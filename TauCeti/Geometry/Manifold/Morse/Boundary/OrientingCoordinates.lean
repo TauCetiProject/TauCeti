@@ -41,7 +41,10 @@ consumes an orientation.
 * **Functions increasing along the same tangent vector order `S` alike.** If two functions `g` and
   `g'` have positive derivatives along the same vector `F_p v` tangent to `S` at `z`, then near
   `z` a point of `S` lies above `z` for `g` exactly when it does for `g'`: read `S` in a chart
-  flattening it onto a line (`TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos`).
+  flattening it onto a line (`TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos`). With
+  signs, `ε κ` orders `S` as `g'` does whenever `κ` orders it as a function `G` with `ε G`
+  increasing along that vector (`TauCeti.IsSliceChart.eventually_mul_lt_iff_and_of_mvfderiv_pos`,
+  `IsAdaptedPseudoGradient.IsMorseSmale.eventually_mul_lt_iff_and_of_mvfderiv_pos`).
 * **Orienting coordinates.** At each point `x` of `S`, a linear form read in a chart flattening
   `S` near `x`, with its sign chosen to increase along the orientation at `x`, is a local
   coordinate of `S` (`TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos`). On a neighbourhood
@@ -68,6 +71,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `eventually_trajectorySpaceOrientation_eq_iff_mvfderiv_pos`: near a point where the derivative
   of `g` is positive along the orientation, the positive vectors of the space of trajectories are
   those on which the derivative of `g` is positive.
+* `IsMorseSmale.eventually_mul_lt_iff_and_of_mvfderiv_pos`: on a one-dimensional level slice, if
+  `κ` orders the slice as `G` does near its base point and `ε G`, `ε = ± 1`, increases along a
+  tangent vector along which `g'` increases, then `ε κ` orders the slice as `g'` does.
 * `IsMorseSmale.exists_isOrientingCoordinates`: the orientations of the one-dimensional spaces of
   trajectories orient their level slices by local coordinates, increasing along the orientation.
 
@@ -182,6 +188,28 @@ private theorem exists_isSliceChart_level (hMS : hX.IsMorseSmale) (hf : IsMorse 
   obtain ⟨hvT, hvf⟩ := (mem_ker_trajectoryComparison_iff hφp hφq hMS hf hz v).1 hv
   rw [hspan, ← hX.span_mtangentConeAt_unstableSet_inter_stableSet hX hf hz htr]
   exact (Submodule.mem_inf (M := E)).2 ⟨hvT, (LinearMap.mem_ker (M := E)).2 hvf⟩
+
+/-- **Signed orders along the space of trajectories.** Let `z` be a point of a one-dimensional
+level slice `S = W^u(p) ∩ W^s(q) ∩ {f = c}` and `v` a vector of the kernel of the comparison map at
+`z`, along which a function `g'` increases and `ε G` increases, `ε = ± 1`. If near `z` the function
+`κ` orders `S` as `G` does, then near `z`, `ε κ` orders `S` as `g'` does, on both sides of `z`. -/
+theorem eventually_mul_lt_iff_and_of_mvfderiv_pos (hMS : hX.IsMorseSmale)
+    (hf : IsMorse 𝓘(ℝ, E) f)
+    (hk : manifoldMorseIndex 𝓘(ℝ, E) f p = 1 + (1 + manifoldMorseIndex 𝓘(ℝ, E) f q)) {c : ℝ}
+    {z : M} (hz : z ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q ∩ {x | f x = c})
+    {G g' κ : M → ℝ} (hG : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) G z)
+    (hg' : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) g' z) {v : {i // φp.weight i < 0} → ℝ}
+    (hv : v ∈ LinearMap.ker (hX.trajectoryComparison φp φq z).toLinearMap) {ε : ℤ}
+    (hε : ε = 1 ∨ ε = -1) (hGv : 0 < (ε : ℝ) * mvfderiv 𝓘(ℝ, E) G z (hX.unstableFrame φp z v))
+    (hg'v : 0 < mvfderiv 𝓘(ℝ, E) g' z (hX.unstableFrame φp z v))
+    (hκ : ∀ᶠ w in 𝓝[hX.flow.unstableSet p ∩ hX.flow.stableSet q ∩ {x | f x = c}] z,
+      (κ z < κ w ↔ G z < G w) ∧ (κ w < κ z ↔ G w < G z)) :
+    ∀ᶠ w in 𝓝[hX.flow.unstableSet p ∩ hX.flow.stableSet q ∩ {x | f x = c}] z,
+      ((ε : ℝ) * κ z < ε * κ w ↔ g' z < g' w) ∧ ((ε : ℝ) * κ w < ε * κ z ↔ g' w < g' z) := by
+  obtain ⟨q', hzq', hq', hs, hL, hker⟩ := exists_isSliceChart_level hφp hφq hMS hf hk hz.1
+  obtain ⟨hz, rfl⟩ := hz
+  exact hs.eventually_mul_lt_iff_and_of_mvfderiv_pos (by simp) hq' hL hzq' ⟨hz, rfl⟩ hG hg'
+    (hker v hv) hε hGv hg'v hκ
 
 /-- At each point `x` of a one-dimensional level slice of `W^u(p) ∩ W^s(q)` there are a chart `q'`
 of the maximal atlas, a linear form `ℓ` and an open neighbourhood `V` of `x` in the source of `q'`,

@@ -35,6 +35,8 @@ construction of the Langlands dual group with its Galois action.
 * `RootPairing.Hom.flip` and `RootPairing.Equiv.flip`: the flip `Q.flip → P.flip` of a morphism,
   respectively an equivalence, `P → Q` of root pairings.
 * `RootPairing.Equiv.autFlip`: the group isomorphism `P.Aut ≃* P.flip.Aut`, `f ↦ (f⁻¹).flip`.
+* `RootPairing.weylGroupFlipEquiv`: its restriction `P.weylGroup ≃* P.flip.weylGroup` to the
+  Weyl groups.
 
 ## Main results
 
@@ -347,5 +349,40 @@ theorem autFlip_mem_weylGroup_iff {f : P.Aut} :
   simpa only [MulEquiv.symm_apply_apply] using h
 
 end Equiv
+
+/-- **The Weyl groups of a root pairing and of its flip are isomorphic**, by the restriction of
+`RootPairing.Equiv.autFlip`. An element `w` of the Weyl group of `P` corresponds to the element of
+the Weyl group of `P.flip` acting on the coweight space `N`, the weight space of `P.flip`, by the
+inverse `(w : P.Aut).coweightEquiv.symm` of the coweight action of `w`
+(`RootPairing.weylGroupFlipEquiv_smul`). -/
+noncomputable def weylGroupFlipEquiv (P : RootPairing ι R M N) :
+    P.weylGroup ≃* P.flip.weylGroup :=
+  ((Equiv.autFlip P).subgroupMap P.weylGroup).trans <| MulEquiv.subgroupCongr <| by
+    ext g
+    refine ⟨?_, fun hg ↦ ⟨(Equiv.autFlip P).symm g, ?_, MulEquiv.apply_symm_apply _ g⟩⟩
+    · rintro ⟨f, hf, rfl⟩
+      exact Equiv.autFlip_mem_weylGroup hf
+    · rwa [SetLike.mem_coe, ← Equiv.autFlip_mem_weylGroup_iff, MulEquiv.apply_symm_apply]
+
+/-- The isomorphism of Weyl groups is `RootPairing.Equiv.autFlip` on the underlying
+automorphisms. -/
+@[simp]
+theorem coe_weylGroupFlipEquiv_apply (P : RootPairing ι R M N) (w : P.weylGroup) :
+    (weylGroupFlipEquiv P w : P.flip.Aut) = Equiv.autFlip P w :=
+  (rfl)
+
+/-- The inverse isomorphism of Weyl groups is the inverse of `RootPairing.Equiv.autFlip` on the
+underlying automorphisms. -/
+@[simp]
+theorem coe_weylGroupFlipEquiv_symm_apply (P : RootPairing ι R M N) (g : P.flip.weylGroup) :
+    ((weylGroupFlipEquiv P).symm g : P.Aut) = (Equiv.autFlip P).symm g :=
+  (rfl)
+
+/-- The element of the Weyl group of `P.flip` corresponding to `w` acts on the coweight space `N`
+by the inverse of the coweight action of `w`. -/
+@[simp]
+theorem weylGroupFlipEquiv_smul (P : RootPairing ι R M N) (w : P.weylGroup) (y : N) :
+    weylGroupFlipEquiv P w • y = (w : P.Aut).coweightEquiv.symm y :=
+  Equiv.autFlip_smul_coweight (w : P.Aut) y
 
 end RootPairing

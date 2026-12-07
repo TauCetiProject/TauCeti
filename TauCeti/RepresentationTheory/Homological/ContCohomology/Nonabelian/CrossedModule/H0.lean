@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.MinimalAxioms
 public import TauCeti.Algebra.Group.CrossedModule.Equivariant
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ExactSequence
+public import TauCeti.Topology.Algebra.Group.CrossedModule
 
 /-!
 # Degree-zero continuous cohomology of a crossed module
@@ -281,26 +282,6 @@ end Group
 
 end ZeroCocycle
 
-section ContinuousBoundary
-
-variable [DiscreteTopology T] [TopologicalSpace H] (M : CrossedModule T H)
-
-/-- The boundary of a crossed module with discrete source, as a continuous homomorphism. -/
-def continuousBoundary : T →ₜ* H :=
-  { M.boundary with continuous_toFun := continuous_of_discreteTopology }
-
-@[simp]
-theorem continuousBoundary_apply (t : T) : M.continuousBoundary t = M.boundary t :=
-  (rfl)
-
-/-- The equivariance of the boundary, stated as the compatibility of the pair
-`(ContinuousMonoidHom.id G, M.continuousBoundary)` taken by `TauCeti.NonabelianH1.map`. -/
-theorem continuousBoundary_smul [M.IsEquivariant G] (g : G) (t : T) :
-    M.continuousBoundary (ContinuousMonoidHom.id G g • t) = g • M.continuousBoundary t :=
-  IsEquivariant.boundary_smul g t
-
-end ContinuousBoundary
-
 section H0
 
 variable [DiscreteTopology T] [ContinuousSMul G T]
@@ -476,7 +457,9 @@ theorem mem_range_toH1_iff [TopologicalSpace H] {c : NonabelianH1 G T} :
     have hu : u = (z * ZeroCocycle.coboundary G M a).cocycle := by
       rw [ZeroCocycle.mul_coboundary_cocycle]
       exact Cocycle.ext fun g ↦ by rw [ha g, Cocycle.twist_apply]
-    exact ⟨_, fun g ↦ by rw [Cocycle.map_apply, hu]; exact (z * _).boundary_cocycle g⟩
+    exact ⟨_, fun g ↦ by
+      rw [Cocycle.map_apply, hu, continuousBoundary_apply, ContinuousMonoidHom.coe_id, id_eq]
+      exact (z * _).boundary_cocycle g⟩
   · rintro ⟨h, hh⟩
     exact ⟨mk ⟨h, u, fun g ↦ by simpa using hh g⟩, rfl⟩
 

@@ -33,6 +33,9 @@ accompanied by a nonzero period `y : ℂ_[p]` satisfying
   `Multiset.replicate (Module.finrank R T) v`.
 * `PadicComplex.hodgeTateJump_twist_of_cyclotomic`: the period-free cyclotomic specialization
   (`y = 1`) when `γ (a g) = twist c (j g).toRingEquiv` near `1`, shifting jumps by `-c`.
+* `PadicComplex.mem_Icc_of_hodgeTateJump_ne_zero_of_cyclotomic_twist`: when
+  `γ (a g) = twist (-d) (j g).toRingEquiv` near `1`, twisting by `a` shifts Hodge–Tate jumps at `γ`
+  bounded by `d` in absolute value into `[0, 2d]`.
 * `PadicComplex.hasHodgeTateJumps_of_cyclotomic`: when `Set.range j ∈ 𝓝 1`, `T` is a finite free
   `R`-module with eventually fixed scalars `γ r`, and `Γ` acts via `a g` with
   `γ (a g) = twist c (j g).toRingEquiv` near `1`, the jump multiset is
@@ -42,10 +45,11 @@ accompanied by a nonzero period `y : ℂ_[p]` satisfying
 
 * J.-M. Fontaine, *Représentations p-adiques semi-stables*, Astérisque **223** (1994).
 * O. Brinon and B. Conrad, *CMI summer school notes on `p`-adic Hodge theory* (2009), §2.
-* Adapted and generalized from `grh/src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean` in grh-lean
-  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC):
-  `New.Period.jump_twist_of_period`, `New.Period.jump_twist_cyclotomicGp`,
-  `New.Period.hasJumps_of_cyclotomicGp_zpow`.
+* Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0,
+  Copyright 2026 Anthropic, PBC): `src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`
+  (`New.Period.jump_twist_of_period`, `New.Period.jump_twist_cyclotomicGp`,
+  `New.Period.hasJumps_of_cyclotomicGp_zpow`) and `src/Lib/PadicHodge/Limit/TraceLimit.lean` at
+  commit `72fead102f663d5c7a407964a13dc0cf9d977207` (`isCrystallineUpTo_tateTwistHom`).
 -/
 
 public section
@@ -201,6 +205,20 @@ theorem hodgeTateJump_twist_of_cyclotomic (a : Γ → R) (c : ℤ)
   rw [sub_eq_add_neg]
   exact hodgeTateJump_twist_of_period a one_ne_zero
     (h_char.mono fun g hg ↦ by simp [hg]) h_twist u
+
+/-- If `ρ'` is the twist of `ρ` by `a` near `1`, `γ (a g)` agrees with
+`twist (-d) (j g).toRingEquiv` near `1`, and every Hodge–Tate jump of `ρ` at `γ` has
+`k.natAbs ≤ d`, then every Hodge–Tate jump of `ρ'` at that same `γ` lies in `[0, 2d]`. -/
+theorem mem_Icc_of_hodgeTateJump_ne_zero_of_cyclotomic_twist {d : ℕ} (a : Γ → R)
+    (h_char : ∀ᶠ g in comap j (𝓝 1), γ (a g) = twist (-d : ℤ) (j g).toRingEquiv)
+    (h_twist : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), ρ' g x = a g • ρ g x)
+    (h_bound : ∀ k : ℤ, hodgeTateJump j ρ γ k ≠ 0 → k.natAbs ≤ d)
+    {k : ℤ} (hk : hodgeTateJump j ρ' γ k ≠ 0) : k ∈ Set.Icc 0 (2 * (d : ℤ)) := by
+  have h := hodgeTateJump_twist_of_cyclotomic (j := j) (ρ := ρ) (ρ' := ρ') (γ := γ)
+    a (-d : ℤ) h_char h_twist (k - d)
+  rw [sub_neg_eq_add, sub_add_cancel] at h
+  have habs := h_bound (k - d) (h ▸ hk)
+  exact ⟨by omega, by omega⟩
 
 /-- If `Set.range j ∈ 𝓝 1`, `T` is a finite free `R`-module (with `StrongRankCondition R`),
 every scalar `γ r` is eventually fixed by `j g` near `1`, and `Γ` acts on `T` near `1` through a
