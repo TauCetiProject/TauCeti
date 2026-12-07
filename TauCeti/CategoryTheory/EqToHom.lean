@@ -61,8 +61,6 @@ and avoid exposing the definitional equality of the objects being transported.
   comparisons that transport along an equality of functors.
 * `TauCeti.unop_heq`: `Quiver.Hom.unop` preserves heterogeneous equality of morphisms between
   equal endpoints.
-* `Quiver.Hom.op_heq`: opposite arrows of heterogeneously equal arrows between equal endpoints
-  are heterogeneously equal.
 * `CategoryTheory.WideSubcategory.eqToHom_hom`: the underlying morphism of an `eqToHom` in a
   wide subcategory is `eqToHom` on the underlying objects.
 -/
@@ -318,18 +316,6 @@ theorem whiskeringLeft_transport_comp_hom_app
       (fun K : C ⥤ E ↦ (whiskeringLeft C E A).obj K) q)).hom.app P))
 
 end CategoryTheory.Functor
-
-namespace Quiver.Hom
-
-/-- Opposite arrows of heterogeneously equal arrows between equal endpoints are heterogeneously
-equal. -/
-theorem op_heq {V : Type*} [Quiver V] {X Y X' Y' : V}
-    {f : X ⟶ Y} {f' : X' ⟶ Y'} (hX : X = X') (hY : Y = Y') (h : f ≍ f') :
-    f.op ≍ f'.op := by
-  subst hX hY
-  rw [eq_of_heq h]
-
-end Quiver.Hom
 
 namespace CategoryTheory.WideSubcategory
 
