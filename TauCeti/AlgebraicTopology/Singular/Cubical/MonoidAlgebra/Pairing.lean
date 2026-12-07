@@ -618,6 +618,20 @@ theorem cubicalChainSumMap_mul_cubicalChainPoint {G : Type*} [Monoid G] [Topolog
     congr 3
     exact ContinuousMap.ext fun u ↦ by simp [hq]
 
+/-- **Pairing with a point chain on the right is a push-forward**: the pairing of `f` of a chain `a`
+with the point chain `[y]` is the push-forward of `a` along `x ↦ f (x, y)`. -/
+theorem cubicalChainSumPairing_cubicalChainPoint (f : C(X × Y, Z))
+    (a : normalizedCubicalChainAlgebra X R) (y : Y) :
+    cubicalChainSumPairing R f a (cubicalChainPoint Y R y) =
+      cubicalChainSumMap R (f.comp ((ContinuousMap.id X).prodMk (ContinuousMap.const X y))) a := by
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | add a a' ha ha' => rw [map_add, LinearMap.add_apply, ha, ha', map_add]
+  | of n c =>
+    simp only [← DirectSum.lof_eq_of R, cubicalChainPoint_def, cubicalChainSumPairing_lof_lof,
+      cubicalChainSumMap_lof, ← cubicalChainLof_cast Z R (Nat.add_zero n), ← map_cast,
+      crossProduct_point_right, map_map]
+
 /-- The pairing of chain modules, read through the equivalences with the direct sums, is the
 pairing of direct sums. -/
 @[simp]
