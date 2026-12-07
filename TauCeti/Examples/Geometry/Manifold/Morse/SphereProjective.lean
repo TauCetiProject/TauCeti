@@ -97,8 +97,7 @@ example (v : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (k : Type) [DivisionRing
     (∀ j : ℕ, criticalCount (𝓡 2) (sphereHeight v) j =
       ((bettiNumber k (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) j + ((1 + X) * Q).coeff j : ℕ) :
         ℕ∞)) ↔ Q = 0 :=
-  forall_criticalCount_eq_bettiNumber_add_coeff_iff fun j ↦ by
-    simp [(isPerfectMorse_sphereHeight v k).criticalCount_eq j, bettiNumber_def]
+  (isPerfectMorse_sphereHeight v k).forall_criticalCount_eq_bettiNumber_add_coeff_iff_eq_zero
 
 /-! ### The degenerate function `h - h³ / 3` on `S²` -/
 

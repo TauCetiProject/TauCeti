@@ -29,8 +29,10 @@ functions on a compact manifold (`TauCeti.IsPerfectMorse.criticalCount_le`), and
 critical points altogether (`TauCeti.IsPerfectMorse.totalCriticalCount_le`). In terms of the
 Morse polynomial identity `∑ cⱼ tʲ = ∑ bⱼ tʲ + (1 + t) Q(t)` of a Morse function on a compact
 manifold (`TauCeti.morse_inequalities`), the function is perfect exactly when `Q = 0`
-(`TauCeti.IsMorse.isPerfectMorse_iff_eq_zero`). The Betti number `bⱼ` of a perfect Morse
-function vanishes exactly when it has no critical point of index `j`
+(`TauCeti.IsMorse.isPerfectMorse_iff_eq_zero`). On any manifold, the identity holds for a perfect
+Morse function exactly when `Q = 0`
+(`TauCeti.IsPerfectMorse.forall_criticalCount_eq_bettiNumber_add_coeff_iff_eq_zero`). The Betti
+number `bⱼ` of a perfect Morse function vanishes exactly when it has no critical point of index `j`
 (`TauCeti.IsPerfectMorse.bettiNumber_eq_zero_iff`), and the sum of the Betti numbers is the number
 of critical points (`TauCeti.IsPerfectMorse.sum_bettiNumber_eq_totalCriticalCount`). As
 cardinalities of finite sets, `bⱼ` is the number of critical points of index `j`
@@ -167,6 +169,17 @@ theorem IsPerfectMorse.sum_bettiNumber_eq_ncard (hf : IsPerfectMorse I k f) :
     ∑ j ∈ Finset.range (finrank ℝ E + 1), bettiNumber k M j = (criticalPoints I f).ncard := by
   rw [ncard_def, ← totalCriticalCount_def, ← hf.sum_bettiNumber_eq_totalCriticalCount,
     ENat.toNat_natCast]
+
+variable {k : Type u} [DivisionRing k] in
+/-- **The Morse polynomial of a perfect Morse function is zero.** If `f` is a perfect Morse
+function, the Morse polynomial identity `cⱼ = bⱼ + coeff ((1 + X) * Q) j` holds in every degree
+exactly when `Q = 0`. -/
+theorem IsPerfectMorse.forall_criticalCount_eq_bettiNumber_add_coeff_iff_eq_zero
+    (hf : IsPerfectMorse I k f) {Q : ℕ[X]} :
+    (∀ j : ℕ, criticalCount I f j = ((bettiNumber k M j + ((1 + X) * Q).coeff j : ℕ) : ℕ∞)) ↔
+      Q = 0 :=
+  forall_criticalCount_eq_bettiNumber_add_coeff_iff fun j ↦ by
+    simp [hf.criticalCount_eq j, bettiNumber_def]
 
 section Compact
 

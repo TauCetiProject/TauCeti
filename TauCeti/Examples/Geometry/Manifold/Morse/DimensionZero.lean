@@ -66,9 +66,7 @@ example (j : ℕ) : bettiNumber k M j = (0 : ℕ[X]).coeff j := by
 example {Q : ℕ[X]} :
     (∀ j : ℕ, criticalCount I f j = ((bettiNumber k M j + ((1 + X) * Q).coeff j : ℕ) : ℕ∞)) ↔
       Q = 0 :=
-  forall_criticalCount_eq_bettiNumber_add_coeff_iff fun j ↦ by
-    simp [(isPerfectMorse_of_isEmpty (I := I) (k := k) (f := f)).criticalCount_eq j,
-      bettiNumber_def]
+  IsPerfectMorse.forall_criticalCount_eq_bettiNumber_add_coeff_iff_eq_zero isPerfectMorse_of_isEmpty
 
 end Empty
 
@@ -98,9 +96,8 @@ example (j : ℕ) : bettiNumber k M j = (C (Nat.card M) : ℕ[X]).coeff j := by
 example {Q : ℕ[X]} :
     (∀ j : ℕ, criticalCount I f j = ((bettiNumber k M j + ((1 + X) * Q).coeff j : ℕ) : ℕ∞)) ↔
       Q = 0 :=
-  forall_criticalCount_eq_bettiNumber_add_coeff_iff fun j ↦ by
-    simp [((isPerfectMorse_iff_finite_of_subsingleton (I := I) (k := k) (f := f)).2
-      ‹_›).criticalCount_eq j, bettiNumber_def]
+  ((isPerfectMorse_iff_finite_of_subsingleton (I := I) (k := k) (f := f)).2
+    ‹_›).forall_criticalCount_eq_bettiNumber_add_coeff_iff_eq_zero
 
 end Points
 
