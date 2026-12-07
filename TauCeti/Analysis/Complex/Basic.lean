@@ -145,6 +145,8 @@ At height `1 ≤ |Im s|`, a point `s` is at distance at least `1` from `1`
 `‖(r : ℂ) - 1‖ = r - 1` (`Complex.norm_ofReal_sub_one`). For real `0 ≤ c ≤ 2`, the point `c` lies
 in the closed unit disc about `1` (`Complex.norm_one_sub_ofReal_le_one`), so every point is at most
 `1` farther from `c` than from `1` (`Complex.norm_sub_ofReal_le_norm_sub_one_add_one`).
+For real `η > 0`, the point `1 - η μ` lies in the open unit disc exactly when
+`η ‖μ‖ ^ 2 < 2 Re μ` (`Complex.norm_one_sub_ofReal_mul_lt_one_iff`).
 
 Any point `w` on the boundary of the square `[-ε, ε] × [-ε, ε]` satisfies `ε ≤ ‖w‖ ≤ 2 * ε`
 (`Complex.norm_bounds_of_abs_re_le_of_abs_im_le`).
@@ -877,6 +879,17 @@ theorem norm_ofReal_sub_one {r : ℝ} (h : 1 ≤ r) : ‖(r : ℂ) - 1‖ = r - 
 theorem norm_one_sub_ofReal_le_one {c : ℝ} (hc₀ : 0 ≤ c) (hc₂ : c ≤ 2) : ‖(1 : ℂ) - c‖ ≤ 1 := by
   rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_eq_abs, abs_le]
   constructor <;> linarith
+
+/-- For a positive real step `η`, the complex number `1 - η μ` lies in the open unit disc exactly
+when `η ‖μ‖ ^ 2 < 2 Re μ`, since `‖1 - η μ‖ ^ 2 = 1 - 2 η Re μ + η ^ 2 ‖μ‖ ^ 2`. -/
+theorem norm_one_sub_ofReal_mul_lt_one_iff {η : ℝ} (hη : 0 < η) {μ : ℂ} :
+    ‖1 - (η : ℂ) * μ‖ < 1 ↔ η * ‖μ‖ ^ 2 < 2 * μ.re := by
+  have hsq : ‖1 - (η : ℂ) * μ‖ ^ 2 = 1 - 2 * η * μ.re + η ^ 2 * ‖μ‖ ^ 2 := by
+    simp only [Complex.sq_norm, normSq_apply, sub_re, one_re, mul_re, ofReal_re, ofReal_im, sub_im,
+      one_im, mul_im]
+    ring
+  rw [← sq_lt_one_iff₀ (norm_nonneg _), hsq]
+  constructor <;> intro h <;> nlinarith
 
 /-- For `0 ≤ c ≤ 2`, every point is at most `1` farther from the real point `c` than from `1`. -/
 theorem norm_sub_ofReal_le_norm_sub_one_add_one {c : ℝ} (hc₀ : 0 ≤ c) (hc₂ : c ≤ 2) (v : ℂ) :
