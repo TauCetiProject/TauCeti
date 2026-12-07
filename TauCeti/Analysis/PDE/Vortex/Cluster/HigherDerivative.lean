@@ -258,11 +258,15 @@ private theorem norm_iteratedFDeriv_mul_mul_sub_sub_add_one_div_four_le {g s₁ 
     gcongr
   -- `s₁ s₂` has `k`-th derivative at most `2ᵏ A² ≤ 2ⁿ A²`.
   have hDs (k : ℕ) (hk : k ≤ n) :
-      ‖iteratedFDeriv ℝ k (fun w ↦ s₁ w * s₂ w) z‖ ≤ 2 ^ n * A ^ 2 :=
-    (ContinuousLinearMap.mul ℝ ℝ).norm_iteratedFDeriv_bilinear_le_two_pow_mul_sq
-      (ContinuousLinearMap.opNorm_mul_le ℝ ℝ) hk (hs₁.contDiffAt.of_le (by exact_mod_cast hk))
-      (hs₂.contDiffAt.of_le (by exact_mod_cast hk)) (fun i hi ↦ hA₁ i (hi.trans hk))
-      fun i hi ↦ hA₂ i (hi.trans hk)
+      ‖iteratedFDeriv ℝ k (fun w ↦ s₁ w * s₂ w) z‖ ≤ 2 ^ n * A ^ 2 := by
+    have hA : 0 ≤ A := (norm_nonneg _).trans (hA₁ 0 n.zero_le)
+    calc _ ≤ ‖ContinuousLinearMap.mul ℝ ℝ‖ * 2 ^ k * A * A :=
+          (ContinuousLinearMap.mul ℝ ℝ).norm_iteratedFDeriv_le_of_bilinear_of_forall_le
+            (hs₁.contDiffAt.of_le (by exact_mod_cast hk))
+            (hs₂.contDiffAt.of_le (by exact_mod_cast hk)) (fun i hi ↦ hA₁ i (hi.trans hk))
+            fun i hi ↦ hA₂ i (hi.trans hk)
+      _ ≤ 1 * 2 ^ n * A * A := by gcongr; exacts [ContinuousLinearMap.opNorm_mul_le ℝ ℝ, one_le_two]
+      _ = 2 ^ n * A ^ 2 := by ring
   have hP : ContDiff ℝ n fun w ↦ g w - 1 := hg.sub contDiff_const
   have hS : ContDiff ℝ n fun w ↦ s₁ w * s₂ w := hs₁.mul hs₂
   have hQ₁ : ContDiff ℝ n fun w ↦ 1 - s₁ w := contDiff_const.sub hs₁
@@ -573,8 +577,11 @@ private theorem norm_iteratedFDeriv_sq_norm_sectionValue_le {m n : ℕ} (hy : Co
   rw [show (fun w ↦ ‖sectionValue y w‖ ^ 2) =
       fun w ↦ innerSL ℝ (sectionValue y w) (sectionValue y w) from
     funext fun w ↦ by rw [innerSL_apply_apply, real_inner_self_eq_norm_sq]]
-  exact (innerSL ℝ).norm_iteratedFDeriv_bilinear_le_two_pow_mul_sq (norm_innerSL_le ℝ) hj hα hα hA
-    hA
+  calc _ ≤ ‖innerSL ℝ (E := ℂ)‖ * 2 ^ j * max B 1 * max B 1 :=
+        (innerSL ℝ).norm_iteratedFDeriv_le_of_bilinear_of_forall_le hα hα hA hA
+    _ ≤ 1 * 2 ^ n * max B 1 * max B 1 := by
+      gcongr; exacts [norm_innerSL_le ℝ, one_le_two]
+    _ = 2 ^ n * max B 1 ^ 2 := by ring
 
 /-- Bounds `B` on the derivatives of orders `1` to `n` of the sections of two smooth plane vortices
 with end framings bound the derivatives of order at most `n` of their product by
@@ -587,13 +594,18 @@ private theorem norm_iteratedFDeriv_sectionValue_mul_le {m₁ m₂ n : ℕ} (hy�
     (hB₂ : ∀ j, 1 ≤ j → j ≤ n → ∀ z, ‖iteratedFDeriv ℝ j (sectionValue y₂) z‖ ≤ B) (z : ℂ)
     {k : ℕ} (hk : k ≤ n) :
     ‖iteratedFDeriv ℝ k (fun w ↦ sectionValue y₁ w * sectionValue y₂ w) z‖ ≤
-      2 ^ n * max B 1 ^ 2 :=
-  (ContinuousLinearMap.mul ℝ ℂ).norm_iteratedFDeriv_bilinear_le_two_pow_mul_sq
-    (ContinuousLinearMap.opNorm_mul_le ℝ ℂ) hk
-    ((contDiff_sectionValue_of_contDiff hy₁).contDiffAt.of_le (by simp))
-    ((contDiff_sectionValue_of_contDiff hy₂).contDiffAt.of_le (by simp))
-    (fun i hi ↦ norm_iteratedFDeriv_sectionValue_le_max hy₁ hy₁sol hframe₁ hB₁ z (hi.trans hk))
-    fun i hi ↦ norm_iteratedFDeriv_sectionValue_le_max hy₂ hy₂sol hframe₂ hB₂ z (hi.trans hk)
+      2 ^ n * max B 1 ^ 2 := by
+  calc _ ≤ ‖ContinuousLinearMap.mul ℝ ℂ‖ * 2 ^ k * max B 1 * max B 1 :=
+        (ContinuousLinearMap.mul ℝ ℂ).norm_iteratedFDeriv_le_of_bilinear_of_forall_le
+          ((contDiff_sectionValue_of_contDiff hy₁).contDiffAt.of_le (by simp))
+          ((contDiff_sectionValue_of_contDiff hy₂).contDiffAt.of_le (by simp))
+          (fun i hi ↦
+            norm_iteratedFDeriv_sectionValue_le_max hy₁ hy₁sol hframe₁ hB₁ z (hi.trans hk))
+          fun i hi ↦
+            norm_iteratedFDeriv_sectionValue_le_max hy₂ hy₂sol hframe₂ hB₂ z (hi.trans hk)
+    _ ≤ 1 * 2 ^ n * max B 1 * max B 1 := by
+      gcongr; exacts [ContinuousLinearMap.opNorm_mul_le ℝ ℂ, one_le_two]
+    _ = 2 ^ n * max B 1 ^ 2 := by ring
 
 /-- In the unitary gauge `u h = |h|`, the section difference is
 `α_{u · x} - α_{y₁} α_{y₂} = (exp (log |h|² / 2) - 1) α_{y₁} α_{y₂}`. -/

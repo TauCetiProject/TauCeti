@@ -24,9 +24,7 @@ bounds `‖y‖ ^ (ℓ - i)` and `‖y‖ ^ (m - i)`, whose orders add
 (`ContinuousLinearMap.isBigO_iteratedFDeriv_of_bilinear_rpow`). When all derivatives
 of `f` of order at most `k` are bounded by `M₁` and those of `g` by `M₂`, the sum collapses to
 `‖B‖ * 2 ^ k * M₁ * M₂`
-(`ContinuousLinearMap.norm_iteratedFDeriv_le_of_bilinear_of_forall_le`). For `‖B‖ ≤ 1` and a common
-bound `A` on both factors this is at most `2 ^ n * A ^ 2` for every `k ≤ n`
-(`ContinuousLinearMap.norm_iteratedFDeriv_bilinear_le_two_pow_mul_sq`). The constant
+(`ContinuousLinearMap.norm_iteratedFDeriv_le_of_bilinear_of_forall_le`). The constant
 `‖B‖ * 2 ^ k` depends only on `B` and `k`, which gives one constant serving every function and
 every order at most `k` (`TauCeti.exists_norm_iteratedFDeriv_bilinear_le`).
 
@@ -158,18 +156,6 @@ theorem ContinuousLinearMap.norm_iteratedFDeriv_le_of_bilinear_of_forall_le
       (hfu.mono (htuv.trans Set.inter_subset_left)) (hgv.mono (htuv.trans Set.inter_subset_right))
       (fun i hi ↦ by simpa only [iteratedFDerivWithin_of_isOpen _ ht hxt] using h₁ i hi)
       (fun i hi ↦ by simpa only [iteratedFDerivWithin_of_isOpen _ ht hxt] using h₂ i hi)
-
-/-- The Leibniz bound for a bilinear map `B` of norm at most one: if `k ≤ n` and the derivatives of
-`f` and `g` of order at most `k` at `x` are at most `A`, then `‖Dᵏ B (f, g)‖ ≤ 2ⁿ A²` at `x`. -/
-theorem ContinuousLinearMap.norm_iteratedFDeriv_bilinear_le_two_pow_mul_sq
-    (B : X →L[𝕜] Y →L[𝕜] Z) (hB : ‖B‖ ≤ 1) {f : E → X} {g : E → Y} {x : E} {k n : ℕ}
-    (hk : k ≤ n) (hf : ContDiffAt 𝕜 k f x) (hg : ContDiffAt 𝕜 k g x) {A : ℝ}
-    (hA₁ : ∀ i ≤ k, ‖iteratedFDeriv 𝕜 i f x‖ ≤ A) (hA₂ : ∀ i ≤ k, ‖iteratedFDeriv 𝕜 i g x‖ ≤ A) :
-    ‖iteratedFDeriv 𝕜 k (fun y ↦ B (f y) (g y)) x‖ ≤ 2 ^ n * A ^ 2 := by
-  have hA : 0 ≤ A := (norm_nonneg _).trans (hA₁ 0 (Nat.zero_le k))
-  calc _ ≤ ‖B‖ * 2 ^ k * A * A := B.norm_iteratedFDeriv_le_of_bilinear_of_forall_le hf hg hA₁ hA₂
-    _ ≤ 1 * 2 ^ n * A * A := by gcongr; norm_num
-    _ = 2 ^ n * A ^ 2 := by ring
 
 /-- The difference of the order-`n` Leibniz derivatives within a domain is bounded by
 `‖B‖ 2ⁿ (δ₁ N + M δ₂)` when the two families of derivative differences have bounds `δ₁` and
