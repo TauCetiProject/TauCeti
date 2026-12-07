@@ -98,7 +98,8 @@ noncomputable def loopTangentKer : Subgroup (WithConv (H →ₐ[k] R[ε]⸨X⸩)
 /-- The tangent kernel is the kernel of the reduction `LG(R[ε]) → LG(R)` along `ε ↦ 0`. -/
 theorem loopTangentKer_eq_ker :
     loopTangentKer k H R = ((loopGroup k H).map (CommAlgCat.ofHom (fstHom k R R))).hom.ker :=
-  (rfl)
+  congrArg MonoidHom.ker <| MonoidHom.ext fun g ↦
+    (loopGroup_map_apply k H (CommAlgCat.ofHom (fstHom k R R)) g).symm
 
 variable {k H R} in
 /-- A loop over `R[ε]` lies in the tangent kernel exactly when the classical parts of its
@@ -178,11 +179,9 @@ theorem coeff_derivationMulEquivLoopTangentKer_apply_ofConv
     ((derivationMulEquivLoopTangentKer k H R x : WithConv (H →ₐ[k] R[ε]⸨X⸩)).ofConv h).coeff n =
       inl ((algebraMap k R⸨X⸩ (Coalgebra.counit h)).coeff n) +
         inr ((Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩ (x.toAdd h)).coeff n) := by
-  rw [coe_derivationMulEquivLoopTangentKer_apply, AlgHom.mapValue_apply, ofConv_toConv,
-    AlgHom.comp_apply,
-    AlgEquiv.coe_toAlgHom, HahnSeries.coeff_dualNumberEquiv_symm,
-    Derivation.dualNumberPoint_apply]
-  simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
+  simp [coe_derivationMulEquivLoopTangentKer_apply, AlgHom.mapValue_apply,
+    HahnSeries.coeff_dualNumberEquiv_symm, Derivation.dualNumberPoint_apply,
+    -Bialgebra.CounitAlgebra.algEquivSelf_apply]
 
 /-- **The tangent vector of a loop in the kernel** is the coefficientwise infinitesimal part of
 its values. -/
@@ -207,10 +206,8 @@ theorem mapValue_mapAlgHom_dualNumberMap_derivationMulEquivLoopTangentKer {S : T
         (derivationMulEquivLoopTangentKer k H R x : WithConv (H →ₐ[k] R[ε]⸨X⸩)) =
       derivationMulEquivLoopTangentKer k H S
         (.ofAdd (Derivation.mapValue (HahnSeries.mapAlgHom f) x.toAdd)) := by
-  rw [coe_derivationMulEquivLoopTangentKer_apply, coe_derivationMulEquivLoopTangentKer_apply,
-    toAdd_ofAdd,
-    ← Derivation.mapValue_dualNumberMap_dualNumberPoint, AlgHom.mapValue_mapValue,
-    AlgHom.mapValue_mapValue]
+  simp only [coe_derivationMulEquivLoopTangentKer_apply, toAdd_ofAdd,
+    ← Derivation.mapValue_dualNumberMap_dualNumberPoint, AlgHom.mapValue_mapValue]
   exact congrArg (AlgHom.mapValue · _) <| AlgHom.ext fun y ↦
     HahnSeries.mapAlgHom_dualNumberMap_dualNumberEquiv_symm k f y
 
