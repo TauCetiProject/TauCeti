@@ -54,6 +54,11 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 * `TauCeti.DualWeylModule.weylKernel_eq_dotProduct_gramMatrix_mulVec` and
   `TauCeti.DualWeylModule.gramMatrix_eq_iff`: the Gram matrix expands the Weyl kernel, and is the
   only matrix that does over an infinite integral domain.
+* `TauCeti.DualWeylModule.gramMatrix_highestWeight_self`,
+  `TauCeti.DualWeylModule.star_dotProduct_gramMatrix_mulVec_evalVector_one`, and
+  `TauCeti.DualWeylModule.star_dotProduct_kroneckerPi_gramMatrix_mulVec_evalVector_one`: the
+  highest-weight diagonal entry of `gramMatrix` is `1`, and `⟨ev₁, ev₁⟩_G = 1` in one and several
+  places.
 * `TauCeti.DualWeylModule.gramMatrix_map`: the Gram matrix is integral.
 * `TauCeti.DualWeylModule.isSymm_gramMatrix` and `TauCeti.DualWeylModule.transpose_gramMatrix`:
   the Gram matrix is symmetric.
@@ -189,6 +194,51 @@ theorem weylKernel_eq_dotProduct_gramMatrix_mulVec (hμ : μ.colLen 0 ≤ n)
   rw [weylKernel_eq_sum, gramMatrix_def, ← mulVec_mulVec, dotProduct_mulVec,
     vecMul_transpose]
   simp only [← tensorEmbedding_mulVec_evalVector_apply hμ, dotProduct]
+
+/-- The highest-weight diagonal entry of `gramMatrix R N μ` is `1`. -/
+@[simp]
+theorem gramMatrix_highestWeight_self (hμ : μ.colLen 0 ≤ N) :
+    gramMatrix R N μ (BoundedSSYT.highestWeight μ hμ) (BoundedSSYT.highestWeight μ hμ) = 1 := by
+  classical
+  have hk := weylKernel_eq_dotProduct_gramMatrix_mulVec (R := R) (N := N) (μ := μ) hμ 1 1
+  have h1 : weylKernel μ hμ (1 : Matrix (Fin N) (Fin N) R) 1 = 1 := by
+    rw [weylKernel_def]
+    refine Finset.prod_eq_one fun j _ ↦ ?_
+    have hsub : ((1 : Matrix (Fin N) (Fin N) R)ᵀ * 1).submatrix
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ))
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ)) = 1 := by
+      ext a b
+      simp [Matrix.one_apply, Fin.ext_iff]
+    rw [hsub, Matrix.det_one]
+  rw [h1, evalVector_one hμ] at hk
+  simpa [Matrix.mulVec_single, dotProduct_single] using hk.symm
+
+/-- **Highest-weight normalization in one place:** the identity evaluation vector
+`v = evalVector μ hμ 1` satisfies `⟨v, v⟩_G = 1`. -/
+theorem star_dotProduct_gramMatrix_mulVec_evalVector_one [StarRing R] (hμ : μ.colLen 0 ≤ N) :
+    star (evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R)) ⬝ᵥ
+      (gramMatrix R N μ *ᵥ evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R)) = 1 := by
+  classical
+  rw [evalVector_one hμ, ← Pi.single_star, star_one]
+  simp [Matrix.mulVec_single, single_dotProduct]
+
+/-- **Highest-weight normalization in several places:** the multi-place identity evaluation vector
+`v_Φ(T) = ∏ τ, evalVector (μ τ) (hμ τ) 1 (T τ)` satisfies `⟨v_Φ, v_Φ⟩_G = 1`. -/
+theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_evalVector_one [StarRing R]
+    {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N : Φ → ℕ} {μ : Φ → YoungDiagram}
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) :
+    star (fun T : ∀ τ, BoundedSSYT (N τ) (μ τ) ↦
+        ∏ τ, evalVector (μ τ) (hμ τ) (1 : Matrix (Fin (N τ)) (Fin (N τ)) R) (T τ)) ⬝ᵥ
+      (kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *ᵥ
+        fun T : ∀ τ, BoundedSSYT (N τ) (μ τ) ↦
+          ∏ τ, evalVector (μ τ) (hμ τ) (1 : Matrix (Fin (N τ)) (Fin (N τ)) R) (T τ)) = 1 := by
+  have hstar : star (fun T : ∀ τ, BoundedSSYT (N τ) (μ τ) ↦
+      ∏ τ, evalVector (μ τ) (hμ τ) (1 : Matrix (Fin (N τ)) (Fin (N τ)) R) (T τ)) =
+      fun T ↦ ∏ τ, star (evalVector (μ τ) (hμ τ) (1 : Matrix (Fin (N τ)) (Fin (N τ)) R)) (T τ) := by
+    ext T
+    simp [Pi.star_apply, star_prod]
+  rw [hstar, prod_dotProduct_kroneckerPi_mulVec_prod]
+  exact Finset.prod_eq_one fun τ _ ↦ star_dotProduct_gramMatrix_mulVec_evalVector_one (hμ τ)
 
 /-- **Uniqueness of the Gram matrix.** Over an infinite integral domain, for instance `ℤ`, the
 Gram matrix is the only matrix `A` with `K(x, y) = ev_x ⬝ᵥ (A *ᵥ ev_y)` for all `N × n` matrices

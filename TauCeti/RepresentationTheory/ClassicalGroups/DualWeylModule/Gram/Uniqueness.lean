@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.A
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Complex.Order
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.ProductRep
@@ -118,10 +119,10 @@ theorem exists_eq_real_smul_kroneckerPi_gramMatrix_of_star_dotProduct_mulVec
   classical
   refine exists_eq_real_smul_kroneckerPi_gramMatrix_of_isHermitian_of_conjTranspose_mul_mul_eq hA
     fun u ↦ ?_
+  have h := hinv u
+  simp only [← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec] at h
   ext i j
-  have h := hinv u (Pi.single i 1) (Pi.single j 1)
-  rw [star_mulVec, dotProduct_mulVec, vecMul_vecMul, dotProduct_mulVec, vecMul_vecMul] at h
-  simpa [Matrix.mulVec_single, Matrix.single_vecMul, dotProduct_single] using h
+  simpa [Matrix.mulVec_single_one, Pi.star_single] using h (Pi.single i 1) (Pi.single j 1)
 
 /-- **Single-place uniqueness of the unitary-invariant Hermitian form:** over `ℂ`, every Hermitian
 matrix `A` on `BoundedSSYT N μ` invariant under `U(N)` acting by `schurMatrix μ` is a real scalar

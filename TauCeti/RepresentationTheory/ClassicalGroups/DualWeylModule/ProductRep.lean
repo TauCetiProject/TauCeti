@@ -44,11 +44,12 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
   right-multiplication with full-column determinant factors, and factorwise homogeneity
   `∏ τ, t τ ^ (μ τ).card`.
 * `TauCeti.DualWeylModule.prodSchurMatrix_diagonal`,
-  `TauCeti.DualWeylModule.prodSchurMatrix_diagonal_mulVec_evalVector_one`,
+  `TauCeti.DualWeylModule.prodSchurMatrix_mulVec_evalVector_one_of_blockTriangular`,
   `TauCeti.DualWeylModule.trace_prodSchurMatrix`,
   `TauCeti.DualWeylModule.trace_prodSchurMatrix_diagonal_mul_prod_det`: diagonal action by
-  products of tableau content monomials, trace factorization, and the untwisted Weyl character
-  alternant identity for arbitrary (possibly singular) diagonal families.
+  products of tableau content monomials, upper-triangular highest-weight action, trace
+  factorization, and the untwisted Weyl character alternant identity for arbitrary (possibly
+  singular) diagonal families.
 * `TauCeti.DualWeylModule.coe_prodSchurRep_eq_kroneckerPi` and
   `TauCeti.DualWeylModule.coe_prodSchurRep_apply`: matrix formulas for `prodSchurRep`.
 * `TauCeti.DualWeylModule.trace_prodSchurRep_eq_prodSchurChar`: the trace of `prodSchurRep μ e g`
@@ -174,14 +175,15 @@ theorem prodSchurMatrix_diagonal (μ : Φ → YoungDiagram)
         ∏ τ : Φ, ∏ a : Fin (N τ), x τ a ^ BoundedSSYT.weight (T τ) a := by
   simp only [prodSchurMatrix, schurMatrix_diagonal, kroneckerPi_diagonal]
 
-/-- Diagonal families act on the multi-place identity evaluation vector by the weight
-`∏ τ, ∏ a, x τ a ^ (μ τ).rowLen a`. -/
-theorem prodSchurMatrix_diagonal_mulVec_evalVector_one [DecidableEq Φ] (μ : Φ → YoungDiagram)
-    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (x : ∀ τ : Φ, Fin (N τ) → R) :
-    prodSchurMatrix μ (fun τ ↦ diagonal (x τ)) *ᵥ
+/-- Upper-triangular families act on the multi-place identity evaluation vector by the weight
+`∏ τ, ∏ a, B τ a a ^ (μ τ).rowLen a`. -/
+theorem prodSchurMatrix_mulVec_evalVector_one_of_blockTriangular [DecidableEq Φ]
+    (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ)
+    {B : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (N τ)) R} (hB : ∀ τ, (B τ).BlockTriangular id) :
+    prodSchurMatrix μ B *ᵥ
         (fun T : ∀ τ, BoundedSSYT (N τ) (μ τ) ↦
           ∏ τ, evalVector (μ τ) (hμ τ) (1 : Matrix (Fin (N τ)) (Fin (N τ)) R) (T τ)) =
-      (∏ τ, ∏ a : Fin (N τ), x τ a ^ (μ τ).rowLen a) •
+      (∏ τ, ∏ a : Fin (N τ), B τ a a ^ (μ τ).rowLen a) •
         fun T : ∀ τ, BoundedSSYT (N τ) (μ τ) ↦
           ∏ τ, evalVector (μ τ) (hμ τ) (1 : Matrix (Fin (N τ)) (Fin (N τ)) R) (T τ) := by
   rw [prodSchurMatrix, kroneckerPi_mulVec_prod]
@@ -189,7 +191,7 @@ theorem prodSchurMatrix_diagonal_mulVec_evalVector_one [DecidableEq Φ] (μ : Φ
   simp only [Pi.smul_apply, smul_eq_mul, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun τ _ ↦ ?_
   simpa only [Pi.smul_apply, smul_eq_mul] using
-    congrFun (schurMatrix_diagonal_mulVec_evalVector_one (μ τ) (hμ τ) (x τ)) (T τ)
+    congrFun (schurMatrix_mulVec_evalVector_one_of_blockTriangular (μ τ) (hμ τ) (hB τ)) (T τ)
 
 /-- The trace of `prodSchurMatrix μ z` is the product over `τ` of the factor traces
 `trace (schurMatrix (μ τ) (z τ))`. -/

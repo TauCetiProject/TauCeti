@@ -88,8 +88,8 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
 * `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector` and
   `TauCeti.DualWeylModule.kroneckerPi_schurMatrix_mulVec_prod_evalVector`:
   `S(z) *ᵥ ev_y = ev_{z * y}` and its multi-place Kronecker-product lift.
-* `TauCeti.DualWeylModule.schurMatrix_diagonal_mulVec_evalVector_one`: diagonal matrices act on
-  `evalVector μ hμ 1` by the weight `μ.rowLen`.
+* `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector_one_of_blockTriangular`: upper-triangular
+  matrices act on `evalVector μ hμ 1` by the weight `μ.rowLen`.
 * `TauCeti.DualWeylModule.schurMatrix_diagonal`: a diagonal matrix acts diagonally, by the monomial
   of the content of each tableau.
 * `TauCeti.DualWeylModule.trace_schurMatrix_diagonal` and
@@ -339,14 +339,13 @@ theorem kroneckerPi_schurMatrix_mulVec_prod_evalVector
   exact Finset.prod_congr rfl fun τ _ ↦
     congrFun (schurMatrix_mulVec_evalVector (μ τ) (hμ τ) (z τ) (y τ)) (j τ)
 
-/-- Diagonal matrices act on the identity evaluation vector `evalVector μ hμ 1` by the weight
-`μ.rowLen`. -/
-theorem schurMatrix_diagonal_mulVec_evalVector_one (hμ : μ.colLen 0 ≤ N) (x : Fin N → R) :
-    schurMatrix μ (Matrix.diagonal x) *ᵥ evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R) =
-      (∏ a : Fin N, x a ^ μ.rowLen a) • evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R) := by
-  rw [schurMatrix_mulVec_evalVector, Matrix.mul_one]
-  simpa [Matrix.diagonal_apply_eq] using
-    evalVector_of_blockTriangular hμ (Matrix.blockTriangular_diagonal x)
+/-- Upper-triangular matrices act on the identity evaluation vector `evalVector μ hμ 1` by the
+weight `μ.rowLen`. -/
+theorem schurMatrix_mulVec_evalVector_one_of_blockTriangular (hμ : μ.colLen 0 ≤ N)
+    {B : Matrix (Fin N) (Fin N) R} (hB : B.BlockTriangular id) :
+    schurMatrix μ B *ᵥ evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R) =
+      (∏ a : Fin N, B a a ^ μ.rowLen a) • evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R) := by
+  rw [schurMatrix_mulVec_evalVector, Matrix.mul_one, evalVector_of_blockTriangular hμ hB]
 
 /-! ### Diagonal matrices and the character -/
 

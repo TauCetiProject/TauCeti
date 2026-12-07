@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -92,9 +93,9 @@ over a commutative star ring `R`, `⟨S_μ(g) ξ, η⟩_G = ⟨ξ, S_μ(gᴴ) η
 theorem star_dotProduct_gramMatrix_mulVec_schurMatrix_conjTranspose (g : Matrix (Fin N) (Fin N) R)
     (ξ η : BoundedSSYT N μ → R) :
     star (schurMatrix μ g *ᵥ ξ) ⬝ᵥ (gramMatrix R N μ *ᵥ η) =
-      star ξ ⬝ᵥ (gramMatrix R N μ *ᵥ (schurMatrix μ gᴴ *ᵥ η)) := by
-  rw [star_mulVec, dotProduct_mulVec, vecMul_vecMul, conjTranspose_schurMatrix_mul_gramMatrix,
-    Matrix.mulVec_mulVec, dotProduct_mulVec]
+      star ξ ⬝ᵥ (gramMatrix R N μ *ᵥ (schurMatrix μ gᴴ *ᵥ η)) :=
+  Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq
+    (conjTranspose_schurMatrix_mul_gramMatrix g) ξ η
 
 /-- **Hermitian adjoint formula with full columns split off:** if `ν` is `μ` with `d` columns of
 full height `N` prepended and `e := BoundedSSYT.fullColumnsEquiv hμ hν h`, then
@@ -217,7 +218,7 @@ theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix_conjTranspose
         kroneckerPi (fun τ ↦ schurMatrix (μ τ) (g τ)ᴴ) := by
     rw [conjTranspose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul]
     exact congrArg kroneckerPi (funext fun τ ↦ conjTranspose_schurMatrix_mul_gramMatrix (g τ))
-  rw [star_mulVec, dotProduct_mulVec, vecMul_vecMul, h, Matrix.mulVec_mulVec, dotProduct_mulVec]
+  exact Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq h ξ η
 
 end MultiPlace
 
