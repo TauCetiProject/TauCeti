@@ -23,10 +23,7 @@ It maps the ball of radius `r` about `z` onto the ball of radius `ε r` about `c
 eventually lie in any given ball about `z₀` (`TauCeti.eventually_ball_add_smul_subset_ball`). Along
 scales `ε` that merely converge and centres `x → z₀` in any pseudometric space, the balls of
 radius `ε r` about `x` eventually do for some small `r`
-(`TauCeti.exists_mem_Ioc_eventually_ball_mul_subset_ball`). Rescaling again at a point `w₀` of the
-rescaled plane, by centres `w → w₀` and scales `ε' → 0⁺`, gives composed centres `c + ε • w` and
-scales `ε ε'` with the same limits (`TauCeti.tendsto_add_smul_of_tendsto_add_smul`,
-`TauCeti.tendsto_mul_nhdsGT_zero`).
+(`TauCeti.exists_mem_Ioc_eventually_ball_mul_subset_ball`).
 
 The ball of radius `‖z - z₀‖ / 2` about a point `z ≠ z₀` stays away from `z₀` and within
 `2 ‖z - z₀‖` of it (`TauCeti.ball_half_norm_sub_subset`), and the ball of radius `‖z‖ / 2` about
@@ -135,27 +132,6 @@ theorem exists_mem_Ioc_eventually_ball_mul_subset_ball {X ι : Type*} [PseudoMet
     (tendsto_iff_dist_tendsto_zero.1 hx).add (hε.mul_const r)
   filter_upwards [hlim.eventually (gt_mem_nhds hlt)] with n hn
   exact ball_subset_ball' (by linarith)
-
-/-- **Composed centres.** Along scales `ε → ε₀`, centres `c` with `c + ε • w₀ → z₀` and points
-`w → w₀`, the composed centres `c + ε • w` tend to `z₀`. These are the centres of a rescaling at the
-point `w₀` of a plane already rescaled by `v ↦ c + ε • v`. -/
-theorem tendsto_add_smul_of_tendsto_add_smul {ι : Type*} {l : Filter ι} {ε : ι → ℝ}
-    {c w : ι → E} {z₀ w₀ : E} {ε₀ : ℝ} (hε : Tendsto ε l (𝓝 ε₀))
-    (hc : Tendsto (fun n ↦ c n + ε n • w₀) l (𝓝 z₀)) (hw : Tendsto w l (𝓝 w₀)) :
-    Tendsto (fun n ↦ c n + ε n • w n) l (𝓝 z₀) := by
-  have h := hc.add (hε.smul (hw.sub_const w₀))
-  rw [sub_self, smul_zero, add_zero] at h
-  exact h.congr fun n ↦ by rw [smul_sub, add_add_sub_cancel]
-
-/-- **Composed scales.** Along eventually positive scales `ε → ε₀` and scales `ε' → 0⁺`, the
-composed scales `ε ε'` tend to `0⁺`. -/
-theorem tendsto_mul_nhdsGT_zero {ι : Type*} {l : Filter ι} {ε ε' : ι → ℝ} {ε₀ : ℝ}
-    (hε : ∀ᶠ n in l, 0 < ε n) (hε₀ : Tendsto ε l (𝓝 ε₀)) (hε' : Tendsto ε' l (𝓝[>] 0)) :
-    Tendsto (fun n ↦ ε n * ε' n) l (𝓝[>] 0) := by
-  refine tendsto_nhdsWithin_iff.2
-    ⟨by simpa using hε₀.mul (tendsto_nhds_of_tendsto_nhdsWithin hε'), ?_⟩
-  filter_upwards [hε, hε'.eventually self_mem_nhdsWithin] with n h₁ h₂
-  exact mul_pos h₁ h₂
 
 end Seminormed
 

@@ -12,6 +12,8 @@ import TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity.Discre
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.MeasureTheory.Integral.SoftRescaling
+import TauCeti.Topology.Algebra.Module.AddSMul
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The levels of the bubble tree at a bubbling point
@@ -562,11 +564,8 @@ rescaled plane, a subsequence `φ`, a finite set `Z` of the closed unit disc, a 
   `‖y‖ < 1 / 2`.
 
 With `sₙ = 0`, `εₙ = 1` and `w₀ = z₀` this is the first level of the tree, at a bubbling point of
-the solutions themselves. The centres and scales are those of
-`IsNondegenerate.exists_pos_forall_exists_rescale_of_tendsto_setIntegral_ball_add_smul`, so each
-level of the bubble tree at `z₀`, whose bubbling points carry their masses in the form assumed
-here, is a finite-area `J₀`-holomorphic map of the Riemann sphere off the finitely many bubbling
-points of `Z`, smooth across infinity. -/
+the solutions themselves. This theorem constructs its own soft rescaling at `w₀`, the same way
+`IsNondegenerate.exists_pos_forall_exists_rescale_of_tendsto_setIntegral_ball_add_smul` does. -/
 theorem exists_pos_forall_exists_tendsto_cocompact_rescale_add_smul_subseq
     (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
     (he_inj : Injective e) (hU : IsOpen U) {z₀ : ℝ × ℝ} {ρ : ℝ} (hρ : 0 < ρ)
