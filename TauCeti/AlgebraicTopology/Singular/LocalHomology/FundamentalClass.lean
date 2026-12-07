@@ -811,7 +811,9 @@ theorem uliftIntHomologyIso_hom_fundamentalClass :
     (uliftIntHomologyIso (TopCat.of M) n).hom.hom (o.fundamentalClass hn) =
       o.intFundamentalClass hn := by
   rw [uliftIntHomologyIso_hom]
-  rfl
+  -- `exact` matches the coefficient module `ModuleCat.of ℤ ℤ` of `uliftIntHomologyIso` with the
+  -- unit `𝟙_ (ModuleCat ℤ)` in the type of `intFundamentalClass`; the two agree definitionally.
+  exact (o.intFundamentalClass_def hn).symm
 
 variable [ConnectedSpace M]
 
