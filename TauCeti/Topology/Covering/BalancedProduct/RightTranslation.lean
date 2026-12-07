@@ -58,6 +58,8 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
   `K`-fixed point `z₀`.
 * `TauCeti.BalancedProduct.liftProjRightTranslation`: the map `[g, z] ↦ (g • ι z, g K)` to
   `M × G ⧸ K`.
+* `TauCeti.BalancedProduct.fiberScaling`: the fibre scaling `[g, z] ↦ [g, t • z]`, for scalars
+  acting on `Z` compatibly with `K`.
 
 ## Main results
 
@@ -69,6 +71,13 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
 * `TauCeti.BalancedProduct.proj_zeroSectionRightTranslation`,
   `TauCeti.BalancedProduct.range_zeroSectionRightTranslation`: the zero section is a section of
   the projection onto `G ⧸ K`, with image the `G`-orbit of `[1, z₀]`.
+* `TauCeti.BalancedProduct.range_fiberScaling_zero`,
+  `TauCeti.BalancedProduct.fiberScaling_zero_eq_self_iff`: fibre scaling by `0` retracts `G ×_K Z`
+  onto the zero orbit, the orbit of `[1, 0]`, which it fixes at every scale
+  (`TauCeti.BalancedProduct.fiberScaling_smul_mk_zero`). Fibre scaling commutes with `G`
+  (`TauCeti.BalancedProduct.fiberScaling_smul`) and is the identity at scale `1`, so for real
+  scalars `t ↦ fiberScaling t`, `t ∈ [0, 1]`, runs `G`-equivariantly from this retraction to the
+  identity; it is smooth by `TauCeti.BalancedProduct.contMDiff_fiberScaling`.
 * `TauCeti.BalancedProduct.eq_liftRightTranslation`,
   `TauCeti.BalancedProduct.liftEquivRightTranslation`: `G`-equivariant maps out of `G ×_K Z`
   correspond to `K`-equivariant maps out of `Z`.
@@ -331,6 +340,79 @@ theorem range_zeroSectionRightTranslation :
   exact congrArg Set.range (funext fun g ↦ by simp)
 
 end ZeroSection
+
+/-! ### Fibre scaling -/
+
+section FiberScaling
+
+variable {R : Type*}
+
+/-- **Fibre scaling** `[g, z] ↦ [g, t • z]` of the balanced product `G ×_K Z`, for a scalar `t`
+acting on `Z` compatibly with `K`. It is well defined since `t • (k • z) = k • (t • z)`. -/
+def fiberScaling [SMul R Z] [SMulCommClass K R Z] (t : R) :
+    BalancedProduct K K.RightTranslation Z → BalancedProduct K K.RightTranslation Z :=
+  mapRight (fun z : Z ↦ t • z) fun k z ↦ (smul_comm k t z).symm
+
+/-- Fibre scaling by `t` sends `[g, z]` to `[g, t • z]`. -/
+@[simp]
+theorem fiberScaling_mk [SMul R Z] [SMulCommClass K R Z] (t : R) (g : G) (z : Z) :
+    fiberScaling t (mk K (K.toRightTranslation g) z) = mk K (K.toRightTranslation g) (t • z) :=
+  mapRight_mk _ _ _ _
+
+/-- Fibre scaling commutes with the action `k • [g, z] = [k g, z]` of `G`. -/
+@[simp]
+theorem fiberScaling_smul [SMul R Z] [SMulCommClass K R Z] (t : R) (k : G)
+    (y : BalancedProduct K K.RightTranslation Z) :
+    fiberScaling t (k • y) = k • fiberScaling t y :=
+  y.induction_on_toRightTranslation fun g z ↦ by simp
+
+/-- Fibre scaling by `1` is the identity. -/
+@[simp]
+theorem fiberScaling_one [Monoid R] [MulAction R Z] [SMulCommClass K R Z]
+    (y : BalancedProduct K K.RightTranslation Z) : fiberScaling (1 : R) y = y :=
+  y.induction_on_toRightTranslation fun g z ↦ by simp
+
+/-- Fibre scaling by `t` followed by fibre scaling by `s` is fibre scaling by `s * t`. -/
+@[simp]
+theorem fiberScaling_fiberScaling [Monoid R] [MulAction R Z] [SMulCommClass K R Z] (s t : R)
+    (y : BalancedProduct K K.RightTranslation Z) :
+    fiberScaling s (fiberScaling t y) = fiberScaling (s * t) y :=
+  y.induction_on_toRightTranslation fun g z ↦ by simp [mul_smul]
+
+variable [Zero R] [Zero Z] [SMulWithZero R Z] [SMulCommClass K R Z]
+
+/-- Fibre scaling by `0` sends `[g, z]` to the point `g • [1, 0]` of the zero orbit. -/
+theorem fiberScaling_zero_mk (g : G) (z : Z) :
+    fiberScaling (0 : R) (mk K (K.toRightTranslation g) z) =
+      g • mk K (K.toRightTranslation 1) 0 := by
+  simp
+
+/-- Fibre scaling fixes the zero orbit, the orbit of `[1, 0]`, at every scale. -/
+theorem fiberScaling_smul_mk_zero (t : R) (g : G) :
+    fiberScaling t (g • mk K (K.toRightTranslation 1) (0 : Z)) =
+      g • mk K (K.toRightTranslation 1) 0 := by
+  simp
+
+/-- **Fibre scaling by `0` retracts `G ×_K Z` onto the zero orbit**: its image is the orbit of
+`[1, 0]` under `G`. -/
+theorem range_fiberScaling_zero :
+    Set.range (fiberScaling (0 : R) : BalancedProduct K K.RightTranslation Z → _) =
+      MulAction.orbit G (mk K (K.toRightTranslation 1) (0 : Z)) := by
+  refine Set.Subset.antisymm ?_ fun y ⟨g, hg⟩ ↦ ⟨y, ?_⟩
+  · rintro _ ⟨y, rfl⟩
+    induction y using induction_on_toRightTranslation with | h g z => ?_
+    exact ⟨g, (fiberScaling_zero_mk g z).symm⟩
+  · rw [← hg]
+    exact fiberScaling_smul_mk_zero (0 : R) g
+
+/-- The points fixed by fibre scaling by `0` are exactly those of the zero orbit. -/
+theorem fiberScaling_zero_eq_self_iff {y : BalancedProduct K K.RightTranslation Z} :
+    fiberScaling (0 : R) y = y ↔ y ∈ MulAction.orbit G (mk K (K.toRightTranslation 1) (0 : Z)) := by
+  refine ⟨fun h ↦ (range_fiberScaling_zero (R := R) (K := K) (Z := Z)).subset ⟨y, h⟩, ?_⟩
+  rintro ⟨g, rfl⟩
+  exact fiberScaling_smul_mk_zero (0 : R) g
+
+end FiberScaling
 
 /-! ### The action map to a `G`-space -/
 

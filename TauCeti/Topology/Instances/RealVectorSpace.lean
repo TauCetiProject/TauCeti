@@ -29,9 +29,9 @@ a real normed space satisfies `‖r • x‖ ≤ C * ‖r‖ * ‖x‖` for some
 For a Hausdorff real topological vector space with separately continuous ring multiplication,
 `map_real_smul` gives scalar compatibility in both slots:
 `NonUnitalNonAssocRing.isScalarTower_real` and `NonUnitalNonAssocRing.smulCommClass_real`.
-Likewise a monoid acting on a Hausdorff real topological vector space by continuous additive maps
-acts by real-linear maps, so its action commutes with real scalars
-(`ContinuousConstSMul.smulCommClass_real`).
+Likewise scalars acting on a Hausdorff real topological vector space by continuous additive maps
+act by real-linear maps, so their action commutes with real scalars
+(`TauCeti.smulCommClass_real_of_continuousConstSMul`).
 -/
 
 public section
@@ -80,14 +80,14 @@ theorem smulCommClass_real : SMulCommClass ℝ A A := by
 
 end NonUnitalNonAssocRing
 
-namespace ContinuousConstSMul
+namespace TauCeti
 
-variable (M X : Type*) [Monoid M] [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
-  [ContinuousSMul ℝ X] [T2Space X] [DistribMulAction M X] [ContinuousConstSMul M X]
+variable (M X : Type*) [AddCommGroup X] [Module ℝ X] [TopologicalSpace X] [ContinuousSMul ℝ X]
+  [T2Space X] [DistribSMul M X] [ContinuousConstSMul M X]
 
-/-- A monoid acting on a Hausdorff real topological vector space by continuous additive maps acts
-by real-linear maps: its action commutes with real scalars. -/
-theorem smulCommClass_real : SMulCommClass M ℝ X :=
+/-- Scalars acting on a Hausdorff real topological vector space by continuous additive maps act
+by real-linear maps: their action commutes with real scalars. -/
+theorem smulCommClass_real_of_continuousConstSMul : SMulCommClass M ℝ X :=
   ⟨fun m r x ↦ map_real_smul (DistribSMul.toAddMonoidHom X m) (continuous_const_smul m) r x⟩
 
-end ContinuousConstSMul
+end TauCeti

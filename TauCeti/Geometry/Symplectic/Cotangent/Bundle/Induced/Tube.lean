@@ -251,9 +251,10 @@ its induced form `Ω`, for a section `j` of
 
 Then there are a `K`-invariant open neighbourhood `U` of `0` in `𝔪* × V` and a diffeomorphism `Φ`
 from the `G`-invariant open set `{[g, z] | z ∈ U}` onto an open subset of `M`, which is the
-restriction of a smooth map on all of `Y`, is `G`-equivariant, sends `[g, 0]` to `g • p`, and
-matches the forms along the zero orbit:
-`σ_{g • p}(dΦ X, dΦ Y) = Ω_{[g, 0]}(X, Y)` for all tangent vectors `X`, `Y` at `[g, 0]`. -/
+restriction of a smooth map on all of `Y`, is `G`-equivariant, sends `[g, 0]` to `g • p`, has
+differential `e` at `[1, 0]` in the tangent identification
+`TauCeti.CotangentBundle.localModelTangentEquiv` of the model, and matches the forms along the zero
+orbit: `σ_{g • p}(dΦ X, dΦ Y) = Ω_{[g, 0]}(X, Y)` for all tangent vectors `X`, `Y` at `[g, 0]`. -/
 theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm
     [IM.Boundaryless] [ProperSMul G M] {σ : SmoothTwoForm IM M}
     (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -284,6 +285,9 @@ theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm
       ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) IM ∞ Φ ∧
       (∀ (g : G) y, Φ (g • y) = g • Φ y) ∧
       (∀ g : G, Φ (BalancedProduct.mk K (K.toRightTranslation g) 0) = g • p) ∧
+      (∀ x, mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) IM Φ
+          (BalancedProduct.mk K (K.toRightTranslation 1) 0)
+          (localModelTangentEquiv (P := P) F hj hP𝔮 hC x) = e x) ∧
       ∀ (g : G) (X Y : TangentSpace 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
         (BalancedProduct.mk K (K.toRightTranslation g) (0 : StrongDual ℝ 𝔪 × V))),
         σ.eval₂ (Φ (BalancedProduct.mk K (K.toRightTranslation g) 0))
@@ -333,7 +337,7 @@ theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm
     rw [hsource]
     exact ⟨1, 0, h0U, rfl⟩
   refine ⟨U, Φ, hU, h0U, hUK, hsource, hΦ ▸ BalancedProduct.contMDiff_liftRightTranslation hι,
-    hequiv, hΦg, fun g ↦ ?_⟩
+    hequiv, hΦg, mfderiv_localModelTangentEquiv hj hP𝔮 hC e he𝔪 he𝔮 hdΦ, fun g ↦ ?_⟩
   have hg : BalancedProduct.mk K (K.toRightTranslation g) (0 : StrongDual ℝ 𝔪 × V) = g • y₀ := by
     rw [BalancedProduct.smul_mk_toRightTranslation, mul_one]
   rw [hg]

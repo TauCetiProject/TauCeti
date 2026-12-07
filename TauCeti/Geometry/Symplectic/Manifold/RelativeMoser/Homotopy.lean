@@ -8,20 +8,15 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
-public import Mathlib.Geometry.Manifold.Algebra.SMul
-public import Mathlib.Geometry.Manifold.Instances.Icc
 
 import TauCeti.Geometry.Manifold.Algebra.SMul
-import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
 import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator.FirstJet
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
-import TauCeti.Geometry.Manifold.TwoForm.Pullback
 
 /-!
-# Moser's argument along a deformation retraction
+# Moser's argument along a homotopy to the identity
 
 Let `σ₀`, `σ₁` be closed two-forms on a boundaryless Hausdorff manifold `M`, modelled on a
 finite-dimensional space, and let `S : M × [0, 1] → M` be a smooth homotopy from a map
@@ -61,28 +56,30 @@ nondegeneracy set `W` of the path; if it also commutes with `S`, it preserves th
 Nothing is compact: neither `M`, nor the set fixed by `S`, nor any group acting by such
 diffeomorphisms. For a group `G` acting by diffeomorphisms preserving `σ₀` and `σ₁`, with `S`
 equivariant, `Φ` is `G`-equivariant
-(`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_of_homotopy`); and an equivariant
-smooth map `Ψ : M → N`, a partial diffeomorphism symplectic along the image of `r`, is corrected by
-Moser's argument for `σ₀` and `Ψ^* σ` to an equivariant partial diffeomorphism symplectic on its
-whole source, which agrees with `Ψ` to first order at the stationary points
-(`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_apply_eq_of_homotopy`).
+(`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_fix_mpullback_eq_of_homotopy`); and
+an equivariant smooth map `Ψ : M → N`, a partial diffeomorphism symplectic along the image of `r`,
+is corrected by Moser's argument for `σ₀` and `Ψ^* σ` to an equivariant partial diffeomorphism
+symplectic on its whole source, which agrees with `Ψ` to first order at every stationary point `x`
+in the source of `Ψ` such that `σ` is nondegenerate at `Ψ x`
+(`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_homotopy`).
 
 This is the form of Moser's argument along a noncompact orbit of a proper group action. In the
 Marle–Guillemin–Sternberg local model `G ×_K Z` near an orbit, fibre scaling
-`([g, z], t) ↦ [g, t • z]` (`TauCeti.BalancedProduct.fiberScaling`) is a `G`-equivariant homotopy
-of this kind onto the zero orbit, so the resulting `Φ` is `G`-equivariant for any Lie group `G`,
-whereas the equivariant relative Moser theorem of
+`([g, z], t) ↦ [g, t • z]` (`TauCeti.BalancedProduct.fiberScaling`) is a `G`-equivariant
+deformation retraction onto the zero orbit, a homotopy of this kind, so the resulting `Φ` is
+`G`-equivariant for any Lie group `G`, whereas the equivariant relative Moser theorem of
 `TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Equivariant` averages its primitive over a
 compact group.
 
 ## Main results
 
 * `TauCeti.SmoothTwoForm.exists_partialDiffeomorph_fix_mpullback_eq_of_homotopy`: Moser's theorem
-  along a deformation retraction, natural with respect to the diffeomorphisms commuting with it.
-* `TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_of_homotopy`: its equivariant form,
-  for any group acting by diffeomorphisms.
-* `TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_apply_eq_of_homotopy`: the
-  equivariant Moser correction of a smooth equivariant map symplectic along the image of `S(·, 0)`.
+  along a homotopy to the identity, natural with respect to the diffeomorphisms commuting with it.
+* `TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_fix_mpullback_eq_of_homotopy`: its
+  equivariant form, for any group acting by diffeomorphisms.
+* `TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_homotopy`: the
+  equivariant Moser correction of a smooth equivariant map symplectic along the image of `S(·, 0)`,
+  which agrees with the map to first order at the stationary points.
 
 ## References
 
@@ -117,10 +114,8 @@ private theorem mextDeriv_homotopyOperator_mpullback_eq_self {η : SmoothTwoForm
   rw [mextDeriv_homotopyOperator_mpullback (hS.of_le (by simp)) (η.isSmoothForm.of_le (by simp))
     ((SmoothForm.isClosed_def η).1 hη)]
   have h₁ : (fun x ↦ S (x, 1)) = id := funext hS₁
-  have h₀ : mpullback I I (fun x ↦ S (x, 0)) η.val = 0 := funext fun x ↦ by
-    ext v
-    rw [mpullback_apply, hS₀]
-    rfl
+  have h₀ : mpullback I I (fun x ↦ S (x, 0)) η.val = 0 :=
+    funext fun x ↦ mpullback_apply_eq_zero (hS₀ x)
   rw [h₁, mpullback_id, h₀, sub_zero]
 
 omit [FiniteDimensional ℝ E] in
@@ -142,7 +137,7 @@ private theorem forall_nondegenerate_apply_iff {σ₀ σ₁ : SmoothTwoForm I M}
 
 variable [I.Boundaryless] [T2Space M]
 
-/-- **Moser's theorem along a deformation retraction.** Let `σ₀`, `σ₁` be closed two-forms on a
+/-- **Moser's theorem along a homotopy to the identity.** Let `σ₀`, `σ₁` be closed two-forms on a
 boundaryless Hausdorff manifold `M`, and let `S : M × [0, 1] → M` be a smooth homotopy from
 `S(·, 0)` to the identity, `S(x, 1) = x`, such that `σ₁` and `σ₀` agree at every point
 `S(x, 0)`. Then there is a smooth partial diffeomorphism `Φ` of `M` such that
@@ -196,7 +191,8 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_homotopy {σ₀ σ₁ : Sm
     refine ⟨hxs, hxt, hΦx, hid ⟨x, hxW⟩ hβx ?_⟩
     -- Even the first jet of `β` vanishes at `x`, since `σ₁ - σ₀` vanishes at `x = S (x, t)`.
     have hjet := hasFDerivWithinAt_inChartAt_homotopyOperator_mpullback_of_forall_eq
-      (hS.of_le (by simp)) hx ((σ₁ - σ₀).isSmoothForm.of_le (by simp))
+      (hS.of_le (by simp)) hx
+      ((σ₁ - σ₀).isSmoothForm.contDiffWithinAt_inChartAt_self x).continuousWithinAt
       (by rw [AddSubgroupClass.coe_sub, Pi.sub_apply, h, sub_self])
     rw [← hβ] at hjet
     rw [SmoothForm.coe_mpullback]
@@ -218,7 +214,7 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_homotopy {σ₀ σ₁ : Sm
     refine hnat g hgW hg₀ hg₁ ?_
     rw [SmoothForm.coe_mpullback, mpullback_subtype_mpullback_subtype_val g (by simp) hgW, hgβ]
 
-/-- **Equivariant Moser's theorem along an equivariant deformation retraction.** Let a group `G`
+/-- **Equivariant Moser's theorem along an equivariant homotopy to the identity.** Let a group `G`
 act on a boundaryless Hausdorff manifold `M` by diffeomorphisms preserving closed two-forms `σ₀`
 and `σ₁`, and let `S : M × [0, 1] → M` be a `G`-equivariant smooth homotopy from `S(·, 0)` to the
 identity such that `σ₁` and `σ₀` agree at every point `S(x, 0)`. Then there is a `G`-equivariant
@@ -226,8 +222,9 @@ smooth partial diffeomorphism `Φ` of `M`, with `G`-invariant source, which pull
 on its whole source, and which fixes every point `x` over which `S` is stationary and at which
 `σ₀` is nondegenerate, with identity differential there; such points lie in its source. The group
 `G` need not be compact, nor even topological. -/
-theorem exists_equivariant_partialDiffeomorph_of_homotopy {G : Type*} [Group G] [MulAction G M]
-    [ContMDiffConstSMul I ∞ G M] {σ₀ σ₁ : SmoothTwoForm I M} (h₀ : σ₀.IsClosed) (h₁ : σ₁.IsClosed)
+theorem exists_equivariant_partialDiffeomorph_fix_mpullback_eq_of_homotopy {G : Type*} [Group G]
+    [MulAction G M] [ContMDiffConstSMul I ∞ G M] {σ₀ σ₁ : SmoothTwoForm I M} (h₀ : σ₀.IsClosed)
+    (h₁ : σ₁.IsClosed)
     (hσ₀ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x) (contMDiff_const_smul g) σ₀ = σ₀)
     (hσ₁ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x) (contMDiff_const_smul g) σ₁ = σ₁)
     {S : M × Icc (0 : ℝ) 1 → M} (hS : ContMDiff (I.prod (𝓡∂ 1)) I ∞ S) (hS₁ : ∀ x, S (x, 1) = x)
@@ -255,7 +252,7 @@ theorem exists_equivariant_partialDiffeomorph_of_homotopy {G : Type*} [Group G] 
 variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N]
 
-/-- **Equivariant Moser correction of a partial diffeomorphism along a deformation retraction.**
+/-- **Equivariant Moser correction of a partial diffeomorphism along a homotopy to the identity.**
 Let a group `G` act by diffeomorphisms on a boundaryless Hausdorff manifold `M` and on a manifold
 `N`, preserving closed two-forms `θ` on `M` and `σ` on `N`, and let `Ψ : M → N` be a smooth
 `G`-equivariant map which is a partial diffeomorphism on a `G`-invariant source. Let
@@ -270,7 +267,7 @@ This is Moser's argument along `S` for `θ` and `Ψ^* σ` on `M`, followed by `�
 assumed: this is the form of Moser's argument along a noncompact orbit, as in
 `TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq` for compact
 groups. -/
-theorem exists_equivariant_partialDiffeomorph_apply_eq_of_homotopy {G : Type*} [Group G]
+theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_homotopy {G : Type*} [Group G]
     [MulAction G M] [ContMDiffConstSMul I ∞ G M] [MulAction G N] [ContMDiffConstSMul I' ∞ G N]
     {θ : SmoothTwoForm I M} {σ : SmoothTwoForm I' N} (hθ : θ.IsClosed) (hσ : σ.IsClosed)
     (hθG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x) (contMDiff_const_smul g) θ = θ)
@@ -296,8 +293,8 @@ theorem exists_equivariant_partialDiffeomorph_apply_eq_of_homotopy {G : Type*} [
     SmoothBundleForm.apply_eq_of_eval₂_eq fun v w ↦
       (SmoothForm.eval₂_mpullback _ _ _ _ _ _).trans (hS₀.apply ⟨x, rfl⟩ v w)
   -- Moser's argument for `θ` and `Ψ^* σ`, followed by `Ψ`.
-  obtain ⟨Φ, hfix, hΦG, hΦσ⟩ := exists_equivariant_partialDiffeomorph_of_homotopy hθ
-    (hσ.mpullback Ψ hΨ) hθG hσ₁G hS hS₁ hS₀' hSG
+  obtain ⟨Φ, hfix, hΦG, hΦσ⟩ := exists_equivariant_partialDiffeomorph_fix_mpullback_eq_of_homotopy
+    hθ (hσ.mpullback Ψ hΨ) hθG hσ₁G hS hS₁ hS₀' hSG
   have hsrc : (Φ.trans Ψ).source = Φ.source ∩ Φ ⁻¹' Ψ.source := Φ.trans_source Ψ
   refine ⟨Φ.trans Ψ, fun x hx hxΨ hnd ↦ ?_, fun g x hx ↦ ?_, ?_⟩
   · -- `θ` is nondegenerate at `x`, where `dΨ` is invertible and carries `σ` to `θ`.
@@ -307,8 +304,7 @@ theorem exists_equivariant_partialDiffeomorph_apply_eq_of_homotopy {G : Type*} [
     refine ⟨hsrc ▸ ⟨hxΦ, by rwa [mem_preimage, hΦx]⟩,
       by rw [PartialDiffeomorph.coe_trans, comp_apply, hΦx], ?_⟩
     rw [PartialDiffeomorph.coe_trans, mfderiv_comp x (hd _) (Φ.mdifferentiableAt (by simp) hxΦ),
-      hΦx, hdΦ]
-    rfl
+      hΦx, hdΦ, ContinuousLinearMap.comp_id]
   · rw [hsrc] at hx ⊢
     rw [PartialDiffeomorph.coe_trans, comp_apply, comp_apply]
     obtain ⟨h₁, h₂⟩ := hΦG g x hx.1

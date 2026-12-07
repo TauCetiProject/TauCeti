@@ -94,6 +94,8 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   `(y, t)`.
 * `TauCeti.fderiv_slice_left`, `TauCeti.fderiv_slice_right`: the derivatives of the two slices
   of a function on a product are the restrictions of its derivative.
+* `TauCeti.fderivWithin_comp_inr_eq_zero_of_forall_eq`: a map constant along a vertical slice
+  has zero derivative along the second factor there.
 * `DifferentiableAt.isInvertible_fderiv_comp_inr_iff`: for a differentiable scalar-target map,
   invertibility of the right partial Fréchet derivative is equivalent to nonvanishing of the
   slice derivative.
@@ -241,6 +243,22 @@ restricted to the second factor. -/
 theorem fderiv_slice_right {f : E × F → G} (hf : DifferentiableAt 𝕜 f (a, b)) :
     fderiv 𝕜 (fun y ↦ f (a, y)) b = (fderiv 𝕜 f (a, b)).comp (ContinuousLinearMap.inr 𝕜 E F) :=
   (hf.hasFDerivAt.comp b (hasFDerivAt_prodMk_right a b)).fderiv
+
+/-- **A map constant along a vertical slice has zero vertical derivative there.** If `f` is constant
+along `{a} × t`, a slice contained in `s` on which `t` has unique derivatives at `b`, its
+derivative within `s` at `(a, b)` vanishes on the second factor. No differentiability is needed:
+otherwise the derivative is zero. -/
+theorem fderivWithin_comp_inr_eq_zero_of_forall_eq {f : E × F → G} {s : Set (E × F)} {t : Set F}
+    (ht : UniqueDiffWithinAt 𝕜 t b) (hts : Set.MapsTo (fun y ↦ (a, y)) t s)
+    (hconst : ∀ y ∈ t, f (a, y) = f (a, b)) :
+    (fderivWithin 𝕜 f s (a, b)).comp (ContinuousLinearMap.inr 𝕜 E F) = 0 := by
+  by_cases hf : DifferentiableWithinAt 𝕜 f s (a, b)
+  swap
+  · rw [fderivWithin_zero_of_not_differentiableWithinAt hf, ContinuousLinearMap.zero_comp]
+  have h₁ : HasFDerivWithinAt (fun y ↦ f (a, y))
+      ((fderivWithin 𝕜 f s (a, b)).comp (ContinuousLinearMap.inr 𝕜 E F)) t b :=
+    hf.hasFDerivWithinAt.comp b (hasFDerivAt_prodMk_right a b).hasFDerivWithinAt hts
+  exact ht.eq h₁ ((hasFDerivWithinAt_const (f (a, b)) b t).congr hconst rfl)
 
 /-- For a differentiable scalar-target map `f : E × 𝕜 → 𝕜`, the right Fréchet partial derivative
 `fderiv 𝕜 f u ∘L .inr 𝕜 E 𝕜` is invertible if and only if the slice derivative

@@ -52,7 +52,8 @@ The proof is Moser's argument relative to a compact set
 (`TauCeti.SmoothTwoForm.exists_diffeomorph_fix_eventually_mpullback_eq_of_mextDeriv_eq_sub`).
 Suppose `σ₁ - σ₀ = dβ` for a smooth one-form `β` which vanishes on a compact set `K`, and the path
 `σ_s = σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, is nondegenerate along `K`. Since nondegeneracy is an open
-condition and `[0, 1] × K` is compact, the path stays nondegenerate on a neighbourhood `N` of `K`.
+condition and `[0, 1]` is compact, the path stays nondegenerate on a neighbourhood `N` of `K`
+(`TauCeti.SmoothTwoForm.isOpen_setOf_forall_nondegenerate`).
 Reparametrize the path by the smooth step function `c = Real.smoothTransition`, which is `0` for
 `t ≤ 0` and `1` for `t ≥ 1`, and cut the Moser field off by a smooth function `ρ` which equals `1`
 near `K` and has compact support in `N`:
@@ -109,8 +110,6 @@ diffeomorphism of `W`, which extends by the identity to `M`.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.isOpen_setOf_forall_nondegenerate`: the set of points at which the whole
-  path `σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, is nondegenerate is open.
 * `TauCeti.SmoothTwoForm.exists_diffeomorph_fix_eventually_mpullback_eq_of_cutoff`: Moser's theorem
   with a given primitive and cut-off, commuting with the diffeomorphisms preserving these data.
 * `TauCeti.SmoothTwoForm.exists_diffeomorph_fix_eventually_mpullback_eq_of_mextDeriv_eq_sub`:
@@ -338,40 +337,6 @@ private theorem contMDiff_moserField {σ₀ σ₁ : SmoothTwoForm I M} (β : Smo
     simp only [moserField, hp, Pi.zero_apply, zero_smul]
     -- The zero section at `p.2` is the pair `⟨p.2, 0⟩` by definition.
     rfl
-
-/-- If the path `σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, is nondegenerate along a compact set `K`, it is
-nondegenerate on a whole open neighbourhood of `K`, and so are all the slices of the Moser family
-there. -/
-private theorem exists_isOpen_isInvertible_flat {σ₀ σ₁ : SmoothTwoForm I M} {K : Set M}
-    (hK : IsCompact K)
-    (hnd : ∀ x ∈ K, ∀ s ∈ Icc (0 : ℝ) 1, ((σ₀ + s • (σ₁ - σ₀)).bilinFormAt x).Nondegenerate) :
-    ∃ N, IsOpen N ∧ K ⊆ N ∧ ∀ t, ∀ x ∈ N,
-      ((σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).flat x).IsInvertible := by
-  set O := {p : ℝ × M | ((σ₀ + Real.smoothTransition p.1 • (σ₁ - σ₀)).flat p.2).IsInvertible}
-  -- The bundles and the base map are given explicitly: unification would otherwise read the
-  -- section along the identity of `M`.
-  have hO : IsOpen O := Continuous.isOpen_setOf_clm_bundle_isInvertible (𝕜 := ℝ) (F₁ := E)
-    (F₂ := E →L[ℝ] ℝ) (E₁ := TangentSpace I) (E₂ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
-    (b := Prod.snd) (ϕ := fun p : ℝ × M ↦ (σ₀ + Real.smoothTransition p.1 • (σ₁ - σ₀)).flat p.2)
-    (contMDiff_flat_moserFamily σ₀ σ₁).continuous
-  have hsub : Icc (0 : ℝ) 1 ×ˢ K ⊆ O := fun p hp ↦ isInvertible_flat_iff.2
-    (hnd p.2 hp.2 _ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩)
-  obtain ⟨u, N, -, hN, hu, hKN, huN⟩ := generalized_tube_lemma isCompact_Icc hK hO hsub
-  -- The step function takes the same value at `t` and at its projection to `[0, 1]`.
-  refine ⟨N, hN, hKN, fun t x hx ↦ ?_⟩
-  have h := huN (mk_mem_prod (hu (projIcc (0 : ℝ) 1 zero_le_one t).property) hx)
-  simpa only [O, mem_ofPred_eq, Real.smoothTransition.projIcc] using h
-
-/-- The set of points at which the whole path `σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, of two-forms is
-nondegenerate is open. -/
-theorem isOpen_setOf_forall_nondegenerate (σ₀ σ₁ : SmoothTwoForm I M) :
-    IsOpen {x | ∀ s ∈ Icc (0 : ℝ) 1, ((σ₀ + s • (σ₁ - σ₀)).bilinFormAt x).Nondegenerate} :=
-  isOpen_iff_forall_mem_open.2 fun x hx ↦ by
-    obtain ⟨N, hN, hxN, hinvN⟩ := exists_isOpen_isInvertible_flat isCompact_singleton
-      fun y hy ↦ by rwa [mem_singleton_iff.1 hy]
-    refine ⟨N, fun y hy s hs ↦ ?_, hN, hxN (mem_singleton x)⟩
-    obtain ⟨t, -, rfl⟩ := Real.smoothTransition.surjOn_Icc hs
-    exact isInvertible_flat_iff.1 (hinvN t y hy)
 
 /-! ### Moser's equation and the relative Moser theorems -/
 

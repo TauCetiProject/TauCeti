@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Tube
 import TauCeti.Geometry.Lie.Subgroup.BalancedProduct.FiberScaling
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Pullback
 import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Homotopy
@@ -63,7 +62,7 @@ The proof has two steps.
   `([g, z], t) ↦ [g, t • z]` (`TauCeti.BalancedProduct.fiberScaling`) is a `G`-equivariant
   deformation retraction of `Y` onto the zero orbit, so the homotopy operator turns it into a
   `G`-invariant primitive of `Ψ^* σ - Ω`, with no averaging over `G`. Moser's argument with this
-  primitive (`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_apply_eq_of_homotopy`)
+  primitive (`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_homotopy`)
   corrects `Ψ` to an equivariant partial diffeomorphism pulling `σ` back to `Ω` on its whole
   invariant source; its inverse is the normal form as a map into the model.
 * **Matching the moment maps.** The maps `μ_Y ∘ Φ` and `μ` are both moment maps of the action for
@@ -73,8 +72,9 @@ The proof has two steps.
   is restricted (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_restrOpen_apply_eq` in the
   inverse direction).
 
-Nothing is compact: properness of the action is used only for the tubular comparison, and neither
-`G` nor the orbit `G • p` need be compact; the stabilizer `K` may be disconnected, and so may `G`.
+Neither `G` nor the orbit `G • p` need be compact. Properness of the action is used only for the
+tubular comparison, and it makes the stabilizer `K` compact; `K` may be disconnected, and so may
+`G`.
 
 ## Main results
 
@@ -145,8 +145,9 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 along the fibre scaling `([g, z], t) ↦ [g, t • z]` of the local model, a `G`-equivariant
 deformation retraction onto the zero orbit, corrects the tube of the linear normal form `e` to an
 equivariant partial diffeomorphism from the local model into `M`, with invariant source containing
-the zero orbit, sending `[g, 0, 0]` to `g • p` and pulling `σ` back to the induced form `Ω` on its
-whole source. -/
+the zero orbit, sending `[g, 0, 0]` to `g • p`, with differential `e` at `[1, 0, 0]` in the tangent
+identification `TauCeti.CotangentBundle.localModelTangentEquiv` of the model, and pulling `σ` back
+to the induced form `Ω` on its whole source. -/
 private theorem exists_partialDiffeomorph_eval₂_mfderiv_eq
     {σ : SmoothTwoForm IM M} (hσc : σ.IsClosed)
     (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -174,6 +175,9 @@ private theorem exists_partialDiffeomorph_eval₂_mfderiv_eq
         (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) M ∞,
       (∀ g : G, BalancedProduct.mk K (K.toRightTranslation g) (0 : StrongDual ℝ 𝔪 × V) ∈
         Φ.source ∧ Φ (BalancedProduct.mk K (K.toRightTranslation g) 0) = g • p) ∧
+      (∀ x, mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) IM Φ
+          (BalancedProduct.mk K (K.toRightTranslation 1) 0)
+          (localModelTangentEquiv (P := P) F hj hP𝔮 hC x) = e x) ∧
       (∀ (g : G), ∀ y ∈ Φ.source, g • y ∈ Φ.source ∧ Φ (g • y) = g • Φ y) ∧
       ∀ y ∈ Φ.source, ∀ X Y : TangentSpace
           𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) y,
@@ -196,13 +200,13 @@ private theorem exists_partialDiffeomorph_eval₂_mfderiv_eq
   -- The local model is Hausdorff since `K` acts continuously on the fibre, and `K` acts linearly.
   have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
     ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
-  have := ContinuousConstSMul.smulCommClass_real K (StrongDual ℝ 𝔪 × V)
+  have := smulCommClass_real_of_continuousConstSMul K (StrongDual ℝ 𝔪 × V)
   set y₀ := BalancedProduct.mk K (K.toRightTranslation (1 : G)) (0 : StrongDual ℝ 𝔪 × V)
   have hmk (g : G) : BalancedProduct.mk K (K.toRightTranslation g) (0 : StrongDual ℝ 𝔪 × V) =
       g • y₀ := by
     rw [BalancedProduct.smul_mk_toRightTranslation, mul_one]
   -- The tube `Ψ`, smooth on all of `Y`, matching `Ω` with `σ` as full tensors along the zero orbit.
-  obtain ⟨U, Ψ, -, h0U, -, hsource, hΨ, hΨG, hΨp, hΨσ⟩ :=
+  obtain ⟨U, Ψ, -, h0U, -, hsource, hΨ, hΨG, hΨp, hΨd, hΨσ⟩ :=
     exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm (hf := hf)
       (hfK := hfK) (hσK := hσK) (hμ := hμ) hσ hK hF hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
   have hΨs (g : G) (y) (hy : y ∈ Ψ.source) : g • y ∈ Ψ.source := by
@@ -212,25 +216,22 @@ private theorem exists_partialDiffeomorph_eval₂_mfderiv_eq
   -- The fibre scaling `S`, a `G`-equivariant deformation retraction onto the zero orbit, along
   -- which `Ψ` is symplectic.
   set S := fun q : BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V) × Icc (0 : ℝ) 1 ↦
-    BalancedProduct.fiberScaling (q.2 : ℝ) q.1 with hS
+    BalancedProduct.fiberScaling (q.2 : ℝ) q.1
   have hS₀ : (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).IsSymplecticMapOn
-      σ Ψ (range fun y ↦ S (y, 0)) :=
-    SmoothTwoForm.isSymplecticMapOn_iff.2 fun _ ⟨y, hy⟩ ↦ by
-    induction y using BalancedProduct.induction_on_toRightTranslation with | h g z => ?_
-    simp only [hS, Set.Icc.coe_zero, BalancedProduct.fiberScaling_mk, zero_smul] at hy
-    subst hy
-    exact hΨσ g
+      σ Ψ (range fun y ↦ S (y, 0)) := SmoothTwoForm.isSymplecticMapOn_iff.2 fun _ hy ↦ by
+    obtain ⟨g, rfl⟩ := (BalancedProduct.range_fiberScaling_zero (R := ℝ)).subset hy
+    exact (hmk g ▸ hΨσ g :)
   obtain ⟨Φ, hfix, hΦG, hΦσ⟩ :=
-    SmoothTwoForm.exists_equivariant_partialDiffeomorph_apply_eq_of_homotopy
+    SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_homotopy
       (isClosed_balancedProductInducedForm (isClosed_localModelForm (𝔪 := 𝔪) ωV)) hσc
       mpullback_smul_balancedProductInducedForm hσ Ψ hΨ hΨG hΨs
       ((BalancedProduct.contMDiff_fiberScaling (I := I) (F := F)).comp
         (contMDiff_fst.prodMk (contMDiff_subtypeVal_Icc.comp contMDiff_snd)))
       (fun y ↦ by simp) hS₀ (fun g y t ↦ BalancedProduct.fiberScaling_smul _ g y)
-  obtain ⟨hy₀Φ, hΦy₀, -⟩ :=
+  obtain ⟨hy₀Φ, hΦy₀, hdΦ⟩ :=
     hfix y₀ (fun t ↦ by simp [y₀]) (hsource ▸ ⟨1, 0, h0U, rfl⟩) (hy₀ ▸ hnd)
-  exact ⟨Φ, fun g ↦ hmk g ▸ ⟨(hΦG g y₀ hy₀Φ).1, by rw [(hΦG g y₀ hy₀Φ).2, hΦy₀, hy₀]⟩, hΦG,
-    SmoothTwoForm.isSymplecticMapOn_iff.1 hΦσ⟩
+  exact ⟨Φ, fun g ↦ hmk g ▸ ⟨(hΦG g y₀ hy₀Φ).1, by rw [(hΦG g y₀ hy₀Φ).2, hΦy₀, hy₀]⟩,
+    fun x ↦ by rw [hdΦ]; exact hΨd x, hΦG, SmoothTwoForm.isSymplecticMapOn_iff.1 hΦσ⟩
 
 /-- **The symplectic local normal form of a proper action near an orbit** (Marle,
 Guillemin–Sternberg, Bates–Lerman). Let a Lie group `G` act smoothly and properly on `M`,
@@ -246,7 +247,9 @@ coadjoint stabilizer of `ν` and a subspace `𝔮 ⊆ ker P` such that `𝔤 = �
 * `e ((0, k • a), (0, k • v)) = dk_p (e ((0, a), (0, v)))` for `k ∈ K`.
 
 Then there is a diffeomorphism `Φ` from a `G`-invariant open neighbourhood of `p` onto an open
-subset of `Y`, which is `G`-equivariant, sends `p` to `[1, 0, 0]` and pulls `Ω` back to `σ`. -/
+subset of `Y`, which is `G`-equivariant, sends `p` to `[1, 0, 0]` with differential `e⁻¹` there, in
+the tangent identification `TauCeti.CotangentBundle.localModelTangentEquiv` of the model, and pulls
+`Ω` back to `σ`. -/
 theorem exists_partialDiffeomorph_eval₂_balancedProductInducedForm_eq
     {σ : SmoothTwoForm IM M} (hσc : σ.IsClosed)
     (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -273,6 +276,8 @@ theorem exists_partialDiffeomorph_eval₂_balancedProductInducedForm_eq
     ∃ Φ : PartialDiffeomorph IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
         M (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) ∞,
       p ∈ Φ.source ∧ Φ p = BalancedProduct.mk K (K.toRightTranslation 1) 0 ∧
+      (∀ x, mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) Φ p (e x) =
+        localModelTangentEquiv (P := P) F hj hP𝔮 hC x) ∧
       (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) ∧
       ∀ x ∈ Φ.source, ∀ v w : TangentSpace IM x,
         (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).eval₂ (Φ x)
@@ -286,11 +291,17 @@ theorem exists_partialDiffeomorph_eval₂_balancedProductInducedForm_eq
   have := BalancedProduct.contMDiffSMul_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
     (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
   -- The inverse of the normal form out of the model.
-  obtain ⟨Ψ, hΨ0, hΨG, hΨσ⟩ := exists_partialDiffeomorph_eval₂_mfderiv_eq (hf := hf) (hfK := hfK)
-    (hσK := hσK) (hμ := hμ) hσc hσ hnd hK hF hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
+  obtain ⟨Ψ, hΨ0, hΨd, hΨG, hΨσ⟩ := exists_partialDiffeomorph_eval₂_mfderiv_eq (hf := hf)
+    (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hnd hK hF hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
   obtain ⟨hy₀, hΨy₀⟩ := hΨ0 1
   rw [one_smul] at hΨy₀
-  refine ⟨Ψ.symm, ?_, ?_, fun g x hx ↦ ?_,
+  -- The differential of `Ψ⁻¹` at `p = Ψ [1, 0, 0]` inverts that of `Ψ` at `[1, 0, 0]`.
+  have hd (x) : mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
+      Ψ.symm p (e x) = localModelTangentEquiv (P := P) F hj hP𝔮 hC x := by
+    have h := Ψ.mfderiv_symm_apply_mfderiv_apply (by simp) hy₀
+      (localModelTangentEquiv (P := P) F hj hP𝔮 hC x)
+    rwa [hΨd x, hΨy₀] at h
+  refine ⟨Ψ.symm, ?_, ?_, hd, fun g x hx ↦ ?_,
     SmoothTwoForm.isSymplecticMapOn_iff.1
       (Ψ.isSymplecticMapOn_symm (SmoothTwoForm.isSymplecticMapOn_iff.2 hΨσ) (by simp))⟩ <;>
     rw [PartialDiffeomorph.symm_toPartialEquiv]
@@ -311,8 +322,9 @@ Bates–Lerman). Let a Lie group `G` act smoothly and properly on `M`, preservin
 `TauCeti.CotangentBundle.exists_partialDiffeomorph_eval₂_balancedProductInducedForm_eq`.
 
 Then there is a diffeomorphism `Φ` from a `G`-invariant open neighbourhood of `p` onto an open
-subset of `Y`, which is `G`-equivariant, sends `p` to `[1, 0, 0]`, pulls `Ω` back to `σ`, and
-carries `μ` to the moment map of the model: `μ_Y (Φ x) = μ x`. -/
+subset of `Y`, which is `G`-equivariant, sends `p` to `[1, 0, 0]` with differential `e⁻¹` there, in
+the tangent identification `TauCeti.CotangentBundle.localModelTangentEquiv` of the model, pulls `Ω`
+back to `σ`, and carries `μ` to the moment map of the model: `μ_Y (Φ x) = μ x`. -/
 theorem exists_partialDiffeomorph_balancedProductInducedMomentMap_eq
     {σ : SmoothTwoForm IM M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} (hσc : σ.IsClosed)
     (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -340,6 +352,8 @@ theorem exists_partialDiffeomorph_balancedProductInducedMomentMap_eq
     ∃ Φ : PartialDiffeomorph IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
         M (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) ∞,
       p ∈ Φ.source ∧ Φ p = BalancedProduct.mk K (K.toRightTranslation 1) 0 ∧
+      (∀ x, mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) Φ p (e x) =
+        localModelTangentEquiv (P := P) F hj hP𝔮 hC x) ∧
       (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) ∧
       (∀ x ∈ Φ.source, ∀ v w : TangentSpace IM x,
         (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).eval₂ (Φ x)
@@ -353,8 +367,9 @@ theorem exists_partialDiffeomorph_balancedProductInducedMomentMap_eq
     (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
   have := BalancedProduct.contMDiffSMul_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
     (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
-  obtain ⟨Φ, hp, hΦp, hΦG, hΦσ⟩ := exists_partialDiffeomorph_eval₂_balancedProductInducedForm_eq
-    (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hnd hK hF hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
+  obtain ⟨Φ, hp, hΦp, hΦd, hΦG, hΦσ⟩ :=
+    exists_partialDiffeomorph_eval₂_balancedProductInducedForm_eq (hf := hf) (hfK := hfK)
+      (hσK := hσK) (hμ := hμ) hσc hσ hnd hK hF hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
   -- `μ_Y ∘ Φ` and `μ` are moment maps of `σ` on the source of `Φ` which agree at `p`, so they
   -- agree on an invariant open neighbourhood `W` of `p`, to which `Φ` is restricted.
   obtain ⟨W, hW, hpW, hWG, hμW⟩ :=
@@ -366,7 +381,8 @@ theorem exists_partialDiffeomorph_balancedProductInducedMomentMap_eq
         -- `Ad*_1 ν = ν`, read on `𝔤 = E`.
         rfl)
   refine ⟨Φ.restrOpen W hW, by rw [PartialDiffeomorph.restrOpen_source]; exact ⟨hp, hpW⟩,
-    by rw [PartialDiffeomorph.coe_restrOpen, hΦp], fun g x hx ↦ ?_, fun x hx ↦ ?_,
+    by rw [PartialDiffeomorph.coe_restrOpen, hΦp],
+    fun x ↦ by rw [PartialDiffeomorph.coe_restrOpen]; exact hΦd x, fun g x hx ↦ ?_, fun x hx ↦ ?_,
     fun x hx ↦ ?_⟩ <;>
     rw [PartialDiffeomorph.restrOpen_source] at hx <;> rw [PartialDiffeomorph.coe_restrOpen]
   · rw [PartialDiffeomorph.restrOpen_source]
@@ -384,9 +400,10 @@ preserving a closed two-form `σ` with coadjoint-equivariant moment map `μ`, an
 `b(m) - a(m') + ν ⁅q, q'⁆ + ω_V(u, w)` to `σ_p`, sends `((m, 0), (0, 0))` to `(j m)_M(p)` and
 `((0, 0), (q, 0))` to `q_M(p)`, and is `K`-equivariant on the fibre directions. Then there is a
 `G`-equivariant partial diffeomorphism `Φ` from the local model `Y = G ×_K (𝔪* × V)` into `M`,
-with `G`-invariant source containing the zero orbit and `Φ [g, 0, 0] = g • p`, which pulls `σ`
-back to the induced form `Ω` of `Y` and intertwines `μ` with the moment map
-`[g, a, v] ↦ Ad*_g (ν + a ∘ P + μ_V(v) ∘ R)` of `Y`. -/
+with `G`-invariant source containing the zero orbit and `Φ [g, 0, 0] = g • p`, with differential
+`e` at `[1, 0, 0]` in the tangent identification `TauCeti.CotangentBundle.localModelTangentEquiv` of
+the model, which pulls `σ` back to the induced form `Ω` of `Y` and intertwines `μ` with the moment
+map `[g, a, v] ↦ Ad*_g (ν + a ∘ P + μ_V(v) ∘ R)` of `Y`. -/
 theorem exists_partialDiffeomorph_apply_eq_balancedProductInducedMomentMap {σ : SmoothTwoForm IM M}
     (hσc : σ.IsClosed)
     (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -416,6 +433,9 @@ theorem exists_partialDiffeomorph_apply_eq_balancedProductInducedMomentMap {σ :
       (∀ g : G, BalancedProduct.mk K (K.toRightTranslation g) (0 : StrongDual ℝ 𝔪 × V) ∈
         Φ.source) ∧
       (∀ g : G, Φ (BalancedProduct.mk K (K.toRightTranslation g) 0) = g • p) ∧
+      (∀ x, mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) IM Φ
+          (BalancedProduct.mk K (K.toRightTranslation 1) 0)
+          (localModelTangentEquiv (P := P) F hj hP𝔮 hC x) = e x) ∧
       (∀ (g : G), ∀ y ∈ Φ.source, g • y ∈ Φ.source ∧ Φ (g • y) = g • Φ y) ∧
       (∀ y ∈ Φ.source, ∀ X Y : TangentSpace
           𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) y,
@@ -431,7 +451,7 @@ theorem exists_partialDiffeomorph_apply_eq_balancedProductInducedMomentMap {σ :
   have := BalancedProduct.contMDiffSMul_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
     (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
   -- An equivariant partial diffeomorphism `Ψ` pulling `σ` back to `Ω`, by Moser's argument.
-  obtain ⟨Ψ, hΨ0, hΨG, hΨσ⟩ := exists_partialDiffeomorph_eval₂_mfderiv_eq
+  obtain ⟨Ψ, hΨ0, hΨd, hΨG, hΨσ⟩ := exists_partialDiffeomorph_eval₂_mfderiv_eq
     (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hnd hK hF hj hP𝔮 hC hjν e he he𝔪 he𝔮
     heK
   -- Restrict `Ψ` to where the moment maps agree, a neighbourhood of the zero orbit: they agree at
@@ -443,7 +463,8 @@ theorem exists_partialDiffeomorph_apply_eq_balancedProductInducedMomentMap {σ :
       rw [(hΨ0 1).2, one_smul, hμp, balancedProductInducedMomentMap_localModelMap_mk_zero,
         map_one]
       exact (one_apply_eq_self _).symm)
-  refine ⟨Φ, fun g ↦ ?_, fun g ↦ by rw [hΦ, (hΨ0 g).2], fun g y hy ↦
+  refine ⟨Φ, fun g ↦ ?_, fun g ↦ by rw [hΦ, (hΨ0 g).2], fun x ↦ by rw [hΦ]; exact hΨd x,
+    fun g y hy ↦
     ⟨hΦG g y hy, by rw [hΦ]; exact (hΨG g y (hΦs hy)).2⟩, fun y hy v w ↦ by
       rw [hΦ]; exact hΨσ y (hΦs hy) v w, hΦμ⟩
   have h := hΦ0 g

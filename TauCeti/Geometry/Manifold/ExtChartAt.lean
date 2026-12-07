@@ -127,6 +127,8 @@ applies even when the manifold has boundary.
 * `TauCeti.exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt`: a convex neighbourhood of the
   chart point within the model range, inside the chart target, with unique derivatives and
   interior accumulating at the chart point;
+  `TauCeti.exists_convex_uniqueDiffOn_mapsTo_extChartAt_symm` gives such a neighbourhood mapped
+  by the inverse chart into a prescribed neighbourhood, and
   `TauCeti.exists_convex_subset_mem_nhdsWithin_extChartAt_target` gives a convex neighbourhood
   within the target of any point of a chart target.
 * `TauCeti.exists_contDiffBump_extChartAt_subset`: a bump function in the chart at an interior
@@ -1224,6 +1226,23 @@ theorem exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt {𝕜 E H M : Type*
   · rw [interior_inter, Metric.isOpen_ball.interior_eq]
     exact Metric.isOpen_ball.inter_closure
       ⟨Metric.mem_ball_self hε, I.range_subset_closure_interior hx.2⟩
+
+/-- A neighbourhood of the chart point of `x₀` within the model range on which flat arguments in
+a chart apply, as in `TauCeti.exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt`, which the
+inverse chart maps into a prescribed neighbourhood `O` of `x₀`. It is the intersection of a small
+ball with `range I`. -/
+theorem exists_convex_uniqueDiffOn_mapsTo_extChartAt_symm {𝕜 E H M : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+    {x₀ : M} {O : Set M} (hO : O ∈ 𝓝 x₀) :
+    ∃ s : Set E, s ⊆ (extChartAt I x₀).target ∧ UniqueDiffOn 𝕜 s ∧ Convex ℝ s ∧
+      s ∈ 𝓝[Set.range I] extChartAt I x₀ x₀ ∧ extChartAt I x₀ x₀ ∈ s ∧
+      Set.MapsTo (extChartAt I x₀).symm s O := by
+  obtain ⟨ε, hε, hsub⟩ := exists_ball_inter_range_subset_extChartAt (I := I) hO
+  obtain ⟨hconv, hu, hx⟩ := convex_uniqueDiffOn_ball_inter_range_extChartAt (I := I) x₀ hε
+  refine ⟨_, fun z hz ↦ (hsub hz).1, hu, hconv, ?_, hx, fun z hz ↦ (hsub hz).2⟩
+  rw [Set.inter_comm]
+  exact inter_mem_nhdsWithin _ (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self hε))
 
 /-- Every point of a chart target has a convex neighbourhood within the target. The target is
 relatively open in the convex range of the model, so a small ball intersected with `range I`

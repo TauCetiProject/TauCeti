@@ -26,6 +26,8 @@ It also gives a norm-ball version of the tube lemma for properties near a compac
 * `IsCompact.exists_eventually_norm_le`: a function continuous at every point of a compact fiber
   is uniformly bounded on nearby fibers, which remain in any open set containing the original
   fiber.
+* `IsCompact.eventually_forall_norm_lt`: a function continuous within a set at every point of a
+  compact fiber, of norm less than `c` there, has norm less than `c` on the nearby fibers.
 * `IsCompact.exists_pos_forall_norm_sub_le`: a function continuous at the points of the graph of a
   map over a compact set is uniformly continuous there, in the fibre direction.
 * `IsCompact.exists_forall_norm_le_of_eventually_eq_zero`: a function continuous on `K × X`, with
@@ -73,6 +75,16 @@ theorem IsCompact.exists_eventually_norm_le {K : Set P} (hK : IsCompact K)
   filter_upwards [hW.eventually_mem (hx₀ y hy),
     (hF y hy).norm.eventually_lt_const ((hC y hy).trans_lt (lt_add_one C))] with z hzW hz
   exact ⟨hzW, hz.le⟩
+
+/-- A function continuous within a set `u` at every point of `{x₀} × K`, with `K` compact, and of
+norm less than `c` there, has norm less than `c` at the points of `u` on `{x} × K` for every `x`
+near `x₀`. -/
+theorem IsCompact.eventually_forall_norm_lt {K : Set P} (hK : IsCompact K) {u : Set (X × P)}
+    {F : X × P → H} {x₀ : X} {c : ℝ} (hF : ∀ y ∈ K, ContinuousWithinAt F u (x₀, y))
+    (hc : ∀ y ∈ K, ‖F (x₀, y)‖ < c) :
+    ∀ᶠ x in 𝓝 x₀, ∀ y ∈ K, (x, y) ∈ u → ‖F (x, y)‖ < c :=
+  hK.eventually_forall_of_forall_eventually fun y hy ↦
+    eventually_nhdsWithin_iff.1 ((hF y hy).norm.eventually (gt_mem_nhds (hc y hy)))
 
 /-- **Uniform continuity at a compact graph.** Let `x : P → E` be continuous on a compact set `K`,
 and let `Φ : P × E → G` be continuous at the points `(p, x p)`, `p ∈ K`. For every `ε > 0` there is
