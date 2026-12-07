@@ -87,18 +87,20 @@ def zeroSection : SmoothEmbedding (ModelWithCorners.pi fun _ : Unit ⊕ Unit ↦
     (ContMDiff.isSmoothEmbedding_graph (f := fun _ ↦ (0 : ℝ × ℝ)) contMDiff_const)
 
 /-- The zero section sends `x` to `(x, 0)`. -/
+@[simp]
 theorem zeroSection_apply (x : Torus) : zeroSection x = (x, 0) :=
   SmoothEmbedding.ofIsSmoothEmbedding_apply _ _ x
 
 /-- The differential of the zero section is `u ↦ (u, 0)`. -/
+@[simp]
 theorem mfderiv_zeroSection (x : Torus)
     (u : TangentSpace (ModelWithCorners.pi fun _ : Unit ⊕ Unit ↦ 𝓘(ℝ)) x) :
     mfderiv (ModelWithCorners.pi fun _ : Unit ⊕ Unit ↦ 𝓘(ℝ))
       ((ModelWithCorners.pi fun _ : Unit ⊕ Unit ↦ 𝓘(ℝ)).prod 𝓘(ℝ, ℝ × ℝ)) zeroSection x u =
       (u, 0) := by
-  rw [show (zeroSection : Torus → Torus × (ℝ × ℝ)) = fun y ↦ (id y, (fun _ ↦ (0 : ℝ × ℝ)) y)
-      from funext zeroSection_apply, ((hasMFDerivAt_id x).prodMk (hasMFDerivAt_const _ x)).mfderiv]
-  -- The tangent spaces are the model spaces, on which `id.prod 0` sends `u` to `(u, 0)`.
+  rw [show (zeroSection : Torus → Torus × (ℝ × ℝ)) = fun y ↦ (y, 0) from funext zeroSection_apply,
+    mfderiv_prod_left]
+  -- The tangent spaces are the model spaces, on which `inl` sends `u` to `(u, 0)`.
   rfl
 
 /-- The reflection `R (x, y) = (x, -y)` of `T² × ℝ²` in the zero section, the product of the
@@ -108,9 +110,16 @@ def reflection : (Torus × (ℝ × ℝ)) ≃ₘ⟮(ModelWithCorners.pi fun _ : U
     (Torus × (ℝ × ℝ)) :=
   (Diffeomorph.refl _ Torus ∞).prodCongr (ContinuousLinearEquiv.neg ℝ).toDiffeomorph
 
+/-- The reflection is the product map `id × (-id)`. -/
+theorem coe_reflection : (reflection : Torus × (ℝ × ℝ) → Torus × (ℝ × ℝ)) =
+    Prod.map id (ContinuousLinearEquiv.neg ℝ : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ) := by
+  rw [reflection, Diffeomorph.coe_prodCongr, Diffeomorph.coe_refl,
+    ContinuousLinearEquiv.coe_toDiffeomorph]
+
 /-- The reflection sends `(x, y)` to `(x, -y)`. -/
-theorem reflection_apply (p : Torus × (ℝ × ℝ)) : reflection p = (p.1, -p.2) :=
-  (rfl)
+@[simp]
+theorem reflection_apply (p : Torus × (ℝ × ℝ)) : reflection p = (p.1, -p.2) := by
+  rw [coe_reflection, Prod.map_apply, id_eq, ContinuousLinearEquiv.neg_apply]
 
 /-- **The reflection preserves the product form.** Negation preserves the area form `dx ∧ dy` of
 the plane, and the reflection is the identity on the torus factor. -/
@@ -124,7 +133,8 @@ theorem mpullback_reflection_torusPlaneForm :
   calc SmoothForm.mpullback reflection reflection.contMDiff torusPlaneForm
       = SmoothForm.mpullback (Prod.map id (ContinuousLinearEquiv.neg ℝ).toDiffeomorph)
           (contMDiff_id.prodMap (ContinuousLinearEquiv.neg ℝ).toDiffeomorph.contMDiff)
-          torusPlaneForm := rfl
+          torusPlaneForm := by
+        simp only [coe_reflection, ContinuousLinearEquiv.coe_toDiffeomorph]
     _ = torusPlaneForm := by
       rw [torusPlaneForm, SmoothTwoForm.mpullback_prodMap_prod contMDiff_id
           (ContinuousLinearEquiv.neg ℝ).toDiffeomorph.contMDiff, SmoothForm.mpullback_id,
@@ -141,14 +151,13 @@ theorem reflection_zeroSection (x : Torus) : reflection (zeroSection x) = zeroSe
 
 /-- **The differential of the reflection is `id ⊕ (-id)`**: at every point it sends a tangent
 vector `(u, v)` of `T² × ℝ²` to `(u, -v)`. -/
+@[simp]
 theorem mfderiv_reflection (p : Torus × (ℝ × ℝ))
     (w : TangentSpace ((ModelWithCorners.pi fun _ : Unit ⊕ Unit ↦ 𝓘(ℝ)).prod 𝓘(ℝ, ℝ × ℝ)) p) :
     mfderiv ((ModelWithCorners.pi fun _ : Unit ⊕ Unit ↦ 𝓘(ℝ)).prod 𝓘(ℝ, ℝ × ℝ))
       ((ModelWithCorners.pi fun _ : Unit ⊕ Unit ↦ 𝓘(ℝ)).prod 𝓘(ℝ, ℝ × ℝ)) reflection p w =
       (w.1, -w.2) := by
-  rw [show (reflection : Torus × (ℝ × ℝ) → Torus × (ℝ × ℝ)) =
-      Prod.map id (ContinuousLinearEquiv.neg ℝ : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ) from rfl,
-    mfderiv_prodMap mdifferentiableAt_id
+  rw [coe_reflection, mfderiv_prodMap mdifferentiableAt_id
       (ContinuousLinearEquiv.neg ℝ : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ).mdifferentiableAt, mfderiv_id,
     ContinuousLinearEquiv.mfderiv_eq]
   -- The tangent spaces are the model spaces, on which `id.prodMap (-id)` acts componentwise.
@@ -191,7 +200,7 @@ theorem not_eventuallyEq_of_mfderiv_eq {Φ₁ Φ₂ : Torus × (ℝ × ℝ) → 
     rw [hd] at e₁
     -- The cast between the tangent spaces at `Φ₂ (x, 0)` and `Φ₁ (x, 0)` is the identity of the
     -- model space, so `e₁` and `h₂` compute the same vector.
-    exact e₁.symm.trans ((h₂ (0, (1, 0))).trans (by simp; rfl))
+    exact e₁.symm.trans ((h₂ (0, (1, 0))).trans (by rw [Prod.neg_mk, neg_zero]))
   norm_num [Prod.ext_iff] at hv
 
 /-- **Symplectic neighbourhood germs along `T² × {0}` are not determined by their restriction.**
@@ -208,7 +217,7 @@ theorem exists_isSymplecticMapOn_not_eventuallyEq :
       (∀ x, Φ₁ (zeroSection x) = zeroSection x) ∧ (∀ x, Φ₂ (zeroSection x) = zeroSection x) ∧
       ¬ (Φ₁ : Torus × (ℝ × ℝ) → Torus × (ℝ × ℝ)) =ᶠ[𝓝ˢ (range zeroSection)] Φ₂ := by
   refine ⟨(Diffeomorph.refl _ _ ∞).toPartialDiffeomorph, reflection.toPartialDiffeomorph,
-    by simp, by simp, by simp, ?_, fun x ↦ by simp, fun x ↦ by simp [reflection_zeroSection], ?_⟩
+    by simp, by simp, by simp, ?_, fun x ↦ by simp, fun x ↦ by simp, ?_⟩
   · simpa using isSymplectomorphism_reflection.isSymplecticMap.isSymplecticMapOn univ
   · refine not_eventuallyEq_of_mfderiv_eq (Classical.arbitrary _) (fun w ↦ ?_) (fun w ↦ ?_)
     · rw [Diffeomorph.coe_toPartialDiffeomorph, Diffeomorph.coe_refl, mfderiv_id]
