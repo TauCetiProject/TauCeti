@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.Analysis.SpecialFunctions.Log.Factorization
 
 /-!
 # The global denominator budget for theta lifts
 
 The primewise clearing loss includes the local defect, the twist allowance, the denominator
 error, and the prime multiplicity of the reduction-group order. The class sum for rank-one
-lifts adds one further multiplicity. The logarithmic scale pays for the local defect, while
-the separation of the two cutoff scales absorbs all the polynomial-sized subtotals.
+lifts adds one further multiplicity. The estimate gives a common denominator budget for the
+projection and rank-one pairing bounds used to construct regular families of twists.
 
 The budget and its summands are those in `New.Selmer.sum_clearingBound_add_padicValNat_le`,
 `grh/src/New/Congruences/FitTwistsExist.lean` of [lsernau/grh-lean][short-proof].
@@ -37,7 +36,8 @@ private theorem polynomial_clearing_cost_le {x r : ℝ} (hx : 2 ≤ x) (hr : r �
     exact (by norm_num : (16 : ℝ) = 2 ^ 4).trans_le (pow_le_pow_left₀ (by norm_num) hx _)
   have hc : 1 + 10 * r ≤ x ^ 11 := by
     have h₇ : 1 ≤ x ^ 7 := one_le_pow₀ (by linarith)
-    rw [show (11 : ℕ) = 4 + 7 by decide, pow_add]
+    have hexponent : (11 : ℕ) = 4 + 7 := by decide
+    rw [hexponent, pow_add]
     nlinarith only [hr, h₇, mul_le_mul_of_nonneg_right h₄ (pow_nonneg hx₀ 7)]
   have ht : (1 + 10 * r) * x ^ 999 ≤ x ^ 4000 := by
     calc
@@ -45,7 +45,8 @@ private theorem polynomial_clearing_cost_le {x r : ℝ} (hx : 2 ≤ x) (hr : r �
       _ = x ^ 1010 := by rw [← pow_add]
       _ ≤ _ := hm _ _ (by decide)
   have h₂ : (4 : ℝ) ≤ x ^ 2 := by nlinarith
-  rw [show (4002 : ℕ) = 2 + 4000 by decide, pow_add]
+  have hexponent : (4002 : ℕ) = 2 + 4000 := by decide
+  rw [hexponent, pow_add]
   linarith only [ht, hm 32 4000 (by decide), hm 30 4000 (by decide),
     mul_le_mul_of_nonneg_right h₂ (pow_nonneg hx₀ 4000)]
 
@@ -62,7 +63,7 @@ private theorem mul_rank_polynomial_clearing_cost_le {x b m k : ℝ} (hx : 2 ≤
       _ ≤ (x ^ 2) ^ 2 := by rw [← pow_mul]; exact pow_le_pow_right₀ (by linarith) (by decide)
   calc
     _ ≤ x ^ 2 * x ^ 7 * x ^ 4002 := by gcongr
-    _ = x * x ^ 4010 := by rw [← pow_add, ← pow_add, ← pow_succ']
+    _ = x * x ^ 4010 := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hb hx₀
 
 private theorem local_clearing_cost_le {x m L : ℝ} (hm : m ^ 2 ≤ 4 * x)
@@ -83,23 +84,25 @@ private theorem local_clearing_cost_le {x m L : ℝ} (hm : m ^ 2 ≤ 4 * x)
     _ ≤ _ := by gcongr
 
 /-- The local-defect, twist-allowance and denominator-error subtotals, together with the
-valuations of the reduction-group order `nGL` and of the rank-one class count `hU`, fit the
-chain denominator budget. Here `r` is the target rank, `k` the initial rank, `m` the chain length,
-and `f` the number of infinite places. The twist allowance is charged with `1 + 2 * (5 * r)`.
-The three local estimates are needed only on the finite set being summed. The two logarithmic
-size bounds control the corresponding prime multiplicities on that same set. -/
-theorem sum_clearingBound_add_factorization_le (S : Finset ℕ) (nGL hU : ℕ)
+prime-factor multiplicities of the reduction-group order `nGL` and the rank-one class count `hU`,
+fit the chain denominator budget. Here `r` is the target rank, `k` the initial rank, `m` the chain
+length, and `f` the number of infinite places. The twist allowance has multiplier `1 + 2 * (5 * r)`.
+All five subtotals are bounded on `S` only. The two multiplicity terms contribute zero at
+nonprime indices of `S`. -/
+theorem sum_clearing_cost_mul_log_le (S : Finset ℕ) (nGL hU : ℕ)
     (defect allowance err : ℕ → ℝ) {x b f m k r : ℝ}
     (hx : 2 ≤ x) (hb : x ^ 4010 ≤ b) (hL : exp 200 ≤ log b) (hf : 1 ≤ f)
     (hm₀ : 0 < m) (hk₀ : 0 < k) (hm : m ^ 2 ≤ 4 * x) (hkr : k ≤ r) (hr : r ≤ 3 * x ^ 5)
     (hdefect : ∑ p ∈ S, defect p * log p ≤ 4 * 10 ^ 6 * exp 180 * f * (m / k) * b * log b)
     (hallowance : ∑ p ∈ S, allowance p * log p ≤ x ^ 999)
     (herr : ∑ p ∈ S, err p * log p ≤ x ^ 4000)
-    (hGL : log nGL ≤ x ^ 32) (hclass : log hU ≤ x ^ 30) :
+    (hGL : ∑ p ∈ S, (nGL.factorization p : ℝ) * log p ≤ x ^ 32)
+    (hclass : ∑ p ∈ S, (hU.factorization p : ℝ) * log p ≤ x ^ 30) :
     ∑ p ∈ S, ((defect p + (1 + 10 * r) * allowance p + err p + nGL.factorization p) * log p +
         (hU.factorization p : ℝ) * log p) ≤ f * (x * b) * log b ^ 3 / (m * k) := by
   have hr' : r ≤ x ^ 7 := by
-    rw [show (7 : ℕ) = 2 + 5 by decide, pow_add]
+    have hexponent : (7 : ℕ) = 2 + 5 := by decide
+    rw [hexponent, pow_add]
     exact hr.trans (mul_le_mul_of_nonneg_right (by nlinarith) (by positivity))
   have hsum :
       ∑ p ∈ S, ((defect p + (1 + 10 * r) * allowance p + err p + nGL.factorization p) * log p +
@@ -107,16 +110,14 @@ theorem sum_clearingBound_add_factorization_le (S : Finset ℕ) (nGL hU : ℕ)
     simp only [add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]
     have htw := mul_le_mul_of_nonneg_left hallowance (by linarith : 0 ≤ 1 + 10 * r)
     have hpoly := polynomial_clearing_cost_le hx hr'
-    have hgrp := (sum_factorization_mul_log_le nGL S).trans hGL
-    have hcls := (sum_factorization_mul_log_le hU S).trans hclass
-    linarith only [htw, hpoly, hgrp, hcls, herr]
+    linarith only [htw, hpoly, hGL, hclass, herr]
   have hmk : 0 < m * k := mul_pos hm₀ hk₀
   refine hsum.trans ((add_le_add_left hdefect _).trans ?_)
   apply (le_div_iff₀ hmk).2
   have hb₀ : 0 ≤ b := (pow_nonneg (by linarith) _).trans hb
   have hlog : 2 ≤ log b := by linarith only [add_one_le_exp 200, hL]
-  have hlocal := mul_le_mul_of_nonneg_right (local_clearing_cost_le hm hL)
-    (show 0 ≤ f * b * log b by positivity)
+  have hscale : 0 ≤ f * b * log b := by positivity
+  have hlocal := mul_le_mul_of_nonneg_right (local_clearing_cost_le hm hL) hscale
   have heq : 4 * 10 ^ 6 * exp 180 * f * (m / k) * b * log b * (m * k) =
       (4 * 10 ^ 6 * exp 180 * m ^ 2) * (f * b * log b) := by field_simp [hk₀.ne']
   have hpoly := mul_rank_polynomial_clearing_cost_le hx hb hm hk₀.le (hkr.trans hr')
