@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
+public import TauCeti.MeasureTheory.Integral.Entropy.Duality
 
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -31,21 +31,6 @@ open MeasureTheory
 namespace MeasureTheory.Measure
 
 variable {S : Type*} [Finite S] [MeasurableSpace S] [MeasurableSingletonClass S]
-
-/-- Entropy is bounded by the integral of the tangent gap at any positive reference value,
-provided the mean of the test function is nonnegative. -/
-theorem entropy_le_integral_mul_log_tangent_gap (μ : Measure S) [IsProbabilityMeasure μ]
-    {g : S → ℝ} (hg : 0 ≤ ∫ x, g x ∂μ) {t : ℝ} (ht : 0 < t) :
-    μ.entropy g ≤ ∫ x, g x * Real.log (g x) - (Real.log t + 1) * g x + t ∂μ := by
-  have h := Real.mul_log_sub_mul_log_ge ht hg
-  rw [entropy_def, integral_add
-    (f := fun x => g x * Real.log (g x) - (Real.log t + 1) * g x)
-    (g := fun _ => t) Integrable.of_finite Integrable.of_finite,
-    integral_sub (f := fun x => g x * Real.log (g x))
-      (g := fun x => (Real.log t + 1) * g x) Integrable.of_finite Integrable.of_finite,
-    integral_const_mul, integral_const]
-  simp only [probReal_univ, one_smul]
-  nlinarith
 
 /-- Entropy of a nonnegative function under one finite probability measure is at most its
 entropy under a probability measure charging every state, multiplied by the largest ratio of
@@ -72,27 +57,21 @@ theorem entropy_le_iSup_measureReal_div_mul_entropy (μ ν : Measure S)
     have hfun : g = fun _ => 0 := funext hgzero
     simpa only [hfun, entropy_zero, mul_zero] using (le_refl (0 : ℝ))
   · have hmpos : 0 < m := (integral_nonneg hg).lt_of_ne' hm
-    have hgap (x : S) : 0 ≤ g x * Real.log (g x) - (Real.log m + 1) * g x + m := by
+    have hgap (x : S) : 0 ≤ g x * (Real.log (g x) - Real.log m) - (g x - m) := by
       have h := Real.mul_log_sub_mul_log_ge hmpos (hg x)
       nlinarith
     have hle :
-        (∫ x, g x * Real.log (g x) - (Real.log m + 1) * g x + m ∂μ) ≤
-          M * ∫ x, g x * Real.log (g x) - (Real.log m + 1) * g x + m ∂ν := by
+        (∫ x, g x * (Real.log (g x) - Real.log m) - (g x - m) ∂μ) ≤
+          M * ∫ x, g x * (Real.log (g x) - Real.log m) - (g x - m) ∂ν := by
       simp only [integral_fintype Integrable.of_finite, smul_eq_mul, Finset.mul_sum]
       exact Finset.sum_le_sum fun x _ => by
         simpa only [mul_assoc] using mul_le_mul_of_nonneg_right (hmass x) (hgap x)
-    have heq : (∫ x, g x * Real.log (g x) - (Real.log m + 1) * g x + m ∂ν) =
+    have heq : (∫ x, g x * (Real.log (g x) - Real.log m) - (g x - m) ∂ν) =
         ν.entropy g := by
-      rw [entropy_def, integral_add
-        (f := fun x => g x * Real.log (g x) - (Real.log m + 1) * g x)
-        (g := fun _ => m) Integrable.of_finite Integrable.of_finite,
-        integral_sub (f := fun x => g x * Real.log (g x))
-          (g := fun x => (Real.log m + 1) * g x) Integrable.of_finite Integrable.of_finite,
-        integral_const_mul, integral_const]
-      simp only [probReal_univ, one_smul]
+      rw [ν.integral_mul_log_sub_eq_entropy_add Integrable.of_finite Integrable.of_finite m]
       dsimp only [m]
       ring
-    exact (μ.entropy_le_integral_mul_log_tangent_gap (integral_nonneg hg) hmpos).trans
-      (heq ▸ hle)
+    exact (μ.entropy_le_integral_mul_log_sub (integral_nonneg hg)
+      Integrable.of_finite Integrable.of_finite hmpos).trans (heq ▸ hle)
 
 end MeasureTheory.Measure

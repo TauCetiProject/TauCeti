@@ -44,6 +44,8 @@ reversible chain and Cheeger's inequality.
 * `ProbabilityTheory.Kernel.spectralGap`: the spectral gap `γ`.
 * `ProbabilityTheory.Kernel.Invariant.dirichletForm_eq_sum_sub_sum_mulVec`: for an invariant `π`,
   `E(f) = ⟨f, f⟩_π - ⟨f, P f⟩_π`.
+* `ProbabilityTheory.Kernel.Invariant.dirichletForm_eq_zero_of_ae_eq_const`: an observable
+  that is almost everywhere constant under an invariant measure has zero Dirichlet form.
 * `ProbabilityTheory.Kernel.spectralGap_mul_variance_le_dirichletForm`: the Poincaré inequality
   `γ Var_π f ≤ E(f)`.
 * `ProbabilityTheory.Kernel.exists_dirichletForm_div_variance_eq_spectralGap`: the infimum
@@ -210,6 +212,27 @@ theorem dirichletForm_lazyKernel [MeasurableSingletonClass S] :
 end DirichletForm
 
 section Invariant
+
+/-- An observable that is almost everywhere constant under an invariant measure has zero
+Dirichlet form. No normalization or Markov property is needed. -/
+theorem Invariant.dirichletForm_eq_zero_of_ae_eq_const [MeasurableSingletonClass S]
+    {κ : Kernel S S} {π : Measure S} (hπ : κ.Invariant π) {f : S → ℝ} {c : ℝ}
+    (hf : f =ᵐ[π] fun _ => c) : κ.dirichletForm π f = 0 := by
+  have hconst := ae_iff_of_countable.mp hf
+  rw [dirichletForm_eq_zero_iff]
+  intro x y
+  by_cases hx : π {x} = 0
+  · simp [measureReal_def, hx]
+  by_cases hy : π {y} = 0
+  · have hsum : ∑ z, π {z} * κ z {y} = 0 := by
+      simpa only [tsum_fintype, hy] using invariant_iff_singleton.mp hπ y
+    have hxy := (Finset.sum_eq_zero_iff_of_nonneg
+      (fun z _ => zero_le)).mp hsum x (Finset.mem_univ x)
+    have hreal : π.real {x} * (κ x).real {y} = 0 := by
+      simpa only [measureReal_def, ENNReal.toReal_mul, ENNReal.toReal_zero] using
+        congrArg ENNReal.toReal hxy
+    rw [mul_assoc, hreal, mul_zero]
+  · simp only [hconst x hx, hconst y hy, sub_self, zero_pow two_ne_zero, zero_mul]
 
 variable [MeasurableSingletonClass S] {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S}
   [IsFiniteMeasure π]
