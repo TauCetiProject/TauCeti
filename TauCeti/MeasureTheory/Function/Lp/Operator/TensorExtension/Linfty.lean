@@ -36,8 +36,8 @@ integration against some `w ∈ L¹(μ)` (for a preadjoint `V`, take `w = V 𝟙
   `T_X (φ ⊗ x) = (T φ) ⊗ x`.
 * `ContinuousLinearMap.ae_hasSum_linftyExtension_apply`: on a countably valued class
   `f = ∑ᵢ 𝟙_{Aᵢ} xᵢ` with pairwise disjoint `Aᵢ`, the series `∑ᵢ (T 𝟙_{Aᵢ}) xᵢ` converges
-  absolutely almost everywhere to `T_X f`. This determines `T_X`
-  (`ContinuousLinearMap.eq_linftyExtension_of_ae_hasSum`).
+  absolutely almost everywhere to `T_X f`. These series for sets `Aᵢ` of finite measure already
+  determine `T_X` (`ContinuousLinearMap.eq_linftyExtension_of_ae_hasSum`).
 * `ContinuousLinearMap.norm_linftyExtension_le` and `ContinuousLinearMap.norm_linftyExtension`:
   `‖T_X‖ ≤ ‖T‖`, with equality for a nonzero fibre.
 * `ContinuousLinearMap.existsUnique_linftyExtension_of_preadjoint`: the statement in terms of a
@@ -183,10 +183,8 @@ theorem exists_forall_compLp_eq [SigmaFinite μ] [SigmaFinite ν] [CompleteSpace
   -- Countably valued classes have images, and they are dense.
   have hdense (ε : ℝ) (hε : 0 < ε) : ∃ g : Lp X ∞ μ,
       (∃ G : Lp X q ν, ∀ l : StrongDual 𝕜 X, l.compLp G = T (l.compLp g)) ∧ dist f g < ε := by
-    obtain ⟨A, c, hA, -, hd, -, g, -, hg, -, hfg⟩ :=
-      exists_ae_eq_tsum_indicator_const_dist_lt (𝕜 := 𝕜) (f := f) (by simp [linftySigma_eq_top]) hε
-    obtain ⟨G, -, hG⟩ := exists_ae_hasSum_and_forall_compLp_eq hw hT hA hd (x := c)
-      (hg.mono fun s hs => by rw [hs]; exact hd.hasSum_indicator_apply (fun n _ => c n) s)
+    obtain ⟨g, ⟨A, c, hA, -, hd, hg⟩, hfg⟩ := dense_setOf_ae_hasSum_indicator.exists_dist_lt f hε
+    obtain ⟨G, -, hG⟩ := exists_ae_hasSum_and_forall_compLp_eq hw hT hA hd hg
     exact ⟨g, ⟨G, hG⟩, hfg⟩
   choose g hgD hg using fun n : ℕ => hdense (1 / (n + 1)) Nat.one_div_pos_of_nat
   choose F hF using hgD
@@ -200,11 +198,7 @@ theorem exists_forall_compLp_eq [SigmaFinite μ] [SigmaFinite ν] [CompleteSpace
   have hFF (n m : ℕ) : dist (F n) (F m) ≤ ‖T‖ * dist (g n) (g m) := by
     rw [dist_eq_norm, dist_eq_norm]
     refine norm_le_of_forall_compLp_eq hT fun l => ?_
-    have h₁ : l.compLp (F n - F m) = l.compLp (F n) - l.compLp (F m) :=
-      map_sub (l.compLpL q ν) _ _
-    have h₂ : l.compLp (g n - g m) = l.compLp (g n) - l.compLp (g m) :=
-      map_sub (l.compLpL ∞ μ) _ _
-    rw [h₁, h₂, map_sub, hF, hF]
+    rw [compLp_sub, compLp_sub, map_sub, hF, hF]
   have hcauchy : CauchySeq F := by
     refine Metric.cauchySeq_iff.2 fun ε hε => ?_
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hgf.cauchySeq (ε / (‖T‖ + 1)) (by positivity)
@@ -224,12 +218,21 @@ variable (X) in
 tests: `l ∘ T_X f = T (l ∘ f)` for every `l ∈ X*`. Such an operator is unique
 (`ContinuousLinearMap.eq_linftyExtension_of_forall`). It exists when `μ` and `ν` are σ-finite, `T`
 is positive or `q = ∞`, and each functional `f ↦ ∫_E T f dν`, `ν E < ∞`, is integration against an
-integrable function, as it is for an adjoint operator
-(`ContinuousLinearMap.compLp_linftyExtension`). When no such operator exists, this is zero. -/
+integrable function (`ContinuousLinearMap.compLp_linftyExtension`), as it is for an adjoint
+operator (`ContinuousLinearMap.exists_integrable_setIntegral_eq_of_preadjoint`). When no such
+operator exists, this is zero (`ContinuousLinearMap.linftyExtension_eq_zero_of_not_exists`). -/
 def linftyExtension (T : Lp 𝕜 ∞ μ →L[𝕜] Lp 𝕜 q ν) : Lp X ∞ μ →L[𝕜] Lp X q ν :=
   open Classical in
   if h : ∃ U : Lp X ∞ μ →L[𝕜] Lp X q ν, ∀ (l : StrongDual 𝕜 X) (f : Lp X ∞ μ),
       l.compLp (U f) = T (l.compLp f) then h.choose else 0
+
+/-- When no bounded operator commutes with scalar tests, `ContinuousLinearMap.linftyExtension` is
+zero. -/
+theorem linftyExtension_eq_zero_of_not_exists
+    (h : ¬∃ U : Lp X ∞ μ →L[𝕜] Lp X q ν, ∀ (l : StrongDual 𝕜 X) (f : Lp X ∞ μ),
+      l.compLp (U f) = T (l.compLp f)) :
+    T.linftyExtension X = 0 :=
+  dite_eq_right h
 
 /-- Under the hypotheses of `ContinuousLinearMap.exists_forall_compLp_eq`, the images of scalar
 tests assemble into a bounded operator. -/
@@ -243,14 +246,9 @@ private theorem exists_forall_compLp_apply_eq [SigmaFinite μ] [SigmaFinite ν] 
   let Ψ : Lp X ∞ μ →ₗ[𝕜] Lp X q ν :=
     { toFun := Φ
       map_add' := fun f g => Lp.eq_of_forall_compLp_eq (𝕜 := 𝕜) fun l => by
-        have h₁ : l.compLp (Φ f + Φ g) = l.compLp (Φ f) + l.compLp (Φ g) :=
-          map_add (l.compLpL q ν) _ _
-        have h₂ : l.compLp (f + g) = l.compLp f + l.compLp g := map_add (l.compLpL ∞ μ) _ _
-        rw [h₁, hΦ, hΦ, hΦ, h₂, map_add]
+        rw [compLp_add, hΦ, hΦ, hΦ, compLp_add, map_add]
       map_smul' := fun c f => Lp.eq_of_forall_compLp_eq (𝕜 := 𝕜) fun l => by
-        have h₁ : l.compLp (c • Φ f) = c • l.compLp (Φ f) := map_smul (l.compLpL q ν) _ _
-        have h₂ : l.compLp (c • f) = c • l.compLp f := map_smul (l.compLpL ∞ μ) _ _
-        rw [RingHom.id_apply, h₁, hΦ, hΦ, h₂, map_smul] }
+        rw [compLp_smul, hΦ, hΦ, compLp_smul, map_smul, RingHom.id_apply, RingHom.id_apply] }
   exact ⟨Ψ.mkContinuous ‖T‖ fun f => norm_le_of_forall_compLp_eq hT (hΦ f),
     fun l f => hΦ f l⟩
 
@@ -296,7 +294,7 @@ theorem norm_linftyExtension_le (hT : T.IsPositiveOnLp ∨ q = ∞) :
   · simp only [linftyExtension, h, dite_true]
     exact opNorm_le_bound _ (norm_nonneg _) fun f =>
       norm_le_of_forall_compLp_eq hT (h.choose_spec · f)
-  · simp only [linftyExtension, h, dite_false, norm_zero]
+  · rw [linftyExtension_eq_zero_of_not_exists h, norm_zero]
     exact norm_nonneg _
 
 /-- **The tensor identity.** Under the hypotheses of `ContinuousLinearMap.compLp_linftyExtension`,
@@ -349,37 +347,33 @@ theorem ae_hasSum_linftyExtension_apply [SigmaFinite μ] [SigmaFinite ν] [Compl
 /-- **The series determine the extension.** Under the hypotheses of
 `ContinuousLinearMap.compLp_linftyExtension`, a bounded operator `U : L∞(μ; X) → L^q(ν; X)` such
 that `∑ₙ (T 𝟙_{Aₙ}) xₙ = U f` almost everywhere whenever `f = ∑ₙ 𝟙_{Aₙ} xₙ` with pairwise disjoint
-measurable sets `Aₙ` is `ContinuousLinearMap.linftyExtension`. -/
+measurable sets `Aₙ` of finite measure is `ContinuousLinearMap.linftyExtension`. -/
 theorem eq_linftyExtension_of_ae_hasSum [SigmaFinite μ] [SigmaFinite ν] [CompleteSpace X]
     (hw : ∀ E : Set R, MeasurableSet E → ν E < ∞ → ∃ w : S → 𝕜, Integrable w μ ∧
       ∀ f : Lp 𝕜 ∞ μ, ∫ t in E, T f t ∂ν = ∫ s, f s * w s ∂μ)
     (hT : T.IsPositiveOnLp ∨ q = ∞) {U : Lp X ∞ μ →L[𝕜] Lp X q ν}
-    (hU : ∀ (A : ℕ → Set S) (hA : ∀ n, MeasurableSet (A n)), Pairwise (Disjoint on A) →
-      ∀ (x : ℕ → X) (f : Lp X ∞ μ),
+    (hU : ∀ (A : ℕ → Set S) (hA : ∀ n, MeasurableSet (A n)), (∀ n, μ (A n) ≠ ∞) →
+      Pairwise (Disjoint on A) → ∀ (x : ℕ → X) (f : Lp X ∞ μ),
         (∀ᵐ s ∂μ, HasSum (fun n => (A n).indicator (fun _ => x n) s) (f s)) →
         ∀ᵐ t ∂ν, HasSum (fun n => T (linftyIndicator μ 𝕜 (A n) (hA n)) t • x n) (U f t)) :
     U = T.linftyExtension X := by
-  set D : Set (Lp X ∞ μ) := {g | ∃ (A : ℕ → Set S) (x : ℕ → X) (_ : ∀ n, MeasurableSet (A n)),
-    Pairwise (Disjoint on A) ∧ ∀ᵐ s ∂μ, HasSum (fun n => (A n).indicator (fun _ => x n) s) (g s)}
-  have hD : Dense D := Metric.dense_iff.2 fun f r hr => by
-    obtain ⟨A, c, hA, -, hd, -, g, -, hg, -, hfg⟩ :=
-      exists_ae_eq_tsum_indicator_const_dist_lt (𝕜 := 𝕜) (f := f) (by simp [linftySigma_eq_top]) hr
-    exact ⟨g, Metric.mem_ball.2 (by rwa [dist_comm]), A, c, hA, hd,
-      hg.mono fun s hs => by rw [hs]; exact hd.hasSum_indicator_apply (fun n _ => c n) s⟩
-  refine coeFn_injective (Continuous.ext_on hD U.continuous (T.linftyExtension X).continuous ?_)
-  rintro g ⟨A, x, hA, hd, hg⟩
+  refine coeFn_injective (Continuous.ext_on dense_setOf_ae_hasSum_indicator U.continuous
+    (T.linftyExtension X).continuous ?_)
+  rintro g ⟨A, x, hA, hμA, hd, hg⟩
   refine Lp.ext ?_
-  filter_upwards [hU A hA hd x g hg, ae_hasSum_linftyExtension_apply hw hT hA hd hg]
-    with t h₁ h₂
+  filter_upwards [hU A hA (fun n => (hμA n).ne) hd x g hg,
+    ae_hasSum_linftyExtension_apply hw hT hA hd hg] with t h₁ h₂
   exact h₁.unique h₂
 
 /-- **Adjoint operators on `L∞` extend to Bochner spaces.** Let `μ` and `ν` be σ-finite, let
 `1 ≤ r ≤ ∞` and `1/r + 1/q = 1`, and let `T : L∞(μ) → L^q(ν)` have a preadjoint
 `V : Lʳ(ν) → L¹(μ)`: `∫ (T f) g dν = ∫ f (V g) dμ`. Assume that `T` is positive when `r > 1`.
-Then there is a unique bounded operator `T_X : L∞(μ; X) → L^q(ν; X)` with
+Then there is a unique bounded operator `T_X : L∞(μ; X) → L^q(ν; X)` that satisfies the tensor
+identity `T_X (φ ⊗ x) = (T φ) ⊗ x`, has `‖T_X‖ ≤ ‖T‖`, with equality for a nonzero fibre, and has
 `∑ₙ (T 𝟙_{Aₙ}) xₙ = T_X f` almost everywhere whenever `f = ∑ₙ 𝟙_{Aₙ} xₙ` with pairwise disjoint
-measurable sets `Aₙ`. It satisfies the tensor identity `T_X (φ ⊗ x) = (T φ) ⊗ x`, and
-`‖T_X‖ ≤ ‖T‖`, with equality for a nonzero fibre. -/
+measurable sets `Aₙ` of finite measure. This series property alone already determines `T_X`
+(`ContinuousLinearMap.eq_linftyExtension_of_ae_hasSum`), and it holds without the finiteness
+condition (`ContinuousLinearMap.ae_hasSum_linftyExtension_apply`). -/
 theorem existsUnique_linftyExtension_of_preadjoint [SigmaFinite μ] [SigmaFinite ν]
     [CompleteSpace X] {r : ℝ≥0∞} [Fact (1 ≤ r)] (hqr : r⁻¹ + q⁻¹ = 1)
     (V : Lp 𝕜 r ν → Lp 𝕜 1 μ)
@@ -389,8 +383,8 @@ theorem existsUnique_linftyExtension_of_preadjoint [SigmaFinite μ] [SigmaFinite
       (∀ (φ : Lp 𝕜 ∞ μ) (x : X),
         U ((toSpanSingleton 𝕜 x).compLp φ) = (toSpanSingleton 𝕜 x).compLp (T φ)) ∧
       ‖U‖ ≤ ‖T‖ ∧ (Nontrivial X → ‖U‖ = ‖T‖) ∧
-      ∀ (A : ℕ → Set S) (hA : ∀ n, MeasurableSet (A n)), Pairwise (Disjoint on A) →
-        ∀ (x : ℕ → X) (f : Lp X ∞ μ),
+      ∀ (A : ℕ → Set S) (hA : ∀ n, MeasurableSet (A n)), (∀ n, μ (A n) ≠ ∞) →
+        Pairwise (Disjoint on A) → ∀ (x : ℕ → X) (f : Lp X ∞ μ),
           (∀ᵐ s ∂μ, HasSum (fun n => (A n).indicator (fun _ => x n) s) (f s)) →
           ∀ᵐ t ∂ν, HasSum (fun n => T (linftyIndicator μ 𝕜 (A n) (hA n)) t • x n) (U f t) := by
   have hT : T.IsPositiveOnLp ∨ q = ∞ := by
@@ -401,7 +395,7 @@ theorem existsUnique_linftyExtension_of_preadjoint [SigmaFinite μ] [SigmaFinite
     exists_integrable_setIntegral_eq_of_preadjoint V hV hE hνE
   refine ⟨T.linftyExtension X, ⟨linftyExtension_toSpanSingleton_compLp hw hT,
       norm_linftyExtension_le hT, fun _ => norm_linftyExtension hw hT,
-      fun A hA hd x f hf => ae_hasSum_linftyExtension_apply hw hT hA hd hf⟩,
+      fun A hA _ hd x f hf => ae_hasSum_linftyExtension_apply hw hT hA hd hf⟩,
     fun U hU => eq_linftyExtension_of_ae_hasSum hw hT hU.2.2.2⟩
 
 end ContinuousLinearMap
