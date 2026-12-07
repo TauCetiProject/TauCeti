@@ -373,7 +373,7 @@ theorem exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ {A : Type*} [AddC
 
 /-- Restricting a homomorphism `χ` on `L` to the image `ι.ker.map L.subtype` of the kernel of `ι`,
 read through `ι.ker ≃ ι.ker.map L.subtype`, is restricting it to `ι.ker`. -/
-theorem comp_inclusion_map_ker_comp_equivMapOfInjective {A M B : Type*} [AddCommGroup A]
+theorem comp_inclusion_map_ker_comp_equivMapOfInjective {A M B : Type*} [AddGroup A]
     [AddMonoid M] [AddMonoid B] {L : AddSubgroup A} (ι : L →+ M) (χ : L →+ B) :
     (χ.comp (AddSubgroup.inclusion (AddSubgroup.map_subtype_le ι.ker))).comp
         (ι.ker.equivMapOfInjective L.subtype L.subtype_injective).toAddMonoidHom =
@@ -384,7 +384,7 @@ theorem comp_inclusion_map_ker_comp_equivMapOfInjective {A M B : Type*} [AddComm
 `ι.ker.map L.subtype` of the kernel of a nonzero `ι : L → ℤ/2` are `χ₀` and `χ₀ + ι`: the form of
 `AddMonoidHom.domRestrict_ker_eq_domRestrict_ker_iff_zmod_two` for the subgroups of `A` that
 `AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ` produces. -/
-theorem setOf_comp_inclusion_map_ker_eq_zmod_two {A : Type*} [AddCommGroup A]
+theorem setOf_comp_inclusion_map_ker_eq_zmod_two {A : Type*} [AddGroup A]
     {L : AddSubgroup A} {ι : L →+ ZMod 2} (hι : ι ≠ 0) (χ₀ : L →+ ZMod 2) :
     {χ : L →+ ZMod 2 | χ.comp (AddSubgroup.inclusion (AddSubgroup.map_subtype_le ι.ker)) =
       χ₀.comp (AddSubgroup.inclusion (AddSubgroup.map_subtype_le ι.ker))} = {χ₀, χ₀ + ι} := by
