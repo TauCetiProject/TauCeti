@@ -269,6 +269,9 @@ def homotopyEquiv (p : C(E, B)) : ContinuousMap.HomotopyEquiv E (MooreReplacemen
 theorem coe_homotopyEquiv (p : C(E, B)) : ⇑(homotopyEquiv p) = incl p :=
   (rfl)
 
+theorem homotopyEquiv_toFun (p : C(E, B)) : (homotopyEquiv p).toFun = incl p :=
+  (rfl)
+
 @[simp]
 theorem coe_homotopyEquiv_symm (p : C(E, B)) : ⇑(homotopyEquiv p).symm = proj p :=
   (rfl)
