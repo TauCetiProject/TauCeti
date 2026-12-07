@@ -47,6 +47,8 @@ sector of spectral parameters, as used for contour integrals, lies in a slightly
   structure of each class;
 * `TauCeti.ParameterSymbol.comp`: the pointwise composition of symbols of orders `m'` and `m` has
   order `m' + m`;
+* `TauCeti.ParameterSymbol.map`: the image under a continuous linear map of the coefficient spaces
+  keeps the order;
 * `TauCeti.ParameterSymbol.ofSpatial`: a smooth function of the position alone has order `0`;
 * `TauCeti.ParameterSymbol.ofQuasiHomogeneous`: a smooth function on `ℝⁿ × ℝⁿ × ℂ` that is
   quasi-homogeneous of degree `m`, `f((x, t ξ), t² z) = t ^ m f((x, ξ), z)` for `t > 0`, is a
@@ -697,6 +699,30 @@ def comp (b : ParameterSymbol n Λ W U m') (a : ParameterSymbol n Λ V W m) :
 theorem coefficient_comp (b : ParameterSymbol n Λ W U m') (a : ParameterSymbol n Λ V W m)
     (p : (CoordinateSpace n × CoordinateSpace n) × ℂ) :
     (b.comp a).coefficient p = (b.coefficient p).comp (a.coefficient p) := (rfl)
+
+section Map
+
+variable {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [NormedAddCommGroup W']
+  [NormedSpace ℂ W']
+
+/-- The image `((x, ξ), z) ↦ Φ (a((x, ξ), z))` of a parameter-dependent symbol under a continuous
+linear map `Φ` of the coefficient spaces is a parameter-dependent symbol of the same order: its
+dilated derivatives are the images under `Φ` of those of `a`. For instance
+`a.map (Symbol.entryMap ℓ e)` is the scalar entry `ℓ ∘ a((x, ξ), z) ∘ e`. -/
+def map (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a : ParameterSymbol n Λ V W m) :
+    ParameterSymbol n Λ V' W' m where
+  coefficient := Φ ∘ a.coefficient
+  contDiffOn_coefficient := Φ.contDiff.comp_contDiffOn a.contDiffOn_coefficient
+  coefficient_of_notMem p hp := by simp [a.coefficient_of_notMem p hp]
+  exists_bound := by exact Bounds.comp_left Λ.isOpen Φ a.contDiffOn_coefficient a.exists_bound
+
+@[simp]
+theorem coefficient_map (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a : ParameterSymbol n Λ V W m)
+    (p : (CoordinateSpace n × CoordinateSpace n) × ℂ) :
+    (a.map Φ).coefficient p = Φ (a.coefficient p) :=
+  (rfl)
+
+end Map
 
 open scoped Classical in
 /-- A smooth function `f` of the position alone, as a parameter-dependent symbol of order `0`: its

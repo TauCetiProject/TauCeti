@@ -338,7 +338,7 @@ theorem isCountablyDistributive_iff_of_isCoinitial_range (hf : Monotone f)
 /-- A preorder of conditions is `<κ`-distributive if and only if a dense subset of it is. -/
 theorem isLtDistributive_subtype_iff {S : Set P} (hS : IsCoinitial S) :
     IsLtDistributive κ S ↔ IsLtDistributive κ P :=
-  isLtDistributive_iff_of_isCoinitial_range (Subtype.mono_coe _) (fun _ _ h ↦ h)
+  isLtDistributive_iff_of_isCoinitial_range (Subtype.val_monotone _) (fun _ _ h ↦ h)
     (by rwa [Subtype.range_coe])
 
 /-- **A dense closed presentation gives distributivity.** A preorder of conditions with a dense
@@ -423,7 +423,7 @@ theorem isLtDistributiveLaw (e : CompletionMap P B) (h : IsLtDistributive κ P) 
     by_cases ht : Disjoint (e t) (sSup (S i))
     · exact ⟨t, Or.inr ht, le_rfl⟩
     · obtain ⟨x, hx, htx⟩ := not_forall₂.1 (mt disjoint_sSup_iff.2 ht)
-      obtain ⟨s, hst, hs⟩ := e.exists_le_apply_le_of_inf_ne_bot (disjoint_iff.not.1 htx)
+      obtain ⟨s, hst, hs⟩ := e.exists_le_apply_le_of_inf_ne_bot (_root_.disjoint_iff.not.1 htx)
       exact ⟨s, Or.inl ⟨x, hx, hs⟩, hst⟩
   have hD' (i : ι) : IsLowerSet (D i) := fun s t hts hs ↦ hs.imp
     (fun ⟨x, hx, hsx⟩ ↦ ⟨x, hx, (OrderHomClass.mono e hts).trans hsx⟩)

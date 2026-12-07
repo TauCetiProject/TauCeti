@@ -37,7 +37,8 @@ the latter with the complexes of the product atlas in its own dimension `d_Z + n
   `C_vir^(d')(−; B) ≅ C_vir^d(−; B)[-n]`, induced on the flag totals by this isomorphism of
   diagrams. In degree `q` it is `(-1)^(n (q - d'))` times the identification of both terms with
   the same summand of the flag total
-  (`TauCeti.ImplicitAtlas.Core.virtualComplexReindexIso_hom_app_f`). The sign is `+1` in the
+  (`TauCeti.ImplicitAtlas.Core.virtualComplexReindexIso_hom_app_f`), and so is its inverse
+  (`TauCeti.ImplicitAtlas.Core.virtualComplexReindexIso_inv_app_f`). The sign is `+1` in the
   virtual dimension `q = d'`, which is where the virtual class is read off; for `d = 0` it is the
   sign `(-1)^(n (q - n))` of the reindexing of invariant chains
   (`TauCeti.ImplicitAtlas.invariantChainsFunctorReindexIso`). On the top partial complex `R_BB`
@@ -169,6 +170,43 @@ theorem virtualComplexReindexIso_hom_app_f (B : Finset A) {d d' : ℤ} (n : ℤ)
   -- The left side is typed with the term of degree `q` of the shifted complex, which is by
   -- definition the term of degree `q + -n` of the right side.
   rfl
+
+/-- **The inverse reindexing in each degree.** In the degree `q = d' + m_B - i`, the inverse of the
+reindexing `C_vir^(d')(K; B) ≅ C_vir^d(K; B)[-n]` is `(-1)^(n (q - d'))` times the composite of the
+identification of the term of degree `q - n` of `C_vir^d(K; B)` with the term of chain degree `i` of
+its flag total, the map of flag totals induced by the inverse of `partialVirtualChainDiagramIso` in
+chain degree `i`, and the identification with the term of degree `q` of `C_vir^(d')(K; B)`. -/
+theorem virtualComplexReindexIso_inv_app_f (B : Finset A) {d d' : ℤ} (n : ℤ) (h : d + n = d')
+    (K : (Compacts (TopCat.of X))ᵒᵖ) {i : ℕ} {q : ℤ}
+    (hq : (ComplexShape.embeddingUpIntLE (d' + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))).f i = q)
+    (hq' : (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))).f i = q + -n) :
+    ((𝒜.virtualComplexReindexIso k hΓ B n h).inv.app K).f q =
+      (n * (q - d')).negOnePow •
+        ((((𝒜.partialVirtualChainDiagram k hΓ d B).obj K).total.extendXIso _ hq').hom ≫
+          (IntervalDiagram.totalMap ((𝒜.partialVirtualChainDiagramIso k hΓ d' d B).inv.app K)).f i ≫
+          (((𝒜.partialVirtualChainDiagram k hΓ d' B).obj K).total.extendXIso _ hq).inv) := by
+  -- The inverse in degree `q` is that of the isomorphism of terms in degree `q`.
+  refine Iso.inv_ext (f := (HomologicalComplex.eval _ _ q).mapIso
+    ((𝒜.virtualComplexReindexIso k hΓ B n h).app K)) ?_
+  -- The signs square to `1`, the identifications of the terms of degree `q - n` cancel, and so do
+  -- the maps of flag totals induced by the two halves of `partialVirtualChainDiagramIso`.
+  have key : ((n * (q - d')).negOnePow •
+        ((((𝒜.partialVirtualChainDiagram k hΓ d' B).obj K).total.extendXIso _ hq).hom ≫
+          (IntervalDiagram.totalMap ((𝒜.partialVirtualChainDiagramIso k hΓ d' d B).hom.app K)).f i ≫
+          (((𝒜.partialVirtualChainDiagram k hΓ d B).obj K).total.extendXIso _ hq').inv)) ≫
+      ((n * (q - d')).negOnePow •
+        ((((𝒜.partialVirtualChainDiagram k hΓ d B).obj K).total.extendXIso _ hq').hom ≫
+          (IntervalDiagram.totalMap ((𝒜.partialVirtualChainDiagramIso k hΓ d' d B).inv.app K)).f i ≫
+          (((𝒜.partialVirtualChainDiagram k hΓ d' B).obj K).total.extendXIso _ hq).inv)) =
+        𝟙 _ := by
+    rw [Linear.units_smul_comp, Linear.comp_units_smul, smul_smul, Int.units_mul_self, one_smul]
+    simp only [Category.assoc, Iso.inv_hom_id_assoc, ← HomologicalComplex.comp_f_assoc,
+      ← IntervalDiagram.totalMap_comp, Iso.hom_inv_id_app, IntervalDiagram.totalMap_id,
+      HomologicalComplex.id_f, Category.id_comp, Iso.hom_inv_id]
+  -- The terms of the virtual complexes agree with those of the flag totals only up to unfolding, so
+  -- `rw` cannot substitute the formula of `virtualComplexReindexIso_hom_app_f`; it is substituted
+  -- by congruence instead.
+  exact (congrArg (· ≫ _) (virtualComplexReindexIso_hom_app_f 𝒜 k hΓ B n h K hq hq')).trans key
 
 /-- The inclusion of the top partial complex `R_BB(K)` of dimension `e` is the extension to cochain
 degrees of the identification of the invariant chains of the deformation pair of `K` with

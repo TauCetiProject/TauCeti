@@ -515,7 +515,8 @@ theorem hasDerivAt_integral_mul_of_tendsto_sum_waveSinPropagator_block
   · ext t
     rw [hconj]
   -- The realisation of `g` is the sum of its blocks, which converges absolutely against `ψ`.
-  rw [← (HomogeneousBesovSpace.hasSum_integral_mul_block hσ g ψ).tsum_eq]
+  rw [← (HomogeneousBesovSpace.hasSum_integral_mul_block
+    (HomogeneousBesovSpace.realizationCondition_two_of_le hσ le_rfl) g ψ).tsum_eq]
   exact tsum_congr fun j ↦ by rw [hconj]
 
 end Velocity

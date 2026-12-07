@@ -129,6 +129,22 @@ theorem mem_parametrizedPairSlice {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
       z.1 ∈ Icc 0 1 ∧ z.2 ∈ hX₀.flow.unstableSet a ∧ Φ z.1 z.2 ∈ hX₁.flow.stableSet b :=
   Iff.rfl
 
+/-- A parametrized intersection lies in the set of pairs `(λ, y)` with `y ∈ W^u_{X₀}(a)` and
+`Φ λ y ∈ W^s_{X₁}(b)`. -/
+theorem parametrizedPairSlice_subset_prod_inter_preimage {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
+    {hX₁ : IsAdaptedPseudoGradient f₁ X₁} :
+    hX₀.parametrizedPairSlice hX₁ Φ a b ⊆
+      univ ×ˢ hX₀.flow.unstableSet a ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet b :=
+  fun _ hz ↦ ⟨⟨mem_univ _, hz.2.1⟩, hz.2.2⟩
+
+/-- A point `y` of `W^u_{X₀}(a)` with `Φ l y ∈ W^s_{X₁}(b)`, for `l = 0` or `l = 1`, gives the
+point `(l, y)` of the parametrized intersection over the edge `λ = l`. -/
+theorem mem_parametrizedPairSlice_of_edge {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
+    {hX₁ : IsAdaptedPseudoGradient f₁ X₁} {l : ℝ} (hl : l = 0 ∨ l = 1) {y : M}
+    (hy : y ∈ hX₀.flow.unstableSet a ∩ Φ l ⁻¹' hX₁.flow.stableSet b) :
+    (l, y) ∈ hX₀.parametrizedPairSlice hX₁ Φ a b :=
+  ⟨by rcases hl with rfl | rfl <;> simp, hy.1, hy.2⟩
+
 /-- **The Morse–Smale condition for a one-parameter family of pairs.** At every point `z = (λ, y)`
 of every parametrized intersection `hX₀.parametrizedPairSlice hX₁ Φ a b`, the derivative of
 `(λ, y) ↦ Φ λ y` carries `ℝ × T_y W^u_{X₀}(a)` onto a subspace which, together with the tangent

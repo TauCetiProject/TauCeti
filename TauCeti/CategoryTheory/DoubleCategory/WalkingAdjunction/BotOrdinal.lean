@@ -222,6 +222,24 @@ theorem botOrdinal_map_whiskerLeft_counit :
   change (_ : Fin 1) = _
   exact Subsingleton.elim _ _
 
+/-- Under `botOrdinal`, `unit ▷ f` is the map `[0] ⟶ [1]` sending `0` to `0`. -/
+theorem botOrdinal_map_unit_whiskerRight_apply :
+    (botOrdinal.map (unit ▷ f)).hom.toOrderHom (0 : Fin 1) = (0 : Fin 2) := by
+  rw [botOrdinal_map_unit_whiskerRight]
+  exact BotPreserving.hom_toOrderHom_zero _
+
+/-- Composing the interpreted `unit ▷ f` with `f ◁ counit` gives the identity on `[0]`. -/
+theorem botOrdinal_map_unit_whiskerRight_comp_whiskerLeft_counit :
+    botOrdinal.map (unit ▷ f) ≫ eqToHom (by rw [Strict.assoc]) ≫
+        botOrdinal.map (f ◁ counit) =
+      𝟙 (BotPreserving.mk 0) := by
+  rw [botOrdinal_map_unit_whiskerRight, botOrdinal_map_whiskerLeft_counit]
+  -- All three endpoints compute to `BotPreserving.mk 1`, so the path transport is identity.
+  change BotPreserving.δ (0 : Fin 1) ≫ 𝟙 (BotPreserving.mk 1) ≫
+    BotPreserving.σ (0 : Fin 1) = _
+  rw [Category.id_comp]
+  exact BotPreserving.δ_comp_σ 0
+
 private theorem botOrdinal_map_whiskerRight_heq
     {a : WalkingAdjunction} {p q : plus ⟶ a} (α : p ⟶ q)
     {r : a ⟶ minus} {r' : a ⟶ plus} (hr : r ≫ g = r')

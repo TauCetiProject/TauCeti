@@ -95,7 +95,11 @@ own, and so does the series of tested forcings. So `U` is a weak solution of the
 (`ContDiffBump.hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block`). The data
 terms converge absolutely, since a Schwartz function has `‖Pⱼ ψ‖₂ ≤ C 2^{jσ}` for `σ ≤ n / 2`
 (`TauCeti.HomogeneousBesovSpace.summable_norm_inner_toLp_block`), and their sum is the value of the
-realisation (`TauCeti.HomogeneousBesovSpace.hasSum_inner_toLp_block`).
+realisation (`TauCeti.HomogeneousBesovSpace.hasSum_inner_toLp_block`). This weak formulation, and
+the uniqueness theorem below, hold for every limit `U` of the dyadic Duhamel series whose data lie
+in `\dot B^γ_{2,b}` and `\dot B^{γ'}_{2,b'}` under the realisation conditions, `γ < n / 2` or
+`γ = n / 2` and `b ≤ 1`, and likewise for `γ'` and `b'`; in particular for data in the homogeneous
+Sobolev spaces `\dot H^γ = \dot B^γ_{2,2}` with `γ, γ' < n / 2`.
 
 When the data are `L²` functions `f₀`, `g₀` and the forcing is a function `G₀ : ℝ → L²(E)`
 integrable on `[0, T]`, with blocks `Gⱼ(s) = Pⱼ G₀(s)`, any such sum agrees with Duhamel's formula
@@ -577,14 +581,16 @@ theorem hasSum_integral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block {r q 
 
 omit [Nontrivial E] in
 /-- **The sum of the dyadic Duhamel series attains its Besov data.** Let `n` be the dimension of
-`E`, let `f ∈ \dot B^γ_{2,1}` and `g ∈ \dot B^{γ'}_{2,1}` with `γ, γ' ≤ n / 2`, realised as the
-tempered distributions `∑ⱼ Pⱼ f` and `∑ⱼ Pⱼ g`, let `Gⱼ : ℝ → L²(E)`, `j ∈ ℤ`, be integrable on
-`[0, T]`, `T ≥ 0`, and let `U : ℝ → L^r` be a limit of the dyadic Duhamel series
+`E`, let `f ∈ \dot B^γ_{2,b}` with `γ < n / 2`, or `γ = n / 2` and `b ≤ 1`, and likewise
+`g ∈ \dot B^{γ'}_{2,b'}`, realised as the tempered distributions `∑ⱼ Pⱼ f` and `∑ⱼ Pⱼ g`, let
+`Gⱼ : ℝ → L²(E)`, `j ∈ ℤ`, be integrable on `[0, T]`, `T ≥ 0`, and let `U : ℝ → L^r` be a limit of
+the dyadic Duhamel series
 
 `∑ⱼ (cos(tD) Pⱼ f + D⁻¹ sin(tD) Pⱼ g + ∫₀ᵗ D⁻¹ sin((t - s)D) Gⱼ(s) ds)`
 
-in `L^r` for almost every `t ∈ [0, T]` and in `L^q([0, T]; L^r_x)` for some `1 ≤ q`, such as the
-sums of `ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block` and
+in `L^r` for almost every `t ∈ [0, T]` and in `L^q([0, T]; L^r_x)` for some `1 ≤ q`, such as, for
+`b = b' = 1`, the sums of
+`ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block` and
 `ContDiffBump.exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_waveDuhamelSolution_block`. Then `U` is a
 weak solution of the Cauchy problem `∂ₜ²U - ΔU = ∑ⱼ Gⱼ`, `U(0) = f`, `∂ₜU(0) = g` on `[0, T)`,
 tested against `θ(t) ψ(x)`: for every Schwartz function `ψ` and every `C²` function `θ` with
@@ -596,9 +602,11 @@ tested against `θ(t) ψ(x)`: for every Schwartz function `ψ` and every `C²` f
 Here `⟨f, conj ψ⟩` is the value of the realisation of `f` at `conj ψ`, the sum of the pairings
 `⟪ψ, Pⱼ f⟫ = ∫ conj (ψ(x)) Pⱼ f(x) dx`. -/
 theorem hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block {r q : ℝ≥0∞}
-    [Fact (1 ≤ r)] (hq : 1 ≤ q) {γ γ' : ℝ} (hγ : γ ≤ (Module.finrank ℝ E : ℝ) / 2)
-    (hγ' : γ' ≤ (Module.finrank ℝ E : ℝ) / 2) {f : HomogeneousBesovSpace ℂ φ γ 2 1}
-    {g : HomogeneousBesovSpace ℂ φ γ' 2 1} {T : ℝ} (hT : 0 ≤ T)
+    [Fact (1 ≤ r)] (hq : 1 ≤ q) {γ γ' : ℝ} {b b' : ℝ≥0∞}
+    (hγ : HomogeneousBesovSpace.RealizationCondition E γ 2 b)
+    (hγ' : HomogeneousBesovSpace.RealizationCondition E γ' 2 b')
+    {f : HomogeneousBesovSpace ℂ φ γ 2 b} {g : HomogeneousBesovSpace ℂ φ γ' 2 b'} {T : ℝ}
+    (hT : 0 ≤ T)
     {G : ℤ → ℝ → Lp ℂ 2 (volume : Measure E)} (hG : ∀ j, IntegrableOn (G j) (Set.Icc 0 T))
     {U : ℝ → Lp ℂ r (volume : Measure E)}
     (hae : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun s : Finset ℤ ↦ eLpNorm (⇑(U t) -
@@ -611,12 +619,8 @@ theorem hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block {r
     HasSum (fun j ↦ ∫ t in Set.Icc 0 T, θ t * ⟪ψ.toLp 2, G j t⟫_ℂ)
       ((∫ t in Set.Icc 0 T, deriv (deriv θ) t * ∫ x, ⟪ψ x, U t x⟫_ℂ) -
         (∫ t in Set.Icc 0 T, θ t * ∫ x, ⟪(Δ ψ) x, U t x⟫_ℂ) -
-        θ 0 * HomogeneousBesovSpace.realization
-          (HomogeneousBesovSpace.realizationCondition_two_of_le hγ' le_rfl) g
-          (SchwartzMap.conjCLM ψ) +
-        deriv θ 0 * HomogeneousBesovSpace.realization
-          (HomogeneousBesovSpace.realizationCondition_two_of_le hγ le_rfl) f
-          (SchwartzMap.conjCLM ψ)) := by
+        θ 0 * HomogeneousBesovSpace.realization hγ' g (SchwartzMap.conjCLM ψ) +
+        deriv θ 0 * HomogeneousBesovSpace.realization hγ f (SchwartzMap.conjCLM ψ)) := by
   -- The data terms converge on their own, so the forcing terms of the joint series do too.
   have hdata := ((HomogeneousBesovSpace.hasSum_inner_toLp_block hγ' g ψ).mul_left (θ 0)).sub
     ((HomogeneousBesovSpace.hasSum_inner_toLp_block hγ f ψ).mul_left (deriv θ 0))
@@ -664,14 +668,14 @@ private theorem aestronglyMeasurable_integral_inner_of_tendsto_sum_waveDuhamelSo
 omit [Nontrivial E] in
 open scoped ContDiff in
 /-- **The sum of the dyadic Duhamel series is the unique weak solution in `L¹([0, T]; L^r_x)`.**
-Let `1 < r ≤ ∞`, let `f ∈ \dot B^γ_{2,1}` and `g ∈ \dot B^{γ'}_{2,1}` with `γ, γ' ≤ n / 2`, let
-`Gⱼ : ℝ → L²(E)`, `j ∈ ℤ`, be integrable on `[0, T]`, `T ≥ 0`, and let `U : ℝ → L^r` be a limit of
-the dyadic Duhamel series
+Let `1 < r ≤ ∞`, let `f ∈ \dot B^γ_{2,b}` with `γ < n / 2`, or `γ = n / 2` and `b ≤ 1`, and
+likewise `g ∈ \dot B^{γ'}_{2,b'}`, let `Gⱼ : ℝ → L²(E)`, `j ∈ ℤ`, be integrable on `[0, T]`,
+`T ≥ 0`, and let `U : ℝ → L^r` be a limit of the dyadic Duhamel series
 
 `∑ⱼ (cos(tD) Pⱼ f + D⁻¹ sin(tD) Pⱼ g + ∫₀ᵗ D⁻¹ sin((t - s)D) Gⱼ(s) ds)`
 
 in `L^r` for almost every `t ∈ [0, T]` and in `L^q([0, T]; L^r_x)` for some `1 ≤ q`, with
-`‖U‖_{L^q([0, T]; L^r_x)}` finite. The sums of
+`‖U‖_{L^q([0, T]; L^r_x)}` finite. For `b = b' = 1`, the sums of
 `ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block` and
 `ContDiffBump.exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_waveDuhamelSolution_block` are such limits,
 by their Strichartz estimates. Let `V : ℝ → L^r` have `t ↦ ‖V(t)‖_r` integrable on `[0, T]`, with
@@ -690,9 +694,10 @@ forcing has exactly one weak solution in `L¹([0, T]; L^r_x)`, and in each Stric
 `L^q([0, T]; L^r_x)`, `q ≥ 1`, that contains it; in particular any two limits of the series agree
 almost everywhere on `[0, T]`. -/
 theorem ae_eq_of_hasSum_setIntegral_smul_inner_of_tendsto_sum_waveDuhamelSolution_block
-    {r q : ℝ≥0∞} [Fact (1 ≤ r)] (hr : r ≠ 1) (hq : 1 ≤ q) {γ γ' : ℝ}
-    (hγ : γ ≤ (Module.finrank ℝ E : ℝ) / 2) (hγ' : γ' ≤ (Module.finrank ℝ E : ℝ) / 2)
-    {f : HomogeneousBesovSpace ℂ φ γ 2 1} {g : HomogeneousBesovSpace ℂ φ γ' 2 1} {T : ℝ}
+    {r q : ℝ≥0∞} [Fact (1 ≤ r)] (hr : r ≠ 1) (hq : 1 ≤ q) {γ γ' : ℝ} {b b' : ℝ≥0∞}
+    (hγ : HomogeneousBesovSpace.RealizationCondition E γ 2 b)
+    (hγ' : HomogeneousBesovSpace.RealizationCondition E γ' 2 b')
+    {f : HomogeneousBesovSpace ℂ φ γ 2 b} {g : HomogeneousBesovSpace ℂ φ γ' 2 b'} {T : ℝ}
     (hT : 0 ≤ T) {G : ℤ → ℝ → Lp ℂ 2 (volume : Measure E)}
     (hG : ∀ j, IntegrableOn (G j) (Set.Icc 0 T)) {U : ℝ → Lp ℂ r (volume : Measure E)}
     (hae : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun s : Finset ℤ ↦ eLpNorm (⇑(U t) -
@@ -709,12 +714,8 @@ theorem ae_eq_of_hasSum_setIntegral_smul_inner_of_tendsto_sum_waveDuhamelSolutio
       HasSum (fun j ↦ ∫ t in Set.Icc 0 T, θ t • ⟪ψ.toLp 2, G j t⟫_ℂ)
         ((∫ t in Set.Icc 0 T, deriv (deriv θ) t • ∫ x, ⟪ψ x, V t x⟫_ℂ) -
           (∫ t in Set.Icc 0 T, θ t • ∫ x, ⟪(Δ ψ) x, V t x⟫_ℂ) -
-          θ 0 • HomogeneousBesovSpace.realization
-            (HomogeneousBesovSpace.realizationCondition_two_of_le hγ' le_rfl) g
-            (SchwartzMap.conjCLM ψ) +
-          deriv θ 0 • HomogeneousBesovSpace.realization
-            (HomogeneousBesovSpace.realizationCondition_two_of_le hγ le_rfl) f
-            (SchwartzMap.conjCLM ψ))) :
+          θ 0 • HomogeneousBesovSpace.realization hγ' g (SchwartzMap.conjCLM ψ) +
+          deriv θ 0 • HomogeneousBesovSpace.realization hγ f (SchwartzMap.conjCLM ψ))) :
     V =ᵐ[volume.restrict (Set.Icc 0 T)] U := by
   set ρ := volume.restrict (Set.Icc (0 : ℝ) T)
   -- `t ↦ ‖U t‖_r` lies in `L^q`, hence in `L¹`, on `[0, T]`.

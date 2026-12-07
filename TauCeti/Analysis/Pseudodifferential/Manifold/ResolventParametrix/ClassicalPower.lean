@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.NegativePower
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
-public import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # The negative powers of an operator of Laplace type are chart quantizations of classical symbols
@@ -44,7 +43,8 @@ is Balakrishnan's integral of the chart quantizations of the `Bᵢ(-t)`, as Boch
 operators between the Sobolev spaces of `M`, also after composing with fixed operators on both
 sides (`TauCeti.comp_chartSobolevQuantization_balakrishnanIntegral_comp`). This is the
 symbol-level formula `TauCeti.ParameterSymbol.quantizeSobolev_balakrishnanIntegral` in every chart,
-moved through the readings and pullbacks of the charts.
+moved through the readings and pullbacks of the charts
+(`TauCeti.comp_chartSobolevQuantization_comp_eq_smul_integral`).
 
 **Seeley's symbols.** In each chart, `Bₙ,ᵢ` is the sum of the first `N` terms of the formal right
 inverse of the symbol of `P - z`, whose asymptotic sum has as Balakrishnan integral Seeley's
@@ -118,31 +118,10 @@ theorem comp_chartSobolevQuantization_balakrishnanIntegral_comp
         (P ∘L chartSobolevQuantization he φ θ ψ
           (fun i ↦ Symbol.inclusion (m' := m') (by linarith) ((B i).toSymbol (-(t : ℂ))))
           (fun i ↦ ((B i).hasCompactSpatialSupport_toSymbol _ (K i).isCompact
-            fun x hx ξ ↦ hBK i x hx ξ _).inclusion (by linarith)) r ∘L R) := by
-  -- The operator is `∑ᵢ Pᵢ Op(B_σ(Bᵢ)) Rᵢ` for the reading `Rᵢ` through `ψᵢ`, preceded by `R`,
-  -- and the pullback `Pᵢ` through `θᵢ`, followed by `P`.
-  have hsum {k : ℝ} (F : ι → H^{r}(CoordinateSpace n, ℂ) →L[ℂ] H^{k}(CoordinateSpace n, ℂ))
-      (P' : chartSobolevSpace he φ k →L[ℂ] G) :
-      P' ∘L (∑ i, chartSobolevPullback he φ (he i) (θ i) k ∘L F i ∘L
-        chartSobolevReading he φ (he i) (ψ i) r) ∘L R =
-      ∑ i, (P' ∘L chartSobolevPullback he φ (he i) (θ i) k) ∘L F i ∘L
-        (chartSobolevReading he φ (he i) (ψ i) r ∘L R) := by
-    simp only [ContinuousLinearMap.finsetSum_comp, ContinuousLinearMap.comp_finsetSum,
-      ContinuousLinearMap.comp_assoc]
-  have hsmul (c : ℝ) (F : ι → H^{r}(CoordinateSpace n, ℂ) →L[ℂ] H^{r - m'}(CoordinateSpace n, ℂ)) :
-      c • ∑ i, (P ∘L chartSobolevPullback he φ (he i) (θ i) (r - m')) ∘L F i ∘L
-        (chartSobolevReading he φ (he i) (ψ i) r ∘L R) =
-      ∑ i, (P ∘L chartSobolevPullback he φ (he i) (θ i) (r - m')) ∘L (c • F i) ∘L
-        (chartSobolevReading he φ (he i) (ψ i) r ∘L R) := by
-    simp only [Finset.smul_sum, ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul]
-  have hint (i : ι) := (B i).integrableOn_rpow_smul_quantizeSobolev_toSymbol hΛ hσ hm' hm'0 (K i)
-    (hBK i) r
-  simp only [chartSobolevQuantization_def, hsum, hsmul]
-  rw [integral_finsetSum univ fun i _ ↦ (hint i).clm_comp_comp _ _, Finset.smul_sum]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [(B i).quantizeSobolev_balakrishnanIntegral hΛ hσ hm hm' hm'0 (K i) (hBK i) r,
-    ContinuousLinearMap.integral_comp_comp _ _ (hint i)]
-  exact ContinuousLinearMap.ext fun x ↦ by simp
+            fun x hx ξ ↦ hBK i x hx ξ _).inclusion (by linarith)) r ∘L R) :=
+  comp_chartSobolevQuantization_comp_eq_smul_integral he φ θ ψ r
+    (fun i ↦ (B i).integrableOn_rpow_smul_quantizeSobolev_toSymbol hΛ hσ hm' hm'0 (K i) (hBK i) r)
+    (fun i ↦ (B i).quantizeSobolev_balakrishnanIntegral hΛ hσ hm hm' hm'0 (K i) (hBK i) r) P R
 
 end Balakrishnan
 

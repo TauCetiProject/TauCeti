@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Kernel
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import TauCeti.Analysis.SpecialFunctions.Log.DivSub
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
@@ -40,6 +41,10 @@ Calderón–Zygmund operators:
   `L² ∩ L¹` (`TauCeti.not_exists_eLpNorm_one_rieszTransform_real_le`). At `p = 1` the weak type
   `(1, 1)` bound, `TauCeti.HasStandardKernel.exists_mul_volume_lt_enorm_le` applied to
   `TauCeti.hasStandardKernel_rieszTransform`, cannot be upgraded to a strong type bound.
+  Since `L¹` bounds of multipliers pass to dilation limits of their symbols, neither is any
+  multiplier on the line whose symbol tends to `sign ξ` under dilation, for instance the smooth
+  symbol `ξ (1 + ξ²)^{-1/2}`
+  (`TauCeti.not_exists_eLpNorm_one_fourierMultiplierCLM_le_of_tendsto_sign`).
 * Near the endpoint `b` the same logarithm blows up, so `R_v (c 1_{[a, b]})` is not essentially
   bounded for `v ≠ 0`, `a < b` and `c ≠ 0`
   (`TauCeti.eLpNorm_top_rieszTransform_indicatorConstLp_eq_top`), and `R_v` is not bounded on
@@ -228,6 +233,35 @@ theorem not_exists_eLpNorm_one_rieszTransform_real_le [Nontrivial F] {v : ℝ} (
   exact not_integrable_rieszTransform_indicatorConstLp hv zero_lt_one hc
     (memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
       ((hC f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf))))
+
+open Filter Topology in
+/-- **Multipliers asymptotic to the Hilbert transform are not bounded on `L¹`.** On the real line
+let `m = ψ` almost everywhere, and let the dilated symbols `ψ (c n • ·)`, `c n > 0`, converge almost
+everywhere to `sign`, the symbol of `i H`. Then there is no constant `C` with
+`‖T_m f‖₁ ≤ C ‖f‖₁` for every `f ∈ L²`, for nonzero `F`: such a bound would pass to the limit
+symbol (`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto_comp_smul`) and bound the
+Hilbert transform on `L¹`. This applies to smooth symbols such as `ξ (1 + ξ²)^{-1/2}`, which agree
+with `sign ξ` only asymptotically as `|ξ| → ∞`. -/
+theorem not_exists_eLpNorm_one_fourierMultiplierCLM_le_of_tendsto_sign [Nontrivial F]
+    {m : Lp ℂ ∞ (volume : Measure ℝ)} {ψ : ℝ → ℂ} (hψ : m =ᵐ[volume] ψ) {c : ℕ → ℝ}
+    (hc : ∀ n, 0 < c n)
+    (hlim : ∀ᵐ ξ ∂volume, Tendsto (fun n ↦ ψ (c n • ξ)) atTop (𝓝 (Real.sign ξ : ℂ))) :
+    ¬ ∃ C : ℝ≥0, ∀ f : Lp F 2 (volume : Measure ℝ),
+      eLpNorm (Lp.fourierMultiplierCLM F m f) 1 volume ≤ C * eLpNorm f 1 volume := by
+  rintro ⟨C, hC⟩
+  refine not_exists_eLpNorm_one_rieszTransform_real_le (F := F) one_ne_zero ⟨C, fun f ↦ ?_⟩
+  -- The limit symbol `sign ξ = i (-i sign ξ)` is `i` times the symbol of `H`.
+  have h := Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto_comp_smul
+    (m₀ := Complex.I • rieszSymbolLp (1 : ℝ)) hψ hc (by
+      filter_upwards [hlim, Lp.coeFn_smul Complex.I (rieszSymbolLp (1 : ℝ)),
+        coeFn_rieszSymbolLp (1 : ℝ)] with ξ h₁ h₂ h₃
+      simp only [h₂, h₃, Pi.smul_apply, rieszSymbol_real, smul_eq_mul]
+      convert h₁ using 2
+      push_cast
+      linear_combination (-(Real.sign ξ : ℂ)) * Complex.I_sq) hC f
+  -- `‖i g‖₁ = ‖g‖₁`.
+  simpa [Lp.fourierMultiplierCLM_smul, ← rieszTransform_def,
+    eLpNorm_congr_ae (Lp.coeFn_smul _ _), eLpNorm_const_smul, eNorm_eq_nnNorm] using h
 
 open Filter Topology in
 /-- **The Hilbert transform of an interval is unbounded.** On the real line, for `v ≠ 0`, `a < b`
