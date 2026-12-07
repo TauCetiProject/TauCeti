@@ -255,6 +255,9 @@ theorem ordinaryMates_hId_curryingAdj_app {A Y : Type u} :
     rw [ordinaryRightAdjointDoubleCategory.mates_map_hId,
       ordinaryRightAdjointDoubleCategory.toNatTrans_hId]
   refine (congrArg (fun η ↦ η.app Y) h).trans ((TwoSquare.vId_app _ Y).trans ?_)
+  -- Unfold `curryingAdj`, the right adjoint of `Types.tensorProductAdjunction`, and
+  -- the `Cat` functor projections to identify its object with `A ⟶ Y`. Otherwise
+  -- `hom_ext` retains the bundled object type and `simp` cannot match `id_apply`.
   change (𝟙 (A ⟶ Y) : (A ⟶ Y) ⟶ (A ⟶ Y)) = _
   refine ConcreteCategory.hom_ext (C := Type u) _ _ fun g ↦ ?_
   simp
@@ -272,6 +275,9 @@ theorem ordinaryMates_vId_tensorLeft_app {M X : Type u} :
     rw [ordinaryRightAdjointDoubleCategory.mates_map_vId,
       ordinaryRightAdjointDoubleCategory.toNatTrans_vId]
   refine (congrArg (fun η ↦ η.app X) h).trans ((TwoSquare.hId_app _ X).trans ?_)
+  -- Unfold `tensorLeftHom`, the `Cat` functor projections, and `tensorLeft.obj`
+  -- to identify its object with `M × X`. Otherwise `hom_ext` retains the bundled
+  -- object type and `simp` cannot match `id_apply`.
   change (𝟙 (M × X) : (M × X) ⟶ (M × X)) = _
   refine ConcreteCategory.hom_ext (C := Type u) _ _ fun p ↦ ?_
   simp
@@ -296,11 +302,17 @@ theorem ordinaryMates_hComp_curryingSquare_app {A B C M₁ M₂ N₁ N₂ Y : Ty
     rw [ordinaryRightAdjointDoubleCategory.mates_map_hComp,
       ordinaryRightAdjointDoubleCategory.toNatTrans_hComp]
   refine (congrArg (fun η ↦ η.app Y) h).trans ((TwoSquare.vComp_app _ _ Y).trans ?_)
+  -- Unfold the mates functor's `hMap`/`vMap`, `tensorLeftHom`, `curryingAdj`, and
+  -- the `Cat` functor projections to expose `tensorLeft M₂` and the object `N₁ × Y`.
+  -- This gives the next component rewrite its explicit currying boundary.
   change (MonoidalCategory.tensorLeft M₂).map
       (((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₁)).toNatTrans.app Y) ≫
     ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₂)).toNatTrans.app
       (N₁ × Y) = _
   rw [ordinaryMates_curryingSquare_app h₁, ordinaryMates_curryingSquare_app h₂]
+  -- The component rewrites leave dependent `hMap`/`vMap` boundary types folded.
+  -- Restate their product and Hom types explicitly so `hom_ext` and `comp_apply`
+  -- match the `Type` instances; `tensorLeft.map` reduces to `whiskerLeft`.
   change ((MonoidalCategoryStruct.whiskerLeft M₂
       (TypeCat.ofHom fun p : M₁ × (A ⟶ Y) ↦
         TypeCat.ofHom fun b : B ↦ ((h₁ (b, p.1)).1, p.2 (h₁ (b, p.1)).2)) :
@@ -334,11 +346,17 @@ theorem ordinaryMates_vComp_curryingSquare_app {A₁ A₂ B₁ B₂ M N P Y : Ty
     rw [ordinaryRightAdjointDoubleCategory.mates_map_vComp,
       ordinaryRightAdjointDoubleCategory.toNatTrans_vComp]
   refine (congrArg (fun η ↦ η.app Y) h).trans ((TwoSquare.hComp_app _ _ Y).trans ?_)
+  -- Unfold the mates functor's `hMap`/`vMap`, `curryingAdj`, and the `Cat` functor
+  -- projections: the right adjoints are coyoneda functors, with object `A₂ ⟶ Y`.
+  -- This exposes the currying boundary needed by the next component rewrite.
   change ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₁)).toNatTrans.app
       (A₂ ⟶ Y) ≫
     (coyoneda.obj (Opposite.op B₁)).map
       (((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₃)).toNatTrans.app Y) = _
   rw [ordinaryMates_curryingSquare_app h₁, ordinaryMates_curryingSquare_app h₃]
+  -- Normalize the residual `hMap`/`vMap` boundary types to product and Hom types.
+  -- Without this typed restatement, `comp_apply` and the coyoneda component lemmas
+  -- do not match the composite after `hom_ext`.
   change ((TypeCat.ofHom fun p : M × (A₁ ⟶ (A₂ ⟶ Y)) ↦
         TypeCat.ofHom fun b₁ : B₁ ↦ ((h₁ (b₁, p.1)).1, p.2 (h₁ (b₁, p.1)).2)) ≫
     ((coyoneda.obj (Opposite.op B₁)).map
