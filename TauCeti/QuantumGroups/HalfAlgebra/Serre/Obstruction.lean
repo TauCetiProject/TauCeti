@@ -233,8 +233,9 @@ private theorem exists_minimal_graded_kernel
   by_contra hy₀
   exact Nat.find_min hex (hν ▸ hlt) ⟨μ, y, rfl, hy, hy₀, hfy⟩
 
-/-- If the Serre presentation fails to inject into Lusztig's half, its kernel contains a nonzero
-homogeneous vector of least height among the nonzero homogeneous kernel elements.
+/-- Suppose `q ^ D.symmetrizer j` is generic for every `j`. If the Serre presentation fails to
+inject into Lusztig's half, its kernel contains a nonzero homogeneous vector of least height
+among the nonzero homogeneous kernel elements.
 Its height is at least two, all left and right skew derivatives kill it, and its degree
 pairs nonpositively with every simple coroot. -/
 theorem exists_halfSerreToHalf_eq_zero_of_not_injective
