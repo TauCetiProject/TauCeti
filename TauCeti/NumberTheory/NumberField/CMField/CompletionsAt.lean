@@ -71,8 +71,9 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 * `NumberField.IsCMField.CompletionsAt.extendGL_map_restrict`: restricting to `T` and extending
   by the identity matrix is cutting along `e_T`.
 * `NumberField.IsCMField.CompletionsAt.denseRange_algebraMap_prod`: `E` is dense in `E_∞ × E_T`.
-* `NumberField.IsCMField.CompletionsAt.exists_star_dotProduct_mulVec_mem`: a value of a hermitian
-  form over `E_∞ × E_T` is approximated by a value at a vector over `E`.
+* `NumberField.IsCMField.CompletionsAt.exists_star_dotProduct_mulVec_mem`: for any matrix `K` over
+  `E`, a value of `star z ⬝ᵥ K *ᵥ z` over `E_∞ × E_T` is approximated by a value at a vector over
+  `E`.
 * `NumberField.IsCMField.CompletionsAt.exists_ringEquiv_pi`: `E_∞ × E_T` is a finite product of
   fields.
 
@@ -80,6 +81,9 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 
 * V. Platonov and A. Rapinchuk, *Algebraic Groups and Number Theory*, Academic Press (1994),
   Chapter 7.
+* `exists_star_dotProduct_mulVec_mem` is adapted from the strong approximation step of
+  `New.Core.exists_form_pos_and_unit` in `src/Lib/Adelic/Landherr.lean` of `grh-lean`
+  (<https://github.com/lsernau/grh-lean>, commit `72fead1`).
 -/
 
 public section
@@ -452,9 +456,9 @@ theorem denseRange_algebraMap_prod :
     rw [FiniteAdeleRing.add_apply, hu₂ w.val (not_not_intro w.property), add_zero]
 
 variable (S) in
-/-- **Approximating an adelic value of a hermitian form.** Let `K` be a matrix over `E` and `z` a
-vector over `E_∞ × E_T` such that `star z ⬝ᵥ K *ᵥ z` lies in an open set `U`. Then some vector `u`
-over `E` has `star u ⬝ᵥ K *ᵥ u ∈ U` as well. -/
+/-- **Approximating a value of `zᴴ K z` over `E_∞ × E_T`.** Let `K` be an arbitrary matrix over
+`E` (not necessarily hermitian) and `z` a vector over `E_∞ × E_T` such that `star z ⬝ᵥ K *ᵥ z`
+lies in an open set `U`. Then some vector `u` over `E` has `star u ⬝ᵥ K *ᵥ u ∈ U` as well. -/
 theorem exists_star_dotProduct_mulVec_mem {n : Type*} [Fintype n] (K : Matrix n n E)
     {U : Set (InfiniteAdeleRing E × CompletionsAt E S)} (hU : IsOpen U)
     {z : n → InfiniteAdeleRing E × CompletionsAt E S}
