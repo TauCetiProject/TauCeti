@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Densit
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Operator
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Restriction
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Transpose
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # The Schwartz kernel of a density transpose
@@ -168,9 +169,9 @@ theorem doubleDualExternalTensorEquiv_apply (p : N × M) :
 
 omit [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)] in
 /-- The identification of kernel tests preserves closed supports. -/
-theorem tsupport_doubleDualExternalTensorEquiv :
-    ∀ Φ, closure {p | doubleDualExternalTensorEquiv I J F' W X (G := G) Φ p ≠ 0} =
-      closure {p | Φ p ≠ 0} := fun Φ ↦ by
+theorem tsupport_doubleDualExternalTensorEquiv (Φ) :
+    closure {p | doubleDualExternalTensorEquiv I J F' W X (G := G) Φ p ≠ 0} =
+      closure {p | Φ p ≠ 0} := by
   congr 1
   ext p
   simp only [Set.mem_ofPred_eq, doubleDualExternalTensorEquiv_apply, LinearEquiv.map_ne_zero_iff]
@@ -273,14 +274,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [ContMDiffVectorBundle ∞ F' W J]
   {A : BundleTest J F' W →L[ℝ] BundleTest I F V}
   {B : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W}
-
-/-- Swapping the factors exchanges the ways a set meets the products `t ×ˢ u` and `u ×ˢ t`
-compactly. -/
-private theorem isCompact_preimage_swap_inter_prod_iff {α β : Type*} [TopologicalSpace α]
-    [TopologicalSpace β] {s : Set (α × β)} {t : Set β} {u : Set α} :
-    IsCompact (Prod.swap ⁻¹' s ∩ t ×ˢ u) ↔ IsCompact (s ∩ u ×ˢ t) := by
-  rw [← Set.preimage_swap_prod, ← Set.preimage_inter, ← Homeomorph.coe_prodComm β α,
-    Homeomorph.isCompact_preimage]
 
 /-- **Restriction to open sets is dual under density transposition.** Let `B` be a density
 transpose of `A`, and let `O₁ ⊆ M` and `O₂ ⊆ N` be open. Then `B φ` vanishes on `O₂` for every
