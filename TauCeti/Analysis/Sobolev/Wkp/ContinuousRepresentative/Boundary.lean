@@ -141,9 +141,10 @@ theorem exists_continuousOn_closure_eqOn_preciseRepresentative
 /-- **Uniform continuity of the derivatives below the critical order.** Under the hypotheses of
 `TauCeti.Wkp.uniformContinuousOn_preciseRepresentative` on the order `k`, for
 `u ∈ W^{k+j+1,p}(Ω)` and directions `m₀, …, m_j`, the multilinear evaluation of the weak
-derivative `D^{j+1} u` at these directions agrees almost everywhere on `Ω` with a function
-uniformly continuous on `Ω`: the precise representative of the iterated directional derivative
-`∂_{m₀} ⋯ ∂_{m_j} u ∈ W^{k,p}(Ω)`. -/
+derivative `D^{j+1} u` at these directions agrees almost everywhere on `Ω` with some function
+uniformly continuous on `Ω`. Such a function exists because this evaluation is almost everywhere
+the value of the iterated directional derivative `∂_{m₀} ⋯ ∂_{m_j} u ∈ W^{k,p}(Ω)`, whose precise
+representative is uniformly continuous on `Ω`. -/
 theorem exists_uniformContinuousOn_ae_eq_evalTupleL_iteratedGradient
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι))) (hρ : 0 < ρ)
     (hstar : ∀ y ∈ ball x₀ ρ, StarConvex ℝ y (Ω : Set (EuclideanSpace ℝ ι)))
