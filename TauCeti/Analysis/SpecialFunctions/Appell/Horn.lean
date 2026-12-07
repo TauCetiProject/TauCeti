@@ -10,11 +10,11 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Analysis.SpecialFunctions.Appell.Domains
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
+import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Complex.DoublePowerSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Data.Nat.Choose.Bounds
-import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.Topology.Algebra.Order.Field
 
@@ -380,7 +380,7 @@ theorem summable_hornG3 {a a' x y : ℂ} (h : (x, y) ∈ hornG3Domain) :
         gcongr
         exact hC' m n
     _ = C * ((m + n).choose m * (4 * σ ^ 3 * ‖x‖) ^ m * (4 * σ ^ 3 * ‖y‖) ^ n) := by
-        rw [← Nat.cast_add_choose_mul_factorial_mul_factorial]; field_simp; ring
+        rw [Nat.cast_add_choose]; field_simp; ring
     _ ≤ C * ((4 * σ ^ 3 * ‖x‖ + 4 * σ ^ 3 * ‖y‖) ^ (m + n)) := by gcongr
     _ = _ := by ring
 

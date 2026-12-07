@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
-import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -192,7 +192,7 @@ theorem appellF4Coeff_zero_zero (a b c c' : ℂ) :
 theorem appellF2Coeff_one (m n : ℕ) : appellF2Coeff 1 1 1 1 1 m n = (m + n).choose m := by
   simp only [appellF2Coeff_def, ascPochhammer_eval_one, add_comm (1 : ℂ) (m : ℂ),
     add_comm (1 : ℂ) (n : ℂ), Gamma_nat_eq_factorial]
-  rw [← Nat.cast_add_choose_mul_factorial_mul_factorial]
+  rw [Nat.cast_add_choose]
   have hm : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero m)
   have hn : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero n)
   field_simp

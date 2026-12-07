@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Appell.Basic
 public import TauCeti.Analysis.SpecialFunctions.Appell.Domains
+import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Data.Nat.Choose.Bounds
-import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -105,7 +105,7 @@ theorem exists_norm_appellF2Coeff_le (a b b' c c' : ℂ) {σ : ℝ} (hσ : 1 < �
   calc _ ≤ A * σ ^ (m + n) * (m + n)! * (B * σ ^ m * m !) * (B' * σ ^ n * n !) *
         (G * σ ^ m / m !) * (G' * σ ^ n / n !) := by gcongr <;> simp only [hA', hB', hB'']
     _ = A * B * B' * G * G' * σ ^ (3 * (m + n)) * (m + n)! := by field_simp; ring
-    _ = _ := by rw [← Nat.cast_add_choose_mul_factorial_mul_factorial]; ring
+    _ = _ := by rw [Nat.cast_add_choose]; field_simp
 
 /-- For every `σ > 1`, the coefficients of `𝐅₃` satisfy `‖c_{m,n}‖ ≤ C σ^(3(m+n))`. -/
 theorem exists_norm_appellF3Coeff_le (a a' b b' c : ℂ) {σ : ℝ} (hσ : 1 < σ) :
@@ -152,7 +152,7 @@ theorem exists_norm_appellF4Coeff_le (a b c c' : ℂ) {σ : ℝ} (hσ : 1 < σ) 
         (G * σ ^ m / m !) * (G' * σ ^ n / n !) := by gcongr <;> simp only [hA', hB']
     _ = A * B * G * G' * σ ^ (3 * (m + n)) * ((m + n)! * (m + n)!) / (m ! * n !) := by
         field_simp; ring
-    _ = _ := by rw [← Nat.cast_add_choose_mul_factorial_mul_factorial]; field_simp
+    _ = _ := by rw [Nat.cast_add_choose]; field_simp
 
 /-! ### Absolute convergence -/
 
