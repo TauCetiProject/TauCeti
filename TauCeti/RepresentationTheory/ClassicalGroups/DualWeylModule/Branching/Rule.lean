@@ -76,6 +76,17 @@ section SinglePlace
 variable {N : ℕ} {μ μ₀ : YoungDiagram} {e e₀ : ℤ}
 variable [DecidableEq (BoundedSSYT (N + 1) μ)] [DecidableEq (BoundedSSYT N μ₀)]
 
+private theorem isIntertwiningMap_schurRep_glBlockSucc_iff
+    (T : Matrix (BoundedSSYT N μ₀) (BoundedSSYT (N + 1) μ) ℂ) :
+    Representation.IsIntertwiningMap
+        ((Representation.ofGL (schurRep (R := ℂ) (N := N + 1) μ e)).comp (glBlockSucc ℂ N))
+        (Representation.ofGL (schurRep (R := ℂ) (N := N) μ₀ e₀)) T.mulVecLin ↔
+      ∀ g : GL (Fin N) ℂ,
+        T * (schurRep (R := ℂ) (N := N + 1) μ e (glBlockSucc ℂ N g) : Matrix _ _ ℂ) =
+          (schurRep (R := ℂ) (N := N) μ₀ e₀ g : Matrix _ _ ℂ) * T :=
+  isIntertwiningMap_ofGL_comp_mulVecLin_iff (schurRep (R := ℂ) (N := N + 1) μ e)
+    (schurRep (R := ℂ) (N := N) μ₀ e₀) (glBlockSucc ℂ N) (MonoidHom.id _) T
+
 /-- **Unitary trick for branching intertwiners.** A complex matrix intertwines
 `schurRep μ e ∘ glBlockSucc` with `schurRep μ₀ e₀` for all `g : GL (Fin N) ℂ` if and only if it
 does so for all unitary matrices `u : unitaryGroup (Fin N) ℂ`. -/
@@ -100,8 +111,7 @@ theorem schurRep_glBlockSucc_equivariant_iff_unitary
       (isIntertwiningMap_ofGL_comp_mulVecLin_iff (schurRep (R := ℂ) (N := N + 1) μ e)
         (schurRep (R := ℂ) (N := N) μ₀ e₀) ((glBlockSucc ℂ N).comp Unitary.toUnits)
         Unitary.toUnits T).mpr hu
-    exact (isIntertwiningMap_ofGL_comp_mulVecLin_iff (schurRep (R := ℂ) (N := N + 1) μ e)
-      (schurRep (R := ℂ) (N := N) μ₀ e₀) (glBlockSucc ℂ N) (MonoidHom.id _) T).mp
+    exact (isIntertwiningMap_schurRep_glBlockSucc_iff T).mp
       (IsRationalRep.isIntertwiningMap_of_comp_toUnits
         ((isRationalRep_ofGL_schurRep (N + 1) μ e).comp_glBlockSucc)
         (isRationalRep_ofGL_schurRep N μ₀ e₀) hu')
@@ -122,6 +132,8 @@ theorem finrank_intertwiningMap_ofGL_schurRep_comp_glBlockSucc
   set m : DominantWeight N := (weightOfShape N μ₀).shift e₀
   obtain ⟨e₁⟩ := nonempty_equiv_ofGL_schurRep_rationalWeylRep (N + 1) μ hμ e
   obtain ⟨e₂⟩ := nonempty_equiv_ofGL_schurRep_rationalWeylRep N μ₀ hμ₀ e₀
+  -- Fix the additive groups of the two submodule carriers before inferring the additive
+  -- group structure on their spaces of intertwining maps and `MonoidAlgebra`-modules.
   let _ : AddCommGroup (weylModuleOfShape ℂ (N + 1) l.detShiftShape).toSubmodule := inferInstance
   let _ : AddCommGroup (weylModuleOfShape ℂ N m.detShiftShape).toSubmodule := inferInstance
   let ρ : Representation ℂ (GL (Fin N) ℂ)
@@ -172,14 +184,11 @@ theorem exists_ne_zero_schurRep_glBlockSucc_equivariant
     refine IntertwiningMap.ext (LinearMap.ext fun v ↦ ?_)
     simpa [LinearMap.toMatrix'_apply, Matrix.mulVecLin_apply] using
       congrArg (fun M : Matrix _ _ ℂ ↦ M *ᵥ v) h0
-  · exact (isIntertwiningMap_ofGL_comp_mulVecLin_iff (schurRep (R := ℂ) (N := N + 1) μ e)
-      (schurRep (R := ℂ) (N := N) μ₀ e₀) (glBlockSucc ℂ N) (MonoidHom.id _)
-      (LinearMap.toMatrix' f₀.toLinearMap)).mp ⟨fun g v ↦ by
-        simpa using congrArg (· v) (f₀.isIntertwining' g)⟩
+  · exact (isIntertwiningMap_schurRep_glBlockSucc_iff (LinearMap.toMatrix' f₀.toLinearMap)).mp
+      ⟨fun g v ↦ by simpa using congrArg (· v) (f₀.isIntertwining' g)⟩
   · intro T hTu
-    have hTg := (schurRep_glBlockSucc_equivariant_iff_unitary T).mpr hTu
-    have hintT := (isIntertwiningMap_ofGL_comp_mulVecLin_iff (schurRep (R := ℂ) (N := N + 1) μ e)
-      (schurRep (R := ℂ) (N := N) μ₀ e₀) (glBlockSucc ℂ N) (MonoidHom.id _) T).mpr hTg
+    have hintT := (isIntertwiningMap_schurRep_glBlockSucc_iff T).mpr
+      ((schurRep_glBlockSucc_equivariant_iff_unitary T).mpr hTu)
     let fT : IntertwiningMap
         ((Representation.ofGL (schurRep (R := ℂ) (N := N + 1) μ e)).comp (glBlockSucc ℂ N))
         (Representation.ofGL (schurRep (R := ℂ) (N := N) μ₀ e₀)) :=
