@@ -105,36 +105,6 @@ theorem _root_.PadicComplexInt.integers_normedFieldValuation :
     map_le_one x := (hmem x).1 x.property
     exists_of_le_one {x} hx := ⟨⟨x, (hmem x).2 hx⟩, rfl⟩ }
 
-/-- The canonical ring equivalence between `(NormedField.valuation (K := ℂ_[p])).integer` and
-`𝓞_ℂ_[p]`, obtained via `RingEquiv.subringCongr`. -/
-noncomputable def _root_.PadicComplexInt.normedValuationIntegerEquiv :
-    (NormedField.valuation (K := ℂ_[p])).integer ≃+* 𝓞_ℂ_[p] :=
-  RingEquiv.subringCongr <| Subring.ext fun _ ↦
-    (Valuation.mem_integer_iff _ _).trans <|
-      Valued.integer.mem_iff.trans PadicComplexInt.mem_iff_norm_le_one.symm
-
-@[simp]
-theorem _root_.PadicComplexInt.coe_normedValuationIntegerEquiv
-    (x : (NormedField.valuation (K := ℂ_[p])).integer) :
-    ((PadicComplexInt.normedValuationIntegerEquiv p x : 𝓞_ℂ_[p]) : ℂ_[p]) = x.val := by
-  rfl
-
-@[simp]
-theorem _root_.PadicComplexInt.coe_normedValuationIntegerEquiv_symm (x : 𝓞_ℂ_[p]) :
-    (((PadicComplexInt.normedValuationIntegerEquiv p).symm x :
-      (NormedField.valuation (K := ℂ_[p])).integer) : ℂ_[p]) = x.val := by
-  rfl
-
-/-- Every `n`-th power map (`n ≠ 0`) on `𝓞_ℂ_[p]` is surjective. -/
-theorem _root_.PadicComplexInt.pow_surjective {n : ℕ} (hn : n ≠ 0) :
-    Function.Surjective fun x : 𝓞_ℂ_[p] ↦ x ^ n := fun y ↦ by
-  obtain ⟨x, hx⟩ := IsAlgClosed.exists_pow_nat_eq (y : ℂ_[p]) (Nat.pos_of_ne_zero hn)
-  have hx_le : ‖x‖ ≤ 1 := by
-    have hpow : ‖x‖ ^ n ≤ 1 := by
-      rw [← norm_pow, hx]; exact PadicComplexInt.mem_iff_norm_le_one.mp y.property
-    exact le_of_not_gt fun hlt ↦ hpow.not_gt (one_lt_pow₀ hlt hn)
-  exact ⟨⟨x, PadicComplexInt.mem_iff_norm_le_one.mpr hx_le⟩, Subtype.ext hx⟩
-
 /-- The norm of `p` in `ℂ_[p]` is `p⁻¹`. -/
 @[simp]
 theorem norm_p : ‖(p : ℂ_[p])‖ = (p : ℝ)⁻¹ := by

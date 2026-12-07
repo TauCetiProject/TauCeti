@@ -245,7 +245,8 @@ theorem exists_unramified_chart_of_isUnramified [IsUnramified ℚ_[p] K] :
       fontaineTheta 𝓞_ℂ_[p] p c.z = -(p : 𝓞_ℂ_[p]) ∧
       ((fontaineTheta 𝓞_ℂ_[p] p c.z : 𝓞_ℂ_[p]) : ℂ_[p]) =
         ((algebraMap K (PadicAlgCl p) (π : K) : PadicAlgCl p) : ℂ_[p]) := by
-  obtain ⟨u, hu⟩ := PreTilt.untilt_surjective (PadicComplexInt.pow_surjective p hp.out.ne_zero)
+  obtain ⟨u, hu⟩ := PreTilt.untilt_surjective
+    (fun y : 𝓞_ℂ_[p] ↦ TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq y hp.out.pos)
     (-(p : 𝓞_ℂ_[p]))
   have hpow : u.untilt ^ 1 * (1 : (𝓞_ℂ_[p])ˣ) = -(p : 𝓞_ℂ_[p]) := by
     simpa only [pow_one, Units.val_one, mul_one] using hu
