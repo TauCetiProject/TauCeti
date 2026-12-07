@@ -364,7 +364,8 @@ private theorem limit_mem (F : ℕ → ClosedAnnulusRing R r s) (a : ℤ → R)
       _ hw (fun k ↦ (F k : ℤ → R)) a _ hunif
     intro k
     simp_rw [mul_max_of_nonneg _ _ (norm_nonneg _)]
-    exact (F k).coeff_mem.1.tendsto_max_endpoints (F k).coeff_mem.2
+    simpa only [max_self] using
+      (laurentConvergesAt_iff.1 (F k).coeff_mem.1).max (laurentConvergesAt_iff.1 (F k).coeff_mem.2)
   exact ⟨laurentConvergesAt_iff.2 (squeeze_zero
     (fun n ↦ mul_nonneg (norm_nonneg _) (zpow_pos hr.out n).le)
     (fun n ↦ mul_le_mul_of_nonneg_left (le_max_left _ _) (norm_nonneg _)) ha),
@@ -445,7 +446,10 @@ theorem tendsto_truncFinset_atTop (f : ClosedAnnulusRing R r s) :
     Tendsto (truncFinset f) atTop (𝓝 f) := by
   classical
   refine (Metric.tendsto_atTop (u := truncFinset f)).2 fun ε hε ↦ ?_
-  have hF := f.coeff_mem.1.tendsto_max_endpoints f.coeff_mem.2
+  have hF : Tendsto (fun n ↦ max (‖(f : ℤ → R) n‖ * r ^ n) (‖(f : ℤ → R) n‖ * s ^ n))
+      cofinite (𝓝 0) := by
+    simpa only [max_self] using
+      (laurentConvergesAt_iff.1 f.coeff_mem.1).max (laurentConvergesAt_iff.1 f.coeff_mem.2)
   have hbad := eventually_cofinite.1 (hF.eventually (gt_mem_nhds (half_pos hε)))
   refine ⟨hbad.toFinset, fun S hS ↦ ?_⟩
   rw [dist_eq_norm]

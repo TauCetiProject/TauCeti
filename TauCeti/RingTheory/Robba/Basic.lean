@@ -99,14 +99,6 @@ theorem laurentConvergesAt_iff {ρ : ℝ} {a : ℤ → R} :
     LaurentConvergesAt ρ a ↔ Tendsto (fun n ↦ ‖a n‖ * ρ ^ n) cofinite (𝓝 0) :=
   (Iff.rfl)
 
-/-- If a Laurent series converges at both endpoints, the maximum of its two weighted
-coefficient norms tends to zero. -/
-theorem LaurentConvergesAt.tendsto_max_endpoints {r s : ℝ} {a : ℤ → R}
-    (har : LaurentConvergesAt r a) (has : LaurentConvergesAt s a) :
-    Tendsto (fun n ↦ max (‖a n‖ * r ^ n) (‖a n‖ * s ^ n)) cofinite (𝓝 0) := by
-  simpa only [max_self] using
-    Tendsto.max (laurentConvergesAt_iff.1 har) (laurentConvergesAt_iff.1 has)
-
 /-- The Gauss norm `|a|_ρ = sup_n ‖aₙ‖ ρⁿ` of a coefficient family at the radius `ρ`. It is the
 Gauss norm of the Laurent series `∑ aₙ tⁿ` on the circle `|t| = ρ` when the series converges
 there (`TauCeti.LaurentConvergesAt`). Without convergence the value need not be the Gauss norm of
@@ -255,10 +247,11 @@ theorem norm_mul_zpow_le_max_endpoints (hr : 0 < r) (hrρ : r ≤ ρ) (hρs : ρ
 annulus. -/
 theorem LaurentConvergesAt.of_endpoints (har : LaurentConvergesAt r a)
     (has : LaurentConvergesAt s a) (hr : 0 < r) (hrρ : r ≤ ρ) (hρs : ρ ≤ s) :
-    LaurentConvergesAt ρ a :=
-  laurentConvergesAt_iff.2 <| squeeze_zero
+    LaurentConvergesAt ρ a := by
+  refine laurentConvergesAt_iff.2 <| squeeze_zero
     (fun n ↦ mul_nonneg (norm_nonneg _) (zpow_nonneg (hr.trans_le hrρ).le n))
-    (norm_mul_zpow_le_max_endpoints hr hrρ hρs) (har.tendsto_max_endpoints has)
+    (norm_mul_zpow_le_max_endpoints hr hrρ hρs) ?_
+  simpa only [max_self] using (laurentConvergesAt_iff.1 har).max (laurentConvergesAt_iff.1 has)
 
 /-- If the weighted coefficients are bounded above at both positive endpoints, the Gauss norm
 at each intermediate radius is at most the maximum of the endpoint norms. -/
