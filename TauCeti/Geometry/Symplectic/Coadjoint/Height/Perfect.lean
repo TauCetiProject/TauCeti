@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect
 import TauCeti.Geometry.Lie.Adjoint.Compact
 import TauCeti.Geometry.Manifold.Morse.EulerCharacteristic
 import TauCeti.Geometry.Manifold.Morse.FundamentalGroup
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # Betti numbers of coadjoint orbits of compact Lie groups
@@ -228,8 +229,6 @@ theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_ncard
 connected Lie group `G` and `ν ∈ 𝔤*`, the coadjoint orbit `G ⧸ G_ν` is simply connected. -/
 theorem simplyConnectedSpace_quotient_stabilizer_coadjointRepresentation [ConnectedSpace G] :
     SimplyConnectedSpace (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) := by
-  have : ConnectedSpace (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :=
-    QuotientGroup.mk_surjective.connectedSpace continuous_quot_mk
   -- A Morse height has no critical point of index one, as its indices are even, so it attaches
   -- no one-cell.
   obtain ⟨X, hX⟩ := ν.exists_isMorse_orbitMap_coadjointRepresentation_apply
