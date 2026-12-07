@@ -70,7 +70,7 @@ theorem eq_id_of_isIso :
     ∀ {a b : WalkingAdjunction} {p : a ⟶ b} (α : p ⟶ p) [IsIso α], α = 𝟙 p
   | .plus, .plus, _, α, _ =>
     plusOrdinal.map_injective
-      (by simpa using TauCeti.AugmentedSimplexCategory.eq_id_of_isIso (plusOrdinal.map α))
+      (by simpa using _root_.AugmentedSimplexCategory.eq_id_of_isIso (plusOrdinal.map α))
   | .plus, .minus, _, α, _ =>
     botOrdinal.map_injective (by simpa using BotPreserving.eq_id_of_isIso (botOrdinal.map α))
   | .minus, .plus, _, α, _ =>
@@ -91,7 +91,7 @@ theorem eq_id_of_mono :
     ∀ {a b : WalkingAdjunction} {p : a ⟶ b} (α : p ⟶ p) [Mono α], α = 𝟙 p
   | .plus, .plus, _, α, _ =>
     plusOrdinal.map_injective
-      (by simpa using TauCeti.AugmentedSimplexCategory.eq_id_of_mono (plusOrdinal.map α))
+      (by simpa using _root_.AugmentedSimplexCategory.eq_id_of_mono (plusOrdinal.map α))
   | .plus, .minus, _, α, _ =>
     botOrdinal.map_injective (by simpa using BotPreserving.eq_id_of_mono (botOrdinal.map α))
   | .minus, .plus, _, α, _ =>
@@ -105,7 +105,7 @@ theorem eq_id_of_epi :
     ∀ {a b : WalkingAdjunction} {p : a ⟶ b} (α : p ⟶ p) [Epi α], α = 𝟙 p
   | .plus, .plus, _, α, _ =>
     plusOrdinal.map_injective
-      (by simpa using TauCeti.AugmentedSimplexCategory.eq_id_of_epi (plusOrdinal.map α))
+      (by simpa using _root_.AugmentedSimplexCategory.eq_id_of_epi (plusOrdinal.map α))
   | .plus, .minus, _, α, _ =>
     botOrdinal.map_injective (by simpa using BotPreserving.eq_id_of_epi (botOrdinal.map α))
   | .minus, .plus, _, α, _ =>
@@ -137,7 +137,7 @@ theorem length_le_of_mono :
   | .plus, .plus, p, q, α, _ => by
     rw [← plusSimplex_obj_plusOrdinal_obj p, ← plusSimplex_obj_plusOrdinal_obj q,
       length_plusSimplex_obj, length_plusSimplex_obj]
-    exact Nat.mul_le_mul_left 2 (TauCeti.AugmentedSimplexCategory.card_le_of_mono
+    exact Nat.mul_le_mul_left 2 (_root_.AugmentedSimplexCategory.card_le_of_mono
       (plusOrdinal.map α))
   | .plus, .minus, p, q, α, _ => by
     rw [← botSimplex_obj_botOrdinal_obj p, ← botSimplex_obj_botOrdinal_obj q,
@@ -165,7 +165,7 @@ theorem length_le_of_epi :
   | .plus, .plus, p, q, α, _ => by
     rw [← plusSimplex_obj_plusOrdinal_obj p, ← plusSimplex_obj_plusOrdinal_obj q,
       length_plusSimplex_obj, length_plusSimplex_obj]
-    exact Nat.mul_le_mul_left 2 (TauCeti.AugmentedSimplexCategory.card_le_of_epi
+    exact Nat.mul_le_mul_left 2 (_root_.AugmentedSimplexCategory.card_le_of_epi
       (plusOrdinal.map α))
   | .plus, .minus, p, q, α, _ => by
     rw [← botSimplex_obj_botOrdinal_obj p, ← botSimplex_obj_botOrdinal_obj q,
@@ -193,7 +193,7 @@ theorem length_le_of_epi :
 instance : Mono unit := by
   have : Mono (plusOrdinal.map unit) := by
     rw [plusOrdinal_map_unit]
-    exact (TauCeti.AugmentedSimplexCategory.mono_iff_injective _).mpr fun a ↦ a.elim0
+    exact (_root_.AugmentedSimplexCategory.mono_iff_injective _).mpr fun a ↦ a.elim0
   exact plusOrdinal.mono_of_mono_map this
 
 private lemma mono_whiskerLeft_unit_whiskerRight_plus :
