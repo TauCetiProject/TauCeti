@@ -19,6 +19,7 @@ import Mathlib.Topology.Algebra.GroupWithZero
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RepresentationTheory.Semisimple
+import TauCeti.RingTheory.Pseudocharacter.Basic
 
 /-!
 # Rank-two representations from a trace with an odd involution
@@ -89,22 +90,24 @@ include hτ
 private lemma cyc (p q : A) {s r : A} (hs : s = p * q) (hr : q * p = r) : τ s = τ r := by
   rw [hs, hτ.comm, hr]
 
+/-- A rank-two trace is a `2`-dimensional pseudocharacter. -/
+private lemma isPseudocharacter : IsPseudocharacter τ 2 where
+  map_mul_comm := hτ.comm
+  map_one := by rw [hτ.map_one]; norm_num
+  cycleSum_eq_zero x := by
+    have h := hτ.identity (x 0) (x 1) (x 2)
+    rw [hτ.comm (x 2) (x 1), hτ.comm (x 1) (x 0)] at h
+    rw [cycleSum_fin_three]
+    linear_combination h
+
 /-- For an idempotent `f` of trace one, `f A f` is the line `K f` modulo the kernel of the trace
 pairing: `τ (f y f w) = τ (f y) τ (f w)`. -/
 private lemma trace_mul_idem {f : A} (hf : IsIdempotentElem f) (hf1 : τ f = 1) (y w : A) :
-    τ (f * y * f * w) = τ (f * y) * τ (f * w) := by
-  set z := f * y * f with hz
-  have hfz : f * z = z := by rw [hz, ← mul_assoc, ← mul_assoc, hf.eq]
-  have hzf : z * f = z := by rw [hz, mul_assoc, hf.eq]
-  have h := hτ.identity f z w
-  have h1 : τ (f * w * z) = τ (z * w) := by rw [hτ.comm, ← mul_assoc, hzf]
-  have h3 : τ z = τ (f * y) := by rw [hz, hτ.comm, ← mul_assoc, hf.eq]
-  rw [hfz, h1, hτ.comm w z, hzf, hf1] at h
-  rw [← h3]
-  linear_combination h
+    τ (f * y * f * w) = τ (f * y) * τ (f * w) :=
+  hτ.isPseudocharacter.map_mul_mul_mul_of_isIdempotentElem hf hf1 y w
 
-private lemma trace_one_sub {e : A} (he1 : τ e = 1) : τ (1 - e) = 1 := by
-  rw [map_sub, hτ.map_one, he1]; norm_num
+private lemma trace_one_sub {e : A} (he1 : τ e = 1) : τ (1 - e) = 1 :=
+  hτ.isPseudocharacter.map_one_sub_eq_one he1
 
 variable {e : A} (he : IsIdempotentElem e) (he1 : τ e = 1)
 include he he1
