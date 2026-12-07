@@ -108,7 +108,7 @@ theorem addOrderOf_dvd_natAbs_det_of_isPeriodicPt_toralEndomorphism {A : Matrix 
     addOrderOf x ∣ (1 - A ^ n).det.natAbs := by
   have hmem : x ∈ (toralEndomorphism (1 - A ^ n) : UnitAddTorus ι →+ UnitAddTorus ι).ker := by
     rw [← SetLike.mem_coe, ← fixedPoints_iterate_toralEndomorphism]
-    exact hx
+    exact mem_fixedPoints.2 hx.isFixedPt
   exact natCard_ker_toralEndomorphism (1 - A ^ n) ▸ AddSubgroup.addOrderOf_dvd_natCard _ hmem
 
 /-- If `det (1 - A ^ n) ≠ 0` for every `n > 0`, every periodic point of the toral endomorphism of
@@ -129,7 +129,9 @@ theorem mem_periodicPts_toralEndomorphism_of_isOfFinAddOrder {A : Matrix ι ι �
   -- toral endomorphism, which is injective; so it permutes them and `x` is periodic.
   set N := addOrderOf x
   have hT : {y : UnitAddTorus ι | N • y = 0}.Finite := (Set.Finite.pi' fun _ ↦
-    AddCircle.finite_torsion 1 (addOrderOf_pos_iff.2 hx)).subset fun y hy i ↦ congr_fun hy i
+    AddCircle.finite_torsion 1 (addOrderOf_pos_iff.2 hx)).subset fun y hy i ↦ by
+      simpa only [Set.mem_ofPred_eq, Pi.smul_apply, Pi.zero_apply] using
+        congr_fun (Set.mem_ofPred_eq.mp hy) i
   have hmaps : Set.MapsTo (toralEndomorphism A) {y | N • y = 0} {y | N • y = 0} :=
     fun y (hy : N • y = 0) ↦ by rw [Set.mem_ofPred_eq, ← map_nsmul, hy, map_zero]
   exact hmaps.mem_periodicPts hT (toralEndomorphism_injective hA).injOn
