@@ -50,6 +50,9 @@ the target of `c.extend I`, and its inverse is `C^n` on the target of `c.extendT
 * `TauCeti.extChartAtDiffeomorph`: on a boundaryless model, the extended chart at a point as a
   native `C^n` diffeomorphism from `TauCeti.chartSourceOpens` onto `TauCeti.extChartTargetOpens`,
   the open target of the chart in the model vector space.
+* `TauCeti.extChartAtRestrictDiffeomorph`: the extended chart at a point, restricted to the
+  preimage of an open subset `C` of its target, as a native `C^n` diffeomorphism onto `C`; no
+  boundarylessness is needed.
 * `OpenPartialHomeomorph.contMDiffOn_extendTrans`, `OpenPartialHomeomorph.contMDiffAt_extendTrans`
   and `OpenPartialHomeomorph.contMDiffOn_extendTrans_symm`,
   `OpenPartialHomeomorph.contMDiffAt_extendTrans_symm`: `C^n` regularity of a maximal-atlas chart
@@ -458,6 +461,54 @@ theorem coe_extChartAtDiffeomorph_apply [I.Boundaryless] [IsManifold I n M] (x :
 theorem coe_extChartAtDiffeomorph_symm_apply [I.Boundaryless] [IsManifold I n M] (x : M)
     (z : extChartTargetOpens I x) :
     ((extChartAtDiffeomorph (I := I) n x).symm z : M) = (extChartAt I x).symm z :=
+  (rfl)
+
+variable (n) in
+/-- The extended chart at `x` restricts to a native `C^n` diffeomorphism from the open subset
+`U = (chartAt H x).source ∩ (extChartAt I x)⁻¹' C` of the manifold onto an open subset `C` of the
+model vector space contained in the target of the chart. No boundarylessness is needed, since `C`
+lies in the target. -/
+def extChartAtRestrictDiffeomorph [IsManifold I n M] (x : M) {U : Opens M} {C : Opens E}
+    (hC : (C : Set E) ⊆ (extChartAt I x).target)
+    (hU : (U : Set M) = (chartAt H x).source ∩ extChartAt I x ⁻¹' C) :
+    U ≃ₘ^n⟮I, 𝓘(𝕜, E)⟯ C where
+  toFun p := ⟨extChartAt I x p, by
+    have h : (p : M) ∈ (U : Set M) := p.property
+    rw [hU] at h
+    exact h.2⟩
+  invFun z := ⟨(extChartAt I x).symm z, by
+    have h := (extChartAt I x).map_target (hC z.property)
+    rw [extChartAt_source] at h
+    rw [← SetLike.mem_coe, hU]
+    refine ⟨h, ?_⟩
+    rw [Set.mem_preimage, (extChartAt I x).right_inv (hC z.property)]
+    exact z.property⟩
+  left_inv p := Subtype.ext <| (extChartAt I x).left_inv (by
+    have h : (p : M) ∈ (U : Set M) := p.property
+    rw [hU] at h
+    rw [extChartAt_source]
+    exact h.1)
+  right_inv z := Subtype.ext <| (extChartAt I x).right_inv (hC z.property)
+  contMDiff_toFun := (ContMDiff.subtypeVal_comp_iff C _).mp
+    ((contMDiffOn_extChartAt (x := x)).comp_contMDiff contMDiff_subtypeVal fun p ↦ by
+      have h : (p : M) ∈ (U : Set M) := p.property
+      rw [hU] at h
+      exact h.1)
+  contMDiff_invFun := (ContMDiff.subtypeVal_comp_iff U _).mp
+    ((contMDiffOn_extChartAt_symm x).comp_contMDiff contMDiff_subtypeVal fun z ↦ hC z.property)
+
+@[simp]
+theorem coe_extChartAtRestrictDiffeomorph_apply [IsManifold I n M] (x : M) {U : Opens M}
+    {C : Opens E} (hC : (C : Set E) ⊆ (extChartAt I x).target)
+    (hU : (U : Set M) = (chartAt H x).source ∩ extChartAt I x ⁻¹' C) (p : U) :
+    (extChartAtRestrictDiffeomorph n x hC hU p : E) = extChartAt I x p :=
+  (rfl)
+
+@[simp]
+theorem coe_extChartAtRestrictDiffeomorph_symm_apply [IsManifold I n M] (x : M) {U : Opens M}
+    {C : Opens E} (hC : (C : Set E) ⊆ (extChartAt I x).target)
+    (hU : (U : Set M) = (chartAt H x).source ∩ extChartAt I x ⁻¹' C) (z : C) :
+    ((extChartAtRestrictDiffeomorph n x hC hU).symm z : M) = (extChartAt I x).symm z :=
   (rfl)
 
 open Set Filter

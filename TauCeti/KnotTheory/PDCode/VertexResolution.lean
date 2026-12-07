@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.PDCode.Planar
 public import TauCeti.KnotTheory.PDCode.ResolvedCircle.Saddle
+public import TauCeti.KnotTheory.PDCode.ResolvedTurn
 public import TauCeti.KnotTheory.PDCode.SmoothingPairing
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching.ExteriorPairing
 import Mathlib.GroupTheory.Perm.Fin
@@ -81,7 +82,7 @@ the smoothing arcs suppresses them; neither step raises the genus.
   other crossing.
 * `TauCeti.PDCode.resolveCrossing D c t`: the code with the crossing `c` smoothed.
 * `TauCeti.PDCode.resolvedTurn D c t`: the half-edge matching smoothing `c` and following
-  `crossingTurn` at every other crossing.
+  `crossingTurn` at every other crossing. See `TauCeti.KnotTheory.PDCode.ResolvedTurn`.
 * `TauCeti.PDCode.resolveCrossingResolvedCircleEquiv D c t s`: the resolved circles of a state of
   the resolution are those of `D` smoothed by the extended state `c.insertNth t s`.
 
@@ -450,65 +451,6 @@ theorem stateLoopCount_insertNth (s : Fin n → Bool) :
   rw [stateLoopCount_def, stateLoopCount_def, horb, resolveCrossing_crossinglessComponentCount]
   obtain ⟨r, hr⟩ := R.even_orbitCount_statePerm s
   omega
-
-/-- Smooth the single crossing `c` of `D` by its `A`-smoothing (`t = true`) or `B`-smoothing
-(`t = false`), while passing straight to the opposite slot (`TauCeti.PDCode.crossingTurn`) at
-every other crossing. -/
-def resolvedTurn : Perm (Fin (4 * (n + 1))) :=
-  D.halfEdge.permCongr ((crossingSlotEquiv (n + 1)).permCongr
-    (Equiv.prodCongrRight fun j ↦
-      if j = c then slotSmoothing (bif t then D.overPair c else !D.overPair c)
-      else oppositeCrossingSlot))
-
-/-- The defining equation of `TauCeti.PDCode.resolvedTurn`. -/
-theorem resolvedTurn_def :
-    D.resolvedTurn c t = D.halfEdge.permCongr ((crossingSlotEquiv (n + 1)).permCongr
-      (Equiv.prodCongrRight fun j ↦
-        if j = c then slotSmoothing (bif t then D.overPair c else !D.overPair c)
-        else oppositeCrossingSlot)) := (rfl)
-
-/-- At the smoothed crossing `c`, `resolvedTurn` reconnects slots by the chosen local smoothing. -/
-@[simp] theorem resolvedTurn_crossing_self (k : Fin 4) :
-    D.resolvedTurn c t (D.halfEdge (crossingSlotEquiv (n + 1) (c, k))) =
-      D.crossing c (slotSmoothing (bif t then D.overPair c else !D.overPair c) k) := by
-  simp [resolvedTurn]
-
-/-- Away from `c`, `resolvedTurn` moves to the opposite slot just as `crossingTurn` does. -/
-@[simp] theorem resolvedTurn_crossing_of_ne {j : Fin (n + 1)} (hj : j ≠ c) (k : Fin 4) :
-    D.resolvedTurn c t (D.halfEdge (crossingSlotEquiv (n + 1) (j, k))) =
-      D.crossing j (oppositeCrossingSlot k) := by
-  simp [resolvedTurn, hj]
-
-/-- Applying `resolvedTurn` twice returns every half-edge. -/
-@[simp] theorem resolvedTurn_apply_apply (h : Fin (4 * (n + 1))) :
-    D.resolvedTurn c t (D.resolvedTurn c t h) = h := by
-  obtain ⟨x, rfl⟩ := D.halfEdge.surjective h
-  obtain ⟨⟨j, k⟩, rfl⟩ := (crossingSlotEquiv (n + 1)).surjective x
-  by_cases hj : j = c
-  · subst hj
-    simp
-  · simp [hj]
-
-/-- `resolvedTurn` is a perfect matching of the half-edge labels. -/
-theorem isPerfectMatching_resolvedTurn : IsPerfectMatching (D.resolvedTurn c t) := by
-  refine isPerfectMatching_iff.mpr ⟨D.resolvedTurn_apply_apply c t, fun h hh ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := D.halfEdge.surjective h
-  obtain ⟨⟨j, k⟩, rfl⟩ := (crossingSlotEquiv (n + 1)).surjective x
-  by_cases hj : j = c
-  · subst hj
-    rw [resolvedTurn_crossing_self, crossing_apply, D.halfEdge.apply_eq_iff_eq,
-      (crossingSlotEquiv (n + 1)).apply_eq_iff_eq, Prod.mk.injEq] at hh
-    exact slotSmoothing_ne _ _ hh.2
-  · rw [resolvedTurn_crossing_of_ne D c t hj, crossing_apply, D.halfEdge.apply_eq_iff_eq,
-      (crossingSlotEquiv (n + 1)).apply_eq_iff_eq, Prod.mk.injEq] at hh
-    exact Fin.oppositeCrossingSlot_ne _ hh.2
-
-/-- Mirroring exchanges the two smoothings of `resolvedTurn`. -/
-@[simp] theorem resolvedTurn_mirror : D.mirror.resolvedTurn c t = D.resolvedTurn c !t := by
-  rw [resolvedTurn_def, resolvedTurn_def, mirror_halfEdge]
-  congr 3
-  funext j
-  split_ifs <;> cases t <;> simp
 
 /-- On `Fin (4 * n) ⊕ Fin 4`, `resolvedTurn` acts by `crossingTurn` on the resolution of `c` and
 by the local smoothing on the four slots of `c`. -/

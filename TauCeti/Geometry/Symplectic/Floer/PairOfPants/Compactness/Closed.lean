@@ -230,11 +230,9 @@ theorem
       (fun _ _ _ ↦ hJs.contMDiffAt) α
   have hJt (t : ℝ) (x : M) := hω.tames_iff.1 (hJ t) x
   -- Uniform tameness on the period window `[0, 1]`, which periodicity spreads to every `t`.
-  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic
-    (J := fun t ↦ (Jq t).almostComplexStructureAt) one_pos
-    (fun t ↦ congrArg SmoothAlmostComplexStructure.almostComplexStructureAt (hJp t))
-    isCompact_univ (fun α _ ↦ (hJq α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
-    (fun t _ x _ ↦ hJt t x) he
+  obtain ⟨c, hc, hJc⟩ :=
+    hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt_of_periodic hJs one_pos
+      hJp hJ isCompact_univ he
   obtain ⟨L, hL⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le
     (contMDiff_uncurry_positiveEndHamiltonian (hHq.of_le (by norm_num)))
     (periodic_positiveEndHamiltonian hH) he
