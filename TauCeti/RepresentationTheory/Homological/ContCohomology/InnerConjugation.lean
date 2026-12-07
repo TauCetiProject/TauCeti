@@ -101,7 +101,7 @@ Left and right translations commute, so it is `G`-equivariant. -/
 noncomputable def resolutionTranslate : (n : ℕ) → resolutionX X n ⟶ resolutionX X n
   | 0 => 𝟙 X
   | n + 1 => ofHom
-      { toFun F := ((resolutionTranslate n).hom : C((resolutionX X n).V, (resolutionX X n).V)).comp
+      { toFun F := (ContinuousMap.ofClass (resolutionTranslate n).hom).comp
           ((F : C(G, (resolutionX X n).V)).comp (ContinuousMap.mulRight a))
         map_add' _ _ := by ext; simp
         map_smul' _ _ := by ext; simp
@@ -173,10 +173,10 @@ noncomputable def translateHomotopy :
   | 0 => 0
   | n + 1 =>
     { toFun F :=
-        ((resolutionTranslate X a n).hom : C((resolutionX X n).V, (resolutionX X n).V)).comp
+        (ContinuousMap.ofClass (resolutionTranslate X a n).hom).comp
             ((ContinuousMap.uncurry (F : C(G, C(G, (resolutionX X n).V)))).comp
               ((ContinuousMap.id G).prodMk (ContinuousMap.mulRight a))) -
-          (translateHomotopy n : C((resolutionX X (n + 1)).V, (resolutionX X n).V)).comp F
+          (ContinuousMap.ofClass (translateHomotopy n)).comp F
       map_add' _ _ := by
         ext
         simp only [ContinuousMap.sub_apply, ContinuousMap.comp_apply, ContinuousMap.uncurry_apply,
@@ -370,7 +370,7 @@ theorem exists_map_eq_id_conj_smul (g : G) (n : ℕ) :
         ofDiscreteModule ℤ G N),
       (∀ x : G, c x = g⁻¹ * x * g) ∧ (∀ m : N, B.hom m = g • m) ∧
         _root_.ContinuousCohomology.map c B n = 𝟙 _ := by
-  let c : G →ₜ* G := ContinuousMonoidHom.toContinuousMonoidHom (ContinuousAut.conj g⁻¹)
+  let c : G →ₜ* G := ContinuousMonoidHom.ofClass (ContinuousAut.conj g⁻¹)
   have hc (x : G) : c x = g⁻¹ * x * g := by simp [c]
   let B : TopRep.res (c : G →* G) (ofDiscreteModule ℤ G N) ⟶ ofDiscreteModule ℤ G N :=
     ofDiscreteModulePair (c : G →* G) (DistribSMul.toAddMonoidHom N g).toIntLinearMap

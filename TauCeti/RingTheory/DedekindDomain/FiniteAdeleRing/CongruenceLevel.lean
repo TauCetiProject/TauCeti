@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CongruenceSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -190,8 +190,7 @@ theorem map_algebraMap_mem_principalLevel {N : Ideal R} {g : GL ι R}
   refine ⟨map_algebraMap_apply_mem_integralAdeles g, map_algebraMap_inv_apply_mem_integralAdeles g,
     fun i j ↦ ?_⟩
   convert algebraMap_mem_completedIdeal (K := K) (hg i j) using 1
-  ext
-  simp [Matrix.one_apply, apply_ite]
+  by_cases hij : i = j <;> ext <;> simp [Matrix.one_apply, hij]
 
 /-- An entry of the diagonal image of a matrix of `GL_n(R)`, read in `Ô`, is the image of the
 entry. -/

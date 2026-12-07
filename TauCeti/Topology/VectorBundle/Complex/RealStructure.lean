@@ -82,9 +82,6 @@ variable {X : Type*} [TopologicalSpace X]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
   [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)] {x : X}
 
-/-- The finite-dimensional model fibre is complete, as `TauCeti.exists_continuous_frame` needs. -/
-private local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-
 section Map
 
 variable {Y : Type*} [TopologicalSpace Y] {y : Y}

@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -46,7 +48,11 @@ For a compactly supported `C¹` map `u` on a real normed space, integrating its 
 ray from `w` recovers `-u w` (`HasCompactSupport.integral_Ioi_fderiv_apply_ray`). For a compactly
 supported `C¹` function `ψ` on `ℝ`, the function `x ↦ x ψ' x` is integrable
 (`HasCompactSupport.integrable_id_mul_deriv`) and integration by parts gives `∫ x ψ' x = -∫ ψ`
-(`HasCompactSupport.integral_id_mul_deriv_eq_neg_integral`). For general
+(`HasCompactSupport.integral_id_mul_deriv_eq_neg_integral`). Such a `ψ`, with values in a normed
+space, satisfies `2 ‖ψ x‖ ≤ ∫ ‖ψ'‖` (`HasCompactSupport.two_mul_eNorm_le_lintegral_eNorm_deriv`),
+by Mathlib's bound `‖ψ x‖ ≤ ∫_{(-∞, x]} ‖ψ'‖` applied to `ψ` and to `t ↦ ψ (-t)`. With values in
+a real inner product space, applying this to `‖ψ‖²` gives `‖ψ x‖² ≤ ∫ ‖ψ‖ ‖ψ'‖`
+(`HasCompactSupport.eNorm_sq_le_lintegral_eNorm_mul_eNorm_deriv`). For general
 Banach-space-valued integrands, `TauCeti.integral_comp_add_mul_left_Ioi'` records the affine
 change of variables `y = c + b * x` (`0 < b`) on `Ioi a`. Splitting `(c, ∞)` at two points bounds
 the norm of an integral over it by the integrals of majorants of its integrand on the three pieces
@@ -54,13 +60,16 @@ the norm of an integral over it by the integrals of majorants of its integrand o
 
 The integrals of a function integrable on a strip `ℝ × T` over the rectangles `[a i, b i] × T`
 converge to its integral over the strip as `a i → -∞` and `b i → ∞`
-(`TauCeti.tendsto_setIntegral_Icc_prod`).
+(`TauCeti.tendsto_setIntegral_Icc_prod`). Likewise the rectangles `[a, b i] × T` exhaust the
+half-strip `[a, ∞) × T` as `b i → ∞` (`TauCeti.tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod`).
 
 If nonnegative functions `f` and `g` satisfy `∫_{φ i} f ≤ ∫_{φ i} g + e i` along an exhaustion `φ`
 with errors `e i → 0`, and `g` is integrable, then `f` is integrable with `∫ f ≤ ∫ g`
 (`MeasureTheory.AECover.integrable_and_integral_le_of_setIntegral_le_add`). For the truncations
 `[-n, n] × T` of a strip `ℝ × T` this is
-`TauCeti.integrableOn_univ_prod_and_setIntegral_le_of_setIntegral_Icc_prod_le_add`.
+`TauCeti.integrableOn_univ_prod_and_setIntegral_le_of_setIntegral_Icc_prod_le_add`; a nonnegative
+function whose integrals over the truncations are eventually bounded is integrable on the strip
+(`TauCeti.integrableOn_univ_prod_of_setIntegral_Icc_prod_le`).
 
 The preimages of the balls `closedBall x₀ (r i)` under a continuous map exhaust the space as the
 radii `r i` tend to infinity (`TauCeti.aecover_preimage_closedBall`), so the integrals of an
@@ -68,6 +77,13 @@ integrable function over them converge to its integral. A nonnegative function w
 these preimages converge as the radii `r i` tend to infinity has the limit as its integral
 over the whole space (`TauCeti.lintegral_ofReal_eq_of_tendsto_setIntegral_closedBall`). For
 example, the plane `ℝ × ℝ` is exhausted by the Euclidean discs `{‖w‖ ≤ r}` of `ℂ`.
+
+For an order-connected set `s ⊆ ℝ` (an interval) and a function integrable on each tail
+`(x, ∞) ∩ s` with `x ∈ s`, the tail integrals tend to `0` as `x` tends to the right end of `s`
+within `s`, that is along the image `map (↑) atTop` of the filter `atTop` on the subtype `s`
+(`TauCeti.tendsto_setIntegral_Ioi_inter_map_val_atTop`); dually, the integrals over
+`(-∞, x) ∩ s` tend to `0` along `map (↑) atBot`
+(`TauCeti.tendsto_setIntegral_Iio_inter_map_val_atBot`).
 
 For a function integrable on a set `Δ`, excising a shrinking closed ball around a point `ξ` that
 is null for `μ.restrict Δ` recovers `∫ z in Δ, h z ∂μ` as `ε → 0⁺`
@@ -93,6 +109,26 @@ open Set Filter intervalIntegral
 open scoped Topology
 
 namespace MeasureTheory.IntegrableOn
+
+/-- Exponentiating the interval integrals of a real integrable function preserves convergence to
+its improper integral when the upper endpoint tends to infinity. -/
+theorem tendsto_exp_intervalIntegral {P : Type*} {l : Filter P} [l.IsCountablyGenerated]
+    {f : ℝ → ℝ}
+    {μ : Measure ℝ} {a : ℝ} (hf : IntegrableOn f (Ioi a) μ) {b : P → ℝ}
+    (hb : Tendsto b l atTop) :
+    Tendsto (fun p ↦ Real.exp (∫ t in a..b p, f t ∂μ)) l
+      (𝓝 (Real.exp (∫ t in Ioi a, f t ∂μ))) :=
+  Real.continuous_exp.continuousAt.tendsto.comp (intervalIntegral_tendsto_integral_Ioi a hf hb)
+
+/-- The exponential of a finite forward integral of a nonnegative function is bounded by the
+exponential of its full improper integral. -/
+theorem exp_intervalIntegral_le_exp_integral_Ioi {f : ℝ → ℝ} {μ : Measure ℝ}
+    {a b : ℝ} (hf : IntegrableOn f (Ioi a) μ) (hn : ∀ᵐ t ∂μ.restrict (Ioi a), 0 ≤ f t)
+    (hab : a ≤ b) :
+    Real.exp (∫ t in a..b, f t ∂μ) ≤ Real.exp (∫ t in Ioi a, f t ∂μ) := by
+  apply Real.exp_le_exp.mpr
+  rw [intervalIntegral.integral_of_le hab]
+  exact setIntegral_mono_set hf hn (ae_of_all _ fun _ ht ↦ ht.1)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 variable {f : ℝ → E} {a t : ℝ}
@@ -322,6 +358,62 @@ theorem HasCompactSupport.integral_id_mul_deriv_eq_neg_integral (hψc : HasCompa
 
 end IdMulDeriv
 
+section TwoSided
+
+open MeasureTheory
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- A compactly supported `C¹` function on `ℝ` is bounded by half the integral of the norm of
+its derivative: `2 ‖f x‖ ≤ ∫ ‖f'‖`. -/
+theorem HasCompactSupport.two_mul_eNorm_le_lintegral_eNorm_deriv {f : ℝ → F}
+    (hc : HasCompactSupport f) (hf : ContDiff ℝ 1 f) (x : ℝ) :
+    2 * ‖f x‖ₑ ≤ ∫⁻ y, ‖deriv f y‖ₑ := by
+  have hIio : ‖f x‖ₑ ≤ ∫⁻ y in Iio x, ‖deriv f y‖ₑ := by
+    rw [setLIntegral_congr Iio_ae_eq_Iic]
+    exact hc.eNorm_le_lintegral_Ici_deriv hf x
+  -- Apply the bound on `(-∞, -x]` to the reflection `t ↦ f (-t)`.
+  have hIci : ‖f x‖ₑ ≤ ∫⁻ y in Ici x, ‖deriv f y‖ₑ := by
+    have h := (hc.comp_homeomorph (Homeomorph.neg ℝ)).eNorm_le_lintegral_Ici_deriv
+      (hf.comp contDiff_neg) (-x)
+    simp only [Function.comp_def, neg_neg, deriv_comp_neg, eNorm_neg] at h
+    refine h.trans_eq ?_
+    rw [← lintegral_indicator measurableSet_Iic, ← lintegral_indicator measurableSet_Ici,
+      ← lintegral_neg_eq_self]
+    congr 1
+    funext y
+    simp [indicator]
+  calc 2 * ‖f x‖ₑ = ‖f x‖ₑ + ‖f x‖ₑ := two_mul _
+    _ ≤ (∫⁻ y in Iio x, ‖deriv f y‖ₑ) + ∫⁻ y in Ici x, ‖deriv f y‖ₑ := add_le_add hIio hIci
+    _ = ∫⁻ y, ‖deriv f y‖ₑ := by
+      rw [← compl_Ici, add_comm, lintegral_add_compl _ measurableSet_Ici]
+
+/-- A compactly supported `C¹` function `v : ℝ → F` with values in a real inner product space
+satisfies `‖v s‖² ≤ ∫ ‖v‖ ‖v'‖` at every point. -/
+theorem HasCompactSupport.eNorm_sq_le_lintegral_eNorm_mul_eNorm_deriv {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] {v : ℝ → F}
+    (hc : HasCompactSupport v) (hv : ContDiff ℝ 1 v) (s : ℝ) :
+    ‖v s‖ₑ ^ 2 ≤ ∫⁻ r, ‖v r‖ₑ * ‖deriv v r‖ₑ := by
+  have hd (r : ℝ) : HasDerivAt (fun r ↦ ‖v r‖ ^ 2) (2 * inner ℝ (v r) (deriv v r)) r :=
+    ((hv.differentiable one_ne_zero r).hasDerivAt).norm_sq
+  have hle (r : ℝ) : ‖deriv (fun r ↦ ‖v r‖ ^ 2) r‖ₑ ≤ 2 * (‖v r‖ₑ * ‖deriv v r‖ₑ) := by
+    rw [(hd r).deriv, ← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul
+      (norm_nonneg _), ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [norm_mul, Real.norm_ofNat]
+    gcongr
+    exact abs_real_inner_le_norm _ _
+  have hc' : HasCompactSupport fun r ↦ ‖v r‖ ^ 2 :=
+    hc.comp_left (g := fun y : F ↦ ‖y‖ ^ 2) (by simp)
+  have hv' : ContDiff ℝ 1 fun r ↦ ‖v r‖ ^ 2 := hv.norm_sq ℝ
+  have h := hc'.two_mul_eNorm_le_lintegral_eNorm_deriv hv' s
+  rw [eNorm_pow, eNorm_norm] at h
+  refine (ENNReal.mul_le_mul_iff_right two_ne_zero ENNReal.ofNat_ne_top).1 (h.trans ?_)
+  rw [← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
+  exact lintegral_mono hle
+
+end TwoSided
+
 namespace MeasureTheory.AECover
 
 variable {α ι : Type*} [MeasurableSpace α] {μ : Measure α} {l : Filter ι} [l.NeBot]
@@ -366,6 +458,46 @@ theorem tendsto_setIntegral_Icc_prod {ι β F : Type*} [MeasurableSpace β] [Nor
   rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
     inter_eq_left.2 (prod_mono (subset_univ _) subset_rfl)]
 
+/-- **Integrals over a half-strip are limits over its truncations.** Let `T` be measurable and
+`f` integrable on the half-strip `[a, ∞) × T`. If `b i → ∞` along a countably generated filter, the
+integrals of `f` over the rectangles `[a, b i] × T` converge to its integral over the half-strip. -/
+theorem tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod {ι β F : Type*} [MeasurableSpace β]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure (ℝ × β)} {l : Filter ι}
+    [l.IsCountablyGenerated] {a : ℝ} {b : ι → ℝ} (hb : Tendsto b l atTop) {T : Set β}
+    (hT : MeasurableSet T) {f : ℝ × β → F} (hf : IntegrableOn f (Ici a ×ˢ T) μ) :
+    Tendsto (fun i ↦ ∫ z in Icc a (b i) ×ˢ T, f z ∂μ) l (𝓝 (∫ z in Ici a ×ˢ T, f z ∂μ)) := by
+  have hφ : AECover (μ.restrict (Ici a ×ˢ T)) l fun i ↦ Icc a (b i) ×ˢ T :=
+    aecover_restrict_of_ae_imp (measurableSet_Ici.prod hT) (ae_of_all _ fun z hz ↦
+      (hb.eventually_ge_atTop z.1).mono fun _ h ↦ ⟨⟨hz.1, h⟩, hz.2⟩)
+      fun _ ↦ measurableSet_Icc.prod hT
+  refine (hφ.integral_tendsto_of_countably_generated hf).congr fun i ↦ ?_
+  rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
+    inter_eq_left.2 (prod_mono Icc_subset_Ici_self subset_rfl)]
+
+/-- **Integrability over a strip from bounded truncations.** Let `T ⊆ ℝ` be measurable and `f`
+nonnegative on the strip `ℝ × T` and integrable on each truncation `[-n, n] × T`. If the integrals
+of `f` over the truncations are eventually at most `C`, then `f` is integrable on the strip. -/
+theorem integrableOn_univ_prod_of_setIntegral_Icc_prod_le {T : Set ℝ} (hT : MeasurableSet T)
+    {f : ℝ × ℝ → ℝ} {C : ℝ} (hf : ∀ z ∈ univ ×ˢ T, 0 ≤ f z)
+    (hfi : ∀ n : ℕ, IntegrableOn f (Icc (-(n : ℝ)) n ×ˢ T))
+    (hle : ∀ᶠ n : ℕ in atTop, ∫ z in Icc (-(n : ℝ)) n ×ˢ T, f z ≤ C) :
+    IntegrableOn f (univ ×ˢ T) := by
+  have hS : MeasurableSet (univ ×ˢ T : Set (ℝ × ℝ)) := MeasurableSet.univ.prod hT
+  -- The truncations exhaust the strip.
+  have hφ : AECover (volume.restrict (univ ×ˢ T)) atTop fun n : ℕ ↦ Icc (-(n : ℝ)) n ×ˢ T :=
+    aecover_restrict_of_ae_imp hS (ae_of_all _ fun z hz ↦
+      (tendsto_natCast_atTop_atTop.eventually_ge_atTop |z.1|).mono fun _ hn ↦
+        ⟨abs_le.1 hn, hz.2⟩) fun _ ↦ measurableSet_Icc.prod hT
+  have hres (n : ℕ) : (volume.restrict (univ ×ˢ T)).restrict (Icc (-(n : ℝ)) n ×ˢ T) =
+      volume.restrict (Icc (-(n : ℝ)) n ×ˢ T) := by
+    rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
+      inter_eq_left.2 (prod_mono (subset_univ _) subset_rfl)]
+  refine hφ.integrable_of_integral_bounded_of_nonneg_ae C (fun n ↦ ?_)
+    ((ae_restrict_iff' hS).2 (ae_of_all _ hf)) ?_
+  · rw [IntegrableOn, hres]
+    exact hfi n
+  · simpa only [hres] using hle
+
 /-- **Integral bounds over a strip from its truncations.** Let `T ⊆ ℝ` be measurable, and let `f`
 and `g` be nonnegative on the strip `ℝ × T`, with `g` integrable there and `f` integrable on each
 truncation `[-n, n] × T`. If `∫_{[-n, n] × T} f ≤ ∫_{[-n, n] × T} g + e n` with errors `e n → 0`,
@@ -377,22 +509,20 @@ theorem integrableOn_univ_prod_and_setIntegral_le_of_setIntegral_Icc_prod_le_add
     (hle : ∀ n : ℕ, ∫ z in Icc (-(n : ℝ)) n ×ˢ T, f z ≤
       (∫ z in Icc (-(n : ℝ)) n ×ˢ T, g z) + e n) :
     IntegrableOn f (univ ×ˢ T) ∧ ∫ z in univ ×ˢ T, f z ≤ ∫ z in univ ×ˢ T, g z := by
-  have hS : MeasurableSet (univ ×ˢ T : Set (ℝ × ℝ)) := MeasurableSet.univ.prod hT
-  -- The truncations exhaust the strip.
-  have hφ : AECover (volume.restrict (univ ×ˢ T)) atTop fun n : ℕ ↦ Icc (-(n : ℝ)) n ×ˢ T :=
-    aecover_restrict_of_ae_imp hS (ae_of_all _ fun z hz ↦
-      (tendsto_natCast_atTop_atTop.eventually_ge_atTop |z.1|).mono fun _ hn ↦
-        ⟨abs_le.1 hn, hz.2⟩) fun _ ↦ measurableSet_Icc.prod hT
-  have hres (n : ℕ) : (volume.restrict (univ ×ˢ T)).restrict (Icc (-(n : ℝ)) n ×ˢ T) =
-      volume.restrict (Icc (-(n : ℝ)) n ×ˢ T) := by
-    rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
-      inter_eq_left.2 (prod_mono (subset_univ _) subset_rfl)]
-  refine hφ.integrable_and_integral_le_of_setIntegral_le_add
-    ((ae_restrict_iff' hS).2 (ae_of_all _ hf)) ((ae_restrict_iff' hS).2 (ae_of_all _ hg))
-    (fun n ↦ ?_) hgi he (Eventually.of_forall fun n ↦ ?_)
-  · rw [IntegrableOn, hres]
-    exact hfi n
-  · simpa only [hres] using hle n
+  have hn : Tendsto (fun n : ℕ ↦ -(n : ℝ)) atTop atBot :=
+    tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop
+  -- The integrals of `g` over the truncations are at most its integral over the strip.
+  have hgle (n : ℕ) : ∫ z in Icc (-(n : ℝ)) n ×ˢ T, g z ≤ ∫ z in univ ×ˢ T, g z :=
+    setIntegral_mono_set hgi ((ae_restrict_iff' (MeasurableSet.univ.prod hT)).2 (ae_of_all _ hg))
+      (Eventually.of_forall (prod_mono (subset_univ _) subset_rfl))
+  have hfint : IntegrableOn f (univ ×ˢ T) :=
+    integrableOn_univ_prod_of_setIntegral_Icc_prod_le hT (C := (∫ z in univ ×ˢ T, g z) + 1) hf hfi
+      ((he.eventually (gt_mem_nhds zero_lt_one)).mono fun n hen ↦
+        (hle n).trans (add_le_add (hgle n) hen.le))
+  refine ⟨hfint, le_of_tendsto_of_tendsto
+    (tendsto_setIntegral_Icc_prod hn tendsto_natCast_atTop_atTop hT hfint) ?_
+    (Eventually.of_forall hle)⟩
+  simpa using (tendsto_setIntegral_Icc_prod hn tendsto_natCast_atTop_atTop hT hgi).add he
 
 /-- **The preimages of growing balls exhaust the space.** If the radii `r i` tend to infinity along
 `l`, the preimages of the balls `closedBall x₀ (r i)` under a continuous map `g` form an
@@ -473,6 +603,56 @@ theorem norm_integral_Ioi_le_of_three_pieces {E : Type*} [NormedAddCommGroup E]
     hφ₂ hφ₃, ← add_assoc]
   exact (norm_add₃_le).trans (add_le_add_three (hn measurableSet_Ioc hi₁ hb₁)
     (hn measurableSet_Ioc hi₂ hb₂) (hn measurableSet_Ioi hi₃ hb₃))
+
+section Tails
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure ℝ} {g : ℝ → E}
+  {s : Set ℝ}
+
+/-- **Right tails of an integral vanish.** Let `s` be order-connected (an interval). If `g` is
+integrable on each tail `(x, ∞) ∩ s` with `x ∈ s`, then `∫_{(x, ∞) ∩ s} g → 0` as `x` tends to
+the right end of `s` within `s`. -/
+theorem tendsto_setIntegral_Ioi_inter_map_val_atTop (hs : s.OrdConnected)
+    (hg : ∀ x ∈ s, IntegrableOn g (Ioi x ∩ s) μ) :
+    Tendsto (fun x ↦ ∫ v in Ioi x ∩ s, g v ∂μ) (map ((↑) : s → ℝ) atTop) (𝓝 0) := by
+  rcases isEmpty_or_nonempty s with hs0 | hne
+  · rw [filter_eq_bot_of_isEmpty (atTop : Filter s), map_bot]
+    exact tendsto_bot
+  obtain ⟨x₀⟩ := hne
+  have h := tendsto_setIntegral_of_antitone (μ := μ) (f := g)
+    (s := fun x : s ↦ Ioi (x : ℝ) ∩ s) (fun _ ↦ measurableSet_Ioi.inter hs.measurableSet)
+    (fun _ _ hxy ↦ inter_subset_inter_left _ (Ioi_subset_Ioi hxy)) ⟨x₀, hg x₀ x₀.property⟩
+  have h0 : ⋂ x : s, Ioi (x : ℝ) ∩ s = ∅ := eq_empty_of_forall_notMem fun v hv ↦ by
+    have hv' := mem_iInter.1 hv
+    exact lt_irrefl v (hv' ⟨v, (hv' x₀).2⟩).1
+  rw [h0, setIntegral_empty] at h
+  exact tendsto_map'_iff.2 h
+
+/-- **Left tails of an integral vanish.** Let `s` be order-connected (an interval). If `g` is
+integrable on each tail `(-∞, x) ∩ s` with `x ∈ s`, then `∫_{(-∞, x) ∩ s} g → 0` as `x` tends
+to the left end of `s` within `s`. -/
+theorem tendsto_setIntegral_Iio_inter_map_val_atBot (hs : s.OrdConnected)
+    (hg : ∀ x ∈ s, IntegrableOn g (Iio x ∩ s) μ) :
+    Tendsto (fun x ↦ ∫ v in Iio x ∩ s, g v ∂μ) (map ((↑) : s → ℝ) atBot) (𝓝 0) := by
+  rcases isEmpty_or_nonempty s with hs0 | hne
+  · rw [filter_eq_bot_of_isEmpty (atBot : Filter s), map_bot]
+    exact tendsto_bot
+  obtain ⟨x₀⟩ := hne
+  -- the sets `(-∞, x) ∩ s` decrease as `x` decreases, that is along `atTop` of the order dual
+  -- `sᵒᵈ`, which is `atBot` of `s` by definition (as in Mathlib's dual lemmas, e.g. `atBot_basis`)
+  have h := tendsto_setIntegral_of_antitone (μ := μ) (f := g)
+    (s := fun x : sᵒᵈ ↦ Iio ((OrderDual.ofDual x : s) : ℝ) ∩ s)
+    (fun _ ↦ measurableSet_Iio.inter hs.measurableSet)
+    (fun _ _ hxy ↦ inter_subset_inter_left _ (Iio_subset_Iio hxy))
+    ⟨OrderDual.toDual x₀, hg x₀ x₀.property⟩
+  have h0 : ⋂ x : sᵒᵈ, Iio ((OrderDual.ofDual x : s) : ℝ) ∩ s = ∅ :=
+    eq_empty_of_forall_notMem fun v hv ↦ by
+      have hv' := mem_iInter.1 hv
+      exact lt_irrefl v (hv' (OrderDual.toDual ⟨v, (hv' (OrderDual.toDual x₀)).2⟩)).1
+  rw [h0, setIntegral_empty] at h
+  exact tendsto_map'_iff.2 h
+
+end Tails
 
 end TauCeti
 

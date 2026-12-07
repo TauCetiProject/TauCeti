@@ -19,6 +19,7 @@ public import TauCeti.Geometry.Manifold.Sheaf.ContMDiff
 public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.Complex.Chart
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 -- Supplies `exists_germ_eq` for stalks of ring-valued presheaves.
 import Mathlib.Algebra.Category.Ring.FilteredColimits
 
@@ -42,7 +43,8 @@ For a manifold in universe zero, forgetting its module structure gives the same 
 presheaf of functions as the holomorphic ring sheaf.
 Evaluation of germs gives a surjective ring homomorphism from each stalk to `ℂ`.
 Holomorphic maps induce morphisms to the pushed-forward structure sheaf by precomposition,
-and pull back holomorphic germs (`stalkPrecomp`), functorially and preserving their values.
+and pull back holomorphic germs (`stalkPrecomp`), functorially and preserving their values;
+`precompTop` is the precomposition on global holomorphic functions.
 The same precomposition is a morphism of presheaves of complex vector spaces
 (`holomorphicStructureSheafModules.homOfContMDiff`), an isomorphism when the map has a holomorphic
 inverse (`holomorphicStructureSheafModules.isIso_homOfContMDiff`); this is how the Čech cohomology
@@ -354,6 +356,21 @@ theorem precomp_apply (f : X → Y) (hf : ContMDiff I J ω f) (U : (Opens Y)ᵒ�
       ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (unop U))))
       (no_index (precomp I X f hf U g)) x = toFun J Y U g ⟨f x.val, x.property⟩ := (rfl)
 
+/-- Precomposition by a complex analytic map, on the rings of global holomorphic functions. Unlike
+`precomp I X f hf (op ⊤)`, whose codomain is the ring of sections over the preimage of `⊤`, its
+codomain is the ring of global sections, so that it maps ideals of global sections to ideals of
+global sections. -/
+def precompTop (f : X → Y) (hf : ContMDiff I J ω f) :
+    (holomorphicStructureSheaf J Y).presheaf.obj (op ⊤) →+*
+      (holomorphicStructureSheaf I X).presheaf.obj (op ⊤) :=
+  precomp I X f hf (op ⊤)
+
+/-- Pointwise, `precompTop I X f hf` sends a global holomorphic function `g` to `g ∘ f`. -/
+@[simp]
+theorem precompTop_apply (f : X → Y) (hf : ContMDiff I J ω f)
+    (g : (holomorphicStructureSheaf J Y).presheaf.obj (op ⊤)) (x : ↥(⊤ : Opens X)) :
+    toFun I X (op ⊤) (precompTop I X f hf g) x = toFun J Y (op ⊤) g ⟨f x.val, trivial⟩ := (rfl)
+
 /-- A complex analytic map induces a morphism `𝒪_Y ⟶ f_*𝒪_X` by precomposition. -/
 def homOfContMDiff (f : X → Y) (hf : ContMDiff I J ω f) :
     holomorphicStructureSheaf J Y ⟶
@@ -419,6 +436,15 @@ theorem stalkPrecomp_germ (f : X → Y) (hf : ContMDiff I J ω f) (x : X) (U : O
     (TopCat.Presheaf.stalkPushforward_germ_apply CommRingCat (TopCat.ofHom ⟨f, hf.continuous⟩)
       (holomorphicStructureSheaf I X).presheaf U x hx (precomp I X f hf (op U) g))
 
+/-- The pullback of the germ of a global section is the germ of the precomposed global section. -/
+theorem stalkPrecomp_germ_top (f : X → Y) (hf : ContMDiff I J ω f) (x : X)
+    (g : (holomorphicStructureSheaf J Y).presheaf.obj (op ⊤)) :
+    stalkPrecomp I X f hf x
+      (ConcreteCategory.hom ((holomorphicStructureSheaf J Y).presheaf.germ ⊤ (f x) trivial) g) =
+      ConcreteCategory.hom ((holomorphicStructureSheaf I X).presheaf.germ ⊤ x trivial)
+        (precompTop I X f hf g) :=
+  stalkPrecomp_germ I X f hf x ⊤ trivial g
+
 /-- Pulling a germ back along `f` preserves its value: the value at `x` of the pullback is the
 value at `f x` of the germ. -/
 @[simp]
@@ -428,6 +454,17 @@ theorem eval_stalkPrecomp (f : X → Y) (hf : ContMDiff I J ω f) (x : X)
   obtain ⟨U, hx, g, rfl⟩ := (holomorphicStructureSheaf J Y).presheaf.exists_germ_eq s
   rw [stalkPrecomp_germ, eval_germ]
   exact (eval_germ I X _ x hx _).trans (precomp_apply I X f hf (op U) g ⟨x, hx⟩)
+
+/-- Pulling global holomorphic functions back along the identity does nothing. -/
+@[simp]
+theorem precompTop_id : precompTop I X id contMDiff_id = RingHom.id _ := by
+  apply RingHom.ext
+  intro g
+  apply holomorphicStructureSheaf.ext
+  intro x
+  rw [precompTop_apply, RingHom.id_apply]
+  obtain ⟨x, hx⟩ := x
+  rfl
 
 /-- Pulling germs back along the identity does nothing. -/
 @[simp]

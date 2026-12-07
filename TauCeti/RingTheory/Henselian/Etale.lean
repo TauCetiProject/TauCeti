@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.CommRing
+public import Mathlib.Algebra.MvPolynomial.PDeriv
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Unramified.LocalStructure
 
+import Mathlib.Algebra.MvPolynomial.Eval
+import Mathlib.RingTheory.Smooth.StandardSmooth
 import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Henselian.Section
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
@@ -50,6 +55,12 @@ and this property characterises Henselian local rings (`TauCeti.HenselianLocalRi
   unique retractions at primes over `𝔪_R` with trivial residue field extension (Stacks, Tag 04GG).
 * `TauCeti.HenselianLocalRing.comp_bijective_of_algebra`: the relative form for an étale algebra
   over an arbitrary base `R` and a Henselian local `R`-algebra `S`.
+* `TauCeti.HenselianLocalRing.existsUnique_aeval_eq_zero`: general multivariate Hensel's lemma for a
+  finite system `f : ι → MvPolynomial ι A` vanishing at a residue-field point `a₀` with invertible
+  Jacobian determinant, proved via `comp_bijective` on the Jacobian localization of
+  `MvPolynomial ι A ⧸ (f i)`.
+* `TauCeti.HenselianLocalRing.exists_eq_aeval`: fixed-point corollary for a finite system
+  `x i = p i x` whose constant and linear coefficients lie in `maximalIdeal A`.
 
 ## References
 
@@ -58,6 +69,13 @@ and this property characterises Henselian local rings (`TauCeti.HenselianLocalRi
 * [Stacks Project, Lemma 10.153.11, Tag 08HQ](https://stacks.math.columbia.edu/tag/08HQ), unique
   lifting of residue field points of an étale algebra to a Henselian local algebra over an
   arbitrary base.
+
+## Provenance
+
+`TauCeti.HenselianLocalRing.exists_eq_aeval` is adapted from the multivariate Hensel lifting lemma
+used in `src/Lib/Cohomology/ProperBaseChange/LineCharts.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), proved here via
+`TauCeti.HenselianLocalRing.comp_bijective`.
 -/
 
 public section
@@ -113,7 +131,7 @@ theorem comp_bijective [Algebra.Etale R S] :
       ((Algebra.ofId R (ResidueField R)).comp : (S →ₐ[R] R) → S →ₐ[R] ResidueField R) := by
   -- Uniqueness holds for unramified algebras, as the maximal ideal is the Jacobson radical.
   refine ⟨fun φ₁ φ₂ h ↦ Algebra.FormallyUnramified.ext_of_quotient_eq R S
-    (maximalIdeal R) (maximalIdeal_le_jacobson ⊥) (AlgHom.ext fun s ↦ ?_), fun ψ ↦ ?_⟩
+    (maximalIdeal R) (ringJacobson_eq_maximalIdeal R).ge (AlgHom.ext fun s ↦ ?_), fun ψ ↦ ?_⟩
   · simpa [Ideal.Quotient.eq, ← residue_ne_zero_iff_isUnit, sub_eq_zero] using AlgHom.congr_fun h s
   -- Invert some `g ∉ ker ψ` to make `S` standard étale, and extend `ψ` to `S[1/g]`.
   have : (RingHom.ker ψ).IsPrime := RingHom.ker_isPrime ψ
@@ -239,6 +257,156 @@ theorem comp_bijective_of_algebra :
     (comp_bijective (R := S) (S := S ⊗[R] A))
 
 end Relative
+
+section Multivariate
+
+open _root_.Algebra MvPolynomial
+
+private theorem existsUnique_aeval_eq_zero_univ.{w} {A : Type w} [CommRing A]
+    [HenselianLocalRing A] {ι : Type w} [Fintype ι] [DecidableEq ι] {f : ι → MvPolynomial ι A}
+    {a₀ : ι → ResidueField A} (h0 : ∀ i : ι, MvPolynomial.aeval a₀ (f i) = 0)
+    (hjac : IsUnit (Matrix.of fun i j ↦ MvPolynomial.aeval a₀ (MvPolynomial.pderiv j (f i))).det) :
+    ∃! x : ι → A, (∀ i, residue A (x i) = a₀ i) ∧ ∀ i, MvPolynomial.aeval x (f i) = 0 := by
+  let Q := MvPolynomial ι A ⧸ Ideal.span (Set.range f)
+  let Z : PreSubmersivePresentation A Q ι ι :=
+    PreSubmersivePresentation.naive (v := f) _ Function.injective_id
+  let L : PreSubmersivePresentation Q (Localization.Away Z.jacobian) PUnit PUnit :=
+    PreSubmersivePresentation.localizationAway _ Z.jacobian
+  have hL : IsUnit (L.comp Z).jacobian := by
+    simp [L, Algebra.smul_def, IsLocalization.Away.algebraMap_isUnit
+      (S := Localization.Away Z.jacobian) Z.jacobian]
+  have : Algebra.IsStandardSmoothOfRelativeDimension 0 A (Localization.Away Z.jacobian) :=
+    SubmersivePresentation.isStandardSmoothOfRelativeDimension ⟨L.comp Z, hL⟩ (tsub_self _)
+  -- The residue-field point `a₀` gives a `k`-point of `Q` at which `Z.jacobian` is a unit.
+  let ev₀ : MvPolynomial ι A →ₐ[A] ResidueField A := MvPolynomial.aeval a₀
+  have hker : ∀ a ∈ Ideal.span (Set.range f), ev₀ a = 0 := fun _ ha ↦
+    RingHom.mem_ker.mp (Ideal.span_le.2 (Set.range_subset_iff.2 h0) ha)
+  let πQ : Q →ₐ[A] ResidueField A := Ideal.Quotient.liftₐ _ ev₀ hker
+  have hunit : IsUnit (πQ Z.jacobian) := by
+    rw [Z.jacobian_eq_jacobiMatrix_det]
+    have hdet : πQ (algebraMap Z.Ring Q Z.jacobiMatrix.det) = ev₀ Z.jacobiMatrix.det :=
+      Ideal.Quotient.liftₐ_apply _ ev₀ hker Z.jacobiMatrix.det
+    rw [hdet, ev₀.map_det, ← Matrix.det_transpose]
+    convert hjac using 2
+    ext i j
+    exact congrArg ev₀ (Z.jacobiMatrix_apply j i)
+  -- Lift the residue-field section across the étale localization via `comp_bijective`.
+  let π : Localization.Away Z.jacobian →ₐ[A] ResidueField A :=
+    IsLocalization.Away.liftAlgHom Z.jacobian hunit
+  obtain ⟨σ, hσ, hσ_uniq⟩ := TauCeti.HenselianLocalRing.existsUnique_algHom_comp_eq
+    (R := A) (S := Localization.Away Z.jacobian) π
+  let toLoc : Q →ₐ[A] Localization.Away Z.jacobian :=
+    IsScalarTower.toAlgHom A Q (Localization.Away Z.jacobian)
+  let σQ : Q →ₐ[A] A := σ.comp toLoc
+  refine ⟨fun i ↦ σQ (Z.val i), ⟨fun i ↦ ?_, fun i ↦ ?_⟩, fun y ⟨hy_res, hy_zero⟩ ↦ ?_⟩
+  · have hcomp := AlgHom.congr_fun hσ (toLoc (Z.val i))
+    have hval0 : πQ (Z.val i) = a₀ i := MvPolynomial.aeval_X a₀ i
+    simpa [σQ, π, toLoc, ResidueField.algebraMap_eq, hval0] using hcomp
+  · have hrel : MvPolynomial.aeval Z.val (f i) = 0 := Z.aeval_val_relation i
+    rw [← MvPolynomial.comp_aeval_apply, hrel, map_zero]
+  · -- Any solution `y` factors through `Q`, inverts `Z.jacobian`, and hence lifts `π`.
+    have hy_ker : ∀ a ∈ Ideal.span (Set.range f), MvPolynomial.aeval y a = 0 := fun _ ha ↦
+      RingHom.mem_ker.mp (Ideal.span_le.2 (Set.range_subset_iff.2 hy_zero) ha)
+    let τQ : Q →ₐ[A] A := Ideal.Quotient.liftₐ _ (MvPolynomial.aeval y) hy_ker
+    have hτQ_res : (Algebra.ofId A (ResidueField A)).comp τQ = πQ := by
+      apply Ideal.Quotient.algHom_ext
+      rw [AlgHom.comp_assoc, Ideal.Quotient.liftₐ_comp, Ideal.Quotient.liftₐ_comp]
+      ext i
+      rw [AlgHom.comp_apply, Algebra.ofId_apply, ResidueField.algebraMap_eq, MvPolynomial.aeval_X]
+      simpa [ev₀] using hy_res i
+    have hτQ_unit : IsUnit (τQ Z.jacobian) := by
+      rw [← residue_ne_zero_iff_isUnit, ← ResidueField.algebraMap_eq, ← Algebra.ofId_apply,
+        ← AlgHom.comp_apply, hτQ_res]
+      exact hunit.ne_zero
+    let τ : Localization.Away Z.jacobian →ₐ[A] A :=
+      IsLocalization.Away.liftAlgHom Z.jacobian hτQ_unit
+    have hτ_apply (q : Q) : τ (algebraMap Q (Localization.Away Z.jacobian) q) = τQ q :=
+      IsLocalization.lift_eq _ q
+    have hπ_apply (q : Q) : π (algebraMap Q (Localization.Away Z.jacobian) q) = πQ q :=
+      IsLocalization.lift_eq _ q
+    have hτ_eq : τ = σ := hσ_uniq τ <| AlgHom.toRingHom_injective <|
+      IsLocalization.ringHom_ext (Submonoid.powers Z.jacobian) <| RingHom.ext fun q ↦ by
+        simp only [RingHom.comp_apply, AlgHom.coe_toRingHom, AlgHom.comp_apply, hτ_apply, hπ_apply]
+        exact AlgHom.congr_fun hτQ_res q
+    funext i
+    have hval : τQ (Z.val i) = y i := MvPolynomial.aeval_X y i
+    rw [← hval, ← hτ_apply (Z.val i), hτ_eq]
+    exact (AlgHom.comp_apply σ toLoc (Z.val i)).symm
+
+/-- **Multivariate Hensel's lemma for a Henselian local ring.** Let `f : ι → MvPolynomial ι A` be
+a finite system of polynomials over a Henselian local ring `A`, and let `a₀ : ι → ResidueField A`
+be a residue-field root of `f` at which the Jacobian determinant `det (∂fᵢ/∂xⱼ (a₀))` is a unit.
+Then `a₀` lifts uniquely to a root `x : ι → A` of `f`. -/
+theorem existsUnique_aeval_eq_zero.{w, v} {A : Type w} [CommRing A] [HenselianLocalRing A]
+    {ι : Type v} [Fintype ι] [DecidableEq ι] {f : ι → MvPolynomial ι A}
+    {a₀ : ι → ResidueField A} (h0 : ∀ i : ι, MvPolynomial.aeval a₀ (f i) = 0)
+    (hjac : IsUnit (Matrix.of fun i j ↦ MvPolynomial.aeval a₀ (MvPolynomial.pderiv j (f i))).det) :
+    ∃! x : ι → A, (∀ i, residue A (x i) = a₀ i) ∧ ∀ i, MvPolynomial.aeval x (f i) = 0 := by
+  let e' : ULift.{w} (Fin (Fintype.card ι)) ≃ ι := Equiv.ulift.trans (Fintype.equivFin ι).symm
+  have h0' : ∀ i, MvPolynomial.aeval (a₀ ∘ e') (MvPolynomial.rename e'.symm (f (e' i))) = 0 := by
+    intro i
+    rw [MvPolynomial.aeval_rename]
+    simpa [Function.comp_def] using h0 (e' i)
+  have hjac' : IsUnit (Matrix.of fun i j ↦
+      MvPolynomial.aeval (a₀ ∘ e')
+        (MvPolynomial.pderiv j (MvPolynomial.rename e'.symm (f (e' i))))).det := by
+    have hmat : (Matrix.of fun i j ↦
+        MvPolynomial.aeval (a₀ ∘ e')
+          (MvPolynomial.pderiv j (MvPolynomial.rename e'.symm (f (e' i))))) =
+        (Matrix.of fun i j ↦
+          MvPolynomial.aeval a₀ (MvPolynomial.pderiv j (f i))).submatrix e' e' := by
+      ext i j
+      simp only [Matrix.of_apply, Matrix.submatrix_apply]
+      have hp : MvPolynomial.pderiv j (MvPolynomial.rename e'.symm (f (e' i))) =
+          MvPolynomial.rename e'.symm (MvPolynomial.pderiv (e' j) (f (e' i))) := by
+        simpa using MvPolynomial.pderiv_rename e'.symm.injective (e' j) (f (e' i))
+      rw [hp, MvPolynomial.aeval_rename]
+      simp [Function.comp_def]
+    rw [hmat, Matrix.det_submatrix_equiv_self]
+    exact hjac
+  obtain ⟨x, ⟨hx_res, hx_zero⟩, hx_uniq⟩ := existsUnique_aeval_eq_zero_univ h0' hjac'
+  refine ⟨fun i ↦ x (e'.symm i), ⟨fun i ↦ ?_, fun i ↦ ?_⟩, fun y ⟨hy_res, hy_zero⟩ ↦ ?_⟩
+  · simpa using hx_res (e'.symm i)
+  · have hi := hx_zero (e'.symm i)
+    rw [e'.apply_symm_apply, MvPolynomial.aeval_rename] at hi
+    simpa [Function.comp_def] using hi
+  · have hy : (fun i ↦ y (e' i)) = x := hx_uniq (fun i ↦ y (e' i)) ⟨fun i ↦ hy_res (e' i),
+      fun i ↦ by
+        rw [MvPolynomial.aeval_rename]
+        simpa [Function.comp_def] using hy_zero (e' i)⟩
+    funext i
+    simpa using congrFun hy (e'.symm i)
+
+/-- **Multivariate Hensel fixed-point lemma.** If the constant and linear coefficients of
+`p i : MvPolynomial ι A` lie in `IsLocalRing.maximalIdeal A`, then the system
+`x i = MvPolynomial.aeval x (p i)` has a solution `x : ι → A`. -/
+theorem exists_eq_aeval.{w, v} {A : Type w} [CommRing A] [HenselianLocalRing A]
+    {ι : Type v} [Finite ι] {p : ι → MvPolynomial ι A}
+    (h0 : ∀ i : ι, (p i).coeff 0 ∈ maximalIdeal A)
+    (h1 : ∀ i j : ι, (p i).coeff (Finsupp.single j 1) ∈ maximalIdeal A) :
+    ∃ x : ι → A, ∀ i : ι, x i = MvPolynomial.aeval x (p i) := by
+  classical
+  let := Fintype.ofFinite ι
+  have hzero {q : MvPolynomial ι A} (hq : q.coeff 0 ∈ maximalIdeal A) :
+      MvPolynomial.aeval (0 : ι → ResidueField A) q = 0 := by
+    simpa [MvPolynomial.constantCoeff_eq, residue_eq_zero_iff] using hq
+  obtain ⟨x, ⟨-, hx⟩, -⟩ := existsUnique_aeval_eq_zero (f := fun i ↦ MvPolynomial.X i - p i)
+    (a₀ := 0)
+    (fun i ↦ by simpa using hzero (h0 i))
+    (by
+      have hmat : (Matrix.of fun i j ↦
+          MvPolynomial.aeval (0 : ι → ResidueField A)
+            (MvPolynomial.pderiv j (MvPolynomial.X i - p i))) = 1 := by
+        ext i j
+        have hd : MvPolynomial.aeval (0 : ι → ResidueField A) (MvPolynomial.pderiv j (p i)) = 0 :=
+          hzero (by simpa [MvPolynomial.coeff_pderiv] using h1 i j)
+        rw [Matrix.of_apply, map_sub, map_sub, hd, sub_zero]
+        simp [Matrix.one_apply, Pi.single_apply]
+      rw [hmat, Matrix.det_one]
+      exact isUnit_one)
+  exact ⟨x, fun i ↦ sub_eq_zero.mp (by simpa using hx i)⟩
+
+end Multivariate
 
 end HenselianLocalRing
 

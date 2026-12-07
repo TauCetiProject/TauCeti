@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Ring.Hom.InjSurj
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.Span.Defs
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.Integers
+public import Mathlib.RingTheory.Valuation.ValuationRing
+import Mathlib.GroupTheory.ArchimedeanDensely
 
 /-!
 # Rings of integers: domains and perfection
@@ -34,6 +38,11 @@ integers of the pulled-back valuation `v.comap σ`. A bound `v (f y) ≤ γ` on 
 `σ`-semilinear map `f` on a set persists on the span of that set over this ring, by the ultrametric
 inequality.
 
+For a valuation `v` on a field, an element of `v.integer` reduces to `0` in the residue field
+exactly when its valuation is strictly less than `1`; consequently a pair of elements of
+`v.integer` has maximum valuation `1` exactly when its reduction is nonzero. An element `c` with
+`v (c ^ n - a) ≤ 1` for some integral `a` and `n ≠ 0` is itself integral.
+
 ## Main results
 
 * `Valuation.Integers.isDomain`: the ring of integers of a domain is a domain.
@@ -46,6 +55,31 @@ inequality.
 * `Valuation.units_smul_integer`: a unit of valuation one maps the ring of integers onto itself.
 * `Valuation.map_apply_le_of_mem_span_comap_integer`: a valuation bound on the values of a
   semilinear map on a set holds on its span over the pulled-back ring of integers.
+* `Valuation.eventually_pow_mul_mem_integer`, `Valuation.exists_pow_mul_mem_integer`: for a
+  `MulArchimedean` value group, sufficiently high powers of a contracting element clear the
+  denominators of an element or finite family.
+* `Valuation.eventually_inv_mul_pow_lt`: for a `MulArchimedean` value group, powers of a strictly
+  contracting ratio eventually fall below any positive threshold.
+* `Valuation.exists_mul_pow_mul_mem_integer_and_not_forall_pow_mul_mem_integer`: a nonintegral
+  finite family has a last nonintegral multiple by powers of a contracting element.
+* `Valuation.eventually_map_mul_pow_le_one`: for a strictly valuation-increasing tuple `s : m → Rˣ`
+  on a finite preordered index type `m` with `[MulArchimedean Γ₀ˣ]`, the conjugated strictly
+  upper-triangular entries `(s i)^k * a i j * (s j)⁻ᵏ` (`i < j`) eventually have valuation `≤ 1`.
+* `Valuation.map_le_one_of_map_pow_sub_le_one`: if `v (c ^ n - a) ≤ 1` and `v a ≤ 1` with
+  `n ≠ 0`, then `v c ≤ 1`.
+* `Valuation.integer.residue_eq_zero_iff_valuation_lt_one`: for a valuation on a field, an element
+  of `v.integer` reduces to `0` in the residue field iff its valuation is `< 1`.
+* `Valuation.integer.prodMap_residue_eq_zero_iff`,
+  `Valuation.integer.max_valuation_eq_one_iff_prodMap_residue_ne_zero`: a pair in
+  `v.integer × v.integer` reduces to `0` iff the maximum of its valuations is `< 1`, and so has
+  maximum valuation `1` iff its reduction is nonzero.
+
+## Provenance
+
+* `Valuation.eventually_map_mul_pow_le_one` is adapted from grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
+  `New.eventually_v_mul_pow_le_one` in `src/Lib/LocalGL/Iwahori/ParahoricStructure.lean`,
+  generalized to `[MulArchimedean Γ₀ˣ]`.
 -/
 
 public section
@@ -148,5 +182,117 @@ theorem map_apply_le_of_mem_span_comap_integer {S M : Type*} [Ring S] [AddCommMo
       simpa [Valuation.comap_apply] using (Valuation.mem_integer_iff _ _).mp e.property
     rw [Subring.smul_def, map_smulₛₗ, smul_eq_mul, map_mul]
     exact mul_le_of_le_one_of_le he hy
+
+/-- For a valuation into a `MulArchimedean` value group, multiplying any element `x` by
+sufficiently high powers of a contracting element `π` (`v π < 1`) lands in `v.integer`. -/
+theorem eventually_pow_mul_mem_integer {K Γ₀ : Type*} [Ring K] [LinearOrderedCommGroupWithZero Γ₀]
+    [MulArchimedean Γ₀] (v : Valuation K Γ₀) {π : K} (hπ : v π < 1) (x : K) :
+    ∀ᶠ n : ℕ in Filter.atTop, π ^ n * x ∈ v.integer := by
+  by_cases h0 : v x = 0
+  · exact Filter.Eventually.of_forall fun n ↦ by simp [Valuation.mem_integer_iff, h0]
+  · obtain ⟨N, hN⟩ := exists_pow_lt₀ hπ (Units.mk0 (v x)⁻¹ (inv_ne_zero h0))
+    refine Filter.eventually_atTop.mpr ⟨N, fun n hn ↦ ?_⟩
+    rw [Valuation.mem_integer_iff, map_mul, map_pow]
+    calc v π ^ n * v x
+        ≤ v π ^ N * v x :=
+          mul_le_mul_of_nonneg_right (pow_le_pow_right_of_le_one' hπ.le hn) zero_le
+      _ ≤ (v x)⁻¹ * v x := mul_le_mul_of_nonneg_right hN.le zero_le
+      _ = 1 := inv_mul_cancel₀ h0
+
+/-- A finite family of elements of a ring with a `MulArchimedean` valuation becomes integral after
+multiplication by a sufficiently large power of any contracting element (`v π < 1`). -/
+theorem exists_pow_mul_mem_integer {K Γ₀ : Type*} [Ring K] [LinearOrderedCommGroupWithZero Γ₀]
+    [MulArchimedean Γ₀] (v : Valuation K Γ₀) {ι : Type*} [Finite ι] {π : K}
+    (hπ : v π < 1) (x : ι → K) :
+    ∃ n : ℕ, ∀ i, π ^ n * x i ∈ v.integer :=
+  (Filter.eventually_all.mpr fun i ↦ v.eventually_pow_mul_mem_integer hπ (x i)).exists
+
+/-- For a contracting element `π` (`v π < 1`), a nonintegral finite family `x` has a multiple
+`π ^ n * x` by a nonnegative power of `π` which is still nonintegral, while `π * (π ^ n * x)` is
+integral. -/
+theorem exists_mul_pow_mul_mem_integer_and_not_forall_pow_mul_mem_integer {K Γ₀ : Type*} [Ring K]
+    [LinearOrderedCommGroupWithZero Γ₀] [MulArchimedean Γ₀] (v : Valuation K Γ₀)
+    {ι : Type*} [Finite ι] {π : K} (hπ : v π < 1) (x : ι → K)
+    (hx : ¬ ∀ i, x i ∈ v.integer) :
+    ∃ n : ℕ, (∀ i, π * (π ^ n * x i) ∈ v.integer) ∧ ¬ ∀ i, π ^ n * x i ∈ v.integer := by
+  obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (p := fun n ↦ ∀ i, π ^ n * x i ∈ v.integer) (by simpa using hx)
+    (v.exists_pow_mul_mem_integer hπ x)
+  exact ⟨n, by simpa only [pow_succ', mul_assoc] using hn', hn⟩
+
+/-- If `s : m → Rˣ` has strictly increasing valuations on a finite preordered index type `m` and
+`Γ₀ˣ` is multiplicatively Archimedean, then for any `a : m → m → R` the `diag(s^k)`-conjugated
+strictly upper-triangular entries `(s i)^k * a i j * (s j)⁻ᵏ` (`i < j`) eventually have valuation
+at most `1`. -/
+theorem eventually_map_mul_pow_le_one {m : Type*} [Finite m] [Preorder m] {R Γ₀ : Type*} [Ring R]
+    [LinearOrderedCommGroupWithZero Γ₀] [MulArchimedean Γ₀ˣ] (v : Valuation R Γ₀) {s : m → Rˣ}
+    (hs : StrictMono fun i ↦ v (s i : R)) (a : m → m → R) :
+    ∀ᶠ k : ℕ in Filter.atTop, ∀ ⦃i j : m⦄, i < j →
+      v ((s i : R) ^ k * a i j * ((s j)⁻¹ : Rˣ).val ^ k) ≤ 1 := by
+  have : MulArchimedean Γ₀ := Units.mulArchimedean_iff.mp inferInstance
+  simp only [Filter.eventually_all]
+  intro i j hij
+  have hπ : v ((s i : R) * ((s j)⁻¹ : Rˣ).val) < 1 := by
+    rw [map_mul, map_units_inv, ← div_eq_mul_inv,
+      div_lt_one₀ (pos_iff_ne_zero.mpr ((s j).isUnit.map v).ne_zero)]
+    exact hs hij
+  filter_upwards [v.eventually_pow_mul_mem_integer hπ (a i j)] with k hk
+  rw [Valuation.mem_integer_iff, map_mul, map_pow, map_mul, mul_pow] at hk
+  rw [map_mul, map_mul, map_pow, map_pow, mul_right_comm]
+  exact hk
+
+/-- If `v (c ^ n - a) ≤ 1` and `v a ≤ 1` for some `n ≠ 0`, then `v c ≤ 1`: by the
+ultrametric inequality `c ^ n = (c ^ n - a) + a` has valuation at most `1`, hence so does `c`. -/
+theorem map_le_one_of_map_pow_sub_le_one {R : Type*} [Ring R] {v : Valuation R Γ₀} {c a : R}
+    {n : ℕ} (hn : n ≠ 0)
+    (h : v (c ^ n - a) ≤ 1) (ha : v a ≤ 1) : v c ≤ 1 := by
+  rw [← pow_le_one_iff hn, ← map_pow, ← sub_add_cancel (c ^ n) a]
+  exact (v.map_add _ _).trans (max_le h ha)
+
+/-- An element of `v.integer` vanishes in the residue field iff its valuation is strictly less
+than `1`. -/
+theorem integer.residue_eq_zero_iff_valuation_lt_one {K Γ₀ : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {a : v.integer} :
+    IsLocalRing.residue v.integer a = 0 ↔ v a < 1 := by
+  rw [IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
+    Integer.not_isUnit_iff_valuation_lt_one]
+
+/-- A pair in `v.integer × v.integer` reduces to `0` in the residue field iff the maximum of the
+valuations of its entries is strictly less than `1`. -/
+theorem integer.prodMap_residue_eq_zero_iff {K Γ₀ : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {u : v.integer × v.integer} :
+    Prod.map (IsLocalRing.residue v.integer) (IsLocalRing.residue v.integer) u = 0 ↔
+      max (v u.1) (v u.2) < 1 := by
+  simp only [Prod.ext_iff, Prod.map_fst, Prod.map_snd, Prod.fst_zero, Prod.snd_zero,
+    integer.residue_eq_zero_iff_valuation_lt_one, max_lt_iff]
+
+/-- A pair in `v.integer × v.integer` has maximum valuation `1` iff its reduction in the residue
+field is nonzero. -/
+theorem integer.max_valuation_eq_one_iff_prodMap_residue_ne_zero {K Γ₀ : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {u : v.integer × v.integer} :
+    max (v (u.1 : K)) (v (u.2 : K)) = 1 ↔
+      Prod.map (IsLocalRing.residue v.integer) (IsLocalRing.residue v.integer) u ≠ 0 := by
+  rw [Ne, integer.prodMap_residue_eq_zero_iff, (max_le u.1.property u.2.property).lt_iff_ne,
+    not_not]
+
+/-- For `t : m → Rˣ` with `i ↦ v (t i)` strictly increasing over a ring `R` with
+`[MulArchimedean Γ₀ˣ]` and any `γ : Γ₀ˣ`, `v ((t i)⁻¹ * t j) ^ k < γ` for all `j < i` and
+sufficiently large `k`. -/
+theorem eventually_inv_mul_pow_lt {m R Γ₀ : Type*} [Finite m] [Preorder m] [Ring R]
+    [LinearOrderedCommGroupWithZero Γ₀] [MulArchimedean Γ₀ˣ] (v : Valuation R Γ₀)
+    {t : m → Rˣ} (ht : StrictMono fun i ↦ v (t i : R)) (γ : Γ₀ˣ) :
+    ∀ᶠ k : ℕ in Filter.atTop, ∀ ⦃i j : m⦄, j < i → v (((t i)⁻¹ * t j : Rˣ) : R) ^ k < γ := by
+  have : MulArchimedean Γ₀ := Units.mulArchimedean_iff.mp inferInstance
+  simp only [Filter.eventually_all]
+  intro i j hji
+  have hlt_v : v (((t i)⁻¹ * t j : Rˣ) : R) < 1 := by
+    have hpos : (0 : Γ₀) < v (t i : R) :=
+      pos_iff_ne_zero.mpr (((t i).isUnit.map v.toMonoidWithZeroHom).ne_zero)
+    rw [Units.val_mul, map_mul, ← mul_lt_mul_iff_right₀ hpos, mul_one, ← mul_assoc, ← map_mul,
+      Units.mul_inv, map_one, one_mul]
+    exact ht hji
+  obtain ⟨k₀, hk₀⟩ := exists_pow_lt₀ hlt_v γ
+  exact Filter.eventually_atTop.mpr ⟨k₀, fun k hk ↦
+    lt_of_le_of_lt (pow_le_pow_right_of_le_one' hlt_v.le hk) hk₀⟩
 
 end Valuation

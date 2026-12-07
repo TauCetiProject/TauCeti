@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import TauCeti.RingTheory.Polynomial.GaussianBinomial
+public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.Data.Nat.Cast.Basic
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
 /-!
@@ -28,6 +30,8 @@ tuples spanning a given subspace `W` are exactly the linearly independent `k`-tu
 
 * `TauCeti.card_submodule_finrank_eq_gaussianBinomial`: the number of `k`-dimensional subspaces
   of `V` is `[finrank K V k]_q`.
+* `TauCeti.card_submodule_le_finrank_eq_gaussianBinomial`: the number of subspaces of dimension
+  `dim U + k` containing a subspace `U` is `[dim V - dim U, k]_q`.
 
 ## References
 
@@ -69,8 +73,6 @@ theorem card_submodule_finrank_eq_gaussianBinomial (k : ℕ) :
       Nat.card_sigma, sum_congr rfl fun W _ ↦ hfiber W]
     simp [Nat.card_eq_fintype_card]
   have hq : 1 < q := Fintype.one_lt_card
-  have hle {m : ℕ} (hm : k ≤ m) (i : Fin k) : q ^ i.val ≤ q ^ m :=
-    Nat.pow_le_pow_right hq.le (i.isLt.le.trans hm)
   have hpos : 0 < ∏ i : Fin k, (q ^ k - q ^ i.val) :=
     prod_pos fun i _ ↦ Nat.sub_pos_of_lt (Nat.pow_lt_pow_right hq i.isLt)
   refine Nat.eq_of_mul_eq_mul_right hpos (hcount.trans ?_)
@@ -80,7 +82,31 @@ theorem card_submodule_finrank_eq_gaussianBinomial (k : ℕ) :
   have hG : ((gaussianBinomial q n k : ℕ) : ℤ) = gaussianBinomial (q : ℤ) n k :=
     map_gaussianBinomial (Nat.castRingHom ℤ) q n k
   apply Nat.cast_injective (R := ℤ)
-  push_cast [hG, Nat.cast_sub, hle le_rfl, hle hkn]
+  rw [Nat.cast_mul, hG, Nat.cast_prod_pow_sub_pow hq.le, Nat.cast_prod_pow_sub_pow hq.le]
   exact key.symm
+
+/-- **The number of subspaces of a given dimension containing a fixed subspace.** The subspaces of
+`V` containing `U` of dimension `dim U + k` correspond to the `k`-dimensional subspaces of `V ⧸ U`
+(`Submodule.comapMkQRelIso`), so there are `[dim V - dim U, k]_q` of them. -/
+theorem card_submodule_le_finrank_eq_gaussianBinomial (U : Submodule K V) (k : ℕ) :
+    Nat.card {W : Submodule K V // U ≤ W ∧ finrank K W = finrank K U + k} =
+      gaussianBinomial (Fintype.card K) (finrank K V - finrank K U) k := by
+  -- `dim (W'.comap U.mkQ) = dim W' + dim U` for every subspace `W'` of `V ⧸ U`
+  have hcomap (W' : Submodule K (V ⧸ U)) :
+      finrank K (W'.comap U.mkQ) = finrank K W' + finrank K U := by
+    rw [LinearMap.finrank_comap_of_surjective U.mkQ_surjective, ker_mkQ]
+  let e : {W' : Submodule K (V ⧸ U) // finrank K W' = k} ≃
+      {W : Submodule K V // U ≤ W ∧ finrank K W = finrank K U + k} :=
+    ((comapMkQRelIso U).toEquiv.subtypeEquiv
+      (p := fun W' : Submodule K (V ⧸ U) ↦ finrank K W' = k)
+      (q := fun W : Set.Ici U ↦ finrank K W.val = finrank K U + k) fun W' ↦ by
+        -- `comapMkQRelIso U W'` is `W'.comap U.mkQ`
+        change _ ↔ finrank K (W'.comap U.mkQ) = _
+        rw [hcomap]
+        omega).trans
+      (Equiv.subtypeSubtypeEquivSubtypeInter (U ≤ ·) fun W ↦ finrank K W = finrank K U + k)
+  have : Finite (V ⧸ U) := Finite.of_surjective _ U.mkQ_surjective
+  rw [← Nat.card_congr e, card_submodule_finrank_eq_gaussianBinomial,
+    ← finrank_quotient_add_finrank U, Nat.add_sub_cancel]
 
 end TauCeti

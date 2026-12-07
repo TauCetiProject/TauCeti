@@ -23,7 +23,7 @@ disconnected base. Over real or complex scalars the group lives in the universe 
 
 The general theory of split `K₀` applies verbatim: every class is a difference `[E] - [F]`
 (`TauCeti.SplitK0.exists_eq_sub`), additive homomorphisms out of `K⁰` are the isomorphism-invariant
-Whitney-additive invariants of bundles (`TauCeti.SplitK0.liftEquiv`), and `K⁰` is the group
+Whitney-additive invariants of bundles (`TauCeti.SplitK0.lift`), and `K⁰` is the group
 completion of the monoid of isomorphism classes of bundles
 (`TauCeti.SplitK0.grothendieckAddGroupEquiv`). This file adds the statements specific to bundles.
 

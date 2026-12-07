@@ -256,6 +256,31 @@ theorem ofHom_apply {M N : Type w} [AddCommMonoid M] [Module R M] [Comodule R C 
     ofHom (R := R) (C := C) f m = f m :=
   rfl
 
+/-- The underlying linear map of a finite-comodule morphism acts as that morphism. -/
+-- Use explicitly: global simp rewriting competes with the ambient category's coercion normal form.
+theorem hom_toLinearMap_apply {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) (m : M) :
+    f.hom.toLinearMap m = f m :=
+  rfl
+
+/-- The identity morphism of a finitely generated comodule has the identity linear map
+underneath. -/
+@[simp]
+theorem toLinearMap_id (M : FGComoduleCat.{u, v, w} R C) :
+    (𝟙 M : M ⟶ M).hom.toLinearMap = LinearMap.id :=
+  rfl
+
+/-- Composition in `FGComoduleCat` is composition of the underlying linear maps. -/
+@[simp]
+theorem toLinearMap_comp {M N P : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) (g : N ⟶ P) :
+    (f ≫ g).hom.toLinearMap = g.hom.toLinearMap ∘ₗ f.hom.toLinearMap :=
+  rfl
+
+/-- Two morphisms of finitely generated comodules are equal when their underlying linear maps are
+equal. -/
+theorem hom_ext_toLinearMap {M N : FGComoduleCat.{u, v, w} R C} {f g : M ⟶ N}
+    (h : f.hom.toLinearMap = g.hom.toLinearMap) : f = g :=
+  ObjectProperty.hom_ext _ (Comodule.Hom.toLinearMap_injective h)
+
 /-- The zero morphism acts as the zero function. -/
 @[simp]
 theorem zero_apply {M N : FGComoduleCat.{u, v, w} R C} (m : M) : (0 : M ⟶ N) m = 0 :=

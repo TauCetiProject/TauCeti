@@ -81,7 +81,7 @@ theorem chartAt_affineParam_zero (k : Fin (n + 1)) :
 theorem contDiffOn_affineChart_transition (k l : Fin (n + 1)) (r : ℕ∞ω) :
     ContDiffOn ℂ r ((affineChart k).symm.trans (affineChart l))
       ((affineChart k).symm.trans (affineChart l)).source := by
-  refine (Fin.contDiffOn_insertNth_one_div k l).mono (fun z hz ↦ ?_) |>.congr
+  refine (Fin.contDiffOn_insertNth_div k l 1).mono (fun z hz ↦ ?_) |>.congr
     fun z _ ↦ funext (affineChart_transition k l z)
   apply (affineParam_mem_affineOpen_iff k l z).1
   simpa only [OpenPartialHomeomorph.symm_symm, Set.mem_preimage,

@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Algebra
+public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Basic
+public import TauCeti.RingTheory.MvPolynomial.Ideal
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.MvPowerSeries.Trunc
 import TauCeti.RingTheory.AdicCompletion.AlgHom
+import TauCeti.RingTheory.AdicCompletion.Localization
 import TauCeti.RingTheory.AdicCompletion.Surjective
-import TauCeti.RingTheory.MvPolynomial.Ideal
-import TauCeti.RingTheory.MvPowerSeries.Ideal
+import TauCeti.RingTheory.MvPowerSeries.Ideal.Basic
 
 /-!
 # Completions which are formal power series rings
@@ -38,6 +40,8 @@ every power of `𝔪` by `Ideal.mk_map_pow_comp_surjective`.
   the powers of `𝔪` and of the ideal of the variables.
 * `TauCeti.adicCompletionEquivMvPowerSeries`: the resulting isomorphism of the `𝔪`-adic
   completion of `A` with `k⟦X_i⟧`, extending `T` (`TauCeti.adicCompletionEquivMvPowerSeries_of`).
+* `TauCeti.adicCompletionLocalizationEquivMvPowerSeries`: over a field `k` and in finitely many
+  variables, the completion of the local ring of `k[X_i]` at the origin is `k⟦X_i⟧`.
 -/
 
 public section
@@ -168,5 +172,29 @@ theorem mk_adicCompletionEquivMvPowerSeries [Finite ι]
   simp [adicCompletionEquivMvPowerSeries, ← ha, RingHom.algebraMap_toAlgebra]
 
 end
+
+end TauCeti
+
+namespace TauCeti
+
+variable (k σ : Type*) [Field k] [Finite σ]
+
+/-- The completion of the local ring of the polynomial ring `k[X_i]` at the origin is the formal
+power-series ring `k⟦X_i⟧`, as `k[X_i]`-algebras. -/
+noncomputable def adicCompletionLocalizationEquivMvPowerSeries :
+    AdicCompletion (IsLocalRing.maximalIdeal (Localization.AtPrime (MvPolynomial.idealOfVars σ k)))
+      (Localization.AtPrime (MvPolynomial.idealOfVars σ k)) ≃ₐ[MvPolynomial σ k]
+      MvPowerSeries σ k :=
+  (AdicCompletion.equivMaximalIdealOfAtPrime _ _).symm.trans
+    (MvPowerSeries.toAdicCompletionAlgEquiv σ k).symm
+
+/-- The isomorphism `adicCompletionLocalizationEquivMvPowerSeries` restricts on polynomials to
+their inclusion into power series. -/
+@[simp]
+theorem adicCompletionLocalizationEquivMvPowerSeries_algebraMap (p : MvPolynomial σ k) :
+    adicCompletionLocalizationEquivMvPowerSeries k σ
+        (algebraMap _ _ (algebraMap _ (Localization.AtPrime (MvPolynomial.idealOfVars σ k)) p)) =
+      algebraMap (MvPolynomial σ k) (MvPowerSeries σ k) p := by
+  rw [← IsScalarTower.algebraMap_apply, AlgEquiv.commutes]
 
 end TauCeti

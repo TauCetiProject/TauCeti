@@ -13,6 +13,7 @@ public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.Nat.Choose.Basic
 public import TauCeti.Algebra.GroupWithZero.Indicator
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Data.Nat.Choose.Sum
 
@@ -33,12 +34,20 @@ For a family commuting pairwise only on `s`, a sum of noncommutative products ov
 `n`-element subsets of `u ⊆ s` can be rewritten with the family extended by zero outside `s`,
 which commutes pairwise everywhere.
 
+Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign characters
+`S ↦ (-1)^|S ∩ Q|` on the subsets of a finite set `J` are linearly independent.
+
 ## Main results
 
+* `TauCeti.eq_zero_of_sum_powerset_neg_one_pow_card_inter`: the sign characters
+  `S ↦ (-1)^|S ∩ Q|` separate the subsets of a finite set when `2 ≠ 0`.
 * `TauCeti.prod_powerset_eq_mul_prod_singleton_mul_prod_filter_mul`,
   `TauCeti.sum_powerset_eq_add_sum_singleton_add_sum_filter_add`: the four-part splitting.
 * `Finset.prod_powersetCard_succ_insert`, `Finset.sum_powersetCard_succ_insert`: splitting over
   the `n + 1`-element subsets of `insert a s`.
+* `Finset.sum_powerset_insert_neg_one_pow_smul`: a signed sum over the subsets of `insert a s` as a
+  signed sum of the differences `f (insert a t) - f t` over the subsets of `s`; with ring
+  multiplication in place of integer scalars, `Finset.sum_powerset_insert_neg_one_pow_mul`.
 * `Finset.prod_powersetCard_prod`, `Finset.sum_powersetCard_sum`: double counting, each element
   lying in `(#s - 1).choose (n - 1)` of the `n`-element subsets.
 * `Finset.sum_noncommProd_powersetCard_eq_indicator`: sums of noncommutative products over
@@ -76,6 +85,37 @@ theorem prod_powersetCard_succ_insert [DecidableEq α] {s : Finset α} {a : α} 
   · exact insert_erase_invOn.2.injOn.mono fun t ht ↦
       notMem_mono (mem_powersetCard.1 ht).1 ha
   · aesop (add simp [disjoint_left, insert_subset_iff, mem_powersetCard])
+
+/-- **A signed sum over the subsets of `insert a s` is a signed sum of differences.** For `a ∉ s`,
+the sets `t ∌ a` and `insert a t` pair up: `∑_{t ⊆ insert a s} (-1)^{|insert a s| - |t|} f t`
+is `∑_{t ⊆ s} (-1)^{|s| - |t|} (f (insert a t) - f t)`.
+The signs act by integer scalar multiplication on an additive commutative group. This is one
+step of the Möbius transform on the Boolean lattice.
+
+Adapted from the local `hsplit` proof in `canonicalPotential_eq_zero_of_not_isClique` in
+`MSSS/Lattice/MarkovField.lean` of B. Braams's `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), generalized to additive commutative groups. -/
+theorem sum_powerset_insert_neg_one_pow_smul {M : Type*} [AddCommGroup M] [DecidableEq α]
+    {s : Finset α} {a : α} (ha : a ∉ s) (f : Finset α → M) :
+    ∑ t ∈ (insert a s).powerset, (-1 : ℤ) ^ (#(insert a s) - #t) • f t =
+      ∑ t ∈ s.powerset, (-1 : ℤ) ^ (#s - #t) • (f (insert a t) - f t) := by
+  rw [sum_powerset_insert ha, ← sum_add_distrib]
+  refine sum_congr rfl fun t ht ↦ ?_
+  have hat : a ∉ t := fun h ↦ ha (mem_powerset.1 ht h)
+  have hts := card_le_card (mem_powerset.1 ht)
+  have hexp : #s + 1 - #t = #s - #t + 1 := by omega
+  rw [card_insert_of_notMem ha, card_insert_of_notMem hat, Nat.add_sub_add_right, hexp]
+  simp only [pow_succ, mul_neg_one, neg_zsmul, zsmul_sub, neg_add_eq_sub]
+
+/-- `Finset.sum_powerset_insert_neg_one_pow_smul` with the signs multiplying ring elements:
+for `a ∉ s`, `∑_{t ⊆ insert a s} (-1)^{|insert a s| - |t|} f t` is
+`∑_{t ⊆ s} (-1)^{|s| - |t|} (f (insert a t) - f t)`. -/
+theorem sum_powerset_insert_neg_one_pow_mul {R : Type*} [Ring R] [DecidableEq α]
+    {s : Finset α} {a : α} (ha : a ∉ s) (f : Finset α → R) :
+    ∑ t ∈ (insert a s).powerset, (-1 : R) ^ (#(insert a s) - #t) * f t =
+      ∑ t ∈ s.powerset, (-1 : R) ^ (#s - #t) * (f (insert a t) - f t) := by
+  simpa only [zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one] using
+    sum_powerset_insert_neg_one_pow_smul ha f
 
 /-- **Double counting over the `n`-element subsets**: for `0 < n`, each element of `s` lies in
 `(#s - 1).choose (n - 1)` of the `n`-element subsets of `s`, so the product over these subsets of
@@ -210,5 +250,62 @@ theorem exists_minimal_subprod_eq_one {ι M : Type*} [CommMonoid M] {s : Finset 
     obtain ⟨i, rfl⟩ := card_eq_one.mp (le_antisymm (Nat.lt_succ_iff.mp hI) hIne.card_pos)
     exact (mem_filter.mp (hIt (mem_singleton_self i))).2 (by simpa using hI1)
   · exact (card_lt_card hJI).not_ge (hImin J (by simpa [F, hJ, hJ1] using hJI.subset.trans hIt))
+
+section SignCharacters
+
+variable {K κ : Type*} [CommRing K] [NoZeroDivisors K] [DecidableEq κ]
+
+/-- The sign characters `S ↦ (-1)^|S ∩ Q|`, `Q ⊆ J`, separate the subsets of `J` when `2 ≠ 0`:
+if `Σ_{S ⊆ J} c_S (-1)^|S ∩ Q| = 0` for every `Q ⊆ J`, then every `c_S`, `S ⊆ J`, vanishes. -/
+theorem eq_zero_of_sum_powerset_neg_one_pow_card_inter (h2 : (2 : K) ≠ 0) (J : Finset κ)
+    (c : Finset κ → K)
+    (h : ∀ Q ⊆ J, ∑ S ∈ J.powerset, c S * (-1) ^ #(S ∩ Q) = 0) : ∀ S ⊆ J, c S = 0 := by
+  induction J using Finset.induction_on generalizing c with
+  | empty =>
+    intro S hS
+    have := h ∅ (empty_subset _)
+    rw [subset_empty.mp hS]
+    simpa using this
+  | insert a J ha ih =>
+    have hnot {S : Finset κ} (hS : S ∈ J.powerset) : a ∉ S := fun h => ha (mem_powerset.mp hS h)
+    -- The sums over `Q` and over `insert a Q` are `E₀ + E₁` and `E₀ - E₁`.
+    have hQ (Q : Finset κ) (hQ : Q ⊆ J) :
+        ∑ S ∈ J.powerset, c S * (-1) ^ #(S ∩ Q) +
+          ∑ S ∈ J.powerset, c (insert a S) * (-1) ^ #(S ∩ Q) = 0 := by
+      have haQ : a ∉ Q := fun h => ha (hQ h)
+      rw [← h Q (hQ.trans (subset_insert a J)), sum_powerset_insert ha]
+      congr 1
+      exact sum_congr rfl fun S _ => by rw [insert_inter_of_notMem haQ]
+    have hQ' (Q : Finset κ) (hQ : Q ⊆ J) :
+        ∑ S ∈ J.powerset, c S * (-1) ^ #(S ∩ Q) -
+          ∑ S ∈ J.powerset, c (insert a S) * (-1) ^ #(S ∩ Q) = 0 := by
+      have haQ : a ∉ Q := fun h => ha (hQ h)
+      rw [← h (insert a Q) (insert_subset_insert a hQ), sum_powerset_insert ha, sub_eq_add_neg,
+        ← sum_neg_distrib]
+      congr 1
+      · exact sum_congr rfl fun S hS => by rw [inter_insert_of_notMem (hnot hS)]
+      · refine sum_congr rfl fun S _ => ?_
+        rw [← insert_inter_distrib, card_insert_of_notMem fun h => haQ (mem_inter.mp h).2,
+          pow_succ]
+        ring
+    have h₀ : ∀ S ⊆ J, c S = 0 := ih c fun Q hQs => by
+      have := congrArg₂ (· + ·) (hQ Q hQs) (hQ' Q hQs)
+      simp only [add_add_sub_cancel, ← two_mul] at this
+      rw [mul_zero] at this
+      exact (mul_eq_zero.mp this).resolve_left h2
+    have h₁ : ∀ S ⊆ J, c (insert a S) = 0 := ih (fun S => c (insert a S)) fun Q hQs => by
+      have := congrArg₂ (· - ·) (hQ Q hQs) (hQ' Q hQs)
+      simp only [add_sub_sub_cancel, ← two_mul] at this
+      rw [sub_zero] at this
+      exact (mul_eq_zero.mp this).resolve_left h2
+    intro S hS
+    by_cases haS : a ∈ S
+    · rw [← insert_erase haS]
+      exact h₁ _ fun x hx => by
+        have := hS (mem_of_mem_erase hx)
+        exact (mem_insert.mp this).resolve_left (ne_of_mem_erase hx)
+    · exact h₀ S fun x hx => (mem_insert.mp (hS hx)).resolve_left fun h => haS (h ▸ hx)
+
+end SignCharacters
 
 end TauCeti

@@ -408,6 +408,15 @@ noncomputable abbrev spechtModule {n : ℕ} (μ : n.Partition) :
   FDRep.of ((spechtSubrepresentation (R := R) (YoungDiagram.ofPartition μ)).toRepresentation.comp
     (finCongr (YoungDiagram.card_ofPartition μ).symm).permCongrHom.toMonoidHom)
 
+/-- A permutation `σ` of `Fin n` acts on the Specht module `S^μ` as the permutation of the labels of
+the diagram of `μ` that it becomes along `YoungDiagram.card_ofPartition`. -/
+theorem spechtModule_ρ_apply {n : ℕ} (μ : n.Partition) (σ : Equiv.Perm (Fin n))
+    (v : spechtModule (R := R) μ) :
+    (spechtModule (R := R) μ).ρ σ v =
+      (spechtSubrepresentation (R := R) (YoungDiagram.ofPartition μ)).toRepresentation
+        ((finCongr (YoungDiagram.card_ofPartition μ).symm).permCongr σ) v :=
+  (rfl)
+
 /-- **Specht modules of equal diagrams are equivalent**, the symmetric groups on their labels both
 being identified with `Sₙ`.  This transports a Specht module along an equation of diagrams such as
 `YoungDiagram.ofPartition_conjugate`. -/

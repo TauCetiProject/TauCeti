@@ -9,7 +9,9 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.Topology.LocallyConstant.Fiber
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Tactic.Abel
+import TauCeti.Topology.LocallyConstant.CharFn
 
 /-!
 # Ring homomorphisms out of locally constant integer functions
@@ -59,11 +61,11 @@ values, of each value times the characteristic function of its fibre. -/
 theorem sum_zsmul_charFn_fiberClopens (f : LocallyConstant X ℤ) {s : Finset ℤ}
     (hs : Set.range f ⊆ s) :
     ∑ n ∈ s, n • charFn ℤ (f.fiberClopens n).isClopen = f := by
-  ext x
-  rw [← evalAddMonoidHom_apply, map_sum, Finset.sum_eq_single_of_mem (f x) (hs ⟨x, rfl⟩)]
-  · simp [-zsmul_eq_mul, coe_charFn]
-  · intro n _ hn
-    simp [-zsmul_eq_mul, coe_charFn, Ne.symm hn]
+  simpa [zsmul_eq_mul] using
+    (f.eq_sum_charFn_of_partition s f.fiberClopens id
+      (f.pairwise_disjoint_fiberClopens.set_pairwise _)
+      (f.finset_sup_fiberClopens_of_forall_mem fun x ↦ hs ⟨x, rfl⟩)
+      fun _ _ _ hx ↦ mem_fiberClopens.1 hx).symm
 
 /-- On a compact space, additive homomorphisms out of the locally constant integer functions are
 determined by their values on the characteristic functions of clopen sets. -/

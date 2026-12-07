@@ -38,6 +38,8 @@ removable singularity theorem.
   bundled.
 * `TauCeti.UpperHalfPlane.invQParamUpperHalfPlane`: a chosen logarithmic lift/right inverse,
   valued in the upper half-plane.
+* `TauCeti.UpperHalfPlane.exists_qParam_eq_iff`: the q-parameter takes exactly the values in the
+  punctured unit disc on the upper half-plane.
 * `TauCeti.UpperHalfPlane.qParamPuncturedUnitDisc_eq_iff`: two lifts have the same q-parameter
   exactly when they differ by an integral multiple of the width.
 * `TauCeti.UpperHalfPlane.cuspTranslationQuotientHomeomorph`: the resulting homeomorphism from
@@ -255,6 +257,19 @@ theorem qParamPuncturedUnitDisc_invQParamUpperHalfPlane (w : ℝ) (hw : 0 < w)
 theorem qParamPuncturedUnitDisc_surjective (w : ℝ) (hw : 0 < w) :
     Function.Surjective (qParamPuncturedUnitDisc w hw) := fun q ↦
   ⟨invQParamUpperHalfPlane w hw q, qParamPuncturedUnitDisc_invQParamUpperHalfPlane w hw q⟩
+
+/-- The width-`w` q-parameter takes the value `q` on the upper half-plane exactly when `q` lies in
+the punctured unit disc: the unbundled form of `qParamPuncturedUnitDisc_surjective`. For `w = 1`
+this says `q = e^{2π i τ}` for some `τ ∈ ℍ` exactly when `q ≠ 0` and `‖q‖ < 1`. -/
+@[simp]
+theorem exists_qParam_eq_iff {w : ℝ} (hw : 0 < w) {q : ℂ} :
+    (∃ τ : ℍ, 𝔢 w τ = q) ↔ q ≠ 0 ∧ ‖q‖ < 1 := by
+  refine ⟨fun ⟨τ, hτ⟩ ↦ hτ ▸ ⟨Function.Periodic.qParam_ne_zero _,
+    Function.Periodic.norm_qParam_lt_one hw τ.im_pos⟩, fun ⟨hq₀, hq⟩ ↦ ?_⟩
+  obtain ⟨τ, hτ⟩ := qParamPuncturedUnitDisc_surjective w hw
+    ⟨Complex.UnitDisc.mk q hq, fun h ↦ hq₀ (by simpa using congrArg ((↑) : 𝔻 → ℂ) h)⟩
+  refine ⟨τ, ?_⟩
+  rw [← coe_qParamPuncturedUnitDisc w hw, hτ, Complex.UnitDisc.coe_mk]
 
 private theorem continuous_qParamPuncturedUnitDisc (w : ℝ) (hw : 0 < w) :
     Continuous (qParamPuncturedUnitDisc w hw) := by

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Form
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Antipode
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Commutation
 public import TauCeti.Algebra.Ring.Subgroup
 public import Mathlib.Algebra.Ring.Subring.MulOpposite
@@ -81,6 +81,36 @@ theorem exists_mem_closure_kostantCartanGenerators_mul_dividedPower_eq
       exact ⟨a' * b', mul_mem ha' hb', by
         rw [mul_assoc, heb, ← mul_assoc, hea, mul_assoc]⟩
 
+/-- A root divided power passes to the right of a toral subring element when the root
+has integral weight for every toral generator. The new toral factor remains integral. -/
+theorem exists_mem_closure_kostantCartanGenerators_dividedPower_mul_eq
+    (h : κ → L) (x : L) (w : κ → ℤ) (hw : ∀ j, ⁅h j, x⁆ = w j • x)
+    (n : ℕ) {t : U} (ht : t ∈ Subring.closure (kostantCartanGenerators h)) :
+    ∃ t' ∈ Subring.closure (kostantCartanGenerators h), Associative.dividedPower n
+      (_root_.UniversalEnvelopingAlgebra.ι ℚ x) * t = t' * Associative.dividedPower n
+        (_root_.UniversalEnvelopingAlgebra.ι ℚ x) := by
+  have hform : kostantForm (fun i : Empty => i.elim) h =
+      Subring.closure (kostantCartanGenerators h) := by
+    have hroot : kostantRootGenerators (fun i : Empty => (i.elim : L)) = ∅ := by
+      ext u
+      simp
+    rw [kostantForm_def, hroot, Set.empty_union]
+  have hstable {a : U} (ha : a ∈ Subring.closure (kostantCartanGenerators h)) :
+      _root_.UniversalEnvelopingAlgebra.antipode ℚ a ∈
+        Subring.closure (kostantCartanGenerators h) := by
+    rw [← hform] at ha ⊢
+    exact antipode_mem_kostantForm _ h ha
+  obtain ⟨t', ht', heq⟩ :=
+    exists_mem_closure_kostantCartanGenerators_mul_dividedPower_eq
+      (fun _ : Unit => -x) h (fun j _ => w j)
+      (fun j _ => by simp [hw j]) () n (hstable ht)
+  refine ⟨_root_.UniversalEnvelopingAlgebra.antipode ℚ t', hstable ht', ?_⟩
+  simpa only [_root_.UniversalEnvelopingAlgebra.antipode_mul_antidistrib,
+    _root_.UniversalEnvelopingAlgebra.antipode_dividedPower,
+    _root_.UniversalEnvelopingAlgebra.antipode_ι, map_neg, neg_neg,
+    _root_.UniversalEnvelopingAlgebra.antipode_antipode] using
+    congrArg (_root_.UniversalEnvelopingAlgebra.antipode ℚ) heq
+
 /-- **Integral root–Cartan collection.** If every root vector has integral weight under every
 Cartan vector, the Kostant form is exactly the integer span of products from its root and Cartan
 subrings, in that order. No commutativity, independence, finiteness or Lie-generation hypothesis
@@ -121,12 +151,11 @@ theorem toAddSubgroup_kostantForm_eq_closure_root_mul_cartan
     exact hprod ha (C.mul_mem hb hc)
   apply le_antisymm
   · intro u hu
-    -- Left multipliers on the opposite ring are right multipliers on the original ring.
-    let M := (P.comap (MulOpposite.opAddEquiv.symm.toAddMonoidHom)).multiplierRing.unop
+    -- `Uᵐᵒᵖ` acts on `U` by right multiplication, so its multiplier ring consists of the right
+    -- multipliers of `P`.
+    let M := (P.multiplierRing Uᵐᵒᵖ).unop
     have hM {x : U} : x ∈ M ↔ ∀ p ∈ P, p * x ∈ P := by
-      rw [Subring.mem_unop, AddSubgroup.mem_multiplierRing]
-      -- Reindex the opposite-ring condition by the original ring's elements.
-      exact MulOpposite.op_surjective.forall
+      simp only [M, Subring.mem_unop, AddSubgroup.mem_multiplierRing, op_smul_eq_mul]
     have hstable : kostantForm e h ≤ M := by
       apply (kostantForm_le_iff e h M).2
       constructor

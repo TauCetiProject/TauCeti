@@ -229,6 +229,17 @@ theorem morseContinuationMap_single_apply (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
       a * morseContinuationCoeff f₀ f₁ V p q := by
   rw [morseContinuationMap_apply, Finsupp.sum_single_index (zero_mul _)]
 
+/-- A linear map `φ` takes the continuation of a critical point `p` to the sum over the critical
+points `q` of `f₁` of the continuation coefficient of `(p, q)` times `φ q`. -/
+theorem apply_morseContinuationMap_single [Fintype (criticalPoints 𝓘(ℝ, E) f₁)] {N : Type*}
+    [AddCommMonoid N] [Module (ZMod 2) N] (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    (φ : (criticalPoints 𝓘(ℝ, E) f₁ →₀ ZMod 2) →ₗ[ZMod 2] N) (p : criticalPoints 𝓘(ℝ, E) f₀) :
+    φ (morseContinuationMap f₀ hf₁ V (Finsupp.single p 1)) =
+      ∑ q, morseContinuationCoeff f₀ f₁ V p q • φ (Finsupp.single q 1) := by
+  conv_lhs => rw [← Finsupp.univ_sum_single (morseContinuationMap f₀ hf₁ V (Finsupp.single p 1))]
+  simp_rw [map_sum, morseContinuationMap_single_apply, one_mul,
+    ← Finsupp.smul_single_one _ (morseContinuationCoeff f₀ f₁ V p _), map_smul]
+
 /-- A **continuation field** from `X₀` to `X₁` at rate `C`: a vector field `V` on `M × ℝ` whose time
 component in the open slab `M × (0, 1)` is `C t (1 - t²)`, the negative gradient of the base
 potential `TauCeti.intervalBasePotential C`, and whose space component is `X₀` near `t = 0` and

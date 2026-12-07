@@ -56,7 +56,8 @@ inner product space (`TauCeti.AlmostComplexStructure.symplecticForm_compatible`,
   `TauCeti.imInnerSymplecticForm_def`,
   `TauCeti.imInnerSymplecticForm_compatible`,
   `TauCeti.imInnerSymplecticForm_associatedBilinForm_apply` and
-  `TauCeti.imInnerSymplecticForm_apply_ofComplexModule_eq_inner`.
+  `TauCeti.imInnerSymplecticForm_apply_ofComplexModule_eq_inner`; unit scalars preserve it
+  (`TauCeti.imInnerSymplecticForm_circle_smul`).
 * `TauCeti.isLagrangian_imInnerSymplecticForm_iff` and
   `TauCeti.isLagrangian_imInnerSymplecticForm_iff_orthogonal_eq`: its Lagrangian subspaces.
 * `TauCeti.isSymplectomorphism_complexEuclideanEquivRealProd_symm` and
@@ -136,6 +137,12 @@ theorem imInnerSymplecticForm_apply_ofComplexModule_eq_inner (v w : E) :
 theorem imInnerSymplecticForm_compatible :
     (imInnerSymplecticForm E).Compatible (AlmostComplexStructure.ofComplexModule E) :=
   AlmostComplexStructure.symplecticForm_compatible _
+
+/-- Unit scalars preserve the symplectic form `Im ⟪·, ·⟫_ℂ` of a complex inner product space. -/
+theorem imInnerSymplecticForm_circle_smul (g : Circle) (u w : E) :
+    imInnerSymplecticForm E (g • u) (g • w) = imInnerSymplecticForm E u w := by
+  -- `⟪g u, g w⟫ = conj g g ⟪u, w⟫ = |g|² ⟪u, w⟫`.
+  simp [Circle.smul_def, inner_smul_left, inner_smul_right, ← mul_assoc, Complex.mul_conj]
 
 /-- The symplectic complement of a real subspace `W` for `Im ⟪·, ·⟫_ℂ` is the real orthogonal
 complement of `i W`. -/

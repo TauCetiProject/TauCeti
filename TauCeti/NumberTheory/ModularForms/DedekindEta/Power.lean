@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
+public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Transformation
 import Mathlib.Tactic.NormNum.LegendreSymbol
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Kronecker
 import TauCeti.NumberTheory.ModularForms.Degeneracy
+import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 
 /-!
 # Even powers of the eta function on principal congruence subgroups
@@ -53,7 +56,12 @@ The proof reads `ε` off its Kronecker-symbol form (`etaMultiplier_eq_kroneckerS
 * `TauCeti.ModularForm.eta_smul_zpow_two_mul`:
   `η(γ τ) ^ (2 k) = ε(γ) ^ (2 k) (c τ + d) ^ k η(τ) ^ (2 k)`.
 * `TauCeti.ModularForm.eta_zpow_two_mul_slash`: `η ^ (2 k) ∣[k] γ = ε(γ) ^ (2 k) • η ^ (2 k)`.
-* `TauCeti.ModularForm.etaMultiplier_mul_sq`: `ε(γ δ)² = ε(γ)² ε(δ)²`, and
+* `TauCeti.ModularForm.div_eta_smul_zpow_two_mul`: the transformation of `f / η ^ (2 k)`.
+* `TauCeti.ModularForm.periodic_eta_zpow`: `η ^ m` has period `n` when `24 ∣ m n`, and
+  `TauCeti.ModularForm.meromorphicAt_cuspFunction_eta_zpow`: its cusp function at that period is
+  meromorphic at `0`.
+* `TauCeti.ModularForm.etaMultiplier_mul_sq`: `ε(γ δ)² = ε(γ)² ε(δ)²`, bundled as the character
+  `TauCeti.ModularForm.etaMultiplierSqHom : SL(2, ℤ) →* ℂˣ`, and
   `TauCeti.ModularForm.etaMultiplier_neg_sq`: `ε(-γ)² = -ε(γ)²`.
 * `TauCeti.ModularForm.etaMultiplier_S_sq`, `TauCeti.ModularForm.etaMultiplier_T_sq`:
   `ε(S)² = -i` and `ε(T)² = e^{π i / 6}`.
@@ -106,6 +114,43 @@ theorem eta_zpow_two_mul_slash (k : ℤ) (γ : SL(2, ℤ)) :
     Pi.smul_apply, smul_eq_mul, zpow_neg, mul_right_comm,
     mul_inv_cancel_right₀ (zpow_ne_zero _ hden)]
 
+/-- **The transformation of a quotient by `η ^ (2 k)`**: for any `f : ℍ → ℂ` and
+`γ ∈ SL(2, ℤ)`, `f(γ τ) / η(γ τ) ^ (2 k) = ε(γ) ^ (-2 k) ((f ∣[k] γ)(τ) / η(τ) ^ (2 k))`. -/
+theorem div_eta_smul_zpow_two_mul (f : ℍ → ℂ) (γ : SL(2, ℤ)) (τ : ℍ) (k : ℤ) :
+    f (γ • τ) / η (γ • τ : ℍ) ^ (2 * k) =
+      (etaMultiplier γ ^ (2 * k))⁻¹ * ((f ∣[k] γ) τ / η τ ^ (2 * k)) := by
+  have hden : ((γ 1 0 : ℂ) * τ + γ 1 1) ≠ 0 := UpperHalfPlane.denom_ne_zero γ τ
+  have hη : η (τ : ℂ) ^ (2 * k) ≠ 0 := zpow_ne_zero _ (_root_.ModularForm.eta_ne_zero τ.im_pos)
+  have hε := zpow_ne_zero (2 * k) (etaMultiplier_ne_zero γ)
+  rw [eta_smul_zpow_two_mul, ModularForm.SL_slash_apply, ModularGroup.denom_apply, zpow_neg]
+  field_simp
+
+/-! ### Periodicity at `∞` -/
+
+/-- `η ^ m` has period `n` when `24 ∣ m n`, since `η(τ + 1) = e^{π i / 12} η(τ)`. -/
+theorem periodic_eta_zpow {m : ℤ} {n : ℕ} (h : 24 ∣ m * n) :
+    Function.Periodic ((fun τ : ℍ ↦ η τ ^ m) ∘ UpperHalfPlane.ofComplex) n :=
+  UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
+    obtain ⟨j, hj⟩ := h
+    have hη := eta_add_intCast (τ : ℂ) n
+    have hmn : (m : ℂ) * n = 24 * j := by exact_mod_cast hj
+    rw [UpperHalfPlane.coe_vadd]
+    push_cast at hη ⊢
+    rw [add_comm, hη, mul_zpow, ← Complex.exp_intCast_mul]
+    convert one_mul _ using 2
+    convert Complex.exp_int_mul_two_pi_mul_I j using 2
+    linear_combination (π * I / 12) * hmn
+
+/-- The cusp function of `η ^ m` at a period `n` with `24 ∣ m n` is meromorphic at `0`, since
+`η ^ m` grows at most exponentially at `i∞`. The degenerate period `0` is
+`TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_zero_period`. -/
+theorem meromorphicAt_cuspFunction_eta_zpow {m : ℤ} {n : ℕ} (h : 24 ∣ m * n) :
+    MeromorphicAt (UpperHalfPlane.cuspFunction n fun τ : ℍ ↦ η τ ^ m) 0 := by
+  obtain rfl | hn := n.eq_zero_or_pos
+  · exact Nat.cast_zero (R := ℝ) ▸ TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_zero_period
+  exact TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp (Nat.cast_pos.2 hn)
+    (periodic_eta_zpow h) (.of_forall (mdifferentiable_eta_zpow m)) (isBigO_eta_zpow_atImInfty m)
+
 /-! ### The character `ε²` and its explicit values -/
 
 /-- **`ε²` is a character of `SL(2, ℤ)`**: `ε(γ δ)² = ε(γ)² ε(δ)²`. The multiplier `ε` itself
@@ -118,6 +163,19 @@ theorem etaMultiplier_mul_sq (γ δ : SL(2, ℤ)) :
     eta_zpow_two_mul_slash, smul_smul] at h
   simp only [Pi.smul_apply, smul_eq_mul, mul_one, zpow_ofNat] at h
   exact mul_right_cancel₀ (pow_ne_zero _ (ModularForm.eta_ne_zero UpperHalfPlane.I.im_pos)) h.symm
+
+/-- The character `γ ↦ ε(γ)²` of `SL(2, ℤ)`, with values in `ℂˣ`
+(`TauCeti.ModularForm.etaMultiplier_mul_sq`). -/
+noncomputable def etaMultiplierSqHom : SL(2, ℤ) →* ℂˣ where
+  toFun γ := Units.mk0 (etaMultiplier γ ^ 2) (pow_ne_zero _ (etaMultiplier_ne_zero γ))
+  map_one' := Units.ext (by simp)
+  map_mul' γ δ := Units.ext (by simp [etaMultiplier_mul_sq])
+
+/-- The value of the character `etaMultiplierSqHom` at `γ` is `ε(γ)²`. -/
+@[simp]
+theorem coe_etaMultiplierSqHom (γ : SL(2, ℤ)) :
+    (etaMultiplierSqHom γ : ℂ) = etaMultiplier γ ^ 2 :=
+  (rfl)
 
 /-- `ε(-γ)² = -ε(γ)²`: negating `γ` multiplies `ε` by `±i`. -/
 theorem etaMultiplier_neg_sq (γ : SL(2, ℤ)) : etaMultiplier (-γ) ^ 2 = -etaMultiplier γ ^ 2 := by
@@ -237,8 +295,8 @@ theorem etaMultiplier_zpow_eq_one_of_mem_Gamma {N : ℕ} {r : ℤ} (hr : Even r)
   -- For `c < 0` pass to `-γ`, with `ε(γ) = i ε(-γ)`; here `N` is odd, so `4 ∣ r`.
   have hpos' : 0 < (-γ) 1 0 := by simpa using hneg
   have hodd' : Odd ((-γ) 1 0) := by simpa using hodd
-  have h := etaMultiplier_neg_of_c_pos (-γ) hpos'
-  rw [neg_neg] at h
+  have h := etaMultiplier_neg (-γ)
+  rw [ite_eq_left (Or.inl hpos'), neg_neg] at h
   obtain ⟨s, rfl⟩ := hr
   have hN : Odd (N : ℤ) := Int.not_even_iff_odd.1 fun hN ↦
     Int.not_even_iff_odd.2 hodd (hN.two_dvd.trans hc |> even_iff_two_dvd.2)

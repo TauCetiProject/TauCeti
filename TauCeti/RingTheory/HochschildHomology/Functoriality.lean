@@ -1,0 +1,393 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicTopology.SimplexCategory.MorphismProperty
+public import TauCeti.RingTheory.HochschildHomology.Basic
+import TauCeti.Algebra.Homology.Linear
+
+/-!
+# Functoriality of Hochschild chains and Hochschild homology
+
+Let `φ : A →ₐ[k] B` be a homomorphism of `k`-algebras, `M` an `A`-bimodule, `N` a `B`-bimodule,
+and `f : M →ₗ[k] N` a `k`-linear map intertwining the actions through `φ`:
+`f (a m) = φ(a) f(m)` and `f (m a) = f(m) φ(a)`. Then
+
+`m ⊗ a₁ ⊗ ⋯ ⊗ aₙ ↦ f(m) ⊗ φ(a₁) ⊗ ⋯ ⊗ φ(aₙ)`
+
+commutes with the faces and degeneracies of the Hochschild simplicial modules, so it is a morphism
+`X(A, M) ⟶ X(B, N)` of simplicial `k`-modules. It induces a chain map
+`C•(A, M) ⟶ C•(B, N)` of Hochschild chain complexes and a map `HHₙ(A, M) → HHₙ(B, N)` on
+Hochschild homology, and these are compatible with identities and composition.
+
+Two cases are the functorialities of Hochschild homology. With `φ` the identity, `f` is a
+homomorphism of `A`-bimodules, and Hochschild chains and homology are functors of the
+coefficients; the maps are additive and `k`-linear in `f`. With `f` the identity of a `B`-bimodule
+`N` that is regarded as an `A`-bimodule through `φ`, the map is
+`n ⊗ a₁ ⊗ ⋯ ⊗ aₙ ↦ n ⊗ φ(a₁) ⊗ ⋯ ⊗ φ(aₙ)`, the functoriality in the algebra. Since both are
+instances of one construction, the composition law also shows that the two functorialities commute.
+
+The faces only see `φ` through its multiplicativity and the intertwining identities, and the
+degeneracies only through `φ 1 = 1`.
+
+## Main definitions
+
+* `TauCeti.hochschildChainsMap`: the map `Cₙ(A, M) → Cₙ(B, N)` of Hochschild chains.
+* `TauCeti.hochschildSimplicialMap`: the morphism `X(A, M) ⟶ X(B, N)` of Hochschild simplicial
+  modules.
+* `TauCeti.hochschildChainComplexMap`: the chain map `C•(A, M) ⟶ C•(B, N)`.
+* `TauCeti.hochschildHomologyMap`: the induced map `HHₙ(A, M) → HHₙ(B, N)`.
+
+## Main results
+
+* `TauCeti.hochschildChainFace_comp_hochschildChainsMap`,
+  `TauCeti.hochschildChainDegeneracy_comp_hochschildChainsMap`: the maps commute with the faces and
+  degeneracies.
+* `TauCeti.hochschildBoundary_comp_hochschildChainsMap`: the maps commute with the Hochschild
+  boundary.
+* `TauCeti.hochschildChainComplexMap_id`, `TauCeti.hochschildChainComplexMap_comp`,
+  `TauCeti.hochschildHomologyMap_id`, `TauCeti.hochschildHomologyMap_comp`: functoriality.
+* `TauCeti.hochschildHomologyMap_add`, `TauCeti.hochschildHomologyMap_smul`: additivity and
+  `k`-linearity in the coefficient map.
+* `TauCeti.hochschildHomologyMap_homologyπ`: the homology map sends the class of a cycle to the
+  class of its image.
+
+## References
+
+* J.-L. Loday, *Cyclic Homology*, §1.1.
+* C. A. Weibel, *An Introduction to Homological Algebra*, §9.1.
+-/
+
+public section
+
+open CategoryTheory MulOpposite PiTensorProduct
+open scoped TensorProduct
+
+namespace TauCeti
+
+universe u
+
+variable {k A B C M N P : Type u} [CommRing k] [Ring A] [Algebra k A] [Ring B] [Algebra k B]
+  [Ring C] [Algebra k C] [AddCommGroup M] [Module k M] [AddCommGroup N] [Module k N]
+  [AddCommGroup P] [Module k P]
+
+/-! ### The maps of chains -/
+
+section Chains
+
+/-- The map `Cₙ(A, M) → Cₙ(B, N)`, `m ⊗ a₁ ⊗ ⋯ ⊗ aₙ ↦ f(m) ⊗ φ(a₁) ⊗ ⋯ ⊗ φ(aₙ)`, of Hochschild
+chains induced by an algebra homomorphism `φ` and a linear map `f` of the coefficients. -/
+noncomputable def hochschildChainsMap (φ : A →ₐ[k] B) (f : M →ₗ[k] N) (n : ℕ) :
+    hochschildChains k A M n →ₗ[k] hochschildChains k B N n :=
+  TensorProduct.map f (PiTensorProduct.map fun _ ↦ φ.toLinearMap)
+
+/-- On pure tensors, the map of chains applies `f` to the coefficient and `φ` to every entry. -/
+@[simp]
+theorem hochschildChainsMap_tmul_tprod (φ : A →ₐ[k] B) (f : M →ₗ[k] N) {n : ℕ} (m : M)
+    (a : Fin n → A) :
+    hochschildChainsMap φ f n (m ⊗ₜ tprod k a) = f m ⊗ₜ tprod k (φ ∘ a) := by
+  simp [hochschildChainsMap, Function.comp_def]
+
+/-- The identities induce the identity on chains. -/
+@[simp]
+theorem hochschildChainsMap_id (n : ℕ) :
+    hochschildChainsMap (AlgHom.id k A) (LinearMap.id : M →ₗ[k] M) n = LinearMap.id :=
+  hochschildChains_hom_ext fun m a ↦ by simp
+
+/-- The maps of chains compose. -/
+theorem hochschildChainsMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) (g : N →ₗ[k] P) (f : M →ₗ[k] N)
+    (n : ℕ) :
+    hochschildChainsMap (ψ.comp φ) (g ∘ₗ f) n =
+      hochschildChainsMap ψ g n ∘ₗ hochschildChainsMap φ f n :=
+  hochschildChains_hom_ext fun m a ↦ by simp [Function.comp_assoc]
+
+/-- The map of chains is additive in the coefficient map. -/
+theorem hochschildChainsMap_add (φ : A →ₐ[k] B) (f g : M →ₗ[k] N) (n : ℕ) :
+    hochschildChainsMap φ (f + g) n = hochschildChainsMap φ f n + hochschildChainsMap φ g n :=
+  TensorProduct.map_add_left _ _ _
+
+/-- The map of chains is `k`-linear in the coefficient map. -/
+theorem hochschildChainsMap_smul (φ : A →ₐ[k] B) (c : k) (f : M →ₗ[k] N) (n : ℕ) :
+    hochschildChainsMap φ (c • f) n = c • hochschildChainsMap φ f n :=
+  TensorProduct.map_smul_left _ _ _
+
+/-- The maps of chains commute with the degeneracies, which insert the unit, since `φ 1 = 1`. -/
+theorem hochschildChainDegeneracy_comp_hochschildChainsMap (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (n : ℕ) (j : Fin (n + 1)) :
+    hochschildChainDegeneracy k B N n j ∘ₗ hochschildChainsMap φ f n =
+      hochschildChainsMap φ f (n + 1) ∘ₗ hochschildChainDegeneracy k A M n j := by
+  refine hochschildChains_hom_ext fun m a ↦ ?_
+  simp only [LinearMap.comp_apply, hochschildChainsMap_tmul_tprod,
+    hochschildChainDegeneracy_tmul_tprod]
+  congr 2
+  ext i
+  induction i using j.succAboveCases <;> simp
+
+variable [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
+  [Module B N] [Module Bᵐᵒᵖ N] [IsScalarTower k B N] [IsScalarTower k Bᵐᵒᵖ N]
+
+/-- The maps of chains commute with the faces when `f` intertwines the left actions
+(`hl`, used by the last face) and the right actions (`hr`, used by the zeroth face) through `φ`. -/
+theorem hochschildChainFace_comp_hochschildChainsMap (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (n : ℕ) (i : Fin (n + 2)) :
+    hochschildChainFace k B N n i ∘ₗ hochschildChainsMap φ f (n + 1) =
+      hochschildChainsMap φ f n ∘ₗ hochschildChainFace k A M n i := by
+  refine hochschildChains_hom_ext fun m a ↦ ?_
+  simp only [LinearMap.comp_apply, hochschildChainsMap_tmul_tprod]
+  induction i using Fin.cases with
+  | zero =>
+    rw [hochschildChainFace_zero_tmul_tprod, hochschildChainFace_zero_tmul_tprod,
+      hochschildChainsMap_tmul_tprod, hr, Function.comp_apply, Fin.comp_tail]
+  | succ i =>
+    induction i using Fin.lastCases with
+    | last =>
+      rw [Fin.succ_last, hochschildChainFace_last_tmul_tprod, hochschildChainFace_last_tmul_tprod,
+        hochschildChainsMap_tmul_tprod, hl, Function.comp_apply, Fin.comp_init]
+    | cast j =>
+      rw [hochschildChainFace_castSucc_succ_tmul_tprod,
+        hochschildChainFace_castSucc_succ_tmul_tprod, hochschildChainsMap_tmul_tprod,
+        Fin.comp_contractNth _ _ (map_mul φ)]
+
+/-- The maps of chains commute with the Hochschild boundary. -/
+theorem hochschildBoundary_comp_hochschildChainsMap (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (n : ℕ) :
+    hochschildBoundary k B N n ∘ₗ hochschildChainsMap φ f (n + 1) =
+      hochschildChainsMap φ f n ∘ₗ hochschildBoundary k A M n := by
+  refine LinearMap.ext fun x ↦ ?_
+  simp only [LinearMap.comp_apply, hochschildBoundary_apply, map_sum, map_zsmul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← LinearMap.comp_apply (hochschildChainFace k B N n i),
+    hochschildChainFace_comp_hochschildChainsMap φ f hl hr, LinearMap.comp_apply]
+
+end Chains
+
+/-! ### The morphism of simplicial modules and the chain map -/
+
+section Complex
+
+variable [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
+  [SMulCommClass A Aᵐᵒᵖ M] [Module B N] [Module Bᵐᵒᵖ N] [IsScalarTower k B N]
+  [IsScalarTower k Bᵐᵒᵖ N] [SMulCommClass B Bᵐᵒᵖ N] [Module C P] [Module Cᵐᵒᵖ P]
+  [IsScalarTower k C P] [IsScalarTower k Cᵐᵒᵖ P] [SMulCommClass C Cᵐᵒᵖ P]
+
+/-- The morphism `X(A, M) ⟶ X(B, N)` of Hochschild simplicial modules induced by an algebra
+homomorphism `φ` and a linear map `f` of the coefficients intertwining the left actions (`hl`)
+and the right actions (`hr`) through `φ`; in degree `n` it is `hochschildChainsMap φ f n`. -/
+noncomputable def hochschildSimplicialMap (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) :
+    hochschildSimplicial k A M ⟶ hochschildSimplicial k B N where
+  app n := ModuleCat.ofHom (hochschildChainsMap φ f n.unop.len)
+  naturality _ _ θ := by
+    -- Naturality holds for every morphism of the simplex category once it holds for the faces
+    -- and degeneracies, which generate it. For a generator, the naturality square of `app` is
+    -- stated with `X.map` of its opposite, which is `X.δ i` or `X.σ i` by definition; `change`
+    -- restates it in that form, with `app` at `⦋n⦌` unfolded to the map of `n`-chains, so that
+    -- `hochschildSimplicial_δ` and `hochschildSimplicial_σ` apply.
+    let app : ∀ n, (hochschildSimplicial k A M).obj n ⟶ (hochschildSimplicial k B N).obj n :=
+      fun n ↦ ModuleCat.ofHom (hochschildChainsMap φ f n.unop.len)
+    refine (SimplexCategory.morphismProperty_eq_top (MorphismProperty.naturalityProperty app).unop
+      (fun {n} i ↦ ?_) (fun {n} i ↦ ?_)).symm.le θ.unop trivial
+    · change (hochschildSimplicial k A M).δ i ≫ ModuleCat.ofHom (hochschildChainsMap φ f n) =
+        ModuleCat.ofHom (hochschildChainsMap φ f (n + 1)) ≫ (hochschildSimplicial k B N).δ i
+      rw [hochschildSimplicial_δ, hochschildSimplicial_δ]
+      exact ModuleCat.hom_ext (hochschildChainFace_comp_hochschildChainsMap φ f hl hr n i).symm
+    · change (hochschildSimplicial k A M).σ i ≫ ModuleCat.ofHom (hochschildChainsMap φ f (n + 1)) =
+        ModuleCat.ofHom (hochschildChainsMap φ f n) ≫ (hochschildSimplicial k B N).σ i
+      rw [hochschildSimplicial_σ, hochschildSimplicial_σ]
+      exact ModuleCat.hom_ext (hochschildChainDegeneracy_comp_hochschildChainsMap φ f n i).symm
+
+/-- In degree `n`, the morphism of simplicial modules is the map of chains. -/
+@[simp]
+theorem hochschildSimplicialMap_app (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (n : ℕ) :
+    (hochschildSimplicialMap φ f hl hr).app (Opposite.op (SimplexCategory.mk n)) =
+      ModuleCat.ofHom (hochschildChainsMap φ f n) :=
+  (rfl)
+
+/-- The identities induce the identity morphism of simplicial modules. The intertwining
+hypotheses are arguments, so that any proof of them can be used. -/
+@[simp]
+theorem hochschildSimplicialMap_id
+    (hl : ∀ (a : A) (m : M), (LinearMap.id : M →ₗ[k] M) (a • m) = AlgHom.id k A a • m)
+    (hr : ∀ (a : A) (m : M), (LinearMap.id : M →ₗ[k] M) (op a • m) = op (AlgHom.id k A a) • m) :
+    hochschildSimplicialMap (AlgHom.id k A) LinearMap.id hl hr = 𝟙 (hochschildSimplicial k A M) :=
+  NatTrans.ext <| funext fun n ↦ ModuleCat.hom_ext (hochschildChainsMap_id n.unop.len)
+
+/-- The morphisms of simplicial modules compose. The intertwining hypotheses `hl` and `hr` of the
+composite are arguments, so that any proof of them can be used. -/
+theorem hochschildSimplicialMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) (g : N →ₗ[k] P)
+    (f : M →ₗ[k] N) (hlg : ∀ (b : B) (n : N), g (b • n) = ψ b • g n)
+    (hrg : ∀ (b : B) (n : N), g (op b • n) = op (ψ b) • g n)
+    (hlf : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hrf : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m)
+    (hl : ∀ (a : A) (m : M), (g ∘ₗ f) (a • m) = ψ.comp φ a • (g ∘ₗ f) m)
+    (hr : ∀ (a : A) (m : M), (g ∘ₗ f) (op a • m) = op (ψ.comp φ a) • (g ∘ₗ f) m) :
+    hochschildSimplicialMap (ψ.comp φ) (g ∘ₗ f) hl hr =
+      hochschildSimplicialMap φ f hlf hrf ≫ hochschildSimplicialMap ψ g hlg hrg :=
+  NatTrans.ext <| funext fun n ↦ ModuleCat.hom_ext (hochschildChainsMap_comp ψ φ g f n.unop.len)
+
+/-- The chain map `C•(A, M) ⟶ C•(B, N)` of Hochschild chain complexes induced by an algebra
+homomorphism `φ` and a linear map `f` of the coefficients intertwining the left actions (`hl`)
+and the right actions (`hr`) through `φ`: the alternating face map complex of the morphism of
+simplicial modules. -/
+noncomputable def hochschildChainComplexMap (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) :
+    hochschildChainComplex k A M ⟶ hochschildChainComplex k B N :=
+  (AlgebraicTopology.alternatingFaceMapComplex _).map (hochschildSimplicialMap φ f hl hr)
+
+/-- In degree `n`, the chain map is the map of chains. -/
+@[simp]
+theorem hochschildChainComplexMap_f_hom (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (n : ℕ) :
+    ((hochschildChainComplexMap φ f hl hr).f n).hom = hochschildChainsMap φ f n :=
+  congrArg ModuleCat.Hom.hom (AlgebraicTopology.AlternatingFaceMapComplex.map_f _ n)
+
+/-- The identities induce the identity chain map. The intertwining hypotheses are arguments, so
+that any proof of them can be used. -/
+@[simp]
+theorem hochschildChainComplexMap_id
+    (hl : ∀ (a : A) (m : M), (LinearMap.id : M →ₗ[k] M) (a • m) = AlgHom.id k A a • m)
+    (hr : ∀ (a : A) (m : M), (LinearMap.id : M →ₗ[k] M) (op a • m) = op (AlgHom.id k A a) • m) :
+    hochschildChainComplexMap (AlgHom.id k A) LinearMap.id hl hr =
+      𝟙 (hochschildChainComplex k A M) :=
+  (congrArg _ (hochschildSimplicialMap_id hl hr)).trans (CategoryTheory.Functor.map_id _ _)
+
+/-- The chain maps compose. The intertwining hypotheses `hl` and `hr` of the composite are
+arguments, so that any proof of them can be used. -/
+theorem hochschildChainComplexMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) (g : N →ₗ[k] P)
+    (f : M →ₗ[k] N) (hlg : ∀ (b : B) (n : N), g (b • n) = ψ b • g n)
+    (hrg : ∀ (b : B) (n : N), g (op b • n) = op (ψ b) • g n)
+    (hlf : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hrf : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m)
+    (hl : ∀ (a : A) (m : M), (g ∘ₗ f) (a • m) = ψ.comp φ a • (g ∘ₗ f) m)
+    (hr : ∀ (a : A) (m : M), (g ∘ₗ f) (op a • m) = op (ψ.comp φ a) • (g ∘ₗ f) m) :
+    hochschildChainComplexMap (ψ.comp φ) (g ∘ₗ f) hl hr =
+      hochschildChainComplexMap φ f hlf hrf ≫ hochschildChainComplexMap ψ g hlg hrg :=
+  (congrArg _ (hochschildSimplicialMap_comp ψ φ g f hlg hrg hlf hrf hl hr)).trans
+    (CategoryTheory.Functor.map_comp _ _ _)
+
+/-- The chain map is additive in the coefficient map. -/
+theorem hochschildChainComplexMap_add (φ : A →ₐ[k] B) (f g : M →ₗ[k] N)
+    (hlf : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hrf : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m)
+    (hlg : ∀ (a : A) (m : M), g (a • m) = φ a • g m)
+    (hrg : ∀ (a : A) (m : M), g (op a • m) = op (φ a) • g m)
+    (hl : ∀ (a : A) (m : M), (f + g) (a • m) = φ a • (f + g) m)
+    (hr : ∀ (a : A) (m : M), (f + g) (op a • m) = op (φ a) • (f + g) m) :
+    hochschildChainComplexMap φ (f + g) hl hr =
+      hochschildChainComplexMap φ f hlf hrf + hochschildChainComplexMap φ g hlg hrg :=
+  HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext <| by
+    rw [HomologicalComplex.add_f_apply, ModuleCat.hom_add, hochschildChainComplexMap_f_hom,
+      hochschildChainComplexMap_f_hom, hochschildChainComplexMap_f_hom]
+    exact hochschildChainsMap_add φ f g n
+
+/-- The chain map is `k`-linear in the coefficient map. -/
+theorem hochschildChainComplexMap_smul (φ : A →ₐ[k] B) (c : k) (f : M →ₗ[k] N)
+    (hlf : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hrf : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m)
+    (hl : ∀ (a : A) (m : M), (c • f) (a • m) = φ a • (c • f) m)
+    (hr : ∀ (a : A) (m : M), (c • f) (op a • m) = op (φ a) • (c • f) m) :
+    hochschildChainComplexMap φ (c • f) hl hr = c • hochschildChainComplexMap φ f hlf hrf :=
+  HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext <| by
+    rw [HomologicalComplex.smul_f_apply, ModuleCat.hom_smul, hochschildChainComplexMap_f_hom,
+      hochschildChainComplexMap_f_hom]
+    exact hochschildChainsMap_smul φ c f n
+
+end Complex
+
+/-! ### The map on Hochschild homology -/
+
+section Homology
+
+variable [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
+  [SMulCommClass A Aᵐᵒᵖ M] [Module B N] [Module Bᵐᵒᵖ N] [IsScalarTower k B N]
+  [IsScalarTower k Bᵐᵒᵖ N] [SMulCommClass B Bᵐᵒᵖ N] [Module C P] [Module Cᵐᵒᵖ P]
+  [IsScalarTower k C P] [IsScalarTower k Cᵐᵒᵖ P] [SMulCommClass C Cᵐᵒᵖ P]
+
+/-- The map `HHₙ(A, M) → HHₙ(B, N)` on Hochschild homology induced by an algebra homomorphism `φ`
+and a linear map `f` of the coefficients intertwining the left actions (`hl`) and the right
+actions (`hr`) through `φ`. -/
+noncomputable def hochschildHomologyMap (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (n : ℕ) :
+    hochschildHomology k A M n →ₗ[k] hochschildHomology k B N n :=
+  (HomologicalComplex.homologyMap (hochschildChainComplexMap φ f hl hr) n).hom
+
+/-- The map on Hochschild homology is the underlying linear map of the homology map of the chain
+map. -/
+theorem hochschildHomologyMap_def (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (n : ℕ) :
+    hochschildHomologyMap φ f hl hr n =
+      (HomologicalComplex.homologyMap (hochschildChainComplexMap φ f hl hr) n).hom :=
+  (rfl)
+
+/-- The homology map sends the class of a cycle to the class of its image. -/
+@[simp]
+theorem hochschildHomologyMap_homologyπ (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (n : ℕ)
+    (z : (hochschildChainComplex k A M).cycles n) :
+    hochschildHomologyMap φ f hl hr n ((hochschildChainComplex k A M).homologyπ n z) =
+      (hochschildChainComplex k B N).homologyπ n
+        (HomologicalComplex.cyclesMap (hochschildChainComplexMap φ f hl hr) n z) :=
+  HomologicalComplex.moduleCat_homologyMap_homologyπ _ n z
+
+/-- The identities induce the identity on Hochschild homology. -/
+@[simp]
+theorem hochschildHomologyMap_id
+    (hl : ∀ (a : A) (m : M), (LinearMap.id : M →ₗ[k] M) (a • m) = AlgHom.id k A a • m)
+    (hr : ∀ (a : A) (m : M), (LinearMap.id : M →ₗ[k] M) (op a • m) = op (AlgHom.id k A a) • m)
+    (n : ℕ) :
+    hochschildHomologyMap (AlgHom.id k A) LinearMap.id hl hr n = LinearMap.id := by
+  rw [hochschildHomologyMap_def, hochschildChainComplexMap_id, HomologicalComplex.homologyMap_id,
+    ModuleCat.hom_id]
+
+/-- The maps on Hochschild homology compose. -/
+theorem hochschildHomologyMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) (g : N →ₗ[k] P)
+    (f : M →ₗ[k] N) (hlg : ∀ (b : B) (n : N), g (b • n) = ψ b • g n)
+    (hrg : ∀ (b : B) (n : N), g (op b • n) = op (ψ b) • g n)
+    (hlf : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hrf : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m)
+    (hl : ∀ (a : A) (m : M), (g ∘ₗ f) (a • m) = ψ.comp φ a • (g ∘ₗ f) m)
+    (hr : ∀ (a : A) (m : M), (g ∘ₗ f) (op a • m) = op (ψ.comp φ a) • (g ∘ₗ f) m) (n : ℕ) :
+    hochschildHomologyMap (ψ.comp φ) (g ∘ₗ f) hl hr n =
+      hochschildHomologyMap ψ g hlg hrg n ∘ₗ hochschildHomologyMap φ f hlf hrf n := by
+  simp only [hochschildHomologyMap_def, hochschildChainComplexMap_comp ψ φ g f hlg hrg hlf hrf,
+    HomologicalComplex.homologyMap_comp, ModuleCat.hom_comp]
+
+/-- The map on Hochschild homology is additive in the coefficient map. -/
+theorem hochschildHomologyMap_add (φ : A →ₐ[k] B) (f g : M →ₗ[k] N)
+    (hlf : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hrf : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m)
+    (hlg : ∀ (a : A) (m : M), g (a • m) = φ a • g m)
+    (hrg : ∀ (a : A) (m : M), g (op a • m) = op (φ a) • g m)
+    (hl : ∀ (a : A) (m : M), (f + g) (a • m) = φ a • (f + g) m)
+    (hr : ∀ (a : A) (m : M), (f + g) (op a • m) = op (φ a) • (f + g) m) (n : ℕ) :
+    hochschildHomologyMap φ (f + g) hl hr n =
+      hochschildHomologyMap φ f hlf hrf n + hochschildHomologyMap φ g hlg hrg n := by
+  simp only [hochschildHomologyMap_def, hochschildChainComplexMap_add φ f g hlf hrf hlg hrg,
+    HomologicalComplex.homologyMap_add, ModuleCat.hom_add]
+
+/-- The map on Hochschild homology is `k`-linear in the coefficient map. -/
+theorem hochschildHomologyMap_smul (φ : A →ₐ[k] B) (c : k) (f : M →ₗ[k] N)
+    (hlf : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hrf : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m)
+    (hl : ∀ (a : A) (m : M), (c • f) (a • m) = φ a • (c • f) m)
+    (hr : ∀ (a : A) (m : M), (c • f) (op a • m) = op (φ a) • (c • f) m) (n : ℕ) :
+    hochschildHomologyMap φ (c • f) hl hr n = c • hochschildHomologyMap φ f hlf hrf n := by
+  simp only [hochschildHomologyMap_def, hochschildChainComplexMap_smul φ c f hlf hrf,
+    HomologicalComplex.homologyMap_smul, ModuleCat.hom_smul]
+
+end Homology
+
+end TauCeti

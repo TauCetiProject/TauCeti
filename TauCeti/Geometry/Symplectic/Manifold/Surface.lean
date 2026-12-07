@@ -8,10 +8,13 @@ module
 public import TauCeti.Geometry.Manifold.Orientation.TopForm.Existence
 public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
+public import TauCeti.Geometry.Symplectic.Manifold.Rescale
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
+import TauCeti.Analysis.Complex.Determinant
 import TauCeti.Geometry.Symplectic.Finrank
 import TauCeti.Geometry.Symplectic.Plane
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # Symplectic and almost complex geometry on surfaces
@@ -35,7 +38,9 @@ The symplectic orientation of such an area form is its orientation as a top form
 exactly when `σ(e₀, e₁) > 0`. Conversely, every orientation of a Hausdorff σ-compact surface is
 the orientation of a nowhere-vanishing smooth top form
 (`TauCeti.Manifold.Orientation.exists_ofTopForm_eq`), hence the symplectic orientation of an area
-form. So such a surface is orientable exactly when it carries a symplectic form.
+form. So such a surface is orientable exactly when it carries a symplectic form. Rescaling an area
+form by a constant `c ≠ 0` keeps or reverses its symplectic orientation according to the sign of
+`c`.
 
 ## Main results
 
@@ -45,6 +50,15 @@ form. So such a surface is orientable exactly when it carries a symplectic form.
   smooth two-form is symplectic exactly when it vanishes nowhere.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_eq_ofTopForm`: on a surface, the symplectic
   orientation of an area form is its orientation as a top form.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_smul_of_neg`: on a surface, rescaling an area
+  form by `c < 0` reverses its symplectic orientation (rescaling by `c > 0` keeps it, by the
+  general `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_smul_of_pos`).
+* `TauCeti.SmoothTwoForm.Tames.exists_nonneg_eval₂_map_eq_mul`: on a surface, a linear map between
+  tangent spaces intertwining a tamed structure pulls the taming form back to a nonnegative
+  multiple of itself.
+* `TauCeti.SmoothTwoForm.Tames.eval₂_map_nonneg_of_det_nonneg`: on a Riemann surface, a real-linear
+  map of nonnegative determinant between tangent planes keeps a two-form taming the complex
+  structure nonnegative on the images of positively oriented pairs.
 * `TauCeti.exists_isSymplectic_orientation_eq_of_finrank_eq_two`: every orientation of a
   Hausdorff σ-compact surface is the symplectic orientation of an area form.
 * `TauCeti.orientable_iff_exists_isSymplectic_of_finrank_eq_two`: a Hausdorff σ-compact surface
@@ -123,6 +137,51 @@ theorem IsNondegenerate.orientation_eq_ofTopForm [FiniteDimensional ℝ E] (hσ 
     simpa only [symplecticFormAt_apply, SmoothBundleForm.eval₂_apply] using h
   rw [← hb, Manifold.Orientation.orientation_eq_orientationAt_ofTopForm_iff]
   exact hpos
+
+/-- **Rescaling an area form by a negative constant.** On a two-dimensional manifold, the
+symplectic orientation of `c σ`, `c < 0`, is the opposite of the symplectic orientation of
+`σ`. -/
+theorem IsNondegenerate.orientation_smul_of_neg [FiniteDimensional ℝ E] (hσ : σ.IsNondegenerate)
+    (hE : Module.finrank ℝ E = 2) {c : ℝ} (hc : c < 0) :
+    (hσ.smul c hc.ne).orientation hE = -hσ.orientation hE := by
+  rw [orientation_eq_ofTopForm, orientation_eq_ofTopForm]
+  exact Manifold.Orientation.ofTopForm_eq_neg_of_eq_smul _ _ _ _ _ (c := fun _ ↦ c) (fun _ ↦ hc)
+    fun _ ↦ by rw [Submodule.coe_smul, Pi.smul_apply]
+
+/-- **Maps intertwining a tamed structure on a surface.** A linear map
+`T : T_x M → T_y M` intertwining an almost complex structure `J` tamed by `σ`, for instance
+the derivative of a holomorphic map, pulls `σ` at `y` back to a nonnegative multiple of `σ`
+at `x`. -/
+theorem Tames.exists_nonneg_eval₂_map_eq_mul {J : SmoothAlmostComplexStructure I M}
+    (h : σ.Tames J) (hE : Module.finrank ℝ E = 2) {x y : M}
+    (T : TangentSpace I x →L[ℝ] TangentSpace I y) (hT : ∀ u, T (J x u) = J y (T u)) :
+    ∃ c, 0 ≤ c ∧ ∀ v v', σ.eval₂ y (T v) (T v') = c * σ.eval₂ x v v' := by
+  have hx := tames_iff.1 h x
+  have hy := h.eval₂_nonneg y
+  simp only [SmoothBundleForm.eval₂_apply] at hx hy ⊢
+  exact (σ.val x).exists_nonneg_apply_map_eq_mul hE (σ.val y) hx hy T hT
+
+open scoped TauCeti.ComplexManifold in
+/-- **Maps of nonnegative Jacobian and taming forms.** Let `σ` be a two-form taming the complex
+structure of a Riemann surface. A real-linear map `T` between tangent planes `T_x N` and `T_y N`,
+both the plane `ℂ`, of nonnegative determinant sends every pair `(v, v')` with
+`σ_x(v, v') > 0` to a pair with `σ_y(T v, T v') ≥ 0`. -/
+theorem Tames.eval₂_map_nonneg_of_det_nonneg {N : Type*} [TopologicalSpace N] [ChartedSpace ℂ N]
+    [IsManifold 𝓘(ℂ) ∞ N] {σ : SmoothTwoForm 𝓘(ℝ, ℂ) N}
+    (hσ : σ.Tames (SmoothAlmostComplexStructure.ofComplexManifold ℂ N)) {x y : N}
+    {T : ℂ →L[ℝ] ℂ} (hT : 0 ≤ T.det)
+    {v v' : TangentSpace 𝓘(ℝ, ℂ) x} (h : 0 < σ.eval₂ x v v') :
+    0 ≤ σ.eval₂ y (T v) (T v') := by
+  -- Taming, read on the tangent planes `ℂ`, where the complex structure is multiplication by `i`.
+  have hJ' (z : N) (u : ℂ) (hu : u ≠ 0) : 0 < σ.val z ![u, Complex.I • u] := by
+    have h := SmoothTwoForm.tames_iff.1 hσ z u hu
+    simp only [SmoothAlmostComplexStructure.toEndomorphism_ofComplexManifold_apply] at h
+    exact h.trans_eq (SmoothBundleForm.eval₂_apply σ z u _)
+  have hJ (z : N) : 0 < σ.val z ![(1 : ℂ), Complex.I] := by
+    simpa only [smul_eq_mul, mul_one] using hJ' z 1 one_ne_zero
+  exact (ContinuousAlternatingMap.apply_map_nonneg_of_det_nonneg _ _ (hJ x) (hJ y).le hT
+    (h.trans_eq (SmoothBundleForm.eval₂_apply σ x v v'))).trans_eq
+      (SmoothBundleForm.eval₂_apply σ y _ _).symm
 
 end SmoothTwoForm
 

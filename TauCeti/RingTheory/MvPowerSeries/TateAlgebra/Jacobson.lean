@@ -55,8 +55,8 @@ local notation "Tate " σ:max => IsRestricted.subring (R := K) (fun _ : σ ↦ 1
 /-- The Jacobson radical of the univariate Tate algebra over a Tate algebra vanishes: a nonzero
 element `f` has a multiple `f * a Y` for which `1 + f * a Y` has a positive-degree coefficient of
 norm `1`, so it is not a unit. -/
-private theorem jacobson_bot_restricted {σ : Type*} :
-    (⊥ : Ideal (PowerSeries.IsRestricted.subring (R := Tate σ) 1)).jacobson = ⊥ := by
+private theorem jacobson_restricted_eq_bot {σ : Type*} :
+    Ring.jacobson (PowerSeries.IsRestricted.subring (R := Tate σ) 1) = ⊥ := by
   refine eq_bot_iff.mpr fun f hf ↦ (Ideal.mem_bot).mpr ?_
   by_contra hf0
   obtain ⟨k, hk⟩ : ∃ k, PowerSeries.coeff k (f : PowerSeries (Tate σ)) ≠ 0 := by
@@ -72,8 +72,7 @@ private theorem jacobson_bot_restricted {σ : Type*} :
     ⟨PowerSeries.C a * PowerSeries.X, (PowerSeries.isRestricted_C 1 a).mul
       (PowerSeries.X_eq (R := Tate σ) ▸ PowerSeries.isRestricted_monomial 1 1 1)⟩
   have hd := PowerSeries.isDistinguished_zero_of_isUnit zero_lt_one
-    ((Ring.mem_jacobson_iff.mp ((Ideal.jacobson_bot (R :=
-      PowerSeries.IsRestricted.subring (R := Tate σ) 1)) ▸ hf)) y)
+    (Ring.mem_jacobson_iff.mp hf y)
   -- The constant coefficient of `1 + f * a Y` is `1`, and its coefficient in degree `k + 1`
   -- is `r * a`, whose coefficient at `t` is `b * b⁻¹ = 1`.
   have h0 : PowerSeries.coeff 0 ((f * y + 1 : PowerSeries.IsRestricted.subring (R := Tate σ) 1) :
@@ -102,11 +101,9 @@ private theorem isJacobsonRing_option {σ : Type*} [Finite σ] [IsJacobsonRing (
   refine isJacobsonRing_of_quotient_span_singleton ?_ fun f hf ↦ ?_
   · -- Transport the vanishing of the Jacobson radical along `Φ`.
     refine eq_bot_iff.mpr fun g hg ↦ (Ideal.mem_bot).mpr <| Φ.injective ?_
-    rw [map_zero, ← Ideal.mem_bot, ← jacobson_bot_restricted]
-    rw [Ideal.jacobson_bot]
+    rw [map_zero, ← Ideal.mem_bot, ← jacobson_restricted_eq_bot]
     refine Ring.mem_jacobson_iff.mpr fun z ↦ ?_
-    simpa using (Ring.mem_jacobson_iff.mp ((Ideal.jacobson_bot (R :=
-      Tate (Option σ))) ▸ hg) (Φ.symm z)).map Φ
+    simpa using (Ring.mem_jacobson_iff.mp hg (Φ.symm z)).map Φ
   · -- Make `f` distinguished in `Y`; then `S ⧸ (Φ (e f))` is finite over `R`.
     obtain ⟨e, s, hd, hu⟩ := exists_algEquiv_isDistinguished_isUnit f hf
     have := (PowerSeries.isMulDistinguished_iff_isUnit.mpr ⟨hd, hu⟩).finite_quotient zero_lt_one

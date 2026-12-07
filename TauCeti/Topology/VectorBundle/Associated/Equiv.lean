@@ -20,7 +20,9 @@ because `ψ` is equivariant, and it is a fibrewise continuous linear equivalence
 on total spaces (`TauCeti.PrincipalBundle.Equiv.continuous_associatedContinuousLinearEquiv`). It is
 functorial: the identity of `P` induces the identity, inverses induce inverses and composites
 induce composites. For an isometric action it preserves the fibre norms
-(`TauCeti.PrincipalBundle.Equiv.norm_associatedContinuousLinearEquiv`).
+(`TauCeti.PrincipalBundle.Equiv.norm_associatedContinuousLinearEquiv`) and, on real or Hermitian
+inner product spaces, the fibre inner products
+(`TauCeti.PrincipalBundle.Equiv.inner_associatedContinuousLinearEquiv`).
 
 ## Main definitions
 
@@ -37,8 +39,9 @@ induce composites. For an isometric action it preserves the fibre norms
 * `TauCeti.PrincipalBundle.Equiv.associatedContinuousLinearEquiv_refl`,
   `TauCeti.PrincipalBundle.Equiv.associatedContinuousLinearEquiv_symm`,
   `TauCeti.PrincipalBundle.Equiv.associatedContinuousLinearEquiv_trans`: functoriality.
-* `TauCeti.PrincipalBundle.Equiv.norm_associatedContinuousLinearEquiv`: for an isometric action
-  it preserves norms.
+* `TauCeti.PrincipalBundle.Equiv.norm_associatedContinuousLinearEquiv`,
+  `TauCeti.PrincipalBundle.Equiv.inner_associatedContinuousLinearEquiv`: for an isometric action
+  it preserves norms and inner products.
 
 ## References
 
@@ -48,6 +51,7 @@ induce composites. For an isometric action it preserves the fibre norms
 public noncomputable section
 
 open Bundle MulOpposite
+open scoped InnerProductSpace
 
 namespace TauCeti.PrincipalBundle.Equiv
 
@@ -86,7 +90,7 @@ continuous linear. For an isometric action it preserves norms
 (`TauCeti.PrincipalBundle.Equiv.norm_associatedContinuousLinearEquiv`). -/
 def associatedContinuousLinearEquiv (ψ : Equiv G P Q) (b : B) :
     AssociatedBundle G P F b ≃L[𝕜] AssociatedBundle G Q F b :=
-  have : Nonempty (P b) := ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+  have := nonempty_fiber_of_nonempty G P b
   { AssociatedBundle.equivOfEquivariant (MonoidHom.id G) (fun b ↦ ψ.toEquiv b)
       (fun b p g ↦ ψ.map_smul b p g) (fun _ _ ↦ rfl) b with
     map_add' z w := by
@@ -193,5 +197,20 @@ theorem norm_associatedContinuousLinearEquiv [IsIsometricSMul G F] (ψ : Equiv G
     (v : AssociatedBundle G P F b) : ‖ψ.associatedContinuousLinearEquiv 𝕜 F b v‖ = ‖v‖ := by
   obtain ⟨p, v, rfl⟩ := AssociatedBundle.exists_mk v
   rw [associatedContinuousLinearEquiv_mk, AssociatedBundle.norm_mk, AssociatedBundle.norm_mk]
+
+/-- **The induced equivalence preserves inner products** for an isometric action of `G` on a real
+or Hermitian inner product space `F`: in a frame `p`, both pairs of classes have the inner product
+of their model vectors. For a unitary action the induced equivalence is thus a fibrewise unitary
+isomorphism. -/
+@[simp]
+theorem inner_associatedContinuousLinearEquiv {𝕜' : Type*} [RCLike 𝕜'] [InnerProductSpace 𝕜' F]
+    [SMulCommClass G 𝕜' F] [IsIsometricSMul G F] (ψ : Equiv G P Q) {b : B}
+    (v w : AssociatedBundle G P F b) :
+    ⟪ψ.associatedContinuousLinearEquiv 𝕜' F b v, ψ.associatedContinuousLinearEquiv 𝕜' F b w⟫_𝕜' =
+      ⟪v, w⟫_𝕜' := by
+  obtain ⟨p, v, rfl⟩ := AssociatedBundle.exists_mk v
+  obtain ⟨w, rfl⟩ := (AssociatedBundle.mk_bijective (G := G) (F := F) p).2 w
+  rw [associatedContinuousLinearEquiv_mk, associatedContinuousLinearEquiv_mk,
+    AssociatedBundle.inner_mk, AssociatedBundle.inner_mk]
 
 end TauCeti.PrincipalBundle.Equiv

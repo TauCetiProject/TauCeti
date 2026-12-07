@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Continuation
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Pairing
 
 /-!
@@ -33,6 +33,14 @@ coefficients forward along an equivariant map of right `G`-spaces also commutes 
 differentials
 (`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_mapRange_cubicalChainModuleLinearMap`).
 
+The pairing is compatible with the maps between twisted complexes. Pairing the image of a vector
+under a continuation cocycle `ν` with a family `c'` is pairing the vector with the family
+`x ↦ ∑_y ν_{x,y} · c'_y` (`TauCeti.coefficientPairing_coefficientMap`). A homotopy between two
+solutions of the cocycle equation, a family `k` of chains with
+`∂ k_x + ∑_y (-1)^{|m_{x,y}|} m_{x,y} · k_y = c_x - c'_x`, gives a chain homotopy between the two
+pairings: pairing with `k`, after the Koszul sign on the coefficients
+(`TauCeti.coefficientPairing_sub_coefficientPairing`).
+
 Concatenating paths gives the instances of interest: the change of basepoint of a Brown model
 (`TauCeti.BrownModel.basepointChangeComparison`), and its comparison with the total space of a
 map (`TauCeti.BrownModel.fibrationComparison`).
@@ -44,6 +52,9 @@ map (`TauCeti.BrownModel.fibrationComparison`).
 ## Main results
 
 * `TauCeti.coefficientPairing_coefficientDifferential`: it commutes with the differentials.
+* `TauCeti.coefficientPairing_coefficientMap`: pairing after a continuation map.
+* `TauCeti.coefficientPairing_sub_coefficientPairing`: homotopic solutions of the cocycle equation
+  have chain homotopic pairings.
 
 ## References
 
@@ -97,8 +108,8 @@ theorem cubicalChainModuleLinearMap_coefficientPairing {Z' : Type uZ} [Topologic
 /-- **Pairing push-forwards of the coefficients** along `h : X' → X` is the pairing along
 `f ∘ (h × 1)`. -/
 theorem coefficientPairing_mapRange_cubicalChainModuleLinearMap {X' : Type uX}
-    [TopologicalSpace X'] (c : P → cubicalChainModule Y K R) (f : C(X × Y, Z)) (h : C(X', X))
-    (u : P →₀ cubicalChainModule X' G R) :
+    [TopologicalSpace X'] {G' : Type*} (c : P → cubicalChainModule Y K R) (f : C(X × Y, Z))
+    (h : C(X', X)) (u : P →₀ cubicalChainModule X' G' R) :
     coefficientPairing c f
         (Finsupp.mapRange.linearMap (cubicalChainModuleLinearMap (G' := G) R h) u) =
       coefficientPairing c (f.comp (h.prodMap (ContinuousMap.id Y))) u := by
@@ -108,6 +119,20 @@ theorem coefficientPairing_mapRange_cubicalChainModuleLinearMap {X' : Type uX}
   | single x σ =>
     rw [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single, coefficientPairing_single,
       coefficientPairing_single, cubicalChainPairing_cubicalChainModuleLinearMap_left]
+
+/-- **Pairing with push-forwards of the family** along `k : Y' → Y` is the pairing along
+`f ∘ (1 × k)`. -/
+theorem coefficientPairing_cubicalChainModuleLinearMap_comp {Y' : Type uY} [TopologicalSpace Y']
+    (c : P → cubicalChainModule Y' K R) (k : C(Y', Y)) (f : C(X × Y, Z))
+    (u : P →₀ cubicalChainModule X G R) :
+    coefficientPairing (cubicalChainModuleLinearMap (G' := K) R k ∘ c) f u =
+      coefficientPairing c (f.comp ((ContinuousMap.id X).prodMap k)) u := by
+  induction u using Finsupp.induction_linear with
+  | zero => simp
+  | add u u' hu hu' => simp only [map_add, hu, hu']
+  | single x σ =>
+    rw [coefficientPairing_single, coefficientPairing_single, Function.comp_apply,
+      cubicalChainPairing_cubicalChainModuleLinearMap_right]
 
 /-- **The pairing preserves support**: if `f : X × Y → Z` sends `X × T` into `S` and `c x` is
 supported in `T` for every generator `x` in the support of the coefficient vector `u`, then
@@ -158,6 +183,103 @@ theorem coefficientPairing_coefficientDifferential
       congr 2
       refine Finsupp.sum_congr fun y _ ↦ ?_
       rw [coefficientPairing_single, cubicalChainPairing_op_smul_left _ hf]
+
+/-- **Pairing after a continuation map.** For a row-finite continuation cocycle `ν` from `mP` to
+`mQ` over `C_*(G; R)` and `f : X × Y → Z` balanced over `G`, pairing the image under `ν` of a
+coefficient vector with a family `c : Q → C_*(Y; R)` is pairing the vector itself with the family
+`x ↦ ∑_y ν_{x,y} · c_y`. -/
+theorem coefficientPairing_coefficientMap {Q : Type*} {indQ : Q → ℤ}
+    {mP : RowFiniteTwistingCocycle (R := R) (A := normalizedCubicalChainAlgebra G R)
+      (cubicalChainGrading G R) (cubicalChainDifferential G R) P ind}
+    {mQ : RowFiniteTwistingCocycle (R := R) (A := normalizedCubicalChainAlgebra G R)
+      (cubicalChainGrading G R) (cubicalChainDifferential G R) Q indQ}
+    (ν : RowFiniteContinuationCocycle mP mQ) (c : Q → cubicalChainModule Y K R) {f : C(X × Y, Z)}
+    (hf : ∀ (g : G) (x : X) (y : Y), f (op g • x, y) = f (x, g • y))
+    (u : P →₀ cubicalChainModule X G R) :
+    coefficientPairing c f (ν.coefficientMap u) =
+      coefficientPairing
+        (fun x ↦ Finsupp.linearCombination (normalizedCubicalChainAlgebra G R) c (ν.ν x)) f u := by
+  induction u using Finsupp.induction_linear with
+  | zero => simp
+  | add u u' hu hu' => simp only [map_add, hu, hu']
+  | single x σ =>
+    rw [RowFiniteContinuationCocycle.coefficientMap_single, map_finsuppSum,
+      coefficientPairing_single, Finsupp.linearCombination_apply, map_finsuppSum]
+    refine Finsupp.sum_congr fun y _ ↦ ?_
+    rw [coefficientPairing_single, cubicalChainPairing_op_smul_left _ hf]
+
+/-- **A homotopy between two solutions of the cocycle equation gives a homotopy between their
+pairings.** Let `m` be a row-finite twisting cocycle over `C_*(G; R)`, `f : X × Y → Z` balanced
+over `G`, and `c, c', k : P → C_*(Y; R)` with `∂ k_x + ∑_y (-1)^{|m_{x,y}|} m_{x,y} · k_y =
+c_x - c'_x`. Then pairing with `k` after the Koszul sign `σ ↦ (-1)^{|σ|} σ` on the coefficients
+is a chain homotopy from the pairing with `c'` to the pairing with `c`:
+`f_*(σ × c_x) - f_*(σ × c'_x) = ∂ K (σ e_x) + K (D (σ e_x))`. -/
+theorem coefficientPairing_sub_coefficientPairing
+    (m : RowFiniteTwistingCocycle (R := R) (A := normalizedCubicalChainAlgebra G R)
+      (cubicalChainGrading G R) (cubicalChainDifferential G R) P ind)
+    {c c' k : P → cubicalChainModule Y K R}
+    (hk : ∀ x, cubicalChainModuleDifferential Y K R (k x) +
+        rowFiniteSignedMap (R := R) (A := normalizedCubicalChainAlgebra G R)
+          (𝒜 := cubicalChainGrading G R) k (m.m x) = c x - c' x)
+    {f : C(X × Y, Z)} (hf : ∀ (g : G) (x : X) (y : Y), f (op g • x, y) = f (x, g • y))
+    (u : P →₀ cubicalChainModule X G R) :
+    coefficientPairing c f u - coefficientPairing c' f u =
+      cubicalChainModuleDifferential Z K R (coefficientPairing k f
+          (Finsupp.mapRange.linearMap
+            ((InternalGrading.ofDecomposition (cubicalChainModuleGrading X G R)).koszulTwist 1)
+            u)) +
+        coefficientPairing k f (Finsupp.mapRange.linearMap
+          ((InternalGrading.ofDecomposition (cubicalChainModuleGrading X G R)).koszulTwist 1)
+          (m.coefficientDifferential (cubicalChainModule_isDGRightModule X G R) u)) := by
+  classical
+  induction u using Finsupp.induction_linear with
+  | zero => simp
+  | add u u' hu hu' =>
+    simp only [map_add]
+    rw [add_sub_add_comm, hu, hu']
+    abel
+  | single x σ =>
+    induction σ using DirectSum.Decomposition.inductionOn (cubicalChainModuleGrading X G R) with
+    | zero => simp
+    | add σ σ' hσ hσ' =>
+      simp only [Finsupp.single_add, map_add]
+      rw [add_sub_add_comm, hσ, hσ']
+      abel
+    | @homogeneous q σ =>
+      have hdσ : cubicalChainModuleDifferential X G R σ ∈ cubicalChainModuleGrading X G R (q + 1) :=
+        by simpa [add_comm] using
+          (cubicalChainModuleDifferential_isHomogeneous X G R).map_mem σ.property
+      -- The parity of `q` cancels: `(-1)^q (-1)^{q + n} = (-1)^n`.
+      have hqn (n : ℤ) : (q.negOnePow : ℤ) * (q + n).negOnePow = n.negOnePow := by
+        simp [Int.negOnePow_add, ← mul_assoc]
+      have hq : (q.negOnePow : ℤ) * q.negOnePow = 1 := by simp
+      -- The twisting part: `(-1)^q (-1)^{q + |a|} f_*(a σ × k_y) = (-1)^{|a|} f_*(σ × a k_y)`.
+      have htw : coefficientPairing k f (Finsupp.mapRange.linearMap
+          ((InternalGrading.ofDecomposition (cubicalChainModuleGrading X G R)).koszulTwist 1)
+          (q.negOnePow • (m.m x).sum fun y a ↦
+            Finsupp.single y (op a • (σ : cubicalChainModule X G R)))) =
+          cubicalChainPairing G K R f σ (rowFiniteSignedMap (R := R)
+            (A := normalizedCubicalChainAlgebra G R) (𝒜 := cubicalChainGrading G R) k
+            (m.m x)) := by
+        simp only [rowFiniteSignedMap_apply, Units.smul_def, map_zsmul, map_finsuppSum,
+          Finsupp.smul_sum]
+        refine Finsupp.sum_congr fun y _ ↦ ?_
+        have ha := m.mem_graded x y
+        rw [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single, coefficientPairing_single,
+          koszulTwist_one_eq_negOnePow_smul (op_smul_mem_of_mem_graded ha σ.property),
+          koszulTwist_one_eq_negOnePow_smul ha]
+        simp only [Units.smul_def, map_zsmul, LinearMap.smul_apply, smul_smul]
+        rw [cubicalChainPairing_op_smul_left _ hf, hqn, smul_assoc, map_zsmul]
+      rw [m.coefficientDifferential_single _ x σ.property, map_add, map_add, htw]
+      simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single,
+        coefficientPairing_single]
+      rw [koszulTwist_one_eq_negOnePow_smul hdσ, koszulTwist_one_eq_negOnePow_smul σ.property,
+        ← map_sub, ← hk, map_add]
+      simp only [Units.smul_def, map_zsmul, LinearMap.smul_apply]
+      rw [cubicalChainModuleDifferential_cubicalChainPairing _ σ.property]
+      simp only [Units.smul_def, smul_add, smul_smul, hq, one_smul, Int.negOnePow_succ,
+        Units.val_neg, neg_smul]
+      abel
 
 /-- **Pushing the coefficients forward** along a `G`-equivariant map `h : X → X'` commutes with
 the twisted differentials, with coefficients in `C_*(X; R)` and in `C_*(X'; R)`. -/

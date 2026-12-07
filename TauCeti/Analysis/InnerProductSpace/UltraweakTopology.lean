@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.InnerProductSpace.WeakOperatorTopology
 public import TauCeti.Analysis.InnerProductSpace.HilbertSum
 public import TauCeti.Analysis.LocallyConvex.UltrastrongTopology
@@ -12,11 +13,14 @@ import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.Analysis.LocallyConvex.WeakDual
+import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology
+import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology.Compact
 import TauCeti.Analysis.LocallyConvex.PointwiseConvergence
 import TauCeti.Analysis.LocallyConvex.WeakOperatorTopology
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Normed.Module.Dual.Submodule
+import TauCeti.Topology.Closure
 
 /-!
 # The ultraweak operator topology
@@ -41,7 +45,12 @@ The ultraweak topology sits between the others: it is coarser than the ultrastro
 `TauCeti.ContinuousLinearMapUltrastrong` and finer than the weak operator topology
 (`continuous_ofUltrastrong`, `continuous_toWOT`). On norm-bounded sets it agrees with the weak
 operator topology (`isInducing_restrict_toWOT`): for a uniformly bounded net, weak operator and
-ultraweak convergence are equivalent.
+ultraweak convergence are equivalent, so bounded sets have the same weak operator and ultraweak
+closures (`ofCLM_mem_closure_image_iff_of_norm_le`, `closure_image_ofCLM_of_closure_image_wot`).
+In particular, on an infinite-dimensional complex Hilbert space the ultraweak closure of the
+orthogonal projections is the set of positive contractions
+(`ContinuousLinearMapUltraweak.closure_isStarProjection_eq_positive_contractions`), by the
+corresponding weak operator closure theorem.
 
 The ultraweakly continuous linear functionals are the square-summable vector functionals
 `A ↦ ∑ₙ ⟪ηₙ, A ξₙ⟫` (`ContinuousLinearMapUltraweak.exists_tsum_inner_apply_eq` and
@@ -133,6 +142,10 @@ def equiv : ContinuousLinearMapUltraweak 𝕜 E F ≃ (E →L[𝕜] F) where
 theorem toCLM_injective :
     Function.Injective (toCLM : ContinuousLinearMapUltraweak 𝕜 E F → E →L[𝕜] F) :=
   equiv.injective
+
+theorem ofCLM_injective :
+    Function.Injective (ofCLM : (E →L[𝕜] F) → ContinuousLinearMapUltraweak 𝕜 E F) :=
+  equiv.symm.injective
 
 instance instAddCommGroup : AddCommGroup (ContinuousLinearMapUltraweak 𝕜 E F) :=
   equiv.addCommGroup
@@ -390,8 +403,8 @@ open scoped Classical in private theorem exists_nat_lp_inner_ampliation_eq {ι :
   obtain ⟨e, he⟩ := Countable.exists_injective_nat S
   let ξf : ℕ → E := Function.extend e (fun p : S ↦ ξ p.val.1 p.val.2) 0
   let ηf : ℕ → F := Function.extend e (fun p : S ↦ η p.val.1 p.val.2) 0
-  let ξ' : ℓ²(ℕ, E) := ⟨ξf, ((lp.memℓp_prod ξ).comp_injective Subtype.val_injective).extend_zero he⟩
-  let η' : ℓ²(ℕ, F) := ⟨ηf, ((lp.memℓp_prod η).comp_injective Subtype.val_injective).extend_zero he⟩
+  let ξ' : ℓ²(ℕ, E) := ⟨ξf, ((lp.memℓp_prod ξ).comp_injective Subtype.val_injective).extend_zero⟩
+  let η' : ℓ²(ℕ, F) := ⟨ηf, ((lp.memℓp_prod η).comp_injective Subtype.val_injective).extend_zero⟩
   refine ⟨ξ', η', fun T ↦ ?_⟩
   have hsupp : Function.support (fun p : ℕ × ι ↦ ⟪η p.1 p.2, T (ξ p.1 p.2)⟫_𝕜) ⊆ S :=
     fun p hp ↦ Set.mem_iUnion.2 ⟨p.1, ⟨p.2, fun h0 ↦ hp (by simp [h0]), rfl⟩⟩
@@ -479,6 +492,62 @@ theorem isInducing_restrict_toWOT {s : Set (ContinuousLinearMapUltraweak 𝕜 E 
   rw [nhds_subtype, ← tendsto_iff_comap]
   exact (tendsto_iff_tendsto_toWOT_of_eventually_norm_le
     (Eventually.of_forall fun B : s ↦ hs B B.property)).2 tendsto_comap
+
+private theorem isClosed_image_toWOT_norm_le (C : ℝ) :
+    IsClosed ((fun A : ContinuousLinearMapUltraweak 𝕜 E F ↦
+        ContinuousLinearMapWOT.ofCLM A.toCLM) '' {A | ‖A.toCLM‖ ≤ C}) := by
+  have hpre : {A : ContinuousLinearMapUltraweak 𝕜 E F | ‖A.toCLM‖ ≤ C} =
+      equiv ⁻¹' Metric.closedBall 0 C := by
+    ext A; simp
+  have himg : (fun A : ContinuousLinearMapUltraweak 𝕜 E F ↦
+      ContinuousLinearMapWOT.ofCLM A.toCLM) = ContinuousLinearMapWOT.ofCLM ∘ equiv :=
+    funext fun A ↦ by simp
+  rw [hpre, himg, Set.image_comp, Set.image_preimage_eq _ equiv.surjective]
+  exact (ContinuousLinearMapWOT.isCompact_image_ofCLM_closedBall (0 : E →L[𝕜] F) C).isClosed
+
+/-- **Bounded-set closure agreement with the weak operator topology.** For any norm-bounded set
+`t` of operators into a complete inner product space, an operator lies in the ultraweak closure of
+`t` if and only if it lies in the weak operator closure of `t`. -/
+theorem ofCLM_mem_closure_image_iff_of_norm_le {t : Set (E →L[𝕜] F)} {C : ℝ}
+    (ht : ∀ T ∈ t, ‖T‖ ≤ C) {x : E →L[𝕜] F} :
+    ofCLM x ∈ closure (ofCLM '' t) ↔
+      ContinuousLinearMapWOT.ofCLM x ∈ closure (ContinuousLinearMapWOT.ofCLM '' t) := by
+  let q := fun A : ContinuousLinearMapUltraweak 𝕜 E F ↦ ContinuousLinearMapWOT.ofCLM A.toCLM
+  have hq_inj : Function.Injective q :=
+    fun _ _ h ↦ toCLM_injective (ContinuousLinearMapWOT.ofCLM_injective h)
+  simpa only [q, Set.image_image] using
+    mem_closure_iff_mem_closure_image_of_isInducing_domRestrict continuous_toWOT
+      (isClosed_image_toWOT_norm_le (𝕜 := 𝕜) (E := E) (F := F) C)
+      (hq_inj.preimage_image _).subset
+      (isInducing_restrict_toWOT fun _ hA ↦ hA)
+      (t := ofCLM '' t) (by rintro _ ⟨T, hT, rfl⟩; exact ht T hT) (x := ofCLM x)
+
+/-- **Bounded-set closure transfer from the weak operator topology.** If a norm-bounded set `t`
+of operators into a complete inner product space has weak operator closure `u`, then its ultraweak
+closure is also `u`. -/
+theorem closure_image_ofCLM_of_closure_image_wot {t u : Set (E →L[𝕜] F)} {C : ℝ}
+    (ht : ∀ T ∈ t, ‖T‖ ≤ C)
+    (hwot : closure (ContinuousLinearMapWOT.ofCLM '' t) = ContinuousLinearMapWOT.ofCLM '' u) :
+    closure (ofCLM '' t) = ofCLM '' u := by
+  let q := fun A : ContinuousLinearMapUltraweak 𝕜 E F ↦ ContinuousLinearMapWOT.ofCLM A.toCLM
+  have hq_inj : Function.Injective q :=
+    fun _ _ h ↦ toCLM_injective (ContinuousLinearMapWOT.ofCLM_injective h)
+  refine closure_eq_of_isInducing_domRestrict continuous_toWOT hq_inj
+    (isClosed_image_toWOT_norm_le (𝕜 := 𝕜) (E := E) (F := F) C)
+    (isInducing_restrict_toWOT fun _ hA ↦ hA)
+    (s := {A | ‖A.toCLM‖ ≤ C}) (by rintro _ ⟨T, hT, rfl⟩; exact ht T hT) ?_
+  simpa only [q, Set.image_image] using hwot
+
+/-- On an infinite-dimensional complex Hilbert space, the ultraweak closure of the orthogonal
+projections is the set of positive contractions `Set.Icc 0 1`. -/
+theorem closure_isStarProjection_eq_positive_contractions
+    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+    (hH : ¬ FiniteDimensional ℂ H) :
+    closure (ofCLM '' {p : H →L[ℂ] H | IsStarProjection p}) = ofCLM '' Set.Icc 0 1 := by
+  have hbounded : ∀ p : H →L[ℂ] H, IsStarProjection p → ‖p‖ ≤ 1 :=
+    fun p hp ↦ hp.norm_le p
+  exact closure_image_ofCLM_of_closure_image_wot (C := 1) hbounded
+    (ContinuousLinearMapWOT.closure_isStarProjection_eq_positive_contractions hH)
 
 end Comparison
 

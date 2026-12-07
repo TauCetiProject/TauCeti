@@ -30,6 +30,8 @@ This is the counting step of the small-prime half of the geometric sieve: with `
 * `Bornology.IsBounded.finite_setOf_intCast_mem`: a bounded subset of `ℝ^ι` contains only finitely
   many integer points.
 * `Bornology.IsBounded.exists_ncard_reduction_mem_le`: the residue-class count above.
+* `Bornology.IsBounded.exists_ncard_intCast_mem_smul_le`: the unrestricted count is bounded by
+  `C * r ^ n` for `r ≥ 1`.
 
 ## References
 
@@ -138,5 +140,15 @@ theorem exists_ncard_reduction_mem_le [Fintype ι] (hB : IsBounded B) :
     _ = (2 * R + 2) ^ Fintype.card ι * S.ncard * (r / q) ^ Fintype.card ι := by
         rw [Finset.sum_const, nsmul_eq_mul, Set.ncard_eq_toFinset_card', mul_pow]
         ring
+
+/-- The integer points in a dilate `r • B` of a bounded region in `ℝ^ι` number at most
+`C * r ^ n` for `r ≥ 1`, where `n` is the cardinality of `ι` and `C` depends only on `B`. -/
+theorem exists_ncard_intCast_mem_smul_le [Fintype ι] (hB : IsBounded B) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ r : ℝ, 1 ≤ r →
+      ({a : ι → ℤ | (fun i ↦ (a i : ℝ)) ∈ r • B}.ncard : ℝ) ≤ C * r ^ Fintype.card ι := by
+  obtain ⟨C, hC, hcount⟩ := hB.exists_ncard_reduction_mem_le
+  refine ⟨C, hC, fun r hr ↦ ?_⟩
+  simpa [Nat.card_unique (α := ι → ZMod 1)] using
+    hcount r 1 Set.univ Nat.one_pos (by simpa using hr)
 
 end Bornology.IsBounded

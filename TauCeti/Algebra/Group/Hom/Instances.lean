@@ -147,6 +147,14 @@ theorem _root_.MonoidHom.compHom_bijective_of_forall_pow_eq_one {M N P : Type*} 
 
 end TauCeti
 
+/-- A group homomorphism equals its pointwise inverse exactly when it takes the same value at
+each element and its inverse. -/
+@[to_additive /-- An additive group homomorphism equals its pointwise negative exactly when it
+takes the same value at each element and its negative. -/]
+theorem MonoidHom.inv_eq_self_iff_forall_apply_inv_eq {G H : Type*} [Group G] [CommGroup H]
+    (f : G →* H) : f⁻¹ = f ↔ ∀ x, f x⁻¹ = f x := by
+  simp only [MonoidHom.ext_iff, MonoidHom.inv_apply, map_inv]
+
 /-- Homomorphisms into a torsion-free commutative monoid form a torsion-free monoid. -/
 @[to_additive /-- Homomorphisms into a torsion-free commutative additive monoid form a torsion-free
 additive monoid. -/]

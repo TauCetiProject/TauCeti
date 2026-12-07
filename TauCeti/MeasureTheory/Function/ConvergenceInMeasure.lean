@@ -53,7 +53,9 @@ This file also develops continuous and algebraic stability of `MeasureTheory.Ten
   (`MeasureTheory.tendsto_measure_le_enorm_mul`), such as square energies in probability.
 
 Convergence in measure transfers to an absolutely continuous finite measure, and is unchanged
-between equivalent finite measures.
+between equivalent finite measures. It can be localized: it suffices that on sets whose
+complements have small measure the functions agree with families converging in measure
+(`MeasureTheory.tendstoInMeasure_of_eqOn_of_tendsto_measure_compl`).
 
 ## Main results
 
@@ -61,6 +63,9 @@ between equivalent finite measures.
   bounded function preserves convergence in measure without measurability or finiteness.
 * `MeasureTheory.tendstoInMeasure_of_tendsto_integral_norm_sq`: convergence in mean square
   implies convergence in measure for any measure and filter.
+* `MeasureTheory.tendsto_measure_compl_of_ae_eventually_mem`: on a finite measure space, the
+  complements of measurable events containing almost every point eventually along a countably
+  generated filter have measure tending to zero.
 * `MeasureTheory.tendsto_measure_ge_of_ae_eventually_le`: fixed-threshold tail convergence to
   zero of measurable `ℝ≥0∞`-valued errors transfers along a countably generated filter on a
   finite measure space to a measurable family dominated eventually in the filter for almost every
@@ -69,12 +74,21 @@ between equivalent finite measures.
   `MeasureTheory.tendsto_measure_lintegral_enorm_sq_bdd_mul`, and
   `MeasureTheory.tendsto_measure_lintegral_enorm_add_sq`: inner-measure monotonicity transfer
   and algebraic stability for convergence in measure of slice square lower integrals.
+* `MeasureTheory.tendsto_measure_ge_of_eventually_le`: tail-measure convergence transfers
+  along any filter from a dominating family to a family dominated outside exceptional sets of
+  vanishing measure.
 * `MeasureTheory.exists_subseq_ae_tendsto_of_tendsto_integral_norm_sub_sq`: a sequence converging
   in mean square has an almost everywhere convergent subsequence.
+* `MeasureTheory.exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub`: the same for a
+  sequence converging in `L¹`; in particular an `L¹` limit of constants is almost everywhere
+  constant (`MeasureTheory.exists_ae_eq_const_of_tendsto_lintegral_enorm_sub`).
 * `MeasureTheory.ae_le_of_tendsto_integral_norm_sub_sq`: almost everywhere bounds
   `φ x (f n x) ≤ c n`, for continuous `φ x`, pass to the limit in mean square.
-* `MeasureTheory.tendsto_measure_of_subset_biUnion_finset`: an event covered by finitely many
-  events of vanishing measure has vanishing measure, along any filter and on varying spaces.
+* `MeasureTheory.tendsto_measure_lt_of_le_add`: vanishing upper tails pass to a function
+  dominated by another one plus a deterministic term tending to `0`.
+* `MeasureTheory.tendsto_measure_of_subset_biUnion_finset`: an event eventually covered by
+  finitely many events of vanishing measure has vanishing measure, along any filter and on varying
+  spaces.
 * `Topology.IsInducing.tendsto_measure_notMem_nhds_iff`: convergence in measure to a constant
   can be checked on a family of metric-valued tests inducing the topology, even when the
   measure spaces vary with the index.
@@ -91,12 +105,24 @@ between equivalent finite measures.
   term tending to zero for every `δ > 0` tends to zero.
 * `TauCeti.tendsto_measure_lt_of_tendstoInMeasure`: real functions tending to zero in measure
   have upper tails of measure tending to zero.
+* `TauCeti.tendsto_measure_dist_ge_of_tendsto`: for a fixed threshold `ε > 0`, a vanishing
+  concentration tail at `ε / 2` around centers `a i` converging to `c` yields a vanishing tail
+  around `c` at `ε` on possibly varying measure spaces.
+* `TauCeti.TendstoInProbability`: convergence to a constant in probability on varying measure
+  spaces, characterized by vanishing positive-threshold deviation tails in
+  `TauCeti.tendstoInProbability_iff_dist`.
+* `TauCeti.TendstoInProbability.of_tendsto_center`: vanishing tails at every positive threshold
+  around convergent centers give convergence in probability to the limit.
+  `TauCeti.tendstoInProbability_iff_tendstoInMeasure` identifies it with convergence in measure
+  when the domain and measure are fixed.
 * `MeasureTheory.TendstoInMeasure.prodMk`: convergence in measure of paired functions,
   for arbitrary measures and filters, without measurability assumptions.
 * `MeasureTheory.TendstoInMeasure.continuous_comp`: continuous unary transformations on
   finite measure spaces along arbitrary filters.
 * `MeasureTheory.TendstoInMeasure.continuous_comp₂`: the corresponding binary transformation
   theorem, obtained by pairing and unary composition.
+* `MeasureTheory.TendstoInMeasure.congr_of_tendsto_measure_ne`: convergence in measure survives
+  changing the functions on events whose measures tend to `0`.
 * `MeasureTheory.TendstoInMeasure.uniformContinuous_comp` and
   `MeasureTheory.TendstoInMeasure.uniformContinuous₂_comp`: post-composition with uniformly
   continuous unary and binary maps on arbitrary measure spaces.
@@ -226,6 +252,68 @@ theorem tendsto_measure_lt_of_tendstoInMeasure {f : ι → α → ℝ}
     (fun _ ↦ zero_le) fun i ↦ measure_mono fun x hx ↦ by
       simp only [Set.mem_ofPred_eq] at hx ⊢
       exact hx.le.trans (le_abs_self _)
+
+end TauCeti
+
+namespace TauCeti
+
+open Filter MeasureTheory
+open scoped Topology
+
+/-- `X` converges in probability to `c` along `l` if, for each positive threshold, the outer
+measure under `μ i` of deviations at least that large tends to zero. No measurability of `X i`
+is required. -/
+def TendstoInProbability {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
+    {E : Type*} [Dist E] (μ : ∀ i, Measure (Ω i)) (X : ∀ i, Ω i → E) (l : Filter ι)
+    (c : E) : Prop :=
+  ∀ ε > 0, Tendsto (fun i ↦ μ i {ω | ε ≤ dist (X i ω) c}) l (𝓝 0)
+
+/-- Convergence in probability on varying spaces is equivalent to vanishing deviation tails
+at every positive distance threshold. -/
+theorem tendstoInProbability_iff_dist {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
+    {E : Type*} [Dist E] {μ : ∀ i, Measure (Ω i)} {X : ∀ i, Ω i → E} {l : Filter ι}
+    {c : E} :
+    TendstoInProbability μ X l c ↔
+      ∀ ε > 0, Tendsto (fun i ↦ μ i {ω | ε ≤ dist (X i ω) c}) l (𝓝 0) :=
+  Iff.rfl
+
+/-- For a fixed measure `μ` and a pseudometric codomain, `TendstoInProbability` is Mathlib's
+`TendstoInMeasure` to the constant function. Finiteness of `μ` is not required. -/
+@[simp]
+theorem tendstoInProbability_iff_tendstoInMeasure {ι Ω E : Type*} [MeasurableSpace Ω]
+    [PseudoMetricSpace E] {μ : Measure Ω} {X : ι → Ω → E} {l : Filter ι} {c : E} :
+    TendstoInProbability (fun _ ↦ μ) X l c ↔ TendstoInMeasure μ X l (fun _ ↦ c) :=
+  tendstoInMeasure_iff_dist.symm
+
+/-- **Tail transfer from center convergence and concentration.** If deterministic centers
+`a : ι → E` converge to `c` along a filter `l` and, for a fixed threshold `0 < ε`, the measure of
+the concentration tail `ε / 2 ≤ dist (X i ω) (a i)` on possibly varying measure spaces tends to
+`0`, then the measure of `ε ≤ dist (X i ω) c` tends to `0` along `l`.
+See `TendstoInProbability.of_tendsto_center` for the all-threshold conclusion. -/
+theorem tendsto_measure_dist_ge_of_tendsto {ι E : Type*} [PseudoMetricSpace E] {l : Filter ι}
+    {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
+    {P : (i : ι) → Measure (Ω i)}
+    {X : (i : ι) → Ω i → E} {a : ι → E} {c : E}
+    (ha : Tendsto a l (𝓝 c))
+    {ε : ℝ} (hε : 0 < ε)
+    (hfluc : Tendsto (fun i ↦ P i {ω | ε / 2 ≤ dist (X i ω) (a i)}) l (𝓝 0)) :
+    Tendsto (fun i ↦ P i {ω | ε ≤ dist (X i ω) c}) l (𝓝 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hfluc
+    (.of_forall fun _ ↦ bot_le) ?_
+  filter_upwards [Metric.tendsto_nhds.1 ha (ε / 2) (half_pos hε)] with i hi
+  refine measure_mono fun ω hω ↦ ?_
+  simp only [Set.mem_ofPred_eq] at hω ⊢
+  linarith [dist_triangle (X i ω) (a i) c]
+
+/-- If the centers `a i` tend to `c` and the deviation tails around them vanish at every
+positive threshold, then `X` converges in probability to `c` on the varying measure spaces. -/
+theorem TendstoInProbability.of_tendsto_center {ι E : Type*} [PseudoMetricSpace E] {l : Filter ι}
+    {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)}
+    {X : ∀ i, Ω i → E} {a : ι → E} {c : E} (ha : Tendsto a l (𝓝 c))
+    (hfluc : ∀ ε > 0, Tendsto (fun i ↦ P i {ω | ε ≤ dist (X i ω) (a i)}) l (𝓝 0)) :
+    TendstoInProbability P X l c :=
+  tendstoInProbability_iff_dist.mpr fun ε hε ↦
+    tendsto_measure_dist_ge_of_tendsto ha hε (hfluc (ε / 2) (half_pos hε))
 
 end TauCeti
 
@@ -398,6 +486,31 @@ theorem exists_subseq_ae_tendsto_of_tendsto_integral_norm_sub_sq {α E : Type*}
     (h : Tendsto (fun n ↦ ∫ x, ‖f n x - g x‖ ^ 2 ∂μ) atTop (𝓝 0)) :
     ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ x ∂μ, Tendsto (fun k ↦ f (ns k) x) atTop (𝓝 (g x)) :=
   (tendstoInMeasure_of_tendsto_integral_norm_sq hint h).exists_seq_tendsto_ae
+
+/-- **Convergence in `L¹` gives an almost everywhere convergent subsequence.** If the `f n` and
+`g` are almost everywhere strongly measurable and `∫⁻ ‖f n - g‖ₑ → 0`, then a subsequence of
+`f n` converges to `g` almost everywhere. -/
+theorem exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub {α E : Type*}
+    [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E] {f : ℕ → α → E} {g : α → E}
+    (hf : ∀ n, AEStronglyMeasurable (f n) μ) (hg : AEStronglyMeasurable g μ)
+    (h : Tendsto (fun n ↦ ∫⁻ x, ‖f n x - g x‖ₑ ∂μ) atTop (𝓝 0)) :
+    ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ x ∂μ, Tendsto (fun k ↦ f (ns k) x) atTop (𝓝 (g x)) :=
+  (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero (h.congr fun n ↦
+    (eLpNorm_one_eq_lintegral_eNorm ((hf n).sub hg)).symm)).exists_seq_tendsto_ae
+
+/-- **An `L¹` limit of constants is almost everywhere constant.** If the constants `c n`
+converge in `L¹(μ)` to `v`, for a nonzero measure `μ`, then `v` agrees almost everywhere with a
+constant. -/
+theorem exists_ae_eq_const_of_tendsto_lintegral_enorm_sub {α E : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] (hμ : μ ≠ 0) {v : α → E}
+    (hv : AEStronglyMeasurable v μ) {c : ℕ → E}
+    (hc : Tendsto (fun n ↦ ∫⁻ x, ‖c n - v x‖ₑ ∂μ) atTop (𝓝 0)) :
+    ∃ c₀ : E, ∀ᵐ x ∂μ, v x = c₀ := by
+  obtain ⟨ns, -, hae⟩ := exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub
+    (f := fun n _ ↦ c n) (fun _ ↦ aestronglyMeasurable_const) hv hc
+  have : (ae μ).NeBot := ae_neBot.2 hμ
+  obtain ⟨x₀, hx₀⟩ := hae.exists
+  exact ⟨v x₀, hae.mono fun x hx ↦ tendsto_nhds_unique hx hx₀⟩
 
 /-- **Pointwise bounds pass to limits in mean square.** If `‖f n - g‖²` is eventually integrable
 and `∫ ‖f n - g‖² → 0`, each `φ x` is continuous and `φ x (f n x) ≤ c n` almost everywhere with
@@ -674,6 +787,17 @@ theorem TendstoInMeasure.mul [Zero R] [Mul R] [PseudoMetricSpace R] [IsBoundedSM
 
 end Algebra
 
+/-- On a finite measure space, the complements of measurable events containing almost every point
+eventually along a countably generated filter have measure tending to `0`. -/
+theorem tendsto_measure_compl_of_ae_eventually_mem {α ι : Type*} {mα : MeasurableSpace α}
+    {μ : Measure α} [IsFiniteMeasure μ] {l : Filter ι} [l.IsCountablyGenerated]
+    {G : ι → Set α} (hG : ∀ i, MeasurableSet (G i))
+    (hmem : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ G i) :
+    Tendsto (fun i ↦ μ (G i)ᶜ) l (𝓝 0) := by
+  simpa using tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure (As := fun i ↦ (G i)ᶜ) l
+    MeasurableSet.empty (fun i ↦ (hG i).compl) <| hmem.mono fun x hx ↦ hx.mono fun i hi ↦ by
+      simp [hi]
+
 /-- On a finite measure space, fixed-threshold tail convergence to `0` of measurable `ℝ≥0∞`-valued
 errors transfers along any countably generated filter to another measurable error family that is
 dominated by it eventually in the filter for almost every sample point. -/
@@ -771,17 +895,107 @@ theorem tendsto_measure_lintegral_enorm_add_sq {α β ι E : Type*}
       (ENNReal.add_lt_add hnot.1 hnot.2)).trans_le h4
 
 /-- **A finite union bound along a filter.** If each of finitely many events `A j i` has measure
-tending to zero along `l` and every `B i` is covered by them, then `P i (B i)` tends to zero. The
-sample spaces and measures may vary with the index, and no measurability is needed because the
-statement uses outer measures. -/
+tending to zero along `l` and `B i` is eventually covered by them, then `P i (B i)` tends to zero.
+The sample spaces and measures may vary with the index, and no measurability is needed because
+the statement uses outer measures. -/
 theorem tendsto_measure_of_subset_biUnion_finset {ι J : Type*} {Ω : ι → Type*}
     [∀ i, MeasurableSpace (Ω i)] {P : (i : ι) → Measure (Ω i)} {l : Filter ι} (s : Finset J)
     {A : J → (i : ι) → Set (Ω i)} {B : (i : ι) → Set (Ω i)}
-    (hA : ∀ j ∈ s, Tendsto (fun i ↦ P i (A j i)) l (𝓝 0)) (hB : ∀ i, B i ⊆ ⋃ j ∈ s, A j i) :
+    (hA : ∀ j ∈ s, Tendsto (fun i ↦ P i (A j i)) l (𝓝 0))
+    (hB : ∀ᶠ i in l, B i ⊆ ⋃ j ∈ s, A j i) :
     Tendsto (fun i ↦ P i (B i)) l (𝓝 0) := by
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using tendsto_finsetSum s hA) (fun _ ↦ zero_le) fun i ↦ ?_
-  exact (measure_mono (hB i)).trans (measure_biUnion_finset_le s _)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (by simpa using tendsto_finsetSum s hA) (Eventually.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hB] with i hi
+  exact (measure_mono hi).trans (measure_biUnion_finset_le s _)
+
+/-- Moving-threshold tail-measure transfer along an arbitrary filter: if `E k x ≤ F k x`
+eventually outside exceptional sets `B k` of vanishing measure, `rate k ≤ δ k` eventually, and
+`μ {x | rate k ≤ F k x} → 0`, then `μ {x | δ k ≤ E k x} → 0`. No measurability of the functions
+or exceptional sets, nor finiteness of `μ`, is required. -/
+theorem tendsto_measure_ge_of_eventually_le {α β ι : Type*} {mα : MeasurableSpace α}
+    {μ : Measure α} [Preorder β] {l : Filter ι}
+    {E F : ι → α → β} {rate δ : ι → β} {B : ι → Set α}
+    (hδ : ∀ᶠ k in l, rate k ≤ δ k)
+    (hB : Tendsto (fun k ↦ μ (B k)) l (𝓝 0))
+    (hF : Tendsto (fun k ↦ μ {x | rate k ≤ F k x}) l (𝓝 0))
+    (hdom : ∀ᶠ k in l, ∀ x, x ∉ B k → E k x ≤ F k x) :
+    Tendsto (fun k ↦ μ {x | δ k ≤ E k x}) l (𝓝 0) := by
+  refine tendsto_measure_of_subset_biUnion_finset (Finset.univ : Finset Bool)
+    (A := fun b k ↦ if b then B k else {x | rate k ≤ F k x})
+    (fun b _ ↦ Bool.rec hF hB b) ((hδ.and hdom).mono fun k ⟨hk, hdomk⟩ x hx ↦ ?_)
+  by_cases hxB : x ∈ B k
+  · exact Set.mem_biUnion (Finset.mem_univ true) hxB
+  · exact Set.mem_biUnion (Finset.mem_univ false) (hk.trans (hx.trans (hdomk x hxB)))
+
+/-- Convergence in measure transfers to a family `f'` that differs from the convergent family `f`
+only on events whose measures tend to `0`. No measurability is needed, since only the
+monotonicity and subadditivity of the outer measure are used. -/
+theorem TendstoInMeasure.congr_of_tendsto_measure_ne {α ι E : Type*} [MeasurableSpace α]
+    {μ : Measure α} [EDist E] {l : Filter ι} {f f' : ι → α → E} {g : α → E}
+    (h_tendsto : TendstoInMeasure μ f l g)
+    (h : Tendsto (fun i ↦ μ {x | f i x ≠ f' i x}) l (𝓝 0)) : TendstoInMeasure μ f' l g :=
+  fun ε hε ↦ tendsto_measure_ge_of_eventually_le (rate := fun _ ↦ ε) (δ := fun _ ↦ ε)
+    (.of_forall fun _ ↦ le_rfl) h (h_tendsto ε hε)
+    (.of_forall fun i x hx ↦ by rw [not_not.1 hx])
+
+/-- Convergence to `0` in outer measure of the upper tails is stable under deterministic
+perturbations that tend to `0`: if `d i x ≤ e i x + c i` with `c i → 0`, and
+`μ {x | ε < e i x} → 0` for every `ε > 0`, then `μ {x | ε < d i x} → 0` for every `ε > 0`. No
+measurability of the functions, nor finiteness of `μ`, is required. -/
+theorem tendsto_measure_lt_of_le_add {α ι : Type*} {mα : MeasurableSpace α} (μ : Measure α)
+    {l : Filter ι} {d e : ι → α → ℝ} {c : ι → ℝ} (hc : Tendsto c l (𝓝 0))
+    (hle : ∀ i x, d i x ≤ e i x + c i)
+    (he : ∀ ε > 0, Tendsto (fun i ↦ μ {x | ε < e i x}) l (𝓝 0)) :
+    ∀ ε > 0, Tendsto (fun i ↦ μ {x | ε < d i x}) l (𝓝 0) := by
+  intro ε hε
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (he (ε / 2) (half_pos hε))
+    (Eventually.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hc.eventually (gt_mem_nhds (half_pos hε))] with i hi
+  refine measure_mono fun x (hx : ε < d i x) ↦ (?_ : ε / 2 < e i x)
+  linarith [hle i x]
+
+/-- Almost everywhere vanishing above a moving real threshold passes to an `Lᵖ` limit. -/
+theorem Lp.ae_eq_zero_of_lt_of_tendsto {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] {p : ENNReal} [Fact (1 ≤ p)]
+    {u : ℕ → Lp E p μ} {v : Lp E p μ} {a : ℕ → ℝ} {t : ℝ} {w : α → ℝ}
+    (hu : Tendsto u atTop (𝓝 v)) (ha : Tendsto a atTop (𝓝 t))
+    (hs : ∀ n, ∀ᵐ ξ ∂μ, a n < w ξ → u n ξ = 0) :
+    ∀ᵐ ξ ∂μ, t < w ξ → v ξ = 0 := by
+  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hu).exists_seq_tendsto_ae
+  have hall : ∀ᵐ ξ ∂μ, ∀ n, a (ns n) < w ξ → u (ns n) ξ = 0 :=
+    ae_all_iff.mpr fun n ↦ hs (ns n)
+  filter_upwards [hae, hall] with ξ hξ hξn hx
+  have he : (fun n ↦ u (ns n) ξ) =ᶠ[atTop] fun _ ↦ 0 :=
+    ((ha.comp hns.tendsto_atTop).eventually (gt_mem_nhds hx)).mono fun n hn ↦ hξn n hn
+  exact tendsto_nhds_unique hξ (tendsto_const_nhds.congr' he.symm)
+
+/-- **Localization of convergence in measure.** Suppose that for each level `R` the family
+`f` and its limit `g` agree on a set `A R` with families `F R` converging in measure to `G R`,
+and that the complements of the sets `A R` have measure tending to zero along a nontrivial
+filter. Then `f` converges in measure to `g`. Neither the sets `A R` nor the functions need be
+measurable. -/
+theorem tendstoInMeasure_of_eqOn_of_tendsto_measure_compl {α ι κ E : Type*} [EDist E]
+    {m : MeasurableSpace α} {μ : Measure α} {l : Filter ι} {L : Filter κ} [L.NeBot]
+    {f : ι → α → E} {g : α → E} {F : κ → ι → α → E} {G : κ → α → E} {A : κ → Set α}
+    (hF : ∀ R, TendstoInMeasure μ (F R) l (G R))
+    (hf : ∀ R i, Set.EqOn (f i) (F R i) (A R)) (hg : ∀ R, Set.EqOn g (G R) (A R))
+    (hA : Tendsto (fun R ↦ μ (A R)ᶜ) L (𝓝 0)) :
+    TendstoInMeasure μ f l g := by
+  intro ε hε
+  refine ENNReal.tendsto_nhds_zero.2 fun η hη ↦ ?_
+  have hη₂ : 0 < η / 2 := ENNReal.half_pos hη.ne'
+  obtain ⟨R, hR⟩ := (ENNReal.tendsto_nhds_zero.1 hA (η / 2) hη₂).exists
+  filter_upwards [ENNReal.tendsto_nhds_zero.1 (hF R ε hε) (η / 2) hη₂] with i hi
+  calc
+    _ ≤ μ ({x | ε ≤ edist (F R i x) (G R x)} ∪ (A R)ᶜ) := measure_mono fun x hx ↦ by
+        by_cases hxA : x ∈ A R
+        · left
+          simpa only [Set.mem_ofPred_eq, hf R i hxA, hg R hxA] using hx
+        · exact Or.inr hxA
+    _ ≤ μ {x | ε ≤ edist (F R i x) (G R x)} + μ (A R)ᶜ := measure_union_le _ _
+    _ ≤ η / 2 + η / 2 := add_le_add hi hR
+    _ = η := ENNReal.add_halves η
 
 end MeasureTheory
 
@@ -814,7 +1028,7 @@ theorem tendsto_measure_notMem_nhds_iff {X J E ι : Type*} [TopologicalSpace X]
     obtain ⟨s, W, hW, hWV⟩ := hV
     choose δ hδ hδW using fun j ↦ Metric.mem_nhds_iff.1 (hW j)
     refine tendsto_measure_of_subset_biUnion_finset s (fun j _ ↦ h j (δ j) (hδ j))
-      fun i ω hω ↦ ?_
+      (Eventually.of_forall fun i ω hω ↦ ?_)
     simp only [mem_iUnion, mem_ofPred_eq]
     by_contra! hgood
     exact hω (hVU (hWV fun j hj ↦ hδW j (hgood j hj)))

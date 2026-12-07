@@ -319,8 +319,10 @@ theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_holderOnWi
       (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
         ∫ x in Ω, f x * φ x := by
     simpa only [neg_neg] using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (F := -G)
-      fun v => by rw [hu' v, Pi.neg_def]; simp only [inner_neg_left, integral_neg, sub_neg_eq_add,
-        add_comm]
+      fun v => by
+        rw [hu' v, Pi.neg_def]
+        simp only [inner_neg_left, integral_neg, sub_neg_eq_add]
+        exact add_comm _ _
   exact ⟨u, ⟨⟨hu0, hu'⟩, hreg hell hKa hKaM hG hf hu0 hgD hDg hMg htest⟩,
     fun u' hu'' => huniq u' hu''.1⟩
 

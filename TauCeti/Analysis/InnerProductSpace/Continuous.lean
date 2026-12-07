@@ -25,6 +25,8 @@ operator convergence on families of isometric or unitary operators.
 * `TauCeti.tendsto_of_tendsto_inner_of_tendsto_norm`: norm convergence from convergence of norms
   and inner-product convergence against the limit.
 * `TauCeti.tendsto_of_tendsto_inner_of_norm_eq`: specialization to eventual norm equality.
+* `Bornology.IsBounded.image_inner`: the inner products of a bounded set with a fixed vector form
+  a bounded set of reals.
 -/
 
 public section
@@ -77,3 +79,12 @@ theorem tendsto_of_tendsto_inner_of_norm_eq {𝕜 E α : Type*} [RCLike 𝕜]
   tendsto_of_tendsto_inner_of_tendsto_norm ((tendsto_congr' hnorm).2 tendsto_const_nhds) hinner
 
 end TauCeti
+
+/-- The inner products of the points of a bounded set with a fixed vector form a bounded set of
+reals. -/
+theorem Bornology.IsBounded.image_inner {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {K : Set E} (hK : Bornology.IsBounded K) (u : E) :
+    Bornology.IsBounded ((fun x ↦ ⟪x, u⟫_ℝ) '' K) := by
+  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hK
+  refine isBounded_iff_forall_norm_le.2 ⟨R * ‖u‖, Set.forall_mem_image.2 fun x hx ↦ ?_⟩
+  exact (norm_inner_le_norm x u).trans (mul_le_mul_of_nonneg_right (hR x hx) (norm_nonneg u))

@@ -171,7 +171,8 @@ theorem IsTotallyRealEmbedding.exists_parametricAdaptedChart [CompleteSpace P]
     (he₀t ▸ e.map_source he₀)
   -- The open `O₁` cutting the sources, chosen once for all parameters.
   obtain ⟨O₁, hO₁, hx₀O₁, hO₁e⟩ :=
-    h.isSmoothEmbedding.isEmbedding.isInducing.exists_isOpen_extChartAt_zero_mem hV₁ h₀V₁
+    h.isSmoothEmbedding.isEmbedding.isInducing.exists_isOpen_extChartAt_prodMk_mem
+      (hV₁.mem_nhds h₀V₁)
   set S' := S ∩ S₁ ∩ S₂
   -- For each parameter in `S'`, the slice of `e` gives an adapted chart.
   have key := fun s (hs : s ∈ S') ↦ exists_isAdaptedChart_slice (J := J)

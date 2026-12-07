@@ -28,7 +28,7 @@ nilpotence of the elements of `I` — so that a ring satisfying `IsAdic I` may b
 Closedness is the form these are wanted in: an infinite sum all of whose terms lie in `I ^ n`
 again lies in `I ^ n`, because `I ^ n` is closed and `tsum_mem` applies. That is how a power
 series evaluated at arguments of `I ^ n` is confined to `I ^ n`, in
-`TauCeti.RingTheory.MvPowerSeries.Evaluation`.
+`TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic`.
 
 ## Main results
 
@@ -46,6 +46,8 @@ series evaluated at arguments of `I ^ n` is confined to `I ^ n`, in
 * `IsAdic.isTopologicallyNilpotent_iff_mem_radical` : conversely, a topologically nilpotent
   element has a power in `I`, so the topologically nilpotent elements are exactly the radical
   of `I`.
+* `IsAdic.isTopologicallyNilpotent_sub_one_iff` : a unit differs from `1` by a topologically
+  nilpotent element exactly when it reduces to `1` modulo the radical.
 * `IsAdic.isLinearTopology` : a ring whose topology is `I`-adic is linearly topologized, the
   `IsAdic` counterpart of `Ideal.isLinearTopology`.
 * `IsAdic.map_of_isOpenQuotientMap` : an open quotient ring map transports an adic
@@ -176,6 +178,15 @@ theorem isTopologicallyNilpotent_iff_mem_radical (hI : IsAdic I) {a : R} :
     rw [← Nat.add_sub_of_le hm, pow_add, pow_mul]
     exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hn k)
 
+/-- In the `I`-adic topology, a unit differs from `1` by a topologically nilpotent element
+exactly when it reduces to `1` modulo `I.radical`. -/
+theorem isTopologicallyNilpotent_sub_one_iff (hI : IsAdic I) (u : Rˣ) :
+    IsTopologicallyNilpotent ((u : R) - 1) ↔
+      u ∈ (Units.map (Ideal.Quotient.mk I.radical : R →* R ⧸ I.radical)).ker := by
+  rw [hI.isTopologicallyNilpotent_iff_mem_radical, MonoidHom.mem_ker, Units.ext_iff,
+    Units.coe_map, Units.val_one]
+  exact (Ideal.Quotient.mk_eq_one_iff_sub_mem _).symm
+
 /-- Ideals defining the same adic topology have the same radical: both radicals consist of
 the topologically nilpotent elements. -/
 theorem radical_eq {J : Ideal R} (hI : IsAdic I) (hJ : IsAdic J) :
@@ -219,6 +230,17 @@ theorem exists_pow_succ_le {J : Ideal R} (hI : IsAdic I) (hJ : IsOpen (J : Set R
     ∃ n : ℕ, I ^ (n + 1) ≤ J := by
   obtain ⟨n, -, hn⟩ := hI.hasBasis_nhds_zero.mem_iff.mp (hJ.mem_nhds J.zero_mem)
   exact ⟨n, (Ideal.pow_le_pow_right n.le_succ).trans hn⟩
+
+/-- The product of an ideal of definition with an open ideal is an ideal of definition: it
+contains a power of the first, so it is open, and it lies in the first. -/
+theorem mul {J : Ideal R} (hI : IsAdic I) (hJ : IsOpen (J : Set R)) : IsAdic (I * J) := by
+  have : IsTopologicalRing R := hI ▸ I.nonarchimedean.toIsTopologicalRing
+  obtain ⟨n, hn⟩ := hI.exists_pow_succ_le hJ
+  refine hI.isAdic_iff_isOpen_and_exists_pow_le.mpr
+    ⟨?_, 1, by simpa using Ideal.mul_le_left (I := I) (J := J)⟩
+  refine Submodule.isOpen_mono ?_ (hI.isOpen_pow (n + 2))
+  rw [pow_succ']
+  exact Ideal.mul_mono_right hn
 
 /-- A continuous ring homomorphism carries some positive power of an ideal of definition of its
 source into any open ideal of its target. -/
@@ -307,7 +329,8 @@ theorem continuous_iff_forall_isTopologicallyNilpotent {S : Type*} [CommRing S]
     (hK : IsAdic K) (hKfg : K.FG) {f : R →+* S} :
     Continuous f ↔ ∀ a ∈ I, IsTopologicallyNilpotent (f a) := by
   rw [hI.continuous_iff_map_le_radical hJ hK hKfg, Ideal.map_le_iff_le_comap]
-  simp only [IsConcreteLE.le_iff, Ideal.mem_comap, hJ.isTopologicallyNilpotent_iff_mem_radical]
+  simp only [IsMemLE.le_iff_mem_imp_mem, Ideal.mem_comap,
+      hJ.isTopologicallyNilpotent_iff_mem_radical]
 
 /-- A ring whose topology is the `I`-adic one is also `J`-adic for every finitely generated ideal
 `J` with the same radical as the finitely generated ideal `I`: each power of either ideal contains
@@ -416,7 +439,7 @@ theorem adicTopology_eq_iInf_induced_pow (I : Ideal R) :
   cases n with
   | zero =>
     have : Subsingleton (R ⧸ I ^ 0) :=
-      ⟨fun a b ↦ Quotient.inductionOn₂' a b fun _ _ ↦ Ideal.Quotient.eq.mpr (by simp [pow_zero])⟩
+      ⟨fun a b ↦ Quotient.inductionOn₂ a b fun _ _ ↦ Ideal.Quotient.eq.mpr (by simp [pow_zero])⟩
     rw [Subsingleton.elim (⊥ : TopologicalSpace (R ⧸ I ^ 0)) ⊤, induced_top]
     exact le_top
   | succ n => exact iInf_le _ n

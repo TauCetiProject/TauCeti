@@ -18,6 +18,7 @@ import TauCeti.Analysis.Polynomial.PrescribedPowerSums
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 import TauCeti.Analysis.Sobolev.BesselPotential.Real
 import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
+import TauCeti.Analysis.PDE.Vortex.Divisor.RealCoordinates
 import TauCeti.Analysis.PDE.Vortex.Flux.Basic
 import TauCeti.Analysis.PDE.Vortex.FramedGauge.UniformDerivativeDecay
 import TauCeti.Analysis.PDE.Vortex.ModulusBound
@@ -296,14 +297,6 @@ namespace SobolevFieldSpace
 variable {f : ContDiffBump (0 : ℝ)} {m k : ℕ}
 
 /-! ### The normalized vortices as points of the moduli space -/
-
-/-- The real coordinates `y_c - x_m` of the normalized vortex `y_c` in `A_m^s`, `s ≥ 0`, depend
-smoothly on its divisor coefficients `c ∈ ℂᵐ`, collisions of zeros included. -/
-theorem contDiff_realSubRef_normalizedVortex (hm : 0 < m) (f : ContDiffBump (0 : ℝ)) {s : ℝ}
-    (hs : 0 ≤ s) : ContDiff ℝ ∞ fun c ↦ (normalizedVortex hm f s c).realSubRef hs := by
-  simp_rw [realSubRef_eq_realPartCLM_subRef]
-  exact contDiff_pi.2 fun j ↦ (BesselPotentialSpace.realPartCLM ℂ _).contDiff.comp
-    ((contDiff_apply ℝ _ j).comp (contDiff_subRef_normalizedVortex hm f hs))
 
 /-- **The divisor of the normalized vortex.** For `k ≥ 4`, the zero divisor of the normalized
 vortex `y_c` of `A_m^k` is the point of `Sym ℂ m` with coefficients `c`. -/

@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.FiniteAdele
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.GaloisAction
+public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
+import TauCeti.Algebra.Algebra.Equiv
 
 /-!
 # Galois action on ideles, idele classes and `S`-ideles
@@ -181,6 +183,35 @@ scoped[AdeleGaloisAction] attribute [instance]
 theorem ideleClass_smul_mk (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
     σ • (x : IdeleClassGroup (𝓞 L) L) = ((σ • x : IdeleGroup (𝓞 L) L) : IdeleClassGroup (𝓞 L) L) :=
   (rfl)
+
+/-- The Galois action of `σ ^ i` on bundled finite ideles equals the `i`-th iterate of the action
+of `σ`. -/
+theorem units_map_finiteAdeleGaloisAction_pow (σ : L ≃ₐ[K] L) (i : ℕ)
+    (z : (FiniteAdeleRing (𝓞 L) L)ˣ) :
+    Units.map (finiteAdeleGaloisAction K L (σ ^ i) :
+        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) z =
+      (Units.map (finiteAdeleGaloisAction K L σ :
+        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L))^[i] z := by
+  apply Units.ext
+  have hsc : Function.Semiconj Units.val
+      (Units.map (finiteAdeleGaloisAction K L σ :
+        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L))
+      (finiteAdeleGaloisAction K L σ) :=
+    fun u ↦ by simp only [Units.coe_map, MonoidHom.coe_ofClass]
+  rw [Units.coe_map, MonoidHom.coe_ofClass, map_pow, RingAut.coe_pow, ← hsc.iterate_right i]
+
+/-- The twisted norm product of a finite idele over `Finset.range (orderOf σ)` equals `1` in the
+finite idele group iff the corresponding product equals `1` in the finite adele ring. -/
+theorem prod_range_units_map_finiteAdeleGaloisAction_eq_one_iff (σ : L ≃ₐ[K] L)
+    (x : (FiniteAdeleRing (𝓞 L) L)ˣ) :
+    ∏ i ∈ Finset.range (orderOf σ),
+        Units.map (finiteAdeleGaloisAction K L (σ ^ i) :
+          FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) x = 1 ↔
+      ∏ i ∈ Finset.range (orderOf σ.toRingEquiv),
+        finiteAdeleEquiv L L (σ.toRingEquiv ^ i) (x : FiniteAdeleRing (𝓞 L) L) = 1 := by
+  rw [Units.ext_iff, Units.coe_prod, Units.val_one]
+  simp only [Units.coe_map, MonoidHom.coe_ofClass, finiteAdeleGaloisAction_apply,
+    AlgEquiv.toRingEquiv_pow, AlgEquiv.orderOf_toRingEquiv]
 
 /-! ### Transport of idele classes along field isomorphisms -/
 

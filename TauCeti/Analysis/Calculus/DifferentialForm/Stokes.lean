@@ -19,7 +19,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.InterBall
-import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import Mathlib.MeasureTheory.Integral.CircleAverage
 
 /-!
 # Stokes' formula for one-forms on rectangles and annuli
@@ -171,7 +171,7 @@ theorem integral_fderiv_sub_fderiv_Icc (hU : IsOpen U) (hfs : ContDiffOn ℝ 1 f
   have h := integral_extDeriv_prod_Icc hab hω
   rw [setIntegral_congr_fun measurableSet_Icc fun z hz ↦
     extDeriv_apply_pair_of_differentiableAt ((hω z hz).differentiableAt one_ne_zero) _ _] at h
-  simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [add_apply, smul_apply,
     Prod.realPlaneDx_apply, Prod.realPlaneDy_apply, smul_eq_mul, mul_zero, mul_one, add_zero,
     zero_add] at h
   rw [h]
@@ -268,7 +268,7 @@ theorem integral2_slice_sub_eq_sides
   -- The difference of the top and bottom faces is the integral of `dβ`.
   have hd (s t : ℝ) : extDeriv β (s, t) ![(1, 0), (0, 1)] =
       ψ ((s, t), 1) ![((1, 0), 0), ((0, 1), 0)] - ψ ((s, t), 0) ![((1, 0), 0), ((0, 1), 0)] := by
-    rw [hdβ, ContinuousAlternatingMap.sub_apply,
+    rw [hdβ, sub_apply,
       ContinuousAlternatingMap.compContinuousLinearMap_apply,
       ContinuousAlternatingMap.compContinuousLinearMap_apply]
     congr 2 <;> funext i <;> fin_cases i <;> rfl
@@ -430,11 +430,12 @@ theorem integral_extDeriv_ball
   have hcont : ContinuousOn
       (fun s ↦ ∫ θ in -π..π, ω (circleMap z₀ s θ) (fun _ ↦ circleMap 0 s θ * I)) (Icc 0 r) :=
     continuousOn_parametric_intervalIntegral_of_continuousOn <|
-      (hωc.comp (continuous_circleMap_uncurry z₀).continuousOn
+      (hωc.comp (Real.circleMap.continuous (c := z₀)).continuousOn
         fun (p : ℝ × ℝ) (hp : p ∈ Icc 0 r ×ˢ uIcc (-π) π) ↦
         Metric.closedBall_subset_closedBall hp.1.2
         (circleMap_mem_closedBall z₀ hp.1.1 p.2)).eval
-        (continuous_pi fun _ ↦ (continuous_circleMap_uncurry 0).mul continuous_const).continuousOn
+        (continuous_pi fun _ ↦
+          (Real.circleMap.continuous (c := 0)).mul continuous_const).continuousOn
   exact tendsto_nhds_unique_of_eventuallyEq hint.tendsto_integral_ball_nhdsLT
     ((hcont r ⟨hr.le, le_rfl⟩).tendsto.mono_left
       (nhdsWithin_le_of_mem (Filter.mem_of_superset (Ioo_mem_nhdsLT hr) Ioo_subset_Icc_self)))

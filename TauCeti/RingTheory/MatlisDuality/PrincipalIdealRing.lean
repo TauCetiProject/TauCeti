@@ -7,9 +7,9 @@ module
 
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.PrincipalIdealDomain
-public import TauCeti.Algebra.Module.Injective.Cogenerator
+public import TauCeti.Algebra.Module.Injective.Cogenerator.Basic
 import TauCeti.Algebra.Module.Injective.PrincipalIdealRing
-import TauCeti.Algebra.Module.Submodule.LinearMap
+import TauCeti.Algebra.Module.Submodule.LinearMap.Basic
 
 /-!
 # Matlis duality over a principal ideal domain
@@ -37,6 +37,8 @@ field these hold trivially, since `a` is a unit and every module killed by `a` i
 
 * `TauCeti.divQuotient_injective`, `TauCeti.range_divQuotient`: for `a ≠ 0`, division by `a` is
   injective with image the `a`-torsion of `K/O`.
+* `TauCeti.divQuotient_mul_mk_mul`: for `b ≠ 0`, division by `ab` after multiplication by `b` is
+  division by `a`.
 * `TauCeti.length_linearMap_quotient_of_isMaximal`: over a principal ideal domain that is not a
   field, `Hom_O(O/𝔪, K/O)` has length one for every maximal ideal `𝔪`.
 * `TauCeti.length_linearMap_fractionRing_quotient`: over a principal ideal domain that is not a
@@ -86,6 +88,18 @@ theorem divQuotient_mk (a t : O) :
       Submodule.Quotient.mk (t • (algebraMap O K a)⁻¹) := by
   rw [← Ideal.Quotient.mk_eq_mk, divQuotient, Submodule.liftQ_apply, comp_apply,
     toSpanSingleton_apply, Submodule.mkQ_apply]
+
+omit [IsDomain O] in
+/-- Multiplication by `b ≠ 0`, from `O/a` to `O/ab`, is compatible with division: dividing `bt`
+by `ab` is dividing `t` by `a`. For `a = ϖᵐ` and `b = ϖᵏ` it is the inclusion of the
+`ϖᵐ`-torsion of `K/O` into its `ϖᵐ⁺ᵏ`-torsion. -/
+theorem divQuotient_mul_mk_mul {b : O} (hb : b ≠ 0) (a t : O) :
+    divQuotient (K := K) (a * b) (Ideal.Quotient.mk (Ideal.span {a * b}) (b * t)) =
+      divQuotient a (Ideal.Quotient.mk (Ideal.span {a}) t) := by
+  have hb' : algebraMap O K b ≠ 0 := IsFractionRing.to_map_eq_zero_iff.not.2 hb
+  rw [divQuotient_mk, divQuotient_mk, Algebra.smul_def, Algebra.smul_def, map_mul, map_mul]
+  congr 1
+  field_simp
 
 /-- For `a ≠ 0`, `divQuotient a` identifies `O/a` with the elements of `K/O` killed by `a`. -/
 noncomputable def quotientEquivTorsionBySet {a : O} (ha : a ≠ 0) :

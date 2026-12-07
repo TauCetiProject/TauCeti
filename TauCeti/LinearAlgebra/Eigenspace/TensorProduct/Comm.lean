@@ -43,7 +43,7 @@ private theorem koszulCommAux_tmul (γ : Module.End R E) (δ : Module.End R F)
     (hγ : Function.Involutive γ) (x : E) (y : F) :
     koszulCommAux γ δ hγ (x ⊗ₜ y) =
       (⅟2 : R) • (y ⊗ₜ x + y ⊗ₜ γ x + δ y ⊗ₜ x - δ y ⊗ₜ γ x) := by
-  simp only [koszulCommAux, LinearMap.coe_comp, LinearEquiv.coe_coe, LinearMap.coe_add,
+  simp only [koszulCommAux, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, LinearMap.coe_add,
     Function.comp_apply, Pi.add_apply, map_tmul, Submodule.coe_subtype,
     coe_eigenProjOfInvolutive_apply, one_smul, smul_add, one_apply_eq_self, add_tmul,
     neg_smul, smul_neg, map_add, comm_tmul, tmul_smul]

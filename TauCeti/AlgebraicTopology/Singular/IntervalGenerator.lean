@@ -33,6 +33,11 @@ The standard simplex is sent to `[1] - [0]` (`TauCeti.cubeRelClass_singularHomol
   `[-e₀] - [e₀]` (`TauCeti.sphereMinus` and `TauCeti.spherePlus`) on `TopCat.sphere 0`.
 * `TauCeti.singularHomologyCubeBoundaryPairIso_one_inv`: the generator of `H₁(I¹, ∂I¹; R)` is
   `-cubeRelClass R`.
+* `TauCeti.pathPairHom`: a path with endpoints in `B`, as a map of pairs `(I¹, ∂I¹) ⟶ (X, B)`;
+  `TauCeti.cubeRelClass_singularHomologyMap_pathPairHom_singularHomologyδ`: the connecting
+  morphism sends the image of `cubeRelClass R` to `[γ 1] - [γ 0]`;
+  `TauCeti.cubeRelClass_singularHomologyMap_pathPairHom_of_eq`: for a loop, that image is the
+  image of the absolute class of its singular simplex.
 -/
 
 public section
@@ -84,7 +89,7 @@ lemma toSSetObjEquiv_cubeSimplex_apply (a : Convexity.StdSimplex ℝ (Fin 2)) :
     (cubeBoundaryPair.{w} 1).fst.toSSetObjEquiv _ cubeSimplex a =
       cubePoint (Convexity.StdSimplex.homeomorphI a) := by
   rw [cubeSimplex, TopCat.toSSetObjEquiv_simplex₁, ContinuousMap.comp_apply,
-    ContinuousMap.coe_ofClass, ContinuousMap.coe_mk]
+    Homeomorph.coe_toContinuousMap, ContinuousMap.coe_mk]
 
 lemma δ_one_cubeSimplex :
     (TopCat.toSSet.obj (cubeBoundaryPair.{w} 1).fst).δ 1 cubeSimplex =
@@ -231,5 +236,105 @@ theorem singularHomologyCubeBoundaryPairIso_one_inv :
       (Preadditive.neg_comp _ _).symm))
 
 end Generator
+
+section Path
+
+/-- A path `γ` of `X` whose endpoints lie in `B`, as the map of pairs `(I¹, ∂I¹) ⟶ (X, B)` sending
+the point of `I¹` with coordinate `t` to `γ t`: the map of pairs `TauCeti.cubeBoundaryPairHom` of
+the singular `1`-cube `z ↦ γ (z 0)`. -/
+def pathPairHom {X : TopCat.{w}} {B : Set X} (γ : C(I, X)) (h₀ : γ 0 ∈ B) (h₁ : γ 1 ∈ B) :
+    cubeBoundaryPair.{w} 1 ⟶ TopPair.ofSubset B :=
+  cubeBoundaryPairHom (γ.comp ⟨fun z : Fin 1 → I ↦ z 0, by fun_prop⟩) (by
+    rw [TopPair.range_ofSubset_map]
+    intro z hz
+    -- `change`, not `simp only [ContinuousMap.comp_apply]`: the goal asks whether a point of
+    -- `(TopPair.ofSubset B).fst` lies in `B : Set X`, which typechecks only after unfolding
+    -- `TopPair.ofSubset`, so `simp` cannot rewrite it.
+    change γ (z 0) ∈ B
+    rcases Cube.boundary_fin_one_iff.1 hz with h | h
+    · exact h ▸ h₀
+    · exact h ▸ h₁)
+
+/-- The ambient map of `TauCeti.pathPairHom γ h₀ h₁` sends the point with coordinate `t` to
+`γ t`. -/
+@[simp]
+lemma pathPairHom_fst_apply {X : TopCat.{w}} {B : Set X} (γ : C(I, X)) (h₀ : γ 0 ∈ B)
+    (h₁ : γ 1 ∈ B) (t : I) : TopPair.Hom.fst (pathPairHom γ h₀ h₁) (cubePoint t) = γ t :=
+  cubeBoundaryPairHom_fst_apply (P := TopPair.ofSubset B)
+    (γ.comp ⟨fun z : Fin 1 → I ↦ z 0, by fun_prop⟩) _ (cubePoint t)
+
+/-- The subspace map of `TauCeti.pathPairHom γ h₀ h₁` sends the endpoint `t` of `I¹` to `γ t`. -/
+@[simp]
+lemma pathPairHom_snd_cubeEnd {X : TopCat.{w}} {B : Set X} (γ : C(I, X)) (h₀ : γ 0 ∈ B)
+    (h₁ : γ 1 ∈ B) (t : I) (ht : t = 0 ∨ t = 1) :
+    (TopPair.Hom.snd (pathPairHom γ h₀ h₁) (cubeEnd t ht)).val = γ t :=
+  (TopPair.Hom.w_apply (pathPairHom γ h₀ h₁) (cubeEnd t ht)).trans
+    (pathPairHom_fst_apply γ h₀ h₁ t)
+
+/-- A map of pairs `(X, B) ⟶ (Y, B')` induced by a continuous map `g` carries
+`TauCeti.pathPairHom γ` to `TauCeti.pathPairHom` of the path `g ∘ γ`. -/
+@[reassoc]
+lemma pathPairHom_comp_ofSubsetMap {X Y : TopCat.{w}} {B : Set X} {B' : Set Y} (γ : C(I, X))
+    (h₀ : γ 0 ∈ B) (h₁ : γ 1 ∈ B) (g : X ⟶ Y) (hg : Set.MapsTo g B B') :
+    pathPairHom γ h₀ h₁ ≫ TopPair.ofSubsetMap g hg =
+      pathPairHom ((ConcreteCategory.hom g).comp γ) (hg h₀) (hg h₁) :=
+  TopPair.hom_ext_of_fst _ (by
+    ext z
+    -- Every point of `I¹` is the point `cubePoint t` of its coordinate `t`.
+    rw [show z = cubePoint (z.down 0) from
+      ULift.ext (funext fun i ↦ congrArg z.down (Subsingleton.elim i 0)),
+      TopPair.Hom.fst_comp, TopPair.ofSubsetMap_fst]
+    exact (congrArg g (pathPairHom_fst_apply γ h₀ h₁ _)).trans
+      (pathPairHom_fst_apply ((ConcreteCategory.hom g).comp γ) (hg h₀) (hg h₁) _).symm)
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
+
+/-- **The connecting morphism on the class of a path**: the image of the relative class of the
+standard simplex of `I¹` under `TauCeti.pathPairHom γ` is sent by the connecting morphism of
+`(X, B)` to the difference `[γ 1] - [γ 0]` of the classes of the endpoints of `γ` in `H₀(B)`. -/
+@[reassoc]
+lemma cubeRelClass_singularHomologyMap_pathPairHom_singularHomologyδ {X : TopCat.{w}} {B : Set X}
+    (γ : C(I, X)) (h₀ : γ 0 ∈ B) (h₁ : γ 1 ∈ B) :
+    cubeRelClass R ≫ TopPair.singularHomologyMap (pathPairHom γ h₀ h₁) R 1 ≫
+        (TopPair.ofSubset B).singularHomologyδ R 1 0 =
+      singularHomology₀Section R (X := TopCat.of B) ⟨γ 1, h₁⟩ -
+        singularHomology₀Section R (X := TopCat.of B) ⟨γ 0, h₀⟩ := by
+  rw [← TopPair.singularHomologyδ_naturality R (pathPairHom γ h₀ h₁) 1 0]
+  refine (Category.assoc _ _ _).symm.trans ((cubeRelClass_singularHomologyδ R =≫ _).trans ?_)
+  exact (Preadditive.sub_comp _ _ _).trans (congr_arg₂ (· - ·)
+    ((singularHomology₀Section_naturality R _ _).trans
+      (congrArg _ (Subtype.ext (pathPairHom_snd_cubeEnd γ h₀ h₁ 1 _))))
+    ((singularHomology₀Section_naturality R _ _).trans
+      (congrArg _ (Subtype.ext (pathPairHom_snd_cubeEnd γ h₀ h₁ 0 _)))))
+
+/-- **The class of a loop**: for a loop `γ` with base point in `B`, the image of the relative class
+of the standard simplex of `I¹` under `TauCeti.pathPairHom γ` is the image in `H₁(X, B)` of the
+absolute class of the singular `1`-simplex of `γ`. -/
+lemma cubeRelClass_singularHomologyMap_pathPairHom_of_eq {X : TopCat.{w}} {B : Set X}
+    (γ : C(I, X)) (h₀ : γ 0 ∈ B) (h₁ : γ 1 ∈ B) (h : γ 0 = γ 1) :
+    cubeRelClass R ≫ TopPair.singularHomologyMap (pathPairHom γ h₀ h₁) R 1 =
+      SSet.ιHomology₁ R (TopCat.toSSet.obj X) (TopCat.simplex₁ γ)
+          (by rw [TopCat.δ_zero_simplex₁, TopCat.δ_one_simplex₁, h]) ≫
+        (TopPair.ofSubset B).singularHomologyπ R 1 := by
+  have hs : (TopCat.toSSet.map (TopPair.Hom.fst (pathPairHom γ h₀ h₁))).app _ cubeSimplex =
+      TopCat.simplex₁ γ := by
+    rw [cubeSimplex, TopCat.toSSet_map_app_simplex₁]
+    congr 1
+    ext t
+    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+    exact pathPairHom_fst_apply γ h₀ h₁ t
+  rw [cubeRelClass_singularHomologyMap]
+  refine (SSetPair.ιHomology₁_homologyπ R _ _ _ _ _ _ ?_).symm.trans ?_
+  · -- `erw`: the image simplex is written with `TopPair.toSSetPair.map`, and `hs` with
+    -- `TopCat.toSSet.map` of the ambient map, which agree only after unfolding.
+    erw [hs, TopCat.δ_zero_simplex₁, TopCat.δ_one_simplex₁, h]
+    rfl
+  · have key : ∀ (s s' : (TopCat.toSSet.obj X) _⦋1⦌) (_ : s = s') h h',
+        SSet.ιHomology₁ R _ s h = SSet.ιHomology₁ R _ s' h' := by
+      rintro s _ rfl _ _
+      rfl
+    exact key _ _ hs _ _ =≫ _
+
+end Path
 
 end TauCeti

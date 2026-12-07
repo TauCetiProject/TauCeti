@@ -1,0 +1,510 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Homology.Linear
+public import Mathlib.AlgebraicTopology.SimplexCategory.MorphismProperty
+public import TauCeti.RingTheory.HochschildCohomology.Bimodule
+-- The cochain complex and the identification of its terms with the cochains are not exposed; the
+-- cochain maps below are defined, and computed in each degree, through their bodies.
+import all TauCeti.RingTheory.HochschildCohomology.Bimodule
+import TauCeti.Algebra.Homology.Linear
+import TauCeti.Algebra.Homology.ModuleCat.Basic
+
+/-!
+# Functoriality of Hochschild cochains and Hochschild cohomology
+
+Let `φ : A →ₐ[R] B` be a homomorphism of `R`-algebras, `M` an `A`-bimodule, `N` a `B`-bimodule,
+and `f : N →ₗ[R] M` an `R`-linear map intertwining the actions through `φ`:
+`f (φ(a) x) = a f(x)` and `f (x φ(a)) = f(x) a`. Then
+
+`ψ ↦ f ∘ ψ ∘ (φ × ⋯ × φ)`, that is `(a₁, …, aₙ) ↦ f (ψ (φ(a₁), …, φ(aₙ)))`,
+
+commutes with the cofaces and codegeneracies of the Hochschild cosimplicial modules, so it is a
+morphism `Y(B, N) ⟶ Y(A, M)` of cosimplicial `R`-modules. It induces a cochain map
+`C^•(B, N) ⟶ C^•(A, M)` of Hochschild cochain complexes and a map `HHⁿ(B, N) → HHⁿ(A, M)` on
+Hochschild cohomology, and these are compatible with identities and composition.
+
+Two cases are the functorialities of Hochschild cohomology. With `φ` the identity, `f` is a
+homomorphism of `A`-bimodules, and Hochschild cochains and cohomology are covariant functors of the
+coefficients; the maps are additive and `R`-linear in `f`. With `f` the identity of a `B`-bimodule
+`N` that is regarded as an `A`-bimodule through `φ`, the map is the pullback
+`ψ ↦ ψ ∘ (φ × ⋯ × φ)`, the contravariant functoriality in the algebra. Since both are instances of
+one construction, the composition law also shows that the two functorialities commute.
+
+The cofaces only see `φ` through its multiplicativity and the intertwining identities, and the
+codegeneracies only through `φ 1 = 1`. This is the cochain counterpart of the functoriality of
+Hochschild chains in `TauCeti.RingTheory.HochschildHomology.Functoriality`.
+
+## Main definitions
+
+* `TauCeti.hochschildBimoduleCochainsMap`: the map `Cⁿ(B, N) → Cⁿ(A, M)` of Hochschild cochains.
+* `TauCeti.hochschildBimoduleCosimplicialMap`: the morphism `Y(B, N) ⟶ Y(A, M)` of Hochschild
+  cosimplicial modules.
+* `TauCeti.hochschildBimoduleCochainComplexMap`: the cochain map `C^•(B, N) ⟶ C^•(A, M)`.
+* `TauCeti.hochschildBimoduleCohomologyMap`: the induced map `HHⁿ(B, N) → HHⁿ(A, M)`.
+
+## Main results
+
+* `TauCeti.hochschildBimoduleCoface_comp_hochschildBimoduleCochainsMap`,
+  `TauCeti.hochschildBimoduleCodegeneracy_comp_hochschildBimoduleCochainsMap`: the maps commute
+  with the cofaces and codegeneracies.
+* `TauCeti.hochschildBimoduleCoboundary_comp_hochschildBimoduleCochainsMap`: the maps commute with
+  the Hochschild coboundary, so they send cocycles to cocycles
+  (`TauCeti.hochschildBimoduleCochainsMap_mem_hochschildBimoduleCocycles`) and coboundaries to
+  coboundaries (`TauCeti.hochschildBimoduleCochainsMap_mem_hochschildBimoduleCoboundaries`).
+* `TauCeti.hochschildBimoduleCohomologyMap_mk`: the cohomology map sends the class of a cocycle to
+  the class of its image.
+* `TauCeti.hochschildBimoduleCochainComplexMap_id`,
+  `TauCeti.hochschildBimoduleCochainComplexMap_comp`, `TauCeti.hochschildBimoduleCohomologyMap_id`,
+  `TauCeti.hochschildBimoduleCohomologyMap_comp`: functoriality.
+* `TauCeti.hochschildBimoduleCohomologyMap_add`, `TauCeti.hochschildBimoduleCohomologyMap_smul`:
+  additivity and `R`-linearity in the coefficient map.
+
+## References
+
+* J.-L. Loday, *Cyclic Homology*, §1.5.
+* C. A. Weibel, *An Introduction to Homological Algebra*, §9.1.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory MulOpposite
+
+namespace TauCeti
+
+/-! ### The maps of cochains -/
+
+section Cochains
+
+variable {R A B C M N P : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B]
+  [Algebra R B] [Semiring C] [Algebra R C] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [AddCommMonoid P] [Module R P]
+
+/-- The map `Cⁿ(B, N) → Cⁿ(A, M)`, `ψ ↦ f ∘ ψ ∘ (φ × ⋯ × φ)`, of Hochschild cochains induced by an
+algebra homomorphism `φ : A →ₐ[R] B` and a linear map `f : N →ₗ[R] M` of the coefficients. -/
+def hochschildBimoduleCochainsMap (φ : A →ₐ[R] B) (f : N →ₗ[R] M) (n : ℕ) :
+    ((Fin n → B) →ₘₗ[R] N) →ₗ[R] ((Fin n → A) →ₘₗ[R] M) :=
+  MultilinearMap.compLinearMapₗ (fun _ ↦ φ.toLinearMap) ∘ₗ f.compMultilinearMapₗ R
+
+/-- The map of cochains applies `φ` to every argument and `f` to the value. -/
+@[simp]
+theorem hochschildBimoduleCochainsMap_apply (φ : A →ₐ[R] B) (f : N →ₗ[R] M) {n : ℕ}
+    (ψ : (Fin n → B) →ₘₗ[R] N) (a : Fin n → A) :
+    hochschildBimoduleCochainsMap φ f n ψ a = f (ψ (φ ∘ a)) :=
+  (rfl)
+
+/-- The identities induce the identity on cochains. -/
+@[simp]
+theorem hochschildBimoduleCochainsMap_id (n : ℕ) :
+    hochschildBimoduleCochainsMap (AlgHom.id R A) (LinearMap.id : M →ₗ[R] M) n = LinearMap.id :=
+  (rfl)
+
+/-- The maps of cochains compose, contravariantly in the algebra and covariantly in the
+coefficients. -/
+theorem hochschildBimoduleCochainsMap_comp (χ : B →ₐ[R] C) (φ : A →ₐ[R] B) (f : N →ₗ[R] M)
+    (g : P →ₗ[R] N) (n : ℕ) :
+    hochschildBimoduleCochainsMap (χ.comp φ) (f ∘ₗ g) n =
+      hochschildBimoduleCochainsMap φ f n ∘ₗ hochschildBimoduleCochainsMap χ g n :=
+  (rfl)
+
+/-- The map of cochains is additive in the coefficient map. -/
+theorem hochschildBimoduleCochainsMap_add (φ : A →ₐ[R] B) (f g : N →ₗ[R] M) (n : ℕ) :
+    hochschildBimoduleCochainsMap φ (f + g) n =
+      hochschildBimoduleCochainsMap φ f n + hochschildBimoduleCochainsMap φ g n :=
+  LinearMap.ext fun _ ↦ MultilinearMap.ext fun _ ↦ (rfl)
+
+/-- The map of cochains is `R`-linear in the coefficient map. -/
+theorem hochschildBimoduleCochainsMap_smul (φ : A →ₐ[R] B) (c : R) (f : N →ₗ[R] M) (n : ℕ) :
+    hochschildBimoduleCochainsMap φ (c • f) n = c • hochschildBimoduleCochainsMap φ f n :=
+  LinearMap.ext fun _ ↦ MultilinearMap.ext fun _ ↦ (rfl)
+
+/-- The maps of cochains commute with the codegeneracies, which insert the unit, since
+`φ 1 = 1`. -/
+theorem hochschildBimoduleCodegeneracy_comp_hochschildBimoduleCochainsMap (φ : A →ₐ[R] B)
+    (f : N →ₗ[R] M) (n : ℕ) (j : Fin (n + 1)) :
+    hochschildBimoduleCodegeneracy R A M n j ∘ₗ hochschildBimoduleCochainsMap φ f (n + 1) =
+      hochschildBimoduleCochainsMap φ f n ∘ₗ hochschildBimoduleCodegeneracy R B N n j := by
+  refine LinearMap.ext fun ψ ↦ MultilinearMap.ext fun a ↦ ?_
+  simp only [LinearMap.comp_apply, hochschildBimoduleCodegeneracy_apply,
+    hochschildBimoduleCochainsMap_apply]
+  congr 2
+  ext i
+  induction i using j.succAboveCases <;> simp
+
+end Cochains
+
+/-! ### Cofaces, coboundaries, cocycles and coboundaries -/
+
+section Coboundary
+
+variable {R A B M N : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B]
+  [Algebra R B] [AddCommGroup M] [Module R M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower R A M]
+  [IsScalarTower R Aᵐᵒᵖ M] [AddCommGroup N] [Module R N] [Module B N] [Module Bᵐᵒᵖ N]
+  [IsScalarTower R B N] [IsScalarTower R Bᵐᵒᵖ N]
+
+/-- The maps of cochains commute with the cofaces when `f` intertwines the left actions
+(`hl`, used by the zeroth coface) and the right actions (`hr`, used by the last coface) through
+`φ`. -/
+theorem hochschildBimoduleCoface_comp_hochschildBimoduleCochainsMap (φ : A →ₐ[R] B)
+    (f : N →ₗ[R] M) (hl : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hr : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x) (n : ℕ) (i : Fin (n + 2)) :
+    hochschildBimoduleCoface R A M i ∘ₗ hochschildBimoduleCochainsMap φ f n =
+      hochschildBimoduleCochainsMap φ f (n + 1) ∘ₗ hochschildBimoduleCoface R B N i := by
+  refine LinearMap.ext fun ψ ↦ MultilinearMap.ext fun a ↦ ?_
+  simp only [LinearMap.comp_apply]
+  induction i using Fin.cases with
+  | zero =>
+    rw [hochschildBimoduleCoface_zero_apply, hochschildBimoduleCochainsMap_apply,
+      hochschildBimoduleCochainsMap_apply, hochschildBimoduleCoface_zero_apply,
+      Function.comp_apply, hl, Fin.comp_tail]
+  | succ i =>
+    induction i using Fin.lastCases with
+    | last =>
+      rw [Fin.succ_last, hochschildBimoduleCoface_last_apply, hochschildBimoduleCochainsMap_apply,
+        hochschildBimoduleCochainsMap_apply, hochschildBimoduleCoface_last_apply,
+        Function.comp_apply, hr, Fin.comp_init]
+    | cast j =>
+      rw [hochschildBimoduleCoface_castSucc_succ_apply, hochschildBimoduleCochainsMap_apply,
+        hochschildBimoduleCochainsMap_apply, hochschildBimoduleCoface_castSucc_succ_apply,
+        Fin.comp_contractNth _ _ (map_mul φ)]
+
+/-- The maps of cochains commute with the Hochschild coboundary. -/
+theorem hochschildBimoduleCoboundary_comp_hochschildBimoduleCochainsMap (φ : A →ₐ[R] B)
+    (f : N →ₗ[R] M) (hl : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hr : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x) (n : ℕ) :
+    hochschildBimoduleCoboundary R A M n ∘ₗ hochschildBimoduleCochainsMap φ f n =
+      hochschildBimoduleCochainsMap φ f (n + 1) ∘ₗ hochschildBimoduleCoboundary R B N n := by
+  refine LinearMap.ext fun ψ ↦ ?_
+  simp only [LinearMap.comp_apply, hochschildBimoduleCoboundary_eq_sum, LinearMap.sum_apply,
+    LinearMap.smul_apply, map_sum, map_zsmul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← LinearMap.comp_apply (hochschildBimoduleCoface R A M i),
+    hochschildBimoduleCoface_comp_hochschildBimoduleCochainsMap φ f hl hr, LinearMap.comp_apply]
+
+/-- The maps of cochains send cocycles to cocycles. -/
+theorem hochschildBimoduleCochainsMap_mem_hochschildBimoduleCocycles (φ : A →ₐ[R] B)
+    (f : N →ₗ[R] M) (hl : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hr : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x) {n : ℕ}
+    {ψ : (Fin n → B) →ₘₗ[R] N} (hψ : ψ ∈ hochschildBimoduleCocycles R B N n) :
+    hochschildBimoduleCochainsMap φ f n ψ ∈ hochschildBimoduleCocycles R A M n := by
+  rw [mem_hochschildBimoduleCocycles_iff] at hψ ⊢
+  rw [← LinearMap.comp_apply,
+    hochschildBimoduleCoboundary_comp_hochschildBimoduleCochainsMap φ f hl hr, LinearMap.comp_apply,
+    hψ, map_zero]
+
+/-- The maps of cochains send coboundaries to coboundaries. -/
+theorem hochschildBimoduleCochainsMap_mem_hochschildBimoduleCoboundaries (φ : A →ₐ[R] B)
+    (f : N →ₗ[R] M) (hl : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hr : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x) {n : ℕ}
+    {ψ : (Fin n → B) →ₘₗ[R] N} (hψ : ψ ∈ hochschildBimoduleCoboundaries R B N n) :
+    hochschildBimoduleCochainsMap φ f n ψ ∈ hochschildBimoduleCoboundaries R A M n := by
+  cases n with
+  | zero =>
+    rw [hochschildBimoduleCoboundaries_zero, Submodule.mem_bot] at hψ ⊢
+    rw [hψ, map_zero]
+  | succ n =>
+    obtain ⟨χ, rfl⟩ := mem_hochschildBimoduleCoboundaries_succ_iff.1 hψ
+    exact mem_hochschildBimoduleCoboundaries_succ_iff.2 ⟨hochschildBimoduleCochainsMap φ f n χ,
+      (LinearMap.congr_fun
+        (hochschildBimoduleCoboundary_comp_hochschildBimoduleCochainsMap φ f hl hr n) χ)⟩
+
+end Coboundary
+
+/-! ### The morphism of cosimplicial modules and the cochain map -/
+
+section Complex
+
+universe u v w
+
+variable {R : Type u} {A B C : Type v} {M N P : Type w} [CommRing R] [Semiring A] [Algebra R A]
+  [Semiring B] [Algebra R B] [Semiring C] [Algebra R C] [AddCommGroup M] [Module R M] [Module A M]
+  [Module Aᵐᵒᵖ M] [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M] [SMulCommClass A Aᵐᵒᵖ M]
+  [AddCommGroup N] [Module R N] [Module B N] [Module Bᵐᵒᵖ N] [IsScalarTower R B N]
+  [IsScalarTower R Bᵐᵒᵖ N] [SMulCommClass B Bᵐᵒᵖ N] [AddCommGroup P] [Module R P] [Module C P]
+  [Module Cᵐᵒᵖ P] [IsScalarTower R C P] [IsScalarTower R Cᵐᵒᵖ P] [SMulCommClass C Cᵐᵒᵖ P]
+
+/-- The morphism `Y(B, N) ⟶ Y(A, M)` of Hochschild cosimplicial modules induced by an algebra
+homomorphism `φ : A →ₐ[R] B` and a linear map `f : N →ₗ[R] M` of the coefficients intertwining the
+left actions (`hl`) and the right actions (`hr`) through `φ`; in degree `n` it is
+`hochschildBimoduleCochainsMap φ f n`. -/
+def hochschildBimoduleCosimplicialMap (φ : A →ₐ[R] B) (f : N →ₗ[R] M)
+    (hl : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hr : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x) :
+    hochschildBimoduleCosimplicial R B N ⟶ hochschildBimoduleCosimplicial R A M where
+  app n := ModuleCat.ofHom (hochschildBimoduleCochainsMap φ f n.len)
+  naturality _ _ θ := by
+    -- Naturality holds for every morphism of the simplex category once it holds for the cofaces
+    -- and codegeneracies, which generate it. For a generator, `change` restates the naturality
+    -- square with `Y.map` written as `Y.δ i` or `Y.σ i`, so that
+    -- `hochschildBimoduleCosimplicial_δ` and `hochschildBimoduleCosimplicial_σ` apply.
+    let app : ∀ n, (hochschildBimoduleCosimplicial R B N).obj n ⟶
+        (hochschildBimoduleCosimplicial R A M).obj n :=
+      fun n ↦ ModuleCat.ofHom (hochschildBimoduleCochainsMap φ f n.len)
+    refine (SimplexCategory.morphismProperty_eq_top (MorphismProperty.naturalityProperty app)
+      (fun {n} i ↦ ?_) (fun {n} i ↦ ?_)).symm.le θ trivial
+    · change (hochschildBimoduleCosimplicial R B N).δ i ≫
+          ModuleCat.ofHom (hochschildBimoduleCochainsMap φ f (n + 1)) =
+        ModuleCat.ofHom (hochschildBimoduleCochainsMap φ f n) ≫
+          (hochschildBimoduleCosimplicial R A M).δ i
+      rw [hochschildBimoduleCosimplicial_δ, hochschildBimoduleCosimplicial_δ]
+      exact ModuleCat.hom_ext
+        (hochschildBimoduleCoface_comp_hochschildBimoduleCochainsMap φ f hl hr n i).symm
+    · change (hochschildBimoduleCosimplicial R B N).σ i ≫
+          ModuleCat.ofHom (hochschildBimoduleCochainsMap φ f n) =
+        ModuleCat.ofHom (hochschildBimoduleCochainsMap φ f (n + 1)) ≫
+          (hochschildBimoduleCosimplicial R A M).σ i
+      rw [hochschildBimoduleCosimplicial_σ, hochschildBimoduleCosimplicial_σ]
+      exact ModuleCat.hom_ext
+        (hochschildBimoduleCodegeneracy_comp_hochschildBimoduleCochainsMap φ f n i).symm
+
+/-- In degree `n`, the morphism of cosimplicial modules is the map of cochains. -/
+@[simp]
+theorem hochschildBimoduleCosimplicialMap_app (φ : A →ₐ[R] B) (f : N →ₗ[R] M)
+    (hl : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hr : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x) (n : ℕ) :
+    (hochschildBimoduleCosimplicialMap φ f hl hr).app (SimplexCategory.mk n) =
+      ModuleCat.ofHom (hochschildBimoduleCochainsMap φ f n) :=
+  (rfl)
+
+/-- The identities induce the identity morphism of cosimplicial modules. The intertwining
+hypotheses are arguments, so that any proof of them can be used. -/
+@[simp]
+theorem hochschildBimoduleCosimplicialMap_id
+    (hl : ∀ (a : A) (x : M), (LinearMap.id : M →ₗ[R] M) (AlgHom.id R A a • x) = a • x)
+    (hr : ∀ (a : A) (x : M), (LinearMap.id : M →ₗ[R] M) (op (AlgHom.id R A a) • x) = op a • x) :
+    hochschildBimoduleCosimplicialMap (AlgHom.id R A) LinearMap.id hl hr =
+      𝟙 (hochschildBimoduleCosimplicial R A M) :=
+  NatTrans.ext <| funext fun n ↦ ModuleCat.hom_ext (hochschildBimoduleCochainsMap_id n.len)
+
+/-- The morphisms of cosimplicial modules compose, contravariantly in the algebra. The
+intertwining hypotheses `hl` and `hr` of the composite are arguments, so that any proof of them
+can be used. -/
+theorem hochschildBimoduleCosimplicialMap_comp (χ : B →ₐ[R] C) (φ : A →ₐ[R] B) (f : N →ₗ[R] M)
+    (g : P →ₗ[R] N) (hlf : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hrf : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x)
+    (hlg : ∀ (b : B) (y : P), g (χ b • y) = b • g y)
+    (hrg : ∀ (b : B) (y : P), g (op (χ b) • y) = op b • g y)
+    (hl : ∀ (a : A) (y : P), (f ∘ₗ g) (χ.comp φ a • y) = a • (f ∘ₗ g) y)
+    (hr : ∀ (a : A) (y : P), (f ∘ₗ g) (op (χ.comp φ a) • y) = op a • (f ∘ₗ g) y) :
+    hochschildBimoduleCosimplicialMap (χ.comp φ) (f ∘ₗ g) hl hr =
+      hochschildBimoduleCosimplicialMap χ g hlg hrg ≫
+        hochschildBimoduleCosimplicialMap φ f hlf hrf :=
+  NatTrans.ext <| funext fun n ↦
+    ModuleCat.hom_ext (hochschildBimoduleCochainsMap_comp χ φ f g n.len)
+
+/-- The cochain map `C^•(B, N) ⟶ C^•(A, M)` of Hochschild cochain complexes induced by an algebra
+homomorphism `φ : A →ₐ[R] B` and a linear map `f : N →ₗ[R] M` of the coefficients intertwining the
+left actions (`hl`) and the right actions (`hr`) through `φ`: the alternating coface map complex of
+the morphism of cosimplicial modules. -/
+def hochschildBimoduleCochainComplexMap (φ : A →ₐ[R] B) (f : N →ₗ[R] M)
+    (hl : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hr : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x) :
+    hochschildBimoduleCochainComplex R B N ⟶ hochschildBimoduleCochainComplex R A M :=
+  (AlgebraicTopology.alternatingCofaceMapComplex _).map
+    (hochschildBimoduleCosimplicialMap φ f hl hr)
+
+/-- Under the identifications `hochschildBimoduleCochainComplexXIso`, the cochain map is the map
+of cochains in each degree. -/
+@[reassoc, elementwise]
+theorem hochschildBimoduleCochainComplexMap_f (φ : A →ₐ[R] B) (f : N →ₗ[R] M)
+    (hl : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hr : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x) (n : ℕ) :
+    (hochschildBimoduleCochainComplexMap φ f hl hr).f n ≫
+        (hochschildBimoduleCochainComplexXIso R A M n).hom =
+      (hochschildBimoduleCochainComplexXIso R B N n).hom ≫
+        ModuleCat.ofHom (hochschildBimoduleCochainsMap φ f n) := by
+  -- In degree `n` the alternating coface map complex of a morphism of cosimplicial modules is its
+  -- component at `⦋n⦌`, which is the map of `n`-cochains.
+  have h : (hochschildBimoduleCochainComplexMap φ f hl hr).f n =
+      ModuleCat.ofHom (hochschildBimoduleCochainsMap φ f n) := by
+    simp only [hochschildBimoduleCochainComplexMap,
+      AlgebraicTopology.alternatingCofaceMapComplex_map,
+      AlgebraicTopology.AlternatingCofaceMapComplex.map]
+    exact hochschildBimoduleCosimplicialMap_app φ f hl hr n
+  -- The identifications `hochschildBimoduleCochainComplexXIso` are identities.
+  rw [h]
+  exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+/-- The identities induce the identity cochain map. The intertwining hypotheses are arguments, so
+that any proof of them can be used. -/
+@[simp]
+theorem hochschildBimoduleCochainComplexMap_id
+    (hl : ∀ (a : A) (x : M), (LinearMap.id : M →ₗ[R] M) (AlgHom.id R A a • x) = a • x)
+    (hr : ∀ (a : A) (x : M), (LinearMap.id : M →ₗ[R] M) (op (AlgHom.id R A a) • x) = op a • x) :
+    hochschildBimoduleCochainComplexMap (AlgHom.id R A) LinearMap.id hl hr =
+      𝟙 (hochschildBimoduleCochainComplex R A M) :=
+  (congrArg _ (hochschildBimoduleCosimplicialMap_id hl hr)).trans
+    (CategoryTheory.Functor.map_id _ _)
+
+/-- The cochain maps compose, contravariantly in the algebra. The intertwining hypotheses `hl` and
+`hr` of the composite are arguments, so that any proof of them can be used. -/
+theorem hochschildBimoduleCochainComplexMap_comp (χ : B →ₐ[R] C) (φ : A →ₐ[R] B)
+    (f : N →ₗ[R] M) (g : P →ₗ[R] N) (hlf : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hrf : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x)
+    (hlg : ∀ (b : B) (y : P), g (χ b • y) = b • g y)
+    (hrg : ∀ (b : B) (y : P), g (op (χ b) • y) = op b • g y)
+    (hl : ∀ (a : A) (y : P), (f ∘ₗ g) (χ.comp φ a • y) = a • (f ∘ₗ g) y)
+    (hr : ∀ (a : A) (y : P), (f ∘ₗ g) (op (χ.comp φ a) • y) = op a • (f ∘ₗ g) y) :
+    hochschildBimoduleCochainComplexMap (χ.comp φ) (f ∘ₗ g) hl hr =
+      hochschildBimoduleCochainComplexMap χ g hlg hrg ≫
+        hochschildBimoduleCochainComplexMap φ f hlf hrf :=
+  (congrArg _ (hochschildBimoduleCosimplicialMap_comp χ φ f g hlf hrf hlg hrg hl hr)).trans
+    (CategoryTheory.Functor.map_comp _ _ _)
+
+/-- The cochain map is additive in the coefficient map. -/
+theorem hochschildBimoduleCochainComplexMap_add (φ : A →ₐ[R] B) (f g : N →ₗ[R] M)
+    (hlf : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hrf : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x)
+    (hlg : ∀ (a : A) (x : N), g (φ a • x) = a • g x)
+    (hrg : ∀ (a : A) (x : N), g (op (φ a) • x) = op a • g x)
+    (hl : ∀ (a : A) (x : N), (f + g) (φ a • x) = a • (f + g) x)
+    (hr : ∀ (a : A) (x : N), (f + g) (op (φ a) • x) = op a • (f + g) x) :
+    hochschildBimoduleCochainComplexMap φ (f + g) hl hr =
+      hochschildBimoduleCochainComplexMap φ f hlf hrf +
+        hochschildBimoduleCochainComplexMap φ g hlg hrg :=
+  HomologicalComplex.hom_ext _ _ fun n ↦ by
+    rw [← cancel_mono (hochschildBimoduleCochainComplexXIso R A M n).hom,
+      HomologicalComplex.add_f_apply, Preadditive.add_comp, hochschildBimoduleCochainComplexMap_f,
+      hochschildBimoduleCochainComplexMap_f, hochschildBimoduleCochainComplexMap_f,
+      ← Preadditive.comp_add]
+    refine congrArg _ (ModuleCat.hom_ext ?_)
+    rw [ModuleCat.hom_add, ModuleCat.hom_ofHom, ModuleCat.hom_ofHom, ModuleCat.hom_ofHom]
+    exact hochschildBimoduleCochainsMap_add φ f g n
+
+/-- The cochain map is `R`-linear in the coefficient map. -/
+theorem hochschildBimoduleCochainComplexMap_smul (φ : A →ₐ[R] B) (c : R) (f : N →ₗ[R] M)
+    (hlf : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hrf : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x)
+    (hl : ∀ (a : A) (x : N), (c • f) (φ a • x) = a • (c • f) x)
+    (hr : ∀ (a : A) (x : N), (c • f) (op (φ a) • x) = op a • (c • f) x) :
+    hochschildBimoduleCochainComplexMap φ (c • f) hl hr =
+      c • hochschildBimoduleCochainComplexMap φ f hlf hrf :=
+  HomologicalComplex.hom_ext _ _ fun n ↦ by
+    rw [← cancel_mono (hochschildBimoduleCochainComplexXIso R A M n).hom,
+      HomologicalComplex.smul_f_apply, Linear.smul_comp, hochschildBimoduleCochainComplexMap_f,
+      hochschildBimoduleCochainComplexMap_f, ← Linear.comp_smul]
+    refine congrArg _ (ModuleCat.hom_ext ?_)
+    rw [ModuleCat.hom_smul, ModuleCat.hom_ofHom, ModuleCat.hom_ofHom]
+    exact hochschildBimoduleCochainsMap_smul φ c f n
+
+end Complex
+
+/-! ### The map on Hochschild cohomology -/
+
+section Cohomology
+
+universe u v w
+
+variable {R : Type u} {A B C : Type v} {M N P : Type w} [CommRing R] [Semiring A] [Algebra R A]
+  [Semiring B] [Algebra R B] [Semiring C] [Algebra R C] [AddCommGroup M] [Module R M] [Module A M]
+  [Module Aᵐᵒᵖ M] [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M] [SMulCommClass A Aᵐᵒᵖ M]
+  [AddCommGroup N] [Module R N] [Module B N] [Module Bᵐᵒᵖ N] [IsScalarTower R B N]
+  [IsScalarTower R Bᵐᵒᵖ N] [SMulCommClass B Bᵐᵒᵖ N] [AddCommGroup P] [Module R P] [Module C P]
+  [Module Cᵐᵒᵖ P] [IsScalarTower R C P] [IsScalarTower R Cᵐᵒᵖ P] [SMulCommClass C Cᵐᵒᵖ P]
+
+/-- The map `HHⁿ(B, N) → HHⁿ(A, M)` on Hochschild cohomology induced by an algebra homomorphism
+`φ : A →ₐ[R] B` and a linear map `f : N →ₗ[R] M` of the coefficients intertwining the left actions
+(`hl`) and the right actions (`hr`) through `φ`. -/
+def hochschildBimoduleCohomologyMap (φ : A →ₐ[R] B) (f : N →ₗ[R] M)
+    (hl : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hr : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x) (n : ℕ) :
+    hochschildBimoduleCohomology R B N n →ₗ[R] hochschildBimoduleCohomology R A M n :=
+  (HomologicalComplex.homologyMap (hochschildBimoduleCochainComplexMap φ f hl hr) n).hom
+
+/-- The map on Hochschild cohomology is the underlying linear map of the homology map of the
+cochain map. -/
+theorem hochschildBimoduleCohomologyMap_def (φ : A →ₐ[R] B) (f : N →ₗ[R] M)
+    (hl : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hr : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x) (n : ℕ) :
+    hochschildBimoduleCohomologyMap φ f hl hr n =
+      (HomologicalComplex.homologyMap (hochschildBimoduleCochainComplexMap φ f hl hr) n).hom :=
+  (rfl)
+
+/-- The map on Hochschild cohomology sends the class of a cocycle `ψ` to the class of the cocycle
+`f ∘ ψ ∘ (φ × ⋯ × φ)`. -/
+@[simp]
+theorem hochschildBimoduleCohomologyMap_mk (φ : A →ₐ[R] B) (f : N →ₗ[R] M)
+    (hl : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hr : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x) {n : ℕ}
+    (ψ : hochschildBimoduleCocycles R B N n) :
+    hochschildBimoduleCohomologyMap φ f hl hr n (hochschildBimoduleCohomology.mk R B N n ψ) =
+      hochschildBimoduleCohomology.mk R A M n
+        ⟨hochschildBimoduleCochainsMap φ f n ψ,
+          hochschildBimoduleCochainsMap_mem_hochschildBimoduleCocycles φ f hl hr ψ.property⟩ := by
+  -- Represent the class of `ψ` by a cycle of the cochain complex; the homology map sends its class
+  -- to the class of its image, whose underlying cochain is the image of `ψ`.
+  let z := (hochschildBimoduleCochainComplex R B N).moduleCatCyclesMk
+    ((hochschildBimoduleCochainComplexXIso R B N n).inv ψ.val) (n + 1) (CochainComplex.next ℕ n)
+    (by rw [hochschildBimoduleCochainComplex_d_eq_zero_iff, Iso.inv_hom_id_apply]; exact ψ.property)
+  have hz : (hochschildBimoduleCochainComplexXIso R B N n).hom
+      ((hochschildBimoduleCochainComplex R B N).iCycles n z) = ψ := by
+    rw [HomologicalComplex.iCycles_moduleCatCyclesMk, Iso.inv_hom_id_apply]
+  rw [hochschildBimoduleCohomology.mk_eq_homologyπ R B N ψ z hz,
+    hochschildBimoduleCohomologyMap_def, HomologicalComplex.moduleCat_homologyMap_homologyπ]
+  refine (hochschildBimoduleCohomology.mk_eq_homologyπ R A M _ _ ?_).symm
+  rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply,
+    hochschildBimoduleCochainComplexMap_f_apply, hz]
+
+/-- The identities induce the identity on Hochschild cohomology. -/
+@[simp]
+theorem hochschildBimoduleCohomologyMap_id
+    (hl : ∀ (a : A) (x : M), (LinearMap.id : M →ₗ[R] M) (AlgHom.id R A a • x) = a • x)
+    (hr : ∀ (a : A) (x : M), (LinearMap.id : M →ₗ[R] M) (op (AlgHom.id R A a) • x) = op a • x)
+    (n : ℕ) :
+    hochschildBimoduleCohomologyMap (AlgHom.id R A) LinearMap.id hl hr n = LinearMap.id := by
+  rw [hochschildBimoduleCohomologyMap_def, hochschildBimoduleCochainComplexMap_id,
+    HomologicalComplex.homologyMap_id, ModuleCat.hom_id]
+
+/-- The maps on Hochschild cohomology compose, contravariantly in the algebra. -/
+theorem hochschildBimoduleCohomologyMap_comp (χ : B →ₐ[R] C) (φ : A →ₐ[R] B) (f : N →ₗ[R] M)
+    (g : P →ₗ[R] N) (hlf : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hrf : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x)
+    (hlg : ∀ (b : B) (y : P), g (χ b • y) = b • g y)
+    (hrg : ∀ (b : B) (y : P), g (op (χ b) • y) = op b • g y)
+    (hl : ∀ (a : A) (y : P), (f ∘ₗ g) (χ.comp φ a • y) = a • (f ∘ₗ g) y)
+    (hr : ∀ (a : A) (y : P), (f ∘ₗ g) (op (χ.comp φ a) • y) = op a • (f ∘ₗ g) y) (n : ℕ) :
+    hochschildBimoduleCohomologyMap (χ.comp φ) (f ∘ₗ g) hl hr n =
+      hochschildBimoduleCohomologyMap φ f hlf hrf n ∘ₗ
+        hochschildBimoduleCohomologyMap χ g hlg hrg n := by
+  simp only [hochschildBimoduleCohomologyMap_def,
+    hochschildBimoduleCochainComplexMap_comp χ φ f g hlf hrf hlg hrg,
+    HomologicalComplex.homologyMap_comp, ModuleCat.hom_comp]
+
+/-- The map on Hochschild cohomology is additive in the coefficient map. -/
+theorem hochschildBimoduleCohomologyMap_add (φ : A →ₐ[R] B) (f g : N →ₗ[R] M)
+    (hlf : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hrf : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x)
+    (hlg : ∀ (a : A) (x : N), g (φ a • x) = a • g x)
+    (hrg : ∀ (a : A) (x : N), g (op (φ a) • x) = op a • g x)
+    (hl : ∀ (a : A) (x : N), (f + g) (φ a • x) = a • (f + g) x)
+    (hr : ∀ (a : A) (x : N), (f + g) (op (φ a) • x) = op a • (f + g) x) (n : ℕ) :
+    hochschildBimoduleCohomologyMap φ (f + g) hl hr n =
+      hochschildBimoduleCohomologyMap φ f hlf hrf n +
+        hochschildBimoduleCohomologyMap φ g hlg hrg n := by
+  simp only [hochschildBimoduleCohomologyMap_def,
+    hochschildBimoduleCochainComplexMap_add φ f g hlf hrf hlg hrg,
+    HomologicalComplex.homologyMap_add, ModuleCat.hom_add]
+
+/-- The map on Hochschild cohomology is `R`-linear in the coefficient map. -/
+theorem hochschildBimoduleCohomologyMap_smul (φ : A →ₐ[R] B) (c : R) (f : N →ₗ[R] M)
+    (hlf : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
+    (hrf : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x)
+    (hl : ∀ (a : A) (x : N), (c • f) (φ a • x) = a • (c • f) x)
+    (hr : ∀ (a : A) (x : N), (c • f) (op (φ a) • x) = op a • (c • f) x) (n : ℕ) :
+    hochschildBimoduleCohomologyMap φ (c • f) hl hr n =
+      c • hochschildBimoduleCohomologyMap φ f hlf hrf n := by
+  simp only [hochschildBimoduleCohomologyMap_def,
+    hochschildBimoduleCochainComplexMap_smul φ c f hlf hrf,
+    HomologicalComplex.homologyMap_smul, ModuleCat.hom_smul]
+
+end Cohomology
+
+end TauCeti
+
+end

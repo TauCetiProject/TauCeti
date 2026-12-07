@@ -90,7 +90,7 @@ variable (n : Type*) [Fintype n]
 /-- The normalized trace `tr_n` on `M_n`, completely positive since it is a positive functional.
 It is a faithful tracial state when `n` is nonempty. -/
 noncomputable def normalizedTraceFunctional : CStarMatrix n n ℂ →CP ℂ :=
-  (CStarMatrix.normalizedTraceMap n).toPositiveLinearMap.toCompletelyPositiveMap
+  (CStarMatrix.normalizedTrace (n := n)).toPositiveLinearMap.toCompletelyPositiveMap
 
 variable {n}
 

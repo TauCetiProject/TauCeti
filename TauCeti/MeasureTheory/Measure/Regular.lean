@@ -60,14 +60,16 @@ measures given only through a domination bound, such as the variation of a sum o
   with respect to a finite measure inherits each regularity property.
 * `MeasureTheory.Measure.OuterRegular.finsetSum`, `MeasureTheory.Measure.WeaklyRegular.finsetSum`:
   a finite sum of outer (weakly) regular measures is outer (weakly) regular.
+* `MeasureTheory.Measure.OuterRegular.le_of_isOpen`: domination by an outer regular measure
+  can be checked on open sets.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.comap'`: compact inner regularity on sets of
   finite measure pulls back along an open embedding between Borel spaces.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.map_ofMul`: compact inner regularity on sets of
   finite measure transfers to `Additive α` for Borel spaces.
 * `MeasureTheory.NullMeasurableSet.exists_isSigmaCompact_subset_ae_eq`: a null measurable set
   contains a σ-compact subset of full measure.
-* `MeasureTheory.Measure.dirac.innerRegular`: a Dirac measure is inner regular; on an `R₁` space
-  with its Borel σ-algebra it is therefore regular.
+* `MeasureTheory.Measure.dirac.innerRegular`: a Dirac measure is inner regular.
+* `MeasureTheory.Measure.dirac.regular`: a Dirac measure on a `T1` space is regular.
 * `Measurable.exists_isClosed_measure_compl_iUnion_le`: for a weakly regular finite measure, every
   atom `a ⁻¹' {i}` of a measurable label `a` into a finite type contains a closed set `F i`, with
   `μ (⋃ i, F i)ᶜ` arbitrarily small.
@@ -137,6 +139,12 @@ theorem InnerRegularWRT.add {p q : Set α → Prop} (hp : ∀ s t, p s → p t �
 
 variable [TopologicalSpace α]
 
+/-- If `ν` is outer regular, then domination by `ν` can be checked on open sets. -/
+theorem OuterRegular.le_of_isOpen [OuterRegular ν] (h : ∀ U, IsOpen U → μ U ≤ ν U) : μ ≤ ν := by
+  refine Measure.le_iff'.2 fun A ↦ ?_
+  rw [A.measure_eq_iInf_isOpen ν]
+  exact le_iInf₂ fun U hAU ↦ le_iInf fun hU ↦ (measure_mono hAU).trans (h U hU)
+
 /-- The sum of two outer regular measures is outer regular. -/
 instance OuterRegular.add [OuterRegular μ] [OuterRegular ν] : OuterRegular (μ + ν) where
   outerRegular s _ r hr := by
@@ -198,6 +206,16 @@ instance dirac.innerRegular (x : α) : (dirac x).InnerRegular where
     · exact ⟨{x}, singleton_subset_iff.2 hx, isCompact_singleton,
         by rwa [dirac_apply_of_mem (mem_singleton x), ← dirac_apply_of_mem hx]⟩
     · simp [dirac_apply' x hU, hx] at hr
+
+/-- Dirac masses on a `T1` space are regular. -/
+instance dirac.regular [OpensMeasurableSpace α] [T1Space α] (x : α) : (dirac x).Regular where
+  outerRegular A hA r hr := by
+    by_cases hx : x ∈ A
+    · exact ⟨univ, subset_univ _, isOpen_univ, by simpa [dirac_apply' x hA, hx] using hr⟩
+    · refine ⟨{x}ᶜ, fun y hy hyx ↦ hx (hyx ▸ hy), isOpen_compl_singleton, ?_⟩
+      simpa [dirac_apply' x hA, hx, dirac_apply' x (measurableSet_singleton x).compl] using hr
+  innerRegular := (dirac.innerRegular x).innerRegular.trans
+    (InnerRegularWRT.of_imp fun _ hU ↦ hU.measurableSet)
 
 end MeasureTheory.Measure
 

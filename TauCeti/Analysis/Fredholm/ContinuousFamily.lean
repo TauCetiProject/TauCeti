@@ -40,6 +40,8 @@ together with Mathlib's general API for locally constant functions on preconnect
 * `Path.index_eq`: the endpoints of a continuous Fredholm path have equal index.
 * `ContinuousLinearMap.index_eq_of_segment`: two operators joined by a Fredholm affine segment
   have equal index.
+* `ContinuousLinearMap.bijective_of_surjective_of_segment`: a surjective operator joined to an
+  injective one by a Fredholm affine segment is bijective.
 * `ZerothHomotopy.fredholmIndex`: the Fredholm index descended to the path components of the
   Fredholm locus.
 * `ContinuousLinearMap.instPathConnectedSpaceIsFredholmOfFiniteDimensional`: in finite dimensions
@@ -104,6 +106,23 @@ theorem _root_.ContinuousLinearMap.index_eq_of_segment
   intro hFredholm
   apply Path.index_eq (Path.segment T S)
   simpa only [Path.segment_apply, AffineMap.lineMap_apply_module] using hFredholm
+
+/-- **Uniqueness along a Fredholm segment.** If every operator on the affine segment from `T` to
+`S` is Fredholm, `T` is injective and `S` is surjective, then `S` is bijective: the index is
+constant along the segment, the index `-dim coker T` of `T` is at most `0`, and the index
+`dim ker S` of `S` is at least `0`, so both vanish. In the method of continuity this passes
+uniqueness from `T` to `S` when only existence and a compact-error estimate, rather than a lower
+bound, are known along the segment. -/
+theorem _root_.ContinuousLinearMap.bijective_of_surjective_of_segment
+    [Module ℝ (E →L[K] F)] [ContinuousSMul ℝ (E →L[K] F)] {T S : E →L[K] F}
+    (hFredholm : ∀ t : unitInterval,
+      ContinuousLinearMap.IsFredholm ((1 - (t : ℝ)) • T + (t : ℝ) • S))
+    (hT : Function.Injective T) (hS : Function.Surjective S) : Function.Bijective S := by
+  have hS' : ContinuousLinearMap.IsFredholm S := by simpa using hFredholm 1
+  have h := ContinuousLinearMap.index_eq_of_segment T S hFredholm
+  rw [T.index_of_injective hT, S.index_of_surjective hS] at h
+  have := hS'.finite_ker
+  exact ⟨LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 (by omega)), hS⟩
 
 end TauCeti
 

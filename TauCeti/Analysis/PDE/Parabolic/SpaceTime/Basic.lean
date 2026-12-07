@@ -294,13 +294,10 @@ theorem sqrt_abs_time_sub_le_dist (p q : ParabolicSpaceTime E) :
   rw [dist_eq]
   exact le_add_of_nonneg_left dist_nonneg
 
-/-- At parabolic distance at most one, the time-coordinate difference is bounded by the
-parabolic distance. -/
-theorem abs_time_sub_le_dist_of_dist_le_one (p q : ParabolicSpaceTime E)
-    (h : dist p q ≤ 1) : |p.time - q.time| ≤ dist p q := by
-  have hs := sqrt_abs_time_sub_le_dist p q
-  have hsq := Real.sq_sqrt (abs_nonneg (p.time - q.time))
-  nlinarith [Real.sqrt_nonneg |p.time - q.time|]
+/-- The time-coordinate difference is bounded by the square of the parabolic distance. -/
+theorem abs_time_sub_le_dist_sq (p q : ParabolicSpaceTime E) :
+    |p.time - q.time| ≤ dist p q ^ 2 :=
+  (Real.sqrt_le_left dist_nonneg).1 (sqrt_abs_time_sub_le_dist p q)
 
 /-- At a common time, the parabolic distance is the spatial distance. -/
 @[simp]
@@ -321,9 +318,9 @@ theorem ball_ofCoords_subset_preimage_ball_inter_preimage_Ioo (x : E) (t r : ℝ
     ball (ofCoords x t) r ⊆ space ⁻¹' ball x r ∩ time ⁻¹' Ioo (t - r ^ 2) (t + r ^ 2) := by
   intro p hp
   rw [mem_ball] at hp
-  have hsqrt : √|p.time - t| < r := by
-    simpa only [time_ofCoords] using (sqrt_abs_time_sub_le_dist p _).trans_lt hp
-  have habs := (Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt hsqrt)).1 hsqrt
+  have habs : |p.time - t| < r ^ 2 := by
+    simpa only [time_ofCoords] using
+      (abs_time_sub_le_dist_sq p _).trans_lt (pow_lt_pow_left₀ hp dist_nonneg two_ne_zero)
   refine ⟨mem_ball.2 (by simpa only [space_ofCoords] using (dist_space_le p _).trans_lt hp), ?_⟩
   rw [mem_preimage, mem_Ioo]
   constructor <;> linarith [abs_lt.1 habs]

@@ -79,6 +79,8 @@ gluing lemma consumes.
   other;
 * `TauCeti.wassersteinEDist_mono_exponent` — monotonicity in `p` when the first marginal is a
   probability measure;
+* `TauCeti.wassersteinEDist_le_ediam` — for a jointly measurable ground distance, the diameter of
+  the space bounds the Wasserstein distance between probability measures, for every exponent;
 * `TauCeti.wassersteinEDist_dirac_left`, `TauCeti.wassersteinEDist_dirac_right` and
   `TauCeti.wassersteinEDist_dirac_dirac` — the unique-coupling identity
   `W_p (δ_x, ν) = ‖edist x ·‖_{L^p (ν)}`, its mirror image, and the two-Dirac value `edist x y`;
@@ -486,13 +488,10 @@ the finite-distance component of a Dirac law. -/
 theorem wassersteinEDist_dirac_left (hd : Measurable fun z : X × X ↦ edist z.1 z.2) (p : ℝ≥0∞)
     (x : X) (ν : Measure X) [IsProbabilityMeasure ν] :
     wassersteinEDist p (Measure.dirac x) ν = eLpNorm (fun y ↦ edist x y) p ν := by
-  have hmap : eLpNorm (fun z : X × X ↦ edist z.1 z.2) p (ν.map (Prod.mk x))
-      = eLpNorm (fun y ↦ edist x y) p ν := by
-    rw [eLpNorm_map_measure hd.aestronglyMeasurable measurable_prodMk_left.aemeasurable]
-    rfl
-  refine le_antisymm ?_ (le_wassersteinEDist fun π hπ ↦ ?_)
-  · exact hmap ▸ wassersteinEDist_le (isCoupling_map_prodMk x ν) p
-  · rw [hπ.eq_map_prodMk, hmap]
+  have hπ := isCoupling_map_prodMk x ν
+  refine le_antisymm ((wassersteinEDist_le hπ p).trans_eq
+    (hπ.eLpNorm_dirac_left hd.aestronglyMeasurable p)) ?_
+  exact le_wassersteinEDist fun π hπ ↦ (hπ.eLpNorm_dirac_left hd.aestronglyMeasurable p).ge
 
 /-- The finite-moment condition about a specified basepoint is exactly finite Wasserstein distance
 from its Dirac measure. -/
@@ -677,6 +676,18 @@ theorem hasFiniteMoment_dirac [OpensMeasurableSpace X] (p : ℝ≥0∞) (x : X) 
     measurable_edist_right.aestronglyMeasurable ENNReal.zero_ne_top ?_⟩
   filter_upwards [ae_eq_dirac' (a := x) (measurable_edist_right (x := x))] with y hy
   simp only [eNorm_eq_self, hy, Function.const_apply, edist_self, le_refl]
+
+/-- For a jointly measurable ground distance, the Wasserstein distance between two probability
+measures is at most the diameter of the space, for every exponent: the product coupling moves no
+point by more than the diameter. -/
+theorem wassersteinEDist_le_ediam (hd : Measurable fun z : X × X ↦ edist z.1 z.2) (p : ℝ≥0∞)
+    (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    wassersteinEDist p μ ν ≤ Metric.ediam (univ : Set X) := by
+  refine (wassersteinEDist_le (isCoupling_prod μ ν) p).trans ?_
+  refine (eLpNorm_le_of_ae_eNorm_bound (C := Metric.ediam (univ : Set X)) hd.aestronglyMeasurable
+    (.of_forall fun z ↦ ?_)).trans (by simp)
+  rw [eNorm_eq_self]
+  exact Metric.edist_le_ediam_of_mem (mem_univ _) (mem_univ _)
 
 end EMetricMoment
 
@@ -954,6 +965,14 @@ theorem HasFiniteMoment.memLp_id {ν : Measure E} [IsFiniteMeasure ν] (h : HasF
   (memLp_congr_eNorm aestronglyMeasurable_id measurable_edist_right.aestronglyMeasurable
     (.of_forall fun x ↦ by simp [eDist_eq_eNorm_sub])).2
     (h.memLp (x := 0) measurable_edist_right.aestronglyMeasurable)
+
+/-- On a seminormed additive group, a finite measure has finite `p`-moment exactly when the
+identity is in `L^p`. -/
+theorem hasFiniteMoment_iff_memLp_id {ν : Measure E} [IsFiniteMeasure ν] :
+    HasFiniteMoment p ν ↔ MemLp id p ν :=
+  ⟨HasFiniteMoment.memLp_id, fun h ↦ ⟨0, (memLp_congr_eNorm aestronglyMeasurable_id
+    measurable_edist_right.aestronglyMeasurable
+    (.of_forall fun x ↦ by simp [eDist_eq_eNorm_sub])).1 h⟩⟩
 
 /-- A function whose law under a finite measure has finite `q`-th moment lies in `Lq`. -/
 theorem memLp_of_hasFiniteMoment_map {α : Type*} [MeasurableSpace α] {π : Measure α}

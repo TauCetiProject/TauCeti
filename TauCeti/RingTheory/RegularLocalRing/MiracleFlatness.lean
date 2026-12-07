@@ -12,9 +12,11 @@ import Mathlib.RingTheory.LocalProperties.Basic
 import TauCeti.RingTheory.CohenMacaulay.RegularSequence
 import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
+import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
 
 import TauCeti.RingTheory.Regular.Pair
+import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 
 /-!
 # Miracle flatness
@@ -94,8 +96,6 @@ theorem free_of_normal_dim_two [Module.IsTorsionFree A B] (hdim : ringKrullDim A
       IsDomain (Localization.AtPrime 𝔮) ∧ IsIntegrallyClosed (Localization.AtPrime 𝔮)) :
     Module.Free A B := by
   -- The base is factorial, hence integrally closed, so going down applies to `A → B`.
-  have : UniqueFactorizationMonoid A :=
-    TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid_of_ringKrullDim_le_two hdim.le
   obtain ⟨x, y, hxy⟩ := TauCeti.IsRegularLocalRing.exists_span_pair_eq_maximalIdeal hdim
   have hx0 := TauCeti.IsLocalRing.ne_zero_of_span_pair_eq_maximalIdeal
     (not_isPrincipal_maximalIdeal_of_one_lt_ringKrullDim (R := A) (hdim ▸ by decide)) hxy
@@ -130,8 +130,7 @@ theorem flat_of_normal_dim_two [IsDomain B] [IsIntegrallyClosed B]
     Module.Flat A B := by
   have : FaithfulSMul A B := (faithfulSMul_iff_algebraMap_injective A B).mpr hinj
   have := free_of_normal_dim_two (A := A) (B := B) hdim fun 𝔮 _ ↦
-    ⟨inferInstance, isIntegrallyClosed_of_isLocalization _ 𝔮.primeCompl
-      (primeCompl_le_nonZeroDivisors 𝔮)⟩
+    forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed B 𝔮
   infer_instance
 
 end TauCeti.Algebra

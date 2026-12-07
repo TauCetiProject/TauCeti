@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import Mathlib.GroupTheory.Torsion
-import TauCeti.GroupTheory.Torsion
+import TauCeti.Algebra.Group.Primary.Basic
 
 /-!
 # Primary components of modules
@@ -54,7 +54,10 @@ For finitely generated `𝔞`, the quotient `N ⧸ Γ_𝔞(N)` has no `𝔞`-pow
   `p`-power torsion, the `p`-power torsion of `N` is that of `M`;
 * `TauCeti.injOn_pPowerTorsion_of_exact`, `TauCeti.surjOn_pPowerTorsion_of_exact`: for `p` prime,
   in an exact sequence `Z → M → N → P` whose outer terms have no `p`-power torsion and whose terms
-  `Z` and `M` are torsion, `M → N` is a bijection of `p`-power torsion;
+  `Z` and `M` are torsion, `M → N` is a bijection of `p`-power torsion (surjectivity needs neither
+  `Z` nor primality);
+* `TauCeti.primaryComponent_toIntSubmodule_eq`: the additive `p`-primary component agrees with
+  the primary component of the ideal `(p)` over the integers.
 * `Ideal.primaryComponent_directSum_eq_top`: direct sums of ideal-power torsion modules are torsion;
 * `Ideal.primaryComponent_quotient_pow_eq_top`: `R / Iⁿ` is `I`-power torsion;
 * `Ideal.primaryComponent_primaryComponent_eq_top`: `Γ_𝔞(N)` is `𝔞`-power torsion;
@@ -165,11 +168,11 @@ theorem injOn_pPowerTorsion_of_exact [AddCommGroup M] [Module A M]
     (addOrderOf_dvd_of_nsmul_eq_zero hk)
 
 /-- **The `p`-power torsion is surjective along an exact sequence** `M → N → P` whose first term is
-torsion and whose last term has no `p`-power torsion, for `p` prime: every `p`-power torsion
-element of `N` is the image of a `p`-power torsion element of `M`. All three modules may be
-additive commutative monoids. -/
+torsion and whose last term has no `p`-power torsion: every `p`-power torsion element of `N` is
+the image of a `p`-power torsion element of `M`. Here `p` need not be prime, and all three modules
+may be additive commutative monoids. -/
 theorem surjOn_pPowerTorsion_of_exact [AddCommMonoid M] [Module A M]
-    [AddCommMonoid N] [Module A N] [Fact p.Prime]
+    [AddCommMonoid N] [Module A N]
     {φ : M →ₗ[A] N} {χ : N →ₗ[A] P}
     (hφχ : Function.Exact φ χ) (hMt : IsAddTorsion M) (hP : pPowerTorsion p A P = ⊥) :
     Set.SurjOn φ (pPowerTorsion p A M) (pPowerTorsion p A N) := by
@@ -177,7 +180,7 @@ theorem surjOn_pPowerTorsion_of_exact [AddCommMonoid M] [Module A M]
   have hχ : χ y ∈ pPowerTorsion p A P := mapsTo_pPowerTorsion χ ⟨k, hk⟩
   rw [hP, Submodule.mem_bot] at hχ
   obtain ⟨x, rfl⟩ := (hφχ y).mp hχ
-  exact exists_mem_primaryComponent_apply_eq φ Fact.out (hMt x) ⟨k, hk⟩
+  exact exists_mem_primaryComponent_apply_eq φ (hMt x) ⟨k, hk⟩
 
 end Exact
 
@@ -196,10 +199,10 @@ theorem restrictScalars_torsionBySet_map (I : Ideal R) :
   ext x
   have h1 : x ∈ (torsionBySet S M ↑(I.map (algebraMap R S))).restrictScalars R ↔
       I.map (algebraMap R S) ≤ Ideal.torsionOf S M x := by
-    simp [Submodule.restrictScalars_mem, mem_torsionBySet_iff, IsConcreteLE.le_iff,
+    simp [Submodule.restrictScalars_mem, mem_torsionBySet_iff, IsMemLE.le_iff_mem_imp_mem,
       Ideal.mem_torsionOf_iff]
   rw [h1, Ideal.map_le_iff_le_comap, mem_torsionBySet_iff]
-  simp [IsConcreteLE.le_iff, Ideal.mem_torsionOf_iff, algebraMap_smul]
+  simp [IsMemLE.le_iff_mem_imp_mem, Ideal.mem_torsionOf_iff, algebraMap_smul]
 
 /-- An element is killed by the extended ideal `I.map (algebraMap R S)` iff it is killed by `I`. -/
 theorem mem_torsionBySet_map_iff (I : Ideal R) {x : M} :
@@ -339,6 +342,33 @@ theorem pow_smul_mem_primaryComponent_span_singleton_iff {N : Type*} [AddCommMon
   | zero => rw [pow_zero, one_smul]
   | succ k ih => rw [pow_succ', mul_smul, smul_mem_primaryComponent_span_singleton_iff, ih]
 
+/-- The submodule of elements killed by a power of an ideal vanishes exactly when the
+submodule of elements killed by the ideal itself vanishes. -/
+theorem primaryComponent_eq_bot_iff_torsionBySet_eq_bot {N : Type*} [AddCommMonoid N]
+    [Module R N] (I : Ideal R) :
+    I.primaryComponent N = ⊥ ↔ torsionBySet R N (I : Set R) = ⊥ := by
+  constructor
+  · intro h
+    refine eq_bot_iff.mpr fun x hx ↦ ?_
+    have hx' : x ∈ I.primaryComponent N := (primaryComponent_mem N I x).2 ⟨1, by simpa using hx⟩
+    rwa [h] at hx'
+  · intro h
+    have zero_of_pow (n : ℕ) (x : N)
+        (hx : ∀ a ∈ I ^ n, a • x = 0) : x = 0 := by
+      induction n generalizing x with
+      | zero => simpa using hx 1 (by simp)
+      | succ n ih =>
+        have hx' : x ∈ torsionBySet R N (I : Set R) := (mem_torsionBySet_iff _ _).2 fun a ↦ by
+          apply ih
+          intro b hb
+          exact (mul_smul b a.val x).symm.trans (hx _ (by
+            rw [pow_succ]
+            exact Ideal.mul_mem_mul hb a.property))
+        exact (Submodule.mem_bot R).1 (h ▸ hx')
+    refine eq_bot_iff.mpr fun x hx ↦ (Submodule.mem_bot R).2 ?_
+    obtain ⟨n, hn⟩ := (primaryComponent_mem N I x).1 hx
+    exact zero_of_pow n x fun a ha ↦ (mem_torsionBySet_iff _ _).1 hn ⟨a, ha⟩
+
 /-- The `𝔞`-primary component vanishes when, for every nonzero `x` and every `n`, some `a ∈ 𝔞` has
 `aⁿ • x ≠ 0`: then no power `𝔞ⁿ` kills a nonzero element. -/
 theorem primaryComponent_eq_bot_of_forall_exists_pow_smul_ne_zero {N : Type*} [AddCommMonoid N]
@@ -430,3 +460,16 @@ theorem mem_primaryComponent_linearMap_of_finite {S M N : Type*} [CommRing S] [A
     (mem_torsionBySet_iff _ _).mp hxn ⟨r, hr⟩
 
 end Ideal
+
+namespace TauCeti
+
+/-- The additive `p`-primary component is the `(p)`-primary submodule over the integers. -/
+theorem primaryComponent_toIntSubmodule_eq (A : Type*) [AddCommGroup A] (p : ℕ) :
+    (AddCommGroup.primaryComponent A p).toIntSubmodule =
+      (Ideal.span {(p : ℤ)}).primaryComponent A := by
+  ext x
+  rw [← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe]
+  simp only [AddCommGroup.mem_primaryComponent,
+    Ideal.mem_primaryComponent_span_singleton_iff, ← Int.natCast_pow, natCast_zsmul]
+
+end TauCeti

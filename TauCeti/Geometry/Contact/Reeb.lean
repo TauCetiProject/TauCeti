@@ -67,9 +67,12 @@ law is pointwise linear algebra at each point, applying `Module.Dual.reebVector`
   `TauCeti.SmoothForm.mextDeriv_reebVectorField_left_of_isContactFormAt` at a single contact point.
 * `TauCeti.SmoothForm.IsContactForm.interior_mextDeriv_reebVectorField`: the second Reeb
   equation `ι_(R_α) dα = 0` as an identity of one-forms.
-* `TauCeti.SmoothForm.IsContactForm.eq_reebVectorField_iff`: uniqueness.
+* `TauCeti.SmoothForm.IsContactForm.eq_reebVectorField_iff`: uniqueness, with the pointwise
+  version `TauCeti.SmoothForm.eq_reebVectorField_iff_of_isContactFormAt`.
 * `TauCeti.SmoothForm.IsContactForm.isCompl_kerDistribution_span_reebVectorField`: the splitting
   `T_x M = ξ_x ⊕ ℝ R_α(x)`.
+* `TauCeti.SmoothForm.reebProj`: the projection `v ↦ v - α(v) R_α` along the Reeb vector, onto
+  `ker α_x` at contact points.
 * `TauCeti.SmoothForm.IsContactForm.kerSectionEquivKerDistribution`: projection along `R_α(x)` from
   the tangent hyperplane `ker dg_x` of a transverse function to `ξ_x`.
 * `TauCeti.SmoothForm.IsContactForm.exists_contMDiffAt_and_mvfderiv_reebVectorField_eq_one`:
@@ -165,6 +168,15 @@ theorem mextDeriv_reebVectorField_right_of_isContactFormAt {x : M} (h : IsContac
   rw [← characteristicVectorField_mextDerivₗ, ← mextDerivₗ_apply]
   exact apply_characteristicVectorField_right (isContactFormAt_iff_isContact.1 h) w
 
+/-- **Characterization of the Reeb vector at a contact point**: if `α` is a contact form at `x`,
+`R_α(x)` is the unique tangent vector `v` with `α(v) = 1` and `ι_v dα = 0`. -/
+theorem eq_reebVectorField_iff_of_isContactFormAt {x : M} (h : IsContactFormAt α.val x)
+    {v : TangentSpace I x} :
+    v = α.reebVectorField x ↔
+      α.val x ![v] = 1 ∧ ∀ w : TangentSpace I x, mextDeriv α.val x ![v, w] = 0 := by
+  rw [reebVectorField, eq_characteristicVectorField_iff (isContactFormAt_iff_isContact.1 h),
+    mextDerivₗ_apply]
+
 /-- A contact form takes the value `1` on its Reeb vector field. -/
 @[simp]
 theorem IsContactForm.apply_reebVectorField (hα : α.IsContactForm) (x : M) :
@@ -196,9 +208,8 @@ theorem IsContactForm.interior_mextDeriv_reebVectorField (hα : α.IsContactForm
 theorem IsContactForm.eq_reebVectorField_iff (hα : α.IsContactForm) {x : M}
     {v : TangentSpace I x} :
     v = α.reebVectorField x ↔
-      α.val x ![v] = 1 ∧ ∀ w : TangentSpace I x, mextDeriv α.val x ![v, w] = 0 := by
-  rw [reebVectorField, eq_characteristicVectorField_iff (isContactForm_def.1 hα x),
-    mextDerivₗ_apply]
+      α.val x ![v] = 1 ∧ ∀ w : TangentSpace I x, mextDeriv α.val x ![v, w] = 0 :=
+  eq_reebVectorField_iff_of_isContactFormAt (isContactForm_iff_forall_isContactFormAt.1 hα x)
 
 /-- The Reeb vector field of a contact form vanishes nowhere. -/
 theorem IsContactForm.reebVectorField_ne_zero (hα : α.IsContactForm) (x : M) :
@@ -281,6 +292,51 @@ theorem IsContactForm.sub_smul_reebVectorField_mem_kerDistribution (hα : α.IsC
   sub_smul_reebVectorField_mem_kerDistribution_of_isContactFormAt
     (isContactForm_iff_forall_isContactFormAt.1 hα x) v
 
+/-! ### The projection along the Reeb vector -/
+
+omit [FiniteDimensional ℝ E] in
+/-- The projection `v ↦ v - α(v) R_α` of `T_x M` along the Reeb vector. At a contact point it
+projects onto `ker α_x` (`TauCeti.SmoothForm.apply_reebProj_of_isContactFormAt`). -/
+def reebProj (α : SmoothForm I M ℝ 1) (x : M) : TangentSpace I x →L[ℝ] TangentSpace I x :=
+  ContinuousLinearMap.id ℝ (TangentSpace I x) - (degreeOneEquiv α x).smulRight (α.reebVectorField x)
+
+omit [FiniteDimensional ℝ E] in
+theorem reebProj_apply (α : SmoothForm I M ℝ 1) (x : M) (v : TangentSpace I x) :
+    α.reebProj x v = v - α.val x ![v] • α.reebVectorField x := by
+  simp [reebProj]
+
+omit [FiniteDimensional ℝ E] in
+/-- A tangent vector is its projection along the Reeb vector plus its Reeb component. -/
+theorem reebProj_add_smul_reebVectorField (x : M) (v : TangentSpace I x) :
+    α.reebProj x v + α.val x ![v] • α.reebVectorField x = v := by
+  rw [reebProj_apply, sub_add_cancel]
+
+/-- At a contact point, the projection along the Reeb vector lands in `ker α_x`. -/
+theorem apply_reebProj_of_isContactFormAt {x : M} (h : IsContactFormAt α.val x)
+    (v : TangentSpace I x) : α.val x ![α.reebProj x v] = 0 := by
+  rw [reebProj_apply]
+  exact mem_kerDistribution.1 (sub_smul_reebVectorField_mem_kerDistribution_of_isContactFormAt h v)
+
+/-- At a contact point, the projection along the Reeb vector kills the Reeb vector. -/
+theorem reebProj_reebVectorField_of_isContactFormAt {x : M} (h : IsContactFormAt α.val x) :
+    α.reebProj x (α.reebVectorField x) = 0 := by
+  rw [reebProj_apply, apply_reebVectorField_of_isContactFormAt h, one_smul, sub_self]
+
+omit [FiniteDimensional ℝ E] in
+/-- The projection along the Reeb vector fixes `ker α_x`. -/
+theorem reebProj_of_apply_eq_zero {x : M} {v : TangentSpace I x} (hv : α.val x ![v] = 0) :
+    α.reebProj x v = v := by
+  rw [reebProj_apply, hv, zero_smul, sub_zero]
+
+omit [FiniteDimensional ℝ E] in
+/-- A covector composed with the projection along the Reeb vector. -/
+theorem comp_reebProj (x : M) (φ : TangentSpace I x →L[ℝ] ℝ) :
+    φ.comp (α.reebProj x) = φ - φ (α.reebVectorField x) • degreeOneEquiv α x := by
+  ext v
+  simp only [ContinuousLinearMap.comp_apply, reebProj_apply, map_sub, map_smul,
+    sub_apply, smul_apply, degreeOneEquiv_apply_apply_vec, smul_eq_mul]
+  ring
+
 /-- **Rescaling law for the Reeb vector field.** Let `α` be a contact form and `β = f α` for a
 function `f`, `C¹` at `x`. Then `R_β(x) = R_α(x) / f(x) + y` exactly when `y` lies in
 `ξ_x = ker α_x` and `dα(y, w) = df(w) / f(x)²` for all `w ∈ ξ_x`. In particular
@@ -296,7 +352,7 @@ theorem IsContactForm.reebVectorField_eq_inv_smul_add_iff (hα : α.IsContactFor
   have ha : ∀ v, a v = α.val x ![v] := degreeOneEquiv_coe_apply α x
   have hb : (degreeOneEquiv β x : TangentSpace I x →ₗ[ℝ] ℝ) = f x • a := by
     ext v
-    rw [degreeOneEquiv_coe_apply, hβ, LinearMap.smul_apply, ContinuousAlternatingMap.smul_apply,
+    rw [degreeOneEquiv_coe_apply, hβ, LinearMap.smul_apply, _root_.smul_apply,
       ha]
   -- The Leibniz rule `d(f α) = df ∧ α + f dα`, evaluated against a vector of `ker α`.
   have hdβ : ∀ v w, a w = 0 → (mextDerivₗ I 1 β).bilinFormAt x v w =
@@ -381,11 +437,11 @@ theorem IsContactForm.reebVectorField_smul (hα : α.IsContactForm) (c : ℝ) (x
       c • (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ) := by
     ext v
     simp only [degreeOneEquiv_coe_apply, LinearMap.smul_apply, Submodule.coe_smul, Pi.smul_apply,
-      ContinuousAlternatingMap.smul_apply]
+      _root_.smul_apply]
   have hB : (mextDerivₗ I 1 (c • α)).bilinFormAt x = c • (mextDerivₗ I 1 α).bilinFormAt x := by
     ext v w
     simp only [map_smul, bilinFormAt_apply, SmoothBundleForm.eval₂_apply, LinearMap.smul_apply,
-      Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply]
+      Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply]
   rw [reebVectorField, reebVectorField, characteristicVectorField_def,
     characteristicVectorField_def, ha]
   rcases eq_or_ne c 0 with rfl | hc

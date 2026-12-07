@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
-public import TauCeti.NumberTheory.NumberField.Global.RayClass.Exact
+public import TauCeti.NumberTheory.NumberField.Global.RayClass.ClassNumber
 
 /-!
 # Moduli without archimedean conditions and their residue-unit quotients
@@ -28,6 +28,10 @@ Using the purely finite moduli `Modulus.ofIdeal` and `Modulus.spanNat` from
 `mem_unitsCongruenceSubgroup_iff_of_infinitePart_eq_empty`), and establishes the group isomorphism
 `residueUnitsQuotientEquivKerRayClassToClassGroup` between `(𝓞 K ⧸ 𝔪.finitePart)ˣ` modulo the image
 of `(𝓞 K)ˣ` and `(rayClassToClassGroup 𝔪).ker` via `residueRayClass`.
+
+At a purely finite prime modulus, `card_ker_rayClassToClassGroup_dvd_absNorm_sub_one` shows
+that the order of the kernel of `rayClassToClassGroup` divides the absolute norm of the prime
+minus one.
 
 ## References
 
@@ -108,6 +112,19 @@ theorem range_residueRayClass_of_infinitePart_eq_empty {𝔪 : Modulus K} (h : �
   refine ⟨fun ⟨u, hu⟩ ↦ ⟨(u, 1), ?_⟩, fun ⟨a, ha⟩ ↦ ⟨a.1, ?_⟩⟩
   · rwa [← residueRayClass_apply]
   · rw [residueRayClass_apply, ← eq_one_of_infinitePart_eq_empty h a.2, Prod.mk.eta, ha]
+
+/-- For a modulus with prime finite part and empty infinite part, the order of the kernel of
+`rayClassToClassGroup` divides the absolute norm of the prime minus one.
+By `range_residueSignRayClass`, this bounds the residue image, as in Rubin,
+*Euler Systems*, Chapter IV, §1. -/
+theorem card_ker_rayClassToClassGroup_dvd_absNorm_sub_one {𝔪 : Modulus K}
+    (hprime : 𝔪.finitePart.IsPrime) (hempty : 𝔪.infinitePart = ∅) :
+    Nat.card (rayClassToClassGroup 𝔪).ker ∣ Ideal.absNorm 𝔪.finitePart - 1 := by
+  have : 𝔪.finitePart.IsMaximal :=
+    Ring.DimensionLEOne.maximalOfPrime 𝔪.finitePart_ne_bot hprime
+  let _ := Ideal.Quotient.field 𝔪.finitePart
+  exact Dvd.intro _ (by simpa only [Nat.card_units, ← Ideal.absNorm_eq_natCard] using
+    card_ker_rayClassToClassGroup_mul_index_of_infinitePart_eq_empty hempty)
 
 /-- **The kernel of `RayClassGroup 𝔪 → ClassGroup (𝓞 K)` when `𝔪.infinitePart = ∅`** is canonically
 isomorphic to the quotient of `(𝓞 K ⧸ 𝔪.finitePart)ˣ` by the image of the global integer units. -/

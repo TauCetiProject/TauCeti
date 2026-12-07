@@ -45,15 +45,22 @@ does not change the total complex in these degrees.
   short complex of total complexes of a short complex of double complexes, split in each degree
   when the latter is split in each bidegree.
 * `HomologicalComplex₂.shiftIsoTotalOfIsZero`, `HomologicalComplex₂.acyclic_total_of_isZero`: the
-  total complex of a double complex concentrated in one column is that column, shifted, so it is
-  acyclic when that column is.
+  total complex of a double complex concentrated in one column is that column, shifted, naturally
+  (`HomologicalComplex₂.shiftIsoTotalOfIsZero_hom_naturality`,
+  `HomologicalComplex₂.shiftIsoTotalOfIsZero_inv_naturality`), so it is acyclic when that column
+  is.
 * `HomologicalComplex₂.isIso_total_map_ιStupidTrunc_f`,
   `HomologicalComplex₂.isIso_total_map_πStupidTrunc_f`: brutally truncating a double complex in
   its columns does not change its total complex in the degrees whose antidiagonal vanishes in the
   removed columns.
+* `HomologicalComplex₂.hasTotal_of_finite_setOf_not_isZero_X`: for any total complex shape, the
+  total complex exists when only finitely many columns are nonzero and each column meets each
+  antidiagonal in at most one term.
 * `HomologicalComplex₂.hasTotal_of_finite_antidiagonals`,
   `HomologicalComplex₂.hasTotal_of_isZero_X`: the total complex exists when every antidiagonal
   has finitely many nonzero terms, for instance when only finitely many columns are nonzero.
+* `HomologicalComplex₂.finite_antidiagonals_flip`: the antidiagonals of the flip of a double
+  complex are finite when those of the double complex are.
 * `HomologicalComplex₂.acyclic_total_of_finite_antidiagonals`: the acyclic assembly lemma.
 
 ## References
@@ -91,6 +98,38 @@ lemma isIso_total_map_f {K L : HomologicalComplex₂ C c₁ c₂} [K.HasTotal c�
   · refine total.hom_ext _ fun i₁ i₂ h' ↦ ?_
     have := h i₁ i₂ h'
     simp
+
+/-- In a double complex concentrated in the column `c`, the inclusion of the term `(c, q)` into the
+total complex in degree `n` is an isomorphism, provided the column `c` meets each antidiagonal in
+at most one term. -/
+lemma isIso_ιTotal_of_isZero (L : HomologicalComplex₂ C c₁ c₂) [L.HasTotal c₁₂] (c : I₁)
+    (hL : ∀ p, p ≠ c → IsZero (L.X p))
+    (hπ : Function.Injective fun q ↦ ComplexShape.π c₁ c₂ c₁₂ (c, q)) {q : I₂} {n : I₁₂}
+    (h : ComplexShape.π c₁ c₂ c₁₂ (c, q) = n) :
+    IsIso (L.ιTotal c₁₂ c q n h) :=
+  Cofan.IsColimit.isIso_inj_of_isInitial (L.toGradedObject.isColimitCofanMapObj _ n) _
+    fun ⟨⟨p, q'⟩, hpq⟩ hne ↦ by
+      have hp : p ≠ c := by
+        rintro rfl
+        simp only [Set.mem_preimage, Set.mem_singleton_iff] at hpq
+        exact hne (Subtype.ext (Prod.ext rfl (hπ (hpq.trans h.symm))))
+      exact ((HomologicalComplex.eval C _ q').map_isZero (hL p hp)).isInitial
+
+omit [DecidableEq I₁₂] in
+/-- A double complex has a total complex in a category with finite coproducts when only finitely
+many of its columns are nonzero and each column meets each antidiagonal in at most one term. -/
+lemma hasTotal_of_finite_setOf_not_isZero_X [HasFiniteCoproducts C]
+    (L : HomologicalComplex₂ C c₁ c₂) (hL : {p | ¬ IsZero (L.X p)}.Finite)
+    (hπ : ∀ p, Function.Injective fun q ↦ ComplexShape.π c₁ c₂ c₁₂ (p, q)) :
+    L.HasTotal c₁₂ := fun n ↦
+  TauCeti.hasCoproduct_of_finite_setOf_not_isZero _ <| by
+    refine (hL.preimage (f := fun x : ComplexShape.π c₁ c₂ c₁₂ ⁻¹' {n} ↦ x.val.fst) ?_).subset ?_
+    · rintro ⟨⟨p, q⟩, hpq⟩ - ⟨⟨p', q'⟩, hpq'⟩ - (rfl : p = p')
+      simp only [Set.mem_preimage, Set.mem_singleton_iff] at hpq hpq'
+      obtain rfl : q = q' := hπ p (hpq.trans hpq'.symm)
+      rfl
+    · rintro ⟨⟨p, q⟩, hpq⟩ h hp
+      exact h ((HomologicalComplex.eval C _ q).map_isZero hp)
 
 variable (S : ShortComplex (HomologicalComplex₂ C c₁ c₂))
   [S.X₁.HasTotal c₁₂] [S.X₂.HasTotal c₁₂] [S.X₃.HasTotal c₁₂]
@@ -160,32 +199,27 @@ lemma hasTotal_of_finite_antidiagonals [Preadditive C] [HasFiniteCoproducts C]
       obtain rfl : q = n - p := by omega
       exact h
 
+/-- The antidiagonal `n` of the flip of a double complex indexed by `ℤ × ℤ` is that of the double
+complex, read backwards, so it has finitely many nonzero terms when that of the double complex
+does. -/
+lemma finite_antidiagonals_flip [HasZeroMorphisms C]
+    {K : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)}
+    (hK : ∀ n : ℤ, {p : ℤ | ¬ IsZero ((K.X p).X (n - p))}.Finite) (n : ℤ) :
+    {q : ℤ | ¬ IsZero ((K.flip.X q).X (n - q))}.Finite :=
+  ((hK n).image (n - ·)).subset fun q hq ↦ ⟨n - q, by simpa using hq, by simp⟩
+
 /-- The total complex of a double complex indexed by `ℤ × ℤ` exists in a category with finite
 coproducts when its columns vanish outside `[a, b]`. -/
 lemma hasTotal_of_isZero_X [Preadditive C] [HasFiniteCoproducts C]
     (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)) (a b : ℤ)
     (hL : ∀ p, p < a ∨ b < p → IsZero (L.X p)) : L.HasTotal (ComplexShape.up ℤ) :=
-  hasTotal_of_finite_antidiagonals L fun _ ↦ (Set.finite_Icc a b).subset fun p hp ↦ by
-    by_contra h
-    exact hp ((HomologicalComplex.eval C _ _).map_isZero
-      (hL p (by simp only [Set.mem_Icc, not_and_or, not_le] at h; exact h)))
+  hasTotal_of_finite_setOf_not_isZero_X _ L ((Set.finite_Icc a b).subset fun p hp ↦ by
+      by_contra h
+      exact hp (hL p (by simp only [Set.mem_Icc, not_and_or, not_le] at h; exact h)))
+    fun _ _ _ h ↦ by simpa only [ComplexShape.π_def, add_right_inj] using h
 
 variable [Preadditive C] (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ))
   [L.HasTotal (ComplexShape.up ℤ)] (c : ℤ) (hL : ∀ p, p ≠ c → IsZero (L.X p))
-
-include hL in
-/-- In a double complex concentrated in the column `c`, the inclusion of the term `(c, q)` into the
-total complex in degree `c + q` is an isomorphism. -/
-lemma isIso_ιTotal_of_isZero {q n : ℤ}
-    (h : ComplexShape.π (ComplexShape.up ℤ) (ComplexShape.up ℤ) (ComplexShape.up ℤ) (c, q) = n) :
-    IsIso (L.ιTotal (ComplexShape.up ℤ) c q n h) :=
-  Cofan.IsColimit.isIso_inj_of_isInitial (L.toGradedObject.isColimitCofanMapObj _ n) _
-    fun ⟨⟨p, q'⟩, hpq⟩ hne ↦ by
-      have hp : p ≠ c := by
-        rintro rfl
-        simp only [Set.mem_preimage, Set.mem_singleton_iff, ComplexShape.π_def] at h hpq
-        exact hne (Subtype.ext (Prod.ext rfl (by dsimp; omega)))
-      exact ((HomologicalComplex.eval C _ q').map_isZero (hL p hp)).isInitial
 
 /-- The total complex of a double complex concentrated in the column `c` is that column shifted by
 `-c`: in degree `n` the isomorphism is the inclusion of the term `(c, n - c)`. The sign `(-1)ᶜ` of
@@ -194,7 +228,9 @@ noncomputable def shiftIsoTotalOfIsZero :
     (L.X c)⟦-c⟧ ≅ L.total (ComplexShape.up ℤ) :=
   HomologicalComplex.Hom.isoOfComponents
     (fun n ↦
-      have := L.isIso_ιTotal_of_isZero c hL (q := n + -c) (n := n) (by simp)
+      have := L.isIso_ιTotal_of_isZero (ComplexShape.up ℤ) c hL
+        (fun _ _ h ↦ by simpa only [ComplexShape.π_def, add_right_inj] using h)
+        (q := n + -c) (n := n) (by simp)
       asIso (L.ιTotal (ComplexShape.up ℤ) c (n + -c) n _))
     (by
       rintro n _ rfl
@@ -217,6 +253,33 @@ lemma shiftIsoTotalOfIsZero_hom_f (n : ℤ) :
     (L.shiftIsoTotalOfIsZero c hL).hom.f n =
       L.ιTotal (ComplexShape.up ℤ) c (n + -c) n (by simp) := by
   simp [shiftIsoTotalOfIsZero]
+
+omit [L.HasTotal (ComplexShape.up ℤ)] in
+/-- The isomorphism `shiftIsoTotalOfIsZero` is natural in double complexes concentrated in the
+column `c`. -/
+@[reassoc]
+lemma shiftIsoTotalOfIsZero_hom_naturality
+    {K : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)}
+    [K.HasTotal (ComplexShape.up ℤ)] [L.HasTotal (ComplexShape.up ℤ)]
+    (hK : ∀ p, p ≠ c → IsZero (K.X p)) (f : K ⟶ L) :
+    (f.f c)⟦-c⟧' ≫ (L.shiftIsoTotalOfIsZero c hL).hom =
+      (K.shiftIsoTotalOfIsZero c hK).hom ≫ total.map f (ComplexShape.up ℤ) := by
+  ext n
+  simp only [HomologicalComplex.comp_f, shiftIsoTotalOfIsZero_hom_f,
+    CochainComplex.shiftFunctor_map_f', ιTotal_map]
+
+omit [L.HasTotal (ComplexShape.up ℤ)] in
+/-- The inverse of the isomorphism `shiftIsoTotalOfIsZero` is natural in double complexes
+concentrated in the column `c`. -/
+@[reassoc]
+lemma shiftIsoTotalOfIsZero_inv_naturality
+    {K : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)}
+    [K.HasTotal (ComplexShape.up ℤ)] [L.HasTotal (ComplexShape.up ℤ)]
+    (hK : ∀ p, p ≠ c → IsZero (K.X p)) (f : K ⟶ L) :
+    total.map f (ComplexShape.up ℤ) ≫ (L.shiftIsoTotalOfIsZero c hL).inv =
+      (K.shiftIsoTotalOfIsZero c hK).inv ≫ (f.f c)⟦-c⟧' := by
+  rw [Iso.comp_inv_eq, Category.assoc, shiftIsoTotalOfIsZero_hom_naturality L c hL hK,
+    Iso.inv_hom_id_assoc]
 
 include hL in
 /-- The total complex of a double complex concentrated in the column `c` is acyclic when that
@@ -368,7 +431,7 @@ theorem acyclic_total_of_finite_antidiagonals
   · exact acyclic_total_of_finite_antidiagonals_of_columns K hfin h
   · -- The rows of `K` are the columns of `K.flip`, whose antidiagonals are those of `K` reversed.
     have hflip := acyclic_total_of_finite_antidiagonals_of_columns K.flip
-      (fun n ↦ ((hfin n).image (n - ·)).subset fun q hq ↦ ⟨n - q, by simpa using hq, by simp⟩) h
+      (finite_antidiagonals_flip hfin) h
     exact fun n ↦ (hflip n).of_iso (K.totalFlipIso (ComplexShape.up ℤ))
 
 end Abelian

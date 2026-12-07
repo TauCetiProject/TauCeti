@@ -19,25 +19,29 @@ import Mathlib.Data.Set.Finite.Lattice
 /-!
 # Ordered products of abstract simplicial complexes
 
-The ordered product of two simplicial complexes is the standard staircase triangulation of their
-product. Its vertices are pairs of vertices. A finite set of pairs is a face when both coordinate
-projections are faces and the pairs form a chain for the coordinatewise order. The chain condition
-is essential: without it, the four vertices of a square would span a tetrahedron rather than two
-triangles.
+For linearly ordered vertex types, the ordered product of two simplicial complexes is the
+standard staircase triangulation of their product. The underlying chain-face construction and its
+coordinate projections only require coordinate relations, with decidable equality on the vertex
+types. Its vertices are pairs of vertices. A finite set of pairs is a face when both coordinate
+projections are faces and the pairs form a chain for the coordinatewise relation. The chain
+condition is essential: without it, the four vertices of a square would span a tetrahedron rather
+than two triangles.
 
 This file constructs the product first for `PreAbstractSimplicialComplex`, then for
 `AbstractSimplicialComplex`. It also supplies the simplicial coordinate projections,
 fixed-coordinate inclusions, and the ordered cylinder obtained by taking the second factor to be
-the standard one-simplex on `Fin 2`. The faces of the ordered cylinder are described explicitly
-as the subsets of staircase simplices, which switch from the initial to the terminal end of the
-interval at one vertex of a face of the base.
+the standard one-simplex on `Fin 2`. For linearly ordered vertices, the faces of the ordered
+cylinder are described explicitly as subsets of staircase simplices, which switch from the
+initial to the terminal end of the interval at one vertex of a face of the base.
 
-The construction is the simplicial product used in collapse arguments. In particular, the ordered
-cylinder is the simplicial model of the product `K × I` in the statement of Zeeman's conjecture
-(`Zeeman`). The definition follows the ordered (staircase) triangulation convention in
-Rourke--Sanderson, *Introduction to Piecewise-Linear Topology*, Chapter 2. No claim about the
-realization of this product is made here; for a product with finitely many faces,
-`Realization.Product.Homeomorph` identifies its realization with the product of realizations.
+For linearly ordered vertex types, this construction is the simplicial product used in collapse
+arguments. In this setting, the ordered cylinder is the simplicial model of `K × I` in the
+statement of Zeeman's conjecture (`Zeeman`). The definition follows the ordered (staircase)
+triangulation convention in Rourke--Sanderson, *Introduction to Piecewise-Linear Topology*,
+Chapter 2. No claim about realization is proved here. For linearly ordered vertex types and
+factors with finitely many faces, `Realization.Product.Homeomorph` identifies the realization of
+the ordered product with the product of realizations. No realization claim is made for arbitrary
+coordinate relations.
 
 ## Main definitions
 
@@ -63,13 +67,15 @@ variable {α β γ δ : Type*}
 
 section OrderedProd
 
-variable [LinearOrder α] [LinearOrder β]
+variable [LE α] [LE β] [DecidableEq α] [DecidableEq β]
 
 /-- The ordered product of two pre-abstract simplicial complexes.
 
 A finite set of pairs is a face exactly when its two coordinate images are faces of the factors
-and it is a chain for the coordinatewise order on the product. The linear orders are data in the
-construction: changing them can change the triangulation, though not its intended PL type. -/
+and it is a chain for the coordinatewise relation on the product. The coordinate relations are
+data in the construction. For linear orders this is the staircase triangulation; changing those
+orders can change the triangulation, though not its intended PL type. No product realization
+claim is made for general coordinate relations. -/
 public def orderedProd (K : PreAbstractSimplicialComplex α)
     (L : PreAbstractSimplicialComplex β) : PreAbstractSimplicialComplex (α × β) where
   faces := {σ | σ.image Prod.fst ∈ K ∧ σ.image Prod.snd ∈ L ∧
@@ -87,7 +93,7 @@ variable {K K' : PreAbstractSimplicialComplex α}
   {L L' : PreAbstractSimplicialComplex β}
 
 /-- Membership in an ordered product is characterized by the two projected face conditions and
-the staircase chain condition. -/
+the coordinatewise chain condition. -/
 @[simp]
 theorem mem_orderedProd_iff {σ : Finset (α × β)} :
     σ ∈ orderedProd K L ↔ σ.image Prod.fst ∈ K ∧ σ.image Prod.snd ∈ L ∧
@@ -104,7 +110,7 @@ theorem image_snd_mem_of_mem_orderedProd {σ : Finset (α × β)}
     (hσ : σ ∈ orderedProd K L) : σ.image Prod.snd ∈ L :=
   (mem_orderedProd_iff.mp hσ).2.1
 
-/-- Every face of an ordered product is a chain for the coordinatewise order. -/
+/-- Every face of an ordered product is a chain for the coordinatewise relation. -/
 theorem isChain_of_mem_orderedProd {σ : Finset (α × β)}
     (hσ : σ ∈ orderedProd K L) : IsChain (· ≤ ·) (σ : Set (α × β)) :=
   (mem_orderedProd_iff.mp hσ).2.2
@@ -154,7 +160,7 @@ namespace SimplicialMap
 
 section Projections
 
-variable [LinearOrder α] [LinearOrder β]
+variable [LE α] [LE β] [DecidableEq α] [DecidableEq β]
 variable {K : PreAbstractSimplicialComplex α} {L : PreAbstractSimplicialComplex β}
 
 /-- The first coordinate projection from an ordered product is simplicial. -/
@@ -193,11 +199,14 @@ end Projections
 
 section ProdMkLeft
 
-variable [LinearOrder α] [LinearOrder β]
+variable [LE α] [LE β] [DecidableEq α] [DecidableEq β]
+  [Std.Trichotomous ((· ≤ ·) : α → α → Prop)]
+  [Std.Refl ((· ≤ ·) : β → β → Prop)]
 variable {K : PreAbstractSimplicialComplex α} {L : PreAbstractSimplicialComplex β}
 
 /-- Fixing a vertex `b` of the second factor gives the simplicial inclusion `a ↦ (a, b)` of the
-first factor into the ordered product. -/
+first factor into the ordered product. The varying relation is trichotomous and the fixed
+coordinate relation is reflexive; transitivity and antisymmetry are not required. -/
 public def prodMkLeft (K : PreAbstractSimplicialComplex α)
     (L : PreAbstractSimplicialComplex β)
     (b : β) (hb : ({b} : Finset β) ∈ L) : SimplicialMap K (orderedProd K L) where
@@ -210,8 +219,9 @@ public def prodMkLeft (K : PreAbstractSimplicialComplex α)
     · simpa [Finset.image_image, Function.comp_def] using hσ
     · simpa [Finset.image_image, Function.comp_def, Finset.image_const hσne b] using hb
     · rw [Finset.coe_image]
-      have hmono : Monotone (fun a : α => (a, b)) := fun _ _ h ↦ ⟨h, le_rfl⟩
-      exact hmono.isChain_image (isChain_of_trichotomous (σ : Set α))
+      exact IsChain.image_of_map_rel (fun x y : α => x ≤ y)
+        (fun p q : α × β => p ≤ q) (fun a => (a, b))
+        (fun _ _ h => ⟨h, Std.le_refl b⟩) (isChain_of_trichotomous (σ : Set α))
 
 @[simp]
 theorem coe_prodMkLeft (K : PreAbstractSimplicialComplex α)
@@ -235,11 +245,14 @@ end ProdMkLeft
 
 section ProdMkRight
 
-variable [LinearOrder α] [LinearOrder β]
+variable [LE α] [LE β] [DecidableEq α] [DecidableEq β]
+  [Std.Refl ((· ≤ ·) : α → α → Prop)]
+  [Std.Trichotomous ((· ≤ ·) : β → β → Prop)]
 variable {K : PreAbstractSimplicialComplex α} {L : PreAbstractSimplicialComplex β}
 
 /-- Fixing a vertex `a` of the first factor gives the simplicial inclusion `b ↦ (a, b)` of the
-second factor into the ordered product. -/
+second factor into the ordered product. The fixed coordinate relation is reflexive and the
+varying relation is trichotomous; transitivity and antisymmetry are not required. -/
 public def prodMkRight (K : PreAbstractSimplicialComplex α)
     (L : PreAbstractSimplicialComplex β)
     (a : α) (ha : ({a} : Finset α) ∈ K) : SimplicialMap L (orderedProd K L) where
@@ -252,8 +265,9 @@ public def prodMkRight (K : PreAbstractSimplicialComplex α)
     · simpa [Finset.image_image, Function.comp_def, Finset.image_const hσne a] using ha
     · simpa [Finset.image_image, Function.comp_def] using hσ
     · rw [Finset.coe_image]
-      have hmono : Monotone (fun b : β => (a, b)) := fun _ _ h ↦ ⟨le_rfl, h⟩
-      exact hmono.isChain_image (isChain_of_trichotomous (σ : Set β))
+      exact IsChain.image_of_map_rel (fun x y : β => x ≤ y)
+        (fun p q : α × β => p ≤ q) (fun b => (a, b))
+        (fun _ _ h => ⟨Std.le_refl a, h⟩) (isChain_of_trichotomous (σ : Set β))
 
 @[simp]
 theorem coe_prodMkRight (K : PreAbstractSimplicialComplex α)
@@ -277,7 +291,8 @@ end ProdMkRight
 
 section OrderedProdMap
 
-variable [LinearOrder α] [LinearOrder β] [LinearOrder γ] [LinearOrder δ]
+variable [Preorder α] [Preorder β] [Preorder γ] [Preorder δ]
+  [DecidableEq α] [DecidableEq β] [DecidableEq γ] [DecidableEq δ]
 variable {K : PreAbstractSimplicialComplex α} {L : PreAbstractSimplicialComplex β}
 
 /-- Monotone simplicial maps induce a simplicial map between ordered products. Monotonicity is
@@ -351,7 +366,7 @@ variable {α β : Type*}
 
 section OrderedProd
 
-variable [LinearOrder α] [LinearOrder β]
+variable [LE α] [LE β] [DecidableEq α] [DecidableEq β]
 
 /-- The ordered product of two abstract simplicial complexes. -/
 public def orderedProd (K : AbstractSimplicialComplex α) (L : AbstractSimplicialComplex β) :
@@ -397,7 +412,7 @@ theorem image_snd_mem_of_mem_orderedProd {σ : Finset (α × β)}
     (hσ : σ ∈ orderedProd K L) : σ.image Prod.snd ∈ L :=
   (mem_orderedProd_iff.mp hσ).2.1
 
-/-- Every face of an abstract ordered product is a chain for the coordinatewise order. -/
+/-- Every face of an abstract ordered product is a chain for the coordinatewise relation. -/
 theorem isChain_of_mem_orderedProd {σ : Finset (α × β)}
     (hσ : σ ∈ orderedProd K L) : IsChain (· ≤ ·) (σ : Set (α × β)) :=
   (mem_orderedProd_iff.mp hσ).2.2
@@ -415,8 +430,8 @@ theorem finite_faces_orderedProd (hK : K.faces.Finite) (hL : L.faces.Finite) :
   rw [orderedProd_toPreAbstractSimplicialComplex]
   exact PreAbstractSimplicialComplex.finite_faces_orderedProd hK hL
 
-/-- The ordered simplicial cylinder on `K`, obtained by taking its ordered product with the
-standard one-simplex on `Fin 2`. -/
+/-- The product of `K` with the standard one-simplex on `Fin 2`, using coordinatewise chains.
+For linearly ordered vertices this is the ordered simplicial cylinder. -/
 def orderedCylinder (K : AbstractSimplicialComplex α) :
     AbstractSimplicialComplex (α × Fin 2) :=
   orderedProd K (⊤ : AbstractSimplicialComplex (Fin 2))
@@ -435,8 +450,8 @@ theorem orderedCylinder_toPreAbstractSimplicialComplex (K : AbstractSimplicialCo
   rw [orderedCylinder, orderedProd_toPreAbstractSimplicialComplex,
     _root_.AbstractSimplicialComplex.top_toPreAbstractSimplicialComplex]
 
-/-- A face of the ordered cylinder is a face in the first coordinate and a chain in the product
-order. The second projection condition is automatic because the interval factor is top. -/
+/-- A face of the ordered cylinder is a face in the first coordinate and a chain for the product
+relation. The second projection condition is automatic because the interval factor is top. -/
 @[simp]
 theorem mem_orderedCylinder_iff {σ : Finset (α × Fin 2)} :
     σ ∈ orderedCylinder K ↔ σ.image Prod.fst ∈ K ∧
@@ -457,7 +472,7 @@ theorem image_fst_mem_of_mem_orderedCylinder {σ : Finset (α × Fin 2)}
     (hσ : σ ∈ orderedCylinder K) : σ.image Prod.fst ∈ K :=
   (mem_orderedCylinder_iff.mp hσ).1
 
-/-- Every face of an ordered cylinder is a chain for the product order. -/
+/-- Every face of an ordered cylinder is a chain for the product relation. -/
 theorem isChain_of_mem_orderedCylinder {σ : Finset (α × Fin 2)}
     (hσ : σ ∈ orderedCylinder K) : IsChain (· ≤ ·) (σ : Set (α × Fin 2)) :=
   (mem_orderedCylinder_iff.mp hσ).2
@@ -470,6 +485,43 @@ theorem finite_faces_orderedCylinder (hfin : K.faces.Finite) :
     simpa only [PreAbstractSimplicialComplex.simplex_univ] using
       (PreAbstractSimplicialComplex.finite_faces_simplex (Finset.univ : Finset (Fin 2)))
   exact PreAbstractSimplicialComplex.finite_faces_orderedProd hfin htop
+
+/-- The ordered cylinder of a cone whose apex bounds every vertex of the complex is a cone with
+apex the pair of that vertex and the terminal endpoint of the interval. -/
+theorem isCone_orderedCylinder_of_isCone {v : α}
+    (hK : PreAbstractSimplicialComplex.IsCone K.toPreAbstractSimplicialComplex v)
+    (hv : ∀ w, ({w} : Finset α) ∈ K → w ≤ v) :
+    PreAbstractSimplicialComplex.IsCone
+      K.orderedCylinder.toPreAbstractSimplicialComplex (v, (1 : Fin 2)) := by
+  refine ⟨K.orderedCylinder.singleton_mem _, ?_⟩
+  intro σ hσ
+  rw [orderedCylinder_toPreAbstractSimplicialComplex] at hσ ⊢
+  rw [PreAbstractSimplicialComplex.mem_orderedProd_iff] at hσ ⊢
+  refine ⟨?_, ?_, ?_⟩
+  · simpa only [Finset.image_insert, Prod.fst] using hK.insert_mem hσ.1
+  · exact Finset.image_nonempty.mpr (Finset.insert_nonempty _ _)
+  · rw [Finset.coe_insert]
+    exact hσ.2.2.insert fun p _ _ ↦
+      Or.inr ⟨hv p.1 (K.singleton_mem p.1), Fin.le_last p.2⟩
+
+variable [OrderTop α]
+
+/-- The ordered cylinder of the full abstract simplex is a cone with apex the greatest vertex at
+the terminal endpoint of the interval. -/
+theorem isCone_orderedCylinder_top :
+    PreAbstractSimplicialComplex.IsCone
+      (orderedCylinder (⊤ : AbstractSimplicialComplex α)).toPreAbstractSimplicialComplex
+      (⊤, (1 : Fin 2)) := by
+  apply isCone_orderedCylinder_of_isCone
+  · exact ⟨Finset.singleton_nonempty _, fun _ _ ↦ Finset.insert_nonempty _ _⟩
+  · exact fun _ _ ↦ le_top
+
+end OrderedProd
+
+section OrderedCylinderGeometry
+
+variable [LinearOrder α]
+variable {K : AbstractSimplicialComplex α}
 
 /-- A staircase over a face, switching at one of its vertices, is a face of the ordered
 cylinder. -/
@@ -534,41 +586,12 @@ theorem mem_orderedCylinder_iff_exists_subset_cylinderStaircase {σ : Finset (α
   exact (K.orderedCylinder.isRelLowerSet_faces
     (cylinderStaircase_mem_orderedCylinder hV hk)).2 hσ hne
 
-/-- The ordered cylinder of a cone whose apex bounds every vertex of the complex is a cone with
-apex the pair of that vertex and the terminal endpoint of the interval. -/
-theorem isCone_orderedCylinder_of_isCone {v : α}
-    (hK : PreAbstractSimplicialComplex.IsCone K.toPreAbstractSimplicialComplex v)
-    (hv : ∀ w, ({w} : Finset α) ∈ K → w ≤ v) :
-    PreAbstractSimplicialComplex.IsCone
-      K.orderedCylinder.toPreAbstractSimplicialComplex (v, (1 : Fin 2)) := by
-  refine ⟨K.orderedCylinder.singleton_mem _, ?_⟩
-  intro σ hσ
-  rw [orderedCylinder_toPreAbstractSimplicialComplex] at hσ ⊢
-  rw [PreAbstractSimplicialComplex.mem_orderedProd_iff] at hσ ⊢
-  refine ⟨?_, ?_, ?_⟩
-  · simpa only [Finset.image_insert, Prod.fst] using hK.insert_mem hσ.1
-  · exact Finset.image_nonempty.mpr (Finset.insert_nonempty _ _)
-  · rw [Finset.coe_insert]
-    exact hσ.2.2.insert fun p _ _ ↦
-      Or.inr ⟨hv p.1 (K.singleton_mem p.1), Fin.le_last p.2⟩
-
-variable [OrderTop α]
-
-/-- The ordered cylinder of the full abstract simplex is a cone with apex the greatest vertex at
-the terminal endpoint of the interval. -/
-theorem isCone_orderedCylinder_top :
-    PreAbstractSimplicialComplex.IsCone
-      (orderedCylinder (⊤ : AbstractSimplicialComplex α)).toPreAbstractSimplicialComplex
-      (⊤, (1 : Fin 2)) := by
-  apply isCone_orderedCylinder_of_isCone
-  · exact ⟨Finset.singleton_nonempty _, fun _ _ ↦ Finset.insert_nonempty _ _⟩
-  · exact fun _ _ ↦ le_top
-
-end OrderedProd
+end OrderedCylinderGeometry
 
 section EndpointInclusions
 
-variable [LinearOrder α]
+variable [LE α] [DecidableEq α]
+  [Std.Trichotomous ((· ≤ ·) : α → α → Prop)]
 variable {K : AbstractSimplicialComplex α}
 
 /-- The zero-end copy of a complex is a simplicial subcomplex of its ordered cylinder. -/

@@ -12,19 +12,20 @@ public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 import Mathlib.CategoryTheory.Abelian.Refinements
 import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Colim
 import TauCeti.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
-import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.ExactColimits
+import TauCeti.CategoryTheory.Monoidal.Limits
 import Mathlib.Algebra.Homology.HomotopyCategory.Pretriangulated
 
 /-!
 # K-flat resolutions of unbounded complexes
 
-Let `C` be an abelian monoidal category in which every object is a quotient of a flat object,
-and in which countable coproducts and sequential colimits are exact and commute with tensor
-products. Then every cochain complex `K` in `C`, without any boundedness assumption, receives a
-quasi-isomorphism from a K-flat complex (`CochainComplex.exists_quasiIso_isKFlat`). In
-particular every complex of modules over a commutative ring has a K-flat resolution
-(`CochainComplex.exists_quasiIso_isKFlat_moduleCat`). These resolutions compute derived tensor
-products of unbounded complexes.
+Let `C` be an abelian monoidal category in which every object is a quotient of a flat object, in
+which sequential colimits are exact, and in which sequential colimits and countable coproducts
+commute with tensor products. Exactness of countable coproducts then follows
+(`CategoryTheory.hasExactColimitsOfShape_discrete_of_nat`). Every cochain complex `K` in `C`,
+without any boundedness assumption, receives a quasi-isomorphism from a K-flat complex
+(`CochainComplex.exists_quasiIso_isKFlat`). In particular every complex of modules over a
+commutative ring has a K-flat resolution (`CochainComplex.exists_quasiIso_isKFlat_moduleCat`).
+These resolutions compute derived tensor products of unbounded complexes.
 
 The resolution is built by attaching cells. Start with a complex `P₀` with zero differentials,
 whose term in degree `n` is a flat object mapping onto the cycles of `K` in degree `n`; the map
@@ -41,7 +42,7 @@ quasi-isomorphism because cohomology commutes with sequential colimits.
 Given morphisms `p X : E X ⟶ X` for all objects `X`, this colimit is
 `CochainComplex.kFlatResolution`, with the morphism `CochainComplex.kFlatResolution.π` to `K`. It
 is a quasi-isomorphism when every `p X` is an epimorphism and sequential colimits are exact, and
-the colimit is K-flat when every `E X` is flat and the exactness conditions above hold. Every
+the colimit is K-flat when every `E X` is flat and the conditions above hold. Every
 term of every stage is built from the objects `E X` by binary biproducts
 (`CochainComplex.kFlatResolution.prop_sequence_obj_X`), so the terms of the colimit are flat
 when every `E X` is flat
@@ -252,29 +253,6 @@ public lemma prop_sequence_obj_X (Q : ObjectProperty C) [Q.IsClosedUnderIsomorph
 
 end Sequence
 
-section KFlat
-
-variable [MonoidalCategory C] [MonoidalPreadditive C]
-  [∀ K L : CochainComplex C ℤ, HasTensor K L]
-  [HasColimitsOfShape (Discrete ℤ) C] [HasExactColimitsOfShape (Discrete ℤ) C]
-  [∀ X : C, PreservesColimitsOfShape (Discrete ℤ) (tensorRight X)]
-
-/-- Every stage of the resolution is K-flat. -/
-lemma isKFlat_stage (E : C → C) (p : ∀ X, E X ⟶ X)
-    [∀ X, PreservesFiniteLimits (tensorLeft (E X))]
-    [∀ X, PreservesFiniteColimits (tensorLeft (E X))] (K : CochainComplex C ℤ) :
-    ∀ k, (stage E p K k).1.IsKFlat
-  | 0 => isKFlat_of_d_eq_zero (graded (.up ℤ) fun n ↦ E (K.cycles n)) fun _ _ ↦ rfl
-  | k + 1 => by
-    -- the next stage is the mapping cone of a morphism from the cell complex, which has zero
-    -- differentials, to the previous stage
-    have : IsKFlat (graded (.up ℤ) fun n ↦ E (boundaryPairs (stage E p K k).2 n)) :=
-      isKFlat_of_d_eq_zero _ fun _ _ ↦ rfl
-    have := isKFlat_stage E p K k
-    exact isKFlat_mappingCone _
-
-end KFlat
-
 end kFlatResolution
 
 section Resolution
@@ -282,8 +260,8 @@ section Resolution
 variable [HasColimitsOfShape ℕ C] (E : C → C) (p : ∀ X, E X ⟶ X) (K : CochainComplex C ℤ)
 
 /-- The colimit of the stages `kFlatResolution.sequence E p K`, obtained by attaching cells along
-the morphisms `p X : E X ⟶ X`. It is K-flat when every `E X` is flat and countable coproducts and
-sequential colimits are exact and commute with tensor products
+the morphisms `p X : E X ⟶ X`. It is K-flat when every `E X` is flat, sequential colimits are
+exact, and sequential colimits and countable coproducts commute with tensor products
 (`CochainComplex.isKFlat_kFlatResolution`), and it resolves `K` when every `p X` is an
 epimorphism and sequential colimits are exact (`CochainComplex.kFlatResolution.quasiIso_π`). -/
 public abbrev kFlatResolution : CochainComplex C ℤ :=
@@ -308,21 +286,6 @@ public instance kFlatResolution.quasiIso_π [HasExactColimitsOfShape ℕ C] [∀
     QuasiIso (kFlatResolution.π E p K) :=
   kFlatResolution.quasiIso_colimit_desc E p K
 
-/-- The resolution `kFlatResolution E p K` is K-flat when the objects `E X` are flat, and
-countable coproducts and sequential colimits are exact and commute with tensoring by each
-object. -/
-public instance isKFlat_kFlatResolution [MonoidalCategory C] [MonoidalPreadditive C]
-    [∀ K L : CochainComplex C ℤ, HasTensor K L]
-    [HasExactColimitsOfShape ℕ C] [∀ X : C, PreservesColimitsOfShape ℕ (tensorRight X)]
-    [HasColimitsOfShape (Discrete ℤ) C] [HasExactColimitsOfShape (Discrete ℤ) C]
-    [∀ X : C, PreservesColimitsOfShape (Discrete ℤ) (tensorRight X)]
-    [∀ X, PreservesFiniteLimits (tensorLeft (E X))]
-    [∀ X, PreservesFiniteColimits (tensorLeft (E X))] :
-    (kFlatResolution E p K).IsKFlat :=
-  have : ∀ k, ((kFlatResolution.sequence E p K).obj k).IsKFlat :=
-    kFlatResolution.isKFlat_stage E p K
-  isKFlat_of_isColimit (colimit.isColimit _)
-
 /-- The terms of the resolution `kFlatResolution E p K` are flat when the objects `E X` are flat,
 and sequential colimits are exact and commute with tensoring by each object. -/
 public instance preservesFiniteLimits_tensorLeft_kFlatResolution_X [MonoidalCategory C]
@@ -333,30 +296,93 @@ public instance preservesFiniteLimits_tensorLeft_kFlatResolution_X [MonoidalCate
   -- flatness of `X` is the property of `tensorLeft X` of preserving finite limits, which is
   -- closed under binary products and sequential colimits of functors
   let Q : ObjectProperty C := ObjectProperty.preservesFiniteLimits.inverseImage (curriedTensor C)
-  -- evaluating `curriedTensor C` at `X` is `tensorRight X` by definition
-  have : PreservesColimitsOfShape ℕ (curriedTensor C) :=
-    preservesColimitsOfShape_of_evaluation _ _ fun X ↦
-      inferInstanceAs (PreservesColimitsOfShape ℕ (tensorRight X))
   have : PreservesBinaryBiproducts (curriedTensor C) :=
     preservesBinaryBiproducts_of_preservesBiproducts _
   have : PreservesLimitsOfShape (Discrete WalkingPair) (curriedTensor C) :=
     preservesBinaryProducts_of_preservesBinaryBiproducts _
   have hQ := kFlatResolution.prop_sequence_obj_X E p K Q fun X ↦
     (inferInstance : PreservesFiniteLimits (tensorLeft (E X)))
-  exact Q.prop_of_isColimit (isColimitOfPreserves (eval C _ n) (colimit.isColimit _))
+  exact (isColimitOfPreserves (eval C _ n) (colimit.isColimit _)).preservesFiniteLimits_tensorLeft
     fun k ↦ hQ k n
 
 end Resolution
 
+section MapResolution
+
+variable {D : Type*} [Category* D] [Abelian D] [MonoidalCategory D]
+  [MonoidalPreadditive D] [∀ K L : CochainComplex D ℤ, HasTensor K L]
+  [HasColimitsOfShape ℕ C] [HasColimitsOfShape ℕ D] [HasExactColimitsOfShape ℕ D]
+  [∀ X : D, PreservesColimitsOfShape ℕ (tensorRight X)]
+  [HasColimitsOfShape (Discrete ℤ) D]
+  [∀ X : D, PreservesColimitsOfShape (Discrete ℤ) (tensorRight X)]
+
+/-- An additive functor preserving sequential colimits sends a cellular resolution to a
+K-flat complex whenever it sends the covering objects to flat objects. Sequential colimits
+in the target must be exact, and both sequential colimits and countable coproducts must commute
+with tensoring on the right. Exactness of countable coproducts follows from sequential exactness.
+No monoidal structure on the source or monoidal compatibility of the functor is required. -/
+public theorem _root_.CategoryTheory.Functor.isKFlat_map_kFlatResolution (F : C ⥤ D) [F.Additive]
+    [PreservesColimitsOfShape ℕ F] (E : C → C) (p : ∀ X, E X ⟶ X)
+    [∀ X, PreservesFiniteLimits (tensorLeft (F.obj (E X)))]
+    [∀ X, PreservesFiniteColimits (tensorLeft (F.obj (E X)))]
+    (K : CochainComplex C ℤ) :
+    IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj (kFlatResolution E p K)) := by
+  have := hasExactColimitsOfShape_discrete_of_nat D ℤ
+  have hstage : ∀ k, IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj
+      ((kFlatResolution.sequence E p K).obj k)) := by
+    intro k
+    induction k with
+    | zero =>
+      rw [kFlatResolution.sequence_obj_zero]
+      exact F.isKFlat_map_graded _
+    | succ k hk =>
+      rw [kFlatResolution.sequence_obj_succ]
+      have := hk
+      have : IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj (graded (.up ℤ) fun n ↦
+          E (kFlatResolution.boundaryPairs ((kFlatResolution.toComplex E p K).app k) n))) :=
+        F.isKFlat_map_graded _
+      exact isKFlat_of_iso (mappingCone.mapHomologicalComplexIso _ F).symm
+  have : ∀ k, IsKFlat ((kFlatResolution.sequence E p K ⋙
+      F.mapHomologicalComplex (.up ℤ)).obj k) := hstage
+  exact isKFlat_of_isColimit
+    (isColimitOfPreserves (F.mapHomologicalComplex (.up ℤ)) (colimit.isColimit _))
+
+end MapResolution
+
+section Resolution
+
+variable [HasColimitsOfShape ℕ C] (E : C → C) (p : ∀ X, E X ⟶ X) (K : CochainComplex C ℤ)
+
+/-- The resolution `kFlatResolution E p K` is K-flat when the objects `E X` are flat,
+sequential colimits are exact, and sequential colimits and countable coproducts commute with
+tensoring by each object. -/
+public instance isKFlat_kFlatResolution [MonoidalCategory C] [MonoidalPreadditive C]
+    [∀ K L : CochainComplex C ℤ, HasTensor K L]
+    [HasExactColimitsOfShape ℕ C] [∀ X : C, PreservesColimitsOfShape ℕ (tensorRight X)]
+    [HasColimitsOfShape (Discrete ℤ) C]
+    [∀ X : C, PreservesColimitsOfShape (Discrete ℤ) (tensorRight X)]
+    [∀ X, PreservesFiniteLimits (tensorLeft (E X))]
+    [∀ X, PreservesFiniteColimits (tensorLeft (E X))] :
+    (kFlatResolution E p K).IsKFlat := by
+  have (X : C) : PreservesFiniteLimits (tensorLeft ((𝟭 C).obj (E X))) :=
+    inferInstanceAs (PreservesFiniteLimits (tensorLeft (E X)))
+  have (X : C) : PreservesFiniteColimits (tensorLeft ((𝟭 C).obj (E X))) :=
+    inferInstanceAs (PreservesFiniteColimits (tensorLeft (E X)))
+  have := (𝟭 C).isKFlat_map_kFlatResolution E p K
+  exact isKFlat_of_iso
+    ((Functor.mapHomologicalComplexIdIso C (.up ℤ)).app (kFlatResolution E p K))
+
+end Resolution
+
 /-- **K-flat resolutions of unbounded complexes.** Let `C` be an abelian monoidal category in which
-every object is a quotient of a flat object, and in which countable coproducts and sequential
-colimits are exact and commute with tensoring by each object. Then every cochain complex `K` in
-`C` receives a quasi-isomorphism from a K-flat complex. -/
+every object is a quotient of a flat object, in which sequential colimits are exact, and in which
+sequential colimits and countable coproducts commute with tensoring by each object. Then every
+cochain complex `K` in `C` receives a quasi-isomorphism from a K-flat complex. -/
 public theorem exists_quasiIso_isKFlat [MonoidalCategory C] [MonoidalPreadditive C]
     [∀ K L : CochainComplex C ℤ, HasTensor K L]
     [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape ℕ C]
     [∀ X : C, PreservesColimitsOfShape ℕ (tensorRight X)]
-    [HasColimitsOfShape (Discrete ℤ) C] [HasExactColimitsOfShape (Discrete ℤ) C]
+    [HasColimitsOfShape (Discrete ℤ) C]
     [∀ X : C, PreservesColimitsOfShape (Discrete ℤ) (tensorRight X)] (K : CochainComplex C ℤ)
     (hC : ∀ X : C, ∃ (E : C) (p : E ⟶ X), Epi p ∧ PreservesFiniteLimits (tensorLeft E) ∧
       PreservesFiniteColimits (tensorLeft E)) :
@@ -559,13 +585,13 @@ public lemma kFlatResolutionFunctor_obj (K : CochainComplex C ℤ) :
 public lemma kFlatResolutionFunctor_map {K L : CochainComplex C ℤ} (g : K ⟶ L) :
     (kFlatResolutionFunctor E p).map g = kFlatResolution.map E p g := rfl
 
-/-- When the covering objects `E.obj X` are flat and countable coproducts and sequential colimits
-are exact and commute with tensoring on the right, every value of `kFlatResolutionFunctor E p` is
-K-flat. -/
+/-- When the covering objects `E.obj X` are flat, sequential colimits are exact, and sequential
+colimits and countable coproducts commute with tensoring on the right, every value of
+`kFlatResolutionFunctor E p` is K-flat. -/
 public instance isKFlat_kFlatResolutionFunctor_obj [MonoidalCategory C] [MonoidalPreadditive C]
     [∀ K L : CochainComplex C ℤ, HasTensor K L]
     [HasExactColimitsOfShape ℕ C] [∀ X : C, PreservesColimitsOfShape ℕ (tensorRight X)]
-    [HasColimitsOfShape (Discrete ℤ) C] [HasExactColimitsOfShape (Discrete ℤ) C]
+    [HasColimitsOfShape (Discrete ℤ) C]
     [∀ X : C, PreservesColimitsOfShape (Discrete ℤ) (tensorRight X)]
     [∀ X : C, PreservesFiniteLimits (tensorLeft (E.obj X))]
     [∀ X : C, PreservesFiniteColimits (tensorLeft (E.obj X))]

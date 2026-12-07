@@ -36,6 +36,8 @@ same holds without the nonzerodivisor hypothesis, and the sharp map induces
 * `PreTilt.untilt_equivPerfection_symm`, `PreTilt.teichmuller₀_equivPerfection`,
   `PreTilt.untilt_zero`: compatibility of `PreTilt.untilt` and `Perfection.teichmuller₀` across
   `PreTilt.equivPerfection`, and `(0 : PreTilt A p).untilt = 0`.
+* `PreTilt.untilt_add_sModEq`: `(x + y)♯` is congruent modulo `p ^ (n + 1)` to the `p ^ n`-th
+  power of the sum of the sharps of the `p ^ n`-th roots of `x` and `y`.
 * `PreTilt.untilt_surjective`: the untilt is onto when every element of `A` has a `p`-th root.
 * `PreTilt.coeff_eq_mk_untilt_iterate`, `PreTilt.untilt_iterate_frobeniusEquiv_symm_succ_pow`:
   the `n`-th `ModP A p` coordinate of `x : PreTilt A p` is the reduction modulo `p` of
@@ -111,6 +113,19 @@ theorem teichmuller₀_equivPerfection (x : PreTilt A p) :
 @[simp]
 theorem untilt_zero : (0 : PreTilt A p).untilt = 0 := by
   rw [← teichmuller₀_equivPerfection, map_zero, map_zero]
+
+/-- The sharp of a sum is congruent modulo `p ^ (n + 1)` to the `p ^ n`-th power of the sum of
+the sharps of the `p ^ n`-th roots of the summands: `(x + y)♯` is the `p`-adic limit of these
+powers. -/
+theorem untilt_add_sModEq (x y : PreTilt A p) (n : ℕ) :
+    (x + y).untilt ≡ (((frobeniusEquiv (PreTilt A p) p).symm^[n] x).untilt +
+      ((frobeniusEquiv (PreTilt A p) p).symm^[n] y).untilt) ^ p ^ n
+      [SMOD span {(p : A)} ^ (n + 1)] := by
+  -- `x ↦ x♯` is the Teichmüller map of `A ⧸ p`, and the right side lifts the `n`-th coordinate
+  rw [← teichmuller₀_equivPerfection]
+  refine Perfection.teichmuller₀_sModEq ?_
+  rw [coeff_equivPerfection, map_add, map_add, coeff_eq_mk_untilt_iterate,
+    coeff_eq_mk_untilt_iterate]
 
 /-- **The untilt is onto when every element has a `p`-th root.** If `x ↦ x ^ p` is surjective on
 `A`, for instance if `A` is absolutely integrally closed, then every `a ∈ A` is the untilt `x♯` of
@@ -205,9 +220,7 @@ theorem exists_associated_untilt {π : A} (hdvd : π ^ p ∣ (p : A))
   obtain ⟨ϖ, hϖ⟩ := exists_mul_natCast_dvd_sub_untilt hdvd hs π
   have hp_mem : (p : A) ∈ span {π} :=
     mem_span_singleton.mpr ((dvd_pow_self π hp.out.ne_zero).trans hdvd)
-  have hp_jac : (p : A) ∈ (⊥ : Ideal A).jacobson := by
-    rw [Ideal.jacobson_bot]
-    exact IsAdicComplete.le_jacobson (span {π}) hp_mem
+  have hp_jac : (p : A) ∈ Ring.jacobson A := IsAdicComplete.le_jacobson (span {π}) hp_mem
   exact ⟨ϖ, hϖ,
     TauCeti.associated_of_mul_dvd_sub_of_mem_jacobson hp_jac (dvd_sub_comm.mp hϖ)⟩
 

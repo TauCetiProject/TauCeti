@@ -56,6 +56,12 @@ closure adds only that point.
   it.
 * `TauCeti.subset_closure_range_domRestrict_preimage`: the values of a family that lie in an open
   set contained in the closure of its range are dense in that set.
+* `TauCeti.mem_closure_iff_mem_closure_image_of_isInducing_domRestrict`: closure membership along
+  a continuous map `f` that is inducing on a subset `s` containing the set, assuming `f '' s` is
+  closed and `s` is saturated under `f` (`f ⁻¹' (f '' s) ⊆ s`).
+* `TauCeti.closure_eq_of_isInducing_domRestrict`: transferring a closure computation along an
+  injective continuous map `f` that is inducing on a subset `s` containing the set, assuming
+  `f '' s` is closed.
 * `TauCeti.subset_closure_range_subtypeVal_inter`: the points of `L` lying in an open set
   contained in the closure of `L` are dense in that set.
 * `TauCeti.subset_closure_range_subtypeVal_inter_of_subset`: if the points of `L` lying in `s`
@@ -71,6 +77,8 @@ closure adds only that point.
   contains every point whose closure has nonempty interior.
 * `Dense.frequently_mem_nhdsWithin`: a dense set occurs frequently in `𝓝[t] x` for any open set
   `t` whose filter `𝓝[t] x` is nontrivial.
+* `Continuous.closure_image_of_dense`: the image of a dense set under a continuous map has the same
+  closure as the whole range.
 -/
 
 public section
@@ -150,6 +158,36 @@ theorem subset_closure_range_domRestrict_preimage {α : Type*} {c : α → X} {s
     s ⊆ closure (range ((c ⁻¹' s).domRestrict c)) := by
   rw [range_domRestrict, image_preimage_eq_inter_range]
   exact fun x hx ↦ hs.inter_closure ⟨hx, h hx⟩
+
+/-- If `f` is continuous, `f '' s` is closed with `f ⁻¹' (f '' s) ⊆ s`, and `s.domRestrict f` is
+inducing, then closure membership for any `t ⊆ s` can be tested in the target space. -/
+theorem mem_closure_iff_mem_closure_image_of_isInducing_domRestrict {Y : Type*}
+    [TopologicalSpace Y] {f : X → Y} (hf : Continuous f) {s t : Set X} (hfs : IsClosed (f '' s))
+    (hpre : f ⁻¹' (f '' s) ⊆ s) (hind : IsInducing (s.domRestrict f)) (ht : t ⊆ s) {x : X} :
+    x ∈ closure t ↔ f x ∈ closure (f '' t) := by
+  refine ⟨fun hx ↦ mem_closure_image hf.continuousAt hx, fun hx ↦ ?_⟩
+  have hxs : x ∈ s := hpre <| by
+    rw [mem_preimage, ← hfs.closure_eq]
+    exact closure_mono (image_mono ht) hx
+  have himg : s.domRestrict f '' ((↑) ⁻¹' t : Set s) = f '' t := by
+    rw [Set.image_domRestrict, Set.inter_eq_left.mpr ht]
+  have hx' : (⟨x, hxs⟩ : s) ∈ closure ((↑) ⁻¹' t : Set s) := by
+    rw [hind.closure_eq_preimage_closure_image, mem_preimage, domRestrict_apply, himg]
+    exact hx
+  exact closure_mono (image_preimage_subset _ _)
+    (mem_closure_image continuous_subtypeVal.continuousAt hx')
+
+/-- If `f` is continuous and injective, `f '' s` is closed, and `s.domRestrict f` is inducing,
+then any closure identity `closure (f '' t) = f '' u` with `t ⊆ s` pulls back to
+`closure t = u`. -/
+theorem closure_eq_of_isInducing_domRestrict {Y : Type*} [TopologicalSpace Y] {f : X → Y}
+    (hf : Continuous f) (hf_inj : Function.Injective f) {s t u : Set X} (hfs : IsClosed (f '' s))
+    (hind : IsInducing (s.domRestrict f)) (ht : t ⊆ s) (hfu : closure (f '' t) = f '' u) :
+    closure t = u := by
+  ext x
+  rw [mem_closure_iff_mem_closure_image_of_isInducing_domRestrict hf hfs
+      (hf_inj.preimage_image s).subset hind ht,
+    hfu, hf_inj.mem_set_image]
 
 /-- When an open set `s` lies in the closure of `L`, the points of `L` lying in `s` are dense in
 `s`. -/
@@ -240,3 +278,10 @@ theorem Dense.frequently_mem_nhdsWithin {X : Type*} [TopologicalSpace X] {D t : 
   rw [Filter.frequently_mem_iff_neBot, ← nhdsWithin_inter', ← mem_closure_iff_nhdsWithin_neBot]
   exact closure_minimal (hD.open_subset_closure_inter ht) isClosed_closure
     (mem_closure_iff_nhdsWithin_neBot.mpr h)
+
+/-- The image of a dense set under a continuous map is dense in the closure of the whole range;
+compare `Continuous.range_subset_closure_image_dense`. -/
+theorem Continuous.closure_image_of_dense {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {f : X → Y} {s : Set X} (hf : Continuous f) (hs : Dense s) :
+    closure (f '' s) = closure (range f) := by
+  rw [← closure_image_closure hf, hs.closure_eq, image_univ]

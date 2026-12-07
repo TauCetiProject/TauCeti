@@ -13,6 +13,8 @@ public import TauCeti.Geometry.Symplectic.CompatibleMetric
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 public import TauCeti.RepresentationTheory.Compact.UnitaryModel
 
+import TauCeti.Geometry.Symplectic.ExistsCompatible
+
 /-!
 # Polar normalization and invariant compatible complex structures
 
@@ -59,6 +61,9 @@ normalizations of smooth families of forms and metrics on a manifold are shown t
 * `TauCeti.SymplecticForm.apply_polarComplexStructure`: its compatible metric is `⟪|A| ·, ·⟫`.
 * `TauCeti.SymplecticForm.polarComplexStructure_eq_of_apply_eq_inner`: polar normalization fixes
   a compatible structure whose metric is the inner product.
+* `TauCeti.SymplecticForm.polarComplexStructure_apply_eq_neg`: if the operator of `ω` acts on
+  `z` and `x` by `z ↦ -c x` and `x ↦ c z` with `c > 0`, the polar normalization sends `z` to
+  `-x`.
 * `TauCeti.SymplecticForm.innerOperator_transport`,
   `TauCeti.SymplecticForm.polarComplexStructure_transport`,
   `TauCeti.SymplecticForm.IsSymplectomorphism.polarComplexStructure_apply`: naturality under
@@ -71,6 +76,12 @@ normalizations of smooth families of forms and metrics on a manifold are shown t
   polar normalization read through a linear isomorphism, in terms of the metric change transport.
 * `TauCeti.SymplecticForm.exists_compatible_forall_isComplexLinearMap`: a symplectic continuous
   representation of a compact group preserves some compatible complex structure.
+* `TauCeti.AlmostComplexStructure.exists_continuousLinearEquiv_euclideanSpace_conj`: every complex
+  structure on a finite-dimensional real normed space is, in suitable linear coordinates on a
+  Euclidean space, an orthogonal complex structure.
+* `TauCeti.AlmostComplexStructure.exists_eventually_half_mul_norm_sq_le_symplecticForm`: in these
+  coordinates, the operators of a continuous family near a complex structure are tamed by the
+  constant form `⟪J_c ·, ·⟫` of that orthogonal complex structure.
 
 ## References
 
@@ -220,6 +231,40 @@ theorem polarComplexStructure_eq_of_apply_eq_inner (ω : SymplecticForm V)
   calc ω.innerOperator.polarFactor = ω.innerOperator.polarFactor * ω.innerOperator.operatorAbs := by
         rw [hP, mul_one]
     _ = ω.innerOperator := ω.innerOperator.polarFactor_comp_operatorAbs
+
+/-- **Polar normalization on an invariant plane.** Suppose that, for some `c > 0`, the operator
+`A` of `ω` sends `z` to `-c x` and `x` to `c z`, that is `ω(z, w) = -c ⟪x, w⟫` and
+`ω(x, w) = c ⟪z, w⟫` for all `w`. Then the polar normalization of `ω` sends `z` to `-x`: the
+modulus `|A| = √(-A²)` acts on `z` as multiplication by `c`. -/
+theorem polarComplexStructure_apply_eq_neg (ω : SymplecticForm V) {z x : V} {c : ℝ} (hc : 0 < c)
+    (hz : ∀ w, ω z w = -(c * ⟪x, w⟫)) (hx : ∀ w, ω x w = c * ⟪z, w⟫) :
+    ω.polarComplexStructure z = -x := by
+  set A := ω.innerOperator
+  have hAz : A z = -(c • x) := ext_inner_right ℝ fun w ↦ by
+    rw [inner_innerOperator_apply, hz, inner_neg_left, real_inner_smul_left]
+  have hAx : A x = c • z := ext_inner_right ℝ fun w ↦ by
+    rw [inner_innerOperator_apply, hx, real_inner_smul_left]
+  -- `z` is an eigenvector of `A† A = -A²` for `c²`, so `|A| = √(A† A)` acts on it by `c`.
+  have hG : (LinearMap.adjoint A ∘ₗ A) z = (c * c) • z := by
+    rw [LinearMap.comp_apply, ω.adjoint_innerOperator, LinearMap.neg_apply, hAz, map_neg,
+      map_smul, hAx, neg_neg, smul_smul]
+  have hTz : A.operatorAbs z = c • z := by
+    have hP := LinearMap.isPositive_adjoint_comp_self A
+    rw [hP.sqrt_unique A.isPositive_operatorAbs A.operatorAbs_sq,
+      hP.sqrt_apply_of_apply_eq_smul (μ := c * c) (by simpa using hG)]
+    simp [Real.sqrt_mul_self hc.le]
+  have hJ := ω.polarComplexStructure_apply_operatorAbs z
+  rw [hTz, map_smul, hAz] at hJ
+  exact smul_right_injective V hc.ne' (hJ.trans (smul_neg c x).symm)
+
+/-- Under the hypotheses of `TauCeti.SymplecticForm.polarComplexStructure_apply_eq_neg`, the
+polar normalization `J` of `ω` satisfies `⟪z, J v⟫ = ⟪x, v⟫` for every `v`, since `J` is
+orthogonal, `J² = -1` and `J z = -x`. -/
+theorem inner_polarComplexStructure_apply_eq (ω : SymplecticForm V) {z x : V} {c : ℝ} (hc : 0 < c)
+    (hz : ∀ w, ω z w = -(c * ⟪x, w⟫)) (hx : ∀ w, ω x w = c * ⟪z, w⟫) (v : V) :
+    ⟪z, ω.polarComplexStructure v⟫ = ⟪x, v⟫ := by
+  rw [← ω.inner_polarComplexStructure_apply_apply, ω.polarComplexStructure_apply_eq_neg hc hz hx,
+    AlmostComplexStructure.apply_apply, inner_neg_neg]
 
 /-! ### Polar normalization through the continuous functional calculus
 
@@ -447,3 +492,68 @@ theorem exists_compatible_forall_isComplexLinearMap {E G : Type*} [NormedAddComm
     simp [h]
 
 end TauCeti.SymplecticForm
+
+/-! ### Orthogonal coordinates for a complex structure -/
+
+namespace TauCeti.AlmostComplexStructure
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- **Orthogonal coordinates for a complex structure.** In suitable linear coordinates
+`L : E ≃L[ℝ] W` on a Euclidean space `W`, a complex structure `A` on a finite-dimensional real
+normed space `E` becomes an orthogonal complex structure `J_c`: `⟪J_c v, J_c w⟫ = ⟪v, w⟫` and
+`L (A v) = J_c (L v)`. -/
+theorem exists_continuousLinearEquiv_euclideanSpace_conj (A : AlmostComplexStructure E) :
+    ∃ (Jc : AlmostComplexStructure (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))))
+      (_ : ∀ v w, ⟪Jc v, Jc w⟫ = ⟪v, w⟫)
+      (L : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E))), ∀ v, L (A v) = Jc (L v) := by
+  -- The polar normalization of any symplectic form on `W` is an orthogonal complex structure, and
+  -- any two complex structures of the same dimension are linearly conjugate.
+  set W := EuclideanSpace ℝ (Fin (Module.finrank ℝ E))
+  have hW : Module.finrank ℝ W = Module.finrank ℝ E := finrank_euclideanSpace_fin
+  obtain ⟨σ, -⟩ := (A.transport (LinearEquiv.ofFinrankEq E W hW.symm)).exists_tames
+  obtain ⟨φ₁, hφ₁⟩ := A.exists_linearEquiv_I_smul (G := Fin A.complexFinrank → ℂ)
+    (by rw [Module.finrank_fin_fun, A.finrank_real_eq_two_mul_complexFinrank])
+  obtain ⟨φ₂, hφ₂⟩ := σ.polarComplexStructure.exists_linearEquiv_I_smul
+    (G := Fin A.complexFinrank → ℂ)
+    (by rw [Module.finrank_fin_fun, hW, A.finrank_real_eq_two_mul_complexFinrank])
+  refine ⟨σ.polarComplexStructure, σ.inner_polarComplexStructure_apply_apply,
+    (φ₁.symm.trans φ₂).toContinuousLinearEquiv, fun v ↦ ?_⟩
+  have h : φ₁.symm (A v) = Complex.I • φ₁.symm v := by
+    conv_lhs => rw [← φ₁.apply_symm_apply v]
+    rw [← hφ₁, φ₁.symm_apply_apply]
+  rw [LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.trans_apply, h, hφ₂,
+    LinearEquiv.trans_apply]
+
+open Filter Topology in
+/-- **Orthogonal coordinates in which nearby operators are tamed.** Let `f` be a family of
+operators on a finite-dimensional real normed space `E`, continuous at `x₀`, with `f x₀` a complex
+structure. In suitable linear coordinates `T : E ≃L[ℝ] W` on a Euclidean space `W`, `f x₀` is an
+orthogonal complex structure `J_c`, and for `x` near `x₀` the operator `f x`, read in the
+coordinates `T`, is within `1 / 2` of its value at `x₀` and tamed with constant `1 / 2` by the
+constant form `⟪J_c ·, ·⟫`. -/
+theorem exists_eventually_half_mul_norm_sq_le_symplecticForm {X : Type*} [TopologicalSpace X]
+    {f : X → E →L[ℝ] E} {x₀ : X} (hf : ContinuousAt f x₀) (hf₀ : ∀ v, f x₀ (f x₀ v) = -v) :
+    ∃ (Jc : AlmostComplexStructure (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))))
+      (hJc : ∀ v w, ⟪Jc v, Jc w⟫ = ⟪v, w⟫)
+      (T : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E))), ∀ᶠ x in 𝓝 x₀,
+        ‖(T : E →L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ∘L f x ∘L
+            (T.symm : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →L[ℝ] E) -
+          (T : E →L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ∘L f x₀ ∘L
+            (T.symm : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →L[ℝ] E)‖ < 1 / 2 ∧
+        ∀ v, 1 / 2 * ‖v‖ ^ 2 ≤ Jc.symplecticForm hJc v (T (f x (T.symm v))) := by
+  let A : AlmostComplexStructure E :=
+    ⟨(f x₀).toLinearMap, LinearMap.ext fun v ↦ by
+      simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearMap.neg_apply,
+        LinearMap.id_apply] using hf₀ v⟩
+  obtain ⟨Jc, hJc, T, hT⟩ := A.exists_continuousLinearEquiv_euclideanSpace_conj
+  set W := EuclideanSpace ℝ (Fin (Module.finrank ℝ E))
+  set g : X → W →L[ℝ] W := fun x ↦ (T : E →L[ℝ] W) ∘L f x ∘L (T.symm : W →L[ℝ] E)
+  -- At `x₀` the operator in the coordinates `T` is `J_c`.
+  have hcenter (v : W) : g x₀ v = Jc v := (hT (T.symm v)).trans (by rw [T.apply_symm_apply])
+  have hg : ContinuousAt g x₀ := continuousAt_const.clm_comp (hf.clm_comp continuousAt_const)
+  refine ⟨Jc, hJc, T, (Metric.tendsto_nhds.1 hg (1 / 2) one_half_pos).mono fun x hx ↦ ?_⟩
+  rw [dist_eq_norm] at hx
+  exact ⟨hx, half_mul_norm_sq_le_symplecticForm_apply hJc hcenter hx.le⟩
+
+end TauCeti.AlmostComplexStructure
