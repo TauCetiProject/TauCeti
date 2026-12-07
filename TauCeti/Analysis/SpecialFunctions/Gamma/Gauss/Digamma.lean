@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Gauss.Series
 import TauCeti.NumberTheory.Harmonic.Basic
@@ -184,8 +185,17 @@ private theorem re_digamma_rat {p q : ℕ} (hp : 0 < p) (hpq : p ≤ q) :
   have key : digamma ((p : ℂ) / q) + digamma ((p : ℂ) / q) + π * cot (π * ((p : ℂ) / q)) =
       ((-2 * Real.eulerMascheroniConstant - 2 * Real.log q : ℝ) : ℂ) + ∑ k ∈ Ico 1 q,
         ((2 * Real.cos (2 * π * k * p / q) : ℝ) : ℂ) * log (1 - cexp (2 * π * I * k / q)) := by
-    have hpair := (Ico 1 q).sum_exp_neg_add_sum_exp_neg_sub_eq_sum_cos q (p : ℂ)
-      (fun k ↦ log (1 - cexp (2 * π * I * k / q)))
+    have hpair :
+        (∑ k ∈ Ico 1 q, cexp (-(2 * π * I * k * p / q)) *
+          log (1 - cexp (2 * π * I * k / q))) +
+        (∑ k ∈ Ico 1 q, cexp (-(2 * π * I * k * ((q : ℂ) - p) / q)) *
+          log (1 - cexp (2 * π * I * k / q))) =
+        ∑ k ∈ Ico 1 q, (2 * cos (2 * π * k * p / q)) *
+          log (1 - cexp (2 * π * I * k / q)) := by
+      rw [← sum_add_distrib]
+      refine sum_congr rfl fun k _ ↦ ?_
+      rw [← add_mul, Nat.exp_neg_two_pi_I_mul_sub_div, two_cos, add_comm]
+      ring_nf
     have hcos (k : ℕ) : 2 * cos (2 * π * k * (p : ℂ) / q) =
         ((2 * Real.cos (2 * π * k * p / q) : ℝ) : ℂ) := by
       simp only [ofReal_mul, ofReal_cos, ofReal_div, ofReal_natCast, ofReal_ofNat]

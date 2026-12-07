@@ -59,20 +59,19 @@ theorem sum_inv_pow_mul_sub_one (hζ : IsPrimitiveRoot ζ n) (hy : y ^ n ≠ 1) 
     field_simp [hden]
   simp_rw [hgeom, ← sum_div]
   congr 1
-  rw [sum_comm]
-  calc
-    ∑ k ∈ range n, ∑ i ∈ range n, (ζ ^ i * y) ^ k =
-        ∑ k ∈ range n, (if n ∣ k then (n : K) else 0) * y ^ k := by
-      apply sum_congr rfl
-      intro k _
-      simp_rw [mul_pow, pow_right_comm ζ _ k]
-      rw [← sum_mul, ← Fin.sum_univ_eq_sum_range, hζ.sum_pow_pow_eq]
-    _ = n := by
-      have hdiv (k : ℕ) (hk : k ∈ range n) : n ∣ k ↔ k = 0 :=
-        Nat.dvd_iff_mod_eq_zero.trans (by rw [Nat.mod_eq_of_lt (mem_range.mp hk)])
-      trans ∑ k ∈ range n, (if k = 0 then (n : K) else 0) * y ^ k
-      · exact sum_congr rfl fun k hk ↦ by simp only [hdiv k hk]
-      · simp [hn]
+  have hfilt := hζ.natCast_mul_sum_filter_modEq (fun j ↦ y ^ j) (range n) 0
+  have hzero : (Finset.range n).filter (fun j ↦ j ≡ 0 [MOD n]) = {0} := by
+    apply Finset.ext
+    intro j
+    rw [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
+    simp only [Nat.ModEq, Nat.zero_mod]
+    constructor
+    · rintro ⟨hj, hmod⟩
+      rwa [Nat.mod_eq_of_lt hj] at hmod
+    · rintro rfl
+      exact ⟨hn, Nat.zero_mod n⟩
+  simpa only [hzero, sum_singleton, pow_zero, mul_one, Nat.zero_mod, Nat.sub_zero,
+    pow_mul, hζ.pow_eq_one, one_pow, one_mul, mul_pow, pow_right_comm ζ] using hfilt.symm
 
 /-- Summing the rational kernel `w / (1 - w)` at all translates `w = ζ ^ i * y` by powers of a
 primitive `n`-th root of unity gives `n * y ^ n / (1 - y ^ n)` whenever `y ^ n ≠ 1`. No primality

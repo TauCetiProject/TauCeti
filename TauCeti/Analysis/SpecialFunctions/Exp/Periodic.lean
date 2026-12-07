@@ -30,6 +30,8 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 
 ## Main declarations
 
+* `Nat.exp_neg_two_pi_I_mul_sub_div`: complementary exponentials agree for any complex phase.
+
 * `Complex.exp_pi_mul_I_mul_eq_of_sub_eq`: `exp (π i a) = exp (π i b)` whenever `a - b` is an
   even integer.
 * `Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I`: `(-1) ^ n = exp (n π i)` for an integer `n`.
@@ -362,3 +364,26 @@ theorem forall_add_eq_cexp_mul_iff_exists_periodic {T : ℝ} {u : ℝ → ℂ} {
     ring
 
 end Function
+
+namespace Nat
+
+open Complex Real
+
+/-- The complementary exponentials agree for every complex `p`. When `q ≠ 0`, their
+exponents differ by `-2πik`; at `q = 0`, both exponentials are one. -/
+theorem exp_neg_two_pi_I_mul_sub_div (q k : ℕ) (p : ℂ) :
+    exp (-(2 * π * I * k * ((q : ℂ) - p) / q)) = exp (2 * π * I * k * p / q) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  have hq0 : (q : ℂ) ≠ 0 := by exact_mod_cast hq
+  calc _ = exp (2 * π * I * (k * p / q + ((-(k : ℤ)) : ℂ))) := by
+          congr 1
+          push_cast
+          field_simp
+          ring
+    _ = exp (2 * π * I * (k * p / q)) := by
+      simpa only [Int.cast_neg, Int.cast_natCast] using
+        Complex.exp_two_pi_mul_I_mul_add_intCast ((k : ℂ) * p / q) (-(k : ℤ))
+    _ = _ := by congr 1; ring
+
+end Nat

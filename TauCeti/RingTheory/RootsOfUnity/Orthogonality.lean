@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-public import Mathlib.Data.Nat.ModEq
 import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
@@ -182,13 +181,11 @@ theorem natCast_mul_sum_range_mul_add {ζ : R} {m : ℕ} (hζ : IsPrimitiveRoot 
   rw [← hfilt, Finset.sum_filter, Finset.sum_range_mul_eq_sum_sum]
   congr 1
   refine Finset.sum_congr rfl fun n _ ↦ ?_
-  rw [Finset.sum_eq_single_of_mem r (Finset.mem_range.2 hr)]
-  · simp only [Nat.modulus_mul_add_modEq_iff, Nat.ModEq.refl, ↓reduceIte]
-  · intro j hj hjr
-    have hj := Finset.mem_range.1 hj
-    have hne : ¬m * n + j ≡ r [MOD m] := by
-      rw [Nat.modulus_mul_add_modEq_iff]
-      exact fun h ↦ hjr (h.eq_of_lt_of_lt hj hr)
-    simp only [hne, ↓reduceIte]
+  have hres (j : ℕ) (hj : j ∈ Finset.range m) : m * n + j ≡ r [MOD m] ↔ j = r := by
+    rw [Nat.modulus_mul_add_modEq_iff, Nat.ModEq, Nat.mod_eq_of_lt (Finset.mem_range.1 hj),
+      Nat.mod_eq_of_lt hr]
+  rw [Finset.sum_congr rfl fun j hj ↦ if_congr (hres j hj) rfl rfl]
+  exact (Finset.sum_ite_eq_of_mem' (Finset.range m) r (fun j ↦ f (m * n + j))
+    (Finset.mem_range.2 hr)).symm
 
 end IsPrimitiveRoot
