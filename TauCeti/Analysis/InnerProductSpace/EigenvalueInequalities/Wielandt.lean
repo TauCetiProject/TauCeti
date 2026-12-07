@@ -80,9 +80,9 @@ theorem exists_orthonormal_span_eq {n k : ℕ} (hn : finrank 𝕜 E = n) {i : Fi
     have h6 := (i j).isLt
     rw [Fin.card_Icc, Fin.card_Icc] at h5
     omega
-  obtain ⟨v, hv, hvV, hvU⟩ := exists_orthonormal_mem_span_eq hU hV fun j ↦ (hUVW j).1
+  obtain ⟨v, hv, hvV, hvU⟩ := exists_orthonormal_mem_span_eq hU fun j ↦ (hUVW j).1
   obtain ⟨w, hw, hwW, hwU⟩ := exists_orthonormal_mem_span_eq hU (X := W ∘ Fin.rev)
-    (hW.comp Fin.rev_anti) fun j ↦ by
+    fun j ↦ by
       have := (hUVW (Fin.rev j)).2
       simp only [Fin.val_rev, Function.comp_apply] at this ⊢
       omega
