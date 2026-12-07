@@ -383,6 +383,17 @@ theorem eq_smul_of_tmul_eq_tmul {L N P : Type*} [AddCommGroup L] [Module K L] [A
     rw [← hM, ← map_smul, smul_tmul', ← hyy]
   rw [LinearMap.smul_apply, ← smul_tmul', map_smul, map_smul, h₀, smul_comm]
 
+/-- Two linear maps out of the tensor product `L₁ ⊗ L₂` of two lines agree once they agree on one
+pure tensor `y₁ ⊗ y₂` of nonzero vectors. -/
+theorem eq_of_tmul_eq_tmul {L₁ L₂ P : Type*} [AddCommGroup L₁] [Module K L₁] [AddCommGroup L₂]
+    [Module K L₂] [AddCommMonoid P] [Module K P] (h₁ : finrank K L₁ = 1) (h₂ : finrank K L₂ = 1)
+    {M M₀ : L₁ ⊗[K] L₂ →ₗ[K] P} {y₁ : L₁} {y₂ : L₂} (hy₁ : y₁ ≠ 0) (hy₂ : y₂ ≠ 0)
+    (hM : M (y₁ ⊗ₜ y₂) = M₀ (y₁ ⊗ₜ y₂)) : M = M₀ := by
+  refine TensorProduct.ext' fun x₁ x₂ ↦ ?_
+  obtain ⟨s, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' _ hy₁).1 h₁ x₁
+  obtain ⟨t, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' _ hy₂).1 h₂ x₂
+  rw [← smul_tmul', tmul_smul, map_smul, map_smul, map_smul, map_smul, hM]
+
 section Naturality
 
 /-! ### Naturality under isomorphisms of exact sequences -/

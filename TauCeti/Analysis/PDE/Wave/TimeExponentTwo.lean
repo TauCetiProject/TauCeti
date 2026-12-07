@@ -37,7 +37,10 @@ estimates of `TauCeti.Analysis.PDE.Wave.Endpoint`. This file proves them at the 
 * on the whole time line, with data in the homogeneous Besov space `\dot B^γ_{2,1}`,
   `‖W₊(t) f‖_{L²_t L^r_x} ≤ C ∑ⱼ 2^{jγ} ‖Pⱼ f‖₂` and the same for `W₋(t) = W₊(-t)`, now at every
   pair `(2, r)`, the endpoint included
-  (`ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum_of_le_endpoint`);
+  (`ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum_of_le_endpoint`). Joined with
+  the pairs with `q > 2` of `TauCeti.Analysis.PDE.Wave.HomogeneousStrichartz`, this holds at every
+  wave-admissible pair with `2 ≤ q < ∞`, `r = ∞` included
+  (`ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum_of_two_le`);
 * for `r < ∞`, with data in the homogeneous Sobolev space `\dot H^γ` in its Littlewood–Paley form,
   `‖W₊(t) f‖_{L²_t L^r_x} ≤ C (∑ⱼ 2^{2jγ} ‖Pⱼ f‖₂²)^{1/2}` and the same for `W₋(t)`, again at every
   pair `(2, r)`, the endpoint included
@@ -378,6 +381,56 @@ theorem exists_eLpNorm_eLpNorm_halfWavePropagator_neg_le_tsum_of_le_endpoint
           C * ∑' j : ℤ, ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
             Module.finrank ℝ E * (r⁻¹).toReal - 2⁻¹)) * ‖Lp.fourierMultiplierCLM ℂ (m j) f‖ₑ := by
   obtain ⟨C, hC⟩ := φ.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum_of_le_endpoint hn hr
+  exact ⟨C, fun m hm f ↦ ((continuous_phasePropagator_apply _ f).aestronglyMeasurable
+    |>.eLpNorm_eLpNorm_comp_neg).trans_le (hC m hm f)⟩
+
+/-- **The Strichartz estimate for the half-wave propagator at every wave-admissible pair with
+`2 ≤ q < ∞`, with data in `\dot B^γ_{2,1}`.** Let `E` be nontrivial of dimension `n`, let `ψⱼ` be
+the Littlewood–Paley cutoffs built from `φ`, and let `Pⱼ` be the `L²` Fourier multiplier with
+symbol `ψⱼ`. Let `(q, r)` be wave-admissible, `2 / q + (n - 1) / r ≤ (n - 1) / 2`, with
+`2 ≤ q < ∞`, the exponent `r = ∞` included, where `q = 2` is allowed only in dimension `n ≥ 4`,
+and let `γ = n / 2 - n / r - 1 / q`. The pairs `(2, r)` are
+`ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum_of_le_endpoint` and the pairs with
+`q > 2` are `ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum`. There is `C` such
+that for every `f ∈ L²(E)`,
+
+`‖W₊(t) f‖_{L^q_t L^r_x} ≤ C ∑ⱼ 2^{jγ} ‖Pⱼ f‖₂`. -/
+theorem exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum_of_two_le [Nontrivial E] {q : ℝ≥0}
+    (hq : 2 ≤ q)
+    (hqr : 2 / (q : ℝ) + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
+      ((Module.finrank ℝ E : ℝ) - 1) / 2)
+    (hq2 : q = 2 → 3 < Module.finrank ℝ E) :
+    ∃ C : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure E),
+      (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
+      ∀ f : Lp ℂ 2 (volume : Measure E),
+        eLpNorm (fun t ↦ eLpNorm (halfWavePropagator ℂ t f) r volume) q volume ≤
+          C * ∑' j : ℤ, ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
+            Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹)) *
+              ‖Lp.fourierMultiplierCLM ℂ (m j) f‖ₑ := by
+  rcases hq.lt_or_eq with hq | rfl
+  · exact φ.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum hq hqr
+  · simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, div_self (two_ne_zero (α := ℝ))] at hqr ⊢
+    exact φ.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum_of_le_endpoint (hq2 rfl) hqr
+
+/-- **The Strichartz estimate for the backward half-wave propagator at every wave-admissible pair
+with `2 ≤ q < ∞`, with data in `\dot B^γ_{2,1}`.** Under the hypotheses of
+`ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum_of_two_le`, for `W₋(t) = W₊(-t)`
+there is `C` such that for every `f ∈ L²(E)`,
+
+`‖W₊(-t) f‖_{L^q_t L^r_x} ≤ C ∑ⱼ 2^{jγ} ‖Pⱼ f‖₂`. -/
+theorem exists_eLpNorm_eLpNorm_halfWavePropagator_neg_le_tsum_of_two_le [Nontrivial E]
+    {q : ℝ≥0} (hq : 2 ≤ q)
+    (hqr : 2 / (q : ℝ) + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
+      ((Module.finrank ℝ E : ℝ) - 1) / 2)
+    (hq2 : q = 2 → 3 < Module.finrank ℝ E) :
+    ∃ C : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure E),
+      (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
+      ∀ f : Lp ℂ 2 (volume : Measure E),
+        eLpNorm (fun t ↦ eLpNorm (halfWavePropagator ℂ (-t) f) r volume) q volume ≤
+          C * ∑' j : ℤ, ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
+            Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹)) *
+              ‖Lp.fourierMultiplierCLM ℂ (m j) f‖ₑ := by
+  obtain ⟨C, hC⟩ := φ.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum_of_two_le hq hqr hq2
   exact ⟨C, fun m hm f ↦ ((continuous_phasePropagator_apply _ f).aestronglyMeasurable
     |>.eLpNorm_eLpNorm_comp_neg).trans_le (hC m hm f)⟩
 

@@ -13,6 +13,7 @@ public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
+public import TauCeti.RepresentationTheory.RestrictScalars
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RingTheory.TensorProduct.Free
@@ -51,6 +52,8 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
   `F`-linear representation of `G`.
 * `Representation.periodInvariants B E ρ`: Fontaine's `D_B(V) = (B ⊗[F] V)^G`, as an `E`-module.
 * `Representation.periodInvariants.map B E f`: functoriality of `D_B` along an intertwining map.
+* `Representation.periodInvariantsLsmul B E ρ`: commuting coefficient action
+  `R →+* Module.End E D_B(ρ)` for an `R`-representation `ρ`.
 * `Representation.periodComparison B E ρ`: the comparison map `B ⊗[E] D_B(V) → B ⊗[F] V`.
 
 ## Main results
@@ -271,6 +274,28 @@ theorem periodInvariants.map_comp (g : ρ₂.IntertwiningMap ρ₃) (f : ρ₁.I
   ext x
   simp [LinearMap.baseChange_comp]
 
+/-- The commuting coefficient action `R →+* Module.End E D_B(ρ)` obtained by applying
+`periodInvariants.map` to the scalar multiplication intertwining maps of an `R`-representation
+`ρ`. -/
+def periodInvariantsLsmul {R : Type*} [CommSemiring R] [Algebra F R] [Module R V]
+    [IsScalarTower F R V] (ρ : Representation R G V) :
+    R →+* Module.End E ((ρ.restrictScalars F).periodInvariants B E) where
+  toFun r := periodInvariants.map B E (ρ₁ := ρ.restrictScalars F) (ρ₂ := ρ.restrictScalars F)
+    ⟨Algebra.lsmul F F V r, fun g ↦ LinearMap.ext fun v ↦ by simp⟩
+  map_one' := LinearMap.ext fun x ↦ Subtype.ext <| by simp [Module.End.one_eq_id]
+  map_mul' r₁ r₂ := LinearMap.ext fun x ↦ Subtype.ext <| by
+    simp [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_mul]
+  map_zero' := LinearMap.ext fun x ↦ Subtype.ext <| by simp
+  map_add' r₁ r₂ := LinearMap.ext fun x ↦ Subtype.ext <| by simp
+
+/-- Evaluation of `periodInvariantsLsmul` as an element of `B ⊗[F] V`. -/
+@[simp]
+theorem coe_periodInvariantsLsmul_apply {R : Type*} [CommSemiring R] [Algebra F R] [Module R V]
+    [IsScalarTower F R V] (ρ : Representation R G V) (r : R)
+    (x : (ρ.restrictScalars F).periodInvariants B E) :
+    (ρ.periodInvariantsLsmul B E r x : B ⊗[F] V) = (Algebra.lsmul F F V r).baseChange B x :=
+  periodInvariants.coe_map _ x
+
 /-- A representation equivalence `e : ρ₁.Equiv ρ₂` induces an `E`-linear equivalence between the
 period invariants `ρ₁.periodInvariants B E` and `ρ₂.periodInvariants B E`. -/
 def periodInvariantsEquiv (e : ρ₁.Equiv ρ₂) :
@@ -303,6 +328,13 @@ end Functoriality
 /-- **Fontaine's comparison map** `B ⊗[E] D_B(V) → B ⊗[F] V`, `b ⊗ x ↦ b • x`. -/
 def periodComparison : B ⊗[E] ρ.periodInvariants B E →ₗ[B] B ⊗[F] V :=
   (ρ.periodInvariants B E).subtype.liftBaseChange B
+
+/-- Explicit formula for `periodComparison` as `liftBaseChange` of the `periodInvariants` inclusion
+(exported as a theorem because `periodComparison` is not `@[expose]` across `module`
+boundaries, so `rw [periodComparison]` and `periodComparison.eq_1` are unavailable in downstream
+modules). -/
+theorem periodComparison_def :
+    ρ.periodComparison B E = (ρ.periodInvariants B E).subtype.liftBaseChange B := by rfl
 
 variable {B E} in
 /-- The comparison map on pure tensors. -/

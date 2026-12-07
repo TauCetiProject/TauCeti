@@ -16,6 +16,7 @@ public import TauCeti.RepresentationTheory.Induction.ClassFunction
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.Data.Fin.Basic
+import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.GroupTheory.SemidirectProduct.TwistedRoot
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TwistedRoot
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Parabolic.Induction
@@ -72,6 +73,10 @@ of `E_m` descends simultaneously to `F` over `k` and to `F'` over `k'`.
   the Möbius inverse `μ = 𝟙⁻¹`, and rank-induction descent.
 * `TauCeti.HallAlgebra.LiftsTo.toClassFunction_mem_span_character`: a lift along the trivial
   extension `k' = k` restricts to a `Z`-linear combination of characters of `GL_n(k)`.
+* `TauCeti.HallAlgebra.LiftsTo.zero_card_aut_smul_constOne`,
+  `TauCeti.HallAlgebra.LiftsTo.add_card_aut_smul_constOne`: for a nontrivial extension `k ⊊ k'`,
+  `LiftsTo Z 0 (|Gal(k'/k)| • constOne)` holds, so `LiftsTo Z A A'` implies
+  `LiftsTo Z A (A' + |Gal(k'/k)| • constOne)`.
 
 ## References
 
@@ -363,9 +368,8 @@ theorem DescendsTo.indClassFun_parabolic [Finite k₀] {ι : Type*} [Fintype ι]
       (∏ a : ι, rankPart (Fintype.card {i // b i = a}) (Y a)) := by
   classical
   intro σ hσ s γ hs hγ
-  have hord : orderOf (MulAction.toPermHom (k' ≃ₐ[k] k') k' σ) = orderOf σ :=
-    orderOf_injective _ (fun _ _ h ↦ AlgEquiv.ext fun x ↦ by simpa using Equiv.congr_fun h x) σ
-  obtain ⟨ρ, hρ, hρ_adj⟩ := exists_isTwistedRoot_glMapMulAut (n := n) σ hord
+  obtain ⟨ρ, hρ, hρ_adj⟩ :=
+    exists_isTwistedRoot_glMapMulAut (n := n) σ (MulAction.orderOf_toPerm _ k' σ)
   have hσ' : Set.range (algebraMap k₀ k') = Function.fixedPoints (σ • ·) := by
     simpa only [AlgEquiv.smul_def] using hσ
   let e : GL n k₀ ≃* fixedSubgroup (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom :=
@@ -533,6 +537,47 @@ theorem LiftsTo.exists_of_pointwiseMul_moebius {F B E : HallAlgebra k}
   obtain ⟨C, hC⟩ := hI.exists_neg_of_pointwiseMul_moebius hFB hE hF
   exact ⟨C * HallAlgebra.constOne,
     by simpa only [neg_mul, hFB, neg_neg] using hC.mul LiftsTo.constOne⟩
+
+/-- For a nontrivial extension of finite fields `k ⊊ k'`, the zero function on `k` lifts to
+`|Gal(k'/k)| • constOne` on `k'`, witnessed by the character induced from the trivial character
+of the normal subgroup `GL_m(k')`. -/
+theorem LiftsTo.zero_card_aut_smul_constOne {Z : Type*} [CommSemiring Z] [Algebra Z ℂ]
+    (hproper : ¬Function.Surjective (algebraMap k k')) :
+    LiftsTo Z (0 : HallAlgebra k)
+      ((Nat.card (k' ≃ₐ[k] k') : ℂ) • (HallAlgebra.constOne : HallAlgebra k')) := by
+  classical
+  rw [liftsTo_iff_forall]
+  intro m
+  let H : Subgroup (GalSemidirect k k' (Fin m)) :=
+    (SemidirectProduct.rightHom (N := GL (Fin m) k') (G := k' ≃ₐ[k] k')
+      (φ := glMapMulAut (Fin m) k' (k' ≃ₐ[k] k'))).ker
+  have : H.Normal := MonoidHom.normal_ker _
+  have : H.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  rw [hasCommonLift_iff]
+  refine ⟨H.indClassFun (1 : H → ℂ),
+    Subgroup.indClassFun_mem_span_character H one_mem_span_character, ?_, ?_⟩
+  · rw [descendsTo_iff_forall]
+    intro σ hσ s γ hs _
+    have hσ1 : σ ≠ 1 := fun h1 ↦ hproper fun x ↦ hσ.ge (by simp [h1, Function.IsFixedPt])
+    have hsH : s ∉ H := fun hs_mem ↦ hσ1 (by simpa [H, hs] using hs_mem)
+    simp [Subgroup.indClassFun_apply_of_notMem H (1 : H → ℂ) hsH]
+  · rw [descendsTo_self_iff]
+    funext g
+    have hgH : inl g ∈ H := by simp [H]
+    have h1 : (1 : H → ℂ) = fun x : H ↦ (1 : GalSemidirect k k' (Fin m) → ℂ) x := by
+      ext _; simp
+    rw [h1, H.indClassFun_comp_subtype_apply_of_normal (fun _ _ ↦ rfl) (inl g)]
+    simp only [hgH, ↓reduceIte, Pi.one_apply, nsmul_eq_mul, mul_one,
+      toClassFunction_apply, HallAlgebra.smul_apply, HallAlgebra.constOne_apply]
+    simp only [H, SemidirectProduct.index_ker_rightHom]
+
+/-- For a nontrivial extension of finite fields `k ⊊ k'`, the relation `LiftsTo Z A A'` does not
+determine `A'` from `A`: it also implies `LiftsTo Z A (A' + |Gal(k'/k)| • constOne)`. -/
+theorem LiftsTo.add_card_aut_smul_constOne {Z : Type*} [CommSemiring Z] [Algebra Z ℂ]
+    (hproper : ¬Function.Surjective (algebraMap k k')) {A : HallAlgebra k} {A' : HallAlgebra k'}
+    (h : LiftsTo Z A A') :
+    LiftsTo Z A (A' + (Nat.card (k' ≃ₐ[k] k') : ℂ) • (HallAlgebra.constOne : HallAlgebra k')) := by
+  simpa using h.add (LiftsTo.zero_card_aut_smul_constOne hproper)
 
 end Basic
 

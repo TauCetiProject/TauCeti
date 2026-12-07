@@ -26,7 +26,10 @@ inputs `β, …, β` keep their composite terms and their differential and produ
 inputs; their terms in the right inputs combine into insertions of the curvature
 `d β + β * β = 0`. The sum is infinite in general, and the construction needs a boundedness
 hypothesis: the operations vanish from some number of right inputs on, for each number of left
-inputs, on the tuples of elements of a set containing `β` and `d β`.
+inputs, on the tuples of elements of a set containing `β` and `d β`. For an element `β` that is
+not a Maurer–Cartan element, the same computation expresses the relations of the twisted operations
+through the insertions of its curvature
+(`TauCeti.UngradedAInfinityBimodule.twistedLeftAct_stasheff_add_sum_eq_zero`).
 
 A left `A∞` module over `B` is a right `A∞` module over the opposite algebra `Bᵐᵒᵖ`, with the order
 of the algebra inputs reversed and the differential `op ∘ d ∘ unop`
@@ -73,6 +76,11 @@ alike.
 
 * `TauCeti.UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum`: the twisted operations as
   finite sums.
+* `TauCeti.UngradedAInfinityBimodule.exists_forall_le_eq_zero`: a bound on the number of right
+  inputs from which a family vanishes, uniform in the number of left inputs up to `i`.
+* `TauCeti.UngradedAInfinityBimodule.twistedLeftAct_stasheff_add_sum_eq_zero`: for any `β`, the
+  relations of the twisted operations plus the insertions of the curvature `d β + β * β` sum to
+  zero.
 * `TauCeti.UngradedAInfinityBimodule.twistedLeftAct_stasheff`: the twisted operations satisfy the
   `A∞` relations of a left module.
 * `TauCeti.UngradedAInfinityBimodule.twistedLeftModule_act`: the operations of the module over
@@ -241,29 +249,40 @@ private theorem sum_stasheffMul_left_const
     rw [sum_comm]
 
 /-- The terms in the right inputs of the relations of a family with right inputs `β, …, β`, summed
-over at most `N₀` right inputs, vanish when `β` is a Maurer–Cartan element and the family vanishes
-with `N₀` right inputs: the differential terms with `n` right inputs and the product terms with
-`n + 1` right inputs combine into insertions of `d β + β * β = 0`. -/
-private theorem sum_stasheff_right_const (hβ : dA β + β * β = 0)
+over at most `N₀` right inputs, are the insertions of the curvature `d β + β * β` into fewer than
+`N₀` right inputs, when the family vanishes with `N₀` right inputs: the differential terms with `n`
+right inputs and the product terms with `n + 1` right inputs combine into these insertions. -/
+private theorem sum_stasheff_right_const_eq_sum
     (g : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (P →ₗ[R] Q)) {N₀ : ℕ}
     (hlast : ∀ l : Fin N₀, g N₀ (Function.update (fun _ => β) l (dA β)) = 0) (m : P) :
     ∑ N ∈ range (N₀ + 1), (ungradedStasheffDiff g dA N (fun _ => β) m +
-      ungradedStasheffMul g N (fun _ => β) m) = 0 := by
+      ungradedStasheffMul g N (fun _ => β) m) =
+      ∑ N ∈ range N₀, ∑ l : Fin N, g N (Function.update (fun _ => β) l (dA β + β * β)) m := by
   rw [sum_add_distrib, sum_range_succ, sum_range_succ' (fun N =>
     ungradedStasheffMul g N (fun _ => β) m), ungradedStasheffMul_zero_apply, add_zero,
     ungradedStasheffDiff_apply]
   simp only [hlast, LinearMap.zero_apply, sum_const_zero, add_zero, ungradedStasheffDiff_apply,
     ungradedStasheffMul_succ_apply, Fin.contractNth_castSucc_const, ← sum_add_distrib]
-  refine sum_eq_zero fun N _ => sum_eq_zero fun l _ => ?_
-  rw [← LinearMap.add_apply, ← MultilinearMap.map_update_add, hβ,
-    (g N).map_coord_zero l (Function.update_self _ _ _), LinearMap.zero_apply]
+  refine sum_congr rfl fun N _ => sum_congr rfl fun l _ => ?_
+  rw [← LinearMap.add_apply, ← MultilinearMap.map_update_add]
+
+/-- The terms in the right inputs of the relations of a family with right inputs `β, …, β`, summed
+over at most `N₀` right inputs, vanish when `β` is a Maurer–Cartan element and the family vanishes
+with `N₀` right inputs: the curvature `d β + β * β` they insert is `0`. -/
+private theorem sum_stasheff_right_const (hβ : dA β + β * β = 0)
+    (g : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (P →ₗ[R] Q)) {N₀ : ℕ}
+    (hlast : ∀ l : Fin N₀, g N₀ (Function.update (fun _ => β) l (dA β)) = 0) (m : P) :
+    ∑ N ∈ range (N₀ + 1), (ungradedStasheffDiff g dA N (fun _ => β) m +
+      ungradedStasheffMul g N (fun _ => β) m) = 0 := by
+  rw [sum_stasheff_right_const_eq_sum g hlast, hβ]
+  simp
 
 end Families
 
 /-- A bound for the number of right inputs from `U` from which a family vanishes, uniform in the
 number `p ≤ i` of left inputs: the specialization of Mathlib's `Set.Finite.eventually_all` to
 `Filter.atTop` and the finitely many `p ≤ i`. -/
-private theorem exists_forall_le_eq_zero {P Q : Type*} [AddCommGroup P] [Module R P]
+theorem exists_forall_le_eq_zero {P Q : Type*} [AddCommGroup P] [Module R P]
     [AddCommGroup Q] [Module R Q]
     (act : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
       (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (P →ₗ[R] Q))) {U : Set A}
@@ -274,6 +293,53 @@ private theorem exists_forall_le_eq_zero {P Q : Type*} [AddCommGroup P] [Module 
   obtain ⟨K, hK⟩ := Filter.eventually_atTop.1 <|
     (Set.finite_Iic i).eventually_all.2 fun p _ => Filter.eventually_atTop.2 (hU p)
   exact ⟨K, fun p hp n hn => hK n hn p hp⟩
+
+variable (β) in
+/-- **The relations of the twisted operations plus the insertions of the curvature sum to zero.**
+Let `β ∈ A` be any element, and suppose that the operations `m_{p,1,n}` with `p ≤ i` left inputs
+vanish for `n ≥ K` on every tuple of elements of a set `U` containing `β`, `d β` and the curvature
+`d β + β * β`. Then the left-hand side of the relation of length `i` of a left `A∞` module for the
+twisted operations `m^β`, plus the sum over `n < K` and the `n` slots of
+`m_{i,1,n}(b₁, …, bᵢ, m, β, …, β, d β + β * β, β, …, β)`, the curvature inserted once, is zero. When
+`β` is a Maurer–Cartan element these insertions vanish
+(`TauCeti.UngradedAInfinityBimodule.twistedLeftAct_stasheff`). -/
+theorem twistedLeftAct_stasheff_add_sum_eq_zero {U : Set A} (hβU : β ∈ U) (hdβU : dA β ∈ U)
+    (hcU : dA β + β * β ∈ U) {i K : ℕ}
+    (hU : ∀ p ≤ i, ∀ n, K ≤ n → ∀ (b : Fin p → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      Mm.act p n b u = 0)
+    (b : Fin i → B) (m : M) :
+    ∑ p : Fin (i + 1), Mm.twistedLeftAct β p (fun l => b ⟨l, by omega⟩)
+        (Mm.twistedLeftAct β (i - p) (fun l => b ⟨p + l, by omega⟩) m) +
+      ungradedStasheffDiff (Mm.twistedLeftAct β) dB i b m +
+      ungradedStasheffMul (Mm.twistedLeftAct β) i b m +
+      ∑ n ∈ range K, ∑ l : Fin n,
+        Mm.act i n b (Function.update (fun _ => β) l (dA β + β * β)) m = 0 := by
+  have hupd {n : ℕ} (l : Fin n) {c : A} (hc : c ∈ U) (t : Fin n) :
+      Function.update (fun _ => β) l c t ∈ U := by
+    rcases eq_or_ne t l with rfl | ht
+    · rwa [Function.update_self]
+    · rwa [Function.update_of_ne ht]
+  have hc (p : ℕ) (hp : p ≤ i) (n : ℕ) (hn : K ≤ n) (b' : Fin p → B) :
+      Mm.act p n b' (fun _ => β) = 0 :=
+    hU p hp n hn b' _ fun _ => hβU
+  have hT (N₀ : ℕ) (hN₀ : K ≤ N₀) (p : ℕ) (hp : p ≤ i) :
+      Mm.twistedLeftAct β p = ∑ n ∈ range N₀, ungradedBimoduleLeftFamily Mm.act n (fun _ => β) p :=
+    Mm.twistedLeftAct_eq_sum β fun n hn => hc p hp n (hN₀.trans hn)
+  -- The relations with at most `2 K` right inputs `β`, summed.
+  have h := sum_eq_zero (s := range (2 * K + 1)) fun N _ => Mm.stasheff i N b (fun _ => β) m
+  simp only [sum_add_distrib] at h
+  rw [sum_ungradedBimoduleComp_const _ _ _ _ hc hc (hT K le_rfl) (hT K le_rfl),
+    sum_stasheffDiff_left_const _ _ (hT _ (by omega) i le_rfl),
+    sum_stasheffMul_left_const _ _ (hT _ (by omega)), add_assoc, ← sum_add_distrib,
+    sum_stasheff_right_const_eq_sum _ (fun l => hU i le_rfl _ (by omega) b _ (hupd l hdβU))] at h
+  -- The curvature insertions into at least `K` right inputs vanish.
+  have hK : ∑ n ∈ range (2 * K), ∑ l : Fin n,
+      Mm.act i n b (Function.update (fun _ => β) l (dA β + β * β)) m =
+        ∑ n ∈ range K, ∑ l : Fin n,
+          Mm.act i n b (Function.update (fun _ => β) l (dA β + β * β)) m :=
+    (sum_subset (range_subset_range.mpr (by omega)) fun n _ hn => sum_eq_zero fun l _ => by
+      rw [hU i le_rfl n (by simpa using hn) b _ (hupd l hcU), LinearMap.zero_apply]).symm
+  rwa [hK] at h
 
 variable (β) in
 /-- **The twisted operations satisfy the `A∞` relations of a left module.** Let `β` be a
@@ -293,23 +359,18 @@ theorem twistedLeftAct_stasheff (hβ : dA β + β * β = 0) {U : Set A} (hβU : 
       ungradedStasheffMul (Mm.twistedLeftAct β) i b m = 0 := by
   -- One bound `K` serves for all numbers of left inputs up to `i`.
   obtain ⟨K, hv⟩ := exists_forall_le_eq_zero Mm.act hU i
-  have hc (p : ℕ) (hp : p ≤ i) (n : ℕ) (hn : K ≤ n) (b' : Fin p → B) :
-      Mm.act p n b' (fun _ => β) = 0 :=
-    hv p hp n hn b' _ fun _ => hβU
-  have hT (N₀ : ℕ) (hN₀ : K ≤ N₀) (p : ℕ) (hp : p ≤ i) :
-      Mm.twistedLeftAct β p = ∑ n ∈ range N₀, ungradedBimoduleLeftFamily Mm.act n (fun _ => β) p :=
-    Mm.twistedLeftAct_eq_sum β fun n hn => hc p hp n (hN₀.trans hn)
-  -- The relations with at most `2 K` right inputs `β`, summed.
-  have h := sum_eq_zero (s := range (2 * K + 1)) fun N _ => Mm.stasheff i N b (fun _ => β) m
-  simp only [sum_add_distrib] at h
-  rw [sum_ungradedBimoduleComp_const _ _ _ _ hc hc (hT K le_rfl) (hT K le_rfl),
-    sum_stasheffDiff_left_const _ _ (hT _ (by omega) i le_rfl),
-    sum_stasheffMul_left_const _ _ (hT _ (by omega)), add_assoc, ← sum_add_distrib,
-    sum_stasheff_right_const hβ _ (fun l => hv i le_rfl _ (by omega) b _ fun t => by
-      rcases eq_or_ne t l with rfl | ht
-      · rwa [Function.update_self]
-      · rwa [Function.update_of_ne ht]), add_zero] at h
-  exact h
+  -- A tuple with a zero entry is killed by multilinearity, so `0` may join `U`.
+  have hv' (p : ℕ) (hp : p ≤ i) (n : ℕ) (hn : K ≤ n) (b' : Fin p → B) (u : Fin n → A)
+      (hu : ∀ l, u l ∈ insert 0 U) : Mm.act p n b' u = 0 := by
+    by_cases h0 : ∃ l, u l = 0
+    · obtain ⟨l, hl⟩ := h0
+      exact (Mm.act p n b').map_coord_zero l hl
+    · push Not at h0
+      exact hv p hp n hn b' u fun l => (hu l).resolve_left (h0 l)
+  have h := Mm.twistedLeftAct_stasheff_add_sum_eq_zero β (Set.mem_insert_of_mem _ hβU)
+    (Set.mem_insert_of_mem _ hdβU) (hβ ▸ Set.mem_insert _ _) hv' b m
+  simpa only [hβ, MultilinearMap.map_update_zero, LinearMap.zero_apply, sum_const_zero,
+    add_zero] using h
 
 variable (β) in
 /-- **The bimodule twisted by a Maurer–Cartan element, as a module over the opposite algebra.**
@@ -581,7 +642,8 @@ noncomputable def twistedLeftModuleHom (f : UngradedAInfinityBimoduleHom Mm Mm')
       f.map i n b u = 0) :
     UngradedAInfinityRightModuleHom (Mm.twistedLeftModule β hβ hβU hdβU hU)
       (Mm'.twistedLeftModule β hβ hβU hdβU hU') :=
-  UngradedAInfinityRightModuleHom.ofLeft (f.twistedLeftMap β)
+  UngradedAInfinityRightModuleHom.ofLeft (Mm.twistedLeftModule_act hβ hβU hdβU hU)
+    (Mm'.twistedLeftModule_act hβ hβU hdβU hU') (f.twistedLeftMap β)
     (f.twistedLeftMap_stasheff β hβ hβU hdβU hU hU' hUf)
 
 /-- The component `f_{n+1}(·, c₁, …, cₙ)` of the morphism of twisted modules over `Bᵐᵒᵖ` is the
@@ -597,7 +659,7 @@ theorem twistedLeftModuleHom_map (f : UngradedAInfinityBimoduleHom Mm Mm')
       f.map i n b u = 0) (n : ℕ) (c : Fin n → Bᵐᵒᵖ) :
     (f.twistedLeftModuleHom β hβ hβU hdβU hU hU' hUf).map n c =
       f.twistedLeftMap β n fun l => unop (c (Fin.rev l)) :=
-  UngradedAInfinityRightModuleHom.ofLeft_map _ _ n c
+  UngradedAInfinityRightModuleHom.ofLeft_map _ _ _ _ n c
 
 /-- With no left input, the twisted component of the identity morphism is the identity. -/
 @[simp]
@@ -722,7 +784,8 @@ noncomputable def twistedLeftModuleHomotopy (H : Homotopy f g) (hβ : dA β + β
       H.map i n b u = 0) :
     UngradedAInfinityRightModuleHom.Homotopy (f.twistedLeftModuleHom β hβ hβU hdβU hU hU' hUf)
       (g.twistedLeftModuleHom β hβ hβU hdβU hU hU' hUg) :=
-  UngradedAInfinityRightModuleHom.Homotopy.ofLeft (f.twistedLeftMap β)
+  UngradedAInfinityRightModuleHom.Homotopy.ofLeft (Mm.twistedLeftModule_act hβ hβU hdβU hU)
+    (Mm'.twistedLeftModule_act hβ hβU hdβU hU') (f.twistedLeftMap β)
     (f.twistedLeftModuleHom_map hβ hβU hdβU hU hU' hUf) (g.twistedLeftMap β)
     (g.twistedLeftModuleHom_map hβ hβU hdβU hU hU' hUg) (H.twistedLeftMap β)
     (H.twistedLeftMap_stasheff β hβ hβU hdβU hU hU' hUf hUg hUH)
@@ -744,8 +807,8 @@ theorem twistedLeftModuleHomotopy_map (H : Homotopy f g) (hβ : dA β + β * β 
       H.map i n b u = 0) (n : ℕ) (c : Fin n → Bᵐᵒᵖ) :
     (H.twistedLeftModuleHomotopy β hβ hβU hdβU hU hU' hUf hUg hUH).map n c =
       H.twistedLeftMap β n fun l => unop (c (Fin.rev l)) :=
-  UngradedAInfinityRightModuleHom.Homotopy.ofLeft_map (f.twistedLeftMap β) _ (g.twistedLeftMap β) _
-    (H.twistedLeftMap β) _ n c
+  UngradedAInfinityRightModuleHom.Homotopy.ofLeft_map _ _ (f.twistedLeftMap β) _
+    (g.twistedLeftMap β) _ (H.twistedLeftMap β) _ n c
 
 end Homotopy
 

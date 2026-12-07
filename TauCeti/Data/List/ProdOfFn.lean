@@ -9,6 +9,8 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Data.Fintype.Fin
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.End
 import Mathlib.Data.List.OfFn
@@ -49,6 +51,12 @@ letters by `x` (`List.prod_take_ofFn_conj`, `List.prod_ofFn_conj`).
 For a natural-indexed family `b`, the product `b 0 ⋯ b (n - 1)` of its first `n` entries splits
 off its last entry (`List.prod_ofFn_val_succ`), only reads the entries below `n`
 (`List.prod_ofFn_val_congr`) and splits along a concatenation (`List.prod_ofFn_val_add`).
+
+For an element `d` satisfying `d * x j = x j * d + c j` in a semiring, commuting `d` past
+`(ofFn x).prod` replaces one factor `x r` by `c r` in each summand
+(`List.mul_prod_ofFn_of_commutator`). For pairwise-commuting factors `x` in a monoid, multiplying
+`x r` on the left of the product with the `r`-th factor replaced by `1` recovers `(ofFn x).prod`
+(`List.mul_prod_ofFn_ite_one_eq_prod_ofFn`).
 -/
 
 public section
@@ -260,5 +268,46 @@ theorem prod_ofFn_val_add (b : ℕ → M) (p d : ℕ) :
   simp only [ofFn_add, prod_append, Fin.val_castLE, Fin.val_natAdd]
 
 end Nat
+
+/-- Commuting an element `d` past `(ofFn x).prod` when `d * x j = x j * d + c j` replaces one
+factor `x r` by `c r` in each summand. -/
+theorem mul_prod_ofFn_of_commutator {R : Type*} [Semiring R] {k : ℕ} (d : R) (x c : Fin k → R)
+    (hdx : ∀ j, d * x j = x j * d + c j) :
+    d * (ofFn x).prod =
+      (ofFn x).prod * d +
+        ∑ r : Fin k, (ofFn fun j : Fin k ↦ if j = r then c r else x j).prod := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [ofFn_succ, prod_cons, ← mul_assoc, hdx 0, add_mul, mul_assoc,
+      ih (fun i ↦ x i.succ) (fun i ↦ c i.succ) (fun j ↦ hdx j.succ),
+      mul_add, ← mul_assoc, Fin.sum_univ_succ, Finset.mul_sum, ← add_assoc,
+      add_right_comm _ _ (c 0 * _)]
+    have h0 : c 0 * (ofFn fun i ↦ x i.succ).prod =
+        (ofFn fun j : Fin (k + 1) ↦ if j = 0 then c 0 else x j).prod := by
+      rw [ofFn_succ, prod_cons]
+      simp [Fin.succ_ne_zero]
+    rw [h0]
+    congr 1
+    refine Finset.sum_congr rfl fun r _ ↦ ?_
+    rw [ofFn_succ, prod_cons]
+    simp [(Fin.succ_ne_zero r).symm]
+
+/-- For pairwise-commuting factors `x`, multiplying `x r` on the left of the product with the
+`r`-th factor replaced by `1` recovers `(ofFn x).prod`. -/
+theorem mul_prod_ofFn_ite_one_eq_prod_ofFn {M : Type*} [Monoid M] {k : ℕ} (x : Fin k → M)
+    (r : Fin k) (hcomm : ∀ i j, Commute (x i) (x j)) :
+    x r * (ofFn fun j : Fin k ↦ if j = r then 1 else x j).prod = (ofFn x).prod := by
+  induction k with
+  | zero => exact r.elim0
+  | succ k ih =>
+    refine Fin.cases ?_ ?_ r
+    · rw [ofFn_succ, ofFn_succ, prod_cons, prod_cons]
+      simp [Fin.succ_ne_zero]
+    · intro r'
+      rw [ofFn_succ, ofFn_succ, prod_cons, prod_cons]
+      simp only [(Fin.succ_ne_zero r').symm, ↓reduceIte, Fin.succ_inj]
+      rw [← mul_assoc, (hcomm r'.succ 0).eq, mul_assoc,
+        ih (fun i ↦ x i.succ) r' (fun i j ↦ hcomm i.succ j.succ)]
 
 end List
