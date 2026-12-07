@@ -20,9 +20,11 @@ the iterated weak derivatives as iterated gradients instead. This file shows tha
 finite `W^{k,p}(Ω)` norm is represented by an element of `Wkp volume Ω p k` whose norm is at most
 `eLpNormWkp p Ω k u` (`TauCeti.exists_wkp_norm_le_eLpNormWkp`). Bounds stated with
 `eLpNormWkp`, such as the interior estimates of elliptic equations, thereby become bounds in the
-space `Wkp`, to which Rellich's theorem applies. The analogue for the space `TauCeti.W1p` is
-`TauCeti.exists_w1p_enorm_le_eLpNormWkp`. Conversely, `TauCeti.Wkp.eLpNormWkp_value_le`
-bounds the extended norm of the value of a `Wkp` element by `k + 1` times its norm.
+space `Wkp`, to which Rellich's theorem applies; for maps into a finite-dimensional space this
+is done coordinatewise in a basis (`Module.Basis.exists_forall_wkp_repr_le`). The analogue for
+the space `TauCeti.W1p` is `TauCeti.exists_w1p_enorm_le_eLpNormWkp`. Conversely,
+`TauCeti.Wkp.eLpNormWkp_value_le` bounds the extended norm of the value of a `Wkp` element by
+`k + 1` times its norm.
 
 The proof builds a chain of iterated weak gradients from the weak derivatives realizing the norm,
 reading the first derivative through the inverse Riesz isomorphism, which has norm at most one,
@@ -35,6 +37,8 @@ and bounds the norm of the element of `Wkp` built from the chain by
   element of `Wkp volume Ω p k` of no larger norm.
 * `TauCeti.Wkp.eLpNormWkp_value_le`: the extended norm of the value of an element of
   `Wkp volume Ω p k` is at most `k + 1` times its norm.
+* `Module.Basis.exists_forall_wkp_repr_le`: maps into a finite-dimensional space with uniformly
+  bounded `W^{k,p}(Ω)` norms have coordinates uniformly bounded in `Wkp volume Ω p k`.
 -/
 
 public section
@@ -166,3 +170,28 @@ theorem Wkp.eLpNormWkp_value_le {k : ℕ}
     ring
 
 end TauCeti
+
+namespace Module.Basis
+
+open TauCeti
+open scoped NNReal
+
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {Ω : Opens ℂ}
+
+/-- **Uniform bounds in coordinates.** Maps `u n` into a finite-dimensional real normed space
+whose `W^{k,p}(Ω)` norms are bounded by one constant have coordinates in a basis `b` bounded in
+the space `Wkp volume Ω p k`, uniformly in `n`. -/
+theorem exists_forall_wkp_repr_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] {ι κ : Type*} (b : Module.Basis ι ℝ V) (i : ι) {k : ℕ}
+    {u : κ → ℂ → V} {R : ℝ≥0} (hR : ∀ n, eLpNormWkp p Ω k (u n) ≤ R) :
+    ∃ R' : ℝ, ∀ n, ∃ y : Wkp volume Ω p k,
+      ‖y‖ ≤ R' ∧ Wkp.value k y =ᵐ[volume.restrict Ω] fun z => b.repr (u n z) i := by
+  let c : V →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (b.coord i)
+  have hcR : ‖c‖ₑ * (R : ℝ≥0∞) ≠ ∞ := ENNReal.mul_ne_top eNorm_ne_top ENNReal.coe_ne_top
+  refine ⟨(‖c‖ₑ * R).toReal, fun n => ?_⟩
+  have hcn : eLpNormWkp p Ω k (fun z => c (u n z)) ≤ ‖c‖ₑ * R :=
+    (eLpNormWkp_clm_comp_le c).trans (by gcongr; exact hR n)
+  obtain ⟨y, hy, hyn⟩ := exists_wkp_norm_le_eLpNormWkp (ne_top_of_le_ne_top hcR hcn)
+  exact ⟨y, (ENNReal.ofReal_le_iff_le_toReal hcR).1 (hyn.trans hcn), by simpa [c] using hy⟩
+
+end Module.Basis
