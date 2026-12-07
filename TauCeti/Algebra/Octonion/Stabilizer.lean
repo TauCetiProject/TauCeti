@@ -318,13 +318,13 @@ theorem graphAut_mul_specialLinearAut_mul_graphAut (A : SpecialLinearGroup (Fin 
   have hadj : (SpecialLinearGroup.typeAGraphAutomorphism 2 R A : Matrix (Fin 3) (Fin 3) R).adjugate
       = (typeAGraphConjugator 2 R : Matrix (Fin 3) (Fin 3) R) * (A : Matrix (Fin 3) (Fin 3) R)ᵀ *
         typeAGraphConjugator 2 R := by
-    rw [← SpecialLinearGroup.coe_inv, ← map_inv, SpecialLinearGroup.coe_typeAGraphAutomorphism_two,
-      SpecialLinearGroup.coe_inv, adjugate_adjugate _ (by simp), A.prop, one_pow, one_smul]
+    rw [← SpecialLinearGroup.coe_inv, ← map_inv, SpecialLinearGroup.coe_typeAGraphAutomorphism,
+      hQt, SpecialLinearGroup.coe_inv, adjugate_adjugate _ (by simp), A.prop, one_pow, one_smul]
   ext x : 2
   refine Octonion.ext ?_ ?_ ?_ ?_
   · simp
   · simp
-  · simp [SpecialLinearGroup.coe_typeAGraphAutomorphism_two, ← mulVec_mulVec, mulVec_neg]
+  · simp [SpecialLinearGroup.coe_typeAGraphAutomorphism, hQt, ← mulVec_mulVec, mulVec_neg]
   · simp [hadj, ← mulVec_mulVec, transpose_mul, hQt, mulVec_neg]
 
 /-! ### The setwise stabilizer -/
