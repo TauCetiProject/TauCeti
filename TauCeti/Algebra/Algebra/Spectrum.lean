@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
-import TauCeti.FieldTheory.Minpoly.AlgHom
+import TauCeti.RingTheory.Ideal.Quotient.AlgHom
 
 /-!
 # Spectra under unit-reflecting algebra homomorphisms, of `1 + k a`, and of integral elements
