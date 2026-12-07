@@ -136,8 +136,7 @@ theorem mem_interlacingWeights {l : DominantWeight (n + 1)} {m : DominantWeight 
 /-- **Interlacing from column splitting.** If `μ` has row lengths `γ.rowLen i + κ'.rowLen i` for
 `i < n + 1` and `μ₀` satisfies `μ₀.rowLen i + d = γ.rowLen (i + 1) + κ'.rowLen i` for `i < n`,
 then the shifted dominant weight `(weightOfShape n μ₀).shift (e + d)` interlaces
-`(weightOfShape (n + 1) μ).shift e`, with successive gaps `γ.rowLen i - γ.rowLen (i + 1)` and
-`κ'.rowLen i - κ'.rowLen (i + 1)`. -/
+`(weightOfShape (n + 1) μ).shift e`. -/
 theorem mem_interlacingWeights_of_rowLen_split {μ μ₀ γ κ' : YoungDiagram} {e : ℤ} {d : ℕ}
     (hμ : ∀ i : Fin (n + 1), μ.rowLen i = γ.rowLen i + κ'.rowLen i)
     (hμ₀ : ∀ i : Fin n, μ₀.rowLen i + d = γ.rowLen (i + 1) + κ'.rowLen i) :

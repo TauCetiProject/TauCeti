@@ -8,16 +8,13 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.DirectSum.TensorProduct
 public import Mathlib.RepresentationTheory.Rep.Basic
-import TauCeti.RepresentationTheory.Intertwining.DirectSum
 
 /-!
 # Direct sums of representations
 
 An intertwining map into a finite direct sum is determined by its components
-(`Representation.IntertwiningMap.directSumLinearEquiv`, for carriers in arbitrary universes),
-dually an intertwining map out of a direct sum is determined by its restrictions to the summands
-(`Representation.IntertwiningMap.directSumLeftLinearEquiv`), and so is a morphism of `Rep`
-(`Rep.homDirectSumLinearEquiv`). The resulting linear equivalences let
+(`Representation.IntertwiningMap.directSumLinearEquiv`, for carriers in arbitrary universes), and
+so is a morphism of `Rep` (`Rep.homDirectSumLinearEquiv`). The resulting linear equivalences let
 dimension computations use a concrete direct-sum representation without replacing it by a
 categorical biproduct.
 
@@ -196,37 +193,6 @@ theorem directSumLinearEquiv_comp {V' : Type*} [AddCommMonoid V'] [Module k V']
     (i : ι) : directSumLinearEquiv τ' σ (f.comp g) i = (directSumLinearEquiv τ σ f i).comp g := by
   ext x
   simp
-
-/-- Intertwining maps out of a direct sum are families of intertwining maps out of its summands.
-The carriers may lie in different universes. -/
-noncomputable def directSumLeftLinearEquiv {ι : Type*} [DecidableEq ι] {W : ι → Type*}
-    [∀ i, AddCommMonoid (W i)] [∀ i, Module k (W i)]
-    (σ : ∀ i, Representation k G (W i)) (τ : Representation k G V) :
-    IntertwiningMap (directSum σ) τ ≃ₗ[k] ∀ i, IntertwiningMap (σ i) τ where
-  toFun f i := f.comp (IntertwiningMap.lof σ i)
-  invFun := IntertwiningMap.directSumToModule
-  left_inv _ := IntertwiningMap.directSum_ext fun i ↦ IntertwiningMap.directSumToModule_comp_lof _ i
-  right_inv f := funext fun i ↦ IntertwiningMap.directSumToModule_comp_lof f i
-  map_add' _ _ := funext fun _ ↦ ext <| LinearMap.ext fun _ ↦ rfl
-  map_smul' _ _ := funext fun _ ↦ ext <| LinearMap.ext fun _ ↦ rfl
-
-/-- The `i`-th summand intertwining map is the restriction along `DirectSum.lof`. -/
-@[simp]
-theorem directSumLeftLinearEquiv_apply {ι : Type*} [DecidableEq ι] {W : ι → Type*}
-    [∀ i, AddCommMonoid (W i)] [∀ i, Module k (W i)]
-    (σ : ∀ i, Representation k G (W i)) (τ : Representation k G V)
-    (f : IntertwiningMap (directSum σ) τ) (i : ι) (v : W i) :
-    directSumLeftLinearEquiv σ τ f i v = f (DirectSum.lof k ι W i v) := by
-  simp [directSumLeftLinearEquiv]
-
-/-- The inverse evaluates on the `i`-th summand by the `i`-th intertwining map. -/
-@[simp]
-theorem directSumLeftLinearEquiv_symm_lof {ι : Type*} [DecidableEq ι] {W : ι → Type*}
-    [∀ i, AddCommMonoid (W i)] [∀ i, Module k (W i)]
-    (σ : ∀ i, Representation k G (W i)) (τ : Representation k G V)
-    (f : ∀ i, IntertwiningMap (σ i) τ) (i : ι) (v : W i) :
-    (directSumLeftLinearEquiv σ τ).symm f (DirectSum.lof k ι W i v) = f i v :=
-  IntertwiningMap.directSumToModule_lof f i v
 
 end Representation.IntertwiningMap
 

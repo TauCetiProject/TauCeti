@@ -12,13 +12,13 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Produc
 public import TauCeti.RepresentationTheory.ClassicalGroups.GelfandTsetlin.Count
 public import TauCeti.RepresentationTheory.OfGL
 
+import Mathlib.Algebra.Group.Submonoid.Finite
 import Mathlib.LinearAlgebra.Dimension.Finrank
-import TauCeti.RepresentationTheory.ClassicalGroups.Branching.Decomposition
+import TauCeti.RepresentationTheory.ClassicalGroups.Branching.Canonical
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylEquiv
 import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
-import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Weight.HighestWeight
 import TauCeti.RepresentationTheory.Intertwining
-import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
+import TauCeti.RingTheory.Semisimple.HomDimension
 
 /-!
 # Branching rule and intertwiner lines for Schur-matrix Weyl representations
@@ -119,35 +119,29 @@ theorem finrank_intertwiningMap_ofGL_schurRep_comp_glBlockSucc
         (Representation.ofGL (schurRep (R := ℂ) (N := N) μ₀ e₀))) =
       if (weightOfShape N μ₀).shift e₀ ∈ interlacingWeights ((weightOfShape (N + 1) μ).shift e)
       then 1 else 0 := by
-  classical
   set l : DominantWeight (N + 1) := (weightOfShape (N + 1) μ).shift e
   set m : DominantWeight N := (weightOfShape N μ₀).shift e₀
   obtain ⟨e₁⟩ := nonempty_equiv_ofGL_schurRep_rationalWeylRep (N + 1) μ hμ e
   obtain ⟨e₂⟩ := nonempty_equiv_ofGL_schurRep_rationalWeylRep N μ₀ hμ₀ e₀
-  obtain ⟨ebr⟩ := nonempty_equiv_rationalWeylRep_comp_glBlockSucc N l
-  let _ (j : interlacingWeights l) :
-      AddCommGroup (weylModuleOfShape ℂ N (j : DominantWeight N).detShiftShape).toSubmodule :=
-    inferInstance
+  let _ : AddCommGroup (weylModuleOfShape ℂ (N + 1) l.detShiftShape).toSubmodule := inferInstance
   let _ : AddCommGroup (weylModuleOfShape ℂ N m.detShiftShape).toSubmodule := inferInstance
-  let eComp : Representation.Equiv
-      ((Representation.ofGL (schurRep (R := ℂ) (N := N + 1) μ e)).comp (glBlockSucc ℂ N))
-      (Representation.directSum fun j : interlacingWeights l ↦ rationalWeylRep ℂ N j) :=
-    (e₁.res (glBlockSucc ℂ N)).trans ebr
-  rw [((eComp.intertwiningMapCongr e₂).trans (IntertwiningMap.directSumLeftLinearEquiv
-      (fun j : interlacingWeights l ↦ rationalWeylRep ℂ N j) (rationalWeylRep ℂ N m))).finrank_eq,
-    Module.finrank_pi_fintype]
-  have hdim (j : interlacingWeights l) :
-      finrank ℂ (IntertwiningMap (rationalWeylRep ℂ N j) (rationalWeylRep ℂ N m)) =
-        if (j : DominantWeight N) = m then 1 else 0 := by
-    by_cases hjm : (j : DominantWeight N) = m
-    · rw [hjm]; simp [IsIrreducible.finrank_intertwiningMap_self]
-    · have : IsEmpty ((rationalWeylRep ℂ N j).Equiv (rationalWeylRep ℂ N m)) :=
-        ⟨fun e ↦ hjm ((nonempty_equiv_rationalWeylRep_iff ℂ).mp ⟨e⟩)⟩
-      simp [hjm, finrank_zero_of_subsingleton]
-  simp_rw [hdim]
-  rw [Finset.sum_coe_sort (interlacingWeights l)
-    (fun j : DominantWeight N ↦ if j = m then 1 else 0)]
-  simp [Finset.sum_ite_eq']
+  let ρ : Representation ℂ (GL (Fin N) ℂ)
+      ↥(weylModuleOfShape ℂ (N + 1) l.detShiftShape).toSubmodule :=
+    (rationalWeylRep ℂ (N + 1) l).comp (glBlockSucc ℂ N)
+  let σ : Representation ℂ (GL (Fin N) ℂ) ↥(weylModuleOfShape ℂ N m.detShiftShape).toSubmodule :=
+    rationalWeylRep ℂ N m
+  have : IsSemisimpleModule (MonoidAlgebra ℂ (GL (Fin N) ℂ)) ρ.asModule :=
+    (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp
+      (IsRationalRep.isSemisimpleRepresentation (ρ := ρ)
+        (isRationalRep_rationalWeylRep_comp_glBlockSucc N l))
+  have : IsSemisimpleModule (MonoidAlgebra ℂ (GL (Fin N) ℂ)) σ.asModule :=
+    (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule σ).mp
+      (IsRationalRep.isSemisimpleRepresentation (ρ := σ) (isRationalRep_rationalWeylRep N m))
+  rw [((e₁.res (glBlockSucc ℂ N)).intertwiningMapCongr e₂).finrank_eq,
+    (IntertwiningMap.equivLinearMapAsModule ρ σ).finrank_eq,
+    TauCeti.finrank_linearMap_comm_of_isSemisimpleModule ρ.asModule σ.asModule,
+    ← (IntertwiningMap.equivLinearMapAsModule σ ρ).finrank_eq]
+  exact finrank_intertwiningMap_rationalWeylRep_comp_glBlockSucc l m
 
 /-- **Existence and uniqueness of a single-place branching intertwiner.** When `μ.colLen 0 ≤ N + 1`,
 `μ₀.colLen 0 ≤ N`, and `(weightOfShape N μ₀).shift e₀` interlaces
@@ -312,38 +306,22 @@ theorem prodSchurRep_glBlockSucc_equivariant_iff_unitary
         (prodSchurRep (R := ℂ) (N := N) μ₀ e₀
           (fun τ ↦ Unitary.toUnits (u τ)) : Matrix _ _ ℂ) * T) := by
   refine ⟨fun h u ↦ h fun τ ↦ Unitary.toUnits (u τ), fun hu g ↦ ?_⟩
-  have hprod : ∀ s : Finset Φ,
-      T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
-          (fun τ ↦ glBlockSucc ℂ (N τ) (if τ ∈ s then g τ else 1)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := N) μ₀ e₀ (fun τ ↦ if τ ∈ s then g τ else 1) :
-          Matrix _ _ ℂ) * T := by
-    intro s
-    induction s using Finset.cons_induction with
-    | empty =>
-      have h1 : (fun τ ↦ if τ ∈ (∅ : Finset Φ) then g τ else 1) = 1 := funext fun _ ↦ by simp
-      have h2 : (fun τ ↦ glBlockSucc ℂ (N τ) (if τ ∈ (∅ : Finset Φ) then g τ else 1)) = 1 :=
-        funext fun _ ↦ by simp
-      rw [h1, h2, map_one, map_one, Units.val_one, Units.val_one, Matrix.mul_one, Matrix.one_mul]
-    | cons τ s hτ ih =>
-      have hfac : (fun x ↦ if x ∈ Finset.cons τ s hτ then g x else 1) =
-          Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ (g τ) *
-            fun x ↦ if x ∈ s then g x else 1 := by
-        funext x; by_cases hx : x = τ
-        · subst hx; simp [hτ]
-        · simp [hx]
-      have hfacL : (fun x ↦ glBlockSucc ℂ (N x) (if x ∈ Finset.cons τ s hτ then g x else 1)) =
-          (fun x ↦ glBlockSucc ℂ (N x)
-            (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ (g τ) x)) *
-          (fun x ↦ glBlockSucc ℂ (N x) (if x ∈ s then g x else 1)) := by
-        funext x
-        rw [show (if x ∈ Finset.cons τ s hτ then g x else 1) =
-          (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ (g τ) *
-            fun y ↦ if y ∈ s then g y else 1) x from congrFun hfac x, Pi.mul_apply, map_mul]
-        rfl
-      rw [hfac, hfacL, map_mul, map_mul, Units.val_mul, Units.val_mul, ← Matrix.mul_assoc,
-        prodSchurRep_glBlockSucc_mulSingle_equivariant T hu τ (g τ),
-        Matrix.mul_assoc, ih, Matrix.mul_assoc]
-  simpa using hprod Finset.univ
+  let H : Submonoid (∀ τ, GL (Fin (N τ)) ℂ) :=
+    { carrier := {x | T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
+          (fun τ ↦ glBlockSucc ℂ (N τ) (x τ)) : Matrix _ _ ℂ) =
+        (prodSchurRep (R := ℂ) (N := N) μ₀ e₀ x : Matrix _ _ ℂ) * T}
+      one_mem' := by
+        have h1 : (fun τ ↦ glBlockSucc ℂ (N τ) ((1 : ∀ τ, GL (Fin (N τ)) ℂ) τ)) = 1 :=
+          funext fun _ ↦ map_one _
+        simp only [Set.mem_ofPred_eq, h1, map_one, Units.val_one, Matrix.mul_one, Matrix.one_mul]
+      mul_mem' {x y} hx hy := by
+        have hmul : (fun τ ↦ glBlockSucc ℂ (N τ) ((x * y) τ)) =
+            (fun τ ↦ glBlockSucc ℂ (N τ) (x τ)) * fun τ ↦ glBlockSucc ℂ (N τ) (y τ) :=
+          funext fun _ ↦ map_mul _ _ _
+        simp only [Set.mem_ofPred_eq, hmul, map_mul, Units.val_mul, ← Matrix.mul_assoc]
+        rw [hx, Matrix.mul_assoc, hy, Matrix.mul_assoc] }
+  exact Submonoid.pi_mem_of_mulSingle_mem (H := H) g fun τ ↦
+    prodSchurRep_glBlockSucc_mulSingle_equivariant T hu τ (g τ)
 
 /-- **Nonvanishing of a spanning branching matrix.** When `(μ τ).colLen 0 ≤ N τ + 1`,
 `(μ₀ τ).colLen 0 ≤ N τ`, and the shifted highest weights interlace at every place `τ`, if every
