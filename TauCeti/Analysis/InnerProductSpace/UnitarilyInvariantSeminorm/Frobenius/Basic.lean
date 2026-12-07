@@ -243,13 +243,14 @@ theorem sq_frobenius_adjoint_comp_sub_eq_mul_sum_norm_sq {C I : Type*} [Fintype 
       ((P.adjoint ∘ₗ U ∘ₗ P - Q).toMatrix b.toBasis b.toBasis).submatrix
         (Prod.mk c) (Prod.mk d) = (z • A c d).map star := by
     ext i j
-    change toMatrixOrthonormal b (P.adjoint ∘ₗ U ∘ₗ P - Q) (c, i) (d, j) = star (z • A c d i j)
     have hcoeff : ⟪(P.adjoint ∘ₗ U ∘ₗ P - Q) (b (d, j)), b (c, i)⟫_𝕜 =
         ⟪U (P (b (d, j))), P (b (c, i))⟫_𝕜 - ⟪Q (b (d, j)), b (c, i)⟫_𝕜 := by
       simp only [LinearMap.sub_apply, LinearMap.comp_apply, inner_sub_left,
         LinearMap.adjoint_inner_left]
-    rw [toMatrixOrthonormal_apply_apply, ← inner_conj_symm (b (c, i)), starRingEnd_apply]
-    exact congrArg star (hcoeff.trans (hA c d i j))
+    have hentry := toMatrixOrthonormal_apply_apply b (P.adjoint ∘ₗ U ∘ₗ P - Q) (c, i) (d, j)
+    rw [← inner_conj_symm (b (c, i)), starRingEnd_apply, hcoeff, hA] at hentry
+    simpa only [Matrix.submatrix_apply, Matrix.map_apply, Matrix.smul_apply,
+      toMatrixOrthonormal_apply, LinearMap.toFun_eq_coe, LinearEquiv.coe_coe] using hentry
   simp_rw [hblock, Matrix.frobenius_norm_map_eq _ star norm_star,
     norm_smul, mul_pow, Finset.mul_sum]
 
