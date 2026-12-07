@@ -8,7 +8,11 @@ module
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 
 /-!
-# Extensionality and reflection of strictness for strict 2-functors
+# Forgetful projections, extensionality and reflection of strictness for strict 2-functors
+
+Forgetting strictness preserves the identity and composition, including their pseudofunctor
+comparison maps. These projections let proofs use the corresponding pseudofunctor API
+without unfolding the strictly unitary intermediate structure.
 
 A strict pseudofunctor is determined by its actions on objects, arrows and 2-cells:
 its comparison isomorphisms are forced by strictness. This lets strict inverse laws
@@ -21,12 +25,23 @@ to reflect those laws from a strict target bicategory as well.
 
 public section
 
-universe w₁ w₂ v₁ v₂ u₁ u₂
+universe w₁ w₂ w₃ v₁ v₂ v₃ u₁ u₂ u₃
 
 namespace CategoryTheory.StrictPseudofunctor
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {C : Type u₂} [Bicategory.{w₂, v₂} C]
+
+variable (B) in
+/-- Forgetting strictness sends the identity strict 2-functor to the identity pseudofunctor. -/
+@[simp]
+theorem id_toPseudofunctor : (id B).toPseudofunctor = Pseudofunctor.id B := (rfl)
+
+/-- Forgetting strictness preserves composition, including the comparison maps. -/
+@[simp]
+theorem comp_toPseudofunctor {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (F : StrictPseudofunctor B C) (G : StrictPseudofunctor C D) :
+    (F.comp G).toPseudofunctor = F.toPseudofunctor.comp G.toPseudofunctor := (rfl)
 
 /-- Strict 2-functors with the same underlying prelax functor are equal. -/
 @[ext]
