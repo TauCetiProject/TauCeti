@@ -275,6 +275,10 @@ private lemma fdRepShortExact_latticeMaps {V₁ V₂ V₃ : Type u}
       have hg0 : g x.val = 0 := congrArg Subtype.val hx
       obtain ⟨v₁, hv₁⟩ := (hfg_ex x.val).mp hg0
       have hv₁_mem : v₁ ∈ L₁.toSubmodule := by
+        -- `L₁` is the comap lattice along `f`, so membership of `v₁` in `L₁` is
+        -- definitionally membership of `f v₁` in `L₂` (comap membership and the
+        -- `restrictScalars` action are both definitional here); `change` exposes that
+        -- form, which no rewrite lemma states directly.
         change f v₁ ∈ L₂.toSubmodule
         rw [hv₁]
         exact x.property
@@ -461,6 +465,9 @@ private lemma baseChange_tprod_equiv_tensorObj (X Y : FDRep K G)
         intro u v
         rw [LinearMap.comp_apply, LinearMap.comp_apply, FDRep.tensor_ρ,
           _root_.Representation.tprod_apply]
+        -- The bundled `TensorProduct.congr` equivalence acts on pure tensors as
+        -- `TensorProduct.map` of the underlying linear maps by definition; `change`
+        -- exposes that definitional form so that `TensorProduct.map_tmul` can rewrite it.
         change TensorProduct.map eX.toLinearMap eY.toLinearMap
             (_root_.Representation.baseChange K ρX g u ⊗ₜ[K]
               _root_.Representation.baseChange K ρY g v) =
