@@ -117,28 +117,54 @@ theorem besselJ_neg_one_half {z : ℂ} (hz : z.arg ≠ π) :
   rw [two_div_pi_mul_cpow_one_half hz,
     besselJ_neg_one_half_eq_cos_div, div_eq_mul_one_div, mul_comm]
 
+/-- `cos((n + 1/2)π) = 0` for a natural number `n`. -/
+private theorem cos_natCast_add_one_half_mul_pi (n : ℕ) : cos (((n : ℂ) + 1 / 2) * π) = 0 := by
+  rw [add_mul, one_div_mul_eq_div, cos_add_pi_div_two, sin_nat_mul_pi, neg_zero]
+
+/-- `sin((n + 1/2)π) = (−1)ⁿ` for a natural number `n`. -/
+private theorem sin_natCast_add_one_half_mul_pi (n : ℕ) :
+    sin (((n : ℂ) + 1 / 2) * π) = (-1) ^ n := by
+  rw [add_mul, one_div_mul_eq_div, sin_add_pi_div_two]
+  exact_mod_cast cos_int_mul_pi n
+
+/-- The half-odd number `n + 1/2` is not an integer. -/
+private theorem natCast_add_one_half_ne_intCast (n : ℕ) (k : ℤ) : (n : ℂ) + 1 / 2 ≠ k := by
+  intro h
+  have h' : (1 / 2 : ℝ) = ((k - n : ℤ) : ℝ) := by
+    push_cast
+    linarith [show (n : ℝ) + 1 / 2 = k from ofReal_injective (by push_cast; exact h)]
+  exact TauCeti.ne_intCast_of_mem_Ioo_zero_one ⟨by norm_num, by norm_num⟩ _ h'
+
+/-- At every complex argument, `Y_{n+1/2}(z) = (−1)^{n+1} J_{−n−1/2}(z)` for a natural number `n`:
+in the quotient DLMF 10.2.3, `cos((n + 1/2)π) = 0` and `sin((n + 1/2)π) = (−1)ⁿ`. -/
+theorem besselY_natCast_add_one_half_eq_besselJ (n : ℕ) (z : ℂ) :
+    besselY (n + 1 / 2) z = (-1) ^ (n + 1) * besselJ (-(n + 1 / 2)) z := by
+  have h1 : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, (even_two.mul_left n).neg_one_pow]
+  rw [besselY_eq_div_sin (natCast_add_one_half_ne_intCast n), cos_natCast_add_one_half_mul_pi,
+    sin_natCast_add_one_half_mul_pi, div_eq_iff (pow_ne_zero _ (by norm_num))]
+  linear_combination besselJ (-(n + 1 / 2)) z * h1
+
+/-- At every complex argument, `Y_{−n−1/2}(z) = (−1)ⁿ J_{n+1/2}(z)` for a natural number `n`:
+in the quotient DLMF 10.2.3, `cos((n + 1/2)π) = 0` and `sin(−(n + 1/2)π) = −(−1)ⁿ`. -/
+theorem besselY_neg_natCast_add_one_half_eq_besselJ (n : ℕ) (z : ℂ) :
+    besselY (-(n + 1 / 2)) z = (-1) ^ n * besselJ (n + 1 / 2) z := by
+  have hn : ∀ k : ℤ, -((n : ℂ) + 1 / 2) ≠ k := fun k h =>
+    natCast_add_one_half_ne_intCast n (-k) (by push_cast; exact neg_eq_iff_eq_neg.mp h)
+  have h1 : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, (even_two.mul_left n).neg_one_pow]
+  rw [besselY_eq_div_sin hn, neg_mul, cos_neg, sin_neg, cos_natCast_add_one_half_mul_pi,
+    sin_natCast_add_one_half_mul_pi, neg_neg,
+    div_eq_iff (neg_ne_zero.mpr (pow_ne_zero _ (by norm_num)))]
+  linear_combination besselJ (n + 1 / 2) z * h1
+
 /-- At every complex argument, `Y_{1/2}(z) = −J_{−1/2}(z)`: in the quotient DLMF 10.2.3,
 `cos(π/2) = 0` and `sin(π/2) = 1`. -/
 theorem besselY_one_half_eq_neg_besselJ (z : ℂ) : besselY (1 / 2) z = -besselJ (-(1 / 2)) z := by
-  have hc : cos ((1 / 2 : ℂ) * π) = 0 := by rw [one_div_mul_eq_div, cos_pi_div_two]
-  have hs : sin ((1 / 2 : ℂ) * π) = 1 := by rw [one_div_mul_eq_div, sin_pi_div_two]
-  have hn : ∀ n : ℤ, (1 / 2 : ℂ) ≠ n := fun n h => TauCeti.ne_intCast_of_mem_Ioo_zero_one
-    (δ := (1 / 2 : ℝ)) ⟨by norm_num, by norm_num⟩ n (by simpa using congrArg re h)
-  rw [besselY_eq_div_sin hn, hc, hs]
-  ring
+  simpa using besselY_natCast_add_one_half_eq_besselJ 0 z
 
 /-- At every complex argument, `Y_{−1/2}(z) = J_{1/2}(z)`: in the quotient DLMF 10.2.3,
 `cos(−π/2) = 0` and `sin(−π/2) = −1`. -/
 theorem besselY_neg_one_half_eq_besselJ (z : ℂ) : besselY (-(1 / 2)) z = besselJ (1 / 2) z := by
-  have hc : cos (-(1 / 2 : ℂ) * π) = 0 := by
-    rw [neg_mul, cos_neg, one_div_mul_eq_div, cos_pi_div_two]
-  have hs : sin (-(1 / 2 : ℂ) * π) = -1 := by
-    rw [neg_mul, sin_neg, one_div_mul_eq_div, sin_pi_div_two]
-  have hn : ∀ n : ℤ, -(1 / 2 : ℂ) ≠ n := fun n h => TauCeti.ne_intCast_of_mem_Ioo_zero_one
-    (δ := (1 / 2 : ℝ)) ⟨by norm_num, by norm_num⟩ (-n)
-    (by simpa using congrArg (fun w => -re w) h)
-  rw [besselY_eq_div_sin hn, hc, hs, neg_neg]
-  ring
+  simpa using besselY_neg_natCast_add_one_half_eq_besselJ 0 z
 
 /-- Off the negative real axis, `Y_{1/2}(z) = −(2/(πz))^{1/2} cos z`, with the principal power
 (DLMF 10.16.1). -/
@@ -151,42 +177,6 @@ theorem besselY_one_half {z : ℂ} (hz : z.arg ≠ π) :
 theorem besselY_neg_one_half {z : ℂ} (hz : z.arg ≠ π) :
     besselY (-(1 / 2)) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * sin z := by
   rw [besselY_neg_one_half_eq_besselJ, besselJ_one_half hz]
-
-/-- At every complex argument, `Y_{n+1/2}(z) = (−1)^{n+1} J_{−n−1/2}(z)` for a natural number `n`:
-in the quotient DLMF 10.2.3, `cos((n + 1/2)π) = 0` and `sin((n + 1/2)π) = (−1)ⁿ`. -/
-theorem besselY_natCast_add_one_half_eq_besselJ (n : ℕ) (z : ℂ) :
-    besselY (n + 1 / 2) z = (-1) ^ (n + 1) * besselJ (-(n + 1 / 2)) z := by
-  have hc : cos (((n : ℂ) + 1 / 2) * π) = 0 := by
-    rw [add_mul, one_div_mul_eq_div, cos_add, cos_pi_div_two, sin_pi_div_two, sin_nat_mul_pi]
-    ring
-  have hs : sin (((n : ℂ) + 1 / 2) * π) = (-1) ^ n := by
-    rw [add_mul, one_div_mul_eq_div, sin_add, cos_pi_div_two, sin_pi_div_two]
-    simpa using cos_int_mul_pi n
-  have hn : ∀ k : ℤ, (n : ℂ) + 1 / 2 ≠ k := fun k h => TauCeti.ne_intCast_of_mem_Ioo_zero_one
-    (δ := (1 / 2 : ℝ)) ⟨by norm_num, by norm_num⟩ (k - n)
-    (by simpa [eq_sub_iff_add_eq, add_comm] using congrArg re h)
-  have h1 : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, pow_mul']; norm_num
-  rw [besselY_eq_div_sin hn, hc, hs, div_eq_iff (pow_ne_zero _ (by norm_num))]
-  linear_combination besselJ (-(n + 1 / 2)) z * h1
-
-/-- At every complex argument, `Y_{−n−1/2}(z) = (−1)ⁿ J_{n+1/2}(z)` for a natural number `n`:
-in the quotient DLMF 10.2.3, `cos((n + 1/2)π) = 0` and `sin(−(n + 1/2)π) = −(−1)ⁿ`. -/
-theorem besselY_neg_natCast_add_one_half_eq_besselJ (n : ℕ) (z : ℂ) :
-    besselY (-(n + 1 / 2)) z = (-1) ^ n * besselJ (n + 1 / 2) z := by
-  have hc : cos (-((n : ℂ) + 1 / 2) * π) = 0 := by
-    rw [neg_mul, cos_neg, add_mul, one_div_mul_eq_div, cos_add, cos_pi_div_two, sin_pi_div_two,
-      sin_nat_mul_pi]
-    ring
-  have hs : sin (-((n : ℂ) + 1 / 2) * π) = -(-1) ^ n := by
-    rw [neg_mul, sin_neg, add_mul, one_div_mul_eq_div, sin_add, cos_pi_div_two, sin_pi_div_two]
-    simpa using cos_int_mul_pi n
-  have hn : ∀ k : ℤ, -((n : ℂ) + 1 / 2) ≠ k := fun k h => TauCeti.ne_intCast_of_mem_Ioo_zero_one
-    (δ := (1 / 2 : ℝ)) ⟨by norm_num, by norm_num⟩ (-k - n)
-    (by simpa [eq_sub_iff_add_eq, add_comm] using congrArg (fun w => -re w) h)
-  have h1 : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, pow_mul']; norm_num
-  rw [besselY_eq_div_sin hn, hc, hs, neg_neg, div_eq_iff (neg_ne_zero.mpr
-    (pow_ne_zero _ (by norm_num)))]
-  linear_combination besselJ (n + 1 / 2) z * h1
 
 /-- At every complex argument, `I_{−1/2}(z) = cosh z / (√π (z/2)^{1/2})`, with the principal
 power (DLMF 10.39.1). The quotient is totalized to zero at `z = 0`, where both sides vanish. -/

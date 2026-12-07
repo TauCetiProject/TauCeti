@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
 
 /-!
@@ -28,8 +28,9 @@ the junk value `0` at `0`. On the slit plane they are Bessel functions of half-o
 `j_n(z) = (π/(2z))^{1/2} J_{n+1/2}(z)`,   `y_n(z) = (π/(2z))^{1/2} Y_{n+1/2}(z)`,
 `i⁽¹⁾_n(z) = (π/(2z))^{1/2} I_{n+1/2}(z)`,   `i⁽²⁾_n(z) = (π/(2z))^{1/2} I_{−n−1/2}(z)`,
 
-since `(π/(2z))^{1/2} (z/2)^{1/2} = √π/2` there, and `Y_{n+1/2} = (−1)^{n+1} J_{−n−1/2}`,
-`Y_{−n−1/2} = (−1)ⁿ J_{n+1/2}` (`Complex.besselY_natCast_add_one_half_eq_besselJ`,
+since `(π/(2z))^{1/2} (z/2)^{1/2} = √π/2` there (`Complex.pi_div_two_mul_cpow_one_half_mul_cpow`),
+and `Y_{n+1/2} = (−1)^{n+1} J_{−n−1/2}`, `Y_{−n−1/2} = (−1)ⁿ J_{n+1/2}`
+(`Complex.besselY_natCast_add_one_half_eq_besselJ`,
 `Complex.besselY_neg_natCast_add_one_half_eq_besselJ`).
 
 All four are of the form `w(z) = c (z/2)^m 𝐅(m + 3/2, A z²)` with `m ∈ ℤ` (`m = n` or
@@ -89,13 +90,14 @@ noncomputable def sphericalBesselY (n : ℕ) (z : ℂ) : ℂ :=
 
 /-- The modified spherical Bessel function of the first kind, normalized by
 `i⁽¹⁾_n(z) = (√π/2) (z/2)^n ₀F₁(; n + 3/2; (z/2)^2)` with regularized `₀F₁`, the entire function
-equal to `(π/(2z))^{1/2} I_{n+1/2}(z)` (DLMF 10.47.7). -/
+equal on the slit plane to `(π/(2z))^{1/2} I_{n+1/2}(z)` (DLMF 10.47.7). -/
 noncomputable def modifiedSphericalBesselI1 (n : ℕ) (z : ℂ) : ℂ :=
   (Real.sqrt Real.pi : ℂ) / 2 * (z / 2) ^ n * regularizedHGFun 0 {(n : ℂ) + 3 / 2} ((z / 2) ^ 2)
 
 /-- The modified spherical Bessel function of the second kind, normalized by
-`i⁽²⁾_n(z) = (√π/2) (z/2)^(−n−1) ₀F₁(; 1/2 − n; (z/2)^2)` with regularized `₀F₁`, equal to
-`(π/(2z))^{1/2} I_{−n−1/2}(z)` (DLMF 10.47.8). The integer power is totalized at `z = 0`. -/
+`i⁽²⁾_n(z) = (√π/2) (z/2)^(−n−1) ₀F₁(; 1/2 − n; (z/2)^2)` with regularized `₀F₁`, equal on the
+slit plane to `(π/(2z))^{1/2} I_{−n−1/2}(z)` (DLMF 10.47.8). The integer power is totalized at
+`z = 0`. -/
 noncomputable def modifiedSphericalBesselI2 (n : ℕ) (z : ℂ) : ℂ :=
   (Real.sqrt Real.pi : ℂ) / 2 * (z / 2) ^ (-((n : ℤ) + 1)) *
     regularizedHGFun 0 {1 / 2 - (n : ℂ)} ((z / 2) ^ 2)
@@ -168,27 +170,6 @@ theorem modifiedSphericalBesselI2_def (n : ℕ) (z : ℂ) :
 
 /-! ### Relations to the Bessel functions of half-odd order -/
 
-/-- On the slit plane, `(π/(2z))^{1/2} (z/2)^{μ + 1/2} = (√π/2) (z/2)^μ` with principal powers:
-this is how the factor `(π/(2z))^{1/2}` of DLMF 10.47.3–10.47.8 absorbs the half-odd part of the
-power in the Bessel series. -/
-private theorem pi_div_two_mul_cpow_one_half_mul_cpow {z : ℂ} (hz : z ∈ slitPlane) (μ : ℂ) :
-    (π / (2 * z)) ^ (1 / 2 : ℂ) * (z / 2) ^ (μ + 1 / 2) =
-      (Real.sqrt Real.pi : ℂ) / 2 * (z / 2) ^ μ := by
-  have hz₀ := slitPlane_ne_zero hz
-  have hz2 : z / 2 ≠ 0 := div_ne_zero hz₀ two_ne_zero
-  have harg : (z / 2).arg ≠ π := by simpa only [arg_div_ofNat] using slitPlane_arg_ne_pi hz
-  have hq : (z / 2) ^ (1 / 2 : ℂ) ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl hz2)
-  -- `π/(2z) = (π/4)/(z/2)` and `(π/4)^{1/2} = √π/2`
-  have h := TauCeti.one_div_cpow_mul_ofReal_rpow harg (by positivity : (0 : ℝ) ≤ π / 4) (1 / 2)
-  rw [← Real.sqrt_eq_rpow, Real.sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 4),
-    show Real.sqrt 4 = 2 by rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq two_pos.le]] at h
-  have hbase : (π : ℂ) / 4 / (z / 2) = π / (2 * z) := by
-    field_simp
-    ring
-  norm_num only [ofReal_div, ofReal_ofNat, ofReal_one, hbase] at h
-  rw [cpow_add _ _ hz2, ← h]
-  field_simp
-
 /-- On the slit plane, the spherical Bessel function of the first kind is the Bessel function of
 order `n + 1/2`: `j_n(z) = (π/(2z))^{1/2} J_{n+1/2}(z)` (DLMF 10.47.3). -/
 theorem sphericalBesselJ_eq_besselJ (n : ℕ) {z : ℂ} (hz : z ∈ slitPlane) :
@@ -200,7 +181,7 @@ theorem sphericalBesselJ_eq_besselJ (n : ℕ) {z : ℂ} (hz : z ∈ slitPlane) :
 theorem sphericalBesselJ_eq_besselY (n : ℕ) {z : ℂ} (hz : z ∈ slitPlane) :
     sphericalBesselJ n z =
       (-1) ^ n * (π / (2 * z)) ^ (1 / 2 : ℂ) * besselY (-((n : ℂ) + 1 / 2)) z := by
-  have h1 : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, pow_mul']; norm_num
+  have h1 : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, (even_two.mul_left n).neg_one_pow]
   rw [besselY_neg_natCast_add_one_half_eq_besselJ, sphericalBesselJ_eq_besselJ n hz]
   linear_combination -((π / (2 * z)) ^ (1 / 2 : ℂ) * besselJ ((n : ℂ) + 1 / 2) z) * h1
 
