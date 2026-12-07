@@ -49,7 +49,9 @@ descends to a homeomorphism `E ⧸ Λ ≃ₜ X` (`Topology.IsQuotientMap.homeomo
 **The number of sheets.** Over `B = E ⧸ L`, the isomorphism identifies `p` with the projection
 `E ⧸ Λ → E ⧸ L` (`AddSubgroup.quotientMapOfLE`), each of whose fibres has `[L : Λ]` points,
 counted with `Nat.card` (`AddSubgroup.card_fiber_quotientMapOfLE`). So a cover with `d ≠ 0`
-sheets is the quotient by a subgroup of index `d` in `L`.
+sheets is the quotient by a subgroup of index `d` in `L`. Over any quotient `B`, a single finite
+fibre of `p` already forces `Λ` to have finite index in `L`
+(`IsAddQuotientCoveringMap.relIndex_ne_zero_of_finite`): the cosets of `Λ` in `L` inject into it.
 
 ## Main results
 
@@ -60,6 +62,8 @@ sheets is the quotient by a subgroup of index `d` in `L`.
   `Λ ≤ L`, with `p (e z) = q z`.
 * `IsCoveringMap.exists_homeomorph_comp_eq_quotientMapOfLE`: over `E ⧸ L`, `p` is isomorphic to
   `E ⧸ Λ → E ⧸ L`, and each of its fibres has `Λ.relIndex L` points.
+* `IsAddQuotientCoveringMap.relIndex_ne_zero_of_finite`: if one fibre of `p` is finite, the
+  periods `Λ` of the lift have finite index in `L`.
 
 ## References
 
@@ -152,3 +156,37 @@ theorem exists_homeomorph_comp_eq_quotientMapOfLE [DiscreteTopology L] {p : X �
   exact Nat.card_congr (e.toEquiv.subtypeEquiv fun _ ↦ by simp).symm
 
 end IsCoveringMap
+
+namespace IsAddQuotientCoveringMap
+
+variable {E B X : Type*} [AddCommGroup E] [TopologicalSpace E] {L Λ : AddSubgroup E}
+  [TopologicalSpace B] {q : E → B} {p : X → B}
+
+/-- **A cover with a finite fibre has finite index.** Let `q : E → B` be a quotient covering map
+for the translations of `L`, and let `ℓ : E → X` lift `q` through `p : X → B`, with `ℓ z = ℓ w`
+exactly when `w - z ∈ Λ`, as for the lift of
+`IsCoveringMap.exists_continuousMap_comp_eq_and_apply_eq_apply_iff`. If one fibre of `p` is
+finite, then `Λ` has finite index in `L`: `γ ↦ ℓ (v + γ)` maps the cosets of `Λ` in `L`
+injectively into the fibre over `q v`. -/
+theorem relIndex_ne_zero_of_finite (hq : IsAddQuotientCoveringMap q L) {ℓ : E → X}
+    (hℓ : p ∘ ℓ = q) (hΛ : ∀ z w, ℓ z = ℓ w ↔ w - z ∈ Λ) {v : E}
+    (hfin : (p ⁻¹' {q v}).Finite) : Λ.relIndex L ≠ 0 := by
+  have := hfin.to_subtype
+  have hmem (γ : L) : ℓ (v + γ) ∈ p ⁻¹' {q v} := by
+    rw [Set.mem_preimage, Set.mem_singleton_iff, ← Function.comp_apply (f := p), hℓ,
+      hq.apply_eq_apply_iff_sub_mem]
+    simp
+  have hrel (a b : L) : ℓ (v + a) = ℓ (v + b) ↔ -a + b ∈ Λ.addSubgroupOf L := by
+    rw [hΛ, AddSubgroup.mem_addSubgroupOf, add_sub_add_left_eq_sub, AddSubgroup.coe_add,
+      AddSubgroup.coe_neg, neg_add_eq_sub]
+  -- The cosets of `Λ` in `L` inject into the finite fibre over `q v`.
+  have : Finite (L ⧸ Λ.addSubgroupOf L) := by
+    refine Finite.of_injective (β := p ⁻¹' {q v})
+      (Quotient.lift (fun γ : L ↦ (⟨ℓ (v + γ), hmem γ⟩ : p ⁻¹' {q v})) fun a b h ↦
+        Subtype.ext ((hrel a b).2 (QuotientAddGroup.leftRel_apply.1 h))) fun a b h ↦ ?_
+    induction a using QuotientAddGroup.induction_on
+    induction b using QuotientAddGroup.induction_on
+    exact Quotient.sound (QuotientAddGroup.leftRel_apply.2 ((hrel _ _).1 (congrArg Subtype.val h)))
+  exact AddSubgroup.index_ne_zero_of_finite
+
+end IsAddQuotientCoveringMap
