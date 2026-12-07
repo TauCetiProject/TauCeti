@@ -118,51 +118,37 @@ private theorem innerSmoothL_apply (s σ : Cₛ^∞⟮I; F, V⟯) :
   (rfl)
 
 omit [SecondCountableTopology M] in
-/-- **The `H¹` bound for pairing with a smooth section.** If `|s|² ≤ A` and `|∇s|² ≤ B`
-everywhere, then `‖⟪σ, s⟫‖²_{H¹(M)} ≤ (3 A + 2 B) ‖σ‖²_{H¹(V)}` for every smooth section `σ`. -/
+/-- **The `H¹` bound for pairing with a smooth section.** If `|s|² ≤ C` and `|∇s|² ≤ C`
+everywhere, then `‖⟪σ, s⟫‖²_{H¹(M)} ≤ 5 C ‖σ‖²_{H¹(V)}` for every smooth section `σ`. -/
 private theorem norm_innerSmoothL_sq_le (hcov : cov.IsMetricCompatible)
-    {s : Cₛ^∞⟮I; F, V⟯} {A B : ℝ} (hA0 : 0 ≤ A) (hB0 : 0 ≤ B) (hA : ∀ x, ‖s x‖ ^ 2 ≤ A)
-    (hB : ∀ x, cov.innerCovariantDerivative s s x ≤ B) (σ : Cₛ^∞⟮I; F, V⟯) :
-    ‖innerSmoothL s σ‖ ^ 2 ≤ (3 * A + 2 * B) * ‖ofSmooth cov σ‖ ^ 2 := by
-  have hσn : Continuous fun x ↦ ‖σ x‖ ^ 2 := by
-    simpa only [real_inner_self_eq_norm_sq] using
-      σ.contMDiff.continuous.inner_bundle σ.contMDiff.continuous
-  have hσd : Continuous (cov.innerCovariantDerivative σ σ) :=
-    (cov.contMDiff_innerCovariantDerivative σ.contMDiff σ.contMDiff).continuous
-  -- The pointwise bounds on the function `⟪σ, s⟫` and its gradient.
-  have hval (x : M) : innerSmooth s σ x ^ 2 ≤ A * ‖σ x‖ ^ 2 := by
-    have h := real_inner_mul_inner_self_le (σ x) (s x)
-    simp only [real_inner_self_eq_norm_sq] at h
+    {s : Cₛ^∞⟮I; F, V⟯} {C : ℝ} (hC0 : 0 ≤ C)
+    (hC : ∀ x, ‖s x‖ ^ 2 ≤ C ∧ cov.innerCovariantDerivative s s x ≤ C) (σ : Cₛ^∞⟮I; F, V⟯) :
+    ‖innerSmoothL s σ‖ ^ 2 ≤ 5 * C * ‖ofSmooth cov σ‖ ^ 2 := by
+  -- The pointwise bound on the function `⟪σ, s⟫` and its gradient.
+  have hpt (x : M) : innerSmooth s σ x ^ 2 +
+      ‖TauCeti.Manifold.mgradient I (innerSmooth s σ) x‖ ^ 2 ≤
+      5 * C * (‖σ x‖ ^ 2 + cov.innerCovariantDerivative σ σ x) := by
+    have hval := real_inner_mul_inner_self_le (σ x) (s x)
+    simp only [real_inner_self_eq_norm_sq] at hval
+    have hgrad : ‖TauCeti.Manifold.mgradient I (innerSmooth s σ) x‖ ^ 2 ≤
+        2 * ‖s x‖ ^ 2 * cov.innerCovariantDerivative σ σ x +
+          2 * ‖σ x‖ ^ 2 * cov.innerCovariantDerivative s s x :=
+      hcov.norm_sq_mgradient_inner_le ((σ.contMDiff x).mdifferentiableAt (by simp))
+        ((s.contMDiff x).mdifferentiableAt (by simp))
     rw [innerSmooth_apply, sq]
-    nlinarith [hA x, sq_nonneg ‖σ x‖]
-  have hgrad (x : M) : ‖TauCeti.Manifold.mgradient I (innerSmooth s σ) x‖ ^ 2 ≤
-      2 * A * cov.innerCovariantDerivative σ σ x + 2 * B * ‖σ x‖ ^ 2 := by
-    have h := hcov.norm_sq_mgradient_inner_le ((σ.contMDiff x).mdifferentiableAt (by simp))
-      ((s.contMDiff x).mdifferentiableAt (by simp))
-    have h₁ := mul_le_mul_of_nonneg_right (hA x) (cov.innerCovariantDerivative_self_nonneg σ x)
-    have h₂ := mul_le_mul_of_nonneg_left (hB x) (sq_nonneg ‖σ x‖)
-    exact h.trans (by nlinarith)
-  -- Integrate them.
-  have hint₁ : ∫ x, innerSmooth s σ x ^ 2 ∂riemannianVolume I M ≤
-      ∫ x, A * ‖σ x‖ ^ 2 ∂riemannianVolume I M :=
-    integral_mono_of_nonneg (.of_forall fun x ↦ sq_nonneg _)
-      (continuous_const.mul hσn).integrable_of_compactSpace (.of_forall hval)
-  have hint₂ : ∫ x, ‖TauCeti.Manifold.mgradient I (innerSmooth s σ) x‖ ^ 2 ∂riemannianVolume I M ≤
-      ∫ x, (2 * A * cov.innerCovariantDerivative σ σ x + 2 * B * ‖σ x‖ ^ 2)
-        ∂riemannianVolume I M :=
-    integral_mono_of_nonneg (.of_forall fun x ↦ sq_nonneg _)
-      ((continuous_const.mul hσd).add (continuous_const.mul hσn)).integrable_of_compactSpace
-      (.of_forall hgrad)
-  rw [integral_const_mul] at hint₁
-  rw [integral_add (f := fun x ↦ 2 * A * cov.innerCovariantDerivative σ σ x)
-    (g := fun x ↦ 2 * B * ‖σ x‖ ^ 2) (continuous_const.mul hσd).integrable_of_compactSpace
-    (continuous_const.mul hσn).integrable_of_compactSpace, integral_const_mul,
-    integral_const_mul] at hint₂
-  have hI₁ : 0 ≤ ∫ x, ‖σ x‖ ^ 2 ∂riemannianVolume I M := integral_nonneg fun x ↦ sq_nonneg _
-  have hI₂ : 0 ≤ ∫ x, cov.innerCovariantDerivative σ σ x ∂riemannianVolume I M :=
-    integral_nonneg fun x ↦ cov.innerCovariantDerivative_self_nonneg σ x
+    nlinarith [mul_le_mul_of_nonneg_left (hC x).1 (sq_nonneg ‖σ x‖),
+      mul_le_mul_of_nonneg_left (hC x).2 (sq_nonneg ‖σ x‖),
+      mul_le_mul_of_nonneg_right (hC x).1 (cov.innerCovariantDerivative_self_nonneg σ x),
+      mul_nonneg hC0 (sq_nonneg ‖σ x‖),
+      mul_nonneg hC0 (cov.innerCovariantDerivative_self_nonneg σ x)]
+  -- Integrate it.
   rw [innerSmoothL_apply, TauCeti.Manifold.SobolevH1.norm_ofSmooth_sq, norm_ofSmooth_sq]
-  nlinarith
+  exact integral_add_integral_le_mul_of_forall_le ((map_continuous (innerSmooth s σ)).pow 2)
+    (TauCeti.Manifold.continuous_norm_sq_mgradient
+      ((innerSmooth s σ).contMDiff.of_le (by simp)))
+    ((σ.contMDiff.continuous.inner_bundle σ.contMDiff.continuous).congr
+      fun x ↦ real_inner_self_eq_norm_sq _)
+    (cov.contMDiff_innerCovariantDerivative σ.contMDiff σ.contMDiff).continuous hpt
 
 omit [SecondCountableTopology M] in
 /-- **Pairing with a smooth section is bounded in `H¹`.** For a metric connection and a fixed
@@ -171,20 +157,11 @@ smooth section `s`, the `H¹(M)` norm of `⟪σ, s⟫` is bounded by a multiple 
 private theorem exists_norm_innerSmoothL_le (hcov : cov.IsMetricCompatible)
     (s : Cₛ^∞⟮I; F, V⟯) :
     ∃ C, ∀ σ : Cₛ^∞⟮I; F, V⟯, ‖innerSmoothL s σ‖ ≤ C * ‖ofSmooth cov σ‖ := by
-  have hsn : Continuous fun x ↦ ‖s x‖ ^ 2 := by
-    simpa only [real_inner_self_eq_norm_sq] using
-      s.contMDiff.continuous.inner_bundle s.contMDiff.continuous
-  -- Bounds on the compact manifold for `|s|²` and `|∇s|²`.
-  obtain ⟨A₀, hA₀⟩ := (isCompact_range hsn).bddAbove
-  obtain ⟨B₀, hB₀⟩ := (isCompact_range
-    (cov.contMDiff_innerCovariantDerivative s.contMDiff s.contMDiff).continuous).bddAbove
-  have hK : 0 ≤ 3 * max A₀ 0 + 2 * max B₀ 0 := by positivity
-  refine ⟨Real.sqrt (3 * max A₀ 0 + 2 * max B₀ 0), fun σ ↦ ?_⟩
+  obtain ⟨C, hC0, hC⟩ := cov.exists_norm_sq_le_and_innerCovariantDerivative_self_le s.contMDiff
+  refine ⟨Real.sqrt (5 * C), fun σ ↦ ?_⟩
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-  rw [mul_pow, Real.sq_sqrt hK]
-  exact norm_innerSmoothL_sq_le hcov (le_max_right _ _) (le_max_right _ _)
-    (fun x ↦ (hA₀ (mem_range_self x)).trans (le_max_left _ _))
-    (fun x ↦ (hB₀ (mem_range_self x)).trans (le_max_left _ _)) σ
+  rw [mul_pow, Real.sq_sqrt (by positivity)]
+  exact norm_innerSmoothL_sq_le hcov hC0 hC σ
 
 /-- Pairing with a fixed smooth section `s`, extended to `H¹(V) → H¹(M)`. -/
 private def innerL (s : Cₛ^∞⟮I; F, V⟯) : cov.SobolevH1 →L[ℝ] TauCeti.Manifold.SobolevH1 I M :=

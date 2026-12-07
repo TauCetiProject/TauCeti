@@ -65,9 +65,6 @@ range, so the value is a `dite` rather than a plain application.
   `Fin.image_range_ofNat_eq_image_univ`: at least `k` consecutive times visit every entry of a
   tuple of length `k`.
 * `Finset.sum_range_const_sub_succ`: the sum of a reversed initial segment of natural numbers.
-* `Finset.card_filter_castSucc_lt_succ`: counting the elements of a set of indices below `i.succ`
-  rather than `i.castSucc` adds `1` exactly when `i` belongs to it.
-* `Finset.card_filter_val_lt_le`: at most `j` indices have value below `j`.
 * `Fin.sum_val_eq_choose_two`: the sum of the values of `Fin n` is `n.choose 2`.
 * `Fin.sum_rev_castLE`: the sum of the values of a reversed embedded finite ordinal.
 * `Fin.castLE_last`: the last index of an initial segment embeds as the specified endpoint.
@@ -217,27 +214,6 @@ theorem sum_range_const_sub_succ (N k : ℕ) (hk : k ≤ N) :
     _ = k.choose 2 + k * (N - k) := by
       rw [sum_range_id, Nat.choose_two_right]
       omega
-
-/-- Counting the elements of `S` below `i.succ` adds `1` to those below `i.castSucc` when
-`i ∈ S`. -/
-theorem card_filter_castSucc_lt_succ {n : ℕ} (S : Finset (Fin n)) (i : Fin n) :
-    #{s ∈ S | s.castSucc < i.succ} =
-      #{s ∈ S | s.castSucc < i.castSucc} + if i ∈ S then 1 else 0 := by
-  have h : ({s ∈ S | s.castSucc < i.succ} : Finset (Fin n)) =
-      {s ∈ S | s.castSucc < i.castSucc} ∪ {s ∈ S | s = i} := by
-    ext s
-    simp only [mem_filter, mem_union, Fin.castSucc_lt_succ_iff, Fin.castSucc_lt_castSucc_iff,
-      le_iff_lt_or_eq]
-    tauto
-  rw [h, card_union_of_disjoint (disjoint_filter.mpr fun s _ h h' ↦ by simp [h'] at h)]
-  split_ifs with hi <;> simp [filter_eq', hi]
-
-/-- At most `j` elements of a set of indices have value below `j`. -/
-theorem card_filter_val_lt_le {n : ℕ} (S : Finset (Fin n)) (j : ℕ) : #{s ∈ S | s.val < j} ≤ j :=
-  calc #{s ∈ S | s.val < j} ≤ #{s : Fin n | s.val < j} :=
-        card_le_card (filter_subset_filter _ (subset_univ S))
-    _ = min n j := Fin.card_filter_val_lt
-    _ ≤ j := min_le_right n j
 
 end Finset
 
@@ -1413,6 +1389,10 @@ end TauCeti
 /-- Consecutive elements `a, b : Fin n` with `(a : ℕ) + 1 = b` form a cover pair `a ⋖ b`. -/
 theorem Fin.covBy_of_val_add_one_eq {n : ℕ} {a b : Fin n} (h : (a : ℕ) + 1 = b) : a ⋖ b :=
   Fin.covBy_iff.mpr (Nat.covBy_iff_add_one_eq.mpr h)
+
+/-- A cover pair `a ⋖ b` in `Fin n` consists of consecutive elements: `(a : ℕ) + 1 = b`. -/
+theorem Fin.val_add_one_eq_of_covBy {n : ℕ} {a b : Fin n} (h : a ⋖ b) : (a : ℕ) + 1 = b :=
+  Nat.covBy_iff_add_one_eq.mp h.coe_fin
 
 /-- `i.castSucc` is covered by `i.succ` in `Fin (n + 1)`. -/
 theorem Fin.castSucc_covBy_succ {n : ℕ} (i : Fin n) : i.castSucc ⋖ i.succ :=

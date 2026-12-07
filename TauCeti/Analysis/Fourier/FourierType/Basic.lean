@@ -30,7 +30,9 @@ operator, rather than with the inequality on `L¹ ∩ Lᵖ`, so that it can be u
 
 For `p < ∞` the two phrasings agree: a bound `‖𝓕 f‖_q ≤ A ‖f‖_p` on `L¹ ∩ Lᵖ` extends by density
 to an operator (`TauCeti.fourierBound_iff_forall_eLpNorm_fourier_le`), and this operator is unique
-(`TauCeti.eq_of_forall_ae_eq_fourier`), because `L¹ ∩ Lᵖ` is dense in `Lᵖ`.
+(`TauCeti.eq_of_forall_ae_eq_fourier`), because `L¹ ∩ Lᵖ` is dense in `Lᵖ`. In the inequality
+form a Fourier bound for `Y` passes to every space that embeds into `Y` by a linear isometry
+(`TauCeti.FourierBound.of_linearIsometry`), since the Fourier integral commutes with it.
 
 The basic examples are:
 
@@ -169,6 +171,20 @@ theorem fourierBound_iff_forall_eLpNorm_fourier_le [CompleteSpace X] (hp : p ≠
     FourierBound X V p q A ↔ ∀ f : V → X, Integrable f → MemLp f p →
       eLpNorm (𝓕 f) q volume ≤ A * eLpNorm f p volume :=
   ⟨fun h _ hf hfp => h.eLpNorm_fourier_le hf hfp, fourierBound_of_forall_eLpNorm_fourier_le hp⟩
+
+/-- **Fourier bounds pass to subspaces.** For `p < ∞`, a Fourier bound for a complex Banach space
+`Y` is a Fourier bound for every complex Banach space `X` that embeds into `Y` by a linear
+isometry `J : X →ₗᵢ[ℂ] Y`. -/
+theorem FourierBound.of_linearIsometry [CompleteSpace X] {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℂ Y] [CompleteSpace Y] (J : X →ₗᵢ[ℂ] Y) (hp : p ≠ ∞)
+    (h : FourierBound Y V p q A) : FourierBound X V p q A := by
+  refine fourierBound_of_forall_eLpNorm_fourier_le hp fun f hf hfp => ?_
+  have hJf : 𝓕 (fun x => J (f x)) = fun ξ => J (𝓕 f ξ) :=
+    funext (J.toContinuousLinearMap.fourier_comp hf)
+  have key := h.eLpNorm_fourier_le (f := fun x => J (f x))
+    (J.toContinuousLinearMap.integrable_comp hf)
+    (memLp_iff.2 ((J.eLpNorm_comp f p volume).trans_lt hfp.eLpNorm_lt_top))
+  rwa [hJf, J.eLpNorm_comp, J.eLpNorm_comp] at key
 
 /-! ### Examples -/
 
