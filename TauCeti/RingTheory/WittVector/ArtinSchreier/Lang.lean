@@ -389,9 +389,7 @@ theorem exists_unramified_period [IsDomain k] [IsAbsolutelyIntegrallyClosed k]
           (mapTensor p T (MulSemiringAction.toRingHom G k g) y) = y ∧
         mapTensor p T (MulSemiringAction.toRingHom G k g) y =
           ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] (a ^ n)) * y) := by
-  have : PerfectRing k p := PerfectRing.ofSurjective k p fun x ↦ by
-    obtain ⟨y, hy⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq x (Fact.out : p.Prime).pos
-    exact ⟨y, hy⟩
+  have : PerfectRing k p := PerfectRing.of_isAbsolutelyIntegrallyClosed k p
   obtain ⟨y, hy, hy_eq⟩ := exists_isUnit_mul_frobeniusTensor_eq (p := p) (k := k) a h_nilp
   refine ⟨y, hy, hy_eq, fun n g ↦
     exists_one_tmul_mul_eq_of_mul_frobeniusTensor_eq hy hy_eq _ n, fun g n hweil ↦ ?_⟩
