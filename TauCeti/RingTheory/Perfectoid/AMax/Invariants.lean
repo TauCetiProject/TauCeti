@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Ring.Action.EndomorphismInvariants
 public import TauCeti.Algebra.Ring.EqLocus
 public import TauCeti.RingTheory.Perfectoid.AMax.ACris
 
 /-!
-# Frobenius and Galois invariants of `A_max`, `B⁺_max`, and their localizations
+# Frobenius-fixed subrings of `A_max`, `B⁺_max`, and their localizations
 
 For a perfect ring `S` of characteristic `p` and `ε : S`,
 `TauCeti.RingTheory.Perfectoid.AMax.ACris` constructs the comparison maps
@@ -20,37 +19,31 @@ factorizations `frobeniusToACris : A_max →+* A_cris` and
 
 Because `ι ∘ ψ = φ_max` and `ψ ∘ ι = φ_cris`, `RingHom.eqLocusEquivOfFactor` identifies the
 Frobenius-fixed subrings `A_cris^{φ=1} ≃+* A_max^{φ=1}` and `(B_cris⁺)^{φ=1} ≃+* (B⁺_max)^{φ=1}`
-with no injectivity assumption on `toAMax` or `toBMaxPlus`. Moreover, for any element
-`t : B_cris⁺` whose Frobenius image is a unit in `B_cris⁺[1/t]` (such as `t = log[ε]`, where
-`φ(t) = p · t` and `p` is already a unit in `B_cris⁺`), the comparison map and Frobenius
-factorization extend uniquely to `B_cris = B_cris⁺[1/t]` and `B_max = B⁺_max[1/ι(t)]`, yielding
-`B_cris^{φ=1} ≃+* B_max^{φ=1}` and `B_max^{φ=1} = ι(B_cris^{φ=1})`.
+with no injectivity assumption on `toAMax` or `toBMaxPlus`.
 
-When a monoid `G` acts by ring endomorphisms on `B_cris⁺[1/t]` and `B⁺_max[1/ι(t)]` compatibly with
-`toBMaxAway` and `bMaxAwayFrobenius`, combining the Frobenius-image inclusion
-`φ(B_max) ⊆ ι(B_cris)` with `RingHom.map_fixedPoints_subring_eq_of_range_subset` identifies
-`B_max^G = ι(B_cris^G)` (and `FixedPoints.subring B_cris G ≃+* FixedPoints.subring B_max G`)
-whenever `φ` is injective on `B_max` and surjective on `B_cris^G`.
+More generally, for any element `t : Localization.Away (p : Dhat)` whose Frobenius image becomes a
+unit in `Localization.Away t`, the comparison map, Frobenius factorization, and Frobenius
+endomorphisms extend uniquely to `Localization.Away t` and `Localization.Away (toBMaxPlus p ε t)`,
+yielding a ring isomorphism between their Frobenius-fixed subrings.
 
 ## Main definitions and results
 
 * `TauCeti.Perfectoid.aMaxFrobeniusEqLocusEquiv`,
   `TauCeti.Perfectoid.map_aCrisFrobeniusEqLocus_toAMax`:
-  `A_cris^{φ=1} ≃+* A_max^{φ=1}` and `ι(A_cris^{φ=1}) = A_max^{φ=1}`.
+  `A_cris^{φ=1} ≃+* A_max^{φ=1}` and `toAMax(A_cris^{φ=1}) = A_max^{φ=1}`.
 * `TauCeti.Perfectoid.bMaxPlusFrobeniusEqLocusEquiv`,
   `TauCeti.Perfectoid.map_bCrisPlusFrobeniusEqLocus_toBMaxPlus`:
-  `(B_cris⁺)^{φ=1} ≃+* (B⁺_max)^{φ=1}` and `ι((B_cris⁺)^{φ=1}) = (B⁺_max)^{φ=1}`.
+  `(B_cris⁺)^{φ=1} ≃+* (B⁺_max)^{φ=1}` and `toBMaxPlus((B_cris⁺)^{φ=1}) = (B⁺_max)^{φ=1}`.
 * `TauCeti.Perfectoid.toBMaxAway`, `TauCeti.Perfectoid.frobeniusToBCrisAway`,
   `TauCeti.Perfectoid.bCrisAwayFrobenius`, `TauCeti.Perfectoid.bMaxAwayFrobenius`,
   `TauCeti.Perfectoid.toBMaxAway_comp_frobeniusToBCrisAway`,
   `TauCeti.Perfectoid.frobeniusToBCrisAway_comp_toBMaxAway`:
-  localized comparison and Frobenius factorization on `B_cris⁺[1/t]` and `B⁺_max[1/ι(t)]`.
+  localized comparison and Frobenius factorization on `Localization.Away t` and
+  `Localization.Away (toBMaxPlus p ε t)`.
 * `TauCeti.Perfectoid.bMaxAwayFrobeniusEqLocusEquiv`,
   `TauCeti.Perfectoid.map_bCrisAwayFrobeniusEqLocus_toBMaxAway`:
-  `B_cris^{φ=1} ≃+* B_max^{φ=1}` and `ι(B_cris^{φ=1}) = B_max^{φ=1}`.
-* `TauCeti.Perfectoid.map_fixedPoints_subring_toBMaxAway`,
-  `TauCeti.Perfectoid.fixedPointsSubringEquivToBMaxAway`:
-  `B_max^G = ι(B_cris^G)` and `B_cris^G ≃+* B_max^G` under equivariant `G`-actions.
+  Frobenius-fixed subring isomorphism and image equality between `Localization.Away t` and
+  `Localization.Away (toBMaxPlus p ε t)`.
 
 ## References
 
@@ -60,8 +53,8 @@ whenever `φ` is injective on `B_max` and surjective on `B_cris^G`.
 
 ## Provenance
 
-Original formalization built on `TauCeti.RingTheory.Perfectoid.AMax.ACris`,
-`TauCeti.Algebra.Ring.EqLocus`, and `TauCeti.Algebra.Ring.Action.EndomorphismInvariants`.
+Original formalization built on `TauCeti.RingTheory.Perfectoid.AMax.ACris` and
+`TauCeti.Algebra.Ring.EqLocus`.
 -/
 
 public section
@@ -110,15 +103,16 @@ theorem map_bCrisPlusFrobeniusEqLocus_toBMaxPlus :
 
 section Away
 
-/-- Localized comparison map `B_cris⁺[1/t] →+* B⁺_max[1/ι(t)]`. -/
+/-- Localized comparison map `Localization.Away t →+* Localization.Away (toBMaxPlus p ε t)` for an
+arbitrary element `t` of `B_cris⁺`. -/
 noncomputable def toBMaxAway (t : Localization.Away (p : Dhat)) :
     Localization.Away t →+* Localization.Away (toBMaxPlus p ε t) :=
   IsLocalization.Away.lift t
     (g := (algebraMap (BMaxPlus p ε) (Localization.Away (toBMaxPlus p ε t))).comp (toBMaxPlus p ε))
     (IsLocalization.Away.algebraMap_isUnit (toBMaxPlus p ε t))
 
-/-- Localized Frobenius factorization `B⁺_max[1/ι(t)] →+* B_cris⁺[1/t]` when `φ(t)` is a unit in
-`B_cris⁺[1/t]` (e.g. `t = log[ε]` with `φ(t) = p · t`). -/
+/-- Localized Frobenius factorization `Localization.Away (toBMaxPlus p ε t) →+* Localization.Away t`
+whenever the Frobenius image of `t` becomes a unit in `Localization.Away t`. -/
 noncomputable def frobeniusToBCrisAway (t : Localization.Away (p : Dhat))
     (ht : IsUnit (algebraMap BCrisPlus (Localization.Away t) (φBCrisPlus t))) :
     Localization.Away (toBMaxPlus p ε t) →+* Localization.Away t :=
@@ -126,14 +120,14 @@ noncomputable def frobeniusToBCrisAway (t : Localization.Away (p : Dhat))
     (g := (algebraMap BCrisPlus (Localization.Away t)).comp (frobeniusToBCrisPlus p ε))
     (by simpa only [RingHom.comp_apply, frobeniusToBCrisPlus_toBMaxPlus] using ht)
 
-/-- Localized Frobenius endomorphism on `B_cris⁺[1/t]`. -/
+/-- Localized Frobenius endomorphism on `Localization.Away t`. -/
 noncomputable def bCrisAwayFrobenius (t : Localization.Away (p : Dhat))
     (ht : IsUnit (algebraMap BCrisPlus (Localization.Away t) (φBCrisPlus t))) :
     Localization.Away t →+* Localization.Away t :=
   IsLocalization.Away.lift t
     (g := (algebraMap BCrisPlus (Localization.Away t)).comp φBCrisPlus) ht
 
-/-- Localized Frobenius endomorphism on `B⁺_max[1/ι(t)]`. -/
+/-- Localized Frobenius endomorphism on `Localization.Away (toBMaxPlus p ε t)`. -/
 noncomputable def bMaxAwayFrobenius (t : Localization.Away (p : Dhat))
     (ht : IsUnit (algebraMap BCrisPlus (Localization.Away t) (φBCrisPlus t))) :
     Localization.Away (toBMaxPlus p ε t) →+* Localization.Away (toBMaxPlus p ε t) :=
@@ -164,8 +158,8 @@ theorem frobeniusToBCrisAway_comp_toBMaxAway (t : Localization.Away (p : Dhat))
   ext x
   simp [toBMaxAway, frobeniusToBCrisAway, bCrisAwayFrobenius]
 
-/-- `toBMaxAway` and `frobeniusToBCrisAway` restrict to inverse ring isomorphisms
-`B_cris^{φ=1} ≃+* B_max^{φ=1}` for `B_cris = B_cris⁺[1/t]` and `B_max = B⁺_max[1/ι(t)]`. -/
+/-- `toBMaxAway` and `frobeniusToBCrisAway` restrict to inverse ring isomorphisms between the
+Frobenius-fixed subrings of `Localization.Away t` and `Localization.Away (toBMaxPlus p ε t)`. -/
 noncomputable def bMaxAwayFrobeniusEqLocusEquiv (t : Localization.Away (p : Dhat))
     (ht : IsUnit (algebraMap BCrisPlus (Localization.Away t) (φBCrisPlus t))) :
     (bCrisAwayFrobenius p ε t ht).eqLocus (RingHom.id (Localization.Away t)) ≃+*
@@ -174,7 +168,8 @@ noncomputable def bMaxAwayFrobeniusEqLocusEquiv (t : Localization.Away (p : Dhat
     (toBMaxAway_comp_frobeniusToBCrisAway p ε t ht)
     (frobeniusToBCrisAway_comp_toBMaxAway p ε t ht)
 
-/-- `B_max^{φ=1} = ι(B_cris^{φ=1})` for `B_cris = B_cris⁺[1/t]` and `B_max = B⁺_max[1/ι(t)]`. -/
+/-- The image of the Frobenius-fixed subring of `Localization.Away t` under `toBMaxAway` equals
+the Frobenius-fixed subring of `Localization.Away (toBMaxPlus p ε t)`. -/
 theorem map_bCrisAwayFrobeniusEqLocus_toBMaxAway (t : Localization.Away (p : Dhat))
     (ht : IsUnit (algebraMap BCrisPlus (Localization.Away t) (φBCrisPlus t))) :
     ((bCrisAwayFrobenius p ε t ht).eqLocus (RingHom.id (Localization.Away t))).map
@@ -183,63 +178,6 @@ theorem map_bCrisAwayFrobeniusEqLocus_toBMaxAway (t : Localization.Away (p : Dha
   (toBMaxAway p ε t).map_eqLocus_eq_of_factor (frobeniusToBCrisAway p ε t ht)
     (toBMaxAway_comp_frobeniusToBCrisAway p ε t ht)
     (frobeniusToBCrisAway_comp_toBMaxAway p ε t ht)
-
-/-- For a monoid `G` acting equivariantly on `B_cris = B_cris⁺[1/t]` and `B_max = B⁺_max[1/ι(t)]`,
-if `toBMaxAway` and `bMaxAwayFrobenius` are injective and `bCrisAwayFrobenius` is surjective on
-`B_cris^G`, then `B_max^G = ι(B_cris^G)`. -/
-theorem map_fixedPoints_subring_toBMaxAway (t : Localization.Away (p : Dhat))
-    (ht : IsUnit (algebraMap BCrisPlus (Localization.Away t) (φBCrisPlus t)))
-    {G : Type*} [Monoid G]
-    [MulSemiringAction G (Localization.Away t)]
-    [MulSemiringAction G (Localization.Away (toBMaxPlus p ε t))]
-    (hι : Function.Injective (toBMaxAway p ε t))
-    (hι_smul : ∀ (g : G) (r : Localization.Away t),
-      toBMaxAway p ε t (g • r) = g • toBMaxAway p ε t r)
-    (hφ_inj : Function.Injective (bMaxAwayFrobenius p ε t ht))
-    (hφ_smul : ∀ (g : G) (s : Localization.Away (toBMaxPlus p ε t)),
-      bMaxAwayFrobenius p ε t ht (g • s) = g • bMaxAwayFrobenius p ε t ht s)
-    (hsurj : ∀ r ∈ FixedPoints.subring (Localization.Away t) G,
-      ∃ r' ∈ FixedPoints.subring (Localization.Away t) G, bCrisAwayFrobenius p ε t ht r' = r) :
-    (FixedPoints.subring (Localization.Away t) G).map (toBMaxAway p ε t) =
-      FixedPoints.subring (Localization.Away (toBMaxPlus p ε t)) G := by
-  have hcomm : (bMaxAwayFrobenius p ε t ht).comp (toBMaxAway p ε t) =
-      (toBMaxAway p ε t).comp (bCrisAwayFrobenius p ε t ht) := by
-    rw [← toBMaxAway_comp_frobeniusToBCrisAway p ε t ht, RingHom.comp_assoc,
-      frobeniusToBCrisAway_comp_toBMaxAway p ε t ht]
-  have hrange : Set.range (bMaxAwayFrobenius p ε t ht) ⊆ Set.range (toBMaxAway p ε t) := by
-    rintro _ ⟨y, rfl⟩
-    exact ⟨frobeniusToBCrisAway p ε t ht y,
-      RingHom.congr_fun (toBMaxAway_comp_frobeniusToBCrisAway p ε t ht) y⟩
-  exact (toBMaxAway p ε t).map_fixedPoints_subring_eq_of_range_subset hι hι_smul hcomm
-    hφ_inj hφ_smul hrange hsurj
-
-/-- Ring isomorphism `B_cris^G ≃+* B_max^G` under the hypotheses of
-`map_fixedPoints_subring_toBMaxAway`. -/
-noncomputable def fixedPointsSubringEquivToBMaxAway (t : Localization.Away (p : Dhat))
-    (ht : IsUnit (algebraMap BCrisPlus (Localization.Away t) (φBCrisPlus t)))
-    {G : Type*} [Monoid G]
-    [MulSemiringAction G (Localization.Away t)]
-    [MulSemiringAction G (Localization.Away (toBMaxPlus p ε t))]
-    (hι : Function.Injective (toBMaxAway p ε t))
-    (hι_smul : ∀ (g : G) (r : Localization.Away t),
-      toBMaxAway p ε t (g • r) = g • toBMaxAway p ε t r)
-    (hφ_inj : Function.Injective (bMaxAwayFrobenius p ε t ht))
-    (hφ_smul : ∀ (g : G) (s : Localization.Away (toBMaxPlus p ε t)),
-      bMaxAwayFrobenius p ε t ht (g • s) = g • bMaxAwayFrobenius p ε t ht s)
-    (hsurj : ∀ r ∈ FixedPoints.subring (Localization.Away t) G,
-      ∃ r' ∈ FixedPoints.subring (Localization.Away t) G, bCrisAwayFrobenius p ε t ht r' = r) :
-    FixedPoints.subring (Localization.Away t) G ≃+*
-      FixedPoints.subring (Localization.Away (toBMaxPlus p ε t)) G :=
-  (toBMaxAway p ε t).fixedPointsSubringEquivOfRangeSubset hι hι_smul
-    (by
-      rw [← toBMaxAway_comp_frobeniusToBCrisAway p ε t ht, RingHom.comp_assoc,
-        frobeniusToBCrisAway_comp_toBMaxAway p ε t ht])
-    hφ_inj hφ_smul
-    (by
-      rintro _ ⟨y, rfl⟩
-      exact ⟨frobeniusToBCrisAway p ε t ht y,
-        RingHom.congr_fun (toBMaxAway_comp_frobeniusToBCrisAway p ε t ht) y⟩)
-    hsurj
 
 end Away
 
