@@ -10,6 +10,8 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.Algebra.Order.Monoid.Prod
 public import Mathlib.Algebra.Order.Group.Synonym
 public import Mathlib.Algebra.Order.Ring.Rat
+import Mathlib.Order.SuccPred.Int
+import TauCeti.Algebra.Order.SuccPred.Prod
 
 /-!
 # `ℤ`-groups
@@ -38,7 +40,8 @@ subgroups are cyclic.
   `[Γ : Γⁿ] = n` for every `n`.
 * `TauCeti.isPresburgerGroup_iff_index`: conversely, a group with a least element `> 1` and
   `[Γ : Γⁿ] = n` for every `n` is a `ℤ`-group.
-* `OrderMonoidIso.isPresburgerGroup`: being a `ℤ`-group is invariant under order isomorphism.
+* `OrderMonoidIso.isPresburgerGroup`: being a `ℤ`-group is invariant under isomorphism of
+  ordered groups.
 * `TauCeti.isPresburgerGroup_multiplicative_int`: `ℤ` is a `ℤ`-group, and
   `TauCeti.isPresburgerGroup_iff_exists_isLeast`: a mul-archimedean ordered abelian group is a
   `ℤ`-group exactly when it has a least element `> 1`.
@@ -46,7 +49,7 @@ subgroups are cyclic.
   `ℚ` and `ℝ` are not `ℤ`-groups.
 * `TauCeti.not_isPresburgerGroup_multiplicative_int_lex_int`: `ℤ ×ₗ ℤ` is discretely ordered but
   not a `ℤ`-group, while `TauCeti.isPresburgerGroup_multiplicative_rat_lex_int`: `ℚ ×ₗ ℤ` is a
-  `ℤ`-group, not order isomorphic to `ℤ` by
+  `ℤ`-group, not isomorphic to `ℤ` as an ordered group by
   `TauCeti.isEmpty_orderMonoidIso_multiplicative_rat_lex_int`.
 
 ## References
@@ -196,6 +199,14 @@ theorem _root_.OrderMonoidIso.isPresburgerGroup {Γ Γ' : Type*} [CommGroup Γ] 
     IsPresburgerGroup Γ ↔ IsPresburgerGroup Γ' :=
   ⟨.of_orderMonoidIso e, .of_orderMonoidIso e.symm⟩
 
+/-- Every integer is `k + n * q` with `0 ≤ k < n`, for `n > 0`. -/
+private theorem exists_lt_eq_add_mul {n : ℕ} (hn : 0 < n) (m : ℤ) :
+    ∃ k < n, ∃ q : ℤ, m = k + n * q := by
+  have h0 := Int.emod_nonneg m (by omega : (n : ℤ) ≠ 0)
+  have hlt := Int.emod_lt_of_pos m (by omega : (0 : ℤ) < n)
+  refine ⟨(m % n).toNat, by omega, m / n, ?_⟩
+  rw [Int.toNat_of_nonneg h0, Int.emod_add_mul_ediv]
+
 /-- The integers, as the ordered group `Multiplicative ℤ`, form a `ℤ`-group, with least element
 `ofAdd 1` greater than `1`. -/
 theorem isPresburgerGroup_multiplicative_int : IsPresburgerGroup (Multiplicative ℤ) := by
@@ -204,14 +215,12 @@ theorem isPresburgerGroup_multiplicative_int : IsPresburgerGroup (Multiplicative
   · rw [← ofAdd_zero, Multiplicative.ofAdd_lt] at hγ
     rw [Multiplicative.ofAdd_le]
     omega
-  · refine ⟨(m % n).toNat, by have := Int.emod_lt_of_pos m (by omega : (0 : ℤ) < n); omega,
-      .ofAdd (m / n), Multiplicative.toAdd.injective ?_⟩
-    simp only [toAdd_ofAdd, toAdd_mul, toAdd_pow, nsmul_eq_mul, mul_one,
-      Int.toNat_of_nonneg (Int.emod_nonneg _ (by omega : (n : ℤ) ≠ 0))]
-    exact (Int.emod_add_mul_ediv _ _).symm
+  · obtain ⟨k, hk, q, rfl⟩ := exists_lt_eq_add_mul hn m
+    exact ⟨k, hk, .ofAdd q, Multiplicative.toAdd.injective (by simp)⟩
 
 /-- A mul-archimedean ordered abelian group is a `ℤ`-group exactly when it has a least element
-greater than `1`; it is then order isomorphic to `Multiplicative ℤ`. -/
+greater than `1`. The isomorphism with `Multiplicative ℤ` used in the proof is Mathlib's
+`LinearOrderedCommGroup.multiplicative_int_orderMonoidIso_of_isLeast_one_lt`. -/
 theorem isPresburgerGroup_iff_exists_isLeast {Γ : Type*} [CommGroup Γ] [LinearOrder Γ]
     [IsOrderedMonoid Γ] [MulArchimedean Γ] :
     IsPresburgerGroup Γ ↔ ∃ ϖ : Γ, IsLeast {γ : Γ | 1 < γ} ϖ :=
@@ -222,24 +231,18 @@ theorem isPresburgerGroup_iff_exists_isLeast {Γ : Type*} [CommGroup Γ] [Linear
 /-! ### Lexicographic products
 
 `ℤ ×ₗ ℤ` has a least element greater than `1` but is not a `ℤ`-group, while `ℚ ×ₗ ℤ`, with `ℚ`
-dominant, is a `ℤ`-group which is not archimedean, hence not order isomorphic to `ℤ`. -/
+dominant, is a `ℤ`-group which is not archimedean, hence not isomorphic to `ℤ` as an ordered
+group. -/
 
-/-- In a lexicographic product `α ×ₗ ℤ`, the least element greater than `1` is `(0, 1)`. -/
+/-- In `Multiplicative (α ×ₗ ℤ)`, the least element greater than `1` is `(0, 1)`: this is
+`TauCeti.Order.isLeast_toLex_zero_succ_zero` for `β = ℤ`, read multiplicatively. -/
 private theorem isLeast_ofAdd_toLex_zero_one {α : Type*} [AddCommGroup α] [LinearOrder α] :
     IsLeast {γ : Multiplicative (α ×ₗ ℤ) | 1 < γ} (.ofAdd (toLex (0, 1))) := by
-  refine ⟨?_, fun γ hγ ↦ ?_⟩
-  · rw [Set.mem_ofPred_eq, ← ofAdd_zero, Multiplicative.ofAdd_lt, ← toLex_zero,
-      Prod.Lex.toLex_lt_toLex]
-    simp
-  obtain ⟨m, rfl⟩ := Multiplicative.ofAdd.surjective γ
-  obtain ⟨⟨a, b⟩, rfl⟩ := toLex.surjective m
-  rw [Set.mem_ofPred_eq, ← ofAdd_zero, Multiplicative.ofAdd_lt, ← toLex_zero,
-    Prod.Lex.toLex_lt_toLex] at hγ
-  rw [Multiplicative.ofAdd_le, Prod.Lex.toLex_le_toLex]
-  simp only [Prod.fst_zero, Prod.snd_zero] at hγ ⊢
-  rcases hγ with ha | ⟨rfl, hb⟩
-  · exact .inl ha
-  · exact .inr ⟨rfl, hb⟩
+  have h := TauCeti.Order.isLeast_toLex_zero_succ_zero (α := α) (β := ℤ)
+  rw [Order.succ_eq_add_one, zero_add] at h
+  refine ⟨?_, fun γ hγ ↦ Multiplicative.toAdd_le.1 (h.2 ?_)⟩
+  · simpa using Multiplicative.ofAdd_lt.2 h.1
+  · simpa using Multiplicative.toAdd_lt.2 (Set.mem_ofPred.1 hγ)
 
 /-- The lexicographic square `ℤ ×ₗ ℤ` is not a `ℤ`-group: `(1, 0)` is not of the form
 `(0, k) + 2 • δ`. -/
@@ -259,16 +262,15 @@ theorem isPresburgerGroup_multiplicative_rat_lex_int :
   refine (isPresburgerGroup_iff_of_isLeast isLeast_ofAdd_toLex_zero_one).2 fun n hn γ ↦ ?_
   obtain ⟨m, rfl⟩ := Multiplicative.ofAdd.surjective γ
   obtain ⟨⟨a, b⟩, rfl⟩ := toLex.surjective m
-  refine ⟨(b % n).toNat, by have := Int.emod_lt_of_pos b (by omega : (0 : ℤ) < n); omega,
-    .ofAdd (toLex (a / n, b / n)), Multiplicative.toAdd.injective (ofLex.injective ?_)⟩
-  have hb : (0 : ℤ) ≤ b % n := Int.emod_nonneg _ (by omega)
+  obtain ⟨k, hk, q, rfl⟩ := exists_lt_eq_add_mul hn b
+  refine ⟨k, hk, .ofAdd (toLex (a / n, q)), Multiplicative.toAdd.injective (ofLex.injective ?_)⟩
   have hn' : (n : ℚ) ≠ 0 := by positivity
   ext
   · simp [mul_div_cancel₀ _ hn']
-  · simp [Int.toNat_of_nonneg hb, Int.emod_add_mul_ediv]
+  · simp
 
-/-- The `ℤ`-group `ℚ ×ₗ ℤ` is not order isomorphic to `ℤ`: it is not archimedean, since every
-power of `(0, 1)` lies below `(1, 0)`. -/
+/-- The `ℤ`-group `ℚ ×ₗ ℤ` is not isomorphic to `ℤ` as an ordered group: it is not archimedean,
+since every power of `(0, 1)` lies below `(1, 0)`. -/
 theorem isEmpty_orderMonoidIso_multiplicative_rat_lex_int :
     IsEmpty (Multiplicative (ℚ ×ₗ ℤ) ≃*o Multiplicative ℤ) := by
   refine ⟨fun e ↦ ?_⟩
