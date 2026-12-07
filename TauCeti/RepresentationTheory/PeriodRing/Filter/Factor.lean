@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
-import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.RepresentationTheory.BaseChange
 
 /-!
 # Factoring period-admissible representations through a quotient homomorphism
@@ -64,10 +64,11 @@ theorem subgroup_le_ker_of_periodComparisonFilter_surjective (ρ : Representatio
     (H : Subgroup Γ) (hB : ∀ g ∈ H, ∀ b : B, g • b = b) {l : Filter Γ}
     (hl : 𝓟 (H : Set Γ) ≤ l) (hsurj : Function.Surjective (ρ.periodComparisonFilter B E l)) :
     H ≤ ρ.ker := fun g hg ↦
-  eq_one_of_periodAction_eq_on_spanning ρ (hB g hg)
-    ((periodComparisonFilter_surjective_iff_span_eq_top ρ l).mp hsurj)
-    (fun _ hx ↦ (mem_periodInvariantsFilter_iff ρ l).mp hx |>.filter_mono hl hg)
-    (Module.Flat.tensorProduct_mk_injective F V B)
+  (Representation.ker_baseChange B ρ).le <| by
+    rw [MonoidHom.mem_ker, Representation.baseChange_apply]
+    exact baseChange_eq_id_of_periodAction_eq_on_spanning ρ (hB g hg)
+      ((periodComparisonFilter_surjective_iff_span_eq_top ρ l).mp hsurj)
+      (fun _ hx ↦ (mem_periodInvariantsFilter_iff ρ l).mp hx |>.filter_mono hl hg)
 
 /-- Global (`periodComparison`) specialization of
 `subgroup_le_ker_of_periodComparisonFilter_surjective`: if `H : Subgroup Γ` acts trivially on `B`

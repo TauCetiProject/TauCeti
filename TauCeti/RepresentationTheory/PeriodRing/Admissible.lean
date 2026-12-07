@@ -63,9 +63,8 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
 * `Representation.periodAction_baseChange`: base change of an intertwining map commutes with
   `Representation.periodAction`.
 * `Representation.periodAction_eq_baseChange_of_smul_eq`,
-  `Representation.eq_one_of_periodAction_eq_on_spanning`: an element acting trivially on `B` acts
-  by `(ρ g).baseChange B`, and acts trivially on `V` when it fixes a `B`-spanning set and
-  `v ↦ 1 ⊗ₜ v` is injective.
+  `Representation.baseChange_eq_id_of_periodAction_eq_on_spanning`: an element acting trivially on
+  `B` acts by `(ρ g).baseChange B`, which equals `LinearMap.id` when it fixes a `B`-spanning set.
 * `Representation.periodInvariants.map_injective`: `D_B` preserves injectivity of intertwining maps.
 * `Representation.linearIndependent_coe_periodInvariants`: elements of `D_B(V)` that are
   independent over `E` are independent over `B` in `B ⊗[F] V`.
@@ -164,18 +163,14 @@ theorem periodAction_eq_baseChange_of_smul_eq {g : G} (hg : ∀ b : B, g • b =
     LinearMap.ext hg
   rw [periodAction_apply, hid, LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_def]
 
-/-- If `g : G` acts trivially on `B` and fixes a `B`-spanning subset `S` of `B ⊗[F] V`, and
-`v ↦ (1 : B) ⊗ₜ[F] v` is injective, then `ρ g = 1`. -/
-theorem eq_one_of_periodAction_eq_on_spanning {g : G} (hg : ∀ b : B, g • b = b)
+/-- If `g : G` acts trivially on `B` and fixes a `B`-spanning subset `S` of `B ⊗[F] V`, then
+`(ρ g).baseChange B = LinearMap.id`. -/
+theorem baseChange_eq_id_of_periodAction_eq_on_spanning {g : G} (hg : ∀ b : B, g • b = b)
     {S : Set (B ⊗[F] V)} (hspan : Submodule.span B S = ⊤)
-    (hfix : ∀ x ∈ S, ρ.periodAction B g x = x)
-    (hinj : Function.Injective (fun v : V ↦ (1 : B) ⊗ₜ[F] v)) :
-    ρ g = 1 := by
-  have hbase : (ρ g).baseChange B = LinearMap.id := by
-    refine LinearMap.ext_on hspan fun x hx ↦ ?_
-    rw [← periodAction_eq_baseChange_of_smul_eq ρ hg, hfix x hx, LinearMap.id_apply]
-  ext v
-  exact hinj (by simpa using LinearMap.congr_fun hbase ((1 : B) ⊗ₜ[F] v))
+    (hfix : ∀ x ∈ S, ρ.periodAction B g x = x) :
+    (ρ g).baseChange B = LinearMap.id := by
+  refine LinearMap.ext_on hspan fun x hx ↦ ?_
+  rw [← periodAction_eq_baseChange_of_smul_eq ρ hg, hfix x hx, LinearMap.id_apply]
 
 /-- Base change along a representation equivalence `e : ρ₁.Equiv ρ₂` preserves and reflects
 eigenvectors of the diagonal `G`-action `periodAction B`. -/
