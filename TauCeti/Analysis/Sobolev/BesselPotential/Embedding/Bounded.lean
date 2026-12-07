@@ -187,7 +187,6 @@ theorem exists_eLpNorm_top_le {s : ℝ} {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0�
         rw [ENNReal.ofReal_mul' (norm_nonneg _), BesselPotentialSpace.norm_toLp_eq,
           norm_toBesselPotentialSpaceCLM_eq_eLpNorm, ENNReal.ofReal_toReal
             (((fourierMultiplierCLM F (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ))) u).memLp
-              p volume).eLpNorm_ne_top]
-        rfl
+              p volume).eLpNorm_ne_top, ENNReal.ofNNReal_toNNReal]
 
 end SchwartzMap

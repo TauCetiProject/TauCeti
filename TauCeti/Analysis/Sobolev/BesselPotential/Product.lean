@@ -83,6 +83,8 @@ private theorem exists_norm_toBesselPotentialSpaceCLM_pairing_le (hp : 1 < p)
   have hpair : pairing (ContinuousLinearMap.lsmul ℂ ℂ) f g = smulLeftCLM G (f : E → ℂ) g := by
     ext x
     simp [smulLeftCLM_apply_apply f.hasTemperateGrowth]
+  rw [norm_toBesselPotentialSpaceCLM_eq_eLpNorm, norm_toBesselPotentialSpaceCLM_eq_eLpNorm,
+    norm_toBesselPotentialSpaceCLM_eq_eLpNorm, hpair]
   set Jf := eLpNorm (fourierMultiplierCLM ℂ (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) f)
     p volume
   set Jg := eLpNorm (fourierMultiplierCLM G (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) g)
@@ -98,13 +100,10 @@ private theorem exists_norm_toBesselPotentialSpaceCLM_pairing_le (hp : 1 < p)
       _ = _ := by
           push_cast
           ring
-  rw [norm_toBesselPotentialSpaceCLM_eq_eLpNorm, norm_toBesselPotentialSpaceCLM_eq_eLpNorm,
-    norm_toBesselPotentialSpaceCLM_eq_eLpNorm, hpair]
   calc _ ≤ (((A * (Bf + Bg) : ℝ≥0) : ℝ≥0∞) * Jf * Jg).toReal :=
         ENNReal.toReal_mono (by finiteness) key
     _ = _ := by
         simp only [ENNReal.toReal_mul, ENNReal.coe_toReal]
-        rfl
 
 /-- The product of Schwartz functions extends to a bounded bilinear map
 `H^{s,p}(E, ℂ) × H^{s,p}(E, G) → H^{s,p}(E, G)`, `s p > n`. -/
