@@ -70,8 +70,7 @@ The statements follow B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-
 handled by `Complex.differentiable_of_eq_div_sin`, shared with Tau Ceti's `Complex.besselY`. The
 constancy argument for the product of regularized `₀F₁` series in
 `besselI_mul_besselI_neg_sub_one_sub` follows B. Braams'
-`Complex.regularizedHGFun_zero_singleton_mul_sub_mul` (Tau Ceti PR #53471,
-<https://github.com/TauCetiProject/TauCeti/pull/53471>).
+`Complex.regularizedHGFun_zero_singleton_mul_sub_mul`.
 -/
 
 public section
