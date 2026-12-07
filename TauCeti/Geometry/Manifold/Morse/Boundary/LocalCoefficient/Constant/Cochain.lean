@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
-public import Mathlib.Algebra.Homology.Embedding.HomEquiv
 public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Cochain
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedCochainComplex
 
@@ -116,42 +116,18 @@ private theorem cochainValues_apply_of_ne {n : ℕ}
   rw [cochainValues, LinearMap.pi_apply, dite_eq_right hp, LinearMap.zero_apply]
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The cochain with values in the constant system `R` of an integral cochain `a` of index `n`: the
-family of its values, whose value at a critical point `p` lies in the fibre at `p`, which is `R`. -/
-private noncomputable def toConstantCochains (n : ℕ) :
-    (({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R) →ₗ[R]
-      ((p : criticalPoints 𝓘(ℝ, E) f) →
-        ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)).obj
-          (FundamentalGroupoid.mk (p : M))) :=
-  cochainValues n
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- At a critical point of index `n`, the cochain of an integral cochain `a` of index `n` takes the
-value of `a` on that point. -/
-private theorem toConstantCochains_apply_val {n : ℕ}
-    (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R)
-    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n}) :
-    toConstantCochains n a p = a (Finsupp.single p 1) :=
-  cochainValues_apply_val a p
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The cochain of an integral cochain of index `n` vanishes off the critical points of index
-`n`. -/
-private theorem toConstantCochains_apply_of_ne {n : ℕ}
-    (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R)
-    {p : criticalPoints 𝓘(ℝ, E) f} (hp : manifoldMorseIndex 𝓘(ℝ, E) f p ≠ n) :
-    toConstantCochains n a p = 0 :=
-  cochainValues_apply_of_ne a hp
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The cochain of an integral cochain of index `n` lies in degree `n` of the Morse-index
+/-- The family of values of an integral cochain of index `n`, read as a cochain with values in the
+constant system `R` (whose fibre at each point is `R`), lies in degree `n` of the Morse-index
 grading. -/
-private theorem toConstantCochains_mem {n : ℕ}
+private theorem cochainValues_mem {n : ℕ}
     (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R) :
-    toConstantCochains n a ∈ twistedMorseCochainGrading f
-      ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) n :=
+    (cochainValues n a : (p : criticalPoints 𝓘(ℝ, E) f) →
+        ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)).obj
+          (FundamentalGroupoid.mk (p : M))) ∈
+      twistedMorseCochainGrading f
+        ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) n :=
   mem_twistedMorseCochainGrading_iff.2 fun _ hp ↦
-    toConstantCochains_apply_of_ne a fun h ↦ hp (by rw [h])
+    cochainValues_apply_of_ne a fun h ↦ hp (by rw [h])
 
 /-- **The integral coboundary on values.** The value at a critical point `p` of the integral
 coboundary `a ∘ ∂` of an integral cochain `a` of index `n` is the sum over the critical points `q`
@@ -183,15 +159,15 @@ private theorem finsum_signedMorseBoundaryCoeff_smul_cochainValues (n : ℕ)
     · rw [cochainValues_apply_of_ne a hq, smul_zero]
 
 include h in
-/-- **The coboundary of the cochain of an integral cochain.** With constant coefficients, the
-coboundary of the cochain of an integral cochain `a` of index `n` is the cochain of its integral
-coboundary `a ∘ ∂`. -/
-private theorem twistedMorseCoboundary_toConstantCochains (n : ℕ)
+/-- **The coboundary of the values of an integral cochain.** With constant coefficients, the
+coboundary of the family of values of an integral cochain `a` of index `n` is the family of values
+of its integral coboundary `a ∘ ∂`. -/
+private theorem twistedMorseCoboundary_cochainValues (n : ℕ)
     (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R) :
     hX.twistedMorseCoboundary 𝔬
         ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) hf
-        (toConstantCochains n a) =
-      toConstantCochains (n + 1) (a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ n) :=
+        (cochainValues n a) =
+      cochainValues (n + 1) (a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ n) :=
   -- The fibres of the constant system are `R` only up to unfolding `constantFunctor`, so the
   -- `R`-valued identity on the families of values is applied by `Eq.trans`.
   funext fun p ↦ (h.twistedMorseCoboundary_constant hf (ModuleCat.of R R) _ p).trans
@@ -225,23 +201,25 @@ noncomputable def twistedMorseCochainComplexConstantXEquiv (n : ℕ) :
         (h.twistedMorseCoboundary_comp_twistedMorseCoboundary_constant_eq_zero hf
           (ModuleCat.of R R))).X n :=
   { toLinearMap := (twistedMorseCochainComplexXEquiv hf _ n).symm.toLinearMap ∘ₗ
-      (toConstantCochains n).codRestrict _ toConstantCochains_mem
+      LinearMap.codRestrict (twistedMorseCochainGrading f
+        ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) n)
+        (cochainValues n) cochainValues_mem
     invFun x := ofCochainValues n (twistedMorseCochainComplexXEquiv hf _ n x :
       (q : criticalPoints 𝓘(ℝ, E) f) →
         ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)).obj
           (FundamentalGroupoid.mk (q : M)))
     left_inv a := Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring <| by
       simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-        LinearMap.codRestrict_apply, LinearMap.comp_apply, Finsupp.lsingle_apply]
-      exact (ofCochainValues_apply_single _ p).trans (toConstantCochains_apply_val a p)
+        LinearMap.comp_apply, Finsupp.lsingle_apply]
+      exact (ofCochainValues_apply_single _ p).trans (cochainValues_apply_val a p)
     right_inv x := (twistedMorseCochainComplexXEquiv hf _ n).injective <| Subtype.ext <|
       funext fun p ↦ by
         simp only [LinearMap.toFun_eq_coe, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-          Function.comp_apply, LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply]
+          Function.comp_apply, LinearEquiv.apply_symm_apply]
         by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f p = n
-        · exact (toConstantCochains_apply_val (R := R) (p := ⟨p, hp⟩) _).trans
+        · exact (cochainValues_apply_val (R := R) (p := ⟨p, hp⟩) _).trans
             (ofCochainValues_apply_single (R := R) _ ⟨p, hp⟩)
-        · refine (toConstantCochains_apply_of_ne (R := R) _ hp).trans ?_
+        · refine (cochainValues_apply_of_ne (R := R) _ hp).trans ?_
           refine (mem_twistedMorseCochainGrading_iff.1
             (twistedMorseCochainComplexXEquiv hf _ n x).property p ?_).symm
           exact_mod_cast hp }
@@ -255,10 +233,10 @@ private theorem twistedMorseCochainComplexXEquiv_constantXEquiv (n : ℕ)
       (p : criticalPoints 𝓘(ℝ, E) f) →
         ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)).obj
           (FundamentalGroupoid.mk (p : M))) =
-      toConstantCochains n a := by
+      cochainValues n a := by
   simp only [twistedMorseCochainComplexConstantXEquiv, LinearEquiv.coe_mk, LinearMap.coe_comp,
-    LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearEquiv.apply_symm_apply,
-    LinearMap.codRestrict_apply]
+    LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearEquiv.apply_symm_apply]
+  rfl
 
 /-- At a critical point `p` of index `n`, the cochain of degree `n` with constant coefficients of
 an integral cochain `a` of index `n` takes the value `a(p)`. -/
@@ -272,7 +250,7 @@ theorem twistedMorseCochainComplexXEquiv_twistedMorseCochainComplexConstantXEqui
           (FundamentalGroupoid.mk (p : M))) p =
       a (Finsupp.single p 1) := by
   rw [twistedMorseCochainComplexXEquiv_constantXEquiv]
-  exact toConstantCochains_apply_val a p
+  exact cochainValues_apply_val a p
 
 /-- The integral cochain corresponding to a cochain `x` of degree `n` with constant coefficients
 takes on each critical point `p` of index `n` the value of `x` at `p`. -/
@@ -325,50 +303,13 @@ private noncomputable def restrictionIso :
             (((hX.signedMorseCochainComplex 𝔬 hf R hsq).d n (n + 1)).hom a)) := by
       rw [twistedMorseCochainComplexXEquiv_d_of_add_one_eq hf _ (by push_cast; ring),
         h.twistedMorseCochainComplexXEquiv_constantXEquiv n a,
-        h.twistedMorseCoboundary_toConstantCochains n a, signedMorseCochainComplex_d_apply]
+        h.twistedMorseCoboundary_cochainValues n a, signedMorseCochainComplex_d_apply]
       exact (h.twistedMorseCochainComplexXEquiv_constantXEquiv (n + 1) _).symm
     -- The goal is `key a` by definition: the components of `isoOfComponents` are the
     -- `LinearEquiv.toModuleIso` of `twistedMorseCochainComplexConstantXEquiv`, and the
     -- differential `(K.restriction e).d n (n + 1)` of the restriction is
     -- `K.d (e.f n) (e.f (n + 1))`, where `ComplexShape.embeddingUpNat.f k = k`.
     exact key a
-
-/-- The degrees `n ≥ 0` contain the degrees above them, and the cochains vanish in degree `-1`, so
-the inverse of `restrictionIso` lifts to the extension along `ℕ → ℤ`. -/
-private theorem hasLift_restrictionIso_inv :
-    ComplexShape.embeddingUpNat.HasLift (restrictionIso (R := R) h hsq).inv := by
-  intro j hj i' hi'
-  refine (isZero_twistedMorseCochainComplex_X_of_neg hf _ ?_).eq_of_src _ _
-  obtain _ | j := j
-  · simp only [ComplexShape.up_Rel, ComplexShape.embeddingUpNat_f, Nat.cast_zero] at hi'
-    omega
-  · exact (hj.2 j rfl).elim
-
-/-- The comparison of the Morse cochain complex with constant coefficients with the extension of the
-integral Morse cochain complex along `ℕ → ℤ`. -/
-private noncomputable def toExtend :
-    hX.twistedMorseCochainComplex 𝔬
-        ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) hf
-        (h.twistedMorseCoboundary_comp_twistedMorseCoboundary_constant_eq_zero hf
-          (ModuleCat.of R R)) ⟶
-      (hX.signedMorseCochainComplex 𝔬 hf R hsq).extend ComplexShape.embeddingUpNat :=
-  ComplexShape.embeddingUpNat.liftExtend _ (hasLift_restrictionIso_inv (R := R) h hsq)
-
-/-- The comparison `toExtend` is an isomorphism: in the degrees `n ≥ 0` it is the inverse of
-`twistedMorseCochainComplexConstantXEquiv`, and in negative degrees both terms vanish. -/
-private instance : IsIso (toExtend (R := R) h hsq) := by
-  suffices ∀ i, IsIso ((toExtend (R := R) h hsq).f i) from
-    HomologicalComplex.Hom.isIso_of_components _
-  intro i
-  by_cases hi : ∃ n, ComplexShape.embeddingUpNat.f n = i
-  · obtain ⟨n, rfl⟩ := hi
-    exact (ComplexShape.Embedding.isIso_liftExtend_f_iff _ _ _ rfl).2 inferInstance
-  · -- In negative degrees both terms vanish.
-    have hneg : i < 0 := by
-      by_contra hi'
-      exact hi ⟨i.toNat, by rw [ComplexShape.embeddingUpNat_f]; omega⟩
-    exact (isZero_twistedMorseCochainComplex_X_of_neg hf _ hneg).isIso
-      (HomologicalComplex.isZero_extend_X _ _ i (by simpa using hi)) _
 
 variable (R) in
 /-- **The Morse cochain complex with constant coefficients is the integral Morse cochain complex.**
@@ -382,25 +323,16 @@ noncomputable def twistedMorseCochainComplexConstantIso :
         (h.twistedMorseCoboundary_comp_twistedMorseCoboundary_constant_eq_zero hf
           (ModuleCat.of R R)) ≅
       (hX.signedMorseCochainComplex 𝔬 hf R hsq).extend ComplexShape.embeddingUpNat :=
-  asIso (toExtend (R := R) h hsq)
-
-/-- In degree `n`, the isomorphism `twistedMorseCochainComplexConstantIso` sends the cochain of an
-integral cochain `a` of index `n` (`twistedMorseCochainComplexConstantXEquiv`) to `a`, in the term
-of degree `n` of the extended integral Morse cochain complex. -/
-@[simp]
-theorem twistedMorseCochainComplexConstantIso_hom_f (n : ℕ)
-    (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R) :
-    ((h.twistedMorseCochainComplexConstantIso R hsq).hom.f (n : ℤ)).hom
-        (h.twistedMorseCochainComplexConstantXEquiv 𝔬 hf n a) =
-      (((hX.signedMorseCochainComplex 𝔬 hf R hsq).extendXIso ComplexShape.embeddingUpNat
-        (i := n) rfl).inv).hom a := by
-  rw [twistedMorseCochainComplexConstantIso, asIso_hom, toExtend,
-    ComplexShape.Embedding.liftExtend_f _ _ _ (i' := (n : ℤ)) rfl]
-  simp only [restrictionIso, HomologicalComplex.restrictionXIso, eqToIso_refl, Iso.refl_inv,
-    ModuleCat.hom_comp, LinearMap.comp_apply]
-  -- The component of the inverse of `restrictionIso` is the inverse of the equivalence of
-  -- cochains.
-  exact congrArg _ ((h.twistedMorseCochainComplexConstantXEquiv 𝔬 hf n).symm_apply_apply a)
+  -- The cochains vanish in negative degrees, so the complex is its stupid truncation along
+  -- `ℕ → ℤ`, the extension of its restriction, which is the integral Morse cochain complex.
+  have : (hX.twistedMorseCochainComplex 𝔬
+      ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) hf
+      (h.twistedMorseCoboundary_comp_twistedMorseCoboundary_constant_eq_zero hf
+        (ModuleCat.of R R))).IsStrictlyGE 0 :=
+    (CochainComplex.isStrictlyGE_iff _ 0).2 fun _ hi ↦
+      isZero_twistedMorseCochainComplex_X_of_neg hf _ hi
+  ((ComplexShape.embeddingUpNat.extendFunctor _).mapIso (restrictionIso h hsq) ≪≫
+    asIso (HomologicalComplex.ιStupidTrunc _ ComplexShape.embeddingUpNat)).symm
 
 /-- In degree `n`, the inverse of `twistedMorseCochainComplexConstantIso` sends an integral cochain
 `a` of index `n`, in the term of degree `n` of the extended integral Morse cochain complex, to its
@@ -412,8 +344,37 @@ theorem twistedMorseCochainComplexConstantIso_inv_f (n : ℕ)
         ((((hX.signedMorseCochainComplex 𝔬 hf R hsq).extendXIso ComplexShape.embeddingUpNat
           (i' := (n : ℤ)) (i := n) rfl).inv).hom a) =
       h.twistedMorseCochainComplexConstantXEquiv 𝔬 hf n a := by
-  rw [← h.twistedMorseCochainComplexConstantIso_hom_f hsq n a, ← ModuleCat.comp_apply,
-    ← HomologicalComplex.comp_f, Iso.hom_inv_id, HomologicalComplex.id_f, ModuleCat.id_apply]
+  -- The inverse is the extension of `restrictionIso` followed by the inclusion of the stupid
+  -- truncation, which in degree `n` are the equivalence of cochains and identities.
+  have key : ((hX.signedMorseCochainComplex 𝔬 hf R hsq).extendXIso ComplexShape.embeddingUpNat
+      (i' := (n : ℤ)) (i := n) rfl).inv ≫ (h.twistedMorseCochainComplexConstantIso R hsq).inv.f n =
+      (h.twistedMorseCochainComplexConstantXEquiv 𝔬 hf n).toModuleIso.hom := by
+    simp only [twistedMorseCochainComplexConstantIso, ComplexShape.Embedding.extendFunctor_obj,
+      restrictionIso, Iso.trans_symm, Iso.trans_inv, Iso.symm_inv, Functor.mapIso_hom,
+      ComplexShape.Embedding.extendFunctor_map, asIso_hom, HomologicalComplex.comp_f,
+      HomologicalComplex.extendMap_f _ ComplexShape.embeddingUpNat (i := n) (i' := (n : ℤ)) rfl,
+      HomologicalComplex.restriction_X, ComplexShape.embeddingUpNat_f,
+      HomologicalComplex.ιStupidTrunc_f,
+      HomologicalComplex.ιStupidTruncf'_eq _ ComplexShape.embeddingUpNat (i := n) (i' := (n : ℤ))
+        rfl,
+      HomologicalComplex.restrictionXIso, eqToIso_refl, Iso.refl_hom, Category.comp_id,
+      Category.assoc, Iso.inv_hom_id, Iso.inv_hom_id_assoc, ModuleCat.of_coe,
+      LinearEquiv.toModuleIso_hom]
+    rfl
+  exact congrArg (fun φ ↦ φ.hom a) key
+
+/-- In degree `n`, the isomorphism `twistedMorseCochainComplexConstantIso` sends the cochain of an
+integral cochain `a` of index `n` (`twistedMorseCochainComplexConstantXEquiv`) to `a`, in the term
+of degree `n` of the extended integral Morse cochain complex. -/
+@[simp]
+theorem twistedMorseCochainComplexConstantIso_hom_f (n : ℕ)
+    (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R) :
+    ((h.twistedMorseCochainComplexConstantIso R hsq).hom.f (n : ℤ)).hom
+        (h.twistedMorseCochainComplexConstantXEquiv 𝔬 hf n a) =
+      (((hX.signedMorseCochainComplex 𝔬 hf R hsq).extendXIso ComplexShape.embeddingUpNat
+        (i := n) rfl).inv).hom a := by
+  rw [← h.twistedMorseCochainComplexConstantIso_inv_f hsq n a, ← ModuleCat.comp_apply,
+    ← HomologicalComplex.comp_f, Iso.inv_hom_id, HomologicalComplex.id_f, ModuleCat.id_apply]
 
 variable (R) in
 /-- **Morse cohomology with constant coefficients.** Under the Morse–Smale condition, the
