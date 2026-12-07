@@ -49,6 +49,11 @@ multiplication on an irreducible module. The construction has the following prop
   (`CovariantDerivative.unitSectionConnection_eq_self_iff`). In particular `∇'` is the unique twist
   `∇ + φ ⊗ J` making `∇u` orthogonal to `J u`
   (`CovariantDerivative.addOneForm_smulRightOneForm_apply_eq_unitSectionConnection_apply`).
+  Where the phase form of `∇` itself vanishes, `∇ + φ ⊗ J` is `∇' + φ ⊗ J` (`CovariantDerivative.`
+  `addOneForm_smulRightOneForm_apply_eq_unitSectionConnection_add_of_phaseForm_eq_zero`).
+* **Adapted metric connections.** If a metric `∇` is adapted to `u` at `x`, then `∇u = (∇P) u`
+  there for the projection `P` onto `ℂ u`, so `‖∇u‖ ≤ ‖∇P‖`
+  (`CovariantDerivative.IsMetricCompatible.norm_le_norm_hom_of_phaseForm_eq_zero`).
 * **Structure.** `∇'` is metric when `∇` is
   (`CovariantDerivative.IsMetricCompatible.unitSectionConnection`), Clifford compatible when `∇`
   is and `J` commutes with Clifford multiplication
@@ -210,6 +215,17 @@ theorem addOneForm_smulRightOneForm_apply_eq_unitSectionConnection_apply [IsMani
   rw [← unitSectionConnection_apply_of_phaseForm_eq_zero _ J u h σ,
     cov.unitSectionConnection_addOneForm_smulRightOneForm_apply J u φ hu σ]
 
+/-- **A twist of a connection with vanishing phase form.** If the phase form of `u` for `∇`
+vanishes at `x`, then at `x` the twist `∇ + φ ⊗ J` is the same twist of the connection `∇'`
+adapted to `u`: `(∇ + φ ⊗ J)_v σ = ∇'_v σ + φ(v) J σ`. -/
+theorem addOneForm_smulRightOneForm_apply_eq_unitSectionConnection_add_of_phaseForm_eq_zero
+    [IsManifold I 1 M] (φ : SmoothForm I M ℝ 1) {x : M} (h : cov.phaseForm J u x = 0)
+    (σ : Π x : M, V x) (v : TangentSpace I x) :
+    cov.addOneForm (smulRightOneForm φ J) σ x v =
+      cov.unitSectionConnection J u σ x v + SmoothForm.degreeOneEquiv φ x v • J x (σ x) := by
+  rw [unitSectionConnection_apply_of_phaseForm_eq_zero _ J u h,
+    addOneForm_smulRightOneForm_apply, SmoothForm.degreeOneEquiv_apply_apply_vec]
+
 /-! ### Metric, complex and Clifford structure -/
 
 /-- **`∇'` commutes with `J` wherever `∇` does**: if `∇_v (J σ) = J ∇_v σ` at `x`, then
@@ -244,6 +260,44 @@ theorem IsMetricCompatible.unitSectionConnection [FiniteDimensional ℝ F] [Vect
     (cov.unitSectionConnection J u).IsMetricCompatible :=
   (hcov.addOneForm_iff _).2 fun x v a b ↦ by
     simp [inner_smul_left, inner_smul_right, hJ]
+
+/-- **The derivative of a unit section is controlled by its projection.** Let `∇` be a metric
+connection, `J` a field of skew-adjoint endomorphisms, `u` a section of unit length differentiable
+at `x`, and `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u` the projection onto the line `ℂ u`, differentiable at
+`x`. If `∇u` is orthogonal to `J u` at `x`, then `∇u = (∇P) u` there, so `‖∇u‖ ≤ ‖∇P‖` in
+operator norm. -/
+theorem IsMetricCompatible.norm_le_norm_hom_of_phaseForm_eq_zero [IsManifold I 1 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ F]
+    [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I] [IsContMDiffRiemannianBundle I 1 F V]
+    {cov : _root_.CovariantDerivative I F V} (hcov : cov.IsMetricCompatible)
+    (hJ : ∀ x (a b : V x), inner ℝ (J x a) b = -inner ℝ a (J x b)) {x : M}
+    (hu : MDiffAt (T% u) x) (hu₁ : ∀ y, ‖u y‖ = 1) {P : Π y : M, V y →L[ℝ] V y}
+    (hPu : ∀ y s, P y s = inner ℝ (u y) s • u y + inner ℝ (J y (u y)) s • J y (u y))
+    (hP : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) y (P y)) x)
+    (hphase : cov.phaseForm J u x = 0) :
+    ‖cov u x‖ ≤ ‖cov.hom cov P x‖ := by
+  have hPuu (y : M) : P y (u y) = u y :=
+    TauCeti.apply_eq_self_of_apply_eq_inner_smul_add (hJ y) (hPu y) (hu₁ y)
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (cov.hom cov P x)) fun w ↦ ?_
+  -- `P (∇_w u) = ⟪u, ∇_w u⟫ u + ⟪J u, ∇_w u⟫ J u = 0`.
+  have h₀ : inner ℝ (u x) (cov u x w) = 0 := by
+    rw [real_inner_comm]
+    exact hcov.inner_apply_self_eq_zero_of_eventuallyEq_const hu (c := 1)
+      (.of_forall fun y ↦ by simp [hu₁ y]) w
+  have h₁ : inner ℝ (J x (u x)) (cov u x w) = 0 := by
+    rw [← phaseForm_apply, hphase, zero_apply]
+  have hPd : P x (cov u x w) = 0 := by rw [hPu, h₀, h₁, zero_smul, zero_smul, add_zero]
+  have hd : cov u x w = cov.hom cov P x w (u x) := by
+    have h := covariantDerivative_clm_apply cov cov hP hu w
+    rw [hPd, add_zero] at h
+    rw [← h]
+    exact congrArg (fun s ↦ cov s x w) (funext hPuu).symm
+  rw [hd]
+  calc ‖cov.hom cov P x w (u x)‖ ≤ ‖cov.hom cov P x w‖ * ‖u x‖ :=
+        (cov.hom cov P x w).le_opNorm _
+    _ ≤ ‖cov.hom cov P x‖ * ‖w‖ * 1 := by
+        rw [hu₁ x]; gcongr; exact (cov.hom cov P x).le_opNorm w
+    _ = ‖cov.hom cov P x‖ * ‖w‖ := mul_one _
 
 section Clifford
 
