@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.GroupAction.Transitive
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 import Mathlib.Algebra.Group.Action.Pointwise.Finset
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
@@ -221,24 +222,24 @@ variable {G X : Type*} [Group G] [MulAction G X] [IsPretransitive G X] [Fintype 
 
 /-- **Double counting for a transitive action.** For a transitive action of a finite group `G` on
 a finite type `X`, a finite set `t ⊆ X` and a point `x`, `|X| · #{g | g • x ∈ t} = |G| · |t|`.
-Counting the pairs `(g, y)` with `g • y ∈ t` by `g` gives `|G| · |t|`, and by `y` gives `|X|`
-times the count for `x`, which is the same for every `y`: right multiplication by an element
-carrying `x` to `y` matches the two sets of elements. -/
+The number of group elements sending `x` into `t` is independent of `x`. Equivalently, the
+group-indexed inverse translates `g⁻¹ • t` cover every point equally often, counting repeated
+translates with multiplicity.
+
+Generalizes B. Braams's `card_filter_iso_apply_mem` and `exists_card_filter_iso_apply_eq` in
+lean-ASGT, <https://github.com/bjbraams/lean-ASGT>, file
+`ASGT/CocliquesColouringsAndTheta/Colouring.lean`; the proof is rewritten as a double count for
+arbitrary transitive actions. -/
 theorem card_mul_card_filter_smul_mem (t : Finset X) (x : X) :
     Fintype.card X * #{g : G | g • x ∈ t} = Fintype.card G * #t := by
-  have hconst (y : X) : #{g : G | g • y ∈ t} = #{g : G | g • x ∈ t} := by
-    obtain ⟨h, rfl⟩ := exists_smul_eq G x y
-    exact card_bij' (fun g _ => g * h) (fun g _ => g * h⁻¹) (by simp [mul_smul])
-      (by simp [mul_smul]) (by simp) (by simp)
-  calc Fintype.card X * #{g : G | g • x ∈ t}
-      = ∑ y : X, #{g : G | g • y ∈ t} := by simp [hconst]
-    _ = ∑ g : G, #{y : X | g • y ∈ t} := by simp only [card_filter]; exact sum_comm
-    _ = ∑ _g : G, #t := sum_congr rfl fun g _ => by
-          rw [← card_smul_finset g⁻¹ t]
-          congr 1
-          ext y
-          simp [mem_inv_smul_finset_iff]
-    _ = Fintype.card G * #t := by simp
+  rw [← card_univ (α := X), ← card_univ (α := G)]
+  refine card_mul_eq_card_mul (fun y g ↦ g • y ∈ t) (fun y _ ↦ ?_) (fun g _ ↦ ?_)
+  · obtain ⟨h, rfl⟩ := exists_smul_eq G x y
+    exact card_equiv (Equiv.mulRight h) fun g ↦ by
+      simp [bipartiteAbove, mul_smul]
+  · simp only [bipartiteBelow]
+    simp_rw [← mem_inv_smul_finset_iff]
+    rw [filter_mem_eq_inter, univ_inter, card_smul_finset]
 
 end Finset
 

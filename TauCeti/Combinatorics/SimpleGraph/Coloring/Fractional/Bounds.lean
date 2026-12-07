@@ -104,10 +104,10 @@ theorem card_div_indepNum_le_fractionalChromaticNumber :
   · obtain ⟨C⟩ := G.colorable_chromaticNumber_of_fintype
     exact Colorable.fractionalChromaticNumber_le ⟨C⟩
 
-/-- **`χ_f = n / α` for vertex-transitive graphs.** The translates `g⁻¹ • T` of a maximum
-coclique `T` under the automorphisms `g`, each weighted by `n / (α |Aut G|)`, form a fractional
-colouring of weight `n / α`: by transitivity every vertex lies in exactly `α |Aut G| / n` of
-them (`Finset.card_mul_card_filter_smul_mem`). -/
+/-- **`χ_f = n / α` for finite vertex-transitive graphs.** This includes the empty graph, with
+the convention `0 / 0 = 0`. In the nonempty case, assigning weight `n / (α |Aut G|)` to each
+automorphism-indexed translate `g⁻¹ • T` of a maximum coclique `T` gives a fractional colouring
+of total weight `n / α`; weights from repeated translates are added. -/
 theorem IsVertexTransitive.fractionalChromaticNumber_eq (hG : G.IsVertexTransitive) :
     G.fractionalChromaticNumber = Fintype.card V / G.indepNum := by
   refine le_antisymm ?_ (card_div_indepNum_le_fractionalChromaticNumber G).1
@@ -119,24 +119,21 @@ theorem IsVertexTransitive.fractionalChromaticNumber_eq (hG : G.IsVertexTransiti
   have : Nonempty V := ⟨x₀⟩
   obtain ⟨T, hT⟩ := G.exists_isNIndepSet_indepNum
   have hα : (0 : ℝ) < G.indepNum := by
-    have hs : G.IsIndepSet (({x₀} : Finset V) : Set V) := by simp
-    exact_mod_cast (by simpa using hs.card_le_indepNum : 1 ≤ G.indepNum)
+    rw [← cliqueNum_compl]
+    exact Nat.cast_pos.2 (Nat.pos_of_ne_zero Gᶜ.cliqueNum_ne_zero_of_finite)
   have hn : (0 : ℝ) < Fintype.card V := by exact_mod_cast Fintype.card_pos
   have hN : (0 : ℝ) < Fintype.card (G ≃g G) := by exact_mod_cast Fintype.card_pos
   set c : ℝ := Fintype.card V / (G.indepNum * Fintype.card (G ≃g G)) with hc
-  have hmem (g : G ≃g G) (x : V) : x ∈ g⁻¹ • T ↔ g x ∈ T := by
-    rw [Finset.mem_inv_smul_finset_iff, RelIso.smul_def]
   have hindep (g : G ≃g G) : G.IsIndepSet ((g⁻¹ • T : Finset V) : Set V) := by
-    convert g.toHom.isIndepSet_preimage hT.isIndepSet using 1
-    ext x
-    simpa only [Set.mem_preimage, Finset.mem_coe, SimpleGraph.Embedding.coe_toHom,
-      RelIso.coe_toRelEmbedding] using hmem g x
+    rw [Finset.coe_smul_finset, ← Set.preimage_smul]
+    simpa only [SimpleGraph.Embedding.coe_toHom, RelIso.coe_toRelEmbedding, RelIso.smul_def]
+      using g.toHom.isIndepSet_preimage hT.isIndepSet
   have hcover (x : V) : 1 ≤ ∑ g : G ≃g G with x ∈ g⁻¹ • T, c := by
     have hcount := Finset.card_mul_card_filter_smul_mem (G := G ≃g G) T x
     rw [hT.card_eq] at hcount
     have hcount' : (Fintype.card V : ℝ) * #{g : G ≃g G | x ∈ g⁻¹ • T} =
         Fintype.card (G ≃g G) * G.indepNum := by
-      simp only [hmem, ← RelIso.smul_def]
+      simp only [Finset.mem_inv_smul_finset_iff]
       exact_mod_cast hcount
     rw [sum_const, nsmul_eq_mul, hc]
     refine le_of_eq ?_
