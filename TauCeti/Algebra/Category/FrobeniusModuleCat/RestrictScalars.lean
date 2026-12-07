@@ -59,7 +59,7 @@ private def restrictScalarsFrobenius (M : FrobeniusModuleCat (τ : S →+* S)) :
 include f h in
 /-- Restrict a difference module and its horizontal maps along an equivariant ring map.
 The semilinear automorphism acts by the original operator on the underlying additive group. -/
-def restrictScalars : FrobeniusModuleCat τ.toRingHom ⥤ FrobeniusModuleCat σ.toRingHom where
+def restrictScalars : FrobeniusModuleCat (τ : S →+* S) ⥤ FrobeniusModuleCat (σ : R →+* R) where
   obj M := ofFrobenius (σ := (σ : R →+* R)) ((ModuleCat.restrictScalars f).obj M.carrier)
     (restrictScalarsFrobenius f h M).toLinearMap
   map {M N} g := homMkOfFrobenius ((ModuleCat.restrictScalars f).map g.hom.f) fun m ↦ by
@@ -88,9 +88,10 @@ Frobenius on elements. -/
 @[simp]
 theorem restrictScalarsCompForgetIso_hom_app_frobenius
     (M : FrobeniusModuleCat (τ : S →+* S)) (m : ((restrictScalars f h).obj M).carrier) :
-    (restrictScalarsCompForgetIso f h).hom.app M
-        (frobenius (σ := (σ : R →+* R)) ((restrictScalars f h).obj M) m) =
-      M.frobenius ((restrictScalarsCompForgetIso f h).hom.app M m) := by
+    let g : (forget (σ : R →+* R)).obj ((restrictScalars f h).obj M) ⟶
+        (ModuleCat.restrictScalars f).obj ((forget (τ : S →+* S)).obj M) :=
+      (restrictScalarsCompForgetIso f h).hom.app M
+    g (frobenius (σ := (σ : R →+* R)) ((restrictScalars f h).obj M) m) = M.frobenius (g m) := by
   -- In this file both carriers reduce to the original additive group, and the comparison is
   -- definitionally the identity. Externally the comparison handles the change of carrier.
   change (ofFrobenius _ (restrictScalarsFrobenius f h M).toLinearMap).frobenius m =
@@ -100,11 +101,13 @@ theorem restrictScalarsCompForgetIso_hom_app_frobenius
 
 /-- Viewing an original vector in the restricted module commutes with the Frobenius. -/
 @[simp]
-theorem restrictScalars_frobenius_inv_app
+theorem restrictScalarsCompForgetIso_inv_app_frobenius
     (M : FrobeniusModuleCat (τ : S →+* S)) (m : (ModuleCat.restrictScalars f).obj M.carrier) :
-    frobenius (σ := (σ : R →+* R)) ((restrictScalars f h).obj M)
-        ((restrictScalarsCompForgetIso f h).inv.app M m) =
-      (restrictScalarsCompForgetIso f h).inv.app M (M.frobenius m) := by
+    let g : (ModuleCat.restrictScalars f).obj ((forget (τ : S →+* S)).obj M) ⟶
+        (forget (σ : R →+* R)).obj ((restrictScalars f h).obj M) :=
+      (restrictScalarsCompForgetIso f h).inv.app M
+    frobenius (σ := (σ : R →+* R)) ((restrictScalars f h).obj M) (g m) = g (M.frobenius m) := by
+  intro g
   let e := (restrictScalarsCompForgetIso f h).app M
   apply_fun e.hom using (ModuleCat.mono_iff_injective e.hom).mp inferInstance
   exact (restrictScalarsCompForgetIso_hom_app_frobenius f h M (e.inv m)).trans
@@ -113,40 +116,37 @@ theorem restrictScalars_frobenius_inv_app
 
 /-- Restriction of scalars is additive on horizontal maps. -/
 instance : (restrictScalars f h).Additive := by
-  have e : restrictScalars f h ⋙ forget σ.toRingHom ≅
-      forget τ.toRingHom ⋙ ModuleCat.restrictScalars f := restrictScalarsCompForgetIso f h
-  have := Functor.additive_of_iso e.symm
-  exact Functor.additive_of_comp_faithful _ (forget σ.toRingHom)
+  have := Functor.additive_of_iso (restrictScalarsCompForgetIso f h).symm
+  exact Functor.additive_of_comp_faithful _ (forget (σ : R →+* R))
 
 /-- Restriction of scalars is faithful on horizontal maps. -/
-instance : (restrictScalars f h).Faithful := by
-  have e : restrictScalars f h ⋙ forget σ.toRingHom ≅
-      forget τ.toRingHom ⋙ ModuleCat.restrictScalars f := restrictScalarsCompForgetIso f h
-  exact e.faithful_of_comp
+instance : (restrictScalars f h).Faithful :=
+  (restrictScalarsCompForgetIso f h).faithful_of_comp
 
 /-- Restriction of scalars preserves finite limits, in particular kernels. -/
 instance : PreservesFiniteLimits (restrictScalars f h) := by
-  have e : restrictScalars f h ⋙ forget σ.toRingHom ≅
-      forget τ.toRingHom ⋙ ModuleCat.restrictScalars f :=
-    restrictScalarsCompForgetIso f h
-  have := preservesFiniteLimits_of_natIso e.symm
-  exact preservesFiniteLimits_of_reflects_of_preserves _ (forget σ.toRingHom)
+  -- The equivalence instance for ordinary scalar extension is indexed by `RingEquiv.toRingHom`.
+  have : PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} (σ : R →+* R)) := by
+    rw [← RingEquiv.toRingHom_eq_coe]
+    infer_instance
+  have : PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} (τ : S →+* S)) := by
+    rw [← RingEquiv.toRingHom_eq_coe]
+    infer_instance
+  have := preservesFiniteLimits_of_natIso (restrictScalarsCompForgetIso f h).symm
+  exact preservesFiniteLimits_of_reflects_of_preserves _ (forget (σ : R →+* R))
 
 /-- Restriction of scalars preserves finite colimits, in particular cokernels. -/
 instance : PreservesFiniteColimits (restrictScalars f h) := by
-  have e : restrictScalars f h ⋙ forget σ.toRingHom ≅
-      forget τ.toRingHom ⋙ ModuleCat.restrictScalars f :=
-    restrictScalarsCompForgetIso f h
-  have := preservesFiniteColimits_of_natIso e.symm
-  exact preservesFiniteColimits_of_reflects_of_preserves _ (forget σ.toRingHom)
+  have := preservesFiniteColimits_of_natIso (restrictScalarsCompForgetIso f h).symm
+  exact preservesFiniteColimits_of_reflects_of_preserves _ (forget (σ : R →+* R))
 
 /-- Restriction of scalars preserves finite projectivity when the target ring is a finite
 projective module over the source ring. -/
 theorem isFiniteProjective_restrictScalars
     (hfin : letI := f.toModule; Module.Finite R S)
     (hproj : letI := f.toModule; Module.Projective R S) :
-    isFiniteProjective τ.toRingHom ≤
-      (isFiniteProjective σ.toRingHom).inverseImage (restrictScalars f h) := by
+    isFiniteProjective (τ : S →+* S) ≤
+      (isFiniteProjective (σ : R →+* R)).inverseImage (restrictScalars f h) := by
   intro M hM
   obtain ⟨hMfin, hMproj⟩ := isFiniteProjective_iff.mp hM
   apply isFiniteProjective_iff.mpr
@@ -157,10 +157,10 @@ include h in
 /-- Restriction between the full subcategories of finite projective difference modules. -/
 abbrev restrictScalarsFiniteProjective (hfin : letI := f.toModule; Module.Finite R S)
     (hproj : letI := f.toModule; Module.Projective R S) :
-    (isFiniteProjective τ.toRingHom).FullSubcategory ⥤
-      (isFiniteProjective σ.toRingHom).FullSubcategory :=
-  (isFiniteProjective σ.toRingHom).lift
-    ((isFiniteProjective τ.toRingHom).ι ⋙ restrictScalars f h)
+    (isFiniteProjective (τ : S →+* S)).FullSubcategory ⥤
+      (isFiniteProjective (σ : R →+* R)).FullSubcategory :=
+  (isFiniteProjective (σ : R →+* R)).lift
+    ((isFiniteProjective (τ : S →+* S)).ι ⋙ restrictScalars f h)
     fun M ↦ isFiniteProjective_restrictScalars f h hfin hproj M.obj M.property
 
 end CommRing
@@ -168,11 +168,11 @@ end CommRing
 section Field
 
 variable {K L : Type u} [Field K] [Field L] [Algebra K L] {σ : K ≃+* K} {τ : L ≃+* L}
-  (h : (algebraMap K L).comp σ.toRingHom = τ.toRingHom.comp (algebraMap K L))
+  (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
 
 /-- The dimension of a restricted difference module is the field degree times its original
 dimension. -/
-theorem finrank_restrictScalars (M : FrobeniusModuleCat τ.toRingHom) :
+theorem finrank_restrictScalars (M : FrobeniusModuleCat (τ : L →+* L)) :
     Module.finrank K ((restrictScalars (algebraMap K L) h).obj M).carrier =
       Module.finrank K L * Module.finrank L M.carrier := by
   -- The restricted scalar action is the action used in the ordinary module tower law.
