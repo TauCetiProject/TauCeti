@@ -616,14 +616,25 @@ theorem normalizedTranslate_apply (b : V →L[ℂ] V) (x : V) (f : V → ℂ) :
     D.normalizedTranslate b x f = (Circle.exp (π * D.riemannForm x (b x)) : ℂ)⁻¹ •
       D.twistedTranslate x f := (rfl)
 
+/-- **Commutation law of the normalised translations**:
+`N_u (N_v f) = exp (2πi E (v, u)) • N_v (N_u f)`. -/
+theorem normalizedTranslate_normalizedTranslate_eq_smul_swap (b : V →L[ℂ] V) (u v : V)
+    (f : V → ℂ) :
+    D.normalizedTranslate b u (D.normalizedTranslate b v f) =
+      (Circle.exp (2 * π * D.riemannForm v u) : ℂ) •
+        D.normalizedTranslate b v (D.normalizedTranslate b u f) := by
+  simp only [normalizedTranslate_apply, map_smul, smul_smul,
+    D.twistedTranslate_twistedTranslate_eq_smul_swap u v f]
+  -- Both sides scale the same function; the scalars agree by commutativity.
+  congr 1
+  ring
+
 /-- Two normalised translations commute whenever `exp(2πi E(v, u)) = 1`. -/
 theorem normalizedTranslate_comm_of_exp_riemannForm_eq_one (b : V →L[ℂ] V) {u v : V}
     (hE : Circle.exp (2 * π * D.riemannForm v u) = 1) (f : V → ℂ) :
     D.normalizedTranslate b u (D.normalizedTranslate b v f) =
       D.normalizedTranslate b v (D.normalizedTranslate b u f) := by
-  simp only [normalizedTranslate_apply, map_smul, smul_smul]
-  rw [D.twistedTranslate_twistedTranslate_eq_smul_swap u v f, hE, Circle.coe_one, one_smul,
-    mul_comm]
+  rw [D.normalizedTranslate_normalizedTranslate_eq_smul_swap, hE, Circle.coe_one, one_smul]
 
 /-- A linear map `T` that commutes with `D.normalizedTranslate b x` on `f` also commutes with
 `D.twistedTranslate x` on `f`. -/
