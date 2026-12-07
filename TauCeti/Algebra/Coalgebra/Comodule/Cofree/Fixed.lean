@@ -62,7 +62,8 @@ theorem mem_fixedSubcomodule_cofree_iff (z : N ⊗[R] H) :
     have hid := LinearMap.congr_fun
       (rTensor_cofreeCounit_comp_cofreeCoact (R := R) (C := H) (M := N)) z
     simpa only [cofreeCounit_def, cofree_coact, ← cofreeCoact_def, LinearMap.comp_apply,
-      LinearMap.rTensor_tmul, LinearMap.id_apply, LinearEquiv.coe_coe] using (hid.symm.trans h).symm
+      LinearMap.rTensor_tmul, LinearMap.id_apply,
+      LinearEquiv.coe_toLinearMap] using (hid.symm.trans h).symm
   · intro hz
     rw [← hz, cofree_coact_tmul, Bialgebra.comul_one, Algebra.TensorProduct.one_def,
       TensorProduct.assoc_symm_tmul]

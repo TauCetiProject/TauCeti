@@ -61,6 +61,9 @@ normalizations of smooth families of forms and metrics on a manifold are shown t
 * `TauCeti.SymplecticForm.apply_polarComplexStructure`: its compatible metric is `⟪|A| ·, ·⟫`.
 * `TauCeti.SymplecticForm.polarComplexStructure_eq_of_apply_eq_inner`: polar normalization fixes
   a compatible structure whose metric is the inner product.
+* `TauCeti.SymplecticForm.polarComplexStructure_apply_eq_neg`: if the operator of `ω` acts on
+  `z` and `x` by `z ↦ -c x` and `x ↦ c z` with `c > 0`, the polar normalization sends `z` to
+  `-x`.
 * `TauCeti.SymplecticForm.innerOperator_transport`,
   `TauCeti.SymplecticForm.polarComplexStructure_transport`,
   `TauCeti.SymplecticForm.IsSymplectomorphism.polarComplexStructure_apply`: naturality under
@@ -225,6 +228,40 @@ theorem polarComplexStructure_eq_of_apply_eq_inner (ω : SymplecticForm V)
   calc ω.innerOperator.polarFactor = ω.innerOperator.polarFactor * ω.innerOperator.operatorAbs := by
         rw [hP, mul_one]
     _ = ω.innerOperator := ω.innerOperator.polarFactor_comp_operatorAbs
+
+/-- **Polar normalization on an invariant plane.** Suppose that, for some `c > 0`, the operator
+`A` of `ω` sends `z` to `-c x` and `x` to `c z`, that is `ω(z, w) = -c ⟪x, w⟫` and
+`ω(x, w) = c ⟪z, w⟫` for all `w`. Then the polar normalization of `ω` sends `z` to `-x`: the
+modulus `|A| = √(-A²)` acts on `z` as multiplication by `c`. -/
+theorem polarComplexStructure_apply_eq_neg (ω : SymplecticForm V) {z x : V} {c : ℝ} (hc : 0 < c)
+    (hz : ∀ w, ω z w = -(c * ⟪x, w⟫)) (hx : ∀ w, ω x w = c * ⟪z, w⟫) :
+    ω.polarComplexStructure z = -x := by
+  set A := ω.innerOperator
+  have hAz : A z = -(c • x) := ext_inner_right ℝ fun w ↦ by
+    rw [inner_innerOperator_apply, hz, inner_neg_left, real_inner_smul_left]
+  have hAx : A x = c • z := ext_inner_right ℝ fun w ↦ by
+    rw [inner_innerOperator_apply, hx, real_inner_smul_left]
+  -- `z` is an eigenvector of `A† A = -A²` for `c²`, so `|A| = √(A† A)` acts on it by `c`.
+  have hG : (LinearMap.adjoint A ∘ₗ A) z = (c * c) • z := by
+    rw [LinearMap.comp_apply, ω.adjoint_innerOperator, LinearMap.neg_apply, hAz, map_neg,
+      map_smul, hAx, neg_neg, smul_smul]
+  have hTz : A.operatorAbs z = c • z := by
+    have hP := LinearMap.isPositive_adjoint_comp_self A
+    rw [hP.sqrt_unique A.isPositive_operatorAbs A.operatorAbs_sq,
+      hP.sqrt_apply_of_apply_eq_smul (μ := c * c) (by simpa using hG)]
+    simp [Real.sqrt_mul_self hc.le]
+  have hJ := ω.polarComplexStructure_apply_operatorAbs z
+  rw [hTz, map_smul, hAz] at hJ
+  exact smul_right_injective V hc.ne' (hJ.trans (smul_neg c x).symm)
+
+/-- Under the hypotheses of `TauCeti.SymplecticForm.polarComplexStructure_apply_eq_neg`, the
+polar normalization `J` of `ω` satisfies `⟪z, J v⟫ = ⟪x, v⟫` for every `v`, since `J` is
+orthogonal, `J² = -1` and `J z = -x`. -/
+theorem inner_polarComplexStructure_apply_eq (ω : SymplecticForm V) {z x : V} {c : ℝ} (hc : 0 < c)
+    (hz : ∀ w, ω z w = -(c * ⟪x, w⟫)) (hx : ∀ w, ω x w = c * ⟪z, w⟫) (v : V) :
+    ⟪z, ω.polarComplexStructure v⟫ = ⟪x, v⟫ := by
+  rw [← ω.inner_polarComplexStructure_apply_apply, ω.polarComplexStructure_apply_eq_neg hc hz hx,
+    AlmostComplexStructure.apply_apply, inner_neg_neg]
 
 /-! ### Polar normalization through the continuous functional calculus
 

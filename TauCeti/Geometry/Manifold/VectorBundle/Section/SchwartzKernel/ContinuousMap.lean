@@ -59,7 +59,7 @@ open MeasureTheory TauCeti TauCeti.BundleTest
 open scoped ContDiff Manifold
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [CompactSpace M] [MeasurableSpace M] [OpensMeasurableSpace M]
   {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
@@ -105,8 +105,8 @@ private def pairing (A : BundleTest J ℝ (Bundle.Trivial N ℝ) →L[ℝ] C(M, 
       simp only [map_smul, ContinuousMap.smul_apply, smul_comm (φ _ : ℝ) c]
       exact integral_smul c _)
 
-variable [T2Space M] [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space N] [SigmaCompactSpace N]
-  [CompleteSpace G]
+variable [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space N]
+  [SigmaCompactSpace N] [CompleteSpace G]
 
 /-- **The Schwartz kernel of an operator into continuous functions.** A continuous linear map `A`
 from the scalar tests on `N` to the continuous maps `C(M, G)` on a compact manifold `M` has a

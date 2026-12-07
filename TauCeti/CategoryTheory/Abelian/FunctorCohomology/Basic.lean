@@ -127,6 +127,13 @@ lemma Functor.CorepresentableBy.freeHomAddEquiv_comp {Y : C ⥤ Type w} {A : C}
   -- `(Y ⋙ free).obj A` only up to unfolding.
   rfl
 
+/-- Naturality of the inverse additive Yoneda bijection in the coefficients. -/
+lemma Functor.CorepresentableBy.freeHomAddEquiv_symm_comp {Y : C ⥤ Type w} {A : C}
+    (e : Y.CorepresentableBy A) {F G : C ⥤ AddCommGrpCat.{w}} (g : F ⟶ G) (x : F.obj A) :
+    (e.freeHomAddEquiv F).symm x ≫ g = (e.freeHomAddEquiv G).symm (g.app A x) :=
+  (e.freeHomAddEquiv G).injective <| by
+    rw [e.freeHomAddEquiv_comp, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+
 /-- The free abelian functor on a corepresentable functor is projective. -/
 instance projective_free {Y : C ⥤ Type w} [Y.IsCorepresentable] :
     Projective (Y ⋙ AddCommGrpCat.free) where
@@ -134,8 +141,8 @@ instance projective_free {Y : C ⥤ Type w} [Y.IsCorepresentable] :
     let e := Y.corepresentableBy
     obtain ⟨x, hx⟩ := (AddCommGrpCat.epi_iff_surjective (g.app _)).1 inferInstance
       (e.freeHomAddEquiv X f)
-    refine ⟨(e.freeHomAddEquiv E).symm x, (e.freeHomAddEquiv X).injective ?_⟩
-    rw [e.freeHomAddEquiv_comp, AddEquiv.apply_symm_apply, hx]
+    refine ⟨(e.freeHomAddEquiv E).symm x, ?_⟩
+    rw [e.freeHomAddEquiv_symm_comp, hx, AddEquiv.symm_apply_apply]
 
 /-! ### Disjoint unions -/
 

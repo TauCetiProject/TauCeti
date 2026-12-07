@@ -80,6 +80,8 @@ recursion `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root o
   a unit of `K⟦t⟧` whose constant coefficient is a nonzero `n`-th power, with `n` invertible in
   `K`, is an `n`-th power; over an algebraically closed field every unit of `K⟦t⟧` has an `n`-th
   root for every `n` invertible in `K`.
+* `PowerSeries.exists_smul_pow_eq`: a series `D` whose order `N` is invertible in `K` is `c ωᴺ`
+  for its leading coefficient `c` and a series `ω = t + O(t²)`.
 
 ## References
 
@@ -476,5 +478,22 @@ theorem exists_pow_eq_of_isUnit [IsAlgClosed K] {n : ℕ} (hn : (n : K) ≠ 0) {
     exact (isUnit_iff_constantCoeff.mp hu).ne_zero hc.symm
   obtain ⟨v, hv, -⟩ := exists_pow_eq_of_constantCoeff_eq_pow hn hc0 hc.symm
   exact ⟨v, hv⟩
+
+/-- **Normalizing a series to a power of a coordinate.** If the order `N` of `D ∈ K⟦t⟧` is
+invertible in `K`, then `D = c ωᴺ` for a series `ω = t + O(t²)`, where `c` is the leading
+coefficient of `D`. -/
+theorem exists_smul_pow_eq {D : K⟦X⟧} (hN : (D.order.toNat : K) ≠ 0) :
+    ∃ ω : K⟦X⟧, constantCoeff ω = 0 ∧ coeff 1 ω = 1 ∧
+      constantCoeff D.divXPowOrder • ω ^ D.order.toNat = D := by
+  have hD : D ≠ 0 := by
+    rintro rfl
+    simp at hN
+  set c := constantCoeff D.divXPowOrder
+  have hc : c ≠ 0 := constantCoeff_divXPowOrder_eq_zero_iff.not.mpr hD
+  obtain ⟨v, hv, hv₀⟩ := exists_pow_eq_of_constantCoeff_eq_pow hN one_ne_zero
+    (u := c⁻¹ • D.divXPowOrder)
+    (by simpa using inv_mul_cancel₀ hc)
+  refine ⟨X * v, by simp, by simp [hv₀], ?_⟩
+  rw [mul_pow, hv, mul_smul_comm, smul_inv_smul₀ hc, X_pow_order_mul_divXPowOrder]
 
 end PowerSeries

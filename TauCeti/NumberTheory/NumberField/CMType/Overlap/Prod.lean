@@ -64,10 +64,8 @@ theorem averageOverlap_prod [Finite (E₁ →+* ℂ)] [Finite (E₂ →+* ℂ)] 
   let := Fintype.ofFinite ρ.range
   obtain ⟨s, hs⟩ := ρ.rangeRestrict_surjective.hasRightInverse
   have hprod (τ : RingAut ℂ) (hτ : π τ = 1) (φ : E₁ × E₂ →+* ℂ) :
-      (τ : ℂ →+* ℂ).comp φ = φ := by
-    have hp : RingAut.toPermRingHom (E₁ × E₂) ℂ τ = 1 := congrArg Subtype.val hτ
-    simpa only [RingAut.toPermRingHom_apply, RingEquiv.toRingHom_eq_coe, Equiv.Perm.one_apply]
-      using congrArg (fun p : Equiv.Perm (E₁ × E₂ →+* ℂ) ↦ p φ) hp
+      (τ : ℂ →+* ℂ).comp φ = φ :=
+    RingAut.comp_eq_of_toPermRingHom_eq_one (congrArg Subtype.val hτ) φ
   have hfst (τ : RingAut ℂ) (hτ : π τ = 1) (φ : E₁ →+* ℂ) :
       (τ : ℂ →+* ℂ).comp φ = φ := by
     exact RingHom.comp_fst_injective (E₂ := E₂) (by

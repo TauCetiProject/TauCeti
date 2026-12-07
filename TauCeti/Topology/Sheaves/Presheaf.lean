@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Sheaves.Presheaf
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 import TauCeti.CategoryTheory.Thin
+import TauCeti.Order.CompleteBooleanAlgebra
 
 /-!
 # Compatible families and binary gluing of presheaf sections
@@ -28,6 +29,10 @@ any functor out of a thin category.
   restrictions of a common section, is compatible.
 * `TopCat.Presheaf.IsSheaf.existsUnique_gluing_sup`: two sections of a sheaf that agree on the
   intersection of their domains glue to a unique section over the union.
+* `TopCat.Presheaf.IsSheaf.eq_of_locally_eq_inf`: two sections of a sheaf over `U' ≤ ⨆ k, U k`
+  that agree on each `U' ⊓ U k` are equal.
+* `TopCat.Presheaf.map_homOfLE_injective_of_eq`: restriction along an inclusion of equal opens is
+  injective.
 -/
 
 public section
@@ -66,5 +71,26 @@ theorem IsSheaf.existsUnique_gluing_sup {FC : C → C → Type*} {CC : C → Typ
   obtain ⟨s, hs⟩ := Types.exists_of_isPullback hP a b h
   exact ⟨s, hs, fun s' hs' ↦
     Types.ext_of_isPullback hP (hs'.1.trans hs.1.symm) (hs'.2.trans hs.2.symm)⟩
+
+/-- Two sections of a sheaf over an open `U' ≤ ⨆ k, U k` that agree on each `U' ⊓ U k` are equal.
+This is `TopCat.Sheaf.eq_of_locally_eq'` for the cover of `U'` by its intersections with the
+`U k`. -/
+theorem IsSheaf.eq_of_locally_eq_inf {FC : C → C → Type*} {CC : C → Type*}
+    [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC] [HasLimitsOfSize.{w, w} C]
+    [(forget C).ReflectsIsomorphisms] [PreservesLimitsOfSize.{w, w} (forget C)]
+    {F : Presheaf C T} (hF : F.IsSheaf) {ι : Type*} {U : ι → Opens T} {U' : Opens T}
+    (hU' : U' ≤ ⨆ k, U k) (s t : ToType (F.obj (op U')))
+    (h : ∀ k, F.map (homOfLE (inf_le_left : U' ⊓ U k ≤ U')).op s =
+      F.map (homOfLE (inf_le_left : U' ⊓ U k ≤ U')).op t) : s = t :=
+  Sheaf.eq_of_locally_eq' ⟨F, hF⟩ (fun k ↦ U' ⊓ U k) U' (fun _ ↦ homOfLE inf_le_left)
+    (TauCeti.le_iSup_inf_of_le_iSup hU') s t h
+
+/-- Restriction of sections along an inclusion of equal opens is injective. -/
+theorem map_homOfLE_injective_of_eq {FC : C → C → Type*} {CC : C → Type*}
+    [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC] (F : Presheaf C T)
+    {A B : Opens T} (hAB : A = B) : Function.Injective (F.map (homOfLE hAB.le).op) := by
+  subst hAB
+  intro s t hst
+  simpa using hst
 
 end TopCat.Presheaf

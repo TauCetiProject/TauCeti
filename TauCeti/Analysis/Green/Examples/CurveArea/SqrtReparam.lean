@@ -98,9 +98,9 @@ theorem image_sqrtCircle_uIcc : sqrtCircle '' uIcc 0 1 = Metric.sphere (0 : ℂ)
   simp only [sqrtAngle_apply, Real.sqrt_zero, Real.sqrt_one, mul_zero, mul_one,
     Complex.image_circleMap_uIcc, abs_one]
 
-/-- The actual generalized index of the square-root circle agrees everywhere off the circle
-with that of the ordinary angular traversal. -/
-theorem windingNumber_sqrtCircle {z : ℂ} (hz : z ∉ Metric.sphere (0 : ℂ) 1) :
+/-- The actual generalized index of the square-root circle agrees everywhere with that of the
+ordinary angular traversal. -/
+theorem windingNumber_sqrtCircle (z : ℂ) :
     Contour.windingNumber sqrtCircle 0 1 z =
       Contour.windingNumber (circleMap 0 1) 0 (2 * Real.pi) z := by
   exact AbsolutelyContinuousOnInterval.windingNumber_comp_of_monotoneOn
@@ -108,11 +108,11 @@ theorem windingNumber_sqrtCircle {z : ℂ} (hz : z ∉ Metric.sphere (0 : ℂ) 1
       (a := 0) (b := 2 * Real.pi))
     absolutelyContinuous_sqrtAngle zero_le_one
     (monotone_sqrtAngle.monotoneOn (Icc 0 1))
-    (by simp [sqrtAngle]) (by simp [sqrtAngle]) (by simpa [Complex.image_circleMap_uIcc] using hz)
+    (by simp [sqrtAngle]) (by simp [sqrtAngle])
 
 /-- The existing generalized winding number remains one at the center. -/
 theorem windingNumber_sqrtCircle_center : Contour.windingNumber sqrtCircle 0 1 0 = 1 := by
-  rw [windingNumber_sqrtCircle (by simp)]
+  rw [windingNumber_sqrtCircle]
   exact Contour.windingNumber_circleMap_center_eq_one one_ne_zero
 
 /-- The integrable winding weight remains the unit-disc indicator despite the unbounded speed. -/
@@ -122,7 +122,7 @@ theorem windingWeight_sqrtCircle (z : ℂ) :
   · rw [windingWeight_eq_zero_of_mem (by rwa [image_sqrtCircle_uIcc])]
     have hn : dist z 0 = 1 := Metric.mem_sphere.mp hz
     simp [Metric.mem_ball, hn]
-  · rw [windingWeight_eq_of_notMem (by rwa [image_sqrtCircle_uIcc]), windingNumber_sqrtCircle hz]
+  · rw [windingWeight_eq_of_notMem (by rwa [image_sqrtCircle_uIcc]), windingNumber_sqrtCircle]
     rw [← windingWeight_eq_of_notMem (γ := circleMap 0 1) (a := 0) (b := 2 * Real.pi)
       (by simpa [Complex.image_circleMap_uIcc] using hz)]
     exact windingWeight_circleMap zero_lt_one z

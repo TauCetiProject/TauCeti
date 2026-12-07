@@ -335,24 +335,6 @@ theorem torsion_smul_mem_rayFundamentalDomain_iff {𝔪 : Modulus K} {x : mixedS
     ((unitsCongruenceSubgroup 𝔪).inv_mem hζ')
   rwa [inv_smul_smul] at h
 
-/-- The roots of unity congruent to one modulo `𝔪`.  By
-`unitsCongruenceSubgroup_smul_mem_rayFundamentalDomain_iff_mem_torsion` these are exactly the
-congruence units carrying a point of the ray fundamental domain back into it. -/
-def unitsCongruenceTorsion (𝔪 : Modulus K) : Subgroup (𝓞 K)ˣ :=
-  unitsCongruenceSubgroup 𝔪 ⊓ NumberField.Units.torsion K
-
-/-- Membership in `unitsCongruenceTorsion`, unfolded to the two defining conditions.  The
-definition is not exposed, so `Subgroup.mem_inf` cannot see through it from another module. -/
-@[simp]
-theorem mem_unitsCongruenceTorsion {𝔪 : Modulus K} {u : (𝓞 K)ˣ} :
-    u ∈ unitsCongruenceTorsion 𝔪 ↔
-      u ∈ unitsCongruenceSubgroup 𝔪 ∧ u ∈ NumberField.Units.torsion K :=
-  Iff.rfl
-
-/-- `unitsCongruenceTorsion 𝔪` is finite, being a subgroup of the roots of unity. -/
-instance (𝔪 : Modulus K) : Finite (unitsCongruenceTorsion 𝔪) :=
-  Finite.of_injective _ (Subgroup.inclusion_injective inf_le_right)
-
 /-- **The index of the congruence units, corrected by torsion.**  Adjoining the roots of unity to
 the units congruent to one modulo `𝔪` divides their index by the index of
 `unitsCongruenceTorsion 𝔪` in the roots of unity:
@@ -367,10 +349,10 @@ theorem index_unitsCongruenceSubgroup_mul_card_unitsCongruenceTorsion (𝔪 : Mo
   have hrel : (unitsCongruenceSubgroup 𝔪).relIndex (unitsCongruenceSubgroupSupTorsion 𝔪) =
       (unitsCongruenceTorsion 𝔪).relIndex (NumberField.Units.torsion K) := by
     rw [unitsCongruenceSubgroupSupTorsion_def, Subgroup.relIndex_sup_left,
-      ← Subgroup.inf_relIndex_right]
-    rfl
+      ← Subgroup.inf_relIndex_right, ← unitsCongruenceTorsion_def]
   -- `#μ_K = #(E_𝔪 ∩ μ_K) · [μ_K : E_𝔪 ∩ μ_K]`
-  have hcard := Subgroup.relIndex_mul_relIndex ⊥ (unitsCongruenceTorsion 𝔪) _ bot_le inf_le_right
+  have hcard := Subgroup.relIndex_mul_relIndex ⊥ (unitsCongruenceTorsion 𝔪) _ bot_le
+    (unitsCongruenceTorsion_le_torsion 𝔪)
   rw [Subgroup.relIndex_bot_left, Subgroup.relIndex_bot_left] at hcard
   rw [NumberField.Units.torsionOrder, ← hcard, ← Subgroup.relIndex_mul_index
     (unitsCongruenceSubgroup_le_unitsCongruenceSubgroupSupTorsion 𝔪), hrel]

@@ -10,9 +10,16 @@ version = "0.1.0"
 # revision the parent pins. See https://github.com/leanprover/doc-gen4#usage.
 packagesDir = "../.lake/packages"
 
-# doc-gen4 with interproject linking (https://github.com/leanprover/doc-gen4/pull/396),
-# pinned to the fork branch until that PR lands upstream. It lets us document only TauCeti's
-# own modules and link references to Mathlib out to the hosted mathlib4_docs (see the
+# doc-gen4 with interproject linking (https://github.com/leanprover/doc-gen4/pull/396), native
+# rendering of Verso docstrings (https://github.com/leanprover/doc-gen4/pull/446, used when the API
+# docs workflow sets `DOCGEN_VERSO_RENDER=native`) and of Verso module docstrings with resolved
+# forward references (https://github.com/leanprover/doc-gen4/pull/449), hover signatures on
+# declaration links (https://github.com/leanprover/doc-gen4/pull/450, `DOCGEN_LINK_HOVERS`), the
+# `table` mode of those hovers with variable types (https://github.com/leanprover/doc-gen4/pull/453,
+# set by the API docs workflow), and citations made with Mathlib's `{cite "key"}[text]` role
+# (https://github.com/leanprover/doc-gen4/pull/454). Pinned to a fork branch merging the last four,
+# which are stacked on 446, until they land upstream. Interproject linking lets us document only
+# TauCeti's own modules and link references to Mathlib out to the hosted mathlib4_docs (see the
 # `DOCGEN_LOCAL_MODULE_ROOTS` / `DOCGEN_DEPS_DOCS_URL` env vars set in the API docs workflow),
 # instead of analyzing and rendering the whole Mathlib closure locally. The revision is built
 # against Lean v4.37.0-rc1. This nested project inherits the root `lean-toolchain`; when it
@@ -21,7 +28,7 @@ packagesDir = "../.lake/packages"
 [[require]]
 name = "doc-gen4"
 git = "https://github.com/kim-em/doc-gen4"
-rev = "c66ba1e8276072d55365646d6453f47cd786464f"
+rev = "d6c7f3c374c8d0e125791f7998652d8cb87eefca"
 
 [[require]]
 name = "TauCeti"

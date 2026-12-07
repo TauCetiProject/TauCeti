@@ -29,7 +29,9 @@ the complementary-module quotient. Whenever compatible ring homomorphisms `S →
 `L →+* L'` transport the submodule trace dual of `S / R` to a generating set of that of `S' / R'`,
 extending the fractional-ideal trace dual and the different ideal along `S →+* S'` yields those of
 `S' / R'`. Finally, `FractionalIdeal.dualEquiv` packages `FractionalIdeal.dual` as an involutive
-permutation of the invertible fractional ideals, and
+permutation of the invertible fractional ideals,
+`FractionalIdeal.coe_mk0_dual_one_mul_inv` writes the trace dual of `I` as `𝔇⁻¹ I⁻¹` with
+`𝔇⁻¹ = Units.mk0 (dual R K 1) _`,
 `FractionalIdeal.trace_mem_range_of_mem_dual_one` records that an element of the trace dual of one
 has its trace in the base ring, and `FractionalIdeal.count_dual_one_eq_neg_count_differentIdeal`
 that its `v`-adic order is minus that of the different.
@@ -68,9 +70,9 @@ theorem ramificationIdx_sub_one_le_multiplicity_differentIdeal (P : Ideal B) [P.
   · simp [Ideal.eq_bot_of_under_eq_bot hp]
   have := (Ideal.IsPrime.under A P).isMaximal hp
   rw [← pow_dvd_differentIdeal_iff_le_multiplicity A Ideal.IsPrime.ne_top',
-    ← Ideal.ramificationIdx'_eq_ramificationIdx (P.under A) P hp]
-  exact pow_sub_one_dvd_differentIdeal A P _ hp
-    (Ideal.dvd_iff_le.mpr (Ideal.le_pow_ramificationIdx' (p := P.under A) (P := P)))
+    Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity (P.under A) P
+      (Ideal.map_ne_bot_of_ne_bot hp)]
+  exact pow_sub_one_dvd_differentIdeal A P _ hp (pow_multiplicity_dvd _ _)
 
 end Multiplicity
 
@@ -532,6 +534,16 @@ theorem dualEquiv_eq_mul_inv (I : (FractionalIdeal S⁰ L)ˣ) :
   Units.ext <| by
     rw [Units.val_mul, coe_dualEquiv, coe_dualEquiv, Units.val_one, Units.val_inv_eq_inv_val,
       dual_eq_mul_inv]
+
+/-- The trace dual of an invertible fractional ideal `I` is `𝔇⁻¹ I⁻¹`, with the inverse different
+`𝔇⁻¹ = dual R K 1` written as the unit `Units.mk0 (dual R K 1) _`. This is
+`FractionalIdeal.dualEquiv_eq_mul_inv` read in `FractionalIdeal S⁰ L`, in the form that applies
+outside this file, where `dualEquiv` does not unfold to `Units.mk0`. -/
+theorem coe_mk0_dual_one_mul_inv (I : (FractionalIdeal S⁰ L)ˣ) :
+    ((Units.mk0 (dual R K (1 : FractionalIdeal S⁰ L)) (dual_ne_zero R K one_ne_zero) * I⁻¹ :
+        (FractionalIdeal S⁰ L)ˣ) : FractionalIdeal S⁰ L) =
+      dual R K (I : FractionalIdeal S⁰ L) := by
+  rw [Units.val_mul, Units.val_mk0, Units.val_inv_eq_inv_val, ← dual_eq_mul_inv]
 
 /-- The trace dual of `I⁻¹` is the inverse different `dualEquiv R K 1` times `I`. -/
 theorem dualEquiv_inv (I : (FractionalIdeal S⁰ L)ˣ) :

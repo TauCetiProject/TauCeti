@@ -24,6 +24,7 @@ only algebras in the universe of `k`.
 * `CommAlgCat.isScalarTower_toAlgebra_of_comp`: the scalar tower `R → S → T`.
 * `CommAlgCat.reflectsIsomorphisms_forget₂CommRingCat`: the forgetful functor to commutative rings
   reflects isomorphisms.
+* `CommAlgCat.Hom.toRingHom_comp`: the ring map of a composite is the composite of the ring maps.
 -/
 
 public section
@@ -58,5 +59,10 @@ instance reflectsIsomorphisms_forget₂CommRingCat :
   reflects f _ :=
     let i := asIso ((forget CommRingCat.{v}).map ((forget₂ (CommAlgCat.{v} k) _).map f))
     (isoMk { f.hom, i.toEquiv with }).isIso_hom
+
+/-- The ring map underlying a composite of algebra maps is the composite of the ring maps. -/
+lemma Hom.toRingHom_comp (f : R ⟶ S) (g : S ⟶ T) :
+    (f ≫ g).hom.toRingHom = g.hom.toRingHom.comp f.hom.toRingHom := by
+  simp only [hom_comp, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
 
 end CommAlgCat

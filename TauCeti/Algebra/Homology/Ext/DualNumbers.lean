@@ -15,7 +15,7 @@ public import Mathlib.RingTheory.DualNumber
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 public import TauCeti.Algebra.DualNumber.Basic
-public import TauCeti.Algebra.Homology.Ext.ProjectiveResolution
+public import TauCeti.Algebra.Homology.Ext.Projective.Resolution
 
 /-!
 # `Extⁿ` over the dual numbers is free of rank one in every degree
@@ -361,7 +361,7 @@ noncomputable def homDualNumberResidueEquiv :
         ((homDualNumberFreeEquiv k).injective h),
       fun c => ⟨c • 𝟙 (dualNumberResidue k), by
         simp only [LinearMap.comp_apply, Linear.leftComp_apply, Category.comp_id,
-          LinearEquiv.coe_coe, map_smul, homDualNumberFreeEquiv_dualNumberProj, smul_eq_mul,
+          LinearEquiv.coe_toLinearMap, map_smul, homDualNumberFreeEquiv_dualNumberProj, smul_eq_mul,
           mul_one]⟩⟩
 
 /-- `TauCeti.homDualNumberResidueEquiv` reads an endomorphism of `S` off its value on the class

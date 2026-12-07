@@ -72,22 +72,11 @@ most the sum of the `Lᵖ(μ)` norms of the derivatives of order `i` of its part
 theorem lpNorm_iteratedFDeriv_succ_le_sum_coordinateDeriv {i : ℕ} {f : CoordinateSpace n → F}
     (hf : ContDiff ℝ (i + 1) f) (hp : 1 ≤ p) :
     lpNorm (iteratedFDeriv ℝ (i + 1) f) p μ ≤
-      ∑ j, lpNorm (iteratedFDeriv ℝ i (coordinateDeriv [j] f)) p μ := by
-  by_cases hm : MemLp (iteratedFDeriv ℝ (i + 1) f) p μ
-  · have hmj (j : Fin n) := memLp_iteratedFDeriv_coordinateDeriv hf hm j
-    have hsum : (fun x ↦ ∑ j, ‖iteratedFDeriv ℝ i (coordinateDeriv [j] f) x‖) =
-        ∑ j, fun x ↦ ‖iteratedFDeriv ℝ i (coordinateDeriv [j] f) x‖ := by
-      ext x
-      simp
-    calc lpNorm (iteratedFDeriv ℝ (i + 1) f) p μ
-        ≤ lpNorm (fun x ↦ ∑ j, ‖iteratedFDeriv ℝ i (coordinateDeriv [j] f) x‖) p μ :=
-          lpNorm_mono_real (memLp_finsetSum _ fun j _ ↦ (hmj j).norm)
-            (norm_iteratedFDeriv_succ_le_sum_coordinateDeriv hf)
-      _ ≤ ∑ j, lpNorm (fun x ↦ ‖iteratedFDeriv ℝ i (coordinateDeriv [j] f) x‖) p μ :=
-          hsum ▸ lpNorm_sum_le (fun j _ ↦ (hmj j).norm) hp
-      _ = ∑ j, lpNorm (iteratedFDeriv ℝ i (coordinateDeriv [j] f)) p μ := by
-          simp only [lpNorm_norm (hmj _).aestronglyMeasurable]
-  · rw [lpNorm_of_not_memLp hm]
-    exact Finset.sum_nonneg fun _ _ ↦ lpNorm_nonneg
+      ∑ j, lpNorm (iteratedFDeriv ℝ i (coordinateDeriv [j] f)) p μ :=
+  lpNorm_le_sum_lpNorm_of_ae_le_sum hp
+    (fun j _ ↦ ((hf.coordinateDeriv_of_le [j] (by simp)).continuous_iteratedFDeriv
+      le_rfl).aestronglyMeasurable)
+    (fun j _ ↦ .of_forall (norm_iteratedFDeriv_coordinateDeriv_le hf j))
+    (.of_forall (norm_iteratedFDeriv_succ_le_sum_coordinateDeriv hf))
 
 end TauCeti

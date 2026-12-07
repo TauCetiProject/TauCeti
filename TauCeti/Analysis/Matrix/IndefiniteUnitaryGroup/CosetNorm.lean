@@ -102,11 +102,10 @@ theorem exists_norm_eq_rightCosetOpNorm (hJ : IsUnit J) (hH : IsClosed (H : Set 
       H.rightCosetOpNorm g := by
   let A : unitaryGroupOf J → Matrix n n 𝕜 := fun t ↦ ((t : GL n 𝕜) : Matrix n n 𝕜)
   have hA : IsClosedEmbedding A := unitaryGroupOf.isClosedEmbedding_val hJ
-  have : ProperSpace (Matrix n n 𝕜) := FiniteDimensional.proper_rclike 𝕜 _
-  let S := A ⁻¹' Metric.closedBall 0 ‖A g‖ ∩ (fun t ↦ t * g⁻¹) ⁻¹' (H : Set (unitaryGroupOf J))
-  have hS : IsCompact S := (hA.isCompact_preimage (isCompact_closedBall _ _)).inter_right
+  let S := {t | ‖A t‖ ≤ ‖A g‖} ∩ (fun t ↦ t * g⁻¹) ⁻¹' (H : Set (unitaryGroupOf J))
+  have hS : IsCompact S := (unitaryGroupOf.isCompact_setOf_norm_le hJ ‖A g‖).inter_right
     (hH.preimage (continuous_id.mul continuous_const))
-  have hgS : g ∈ S := ⟨by simp [Metric.mem_closedBall, dist_zero_right], by simp⟩
+  have hgS : g ∈ S := ⟨Set.mem_ofPred.mpr le_rfl, by simp⟩
   obtain ⟨t, ht, hmin⟩ := hS.exists_isMinOn ⟨g, hgS⟩ hA.continuous.norm.continuousOn
   let h : H := ⟨t * g⁻¹, ht.2⟩
   have he : (h.val * g : GL n 𝕜) = (t : GL n 𝕜) := by simp [h]
@@ -115,7 +114,7 @@ theorem exists_norm_eq_rightCosetOpNorm (hJ : IsUnit J) (hH : IsClosed (H : Set 
   have hle {v : unitaryGroupOf J} (hv : v ∈ S) : ‖A t‖ ≤ ‖A v‖ := hmin hv
   intro u
   by_cases hu : ‖A (u.val * g)‖ ≤ ‖A g‖
-  · have hmem : u.val * g ∈ S := ⟨mem_closedBall_zero_iff.mpr hu, by simp⟩
+  · have hmem : u.val * g ∈ S := ⟨Set.mem_ofPred.mpr hu, by simp⟩
     simpa only [A, Subgroup.coe_mul] using hle hmem
   · simpa only [A, Subgroup.coe_mul] using (hle hgS).trans (le_of_not_ge hu)
 

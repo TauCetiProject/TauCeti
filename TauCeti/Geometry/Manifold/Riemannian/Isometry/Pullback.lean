@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Basic
 
 /-!
 # Pulling a smooth metric back along a diffeomorphism
@@ -38,6 +39,8 @@ is invertible at every point, such as a reparametrisation of the `ℝ` factor of
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_pullback_of_isInvertible`: the scalar
   curvature of `f^* g` at `x` is the scalar curvature of `g` at `f x`, for any smooth map `f` whose
   differential is invertible at every point.
+* `Bundle.ContMDiffRiemannianMetric.riemannCurvatureNorm_pullback_of_isInvertible`: the same
+  preservation law for the full curvature norm.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_pullback`: in particular, along a
   diffeomorphism `Φ`, `Scal(Φ^* g) = Scal(g) ∘ Φ`.
 
@@ -139,6 +142,19 @@ theorem scalarCurvature_pullback_of_isInvertible
   let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩
   rw [scalarCurvature_def, scalarCurvature_def,
     (isLocalRiemannianIsometry_pullback_of_isInvertible g hf hinv).scalarCurvature_map x]
+
+/-- The full curvature norm of a pulled-back metric agrees with the original norm at the
+image point when the differential is invertible. -/
+theorem riemannCurvatureNorm_pullback_of_isInvertible
+    (g : ContMDiffRiemannianMetric J ∞ F (TangentSpace J : N → Type _)) {f : M → N}
+    (hf : ContMDiff I J (∞ + 1) f) (hinv : ∀ x, (mfderiv I J f x).IsInvertible) (x : M) :
+    (g.pullback f hf fun y ↦ (hinv y).injective).riemannCurvatureNorm x =
+      g.riemannCurvatureNorm (f x) := by
+  let _ : RiemannianBundle (TangentSpace I : M → Type _) :=
+    ⟨(g.pullback f hf fun y ↦ (hinv y).injective).toRiemannianMetric⟩
+  let _ : RiemannianBundle (TangentSpace J : N → Type _) := ⟨g.toRiemannianMetric⟩
+  rw [riemannCurvatureNorm_def, riemannCurvatureNorm_def,
+    (g.isLocalRiemannianIsometry_pullback_of_isInvertible hf hinv).riemannCurvatureNorm_map x]
 
 /-- **Sectional curvature of a pullback along a local diffeomorphism.** If the differential of a
 smooth map `f` is invertible at every point, the sectional curvature of `f^* g` on the plane

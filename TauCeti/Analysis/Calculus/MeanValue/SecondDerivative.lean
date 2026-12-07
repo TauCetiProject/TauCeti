@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.SecondDerivative
 
 /-!
@@ -24,6 +25,9 @@ measures.
 
 * `ContDiff.norm_fderiv_le_of_norm_iteratedFDeriv_two_le`: linear growth of the derivative.
 * `ContDiff.norm_le_of_norm_iteratedFDeriv_two_le`: quadratic growth of the function.
+* `ContDiff.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le`: for a real function, the
+  symmetric second difference `f (x + h) + f (x - h) - 2 f x` is at most `C ‖h‖²` in absolute
+  value, by the descent lemma `TauCeti.le_add_fderiv_add_of_lipschitz` at `±h`.
 -/
 
 public section
@@ -57,5 +61,31 @@ theorem _root_.ContDiff.norm_le_of_norm_iteratedFDeriv_two_le (hf : ContDiff ℝ
   simp only [sub_zero] at h
   calc ‖f x‖ ≤ ‖f 0‖ + ‖f x - f 0‖ := norm_le_norm_add_norm_sub' _ _
     _ ≤ _ := by nlinarith [h]
+
+/-- One side of the symmetric second difference bound. -/
+private theorem _root_.ContDiff.add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le {f : E → ℝ}
+    (hf : ContDiff ℝ 2 f) (hf₂ : ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C) (x h : E) :
+    f (x + h) + f (x - h) - 2 * f x ≤ C * ‖h‖ ^ 2 := by
+  have hd (y : E) : DifferentiableAt ℝ f y := hf.differentiable (by norm_num) y
+  -- The derivative of `f` is `C`-Lipschitz.
+  have hlip (y : E) : ‖fderiv ℝ f y - fderiv ℝ f x‖ ≤ C * ‖y - x‖ :=
+    convex_univ.norm_image_sub_le_of_norm_fderiv_le
+      (fun z _ ↦ (hf.contDiffAt.hasFDerivAt_fderiv le_rfl).differentiableAt)
+      (fun z _ ↦ (norm_fderiv_fderiv f z).trans_le (hf₂ z)) (Set.mem_univ x) (Set.mem_univ y)
+  have h₁ := le_add_fderiv_add_of_lipschitz (h := h) (fun y _ ↦ hd y) (fun y _ ↦ hlip y)
+  have h₂ := le_add_fderiv_add_of_lipschitz (h := -h) (fun y _ ↦ hd y) (fun y _ ↦ hlip y)
+  rw [map_neg, norm_neg, ← sub_eq_add_neg] at h₂
+  linarith
+
+/-- A bounded second derivative bounds the symmetric second difference of a real function:
+`|f (x + h) + f (x - h) - 2 f x| ≤ C ‖h‖²`. -/
+theorem _root_.ContDiff.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le {f : E → ℝ}
+    (hf : ContDiff ℝ 2 f) (hf₂ : ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C) (x h : E) :
+    |f (x + h) + f (x - h) - 2 * f x| ≤ C * ‖h‖ ^ 2 := by
+  have h₁ := hf.add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le hf₂ x h
+  have h₂ := ContDiff.add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le (f := -f) hf.neg
+    (fun y ↦ by rw [iteratedFDeriv_neg_apply, norm_neg]; exact hf₂ y) x h
+  simp only [Pi.neg_apply] at h₂
+  exact abs_le.2 ⟨by linarith, h₁⟩
 
 end TauCeti

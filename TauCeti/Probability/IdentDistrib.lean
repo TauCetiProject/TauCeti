@@ -23,7 +23,8 @@ particular, truncated variables recentred by their integrals use the same centri
 whenever the original variables have the same law.
 
 An integrable common law also gives an eventual almost-sure bound on real variables by
-their indices, and controls the prefix maxima of variables with finite absolute moments.
+their indices, so that `X n / n → 0` almost surely, and controls the prefix maxima of variables
+with finite absolute moments.
 
 ## Main results
 
@@ -32,12 +33,21 @@ their indices, and controls the prefix maxima of variables with finite absolute 
   equal to that constant at every index simultaneously.
 * `ProbabilityTheory.IdentDistrib.integral_indicator_setOf_norm_le_eq` — identically distributed
   variables have equal integrals after cutting off the values of norm greater than `R`.
+* `ProbabilityTheory.IdentDistrib.integrableOn_preimage_iff` and
+  `ProbabilityTheory.IdentDistrib.setIntegral_preimage_eq` — if `(f, Y)` and `(g, Y')` have the
+  same joint law, then `f` and `g` have the same integrability and integrals over the events
+  `{Y ∈ B}` and `{Y' ∈ B}`.
 * `TauCeti.Probability.ae_eventually_le_natCast_of_identDistrib` — real variables with a common
   integrable law are almost surely eventually at most their index.
 * `TauCeti.Probability.ae_eventually_forall_lt_norm_le_mul_of_identDistrib` — for variables with a
   common law of finite `p`-th absolute moment, if the prefix length is eventually at most the
   `p`-th power of a divergent scale, the maximal norm over the prefix divided by that scale tends
   to zero almost surely.
+* `TauCeti.Probability.ae_tendsto_div_add_one_of_identDistrib` — for real variables with a common
+  law of finite `p`-th absolute moment and a normaliser with `n ≤ |a n| ^ p` eventually,
+  `X n / a (n + 1)` tends to zero almost surely.
+* `TauCeti.Probability.ae_tendsto_div_natCast_of_identDistrib` — for real variables with a common
+  integrable law, `X n / n` tends to zero almost surely.
 -/
 
 public section
@@ -135,6 +145,69 @@ theorem ae_eventually_forall_lt_norm_le_mul_of_identDistrib
 
 end PrefixMaxima
 
+section NormalisedTerms
+
+open scoped Topology
+
+variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω}
+  {Q : Measure Ω'} {X : ℕ → Ω → ℝ} {Y : Ω' → ℝ}
+
+/-- For real variables with a common law with finite `p`-th moment and a normalising sequence `a`
+with `n ≤ |a n| ^ p` eventually, almost surely `X n / a (n + 1)` tends to `0`. -/
+theorem ae_tendsto_div_add_one_of_identDistrib (hX : ∀ i, IdentDistrib (X i) Y P Q)
+    {p : ℝ≥0} (hY : MemLp Y p Q) {a : ℕ → ℝ}
+    (ha : ∀ᶠ n : ℕ in atTop, (n : ℝ) ≤ |a n| ^ (p : ℝ)) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω / a (n + 1)) atTop (𝓝 0) := by
+  have ha' : ∀ᶠ n in atTop, ((n + 1 : ℕ) : ℝ) ≤ |a (n + 1)| ^ (p : ℝ) :=
+    (tendsto_add_atTop_nat 1).eventually ha
+  have hs : Tendsto (fun n ↦ |a (n + 1)|) atTop atTop := by
+    rcases eq_or_ne p 0 with rfl | hp
+    · -- For `p = 0` the growth condition `n + 1 ≤ 1` fails eventually.
+      obtain ⟨n, hn⟩ := (ha'.and (eventually_ge_atTop 1)).exists
+      have := hn.1
+      norm_num at this
+      omega
+    have hp' : (0 : ℝ) < p := by positivity
+    refine tendsto_atTop_mono' atTop ?_ (((tendsto_rpow_atTop (inv_pos.2 hp')).comp
+      tendsto_natCast_atTop_atTop).comp (tendsto_add_atTop_nat 1))
+    filter_upwards [ha'] with n hn
+    rw [Function.comp_apply, Function.comp_apply,
+      ← Real.rpow_rpow_inv (abs_nonneg (a (n + 1))) hp'.ne']
+    exact Real.rpow_le_rpow (by positivity) hn (by positivity)
+  filter_upwards [ae_eventually_forall_lt_norm_le_mul_of_identDistrib hX hY hs ha'] with ω hω
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  filter_upwards [hω (ε / 2) (by positivity)] with n hn
+  have hXn := hn n (Nat.lt_succ_self n)
+  rw [Real.norm_eq_abs] at hXn
+  rw [Real.dist_eq, sub_zero, abs_div]
+  rcases eq_or_ne (a (n + 1)) 0 with h0 | h0
+  · simp [h0, hε]
+  rw [div_lt_iff₀ (abs_pos.2 h0)]
+  exact hXn.trans_lt (mul_lt_mul_of_pos_right (half_lt_self hε) (abs_pos.2 h0))
+
+/-- For real variables with a common integrable law, `X n / n` tends to `0` almost surely. The
+variables may be dependent, and the reference law may be represented on another measure
+space. -/
+theorem ae_tendsto_div_natCast_of_identDistrib (hid : ∀ i, IdentDistrib (X i) Y P Q)
+    (hint : Integrable Y Q) :
+    ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ X n ω / n) atTop (𝓝 0) := by
+  have h := ae_tendsto_div_add_one_of_identDistrib (p := 1) (a := fun n : ℕ ↦ (n : ℝ)) hid
+    (memLp_one_iff_integrable.2 hint) (.of_forall fun n ↦ by simp)
+  filter_upwards [h] with ω hω
+  -- `X n / n = X n / (n + 1) * (1 + 1 / n)` for `n ≥ 1`, and `1 + 1 / n → 1`.
+  have hratio : Tendsto (fun n : ℕ ↦ 1 + 1 / (n : ℝ)) atTop (𝓝 1) := by
+    simpa using tendsto_const_nhds.add (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ))
+  have hmul := hω.mul hratio
+  rw [zero_mul] at hmul
+  refine hmul.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  push_cast
+  field_simp
+
+end NormalisedTerms
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory.IdentDistrib
@@ -149,5 +222,49 @@ theorem integral_indicator_setOf_norm_le_eq (h : IdentDistrib f g μ ν) (R : �
     ∫ x, {x | ‖f x‖ ≤ R}.indicator f x ∂μ = ∫ x, {x | ‖g x‖ ≤ R}.indicator g x ∂ν := by
   simpa only [Function.comp_def, Set.indicator_apply, Set.mem_ofPred_eq, id_eq] using
     (h.comp (measurable_id.indicator_setOf_norm_le R)).integral_eq
+
+end ProbabilityTheory.IdentDistrib
+
+/-! ### Restriction to events determined by a second variable
+
+If `(f, Y)` and `(g, Y')` have the same joint law, then restricting `f` to an event `{Y ∈ B}` and
+`g` to `{Y' ∈ B}` keeps them identically distributed. Their integrability and integrals over these
+events therefore agree; this is how equality of joint laws transfers conditional expectations given
+`Y`. -/
+
+namespace ProbabilityTheory.IdentDistrib
+
+variable {α β γ δ : Type*} [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
+  [MeasurableSpace δ] {μ : Measure α} {ν : Measure β} {f : α → γ} {g : β → γ}
+  {Y : α → δ} {Y' : β → δ}
+
+/-- If `(f, Y)` and `(g, Y')` are identically distributed, then so are the restrictions of `f` to
+`{Y ∈ B}` and of `g` to `{Y' ∈ B}`, extended by zero. -/
+theorem indicator_preimage [Zero γ]
+    (h : IdentDistrib (fun x ↦ (f x, Y x)) (fun x ↦ (g x, Y' x)) μ ν) {B : Set δ}
+    (hB : MeasurableSet B) :
+    IdentDistrib ((Y ⁻¹' B).indicator f) ((Y' ⁻¹' B).indicator g) μ ν :=
+  h.comp (u := (Prod.snd ⁻¹' B).indicator Prod.fst)
+    (measurable_fst.indicator (measurable_snd hB))
+
+/-- If `(f, Y)` and `(g, Y')` are identically distributed, then `f` is integrable on `{Y ∈ B}`
+exactly when `g` is integrable on `{Y' ∈ B}`. -/
+theorem integrableOn_preimage_iff [NormedAddCommGroup γ] [BorelSpace γ]
+    (h : IdentDistrib (fun x ↦ (f x, Y x)) (fun x ↦ (g x, Y' x)) μ ν) {B : Set δ}
+    (hB : MeasurableSet B) :
+    IntegrableOn f (Y ⁻¹' B) μ ↔ IntegrableOn g (Y' ⁻¹' B) ν := by
+  rw [← integrable_indicator_iff₀ (h.aemeasurable_fst.snd.nullMeasurable hB),
+    ← integrable_indicator_iff₀ (h.aemeasurable_snd.snd.nullMeasurable hB)]
+  exact (h.indicator_preimage hB).integrable_iff
+
+/-- If `(f, Y)` and `(g, Y')` are identically distributed, then the integral of `f` over
+`{Y ∈ B}` equals the integral of `g` over `{Y' ∈ B}`. -/
+theorem setIntegral_preimage_eq [NormedAddCommGroup γ] [NormedSpace ℝ γ] [BorelSpace γ]
+    (h : IdentDistrib (fun x ↦ (f x, Y x)) (fun x ↦ (g x, Y' x)) μ ν) {B : Set δ}
+    (hB : MeasurableSet B) :
+    ∫ x in Y ⁻¹' B, f x ∂μ = ∫ x in Y' ⁻¹' B, g x ∂ν := by
+  rw [← integral_indicator₀ (h.aemeasurable_fst.snd.nullMeasurable hB),
+    ← integral_indicator₀ (h.aemeasurable_snd.snd.nullMeasurable hB)]
+  exact (h.indicator_preimage hB).integral_eq
 
 end ProbabilityTheory.IdentDistrib

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Extend
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Order.Interval.Set.ProjIcc
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+public import TauCeti.Topology.Order.ExtendIoo
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
 import TauCeti.Topology.Order.ProjIcc
@@ -37,7 +38,15 @@ derivatives. No completeness assumption on the codomain is needed.
 `ContDiffOn.isBounded_image_deriv` bounds the derivative of a `C¹` function on a closed interval:
 it agrees with the continuous within-interval derivative away from the two endpoints.
 `ContDiffOn.union_Icc_of_derivWithin_eq` glues `C¹` smoothness across an interior point when the
-two one-sided within-interval derivatives agree there.
+two one-sided within-interval derivatives agree there. At the ends of a nondegenerate closed
+interval, the derivative of a `C¹` function tends from inside to the within-interval derivative
+(`ContDiffOn.tendsto_deriv_nhdsGT`, `ContDiffOn.tendsto_deriv_nhdsLT`). Where that derivative is
+non-zero, the unit tangent `‖f'‖⁻¹ • f'` tends from inside to the normalized within-interval
+derivative (`ContDiffOn.tendsto_unitTangent_nhdsGT`, `ContDiffOn.tendsto_unitTangent_nhdsLT`).
+Where the derivative vanishes nowhere inside, the unit tangent extended by one-sided limits at the
+ends (`TauCeti.extendIoo`) is continuous on the closed interval
+(`ContDiffOn.continuousOn_extendIoo_unitTangent`) and has norm one
+(`TauCeti.norm_extendIoo_unitTangent`).
 
 ## `C²` extension from a closed interval
 
@@ -285,3 +294,92 @@ theorem ContDiffOn.isBounded_image_deriv {F : Type*} [NormedAddCommGroup F] [Nor
   · simp
   exact Or.inl ⟨t, ht, derivWithin_of_mem_nhds (Icc_mem_nhds (ht.1.lt_of_ne' hta)
     (ht.2.lt_of_ne htb))⟩
+
+/-- The derivative of a function that is `C¹` on `[a, b]`, `a < b`, tends from the right at `a` to
+the derivative within the interval there. -/
+theorem ContDiffOn.tendsto_deriv_nhdsGT {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : ℝ → F} {a b : ℝ} {n : ℕ∞ω} (hf : ContDiffOn ℝ n f (Icc a b)) (hn : 1 ≤ n) (hab : a < b) :
+    Tendsto (deriv f) (𝓝[>] a) (𝓝 (derivWithin f (Icc a b) a)) := by
+  rw [← nhdsWithin_Ioo_eq_nhdsGT hab]
+  refine (((hf.continuousOn_derivWithin (uniqueDiffOn_Icc hab) hn) a
+    (left_mem_Icc.2 hab.le)).tendsto.mono_left (nhdsWithin_mono _ Ioo_subset_Icc_self)).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  exact derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)
+
+/-- The derivative of a function that is `C¹` on `[a, b]`, `a < b`, tends from the left at `b` to
+the derivative within the interval there. -/
+theorem ContDiffOn.tendsto_deriv_nhdsLT {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : ℝ → F} {a b : ℝ} {n : ℕ∞ω} (hf : ContDiffOn ℝ n f (Icc a b)) (hn : 1 ≤ n) (hab : a < b) :
+    Tendsto (deriv f) (𝓝[<] b) (𝓝 (derivWithin f (Icc a b) b)) := by
+  rw [← nhdsWithin_Ioo_eq_nhdsLT hab]
+  refine (((hf.continuousOn_derivWithin (uniqueDiffOn_Icc hab) hn) b
+    (right_mem_Icc.2 hab.le)).tendsto.mono_left (nhdsWithin_mono _ Ioo_subset_Icc_self)).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  exact derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)
+
+/-- At the left end of a closed interval on which `f` is `C¹`, with non-zero derivative within the
+interval there, the unit tangent `‖f'‖⁻¹ • f'` tends from inside to the unit vector of that
+derivative. The interval is nondegenerate, since a derivative within a set of at most one point
+vanishes. -/
+theorem ContDiffOn.tendsto_unitTangent_nhdsGT {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : ℝ → F} {a b : ℝ} {n : ℕ∞ω} (hf : ContDiffOn ℝ n f (Icc a b))
+    (hn : 1 ≤ n) (h0 : derivWithin f (Icc a b) a ≠ 0) :
+    Tendsto (fun t ↦ ‖deriv f t‖⁻¹ • deriv f t) (𝓝[>] a)
+      (𝓝 (‖derivWithin f (Icc a b) a‖⁻¹ • derivWithin f (Icc a b) a)) := by
+  obtain ⟨t, hta, ht⟩ := (accPt_iff_frequently.1
+    (by_contra fun h ↦ h0 (derivWithin_zero_of_not_accPt h))).exists
+  have hlim := hf.tendsto_deriv_nhdsGT hn ((lt_of_le_of_ne ht.1 (Ne.symm hta)).trans_le ht.2)
+  exact (hlim.norm.inv₀ (norm_ne_zero_iff.2 h0)).smul hlim
+
+/-- At the right end of a closed interval on which `f` is `C¹`, with non-zero derivative within the
+interval there, the unit tangent `‖f'‖⁻¹ • f'` tends from inside to the unit vector of that
+derivative. The interval is nondegenerate, since a derivative within a set of at most one point
+vanishes. -/
+theorem ContDiffOn.tendsto_unitTangent_nhdsLT {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : ℝ → F} {a b : ℝ} {n : ℕ∞ω} (hf : ContDiffOn ℝ n f (Icc a b))
+    (hn : 1 ≤ n) (h0 : derivWithin f (Icc a b) b ≠ 0) :
+    Tendsto (fun t ↦ ‖deriv f t‖⁻¹ • deriv f t) (𝓝[<] b)
+      (𝓝 (‖derivWithin f (Icc a b) b‖⁻¹ • derivWithin f (Icc a b) b)) := by
+  obtain ⟨t, htb, ht⟩ := (accPt_iff_frequently.1
+    (by_contra fun h ↦ h0 (derivWithin_zero_of_not_accPt h))).exists
+  have hlim := hf.tendsto_deriv_nhdsLT hn (ht.1.trans_lt (lt_of_le_of_ne ht.2 htb))
+  exact (hlim.norm.inv₀ (norm_ne_zero_iff.2 h0)).smul hlim
+
+/-- **The unit tangent of a `C¹` piece, extended to its ends.** If `f` is `C¹` on `[a, b]` with
+derivative vanishing nowhere inside, and its unit tangent `‖f'‖⁻¹ • f'` tends to `v` at `a` from the
+right and to `w` at `b` from the left, then the unit tangent extended by `v` and `w`
+(`TauCeti.extendIoo`) is continuous on `[a, b]`. -/
+theorem ContDiffOn.continuousOn_extendIoo_unitTangent {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : ℝ → F} {a b : ℝ} {n : ℕ∞ω} {v w : F} (hf : ContDiffOn ℝ n f (Icc a b))
+    (hn : 1 ≤ n) (hne : ∀ t ∈ Ioo a b, deriv f t ≠ 0)
+    (hv : Tendsto (fun t ↦ ‖deriv f t‖⁻¹ • deriv f t) (𝓝[>] a) (𝓝 v))
+    (hw : Tendsto (fun t ↦ ‖deriv f t‖⁻¹ • deriv f t) (𝓝[<] b) (𝓝 w)) :
+    ContinuousOn (TauCeti.extendIoo a b v w fun t ↦ ‖deriv f t‖⁻¹ • deriv f t) (Icc a b) := by
+  have hdc := (hf.mono Ioo_subset_Icc_self).continuousOn_deriv_of_isOpen isOpen_Ioo hn
+  exact TauCeti.continuousOn_Icc_extendIoo
+    ((hdc.norm.inv₀ fun t ht ↦ norm_ne_zero_iff.2 (hne t ht)).smul hdc) hv hw
+
+namespace TauCeti
+
+/-- The unit tangent `‖f'‖⁻¹ • f'` of a function whose derivative vanishes nowhere inside `[a, b]`,
+`a < b`, extended by its limits `v` at `a` and `w` at `b`, has norm one: `v` and `w`, the values
+outside `(a, b)`, are limits of unit vectors. -/
+theorem norm_extendIoo_unitTangent {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : ℝ → F} {a b : ℝ} {v w : F} (hab : a < b) (hne : ∀ t ∈ Ioo a b, deriv f t ≠ 0)
+    (hv : Tendsto (fun t ↦ ‖deriv f t‖⁻¹ • deriv f t) (𝓝[>] a) (𝓝 v))
+    (hw : Tendsto (fun t ↦ ‖deriv f t‖⁻¹ • deriv f t) (𝓝[<] b) (𝓝 w)) (t : ℝ) :
+    ‖extendIoo a b v w (fun t ↦ ‖deriv f t‖⁻¹ • deriv f t) t‖ = 1 := by
+  have hunorm (x : ℝ) (hx : x ∈ Ioo a b) : ‖‖deriv f x‖⁻¹ • deriv f x‖ = 1 := by
+    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 (hne x hx))]
+  -- A limit of unit vectors is a unit vector.
+  have hlim {l : Filter ℝ} [l.NeBot] {x : F}
+      (hx : Tendsto (fun t ↦ ‖deriv f t‖⁻¹ • deriv f t) l (𝓝 x)) (hl : Ioo a b ∈ l) : ‖x‖ = 1 :=
+    mem_sphere_zero_iff_norm.1 (Metric.isClosed_sphere.mem_of_tendsto hx
+      (eventually_of_mem hl fun y hy ↦ mem_sphere_zero_iff_norm.2 (hunorm y hy)))
+  rw [extendIoo_apply]
+  split_ifs with hta htb
+  · exact hlim hv (Ioo_mem_nhdsGT hab)
+  · exact hlim hw (Ioo_mem_nhdsLT hab)
+  · exact hunorm t ⟨not_le.1 hta, not_le.1 htb⟩
+
+end TauCeti

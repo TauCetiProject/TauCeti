@@ -10,10 +10,12 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
 
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
+import Mathlib.LinearAlgebra.LeftExact
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.Module.FinitePresentation
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.Submodule.InfSup
 
 /-!
 # Coherent modules and coherent rings
@@ -63,7 +65,8 @@ finite presentation over non-discrete rank-one valuation rings.
   `TauCeti.IsCoherentRing.quotient`: scalar restriction along a surjective finitely presented
   algebra and coherence of quotients by finitely generated ideals.
 * `Module.IsCoherent.quotient_span_singleton_pow`: if `f` is a nonzerodivisor and `R ⧸ (f)` is a
-  coherent `R`-module, then so is `R ⧸ (f ^ n)` for every `n`.
+  coherent `R`-module, then so is `R ⧸ (f ^ n)` for every `n`;
+  `TauCeti.IsCoherentRing.quotient_span_singleton_pow` is the same statement for coherent rings.
 * `Module.IsCoherent.of_isLocalizedModule`, `TauCeti.IsCoherentRing.of_isLocalization`:
   localization preserves coherent modules and coherent commutative rings.
 * `IsNoetherianRing.isCoherentRing`, `Module.isCoherent_iff_finite`: Noetherian rings are coherent,
@@ -368,21 +371,10 @@ instance finsupp {ι : Type*} [Finite ι] [Module.IsCoherent R M] :
 (Stacks, Lemma 10.90.4, Tag 05CU). -/
 instance inf [Module.IsCoherent R M] (N₁ N₂ : Submodule R M)
     [Module.IsCoherent R N₁] [Module.IsCoherent R N₂] :
-    Module.IsCoherent R ↥(N₁ ⊓ N₂) := by
+    Module.IsCoherent R ↥(N₁ ⊓ N₂) :=
   -- Realize `N₁ ⊓ N₂` as the kernel of `(x, y) ↦ x - y` from `N₁ × N₂` into `M`.
-  let δ : N₁ × N₂ →ₗ[R] M :=
-    N₁.subtype.comp (.fst R N₁ N₂) - N₂.subtype.comp (.snd R N₁ N₂)
-  let ι : ↥(N₁ ⊓ N₂) →ₗ[R] N₁ × N₂ :=
-    (Submodule.inclusion inf_le_left).prod (Submodule.inclusion inf_le_right)
-  have hι : Function.Injective ι := fun x y hxy ↦
-    Subtype.ext (congrArg (fun p : N₁ × N₂ ↦ (p.1 : M)) hxy)
-  have hex : Function.Exact ι δ := fun ⟨x₁, x₂⟩ ↦ by
-    simp only [δ, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.fst_apply,
-      LinearMap.snd_apply, Submodule.coe_subtype, sub_eq_zero, Set.mem_range]
-    exact ⟨fun h ↦ ⟨⟨x₁.val, x₁.property, h ▸ x₂.property⟩, Prod.ext rfl (Subtype.ext h)⟩,
-      fun ⟨z, hz⟩ ↦ (congrArg (fun p : N₁ × N₂ ↦ (p.1 : M)) hz).symm.trans
-        (congrArg (fun p : N₁ × N₂ ↦ (p.2 : M)) hz)⟩
-  exact of_exact_left ι δ hι hex
+  of_exact_left (Submodule.infToProd N₁ N₂) (Submodule.prodSub N₁ N₂)
+    (Submodule.infToProd_injective N₁ N₂) (Submodule.exact_infToProd_prodSub N₁ N₂)
 
 end Module.IsCoherent
 
@@ -644,6 +636,16 @@ theorem Module.IsCoherent.quotient_span_singleton_pow {f : R} (hf : f ∈ nonZer
         simp only [φ, ψ, Submodule.mapQ_apply, LinearMap.mulLeft_apply, LinearMap.id_apply,
           Submodule.Quotient.mk_eq_zero]
         exact Ideal.mul_mem_right x _ (Ideal.mem_span_singleton_self f)
+
+/-- If `f` is a nonzerodivisor of `R` and `R ⧸ (f)` is a coherent ring, then so is `R ⧸ (f ^ n)`
+for every `n`. -/
+theorem TauCeti.IsCoherentRing.quotient_span_singleton_pow {f : R}
+    (hf : f ∈ nonZeroDivisors R) [TauCeti.IsCoherentRing (R ⧸ Ideal.span {f})] (n : ℕ) :
+    TauCeti.IsCoherentRing (R ⧸ Ideal.span {f ^ n}) := by
+  have : Module.IsCoherent R (R ⧸ Ideal.span {f}) :=
+    (Ideal.Quotient.isCoherent_iff (Submodule.fg_span_singleton f)).mp ‹_›
+  exact (Ideal.Quotient.isCoherent_iff (Submodule.fg_span_singleton _)).mpr
+    (Module.IsCoherent.quotient_span_singleton_pow hf n)
 
 /-! ### Localization of coherent modules and rings -/
 

@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.Basic.Real.ConjExponents
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Analysis.MeanInequalities
+import TauCeti.Analysis.SpecialFunctions.Pow.Absorb
 import TauCeti.Topology.ContinuousOn.CompactDomination
 
 /-!
@@ -38,12 +41,21 @@ such a relative separation there is no uniform improvement.
 
 * `Real.rpow_add_le_mul_rpow_add_rpow`: the power mean inequality
   `(s + t) ^ q ≤ 2 ^ (q - 1) * (s ^ q + t ^ q)` for `1 ≤ q`, `0 ≤ s` and `0 ≤ t`, in `ℝ`.
+* `Real.rpow_le_mul_rpow_add_rpow_of_le_add`: hence
+  `u ^ q ≤ 2 ^ (q - 1) * (a ^ q * x ^ q + b ^ q * y ^ q)` whenever `0 ≤ u ≤ a x + b y`, for
+  nonnegative `a`, `b`, `x` and `y`.
 * `Real.rpow_lt_mul_rpow_add_rpow_of_le_add_of_ne_or_lt_add`:
   `u ^ q < 2 ^ (q - 1) * (s ^ q + t ^ q)` for `1 < q`, `0 ≤ s`, `0 ≤ t` and `0 ≤ u ≤ s + t`, when
   `s ≠ t` or `u < s + t`.
 * `Real.exists_rpow_le_of_le_add_of_le_two_sub_mul`: for `1 < q` and `0 < δ` there is `κ > 0`
   with `u ^ q ≤ (1 - κ) * 2 ^ (q - 1) * (s ^ q + t ^ q)` whenever `0 ≤ s`, `0 ≤ t`,
   `0 ≤ u ≤ s + t` and `u ≤ (2 - δ) * s`.
+* `Real.le_mul_sum_rpow_rpow_of_le_sum_mul`: for Hölder conjugates `r` and `q`, the bounds
+  `S ≤ ∑ a i b i` and `∑ b i ^ r ≤ c S ^ (r - 1)` give `S ≤ c (∑ a i ^ q) ^ (r - 1)`, by Hölder's
+  inequality and absorbing the resulting power of `S`.
+* `ENNReal.le_two_rpow_mul_add_of_rpow_le`: for `0 < ρ ≤ 1`, the `ρ`-triangle inequality
+  `c ^ ρ ≤ a ^ ρ + b ^ ρ` in `ℝ≥0∞` gives `c ≤ 2 ^ (ρ⁻¹ - 1) * (a + b)`, by the power mean
+  inequality `ENNReal.rpow_add_le_mul_rpow_add_rpow` with the exponent `ρ⁻¹ ≥ 1`.
 -/
 
 public section
@@ -56,6 +68,15 @@ in `ℝ`. -/
 theorem rpow_add_le_mul_rpow_add_rpow {q s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (hq : 1 ≤ q) :
     (s + t) ^ q ≤ 2 ^ (q - 1) * (s ^ q + t ^ q) := by
   exact_mod_cast NNReal.rpow_add_le_mul_rpow_add_rpow ⟨s, hs⟩ ⟨t, ht⟩ hq
+
+/-- **The power mean inequality below a weighted sum.** For `1 ≤ q`, nonnegative `a`, `b`, `x`
+and `y`, and `0 ≤ u ≤ a x + b y`, `u ^ q ≤ 2 ^ (q - 1) * (a ^ q * x ^ q + b ^ q * y ^ q)`. -/
+theorem rpow_le_mul_rpow_add_rpow_of_le_add {q u a b x y : ℝ} (hq : 1 ≤ q) (hu : 0 ≤ u)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hx : 0 ≤ x) (hy : 0 ≤ y) (h : u ≤ a * x + b * y) :
+    u ^ q ≤ 2 ^ (q - 1) * (a ^ q * x ^ q + b ^ q * y ^ q) := by
+  rw [← mul_rpow ha hx, ← mul_rpow hb hy]
+  exact (rpow_le_rpow hu h (zero_le_one.trans hq)).trans
+    (rpow_add_le_mul_rpow_add_rpow (mul_nonneg ha hx) (mul_nonneg hb hy) hq)
 
 /-- **A strict power mean inequality.** For `1 < q`, `0 ≤ s`, `0 ≤ t` and `0 ≤ u ≤ s + t`,
 `u ^ q < 2 ^ (q - 1) * (s ^ q + t ^ q)` unless `s = t` and `u = s + t`. -/
@@ -155,4 +176,55 @@ theorem exists_rpow_le_of_le_add_of_le_two_sub_mul {q δ : ℝ} (hq : 1 < q) (h�
         rw [hr_def, div_rpow ht hs.le]
         field_simp
 
+/-- **Absorbing Hölder's inequality for finite sums.** Let `r` and `q` be Hölder conjugate, let
+`a` and `b` be nonnegative on `s` and let `0 ≤ c`. If `S ≤ ∑ i ∈ s, a i * b i` and
+`∑ i ∈ s, b i ^ r ≤ c * S ^ (r - 1)`, then `S ≤ c * (∑ i ∈ s, a i ^ q) ^ (r - 1)`. -/
+theorem le_mul_sum_rpow_rpow_of_le_sum_mul {ι : Type*} {s : Finset ι} {a b : ι → ℝ}
+    {r q c S : ℝ} (hrq : r.HolderConjugate q) (hc : 0 ≤ c) (ha : ∀ i ∈ s, 0 ≤ a i)
+    (hb : ∀ i ∈ s, 0 ≤ b i) (h₁ : S ≤ ∑ i ∈ s, a i * b i)
+    (h₂ : ∑ i ∈ s, b i ^ r ≤ c * S ^ (r - 1)) :
+    S ≤ c * (∑ i ∈ s, a i ^ q) ^ (r - 1) := by
+  have hA : 0 ≤ ∑ i ∈ s, a i ^ q := Finset.sum_nonneg fun i hi ↦ rpow_nonneg (ha i hi) q
+  rcases le_or_gt S 0 with hS | hS
+  · exact hS.trans (by positivity)
+  have hr := hrq.lt
+  -- Hölder's inequality gives `S ≤ N * (c * S ^ (r - 1)) ^ (1 / r)`.
+  set N := (∑ i ∈ s, a i ^ q) ^ (1 / q)
+  have hN : 0 ≤ N := by positivity
+  have hle : S ≤ N * (c * S ^ (r - 1)) ^ (1 / r) :=
+    h₁.trans ((inner_le_Lp_mul_Lq_of_nonneg s hrq.symm ha hb).trans
+      (mul_le_mul_of_nonneg_left (rpow_le_rpow (Finset.sum_nonneg fun i hi ↦
+        rpow_nonneg (hb i hi) r) h₂ (by positivity)) hN))
+  have hNr : N ^ r = (∑ i ∈ s, a i ^ q) ^ (r - 1) := by
+    rw [← rpow_mul hA, one_div_mul_eq_div, hrq.div_conj_eq_sub_one]
+  -- Absorb the factor `S ^ (1 - 1 / r)` on the right.
+  have h₃ : (c * S ^ (r - 1)) ^ (1 / r) = c ^ r⁻¹ * S ^ (1 - r⁻¹) := by
+    rw [one_div, mul_rpow hc (rpow_nonneg hS.le _), ← rpow_mul hS.le, sub_mul,
+      mul_inv_cancel₀ (by linarith), one_mul]
+  rw [← hNr, mul_comm]
+  exact le_rpow_mul_of_le_mul_rpow_mul_rpow (by linarith) hN hc (h₃ ▸ hle)
+
 end Real
+
+namespace ENNReal
+
+/-- For `0 < ρ ≤ 1`, the constant `2 ^ (ρ⁻¹ - 1)` of the power mean inequality with the exponent
+`ρ⁻¹` is at least `1`. -/
+theorem one_le_two_rpow_inv_sub_one {ρ : ℝ} (hρ₀ : 0 < ρ) (hρ₁ : ρ ≤ 1) :
+    (1 : ℝ≥0∞) ≤ 2 ^ (ρ⁻¹ - 1) := by
+  rcases (sub_nonneg.2 (one_le_inv₀ hρ₀ |>.2 hρ₁)).eq_or_lt with h | h
+  · rw [← h, ENNReal.rpow_zero]
+  · exact ENNReal.one_le_rpow one_le_two h
+
+/-- The `ρ`-triangle inequality `c ^ ρ ≤ a ^ ρ + b ^ ρ`, `0 < ρ ≤ 1`, gives
+`c ≤ 2 ^ (ρ⁻¹ - 1) (a + b)`. -/
+theorem le_two_rpow_mul_add_of_rpow_le {a b c : ℝ≥0∞} {ρ : ℝ} (hρ₀ : 0 < ρ)
+    (hρ₁ : ρ ≤ 1) (h : c ^ ρ ≤ a ^ ρ + b ^ ρ) : c ≤ 2 ^ (ρ⁻¹ - 1) * (a + b) := by
+  calc c = (c ^ ρ) ^ ρ⁻¹ := (ENNReal.rpow_rpow_inv hρ₀.ne' c).symm
+    _ ≤ (a ^ ρ + b ^ ρ) ^ ρ⁻¹ := ENNReal.rpow_le_rpow h (inv_nonneg.2 hρ₀.le)
+    _ ≤ 2 ^ (ρ⁻¹ - 1) * ((a ^ ρ) ^ ρ⁻¹ + (b ^ ρ) ^ ρ⁻¹) :=
+      ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ (one_le_inv₀ hρ₀ |>.2 hρ₁)
+    _ = 2 ^ (ρ⁻¹ - 1) * (a + b) := by
+      rw [ENNReal.rpow_rpow_inv hρ₀.ne', ENNReal.rpow_rpow_inv hρ₀.ne']
+
+end ENNReal

@@ -31,6 +31,8 @@ converges.
 * `TauCeti.norm_le_sqrt_one_add_norm_sq`: `‖x‖ ≤ √(1 + ‖x‖²)`.
 * `LipschitzWith.fun_prod`, `LipschitzWith.fun_sum`: a finite product (resp. sum) of
   `Kᵢ`-Lipschitz maps is `∑ Kᵢ`-Lipschitz.
+* `LocallyLipschitz.fun_prod`, `LocallyLipschitz.fun_sum`: a finite product (resp. sum) of locally
+  Lipschitz maps is locally Lipschitz.
 -/
 
 public section
@@ -112,6 +114,21 @@ theorem _root_.LipschitzWith.fun_prod {α ι F : Type*} [PseudoEMetricSpace α]
   | empty => simpa using LipschitzWith.const (1 : F)
   | insert i s hi ih =>
     simp only [Finset.sum_insert hi, Finset.prod_insert hi]
+    exact (hu i (s.mem_insert_self i)).mul (ih fun j hj ↦ hu j (Finset.mem_insert_of_mem hj))
+
+/-- A finite product of locally Lipschitz maps into a seminormed commutative group is locally
+Lipschitz. -/
+@[to_additive /-- A finite sum of locally Lipschitz maps into a seminormed additive commutative
+group is locally Lipschitz. -/]
+theorem _root_.LocallyLipschitz.fun_prod {α ι F : Type*} [PseudoEMetricSpace α]
+    [SeminormedCommGroup F] {s : Finset ι} {u : ι → α → F}
+    (hu : ∀ i ∈ s, LocallyLipschitz (u i)) :
+    LocallyLipschitz fun x ↦ ∏ i ∈ s, u i x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using LocallyLipschitz.const (1 : F)
+  | insert i s hi ih =>
+    simp only [Finset.prod_insert hi]
     exact (hu i (s.mem_insert_self i)).mul (ih fun j hj ↦ hu j (Finset.mem_insert_of_mem hj))
 
 end TauCeti

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.CauchyIntegral
 public import TauCeti.MeasureTheory.Integral.Torus.ContinuousMap
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Star
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -49,6 +50,8 @@ distinguished boundary is the torus `T(c, R)` of Mathlib's `torusIntegral`.
 * `TauCeti.analyticOnNhd_iff_continuousOn_and_differentiableAt_update`: on an open subset of
   `ι → ℂ`, analyticity is equivalent to continuity together with separate complex
   differentiability.
+* `TauCeti.analyticOnNhd_tsum_of_summable_norm`: a series of complex differentiable functions on an
+  open subset of `ι → ℂ`, dominated there by a summable series of constants, is analytic there.
 * `DifferentiableOn.analyticAt_of_finiteDimensional`,
   `DifferentiableOn.analyticOnNhd_of_finiteDimensional`: a function on a finite-dimensional complex
   normed space which is complex differentiable on a neighbourhood of a point is analytic there.
@@ -329,6 +332,27 @@ theorem analyticOnNhd_iff_continuousOn_and_differentiableAt_update (hs : IsOpen 
       ∀ y ∈ s, ∀ i, DifferentiableAt ℂ (fun x => f (update y i x)) (y i) :=
   ⟨fun h => ⟨h.continuousOn, fun y hy i => (h y hy).differentiableAt.comp_update i⟩,
     fun h => h.1.analyticOnNhd_of_differentiableAt_update hs h.2⟩
+
+omit [DecidableEq ι] in
+/-- A series of complex differentiable functions of finitely many complex variables that is
+dominated on an open set by a summable series of constants is analytic there: the sum is continuous
+by uniform convergence and complex differentiable in each variable separately by the one-variable
+theorem `differentiableOn_tsum_of_summable_norm`, so Osgood's lemma applies. -/
+theorem analyticOnNhd_tsum_of_summable_norm {κ : Type*} {F : κ → (ι → ℂ) → E} {u : κ → ℝ}
+    (hu : Summable u) (hF : ∀ k, DifferentiableOn ℂ (F k) s) (hs : IsOpen s)
+    (hFu : ∀ k, ∀ y ∈ s, ‖F k y‖ ≤ u k) :
+    AnalyticOnNhd ℂ (fun y => ∑' k, F k y) s := by
+  classical
+  refine ContinuousOn.analyticOnNhd_of_differentiableAt_update
+    (continuousOn_tsum (fun k => (hF k).continuousOn) hu hFu) hs fun y hy i => ?_
+  -- The slice of `s` through `y` in the variable `i` is open, and the series converges uniformly
+  -- on it.
+  have ht : IsOpen {x : ℂ | update y i x ∈ s} :=
+    hs.preimage (continuous_const.update i continuous_id)
+  refine (differentiableOn_tsum_of_summable_norm hu (fun k x hx => ?_) ht
+    fun k x hx => hFu k _ hx).differentiableAt (ht.mem_nhds (by simpa using hy))
+  exact (((hF k).differentiableAt (hs.mem_nhds hx)).comp x
+    (hasFDerivAt_update y x).differentiableAt).differentiableWithinAt
 
 end Osgood
 

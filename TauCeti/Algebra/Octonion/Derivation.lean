@@ -717,12 +717,6 @@ private def upperVec : (Fin 3 → R) →ₗ[R] Octonion R where
   map_add' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
   map_smul' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
 
-/-- The upper vector entry of a vector matrix, as a linear map. -/
-private def vEntry : Octonion R →ₗ[R] (Fin 3 → R) where
-  toFun x := x.v
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
 /-- A derivation sends the diagonal idempotent `e = ⟨1, 0, 0, 0⟩` to a vector matrix with vanishing
 bottom-right entry: that entry is the norm-form pairing `⟨e, D e⟩`, which vanishes by skewness. -/
 private theorem derivation_apply_diagIdempotent_b (D : derivationLieAlgebra R (Octonion R)) :
@@ -827,10 +821,10 @@ trace zero. -/
 private theorem exists_slDerivation_eq :
     ∃ M : LieAlgebra.SpecialLinear.sl (Fin 3) R, slDerivation M = E := by
   set M : Matrix (Fin 3) (Fin 3) R :=
-    LinearMap.toMatrix' (vEntry ∘ₗ (E : Module.End R (Octonion R)) ∘ₗ upperVec) with hMdef
+    LinearMap.toMatrix' (vₗ R ∘ₗ (E : Module.End R (Octonion R)) ∘ₗ upperVec) with hMdef
   have hM : ∀ v, M *ᵥ v = ((E : Module.End R (Octonion R)) ⟨0, 0, v, 0⟩).v := fun v => by
-    rw [hMdef, LinearMap.toMatrix'_mulVec]
-    -- The composite is, by definition, `v ↦ (E ⟨0, 0, v, 0⟩).v`.
+    rw [hMdef, LinearMap.toMatrix'_mulVec, LinearMap.comp_apply, LinearMap.comp_apply, vₗ_apply]
+    -- `upperVec v` is, by definition, `⟨0, 0, v, 0⟩`.
     rfl
   have hN : ∀ w, ((E : Module.End R (Octonion R)) ⟨0, 0, 0, w⟩).w = -(Mᵀ *ᵥ w) := fun w => by
     funext i

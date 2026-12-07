@@ -159,7 +159,7 @@ theorem newtonPolygon_C (c : R) :
   refine IsConvexSeq.lowerConvexEnvelope_eq ?_
   cases hc : v c with
   | top => simpa [Pi.top_def] using isConvexSeq_top
-  | coe r => simpa using isConvexSeq_affine_ite (s := {0}) Set.ordConnected_singleton r 0
+  | coe r => simpa using (isConvexSeq_affine_ite_iff (s := {0}) r 0).2 Set.ordConnected_singleton
 
 /-- The Newton polygon of the power series `1` is the single point `(0, 0)`. -/
 @[simp]

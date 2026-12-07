@@ -54,31 +54,25 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{w} C]
 Its slices reduce to the corresponding left derived functors, so their morphisms can be used
 directly with the projective resolution API. -/
 @[expose]
-def tor (n : ℕ) : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ AddCommGrpCat.{w} where
-  obj G := (tensor.obj G).leftDerived n
-  map f := NatTrans.leftDerived (tensor.map f) n
+def tor (n : ℕ) : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ AddCommGrpCat.{w} :=
+  (tensor (C := C)).leftDerivedLeft n
 
 @[simp]
 theorem tor_obj (n : ℕ) (G : ModCat.{w} Cᵒᵖ) : (tor n).obj G = (tensor.obj G).leftDerived n :=
-  (rfl)
+  (tensor (C := C)).leftDerivedLeft_obj n G
 
 @[simp]
 theorem tor_map (n : ℕ) {G G' : ModCat.{w} Cᵒᵖ} (f : G ⟶ G') :
     (tor n).map f = NatTrans.leftDerived (tensor.map f) n :=
-  (rfl)
+  (tensor (C := C)).leftDerivedLeft_map n f
 
 /-- Tor is additive in the right module. -/
-instance (n : ℕ) : (tor (C := C) n).Additive where
-  map_add := by
-    intro X Y f g
-    rw [tor_map, Functor.map_add, NatTrans.leftDerived_add]
-    -- Both sides are now the same sum; they differ only in how the slices of `tor` unfold to
-    -- left derived functors.
-    rfl
+instance (n : ℕ) : (tor (C := C) n).Additive :=
+  inferInstanceAs ((tensor (C := C)).leftDerivedLeft n).Additive
 
 /-- For a fixed right module, Tor is additive in the left module. -/
 instance (n : ℕ) (G : ModCat.{w} Cᵒᵖ) : ((tor n).obj G).Additive :=
-  inferInstanceAs (((tensor.obj G).leftDerived n).Additive)
+  inferInstanceAs (((tensor (C := C)).leftDerivedLeft n).obj G).Additive
 
 /-- The canonical comparison from degree-zero Tor to the coend tensor product. -/
 def fromTorZero : tor (C := C) 0 ⟶ tensor where
@@ -100,9 +94,8 @@ instance isIso_fromTorZero : IsIso (fromTorZero (C := C)) := by
 
 /-- Positive-degree Tor vanishes when the left module is projective. -/
 theorem isZero_tor_succ_of_projective (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C)
-    [Projective F] (n : ℕ) : IsZero (((tor (n + 1)).obj G).obj F) := by
-  rw [tor_obj]
-  exact (tensor.obj G).isZero_leftDerived_obj_projective_succ n F
+    [Projective F] (n : ℕ) : IsZero (((tor (n + 1)).obj G).obj F) :=
+  (tensor (C := C)).isZero_leftDerivedLeft_succ_of_projective G F n
 
 /-- A morphism of right modules acts on Tor by the induced map on the homology of the
 tensor complexes of a fixed projective resolution. -/

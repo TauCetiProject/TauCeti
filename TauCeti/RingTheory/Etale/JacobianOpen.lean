@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 public import TauCeti.RingTheory.Smooth.Jacobian
 public import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
+public import Mathlib.RingTheory.Unramified.Finite
 
 /-!
 # The Jacobian-open algebra of a square polynomial system
@@ -21,7 +22,10 @@ It is étale over `R` for every system, by Mathlib's submersive presentations: t
 presentation of `R[X] ⧸ (p i)` has Jacobian the class of `jacobian p`, so it becomes submersive of
 relative dimension zero once that class is inverted. No finiteness over `R` follows in general;
 over a field, an étale algebra is a finite product of finite separable field extensions
-(`Algebra.Etale.iff_exists_algEquiv_prod`).
+(`Algebra.Etale.iff_exists_algEquiv_prod`), so the Jacobian-open algebra of a system over a field
+is finite-dimensional. Consequently the coordinates of a zero of a square system over a field
+at which the Jacobian determinant is a unit are integral over the field: this is the Jacobian
+criterion for the algebraicity of a nondegenerate solution.
 
 Its `R`-algebra maps to an `R`-algebra `A` are its `A`-points: tuples `x : σ → A` at which every
 equation vanishes and the Jacobian determinant is a unit (`TauCeti.JacobianOpenAlgebra.homEquiv`).
@@ -46,6 +50,9 @@ Couveignes' count of number fields.
   vanish and the Jacobian is a unit, with `lift_ofMvPolynomial` and `lift_surjective`.
 * `TauCeti.JacobianOpenAlgebra.homEquiv`: algebra maps out of the Jacobian-open algebra are
   exactly such points.
+* `TauCeti.JacobianOpenAlgebra.finite`: over a field the Jacobian-open algebra is finite.
+* `TauCeti.isIntegral_of_isUnit_aeval_jacobian`: hence the coordinates of a zero of a square
+  system over a field at which the Jacobian determinant is a unit are integral.
 
 ## References
 
@@ -228,6 +235,24 @@ theorem homEquiv_symm_apply
     (x : {x : σ → A // (∀ i, aeval x (p i) = 0) ∧ IsUnit (aeval x (jacobian p))}) :
     (homEquiv p A).symm x = lift x.val x.property.1 x.property.2 := (rfl)
 
+/-- Over a field, the Jacobian-open algebra of a square system is finite-dimensional. -/
+instance finite {K : Type*} [Field K] (p : σ → MvPolynomial σ K) :
+    Module.Finite K (JacobianOpenAlgebra p) :=
+  Algebra.FormallyUnramified.finite_of_free K _
+
 end JacobianOpenAlgebra
+
+/-- **The coordinates of a nondegenerate zero of a square system are integral.** Let `p` be a
+square system of polynomials over a field `K` and `x` a point of a `K`-algebra `A` at which every
+`p i` vanishes and the Jacobian determinant is a unit. Then every coordinate of `x` is integral
+over `K`. No zero-dimensionality of the whole zero locus of `p` is assumed: over a field `A` the
+hypothesis is that the Jacobian determinant does not vanish at `x`, and other components of the
+zero locus may be positive-dimensional. -/
+theorem isIntegral_of_isUnit_aeval_jacobian {K A : Type*} [Field K] [CommRing A] [Algebra K A]
+    {p : σ → MvPolynomial σ K} {x : σ → A} (hx : ∀ i, aeval x (p i) = 0)
+    (hJ : IsUnit (aeval x (jacobian p))) (i : σ) : IsIntegral K (x i) := by
+  have h := (Algebra.IsIntegral.isIntegral (R := K)
+    (JacobianOpenAlgebra.ofMvPolynomial p (X i))).map (JacobianOpenAlgebra.lift x hx hJ)
+  rwa [JacobianOpenAlgebra.lift_ofMvPolynomial, aeval_X] at h
 
 end TauCeti

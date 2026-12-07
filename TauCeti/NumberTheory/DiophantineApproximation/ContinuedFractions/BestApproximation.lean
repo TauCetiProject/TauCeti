@@ -17,7 +17,8 @@ closer to an integer than `qₙ ξ` comes to `pₙ`,
 `|qₙ ξ - pₙ| ≤ |q ξ - p|` for all integers `p` and `q` with `0 < |q| < qₙ₊₁`.
 
 The proof writes `(p, q)` as an integer combination `a (pₙ, qₙ) + b (pₙ₊₁, qₙ₊₁)`, which the
-determinant identity `pₙ qₙ₊₁ - pₙ₊₁ qₙ = ±1` allows. Take `q > 0`, replacing `(p, q)` by
+determinant identity `pₙ qₙ₊₁ - pₙ₊₁ qₙ = ±1` allows
+(`Real.exists_eq_mul_convDen_add_mul_convDen`). Take `q > 0`, replacing `(p, q)` by
 `(-p, -q)` if necessary. Then `0 < q < qₙ₊₁` forces `a ≠ 0` and `a b ≤ 0`, and the errors
 `qₙ ξ - pₙ` and `qₙ₊₁ ξ - pₙ₊₁` have opposite signs, so the two terms of
 `q ξ - p = a (qₙ ξ - pₙ) + b (qₙ₊₁ ξ - pₙ₊₁)` do not cancel. Once the continued fraction has
@@ -32,6 +33,10 @@ convergent is a best approximation of the second kind.
 * `Real.abs_den_convergent_mul_sub_num_convergent_le`: the best approximation property.
 * `Real.abs_den_convergent_mul_sub_num_convergent_le_norm`: the same, with the distance of
   `q ξ` to the nearest integer measured in `UnitAddCircle`.
+* `Real.exists_convDen_add_two_eq_and_neg_one_pow_mul_sub_eq`: the data of this expansion before
+  termination, with the signed error `(-1) ^ (n + 1) (q ξ - p) = -a |εₙ| + b |εₙ₊₁|`.
+* `Real.abs_convErr_succ_le_neg_one_pow_mul_sub`: a one-sided version, for `0 < q < qₙ₊₂` and
+  a signed error of the sign of `qₙ₊₁ ξ - pₙ₊₁`, by the same expansion.
 
 ## References
 
@@ -52,37 +57,23 @@ namespace Real
 private theorem abs_den_convergent_mul_sub_num_convergent_le_of_pos (ξ : ℝ) (n : ℕ) {q : ℤ}
     (hq : 0 < q) (hq' : q < (ξ.convergent (n + 1)).den) (p : ℤ) :
     |(ξ.convergent n).den * ξ - (ξ.convergent n).num| ≤ |q * ξ - p| := by
+  rw [← convNum_def, ← convDen_def, ← convErr_def]
+  rw [← convDen_def] at hq'
   by_cases hn : (of ξ).TerminatedAt n
-  · rw [← convNum_def, ← convDen_def, ← convErr_def, convErr_eq_zero_of_terminatedAt hn, abs_zero]
+  · rw [convErr_eq_zero_of_terminatedAt hn, abs_zero]
     exact abs_nonneg _
-  have hdet := convNum_mul_convDen_succ_sub_convNum_succ_mul_convDen hn
-  rw [convNum_def, convNum_def, convDen_def, convDen_def] at hdet
-  have hD : ((-1 : ℤ) ^ (n + 1)) * (-1) ^ (n + 1) = 1 := by rw [← mul_pow]; simp
-  -- The coordinates of `(p, q)` in the basis `(pₙ, qₙ)`, `(pₙ₊₁, qₙ₊₁)`.
-  obtain ⟨a, b, hqab, hpab⟩ : ∃ a b : ℤ,
-      q = a * (ξ.convergent n).den + b * (ξ.convergent (n + 1)).den ∧
-        p = a * (ξ.convergent n).num + b * (ξ.convergent (n + 1)).num :=
-    ⟨(-1) ^ (n + 1) * (p * (ξ.convergent (n + 1)).den - q * (ξ.convergent (n + 1)).num),
-      (-1) ^ (n + 1) * (q * (ξ.convergent n).num - p * (ξ.convergent n).den),
-      by linear_combination (-q) * hD - q * (-1) ^ (n + 1) * hdet,
-      by linear_combination (-p) * hD - p * (-1) ^ (n + 1) * hdet⟩
+  -- The coordinates of `(q, p)` in the basis `(qₙ, pₙ)`, `(qₙ₊₁, pₙ₊₁)`.
+  obtain ⟨a, b, hqab, hpab⟩ := exists_eq_mul_convDen_add_mul_convDen hn q p
   -- The signs of the errors `εₖ = qₖ ξ - pₖ` alternate; `εₙ₊₁` vanishes after termination.
   set s : ℝ := (-1) ^ n
   have hx := neg_one_pow_mul_convErr_pos hn
-  rw [convErr_def, convNum_def, convDen_def] at hx
-  have hy : s * ((ξ.convergent (n + 1)).den * ξ - (ξ.convergent (n + 1)).num) ≤ 0 := by
+  have hy : s * ξ.convErr (n + 1) ≤ 0 := by
     have := neg_one_pow_mul_convErr_nonneg ξ (n + 1)
-    rw [convErr_def, convNum_def, convDen_def, pow_succ] at this
+    rw [pow_succ] at this
     linarith
-  have hqR : (q : ℝ) = a * (ξ.convergent n).den + b * (ξ.convergent (n + 1)).den := by
-    exact_mod_cast hqab
-  have hpR : (p : ℝ) = a * (ξ.convergent n).num + b * (ξ.convergent (n + 1)).num := by
-    exact_mod_cast hpab
-  have herr : s * (q * ξ - p) =
-      a * (s * ((ξ.convergent n).den * ξ - (ξ.convergent n).num)) +
-        b * (s * ((ξ.convergent (n + 1)).den * ξ - (ξ.convergent (n + 1)).num)) := by
-    rw [hpR, hqR]; ring
-  have hQ : (0 : ℤ) < (ξ.convergent n).den := mod_cast (ξ.convergent n).pos
+  have herr : s * (q * ξ - p) = a * (s * ξ.convErr n) + b * (s * ξ.convErr (n + 1)) := by
+    rw [mul_sub_eq_mul_convErr_add_mul_convErr hqab hpab]; ring
+  have hQ : (0 : ℤ) < ξ.convDen n := mod_cast convDen_pos ξ n
   have hs : |s| = 1 := by simp [s]
   have habs : ∀ x : ℝ, |x| = |s * x| := fun x ↦ by rw [abs_mul, hs, one_mul]
   rw [habs, habs (_ - _), abs_of_pos hx]
@@ -125,5 +116,61 @@ theorem abs_den_convergent_mul_sub_num_convergent_le_norm (ξ : ℝ) (n : ℕ) {
   rw [UnitAddCircle.norm_eq]
   exact_mod_cast abs_den_convergent_mul_sub_num_convergent_le ξ n (q := q) (mod_cast hq)
     (by simpa using hq') (round ((q : ℝ) * ξ))
+
+/-- The data of the expansion in two consecutive convergents, before termination: the next
+partial denominator `c`, with `qₙ₊₂ = c qₙ₊₁ + qₙ` and `|εₙ| = c |εₙ₊₁| + |εₙ₊₂|` for the errors
+`εₖ = qₖ ξ - pₖ`, and the coordinates `(a, b)` of `(q, p)` in the basis `(qₙ, pₙ)`,
+`(qₙ₊₁, pₙ₊₁)`, in which the signed error is `(-1) ^ (n + 1) (q ξ - p) = -a |εₙ| + b |εₙ₊₁|`. -/
+theorem exists_convDen_add_two_eq_and_neg_one_pow_mul_sub_eq {ξ : ℝ} {n : ℕ}
+    (h : ¬(of ξ).TerminatedAt (n + 1)) (q p : ℤ) :
+    ∃ c : ℕ, ξ.convDen (n + 2) = c * ξ.convDen (n + 1) + ξ.convDen n ∧
+      |ξ.convErr n| = c * |ξ.convErr (n + 1)| + |ξ.convErr (n + 2)| ∧
+      ∃ a b : ℤ, q = a * ξ.convDen n + b * ξ.convDen (n + 1) ∧
+        (-1) ^ (n + 1) * (q * ξ - p) = -a * |ξ.convErr n| + b * |ξ.convErr (n + 1)| := by
+  obtain ⟨c, hc⟩ := exists_nat_partDens_get?_eq h
+  obtain ⟨a, b, hq, hp⟩ :=
+    exists_eq_mul_convDen_add_mul_convDen (mt (terminated_stable n.le_succ) h) q p
+  refine ⟨c, convDen_add_two hc, abs_convErr_eq_mul_abs_convErr_succ_add hc, a, b, hq, ?_⟩
+  rw [mul_sub_eq_mul_convErr_add_mul_convErr hq hp, abs_convErr, abs_convErr]
+  ring
+
+/-- **One-sided best approximation.** For `0 < q < qₙ₊₂`, a signed error
+`(-1) ^ (n + 1) (q ξ - p)` of the sign of `qₙ₊₁ ξ - pₙ₊₁`, or zero, is at least
+`|qₙ₊₁ ξ - pₙ₊₁|`. -/
+theorem abs_convErr_succ_le_neg_one_pow_mul_sub {ξ : ℝ} {n q : ℕ} (hq : 0 < q)
+    (hq' : q < ξ.convDen (n + 2)) {p : ℤ} (hs : 0 ≤ (-1) ^ (n + 1) * (q * ξ - p)) :
+    |ξ.convErr (n + 1)| ≤ (-1) ^ (n + 1) * (q * ξ - p) := by
+  by_cases h : (of ξ).TerminatedAt (n + 1)
+  · rwa [convErr_eq_zero_of_terminatedAt h, abs_zero]
+  -- The coordinates of `(q, p)` in the basis `(qₙ, pₙ)`, `(qₙ₊₁, pₙ₊₁)`, and the next partial
+  -- denominator `c`, with `qₙ₊₂ = c qₙ₊₁ + qₙ` and `|εₙ| = c |εₙ₊₁| + |εₙ₊₂|`.
+  obtain ⟨c, hq2, hE, a, b, hqab, herr⟩ :=
+    exists_convDen_add_two_eq_and_neg_one_pow_mul_sub_eq h q p
+  rw [Int.cast_natCast] at herr
+  have hF := abs_convErr_pos h
+  have hE0 := abs_nonneg (ξ.convErr n)
+  have hG := abs_nonneg (ξ.convErr (n + 2))
+  have hq0 : (0 : ℤ) < ξ.convDen n := mod_cast convDen_pos ξ n
+  have hq1 : (0 : ℤ) < ξ.convDen (n + 1) := mod_cast convDen_pos ξ (n + 1)
+  rw [herr] at hs ⊢
+  rcases le_or_gt a 0 with ha | ha
+  · -- Since `0 < q`, `b ≥ 1`, and both terms are at least `0`, the second at least `|εₙ₊₁|`.
+    have hb : 1 ≤ b := by
+      by_contra hb
+      have : (q : ℤ) ≤ 0 := by rw [hqab]; nlinarith
+      omega
+    have ha' : (a : ℝ) ≤ 0 := mod_cast ha
+    have hb' : (1 : ℝ) ≤ b := mod_cast hb
+    nlinarith
+  · -- For `a ≥ 1` the sign forces `b ≥ c`, and then `q ≥ qₙ₊₂`.
+    exfalso
+    have ha' : (1 : ℝ) ≤ a := mod_cast ha
+    have hbc : (c : ℝ) ≤ b := le_of_mul_le_mul_right (by nlinarith) hF
+    have hbc' : (c : ℤ) ≤ b := mod_cast hbc
+    have : (ξ.convDen (n + 2) : ℤ) ≤ q := by
+      rw [hqab, hq2]
+      push_cast
+      nlinarith
+    omega
 
 end Real

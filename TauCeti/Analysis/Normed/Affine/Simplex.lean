@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 import Mathlib.Tactic.FinCases
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 
 /-!
-# Distances between the vertices of a triangle
+# Metric and topological facts about simplices
 
 The three sides of a triangle bound all the distances between its vertices: if the vertices are
 `x`, `y`, `z` and the sides `dist x y`, `dist x z`, `dist y z` are at most `δ`, then
@@ -18,10 +21,20 @@ The three sides of a triangle bound all the distances between its vertices: if t
 (`Affine.Triangle.dist_points_le`). Bounds of this form, quantified over all pairs of vertices,
 measure the size of a triangle without singling out a side.
 
+A simplex of positive dimension whose vertices span a real normed affine space is a
+full-dimensional body, and its topological interior is the open simplex: a point of the closed
+simplex is an interior point iff all its barycentric coordinates are positive
+(`Affine.Simplex.interior_closedInterior`). The barycentric coordinates are those of the affine
+basis formed by the vertices, and the statement is the torsor form of Mathlib's
+`AffineBasis.interior_convexHull`. It identifies the open cells of a simplicial mesh, defined
+topologically, with Mathlib's barycentric `Affine.Simplex.interior`.
+
 ## Main results
 
 * `Affine.Triangle.dist_points_le`: a triangle with sides at most `δ` has all distances between
   its vertices at most `δ`.
+* `Affine.Simplex.interior_closedInterior`: the topological interior of a full-dimensional closed
+  simplex of positive dimension is its open simplex.
 -/
 
 public section
@@ -48,3 +61,30 @@ theorem dist_points_le {t : Triangle k P} {x y z : P} (ht : t.points = ![x, y, z
     | simpa [dist_comm] using hyz
 
 end Affine.Triangle
+
+namespace Affine.Simplex
+
+open Set
+
+variable {V P : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P]
+  [NormedAddTorsor V P]
+
+/-- The topological interior of the closed simplex spanned by an affine basis of a real normed
+affine space is the open simplex. In dimension `0` the closed simplex is the whole one-point space
+while the open simplex is empty, so the dimension is assumed positive. -/
+theorem interior_closedInterior {n : ℕ} [NeZero n] (s : Simplex ℝ P n)
+    (hs : affineSpan ℝ (range s.points) = ⊤) : interior s.closedInterior = s.interior := by
+  let b := s.affineBasis hs
+  have hb : ⇑b = s.points := s.coe_affineBasis hs
+  have : FiniteDimensional ℝ V := b.finiteDimensional
+  -- Both sets are cut out by conditions on the barycentric coordinates of `b`.
+  have hcoord (I : Set ℝ) : s.setInterior I = ⋂ i, b.coord i ⁻¹' I := by
+    ext x
+    rw [mem_iInter, ← b.affineCombination_coord_eq_self x, hb,
+      affineCombination_mem_setInterior_iff (b.sum_coord_apply_eq_one x)]
+    simp_rw [mem_preimage, ← hb, b.affineCombination_coord_eq_self]
+  rw [Simplex.closedInterior, Simplex.interior, hcoord, hcoord, interior_iInter_of_finite]
+  simp_rw [← (isOpenMap_barycentric_coord b _).preimage_interior_eq_interior_preimage
+    (continuous_barycentric_coord b _), interior_Icc]
+
+end Affine.Simplex

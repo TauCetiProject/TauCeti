@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Network.Augmentation
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Order.Group.Int
+import TauCeti.Data.Fintype.BigOperators
 
 /-!
 # Path–cycle decomposition of nonnegative arrow assignments
@@ -51,8 +52,8 @@ circulation there are no paths at all.
 * `TauCeti.PathCycleDecomposition.assignment_le_of_mem_paths` and
   `TauCeti.PathCycleDecomposition.assignment_le_of_mem_cycles`: every component is bounded
   arrowwise by the decomposed assignment.
-* `TauCeti.PathCycleDecomposition.paths_eq_nil`: a decomposition of a circulation consists of
-  cycles only.
+* `TauCeti.PathCycleDecomposition.paths_eq_nil_iff`: a decomposition consists of cycles only
+  exactly when the decomposed assignment is a circulation.
 * `TauCeti.PathCycleDecomposition.source_eq_of_mem_paths`,
   `TauCeti.PathCycleDecomposition.target_eq_of_mem_paths` and
   `TauCeti.PathCycleDecomposition.sum_weight_paths_eq_val`: the decomposition of an ordinary
@@ -253,9 +254,18 @@ noncomputable def cycleAssignment : Assignment Q K :=
 theorem pathAssignment_def : D.pathAssignment = (D.paths.map WeightedWalk.assignment).sum :=
   (rfl)
 
+/-- A decomposition with no path components has zero path assignment. -/
+theorem pathAssignment_eq_zero_of_paths_eq_nil (hpaths : D.paths = []) : D.pathAssignment = 0 := by
+  simp [pathAssignment_def, hpaths]
+
 theorem cycleAssignment_def :
     D.cycleAssignment = (D.cycles.map WeightedClosedWalk.assignment).sum :=
   (rfl)
+
+/-- A decomposition with no cycle components has zero cycle assignment. -/
+theorem cycleAssignment_eq_zero_of_cycles_eq_nil (hcycles : D.cycles = []) :
+    D.cycleAssignment = 0 := by
+  simp [cycleAssignment_def, hcycles]
 
 /-- The path and cycle components of a decomposition sum to the decomposed assignment. -/
 @[simp]
@@ -305,19 +315,25 @@ theorem assignment_apply_of_mem_arrows_of_mem_cycles {c : WeightedClosedWalk Q K
   rw [WeightedClosedWalk.assignment_def]
   exact walkAssignment_eq_of_mem (D.isCycle_walk c hc).nodup_arrows _ he
 
-/-- A decomposition of a circulation has no path components. -/
-theorem paths_eq_nil (hf : IsCirculation f) : D.paths = [] :=
-  List.eq_nil_iff_forall_not_mem.2 fun p hp ↦
-    D.source_ne_of_mem_paths hp ((isCirculation_iff f).1 hf p.source).ge rfl
+/-- A path–cycle decomposition has no path components exactly when the decomposed assignment is a
+circulation. -/
+@[simp]
+theorem paths_eq_nil_iff : D.paths = [] ↔ IsCirculation f := by
+  classical
+  constructor
+  · intro hpaths
+    refine (isCirculation_iff f).2 fun v ↦ ?_
+    rw [D.excessAt_eq_sum_sub_sum v, hpaths]
+    simp
+  · intro hf
+    exact List.eq_nil_iff_forall_not_mem.2 fun p hp ↦
+      D.source_ne_of_mem_paths hp ((isCirculation_iff f).1 hf p.source).ge rfl
 
 /-- A path–cycle decomposition has a path component whenever the decomposed assignment has
 nonzero excess at some vertex. -/
 theorem paths_ne_nil_of_excessAt_ne_zero {v : V} (hv : excessAt f v ≠ 0) : D.paths ≠ [] := by
-  classical
   intro hpaths
-  apply hv
-  rw [D.excessAt_eq_sum_sub_sum v, hpaths]
-  simp
+  exact hv ((isCirculation_iff f).1 (D.paths_eq_nil_iff.1 hpaths) v)
 
 /-- A path component of a decomposition is nonnegative. -/
 theorem assignment_nonneg_of_mem_paths {p : WeightedWalk Q K} (hp : p ∈ D.paths) :
@@ -395,6 +411,14 @@ theorem pathAssignment_le : D.pathAssignment ≤ f := by
   conv_rhs => rw [← D.pathAssignment_add_cycleAssignment]
   exact le_add_of_nonneg_right D.cycleAssignment_nonneg
 
+/-- The path components of a decomposition contribute at most the decomposed assignment to every
+arrow sum. -/
+theorem sum_arrowSum_assignment_le (S T : Finset V) :
+    ∑ i : Fin D.paths.length, arrowSum D.paths[(i : ℕ)].assignment S T ≤ arrowSum f S T :=
+  calc _ = arrowSum D.pathAssignment S T := by
+        rw [D.pathAssignment_def, ← Fin.sum_univ_fun_getElem, arrowSum_sum]
+    _ ≤ _ := arrowSum_mono D.pathAssignment_le _ _
+
 /-- The cycle components of a decomposition sum to at most the decomposed assignment. -/
 theorem cycleAssignment_le : D.cycleAssignment ≤ f := by
   conv_rhs => rw [← D.pathAssignment_add_cycleAssignment]
@@ -423,10 +447,12 @@ theorem pos_of_mem_arrows_of_mem_cycles {c : WeightedClosedWalk Q K} (hc : c ∈
 theorem paths_eq_nil_and_cycles_eq_nil_iff : D.paths = [] ∧ D.cycles = [] ↔ f = 0 := by
   constructor
   · rintro ⟨hp, hc⟩
-    rw [← D.pathAssignment_add_cycleAssignment, pathAssignment_def, cycleAssignment_def, hp, hc]
+    rw [← D.pathAssignment_add_cycleAssignment, D.pathAssignment_eq_zero_of_paths_eq_nil hp,
+      D.cycleAssignment_eq_zero_of_cycles_eq_nil hc]
     simp
   · rintro rfl
-    refine ⟨D.paths_eq_nil isCirculation_zero, List.eq_nil_iff_forall_not_mem.2 fun c hc ↦ ?_⟩
+    refine ⟨D.paths_eq_nil_iff.2 isCirculation_zero,
+      List.eq_nil_iff_forall_not_mem.2 fun c hc ↦ ?_⟩
     have hcyc := D.isCycle_walk c hc
     obtain ⟨a, ha⟩ := List.exists_mem_of_ne_nil c.walk.arrows hcyc.arrows_ne_nil
     simpa using D.pos_of_mem_arrows_of_mem_cycles hc ha
@@ -459,6 +485,17 @@ theorem target_eq_of_mem_paths [Preorder K] {f : Flow cap s t}
     have h : p.target = p.source := hs.trans (D.source_eq_of_mem_paths hp).symm
     exact lt_asymm (D.excessAt_source_neg p hp) (h ▸ D.excessAt_target_pos p hp)
   exact (D.excessAt_target_pos p hp).ne' (f.conserve _ hs ht)
+
+/-- Every path of a decomposition of an ordinary `s`–`t` flow is the weighted version of an
+`s`–`t` path. -/
+theorem exists_isPath_walkAssignment_eq_assignment [Preorder K] {f : Flow cap s t}
+    (D : PathCycleDecomposition f.toFun) {p : WeightedWalk Q K} (hp : p ∈ D.paths) :
+    ∃ q : ArrowWalk Q s t, q.IsPath ∧ walkAssignment q p.weight = p.assignment ∧
+      q.arrows = p.walk.arrows := by
+  obtain ⟨x, y, w, q⟩ := p
+  obtain rfl : x = s := D.source_eq_of_mem_paths hp
+  obtain rfl : y = t := D.target_eq_of_mem_paths hp
+  exact ⟨w, D.isPath_walk _ hp, (WeightedWalk.assignment_def ⟨_, _, w, q⟩).symm, rfl⟩
 
 /-- The path weights of a decomposition of an ordinary `s`–`t` flow add up to its value. -/
 theorem sum_weight_paths_eq_val [Preorder K] {f : Flow cap s t}
@@ -597,6 +634,35 @@ private theorem hasBoundedDecomposition_sub_walkAssignment (H : AddSubgroup K) (
   obtain ⟨hq, hqH, hg, hgH, hcard⟩ := sub_walkAssignment_bottleneck_spec H hf hH hnd hne hpos
   exact ⟨_, hq, hqH, hg, ih _ hg hgH hcard, hcard⟩
 
+omit [IsOrderedAddMonoid K] in
+/-- A nonnegative assignment with no positive value is zero and has the empty decomposition. -/
+private theorem hasBoundedDecomposition_of_forall_nonpos (H : AddSubgroup K) (hf : 0 ≤ f)
+    (hz : ∀ ⦃x y : V⦄ (e : Q x y), f e ≤ 0) : HasBoundedDecomposition H f := by
+  have hf0 : f = 0 :=
+    funext fun x ↦ funext fun y ↦ funext fun e ↦ le_antisymm (hz e) (hf x y e)
+  subst hf0
+  exact ⟨⟨[], [], by simp, by simp, by simp, by simp, by simp, by simp, by simp⟩,
+    by simp, by simp, by simp⟩
+
+/-- **Bounded decomposition through a positive cycle.** A nonnegative `H`-valued assignment `f` that
+has a cycle of positive arrows has a bounded decomposition, provided every nonnegative `H`-valued
+assignment with fewer positive arrows has one (`ih`). -/
+private theorem hasBoundedDecomposition_of_transGen (H : AddSubgroup K) (hf : 0 ≤ f)
+    (hH : ∀ ⦃x y : V⦄ (e : Q x y), f e ∈ H)
+    (ih : ∀ g : Assignment Q K, 0 ≤ g → (∀ ⦃x y : V⦄ (e : Q x y), g e ∈ H) →
+      #{a : Σ x y, Q x y | 0 < g a.2.2} < #{a : Σ x y, Q x y | 0 < f a.2.2} →
+      HasBoundedDecomposition H g)
+    (hcyc : ∃ v, TransGen (fun v w ↦ ∃ e : Q v w, 0 < f e) v v) : HasBoundedDecomposition H f := by
+  obtain ⟨v, hv⟩ := hcyc
+  obtain ⟨c, hc, hpos⟩ := exists_isCycle_iff_transGen.2 hv
+  have hne : c.arrows ≠ [] := hc.arrows_ne_nil
+  obtain ⟨q, hq, hqH, -, ⟨D, hP, hC, hlen⟩, hcard⟩ :=
+    hasBoundedDecomposition_sub_walkAssignment H hf hH ih c hc.nodup_arrows hne hpos
+  refine ⟨D.consCycle ⟨v, c, q⟩ hc hq (sub_add_cancel _ _).symm, hP,
+    List.forall_mem_cons.2 ⟨hqH, hC⟩, ?_⟩
+  simp only [PathCycleDecomposition.consCycle, List.length_cons]
+  omega
+
 /-- Strong induction on the number of positive arrows: peel off a cycle of positive arrows if
 there is one, and otherwise a path of positive arrows between vertices of nonzero excess. -/
 private theorem hasBoundedDecomposition (H : AddSubgroup K) (hf : 0 ≤ f)
@@ -610,25 +676,11 @@ private theorem hasBoundedDecomposition (H : AddSubgroup K) (hf : 0 ≤ f)
       HasBoundedDecomposition H g :=
     fun g hg hgH hlt ↦ ih _ hlt hg hgH rfl
   by_cases hz : ∀ ⦃x y : V⦄ (e : Q x y), f e ≤ 0
-  · -- The zero assignment has the empty decomposition.
-    have hf0 : f = 0 :=
-      funext fun x ↦ funext fun y ↦ funext fun e ↦ le_antisymm (hz e) (hf x y e)
-    subst hf0
-    exact ⟨⟨[], [], by simp, by simp, by simp, by simp, by simp, by simp, by simp⟩,
-      by simp, by simp, by simp⟩
+  · exact hasBoundedDecomposition_of_forall_nonpos H hf hz
   simp only [not_forall, not_le] at hz
   obtain ⟨x, y, e, he⟩ := hz
   by_cases hcyc : ∃ v, TransGen (fun v w ↦ ∃ e : Q v w, 0 < f e) v v
-  · -- Some cycle consists of positive arrows: peel it off.
-    obtain ⟨v, hv⟩ := hcyc
-    obtain ⟨c, hc, hpos⟩ := exists_isCycle_iff_transGen.2 hv
-    have hne : c.arrows ≠ [] := hc.arrows_ne_nil
-    obtain ⟨q, hq, hqH, -, ⟨D, hP, hC, hlen⟩, hcard⟩ :=
-      hasBoundedDecomposition_sub_walkAssignment H hf hH ih c hc.nodup_arrows hne hpos
-    refine ⟨D.consCycle ⟨v, c, q⟩ hc hq (sub_add_cancel _ _).symm, hP,
-      List.forall_mem_cons.2 ⟨hqH, hC⟩, ?_⟩
-    simp only [PathCycleDecomposition.consCycle, List.length_cons]
-    omega
+  · exact hasBoundedDecomposition_of_transGen H hf hH ih hcyc
   · -- The positive arrows contain no cycle: peel off a path from a vertex no positive arrow
     -- enters to a vertex no positive arrow leaves.
     simp only [not_exists] at hcyc
@@ -753,15 +805,8 @@ theorem Flow.exists_paths_card_eq_val {cap : Assignment Q ℤ} {s t : V}
       (∀ i, ∀ a ∈ (P i).arrows, f.toFun a.2.2 = 1) ∧
       Pairwise fun i j ↦ (P i).arrows.Disjoint (P j).arrows := by
   obtain ⟨D⟩ := nonempty_pathCycleDecomposition (f := f.toFun) fun _ _ e ↦ f.nonneg e
-  -- Every path of the decomposition runs from `s` to `t`.
-  have hwalk (p : WeightedWalk Q ℤ) (hp : p ∈ D.paths) :
-      ∃ q : ArrowWalk Q s t, q.IsPath ∧ q.arrows = p.walk.arrows := by
-    obtain ⟨x, y, w, q⟩ := p
-    obtain rfl : x = s := D.source_eq_of_mem_paths hp
-    obtain rfl : y = t := D.target_eq_of_mem_paths hp
-    exact ⟨w, D.isPath_walk _ hp, rfl⟩
-  choose P hP hPa using fun i : Fin D.paths.length ↦
-    hwalk D.paths[(i : ℕ)] (List.getElem_mem _)
+  choose P hP _ hPa using fun i : Fin D.paths.length ↦
+    D.exists_isPath_walkAssignment_eq_assignment (p := D.paths[(i : ℕ)]) (List.getElem_mem _)
   refine ⟨D.paths.length, P, ?_, hP, fun i ⟨x, y, e⟩ ha ↦ ?_, fun i j hij ↦ ?_⟩
   · rw [← D.sum_weight_paths_eq_val,
       List.map_congr_left fun p hp ↦ D.weight_eq_one_of_mem_paths hf hp, List.map_const',
@@ -780,14 +825,8 @@ theorem Flow.exists_paths_card_eq_val_card_filter_le [DecidableEq V] {cap : Assi
       (∑ i, walkAssignment (P i) (1 : ℤ)) ≤ f.toFun ∧
       ∀ v, v ≠ s → (#{i | v ∈ (P i).vertices} : ℤ) ≤ arrowSum f.toFun univ {v} := by
   obtain ⟨D⟩ := nonempty_pathCycleDecomposition (f := f.toFun) fun _ _ e ↦ f.nonneg e
-  -- Every path of the decomposition is a path from `s` to `t`.
-  have hwalk (p : WeightedWalk Q ℤ) (hp : p ∈ D.paths) : ∃ q : ArrowWalk Q s t, q.IsPath ∧
-      walkAssignment q p.weight = p.assignment := by
-    obtain ⟨x, y, w, q⟩ := p
-    obtain rfl : x = s := D.source_eq_of_mem_paths hp
-    obtain rfl : y = t := D.target_eq_of_mem_paths hp
-    exact ⟨w, D.isPath_walk _ hp, (WeightedWalk.assignment_def ⟨_, _, w, q⟩).symm⟩
-  choose W hW hWa using fun i : Fin D.paths.length ↦ hwalk D.paths[(i : ℕ)] (List.getElem_mem _)
+  choose W hW hWa _ using fun i : Fin D.paths.length ↦
+    D.exists_isPath_walkAssignment_eq_assignment (p := D.paths[(i : ℕ)]) (List.getElem_mem _)
   have hpos (i : Fin D.paths.length) : 0 < D.paths[(i : ℕ)].weight :=
     D.weight_pos_of_mem_paths _ (List.getElem_mem _)
   -- Repeat the `i`-th path as often as its weight.
@@ -809,28 +848,16 @@ theorem Flow.exists_paths_card_eq_val_card_filter_le [DecidableEq V] {cap : Assi
   -- The members through `v` are the repetitions of the paths through `v`, each of which brings its
   -- weight into `v`.
   let F : Finset (Fin D.paths.length) := {i | v ∈ (W i).vertices}
-  have hcard : #{j | v ∈ (W (e.symm j).1).vertices} = ∑ i ∈ F, D.paths[(i : ℕ)].weight.toNat := by
-    rw [card_equiv e.symm (t := {x : ι | v ∈ (W x.1).vertices}) (by simp), card_eq_sum_ones,
-      sum_filter, Fintype.sum_sigma, sum_filter]
-    exact sum_congr rfl fun i _ ↦ by split_ifs <;> simp
-  have hin (i : Fin D.paths.length) (hi : v ∈ (W i).vertices) :
-      arrowSum D.paths[(i : ℕ)].assignment univ {v} = D.paths[(i : ℕ)].weight := by
-    rw [← hWa, arrowSum_walkAssignment_univ_singleton, ← ArrowWalk.map_target_arrows,
-      List.count_eq_one_of_mem, one_nsmul]
-    · rw [ArrowWalk.map_target_arrows]
-      exact ((ArrowWalk.isPath_def _).1 (hW i)).tail
-    · rw [ArrowWalk.vertices_eq_cons_map_target_arrows, List.mem_cons] at hi
-      exact hi.resolve_left hv
-  rw [hcard, Nat.cast_sum]
+  rw [Fintype.card_filter_equiv_sigma e (fun i ↦ v ∈ (W i).vertices)]
+  simp only [Fintype.card_fin, Nat.cast_sum]
   calc ∑ i ∈ F, (D.paths[(i : ℕ)].weight.toNat : ℤ)
       = ∑ i ∈ F, arrowSum D.paths[(i : ℕ)].assignment univ {v} :=
         sum_congr rfl fun i hi ↦ by
-          rw [Int.toNat_of_nonneg (hpos i).le, hin i (mem_filter.1 hi).2]
+          rw [Int.toNat_of_nonneg (hpos i).le, ← hWa i,
+            arrowSum_walkAssignment_univ_singleton_eq_of_mem_vertices (hW i) hv (mem_filter.1 hi).2]
     _ ≤ ∑ i : Fin D.paths.length, arrowSum D.paths[(i : ℕ)].assignment univ {v} :=
         sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun i _ _ ↦
           arrowSum_nonneg (D.assignment_nonneg_of_mem_paths (List.getElem_mem _)) _ _
-    _ = arrowSum D.pathAssignment univ {v} := by
-        rw [D.pathAssignment_def, ← Fin.sum_univ_fun_getElem, arrowSum_sum]
-    _ ≤ arrowSum f.toFun univ {v} := arrowSum_mono D.pathAssignment_le _ _
+    _ ≤ arrowSum f.toFun univ {v} := D.sum_arrowSum_assignment_le univ {v}
 
 end TauCeti

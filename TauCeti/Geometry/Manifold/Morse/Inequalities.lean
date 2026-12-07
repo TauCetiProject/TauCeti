@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Sublevel
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.Homology.EulerCharacteristic.MorseInequalities
 import TauCeti.Algebra.Polynomial.AlternatingSum
 import TauCeti.Geometry.Manifold.Morse.Cell.Homology
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Geometry.Manifold.Morse.Deformation.Homology
 
 /-!
@@ -66,8 +67,9 @@ critical points the relative homology vanishes, by the deformation retraction of
 A band is cut at the critical values it contains into finitely many such pieces
 (`TauCeti.IsMorse.band_induction`), and the long exact sequence of the triple
 `M_a ⊆ M_m ⊆ M_b` shows that the alternating sums `Sₙ` are subadditive
-(`TauCeti.TopTriple.sum_range_neg_one_pow_mul_finrank_singularHomology_totalPair_le`), while the
-critical counts are additive. The weak inequalities follow from
+(`TauCeti.TopTriple.sum_range_neg_one_pow_mul_finrank_singularHomology_totalPair_le`, in the form
+`TauCeti.finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add`),
+while the critical counts are additive. The weak inequalities follow from
 `TauCeti.le_of_forall_sum_range_neg_one_pow_mul_le`, and Euler’s equality follows from
 `TauCeti.sum_range_neg_one_pow_mul_eq_of_le_succ`. The polynomial identity follows from
 `TauCeti.exists_sum_range_monomial_eq_add_mul`, and the lacunary principle follows from
@@ -357,21 +359,22 @@ values in `(a, b]`, they hold for `({f ≤ b}, {f ≤ a})`. -/
 private theorem MorseInequalities.trans {a m b : ℝ} {ham : a ≤ m} {hmb : m ≤ b}
     (hfin : (criticalPoints I f ∩ f ⁻¹' Ioc a b).Finite) (h₁ : MorseInequalities I f V a m ham)
     (h₂ : MorseInequalities I f V m b hmb) : MorseInequalities I f V a b (ham.trans hmb) := by
-  let T := TopTriple.ofInclusions (X := TopCat.of M) (sublevel_mono f ham) (sublevel_mono f hmb)
-  have : ∀ n, Module.Finite k ((TopTriple.innerPair.obj T).singularHomology V n : ModuleCat k) :=
-    fun n ↦ (h₁ n).1
-  have : ∀ n, Module.Finite k ((TopTriple.outerPair.obj T).singularHomology V n : ModuleCat k) :=
-    fun n ↦ (h₂ n).1
+  -- Count each critical point `dim V` times, and add the counts of the two bands.
+  have hc {s t : ℝ} (n : ℕ) :
+      (finrank k V : ℤ) * ∑ i ∈ Finset.range (n + 1),
+          (-1 : ℤ) ^ (n - i) * (bandCount I f s t i : ℤ) =
+        ∑ i ∈ Finset.range (n + 1),
+          (-1 : ℤ) ^ (n - i) * (finrank k V * bandCount I f s t i : ℤ) := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun _ _ ↦ by ring
   intro n
-  refine ⟨T.finite_singularHomology_totalPair V n, ?_⟩
-  refine (T.sum_range_neg_one_pow_mul_finrank_singularHomology_totalPair_le V n
-    (fun i _ ↦ (h₁ i).1) (fun i _ ↦ (h₂ i).1)).trans ?_
-  have hsum : ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * (bandCount I f a b i : ℤ) =
-      ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * (bandCount I f a m i : ℤ) +
-        ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * (bandCount I f m b i : ℤ) := by
-    simp only [bandCount_add (I := I) ham hmb hfin, Nat.cast_add, mul_add, Finset.sum_add_distrib]
-  rw [hsum, mul_add]
-  exact add_le_add (h₁ n).2 (h₂ n).2
+  refine (finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add V
+    ham hmb (c₁ := fun i ↦ finrank k V * bandCount I f a m i)
+    (c₂ := fun i ↦ finrank k V * bandCount I f m b i)
+    (fun n ↦ ⟨(h₁ n).1, (h₁ n).2.trans_eq (hc n)⟩)
+    (fun n ↦ ⟨(h₂ n).1, (h₂ n).2.trans_eq (hc n)⟩) n).imp_right (·.trans_eq ?_)
+  rw [hc]
+  simp only [bandCount_add (I := I) ham hmb hfin, Nat.cast_add, mul_add]
 
 section Manifold
 

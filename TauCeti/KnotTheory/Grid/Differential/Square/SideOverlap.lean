@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.GroupTheory.Perm.Support
+import Mathlib.GroupTheory.Perm.Support.Basic
 public import TauCeti.KnotTheory.Grid.Differential.Square.Disjoint
 
 /-!

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.Continuous
 public import Mathlib.Topology.MetricSpace.Holder
-public import TauCeti.Analysis.InnerProductSpace.GraphPatch
+public import TauCeti.Analysis.InnerProductSpace.Graph.Patch
 import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
@@ -22,7 +22,7 @@ Schauder theory (Gilbarg–Trudinger, Section 6.2). Such a set is open
 (`Set.HasC2HolderBoundary.hasLipschitzGraphBoundary`) and `C¹` graph boundary
 (`Set.HasC2HolderBoundary.hasC1GraphBoundary`), indeed `C^{1,1}` graph boundary
 (`Set.HasC2HolderBoundary.hasC11GraphBoundary`). The geometry of the region above a graph
-near the boundary is in `TauCeti/Analysis/InnerProductSpace/GraphPatch.lean`, and the global
+near the boundary is in `TauCeti/Analysis/InnerProductSpace/Graph/Patch.lean`, and the global
 Schauder estimate on such a domain is in
 `TauCeti/Analysis/PDE/Regularity/Hessian/Schauder/BoundedDomain.lean`.
 -/
@@ -89,9 +89,8 @@ theorem HasC2HolderBoundary.hasC1GraphBoundary {Ω : Set E} {α : ℝ≥0}
     (h : Ω.HasC2HolderBoundary α) : Ω.HasC1GraphBoundary :=
   h.hasC11GraphBoundary.hasC1GraphBoundary
 
-/-- A set with `C^{2,α}` boundary has Lipschitz graph boundary: it has `C¹` graph boundary
-(`Set.HasC2HolderBoundary.hasC1GraphBoundary`), and a function with bounded derivative is
-Lipschitz. -/
+/-- A set with `C^{2,α}` boundary has Lipschitz graph boundary, since it has `C¹` graph boundary
+(`Set.HasC1GraphBoundary.hasLipschitzGraphBoundary`). -/
 theorem HasC2HolderBoundary.hasLipschitzGraphBoundary {Ω : Set E} {α : ℝ≥0}
     (h : Ω.HasC2HolderBoundary α) : Ω.HasLipschitzGraphBoundary :=
   h.hasC1GraphBoundary.hasLipschitzGraphBoundary

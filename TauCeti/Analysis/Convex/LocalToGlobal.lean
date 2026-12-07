@@ -14,6 +14,7 @@ public import TauCeti.Topology.Compactness.Compact
 public import TauCeti.Topology.Connected.Basic
 public import TauCeti.Topology.Frontier
 
+import TauCeti.Topology.Maps.Proper.Basic
 import TauCeti.Topology.Maps.Proper.Metric
 import TauCeti.Topology.Semicontinuity.Basic
 
@@ -38,6 +39,14 @@ connected fibres, and then a neighbourhood of the point is a convexity chart
 (`TauCeti.exists_isConvexChart_inter_preimage_ball`). For a closed embedding `f` it is the theorem
 of Tietze and Nakajima that a closed connected locally convex subset of `ℝⁿ` is convex.
 
+More generally, `f` may take its values in a convex open set `W ⊆ E` and be proper only as a map to
+`W` (`IsProperMap.convex_range_of_codRestrict_of_isConvexChart`,
+`IsProperMap.isPreconnected_preimage_singleton_of_codRestrict_of_isConvexChart`); the statements
+above are the case `W = E`. A proper map restricted to the preimage of a convex open set `W` is of
+this kind. This is the form in which the principle enters the proof of Kirwan's convexity theorem,
+where it is applied to the torus moment map of a symplectic cross-section, which is proper only as
+a map to an open subset of the Weyl chamber.
+
 ## Proof
 
 The proof is a metric argument in the spirit of Hilgert, Neeb and Plank. Two points are *linked*
@@ -48,7 +57,9 @@ it finite, and it is at least `‖f x - f y‖`. Its key properties are:
 * `ρ` is continuous, and it equals `‖f a - f b‖` for points `a, b` of a common chart.
 * (Midpoints.) For `t ∈ [0, 1]` there is a point `m` with `ρ x m = t ρ x y` and
   `ρ m y = (1 - t) ρ x y`: split almost minimal chains at the fraction `t` of their length, and take
-  a cluster point of the splitting points, which lie in a compact set since `f` is proper.
+  a cluster point of the splitting points. Their images lie in the ellipse
+  `{v | ‖f x - v‖ + ‖v - f y‖ ≤ ρ x y + δ}` for small errors `δ`, so they lie in a compact set as
+  soon as one such ellipse lies in `W`, `f` being proper into `W`.
 * (Local rigidity.) Fibre components of `f` are compact. The convexity charts meeting the fibre
   component `C` of a point `p` glue, after shrinking to the preimage of a small ball, to one
   convexity chart `N` containing `C`, whose fibre through `p` is exactly `C`. Separating `C` from
@@ -60,7 +71,13 @@ it finite, and it is at least `‖f x - f y‖`. Its key properties are:
   spaced by `ρ x y / n` and their outer distance is `2 ρ x y / n`, so in a strictly convex norm the
   steps `f zᵢ₊₁ - f zᵢ` are all equal and `‖f y - f x‖ = ρ x y`.
 
-Hence the image of the midpoint at fraction `t` is the point of `[f x, f y]` at fraction `t`, which
+This applies to every pair `x, y` some ellipse of which, with parameter larger than `ρ x y`, lies in
+`W`. The pairs with `ρ x y = ‖f x - f y‖` form a clopen set: it is closed by continuity, and open
+because for such a pair the degenerate ellipse with parameter `ρ x y` is the segment `[f x, f y]`,
+a compact subset of the convex open set `W`, so the slightly larger ellipses of all nearby pairs
+lie in `W` as well. Hence `ρ x y = ‖f x - f y‖` everywhere.
+
+So the image of the midpoint at fraction `t` is the point of `[f x, f y]` at fraction `t`, which
 proves convexity, and two points of a fibre have chain distance `0`, so by local rigidity they lie
 in the same fibre component. The general finite-dimensional statement follows by transporting the
 norm to a Euclidean one.
@@ -83,6 +100,10 @@ norm to a Euclidean one.
   convexity charts of the map.
 * `TauCeti.isConvexChart_source_inter_preimage`: a map reading as an open linear map in a chart
   has the preimages of open convex sets as convexity charts.
+* `IsProperMap.convex_range_of_codRestrict_of_isConvexChart`: a locally convex map from a
+  connected Hausdorff space, proper into a convex open set, has convex image.
+* `IsProperMap.isPreconnected_preimage_singleton_of_codRestrict_of_isConvexChart`: its fibres are
+  preconnected, so connected over points of the image.
 * `IsProperMap.convex_range_of_isConvexChart`: a proper locally convex map from a connected
   Hausdorff space has convex image.
 * `IsProperMap.isPreconnected_preimage_singleton_of_isConvexChart`: its fibres are preconnected,
@@ -97,7 +118,7 @@ norm to a Euclidean one.
 * M. Condevaux, P. Dazord, P. Molino, *Géométrie du moment*, Travaux du Séminaire Sud-Rhodanien
   de Géométrie I, Publications du Département de Mathématiques de Lyon (1988), 131–160.
 * T. Bjorndahl, Y. Karshon, *Revisiting Tietze–Nakajima: local and global convexity for maps*,
-  Canadian Journal of Mathematics 62 (2010), 975–993.
+  Canadian Journal of Mathematics 62 (2010), 975–993 (maps proper into a convex target set).
 -/
 
 public section
@@ -544,21 +565,84 @@ private theorem continuous_chainDist (hR : ChainConnected f)
 
 end ChainDist
 
+/-! ### Ellipses -/
+
+section Ellipse
+
+/-- The closed ellipse `{v | ‖a - v‖ + ‖v - b‖ ≤ r}` with foci `a` and `b`. The images of the points
+of almost minimal chains from `x` to `y` lie in a slightly larger ellipse than the one with foci
+`f x`, `f y` and parameter `ρ x y`. -/
+private def ellipse (a b : E) (r : ℝ) : Set E :=
+  {v | dist a v + dist v b ≤ r}
+
+omit [NormedSpace ℝ E] in
+@[simp]
+private theorem mem_ellipse {a b v : E} {r : ℝ} : v ∈ ellipse a b r ↔ dist a v + dist v b ≤ r :=
+  Iff.rfl
+
+omit [NormedSpace ℝ E] in
+private theorem ellipse_mono {a b : E} {r r' : ℝ} (h : r ≤ r') : ellipse a b r ⊆ ellipse a b r' :=
+  fun _ hv ↦ (mem_ellipse.1 hv).trans h
+
+omit [NormedSpace ℝ E] in
+private theorem isClosed_ellipse (a b : E) (r : ℝ) : IsClosed (ellipse a b r) :=
+  isClosed_le (by fun_prop) continuous_const
+
+omit [NormedSpace ℝ E] in
+private theorem isCompact_ellipse [ProperSpace E] (a b : E) (r : ℝ) : IsCompact (ellipse a b r) :=
+  isCompact_of_isClosed_isBounded (isClosed_ellipse a b r) <| isBounded_closedBall.subset
+    fun _ hv ↦ mem_closedBall'.2 ((le_add_of_nonneg_right dist_nonneg).trans (mem_ellipse.1 hv))
+
+omit [NormedSpace ℝ E] in
+/-- An ellipse inside an open set stays inside it when its parameter grows a little. -/
+private theorem exists_pos_ellipse_add_subset [ProperSpace E] {W : Set E} (hW : IsOpen W)
+    {a b : E} {r : ℝ} (h : ellipse a b r ⊆ W) : ∃ δ > 0, ellipse a b (r + δ) ⊆ W := by
+  obtain ⟨n, hn⟩ := exists_subset_nhds_of_isCompact'
+    (V := fun n : ℕ ↦ ellipse a b (r + 1 / (n + 1)))
+    (Antitone.directed_ge fun m n hmn ↦ ellipse_mono (by gcongr))
+    (fun _ ↦ isCompact_ellipse a b _) (fun _ ↦ isClosed_ellipse a b _) <|
+    hW.mem_nhdsSet.2 fun v hv ↦ h <| ge_of_tendsto'
+      (by simpa only [add_zero] using
+        (tendsto_const_nhds (x := r)).add tendsto_one_div_add_atTop_nhds_zero_nat)
+      (mem_iInter.1 hv)
+  exact ⟨1 / (n + 1), by positivity, hn⟩
+
+/-- In a strictly convex space, the degenerate ellipse with parameter the distance of its foci is
+the segment joining them. -/
+private theorem ellipse_dist_subset_segment [StrictConvexSpace ℝ E] (a b : E) :
+    ellipse a b (dist a b) ⊆ segment ℝ a b := fun _ hv ↦
+  (dist_add_dist_eq_iff.1 (le_antisymm (mem_ellipse.1 hv) (dist_triangle _ _ _))).mem_segment
+
+/-- A point whose chain distances to `x` and `y` add up to at most `r` lies over the ellipse with
+foci `f x`, `f y` and parameter `r`. -/
+private theorem mem_preimage_ellipse_of_chainDist_add_le {f : X → E} (hR : ChainConnected f)
+    {x y m : X} {r : ℝ} (h : chainDist f x m + chainDist f m y ≤ r) :
+    m ∈ f ⁻¹' ellipse (f x) (f y) r :=
+  mem_ellipse.2 <| (add_le_add (dist_le_chainDist hR _ _) (dist_le_chainDist hR _ _)).trans h
+
+end Ellipse
+
+/-! ### Midpoints -/
+
 section Proper
 
-variable [ProperSpace E] {f : X → E}
+variable [ProperSpace E] {f : X → E} {W : Set E} {hfW : ∀ x, f x ∈ W}
 
-/-- **Midpoints.** For every `t ∈ [0, 1]` there is a point at chain distance `t ρ x y` from `x` and
-`(1 - t) ρ x y` from `y`. -/
-private theorem exists_chainDist_eq_mul (hf : IsProperMap f)
-    (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) (hR : ChainConnected f) (x y : X) {t : ℝ}
-    (ht : t ∈ Icc (0 : ℝ) 1) :
-    ∃ m, chainDist f x m = t * chainDist f x y ∧
-      chainDist f m y = (1 - t) * chainDist f x y := by
-  set L := chainDist f x y
-  have hL : 0 ≤ L := chainDist_nonneg hR x y
+/-- **Midpoints.** Let `w` lie on a minimal chain from `x` to `y`, in the sense that
+`ρ x w + ρ w y ≤ ρ x y`, and let the images of the points of almost minimal chains from `x` to `y`
+stay in a compact part of `W`: some ellipse around `f x`, `f y` with parameter larger than `ρ x y`
+lies in `W`. Then for every `t ∈ [0, 1]` there is a point at chain distance `t ρ w y` from `w` and
+`(1 - t) ρ w y` from `y`. -/
+private theorem exists_chainDist_eq_mul (hf : IsProperMap (W.codRestrict f hfW))
+    (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) (hR : ChainConnected f) {x w y : X}
+    (hw : chainDist f x w + chainDist f w y ≤ chainDist f x y) {δ : ℝ} (hδ : 0 < δ)
+    (hW : ellipse (f x) (f y) (chainDist f x y + δ) ⊆ W) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+    ∃ m, chainDist f w m = t * chainDist f w y ∧
+      chainDist f m y = (1 - t) * chainDist f w y := by
+  have hfc : Continuous f := hf.continuous_of_codRestrict
+  set L := chainDist f w y
   -- Split almost minimal chains at the fraction `t` of their length.
-  have hseq : ∀ n : ℕ, ∃ m, chainDist f x m ≤ t * (L + 1 / (n + 1)) ∧
+  have hseq : ∀ n : ℕ, ∃ m, chainDist f w m ≤ t * (L + 1 / (n + 1)) ∧
       chainDist f m y ≤ (1 - t) * (L + 1 / (n + 1)) := by
     intro n
     obtain ⟨ℓ, hℓ, h⟩ :=
@@ -570,13 +654,15 @@ private theorem exists_chainDist_eq_mul (hf : IsProperMap f)
     rw [show ℓ - t * ℓ = (1 - t) * ℓ by ring]
     exact mul_le_mul_of_nonneg_left hℓ.le (sub_nonneg.2 ht.2)
   choose m hxm hmy using hseq
-  -- The splitting points have a cluster point.
-  obtain ⟨m₀, -, hm₀⟩ := hf.exists_mapClusterPt_of_frequently_mem (l := atTop)
-    (isBounded_closedBall (x := f x) (r := L + 1)) <| .of_forall fun n ↦ mem_closedBall'.2 <|
-    calc dist (f x) (f (m n)) ≤ chainDist f x (m n) := dist_le_chainDist hR _ _
-      _ ≤ t * (L + 1 / (n + 1)) := hxm n
-      _ ≤ L + 1 / (n + 1) := mul_le_of_le_one_left (by positivity) ht.2
-      _ ≤ L + 1 := by gcongr; exact div_le_one_of_le₀ (by simp) (by positivity)
+  -- The splitting points eventually lie over the compact ellipse inside `W`, so they have a cluster
+  -- point.
+  have hmem : ∀ᶠ n in atTop, m n ∈ f ⁻¹' ellipse (f x) (f y) (chainDist f x y + δ) := by
+    filter_upwards [tendsto_one_div_add_atTop_nhds_zero_nat.eventually (eventually_le_nhds hδ)]
+      with n hn
+    exact mem_preimage_ellipse_of_chainDist_add_le hR <| by
+      linarith [hxm n, hmy n, chainDist_triangle hR x w (m n)]
+  obtain ⟨m₀, -, hm₀⟩ := (hf.isCompact_preimage_of_codRestrict (isCompact_ellipse _ _ _)
+    hW).exists_mapClusterPt_of_frequently hmem.frequently
   -- Bounds holding along the sequence up to errors tending to zero pass to the cluster point.
   have hbound : ∀ g : X → ℝ, Continuous g → ∀ s ∈ Icc (0 : ℝ) 1,
       (∀ n : ℕ, g (m n) ≤ s * (L + 1 / (n + 1))) → g m₀ ≤ s * L := fun g hg s hs hgm ↦
@@ -584,10 +670,10 @@ private theorem exists_chainDist_eq_mul (hf : IsProperMap f)
       .of_forall fun n ↦ (hgm n).trans <| by
         rw [mul_add]
         exact add_le_add_right (mul_le_of_le_one_left (by positivity) hs.2) _
-  have h₁ := hbound _ (continuous_chainDist hR hloc hf.continuous x) t ht hxm
-  have h₂ := hbound _ ((continuous_chainDist hR hloc hf.continuous y).congr
-    fun w ↦ chainDist_comm hR y w) (1 - t) ⟨sub_nonneg.2 ht.2, by linarith [ht.1]⟩ hmy
-  have h₃ : L ≤ chainDist f x m₀ + chainDist f m₀ y := chainDist_triangle hR x m₀ y
+  have h₁ := hbound _ (continuous_chainDist hR hloc hfc w) t ht hxm
+  have h₂ := hbound _ ((continuous_chainDist hR hloc hfc y).congr
+    fun v ↦ chainDist_comm hR y v) (1 - t) ⟨sub_nonneg.2 ht.2, by linarith [ht.1]⟩ hmy
+  have h₃ : L ≤ chainDist f w m₀ + chainDist f m₀ y := chainDist_triangle hR w m₀ y
   have h₄ : (1 - t) * L = L - t * L := by ring
   exact ⟨m₀, by linarith [h₄], by linarith [h₄]⟩
 
@@ -646,10 +732,16 @@ private theorem isConvexChart_biUnion {f : X → E} (hf : Continuous f) {T : Set
     obtain ⟨x, ⟨hxk, hxl⟩, hxv⟩ := hkl ⟨hv.1, hgerm i₀ hi₀ k hk hv⟩
     exact ⟨x, ⟨hxk, hxv⟩, hxl, hxv⟩
 
+
+section Rigidity
+
+variable [ProperSpace E] {f : X → E} {W : Set E} {hfW : ∀ x, f x ∈ W}
+
+omit [ProperSpace E] in
 /-- **The chart of a fibre component.** The convexity charts meeting the connected component `C` of
 `p` in its fibre glue, over a small ball around `f p`, to a single convexity chart containing `C`,
 whose fibre through `p` is exactly `C`. -/
-private theorem exists_isConvexChart_connectedComponentIn {f : X → E} (hf : IsProperMap f)
+private theorem exists_isConvexChart_connectedComponentIn (hf : IsProperMap (W.codRestrict f hfW))
     (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) (p : X) :
     ∃ N, IsConvexChart f N ∧ connectedComponentIn (f ⁻¹' {f p}) p ⊆ N ∧
       N ∩ f ⁻¹' {f p} ⊆ connectedComponentIn (f ⁻¹' {f p}) p := by
@@ -658,7 +750,8 @@ private theorem exists_isConvexChart_connectedComponentIn {f : X → E} (hf : Is
   have hCf : ∀ c ∈ C, f c = f p := fun c hc ↦ connectedComponentIn_subset _ _ hc
   -- Finitely many charts, centred at points of `C`, cover `C`.
   obtain ⟨T, hTC, hTfin, hcover⟩ :=
-    ((hf.isCompact_preimage isCompact_singleton).connectedComponentIn p).elim_finite_subcover_image
+    ((hf.isCompact_preimage_of_codRestrict isCompact_singleton
+      (singleton_subset_iff.2 (hfW p))).connectedComponentIn p).elim_finite_subcover_image
       (b := C) (c := U) (fun i _ ↦ (hU i).isOpen) fun c hc ↦ mem_biUnion hc (hxU c)
   have hpC : p ∈ C := mem_connectedComponentIn (mem_singleton (f p))
   obtain ⟨i₀, hi₀, -⟩ := mem_iUnion₂.1 (hcover hpC)
@@ -684,8 +777,8 @@ private theorem exists_isConvexChart_connectedComponentIn {f : X → E} (hf : Is
       ⟨hk, hl, hε (k, l) ⟨hk, hl⟩ hkl⟩) _ _
       (isPreconnected_connectedComponentIn.reflTransGen_of_subset_biUnion
         (fun i _ ↦ (hU i).isOpen) hcover hi ⟨i, hxU i, hTC hi⟩ hj ⟨j, hxU j, hTC hj⟩)
-  have hN := isConvexChart_biUnion hf.continuous (fun i _ ↦ hU i) isOpen_ball (convex_ball _ _)
-    hi₀ hchain
+  have hN := isConvexChart_biUnion hf.continuous_of_codRestrict
+    (fun i _ ↦ hU i) isOpen_ball (convex_ball _ _) hi₀ hchain
   have hCN : C ⊆ ⋃ i ∈ T, U i ∩ f ⁻¹' ball (f p) ε := fun c hc ↦ by
     obtain ⟨i, hi, hcU⟩ := mem_iUnion₂.1 (hcover hc)
     exact mem_biUnion hi ⟨hcU, by simp [hCf c hc, hε0]⟩
@@ -693,20 +786,25 @@ private theorem exists_isConvexChart_connectedComponentIn {f : X → E} (hf : Is
   exact (hN.isPreconnected_inter_preimage_singleton (f p)).subset_connectedComponentIn
     ⟨hCN hpC, rfl⟩ inter_subset_right
 
-section Rigidity
-
-variable [T2Space X] [ProperSpace E] {f : X → E}
+variable [T2Space X]
 
 /-- **Leaving a neighbourhood of a fibre component costs chain length.** If an open set `N`
 contains the component `C` of `p` in its fibre, and meets that fibre only in `C`, then points at
 small chain distance from `p` lie in `N`. -/
-private theorem exists_pos_forall_chainDist_lt_mem (hf : IsProperMap f)
-    (hR : ChainConnected f) {N : Set X} (hN : IsOpen N) (p : X)
-    (hCN : connectedComponentIn (f ⁻¹' {f p}) p ⊆ N)
+private theorem exists_pos_forall_chainDist_lt_mem (hW : IsOpen W)
+    (hf : IsProperMap (W.codRestrict f hfW)) (hR : ChainConnected f) {N : Set X} (hN : IsOpen N)
+    (p : X) (hCN : connectedComponentIn (f ⁻¹' {f p}) p ⊆ N)
     (hNC : N ∩ f ⁻¹' {f p} ⊆ connectedComponentIn (f ⁻¹' {f p}) p) :
     ∃ r > 0, ∀ a, chainDist f p a < r → a ∈ N := by
   set C := connectedComponentIn (f ⁻¹' {f p}) p
-  have hfib : IsCompact (f ⁻¹' {f p}) := hf.isCompact_preimage isCompact_singleton
+  have hfc : Continuous f := hf.continuous_of_codRestrict
+  have hfib : IsCompact (f ⁻¹' {f p}) :=
+    hf.isCompact_preimage_of_codRestrict isCompact_singleton (singleton_subset_iff.2 (hfW p))
+  -- A closed ball around `f p` lies in `W`, so its preimage is compact.
+  obtain ⟨ε, hε, hεW⟩ := Metric.isOpen_iff.1 hW (f p) (hfW p)
+  have hK : IsCompact (f ⁻¹' closedBall (f p) (ε / 2)) :=
+    hf.isCompact_preimage_of_codRestrict (isCompact_closedBall _ _)
+      ((closedBall_subset_ball (half_lt_self hε)).trans hεW)
   -- Separate `C` from the rest of its fibre.
   obtain ⟨O₁, O₂, hO₁, hO₂, hCO₁, hEO₂, hO₁₂⟩ := SeparatedNhds.of_isCompact_isCompact
     (hfib.connectedComponentIn p) (hfib.diff hN)
@@ -726,13 +824,13 @@ private theorem exists_pos_forall_chainDist_lt_mem (hf : IsProperMap f)
     obtain ⟨s, hs, hsd⟩ := h.exists_mem_frontier hpO haO
     exact ⟨s, hs, hsd.trans hℓ.le⟩
   choose s hsO hsd using hseq
-  obtain ⟨s₀, -, hs₀⟩ := hf.exists_mapClusterPt_of_frequently_mem (l := atTop)
-    (isBounded_closedBall (x := f p) (r := 1)) <| .of_forall fun n ↦ mem_closedBall'.2 <|
-      (hsd n).trans (div_le_one_of_le₀ (by simp) (by positivity))
+  obtain ⟨s₀, -, hs₀⟩ := hK.exists_mapClusterPt_of_frequently <| Eventually.frequently <|
+    (tendsto_one_div_add_atTop_nhds_zero_nat.eventually (eventually_le_nhds (half_pos hε))).mono
+      fun n hn ↦ mem_closedBall'.2 ((hsd n).trans hn)
   have hs₀O : s₀ ∈ frontier O := isClosed_frontier.mem_of_mapClusterPt hs₀ (.of_forall hsO)
   have hfs₀ : f s₀ = f p := dist_le_zero.1 <|
     hs₀.le_of_eventually_le_add (g := fun w ↦ dist (f w) (f p))
-      (hf.continuous.dist continuous_const).lowerSemicontinuous
+      (hfc.dist continuous_const).lowerSemicontinuous
       tendsto_one_div_add_atTop_nhds_zero_nat <| .of_forall fun n ↦ by
         rw [dist_comm, zero_add]
         exact hsd n
@@ -746,23 +844,24 @@ private theorem exists_pos_forall_chainDist_lt_mem (hf : IsProperMap f)
 
 /-- **Local rigidity.** Near each point `p`, for the chain distance: any two points at small chain
 distance from `p` have chain distance equal to the distance of their images. -/
-private theorem exists_pos_chainDist_eq_dist (hf : IsProperMap f)
-    (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) (hR : ChainConnected f)
-    (p : X) : ∃ r > 0, ∀ a b, chainDist f p a < r → chainDist f p b < r →
-      chainDist f a b = dist (f a) (f b) := by
+private theorem exists_pos_chainDist_eq_dist (hW : IsOpen W)
+    (hf : IsProperMap (W.codRestrict f hfW)) (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U)
+    (hR : ChainConnected f) (p : X) : ∃ r > 0, ∀ a b, chainDist f p a < r →
+      chainDist f p b < r → chainDist f a b = dist (f a) (f b) := by
   obtain ⟨N, hN, hCN, hNC⟩ := exists_isConvexChart_connectedComponentIn hf hloc p
-  obtain ⟨r, hr, hrN⟩ := exists_pos_forall_chainDist_lt_mem hf hR hN.isOpen p hCN hNC
+  obtain ⟨r, hr, hrN⟩ := exists_pos_forall_chainDist_lt_mem hW hf hR hN.isOpen p hCN hNC
   exact ⟨r, hr, fun a b ha hb ↦ Linked.chainDist_eq hR ⟨N, hN, hrN a ha, hrN b hb⟩⟩
 
 /-- **Uniform local rigidity** on a compact set. -/
-private theorem exists_pos_chainDist_eq_dist_of_isCompact (hf : IsProperMap f)
-    (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) (hR : ChainConnected f)
-    {K : Set X} (hK : IsCompact K) : ∃ r > 0, ∀ w ∈ K, ∀ a b, chainDist f w a < r →
-      chainDist f w b < r → chainDist f a b = dist (f a) (f b) := by
-  choose r hr hrig using exists_pos_chainDist_eq_dist hf hloc hR
+private theorem exists_pos_chainDist_eq_dist_of_isCompact (hW : IsOpen W)
+    (hf : IsProperMap (W.codRestrict f hfW)) (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U)
+    (hR : ChainConnected f) {K : Set X} (hK : IsCompact K) : ∃ r > 0, ∀ w ∈ K, ∀ a b,
+      chainDist f w a < r → chainDist f w b < r → chainDist f a b = dist (f a) (f b) := by
+  choose r hr hrig using exists_pos_chainDist_eq_dist hW hf hloc hR
   obtain ⟨T, -, hTfin, hcover⟩ := hK.elim_finite_subcover_image (b := K)
     (c := fun p ↦ {w | chainDist f p w < r p / 2})
-    (fun p _ ↦ isOpen_lt (continuous_chainDist hR hloc hf.continuous p) continuous_const)
+    (fun p _ ↦ isOpen_lt (continuous_chainDist hR hloc
+      hf.continuous_of_codRestrict p) continuous_const)
     fun w _ ↦ mem_biUnion (x := w) ‹_› (by simp [chainDist_self hR, hr w])
   obtain ⟨ρ, hρ, hρ0⟩ := ((hTfin.eventually_all (l := 𝓝[>] (0 : ℝ))
     (p := fun p ρ ↦ ρ ≤ r p / 2)).2 fun p _ ↦
@@ -775,21 +874,24 @@ private theorem exists_pos_chainDist_eq_dist_of_isCompact (hf : IsProperMap f)
     (by linarith [chainDist_triangle hR p w b, hpw.out])
 
 omit [T2Space X] in
-/-- **Subdivision.** Repeated midpoints cut `x, y` into `n` steps `zᵢ` of chain length
-`ρ x y / n`, with `ρ x zᵢ = i ρ x y / n`, ending at a point at chain distance `0` from `y`. -/
-private theorem exists_subdivision (hf : IsProperMap f)
-    (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) (hR : ChainConnected f)
-    (x y : X) {n : ℕ} (hn : 0 < n) :
-    ∃ z : ℕ → X, z 0 = x ∧ chainDist f (z n) y = 0 ∧
-      (∀ i ≤ n, chainDist f x (z i) = i * (chainDist f x y / n)) ∧
+/-- **Subdivision.** If some ellipse around `f x`, `f y` with parameter larger than `ρ x y` lies in
+`W`, repeated midpoints cut `x, y` into `n` steps `zᵢ` of chain length `ρ x y / n`, with
+`ρ x zᵢ = i ρ x y / n` and `ρ zᵢ y = ρ x y - i ρ x y / n`. -/
+private theorem exists_subdivision (hf : IsProperMap (W.codRestrict f hfW))
+    (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) (hR : ChainConnected f) {x y : X} {δ : ℝ}
+    (hδ : 0 < δ) (hW : ellipse (f x) (f y) (chainDist f x y + δ) ⊆ W) {n : ℕ} (hn : 0 < n) :
+    ∃ z : ℕ → X, z 0 = x ∧
+      (∀ i ≤ n, chainDist f x (z i) = i * (chainDist f x y / n) ∧
+        chainDist f (z i) y = chainDist f x y - i * (chainDist f x y / n)) ∧
       ∀ i < n, chainDist f (z i) (z (i + 1)) = chainDist f x y / n := by
+  choose! g hg₁ hg₂ using fun w (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1)
+    (hw : chainDist f x w + chainDist f w y ≤ chainDist f x y) ↦
+      exists_chainDist_eq_mul hf hloc hR hw hδ hW hs
   set L := chainDist f x y with hxy
   set q := L / n
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
   have hLq : L = n * q := (mul_div_cancel₀ L hn'.ne').symm
   clear_value q L
-  choose! g hg₁ hg₂ using fun w (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) ↦
-    exists_chainDist_eq_mul hf hloc hR w y hs
   let z : ℕ → X := fun i ↦ Nat.rec x (fun k w ↦ g w (1 / ((n : ℝ) - k))) i
   have hzs : ∀ k, z (k + 1) = g (z k) (1 / ((n : ℝ) - k)) := fun _ ↦ rfl
   have hpos : ∀ k < n, (0 : ℝ) < n - k := fun k hk ↦ sub_pos.2 (by exact_mod_cast hk)
@@ -798,48 +900,53 @@ private theorem exists_subdivision (hf : IsProperMap f)
       rw [div_le_one (hpos k hk)]
       have : (k : ℝ) + 1 ≤ n := by exact_mod_cast hk
       linarith⟩
-  have hto : ∀ k ≤ n, chainDist f (z k) y = L - k * q := by
-    intro k hk
-    induction k with
-    | zero => simp [z, ← hxy]
-    | succ k ih =>
-      have hk' : k < n := hk
-      rw [hzs, hg₂ _ _ (hs k hk'), ih hk'.le]
-      have := (hpos k hk').ne'
-      field_simp
-      push_cast
-      linear_combination -hLq
-  have hstep : ∀ k < n, chainDist f (z k) (z (k + 1)) = q := by
-    intro k hk
-    rw [hzs, hg₁ _ _ (hs k hk), hto k hk.le]
+  -- A step from `w` towards `y`, with `ρ w y = L - k q`, has chain length `q`.
+  have hq : ∀ k < n, 1 / ((n : ℝ) - k) * (L - k * q) = q := fun k hk ↦ by
     have := (hpos k hk).ne'
     field_simp
     linear_combination hLq
-  refine ⟨z, rfl, by rw [hto n le_rfl, hLq]; ring, fun k hk ↦ ?_, hstep⟩
-  induction k with
-  | zero => simp [z, chainDist_self hR]
-  | succ k ih =>
-    have hk' : k < n := hk
-    have h₁ := chainDist_triangle hR x (z k) (z (k + 1))
-    have h₂ := chainDist_triangle hR x (z (k + 1)) y
-    rw [← hxy] at h₂
-    rw [ih hk'.le, hstep k hk'] at h₁
-    rw [hto (k + 1) hk] at h₂
-    push_cast at h₁ h₂ ⊢
-    linarith
+  -- Along the subdivision, `ρ zₖ y = L - k q` and `ρ x zₖ ≤ k q`, so each `zₖ` lies on a minimal
+  -- chain from `x` to `y` and the next midpoint can be taken.
+  have hind : ∀ k ≤ n, chainDist f (z k) y = L - k * q ∧ chainDist f x (z k) ≤ k * q := by
+    intro k hk
+    induction k with
+    | zero => simp [z, ← hxy, chainDist_self hR]
+    | succ k ih =>
+      have hk' : k < n := hk
+      obtain ⟨ih₁, ih₂⟩ := ih hk'.le
+      have hw : chainDist f x (z k) + chainDist f (z k) y ≤ L := by linarith
+      have h₁ := hg₁ _ _ (hs k hk') hw
+      rw [ih₁, hq k hk'] at h₁
+      refine ⟨?_, ?_⟩
+      · rw [hzs, hg₂ _ _ (hs k hk') hw, ih₁, sub_mul, one_mul, hq k hk']
+        push_cast
+        ring
+      · rw [hzs]
+        push_cast
+        linarith [chainDist_triangle hR x (z k) (g (z k) (1 / ((n : ℝ) - k)))]
+  have hstep : ∀ k < n, chainDist f (z k) (z (k + 1)) = q := fun k hk ↦ by
+    obtain ⟨ih₁, ih₂⟩ := hind k hk.le
+    have hw : chainDist f x (z k) + chainDist f (z k) y ≤ L := by linarith
+    rw [hzs, hg₁ _ _ (hs k hk) hw, ih₁, hq k hk]
+  refine ⟨z, rfl, fun i hi ↦ ⟨le_antisymm (hind i hi).2 ?_, (hind i hi).1⟩, hstep⟩
+  linarith [chainDist_triangle hR x (z i) y, (hind i hi).1]
 
-/-- **Rigid subdivision.** Points `x, y` are cut into `n` steps `zᵢ` of chain length
-`q = ρ x y / n`, short enough for local rigidity: consecutive images are `q` apart and images two
-steps apart are `2 q` apart. -/
-private theorem exists_rigid_subdivision (hf : IsProperMap f)
-    (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) (hR : ChainConnected f) (x y : X) :
+/-- **Rigid subdivision.** If some ellipse around `f x`, `f y` with parameter larger than `ρ x y`
+lies in `W`, the points `x, y` are cut into `n` steps `zᵢ` of chain length `q = ρ x y / n`, short
+enough for local rigidity: consecutive images are `q` apart and images two steps apart are `2 q`
+apart. -/
+private theorem exists_rigid_subdivision (hW : IsOpen W) (hf : IsProperMap (W.codRestrict f hfW))
+    (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) (hR : ChainConnected f) {x y : X} {δ : ℝ}
+    (hδ : 0 < δ) (hWE : ellipse (f x) (f y) (chainDist f x y + δ) ⊆ W) :
     ∃ (n : ℕ) (q : ℝ) (z : ℕ → X), 0 < n ∧ chainDist f x y = n * q ∧ z 0 = x ∧
       f (z n) = f y ∧ (∀ i < n, dist (f (z i)) (f (z (i + 1))) = q) ∧
       ∀ i, i + 2 ≤ n → dist (f (z i)) (f (z (i + 2))) = 2 * q := by
-  set L := chainDist f x y
+  set L := chainDist f x y with hL'
   have hL : 0 ≤ L := chainDist_nonneg hR x y
-  obtain ⟨r, hr, hrig⟩ := exists_pos_chainDist_eq_dist_of_isCompact hf hloc hR
-    (hf.isCompact_preimage (isCompact_closedBall (f x) L))
+  -- The points of the subdivision lie over the ellipse with parameter `L`, a compact part of `W`.
+  obtain ⟨r, hr, hrig⟩ := exists_pos_chainDist_eq_dist_of_isCompact hW hf hloc hR
+    (hf.isCompact_preimage_of_codRestrict (isCompact_ellipse (f x) (f y) L)
+      ((ellipse_mono (le_add_of_nonneg_right hδ.le)).trans hWE))
   obtain ⟨n, hn⟩ := exists_nat_gt (L / r)
   have hn0 : 0 < n := by exact_mod_cast (div_nonneg hL hr.le).trans_lt hn
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn0
@@ -847,17 +954,13 @@ private theorem exists_rigid_subdivision (hf : IsProperMap f)
     rw [div_lt_iff₀ hn']
     rw [div_lt_iff₀ hr] at hn
     linarith
-  have hq0 : 0 ≤ L / n := div_nonneg hL hn'.le
-  obtain ⟨z, hz0, hzn, hfrom, hstep⟩ := exists_subdivision hf hloc hR x y hn0
+  obtain ⟨z, hz0, hzi, hstep⟩ := exists_subdivision hf hloc hR hδ hWE hn0
+  rw [← hL'] at hzi hstep
   set q := L / n
   have hLq : L = n * q := (mul_div_cancel₀ L hn'.ne').symm
   clear_value q
-  have hzK : ∀ i ≤ n, z i ∈ f ⁻¹' closedBall (f x) L := fun i hi ↦ by
-    rw [mem_preimage, mem_closedBall, dist_comm]
-    calc dist (f x) (f (z i)) ≤ chainDist f x (z i) := dist_le_chainDist hR _ _
-      _ = i * q := hfrom i hi
-      _ ≤ n * q := mul_le_mul_of_nonneg_right (by exact_mod_cast hi) hq0
-      _ = L := hLq.symm
+  have hzK : ∀ i ≤ n, z i ∈ f ⁻¹' ellipse (f x) (f y) L := fun i hi ↦
+    mem_preimage_ellipse_of_chainDist_add_le hR <| by linarith [(hzi i hi).1, (hzi i hi).2]
   -- Consecutive images are `q` apart, and images two steps apart are `2 q` apart.
   have hd : ∀ i < n, dist (f (z i)) (f (z (i + 1))) = q := fun i hi ↦ by
     rw [← hrig (z i) (hzK i hi.le) _ _ (by rw [chainDist_self hR]; exact hr)
@@ -868,19 +971,23 @@ private theorem exists_rigid_subdivision (hf : IsProperMap f)
       (by rw [hstep (i + 1) (by omega)]; exact hq)]
     have h₁ := chainDist_triangle hR x (z i) (z (i + 2))
     have h₂ := chainDist_triangle hR (z i) (z (i + 1)) (z (i + 2))
-    rw [hfrom i (by omega), hfrom (i + 2) hi] at h₁
+    rw [(hzi i (by omega)).1, (hzi (i + 2) hi).1] at h₁
     rw [hstep i (by omega), hstep (i + 1) (by omega)] at h₂
     push_cast at h₁
     linarith
+  have hzn : chainDist f (z n) y = 0 := by rw [(hzi n le_rfl).2, hLq]; ring
   exact ⟨n, q, z, hn0, hLq, hz0, dist_le_zero.1 ((dist_le_chainDist hR _ _).trans hzn.le), hd,
     hd₂⟩
 
-/-- **The chain distance is the distance of the images**, for a proper locally convex map into a
-strictly convex space. -/
-private theorem chainDist_eq_dist [StrictConvexSpace ℝ E] (hf : IsProperMap f)
-    (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) (hR : ChainConnected f)
-    (x y : X) : chainDist f x y = dist (f x) (f y) := by
-  obtain ⟨n, q, z, hn0, hLq, hz0, hfzn, hd, hd₂⟩ := exists_rigid_subdivision hf hloc hR x y
+/-- **The chain distance is the distance of the images**, for a pair of points `x, y` such that
+some ellipse around `f x`, `f y` with parameter larger than `ρ x y` lies in `W`, in a strictly
+convex space. -/
+private theorem chainDist_eq_dist_of_ellipse_subset [StrictConvexSpace ℝ E] (hW : IsOpen W)
+    (hf : IsProperMap (W.codRestrict f hfW)) (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U)
+    (hR : ChainConnected f) {x y : X} {δ : ℝ} (hδ : 0 < δ)
+    (hWE : ellipse (f x) (f y) (chainDist f x y + δ) ⊆ W) :
+    chainDist f x y = dist (f x) (f y) := by
+  obtain ⟨n, q, z, hn0, hLq, hz0, hfzn, hd, hd₂⟩ := exists_rigid_subdivision hW hf hloc hR hδ hWE
   -- In a strictly convex space the steps `f zᵢ₊₁ - f zᵢ` are all equal.
   set v : ℕ → E := fun i ↦ f (z (i + 1)) - f (z i)
   have hv : ∀ i, i + 1 < n → v (i + 1) = v i := fun i hi ↦ by
@@ -901,6 +1008,43 @@ private theorem chainDist_eq_dist [StrictConvexSpace ℝ E] (hf : IsProperMap f)
   rw [dist_eq_norm', htel, hLq, ← hd 0 hn0, dist_eq_norm']
   simp [← Nat.cast_smul_eq_nsmul ℝ, norm_smul, v]
 
+omit [T2Space X] in
+/-- When the chain distance of `x, y` is the distance of their images, the ellipses around
+`f x`, `f y` with parameter slightly larger than it lie in the convex open set `W`: the degenerate
+ellipse is the segment `[f x, f y] ⊆ W`. -/
+private theorem exists_pos_ellipse_add_subset_of_chainDist_eq [StrictConvexSpace ℝ E]
+    (hW : IsOpen W) (hWc : Convex ℝ W) {x y : X} (hxW : f x ∈ W) (hyW : f y ∈ W)
+    (h : chainDist f x y = dist (f x) (f y)) :
+    ∃ δ > 0, ellipse (f x) (f y) (chainDist f x y + δ) ⊆ W :=
+  exists_pos_ellipse_add_subset hW <| by
+    rw [h]
+    exact (ellipse_dist_subset_segment _ _).trans (hWc.segment_subset hxW hyW)
+
+/-- **The chain distance is the distance of the images**, for a map proper into a convex open set
+of a strictly convex space. The pairs `x, y` for which this holds form a clopen set: it is closed by
+continuity, and open because the segment `[f x, f y]` has a compact neighbourhood in `W`, so the
+ellipses of nearby pairs lie in `W`. -/
+private theorem chainDist_eq_dist [StrictConvexSpace ℝ E] [PreconnectedSpace X] (hW : IsOpen W)
+    (hWc : Convex ℝ W) (hf : IsProperMap (W.codRestrict f hfW))
+    (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) (x y : X) :
+    chainDist f x y = dist (f x) (f y) := by
+  have hR := exists_reach hloc
+  have hfc : Continuous f := hf.continuous_of_codRestrict
+  have hc := continuous_chainDist hR hloc hfc x
+  set A := {y | chainDist f x y = dist (f x) (f y)}
+  have hA : IsOpen A := isOpen_iff_mem_nhds.2 fun y hy ↦ by
+    obtain ⟨δ, hδ, hδW⟩ := exists_pos_ellipse_add_subset_of_chainDist_eq hW hWc (hfW x) (hfW y) hy
+    have hδ₃ : 0 < δ / 3 := by positivity
+    filter_upwards [hc.continuousAt.preimage_mem_nhds (ball_mem_nhds _ hδ₃),
+      hfc.continuousAt.preimage_mem_nhds (ball_mem_nhds _ hδ₃)] with y' h₁ h₂
+    refine chainDist_eq_dist_of_ellipse_subset hW hf hloc hR hδ₃ fun v hv ↦ hδW ?_
+    rw [mem_ellipse] at hv ⊢
+    rw [mem_preimage, mem_ball, Real.dist_eq, abs_sub_lt_iff] at h₁
+    rw [mem_preimage, mem_ball] at h₂
+    linarith [dist_triangle v (f y') (f y)]
+  have hAc : IsClopen A := ⟨isClosed_eq hc (continuous_const.dist hfc), hA⟩
+  exact eq_univ_iff_forall.1 (hAc.eq_univ ⟨x, by simp [A, chainDist_self hR]⟩) y
+
 end Rigidity
 
 /-! ### The local-to-global principle -/
@@ -908,22 +1052,29 @@ end Rigidity
 section Main
 
 variable [T2Space X] [PreconnectedSpace X] [ProperSpace E] [StrictConvexSpace ℝ E] {f : X → E}
+  {W : Set E} {hfW : ∀ x, f x ∈ W}
 
-/-- The local-to-global principle in a strictly convex proper space: the image is convex. -/
-private theorem convex_range_of_strictConvexSpace (hf : IsProperMap f)
-    (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) : Convex ℝ (range f) := by
+/-- The local-to-global principle in a strictly convex proper space, for a map proper into a convex
+open set: the image is convex. -/
+private theorem convex_range_of_strictConvexSpace (hW : IsOpen W) (hWc : Convex ℝ W)
+    (hf : IsProperMap (W.codRestrict f hfW)) (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) :
+    Convex ℝ (range f) := by
   have hR := exists_reach hloc
   rw [convex_iff_segment_subset]
   rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
   rw [segment_eq_image_lineMap]
   rintro _ ⟨t, ht, rfl⟩
-  obtain ⟨m, hxm, hmy⟩ := exists_chainDist_eq_mul hf hloc hR x y ht
-  rw [chainDist_eq_dist hf hloc hR, chainDist_eq_dist hf hloc hR] at hxm hmy
+  have hxy := chainDist_eq_dist hW hWc hf hloc x y
+  obtain ⟨δ, hδ, hδW⟩ := exists_pos_ellipse_add_subset_of_chainDist_eq hW hWc (hfW x) (hfW y) hxy
+  obtain ⟨m, hxm, hmy⟩ := exists_chainDist_eq_mul hf hloc hR
+    (by rw [chainDist_self hR, zero_add]) hδ hδW ht
+  rw [chainDist_eq_dist hW hWc hf hloc, chainDist_eq_dist hW hWc hf hloc] at hxm hmy
   exact ⟨m, eq_lineMap_of_dist_eq_mul_of_dist_eq_mul hxm hmy⟩
 
-/-- The local-to-global principle in a strictly convex proper space: the fibres are preconnected,
-so connected over points of the image. -/
-private theorem isPreconnected_preimage_singleton_of_strictConvexSpace (hf : IsProperMap f)
+/-- The local-to-global principle in a strictly convex proper space, for a map proper into a convex
+open set: the fibres are preconnected, so connected over points of the image. -/
+private theorem isPreconnected_preimage_singleton_of_strictConvexSpace (hW : IsOpen W)
+    (hWc : Convex ℝ W) (hf : IsProperMap (W.codRestrict f hfW))
     (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) (v : E) : IsPreconnected (f ⁻¹' {v}) := by
   have hR := exists_reach hloc
   rcases eq_empty_or_nonempty (f ⁻¹' {v}) with h | ⟨p, rfl⟩
@@ -931,10 +1082,10 @@ private theorem isPreconnected_preimage_singleton_of_strictConvexSpace (hf : IsP
     exact isPreconnected_empty
   -- Every point of the fibre is at chain distance `0` from `p`, hence in the component of `p`.
   obtain ⟨N, hN, hCN, hNC⟩ := exists_isConvexChart_connectedComponentIn hf hloc p
-  obtain ⟨r, hr, hrN⟩ := exists_pos_forall_chainDist_lt_mem hf hR hN.isOpen p hCN hNC
+  obtain ⟨r, hr, hrN⟩ := exists_pos_forall_chainDist_lt_mem hW hf hR hN.isOpen p hCN hNC
   convert (isPreconnected_connectedComponentIn (F := f ⁻¹' {f p}) (x := p)) using 1
   refine Subset.antisymm (fun y hy ↦ hNC ⟨hrN y ?_, hy⟩) (connectedComponentIn_subset _ _)
-  rw [chainDist_eq_dist hf hloc hR, mem_singleton_iff.1 hy, dist_self]
+  rw [chainDist_eq_dist hW hWc hf hloc, mem_singleton_iff.1 hy, dist_self]
   exact hr
 
 end Main
@@ -948,29 +1099,57 @@ open TauCeti
 variable {X E : Type*} [TopologicalSpace X] [T2Space X] [PreconnectedSpace X]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {f : X → E}
 
+/-- **The local-to-global principle for convexity, for a map proper into a convex open set**
+(Condevaux–Dazord–Molino, Hilgert–Neeb–Plank). Let `W` be a convex open subset of a
+finite-dimensional real normed space and let `f` be a map from a connected Hausdorff space into
+`W` that is proper as a map to `W`. If every point lies in a convexity chart of `f`, then the image
+of `f` is convex. -/
+theorem convex_range_of_codRestrict_of_isConvexChart {W : Set E} (hW : IsOpen W)
+    (hWc : Convex ℝ W) {hfW : ∀ x, f x ∈ W} (hf : IsProperMap (W.codRestrict f hfW))
+    (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) : Convex ℝ (range f) := by
+  set e := toEuclidean (E := E)
+  have h := convex_range_of_strictConvexSpace (f := e ∘ f) (W := e '' W)
+    (hfW := fun x ↦ mem_image_of_mem e (hfW x)) (e.toHomeomorph.isOpenMap W hW)
+    (by simpa using hWc.linear_image e.toLinearEquiv.toLinearMap)
+    ((e.toHomeomorph.image W).isProperMap.comp hf)
+    (exists_isConvexChart_continuousLinearEquiv_comp hloc e)
+  rw [range_comp] at h
+  simpa [image_image] using h.linear_image (e.symm : _ →ₗ[ℝ] E)
+
+/-- **The local-to-global principle for fibres, for a map proper into a convex open set.** Let `W`
+be a convex open subset of a finite-dimensional real normed space and let `f` be a map from a
+connected Hausdorff space into `W` that is proper as a map to `W`. If every point lies in a
+convexity chart of `f`, then the fibres of `f` are preconnected, so connected over points of the
+image. -/
+theorem isPreconnected_preimage_singleton_of_codRestrict_of_isConvexChart {W : Set E}
+    (hW : IsOpen W) (hWc : Convex ℝ W) {hfW : ∀ x, f x ∈ W}
+    (hf : IsProperMap (W.codRestrict f hfW)) (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U)
+    (v : E) : IsPreconnected (f ⁻¹' {v}) := by
+  set e := toEuclidean (E := E)
+  have h := isPreconnected_preimage_singleton_of_strictConvexSpace (f := e ∘ f) (W := e '' W)
+    (hfW := fun x ↦ mem_image_of_mem e (hfW x)) (e.toHomeomorph.isOpenMap W hW)
+    (by simpa using hWc.linear_image e.toLinearEquiv.toLinearMap)
+    ((e.toHomeomorph.image W).isProperMap.comp hf)
+    (exists_isConvexChart_continuousLinearEquiv_comp hloc e) (e v)
+  convert h using 1
+  ext x
+  simp
+
 /-- **The local-to-global principle for convexity** (Condevaux–Dazord–Molino, Hilgert–Neeb–Plank).
 A proper map from a connected Hausdorff space to a finite-dimensional real normed space, every point
 of which lies in a convexity chart, has convex image. -/
 theorem convex_range_of_isConvexChart (hf : IsProperMap f)
-    (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) : Convex ℝ (range f) := by
-  set e := toEuclidean (E := E)
-  have h := convex_range_of_strictConvexSpace (f := e ∘ f)
-    (e.toHomeomorph.isProperMap.comp hf) (exists_isConvexChart_continuousLinearEquiv_comp hloc e)
-  rw [range_comp] at h
-  simpa [image_image] using h.linear_image (e.symm : _ →ₗ[ℝ] E)
+    (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) : Convex ℝ (range f) :=
+  convex_range_of_codRestrict_of_isConvexChart isOpen_univ convex_univ
+    ((Homeomorph.Set.univ E).symm.isProperMap.comp hf) hloc
 
 /-- **The local-to-global principle for fibres.** A proper map from a connected Hausdorff space to
 a finite-dimensional real normed space, every point of which lies in a convexity chart, has
 preconnected fibres, so connected fibres over points of the image. -/
 theorem isPreconnected_preimage_singleton_of_isConvexChart (hf : IsProperMap f)
-    (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) (v : E) : IsPreconnected (f ⁻¹' {v}) := by
-  set e := toEuclidean (E := E)
-  have h := isPreconnected_preimage_singleton_of_strictConvexSpace (f := e ∘ f)
-    (e.toHomeomorph.isProperMap.comp hf) (exists_isConvexChart_continuousLinearEquiv_comp hloc e)
-    (e v)
-  convert h using 1
-  ext x
-  simp
+    (hloc : ∀ x, ∃ U, x ∈ U ∧ IsConvexChart f U) (v : E) : IsPreconnected (f ⁻¹' {v}) :=
+  isPreconnected_preimage_singleton_of_codRestrict_of_isConvexChart isOpen_univ convex_univ
+    ((Homeomorph.Set.univ E).symm.isProperMap.comp hf) hloc v
 
 /-- **Local minima of locally convex functions are global.** A proper function `g` from a connected
 Hausdorff space to `ℝ`, every point of which lies in a convexity chart, attains its minimum at each

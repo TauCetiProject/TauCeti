@@ -37,8 +37,9 @@ it shows that a scalar action which can be moved across `M ⊗[R] N` can also be
 * `LinearMap.lTensor_lTensor_of_comp_eq_smul`: composing `lTensor` with maps whose composite is
   scalar multiplication yields scalar multiplication by the extended scalar.
 * `LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self`: the twisted co-Leibniz operator
-  `b ⊗ 𝟙 + (𝟙 ⊗ d) ∘ (τ ⊗ 𝟙)` on `N ⊗ P` composed with itself, for an involution `τ`
-  anticommuting with `b`.
+  `b ⊗ 𝟙 + (𝟙 ⊗ d) ∘ (τ ⊗ 𝟙)` on `N ⊗ P` composed with itself, for `τ` anticommuting with `b`;
+  `LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self_of_comp_self_eq_id` simplifies it for an
+  involution `τ`.
 * `LinearMap.injective_rTensor_congr`: injectivity of `f ⊗ 𝟙 M` is invariant under isomorphisms
   of `M`.
 * `LinearMap.tmul_mem_ker_rTensor`: tensoring an element of the kernel of `f` with any `w` gives
@@ -54,6 +55,8 @@ it shows that a scalar action which can be moved across `M ⊗[R] N` can also be
 * `LinearMap.comp_tensorComponent`: contraction commutes with a functional on the left.
 * `LinearMap.tensorComponent_comp_tensorComponent`: successive contractions combine after
   reassociation.
+* `LinearMap.tensorComponent_comp_tensorComponent_assoc_symm_comm`: successive contractions
+  after reordering equal contraction by a pure dual.
 * `LinearMap.tensorComponent_mul`: contracting a product in an algebra tensor product against a
   functional which splits on products splits the contraction accordingly.
 * `LinearMap.lid_lTensor_apply` and `LinearMap.rid_rTensor_apply`: naturality of the left and
@@ -84,6 +87,8 @@ it shows that a scalar action which can be moved across `M ⊗[R] N` can also be
   the first two factors.
 * `TensorProduct.CompatibleSMul.tensorProduct`: `K`-balanced and `R`-balanced tensors agreeing in
   `M ⊗[R] N` agree in `M ⊗[R] (N ⊗[K] P)`.
+* `TensorProduct.equivOfCompatibleSMul_tmul` and `TensorProduct.equivOfCompatibleSMul_symm_tmul`:
+  evaluating `TensorProduct.equivOfCompatibleSMul` and its inverse on pure tensors.
 * `TensorProduct.map_sum_left` and `TensorProduct.map_sum_right`: the tensor product of linear maps
   is additive in each factor over finite sums.
 * `TensorProduct.map_sub_left` and `TensorProduct.map_sub_right`, with their applied forms
@@ -176,20 +181,21 @@ theorem tmul_mem_ker_lTensor {f : N →ₗ[R] P} {x : N} (w : M) (hx : x ∈ ker
   rw [mem_ker, lTensor_tmul, mem_ker.mp hx, tmul_zero]
 
 /-- Composing the twisted co-Leibniz operator `b ⊗ 𝟙 + (𝟙 ⊗ d) ∘ (τ ⊗ 𝟙)` on `N ⊗ P` with itself:
-if `τ` is an involution anticommuting with `b`, the cross terms cancel and the composite is
-`(b ∘ b) ⊗ 𝟙 + 𝟙 ⊗ (d ∘ d)`. -/
+if `τ` anticommutes with `b`, the cross terms cancel and the composite is
+`(b ∘ b) ⊗ 𝟙 + (𝟙 ⊗ (d ∘ d)) ∘ ((τ ∘ τ) ⊗ 𝟙)`. -/
 theorem rTensor_add_lTensor_comp_rTensor_comp_self (b τ : N →ₗ[R] N) (d : P →ₗ[R] P)
-    (hτ : τ ∘ₗ τ = id) (hodd : b ∘ₗ τ + τ ∘ₗ b = 0) :
+    (hodd : b ∘ₗ τ + τ ∘ₗ b = 0) :
     (b.rTensor P + d.lTensor N ∘ₗ τ.rTensor P) ∘ₗ (b.rTensor P + d.lTensor N ∘ₗ τ.rTensor P) =
-      (b ∘ₗ b).rTensor P + (d ∘ₗ d).lTensor N := by
+      (b ∘ₗ b).rTensor P + (d ∘ₗ d).lTensor N ∘ₗ (τ ∘ₗ τ).rTensor P := by
   refine ext fun w ↦ ?_
   have hcross : TensorProduct.map (b ∘ₗ τ) d w + TensorProduct.map (τ ∘ₗ b) d w = 0 := by
     rw [← LinearMap.add_apply, ← TensorProduct.map_add_left, hodd, TensorProduct.map_zero_left,
       LinearMap.zero_apply]
   have hcommute (y : N ⊗[R] P) : τ.rTensor P (d.lTensor N y) = d.lTensor N (τ.rTensor P y) :=
     (lTensor_rTensor_comm τ d y).symm
-  have hlast : d.lTensor N (τ.rTensor P (d.lTensor N (τ.rTensor P w))) = (d ∘ₗ d).lTensor N w := by
-    rw [hcommute, ← lTensor_comp_apply, ← rTensor_comp_apply, hτ, rTensor_id_apply]
+  have hlast : d.lTensor N (τ.rTensor P (d.lTensor N (τ.rTensor P w))) =
+      (d ∘ₗ d).lTensor N ((τ ∘ₗ τ).rTensor P w) := by
+    rw [hcommute, ← lTensor_comp_apply, ← rTensor_comp_apply]
   have hcrossLeft :
       b.rTensor P (d.lTensor N (τ.rTensor P w)) = TensorProduct.map (b ∘ₗ τ) d w := by
     rw [← comp_apply, rTensor_comp_lTensor, map_rTensor]
@@ -200,6 +206,15 @@ theorem rTensor_add_lTensor_comp_rTensor_comp_self (b τ : N →ₗ[R] N) (d : P
   rw [hcrossLeft, hcrossRight, hlast, ← rTensor_comp_apply]
   rw [show ∀ A B X Y : N ⊗[R] P, A + Y + (X + B) = A + B + (X + Y) from fun A B X Y ↦ by abel,
     hcross, add_zero]
+
+/-- Composing the twisted co-Leibniz operator `b ⊗ 𝟙 + (𝟙 ⊗ d) ∘ (τ ⊗ 𝟙)` on `N ⊗ P` with itself:
+if `τ` is an involution anticommuting with `b`, the cross terms cancel and the composite is
+`(b ∘ b) ⊗ 𝟙 + 𝟙 ⊗ (d ∘ d)`. -/
+theorem rTensor_add_lTensor_comp_rTensor_comp_self_of_comp_self_eq_id (b τ : N →ₗ[R] N)
+    (d : P →ₗ[R] P) (hτ : τ ∘ₗ τ = id) (hodd : b ∘ₗ τ + τ ∘ₗ b = 0) :
+    (b.rTensor P + d.lTensor N ∘ₗ τ.rTensor P) ∘ₗ (b.rTensor P + d.lTensor N ∘ₗ τ.rTensor P) =
+      (b ∘ₗ b).rTensor P + (d ∘ₗ d).lTensor N := by
+  rw [rTensor_add_lTensor_comp_rTensor_comp_self b τ d hodd, hτ, rTensor_id, comp_id]
 
 end Naturality
 
@@ -317,13 +332,26 @@ theorem tensorComponent_comp_tensorComponent (phi : N →ₗ[R] R) (psi : P →�
   refine TensorProduct.ext_threefold fun m n p ↦ ?_
   simp [smul_smul]
 
+/-- Successive contractions after moving the last factor to the front equal contraction
+of the first two factors by their pure dual. The remaining factor is an arbitrary module. -/
+theorem tensorComponent_comp_tensorComponent_assoc_symm_comm
+    (α : Module.Dual R M) (β : Module.Dual R N) :
+    tensorComponent (M := P) α ∘ₗ tensorComponent β ∘ₗ
+        (TensorProduct.assoc R P M N).symm.toLinearMap ∘ₗ
+        (TensorProduct.comm R (M ⊗[R] N) P).toLinearMap =
+      (TensorProduct.lid R P).toLinearMap ∘ₗ
+        TensorProduct.map (TensorProduct.dualDistrib R M N (α ⊗ₜ[R] β)) id := by
+  rw [← LinearMap.comp_assoc, tensorComponent_comp_tensorComponent]
+  ext m n p
+  simp [mul_comm]
+
 /-- Applying functionals to both factors is independent of the order of contraction. -/
 theorem comp_tensorComponent (psi : M →ₗ[R] R) (phi : N →ₗ[R] R) :
     psi ∘ₗ tensorComponent phi =
       phi ∘ₗ (TensorProduct.lid R N).toLinearMap ∘ₗ psi.rTensor N := by
   refine TensorProduct.ext' fun m n ↦ ?_
   simp only [comp_apply, tensorComponent_tmul, map_smul,
-    smul_eq_mul, rTensor_tmul, LinearEquiv.coe_coe, TensorProduct.lid_tmul,
+    smul_eq_mul, rTensor_tmul, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul,
     mul_comm]
 
 /-- Contracting the coefficient of a product in an algebra tensor product `A ⊗ C` against a
@@ -589,11 +617,11 @@ theorem assoc_rTensor_comp_map_tensorTensorTensorComm_tmul {p : X →ₗ[R] M �
         (tensorTensorTensorComm R M X' P Y' (x' ⊗ₜ y')) := by
   have hl : (map p q).rTensor (O ⊗[R] S) (tensorTensorTensorComm R X O Y S (x ⊗ₜ y)) =
       tensorTensorTensorComm R _ O _ S (p.rTensor O x ⊗ₜ q.rTensor S y) := by
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, map_tmul] using
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_tmul] using
       LinearMap.congr_fun (LinearMap.rTensor_map_comp_tensorTensorTensorComm p q) (x ⊗ₜ y)
   have hr : (map p' q').lTensor (M ⊗[R] P) (tensorTensorTensorComm R M X' P Y' (x' ⊗ₜ y')) =
       tensorTensorTensorComm R M _ P _ (p'.lTensor M x' ⊗ₜ q'.lTensor P y') := by
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, map_tmul] using
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_tmul] using
       LinearMap.congr_fun (LinearMap.lTensor_map_comp_tensorTensorTensorComm p' q') (x' ⊗ₜ y')
   rw [LinearMap.rTensor_comp_apply, hl, assoc_rTensor_tensorTensorTensorComm_tmul, hx, hy,
     LinearMap.lTensor_comp_apply, hr]
@@ -634,7 +662,7 @@ theorem outerComm_comp_assoc_comp_rTensor (f : M →ₗ[R] N ⊗[R] P) :
       ((TensorProduct.comm R N P).toLinearMap ∘ₗ f).lTensor Q ∘ₗ
         (TensorProduct.comm R M Q).toLinearMap := by
   refine TensorProduct.ext' fun m q ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.rTensor_tmul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.rTensor_tmul,
     LinearMap.lTensor_tmul, comm_tmul]
   induction f m using TensorProduct.inductionOn with
   | add u v hu hv => simp only [add_tmul, tmul_add, map_add, hu, hv]
@@ -649,7 +677,7 @@ theorem outerComm_comp_lTensor (f : Q →ₗ[R] N ⊗[R] P) :
         ((TensorProduct.comm R N P).toLinearMap ∘ₗ f).rTensor M ∘ₗ
         (TensorProduct.comm R M Q).toLinearMap := by
   refine TensorProduct.ext' fun m q ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.lTensor_tmul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.lTensor_tmul,
     LinearMap.rTensor_tmul, comm_tmul]
   induction f q using TensorProduct.inductionOn with
   | add u v hu hv => simp only [tmul_add, add_tmul, map_add, hu, hv]
@@ -670,7 +698,7 @@ variable (M) in
 is. -/
 theorem injective_mk_one_iff (A : Type*) [Semiring A] [Algebra R A] :
     Function.Injective (mk R A M 1) ↔ Function.Injective ((Algebra.linearMap R A).rTensor M) := by
-  rw [mk_one_eq_rTensor_comp_lid_symm, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  rw [mk_one_eq_rTensor_comp_lid_symm, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     EquivLike.injective_comp]
 
 section CompatibleSMul
@@ -690,6 +718,27 @@ instance CompatibleSMul.tensorProduct [CompatibleSMul R K M N] :
       rw [smul_tmul']
       exact congrArg (LinearMap.lTensor M (((TensorProduct.mk K N P).flip p).restrictScalars R))
         (TensorProduct.smul_tmul (R := R) k m n)
+
+section
+
+variable (R) (A S : Type*) (M N) [CommSemiring A] [Module A M] [Module A N]
+  [SMulCommClass R A M] [CommSemiring S] [Module S M] [SMulCommClass R S M]
+  [SMulCommClass A S M] [CompatibleSMul R A M N] [CompatibleSMul A R M N]
+
+/-- Evaluating `TensorProduct.equivOfCompatibleSMul` on a pure tensor preserves the factors. -/
+@[simp]
+theorem equivOfCompatibleSMul_tmul (m : M) (n : N) :
+    equivOfCompatibleSMul R A S M N (m ⊗ₜ[A] n) = m ⊗ₜ[R] n :=
+  rfl
+
+/-- Evaluating `(TensorProduct.equivOfCompatibleSMul _ _ _ _ _).symm` on a pure tensor preserves
+the factors. -/
+@[simp]
+theorem equivOfCompatibleSMul_symm_tmul (m : M) (n : N) :
+    (equivOfCompatibleSMul R A S M N).symm (m ⊗ₜ[R] n) = m ⊗ₜ[A] n :=
+  rfl
+
+end
 
 end CompatibleSMul
 
@@ -764,3 +813,23 @@ theorem map_sub_right_apply [AddCommGroup P] [Module R P] [AddCommGroup Q] [Modu
   rw [map_sub_right, LinearMap.sub_apply]
 
 end TensorProduct
+
+namespace LinearMap
+
+/-- Tensoring on the right commutes with finite sums of linear maps. -/
+@[simp]
+theorem rTensor_sum {R P Q M ι : Type*} [CommSemiring R] [AddCommMonoid P] [AddCommMonoid Q]
+    [AddCommMonoid M] [Module R P] [Module R Q] [Module R M] (s : Finset ι)
+    (f : ι → P →ₗ[R] Q) :
+    (∑ j ∈ s, f j).rTensor M = ∑ j ∈ s, (f j).rTensor M := by
+  simp only [← coe_rTensorHom, map_sum]
+
+/-- Tensoring on the left commutes with finite sums of linear maps. -/
+@[simp]
+theorem lTensor_sum {R P Q M ι : Type*} [CommSemiring R] [AddCommMonoid P] [AddCommMonoid Q]
+    [AddCommMonoid M] [Module R P] [Module R Q] [Module R M] (s : Finset ι)
+    (f : ι → P →ₗ[R] Q) :
+    (∑ j ∈ s, f j).lTensor M = ∑ j ∈ s, (f j).lTensor M := by
+  simp only [← coe_lTensorHom, map_sum]
+
+end LinearMap
