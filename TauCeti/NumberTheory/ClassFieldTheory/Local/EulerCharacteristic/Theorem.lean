@@ -10,7 +10,8 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.De
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.Formula
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.Induced
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.ModularInduction
-import TauCeti.RepresentationTheory.Homological.ContCohomology.NatCardComparison
+
+import TauCeti.GroupTheory.OrderOfElement.Cauchy
 
 /-!
 # Tate's local Euler characteristic formula
@@ -116,33 +117,56 @@ theorem natCard_H1_eq_mul (M : Type) [AddCommGroup M] [TopologicalSpace M]
       Nat.card (ContCohomology.H0 (AbsoluteGaloisGroup F) M) *
         Nat.card (ContCohomology.H2 (AbsoluteGaloisGroup F) M) *
         p ^ (Module.finrank ℚ_[p] F * padicValNat p (Nat.card M)) := by
-  let := AddCommGroup.zmodModule (fun (_ : M) ↦ card_nsmul_eq_zero')
-  let A := ofDiscreteModule (ZMod (Nat.card M)) (AbsoluteGaloisGroup F) M
-  let r := absoluteGaloisGroupRestrictEquiv F
-  let X : GalRep (Nat.card M) F :=
-    TopRep.res ((r : Field.absoluteGaloisGroup F →ₜ* AbsoluteGaloisGroup F) :
-      Field.absoluteGaloisGroup F →* AbsoluteGaloisGroup F) A
-  have hX : IsSmoothDiscrete (ZMod (Nat.card M)) X :=
-    (ofDiscreteModule_isSmoothDiscrete _ _ _).res r.continuous
-  have : Fact (IsSmoothDiscrete (ZMod (Nat.card M)) X) := ⟨hX⟩
-  have hA : IsSmoothDiscrete (ZMod (Nat.card M)) A :=
-    ofDiscreteModule_isSmoothDiscrete _ _ _
-  let := TopRep.distribMulAction A
-  have : Finite X.V := ‹Finite M›
-  have := r.symm.toHomeomorph.isOpenEmbedding.locallyCompactSpace
-  -- Instance synthesis gets stuck on the bundled carrier, so supply its topology explicitly.
-  have hc₀ := @TopRep.natCard_H0_eq_natCard_continuousCohomology
-    _ _ _ _ _ _ _ A hA.discreteTopology
-  have hc₁ := @TopRep.natCard_H1_eq_natCard_continuousCohomology
-    _ _ _ _ _ _ _ A hA.discreteTopology hA.continuousSMul
-  have hc₂ := @TopRep.natCard_H2_eq_natCard_continuousCohomology
-    _ _ _ _ _ _ _ A hA.discreteTopology hA.continuousSMul inferInstance
-  have h := eulerCharacteristic_mixed p F (Nat.card M) Nat.card_pos.ne' X inferInstance
-  rw [r.natCard_continuousCohomology_res A 0,
-    r.natCard_continuousCohomology_res A 1,
-    r.natCard_continuousCohomology_res A 2,
-    ← hc₀, ← hc₁, ← hc₂] at h
+  suffices h : ∀ [Module (ZMod (Nat.card M)) M],
+      Nat.card (ContCohomology.H1 (AbsoluteGaloisGroup F) M) =
+        Nat.card (ContCohomology.H0 (AbsoluteGaloisGroup F) M) *
+          Nat.card (ContCohomology.H2 (AbsoluteGaloisGroup F) M) *
+          p ^ (Module.finrank ℚ_[p] F * padicValNat p (Nat.card M)) by
+    let : Module (ZMod (Nat.card M)) M :=
+      AddCommGroup.zmodModule (fun (_ : M) ↦ card_nsmul_eq_zero')
+    exact h
+  intro _
+  let A := galRepOfModule (ZMod (Nat.card M)) F M
+  have h := eulerCharacteristic_mixed p F (Nat.card M) Nat.card_pos.ne' A inferInstance
+  rw [← Nat.card_congr (galRepOfModuleH0Equiv (ZMod (Nat.card M)) F M).toEquiv,
+    ← Nat.card_congr (galRepOfModuleH1Equiv (ZMod (Nat.card M)) F M).toEquiv,
+    ← Nat.card_congr (galRepOfModuleH2Equiv (ZMod (Nat.card M)) F M).toEquiv,
+    Nat.card_congr (galRepOfModuleEquiv (ZMod (Nat.card M)) F M).symm.toEquiv] at h
   exact h
+
+section ExplicitPrimeToP
+
+open ContCohomology
+
+/-- **Prime-to-`p` local Euler characteristic on explicit cohomology (by order).** For any finite
+discrete `G_K`-module `M` over a finite extension `K` of `ℚ_p` with `p ∤ #M`,
+`#H¹(G_K, M) = #H⁰(G_K, M) · #H²(G_K, M)`. -/
+theorem natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd
+    {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K]
+    [IsNonarchimedeanLocalField K] [FinitePadicExtension K p]
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
+    [Finite M] (hpM : ¬ p ∣ Nat.card M) :
+    Nat.card (H1 (AbsoluteGaloisGroup K) M) =
+      Nat.card (H0 (AbsoluteGaloisGroup K) M) * Nat.card (H2 (AbsoluteGaloisGroup K) M) := by
+  simp [natCard_H1_eq_mul p K M, Nat.padicValNat_def, multiplicity_eq_zero_of_not_dvd hpM]
+
+/-- **Prime-to-`p` local Euler characteristic on explicit cohomology (by exponent).** If `M` is a
+finite discrete `G_K`-module over a finite extension `K` of `ℚ_p` killed by `n` with `p ∤ n`, then
+`#H¹(G_K, M) = #H⁰(G_K, M) · #H²(G_K, M)`. -/
+theorem natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd_of_nsmul_eq_zero
+    {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K]
+    [IsNonarchimedeanLocalField K] [FinitePadicExtension K p]
+    {n : ℕ} (hpn : ¬ p ∣ n)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
+    [Finite M] (hM : ∀ x : M, n • x = 0) :
+    Nat.card (H1 (AbsoluteGaloisGroup K) M) =
+      Nat.card (H0 (AbsoluteGaloisGroup K) M) * Nat.card (H2 (AbsoluteGaloisGroup K) M) := by
+  exact natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd p M
+    (AddGroup.not_dvd_natCard_of_nsmul_eq_zero (Fact.out : p.Prime) hpn hM)
+
+end ExplicitPrimeToP
 
 /-- **Dimension form of Tate's local Euler characteristic formula.** For a finite smooth
 discrete `𝔽_p`-module, `dim H¹ = dim H⁰ + dim H² + [F : ℚ_p] dim A`. -/

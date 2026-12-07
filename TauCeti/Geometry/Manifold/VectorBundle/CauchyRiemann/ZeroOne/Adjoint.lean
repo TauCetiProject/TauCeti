@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Adjoint
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Adjoint.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
 public import TauCeti.Analysis.Complex.OperatorNorm
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
@@ -59,7 +59,8 @@ in the direction read as `1`, its reading is `λᵢ⁻¹ (∂ₛ rₖ - ∂ₜ r
 * `TauCeti.FiniteBundleAtlas.continuousLinearMapAt_zeroOneFrame_mgradient`: the gradient term
   in a chart.
 * `TauCeti.FiniteBundleAtlas.coord_tangentHom_eq_antilinearOfOneL`: a `(0,1)`-form reads as the
-  antilinear map with its value at `1`.
+  antilinear map with its value at `1`, so it vanishes exactly where that value does
+  (`TauCeti.FiniteBundleAtlas.coord_tangentHom_apply_one_eq_zero_iff`).
 * `TauCeti.FiniteBundleAtlas.contDiffOn_chartZeroOneZeroOrder`,
   `TauCeti.FiniteBundleAtlas.contDiffOn_chartConformalFactor`,
   `TauCeti.FiniteBundleAtlas.chartConformalFactor_pos`: the coefficients are smooth, and the
@@ -149,9 +150,10 @@ one-forms. -/
 theorem contMDiffOn_zeroOneFrame [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] (k : Fin (finrank ℝ F)) :
     ContMDiffOn 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) ∞
       (fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x
-        (A.zeroOneFrame i k x)) (A.tangentHom.triv i).baseSet :=
-  ((A.tangentHom.triv i).contMDiffOn_section_symm (A.tangentHom.triv i).open_baseSet subset_rfl
-    contMDiffOn_const).congr fun x hx ↦ by rw [zeroOneFrame_def, Trivialization.symmL_apply _ hx]
+        (A.zeroOneFrame i k x)) (A.tangentHom.triv i).baseSet := by
+  simpa only [zeroOneFrame_def] using
+    (A.tangentHom.triv i).contMDiffOn_section_symmL subset_rfl
+      (contMDiffOn_const (c := antilinearOfOneL F (finBasis ℝ F k)))
 
 omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)] in
 /-- The chart frame of `(0,1)`-forms consists of `(0,1)`-forms. -/
@@ -184,6 +186,25 @@ theorem coord_tangentHom_eq_antilinearOfOneL {θ : Π x : M, TangentSpace 𝓘(�
   rw [hc]
   exact (isZeroOneForm_iff_inCoordinates (x₀ := A.center i) (y₀ := A.center i)
     (inTangentCoordinates_ofComplexManifold hy'.1) hy'.2).1 hθ v
+
+omit [FiniteDimensional ℝ F] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
+  [RiemannianBundle V] in
+/-- At a point `x` of the domain of chart `i` where `θ` is a `(0,1)`-form, `θ x` vanishes exactly
+when the value at `1` of the reading of `θ` at the chart point does. -/
+theorem coord_tangentHom_apply_one_eq_zero_iff
+    {θ : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x} {x : M}
+    (hθ : (ofComplexManifold ℂ M).IsZeroOneForm (θ x)) (hx : x ∈ A.dom i) :
+    A.tangentHom.coord i θ (A.chart i x) 1 = 0 ↔ θ x = 0 := by
+  have hy : A.chart i x ∈ A.tangentHom.image i := by
+    rw [image_tangentHom]
+    exact A.mem_image.2 ⟨x, hx, rfl⟩
+  have hxx : (A.chart i).symm (A.chart i x) = x :=
+    (A.chart i).left_inv (A.dom_subset_chart_source i hx)
+  have hiff := A.tangentHom.coord_eq_zero_iff (s := θ) hy
+  rw [chart_tangentHom, hxx] at hiff
+  refine ⟨fun h ↦ hiff.1 ?_, fun h ↦ by rw [hiff.2 h, zero_apply]⟩
+  rw [A.coord_tangentHom_eq_antilinearOfOneL i (hxx.symm ▸ A.tangentHom.dom_subset_baseSet i hx)
+    (hxx.symm ▸ hθ), h, map_zero]
 
 omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)] in
 /-- **A `(0,1)`-form in the chart frame.** At a point of the base set of the trivialization of
@@ -303,7 +324,7 @@ theorem contDiffOn_chartConformalFactor :
   set e := trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ) : M → Type _) (A.center i)
   have hφ : ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ) ∞ (fun x ↦ ⟪e.symm x (1 : ℂ), e.symm x (1 : ℂ)⟫)
       e.baseSet := fun x hx ↦
-    have hs := (e.contMDiffOn_section_symm (n := ∞) e.open_baseSet subset_rfl
+    have hs := (e.contMDiffOn_section_symm (n := ∞) subset_rfl
       (u := fun _ ↦ (1 : ℂ)) contMDiffOn_const).contMDiffAt (e.open_baseSet.mem_nhds hx)
     (hs.inner_bundle hs).contMDiffWithinAt
   rw [← contMDiffOn_iff_contDiffOn]

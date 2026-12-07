@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
 
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
@@ -27,6 +28,11 @@ structure `𝓘(𝕜, X)`, for which `mvfderiv_eq_fderiv` recovers the Fréchet 
 coordinate-change formula shows that Fredholmness, the index, and regularity (surjectivity) at
 zeros can be checked in any bundle trivialization, and the chain rule
 `sectionLinearization_comp` passes between a manifold source and its source charts.
+
+The linearization of a pulled-back section is the linearization of the original section along
+the pulling-back map (`TauCeti.sectionLinearization_pullback`). In particular, restricting a
+section to an open subset precomposes its linearization with the derivative of the inclusion
+(`TauCeti.sectionLinearization_restrict`).
 
 The convention is that of McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*,
 2nd ed., Appendix A.3. The calculation uses Mathlib's bundle coordinate changes and the
@@ -184,6 +190,17 @@ theorem surjective_sectionLinearization_iff
   rw [sectionLinearization_eq_symmL_comp hb he hs hzero,
     ← e.symm_continuousLinearEquivAt_eq' he]
   exact Function.Surjective.of_comp_iff' (e.continuousLinearEquivAt 𝕜 (b x) he).symm.bijective _
+
+/-- A zero has injective intrinsic linearization exactly when its coordinate derivative is
+injective. -/
+theorem injective_sectionLinearization_iff
+    (hb : ContinuousAt b x) (he : b x ∈ e.baseSet)
+    (hs : MDifferentiableAt IM 𝓘(𝕜, F) (fun y ↦ (e ⟨b y, s y⟩).2) x) (hzero : s x = 0) :
+    Function.Injective (sectionLinearization (F := F) IM b s x) ↔
+      Function.Injective (mvfderiv IM (fun y ↦ (e ⟨b y, s y⟩).2) x) := by
+  rw [sectionLinearization_eq_symmL_comp hb he hs hzero,
+    ← e.symm_continuousLinearEquivAt_eq' he]
+  exact (e.continuousLinearEquivAt 𝕜 (b x) he).symm.injective.of_comp_iff _
 
 /-- When the model space of the source and the fiber have the same finite dimension, a surjective
 linearization is a continuous linear equivalence. -/
@@ -387,5 +404,48 @@ theorem
   exact (Λ.apply_symm_apply v).symm
 
 end LinearizationChart
+
+section Pullback
+
+open scoped ContDiff
+
+variable {𝕜 EM HM M EN HN N F : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] [TopologicalSpace HM]
+  {IM : ModelWithCorners 𝕜 EM HM} [TopologicalSpace M] [ChartedSpace HM M]
+  [NormedAddCommGroup EN] [NormedSpace 𝕜 EN] [TopologicalSpace HN]
+  {IN : ModelWithCorners 𝕜 EN HN} [TopologicalSpace N] [ChartedSpace HN N]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {V : M → Type*}
+  [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)]
+  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle 𝕜 F V] {n : ℕ∞ω}
+
+/-- The linearization of the pullback of a section along a `C^n` map `g` is the linearization of
+the section along `g`: the pullback trivialization reads the section in the trivialization at
+`g y`. -/
+theorem sectionLinearization_pullback (s : Cₛ^n⟮IM; F, V⟯) (g : C^n⟮IN, N; IM, M⟯) (y : N) :
+    sectionLinearization (F := F) IN id (s.pullback g) y =
+      sectionLinearization (F := F) IN g (fun z ↦ s (g z)) y := by
+  rw [sectionLinearization_def, sectionLinearization_def]
+  ext v
+  have hread (z : N) : s.pullback g z = s (g z) := s.pullback_apply g z
+  simp only [ContinuousLinearMap.comp_apply, trivializationAt,
+    FiberBundle.pullback_trivializationAt', Trivialization.pullback_apply,
+    Trivialization.pullback_symmL_apply, hread, id_eq]
+  -- Both sides now use the trivialization at `g y`; they differ only in how the pullback fibre
+  -- and the fibre `V (g y)` are written, which agree by definition of the pullback bundle.
+  rfl
+
+/-- The linearization of the restriction of a `C^n` section, `n ≠ 0`, to an open subset is
+the linearization of the section composed with the derivative of the inclusion. -/
+theorem sectionLinearization_restrict (hn : n ≠ 0) (U : TopologicalSpace.Opens M)
+    (s : Cₛ^n⟮IM; F, V⟯) (x : U) :
+    sectionLinearization (F := F) IM id (s.restrict U) x =
+      (sectionLinearization (F := F) IM id s x.val).comp (mfderiv IM IM Subtype.val x) := by
+  rw [ContMDiffSection.restrict_eq_pullback]
+  refine (sectionLinearization_pullback s _ x).trans ?_
+  exact sectionLinearization_comp (b := id) (s := s)
+    ((contMDiff_subtypeVal (n := n) x).mdifferentiableAt hn)
+    ((contMDiffAt_totalSpace_iff.mp (s.contMDiff x.val)).2.mdifferentiableAt hn)
+
+end Pullback
 
 end TauCeti

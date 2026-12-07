@@ -35,11 +35,14 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
 * `ZMod.natCast_gcd_two`: `gcd(2, n)` and `n` agree modulo two.
 * `ZMod.eq_zero_or_eq_one`: every element of `ZMod 2` is `0` or `1`.
 * `ZMod.ne_zero_iff_eq_one`: a residue in `ZMod 2` is nonzero if and only if it equals `1`.
+* `ZMod.add_one_eq_iff_ne`: two residues in `ZMod 2` differ if and only if `a + 1 = b`.
 * `ZMod.val_eq_ite_mod_two`: `a.val = if a ≠ 0 then 1 else 0` for `a : ZMod 2`.
 * `ZMod.sum_univ_two`: a sum over `ZMod 2` is the sum of the values at `0` and at `1`.
 * `ZMod.isUnit_two_mul_add`: `2c + u` is a unit in `ℤ/2^n` when `u` is.
 * `ZMod.not_isUnit_two_mul`: `2c` is not a unit in `ℤ/2^{k+1}`.
 * `ZMod.eq_two_mul_or_eq_two_mul_add_one`: every element of `ℤ/n` is even or odd.
+* `ZMod.even_val_add_one_of_odd_val`: for even `n`, the successor of a residue with odd value
+  has even value.
 * `Multiplicative.eq_one_or_eq_ofAdd_one`: every element of `C₂` is `1` or `σ`.
 * `AddMonoidHom.exists_eq_one_of_ne_zero`: a nonzero sign character `G →+ ZMod 2` takes the
   value `1` somewhere.
@@ -47,6 +50,8 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
   character.
 * `MulEquiv.apply_eq_ofAdd_one_of_ne_one`: an isomorphism onto `C₂` sends every non-identity
   element to `σ`, so there is at most one such isomorphism.
+* `TauCeti.one_ne_ofAdd_one`, `TauCeti.ofAdd_one_mul_ofAdd_one`: the generator `σ` is not the
+  identity and squares to the identity.
 * `TauCeti.sum_cyclicTwo`: a sum over `C₂` is the sum of the values at `1` and at `σ`.
 -/
 
@@ -67,6 +72,11 @@ theorem eq_zero_or_eq_one (a : ZMod 2) : a = 0 ∨ a = 1 := by
 /-- A residue modulo two is nonzero if and only if it equals `1`. -/
 theorem ne_zero_iff_eq_one {a : ZMod 2} : a ≠ 0 ↔ a = 1 := by
   rcases a.eq_zero_or_eq_one with rfl | rfl <;> decide
+
+/-- Two residues modulo two differ if and only if the second is the first plus `1`. -/
+theorem add_one_eq_iff_ne {a b : ZMod 2} : a + 1 = b ↔ a ≠ b := by
+  revert a b
+  decide
 
 /-- **The representative of a residue modulo two is the indicator of being nonzero.** -/
 theorem val_eq_ite_mod_two (a : ZMod 2) : a.val = if a ≠ 0 then 1 else 0 := by
@@ -98,6 +108,22 @@ theorem eq_two_mul_or_eq_two_mul_add_one (x : ZMod n) :
   rcases Int.even_or_odd' X with ⟨c, rfl | rfl⟩
   · exact Or.inl ⟨c, by push_cast; ring⟩
   · exact Or.inr ⟨c, by push_cast; ring⟩
+
+/-- For an even modulus `n`, the successor of a residue with odd value has even value: the
+parities of the values alternate around `ℤ/n`, including across `n - 1 ↦ 0`. -/
+theorem even_val_add_one_of_odd_val (hn : Even n) {k : ZMod n} (hk : Odd k.val) :
+    Even (k + 1).val := by
+  rcases n.eq_zero_or_pos with rfl | hpos
+  · -- By definition `ZMod 0` is `ℤ` and `ZMod.val` is `Int.natAbs` there.
+    exact Int.natAbs_even.2 (Int.natAbs_odd.1 hk).add_one
+  · have : NeZero n := ⟨hpos.ne'⟩
+    have : Fact (1 < n) := ⟨by obtain ⟨m, rfl⟩ := hn; omega⟩
+    rw [val_add, val_one]
+    rcases (show k.val + 1 < n ∨ k.val + 1 = n by have := k.val_lt; omega) with h | h
+    · rw [Nat.mod_eq_of_lt h]
+      exact hk.add_one
+    · rw [h, Nat.mod_self]
+      exact .zero
 
 end ZMod
 
@@ -146,6 +172,13 @@ instance : Subsingleton (H ≃* Multiplicative (ZMod 2)) where
 end MulEquiv
 
 namespace TauCeti
+
+/-- The generator `σ = Multiplicative.ofAdd 1` of `C₂` is not the identity. -/
+theorem one_ne_ofAdd_one : (1 : Multiplicative (ZMod 2)) ≠ Multiplicative.ofAdd 1 := by decide
+
+/-- The generator `σ = Multiplicative.ofAdd 1` of `C₂` squares to `1`. -/
+theorem ofAdd_one_mul_ofAdd_one :
+    (Multiplicative.ofAdd (1 : ZMod 2)) * Multiplicative.ofAdd 1 = 1 := by decide
 
 /-- A sum over `C₂` is the sum of the values at `1` and at the generator. -/
 theorem sum_cyclicTwo {M : Type*} [AddCommMonoid M] (f : Multiplicative (ZMod 2) → M) :

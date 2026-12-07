@@ -105,6 +105,20 @@ theorem apply_eq_of_mfderiv_eq_zero (hf : MDifferentiableOn I J f s) (hs : IsOpe
         (hf.eventuallyEq_const_of_mfderiv_eq_zero hs hzero z.property)
   exact hloc.apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨y, hy⟩
 
+/-- A compactly supported differentiable function with zero differential on a preconnected open
+set whose closure is not compact vanishes on that set: it is constant there, and the set is not
+contained in its support. -/
+theorem eqOn_zero_of_hasCompactSupport {f : M → F}
+    (hf : MDifferentiableOn I 𝓘(ℝ, F) f s) (hs : IsOpen s) (hs' : IsPreconnected s)
+    (hzero : ∀ y ∈ s, mfderiv I 𝓘(ℝ, F) f y = 0) (hc : HasCompactSupport f)
+    (hcl : ¬IsCompact (closure s)) : EqOn f 0 s := by
+  obtain ⟨u, hus, hu⟩ : ∃ u ∈ s, u ∉ tsupport f := by
+    by_contra! h
+    exact hcl (hc.of_isClosed_subset isClosed_closure (closure_minimal h (isClosed_tsupport f)))
+  intro x hx
+  rw [hf.apply_eq_of_mfderiv_eq_zero hs hs' hzero hx hus, image_eq_zero_of_notMem_tsupport hu,
+    Pi.zero_apply]
+
 end MDifferentiableOn
 
 namespace MDifferentiable

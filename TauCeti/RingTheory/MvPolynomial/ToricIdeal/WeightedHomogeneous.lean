@@ -48,7 +48,7 @@ theorem isWeightedHomogeneous_monomial_sub_monomial_of_mem_toricIdeal
   have huv : Finsupp.linearCombination ℕ a u = Finsupp.linearCombination ℕ a v :=
     monomial_sub_monomial_mem_toricIdeal_iff.1 h
   have hw (x : ι →₀ ℕ) : Finsupp.weight (deg ∘ a) x = deg (Finsupp.linearCombination ℕ a x) :=
-    Finsupp.weight_comp_eq_apply_linearCombination deg a x
+    (Finsupp.weight_comp deg a x).trans (congrArg deg (Finsupp.weight_eq_linearCombination a x))
   exact (isWeightedHomogeneous_monomial _ _ _ rfl).sub
     (isWeightedHomogeneous_monomial _ _ _ (by rw [hw, hw, huv]))
 

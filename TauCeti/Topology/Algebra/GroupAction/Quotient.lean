@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Bundle
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Homeomorph.Quotient
-public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Subgroup
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.Homeomorph.Quotient
@@ -38,6 +38,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
 * `TauCeti.continuous_section_orbitRelQuotientRec_iff`: the descent of a `G`-invariant section of
   the pullback of a family `V` over the orbit space is continuous, as a map into the total space,
   exactly when the section upstairs is.
+* `MulActionHom.continuous_orbitRelQuotientMap` and `AddActionHom.continuous_orbitRelQuotientMap`:
+  a continuous equivariant map descends to a continuous map of orbit spaces.
 * `MulActionHom.isEmbedding_orbitRelQuotientMap`: an equivariant embedding descends to an
   embedding of orbit spaces when the acting-group map is surjective and the target action is by
   homeomorphisms.
@@ -45,6 +47,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   `H`-invariant open set moved into itself only by elements of `H`, the map `S / H → X / G` of
   orbit spaces is an open embedding. For `H = ⊥` this recovers
   `TauCeti.isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul`.
+* `Subgroup.orbitRelQuotientContinuousMap`: for a subgroup `K` of `G`, the projection
+  `M ⧸ K → M ⧸ G` of orbit spaces as a continuous map.
 * `TauCeti.MulAction.compactSpace_orbitRelQuotient_of_isCompact`: if a compact set meets every
   orbit, the orbit space is compact.
 * `TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact`: for an action by
@@ -96,6 +100,15 @@ theorem continuous_section_orbitRelQuotientRec_iff {F : Type*}
   simp only [Function.comp_def, MulAction.orbitRelQuotientRec_mk]
 
 end Lift
+
+/-- A continuous equivariant map descends to a continuous map of orbit spaces. -/
+@[to_additive /-- A continuous equivariant map descends to a continuous map of orbit spaces. -/]
+theorem _root_.MulActionHom.continuous_orbitRelQuotientMap
+    {G H X Y : Type*} [Group G] [Group H] [MulAction G X] [MulAction H Y]
+    [TopologicalSpace X] [TopologicalSpace Y] {σ : G → H} (φ : X →ₑ[σ] Y)
+    (hφ : Continuous φ) : Continuous φ.orbitRelQuotientMap :=
+  isQuotientMap_quotient_mk'.continuous_iff.2 <|
+    φ.orbitRelQuotientMap_comp_mk ▸ continuous_quot_mk.comp hφ
 
 section Slice
 
@@ -373,3 +386,33 @@ instance continuousSMul_quotientGroup [SeparatelyContinuousMul G] [ContinuousSMu
     exact continuous_quot_mk.comp continuous_smul
 
 end MulAction.orbitRel.Quotient
+
+namespace Subgroup
+
+variable {G M : Type*} [Group G] [TopologicalSpace M] [MulAction G M]
+
+variable (M) in
+/-- The projection `M ⧸ K → M ⧸ G`, `[x] ↦ [x]`, of orbit spaces for a subgroup `K` of `G`, as a
+continuous map: the map `MulActionHom.orbitRelQuotientMap` induced by the identity of `M`, which is
+the quotient map `Setoid.map_of_le` of the inequality of orbit relations
+(`Setoid.map_of_le_orbitRel_subgroup_le`). As a continuous map it is the base map along which
+bundles over `M ⧸ G` pull back to `M ⧸ K`. -/
+def orbitRelQuotientContinuousMap (K : Subgroup G) :
+    C(MulAction.orbitRel.Quotient K M, MulAction.orbitRel.Quotient G M) :=
+  ⟨MulActionHom.orbitRelQuotientMap (σ := K.subtype) (X := M) (Y := M) ⟨id, fun _ _ ↦ rfl⟩,
+    Setoid.map_of_le_orbitRel_subgroup_le (X := M) K ▸ continuous_map_of_le _⟩
+
+/-- The projection `M ⧸ K → M ⧸ G` sends the `K`-orbit of `x` to its `G`-orbit. -/
+@[simp]
+theorem orbitRelQuotientContinuousMap_mk (K : Subgroup G) (x : M) :
+    K.orbitRelQuotientContinuousMap M (Quotient.mk _ x) = Quotient.mk _ x :=
+  MulActionHom.orbitRelQuotientMap_mk _ x
+
+/-- As a function, the continuous projection `M ⧸ K → M ⧸ G` is the map of orbit spaces induced
+by the identity of `M`. -/
+theorem coe_orbitRelQuotientContinuousMap (K : Subgroup G) :
+    ⇑(K.orbitRelQuotientContinuousMap M) =
+      MulActionHom.orbitRelQuotientMap (σ := K.subtype) (X := M) (Y := M) ⟨id, fun _ _ ↦ rfl⟩ :=
+  (rfl)
+
+end Subgroup

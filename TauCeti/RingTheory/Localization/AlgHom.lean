@@ -23,6 +23,8 @@ the `R`-points of `Spec A` at which `f` takes a unit value.
   at `M` is `{x | ∀ m ∈ M, IsUnit (x m)}`.
 * `IsLocalization.Away.range_comp_toAlgHom`: for a localization away from `f`, the image is
   `{x | IsUnit (x f)}`.
+* `AlgHom.extendScalarsOfIsLocalizationEquiv`: scalar extension and restriction give a bijection
+  `(A →ₐ[R] B) ≃ (A →ₐ[S] B)` whenever `S` is a localization of `R` at a submonoid `M`.
 -/
 
 public section
@@ -54,3 +56,30 @@ theorem IsLocalization.Away.range_comp_toAlgHom (f : A) [IsLocalization.Away f B
   refine ⟨fun hx ↦ hx f (Submonoid.mem_powers f), ?_⟩
   rintro hx _ ⟨n, rfl⟩
   simpa only [map_pow] using hx.pow n
+
+section ExtendScalars
+
+variable {R : Type*} [CommSemiring R] (M : Submonoid R) (S : Type*) [CommSemiring S]
+  [Algebra R S] [IsLocalization M S] {A B : Type*} [Semiring A] [Semiring B]
+  [Algebra R A] [Algebra S A] [IsScalarTower R S A]
+  [Algebra R B] [Algebra S B] [IsScalarTower R S B]
+
+/-- Extending and restricting scalars along a localization `R → S` at a submonoid `M` gives a
+canonical equivalence `(A →ₐ[R] B) ≃ (A →ₐ[S] B)`. -/
+noncomputable def AlgHom.extendScalarsOfIsLocalizationEquiv : (A →ₐ[R] B) ≃ (A →ₐ[S] B) where
+  toFun γ := γ.extendScalarsOfIsLocalization S M
+  invFun f := f.restrictScalars R
+  left_inv _ := AlgHom.ext fun _ ↦ rfl
+  right_inv _ := AlgHom.ext fun _ ↦ rfl
+
+@[simp]
+theorem AlgHom.extendScalarsOfIsLocalizationEquiv_apply (γ : A →ₐ[R] B) (x : A) :
+    AlgHom.extendScalarsOfIsLocalizationEquiv M S γ x = γ x := by
+  rfl
+
+@[simp]
+theorem AlgHom.extendScalarsOfIsLocalizationEquiv_symm_apply (f : A →ₐ[S] B) (x : A) :
+    (AlgHom.extendScalarsOfIsLocalizationEquiv M S).symm f x = f x := by
+  rfl
+
+end ExtendScalars

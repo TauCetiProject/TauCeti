@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.SquareCha
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
+import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
@@ -215,6 +216,25 @@ theorem testLocalization_apply_of_notMem (i : ι) (j : Fin (Module.finrank ℝ F
     A.testLocalization i j s y = 0 := by
   simp [testLocalization, A.localizationCLM_apply_of_notMem _ _ _ _ hy]
 
+/-- The localization of a bundle test vanishes at every point of the model space where the
+`i`-th cutoff, read in the `i`-th chart, vanishes, and off the chart target. -/
+theorem testLocalization_apply_eq_zero (i : ι) (j : Fin (Module.finrank ℝ F))
+    (s : BundleTest I F V) {y : E}
+    (hy : y ∈ (A.chartData i).chart.target → A.cutoff i ((A.chartData i).chart.symm y) = 0) :
+    A.testLocalization i j s y = 0 := by
+  by_cases hyc : y ∈ (A.chartData i).chart.target
+  · rw [A.testLocalization_apply_of_mem i j s hyc, hy hyc, zero_mul, Complex.ofReal_zero]
+  · exact A.testLocalization_apply_of_notMem i j s hyc
+
+open scoped ComplexConjugate in
+/-- The localizations of bundle tests take real values. -/
+@[simp]
+theorem conj_testLocalization_apply (i : ι) (j : Fin (Module.finrank ℝ F)) (s : BundleTest I F V)
+    (y : E) : conj (A.testLocalization i j s y) = A.testLocalization i j s y := by
+  by_cases hy : y ∈ (A.chartData i).chart.target
+  · rw [A.testLocalization_apply_of_mem i j s hy, Complex.conj_ofReal]
+  · rw [A.testLocalization_apply_of_notMem i j s hy, map_zero]
+
 /-- The functional `s ↦ ∑ᵢⱼ Re vᵢⱼ (sᵢⱼ)` on bundle tests. -/
 private def reconstructionCLM (v : ι × Fin (Module.finrank ℝ F) → 𝓢'(E, ℂ)) :
     BundleTest I F V →L_c[ℝ] ℝ where
@@ -333,6 +353,29 @@ theorem localization_apply (i : ι) (j : Fin (Module.finrank ℝ F)) (T : Bundle
       (A.chartData i).contMDiffOn_chart (A.chartData i).source_subset T
         (Module.finBasis ℝ F j)).cutoffTempered (A.chartCutoff i) :=
   (rfl)
+
+omit [IsManifold I ∞ M] [T2Space M] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V I] in
+/-- There is a Schwartz function equal to `1` on every chart support `A.chartSupport i`: these are
+finitely many compact sets. -/
+theorem exists_schwartzMap_eqOn_one_chartSupport :
+    ∃ φ : 𝓢(E, ℂ), ∀ i, EqOn φ 1 (A.chartSupport i) := by
+  obtain ⟨φ, -, -, hφ1⟩ :=
+    (isCompact_iUnion fun i ↦ (A.chartSupport i).isCompact).exists_schwartzMap_cutoff isOpen_univ
+      (subset_univ _)
+  exact ⟨φ, fun i y hy ↦ hφ1.self_of_nhdsSet y (mem_iUnion_of_mem i hy)⟩
+
+/-- **Localizations are fixed by cutoffs equal to one on the chart supports.** If a function `g` of
+temperate growth equals `1` on the compact set `A.chartSupport i`, then multiplication by `g` fixes
+every localization `χᵢ Tᵢⱼ` of a functional `T` on bundle tests in the `i`-th chart. -/
+theorem smulLeftCLM_localization_of_eqOn_one {g : E → ℂ} (hg : g.HasTemperateGrowth) {i : ι}
+    (hgi : EqOn g 1 (A.chartSupport i)) (j : Fin (Module.finrank ℝ F))
+    (T : BundleTest I F V →L_c[ℝ] ℝ) :
+    TemperedDistribution.smulLeftCLM ℂ g (A.localization i j T) = A.localization i j T := by
+  rw [localization_apply]
+  exact Distribution.smulLeftCLM_cutoffTempered_of_eqOn_one _ _ hg
+    (hgi.mono (A.tsupport_chartCutoff_subset i))
 
 /-- The localization, in the slot `(i, j)`, of the test `φ • v` extended through the `i`-th chart
 and frame is `bⱼ*(v) χᵢ φ`, where `χᵢ` is read in the chart and `(bⱼ*)` is the dual basis of the
@@ -453,6 +496,14 @@ theorem reconstruction_localization (T : BundleTest I F V →L_c[ℝ] ℝ) :
   simp only [localization_apply_testLocalization, ofReal_re, ← map_sum,
     TestFunction.sum_postcompCLM_toSpanSingleton_coord, hi]
 
+/-- The reconstruction of `i` times the localizations of a real functional vanishes: the pairing of
+a localization of `T` with the localization of a bundle test in the same slot is real. -/
+@[simp]
+theorem reconstruction_I_smul_localization (T : BundleTest I F V →L_c[ℝ] ℝ) :
+    A.reconstruction (fun k ↦ Complex.I • A.localization k.1 k.2 T) = 0 := by
+  ext s
+  simp [reconstruction_apply, localization_apply_testLocalization]
+
 /-- **Functionals on bundle tests are determined by their localizations.** -/
 theorem ext_localization {T T' : BundleTest I F V →L_c[ℝ] ℝ}
     (h : ∀ i j, A.localization i j T = A.localization i j T') : T = T' := by
@@ -475,6 +526,19 @@ private theorem exists_localization_apply (i : ι) (j : Fin (Module.finrank ℝ 
     rw [localization_apply, Distribution.cutoffTempered_def, Distribution.complexPairing_apply,
       Bundle.Trivialization.chartComponent_apply, Bundle.Trivialization.chartComponent_apply]⟩
 
+/-- A value of the localization of a reconstruction only involves finitely many values of the
+reconstructed tempered distributions, so it depends continuously on them: if every value
+`v x k ψ` depends continuously on `x`, then so does every value of the localizations of the
+reconstruction of `v x`. -/
+theorem continuous_localization_reconstruction_apply {X : Type*} [TopologicalSpace X]
+    (v : X → ι × Fin (Module.finrank ℝ F) → 𝓢'(E, ℂ))
+    (hv : ∀ k (ψ : 𝓢(E, ℂ)), Continuous fun x ↦ v x k ψ) (k : ι × Fin (Module.finrank ℝ F))
+    (ψ : 𝓢(E, ℂ)) : Continuous fun x ↦ A.localization k.1 k.2 (A.reconstruction (v x)) ψ := by
+  obtain ⟨g, g', hg⟩ := A.exists_localization_apply k.1 k.2 ψ
+  simp only [hg, reconstruction_apply]
+  refine ((continuous_ofReal.comp ?_).add (continuous_const.mul (continuous_ofReal.comp ?_))) <;>
+    exact continuous_finsetSum _ fun l _ ↦ continuous_re.comp (hv l _)
+
 /-- **Being a tuple of localizations is a closed condition.** Let `v x` be a tuple of tempered
 distributions depending on a parameter `x` in a topological space, such that each value
 `v x k ψ` on a Schwartz function depends continuously on `x`. Then the parameters for which
@@ -492,11 +556,8 @@ theorem isClosed_setOf_forall_localization_reconstruction_eq {X : Type*} [Topolo
     simp only [mem_iInter, Set.mem_ofPred_eq]
     exact forall_congr' fun k ↦ ⟨fun h ψ ↦ by rw [h], fun h ↦ ContinuousLinearMap.ext h⟩
   rw [h]
-  refine isClosed_iInter fun k ↦ isClosed_iInter fun ψ ↦ isClosed_eq ?_ (hv k ψ)
-  obtain ⟨g, g', hg⟩ := A.exists_localization_apply k.1 k.2 ψ
-  simp only [hg, reconstruction_apply]
-  refine ((continuous_ofReal.comp ?_).add (continuous_const.mul (continuous_ofReal.comp ?_))) <;>
-    exact continuous_finsetSum _ fun l _ ↦ continuous_re.comp (hv l _)
+  exact isClosed_iInter fun k ↦ isClosed_iInter fun ψ ↦
+    isClosed_eq (A.continuous_localization_reconstruction_apply v hv k ψ) (hv k ψ)
 
 /-! ### Sobolev regularity and the Sobolev spaces -/
 

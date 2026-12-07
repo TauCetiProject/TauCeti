@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupAlgGeom.FreeVariables
-public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.StandardMap
+public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard.Map
 public import TauCeti.GroupTheory.LimitGroup.NTQ.Regular
 
 /-!

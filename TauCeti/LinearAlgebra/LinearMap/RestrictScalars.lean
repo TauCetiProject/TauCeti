@@ -38,6 +38,9 @@ corresponding sequence of the underlying `R`-linear maps
 When `S` is a finite `R`-module, the kernel and cokernel of the underlying `R`-linear map are
 finite over `R` as soon as those of `f` are finite over `S`
 (`LinearMap.finite_ker_restrictScalars`, `LinearMap.finite_quotient_range_restrictScalars`).
+Conversely, the kernel and cokernel of `f` are finite over `S` as soon as those of the underlying
+`R`-linear map are finite over `R` (`LinearMap.finite_ker_of_restrictScalars`,
+`LinearMap.finite_quotient_range_of_restrictScalars`).
 
 When every `R`-linear map `M → N` between two `S`-modules automatically commutes with `S`,
 `LinearMap.restrictScalarsEquivOfMapSmul` upgrades `LinearMap.restrictScalarsₗ` to an `R₁`-linear
@@ -49,6 +52,21 @@ public section
 noncomputable section
 
 namespace LinearMap
+
+section GraphRestrictScalars
+
+variable (R : Type*) {S M N : Type*} [Semiring R] [Semiring S] [SMul R S]
+  [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [AddCommMonoid N] [Module R N] [Module S N] [IsScalarTower R S N]
+
+/-- The graph of the underlying `R`-linear map is the original graph with scalars restricted. -/
+@[simp]
+theorem graph_restrictScalars (f : M →ₗ[S] N) :
+    (f.restrictScalars R).graph = f.graph.restrictScalars R := by
+  ext p
+  simp only [Submodule.restrictScalars_mem, mem_graph_iff, restrictScalars_apply]
+
+end GraphRestrictScalars
 
 section Ker
 
@@ -254,6 +272,26 @@ instance finite_quotient_range_restrictScalars [Ring R] [Ring S] [Module R S]
     [Module.Finite S (N ⧸ range f)] : Module.Finite R (N ⧸ range (f.restrictScalars R)) :=
   have : Module.Finite R (N ⧸ range f) := Module.Finite.trans S (N ⧸ range f)
   Module.Finite.equiv (f.cokerRestrictScalarsEquiv R).symm
+
+variable (R) in
+/-- The kernel of an `S`-linear map is finite over `S` if the kernel of the underlying `R`-linear
+map is finite over `R`. -/
+theorem finite_ker_of_restrictScalars [Semiring R] [Semiring S] [SMul R S] [AddCommMonoid M]
+    [Module R M] [Module S M] [IsScalarTower R S M] [AddCommMonoid N] [Module R N] [Module S N]
+    [IsScalarTower R S N] (f : M →ₗ[S] N) [Module.Finite R (ker (f.restrictScalars R))] :
+    Module.Finite S (ker f) :=
+  have : Module.Finite R (ker f) := Module.Finite.equiv (f.kerRestrictScalarsEquiv R).symm
+  Module.Finite.of_restrictScalars_finite R S (ker f)
+
+variable (R) in
+/-- The cokernel of an `S`-linear map is finite over `S` if the cokernel of the underlying
+`R`-linear map is finite over `R`. -/
+theorem finite_quotient_range_of_restrictScalars [Ring R] [Ring S] [SMul R S] [AddCommGroup M]
+    [Module R M] [Module S M] [IsScalarTower R S M] [AddCommGroup N] [Module R N] [Module S N]
+    [IsScalarTower R S N] (f : M →ₗ[S] N) [Module.Finite R (N ⧸ range (f.restrictScalars R))] :
+    Module.Finite S (N ⧸ range f) :=
+  have : Module.Finite R (N ⧸ range f) := Module.Finite.equiv (f.cokerRestrictScalarsEquiv R)
+  Module.Finite.of_restrictScalars_finite R S (N ⧸ range f)
 
 end Finite
 

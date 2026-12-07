@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Matrix.SampleSecondMoment
 public import TauCeti.Combinatorics.TraceWord.Bipartite.Basic
 public import TauCeti.LinearAlgebra.Matrix.Trace.Pow
 public import TauCeti.Probability.Independence.Integration
+import TauCeti.Data.Finset.Card
 import TauCeti.Data.Fintype.SmallRange
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
@@ -42,6 +44,9 @@ with `p / n` bounded.
   zero integrals, a bipartite word reading some position exactly once has integral zero.
 * `TauCeti.Probability.integrable_prod_apply_mul_star_apply`: for entries in `L²ᵏ`, the product
   along a bipartite word of half-length `k` is integrable.
+* `ProbabilityTheory.iIndepFun.integral_finsetSum_prod_apply_mul_star_apply`: for independent
+  centred entries in `L²ᵏ`, the expected sum over a finite family of bipartite words is the sum
+  of the expectations of its words reading each of their positions at least twice.
 * `TauCeti.Probability.integral_trace_mul_conjTranspose_pow`: for independent centred entries in
   `L²ᵏ`, the expected trace of `(X Xᴴ) ^ k` is the sum, over the bipartite words reading each of
   their positions at least twice, of their expectations.
@@ -54,6 +59,9 @@ with `p / n` bounded.
   entries, a bipartite word of half-length `k` reading each of its `e` positions at least twice,
   whose entries read `d` times have `d`-th absolute moments at most `b ^ (d - 2) * c`, has
   expected product of norm at most `c ^ e * b ^ (2 * k - 2 * e)`.
+* `ProbabilityTheory.iIndepFun.norm_integral_prod_mul_star_le_of_norm_le`: the same bound with
+  `c = min v (K ^ 2)` and `b = K` for entries bounded by `K` with second absolute moments at
+  most `v`.
 * `TauCeti.Probability.norm_inv_mul_integral_trace_pow_sampleCovariance_sub_sum_le`: for
   independent centred entries whose `2k`th absolute moments are bounded by `B`, the normalized
   moment `(card p)⁻¹ E tr Sᵏ` minus the contribution of the words with `k + 1` row and column
@@ -141,6 +149,31 @@ theorem integrable_prod_apply_mul_star_apply {k : ℕ} (hk : k ≠ 0)
     rw [card_univ_sum_fin]
     exact_mod_cast hfactor s
 
+/-- **Expected sums of bipartite words.** Let the entries of a random rectangular matrix `X` be
+independent, centred and in `L²ᵏ`. For every finite family `S` of bipartite words of half-length
+`k`, the expected sum over `S` of the products of the entries `X (u t) (v t)` and conjugate entries
+`star (X (u (t + 1)) (v t))` along the words is the sum of the expected products over the words of
+`S` reading each of their positions at least twice: the words reading some position exactly once
+contribute zero. -/
+theorem _root_.ProbabilityTheory.iIndepFun.integral_finsetSum_prod_apply_mul_star_apply
+    [DecidableEq p] [DecidableEq n]
+    (hindep : iIndepFun (fun ij : p × n ↦ fun ω ↦ X ω ij.1 ij.2) P)
+    (hX : ∀ i j, ∫ ω, X ω i j ∂P = 0) {k : ℕ} (hXk : ∀ i j, MemLp (fun ω ↦ X ω i j) (2 * k) P)
+    (S : Finset ((Fin k → p) × (Fin k → n))) :
+    ∫ ω, ∑ w ∈ S, ∏ t, X ω (w.1 t) (w.2 t) * star (X ω (w.1 (finRotate k t)) (w.2 t)) ∂P =
+      ∑ w ∈ S with ∀ a, ∃ b ≠ a, bipartiteEdge w.1 w.2 b = bipartiteEdge w.1 w.2 a,
+        ∫ ω, ∏ t, X ω (w.1 t) (w.2 t) * star (X ω (w.1 (finRotate k t)) (w.2 t)) ∂P := by
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  rw [integral_finsetSum _ fun w _ ↦ ?_]
+  · refine (Finset.sum_filter_of_ne fun w _ hw a ↦ ?_).symm
+    by_contra! h
+    exact hw (integral_prod_apply_mul_star_apply_eq_zero
+      (fun i j ↦ (hXk i j).aestronglyMeasurable.aemeasurable) hindep hX w.1 w.2
+      fun b hb ↦ by_contra fun hba ↦ h b hba hb)
+  · rcases eq_or_ne k 0 with rfl | hk
+    · simp
+    · exact integrable_prod_apply_mul_star_apply hk hXk w.1 w.2
+
 /-- **Trace-word expansion of sample covariance moments.** Let the entries of a random
 rectangular matrix `X` be independent, centred and in `L²ᵏ`, `k ≠ 0`. Then the expected trace of
 `(X Xᴴ) ^ k` is the sum, over the bipartite words `u, v` that read each of their positions at
@@ -156,16 +189,10 @@ theorem integral_trace_mul_conjTranspose_pow [Fintype p] [DecidableEq p] [Fintyp
       ∑ u : Fin k → p, ∑ v : Fin k → n with
         ∀ a, ∃ b ≠ a, bipartiteEdge u v b = bipartiteEdge u v a,
         ∫ ω, ∏ t, X ω (u t) (v t) * star (X ω (u (finRotate k t)) (v t)) ∂P := by
-  have hint := integrable_prod_apply_mul_star_apply hk hXk
-  simp_rw [trace_mul_conjTranspose_pow_eq_sum_prod _ hk]
-  rw [integral_finsetSum _ fun u _ ↦ integrable_finsetSum _ fun v _ ↦ hint u v]
-  refine Finset.sum_congr rfl fun u _ ↦ ?_
-  rw [integral_finsetSum _ fun v _ ↦ hint u v]
-  refine (Finset.sum_filter_of_ne fun v _ hv a ↦ ?_).symm
-  by_contra! h
-  exact hv (integral_prod_apply_mul_star_apply_eq_zero
-    (fun i j ↦ (hXk i j).aestronglyMeasurable.aemeasurable) hindep hX u v
-    fun b hb ↦ by_contra fun hba ↦ h b hba hb)
+  have h := hindep.integral_finsetSum_prod_apply_mul_star_apply hX hXk Finset.univ
+  simp only [Fintype.sum_prod_type, Finset.sum_filter] at h
+  simp_rw [trace_mul_conjTranspose_pow_eq_sum_prod _ hk, Finset.sum_filter]
+  exact h
 
 /-- **Trace-word expansion of sample covariance moments**, normalized: under the hypotheses of
 `TauCeti.Probability.integral_trace_mul_conjTranspose_pow`, the expected trace of the `k`-th
@@ -245,6 +272,30 @@ theorem norm_integral_prod_mul_star_le_of_no_singleton_edge [DecidableEq p] [Dec
     hXm huv (fun a ↦ (measurable_readFactor a).aestronglyMeasurable)
     fun a ↦ by simpa only [norm_readFactor, prod_const] using hmom a
   rwa [← card_univ, card_univ_sum_fin] at h
+
+/-- **Expected bipartite words with bounded entries.** Let the entries of `X` be independent, and
+let the bipartite word `u, w` of half-length `k` read each of its positions at least twice. If
+the entries read are almost everywhere measurable, bounded by `K` in norm almost surely and have
+second absolute moments at most `v`, then the expected product along the word has norm at most
+`min v (K ^ 2) ^ e * K ^ (2 * k - 2 * e)`, where `e` is the number of distinct positions read. -/
+theorem _root_.ProbabilityTheory.iIndepFun.norm_integral_prod_mul_star_le_of_norm_le
+    [DecidableEq p] [DecidableEq n]
+    (hindep : iIndepFun (fun ij : p × n ↦ fun ω ↦ X ω ij.1 ij.2) P) {u : Fin k → p}
+    {w : Fin k → n} {K v : ℝ}
+    (hXm : ∀ a, AEMeasurable (fun ω ↦ X ω (bipartiteEdge u w a).1 (bipartiteEdge u w a).2) P)
+    (hXK : ∀ a, ∀ᵐ ω ∂P, ‖X ω (bipartiteEdge u w a).1 (bipartiteEdge u w a).2‖ ≤ K)
+    (hXv : ∀ a, ∫ ω, ‖X ω (bipartiteEdge u w a).1 (bipartiteEdge u w a).2‖ ^ 2 ∂P ≤ v)
+    (huw : ∀ a, ∃ a' ≠ a, bipartiteEdge u w a' = bipartiteEdge u w a) :
+    ‖∫ ω, ∏ t, X ω (u t) (w t) * star (X ω (u (finRotate k t)) (w t)) ∂P‖ ≤
+      min v (K ^ 2) ^ #(univ.image (bipartiteEdge u w)) *
+        K ^ (2 * k - 2 * #(univ.image (bipartiteEdge u w))) := by
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  -- A position read `d ≥ 2` times contributes at most `K ^ (d - 2) * min v (K ^ 2)`.
+  refine norm_integral_prod_mul_star_le_of_no_singleton_edge hindep hXm huw fun a ↦ ?_
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le'
+    (two_le_card_filter_eq_of_no_singleton_fiber huw _ (mem_image_of_mem _ (mem_univ a)))
+  rw [hd, Nat.add_sub_cancel]
+  exact integral_norm_pow_add_two_le (hXK a) (hXv a) d
 
 /-- Under a bound `B` on the `2k`th absolute moments of the entries of `X`, a family `S` of
 bipartite words of half-length `k ≠ 0`, each using at most `a` rows and at most `b` columns, has

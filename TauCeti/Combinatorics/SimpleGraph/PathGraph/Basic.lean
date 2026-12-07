@@ -31,8 +31,8 @@ of `p`. The subgraph spanned by `p` is therefore all of `G`, and Mathlib's
 ## Main results
 
 * `SimpleGraph.neighborFinset_pathGraph`, `SimpleGraph.prod_neighborFinset_pathGraph`,
-  `SimpleGraph.sum_neighborFinset_pathGraph`: the neighbour finset of a vertex of `pathGraph n` and
-  products or sums over it.
+  `SimpleGraph.sum_neighborFinset_pathGraph`, `SimpleGraph.degree_pathGraph`: the neighbour finset
+  of a vertex of `pathGraph n`, products or sums over it, and its degree.
 * `SimpleGraph.IsTree.nonempty_iso_pathGraph_of_degree_le_two`: a finite tree of maximum degree two
   is isomorphic to the path graph on its vertices.
 * `SimpleGraph.Iso.adj_iff_of_pathGraph`: adjacency read through such a numbering is
@@ -95,6 +95,14 @@ theorem prod_neighborFinset_pathGraph {M : Type*} [CommMonoid M] {n : ℕ} (f : 
   rw [neighborFinset_pathGraph, Finset.prod_union]
   · congr 1 <;> split_ifs <;> simp
   · split_ifs <;> simp [Fin.ext_iff]
+
+/-- **Degree of a vertex in a path graph**: one for the predecessor (when `0 < v`) plus one for
+the successor (when `v + 1 < n`). -/
+theorem degree_pathGraph {n : ℕ} (v : Fin n) [Fintype ((pathGraph n).neighborSet v)] :
+    (pathGraph n).degree v =
+      (if 0 < (v : ℕ) then 1 else 0) + (if (v : ℕ) + 1 < n then 1 else 0) := by
+  rw [← card_neighborFinset_eq_degree, Finset.card_eq_sum_ones, sum_neighborFinset_pathGraph]
+  split_ifs <;> rfl
 
 variable {V : Type*} {G : SimpleGraph V}
 

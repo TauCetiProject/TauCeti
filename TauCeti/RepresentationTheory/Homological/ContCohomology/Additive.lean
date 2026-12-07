@@ -241,8 +241,8 @@ theorem coeffMap_nsmulAddMonoidHom {M : Type v} [AddCommGroup M] [TopologicalSpa
     refine (nsmulAddMonoidHom_apply k m).trans ?_
     have hs : (((k : ℤ) • 𝟙 (ofDiscreteModule ℤ G M)).hom m) = k • m :=
       (DFunLike.congr_fun (TopRep.hom_smul (k : ℤ) (𝟙 (ofDiscreteModule ℤ G M))) m).trans
-        ((ContIntertwiningMap.smul_apply (k : ℤ)
-          (𝟙 (ofDiscreteModule ℤ G M) : ofDiscreteModule ℤ G M ⟶ _).hom m).trans
+        ((smul_apply (𝟙 (ofDiscreteModule ℤ G M) : ofDiscreteModule ℤ G M ⟶ _).hom (k : ℤ)
+          m).trans
           ((congrArg (fun a : M ↦ (k : ℤ) • a) (TopRep.id_apply (ofDiscreteModule ℤ G M) m)).trans
             (Nat.cast_smul_eq_nsmul ℤ k m)))
     exact hs.symm.trans (congrArg (fun f : ofDiscreteModule ℤ G M ⟶ _ ↦ f.hom m)
@@ -298,14 +298,14 @@ private theorem map_ofDiscreteModulePair_symm_comp_map_ofDiscreteModulePair
     [DistribMulAction H N] [SMulCommClass H R N] [ContinuousSMul R N]
     (f : M ≃ₗ[R] N) (hf : ∀ (h : H) (m : M), f (e h • m) = h • f m)
     (hf' : ∀ (g : G) (n : N), f.symm (e.symm g • n) = g • f.symm n) (n : ℕ) :
-    map (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
-        (ofDiscreteModulePair (ContinuousMonoidHom.toContinuousMonoidHom e.symm : G →* H)
+    map (ContinuousMonoidHom.ofClass e.symm)
+        (ofDiscreteModulePair (ContinuousMonoidHom.ofClass e.symm : G →* H)
           f.symm.toLinearMap hf') n ≫
-      map (ContinuousMonoidHom.toContinuousMonoidHom e)
-        (ofDiscreteModulePair (ContinuousMonoidHom.toContinuousMonoidHom e : H →* G)
+      map (ContinuousMonoidHom.ofClass e)
+        (ofDiscreteModulePair (ContinuousMonoidHom.ofClass e : H →* G)
           f.toLinearMap hf) n = 𝟙 _ := by
-  let φ : H →ₜ* G := ContinuousMonoidHom.toContinuousMonoidHom e
-  let ψ : G →ₜ* H := ContinuousMonoidHom.toContinuousMonoidHom e.symm
+  let φ : H →ₜ* G := ContinuousMonoidHom.ofClass e
+  let ψ : G →ₜ* H := ContinuousMonoidHom.ofClass e.symm
   have hψφ : ψ.comp φ = ContinuousMonoidHom.id H := by
     ext h
     exact e.symm_apply_apply h
@@ -340,16 +340,16 @@ theorem map_ofDiscreteModulePair_bijective_of_continuousMulEquiv
     [AddCommGroup N] [Module R N] [TopologicalSpace N] [DiscreteTopology N]
     [DistribMulAction H N] [SMulCommClass H R N] [ContinuousSMul R N]
     (f : M ≃ₗ[R] N) (hf : ∀ (h : H) (m : M), f (e h • m) = h • f m) (n : ℕ) :
-    Function.Bijective (map (ContinuousMonoidHom.toContinuousMonoidHom e)
-      (ofDiscreteModulePair (ContinuousMonoidHom.toContinuousMonoidHom e : H →* G)
+    Function.Bijective (map (ContinuousMonoidHom.ofClass e)
+      (ofDiscreteModulePair (ContinuousMonoidHom.ofClass e : H →* G)
         f.toLinearMap hf) n) := by
   have hf' : ∀ (g : G) (n : N), f.symm (e.symm g • n) = g • f.symm n := fun g n =>
     f.injective <| by simpa using (hf (e.symm g) (f.symm n)).symm
   -- the two maps are mutually inverse, by the same computation at `e` and at `e⁻¹`
   have hBA := map_ofDiscreteModulePair_symm_comp_map_ofDiscreteModulePair e f hf hf' n
   have hAB := map_ofDiscreteModulePair_symm_comp_map_ofDiscreteModulePair e.symm f.symm hf' hf n
-  have : IsIso (map (ContinuousMonoidHom.toContinuousMonoidHom e)
-      (ofDiscreteModulePair (ContinuousMonoidHom.toContinuousMonoidHom e : H →* G)
+  have : IsIso (map (ContinuousMonoidHom.ofClass e)
+      (ofDiscreteModulePair (ContinuousMonoidHom.ofClass e : H →* G)
         f.toLinearMap hf) n) := ⟨_, hAB, hBA⟩
   exact ConcreteCategory.bijective_of_isIso _
 
@@ -385,6 +385,13 @@ private theorem coeffMap_smul {X Y : TopRep R G} (r : R) (f : X ⟶ Y) (n : ℕ)
 noncomputable instance continuousCohomologyFunctor_linear (n : ℕ) :
     (continuousCohomologyFunctor R G n).Linear R where
   map_smul f r := coeffMap_smul R G r f n
+
+variable {R G} in
+/-- A scalar multiple of the coefficient identity induces the same scalar on cohomology. -/
+@[simp]
+theorem coeffMap_smul_id (X : TopRep R G) (r : R) (n : ℕ) :
+    coeffMap (r • 𝟙 X) n = r • 𝟙 (continuousCohomology n X) := by
+  rw [coeffMap_smul, coeffMap_id]
 
 end Linear
 

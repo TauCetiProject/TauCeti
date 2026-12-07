@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.End
 public import TauCeti.CategoryTheory.Linear.HomCokernel.Basic
 public import Mathlib.Algebra.Module.ULift
 public import TauCeti.Algebra.Module.AuslanderReiten.DualPresentation
-import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Defect
+import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Defect.Basic
 import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
 
 /-!
@@ -56,8 +56,9 @@ theorem rightTransposeRep_comp {P P' : Type max u v} [AddCommGroup P] [Module A�
 @[simp↓]
 theorem rightTransposeRep_smul {P : Type max u v} [AddCommGroup P] [Module Aᵐᵒᵖ P]
     (a : A) (g : P →ₗ[Aᵐᵒᵖ] A) :
-    rightTransposeRep (a • g) = rightTransposeRep g ≫ (rightRegularEnd.{u, v} a).asHom := by
-  simp [rightTransposeRep, LinearMap.smul_eq_mulLeft_comp, rightRegularEnd_asHom,
+    rightTransposeRep (a • g) =
+      rightTransposeRep g ≫ (rightRegularEndRingEquiv.{u, v} a).asHom := by
+  simp [rightTransposeRep, LinearMap.smul_eq_mulLeft_comp, rightRegularEndRingEquiv_apply_asHom,
     ← ModuleCat.ofHom_comp, LinearMap.comp_assoc]
 
 variable (Q : FiniteProjectivePresentation N)

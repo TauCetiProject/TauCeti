@@ -58,8 +58,9 @@ abstract algebra, where invertibility makes the factor an element of the unitary
   equivariance; `Units.polarUnitary_neg`: the unitary factor is odd.
 * `Units.coe_polarUnitary_map`: naturality of the unitary factor for unital star ring
   homomorphisms.
-* `Units.polarUnitary_mul_eq_mul_polarUnitary`: the unitary factor intertwines any two
-  self-adjoint elements that `a` intertwines.
+* `Units.polarUnitary_mul_eq_mul_polarUnitary`,
+  `Units.polarUnitary_mul_eq_mul_polarUnitary_of_mem_unitary`: the unitary factor intertwines any
+  two self-adjoint elements, and any two unitary elements, that `a` intertwines.
 
 ## References
 
@@ -80,7 +81,7 @@ open scoped NNReal
 variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [StarOrderedRing A]
 
 variable [TopologicalSpace A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A] [IsSemitopologicalRing A] [T2Space A]
+  [IsSemitopologicalRing A] [T2Space A]
 
 namespace CFC
 
@@ -209,6 +210,18 @@ theorem polarUnitary_mul_sqrt_star_mul :
       Unitary.mul_star_self_of_mem a.polarUnitary.property,
     one_mul, sqrt_mul_star_mul_polarUnitary]
 
+/-- For invertible `x` and strictly positive `b`, the right polar decomposition of
+`sqrt b * x` has positive factor `sqrt (star x * b * x)`. -/
+theorem _root_.IsUnit.exists_unitary_mul_sqrt_star_left_conjugate {b x : A} (hx : IsUnit x)
+    (hb : IsStrictlyPositive b) :
+    ∃ u : unitary A, (u : A) * CFC.sqrt (star x * b * x) = CFC.sqrt b * x := by
+  obtain ⟨y, hy⟩ := hb.sqrt.isUnit.mul hx
+  have hy' : star (y : A) * (y : A) = star x * b * x := by
+    rw [hy, star_mul, hb.sqrt.isSelfAdjoint.star_eq, mul_assoc (star x) (CFC.sqrt b),
+      ← mul_assoc (CFC.sqrt b), CFC.sqrt_mul_sqrt_self _ hb.nonneg, mul_assoc]
+  rw [← hy', ← hy]
+  exact ⟨y.polarUnitary, y.polarUnitary_mul_sqrt_star_mul⟩
+
 /-- **Uniqueness of the right positive factor.** If `a = v q` with `v` unitary and `q ≥ 0`, then
 `q` is `√(a⋆ a)`. -/
 theorem sqrt_star_mul_eq_of_mul_eq {q : A} (hq : 0 ≤ q) {v : unitary A} (h : v * q = a) :
@@ -300,7 +313,7 @@ theorem sqrt_unitary_mul_mul_unitary (v w : unitary A) :
 of `a` to the unitary factor of the image of `a`. -/
 theorem coe_polarUnitary_map {B : Type*} [PartialOrder B] [Ring B] [StarRing B]
     [StarOrderedRing B] [TopologicalSpace B] [Algebra ℝ B]
-    [ContinuousFunctionalCalculus ℝ B IsSelfAdjoint] [NonnegSpectrumClass ℝ B]
+    [ContinuousFunctionalCalculus ℝ B IsSelfAdjoint]
     [IsSemitopologicalRing B] [T2Space B] {F : Type*} [FunLike F A B] [RingHomClass F A B]
     [StarHomClass F A B] (φ : F) :
     ((Units.map (φ : A →* B) a).polarUnitary : B) = φ (a.polarUnitary : A) :=
@@ -308,15 +321,15 @@ theorem coe_polarUnitary_map {B : Type*} [PartialOrder B] [Ring B] [StarRing B]
     _ (map_nonneg φ (CFC.sqrt_nonneg ((a : A) * star (a : A))))
     (by simp [← map_mul, sqrt_mul_star_mul_polarUnitary]))
 
-/-- **The unitary factor intertwines what `a` intertwines.** If `a x = y a` for self-adjoint `x`
-and `y`, then also `u x = y u` for the unitary factor `u = a.polarUnitary`. In particular, if `a`
-conjugates a projection `p` to a projection `q`, then so does the unitary `u`. -/
-theorem polarUnitary_mul_eq_mul_polarUnitary {x y : A}
-    (hx : IsSelfAdjoint x) (hy : IsSelfAdjoint y) (h : (a : A) * x = y * a) :
+/-- **The unitary factor intertwines what `a` intertwines.** If `a x = y a` and `x a⋆ = a⋆ y`,
+then also `u x = y u` for the unitary factor `u = a.polarUnitary`. The second hypothesis follows
+from the first when `x` and `y` are both self-adjoint
+(`Units.polarUnitary_mul_eq_mul_polarUnitary`) or both unitary
+(`Units.polarUnitary_mul_eq_mul_polarUnitary_of_mem_unitary`). -/
+theorem polarUnitary_mul_eq_mul_polarUnitary_of_mul_star_eq {x y : A}
+    (h : (a : A) * x = y * a) (h' : x * star (a : A) = star (a : A) * y) :
     (a.polarUnitary : A) * x = y * a.polarUnitary := by
   -- `y` commutes with `a a⋆`, hence with its square root and the inverse of that square root.
-  have h' : x * star (a : A) = star (a : A) * y := by
-    simpa only [star_mul, hx.star_eq, hy.star_eq] using congrArg star h
   have hc : Commute ((a : A) * star (a : A)) y := by
     rw [Commute, SemiconjBy, mul_assoc, ← h', ← mul_assoc, h, mul_assoc]
   obtain ⟨s, hs⟩ := (isStrictlyPositive_sqrt_mul_star a).isUnit
@@ -327,5 +340,30 @@ theorem polarUnitary_mul_eq_mul_polarUnitary {x y : A}
       exact (IsSelfAdjoint.mul_star_self (a : A)).commute_cfc hc _
     exact (hs ▸ hsq).units_inv_left
   rw [coe_polarUnitary, mul_assoc, h, ← mul_assoc, hinv.eq, mul_assoc]
+
+/-- **The unitary factor intertwines what `a` intertwines.** If `a x = y a` for self-adjoint `x`
+and `y`, then also `u x = y u` for the unitary factor `u = a.polarUnitary`. In particular, if `a`
+conjugates a projection `p` to a projection `q`, then so does the unitary `u`. -/
+theorem polarUnitary_mul_eq_mul_polarUnitary {x y : A}
+    (hx : IsSelfAdjoint x) (hy : IsSelfAdjoint y) (h : (a : A) * x = y * a) :
+    (a.polarUnitary : A) * x = y * a.polarUnitary :=
+  polarUnitary_mul_eq_mul_polarUnitary_of_mul_star_eq a h <| by
+    simpa only [star_mul, hx.star_eq, hy.star_eq] using congrArg star h
+
+/-- **The unitary factor intertwines the unitaries that `a` intertwines.** If `a x = y a` for
+unitary `x` and `y`, then also `u x = y u` for the unitary factor `u = a.polarUnitary`. In
+particular, if an invertible `a` conjugates a unitary `y` to a unitary `x`, then so does the
+unitary `u`. -/
+theorem polarUnitary_mul_eq_mul_polarUnitary_of_mem_unitary {x y : A}
+    (hx : x ∈ unitary A) (hy : y ∈ unitary A) (h : (a : A) * x = y * a) :
+    (a.polarUnitary : A) * x = y * a.polarUnitary :=
+  polarUnitary_mul_eq_mul_polarUnitary_of_mul_star_eq a h <| by
+    -- `x⋆ a⋆ = a⋆ y⋆`; multiply by `x` on the left and by `y` on the right.
+    have h' : star x * star (a : A) = star (a : A) * star y := by
+      simpa only [star_mul] using congrArg star h
+    calc x * star (a : A) = x * (star (a : A) * star y) * y := by
+          rw [mul_assoc x, mul_assoc (star (a : A)), Unitary.star_mul_self_of_mem hy, mul_one]
+      _ = x * (star x * star (a : A)) * y := by rw [h']
+      _ = star (a : A) * y := by rw [← mul_assoc x, Unitary.mul_star_self_of_mem hx, one_mul]
 
 end Units

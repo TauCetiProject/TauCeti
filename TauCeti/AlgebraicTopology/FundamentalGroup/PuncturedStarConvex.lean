@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 public import TauCeti.AlgebraicTopology.NotSimplyConnected
 public import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
-public import TauCeti.Topology.Homotopy.PuncturedStarConvex
+public import TauCeti.Topology.Homotopy.Punctured.StarConvex
 public import TauCeti.Topology.JordanCurve.Basic
 
 import Mathlib.Analysis.Normed.Module.Convex
@@ -49,6 +49,8 @@ puncture.
   fundamental groups at every point of `V \ {p}`, on the circle or off it. Composed with
   `Circle.fundamentalGroupMulEquiv`, it identifies `π₁(V \ {p}, z)` with `ℤ` by the degree of the
   direction of a loop.
+* `Complex.degree_map_directionFrom_of_eq_circleMap`: a loop of `V \ {p}` going once
+  counterclockwise around a circle about `p` has direction of degree one.
 * `StarConvex.not_simplyConnectedSpace_diff_singleton` and
   `Complex.not_simplyConnectedSpace_units`: so `V \ {p}`, and in particular `ℂˣ`, is not simply
   connected.
@@ -178,7 +180,8 @@ theorem _root_.StarConvex.fundamentalGroupMulEquivInt_sphereLoop (hV : StarConve
     obtain rfl : γ = Circle.expLoop := Path.ext (funext hγ)
     exact Circle.fundamentalGroupMulEquiv_expLoop
   exact key _ ((sphereCircleHomeomorph p hr).apply_symm_apply 1) _ fun t => by
-    simp [Complex.sphereLoop]
+    change (sphereCircleHomeomorph p hr) ((sphereCircleHomeomorph p hr).symm (Circle.expLoop t)) = _
+    simp
 
 /-- A punctured star-convex subset of `ℂ` containing a circle about the puncture is not simply
 connected. -/
@@ -223,6 +226,35 @@ theorem _root_.StarConvex.isCyclic_fundamentalGroup_diff_singleton (hV : StarCon
     isCyclic_of_injective (Circle.fundamentalGroupMulEquiv _).toMonoidHom
       (Circle.fundamentalGroupMulEquiv _).injective
   isCyclic_of_injective _ (hV.fundamentalGroup_map_directionFrom_bijective hr hS z).injective
+
+/-- **A circle about `p` has winding number one around `p`.** A loop `ℓ` of `V \ {p}` tracing
+`s ↦ p + r e^{i(φ + 2πs)}` (`circleMap p r (φ + 2πs)`), once counterclockwise around the circle
+of radius `|r|` about `p`, has direction `Complex.directionFrom p` of degree one. The radius is
+not zero, since the loop avoids `p`. -/
+theorem _root_.Complex.degree_map_directionFrom_of_eq_circleMap {φ : ℝ} {x₀ : ↥(V \ {p})}
+    (ℓ : Path x₀ x₀) (hℓ : ∀ s : unitInterval, (ℓ s : ℂ) = circleMap p r (φ + 2 * Real.pi * s)) :
+    Circle.degree (ℓ.map (p.directionFrom V).continuous) = 1 := by
+  -- The radius is not zero, since `p` is not on the loop.
+  have hr : r ≠ 0 := by
+    rintro rfl
+    exact (ℓ 0).property.2 ((hℓ 0).trans (congrFun (circleMap_zero_radius p) _))
+  -- The unit complex number `r / |r|` is `e^{iψ}`.
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : ℝ, (r : ℂ) / ‖(r : ℂ)‖ = Complex.exp (ψ * Complex.I) := by
+    rcases hr.lt_or_gt with h | h
+    · refine ⟨Real.pi, ?_⟩
+      rw [Complex.exp_pi_mul_I, Complex.norm_real, Real.norm_of_nonpos h.le, Complex.ofReal_neg,
+        div_neg, div_self (Complex.ofReal_ne_zero.2 hr)]
+    · refine ⟨0, ?_⟩
+      rw [Complex.ofReal_zero, zero_mul, Complex.exp_zero, Complex.norm_real,
+        Real.norm_of_nonneg h.le, div_self (Complex.ofReal_ne_zero.2 hr)]
+  refine Circle.degree_eq_of_sub_eq _ (θ := fun s ↦ ψ + (φ + 2 * Real.pi * s)) (by fun_prop)
+    (fun s ↦ ?_) (by simp)
+  apply Circle.ext
+  rw [Path.map_coe, Function.comp_apply, Complex.coe_directionFrom_apply, hℓ, circleMap,
+    add_sub_cancel_left, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, mul_div_right_comm, hψ,
+    ← Complex.exp_add, Circle.coe_exp]
+  push_cast
+  ring_nf
 
 end Complex
 

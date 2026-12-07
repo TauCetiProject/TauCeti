@@ -47,8 +47,14 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   unit continuous linear endomorphism and its inverse undo each other pointwise.
 * `ContinuousLinearMap.mul_self_eq_neg_one_iff_comp_eq_neg_id`: `A * A = -1` in the ring of
   continuous linear endomorphisms is `A ∘ A = -id`.
+* `ContinuousLinearMap.involutive_of_mul_self_eq_one`: a continuous linear endomorphism `f` with
+  `f * f = 1` is involutive.
+* `ContinuousLinearMap.ker_equiv_comp_comp_symm`: the kernel of a conjugate `e ∘ T ∘ f⁻¹` by
+  continuous linear equivalences is the image of the kernel of `T` under `f`.
 * `LinearMap.flip_coeLMₛₗ_comp_apply`: evaluation of the algebraic flip of such a family `μ`,
   `((ContinuousLinearMap.coeLMₛₗ σ₂₃).comp μ).flip y x = μ x y`.
+* `RingHom.map_apply_map_comm`: for a ring homomorphism `F` from a commutative semiring into the
+  continuous linear endomorphisms, the operators `F r` and `F s` commute pointwise.
 -/
 
 public section
@@ -128,6 +134,24 @@ theorem mul_self_eq_neg_one_iff_comp_eq_neg_id {R M : Type*} [Ring R] [Topologic
     A * A = -1 ↔ A.comp A = -ContinuousLinearMap.id R M := by
   rw [mul_def, one_def]
 
+/-- A continuous linear endomorphism `f` with `f * f = 1` is involutive. -/
+theorem involutive_of_mul_self_eq_one {f : M₁ →L[R₁] M₁} (h : f * f = 1) :
+    Function.Involutive f :=
+  fun x ↦ by rw [← mul_apply_eq_comp, h, one_apply_eq_self]
+
+/-- The kernel of a conjugate `e ∘ T ∘ f⁻¹` by continuous linear equivalences `e` and `f` is the
+image of the kernel of `T` under `f`. -/
+theorem ker_equiv_comp_comp_symm {R E F E' F' : Type*} [Semiring R] [TopologicalSpace E]
+    [AddCommMonoid E] [Module R E] [TopologicalSpace F] [AddCommMonoid F] [Module R F]
+    [TopologicalSpace E'] [AddCommMonoid E'] [Module R E'] [TopologicalSpace F']
+    [AddCommMonoid F'] [Module R F'] (e : F ≃L[R] F') (T : E →L[R] F) (f : E ≃L[R] E') :
+    LinearMap.ker ((e : F →L[R] F') ∘L T ∘L (f.symm : E' →L[R] E)).toLinearMap =
+      (LinearMap.ker T.toLinearMap).map (f : E →L[R] E').toLinearMap := by
+  rw [toLinearMap_comp, toLinearMap_comp, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
+    ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap, LinearEquiv.ker_comp,
+    LinearMap.ker_comp, Submodule.comap_equiv_eq_map_symm, ContinuousLinearEquiv.toLinearEquiv_symm,
+    LinearEquiv.symm_symm, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap]
+
 end ContinuousLinearMap
 
 namespace LinearMap
@@ -147,3 +171,17 @@ theorem flip_coeLMₛₗ_comp_apply (μ : M₁ →ₛₗ[σ₁₃] M₂ →SL[σ
   rw [flip_apply, comp_apply, ContinuousLinearMap.coeLMₛₗ_apply, ContinuousLinearMap.coe_coe]
 
 end LinearMap
+
+namespace RingHom
+
+variable {S R M : Type*} [CommSemiring S] [Semiring R] [TopologicalSpace M] [AddCommMonoid M]
+  [Module R M] [ContinuousAdd M]
+
+/-- The operators `F r` and `F s` commute when `F` is a ring homomorphism from a commutative
+semiring into the continuous linear endomorphisms of `M`. -/
+theorem map_apply_map_comm (F : S →+* (M →L[R] M)) (r s : S) (x : M) :
+    F r (F s x) = F s (F r x) := by
+  simpa only [mul_apply_eq_comp] using
+    DFunLike.congr_fun ((Commute.all r s).map F).eq x
+
+end RingHom

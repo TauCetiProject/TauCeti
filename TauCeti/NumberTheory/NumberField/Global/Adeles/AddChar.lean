@@ -7,7 +7,8 @@ module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
-public import TauCeti.NumberTheory.NumberField.AddChar
+public import TauCeti.NumberTheory.NumberField.AddChar.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
@@ -57,13 +58,22 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
   `TauCeti.GlobalNumberFields.finiteAdeleAddChar_apply_of_mem_integralAdeles`: `ψ_f` is
   `e(Tr_{K/ℚ} ·)` on `K` and trivial on `Ô`.
 * `TauCeti.GlobalNumberFields.eq_finiteAdeleAddChar_iff`: these two properties characterize `ψ_f`.
+* `TauCeti.GlobalNumberFields.exists_finiteAdeleAddChar_eq_fourierChar`: the values of `ψ_f` are
+  `exp (2πi q)` with `q ∈ ℚ`.
 * `TauCeti.GlobalNumberFields.finiteAdeleAddChar_finiteAdeleEquiv`: `ψ_f` is invariant under
   transport along isomorphisms of number fields.
-* `TauCeti.GlobalNumberFields.continuous_finiteAdeleAddChar`: `ψ_f` is continuous.
+* `TauCeti.GlobalNumberFields.continuous_finiteAdeleAddChar`: `ψ_f` is continuous, and so is the
+  pairing `(x, y) ↦ ψ_f (x y)` (`TauCeti.GlobalNumberFields.continuous_finiteAdeleAddChar_mul`).
 * `TauCeti.GlobalNumberFields.forall_finiteAdeleAddChar_mul_eq_one_iff`: the annihilator of `Ô`
   under `(z, u) ↦ ψ_f (z u)` is the finite adelic ideal of the inverse different.
+* `TauCeti.GlobalNumberFields.finiteAdeleAddChar_finiteAdeleExtension_mul_eq_one`,
+  `TauCeti.GlobalNumberFields.finiteAdeleAddChar_zhatUnitsMap_mul_eq_one_iff`: the kernel of `ψ_f`
+  is stable under multiplication by the integral finite adeles `Ô_ℚ` of `ℚ`, and units of `Ô_ℚ`
+  do not change it.
 * `TauCeti.GlobalNumberFields.infiniteAdeleTrace_algebraMap`: on `K` the trace of the infinite
   adeles is `Tr_{K/ℚ}`.
+* `TauCeti.GlobalNumberFields.adeleAddChar_algebraMap_mul`: on `ξ y` with `ξ ∈ K`, `ψ` is
+  `ψ_∞ (ξ y_∞) · ψ_f (ξ y_f)`.
 * `TauCeti.GlobalNumberFields.adeleAddChar_algebraMap`: `ψ` is trivial on `K`.
 * `TauCeti.GlobalNumberFields.continuous_adeleAddChar`: `ψ` is continuous.
 * `TauCeti.GlobalNumberFields.adeleAddChar_apply_of_isTotallyComplex`: the formula for `ψ` over a
@@ -73,6 +83,15 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
 
 * J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, in
   J. W. S. Cassels and A. Fröhlich, eds., *Algebraic Number Theory* (1967).
+* grh-lean (https://github.com/lsernau/grh-lean at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic PBC), file
+  `grh/src/Lib/Adelic/Adeles/StrongApproximation.lean`:
+  `exists_finiteAdeleAddChar_eq_fourierChar` is adapted from `New.exists_ψf_eq_fourierChar`, and
+  `adeleAddChar_algebraMap_mul` plays the role of `New.stdAddChar_eq_mul_ψf` there, for the
+  standard character of a totally complex field; file
+  `grh/src/Lib/Shimura/ThetaModuli/PELThetaTori.lean`:
+  `finiteAdeleAddChar_zhatUnitsMap_mul_eq_one_iff` follows `New.Variety.ψf_unit_mul_eq_one_iff`
+  and its density argument.
 -/
 
 public section
@@ -103,6 +122,14 @@ theorem finiteAdeleAddChar_apply_of_sub_mem {a : FiniteAdeleRing (𝓞 K) K} {x 
     (hx : a - algebraMap K (FiniteAdeleRing (𝓞 K) K) x ∈ integralAdeles (𝓞 K) K) :
     finiteAdeleAddChar K a = numberFieldTraceChar K x :=
   extendAddChar_apply_of_sub_mem _ _ hx
+
+/-- **The values of `ψ_f` are rational phases**: `ψ_f (a) = exp (2πi q)` with `q ∈ ℚ`, namely
+`q = Tr_{K/ℚ} x` for any `x ∈ K` with `a - x` integral. -/
+theorem exists_finiteAdeleAddChar_eq_fourierChar (a : FiniteAdeleRing (𝓞 K) K) :
+    ∃ q : ℚ, finiteAdeleAddChar K a = Real.fourierChar q := by
+  obtain ⟨x, -, hx⟩ := exists_algebraMap_mem_and_sub_mem_integralAdeles a Filter.univ_mem
+  exact ⟨Algebra.trace ℚ K x, by
+    rw [finiteAdeleAddChar_apply_of_sub_mem (sub_mem_comm_iff.mp hx), numberFieldTraceChar_apply]⟩
 
 /-- On the diagonal copy of `K`, `ψ_f` is `x ↦ exp (2πi Tr_{K/ℚ} x)`. -/
 @[simp]
@@ -155,6 +182,13 @@ theorem isLocallyConstant_finiteAdeleAddChar : IsLocallyConstant (finiteAdeleAdd
 theorem continuous_finiteAdeleAddChar : Continuous (finiteAdeleAddChar K) :=
   isLocallyConstant_finiteAdeleAddChar.continuous
 
+/-- The pairing `(x, y) ↦ ψ_f (x y)` is continuous. -/
+theorem continuous_finiteAdeleAddChar_mul :
+    Continuous fun p : FiniteAdeleRing (𝓞 K) K × FiniteAdeleRing (𝓞 K) K ↦
+      finiteAdeleAddChar K (LinearMap.mul (FiniteAdeleRing (𝓞 K) K) (FiniteAdeleRing (𝓞 K) K)
+        p.1 p.2) :=
+  continuous_finiteAdeleAddChar.comp continuous_mul
+
 /-- **The annihilator of the integral finite adeles under `ψ_f`.** A finite adele `z` satisfies
 `ψ_f (z u) = 1` for every integral finite adele `u` exactly when `z` lies in the finite adelic
 ideal `𝔇⁻¹ Ô` of the inverse different `𝔇⁻¹ = FractionalIdeal.dual ℤ ℚ 1`. -/
@@ -190,6 +224,34 @@ theorem forall_finiteAdeleAddChar_mul_eq_one_iff (z : FiniteAdeleRing (𝓞 K) K
       (isOpen_integralAdeles (𝓞 K) K).preimage (by fun_prop)
     obtain ⟨_, hy, x, hx, rfl⟩ := mem_closure_iff.mp hcl _ hU (by simp)
     exact ⟨x, hx, hy⟩
+
+/-- `ψ_f` is trivial at every multiple `c b` of a finite adele `b` at which it is trivial by an
+integral finite adele `c ∈ Ô_ℚ` of `ℚ`, read in `𝔸ᶠ[K]` along `ℚ ⊆ K`: this holds for integers
+`c`, as `ψ_f (c b) = ψ_f (b) ^ c`, and the integers are dense in `Ô_ℚ`. -/
+theorem finiteAdeleAddChar_finiteAdeleExtension_mul_eq_one {b : FiniteAdeleRing (𝓞 K) K}
+    (hb : finiteAdeleAddChar K b = 1) (c : integralAdeles ℤ ℚ) :
+    finiteAdeleAddChar K (finiteAdeleExtension ℤ ℚ (𝓞 K) K c * b) = 1 := by
+  refine (denseRange_algebraMap_integralAdeles ℤ ℚ).induction_on c
+    (isClosed_eq (by fun_prop) continuous_const) fun m ↦ ?_
+  rw [Subalgebra.coe_algebraMap, eq_intCast, map_intCast, ← zsmul_eq_mul,
+    AddChar.map_zsmul_eq_zpow, hb, one_zpow]
+
+/-- **Units of `Ô_ℚ` do not change the kernel of `ψ_f`**: for a unit `ε` of the integral finite
+adeles of `ℚ`, read in `𝔸ᶠ[K]` (`NumberField.zhatUnitsMap`), `ψ_f (ε b) = 1` exactly when
+`ψ_f (b) = 1`. -/
+theorem finiteAdeleAddChar_zhatUnitsMap_mul_eq_one_iff (ε : (integralAdeles ℤ ℚ)ˣ)
+    (b : FiniteAdeleRing (𝓞 K) K) :
+    finiteAdeleAddChar K (zhatUnitsMap K ε * b) = 1 ↔ finiteAdeleAddChar K b = 1 := by
+  constructor
+  · intro h
+    have hb : (zhatUnitsMap K ε⁻¹ : FiniteAdeleRing (𝓞 K) K) * (zhatUnitsMap K ε * b) = b := by
+      rw [← mul_assoc, ← Units.val_mul, ← map_mul]
+      simp
+    rw [← hb, coe_zhatUnitsMap]
+    exact finiteAdeleAddChar_finiteAdeleExtension_mul_eq_one h _
+  · intro h
+    rw [coe_zhatUnitsMap]
+    exact finiteAdeleAddChar_finiteAdeleExtension_mul_eq_one h _
 
 /-! ### The infinite part -/
 
@@ -272,6 +334,15 @@ variable {K}
 theorem adeleAddChar_apply (x : 𝔸[K]) :
     adeleAddChar K x = infiniteAdeleAddChar K x.1 * finiteAdeleAddChar K x.2 :=
   AddChar.coprodEquiv_apply _ x
+
+/-- On a multiple `ξ y` with `ξ ∈ K`, the standard character splits into its infinite and finite
+factors `ψ_∞ (ξ y_∞) · ψ_f (ξ y_f)`. -/
+theorem adeleAddChar_algebraMap_mul (ξ : K) (y : 𝔸[K]) :
+    adeleAddChar K (algebraMap K 𝔸[K] ξ * y) =
+      infiniteAdeleAddChar K (algebraMap K (InfiniteAdeleRing K) ξ * y.1) *
+        finiteAdeleAddChar K (algebraMap K (FiniteAdeleRing (𝓞 K) K) ξ * y.2) := by
+  rw [adeleAddChar_apply, Prod.fst_mul, Prod.snd_mul, AdeleRing.algebraMap_fst_def,
+    AdeleRing.algebraMap_snd_def]
 
 /-- **The standard character of the adeles is trivial on `K`**: at `x ∈ K` its infinite and finite
 parts are `exp (-2πi Tr_{K/ℚ} x)` and `exp (2πi Tr_{K/ℚ} x)`. -/

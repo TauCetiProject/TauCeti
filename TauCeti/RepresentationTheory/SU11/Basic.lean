@@ -167,5 +167,15 @@ theorem continuous_iff_entryA_entryB {X : Type*} [TopologicalSpace X] {f : X →
     · exact hb.star
     · exact ha.star
 
+/-- The off-diagonal entry of an element of `SU(1,1)` is strictly smaller in norm than the
+diagonal entry, since `‖a‖ ^ 2 - ‖b‖ ^ 2 = 1`. -/
+theorem norm_entryB_lt_norm_entryA (g : SU11) : ‖g.entryB‖ < ‖g.entryA‖ := by
+  have h := g.norm_entryA_sq_sub_norm_entryB_sq
+  exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by linarith)
+
+/-- The diagonal entry of an element of `SU(1,1)` has positive norm. -/
+theorem norm_entryA_pos (g : SU11) : 0 < ‖g.entryA‖ :=
+  (norm_nonneg g.entryB).trans_lt g.norm_entryB_lt_norm_entryA
+
 end SU11
 end TauCeti

@@ -75,6 +75,9 @@ maps each part `M^K_d` onto itself (`TauCeti.smul_mem_fixedPointsOfFinrank_iff`)
 
 * `TauCeti.mem_fixedTangentSubspace_iff_of_mem_fixedPoints`: at a point of the fixed set, the
   fixed tangent subspace consists of the vectors fixed by the differential of every element of `K`.
+* `TauCeti.mem_fixedTangentSubspace_iff_of_coe_eq_image`: for a subgroup `K` given as an image
+  `f '' S`, such as the exponential of a subspace of a Lie algebra, fixed tangent vectors only need
+  to be tested against the differentials of the elements `f a` with `a ∈ S`.
 * `TauCeti.invariants_tangentRepresentation_eq_fixedTangentSubspace`: it is the space of invariant
   vectors of the tangent representation.
 * `TauCeti.iUnion_fixedPointsOfFinrank`, `TauCeti.pairwise_disjoint_fixedPointsOfFinrank`: the
@@ -193,6 +196,33 @@ theorem pairwise_disjoint_fixedPointsOfFinrank :
   fun _ _ hde ↦ disjoint_left.2 fun _ hp hq ↦ hde (hp.2.symm.trans hq.2)
 
 end FixedTangentSubspace
+
+section Image
+
+variable {G : Type*} [Group G] {M : Type*} [MulAction G M] {K : Subgroup G}
+  {α : Type*} {f : α → G} {S : Set α}
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M]
+
+/-- At a point fixed by a subgroup `K` whose elements are the values `f a` for `a ∈ S`, such as the
+exponentials of the elements of a subspace of a Lie algebra, a tangent vector is fixed by `K`
+exactly when it is fixed by the differential of `f a` for every `a ∈ S`. -/
+theorem mem_fixedTangentSubspace_iff_of_coe_eq_image (hK : (K : Set G) = f '' S) {y : M}
+    (hy : y ∈ MulAction.fixedPoints K M) {v : TangentSpace I y} :
+    v ∈ fixedTangentSubspace I K y ↔ ∀ a ∈ S, mfderiv I I (f a • ·) y v = v := by
+  rw [mem_fixedTangentSubspace_iff_of_mem_fixedPoints hy]
+  refine ⟨fun hv a ha ↦ ?_, fun hv ⟨g, hg⟩ ↦ ?_⟩
+  · have hmem : f a ∈ K := by
+      rw [← SetLike.mem_coe, hK]
+      exact mem_image_of_mem f ha
+    exact hv ⟨_, hmem⟩
+  · rw [← SetLike.mem_coe, hK] at hg
+    obtain ⟨a, ha, rfl⟩ := hg
+    exact hv a ha
+
+end Image
 
 section Trivial
 
@@ -389,7 +419,8 @@ theorem map_fixedTangentSubspace (ψ : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) {p
     TauCeti.MulAction.stabilizer_eq_of_injective ψ ψ.injective fun k ↦ (h k).self_of_nhds
   have hinj : Function.Injective (mfderiv I J ψ p) := (ψ.isInvertible_mfderiv hn).injective
   ext w
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv,
     Diffeomorph.mfderivToContinuousLinearEquiv_apply, mem_fixedTangentSubspace, hstab]
   constructor
   · rintro ⟨v, hv, rfl⟩ k hk

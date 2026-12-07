@@ -15,7 +15,8 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.FiniteProduct
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
+import TauCeti.Basic.Complex.Basic
 
 /-!
 # The argument of a quotient, and rotations onto the nonpositive real axis
@@ -30,7 +31,8 @@ slit plane whose imaginary parts have opposite signs add up to a value in `(-π,
 right half-plane those of `z - 1` and `z + 1` add up to a value in `(-π, π]`. It also records that
 every complex number is rotated onto the nonpositive real axis by the square of a unit complex
 number, and computes the argument of `-e^{2iφ}` when `φ` is not a multiple of `π`, and that of
-`1 - e^{iθ}` for `0 < θ < 2π`.
+`1 - e^{iθ}` for `0 < θ < 2π`. For `z` in the open upper half-plane it computes the three angles
+of the triangle `0, 1, z` as arguments and shows that they are positive and add up to `π`.
 A sector `{|arg ((z - v) / b)| < α}` of half-opening `α`, cut off by a punctured ball about its
 vertex, is the image of an open rectangle in polar coordinates. On the slit plane `|arg z| < π`,
 rotating `z` by `-arg z / 2` lands in the open right half-plane, and the exponential maps the
@@ -47,8 +49,11 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 
 * `Complex.arg_div_eq_sub_arg_iff`: `arg (x / y) = arg x - arg y` exactly when
   `arg x - arg y ∈ (-π, π]`.
+* `Complex.arg_le_arg_iff_of_sub_mem_Ioc`: in this range, the sign of the determinant
+  of the real and imaginary parts detects the order of the arguments.
 * `Complex.exists_arg_div_add_arg_eq`: in general `arg (x / y) + arg y` is `arg x` up to a multiple
   of `2π`.
+* `Complex.arg_pos_of_im_pos`: a point of the open upper half-plane has positive argument.
 * `Complex.arg_div_of_im_pos`: if `0 < x.im` and `0 < y.im`, then `arg (x / y) = arg x - arg y`.
 * `Complex.arg_div_of_im_neg`: if `x.im < 0` and `y.im < 0`, then `arg (x / y) = arg x - arg y`.
 * `Complex.arg_div_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `arg (x / y) = arg x - arg y`.
@@ -56,15 +61,20 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   parts do not have the same strict sign have arguments adding up to a value in `(-π, π)`.
 * `Complex.arg_sub_one_add_arg_add_one_mem_Ioc`: for `0 < re z`,
   `arg (z - 1) + arg (z + 1) ∈ (-π, π]`.
+* `Complex.arg_eq_arctan_of_re_pos`: `arg w = arctan (im w / re w)` in the open right half-plane.
+* `Complex.norm_mul_exp_arctan_mul_I`: the corresponding polar form in the right half-plane.
+* `Complex.norm_mul_exp_arctan_natCast_add_one_add_mul_I`: the polar form of `n + 1 + iη`.
 * `Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos`: in the open upper half-plane,
   `arg w = π / 2 - arctan (re w / im w)`.
 * `Complex.pi_div_two_sub_arg_le_div`: for `0 ≤ z.re` and `0 < z.im`,
   `π / 2 - arg z ≤ re z / im z`.
 * `Complex.abs_arg_div_comm`: swapping numerator and denominator preserves `|arg (x / y)|`.
+* `Complex.abs_arg_ofReal_div`: `|arg (t / w)| = |arg w|` for `t > 0`.
 * `Complex.exists_norm_eq_one_mul_sq_eq_neg_norm`: every `c` has a unit `ω` with `c ω² = -‖c‖`.
 * `Complex.exp_arg_mul_I`: `exp (i arg z) = z / |z|` for `z ≠ 0`.
 * `Complex.conj_div_eq_exp_of_eq_norm_mul_exp`: `conj w / w = exp (-2 i θ)` for
   `w = ‖w‖ · exp (i θ) ≠ 0`.
+* `Complex.div_conj_eq_exp_two_mul_arg_mul_I`: `z / conj z = exp (2 i arg z)` for `z ≠ 0`.
 * `Complex.contDiffOn_div_norm_pow`: `(z / |z|)^m` is smooth away from the origin.
 * `TauCeti.image_polar_rectangle_eq`: in polar coordinates about `v`, rotated and scaled by `b`,
   the punctured truncated sector `{|arg ((z - v) / b)| < α}` is the image of an open rectangle.
@@ -92,6 +102,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   `Complex.lt_norm_ofReal_add_mul_exp_iff`: for real `x`, `y`,
   `‖x + y e^{iθ}‖² = x² + y² + 2 x y cos θ`, so for `x, y, r > 0` which of `‖x + y e^{iθ}‖` and
   `r` is larger is decided by comparing `cos θ` with `(r² − y² − x²) / (2 y x)`.
+* `Complex.hasDerivAt_norm_ofReal_add_mul_exp`: away from its zero, `‖x + y e^{iθ}‖` has
+  derivative `-x y sin θ / ‖x + y e^{iθ}‖` in `θ`.
 * `Complex.re_mul_exp_ofReal_mul_I_eq_norm_mul_cos`,
   `Complex.re_mul_exp_neg_arg_div_two_mul_I_pos`,
   `Complex.abs_arg_add_lt_pi_div_two_of_abs_le_of_re_mul_exp_mul_I_pos`,
@@ -111,6 +123,13 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.im_zpow`: `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.sin_arg_sub_arg_one_sub`: `sin (arg ξ - arg (1 - ξ)) = Im ξ / (|ξ| |1 - ξ|)`; for `ξ`
   in the upper half-plane, the sine of the angle at `ξ` of the triangle `0, 1, ξ`.
+* `Complex.arg_sub_arg_neg_mul_im`, `Complex.arg_sub_arg_neg_mul_abs_im`: off the real axis the
+  branches `arg z` and `arg (-z)` differ by `π` with the sign of `im z`, written without a case
+  split as `(arg z - arg (-z)) im z = π |im z|` and `(arg z - arg (-z)) |im z| = π im z`.
+* `Complex.arg_one_div_one_sub_pos`, `Complex.arg_one_sub_one_div_of_im_pos`,
+  `Complex.arg_add_arg_one_div_one_sub_lt_pi`: for `0 < z.im`, the angles of the triangle
+  `0, 1, z` are `arg z`, `arg (1 / (1 - z))` and `arg (1 - 1 / z) = π - arg z - arg (1 / (1 - z))`,
+  and all three are positive.
 * `Complex.toLex_norm_arg_injective`, `Complex.polarLt`, `Complex.instIsStrictTotalOrderPolarLt`:
   the lexicographic norm–argument key `z ↦ toLex (‖z‖, arg z)` is injective on `ℂ` and induces the
   polar-lexicographic strict total order `Complex.polarLt` on `ℂ`.
@@ -133,6 +152,19 @@ theorem arg_div_eq_sub_arg_iff {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0) :
   rw [← arg_coe_angle_toReal_eq_arg, arg_div_coe_angle hx₀ hy₀, ← Real.Angle.coe_sub,
     Real.Angle.toReal_coe_eq_self_iff_mem_Ioc]
 
+/-- When the difference of the arguments is in `(-π, π]`, their order is detected
+by the sign of the determinant of their real and imaginary parts. -/
+theorem arg_le_arg_iff_of_sub_mem_Ioc {x y : ℂ} (hx : x ≠ 0) (hy : y ≠ 0)
+    (h : y.arg - x.arg ∈ Set.Ioc (-π) π) :
+    x.arg ≤ y.arg ↔ 0 ≤ x.re * y.im - x.im * y.re := by
+  have harg : arg (y / x) = y.arg - x.arg := (arg_div_eq_sub_arg_iff hy hx).2 h
+  have hnorm : 0 < normSq x := normSq_pos.mpr hx
+  calc
+    x.arg ≤ y.arg ↔ 0 ≤ (y / x).im := by rw [← sub_nonneg, ← harg, arg_nonneg_iff]
+    _ ↔ 0 ≤ (y.im * x.re - y.re * x.im) / normSq x := by rw [div_im, ← sub_div]
+    _ ↔ 0 ≤ x.re * y.im - x.im * y.re := by
+      rw [le_div_iff₀ hnorm, zero_mul, mul_comm y.im, mul_comm y.re]
+
 /-- The argument of a quotient plus that of the denominator is the argument of the numerator up
 to a multiple of `2π`. -/
 theorem exists_arg_div_add_arg_eq {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0) :
@@ -141,6 +173,10 @@ theorem exists_arg_div_add_arg_eq {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0
   rw [← Real.Angle.coe_sub, Real.Angle.angle_eq_iff_two_pi_dvd_sub] at h
   obtain ⟨m, hm⟩ := h
   exact ⟨m, by linarith⟩
+
+/-- A point of the open upper half-plane has positive argument. -/
+theorem arg_pos_of_im_pos {z : ℂ} (hz : 0 < z.im) : 0 < arg z :=
+  (arg_nonneg_iff.2 hz.le).lt_of_ne' fun h ↦ hz.ne' (arg_eq_zero_iff.1 h).2
 
 /-- The argument of the quotient of two points of the open upper half-plane is the difference of
 their arguments. -/
@@ -174,6 +210,12 @@ quotient. -/
 theorem abs_arg_div_comm (a b : ℂ) : |(a / b).arg| = |(b / a).arg| := by
   rw [← inv_div, abs_arg_inv]
 
+/-- Dividing a positive real number by a complex number preserves the absolute value of the
+argument: `|arg (t / w)| = |arg w|` for `t > 0`. -/
+theorem abs_arg_ofReal_div (w : ℂ) {t : ℝ} (ht : 0 < t) :
+    |((t : ℂ) / w).arg| = |w.arg| := by
+  rw [div_eq_mul_inv, arg_ofReal_mul ht, abs_arg_inv]
+
 /-- A complex number has argument within `π / 2` of `π / 2`, that is, in `(0, π)`, exactly when
 it lies in the open upper half-plane. -/
 @[simp]
@@ -188,6 +230,25 @@ theorem abs_arg_sub_pi_div_two_lt_iff {w : ℂ} : |w.arg - π / 2| < π / 2 ↔ 
       (arg_nonneg_iff.2 hw.le).lt_of_ne' fun h ↦ hw.ne' (arg_eq_zero_iff.1 h).2
     have hπ := arg_lt_pi_iff.2 (Or.inr hw.ne')
     constructor <;> linarith
+
+/-- On the right half-plane the principal argument is an arctangent:
+`arg w = arctan (im w / re w)` for `re w > 0`. -/
+theorem arg_eq_arctan_of_re_pos {w : ℂ} (hw : 0 < w.re) : arg w = Real.arctan (w.im / w.re) := by
+  have h := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hw))
+  rw [← tan_arg, Real.arctan_tan h.1 h.2]
+
+/-- The polar form on the right half-plane: `w = |w| e^{i arctan(im w / re w)}` for
+`re w > 0`. -/
+theorem norm_mul_exp_arctan_mul_I {w : ℂ} (hw : 0 < w.re) :
+    (‖w‖ : ℂ) * exp ((Real.arctan (w.im / w.re) : ℂ) * I) = w := by
+  rw [← arg_eq_arctan_of_re_pos hw]
+  exact norm_mul_exp_arg_mul_I w
+
+/-- The polar form of a positive shifted natural number plus a purely imaginary number. -/
+theorem norm_mul_exp_arctan_natCast_add_one_add_mul_I (n : ℕ) (η : ℝ) :
+    (‖(n : ℂ) + 1 + η * I‖ : ℂ) * exp ((Real.arctan (η / ((n : ℝ) + 1)) : ℂ) * I) =
+      (n : ℂ) + 1 + η * I := by
+  simpa using norm_mul_exp_arctan_mul_I (re_natCast_add_one_add_mul_I_pos n η)
 
 /-- In the open upper half-plane the argument is measured from the imaginary axis by an arctangent:
 `arg w = π / 2 - arctan (re w / im w)`. -/
@@ -281,6 +342,15 @@ theorem conj_div_eq_exp_of_eq_norm_mul_exp {w : ℂ} (hw : w ≠ 0) {θ : ℝ}
   conv_rhs => rw [h]
   rw [map_mul, conj_ofReal, he]
   ring
+
+open ComplexConjugate in
+/-- A nonzero complex number divided by its conjugate is `exp (2 i arg z)`. -/
+theorem div_conj_eq_exp_two_mul_arg_mul_I {z : ℂ} (hz : z ≠ 0) :
+    z / conj z = exp (2 * arg z * I) := by
+  have h := conj_div_eq_exp_of_eq_norm_mul_exp hz (θ := arg z)
+    (by rw [mul_comm I]; exact (norm_mul_exp_arg_mul_I z).symm)
+  rw [← inv_div, h, ← exp_neg]
+  ring_nf
 
 /-- The unit direction `z / |z|` is homogeneous of degree `0` under positive dilations. -/
 theorem smul_div_norm_smul {t : ℝ} (ht : 0 < t) (z : ℂ) :
@@ -496,6 +566,26 @@ theorem lt_norm_ofReal_add_mul_exp_iff {x y r : ℝ} (hx : 0 < x) (hy : 0 < y) (
     div_lt_iff₀ (by positivity)]
   constructor <;> intro h <;> linarith
 
+/-- The radius `‖x + y e^{iθ}‖` of the circle `θ ↦ x + y e^{iθ}`, for real `x`, `y`, has
+derivative `-x y sin θ / ‖x + y e^{iθ}‖` in `θ` wherever `x + y e^{iθ} ≠ 0`. -/
+theorem hasDerivAt_norm_ofReal_add_mul_exp {x y θ : ℝ} (h : (x : ℂ) + y * exp (θ * I) ≠ 0) :
+    HasDerivAt (fun θ : ℝ => ‖(x : ℂ) + y * exp (θ * I)‖)
+      (-(x * y * Real.sin θ) / ‖(x : ℂ) + y * exp (θ * I)‖) θ := by
+  have hs : HasDerivAt (fun θ => x ^ 2 + y ^ 2 + 2 * x * y * Real.cos θ)
+      (-(2 * x * y * Real.sin θ)) θ := by
+    convert ((Real.hasDerivAt_cos θ).const_mul (2 * x * y)).const_add (x ^ 2 + y ^ 2) using 1
+    ring
+  have hsq (θ : ℝ) : Real.sqrt (x ^ 2 + y ^ 2 + 2 * x * y * Real.cos θ) =
+      ‖(x : ℂ) + y * exp (θ * I)‖ := by
+    rw [← sq_norm_ofReal_add_mul_exp, Real.sqrt_sq (norm_nonneg _)]
+  have hne : x ^ 2 + y ^ 2 + 2 * x * y * Real.cos θ ≠ 0 := by
+    rw [← sq_norm_ofReal_add_mul_exp]
+    exact pow_ne_zero _ (norm_ne_zero_iff.mpr h)
+  have hd := (Real.hasDerivAt_sqrt hne).comp θ hs
+  simp only [Function.comp_def, hsq] at hd
+  convert hd using 1
+  field_simp
+
 /-- Along any ray avoiding the negative real axis (`|θ| < π`, `0 ≤ r`), `1 + r * exp (θ * I)` lies
 in the slit plane. -/
 theorem one_add_ofReal_mul_exp_mul_I_mem_slitPlane {θ r : ℝ} (hθ : |θ| < π) (hr : 0 ≤ r) :
@@ -602,6 +692,55 @@ theorem sin_arg_sub_arg_one_sub (ξ : ℂ) :
   field_simp
   simp
   ring
+
+/-- The branches `arg z` and `arg (-z)` of the argument differ by `π` off the real axis, with the
+sign of `im z`: `(arg z - arg (-z)) im z = π |im z|`, with no case split. -/
+theorem arg_sub_arg_neg_mul_im (z : ℂ) : (arg z - arg (-z)) * z.im = π * |z.im| := by
+  rcases lt_trichotomy z.im 0 with h | h | h
+  · rw [arg_neg_eq_arg_add_pi_of_im_neg h, abs_of_neg h]
+    ring
+  · simp [h]
+  · rw [arg_neg_eq_arg_sub_pi_of_im_pos h, abs_of_pos h]
+    ring
+
+/-- The branches `arg z` and `arg (-z)` of the argument differ by `π` off the real axis, with the
+sign of `im z`: `(arg z - arg (-z)) |im z| = π im z`, with no case split. -/
+theorem arg_sub_arg_neg_mul_abs_im (z : ℂ) : (arg z - arg (-z)) * |z.im| = π * z.im := by
+  rcases lt_trichotomy z.im 0 with h | h | h
+  · rw [arg_neg_eq_arg_add_pi_of_im_neg h, abs_of_neg h]
+    ring
+  · simp [h]
+  · rw [arg_neg_eq_arg_sub_pi_of_im_pos h, abs_of_pos h]
+    ring
+
+/-- For `z` in the open upper half-plane, the angle `arg (1 / (1 - z))` at `1` of the triangle
+`0, 1, z` is positive. -/
+theorem arg_one_div_one_sub_pos {z : ℂ} (hz : 0 < z.im) : 0 < arg (1 / (1 - z)) := by
+  have hv : 1 - z ≠ 0 := fun h ↦ hz.ne' (by simpa using congrArg im h)
+  exact arg_pos_of_im_pos (by simpa using div_pos hz (normSq_pos.2 hv))
+
+/-- **The angle at `z` of the triangle `0, 1, z`.** For `z` in the open upper half-plane, the
+angles of the triangle at `0` and `1` are `arg z` and `arg (1 / (1 - z))`, and the angle at `z`,
+which is `π` minus their sum, is the argument of `1 - 1 / z`. -/
+theorem arg_one_sub_one_div_of_im_pos {z : ℂ} (hz : 0 < z.im) :
+    arg (1 - 1 / z) = π - arg z - arg (1 / (1 - z)) := by
+  have hz₀ : z ≠ 0 := fun h ↦ hz.ne' (by simp [h])
+  have hv : (1 - z).im < 0 := by simpa using hz
+  have hπ : arg (1 - z) ≠ π := fun h ↦ hv.ne (arg_eq_pi_iff.1 h).2
+  have hw : 1 - 1 / z = (z - 1) / z := by field_simp
+  rw [hw, arg_div_of_im_pos (by simpa using hz) hz, one_div (1 - z), arg_inv,
+    ← neg_sub 1 z, arg_neg_eq_arg_add_pi_of_im_neg hv]
+  simp only [hπ, ↓reduceIte]
+  ring
+
+/-- **The angle sum of the triangle `0, 1, z`.** For `z` in the open upper half-plane, the angles
+`arg z` at `0` and `arg (1 / (1 - z))` at `1` add up to less than `π`, so the third angle
+`π - arg z - arg (1 / (1 - z))` is positive. -/
+theorem arg_add_arg_one_div_one_sub_lt_pi {z : ℂ} (hz : 0 < z.im) :
+    arg z + arg (1 / (1 - z)) < π := by
+  have hz₀ : z ≠ 0 := fun h ↦ hz.ne' (by simp [h])
+  have hc : 0 < (1 - 1 / z).im := by simpa [neg_div] using div_pos hz (normSq_pos.2 hz₀)
+  linarith [arg_pos_of_im_pos hc, arg_one_sub_one_div_of_im_pos hz]
 
 /-- Injectivity of the lexicographic norm–argument key `z ↦ toLex (‖z‖, arg z)` on `ℂ`. -/
 theorem toLex_norm_arg_injective : Function.Injective fun z : ℂ ↦ toLex (‖z‖, arg z) :=

@@ -12,7 +12,7 @@ import TauCeti.AlgebraicTopology.Disk.CubeBoundary
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Topology.Homotopy.Contractible
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
 # The coordinate sphere class
@@ -275,8 +275,7 @@ private lemma isIso_singularHomologyMap_cubeToEuclidean (k : ℕ) :
   let g : (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of E))).snd ⟶ TopCat.of (sphere (0 : E) 1) :=
     TopCat.ofHom ρ.toFun
   have hρ : TopPair.Hom.snd (cubeToEuclidean.{u} (m := m)) ≫ g =
-      TopCat.ofHom (CubeBoundary.radialHomeomorph.{u} (m + 1) :
-        C((cubeBoundaryPair.{u} (m + 1)).snd, sphere (0 : E) 1)) := by
+      TopCat.ofHom (CubeBoundary.radialHomeomorph.{u} (m + 1)).toContinuousMap := by
     refine TopCat.ext fun x ↦ Subtype.ext ?_
     obtain ⟨c, hc, hx⟩ := exists_pos_cubeVec_eq_smul x
     -- The boundary point goes to `cubeVec x`, a positive multiple of a unit vector.

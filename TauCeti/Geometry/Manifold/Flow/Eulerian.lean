@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
@@ -117,6 +118,15 @@ theorem eulerianField_apply_eq_mfderiv_apply_mk_zero {P : Type*} [NormedAddCommG
 @[simp]
 theorem eulerianField_const (e : M ≃ M) : eulerianField I (fun _ ↦ e) = 0 := by
   funext t y
+  exact curveVelocity_const _
+
+/-- The Eulerian velocity field vanishes at a point fixed by every map of the family. -/
+theorem eulerianField_eq_zero_of_forall_apply_eq {x : M} (h : ∀ u, φ u x = x) :
+    eulerianField I φ t x = 0 := by
+  have hcurve : (fun u ↦ φ u ((φ t).symm x)) = fun _ ↦ x := by
+    rw [(φ t).symm_apply_eq.2 (h t).symm]
+    exact funext h
+  rw [eulerianField_def, hcurve]
   exact curveVelocity_const _
 
 /-! ### Products and inverses of families -/

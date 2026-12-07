@@ -53,10 +53,14 @@ with `κ = 1/n`). The estimate then passes from test functions to their closure 
   inequality `‖u‖_{W^{1,p}} ≤ C ‖∇u‖_{Lᵖ}` on `W^{1,p}_0(Ω)`, for `p < ∞`.
 * `TauCeti.W1p.exists_mem_w1p0Submodule_tendsto_of_cauchySeq_gradient`: a sequence in
   `W^{1,p}_0(Ω)` whose gradients are Cauchy in `Lᵖ(Ω)` converges in `W^{1,p}_0(Ω)`.
+* `TauCeti.W1p.isClosed_gradient_w1p0Submodule`: the gradients of `W^{1,p}_0(Ω)` form a closed
+  subspace of `Lᵖ(Ω)`.
 * `TauCeti.mul_two_sub_lt_two_mul_of_lt_two_mul`: for `r > 1`, the condition `r > n/2` implies
   the condition `n (2 - r) < 2 r`, that is `r > 2n/(n+2)`, of the next two results.
 * `TauCeti.W1p0.integrable_mul_value_of_memLp`: for `r > max 1 (2n/(n+2))`, an `Lʳ(Ω)` function
   times a `W^{1,2}_0(Ω)` function is integrable.
+* `TauCeti.W1p0.exists_norm_setIntegral_mul_value_le`: for `r > max 1 (2n/(n+2))`, the pairing
+  satisfies `|∫_Ω f v| ≤ C ‖f‖_{Lʳ(Ω)} ‖v‖` with `C` depending on `Ω` and `r` only.
 * `TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`: for `r > max 1 (2n/(n+2))`,
   an `Lʳ(Ω)` function acts on `W^{1,2}_0(Ω)` as a continuous linear functional `v ↦ ∫_Ω f v`.
 
@@ -371,7 +375,7 @@ theorem W1p.exists_mem_w1p0Submodule_tendsto_of_cauchySeq_gradient [Nontrivial E
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hcau (ε / (S + 1)) (by positivity)
     refine ⟨N, fun m hm n hn => ?_⟩
     have hd := hN m hm n hn
-    rw [dist_eq_norm, ← W1p.gradient_sub] at hd
+    rw [dist_eq_norm, ← map_sub] at hd
     rw [dist_eq_norm]
     calc ‖u m - u n‖ ≤ S * ‖W1p.gradient (u m - u n)‖ :=
           hS _ ((w1p0Submodule mu Omega p).toSubmodule.sub_mem (hu m) (hu n))
@@ -381,6 +385,23 @@ theorem W1p.exists_mem_w1p0Submodule_tendsto_of_cauchySeq_gradient [Nontrivial E
   obtain ⟨v, hv⟩ := cauchySeq_tendsto_of_complete hcau'
   exact ⟨v, (w1p0Submodule mu Omega p).isClosed.mem_of_tendsto hv (Filter.Eventually.of_forall hu),
     hv⟩
+
+/-- **The gradients of `W^{1,p}_0(Ω)` are closed in `Lᵖ(Ω)`.** If `Ω` has finite measure, `n ≥ 1`
+and `p < ∞`, the gradients of the elements of `W^{1,p}_0(Ω)` form a closed subspace of
+`Lᵖ(Ω; E)`. -/
+theorem W1p.isClosed_gradient_w1p0Submodule [Nontrivial E] (hp : p ≠ ∞) (hOmega : mu Omega ≠ ∞) :
+    IsClosed (((w1p0Submodule mu Omega p).toSubmodule.map
+      (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).toLinearMap :
+        Submodule ℝ (Lp E p (mu.restrict Omega))) : Set (Lp E p (mu.restrict Omega))) := by
+  refine isClosed_of_closure_subset fun g hg => ?_
+  obtain ⟨g', hg', hlim⟩ := mem_closure_iff_seq_limit.1 hg
+  choose u hu hug using hg'
+  simp only [ContinuousLinearMap.coe_coe] at hug
+  -- Gradients converging in `Lᵖ` come from functions converging in `W^{1,p}_0(Ω)`.
+  obtain ⟨v, hv, hlimv⟩ := W1p.exists_mem_w1p0Submodule_tendsto_of_cauchySeq_gradient hp hOmega hu
+    (by simpa only [hug] using hlim.cauchySeq)
+  refine ⟨v, hv, tendsto_nhds_unique ((W1p.gradient.continuous.tendsto v).comp hlimv) ?_⟩
+  simpa only [Function.comp_def, hug] using hlim
 
 end W1p0
 
@@ -442,17 +463,16 @@ theorem W1p0.integrable_mul_value_of_memLp [Nontrivial E]
     exact_mod_cast hle
   exact (hf.mul hmemt (hpqr := ENNReal.HolderTriple.of _ _)).integrable hq1
 
-/-- **An `Lʳ` function acts continuously on `W^{1,2}_0(Ω)`.** Let `n ≥ 1` be the dimension, let
-`Ω` have finite measure, and let `r > 1` with `n (2 - r) < 2 r`, that is `r > 2n/(n + 2)` (which
-is automatic for `n ≤ 2`). For `f ∈ Lʳ(Ω)`, the pairing `v ↦ ∫_Ω f v` is a continuous linear
-functional on `W^{1,2}_0(Ω)`. This is the right-hand side of the weak
-formulation of an elliptic equation with `Lʳ` data. -/
-theorem W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp [Nontrivial E]
+/-- **The `Lʳ` pairing on `W^{1,2}_0(Ω)` is bounded.** Let `n ≥ 1` be the dimension, let `Ω` have
+finite measure, and let `r > 1` with `n (2 - r) < 2 r`, that is `r > 2n/(n + 2)` (which is
+automatic for `n ≤ 2`). There is a constant `C`, depending on `Ω` and `r` only, with
+`|∫_Ω f v| ≤ C ‖f‖_{Lʳ(Ω)} ‖v‖` for every `f ∈ Lʳ(Ω)` and every `v ∈ W^{1,2}_0(Ω)`. -/
+theorem W1p0.exists_norm_setIntegral_mul_value_le [Nontrivial E]
     (hOmega : mu Omega ≠ ∞) {r : ℝ≥0} (hr : 1 < r)
-    (hrn : (finrank ℝ E : ℝ) * (2 - r) < 2 * r)
-    {f : E → ℝ} (hf : MemLp f r (mu.restrict Omega)) :
-    ∃ ℓ : StrongDual ℝ (W1p0 mu Omega 2), ∀ v : W1p0 mu Omega 2,
-      ℓ v = ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu := by
+    (hrn : (finrank ℝ E : ℝ) * (2 - r) < 2 * r) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {f : E → ℝ}, MemLp f r (mu.restrict Omega) → ∀ v : W1p0 mu Omega 2,
+      ‖∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu‖ ≤
+        C * (eLpNorm f r (mu.restrict Omega)).toReal * ‖v‖ := by
   set n : ℝ := (finrank ℝ E : ℝ)
   have hn : (1 : ℝ) ≤ n := Nat.one_le_cast.2 finrank_pos
   set ν := mu.restrict (Omega : Set E)
@@ -470,10 +490,7 @@ theorem W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp [Nontrivial E]
   have hmemt : ∀ v : W1p0 mu Omega 2, MemLp (W1p.value (v : W1p mu Omega 2)) t ν := fun v =>
     (hS v).trans_lt (ENNReal.mul_lt_top hSfin.lt_top eNorm_lt_top)
   -- Hölder's inequality: `|∫_Ω f v| ≤ ‖f‖_{Lʳ} ‖v‖_{Lᵗ} |Ω|^{...}`.
-  refine ⟨(W1p0.setIntegralMulₗ f
-    (W1p0.integrable_mul_value_of_memLp hOmega hr hrn hf)).mkContinuous
-    ((eLpNorm f r ν).toReal * S.toReal * ν.real univ ^ (1 - (r : ℝ)⁻¹ - (t : ℝ)⁻¹))
-    fun v => ?_, fun v => rfl⟩
+  refine ⟨S.toReal * ν.real univ ^ (1 - (r : ℝ)⁻¹ - (t : ℝ)⁻¹), by positivity, fun {f} hf v => ?_⟩
   have hhol := TauCeti.MeasureTheory.norm_integral_smul_le_eLpNorm_mul_eLpNorm_mul_measureReal_rpow
     (by exact_mod_cast zero_lt_one.trans hr) (by exact_mod_cast ht0) hrt hf (hmemt v)
     (measure_ne_top ν univ) (Filter.Eventually.of_forall fun x hx => absurd (mem_univ x) hx)
@@ -487,6 +504,22 @@ theorem W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp [Nontrivial E]
       ≤ (eLpNorm f r ν).toReal * (S.toReal * ‖v‖) *
         ν.real univ ^ (1 - (r : ℝ)⁻¹ - (t : ℝ)⁻¹) := by gcongr
     _ = _ := by ring
+
+/-- **An `Lʳ` function acts continuously on `W^{1,2}_0(Ω)`.** Let `n ≥ 1` be the dimension, let
+`Ω` have finite measure, and let `r > 1` with `n (2 - r) < 2 r`, that is `r > 2n/(n + 2)` (which
+is automatic for `n ≤ 2`). For `f ∈ Lʳ(Ω)`, the pairing `v ↦ ∫_Ω f v` is a continuous linear
+functional on `W^{1,2}_0(Ω)`. This is the right-hand side of the weak
+formulation of an elliptic equation with `Lʳ` data. -/
+theorem W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp [Nontrivial E]
+    (hOmega : mu Omega ≠ ∞) {r : ℝ≥0} (hr : 1 < r)
+    (hrn : (finrank ℝ E : ℝ) * (2 - r) < 2 * r)
+    {f : E → ℝ} (hf : MemLp f r (mu.restrict Omega)) :
+    ∃ ℓ : StrongDual ℝ (W1p0 mu Omega 2), ∀ v : W1p0 mu Omega 2,
+      ℓ v = ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu := by
+  obtain ⟨C, -, hC⟩ := W1p0.exists_norm_setIntegral_mul_value_le hOmega hr hrn
+  exact ⟨(W1p0.setIntegralMulₗ f
+    (W1p0.integrable_mul_value_of_memLp hOmega hr hrn hf)).mkContinuous
+    (C * (eLpNorm f r (mu.restrict Omega)).toReal) (hC hf), fun v => rfl⟩
 
 end DualPairing
 

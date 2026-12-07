@@ -9,7 +9,9 @@ public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.CategoryTheory.Sites.Hypercover.IsSheaf
 
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
-import TauCeti.AlgebraicGeometry.Sites.Etale.Localization
+import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
+import TauCeti.CategoryTheory.Sites.Hypercover.One
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # Finite 1-hypercovers of the affine étale site
@@ -93,10 +95,7 @@ instance (S : Scheme.{u}) : (finiteOneHypercoverFamily S).IsGenerating where
       obtain ⟨hit, hx⟩ := Set.mem_iUnion.mp hi
       exact Set.mem_iUnion.mpr ⟨⟨i, hit⟩, hx⟩
     -- A singleton cover of each pairwise pullback supplies the degree-one objects.
-    let F : (topology S).OneHypercover U := .mk' E.toPreOneHypercover hE (by
-      intro i j
-      rw [sieve₁'_toPreOneHypercover_eq_top E i j]
-      exact (topology S).top_mem _)
+    let F : (topology S).OneHypercover U := E.toOneHypercover hE
     have hfinite : Finite F.I₀ ∧ Finite F.I₁' := by
       constructor
       · exact inferInstanceAs (Finite ↥t)
@@ -104,7 +103,7 @@ instance (S : Scheme.{u}) : (finiteOneHypercoverFamily S).IsGenerating where
     refine ⟨F, (finiteOneHypercoverFamily_iff F).2 hfinite, ?_⟩
     -- The degree-zero sieve of the resulting 1-hypercover is the original finite family.
     change E.sieve₀ ≤ R
-    rw [PreZeroHypercover.sieve₀, Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+    rw [PreZeroHypercover.sieve₀, Sieve.ofArrows_le_iff]
     exact fun i ↦ hf i
 
 end AlgebraicGeometry.Scheme.AffineEtale

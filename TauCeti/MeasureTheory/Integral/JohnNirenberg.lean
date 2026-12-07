@@ -11,6 +11,8 @@ public import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import Mathlib.Probability.Moments.IntegrableExpMul
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # The John–Nirenberg inequality

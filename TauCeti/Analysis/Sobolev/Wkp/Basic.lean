@@ -114,7 +114,7 @@ structure SobolevStage (mu : Measure E) (Omega : Opens E)
 projection is the weak gradient. -/
 @[reducible, expose] def firstSobolevStage : SobolevStage mu Omega p 0 where
   Space := W1p mu Omega p
-  iteratedGradientL := W1p.gradientL
+  iteratedGradientL := W1p.gradient
 
 /-- Adjoin the weak derivative of a stage's highest derivative field. -/
 @[reducible, expose] def SobolevStage.next {j : ℕ} (S : SobolevStage mu Omega p j) :
@@ -205,7 +205,7 @@ namespace Wkp
 
 /-- The continuous projection that forgets the highest weak derivative. -/
 def lowerOrderL : (k : ℕ) → Wkp mu Omega p (k + 1) →L[ℝ] Wkp mu Omega p k
-  | 0 => W1p.valueL
+  | 0 => W1p.value
   | k + 1 => WeakDerivStep.prevL
       (sobolevStage (mu := mu) (Omega := Omega) (p := p) k).iteratedGradientL
 
@@ -357,6 +357,17 @@ theorem iteratedGradient_neg_ae (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
   rw [iteratedGradient_neg]
   exact Lp.coeFn_neg (iteratedGradient k u)
 
+/-- On a set `s` of finite measure, the highest weak derivative of `u ∈ W^{k+1,p}(Ω)` lies in
+`L^q(s ∩ Ω)` for every `q ≤ p`. -/
+theorem memLp_iteratedGradient_inter (k : ℕ) (u : Wkp mu Omega p (k + 1)) {s : Set E}
+    (hs : mu s ≠ ⊤) {q : ENNReal} (hqp : q ≤ p) :
+    MemLp (iteratedGradient k u : E → IteratedGradient E k) q (mu.restrict (s ∩ Omega)) := by
+  have : IsFiniteMeasure (mu.restrict (s ∩ Omega)) :=
+    isFiniteMeasure_restrict.2 (measure_inter_lt_top_of_left_ne_top hs).ne
+  have h := (Lp.memLp (iteratedGradient k u)).restrict s
+  rw [Measure.restrict_restrict' Omega.isOpen.measurableSet] at h
+  exact h.mono_exponent hqp
+
 /-- The value of a sum of two Sobolev functions is almost everywhere the sum of their values. -/
 theorem value_add_ae (k : ℕ) (u v : Wkp mu Omega p k) :
     ⇑(value k (u + v)) =ᵐ[mu.restrict Omega] ⇑(value k u) + ⇑(value k v) := by
@@ -416,6 +427,22 @@ theorem value_succ (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
     value (k + 1) u = value k (lowerOrder k u) :=
   (rfl)
 
+/-- A function agreeing almost everywhere with the value of an element of `W^{k+1,p}(Ω)` agrees
+almost everywhere with the value of an element of `W^{k,p}(Ω)`, its lower-order part. -/
+theorem exists_value_ae_eq_of_succ {k : ℕ} {ν : Measure E} {f : E → ℝ}
+    (h : ∃ u : Wkp mu Omega p (k + 1), (value (k + 1) u : E → ℝ) =ᵐ[ν] f) :
+    ∃ u : Wkp mu Omega p k, (value k u : E → ℝ) =ᵐ[ν] f :=
+  let ⟨u, hu⟩ := h
+  ⟨lowerOrder k u, by rwa [← value_succ]⟩
+
+/-- A function agreeing almost everywhere on `Ω` with the value of an element of `W^{k,p}(Ω)` lies
+in `Lᵖ(Ω)`. -/
+theorem memLp_of_exists_value_ae_eq {k : ℕ} {f : E → ℝ}
+    (h : ∃ u : Wkp mu Omega p k, (value k u : E → ℝ) =ᵐ[mu.restrict Omega] f) :
+    MemLp f p (mu.restrict Omega) :=
+  let ⟨u, hu⟩ := h
+  (Lp.memLp (value k u)).ae_eq hu
+
 /-- Convergence in `W^{k,p}(Ω)` gives convergence of the values in `Lᵖ(Ω)`. -/
 theorem tendsto_value {α : Type*} {l : Filter α} {k : ℕ} {u : α → Wkp mu Omega p k}
     {v : Wkp mu Omega p k} (h : Filter.Tendsto u l (nhds v)) :
@@ -436,10 +463,9 @@ theorem tendsto_eLpNorm_sub_of_tendsto {α : Type*} {l : Filter α} {k : ℕ}
 /-- At first order, the generic lower-order projection is the `W1p` value projection. -/
 @[simp]
 theorem lowerOrder_zero (u : Wkp mu Omega p 1) : lowerOrder 0 u = W1p.value u :=
-  -- `lowerOrderL 0` is `W1p.valueL`, and `Wkp … 1` unfolds to `W1p` (`sobolevStage 0` is
-  -- `firstSobolevStage`).  `W1p.value` is sealed, so the identification goes through its
-  -- application theorem.
-  W1p.valueL_apply u
+  -- `lowerOrderL 0` is `W1p.value`, and `Wkp … 1` unfolds to `W1p` (`sobolevStage 0` is
+  -- `firstSobolevStage`).
+  (rfl)
 
 /-- At first order, the generic value projection is the `W1p` value projection. -/
 @[simp]
@@ -450,10 +476,9 @@ theorem value_one (u : Wkp mu Omega p 1) : value 1 u = W1p.value u := by
 @[simp]
 theorem iteratedGradient_zero (u : Wkp mu Omega p 1) :
     iteratedGradient 0 u = W1p.gradient u :=
-  -- `iteratedGradientL 0` is `W1p.gradientL`, and `Wkp … 1` unfolds to `W1p` (`sobolevStage 0`
-  -- is `firstSobolevStage`).  `W1p.gradient` is sealed, so the identification goes through its
-  -- application theorem.
-  W1p.gradientL_apply u
+  -- `iteratedGradientL 0` is `W1p.gradient`, and `Wkp … 1` unfolds to `W1p` (`sobolevStage 0`
+  -- is `firstSobolevStage`).
+  (rfl)
 
 /-- Forgetting higher derivatives preserves the `Lᵖ` value. -/
 @[simp] theorem value_firstOrder (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
@@ -650,11 +675,22 @@ theorem ext_ae {k : ℕ} {u v : Wkp mu ⊤ p k} (h : (value k u : E → ℝ) =�
     u = v :=
   ext k (Lp.ext (by rwa [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top]))
 
+/-- On a null domain every Sobolev space is trivial. -/
+theorem subsingleton_of_restrict_eq_zero (k : ℕ) (h : mu.restrict (Omega : Set E) = 0) :
+    Subsingleton (Wkp mu Omega p k) :=
+  ⟨fun _ _ ↦ ext k (Lp.ext (Filter.Eventually.filter_mono (ae_eq_bot.2 h).le
+    Filter.eventually_bot))⟩
+
+/-- On a null domain every Sobolev function has norm zero. -/
+theorem norm_eq_zero_of_restrict_eq_zero {k : ℕ} (h : mu.restrict (Omega : Set E) = 0)
+    (u : Wkp mu Omega p k) : ‖u‖ = 0 := by
+  have := subsingleton_of_restrict_eq_zero (p := p) k h
+  rw [Subsingleton.elim u 0, norm_zero]
+
 /-- On an empty domain every Sobolev space is trivial. -/
 theorem subsingleton_of_eq_empty (k : ℕ) (h : (Omega : Set E) = ∅) :
     Subsingleton (Wkp mu Omega p k) :=
-  ⟨fun _ _ ↦ ext k (Lp.ext (Filter.Eventually.filter_mono
-    (ae_eq_bot.2 (Measure.restrict_eq_zero.2 (by simp [h]))).le Filter.eventually_bot))⟩
+  subsingleton_of_restrict_eq_zero k (Measure.restrict_eq_zero.2 (by simp [h]))
 
 /-- The graph norm controls the one-order-lower Sobolev component. -/
 theorem norm_lowerOrder_le (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
@@ -708,6 +744,20 @@ theorem norm_le_norm_lowerOrder_add_norm_iteratedGradient (k : ℕ)
       rw [lowerOrder_succ, iteratedGradient_succ]
       exact WeakDerivStep.norm_le_norm_prev_add_norm_weakFDeriv
         (sobolevStage (mu := mu) (Omega := Omega) (p := p) k).iteratedGradientL u
+
+/-- For `μ ≥ 1`, the quantity `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖`, the left side of the shifted a priori
+estimates for second-order equations, bounds the `W^{2,p}(Ω)` norm of `u`. -/
+theorem norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm {μ : ℝ} (hμ : 1 ≤ μ)
+    (u : Wkp mu Omega p 2) :
+    ‖u‖ ≤ μ * ‖value 2 u‖ + √μ * ‖iteratedGradient 0 (lowerOrder 1 u)‖ +
+      ‖iteratedGradient 1 u‖ := by
+  have h₁ := norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 u
+  have h₂ := norm_le_norm_lowerOrder_add_norm_iteratedGradient 0 (lowerOrder 1 u)
+  rw [lowerOrder_zero, value_lowerOrder_one] at h₂
+  have h₃ := le_mul_of_one_le_left (norm_nonneg (value 2 u)) hμ
+  have h₄ := le_mul_of_one_le_left (norm_nonneg (iteratedGradient 0 (lowerOrder 1 u)))
+    (Real.one_le_sqrt.2 hμ)
+  linarith
 
 /-- At exponent two, the squared graph norm at every positive order is the sum of the squared
 norm of the lower-order component and the squared norm of the highest weak derivative.  The
