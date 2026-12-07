@@ -50,7 +50,8 @@ Calderón–Zygmund operators:
   (`TauCeti.eLpNorm_top_rieszTransform_indicatorConstLp_eq_top`), and `R_v` is not bounded on
   `L^∞`: no estimate `‖R_v f‖_∞ ≤ C ‖f‖_∞` holds on `L² ∩ L^∞`
   (`TauCeti.not_exists_eLpNorm_top_rieszTransform_real_le`). At `p = ∞` the substitute is the
-  bound into the functions of bounded mean oscillation.
+  bound into the functions of bounded mean oscillation, `TauCeti.HasStandardKernel.bmoSeminorm_le`
+  applied to `TauCeti.hasStandardKernel_rieszTransform`.
 * The commutator of `R_v` with multiplication by `x` is constant off the support of its argument:
   if `f` vanishes off a compact set `s`, then `x • R_v f (x) - R_v (x • f) (x) = (v / π) • ∫ f`
   for almost every `x ∉ s`
@@ -292,9 +293,9 @@ theorem eLpNorm_top_rieszTransform_indicatorConstLp_eq_top {v : ℝ} (hv : v ≠
 /-- **The Hilbert transform is not bounded on `L^∞`.** On the real line, for `v ≠ 0` and nonzero
 `F`, there is no constant `C` with `‖R_v f‖_∞ ≤ C ‖f‖_∞` for every `f ∈ L²`: the indicator of
 `[0, 1]` is bounded while its Riesz transform is not. The substitute at this endpoint is the bound
-from `L^∞` into the functions of bounded mean oscillation, which
-`ContinuousLinearMap.setLAverage_enorm_sub_setAverage_le_of_hormander` gives for operators whose
-kernel satisfies Hörmander's condition. -/
+from `L^∞` into the functions of bounded mean oscillation
+(`TauCeti.HasStandardKernel.bmoSeminorm_le` applied to `TauCeti.hasStandardKernel_rieszTransform`).
+-/
 theorem not_exists_eLpNorm_top_rieszTransform_real_le [Nontrivial F] {v : ℝ} (hv : v ≠ 0) :
     ¬ ∃ C : ℝ≥0, ∀ f : Lp F 2 (volume : Measure ℝ),
       eLpNorm (rieszTransform F v f) ∞ volume ≤ C * eLpNorm f ∞ volume := by
