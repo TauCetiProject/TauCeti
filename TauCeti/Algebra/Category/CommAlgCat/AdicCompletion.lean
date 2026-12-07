@@ -198,6 +198,15 @@ theorem adicCompletionAdj_homEquiv_apply (hI : I.FG) (A : CommAlgCat.{w} R)
       (adicCompletionOf.{u, w} R I).app A ≫ f.hom :=
   (rfl)
 
+/-- Evaluation of the inverse hom-set equivalence of `adicCompletionAdj`. -/
+@[simp]
+theorem adicCompletionAdj_homEquiv_symm_apply (hI : I.FG) (A : CommAlgCat.{w} R)
+    (B : AdicCompleteAlg.{u, w} R I) (f : A ⟶ B.obj) :
+    ((adicCompletionAdj.{u, w} R I hI).homEquiv A B).symm f =
+      letI : IsAdicComplete (I.map (algebraMap R B.obj)) B.obj := B.property
+      ObjectProperty.homMk ((adicCompletionHomEquiv R I hI A B.obj).symm f) := by
+  simp only [adicCompletionAdj, Adjunction.mkOfHomEquiv_homEquiv, Equiv.coe_fn_symm_mk]
+
 /-- The unit of `adicCompletionAdj` is `adicCompletionOf`. -/
 @[simp]
 theorem adicCompletionAdj_unit_app (hI : I.FG) (A : CommAlgCat.{w} R) :
@@ -267,9 +276,9 @@ theorem completedExtendRestrictScalarsAdj_homEquiv_symm_apply_of (hI : I.FG)
       (AdicCompletion.of _ _ (s ⊗ₜ[R] x)) = s • g.hom x := by
   have : IsAdicComplete ((I.map (algebraMap R S)).map (algebraMap S B.obj)) B.obj := B.property
   simp only [completedExtendRestrictScalarsAdj, Adjunction.comp_homEquiv, Equiv.symm_trans_apply,
-    extendRestrictScalarsAdj_homEquiv, adicCompletionAdj, Adjunction.mkOfHomEquiv_homEquiv,
-    Equiv.coe_fn_symm_mk, ObjectProperty.homMk_hom, ObjectProperty.ι_obj]
-  rw [adicCompletionHomEquiv_symm_apply_of, extendScalarsHomEquiv_symm_tmul]
+    extendRestrictScalarsAdj_homEquiv, ObjectProperty.ι_obj]
+  rw [adicCompletionAdj_homEquiv_symm_apply, ObjectProperty.homMk_hom,
+    adicCompletionHomEquiv_symm_apply_of, extendScalarsHomEquiv_symm_tmul]
 
 /-- Element-level evaluation of the unit of `completedExtendRestrictScalarsAdj`. -/
 @[simp]
@@ -358,6 +367,19 @@ theorem AdicCompleteAlg.completedExtendRestrictScalarsAdj_homEquiv_apply_hom (hI
       ).hom x = f.hom.hom (AdicCompletion.of _ _ (1 ⊗ₜ[R] x)) :=
   CommAlgCat.completedExtendRestrictScalarsAdj_homEquiv_apply_hom R S I hI A.obj B f x
 
+/-- Evaluation of the inverse hom-set equivalence of
+`AdicCompleteAlg.completedExtendRestrictScalarsAdj`. -/
+@[simp]
+theorem AdicCompleteAlg.completedExtendRestrictScalarsAdj_homEquiv_symm_apply (hI : I.FG)
+    (A : AdicCompleteAlg.{u, max v w} R I)
+    (B : AdicCompleteAlg.{v, max v w} S (I.map (algebraMap R S)))
+    (g : A ⟶ (AdicCompleteAlg.restrictScalars.{u, v, max v w} R S I).obj B) :
+    ((AdicCompleteAlg.completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).homEquiv A B).symm g =
+      ((CommAlgCat.completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).homEquiv A.obj B).symm
+        g.hom := by
+  simp only [AdicCompleteAlg.completedExtendRestrictScalarsAdj, Adjunction.mkOfHomEquiv_homEquiv,
+    Equiv.coe_fn_symm_mk]
+
 /-- Element-level evaluation of the inverse hom-set equivalence of
 `AdicCompleteAlg.completedExtendRestrictScalarsAdj` on pure tensors in the completion. -/
 @[simp]
@@ -370,8 +392,7 @@ theorem AdicCompleteAlg.completedExtendRestrictScalarsAdj_homEquiv_symm_apply_of
       g).hom.hom
       (AdicCompletion.of ((I.map (algebraMap R S)).map (algebraMap S (S ⊗[R] A.obj)))
         (S ⊗[R] A.obj) (s ⊗ₜ[R] x)) = HSMul.hSMul (β := B.obj) s (g.hom.hom x) := by
-  simp only [AdicCompleteAlg.completedExtendRestrictScalarsAdj,
-    Adjunction.mkOfHomEquiv_homEquiv, Equiv.coe_fn_symm_mk]
+  rw [AdicCompleteAlg.completedExtendRestrictScalarsAdj_homEquiv_symm_apply]
   exact CommAlgCat.completedExtendRestrictScalarsAdj_homEquiv_symm_apply_of R S I hI A.obj B
     g.hom s x
 
