@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal
 public import TauCeti.Geometry.Manifold.Instances.Unitary
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Associated
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Equivariant
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
@@ -462,11 +463,8 @@ theorem ContMDiffWithinAt.frame_symm_apply
     ContMDiffWithinAt IM 𝓘(ℝ, V) n (fun x ↦ (p x).snd.frame.symm (w x)) s x₀ := by
   let b_mod := stdOrthonormalBasis ℝ V
   have hsum_eq (x : M) :
-      (p x).snd.frame.symm (w x) = ∑ i, ⟪(p x).snd.frame (b_mod i), w x⟫_ℝ • b_mod i := by
-    conv_lhs => rw [← b_mod.sum_repr' ((p x).snd.frame.symm (w x))]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← (p x).snd.frame.inner_map_map (b_mod i) ((p x).snd.frame.symm (w x)),
-      LinearIsometryEquiv.apply_symm_apply]
+      (p x).snd.frame.symm (w x) = ∑ i, ⟪(p x).snd.frame (b_mod i), w x⟫_ℝ • b_mod i :=
+    (p x).snd.frame.symm_apply_eq_sum_inner b_mod (w x)
   exact (ContMDiffWithinAt.sum (t := Finset.univ) fun i _ ↦
     ((OrthonormalFrameBundle.contMDiffWithinAt_totalSpace_iff.1 hp (b_mod i)).inner_bundle
       hw).smul (contMDiffWithinAt_const (c := b_mod i))).congr (fun x _ ↦ hsum_eq x) (hsum_eq x₀)
