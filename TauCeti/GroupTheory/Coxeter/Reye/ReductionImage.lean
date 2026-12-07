@@ -182,4 +182,18 @@ theorem reyeShear_reyeSymplecticKerQuotientEquiv_mk (w : reyeSymplecticAction.ke
   simp [reyeSymplecticKerQuotientEquiv, QuotientGroup.liftEquiv_coe,
     MonoidHom.apply_ofInjective_symm]
 
+/-- The linear form `reyeSymplecticKerQuotientEquiv [w]` of an element `w` of `Wbar(2)`, evaluated
+at a class `[x]`, is the `u`-coordinate `(w x - x)₀` of the displacement of `x` under `w`. -/
+@[simp]
+theorem reyeSymplecticKerQuotientEquiv_mk_apply_mk (w : reyeSymplecticAction.ker)
+    (x : ReyeReduction) :
+    (reyeSymplecticKerQuotientEquiv (w : reyeSymplecticAction.ker ⧸
+        reyeReductionAction.ker.subgroupOf reyeSymplecticAction.ker)).toAdd
+        (Submodule.Quotient.mk x) =
+      ((reyeReductionAction (w : reyeDiagram.Group) : ReyeReduction ≃ₗ[ZMod 2] ReyeReduction) x -
+        x) 0 := by
+  rw [← coe_reyeRadicalFixingAction, ← reyeShear_reyeSymplecticKerQuotientEquiv_mk,
+    reyeShear_apply, add_sub_cancel_left]
+  simp [reyeRadicalU]
+
 end TauCeti

@@ -14,9 +14,9 @@ import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Transvection.Basic
-import TauCeti.Data.ZMod.Two
 import TauCeti.GroupTheory.Coxeter.Graph
 import TauCeti.GroupTheory.GroupExtension.Splitting
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Transvection
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
@@ -39,10 +39,11 @@ file determines the structure of that group: it is a split extension
   on `H / rad(b)` (`TauCeti.reyeSymplecticAction`), where the simple generators act by symplectic
   transvections. Since the T246 diagram is connected and the induced form is nondegenerate, a
   nonzero subspace of the dual `(H / rad(b))*` stable under precomposition with them is
-  everything (`TauCeti.eq_top_of_comp_reyeSymplecticAction_simple_mem`).
-* Its kernel consists of the **shears** `T_ℓ(x) = x + ℓ([x]) u` for linear forms `ℓ` on
-  `H / rad(b)`, where `[x]` is the class of `x` (`TauCeti.reyeShear`,
-  `TauCeti.range_reyeShear`). Conjugation acts on them through the dual action
+  everything (`TauCeti.eq_top_of_comp_reyeSymplecticAction_simple_mem`, an instance of the
+  general criterion `LinearMap.BilinForm.Nondegenerate.eq_top_of_comp_transvection_mem`).
+* The kernel of `reyeSymplecticReduction : O_rad → Sp(H / rad(b))` consists of the **shears**
+  `T_ℓ(x) = x + ℓ([x]) u` for linear forms `ℓ` on `H / rad(b)`, where `[x]` is the class of `x`
+  (`TauCeti.reyeShear`, `TauCeti.range_reyeShear`). Conjugation acts on them through the dual action
   `g · ℓ = ℓ ∘ [g]⁻¹`, where `[g]` is the induced map on `H / rad(b)`
   (`TauCeti.mul_reyeShear_mul_inv`).
 * A linear section `σ` of `H → H / rad(b)` (equivalently, a complement `V = range σ` of the
@@ -233,6 +234,22 @@ theorem ker_reyeReductionAction_le_ker_reyeSymplecticAction :
   rw [reyeSymplecticAction_def, ← MonoidHom.comap_ker, ← ker_reyeRadicalFixingAction]
   exact MonoidHom.ker_le_comap _ _
 
+/-- Adjacent nodes `i`, `j` of the T246 diagram have `b([eᵢ], [eⱼ]) = 1`: their Coxeter entry is
+`3`, hence their Gram entry is `-1`, which is `1` modulo two. -/
+private theorem polarQuotientBilin_single_single_of_adj {i j : Fin 10}
+    (hij : reyeDiagram.graph.Adj i j) :
+    polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1))
+      (Submodule.Quotient.mk (Pi.single j 1)) = 1 := by
+  have h3 : reyeDiagram i j = 3 := by
+    obtain ⟨hne, h2⟩ := reyeDiagram.graph_adj.mp hij
+    simp only [reyeDiagram_apply, hne, ite_false] at h2 ⊢
+    split_ifs at h2 ⊢
+    · rfl
+    · exact absurd rfl h2
+  rw [polarQuotientBilin_mk, polar_reyeQuadratic_single_single,
+    reyeDiagram.integralGramMatrix_of_eq_three h3, map_neg, map_one]
+  exact CharTwo.neg_one_eq_one
+
 /-! ### Subspaces of the dual stable under the simple generators -/
 
 section Stable
@@ -243,69 +260,28 @@ variable {S : Submodule (ZMod 2) (Module.Dual (ZMod 2) ReyeSymplecticQuotient)}
       ReyeSymplecticQuotient ≃ₗ[ZMod 2] ReyeSymplecticQuotient).toLinearMap ∈ S)
 include hS
 
-/-- If `S` contains a form `ℓ` with `ℓ([eᵢ]) = 1`, then it contains `b([eᵢ], ·)`, which is
-`ℓ ∘ [sᵢ] - ℓ`. -/
-private theorem polarQuotientBilin_mem_of_apply_eq_one
-    {ℓ : Module.Dual (ZMod 2) ReyeSymplecticQuotient} (hℓ : ℓ ∈ S) {i : Fin 10}
-    (hi : ℓ (Submodule.Quotient.mk (Pi.single i 1)) = 1) :
-    polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) ∈ S := by
-  have h : polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) =
-      ℓ ∘ₗ ((reyeSymplecticAction (reyeDiagram.simple i) :
-        (polarQuotientBilin reyeQuadratic).isometryGroup) :
-          ReyeSymplecticQuotient ≃ₗ[ZMod 2] ReyeSymplecticQuotient).toLinearMap - ℓ :=
-    LinearMap.ext fun y ↦ by
-      rw [polarQuotientBilin_comm]
-      simp [hi]
-  rw [h]
-  exact sub_mem (hS i ℓ hℓ) hℓ
-
-/-- Propagation of `S` along an edge `{i, j}` of the T246 diagram, where `b(eᵢ, eⱼ) = 1`. -/
-private theorem polarQuotientBilin_mem_iff_of_adj {i j : Fin 10}
-    (hij : reyeDiagram.graph.Adj i j) :
-    polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) ∈ S ↔
-      polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single j 1)) ∈ S := by
-  -- Adjacent nodes have Coxeter entry `3`, hence Gram entry `-1`, which is `1` modulo two.
-  have h3 : reyeDiagram i j = 3 := by
-    obtain ⟨hne, h2⟩ := reyeDiagram.graph_adj.mp hij
-    simp only [reyeDiagram_apply, hne, ite_false] at h2 ⊢
-    split_ifs at h2 ⊢
-    · rfl
-    · exact absurd rfl h2
-  have h : polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1))
-      (Submodule.Quotient.mk (Pi.single j 1)) = 1 := by
-    rw [polarQuotientBilin_mk, polar_reyeQuadratic_single_single,
-      reyeDiagram.integralGramMatrix_of_eq_three h3, map_neg, map_one]
-    exact CharTwo.neg_one_eq_one
-  exact ⟨fun hi ↦ polarQuotientBilin_mem_of_apply_eq_one hS hi h,
-    fun hj ↦ polarQuotientBilin_mem_of_apply_eq_one hS hj (by rwa [polarQuotientBilin_comm])⟩
-
 /-- **A nonzero subspace of the dual of `H / rad(b)` stable under the simple generators is
 everything**: if `S` is stable under precomposition with the action of every simple generator on
-`H / rad(b)` and contains a nonzero form, then `S` is the whole dual. -/
+`H / rad(b)` and contains a nonzero form, then `S` is the whole dual. This is
+`LinearMap.BilinForm.Nondegenerate.eq_top_of_comp_transvection_mem` for the classes `[eᵢ]`, which
+span `H / rad(b)`, joined by the T246 diagram, which is connected. -/
 theorem eq_top_of_comp_reyeSymplecticAction_simple_mem (hne : S ≠ ⊥) : S = ⊤ := by
-  -- Some form of `S` takes the value `1` at a class `[eᵢ₀]`.
-  obtain ⟨ℓ, hℓ, hℓ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
-  obtain ⟨i₀, hi₀⟩ : ∃ i : Fin 10, ℓ (Submodule.Quotient.mk (Pi.single i 1)) = 1 := by
-    by_contra! h
-    refine hℓ0 (Submodule.linearMap_qext _ ((Pi.basisFun (ZMod 2) (Fin 10)).ext fun i ↦ ?_))
-    simpa using (ZMod.eq_zero_or_eq_one _).resolve_right (h i)
-  -- Propagate along the T246 diagram, which is connected, to obtain every `b([eᵢ], ·)`.
-  have hconn : reyeDiagram.graph.Preconnected := by decide
-  have hall (i : Fin 10) :
-      polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) ∈ S := by
-    induction (reyeDiagram.graph.reachable_iff_reflTransGen _ _).mp (hconn i₀ i) with
-    | refl => exact polarQuotientBilin_mem_of_apply_eq_one hS hℓ hi₀
-    | tail _ hadj ih => exact (polarQuotientBilin_mem_iff_of_adj hS hadj).mp ih
-  -- These forms span the dual, since the induced polar form is nondegenerate.
-  have hrange : LinearMap.range (polarQuotientBilin reyeQuadratic ∘ₗ
-      (LinearMap.ker (polarBilin reyeQuadratic)).mkQ) = ⊤ := by
-    change LinearMap.range ((LinearMap.BilinForm.toDual _
-      (nondegenerate_polarQuotientBilin reyeQuadratic)).toLinearMap ∘ₗ _) = ⊤
-    rw [LinearMap.range_comp_of_range_eq_top _ (Submodule.range_mkQ _), LinearEquiv.range]
-  rw [eq_top_iff, ← hrange, LinearMap.range_le_iff_comap,
-    Submodule.eq_top_iff_forall_basis_mem (Pi.basisFun (ZMod 2) (Fin 10))]
-  intro i
-  simpa using hall i
+  -- The simple generator `sᵢ` acts on `H / rad(b)` as the transvection along `[eᵢ]`.
+  have hs (i : Fin 10) : ((reyeSymplecticAction (reyeDiagram.simple i) :
+      (polarQuotientBilin reyeQuadratic).isometryGroup) :
+        ReyeSymplecticQuotient ≃ₗ[ZMod 2] ReyeSymplecticQuotient).toLinearMap =
+      LinearMap.transvection ((polarQuotientBilin reyeQuadratic).flip
+        (Submodule.Quotient.mk (Pi.single i 1))) (Submodule.Quotient.mk (Pi.single i 1)) :=
+    LinearMap.ext fun y ↦ by simp [LinearMap.transvection.apply]
+  -- The classes `[eᵢ]` span `H / rad(b)`, as the `eᵢ` span `H`.
+  have hspan := congrArg (Submodule.map (LinearMap.ker (polarBilin reyeQuadratic)).mkQ)
+    (Pi.basisFun (ZMod 2) (Fin 10)).span_eq
+  rw [Submodule.map_span, Submodule.map_top, Submodule.range_mkQ, ← Set.range_comp] at hspan
+  refine LinearMap.BilinForm.Nondegenerate.eq_top_of_comp_transvection_mem
+    (nondegenerate_polarQuotientBilin reyeQuadratic) (by simpa [Function.comp_def] using hspan)
+    (G := reyeDiagram.graph) (by decide)
+    (fun i j hij ↦ by simp [polarQuotientBilin_single_single_of_adj hij])
+    (fun i ℓ hℓ ↦ hs i ▸ hS i ℓ hℓ) hne
 
 end Stable
 
