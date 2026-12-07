@@ -9,7 +9,9 @@ public import TauCeti.Analysis.PDE.Vortex.Cluster.UnitaryGauge
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.PDE.Regularity.PlanarGradientEstimate
+import TauCeti.Analysis.PDE.Vortex.Cluster.HigherDerivative
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
+import TauCeti.Analysis.SpecialFunctions.Log.NormSq
 
 /-!
 # Second derivatives of a split plane vortex in the unitary gauge of its clusters
@@ -17,16 +19,17 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 Let `x`, `y₁`, `y₂` be plane vortices with zero divisors `D₁ + D₂`, `D₁` and `D₂`, write
 `α_x = h α_{y₁} α_{y₂}`, and let `u` be the unitary gauge, `u h = |h|`. The file
 `TauCeti.Analysis.PDE.Vortex.Cluster.UnitaryGauge` shows that `u · x` is exponentially close in the
-separation `δ` of the clusters to the product field `mulField y₁ y₂` in `C¹`. This file proves the
+separation `δ` of the clusters to the product field `mulField y₁ y₂`. This file proves the
 same rate for the second derivatives of the section difference and of the connection difference,
 for every rate `0 < c < 1 / 2`, provided the cluster sections have bounded derivatives of order at
 most two, `|D α_{y_i}|, |D² α_{y_i}| ≤ B`, in the gauge in which they are given. The constants
 depend only on the degrees, `c` and `B`.
 
-**The ratio.** By the estimates of `UnitaryGauge`, `log |h|²` and its derivatives of order at most
-two are at most a constant times `ε = exp (-(c δ))`. Since `log |h|² ≤ 0`, the Faà di Bruno bound
-for `exp f - 1` (`ContDiffAt.norm_iteratedFDeriv_exp_sub_one_le`) gives the same rate for the
-derivatives of order at most two of `|h|² - 1 = exp (log |h|²) - 1` and of
+**The ratio.** By `TauCeti.Vortex.exists_forall_le_norm_iteratedFDeriv_log_norm_sq_le_mul_exp`,
+`log |h|²` and its derivatives of order at most two are at most a constant times
+`ε = exp (-(c δ))`. Since `log |h|² ≤ 0`, the Faà di Bruno bound for `exp f - 1`
+(`ContDiffAt.norm_iteratedFDeriv_exp_sub_one_le`) gives the same rate for the derivatives of order
+at most two of `|h|² - 1 = exp (log |h|²) - 1` and of
 `|h| - 1 = exp (log |h|² / 2) - 1`.
 
 **The section.** The section difference is `(|h| - 1) α_{y₁} α_{y₂}`
@@ -154,9 +157,9 @@ private theorem norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_le
 
 /-- **The derivatives of order at most two of `log |h|²`.** For all degrees `m₁` and `m₂`, every
 rate `0 < c < 1 / 2` and every bound `B` there are constants `K` and `δ₀ ≥ 0` such that, in the
-setting of `exists_norm_iteratedFDeriv_two_log_norm_sq_le_mul_exp` but with `|D α_{y_i}| ≤ B` in
-place of its bound on `|∇ |α_{y_i}|²|`, the derivatives of order `j ≤ 2` of `log |h|²` are at most
-`K exp (-(c δ))` at every point. The bound `|∇ |α_{y_i}|²| ≤ 2 B` it needs is
+setting of `exists_forall_le_norm_iteratedFDeriv_log_norm_sq_le_mul_exp` at `n = 2` but with
+`|D α_{y_i}| ≤ B` in place of its bound on `|∇ |α_{y_i}|²|`, the derivatives of order `j ≤ 2` of
+`log |h|²` are at most `K exp (-(c δ))` at every point. The bound `|∇ |α_{y_i}|²| ≤ 2 B` it needs is
 `norm_fderiv_sq_norm_sectionValue_le`. -/
 private theorem exists_forall_norm_iteratedFDeriv_log_norm_sq_le_mul_exp (m₁ m₂ : ℕ) {c : ℝ}
     (B : ℝ) (hc₀ : 0 < c) (hc : c < 1 / 2) :
@@ -174,31 +177,24 @@ private theorem exists_forall_norm_iteratedFDeriv_log_norm_sq_le_mul_exp (m₁ m
       (∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z)) →
       ∀ δ, δ₀ ≤ δ → (∀ a ∈ D₁, ∀ a' ∈ D₂, δ ≤ ‖a - a'‖) → ∀ z, ∀ j ≤ 2,
         ‖iteratedFDeriv ℝ j (fun w ↦ Real.log (‖h w‖ ^ 2)) z‖ ≤ K * Real.exp (-(c * δ)) := by
-  obtain ⟨K₀, δ₀, hK₀⟩ := exists_abs_log_norm_sq_le_mul_exp m₁ m₂ hc₀ hc
-  obtain ⟨K₁, δ₁, hK₁⟩ := exists_norm_fderiv_log_norm_sq_le_mul_exp m₁ m₂ hc₀ hc
-  obtain ⟨K₂, δ₂, hK₂⟩ :=
-    exists_norm_iteratedFDeriv_two_log_norm_sq_le_mul_exp m₁ m₂ (2 * B) hc₀ hc
-  refine ⟨max K₀ (max K₁ K₂), max 0 (max δ₀ (max δ₁ δ₂)), le_max_left _ _,
+  obtain ⟨K, δ₀, hK⟩ :=
+    exists_forall_le_norm_iteratedFDeriv_log_norm_sq_le_mul_exp m₁ m₂ 2 (2 * B) hc₀ hc
+  refine ⟨K, max 0 δ₀, le_max_left _ _,
     fun x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂ hB₁ hB₂ hh
       hh₀ hα δ hδ₀δ hδ z j hj ↦ ?_⟩
-  have hε : 0 ≤ Real.exp (-(c * δ)) := (Real.exp_pos _).le
-  have hδ' := le_of_max_le_right hδ₀δ
-  interval_cases j
-  · rw [norm_iteratedFDeriv_zero, Real.norm_eq_abs]
-    exact (hK₀ x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂
-      (hh.of_le (by norm_num)) hh₀ hα δ (le_of_max_le_left hδ') hδ z).trans
-        (mul_le_mul_of_nonneg_right (le_max_left _ _) hε)
-  · rw [norm_iteratedFDeriv_one]
-    exact (hK₁ x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂
-      (hh.of_le (by norm_num)) hh₀ hα δ (le_of_max_le_left (le_of_max_le_right hδ')) hδ z).trans
-        (mul_le_mul_of_nonneg_right ((le_max_left _ _).trans (le_max_right _ _)) hε)
-  · exact (hK₂ x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂
-      (norm_fderiv_sq_norm_sectionValue_le (hy₁.of_le (by simp)) hy₁sol
-        (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₁) hB₁)
-      (norm_fderiv_sq_norm_sectionValue_le (hy₂.of_le (by simp)) hy₂sol
-        (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂) hB₂)
-      hh hh₀ hα δ (le_of_max_le_right (le_of_max_le_right hδ')) hδ z).trans
-        (mul_le_mul_of_nonneg_right ((le_max_right _ _).trans (le_max_right _ _)) hε)
+  -- The bound `|∇ |α_{y_i}|²| ≤ 2 B` on the first derivatives of the cluster densities.
+  have hs {y : ℂ → EuclideanSpace ℝ (Fin 4)} {m : ℕ} (hy : ContDiff ℝ ∞ y)
+      (hysol : ∀ z, equation y z = 0)
+      (hframe : Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
+      (hB : ∀ z, ‖fderiv ℝ (sectionValue y) z‖ ≤ B) (i : ℕ) (hi₁ : 1 ≤ i) (hi₂ : i < 2) (w : ℂ) :
+      ‖iteratedFDeriv ℝ i (fun w ↦ ‖sectionValue y w‖ ^ 2) w‖ ≤ 2 * B := by
+    obtain rfl : i = 1 := by omega
+    rw [norm_iteratedFDeriv_one]
+    exact norm_fderiv_sq_norm_sectionValue_le (hy.of_le (by simp)) hysol
+      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) hB w
+  exact hK x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂
+    (hs hy₁ hy₁sol hframe₁ hB₁) (hs hy₂ hy₂sol hframe₂ hB₂) (hh.of_le (by norm_num)) hh₀ hα δ
+    (le_of_max_le_right hδ₀δ) hδ z j hj
 
 /-- **The derivatives of order at most two of `|h|² - 1` and `|h| - 1`.** For all degrees `m₁`
 and `m₂`, every rate `0 < c < 1 / 2` and every bound `B` there are constants `K` and `δ₀ ≥ 0` such
@@ -230,7 +226,7 @@ private theorem exists_forall_norm_iteratedFDeriv_norm_sub_one_le_mul_exp (m₁ 
   have hε₀ : 0 ≤ ε := (Real.exp_pos _).le
   have hε₁ : ε ≤ 1 := Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hc₀.le (hδ₀.trans hδ₀δ)))
   set f := fun w ↦ Real.log (‖h w‖ ^ 2)
-  have hf : ContDiff ℝ 5 f := (hh.norm_sq ℝ).log fun w ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ w))
+  have hf : ContDiff ℝ 5 f := hh.log_norm_sq ℝ hh₀
   have hD := hK x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂ hB₁ hB₂
     hh hh₀ hα δ hδ₀δ hδ z
   -- `f z = log |h z|² ≤ 0`, since `|h| ≤ 1`.
@@ -470,9 +466,9 @@ infinity, and let `α_x = h α_{y₁} α_{y₂}` for a nowhere-vanishing `C⁶` 
 `‖D³ (log |h|²)‖ ≤ K exp (-(c δ))`.
 
 This is the interior estimate for Poisson's equation applied to the second derivatives of
-`log |h|²`, which obey the bound of `exists_norm_iteratedFDeriv_two_log_norm_sq_le_mul_exp`, given
-the bound on the second derivatives of its Laplacian. The constants depend only on `m₁`, `m₂`, `c`
-and `B`. -/
+`log |h|²`, which obey the bound of
+`exists_forall_le_norm_iteratedFDeriv_log_norm_sq_le_mul_exp`, given the bound on the second
+derivatives of its Laplacian. The constants depend only on `m₁`, `m₂`, `c` and `B`. -/
 theorem exists_norm_iteratedFDeriv_three_log_norm_sq_le_mul_exp (m₁ m₂ : ℕ) {c : ℝ} (B : ℝ)
     (hc₀ : 0 < c) (hc : c < 1 / 2) :
     ∃ K δ₀, ∀ (x y₁ y₂ : ℂ → EuclideanSpace ℝ (Fin 4)) (D₁ D₂ : Multiset ℂ) (h : ℂ → ℂ),
@@ -499,8 +495,7 @@ theorem exists_norm_iteratedFDeriv_three_log_norm_sq_le_mul_exp (m₁ m₂ : ℕ
   have hh₅ : ContDiff ℝ 5 h := hh.of_le (by norm_num)
   set ε := Real.exp (-(c * δ))
   have hε : 0 ≤ ε := (Real.exp_pos _).le
-  have hw : ContDiff ℝ 6 fun w ↦ Real.log (‖h w‖ ^ 2) :=
-    (hh.norm_sq ℝ).log fun w ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ w))
+  have hw : ContDiff ℝ 6 fun w ↦ Real.log (‖h w‖ ^ 2) := hh.log_norm_sq ℝ hh₀
   -- The interior estimate for `D² log |h|²`, whose Laplacian is `D² (Δ log |h|²)`; it bounds the
   -- derivative of order `2 + 1`.
   rw [show (3 : ℕ) = 2 + 1 from rfl]
