@@ -30,8 +30,8 @@ of `Gal(k'/k)`, its value is `χ (det γ)` for any `γ ∈ GL_n(k)` with
 
 For a finite Galois extension `k'/k`, Galois correspondence turns fixed-field hypotheses into
 `Subgroup.zpowers σ = ⊤`, yielding `TauCeti.HallAlgebra.LiftsTo ℕ χ.detChar (χ.liftNorm k').detChar`
-(`TauCeti.HallAlgebra.liftsTo_detChar_liftNorm`), and in particular when `χ` and `χ'` share the
-same root name `a ∈ kˣ` under `T.thetaCharHom` (`MulChar.liftsTo_detChar`).
+(`MulChar.liftsTo_detChar_liftNorm`), and in particular when `χ` and `χ'` share the same root name
+`a ∈ kˣ` under `T.thetaCharHom` (`MulChar.liftsTo_detChar`).
 
 ## References
 
@@ -52,27 +52,27 @@ namespace TauCeti.HallAlgebra
 variable {k k' n : Type*} [Field k] [Field k'] [Algebra k k'] [Fintype n] [DecidableEq n]
 
 /-- Given a `Gal(k'/k)`-invariant character `χ' : MulChar k' ℂ`, the one-dimensional character
-`(g, σ) ↦ χ'(det g)` of `GL_n(k') ⋊ Gal(k'/k)`. -/
+`(g, σ) ↦ χ'(det g)` of `GalSemidirect k k' n`. -/
 noncomputable def detCharExtend {χ' : MulChar k' ℂ}
-    (hinv : ∀ (σ : k' ≃ₐ[k] k') (y : k'ˣ), χ' (Units.map σ.toMonoidHom y) = χ' y) :
-    GL n k' ⋊[glMapMulAut n k' (k' ≃ₐ[k] k')] (k' ≃ₐ[k] k') →* ℂˣ :=
+    (hinv : ∀ (σ : k' ≃ₐ[k] k') (x : k'), χ' (σ x) = χ' x) :
+    GalSemidirect k k' n →* ℂˣ :=
   SemidirectProduct.lift (χ'.toUnitHom.comp Matrix.GeneralLinearGroup.det) 1 fun σ ↦
     MonoidHom.ext fun g ↦ Units.ext <| by
       simp only [MonoidHom.one_apply, map_one, MulEquiv.coe_toMonoidHom, MulAut.one_apply,
         MonoidHom.comp_apply, MulChar.coe_toUnitHom, val_det_glMapMulAut, AlgEquiv.smul_def]
-      simpa [Units.coe_map] using hinv σ g.det
+      exact hinv σ g.det
 
 /-- Evaluation of `detCharExtend hinv` on `(g, σ)`. -/
 @[simp]
 theorem detCharExtend_apply {χ' : MulChar k' ℂ}
-    (hinv : ∀ (σ : k' ≃ₐ[k] k') (y : k'ˣ), χ' (Units.map σ.toMonoidHom y) = χ' y)
-    (g : GL n k' ⋊[glMapMulAut n k' (k' ≃ₐ[k] k')] (k' ≃ₐ[k] k')) :
+    (hinv : ∀ (σ : k' ≃ₐ[k] k') (x : k'), χ' (σ x) = χ' x)
+    (g : GalSemidirect k k' n) :
     detCharExtend hinv g = χ'.toUnitHom g.left.det := by
   simp [detCharExtend]
 
 /-- On `GL_n(k')`, `detCharExtend` restricts to `χ' ∘ det`. -/
 theorem character_ofLinearCharacter_detCharExtend_inl {χ' : MulChar k' ℂ}
-    (hinv : ∀ (σ : k' ≃ₐ[k] k') (y : k'ˣ), χ' (Units.map σ.toMonoidHom y) = χ' y) (g : GL n k') :
+    (hinv : ∀ (σ : k' ≃ₐ[k] k') (x : k'), χ' (σ x) = χ' x) (g : GL n k') :
     (FDRep.ofLinearCharacter (detCharExtend (n := n) hinv)).character (inl g) =
       (χ'.detChar.toClassFunction n).val g := by
   simp [detCharExtend_apply]
@@ -83,7 +83,7 @@ theorem character_ofLinearCharacter_detCharExtend_eq_detChar_of_pow_eq_inl
     [FiniteDimensional k k'] [IsGalois k k']
     (χ : MulChar k ℂ) {σ : k' ≃ₐ[k] k'}
     (hσ : Subgroup.zpowers σ = ⊤)
-    {g : GL n k' ⋊[glMapMulAut n k' (k' ≃ₐ[k] k')] (k' ≃ₐ[k] k')} {γ : GL n k}
+    {g : GalSemidirect k k' n} {γ : GL n k}
     (hg : g.right = σ) (hpow : g ^ orderOf σ = inl (GeneralLinearGroup.map (algebraMap k k') γ)) :
     (FDRep.ofLinearCharacter
       (detCharExtend (n := n) (MulChar.liftNorm_apply_algEquiv (E := k') χ))).character g =
@@ -108,17 +108,22 @@ theorem character_ofLinearCharacter_detCharExtend_eq_detChar_of_pow_eq_inl
   rw [MulChar.toClassFunction_detChar, FDRep.char_ofLinearCharacter]
   simpa [detCharExtend_apply] using congrArg χ hnorm_eq
 
+end TauCeti.HallAlgebra
+
+namespace MulChar
+
 /-- For a finite Galois extension `k'/k` and `χ : MulChar k ℂ`, `χ.detChar` lifts to
 `(χ.liftNorm k').detChar` over `ℕ`. -/
-theorem liftsTo_detChar_liftNorm [FiniteDimensional k k'] [IsGalois k k']
-    (χ : MulChar k ℂ) :
-    LiftsTo ℕ χ.detChar (χ.liftNorm k').detChar := by
-  rw [liftsTo_iff_forall]
+theorem liftsTo_detChar_liftNorm {k k' : Type*} [Field k] [Field k'] [Algebra k k']
+    [FiniteDimensional k k'] [IsGalois k k'] (χ : MulChar k ℂ) :
+    TauCeti.HallAlgebra.LiftsTo ℕ χ.detChar (χ.liftNorm k').detChar := by
+  rw [TauCeti.HallAlgebra.liftsTo_iff_forall]
   intro m
   let hinv := MulChar.liftNorm_apply_algEquiv (E := k') χ
-  rw [hasCommonLift_iff]
-  refine ⟨(FDRep.ofLinearCharacter (detCharExtend (n := Fin m) hinv)).character,
-    Submodule.subset_span ⟨_, rfl⟩, descendsTo_iff_forall.mpr ?_, ?_⟩
+  rw [TauCeti.HallAlgebra.hasCommonLift_iff]
+  refine ⟨(FDRep.ofLinearCharacter
+      (TauCeti.HallAlgebra.detCharExtend (n := Fin m) hinv)).character,
+    Submodule.subset_span ⟨_, rfl⟩, TauCeti.HallAlgebra.descendsTo_iff_forall.mpr ?_, ?_⟩
   · intro σ hfix s γ hs hpow
     have hfixed : IntermediateField.fixedField (Subgroup.zpowers σ) = ⊥ := by
       refine le_antisymm (fun x hx ↦ ?_) bot_le
@@ -127,13 +132,10 @@ theorem liftsTo_detChar_liftNorm [FiniteDimensional k k'] [IsGalois k k']
     have hσ : Subgroup.zpowers σ = ⊤ := by
       rw [← IntermediateField.fixingSubgroup_fixedField (Subgroup.zpowers σ), hfixed,
         IntermediateField.fixingSubgroup_bot]
-    exact character_ofLinearCharacter_detCharExtend_eq_detChar_of_pow_eq_inl χ hσ hs hpow
-  · exact descendsTo_self_iff.mpr <| funext fun g ↦
-      character_ofLinearCharacter_detCharExtend_inl hinv g
-
-end TauCeti.HallAlgebra
-
-namespace MulChar
+    exact TauCeti.HallAlgebra.character_ofLinearCharacter_detCharExtend_eq_detChar_of_pow_eq_inl
+      χ hσ hs hpow
+  · exact TauCeti.HallAlgebra.descendsTo_self_iff.mpr <| funext fun g ↦
+      TauCeti.HallAlgebra.character_ofLinearCharacter_detCharExtend_inl hinv g
 
 /-- **Shintani lifting of determinant characters.** If `χ` on `k` and `χ'` on `k'` share the same
 root name `a ∈ kˣ` under `T.thetaCharHom`, then `χ.detChar` lifts to `χ'.detChar` over `ℕ`. -/
@@ -145,6 +147,6 @@ theorem liftsTo_detChar {k k' K : Type*} [Field k] [Field k'] [Finite k] [Finite
     TauCeti.HallAlgebra.LiftsTo ℕ χ.detChar χ'.detChar := by
   have : Module.Finite k k' := Module.Finite.of_finite
   rw [hχ, hχ', thetaCharHom_algebraMap_eq_liftNorm]
-  exact TauCeti.HallAlgebra.liftsTo_detChar_liftNorm _
+  exact (T.thetaCharHom (k := k) a).liftsTo_detChar_liftNorm
 
 end MulChar
