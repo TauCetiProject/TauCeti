@@ -45,11 +45,10 @@ theorem GroupCompositionSeries.derivedLength_le_length {G : Type*} [Group G]
         have hN : derivedLength N = derivedLength (s i.castSucc) := e.derivedLength_eq
         have hbound := N.subtype.derivedLength_le_add_of_ker_le_range
           (QuotientGroup.mk' N) (by simp)
-        change derivedLength (s i.castSucc) ≤ i.val at ih
-        change derivedLength (s i.succ) ≤ i.val + 1
+        simp only [Fin.val_castSucc, Fin.val_succ] at ih ⊢
         omega
     exact (derivedLength_le_of_surjective (s (Fin.last s.length)).subtype
-      (by intro x; exact ⟨⟨x, s.apply_last.symm ▸ Subgroup.mem_top x⟩, rfl⟩)).trans
+      (MonoidHom.range_eq_top.mp (by rw [Subgroup.range_subtype, s.apply_last]))).trans
       (hterm (Fin.last s.length))
   · rw [derivedLength_eq_zero_of_not_isSolvable hsolv]
     exact Nat.zero_le _
