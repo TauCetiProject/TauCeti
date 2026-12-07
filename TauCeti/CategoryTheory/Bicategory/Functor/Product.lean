@@ -18,6 +18,8 @@ This supplies the product operation needed to iterate a binary tensor pseudofunc
 without requiring strictness of either factor or either comparison.
 Postcomposition with either projection and composition of products are equations
 of whole pseudofunctors, including their identity and composition comparisons.
+The dependent data formulas use heterogeneous equality; their object endpoints
+are identified by the object formula without exposing the constructor body.
 -/
 
 public section
@@ -60,23 +62,31 @@ theorem prod_obj (F : Pseudofunctor B C) (G : Pseudofunctor D E) (a : B × D) :
 /-- The product pseudofunctor acts componentwise on arrows. -/
 @[simp]
 theorem prod_map (F : Pseudofunctor B C) (G : Pseudofunctor D E) {a b : B × D}
-    (f : a ⟶ b) : (F.prod G).map f = (F.map f.1, G.map f.2) := (rfl)
+    (f : a ⟶ b) : HEq ((F.prod G).map f) (F.map f.1, G.map f.2) := by
+  unfold prod
+  rfl
 
 /-- The product pseudofunctor acts componentwise on 2-cells. -/
 @[simp]
 theorem prod_map₂ (F : Pseudofunctor B C) (G : Pseudofunctor D E) {a b : B × D}
-    {f g : a ⟶ b} (η : f ⟶ g) : (F.prod G).map₂ η = (F.map₂ η.1, G.map₂ η.2) := (rfl)
+    {f g : a ⟶ b} (η : f ⟶ g) : HEq ((F.prod G).map₂ η) (F.map₂ η.1, G.map₂ η.2) := by
+  unfold prod
+  rfl
 
 /-- The identity comparison is the product of the two identity comparisons. -/
 @[simp]
 theorem prod_mapId (F : Pseudofunctor B C) (G : Pseudofunctor D E) (a : B × D) :
-    (F.prod G).mapId a = Iso.prod (F.mapId a.1) (G.mapId a.2) := (rfl)
+    HEq ((F.prod G).mapId a) (Iso.prod (F.mapId a.1) (G.mapId a.2)) := by
+  unfold prod
+  rfl
 
 /-- The composition comparison is the product of the two composition comparisons. -/
 @[simp]
 theorem prod_mapComp (F : Pseudofunctor B C) (G : Pseudofunctor D E) {a b c : B × D}
     (f : a ⟶ b) (g : b ⟶ c) :
-    (F.prod G).mapComp f g = Iso.prod (F.mapComp f.1 g.1) (G.mapComp f.2 g.2) := (rfl)
+    HEq ((F.prod G).mapComp f g) (Iso.prod (F.mapComp f.1 g.1) (G.mapComp f.2 g.2)) := by
+  unfold prod
+  rfl
 
 /-- Projecting a product to its first factor gives the first pseudofunctor
 precomposed with the corresponding source projection, including all comparisons. -/
@@ -85,15 +95,13 @@ theorem prod_comp_fst (F : Pseudofunctor B C) (G : Pseudofunctor D E) :
     (F.prod G).comp (Bicategory.Prod.fst C E).toPseudofunctor =
       (Bicategory.Prod.fst B D).toPseudofunctor.comp F := by
   change Pseudofunctor.mk _ _ _ _ _ _ _ _ = Pseudofunctor.mk _ _ _ _ _ _ _ _
-  refine Pseudofunctor.mk.injEq.mpr ⟨rfl, ?_, ?_⟩
-  · apply heq_of_eq
-    funext a
+  congr 1
+  · funext a
     apply Iso.ext
-    simp
-  · apply heq_of_eq
-    funext a b c f g
+    simp [prod]
+  · funext a b c f g
     apply Iso.ext
-    simp
+    simp [prod]
 
 /-- Projecting a product to its second factor gives the second pseudofunctor
 precomposed with the corresponding source projection, including all comparisons. -/
@@ -102,15 +110,13 @@ theorem prod_comp_snd (F : Pseudofunctor B C) (G : Pseudofunctor D E) :
     (F.prod G).comp (Bicategory.Prod.snd C E).toPseudofunctor =
       (Bicategory.Prod.snd B D).toPseudofunctor.comp G := by
   change Pseudofunctor.mk _ _ _ _ _ _ _ _ = Pseudofunctor.mk _ _ _ _ _ _ _ _
-  refine Pseudofunctor.mk.injEq.mpr ⟨rfl, ?_, ?_⟩
-  · apply heq_of_eq
-    funext a
+  congr 1
+  · funext a
     apply Iso.ext
-    simp
-  · apply heq_of_eq
-    funext a b c f g
+    simp [prod]
+  · funext a b c f g
     apply Iso.ext
-    simp
+    simp [prod]
 
 /-- Composition of product pseudofunctors is the product of the composites,
 including their identity and composition comparison isomorphisms. -/
