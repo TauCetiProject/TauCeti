@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Homogeneous
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 import Mathlib.Analysis.Normed.Module.Normalize
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Parametric
 import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.IteratedFDeriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds

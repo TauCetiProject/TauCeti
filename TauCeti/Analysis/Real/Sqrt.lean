@@ -33,6 +33,8 @@ For `|t| ≤ 1`, the square of `√(1 - t²)` is `1 - t²`; for any nonzero `t`,
 is strictly less than `1`. In particular, for nonnegative ordered inputs `0 ≤ b ≤ a`,
 squaring `√(1 - (b / a)²)` recovers its argument, as needed for AGM evaluations. For
 `t ∈ (-1, 1)` the square root `√(1 - t²)` itself is positive.
+For `b > 0`, the square root `√(a / b)` is positive when `a > 0`, and conversely `a > 0` once
+`√(a / b)` exceeds a nonnegative number; for `b = π` this is the radius of the disc of area `a`.
 
 A real number `x` of the same sign as `c` is rescaled to `c` by the positive square of
 `√(c / x)`. For `p ≤ 0` and `p ≤ q`, the ratio satisfies `√(q / p) ≤ 1`, and rescaling `p` by
@@ -87,6 +89,8 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
 * `Real.sq_sqrt_one_sub_sq_div`: the same identity for `t = b / a` when `0 ≤ b ≤ a`.
 * `Real.sq_sqrt_one_sub_sq_lt_one`: `√(1 - t²)² < 1` for nonzero `t`.
 * `Real.sqrt_one_sub_sq_pos`: `0 < √(1 - t²)` for `t ∈ (-1, 1)`.
+* `Real.sqrt_div_pos`, `Real.pos_of_lt_sqrt_div`: for `0 < b`, `0 < √(a / b)` when `0 < a`, and
+  `0 < a` when `x < √(a / b)` for some `x ≥ 0`.
 * `Real.exists_pos_sq_mul_eq_of_mul_pos`: `μ ^ 2 * x = c` for some `μ > 0` when `0 < c * x`.
 * `Real.sqrt_div_le_one_of_nonpos_of_le`, `Real.sq_mul_le_of_sqrt_div_le`: for `p ≤ 0` and
   `p ≤ q`, `√(q / p) ≤ 1`, and `a ^ 2 * p ≤ q` whenever `√(q / p) ≤ a`.
@@ -350,6 +354,14 @@ theorem sq_sqrt_one_sub_sq_lt_one {t : ℝ} (ht : t ≠ 0) :
 /-- For `t ∈ (-1, 1)`, the square root `√(1 - t²)` is positive. -/
 theorem sqrt_one_sub_sq_pos {t : ℝ} (ht : t ∈ Set.Ioo (-1) 1) : 0 < √(1 - t ^ 2) :=
   sqrt_pos.2 (by nlinarith [ht.1, ht.2])
+
+/-- For `0 < a` and `0 < b`, the square root `√(a / b)` is positive. -/
+theorem sqrt_div_pos {a b : ℝ} (ha : 0 < a) (hb : 0 < b) : 0 < √(a / b) :=
+  sqrt_pos.2 (div_pos ha hb)
+
+/-- For `0 < b`, the number `a` is positive when `√(a / b)` exceeds some `x ≥ 0`. -/
+theorem pos_of_lt_sqrt_div {a b x : ℝ} (hb : 0 < b) (hx₀ : 0 ≤ x) (hx : x < √(a / b)) : 0 < a :=
+  (div_pos_iff_of_pos_right hb).1 (sqrt_pos.1 (hx₀.trans_lt hx))
 
 /-- A value `x` of the same sign as `c` can be rescaled to `c` by a positive square. -/
 theorem exists_pos_sq_mul_eq_of_mul_pos {c x : ℝ} (h : 0 < c * x) :

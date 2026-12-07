@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Traces and determinant pencils under rectangular congruence
@@ -55,6 +55,9 @@ one factor after the other.
   `a • (g ^ σ)ᵀ Q g = e • Q'` between Gram matrices, possibly on different index types, compose,
   and a right inverse of one is one in the opposite direction; for `Q = Q'` they are closed under
   products and right inverses.
+* `Matrix.transpose_mul_scalar_mul_mul_scalar`: `(M a)ᵀ A (M a) = a² Mᵀ A M` for a scalar `a`.
+* `Matrix.transpose_mul_fromBlocks_zero_mul`: the congruate of `fromBlocks A 0 0 0` by `g`
+  in terms of the first block row of `g`.
 * `Matrix.map_map_algebraMap`, `Matrix.map_transpose_mul_mul_sub_smul` and
   `Matrix.map_transpose_mul_mul_sub`: a matrix over `R` read in an `R`-algebra, and the defect
   `gᵀ M g - c M`, under an algebra morphism.
@@ -246,6 +249,28 @@ theorem smul_transpose_map_mul_mul_eq_of_mul_eq_one [DecidableEq l] {Q : Matrix 
 end Twisted
 
 end Similitude
+
+section ScalarAndBlocks
+
+variable {n R : Type*} [Fintype n] [CommSemiring R]
+
+/-- Rescaling a matrix `M` by a scalar `a` rescales the congruate `Mᵀ A M` by `a²`. -/
+theorem transpose_mul_scalar_mul_mul_scalar [DecidableEq n] (A M : Matrix n n R) (a : R) :
+    (M * scalar n a)ᵀ * A * (M * scalar n a) = (a * a) • (Mᵀ * A * M) := by
+  simp only [scalar_apply, ← smul_one_eq_diagonal, Matrix.mul_smul, Matrix.mul_one, transpose_smul,
+    Matrix.smul_mul, smul_smul]
+
+/-- The congruate of `fromBlocks A 0 0 0` by `g` only involves the first block row of `g`. -/
+theorem transpose_mul_fromBlocks_zero_mul {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (A : Matrix ι ι R) (g : Matrix (ι ⊕ κ) (ι ⊕ κ) R) :
+    gᵀ * fromBlocks A 0 0 (0 : Matrix κ κ R) * g =
+      fromBlocks (g.toBlocks₁₁ᵀ * A * g.toBlocks₁₁) (g.toBlocks₁₁ᵀ * A * g.toBlocks₁₂)
+        (g.toBlocks₁₂ᵀ * A * g.toBlocks₁₁) (g.toBlocks₁₂ᵀ * A * g.toBlocks₁₂) := by
+  conv_lhs => rw [← fromBlocks_toBlocks g]
+  rw [fromBlocks_transpose, fromBlocks_multiply, fromBlocks_multiply]
+  simp [Matrix.mul_assoc]
+
+end ScalarAndBlocks
 
 section AlgebraMap
 

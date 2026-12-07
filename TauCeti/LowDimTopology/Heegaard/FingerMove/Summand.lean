@@ -207,10 +207,9 @@ variable [DecidableEq Point] {P : FingerPath Point} (hP : H.IsFingerPath P)
 (`TauCeti.HeegaardRegionSystem.FingerPath.subdivideChain`) induces a homomorphism from the group
 of the old diagram in which the classes `ε` live to that of the new diagram. -/
 def fingerMoveCurveHomology : H.CurveHomology →+ (H.fingerMove hP).CurveHomology :=
-  CurveHomology.lift H ((CurveHomology.mk (H.fingerMove hP)).comp
-    ((P.subdivideChain.comp H.arcCycles.subtype).codRestrict _ fun c =>
-      (H.subdivideChain_mem_arcCycles_fingerMove_iff).mpr c.property)) fun _ hc =>
-    (CurveHomology.mk_eq_zero_iff _).mpr ((H.subdivideChain_mem_arcRelations_fingerMove_iff).mpr hc)
+  CurveHomology.map H (H.fingerMove hP) P.subdivideChain
+    (fun _ hc => (H.subdivideChain_mem_arcCycles_fingerMove_iff).mpr hc)
+    (fun _ hc => (H.subdivideChain_mem_arcRelations_fingerMove_iff).mpr hc)
 
 /-- The homomorphism sends the class of a cycle to the class of its subdivision. -/
 @[simp]
@@ -218,17 +217,13 @@ theorem fingerMoveCurveHomology_mk (c : H.arcCycles) :
     H.fingerMoveCurveHomology hP (CurveHomology.mk H c) =
       CurveHomology.mk (H.fingerMove hP)
         ⟨P.subdivideChain c, (H.subdivideChain_mem_arcCycles_fingerMove_iff).mpr c.property⟩ :=
-  CurveHomology.lift_mk _ _ _ c
+  CurveHomology.map_mk _ _ _ _ _ c
 
 /-- **Subdivision is injective on curve homology**: a cycle whose subdivision is a relation of the
 new diagram is a relation of the old one. -/
-theorem fingerMoveCurveHomology_injective : Injective (H.fingerMoveCurveHomology hP) := by
-  rw [injective_iff_map_eq_zero]
-  intro a ha
-  obtain ⟨c, rfl⟩ := CurveHomology.mk_surjective H a
-  rw [fingerMoveCurveHomology_mk, CurveHomology.mk_eq_zero_iff,
-    subdivideChain_mem_arcRelations_fingerMove_iff] at ha
-  exact (CurveHomology.mk_eq_zero_iff H).mpr ha
+theorem fingerMoveCurveHomology_injective : Injective (H.fingerMoveCurveHomology hP) :=
+  CurveHomology.map_injective _ _ _ _ _ fun _ _ h =>
+    (H.subdivideChain_mem_arcRelations_fingerMove_iff).mp h
 
 variable {hP} in
 /-- A chain connecting two old generators subdivides to a chain connecting them in the new

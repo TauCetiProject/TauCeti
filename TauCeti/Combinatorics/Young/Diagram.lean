@@ -12,6 +12,7 @@ public import Mathlib.Combinatorics.Young.YoungDiagram
 public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.List.GetD
 public import Mathlib.Data.Multiset.Sort
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Order.Interval.Finset.Nat
 
 /-!
@@ -66,7 +67,12 @@ by `YoungDiagram.mem_iff_of_colLen_le_one` and counted by
 Finally, `YoungDiagram.cellContent` is the *content* `j - i` of the cell `(i, j)`, its column index
 minus its row index; transposition negates it (`YoungDiagram.cellContent_swap`), and
 `YoungDiagram.transposeCellsEquiv` identifies the cells of the transpose `μᵗ` with those of `μ` by
-the same swap of coordinates.
+the same swap of coordinates.  Deleting the first `q` rows gives `YoungDiagram.dropRows μ q`,
+whose membership, row lengths, and column lengths are described by `YoungDiagram.mem_dropRows`,
+`YoungDiagram.mem_dropRows_sub`, `YoungDiagram.rowLen_dropRows`, and
+`YoungDiagram.colLen_dropRows` (adapted from `New.flatColumns` in
+`src/Lib/GLn/SchurModule/LeadingRows.lean` of `grh-lean`,
+https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC, revision `72fead1`).
 -/
 
 public section
@@ -88,6 +94,11 @@ theorem rowLen_eq_zero_iff {μ : YoungDiagram} {i : ℕ} : μ.rowLen i = 0 ↔ �
 theorem lt_colLen_zero_of_mem {μ : YoungDiagram} {i j : ℕ} (h : (i, j) ∈ μ) :
     i < μ.colLen 0 :=
   mem_iff_lt_colLen.mp (μ.up_left_mem le_rfl (Nat.zero_le j) h)
+
+/-- If the first row has length at most `d`, every cell has column index less than `d`. -/
+theorem snd_lt_of_rowLen_zero_le_of_mem {μ : YoungDiagram} {d : ℕ}
+    (hμ : μ.rowLen 0 ≤ d) {i j : ℕ} (h : (i, j) ∈ μ) : j < d :=
+  (mem_iff_lt_rowLen.mp h).trans_le ((μ.rowLen_anti 0 i (Nat.zero_le _)).trans hμ)
 
 /-- The empty Young diagram has no cells, so every row of it is empty. -/
 @[simp]
@@ -169,6 +180,13 @@ theorem card_eq_sum_range_rowLen (μ : YoungDiagram) {N : ℕ} (hN : μ.colLen 0
   rw [sum_range_rowLen_eq_card_filter_fst]
   refine (congrArg Finset.card (Finset.filter_true_of_mem fun c hc => ?_)).symm
   exact (lt_colLen_zero_of_mem hc).trans_le hN
+
+/-- The sum of the column lengths of a Young diagram over any `k ≥ μ.rowLen 0` equals `μ.card`. -/
+theorem sum_colLen_eq_card (μ : YoungDiagram) {k : ℕ} (hk : μ.rowLen 0 ≤ k) :
+    ∑ j : Fin k, μ.colLen j = μ.card := by
+  rw [Fin.sum_univ_eq_sum_range, ← μ.card_transpose,
+    card_eq_sum_range_rowLen μ.transpose (by simpa using hk)]
+  simp only [rowLen_transpose]
 
 /-- **The cells of a Young diagram carrying a given property, counted row by row.**  The range of
 summation is any range of rows containing all of them, as in
@@ -425,6 +443,12 @@ theorem card_eq_rowLen_of_colLen_le_one {μ : YoungDiagram} (h : μ.colLen 0 ≤
     μ.card = μ.rowLen 0 := by
   simp [YoungDiagram.card, cells_eq_of_colLen_le_one h]
 
+/-- Every column `j < μ.rowLen 0` of a Young diagram with at most one row has height `1`. -/
+theorem colLen_eq_one_of_colLen_le_one {μ : YoungDiagram} (h : μ.colLen 0 ≤ 1) {j : ℕ}
+    (hj : j < μ.rowLen 0) : μ.colLen j = 1 :=
+  le_antisymm ((μ.colLen_anti 0 j (Nat.zero_le _)).trans h)
+    (mem_iff_lt_colLen.mp (mem_iff_lt_rowLen.mpr hj))
+
 /-- The **content** of the cell `(i, j)`: its column index minus its row index, `j - i`. -/
 def cellContent (c : ℕ × ℕ) : ℤ := c.2 - c.1
 
@@ -451,6 +475,65 @@ theorem transposeCellsEquiv_apply (μ : YoungDiagram) (c : ↥μ.transpose.cells
 theorem transposeCellsEquiv_symm_apply (μ : YoungDiagram) (c : ↥μ.cells) :
     μ.transposeCellsEquiv.symm c = ⟨(c : ℕ × ℕ).swap, mem_transpose.mpr c.property⟩ :=
   (rfl)
+
+/-- The Young diagram obtained by removing the first `q` rows of `μ`. -/
+def dropRows (μ : YoungDiagram) (q : ℕ) : YoungDiagram where
+  cells := (μ.cells.filter fun c ↦ q ≤ c.fst).image fun c ↦ (c.fst - q, c.snd)
+  isLowerSet := by
+    intro a b hab ha
+    rcases Finset.mem_image.mp ha with ⟨c, hc, rfl⟩
+    have hc' := Finset.mem_filter.mp hc
+    have h1 : b.fst ≤ c.fst - q := hab.left
+    have := hc'.right
+    have hmem : (q + b.fst, b.snd) ∈ μ :=
+      μ.isLowerSet (Prod.mk_le_mk.mpr ⟨by omega, hab.right⟩)
+        ((YoungDiagram.mem_cells _).mp hc'.left)
+    exact Finset.mem_image.mpr ⟨(q + b.fst, b.snd),
+      Finset.mem_filter.mpr ⟨(YoungDiagram.mem_cells _).mpr hmem, Nat.le_add_right q b.fst⟩,
+      by simp⟩
+
+@[simp]
+theorem mem_dropRows {μ : YoungDiagram} {q i j : ℕ} :
+    (i, j) ∈ μ.dropRows q ↔ (q + i, j) ∈ μ := by
+  rw [← YoungDiagram.mem_cells, ← YoungDiagram.mem_cells]
+  simp only [dropRows, Finset.mem_image, Finset.mem_filter]
+  refine ⟨fun ⟨c, ⟨hc, hq⟩, hce⟩ ↦ ?_, fun h ↦ ⟨(q + i, j), ⟨h, Nat.le_add_right q i⟩, by simp⟩⟩
+  have h1 : c.fst - q = i := congrArg Prod.fst hce
+  have h2 : c.snd = j := congrArg Prod.snd hce
+  have hc_eq : (q + i, j) = c := Prod.ext (by omega) h2.symm
+  rwa [hc_eq]
+
+theorem mem_dropRows_sub {μ : YoungDiagram} {q i j : ℕ} (h : (i, j) ∈ μ) (hi : q ≤ i) :
+    (i - q, j) ∈ μ.dropRows q :=
+  mem_dropRows.mpr (by rwa [Nat.add_sub_of_le hi])
+
+@[simp]
+theorem rowLen_dropRows (μ : YoungDiagram) (q i : ℕ) :
+    (μ.dropRows q).rowLen i = μ.rowLen (q + i) := by
+  refine le_antisymm ?_ ?_ <;> by_contra h
+  · have hlt : μ.rowLen (q + i) < (μ.dropRows q).rowLen i := not_le.mp h
+    have hm := mem_dropRows.mp (YoungDiagram.mem_iff_lt_rowLen.mpr hlt)
+    exact lt_irrefl _ (YoungDiagram.mem_iff_lt_rowLen.mp hm)
+  · have hlt : (μ.dropRows q).rowLen i < μ.rowLen (q + i) := not_le.mp h
+    have hm := mem_dropRows.mpr (YoungDiagram.mem_iff_lt_rowLen.mpr hlt)
+    exact lt_irrefl _ (YoungDiagram.mem_iff_lt_rowLen.mp hm)
+
+@[simp]
+theorem colLen_dropRows (μ : YoungDiagram) (q j : ℕ) :
+    (μ.dropRows q).colLen j = μ.colLen j - q := by
+  refine le_antisymm ?_ ?_ <;> by_contra h
+  · have hlt : μ.colLen j - q < (μ.dropRows q).colLen j := not_le.mp h
+    have hm := mem_dropRows.mp (YoungDiagram.mem_iff_lt_colLen.mpr hlt)
+    have := YoungDiagram.mem_iff_lt_colLen.mp hm
+    omega
+  · have : (μ.dropRows q).colLen j < μ.colLen j - q := not_le.mp h
+    have hm : ((μ.dropRows q).colLen j, j) ∈ μ.dropRows q :=
+      mem_dropRows.mpr (YoungDiagram.mem_iff_lt_colLen.mpr (by omega))
+    exact lt_irrefl _ (YoungDiagram.mem_iff_lt_colLen.mp hm)
+
+theorem colLen_dropRows_le {μ : YoungDiagram} {q j n : ℕ} (h : μ.colLen j ≤ q + n) :
+    (μ.dropRows q).colLen j ≤ n := by
+  rw [colLen_dropRows]; omega
 
 end YoungDiagram
 

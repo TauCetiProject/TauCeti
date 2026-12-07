@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Compound
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # The tensor embedding of a Weyl module
@@ -46,9 +48,10 @@ matrices (`TauCeti.DualWeylModule.tensorCompound μ g`), and the Cauchy–Binet 
 * `TauCeti.DualWeylModule.tensorEmbedding_mulVec_evalVector_apply`: evaluated at a matrix `z`,
   the expansion reads `Π_S(z) = (ι *ᵥ ev_z) S`, with `ev_z` the evaluation vector of `z`.
 * `TauCeti.DualWeylModule.tensorEmbedding_map`: base change; the entries are integers.
-* `TauCeti.DualWeylModule.submatrix_tensorEmbedding_ofBoundedSSYT` and
-  `TauCeti.DualWeylModule.tensorEmbedding_mulVec_injective`: the rows of the semistandard
-  tableaux form the identity matrix, so the embedding is injective.
+* `TauCeti.DualWeylModule.submatrix_tensorEmbedding_ofBoundedSSYT`,
+  `TauCeti.DualWeylModule.tensorEmbedding_mulVec_injective`, and
+  `TauCeti.DualWeylModule.tensorEmbedding_mul_left_cancel`: the rows of the semistandard
+  tableaux form the identity matrix, so the embedding is injective and left-cancellable.
 * `TauCeti.DualWeylModule.tensorCompound_one` and `TauCeti.DualWeylModule.tensorCompound_mul`:
   `Λ(1) = 1` and `Λ(g * h) = Λ(g) * Λ(h)`.
 * `TauCeti.DualWeylModule.tensorCompound_map`: the action on tensors commutes with base change.
@@ -140,6 +143,14 @@ theorem tensorEmbedding_map {S : Type*} [CommRing S] (φ : R →+* S) :
   rw [map_bideterminant, map_sum] at h
   simpa only [smul_eq_C_mul, map_mul, map_C, map_bideterminant, Matrix.map_apply] using h
 
+/-- The tensor embedding has integer entries, so its conjugate transpose equals its transpose
+over every commutative star ring. -/
+@[simp]
+theorem conjTranspose_tensorEmbedding [StarRing R] :
+    (tensorEmbedding R N μ)ᴴ = (tensorEmbedding R N μ)ᵀ := by
+  rw [← tensorEmbedding_map (Int.castRingHom R)]
+  exact Matrix.conjTranspose_map_intCast _
+
 /-- **The rows of the semistandard tableaux form the identity matrix.** The bideterminant of the
 column-strict filling of a semistandard tableau `U` is the standard bideterminant `b_U`. -/
 @[simp]
@@ -166,6 +177,12 @@ theorem tensorEmbedding_mulVec_injective :
       submatrix_tensorEmbedding_ofBoundedSSYT, one_mulVec] at h₁
     exact h₁
   rw [h v, h w, hvw]
+
+/-- Left cancellation for matrix multiplication by `tensorEmbedding R N μ`. -/
+theorem tensorEmbedding_mul_left_cancel {ι : Type*}
+    {A B : Matrix (BoundedSSYT N μ) ι R}
+    (h : tensorEmbedding R N μ * A = tensorEmbedding R N μ * B) : A = B :=
+  Matrix.mul_left_cancel_of_mulVec_injective tensorEmbedding_mulVec_injective h
 
 /-! ### The action on tensors -/
 

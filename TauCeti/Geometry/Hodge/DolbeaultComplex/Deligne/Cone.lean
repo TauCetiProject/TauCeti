@@ -74,7 +74,8 @@ of linear maps between the ambient spaces.
 * `TauCeti.Hodge.DolbeaultComplex.deligneMap_comp_deligneToCone`,
   `TauCeti.Hodge.DolbeaultComplex.deligneConeMap_comp_coneToDeligne` and
   `TauCeti.Hodge.DolbeaultComplex.Hom.map_deligneConeContraction`: the inclusion, the projection
-  and the contraction are natural in morphisms of real Dolbeault complexes.
+  and the contraction are natural in morphisms of real Dolbeault complexes, and so is the
+  homotopy (`TauCeti.Hodge.DolbeaultComplex.deligneConeHomotopy_hom_comp_deligneConeMap_f`).
 
 ## References
 
@@ -1025,6 +1026,21 @@ theorem deligneConeMap_comp_coneToDeligne (f : Hom X Y) (p : ℤ) :
     deligneConeMap f p ≫ Y.coneToDeligne p = X.coneToDeligne p ≫ deligneMap f p := by
   ext n x
   exact Subtype.ext (by simp [Hom.map_coneToDeligneMap])
+
+/-- The homotopies on the Deligne cones, from the inclusion after the projection to the identity,
+are natural. -/
+@[reassoc]
+theorem deligneConeHomotopy_hom_comp_deligneConeMap_f (f : Hom X Y) (p n m : ℤ) :
+    (X.deligneConeHomotopy p).hom n m ≫ (deligneConeMap f p).f m =
+      (deligneConeMap f p).f n ≫ (Y.deligneConeHomotopy p).hom n m := by
+  by_cases h : m + 1 = n
+  · ext x
+    -- The components of the homotopies are described on the Deligne cone pieces, which `simp` does
+    -- not match here; the naturality of the contraction on `A × A × A` is applied up to unfolding.
+    exact Subtype.ext ((congrArg (fun y : A × A × A ↦ (f y.1, f y.2.1, f y.2.2))
+      (X.deligneConeHomotopy_hom_apply p h x)).trans ((f.map_deligneConeContraction p _).trans
+        (Y.deligneConeHomotopy_hom_apply p h ((deligneConeMap f p).f n x)).symm))
+  · simp [deligneConeHomotopy_hom_eq_zero _ p h]
 
 end Hom
 
