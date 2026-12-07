@@ -234,8 +234,8 @@ theorem memLp_sqrt_tailWeight_smul [NormedSpace ℝ E] (hγc : Continuous γ) (h
   refine IsBigO.of_norm_left ?_
   have hn : (fun s ↦ ‖√(tailWeight γ c a s) • γ s‖) =ᶠ[atTop] fun s ↦ √‖γ s‖ := by
     filter_upwards [tailWeight_eventuallyEq_atTop (γ := γ) (c := c) (a := a)] with s hs
-    rw [norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), hs, Real.sqrt_inv, ← div_eq_inv_mul,
-      Real.div_sqrt]
+    rw [hs]
+    simp [norm_smul, Real.sqrt_inv, abs_of_nonneg, inv_mul_eq_div, Real.div_sqrt]
   refine hn.trans_isBigO
     ((hγ.sqrt (Eventually.of_forall fun s ↦ by positivity)).trans_eventuallyEq ?_)
   filter_upwards [eventually_gt_atTop 0] with s hs
@@ -301,14 +301,12 @@ theorem isBigO_inner_div_norm_pow_three (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O
     (fun s ↦ ⟪γ s, γ' s⟫ / ‖γ s‖ ^ 3) =O[atTop] fun s ↦ s := by
   have h : (fun s ↦ ‖γ' s‖ * ‖γ s‖⁻¹ ^ 2) =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹ * (s ^ 2) ^ 2 :=
     hγ'.norm_left.mul (hγ.inv_rev_pow.pow 2)
-  refine (IsBigO.of_bound 1 (Eventually.of_forall fun s ↦ ?_)).trans (h.trans_eventuallyEq ?_)
-  · rw [one_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_div,
-      abs_of_nonneg (by positivity : (0 : ℝ) ≤ ‖γ s‖ ^ 3),
-      abs_of_nonneg (by positivity : (0 : ℝ) ≤ ‖γ' s‖ * ‖γ s‖⁻¹ ^ 2)]
+  refine (IsBigO.of_norm_le fun s ↦ ?_).trans (h.trans_eventuallyEq ?_)
+  · simp only [norm_div, norm_pow, norm_norm]
     rcases eq_or_ne (γ s) 0 with h0 | h0
     · simp [h0]
     · rw [div_le_iff₀ (pow_pos (norm_pos_iff.2 h0) 3)]
-      calc |⟪γ s, γ' s⟫| ≤ ‖γ s‖ * ‖γ' s‖ := abs_real_inner_le_norm _ _
+      calc ‖⟪γ s, γ' s⟫‖ ≤ ‖γ s‖ * ‖γ' s‖ := norm_inner_le_norm _ _
         _ = ‖γ' s‖ * ‖γ s‖⁻¹ ^ 2 * ‖γ s‖ ^ 3 := by field_simp
   · filter_upwards [eventually_gt_atTop 0] with s hs
     field_simp
