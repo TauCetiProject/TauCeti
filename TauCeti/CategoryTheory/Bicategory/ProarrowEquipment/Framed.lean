@@ -153,48 +153,6 @@ section Laws
 
 variable {F : K ⥤ᵖ M}
 
-/-- The tight identity cell is a left identity for tight pasting when the tight bicategory is
-strict. -/
-@[simp]
-theorem id_vcomp [Bicategory.Strict K] {a b c d : K}
-    {m : F.obj a ⟶ F.obj b} {n : F.obj c ⟶ F.obj d} {f : a ⟶ c} {g : b ⟶ d}
-    (α : F.ProarrowCell m n f g) :
-    vcomp (cellId F m) α (Category.id_comp f) (Category.id_comp g) = α := by
-  ext
-  simp only [vcomp_hom, cellId_hom, mapComp'_id_comp_hom, mapComp'_id_comp_inv]
-  have hc := Iso.conjugate_whiskerLeft (F.mapId a) α.hom
-  calc
-    _ = m ◁ (λ_ (F.map g)).inv ≫ m ◁ ((F.mapId b).inv ≫ (F.mapId b).hom) ▷ F.map g ≫
-          (α_ m (𝟙 (F.obj b)) (F.map g)).inv ≫ ((ρ_ m).hom ≫ (λ_ m).inv) ▷ F.map g ≫
-          (α_ (𝟙 (F.obj a)) m (F.map g)).hom ≫
-          ((F.mapId a).inv ▷ (m ≫ F.map g) ≫ F.map (𝟙 a) ◁ α.hom ≫
-            (F.mapId a).hom ▷ (F.map f ≫ n)) ≫
-          (α_ (𝟙 (F.obj a)) (F.map f) n).inv ≫ (λ_ (F.map f)).hom ▷ n := by
-      bicategory
-    _ = _ := by
-      rw [Iso.inv_hom_id, hc]
-      simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp]
-      bicategory
-
-/-- The tight identity cell is a right identity for tight pasting when the tight bicategory is
-strict. -/
-@[simp]
-theorem vcomp_id [Bicategory.Strict K] {a b c d : K}
-    {m : F.obj a ⟶ F.obj b} {n : F.obj c ⟶ F.obj d} {f : a ⟶ c} {g : b ⟶ d}
-    (α : F.ProarrowCell m n f g) :
-    vcomp α (cellId F n) (Category.comp_id f) (Category.comp_id g) = α := by
-  ext
-  simp only [vcomp_hom, cellId_hom, mapComp'_comp_id_hom, mapComp'_comp_id_inv]
-  have hc := Iso.conjugate_whiskerRight (F.mapId _) α.hom
-  calc
-    _ = 𝟙 _ ⊗≫ (m ◁ (F.map g ◁ (F.mapId d).inv) ≫ (α_ m (F.map g) (F.map (𝟙 d))).inv ≫
-            α.hom ▷ F.map (𝟙 d) ≫ (α_ (F.map f) n (F.map (𝟙 d))).hom ≫
-            F.map f ◁ (n ◁ (F.mapId d).hom)) ⊗≫
-          F.map f ◁ ((F.mapId c).inv ≫ (F.mapId c).hom) ▷ n ⊗≫ 𝟙 _ := by
-      bicategory
-    _ = _ := by
-      rw [hc, Iso.inv_hom_id]; bicategory
-
 /-- Tight pasting is associative in a strict tight bicategory for the specified composite frames. -/
 theorem vcomp_assoc [Bicategory.Strict K] {a₀ b₀ a₁ b₁ a₂ b₂ a₃ b₃ : K}
     {m₀ : F.obj a₀ ⟶ F.obj b₀} {m₁ : F.obj a₁ ⟶ F.obj b₁}
@@ -371,7 +329,7 @@ theorem ofHom₂_vcomp_hom [Bicategory.Strict K] {a b c d : K}
     (vcomp (ofHom₂ F φ) α (Category.id_comp f) (Category.id_comp g)).hom =
       φ ▷ F.map g ≫ α.hom := by
   simp only [vcomp_hom, ofHom₂_hom, mapComp'_id_comp_hom, mapComp'_id_comp_inv]
-  have hc := Iso.conjugate_whiskerLeft (F.mapId a) α.hom
+  have hc := (F.mapId a).inv_whiskerRight_whiskerLeft_eq_leftUnitor α.hom
   calc
     _ = 𝟙 _ ⊗≫ m ◁ ((F.mapId b).inv ≫ (F.mapId b).hom) ▷ F.map g ⊗≫
           φ ▷ F.map g ⊗≫
@@ -388,12 +346,10 @@ theorem vcomp_ofHom₂_hom [Bicategory.Strict K] {a b c d : K}
     (vcomp α (ofHom₂ F φ) (Category.comp_id f) (Category.comp_id g)).hom =
       α.hom ≫ F.map f ◁ φ := by
   simp only [vcomp_hom, ofHom₂_hom, mapComp'_comp_id_hom, mapComp'_comp_id_inv]
-  have hc := Iso.conjugate_whiskerRight (F.mapId d) α.hom
+  have hc := (F.mapId d).whiskerLeft_inv_whiskerRight_eq_rightUnitor α.hom
   calc
-    _ = 𝟙 _ ⊗≫ (m ◁ (F.map g ◁ (F.mapId d).inv) ≫
-          (α_ m (F.map g) (F.map (𝟙 d))).inv ≫ α.hom ▷ F.map (𝟙 d) ≫
-          (α_ (F.map f) n (F.map (𝟙 d))).hom ≫
-          F.map f ◁ (n ◁ (F.mapId d).hom)) ⊗≫ F.map f ◁ φ ⊗≫
+    _ = 𝟙 _ ⊗≫ ((m ≫ F.map g) ◁ (F.mapId d).inv ≫ α.hom ▷ F.map (𝟙 d) ≫
+          (F.map f ≫ n) ◁ (F.mapId d).hom) ⊗≫ F.map f ◁ φ ⊗≫
           (F.map f ◁ ((F.mapId c).inv ≫ (F.mapId c).hom)) ▷ p ⊗≫ 𝟙 _ := by bicategory
     _ = _ := by rw [hc, Iso.inv_hom_id]; bicategory
 
@@ -434,6 +390,26 @@ theorem hcomp_ofHom₂ {a b c : K} {m n : F.obj a ⟶ F.obj b} {m' n' : F.obj b 
       rw [whisker_exchange φ ψ]; bicategory
 
 end Globular
+
+/-- The tight identity cell is a left identity for tight pasting when the tight bicategory is
+strict. -/
+@[simp]
+theorem cellId_vcomp {F : K ⥤ᵖ M} [Bicategory.Strict K] {a b c d : K}
+    {m : F.obj a ⟶ F.obj b} {n : F.obj c ⟶ F.obj d} {f : a ⟶ c} {g : b ⟶ d}
+    (α : F.ProarrowCell m n f g) :
+    vcomp (cellId F m) α (Category.id_comp f) (Category.id_comp g) = α := by
+  ext
+  rw [← ofHom₂_id, ofHom₂_vcomp_hom, id_whiskerRight, Category.id_comp]
+
+/-- The tight identity cell is a right identity for tight pasting when the tight bicategory is
+strict. -/
+@[simp]
+theorem vcomp_cellId {F : K ⥤ᵖ M} [Bicategory.Strict K] {a b c d : K}
+    {m : F.obj a ⟶ F.obj b} {n : F.obj c ⟶ F.obj d} {f : a ⟶ c} {g : b ⟶ d}
+    (α : F.ProarrowCell m n f g) :
+    vcomp α (cellId F n) (Category.comp_id f) (Category.comp_id g) = α := by
+  ext
+  rw [← ofHom₂_id, vcomp_ofHom₂_hom, whiskerLeft_id, Category.comp_id]
 
 section Coherence
 
@@ -720,9 +696,8 @@ theorem unitBoundaryCellEquiv_vcomp {a b c : K}
     unitBoundaryCellEquiv F (f ≫ h) (g ≫ k) (vcomp α β rfl rfl) =
       unitBoundaryCellEquiv F f g α ▷ k ≫ f ◁ unitBoundaryCellEquiv F h k β := by
   apply (F.mapFunctor a c).map_injective
-  change F.map₂ _ = F.map₂ _
-  simp only [map₂_unitBoundaryCellEquiv, F.map₂_comp, F.map₂_whisker_right,
-    F.map₂_whisker_left, vcomp_hom, F.mapComp'_eq_mapComp]
+  simp only [PrelaxFunctor.mapFunctor_map, map₂_unitBoundaryCellEquiv, F.map₂_comp,
+    F.map₂_whisker_right, F.map₂_whisker_left, vcomp_hom, F.mapComp'_eq_mapComp]
   simp only [comp_whiskerRight, whiskerLeft_comp, Category.assoc, Iso.inv_hom_id_assoc]
   bicategory
 
@@ -760,7 +735,7 @@ theorem companionUnit_vcomp_counit [Bicategory.Strict K] {a b : K} (f : a ⟶ b)
   ext
   simp only [vcomp_hom, companionUnit_hom, companionCounit_hom, unitCell_hom,
     mapComp'_comp_id_hom, mapComp'_id_comp_inv]
-  have hc := Iso.conjugate_whiskerLeft (F.mapId a) (F.map f ◁ (F.mapId b).hom)
+  have hc := (F.mapId a).inv_whiskerRight_whiskerLeft_eq_leftUnitor (F.map f ◁ (F.mapId b).hom)
   calc
     _ = 𝟙 _ ⊗≫ F.map f ◁ (F.mapId b).inv ⊗≫
           ((F.mapId a).inv ▷ (F.map f ≫ F.map (𝟙 b)) ≫
@@ -815,16 +790,13 @@ theorem conjointUnit_vcomp_counit [Bicategory.Strict K] {a b : K} {f : a ⟶ b}
   ext
   simp only [vcomp_hom, conjointUnit_hom, conjointCounit_hom, unitCell_hom,
     mapComp'_id_comp_hom, mapComp'_comp_id_inv]
-  have htri : adj.unit ▷ F.map f ≫ (α_ (F.map f) r (F.map f)).hom ≫ F.map f ◁ adj.counit =
-      (λ_ (F.map f)).hom ≫ (ρ_ (F.map f)).inv := by
-    simpa [leftZigzag, bicategoricalComp] using adj.left_triangle
   calc
     _ = 𝟙 _ ⊗≫ ((F.mapId a).inv ≫ (F.mapId a).hom) ▷ F.map f ⊗≫
-          (adj.unit ▷ F.map f ≫ (α_ (F.map f) r (F.map f)).hom ≫ F.map f ◁ adj.counit) ⊗≫
+          leftZigzag adj.unit adj.counit ⊗≫
           F.map f ◁ ((F.mapId b).inv ≫ (F.mapId b).hom) ⊗≫ 𝟙 _ := by
       bicategory
     _ = _ := by
-      rw [Iso.inv_hom_id, Iso.inv_hom_id, htri]; bicategory
+      rw [Iso.inv_hom_id, Iso.inv_hom_id, adj.left_triangle]; bicategory
 
 /-- The loose composite of conjoint counit and unit is the tight identity after comparison
 by the loose unitors, with strict tight frames. -/
@@ -838,14 +810,11 @@ theorem conjointCounit_hcomp_unit [Bicategory.Strict K] {a b : K} {f : a ⟶ b}
   ext
   simp only [rightUnitorInvCell_eq, leftUnitorCell_eq, vcomp_ofHom₂_hom,
     ofHom₂_vcomp_hom, hcomp_hom, conjointCounit_hom, conjointUnit_hom, cellId_hom]
-  have htri : r ◁ adj.unit ≫ (α_ r (F.map f) r).inv ≫ adj.counit ▷ r =
-      (ρ_ r).hom ≫ (λ_ r).inv := by
-    simpa [rightZigzag, bicategoricalComp] using adj.right_triangle
   calc
     _ = 𝟙 _ ⊗≫ r ◁ (F.mapId a).hom ⊗≫
-          (r ◁ adj.unit ≫ (α_ r (F.map f) r).inv ≫ adj.counit ▷ r) ⊗≫
+          rightZigzag adj.unit adj.counit ⊗≫
           (F.mapId b).inv ▷ r ⊗≫ 𝟙 _ := by bicategory
-    _ = _ := by rw [htri]; bicategory
+    _ = _ := by rw [adj.right_triangle]; bicategory
 
 end CompanionsConjoints
 
@@ -1010,7 +979,7 @@ theorem restrictFactorEquiv_apply {a b c d : K} (f : a ⟶ c) (n : F.obj c ⟶ F
 /-- The cartesian lift pasted above the restriction cell recovers `θ`. The equalities
 `hf` and `hg` specify its composite tight frames; no strictness is required. -/
 @[simp]
-theorem restrictLift_vcomp {a b c d : K} (f : a ⟶ c) (n : F.obj c ⟶ F.obj d)
+theorem restrictLift_vcomp_restrictCell {a b c d : K} (f : a ⟶ c) (n : F.obj c ⟶ F.obj d)
     {g : b ⟶ d} {r_g : F.obj d ⟶ F.obj b} (adj_g : F.map g ⊣ r_g)
     {a' b' : K} {p : F.obj a' ⟶ F.obj b'} {h : a' ⟶ a} {k : b' ⟶ b}
     {f' : a' ⟶ c} {g' : b' ⟶ d} (hf : h ≫ f = f') (hg : k ≫ g = g')
@@ -1121,7 +1090,7 @@ theorem extendFactorEquiv_apply {a b c d : K} {f : a ⟶ c} {r_f : F.obj c ⟶ F
 /-- The extension cell pasted above its opcartesian descent recovers `θ`. The equalities
 `hf` and `hg` specify its composite tight frames; no strictness is required. -/
 @[simp]
-theorem vcomp_extendDesc {a b c d : K} {f : a ⟶ c} {r_f : F.obj c ⟶ F.obj a}
+theorem extendCell_vcomp_extendDesc {a b c d : K} {f : a ⟶ c} {r_f : F.obj c ⟶ F.obj a}
     (adj_f : F.map f ⊣ r_f) (m : F.obj a ⟶ F.obj b) (g : b ⟶ d)
     {c' d' : K} {p : F.obj c' ⟶ F.obj d'} {h : c ⟶ c'} {k : d ⟶ d'}
     {f' : a ⟶ c'} {g' : b ⟶ d'} (hf : f ≫ h = f') (hg : g ≫ k = g')

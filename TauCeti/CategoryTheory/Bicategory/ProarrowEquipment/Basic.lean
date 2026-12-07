@@ -17,11 +17,10 @@ is a pseudofunctor `F : K ⥤ᵖ M` between bicategories that is bijective on ob
 fully faithful (full and faithful on each hom-category functor `F.mapFunctor a b`), and maps
 every `1`-morphism `f : a ⟶ b` of `K` to a left adjoint `1`-morphism `F.map f` in `M`.
 
-The sources and Equipments roadmap §3.6 require identity on objects. Here bijectivity is a
-reindexing generalization: pull back `M` along `F.obj` to the bicategory with objects `K` and
-hom-categories `M(F.obj a, F.obj b)`. The induced pseudofunctor is identity on objects.
-The loose round-trip comparison to the original `M` has object map `F.obj`; the roadmap's
-identity-on-objects comparison is recovered with this reindexed codomain.
+Shulman and Wood require `F` to be the identity on objects. Here bijectivity on objects is a
+reindexing generalization: pulling back `M` along `F.obj` to the bicategory with objects `K`
+and hom-categories `M(F.obj a, F.obj b)` yields an equivalent identity-on-objects
+pseudofunctor.
 
 In Shulman's convention, `K` is the bicategory of tight arrows and `M` is the bicategory of
 loose arrows (proarrows), and `F` sends each tight arrow to its companion.
@@ -167,7 +166,7 @@ theorem Functor.isProarrowEquipment_toPseudofunctor
   isLeftAdjoint_map {a b} f := by
     obtain ⟨f⟩ := f
     have : IsIso (Φ.map f) := hiso f
-    exact Quiver.Hom.isLeftAdjoint_toLoc (Φ.map f)
+    exact inferInstanceAs (IsLeftAdjoint (Φ.map f).toLoc)
 
 /-- The inclusion of the core groupoid of any category induces a proarrow equipment on locally
 discrete bicategories. -/
@@ -182,7 +181,7 @@ equipment. -/
 instance Pseudofunctor.isProarrowEquipment_id_locallyDiscrete (G : Type u₁) [Groupoid.{v₁} G] :
     (Pseudofunctor.id (LocallyDiscrete G)).IsProarrowEquipment :=
   IsProarrowEquipment.id_of_isLeftAdjoint (LocallyDiscrete G) fun f ↦
-    Quiver.Hom.isLeftAdjoint_toLoc f.as
+    inferInstanceAs (IsLeftAdjoint f.as.toLoc)
 
 end Witnesses
 
