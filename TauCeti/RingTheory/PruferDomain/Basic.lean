@@ -31,6 +31,8 @@ and Dedekind domains are Prüfer domains.
 * `TauCeti.isPruferDomain_iff`: the definition for an arbitrary fraction ring `K` of `R`.
 * `TauCeti.IsPruferDomain.coeIdeal_mul_inv`: `I * I⁻¹ = 1` for a nonzero finitely generated
   ideal `I`.
+* `TauCeti.IsPruferDomain.isUnit_of_fg`: every nonzero finitely generated fractional ideal is
+  invertible.
 * `TauCeti.IsPruferDomain.of_isBezout`, `TauCeti.IsPruferDomain.of_isDedekindDomain`: Bézout
   domains and Dedekind domains are Prüfer domains.
 * `Ideal.valuationRing_localizationAtPrime`, `Ideal.valuationRing_of_isLocalizationAtPrime`: the
@@ -93,6 +95,27 @@ theorem IsPruferDomain.coeIdeal_mul_inv [IsPruferDomain R] {I : Ideal R} (hI : I
     (h0 : I ≠ ⊥) : (I : FractionalIdeal R⁰ K) * (I : FractionalIdeal R⁰ K)⁻¹ = 1 :=
   (FractionalIdeal.mul_inv_cancel_iff_isUnit K).2 ((isPruferDomain_iff R K).1 ‹_› I hI h0)
 
+/-- In a Prüfer domain, every nonzero finitely generated fractional ideal is invertible. -/
+theorem IsPruferDomain.isUnit_of_fg [IsPruferDomain R] {I : FractionalIdeal R⁰ K}
+    (hI : (I : Submodule R K).FG) (h0 : I ≠ 0) : IsUnit I := by
+  obtain ⟨a, J, ha, rfl⟩ := FractionalIdeal.exists_eq_spanSingleton_mul I
+  have ha' : algebraMap R K a ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 ha
+  -- `J = a * I` is finitely generated, as the image of `J` in `K` is.
+  have hJ : (J : FractionalIdeal R⁰ K) = FractionalIdeal.spanSingleton R⁰ (algebraMap R K a) *
+      (FractionalIdeal.spanSingleton R⁰ (algebraMap R K a)⁻¹ * J) := by
+    rw [← mul_assoc, ← map_mul, mul_inv_cancel₀ ha', map_one, one_mul]
+  have hJfg : J.FG := by
+    refine (IsLocalization.coeSubmodule_fg K (IsFractionRing.injective R K) J).1 ?_
+    rw [← FractionalIdeal.coeToSubmodule_coeIdeal, hJ, FractionalIdeal.coeToSubmodule_mul,
+      FractionalIdeal.coeToSubmodule_spanSingleton]
+    exact (Submodule.fg_span_singleton _).mul hI
+  have hJ0 : J ≠ ⊥ := by
+    rintro rfl
+    simp at h0
+  exact ((FractionalIdeal.mul_inv_cancel_iff_isUnit _).1
+    (FractionalIdeal.spanSingleton_mul_inv _ (inv_ne_zero ha'))).mul
+      ((isPruferDomain_iff R K).1 ‹_› J hJfg hJ0)
+
 end FractionField
 
 /-- A Bézout domain is a Prüfer domain. -/
@@ -115,18 +138,12 @@ instance (priority := 100) IsPruferDomain.of_isDedekindDomain {A : Type*} [CommR
 /-- The Dedekind domains are the Noetherian Prüfer domains. -/
 theorem isDedekindDomain_iff_isPruferDomain_and_isNoetherianRing :
     IsDedekindDomain R ↔ IsPruferDomain R ∧ IsNoetherianRing R := by
-  refine ⟨fun _ => ⟨inferInstance, inferInstance⟩, fun ⟨hP, _⟩ => ?_⟩
+  refine ⟨fun _ => ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ => ?_⟩
   refine (isDedekindDomain_iff_mul_inv_cancel (K := FractionRing R)).2 fun I hI => ?_
-  obtain ⟨a, J, ha, rfl⟩ := FractionalIdeal.exists_eq_spanSingleton_mul I
-  have hJ : J ≠ ⊥ := by
-    rintro rfl
-    simp at hI
-  have ha' : algebraMap R (FractionRing R) a ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective R _)).2 ha
   rw [FractionalIdeal.mul_inv_cancel_iff_isUnit]
-  exact ((FractionalIdeal.mul_inv_cancel_iff_isUnit _).1
-    (FractionalIdeal.spanSingleton_mul_inv _ (inv_ne_zero ha'))).mul
-      (hP.isUnit_coeIdeal J (IsNoetherian.noetherian J) hJ)
+  -- Over a Noetherian ring every fractional ideal is finitely generated.
+  have := FractionalIdeal.isNoetherian I
+  exact IsPruferDomain.isUnit_of_fg ((Submodule.fg_top _).1 (IsNoetherian.noetherian ⊤)) hI
 
 section Local
 
