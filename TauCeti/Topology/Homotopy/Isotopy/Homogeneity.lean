@@ -111,7 +111,8 @@ theorem exists_final_eqOn_of_isPreconnected {ι : Type*}
       ih (hf.mono hs) (hg.mono hs) (hfW.mono_left hs) (hgW.mono_left hs)
     let P : Set M := g '' (s : Set ι)
     have hP : P.Finite := s.finite_toSet.image g
-    have hfaW : Φ.final (f a) ∈ W := mapsTo_final_of_forall_notMem hKW hΦK (hfW (by simp))
+    have hfaW : Φ.final (f a) ∈ W := mapsTo_final_of_forall_notMem hKW
+      (fun x hx ↦ by simpa only [final_apply] using hΦK 1 x hx) (hfW (by simp))
     have hfaP : Φ.final (f a) ∉ P := by
       rintro ⟨i, hi, heq⟩
       have hai := hf (by simp : a ∈ (↑(insert a s) : Set ι)) (hs hi)

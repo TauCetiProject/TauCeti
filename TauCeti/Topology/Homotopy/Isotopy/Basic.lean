@@ -74,8 +74,8 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
   isotopy and of its inverse undo each other on both sides.
 * `TauCeti.AmbientIsotopy.symm_apply_eq_self_iff`: the inverse ambient isotopy fixes exactly
   the points the original fixes at the same time.
-* `TauCeti.AmbientIsotopy.mapsTo_final_of_forall_notMem`: an ambient isotopy fixing everything
-  outside `K ⊆ W` at all times maps `W` into itself at the final time.
+* `TauCeti.AmbientIsotopy.mapsTo_final_of_forall_notMem`: an ambient isotopy whose final map
+  fixes everything outside `K ⊆ W` maps `W` into itself at the final time.
 * `TauCeti.Isotopy.isHomeomorph_totalMap_of_compactSpace`: the level-preserving total map of an
   isotopy starting at a homeomorphism onto a compact Hausdorff space, with onto slices, is a
   homeomorphism.
@@ -402,13 +402,12 @@ the inverse final map. -/
 theorem final_symm_final (y : Y) : Φ.final (Φ.symm.final y) = y := by
   simp only [final_apply, apply_symm_apply_slice]
 
-/-- An ambient isotopy fixing every point outside `K ⊆ W` at all times maps `W` into itself at
-the final time. -/
+/-- An ambient isotopy whose final map fixes every point outside `K ⊆ W` maps `W` into itself
+at the final time. -/
 theorem mapsTo_final_of_forall_notMem {Φ : AmbientIsotopy Y} {K W : Set Y} (hKW : K ⊆ W)
-    (hΦK : ∀ t x, x ∉ K → Φ.toContinuousMap (t, x) = x) : Set.MapsTo Φ.final W W := by
+    (hΦK : ∀ x, x ∉ K → Φ.final x = x) : Set.MapsTo Φ.final W W := by
   intro x hx
-  simpa only [final_apply] using
-    ((Φ.isHomeomorph_apply 1).injective.apply_mem_iff_of_eq_self (hΦK 1) hKW x).2 hx
+  exact (Φ.isHomeomorph_final.injective.apply_mem_iff_of_eq_self hΦK hKW x).2 hx
 
 /-- Every time slice of the inverse ambient isotopy is the inverse of the corresponding
 time slice. -/
