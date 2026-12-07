@@ -412,6 +412,25 @@ theorem coe_truncFinset_apply (f : ClosedAnnulusRing R r s) (S : Finset ℤ) (n 
   change coeffAddHom n (∑ i ∈ S, monomial i ((f : ℤ → R) i)) = _
   simp [map_sum, Pi.single_apply]
 
+/-- Truncation fixes a series exactly when the chosen degrees contain its support. -/
+theorem truncFinset_eq_self_iff (f : ClosedAnnulusRing R r s) (S : Finset ℤ) :
+    truncFinset f S = f ↔ Function.support (f : ℤ → R) ⊆ (S : Set ℤ) := by
+  rw [Function.support_subset_iff']
+  simp only [Finset.mem_coe]
+  constructor
+  · intro h n hn
+    simpa [hn] using congrArg (fun g : ClosedAnnulusRing R r s ↦ (g : ℤ → R) n) h.symm
+  · intro h
+    ext n
+    by_cases hn : n ∈ S <;> simp [hn, h]
+
+/-- Successive truncations retain the degrees in both finite sets. -/
+@[simp]
+theorem truncFinset_truncFinset (f : ClosedAnnulusRing R r s) (S T : Finset ℤ) :
+    (f.truncFinset S).truncFinset T = f.truncFinset (S ∩ T) := by
+  ext n
+  by_cases hn : n ∈ T <;> simp [hn]
+
 /-- A truncation has finite Laurent support. -/
 theorem finite_support_truncFinset (f : ClosedAnnulusRing R r s) (S : Finset ℤ) :
     (Function.support (truncFinset f S : ℤ → R)).Finite := by
@@ -499,6 +518,16 @@ theorem monomial_mul_algebraMap (n : ℤ) (a b : R) :
 theorem coe_smul (c : R) (f : ClosedAnnulusRing R r s) :
     ((c • f : ClosedAnnulusRing R r s) : ℤ → R) = c • (f : ℤ → R) := (rfl)
 
+/-- Evaluation at a Laurent degree as a continuous linear map on the closed annulus. -/
+def coeffCLM (n : ℤ) : ClosedAnnulusRing R r s →L[R] R where
+  __ := coeffAddHom n
+  map_smul' c f := congrFun (coe_smul c f) n
+  cont := (uniformContinuous_coeff n).continuous
+
+@[simp]
+theorem coeffCLM_apply (n : ℤ) (f : ClosedAnnulusRing R r s) :
+    coeffCLM n f = (f : ℤ → R) n := (rfl)
+
 @[simp]
 theorem smul_monomial (c : R) (n : ℤ) (a : R) :
     c • (monomial n a : ClosedAnnulusRing R r s) = monomial n (c * a) :=
@@ -585,6 +614,15 @@ noncomputable def restrict {r' s' : ℝ} (hrr' : r ≤ r') (hr's' : r' ≤ s') (
 theorem coe_restrict {r' s' : ℝ} (hrr' : r ≤ r') (hr's' : r' ≤ s') (hs's : s' ≤ s)
     [Fact (0 < r')] [Fact (0 < s')] (f : ClosedAnnulusRing R r s) :
     (restrict hrr' hr's' hs's f : ℤ → R) = (f : ℤ → R) := (rfl)
+
+/-- Restriction commutes with truncation to any finite set of Laurent degrees. -/
+@[simp]
+theorem restrict_truncFinset {r' s' : ℝ} [Fact (0 < r')] [Fact (0 < s')]
+    (hrr' : r ≤ r') (hr's' : r' ≤ s') (hs's : s' ≤ s) (f : ClosedAnnulusRing R r s)
+    (S : Finset ℤ) :
+    restrict hrr' hr's' hs's (f.truncFinset S) = (restrict hrr' hr's' hs's f).truncFinset S := by
+  ext n
+  simp only [coe_restrict, coe_truncFinset_apply]
 
 /-- Restriction to a smaller annulus decreases the norm. -/
 theorem norm_restrict_le {r' s' : ℝ} (hrr' : r ≤ r') (hr's' : r' ≤ s') (hs's : s' ≤ s)
