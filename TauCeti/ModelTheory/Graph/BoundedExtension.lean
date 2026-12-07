@@ -34,7 +34,9 @@ the truth of each sentence of rank at most `d + 1` in it tends to its truth in t
 ## Main results
 
 * `SimpleGraph.HasExtensionPropertyUpTo.exists_sameAtomicType_snoc`: a one-point extension of a
-  tuple of at most `d` vertices is matched in a graph with the extension property up to `d`.
+  tuple of at most `d` vertices is matched in a graph with the extension property up to `d`;
+  `SimpleGraph.HasExtensionProperty.exists_sameAtomicType_snoc` is its form for the full extension
+  property.
 * `SimpleGraph.bfEquiv_of_hasExtensionPropertyUpTo`: tuples of length `m` with the same atomic type
   are back-and-forth equivalent at level `q` when `m + q ≤ d + 1`.
 * `SimpleGraph.realize_iff_of_hasExtensionPropertyUpTo` and
@@ -89,6 +91,17 @@ theorem HasExtensionPropertyUpTo.exists_sameAtomicType_snoc (hH : H.HasExtension
       simp [heq, hx, (hx _).symm, hyne, (hyne _).symm]
   · induction i using lastCases <;> induction j using lastCases <;>
       simp [hadj, hyadj, G.adj_comm _ x, H.adj_comm _ y]
+
+variable (G) in
+/-- If `H` has the extension property, tuples of vertices of `G` and `H` with the same atomic type
+have matching one-point extensions on the `G` side. -/
+theorem HasExtensionProperty.exists_sameAtomicType_snoc (hH : H.HasExtensionProperty) {n : ℕ}
+    {a : Fin n → V} {b : Fin n → W}
+    (h : letI := G.structure; letI := H.structure; SameAtomicType (L := Language.graph) a b)
+    (x : V) :
+    ∃ y : W, letI := G.structure; letI := H.structure
+      SameAtomicType (L := Language.graph) (snoc a x) (snoc b y) :=
+  (hH.hasExtensionPropertyUpTo n).exists_sameAtomicType_snoc G le_rfl h x
 
 /-- **The extension strategy.** Between graphs with the extension property up to `d`, tuples of
 length `m` with the same atomic type are back-and-forth equivalent at level `q` whenever

@@ -23,30 +23,30 @@ open FirstOrder FirstOrder.Language SimpleGraph TauCeti
 
 -- The atom `Adj(x₀, x₁)` has rank `0`.
 example : (adj.boundedFormula₂ (&0) (&1) : Language.graph.BoundedFormula Empty 2).foRank = 0 := by
-  simp [Relations.boundedFormula₂]
+  simp
 
 -- `⊥` has rank `0`.
 example : (⊥ : Language.graph.Sentence).foRank = 0 := BoundedFormula.foRank_bot
 
 -- `∀x ∃y Adj(x, y)` has rank `2`.
 example : (∀' ∃' adj.boundedFormula₂ (&0) (&1) : Language.graph.Sentence).foRank = 2 := by
-  simp [Relations.boundedFormula₂]
+  simp
 
 -- Its image in infinitary logic has ordinal rank `2`.
 example :
     (BoundedFormula.toInf (ι := ℕ)
       (∀' ∃' adj.boundedFormula₂ (&0) (&1) : Language.graph.Sentence)).qrank = 2 := by
-  simp [Relations.boundedFormula₂, one_add_one_eq_two]
+  simp [one_add_one_eq_two]
 
 -- An implication of formulas of ranks `1` and `2` has rank `2`, the larger rank, not their sum.
 example :
     ((∃' adj.boundedFormula₂ (&0) (&0)).imp (∃' ∃' adj.boundedFormula₂ (&0) (&1)) :
       Language.graph.Sentence).foRank = 2 := by
-  simp [Relations.boundedFormula₂]
+  simp
 
 -- `∃x ∃y Adj(x, y)` has rank `2`.
 example : (∃' ∃' adj.boundedFormula₂ (&0) (&1) : Language.graph.Sentence).foRank = 2 := by
-  simp [Relations.boundedFormula₂]
+  simp
 
 -- `K₁` and `K₂` have the extension property up to `0`: each has a vertex.
 example : (⊤ : SimpleGraph (Fin 1)).HasExtensionPropertyUpTo 0 :=

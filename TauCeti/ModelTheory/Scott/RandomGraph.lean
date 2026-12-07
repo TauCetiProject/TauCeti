@@ -69,17 +69,6 @@ variable {G : SimpleGraph V} {H : SimpleGraph W}
 namespace HasExtensionProperty
 
 variable (G) in
-/-- If `H` has the extension property, tuples of vertices of `G` and `H` with the same atomic type
-have matching one-point extensions on the `G` side. -/
-theorem exists_sameAtomicType_snoc (hH : H.HasExtensionProperty) {n : ℕ} {a : Fin n → V}
-    {b : Fin n → W}
-    (h : letI := G.structure; letI := H.structure; SameAtomicType (L := Language.graph) a b)
-    (x : V) :
-    ∃ y : W, letI := G.structure; letI := H.structure
-      SameAtomicType (L := Language.graph) (snoc a x) (snoc b y) :=
-  (hH.hasExtensionPropertyUpTo n).exists_sameAtomicType_snoc G le_rfl h x
-
-variable (G) in
 /-- Every graph `G` forms an extension pair with a graph `H` with the extension property: each
 finite partial isomorphism from `G` to `H` extends to any further vertex of `G`. -/
 theorem isExtensionPair (hH : H.HasExtensionProperty) :

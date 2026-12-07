@@ -499,6 +499,16 @@ theorem foRank_bdEqual (t₁ t₂ : L.Term (α ⊕ Fin n)) : (t₁.bdEqual t₂)
 theorem foRank_boundedFormula {l : ℕ} (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
     (R.boundedFormula ts).foRank = 0 := (rfl)
 
+/-- A unary relation applied to a term has rank `0`. -/
+@[simp]
+theorem foRank_boundedFormula₁ (R : L.Relations 1) (t : L.Term (α ⊕ Fin n)) :
+    (R.boundedFormula₁ t).foRank = 0 := (rfl)
+
+/-- A binary relation applied to two terms has rank `0`. -/
+@[simp]
+theorem foRank_boundedFormula₂ (R : L.Relations 2) (t₁ t₂ : L.Term (α ⊕ Fin n)) :
+    (R.boundedFormula₂ t₁ t₂).foRank = 0 := (rfl)
+
 /-- The rank of an implication is the larger of the two ranks. -/
 @[simp]
 theorem foRank_imp (φ ψ : L.BoundedFormula α n) : (φ.imp ψ).foRank = max φ.foRank ψ.foRank :=
