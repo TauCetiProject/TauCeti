@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Category.NonIdSubquiver
 public import TauCeti.CategoryTheory.DoubleCategory.Expansion.Restrict
-public import TauCeti.CategoryTheory.DoubleCategory.Terminal
+public import TauCeti.CategoryTheory.DoubleCategory.Terminal.Basic
 
 /-!
 # The terminal expansion and its nonidentity restriction

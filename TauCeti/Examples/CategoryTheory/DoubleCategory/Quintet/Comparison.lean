@@ -355,15 +355,8 @@ theorem quintet_expandEval_map_changeTop_unitIso_hId :
       Cell.cast (D := (quintet Cat).toDoubleCategoryStruct)
         (composePath_toPath (𝟙 natCategory)).symm rfl
         (composePath_toPath squaring).symm (composePath_toPath squaring).symm
-        ((quintet Cat).hId squaring) := by
-  -- Unfold the representation data together, keeping its dependent boundary indices aligned.
-  dsimp only [expandEval, expandRepresentation, expandHorizontalRepresentation]
-  simp only [edgeId, Quiver.pathCategory_id]
-  rw [StrictDoubleCategory.expand_changeTop, StrictDoubleCategory.expand_hId]
-  rw [← (quintet Cat).toDoubleCategoryStruct.cast_hId (composePath_toPath squaring),
-    Cell.cast_cast]
-  -- Empty paths evaluate to identities; the remaining cast proofs are proof-irrelevant.
-  rfl
+        ((quintet Cat).hId squaring) :=
+  (quintet Cat).expandEval_map_changeTop_unitIso_hId squaring
 
 end QuintetChecks
 

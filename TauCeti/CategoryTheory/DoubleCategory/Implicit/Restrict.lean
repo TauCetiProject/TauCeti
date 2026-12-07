@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Category.NonIdSubquiver
+public import TauCeti.Combinatorics.Quiver.Subquiver
 public import TauCeti.CategoryTheory.DoubleCategory.Comap
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.Functor
 
@@ -20,8 +20,7 @@ generating quivers to wide subquivers is the special case along the subtype incl
 These restrictions supply non-representable examples: when a restricted hom-type is empty
 but its endpoints admit a path, apply
 `ImplicitDoubleCategory.not_horizontallyRepresentable_of_isEmpty_hom` from
-`Implicit/Basic.lean`. Emptiness can be obtained from `Set.isEmpty_coe_sort` or
-`CategoryTheory.Category.isEmpty_wideSubquiver_nonIdSubquiver_self`.
+`Implicit/Basic.lean`. Emptiness can be obtained from `Set.isEmpty_coe_sort`.
 
 ## References
 
@@ -112,7 +111,12 @@ def comapGeneratorsCellEquiv {a b c d : O₁}
         (@Prefunctor.mapPath O₁ H₁ O₂ H₂ (@Prefunctor.mk O₁ H₁ O₂ H₂ obj hGen) c d q)
         (@Prefunctor.mapPath O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) a c l)
         (@Prefunctor.mapPath O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) b d r) :=
-  Equiv.refl _
+  D.comapCellEquiv
+    (@Cat.freeMap O₁ O₂ H₁ H₂ (@Prefunctor.mk O₁ H₁ O₂ H₂ obj hGen))
+    (fun {a b} p ↦ @Prefunctor.mapPath O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) a b p)
+    (fun a ↦ @Prefunctor.mapPath_nil O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) a)
+    (fun {a b c} p q ↦
+      @Prefunctor.mapPath_comp O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) a b p c q) p q l r
 
 /-- Pulling back generators preserves uniqueness of cells on each boundary. -/
 noncomputable instance comapGeneratorsUniqueCell
@@ -129,7 +133,13 @@ theorem comapGeneratorsCellEquiv_apply {a b c d : O₁}
     {l : @Quiver.Path O₁ V₁ a c} {r : @Quiver.Path O₁ V₁ b d}
     (α : (D.comapGenerators obj hGen vGen).Cell p q l r) :
     D.comapGeneratorsCellEquiv obj hGen vGen p q l r α =
-      (D.comapGeneratorsProjection obj hGen vGen).map α := (rfl)
+      (D.comapGeneratorsProjection obj hGen vGen).map α :=
+  D.comapCellEquiv_apply
+    (@Cat.freeMap O₁ O₂ H₁ H₂ (@Prefunctor.mk O₁ H₁ O₂ H₂ obj hGen))
+    (fun {a b} p ↦ @Prefunctor.mapPath O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) a b p)
+    (fun a ↦ @Prefunctor.mapPath_nil O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) a)
+    (fun {a b c} p q ↦
+      @Prefunctor.mapPath_comp O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) a b p c q) α
 
 @[simp]
 theorem comapGeneratorsCellEquiv_symm_apply {a b c d : O₁}
@@ -140,7 +150,11 @@ theorem comapGeneratorsCellEquiv_symm_apply {a b c d : O₁}
       (@Prefunctor.mapPath O₁ H₁ O₂ H₂ (@Prefunctor.mk O₁ H₁ O₂ H₂ obj hGen) c d q)
       (@Prefunctor.mapPath O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) a c l)
       (@Prefunctor.mapPath O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) b d r)) :
-    (D.comapGeneratorsCellEquiv obj hGen vGen p q l r).symm β = β := (rfl)
+    (D.comapGeneratorsCellEquiv obj hGen vGen p q l r).symm β = β := by
+  apply (D.comapGeneratorsCellEquiv obj hGen vGen p q l r).injective
+  rw [Equiv.apply_symm_apply]
+  exact (D.comapGeneratorsCellEquiv_apply obj hGen vGen
+    (p := p) (q := q) (l := l) (r := r) β).symm
 
 /-- Boundary transport in `comapGenerators` is transport along the mapped path equalities. -/
 @[simp]
