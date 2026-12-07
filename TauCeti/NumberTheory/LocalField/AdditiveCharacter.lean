@@ -17,7 +17,6 @@ import TauCeti.NumberTheory.LocalField.Logarithm
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.Topology.Algebra.Group.LocallyConstant
-import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
 # Additive characters of the multiplicative group of a `p`-adic field

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.RamificationIndex
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Basic
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 import TauCeti.NumberTheory.LocalField.InertiaDegree
+import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
 # The absolute ramification index of a mixed-characteristic local field
@@ -33,6 +34,8 @@ The definition is confined to mixed characteristic by requiring an algebra struc
 
 ## Main results
 
+* `TauCeti.FinitePadicExtension.continuousSMul`: scalar multiplication by `ℚ_[p]` on a finite
+  extension is continuous.
 * `TauCeti.FinitePadicExtension.charZero`: a finite extension of `ℚ_[p]` has characteristic zero.
 * `TauCeti.absoluteRamificationIndex_pos`: the absolute ramification index is positive.
 * `TauCeti.absoluteRamificationIndex_eq_natCastValuation`: the absolute ramification index is
@@ -90,6 +93,13 @@ instance ofInstances (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   algebra := inferInstance
   toModuleFinite := inferInstance
   toValuativeExtension := inferInstance
+
+/-- Scalar multiplication by `ℚ_[p]` on a finite extension `K` is continuous, since the algebra
+map is. -/
+instance continuousSMul (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
+    [IsNonarchimedeanLocalField K] (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p] :
+    ContinuousSMul ℚ_[p] K :=
+  continuousSMul_of_algebraMap ℚ_[p] K (continuous_algebraMap_of_valuativeExtension ℚ_[p] K)
 
 /-- A finite extension of `ℚ_[p]` has characteristic zero. This is not an instance: `p` is not
 determined by `CharZero K`. -/
