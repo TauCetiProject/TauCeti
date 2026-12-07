@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Data.Fintype.BigOperators
-public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Data.Fin.Rev
 
 /-!
 # Bounded-degree monomial counts
@@ -19,7 +20,14 @@ the cutoff, for dimension bounds in polynomial-method arguments.
 
 `monomialCount_mono` gives monotonicity in the real cutoff. The endpoint formulas are
 `monomialCount_eq_zero_of_neg`, `monomialCount_eq_one_of_lt_one`, and
-`monomialCount_eq_pow_of_sub_one_mul_le`.
+`monomialCount_eq_pow_of_sub_one_mul_le`. Additional utilities include the upper bound
+`monomialCount_le_pow`, floor invariance `monomialCount_natFloor` for nonnegative cutoffs, and the
+complement bound `pow_sub_monomialCount_le`.
+
+## References
+
+* J. S. Ellenberg and D. Gijswijt, *On large subsets of `𝔽_qⁿ` with no three-term arithmetic
+  progression*, Ann. of Math. 185 (2017), 339–343; arXiv:1605.09223v1, Theorem 4.
 -/
 
 public section
@@ -95,5 +103,45 @@ including when `q` is zero. -/
     exact hbound.trans hd
   rw [Finset.filter_true_of_mem (fun e _ ↦ hall e)]
   simp
+
+section
+
+open Finset
+
+/-- `monomialCount q n d` is at most `q ^ n`. -/
+theorem monomialCount_le_pow (q n : ℕ) (d : ℝ) : monomialCount q n d ≤ q ^ n := by
+  classical
+  rw [monomialCount_eq_card_filter]
+  exact (card_filter_le _ _).trans_eq (by simp)
+
+/-- For a nonnegative real degree bound `d`, `monomialCount` does not change when `d` is replaced
+by `⌊d⌋₊`. -/
+@[simp]
+theorem monomialCount_natFloor {q n : ℕ} {d : ℝ} (hd : 0 ≤ d) :
+    monomialCount q n (Nat.floor d) = monomialCount q n d := by
+  classical
+  simp only [monomialCount_eq_card_filter]
+  congr 1
+  ext e
+  simp only [mem_filter, mem_univ, true_and, Nat.cast_le, Nat.le_floor_iff hd]
+
+/-- Complement bound for `monomialCount`:
+`q ^ n - monomialCount q n d ≤ monomialCount q n (((q : ℝ) - 1) * n - d)`. -/
+theorem pow_sub_monomialCount_le (q n : ℕ) (d : ℝ) :
+    q ^ n - monomialCount q n d ≤ monomialCount q n (((q : ℝ) - 1) * n - d) := by
+  classical
+  let f : (Fin n → Fin q) → (Fin n → Fin q) := fun e i => (e i).rev
+  have hf : Function.Injective f := Fin.rev_injective.comp_left
+  have hcard : q ^ n = Fintype.card (Fin n → Fin q) := by simp
+  simp only [monomialCount_eq_card_filter]
+  rw [hcard, ← card_compl, compl_filter]
+  refine card_le_card_of_injOn f (fun e he => ?_) hf.injOn
+  have he' : d < ∑ i, ((e i : ℕ) : ℝ) := by simpa [Nat.cast_sum] using he
+  have hsum : ∑ i, ((f e i : ℕ) : ℝ) = ((q : ℝ) - 1) * n - ∑ i, ((e i : ℕ) : ℝ) := by
+    rw [sub_mul, one_mul, mul_comm (q : ℝ) n]
+    simp [f, -Fin.val_rev, Fin.natCast_val_rev, sum_sub_distrib]
+  simpa [Nat.cast_sum, hsum] using sub_le_sub_left he'.le (((q : ℝ) - 1) * n)
+
+end
 
 end TauCeti.Combinatorics.Additive.Polynomial
