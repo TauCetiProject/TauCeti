@@ -44,6 +44,10 @@ representation with projective group-algebra module is a retract of Mathlib's fr
   is surjective exactly when its attached `k[G]`-linear map is.
 * `Representation.finrank_moduleCat_asModule`: bundling the attached module and restricting
   scalars preserves the dimension of the representation.
+* `Representation.asModuleFG`: a representation whose attached group-algebra module is
+  finitely generated over the group algebra, bundled directly as a finitely generated
+  group-algebra module; `Representation.asModuleFG_def` and `Representation.asModuleFG_obj`
+  characterise the bundling.
 * `FDRep.finrank_end_eq_finrank_moduleEnd`: the categorical endomorphism space has
   the same dimension as the endomorphism algebra of the attached group-algebra module.
 * `FDRep.finrank_end_eq_one_of_finrank_eq_one`: a one-dimensional representation has a
@@ -67,6 +71,13 @@ representation with projective group-algebra module is a retract of Mathlib's fr
 * `TauCeti.toSkeleton_fdRepOf_toRepresentation_eq_iff`: two subrepresentations determine the same
   module-finite representation class exactly when their associated submodules are linearly
   equivalent.
+
+## Attribution
+
+`Representation.asModuleFG` and its characterisation lemmas are ported from PaperLib:
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Lattice.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
+licensed under the Apache License 2.0.
 -/
 
 public section
@@ -135,6 +146,38 @@ theorem _root_.Representation.finrank_moduleCat_asModule
         rw [Representation.asModuleEquiv_map_smul, ρ.asAlgebraHom.commutes]
         rfl }
   exact e.finrank_eq
+
+/-- A representation of `M` on an `F`-module, whose attached group-algebra module
+`ρ.asModule` is finitely generated over `F[M]` (the instance hypothesis
+`Module.Finite F[M] ρ.asModule`), bundled directly in `FGModuleCat F[M]` via
+`Representation.asModule`.
+
+Ported from PaperLib:
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Lattice.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
+licensed under the Apache License 2.0. -/
+noncomputable abbrev _root_.Representation.asModuleFG {F M W : Type*} [CommRing F] [Monoid M]
+    [AddCommGroup W] [Module F W] (ρ : Representation F M W)
+    [Module.Finite F[M] ρ.asModule] :
+    FGModuleCat F[M] :=
+  FGModuleCat.of F[M] ρ.asModule
+
+/-- The bundled module `Representation.asModuleFG ρ` is the finitely generated module
+bundling of `ρ.asModule`. -/
+theorem _root_.Representation.asModuleFG_def {F M W : Type*} [CommRing F] [Monoid M]
+    [AddCommGroup W] [Module F W] (ρ : Representation F M W)
+    [Module.Finite F[M] ρ.asModule] :
+    Representation.asModuleFG ρ = FGModuleCat.of F[M] ρ.asModule :=
+  rfl
+
+/-- The bundled module underlying `Representation.asModuleFG ρ` is the `ModuleCat` bundling
+of `ρ.asModule`. -/
+@[simp]
+theorem _root_.Representation.asModuleFG_obj {F M W : Type*} [CommRing F] [Monoid M]
+    [AddCommGroup W] [Module F W] (ρ : Representation F M W)
+    [Module.Finite F[M] ρ.asModule] :
+    (Representation.asModuleFG ρ).obj = ModuleCat.of F[M] ρ.asModule :=
+  rfl
 
 namespace Representation
 
