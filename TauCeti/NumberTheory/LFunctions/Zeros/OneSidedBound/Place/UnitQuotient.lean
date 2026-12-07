@@ -63,12 +63,10 @@ theorem prod_hostEmbedding_eq_norm (x : P.hostField s) :
   -- intermediate fields `K ≤ E ≤ ℂ`, the inclusion of `N x : K`
   rfl
 
-/-- `q₁(s)` is divisible by `4` and is not a prime power, since `1680 = 2⁴ · 3 · 5 · 7` divides
-it. -/
-private theorem four_dvd_q₁_and_not_isPrimePow : 4 ∣ P.q₁ s ∧ ¬ IsPrimePow (P.q₁ s) := by
-  have hd : 1680 ∣ P.q₁ s := P.dvd_q₀.trans (P.q₀_dvd_q₁ s)
-  exact ⟨(by decide : 4 ∣ 1680).trans hd,
-    fun h ↦ (by decide : ¬ IsPrimePow 6) (h.dvd ((by decide : 6 ∣ 1680).trans hd) (by decide))⟩
+/-- `q₁(s)` is not a prime power, since `6` divides `1680`, which divides it. -/
+private theorem not_isPrimePow_q₁ : ¬ IsPrimePow (P.q₁ s) := fun h ↦
+  (by decide : ¬ IsPrimePow 6)
+    (h.dvd (((by decide : 6 ∣ 1680).trans P.dvd_q₀).trans (P.q₀_dvd_q₁ s)) (by decide))
 
 /-- Every root of unity `y` of the host is `u / conj u` for a unit `u` of its ring of integers
 whose product over the labelled embeddings `P.hostEmbedding s v` is `1`. -/
@@ -76,9 +74,9 @@ theorem exists_unit_prod_hostEmbedding_eq_one_and_div_complexConj_eq {y : P.host
     (hy : IsOfFinOrder y) :
     ∃ u : (𝓞 (P.hostField s))ˣ, ∏ v, P.hostEmbedding s v (u : P.hostField s) = 1 ∧
       (u : P.hostField s) / IsCMField.complexConj (P.hostField s) u = y := by
-  obtain ⟨h4, hpow⟩ := P.four_dvd_q₁_and_not_isPrimePow s
   obtain ⟨u, hu, hquot⟩ := IsCMField.exists_unit_norm_eq_one_and_div_complexConj_eq
-    (P.irreducible_cyclotomic_baseField s) h4 hpow (P.pow_q₁_eq_one_of_isOfFinOrder s hy)
+    (P.irreducible_cyclotomic_baseField s) (P.four_dvd_q₀.trans (P.q₀_dvd_q₁ s))
+    (P.not_isPrimePow_q₁ s) (P.pow_q₁_eq_one_of_isOfFinOrder s hy)
   refine ⟨u, ?_, hquot⟩
   rw [prod_hostEmbedding_eq_norm, hu, OneMemClass.coe_one]
 
