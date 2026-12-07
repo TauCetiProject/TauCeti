@@ -266,40 +266,15 @@ the live documentation describes.
 Run this from the repository root:
 
 ```bash
-(
-  set -e
-  lake exe cache get  # Mathlib's oleans
-
-  export LAKE_ARTIFACT_CACHE=true LAKE_RESTORE_ARTIFACTS=true
-  export LAKE_CACHE_DIR="$PWD/.lake/cache"
-  RUNNER_TEMP="$(mktemp -d "${TMPDIR:-/tmp}/tauceti-cache.XXXXXX")"
-  export RUNNER_TEMP
-  export GITHUB_ENV="$RUNNER_TEMP/lake-cache.env"
-  trap 'rm -rf "$RUNNER_TEMP"' EXIT
-  : > "$GITHUB_ENV"
-
-  bash scripts/lake-cache-get.sh .  # Tau Ceti's own oleans
-  while IFS= read -r cache_setting; do
-    export "$cache_setting"
-  done < "$GITHUB_ENV"
-  lake build --iofail
-  lake test
-  lake lint
-)
+lake exe cache get                        # Mathlib's oleans
+export LAKE_ARTIFACT_CACHE=true
+export LAKE_RESTORE_ARTIFACTS=true
+export LAKE_CACHE_DIR="$PWD/.lake/cache"
+bash scripts/lake-cache-get.sh .          # Tau Ceti's own oleans
+lake build --iofail
+lake test
+lake lint
 ```
-
-Both fetches matter: `lake exe cache get` covers Mathlib, while the helper reads Tau Ceti's own
-built modules from a separate public, anonymous cache. No credentials are needed, but the helper
-runs the pinned TauCetiTools cache implementation through `uvx`, so it needs
-[uv](https://docs.astral.sh/uv/). Without this fetch, `lake build` compiles the whole library from
-source, which takes hours. The environment settings select this checkout's `.lake/cache` and tell
-Lake to restore cached outputs into `.lake/build`. The subshell keeps those settings out of your
-shell and stops at the first failing command. A unique temporary directory holds the helper's
-configuration, logs, and environment file; the exit trap removes it.
-
-On a cache miss or exhausted fetch retries, the helper discards the partial cache and writes
-settings to `GITHUB_ENV` that disable caching and restoration. The loop exports them before
-`lake build`, allowing missing outputs to be compiled from source.
 
 `lake test` runs the inexpensive local axiom checks on changed modules and the module-system
 check. `lake lint` runs source guards, source style, shim checks, changed-module environment
@@ -311,6 +286,15 @@ merge base with the canonical `main`, including edits and new library files; unt
 outside `TauCeti/` are ignored. `lake lint -- --base <rev>` measures from another base. Full
 transitive axiom and declaration-ownership audits remain in staging CI. Use `--iofail`
 explicitly: it rejects informational output as PR/staging builds do.
+
+Both fetches matter, and they come from different places. `lake exe cache get` is Mathlib's own
+cache and covers only Mathlib. Tau Ceti's oleans live in a separate public, anonymous cache that
+`scripts/lake-cache-get.sh` reads with no credentials; the helper runs `TauCetiTools` `@main`
+through `uvx`, so it needs [uv](https://docs.astral.sh/uv/). Without this fetch, `lake build`
+compiles the whole library from source, which takes hours. The three `LAKE_*` exports select this
+checkout's `.lake/cache` and tell Lake to restore cached outputs into `.lake/build`. A miss or
+exhausted retry is never fatal: the script discards `.lake/cache`, and `lake build` compiles
+whatever is missing from source.
 
 The cache stores each revision's outputs under the toolchain that built them, and the script looks
 back through ancestors of your checkout to find the nearest published one. So expect a full rebuild

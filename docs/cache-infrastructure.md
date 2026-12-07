@@ -128,9 +128,8 @@ the build job.
 
 The read endpoints above are anonymous and are not secrets, so `scripts/lake-cache-get.sh` defaults
 to them and contributors need no credentials. Follow the
-[README Building instructions](../README.md#building) for the local Lake environment settings,
-cache restoration, and fallback handling before building.
-The helper alone does not apply its fallback settings to the caller's shell.
+[README Building instructions](../README.md#building) for the local Lake cache environment settings
+and build commands.
 
 Skipping this fetch can require compiling the whole library from source. CI keeps passing the
 endpoints explicitly from the `LAKE_CACHE_*_PUBLIC` repo variables and reaches the script only
