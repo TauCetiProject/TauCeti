@@ -71,7 +71,7 @@ theorem forall_inner_rieszRestrict_left_eq_iff (B : F →ₗ⋆[𝕜] E →ₗ[�
 
 /-- The Riesz restriction is surjective if and only if each vector of `W` pairing to zero with
 every source vector is zero. No finite-dimensionality or norm on the source is needed. -/
-theorem surjective_rieszRestrict_iff (B : F →ₗ⋆[𝕜] E →ₗ[𝕜] 𝕜) :
+theorem rieszRestrict_surjective_iff (B : F →ₗ⋆[𝕜] E →ₗ[𝕜] 𝕜) :
     Function.Surjective (W.rieszRestrict B) ↔ ∀ w : W, (∀ v, B v w = 0) → w = 0 := by
   let R := W.rieszRestrict B
   let : CompleteSpace (LinearMap.range R) := FiniteDimensional.completeSpace 𝕜 _
