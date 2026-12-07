@@ -301,7 +301,7 @@ theorem mk_smul (τ : Perm (Fin n)) (t : ConnectedTriple n) (i : Fin n) :
 
 theorem mk_surjective (c : MarkedIsoClass n) :
     ∃ (t : ConnectedTriple n) (i : Fin n), mk t i = c :=
-  Quotient.inductionOn' c fun ti => ⟨ti.1, ti.2, rfl⟩
+  Quotient.inductionOn c fun ti => ⟨ti.1, ti.2, rfl⟩
 
 /-- Equality of marked classes is decidable: on representatives, search through the finitely many
 relabelings. -/

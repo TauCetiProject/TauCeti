@@ -201,11 +201,10 @@ theorem skewPolynomialEquiv_symm_X : (skewPolynomialEquiv hσ).symm SkewPolynomi
 polynomial ring, for any action of `Multiplicative ℕ` commuting with the scalars `k` whose
 generator acts by `σ`. -/
 def skewPolynomialAlgEquiv [SMulCommClass (Multiplicative ℕ) k R] :
-    OreExtension σ 0 ≃ₐ[k] SkewPolynomial R where
-  __ := skewPolynomialEquiv hσ
-  commutes' c := by
-    simp only [RingEquiv.toEquiv_eq_coe, Equiv.toFun_as_coe, EquivLike.coe_coe, algebraMap_apply,
-      skewPolynomialEquiv_C, SkewMonoidAlgebra.coe_algebraMap, Function.comp_apply]
+    OreExtension σ 0 ≃ₐ[k] SkewPolynomial R :=
+  .ofCommutes (skewPolynomialEquiv hσ) fun c ↦ by
+    simp only [algebraMap_apply, skewPolynomialEquiv_C, SkewMonoidAlgebra.coe_algebraMap,
+      Function.comp_apply]
     rw [← SkewPolynomial.monomial_zero_left, SkewPolynomial.monomial_def, ofAdd_zero]
 
 /-- The algebra isomorphism agrees with the ring isomorphism `skewPolynomialEquiv`. -/

@@ -36,7 +36,8 @@ inner product space `F` this is Mathlib's `CovariantDerivative.IsMetricCompatibl
 (`TauCeti.AssociatedBundle.isMetricCompatible_covariantDerivative`).
 
 The proof reads both sections in the preferred section `s₀` of `P` at the base point, as
-`σ = [s₀, u]` and `τ = [s₀, w]` (`TauCeti.AssociatedBundle.mk_symm_one_trivializationAt_snd`).
+`σ = [s₀, u]` and `τ = [s₀, w]`
+(`TauCeti.AssociatedBundle.eventually_eq_mk_symm_one_trivializationAt_snd`).
 Since `β` is invariant, `β(σ, τ) = β(u, w)` near the base point, and the local expression
 `∇[s₀, u] = [s₀, du + (s₀^* A)_F u]`
 (`TauCeti.AssociatedBundle.covariantDerivative_apply_of_eventuallyEq_mk`) reduces the claim to the
@@ -117,10 +118,10 @@ theorem mvfderiv_bilinMap_eq {β : F →L[ℝ] F →L[ℝ] W}
   set w : B → F := fun y ↦ (e ⟨y, τ y⟩).2
   have hu : MDifferentiableAt IB 𝓘(ℝ, F) u x := (mdifferentiableAt_section _ σ).mp hσ
   have hw : MDifferentiableAt IB 𝓘(ℝ, F) w x := (mdifferentiableAt_section _ τ).mp hτ
-  have hσu : ∀ᶠ y in 𝓝 x, σ y = mk G (s₀ y) (u y) := by
-    filter_upwards [hnhds] with y hy using (mk_symm_one_trivializationAt_snd hy (σ y)).symm
-  have hτw : ∀ᶠ y in 𝓝 x, τ y = mk G (s₀ y) (w y) := by
-    filter_upwards [hnhds] with y hy using (mk_symm_one_trivializationAt_snd hy (τ y)).symm
+  have hσu : ∀ᶠ y in 𝓝 x, σ y = mk G (s₀ y) (u y) :=
+    eventually_eq_mk_symm_one_trivializationAt_snd (mem_baseSet_trivializationAt G P x) σ
+  have hτw : ∀ᶠ y in 𝓝 x, τ y = mk G (s₀ y) (w y) :=
+    eventually_eq_mk_symm_one_trivializationAt_snd (mem_baseSet_trivializationAt G P x) τ
   -- Near `x`, the pairing of the sections is that of their coordinates.
   have hpair : (fun y ↦ bilinMap G P β y (σ y) (τ y)) =ᶠ[𝓝 x] fun y ↦ (β ∘ u) y (w y) := by
     filter_upwards [hnhds] with y hy using (bilinMap_trivializationAt hβ hy (σ y) (τ y)).symm

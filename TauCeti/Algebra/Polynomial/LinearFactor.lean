@@ -6,24 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.HasseDeriv
-public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Polynomial.FieldDivision
-import Mathlib.Tactic.ByContra
+import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.Tactic.Ring
 
 /-!
 # The linear factor `X - C x`, and its reverse
 
 Linear factors, scalar factorizations, and the full power of a root factor.
-Over an ordered field, a polynomial of degree at most one has constant sign on a root-free interval.
+Over a linearly ordered division ring, a polynomial of degree at most one has values of the same
+strict sign at two points exactly when it has no root in the closed interval between them.
+
+The remainder theorem holds over any ring at a point `c` that commutes with the coefficients: the
+remainder of `p` modulo `X - C c` is `p.eval c`. The proof passes to the centralizer of `c`, where
+`c` is central.
 
 The *reversed* factor `C x - X` — the shape that arises as `x - θ` in `AdjoinRoot f` — has degree
 `1`, like `X - C x` itself, which is the form Mathlib states.
 
-A polynomial of degree at most one with root `x` is `C γ * (X - C x)` for a single scalar `γ`.
-Writing it as `C a * X + C b`, the root condition gives `a * x + b = 0`, which identifies the
-constant term and factors the polynomial. This works over noncommutative rings, with the scalar
-factor on the left.
+A polynomial of degree at most one has root `x` exactly when it is `C γ * (X - C x)` for a
+single scalar `γ`. Writing it as `C a * X + C b`, the root condition gives `a * x + b = 0`,
+which identifies the constant term and factors the polynomial. This works over noncommutative
+rings, with the scalar factor on the left.
 
 Factoring out the full multiplicity of a root of a nonzero polynomial leaves a cofactor
 that does not vanish at the root.
@@ -39,15 +43,18 @@ polynomial by at most `k`, provided `q` commutes with its own Hasse derivatives 
 
 ## Main results
 
-* `Polynomial.modByMonic_X_sub_C_eq_zero`: division by a central linear factor has zero
-  remainder at a root.
+* `Polynomial.modByMonic_X_sub_C_eq_C_eval_of_commute`: the remainder theorem over any ring, at
+  a point commuting with the coefficients.
 * `Polynomial.natDegree_C_sub_X`: the reversed linear factor `C x - X` has degree `1`.
 * `Polynomial.one_sub_C_mul_X_ne_zero`: the linear factor `1 - C c * X`, with constant
   coefficient `1`, is nonzero.
-* `Polynomial.exists_eq_C_mul_X_sub_C_of_natDegree_le_one`: a polynomial of `natDegree ≤ 1` with
-  root `x` is `C γ * (X - C x)` for some `γ`.
-* `Polynomial.eval_mul_pos_of_natDegree_le_one_of_no_roots`: constant nonzero sign on a root-free
-  closed interval for polynomials of degree at most one.
+* `Polynomial.X_sub_C_mul_X_sub_C_eq_iff`: two products of monic linear factors over a
+  noncommutative ring agree if and only if their sums and products of constant terms agree.
+* `Polynomial.isRoot_iff_exists_eq_C_mul_X_sub_C_of_natDegree_le_one`: a polynomial of
+  `natDegree ≤ 1` has root `x` if and only if it is `C γ * (X - C x)` for some `γ`.
+* `Polynomial.eval_mul_pos_iff_of_natDegree_le_one`: a polynomial of degree at most one has
+  values of the same strict sign at two points if and only if it has no root in the closed
+  interval `Set.uIcc` between them.
 * `Polynomial.derivative_root_factors`: factor the derivative of a polynomial with two root powers.
 * `Polynomial.hasseDeriv_succ_mul_of_natDegree_le_one`, `Polynomial.hasseDeriv_succ_X_sub_C_mul`:
   the Leibniz rule for Hasse derivatives of a polynomial with a left factor of degree at most one,
@@ -73,8 +80,8 @@ polynomial by at most `k`, provided `q` commutes with its own Hasse derivatives 
 
 ## Provenance
 
-The statement of `exists_eq_C_mul_X_sub_C_of_natDegree_le_one` generalizes the commutative-ring
-result adapted from Michael Stoll's `EllipticCurves` project
+The forward direction of `isRoot_iff_exists_eq_C_mul_X_sub_C_of_natDegree_le_one` generalizes
+the commutative-ring result adapted from Michael Stoll's `EllipticCurves` project
 (`github.com/MichaelStollBayreuth/EllipticCurves`, Apache-2.0, revision `66889eada51a`),
 `EllipticCurves/Mathlib/Basic.lean`.
 Its consumer is the `x - T` descent map of
@@ -88,22 +95,39 @@ namespace Polynomial
 
 variable {R : Type*} [Ring R]
 
-/-- Division by `X - c` leaves no remainder at a root `c` that commutes with every coefficient. -/
-theorem modByMonic_X_sub_C_eq_zero {B : Type*} [Ring B] {p : B[X]} {c : B}
-    (hc : ∀ b, Commute c b) (hp : p.eval c = 0) : p %ₘ (Polynomial.X - C c) = 0 := by
-  nontriviality B
-  have hd := degree_modByMonic_lt p (monic_X_sub_C c)
-  rw [degree_X_sub_C] at hd
-  have hr := eq_C_of_degree_le_zero (Nat.WithBot.lt_one_iff_le_zero.mp hd)
-  have he := congrArg (Polynomial.eval c) (modByMonic_add_div p (Polynomial.X - C c))
-  rw [hr] at he
-  simp only [eval_add, eval_C, sub_mul, Polynomial.X_mul, eval_sub, eval_mul_X,
-    eval_C_mul, (hc _).eq, sub_self, add_zero, hp] at he
-  rw [hr, he, C_0]
+/-- The remainder theorem over a noncommutative ring: dividing `p` by `X - C c` leaves the
+remainder `p.eval c`, provided `c` commutes with every coefficient of `p`. This generalizes
+`Polynomial.modByMonic_X_sub_C_eq_C_eval`, which assumes a commutative ring. -/
+theorem modByMonic_X_sub_C_eq_C_eval_of_commute {p : R[X]} {c : R}
+    (hc : ∀ n, Commute (p.coeff n) c) : p %ₘ (X - C c) = C (p.eval c) := by
+  nontriviality R
+  -- Over the centralizer `S` of `c` the element `c` is central, and `p` has coefficients in `S`.
+  let S := Subring.centralizer ({c} : Set R)
+  let c' : S := ⟨c, Subring.mem_centralizer_iff.mpr (by simp)⟩
+  obtain ⟨p, rfl⟩ : ∃ q : S[X], q.map S.subtype = p :=
+    (mem_lifts p).mp <| (lifts_iff_coeff_lifts p).mpr fun n =>
+    ⟨⟨p.coeff n, Subring.mem_centralizer_iff.mpr (by simpa using (hc n).symm.eq)⟩, rfl⟩
+  have hc' (s : S) : Commute c' s := Subtype.ext <| by
+    rw [Subring.coe_mul, Subring.coe_mul]
+    exact Subring.mem_centralizer_iff.mp s.property c rfl
+  have key : p %ₘ (X - C c') = C (p.eval c') := by
+    have hd := degree_modByMonic_lt p (monic_X_sub_C c')
+    rw [degree_X_sub_C] at hd
+    have hr := eq_C_of_degree_le_zero (Nat.WithBot.lt_one_iff_le_zero.mp hd)
+    have he := congrArg (eval c') (modByMonic_add_div p (X - C c'))
+    rw [hr] at he
+    simp only [eval_add, eval_C, sub_mul, X_mul, eval_sub, eval_mul_X, eval_C_mul, (hc' _).eq,
+      sub_self, add_zero] at he
+    rw [hr, he]
+  -- Map `key` back along the inclusion `S → R`, which sends `c'` to `c`.
+  have hc'c : S.subtype c' = c := rfl
+  have h := congrArg (map S.subtype) key
+  rwa [map_modByMonic _ (monic_X_sub_C c'), Polynomial.map_sub, map_X, map_C, map_C,
+    ← eval_map_apply, hc'c] at h
 
 /-- The reversed linear polynomial `C x - X` has degree `1`, like `X - C x`. -/
 @[simp]
-theorem natDegree_C_sub_X {R : Type*} [Ring R] [Nontrivial R] (x : R) :
+theorem natDegree_C_sub_X [Nontrivial R] (x : R) :
     (C x - X).natDegree = 1 := by
   rw [natDegree_sub, natDegree_X_sub_C]
 
@@ -111,11 +135,26 @@ theorem natDegree_C_sub_X {R : Type*} [Ring R] [Nontrivial R] (x : R) :
 theorem one_sub_C_mul_X_ne_zero [Nontrivial R] (c : R) : (1 - C c * X : R[X]) ≠ 0 :=
   fun h => by simpa using congrArg (·.coeff 0) h
 
-/-- A polynomial of degree at most one with prescribed root `x` is a left scalar multiple of
-`X - C x`, over any ring. -/
-lemma exists_eq_C_mul_X_sub_C_of_natDegree_le_one {p : R[X]} (hdeg : p.natDegree ≤ 1)
-    {x : R} (hx : p.IsRoot x) :
-    ∃ γ, p = C γ * (X - C x) := by
+/-- The expansion of a product of two monic linear factors over a noncommutative ring. -/
+theorem X_sub_C_mul_X_sub_C (a b : R) :
+    (X - C a) * (X - C b) = X ^ 2 - C (a + b) * X + C (a * b) := by
+  rw [sub_mul, mul_sub, mul_sub, X_mul_C, ← C_mul, C_add, add_mul, pow_two]
+  abel
+
+/-- Two products of monic linear factors over a noncommutative ring agree if and only if the sums
+and the products of their constant terms agree. -/
+theorem X_sub_C_mul_X_sub_C_eq_iff {a b c d : R} :
+    (X - C a) * (X - C b) = (X - C c) * (X - C d) ↔ a + b = c + d ∧ a * b = c * d := by
+  refine ⟨fun h ↦ ?_, fun ⟨h₁, h₂⟩ ↦ by rw [X_sub_C_mul_X_sub_C, X_sub_C_mul_X_sub_C, h₁, h₂]⟩
+  rw [X_sub_C_mul_X_sub_C, X_sub_C_mul_X_sub_C] at h
+  exact ⟨by simpa [coeff_X_pow, coeff_C, -neg_add_rev] using congrArg (·.coeff 1) h,
+    by simpa [coeff_X_pow, coeff_C] using congrArg (·.coeff 0) h⟩
+
+/-- A polynomial of degree at most one has the root `x` if and only if it is a left scalar
+multiple of `X - C x`, over any ring. -/
+lemma isRoot_iff_exists_eq_C_mul_X_sub_C_of_natDegree_le_one {p : R[X]}
+    (hdeg : p.natDegree ≤ 1) {x : R} : p.IsRoot x ↔ ∃ γ, p = C γ * (X - C x) := by
+  refine ⟨fun hx => ?_, fun ⟨γ, hγ⟩ => by simp [hγ]⟩
   obtain ⟨a, b, hp⟩ := exists_eq_X_add_C_of_natDegree_le_one hdeg
   have hx' : a * x + b = 0 := by
     simpa only [IsRoot, hp, eval_add, eval_C_mul, eval_C, eval_X] using hx
@@ -133,7 +172,7 @@ theorem IsRoot.exists_eq_pow_succ_mul {A : Type*} [CommRing A] {p : A[X]} {a : A
 
 /-- Adding a multiple of a higher power of `X - C a` does not change the root multiplicity
 at `a` of a nonzero polynomial. -/
-theorem rootMultiplicity_add_eq_left_of_dvd {A : Type*} [Ring A] {p q : A[X]} {a : A}
+theorem rootMultiplicity_add_eq_left_of_dvd {p q : R[X]} {a : R}
     (hp : p ≠ 0) (hq : (X - C a) ^ (p.rootMultiplicity a + 1) ∣ q) :
     (p + q).rootMultiplicity a = p.rootMultiplicity a := by
   have hpq : p + q ≠ 0 := by
@@ -154,33 +193,45 @@ theorem rootMultiplicity_neg (p : R[X]) (a : R) :
   classical
   simp [rootMultiplicity_eq_multiplicity, multiplicity_neg]
 
-/-- A polynomial of degree at most one has constant nonzero sign on an interval without a root. -/
-theorem eval_mul_pos_of_natDegree_le_one_of_no_roots {R : Type*} [Field R] [LinearOrder R]
-    [IsStrictOrderedRing R] {p : R[X]} (hdeg : p.natDegree ≤ 1) {a b : R}
-    (hab : a ≤ b) (hroot : ∀ x ∈ Set.Icc a b, p.eval x ≠ 0) :
-    0 < p.eval a * p.eval b := by
-  by_cases hd0 : p.natDegree = 0
-  · have hs : p.eval b = p.eval a := by rw [eq_C_of_natDegree_eq_zero hd0]; simp
-    rw [hs]
-    exact mul_self_pos.mpr (hroot a ⟨le_rfl, hab⟩)
-  have hd1 : p.natDegree = 1 := by omega
-  have hd : p.degree = 1 := (degree_eq_iff_natDegree_eq_of_pos (by decide)).mpr hd1
-  obtain ⟨r, hr⟩ := exists_root_of_degree_eq_one hd
-  obtain ⟨c, hc⟩ := exists_eq_C_mul_X_sub_C_of_natDegree_le_one hdeg hr
-  have hcne : c ≠ 0 := by
-    intro hz
-    apply hroot a ⟨le_rfl, hab⟩
-    simp [hc, hz]
-  have hprod : 0 < (a - r) * (b - r) := by
-    rcases lt_or_ge r a with h | h
-    · exact mul_pos (sub_pos.mpr h) (sub_pos.mpr (h.trans_le hab))
-    · have hb : b < r := by
-        by_contra! hb
-        exact hroot r ⟨h, hb⟩ hr
-      exact mul_pos_of_neg_of_neg (sub_neg.mpr (hab.trans_lt hb)) (sub_neg.mpr hb)
-  simp only [hc, eval_mul, eval_C, eval_sub, eval_X]
-  convert mul_pos (mul_self_pos.mpr hcne) hprod using 1
-  ring
+/-- A polynomial of degree at most one takes values of the same strict sign at two points if and
+only if it has no root in the closed interval between them, over a linearly ordered division
+ring. -/
+theorem eval_mul_pos_iff_of_natDegree_le_one {K : Type*} [DivisionRing K] [LinearOrder K]
+    [IsStrictOrderedRing K] {p : K[X]} (hdeg : p.natDegree ≤ 1) {a b : K} :
+    0 < p.eval a * p.eval b ↔ ∀ x ∈ Set.uIcc a b, p.eval x ≠ 0 := by
+  -- Both sides are symmetric in `a` and `b`, so it suffices to treat `a ≤ b`.
+  wlog hab : a ≤ b generalizing a b
+  · simpa only [Set.uIcc_comm, mul_pos_iff, and_comm] using this (le_of_not_ge hab)
+  rw [Set.uIcc_of_le hab]
+  obtain ⟨α, β, rfl⟩ := exists_eq_X_add_C_of_natDegree_le_one hdeg
+  simp only [eval_add, eval_C_mul, eval_X, eval_C]
+  rcases eq_or_ne α 0 with rfl | hα
+  · simp only [zero_mul, zero_add, mul_self_pos]
+    exact ⟨fun h _ _ => h, fun h => h a ⟨le_rfl, hab⟩⟩
+  -- The polynomial is `α * (X - C r)` for its unique root `r`.
+  have hfac (t : K) : α * t + β = α * (t - -(α⁻¹ * β)) := by
+    rw [sub_neg_eq_add, mul_add, mul_inv_cancel_left₀ hα]
+  generalize -(α⁻¹ * β) = r at hfac
+  simp only [hfac, ne_eq, mul_eq_zero, hα, false_or, sub_eq_zero, Set.mem_Icc]
+  -- Left multiplication by `α ≠ 0` preserves or reverses both signs at once.
+  have key {γ : K} (hγ : 0 < γ) :
+      0 < γ * (a - r) * (γ * (b - r)) ↔ 0 < (a - r) * (b - r) := by
+    have hu (u : K) : (0 < γ * u ↔ 0 < u) ∧ (γ * u < 0 ↔ u < 0) :=
+      ⟨mul_pos_iff_of_pos_left hγ, by simpa using mul_lt_mul_iff_right₀ hγ (b := u) (c := 0)⟩
+    simp only [mul_pos_iff, (hu _).1, (hu _).2]
+  have hsign : 0 < α * (a - r) * (α * (b - r)) ↔ 0 < (a - r) * (b - r) := by
+    rcases hα.lt_or_gt with h | h
+    · simpa only [neg_mul, mul_neg, neg_neg] using key (neg_pos.2 h)
+    · exact key h
+  rw [hsign, mul_pos_iff, sub_pos, sub_pos, sub_neg, sub_neg]
+  constructor
+  · rintro (⟨h, -⟩ | ⟨-, h⟩) x ⟨hax, hxb⟩ rfl
+    exacts [hax.not_gt h, hxb.not_gt h]
+  · intro h
+    rcases lt_or_ge r a with hra | har
+    · exact .inl ⟨hra, hra.trans_le hab⟩
+    · have hbr : b < r := lt_of_not_ge fun hrb => h r ⟨har, hrb⟩ rfl
+      exact .inr ⟨hab.trans_lt hbr, hbr⟩
 
 /-- Factor the derivative after removing the powers contributed by two roots. -/
 theorem derivative_root_factors {A : Type*} [CommRing A] (a b : A) (m n : ℕ) (r : A[X]) :

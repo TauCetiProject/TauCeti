@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.ChangeBasis
+import TauCeti.Algebra.Coalgebra.Comodule.Character
 
 /-!
 # The standard representation of the general linear group
@@ -36,6 +37,8 @@ invertible matrix, and `GL(n, k)` is transitive on nonzero vectors.
   by the invertible matrix it names.
 * `TauCeti.GeneralLinear.piScalarRight_comp_endOfPoint_corestrictStandardComodule`: a point `g`
   acts on the standard comodule corestricted along `f` by the invertible matrix of `g ∘ f`.
+* `TauCeti.GeneralLinear.charpoly_endOfPoint_standardComodule`: the characteristic polynomial of a
+  point on the standard comodule is that of its matrix.
 * `TauCeti.GeneralLinear.mulVec_mem`: a subcomodule of the standard comodule is stable under
   every invertible matrix.
 * `TauCeti.GeneralLinear.pointToGeneralLinear_mul_map_toMatrix`: change of basis conjugates the
@@ -111,6 +114,13 @@ theorem coefficientMatrix_basisFun :
       (Comodule.counit_basisFun_of_map_counit R (genericMatrix R n)
         (map_counit_genericMatrix R n))
 
+/-- An entry of the generic matrix is the matrix coefficient of the standard comodule at the
+corresponding basis vector and coordinate. -/
+theorem genericMatrix_eq_matrixCoefficient (i j : Fin n) :
+    genericMatrix R n i j = Comodule.matrixCoefficient (R := R) (C := coordinateHopfAlgebra R n)
+      ((Pi.basisFun R (Fin n)).coord i) (Pi.basisFun R (Fin n) j) := by
+  rw [← coefficientMatrix_basisFun, Comodule.coefficientMatrix_apply]
+
 /-- The coordinate morphism of the standard comodule is the identity of `O(GLₙ)`. -/
 @[simp]
 theorem coordinateBialgHom_basisFun :
@@ -154,7 +164,7 @@ theorem rid_lTensor_comp_standardCoact (f : coordinateHopfAlgebra R n →ₗ[R] 
   intro j
   simp only [LinearMap.coe_comp, Function.comp_apply, Pi.basisFun_apply,
     standardCoact_apply_basisFun, map_sum, LinearMap.lTensor_tmul,
-    LinearEquiv.coe_coe, TensorProduct.rid_tmul]
+    LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul]
   ext i
   simp [Matrix.mulVec, dotProduct, Pi.single_apply, Finset.sum_ite_eq']
 
@@ -169,7 +179,7 @@ theorem basePointsRepresentation_eq_mulVec
   rw [standardComodule_coact R n]
   have h := DFunLike.congr_fun
     (rid_lTensor_comp_standardCoact R n g.ofConv.toLinearMap) w
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe] at h
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap] at h
   rw [h, Matrix.mulVecLin_apply]
   congr 1
   ext i j
@@ -278,6 +288,17 @@ theorem piScalarRight_comp_endOfPoint_corestrictStandardComodule {H : Type*} [Co
   let _ := standardComodule R n
   rw [← piScalarRight_comp_endOfPoint, ofConv_toConv, ← Comodule.endOfPoint_corestrict]
 
+/-- A point of `GLₙ` acts on the standard representation with the characteristic polynomial of
+the invertible matrix it names. -/
+theorem charpoly_endOfPoint_standardComodule (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
+    letI := standardComodule R n
+    (Comodule.endOfPoint (Fin n → R) g.ofConv).charpoly =
+      (pointToGeneralLinear n g : Matrix (Fin n) (Fin n) A).charpoly := by
+  let _ := standardComodule R n
+  rw [← Comodule.map_charpoly, Comodule.charpoly_eq_charpoly_coefficientMatrix (Pi.basisFun R _),
+    coefficientMatrix_basisFun, ← Matrix.charpoly_map,
+    ← map_genericMatrix_eq_coe_pointToGeneralLinear, AlgHom.coe_toRingHom]
+
 end PointAction
 
 section Simple
@@ -311,7 +332,7 @@ private theorem exists_generalLinearGroup_mulVec {v w : Fin m → k} (hv : v ≠
     simp
   · rw [← LinearMap.toMatrix'_comp]
     simp
-  · rw [← Matrix.toLin'_apply, Matrix.toLin'_toMatrix']
+  · rw [← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix']
     exact hφw
 
 /-- **The standard comodule of `GLₘ` over a field is simple** for `m ≠ 0`: its only subcomodules

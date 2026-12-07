@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Classification
+import Mathlib.GroupTheory.Perm.Closure
 
 /-!
 # Generators of the reference transitive groups in degree at most five

@@ -360,7 +360,7 @@ theorem cochainClass_eq_of_ι_comp_eq {Z : TopRep.{max v w} k G} {n : ℕ}
     have ha' : (J.d (p + 1) (p + 2)).hom (a : (J.X (p + 1)).V) = 0 := ha
     have hca := congrArg (fun f ↦ f.hom (a : (J.X (p + 1)).V)) hc
     simp only [HomologicalComplex.sub_f_apply, HomologicalComplex.zero_f, add_zero, hom_sub,
-      hom_add, ContIntertwiningMap.sub_apply, ContIntertwiningMap.add_apply,
+      hom_add, sub_apply, add_apply,
       ConcreteCategory.comp_apply, ha', map_zero, zero_add, shiftedHom,
       CochainComplex.of_d] at hca
     rw [Functor.mapHomologicalComplex_obj_d, invariantsFunctor_map_hom, Submodule.coe_sub,

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.Algebra.Ring.Commute
 public import Mathlib.Algebra.Ring.Equiv
+import Mathlib.Algebra.Ring.Subsemiring.Basic
 import Mathlib.Data.Int.Cast.Lemmas
 import Mathlib.Data.Nat.Cast.Basic
 import Mathlib.Tactic.Abel
@@ -38,8 +40,20 @@ A ring equivalence `e : R ≃+* S` transports polynomial equations in both direc
 `b = x² - a y²`, which transports Hilbert symbols and local and global quadratic norm equations
 along field and completion isomorphisms.
 
+A ring homomorphism `χ : R →+* L` whose image lies in the range of an injective ring homomorphism
+`ι : K →+* L` restricts uniquely across `ι` to a ring homomorphism `R →+* K`
+(`RingHom.codRestrictOfInjective`).
+
 ## Main results
 
+* `AddHomClass.map_mul_add_mul_of_map_mul_self`: for products distributive on both sides in
+  source and target, preserving the squares of `x`, `y`, and `x + y` suffices to preserve their
+  anticommutator when target addition is associative and cancellative.
+* `AddHomClass.map_mul_of_map_mul_self`: for commutative products distributive on both sides in
+  source and target, a square-preserving additive map preserves multiplication when target
+  addition is a cancellative commutative monoid and doubling is injective. In particular, a
+  real-linear map between real Jordan algebras preserves the Jordan product if it preserves
+  squares.
 * `TauCeti.map_neg_one_eq_one_or_eq_neg_one`: the image of `-1` is `1` or `-1`.
 * `TauCeti.sq_map_of_sq_eq_intCast`: the image of a square root of an integer `D` is a square
   root of `D`.
@@ -56,6 +70,8 @@ along field and completion isomorphisms.
   (`RingHom.unitsMap_toNonUnitalRingHom`), and injectivity (`unitsMap_injective`).
 * `TauCeti.val_inv_add_map_val_inv`: for a ring endomorphism `σ` of a commutative semiring,
   `z⁻¹ + σ z⁻¹ = (z + σ z) * (z⁻¹ * σ z⁻¹)` for every unit `z`.
+* `TauCeti.apply_eq_iterate_of_eq_pow`: a ring endomorphism equal to `σ ^ n` acts as the
+  `n`-th iterate of `σ`.
 * `Set.MapsTo.natCast_pow_mul_apply_mem`: if a ring homomorphism `f` maps `A` into `B`, then
   `n ^ k * x ∈ A` implies `n ^ k * f x ∈ B`.
 * `Set.MapsTo.ringHom_pow`: if a ring endomorphism `f` maps `A` into itself, so does `f ^ n`.
@@ -63,9 +79,16 @@ along field and completion isomorphisms.
   `b = x² - a y²`.
 * `RingHom.toMonoidHom_comp`: converting a composite ring homomorphism to a monoid homomorphism
   gives the composite of the converted monoid homomorphisms.
+* `RingHom.comp_symm_eq_symm_comp`: if ring homomorphisms `f` and `g` intertwine ring
+  isomorphisms `σ` and `τ` (`g ∘ σ = τ ∘ f`), they also intertwine the inverses
+  (`f ∘ σ⁻¹ = τ⁻¹ ∘ g`).
 * `RingHom.isDomain_of_forall_map_pow_mul_map_pow_eq_one`: a nontrivial ring admitting two
   homomorphisms into a nontrivial commutative semiring satisfying `g x ^ d * g' x ^ n = 1`
   (`d ≠ 0 ∨ n ≠ 0`) on nonzero elements is a domain.
+* `RingHom.codRestrictOfInjective`, `RingHom.codRestrictOfInjective_comp_apply`,
+  `RingHom.codRestrictOfInjective_comp`, `RingHom.eq_codRestrictOfInjective`: unique codomain
+  restriction of a ring homomorphism across an injective ring homomorphism whose range contains
+  its image.
 
 ## Provenance
 
@@ -77,6 +100,47 @@ expressed via `MulHom.unitize`.
 -/
 
 public section
+
+namespace AddHomClass
+
+/-- An additive map preserves the anticommutator of `x` and `y` if it preserves the squares
+of `x`, `y`, and `x + y`, multiplication is distributive on both sides in the source and target,
+and the target has associative, cancellative addition.
+
+This generalizes the polarization argument of `AddMonoidHom.map_mul_add_mul_of_isSelfAdjoint`. -/
+theorem map_mul_add_mul_of_map_mul_self {F A B : Type*}
+    [Add A] [Mul A] [LeftDistribClass A] [RightDistribClass A]
+    [AddSemigroup B] [IsCancelAdd B] [Mul B] [LeftDistribClass B] [RightDistribClass B]
+    [FunLike F A B] [AddHomClass F A B] (f : F) {x y : A}
+    (hx : f (x * x) = f x * f x) (hy : f (y * y) = f y * f y)
+    (hxy : f ((x + y) * (x + y)) = f (x + y) * f (x + y)) :
+    f (x * y + y * x) = f x * f y + f y * f x := by
+  rw [map_add]
+  apply add_left_cancel (a := f x * f x)
+  apply add_right_cancel (b := f y * f y)
+  simp only [map_add, add_mul] at hxy
+  simpa only [mul_add, map_add, hx, hy, add_assoc] using hxy
+
+/-- A square-preserving additive map between commutative products, each distributive on both
+sides, preserves multiplication if codomain addition is a cancellative commutative monoid and
+doubling is injective.
+This uses the polarization argument of `AddMonoidHom.map_mul_add_mul_of_isSelfAdjoint`
+in the form of `AddHomClass.map_mul_add_mul_of_map_mul_self`. -/
+theorem map_mul_of_map_mul_self {F A B : Type*}
+    [Add A] [CommMagma A] [LeftDistribClass A]
+    [AddCommMonoid B] [IsLeftCancelAdd B] [CommMagma B] [LeftDistribClass B]
+    [FunLike F A B] [AddHomClass F A B] (f : F) (h2 : IsSMulRegular B (2 : ℕ))
+    (hf : ∀ x, f (x * x) = f x * f x) (x y : A) : f (x * y) = f x * f y := by
+  have : RightDistribClass A :=
+    ⟨fun a b c => by rw [mul_comm (a + b), mul_add, mul_comm c a, mul_comm c b]⟩
+  have : RightDistribClass B :=
+    ⟨fun a b c => by rw [mul_comm (a + b), mul_add, mul_comm c a, mul_comm c b]⟩
+  have := AddCommMagma.IsLeftCancelAdd.toIsCancelAdd B
+  have h : f (x * y + y * x) = f x * f y + f y * f x :=
+    map_mul_add_mul_of_map_mul_self f (hf x) (hf y) (hf (x + y))
+  exact h2 (by simpa only [map_add, mul_comm y x, mul_comm (f y) (f x), two_nsmul] using h)
+
+end AddHomClass
 
 namespace TauCeti
 
@@ -134,6 +198,11 @@ theorem val_inv_add_map_val_inv {R F : Type*} [CommSemiring R] [FunLike F R R]
   symm
   rw [add_mul, hs1, hs2]
   ac_rfl
+
+/-- A ring endomorphism equal to `σ ^ n` acts as the `n`-th iterate of `σ`. -/
+theorem apply_eq_iterate_of_eq_pow {R : Type*} [NonAssocSemiring R] {τ σ : R →+* R} {n : ℕ}
+    (h : τ = σ ^ n) (a : R) : τ a = σ^[n] a := by
+  rw [h, RingHom.coe_pow]
 
 end TauCeti
 
@@ -289,6 +358,22 @@ theorem toMonoidHom_comp {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring 
     (g.comp f).toMonoidHom = g.toMonoidHom.comp f.toMonoidHom :=
   MonoidHom.ext fun _ ↦ by simp [RingHom.toMonoidHom_eq_coe]
 
+/-- If ring homomorphisms `f` and `g` intertwine ring isomorphisms `σ` and `τ`, that is
+`g ∘ σ = τ ∘ f`, then they also intertwine the inverses: `f ∘ σ⁻¹ = τ⁻¹ ∘ g`. -/
+theorem comp_symm_eq_symm_comp {R R' S S' : Type*} [NonAssocSemiring R] [NonAssocSemiring R']
+    [NonAssocSemiring S] [NonAssocSemiring S'] {f : R →+* S} {g : R' →+* S'} {σ : R ≃+* R'}
+    {τ : S ≃+* S'} (h : g.comp (σ : R →+* R') = (τ : S →+* S').comp f) :
+    f.comp (σ.symm : R' →+* R) = (τ.symm : S' →+* S).comp g :=
+  RingHom.ext fun x ↦ τ.injective <| by
+    simpa using (RingHom.congr_fun h (σ.symm x)).symm
+
+/-- The composite of two ring homomorphisms intertwining endomorphisms also intertwines them. -/
+theorem comp_intertwines {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    [NonAssocSemiring T] {σ : R →+* R} {τ : S →+* S} {υ : T →+* T}
+    {f : R →+* S} {g : S →+* T} (hf : f.comp σ = τ.comp f) (hg : g.comp τ = υ.comp g) :
+    (g.comp f).comp σ = υ.comp (g.comp f) := by
+  rw [comp_assoc, hf, ← comp_assoc f τ g, hg, comp_assoc]
+
 /-- If two ring homomorphisms `g, g' : R →+* S` into a nontrivial commutative semiring satisfy
 `g x ^ d * g' x ^ n = 1` (`d ≠ 0 ∨ n ≠ 0`) on every nonzero element `x` of a nontrivial ring `R`,
 then `R` is a domain. -/
@@ -305,5 +390,41 @@ theorem isDomain_of_forall_map_pow_mul_map_pow_eq_one {R S : Type*} [Ring R]
     · rw [zero_pow hd, zero_mul] at h1; exact zero_ne_one h1
     · rw [zero_pow hn, mul_zero] at h1; exact zero_ne_one h1⟩
   NoZeroDivisors.to_isDomain R
+
+/-- Given a ring homomorphism `χ : R →+* L` whose image lies in the range of an injective ring
+homomorphism `ι : K →+* L`, the unique ring homomorphism `R →+* K` factoring `χ` through `ι`. -/
+noncomputable def codRestrictOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
+    [NonAssocSemiring L] (χ : R →+* L) (ι : K →+* L) (hι : Function.Injective ι)
+    (h : ∀ x, ∃ y, ι y = χ x) : R →+* K :=
+  (RingEquiv.ofLeftInverseS (Function.leftInverse_invFun hι)).symm.toRingHom.comp
+    (χ.codRestrict ι.rangeS h)
+
+/-- Pointwise defining property of `RingHom.codRestrictOfInjective`:
+`ι (χ.codRestrictOfInjective ι hι h x) = χ x`. -/
+@[simp]
+theorem codRestrictOfInjective_comp_apply {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
+    [NonAssocSemiring L] (χ : R →+* L) (ι : K →+* L) (hι : Function.Injective ι)
+    (h : ∀ x, ∃ y, ι y = χ x) (x : R) :
+    ι (χ.codRestrictOfInjective ι hι h x) = χ x := by
+  simp only [codRestrictOfInjective, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
+    RingHom.coe_coe, RingEquiv.ofLeftInverseS_symm_apply]
+  exact Function.invFun_eq (h x)
+
+/-- Bundled factoring property of `RingHom.codRestrictOfInjective`:
+`ι.comp (χ.codRestrictOfInjective ι hι h) = χ`. -/
+@[simp]
+theorem codRestrictOfInjective_comp {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
+    [NonAssocSemiring L] (χ : R →+* L) (ι : K →+* L) (hι : Function.Injective ι)
+    (h : ∀ x, ∃ y, ι y = χ x) :
+    ι.comp (χ.codRestrictOfInjective ι hι h) = χ :=
+  RingHom.ext (codRestrictOfInjective_comp_apply χ ι hι h)
+
+/-- Uniqueness of `RingHom.codRestrictOfInjective`: any ring homomorphism `φ : R →+* K` satisfying
+`ι.comp φ = χ` equals `χ.codRestrictOfInjective ι hι h`. -/
+theorem eq_codRestrictOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
+    [NonAssocSemiring L] (χ : R →+* L) (ι : K →+* L) (hι : Function.Injective ι)
+    (h : ∀ x, ∃ y, ι y = χ x) (φ : R →+* K) (hφ : ι.comp φ = χ) :
+    φ = χ.codRestrictOfInjective ι hι h :=
+  (RingHom.cancel_left hι).mp (hφ.trans (codRestrictOfInjective_comp χ ι hι h).symm)
 
 end RingHom

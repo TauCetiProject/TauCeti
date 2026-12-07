@@ -18,7 +18,8 @@ import Mathlib.Algebra.Module.BigOperators
 Normalized chains are the quotient of the tensor power of `A` by the span of tensors
 having a unit in a noninitial slot. Their universal property identifies linear maps out
 of them with normalized multilinear cochains, with arbitrary module coefficients.
-In particular normalization does not kill degree-zero scalar chains.
+In particular normalization does not kill degree-zero scalar chains. On the ground ring
+every normalized chain of positive degree vanishes.
 
 The Hochschild boundary `b` and Connes' boundary `B` descend to this quotient. Their
 transposes are exactly the existing normalized cochain operators, so the cochain identities
@@ -27,7 +28,8 @@ rotations with an initial unit. These are the operators used for periodic Chern 
 Linear maps of normalized chains commuting with `b` assemble into a chain map, `chainMapOfComm`.
 Since `B` sends cycles to cycles and boundaries to boundaries, it descends to normalized
 Hochschild homology as `homologyB : HH_n(A/R) → HH_{n+1}(A/R)`, computed on representing cycles
-(`homologyB_homologyπ_of_chain`).
+by the map `cyclesB` on cycles (`homologyB_homologyπ`, `homologyB_homologyπ_of_chain`), and it
+squares to zero there (`homologyB_homologyB`).
 
 This file uses the quotient-by-degeneracies model. Its identification with the tensor product
 having factors `A / R1` is in `Normalized.TensorCoordinates`. Comparison of its homology with
@@ -236,6 +238,19 @@ theorem B_B (n : ℕ) : B R A (n + 1) ∘ₗ B R A n = 0 := by
 end normalizedHochschildChains
 
 end Quotient
+
+section GroundRing
+
+variable (R : Type*) [CommRing R]
+
+/-- On the ground ring the normalized chains vanish in positive degrees: for `n ≥ 1`,
+`a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ = a₁ • (a₀ ⊗ 1 ⊗ a₂ ⊗ ⋯ ⊗ aₙ)` is degenerate. -/
+instance (n : ℕ) : Subsingleton (normalizedHochschildChains R R (n + 1)) :=
+  have h : (LinearMap.id : normalizedHochschildChains R R (n + 1) →ₗ[R] _) = 0 :=
+    (normalizedHochschildChains.cochainEquiv R R _ (n + 1)).injective (Subsingleton.elim _ _)
+  ⟨fun x y ↦ (LinearMap.congr_fun h x).trans (LinearMap.congr_fun h y).symm⟩
+
+end GroundRing
 
 namespace normalizedHochschildChains
 
@@ -465,11 +480,12 @@ private theorem cyclesB_cond (n : ℕ) :
     simpa using h
 
 /-- Connes' boundary sends normalized Hochschild cycles to cycles. -/
-private def cyclesB (n : ℕ) : (chainComplex R A).cycles n ⟶ (chainComplex R A).cycles (n + 1) :=
+def cyclesB (n : ℕ) : (chainComplex R A).cycles n ⟶ (chainComplex R A).cycles (n + 1) :=
   (chainComplex R A).liftCycles (cyclesBAux R A n) n (ChainComplex.next_nat_succ n)
     (cyclesB_cond R A n)
 
-private theorem iCycles_cyclesB (n : ℕ) (z : (chainComplex R A).cycles n) :
+/-- The underlying chain of `cyclesB z` is Connes' boundary of the underlying chain of `z`. -/
+theorem iCycles_cyclesB (n : ℕ) (z : (chainComplex R A).cycles n) :
     (chainComplexXIso R A (n + 1)).hom ((chainComplex R A).iCycles (n + 1) (cyclesB R A n z)) =
       B R A n ((chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z)) := by
   have h := ConcreteCategory.congr_hom ((chainComplex R A).liftCycles_i (cyclesBAux R A n) n
@@ -506,12 +522,14 @@ def homologyB (n : ℕ) :
 
 /-- Connes' operator on homology factors the descent of `cyclesB` through the cokernel
 `homologyπ`; this is the defining property of the cokernel descent in `homologyB`. -/
-private theorem homologyπ_homologyB (n : ℕ) :
+theorem homologyπ_homologyB (n : ℕ) :
     (chainComplex R A).homologyπ n ≫ ModuleCat.ofHom (homologyB R A n) =
       cyclesB R A n ≫ (chainComplex R A).homologyπ (n + 1) :=
   Cofork.IsColimit.π_desc ((chainComplex R A).homologyIsCokernel (n + 1) n _)
 
-private theorem homologyB_homologyπ (n : ℕ) (z : (chainComplex R A).cycles n) :
+/-- Connes' operator on the homology class of a cycle is the class of `cyclesB` of that cycle. -/
+@[simp]
+theorem homologyB_homologyπ (n : ℕ) (z : (chainComplex R A).cycles n) :
     homologyB R A n ((chainComplex R A).homologyπ n z) =
       (chainComplex R A).homologyπ (n + 1) (cyclesB R A n z) :=
   ConcreteCategory.congr_hom (homologyπ_homologyB R A n) z
@@ -526,6 +544,23 @@ theorem homologyB_homologyπ_of_chain {n : ℕ} {z : (chainComplex R A).cycles n
   rw [homologyB_homologyπ]
   congr 1
   exact cycles_ext R A (by rw [iCycles_cyclesB, h])
+
+/-- Connes' operator squares to zero on normalized Hochschild homology. -/
+@[simp]
+theorem homologyB_comp_homologyB (n : ℕ) : homologyB R A (n + 1) ∘ₗ homologyB R A n = 0 := by
+  ext x
+  obtain ⟨z, rfl⟩ := (chainComplex R A).moduleCat_homologyπ_surjective n x
+  rw [LinearMap.comp_apply, homologyB_homologyπ, homologyB_homologyπ, LinearMap.zero_apply]
+  have hw0 : cyclesB R A (n + 1) (cyclesB R A n z) = 0 := cycles_ext R A (by
+    rw [iCycles_cyclesB, iCycles_cyclesB, ← LinearMap.comp_apply, B_B, LinearMap.zero_apply,
+      map_zero, map_zero])
+  rw [hw0, map_zero]
+
+/-- Connes' operator squares to zero on normalized Hochschild homology, on elements. -/
+@[simp]
+theorem homologyB_homologyB (n : ℕ) (x : (chainComplex R A).homology n) :
+    homologyB R A (n + 1) (homologyB R A n x) = 0 := by
+  rw [← LinearMap.comp_apply, homologyB_comp_homologyB, LinearMap.zero_apply]
 
 end Homology
 

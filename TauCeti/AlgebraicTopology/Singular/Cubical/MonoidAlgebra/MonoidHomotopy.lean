@@ -339,13 +339,13 @@ theorem isQuasiIso_tensorCylinderPoint
       tensorCylinderAct H M) 0 (tensorCylinderHomotopy H M t) (fun y ↦ ?_) (fun x ↦ ?_)
     (fun y ↦ ?_)
   · apply (restrictScalarsEquiv (cubicalChainDGAlgHom R f) M).injective
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, restrictScalarsEquiv_differential,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, restrictScalarsEquiv_differential,
       LinearEquiv.apply_symm_apply]
     exact differential_tensorBimoduleAct _ (cubicalChainModuleToAlgebra_differential _) y
-  · rw [LinearMap.comp_apply, LinearEquiv.coe_coe, tensorCylinderPoint_apply,
+  · rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorCylinderPoint_apply,
       tensorBimoduleAct_tmul, cubicalChainModuleToAlgebra_projection_cylinderPoint]
     simp
-  · rw [LinearMap.comp_apply, LinearEquiv.coe_coe, tensorCylinderPoint_apply,
+  · rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorCylinderPoint_apply,
       LinearEquiv.apply_symm_apply]
     exact tmul_tensorBimoduleAct _ (fun hα x ↦ sliceChainHomotopy_smul H t hα x)
       (sliceChainHomotopy_spec H t)

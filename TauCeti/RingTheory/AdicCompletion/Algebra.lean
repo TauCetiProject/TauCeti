@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.RingTheory.AdicCompletion.Completeness
+public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.Ideal.Maps
@@ -47,6 +48,10 @@ exponential characteristic of `R`.
   topology.
 * `AdicCompletion.expChar`: the `I`-adic completion of an `I`-adically Hausdorff ring has the
   exponential characteristic of the ring.
+* `AdicCompletion.isLocalHom_algebraMap_of_le_jacobson`: the canonical map `R → R̂` is a local
+  homomorphism whenever `I ≤ Ring.jacobson R`.
+* `AdicCompletion.algebraMap_surjective_iff`, `AdicCompletion.algebraMap_surjective`: the
+  canonical map `R → R̂` is surjective if and only if `R` is `I`-adically precomplete.
 
 ## References
 
@@ -115,6 +120,21 @@ theorem algebraMap_mem_map_pow_iff (n : ℕ) {x : R} :
     simp [algebraMap_apply, Ideal.Quotient.eq_zero_iff_mem, hy]
   simpa [algebraMap_apply, Ideal.Quotient.eq_zero_iff_mem] using hker h
 
+/-- Every projection of an element of an extended ideal has a representative in the
+original ideal. No finite generation of the completion ideal is needed. -/
+theorem exists_mem_mk_eq_evalₐ {K : Ideal R} {x : AdicCompletion I R}
+    (hx : x ∈ K.map (algebraMap R (AdicCompletion I R))) (e : ℕ) :
+    ∃ a ∈ K, Ideal.Quotient.mk (I ^ e) a = evalₐ I e x := by
+  apply (Ideal.mem_map_iff_of_surjective (Ideal.Quotient.mk (I ^ e))
+    Ideal.Quotient.mk_surjective).mp
+  have h := Ideal.mem_map_of_mem (evalₐ I e : AdicCompletion I R →+* R ⧸ I ^ e) hx
+  have heq : (evalₐ I e : AdicCompletion I R →+* R ⧸ I ^ e).comp
+      (algebraMap R (AdicCompletion I R)) =
+      Ideal.Quotient.mk (I ^ e) := by
+    ext a
+    simp [Ideal.Quotient.algebraMap_eq]
+  simpa only [Ideal.map_map, heq, AlgHom.coe_toRingHom] using h
+
 /-- For a finitely generated ideal `I`, every element of the adic completion is congruent modulo
 the extension of `I ^ n` to the image of an element of `R`. -/
 theorem exists_sub_algebraMap_mem_map_pow (fg : I.FG) (n : ℕ) (x : AdicCompletion I R) :
@@ -146,6 +166,28 @@ theorem of_smul (fg : I.FG) {N : Type*} [AddCommGroup N] [Module (AdicCompletion
   simpa [add_smul, smul_eval, hx, (Submodule.Quotient.mk_eq_zero _).mpr hm] using
     val_smul_eq_evalₐ_smul I n d (Submodule.Quotient.mk m)
 
+/-- For a finitely generated ideal `I`, if two ring homomorphisms `R̂ → T` into a ring that is
+Hausdorff for an ideal `J` both carry `I R̂` into `J` and their multiples by `c : T` agree on the
+image of `R`, then `c * g x = c * h x` for every `x : R̂`. -/
+theorem mul_eq_of_comp_mul_eq {T : Type*} [CommRing T] {J : Ideal T} [IsHausdorff J T]
+    (fg : I.FG) {g h : AdicCompletion I R →+* T}
+    (hg : I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap g)
+    (hh : I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap h)
+    (c : T)
+    (H : ∀ y : R, c * g (algebraMap R (AdicCompletion I R) y) =
+      c * h (algebraMap R (AdicCompletion I R) y))
+    (x : AdicCompletion I R) : c * g x = c * h x := by
+  refine congrFun (IsHausdorff.funext' (f := fun z ↦ c * g z) (g := fun z ↦ c * h z) J
+    fun n z ↦ ?_) x
+  obtain ⟨y, hy⟩ := exists_sub_algebraMap_mem_map_pow fg n z
+  rw [Ideal.map_pow] at hy
+  have hdiff : c * g z - c * h z =
+      c * (g (z - algebraMap R _ y) - h (z - algebraMap R _ y)) := by
+    rw [map_sub, map_sub, mul_sub, mul_sub, mul_sub, H y, sub_sub_sub_cancel_right]
+  rw [Ideal.Quotient.eq, hdiff]
+  exact Ideal.mul_mem_left _ c <|
+    sub_mem (Ideal.map_mem_pow_of_le_comap g hg hy) (Ideal.map_mem_pow_of_le_comap h hh hy)
+
 /-- **Ring homomorphisms out of the adic completion are determined on `R`.** For a finitely
 generated ideal `I`, two ring homomorphisms `R̂ → T` into a ring that is Hausdorff for an ideal `J`,
 which both carry `I R̂` into `J` and agree on the image of `R`, are equal. -/
@@ -154,15 +196,58 @@ theorem ringHom_ext {T : Type*} [CommRing T] {J : Ideal T} [IsHausdorff J T] (fg
     (hg : I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap g)
     (hh : I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap h)
     (H : g.comp (algebraMap R (AdicCompletion I R)) = h.comp (algebraMap R (AdicCompletion I R))) :
-    g = h := by
-  refine RingHom.ext (congrFun (IsHausdorff.funext' J fun n x ↦ ?_))
-  obtain ⟨y, hy⟩ := exists_sub_algebraMap_mem_map_pow fg n x
-  rw [Ideal.map_pow] at hy
-  have hy' := RingHom.congr_fun H y
-  simp only [RingHom.comp_apply] at hy'
-  rw [Ideal.Quotient.eq, ← sub_add_cancel x (algebraMap R _ y), map_add, map_add, hy',
-    add_sub_add_right_eq_sub]
-  exact sub_mem (Ideal.map_mem_pow_of_le_comap g hg hy) (Ideal.map_mem_pow_of_le_comap h hh hy)
+    g = h :=
+  RingHom.ext fun x ↦ by
+    simpa only [one_mul] using mul_eq_of_comp_mul_eq fg hg hh 1
+      (fun y ↦ by simpa only [one_mul, RingHom.comp_apply] using RingHom.congr_fun H y) x
+
+/-- Any ring homomorphism `φ : R →+* T` into a `J`-adically complete ring `T` with `I.map φ ≤ J`
+extends to a ring homomorphism `AdicCompletion I R →+* T`. -/
+noncomputable def liftOfComplete {T : Type*} [CommRing T] {J : Ideal T} [IsAdicComplete J T]
+    (φ : R →+* T) (hφ : I.map φ ≤ J) : AdicCompletion I R →+* T := by
+  letI : Algebra ℤ R := Ring.toIntAlgebra _
+  letI : Algebra ℤ T := Ring.toIntAlgebra _
+  exact (ofAlgEquiv J).symm.toAlgHom.toRingHom.comp
+    (mapₐ φ.toIntAlgHom (Ideal.map_le_iff_le_comap.mp hφ)).toRingHom
+
+/-- `liftOfComplete` extends `φ` along `AdicCompletion.of I R`. -/
+@[simp]
+theorem liftOfComplete_of {T : Type*} [CommRing T] {J : Ideal T} [IsAdicComplete J T]
+    (φ : R →+* T) (hφ : I.map φ ≤ J) (r : R) :
+    liftOfComplete φ hφ (of I R r) = φ r := by
+  let : Algebra ℤ R := Ring.toIntAlgebra _
+  let : Algebra ℤ T := Ring.toIntAlgebra _
+  simp only [liftOfComplete, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    AlgEquiv.coe_toAlgHom]
+  rw [mapₐ_of, ofAlgEquiv_symm_of, RingHom.toIntAlgHom_apply]
+
+/-- `liftOfComplete` extends `φ` along `algebraMap R (AdicCompletion I R)`. -/
+@[simp]
+theorem liftOfComplete_algebraMap {T : Type*} [CommRing T] {J : Ideal T} [IsAdicComplete J T]
+    (φ : R →+* T) (hφ : I.map φ ≤ J) (r : R) :
+    liftOfComplete φ hφ (algebraMap R (AdicCompletion I R) r) = φ r :=
+  liftOfComplete_of φ hφ r
+
+/-- `liftOfComplete` maps the extended ideal `I R̂` into `J`. -/
+theorem map_le_comap_liftOfComplete {T : Type*} [CommRing T] {J : Ideal T} [IsAdicComplete J T]
+    (φ : R →+* T) (hφ : I.map φ ≤ J) :
+    I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap (liftOfComplete φ hφ) := by
+  rw [Ideal.map_le_iff_le_comap]
+  intro r hr
+  simp only [Ideal.mem_comap, liftOfComplete_algebraMap]
+  exact hφ (Ideal.mem_map_of_mem φ hr)
+
+/-- Uniqueness of `liftOfComplete`: for finitely generated `I`, any ring homomorphism
+`g : AdicCompletion I R →+* T` carrying `I R̂` into `J` and extending `φ` equals
+`liftOfComplete φ hφ`. -/
+theorem liftOfComplete_unique {T : Type*} [CommRing T] {J : Ideal T} [IsAdicComplete J T]
+    (fg : I.FG) (φ : R →+* T) (hφ : I.map φ ≤ J) {g : AdicCompletion I R →+* T}
+    (hg : I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap g)
+    (hcomp : g.comp (algebraMap R (AdicCompletion I R)) = φ) :
+    g = liftOfComplete φ hφ :=
+  ringHom_ext fg hg (map_le_comap_liftOfComplete φ hφ) (by
+    ext r
+    simp [← hcomp])
 
 /-- For a finitely generated ideal `I`, the map `R ⧸ I ^ n → R̂ ⧸ (I R̂) ^ n` induced by the
 canonical map `R → R̂` is bijective: `R` and its `I`-adic completion have the same reductions. -/
@@ -204,5 +289,27 @@ ring, since the ring embeds into it. -/
 instance expChar [IsHausdorff I R] (p : ℕ) [ExpChar R p] :
     ExpChar (AdicCompletion I R) p :=
   expChar_of_injective_algebraMap (of_injective I R) p
+
+/-- If `I ≤ Ring.jacobson R`, then the canonical map `R →+* AdicCompletion I R` is a local
+homomorphism. -/
+theorem isLocalHom_algebraMap_of_le_jacobson (hI : I ≤ Ring.jacobson R) :
+    IsLocalHom (algebraMap R (AdicCompletion I R)) := by
+  have : IsLocalHom (Ideal.Quotient.mk I) := isLocalHom_of_le_jacobson hI
+  refine ⟨fun x hx ↦ isUnit_of_map_unit (Ideal.Quotient.mk I) x ?_⟩
+  rw [← evalOneₐ_comp_algebraMap_eq_mk]
+  exact hx.map (evalOneₐ I).toRingHom
+
+/-- The canonical ring homomorphism `algebraMap R (AdicCompletion I R)` is surjective if and only
+if `R` is `I`-adically precomplete. -/
+theorem algebraMap_surjective_iff (I : Ideal R) :
+    Function.Surjective (algebraMap R (AdicCompletion I R)) ↔ IsPrecomplete I R := by
+  simpa only [Function.Surjective, algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+    using of_surjective_iff (I := I) (M := R)
+
+/-- For an `I`-adically precomplete commutative ring `R`, the canonical ring homomorphism
+`algebraMap R (AdicCompletion I R)` is surjective. -/
+theorem algebraMap_surjective (I : Ideal R) [IsPrecomplete I R] :
+    Function.Surjective (algebraMap R (AdicCompletion I R)) :=
+  (algebraMap_surjective_iff I).mpr ‹_›
 
 end AdicCompletion

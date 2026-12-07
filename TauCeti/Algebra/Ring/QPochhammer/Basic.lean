@@ -56,10 +56,14 @@ factorial.
   versions are the coefficient-change and evaluation forms on `R[X]`.
 * `TauCeti.qPochhammer_add`: concatenation, `(x; q)_{m + n} = (x; q)_m (x q ^ m; q)_n`, with
   the shift law `TauCeti.qPochhammer_succ'`: `(x; q)_{n + 1} = (1 - x) (x q; q)_n`.
+* `TauCeti.sum_range_mul_pow_mul_qPochhammer`: the telescoping sum
+  `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`.
 * `TauCeti.one_sub_pow_mul_qFactorial`: `(1 - q) ^ n [n]_q! = (q; q)_n`.
 * `TauCeti.qPochhammer_base_one`: at base `q = 1`, `(x; 1)_n = (1 - x) ^ n`.
 * `TauCeti.qPochhammer_eq_zero_iff`: without zero divisors, `(x; q)_n = 0` exactly when
   `x q ^ i = 1` for some `i < n`.
+* `TauCeti.qPochhammer_ne_zero_of_pow_ne_one`: without zero divisors, if `q ^ n = 1` and
+  `x ^ n ≠ 1`, then no `(x; q)_k` vanishes.
 * `TauCeti.qFactorial_base_zero`, `TauCeti.qFactorial_dvd_of_le`, `TauCeti.isUnit_qFactorial_iff`:
   `q = 0` specialization, divisibility by index, and unit characterization for `[n]_q!`.
 * `TauCeti.qPochhammer_base_zero`, `TauCeti.qPochhammer_dvd_of_le`,
@@ -72,6 +76,8 @@ factorial.
 * `TauCeti.qPochhammerInt_neg_natCast_mul_qPochhammer`: `(a; q)_{-n} (a q⁻ⁿ; q)_n = 1`.
 * `TauCeti.qPochhammerInt_add`: concatenation `(a; q)_{i + j} = (a; q)_i (a q ^ i; q)_j` for all
   integers `i`, `j` with the three products defined.
+* `TauCeti.mul_qPochhammer_eq_of_add_one_mul`: if `r (i + 1) (1 - a q ^ i) = r i (1 - b q ^ i)` for
+  all integers `i`, then `r (j + m) (a q ^ j; q)_m = r j (b q ^ j; q)_m`.
 * `TauCeti.map_qPochhammerInt`: ring homomorphisms preserve the integer-indexed product.
 
 ## References
@@ -116,6 +122,13 @@ theorem qFactorial_zero (q : R) : qFactorial q 0 = 1 := by
 theorem qFactorial_succ (q : R) (n : ℕ) :
     qFactorial q (n + 1) = qFactorial q n * ∑ j ∈ range (n + 1), q ^ j := by
   simp [qFactorial_def, prod_range_succ]
+
+/-- The q-factorial as the product `[n]_q! = ∏_{d = 1}^{n} [d]_q` over `Icc 1 n`. -/
+theorem qFactorial_eq_prod_Icc (q : R) (n : ℕ) :
+    qFactorial q n = ∏ d ∈ Icc 1 n, ∑ j ∈ range d, q ^ j := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [qFactorial_succ, ih, prod_Icc_succ_top (by omega)]
 
 /-- `[1]_q! = 1`. -/
 @[simp]
@@ -179,10 +192,26 @@ theorem qPochhammer_succ (x q : R) (n : ℕ) :
     qPochhammer x q (n + 1) = qPochhammer x q n * (1 - x * q ^ n) := by
   simp [qPochhammer_def, prod_range_succ]
 
+/-- Telescoping sum of q-Pochhammer products: `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`, since
+`x q ^ n (x; q)_n = (x; q)_n - (x; q)_{n + 1}`. -/
+theorem sum_range_mul_pow_mul_qPochhammer (x q : R) (N : ℕ) :
+    ∑ n ∈ range N, x * q ^ n * qPochhammer x q n = 1 - qPochhammer x q N := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [sum_range_succ, ih, qPochhammer_succ]
+    ring
+
 /-- Concatenation of q-Pochhammer products: `(x; q)_{m + n} = (x; q)_m (x q ^ m; q)_n`. -/
 theorem qPochhammer_add (x q : R) (m n : ℕ) :
     qPochhammer x q (m + n) = qPochhammer x q m * qPochhammer (x * q ^ m) q n := by
   simp [qPochhammer_def, prod_range_add, pow_add, mul_assoc]
+
+/-- Cancelling a unit prefix of a q-Pochhammer product leaves the shifted tail. -/
+theorem qPochhammer_add_mul_inv (x q : R) (m n : ℕ) (u : Rˣ)
+    (hu : (u : R) = qPochhammer x q m) :
+    qPochhammer x q (m + n) * ↑(u⁻¹) = qPochhammer (x * q ^ m) q n := by
+  rw [Units.mul_inv_eq_iff_eq_mul, hu, qPochhammer_add, mul_comm]
 
 /-- The shift law, splitting off the first factor: `(x; q)_{n + 1} = (1 - x) (x q; q)_n`. -/
 theorem qPochhammer_succ' (x q : R) (n : ℕ) :
@@ -211,6 +240,27 @@ theorem qPochhammer_self (q : R) (n : ℕ) :
     qPochhammer q q n = ∏ i ∈ range n, (1 - q ^ (i + 1)) := by
   simp [qPochhammer_def, pow_succ']
 
+/-- Grouping the factors of `(q; q)_{d*N}` by exponent modulo `d` gives `d` products
+of length `N` with common base `q ^ d`. -/
+theorem prod_qPochhammer_progressions (q : R) (d N : ℕ) :
+    (∏ r ∈ range d, qPochhammer (q ^ (r + 1)) (q ^ d) N) =
+      qPochhammer q q (d * N) := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+      simp only [qPochhammer_succ, prod_mul_distrib, ih]
+      rw [Nat.mul_succ, qPochhammer_self q (d * N + d), prod_range_add,
+        qPochhammer_self q (d * N)]
+      congr 1
+      refine prod_congr rfl fun r _ ↦ ?_
+      rw [← pow_mul, ← pow_add, add_comm (r + 1), add_assoc]
+
+/-- The factors of `(a q; q)_n` use the powers of `q` from `1` through `n`. -/
+theorem qPochhammer_mul_eq_prod_Icc (a q : R) (n : ℕ) :
+    qPochhammer (a * q) q n = ∏ i ∈ Icc 1 n, (1 - a * q ^ i) := by
+  rw [qPochhammer_def, ← Ico_add_one_right_eq_Icc, prod_Ico_eq_prod_range, Nat.add_sub_cancel]
+  simp only [Nat.add_comm 1, pow_succ', mul_assoc]
+
 /-- The finite q-Pochhammer product commutes with ring homomorphisms. -/
 @[simp]
 theorem map_qPochhammer {F : Type*} [FunLike F R S] [RingHomClass F R S] (f : F) (x q : R)
@@ -237,6 +287,18 @@ theorem qPochhammer_eq_zero_of_mul_pow_eq_one {x q : R} {n i : ℕ} (hi : i < n)
 theorem qPochhammer_eq_zero_iff [NoZeroDivisors R] [Nontrivial R] {x q : R} {n : ℕ} :
     qPochhammer x q n = 0 ↔ ∃ i < n, x * q ^ i = 1 := by
   simp [qPochhammer_def, prod_eq_zero_iff, sub_eq_zero, eq_comm (a := (1 : R))]
+
+/-- If `q ^ n = 1` and `x ^ n ≠ 1`, no q-Pochhammer product `(x; q)_k` vanishes in a ring without
+zero divisors. -/
+theorem qPochhammer_ne_zero_of_pow_ne_one [NoZeroDivisors R] {x q : R} {n : ℕ} (hq : q ^ n = 1)
+    (hx : x ^ n ≠ 1) (k : ℕ) : qPochhammer x q k ≠ 0 := by
+  have : Nontrivial R := nontrivial_of_ne _ _ hx
+  rw [Ne, qPochhammer_eq_zero_iff]
+  rintro ⟨i, -, hi⟩
+  refine hx ?_
+  calc x ^ n = (q ^ n) ^ i * x ^ n := by rw [hq, one_pow, one_mul]
+    _ = (x * q ^ i) ^ n := by ring
+    _ = 1 := by rw [hi, one_pow]
 
 /-- The inverse-parameter formula: for units `x` and `q`,
 `(x⁻¹; q⁻¹)_n = (-1) ^ n x⁻ⁿ q^{-n(n-1)/2} (x; q)_n`. -/
@@ -444,6 +506,33 @@ theorem qPochhammerInt_add_one {j : ℤ} (hj : j ∈ qPochhammerIntDomain a q)
     (hj₁ : j + 1 ∈ qPochhammerIntDomain a q) :
     qPochhammerInt a q (j + 1) hj₁ = qPochhammerInt a q j hj * (1 - a * ↑(q ^ j)) := by
   simpa using qPochhammerInt_add_natCast 1 hj (by simpa using hj₁)
+
+/-- If `q ^ n = 1`, shifting a parameter by an integer power of `q` does not change its `n`-th
+power: `(a q ^ j) ^ n = a ^ n`. -/
+theorem mul_zpow_pow_eq_pow_of_pow_eq_one {n : ℕ} (hq : (q : R) ^ n = 1) (j : ℤ) :
+    (a * ↑(q ^ j)) ^ n = a ^ n := by
+  have hqn : q ^ n = 1 := Units.ext (by simpa using hq)
+  have hqj : (q ^ j) ^ n = 1 := by rw [← zpow_natCast, zpow_comm, zpow_natCast, hqn, one_zpow]
+  rw [mul_pow, ← Units.val_pow_eq_pow_val, hqj, Units.val_one, mul_one]
+
+/-- If `r (i + 1) (1 - a q ^ i) = r i (1 - b q ^ i)` for every integer `i`, then
+`r (j + m) (a q ^ j; q)_m = r j (b q ^ j; q)_m` for every integer `j` and natural `m`. -/
+theorem mul_qPochhammer_eq_of_add_one_mul {b : R} {r : ℤ → R}
+    (h : ∀ i : ℤ, r (i + 1) * (1 - a * ↑(q ^ i)) = r i * (1 - b * ↑(q ^ i))) (j : ℤ) (m : ℕ) :
+    r (j + m) * qPochhammer (a * ↑(q ^ j)) q m = r j * qPochhammer (b * ↑(q ^ j)) q m := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [qPochhammer_succ, qPochhammer_succ, mul_assoc a, mul_assoc b, val_zpow_mul_pow,
+      Nat.cast_succ, ← add_assoc]
+    calc r (j + m + 1) * (qPochhammer (a * ↑(q ^ j)) q m * (1 - a * ↑(q ^ (j + m))))
+        = qPochhammer (a * ↑(q ^ j)) q m * (r (j + m + 1) * (1 - a * ↑(q ^ (j + m)))) := by ring
+      _ = r (j + m) * qPochhammer (a * ↑(q ^ j)) q m * (1 - b * ↑(q ^ (j + m))) := by
+        rw [h]
+        ring
+      _ = r j * (qPochhammer (b * ↑(q ^ j)) q m * (1 - b * ↑(q ^ (j + m)))) := by
+        rw [ih]
+        ring
 
 /-- **Concatenation of integer-indexed q-Pochhammer products**:
 `(a; q)_{i + j} = (a; q)_i (a q ^ i; q)_j` for all integers `i` and `j` such that the three

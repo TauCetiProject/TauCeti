@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.Index
@@ -22,7 +23,8 @@ Adjoining the centre to a finite-index subgroup keeps the index finite, since it
 the subgroup.
 
 Because the order of a subgroup divides the order of the group -- with the index as cofactor --
-invertibility of the order of a finite group in a semiring passes to every subgroup.
+invertibility of the order of a finite group in a semiring passes to every subgroup, and then
+`|G|⁻¹ * [G : S] = |S|⁻¹`.
 
 If `Γ` normalises `N`, then `Γ` has the same relative index in `Γ ⊔ N` as in `N`. If `H`
 normalises `N`, the orders of `N ⊔ H` and `N ∩ H` multiply to those of `N` and `H`.
@@ -54,6 +56,11 @@ elements has no proper subgroup of index less than `p`.
   centre already lies inside `Γ`.
 * `Subgroup.relIndex_sup_of_le_normalizer`: if `H` normalises `N`, the relative index of `H` in
   `H ⊔ N` is that in `N`.
+* `Subgroup.relIndex_eq_index_of_mul_eq_univ`: a subgroup `H` has the same index in a subgroup `K`
+  with `K H = G` as in `G`.
+* `Subgroup.index_eq_index_of_mul_eq_univ`: the same statement for a subgroup of `K` identified
+  with `H ∩ K`.
+* `Subgroup.mul_eq_univ_of_ker_le`: if `f(K) = f(G)` and `ker f ≤ H`, then `K H = G`.
 * `Subgroup.relIndex_eq_index_of_sup_eq_top`: a normal subgroup has the same index in a supplement
   as in the whole group.
 * `Subgroup.index_sup_mul_card_mul_card`: if `H` normalises `N`, then
@@ -479,6 +486,48 @@ theorem relIndex_eq_index_of_sup_eq_top {N M : Subgroup G} [N.Normal] (h : N ⊔
     N.relIndex M = N.index := by
   rw [← relIndex_sup_left, h, relIndex_top_right]
 
+open scoped Pointwise in
+/-- A subgroup `H` has the same index in a subgroup `K` with `K H = G` as in the whole group:
+`K` acts transitively on `G ⧸ H` with stabilizer `H ⊓ K`. -/
+@[to_additive
+  /-- An additive subgroup `H` has the same index in an additive subgroup `K` with `K + H = G` as
+  in the whole group. -/]
+theorem relIndex_eq_index_of_mul_eq_univ {H K : Subgroup G}
+    (h : (K : Set G) * (H : Set G) = Set.univ) :
+    H.relIndex K = H.index := by
+  have hstab : H.subgroupOf K = MulAction.stabilizer K ((1 : G) : G ⧸ H) := by
+    rw [← MulAction.stabilizer_subgroupOf, MulAction.stabilizer_quotient]
+  have horbit : MulAction.orbit K ((1 : G) : G ⧸ H) = Set.univ := by
+    refine Set.eq_univ_of_forall fun q ↦ ?_
+    induction q using QuotientGroup.induction_on with | H g => ?_
+    obtain ⟨k, hk, h, hh, rfl⟩ : g ∈ (K : Set G) * (H : Set G) := h ▸ Set.mem_univ g
+    exact ⟨⟨k, hk⟩, QuotientGroup.eq.mpr (by simpa using hh)⟩
+  rw [relIndex, hstab, MulAction.index_stabilizer, horbit, Set.ncard_univ, index]
+
+open scoped Pointwise in
+/-- If `K H = G`, a subgroup `H₁` of `K` whose elements are those of `K` lying in `H` has the same
+index in `K` as `H` has in `G`. -/
+@[to_additive
+  /-- If `K + H = G`, an additive subgroup `H₁` of `K` whose elements are those of `K` lying in
+  `H` has the same index in `K` as `H` has in `G`. -/]
+theorem index_eq_index_of_mul_eq_univ {H K : Subgroup G} {H₁ : Subgroup K}
+    (h : (K : Set G) * (H : Set G) = Set.univ) (hH₁ : ∀ g : K, g ∈ H₁ ↔ (g : G) ∈ H) :
+    H₁.index = H.index := by
+  rw [show H₁ = H.subgroupOf K from Subgroup.ext fun g ↦ (hH₁ g).trans mem_subgroupOf.symm]
+  exact relIndex_eq_index_of_mul_eq_univ h
+
+open scoped Pointwise in
+/-- If a homomorphism `f` takes the same values on a subgroup `K` as on `G`, and its kernel lies
+in `H`, then `K H = G`: an element `g` with `f g = f k` is `k (k⁻¹ g)`, with `k⁻¹ g ∈ ker f`. -/
+@[to_additive
+  /-- If an additive homomorphism `f` takes the same values on an additive subgroup `K` as on `G`,
+  and its kernel lies in `H`, then `K + H = G`. -/]
+theorem mul_eq_univ_of_ker_le {M : Type*} [MulOneClass M] {f : G →* M} {K H : Subgroup G}
+    (hK : ∀ g, ∃ k ∈ K, f k = f g) (hH : f.ker ≤ H) : (K : Set G) * (H : Set G) = Set.univ := by
+  refine Set.eq_univ_of_forall fun g ↦ ?_
+  obtain ⟨k, hk, hkg⟩ := hK g
+  exact ⟨k, hk, k⁻¹ * g, hH ((f.eq_iff).mp hkg.symm), mul_inv_cancel_left k g⟩
+
 /-- **Product formula for a join with a normalised subgroup.** If `H` normalises `N`, for
 instance if `N` is normal, then `[G : N ⊔ H] · #N · #H = #G · #(N ∩ H)`, that is
 `#(N ⊔ H) · #(N ∩ H) = #N · #H` with the order of `N ⊔ H` written through its index. -/
@@ -509,6 +558,18 @@ theorem le_of_coprime_index {H N : Subgroup G} (hH : H ≤ normalizer N)
   le_sup_right.trans <| relIndex_eq_one.mp <| Nat.eq_one_of_dvd_coprimes hcop
     (relIndex_dvd_index_of_le le_sup_left)
     ((relIndex_sup_of_le_normalizer hH).symm ▸ relIndex_dvd_card H N)
+
+/-- If `N` normalizes `H`, then `[H ⊔ N : H] = [N : H ⊓ N]`, even if `H` is not normal in
+the ambient group. This is the index form of the second isomorphism theorem. -/
+@[to_additive /-- If an additive subgroup `N` normalizes `H`, then `[H ⊔ N : H] = [N : H ⊓ N]`,
+even if `H` is not normal in the ambient group. -/]
+theorem relIndex_sup_of_right_le_normalizer {H N : Subgroup G} (hN : N ≤ normalizer H) :
+    H.relIndex (H ⊔ N) = H.relIndex N := by
+  have := normal_subgroupOf_of_le_normalizer hN
+  have := normal_subgroupOf_sup_of_le_normalizer hN
+  rw [sup_comm]
+  simp only [relIndex, index]
+  exact Nat.card_congr (QuotientGroup.quotientInfEquivProdNormalizerQuotient N H hN).toEquiv.symm
 
 /-- **A two-element subgroup normalised by `Γ` and not already inside it has relative index
 `2`.** If every element of `N` is `1` or `a`, and `a ∉ Γ`, then `Γ ⊔ N` splits into the two
@@ -595,3 +656,15 @@ theorem isUnit_natCard_subgroup {k : Type*} {G : Type*} [Semiring k] [Group G]
   exact ((Nat.cast_commute _ _).isUnit_mul_iff.mp h).1
 
 end TauCeti
+
+namespace Subgroup
+
+/-- If the order of a finite group is invertible in `k`, then `|G|⁻¹ * [G : S] = |S|⁻¹`: averaging
+over `G` a quantity that is counted once per coset of `S` is averaging over `S`. -/
+theorem inv_natCard_mul_index {k : Type*} {G : Type*} [DivisionSemiring k] [Group G]
+    (S : Subgroup G) (hG : IsUnit (Nat.card G : k)) :
+    (Nat.card G : k)⁻¹ * S.index = (Nat.card S : k)⁻¹ := by
+  rw [← mul_inv_cancel_right₀ (TauCeti.isUnit_natCard_subgroup S hG).ne_zero (S.index : k),
+    ← Nat.cast_mul, S.index_mul_card, ← mul_assoc, inv_mul_cancel₀ hG.ne_zero, one_mul]
+
+end Subgroup

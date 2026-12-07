@@ -235,7 +235,7 @@ noncomputable def comapBarEquiv : AInfinityAlgebra R A :=
       rw [gradedCoderiv_letter_comp_symm_comp_barDifferential_comp ℬ G e he he₀]
       refine LinearMap.ext fun z ↦ ?_
       have h := LinearMap.congr_fun ℬ.barDifferential_sq (e z)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
         LinearMap.zero_apply] at h ⊢
       rw [h, map_zero]
 
@@ -268,7 +268,7 @@ noncomputable def comapBarEquivHom : AInfinityHom (ℬ.comapBarEquiv G e he he�
   barDifferential_comp_barMap := by
     rw [barDifferential_comapBarEquiv]
     refine LinearMap.ext fun z ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
 
 @[simp]
 theorem barMap_comapBarEquivHom :

@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.Circle.LinearODE.DeterminantLine
 public import TauCeti.Analysis.Sobolev.Circle.LinearODE.Eigenbasis
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ConleyZehnder
+import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 
@@ -66,6 +67,31 @@ the two counts and so expresses both operator invariants as Conley–Zehnder dif
   by its multiplicity, and the index is the difference of the Conley–Zehnder indices of the two
   shifted asymptotic operators at the ends.
 
+## Weights near an eigenvalue
+
+At a degenerate orbit the asymptotic operator `A` has a kernel, so `0` is an eigenvalue: the
+unweighted trivial cylinder is not Fredholm, and the statements above, which need invertible
+shifts at the weights they compare, do not apply at the weight `0`. The pencil `A x = c ι x` is
+symmetric through the compact injective inclusion `ι`, so it has only countably many eigenvalues
+and some shift is invertible
+(`TauCeti.CircleSobolev.exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator`).
+Hence its eigenvalues are isolated: around every weight `c` there is a spectral gap `δ₀ > 0` such
+that `A - c' ι` is invertible for `0 < |c' - c| < δ₀`
+(`TauCeti.CircleSobolev.exists_pos_forall_isInvertible_I_smul_loopOperator_sub_smul`). Inside a
+gap the index read at a weight does not depend on the weight
+(`TauCeti.Floer.conleyZehnderIndex_eq_conleyZehnderIndex_of_forall_isInvertible`), and across the
+single eigenvalue `c` it jumps by its multiplicity:
+
+`CZ(Ψ_δ₁) - CZ(Ψ_δ₀) = -dim Fix Ψ_c(1)` for `δ₀ < c < δ₁` in the gap
+
+(`TauCeti.Floer.conleyZehnderIndex_sub_conleyZehnderIndex_eq_neg_finrank_eigenspace`). For `c = 0`
+and `δ₁ = -δ₀ = ε`, writing `CZ(A - δ)` for `CZ(Ψ_δ)`, this is the scalar crossing
+`CZ(A - ε) - CZ(A + ε) = -dim ker A` between the indices read just above and just below the
+degenerate weight `0`. Correspondingly the weighted trivial cylinder whose slope has limits in the
+gap on either side of `c` has index `-dim Fix Ψ_c(1)`
+(`TauCeti.Floer.index_familyDomainTrajectoryOperator_sub_smul_eq_neg_finrank_eigenspace`); for
+`c = 0` these are the decay weights `e^(δ |s|)` with `δ` inside the gap.
+
 ## Main results
 
 * `TauCeti.Floer.finrank_ker_I_smul_loopOperator_sub_smul_eq_finrank_eigenspace`: the
@@ -77,6 +103,12 @@ the two counts and so expresses both operator invariants as Conley–Zehnder dif
   spectral flow of the weighted asymptotic operators is the Conley–Zehnder difference.
 * `TauCeti.Floer.index_familyDomainTrajectoryOperator_sub_smul_eq_conleyZehnderIndex_sub`: the
   index of the weighted trivial cylinder is the Conley–Zehnder difference of its ends.
+* `TauCeti.Floer.conleyZehnderIndex_eq_conleyZehnderIndex_of_forall_isInvertible`: the index is
+  constant on an interval of weights free of eigenvalues.
+* `TauCeti.Floer.conleyZehnderIndex_sub_conleyZehnderIndex_eq_neg_finrank_eigenspace`: the scalar
+  crossing, the jump of the index across a single eigenvalue.
+* `TauCeti.Floer.index_familyDomainTrajectoryOperator_sub_smul_eq_neg_finrank_eigenspace`: the
+  index of the weighted trivial cylinder whose slope encloses a single eigenvalue.
 
 ## References
 
@@ -269,5 +301,92 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_conleyZehnderIndex_sub
       Ψbot hΨtop hΨbot hΨtopf hΨbotf
     rw [Ioo_eq_empty_of_le h, finsum_mem_empty, Int.cast_sub, Int.cast_zero]
     linarith
+
+/-! ### Weights near an eigenvalue -/
+
+/-- **The index is constant between eigenvalues.** Let `S` be a loop of period one of
+infinitesimally symplectic maps for `ω₀ = Im ⟪·, ·⟫`, with asymptotic operator
+`A = J₀ (d/dt - S_t)`. If every shift `A - c ι` with `c ∈ [δ₀, δ₁]` is invertible, then
+`CZ(Ψ_δ₁) = CZ(Ψ_δ₀)`, where `Ψ_δ` is the propagator of `ζ' = (S_t - δ J₀) ζ` on `[0, 1]`. So the
+index read at a weight inside a spectral gap on one side of an eigenvalue does not depend on the
+weight. -/
+theorem conleyZehnderIndex_eq_conleyZehnderIndex_of_forall_isInvertible
+    (hS : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0) {δ₀ δ₁ : ℝ} (hδ : δ₀ ≤ δ₁)
+    (h : ∀ c ∈ Icc δ₀ δ₁, (I • CircleSobolev.loopOperator 1 S -
+      c • (CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ).IsInvertible)
+    {B₀ B₁ : F →L[ℝ] F} (Ψ₀ : Path 1 B₀) (Ψ₁ : Path 1 B₁)
+    (hΨ₀ : ∀ t u v, imInnerSymplecticForm F (Ψ₀ t u) (Ψ₀ t v) = imInnerSymplecticForm F u v)
+    (hΨ₁ : ∀ t u v, imInnerSymplecticForm F (Ψ₁ t u) (Ψ₁ t v) = imInnerSymplecticForm F u v)
+    (hΨ₀f : ∀ t : unitInterval, Ψ₀ t = dysonSeriesLeft (fun r ↦ S r - δ₀ •
+      LinearMap.toContinuousLinearMap (AlmostComplexStructure.ofComplexModule F).toLinearMap) t)
+    (hΨ₁f : ∀ t : unitInterval, Ψ₁ t = dysonSeriesLeft (fun r ↦ S r - δ₁ •
+      LinearMap.toContinuousLinearMap (AlmostComplexStructure.ofComplexModule F).toLinearMap) t) :
+    (imInnerSymplecticForm F).conleyZehnderIndex Ψ₁ hΨ₁ =
+      (imInnerSymplecticForm F).conleyZehnderIndex Ψ₀ hΨ₀ := by
+  have key := conleyZehnderIndex_sub_conleyZehnderIndex_eq_neg_finsum hS hδ
+    (h δ₀ (left_mem_Icc.2 hδ)) (h δ₁ (right_mem_Icc.2 hδ)) Ψ₀ Ψ₁ hΨ₀ hΨ₁ hΨ₀f hΨ₁f
+  rw [ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
+    LinearMap.ker_eq_bot.2 (h c (Ioo_subset_Icc_self hc)).injective] at key
+  simpa [sub_eq_zero] using key
+
+/-- **The scalar crossing.** Let `S` be a loop of period one of infinitesimally symplectic maps for
+`ω₀ = Im ⟪·, ·⟫`, with asymptotic operator `A = J₀ (d/dt - S_t)`, and let `δ₀ < c < δ₁` be weights
+such that every shift `A - c' ι` with `c' ∈ [δ₀, δ₁]` other than `c` is invertible. Then
+`CZ(Ψ_δ₁) - CZ(Ψ_δ₀)` is minus the dimension of the space of fixed vectors of the return map
+`Ψ_c(1)`, where `Ψ_δ` is the propagator of `ζ' = (S_t - δ J₀) ζ` on `[0, 1]`. At a degenerate
+orbit, with `c = 0` and `δ₁ = -δ₀ = ε` inside the spectral gap, and writing `CZ(A - δ)` for the
+index `CZ(Ψ_δ)` of the shifted asymptotic operator, this reads
+`CZ(A - ε) - CZ(A + ε) = -dim ker A`. -/
+theorem conleyZehnderIndex_sub_conleyZehnderIndex_eq_neg_finrank_eigenspace
+    (hS : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0) {δ₀ c δ₁ : ℝ}
+    (hc : c ∈ Ioo δ₀ δ₁)
+    (hgap : ∀ c' ∈ Icc δ₀ δ₁, c' ≠ c → (I • CircleSobolev.loopOperator 1 S -
+      c' • (CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ).IsInvertible)
+    {B₀ B₁ : F →L[ℝ] F} (Ψ₀ : Path 1 B₀) (Ψ₁ : Path 1 B₁)
+    (hΨ₀ : ∀ t u v, imInnerSymplecticForm F (Ψ₀ t u) (Ψ₀ t v) = imInnerSymplecticForm F u v)
+    (hΨ₁ : ∀ t u v, imInnerSymplecticForm F (Ψ₁ t u) (Ψ₁ t v) = imInnerSymplecticForm F u v)
+    (hΨ₀f : ∀ t : unitInterval, Ψ₀ t = dysonSeriesLeft (fun r ↦ S r - δ₀ •
+      LinearMap.toContinuousLinearMap (AlmostComplexStructure.ofComplexModule F).toLinearMap) t)
+    (hΨ₁f : ∀ t : unitInterval, Ψ₁ t = dysonSeriesLeft (fun r ↦ S r - δ₁ •
+      LinearMap.toContinuousLinearMap (AlmostComplexStructure.ofComplexModule F).toLinearMap) t) :
+    (imInnerSymplecticForm F).conleyZehnderIndex Ψ₁ hΨ₁ -
+        (imInnerSymplecticForm F).conleyZehnderIndex Ψ₀ hΨ₀ =
+      -(finrank ℝ (End.eigenspace ((dysonSeriesLeft (fun r ↦ S r - c •
+        LinearMap.toContinuousLinearMap (AlmostComplexStructure.ofComplexModule F).toLinearMap)
+          1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1) : ℝ) := by
+  have hle : δ₀ ≤ δ₁ := (hc.1.trans hc.2).le
+  rw [conleyZehnderIndex_sub_conleyZehnderIndex_eq_neg_finsum hS hle
+      (hgap δ₀ (left_mem_Icc.2 hle) hc.1.ne) (hgap δ₁ (right_mem_Icc.2 hle) hc.2.ne') Ψ₀ Ψ₁ hΨ₀
+      hΨ₁ hΨ₀f hΨ₁f,
+    ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_finrank hc fun c' hc' hne ↦
+      LinearMap.ker_eq_bot.2 (hgap c' (Ioo_subset_Icc_self hc') hne).injective,
+    finrank_ker_I_smul_loopOperator_sub_smul_eq_finrank_eigenspace, Int.cast_natCast]
+
+/-- **The weighted trivial cylinder at an eigenvalue.** Let `S` be a loop of period one of
+infinitesimally symplectic maps for `ω₀ = Im ⟪·, ·⟫`, with asymptotic operator
+`A = J₀ (d/dt - S_t)`, and let `λ` be a continuous slope with limits `c₋` at `-∞` and `c₊` at `∞`
+enclosing a weight `c`, such that every shift `A - c' ι` with `c' ∈ [c₋, c₊]` other than `c` is
+invertible. Then the trajectory operator `u ↦ (ι ∘ u)' + (A - λ(s) ι) u` has index minus the
+dimension of the space of fixed vectors of the return map `Ψ_c(1)` of `ζ' = (S_t - c J₀) ζ`. At a
+degenerate orbit, with `c = 0`, these are the decay weights `e^(δ |s|)` with `δ` inside the
+spectral gap, and the index is `-dim ker A`. -/
+theorem index_familyDomainTrajectoryOperator_sub_smul_eq_neg_finrank_eigenspace
+    (hS : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0) {lam : ℝ → ℝ}
+    (hlam : Continuous lam) {cbot c ctop : ℝ} (hbot : Tendsto lam atBot (𝓝 cbot))
+    (htop : Tendsto lam atTop (𝓝 ctop)) (hc : c ∈ Ioo cbot ctop)
+    (hgap : ∀ c' ∈ Icc cbot ctop, c' ≠ c → (I • CircleSobolev.loopOperator 1 S -
+      c' • (CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ).IsInvertible)
+    (AL : Lp (CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F) ∞ μ₀)
+    (hAL : AL =ᵐ[μ₀] fun s ↦ I • CircleSobolev.loopOperator 1 S -
+      lam s • (CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ) :
+    (WeakDerivStep.familyDomainTrajectoryOperator (p := 2)
+        ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ) AL).index =
+      -(finrank ℝ (End.eigenspace ((dysonSeriesLeft (fun r ↦ S r - c •
+        LinearMap.toContinuousLinearMap (AlmostComplexStructure.ofComplexModule F).toLinearMap)
+          1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1) : ℤ) := by
+  rw [WeakDerivStep.index_familyDomainTrajectoryOperator_sub_smul_eq_neg_finrank
+      (CircleSobolev.isCompactOperator_inclusion (E := F) zero_lt_one)
+      (CircleSobolev.real_inner_I_smul_loopOperator_comm 1 S hS) hlam hbot htop hc hgap AL hAL,
+    finrank_ker_I_smul_loopOperator_sub_smul_eq_finrank_eigenspace]
 
 end TauCeti.Floer

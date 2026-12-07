@@ -313,7 +313,7 @@ theorem geckBaseChangeCoordinateIso_hom_comp_rootSubgroupBaseChangeMap
     (t.geckBaseChangeCoordinateIso ht A).hom ≫
           CommHopfAlgCat.baseChangeMap (t.geckRootSubgroupCoordinateMap ht i) ≫
         (_root_.CommHopfAlgCat.ofHom
-          (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A))) =
+          (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A)).toBialgHom) =
       t.geckRootSubgroupToBaseChangeCoordinateMap ht A i := by
   -- The generic lemma is stated for the transported map, which is the Geck coordinate map.
   have hmap : kostantRootSubgroupToralCoordinateMapOfEq
@@ -471,7 +471,7 @@ theorem geckBaseChangeCoordinateIso_hom_comp_weightTorusBaseChangeMap :
           CommHopfAlgCat.baseChangeMap (t.geckWeightTorusIntegralCoordinateMap ht) ≫
         (_root_.CommHopfAlgCat.ofHom
           (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
-            (G := SplitTorus.characterGroup (Fin t.rank)))) =
+            (G := SplitTorus.characterGroup (Fin t.rank))).toBialgHom) =
       t.geckWeightTorusToBaseChangeCoordinateMap ht A := by
   rw [geckBaseChangeCoordinateIso, geckWeightTorusIntegralCoordinateMap,
     geckWeightTorusToBaseChangeCoordinateMap]

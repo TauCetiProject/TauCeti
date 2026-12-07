@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.RestrictScalars
 public import TauCeti.LinearAlgebra.Complex.Module
@@ -28,6 +29,11 @@ with multiplication by `i` preserves invertibility.
 * `ContinuousLinearMap.ker_I_smul`: `(Complex.I • L).ker = L.ker`.
 * `ContinuousLinearMap.complexOfMapISmul`: a continuous real-linear map between complex modules
   that commutes with multiplication by `i`, as a continuous complex-linear map.
+* `ContinuousLinearMap.exists_restrictScalars_eq_iff_apply_I_eq`: a continuous real-linear map
+  out of `ℂ` has a continuous complex-linear lift exactly when it sends `I` to `I • ℓ 1`.
+  The reverse implication parallels Mathlib’s `LinearMap.complexOfReal` and
+  `ContinuousLinearMap.complexOfReal` (`Mathlib.Analysis.Complex.Conformal`), without requiring
+  a norm on the codomain.
 * `ContinuousLinearMap.commute_I_smul_one_iff`: a continuous real-linear endomorphism commutes
   with the operator `I • 1` exactly when it commutes with multiplication by `i` on vectors.
 * `ContinuousLinearEquiv.complexOfMapISmul`: the corresponding conversion of continuous
@@ -115,6 +121,23 @@ theorem restrictScalars_complexOfMapISmul (u : V →L[ℝ] W)
     (h : ∀ v, u (Complex.I • v) = Complex.I • u v) :
     (u.complexOfMapISmul h).restrictScalars ℝ = u :=
   ContinuousLinearMap.ext fun v ↦ congrFun (coe_complexOfMapISmul u h) v
+
+/-- A continuous real-linear map out of `ℂ` is the restriction of a continuous complex-linear
+map exactly when it sends `I` to `I • ℓ 1`. -/
+theorem exists_restrictScalars_eq_iff_apply_I_eq {E : Type*} [AddCommMonoid E] [Module ℝ E]
+    [Module ℂ E] [LinearMap.CompatibleSMul ℂ E ℝ ℂ] [TopologicalSpace E] (ℓ : ℂ →L[ℝ] E) :
+    (∃ L : ℂ →L[ℂ] E, L.restrictScalars ℝ = ℓ) ↔ ℓ Complex.I = Complex.I • ℓ 1 := by
+  have hℓ : (∃ L : ℂ →ₗ[ℂ] E, L.restrictScalars ℝ = ℓ.toLinearMap) ↔
+      ℓ Complex.I = Complex.I • ℓ 1 := by
+    simpa only [coe_coe] using ℓ.toLinearMap.exists_restrictScalars_eq_iff_apply_I_eq
+  rw [← hℓ]
+  constructor
+  · rintro ⟨L, h⟩
+    exact ⟨L.toLinearMap, (coe_restrictScalars (R := ℝ) L).symm.trans (congrArg toLinearMap h)⟩
+  · rintro ⟨L, h⟩
+    have hL (z : ℂ) : L z = ℓ z :=
+      (LinearMap.restrictScalars_apply ℝ L z).symm.trans (LinearMap.congr_fun h z)
+    exact ⟨⟨L, ℓ.continuous.congr fun z ↦ (hL z).symm⟩, ext hL⟩
 
 /-- A continuous real-linear endomorphism commutes with multiplication by `I` as an operator
 exactly when it commutes with `I` on vectors. -/

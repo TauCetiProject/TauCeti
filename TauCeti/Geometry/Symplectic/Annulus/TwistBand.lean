@@ -31,8 +31,9 @@ that generating function satisfies the generating equations everywhere on the ba
 
 * Each vertical slice `t ↦ X(x, t)` has a derivative of constant sign on `J`, by Darboux's
   theorem, so it is strictly monotone or strictly antitone
-  (`TauCeti.strictMonoOn_or_strictAntiOn_fst_slice`), and `G` is injective on the strip
-  (`TauCeti.injOn_stripTwistCoord`).
+  (`TauCeti.strictMonoOn_or_strictAntiOn_fst_slice`; for a twist of known sign,
+  `TauCeti.strictMonoOn_fst_slice_of_pos` and `TauCeti.strictAntiOn_fst_slice_of_neg`), and `G` is
+  injective on the strip (`TauCeti.injOn_stripTwistCoord`).
 * For heights `c, d ∈ J`, `G` maps the closed strip `ℝ × [c, d]` onto the band between the two
   boundary graphs, `{(x, X) | X ∈ [X(x, c), X(x, d)]}`
   (`TauCeti.image_stripTwistCoord_preimage_snd_uIcc`). For `[c, d] = [0, 1]` this is the
@@ -59,12 +60,13 @@ annulus map with `a = 1`, the band is invariant under the simultaneous translati
 `(x, X) ↦ (x + a, X + a)` (`TauCeti.add_mem_image_stripTwistCoord_iff`) and `S'` is periodic with
 period `(a, a)` on all of `ℝ × ℝ` (`TauCeti.periodic_stripBandGeneratingFunction`).
 
-For `S` the generating function `TauCeti.stripGeneratingFunction F`, when `F` preserves area and
-the line `y = 0`:
+For `S` the generating function `TauCeti.stripGeneratingFunction F`, when `F` maps the line
+`y = 0` into itself and preserves area on a sub-strip `ℝ × I` over an interval `I ⊆ J` containing
+`0`, such as the whole strip `I = J` or the closed strip `I = [0, 1]` inside an open collar `J`:
 
 * it satisfies the generating equations `∂₁ S'(x, X) = -y`, `∂₂ S'(x, X) = Y` at every point
-  `(x, X) = G(x, y)` of the band (`TauCeti.hasFDerivAt_stripBandGeneratingFunction`), so it
-  generates `F` on the strip over the band when `J` is an interval containing `0`
+  `(x, X) = G(x, y)` with `y ∈ I` (`TauCeti.hasFDerivAt_stripBandGeneratingFunction`), so it
+  generates `F` on `ℝ × I` over the band `G(ℝ × I)`
   (`TauCeti.isStripGenerating_stripBandGeneratingFunction`), as the chain dictionary
   `TauCeti.exists_equiv_periodic_of_isStripGenerating` requires;
 * it is `C^n` on the band when `F` is `C^(n + 1)`
@@ -74,8 +76,9 @@ the line `y = 0`:
   constant;
 * `S` is invariant under `(x, y) ↦ (x + a, y)` on the strip when `F` commutes with it there
   (`TauCeti.stripGeneratingFunction_add_fst_of_mem`), so the band generating function is periodic;
-* its derivative is differentiable on the band when `F` is `C²`
-  (`TauCeti.differentiableAt_fderiv_stripBandGeneratingFunction`), and its second derivative is
+* its derivative is differentiable on the band over the interior of `I` when `F` is `C²`
+  (`TauCeti.differentiableAt_fderiv_stripBandGeneratingFunction`), and its second derivative there
+  is
   `d²S'(v, w) = (X_x v₁ w₁ - v₁ w₂ - v₂ w₁ + Y_y v₂ w₂) / X_y`
   (`TauCeti.fderiv_fderiv_stripBandGeneratingFunction_apply`), so its mixed derivative
   `∂₁ ∂₂ S' = -1 / ∂_y X` has the sign opposite to that of the twist.
@@ -85,7 +88,10 @@ the Poincaré–Birkhoff theorem. With the convention `y = -∂₁ S'`, `Y = ∂
 `(x, y) ↦ (x + c y, y)`, `c > 0`, has the generator `(X - x)² / (2c)`, with `∂₁ ∂₂ S' = -1 / c`.
 More generally, the band generating function of the affine shear
 `(x, y) ↦ (x + a + c y, y)` over the whole plane is `(X - x - a)² / (2c)`
-(`TauCeti.stripBandGeneratingFunction_affineShear`).
+(`TauCeti.stripBandGeneratingFunction_affineShear`). For `c ≠ 0` its source and target points
+over `(x, X)` both have momentum `(X - x - a) / c`
+(`TauCeti.stripGeneratingSource_affineShear_generatingFunction`,
+`TauCeti.stripGeneratingTarget_affineShear_generatingFunction`).
 
 ## References
 
@@ -112,8 +118,7 @@ variable {F : ℝ × ℝ → ℝ × ℝ} {J : Set ℝ}
 twist `∂_y X(x, t)` at `t`. -/
 private theorem hasDerivAt_fst_slice {x t : ℝ} (htwist : (fderiv ℝ F (x, t) (0, 1)).1 ≠ 0) :
     HasDerivAt (fun s ↦ (F (x, s)).1) (fderiv ℝ F (x, t) (0, 1)).1 t :=
-  (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t <| hasDerivAt_slice_right <|
-    differentiableAt_of_fderiv_ne_zero fun h ↦ htwist (by simp [h])
+  hasDerivAt_fst_slice_right <| differentiableAt_of_fderiv_ne_zero fun h ↦ htwist (by simp [h])
 
 /-- On a strip `ℝ × J` over an interval `J`, where `F = (X, Y)` twists,
 each vertical slice `t ↦ X(x, t)` is strictly monotone or strictly antitone on `J`: by Darboux's
@@ -121,18 +126,10 @@ theorem the twist `∂_y X` has constant sign along it. -/
 theorem strictMonoOn_or_strictAntiOn_fst_slice (hJ : J.OrdConnected)
     (htwist : ∀ q ∈ Prod.snd ⁻¹' J, (fderiv ℝ F q (0, 1)).1 ≠ 0) (x : ℝ) :
     StrictMonoOn (fun t ↦ (F (x, t)).1) J ∨ StrictAntiOn (fun t ↦ (F (x, t)).1) J := by
-  have hd (t : ℝ) (ht : t ∈ J) := hasDerivAt_fst_slice (htwist (x, t) (mem_preimage.2 ht))
-  have hc : ContinuousOn (fun t ↦ (F (x, t)).1) J :=
-    fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt
-  have hd' (t : ℝ) (ht : t ∈ interior J) :=
-    (hd t (interior_subset ht)).hasDerivWithinAt (s := interior J)
   rcases hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne hJ.convex
-      (fun t ht ↦ (hd t ht).hasDerivWithinAt) (m := 0)
-      (fun t ht ↦ htwist _ (mem_preimage.2 ht)) with h | h
-  · exact .inr <| strictAntiOn_of_hasDerivWithinAt_neg hJ.convex hc hd'
-      fun t ht ↦ h t (interior_subset ht)
-  · exact .inl <| strictMonoOn_of_hasDerivWithinAt_pos hJ.convex hc hd'
-      fun t ht ↦ h t (interior_subset ht)
+      (fun t ht ↦ (hasDerivAt_fst_slice (htwist (x, t) (mem_preimage.2 ht))).hasDerivWithinAt)
+      (m := 0) (fun t ht ↦ htwist _ (mem_preimage.2 ht)) with h | h
+  exacts [.inr <| strictAntiOn_fst_slice_of_neg hJ h, .inl <| strictMonoOn_fst_slice_of_pos hJ h]
 
 /-- On a strip `ℝ × J` over an interval `J`, where `F` twists, the twist coordinates
 `(x, y) ↦ (x, X(x, y))` are injective. -/
@@ -370,24 +367,27 @@ theorem hasFDerivAt_stripBandGeneratingFunction (hJ : IsOpen J)
     eventually_of_mem ((hJ.preimage continuous_snd).mem_nhds hp) fun _ hq ↦
       stripBandGeneratingFunction_stripTwistCoord hinj hq
 
-/-- **Band generating functions generate.** Let `F` be `C²` on a strip `ℝ × J` over an open
-interval `J ∋ 0`, preserve the area form `dx ∧ dy` and the line `y = 0` there, and twist,
-`∂_y X ≠ 0`. Then its band generating function with primitive
-`TauCeti.stripGeneratingFunction F` generates it on the strip over the band
-`G(ℝ × J)` of twist coordinates, in the sense of `TauCeti.IsStripGenerating`. -/
+/-- **Band generating functions generate.** Let `F` twist, `∂_y X ≠ 0`, on a strip `ℝ × J` over
+an open interval `J`, and let `I ⊆ J` be an interval containing `0` such that `F` is `C²` on
+`ℝ × I`, preserves the area form `dx ∧ dy` there and maps the line `y = 0` into itself. Then the
+band generating function over `J`, with primitive `TauCeti.stripGeneratingFunction F`, generates
+`F` on `ℝ × I` over the band `G(ℝ × I)` of twist coordinates, in the sense of
+`TauCeti.IsStripGenerating`. For `I = J` this is the whole band; for `I = [0, 1]` inside an open
+collar `J`, only area preservation on the closed strip is needed, as for a lift of an
+area-preserving map of the closed annulus extended to the collar by an arbitrary twist map. -/
 theorem isStripGenerating_stripBandGeneratingFunction (hJ : IsOpen J) (hJc : J.OrdConnected)
-    (h0 : (0 : ℝ) ∈ J) (hF : ∀ q ∈ Prod.snd ⁻¹' J, ContDiffAt ℝ 2 F q)
-    (hY : ∀ x, (F (x, 0)).2 = 0) (hdet : ∀ q ∈ Prod.snd ⁻¹' J, (fderiv ℝ F q).det = 1)
+    {I : Set ℝ} (hIJ : I ⊆ J) (hIc : I.OrdConnected) (h0 : (0 : ℝ) ∈ I)
+    (hF : ∀ q ∈ Prod.snd ⁻¹' I, ContDiffAt ℝ 2 F q) (hY : ∀ x, (F (x, 0)).2 = 0)
+    (hdet : ∀ q ∈ Prod.snd ⁻¹' I, (fderiv ℝ F q).det = 1)
     (htwist : ∀ q ∈ Prod.snd ⁻¹' J, (fderiv ℝ F q (0, 1)).1 ≠ 0) :
     IsStripGenerating (stripBandGeneratingFunction F J (stripGeneratingFunction F)) F
-      (Prod.snd ⁻¹' J)
-      (stripTwistCoord F '' (Prod.snd ⁻¹' J)) where
+      (Prod.snd ⁻¹' I) (stripTwistCoord F '' (Prod.snd ⁻¹' I)) where
   mapsTo p hp := by simpa using mem_image_of_mem (stripTwistCoord F) hp
   surjOn _ := by simp
   hasFDerivAt p hp := by
-    simpa using hasFDerivAt_stripBandGeneratingFunction hJ (injOn_stripTwistCoord hJc htwist) hp
-      (fun _ ht ↦ hF _ (hJc.uIcc_subset h0 hp ht)) (hY p.1)
-      (fun _ ht ↦ hdet _ (hJc.uIcc_subset h0 hp (uIoo_subset_uIcc_self ht))) (htwist p hp)
+    simpa using hasFDerivAt_stripBandGeneratingFunction hJ (injOn_stripTwistCoord hJc htwist)
+      (hIJ hp) (fun _ ht ↦ hF _ (hIc.uIcc_subset h0 hp ht)) (hY p.1)
+      (fun _ ht ↦ hdet _ (hIc.uIcc_subset h0 hp (uIoo_subset_uIcc_self ht))) (htwist p (hIJ hp))
 
 /-- On a strip `ℝ × J` over an open interval `J` containing `0`, where `F` is `C^(n + 1)` and
 twists, the band generating function with primitive `TauCeti.stripGeneratingFunction F` is `C^n`
@@ -423,68 +423,75 @@ private theorem symm_apply_of_coe_eq_prod {A : (ℝ × ℝ) →L[ℝ] ℝ × ℝ
     field_simp
     ring
 
-/-- On the open band the derivative of the band generating function is `Y dX - y dx`, read through
-the inverse `k` of the twist coordinates: `dS'(z) = Y(k z) dX - (k z).2 dx` near every point of
-the band. -/
+/-- Over the interior of an interval `I ∋ 0` on which `F` preserves area, the derivative of the band
+generating function is `Y dX - y dx`, read through the inverse `k` of the twist coordinates:
+`dS'(z) = Y(k z) dX - (k z).2 dx` near every point of the band over the interior of `I`. -/
 private theorem fderiv_stripBandGeneratingFunction_eventuallyEq (hJ : IsOpen J)
-    (hJc : J.OrdConnected) (h0 : 0 ∈ J) (hF : ∀ q ∈ Prod.snd ⁻¹' J, ContDiffAt ℝ 2 F q)
-    (hY : ∀ x, (F (x, 0)).2 = 0) (hdet : ∀ q ∈ Prod.snd ⁻¹' J, (fderiv ℝ F q).det = 1)
+    (hJc : J.OrdConnected) {I : Set ℝ} (hIJ : I ⊆ J) (hIc : I.OrdConnected) (h0 : 0 ∈ I)
+    (hF : ∀ q ∈ Prod.snd ⁻¹' J, ContDiffAt ℝ 2 F q) (hY : ∀ x, (F (x, 0)).2 = 0)
+    (hdet : ∀ q ∈ Prod.snd ⁻¹' I, (fderiv ℝ F q).det = 1)
     (htwist : ∀ q ∈ Prod.snd ⁻¹' J, (fderiv ℝ F q (0, 1)).1 ≠ 0) {q : ℝ × ℝ}
-    (hq : q ∈ Prod.snd ⁻¹' J) :
+    (hq : q ∈ Prod.snd ⁻¹' interior I) :
     fderiv ℝ (stripBandGeneratingFunction F J (stripGeneratingFunction F))
       =ᶠ[𝓝 (stripTwistCoord F q)]
       fun z ↦ (F (invFunOn (stripTwistCoord F) (Prod.snd ⁻¹' J) z)).2 •
           ContinuousLinearMap.snd ℝ ℝ ℝ -
         (invFunOn (stripTwistCoord F) (Prod.snd ⁻¹' J) z).2 • ContinuousLinearMap.fst ℝ ℝ ℝ := by
   have hinj := injOn_stripTwistCoord hJc htwist
-  have hband :=
-    (isOpen_image_stripTwistCoord one_le_two hJ hF htwist).mem_nhds (mem_image_of_mem _ hq)
+  have hiJ : interior I ⊆ J := interior_subset.trans hIJ
+  have hband := (isOpen_image_stripTwistCoord one_le_two isOpen_interior
+    (fun r hr ↦ hF r (hiJ hr)) (fun r hr ↦ htwist r (hiJ hr))).mem_nhds (mem_image_of_mem _ hq)
   filter_upwards [hband]
   rintro _ ⟨r, hr, rfl⟩
-  have hseg : [[0, r.2]] ⊆ J := hJc.uIcc_subset h0 (mem_preimage.1 hr)
-  have hd := hasFDerivAt_stripBandGeneratingFunction hJ hinj hr
-    (fun t ht ↦ hF _ (mem_preimage.2 (hseg ht))) (hY r.1)
-    (fun t ht ↦ hdet _ (mem_preimage.2 (hseg (uIoo_subset_uIcc_self ht)))) (htwist r hr)
-  rw [hd.fderiv, hinj.leftInvOn_invFunOn hr]
+  have hseg : [[0, r.2]] ⊆ I := hIc.uIcc_subset h0 (interior_subset (mem_preimage.1 hr))
+  have hd := hasFDerivAt_stripBandGeneratingFunction hJ hinj (hiJ hr)
+    (fun t ht ↦ hF _ (mem_preimage.2 (hIJ (hseg ht)))) (hY r.1)
+    (fun t ht ↦ hdet _ (mem_preimage.2 (hseg (uIoo_subset_uIcc_self ht)))) (htwist r (hiJ hr))
+  rw [hd.fderiv, hinj.leftInvOn_invFunOn (hiJ hr)]
 
 /-- **The derivative of the band generating function is differentiable.** On a strip `ℝ × J`
-over an open interval `J` containing `0`, let `F` be `C²`, twist, preserve area and map the line
-`y = 0` into itself. Then the derivative of the band generating function `S'` is differentiable at
-every point of the band: near it `dS'` is `Y dX - y dx`, read through the `C²` inverse of the twist
+over an open interval `J`, let `F` be `C²` and twist, and let `I ⊆ J` be an interval containing
+`0` on which `F` preserves area, with `F` mapping the line `y = 0` into itself. Then the derivative
+of the band generating function `S'` is differentiable at every point of the band over the
+interior of `I`: near it `dS'` is `Y dX - y dx`, read through the `C²` inverse of the twist
 coordinates. -/
 theorem differentiableAt_fderiv_stripBandGeneratingFunction (hJ : IsOpen J)
-    (hJc : J.OrdConnected) (h0 : 0 ∈ J) (hF : ∀ q ∈ Prod.snd ⁻¹' J, ContDiffAt ℝ 2 F q)
-    (hY : ∀ x, (F (x, 0)).2 = 0) (hdet : ∀ q ∈ Prod.snd ⁻¹' J, (fderiv ℝ F q).det = 1)
+    (hJc : J.OrdConnected) {I : Set ℝ} (hIJ : I ⊆ J) (hIc : I.OrdConnected) (h0 : 0 ∈ I)
+    (hF : ∀ q ∈ Prod.snd ⁻¹' J, ContDiffAt ℝ 2 F q) (hY : ∀ x, (F (x, 0)).2 = 0)
+    (hdet : ∀ q ∈ Prod.snd ⁻¹' I, (fderiv ℝ F q).det = 1)
     (htwist : ∀ q ∈ Prod.snd ⁻¹' J, (fderiv ℝ F q (0, 1)).1 ≠ 0) {q : ℝ × ℝ}
-    (hq : q ∈ Prod.snd ⁻¹' J) :
+    (hq : q ∈ Prod.snd ⁻¹' interior I) :
     DifferentiableAt ℝ (fderiv ℝ (stripBandGeneratingFunction F J (stripGeneratingFunction F)))
       (stripTwistCoord F q) := by
   rw [Filter.EventuallyEq.differentiableAt_iff
-    (fderiv_stripBandGeneratingFunction_eventuallyEq hJ hJc h0 hF hY hdet htwist hq)]
+    (fderiv_stripBandGeneratingFunction_eventuallyEq hJ hJc hIJ hIc h0 hF hY hdet htwist hq)]
+  have hqJ : q ∈ Prod.snd ⁻¹' J := hIJ (interior_subset (s := I) hq)
   have hk : DifferentiableAt ℝ (invFunOn (stripTwistCoord F) (Prod.snd ⁻¹' J))
       (stripTwistCoord F q) :=
-    (contDiffAt_invFunOn_stripTwistCoord one_le_two hJ hJc hF htwist hq).differentiableAt
+    (contDiffAt_invFunOn_stripTwistCoord one_le_two hJ hJc hF htwist hqJ).differentiableAt
       two_ne_zero
   have hFk : DifferentiableAt ℝ F
       (invFunOn (stripTwistCoord F) (Prod.snd ⁻¹' J) (stripTwistCoord F q)) := by
-    rw [(injOn_stripTwistCoord hJc htwist).leftInvOn_invFunOn hq]
-    exact (hF q hq).differentiableAt two_ne_zero
+    rw [(injOn_stripTwistCoord hJc htwist).leftInvOn_invFunOn hqJ]
+    exact (hF q hqJ).differentiableAt two_ne_zero
   exact (((hFk.comp _ hk).snd).smul_const _).sub (hk.snd.smul_const _)
 
-/-- **The Hessian of the band generating function.** On a strip `ℝ × J` over an open interval `J`
-containing `0`, let `F = (X, Y)` be `C²`, twist, preserve area and map the line `y = 0` into
-itself. Then at every point `(x, X(x, y))` of the band the second derivative of the band
-generating function `S'` is
+/-- **The Hessian of the band generating function.** On a strip `ℝ × J` over an open interval `J`,
+let `F = (X, Y)` be `C²` and twist, and let `I ⊆ J` be an interval containing `0` on which `F`
+preserves area, with `F` mapping the line `y = 0` into itself. Then at every point `(x, X(x, y))` of
+the band with `y` in the interior of `I` the second derivative of the band generating function
+`S'` is
 
 `d²S'(v, w) = (X_x v₁ w₁ - v₁ w₂ - v₂ w₁ + Y_y v₂ w₂) / X_y`,
 
 the derivatives of `F` being taken at `(x, y)`. In particular `∂₁ ∂₁ S' = X_x / X_y`, the mixed
 derivative `∂₁ ∂₂ S' = -1 / X_y` has the sign opposite to the twist, and `∂₂ ∂₂ S' = Y_y / X_y`. -/
 theorem fderiv_fderiv_stripBandGeneratingFunction_apply (hJ : IsOpen J) (hJc : J.OrdConnected)
-    (h0 : 0 ∈ J) (hF : ∀ q ∈ Prod.snd ⁻¹' J, ContDiffAt ℝ 2 F q) (hY : ∀ x, (F (x, 0)).2 = 0)
-    (hdet : ∀ q ∈ Prod.snd ⁻¹' J, (fderiv ℝ F q).det = 1)
+    {I : Set ℝ} (hIJ : I ⊆ J) (hIc : I.OrdConnected) (h0 : 0 ∈ I)
+    (hF : ∀ q ∈ Prod.snd ⁻¹' J, ContDiffAt ℝ 2 F q) (hY : ∀ x, (F (x, 0)).2 = 0)
+    (hdet : ∀ q ∈ Prod.snd ⁻¹' I, (fderiv ℝ F q).det = 1)
     (htwist : ∀ q ∈ Prod.snd ⁻¹' J, (fderiv ℝ F q (0, 1)).1 ≠ 0) {q : ℝ × ℝ}
-    (hq : q ∈ Prod.snd ⁻¹' J) (v w : ℝ × ℝ) :
+    (hq : q ∈ Prod.snd ⁻¹' interior I) (v w : ℝ × ℝ) :
     fderiv ℝ (fderiv ℝ (stripBandGeneratingFunction F J (stripGeneratingFunction F)))
         (stripTwistCoord F q) v w =
       ((fderiv ℝ F q (1, 0)).1 * v.1 * w.1 - v.1 * w.2 - v.2 * w.1 +
@@ -494,16 +501,19 @@ theorem fderiv_fderiv_stripBandGeneratingFunction_apply (hJ : IsOpen J) (hJc : J
   set k := invFunOn G S
   have hS : IsOpen S := hJ.preimage continuous_snd
   have hinj := injOn_stripTwistCoord hJc htwist
-  have heq := fderiv_stripBandGeneratingFunction_eventuallyEq hJ hJc h0 hF hY hdet htwist hq
+  have heq := fderiv_stripBandGeneratingFunction_eventuallyEq hJ hJc hIJ hIc h0 hF hY hdet htwist hq
+  have hqI : q ∈ Prod.snd ⁻¹' I := interior_subset (s := I) hq
+  have hqJ : q ∈ S := hIJ hqI
   -- The inverse `k` has derivative `e⁻¹` at `G q`, where `e` is the derivative of `G` at `q`.
-  obtain ⟨e, he, hG⟩ := exists_hasStrictFDerivAt_stripTwistCoord (hF q hq) two_ne_zero (htwist q hq)
+  obtain ⟨e, he, hG⟩ :=
+    exists_hasStrictFDerivAt_stripTwistCoord (hF q hqJ) two_ne_zero (htwist q hqJ)
   have hk : HasFDerivAt k (e.symm : (ℝ × ℝ) →L[ℝ] ℝ × ℝ) (G q) :=
-    (hG.to_local_left_inverse (eventually_of_mem (hS.mem_nhds hq)
+    (hG.to_local_left_inverse (eventually_of_mem (hS.mem_nhds hqJ)
       fun _ hr ↦ hinj.leftInvOn_invFunOn hr)).hasFDerivAt
-  have hkq : k (G q) = q := hinj.leftInvOn_invFunOn hq
+  have hkq : k (G q) = q := hinj.leftInvOn_invFunOn hqJ
   have hFq : HasFDerivAt F (fderiv ℝ F q) (k (G q)) := by
     rw [hkq]
-    exact ((hF q hq).differentiableAt two_ne_zero).hasFDerivAt
+    exact ((hF q hqJ).differentiableAt two_ne_zero).hasFDerivAt
   have hYk : HasFDerivAt (fun z ↦ (F (k z)).2)
       (((ContinuousLinearMap.snd ℝ ℝ ℝ).comp (fderiv ℝ F q)).comp
         (e.symm : (ℝ × ℝ) →L[ℝ] ℝ × ℝ)) (G q) :=
@@ -523,9 +533,9 @@ theorem fderiv_fderiv_stripBandGeneratingFunction_apply (hJ : IsOpen J) (hJc : J
   -- Evaluate with `e⁻¹ v = (v₁, (v₂ - X_x v₁) / X_y)` and `X_x Y_y - X_y Y_x = 1`.
   have hdetq : (fderiv ℝ F q (1, 0)).1 * (fderiv ℝ F q (0, 1)).2 -
       (fderiv ℝ F q (1, 0)).2 * (fderiv ℝ F q (0, 1)).1 = 1 := by
-    have h := hdet q hq
+    have h := hdet q hqI
     rwa [ContinuousLinearMap.det, LinearMap.det_finTwoProd] at h
-  have htw := htwist q hq
+  have htw := htwist q hqJ
   simp only [sub_apply, ContinuousLinearMap.smulRight_apply,
     ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     symm_apply_of_coe_eq_prod he htw, ContinuousLinearMap.coe_snd']
@@ -572,5 +582,25 @@ theorem stripBandGeneratingFunction_affineShear (a c : ℝ) (z : ℝ × ℝ) :
         rw [stripBandGeneratingFunction_stripTwistCoord hinj (mem_preimage.2 (mem_univ _)),
           stripGeneratingFunction_affineShear]
         field_simp
+
+/-- **The source point of an affine shear.** For `c ≠ 0`, the generator `(X - x - a)² / (2c)` of
+the affine shear `(x, y) ↦ (x + a + c y, y)` has, over the positions `(x, X)`, the source point
+`(x, (X - x - a) / c)`. -/
+theorem stripGeneratingSource_affineShear_generatingFunction {a c : ℝ} (hc : c ≠ 0) (x X : ℝ) :
+    stripGeneratingSource (fun z : ℝ × ℝ ↦ (z.2 - z.1 - a) ^ 2 / (2 * c)) (x, X) =
+      (x, (X - x - a) / c) := by
+  have h := hasFDerivAt_affineShear_generatingFunction (a := a) hc x ((X - x - a) / c)
+  rw [show x + a + c * ((X - x - a) / c) = X by field_simp; ring] at h
+  exact stripGeneratingSource_eq_of_hasFDerivAt h
+
+/-- **The target point of an affine shear.** For `c ≠ 0`, the generator `(X - x - a)² / (2c)` of
+the affine shear `(x, y) ↦ (x + a + c y, y)` has, over the positions `(x, X)`, the target point
+`(X, (X - x - a) / c)`: the shear preserves the momentum. -/
+theorem stripGeneratingTarget_affineShear_generatingFunction {a c : ℝ} (hc : c ≠ 0) (x X : ℝ) :
+    stripGeneratingTarget (fun z : ℝ × ℝ ↦ (z.2 - z.1 - a) ^ 2 / (2 * c)) (x, X) =
+      (X, (X - x - a) / c) := by
+  have h := hasFDerivAt_affineShear_generatingFunction (a := a) hc x ((X - x - a) / c)
+  rw [show x + a + c * ((X - x - a) / c) = X by field_simp; ring] at h
+  exact stripGeneratingTarget_eq_of_hasFDerivAt h
 
 end TauCeti

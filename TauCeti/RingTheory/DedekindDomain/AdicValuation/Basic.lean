@@ -52,6 +52,8 @@ by the class-group interface and the multiplicative value can be read off from o
   at `v`, as a valuation subring of `K`, consists of the fractions `a / s` with `s ∉ v`.
 * `IsDedekindDomain.HeightOneSpectrum.valuationSubringAtPrime_injective`: a place is determined
   by its localization, as a valuation subring of `K`.
+* `IsDedekindDomain.HeightOneSpectrum.isCenteredAt_valuationSubring`: the valuation ring of `K`
+  at `v` is centred at `v`.
 * `IsDedekindDomain.HeightOneSpectrum.algebraMap_mem_maximalIdeal_valuationSubring_iff`: an
   element of `R` lies in `v` exactly when its image in the valuation ring of `K` at `v` lies in
   the maximal ideal.
@@ -283,6 +285,15 @@ theorem algebraMap_mem_maximalIdeal_valuationSubring_iff (v : HeightOneSpectrum 
   rw [Valuation.mem_maximalIdeal_iff, ← ValuationSubring.algebraMap_apply,
     ← IsScalarTower.algebraMap_apply, v.valuation_lt_one_iff_mem]
 
+/-- The valuation ring of `K` at `v` is centred at `v`: it contains `R`, and an element of `R`
+is a nonunit of it exactly when it lies in `v`. -/
+theorem isCenteredAt_valuationSubring (v : HeightOneSpectrum R) :
+    (v.valuation K).valuationSubring.IsCenteredAt v.asIdeal :=
+  ⟨v.valuation_le_one, fun r ↦ by
+    rw [ValuationSubring.mem_nonunits_iff,
+      ← (Valuation.isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one]
+    exact v.valuation_lt_one_iff_mem r⟩
+
 variable (v : HeightOneSpectrum R)
 
 /-- The valuation ring at `v` is a localization at `v.asIdeal`, for any algebra structure
@@ -293,12 +304,11 @@ instance isLocalization_valuationSubring
     [IsScalarTower R (v.valuation K).valuationSubring K] :
     IsLocalization.AtPrime (v.valuation K).valuationSubring v.asIdeal := by
   let e : valuationSubringAtPrime K v ≃ₐ[R] (v.valuation K).valuationSubring :=
-    { RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
-        (v.valuationSubringAtPrime_eq_valuationSubring (K := K))) with
-      commutes' := fun r ↦ by
-        apply Subtype.ext
-        exact (IsScalarTower.algebraMap_apply R (valuationSubringAtPrime K v) K r).symm.trans
-          (IsScalarTower.algebraMap_apply R (v.valuation K).valuationSubring K r) }
+    AlgEquiv.ofCommutes (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (v.valuationSubringAtPrime_eq_valuationSubring (K := K)))) fun r ↦ by
+      apply Subtype.ext
+      exact (IsScalarTower.algebraMap_apply R (valuationSubringAtPrime K v) K r).symm.trans
+        (IsScalarTower.algebraMap_apply R (v.valuation K).valuationSubring K r)
   exact IsLocalization.isLocalization_of_algEquiv v.asIdeal.primeCompl e
 
 /-- Any valuation subring equal to the adic valuation ring at `v` is a localization at

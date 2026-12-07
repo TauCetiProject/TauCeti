@@ -48,7 +48,7 @@ public section
 
 noncomputable section
 
-open Bundle Filter Module Set
+open Bundle Filter Module Real Set
 open scoped Topology Real
 
 namespace TauCeti
@@ -100,6 +100,41 @@ theorem mem_moebiusBaseSet {i : Bool} {z : Circle} :
     z ∈ moebiusBaseSet i ↔ (z : ℂ) ≠ if i then -1 else 1 :=
   Iff.rfl
 
+/-- An `arg` branch lifting `z` along `Circle.exp` (see `circleExp_moebiusAngle`), with values
+in `(-π, π]` for `true` and `(0, 2π]` for `false`. It is continuous off `-1` for `true` and
+off `1` for `false`. Smoothness on each chart is proved by `contMDiffAt_moebiusAngle` in
+`TauCeti.Geometry.Manifold.VectorBundle.Moebius.Basic`. -/
+def moebiusAngle (i : Bool) (z : Circle) : ℝ :=
+  if i then Complex.arg (z : ℂ) else Complex.arg (-(z : ℂ)) + π
+
+theorem moebiusAngle_true (z : Circle) : moebiusAngle true z = Complex.arg (z : ℂ) := (rfl)
+
+theorem moebiusAngle_false (z : Circle) :
+    moebiusAngle false z = Complex.arg (-(z : ℂ)) + Real.pi := (rfl)
+
+@[simp]
+theorem circleExp_moebiusAngle (i : Bool) (z : Circle) : Circle.exp (moebiusAngle i z) = z := by
+  cases i
+  · have hneg : Circle.exp (Complex.arg (-(z : ℂ))) = -z := by
+      simpa only [Circle.coe_neg] using Circle.exp_arg (-z)
+    have hπ : Circle.exp π = -1 := by
+      apply Circle.ext
+      simp [Circle.coe_exp, Complex.exp_pi_mul_I]
+    simp [moebiusAngle, Circle.exp_add, hneg, hπ]
+  · exact Circle.exp_arg z
+
+/-- The chart angles agree on the upper half-circle. -/
+theorem moebiusAngle_false_of_im_pos {z : Circle} (hz : 0 < (z : ℂ).im) :
+    moebiusAngle false z = moebiusAngle true z := by
+  simp [moebiusAngle, Complex.arg_neg_eq_arg_sub_pi_of_im_pos hz]
+
+/-- The chart angles differ by one turn on the lower half-circle. -/
+theorem moebiusAngle_false_of_im_neg {z : Circle} (hz : (z : ℂ).im < 0) :
+    moebiusAngle false z = moebiusAngle true z + 2 * π := by
+  simp only [moebiusAngle, Bool.false_eq_true, ↓reduceIte,
+    Complex.arg_neg_eq_arg_add_pi_of_im_neg hz]
+  ring
+
 /-- Two different charts of the Möbius line bundle overlap off the real axis. -/
 theorem im_ne_zero_of_mem_moebiusBaseSet {i j : Bool} (hij : i ≠ j) {z : Circle}
     (hi : z ∈ moebiusBaseSet i) (hj : z ∈ moebiusBaseSet j) : (z : ℂ).im ≠ 0 := fun h ↦ by
@@ -141,6 +176,11 @@ def moebiusCore : VectorBundleCore ℝ Circle ℝ Bool where
 /-- The chart domains of the Möbius line bundle are `TauCeti.moebiusBaseSet`. -/
 theorem moebiusCore_baseSet (i : Bool) : moebiusCore.baseSet i = moebiusBaseSet i :=
   (rfl)
+
+/-- Each point lies in the domain of the chart selected by the Möbius core. -/
+theorem mem_moebiusBaseSet_indexAt (z : Circle) :
+    z ∈ moebiusBaseSet (moebiusCore.indexAt z) :=
+  (moebiusCore_baseSet _) ▸ moebiusCore.mem_baseSet_at z
 
 /-- The base set of the local trivialization `i` of the Möbius line bundle is
 `TauCeti.moebiusBaseSet i`. -/

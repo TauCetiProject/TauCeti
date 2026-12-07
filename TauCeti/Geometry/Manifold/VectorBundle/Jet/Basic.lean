@@ -23,7 +23,8 @@ coordinate change of `V` and the change of charts, `TauCeti.symmetricJetCoordCha
 
 For `r = 1` a fibre element corresponds to an element of the fibre of the first-jet bundle
 `TauCeti.FirstJetBundle`, a value and a derivative, up to the identifications of `E [×0]→L[𝕜] F`
-with `F` and of `E [×1]→L[𝕜] F` with `E →L[𝕜] F`. This file reuses its chart domains
+with `F` and of `E [×1]→L[𝕜] F` with `E →L[𝕜] F`, and these identifications form a vector bundle
+isomorphism (`TauCeti.JetBundle.firstJetBundleEquiv`). This file reuses the chart domains
 `TauCeti.FirstJetBundle.baseSet`, coordinate changes of `V` written in charts
 `TauCeti.FirstJetBundle.fiberCoordChange` and local representatives
 `TauCeti.FirstJetBundle.localRep`. Iterated derivatives are taken on the whole model space, which
@@ -143,6 +144,19 @@ theorem toJets_coordChange {i j y : M} (hi : y ∈ FirstJetBundle.baseSet (H := 
   toJets_symmetricJetCoordChange (n := r)
     (contDiffAt_ext_coord_change_of_mem_baseSet I hi hj)
     (contDiffAt_fiberCoordChange ((mem_baseSet_iff F V).1 hi).1 hj) (by simp) A
+
+/-- **The value of a jet transforms by the coordinate change of `V`.** The component of order
+zero of the coordinate change of an `r`-jet, from the chart and trivialization at `i` to the ones at
+`j`, is the coordinate change of `V` from `i` to `j` applied to its component of order zero. -/
+theorem toJets_coordChange_zero {i j y : M} (hi : y ∈ FirstJetBundle.baseSet (H := H) F V i)
+    (hj : y ∈ FirstJetBundle.baseSet (H := H) F V j) (A : SymmetricJet 𝕜 E F r) :
+    toJets 𝕜 E F r (coordChange I F V r i j y A) 0 0 =
+      (trivializationAt F V i).coordChangeL 𝕜 (trivializationAt F V j) y
+        (toJets 𝕜 E F r A 0 0) := by
+  rw [toJets_coordChange hi hj]
+  refine (linearJetCoordChange_apply_zero _ _ _ _ _ _).trans ?_
+  rw [FirstJetBundle.fiberCoordChange_extChartAt ((mem_baseSet_iff F V).1 hj).2,
+    ContinuousLinearEquiv.coe_coe]
 
 /-- **Cocycle law for `r`-jet coordinate changes**. -/
 theorem coordChange_comp_apply {i j k y : M} (hi : y ∈ FirstJetBundle.baseSet (H := H) F V i)
@@ -419,6 +433,14 @@ theorem trivializationAt_apply_snd (i : M)
     VectorBundleCore.localTriv_apply, jetBundleCore_indexAt, jetBundleCore_indexAt,
     jetBundleCore_coordChange]
 
+/-- The base set of the preferred trivialization of `JᵣV` at `i` is the first-jet chart domain at
+`i`. -/
+@[simp]
+theorem baseSet_trivializationAt (i : M) :
+    (trivializationAt (SymmetricJet 𝕜 E F r) (JetBundle I F V r) i).baseSet =
+      FirstJetBundle.baseSet (H := H) F V i :=
+  (rfl)
+
 /-- **The `r`-jet in an arbitrary chart.** In the preferred trivialization of `JᵣV` at `i`, the
 `r`-jet of a section that is `C^r` at `y` is the tuple of iterated derivatives at the image of `y`
 of the local representative of the section in the chart and trivialization at `i`. -/
@@ -580,19 +602,17 @@ variable [IsManifold I r M] [ContMDiffVectorBundle r F V I]
 /-- The **value** of an `r`-jet, the fibre of the projection `JᵣV → V`: its component of order
 zero, read back through the trivialization at the base point. -/
 def value (x : M) : JetBundle I F V r x →L[𝕜] V x :=
-  (trivializationAt F V x).symmL 𝕜 x ∘L ContinuousMultilinearMap.apply 𝕜 _ F 0 ∘L
-    ContinuousLinearMap.proj (R := 𝕜) (φ := fun k : Fin (r + 1) ↦ E [×k.val]→L[𝕜] F) 0 ∘L
-    toJets 𝕜 E F r
+  (trivializationAt F V x).symmL 𝕜 x ∘L SymmetricJet.valueL 𝕜 E F r
 
 /-- The value of an `r`-jet is its component of order zero read back through the
 trivialization. -/
 theorem value_apply (x : M) (j : JetBundle I F V r x) :
     value x j = (trivializationAt F V x).symm x (toJets 𝕜 E F r j 0 0) := by
   rw [← Trivialization.symmL_apply (R := 𝕜) _ (mem_baseSet_trivializationAt F V x)]
-  -- Both sides are now `value` unfolded: the composite of `symmL`, evaluation at `0`, projection to
-  -- order `0` and the inclusion. The `comp_apply` simp lemmas do not fire here because the fibre
-  -- `JetBundle I F V r x` is only a type synonym of `SymmetricJet 𝕜 E F r`, so close by `rfl`.
-  rfl
+  -- The left side is `value` unfolded, the composite of `symmL` and `SymmetricJet.valueL`. The
+  -- `comp_apply` simp lemmas do not fire here because the fibre `JetBundle I F V r x` is only a
+  -- type synonym of `SymmetricJet 𝕜 E F r`, so apply `symmL` to `SymmetricJet.valueL_apply`.
+  exact congrArg ((trivializationAt F V x).symmL 𝕜 x) (valueL_apply _)
 
 /-- The value of the `r`-jet of a section is the value of the section. -/
 @[simp]
@@ -663,16 +683,18 @@ theorem truncate_jet (hr : r' ≤ r) (s : ∀ x, V x) (x : M) :
   -- `(Fin.castLE _ k).val` produced by `jetTruncate_apply` reducing to `k.val`.
   (SymmetricJet.truncate_symmetrizeJets hr _).trans (congrArg _ (funext (jetTruncate_apply hr _)))
 
-/-- **The truncation is intrinsic**: in the chart and trivialization at `i`, it reads as the
-truncation of symmetric jets. -/
-theorem coordChange_truncate (hr : r' ≤ r) {y i : M}
-    (hi : y ∈ FirstJetBundle.baseSet (H := H) F V i) (j : JetBundle I F V r y) :
-    coordChange I F V r' y i y (truncate hr y j) =
-      SymmetricJet.truncate 𝕜 E F hr (coordChange I F V r y i y j) := by
-  have hy := FirstJetBundle.mem_baseSet_self (H := H) F V y
-  exact (SymmetricJet.truncate_symmetricJetCoordChange hr
-    (contDiffAt_ext_coord_change_of_mem_baseSet I hy hi)
-    (contDiffAt_fiberCoordChange ((mem_baseSet_iff F V).1 hy).1 hi) _).symm
+omit [IsManifold I r M] [ContMDiffVectorBundle r F V I] in
+/-- **The truncation is intrinsic**: the coordinate changes of jets commute with the truncation of
+symmetric jets, so in every chart and trivialization the truncation reads as the truncation of
+symmetric jets. -/
+theorem coordChange_truncate (hr : r' ≤ r) {i j y : M}
+    (hi : y ∈ FirstJetBundle.baseSet (H := H) F V i)
+    (hj : y ∈ FirstJetBundle.baseSet (H := H) F V j) (A : SymmetricJet 𝕜 E F r) :
+    coordChange I F V r' i j y (SymmetricJet.truncate 𝕜 E F hr A) =
+      SymmetricJet.truncate 𝕜 E F hr (coordChange I F V r i j y A) :=
+  (SymmetricJet.truncate_symmetricJetCoordChange hr
+    (contDiffAt_ext_coord_change_of_mem_baseSet I hi hj)
+    (contDiffAt_fiberCoordChange ((mem_baseSet_iff F V).1 hi).1 hj) _).symm
 
 /-- Truncation keeps the value of a jet. -/
 @[simp]

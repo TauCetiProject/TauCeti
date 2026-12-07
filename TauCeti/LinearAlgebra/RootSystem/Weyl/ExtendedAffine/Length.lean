@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Coxeter
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Semidirect
+import Mathlib.Data.Int.Interval
 
 /-!
 # Length on extended affine Weyl groups
@@ -14,13 +15,19 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Semidirect
 Multiplication identifies the extended affine Weyl group with `W_aff ⋊ Ω`, where `Ω` stabilizes
 the fundamental alcove. Its length is the Coxeter length of the first factor. More generally
 the same construction applies to every intermediate lattice between the coroot and coweight
-lattices. Conjugation by `Ω` preserves the length of the affine Weyl group, since it preserves
-the number of separating affine root hyperplanes. Consequently it permutes the simple
-reflections.
+lattices.
+
+The length counts the affine root hyperplanes separating the fundamental alcove from its image
+(`RootPairing.Base.extendedAffineLength_eq_ncard`), which gives the Iwahori–Matsumoto length formula
+(`RootPairing.Base.extendedAffineLength_eq_sum_toNat`). Conjugation by `Ω` preserves the length of
+the affine Weyl group, since it preserves the number of separating affine root hyperplanes.
+Consequently it permutes the simple reflections.
 
 ## References
 
 * N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4–6*, Ch. VI, §2.3.
+* N. Iwahori and H. Matsumoto, *On some Bruhat decomposition and the structure of the Hecke rings
+  of p-adic Chevalley groups*, Publ. Math. IHÉS 25 (1965), §1.
 * G. Pappas and M. Rapoport, *Twisted loop groups and their affine flag varieties*, §8.
 -/
 
@@ -139,6 +146,41 @@ theorem extendedAffineLength_eq_ncard (f : P.extendedAffineWeylGroup) {x : N}
   simp only [mem_separatingAffineRoots, coe_extendedAffineWeylGroupMulEquiv_apply,
     AffineEquiv.coe_mul, comp_apply]
   exact and_congr_left fun _ ↦ ((mem_fundamentalAlcove_iff_of_mem hx).mp hωx p.1 p.2).1
+
+/-- **The Iwahori–Matsumoto length formula.** Let `f` be an element of the extended affine Weyl
+group with `αⱼ ∘ f = α_{π j} + mⱼ`, and let `nⱼ` be `0` for a positive root `αⱼ` and `-1` for a
+negative one, so that `αⱼ` takes values between `nⱼ` and `nⱼ + 1` on the fundamental alcove. Then
+the length of `f` is the sum over all roots of the positive parts of `nⱼ - n_{π j} - mⱼ`. -/
+theorem extendedAffineLength_eq_sum_toNat [Fintype ι] [DecidablePred b.IsPos]
+    (f : P.extendedAffineWeylGroup) {π : ι → ι} {m : ι → ℤ}
+    (hf : ∀ j x, P.root' j ((f : N ≃ᵃ[R] N) x) = P.root' (π j) x + m j) :
+    b.extendedAffineLength f =
+      ∑ j, ((if b.IsPos j then 0 else -1) - (if b.IsPos (π j) then 0 else -1) - m j).toNat := by
+  obtain ⟨x, hx⟩ := fundamentalAlcove_nonempty b
+  set n : ι → ℤ := fun j ↦ if b.IsPos j then 0 else -1
+  have hn (j : ι) : (n j : R) < P.root' j x ∧ P.root' j x < n j + 1 := by
+    by_cases hj : b.IsPos j
+    · simpa [n, hj] using (mem_fundamentalAlcove_iff_forall_isPos.mp hx) j hj
+    · simpa [n, hj] using ⟨neg_one_lt_root'_of_mem_fundamentalAlcove hx j,
+        root'_neg_of_not_isPos ((mem_fundamentalAlcove P b).mp hx).1 hj⟩
+  -- The affine root `αⱼ - k` separates `x` from `f x` exactly when `n_{π j} + mⱼ < k ≤ nⱼ`.
+  have hsep : P.separatingAffineRoots x ((f : N ≃ᵃ[R] N) x) =
+      ((Finset.univ.sigma fun j ↦ Finset.Ioc (n (π j) + m j) (n j)).map
+        (Equiv.sigmaEquivProd ι ℤ).toEmbedding : Set (ι × ℤ)) := by
+    ext ⟨j, k⟩
+    have h₁ : (k : R) < P.root' j x ↔ k ≤ n j := by
+      refine ⟨fun h ↦ Int.lt_add_one_iff.mp ?_, fun h ↦ (Int.cast_le.mpr h).trans_lt (hn j).1⟩
+      exact_mod_cast h.trans (hn j).2
+    have h₂ : P.root' (π j) x + m j < k ↔ n (π j) + m j < k := by
+      refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+      · exact_mod_cast (add_lt_add_left (hn (π j)).1 (m j : R)).trans h
+      · have h' : (n (π j) : R) + 1 + m j ≤ k := by
+          exact_mod_cast (by omega : n (π j) + 1 + m j ≤ k)
+        exact (add_lt_add_left (hn (π j)).2 (m j : R)).trans_le h'
+    simp [hf, h₁, h₂, and_comm]
+  rw [b.extendedAffineLength_eq_ncard f hx, hsep, Set.ncard_coe_finset, Finset.card_map,
+    Finset.card_sigma]
+  exact Finset.sum_congr rfl fun j _ ↦ by rw [Int.card_Ioc, sub_sub]
 
 /-- The identity has length zero. -/
 @[simp]

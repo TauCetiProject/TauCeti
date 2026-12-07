@@ -69,12 +69,28 @@ and the inner product together.
 * `Matrix.UnitaryGroup.frobenius_norm_mul_left` and
   `Matrix.UnitaryGroup.frobenius_norm_mul_right` — left and right unitary multiplication preserve
   the Frobenius norm.
+* `IsStarProjection.frobenius_norm_mul_le_left` and
+  `IsStarProjection.frobenius_norm_mul_le_right` — left and right multiplication by a star
+  projection do not increase the Frobenius norm.
+* `Matrix.norm_trace_mul_le_frobenius_norm_mul` — `‖tr (A * B)‖ ≤ ‖A‖ * ‖B‖` for the Frobenius
+  norm, over any seminormed ring.
+* `Matrix.frobenius_norm_le_of_norm_le` and `Matrix.frobenius_norm_of_ite_le` — entrywise
+  monotonicity and entrywise masking contraction of the Frobenius norm.
+  (The star-projection and entrywise-masking Frobenius bounds are adapted from
+  `norm_proj_mul_le` and `norm_entryMask_le` in
+  `src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of `lsernau/grh-lean`, commit
+  `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC.)
+* `Matrix.frobenius_norm_mul_le` and `Matrix.frobenius_norm_conjTranspose_mul_diagonal_mul_self_le`
+  — submultiplicativity of the Frobenius norm for rectangular matrices over any non-unital
+  seminormed ring, and the resulting sign-twisted Gram bound `‖Cᴴ * diagonal δ * C‖ ≤ ‖C‖ ^ 2`.
 * `Matrix.UnitaryGroup.frobenius_inner_conj` and `Matrix.UnitaryGroup.frobenius_real_inner_conj` —
-  conjugation preserves the scalar and real inner products.
+  conjugation preserves the scalar and real inner products, and
+  `Matrix.UnitaryGroup.frobenius_norm_conj` — it preserves the norm.
 * `Matrix.frobenius_inner_lie_left` — the adjoint of commutation by `X` is commutation by `Xᴴ`.
 * `Matrix.frobenius_norm_sq_eq_sum_normSq` — the squared complex Frobenius norm is the sum of
   the squared norms of the entries.
-* `Matrix.frobenius_norm_sq_conj_unitary` — unitary conjugation preserves the squared norm.
+* `Matrix.frobenius_norm_sq_conj_unitary` and `Matrix.frobenius_norm_conj_unitary` — conjugation
+  `A ↦ Uᴴ * A * U` by a unitary `U` preserves the squared norm and the norm.
 * `Matrix.frobenius_norm_sq_of_mem_unitaryGroup` — a unitary matrix has squared norm `card ι`.
 * `Matrix.frobenius_norm_toBlock_sq_eq_sum_ite` — the squared norm of a block is the sum of the
   squared norms of the entries in its rows and columns.
@@ -83,7 +99,8 @@ and the inner product together.
   multiplicative norm it is `∑ i, ∑ j, ‖d i - d j‖ ^ 2 * ‖A i j‖ ^ 2`
   (`Matrix.frobenius_norm_lie_diagonal_sq`); for the coordinate projection onto the indices
   satisfying `p` it is the sum of the squared norms of the two off-diagonal blocks of `A`
-  (`Matrix.frobenius_norm_lie_diagonal_ite_sq`).
+  (`Matrix.frobenius_norm_lie_diagonal_ite_sq`), equivalently the sum of `‖A i j‖ ^ 2` over the
+  pairs `(i, j)` separated by `p` (`Matrix.frobenius_norm_lie_diagonal_ite_sq_eq_sum_ite`).
 * `Matrix.re_trace_toBlock_mul_conjTranspose_self` — the real trace of a diagonal block of the
   Gram matrix `A * Aᴴ` is the sum of the squared norms of the blocks of `A` on the same rows.
 * `Matrix.frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq` — if `Aᴴ * A = 1 + Bᴴ * B`,
@@ -94,6 +111,17 @@ and the inner product together.
   part `(X, Y) ↦ Re tr(X Yᴴ)` of the trace pairing as a symmetric positive-definite real bilinear
   form, equal to the real Frobenius inner product (`TauCeti.reTraceForm_eq_frobenius_real_inner`)
   and to a sum over the entries (`TauCeti.reTraceForm_eq_sum`).
+* `Matrix.frobenius_norm_mul_le_norm_mul_of_posSemidef_conjTranspose_mul_self_sub` and
+  `Matrix.PosSemidef.frobenius_norm_sub_one_le_norm_mul_self_sub_one` — if `Aᴴ * A - Bᴴ * B` is
+  positive semidefinite, then `‖B * X‖ ≤ ‖A * X‖` in Frobenius norm for rectangular `A`, `B`, `X`;
+  in particular, Frobenius closeness to the identity passes to the positive-semidefinite square root
+  with the same bound (`‖z - 1‖ ≤ ‖z * z - 1‖`).
+  (Adapted from `New.DiscreteSeries.norm_sub_one_le_norm_mul_self_sub_one` in
+  `src/New/Appendix/DiscreteSeries/Localization.lean` of `lsernau/grh-lean`, commit `72fead1`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC, generalized from `ℂ` and `z - 1` to any `[RCLike 𝕜]`,
+  rectangular `A`, `B`, `X`, and `(Aᴴ * A - Bᴴ * B).PosSemidef`.)
+* `TauCeti.reTraceForm_skewAdjointPart_of_conjTranspose_eq_neg`: for skew-Hermitian `Y`, the
+  pairing of `Y` with the skew-Hermitian part of any matrix `N` is `-Re tr(Y N)`.
 
 ## The skew-Hermitian trace metric
 
@@ -222,6 +250,17 @@ theorem norm_star_dotProduct_mulVec_le (H : Matrix m n 𝕜) (v : m → 𝕜) (w
         (frobenius_norm_mul _ _).trans
           (mul_le_mul_of_nonneg_right (frobenius_norm_mul _ _) (norm_nonneg _))
     _ = ‖WithLp.toLp 2 v‖ * ‖H‖ * ‖WithLp.toLp 2 w‖ := by rw [hr, frobenius_norm_replicateCol]
+
+/-- The quadratic form of a real square matrix is bounded by its Frobenius norm:
+`|xᵀ B x| ≤ ‖B‖ xᵀx`. -/
+theorem abs_dotProduct_mulVec_le_frobenius_norm_mul (B : Matrix m m ℝ) (x : m → ℝ) :
+    |x ⬝ᵥ B *ᵥ x| ≤ ‖B‖ * (x ⬝ᵥ x) := by
+  have h := norm_star_dotProduct_mulVec_le B x x
+  have hx : ‖WithLp.toLp 2 x‖ ^ 2 = x ⬝ᵥ x := by
+    rw [EuclideanSpace.norm_sq_eq]
+    simp [dotProduct, sq]
+  simp only [star_trivial, Real.norm_eq_abs] at h
+  exact h.trans_eq (by rw [← hx]; ring)
 
 /-- The Frobenius inner product of matrices over `𝕜` is `∑ i, ∑ j, conj (A i j) * B i j`. -/
 theorem frobenius_inner_eq_sum_conj_mul (A B : Matrix m n 𝕜) :
@@ -413,6 +452,14 @@ theorem UnitaryGroup.frobenius_real_inner_conj [DecidableEq n]
       (U : Matrix n n 𝕜) * Y * (U : Matrix n n 𝕜)ᴴ⟫_ℝ = ⟪X, Y⟫_ℝ := by
   simp only [frobenius_real_inner_eq_re_inner (𝕜 := 𝕜), UnitaryGroup.frobenius_inner_conj]
 
+/-- Unitary conjugation preserves the Frobenius norm. -/
+@[simp↓]
+theorem UnitaryGroup.frobenius_norm_conj [DecidableEq n]
+    (U : Matrix.unitaryGroup n 𝕜) (X : Matrix n n 𝕜) :
+    ‖(U : Matrix n n 𝕜) * X * (U : Matrix n n 𝕜)ᴴ‖ = ‖X‖ := by
+  rw [← star_eq_conjTranspose, ← Unitary.coe_star, UnitaryGroup.frobenius_norm_mul_right,
+    UnitaryGroup.frobenius_norm_mul_left]
+
 /-- The Frobenius inner product with a skew-Hermitian first argument is `-tr(XY)`. -/
 theorem frobenius_inner_eq_neg_trace_mul_of_conjTranspose_eq_neg {X : Matrix n n 𝕜}
     (hX : Xᴴ = -X) (Y : Matrix n n 𝕜) : ⟪X, Y⟫_𝕜 = -(X * Y).trace := by
@@ -470,6 +517,12 @@ theorem frobenius_norm_sq_conj_unitary {ι : Type*} [Fintype ι] [DecidableEq ι
     conjTranspose_conjTranspose, real_inner_self_eq_norm_sq] using
     UnitaryGroup.frobenius_real_inner_conj (⟨U, hU⟩ : Matrix.unitaryGroup ι 𝕜)⁻¹ A A
 
+/-- Conjugation `A ↦ Uᴴ * A * U` by a unitary matrix `U` preserves the Frobenius norm. -/
+@[simp↓]
+theorem frobenius_norm_conj_unitary {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (U A : Matrix ι ι 𝕜) (hU : U ∈ Matrix.unitaryGroup ι 𝕜) : ‖Uᴴ * A * U‖ = ‖A‖ :=
+  (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (frobenius_norm_sq_conj_unitary U A hU)
+
 /-- A unitary matrix has squared Frobenius norm `card ι`. -/
 theorem frobenius_norm_sq_of_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
     (U : Matrix ι ι 𝕜) (hU : U ∈ Matrix.unitaryGroup ι 𝕜) :
@@ -522,6 +575,16 @@ theorem frobenius_norm_lie_diagonal_ite_sq {K : Type*} [SeminormedRing K] [Decid
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   by_cases hi : p i <;> by_cases hj : p j <;> simp [hi, hj]
 
+/-- The squared Frobenius norm of the commutator of `A` with the coordinate projection onto the
+indices satisfying `p` is the sum of `‖A i j‖ ^ 2` over the pairs `(i, j)` separated by `p`. -/
+theorem frobenius_norm_lie_diagonal_ite_sq_eq_sum_ite {K : Type*} [SeminormedRing K]
+    [DecidableEq n] (A : Matrix n n K) (p : n → Prop) [DecidablePred p] :
+    ‖⁅diagonal fun i ↦ if p i then (1 : K) else 0, A⁆‖ ^ 2 =
+      ∑ i, ∑ j, if p i ↔ p j then 0 else ‖A i j‖ ^ 2 := by
+  rw [frobenius_norm_lie_diagonal_sq_eq_sum_norm_sq]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  by_cases hi : p i <;> by_cases hj : p j <;> simp [hi, hj]
+
 /-- The real part of the trace of the diagonal block on the rows `p` of the Gram matrix `A * Aᴴ`
 is the sum of the squared Frobenius norms of the blocks of `A` on the rows `p` and the columns in
 `q` and not in `q`. -/
@@ -542,6 +605,94 @@ theorem abs_apply_le_sqrt_trace_mul_transpose (L : Matrix m n ℝ) (i : m) (j : 
   refine (norm_apply_le_frobenius_norm L i j).trans (le_of_eq ?_)
   rw [frobenius_norm_def, ← Real.sqrt_eq_rpow]
   simp [trace, Matrix.mul_apply, sq]
+
+/-- Entrywise monotonicity of the Frobenius norm. -/
+theorem frobenius_norm_le_of_norm_le [SeminormedAddCommGroup E] {A B : Matrix m n E}
+    (h : ∀ i j, ‖A i j‖ ≤ ‖B i j‖) : ‖A‖ ≤ ‖B‖ := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), frobenius_norm_sq_eq_sum_norm_sq,
+    frobenius_norm_sq_eq_sum_norm_sq]
+  gcongr
+  exact h _ _
+
+/-- Zeroing out any subset of entries of a matrix does not increase its Frobenius norm. -/
+theorem frobenius_norm_of_ite_le [SeminormedAddCommGroup E] (r : m → n → Prop) [DecidableRel r]
+    (X : Matrix m n E) : ‖Matrix.of fun i j ↦ if r i j then X i j else 0‖ ≤ ‖X‖ :=
+  frobenius_norm_le_of_norm_le fun i j ↦ by by_cases hij : r i j <;> simp [hij]
+
+/-- Submultiplicativity of the Frobenius norm for rectangular matrices over any non-unital
+seminormed ring. -/
+theorem frobenius_norm_mul_le {K k : Type*} [Fintype k] [NonUnitalSeminormedRing K]
+    (P : Matrix m k K) (Q : Matrix k n K) : ‖P * Q‖ ≤ ‖P‖ * ‖Q‖ := by
+  have h_entry (i : m) (j : n) :
+      ‖(P * Q) i j‖ ^ 2 ≤ (∑ r : k, ‖P i r‖ ^ 2) * ∑ r : k, ‖Q r j‖ ^ 2 := by
+    refine (pow_le_pow_left₀ (norm_nonneg _) ?_ 2).trans
+      (Finset.sum_mul_sq_le_sq_mul_sq Finset.univ _ _)
+    rw [Matrix.mul_apply]
+    exact (norm_sum_le _ _).trans <| Finset.sum_le_sum fun r _ ↦ norm_mul_le _ _
+  rw [← sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _)), mul_pow,
+    frobenius_norm_sq_eq_sum_norm_sq]
+  refine le_trans (Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ h_entry i j) ?_
+  simp_rw [← Finset.mul_sum, ← Finset.sum_mul]
+  rw [Finset.sum_comm (f := fun j r ↦ ‖Q r j‖ ^ 2), ← frobenius_norm_sq_eq_sum_norm_sq,
+    ← frobenius_norm_sq_eq_sum_norm_sq]
+
+/-- For a rectangular matrix `C : Matrix m n K` over a seminormed ring with `[StarAddMonoid K]`
+and `[NormedStarGroup K]` and a sign vector `δ : m → ℤˣ`, the Frobenius norm of the sign-twisted
+Gram matrix `Cᴴ * diagonal (fun i ↦ (δ i : K)) * C` is at most `‖C‖ ^ 2`. -/
+theorem frobenius_norm_conjTranspose_mul_diagonal_mul_self_le {K : Type*} [DecidableEq m]
+    [SeminormedRing K] [StarAddMonoid K] [NormedStarGroup K]
+    (δ : m → ℤˣ) (C : Matrix m n K) :
+    ‖Cᴴ * Matrix.diagonal (fun i ↦ (δ i : K)) * C‖ ≤ ‖C‖ ^ 2 := by
+  have h_diag : ‖Matrix.diagonal (fun i ↦ (δ i : K)) * C‖ ≤ ‖C‖ :=
+    frobenius_norm_le_of_norm_le fun i j ↦ by
+      rcases Int.units_eq_one_or (δ i) with h | h <;> simp [h]
+  rw [Matrix.mul_assoc]
+  exact (frobenius_norm_mul_le _ _).trans <| by
+    rw [frobenius_norm_conjTranspose, sq]
+    gcongr
+
+/-- Left multiplication by a star projection does not increase the Frobenius norm. -/
+theorem _root_.IsStarProjection.frobenius_norm_mul_le_left {P : Matrix m m 𝕜}
+    (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖P * X‖ ≤ ‖X‖ := by
+  classical
+  have h_two : (2 : ℝ) • (P * X) = (2 * P - 1) * X + X := by
+    rw [Matrix.sub_mul, Matrix.one_mul, sub_add_cancel]
+    rw [two_mul, Matrix.add_mul, two_smul]
+  have h_unitary : ‖(2 * P - 1) * X‖ = ‖X‖ :=
+    UnitaryGroup.frobenius_norm_mul_left ⟨2 * P - 1, hP.two_mul_sub_one_mem_unitary⟩ X
+  have h_sum : 2 * ‖P * X‖ ≤ ‖X‖ + ‖X‖ := by
+    calc 2 * ‖P * X‖ = ‖(2 : ℝ) • (P * X)‖ := (norm_smul_of_nonneg zero_le_two _).symm
+      _ = ‖(2 * P - 1) * X + X‖ := by rw [h_two]
+      _ ≤ ‖(2 * P - 1) * X‖ + ‖X‖ := norm_add_le _ _
+      _ = ‖X‖ + ‖X‖ := by rw [h_unitary]
+  linarith
+
+/-- Right multiplication by a star projection does not increase the Frobenius norm. -/
+theorem _root_.IsStarProjection.frobenius_norm_mul_le_right {P : Matrix n n 𝕜}
+    (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖X * P‖ ≤ ‖X‖ := by
+  have hP' : Pᴴ = P := hP.isSelfAdjoint
+  calc ‖X * P‖ = ‖(X * P)ᴴ‖ := (frobenius_norm_conjTranspose (X * P)).symm
+    _ = ‖P * Xᴴ‖ := by rw [conjTranspose_mul, hP']
+    _ ≤ ‖Xᴴ‖ := hP.frobenius_norm_mul_le_left Xᴴ
+    _ = ‖X‖ := frobenius_norm_conjTranspose X
+
+/-- The trace of a product is bounded by the product of the Frobenius norms of the factors, over
+any seminormed ring: the triangle inequality followed by the Cauchy–Schwarz inequality. -/
+theorem norm_trace_mul_le_frobenius_norm_mul {R : Type*} [NonUnitalSeminormedRing R]
+    (A : Matrix m n R) (B : Matrix n m R) : ‖(A * B).trace‖ ≤ ‖A‖ * ‖B‖ := by
+  have hA : ‖A‖ = √(∑ i, ∑ j, ‖A i j‖ ^ 2) := by
+    rw [← frobenius_norm_sq_eq_sum_norm_sq, Real.sqrt_sq (norm_nonneg _)]
+  have hB : ‖B‖ = √(∑ i, ∑ j, ‖B j i‖ ^ 2) := by
+    rw [Finset.sum_comm, ← frobenius_norm_sq_eq_sum_norm_sq, Real.sqrt_sq (norm_nonneg _)]
+  calc ‖(A * B).trace‖ ≤ ∑ i, ∑ j, ‖A i j‖ * ‖B j i‖ := by
+        simp only [trace, diag]
+        exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ (norm_sum_le _ _).trans
+          (Finset.sum_le_sum fun j _ ↦ norm_mul_le _ _))
+    _ ≤ ‖A‖ * ‖B‖ := by
+        rw [hA, hB]
+        simpa only [Finset.univ_product_univ, Fintype.sum_prod_type] using
+          Real.sum_mul_le_sqrt_mul_sqrt (Finset.univ ×ˢ Finset.univ)
+            (fun p : m × n ↦ ‖A p.1 p.2‖) (fun p ↦ ‖B p.2 p.1‖)
 
 end Matrix
 
@@ -603,4 +754,53 @@ theorem posDef_reTraceForm : (reTraceForm 𝕜 m n).toQuadraticMap.PosDef := by
     ⟨i, Finset.mem_univ _, Finset.sum_pos' (fun _ _ ↦ by positivity)
       ⟨j, Finset.mem_univ _, pow_pos (norm_pos_iff.mpr hij) 2⟩⟩
 
+/-- For a skew-Hermitian matrix `Y` and any square matrix `N`, the pairing `Re tr(X Yᴴ)` of the
+skew-Hermitian part of `N` with `Y` is `-Re tr(Y N)`. -/
+theorem reTraceForm_skewAdjointPart_of_conjTranspose_eq_neg {Y : Matrix n n 𝕜} (hY : Yᴴ = -Y)
+    (N : Matrix n n 𝕜) :
+    reTraceForm 𝕜 n n (skewAdjointPart ℝ N : Matrix n n 𝕜) Y = -RCLike.re (Y * N).trace := by
+  -- `Re tr(Nᴴ Y) = Re tr((Nᴴ Y)ᴴ) = -Re tr(Y N)`.
+  have htr : RCLike.re (star N * Y).trace = -RCLike.re (Y * N).trace := by
+    rw [← RCLike.conj_re, starRingEnd_apply, ← trace_conjTranspose]
+    simp [hY, star_eq_conjTranspose]
+  simp [skewAdjointPart_apply_coe, hY, htr, trace_mul_comm N]
+  ring
+
 end TauCeti
+
+namespace Matrix
+
+open scoped ComplexOrder Matrix.Norms.Frobenius
+
+/-- If `Aᴴ * A - Bᴴ * B` is positive semidefinite, then `‖B * X‖ ≤ ‖A * X‖` in Frobenius norm for
+any rectangular matrix `X`. -/
+theorem frobenius_norm_mul_le_norm_mul_of_posSemidef_conjTranspose_mul_self_sub
+    {p q n m 𝕜 : Type*} [Fintype p] [Fintype q] [Fintype n] [Fintype m] [RCLike 𝕜]
+    (X : Matrix n m 𝕜) {A : Matrix p n 𝕜} {B : Matrix q n 𝕜}
+    (hAB : (Aᴴ * A - Bᴴ * B).PosSemidef) :
+    ‖B * X‖ ≤ ‖A * X‖ := by
+  have h_pos : (Xᴴ * (Aᴴ * A - Bᴴ * B) * X).PosSemidef := hAB.conjTranspose_mul_mul_same X
+  have h_diff : Xᴴ * (Aᴴ * A - Bᴴ * B) * X = (A * X)ᴴ * (A * X) - (B * X)ᴴ * (B * X) := by
+    simp only [conjTranspose_mul, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc]
+  have h_trace : 0 ≤ ‖A * X‖ ^ 2 - ‖B * X‖ ^ 2 := by
+    simpa only [h_diff, trace_sub, map_sub, re_trace_conjTranspose_mul_self] using
+      (RCLike.nonneg_iff.mp h_pos.trace_nonneg).1
+  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (sub_nonneg.mp h_trace)
+
+/-- A positive-semidefinite matrix `z` over an `RCLike` field is at least as close to `1` as
+`z * z` in Frobenius norm: `‖z - 1‖ ≤ ‖z * z - 1‖`. Thus Frobenius closeness to the identity
+passes to the positive-semidefinite square root with the same bound. -/
+theorem PosSemidef.frobenius_norm_sub_one_le_norm_mul_self_sub_one {n 𝕜 : Type*} [Fintype n]
+    [DecidableEq n] [RCLike 𝕜] {z : Matrix n n 𝕜} (hz : z.PosSemidef) :
+    ‖z - 1‖ ≤ ‖z * z - 1‖ := by
+  have h_gram : (1 + z)ᴴ * (1 + z) - (1 : Matrix n n 𝕜)ᴴ * 1 = zᴴ * z + (z + zᴴ) := by
+    simp only [conjTranspose_add, conjTranspose_one]
+    noncomm_ring
+  have hAB : ((1 + z)ᴴ * (1 + z) - (1 : Matrix n n 𝕜)ᴴ * 1).PosSemidef := by
+    rw [h_gram]
+    exact (posSemidef_conjTranspose_mul_self z).add (hz.add hz.conjTranspose)
+  rw [mul_self_sub_one z, add_comm z 1]
+  simpa only [Matrix.one_mul] using
+    (z - 1).frobenius_norm_mul_le_norm_mul_of_posSemidef_conjTranspose_mul_self_sub hAB
+
+end Matrix

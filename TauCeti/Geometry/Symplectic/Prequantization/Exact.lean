@@ -77,7 +77,7 @@ theorem exactPrequantumConnection_zero (ℏ : ℝ) :
       CovariantDerivative.trivial (I := I) ℂ := by
   ext s x v
   simp only [exactPrequantumConnection_apply, ZeroMemClass.coe_zero, Pi.zero_apply,
-    ContinuousAlternatingMap.coe_zero, zero_div, zero_smul, CovariantDerivative.trivial_apply]
+    FunLike.coe_zero, zero_div, zero_smul, CovariantDerivative.trivial_apply]
   exact add_zero _
 
 /-- Changing the primitive adds precisely the corresponding imaginary one-form
@@ -88,7 +88,7 @@ theorem exactPrequantumConnection_add_apply (θ β : SmoothForm I M ℝ 1) (ℏ 
       exactPrequantumConnection θ ℏ s x v +
         (β.val x ![v] / ℏ) • (Complex.I * s x) := by
   simp only [exactPrequantumConnection_apply, AddMemClass.coe_add, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, add_div, add_smul]
+    _root_.add_apply, add_div, add_smul]
   abel
 
 /-- The endomorphism-valued difference of two exact-line connections is multiplication by
@@ -179,7 +179,7 @@ theorem exactPrequantumConnection_neg_conj_apply (θ : SmoothForm I M ℝ 1) (�
   have hc : (Complex.conjCLE : ℂ → ℂ) = starRingEnd ℂ := funext Complex.conjCLE_apply
   rw [exactPrequantumConnection_apply, exactPrequantumConnection_apply, ← hc,
     Complex.conjCLE.mvfderiv_comp_apply, hc]
-  simp only [NegMemClass.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply, neg_div,
+  simp only [NegMemClass.coe_neg, Pi.neg_apply, _root_.neg_apply, neg_div,
     neg_smul, Function.comp_apply, Complex.real_smul, map_add, map_mul, Complex.conj_ofReal,
     Complex.conj_I, neg_mul, mul_neg]
 
@@ -245,7 +245,7 @@ theorem curvatureOperator_exactPrequantumConnection_of_mextDeriv_eq_neg
     (exactPrequantumConnection θ ℏ).curvatureOperator X Y s x =
       -(σ.val x ![X x, Y x] / ℏ) • (Complex.I * s x) := by
   rw [curvatureOperator_exactPrequantumConnection θ ℏ hX hY hs, hθ]
-  rw [ContinuousAlternatingMap.neg_apply, neg_div]
+  rw [_root_.neg_apply, neg_div]
 
 /-- Adding a one-form whose exterior derivative vanishes at `x` preserves the curvature operator
 there on fields differentiable at `x` and sections `C²` there. -/

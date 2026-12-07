@@ -123,7 +123,8 @@ the derived ideal is isomorphic to `L ⧸ Z(L)`, hence Killing and semisimple.
   the centre acts by the same scalars is an `L`-equivalence.
 * `TauCeti.isIrreducible_restrict_derivedSeries`: **a finite-dimensional irreducible module over a
   reductive Lie algebra restricts to an irreducible module over the derived ideal**, over an
-  algebraically closed field.
+  algebraically closed field; `TauCeti.isIrreducible_restrict_derivedSeries_of_lie_eq_smul` drops
+  both hypotheses when the centre scales a nonzero vector.
 * `TauCeti.inf_derivedSeries_eq_bot_of_isSolvable` and `TauCeti.le_center_of_isSolvable`: when
   the derived ideal has trivial radical, **every solvable ideal is central**, meeting the derived
   ideal only in `⊥`.
@@ -641,6 +642,22 @@ theorem lieModuleEquivOfCenterOfDerivedSeries_symm_apply (e : M ≃ₗ[K] N)
 
 end Equiv
 
+/-- **The semisimple part acts irreducibly when the centre scales a vector.** An irreducible module
+over a reductive Lie algebra restricts to an irreducible module over the derived ideal as soon as
+every central element scales some fixed nonzero vector. The centre then acts by scalars on the whole
+module (`TauCeti.forall_lie_eq_smul_of_lie_eq_smul`), so no algebraic closedness or finite
+dimension is needed. -/
+theorem isIrreducible_restrict_derivedSeries_of_lie_eq_smul {M : Type w} [AddCommGroup M]
+    [Module K M] [LieRingModule L M] [LieModule K L M] [LieModule.IsIrreducible K L M] {v : M}
+    (hv : v ≠ 0) (hc : ∀ z : LieAlgebra.center K L, ∃ c : K, ⁅(z : L), v⁆ = c • v) :
+    LieModule.IsIrreducible K (derivedSeries K L 1) M :=
+  isIrreducible_of_sup_center_eq_top_of_forall_exists_lie_eq_smul K L M (derivedSeries K L 1)
+    (by
+      have h := congrArg LieSubmodule.toSubmodule (sup_center_derivedSeries_eq_top K L)
+      rw [LieSubmodule.sup_toSubmodule, LieSubmodule.top_toSubmodule] at h
+      rw [LieIdeal.toLieSubalgebra_toSubmodule, ← h, sup_comm])
+    fun z ↦ (hc z).imp fun _ h ↦ forall_lie_eq_smul_of_lie_eq_smul K L M z hv h
+
 variable (M : Type w) [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
   [IsAlgClosed K] [FiniteDimensional K M] [LieModule.IsIrreducible K L M]
 
@@ -658,12 +675,11 @@ Together with the central weight, this shows that every finite-dimensional irred
 an irreducible restricted module and a functional on the centre; reconstruction and uniqueness are
 not asserted here. -/
 theorem isIrreducible_restrict_derivedSeries :
-    LieModule.IsIrreducible K (derivedSeries K L 1) M :=
-  isIrreducible_of_sup_center_eq_top K L M (derivedSeries K L 1) <| by
-    have h := congrArg LieSubmodule.toSubmodule (sup_center_derivedSeries_eq_top K L)
-    rw [LieSubmodule.sup_toSubmodule, LieSubmodule.top_toSubmodule] at h
-    rw [← h, sup_comm]
-    rfl
+    LieModule.IsIrreducible K (derivedSeries K L 1) M := by
+  have := LieModule.nontrivial_of_isIrreducible K L M
+  obtain ⟨v, hv⟩ := exists_ne (0 : M)
+  exact isIrreducible_restrict_derivedSeries_of_lie_eq_smul K L hv fun z ↦
+    (exists_forall_lie_eq_smul K L M z).imp fun _ h ↦ h v
 
 end Modules
 

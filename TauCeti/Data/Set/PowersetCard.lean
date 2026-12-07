@@ -30,6 +30,9 @@ of a finite type, and `Set.powersetCard.subsingleton_of_card_eq` together with t
 For `p + 1 = Fintype.card α`, `Set.powersetCard.omitOne` is the equivalence sending `a : α` to the
 `p`-element subset `Finset.univ.erase a` omitting `a`.
 
+Two distinct `n`-element subsets meet in fewer than `n` points
+(`Set.powersetCard.card_inter_lt_of_ne`).
+
 `Set.powersetCard.val_ofFinEmb_fin_three` lists the three elements of the subset enumerated by an
 embedding of `Fin 3`.
 
@@ -206,6 +209,13 @@ theorem omitOne_symm_notMem (hm : p + 1 = Fintype.card α) (s : powersetCard α 
   omitOne_symm_apply_eq_iff.mp rfl
 
 end OmitOne
+
+/-- Two distinct `n`-element subsets of `α` meet in fewer than `n` points. -/
+theorem card_inter_lt_of_ne {α : Type*} [DecidableEq α] {n : ℕ} {s t : powersetCard α n}
+    (h : s ≠ t) : ((s : Finset α) ∩ t).card < n := by
+  by_contra! hn
+  refine h (eq_iff_subset.2 (Finset.inter_eq_left.1 ?_))
+  exact Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [card_eq]; exact hn)
 
 /-- The three-element subset enumerated by an embedding `f : Fin 3 ↪ α` is `{f 0, f 1, f 2}`. -/
 theorem val_ofFinEmb_fin_three {α : Type*} [DecidableEq α] (f : Fin 3 ↪ α) :

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 public import TauCeti.Analysis.Calculus.FDeriv.Rescale
@@ -49,6 +50,9 @@ parametrized by the base, and its rescalings are the family rescalings
   derivative read in any linear trivialization.
 * `TauCeti.continuous_verticalLinearization`: the vertical linearization is a continuous bundle
   endomorphism.
+* `TauCeti.continuous_verticalLinearization_symm_comp`: in particular so is the vertical
+  linearization of the transition `Θ₀⁻¹ ∘ Θ₁` between two partial diffeomorphisms which agree on
+  the zero section.
 
 ## References
 
@@ -609,6 +613,27 @@ theorem continuous_verticalLinearization
   rw [e.coe_fst hw.1, c.verticalLinearization_eq hT hT0 hwN, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, e.symmL_apply (c.subset_baseSet hwN),
     e.continuousLinearMapAt_apply_of_mem ℝ (c.subset_baseSet hwN)]
+
+/-- **The vertical linearization of a transition is a continuous bundle endomorphism.** Let `Θ₀`
+and `Θ₁` be `C^k` partial diffeomorphisms (`k ≥ 1`) from the total space of a vector bundle over a
+manifold with boundaryless model to a manifold `M`, both defined on the zero section and agreeing
+there. Then the vertical linearization of the transition `Θ₀⁻¹ ∘ Θ₁` is continuous on the whole
+total space. -/
+theorem continuous_verticalLinearization_symm_comp {EM HM M : Type*} [NormedAddCommGroup EM]
+    [NormedSpace ℝ EM] [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM} [TopologicalSpace M]
+    [ChartedSpace HM M] {k : ℕ∞ω} (hk : 1 ≤ k)
+    (Θ₀ Θ₁ : PartialDiffeomorph (IB.prod 𝓘(ℝ, F)) IM (TotalSpace F V) M k)
+    (hΘ₀ : ∀ b, zeroSection F V b ∈ Θ₀.source) (hΘ₁ : ∀ b, zeroSection F V b ∈ Θ₁.source)
+    (hΘ : ∀ b, Θ₁ (zeroSection F V b) = Θ₀ (zeroSection F V b)) :
+    Continuous fun v : TotalSpace F V ↦
+      (⟨v.proj, verticalLinearization (fun w ↦ Θ₀.symm (Θ₁ w)) v.proj v.snd⟩ :
+        TotalSpace F V) := by
+  refine continuous_verticalLinearization (IB := IB) (fun b ↦ ?_) fun b ↦ ?_
+  · have hb : Θ₁ (zeroSection F V b) ∈ Θ₀.target := hΘ b ▸ Θ₀.map_source (hΘ₀ b)
+    exact ((Θ₀.symm.contMDiffOn.contMDiffAt (Θ₀.open_target.mem_nhds hb)).comp _
+      (Θ₁.contMDiffOn.contMDiffAt (Θ₁.open_source.mem_nhds (hΘ₁ b)))).of_le hk
+  · rw [hΘ b]
+    exact Θ₀.left_inv (hΘ₀ b)
 
 end Chart
 

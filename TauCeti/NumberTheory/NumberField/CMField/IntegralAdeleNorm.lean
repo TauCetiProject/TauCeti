@@ -76,11 +76,9 @@ private theorem star_mul_apply_of_conjPlace_ne {a y : 𝔸ᶠ[E]} (ha : star a =
     (hy : ∀ v : HeightOneSpectrum (𝓞 E), v.conjPlace ≠ v →
       y v = if WellOrderingRel v v.conjPlace then a v else 1)
     {w : HeightOneSpectrum (𝓞 E)} (h : w.conjPlace ≠ w) : (star y * y) w = a w := by
-  have h' : w.conjPlace.conjPlace ≠ w.conjPlace := by
-    rw [HeightOneSpectrum.conjPlace_conjPlace]
-    exact Ne.symm h
   rw [FiniteAdeleRing.mul_apply, star_apply_eq_adicCompletionCongr
-    (HeightOneSpectrum.valuation_complexConj w), hy w h, hy _ h',
+    (HeightOneSpectrum.valuation_complexConj w), hy w h,
+    hy _ (HeightOneSpectrum.conjPlace_conjPlace_ne h),
     HeightOneSpectrum.conjPlace_conjPlace]
   rcases trichotomous_of WellOrderingRel w w.conjPlace with hr | heq | hr
   · rw [ite_eq_left hr, ite_eq_right (asymm hr), map_one, one_mul]
@@ -161,5 +159,11 @@ theorem exists_star_mul_self_eq_neg_one {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoo
     (h₇ : IsPrimitiveRoot ζ₇ 7) : ∃ ν : (integralAdeles (𝓞 E) E)ˣ, star ν * ν = -1 :=
   exists_star_mul_self_eq_of_isPrimitiveRoot h₄ h₇ (-1)
     (Units.ext (by rw [Units.coe_star, Units.val_neg, Units.val_one, star_neg, star_one]))
+
+/-- An integral finite idele of conjugate norm `-1` has the same norm in the finite adeles. -/
+theorem coe_star_mul_self_eq_neg_one {ν : (integralAdeles (𝓞 E) E)ˣ}
+    (hν : star ν * ν = -1) : star ((ν : _) : 𝔸ᶠ[E]) * ((ν : _) : 𝔸ᶠ[E]) = -1 := by
+  simpa [coe_star_integralAdeles] using
+    congrArg (fun u : (integralAdeles (𝓞 E) E)ˣ ↦ ((u : _) : 𝔸ᶠ[E])) hν
 
 end NumberField.IsCMField

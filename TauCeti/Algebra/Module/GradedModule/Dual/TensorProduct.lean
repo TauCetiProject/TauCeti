@@ -94,7 +94,7 @@ noncomputable def signedDualDistrib (G : InternalGrading R M ℤ) (H : InternalG
 theorem signedDualDistrib_apply (G : InternalGrading R M ℤ) (H : InternalGrading R N ℤ)
     (w : Module.Dual R M ⊗[R] Module.Dual R N) (z : M ⊗[R] N) :
     G.signedDualDistrib H w z = TensorProduct.dualDistrib R M N w (G.koszulTensorTwist H z) := by
-  rw [signedDualDistrib, LinearMap.comp_apply, LinearMap.dualMap_apply, LinearEquiv.coe_coe]
+  rw [signedDualDistrib, LinearMap.comp_apply, LinearMap.dualMap_apply, LinearEquiv.coe_toLinearMap]
 
 /-- On homogeneous arguments the signed comparison multiplies ordinary evaluation by the
 Koszul sign of their two degrees. -/
@@ -195,10 +195,10 @@ theorem signedDualDistribEquiv_mem_piece_iff (G : InternalGrading R M ℤ)
           ((G.tensorProduct H).finite_dualPiece_ne_bot
             (G.tensorProduct H).finite_piece_ne_bot)).piece p := by
       simpa only [dual_piece] using hw
-    simpa only [add_zero, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using
+    simpa only [add_zero, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using
       (G.isHomogeneous_signedDualDistribEquiv_symm H).map_mem hmem
   · intro hw
-    simpa only [dual_piece, add_zero, LinearEquiv.coe_coe] using
+    simpa only [dual_piece, add_zero, LinearEquiv.coe_toLinearMap] using
       (G.isHomogeneous_signedDualDistribEquiv H).map_mem hw
 
 end FiniteProjective

@@ -50,8 +50,9 @@ def smoothFormIntegration (k : ℕ) :
   map_add' := SmoothForm.integrationCochain_add
   map_smul' a φ := integrationCochain_smul a φ.val
 
+-- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` rewrites a type appearing in the coercion on
+-- the left-hand side, so tagging this theorem is a `simpNF` violation.
 /-- Integration of a smooth form is its integration cochain. -/
-@[simp]
 theorem smoothFormIntegration_apply (k : ℕ) (φ : SmoothForm I M ℝ k) :
     smoothFormIntegration I M k φ = integrationCochain φ.val := (rfl)
 
@@ -67,17 +68,18 @@ def deRhamIntegration : deRhamComplex I M ⟶
       ext φ
       -- The objects of the Hom complex are morphism modules; expose their precomposition
       -- differential and the degreewise linear map to compare them with Stokes.
-      change _ ≫ integrationCochain (((deRhamComplexXIso I k).hom φ).val) =
-        smoothFormIntegration I M (k + 1)
-          ((deRhamComplexXIso I (k + 1)).hom ((deRhamComplex I M).d k (k + 1) φ))
+      change smoothFormIntegration I M (k + 1)
+          ((deRhamComplexXIso I (k + 1)).hom ((deRhamComplex I M).d k (k + 1) φ)) =
+        _ ≫ integrationCochain (((deRhamComplexXIso I k).hom φ).val)
       rw [deRhamComplex_d_apply, Iso.inv_hom_id_apply, smoothFormIntegration_apply,
         mextDerivₗ_apply]
-      exact d_comp_integrationCochain
-        (((deRhamComplexXIso I k).hom φ).isSmoothForm.of_le (by simp))
+      exact (d_comp_integrationCochain
+        (((deRhamComplexXIso I k).hom φ).isSmoothForm.of_le (by simp))).symm
 
+-- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` rewrites a type appearing in the coercion on
+-- the left-hand side, so tagging this theorem is a `simpNF` violation.
 /-- The degreewise integration map, evaluated on a form through the canonical identification
 of the de Rham complex, is its integration cochain. -/
-@[simp]
 theorem deRhamIntegration_f_inv_apply (k : ℕ) (φ : SmoothForm I M ℝ k) :
     (deRhamIntegration I M).f k ((deRhamComplexXIso I k).inv φ) =
       integrationCochain φ.val := by
@@ -87,9 +89,10 @@ theorem deRhamIntegration_f_inv_apply (k : ℕ) (φ : SmoothForm I M ℝ k) :
     ((deRhamComplexXIso I k).hom ((deRhamComplexXIso I k).inv φ)) = _
   rw [Iso.inv_hom_id_apply, smoothFormIntegration_apply]
 
+-- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` rewrites a type appearing in the coercion on
+-- the left-hand side, so tagging this theorem is a `simpNF` violation.
 /-- The constant function `1`, viewed as a zero-form, integrates to `1` on every smooth
 zero-simplex. This fixes the normalization of the integration map in degree zero. -/
-@[simp]
 theorem deRhamIntegration_f_inv_apply_one (σ : SmoothSimplex I M 0) :
     ((deRhamIntegration I M).f 0 ((deRhamComplexXIso I 0).inv
       (SmoothForm.ofFunction (ContMDiffMap.const (I := I) (I' := 𝓘(ℝ, ℝ)) 1)))).hom
@@ -133,8 +136,9 @@ def integrationCocycle (k : ℕ) (φ : closedForms I M k) :
         (d_comp_integrationCochain_eq_zero
           (φ.val.isSmoothForm.of_le (by simp)) ((mem_closedForms I φ.val).mp φ.property)))
 
+-- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` rewrites a type appearing in the coercion on
+-- the left-hand side, so tagging this theorem is a `simpNF` violation.
 /-- The cochain underlying the integration cocycle is the integration cochain. -/
-@[simp]
 theorem iCycles_integrationCocycle (k : ℕ) (φ : closedForms I M k) :
     (((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of ℝ ℝ)).linearYonedaObj
       ℝ (ModuleCat.of ℝ ℝ)).iCycles k (integrationCocycle I M k φ) =

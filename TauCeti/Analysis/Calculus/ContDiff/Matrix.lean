@@ -7,16 +7,20 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
+import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
+public import TauCeti.Analysis.Calculus.ContDiff.BoundedDerivatives
+import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
 
 /-!
-# Smoothness of determinants and adjugates
+# Smoothness of determinants, adjugates and products
 
 The determinant of a square matrix is a polynomial in its entries, so a matrix-valued map whose
 entries are `C^n` has a `C^n` determinant. This is the `C^n` counterpart of Mathlib's
 `Continuous.matrix_det`, and holds at every regularity, including analytic regularity, globally
 (`ContDiff.matrix_det`), on a set (`ContDiffOn.matrix_det`) and at a point
-(`ContDiffAt.matrix_det`).
+(`ContDiffAt.matrix_det`); for analytic entries the determinant is analytic
+(`AnalyticAt.matrix_det`).
 
 Each entry of the adjugate is the determinant of a matrix whose entries are entries of the
 original matrix or constants, so the adjugate of such a map again has `C^n` entries
@@ -28,6 +32,11 @@ entries (`TauCeti.norm_iteratedFDeriv_det_le`), and likewise for the entries of 
 (`TauCeti.norm_iteratedFDeriv_adjugate_apply_le`). Dividing by a determinant through the adjugate
 is how a cutoff is divided by an invertible matrix symbol, as in microlocal elliptic regularity
 for systems.
+
+Matrix multiplication on arrays of entries is a continuous bilinear map
+(`TauCeti.matrixMulCLM`), so the product of two matrix-valued maps that are smooth with bounded
+derivatives entrywise is again smooth with bounded derivatives entrywise
+(`TauCeti.matrix_mul_mem_smoothBoundedDerivatives`).
 -/
 
 public section
@@ -54,6 +63,14 @@ theorem ContDiffAt.matrix_det {M : E → Matrix ι ι 𝔸} {x : E}
 theorem ContDiff.matrix_det {M : E → Matrix ι ι 𝔸} (hM : ∀ i j, ContDiff 𝕜 n fun x ↦ M x i j) :
     ContDiff 𝕜 n fun x ↦ (M x).det :=
   contDiffOn_univ.1 (ContDiffOn.matrix_det fun i j ↦ (hM i j).contDiffOn)
+
+/-- A matrix-valued map whose entries are analytic at a point has a determinant which is analytic
+there, the analytic counterpart of `ContDiffAt.matrix_det`. No completeness is needed. -/
+theorem AnalyticAt.matrix_det {M : E → Matrix ι ι 𝔸} {x : E}
+    (hM : ∀ i j, AnalyticAt 𝕜 (fun y ↦ M y i j) x) : AnalyticAt 𝕜 (fun y ↦ (M y).det) x := by
+  simp_rw [Matrix.det_apply']
+  exact Finset.analyticAt_fun_sum _ fun σ _ ↦
+    analyticAt_const.mul (Finset.analyticAt_fun_prod _ fun i _ ↦ hM _ _)
 
 /-- A matrix-valued map whose entries are `C^n` on a set has an adjugate whose entries are `C^n`
 there. -/
@@ -145,5 +162,37 @@ theorem norm_iteratedFDeriv_adjugate_apply_le {M : E → Matrix ι ι 𝔸}
     simp [Finset.prod_ite, Finset.filter_ne', Finset.card_erase_of_mem]
   simp only [hprod, Finset.sum_const, Finset.card_univ, Fintype.card_perm, nsmul_eq_mul]
   ring
+
+section MatrixMul
+
+variable {l m o : Type*} [Fintype l] [Fintype m] [Fintype o] [CompleteSpace 𝕜]
+
+open Matrix
+
+variable (𝕜 l m o) in
+/-- Matrix multiplication on arrays of entries, as a continuous bilinear map. -/
+noncomputable def matrixMulCLM : (l → m → 𝕜) →L[𝕜] (m → o → 𝕜) →L[𝕜] (l → o → 𝕜) :=
+  (((mulLinearMap 𝕜).compl₁₂ (ofLinearEquiv 𝕜).toLinearMap (ofLinearEquiv 𝕜).toLinearMap).compr₂
+    (ofLinearEquiv 𝕜).symm.toLinearMap).toContinuousBilinearMap
+
+@[simp]
+theorem matrixMulCLM_apply (a : l → m → 𝕜) (b : m → o → 𝕜) :
+    matrixMulCLM 𝕜 l m o a b = of.symm (of a * of b) := by
+  simp [matrixMulCLM]
+
+/-- **Products of matrix fields with bounded derivatives.** If two matrix-valued maps are smooth
+with bounded derivatives entrywise, so is their product. -/
+theorem matrix_mul_mem_smoothBoundedDerivatives {f : E → Matrix l m 𝕜} {g : E → Matrix m o 𝕜}
+    (hf : (fun x ↦ of.symm (f x)) ∈ smoothBoundedDerivatives 𝕜 E (l → m → 𝕜))
+    (hg : (fun x ↦ of.symm (g x)) ∈ smoothBoundedDerivatives 𝕜 E (m → o → 𝕜)) :
+    (fun x ↦ of.symm (f x * g x)) ∈ smoothBoundedDerivatives 𝕜 E (l → o → 𝕜) := by
+  have hfun : (fun x ↦ of.symm (f x * g x)) =
+      fun x ↦ matrixMulCLM 𝕜 l m o (of.symm (f x)) (of.symm (g x)) := by
+    funext x
+    rw [matrixMulCLM_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  rw [hfun]
+  exact (matrixMulCLM 𝕜 l m o).mem_smoothBoundedDerivatives_of_bilinear hf hg
+
+end MatrixMul
 
 end TauCeti

@@ -388,6 +388,17 @@ theorem morseBoundary_single_apply (p q : criticalPoints 𝓘(ℝ, E) f) (a : ZM
     h.morseBoundary hf (Finsupp.single p a) q = a * h.morseBoundaryCoeff hf p q := by
   rw [morseBoundary_apply, Finsupp.sum_single_index (zero_mul _)]
 
+/-- A linear map `φ` takes the Morse boundary of a critical point `p` to the sum over the critical
+points `q` of the boundary coefficient of `(p, q)` times `φ q`. -/
+theorem apply_morseBoundary_single [Fintype (criticalPoints 𝓘(ℝ, E) f)] {N : Type*}
+    [AddCommMonoid N] [Module (ZMod 2) N]
+    (φ : (criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) →ₗ[ZMod 2] N) (p : criticalPoints 𝓘(ℝ, E) f) :
+    φ (h.morseBoundary hf (Finsupp.single p 1)) =
+      ∑ q, h.morseBoundaryCoeff hf p q • φ (Finsupp.single q 1) := by
+  conv_lhs => rw [← Finsupp.univ_sum_single (h.morseBoundary hf (Finsupp.single p 1))]
+  simp_rw [map_sum, morseBoundary_single_apply, one_mul,
+    ← Finsupp.smul_single_one _ (h.morseBoundaryCoeff hf p _), map_smul]
+
 end IsMorseSmale
 
 end IsAdaptedPseudoGradient

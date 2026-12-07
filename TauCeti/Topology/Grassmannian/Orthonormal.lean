@@ -212,7 +212,7 @@ def unitaryMap (A : unitaryGroup (Fin N) 𝕜) (f : finiteOrthonormalFrame 𝕜 
     refine orthonormal_iff_ite.2 fun i j ↦ ?_
     have h := mem_unitaryGroup_iff_inner_toEuclideanCLM.1 A.property (WithLp.toLp 2 (f.val i))
       (WithLp.toLp 2 (f.val j))
-    simp only [toEuclideanCLM_apply, toLpLin_toLp, toLin'_apply] at h
+    simp only [toEuclideanCLM_apply, toLpLin_toLp] at h
     rw [h, orthonormal_iff_ite.1 f.property i j]⟩
 
 @[simp]
@@ -360,7 +360,7 @@ theorem continuous_orthonormalize :
   have h := congrArg (Submodule.map (WithLp.linearEquiv 2 𝕜 (Fin N → 𝕜)).toLinearMap)
     ((span_gramSchmidtNormed_range (𝕜 := 𝕜)
       (fun j ↦ (WithLp.toLp 2 (f.val j) : EuclideanSpace 𝕜 (Fin N)))).trans (span_gramSchmidt 𝕜 _))
-  simpa only [Submodule.map_span, ← range_comp, LinearEquiv.coe_coe, WithLp.coe_linearEquiv,
+  simpa only [Submodule.map_span, ← range_comp, LinearEquiv.coe_toLinearMap, WithLp.coe_linearEquiv,
     Function.comp_def, WithLp.ofLp_toLp, coe_orthonormalize] using h
 
 end finiteFullRankFrame

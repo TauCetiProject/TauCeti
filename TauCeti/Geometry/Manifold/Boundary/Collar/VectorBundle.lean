@@ -598,7 +598,7 @@ theorem BundleComparison.exists_adaptedTrivialization [Finite ι]
       (β.equiv b (Equiv.refl ι)).toLinearMap := by
     apply β.ext
     intro i
-    simp only [LinearEquiv.coe_coe]
+    simp only [LinearEquiv.coe_toLinearMap]
     rw [Basis.equiv_apply, Equiv.refl_apply]
     have hβ : β i = σ i p.1 := congrFun (hX.coe_complexBasis (x := p.1) hp (hL p.1 hp)) i
     rw [hβ]

@@ -509,6 +509,12 @@ theorem wedge_comm (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l) (x : M)
   simpa only [wedge] using wedgeWith_comm (ContinuousLinearMap.mul ℝ ℝ)
     (fun a b ↦ mul_comm a b) φ ψ x v
 
+/-- The wedge square of a real-valued rough form of odd degree vanishes. -/
+theorem wedge_self_of_odd (hk : Odd k) (α : RoughForm I M ℝ k) : α.wedge α = 0 := by
+  funext x
+  exact ContinuousAlternatingMap.pairedWedge_self_eq_zero_of_odd
+    (ContinuousLinearMap.mul ℝ ℝ).continuous₂ mul_comm hk (α x)
+
 /-- Wedging with the `0`-form of a function on the right multiplies a form pointwise by the
 function. -/
 @[simp]

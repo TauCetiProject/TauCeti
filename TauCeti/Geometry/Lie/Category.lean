@@ -211,14 +211,14 @@ theorem hom_ext {f g : G ⟶ K} (h : f.hom = g.hom) : f = g := ConcreteCategory.
 
 /-- A morphism is determined by its underlying continuous homomorphism. -/
 theorem toContinuousMonoidHom_hom_injective :
-    Function.Injective (fun f : G ⟶ K ↦ (f.hom : G →ₜ* K)) := fun f g h ↦
+    Function.Injective (fun f : G ⟶ K ↦ ContinuousMonoidHom.ofClass f.hom) := fun f g h ↦
   hom_ext (DFunLike.coe_injective (by
-    rw [← ContinuousMonoidHom.coe_coe f.hom, ← ContinuousMonoidHom.coe_coe g.hom]
+    rw [← ContinuousMonoidHom.coe_ofClass f.hom, ← ContinuousMonoidHom.coe_ofClass g.hom]
     exact congrArg DFunLike.coe h))
 
 @[simp]
 theorem toContinuousMonoidHom_hom_inj {f g : G ⟶ K} :
-    (f.hom : G →ₜ* K) = (g.hom : G →ₜ* K) ↔ f = g :=
+    ContinuousMonoidHom.ofClass f.hom = ContinuousMonoidHom.ofClass g.hom ↔ f = g :=
   toContinuousMonoidHom_hom_injective.eq_iff
 
 private theorem ofHom_comp_eq_id_of_leftInverse

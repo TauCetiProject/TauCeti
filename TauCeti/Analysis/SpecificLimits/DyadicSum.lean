@@ -99,6 +99,8 @@ dyadic series.
 * `TauCeti.summable_two_rpow_neg_mul_abs`: `m ↦ 2^{-r|m|}` is summable over `ℤ` for `r > 0`.
 * `TauCeti.tsum_two_rpow_neg_mul_abs_ne_top`, `TauCeti.tsum_two_rpow_neg_mul_abs_sub_le`: the
   two-sided series `∑_{m ∈ ℤ} 2^{-ε |m|}` is finite and bounds its shifts by `σ`-separated points.
+* `TauCeti.tsum_two_rpow_neg_mul_abs_natCast_sub_le`: the weights `2^{-c |k - j|}` of the natural
+  numbers `j` sum to at most `∑_{m ∈ ℤ} 2^{-c |m|}`, for every `k`.
 * `TauCeti.ofReal_zpow_add_rpow`: the weight `(b^{j+k})^s` is the product of `(b^j)^s` and
   `(b^k)^s`.
 * `TauCeti.sum_ofReal_two_zpow_add_rpow_mul`: shifting the dyadic weight `2^{lσ}` of a term by
@@ -108,6 +110,12 @@ dyadic series.
   bound on its terms.
 * `TauCeti.sum_range_sub_le_tsum`: a sum over the truncation `-N ≤ k < N` of `ℤ` is at most the
   sum over all of `ℤ`.
+* `TauCeti.two_rpow_mul_norm_sum_Ico_le`: the weighted window-sum estimate
+  `2^{ks} ‖∑_{k - L ≤ j < k + L} gⱼ‖ ≤ max C 0 2^{|s| L} ∑_{k - L ≤ j < k + L} 2^{js} ‖xⱼ‖` when
+  `‖gⱼ‖ ≤ C ‖xⱼ‖`.
+* `TauCeti.two_rpow_mul_norm_tsum_le`: the weighted tail-sum estimate
+  `2^{ks} ‖∑ⱼ gⱼ‖ ≤ K 2^{|s| N} ∑_{k - N ≤ j < k + N} aⱼ + K ∑_{d ≥ 0} (2^{-s})^d a_{d + k}` when
+  `gⱼ = 0` for `j + N ≤ k`, `‖gⱼ‖ ≤ K xⱼ`, and `2^{js} xⱼ ≤ aⱼ`.
 * `AntitoneOn.le_tsum_indicator_Ioc`, `AntitoneOn.le_tsum_indicator_Ico`: a function antitone on
   `(0, ∞)` is bounded on `(0, s]` and on `[s, ∞)` by its values at the left endpoints of the
   intervals between consecutive scales `b ^ n s`.
@@ -508,6 +516,17 @@ theorem tsum_two_rpow_neg_mul_abs_ne_top {ε : ℝ} (hε : 0 < ε) :
     (summable_two_rpow_neg_mul_abs hε)]
   exact ENNReal.ofReal_ne_top
 
+/-- The weights `j ↦ 2^{-c|k - j|}` over `ℕ` sum to at most the bilateral geometric series
+`∑_{m ∈ ℤ} 2^{-c|m|}`, for every `k`: the map `j ↦ j - k` embeds `ℕ` into `ℤ`. -/
+theorem tsum_two_rpow_neg_mul_abs_natCast_sub_le (c : ℝ) (k : ℕ) :
+    ∑' j : ℕ, (2 : ℝ≥0∞) ^ (-(c * |(k : ℝ) - j|)) ≤
+      ∑' m : ℤ, (2 : ℝ≥0∞) ^ (-(c * |(m : ℝ)|)) := by
+  have hinj : Function.Injective fun j : ℕ ↦ (j : ℤ) - k := fun i j h ↦ by simpa using h
+  refine (tsum_congr fun j : ℕ ↦ ?_).trans_le (tsum_comp_le_tsum_of_injective hinj
+    fun m : ℤ ↦ (2 : ℝ≥0∞) ^ (-(c * |(m : ℝ)|)))
+  push_cast
+  rw [abs_sub_comm]
+
 /-- For `σ ≥ 1` and `ε > 0`, `∑_{j ∈ ℤ} 2^{-ε |x - σ j|}` is bounded uniformly in `x`: the points
 `σ j` are `1`-separated, so the sum is at most `2^ε ∑_{m ∈ ℤ} 2^{-ε |m|}`. -/
 theorem tsum_two_rpow_neg_mul_abs_sub_le {σ ε : ℝ} (hσ : 1 ≤ σ) (hε : 0 < ε) (x : ℝ) :
@@ -582,6 +601,95 @@ theorem sum_range_sub_le_tsum (f : ℤ → ℝ≥0∞) (N : ℕ) :
   rw [← Finset.sum_image (g := fun i : ℕ ↦ (i : ℤ) - N) (f := f)
     fun i _ i' _ h ↦ by simpa using h]
   exact sum_le_tsum _
+
+/-- **Weighted window sums.** If `‖gⱼ‖ ≤ C ‖xⱼ‖` for every `j`, then
+`2^{ks} ‖∑_{k - L ≤ j < k + L} gⱼ‖ ≤ max C 0 2^{|s| L} ∑_{k - L ≤ j < k + L} 2^{js} ‖xⱼ‖`. -/
+theorem two_rpow_mul_norm_sum_Ico_le {G H : Type*} [SeminormedAddCommGroup G]
+    [SeminormedAddCommGroup H] (s : ℝ) {C : ℝ} {g : ℕ → G} {x : ℕ → H}
+    (hg : ∀ j, ‖g j‖ ≤ C * ‖x j‖) (k L : ℕ) :
+    (2 : ℝ) ^ (s * k) * ‖∑ j ∈ Finset.Ico (k - L) (k + L), g j‖ ≤
+      max C 0 * 2 ^ (|s| * L) * ∑ j ∈ Finset.Ico (k - L) (k + L), 2 ^ (s * j) * ‖x j‖ := by
+  refine (mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)).trans ?_
+  rw [Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_le_sum fun j hj ↦ ?_
+  calc 2 ^ (s * k) * ‖g j‖ ≤ 2 ^ (|s| * L) * 2 ^ (s * j) * (max C 0 * ‖x j‖) := by
+        gcongr
+        · exact Real.rpow_mul_natCast_le_of_mem_Ico' one_le_two s hj
+        · exact (hg j).trans (by gcongr; exact le_max_left C 0)
+    _ = _ := by ring
+
+/-- **Weighted tail sums.** Let `gⱼ` be vectors that vanish for `j + N ≤ k`, with `‖gⱼ‖ ≤ K xⱼ`
+and `2^{js} xⱼ ≤ aⱼ`. Splitting `∑ⱼ gⱼ` at `j = k`, the contributing terms below `k` lie within
+`N` of `k`, and each term above `k` carries the weight `2^{(k - j)s} = (2^{-s})^{j - k}`, so
+`2^{ks} ‖∑ⱼ gⱼ‖ ≤ K 2^{|s| N} ∑_{k - N ≤ j < k + N} aⱼ + K ∑_{d ≥ 0} (2^{-s})^d a_{d + k}`. -/
+theorem two_rpow_mul_norm_tsum_le {G : Type*} [NormedAddCommGroup G]
+    {s K T : ℝ} (hK : 0 ≤ K) {k N : ℕ} {g : ℕ → G} {x a : ℕ → ℝ}
+    (hg0 : ∀ j, j + N ≤ k → g j = 0) (hgx : ∀ j, ‖g j‖ ≤ K * x j)
+    (hxa : ∀ j : ℕ, 2 ^ (s * j) * x j ≤ a j)
+    (hT : HasSum (fun d ↦ ((2 : ℝ) ^ (-s)) ^ d • a (d + k)) T) :
+    2 ^ (s * k) * ‖∑' j, g j‖ ≤
+      K * 2 ^ (|s| * N) * ∑ j ∈ Finset.Ico (k - N) (k + N), a j + K * T := by
+  rcases hK.eq_or_lt with rfl | hKpos
+  · -- `K = 0` forces `g = 0`.
+    have hg : ∀ j, g j = 0 := fun j ↦ norm_le_zero_iff.1 (by simpa using hgx j)
+    simp [hg]
+  have hx0 (j : ℕ) : 0 ≤ x j :=
+    (mul_nonneg_iff_of_pos_left hKpos).1 ((norm_nonneg _).trans (hgx j))
+  by_cases hgs : Summable g
+  swap
+  · -- A non-summable family has `tsum` zero, and the right-hand side is nonnegative.
+    have ha0 (j : ℕ) : 0 ≤ a j := (mul_nonneg (by positivity) (hx0 j)).trans (hxa j)
+    have hT0 : 0 ≤ T := hT.nonneg fun d ↦ by
+      rw [smul_eq_mul]
+      exact mul_nonneg (by positivity) (ha0 _)
+    rw [tsum_eq_zero_of_not_summable hgs, norm_zero, mul_zero]
+    exact add_nonneg (mul_nonneg (mul_nonneg hK (by positivity))
+      (Finset.sum_nonneg fun j _ ↦ ha0 j)) (mul_nonneg hK hT0)
+  -- The terms below `k`, a window sum around `k`.
+  have hlow : 2 ^ (s * k) * ‖∑ j ∈ Finset.range k, g j‖ ≤
+      K * 2 ^ (|s| * N) * ∑ j ∈ Finset.Ico (k - N) (k + N), a j := by
+    have hwin : ∑ j ∈ Finset.range k, g j =
+        ∑ j ∈ Finset.Ico (k - N) (k + N), if j < k then g j else 0 := by
+      rw [← Finset.sum_filter]
+      refine (Finset.sum_subset (fun j hj ↦ ?_) fun j hj hj' ↦ hg0 j ?_).symm
+      · simp only [Finset.mem_filter, Finset.mem_Ico] at hj
+        exact Finset.mem_range.2 hj.2
+      · simp only [Finset.mem_range, Finset.mem_filter, Finset.mem_Ico] at hj hj'
+        omega
+    have hg' (j : ℕ) : ‖if j < k then g j else 0‖ ≤ K * ‖x j‖ := by
+      rw [Real.norm_of_nonneg (hx0 j)]
+      split_ifs
+      · exact hgx j
+      · rw [norm_zero]
+        exact mul_nonneg hK (hx0 j)
+    rw [hwin]
+    refine (two_rpow_mul_norm_sum_Ico_le s hg' k N).trans ?_
+    rw [max_eq_left hK]
+    gcongr with j
+    rw [Real.norm_of_nonneg (hx0 j)]
+    exact hxa j
+  -- The terms above `k`.
+  have hhigh : 2 ^ (s * k) * ‖∑' d, g (d + k)‖ ≤ K * T := by
+    have hterm (d : ℕ) : 2 ^ (s * k) * ‖g (d + k)‖ ≤ K * (((2 : ℝ) ^ (-s)) ^ d • a (d + k)) :=
+      calc 2 ^ (s * k) * ‖g (d + k)‖
+          ≤ ((2 : ℝ) ^ (-s)) ^ d * 2 ^ (s * (d + k : ℕ)) * (K * x (d + k)) := by
+            rw [Real.rpow_neg_pow_mul_rpow_mul_natCast_add two_pos]
+            exact mul_le_mul_of_nonneg_left (hgx _) (by positivity)
+        _ = K * (((2 : ℝ) ^ (-s)) ^ d * (2 ^ (s * (d + k : ℕ)) * x (d + k))) := by ring
+        _ ≤ K * (((2 : ℝ) ^ (-s)) ^ d • a (d + k)) := by rw [smul_eq_mul]; gcongr; exact hxa _
+    have hsum' : Summable fun d ↦ ‖g (d + k)‖ :=
+      Summable.of_nonneg_of_le (fun d ↦ norm_nonneg _)
+        (fun d ↦ (le_inv_mul_iff₀ (by positivity)).2 (hterm d))
+        ((hT.summable.mul_left K).mul_left (2 ^ (s * k) : ℝ)⁻¹)
+    refine (mul_le_mul_of_nonneg_left (norm_tsum_le_tsum_norm hsum') (by positivity)).trans ?_
+    exact hasSum_le hterm (hsum'.hasSum.mul_left _) (hT.mul_left K)
+  calc 2 ^ (s * k) * ‖∑' j, g j‖
+      = 2 ^ (s * k) * ‖∑ j ∈ Finset.range k, g j + ∑' d, g (d + k)‖ := by
+        rw [hgs.sum_add_tsum_nat_add k]
+    _ ≤ 2 ^ (s * k) * ‖∑ j ∈ Finset.range k, g j‖ + 2 ^ (s * k) * ‖∑' d, g (d + k)‖ := by
+        rw [← mul_add]
+        exact mul_le_mul_of_nonneg_left (norm_add_le _ _) (by positivity)
+    _ ≤ _ := add_le_add hlow hhigh
 
 end TauCeti
 

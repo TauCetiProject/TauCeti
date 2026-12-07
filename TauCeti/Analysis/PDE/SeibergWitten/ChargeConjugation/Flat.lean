@@ -188,7 +188,7 @@ theorem flatDeformationGauge_neg_positiveHalfSpinorsConjEquiv (e : OrthonormalBa
     rw [← j.toLinearIsometry.inner_map_map_eq_conj]
     simp [LinearIsometryEquiv.map_smulₛₗ]
   simp only [flatDeformationGauge_def, coe_positiveHalfSpinorsConjEquiv_apply, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, fderiv_fun_neg, neg_apply, Finset.sum_neg_distrib, hinner,
+    neg_apply, fderiv_fun_neg, neg_apply, Finset.sum_neg_distrib, hinner,
     conj_re, inner_neg_left, neg_re]
   ring
 

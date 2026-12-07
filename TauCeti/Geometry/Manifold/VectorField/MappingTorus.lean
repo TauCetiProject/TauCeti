@@ -43,12 +43,14 @@ form: `ι_T σ_v = 0` for every form `σ` on `M` preserved by `φ`.
 
 * `TauCeti.SmoothMappingTorus.timeVectorField_mk`: at `[t, x]`, `T` is the image of the unit
   vector `(1, 0)` of `ℝ × M` under the differential of `(t, x) ↦ [t, x]`.
-* `TauCeti.SmoothMappingTorus.contMDiff_timeVectorField`: `T` is a smooth vector field.
+* `TauCeti.SmoothMappingTorus.contMDiff_timeVectorField`: `T` is a `C^n` vector field for every
+  `n ≤ ∞`.
 * `TauCeti.SmoothMappingTorus.isMIntegralCurve_flow`: the orbits of the suspension flow are
   integral curves of `T`.
 * `TauCeti.SmoothMappingTorus.timeForm_timeVectorField`,
   `TauCeti.SmoothMappingTorus.mfderiv_proj_timeVectorField`: `dt(T) = 1` and `dp(T) = 1`.
 * `TauCeti.SmoothMappingTorus.timeVectorField_ne_zero`: `T` vanishes nowhere.
+* `TauCeti.SmoothMappingTorus.timeVectorField_notMem_ker_mfderiv_proj`: `T` is nowhere vertical.
 * `TauCeti.SmoothMappingTorus.isCompl_span_timeVectorField_ker_mfderiv_proj`: the splitting
   `T Y_φ = ℝ T ⊕ ker dp`.
 * `TauCeti.SmoothMappingTorus.projection_ker_mfderiv_proj_apply`: the projection onto `ker dp`
@@ -141,11 +143,13 @@ theorem isMIntegralCurve_flow (y : SmoothMappingTorus φ) :
   rw [uncurry_apply_pair, hT]
   exact hasMFDerivAt_flow_mk φ t x s
 
-/-- The field `T` is a smooth section of the tangent bundle of the mapping torus. -/
-theorem contMDiff_timeVectorField :
-    ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I).tangent ∞
+/-- The field `T` is a `C^n` section of the tangent bundle of the mapping torus, for every
+`n ≤ ∞`. -/
+theorem contMDiff_timeVectorField {n : ℕ∞ω} [ENat.LEInfty n] :
+    ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I).tangent n
       (fun y ↦
         (⟨y, timeVectorField φ y⟩ : TangentBundle (𝓘(ℝ).prod I) (SmoothMappingTorus φ))) := by
+  refine ContMDiff.of_le ?_ ENat.LEInfty.out
   -- This argument follows the proof of `TauCeti.contMDiff_vectorBundleEulerField` in
   -- `TauCeti/Geometry/Manifold/VectorBundle/Euler.lean`, with the suspension flow in place of the
   -- fibre dilation.
@@ -206,6 +210,13 @@ theorem timeVectorField_ne_zero (y : SmoothMappingTorus φ) : timeVectorField φ
   rw [← mfderiv_proj_timeVectorField φ y, hT, map_zero]
   -- The zero of the tangent line `TangentSpace 𝓘(ℝ) _` is the real number `0`.
   rfl
+
+/-- The field `T` is nowhere vertical: `T y ∉ ker dp`, since `dp(T) = 1`. -/
+theorem timeVectorField_notMem_ker_mfderiv_proj (y : SmoothMappingTorus φ) :
+    timeVectorField φ y ∉ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker := by
+  intro h
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, mfderiv_proj_timeVectorField] at h
+  exact one_ne_zero (α := ℝ) h
 
 /-- The splitting `T Y_φ = ℝ T ⊕ V` of the tangent space of the mapping torus into the line
 spanned by the field `T` and the vertical tangent space `V = ker dp`. -/
@@ -283,7 +294,7 @@ theorem interior_timeVectorField_fiberForm {F : Type*} [NormedAddCommGroup F] [N
       rw [mfderiv_snd]
       exact congrArg Prod.snd
         (Manifold.tangentSpaceProdEquiv_symm_apply p ((1 : ℝ), (0 : TangentSpace I p.2))),
-    RoughForm.interior_zero_field, mpullback_zero, mpullback_zero]
+    RoughForm.interior_zero_field, map_zero, map_zero]
 
 /-- A fiber form vanishes whenever `T` fills its first slot:
 `σ_v(T, v₁, …, v_k) = 0` for every form `σ` on `M` preserved by `φ`. -/

@@ -15,6 +15,8 @@ Facts about the sets `s ×ℂ t = {z | z.re ∈ s ∧ z.im ∈ t}` that are used
 periodic under `z ↦ z + 1` or `z ↦ z + i`.
 
 * `Complex.reProdIm_union_right`: `s ×ℂ (t ∪ t') = s ×ℂ t ∪ s ×ℂ t'`.
+* `Complex.conj_bijOn_reProdIm_Ioc`: conjugation bijects a product with a half-open height
+  interval onto the product with the reflected height interval.
 * `Complex.sub_floor_mem_reProdIm`: subtracting the lattice vector `⌊z.re⌋ + ⌊z.im⌋ i` moves `z`
   into the unit square `[0, 1) ×ℂ [0, 1)`.
 * `Function.Periodic.exists_re_eq_and_im_mem_Ico_and_apply_eq`: a map periodic under
@@ -34,6 +36,16 @@ namespace Complex
 theorem reProdIm_union_right (s t t' : Set ℝ) : s ×ℂ (t ∪ t') = s ×ℂ t ∪ s ×ℂ t' := by
   ext z
   simp only [mem_reProdIm, mem_union, and_or_left]
+
+open scoped ComplexConjugate in
+/-- Complex conjugation bijects the product with the height interval `Ioc a b` onto the
+product with the reflected height interval `Ico (-b) (-a)`, keeping the real factor fixed. -/
+theorem conj_bijOn_reProdIm_Ioc {S : Set ℝ} {a b : ℝ} :
+    BijOn (conj : ℂ → ℂ) (S ×ℂ Ioc a b) (S ×ℂ Ico (-b) (-a)) := by
+  have hmem (z : ℂ) : conj z ∈ S ×ℂ Ico (-b) (-a) ↔ z ∈ S ×ℂ Ioc a b := by
+    simp only [mem_reProdIm, conj_re, conj_im, mem_Ico, mem_Ioc, neg_le_neg_iff,
+      neg_lt_neg_iff, and_comm]
+  exact (starRingAut : ℂ ≃+* ℂ).toEquiv.bijOn hmem
 
 /-- Subtracting the lattice vector `⌊z.re⌋ + ⌊z.im⌋ i` moves `z` into the unit square. -/
 theorem sub_floor_mem_reProdIm (z : ℂ) :

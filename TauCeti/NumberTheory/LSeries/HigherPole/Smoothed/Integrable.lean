@@ -19,8 +19,9 @@ after weighting by `delangeWeight` and normalizing by `exp (-a * t)`, for every 
 and center.
 `PoleBoundary.exists_tendsto_integral_regularizedRemainder_mul_triangle` gives the boundary limit of
 the regularized remainder integrated against the Fourier triangle and phase, with a locally
-integrable trace. This makes the undamped smoothing well-defined and supplies a boundary
-integral for the large-center limit in Delange’s argument.
+integrable trace. The theorem
+`PoleBoundary.exists_integrableOn_and_integral_delangeWeight_mul_squaredSinc_sub_eq` uses this trace
+to identify the undamped, model-subtracted smoothing with a boundary integral.
 
 See H. Delange, *Généralisation du théorème de Ikehara* (1954), §3.3.4.
 -/
@@ -94,6 +95,43 @@ private theorem delange_damping_eq (k : ℕ) (a A ε ell T x t : ℝ) :
     -Real.exp (-ε * t) * delangeWeight k t * (A / k.factorial) * t ^ k *
       squaredSinc ell (t - T) * hcancel
 
+namespace HigherPoleTauberian.PoleBoundary
+
+/-- For an almost everywhere nonnegative input on the positive half-line whose Laplace
+transform is `F` to the right of `a`, with `F` satisfying `PoleBoundary`, the smoothing is
+integrable at every center. Its undamped, model-subtracted integral equals the real part of
+the normalized boundary Fourier integral against the triangle, at the bandwidth magnitude. -/
+theorem exists_integrableOn_and_integral_delangeWeight_mul_squaredSinc_sub_eq
+    {α : ℝ → ℝ} {F : ℂ → ℂ} {a A : ℝ} {k : ℕ} (h : PoleBoundary F a k A)
+    (hF : ∀ s : ℂ, a < s.re → HasLaplace (fun t ↦ (α t : ℂ)) s (F s))
+    (hα : 0 ≤ᵐ[volume.restrict (Ioi 0)] α) :
+    ∃ b : ℝ → ℂ, (∀ L : ℝ, 0 < L → IntegrableOn b (Icc (-L) L)) ∧
+      ∀ ell T : ℝ,
+        IntegrableOn (fun t ↦ delangeWeight k t * Real.exp (-a * t) * α t *
+          squaredSinc |ell| (t - T)) (Ioi 0) ∧
+        (∫ t in Ioi 0, (delangeWeight k t * Real.exp (-a * t) * α t -
+          A / k.factorial * (delangeWeight k t * t ^ k)) * squaredSinc |ell| (t - T)) =
+          (1 / (2 * (π : ℂ)) * ∫ y in (-(2 * |ell|))..(2 * |ell|),
+            b y * (((1 - |y| / (2 * |ell|) : ℝ) : ℂ) * cexp (I * y * T))).re := by
+  obtain ⟨b, hb_int, hb⟩ := h.exists_tendsto_integral_regularizedRemainder_mul_triangle
+  refine ⟨b, hb_int, fun ell T ↦ ?_⟩
+  have hpos : ∀ᶠ ε : ℝ in 𝓝[>] 0, 0 < ε := self_mem_nhdsWithin
+  refine integrableOn_and_integral_delangeWeight_mul_sub_mul_pow_mul_squaredSinc_eq_of_tendsto
+    k hα ?_ ?_
+  · refine hpos.mono fun ε hε ↦ ?_
+    refine (integrableOn_exp_mul_delangeWeight_mul_squaredSinc_sub (A := A) k hF hε |ell| T).congr
+      (.of_forall fun t ↦ ?_)
+    exact delange_damping_eq _ _ _ _ _ _ _ _
+  · have hlim := (hb ell T).const_mul (1 / (2 * (π : ℂ)))
+    refine ((continuous_re.tendsto _).comp hlim).congr' (hpos.mono fun ε hε ↦ ?_)
+    symm
+    simp only [Function.comp_apply, ← mul_assoc (regularizedRemainder F a k A _) _ _]
+    rw [← integral_exp_mul_delangeWeight_mul_squaredSinc_sub (A := A) k hF hε (abs_nonneg ell) T,
+      ofReal_re]
+    exact integral_congr_ae (.of_forall fun t ↦ (delange_damping_eq _ _ _ _ _ _ _ _).symm)
+
+end HigherPoleTauberian.PoleBoundary
+
 /-- If a nonnegative function on the half-line has Laplace transform `F` to the right of `a`
 and `F` satisfies `PoleBoundary F a k A`, its `delangeWeight`-weighted squared-sinc smoothing
 at `a` is integrable on `[0, ∞)` for every bandwidth and center. -/
@@ -104,32 +142,8 @@ theorem integrableOn_delangeWeight_mul_exp_mul_squaredSinc_sub {α : ℝ → ℝ
     IntegrableOn (fun t ↦ delangeWeight k t * Real.exp (-a * t) * α t *
       squaredSinc ell (t - T)) (Ici 0) := by
   rw [IntegrableOn, ← restrict_Ioi_eq_restrict_Ici]
-  have he : 0 ≤ |ell| := abs_nonneg ell
-  have hpos : ∀ᶠ ε : ℝ in 𝓝[>] 0, 0 < ε := self_mem_nhdsWithin
-  have hd : ∀ᶠ ε : ℝ in 𝓝[>] 0, IntegrableOn
-      (fun t ↦ Real.exp (-ε * t) *
-        ((delangeWeight k t * Real.exp (-a * t) * α t -
-          A / k.factorial * (delangeWeight k t * t ^ k)) * squaredSinc |ell| (t - T))) (Ioi 0) := by
-    refine hpos.mono fun ε hε ↦ ?_
-    refine (integrableOn_exp_mul_delangeWeight_mul_squaredSinc_sub (A := A) k hF hε |ell| T).congr
-      (.of_forall fun t ↦ ?_)
-    exact delange_damping_eq _ _ _ _ _ _ _ _
-  obtain ⟨b, -, hb⟩ := h.exists_tendsto_integral_regularizedRemainder_mul_triangle
-  have hlim := (hb ell T).const_mul (1 / (2 * (π : ℂ)))
-  have htend := (continuous_re.tendsto _).comp hlim
-  have heq (ε : ℝ) (hε : 0 < ε) :
-      (∫ t in Ioi 0, Real.exp (-ε * t) *
-        ((delangeWeight k t * Real.exp (-a * t) * α t -
-          A / k.factorial * (delangeWeight k t * t ^ k)) * squaredSinc |ell| (t - T))) =
-        (1 / (2 * (π : ℂ)) * ∫ y in (-(2 * |ell|))..(2 * |ell|),
-          regularizedRemainder F a k A ((a : ℂ) + ε + y * I) *
-            (((1 - |y| / (2 * |ell|) : ℝ) : ℂ) * cexp (I * y * T))).re := by
-    simp only [← mul_assoc (regularizedRemainder F a k A _) _ _]
-    rw [← integral_exp_mul_delangeWeight_mul_squaredSinc_sub (A := A) k hF hε he T, ofReal_re]
-    exact integral_congr_ae (.of_forall fun t ↦ (delange_damping_eq _ _ _ _ _ _ _ _).symm)
-  have htend' := htend.congr' (hpos.mono fun ε hε ↦ (heq ε hε).symm)
-  have hi := (integrableOn_and_integral_delangeWeight_mul_sub_mul_pow_mul_squaredSinc_eq_of_tendsto
-    k hα hd htend').1
+  obtain ⟨_, -, hb⟩ := h.exists_integrableOn_and_integral_delangeWeight_mul_squaredSinc_sub_eq hF hα
+  have hi := (hb ell T).1
   have hk : Continuous (fun t : ℝ ↦ squaredSinc ell (t - T)) := by
     fun_prop [continuous_squaredSinc]
   have hi_abs : Integrable (fun t ↦ |squaredSinc ell (t - T)| •

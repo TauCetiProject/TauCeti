@@ -140,14 +140,11 @@ noncomputable def basicOpen (hA : IsAffinoidAlgebra K A) (f : A) :
   carrier := MaximalSpectrum.basicOpen f
   exists_affinoid_cover := by
     obtain ⟨ϖ, hϖ₀, hϖ₁⟩ := NormedField.exists_norm_lt_one K
-    have htop (n : ℕ) :
-        Ideal.span (insert f (Set.range (fun _ : Fin 1 ↦ algebraMap K A (ϖ ^ n)))) = ⊤ :=
-      Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_insert_of_mem _ ⟨0, rfl⟩))
-        ((IsUnit.pow n (Ne.isUnit (norm_pos_iff.mp hϖ₀))).map (algebraMap K A))
-    let S := Set.range fun n : ℕ ↦ AffinoidSubdomain.rational hA (htop n)
+    let S := Set.range fun n : ℕ ↦
+      AffinoidSubdomain.closedSuperlevel hA f (pow_ne_zero n (norm_pos_iff.mp hϖ₀))
     have himg : ((↑) : AffinoidSubdomain K A → Set (MaximalSpectrum A)) '' S =
         Set.range fun n : ℕ ↦ rationalDomain K f (fun _ : Fin 1 ↦ algebraMap K A (ϖ ^ n)) := by
-      ext; simp [S]
+      simp only [S, ← Set.range_comp', AffinoidSubdomain.coe_closedSuperlevel_eq_rationalDomain]
     refine ⟨S, ?_, himg ▸ isAffinoidTestRefined_basicOpen_rationalDomain f hϖ₁⟩
     rw [himg, Set.sUnion_range, ← basicOpen_eq_iUnion_rationalDomain hA f hϖ₁]
 

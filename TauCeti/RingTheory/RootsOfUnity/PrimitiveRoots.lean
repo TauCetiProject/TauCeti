@@ -55,6 +55,10 @@ divisible by `p ^ r` as a product of differences with exponents prime to `p`.
 
 ## Main results
 
+* `IsPrimitiveRoot.zpow_intUnits_injective`: the two signs give different powers of a primitive
+  root of order greater than two.
+* `IsPrimitiveRoot.ratCast_ne`: a primitive root of unity of order greater than two in a field of
+  characteristic zero is not rational.
 * `IsPrimitiveRoot.of_algebraMap_eq_pow`: if `ζ` is a primitive `m * ℓ`-th root of unity and `η`
   maps to `ζ ^ ℓ`, then `η` is a primitive `m`-th root of unity.
 * `IsPrimitiveRoot.autToPow_eq_one_iff`: the cyclotomic character kills an automorphism exactly
@@ -106,6 +110,34 @@ public section
 namespace TauCeti
 
 universe u
+
+/-- If `ζ` has order `a * d`, the exponent of `ζ ^ a` can be reduced modulo `d`. -/
+theorem _root_.IsPrimitiveRoot.pow_mul_eq_pow_mul_mod {M : Type*} [CommMonoid M] {ζ : M}
+    {n a d : ℕ} (hζ : IsPrimitiveRoot ζ n) (had : a * d = n) (k : ℕ) :
+    ζ ^ (a * k) = ζ ^ (a * (k % d)) := by
+  rw [← pow_mod_orderOf ζ (a * k), ← hζ.eq_orderOf, ← had, Nat.mul_mod_mul_left]
+
+/-- The two signs give different powers of a primitive root of order greater than two. -/
+theorem _root_.IsPrimitiveRoot.zpow_intUnits_injective {R : Type*} [DivisionCommMonoid R] {r : R}
+    {m : ℕ} (hr : IsPrimitiveRoot r m) (hm : 2 < m) :
+    Function.Injective (fun s : ℤˣ ↦ r ^ (s : ℤ)) := by
+  have hne : r ≠ r⁻¹ := by
+    intro h
+    apply hr.pow_ne_one_of_pos_of_lt (by decide : (2 : ℕ) ≠ 0) hm
+    have hunit := hr.isUnit (by omega)
+    rwa [pow_two, hunit.mul_eq_one_iff_eq_inv]
+  intro u v huv
+  rcases Int.units_eq_one_or u with rfl | rfl <;>
+    rcases Int.units_eq_one_or v with rfl | rfl <;> simp_all [hne.symm]
+
+/-- A primitive root of unity of order greater than two in a field of characteristic zero is not
+rational: a rational root of unity has order at most two. -/
+theorem _root_.IsPrimitiveRoot.ratCast_ne {K : Type*} [Field K] [CharZero K] {ζ : K} {n : ℕ}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 2 < n) (q : ℚ) : (q : K) ≠ ζ := by
+  rintro rfl
+  have h := (hζ.of_map_of_injective (f := Rat.castHom K) Rat.cast_injective).eq_orderOf
+  have := LinearOrderedRing.orderOf_le_two (x := q)
+  omega
 
 variable {R : Type u} [CommRing R] [IsDomain R]
 

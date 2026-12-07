@@ -225,7 +225,7 @@ theorem derivationComp_invert {R : Type u} [CommRing R] [Ring B] [Algebra R B]
       (AddMonoidAlgebra.domCongrBialgEquiv R R (AddEquiv.neg ℤ)).toBialgHom d = -d := by
   apply (tangentLinearEquiv (R := R) (B := B)).injective
   rw [tangentLinearEquiv_apply, algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom,
-    BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom, domCongrBialgEquiv_neg_apply,
+    BialgEquiv.coe_toBialgHom, domCongrBialgEquiv_neg_apply,
     LaurentPolynomial.invert_T, derivation_T_zsmul, map_zsmul, neg_one_zsmul, map_neg,
     tangentLinearEquiv_apply]
 

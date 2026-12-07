@@ -26,6 +26,12 @@ namespace CategoryTheory.Limits
 
 variable {C : Type u} [Category.{v} C]
 
+/-- Equal morphisms have equal images, whatever the `HasImage` instances. -/
+theorem imageSubobject_congr {X Y : C} {f g : X ⟶ Y} [HasImage f] [HasImage g] (h : f = g) :
+    imageSubobject f = imageSubobject g := by
+  subst h
+  rfl
+
 /-- The kernel subobject of `f` is `⊤` if and only if `f = 0`. -/
 @[simp]
 theorem kernelSubobject_eq_top_iff [HasZeroMorphisms C] {X Y : C} (f : X ⟶ Y) [HasKernel f] :

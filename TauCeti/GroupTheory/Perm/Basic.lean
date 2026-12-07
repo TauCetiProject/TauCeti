@@ -9,7 +9,9 @@ public import TauCeti.Data.Int.Cast.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Data.Finset.Card
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Data.Fintype.Pigeonhole
+import Mathlib.Dynamics.PeriodicPts.Lemmas
 import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.GroupTheory.Perm.ViaEmbedding
 import Mathlib.Tactic.Abel
@@ -76,7 +78,9 @@ function along it equals the total increase (`Equiv.Perm.sum_tsub_comp_eq_sum_co
 permutation fixing every point except possibly one is the identity
 (`Equiv.Perm.eq_one_of_forall_ne_apply_eq_self`), and a type admitting a transposition is
 nontrivial (`Equiv.Perm.IsSwap.nontrivial`, `Equiv.Perm.IsSwap.two_le_card`). A transposition is
-an involution (`Equiv.Perm.IsSwap.mul_self_eq_one`).
+an involution (`Equiv.Perm.IsSwap.mul_self_eq_one`). A nontrivial permutation of a finite linear
+order moves some element strictly upward and some element strictly downward
+(`Equiv.Perm.exists_lt_apply_of_ne_one`, `Equiv.Perm.exists_apply_lt_of_ne_one`).
 -/
 
 public section
@@ -201,6 +205,13 @@ theorem isCycleOn_swap_fiber {α β : Type*} [DecidableEq α] [Subsingleton β] 
   convert Equiv.Perm.isCycleOn_swap (a := a) (b := b) using 1
   ext p
   rcases hα p with rfl | rfl <;> simp [Subsingleton.elim (f _) i]
+
+/-- A permutation any two of whose points lie in the same cycle is one cycle on every fibre of a
+map to a subsingleton. -/
+theorem isCycleOn_fiber_of_forall_sameCycle {α β : Type*} [Subsingleton β]
+    {σ : Equiv.Perm α} (h : ∀ x y, σ.SameCycle x y) (f : α → β) (i : β) :
+    σ.IsCycleOn {p | f p = i} :=
+  ⟨σ.bijOn fun p => by simp [Subsingleton.elim (f _) (f p)], fun x _ y _ => h x y⟩
 
 end TauCeti
 
@@ -940,5 +951,20 @@ theorem IsSwap.two_le_card {α : Type*} [Fintype α] [DecidableEq α] {τ : Perm
     2 ≤ Fintype.card α := by
   have := hτ.nontrivial
   exact Fintype.one_lt_card
+
+/-- A nontrivial permutation of a finite linear order moves some element strictly downward. -/
+theorem exists_apply_lt_of_ne_one {α : Type*} [LinearOrder α] [Finite α] {σ : Perm α}
+    (hσ : σ ≠ 1) : ∃ x, σ x < x := by
+  obtain ⟨x, hx⟩ : ∃ x, σ x ≠ x := by
+    by_contra! h
+    exact hσ (Perm.ext h)
+  obtain ⟨b, -, hb⟩ :=
+    Function.exists_apply_lt_of_mem_periodicPts (σ.injective.mem_periodicPts x) hx
+  exact ⟨b, hb⟩
+
+/-- A nontrivial permutation of a finite linear order moves some element strictly upward. -/
+theorem exists_lt_apply_of_ne_one {α : Type*} [LinearOrder α] [Finite α] {σ : Perm α}
+    (hσ : σ ≠ 1) : ∃ x, x < σ x :=
+  exists_apply_lt_of_ne_one (α := αᵒᵈ) hσ
 
 end Equiv.Perm

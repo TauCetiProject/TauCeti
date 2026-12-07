@@ -705,9 +705,9 @@ theorem abs_energyFormH1_sub_compHyperplaneReflectionL_le (hν : ν ≠ 0)
       (u - W1p.compHyperplaneReflectionL ENNReal.ofNat_ne_top ν c₀ hV u) (φ : W1p mu V 2)| ≤
         2 * ‖F‖ * ‖W1p.gradient (φ : W1p mu V 2)‖ := by
   have hℓ : ∀ v : W1p0 mu (V ⊓ H) 2, ((innerSL ℝ F).comp
-      (W1p.gradientL.comp (w1p0Submodule mu (V ⊓ H) 2).toSubmodule.subtypeL)) v =
+      (W1p.gradient.comp (w1p0Submodule mu (V ⊓ H) 2).toSubmodule.subtypeL)) v =
         ⟪F, W1p.gradient (v : W1p mu (V ⊓ H) 2)⟫_ℝ := fun _ => by
-    simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, W1p.gradientL_apply,
+    simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
       innerSL_apply_apply]
   -- The reflected equation for the Laplacian is the Laplacian itself.
   have hcoeff : MemLp (fun x => energyIntegrand
@@ -723,7 +723,7 @@ theorem abs_energyFormH1_sub_compHyperplaneReflectionL_le (hν : ν ≠ 0)
       W1p mu (V ⊓ H) 2)‖ ≤ 2 * ‖W1p.gradient (φ : W1p mu V 2)‖ := by
     rw [W1p0.coe_restrictSubCompHyperplaneReflectionL]
     refine (W1p.norm_gradient_restrictL_le _ _).trans ?_
-    rw [W1p.gradient_sub, two_mul]
+    rw [map_sub, two_mul]
     refine (norm_sub_le _ _).trans_eq ?_
     rw [W1p.norm_gradient_compHyperplaneReflectionL]
   refine (congrArg abs h).trans_le ((abs_real_inner_le_norm _ _).trans ?_)

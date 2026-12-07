@@ -395,7 +395,7 @@ theorem negativeDiscCharacteristicMap_comp_sublevelPairMap :
           hdim hdim' σ hm hm2 hσi h'.toIsCriticalSubmanifold Θ hg hΘc)
         (h.comp_apply_comapNormalBundlePartialDiffeomorph_of_mem_negativeDiscBundle hn hn' hnr
           hnr' hdim hdim' σ hm hm2 hσi h'.toIsCriticalSubmanifold Θ hg hΘf) ≫
-        sublevelPairMap (f := f ∘ σ) (f' := f) (σ.toHomeomorph : C(M, M'))
+        sublevelPairMap (f := f ∘ σ) (f' := f) σ.toHomeomorph.toContinuousMap
           (fun _ ↦ le_rfl) _ =
       gaugeDiscSpherePairMapOfFiberwise (F := F'') (F' := F'')
           (E := fun s ↦ h'.negativeNormalSpace hn' g' s)

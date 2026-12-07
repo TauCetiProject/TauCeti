@@ -22,6 +22,10 @@ A weight travels with the measure it weights: along a measurable equivalence `e`
 special case of a Radon–Nikodym derivative, in
 `MeasurableEmbedding.map_withDensity_rnDeriv`.
 
+The lemma `MeasurableEquiv.haveLebesgueDecomposition_map` transports existence of a Lebesgue
+decomposition. The lemmas `MeasurableEquiv.singularPart_map` and `MeasurableEquiv.rnDeriv_map`
+describe how its components transform.
+
 Combined with a rescaling law for the measure itself, such as
 `MeasureTheory.Measure.map_linearMap_addHaar_eq_smul_addHaar` on a finite-dimensional real normed
 space, this gives the change-of-variables formula for a density under an invertible affine map.
@@ -57,6 +61,8 @@ requiring the reference measure itself to be sigma-finite.
   weight is the image measure weighted by that weight.
 * `MeasurableEmbedding.map_withDensity_comp`: the same along a measurable embedding, with no
   measurability of the weight.
+* `MeasureTheory.MeasurePreserving.withDensity_comp`: a measure-preserving map carries a measure
+  weighted by a pulled-back weight to the target measure weighted by that weight.
 * `MeasureTheory.Measure.map_add_right_withDensity`: translating a weighted right-invariant
   measure translates the weight.
 * `MeasureTheory.Measure.map_affine_withDensity`: the image of a weighted Haar measure under an
@@ -78,6 +84,8 @@ requiring the reference measure itself to be sigma-finite.
   does not change the mass of that set.
 * `MeasureTheory.absolutelyContinuous_withDensity_ofReal`: a measure is absolutely continuous with
   respect to itself weighted by an almost-everywhere positive real density.
+* `MeasureTheory.absolutelyContinuous_withDensity_coe`: the same for an almost-everywhere positive
+  density in `ℝ≥0`.
 * `MeasureTheory.ae_of_forall_lintegral_ne_top_ae_restrict`: weighted σ-finite localization
   principle reducing a global a.e. goal to restrictions of finite weighted mass.
 * `MeasureTheory.withDensity_eq_iff_of_sigmaFinite_withDensity`: two a.e. measurable densities
@@ -108,7 +116,7 @@ public section
 
 open MeasureTheory
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasurableEmbedding
 
@@ -137,6 +145,60 @@ is arbitrary; no measurability of it is required. -/
 theorem map_withDensity (e : α ≃ᵐ β) (μ : Measure α) (f : α → ℝ≥0∞) :
     (μ.withDensity f).map e = (μ.map e).withDensity fun y => f (e.symm y) := by
   simpa [Function.comp_def] using e.measurableEmbedding.map_withDensity_comp (μ := μ) (f ∘ e.symm)
+
+/-- The transported singular part and Radon–Nikodym density witness a Lebesgue decomposition
+of `μ.map e` with respect to `ν.map e` whenever `μ` has a decomposition with respect to `ν`. -/
+theorem haveLebesgueDecomposition_map_spec (e : α ≃ᵐ β) (μ ν : Measure α)
+    [μ.HaveLebesgueDecomposition ν] :
+    Measurable (fun y ↦ μ.rnDeriv ν (e.symm y)) ∧ (μ.singularPart ν).map e ⟂ₘ ν.map e ∧
+      μ.map e = (μ.singularPart ν).map e +
+        (ν.map e).withDensity (fun y ↦ μ.rnDeriv ν (e.symm y)) := by
+  obtain ⟨hf, hs, hadd⟩ := Measure.haveLebesgueDecomposition_spec μ ν
+  refine ⟨hf.comp e.symm.measurable, e.measurableEmbedding.mutuallySingular_map hs, ?_⟩
+  rw [← e.map_withDensity, ← Measure.map_add _ _ e.measurable, ← hadd]
+
+/-- If `μ` has a Lebesgue decomposition with respect to `ν`, then `μ.map e` has one with respect
+to `ν.map e`. See `MeasurableEquiv.singularPart_map` and `MeasurableEquiv.rnDeriv_map` for the
+transport formulas. -/
+theorem haveLebesgueDecomposition_map (e : α ≃ᵐ β) {μ ν : Measure α}
+    [μ.HaveLebesgueDecomposition ν] : (μ.map e).HaveLebesgueDecomposition (ν.map e) := by
+  obtain ⟨hf, hs, hadd⟩ := e.haveLebesgueDecomposition_map_spec μ ν
+  exact ⟨⟨⟨(μ.singularPart ν).map e, μ.rnDeriv ν ∘ e.symm⟩, hf, hs, hadd⟩⟩
+
+/-- A Lebesgue decomposition exists after mapping both measures by a measurable equivalence
+exactly when it exists before mapping. -/
+theorem haveLebesgueDecomposition_map_iff (e : α ≃ᵐ β) {μ ν : Measure α} :
+    (μ.map e).HaveLebesgueDecomposition (ν.map e) ↔ μ.HaveLebesgueDecomposition ν := by
+  refine ⟨fun h ↦ ?_, fun h ↦ e.haveLebesgueDecomposition_map⟩
+  simpa only [e.map_symm_map] using
+    (e.symm.haveLebesgueDecomposition_map (μ := μ.map e) (ν := ν.map e))
+
+/-- The singular part commutes with pushforward by a measurable equivalence. -/
+theorem singularPart_map (e : α ≃ᵐ β) (μ ν : Measure α) :
+    (μ.map e).singularPart (ν.map e) = (μ.singularPart ν).map e := by
+  by_cases h : μ.HaveLebesgueDecomposition ν
+  · obtain ⟨hf, hs, hadd⟩ := e.haveLebesgueDecomposition_map_spec μ ν
+    exact (Measure.eq_singularPart hf hs hadd).symm
+  · have hm := mt e.haveLebesgueDecomposition_map_iff.mp h
+    simp only [Measure.singularPart_of_not_haveLebesgueDecomposition h,
+      Measure.singularPart_of_not_haveLebesgueDecomposition hm, Measure.map_zero]
+
+/-- The Radon–Nikodym derivative after pushforward by a measurable equivalence pulls back to the
+original derivative almost everywhere against the σ-finite reference measure. -/
+theorem rnDeriv_map (e : α ≃ᵐ β) (μ ν : Measure α) [SigmaFinite ν] :
+    (fun x ↦ (μ.map e).rnDeriv (ν.map e) (e x)) =ᵐ[ν] μ.rnDeriv ν := by
+  have he : MeasurableEmbedding e := e.measurableEmbedding
+  have : SigmaFinite (ν.map e) := he.sigmaFinite_map
+  by_cases h : μ.HaveLebesgueDecomposition ν
+  · obtain ⟨hf, hs, hadd⟩ := e.haveLebesgueDecomposition_map_spec μ ν
+    have hd : (fun y ↦ μ.rnDeriv ν (e.symm y)) =ᵐ[ν.map e] (μ.map e).rnDeriv (ν.map e) :=
+      Measure.eq_rnDeriv hf hs hadd
+    simpa only [Filter.EventuallyEq, e.symm_apply_apply] using
+      he.ae_map_iff.mp hd.symm
+  · have hm := mt e.haveLebesgueDecomposition_map_iff.mp h
+    simp only [Measure.rnDeriv_of_not_haveLebesgueDecomposition h,
+      Measure.rnDeriv_of_not_haveLebesgueDecomposition hm]
+    exact Filter.EventuallyEq.rfl
 
 end MeasurableEquiv
 
@@ -358,6 +420,16 @@ end MeasureTheory.Measure
 
 namespace MeasureTheory
 
+/-- **A measure-preserving map preserves pulled-back weights.** If `f` carries `μ` to `ν` and `g`
+is almost everywhere measurable for `ν`, then `f` carries `μ` weighted by `g ∘ f` to `ν` weighted
+by `g`. -/
+theorem MeasurePreserving.withDensity_comp {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} {f : α → β} (hf : MeasurePreserving f μ ν) {g : β → ℝ≥0∞}
+    (hg : AEMeasurable g ν) :
+    MeasurePreserving f (μ.withDensity (g ∘ f)) (ν.withDensity g) :=
+  ⟨hf.measurable, by
+    rw [Measure.map_withDensity_comp hf.aemeasurable (hf.map_eq ▸ hg), hf.map_eq]⟩
+
 /-- A weight equal to one on a measurable set `s` does not change the mass of `s`. -/
 theorem withDensity_apply_eq_self_of_eqOn_one {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {f : α → ℝ≥0∞} {s : Set α} (hs : MeasurableSet s) (hf : Set.EqOn f 1 s) :
@@ -371,6 +443,14 @@ theorem absolutelyContinuous_withDensity_ofReal {α : Type*} [MeasurableSpace α
     {w : α → ℝ} (hwm : AEMeasurable w μ) (hwpos : ∀ᵐ x ∂μ, 0 < w x) :
     μ ≪ μ.withDensity fun x => ENNReal.ofReal (w x) :=
   withDensity_absolutelyContinuous' hwm.ennreal_ofReal (by simpa using hwpos)
+
+/-- A measure is absolutely continuous with respect to itself weighted by an almost everywhere
+positive density in `ℝ≥0`. -/
+theorem absolutelyContinuous_withDensity_coe {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {ρ : α → ℝ≥0} (hρ : AEMeasurable ρ μ) (hpos : ∀ᵐ x ∂μ, 0 < ρ x) :
+    μ ≪ μ.withDensity fun x ↦ (ρ x : ℝ≥0∞) :=
+  withDensity_absolutelyContinuous' hρ.coe_nnreal_ennreal
+    (hpos.mono fun _ hx ↦ ENNReal.coe_ne_zero.2 hx.ne')
 
 /-- **Weighted σ-finite localization principle.** To prove a property `p` holds `μ`-almost
 everywhere, it suffices to prove it on every measurable set `s` on which `w` has finite Lebesgue

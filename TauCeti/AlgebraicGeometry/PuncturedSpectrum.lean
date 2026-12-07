@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Restrict
 public import Mathlib.AlgebraicGeometry.Scheme
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.RingTheory.KrullDimension.LocalRing
@@ -37,6 +38,8 @@ by finitely many basic opens, so that covers can be described and glued chart by
   maximal ideal is the radical of a finitely generated ideal.
 * `TauCeti.IsLocalRing.isCompact_puncturedSpectrum_of_fg_maximalIdeal`: the special case of a
   finitely generated maximal ideal, in particular of a Noetherian local ring.
+* `TauCeti.IsLocalRing.compactSpace_puncturedSpectrum`: the punctured spectrum of a Noetherian
+  local ring is quasi-compact, as an instance.
 * `TauCeti.IsLocalRing.preimage_puncturedSpectrum`: for an algebra `A'` over `A` whose closed
   point is the only point over the closed point of `Spec A`, the punctured spectrum of `A'` is the
   preimage of that of `A`.
@@ -166,6 +169,12 @@ theorem isCompact_puncturedSpectrum_of_fg_maximalIdeal
     (hfg : (IsLocalRing.maximalIdeal R).FG) :
     IsCompact (SetLike.coe (puncturedSpectrum R) : Set (PrimeSpectrum R)) :=
   isCompact_puncturedSpectrum R hfg (IsLocalRing.maximalIdeal.isMaximal R).isPrime.radical
+
+/-- The punctured spectrum of a Noetherian local ring is quasi-compact. -/
+instance compactSpace_puncturedSpectrum [IsNoetherianRing R] :
+    CompactSpace (puncturedSpectrum R).toScheme :=
+  isCompact_iff_compactSpace.mp
+    (isCompact_puncturedSpectrum_of_fg_maximalIdeal R (IsNoetherian.noetherian _))
 
 section
 

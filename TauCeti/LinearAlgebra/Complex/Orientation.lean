@@ -74,6 +74,8 @@ The real module structure of `E` is an ambient one compatible with the complex s
   conjugate-linear automorphism has the sign of `(-1) ^ n`.
 * `TauCeti.reindex_complexOrientation_complex`: on `ℂ`, the canonical orientation is
   `Complex.orientation`.
+* `Complex.map_equivRealProdLm_orientation`: the real coordinates `z ↦ (Re z, Im z)` carry
+  `Complex.orientation` to the standard orientation of `ℝ × ℝ`.
 * `TauCeti.prod_complexOrientation`: the product of the canonical orientations of `E` and `F` is
   the canonical orientation of `E × F`.
 * `TauCeti.map_prodComm_prod_complexOrientation`: exchanging the factors carries the product of
@@ -151,9 +153,9 @@ theorem det_complexToReal (b c : Basis ι ℂ E) :
   set f : E ≃ₗ[ℂ] E := b.equiv c (Equiv.refl ι)
   have hc : c = b.map f := by simp [f, map_equiv]
   have hcR : ⇑c.complexToReal = (f.restrictScalars ℝ : E →ₗ[ℝ] E) ∘ b.complexToReal := by
-    rw [hc, complexToReal_map, coe_map, LinearEquiv.coe_coe]
+    rw [hc, complexToReal_map, coe_map, LinearEquiv.coe_toLinearMap]
   have hcC : ⇑c = (f : E →ₗ[ℂ] E) ∘ b := by
-    rw [hc, coe_map, LinearEquiv.coe_coe]
+    rw [hc, coe_map, LinearEquiv.coe_toLinearMap]
   rw [hcR, hcC]
   simp only [det_comp, det_self, mul_one]
   exact LinearMap.det_restrictScalars_eq_normSq _
@@ -307,6 +309,25 @@ theorem reindex_complexOrientation_complex :
   rw [Equiv.trans_apply, Basis.reindex_apply, Equiv.symm_apply_apply, Basis.reindex_apply,
     Equiv.symm_apply_apply, hk]
   simp [b]
+
+end TauCeti
+
+namespace Complex
+
+/-- The real coordinates `z ↦ (Re z, Im z)` carry the standard orientation of `ℂ`, given by the
+basis `(1, I)`, to the orientation of `ℝ × ℝ` given by its standard basis `((1, 0), (0, 1))`. -/
+@[simp]
+theorem map_equivRealProdLm_orientation :
+    Orientation.map (Fin 2) Complex.equivRealProdLm Complex.orientation =
+      (Basis.finTwoProd ℝ).orientation := by
+  rw [Complex.orientation, ← Basis.orientation_map]
+  congr 1
+  ext i : 1
+  fin_cases i <;> simp
+
+end Complex
+
+namespace TauCeti
 
 /-! ### Products -/
 

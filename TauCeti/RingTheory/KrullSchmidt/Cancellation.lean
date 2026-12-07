@@ -80,9 +80,9 @@ theorem _root_.LinearEquiv.exists_linearEquiv_isUnit_snd_comp_inr_of_isLocalRing
   have hinv : c'.comp b + d'.comp d = 1 := by
     ext p
     have he : e (0, p) = (b p, d p) := by
-      simp only [b, d, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.inr_apply,
+      simp only [b, d, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.inr_apply,
         LinearMap.fst_apply, LinearMap.snd_apply]
-    simp only [c', d', LinearMap.add_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [c', d', LinearMap.add_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearMap.inl_apply, LinearMap.inr_apply, LinearMap.snd_apply, one_apply_eq_self]
     rw [← Prod.snd_add, ← map_add, Prod.mk_add_mk, add_zero, zero_add, ← he,
       e.symm_apply_apply]

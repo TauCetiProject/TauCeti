@@ -168,7 +168,7 @@ theorem typeABoxDifferential_lTensor_smul_of_act_eq_zero {K : ℕ} (hK : ∀ n, 
       b • N.typeABoxDifferential (Mm.lTensor hB) φ + dB b • φ :=
   N.typeABoxDifferential_lTensor_smul hB Mm (K := K + 1) (fun n hn => by
     rw [(Mm.lTensor hB).matrixAct_eq_zero_of_act_eq_zero Y
-      (Mm.lTensor_act_eq_zero hB (by omega) (hK n (by omega))), _root_.zero_apply]) b φ
+      (Mm.lTensor_act_eq_zero_of_le hB hK n hn), _root_.zero_apply]) b φ
 
 /-- **The box tensor differential of a bounded type `A` module with a type `DD` structure squares
 to zero.** If the operations `m_{n+1}` of `M` vanish for `n ≥ K`, then so do those of `B ⊗ M` for
@@ -176,8 +176,8 @@ to zero.** If the operations `m_{n+1}` of `M` vanish for `n ≥ K`, then so do t
 theorem typeABoxDifferential_typeABoxDifferential_lTensor_of_act_eq_zero {K : ℕ}
     (hK : ∀ n, K ≤ n → Mm.act n = 0) (φ : Y → B ⊗[R] M) :
     N.typeABoxDifferential (Mm.lTensor hB) (N.typeABoxDifferential (Mm.lTensor hB) φ) = 0 :=
-  N.typeABoxDifferential_typeABoxDifferential_of_act_eq_zero (Mm.lTensor hB) (K := K + 1)
-    (fun n hn => Mm.lTensor_act_eq_zero hB (by omega) (hK n (by omega))) φ
+  N.typeABoxDifferential_typeABoxDifferential_of_act_eq_zero (Mm.lTensor hB)
+    (Mm.lTensor_act_eq_zero_of_le hB hK) φ
 
 end LTensor
 
@@ -247,7 +247,7 @@ theorem repr_toBoxRow_apply (φ : N.boxGenerators σ → B) (y : Y) (x : X) :
     (Algebra.TensorProduct.basis B bM).repr (N.toBoxRow σ bM φ y) x =
       if h : σ x = (N.idem y).1 then φ ⟨(x, y), h⟩ else 0 := by
   rw [← Module.Basis.equivFun_apply]
-  simp only [toBoxRow, LinearMap.pi_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  simp only [toBoxRow, LinearMap.pi_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Function.comp_apply, LinearEquiv.apply_symm_apply]
   split_ifs <;> simp [*]
 
@@ -255,7 +255,7 @@ theorem repr_toBoxRow_apply (φ : N.boxGenerators σ → B) (y : Y) (x : X) :
 theorem toBoxRow_apply (φ : N.boxGenerators σ → B) (y : Y) :
     N.toBoxRow σ bM φ y =
       ∑ x, (if h : σ x = (N.idem y).1 then φ ⟨(x, y), h⟩ else 0) ⊗ₜ[R] bM x := by
-  simp only [toBoxRow, LinearMap.pi_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  simp only [toBoxRow, LinearMap.pi_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Function.comp_apply, Module.Basis.equivFun_symm_apply,
     Algebra.TensorProduct.basis_repr_symm_apply']
   refine Finset.sum_congr rfl fun x _ => ?_
