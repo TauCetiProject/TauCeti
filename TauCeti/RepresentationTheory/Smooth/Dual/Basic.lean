@@ -281,7 +281,7 @@ theorem IntertwiningMap.smoothDualMap_exact (f : IntertwiningMap ρ σ)
     Function.Exact g.smoothDualMap f.smoothDualMap := by
   have hfg' : Function.Exact f.toLinearMap g.toLinearMap := by
     intro w
-    simpa only [IntertwiningMap.toLinearMap_apply] using hfg w
+    simpa only [Set.mem_range, IntertwiningMap.toLinearMap_apply] using hfg w
   have halg : Function.Exact g.toLinearMap.dualMap f.toLinearMap.dualMap := by
     rw [LinearMap.exact_iff, LinearMap.ker_dualMap_eq_dualAnnihilator_range,
       LinearMap.range_dualMap_eq_dualAnnihilator_ker_of_surjective _ hg,
