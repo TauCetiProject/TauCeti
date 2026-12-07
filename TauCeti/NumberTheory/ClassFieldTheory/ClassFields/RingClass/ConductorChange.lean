@@ -27,8 +27,8 @@ In an imaginary quadratic field the unit index `u` is `1` as soon as `c > 1`, or
 `D ≠ -3, -4`. Then a new prime `ℓ` gives a layer of degree `ℓ + 1`, `ℓ - 1` or `ℓ` according as `ℓ`
 is inert, split or ramified in `K`, and a repeated prime gives a layer of degree `ℓ`. These are the
 degrees of the layers `K[n ℓ] / K[n]` of the tower of ring class fields over which Kolyvagin's
-derivative operators are formed. At `c = 1` the unit index cannot be dropped: in `ℚ(i)` the layer
-`K[3] / K[1]` has degree `2`, not `3 + 1 = 4`
+derivative operators are formed. When `D = -3` or `-4` the unit index cannot be dropped at `c = 1`:
+in `ℚ(i)` the layer `K[3] / K[1]` has degree `2`, not `3 + 1 = 4`
 (`finrank_ringClassField_intAddMulOrder_three_of_discr_eq_neg_four`).
 
 ## Main results
@@ -36,8 +36,7 @@ derivative operators are formed. At `c = 1` the unit index cannot be dropped: in
 * `finrank_ringClassField_intAddMulOrder_mul_mul_relIndex_of_not_dvd` and
   `finrank_ringClassField_intAddMulOrder_mul_mul_relIndex_of_dvd`: the degree of `K[c ℓ] / K[c]`
   times the unit index, in any quadratic field.
-* `finrank_ringClassField_intAddMulOrder_mul_of_not_dvd_of_one_lt`,
-  `finrank_ringClassField_intAddMulOrder_mul_of_not_dvd_of_discr_ne` and
+* `finrank_ringClassField_intAddMulOrder_mul_of_not_dvd` and
   `finrank_ringClassField_intAddMulOrder_mul_of_dvd`: the degree of `K[c ℓ] / K[c]` in an imaginary
   quadratic field, when the unit index is `1`.
 
@@ -116,12 +115,13 @@ private theorem relIndex_range_unitsMap_intAddMulOrder_mul_eq_one (hK : Module.f
   · simp [h4, h3]
 
 /-- **The degree of a ring class field layer at a new prime, imaginary quadratic case.** For an
-imaginary quadratic field `K` with quadratic character `χ_D`, a conductor `c > 1` and a prime
-`ℓ ∤ c`, `[K[c ℓ] : K[c]] = ℓ - χ_D(ℓ)`: it is `ℓ + 1`, `ℓ - 1` or `ℓ` according as `ℓ` is inert,
-split or ramified in `K`. -/
-theorem finrank_ringClassField_intAddMulOrder_mul_of_not_dvd_of_one_lt
-    (hK : Module.finrank ℚ K = 2) (c ℓ : ℕ) [NeZero c] [Fact ℓ.Prime] (hc : 1 < c)
-    (hℓc : ¬ ℓ ∣ c)
+imaginary quadratic field `K` of discriminant `D` with quadratic character `χ_D`, a conductor `c`
+with `c > 1` or `D ≠ -3, -4`, and a prime `ℓ ∤ c`, `[K[c ℓ] : K[c]] = ℓ - χ_D(ℓ)`: it is `ℓ + 1`,
+`ℓ - 1` or `ℓ` according as `ℓ` is inert, split or ramified in `K`. In particular
+`[K[ℓ] : K[1]] = ℓ + 1` for `ℓ` inert in `K` when `D ≠ -3, -4`. -/
+theorem finrank_ringClassField_intAddMulOrder_mul_of_not_dvd
+    (hK : Module.finrank ℚ K = 2) (c ℓ : ℕ) [NeZero c] [Fact ℓ.Prime]
+    (hu : 1 < c ∨ NumberField.discr K ≠ -4 ∧ NumberField.discr K ≠ -3) (hℓc : ¬ ℓ ∣ c)
     [Algebra (ringClassField (intAddMulOrder K c)) (ringClassField (intAddMulOrder K (c * ℓ)))]
     [IsScalarTower K (ringClassField (intAddMulOrder K c))
       (ringClassField (intAddMulOrder K (c * ℓ)))] :
@@ -129,25 +129,7 @@ theorem finrank_ringClassField_intAddMulOrder_mul_of_not_dvd_of_one_lt
         (ringClassField (intAddMulOrder K (c * ℓ))) : ℤ) =
       ℓ - fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) ℓ := by
   have h := finrank_ringClassField_intAddMulOrder_mul_mul_relIndex_of_not_dvd hK c ℓ hℓc
-  rwa [relIndex_range_unitsMap_intAddMulOrder_mul_eq_one hK c ℓ (.inl hc), Nat.cast_one,
-    mul_one] at h
-
-/-- **The degree of a ring class field layer at a new prime, without exceptional units.** For an
-imaginary quadratic field `K` of discriminant `D ≠ -3, -4` with quadratic character `χ_D`, a
-conductor `c ≥ 1` and a prime `ℓ ∤ c`, `[K[c ℓ] : K[c]] = ℓ - χ_D(ℓ)`. In particular
-`[K[ℓ] : K[1]] = ℓ + 1` for `ℓ` inert in `K`. -/
-theorem finrank_ringClassField_intAddMulOrder_mul_of_not_dvd_of_discr_ne
-    (hK : Module.finrank ℚ K = 2) (h4 : NumberField.discr K ≠ -4)
-    (h3 : NumberField.discr K ≠ -3) (c ℓ : ℕ) [NeZero c] [Fact ℓ.Prime] (hℓc : ¬ ℓ ∣ c)
-    [Algebra (ringClassField (intAddMulOrder K c)) (ringClassField (intAddMulOrder K (c * ℓ)))]
-    [IsScalarTower K (ringClassField (intAddMulOrder K c))
-      (ringClassField (intAddMulOrder K (c * ℓ)))] :
-    (Module.finrank (ringClassField (intAddMulOrder K c))
-        (ringClassField (intAddMulOrder K (c * ℓ))) : ℤ) =
-      ℓ - fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) ℓ := by
-  have h := finrank_ringClassField_intAddMulOrder_mul_mul_relIndex_of_not_dvd hK c ℓ hℓc
-  rwa [relIndex_range_unitsMap_intAddMulOrder_mul_eq_one hK c ℓ (.inr ⟨h4, h3⟩), Nat.cast_one,
-    mul_one] at h
+  rwa [relIndex_range_unitsMap_intAddMulOrder_mul_eq_one hK c ℓ hu, Nat.cast_one, mul_one] at h
 
 /-- **The degree of a ring class field layer at a repeated prime, imaginary quadratic case.** For
 an imaginary quadratic field `K`, a conductor `c` and a prime `ℓ ∣ c`, `[K[c ℓ] : K[c]] = ℓ`. -/
@@ -163,9 +145,9 @@ theorem finrank_ringClassField_intAddMulOrder_mul_of_dvd (hK : Module.finrank �
   have h := finrank_ringClassField_intAddMulOrder_mul_mul_relIndex_of_dvd hK c ℓ hℓc
   rwa [relIndex_range_unitsMap_intAddMulOrder_mul_eq_one hK c ℓ (.inl hc), mul_one] at h
 
-/-- **The unit index cannot be dropped at conductor one.** In an imaginary quadratic field of
-discriminant `-4`, such as `ℚ(i)`, the layer `K[3] / K[1]` has degree `2`: the prime `3` is inert,
-but `[𝓞 Kˣ : O_3ˣ] = 2`, so the degree is `(3 + 1) / 2` rather than `3 + 1`. -/
+/-- **The unit index cannot be dropped at conductor one for `D = -4`.** In an imaginary quadratic
+field of discriminant `-4`, such as `ℚ(i)`, the layer `K[3] / K[1]` has degree `2`: the prime `3`
+is inert, but `[𝓞 Kˣ : O_3ˣ] = 2`, so the degree is `(3 + 1) / 2` rather than `3 + 1`. -/
 theorem finrank_ringClassField_intAddMulOrder_three_of_discr_eq_neg_four
     (hK : Module.finrank ℚ K = 2) (hD : NumberField.discr K = -4)
     [Algebra (ringClassField (intAddMulOrder K 1)) (ringClassField (intAddMulOrder K 3))]

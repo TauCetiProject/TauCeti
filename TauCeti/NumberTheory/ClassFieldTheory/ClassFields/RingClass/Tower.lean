@@ -90,44 +90,24 @@ theorem restrictNormalHom_inclusion_ringClassArtinEquiv (h : O.toSubalgebra ≤ 
 
 /-! ### The relative Galois group -/
 
-/-- Under `ringClassArtinEquiv O`, the kernel of extension `Pic O → Pic O'` maps onto the range of
-scalar restriction `Gal(ringClassField O / ringClassField O') →* Gal(ringClassField O / K)`. -/
-private theorem map_ker_mapPic_ringClassArtinEquiv (h : O.toSubalgebra ≤ O'.toSubalgebra)
-    [Algebra (ringClassField O') (ringClassField O)]
-    [IsScalarTower K (ringClassField O') (ringClassField O)] :
-    (Hom.ofLE h).mapPic.ker.map
-        (ringClassArtinEquiv O : Pic O →* Gal(ringClassField O/K)) =
-      (AlgEquiv.restrictScalarsHom (S := ringClassField O') (A := ringClassField O) K).range := by
-  rw [AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom K (ringClassField O')
-    (ringClassField O)]
-  ext σ
-  obtain ⟨x, rfl⟩ := (ringClassArtinEquiv O).surjective σ
-  rw [Subgroup.mem_map, MonoidHom.mem_ker, restrictNormalHom_ringClassArtinEquiv h]
-  refine ⟨fun ⟨y, hy, hyx⟩ ↦ ?_, fun hx ↦ ⟨x, ?_, rfl⟩⟩
-  · obtain rfl := (ringClassArtinEquiv O).injective hyx
-    simp [MonoidHom.mem_ker.mp hy]
-  · exact MonoidHom.mem_ker.mpr ((ringClassArtinEquiv O').injective (by simpa using hx))
-
 /-- **Relative reciprocity in the tower of ring class fields**: for orders `O ⊆ O'`, the Artin map
 of `ringClassField O` identifies the kernel of extension `Pic O → Pic O'` with the relative Galois
-group `Gal(ringClassField O / ringClassField O')`. -/
+group `Gal(ringClassField O / ringClassField O')`. This is `MonoidHom.kerEquivOfRestrictNormalHom`
+for the restriction square `restrictNormalHom_ringClassArtinEquiv`. -/
 def kerMapPicArtinEquiv (h : O.toSubalgebra ≤ O'.toSubalgebra)
     [Algebra (ringClassField O') (ringClassField O)]
     [IsScalarTower K (ringClassField O') (ringClassField O)] :
     (Hom.ofLE h).mapPic.ker ≃* Gal(ringClassField O/ringClassField O') :=
-  (((ringClassArtinEquiv O).subgroupMap (Hom.ofLE h).mapPic.ker).trans
-    (MulEquiv.subgroupCongr (map_ker_mapPic_ringClassArtinEquiv h))).trans
-    (MonoidHom.ofInjective
-      (AlgEquiv.restrictScalarsHom_injective
-        (S := ringClassField O') (A := ringClassField O) K)).symm
+  (Hom.ofLE h).mapPic.kerEquivOfRestrictNormalHom (ringClassArtinEquiv O) (ringClassArtinEquiv O')
+    (ringClassArtinEquiv O').injective (restrictNormalHom_ringClassArtinEquiv h)
 
 /-- Restricting scalars of `kerMapPicArtinEquiv h x` to `K` recovers `ringClassArtinEquiv O x`. -/
 @[simp]
 theorem restrictScalars_kerMapPicArtinEquiv (h : O.toSubalgebra ≤ O'.toSubalgebra)
     [Algebra (ringClassField O') (ringClassField O)]
     [IsScalarTower K (ringClassField O') (ringClassField O)] (x : (Hom.ofLE h).mapPic.ker) :
-    (kerMapPicArtinEquiv h x).restrictScalars K = ringClassArtinEquiv O x := by
-  rw [← AlgEquiv.restrictScalarsHom_apply K]; simp [kerMapPicArtinEquiv]
+    (kerMapPicArtinEquiv h x).restrictScalars K = ringClassArtinEquiv O x :=
+  MonoidHom.restrictScalars_kerEquivOfRestrictNormalHom _ _ _ _ _ x
 
 /-- Pointwise evaluation of `kerMapPicArtinEquiv` agrees with `ringClassArtinEquiv O`. -/
 @[simp]
@@ -144,9 +124,9 @@ theorem finrank_ringClassField_ringClassField (h : O.toSubalgebra ≤ O'.toSubal
     [Algebra (ringClassField O') (ringClassField O)]
     [IsScalarTower K (ringClassField O') (ringClassField O)] :
     Module.finrank (ringClassField O') (ringClassField O) =
-      Nat.card (Hom.ofLE h).mapPic.ker := by
-  have := IsGalois.tower_top_of_isGalois K (ringClassField O') (ringClassField O)
-  have := FiniteDimensional.right K (ringClassField O') (ringClassField O)
-  rw [← IsGalois.card_aut_eq_finrank, Nat.card_congr (kerMapPicArtinEquiv h).symm.toEquiv]
+      Nat.card (Hom.ofLE h).mapPic.ker :=
+  (Hom.ofLE h).mapPic.finrank_eq_natCard_ker_of_restrictNormalHom (ringClassArtinEquiv O)
+    (ringClassArtinEquiv O') (ringClassArtinEquiv O').injective
+    (restrictNormalHom_ringClassArtinEquiv h)
 
 end TauCeti.ClassFieldTheory
