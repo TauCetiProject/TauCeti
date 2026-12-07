@@ -573,7 +573,8 @@ theorem transportAlong_symm_transportAlong {x : X} {γ₀ : Ω X x}
   have hΦ (μ : I) (q : I × I) : Φ μ q = F (H (μ, q.1), q.2) := (rfl)
   have h₀ : Φ 0 = F.trans F.symm := HomotopyWith.ext fun q ↦ by
     rw [hΦ, hH₀, HomotopyWith.trans_apply, Path.trans_apply]
-    split_ifs <;> rfl
+    split_ifs <;>
+      simp only [HomotopyWith.symm_apply, Path.symm_apply, Path.id_apply, Function.comp_apply]
   have h₁ : Φ 1 = HomotopyWith.refl (P := fun g : C(I, X) => g 0 = g 1) γ₀.toContinuousMap
       (γ₀.source.trans γ₀.target.symm) := HomotopyWith.ext fun q ↦ by
     simp [hΦ, hH₁]
