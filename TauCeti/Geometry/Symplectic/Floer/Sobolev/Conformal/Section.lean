@@ -51,7 +51,11 @@ Sard–Smale theorems are applied for Floer solutions on surfaces with cylindric
   components only: they make `w + ξ` a weak solution once `fderiv ℝ w` is the weak derivative of
   `w`, for instance for `w` continuously differentiable on `U`, which is not assumed here, and the
   jet components of `x` are the orthonormal weak derivatives of its value `e x`, as on
-  `TauCeti.ConformalSobolev.W1p`; a general `X` need not consist of such jets.
+  `TauCeti.ConformalSobolev.W1p`; a general `X` need not consist of such jets. The section only
+  depends on `w` and `∂t w` almost everywhere
+  (`TauCeti.SymplecticForm.floerConformalSection_congr_ae`). Changing `w` on a closed null set,
+  such as the punctures of a pair of pants, leaves both unchanged almost everywhere, so it does not
+  change the section.
 * **Regularity.** For coefficients with bounded, uniformly continuous derivatives in the value, the
   section is strictly differentiable, with derivative the linearization
   `TauCeti.quasilinearLinearization` of its coefficients
@@ -193,6 +197,16 @@ theorem floerConformalSection_zero (ω : SymplecticForm V) (ρ : ℝ × ℝ → 
     (w : ℝ × ℝ → V) :
     ω.floerConformalSection ρ e J Ks Kt w 0 = 0 :=
   quasilinearSection_zero
+
+/-- **The conformal Floer section only sees the reference map almost everywhere.** If `w = w'` and
+`∂t w = ∂t w'` almost everywhere, the conformal Floer sections around `w` and `w'` agree. -/
+theorem floerConformalSection_congr_ae (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
+    (e : X →L[ℝ] (ℝ × ℝ →ᵇ V)) (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ)
+    {w w' : ℝ × ℝ → V} (hw : w =ᵐ[μ] w')
+    (hdw : ∀ᵐ z ∂μ, fderiv ℝ w z (0, 1) = fderiv ℝ w' z (0, 1)) :
+    ω.floerConformalSection ρ e J Ks Kt w = ω.floerConformalSection ρ e J Ks Kt w' := by
+  rw [floerConformalSection_def, floerConformalSection_def]
+  exact quasilinearSection_congr_ae hw (hdw.mono fun z hz ↦ by simp only [hz])
 
 /-- For the flat weight `ρ = 1`, the conformal Floer section is the Floer section
 `TauCeti.SymplecticForm.floerSection`. -/

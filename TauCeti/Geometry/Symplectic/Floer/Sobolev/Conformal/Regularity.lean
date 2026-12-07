@@ -40,6 +40,20 @@ classical solutions, as regular as the data, as
   so the equation holds almost everywhere on `U`, and the Floer operator of a `C¹` map is
   continuous.
 
+* **Solutions in jet form.** The same holds for the solutions `u = w + ξ` of the Floer equation in
+  jet form in the orthonormal frame,
+  `ρ^(-1/2) ∂s w + ξ_s + J(u) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(u) = 0` almost everywhere, around
+  any `C¹` reference map `w`, which need not solve the Floer equation: these are the solutions found
+  by the Newton iteration near an approximate solution
+  (`TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floerConformal_add`), such as a pre-glued
+  map. They are of class `C^ℓ` on `U`
+  (`TauCeti.SymplecticForm.contDiffOn_add_continuousValue_of_ae_floerConformal`) and solve the
+  Floer equation at every point of `U`
+  (`floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal`, in the namespace
+  `TauCeti.SymplecticForm`). Multiplying the equation by `√ρ` turns it into the weak equation
+  (`TauCeti.SymplecticForm.inv_sqrt_smul_floer_eq_zero_iff`), and only the `C¹` regularity of `w`
+  enters the weak derivative of `u`.
+
 So the zeros of `floerConformalSection`, such as those in the charts of
 `TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_floerConformalSection_eq_zero`, are
 `C^ℓ` classical Floer solutions under the hypotheses above, and smooth when the data are smooth,
@@ -98,6 +112,126 @@ private theorem ae_floer_of_floerConformalSection_eq_zero
       hJ.continuousOn hGc hρ.isWeight.aemeasurable (hU.mono fun z hz ↦ hρ.isWeight.pos z hz)
       hwm hwB hJC hJL hGL hFw x).1 hx)
 
+/-- A solution of the Floer equation in jet form, read in the orthonormal frame of the conformal
+metric almost everywhere for the area measure, solves it weakly almost everywhere on `U` for
+Lebesgue measure, with the weak derivatives `√ρ ξ_s`, `√ρ ξ_t` of the increment. -/
+private theorem ae_floer_of_ae_floerConformal (hρ : HasBoundedGeometry U ρ)
+    {x : ConformalSobolev.W1p V U ρ p}
+    (hx : ∀ᵐ z ∂areaMeasure U ρ,
+      (√(ρ z))⁻¹ • fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 +
+          J z (w z + continuousValue p hρ x z)
+            ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
+        ω.floerConformalZerothOrder ρ J Ks Kt z (w z + continuousValue p hρ x z) = 0) :
+    ∀ᵐ z ∂volume.restrict U,
+      fderiv ℝ w z (1, 0) + √(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 -
+          ω.hamiltonianVectorField (Ks z) (w z + continuousValue p hρ x z) +
+        J z (w z + continuousValue p hρ x z)
+          (fderiv ℝ w z (0, 1) + √(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2 -
+            ω.hamiltonianVectorField (Kt z) (w z + continuousValue p hρ x z)) = 0 := by
+  refine hρ.isWeight.volume_restrict_absolutelyContinuous.ae_le ?_
+  filter_upwards [hx, ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet] with z hz hzU
+  rw [floerConformalZerothOrder_def, floerZerothOrder_def] at hz
+  exact (inv_sqrt_smul_floer_eq_zero_iff (hρ.isWeight.pos z hzU) _ _ _ _ _ _ _).1 hz
+
+/-- **Elliptic regularity from the weak Floer equation.** If `w` is `C¹` on `U` and `u = w + ξ`,
+with `ξ` the continuous value of `x ∈ W^{1,p}_0(U, V)`, solves the Floer equation weakly almost
+everywhere on `U`, with the weak derivatives `√ρ ξ_s`, `√ρ ξ_t` of `ξ`, then `u` is as regular as
+the data. -/
+private theorem contDiffOn_add_continuousValue_of_ae_floer
+    (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞) {ℓ : ℕ∞}
+    (hJ : ContDiffOn ℝ ℓ (uncurry J) (U ×ˢ Set.univ))
+    (hKs : ContDiffOn ℝ (ℓ + 1) (uncurry Ks) (U ×ˢ Set.univ))
+    (hKt : ContDiffOn ℝ (ℓ + 1) (uncurry Kt) (U ×ˢ Set.univ)) (hw : ContDiffOn ℝ 1 w U)
+    {x : ConformalSobolev.W1p V U ρ p}
+    (hJ2 : ∀ᵐ z ∂areaMeasure U ρ,
+      J z (w z + continuousValue p hρ x z) * J z (w z + continuousValue p hρ x z) = -1)
+    (hE : ∀ᵐ z ∂volume.restrict U,
+      fderiv ℝ w z (1, 0) + √(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 -
+          ω.hamiltonianVectorField (Ks z) (w z + continuousValue p hρ x z) +
+        J z (w z + continuousValue p hρ x z)
+          (fderiv ℝ w z (0, 1) + √(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2 -
+            ω.hamiltonianVectorField (Kt z) (w z + continuousValue p hρ x z)) = 0) :
+    ContDiffOn ℝ ℓ (fun z ↦ w z + continuousValue p hρ x z) U := by
+  have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
+  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
+    rw [Measure.volume_eq_prod]
+    infer_instance
+  have hUo := hρ.isWeight.isOpen
+  -- The weak derivative of `u = w + ξ` on `U` is `Dw + Dξ`, locally in `Lᵖ`.
+  have hDu := (hw.hasWeakFDerivOn_fderiv (μ := volume) (Ω := ⟨U, hUo⟩)).add
+    (ConformalSobolev.hasWeakFDerivOn_continuousValue hρ hp hpt x)
+  have hDuloc := (hw.continuousOn_fderiv_of_isOpen hUo le_rfl).memLpLoc.add
+    (ConformalSobolev.memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p hρ.isWeight x)
+  -- The bootstrap takes the coefficient `J` in the unfolded form `fun y ↦ J y.1 y.2`.
+  have hJ' : ContDiffOn ℝ ℓ (fun y : (ℝ × ℝ) × V ↦ J y.1 y.2) (U ×ˢ Set.univ) := by
+    rwa [uncurry_def] at hJ
+  -- `u` solves `∂s u + J(z, u) ∂t u + G(z, u) = 0` weakly on `U`.
+  refine contDiffOn_of_hasWeakFDerivOn_of_ae_add_eq_zero hp (Ω := ⟨U, hUo⟩)
+    (hUo.prod isOpen_univ) hJ' (ω.contDiffOn_uncurry_floerZerothOrder hUo hJ hKs hKt)
+    (hw.continuousOn.add (continuousValue p hρ x).continuous.continuousOn)
+    (fun z hz ↦ ⟨hz, Set.mem_univ _⟩) hDu hDuloc
+    (hρ.isWeight.volume_restrict_absolutelyContinuous.ae_le hJ2) ?_
+  filter_upwards [hE] with z hz
+  rw [← hz, floerZerothOrder_def]
+  simp only [Pi.add_apply, add_apply, ContinuousLinearMap.smulRight_apply,
+    ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', one_smul, zero_smul, add_zero,
+    zero_add, map_add, map_sub]
+  abel
+
+/-- **Weak Floer solutions are classical.** Under the hypotheses of
+`contDiffOn_add_continuousValue_of_ae_floer` for `C¹` data, the `C¹` map `u = w + ξ` solves the
+Floer equation at every point of `U`. -/
+private theorem floerOperator_add_continuousValue_eq_zero_of_ae_floer
+    (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
+    (hJ : ContDiffOn ℝ 1 (uncurry J) (U ×ˢ Set.univ))
+    (hKs : ContDiffOn ℝ 2 (uncurry Ks) (U ×ˢ Set.univ))
+    (hKt : ContDiffOn ℝ 2 (uncurry Kt) (U ×ˢ Set.univ)) (hw : ContDiffOn ℝ 1 w U)
+    {x : ConformalSobolev.W1p V U ρ p}
+    (hJ2 : ∀ᵐ z ∂areaMeasure U ρ,
+      J z (w z + continuousValue p hρ x z) * J z (w z + continuousValue p hρ x z) = -1)
+    (hE : ∀ᵐ z ∂volume.restrict U,
+      fderiv ℝ w z (1, 0) + √(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 -
+          ω.hamiltonianVectorField (Ks z) (w z + continuousValue p hρ x z) +
+        J z (w z + continuousValue p hρ x z)
+          (fderiv ℝ w z (0, 1) + √(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2 -
+            ω.hamiltonianVectorField (Kt z) (w z + continuousValue p hρ x z)) = 0)
+    {z : ℝ × ℝ} (hz : z ∈ U) :
+    ω.floerOperator J Ks Kt (fun z ↦ w z + continuousValue p hρ x z) z = 0 := by
+  have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
+  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
+    rw [Measure.volume_eq_prod]
+    infer_instance
+  have hUo := hρ.isWeight.isOpen
+  set ξ := continuousValue p hρ x
+  set u : ℝ × ℝ → V := fun z ↦ w z + ξ z
+  have hu : ContDiffOn ℝ 1 u U :=
+    contDiffOn_add_continuousValue_of_ae_floer hρ hp hpt hJ hKs hKt hw hJ2 hE
+  have hξ : ContDiffOn ℝ 1 (ξ : ℝ × ℝ → V) U :=
+    (hu.sub hw).congr fun z _ ↦ by simp [u]
+  -- The classical derivative of `ξ` is its weak derivative, whose components are `√ρ ξ_s` and
+  -- `√ρ ξ_t`, so the Floer equation holds almost everywhere on `U`.
+  have hDeq := (hξ.hasWeakFDerivOn_fderiv (μ := volume) (Ω := ⟨U, hUo⟩)).ae_eq
+    (ConformalSobolev.hasWeakFDerivOn_continuousValue hρ hp hpt x)
+  have hFae : ∀ᵐ z ∂volume.restrict U, ω.floerOperator J Ks Kt u z = 0 := by
+    filter_upwards [hE, hDeq, ae_restrict_mem hUo.measurableSet] with z hz hDz hzU
+    rw [floerOperator_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
+      fderiv_fun_add ((hw.differentiableOn one_ne_zero).differentiableAt (hUo.mem_nhds hzU))
+        ((hξ.differentiableOn one_ne_zero).differentiableAt (hUo.mem_nhds hzU)),
+      add_apply, add_apply, hDz]
+    refine Eq.trans ?_ hz
+    simp [u, ξ]
+  -- The Floer operator of the `C¹` map `u` is continuous on `U`, so it vanishes everywhere there.
+  have hd := hu.continuousOn_fderiv_of_isOpen hUo le_rfl
+  have hpt' : ContinuousOn (fun z : ℝ × ℝ ↦ (z, u z)) U := continuousOn_id.prodMk hu.continuousOn
+  have hmaps : Set.MapsTo (fun z : ℝ × ℝ ↦ (z, u z)) U (U ×ˢ Set.univ) :=
+    fun z hz ↦ ⟨hz, Set.mem_univ _⟩
+  have hFc : ContinuousOn (ω.floerOperator J Ks Kt u) U :=
+    (((hd.clm_apply continuousOn_const).add ((hJ.continuousOn.comp hpt' hmaps).clm_apply
+      (hd.clm_apply continuousOn_const))).add
+        ((ω.contDiffOn_uncurry_floerZerothOrder hUo hJ hKs hKt).continuousOn.comp hpt' hmaps)).congr
+      fun z _ ↦ floerOperator_eq_add_floerZerothOrder ω J Ks Kt u z
+  exact Measure.eqOn_open_of_ae_eq hFae hUo hFc continuousOn_const hz
+
 /-- **Zeros of the conformal Floer section are as regular as the data.** Let `2 < p < ∞`, let `ρ`
 have bounded geometry on `U` and `1 ≤ ℓ ≤ ∞`. Let `w` be of class `C^ℓ` on `U`, `J` of class `C^ℓ`
 and `K_s`, `K_t` of class `C^(ℓ+1)` jointly on `U × V`, let `ρ^(-1/2) ∂t w` and `J` be bounded,
@@ -118,34 +252,10 @@ theorem contDiffOn_add_continuousValue_of_floerConformalSection_eq_zero
     (hJ2 : ∀ᵐ z ∂areaMeasure U ρ,
       J z (w z + continuousValue p hρ x z) * J z (w z + continuousValue p hρ x z) = -1)
     (hx : ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w x = 0) :
-    ContDiffOn ℝ ℓ (fun z ↦ w z + continuousValue p hρ x z) U := by
-  have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
-  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
-    rw [Measure.volume_eq_prod]
-    infer_instance
-  have hUo := hρ.isWeight.isOpen
-  have hw1 : ContDiffOn ℝ 1 w U := hw.of_le (by exact_mod_cast hℓ)
-  -- The weak derivative of `u = w + ξ` on `U` is `Dw + Dξ`, locally in `Lᵖ`.
-  have hDu := (hw1.hasWeakFDerivOn_fderiv (μ := volume) (Ω := ⟨U, hUo⟩)).add
-    (ConformalSobolev.hasWeakFDerivOn_continuousValue hρ hp hpt x)
-  have hDuloc := (hw1.continuousOn_fderiv_of_isOpen hUo le_rfl).memLpLoc.add
-    (ConformalSobolev.memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p hρ.isWeight x)
-  -- The bootstrap takes the coefficient `J` in the unfolded form `fun y ↦ J y.1 y.2`.
-  have hJ' : ContDiffOn ℝ ℓ (fun y : (ℝ × ℝ) × V ↦ J y.1 y.2) (U ×ˢ Set.univ) := by
-    rwa [uncurry_def] at hJ
-  -- `u` solves `∂s u + J(z, u) ∂t u + G(z, u) = 0` weakly on `U`.
-  refine contDiffOn_of_hasWeakFDerivOn_of_ae_add_eq_zero hp (Ω := ⟨U, hUo⟩)
-    (hUo.prod isOpen_univ) hJ' (ω.contDiffOn_uncurry_floerZerothOrder hUo hJ hKs hKt)
-    (hw.continuousOn.add (continuousValue p hρ x).continuous.continuousOn)
-    (fun z hz ↦ ⟨hz, Set.mem_univ _⟩) hDu hDuloc
-    (hρ.isWeight.volume_restrict_absolutelyContinuous.ae_le hJ2) ?_
-  filter_upwards [ae_floer_of_floerConformalSection_eq_zero hρ hp hpt hJ hKs hKt hw.continuousOn
-    hwB hJC hJL hGL hFw hx] with z hz
-  rw [← hz, floerZerothOrder_def]
-  simp only [Pi.add_apply, add_apply, ContinuousLinearMap.smulRight_apply,
-    ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', one_smul, zero_smul, add_zero,
-    zero_add, map_add, map_sub]
-  abel
+    ContDiffOn ℝ ℓ (fun z ↦ w z + continuousValue p hρ x z) U :=
+  contDiffOn_add_continuousValue_of_ae_floer hρ hp hpt hJ hKs hKt (hw.of_le (by exact_mod_cast hℓ))
+    hJ2 (ae_floer_of_floerConformalSection_eq_zero hρ hp hpt hJ hKs hKt hw.continuousOn hwB hJC
+      hJL hGL hFw hx)
 
 /-- **Zeros of the conformal Floer section are classical solutions.** Under the hypotheses of
 `TauCeti.SymplecticForm.contDiffOn_add_continuousValue_of_floerConformalSection_eq_zero`, the
@@ -166,44 +276,61 @@ theorem floerOperator_add_continuousValue_eq_zero_of_floerConformalSection_eq_ze
     (hx : ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w x = 0) {z : ℝ × ℝ}
     (hz : z ∈ U) :
     ω.floerOperator J Ks Kt (fun z ↦ w z + continuousValue p hρ x z) z = 0 := by
-  have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
-  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
-    rw [Measure.volume_eq_prod]
-    infer_instance
-  have hUo := hρ.isWeight.isOpen
   have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
-  set ξ := continuousValue p hρ x
-  set u : ℝ × ℝ → V := fun z ↦ w z + ξ z
-  have hu : ContDiffOn ℝ 1 u U :=
-    (contDiffOn_add_continuousValue_of_floerConformalSection_eq_zero hρ hp hpt hℓ hJ hKs hKt hw
-      hwB hJC hJL hGL hFw hJ2 hx).of_le hℓ'
-  have hw1 : ContDiffOn ℝ 1 w U := hw.of_le hℓ'
-  have hξ : ContDiffOn ℝ 1 (ξ : ℝ × ℝ → V) U :=
-    (hu.sub hw1).congr fun z _ ↦ by simp [u]
-  -- The classical derivative of `ξ` is its weak derivative, whose components are `√ρ ξ_s` and
-  -- `√ρ ξ_t`, so the Floer equation holds almost everywhere on `U`.
-  have hDeq := (hξ.hasWeakFDerivOn_fderiv (μ := volume) (Ω := ⟨U, hUo⟩)).ae_eq
-    (ConformalSobolev.hasWeakFDerivOn_continuousValue hρ hp hpt x)
-  have hFae : ∀ᵐ z ∂volume.restrict U, ω.floerOperator J Ks Kt u z = 0 := by
-    filter_upwards [ae_floer_of_floerConformalSection_eq_zero hρ hp hpt hJ hKs hKt
-      hw.continuousOn hwB hJC hJL hGL hFw hx, hDeq, ae_restrict_mem hUo.measurableSet]
-      with z hz hDz hzU
-    rw [floerOperator_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
-      fderiv_fun_add ((hw1.differentiableOn one_ne_zero).differentiableAt (hUo.mem_nhds hzU))
-        ((hξ.differentiableOn one_ne_zero).differentiableAt (hUo.mem_nhds hzU)),
-      add_apply, add_apply, hDz]
-    refine Eq.trans ?_ hz
-    simp [u, ξ]
-  -- The Floer operator of the `C¹` map `u` is continuous on `U`, so it vanishes everywhere there.
-  have hd := hu.continuousOn_fderiv_of_isOpen hUo le_rfl
-  have hpt' : ContinuousOn (fun z : ℝ × ℝ ↦ (z, u z)) U := continuousOn_id.prodMk hu.continuousOn
-  have hmaps : Set.MapsTo (fun z : ℝ × ℝ ↦ (z, u z)) U (U ×ˢ Set.univ) :=
-    fun z hz ↦ ⟨hz, Set.mem_univ _⟩
-  have hFc : ContinuousOn (ω.floerOperator J Ks Kt u) U :=
-    (((hd.clm_apply continuousOn_const).add ((hJ.continuousOn.comp hpt' hmaps).clm_apply
-      (hd.clm_apply continuousOn_const))).add
-        ((ω.contDiffOn_uncurry_floerZerothOrder hUo hJ hKs hKt).continuousOn.comp hpt' hmaps)).congr
-      fun z _ ↦ floerOperator_eq_add_floerZerothOrder ω J Ks Kt u z
-  exact Measure.eqOn_open_of_ae_eq hFae hUo hFc continuousOn_const hz
+  have h2 : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ↑(ℓ + 1) := WithTop.coe_le_coe.2 (add_le_add_left hℓ 1)
+  exact floerOperator_add_continuousValue_eq_zero_of_ae_floer hρ hp hpt (hJ.of_le hℓ')
+    (hKs.of_le h2) (hKt.of_le h2) (hw.of_le hℓ') hJ2
+    (ae_floer_of_floerConformalSection_eq_zero hρ hp hpt hJ hKs hKt hw.continuousOn hwB hJC hJL hGL
+      hFw hx) hz
+
+/-- **Solutions in jet form are as regular as the data.** Let `2 < p < ∞`, let `ρ` have bounded
+geometry on `U` and `ℓ ≤ ∞`. Let `w` be `C¹` on `U`, `J` of class `C^ℓ` and `K_s`, `K_t` of class
+`C^(ℓ+1)` jointly on `U × V`. If `u = w + ξ`, with `ξ` the continuous value of
+`x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}_0(U, V)`, solves the Floer equation in jet form in the orthonormal
+frame almost everywhere,
+`ρ^(-1/2) ∂s w + ξ_s + J(u) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(u) = 0`, as the solutions of the
+Newton iteration `TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floerConformal_add` do, and
+`J(z, u z)² = -1`, then `u` is of class `C^ℓ` on `U`. Unlike
+`TauCeti.SymplecticForm.contDiffOn_add_continuousValue_of_floerConformalSection_eq_zero`, `w`
+need not solve the Floer equation: it is any `C¹` reference map, such as a pre-glued map. -/
+theorem contDiffOn_add_continuousValue_of_ae_floerConformal
+    (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞) {ℓ : ℕ∞}
+    (hJ : ContDiffOn ℝ ℓ (uncurry J) (U ×ˢ Set.univ))
+    (hKs : ContDiffOn ℝ (ℓ + 1) (uncurry Ks) (U ×ˢ Set.univ))
+    (hKt : ContDiffOn ℝ (ℓ + 1) (uncurry Kt) (U ×ˢ Set.univ)) (hw : ContDiffOn ℝ 1 w U)
+    {x : ConformalSobolev.W1p V U ρ p}
+    (hJ2 : ∀ᵐ z ∂areaMeasure U ρ,
+      J z (w z + continuousValue p hρ x z) * J z (w z + continuousValue p hρ x z) = -1)
+    (hx : ∀ᵐ z ∂areaMeasure U ρ,
+      (√(ρ z))⁻¹ • fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 +
+          J z (w z + continuousValue p hρ x z)
+            ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
+        ω.floerConformalZerothOrder ρ J Ks Kt z (w z + continuousValue p hρ x z) = 0) :
+    ContDiffOn ℝ ℓ (fun z ↦ w z + continuousValue p hρ x z) U :=
+  contDiffOn_add_continuousValue_of_ae_floer hρ hp hpt hJ hKs hKt hw hJ2
+    (ae_floer_of_ae_floerConformal hρ hx)
+
+/-- **Solutions in jet form are classical solutions.** Under the hypotheses of
+`TauCeti.SymplecticForm.contDiffOn_add_continuousValue_of_ae_floerConformal` for `C¹` data, that
+is `J` of class `C¹` and `K_s`, `K_t` of class `C²` jointly on `U × V`, the `C¹` map `u = w + ξ`
+solves the Floer equation `∂s u - X_{K_s}(u) + J(z, u) (∂t u - X_{K_t}(u)) = 0` at every point of
+`U`. -/
+theorem floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal
+    (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
+    (hJ : ContDiffOn ℝ 1 (uncurry J) (U ×ˢ Set.univ))
+    (hKs : ContDiffOn ℝ 2 (uncurry Ks) (U ×ˢ Set.univ))
+    (hKt : ContDiffOn ℝ 2 (uncurry Kt) (U ×ˢ Set.univ)) (hw : ContDiffOn ℝ 1 w U)
+    {x : ConformalSobolev.W1p V U ρ p}
+    (hJ2 : ∀ᵐ z ∂areaMeasure U ρ,
+      J z (w z + continuousValue p hρ x z) * J z (w z + continuousValue p hρ x z) = -1)
+    (hx : ∀ᵐ z ∂areaMeasure U ρ,
+      (√(ρ z))⁻¹ • fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 +
+          J z (w z + continuousValue p hρ x z)
+            ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
+        ω.floerConformalZerothOrder ρ J Ks Kt z (w z + continuousValue p hρ x z) = 0)
+    {z : ℝ × ℝ} (hz : z ∈ U) :
+    ω.floerOperator J Ks Kt (fun z ↦ w z + continuousValue p hρ x z) z = 0 :=
+  floerOperator_add_continuousValue_eq_zero_of_ae_floer hρ hp hpt hJ hKs hKt hw hJ2
+    (ae_floer_of_ae_floerConformal hρ hx) hz
 
 end TauCeti.SymplecticForm
