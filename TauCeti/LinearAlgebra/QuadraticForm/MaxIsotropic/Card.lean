@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.IsotropicReduction
-import TauCeti.LinearAlgebra.SesquilinearForm.SymplecticNormal
 import TauCeti.LinearAlgebra.Submodule.CardFinrank
 import TauCeti.LinearAlgebra.Submodule.Compl
 
@@ -61,10 +60,8 @@ the weakly metabolic plane `Hᗮ / H`. -/
 theorem IsWeaklyMetabolic.natCard_le_maxIsotropic_eq_two (hQ : Q.IsWeaklyMetabolic)
     {H : Submodule K V} (hH : Q.IsTotallyIsotropic H) (hdim : 2 * finrank K H + 2 = finrank K V) :
     Nat.card {Z : Q.maxIsotropicSubspaces // H ≤ (Z : Submodule K V)} = 2 := by
-  have hker : Q.polarBilin.ker = ⊥ :=
-    LinearMap.separatingLeft_iff_ker_eq_bot.mp hQ.nondegenerate_polarBilin.1
   have h2 : finrank K (Q.polarBilin.SymplecticNormal H) = 2 := by
-    rw [LinearMap.finrank_symplecticNormal (by rw [hker, inf_bot_eq]) hH.le_orthogonal_polarBilin]
+    have := hQ.finrank_symplecticNormal_add_two_mul_finrank hH
     omega
   rw [Nat.card_congr (Q.isotropicReductionEquiv hH), Nat.card_coe_set_eq,
     (hQ.orthogonalQuotientForm hH).ncard_maxIsotropicSubspaces_of_finrank_eq_two h2]
@@ -84,14 +81,6 @@ section Fiber
 
 variable {X : Submodule K V} (hX : Q.IsTotallyIsotropic X)
   (U : (Q.orthogonalQuotientForm X hX).maxIsotropicSubspaces)
-
-omit [FiniteDimensional K V] in
-/-- The canonical lift of a quotient maximal isotropic `U` lies in `Xᗮ`. -/
-private theorem isotropicReductionLift_le_orthogonalBilin :
-    (Q.isotropicReductionLift hX U : Submodule K V) ≤ X.orthogonalBilin Q.polarBilin :=
-  (mem_maxIsotropicSubspaces.mp (Q.isotropicReductionLift hX U).property).isTotallyIsotropic
-    |>.le_orthogonal_polarBilin.trans
-      (Submodule.orthogonalBilin_le (le_isotropicReductionLift hX U))
 
 /-- A maximal isotropic `Z` in the fibre over `U` meets the canonical lift of `U` in
 `Z ∩ Xᗮ`. -/
@@ -199,9 +188,6 @@ theorem IsWeaklyMetabolic.natCard_isotropicReduction_fiber_of_finrank_eq_one [Fi
     (hQ : Q.IsWeaklyMetabolic) {n : ℕ} (hV : finrank K V = 2 * n) (hX1 : finrank K X = 1) :
     Nat.card {Z : Q.maxIsotropicSubspaces // Q.isotropicReduction hX Z = U} =
       Nat.card K ^ (n - 1) + 1 := by
-  have : Finite (Submodule K V) :=
-    have : Finite V := Module.finite_of_finite K
-    Finite.of_injective _ SetLike.coe_injective
   set W := Q.isotropicReductionLift hX U
   have hXW : X ≤ (W : Submodule K V) := le_isotropicReductionLift hX U
   -- the fibre is the canonical lift `W` together with the other members
@@ -231,18 +217,10 @@ theorem IsWeaklyMetabolic.ncard_maxIsotropicSubspaces [Finite K] (hQ : Q.IsWeakl
       simpa using hQ.finrank_eq hV hW)
     have hX : Q.IsTotallyIsotropic (K ∙ v) :=
       hW.isTotallyIsotropic.mono ((Submodule.span_singleton_le_iff_mem v W).mpr hvW)
-    have hker : Q.polarBilin.ker = ⊥ :=
-      LinearMap.separatingLeft_iff_ker_eq_bot.mp hQ.nondegenerate_polarBilin.1
     have hdim : finrank K (Q.polarBilin.SymplecticNormal (K ∙ v)) = 2 * n := by
-      rw [LinearMap.finrank_symplecticNormal (by rw [hker, inf_bot_eq])
-        hX.le_orthogonal_polarBilin, finrank_span_singleton hv]
+      have := hQ.finrank_symplecticNormal_add_two_mul_finrank hX
+      rw [finrank_span_singleton hv] at this
       omega
-    have : Finite (Submodule K V) :=
-      have : Finite V := Module.finite_of_finite K
-      Finite.of_injective _ SetLike.coe_injective
-    have : Finite (Submodule K (Q.polarBilin.SymplecticNormal (K ∙ v))) :=
-      have : Finite (Q.polarBilin.SymplecticNormal (K ∙ v)) := Module.finite_of_finite K
-      Finite.of_injective _ SetLike.coe_injective
     have := Fintype.ofFinite (Q.orthogonalQuotientForm _ hX).maxIsotropicSubspaces
     -- sum the fibre sizes of the reduction map over the maximal isotropics of `Xᗮ / X`
     rw [← Nat.card_coe_set_eq, ← Nat.card_congr (Equiv.sigmaFiberEquiv (Q.isotropicReduction hX)),

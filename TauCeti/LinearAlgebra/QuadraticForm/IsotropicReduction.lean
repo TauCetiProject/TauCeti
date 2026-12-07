@@ -89,6 +89,14 @@ theorem le_isotropicReductionLift (hX : Q.IsTotallyIsotropic X)
   rw [coe_isotropicReductionLift]
   exact LinearMap.le_map_comap_symplecticNormal hX.le_orthogonal_polarBilin U
 
+/-- The canonical lift of every quotient maximal isotropic lies in `Xᗮ`. -/
+theorem isotropicReductionLift_le_orthogonalBilin (hX : Q.IsTotallyIsotropic X)
+    (U : (Q.orthogonalQuotientForm X hX).maxIsotropicSubspaces) :
+    (Q.isotropicReductionLift hX U : Submodule R V) ≤ X.orthogonalBilin Q.polarBilin :=
+  (mem_maxIsotropicSubspaces.mp (Q.isotropicReductionLift hX U).property).isTotallyIsotropic
+    |>.le_orthogonal_polarBilin.trans
+      (Submodule.orthogonalBilin_le (le_isotropicReductionLift hX U))
+
 /-- A maximal isotropic containing `X` reduces to a maximal isotropic over any commutative ring. -/
 theorem IsMaxIsotropic.symplecticNormalSubmodule_of_le {W : Submodule R V}
     (hW : Q.IsMaxIsotropic W) (hXW : X ≤ W) :
@@ -258,6 +266,15 @@ theorem orthogonalQuotientBotIsometry_maxIsotropicSubspacesEquiv_isotropicReduct
   simp only [D, Submodule.orthogonalBilin_bot, top_inf_eq]
 
 variable [FiniteDimensional K M]
+
+/-- In a finite-dimensional weakly metabolic space, reduction by a totally isotropic `X` lowers the
+dimension by `2 dim X`. -/
+theorem IsWeaklyMetabolic.finrank_symplecticNormal_add_two_mul_finrank (hQ : Q.IsWeaklyMetabolic)
+    (hX : Q.IsTotallyIsotropic X) :
+    finrank K (Q.polarBilin.SymplecticNormal X) + 2 * finrank K X = finrank K M :=
+  LinearMap.finrank_symplecticNormal_add_two_mul_finrank
+    (LinearMap.ker_eq_bot.mp (LinearMap.separatingLeft_iff_ker_eq_bot.mp
+      hQ.nondegenerate_polarBilin.1)) (finrank_self K) hX.le_orthogonal_polarBilin
 
 /-- In finite dimension, reduction lowers the dimension of a maximal isotropic
 subspace by `dim X`. -/

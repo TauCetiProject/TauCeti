@@ -41,6 +41,8 @@ vanish on `p`, which has dimension `k (n - k)`.
   of `V` is `[finrank K V k]_q`.
 * `TauCeti.card_submodule_le_finrank_eq_gaussianBinomial`: the number of subspaces of dimension
   `dim U + k` containing a subspace `U` is `[dim V - dim U, k]_q`.
+* `Submodule.finite_of_finite`: a finite module over a finite semiring has finitely many
+  submodules.
 * `Submodule.natCard_isCompl`: a subspace `p` of `E` has `q ^ (dim p (dim E - dim p))`
   complements.
 
@@ -123,6 +125,12 @@ theorem card_submodule_le_finrank_eq_gaussianBinomial (U : Submodule K V) (k : â
 end TauCeti
 
 namespace Submodule
+
+/-- A finite module over a finite semiring has finitely many submodules. -/
+instance finite_of_finite {R M : Type*} [Semiring R] [Finite R] [AddCommMonoid M] [Module R M]
+    [Module.Finite R M] : Finite (Submodule R M) :=
+  have : Finite M := Module.finite_of_finite R
+  inferInstance
 
 variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [FiniteDimensional K E]
 
