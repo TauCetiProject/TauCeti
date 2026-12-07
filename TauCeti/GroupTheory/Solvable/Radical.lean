@@ -31,10 +31,9 @@ theorem isSolvable_sup_of_le_normalizer (H N : Subgroup G) [Group.IsSolvable H]
     [Group.IsSolvable N] (hHN : H ≤ normalizer N) : Group.IsSolvable (H ⊔ N : Subgroup G) := by
   let := normal_subgroupOf_of_le_normalizer hHN
   let := normal_subgroupOf_sup_of_le_normalizer hHN
+  let e := N.subgroupOfEquivOfLe (show N ≤ H ⊔ N from le_sup_right)
   have : Group.IsSolvable (N.subgroupOf (H ⊔ N)) :=
-    Group.isSolvable_of_isSolvable_injective
-      (f := (subgroupOfEquivOfLe le_sup_right).toMonoidHom)
-      (subgroupOfEquivOfLe le_sup_right).injective
+    Group.isSolvable_of_isSolvable_injective (f := e.toMonoidHom) e.injective
   have : Group.IsSolvable ((H ⊔ N : Subgroup G) ⧸ N.subgroupOf (H ⊔ N)) :=
     Group.isSolvable_of_surjective
       (f := (QuotientGroup.quotientInfEquivProdNormalizerQuotient H N hHN).toMonoidHom)
@@ -84,7 +83,8 @@ instance isSolvable_solvableRadical [Finite G] : Group.IsSolvable (solvableRadic
   induction s, hs using Set.Finite.induction_on with
   | empty =>
     intro _
-    simpa only [sSup_empty] using (inferInstance : Group.IsSolvable (⊥ : Subgroup G))
+    rw [sSup_empty]
+    infer_instance
   | @insert N s _ hs ih =>
     intro h
     let := (h N (Set.mem_insert _ _)).2
@@ -122,7 +122,7 @@ theorem solvableRadical_quotient_eq_bot [Finite G] :
     exact ⟨⟨x, hxR⟩, Subtype.ext rfl⟩
   have : Group.IsSolvable M := Group.isSolvable_of_ker_le_range f g hker
   have hM := map_mono (f := π) (le_solvableRadical M)
-  simpa only [M, map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective _),
+  simpa only [M, π, map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective _),
     QuotientGroup.map_mk'_self] using hM
 
 end Subgroup
