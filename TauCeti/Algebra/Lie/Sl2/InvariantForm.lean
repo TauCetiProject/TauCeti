@@ -87,7 +87,7 @@ theorem descFactorial_mul_apply_basis_rev_of_lieInvariant (i : Fin (n + 1)) :
         intro h; subst j; exact hk (Nat.le_of_lt_succ i.isLt)
       simp [lower_pow_apply, hk, basis_apply, hj]
   have h := hadj.pow (i : ℕ) (basis K n 0) (basis K n i.rev)
-  rw [hleft, neg_eq_neg_one_smul K (lower K n), smul_pow] at h
+  rw [hleft, ← neg_one_smul K (lower K n), smul_pow] at h
   simpa only [LinearMap.smul_apply, hright,
     map_smul, smul_apply, smul_eq_mul, mul_assoc] using h
 
