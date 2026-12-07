@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Fibres of a composite morphism
@@ -21,6 +22,10 @@ tested on the fibres of `f` restrict to closed subschemes of `X`.
 The file also records that the fibres of a proper morphism are proper over their residue fields,
 and that the embedding of a fibre is an isomorphism when `Spec κ(s) ⟶ S` is one.
 
+For a morphism `f : X ⟶ Y` over `S`, the fibre of `f` over a point `y` of `Y` is a base change of
+the map `Xₛ ⟶ Yₛ` of fibres over the image `s` of `y` in `S`. Hence base-change-stable properties
+pass from the fibres over `S` to the fibres over `Y`.
+
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.fiberCompMap j f s : (j ≫ f).fiber s ⟶ f.fiber s`: the map of
@@ -33,6 +38,8 @@ and that the embedding of a fibre is an isomorphism when `Spec κ(s) ⟶ S` is o
   are proper over the residue fields.
 * `AlgebraicGeometry.Scheme.Hom.isIso_fiberι`: the embedding `f⁻¹(s) ⟶ X` of a fibre is an
   isomorphism when `Spec κ(s) ⟶ S` is one, for instance over the spectrum of a field.
+* `CategoryTheory.Over.Hom.fiberToSpecResidueField_mem`: the fibre of a morphism over `S` at a
+  point `y` inherits base-change-stable properties from its map of fibres over the image of `y`.
 -/
 
 public section
@@ -92,3 +99,32 @@ instance isClosedImmersion_fiberCompMap (j : Y ⟶ X) [IsClosedImmersion j] (f :
   MorphismProperty.of_isPullback (isPullback_fiberCompMap j f s).flip ‹_›
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace CategoryTheory.Over.Hom
+
+open AlgebraicGeometry
+
+universe u
+
+variable {S : Scheme.{u}} {X Y : Over S}
+
+/-- The fibre of `f.left` over `y` inherits base-change-stable properties from the map on
+fibres over the image of `y` in the base scheme. -/
+theorem fiberToSpecResidueField_mem {P : MorphismProperty Scheme.{u}}
+    [P.IsStableUnderBaseChange] (f : X ⟶ Y) (y : Y.left)
+    (h : P ((Over.pullback (S.fromSpecResidueField (Y.hom y))).map f).left) :
+    P (f.left.fiberToSpecResidueField y) := by
+  -- The residue-field point of `y` factors through the base fibre of `Y`.
+  have houter : IsPullback (f.left.fiberι y) (f.left.fiberToSpecResidueField y) f.left
+      (Y.hom.asFiberHom y ≫ Y.hom.fiberι (Y.hom y)) := by
+    rw [Scheme.Hom.asFiberHom_fiberι]
+    unfold Scheme.Hom.fiberι Scheme.Hom.fiberToSpecResidueField
+    exact IsPullback.of_hasPullback _ _
+  have hbase : IsPullback (X.hom.fiberι (Y.hom y))
+      ((Over.pullback (S.fromSpecResidueField (Y.hom y))).map f).left f.left
+      (Y.hom.fiberι (Y.hom y)) := by
+    unfold Scheme.Hom.fiberι
+    exact (Over.isPullback_pullback_map_left (S.fromSpecResidueField (Y.hom y)) f).flip
+  exact P.of_isPullback (houter.of_right' hbase) h
+
+end CategoryTheory.Over.Hom
