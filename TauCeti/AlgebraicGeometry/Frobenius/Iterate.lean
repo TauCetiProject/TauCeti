@@ -31,6 +31,10 @@ Frobenius twists and finite-field Frobenius morphisms.
   identity.
 * `AlgebraicGeometry.Scheme.qPowerFrobenius`: the absolute `q`-power map of a scheme over a finite
   field of cardinality `q`.
+* `AlgebraicGeometry.Scheme.Spec_map_comp_iterateFrobenius`,
+  `AlgebraicGeometry.Scheme.Spec_map_comp_iterateFrobenius_comp`: `Spec.map` of a ring homomorphism
+  between rings of exponential characteristic `p` commutes with `Spec.map` of `iterateFrobenius`
+  (and with a precomposed ring homomorphism).
 
 ## References
 
@@ -216,5 +220,35 @@ theorem qPowerFrobenius_over (k : Type u) [Field k] [CharP k p]
       (natCast_eq_zero_of_hom f (natCast_spec_eq_zero (CommRingCat.of k)))
       (natCast_spec_eq_zero (CommRingCat.of k)) f a,
     iterateFrobenius_spec_eq_id k a ha, Category.comp_id]
+
+end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry.Scheme
+
+/-- `Spec.map` of a ring homomorphism `f : A →+* B` between rings of exponential characteristic `p`
+commutes with `Spec.map` of `iterateFrobenius`. -/
+@[reassoc]
+theorem Spec_map_comp_iterateFrobenius {A B : CommRingCat.{u}} (p : ℕ)
+    [ExpChar A p] [ExpChar B p] (n : ℕ) (f : A →+* B) :
+    Spec.map (CommRingCat.ofHom f) ≫
+        Spec.map (CommRingCat.ofHom (_root_.iterateFrobenius A p n)) =
+      Spec.map (CommRingCat.ofHom (_root_.iterateFrobenius B p n)) ≫
+        Spec.map (CommRingCat.ofHom f) := by
+  rw [← Spec.map_comp, ← Spec.map_comp]
+  exact congrArg Spec.map (CommRingCat.hom_ext (f.iterateFrobenius_comm p n))
+
+/-- Companion to `Spec_map_comp_iterateFrobenius` with a precomposed ring homomorphism
+`φ : C →+* A`. -/
+@[reassoc]
+theorem Spec_map_comp_iterateFrobenius_comp {A B C : CommRingCat.{u}} (p : ℕ)
+    [ExpChar A p] [ExpChar B p] (n : ℕ) (f : A →+* B) (φ : C →+* A) :
+    Spec.map (CommRingCat.ofHom f) ≫
+        Spec.map (CommRingCat.ofHom ((_root_.iterateFrobenius A p n).comp φ)) =
+      Spec.map (CommRingCat.ofHom (_root_.iterateFrobenius B p n)) ≫
+        Spec.map (CommRingCat.ofHom (f.comp φ)) := by
+  rw [← Spec.map_comp, ← Spec.map_comp]
+  exact congrArg Spec.map (CommRingCat.hom_ext <| by
+    simpa only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_assoc] using
+      congrArg (·.comp φ) (f.iterateFrobenius_comm p n))
 
 end AlgebraicGeometry.Scheme
