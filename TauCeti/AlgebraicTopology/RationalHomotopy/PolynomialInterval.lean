@@ -306,13 +306,12 @@ theorem integralFrom_mem_trivSqZeroExtGrading_zero (a : K) (x : PolynomialInterv
 /-- The value at `b` of the integral `∫ₐᵗ x` is the integral `∫ₐᵇ x`. -/
 theorem eval_integralFrom (a b : K) (x : PolynomialInterval K) :
     eval b (integralFrom a x) = integral a b x := by
-  rw [← inl_fst_add_inr_snd_eq x, map_add, map_add, integralFrom_inl, map_add, integral_inl,
-    map_zero, zero_add, zero_add]
+  rw [← inl_fst_add_inr_snd_eq x]
+  simp only [map_add, integralFrom_inl, integral_inl, zero_add]
   induction x.snd using Polynomial.induction_on' with
   | add p q hp hq => simp only [inr_add, map_add, hp, hq]
   | monomial n c =>
-    rw [integralFrom_inr_monomial, integral_inr_monomial, eval_apply, fst_inl]
-    simp [div_eq_mul_inv]
+    simp [integralFrom_inr_monomial, integral_inr_monomial, div_eq_mul_inv]
     ring
 
 /-- In characteristic zero the integral `∫ₐᵗ x` is an antiderivative of `x`: its derivative is
@@ -320,17 +319,14 @@ the coefficient `x.snd` of `dt` in `x`. -/
 @[simp]
 theorem derivative_fst_integralFrom [CharZero K] (a : K) (x : PolynomialInterval K) :
     derivative (integralFrom a x).fst = x.snd := by
-  rw [← inl_fst_add_inr_snd_eq x, map_add, integralFrom_inl, zero_add, snd_add, snd_inl,
-    zero_add, snd_inr]
+  rw [← inl_fst_add_inr_snd_eq x]
+  simp only [map_add, integralFrom_inl, zero_add, snd_add, snd_inl, snd_inr]
   induction x.snd using Polynomial.induction_on' with
   | add p q hp hq => simp only [inr_add, map_add, fst_add, hp, hq]
   | monomial n c =>
-    rw [integralFrom_inr_monomial, fst_inl, derivative_C_mul, derivative_sub, derivative_C,
-      sub_zero, derivative_X_pow, ← mul_assoc, ← C_mul, Nat.add_sub_cancel,
-      C_mul_X_pow_eq_monomial]
-    congr 1
-    push_cast
-    field_simp
+    rw [integralFrom_inr_monomial, ← C_mul_X_pow_eq_monomial]
+    simp [derivative_pow, ← mul_assoc]
+    simpa using congrArg C (div_mul_cancel₀ c (Nat.cast_add_one_ne_zero (R := K) n))
 
 /-- In characteristic zero the differential of the integral `∫ₐᵗ x` is the component `x.snd dt`
 of `x` in degree `1`. -/
@@ -345,8 +341,9 @@ theorem integralFrom_inr_derivative [CharZero K] (a : K) (p : K[X]) :
     integralFrom a (inr (derivative p)) = inl (p - C (p.eval a)) := by
   induction p using Polynomial.induction_on' with
   | add p q hp hq =>
-    rw [derivative_add, inr_add, map_add, hp, hq, eval_add, C_add, ← inl_add]
-    ring_nf
+    simp only [map_add, inr_add, hp, hq]
+    ext <;> simp
+    ring
   | monomial n c =>
     cases n with
     | zero => simp
@@ -377,15 +374,12 @@ theorem trivSqZeroExtDifferential_integralFrom_add_integralFrom_trivSqZeroExtDif
     (derivative' (R := K)).trivSqZeroExtDifferential (integralFrom a x) +
         integralFrom a ((derivative' (R := K)).trivSqZeroExtDifferential x) =
       x - algebraMap K _ (eval a x) := by
-  rw [trivSqZeroExtDifferential_integralFrom, Derivation.trivSqZeroExtDifferential_apply,
-    coe_derivative', integralFrom_inr_derivative, eval_apply, algebraMap_eq_inl',
-    Polynomial.algebraMap_eq]
-  ext <;> simp
+  ext <;> simp [Derivation.trivSqZeroExtDifferential_apply, algebraMap_eq_inl']
 
 /-- **The contraction of the polynomial interval onto the point `a`**: in characteristic zero the
 unit `K → Λ(t, dt)`, the evaluation `Λ(t, dt) → K` at `a` and the integral `∫ₐᵗ` form a
 contraction of `(Λ(t, dt), d)` onto `(K, 0)`, with contracting homotopy formula
-`d ∫ₐᵗ + ∫ₐᵗ d = id - x (a)`. -/
+`d ∫ₐᵗ x + ∫ₐᵗ d x = x - x (a)`. -/
 noncomputable def linearContraction [CharZero K] (a : K) :
     LinearContraction (derivative' (R := K)).trivSqZeroExtDifferential (0 : Module.End K K) where
   incl := Algebra.linearMap K (PolynomialInterval K)

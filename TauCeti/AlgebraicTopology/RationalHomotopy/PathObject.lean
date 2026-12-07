@@ -10,14 +10,16 @@ public import TauCeti.AlgebraicTopology.RationalHomotopy.PolynomialHomotopy
 import TauCeti.Algebra.Homology.Contraction.Linear.TensorProduct
 
 /-!
-# The polynomial path object of a differential graded algebra
+# The inclusion into and the evaluations out of `A ⊗ Λ(t, dt)` are quasi-isomorphisms
 
-For a differential graded algebra `A` over a field `K` of characteristic zero, the tensor product
-`A ⊗ Λ(t, dt)` with the polynomial interval is a path object for `A`: the inclusion
-`A → A ⊗ Λ(t, dt)`, `x ↦ x ⊗ 1`, and every evaluation `id_A ⊗ ε_a : A ⊗ Λ(t, dt) → A` are
-quasi-isomorphisms, and the evaluations are surjective. So a polynomial homotopy
-`M → A ⊗ Λ(t, dt)` is a map into a path object, and the evaluations are surjective
-quasi-isomorphisms, along which the lifting lemma lifts maps out of Sullivan algebras.
+For a differential graded algebra `A` over a field `K` of characteristic zero, this file proves
+the quasi-isomorphism properties of the tensor product `A ⊗ Λ(t, dt)` with the polynomial
+interval: the inclusion `A → A ⊗ Λ(t, dt)`, `x ↦ x ⊗ 1`, and every evaluation
+`id_A ⊗ ε_a : A ⊗ Λ(t, dt) → A` are quasi-isomorphisms, and the evaluations are surjective. So
+the evaluations out of the target `A ⊗ Λ(t, dt)` of a polynomial homotopy `M → A ⊗ Λ(t, dt)` are
+surjective quasi-isomorphisms, along which the lifting lemma lifts maps out of Sullivan algebras.
+The joint surjectivity of `(ε₀, ε₁) : A ⊗ Λ(t, dt) → A × A`, which completes the statement that
+`A ⊗ Λ(t, dt)` is a path object for `A`, is not proved here.
 
 The proof is a contraction of `A ⊗ Λ(t, dt)` onto `A`, with no Künneth theorem. Integration from
 `a` in the interval factor,
