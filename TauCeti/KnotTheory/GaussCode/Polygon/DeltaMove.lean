@@ -784,13 +784,9 @@ private theorem natCast_add_mem_crossingTimes (hs : poly.IsSimple ℝ) {i j : Fi
       (∀ t ∈ poly.crossingTimes p₀ d, edgeIndexAt n t = i → t = (i : ℕ) + r) ∧
       ∀ t ∈ poly.crossingTimes p₀ d, t ∈ uIcc (((j : ℕ) : ℝ) + s₀) (((j : ℕ) : ℝ) + s₁) →
         t = (j : ℕ) + s₀ := by
-  have hin {k : Fin n} {u : ℝ} (hu : u ∈ Ioo (0 : ℝ) 1) : ((k : ℕ) : ℝ) + u ∈ Ico (0 : ℝ) n := by
-    have hk : ((k : ℕ) : ℝ) + 1 ≤ n := by exact_mod_cast k.isLt
-    exact ⟨add_nonneg (Nat.cast_nonneg _) hu.1.le, by linarith [hu.2]⟩
-  refine ⟨⟨mem_crossingTimes.2 ⟨hin hr, ?_⟩, mem_crossingTimes.2 ⟨hin hs₀, ?_⟩⟩,
+  refine ⟨⟨(mem_crossingTimes_natCast_add_iff i ⟨hr.1.le, hr.2⟩).2 hxDP,
+    (mem_crossingTimes_natCast_add_iff j ⟨hs₀.1.le, hs₀.2⟩).2 hx'DP⟩,
     fun t ht hti ↦ ?_, fun t ht htu ↦ ?_⟩
-  · rwa [boundaryParam_natCast_add _ _ (Ioo_subset_Icc_self hr)]
-  · rwa [boundaryParam_natCast_add _ _ (Ioo_subset_Icc_self hs₀)]
   · obtain ⟨k, u, hu, rfl⟩ :=
       TauCeti.exists_eq_natCast_add_of_mem_Ico (crossingTimes_subset_Ico ht)
     rw [edgeIndexAt_natCast_add _ hu] at hti
