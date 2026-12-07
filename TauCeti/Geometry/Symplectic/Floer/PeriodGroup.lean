@@ -425,10 +425,21 @@ theorem chern_chernEquivInt_symm_pos (hker : c.ker ≤ ω.ker) (hc : c ≠ 0) :
     AddEquiv.addSubgroupCongr_symm_apply,
     AddMonoidHom.apply_ofInjective_symm] using h
 
+/-- The positive generator has the minimal Chern number as its first Chern number. -/
+@[simp]
+theorem chern_chernEquivInt_symm_one (hker : c.ker ≤ ω.ker) (hc : c ≠ 0) :
+    chern ω c ((chernEquivInt hker hc).symm 1) = minChernNumber ω c := by
+  refine Int.dvd_antisymm (chern_chernEquivInt_symm_pos hker hc).le (Int.natCast_nonneg _)
+    (dvd_minChernNumber_iff.2 fun γ ↦ ?_) (minChernNumber_dvd_chern ω c _)
+  -- Every class is the multiple `(e γ) • e.symm 1` of the positive generator.
+  rw [← (chernEquivInt hker hc).symm_apply_apply γ, ← mul_one (chernEquivInt hker hc γ),
+    ← smul_eq_mul, map_zsmul, map_zsmul, smul_eq_mul]
+  exact dvd_mul_left _ _
+
 /-- The Chern number in integer coordinates is the exponent times the minimal Chern number. -/
 theorem chern_chernEquivInt_symm (hker : c.ker ≤ ω.ker) (hc : c ≠ 0) (k : ℤ) :
-    chern ω c ((chernEquivInt hker hc).symm k) =
-      k * chern ω c ((chernEquivInt hker hc).symm 1) := by
+    chern ω c ((chernEquivInt hker hc).symm k) = k * minChernNumber ω c := by
+  rw [← chern_chernEquivInt_symm_one hker hc]
   -- An additive map out of `ℤ` is determined by its value at `1`.
   simpa only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, smul_eq_mul] using
     AddMonoidHom.apply_int _ ((chern ω c).comp (chernEquivInt hker hc).symm.toAddMonoidHom) k
@@ -437,20 +448,9 @@ theorem chern_chernEquivInt_symm (hker : c.ker ≤ ω.ker) (hc : c ≠ 0) (k : �
 the minimal Chern number. -/
 theorem chern_eq_mul_chernEquivInt (hker : c.ker ≤ ω.ker) (hc : c ≠ 0)
     (γ : PeriodGroup ω c) :
-    chern ω c γ = chernEquivInt hker hc γ *
-      chern ω c ((chernEquivInt hker hc).symm 1) := by
+    chern ω c γ = chernEquivInt hker hc γ * minChernNumber ω c := by
   simpa only [AddEquiv.symm_apply_apply] using
     chern_chernEquivInt_symm hker hc (chernEquivInt hker hc γ)
-
-/-- The positive generator has the minimal Chern number as its first Chern number. -/
-@[simp]
-theorem chern_chernEquivInt_symm_one (hker : c.ker ≤ ω.ker) (hc : c ≠ 0) :
-    chern ω c ((chernEquivInt hker hc).symm 1) = minChernNumber ω c := by
-  obtain ⟨γ, hγ⟩ := exists_chern_eq_minChernNumber ω c
-  refine Int.dvd_antisymm (chern_chernEquivInt_symm_pos hker hc).le (Int.natCast_nonneg _)
-    ?_ (minChernNumber_dvd_chern ω c _)
-  rw [← hγ, chern_eq_mul_chernEquivInt hker hc γ]
-  exact dvd_mul_left _ _
 
 /-- **A generator with positive first Chern number is the positive Chern generator**: its integer
 coordinate is `1`. -/
@@ -460,11 +460,11 @@ theorem chernEquivInt_eq_one_of_zmultiples_eq_top (hker : c.ker ≤ ω.ker) (hc 
   obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1
     (hγ ▸ AddSubgroup.mem_top ((chernEquivInt hker hc).symm 1))
   -- Applying the coordinate to `k • γ = e.symm 1` gives `k * e γ = 1`, and `e γ` is positive since
-  -- `chern γ = e γ * chern (e.symm 1)` with both Chern numbers positive.
+  -- `chern γ = e γ * N_C` with `chern γ` positive and `N_C` nonnegative.
   have h1 : k * chernEquivInt hker hc γ = 1 := by
     rw [← smul_eq_mul, ← map_zsmul, hk, AddEquiv.apply_symm_apply]
   have hpos : 0 < chernEquivInt hker hc γ := pos_of_mul_pos_left
-    ((chern_eq_mul_chernEquivInt hker hc γ) ▸ h) (chern_chernEquivInt_symm_pos hker hc).le
+    ((chern_eq_mul_chernEquivInt hker hc γ) ▸ h) (Int.natCast_nonneg _)
   exact Int.eq_one_of_mul_eq_one_left hpos.le h1
 
 /-- Laurent exponents for Floer coefficients. The variable corresponds to the negative of the
@@ -491,18 +491,18 @@ theorem laurentExponent_eq_neg_one_of_zmultiples_eq_top (hker : c.ker ≤ ω.ker
 where `N` is the positive minimal Chern number. -/
 @[simp]
 theorem chern_laurentExponent_symm (hker : c.ker ≤ ω.ker) (hc : c ≠ 0) (k : ℤ) :
-    chern ω c ((laurentExponent hker hc).symm k) =
-      -k * chern ω c ((chernEquivInt hker hc).symm 1) := by
+    chern ω c ((laurentExponent hker hc).symm k) = -k * minChernNumber ω c := by
   simpa only [laurentExponent, AddEquiv.symm_trans_apply, AddEquiv.neg_symm,
     AddEquiv.neg_apply] using
     chern_chernEquivInt_symm hker hc (-k)
 
-/-- In the monotone case the area of a Laurent monomial is minus its exponent times the area
-of the positive Chern generator. When `0 < τ`, positive exponents have positive Floer valuation. -/
+/-- In the monotone case the area of a Laurent monomial is minus its exponent times `τ N_C`, the
+area of the positive Chern generator. When `0 < τ`, positive exponents have positive Floer
+valuation. -/
 theorem area_laurentExponent_symm {τ : ℝ} (h : ∀ s, ω s = τ * c s) (hc : c ≠ 0)
     (k : ℤ) :
     area ω c ((laurentExponent (ker_le_ker_of_area_eq_mul_chern h) hc).symm k) =
-      -(τ * chern ω c ((chernEquivInt (ker_le_ker_of_area_eq_mul_chern h) hc).symm 1)) * k := by
+      -(τ * minChernNumber ω c) * k := by
   rw [area_eq_mul_chern h, chern_laurentExponent_symm]
   push_cast
   ring
