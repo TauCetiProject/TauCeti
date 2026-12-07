@@ -11,6 +11,7 @@ import TauCeti.Analysis.PDE.HeatKernel.WeakHessian
 import TauCeti.Analysis.PDE.Incompressible.Convective.Planar
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 
 /-!
 # Regularized solutions with initial values in `H¹`
@@ -302,13 +303,6 @@ private theorem mem_graph_of_forall_gradientForm_eq (hν : 0 < ν) {w : Solenoid
       (solenoidalLp E 2 (volume : Measure E)).toSubmodule).property, Submodule.coe_smul,
     Submodule.coe_sub, coe_solenoidalProjection] at hΔ
 
-/-- A function integrable on `(a, b)` is interval integrable on `[a, t]` for `t ∈ [a, b]`. -/
-private theorem intervalIntegrable_of_integrable {F : ℝ → ℝ}
-    (hF : Integrable F (volume.restrict (Ioo a b))) {t : ℝ} (ht : t ∈ Icc a b) :
-    IntervalIntegrable F volume a t :=
-  (intervalIntegrable_iff_integrableOn_Ioc_of_le ht.1).2
-    (((integrableOn_Ioc_iff_integrableOn_Ioo).2 hF).mono_set (Ioc_subset_Ioc_right ht.2))
-
 /-- The dissipation `t ↦ ‖∇u(t)‖²` of a regularized solution is integrable on `(a, b)`. -/
 private theorem integrable_gradientForm_comp (h : IsLerayRegularizedSolution ν ρ f a b u) :
     Integrable (fun t ↦ gradientForm volume (u t) (u t)) (volume.restrict (Ioo a b)) :=
@@ -395,12 +389,12 @@ private theorem energy_le (hE : finrank ℝ E = 2) (hν : 0 < ν) (hρ : eLpNorm
     ).mul_continuousOn hy isCompact_Icc).mono_set Ioo_subset_Icc_self)
   have h1 : IntervalIntegrable (fun r ↦ ⟪solenoidalProjection volume
       (f r - lerayConvection ρ (u r)) - d r, d r⟫_ℝ) volume a t :=
-    intervalIntegrable_of_integrable ((hP.sub hd).integrable_inner hd) ht
+    intervalIntegrable_of_integrable_restrict_Ioo ((hP.sub hd).integrable_inner hd) ht
   have h2 : IntervalIntegrable (fun r ↦ ‖ν⁻¹ • ((d r : Lp E 2 (volume : Measure E)) -
       lerayProjection volume (f r - lerayConvection ρ (u r)))‖ ^ 2) volume a t :=
-    intervalIntegrable_of_integrable hL.norm.integrable_sq ht
-  have h3 := intervalIntegrable_of_integrable hf.norm.integrable_sq ht
-  have h4 := intervalIntegrable_of_integrable hβy ht
+    intervalIntegrable_of_integrable_restrict_Ioo hL.norm.integrable_sq ht
+  have h3 := intervalIntegrable_of_integrable_restrict_Ioo hf.norm.integrable_sq ht
+  have h4 := intervalIntegrable_of_integrable_restrict_Ioo hβy ht
   have hint := intervalIntegral.integral_mono_ae_restrict ht.1
     ((h1.const_mul 2).add (h2.const_mul (ν ^ 2))) ((h3.const_mul 2).add h4)
     (ae_restrict_of_ae_restrict_of_subset (Icc_subset_Icc_right ht.2)

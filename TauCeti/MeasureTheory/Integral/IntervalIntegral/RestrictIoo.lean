@@ -18,6 +18,8 @@ measure restricted to `(a, b)`. This file relates such data to interval integral
 
 * `TauCeti.setIntegral_Ioo_eq_intervalIntegral`: on a subinterval `(s, t)`, integrals for the
   restricted measure are interval integrals;
+* `TauCeti.intervalIntegrable_of_integrable_restrict_Ioo`: integrability on `(a, b)` gives
+  interval integrability on every `[a, t]` with `t ∈ [a, b]`;
 * `TauCeti.tendsto_intervalIntegral_of_tendsto_eLpNorm`: convergence in `L¹(a, b)` gives
   convergence of the primitives `∫ₐᵗ` at every `t ∈ [a, b]`;
 * `TauCeti.intervalIntegral_congr_of_ae_eq`: interval integrals over `[s, t]`, with
@@ -40,6 +42,14 @@ theorem setIntegral_Ioo_eq_intervalIntegral {F : Type*} [NormedAddCommGroup F]
     ∫ r in Ioo s t, g r ∂volume.restrict (Ioo a b) = ∫ r in s..t, g r := by
   rw [Measure.restrict_restrict measurableSet_Ioo, inter_eq_left.2 (Ioo_subset_Ioo has htb),
     intervalIntegral.integral_of_le hst, integral_Ioc_eq_integral_Ioo]
+
+/-- A function integrable on `(a, b)` is interval integrable on `[a, t]` for every
+`t ∈ [a, b]`. -/
+theorem intervalIntegrable_of_integrable_restrict_Ioo {F : Type*} [NormedAddCommGroup F]
+    {g : ℝ → F} (hg : Integrable g (volume.restrict (Ioo a b))) {t : ℝ} (ht : t ∈ Icc a b) :
+    IntervalIntegrable g volume a t :=
+  (intervalIntegrable_iff_integrableOn_Ioo_of_le ht.1).2
+    (IntegrableOn.mono_set hg (Ioo_subset_Ioo_right ht.2))
 
 /-- If `gₙ → g₀` in `L¹(a, b)`, then `∫ₐᵗ gₙ → ∫ₐᵗ g₀` for every `t ∈ [a, b]`. -/
 theorem tendsto_intervalIntegral_of_tendsto_eLpNorm {F : Type*} [NormedAddCommGroup F]

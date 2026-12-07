@@ -6,15 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.StrongSolution
-import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Analysis.Calculus.BumpFunction.LpNorm
-import TauCeti.Analysis.LocallyConvex.WeakSpace.Norm
-import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.PDE.HeatKernel.WeakHessian
 import TauCeti.Analysis.PDE.Incompressible.LerayExistence
 import TauCeti.Analysis.PDE.Incompressible.LerayRegularization.Strong
 import TauCeti.Analysis.PDE.Incompressible.WeakCompactness
-import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Strong solutions of the Navier–Stokes equations in the plane
@@ -69,64 +65,9 @@ open SolenoidalW1p
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-namespace SolenoidalW1p
-
-/-- **The gradient bound passes to strong limits.** Let `wₙ → W` in `L²(E; E)`, with `wₙ` and `W`
-in `H¹_σ(E)`. If `‖∇wₙ‖₂ ≤ C` for infinitely many `n`, then `‖∇W‖₂ ≤ C`: these `wₙ` are bounded in
-`H¹_σ`, a weak limit point of them is `W`, and the norm of the gradient is weakly lower
-semicontinuous. -/
-theorem norm_weakFDerivL_le_of_tendsto {W : SolenoidalW1p E 2 (volume : Measure E)}
-    {w : ℕ → SolenoidalW1p E 2 (volume : Measure E)}
-    (hw : Tendsto (fun n ↦ (toLpL E 2 volume (w n) : Lp E 2 (volume : Measure E))) atTop
-      (𝓝 (toLpL E 2 volume W : Lp E 2 (volume : Measure E)))) {C : ℝ}
-    (hC : ∃ᶠ n in atTop, ‖weakFDerivL E 2 volume (w n)‖ ≤ C) :
-    ‖weakFDerivL E 2 volume W‖ ≤ C := by
-  obtain ⟨ψ, hψ, hψC⟩ := extraction_of_frequently_atTop hC
-  obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.1
-    (Metric.isBounded_range_of_tendsto _ (hw.comp hψ.tendsto_atTop))
-  -- These fields are bounded in `H¹_σ`.
-  have hbdd : Bornology.IsBounded (Set.range fun n ↦ w (ψ n)) := by
-    refine isBounded_iff_forall_norm_le.2 ⟨B + C, ?_⟩
-    rintro _ ⟨n, rfl⟩
-    have h := norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq (w (ψ n))
-    have h₁ : ‖toLpL E 2 volume (w (ψ n))‖ ≤ B := by
-      rw [← Submodule.norm_coe]
-      exact hB _ ⟨n, rfl⟩
-    have h₂ := hψC n
-    have h₃ := norm_nonneg (toLpL E 2 volume (w (ψ n)))
-    have h₄ := norm_nonneg (weakFDerivL E 2 volume (w (ψ n)))
-    nlinarith [norm_nonneg (w (ψ n))]
-  obtain ⟨z, χ, hχ, hz⟩ := tendsto_subseq_toWeakSpace_of_isBounded
-    (surjective_inclusionInDoubleDual E 2 volume ENNReal.one_lt_two ENNReal.ofNat_ne_top) hbdd
-  -- The weak limit point is `W`: the two have the same values under every functional on `L²`.
-  have hzW : z = W := by
-    refine toLpL_injective (Subtype.ext ((SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2
-      fun g ↦ ?_))
-    have h₁ := tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hz
-      (g.comp ((Submodule.subtypeL _).comp (toLpL E 2 volume)))
-    simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at h₁
-    exact tendsto_nhds_unique h₁
-      ((g.continuous.tendsto _).comp (hw.comp (hψ.comp hχ).tendsto_atTop))
-  have hclosed := (lowerSemicontinuous_comp_norm_comp_toWeakSpace_symm (𝕜 := ℝ)
-    (weakFDerivL E 2 (volume : Measure E)) monotoneOn_id
-      continuous_id.lowerSemicontinuous).isClosed_preimage C
-  simpa [hzW] using hclosed.mem_of_tendsto hz (.of_forall fun n ↦ by simpa using hψC (χ n))
-
-end SolenoidalW1p
-
 section Planar
 
 variable {ν a b : ℝ} {f : ℝ → Lp E 2 (volume : Measure E)}
-
-/-- Normalized bump functions with radii `1 / (n + 1)`, as elements of `L²(E; ℝ)`. -/
-private theorem exists_bump_kernels : ∃ (phi : ℕ → ContDiffBump (0 : E))
-    (ρ : ℕ → Lp ℝ 2 (volume : Measure E)), Tendsto (fun n ↦ (phi n).rOut) atTop (𝓝 0) ∧
-      ∀ n, (ρ n : E → ℝ) =ᵐ[volume] (phi n).normed volume := by
-  let phi (n : ℕ) : ContDiffBump (0 : E) :=
-    ⟨1 / ((n : ℝ) + 1) / 2, 1 / ((n : ℝ) + 1), by positivity, half_lt_self (by positivity)⟩
-  exact ⟨phi, fun n ↦ (((phi n).continuous_normed (μ := volume)).memLp_of_hasCompactSupport
-    ((phi n).hasCompactSupport_normed (μ := volume))).toLp _,
-    tendsto_one_div_add_atTop_nhds_zero_nat, fun n ↦ MemLp.coeFn_toLp _⟩
 
 /-- **The Laplacian of the limit.** Let `uₙ(t) → v(t)` in `L²(E; E)` for almost every time, and
 let `Lₙ ∈ L²(a, b; L²)` be Laplacians of `uₙ` with `∫ ‖Lₙ‖₂² ≤ K`. Then `v` has a Laplacian in
@@ -159,25 +100,21 @@ private theorem exists_memLp_laplacian_of_tendsto {u : ℕ → ℝ → Solenoida
   -- Fatou's lemma.
   have hfatou : ∫⁻ t in Ioo a b, liminf (fun n ↦ g n t) atTop ≤ ENNReal.ofReal K :=
     (lintegral_liminf_le' hgm).trans (liminf_le_of_frequently_le' (.of_forall hgK))
-  have hgood : ∀ᵐ t ∂volume.restrict (Ioo a b), Tendsto (fun n ↦
+  -- The good times: the fields converge, the `Lₙ` are their Laplacians, and the lower limit of
+  -- `‖Lₙ‖₂²` is finite.
+  set good : ℝ → Prop := fun t ↦ Tendsto (fun n ↦
       (toLpL E 2 volume (u n t) : Lp E 2 (volume : Measure E))) atTop
         (𝓝 (toLpL E 2 volume (v t))) ∧
       (∀ n, ((toLpL E 2 volume (u n t) : Lp E 2 (volume : Measure E)), L n t) ∈
-        (weakLaplacianLp E E 2).graph) ∧ liminf (fun n ↦ g n t) atTop < ∞ := by
+        (weakLaplacianLp E E 2).graph) ∧ liminf (fun n ↦ g n t) atTop < ∞
+  have hgood : ∀ᵐ t ∂volume.restrict (Ioo a b), good t := by
     filter_upwards [hconv, ae_all_iff.2 hLg, ae_lt_top' (AEMeasurable.liminf hgm)
       (hfatou.trans_lt ENNReal.ofReal_lt_top).ne] with t h₁ h₂ h₃ using ⟨h₁, h₂, h₃⟩
-  have hex (t : ℝ) : ∃ y : Lp E 2 (volume : Measure E),
-      (Tendsto (fun n ↦ (toLpL E 2 volume (u n t) : Lp E 2 (volume : Measure E))) atTop
-        (𝓝 (toLpL E 2 volume (v t))) ∧
-      (∀ n, ((toLpL E 2 volume (u n t) : Lp E 2 (volume : Measure E)), L n t) ∈
-        (weakLaplacianLp E E 2).graph) ∧ liminf (fun n ↦ g n t) atTop < ∞) →
+  have hex (t : ℝ) : ∃ y : Lp E 2 (volume : Measure E), good t →
       ((toLpL E 2 volume (v t) : Lp E 2 (volume : Measure E)), y) ∈
         (weakLaplacianLp E E 2).graph ∧
       ENNReal.ofReal (‖y‖ ^ 2) ≤ liminf (fun n ↦ g n t) atTop := by
-    by_cases ht : Tendsto (fun n ↦ (toLpL E 2 volume (u n t) : Lp E 2 (volume : Measure E)))
-        atTop (𝓝 (toLpL E 2 volume (v t))) ∧
-      (∀ n, ((toLpL E 2 volume (u n t) : Lp E 2 (volume : Measure E)), L n t) ∈
-        (weakLaplacianLp E E 2).graph) ∧ liminf (fun n ↦ g n t) atTop < ∞
+    by_cases ht : good t
     · obtain ⟨y, hy⟩ :=
         exists_mem_graph_weakLaplacianLp_ofReal_norm_sq_le_liminf ht.1 ht.2.1 ht.2.2.ne
       exact ⟨y, fun _ ↦ hy⟩
@@ -204,7 +141,8 @@ theorem exists_isNavierStokesStrongSolution_of_finrank_eq_two (hE : finrank ℝ 
     (v₀ : SolenoidalW1p E 2 (volume : Measure E)) :
     ∃ v : ℝ → SolenoidalW1p E 2 volume,
       IsNavierStokesStrongSolution ν f (toLpL E 2 volume v₀) a b v := by
-  obtain ⟨phi, ρ, hphi, hρ⟩ := exists_bump_kernels (E := E)
+  obtain ⟨phi, ρ, hphi, hρ⟩ :=
+    ContDiffBump.exists_seq_tendsto_rOut_zero_ae_eq_normed (0 : E) 2 volume
   choose u w hu hw hae hw₀ using fun n ↦
     exists_isLerayRegularizedSolution hν hab.le (ρ n) hf (toLpL E 2 volume v₀)
   obtain ⟨φ, v, -, -, hv, -, -, -, hconv, -⟩ := exists_subseq_isLerayHopfSolution

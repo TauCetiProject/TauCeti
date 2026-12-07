@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
+import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 
 /-!
@@ -18,12 +20,14 @@ A smooth bump `f` centred at `c` in a finite-dimensional real normed space is co
 compact support and equals `1` at `c`. So it lies in every `Lᵖ` of a measure that is finite on
 compact sets, and its `Lᵖ` norm is positive when the measure charges every nonempty open set and
 `p ≠ 0` (`ContDiffBump.lpNorm_pos`). Its normalization `f.normed μ` has `L¹` norm `1`
-(`ContDiffBump.eLpNorm_one_normed`).
+(`ContDiffBump.eLpNorm_one_normed`). Normalized bumps with radii `1 / (n + 1)` give a sequence
+of elements of `Lᵖ` that shrinks to the centre
+(`ContDiffBump.exists_seq_tendsto_rOut_zero_ae_eq_normed`), the usual approximate identity.
 -/
 
 public section
 
-open MeasureTheory
+open MeasureTheory Filter Topology
 
 namespace ContDiffBump
 
@@ -49,5 +53,19 @@ theorem eLpNorm_one_normed [BorelSpace E] (f : ContDiffBump c) (μ : Measure E)
     ← ofReal_integral_norm_eq_lintegral_eNorm f.integrable_normed]
   · simp only [Real.norm_of_nonneg (f.nonneg_normed _), f.integral_normed, ENNReal.ofReal_one]
   · exact f.integrable_normed.aestronglyMeasurable
+
+omit [OpensMeasurableSpace E] in
+variable (c) in
+/-- Normalized smooth bumps centred at `c` with outer radii `1 / (n + 1) → 0`, as elements of
+`Lᵖ(μ)`, for a measure `μ` that is finite on compact sets and positive on nonempty open sets. -/
+theorem exists_seq_tendsto_rOut_zero_ae_eq_normed [BorelSpace E] (p : ENNReal) (μ : Measure E)
+    [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure] :
+    ∃ (phi : ℕ → ContDiffBump c) (ρ : ℕ → Lp ℝ p μ), Tendsto (fun n ↦ (phi n).rOut) atTop (𝓝 0) ∧
+      ∀ n, (ρ n : E → ℝ) =ᵐ[μ] (phi n).normed μ := by
+  let phi (n : ℕ) : ContDiffBump c :=
+    ⟨1 / ((n : ℝ) + 1) / 2, 1 / ((n : ℝ) + 1), by positivity, half_lt_self (by positivity)⟩
+  exact ⟨phi, fun n ↦ (((phi n).continuous_normed (μ := μ)).memLp_of_hasCompactSupport
+    ((phi n).hasCompactSupport_normed (μ := μ))).toLp _,
+    tendsto_one_div_add_atTop_nhds_zero_nat, fun n ↦ MemLp.coeFn_toLp _⟩
 
 end ContDiffBump

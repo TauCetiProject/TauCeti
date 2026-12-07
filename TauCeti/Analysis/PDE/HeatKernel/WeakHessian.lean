@@ -15,6 +15,7 @@ import TauCeti.Analysis.PDE.HeatKernel.Generator
 import TauCeti.Analysis.PDE.HeatKernel.SobolevDomain
 import TauCeti.Analysis.Semigroups.Generator.Closed
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
@@ -106,36 +107,6 @@ private theorem exists_hasWeakFDerivOn_gradient_of_mem_graph {f g : Lp ℝ 2 (vo
 
 variable [FiniteDimensional ℝ F]
 
-/-- The continuous linear map `y ↦ ⟪y, ·⟫ c` from `E` to `E →L[ℝ] F`. -/
-private def innerSmulRight (c : F) : E →L[ℝ] E →L[ℝ] F :=
-  LinearMap.toContinuousLinearMap
-    { toFun := fun y ↦ (innerSL ℝ y).smulRight c
-      map_add' := fun y z ↦ by ext k; simp [add_smul]
-      map_smul' := fun r y ↦ by ext k; simp [mul_smul] }
-
-omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F] in
-private theorem innerSmulRight_apply_apply (c : F) (y k : E) :
-    innerSmulRight c y k = ⟪y, k⟫_ℝ • c := by
-  simp [innerSmulRight]
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F] in
-/-- A finite sum of fields `x ↦ Ψ j ∘L H j x` with `H j ∈ L²` lies in `L²`. -/
-private theorem memLp_sum_comp {α ι : Type*} [MeasurableSpace α] {μ : Measure α} [Fintype ι]
-    {Ψ : ι → E →L[ℝ] E →L[ℝ] F} {H : ι → α → E →L[ℝ] E} (hH : ∀ j, MemLp (H j) 2 μ) :
-    MemLp (fun x ↦ ∑ j, (Ψ j).comp (H j x)) 2 μ := by
-  -- Instance search does not find `ESeminormedAddMonoid` on the doubly nested operator space,
-  -- so `memLp_finsetSum` is out of reach; dominate the norm by a real sum instead.
-  have hmeas : AEStronglyMeasurable (fun x ↦ ∑ j, (Ψ j).comp (H j x)) μ :=
-    Finset.aestronglyMeasurable_fun_sum (f := fun j x ↦ (Ψ j).comp (H j x)) _ fun j _ ↦
-      (continuous_const.clm_comp continuous_id).comp_aestronglyMeasurable
-        (hH j).aestronglyMeasurable
-  refine MemLp.of_le (f := fun x ↦ ∑ j, (Ψ j).comp (H j x))
-    (g := fun x ↦ ∑ j, ‖Ψ j‖ * ‖H j x‖) (memLp_finsetSum _ fun j _ ↦ (hH j).norm.const_mul _)
-    hmeas (ae_of_all _ fun x ↦ ?_)
-  rw [Real.norm_eq_abs]
-  exact (norm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ ↦
-    (Ψ j).opNorm_comp_le (H j x)).trans (le_abs_self _))
-
 /-- **A field of `H¹` whose Laplacian lies in `L²` is in `H²`.** Let `u : E → F` have a weak
 derivative `U` on the whole space, and let its class `f ∈ L²(E; F)` have the Laplacian `g ∈ L²`
 in the sense of distributions. Then `U` has a weak derivative `V ∈ L²`, and
@@ -151,7 +122,8 @@ theorem HasWeakFDerivOn.exists_hasWeakFDerivOn_of_mem_graph_weakLaplacianLp {u :
   choose G H hG hH hHm htr using fun j ↦ exists_hasWeakFDerivOn_gradient_of_mem_graph
     ((innerSL ℝ (c j)).compLpL_mem_graph_weakLaplacianLp hfg)
   obtain ⟨Ψ, hΨ⟩ : ∃ Ψ : _ → E →L[ℝ] E →L[ℝ] F, ∀ j y k, Ψ j y k = ⟪y, k⟫_ℝ • c j :=
-    ⟨fun j ↦ innerSmulRight (c j), fun j ↦ innerSmulRight_apply_apply (c j)⟩
+    ⟨fun j ↦ ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E F).flip (c j)).comp (innerSL ℝ),
+      fun j y k ↦ by simp⟩
   -- The gradient of `⟪c j, u⟫` is `⟪c j, U ·⟫`, so `U` is assembled from the gradients `G j`.
   have hcomp (j) : (fun x ↦ (innerSL ℝ (c j)).comp (U x)) =ᵐ[volume] fun x ↦ innerSL ℝ (G j x) := by
     have h₁ := hu.clm_comp (innerSL ℝ (c j))
@@ -175,7 +147,7 @@ theorem HasWeakFDerivOn.exists_hasWeakFDerivOn_of_mem_graph_weakLaplacianLp {u :
   refine ⟨fun x ↦ ∑ j, (Ψ j).comp (H j x), ?_, ?_, ?_⟩
   · refine (HasWeakFDerivOn.sum Finset.univ fun j _ ↦ (hH j).clm_comp (Ψ j)).congr_ae ?_
     exact hU.symm
-  · exact memLp_sum_comp hHm
+  · exact memLp_sum_clm_comp hHm
   · intro ι _ b
     filter_upwards [ae_all_iff.2 htr, ae_all_iff.2 fun j ↦ (innerSL ℝ (c j)).coeFn_compLpL g]
       with x hx hg
@@ -244,9 +216,7 @@ theorem exists_mem_graph_weakLaplacianLp_norm_le_of_tendsto {W : Lp F 2 (volume 
     refine tendsto_toWeakSpace_iff_forall_eval_tendsto.2 fun f ↦ ?_
     have hsplit (x y : Lp F 2 (volume : Measure E)) :
         f (x, y) = f.comp (.inl ℝ _ _) x + f.comp (.inr ℝ _ _) y := by
-      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ← map_add,
-        ContinuousLinearMap.inl_apply, ContinuousLinearMap.inr_apply, Prod.mk_add_mk, add_zero,
-        zero_add]
+      simp [← map_add]
     simp only [hsplit]
     exact (((f.comp (.inl ℝ _ _)).continuous.tendsto W).comp
       (hw.comp (hψ.comp hχ).tendsto_atTop)).add

@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Basic
-import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality
 
 /-!
@@ -19,12 +18,9 @@ Let `E` be a real inner product space of dimension two with its Lebesgue measure
 bounds the convective term `(b · ∇) v = V (b)` of the Navier–Stokes equations in `L²` when `v` has
 two derivatives in `L²`, and derives the nonlinear part of the `H¹` energy estimate in the plane.
 
-Ladyzhenskaya's inequality `‖u‖₄² ≤ ‖u‖₂ ‖∇u‖₂`
-(`TauCeti.HasWeakFDerivOn.eLpNorm_four_sq_le_of_finrank_eq_two`) is stated for fields with values
-in an inner product space. Applied to the two columns `V (e₁)`, `V (e₂)` of a field of operators
-`V`, in an orthonormal basis `(e₁, e₂)`, it gives `‖V‖₄² ≤ 4 ‖V‖₂ ‖W‖₂` for `V` with weak derivative
-`W` (`TauCeti.HasWeakFDerivOn.eLpNorm_four_sq_le_four_mul_of_finrank_eq_two`). With Hölder's
-inequality `‖V (b)‖₂ ≤ ‖V‖₄ ‖b‖₄` this bounds the convective term
+Ladyzhenskaya's inequality for fields of operators, `‖V‖₄² ≤ 4 ‖V‖₂ ‖W‖₂` for `V` with weak
+derivative `W` (`TauCeti.HasWeakFDerivOn.eLpNorm_four_sq_le_four_mul_of_finrank_eq_two`), together
+with Hölder's inequality `‖V (b)‖₂ ≤ ‖V‖₄ ‖b‖₄`, bounds the convective term
 (`TauCeti.eLpNorm_apply_sq_le_of_finrank_eq_two`):
 
 `‖V (b)‖₂² ≤ 4 ‖b‖₄² ‖V‖₂ ‖W‖₂`.
@@ -43,8 +39,6 @@ applies equally to a mollified transporting field `b = ρ ⋆ u`, since `‖ρ �
 
 ## Main statements
 
-* `TauCeti.HasWeakFDerivOn.eLpNorm_four_sq_le_four_mul_of_finrank_eq_two`: Ladyzhenskaya's
-  inequality for fields of operators.
 * `TauCeti.eLpNorm_apply_sq_le_of_finrank_eq_two`: the `L²` bound of the convective term.
 * `TauCeti.two_mul_abs_integral_inner_apply_le_of_finrank_eq_two`: the convective term against
   the Laplacian, absorbed into the dissipation.
@@ -70,76 +64,6 @@ variable {E F ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fini
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   [CompleteSpace F] [Fintype ι]
 
-/-- Ladyzhenskaya's inequality for one column `V (e)` of a field of operators, `‖e‖ = 1`. -/
-private theorem eLpNorm_apply_four_sq_le (hE : finrank ℝ E = 2) {V : E → E →L[ℝ] F}
-    {W : E → E →L[ℝ] E →L[ℝ] F} (hV : HasWeakFDerivOn volume ⊤ V W) (hV2 : MemLp V 2)
-    (hW2 : MemLp W 2) {e : E} (he : ‖e‖ = 1) :
-    eLpNorm (fun x ↦ V x e) 4 volume ^ 2 ≤ eLpNorm V 2 volume * eLpNorm W 2 volume := by
-  set L := ContinuousLinearMap.apply ℝ F e
-  have hle (A : E →L[ℝ] F) : ‖A e‖ ≤ ‖A‖ := by
-    simpa [he] using A.le_opNorm e
-  have hL : ‖L‖ ≤ 1 :=
-    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun A ↦ by simpa [L] using hle A
-  have hLW (x : E) : ‖L.comp (W x)‖ ≤ ‖W x‖ :=
-    (L.opNorm_comp_le (W x)).trans (mul_le_of_le_one_left (norm_nonneg _) hL)
-  have h2 : MemLp (fun x ↦ L (V x)) 2 volume :=
-    hV2.of_le_mul (c := 1) (L.continuous.comp_aestronglyMeasurable hV2.aestronglyMeasurable)
-      (ae_of_all _ fun x ↦ by simpa [L] using hle (V x))
-  have hWm : AEStronglyMeasurable (fun x ↦ L.comp (W x)) volume :=
-    (continuous_const.clm_comp continuous_id).comp_aestronglyMeasurable hW2.aestronglyMeasurable
-  have hW' : MemLp (fun x ↦ L.comp (W x)) 2 volume :=
-    hW2.of_le_mul (g := W) (f := fun x ↦ L.comp (W x)) (c := 1) hWm
-      (ae_of_all _ fun x ↦ (hLW x).trans_eq (one_mul _).symm)
-  have h := (hV.clm_comp L).eLpNorm_four_sq_le_of_finrank_eq_two hE h2 hW'
-  refine h.trans (mul_le_mul' (eLpNorm_mono h2.aestronglyMeasurable fun x ↦ ?_)
-    (eLpNorm_mono (f := fun x ↦ L.comp (W x)) (g := W) hWm hLW))
-  simpa [L] using hle (V x)
-
-/-- **Ladyzhenskaya's inequality for fields of operators.** Let `E` have dimension two, and let
-`V ∈ L²`, a field of operators `E →L[ℝ] F` into an inner product space, have a weak derivative
-`W ∈ L²`. Then `‖V‖₄² ≤ 4 ‖V‖₂ ‖W‖₂`, with pointwise operator norms. The proof applies the scalar
-inequality to the two columns of `V` in an orthonormal basis. -/
-theorem HasWeakFDerivOn.eLpNorm_four_sq_le_four_mul_of_finrank_eq_two (hE : finrank ℝ E = 2)
-    {V : E → E →L[ℝ] F} {W : E → E →L[ℝ] E →L[ℝ] F} (hV : HasWeakFDerivOn volume ⊤ V W)
-    (hV2 : MemLp V 2) (hW2 : MemLp W 2) :
-    eLpNorm V 4 volume ^ 2 ≤ 4 * (eLpNorm V 2 volume * eLpNorm W 2 volume) := by
-  set b := (stdOrthonormalBasis ℝ E).reindex (finCongr hE)
-  set P := eLpNorm V 2 volume * eLpNorm W 2 volume
-  have hm (i : Fin 2) : AEStronglyMeasurable (fun x ↦ V x (b i)) volume :=
-    (ContinuousLinearMap.apply ℝ F (b i)).continuous.comp_aestronglyMeasurable
-      hV2.aestronglyMeasurable
-  -- Pointwise, `‖V x‖ ≤ ‖V x (b 0)‖ + ‖V x (b 1)‖`.
-  have hpt (x : E) : ‖V x‖ ≤ ‖‖V x (b 0)‖ + ‖V x (b 1)‖‖ := by
-    have h := (V x).opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis b
-    rw [Fin.sum_univ_two] at h
-    rw [Real.norm_of_nonneg (by positivity)]
-    nlinarith [norm_nonneg (V x (b 0)), norm_nonneg (V x (b 1)), norm_nonneg (V x)]
-  have h4 : eLpNorm V 4 volume ≤
-      eLpNorm (fun x ↦ V x (b 0)) 4 volume + eLpNorm (fun x ↦ V x (b 1)) 4 volume := by
-    calc eLpNorm V 4 volume ≤ eLpNorm (fun x ↦ ‖V x (b 0)‖ + ‖V x (b 1)‖) 4 volume :=
-          eLpNorm_mono hV2.aestronglyMeasurable hpt
-      _ ≤ eLpNorm (fun x ↦ ‖V x (b 0)‖) 4 volume + eLpNorm (fun x ↦ ‖V x (b 1)‖) 4 volume :=
-          eLpNorm_add_le (by norm_num)
-      _ = _ := by rw [eLpNorm_norm _ (hm 0), eLpNorm_norm _ (hm 1)]
-  have hcol (i : Fin 2) := eLpNorm_apply_four_sq_le hE hV hV2 hW2 (b.orthonormal.1 i)
-  have hsq := ENNReal.rpow_add_le_mul_rpow_add_rpow (eLpNorm (fun x ↦ V x (b 0)) 4 volume)
-    (eLpNorm (fun x ↦ V x (b 1)) 4 volume) (p := 2) one_le_two
-  simp only [ENNReal.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num, ENNReal.rpow_one] at hsq
-  calc eLpNorm V 4 volume ^ 2
-      ≤ (eLpNorm (fun x ↦ V x (b 0)) 4 volume + eLpNorm (fun x ↦ V x (b 1)) 4 volume) ^ 2 :=
-        pow_le_pow_left₀ zero_le h4 2
-    _ ≤ 2 * (eLpNorm (fun x ↦ V x (b 0)) 4 volume ^ 2 +
-          eLpNorm (fun x ↦ V x (b 1)) 4 volume ^ 2) := hsq
-    _ ≤ 2 * (P + P) := by gcongr <;> exact hcol _
-    _ = 4 * P := by ring
-
-/-- `1 / 4 + 1 / 4 = 1 / 2`: the exponents of Hölder's inequality for the convective term. -/
-private theorem holderTriple_four_four_two : ENNReal.HolderTriple 4 4 2 := ⟨by
-  rw [← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp),
-    ENNReal.toReal_add (by simp) (by simp)]
-  simp only [ENNReal.toReal_inv, ENNReal.toReal_ofNat]
-  norm_num⟩
-
 /-- **The convective term of a field in `H²`**, in dimension two. Let `V ∈ L²`, a field of
 operators `E →L[ℝ] F`, have a weak derivative `W ∈ L²`, and let `b` be strongly measurable. Then
 the convective term `(b · ∇) v = V (b)` satisfies
@@ -153,7 +77,6 @@ theorem eLpNorm_apply_sq_le_of_finrank_eq_two (hE : finrank ℝ E = 2) {V : E �
     (hV2 : MemLp V 2) (hW2 : MemLp W 2) (hb : AEStronglyMeasurable b volume) :
     eLpNorm (fun x ↦ V x (b x)) 2 volume ^ 2 ≤
       4 * eLpNorm b 4 volume ^ 2 * (eLpNorm V 2 volume * eLpNorm W 2 volume) := by
-  have := holderTriple_four_four_two
   have hH := eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm (p := 4) (q := 4) (r := 2) (μ := volume)
     (fun (A : E →L[ℝ] F) (y : E) ↦ A y) 1 isBoundedBilinearMap_apply.continuous
     hV2.aestronglyMeasurable hb (ae_of_all _ fun x ↦ by simpa using (V x).le_opNorm (b x))
@@ -186,27 +109,30 @@ private theorem two_mul_mul_le_of_sq_le {ν N a d B : ℝ} (hν : 0 < ν)
   nlinarith [div_nonneg (sq_nonneg (ν * d - 2 * N)) (by positivity : (0 : ℝ) ≤ 2 * ν),
     div_nonneg (sq_nonneg (ν ^ 2 * d - 8 * a * B ^ 2)) (by positivity : (0 : ℝ) ≤ 2 * ν ^ 3)]
 
-/-- **The convective term against the Laplacian**, in dimension two. Let `u` have a weak
-derivative `U ∈ L²` with a weak derivative `V ∈ L²`, let `Δu = ∑ᵢ V (eᵢ) (eᵢ)` in an orthonormal
-basis `(eᵢ)`, and let `b ∈ L⁴`. For every `ν > 0`,
+omit [CompleteSpace F] in
+/-- **The convective term against the Laplacian**, in dimension two. Let `u : E → F`, with values
+in a finite-dimensional real inner product space, have a weak derivative `U ∈ L²` with a weak
+derivative `V ∈ L²`, let `Δu = ∑ᵢ V (eᵢ) (eᵢ)` in an orthonormal basis `(eᵢ)`, and let `b : E → E`
+lie in `L⁴`. For every `ν > 0`,
 
 `2 |∫ ⟪(b · ∇) u, Δu⟫| ≤ ν ‖Δu‖₂² + 32 ν⁻³ ‖b‖₄⁴ ‖U‖₂²`.
 
-For `b = u`, Ladyzhenskaya's inequality `‖u‖₄² ≤ ‖u‖₂ ‖U‖₂` makes the last term
+For `F = E` and `b = u`, Ladyzhenskaya's inequality `‖u‖₄² ≤ ‖u‖₂ ‖U‖₂` makes the last term
 `32 ν⁻³ ‖u‖₂² ‖U‖₂⁴`: this is the nonlinear part of the energy estimate
 `d/dt ‖∇u‖₂² + ν ‖Δu‖₂² ≤ 32 ν⁻³ ‖u‖₂² ‖∇u‖₂⁴` of the two-dimensional Navier–Stokes equations. -/
-theorem two_mul_abs_integral_inner_apply_le_of_finrank_eq_two (hE : finrank ℝ E = 2) {ν : ℝ}
-    (hν : 0 < ν) {u b : E → E} {U : E → E →L[ℝ] E} {V : E → E →L[ℝ] E →L[ℝ] E}
+theorem two_mul_abs_integral_inner_apply_le_of_finrank_eq_two [FiniteDimensional ℝ F]
+    (hE : finrank ℝ E = 2) {ν : ℝ} (hν : 0 < ν) {u : E → F} {b : E → E} {U : E → E →L[ℝ] F}
+    {V : E → E →L[ℝ] E →L[ℝ] F}
     (hu : HasWeakFDerivOn volume ⊤ u U) (hU : HasWeakFDerivOn volume ⊤ U V) (hU2 : MemLp U 2)
     (hV2 : MemLp V 2) (hb : MemLp b 4) (e : OrthonormalBasis ι ℝ E) :
     2 * |∫ x, ⟪U x (b x), ∑ i, V x (e i) (e i)⟫_ℝ| ≤
       ν * (eLpNorm (fun x ↦ ∑ i, V x (e i) (e i)) 2 volume).toReal ^ 2 +
         32 / ν ^ 3 * (eLpNorm b 4 volume).toReal ^ 4 * (eLpNorm U 2 volume).toReal ^ 2 := by
-  set Δ : E → E := fun x ↦ ∑ i, V x (e i) (e i)
+  set Δ : E → F := fun x ↦ ∑ i, V x (e i) (e i)
   have hΔ : MemLp Δ 2 volume := memLp_finsetSum _ fun i _ ↦
     hV2.of_le_mul (g := V) (f := fun x ↦ V x (e i) (e i)) (c := ‖e i‖ * ‖e i‖)
-      (((ContinuousLinearMap.apply ℝ E (e i)).continuous.comp
-        (ContinuousLinearMap.apply ℝ (E →L[ℝ] E) (e i)).continuous).comp_aestronglyMeasurable
+      (((ContinuousLinearMap.apply ℝ F (e i)).continuous.comp
+        (ContinuousLinearMap.apply ℝ (E →L[ℝ] F) (e i)).continuous).comp_aestronglyMeasurable
           hV2.aestronglyMeasurable)
       (ae_of_all _ fun x ↦ ((V x).le_opNorm₂ (e i) (e i)).trans_eq (by ring))
   -- The Hessian is controlled by the Laplacian: `‖V‖₂ ≤ ‖Δu‖₂`.

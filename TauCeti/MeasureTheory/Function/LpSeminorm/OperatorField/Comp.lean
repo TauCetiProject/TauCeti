@@ -23,6 +23,11 @@ if `A_j → A` in `L^∞` with `A ∈ L^∞` and `B_j → B` in `Lᵖ` with `B �
 `A_j ∘ B_j → A ∘ B` in `Lᵖ` (`TauCeti.tendsto_eLpNorm_clm_comp_sub_clm_comp`), by
 `A_j B_j - A B = A_j (B_j - B) + (A_j - A) B`.
 This holds for every exponent `p`, including `p = ∞`.
+
+A finite sum `x ↦ ∑ j, Ψ j ∘ H j x` of compositions of fields `H j ∈ Lᵖ` with fixed operators
+`Ψ j` lies in `Lᵖ` (`TauCeti.memLp_sum_clm_comp`). For doubly nested operator spaces such as
+`E →L[𝕜] E →L[𝕜] F`, instance search does not reach `memLp_finsetSum`, so the norm is dominated by
+the real sum `∑ j, ‖Ψ j‖ ‖H j x‖` instead.
 -/
 
 public section
@@ -86,5 +91,20 @@ theorem tendsto_eLpNorm_clm_comp_sub_clm_comp {A : ι → X → F →L[𝕜] G} 
     (mul_le_mul_of_nonneg_right hAjb zero_le)
   have h₂ := eLpNorm_clm_comp_le_eLpNorm_top_mul_eLpNorm hAj' (B := B₀) (p := p)
   exact mul_le_mul_of_nonneg_left (add_le_add h₁ h₂) zero_le
+
+/-- A finite sum `x ↦ ∑ j, Ψ j ∘ H j x` of compositions of fields `H j ∈ Lᵖ` with fixed operators
+`Ψ j` lies in `Lᵖ`. -/
+theorem memLp_sum_clm_comp {κ : Type*} [Fintype κ] {Ψ : κ → F →L[𝕜] G} {H : κ → X → E →L[𝕜] F}
+    (hH : ∀ j, MemLp (H j) p ν) : MemLp (fun x ↦ ∑ j, (Ψ j).comp (H j x)) p ν := by
+  have hmeas : AEStronglyMeasurable (fun x ↦ ∑ j, (Ψ j).comp (H j x)) ν :=
+    Finset.aestronglyMeasurable_fun_sum (f := fun j x ↦ (Ψ j).comp (H j x)) _ fun j _ ↦
+      (continuous_const.clm_comp continuous_id).comp_aestronglyMeasurable
+        (hH j).aestronglyMeasurable
+  refine MemLp.of_le (f := fun x ↦ ∑ j, (Ψ j).comp (H j x))
+    (g := fun x ↦ ∑ j, ‖Ψ j‖ * ‖H j x‖) (memLp_finsetSum _ fun j _ ↦ (hH j).norm.const_mul _)
+    hmeas (ae_of_all _ fun x ↦ ?_)
+  rw [Real.norm_eq_abs]
+  exact (norm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ ↦
+    (Ψ j).opNorm_comp_le (H j x)).trans (le_abs_self _))
 
 end TauCeti
