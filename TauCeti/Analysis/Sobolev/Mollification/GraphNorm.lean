@@ -219,7 +219,7 @@ theorem exists_seq_contDiff_hasCompactSupport_tendsto_graph_smul {𝕜 : Type*} 
     simp only [lsmul_apply]
   have hD (m : ℕ) (w : Fin m → E) (x : E) :
       iteratedFDeriv ℝ m (fun y ↦ (ψ y : 𝕜)) x w = (iteratedFDeriv ℝ m ψ x w : 𝕜) := by
-    rw [show (fun y ↦ (ψ y : 𝕜)) = RCLike.ofRealCLM ∘ ψ from rfl,
+    rw [show (fun y ↦ (ψ y : 𝕜)) = RCLike.ofRealCLM ∘ ψ by ext; simp [RCLike.ofRealCLM_apply],
       (RCLike.ofRealCLM (K := 𝕜)).iteratedFDeriv_comp_left (hψ.contDiffAt (x := x)) (i := m)
         (by exact_mod_cast le_top)]
     simp
