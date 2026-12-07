@@ -10,6 +10,8 @@ public import Mathlib.Topology.Algebra.Monoid.AddChar
 public import TauCeti.NumberTheory.Padics.BinomialSeries
 public import TauCeti.RingTheory.Huber.Padic.Basic
 public import TauCeti.RingTheory.PowerSeries.Evaluation
+import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
+import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # Additive characters of `ℤ_p` in linearly topologised rings
@@ -50,6 +52,8 @@ product of copies of `ℤ_p`. When both apply the two characters agree
   construction when both apply.
 * `PadicInt.addChar_of_value_at_one_mul_addChar_of_value_at_one`: the product of the characters
   `χ_t` and `χ_w` is `χ_{(1 + t)(1 + w) - 1}`.
+* `PadicInt.addChar_of_value_at_one_sub_one_apply`: if `η ^ pⁿ = 1`, the character `χ_{η - 1}`
+  factors through `ℤ/pⁿ`.
 
 ## References
 
@@ -152,6 +156,29 @@ theorem addChar_of_value_at_one_mul_addChar_of_value_at_one {A : Type*} [NormedC
   eq_addChar_of_value_at_one htw
     ((continuous_addChar_of_value_at_one ht).mul (continuous_addChar_of_value_at_one hw))
     (by rw [mul_apply, addChar_of_value_at_one_def, addChar_of_value_at_one_def]; ring)
+
+/-- **A character of finite order factors through `ℤ/pⁿ`.** If `η ^ pⁿ = 1`, the character
+`χ_{η - 1}(x) = η ^ x` takes at `x` the value `η ^ m`, for the representative `m < pⁿ` of `x`
+modulo `pⁿ`. -/
+theorem addChar_of_value_at_one_sub_one_apply {A : Type*} [NormedCommRing A] [Algebra ℤ_[p] A]
+    [IsBoundedSMul ℤ_[p] A] [IsUltrametricDist A] [CompleteSpace A] {η : A} {n : ℕ}
+    (hη : η ^ p ^ n = 1) (hr : Tendsto ((η - 1) ^ ·) atTop (𝓝 0)) (x : ℤ_[p]) :
+    addChar_of_value_at_one (η - 1) hr x = η ^ (toZModPow n x).val := by
+  -- `x ↦ η ^ (x mod pⁿ)` is a continuous character with value `η` at `1`.
+  have hκ := eq_addChar_of_value_at_one hr
+    (κ := (AddChar.zmodChar (p ^ n) hη).compAddMonoidHom
+      (toZModPow n : ℤ_[p] →+* _).toAddMonoidHom)
+    ((continuous_of_discreteTopology (f := AddChar.zmodChar (p ^ n) hη)).comp
+      (continuous_toZModPow n)) ?_
+  · rw [← hκ, AddChar.compAddMonoidHom_apply, RingHom.toAddMonoidHom_eq_coe,
+      AddMonoidHom.coe_ofClass, AddChar.zmodChar_apply]
+  · rw [add_sub_cancel, AddChar.compAddMonoidHom_apply, RingHom.toAddMonoidHom_eq_coe,
+      AddMonoidHom.coe_ofClass, map_one, AddChar.zmodChar_apply]
+    rcases n with _ | n
+    · simp only [pow_zero, pow_one] at hη ⊢
+      simp [hη]
+    · have : Fact (1 < p ^ (n + 1)) := ⟨Nat.one_lt_pow (by omega) (Fact.out : p.Prime).one_lt⟩
+      simp [ZMod.val_one]
 
 end PadicInt
 
