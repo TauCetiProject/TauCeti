@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Heegaard.CircleTimesSphere.Torus.Basic
 public import TauCeti.Topology.ConnectedComponents
 public import TauCeti.Topology.Order.RegionBetween
+import TauCeti.Algebra.AddCircle
 import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 import Mathlib.Tactic.FinCases
@@ -326,11 +327,6 @@ theorem pairwise_disjoint_circleTimesSphereTorusRegion (ε : ℝ) :
     | exact disjoint_circleTimesSphereTorusRegion_one_two
     | exact disjoint_circleTimesSphereTorusRegion_one_two.symm
 
-/-- Two points of `ℝ` at distance less than one have different images on the circle. -/
-private theorem coe_ne_coe_of_lt_of_lt_add_one {a b : ℝ} (h₀ : a < b) (h₁ : b < a + 1) :
-    (a : UnitAddCircle) ≠ b := fun h ↦
-  h₀.ne ((AddCircle.coe_eq_coe_iff_of_mem_Ico (p := 1) ⟨le_rfl, by linarith⟩ ⟨h₀.le, h₁⟩).1 h)
-
 /-- **The regions avoid `α` and `β`.** A lift `(u, y)` of a point of a region has `y ∉ ℤ` and
 `y - h u ∉ ℤ`. -/
 private theorem circleTimesSphereTorusRegion_subset_compl (hε : 0 < ε) (hε₁ : ε < 1) (k : Fin 3) :
@@ -348,14 +344,20 @@ private theorem circleTimesSphereTorusRegion_subset_compl (hε : 0 < ε) (hε₁
     have h₂ := (le_max_right _ _).trans_lt hp₀
     have h₃ := min_le_left (circleTimesSphereHeight ε u) 0
     have h₄ := min_le_right (circleTimesSphereHeight ε u) 0
-    exact ⟨fun h ↦ coe_ne_coe_of_lt_of_lt_add_one h₂ (by linarith) (hcoe.trans h.symm),
-      fun h ↦ coe_ne_coe_of_lt_of_lt_add_one h₁ (by linarith) h.symm⟩
+    exact ⟨fun h ↦ h₂.ne (AddCircle.eq_of_coe_eq_of_abs_sub_lt (hcoe.trans h.symm)
+        (abs_lt.2 ⟨by linarith, by linarith⟩)),
+      fun h ↦ h₁.ne (AddCircle.eq_of_coe_eq_of_abs_sub_lt h.symm
+        (abs_lt.2 ⟨by linarith, by linarith⟩))⟩
   · obtain ⟨-, hp₀, hp₁⟩ := mk_mem_circleTimesSphereBand_one.1 hp
-    exact ⟨fun h ↦ coe_ne_coe_of_lt_of_lt_add_one hp₀ (by linarith) (hcoe.trans h.symm),
-      fun h ↦ coe_ne_coe_of_lt_of_lt_add_one hp₁ (by linarith) h⟩
+    exact ⟨fun h ↦ hp₀.ne (AddCircle.eq_of_coe_eq_of_abs_sub_lt (hcoe.trans h.symm)
+        (abs_lt.2 ⟨by linarith, by linarith⟩)),
+      fun h ↦ hp₁.ne (AddCircle.eq_of_coe_eq_of_abs_sub_lt h
+        (abs_lt.2 ⟨by linarith, by linarith⟩))⟩
   · obtain ⟨-, hp₀, hp₁⟩ := mk_mem_circleTimesSphereBand_two.1 hp
-    exact ⟨fun h ↦ coe_ne_coe_of_lt_of_lt_add_one hp₁ (by linarith) (h.trans hcoe.symm),
-      fun h ↦ coe_ne_coe_of_lt_of_lt_add_one hp₀ (by linarith) h.symm⟩
+    exact ⟨fun h ↦ hp₁.ne (AddCircle.eq_of_coe_eq_of_abs_sub_lt (h.trans hcoe.symm)
+        (abs_lt.2 ⟨by linarith, by linarith⟩)),
+      fun h ↦ hp₀.ne (AddCircle.eq_of_coe_eq_of_abs_sub_lt h.symm
+        (abs_lt.2 ⟨by linarith, by linarith⟩))⟩
 
 /-- Over `0 ≤ u < 1`, the height of `β` is positive only over `0 < u < 1/2` and negative only over
 `1/2 < u < 1`. -/
