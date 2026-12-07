@@ -79,7 +79,9 @@ theorem IsOperatorConvexOn.cfc_map_le_map_cfc (hf : IsOperatorConvexOn f I)
   -- the rank-one eigenprojections `P i` of `A`
   let U : Matrix n n ℂ := hA.eigenvectorUnitary
   let P : n → Matrix n n ℂ := fun i ↦ U * single i i 1 * star U
-  have hP (i : n) : 0 ≤ P i := (posSemidef_mul_single_one_mul_conjTranspose U i).nonneg
+  have hP (i : n) : 0 ≤ P i := by
+    simpa only [P, star_eq_conjTranspose] using
+      (posSemidef_mul_single_one_mul_conjTranspose U i).nonneg
   -- the Kraus family `K i`, the square roots of the images `Φ (P i)`
   let K : n → Matrix m m ℂ := fun i ↦ CFC.sqrt (Φ (P i))
   have hKK (i : n) : (K i)ᴴ * K i = Φ (P i) := by
@@ -89,8 +91,7 @@ theorem IsOperatorConvexOn.cfc_map_le_map_cfc (hf : IsOperatorConvexOn f I)
       ∑ i, (K i)ᴴ * algebraMap ℝ (Matrix m m ℂ) (g (hA.eigenvalues i)) * K i = Φ (cfc g A) := by
     rw [hA.cfc_eq_sum_smul_mul_single_mul_star, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hKK,
-      Φ.map_smul_of_tower]
+    simp [Algebra.algebraMap_eq_smul_one, hKK, P, U]
   have hK : ∑ i, (K i)ᴴ * K i = 1 := by
     simpa only [map_one, Matrix.mul_one, cfc_const_one ℝ A, hΦ] using hsum fun _ ↦ 1
   have H := hf.cfc_sum_conjTranspose_mul_mul_le
@@ -135,9 +136,8 @@ theorem inv_map_le_map_inv (Φ : Matrix n n ℂ →ₚ[ℂ] Matrix m m ℂ) (hΦ
   have H := TauCeti.isOperatorConvexOn_inv_Ioi.cfc_map_le_map_cfc Φ hΦ hA.isHermitian
     fun _ hx ↦ hA.isStrictlyPositive.spectrum_pos hx
   -- on positive definite matrices the functional calculus of `t ↦ t⁻¹` is the inverse
-  rwa [cfc_ringInverse_id A hA.isStrictlyPositive.isUnit hA.isHermitian.isSelfAdjoint,
-    cfc_ringInverse_id _ hΦA.isUnit hΦA.isSelfAdjoint, ← nonsing_inv_eq_ringInverse,
-    ← nonsing_inv_eq_ringInverse] at H
+  simpa only [cfc_ringInverse_id A hA.isStrictlyPositive.isUnit hA.isHermitian.isSelfAdjoint,
+    cfc_ringInverse_id _ hΦA.isUnit hΦA.isSelfAdjoint, ← nonsing_inv_eq_ringInverse] using H
 
 /-- For a positive unital linear map `Φ` between complex matrix algebras, a positive semidefinite
 matrix `A` and `r ∈ [0, 1]`, `Φ (A ^ r) ≤ Φ A ^ r`. -/

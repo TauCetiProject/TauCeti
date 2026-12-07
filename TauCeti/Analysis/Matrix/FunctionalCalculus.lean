@@ -365,8 +365,8 @@ theorem IsHermitian.cfc_eq_sum_smul_mul_single_mul_star (hA : A.IsHermitian) (f 
   rw [hA.cfc_eq, IsHermitian.cfc, Unitary.conjStarAlgAut_apply, ← sum_single_eq_diagonal,
     Finset.mul_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← Matrix.smul_mul, ← Matrix.mul_smul, smul_single, RCLike.real_smul_eq_coe_smul (K := 𝕜),
-    smul_eq_mul, mul_one, Function.comp_apply, Function.comp_apply]
+  rw [← Matrix.smul_mul, ← Matrix.mul_smul, smul_single]
+  simp [RCLike.real_smul_eq_coe_smul (K := 𝕜)]
 
 omit [Fintype n] [DecidableEq n] in
 open scoped ComplexOrder in
