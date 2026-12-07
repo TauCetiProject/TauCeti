@@ -140,7 +140,7 @@ theorem commutator_jetKernel_le (N M : ℕ) :
 variable (R) in
 /-- **The finite quotients of the strict coordinates are nilpotent**: the images of
 `K_1 ⊇ K_2 ⊇ ⋯ ⊇ K_N` form a descending central series of `K_1 / K_N`. -/
-theorem isNilpotent_jetKernel_one_quotient (N : ℕ) :
+instance isNilpotent_jetKernel_one_quotient (N : ℕ) :
     Group.IsNilpotent (jetKernel R 1 ⧸ (jetKernel R N).subgroupOf (jetKernel R 1)) := by
   rw [Subgroup.nilpotent_iff_finite_descending_central_series]
   refine ⟨N, fun i ↦ ((jetKernel R (i + 1)).subgroupOf (jetKernel R 1)).map (QuotientGroup.mk' _),
