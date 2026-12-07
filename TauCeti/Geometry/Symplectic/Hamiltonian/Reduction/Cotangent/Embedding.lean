@@ -21,8 +21,8 @@ projection `σ : Q ⧸ G_c → Q ⧸ G` of the orbit bundle. Fix a `G_c`-invaria
 with `α(ξ_Q) = -c(ξ)`, such as `⟨c, A⟩` for a principal connection `A`, and let `β_c` be the
 two-form on `Q ⧸ G_c` with `ρ_c^* β_c = dα`. Besides the fibration version
 (`TauCeti.CotangentBundle.fibrationReducedSpaceDiffeomorph`), cotangent reduction has an
-*embedding version*: the reduced space `T*Q //_c G = μ⁻¹(c) / G_c` embeds into the cotangent
-bundle of the orbit bundle, with its magnetic form,
+*embedding version*: the reduced space `T*Q //_c G = μ⁻¹(c) / G_c` maps by an injective symplectic
+immersion into the cotangent bundle of the orbit bundle, with its magnetic form,
 
 `μ⁻¹(c) / G_c ↪ (T*(Q ⧸ G_c), ω + π^* β_c)`,
 
@@ -41,9 +41,10 @@ covector along `ρ_c` (`TauCeti.CotangentBundle.reducedSpaceEmbedding_mk`). This
   `T*(Q ⧸ G_c)` exactly when the infinitesimal stabilizer `𝔤_c` of `c` is all of `𝔤`
   (`TauCeti.CotangentBundle.surjective_reducedSpaceEmbedding_iff`).
 
-For a value `c` fixed by the coadjoint action `σ` is the identity of `Q ⧸ G`, and this recovers the
-magnetic model of `T*Q //_c G` as all of `T*(Q ⧸ G)`; otherwise the fibres of `σ` are coadjoint
-orbits of positive dimension, and the image misses the covectors not vanishing along them.
+When `𝔤_c = 𝔤`, `σ` is a local diffeomorphism and the map is onto; for a value `c` fixed by the
+coadjoint action `σ` is the identity of `Q ⧸ G`, and this recovers the magnetic model of
+`T*Q //_c G` as all of `T*(Q ⧸ G)`. Otherwise the fibres of `σ`, the coadjoint orbits of `c`, have
+positive dimension, and the image misses the covectors not vanishing along them.
 
 The map is the orbit-bundle diffeomorphism `μ⁻¹(c) / G_c ≅ σ^* T*(Q ⧸ G)` followed by the pullback
 of covectors along `σ`. The first part of the file studies that pullback for any smooth map
@@ -397,6 +398,24 @@ theorem reducedSpaceEmbedding_apply
         (fibrationReducedSpaceDiffeomorph h hαinv hα hreg hn d x) :=
   (rfl)
 
+/-- The embedding of the reduced space as a composite: the orbit-bundle diffeomorphism followed by
+the pullback of covectors along the projection `σ : Q ⧸ G_c → Q ⧸ G`. -/
+theorem reducedSpaceEmbedding_eq_comp :
+    haveI := properSMul (IG := IG) (G := G) (I := I) (M := Q)
+    letI : T2Space G := IG.t2Space_of_lieGroup ∞
+    haveI := Lie.isClosed_stabilizer_coadjointRepresentation IG c
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    letI := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
+    letI := Subgroup.orbitRelQuotientChartedSpaceOfIsClosed IG I Q
+      (Lie.isClosed_stabilizer_coadjointRepresentation IG c)
+    reducedSpaceEmbedding h hαinv hα hreg hn d =
+      pullbackCotangentMap 𝓘(ℝ, ProperSMul.QuotientModelSpace EG E)
+          𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup (I := IG)
+            ((Lie.coadjointRepresentation ℝ IG G).stabilizer c)).toSubmodule E)
+          (((Lie.coadjointRepresentation ℝ IG G).stabilizer c).orbitRelQuotientContinuousMap Q) ∘
+        fibrationReducedSpaceDiffeomorph h hαinv hα hreg hn d :=
+  (rfl)
+
 /-- **The embedding of the reduced space on orbits.** It sends the orbit of a covector `p` at `q` in
 `μ⁻¹(c)` to the magnetic reduced covector of `p` along the orbit projection `ρ_c : Q → Q ⧸ G_c`:
 the unique covector `p''` at `[q] ∈ Q ⧸ G_c` with `p + α_q = p'' ∘ dρ_c`. -/
@@ -515,13 +534,7 @@ theorem range_reducedSpaceEmbedding :
   have := Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := IG) (I' := I) (M := Q) hc
   have hσ := Subgroup.isSubmersion_orbitRelQuotientContinuousMap (I := IG) (I' := I) (M := Q)
     (K := (Lie.coadjointRepresentation ℝ IG G).stabilizer c)
-  rw [show reducedSpaceEmbedding h hαinv hα hreg hn d =
-        pullbackCotangentMap _ 𝓘(ℝ, ProperSMul.QuotientModelSpace
-            (Lie.lieSubalgebraOfSubgroup (I := IG) ((Lie.coadjointRepresentation ℝ IG G).stabilizer
-              c)).toSubmodule E)
-          (((Lie.coadjointRepresentation ℝ IG G).stabilizer c).orbitRelQuotientContinuousMap Q) ∘
-          fibrationReducedSpaceDiffeomorph h hαinv hα hreg hn d from
-      funext fun x ↦ reducedSpaceEmbedding_apply (hαinv := hαinv) (hα := hα) hreg hn d x,
+  rw [reducedSpaceEmbedding_eq_comp,
     range_comp,
     Function.Surjective.range_eq fun y ↦
       ⟨(fibrationReducedSpaceDiffeomorph h hαinv hα hreg hn d).symm y, by simp⟩, image_univ,
@@ -675,13 +688,7 @@ theorem surjective_reducedSpaceEmbedding_iff [Nonempty Q] :
         ⟨hi, hσ.surjective_mfderiv (by simp) b⟩).finrank_eq,
       fun he ↦ (LinearMap.injective_iff_surjective_of_finrank_eq_finrank he).2
         (hσ.surjective_mfderiv (by simp) b)⟩
-  rw [show reducedSpaceEmbedding h hαinv hα hreg hn d =
-        pullbackCotangentMap _ 𝓘(ℝ, ProperSMul.QuotientModelSpace
-            (Lie.lieSubalgebraOfSubgroup (I := IG) ((Lie.coadjointRepresentation ℝ IG G).stabilizer
-              c)).toSubmodule E)
-          (((Lie.coadjointRepresentation ℝ IG G).stabilizer c).orbitRelQuotientContinuousMap Q) ∘
-          fibrationReducedSpaceDiffeomorph h hαinv hα hreg hn d from
-      funext fun x ↦ reducedSpaceEmbedding_apply (hαinv := hαinv) (hα := hα) hreg hn d x,
+  rw [reducedSpaceEmbedding_eq_comp,
     Surjective.of_comp_iff _ fun y ↦
       ⟨(fibrationReducedSpaceDiffeomorph h hαinv hα hreg hn d).symm y, by simp⟩,
     surjective_pullbackCotangentMap_iff fun b ↦ hσ.hasRightInverse_mfderiv (by simp) b]
@@ -696,7 +703,7 @@ theorem surjective_reducedSpaceEmbedding_iff [Nonempty Q] :
       BoundarylessManifold.isInteriorPoint
   have hle := Submodule.finrank_le (lieAnnihilator ℝ (GroupLieAlgebra IG G) c).toSubmodule
   have hGE := finrank_le_of_properSMul_of_isCancelSMul IG G I Q
-  have hG : finrank ℝ (GroupLieAlgebra IG G) = finrank ℝ EG := rfl
+  have hG : finrank ℝ (GroupLieAlgebra IG G) = finrank ℝ EG := finrank_tangentSpace (1 : G)
   rw [hGc]
   refine ⟨fun he ↦ Submodule.eq_top_of_finrank_eq (by omega), fun ht ↦ ?_⟩
   rw [ht, finrank_top]
