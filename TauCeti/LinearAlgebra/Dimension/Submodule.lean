@@ -636,8 +636,8 @@ theorem finrank_ker_conj {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Mod
   rw [ker_conj, finrank_map_eq]
 
 /-- Linearly equivalent modules have the same finite rank, across universes. -/
-theorem rank_eq_natCast_iff {R : Type*} {M : Type u} {N : Type v} [Ring R] [AddCommGroup M]
-    [Module R M] [AddCommGroup N] [Module R N] (e : M ≃ₗ[R] N) {k : ℕ} :
+theorem rank_eq_natCast_iff {R : Type*} {M : Type u} {N : Type v} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] (e : M ≃ₗ[R] N) {k : ℕ} :
     Module.rank R M = k ↔ Module.rank R N = k := by
   rw [← Cardinal.lift_eq_nat_iff.{u, v}, e.lift_rank_eq, Cardinal.lift_eq_nat_iff]
 
