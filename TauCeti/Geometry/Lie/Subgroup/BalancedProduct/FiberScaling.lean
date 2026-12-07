@@ -74,8 +74,8 @@ theorem contMDiff_fiberScaling :
         Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) ∘
           fun p : (K.RightTranslation × Z) × ℝ ↦ (p.1.1, p.2 • p.1.2) :=
     funext fun p ↦ by
-      change fiberScaling p.2 (Quotient.mk _ p.1) = Quotient.mk _ (p.1.1, p.2 • p.1.2)
-      rw [quotientMk_eq_mk_toRightTranslation p.1, fiberScaling_mk,
+      rw [Function.comp_apply, Function.comp_apply, Prod.map_fst, Prod.map_snd, id_eq,
+        quotientMk_eq_mk_toRightTranslation p.1, fiberScaling_mk,
         quotientMk_eq_mk_toRightTranslation (p.1.1, p.2 • p.1.2)]
   rw [hcomp]
   exact hπ.contMDiff.comp (contMDiff_fst.fst.prodMk (contMDiff_snd.smul contMDiff_fst.snd))
