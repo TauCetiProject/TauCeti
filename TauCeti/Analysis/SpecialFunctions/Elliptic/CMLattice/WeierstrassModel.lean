@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedCoordinates
+public import TauCeti.RingTheory.PowerSeries.Cubic.Parametrization
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 
@@ -72,7 +73,9 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
   `PeriodPair.IsNormalizedPointed.derivative_taylorSeries_translatedY`, and
   `PeriodPair.IsNormalizedPointed.equation_orderTwoForm_taylorSeries`: the Taylor series at `0`
   satisfy the formal differential equations `x' = 2 y + a₁ x` (for any `t ∉ Λ`) and
-  `y' = 1 + 3 x² - a₁ y`, and the curve equation `y² + a₁ x y = x³ + x`.
+  `y' = 1 + 3 x² - a₁ y`, and the curve equation `y² + a₁ x y = x³ + x`; so they form the
+  normalized formal parametrization of the curve at `(0, 0)`
+  (`PeriodPair.IsNormalizedPointed.isNormalizedCubicParametrization_taylorSeries`).
 * `PeriodPair.IsNormalizedPointed.nonsingular_orderTwoForm` and
   `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_add`: for `z + t ∉ Λ`,
   `(x(z), y(z))` is nonsingular on `orderTwoForm a₁` and `φ_C(z + t) = (x(z), y(z))`.
@@ -389,6 +392,17 @@ theorem equation_orderTwoForm_taylorSeries (h : L.IsNormalizedPointed t a₁) :
     taylorSeries_const] at hseries
   rw [taylorSeries_add (hx.pow 3) hx, taylorSeries_pow hx] at hseries
   exact (orderTwoForm_equation_iff _ _ _).2 hseries
+
+/-- The Taylor series at `0` of `x = L.translatedX t` and `y = L.translatedY t a₁` form the
+normalized formal parametrization of `y² + a₁ x y = x³ + x` at `(0, 0)`: both vanish at `0`, they
+satisfy the curve equation, and `y' = 1 + 3 x² - a₁ y`. -/
+theorem isNormalizedCubicParametrization_taylorSeries (h : L.IsNormalizedPointed t a₁) :
+    IsNormalizedCubicParametrization a₁ (taylorSeries (L.translatedX t) 0)
+      (taylorSeries (L.translatedY t a₁) 0) where
+  constantCoeff_x := by rw [constantCoeff_taylorSeries, L.translatedX_zero]
+  constantCoeff_y := by rw [constantCoeff_taylorSeries, L.translatedY_zero a₁ h.two_mul_mem]
+  equation := (orderTwoForm_equation_iff _ _ _).1 h.equation_orderTwoForm_taylorSeries
+  derivative_y := h.derivative_taylorSeries_translatedY
 
 /-- For `z + t ∉ Λ`, the uniformization `φ_C` sends the class of `z + t` to `(x(z), y(z))`. -/
 theorem weierstrassPointEquiv_mk_add (h : L.IsNormalizedPointed t a₁) {z : ℂ}
