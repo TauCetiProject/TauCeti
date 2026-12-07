@@ -70,8 +70,10 @@ sign appears: that is the dual Pieri rule.
 * `TauCeti.rename_equiv_alternant` and `TauCeti.alternant_card_lt_eq_prod`: renaming along a
   bijection of alphabets, and the Vandermonde product for an arbitrary injective order `l`: the
   alternant of the exponents `#{b | l b < l a}` is `∏ (X a - X b)` over the pairs `l b < l a`.
-* `TauCeti.sum_sign_smul_prod_X_pow_card_lt_eq_prod`: the same within the fibers of a map `f`,
-  as a signed sum over the permutations preserving the fibers.
+* `TauCeti.sum_sign_smul_prod_X_pow_eq_prod_rename_alternant` and
+  `TauCeti.sum_sign_smul_prod_X_pow_card_lt_eq_prod`: the signed sum over the permutations
+  preserving the fibers of a map `f` is the product of the alternants of the fibers, and so, for
+  the exponents `#{b | f b = f a ∧ l b < l a}`, the Vandermonde product within the fibers.
 * `MvPolynomial.rename_vandermonde` and `MvPolynomial.vandermonde_ne_zero`: the Vandermonde
   product is antisymmetric, and nonzero over a nontrivial ring.
 * `TauCeti.prodVandermonde`: the product of the Vandermonde polynomials of the label fibres.
@@ -300,10 +302,40 @@ theorem alternant_card_lt_eq_prod {β : Type*} [LinearOrder β] {l : σ → β}
   rw [hfilter, Finset.prod_map]
   simp
 
+/-- **Signed sums over the permutations preserving the fibers of a map.** For `f` on the alphabet
+and exponents `e`, the signed sum of the monomials `∏ a, X (w a) ^ e a` over the permutations `w`
+preserving the fibers of `f` (`TauCeti.fiberSubgroup f`) is the product, over the values `k` of
+`f`, of the alternants of the fibers `{a // f a = k}` with the exponents `e`, renamed into `σ`. -/
+theorem sum_sign_smul_prod_X_pow_eq_prod_rename_alternant {ι : Type*} [DecidableEq ι]
+    (f : σ → ι) (e : σ → ℕ) :
+    ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)),
+        Perm.sign w • ∏ a, (X (w a) : MvPolynomial σ R) ^ e a =
+      ∏ k ∈ univ.image f, rename Subtype.val (alternant {a // f a = k} R (e ∘ Subtype.val)) := by
+  let M : Matrix σ σ (MvPolynomial σ R) := Matrix.of fun i j ↦ if f i = f j then X i ^ e j else 0
+  -- In the Leibniz expansion of `det M`, only the permutations preserving the fibers contribute.
+  have h_det : M.det = ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)),
+      Perm.sign w • ∏ a, (X (w a) : MvPolynomial σ R) ^ e a := by
+    rw [Matrix.det_apply, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun w _ ↦ ?_
+    split_ifs with hw
+    · simp [M, hw]
+    · obtain ⟨a, ha⟩ := not_forall.1 hw
+      rw [Finset.prod_eq_zero (mem_univ a) (by simp [M, ha]), smul_zero]
+  -- For any linear order on `ι`, `M` is block triangular for `f`, with the fiber alternants as
+  -- its blocks.
+  let _ : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
+  have hM : M.BlockTriangular f := fun i j h ↦ by simp [M, h.ne']
+  rw [← h_det, hM.det]
+  refine Finset.prod_congr (by congr) fun k _ ↦ ?_
+  rw [alternant_def, AlgHom.map_det]
+  congr 1
+  refine Matrix.ext fun i j ↦ ?_
+  simp [M, Matrix.toSquareBlock, i.property, j.property]
+
 /-- **The Vandermonde alternant within the fibers of a map.** Let `f` be a map on the alphabet,
-`l` be a map into a linear order that is injective on each fiber of `f`, and `δ a`
-the number of letters `b` in the fiber of `a` with `l b < l a`. Then the signed sum of the
-monomials `∏ a, X (w a) ^ δ a` over the permutations `w` preserving the fibers of `f`
+`l` be a map into a linear order that is injective on each fiber of `f`, and `δ a` the number of
+letters `b` in the fiber of `a` with `l b < l a`. Then the signed sum of the monomials
+`∏ a, X (w a) ^ δ a` over the permutations `w` preserving the fibers of `f`
 (`TauCeti.fiberSubgroup f`) is the product of `X a - X b` over the pairs in a common fiber with
 `l b < l a`. -/
 theorem sum_sign_smul_prod_X_pow_card_lt_eq_prod {ι β : Type*} [DecidableEq ι] [LinearOrder β]
@@ -311,55 +343,30 @@ theorem sum_sign_smul_prod_X_pow_card_lt_eq_prod {ι β : Type*} [DecidableEq ι
     ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)),
         Perm.sign w • ∏ a, (X (w a) : MvPolynomial σ R) ^ #{b | f b = f a ∧ l b < l a} =
       ∏ a, ∏ b ∈ ({b | f b = f a ∧ l b < l a} : Finset σ), (X a - X b) := by
-  -- Replace `f` by a map into `ℕ` with the same fibers: an index of a fiber representative.
-  obtain ⟨g, hg⟩ : ∃ g : σ → ℕ, ∀ a b, f a = f b ↔ g a = g b := by
-    let r (a : σ) : σ := @Classical.epsilon σ ⟨a⟩ fun b ↦ f b = f a
-    have hr (a : σ) : f (r a) = f a := Classical.epsilon_spec (p := fun b ↦ f b = f a) ⟨a, rfl⟩
-    refine ⟨fun a ↦ Fintype.equivFin σ (r a), fun a b ↦ ⟨fun h ↦ by simp only [r, h], fun h ↦ ?_⟩⟩
-    rw [← hr a, ← hr b, (Fintype.equivFin σ).injective (Fin.val_injective h)]
-  simp only [hg]
-  replace hl : ∀ a b, g a = g b → l a = l b → a = b := fun a b h ↦ hl a b ((hg a b).2 h)
-  clear hg f
-  rename' g => f
-  let M : Matrix σ σ (MvPolynomial σ R) :=
-    Matrix.of fun i j ↦ if f i = f j then X i ^ #{b | f b = f j ∧ l b < l j} else 0
-  -- In the Leibniz expansion of `det M`, only the permutations preserving the fibers contribute.
-  have h_det : M.det = ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)),
-      Perm.sign w • ∏ a, (X (w a) : MvPolynomial σ R) ^ #{b | f b = f a ∧ l b < l a} := by
-    rw [Matrix.det_apply, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun w _ ↦ ?_
-    split_ifs with hw
-    · simp [M, hw]
-    · obtain ⟨a, ha⟩ := not_forall.1 hw
-      rw [Finset.prod_eq_zero (mem_univ a) (by simp [M, ha]), smul_zero]
+  rw [sum_sign_smul_prod_X_pow_eq_prod_rename_alternant, ← Finset.prod_fiberwise_of_maps_to
+    (t := univ.image f) (g := f) (fun a _ ↦ mem_image_of_mem f (mem_univ a))]
+  refine Finset.prod_congr rfl fun k _ ↦ ?_
   -- The letters of the fiber of `a` below `a` correspond to those of the subtype of the fiber.
-  have h_map (k : ℕ) (a : {a // f a = k}) :
+  have h_map (a : {a // f a = k}) :
       ({b | l b < l a} : Finset {a // f a = k}).map (Function.Embedding.subtype _) =
         ({b | f b = f a ∧ l b < l a} : Finset σ) := by
     ext b
     simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
       Function.Embedding.coe_subtype, Subtype.exists, exists_and_right, exists_eq_right,
       a.property, exists_prop]
-  -- `M` is block diagonal for `f`, and its block on a fiber is the alternant of that fiber.
-  have h_block (k : ℕ) : (M.toSquareBlock f k).det = ∏ a : {a // f a = k},
-      ∏ b ∈ ({b | f b = f a ∧ l b < l a} : Finset σ), (X (a : σ) - X b) := by
-    have h := congrArg (rename (R := R) Subtype.val)
-      (alternant_card_lt_eq_prod (σ := {a // f a = k}) (R := R) (l := l ∘ Subtype.val)
-        fun a b h ↦ Subtype.ext (hl a b (a.property.trans b.property.symm) h))
-    simp only [map_prod, map_sub, rename_X, alternant_def, AlgHom.map_det] at h
-    convert h using 2
-    · refine Matrix.ext fun i j ↦ ?_
-      have hc := (Finset.card_map _).symm.trans (congrArg Finset.card (h_map k j))
-      simp only [j.property] at hc
-      simp [M, Matrix.toSquareBlock, i.property, j.property, hc]
-    · simp only [← h_map, Finset.prod_map, Function.Embedding.coe_subtype, Function.comp_apply]
-  have hM : M.BlockTriangular f := fun i j h ↦ by simp [M, h.ne']
-  rw [← h_det, hM.det, ← Finset.prod_fiberwise_of_maps_to (t := univ.image f) (g := f)
-    (fun a _ ↦ mem_image_of_mem f (mem_univ a))]
-  refine Finset.prod_congr rfl fun k _ ↦ ?_
-  rw [h_block]
-  exact (Finset.prod_subtype _ (fun a ↦ by simp)
-    fun i ↦ ∏ b ∈ ({b | f b = f i ∧ l b < l i} : Finset σ), (X i - X b)).symm
+  have hδ : (fun a ↦ #{b | f b = f a ∧ l b < l a}) ∘ Subtype.val =
+      fun a : {a // f a = k} ↦ #({b | l b < l a} : Finset {a // f a = k}) := by
+    funext a
+    rw [Function.comp_apply, ← h_map, Finset.card_map]
+  -- On each fiber, the alternant is the Vandermonde product of `alternant_card_lt_eq_prod`.
+  have h_fiber := alternant_card_lt_eq_prod (σ := {a // f a = k}) (R := R) (l := fun a ↦ l a.val)
+    fun a b h ↦ Subtype.ext (hl a b (a.property.trans b.property.symm) h)
+  rw [hδ, h_fiber]
+  simp only [map_prod, map_sub, rename_X]
+  rw [Finset.prod_subtype (p := fun a ↦ f a = k) ({a | f a = k} : Finset σ) (fun a ↦ by simp)
+    fun i ↦ ∏ b ∈ ({b | f b = f i ∧ l b < l i} : Finset σ), (X i - X b)]
+  refine Finset.prod_congr rfl fun a _ ↦ ?_
+  simp only [← h_map, Finset.prod_map, Function.Embedding.coe_subtype]
 
 /-- Reversing the staircase exponents multiplies the ascending alternant by the reversal's sign. -/
 theorem alternant_rev_fin_val_eq_sign_smul (n : ℕ) :
