@@ -142,18 +142,16 @@ theorem torusMap_mk (z : Fin 3 → Circle) {v₁ m v : Fin 3 → ℂ} (hv₁ : v
         Projectivization.mk ℂ (fun j ↦ (((z j)⁻¹ : Circle) : ℂ) * m j)
           (by simpa [funext_iff] using hm),
         Projectivization.mk ℂ (fun j ↦ (z j : ℂ) * v j) (by simpa [funext_iff] using hv)) := by
-  simp only [torusMap, Projectivization.smul_mk]
-  -- The torus acts on `ℂ³` by multiplying the coordinates, by definition.
-  rfl
+  simp only [torusMap, Projectivization.smul_mk, Pi.smul_def', Circle.smul_def, smul_eq_mul,
+    Pi.inv_apply]
 
 /-- **The torus preserves the variety**: it preserves `P₀ = ker e₂` and the incidences. -/
 theorem torusMap_mem_variety (z : Fin 3 → Circle)
     {x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)} (hx : x ∈ variety) :
     torusMap z x ∈ variety := by
-  obtain ⟨x₁, x₂, x₃⟩ := x
-  induction x₁ with | h v₁ hv₁ => ?_
-  induction x₂ with | h m hm => ?_
-  induction x₃ with | h v hv => ?_
+  suffices ∀ y : variety, torusMap z y ∈ variety from this ⟨x, hx⟩
+  intro y
+  induction y using variety.ind with | h v₁ m v hv₁ hm hv hx => ?_
   -- Multiplying `m` by `z⁻¹` and a vector by `z` coordinatewise does not change their pairing.
   have hdot (u : Fin 3 → ℂ) :
       (fun j ↦ (((z j)⁻¹ : Circle) : ℂ) * m j) ⬝ᵥ (fun j ↦ (z j : ℂ) * u j) = m ⬝ᵥ u :=
@@ -274,10 +272,8 @@ theorem forall_smul_eq_self_iff {z : Fin 3 → Circle} :
     refine ⟨z 0, funext fun j ↦ ?_⟩
     fin_cases j
     exacts [rfl, Circle.ext (hr₁.symm.trans hr₀), Circle.ext (hs₂.symm.trans hs₀)]
-  · rintro ⟨w, rfl⟩ ⟨⟨x₁, x₂, x₃⟩, hx⟩
-    induction x₁ with | h v₁ hv₁ => ?_
-    induction x₂ with | h m hm => ?_
-    induction x₃ with | h v hv => ?_
+  · rintro ⟨w, rfl⟩ x
+    induction x using variety.ind with | h v₁ m v hv₁ hm hv hx => ?_
     refine Subtype.ext ?_
     simp only [coe_smul, torusMap_mk, Prod.mk.injEq]
     exact ⟨(mk_eq_mk_iff' ℂ _ _ _ _).2 ⟨(w : ℂ), funext fun j ↦ by simp⟩,
@@ -407,10 +403,7 @@ the coordinates are multiplied by points of the circle. -/
 @[simp]
 theorem varietyMoment_smul (z : Fin 3 → Circle) (x : variety) :
     varietyMoment a b c (z • x) = varietyMoment a b c x := by
-  obtain ⟨⟨x₁, x₂, x₃⟩, hx⟩ := x
-  induction x₁ with | h v₁ hv₁ => ?_
-  induction x₂ with | h m hm => ?_
-  induction x₃ with | h v hv => ?_
+  induction x using variety.ind with | h v₁ m v hv₁ hm hv hx => ?_
   funext i
   have h := torusMap_mem_variety z hx
   rw [torusMap_mk] at h
@@ -444,10 +437,7 @@ private theorem sum_mul_varietyMoment (θ : Fin 3 → ℝ) (x : variety) :
         (b * projectiveMomentFunction ℂ (-(-θ)) x.val.2.1 +
           c * projectiveMomentFunction ℂ (-θ) x.val.2.2)) * -1 +
         b * ∑ k, θ k := by
-  obtain ⟨⟨x₁, x₂, x₃⟩, hx⟩ := x
-  induction x₁ with | h v₁ hv₁ => ?_
-  induction x₂ with | h m hm => ?_
-  induction x₃ with | h v hv => ?_
+  induction x using variety.ind with | h v₁ m v hv₁ hm hv hx => ?_
   simp only [varietyMoment_mk, projectiveMomentFunction_mk, Fin.sum_univ_succ, Fin.sum_univ_zero,
     Pi.neg_apply, neg_neg]
   ring

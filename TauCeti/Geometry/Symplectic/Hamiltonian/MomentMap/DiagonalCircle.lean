@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Action.Pi
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Kahler
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.Morse.Projectivization
@@ -207,12 +208,11 @@ theorem mpullback_projectiveDiagonalAction_projectivizationFubiniStudyForm (k : 
     (funext (homeomorphProjectivization_symm_projectiveDiagonalAction k t)),
     mpullback_smul_fubiniStudyForm]
 
-/-! ### The action of the torus -/
+/-! ### The action of the torus
 
-/-- The torus `ι → Circle` acts on `ι → ℂ` coordinatewise, commuting with complex scalars, so it
-acts on `ℙ ℂ (ι → ℂ)` through the action of groups on projectivizations
-(`Projectivization.smul_mk`). -/
-instance {ι : Type*} : SMulCommClass (ι → Circle) ℂ (ι → ℂ) := .symm _ _ _
+The torus `Fin (n + 1) → Circle` acts on `Fin (n + 1) → ℂ` coordinatewise, commuting with complex
+scalars (`Pi.smulCommClass'''`), so it acts on `ℙ ℂ (Fin (n + 1) → ℂ)` through the action of
+groups on projectivizations (`Projectivization.smul_mk`). -/
 
 /-- The one-parameter subgroup `t ↦ (e^{i kⱼ t})ⱼ` of the torus acts on `ℙ ℂ (Fin (n + 1) → ℂ)`
 by the diagonal action with weights `k`. -/
