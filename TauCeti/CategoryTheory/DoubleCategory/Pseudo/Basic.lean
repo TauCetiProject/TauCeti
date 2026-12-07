@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Iso
+public import Mathlib.CategoryTheory.EqToHom
 
 /-!
 # Pseudo double categories: data, axioms, frame transport, and globular cells
@@ -669,5 +669,21 @@ theorem LooseHom.comp_def {a b : D} {m n p : LooseHom a b} (α : m ⟶ n) (β : 
   Globular.comp_def α β
 
 end LooseHom
+
+namespace PseudoDoubleCategory
+
+/-- A naturality square with equality globular sides commutes exactly when its cells agree
+heterogeneously. -/
+theorem vcomp_eqToHom_eq_eqToHom_vcomp_iff_heq {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategory.{u, v, w, x} D] {a b c d : D}
+    {m m' : Loose a b} {n n' : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
+    (hm : m = m') (hn : n = n') (α : Cell m n f g) (β : Cell m' n' f g) :
+    vcomp α (eqToHom (C := LooseHom c d) hn) (Category.comp_id f) (Category.comp_id g) =
+      vcomp (eqToHom (C := LooseHom a b) hm) β (Category.id_comp f) (Category.id_comp g) ↔
+      α ≍ β := by
+  subst hm hn
+  simp [eqToHom_refl]
+
+end PseudoDoubleCategory
 
 end TauCeti
