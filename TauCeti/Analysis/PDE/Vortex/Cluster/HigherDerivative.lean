@@ -15,6 +15,7 @@ import TauCeti.Analysis.PDE.Regularity.PlanarGradientEstimate
 import TauCeti.Analysis.PDE.Vortex.UniformDerivativeDecay
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
+import TauCeti.Analysis.SpecialFunctions.Log.NormSq
 
 /-!
 # A split plane vortex is exponentially close to its clusters in every `Cⁿ` norm
@@ -96,11 +97,6 @@ private theorem contDiff_sectionValue_of_contDiff_top {n : ℕ} (hy : ContDiff �
     ContDiff ℝ n (sectionValue y) :=
   (contDiff_sectionValue (contDiff_euclidean.1 hy 2) (contDiff_euclidean.1 hy 3)).of_le
     (by exact_mod_cast le_top)
-
-/-- For a nowhere-vanishing `Cᵏ` function `h`, the function `log |h|²` is `Cᵏ`. -/
-private theorem contDiff_log_norm_sq {h : ℂ → ℂ} {k : WithTop ℕ∞} (hh : ContDiff ℝ k h)
-    (hh₀ : ∀ z, h z ≠ 0) : ContDiff ℝ k fun w ↦ Real.log (‖h w‖ ^ 2) :=
-  (hh.norm_sq ℝ).log fun w ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ w))
 
 /-- If the derivatives of order `1` to `n` of the section `α` of a `C²` vortex with `|α| → 1` at
 infinity are at most `B` everywhere, its derivatives of order at most `n` are at most `max 1 B`,
@@ -354,7 +350,7 @@ private theorem exists_norm_iteratedFDeriv_laplacian_log_norm_sq_le_mul_exp (m�
     rw [Real.exp_log (pow_pos (norm_pos_iff.2 (hh₀ w)) 2)]
   rw [hΔ]
   refine (norm_iteratedFDeriv_exp_mul_mul_sub_sub_add_one_div_four_le
-    ((contDiff_log_norm_sq hh hh₀).of_le
+    ((hh.log_norm_sq ℝ hh₀).of_le
       (by exact_mod_cast (by omega : n ≤ n + 2))) (hσ hy₁) (hσ hy₂)
     (Real.log_nonpos (sq_nonneg _) (pow_le_one₀ (norm_nonneg _)
       (norm_le_one_of_sectionValue_eq_mul hx hy₁' hy₂' hxsol hy₁sol hy₂sol hxlim hlim₁ hlim₂ hh₂
@@ -425,7 +421,7 @@ theorem exists_forall_le_norm_iteratedFDeriv_log_norm_sq_le_mul_exp (m₁ m₂ n
     rcases Nat.lt_or_eq_of_le hj with hj | rfl
     · exact (hD z j (by omega)).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hε₀)
     have hf : ContDiff ℝ (n + 4) f :=
-      (contDiff_log_norm_sq hh hh₀).of_le
+      (hh.log_norm_sq ℝ hh₀).of_le
         (by exact_mod_cast (by omega : n + 4 ≤ n + 1 + 3))
     -- The interior estimate for Poisson's equation on discs of radius one, with the bound on the
     -- derivative of order `n` of `Δ log |h|²`.
@@ -501,7 +497,7 @@ private theorem norm_iteratedFDeriv_norm_sub_one_le {h : ℂ → ℂ} {n : ℕ} 
     (hp : p ≤ n) :
     ‖iteratedFDeriv ℝ p (fun w ↦ (‖h w‖ : ℂ) - 1) z‖ ≤ n ! * max 1 (max K 0) ^ (n + 1) * ε := by
   set f := fun w ↦ Real.log (‖h w‖ ^ 2)
-  have hf : ContDiff ℝ n f := contDiff_log_norm_sq hh hh₀
+  have hf : ContDiff ℝ n f := hh.log_norm_sq ℝ hh₀
   have hφ : ContDiff ℝ n fun w ↦ Real.exp ((2⁻¹ : ℝ) • f w) - 1 :=
     (Real.contDiff_exp.comp (hf.const_smul (2⁻¹ : ℝ))).sub contDiff_const
   -- `|h| - 1 = exp (log |h|² / 2) - 1`, as a complex function.
@@ -615,7 +611,7 @@ theorem exists_norm_iteratedFDeriv_connectionDifferenceCLM_gaugeTransform_mulFie
   refine ⟨K, δ₀, fun x y₁ y₂ D₁ D₂ h u hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁
     hD₂ hB₁ hB₂ hh hh₀ hα hu δ hδ₀δ hδ z ↦ ?_⟩
   set f := fun w ↦ Real.log (‖h w‖ ^ 2)
-  have hf : ContDiff ℝ (n + 4) f := contDiff_log_norm_sq hh hh₀
+  have hf : ContDiff ℝ (n + 4) f := hh.log_norm_sq ℝ hh₀
   have hdf : ContDiff ℝ n (fderiv ℝ f) :=
     hf.fderiv_right (by exact_mod_cast (by omega : n + 1 ≤ n + 4))
   rw [connectionDifferenceCLM_gaugeTransform_mulField_eq_halfHodgeStar hx hy₁ hy₂ hxsol hy₁sol
@@ -755,7 +751,7 @@ theorem exists_norm_iteratedFDeriv_gaugeTransform_sub_mulField_le_mul_exp (m₁ 
     rw [show G = _ from connectionDifferenceCLM_gaugeTransform_mulField_eq_halfHodgeStar hx hy₁
       hy₂ hxsol hy₁sol hy₂sol hD₁ hD₂ hh₂ hh₀ hα hu]
     exact halfHodgeStar.contDiff.comp
-      ((contDiff_log_norm_sq hh hh₀).fderiv_right
+      ((hh.log_norm_sq ℝ hh₀).fderiv_right
         (by exact_mod_cast (by omega : n + 1 ≤ n + 4)))
   have hS : ContDiff ℝ n (sectionValue (gaugeTransform u x - mulField y₁ y₂)) := by
     rw [sectionValue_gaugeTransform_sub_mulField_eq hα hu]

@@ -15,6 +15,7 @@ import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.PDE.Regularity.PlanarGradientEstimate
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Log.NormSq
 
 /-!
 # A split plane vortex in the unitary gauge of its clusters
@@ -681,8 +682,7 @@ theorem exists_norm_fderiv_log_norm_sq_le_mul_exp (m₁ m₂ : ℕ) {c : ℝ} (h
   refine ⟨8 * K₀ + 340 * K₂, δ₀, fun x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁
     hframe₂ hD₁ hD₂ hh hh₀ hα δ hδ₀δ hδ z ↦ ?_⟩
   have hh' : ContDiff ℝ 2 h := hh.of_le (by norm_num)
-  have hw : ContDiff ℝ 4 fun w ↦ Real.log (‖h w‖ ^ 2) :=
-    (hh.norm_sq ℝ).log fun w ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ w))
+  have hw : ContDiff ℝ 4 fun w ↦ Real.log (‖h w‖ ^ 2) := hh.log_norm_sq ℝ hh₀
   -- The interior gradient estimate on discs of radius one.
   calc _ ≤ 8 * (K₀ * Real.exp (-(c * δ))) / 1 + 340 * (K₂ * Real.exp (-(c * δ))) * 1 :=
         norm_fderiv_le_of_abs_le_of_abs_laplacian_le (fun y _ ↦ hw.contDiffAt) one_pos

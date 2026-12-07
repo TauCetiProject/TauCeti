@@ -22,6 +22,7 @@ import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import TauCeti.Analysis.PDE.Vortex.DerivativeDecay
 import TauCeti.Analysis.PDE.Vortex.Divisor.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import TauCeti.Analysis.SpecialFunctions.Log.NormSq
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
@@ -131,7 +132,7 @@ private theorem exists_contDiffAt_eventuallyEq_log_normSq_add
       simpa only [smul_eq_mul] using hw.1.symm.trans hw.2)
   refine ⟨fun w ↦ Real.log (‖v w‖ ^ 2) +
     4 * π * ∑ z ∈ S.erase z₀, (n z : ℝ) * planarNewtonianKernel (w - z), ?_, ?_⟩
-  · exact ((hv.norm_sq ℝ).log (pow_ne_zero 2 (norm_ne_zero_iff.mpr hv₀))).add
+  · exact (hv.log_norm_sq ℝ hv₀).add
       (contDiffAt_const.mul (ContDiffAt.sum fun z hz ↦ contDiffAt_const.mul
         (contDiffAt_planarNewtonianKernel_sub (Finset.ne_of_mem_erase hz).symm)))
   -- Split off the term of the sum at `z₀`; it vanishes when `z₀` is not a zero.
