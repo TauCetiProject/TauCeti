@@ -215,6 +215,20 @@ private theorem dividedVector_pair (s : Seed c row u B) (k : K) {a : I →₀ �
   · rw [← Finsupp.smul_single_one i (a i), map_smul, hb i hi, smul_zero]
 
 omit [DecidableEq K] in
+/-- Pairing an exchange exponent on the left with an exponent avoiding the exchanged row
+is independent of the term of the exchange polynomial. -/
+theorem form_exchangeExponent_eq_of_apply_eq_zero (s : Seed c row u B) (k : K)
+    {l m : ℕ} (hl : l ≤ (s.state.polynomial k).degree)
+    (hm : m ≤ (s.state.polynomial k).degree)
+    {a : I →₀ ℤ} (ha : a (row k) = 0) :
+    s.form (s.state.exchangeExponent k l) a = s.form (s.state.exchangeExponent k m) a := by
+  have pair (n : ℕ) (hn : n ≤ (s.state.polynomial k).degree) :
+      s.form (s.state.exchangeExponent k n + Finsupp.single (row k) 1) a =
+        ((s.state.polynomial k).degree : ℤ) * s.form (negativeVector s k) a := by
+    simp [numerator_vector s k hn, dividedVector_pair s k ha]
+  simpa only [map_add, LinearMap.add_apply, add_left_inj] using (pair l hl).trans (pair m hm).symm
+
+omit [DecidableEq K] in
 private theorem numerator_pair (s : Seed c row u B) (k : K) {l : ℕ}
     (hl : l ≤ (s.state.polynomial k).degree) :
     s.form (s.state.exchangeExponent k l + Finsupp.single (row k) 1)
