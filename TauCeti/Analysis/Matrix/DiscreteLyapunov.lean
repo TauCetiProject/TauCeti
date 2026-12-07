@@ -81,9 +81,7 @@ theorem isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [DecidableE
 
 /-- The converse of `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`: if the
 powers of `G` tend to zero and `A - Gᴴ * A * G` is positive definite, then `A` is positive
-definite. The skew part `S = Aᴴ - A` satisfies `S = (G ^ k)ᴴ * S * G ^ k → 0`, so `A` is
-Hermitian; and the form `x ↦ re (star x ⬝ᵥ A *ᵥ x)` decreases along the orbit `G ^ k *ᵥ x` to its
-value `0` at the limit, so it is at least the form of `A - Gᴴ * A * G` at `x`. -/
+definite. The lemma has no hypothesis on `A`: that `A` is Hermitian is part of the conclusion. -/
 theorem posDef_of_isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [DecidableEq ι]
     {A G : Matrix ι ι 𝕜} (hG : IsTopologicallyNilpotent G) (hP : (A - Gᴴ * A * G).PosDef) :
     A.PosDef := by
@@ -130,8 +128,10 @@ theorem posDef_of_isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [
     rw [zero_mulVec] at h
     simpa [q, Function.comp_def] using (hq.tendsto 0).comp h
   have h₁ := hanti.le_of_tendsto hlim 1
+  have h₀ := hP.re_dotProduct_pos hx
   rw [pow_one] at h₁
-  change 0 < q x
-  linarith [hstep x, hP.re_dotProduct_pos hx]
+  rw [hstep] at h₀
+  simp only [q] at h₀ h₁
+  linarith
 
 end Matrix
