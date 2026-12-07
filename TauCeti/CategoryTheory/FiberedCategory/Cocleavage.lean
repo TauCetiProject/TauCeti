@@ -461,24 +461,28 @@ noncomputable def pushforwardCommSqIso :
     K.pushforward f ⋙ K.pushforward u ≅ K.pushforward h ⋙ K.pushforward q :=
   Cat.Hom.toNatIso (K.pseudofunctor.isoMapOfCommSq sq.flip.toLoc)
 
+/-- The square comparison component factors through the chosen comparison for the common
+composite `f ≫ u`. -/
+lemma pushforwardCommSqIso_hom_app (a : Fiber p R') :
+    (K.pushforwardCommSqIso sq).hom.app a =
+      (K.pushforwardComp' f u (f ≫ u) rfl).inv.app a ≫
+        (K.pushforwardComp' h q (f ≫ u) sq.w).hom.app a := by
+  -- Reduce the Cat endpoints once, to express the component in the chosen fibre functors.
+  dsimp only [pushforwardCommSqIso, Cat.Hom.toNatIso]
+  erw [Pseudofunctor.isoMapOfCommSq_eq _ _ (f ≫ u).toLoc rfl]
+  dsimp only [Iso.trans_hom, Iso.symm_hom, Cat.Hom.toNatTrans_comp]
+  erw [NatTrans.comp_app, pseudofunctor_mapComp'_inv_toNatTrans_app,
+    pseudofunctor_mapComp'_hom_toNatTrans_app]
+  simp only [Quiver.Hom.toLoc]
+  rfl
+
 @[reassoc (attr := simp)]
 lemma pushforwardCommSqIso_hom_app_fac
     (a : Fiber p R') :
     K.hom f a ≫ K.hom u (K.obj f a) ≫
         fiberInclusion.map ((K.pushforwardCommSqIso sq).hom.app a) =
       K.hom h a ≫ K.hom q (K.obj h a) := by
-  -- The Cat endpoints reduce to the chosen pushforward functors only at reducible transparency.
-  dsimp only [pushforwardCommSqIso, Cat.Hom.toNatIso]
-  erw [Pseudofunctor.isoMapOfCommSq_eq _ _ (f ≫ u).toLoc rfl]
-  dsimp only [Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv,
-    Cat.Hom.toNatTrans_comp]
-  -- Component evaluation needs the same reduction of the Cat functor endpoints.
-  erw [NatTrans.comp_app, pseudofunctor_mapComp'_inv_toNatTrans_app,
-    pseudofunctor_mapComp'_hom_toNatTrans_app]
-  simp only [Quiver.Hom.toLoc]
-  -- The fibre endpoints are still presented as values of the Cat pseudofunctor.
-  erw [Functor.map_comp]
-  erw [pushforwardComp'_inv_app_fac_assoc, pushforwardComp'_hom_app_fac]
+  simp [pushforwardCommSqIso_hom_app]
 
 @[reassoc (attr := simp)]
 lemma pushforwardCommSqIso_inv_app_fac
@@ -486,18 +490,10 @@ lemma pushforwardCommSqIso_inv_app_fac
     K.hom h a ≫ K.hom q (K.obj h a) ≫
         fiberInclusion.map ((K.pushforwardCommSqIso sq).inv.app a) =
       K.hom f a ≫ K.hom u (K.obj f a) := by
-  -- The Cat endpoints reduce to the chosen pushforward functors only at reducible transparency.
-  dsimp only [pushforwardCommSqIso, Cat.Hom.toNatIso]
-  erw [Pseudofunctor.isoMapOfCommSq_eq _ _ (f ≫ u).toLoc rfl]
-  dsimp only [Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv,
-    Cat.Hom.toNatTrans_comp]
-  -- Component evaluation needs the same reduction of the Cat functor endpoints.
-  erw [NatTrans.comp_app, pseudofunctor_mapComp'_inv_toNatTrans_app,
-    pseudofunctor_mapComp'_hom_toNatTrans_app]
-  simp only [Quiver.Hom.toLoc]
-  -- The fibre endpoints are still presented as values of the Cat pseudofunctor.
-  erw [Functor.map_comp]
-  erw [pushforwardComp'_inv_app_fac_assoc, pushforwardComp'_hom_app_fac]
+  rw [← Category.assoc]
+  exact (Iso.comp_inv_eq (fiberInclusion.mapIso ((K.pushforwardCommSqIso sq).app a))).2
+    (by simpa only [Functor.mapIso_hom, Iso.app_hom, Category.assoc] using
+      (K.pushforwardCommSqIso_hom_app_fac sq a).symm)
 
 end CommSqIso
 

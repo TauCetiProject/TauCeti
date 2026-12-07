@@ -171,14 +171,6 @@ lemma isoOfIsCocartesian_hom_fac : φ ≫ fiberInclusion.map (isoOfIsCocartesian
 lemma isoOfIsCocartesian_inv_fac : ψ ≫ fiberInclusion.map (isoOfIsCocartesian f φ ψ).inv = φ :=
   IsCocartesian.fac p f ψ φ
 
-/-- A form of `isoOfIsCocartesian_hom_fac` for a composite cocartesian morphism, in the shape
-produced by reassociating. -/
-@[reassoc]
-lemma isoOfIsCocartesian_hom_fac_comp {d : 𝒳} (φ₁ : a ⟶ d) (φ₂ : d ⟶ fiberInclusion.obj b)
-    [IsCocartesian p f (φ₁ ≫ φ₂)] :
-    φ₁ ≫ φ₂ ≫ fiberInclusion.map (isoOfIsCocartesian f (φ₁ ≫ φ₂) ψ).hom = ψ :=
-  (Category.assoc _ _ _).symm.trans (isoOfIsCocartesian_hom_fac f (φ₁ ≫ φ₂) ψ)
-
 @[simp]
 lemma fiberInclusion_map_isoOfIsCocartesian_id_inv {a b : Fiber p S} (f : R ⟶ S)
     (φ' : fiberInclusion.obj a ⟶ fiberInclusion.obj b) [IsCocartesian p f φ']

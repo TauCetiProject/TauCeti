@@ -41,11 +41,12 @@ comparison isomorphisms.
   `beckChevalley`.
 * `CategoryTheory.Functor.beckChevalley_eq_mateEquiv_pushforwardCommSqIso`: agreement with the
   mate of the pushforward square isomorphism when `p` is also opfibred.
-* `CategoryTheory.Functor.beckChevalley_horiz_id`, `CategoryTheory.Functor.beckChevalley_vert_id`,
-  `CategoryTheory.Functor.beckChevalley_horiz_comp`, and
-  `CategoryTheory.Functor.beckChevalley_vert_comp`: compatibility with identity squares and
+* `CategoryTheory.Functor.beckChevalley_app_horiz_id`,
+  `CategoryTheory.Functor.beckChevalley_app_vert_id`,
+  `CategoryTheory.Functor.beckChevalley_app_horiz_comp`, and
+  `CategoryTheory.Functor.beckChevalley_app_vert_comp`: compatibility with identity squares and
   horizontal and vertical pasting.
-* `CategoryTheory.Functor.beckChevalley_congr` and
+* `CategoryTheory.Functor.beckChevalley_app_pushforwardIso_pullbackIso` and
   `CategoryTheory.Functor.isIso_beckChevalley_iff`: independence of the chosen cleavage and
   cocleavage.
 
@@ -256,7 +257,7 @@ lemma beckChevalley_eq_mateEquiv_pushforwardCommSqIso [p.op.IsFibered] (sq : Com
 
 /-- The Beck–Chevalley transformation of a horizontally degenerate square is given by the identity
 pullback isomorphisms. -/
-lemma beckChevalley_horiz_id (f : R ⟶ S) (sq : CommSq (𝟙 R) f f (𝟙 S)) (a : Fiber p R) :
+lemma beckChevalley_app_horiz_id (f : R ⟶ S) (sq : CommSq (𝟙 R) f f (𝟙 S)) (a : Fiber p R) :
     (beckChevalley K L sq).app a =
       (K.pushforward f).map ((L.pullbackId R).hom.app a) ≫
         (L.pullbackId S).inv.app (K.obj f a) := by
@@ -267,7 +268,7 @@ lemma beckChevalley_horiz_id (f : R ⟶ S) (sq : CommSq (𝟙 R) f f (𝟙 S)) (
 
 /-- The Beck–Chevalley transformation of a vertically degenerate square is given by the identity
 pushforward isomorphisms. -/
-lemma beckChevalley_vert_id (h : R' ⟶ R) (sq : CommSq h (𝟙 R') (𝟙 R) h) (a : Fiber p R) :
+lemma beckChevalley_app_vert_id (h : R' ⟶ R) (sq : CommSq h (𝟙 R') (𝟙 R) h) (a : Fiber p R) :
     (beckChevalley K L sq).app a =
       (K.pushforwardId R').hom.app (L.obj h a) ≫
         (L.pullback h).map ((K.pushforwardId R).inv.app a) := by
@@ -277,7 +278,7 @@ lemma beckChevalley_vert_id (h : R' ⟶ R) (sq : CommSq h (𝟙 R') (𝟙 R) h) 
   simp
 
 /-- Horizontal pasting of Beck–Chevalley transformations. -/
-lemma beckChevalley_horiz_comp {R'' S'' : 𝒮} {h₁ : R'' ⟶ R'} {h₂ : R' ⟶ R}
+lemma beckChevalley_app_horiz_comp {R'' S'' : 𝒮} {h₁ : R'' ⟶ R'} {h₂ : R' ⟶ R}
     {f' : R'' ⟶ S''} {m : R' ⟶ S'} {u₁ : S'' ⟶ S'} {u₂ : S' ⟶ S}
     (sq₁ : CommSq h₁ f' m u₁) (sq₂ : CommSq h₂ m q u₂) (sq : CommSq (h₁ ≫ h₂) f' q (u₁ ≫ u₂))
     (a : Fiber p R) :
@@ -292,7 +293,7 @@ lemma beckChevalley_horiz_comp {R'' S'' : 𝒮} {h₁ : R'' ⟶ R'} {h₂ : R' �
   simp [Cleavage.pullbackComp'_hom_app_fac_assoc]
 
 /-- Vertical pasting of Beck–Chevalley transformations when `p` is also opfibred. -/
-lemma beckChevalley_vert_comp [p.op.IsFibered] {R'' S'' : 𝒮} {f₁ : R' ⟶ R''} {f₂ : R'' ⟶ S'}
+lemma beckChevalley_app_vert_comp [p.op.IsFibered] {R'' S'' : 𝒮} {f₁ : R' ⟶ R''} {f₂ : R'' ⟶ S'}
     {q₁ : R ⟶ S''} {q₂ : S'' ⟶ S} {m : R'' ⟶ S''}
     (sq₁ : CommSq h f₁ q₁ m) (sq₂ : CommSq m f₂ q₂ u) (sq : CommSq h (f₁ ≫ f₂) (q₁ ≫ q₂) u)
     (a : Fiber p R) :
@@ -308,8 +309,8 @@ lemma beckChevalley_vert_comp [p.op.IsFibered] {R'' S'' : 𝒮} {f₁ : R' ⟶ R
 
 /-- Independence of `beckChevalley` from the choice of cocleavage and cleavage: changing `(K, L)`
 to `(K', L')` conjugates `beckChevalley` by the canonical comparison isomorphisms. -/
-lemma beckChevalley_congr (K' : p.Cocleavage) (L' : p.Cleavage) (sq : CommSq h f q u)
-    (a : Fiber p R) :
+lemma beckChevalley_app_pushforwardIso_pullbackIso (K' : p.Cocleavage) (L' : p.Cleavage)
+    (sq : CommSq h f q u) (a : Fiber p R) :
     (K.pushforward f).map ((L.pullbackIso L' h).hom.app a) ≫
         (K.pushforwardIso K' f).hom.app (L'.obj h a) ≫
         (beckChevalley K' L' sq).app a =
@@ -325,25 +326,11 @@ cleavage. -/
 lemma isIso_beckChevalley_app_iff (K' : p.Cocleavage) (L' : p.Cleavage) (sq : CommSq h f q u)
     (a : Fiber p R) :
     IsIso ((beckChevalley K L sq).app a) ↔ IsIso ((beckChevalley K' L' sq).app a) := by
-  have hc := beckChevalley_congr K L K' L' sq a
-  constructor <;> intro _
-  · have : IsIso ((K.pushforward f).map ((L.pullbackIso L' h).hom.app a) ≫
-        (K.pushforwardIso K' f).hom.app (L'.obj h a) ≫ (beckChevalley K' L' sq).app a) := by
-      rw [hc]
-      infer_instance
-    rw [← Category.assoc] at this
-    exact IsIso.of_isIso_comp_left
-      ((K.pushforward f).map ((L.pullbackIso L' h).hom.app a) ≫
-        (K.pushforwardIso K' f).hom.app (L'.obj h a))
-      ((beckChevalley K' L' sq).app a)
-  · have : IsIso ((beckChevalley K L sq).app a ≫
-        (L.pullback u).map ((K.pushforwardIso K' q).hom.app a) ≫
-        (L.pullbackIso L' u).hom.app (K'.obj q a)) := by
-      rw [← hc]
-      infer_instance
-    exact IsIso.of_isIso_comp_right ((beckChevalley K L sq).app a)
-      ((L.pullback u).map ((K.pushforwardIso K' q).hom.app a) ≫
-        (L.pullbackIso L' u).hom.app (K'.obj q a))
+  have hc := beckChevalley_app_pushforwardIso_pullbackIso K L K' L' sq a
+  rw [← isIso_comp_left_iff
+    ((K.pushforward f).map ((L.pullbackIso L' h).hom.app a) ≫
+      (K.pushforwardIso K' f).hom.app (L'.obj h a)), Category.assoc, hc,
+    isIso_comp_right_iff]
 
 /-- Whether `beckChevalley K L sq` is a natural isomorphism does not depend on the choice of
 cocleavage or cleavage. -/

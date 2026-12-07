@@ -121,43 +121,34 @@ noncomputable def pullbackCommSqIso :
     L.pullback q ⋙ L.pullback h ≅ L.pullback u ⋙ L.pullback f :=
   Cat.Hom.toNatIso (L.pseudofunctor.isoMapOfCommSq sq.op.flip.toLoc)
 
+/-- The square comparison component factors through the chosen comparison for the common
+composite `f ≫ u`. -/
+lemma pullbackCommSqIso_hom_app (a : Fiber p S) :
+    (L.pullbackCommSqIso sq).hom.app a =
+      (L.pullbackComp' h q (f ≫ u) sq.w).inv.app a ≫
+        (L.pullbackComp' f u (f ≫ u) rfl).hom.app a := by
+  -- Reduce the Cat endpoints once, to express the component in the chosen fibre functors.
+  dsimp only [pullbackCommSqIso, Cat.Hom.toNatIso]
+  erw [Pseudofunctor.isoMapOfCommSq_eq _ _ (f ≫ u).op.toLoc
+    (congrArg (fun k ↦ k.op.toLoc) sq.w)]
+  dsimp only [Iso.trans_hom, Iso.symm_hom, Cat.Hom.toNatTrans_comp]
+  erw [NatTrans.comp_app, pseudofunctor_mapComp'_inv_toNatTrans_app,
+    pseudofunctor_mapComp'_hom_toNatTrans_app]
+  simp only [Quiver.Hom.toLoc, Quiver.Hom.unop_op]
+  rfl
+
 @[reassoc (attr := simp)]
 lemma pullbackCommSqIso_hom_app_fac (a : Fiber p S) :
     fiberInclusion.map ((L.pullbackCommSqIso sq).hom.app a) ≫ L.hom f (L.obj u a) ≫ L.hom u a =
       L.hom h (L.obj q a) ≫ L.hom q a := by
-  -- The Cat endpoints reduce to the chosen pullback functors only at reducible transparency.
-  dsimp only [pullbackCommSqIso, Cat.Hom.toNatIso]
-  erw [Pseudofunctor.isoMapOfCommSq_eq _ _ (f ≫ u).op.toLoc
-    (congrArg (fun k ↦ k.op.toLoc) sq.w)]
-  dsimp only [Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv,
-    Cat.Hom.toNatTrans_comp]
-  -- Component evaluation needs the same reduction of the Cat functor endpoints.
-  erw [NatTrans.comp_app, pseudofunctor_mapComp'_inv_toNatTrans_app,
-    pseudofunctor_mapComp'_hom_toNatTrans_app]
-  simp only [Quiver.Hom.toLoc, Quiver.Hom.unop_op]
-  -- The fibre endpoints are still presented as values of the Cat pseudofunctor.
-  erw [Functor.map_comp]
-  simp only [Category.assoc]
-  erw [pullbackComp'_hom_app_fac, pullbackComp'_inv_app_fac]
+  simp [pullbackCommSqIso_hom_app]
 
 @[reassoc (attr := simp)]
 lemma pullbackCommSqIso_inv_app_fac (a : Fiber p S) :
     fiberInclusion.map ((L.pullbackCommSqIso sq).inv.app a) ≫ L.hom h (L.obj q a) ≫ L.hom q a =
       L.hom f (L.obj u a) ≫ L.hom u a := by
-  -- The Cat endpoints reduce to the chosen pullback functors only at reducible transparency.
-  dsimp only [pullbackCommSqIso, Cat.Hom.toNatIso]
-  erw [Pseudofunctor.isoMapOfCommSq_eq _ _ (f ≫ u).op.toLoc
-    (congrArg (fun k ↦ k.op.toLoc) sq.w)]
-  dsimp only [Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv,
-    Cat.Hom.toNatTrans_comp]
-  -- Component evaluation needs the same reduction of the Cat functor endpoints.
-  erw [NatTrans.comp_app, pseudofunctor_mapComp'_inv_toNatTrans_app,
-    pseudofunctor_mapComp'_hom_toNatTrans_app]
-  simp only [Quiver.Hom.toLoc, Quiver.Hom.unop_op]
-  -- The fibre endpoints are still presented as values of the Cat pseudofunctor.
-  erw [Functor.map_comp]
-  simp only [Category.assoc]
-  erw [pullbackComp'_hom_app_fac, pullbackComp'_inv_app_fac]
+  exact (Iso.inv_comp_eq (fiberInclusion.mapIso ((L.pullbackCommSqIso sq).app a))).2
+    (L.pullbackCommSqIso_hom_app_fac sq a).symm
 
 end CommSqIso
 
