@@ -267,22 +267,18 @@ private theorem exists_isOpen_isContactFormAt_kerDistribution_eq
       ((hRℓ x hxC).1 ▸ Submodule.mem_span_singleton_self _)
   -- The functions `α₀(R)` and `α₁(R)` are smooth on `C`, and agree near `x` with smooth functions
   -- `a` and `b` on `M`.
-  have hf : ContMDiffOn I 𝓘(ℝ) ∞ (fun y ↦ α₀.val y ![R y]) C := fun y hy ↦
-    (α₀.contMDiffAt_apply_vectorField (hR.contMDiffAt (hC.mem_nhds hy))).contMDiffWithinAt
-  have hg : ContMDiffOn I 𝓘(ℝ) ∞ (fun y ↦ α₁.val y ![R y]) C := fun y hy ↦
-    (α₁.contMDiffAt_apply_vectorField (hR.contMDiffAt (hC.mem_nhds hy))).contMDiffWithinAt
-  obtain ⟨a, ha⟩ := ContMDiffOn.exists_contMDiffMap_eventuallyEq (n := ⊤) hf (hC.mem_nhds hxC)
-  obtain ⟨b, hb⟩ := ContMDiffOn.exists_contMDiffMap_eventuallyEq (n := ⊤) hg (hC.mem_nhds hxC)
-  have hgx : α₁.val x ![R x] ≠ 0 := fun h ↦
-    hRx ((hβB x hxB).2.trans hx) (RoughForm.mem_ker.2 h)
-  have hbx : b x ≠ 0 := by rw [hb.self_of_nhds]; exact hgx
+  have hf (γ : SmoothForm I M ℝ 1) : ContMDiffOn I 𝓘(ℝ) ∞ (fun y ↦ γ.val y ![R y]) C :=
+    fun y hy ↦ (γ.contMDiffAt_apply_vectorField (hR.contMDiffAt (hC.mem_nhds hy))).contMDiffWithinAt
+  obtain ⟨a, ha⟩ := (hf α₀).exists_contMDiffMap_eventuallyEq (n := ⊤) (hC.mem_nhds hxC)
+  obtain ⟨b, hb⟩ := (hf α₁).exists_contMDiffMap_eventuallyEq (n := ⊤) (hC.mem_nhds hxC)
+  have hgx : α₁.val x ![R x] ≠ 0 := fun h ↦ hRx ((hβB x hxB).2.trans hx) (RoughForm.mem_ker.2 h)
   obtain ⟨hab, N, hN, hxN, hcN⟩ := exists_isOpen_forall_isContactFormAt_interpolation hξ₀ hξ₁
     hx₀ hx hL (eventually_of_mem (hA.mem_nhds hxA) fun y hy ↦ (hα₀ y hy).2) (hα₀ x hxA).1
     (eventually_of_mem (hB.mem_nhds hxB) fun y hy ↦ (hβB y hy).2)
-    ha.self_of_nhds hb.self_of_nhds hbx
+    ha.self_of_nhds hb.self_of_nhds (hb.self_of_nhds ▸ hgx)
   -- An open neighbourhood `U` of `x` on which all these descriptions hold and `α₁(R) ≠ 0`.
   have hO : IsOpen (A ∩ B ∩ N ∩ (C ∩ (fun y ↦ α₁.val y ![R y]) ⁻¹' {0}ᶜ)) :=
-    ((hA.inter hB).inter hN).inter (hg.continuousOn.isOpen_inter_preimage hC
+    ((hA.inter hB).inter hN).inter ((hf α₁).continuousOn.isOpen_inter_preimage hC
       isOpen_compl_singleton)
   obtain ⟨U, hUsub, hU, hxU⟩ := mem_nhds_iff.mp ((ha.and hb).and
     (hO.mem_nhds ⟨⟨⟨hxA, hxB⟩, hxN⟩, hxC, hgx⟩))
@@ -349,37 +345,21 @@ private theorem mkQ_mfderiv_grayPartialDiffeomorph_interpolation
   -- At time `0` the interpolation at `x` is `ξ₀ x`.
   rwa [Real.smoothTransition.zero, interpolation_of_eq hc hx] at h
 
-/-- **Contact structures agreeing to first order along a set are related by a contactomorphism
-fixing it.** Let `ξ₀` and `ξ₁` be smooth hyperplane fields on a Hausdorff σ-compact boundaryless
-manifold, and let `K` be a set at each point `x` of which `ξ₀` is a contact structure, that is,
-its Levi form is nondegenerate, the hyperplanes agree, `ξ₁ x = ξ₀ x`, and so do the Levi forms,
-read in the common contact line `T_x M ⧸ ξ₀ x`. Then there is a smooth partial diffeomorphism `φ`
-of `M`, whose source and target are open neighbourhoods of `K`, which fixes every point of `K` and
-whose differential carries `ξ₀` onto `ξ₁` at every point of its source. No contact form,
-coorientation or compactness is assumed, and `ξ₀` need only be contact along `K`. At every point
-`x` of `K` the differential of `φ` induces the identity on the contact line `T_x M ⧸ ξ₀ x`. -/
-theorem IsContMDiffDistribution.exists_partialDiffeomorph_map_mfderiv_eq_of_distributionLeviForm_eq
+/-- The nondegenerate case of
+`IsContMDiffDistribution.exists_partialDiffeomorph_map_mfderiv_eq_of_distributionLeviForm_eq`:
+`K` contains a point `x₀` and `M` has positive dimension. -/
+private theorem exists_partialDiffeomorph_of_mem_of_finrank_pos
     (hξ₀ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ₀)
     (hξ₁ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ₁) {K : Set M}
     (hK₀ : ∀ x ∈ K, Function.Bijective (distributionLeviForm ξ₀ x)) (hK : ∀ x ∈ K, ξ₁ x = ξ₀ x)
     (hL : ∀ x (hx : x ∈ K) (u v : ξ₀ x),
       distributionLeviForm ξ₁ x (Submodule.inclusion (hK x hx).ge u)
           (Submodule.inclusion (hK x hx).ge v) =
-        Submodule.factor (hK x hx).ge (distributionLeviForm ξ₀ x u v)) :
+        Submodule.factor (hK x hx).ge (distributionLeviForm ξ₀ x u v)) {x₀ : M} (hx₀ : x₀ ∈ K)
+    (hE : 0 < finrank ℝ E) :
     ∃ φ : PartialDiffeomorph I I M M ∞, K ⊆ φ.source ∧ K ⊆ φ.target ∧ (∀ x ∈ K, φ x = x) ∧
       (∀ x ∈ φ.source, (ξ₀ x).map (mfderiv I I φ x).toLinearMap = ξ₁ (φ x)) ∧
       ∀ x ∈ K, ∀ v, (ξ₀ x).mkQ (mfderiv I I φ x v) = (ξ₀ x).mkQ v := by
-  rcases K.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
-  · exact ⟨(Diffeomorph.refl I M ∞).toPartialDiffeomorph.restrOpen ∅ isOpen_empty, by simp,
-      by simp, by simp, fun x hx ↦ by simp at hx, fun x hx ↦ by simp at hx⟩
-  rcases Nat.eq_zero_or_pos (finrank ℝ E) with hE | hE
-  · -- In dimension zero every tangent space is `0`, so the identity works.
-    have : Subsingleton E := Module.finrank_zero_iff.1 hE
-    have (y : M) : Subsingleton (Submodule ℝ (TangentSpace I y)) :=
-      (Submodule.subsingleton_iff ℝ).2 ‹Subsingleton E›
-    exact ⟨(Diffeomorph.refl I M ∞).toPartialDiffeomorph, by simp, by simp, by simp,
-      fun x _ ↦ Subsingleton.elim _ _,
-      fun x _ v ↦ congrArg (ξ₀ x).mkQ (Subsingleton.elim (α := E) _ _)⟩
   have : Nonempty M := ⟨x₀⟩
   -- A line field `ℓ` complementary to `ξ₀`, along which the hyperplanes are interpolated.
   obtain ⟨ℓ, hℓ, hc⟩ := hξ₀.exists_isCompl
@@ -428,6 +408,39 @@ theorem IsContMDiffDistribution.exists_partialDiffeomorph_map_mfderiv_eq_of_dist
   rw [Ψ.mfderiv_liftOpens_apply_coe hW hW ⟨x, hKW hx⟩ v]
   exact mkQ_mfderiv_grayPartialDiffeomorph_interpolation hc hfam (hKW hx) (hK x hx) (hU x hx)
     (hxU x hx) (hα x hx).1 (hα x hx).2 v
+
+/-- **Contact structures agreeing to first order along a set are related by a contactomorphism
+fixing it.** Let `ξ₀` and `ξ₁` be smooth hyperplane fields on a Hausdorff σ-compact boundaryless
+manifold, and let `K` be a set at each point `x` of which `ξ₀` is a contact structure, that is,
+its Levi form is nondegenerate, the hyperplanes agree, `ξ₁ x = ξ₀ x`, and so do the Levi forms,
+read in the common contact line `T_x M ⧸ ξ₀ x`. Then there is a smooth partial diffeomorphism `φ`
+of `M`, whose source and target are open neighbourhoods of `K`, which fixes every point of `K` and
+whose differential carries `ξ₀` onto `ξ₁` at every point of its source. No contact form,
+coorientation or compactness is assumed, and `ξ₀` need only be contact along `K`. At every point
+`x` of `K` the differential of `φ` induces the identity on the contact line `T_x M ⧸ ξ₀ x`. -/
+theorem IsContMDiffDistribution.exists_partialDiffeomorph_map_mfderiv_eq_of_distributionLeviForm_eq
+    (hξ₀ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ₀)
+    (hξ₁ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ₁) {K : Set M}
+    (hK₀ : ∀ x ∈ K, Function.Bijective (distributionLeviForm ξ₀ x)) (hK : ∀ x ∈ K, ξ₁ x = ξ₀ x)
+    (hL : ∀ x (hx : x ∈ K) (u v : ξ₀ x),
+      distributionLeviForm ξ₁ x (Submodule.inclusion (hK x hx).ge u)
+          (Submodule.inclusion (hK x hx).ge v) =
+        Submodule.factor (hK x hx).ge (distributionLeviForm ξ₀ x u v)) :
+    ∃ φ : PartialDiffeomorph I I M M ∞, K ⊆ φ.source ∧ K ⊆ φ.target ∧ (∀ x ∈ K, φ x = x) ∧
+      (∀ x ∈ φ.source, (ξ₀ x).map (mfderiv I I φ x).toLinearMap = ξ₁ (φ x)) ∧
+      ∀ x ∈ K, ∀ v, (ξ₀ x).mkQ (mfderiv I I φ x v) = (ξ₀ x).mkQ v := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
+  · exact ⟨(Diffeomorph.refl I M ∞).toPartialDiffeomorph.restrOpen ∅ isOpen_empty, by simp,
+      by simp, by simp, fun x hx ↦ by simp at hx, fun x hx ↦ by simp at hx⟩
+  rcases Nat.eq_zero_or_pos (finrank ℝ E) with hE | hE
+  · -- In dimension zero every tangent space is `0`, so the identity works.
+    have : Subsingleton E := Module.finrank_zero_iff.1 hE
+    have (y : M) : Subsingleton (Submodule ℝ (TangentSpace I y)) :=
+      (Submodule.subsingleton_iff ℝ).2 ‹Subsingleton E›
+    exact ⟨(Diffeomorph.refl I M ∞).toPartialDiffeomorph, by simp, by simp, by simp,
+      fun x _ ↦ Subsingleton.elim _ _,
+      fun x _ v ↦ congrArg (ξ₀ x).mkQ (Subsingleton.elim (α := E) _ _)⟩
+  exact exists_partialDiffeomorph_of_mem_of_finrank_pos hξ₀ hξ₁ hK₀ hK hL hx₀ hE
 
 end Manifold
 
