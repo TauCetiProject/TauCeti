@@ -170,26 +170,23 @@ theorem IsFreeOverSupport.of_submodule_quotient {N : Submodule A M}
     OrzechProperty.ker_eq_of_surjective hf₁ (hkill (M ⧸ N) N.mkQ)
       (eMN.trans (quotientPi _).symm)
   have hmem₁ (a : Fin r → A) : a ∈ LinearMap.ker f₁ ↔ f a ∈ N := by
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply, Quotient.mk_eq_zero]
+    simp [f₁]
   -- Step 2: `f` restricts to a surjection `f₂ : Iʳ ↠ N` killing `Jʳ`, whose kernel is exactly
   -- `Jʳ`, as `N ≅ (A ⧸ Ann N)ʳ ≅ (I ⧸ J)ʳ`.
   let ι : (Fin r → I) →ₗ[A] Fin r → A := LinearMap.piMap fun _ ↦ I.subtype
   let f₂ : (Fin r → I) →ₗ[A] N := LinearMap.codRestrict N (f ∘ₗ ι) fun b ↦
     (hmem₁ _).mp (hker₁.ge fun i _ ↦ (b i).property)
   have hmem₂ (b : Fin r → I) : b ∈ LinearMap.ker f₂ ↔ ι b ∈ LinearMap.ker f := by
-    rw [LinearMap.mem_ker, LinearMap.mem_ker, ← Subtype.coe_inj, LinearMap.codRestrict_apply,
-      LinearMap.comp_apply, ZeroMemClass.coe_zero]
+    simp [f₂]
   -- `ι` sends the lift of a vector with entries in `I` back to that vector.
   have hι (a : Fin r → A) (ha : a ∈ pi Set.univ (fun _ ↦ I)) :
-      ι (fun i ↦ ⟨a i, ha i (Set.mem_univ i)⟩) = a := by
-    rw [LinearMap.coe_piMap]
-    exact funext fun i ↦ Pi.map_apply _ _ i
+      ι (fun i ↦ ⟨a i, ha i (Set.mem_univ i)⟩) = a :=
+    funext fun i ↦ by simp [ι]
   have hf₂ : Function.Surjective f₂ := by
     rintro ⟨m, hm⟩
     obtain ⟨a, rfl⟩ := hf m
     have ha : a ∈ pi Set.univ (fun _ ↦ I) := hker₁ ▸ (hmem₁ a).mpr hm
-    refine ⟨fun i ↦ ⟨a i, ha i (Set.mem_univ i)⟩, Subtype.ext ?_⟩
-    rw [LinearMap.codRestrict_apply, LinearMap.comp_apply, hι a ha]
+    exact ⟨fun i ↦ ⟨a i, ha i (Set.mem_univ i)⟩, Subtype.ext (by simp [f₂, hι a ha])⟩
   have : Module.Finite A N := Module.Finite.of_surjective _ eN.symm.surjective
   have hker₂ : LinearMap.ker f₂ = pi Set.univ (fun _ ↦ Submodule.comap I.subtype J) :=
     OrzechProperty.ker_eq_of_surjective hf₂
@@ -198,9 +195,8 @@ theorem IsFreeOverSupport.of_submodule_quotient {N : Submodule A M}
   -- Conclusion: the kernel of `f` is `Jʳ`, so `M ≅ Aʳ ⧸ Jʳ ≅ (A ⧸ J)ʳ`.
   have hker : LinearMap.ker f = pi Set.univ (fun _ ↦ J) := by
     refine le_antisymm (fun a ha ↦ ?_) hJ
-    have ha₁ : a ∈ pi Set.univ (fun _ ↦ I) := by
-      rw [← hker₁, hmem₁, LinearMap.mem_ker.mp ha]
-      exact N.zero_mem
+    have ha₁ : a ∈ pi Set.univ (fun _ ↦ I) :=
+      hker₁ ▸ (hmem₁ a).mpr (LinearMap.mem_ker.mp ha ▸ N.zero_mem)
     have hb := (hmem₂ fun i ↦ ⟨a i, ha₁ i (Set.mem_univ i)⟩).mpr (by rwa [hι a ha₁])
     rw [hker₂] at hb
     exact fun i _ ↦ hb i (Set.mem_univ i)
