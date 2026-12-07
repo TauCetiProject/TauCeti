@@ -288,6 +288,17 @@ theorem sum_castLE_le_sum {M : Type*} [AddCommMonoid M] [Preorder M] [Canonicall
   calc ∑ j : Fin k, f (castLE hk j) = ∑ i ∈ Finset.univ.map (castLEEmb hk), f i := by simp
     _ ≤ ∑ i, f i := Finset.sum_le_sum_of_subset (Finset.subset_univ _)
 
+/-- Filtering a product over `Fin n` to indices `< k` equals the product over `Fin k` via
+`Fin.castLE`. -/
+theorem prod_ite_lt_eq_prod_castLE {M : Type*} [CommMonoid M] {n k : ℕ} (hk : k ≤ n)
+    (f : Fin n → M) :
+    ∏ i : Fin n, (if (i : ℕ) < k then f i else 1) = ∏ j : Fin k, f (castLE hk j) := by
+  rw [← Finset.prod_filter]
+  refine (Finset.prod_bij (fun j _ ↦ castLE hk j) (fun j _ ↦ by simp [j.isLt])
+    (fun _ _ _ _ h ↦ castLE_injective hk h)
+    (fun i hi ↦ ⟨⟨i.val, (Finset.mem_filter.mp hi).right⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+    (fun _ _ ↦ rfl)).symm
+
 /-- A product over the indices of `Fin (n + 1)` satisfying a predicate splits off the first
 index. -/
 @[to_additive /-- A sum over the indices of `Fin (n + 1)` satisfying a predicate splits off the

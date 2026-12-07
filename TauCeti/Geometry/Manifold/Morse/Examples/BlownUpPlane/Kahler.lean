@@ -43,11 +43,12 @@ collapses to a point; for `ε < 0` it is negative on them.
 
 The factor `2π` and the weight `ε` are the normalization under which the circle-invariant height
 `TauCeti.projectiveBlownUpPlaneHeight ε` of
-`TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.Morse` is classically the moment map of the
-circle action
+`TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.Morse` is the moment map of the circle
+action
 `t • ([z₀ : z₁ : z₂], [w₀ : w₁]) = ([e^{it} z₀ : z₁ : e^{-it} z₂], [e^{it} w₀ : e^{-it} w₁])`
-(`TauCeti.projectiveBlownUpPlaneCircleDiffeomorph`); the statements here concern only the Kähler
-property of the form.
+(`TauCeti.projectiveBlownUpPlaneCircleDiffeomorph`); that is proved in
+`TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.MomentMap`, and the statements here concern
+only the Kähler property of the form.
 
 ## Main declarations
 
@@ -87,6 +88,13 @@ def projectiveBlownUpPlaneAmbientForm (ε : ℝ) :
       (ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)) :=
   (2 * Real.pi) • (projectivizationFubiniStudyForm 2).prod (ε • projectivizationFubiniStudyForm 1)
 
+/-- The form `Ω_ε` is `2π` times the product of `ω_FS` and `ε ω_FS`. -/
+theorem projectiveBlownUpPlaneAmbientForm_def (ε : ℝ) :
+    projectiveBlownUpPlaneAmbientForm ε =
+      (2 * Real.pi) •
+        (projectivizationFubiniStudyForm 2).prod (ε • projectivizationFubiniStudyForm 1) :=
+  (rfl)
+
 /-- The form `Ω_ε` evaluates on two tangent vectors of `ℂP² × ℂP¹` as `2π` times the sum of the
 Fubini–Study form on their `ℂP²` components and `ε` times the Fubini–Study form on their `ℂP¹`
 components. -/
@@ -125,6 +133,14 @@ def projectiveBlownUpPlaneKahlerForm (ε : ℝ) :
   SmoothForm.mpullback Subtype.val
     (isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane_real ∞).contMDiff
     (projectiveBlownUpPlaneAmbientForm ε)
+
+/-- The Kähler form of the blown-up plane is the pullback of `Ω_ε` along the inclusion. -/
+theorem projectiveBlownUpPlaneKahlerForm_def (ε : ℝ) :
+    projectiveBlownUpPlaneKahlerForm ε =
+      SmoothForm.mpullback Subtype.val
+        (isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane_real ∞).contMDiff
+        (projectiveBlownUpPlaneAmbientForm ε) :=
+  (rfl)
 
 /-- The Kähler form of the blown-up plane evaluates as `Ω_ε` on the images of tangent vectors in
 `ℂP² × ℂP¹`. -/

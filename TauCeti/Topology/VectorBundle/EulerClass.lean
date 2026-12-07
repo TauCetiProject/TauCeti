@@ -810,6 +810,20 @@ theorem singularCohomologyMap_thomPairProj_comp_singularCohomologyMap_zeroSectio
   rw [← TopCat.singularCohomologyMap_comp, zeroSectionHom_comp_thomPairProj,
     TopCat.singularCohomologyMap_id]
 
+/-- The projection of the homotopy equivalence between the total space and the base is the
+projection of the Thom pair. -/
+private theorem ofHom_totalSpaceHomotopyEquiv_toFun :
+    TopCat.ofHom (VectorBundle.totalSpaceHomotopyEquiv F E).toFun = thomPairProj F E :=
+  TopCat.ext fun v ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv F E) v).trans
+    (thomPairProj_apply F E v).symm
+
+/-- The inverse of the homotopy equivalence between the total space and the base is the zero
+section. -/
+private theorem ofHom_totalSpaceHomotopyEquiv_invFun :
+    TopCat.ofHom (VectorBundle.totalSpaceHomotopyEquiv F E).invFun = zeroSectionHom F E :=
+  TopCat.ext fun b ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv_symm F E) b).trans
+    (zeroSectionHom_apply F E b).symm
+
 variable (R k M) in
 /-- **The zero section induces an isomorphism on cohomology**, with inverse the pullback along the
 projection (`TauCeti.VectorBundle.totalSpaceHomotopyEquiv`): pulling a class of the total space
@@ -818,16 +832,23 @@ back along the zero section and then to the total space gives the class back. -/
 theorem singularCohomologyMap_zeroSectionHom_comp_singularCohomologyMap_thomPairProj (n : ℕ) :
     TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (zeroSectionHom F E) n ≫
       TopCat.singularCohomologyMap (thomPairProj F E) n = 𝟙 _ := by
-  let e := VectorBundle.totalSpaceHomotopyEquiv F E
-  have hπ : TopCat.ofHom e.toFun = thomPairProj F E :=
-    TopCat.ext fun v ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv F E) v).trans
-      (thomPairProj_apply F E v).symm
-  have hs : TopCat.ofHom e.invFun = zeroSectionHom F E :=
-    TopCat.ext fun b ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv_symm F E) b).trans
-      (zeroSectionHom_apply F E b).symm
-  have h := (e.singularCohomologyIso R k M n).inv_hom_id
+  have h := ((VectorBundle.totalSpaceHomotopyEquiv F E).singularCohomologyIso R k M n).inv_hom_id
   rwa [ContinuousMap.HomotopyEquiv.singularCohomologyIso_hom,
-    ContinuousMap.HomotopyEquiv.singularCohomologyIso_inv, hπ, hs] at h
+    ContinuousMap.HomotopyEquiv.singularCohomologyIso_inv, ofHom_totalSpaceHomotopyEquiv_toFun,
+    ofHom_totalSpaceHomotopyEquiv_invFun] at h
+
+/-- **The projection induces an isomorphism on homology**, with inverse the push-forward along the
+zero section: the zero section after the projection is homotopic to the identity of the total
+space (`TauCeti.VectorBundle.totalSpaceHomotopyEquiv`), so pushing a class of the total space
+forward to the base and back along the zero section gives the class back. -/
+@[reassoc (attr := simp)]
+theorem singularHomologyFunctor_map_thomPairProj_comp_map_zeroSectionHom (N : C) (n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj N).map (thomPairProj F E) ≫
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj N).map (zeroSectionHom F E) = 𝟙 _ := by
+  have h := ((VectorBundle.totalSpaceHomotopyEquiv F E).singularHomologyIso N n).hom_inv_id
+  rwa [ContinuousMap.HomotopyEquiv.singularHomologyIso_hom,
+    ContinuousMap.HomotopyEquiv.singularHomologyIso_inv, ofHom_totalSpaceHomotopyEquiv_toFun,
+    ofHom_totalSpaceHomotopyEquiv_invFun] at h
 
 variable {F E} in
 @[simp]
