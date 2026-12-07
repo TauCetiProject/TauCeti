@@ -296,6 +296,20 @@ theorem evalAdjunctionComp_assoc_hom (p : @Path B (adjunctionQuiver B) a b)
       (@Prefunctor.mapPath B (adjunctionQuiver B) (Adj B) inferInstance
         adjunctionInclusion _ _ r)).symm
 
+/-- Comparing a singleton with a two-generator path gives the adjunction associator. -/
+@[simp]
+theorem evalAdjunctionComp_toPath_cons_toPath {a b c d : B}
+    (F₁ : Adj.Hom a b) (F₂ : Adj.Hom b c) (F₃ : Adj.Hom c d) :
+    Path.evalAdjunctionComp
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₁)
+      (@Path.cons B (adjunctionQuiver B) _ _ _
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₂) F₃) =
+      @CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃ := by
+  dsimp only [evalAdjunctionComp]
+  erw [eqToIso_refl, Iso.refl_trans, evalComp_cons_toPath_cons]
+  -- The singleton path evaluation computes to F₁ definitionally in Adj B.
+  rfl
+
 section LeftComponent
 
 variable {a b c : Adj B}

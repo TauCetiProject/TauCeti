@@ -135,13 +135,12 @@ instance instIsFiniteSemisimpleCategory : IsFiniteSemisimpleCategory (Model P) :
 /-- **The simple classes of the model over a field are indexed by `ι`**: `a` is sent to the class
 of `simple a`, characterized by `TauCeti.FSymbols.Model.simpleClassesEquiv_eq_iff`. -/
 def simpleClassesEquiv : ι ≃ SimpleClasses (Model P) :=
-  isSplitSimpleFamily_simple.simpleClassesEquiv fun _ _ ⟨e⟩ ↦
-    by_contra fun h ↦ (isEmpty_simple_iso h).false e
+  isSplitSimpleFamily_simple.simpleClassesEquiv
 
 /-- The simple class indexed by `a` is the class of `simple a`. -/
 theorem simpleClassesEquiv_eq_iff (a : ι) (T : SimpleClasses (Model P)) :
     simpleClassesEquiv a = T ↔ Nonempty (simple P a ≅ T.repr) :=
-  isSplitSimpleFamily_simple.simpleClassesEquiv_eq_iff _ a T
+  isSplitSimpleFamily_simple.simpleClassesEquiv_eq_iff a T
 
 end Field
 
