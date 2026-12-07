@@ -140,7 +140,7 @@ theorem parabolicCylinderU_eq_integral {a : ℂ} (ha : -1 / 2 < a.re) (z : ℂ) 
   have hM {s : ℂ} (hs : 0 < s.re) :
       ∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * cexp (-(1 / 2) * (u : ℂ) ^ 2 - 0 * u) =
         2 ^ (s / 2) * Gamma (s / 2) / 2 := by
-    have h := integral_cpow_mul_cexp_neg_mul_sq_Ioi (b := 1 / 2) (by norm_num) hs
+    have h := integral_cpow_mul_cexp_neg_mul_sq_Ioi (b := ((1 / 2 : ℝ) : ℂ)) (by simp) hs
     rw [one_div, ofReal_inv, inv_cpow_ofReal_nonneg (by norm_num), cpow_neg, inv_inv,
       ofReal_ofNat] at h
     simpa only [zero_mul, sub_zero, ofReal_inv, ofReal_ofNat, one_div] using h
