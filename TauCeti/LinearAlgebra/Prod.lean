@@ -71,6 +71,8 @@ quadratic forms with the subgroup preserving both summands.
   rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and `0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`,
   `f.prodMap g` and `g`.
 * `LinearMap.kerProdMapEquiv`: the kernel of `f.prodMap g` is `ker f × ker g`.
+* `LinearMap.kerProdMapEquivOfInjective`: for injective `f`, the kernel of `f.prodMap g` is the
+  kernel of `g`.
 * `LinearMap.finite_ker_prodMap`, `LinearMap.finrank_ker_prodMap`: the kernel of `f.prodMap g` is
   finite when those of `f` and `g` are, with the summed rank.
 * `LinearMap.surjective_coprod_of_comp_left`, `LinearMap.surjective_coprod_of_comp_right`:
@@ -86,7 +88,10 @@ quadratic forms with the subgroup preserving both summands.
 * `LinearMap.injective_coprod_subtype_of_leftInverse`: for a section `j` of `P` and a submodule
   `Q` on which `P` vanishes, `(m, q) ↦ j m + q` is injective.
 * `LinearMap.kerEquivKerIdProdMap`: the kernel of `g` is the kernel of `id × g`, embedded in the
-  second factor.
+  second factor. The kernel of `(id × g) ∘ A` grows with the kernel of `g`
+  (`LinearMap.ker_id_prodMap_comp_mono`), and a vector on which `f ∘ snd ∘ A` does not vanish
+  lies outside the kernel of `(id × (f, g)) ∘ A`
+  (`LinearMap.notMem_range_inclusion_ker_id_prodMap_comp`).
 * `LinearMap.snd_snd_apply_eq_mul`: a linear map `E × F × R → E' × F' × R` carrying the
   hyperplane `z = 0` into itself multiplies the `z` coordinate by that of the image of `(0, 0, 1)`.
 * `LinearMap.apply_eq_smul_add_smul_add_smul`: a linear map out of `R × R × R` sends
@@ -433,6 +438,27 @@ theorem coe_kerProdMapEquiv_apply_snd (x : ker (f.prodMap g)) :
 theorem coe_kerProdMapEquiv_symm_apply (x : ker f × ker g) :
     ((kerProdMapEquiv f g).symm x : M₁ × M₂) = ((x.1 : M₁), (x.2 : M₂)) := (rfl)
 
+variable {f} in
+/-- When `f` is injective, the kernel of `f.prodMap g` is the kernel of `g`, through the second
+component, with inverse `x ↦ (0, x)`. -/
+def kerProdMapEquivOfInjective (hf : Function.Injective f) : ker (f.prodMap g) ≃ₗ[R] ker g :=
+  letI : Unique (ker f) :=
+    { default := 0
+      uniq := fun x ↦ Subtype.ext (hf ((mem_ker.1 x.property).trans (map_zero f).symm)) }
+  (kerProdMapEquiv f g).trans LinearEquiv.uniqueProd
+
+variable {f} in
+@[simp]
+theorem coe_kerProdMapEquivOfInjective_apply (hf : Function.Injective f) (x : ker (f.prodMap g)) :
+    (kerProdMapEquivOfInjective g hf x : M₂) = (x : M₁ × M₂).2 :=
+  (rfl)
+
+variable {f} in
+@[simp]
+theorem coe_kerProdMapEquivOfInjective_symm_apply (hf : Function.Injective f) (x : ker g) :
+    ((kerProdMapEquivOfInjective g hf).symm x : M₁ × M₂) = (0, (x : M₂)) :=
+  (rfl)
+
 variable {f g} in
 /-- The kernel of `f.prodMap g` is `ker f × ker g`, so it is finite when they are. -/
 instance finite_ker_prodMap [Module.Finite R (ker f)] [Module.Finite R (ker g)] :
@@ -543,6 +569,31 @@ theorem coe_kerEquivKerIdProdMap_apply (g : M →ₗ[R] N) (x : ker g) :
 theorem coe_kerEquivKerIdProdMap_symm_apply (g : M →ₗ[R] N)
     (y : ker ((LinearMap.id : L →ₗ[R] L).prodMap g)) :
     ((kerEquivKerIdProdMap L g).symm y : M) = (y : L × M).2 := (rfl)
+
+/-- A vector lies in the kernel of `(id × g) ∘ A` exactly when `A` sends it to `(0, y)` with
+`g y = 0`. -/
+theorem mem_ker_id_prodMap_comp_iff {P : Type*} [AddCommMonoid P] [Module R P]
+    (A : P →ₗ[R] L × M) (g : M →ₗ[R] N) {x : P} :
+    x ∈ ker ((LinearMap.id : L →ₗ[R] L).prodMap g ∘ₗ A) ↔ (A x).1 = 0 ∧ g (A x).2 = 0 := by
+  simp
+
+/-- If `ker g ≤ ker g'`, then the kernel of `(id × g) ∘ A` lies in that of `(id × g') ∘ A`. -/
+theorem ker_id_prodMap_comp_mono {P N' : Type*} [AddCommMonoid P] [Module R P] [AddCommMonoid N']
+    [Module R N'] (A : P →ₗ[R] L × M) {g : M →ₗ[R] N} {g' : M →ₗ[R] N'} (h : ker g ≤ ker g') :
+    ker ((LinearMap.id : L →ₗ[R] L).prodMap g ∘ₗ A) ≤
+      ker ((LinearMap.id : L →ₗ[R] L).prodMap g' ∘ₗ A) := by
+  rw [ker_comp, ker_comp, ker_prodMap, ker_prodMap]
+  exact Submodule.comap_mono (Submodule.prod_mono le_rfl h)
+
+/-- A vector of the kernel of `(id × g) ∘ A` on which `f ∘ snd ∘ A` does not vanish lies outside
+the kernel of `(id × (f, g)) ∘ A`. -/
+theorem notMem_range_inclusion_ker_id_prodMap_comp {P N' : Type*} [AddCommMonoid P] [Module R P]
+    [AddCommMonoid N'] [Module R N'] (A : P →ₗ[R] L × M) {f : M →ₗ[R] N} {g : M →ₗ[R] N'}
+    {v : ker ((LinearMap.id : L →ₗ[R] L).prodMap g ∘ₗ A)} (hv : f (A v).2 ≠ 0) :
+    v ∉ range (Submodule.inclusion
+      (ker_id_prodMap_comp_mono A ((ker_prod f g).trans_le inf_le_right))) := by
+  rintro ⟨x, rfl⟩
+  exact hv (congrArg Prod.fst ((mem_ker_id_prodMap_comp_iff A _).1 x.property).2)
 
 end KerProdMap
 

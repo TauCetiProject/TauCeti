@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.BinaryQuadraticForm.ComplexMultiplication
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.MatrixReciprocity.Basic
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.QuadraticPoint
 
 /-!
 # Multiplication-matrix reciprocity at the CM point `τ_D`
@@ -29,6 +30,13 @@ file computes the kernel of that action, the reduction of the units of `𝓞 K`,
 * `mem_ker_periodMatrixArtinHom_cmPointRingEquiv_iff_of_discr_eq_neg_three`: for `D = -3`
   (`τ_D = (3 + √-3) / 2`, `B = -3`, `C = 3`) the kernel consists of the six matrices of the sixth
   roots of unity `±1, ±(τ_D - 1), ±(τ_D - 2)`.
+
+The same matrices act on the field `F_N` of level-`N` modular functions with Fourier coefficients
+in `ℚ(ζ_N)` (`TauCeti.modularFunctionFieldGLAction`), and the value `F^M(τ_D)` depends only on the
+automorphism of `K_(N)` over `H_K` that `M` induces
+(`modularFunctionFieldGLAction_apply_ofQuotient_cmPoint_eq_of_periodMatrixArtinHom_eq`). So sending
+the automorphism `σ_M` induced by `M` to the family of values `F ↦ F^M(τ_D)`, the right-hand side of
+Shimura reciprocity, is well defined on `Gal(K_(N)/H_K)`.
 
 ## References
 
@@ -116,5 +124,36 @@ theorem mem_ker_periodMatrixArtinHom_cmPointRingEquiv_iff_of_discr_eq_neg_three
   norm_num [hD, cmNormCoeff_def, cmTraceCoeff_def] at ha hb
   subst a b
   exact mem_unitPeriodMatrixSubgroup_neg_three_three_iff
+
+section Values
+
+open CongruenceSubgroup MulOpposite _root_.Subgroup.CompactifiedQuotient TauCeti.RiemannSurface
+
+/-- **Values at `τ_D` factor through `Gal(K_(N)/H_K)`.** For an imaginary quadratic field `K` of
+discriminant `D`, if two level-`N` multiplication matrices `M`, `M'` in the basis `(τ_D, 1)` act
+as the same automorphism of `K_(N)` over `H_K`, then `F^M` and `F^M'` take the same value at `τ_D`
+for every `F ∈ F_N`. -/
+theorem modularFunctionFieldGLAction_apply_ofQuotient_cmPoint_eq_of_periodMatrixArtinHom_eq
+    (hK : finrank ℚ K = 2) (hD0 : discr K < 0) (φ : K →+* ℂ)
+    (N : ℕ) [NeZero N] [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
+    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
+    {M M' : periodMatrixGroup ((-cmNormCoeff (discr K) : ℤ) : ZMod N)
+      ((-cmTraceCoeff (discr K) : ℤ) : ZMod N)}
+    (h : periodMatrixArtinHom (cmPointRingEquiv hK hD0 φ) N M =
+      periodMatrixArtinHom (cmPointRingEquiv hK hD0 φ) N M')
+    (F : modularFunctionField N) :
+    (unop (modularFunctionFieldGLAction N M) F :
+        MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ (cmPoint (discr K) hD0))) =
+      (unop (modularFunctionFieldGLAction N M') F :
+        MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ (cmPoint (discr K) hD0))) := by
+  refine modularFunctionFieldGLAction_apply_ofQuotient_eq_of_mk_eq
+    (cmPoint_quadratic hD0 (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K))
+    (QuotientGroup.eq.mpr ?_) F
+  rw [← ker_periodMatrixArtinHom (cmPointRingEquiv hK hD0 φ) N, MonoidHom.mem_ker, map_mul,
+    map_inv, h, inv_mul_cancel]
+
+end Values
 
 end TauCeti.ClassFieldTheory

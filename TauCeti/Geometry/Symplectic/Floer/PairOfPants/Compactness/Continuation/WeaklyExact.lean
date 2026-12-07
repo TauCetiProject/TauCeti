@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.WeaklyExact
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.Bubble
+import TauCeti.Geometry.Symplectic.Floer.Tameness
 
 /-!
 # Compactness of the pair-of-pants continuation family in a closed weakly exact manifold
@@ -15,26 +16,28 @@ Continuation maps intertwine the pair-of-pants products of two choices of end Ha
 the homotopy that proves it counts the pairs of pants with continuation necks on their ends: the
 perturbations `K_{L(p)} = TauCeti.Floer.pairOfPantsContinuationPerturbation G H (L p)` on
 `S = ℂ ∖ {0, 1}`, with necks at the positions `L(p)` from the inner Hamiltonians `G_q` to the outer
-ones `H_q`, for parameters `p` in a finite-dimensional real normed space `P`, with structures `J_p`.
+ones `H_q`, for parameters `p` in a finite-dimensional real normed space `P`, with structures
+`J_p`. Let `ω` be a nondegenerate two-form on a closed manifold `M` that is weakly exact, its
+integral over every sphere vanishing (`TauCeti.IsWeaklyExact`), as for the symplectic form of a
+closed symplectically aspherical manifold.
 
-In a closed manifold, a sequence of smooth solutions for parameters in a compact window, of bounded
-topological energy, has a subsequence converging in `C¹` off a finite set `Z` of bubbling points,
+In general, smooth solutions `uₖ` for parameters `pₖ` in a compact window `C ⊆ P`, of bounded
+topological energy, have a subsequence converging in `C¹` off a finite set `Z` of bubbling points,
 and every point of `Z` carries a bubble: a plane holomorphic for the structure frozen at the limit
 parameter and the bubbling point, whose area lies between a positive quantum and the mass lost
 there (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
-`exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pantsContinuation`). When the
-two-form is weakly exact (`TauCeti.IsWeaklyExact`), as the symplectic form of a closed
-symplectically aspherical manifold is, such a plane of finite area has area zero
+`exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pantsContinuation`). In a weakly
+exact manifold such a plane of finite area has area zero
 (`TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_eval₂_eq_zero_of_isWeaklyExact`), so `Z` is
 empty and no sphere bubbles off. This file draws the consequence, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
 * **Compactness without bubbling**
   (`exists_tendstoLocallyUniformlyOn_comp_subseq_pantsContinuation_of_isWeaklyExact`). Along a
-  subsequence the parameters converge to some `p₀`, the energy densities are bounded on compact
-  subsets of `S`, and the solutions converge in `C¹` on compact subsets of the whole pair of pants
-  to a `C¹` solution `v` for the limit datum `K_{L(p₀)}`, `J_{p₀}`, whose energy is bounded by the
-  topological energy bound plus the bounds of the Hamiltonians and of their differences.
+  subsequence the parameters converge to some `p₀ ∈ C`, the energy densities are bounded on
+  compact subsets of `S`, and the solutions converge in `C¹` on compact subsets of the whole pair
+  of pants to a `C¹` solution `v` for the limit datum `K_{L(p₀)}`, `J_{p₀}`, whose energy is at
+  most the topological energy bound plus the bounds of the end Hamiltonians and their differences.
 
 The energy may still escape along the three ends, where Floer cylinders break off; that breaking
 is not treated here, and neither is the limit of neck positions going to infinity, which leaves
@@ -46,6 +49,8 @@ every compact window.
   575–611 (Floer homology of symplectically aspherical manifolds, where no sphere bubbles occur).
 * M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
   ETH Zürich (1995), on the compatibility of the pair-of-pants product with continuation maps.
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., Section 4.6
+  (bubbling off at the points where energy concentrates).
 -/
 
 public section
@@ -63,21 +68,22 @@ variable {E X M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteD
   [NormedSpace ℝ F] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   {ω : SmoothTwoForm I M} {G H : Puncture → ℝ → M → ℝ} {e : M → F}
 
-/-- **Compactness of the pair-of-pants continuation family in a closed weakly exact manifold.** Let
-`ω` be a nondegenerate weakly exact two-form on a closed manifold `M`, let `G_q`, `H_q` be
-period-one `C³` Hamiltonians with `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ Δ_q`, let the neck
-positions `L(p)` depend `C³` on a parameter `p` in a finite-dimensional real normed space `P`, and
-let `J_p(z, x)` be structures under the hypotheses of the compactness theorem with bubbles
-`exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pantsContinuation`: `C²` in the
-charts of `M` on an open set `W ⊇ C × S` for a compact window `C ⊆ P`, tamed by `ω` and uniformly
-tame over compact subsets of `W` over `S = ℂ ∖ {0, 1}`, cylindrical beyond `T₀` on the three ends,
-with every frozen structure `J_p(z, ·)`, `p ∈ C`, `z ∈ S`, a smooth almost complex structure; and
-`e : M → F` is an injective `C¹` map into a normed space, such as the Whitney embedding. Let `uₖ`
-be smooth solutions of `(du - X_{K_{L(pₖ)}})^{0,1} = 0` on `S` for `J_{pₖ}(z, u)` and parameters
-`pₖ ∈ C`, whose end loops converge pointwise to loops `xₖ q`, with integrable area densities over
-`S` and topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` at most `A`.
-Then no bubbling occurs: there are a subsequence `φ`, a limit `p₀ ∈ C` of the `p_{φ n}` and a map
-`v` such that, along `φ`,
+/-- **Compactness of the pair-of-pants continuation family in a closed weakly exact manifold.**
+Let `ω` be a nondegenerate two-form on a closed manifold `M` that is weakly exact, let `G_q`, `H_q`
+be period-one `C³` Hamiltonians with `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ Δ_q`, and let the neck
+positions `L(p)` depend `C³` on a parameter `p` in a finite-dimensional real normed space `P`. Let
+`J_p(z, x)` be structures under the hypotheses of the compactness theorem with bubbles
+(`exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pantsContinuation`): `C²` in the
+charts of `M` on an open set `W ⊇ C × S` for a compact window `C ⊆ P`, tamed by `ω` at the points of
+`W` lying over `S` (uniform tameness over compact subsets follows, `M` being compact), beyond `T₀`
+independent of `p` in the end coordinates of each end, with every frozen structure `J_p(z, ·)`,
+`p ∈ C`, `z ∈ S`, a smooth almost complex structure; and `e : M → F` is an injective `C¹` map into a
+normed space, such as the Whitney embedding. Let `uₖ` be smooth solutions of
+`(du - X_{K_{L(pₖ)}})^{0,1} = 0` on `S` for `J_{pₖ}(z, u)` and parameters `pₖ ∈ C`, whose end loops
+converge pointwise to loops `xₖ q`, whose symplectic area densities are integrable over `S`, and
+whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`. Then no bubbling
+occurs: there are a subsequence `φ`, a limit parameter `p₀ ∈ C` of the `p_{φ n}` and a map `v` such
+that, along `φ`,
 
 * the energy densities are uniformly bounded on every compact subset of `S`;
 * `v` is `C¹` on `S`, and the solutions converge to `v` on `S`, locally uniformly after applying
@@ -100,8 +106,6 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_pantsContinuation_of_isWeak
       (W ×ˢ (extChartAt I α).target))
     (hJt : ∀ q ∈ W, q.2 ∈ thricePuncturedSphereReal → ∀ x,
       (hω.symplecticFormAt x).Tames (J q.1 q.2 x))
-    (hJc : ∀ D, IsCompact D → D ⊆ W → (∀ q ∈ D, q.2 ∈ thricePuncturedSphereReal) → ∃ κ > 0,
-      ∀ q ∈ D, ∀ x v, κ * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J q.1 q.2 x v))
     (hJ₀ : ∀ p ∈ C, ∀ z ∈ thricePuncturedSphereReal,
       ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J p z x v = J₀ x v)
     {T₀ : ℝ} {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -161,6 +165,14 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_pantsContinuation_of_isWeak
             Complex.I)
           v y ≤ A + ∑ q, (B q + Δ q) := by
   have : T2Space M := .of_injective_continuous he_inj he.continuous
+  -- Uniform tameness over compact subsets of `W` follows from tameness, `M` being compact.
+  have hJc (D : Set (P × (ℝ × ℝ))) (hD : IsCompact D) (hDW : D ⊆ W)
+      (hDS : ∀ q ∈ D, q.2 ∈ thricePuncturedSphereReal) : ∃ κ > 0, ∀ q ∈ D, ∀ x v,
+        κ * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J q.1 q.2 x v) := by
+    obtain ⟨κ, hκ, h⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le (J := uncurry J) hD
+      isCompact_univ (fun α _ ↦ (hJ α).continuousOn.mono (prod_mono hDW subset_rfl))
+      (fun q hq x _ ↦ hJt q (hDW hq) (hDS q hq) x) he
+    exact ⟨κ, hκ, fun q hq x ↦ h q hq x (mem_univ x)⟩
   obtain ⟨_, -, κ, hκ, hcomp⟩ :=
     hω.exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pantsContinuation hG hH hGs
       hHs hGB hHB hΔ hL hW hC hCW hJ hJt hJc hJ₀ hJe he he_inj

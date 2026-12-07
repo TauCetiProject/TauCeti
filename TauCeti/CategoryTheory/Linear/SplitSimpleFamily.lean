@@ -237,6 +237,11 @@ theorem hom_ext {X Y : C} {g g' : X ⟶ Y} (h : ∀ i (f : S i ⟶ X), f ≫ g =
   exact biproduct.hom_ext' _ _ fun k ↦ by
     simpa using h (f k) (biproduct.ι (fun k ↦ S (f k)) k ≫ e.inv)
 
+/-- Over a nontrivial semiring the members of the family are nonzero: the identity of `S i` is
+the image of `1` under the injective structure map. -/
+theorem id_ne_zero [Nontrivial R] (i : ι) : 𝟙 (S i) ≠ 0 := fun h ↦
+  one_ne_zero <| (hS.bijective_algebraMap i).1 <| End.ext <| by simp [h]
+
 /-- The summands isomorphic to `S i` in a decomposition of `X`: morphisms `u k : S i ⟶ X` and
 `v k : X ⟶ S i` with `u k ≫ v l = δ k l • 𝟙`, such that `∑ k, v k ≫ u k` acts as the identity on
 morphisms from `S i` and on morphisms to `S i`. -/

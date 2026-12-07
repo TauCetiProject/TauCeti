@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Examples.Planar
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.Analysis.Normed.Module.RCLike.Extend
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
@@ -373,16 +374,18 @@ slit disc `B(0, 1) ∖ [0, 1) × {0}` the harmonic function `r^{1/2} sin(θ/2)`,
 on the closed disc and vanishes on the slit, lies in `W^{1,p}` for `1 ≤ p < 4` and not for
 `p ≥ 4`, including `p = ∞`: its gradient has length `1 / (2 √r)`. -/
 theorem exists_w1p_value_ae_eq_slitSolution_iff {p : ℝ≥0∞} [Fact (1 ≤ p)] :
-    (∃ u : W1p volume ⟨slitUnitDisc, isOpen_slitUnitDisc⟩ p,
+    (∃ u : W1p volume slitUnitDiscOpens p,
       W1p.value u =ᵐ[volume.restrict slitUnitDisc] slitSolution) ↔ p < 4 := by
-  refine ⟨fun ⟨u, hu⟩ => ?_, fun hp => exists_w1p_value_ae_eq_slitSolution hp
-    (isBounded_ball.subset slitUnitDisc_subset_ball)
-    slitUnitDisc_subset_setOf_fst_lt_zero_or_snd_ne_zero⟩
+  refine ⟨fun ⟨u, hu⟩ => ?_, fun hp => by
+    simpa using exists_w1p_value_ae_eq_slitSolution (Ω := slitUnitDiscOpens) hp
+      (by simpa using isBounded_ball.subset slitUnitDisc_subset_ball)
+      (by simpa using slitUnitDisc_subset_setOf_fst_lt_zero_or_snd_ne_zero)⟩
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-  have hmem : MemLp (∇ slitSolution) p (volume.restrict slitUnitDisc) :=
-    (Lp.memLp (W1p.gradient u)).ae_eq
-      (W1p.gradient_ae_eq_of_contDiffOn u
-        (contDiffOn_slitSolution.mono slitUnitDisc_subset_setOf_fst_lt_zero_or_snd_ne_zero) hu)
+  rw [← coe_slitUnitDiscOpens] at hu
+  have hmem := (Lp.memLp (W1p.gradient u)).ae_eq (W1p.gradient_ae_eq_of_contDiffOn u
+    (contDiffOn_slitSolution.mono (by simpa using
+      slitUnitDisc_subset_setOf_fst_lt_zero_or_snd_ne_zero)) hu)
+  rw [coe_slitUnitDiscOpens] at hmem
   rcases eq_or_ne p ∞ with rfl | hp
   · have : IsFiniteMeasure (volume.restrict slitUnitDisc) :=
       isFiniteMeasure_restrict.2

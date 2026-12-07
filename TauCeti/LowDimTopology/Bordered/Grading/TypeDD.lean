@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.Grading.Basic
-public import TauCeti.LowDimTopology.Bordered.Grading.TypeDA
+public import TauCeti.LowDimTopology.Bordered.Grading.TypeDA.Basic
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDD
 public import TauCeti.LowDimTopology.Bordered.TypeDD
 public import TauCeti.RingTheory.TensorProduct.Grading

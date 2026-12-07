@@ -8,9 +8,12 @@ module
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Kernel
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
+import TauCeti.Analysis.Fredholm.Parametric
 import TauCeti.Analysis.Fredholm.Stabilization
+import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Cut
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Stabilizer
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
 # The index of a cylinder operator glued into an end of a pair-of-pants operator
@@ -34,16 +37,20 @@ beyond it.
   vanishing beyond the height `T` of the end `q` and `ι₂ σ₂` for `s < -T`, whose stabilized
   operators `(ξ, σ) ↦ D ξ + ι₁ σ` and `(ξ, σ) ↦ D_N ξ + ι₂ σ` are onto with finite-dimensional
   kernels `E₁` and `E₂`, the kernel `E'` of the stabilized glued operator
-  `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)` (`TauCeti.Floer.endGluedStabilizer`) has dimension
-  `dim E₁ + dim E₂` for long necks
+  `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)` (`TauCeti.ConformalBandChart.endGluedStabilizer`) has
+  dimension `dim E₁ + dim E₂` for long necks
   (`TauCeti.Floer.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq`). This combines
   the lower bound from pregluing
   (`TauCeti.Floer.exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing`) with the upper
   bound from cutting
   (`TauCeti.Floer.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le`). Hence the
-  gluing map `E₁ × E₂ → E'` (`TauCeti.Floer.endGluingKerMap`) along any uniformly bounded right
-  inverse is a linear isomorphism
-  (`TauCeti.Floer.exists_forall_ge_forall_endGluingKerMap_bijective`).
+  gluing map `E₁ × E₂ → E'` (`TauCeti.ConformalBandChart.endGluingKerMap`) along any uniformly
+  bounded right inverse is a linear isomorphism
+  (`TauCeti.Floer.exists_forall_ge_forall_endGluingKerMap_bijective`). When `D` and `D_N` are onto
+  with finite-dimensional kernels, the zero stabilizers on `Unit` can be used, and the kernel of
+  `D'` itself is a copy of `ker D × ker D_N`, through the pregluing followed by the projection
+  `p ↦ p - Q (D' p)` along any uniformly bounded right inverse `Q` of `D'`
+  (`TauCeti.Floer.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective`).
 * **The index.** If `D` and `D_N` are Fredholm, stabilizers as above exist (in the namespace
   `TauCeti.Floer`,
   `exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm`), so every
@@ -68,6 +75,8 @@ cylinders.
   the kernel of the stabilized glued operator has dimension `dim E₁ + dim E₂`.
 * `TauCeti.Floer.exists_forall_ge_forall_endGluingKerMap_bijective`: for long necks the gluing map
   of the stabilized kernels along a uniformly bounded right inverse is bijective.
+* `TauCeti.Floer.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective`: the same
+  without stabilizers, for operators that are onto.
 * `TauCeti.Floer.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq`: an operator glued
   from Fredholm pieces along a long neck is Fredholm, of index `ind D + ind D_N`.
 
@@ -110,8 +119,9 @@ Then for every bound `B` there are `δ > 0` and `R₀` such that for every `R �
 first-order operator `D'` on `S` whose coefficient field `M'` is bounded by `B`, is within `δ` of
 `M` where the height on the end `q` is below `R`, and, read along `φ'_q`, is within `δ` of the
 translate `N(s - 2R, t)` where `s ≥ R`, almost everywhere, the kernel `E'` of the stabilized
-operator `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)` (`TauCeti.Floer.endGluedStabilizer`) is
-finite-dimensional, with `dim E' = dim E₁ + dim E₂`. -/
+operator `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)`
+(`TauCeti.ConformalBandChart.endGluedStabilizer`) is finite-dimensional, with
+`dim E' = dim E₁ + dim E₂`. -/
 theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq (q : Puncture)
     {M : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
@@ -150,10 +160,10 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq (q : Pun
           N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) →
       FiniteDimensional ℝ (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
         (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-          (endGluedStabilizer q ι₁ ι₂ R)).ker ∧
+          ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R)).ker ∧
       finrank ℝ (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
         (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-          (endGluedStabilizer q ι₁ ι₂ R)).ker =
+          ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R)).ker =
         finrank ℝ (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
           (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
             ι₁).ker +
@@ -176,9 +186,10 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq (q : Pun
 `TauCeti.Floer.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq`, for every bound `B`
 and every bound `C` there are `δ > 0` and `R₀` such that for every `R ≥ R₀` and every operator `D'`
 glued along the neck `R` as there, with coefficient field bounded by `B`, the gluing map
-`E₁ × E₂ → E'` (`TauCeti.Floer.endGluingKerMap`), which preglues and corrects along the range of a
-right inverse `Q` of `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)`, is a linear isomorphism whenever
-`‖Q‖ ≤ C`. Right inverses bounded independently of `R` exist
+`E₁ × E₂ → E'` (`TauCeti.ConformalBandChart.endGluingKerMap`) along the far-end transfer
+`TauCeti.Floer.farEndTransfer`, which preglues and corrects along the range of a right inverse
+`Q` of `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)`, is a linear isomorphism whenever `‖Q‖ ≤ C`. Right
+inverses bounded independently of `R` exist
 (`TauCeti.Floer.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing`). -/
 theorem exists_forall_ge_forall_endGluingKerMap_bijective (q : Puncture)
     {M : ℝ × ℝ → V × V × V →L[ℝ] W}
@@ -221,8 +232,9 @@ theorem exists_forall_ge_forall_endGluingKerMap_bijective (q : Puncture)
         (hQ : Function.RightInverse Q (((jetOperator 2
           (volume.restrict thricePuncturedSphereReal) M').comp
             (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-              (endGluedStabilizer q ι₁ ι₂ R))),
-        ‖Q‖ ≤ C → Function.Bijective (endGluingKerMap M N hQ) := by
+              ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R))),
+        ‖Q‖ ≤ C → Function.Bijective
+          ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ) := by
   obtain ⟨δ₁, hδ₁, R₁, hR₁⟩ := exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq q
     hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂ B
   obtain ⟨δ₂, hδ₂, R₂, hR₂⟩ := exists_forall_ge_forall_endGluingKerMap_injective q hM hN hMG hNG
@@ -240,10 +252,170 @@ theorem exists_forall_ge_forall_endGluingKerMap_bijective (q : Puncture)
   have := Module.Free.of_divisionRing ℝ (((jetOperator 2 stripMeasure N).comp
     (CylinderSobolev.H1 V).subtypeL).coprod ι₂).ker
   -- An injective linear map between spaces of the same finite dimension is onto.
-  have hr := LinearMap.finrank_range_of_inj (f := (endGluingKerMap M N hQ).toLinearMap) hinj
+  have hr := LinearMap.finrank_range_of_inj
+    (f := ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ).toLinearMap) hinj
   -- `hfin` is passed explicitly: instance search for it times out.
   exact ⟨hinj, LinearMap.range_eq_top.1 (@Submodule.eq_top_of_finrank_eq _ _ _ _ _ hfin _
     (hr.trans (finrank_prod.trans hrank.symm)))⟩
+
+omit [CompleteSpace W] in
+/-- With the zero stabilizers on `Unit`, the gluing map of the stabilized kernels at an end is a
+bijection exactly when the pregluing followed by the projection `p ↦ p - Q (D' p)`, from
+`ker D × ker D_N` to `ker D'`, is one: an element `(ξ, ())` lies in a stabilized kernel exactly when
+`ξ` lies in the kernel, and the gluing map reads the projection on the first component. -/
+theorem bijective_endGluingKerMap_iff_bijective_projKerOfRightInverse_endPreglue (q : Puncture)
+    (R : ℝ) {M N M' : ℝ × ℝ → V × V × V →L[ℝ] W}
+    {Q : Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
+      ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight}
+    (hQ : Function.RightInverse Q
+      ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
+        (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL))
+    (hQ' : Function.RightInverse (Q.prod (0 : _ →L[ℝ] Unit × Unit))
+      (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
+        (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
+          ((positiveEndBandChart q).endGluedStabilizer
+            (0 : Unit →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal))
+            (0 : Unit →L[ℝ] Lp W 2 stripMeasure) R))) :
+    Function.Bijective
+        ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ') ↔
+      Function.Bijective fun k :
+          ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
+            (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).ker ×
+          ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker ↦
+        ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
+          (ConformalSobolev.H1 V thricePuncturedSphereReal
+            cylindricalWeight).subtypeL).projKerOfRightInverse Q hQ
+            (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) (farEndTransfer q) R
+              (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
+  -- On the first component, the stabilized gluing map is the map of the statement.
+  have hcoe : ∀ (k₁ : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight)
+      (k₂ : CylinderSobolev.H1 V) h₁ h₂,
+      ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ'
+        (⟨(k₁, ()), h₁⟩, ⟨(k₂, ()), h₂⟩) :
+        ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × (Unit × Unit)).1 =
+      ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
+        (ConformalSobolev.H1 V thricePuncturedSphereReal
+          cylindricalWeight).subtypeL).projKerOfRightInverse Q hQ
+          (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) (farEndTransfer q) R
+            ((k₁, ()), (k₂, ()))).1 := by
+    intro k₁ k₂ h₁ h₂
+    rw [ConformalBandChart.coe_endGluingKerMap_apply,
+      ContinuousLinearMap.coe_projKerOfRightInverse_apply]
+    simp
+  -- An element `(ξ, ())` lies in a stabilized kernel exactly when `ξ` lies in the kernel, so the
+  -- stabilized gluing map is a bijection exactly when the map of the statement is.
+  refine ⟨fun hG ↦ ⟨fun k k' hkk' ↦ ?_, fun ⟨η, hη⟩ ↦ ?_⟩,
+    fun h ↦ ⟨fun a b hab ↦ ?_, fun ⟨⟨η, σ⟩, hη⟩ ↦ ?_⟩⟩
+  · have h := @hG.1 (⟨((k.1 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k.1.property⟩,
+        ⟨((k.2 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k.2.property⟩)
+      (⟨((k'.1 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k'.1.property⟩,
+        ⟨((k'.2 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k'.2.property⟩)
+      (Subtype.ext (Prod.ext ((hcoe _ _ _ _).trans ((congrArg Subtype.val hkk').trans
+        (hcoe _ _ _ _).symm)) (Subsingleton.elim _ _)))
+    exact Prod.ext (Subtype.ext (congrArg (fun w ↦ w.1.val.1) h))
+      (Subtype.ext (congrArg (fun w ↦ w.2.val.1) h))
+  · obtain ⟨⟨⟨⟨a₁, ⟨⟩⟩, ha₁⟩, ⟨⟨a₂, ⟨⟩⟩, ha₂⟩⟩, ha⟩ := hG.2 ⟨(η, ((), ())), by
+      rw [ConformalBandChart.endGluedStabilizer_zero]
+      exact ContinuousLinearMap.mem_ker_coprod_zero_iff.2 hη⟩
+    exact ⟨(⟨a₁, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 ha₁⟩,
+        ⟨a₂, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 ha₂⟩),
+      Subtype.ext ((hcoe _ _ ha₁ ha₂).symm.trans (congrArg (fun w ↦ w.val.1) ha))⟩
+  · obtain ⟨⟨⟨a₁, ⟨⟩⟩, ha₁⟩, ⟨⟨a₂, ⟨⟩⟩, ha₂⟩⟩ := a
+    obtain ⟨⟨⟨b₁, ⟨⟩⟩, hb₁⟩, ⟨⟨b₂, ⟨⟩⟩, hb₂⟩⟩ := b
+    have hk := @h.1 (⟨a₁, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 ha₁⟩,
+        ⟨a₂, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 ha₂⟩)
+      (⟨b₁, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 hb₁⟩,
+        ⟨b₂, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 hb₂⟩)
+      (Subtype.ext ((hcoe _ _ ha₁ ha₂).symm.trans ((congrArg (Prod.fst ∘ Subtype.val)
+          hab).trans (hcoe _ _ hb₁ hb₂))))
+    simp only [Prod.mk.injEq, Subtype.mk.injEq] at hk
+    obtain ⟨rfl, rfl⟩ := hk
+    rfl
+  · rw [ConformalBandChart.endGluedStabilizer_zero] at hη
+    obtain ⟨k, hk⟩ := h.2 ⟨η, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 hη⟩
+    exact ⟨(⟨((k.1 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k.1.property⟩,
+      ⟨((k.2 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k.2.property⟩),
+        Subtype.ext (Prod.ext ((hcoe _ _ _ _).trans (congrArg Subtype.val hk))
+          (Subsingleton.elim _ _))⟩
+
+/-- **The gluing isomorphism of the kernels at an end, without stabilizers.** Let `D` and `D_N` be
+as in `TauCeti.Floer.exists_forall_ge_forall_endGluingKerMap_bijective`, onto with right inverses
+`Q₁` and `Q₂` and with finite-dimensional kernels, as for regular pieces. Then for every bound `B`
+and every bound `C` there are `δ > 0` and `R₀` such that for every `R ≥ R₀`, every operator `D'`
+glued along the neck `R` as there, with coefficient field bounded by `B`, and every right inverse
+`Q` of `D'` with `‖Q‖ ≤ C`, the map sending `(ξ₁, ξ₂) ∈ ker D × ker D_N` to `p - Q (D' p)`, for
+the pregluing `p = ξ₁ + transfer (β_R ξ₂(· - 2R, ·))` (`TauCeti.ConformalBandChart.endPreglue`
+along the far-end transfer `TauCeti.Floer.farEndTransfer`, with the zero stabilizers on `Unit`),
+is a bijection onto `ker D'`. -/
+theorem exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective (q : Puncture)
+    {M : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
+    {N : ℝ × ℝ → V × V × V →L[ℝ] W} (hN : MemLp N ∞ stripMeasure)
+    {G : ℝ → V × V × V →L[ℝ] W}
+    (hMG : TendstoUniformlyOn (fun s t ↦ (M (positiveEndChart q (s, t))).comp
+      ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t))) G atTop
+        (Icc 0 1))
+    (hNG : TendstoUniformlyOn (Function.curry N) G atBot (Icc 0 1))
+    {Q₁ : Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
+      ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight}
+    (hQ₁ : ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
+      (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).comp Q₁ =
+        ContinuousLinearMap.id ℝ _)
+    {Q₂ : Lp W 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V}
+    (hQ₂ : ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).comp Q₂ =
+      ContinuousLinearMap.id ℝ _)
+    [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
+      (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).ker]
+    [FiniteDimensional ℝ ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker]
+    (B C : ℝ) :
+    ∃ δ > 0, ∃ R₀ : ℝ, ∀ R ≥ R₀, ∀ M' : ℝ × ℝ → V × V × V →L[ℝ] W,
+      MemLp M' ∞ (volume.restrict thricePuncturedSphereReal) →
+      (∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal), ‖M' z‖ ≤ B) →
+      (∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal),
+        (positiveEndCoord q z).1 < R → ‖M' z - M z‖ ≤ δ) →
+      (∀ᵐ ζ ∂stripMeasure, R ≤ ζ.1 →
+        ‖(M' (positiveEndChart q ζ)).comp
+            ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) -
+          N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) →
+      ∀ (Q : Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
+          ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight)
+        (hQ : Function.RightInverse Q
+          ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
+          (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL)),
+        ‖Q‖ ≤ C →
+        Function.Bijective fun k :
+            ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
+            (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).ker ×
+            ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker ↦
+          ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
+            (ConformalSobolev.H1 V thricePuncturedSphereReal
+              cylindricalWeight).subtypeL).projKerOfRightInverse Q hQ
+              (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) (farEndTransfer q) R
+                (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
+  -- The right inverses and the kernels of the pieces stabilized by the zero maps on `Unit`.
+  have := ContinuousLinearMap.finiteDimensional_ker_coprod ((jetOperator 2
+    (volume.restrict thricePuncturedSphereReal) M).comp
+      (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL)
+    (0 : Unit →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal))
+  have := ContinuousLinearMap.finiteDimensional_ker_coprod
+    ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL)
+    (0 : Unit →L[ℝ] Lp W 2 stripMeasure)
+  obtain ⟨δ, hδ, R₀, hbij⟩ := exists_forall_ge_forall_endGluingKerMap_bijective q hM hN hMG hNG
+    (T := 0) (fun _ ↦ (Lp.coeFn_zero W 2 _).mono fun z hz _ ↦ by
+      rw [zero_apply]; exact hz)
+    (fun σ ↦ ae_zero_apply_eq_zero σ)
+    ((ContinuousLinearMap.coprod_zero_comp_prod_zero (M₂ := Unit) _ Q₁).trans hQ₁)
+    ((ContinuousLinearMap.coprod_zero_comp_prod_zero (M₂ := Unit) _ Q₂).trans hQ₂) B C
+  refine ⟨δ, hδ, R₀, fun R hR M' hM' hMB hcore hend Q hQ hQn ↦ ?_⟩
+  have hQ' : Function.RightInverse (Q.prod (0 : _ →L[ℝ] Unit × Unit))
+      (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
+        (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
+          ((positiveEndBandChart q).endGluedStabilizer
+            (0 : Unit →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal))
+            (0 : Unit →L[ℝ] Lp W 2 stripMeasure) R)) := fun y ↦ by
+    simpa using hQ y
+  exact (bijective_endGluingKerMap_iff_bijective_projKerOfRightInverse_endPreglue q R hQ hQ').1
+    (hbij R hR M' hM' hMB hcore hend _ hQ' (by rwa [ContinuousLinearMap.opNorm_prod_zero]))
 
 variable [CompleteSpace V]
 

@@ -5,9 +5,7 @@ Authors: Chris Birkbeck, The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.GroupTheory.Index
-import Mathlib.Data.Nat.Prime.Infinite
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import TauCeti.GroupTheory.Index.Basic
@@ -15,8 +13,6 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.Data.Int.ChineseRemainder
 import TauCeti.Data.ZMod.Divisibility
@@ -27,7 +23,7 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
-# Congruence subgroups: the pair `Γ₁(N) ⊴ Γ₀(N)`, the index of `Γ₀(N)`, and the level
+# Congruence subgroups and the arithmetic of their levels
 
 Foundational results about the pair `Γ₁(N) ≤ Γ₀(N)` beyond Mathlib's
 `Mathlib.NumberTheory.ModularForms.CongruenceSubgroups`: `Γ₀(N)` normalizes `Γ₁(N)` (also
@@ -36,11 +32,8 @@ with equal lower-right entry lies in `Γ₁(N)`, the lower-right-entry map `Γ�
 is surjective, and the
 location of `-I`: it always lies in `Γ₀(N)`, with lower-right entry the unit `-1`, and it
 lies in `Γ₁(N)` exactly when `N ∣ 2`; and every power of the translation matrix `T` lies in
-`Γ₁(N)`, at every level.  The file then computes the index of `Γ₀` at
-prime-power levels — the degree count of Shimura, Theorem 3.24 — which lives here because it
-is congruence-subgroup arithmetic consumed by, but independent of, the Hecke-ring layer. Strong
-approximation makes this index multiplicative in the level, which gives Dedekind's formula
-`[SL₂(ℤ) : Γ₀(N)] = N ∏_{p ∣ N} (1 + 1/p)` at every level.
+`Γ₁(N)`, at every level. The prime-power counts and the index formula for `Γ₀(N)` are in
+`TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index`.
 
 A final section records how the *principal* congruence subgroups compose with the arithmetic
 of the level: `Γ` is antitone in the level like the other two families, it sits inside those
@@ -54,8 +47,7 @@ of `Γ₁(b)`, while `Γ₁(lcm a b) = Γ₁(a) ⊓ Γ₁(b)`. Together these ma
 levels neither of which divides the other are compared.
 
 Ported from the AINTLIB `LeanModularForms` project
-(`LeanModularForms/HeckeRIngs/GL2/Gamma1Pair.lean`, for the index section
-`LeanModularForms/HeckeRIngs/GL2/CongruenceIndex.lean`, for the level-antitonicity
+(`LeanModularForms/HeckeRIngs/GL2/Gamma1Pair.lean`, for the level-antitonicity
 lemmas `LeanModularForms/HeckeRIngs/GL2/LevelEmbed.lean`, and for the gcd decomposition
 `LeanModularForms/HeckeRIngs/GLn/CongruenceHecke/Foundation.lean`, all Chris Birkbeck,
 <https://github.com/CBirkbeck/AINTLIB/tree/main/projects/LeanModularForms>), extracted from
@@ -165,15 +157,6 @@ infrastructure independent of the diamond operators.
 * `CongruenceSubgroup.Gamma0_zero_index`: `Γ₀(0)` has index `0`, the value recording an infinite
   index.
 * `CongruenceSubgroup.Gamma0_one_top`: `Γ₀(1)` is the whole group.
-* `CongruenceSubgroup.Gamma0_prime_index`: `[SL₂(ℤ) : Γ₀(p)] = p + 1` for prime `p`.
-* `CongruenceSubgroup.Gamma1_prime_index`: `[SL₂(ℤ) : Γ₁(p)] = (p - 1) (p + 1)` for prime `p`.
-* `CongruenceSubgroup.Gamma0_relIndex_pow_succ`: `[Γ₀(pᵏ) : Γ₀(p^(k+1))] = p` for `0 < p`
-  and `0 < k`.
-* `CongruenceSubgroup.Gamma0_prime_power_index`: `[SL₂(ℤ) : Γ₀(pᵏ)] = p^(k-1) * (p + 1)` for
-  prime `p` and `k ≥ 1`.
-* `CongruenceSubgroup.Gamma0_four_index`: `[SL₂(ℤ) : Γ₀(4)] = 6`.
-* `CongruenceSubgroup.Gamma0_index_dvd_of_dvd`: `M ∣ N` implies
-  `[SL₂(ℤ) : Γ₀(M)] ∣ [SL₂(ℤ) : Γ₀(N)]`.
 * `CongruenceSubgroup.Gamma_gcd_eq_sup`: `Γ(gcd a b) = Γ(a) ⊔ Γ(b)` — Shimura's Lemma 3.28,
   the Chinese remainder theorem for `SL₂`.
 * `CongruenceSubgroup.intCast_mul_apply_one_zero_eq_zero_of_mem_Gamma0_div` and
@@ -186,13 +169,6 @@ infrastructure independent of the diamond operators.
 * `CongruenceSubgroup.exists_mul_eq_of_mem_Gamma1_gcd`: every matrix of `Γ₁(gcd a b)` is a product
   of one of `Γ₁(a)` and one of `Γ₁(b)`; in particular `Γ₁(gcd a b) = Γ₁(a) ⊔ Γ₁(b)`
   (`CongruenceSubgroup.Gamma1_gcd_eq_sup`).
-* `CongruenceSubgroup.Gamma0_relIndex_Gamma0_of_coprime`: for coprime `a` and `b`,
-  `[Γ₀(b) : Γ₀(a) ⊓ Γ₀(b)] = [SL₂(ℤ) : Γ₀(a)]`.
-* `CongruenceSubgroup.Gamma0_index_mul_of_coprime`: the index of `Γ₀` is multiplicative in the
-  level.
-* `CongruenceSubgroup.Gamma0_index_eq_prod_factorization` and
-  `CongruenceSubgroup.Gamma0_index_mul_prod_primeFactors`: `[SL₂(ℤ) : Γ₀(N)]` is
-  `∏_{pᵏ ∥ N} p^(k-1) (p + 1) = N ∏_{p ∣ N} (1 + 1/p)` for `N ≠ 0`.
 * `CongruenceSubgroup.normalClosure_T_pow_le_Gamma`: the normal closure of `T ^ N` lies in `Γ(N)`.
 * `CongruenceSubgroup.isCongruenceSubgroup_top`, `CongruenceSubgroup.not_isCongruenceSubgroup_bot`,
   `CongruenceSubgroup.isCongruenceSubgroup_Gamma_iff`,
@@ -209,9 +185,7 @@ infrastructure independent of the diamond operators.
 ## References
 
 * [G. Shimura, *Introduction to the arithmetic theory of automorphic functions*][shimura1971],
-  Lemma 3.28 and Theorem 3.24.
-* Fred Diamond and Jerry Shurman, *A First Course in Modular Forms*, Exercise 1.2.3, for the
-  index of `Γ₀(N)`.
+  Lemma 3.28.
 -/
 
 public section
@@ -814,200 +788,6 @@ theorem normalClosure_T_pow_le_Gamma (N : ℕ) :
   Subgroup.normalClosure_le_normal
     (Set.singleton_subset_iff.mpr (by simpa using ModularGroup_T_pow_mem_Gamma N N dvd_rfl))
 
-/-! ## The index of `Γ₀(pᵏ)`
-
-The coset representatives of `Γ₀(p)` in `SL₂(ℤ)` are `TʲS` for `0 ≤ j < p` together with the
-identity, giving `[SL₂(ℤ) : Γ₀(p)] = p + 1`; the relative index of `Γ₀(p^(k+1))` in `Γ₀(pᵏ)`
-is `p` via lower-unitriangular representatives, and the tower multiplies to
-`[SL₂(ℤ) : Γ₀(pᵏ)] = p^(k-1)(p + 1)` for prime `p` and `k ≥ 1` — the degree count of
-Shimura, Theorem 3.24. -/
-
-section BaseCase
-
-open ModularGroup
-
-private lemma TjS_00 (j : ℤ) : (T ^ j * S).val 0 0 = j := by
-  simp [coe_T_zpow, coe_S]
-
-private lemma TjS_10 (j : ℤ) : (T ^ j * S).val 1 0 = 1 := by
-  simp [coe_S]
-
-private lemma TjS_inv_10 (j : ℤ) : ((T ^ j * S)⁻¹).val 1 0 = -1 := by
-  rw [inv_apply_one_zero, TjS_10]
-
-private lemma TjS_inv_11 (j : ℤ) : ((T ^ j * S)⁻¹).val 1 1 = j := by
-  rw [inv_apply_one_one, TjS_00]
-
-private lemma TjS_inv_mul_10 (j : ℤ) (σ : SL(2, ℤ)) :
-    ((T ^ j * S)⁻¹ * σ).val 1 0 = j * σ.val 1 0 - σ.val 0 0 := by
-  simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two]
-  rw [TjS_inv_10, TjS_inv_11]
-  ring
-
-private lemma rep_diff_10 (i j : ℤ) :
-    ((T ^ j * S)⁻¹ * (T ^ i * S)).val 1 0 = j - i := by
-  rw [TjS_inv_mul_10, TjS_10, TjS_00]
-  ring
-
-variable (p : ℕ) (hp : Nat.Prime p)
-include hp
-
-private def Gamma0Rep (j : Fin (p + 1)) : SL(2, ℤ) :=
-  if j.val < p then T ^ (j.val : ℤ) * S else 1
-
-private lemma Gamma0_prime_index_inj :
-    Function.Injective (fun j : Fin (p + 1) ↦ QuotientGroup.mk (Gamma0Rep p j) :
-      Fin (p + 1) → SL(2, ℤ) ⧸ (Gamma0 p)) := by
-  have : Fact (Nat.Prime p) := ⟨hp⟩
-  intro ⟨j₁, hj₁⟩ ⟨j₂, hj₂⟩ hf
-  rw [QuotientGroup.eq, Gamma0_mem] at hf
-  simp only [Gamma0Rep] at hf
-  split_ifs at hf with h1 h2
-  · rw [rep_diff_10, ZMod.intCast_zmod_eq_zero_iff_dvd] at hf
-    have := Int.eq_zero_of_dvd_of_natAbs_lt_natAbs hf (by omega)
-    exact Fin.mk_eq_mk.mpr (by omega)
-  · rw [mul_one, TjS_inv_10] at hf
-    exact absurd hf (by norm_num)
-  · rw [inv_one, one_mul, TjS_10] at hf
-    exact absurd hf (by norm_num)
-  · exact Fin.mk_eq_mk.mpr (by omega)
-
-private lemma Gamma0_prime_index_surj :
-    Function.Surjective (fun j : Fin (p + 1) ↦ QuotientGroup.mk (Gamma0Rep p j) :
-      Fin (p + 1) → SL(2, ℤ) ⧸ (Gamma0 p)) := by
-  have : Fact (Nat.Prime p) := ⟨hp⟩
-  intro x
-  obtain ⟨σ, rfl⟩ := QuotientGroup.mk_surjective x
-  by_cases h : ((σ.val 1 0 : ℤ) : ZMod p) = 0
-  · refine ⟨⟨p, p.lt_succ_self⟩, ?_⟩
-    rw [QuotientGroup.eq, Gamma0_mem]
-    simpa [Gamma0Rep] using h
-  · have hunit : IsUnit ((σ.val 1 0 : ℤ) : ZMod p) := Ne.isUnit h
-    obtain ⟨j₀, hj₀⟩ := ZMod.exists_dvd_sub_val_mul p (σ.val 0 0) (σ.val 1 0) hunit
-    refine ⟨⟨j₀.val, Nat.lt_succ_of_lt (ZMod.val_lt j₀)⟩, ?_⟩
-    rw [QuotientGroup.eq, mem_Gamma0_iff_dvd]
-    simp only [Gamma0Rep, ZMod.val_lt j₀, ite_true]
-    rwa [TjS_inv_mul_10, dvd_sub_comm]
-
-/-- `[SL₂(ℤ) : Γ₀(p)] = p + 1` for prime `p`. -/
-theorem Gamma0_prime_index : (Gamma0 p).index = p + 1 :=
-  Nat.card_eq_of_equiv_fin (Equiv.ofBijective _
-    ⟨Gamma0_prime_index_inj p hp, Gamma0_prime_index_surj p hp⟩).symm
-
-/-- `[SL₂(ℤ) : Γ₁(p)] = (p - 1) (p + 1)` for prime `p`. -/
-theorem Gamma1_prime_index : (Gamma1 p).index = (p - 1) * (p + 1) := by
-  have : Fact p.Prime := ⟨hp⟩
-  rw [Gamma1_index, Gamma0_prime_index p hp, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient,
-    Nat.totient_prime hp]
-
-end BaseCase
-
-/-- The upper-triangular subgroup `Γ₀(0)` has infinite index, represented by zero in `ℕ`. -/
-@[simp]
-theorem Gamma0_zero_index : (Gamma0 0).index = 0 := by
-  by_contra h
-  obtain ⟨p, hle, hp⟩ := Nat.exists_infinite_primes (Gamma0 0).index
-  have hdvd := Subgroup.index_dvd_of_le (Gamma0_le_Gamma0_of_dvd (dvd_zero p))
-  rw [Gamma0_prime_index p hp] at hdvd
-  have := Nat.le_of_dvd (Nat.pos_of_ne_zero h) hdvd
-  omega
-
-section InductiveStep
-
-variable (p : ℕ)
-
-private def lowerTriRep (k : ℕ) (c : Fin p) : SL(2, ℤ) :=
-  Matrix.SpecialLinearGroup.transvection (one_ne_zero : (1 : Fin 2) ≠ 0) ((c : ℤ) * (p : ℤ) ^ k)
-
-private lemma lowerTriRep_mem_Gamma0 (k : ℕ) (c : Fin p) :
-    lowerTriRep p k c ∈ Gamma0 (p ^ k) := by
-  rw [Gamma0_mem]
-  simp [lowerTriRep, ← Nat.cast_pow, -Int.natCast_pow]
-
-private lemma lowerTriRep_diff_entry (k : ℕ) (c₁ c₂ : Fin p) :
-    ((lowerTriRep p k c₁)⁻¹ * lowerTriRep p k c₂).val 1 0 =
-    ((c₂ : ℤ) - (c₁ : ℤ)) * (p : ℤ) ^ k := by
-  rw [lowerTriRep, lowerTriRep, Matrix.SpecialLinearGroup.transvection_inv,
-    ← Matrix.SpecialLinearGroup.transvection_add]
-  simp
-  ring
-
-private lemma lowerTriRep_inv_mul_10 (k : ℕ) (c : Fin p) (σ : SL(2, ℤ)) :
-    ((lowerTriRep p k c)⁻¹ * σ).val 1 0 = σ.val 1 0 - (c : ℤ) * (p : ℤ) ^ k * σ.val 0 0 := by
-  rw [lowerTriRep, Matrix.SpecialLinearGroup.transvection_inv]
-  simp [Matrix.mul_apply, Fin.sum_univ_two]
-  ring
-
-private def relindexRep (k : ℕ) (c : Fin p) : ↥(Gamma0 (p ^ k)) :=
-  ⟨lowerTriRep p k c, lowerTriRep_mem_Gamma0 p k c⟩
-
-variable (hp : 0 < p)
-include hp
-
-private lemma Gamma0_relindex_step_inj (k : ℕ) :
-    Function.Injective (fun c : Fin p ↦
-      (QuotientGroup.mk (relindexRep p k c) :
-        ↥(Gamma0 (p ^ k)) ⧸ (Gamma0 (p ^ (k + 1))).subgroupOf (Gamma0 (p ^ k)))) := by
-  intro ⟨c₁, hc₁⟩ ⟨c₂, hc₂⟩ hf
-  rw [QuotientGroup.eq, Subgroup.mem_subgroupOf, mem_Gamma0_iff_dvd] at hf
-  simp only [relindexRep, InvMemClass.coe_inv, MulMemClass.coe_mul] at hf
-  rw [lowerTriRep_diff_entry p, Nat.cast_pow, pow_succ,
-    mul_comm ((↑c₂ : ℤ) - ↑c₁) ((p : ℤ) ^ k),
-    mul_dvd_mul_iff_left (pow_ne_zero k (Int.natCast_ne_zero.mpr hp.ne'))] at hf
-  have := Int.eq_zero_of_dvd_of_natAbs_lt_natAbs hf (by omega)
-  exact Fin.mk_eq_mk.mpr (by omega)
-
-private lemma Gamma0_relindex_step_surj (k : ℕ) (hk : 0 < k) :
-    Function.Surjective (fun c : Fin p ↦
-      (QuotientGroup.mk (relindexRep p k c) :
-        ↥(Gamma0 (p ^ k)) ⧸ (Gamma0 (p ^ (k + 1))).subgroupOf (Gamma0 (p ^ k)))) := by
-  have : NeZero p := ⟨hp.ne'⟩
-  intro x
-  obtain ⟨⟨σ, hσ_K⟩, rfl⟩ := QuotientGroup.mk_surjective x
-  obtain ⟨q, hq⟩ : (↑(p ^ k) : ℤ) ∣ σ.val 1 0 := by
-    rwa [← mem_Gamma0_iff_dvd]
-  push_cast at hq
-  have h00_unit : IsUnit ((σ.val 0 0 : ℤ) : ZMod p) :=
-    isUnit_intCast_apply_zero_zero_of_mem_Gamma0
-      (mem_Gamma0_iff_dvd.mpr (hq ▸ dvd_mul_of_dvd_left (dvd_pow_self _ hk.ne') q))
-  obtain ⟨c₀, hc₀⟩ := ZMod.exists_dvd_sub_val_mul p q (σ.val 0 0) h00_unit
-  refine ⟨⟨c₀.val, ZMod.val_lt c₀⟩, ?_⟩
-  rw [QuotientGroup.eq, Subgroup.mem_subgroupOf]
-  simp only [relindexRep, InvMemClass.coe_inv, MulMemClass.coe_mul]
-  rw [mem_Gamma0_iff_dvd, lowerTriRep_inv_mul_10, hq, pow_succ]
-  push_cast
-  calc (p : ℤ) ^ k * (p : ℤ)
-      ∣ (p : ℤ) ^ k * (q - ↑c₀.val * σ.val 0 0) := mul_dvd_mul_left _ hc₀
-    _ = (p : ℤ) ^ k * q - ↑c₀.val * (p : ℤ) ^ k * σ.val 0 0 := by ring
-
-/-- `[Γ₀(pᵏ) : Γ₀(p^(k+1))] = p` for any positive base `p` and `k ≥ 1`. -/
-theorem Gamma0_relIndex_pow_succ (k : ℕ) (hk : 0 < k) :
-    (Gamma0 (p ^ (k + 1))).relIndex (Gamma0 (p ^ k)) = p :=
-  Nat.card_eq_of_equiv_fin (Equiv.ofBijective _
-    ⟨Gamma0_relindex_step_inj p hp k, Gamma0_relindex_step_surj p hp k hk⟩).symm
-
-end InductiveStep
-
-/-- `[SL₂(ℤ) : Γ₀(pᵏ)] = p^(k-1) * (p + 1)` for prime `p` and `k ≥ 1`. -/
-theorem Gamma0_prime_power_index (p : ℕ) (hp : Nat.Prime p) (k : ℕ) (hk : 0 < k) :
-    (Gamma0 (p ^ k)).index = p ^ (k - 1) * (p + 1) := by
-  induction k, hk using Nat.le_induction with
-  | base => simpa using Gamma0_prime_index p hp
-  | succ m hm ih =>
-    rw [Nat.add_sub_cancel,
-      ← Subgroup.relIndex_mul_index (Gamma0_le_Gamma0_of_dvd (pow_dvd_pow p m.le_succ)),
-      Gamma0_relIndex_pow_succ p hp.pos m hm, ih, ← mul_assoc, ← pow_succ',
-      Nat.sub_add_cancel hm]
-
-/-- `[SL₂(ℤ) : Γ₀(4)] = 2 · 3 = 6`. -/
-theorem Gamma0_four_index : (Gamma0 4).index = 6 := by
-  simpa using Gamma0_prime_power_index 2 Nat.prime_two 2 (by norm_num)
-
-/-- The index of `Γ₀` is monotone for divisibility of the level: if `M ∣ N`, then
-`[SL₂(ℤ) : Γ₀(M)]` divides `[SL₂(ℤ) : Γ₀(N)]`. -/
-theorem Gamma0_index_dvd_of_dvd {M N : ℕ} (h : M ∣ N) : (Gamma0 M).index ∣ (Gamma0 N).index :=
-  Subgroup.index_dvd_of_le (Gamma0_le_Gamma0_of_dvd h)
-
 /-! ### The Chinese-remainder decomposition `Γ(gcd a b) = Γ(a) ⊔ Γ(b)` -/
 
 /-- Entries of a `Γ(N)` matrix agree with the identity's modulo `N`. -/
@@ -1297,73 +1077,20 @@ theorem Gamma1_gcd_eq_sup (a b : ℕ) : Gamma1 (Nat.gcd a b) = Gamma1 a ⊔ Gamm
   obtain ⟨α, hα, β, hβ, rfl⟩ := exists_mul_eq_of_mem_Gamma1_gcd hγ
   exact mul_mem (Subgroup.mem_sup_left hα) (Subgroup.mem_sup_right hβ)
 
-/-! ### The index of `Γ₀(N)` at every level -/
-
 /-- At level one every matrix lies in `Γ₀(1)`. -/
 @[simp]
 theorem Gamma0_one_top : Gamma0 1 = ⊤ :=
   eq_top_iff.mpr fun γ _ ↦ mem_Gamma0_iff_dvd.mpr (by simp)
 
-/-- For coprime levels `a` and `b`, `Γ₀(a)` has the same index in `Γ₀(b)` as in `SL₂(ℤ)`:
-`[Γ₀(b) : Γ₀(a) ⊓ Γ₀(b)] = [SL₂(ℤ) : Γ₀(a)]`. -/
-theorem Gamma0_relIndex_Gamma0_of_coprime {a b : ℕ} (hab : Nat.Coprime a b) :
-    (Gamma0 a).relIndex (Gamma0 b) = (Gamma0 a).index := by
-  -- a zero level forces the other level to be `1`, where `Γ₀(1) = ⊤`
-  rcases eq_or_ne a 0 with rfl | ha
-  · obtain rfl := Nat.coprime_zero_left _ |>.mp hab
-    simp
-  have : NeZero a := ⟨ha⟩
-  -- `Γ(a) ⊔ Γ(b) = Γ(1) = ⊤` and `Γ(a) ≤ Γ₀(a)`, so `Γ₀(a)` and `Γ(b)` generate everything
-  have hsup : Gamma0 a ⊔ Gamma b = ⊤ := top_unique <| by
-    rw [← Gamma_one_top, ← hab.gcd_eq_one, Gamma_gcd_eq_sup]
-    exact sup_le_sup_right (Gamma_le_Gamma0 a) _
-  have hΓ : (Gamma0 a).relIndex (Gamma b) = (Gamma0 a).index := by
-    rw [← Subgroup.relIndex_sup_of_le_normalizer Subgroup.le_normalizer_of_normal, hsup,
-      Subgroup.relIndex_top_right]
-  have hne : (Gamma0 a).relIndex ⊤ ≠ 0 := by
-    rw [Subgroup.relIndex_top_right]
-    exact Subgroup.FiniteIndex.index_ne_zero
-  refine le_antisymm ?_ ?_
-  · rw [← Subgroup.relIndex_top_right]
-    exact Subgroup.relIndex_le_of_le_right le_top hne
-  · rw [← hΓ]
-    exact Subgroup.relIndex_le_of_le_right (Gamma_le_Gamma0 b)
-      (Subgroup.relIndex_ne_zero_trans hne (by simp))
-
-/-- **The index of `Γ₀` is multiplicative in the level.** For coprime `a` and `b`,
-`[SL₂(ℤ) : Γ₀(a b)] = [SL₂(ℤ) : Γ₀(a)] · [SL₂(ℤ) : Γ₀(b)]`. -/
-theorem Gamma0_index_mul_of_coprime {a b : ℕ} (hab : Nat.Coprime a b) :
-    (Gamma0 (a * b)).index = (Gamma0 a).index * (Gamma0 b).index := by
-  rw [Gamma0_mul_eq_inf_of_coprime hab, Subgroup.index_inf,
-    Gamma0_relIndex_Gamma0_of_coprime hab]
-
-/-- **The index of `Γ₀(N)`**, as a product over the prime factorization of the level:
-`[SL₂(ℤ) : Γ₀(N)] = ∏_{pᵏ ∥ N} p^(k-1) (p + 1)` for `N ≠ 0`.
-
-The proof is adapted from Mathlib's `Nat.totient_eq_prod_factorization`. -/
-theorem Gamma0_index_eq_prod_factorization {N : ℕ} (hN : N ≠ 0) :
-    (Gamma0 N).index = N.factorization.prod fun p k ↦ p ^ (k - 1) * (p + 1) := by
-  rw [Nat.multiplicative_factorization (fun n ↦ (Gamma0 n).index)
-    (fun _ _ ↦ Gamma0_index_mul_of_coprime) (by simp) hN]
-  refine Finsupp.prod_congr fun p hp ↦ ?_
-  exact Gamma0_prime_power_index p (Nat.prime_of_mem_primeFactors hp) _
-    (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hp))
-
-/-- **Dedekind's formula for the index of `Γ₀(N)`**:
-`[SL₂(ℤ) : Γ₀(N)] = N ∏_{p ∣ N} (1 + 1/p)`, with the denominators cleared.
-
-At level zero both sides vanish, since `Γ₀(0)` has infinite index.
-The proof is adapted from Mathlib's `Nat.totient_mul_prod_primeFactors`. -/
-theorem Gamma0_index_mul_prod_primeFactors {N : ℕ} :
-    (Gamma0 N).index * ∏ p ∈ N.primeFactors, p = N * ∏ p ∈ N.primeFactors, (p + 1) := by
-  by_cases hN : N = 0
-  · simp [hN]
-  rw [Gamma0_index_eq_prod_factorization hN]
-  conv_rhs => arg 1; rw [← Nat.prod_factorization_pow_eq_self hN]
-  simp only [Nat.prod_primeFactors_prod_factorization, ← Finsupp.prod_mul]
-  refine Finsupp.prod_congr (M := ℕ) (N := ℕ) fun p hp ↦ ?_
-  rw [Finsupp.mem_support_iff, ← pos_iff_ne_zero] at hp
-  rw [mul_right_comm, ← pow_succ, Nat.sub_add_cancel hp]
+/-- The upper-triangular subgroup `Γ₀(0)` has infinite index, represented by zero in `ℕ`. -/
+@[simp]
+theorem Gamma0_zero_index : (Gamma0 0).index = 0 := by
+  rw [Subgroup.index_eq_zero_iff_infinite]
+  let u (j : ℤ) := transvection (one_ne_zero : (1 : Fin 2) ≠ 0) j
+  refine Infinite.of_injective (fun j : ℤ ↦ (QuotientGroup.mk (u j) : SL(2, ℤ) ⧸ Gamma0 0)) ?_
+  intro i j hij
+  rw [QuotientGroup.eq, mem_Gamma0_iff_dvd] at hij
+  simpa [u, transvection_inv, ← transvection_add, neg_add_eq_zero] using hij
 
 /-! ### Lattice and level properties of `IsCongruenceSubgroup` -/
 

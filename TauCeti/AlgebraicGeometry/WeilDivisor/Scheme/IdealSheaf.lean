@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 
@@ -21,8 +22,9 @@ Cartier divisors agree (`SchemeWeilDivisor.equivCartierDivisorOfUniqueFactorizat
 effective Weil divisor `D` has an ideal sheaf `D.idealSheaf hD`: the ideal sheaf of the effective
 Cartier divisor it corresponds to. It is an effective Cartier ideal sheaf, it turns sums of
 divisors into products of ideals, and its support contains the generic point of a prime divisor
-exactly when that prime divisor has nonzero coefficient in `D`. These are the ideals whose sums
-are the base ideals of systems of effective divisors
+exactly when that prime divisor has nonzero coefficient in `D`. Its support is the union of the
+closures of the prime divisors of `D` (`SchemeWeilDivisor.mem_support_idealSheaf_iff`). These are
+the ideals whose sums are the base ideals of systems of effective divisors
 (`TauCeti.AlgebraicGeometry.SchemeWeilDivisor.baseIdeal`).
 
 ## References
@@ -149,6 +151,15 @@ theorem coeff_eq_zero_iff_notMem_support (D : SchemeWeilDivisor X) (hD : 0 ≤ D
     WeilDivisor.coeff D x = 0 ↔ (x : X) ∉ (D.idealSheaf hD).support := by
   have h := (D.isEffectiveCartier_idealSheaf hD).coeff_toWeilDivisor_eq_zero_iff x
   rwa [toWeilDivisor_toCartierDivisor_idealSheaf] at h
+
+/-- The support of the ideal sheaf of an effective Weil divisor is the union of the closures of
+its prime divisors. -/
+theorem mem_support_idealSheaf_iff {D : SchemeWeilDivisor X} (hD : 0 ≤ D) {x : X} :
+    x ∈ (D.idealSheaf hD).support ↔ ∃ p ∈ D.support, (p : X) ⤳ x := by
+  rw [(D.isEffectiveCartier_idealSheaf hD).mem_support_iff_exists_codimensionOnePoint]
+  refine exists_congr fun p ↦ and_congr_left fun _ ↦ ?_
+  rw [Finsupp.mem_support_iff, ← WeilDivisor.coeff_eq_apply, Ne,
+    D.coeff_eq_zero_iff_notMem_support hD p, not_not]
 
 end
 

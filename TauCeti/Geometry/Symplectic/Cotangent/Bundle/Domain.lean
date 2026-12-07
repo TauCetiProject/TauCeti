@@ -118,8 +118,7 @@ of covectors. -/
 theorem isLiouvilleDomain_codiscBundle [CompactSpace M] :
     IsLiouvilleDomain (symplecticForm I M) (-liouvilleForm I M) (codiscBundle I M) where
   isNondegenerate := isSymplectic_symplecticForm.isNondegenerate
-  mextDeriv_eq := by
-    rw [NegMemClass.coe_neg, mextDeriv_neg, ← symplecticForm_eq_neg_mextDeriv]
+  mextDeriv_eq := mextDeriv_neg_liouvilleForm
   isCompact := isCompact_codiscBundle
   subset_interior := by simp [ModelWithCorners.interior_eq_univ]
   exists_liouville_outward :=
@@ -205,7 +204,7 @@ theorem not_isLiouvilleDomain_liouvilleForm [Nonempty M] [Nontrivial E]
   have : Nonempty (CotangentBundle I M) := ⟨⟨Classical.arbitrary M, 0⟩⟩
   have := not_isLiouvilleDomain_neg_of_mextDeriv_eq (α := -liouvilleForm I M)
     (ω := symplecticForm I M)
-    (by rw [NegMemClass.coe_neg, mextDeriv_neg, ← symplecticForm_eq_neg_mextDeriv]) W
+    mextDeriv_neg_liouvilleForm W
   rwa [neg_neg] at this
 
 variable [I.Boundaryless] [T2Space M]

@@ -166,9 +166,7 @@ lemma isoModSerre_singularHomologyMap_preimagePairMap (hQP : Q ≤ P)
         IsZero ((preimageSkeletonPair r C n).singularHomology (ModuleCat.of R R) m) := by
       rw [IsZero.iff_id_eq_zero]
       exact (isColimitCofanSingularHomologyPreimageSkeletonPair C hr R n m).hom_ext fun ⟨j⟩ ↦
-        (isZero_singularHomology_preimage_sphere (ModuleCat.of R R)
-          (mem_serreFibrations_pullbackFst hr (cellULiftMap C n j)) (by simpa using hm)).eq_of_src
-          _ _
+        (isZero_singularHomology_cellDiskPullbackPair hr R (ModuleCat.of R R) j hm).eq_of_src _ _
     have := (hz hp).isIso (hz hp') (TopPair.singularHomologyMap (TopCat.Hom.preimagePairMap f hf
       (skeletonLT_subset_skeletonLT_succ C n)) (ModuleCat.of R R) m)
     exact P.isomorphisms_le_isoModSerre _ this

@@ -31,12 +31,26 @@ transpose on `multHaar`, whose row and column integrals against `dt / t` both eq
 interpolation, the prefix inequality bounds the `K`-method norm of `(L¹, L^∞)` by `‖·‖_{p, q}`
 (`1 / p = 1 - θ`), while both inequalities together underlie Holmstedt's reiteration estimates.
 
+For `p ≥ 1` and a real `ε`, the case `q = p` of the second pair with `θ = 1 - 1/p - ε`
+(respectively `θ = ε - 1 + 1/p`), raised to the power `p` and with `dt / t` rewritten as
+`t⁻¹ dt` (`TauCeti.setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le`), gives Hardy's
+inequalities with power weights:
+
+* if `ε < 1 - 1/p`,
+  `∫₀^∞ (∫₀ˣ f)^p x^(p(ε - 1)) dx ≤ (1 - 1/p - ε)^(-p) ∫₀^∞ f^p x^(εp) dx`;
+* if `ε > 1 - 1/p`,
+  `∫₀^∞ (∫ₓ^∞ f)^p x^(p(ε - 1)) dx ≤ (ε - 1 + 1/p)^(-p) ∫₀^∞ f^p x^(εp) dx`.
+
+The values are in `ℝ≥0∞`, so no integrability hypothesis is needed.
+
 ## Main declarations
 
 * `TauCeti.eLpNorm_rpow_neg_mul_setLIntegral_Ioc_multHaar_le`: prefix Hardy inequality (`dt / t`).
 * `TauCeti.eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le`: prefix Hardy inequality (`∫₀ᵗ φ(s) ds`).
 * `TauCeti.eLpNorm_rpow_mul_setLIntegral_Ici_multHaar_le`: tail Hardy inequality (`dt / t`).
 * `TauCeti.eLpNorm_rpow_mul_setLIntegral_Ici_le`: tail Hardy inequality (`∫_t^∞ φ(s) ds`).
+* `TauCeti.hardy_rpow_weight_le`: Hardy's inequality with a power weight.
+* `TauCeti.hardy_tail_rpow_weight_le`: its tail form.
 
 ## References
 
@@ -44,6 +58,8 @@ interpolation, the prefix inequality bounds the `K`-method norm of `(L¹, L^∞)
   Springer, 1976, Lemma 5.3.1.
 * G. H. Hardy, J. E. Littlewood, and G. Pólya, *Inequalities*, 2nd ed., Cambridge University
   Press, 1952, Theorem 330.
+* A. A. Balinsky, W. D. Evans and R. T. Lewis, *The Analysis and Geometry of Hardy's Inequality*,
+  Universitext, Springer, 2015, Theorem 1.2.1, p. 3.
 -/
 
 public section
@@ -188,5 +204,54 @@ theorem eLpNorm_rpow_mul_setLIntegral_Ici_le {θ : ℝ} (hθ : 0 < θ) {q : ℝ�
   dsimp only [Pi.mul_apply, id_eq]
   rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.rpow_nonneg hs.le _), ← Real.rpow_add_one hs.ne',
     add_comm θ 1]
+
+/-- A bound `‖t ^ a g t‖_{Lᵖ(dt / t)} ≤ c⁻¹ ‖t ^ (a + 1) f t‖_{Lᵖ(dt / t)}` with
+`a = ε - 1 + 1/p`, raised to the power `p`:
+`∫₀^∞ g^p x^(p(ε - 1)) dx ≤ c^(-p) ∫₀^∞ f^p x^(εp) dx`. Each weighted Hardy inequality below
+supplies its own identities for `a` and `a + 1`. -/
+private theorem setLIntegral_rpow_weight_le_of_eLpNorm_le {p ε a b c : ℝ} (hp : 0 < p)
+    (hc : 0 < c) (ha : a = ε - 1 + p⁻¹) (hb : b = a + 1) {g f : ℝ → ℝ≥0∞}
+    (hg : AEMeasurable g multHaar) (hf : AEMeasurable f (volume.restrict (Ioi 0)))
+    (H : eLpNorm (fun t ↦ ENNReal.ofReal (t ^ a) * g t) (ENNReal.ofReal p) multHaar ≤
+      ENNReal.ofReal c⁻¹ *
+        eLpNorm (fun t ↦ ENNReal.ofReal (t ^ b) * f t) (ENNReal.ofReal p) multHaar) :
+    ∫⁻ x in Ioi 0, g x ^ p * ENNReal.ofReal (x ^ (p * (ε - 1))) ≤
+      ENNReal.ofReal (c ^ (-p)) * ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) := by
+  have hα : a * p - 1 = p * (ε - 1) := by rw [ha]; field_simp; ring
+  have hβ : b * p - 1 = ε * p := by rw [hb, ha]; field_simp; ring
+  have h := setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le hp hg
+    (hf.mono_ac multHaar_absolutelyContinuous_volume_Ioi) H
+  rwa [hα, hβ, ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hc.le) hp.le,
+    ← Real.rpow_neg_eq_inv_rpow] at h
+
+/-- **Hardy's inequality with a power weight** (Hardy–Littlewood–Pólya, Theorem 330;
+Balinsky–Evans–Lewis, Theorem 1.2.1, (1.2.1)): for `p ≥ 1` and `ε < 1 - 1/p`,
+`∫₀^∞ (∫₀ˣ f)^p x^(p(ε - 1)) dx ≤ (1 - 1/p - ε)^(-p) ∫₀^∞ f^p x^(εp) dx`. -/
+theorem hardy_rpow_weight_le {p ε : ℝ} (hp : 1 ≤ p) (hε : ε < 1 - p⁻¹) {f : ℝ → ℝ≥0∞}
+    (hf : AEMeasurable f (volume.restrict (Ioi 0))) :
+    ∫⁻ x in Ioi 0, (∫⁻ t in Ioc 0 x, f t) ^ p * ENNReal.ofReal (x ^ (p * (ε - 1))) ≤
+      ENNReal.ofReal ((1 - p⁻¹ - ε) ^ (-p)) *
+        ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) := by
+  have hc : 0 < 1 - p⁻¹ - ε := by linarith
+  have hmono : Monotone fun t ↦ ∫⁻ s in Ioc 0 t, f s :=
+    fun _ _ hst ↦ lintegral_mono_set (Ioc_subset_Ioc_right hst)
+  exact setLIntegral_rpow_weight_le_of_eLpNorm_le (zero_lt_one.trans_le hp) hc (by ring)
+    (by ring) hmono.measurable.aemeasurable hf
+    (eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le hc (ENNReal.one_le_ofReal.2 hp) hf)
+
+/-- **The tail form of Hardy's inequality with a power weight** (Balinsky–Evans–Lewis,
+Theorem 1.2.1, (1.2.2); Hardy–Littlewood–Pólya, Theorem 330): for `p ≥ 1` and `ε > 1 - 1/p`,
+`∫₀^∞ (∫ₓ^∞ f)^p x^(p(ε - 1)) dx ≤ (ε - 1 + 1/p)^(-p) ∫₀^∞ f^p x^(εp) dx`. -/
+theorem hardy_tail_rpow_weight_le {p ε : ℝ} (hp : 1 ≤ p) (hε : 1 - p⁻¹ < ε) {f : ℝ → ℝ≥0∞}
+    (hf : AEMeasurable f (volume.restrict (Ioi 0))) :
+    ∫⁻ x in Ioi 0, (∫⁻ t in Ici x, f t) ^ p * ENNReal.ofReal (x ^ (p * (ε - 1))) ≤
+      ENNReal.ofReal ((ε - 1 + p⁻¹) ^ (-p)) *
+        ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) := by
+  have hc : 0 < ε - 1 + p⁻¹ := by linarith
+  have hanti : Antitone fun t ↦ ∫⁻ s in Ici t, f s :=
+    fun _ _ hst ↦ lintegral_mono_set (Ici_subset_Ici.2 hst)
+  exact setLIntegral_rpow_weight_le_of_eLpNorm_le (zero_lt_one.trans_le hp) hc rfl
+    (add_comm _ _) hanti.measurable.aemeasurable hf
+    (eLpNorm_rpow_mul_setLIntegral_Ici_le hc (ENNReal.one_le_ofReal.2 hp) hf)
 
 end TauCeti

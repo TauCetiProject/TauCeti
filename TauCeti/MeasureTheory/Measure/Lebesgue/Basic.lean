@@ -43,12 +43,22 @@ rectangles of unbounded length have uniform constants. In the other direction, t
 `[a, b]` in the interval of radius `r` about `y` has length `min b (y + r) - max a (y - r)`
 (`TauCeti.volume_Icc_inter_ball`). Two closed intervals `[s, s + y]` and `[t, t + y]` of the same
 length overlap in an interval of length `(y - |s - t|)⁺` (`TauCeti.volume_Icc_max_min_add_add`).
+For `a < b`, the half-strip `[b, ∞) × [c, d)` lies in the open half-band `(a, ∞) × (c, d)` up to a
+null set (`TauCeti.Ici_prod_Ico_ae_le_Ioi_prod_Ioo`).
+For `a ≤ b`, the open interval `(a, b)` and its translate `(a - t, b - t)` differ on a set of length
+`2 min |t| (b - a)`, and on a null set if `b ≤ a` (`TauCeti.volume_Ioo_sub_sub_symmDiff_Ioo`).
+
+A set in `atTop` contains a ray `[a, ∞)`, and a set in `atBot` a ray `(-∞, a]`, so both have
+infinite Lebesgue measure (`TauCeti.volume_eq_top_of_mem_atTop`,
+`TauCeti.volume_eq_top_of_mem_atBot`). This is the hypothesis on the filter in Mathlib's
+`MeasureTheory.IntegrableAtFilter.eq_zero_of_tendsto` and similar statements that a limit of an
+integrable function at `±∞` vanishes.
 -/
 
 public section
 
 open MeasureTheory Set
-open scoped ENNReal Interval
+open scoped ENNReal Interval symmDiff
 
 namespace TauCeti
 
@@ -172,6 +182,43 @@ theorem volume_Icc_max_min_add_add (s t y : ℝ) :
   congr 1
   linarith [max_sub_min_eq_abs s t, max_sub_min_eq_abs' s t]
 
+/-- For `a ≤ b`, the open interval `(a, b)` and its translate `(a - t, b - t)` differ on a set of
+length `2 min |t| (b - a)`. If `b ≤ a`, both intervals are empty and the right-hand side is `0`. -/
+theorem volume_Ioo_sub_sub_symmDiff_Ioo (a b t : ℝ) :
+    volume (Ioo (a - t) (b - t) ∆ Ioo a b) = ENNReal.ofReal (2 * min |t| (b - a)) := by
+  rcases le_total b a with hba | hab
+  · rw [ENNReal.ofReal_of_nonpos (by linarith [min_le_right |t| (b - a)]),
+      Ioo_eq_empty_of_le hba, Ioo_eq_empty_of_le (by linarith)]
+    simp
+  -- The two intervals overlap in an interval of length `b - a - |t|`, when this is positive.
+  have hinter : volume (Ioo (a - t) (b - t) ∩ Ioo a b) = ENNReal.ofReal (b - a - |t|) := by
+    rw [Ioo_inter_Ioo, Real.volume_Ioo]
+    congr 1
+    rcases le_total 0 t with ht | ht
+    · rw [abs_of_nonneg ht, max_eq_right (by linarith), min_eq_left (by linarith)]
+      ring
+    · rw [abs_of_nonpos ht, max_eq_left (by linarith), min_eq_right (by linarith)]
+      ring
+  -- Each one-sided difference has length `min |t| (b - a)`.
+  have hdiff : ∀ {s u : Set ℝ}, NullMeasurableSet u volume → volume s = ENNReal.ofReal (b - a) →
+      volume (s ∩ u) = ENNReal.ofReal (b - a - |t|) →
+      volume (s \ u) = ENNReal.ofReal (min |t| (b - a)) := by
+    intro s u hu hs hsu
+    have hsplit : ENNReal.ofReal (min |t| (b - a)) + ENNReal.ofReal (b - a - |t|) =
+        ENNReal.ofReal (b - a) := by
+      rcases le_total |t| (b - a) with h | h
+      · rw [min_eq_left h, ← ENNReal.ofReal_add (abs_nonneg t) (by linarith)]
+        ring_nf
+      · have hneg : b - a - |t| ≤ 0 := by linarith
+        rw [min_eq_right h, ENNReal.ofReal_of_nonpos hneg, add_zero]
+    refine (ENNReal.add_left_inj (a := ENNReal.ofReal (b - a - |t|)) ENNReal.ofReal_ne_top).1 ?_
+    rw [hsplit, ← hs, ← hsu, add_comm]
+    exact measure_inter_add_sdiff₀ s hu
+  rw [measure_symmDiff_eq nullMeasurableSet_Ioo nullMeasurableSet_Ioo,
+    hdiff nullMeasurableSet_Ioo (by rw [Real.volume_Ioo]; ring_nf) hinter,
+    hdiff nullMeasurableSet_Ioo Real.volume_Ioo (by rw [inter_comm, hinter]),
+    ← ENNReal.ofReal_add (by positivity) (by positivity), two_mul]
+
 open Metric in
 /-- If `ℓ, ℓ' ≤ r`, then a rectangle in `ℝ × ℝ` with sides of lengths at least `ℓ` and `ℓ'` meets
 the ball of radius `r` about each point of its closure in a set of area at least `ℓ ℓ'`, whatever
@@ -185,6 +232,27 @@ theorem ofReal_mul_ofReal_le_volume_Ioo_prod_Ioo_inter_ball {a b c d r ℓ ℓ' 
   rw [← ball_prod_same, prod_inter_prod, Measure.volume_eq_prod, Measure.prod_prod]
   exact mul_le_mul' (ofReal_le_volume_Ioo_inter_ball hℓr hℓ hz.1)
     (ofReal_le_volume_Ioo_inter_ball hℓ'r hℓ' hz.2)
+
+/-- For `a < b`, the half-strip `[b, ∞) × [c, d)` lies in the open half-band `(a, ∞) × (c, d)` up
+to a null set. -/
+theorem Ici_prod_Ico_ae_le_Ioi_prod_Ioo {a b : ℝ} (hab : a < b) (c d : ℝ) :
+    Ici b ×ˢ Ico c d ≤ᵐ[volume] Ioi a ×ˢ Ioo c d := by
+  have h : Ici b ×ˢ Ico c d ≤ᵐ[volume] Ioi a ×ˢ Ico c d :=
+    Filter.Eventually.of_forall fun y (hy : y ∈ Ici b ×ˢ Ico c d) ↦
+      ⟨hab.trans_le (mem_Ici.1 hy.1), hy.2⟩
+  exact h.trans (Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Ico.symm).subset
+
+open Filter in
+/-- A set in `atTop` contains a ray `[a, ∞)`, so it has infinite volume. -/
+theorem volume_eq_top_of_mem_atTop {S : Set ℝ} (hS : S ∈ atTop) : volume S = ∞ := by
+  obtain ⟨a, ha⟩ := mem_atTop_sets.1 hS
+  exact measure_mono_top (fun s hs ↦ ha s hs) Real.volume_Ici
+
+open Filter in
+/-- A set in `atBot` contains a ray `(-∞, a]`, so it has infinite volume. -/
+theorem volume_eq_top_of_mem_atBot {S : Set ℝ} (hS : S ∈ atBot) : volume S = ∞ := by
+  obtain ⟨a, ha⟩ := mem_atBot_sets.1 hS
+  exact measure_mono_top (fun s hs ↦ ha s hs) Real.volume_Iic
 
 end TauCeti
 

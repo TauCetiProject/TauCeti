@@ -43,6 +43,8 @@ symmetric operator `A`: the increment of `F - ⟪·, y + A z⟫` is that of a qu
 (`LinearMap.IsSymmetric.increment_sub_quadratic_eq`), and a coercive quadratic of this form
 dominates its perturbation on a sphere (`LinearMap.lt_on_sphere_of_abs_increment_le`).
 
+The quadratic form of an operator `B` differs from `‖v‖²` by at most `‖B - 1‖ ‖v‖²`
+(`ContinuousLinearMap.abs_inner_apply_sub_norm_sq_le`).
 A real coercive quadratic form also loses at most the size of a perturbation of the operator
 (`sub_norm_mul_norm_sq_le_inner`) and stays nonnegative under a small perturbation and scalar
 shift (`inner_add_smul_id_nonneg_of_norm_sub_le`), which gives the convexity
@@ -78,6 +80,12 @@ theorem mul_norm_le_norm_apply_of_coercive (N : E →L[𝕜] E) {c : ℝ}
   · simp
   · have h := (hcoer z).trans ((RCLike.re_le_norm _).trans (norm_inner_le_norm _ _))
     exact (mul_le_mul_iff_left₀ (norm_pos_iff.mpr hz)).mp (by nlinarith [h])
+
+/-- The identity is coercive with constant `1`: `1 ‖v‖² ≤ re ⟪1 v, v⟫`. This is the hypothesis
+on a weight `G` of an equivalent inner product `⟪G ·, ·⟫` in the case `G = 1`. -/
+theorem one_mul_norm_sq_le_re_inner_one_apply (v : E) :
+    1 * ‖v‖ ^ 2 ≤ RCLike.re ⟪(1 : E →L[𝕜] E) v, v⟫_𝕜 := by
+  rw [one_mul, one_apply_eq_self, inner_self_eq_norm_sq]
 
 /-- A bounded operator with a uniformly coercive real quadratic form is a unit. -/
 theorem isUnit_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
@@ -283,6 +291,13 @@ theorem sub_norm_mul_norm_sq_le_inner {A : F →L[ℝ] F} {κ : ℝ}
   have h₂ : inner ℝ (D v) v = inner ℝ (A v) v + inner ℝ ((D - A) v) v := by
     rw [← inner_add_left]; simp
   nlinarith [hA v]
+
+/-- The quadratic form of an operator `B` differs from `‖v‖²` by at most `‖B - 1‖ ‖v‖²`. -/
+theorem abs_inner_apply_sub_norm_sq_le (B : F →L[ℝ] F) (v : F) :
+    |⟪B v, v⟫_ℝ - ‖v‖ ^ 2| ≤ ‖B - 1‖ * ‖v‖ ^ 2 := by
+  have h : ⟪B v, v⟫_ℝ - ‖v‖ ^ 2 = ⟪(B - 1) v, v⟫_ℝ := by
+    rw [sub_apply, one_apply_eq_self, inner_sub_left, real_inner_self_eq_norm_sq]
+  simpa only [h, RCLike.re_to_real] using (B - 1).abs_re_inner_map_self_le_opNorm v
 
 /-- **The quadratic form stays nonnegative under small perturbations.** If `κ ‖v‖² ≤ ⟪A v, v⟫`
 and `‖D - A‖ ≤ κ + t`, then `0 ≤ ⟪(D + t • id) v, v⟫`. -/

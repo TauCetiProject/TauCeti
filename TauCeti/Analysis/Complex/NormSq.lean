@@ -19,7 +19,8 @@ file also records on which side of a second circle the points of such a circle l
 real point of a circle centred at a real point `m` lies on the sphere of the same centre and
 radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`). Finally, it expresses the square of the
 extended norm `‖w‖ₑ` through `normSq` (`Complex.eNorm_sq_eq_ofReal_normSq`), and its fourth power
-as the square of that (`Complex.eNorm_pow_four_eq_ofReal_normSq_sq`).
+as the square of that (`Complex.eNorm_pow_four_eq_ofReal_normSq_sq`), and records that a
+nonnegative real number `r` has extended norm `ENNReal.ofReal r` in `ℂ` (`Complex.eNorm_of_nonneg`).
 
 ## Main results
 
@@ -46,6 +47,7 @@ as the square of that (`Complex.eNorm_pow_four_eq_ofReal_normSq_sq`).
   margin at a fixed imaginary height.
 * `Complex.eNorm_sq_eq_ofReal_normSq`: `‖w‖ₑ ^ 2 = ENNReal.ofReal (normSq w)`.
 * `Complex.eNorm_pow_four_eq_ofReal_normSq_sq`: `‖w‖ₑ ^ 4 = ENNReal.ofReal (normSq w) ^ 2`.
+* `Complex.eNorm_of_nonneg`: `‖(r : ℂ)‖ₑ = ENNReal.ofReal r` for `0 ≤ r`.
 -/
 
 public section
@@ -186,6 +188,11 @@ in `ℝ≥0∞`. -/
 theorem eNorm_pow_four_eq_ofReal_normSq_sq (w : ℂ) :
     ‖w‖ₑ ^ 4 = ENNReal.ofReal (normSq w) ^ 2 := by
   rw [← eNorm_sq_eq_ofReal_normSq, ← pow_mul]
+
+/-- A nonnegative real number cast to `ℂ` has extended norm `ENNReal.ofReal r`: the extended-norm
+counterpart of `Complex.norm_of_nonneg`. -/
+theorem eNorm_of_nonneg {r : ℝ} (hr : 0 ≤ r) : ‖(r : ℂ)‖ₑ = ENNReal.ofReal r := by
+  rw [← ofReal_norm, Complex.norm_of_nonneg hr]
 
 end Complex
 

@@ -188,6 +188,10 @@ gives a set of measure one.
 * `TauCeti.integral_norm_le_mul_rpow_add_of_eq_zero_off_closedBall`: a function bounded by
   `K s ^ μ` on the closed ball of radius `s r` about the origin and vanishing off it has
   `∫ ‖f‖ ≤ K rⁿ |B(0, 1)| s ^ (μ + n)` in dimension `n`.
+* `TauCeti.mem_superlevel_of_norm_le`: the superlevel sets of a radially decreasing weight are
+  closed under passing to vectors of smaller norm.
+* `TauCeti.bddAbove_norm_image_of_measure_ne_top`: a set of finite measure closed under passing to
+  vectors of smaller norm is bounded.
 * `TauCeti.exists_ae_eq_ball_zero`: a bounded set closed under passing to vectors of smaller norm
   is almost everywhere an open ball about `0`.
 * `TauCeti.integral_comp_rescale_eq`: integrals of functions of the rescaled coordinate are the
@@ -1161,6 +1165,31 @@ theorem integral_norm_le_mul_rpow_add_of_eq_zero_off_closedBall {X E : Type*}
   rw [Measure.addHaar_real_closedBall _ _ (by positivity), Real.rpow_add hs, Real.rpow_natCast,
     mul_pow]
   ring
+
+open scoped ENNReal in
+/-- The superlevel sets `{y | t ≤ ρ ‖y‖}` of a radially decreasing weight are closed under passing
+to vectors of smaller norm. -/
+theorem mem_superlevel_of_norm_le {E : Type*} [SeminormedAddGroup E] {ρ : ℝ → ℝ≥0∞}
+    (hρ : AntitoneOn ρ (Set.Ici 0)) (t : ℝ) :
+    ∀ y ∈ {y : E | ENNReal.ofReal t ≤ ρ ‖y‖}, ∀ z, ‖z‖ ≤ ‖y‖ →
+      z ∈ {y : E | ENNReal.ofReal t ≤ ρ ‖y‖} := fun y hy z hzy =>
+  le_trans hy (hρ (Set.mem_Ici.2 (norm_nonneg z)) (Set.mem_Ici.2 (norm_nonneg y)) hzy)
+
+open scoped ENNReal in
+/-- For an additive Haar measure, a set of finite measure that is closed under passing to vectors
+of smaller norm has bounded norms: otherwise it is the whole space. -/
+theorem bddAbove_norm_image_of_measure_ne_top {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+    [μ.IsAddHaarMeasure] {A : Set E} (hA : ∀ y ∈ A, ∀ z, ‖z‖ ≤ ‖y‖ → z ∈ A) (hμA : μ A ≠ ∞) :
+    BddAbove (norm '' A) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact ⟨0, Set.forall_mem_image.2 fun y _ => by simp [Subsingleton.elim y 0]⟩
+  by_contra hnb
+  -- An unbounded such set is the whole space, which has infinite measure.
+  have huniv : A = Set.univ := Set.eq_univ_of_forall fun z => by
+    obtain ⟨_, ⟨y, hy, rfl⟩, hlt⟩ := not_bddAbove_iff.1 hnb ‖z‖
+    exact hA y hy z hlt.le
+  exact hμA (by rw [huniv, measure_univ_of_isAddLeftInvariant])
 
 /-- For an additive Haar measure, a set that is closed under passing to vectors of smaller norm
 and has bounded norms is almost everywhere equal to an open ball about `0`. -/

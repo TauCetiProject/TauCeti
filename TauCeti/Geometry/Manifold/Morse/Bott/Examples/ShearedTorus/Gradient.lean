@@ -38,7 +38,9 @@ the plane in `TauCeti.Analysis.Calculus.Morse.ShearedTorus`.
 * **The gradient.** At the image of `x`, the gradient of `cos θ` for this metric, read in the
   chart, is `-(sin θ / h θ) (1, a θ)` (`TauCeti.mgradient_angleTorusHeight_mk`); it vanishes
   exactly on the two critical circles `sin θ = 0`
-  (`TauCeti.mgradient_angleTorusHeight_mk_eq_zero_iff`).
+  (`TauCeti.mgradient_angleTorusHeight_mk_eq_zero_iff`). Independently of the metric, these are
+  the critical points of `cos θ`, where it takes its extreme values `±1`
+  (`TauCeti.mfderiv_angleTorusHeight_eq_zero_iff`).
 * **The flow.** Integral curves of the field on the plane project to negative gradient
   trajectories on `𝕋`
   (`TauCeti.isMIntegralCurve_quotientMk_comp_of_hasDerivAt_shearedTorusField`), so the negative
@@ -60,8 +62,11 @@ the plane in `TauCeti.Analysis.Calculus.Morse.ShearedTorus`.
 
 The explicit profiles of `TauCeti.Analysis.Calculus.Morse.ShearedTorus.Standard`, for which `g` is
 the standard metric in Morse–Bott coordinates near the critical circles, are smooth, positive and
-`2π`-periodic, so they are instances of this construction. The transversality of the stable and
-unstable manifolds of the critical circles is not treated here.
+`2π`-periodic, so they are instances of this construction. The Morse–Bott regularity of the
+negative gradient field and the transversality of the stable and unstable manifolds of the critical
+circles are proved in `TauCeti.Geometry.Manifold.Morse.Bott.Examples.ShearedTorus.PseudoGradient`
+(`TauCeti.isBottAdaptedPseudoGradient_inv_two_smul_neg_mgradient_angleTorusHeight`,
+`TauCeti.IsBottAdaptedPseudoGradient.span_mtangentConeAt_sup_eq_top_angleTorusHeight`).
 
 ## Main definitions
 
@@ -72,6 +77,7 @@ unstable manifolds of the critical circles is not treated here.
 
 ## Main results
 
+* `TauCeti.mfderiv_angleTorusHeight_eq_zero_iff`: the critical points of `cos θ`.
 * `TauCeti.mgradient_angleTorusHeight_mk`: the gradient of `cos θ` for the sheared metric.
 * `TauCeti.exists_isMIntegralCurve_neg_mgradient_angleTorusHeight`: the flow is complete.
 * `TauCeti.eq_quotientMk_comp_of_isMIntegralCurve`: trajectories on the torus lift to the plane.
@@ -106,6 +112,10 @@ def angleTorusLattice : Submodule ℤ (ℝ × ℝ) :=
 /-- The lattice `(2πℤ)²` is discrete, so that the quotient `ℝ² / (2πℤ)²` is a smooth manifold. -/
 instance : DiscreteTopology angleTorusLattice :=
   inferInstanceAs (DiscreteTopology (Submodule.span ℤ (range _)))
+
+/-- The lattice `(2πℤ)²` spans the plane, so that the torus `ℝ² / (2πℤ)²` is compact. -/
+instance : IsZLattice ℝ angleTorusLattice :=
+  inferInstanceAs (IsZLattice ℝ (Submodule.span ℤ (range _)))
 
 /-- The points of the lattice `(2πℤ)²` are the pairs of integer multiples of `2π`. -/
 theorem mem_angleTorusLattice_iff {x : ℝ × ℝ} :
@@ -245,6 +255,29 @@ theorem mvfderiv_angleTorusHeight_mk (x v : ℝ × ℝ) :
     ((contMDiff_angleTorusHeight (k := 1)).mdifferentiableAt one_ne_zero) hq v
   rw [Submodule.mfderiv_orbitRelQuotient_mk, angleTorusHeight_comp_mk] at hd
   exact hd.symm.trans (mvfderiv_eq_fderiv_apply (fun y : ℝ × ℝ ↦ cos y.1) x v)
+
+/-- The image of `(θ, φ)` is a critical point of the height `cos θ` exactly when `sin θ = 0`. -/
+theorem mfderiv_angleTorusHeight_mk_eq_zero_iff (x : ℝ × ℝ) :
+    mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) angleTorusHeight (q x) = 0 ↔ sin x.1 = 0 := by
+  have hd (v : ℝ × ℝ) : mvfderiv 𝓘(ℝ, ℝ × ℝ) angleTorusHeight (q x) v = -sin x.1 * v.1 := by
+    rw [mvfderiv_angleTorusHeight_mk, ((hasFDerivAt_fst (p := x)).cos).fderiv]
+    simp
+  rw [← mvfderiv_eq_zero_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ ContinuousLinearMap.ext fun v ↦ (hd v).trans ?_⟩
+  · -- The zero map vanishes on `(1, 0)`; its tangent-space typing defeats `zero_apply`.
+    have h1 : mvfderiv 𝓘(ℝ, ℝ × ℝ) angleTorusHeight (q x) (1, 0) = 0 := by rw [h]; rfl
+    simpa [hd] using h1
+  · -- As above, `0 v = 0` holds by definition of the zero map on the tangent space.
+    rw [h, neg_zero, zero_mul]
+    rfl
+
+/-- **The critical circles.** The critical points of the height `cos θ` on the torus are the points
+of the maximum circle `cos θ = 1` and of the minimum circle `cos θ = -1`. -/
+theorem mfderiv_angleTorusHeight_eq_zero_iff (y : 𝕋) :
+    mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) angleTorusHeight y = 0 ↔
+      angleTorusHeight y = 1 ∨ angleTorusHeight y = -1 := by
+  obtain ⟨x, rfl⟩ := _root_.Quotient.mk_surjective y
+  rw [mfderiv_angleTorusHeight_mk_eq_zero_iff, angleTorusHeight_mk, sin_eq_zero_iff_cos_eq]
 
 /-- **The negative gradient of the height.** For the sheared metric on the torus, the gradient of
 `cos θ` at the image of `x` is `-shearedTorusField h a x`, read in the chart of the torus: the

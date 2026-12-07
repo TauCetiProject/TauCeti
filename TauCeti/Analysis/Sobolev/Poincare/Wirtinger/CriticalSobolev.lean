@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import Mathlib.MeasureTheory.Integral.Average
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.BoundedVariation.Poincare
 import TauCeti.Analysis.BoundedVariation.TotalVariation
 import TauCeti.Analysis.Sobolev.Embedding
@@ -46,12 +47,12 @@ scale alike. That is what makes them usable at every scale at once, for instance
 Caccioppoli's inequality into a reverse Hölder inequality for the gradient of a weak solution, the
 input of Gehring's lemma in Meyers' higher integrability theorem.
 
-Conversely, for `1 ≤ p < ∞` and `0 < q ≤ ∞`, an inequality `‖u - ⨍_B u‖_{L^q(B)} ≤ C ‖∇u‖_{Lᵖ(B)}`
+Conversely, for `1 ≤ p ≤ ∞` and `0 < q ≤ ∞`, an inequality `‖u - ⨍_B u‖_{L^q(B)} ≤ C ‖∇u‖_{Lᵖ(B)}`
 holding with one constant for all `u ∈ W^{1,p}(E)` and all balls `B` centred at the origin forces
 `1/q + 1/n = 1/p`: dilating `u` multiplies the two sides by different powers of the dilation factor
 unless `q = p⋆`. So for `1 ≤ p < n` the inequality is uniform over balls exactly at `q = p⋆`.
 
-The same conclusion holds, now also for `p = ∞`, when `u` ranges over `W^{1,p}(B)` on each ball:
+The same conclusion holds when `u` ranges over `W^{1,p}(B)` on each ball:
 if, for some `q ≠ 0` and a finite constant `C`, the inequality holds for every `u ∈ W^{1,p}(B)` on
 every ball `B` about the origin, then `1/q + 1/n = 1/p`
 (`TauCeti.W1p.inv_add_inv_finrank_eq_inv_of_forall_ball_eLpNorm_value_sub_setAverage_le`): on
@@ -657,8 +658,7 @@ private theorem exists_eLpNorm_value_sub_ball_ne_zero [Nontrivial E] {q : ℝ≥
 `‖u - ⨍_{B(0, R)} u‖_{L^q(B(0, R))} ≤ C ‖∇u‖_{Lᵖ(B(0, R))}` for every radius `R` and every
 `u ∈ W^{1,p}(E)`, then for `w ∈ W^{1,p}(E)`, `B = B(0, 1)` and every `r > 0`,
 `‖w - ⨍_B w‖_{L^q(B)} ≤ C r ^ (n / q + 1 - n / p) ‖∇w‖_{Lᵖ(B)}`, where `n` is the dimension. -/
-private theorem eLpNorm_value_sub_setAverage_le_mul_rpow_of_forall (hp : p ≠ ⊤) {q : ℝ≥0∞}
-    {C : ℝ≥0}
+private theorem eLpNorm_value_sub_setAverage_le_mul_rpow_of_forall {q : ℝ≥0∞} {C : ℝ≥0}
     (hC : ∀ (R : ℝ) (u : W1p mu ⊤ p),
       eLpNorm (fun x ↦ W1p.value u x - ⨍ y in ball 0 R, W1p.value u y ∂mu) q
           (mu.restrict (ball 0 R)) ≤
@@ -678,21 +678,21 @@ private theorem eLpNorm_value_sub_setAverage_le_mul_rpow_of_forall (hp : p ≠ �
   set A := eLpNorm (fun x ↦ W1p.value w x - m) q (mu.restrict (ball 0 1))
   set D := eLpNorm (W1p.gradient w) p (mu.restrict (ball 0 1))
   -- The inequality for the dilate `w (r • ·)` on `B(0, r⁻¹)`, whose mean over that ball is `m`.
-  have h := hC r⁻¹ (W1p.compSMulL mu hp hr.ne' hUV w)
-  rw [← hball, W1p.setAverage_value_compSMulL hp hr.ne' hUV (subset_univ _) w] at h
+  have h := hC r⁻¹ (W1p.compSMulL mu hr.ne' hUV w)
+  rw [← hball, W1p.setAverage_value_compSMulL hr.ne' hUV (subset_univ _) w] at h
   have hsub : (r • ·) ⁻¹' ball (0 : E) 1 ⊆ ((⊤ : Opens E) : Set E) := fun _ _ => by simp
-  have hval := ae_restrict_of_ae_restrict_of_subset hsub (W1p.value_compSMulL_ae hp hr.ne' hUV w)
+  have hval := ae_restrict_of_ae_restrict_of_subset hsub (W1p.value_compSMulL_ae hr.ne' hUV w)
   have hgrad := ae_restrict_of_ae_restrict_of_subset hsub
-    (W1p.gradient_compSMulL_ae hp hr.ne' hUV w)
+    (W1p.gradient_compSMulL_ae hr.ne' hUV w)
   -- The dilation factors of the two sides.
-  have hL : eLpNorm (fun x ↦ W1p.value (W1p.compSMulL mu hp hr.ne' hUV w) x - m) q
+  have hL : eLpNorm (fun x ↦ W1p.value (W1p.compSMulL mu hr.ne' hUV w) x - m) q
       (mu.restrict ((r • ·) ⁻¹' ball 0 1)) = ENNReal.ofReal (r ^ (n / q.toReal))⁻¹ * A := by
     have hdil := Measure.eLpNorm_comp_smul_restrict_preimage mu (fun y => W1p.value w y - m)
       hr.ne' q (ball 0 1)
     rw [abs_of_pos hr] at hdil
     rw [← hdil]
     exact eLpNorm_congr_ae (hval.mono fun x hx => congrArg (· - m) hx)
-  have hR : eLpNorm (W1p.gradient (W1p.compSMulL mu hp hr.ne' hUV w)) p
+  have hR : eLpNorm (W1p.gradient (W1p.compSMulL mu hr.ne' hUV w)) p
       (mu.restrict ((r • ·) ⁻¹' ball 0 1)) =
         ENNReal.ofReal r * (ENNReal.ofReal (r ^ (n / p.toReal))⁻¹ * D) := by
     rw [eLpNorm_congr_ae hgrad, ← Pi.smul_def, eLpNorm_const_smul,
@@ -715,7 +715,7 @@ private theorem eLpNorm_value_sub_setAverage_le_mul_rpow_of_forall (hp : p ≠ �
     _ = _ := by rw [hpow]
 
 /-- **A Sobolev–Poincaré inequality uniform over balls forces the critical exponent.** Let `E` have
-dimension `n ≥ 1`, let `1 ≤ p < ∞` and `0 < q ≤ ∞`. If some constant `C` satisfies
+dimension `n ≥ 1`, let `1 ≤ p ≤ ∞` and `0 < q ≤ ∞`. If some constant `C` satisfies
 
 `‖u - ⨍_{B(0, R)} u‖_{L^q(B(0, R))} ≤ C ‖∇u‖_{Lᵖ(B(0, R))}`
 
@@ -727,7 +727,7 @@ consistent with scaling. For `1 ≤ p < n` the inequality does hold at `q = p⋆
 (`TauCeti.W1p.eLpNorm_value_sub_setAverage_le_mul_eLpNorm_gradient_of_ball_subset`); see
 `TauCeti.W1p.exists_forall_eLpNorm_value_sub_setAverage_le_iff`. -/
 theorem W1p.inv_add_inv_finrank_eq_inv_of_forall_eLpNorm_value_sub_setAverage_le [Nontrivial E]
-    (hp : p ≠ ⊤) {q : ℝ≥0∞} (hq : q ≠ 0) {C : ℝ≥0}
+    {q : ℝ≥0∞} (hq : q ≠ 0) {C : ℝ≥0}
     (hC : ∀ (R : ℝ) (u : W1p mu ⊤ p),
       eLpNorm (fun x ↦ W1p.value u x - ⨍ y in ball 0 R, W1p.value u y ∂mu) q
           (mu.restrict (ball 0 R)) ≤
@@ -745,7 +745,7 @@ theorem W1p.inv_add_inv_finrank_eq_inv_of_forall_eLpNorm_value_sub_setAverage_le
   have hα : 0 - α = 0 := Real.eq_zero_of_forall_rpow_le (K := C * D.toReal / A.toReal)
     fun r hr => Real.rpow_sub_le_div_of_ofReal_rpow_mul_le hr (hw _) hD <| by
       rw [Real.rpow_zero, ENNReal.ofReal_one, one_mul]
-      exact (eLpNorm_value_sub_setAverage_le_mul_rpow_of_forall hp hC w hr).trans_eq (by ring)
+      exact (eLpNorm_value_sub_setAverage_le_mul_rpow_of_forall hC w hr).trans_eq (by ring)
   -- Rewrite `n / q + 1 = n / p` as `1/q + 1/n = 1/p`.
   have hn : 0 < n := by rw [hn_def]; exact_mod_cast Module.finrank_pos
   have hp0 : p ≠ 0 := (one_pos.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
@@ -776,7 +776,7 @@ theorem W1p.exists_forall_eLpNorm_value_sub_setAverage_le_iff (hpn : p < finrank
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) <| by
     exact_mod_cast (one_pos.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).trans hpn
   refine ⟨fun ⟨C, hC⟩ => W1p.inv_add_inv_finrank_eq_inv_of_forall_eLpNorm_value_sub_setAverage_le
-    hpn.ne_top hq fun R u => hC 0 R u, fun hexp => ?_⟩
+    hq fun R u => hC 0 R u, fun hexp => ?_⟩
   -- At `q = ∞` the relation would read `p = n`.
   have hq_top : q ≠ ⊤ := by
     rintro rfl
@@ -862,7 +862,7 @@ private theorem eLpNorm_inner_ball_ne_zero {e : E} (he : e ≠ 0) {q : ℝ≥0�
 the dimension, `1 ≤ p ≤ ∞` and `q ≠ 0`. If for some finite `C`, on every ball `B = B(0, R)`, every
 `u ∈ W^{1,p}(B)` satisfies `‖u - ⨍_B u‖_{L^q(B)} ≤ C ‖∇u‖_{Lᵖ(B)}`, then `1/q + 1/n = 1/p`. So for
 `p > n` no such inequality holds, and for `p < n` only `q = p⋆` is possible. The linear functions
-`x ↦ ⟪e, x⟫` already force the exponent. For `p < ∞` and `u ∈ W^{1,p}(E)` see
+`x ↦ ⟪e, x⟫` already force the exponent. For `u ∈ W^{1,p}(E)` see
 `TauCeti.W1p.inv_add_inv_finrank_eq_inv_of_forall_eLpNorm_value_sub_setAverage_le`. -/
 theorem W1p.inv_add_inv_finrank_eq_inv_of_forall_ball_eLpNorm_value_sub_setAverage_le
     [Nontrivial E] {q C : ℝ≥0∞} (hq : q ≠ 0) (hC : C ≠ ⊤)

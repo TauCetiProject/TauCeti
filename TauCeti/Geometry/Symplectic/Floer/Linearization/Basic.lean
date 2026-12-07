@@ -74,8 +74,11 @@ This coefficient is continuous in `z` where the data are `C¹`
 (`continuousAt_floerLinearizationCoeff`, `continuousOn_floerLinearizationCoeff`), and `Cⁿ` where
 `J` and `u` are `Cⁿ⁺¹` and the Hamiltonians `Cⁿ⁺²` (`contDiffAt_floerLinearizationCoeff`); so two
 linearized operators differ pointwise by the differences of their coefficients
-(`norm_floerLinearization_sub_floerLinearization_le`). Moving the map by `d` changes the coefficient
-as reading the data at the moved target point `y + d(z)` does, with `K_t` corrected by
+(`norm_floerLinearization_sub_floerLinearization_le`); for a `C¹` family `J_q(t)` and Hamiltonians
+`H_{p,t}` jointly `C²` in a parameter `p`, the coefficients of `H_{p,t} dt` converge to those of
+`H_{lam,t} dt` as `p → lam`, uniformly over a band of times and a ball of points
+(`eventually_forall_mul_norm_floerLinearizationCoeff_sub_le`). Moving the map by `d` changes the
+coefficient as reading the data at the moved target point `y + d(z)` does, with `K_t` corrected by
 `-ω(∂t d(z), ·)` (`floerLinearizationCoeff_fun_add_eq_comp_add_right`). For a family of data that
 is `Cⁿ⁺¹` (with `Cⁿ⁺²` Hamiltonians) and a family of maps that is `Cⁿ⁺¹`, jointly in a parameter,
 the coefficient is `Cⁿ` jointly in the parameter and `z`
@@ -368,6 +371,27 @@ theorem contDiff_uncurry_floerZerothOrder (ω : SymplecticForm V) {J : ℝ × �
   (ω.contDiff_hamiltonianVectorField_uncurry hKs).neg.sub
     (hJ.clm_apply (ω.contDiff_hamiltonianVectorField_uncurry hKt))
 
+/-- **Smoothness of the zeroth-order term on an open set.** If `J` is `Cⁿ` and the Hamiltonians
+`K_s` and `K_t` are `Cⁿ⁺¹` jointly in `(z, y)` on `U × V`, `U` open, then the zeroth-order term
+`G = -X_Ks - J X_Kt` of the Floer operator is `Cⁿ` jointly in `(z, y)` there. This is the local
+form of `TauCeti.SymplecticForm.contDiff_uncurry_floerZerothOrder`, for data such as those of a
+pair of pants, smooth away from the punctures only. -/
+theorem contDiffOn_uncurry_floerZerothOrder (ω : SymplecticForm V) {U : Set (ℝ × ℝ)}
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} (hU : IsOpen U) {n : WithTop ℕ∞}
+    (hJ : ContDiffOn ℝ n (Function.uncurry J) (U ×ˢ Set.univ))
+    (hKs : ContDiffOn ℝ (n + 1) (Function.uncurry Ks) (U ×ˢ Set.univ))
+    (hKt : ContDiffOn ℝ (n + 1) (Function.uncurry Kt) (U ×ˢ Set.univ)) :
+    ContDiffOn ℝ n (Function.uncurry (ω.floerZerothOrder J Ks Kt)) (U ×ˢ Set.univ) := by
+  have hW : IsOpen (U ×ˢ (Set.univ : Set V)) := hU.prod isOpen_univ
+  have hX {K : ℝ × ℝ → V → ℝ}
+      (hK : ContDiffOn ℝ (n + 1) (Function.uncurry K) (U ×ˢ Set.univ)) :
+      ContDiffOn ℝ n (fun y : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (K y.1) y.2)
+        (U ×ˢ Set.univ) := fun y hy ↦
+    (ω.contDiffAt_hamiltonianVectorField_uncurry (hK.contDiffAt (hW.mem_nhds hy)))
+      |>.contDiffWithinAt
+  exact ((hX hKs).neg.sub (hJ.clm_apply (hX hKt))).congr fun y _ ↦
+    ω.floerZerothOrder_def J Ks Kt y.1 y.2
+
 /-- **Translation invariance of the Floer operator.** For the cylindrical datum `K = H_t dt` and a
 structure `J_t` independent of `s`, the Floer operator of the translate `w ↦ f(w - (R, 0))` at `z`
 is the Floer operator of `f` at `z - (R, 0)`. -/
@@ -651,6 +675,49 @@ theorem norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_le (ω : Symple
   rw [h]
   refine (norm_sub_le _ _).trans (add_le_add ((le_opNorm _ _).trans_eq ?_) (opNorm_comp_le _ _))
   rw [opNorm_flip, norm_sub_rev]
+
+/-- **Changing the Hamiltonian along a family, uniformly over a band.** Let `J_q(t)` be a `C¹`
+family of endomorphisms of `V` over the times `t` and the points, and let `H_{p,t}` be Hamiltonians
+jointly `C²` in the parameter `p`, the time and the point. Then for every `ε > 0` and `p` near
+`lam`, the zeroth-order parts `C_p` and `C_lam` of the linearized operators with the structures
+`J_q(t)` and the Hamiltonians `K_t = H_{p,t}` and `H_{lam,t}`, along any map `v`, satisfy
+`(1 + ‖J_q(t)(v ζ)‖) ‖C_p(ζ) - C_lam(ζ)‖ ≤ ε` at every point `ζ = (s, t)` with `t ∈ [0, 1]` and
+`‖v ζ‖ ≤ B`. -/
+theorem eventually_forall_mul_norm_floerLinearizationCoeff_sub_le (ω : SymplecticForm V)
+    {Jq : ℝ → V → V →L[ℝ] V} (hJq : ContDiff ℝ 1 fun q : ℝ × V ↦ Jq q.1 q.2)
+    {H : P → ℝ → V → ℝ} (hH : ContDiff ℝ 2 fun r : P × ℝ × V ↦ H r.1 r.2.1 r.2.2) (lam : P)
+    (B : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ p in 𝓝 lam, ∀ (Ks : ℝ × ℝ → V → ℝ) (v : ℝ × ℝ → V) (ζ : ℝ × ℝ),
+      ζ.2 ∈ Set.Icc (0 : ℝ) 1 → ‖v ζ‖ ≤ B →
+      (1 + ‖Jq ζ.2 (v ζ)‖) *
+          ‖ω.floerLinearizationCoeff (fun ζ' ↦ Jq ζ'.2) Ks (fun ζ' ↦ H p ζ'.2) v ζ -
+            ω.floerLinearizationCoeff (fun ζ' ↦ Jq ζ'.2) Ks (fun ζ' ↦ H lam ζ'.2) v ζ‖ ≤ ε := by
+  -- The structures `J_q(t)` and their derivatives are bounded over the band.
+  have hk : IsCompact (Set.Icc (0 : ℝ) 1 ×ˢ Metric.closedBall (0 : V) B) :=
+    isCompact_Icc.prod (isCompact_closedBall 0 B)
+  obtain ⟨BJ, hBJ⟩ := hk.exists_bound_of_continuousOn hJq.continuous.continuousOn
+  obtain ⟨BdJ, hBdJ⟩ := hk.exists_bound_of_continuousOn
+    (continuous_fderiv_slice_right (f := Jq) hJq).continuousOn
+  set κ := (1 + |BJ|) * (|BdJ| + |BJ|) + 1
+  have hκ : 0 < κ := by positivity
+  set η := ε / κ
+  have hη : 0 < η := by positivity
+  -- The vector fields and their derivatives converge uniformly over the band.
+  filter_upwards [ω.eventually_forall_norm_hamiltonianVectorField_sub_le hH lam hk hη]
+    with p hp Ks v ζ hζt hvB
+  have hζk : (ζ.2, v ζ) ∈ Set.Icc (0 : ℝ) 1 ×ˢ Metric.closedBall (0 : V) B :=
+    ⟨hζt, mem_closedBall_zero_iff.2 hvB⟩
+  obtain ⟨hdist₁, hdist₂⟩ := hp _ hζk
+  have hJb : ‖Jq ζ.2 (v ζ)‖ ≤ |BJ| := (hBJ _ hζk).trans (le_abs_self _)
+  have hdJb : ‖fderiv ℝ (Jq ζ.2) (v ζ)‖ ≤ |BdJ| := (hBdJ _ hζk).trans (le_abs_self _)
+  calc _ ≤ (1 + |BJ|) * (|BdJ| * η + |BJ| * η) :=
+        mul_le_mul (by gcongr) ((ω.norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_le
+          _ _ _ _ v ζ).trans (by gcongr)) (norm_nonneg _) (by positivity)
+    _ = (1 + |BJ|) * (|BdJ| + |BJ|) * η := by ring
+    _ ≤ κ * η := mul_le_mul_of_nonneg_right (by simp only [κ]; linarith) hη.le
+    _ = ε := by
+        simp only [η]
+        field_simp
 
 /-- The linearized Floer operator is `∂s ξ + J(z, u z) ∂t ξ` plus its zeroth-order part
 `floerLinearizationCoeff`. -/

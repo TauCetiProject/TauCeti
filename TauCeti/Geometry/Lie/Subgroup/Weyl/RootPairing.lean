@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.InvariantForm.RootPlane.RootPairing
 public import TauCeti.Geometry.Lie.Subgroup.Weyl.Chamber
 import TauCeti.Geometry.Lie.Subgroup.Weyl.Faithful
 import TauCeti.Geometry.Lie.Subgroup.Weyl.Finite
+import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import TauCeti.RepresentationTheory.ReflectingHyperplane.FundamentalDomain
 
@@ -58,7 +59,11 @@ actions on `𝔱*`; on `𝔱` the coweight map of the image of `w` is `ρ(w⁻¹
   (`TauCeti.Lie.IsMaximalTorus.weylGroupMulEquiv_smul`). On the coweight space `𝔱` the coweight
   map of `e w` is `ρ(w⁻¹)` (`TauCeti.Lie.IsMaximalTorus.coweightMap_weylGroupMulEquiv_apply`,
   `TauCeti.Lie.IsMaximalTorus.coweightEquiv_weylGroupMulEquiv`); it is
-  contravariant, as for every automorphism of a root pairing. The isomorphism sends an element
+  contravariant, as for every automorphism of a root pairing. Composed with the isomorphism of
+  the Weyl groups of `P` and of its flip `P^∨` (`RootPairing.weylGroupFlipEquiv`), it gives
+  `W ≃* P^∨.weylGroup` (`TauCeti.Lie.IsMaximalTorus.flipWeylGroupMulEquiv`), under which `w` acts
+  on `𝔱`, the weight space of `P^∨`, by `ρ(w)`
+  (`TauCeti.Lie.IsMaximalTorus.flipWeylGroupMulEquiv_smul`). The isomorphism sends an element
   acting by the coreflection of `γ` to the reflection of `P` in `γ`, and only such elements
   (`TauCeti.Lie.IsMaximalTorus.weylGroupMulEquiv_eq_reflection_iff`).
 * **`W` permutes the roots.** In particular, for every `w` in `W` and every real root `γ`, the form
@@ -74,6 +79,8 @@ regular set of `𝔤`.
 ## Main definitions
 
 * `TauCeti.Lie.IsMaximalTorus.weylGroupMulEquiv`: the isomorphism `N(T) / T ≃* P.weylGroup`.
+* `TauCeti.Lie.IsMaximalTorus.flipWeylGroupMulEquiv`: the isomorphism
+  `N(T) / T ≃* P.flip.weylGroup`, covariant on `𝔱`.
 
 ## Main results
 
@@ -340,6 +347,31 @@ theorem IsMaximalTorus.coweightEquiv_weylGroupMulEquiv (w : T.normalizerQuotient
           (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) =
       T.weylAdjointRepresentation (I := I) w⁻¹ :=
   LinearMap.ext fun X ↦ by simp
+
+/-- **The Weyl group of a maximal torus is the Weyl group of the coroots.** For a maximal torus
+`T` of a compact connected Lie group, the Weyl group `N(T) / T` is isomorphic to the Weyl group of
+the flipped root pairing, the root pairing of the coroots, whose weight space is `𝔱`. Unlike
+`TauCeti.Lie.IsMaximalTorus.weylGroupMulEquiv`, this isomorphism intertwines the actions on `𝔱`
+covariantly: the image of `w` acts on `𝔱` by `ρ(w)`
+(`TauCeti.Lie.IsMaximalTorus.flipWeylGroupMulEquiv_smul`). -/
+def IsMaximalTorus.flipWeylGroupMulEquiv :
+    T.normalizerQuotient ≃* (hD.rootPairing hBs hBp hB hV hα).flip.weylGroup :=
+  (hT.weylGroupMulEquiv hBs hBp hB hD hV hα).trans (RootPairing.weylGroupFlipEquiv _)
+
+/-- **The Weyl group of the coroots acts on `𝔱` as the Weyl group of the torus.** The element of
+the Weyl group of the flipped root pairing corresponding to `w ∈ N(T) / T` acts on its weight
+space `𝔱` by `ρ(w)`. -/
+@[simp]
+theorem IsMaximalTorus.flipWeylGroupMulEquiv_smul (w : T.normalizerQuotient)
+    (X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
+    hT.flipWeylGroupMulEquiv hBs hBp hB hD hV hα w • X =
+      T.weylAdjointRepresentation (I := I) w X := by
+  rw [flipWeylGroupMulEquiv, MulEquiv.trans_apply, RootPairing.weylGroupFlipEquiv_smul,
+    LinearEquiv.symm_apply_eq]
+  -- The coweight map of the image of `w` in the Weyl group of the root pairing is `ρ(w⁻¹)`.
+  exact (LinearMap.congr_fun (hT.coweightEquiv_weylGroupMulEquiv hBs hBp hB hD hV hα w)
+    (T.weylAdjointRepresentation (I := I) w X)).trans
+      (Representation.inv_self_apply _ w X) |>.symm
 
 /-- **The comparison isomorphism sends root reflections to root reflections.** An element `w` of the
 Weyl group corresponds to the reflection of the root pairing in a real root `γ` exactly when it acts

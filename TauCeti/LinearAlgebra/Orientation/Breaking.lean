@@ -57,6 +57,18 @@ pseudo-gradients this orients the limits of the tangent lines of the one-dimensi
 `W^u_{X₀}(a) ∩ W^s_{X₁}(r)`, by the product of their signs
 (`TauCeti.IsAdaptedPseudoGradient.basis_orientation_eq_shortExactLeft_ker_iff_of_sourceBroken`).
 
+**Configurations broken at the source of a family of pairs.** For isomorphisms `A : P ≃ K × R` and
+`B : K × R ≃ Q`, the map `G = B ∘ (id × snd ∘ A) : K × P → Q` has the line `0 × A⁻¹ (K × 0)` as
+kernel. If `A` carries the orientation of `P` to `u₁ [K][R]` and `B` carries `[K][R]` to `u₂ [Q]`,
+the orientation of `ker G` induced from `[K][P]` and `Q` is positive on `(μ, v)` exactly when
+`-u₁ u₂ (A v).1 > 0` (`Orientation.basis_orientation_eq_shortExactLeft_ker_comp_prodMap_snd_iff`):
+the parameter line `K` is exchanged with the first factor of `A`. For a family of pairs of
+pseudo-gradients this orients the limits of the tangent lines of the one-dimensional parametrized
+intersections at a trajectory of `X₀` from `p` to `a` followed by a point of the rigid parametrized
+intersection from `a` to `r`
+(`basis_orientation_eq_shortExactLeft_ker_iff_of_parametrizedSourceBroken`, in the namespace
+`TauCeti.IsAdaptedPseudoGradient`).
+
 **Configurations broken at the target of a pair.** For an isomorphism `C : P ≃ K × Q`, the map
 `G = snd ∘ C : P → Q` has the line `C⁻¹ (K × 0)` as kernel. If `C` carries the orientation of `P`
 to `u [K][Q]`, the orientation of `ker G` induced from `P` and `Q` is positive on `v` exactly when
@@ -79,6 +91,8 @@ trajectory of `X₁` from `b` to `r`, by the product of their signs
   trajectories are defined.
 * `Orientation.basis_orientation_eq_shortExactLeft_ker_comp_snd_iff`: the orientation of the
   kernel of `β ∘ snd ∘ A` for isomorphisms `A` and `β`.
+* `Orientation.basis_orientation_eq_shortExactLeft_ker_comp_prodMap_snd_iff`: the orientation of
+  the kernel of `B ∘ (id × snd ∘ A)` for isomorphisms `A : P ≃ K × R` and `B : K × R ≃ Q`.
 * `Orientation.basis_orientation_eq_shortExactLeft_ker_snd_comp_iff`: the orientation of the
   kernel of `snd ∘ C` for an isomorphism `C : P ≃ K × Q`.
 * `Orientation.basis_orientation_eq_shortExactLeft_ker_iff_of_equiv`: the orientation of the
@@ -403,6 +417,80 @@ theorem basis_orientation_eq_shortExactLeft_ker_comp_snd_iff (A : P ≃ₗ[K] K 
   simp [heU]
 
 end SourceBroken
+
+/-! ### Breaking at the source of a family of pairs -/
+
+section FamilySourceBroken
+
+variable {G : K × P →ₗ[K] Q} {c : ℕ}
+
+/-- **The orientation at a configuration broken at the source of a family.** Let `A : P ≃ K × R`
+and `B : K × R ≃ Q` be linear equivalences and `G (μ, v) = B (μ, (A v).2)`, that is
+`G = B ∘ (id × snd ∘ A)`, whose kernel is the line `0 × A⁻¹ (K × 0)`. Suppose that `A` carries
+`op` to `u₁` times the orientation `[K][or]` of `K × R`, and that `B` carries `[K][or]` to `u₂`
+times `oq`, the index types being identified through `1 + dim R = dim P = dim Q`. Then a vector
+`(μ, v)` spanning `ker G` is a positive basis of the orientation induced on `ker G` by `[K][op]`
+and `oq`, subspace first, exactly when `-u₁ u₂ (A v).1 > 0`.
+
+For a family of pairs of pseudo-gradients `(X₀, X₁)` along maps `Φ λ`, `A` is the comparison map
+of a trajectory of `X₀` from `p` to `a`, and `B` that of a point of the parametrized intersection
+from `a` to `r`, which reads a parameter velocity and the unstable directions of `a`; when both are
+isomorphisms, `u₁` and `u₂` are their signs. The map `G` is then the limit of the comparison maps
+of the points of the parametrized intersection from `p` to `r` close to the configuration they
+form, broken at the source. The sign `-1` is that of exchanging the two lines `K`, the parameter
+line and the direction of `f₀` at `p`. -/
+theorem basis_orientation_eq_shortExactLeft_ker_comp_prodMap_snd_iff {m n : ℕ}
+    (A : P ≃ₗ[K] K × R) (B : (K × R) ≃ₗ[K] Q) (hGA : ∀ w, G w = B (w.1, (A w.2).2))
+    (hG : Function.Surjective G) (hk : finrank K (ker G) = 1) (hR : finrank K R = c)
+    (hm : 1 + c = m) (hn : 1 + c = n) (hc : finrank K Q = n) (op : Orientation K P (Fin m))
+    (or : Orientation K R (Fin c)) (oq : Orientation K Q (Fin n)) {u₁ u₂ : Kˣ}
+    (h₁ : map (Fin m) A op =
+      u₁ • reindex K (K × R) (finCongr hm)
+        ((Basis.singleton (Fin 1) K).orientation.prod or (finrank_self K) hR))
+    (h₂ : map (Fin (1 + c)) B
+      ((Basis.singleton (Fin 1) K).orientation.prod or (finrank_self K) hR) =
+        u₂ • reindex K Q (finCongr hn.symm) oq)
+    (b : Basis (Fin 1) K (ker G)) :
+    b.orientation = shortExactLeft (Submodule.injective_subtype _) (exact_subtype_ker_map G) hG
+        hk hc (reindex K (K × P) (finCongr (by omega))
+          ((Basis.singleton (Fin 1) K).orientation.prod op (finrank_self K)
+            (A.finrank_eq.trans (by rw [finrank_prod, finrank_self, hR, hm])))) oq ↔
+      0 < -((u₁ * u₂ : Kˣ) : K) * (A (b 0 : K × P).2).1 := by
+  subst hm hn
+  simp only [finCongr_refl, reindex_refl, Equiv.refl_apply] at h₁ h₂ ⊢
+  -- `id × A` carries `[K][op]` to `u₁ [K][K][or]`.
+  set A' := (LinearEquiv.refl K K).prodCongr A
+  have hA' : map (Fin (1 + (1 + c))) A'
+      ((Basis.singleton (Fin 1) K).orientation.prod op (finrank_self K)
+        (A.finrank_eq.trans (by rw [finrank_prod, finrank_self, hR]))) =
+      u₁ • (Basis.singleton (Fin 1) K).orientation.prod
+        ((Basis.singleton (Fin 1) K).orientation.prod or (finrank_self K) hR) (finrank_self K)
+        (by rw [finrank_prod, finrank_self, hR]) := by
+    rw [map_prod, map_refl, Equiv.refl_apply, h₁, prod_units_smul_right]
+  -- Exchanging the two lines, `σ (s, (t, w)) = (t, (s, w))`, reverses the orientation.
+  have hσ := map_prodAssoc_symm_trans_prodComm_prod (Basis.singleton (Fin 1) K).orientation
+    (Basis.singleton (Fin 1) K).orientation or (finrank_self K) (finrank_self K) hR
+  set σ := ((LinearEquiv.prodAssoc K K K R).symm.trans
+    ((LinearEquiv.prodComm K K K).prodCongr (LinearEquiv.refl K R))).trans
+    (LinearEquiv.prodAssoc K K K R)
+  -- So `D = σ ∘ (id × A)`, with `D (μ, v) = ((A v).1, (μ, (A v).2))`, has `G = B ∘ snd ∘ D`.
+  have hD (w : K × P) : (A'.trans σ) w = ((A w.2).1, (w.1, (A w.2).2)) := by
+    simp [A', σ]
+  have h : map (Fin (1 + (1 + c))) (A'.trans σ)
+      ((Basis.singleton (Fin 1) K).orientation.prod op (finrank_self K)
+        (A.finrank_eq.trans (by rw [finrank_prod, finrank_self, hR]))) =
+      (-u₁) • (Basis.singleton (Fin 1) K).orientation.prod
+        ((Basis.singleton (Fin 1) K).orientation.prod or (finrank_self K) hR) (finrank_self K)
+        (B.finrank_eq.trans hc) := by
+    rw [Orientation.map_trans A' σ, hA', map_units_smul, hσ]
+    simp only [reindex_refl, finCongr_refl, Equiv.refl_apply, smul_smul]
+    congr 1
+    simp
+  rw [basis_orientation_eq_shortExactLeft_ker_comp_snd_iff (A'.trans σ) B
+    (fun w ↦ by rw [hGA, hD]) hG hk hc _ _ oq h h₂ b, hD]
+  simp
+
+end FamilySourceBroken
 
 /-! ### Breaking at the target of a pair -/
 

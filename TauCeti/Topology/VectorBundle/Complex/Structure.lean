@@ -76,7 +76,9 @@ nowhere opposite.
   structure on `J.Fiber` with model fibre `G`, which gives the instances
   `FiberBundle G J.Fiber` and `VectorBundle ℂ G J.Fiber`.
 * `TauCeti.Bundle.ContinuousComplexStructure.totalSpaceHomeomorph`: the total space of `J.Fiber`
-  is homeomorphic to that of `V`, by the identity on fibres.
+  is homeomorphic to that of `V`, by the identity on fibres, so
+  `TauCeti.Bundle.ContinuousComplexStructure.continuous_totalSpaceMk_fiberEquiv_symm`: a family of
+  vectors continuous into the total space of `V` is continuous into that of `J.Fiber`.
 * `TauCeti.Bundle.ContinuousComplexStructure.fiberCongr`: the complex linear isomorphisms
   `J₀ b + J₁ b` between the fibres of nowhere opposite complex structures.
 * `TauCeti.Bundle.ContinuousComplexStructure.fiberEquivOfIntertwines`: real linear isomorphisms
@@ -751,6 +753,14 @@ theorem totalSpaceHomeomorph_apply (p : TotalSpace G J.Fiber) :
 theorem totalSpaceHomeomorph_symm_apply (p : TotalSpace F V) :
     (J.totalSpaceHomeomorph G).symm p = ⟨p.proj, (J.fiberEquiv p.proj).symm p.snd⟩ :=
   bundleHomeomorph_apply _ _ p
+
+/-- A family of vectors of `V` along a map `g`, continuous into the total space of `V`, is
+continuous into the total space of the complex vector bundle `J.Fiber`. -/
+theorem continuous_totalSpaceMk_fiberEquiv_symm {Z : Type*} [TopologicalSpace Z] {g : Z → B}
+    {w : ∀ z, V (g z)} (hw : Continuous fun z ↦ TotalSpace.mk' F (g z) (w z)) :
+    Continuous fun z ↦ TotalSpace.mk' G (g z) ((J.fiberEquiv (g z)).symm (w z)) :=
+  ((J.totalSpaceHomeomorph G).symm.continuous.comp hw).congr fun z ↦ by
+    rw [Function.comp_apply, totalSpaceHomeomorph_symm_apply]
 
 section FiberCongr
 

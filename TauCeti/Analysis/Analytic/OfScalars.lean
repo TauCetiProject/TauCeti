@@ -38,8 +38,9 @@ converges on the punctured disc `0 < ‖z - z₀‖ < r` has radius at least `r`
 positive radius (`FormalMultilinearSeries.ofScalars_radius_pos_of_bound`), and two scalar series
 of positive radius whose sums agree near `0` have the same coefficients
 (`FormalMultilinearSeries.ofScalars_coeff_eq_of_sum_eventuallyEq`); over any nontrivially normed
-field, complete or not, two scalar series that converge at every point to the same function have
-the same coefficients (`TauCeti.eq_of_forall_hasSum_mul_pow`).
+field, complete or not, two scalar series that converge on a disc `‖z‖ < r` with `r > 0` to the
+same function have the same coefficients (`TauCeti.eq_of_forall_norm_lt_hasSum_mul_pow`; for
+convergence at every point, `TauCeti.eq_of_forall_hasSum_mul_pow`).
 
 In any normed `𝕜`-algebra `A` with summable geometric series (not necessarily commutative), the
 higher geometric series `∑ₙ C(n + k, k) xⁿ` has convergence radius at least `1`
@@ -377,22 +378,32 @@ theorem le_radius_ofScalars_of_summable_sub {𝕜 : Type*} [DenselyNormedField �
     simpa using h (z + z₀) (by simpa using hz0) (by simpa using eNorm_lt_ofReal_iff.1 hz)
 
 open FormalMultilinearSeries in
+/-- **Uniqueness of coefficients on a disc.** Two scalar power series that converge on the disc
+`‖z‖ < r`, for some `r > 0`, to the same function have the same coefficients. -/
+theorem eq_of_forall_norm_lt_hasSum_mul_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {a b : ℕ → 𝕜} {f : 𝕜 → 𝕜} {r : ℝ} (hr : 0 < r)
+    (ha : ∀ z, ‖z‖ < r → HasSum (fun n ↦ a n * z ^ n) (f z))
+    (hb : ∀ z, ‖z‖ < r → HasSum (fun n ↦ b n * z ^ n) (f z)) : a = b := by
+  obtain ⟨z₀, hz₀, hz₀r⟩ := NormedField.exists_norm_lt 𝕜 hr
+  have series {c : ℕ → 𝕜} (hc : ∀ z, ‖z‖ < r → HasSum (fun n ↦ c n * z ^ n) (f z)) :
+      HasFPowerSeriesAt f (ofScalars 𝕜 c) 0 := by
+    refine ⟨‖z₀‖₊, ?_, by simpa using hz₀, fun {z} hz ↦ ?_⟩
+    · exact (ofScalars 𝕜 c).le_radius_of_tendsto (l := 0)
+        (by simpa [ofScalars_norm] using (hc z₀ hz₀r).summable.tendsto_atTop_zero.norm)
+    · have hz' : ‖z‖ < r := by
+        rw [Metric.mem_eball, edist_zero_right, eNorm_lt_coe] at hz
+        exact (NNReal.coe_lt_coe.2 hz).trans hz₀r
+      simpa only [zero_add, ofScalars_apply_eq, smul_eq_mul] using hc z hz'
+  exact ofScalars_series_injective 𝕜 𝕜 ((series ha).eq_formalMultilinearSeries (series hb))
+
 /-- **Uniqueness of coefficients.** Two scalar power series that converge at every point of the
 field to the same function have the same coefficients. Unlike
 `FormalMultilinearSeries.ofScalars_coeff_eq_of_sum_eventuallyEq`, this needs no completeness of
 the field. -/
 theorem eq_of_forall_hasSum_mul_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] {a b : ℕ → 𝕜}
     {f : 𝕜 → 𝕜} (ha : ∀ z, HasSum (fun n ↦ a n * z ^ n) (f z))
-    (hb : ∀ z, HasSum (fun n ↦ b n * z ^ n) (f z)) : a = b := by
-  have series {c : ℕ → 𝕜} (hc : ∀ z, HasSum (fun n ↦ c n * z ^ n) (f z)) :
-      HasFPowerSeriesAt f (ofScalars 𝕜 c) 0 := by
-    refine ⟨1, ?_, by norm_num, ?_⟩
-    · have h := (ofScalars 𝕜 c).le_radius_of_tendsto (r := 1) (l := 0)
-        (by simpa [ofScalars_norm] using (hc 1).summable.tendsto_atTop_zero.norm)
-      rwa [ENNReal.coe_one] at h
-    · intro z _
-      simpa only [zero_add, ofScalars_apply_eq, smul_eq_mul] using hc z
-  exact ofScalars_series_injective 𝕜 𝕜 ((series ha).eq_formalMultilinearSeries (series hb))
+    (hb : ∀ z, HasSum (fun n ↦ b n * z ^ n) (f z)) : a = b :=
+  eq_of_forall_norm_lt_hasSum_mul_pow one_pos (fun z _ ↦ ha z) fun z _ ↦ hb z
 
 /-- The scalar multilinear series `∑ₙ C(n + k, k) xⁿ` in any normed `𝕜`-algebra `A` has radius of
 convergence at least `1`. -/
