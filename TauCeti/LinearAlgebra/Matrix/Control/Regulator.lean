@@ -208,29 +208,33 @@ theorem valueMatrix_of_lt (h : k < N) :
 theorem valueMatrix_self : valueMatrix A B Q R S N N = S :=
   valueMatrix_of_le le_rfl
 
-/-- A property of matrices that holds at `S` and is preserved by the control Riccati maps at the
-times `k < N` holds for every cost-to-go matrix. -/
-private theorem valueMatrix_induction {p : Matrix n n ℝ → Prop} (hS : p S)
-    (hstep : ∀ k < N, ∀ P, p P → p (riccatiMap (A k)ᵀ (B k)ᵀ (Q k) (R k) P)) (k : ℕ) :
-    p (valueMatrix A B Q R S N k) := by
+/-- Backward induction on the cost-to-go matrices: a time-indexed property that holds at `S` for
+every `k ≥ N`, and passes from the matrix at time `k + 1` to its image under the control Riccati
+map at each time `k < N`, holds for every cost-to-go matrix. -/
+private theorem valueMatrix_induction {p : ℕ → Matrix n n ℝ → Prop} (hS : ∀ k, N ≤ k → p k S)
+    (hstep : ∀ k < N, p (k + 1) (valueMatrix A B Q R S N (k + 1)) →
+      p k (riccatiMap (A k)ᵀ (B k)ᵀ (Q k) (R k) (valueMatrix A B Q R S N (k + 1))))
+    (k : ℕ) : p k (valueMatrix A B Q R S N k) := by
   obtain ⟨j, hj⟩ : ∃ j, N - k = j := ⟨_, rfl⟩
   induction j generalizing k with
-  | zero => rwa [valueMatrix_of_le (by omega)]
+  | zero => rw [valueMatrix_of_le (by omega)]; exact hS k (by omega)
   | succ j ih =>
     rw [valueMatrix_of_lt (by omega)]
-    exact hstep k (by omega) _ (ih (k + 1) (by omega))
+    exact hstep k (by omega) (ih (k + 1) (by omega))
 
 /-- If `S` and every `Q k` and `R k` with `k < N` are symmetric, so is every cost-to-go
 matrix. -/
 theorem isSymm_valueMatrix (hS : S.IsSymm) (hQ : ∀ k < N, (Q k).IsSymm)
     (hR : ∀ k < N, (R k).IsSymm) (k : ℕ) : (valueMatrix A B Q R S N k).IsSymm :=
-  valueMatrix_induction hS (fun k hk _ hP => hP.riccatiMap (hQ k hk) (hR k hk) _ _) k
+  valueMatrix_induction (p := fun _ P => P.IsSymm) (fun _ _ => hS)
+    (fun k hk hP => hP.riccatiMap (hQ k hk) (hR k hk) _ _) k
 
 /-- If `S` and every `Q k` and `R k` with `k < N` are positive semidefinite, so is every
 cost-to-go matrix. -/
 theorem posSemidef_valueMatrix (hS : S.PosSemidef) (hQ : ∀ k < N, (Q k).PosSemidef)
     (hR : ∀ k < N, (R k).PosSemidef) (k : ℕ) : (valueMatrix A B Q R S N k).PosSemidef :=
-  valueMatrix_induction hS (fun k hk _ hP => hP.riccatiMap (hQ k hk) (hR k hk) _ _) k
+  valueMatrix_induction (p := fun _ P => P.PosSemidef) (fun _ _ => hS)
+    (fun k hk hP => hP.riccatiMap (hQ k hk) (hR k hk) _ _) k
 
 /-- If `S` and every `Q k` with `k < N` are positive semidefinite and every `R k` with `k < N` is
 positive definite, then every `R k + B kᵀ P (k+1) B k` with `k < N` is positive definite. -/
@@ -247,12 +251,10 @@ theorem valueMatrix_const (A : Matrix n n ℝ) (B : Matrix n m ℝ) (Q : Matrix 
     (R : Matrix m m ℝ) (S : Matrix n n ℝ) (N k : ℕ) :
     valueMatrix (fun _ => A) (fun _ => B) (fun _ => Q) (fun _ => R) S N k =
       (riccatiMap Aᵀ Bᵀ Q R)^[N - k] S := by
-  obtain ⟨j, hj⟩ : ∃ j, N - k = j := ⟨_, rfl⟩
-  induction j generalizing k with
-  | zero => rw [valueMatrix_of_le (by omega), hj, Function.iterate_zero_apply]
-  | succ j ih =>
-    rw [valueMatrix_of_lt (by omega), ih (k + 1) (by omega), hj, Function.iterate_succ_apply',
-      show N - (k + 1) = j by omega]
+  refine valueMatrix_induction (p := fun k P => P = (riccatiMap Aᵀ Bᵀ Q R)^[N - k] S)
+    (fun k hk => by rw [Nat.sub_eq_zero_of_le hk, Function.iterate_zero_apply])
+    (fun k hk hP => ?_) k
+  rw [hP, show N - k = N - (k + 1) + 1 by omega, Function.iterate_succ_apply']
 
 end ValueMatrix
 
@@ -303,18 +305,11 @@ theorem lqCost_eq_add_sum (hS : S.IsSymm) (hQ : ∀ k < N, (Q k).IsSymm)
 private theorem isSymm_of_isSymm_add (hS : S.IsSymm) (hQ : ∀ k < N, (Q k).IsSymm)
     (hM : ∀ k < N, (R k + (B k)ᵀ * valueMatrix A B Q R S N (k + 1) * B k).IsSymm) :
     ∀ k < N, (R k).IsSymm := by
-  have hP : ∀ k, (valueMatrix A B Q R S N k).IsSymm ∧ (k < N → (R k).IsSymm) := by
-    intro k
-    obtain ⟨j, hj⟩ : ∃ j, N - k = j := ⟨_, rfl⟩
-    induction j generalizing k with
-    | zero => exact ⟨by rwa [valueMatrix_of_le (by omega)], fun hk => by omega⟩
-    | succ j ih =>
-      have hk : k < N := by omega
-      have hRk : (R k).IsSymm := by
-        simpa using (hM k hk).sub ((ih (k + 1) (by omega)).1.mul_mul_transpose (B k)ᵀ)
-      refine ⟨?_, fun _ => hRk⟩
-      rw [valueMatrix_of_lt hk]
-      exact (ih (k + 1) (by omega)).1.riccatiMap (hQ k hk) hRk _ _
+  have hP := valueMatrix_induction (A := A) (B := B) (Q := Q) (R := R)
+    (p := fun k P => P.IsSymm ∧ (k < N → (R k).IsSymm))
+    (fun k hk => ⟨hS, fun h => absurd h (Nat.not_lt.2 hk)⟩) (fun k hk ih => by
+      have hRk : (R k).IsSymm := by simpa using (hM k hk).sub (ih.1.mul_mul_transpose (B k)ᵀ)
+      exact ⟨ih.1.riccatiMap (hQ k hk) hRk _ _, fun _ => hRk⟩)
   exact fun k hk => (hP k).2 hk
 
 /-- Under the hypotheses of the regulator theorem the cost of an input is `x₀ᵀ P 0 x₀` plus a sum
