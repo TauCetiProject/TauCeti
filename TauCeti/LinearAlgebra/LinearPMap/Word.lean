@@ -393,13 +393,11 @@ theorem isInvariant_wordPMap {S : I → E →ₗ.[R] E} {D : Submodule R E}
   exact hyD
 
 /-- The native restriction of a word to a common invariant submodule is everywhere defined. -/
-@[simp]
 theorem wordPMap_restrict_domain {S : I → E →ₗ.[R] E} {D : Submodule R E}
     (hD : ∀ i, D ≤ (S i).domain) (hinv : ∀ i, (S i).IsInvariant D) (w : List I) :
     ((wordPMap S w).restrict (isInvariant_wordPMap hD hinv w).apply_mem).domain = ⊤ := by
-  ext x
-  simp only [mem_restrict_domain, Submodule.mem_top, iff_true, domain_wordPMap]
-  exact le_wordDomain hD hinv w x.property
+  apply (restrict_domain_eq_top_iff (isInvariant_wordPMap hD hinv w).apply_mem).mpr
+  exact le_wordDomain hD hinv w
 
 /-- The native invariant-submodule restriction evaluates to the original word value in E. -/
 theorem applyWord_eq_some_coe_restrict_wordPMap

@@ -34,6 +34,8 @@ along an orthogonal decomposition of the space.
 
 * `LinearPMap.mem_restrict_domain` and `LinearPMap.coe_restrict_apply`: the domain and the action
   of a restriction.
+* `LinearPMap.restrict_domain_eq_top_iff`: the restriction is everywhere defined exactly when
+  its source submodule is contained in the original domain.
 * `LinearPMap.graph_restrict`: the graph of a restriction is the preimage of the graph of `A`.
 * `LinearPMap.isInvariant_toPMap_top_iff`: for an everywhere-defined map, invariance is membership
   in `Module.End.invtSubmodule`.
@@ -94,6 +96,20 @@ theorem restrict_domain : (A.restrict hUV).domain = A.domain.comap U.subtype :=
 @[simp]
 theorem mem_restrict_domain {x : U} : x ∈ (A.restrict hUV).domain ↔ (x : E) ∈ A.domain := by
   rw [restrict_domain, Submodule.mem_comap, Submodule.subtype_apply]
+
+/-- A restriction is everywhere defined exactly when its source submodule lies in the original
+domain. No invariance or linearity beyond the semilinear restriction is needed. -/
+theorem restrict_domain_eq_top_iff : (A.restrict hUV).domain = ⊤ ↔ U ≤ A.domain := by
+  constructor
+  · intro h x hx
+    have hx' : (⟨x, hx⟩ : U) ∈ (A.restrict hUV).domain := by
+      rw [h]
+      exact Submodule.mem_top
+    exact (mem_restrict_domain hUV).mp hx'
+  · intro h
+    ext x
+    simp only [mem_restrict_domain, Submodule.mem_top, iff_true]
+    exact h x.property
 
 /-- The restriction acts as the original partial linear map. -/
 @[simp]
