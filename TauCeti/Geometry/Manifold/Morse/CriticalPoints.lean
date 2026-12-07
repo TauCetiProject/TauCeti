@@ -20,6 +20,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.RegularValue.Open
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The critical set of a real function on a manifold
@@ -95,6 +96,8 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
 * `TauCeti.IsMorse.exists_lt_lt_forall_mem_Ioo`: on a compact manifold, for `a < b` there are
   levels `a < c₂ < c₁ < b` such that every critical value strictly between `a` and `b` lies
   strictly between `c₂` and `c₁`.
+* `TauCeti.IsMorse.exists_lt_forall_mem_Ioo_of_Ioo_subset_closure_range`: the same with the two
+  levels taken from a family of levels dense in `(a, b)`.
 * `TauCeti.IsMorse.exists_lt_forall_lt` and `TauCeti.IsMorse.exists_gt_forall_gt`: on a compact
   manifold, below (respectively above) any value there is a level separating it from the critical
   values below (respectively above) it.
@@ -681,6 +684,25 @@ theorem IsMorse.exists_lt_lt_forall_mem_Ioo [CompactSpace M] (hf : IsMorse I f) 
   have h₁ := T.min'_le _ (hmem hx hxab)
   have h₂ := T.le_max' _ (hmem hx hxab)
   constructor <;> linarith [hmin.1, hmax.2]
+
+/-- **Two levels of a dense family separating the critical values.** For a Morse function on a
+compact manifold, `a < b`, and a family of levels `c i` dense in `(a, b)`, there are two levels
+`a < c j₂ < c j₁ < b` of the family such that every critical value strictly between `a` and `b`
+lies strictly between `c j₂` and `c j₁`. This is `IsMorse.exists_lt_lt_forall_mem_Ioo` with the
+levels taken from the family. -/
+theorem IsMorse.exists_lt_forall_mem_Ioo_of_Ioo_subset_closure_range [CompactSpace M] {ι : Type*}
+    {c : ι → ℝ} (hf : IsMorse I f) {a b : ℝ} (hab : a < b)
+    (hdense : Ioo a b ⊆ closure (range c)) :
+    ∃ j₁ j₂ : c ⁻¹' Ioo a b, c j₂ < c j₁ ∧
+      ∀ x ∈ criticalPoints I f, f x ∈ Ioo a b → f x ∈ Ioo (c j₂) (c j₁) := by
+  obtain ⟨c₁, c₂, ha₂, h₂₁, h₁b, hgap⟩ := hf.exists_lt_lt_forall_mem_Ioo hab
+  obtain ⟨i₁, hi₁⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range h₁b
+    ((Ioo_subset_Ioo_left (ha₂.trans h₂₁).le).trans hdense)
+  obtain ⟨i₂, hi₂⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range ha₂
+    ((Ioo_subset_Ioo_right (h₂₁.trans h₁b).le).trans hdense)
+  exact ⟨⟨i₁, (ha₂.trans h₂₁).trans hi₁.1, hi₁.2⟩, ⟨i₂, hi₂.1, hi₂.2.trans (h₂₁.trans h₁b)⟩,
+    hi₂.2.trans (h₂₁.trans hi₁.1), fun x hx hxv ↦
+      ⟨hi₂.2.trans (hgap x hx hxv).1, (hgap x hx hxv).2.trans hi₁.1⟩⟩
 
 /-- **A level just below a value.** For a Morse function on a compact manifold, below any value
 `v` some level `c < v` lies above every critical value below `v`. -/

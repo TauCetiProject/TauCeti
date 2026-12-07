@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Gluing
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace
 import TauCeti.Geometry.Manifold.Morse.Gluing.Compactification
 import TauCeti.Geometry.Manifold.Morse.Stable.Stratum
-import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The collar of the boundary of the index-two trajectory spaces
@@ -57,8 +56,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `exists_mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords_of_notMem`: in index
   difference two, a broken trajectory that is not unbroken breaks once, at a critical point of
   the intermediate index.
-* `TauCeti.IsMorse.exists_lt_forall_mem_Ioo_of_Ioo_subset_closure_range`: two levels of a dense
-  family separating the critical values in an interval from its ends.
 * `exists_homeomorph_closure_morseTrajectoryPairs`: in index difference two, reading two separating
   levels is a homeomorphism from the trajectory space onto the compactified space of trajectory
   pairs, carrying the boundary onto the broken pairs.
@@ -148,25 +145,6 @@ theorem exists_mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords_of_notMem
 /-! ### Reading the index-two trajectory space on two levels -/
 
 variable {c : ι → ℝ} {p r : criticalPoints 𝓘(ℝ, E) f} {j₁ j₂ : c ⁻¹' Ioo (f r) (f p)}
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- **Two levels of a dense family separating the critical values.** For a Morse function on a
-compact manifold, `a < b`, and a family of levels `c i` dense in `(a, b)`, there are two levels
-`a < c j₂ < c j₁ < b` of the family such that every critical value strictly between `a` and `b`
-lies strictly between `c j₂` and `c j₁`. These are the two levels on which the index-two
-trajectory space is read (`exists_homeomorph_closure_morseTrajectoryPairs`). -/
-theorem _root_.TauCeti.IsMorse.exists_lt_forall_mem_Ioo_of_Ioo_subset_closure_range
-    (hf : IsMorse 𝓘(ℝ, E) f) {a b : ℝ} (hab : a < b) (hdense : Ioo a b ⊆ closure (range c)) :
-    ∃ j₁ j₂ : c ⁻¹' Ioo a b, c j₂ < c j₁ ∧
-      ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f x ∈ Ioo a b → f x ∈ Ioo (c j₂) (c j₁) := by
-  obtain ⟨c₁, c₂, ha₂, h₂₁, h₁b, hgap⟩ := hf.exists_lt_lt_forall_mem_Ioo hab
-  obtain ⟨i₁, hi₁⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range h₁b
-    ((Ioo_subset_Ioo_left (ha₂.trans h₂₁).le).trans hdense)
-  obtain ⟨i₂, hi₂⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range ha₂
-    ((Ioo_subset_Ioo_right (h₂₁.trans h₁b).le).trans hdense)
-  exact ⟨⟨i₁, (ha₂.trans h₂₁).trans hi₁.1, hi₁.2⟩, ⟨i₂, hi₂.1, hi₂.2.trans (h₂₁.trans h₁b)⟩,
-    hi₂.2.trans (h₂₁.trans hi₁.1), fun x hx hxv ↦
-      ⟨hi₂.2.trans (hgap x hx hxv).1, (hgap x hx hxv).2.trans hi₁.1⟩⟩
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- Critical points whose Morse indices differ by two are distinct. -/
