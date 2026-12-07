@@ -42,7 +42,8 @@ the level `μ⁻¹(S°)` along which the symplectic cross-section theorem applie
 * **It contains the fibres over the open star of `p`.** If `μ(x) = B q` for a point `q ∈ t` with
   `α_i(q) ≠ 0` whenever `α_i(p) ≠ 0`, that is for `q` in every open face of the chamber whose
   closure contains `p`, then `x ∈ Y_p`
-  (`TauCeti.SmoothTwoForm.IsMomentMap.mem_kirillovOpens_of_apply_eq`): `B q` vanishes on `𝔪_p`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq`):
+  `B q` vanishes on `𝔪_p`
   (`TauCeti.IsRootPlaneDecomposition.apply_mem_dualAnnihilator_biSup`), and its Kirillov form is
   nondegenerate on the planes of the roots not vanishing at `q`
   (`TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero_of_mem_biSup`). In
@@ -58,10 +59,12 @@ the level `μ⁻¹(S°)` along which the symplectic cross-section theorem applie
   `𝔤_p` is tangent to `Y_p`, on which `μ` takes values in the covectors vanishing on `𝔪_p`.
 
 For a regular `p`, `𝔪_p` is the sum of all root planes, and `Y_p` contains the principal
-cross-section `μ⁻¹(B(C°))` over the open chamber `C°`. The group-level comparison, that an element
-of `G` carrying a point of `Y_p` over the closed chamber into it fixes `B p`, is
+cross-section `μ⁻¹(B(C°))` over the open chamber `C°`. The group-level comparison for the fibres
+of `Y_p` over the open star of `p` is
 `TauCeti.IsRootPlaneDecomposition.mem_stabilizer_of_apply_smul_eq_of_forall_apply_ne_zero`, in
-`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.CrossSection`.
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.CrossSection`: if `μ(y) = B q` for a
+point `q` of the closed chamber in the open star of `p`, and an element `g` of `G` carries `y` to a
+point with `μ(g • y) = B q'` for `q'` in the closed chamber, then `g` fixes `B p`.
 
 ## Main definitions
 
@@ -73,8 +76,8 @@ of `G` carrying a point of `Y_p` over the closed chamber into it fixes `B p`, is
 * `isSymplecticSubmanifoldEmbedding_coe_crossSection_kirillovOpens`, in the namespace
   `TauCeti.SmoothTwoForm.IsMomentMap`: the cross-section of `μ` along `S` in its Kirillov locus is
   a symplectic submanifold.
-* `TauCeti.SmoothTwoForm.IsMomentMap.mem_kirillovOpens_of_apply_eq`: the cross-section at `p`
-  contains the fibres of `μ` over the open star of `p`.
+* `TauCeti.SmoothTwoForm.IsMomentMap.mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq`:
+  the cross-section at `p` contains the fibres of `μ` over the open star of `p`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.map_eval_ker_ad_le_range_mfderiv_coe_crossSection`: the orbit
   directions of the centralizer of `p` are tangent to the cross-sections along `𝔪_p`.
 
@@ -131,14 +134,6 @@ theorem mem_kirillovOpens (h : σ.IsMomentMap a μ) {x : M} :
     x ∈ h.kirillovOpens S ↔ ∀ Z ∈ S, (∀ Z' ∈ S, μ x ⁅Z, Z'⁆ = 0) → Z = 0 :=
   Iff.rfl
 
-/-- At every point of the cross-section along `S` in the Kirillov locus, the Kirillov form of
-`μ(x)` is nondegenerate on `S`: the hypothesis on the Kirillov form of
-`TauCeti.SmoothTwoForm.IsMomentMap.isSymplecticSubmanifoldEmbedding_coe_crossSection`. -/
-theorem forall_eq_zero_of_mem_kirillovOpens (h : σ.IsMomentMap a μ) :
-    ∀ x ∈ h.kirillovOpens S, μ x ∈ S.dualAnnihilator →
-      ∀ Z ∈ S, (∀ Z' ∈ S, μ x ⁅Z, Z'⁆ = 0) → Z = 0 :=
-  fun _ hx _ ↦ h.mem_kirillovOpens.1 hx
-
 /-- **The symplectic cross-section along a subspace.** Suppose `σ` is nondegenerate, and the cocycle
 of `μ` vanishes at every point `x` of the Kirillov locus along `S` with `μ(x) ∈ S°`, as it does for
 a coadjoint-equivariant moment map. Then the cross-section `{x ∈ kirillovOpens S | μ(x) ∈ S°}`,
@@ -149,10 +144,11 @@ theorem isSymplecticSubmanifoldEmbedding_coe_crossSection_kirillovOpens [FiniteD
     (hc : ∀ x ∈ h.kirillovOpens S, μ x ∈ S.dualAnnihilator → σ.momentCocycle a μ x = 0)
     (hn : finrank ℝ E - finrank ℝ S = n) :
     letI := h.crossSectionChartedSpace (h.forall_surjective_dualRestrict_comp_differential hσ hc
-      h.forall_eq_zero_of_mem_kirillovOpens) hn
+      fun _ hx _ ↦ h.mem_kirillovOpens.1 hx) hn
     hσ.IsSymplecticSubmanifoldEmbedding 𝓘(ℝ, Fin n → ℝ)
       (Subtype.val : {x : M // x ∈ h.kirillovOpens S ∧ μ x ∈ S.dualAnnihilator} → M) :=
-  h.isSymplecticSubmanifoldEmbedding_coe_crossSection hσ hc h.forall_eq_zero_of_mem_kirillovOpens hn
+  h.isSymplecticSubmanifoldEmbedding_coe_crossSection hσ hc
+    (fun _ hx _ ↦ h.mem_kirillovOpens.1 hx) hn
 
 /-! ### The cross-section at a point of `t` -/
 
@@ -167,7 +163,7 @@ If `μ(x) = B q` for a point `q ∈ t` at which no root of `s` vanishes, then `x
 cross-section `{x ∈ kirillovOpens 𝔪_s | μ(x) ∈ 𝔪_s°}` along `𝔪_s = ⨆ i ∈ s, P_i`. For
 `s = {i | α_i(p) ≠ 0}` this is the cross-section at `p`, and `q` ranges over the open star of
 `p`. -/
-theorem mem_kirillovOpens_of_apply_eq (h : σ.IsMomentMap a μ)
+theorem mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq (h : σ.IsMomentMap a μ)
     (hD : IsRootPlaneDecomposition B t α P J) (hB : B.lieInvariant 𝔤) {s : Set ι} {q : t}
     (hq : ∀ i ∈ s, α i q ≠ 0) {x : M} (hx : μ x = B q) :
     x ∈ h.kirillovOpens (⨆ i ∈ s, P i) ∧ μ x ∈ (⨆ i ∈ s, P i).dualAnnihilator := by

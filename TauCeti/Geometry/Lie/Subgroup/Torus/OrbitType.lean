@@ -355,6 +355,28 @@ theorem stabilizer_continuousAdjointRepresentation_eq_iff [CompactSpace G] [Conn
   exact le_of_lieSubalgebraOfSubgroup_le (isClosed_stabilizer_continuousAdjointRepresentation _)
     (isConnected_stabilizer_continuousAdjointRepresentation _).isPreconnected hTc h.le
 
+omit [T2Space G] [Finite ι] in
+/-- Pull a decomposition of the tangent Lie algebra `GroupLieAlgebra I G` for a separating form
+`B` back along evaluation at the identity: the pulled-back form on the left-invariant derivations
+is separating, and the pulled-back subspaces decompose for it with the same roots. -/
+private theorem comap_leftInvariantDerivation
+    {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)} {t : Submodule ℝ (GroupLieAlgebra I G)}
+    {α : ι → Dual ℝ t} {V : ι → Submodule ℝ (GroupLieAlgebra I G)}
+    {J : (i : ι) → Module.End ℝ (V i)} (hD : IsRootPlaneDecomposition B t α V J)
+    (hsep : B.SeparatingLeft) :
+    let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+      BoundarylessManifold.isInteriorPoint
+    IsRootPlaneDecomposition (B.compl₁₂ e.toLinearMap e.toLinearMap)
+        (t.map e.symm.toLinearEquiv.toLinearMap)
+        (fun i ↦ α i ∘ₗ (e.symm.toLinearEquiv.submoduleMap t).symm.toLinearMap)
+        (fun i ↦ (V i).map e.symm.toLinearEquiv.toLinearMap)
+        (fun i ↦ (e.symm.toLinearEquiv.submoduleMap (V i)).conj (J i)) ∧
+      (B.compl₁₂ e.toLinearMap e.toLinearMap).SeparatingLeft := by
+  intro e
+  refine ⟨hD.map e.symm fun x y ↦ by simp, fun x hx ↦ e.injective ?_⟩
+  rw [map_zero]
+  exact hsep _ fun y ↦ by simpa using hx (e.symm y)
+
 /-- **The stabilizer of a regular element of the tangent Lie algebra.** Let `T` be a torus of a
 compact connected Lie group, for instance a maximal torus, and decompose the tangent Lie algebra
 `GroupLieAlgebra I G` into the image `t` of `Lie(T)` and nonzero root planes with nonzero roots,
@@ -371,32 +393,19 @@ theorem stabilizer_adjointRepresentation_eq_iff [CompactSpace G] [ConnectedSpace
     (hD : IsRootPlaneDecomposition B t α V J) (hB : B.lieInvariant (GroupLieAlgebra I G))
     (hsep : B.SeparatingLeft) (hα : ∀ i, α i ≠ 0) (hV : ∀ i, V i ≠ ⊥) (X : t) :
     (adjointRepresentation ℝ I G).stabilizer (X : GroupLieAlgebra I G) = T ↔ ∀ i, α i X ≠ 0 := by
+  obtain ⟨hD', hsep'⟩ := hD.comap_leftInvariantDerivation hsep
   set e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
-  -- Pull the decomposition back to the left-invariant derivations along `e`.
-  set B' : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G) :=
-    B.compl₁₂ e.toLinearMap e.toLinearMap
-  have hD' := hD.map e.symm (B' := B') fun x y ↦ by simp [B']
   have ht' : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule =
       t.map e.symm.toLinearEquiv.toLinearMap := by
     rw [ht, ← Submodule.map_comp]
     convert (Submodule.map_id _).symm
     ext D
     simp
-  have hsep' : B'.SeparatingLeft := fun x hx ↦ e.injective <| by
-    rw [map_zero]
-    exact hsep _ fun y ↦ by simpa [B'] using hx (e.symm y)
-  set X' := e.symm.toLinearEquiv.submoduleMap t X
-  have hX' : (X' : LeftInvariantDerivation I G) = e.symm X :=
-    LinearEquiv.submoduleMap_apply _ _ _
   have key := hD'.stabilizer_continuousAdjointRepresentation_eq_iff hT ht' (hB.compl₁₂ e.toLieHom)
-    hsep' (fun i h ↦ hα i ?_) (fun i ↦ by simpa using hV i) X'
-  · -- The evaluation map produced by the stabilizer comparison is `e`, up to the proof that `1` is
-    -- an interior point; `show` states the cancellation with that proof left implicit.
-    rw [stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation, hX',
-      show leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G) _ (e.symm X) = X from
-        e.apply_symm_apply _] at key
-    simpa [X'] using key
+    hsep' (fun i h ↦ hα i ?_) (fun i ↦ by simpa using hV i) (e.symm.toLinearEquiv.submoduleMap t X)
+  · rw [stabilizer_adjointRepresentation_eq_stabilizer_continuousAdjointRepresentation]
+    simpa [e] using key
   · ext H
     simpa using LinearMap.congr_fun h (e.symm.toLinearEquiv.submoduleMap t H)
 
@@ -433,32 +442,15 @@ theorem stabilizer_adjointRepresentation_le_iff [CompactSpace G] [ConnectedSpace
     (adjointRepresentation ℝ I G).stabilizer (X : GroupLieAlgebra I G) ≤
         (adjointRepresentation ℝ I G).stabilizer (Y : GroupLieAlgebra I G) ↔
       ∀ i, α i X = 0 → α i Y = 0 := by
+  obtain ⟨hD', hsep'⟩ := hD.comap_leftInvariantDerivation hsep
   set e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
-  -- Pull the decomposition back to the left-invariant derivations along `e`.
-  set B' : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G) :=
-    B.compl₁₂ e.toLinearMap e.toLinearMap
-  have hD' := hD.map e.symm (B' := B') fun x y ↦ by simp [B']
-  have hsep' : B'.SeparatingLeft := fun x hx ↦ e.injective <| by
-    rw [map_zero]
-    exact hsep _ fun y ↦ by simpa [B'] using hx (e.symm y)
-  set X' := e.symm.toLinearEquiv.submoduleMap t X
-  set Y' := e.symm.toLinearEquiv.submoduleMap t Y
-  have hX' : (X' : LeftInvariantDerivation I G) = e.symm X :=
-    LinearEquiv.submoduleMap_apply _ _ _
-  have hY' : (Y' : LeftInvariantDerivation I G) = e.symm Y :=
-    LinearEquiv.submoduleMap_apply _ _ _
   have key := hD'.stabilizer_continuousAdjointRepresentation_le_iff (hB.compl₁₂ e.toLieHom)
-    hsep' (fun i ↦ by simpa using hV i) X' Y'
-  -- The evaluation map produced by the stabilizer comparison is `e`, up to the proof that `1` is
-  -- an interior point; `show` states the cancellation with that proof left implicit.
-  rw [stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation,
-    stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation, hX', hY',
-    show leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G) _ (e.symm X) = X from
-      e.apply_symm_apply _,
-    show leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G) _ (e.symm Y) = Y from
-      e.apply_symm_apply _] at key
-  simpa [X', Y'] using key
+    hsep' (fun i ↦ by simpa using hV i) (e.symm.toLinearEquiv.submoduleMap t X)
+    (e.symm.toLinearEquiv.submoduleMap t Y)
+  rw [stabilizer_adjointRepresentation_eq_stabilizer_continuousAdjointRepresentation,
+    stabilizer_adjointRepresentation_eq_stabilizer_continuousAdjointRepresentation]
+  simpa [e] using key
 
 /-- **Comparing coadjoint stabilizers of torus covectors.** For a compact connected Lie group,
 decompose the tangent Lie algebra into `t` and nonzero root planes, for a separating
