@@ -41,7 +41,8 @@ proves:
   (`PeriodPair.IsNormalizedPointed.monomialSection_eq_mul_translatedTheta_pow`), and expand
   `θ^m y^e P(x)`
   (`PeriodPair.IsNormalizedPointed.translatedTheta_pow_mul_translatedY_pow_mul_eval_eq_sum`);
-* the theta space of degree one of `θ` is the line `ℂ θ`
+* theta functions of degree `0` are constant (`PeriodPair.eq_const_of_mem_thetaSpace_zero`), and
+  the theta space of degree one of `θ` is the line `ℂ θ`
   (`PeriodPair.thetaSpace_eq_span_translatedTheta`), and the theta space of degree `m` is spanned
   by the monomial sections with `c ≤ 1` and `a + 2 b + 3 c = m`
   (`PeriodPair.IsNormalizedPointed.thetaSpace_eq_span_monomialSection`), by induction on `m`:
@@ -250,6 +251,12 @@ theorem thetaSpace_eq_span_translatedTheta (L : PeriodPair) {t : ℂ} (ht : t �
   have h0 : L.translatedTheta t 0 = 0 := by rw [hθ, Pi.zero_apply]
   exact ht (by simpa using (L.translatedTheta_eq_zero_iff ht).mp h0)
 
+/-- A theta function of degree `0` (for the zero datum) is a periodic entire function, hence
+constant. -/
+theorem eq_const_of_mem_thetaSpace_zero (L : PeriodPair) {f : ℂ → ℂ}
+    (hf : f ∈ (0 : TauCeti.AppellHumbertData L.lattice).thetaSpace) (z : ℂ) : f z = f 0 := by
+  simpa using TauCeti.AppellHumbertData.apply_smul_of_riemannForm_nonpos hf 1 (by simp) z
+
 /-- Multiplication by `θ = L.translatedTheta t` maps the span of the monomial sections with
 `c ≤ 1` and `a + 2 b + 3 c = m` into the span of those with `a + 2 b + 3 c = m + 1`. -/
 theorem mul_translatedTheta_mem_span_monomialSection (L : PeriodPair) {t a₁ : ℂ} {m : ℕ}
@@ -336,13 +343,11 @@ theorem thetaSpace_eq_span_monomialSection (h : L.IsNormalizedPointed t a₁) (m
     exact h.monomialSection_mem_thetaSpace a b c
   induction m using Nat.twoStepInduction with
   | zero =>
-    -- a section of degree `0` is a periodic entire function, hence constant
     intro f hf
     rw [zero_smul] at hf
-    have hconst : f = f 0 • L.monomialSection t a₁ 0 0 0 := by
+    rw [show f = f 0 • L.monomialSection t a₁ 0 0 0 by
       funext z
-      simpa using TauCeti.AppellHumbertData.apply_smul_of_riemannForm_nonpos hf 1 (by simp) z
-    rw [hconst]
+      simp [L.eq_const_of_mem_thetaSpace_zero hf z]]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, 0, 0, zero_le_one, rfl, rfl⟩)
   | one =>
     rw [one_smul, L.thetaSpace_eq_span_translatedTheta h.notMem,
