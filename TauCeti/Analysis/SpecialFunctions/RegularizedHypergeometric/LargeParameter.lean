@@ -69,9 +69,11 @@ private theorem Gamma_mul_regularizedHGFunCoeff_zero_singleton_succ (s : ℂ) (k
   have hG : Gamma (s + k) ≠ 0 := Gamma_ne_zero fun m h => hG0 <|
     (Gamma_eq_zero_iff s).2 ⟨m + k, by push_cast; linear_combination h⟩
   have hsk : s + k ≠ 0 := fun h => hG (by rw [h, Gamma_zero])
-  simp only [regularizedHGFunCoeff_zero_singleton, Nat.factorial_succ, Nat.cast_mul,
-    Nat.cast_add, Nat.cast_one, ← add_assoc, Gamma_add_one _ hsk]
-  field_simp
+  rw [regularizedHGFunCoeff_add_one (a := 0) (b := {s})
+    (by simpa [eq_neg_iff_add_eq_zero] using hsk)]
+  simp only [Multiset.map_zero, Multiset.prod_zero, Multiset.map_singleton,
+    Multiset.prod_singleton]
+  ring
 
 /-- The coefficients of `Γ(s) ₀F₁(; s; ·)` are bounded by `1 / k!` when `Re s ≥ 1`. -/
 private theorem norm_Gamma_mul_regularizedHGFunCoeff_zero_singleton_le {s : ℂ} (hs : 1 ≤ s.re)
