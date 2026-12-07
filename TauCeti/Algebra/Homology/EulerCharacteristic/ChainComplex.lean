@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.EulerCharacteristic
-public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Category.ModuleCat.Finrank
 public import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Homology.EulerCharacteristic.Finite
