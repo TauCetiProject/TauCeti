@@ -5,6 +5,7 @@ Authors: Jin Guu
 -/
 module
 
+public import TauCeti.LinearAlgebra.LinearPMap.Basic
 public import TauCeti.LinearAlgebra.LinearPMap.Restrict
 public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
 
