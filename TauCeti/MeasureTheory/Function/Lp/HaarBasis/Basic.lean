@@ -45,6 +45,8 @@ identity by the martingale convergence theorem. The basis is assembled from them
 * `TauCeti.unitInterval.dyadicProj_eq_sum`: the projections average over the dyadic atoms.
 * `TauCeti.unitInterval.dyadicProj_dyadicProj`: the composition law of the projections.
 * `TauCeti.unitInterval.tendsto_dyadicProj`: the projections converge strongly to the identity.
+* `TauCeti.unitInterval.dense_span_indicatorConstLp_dyadicCell`: the indicators of the dyadic
+  cells span a dense subspace of `Lᵖ(I; 𝕜)`.
 * `TauCeti.unitInterval.finrank_range_dyadicProj`: `dyadicProj 𝕜 p N` has rank `N`.
 * `TauCeti.unitInterval.haarBasis_proj`: the initial projections of the Haar basis are the dyadic
   averaging projections.
@@ -387,6 +389,18 @@ theorem dyadicProj_eq_sum {N : ℕ} (hN : 0 < N) (f : Lp 𝕜 p (volume : Measur
   · intro n hn hnx
     rw [h4, Pi.smul_apply, Set.indicator_of_notMem fun hc =>
       hnx ((dyadicAtom_eq_iff (Finset.mem_Ico.1 hn)).2 hc).symm, smul_zero]
+
+variable (𝕜) in
+/-- The indicators of the dyadic cells span a dense subspace of `Lᵖ(I; 𝕜)`, `1 ≤ p < ∞`: the
+dyadic averaging projections take values in their span and converge strongly to the identity. -/
+theorem dense_span_indicatorConstLp_dyadicCell (hp : p ≠ ∞) :
+    Dense (Submodule.span 𝕜 (Set.range fun n ↦ indicatorConstLp (μ := (volume : Measure I)) p
+      (measurableSet_dyadicCell n) (measure_ne_top _ _) (1 : 𝕜)) :
+        Set (Lp 𝕜 p (volume : Measure I))) := by
+  intro f
+  refine mem_closure_of_tendsto (tendsto_dyadicProj hp f) (eventually_atTop.2 ⟨1, fun N hN ↦ ?_⟩)
+  rw [SetLike.mem_coe, dyadicProj_eq_sum hN]
+  exact Submodule.sum_mem _ fun n _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨n, rfl⟩)
 
 variable (𝕜 p) in
 /-- The dyadic averaging projection of rank `N` has rank `N`: its range lies in the span of the
