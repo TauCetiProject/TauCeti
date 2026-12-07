@@ -11,7 +11,7 @@ import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import Mathlib.RingTheory.Artinian.Module
 import TauCeti.Algebra.Group.Semiconj
-import TauCeti.FieldTheory.Finite.MinpolyOrbit
+import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.FieldTheory.Minpoly.Dvd
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Charpoly.Degree

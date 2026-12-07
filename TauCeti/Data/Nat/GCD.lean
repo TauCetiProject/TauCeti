@@ -52,6 +52,7 @@ coprime only to `1`.
 * `Nat.Coprime.eq_one_of_exists_eq_zero`: coprime products and a zero entry in one family force the
   other family to be `1`.
 * `Nat.gcd_mul_right_div_gcd`: `m.gcd (n * k) = m.gcd n * (m / m.gcd n).gcd k`.
+* `Nat.dvd_mul_left_iff_div_gcd_dvd`: for `m ≠ 0`, `m ∣ n * k ↔ m / m.gcd n ∣ k`.
 * `Nat.gcd_sq_eq_gcd_mul_gcd_div`: `m.gcd (a ^ 2) = g * g.gcd (m / g)` for `g = a.gcd m`.
 * `Nat.exists_eq_mul_dvd_pow_coprime`: every nonzero `n` is `a * c` with `a ∣ p ^ n` and `c` prime
   to `p`.
@@ -128,6 +129,14 @@ theorem gcd_mul_right_div_gcd (m n k : ℕ) :
           Nat.gcd_mul_left (m.gcd n) (m / m.gcd n) ((n / m.gcd n) * k)
     _ = m.gcd n * (m / m.gcd n).gcd k := by
           rw [hcop.gcd_mul_left_cancel_right k]
+
+/-- For nonzero `m`, `m ∣ n * k` if and only if `m / m.gcd n ∣ k`. -/
+theorem dvd_mul_left_iff_div_gcd_dvd {m n k : ℕ} (hm : m ≠ 0) :
+    m ∣ n * k ↔ m / m.gcd n ∣ k := by
+  have hg : 0 < m.gcd n := Nat.gcd_pos_of_pos_left n (Nat.pos_of_ne_zero hm)
+  rw [← Nat.gcd_eq_left_iff_dvd, Nat.gcd_mul_right_div_gcd, ← Nat.gcd_eq_left_iff_dvd]
+  conv_lhs => rhs; rw [← Nat.mul_div_cancel' (Nat.gcd_dvd_left m n)]
+  exact mul_right_inj' hg.ne'
 
 /-- The gcd of `m` with a square: `m.gcd (a ^ 2) = g * g.gcd (m / g)` for `g = a.gcd m`. Writing
 `a = a' g` and `m = m' g` with `a'` prime to `m'`, both sides are `g * g.gcd m'`. -/

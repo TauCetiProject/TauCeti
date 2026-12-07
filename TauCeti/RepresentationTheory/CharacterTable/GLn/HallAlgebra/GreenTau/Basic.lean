@@ -57,6 +57,9 @@ characters needs a separate character argument.
 * `TauCeti.HallAlgebra.rankPart_greenTau_self`, `TauCeti.HallAlgebra.rankPart_greenTau_of_ne`:
   `τ_P` lies in rank `deg P`.
 * `TauCeti.HallAlgebra.isCuspidal_greenTau`: `τ_P` is cuspidal.
+* `TauCeti.HallAlgebra.rankPart_greenCuspidal_congr`: two functions `η, η' : K → ℂ` agreeing at `0`
+  and on all nonzero `(|k| ^ n - 1)`-th roots of unity define the same rank-`n` part of
+  `greenCuspidal`.
 * `TauCeti.HallAlgebra.rankPart_greenCuspidal_thetaChar_pow`: in rank `n ≠ 0`, for any
   `(q ^ n - 1)`-th root of unity `x ∈ K` and `a ≠ 0`, replacing `x` by `x ^ a` agrees with
   composing `θ_x` with `z ↦ z ^ a`.
@@ -143,6 +146,26 @@ theorem isCuspidal_greenTau [Fintype k] (T : MulChar K ℂ) (P : k[X]) :
     (greenTau T P).IsCuspidal :=
   ((isCuspidal_greenCuspidal K _).rankPart P.natDegree).smul _
 
+/-- Two functions `η, η' : K → ℂ` that agree at `0` and on all nonzero `(|k| ^ n - 1)`-th
+roots of unity define the same rank-`n` part of `greenCuspidal`. -/
+theorem rankPart_greenCuspidal_congr {n : ℕ} {η η' : K → ℂ}
+    (h0 : η 0 = η' 0)
+    (h : ∀ z : K, z ≠ 0 → z ^ (Nat.card k ^ n - 1) = 1 → η z = η' z) :
+    rankPart n (greenCuspidal (k := k) K η) = rankPart n (greenCuspidal (k := k) K η') := by
+  have := Fintype.ofFinite k
+  ext c
+  rw [← ofEnd_rep c, rankPart_apply, rankPart_apply, dim_ofEnd, Module.finrank_fin_fun]
+  by_cases hc : c.dim = n
+  · simp only [hc, ↓reduceIte]
+    refine (greenCuspidal_ofEnd_eq_mul (a := 1) fun z _ hz_fix ↦ ?_).trans (one_mul _)
+    rw [one_mul]
+    by_cases hz : z = 0
+    · simpa [hz] using h0
+    · have hz_fix' : z ^ Nat.card k ^ n = z := by
+        simpa [Module.finrank_fin_fun, Nat.card_eq_fintype_card, hc] using hz_fix
+      exact h z hz (pow_sub_one_eq_one_of_pow_eq_self hz hz_fix')
+  · simp only [hc, ↓reduceIte]
+
 /-- In any positive rank `n`, for a `(|k| ^ n - 1)`-th root of unity `x ∈ K` and `a ≠ 0`, replacing
 `x` by `x ^ a` in `T.thetaChar (|k| ^ n - 1)` has the same effect on `greenCuspidal` as composing
 with `z ↦ z ^ a`. -/
@@ -151,21 +174,9 @@ theorem rankPart_greenCuspidal_thetaChar_pow (T : MulChar K ℂ) {n : ℕ} (hn :
     rankPart n (greenCuspidal (k := k) K (T.thetaChar (Nat.card k ^ n - 1) (x ^ a))) =
       rankPart n (greenCuspidal (k := k) K
         fun z : K ↦ T.thetaChar (Nat.card k ^ n - 1) x (z ^ a)) := by
-  have := Fintype.ofFinite k
   have hQ : 2 ≤ Nat.card k ^ n := Nat.one_lt_pow hn Finite.one_lt_card
-  ext c
-  rw [← ofEnd_rep c, rankPart_apply, rankPart_apply, dim_ofEnd, Module.finrank_fin_fun]
-  by_cases hc : c.dim = n
-  · simp only [hc, ↓reduceIte]
-    refine (greenCuspidal_ofEnd_eq_mul (a := 1) fun z _ hz_fix ↦ ?_).trans (one_mul _)
-    by_cases hz : z = 0
-    · simp [hz, zero_pow ha, MulChar.map_zero]
-    · have hz_fix' : z ^ Nat.card k ^ n = z := by
-        simpa [Module.finrank_fin_fun, Nat.card_eq_fintype_card, hc] using hz_fix
-      have hz_pow : z ^ (Nat.card k ^ n - 1) = 1 :=
-        pow_sub_one_eq_one_of_pow_eq_self hz hz_fix'
-      rw [one_mul, T.thetaChar_pow_apply_eq_apply_pow (Nat.sub_ne_zero_of_lt hQ) hx hz_pow a]
-  · simp only [hc, ↓reduceIte]
+  exact rankPart_greenCuspidal_congr (by simp [zero_pow ha, MulChar.map_zero]) fun z _ hz_pow ↦
+    T.thetaChar_pow_apply_eq_apply_pow (Nat.sub_ne_zero_of_lt hQ) hx hz_pow a
 
 /-- For an irreducible polynomial `P ∈ k[X]`, any root `x ∈ K` of `P` may replace the chosen root
 in `TauCeti.HallAlgebra.greenTau T P`. -/
