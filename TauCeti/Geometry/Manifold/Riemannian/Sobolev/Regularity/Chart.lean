@@ -64,7 +64,7 @@ smoothness of the chart density and weighted readings through
 
 * `TauCeti.Manifold.SobolevH1.exists_isChartPDEData`: every point `p ∈ M` admits a pair `(Ω, T)`
   satisfying `IsChartPDEData`. For a fixed `p` and `Ω`,
-  `TauCeti.Manifold.SobolevH1.IsChartPDEData.eq` gives uniqueness of `T`.
+  `TauCeti.Manifold.SobolevH1.IsChartPDEData.unique` gives uniqueness of `T`.
 * `TauCeti.Manifold.SobolevH1.dirichletForm_eq_energyFormH1_of_eq`: equality between the manifold
   Dirichlet form and the Euclidean divergence-form energy form on matching test functions.
 * `TauCeti.Manifold.SobolevH1.IsChartPDEData.energyFormH1_eq_setIntegral_of_dirichletForm_add_eq`:
@@ -349,7 +349,7 @@ end ChartData
 
 /-- At a fixed point and on a fixed coordinate domain, the value law determines the Sobolev
 chart map uniquely. -/
-theorem IsChartPDEData.eq {p : M} {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+theorem IsChartPDEData.unique {p : M} {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     {T S : SobolevH1 I M →L[ℝ] W1p volume Ω 2}
     (hT : IsChartPDEData (I := I) p Ω T) (hS : IsChartPDEData (I := I) p Ω S) : T = S :=
   ContinuousLinearMap.ext fun w ↦ W1p.ext_value (Lp.ext ((hT.value_ae_eq w).trans
