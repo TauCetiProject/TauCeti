@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.PowSubstitution
 public import TauCeti.Analysis.Complex.Wirtinger.Regularity.Linear
 public import TauCeti.Analysis.Complex.Wirtinger.Root.Normalization
-import TauCeti.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Regularity of the root branches of the Newton coefficient equation at a collision
@@ -17,8 +16,8 @@ Let `b₁, …, b_m` be `C¹` on a disc `ball x r`, with `b_j(y) = e_j(R(y))` fo
 the `m` roots of `P_y(W) = Wᵐ - b₁(y) W^(m-1) + ⋯ + (-1)ᵐ b_m(y)`, with the same number of distinct
 roots for every `y ≠ x`, and suppose that they solve the equation of the elementary symmetric
 functions of `m` solutions of `D_C = \bar∂ + ν W + μ \bar W`. Near the collision `x` the root
-multigraph is normalized by local branches `t ↦ (x + t^(kₐ), vₐ(t))` with sheet numbers `kₐ` and
-multiplicities `Nₐ`, `∑ Nₐ kₐ = m`
+multigraph is normalized by local branches `t ↦ (x + t^(kₐ), vₐ(t))` with sheet numbers `kₐ`
+summing to the number `d` of distinct roots off `x` and multiplicities `Nₐ`, `∑ Nₐ kₐ = m`
 (`TauCeti.exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn`); each `vₐ` is continuous, `C¹`
 off `t = 0`, and solves the pulled-back equation
 
@@ -40,10 +39,11 @@ normalization of the limiting curve across a collision of its branches.
 
 Consequently the derivatives of the branches are bounded near the centre, and every branch `V`
 of the roots over a region of `y`, `V(x + tᵏ) = v(t)` on an open sheet `s` of the substitution
-with closure in the disc, has `‖dV‖ ∈ L^{p_m}` on `x + sᵏ` for `p_m = 2 + 2 / m`: since `k ≤ m`,
-the singularity `‖dV(y)‖ ≍ ‖y - x‖^(1 / k - 1)` keeps the margin `p_m (1 - 1 / k) < 2`
-(`TauCeti.memLp_norm_fderiv_image_add_pow_two_add_two_div`). This is the integrability of the
-branch derivatives through a collision at the exponent `p_m` of the coefficient estimates.
+with closure in the disc, has `‖dV‖ ∈ L^{p_d}` on `x + sᵏ` for `p_d = 2 + 2 / d`: since the
+sheet numbers sum to `d`, `k ≤ d`, and the singularity `‖dV(y)‖ ≍ ‖y - x‖^(1 / k - 1)` keeps the
+margin `p_d (1 - 1 / k) < 2` (`TauCeti.memLp_norm_fderiv_image_add_pow_two_add_two_div`). As
+`d ≤ m`, this gives the integrability of the branch derivatives through a collision at the
+exponent `p_m = 2 + 2 / m` of the coefficient estimates, on the bounded region `x + sᵏ`.
 
 ## References
 
@@ -116,7 +116,7 @@ solve the equation of the elementary symmetric functions of `m` solutions of
 `D_C = \bar∂ + ν W + μ \bar W`, with forms `ν`, `μ` that are `α`-Hölder on the compact subsets of
 the disc for some `α > 0`. Then near `x` the root multigraph `{(y, w) : w ∈ R(y)}` is parametrized
 by finitely many local branches `t ↦ (x + t^(kₐ), vₐ(t))` on a disc `ball 0 δ`, with sheet numbers
-`kₐ ≥ 1` and multiplicities `Nₐ ≥ 1`, `∑ Nₐ kₐ = m`:
+`kₐ ≥ 1` summing to `d` and multiplicities `Nₐ ≥ 1`, `∑ Nₐ kₐ = m`:
 
 * for `s` in a disc `ball 0 ε`, `R(x + s)` is, with multiplicity, `Nₐ` times the multiset of the
   values `vₐ(t)` at the `kₐ`-th roots `t` of `s`, summed over the branches `a`, and these roots lie
@@ -127,9 +127,10 @@ by finitely many local branches `t ↦ (x + t^(kₐ), vₐ(t))` on a disc `ball 
 * each `vₐ` is `C¹` on `ball 0 δ` and solves the pulled-back equation
   `\bar∂v + \overline{kₐ t^(kₐ-1)} (v ν(x + t^(kₐ)) + \bar v μ(x + t^(kₐ))) = 0` at every point,
   centre included;
-* the derivative of each branch over a region of `y` is `L^{p_m}`, `p_m = 2 + 2 / m`: if `s` is
+* the derivative of each branch over a region of `y` is `L^{p_d}`, `p_d = 2 + 2 / d`: if `s` is
   open with closure in `ball 0 δ` and `V(x + t^(kₐ)) = vₐ(t)` for `t ∈ s`, then `‖dV‖` is
-  `L^{p_m}` on `x + s^(kₐ)`. -/
+  `L^{p_d}` on `x + s^(kₐ)`. Since `d ≤ m`, this contains the exponent `p_m = 2 + 2 / m` of the
+  coefficient estimates. -/
 theorem exists_eq_sum_map_nthRoots_contDiffOn (hr : 0 < r)
     (hb : ∀ j ∈ Finset.Icc 1 m, ContDiffOn ℝ 1 (b j) (ball x r))
     (hR : ∀ y ∈ ball x r, Multiset.card (R y) = m ∧ ∀ j ∈ Finset.Icc 1 m, b j y = (R y).esymm j)
@@ -139,7 +140,7 @@ theorem exists_eq_sum_map_nthRoots_contDiffOn (hr : 0 < r)
     (heq : ∀ y ∈ ball x r, ∀ j ∈ Finset.Icc 1 m, conjWirtingerDeriv (b j) y + (j * b j y) • ν y +
       ((R y).map fun w ↦ conj w * ((R y).erase w).esymm (j - 1)).sum • μ y = 0) :
     ∃ (ι : Type) (_ : Fintype ι) (k N : ι → ℕ) (v : ι → ℂ → ℂ), ∃ ε > 0, ∃ δ > 0,
-      (∀ a, 0 < k a) ∧ (∀ a, 0 < N a) ∧ ∑ a, N a * k a = m ∧
+      (∀ a, 0 < k a) ∧ (∀ a, 0 < N a) ∧ ∑ a, k a = d ∧ ∑ a, N a * k a = m ∧
       (∀ s ∈ ball (0 : ℂ) ε, R (x + s) = ∑ a, N a • (nthRoots (k a) s).map (v a)) ∧
       (∀ a, ∀ s ∈ ball (0 : ℂ) ε, ∀ t ∈ nthRoots (k a) s, t ∈ ball (0 : ℂ) δ) ∧
       (∀ a, Set.InjOn (fun t ↦ (t ^ k a, v a t)) (ball 0 δ)) ∧
@@ -151,17 +152,17 @@ theorem exists_eq_sum_map_nthRoots_contDiffOn (hr : 0 < r)
         (v a t • ν (x + t ^ k a) + conj (v a t) • μ (x + t ^ k a)) = 0) ∧
       ∀ a, ∀ s : Set ℂ, IsOpen s → closure s ⊆ ball 0 δ → ∀ V : ℂ → ℂ,
         (∀ t ∈ s, V (x + t ^ k a) = v a t) →
-        MemLp (fun y ↦ ‖fderiv ℝ V y‖) (ENNReal.ofReal (2 + 2 / m))
+        MemLp (fun y ↦ ‖fderiv ℝ V y‖) (ENNReal.ofReal (2 + 2 / d))
           (volume.restrict ((fun t ↦ x + t ^ k a) '' s)) := by
-  obtain ⟨ι, _, k, N, v, ε, hε, δ, hδ, hk, hN, hsum, hroots, hnth, hinj, hdisj, hmaps, hvc, -,
-    hweak⟩ := exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn hr hb hR hcard
+  obtain ⟨ι, _, k, N, v, ε, hε, δ, hδ, hk, hN, hksum, hsum, hroots, hnth, hinj, hdisj, hmaps, hvc,
+    -, hweak⟩ := exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn hr hb hR hcard
       (continuousOn_of_forall_isCompact_holderOnWith isOpen_ball hα hν)
       (continuousOn_of_forall_isCompact_holderOnWith isOpen_ball hα hμ) heq
   -- each branch is a classical solution across the centre
   have hreg (a : ι) := (hweak a).contDiffOn_and_conjWirtingerDeriv_add_smul_eq_zero hα (hvc a)
     (hmaps a) hν hμ
-  refine ⟨ι, inferInstance, k, N, v, ε, hε, δ, hδ, hk, hN, hsum, hroots, hnth, hinj, hdisj, hmaps,
-    fun a ↦ (hreg a).1, fun a ↦ (hreg a).2, fun a s hs hsδ V hV ↦ ?_⟩
+  refine ⟨ι, inferInstance, k, N, v, ε, hε, δ, hδ, hk, hN, hksum, hsum, hroots, hnth, hinj, hdisj,
+    hmaps, fun a ↦ (hreg a).1, fun a ↦ (hreg a).2, fun a s hs hsδ V hV ↦ ?_⟩
   -- the derivative of `vₐ` is bounded on the compact closure of `s`
   have hcs : IsCompact (closure s) :=
     (isCompact_closedBall (0 : ℂ) δ).of_isClosed_subset isClosed_closure
@@ -169,9 +170,10 @@ theorem exists_eq_sum_map_nthRoots_contDiffOn (hr : 0 < r)
   obtain ⟨M, hM⟩ := hcs.exists_bound_of_continuousOn
     (((hreg a).1.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).mono hsδ)
   have hsb : s ⊆ ball 0 δ := subset_closure.trans hsδ
-  have hkm : k a ≤ m := hsum ▸ Finset.le_sum_mul_of_pos (mem_univ a) (hN a)
+  -- `kₐ ≤ ∑ kₐ = d`
+  have hkd : k a ≤ d := hksum ▸ Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_univ a)
   have hφ : Continuous fun t : ℂ ↦ x + t ^ k a := by fun_prop
-  exact memLp_norm_fderiv_image_add_pow_two_add_two_div hkm hs
+  exact memLp_norm_fderiv_image_add_pow_two_add_two_div hkd hs
     (fun t ht ↦ ((hreg a).1.differentiableOn one_ne_zero t (hsb ht)).differentiableAt
       (isOpen_ball.mem_nhds (hsb ht))) hV
     (fun t ht ↦ by simpa using hM t (subset_closure ht))
