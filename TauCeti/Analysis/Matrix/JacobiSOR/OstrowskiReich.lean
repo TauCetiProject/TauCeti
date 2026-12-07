@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.Normed.Field.Basic
 public import TauCeti.Analysis.Matrix.JacobiSOR
 import TauCeti.Analysis.Matrix.DiscreteLyapunov
-import TauCeti.Analysis.Matrix.HouseholderJohn
+import TauCeti.Analysis.Matrix.IterativeMethods.HouseholderJohn
 
 /-!
 # The theorem of Ostrowski and Reich
@@ -85,9 +85,8 @@ theorem sub_conjTranspose_sorMatrix_mul_mul_sorMatrix {A : Matrix ι ι R} (hA :
     mul_nonsing_inv_cancel_left _ _ (isUnit_det_diagonal_add_smul_strictLowerPart hAd ω)
   -- `Nᴴ = D + ω • U`, since `D` is self-adjoint and `Lᴴ = U` for Hermitian `A`.
   have hND : N + Nᴴ = 2 • diagonal A.diag + ω • (strictLowerPart A + strictUpperPart A) := by
-    have hD : (diagonal A.diag)ᴴ = diagonal A.diag := by
-      rw [diagonal_conjTranspose]
-      exact congrArg diagonal (funext fun i ↦ hA.apply i i)
+    have hD : (diagonal A.diag)ᴴ = diagonal A.diag :=
+      (isHermitian_diagonal_of_self_adjoint A.diag (funext fun i ↦ hA.apply i i)).eq
     simp only [N, conjTranspose_add, conjTranspose_smul, hω.star_eq, hD,
       conjTranspose_strictLowerPart, hA.eq]
     module
@@ -95,8 +94,7 @@ theorem sub_conjTranspose_sorMatrix_mul_mul_sorMatrix {A : Matrix ι ι R} (hA :
     rw [← add_assoc, diagonal_diag_add_strictLowerPart_add_strictUpperPart]
   -- The energy identity of the relaxed splitting gives `Bᴴ * (ω • (N + Nᴴ) - (ω * ω) • A) * B`.
   rw [sub_conjTranspose_one_sub_smul_mul_mul_one_sub_smul hA hNB hω, hND,
-    show (ω * ω) • A = (ω * ω) • (diagonal A.diag + (strictLowerPart A + strictUpperPart A)) from
-      congrArg _ hA', ← Matrix.smul_mul, ← Matrix.mul_smul]
+    congrArg (fun X : Matrix ι ι R ↦ (ω * ω) • X) hA', ← Matrix.smul_mul, ← Matrix.mul_smul]
   congr 2
   module
 

@@ -29,8 +29,9 @@ nonnegative and their partial sums are bounded by `q v`, so they tend to zero; a
 along which the form of a positive definite matrix tends to zero tends to zero, as one sees in an
 orthonormal eigenbasis of `P` (`Matrix.PosDef.tendsto_re_dotProduct_mulVec_nhds_zero_iff`).
 
-Conversely, over any ordered topological star ring, if the powers of `G` tend to zero and
-`A - Gᴴ * A * G` is positive definite, then `A` is positive definite. No separate Hermitian or
+Conversely, let `R` be a topological star ring with continuous star and with a partial order
+that is compatible with addition and closed in the topology. If the powers of `G` tend to zero
+and `A - Gᴴ * A * G` is positive definite, then `A` is positive definite. No separate Hermitian or
 positive semidefinite hypothesis on `A` is needed: the skew part `Aᴴ - A` is a fixed point of
 `S ↦ Gᴴ * S * G`, so it is zero (`IsTopologicallyNilpotent.eq_zero_of_star_mul_mul_eq`), and the
 form `x ↦ star x ⬝ᵥ A *ᵥ x` decreases along each orbit to its value `0` at the limit. This converse
@@ -41,9 +42,10 @@ convergence to positive definiteness.
 
 * `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`: if `A` is positive
   semidefinite and `A - Gᴴ * A * G` is positive definite, then `G ^ k → 0`.
-* `IsTopologicallyNilpotent.posDef_of_posDef_sub_conjTranspose_mul_mul`: conversely, over an
-  ordered topological star ring, if `G ^ k → 0` and `A - Gᴴ * A * G` is positive definite, then
-  `A` is positive definite.
+* `IsTopologicallyNilpotent.posDef_of_posDef_sub_conjTranspose_mul_mul`: conversely, over a
+  topological star ring with continuous star and a partial order that is compatible with
+  addition and closed in the topology, if `G ^ k → 0` and `A - Gᴴ * A * G` is positive definite,
+  then `A` is positive definite.
 
 ## References
 
@@ -60,6 +62,13 @@ namespace Matrix
 
 variable {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
 
+/-- The form of `A - Gᴴ * A * G` at `x` is the decrement of the form of `A` from `x` to
+`G *ᵥ x`. -/
+private theorem star_dotProduct_sub_conjTranspose_mul_mul_mulVec {R : Type*} [NonUnitalRing R]
+    [StarRing R] (A G : Matrix ι ι R) (x : ι → R) :
+    star x ⬝ᵥ (A - Gᴴ * A * G) *ᵥ x = star x ⬝ᵥ A *ᵥ x - star (G *ᵥ x) ⬝ᵥ A *ᵥ (G *ᵥ x) := by
+  rw [sub_mulVec, dotProduct_sub, star_dotProduct_conjTranspose_mul_mul_mulVec]
+
 /-- If `A` is positive semidefinite and `A - Gᴴ * A * G` is positive definite, then the powers of
 `G` tend to zero: the form `x ↦ re (star x ⬝ᵥ A *ᵥ x)` strictly decreases under `G`, and this
 forces `G` to be topologically nilpotent. -/
@@ -70,8 +79,7 @@ theorem isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [DecidableE
   -- The form of `A - Gᴴ * A * G` is the decrement of `q` under `G`.
   have hstep (x : ι → 𝕜) :
       RCLike.re (star x ⬝ᵥ (A - Gᴴ * A * G) *ᵥ x) = q x - q (G *ᵥ x) := by
-    simp only [q, sub_mulVec, dotProduct_sub, star_dotProduct_conjTranspose_mul_mul_mulVec,
-      map_sub]
+    simp only [q, star_dotProduct_sub_conjTranspose_mul_mul_mulVec, map_sub]
   refine tendsto_iff_forall_tendsto_mulVec.2 fun v ↦ ?_
   rw [zero_mulVec]
   -- The decrements along the orbit `G ^ k *ᵥ v` are summable, since their partial sums
@@ -85,8 +93,9 @@ theorem isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [DecidableE
     linarith [hA.re_dotProduct_nonneg (G ^ n *ᵥ v)]
   exact hG.tendsto_re_dotProduct_mulVec_nhds_zero_iff.1 hsum.tendsto_atTop_zero
 
-/-- The converse of `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`, over an
-ordered topological star ring: if the powers of `G` tend to zero and `A - Gᴴ * A * G` is positive
+/-- The converse of `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`, over a
+topological star ring with continuous star and a partial order that is compatible with addition
+and closed in the topology: if the powers of `G` tend to zero and `A - Gᴴ * A * G` is positive
 definite, then `A` is positive definite. No separate Hermitian or positive semidefinite hypothesis
 on `A` is needed: that `A` is Hermitian is part of the conclusion. -/
 theorem _root_.IsTopologicallyNilpotent.posDef_of_posDef_sub_conjTranspose_mul_mul {R : Type*}
@@ -108,7 +117,7 @@ theorem _root_.IsTopologicallyNilpotent.posDef_of_posDef_sub_conjTranspose_mul_m
   set q : (ι → R) → R := fun x ↦ star x ⬝ᵥ A *ᵥ x
   -- The form of `A - Gᴴ * A * G` is the decrement of `q` under `G`.
   have hstep (x : ι → R) : star x ⬝ᵥ (A - Gᴴ * A * G) *ᵥ x = q x - q (G *ᵥ x) := by
-    simp only [q, sub_mulVec, dotProduct_sub, star_dotProduct_conjTranspose_mul_mul_mulVec]
+    simp only [q, star_dotProduct_sub_conjTranspose_mul_mul_mulVec]
   refine PosDef.of_dotProduct_mulVec_pos hA fun x hx ↦ ?_
   -- Along the orbit `G ^ k *ᵥ x` the form `q` decreases and tends to `q 0 = 0`.
   have hanti : Antitone fun k ↦ q (G ^ k *ᵥ x) := antitone_nat_of_succ_le fun k ↦ by

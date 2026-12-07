@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Star.Basic
 public import Mathlib.Topology.Algebra.Star
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 

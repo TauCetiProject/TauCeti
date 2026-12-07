@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.PosDef
-public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import TauCeti.Analysis.Matrix.JacobiSOR
-import TauCeti.Analysis.Matrix.HouseholderJohn
+import TauCeti.Analysis.Matrix.IterativeMethods.HouseholderJohn
 import TauCeti.Analysis.Matrix.SpectralPower
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
@@ -58,9 +57,8 @@ theorem isTopologicallyNilpotent_jacobiMatrix_iff_posDef {𝕜 : Type*} [RCLike 
   set D := diagonal A.diag
   have hDd : IsUnit D.det := isUnit_det_diagonal_diag fun i ↦ hA.diag_pos.ne'.isUnit
   have hD : IsUnit D := (isUnit_iff_isUnit_det D).2 hDd
-  have hDh : Dᴴ = D := by
-    rw [diagonal_conjTranspose]
-    exact congrArg diagonal (funext fun i ↦ hA.isHermitian.apply i i)
+  have hDh : Dᴴ = D :=
+    (isHermitian_diagonal_of_self_adjoint A.diag (funext fun i ↦ hA.isHermitian.apply i i)).eq
   have hJ : jacobiMatrix A = D⁻¹ * (D - A) := by
     rw [← hDJ, nonsing_inv_mul_cancel_left _ _ hDd]
   refine ⟨fun hJ' ↦ ?_, fun h ↦ ?_⟩

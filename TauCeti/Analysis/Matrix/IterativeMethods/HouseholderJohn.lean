@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.PosDef
-public import Mathlib.Analysis.Normed.Algebra.Spectrum
-public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.DiscreteLyapunov
 import TauCeti.Analysis.Matrix.SpectralPower
