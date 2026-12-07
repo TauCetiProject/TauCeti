@@ -479,11 +479,8 @@ The identity combines them without division, which is the integral step needed i
 * `TauCeti.Ring.mul_weighted_choose_add_mul_choose`: a scalar-weighted Pascal identity.
 * `TauCeti.Ring.choose_mul_add_one_eq`: the analogue `(r choose k) (r + 1) =
   (r + 1 choose k) (r + 1 - k)` of `Nat.choose_mul_succ_eq`.
-* `Ring.choose_smul_choose` and `TauCeti.Ring.add_one_nsmul_multichoose_add_one` supply the
-  product recursions `(k + 1) (r choose (k + 1)) = (r choose k) (r - k)` and
+* `TauCeti.Ring.add_one_nsmul_multichoose_add_one`: the product recursion
   `(k + 1) (r multichoose (k + 1)) = (r multichoose k) (r + k)`.
-* `Ring.choose_smul_choose`: Mathlib's shifted factorization supplies the absorption identity
-  `(k + 1) (r choose (k + 1)) = r (r - 1 choose k)` by taking its lower degree to be one.
 * `TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer`: expression of
   `Ring.multichoose x n` as `(n!)⁻¹ * (ascPochhammer R n).eval x` over a characteristic-zero
   division semiring, and its analogue
