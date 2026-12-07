@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.Cut
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 
 /-!
