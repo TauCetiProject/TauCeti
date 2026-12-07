@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Complex.Circle
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Star
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Polynomial.Splits
@@ -68,7 +69,7 @@ nonnegative on the circle equals its conjugate reflection of index `2 n`. -/
 private lemma reflect_map_conj_eq {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ 2 * n)
     (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) :
     reflect (2 * n) (P.map (starRingEnd ℂ)) = P := by
-  refine eq_of_eval_circle_eq fun z ↦ ?_
+  refine funext_on_circle fun z ↦ ?_
   rw [eval_reflect_map_conj_circle hP]
   have hreal := Complex.conj_eq_iff_im.2 (Complex.nonneg_iff.1 (hnn z)).2.symm
   rw [map_mul, map_pow, starRingEnd_self_apply] at hreal
@@ -77,8 +78,8 @@ private lemma reflect_map_conj_eq {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ 2
     _ = ((z : ℂ) * conj (z : ℂ)) ^ n * P.eval (z : ℂ) := by rw [hreal]; ring
     _ = P.eval (z : ℂ) := by rw [Circle.coe_mul_conj, one_pow, one_mul]
 
-/-- The top coefficient of a polynomial as in `reflect_map_conj_eq` is the conjugate of its
-constant coefficient. -/
+/-- The coefficient at index `2 * n` of a polynomial as in `reflect_map_conj_eq` is the
+conjugate of its constant coefficient. -/
 private lemma coeff_two_mul_eq {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ 2 * n)
     (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) :
     P.coeff (2 * n) = conj (P.coeff 0) := by
@@ -95,10 +96,6 @@ private lemma eval_inv_conj_eq_zero {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤
     isRoot_reflect_inv_iff _ (by rwa [natDegree_map]) ((_root_.map_ne_zero _).2 hζ),
     isRoot_map_iff (starRingEnd ℂ).injective]
   exact hroot
-
-/-- For `‖η‖ = 1`, `(conj η)⁻¹ = η`. -/
-private lemma inv_conj_eq_self {η : ℂ} (h : ‖η‖ = 1) : (conj η)⁻¹ = η := by
-  rw [← map_inv₀, Complex.inv_eq_conj h, starRingEnd_self_apply]
 
 /-- Nonnegativity of `conj z ^ n * P z` on the circle minus one point extends to the whole
 circle, by continuity. -/
@@ -175,8 +172,7 @@ private lemma hasOuterFactor_zero {P : ℂ[X]} (hP0 : P ≠ 0) (hP : P.natDegree
   set c := P.coeff 0
   have hc : 0 ≤ c := by simpa using hnn 1
   have hc0 : c ≠ 0 := fun h ↦ hP0 (by rw [h, C_0])
-  have hcre : c = (c.re : ℂ) := Complex.ext (Complex.ofReal_re _).symm
-    (by rw [Complex.ofReal_im]; exact (Complex.nonneg_iff.1 hc).2.symm)
+  have hcre : c = (c.re : ℂ) := Complex.eq_re_of_ofReal_le (r := 0) (by rwa [Complex.ofReal_zero])
   have hpos : 0 < c.re := lt_of_le_of_ne (Complex.nonneg_iff.1 hc).1
     (fun h ↦ hc0 (by rw [hcre, ← h, Complex.ofReal_zero]))
   refine ⟨C (Real.sqrt c.re : ℂ), by simp, fun w _ ↦ ?_, fun z ↦ ?_⟩
@@ -247,7 +243,7 @@ private lemma exists_eq_mul_root_pair {n : ℕ} {P : ℂ[X]} (hP : P.natDegree �
   · -- a root on the circle has multiplicity at least two
     -- `ζ'` is `η` as a point of the circle, so `(ζ' : ℂ)` is `η` by definition
     let ζ' : Circle := ⟨η, mem_sphere_zero_iff_norm.2 heq.symm⟩
-    rw [inv_conj_eq_self heq.symm]
+    rw [Complex.inv_conj_eq_self_of_norm_eq_one heq.symm]
     exact eval_divByMonic_eq_zero ζ' hnn hη
 
 /-- Assume that each nonzero `P` of degree at most `2 n` with `conj z ^ n * P z ≥ 0` on the circle
@@ -314,16 +310,12 @@ private lemma natDegree_toPolynomial_le (n : ℕ) (a : ℤ → ℂ) :
 private lemma conj_pow_mul_eval_toPolynomial (n : ℕ) (a : ℤ → ℂ) (z : Circle) :
     conj (z : ℂ) ^ n * (toPolynomial n a).eval (z : ℂ) =
       ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k := by
-  have hn : ((n : ℤ) + 1 - -(n : ℤ)).toNat = 2 * n + 1 := by omega
-  rw [toPolynomial, ofFn_eq_sum_monomial, eval_finsetSum, Finset.mul_sum, Int.Icc_eq_finset_map,
-    Finset.sum_map, hn, ← Fin.sum_univ_eq_sum_range]
+  rw [toPolynomial, ofFn_eq_sum_monomial, eval_finsetSum, Finset.mul_sum,
+    Finset.sum_Icc_neg_eq_sum_fin]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [eval_monomial, Function.Embedding.trans_apply, Nat.castEmbedding_apply,
-    addLeftEmbedding_apply]
-  rw [← zpow_natCast (conj (z : ℂ)) n, ← map_zpow₀, ← zpow_natCast (z : ℂ) i, mul_left_comm,
-    mul_comm _ ((z : ℂ) ^ ((i : ℕ) : ℤ)),
-    Complex.zpow_mul_conj_zpow_of_mem_sphere (mem_sphere_zero_iff_norm.2 (Circle.norm_coe z)),
-    neg_add_eq_sub]
+  rw [eval_monomial, ← zpow_natCast (conj (z : ℂ)) n, ← map_zpow₀, ← zpow_natCast (z : ℂ) i,
+    mul_left_comm, mul_comm _ ((z : ℂ) ^ ((i : ℕ) : ℤ)),
+    Complex.zpow_mul_conj_zpow_of_mem_sphere (mem_sphere_zero_iff_norm.2 (Circle.norm_coe z))]
 
 /-! ### Uniqueness -/
 
@@ -359,7 +351,7 @@ private lemma rootMultiplicity_eq_of_mul_reflect_eq {N : ℕ} {q₁ q₂ : ℂ[X
   · -- on the circle, `(conj α)⁻¹ = α` and the multiplicity in the product is doubled
     have hα : α ≠ 0 := norm_ne_zero_iff.1 (by rw [h1]; exact one_ne_zero)
     rw [rootMultiplicity_mul_reflect hq₁ hα, rootMultiplicity_mul_reflect hq₂ hα,
-      inv_conj_eq_self h1] at h
+      Complex.inv_conj_eq_self_of_norm_eq_one h1] at h
     omega
   · -- outside the closed disc, `(conj α)⁻¹` lies in the open disc
     have hα : α ≠ 0 := norm_pos_iff.1 (by linarith)
@@ -446,13 +438,6 @@ private theorem exists_polynomial_fejerRiesz (n : ℕ) (a : ℤ → ℂ)
   · rw [← conj_pow_mul_eval_toPolynomial, hq3, eval_mul, eval_C, norm_mul, Circle.norm_coe,
       one_mul]
 
-/-- On the circle, `q * reflect n (q.map conj)` takes the value `z ^ n * ‖q z‖ ^ 2`. -/
-private lemma eval_mul_reflect_circle {n : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ n) (z : Circle) :
-    (q * reflect n (q.map (starRingEnd ℂ))).eval (z : ℂ) =
-      (z : ℂ) ^ n * ((‖q.eval (z : ℂ)‖ ^ 2 : ℝ) : ℂ) := by
-  rw [eval_mul, eval_reflect_map_conj_circle hq, Complex.ofReal_pow, ← Complex.mul_conj']
-  ring
-
 /-- **The Fejér–Riesz theorem.** A trigonometric polynomial `∑_{|k| ≤ n} a k z ^ k` that is
 nonnegative on the circle and not identically zero there is `‖q z‖ ^ 2` on the circle for exactly
 one polynomial `q` of degree at most `n` with no zero in the open unit disc and `q.coeff 0` real
@@ -471,7 +456,7 @@ theorem existsUnique_polynomial_fejerRiesz (n : ℕ) (a : ℤ → ℂ)
   refine eq_of_mul_reflect_eq hq'1 hq1 hq'2 hq2 ?_ ?_
   · rw [Complex.eq_coe_norm_of_nonneg hq3.le, Complex.conj_ofReal]
     exact mul_pos hq'3 (by exact_mod_cast norm_pos_iff.2 hq3.ne')
-  · refine eq_of_eval_circle_eq fun z ↦ ?_
-    rw [eval_mul_reflect_circle hq'1, eval_mul_reflect_circle hq1, ← hq'4, ← hq4]
+  · refine funext_on_circle fun z ↦ ?_
+    rw [eval_mul_reflect_map_conj_circle hq'1, eval_mul_reflect_map_conj_circle hq1, ← hq'4, ← hq4]
 
 end TauCeti
