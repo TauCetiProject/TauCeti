@@ -403,6 +403,12 @@ theorem star_grading : star S.grading = S.grading :=
 theorem grading_grading (x : H) : S.grading (S.grading x) = x := by
   simpa [ContinuousLinearMap.mul_def] using DFunLike.congr_fun S.grading_mul_grading x
 
+/-- The grading maps the domain of `D` onto itself: `γ (Dom D) = Dom D`. -/
+@[simp]
+theorem grading_mem_domain_iff {x : H} :
+    S.grading x ∈ S.operator.domain ↔ x ∈ S.operator.domain :=
+  ⟨fun hx ↦ S.grading_grading x ▸ S.grading_mem_domain hx, S.grading_mem_domain⟩
+
 /-- The grading `γ` of an even spectral triple as a unitary `H ≃ₗᵢ[ℂ] H`. -/
 def gradingUnitary : H ≃ₗᵢ[ℂ] H :=
   Unitary.linearIsometryEquiv ⟨S.grading, Unitary.mem_iff.2

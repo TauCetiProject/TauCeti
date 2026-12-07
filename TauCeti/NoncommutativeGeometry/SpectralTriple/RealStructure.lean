@@ -343,11 +343,24 @@ theorem alternative_mem_domain {x : H} (hx : x ∈ S.operator.domain) :
   rw [alternative_apply]
   exact R.antiunitary_mem_domain (S.grading_mem_domain hx)
 
+/-- The alternative real structure maps the domain of `D` onto itself: `Jγ (Dom D) = Dom D`. -/
+theorem alternative_mem_domain_iff {x : H} :
+    R.alternative x ∈ S.operator.domain ↔ x ∈ S.operator.domain := by
+  rw [alternative_apply, R.antiunitary_mem_domain_iff, S.grading_mem_domain_iff]
+
 /-- `(Jγ)² = ε(n) ε′′(n)`. -/
 theorem alternative_alternative (x : H) :
     R.alternative (R.alternative x) = (koSignSq n * koSignGrading n) • x := by
   rw [alternative_apply, alternative_apply, R.grading_antiunitary, map_zsmul_unit,
     S.grading_grading, R.antiunitary_antiunitary, smul_smul, mul_comm]
+
+/-- `(Jγ)⁻¹ = ε(n) ε′′(n) Jγ`. -/
+@[simp]
+theorem alternative_symm_apply (x : H) :
+    R.alternative.symm x = (koSignSq n * koSignGrading n) • R.alternative x := by
+  apply R.alternative.injective
+  rw [LinearIsometryEquiv.apply_symm_apply, map_zsmul_unit, alternative_alternative,
+    smul_smul, Int.units_mul_self, one_smul]
 
 /-- `(Jγ) D = −D (Jγ)` on the domain of `D`. -/
 theorem alternative_operator (x : S.operator.domain) :
