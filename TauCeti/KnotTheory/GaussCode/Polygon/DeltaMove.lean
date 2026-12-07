@@ -75,35 +75,6 @@ open Set Function AffineMap Module TauCeti
 
 namespace Polygon
 
-section ProjectionHeights
-variable {V P : Type*} [AddCommGroup V] [Module ℝ V] [AddTorsor V P]
-  {n : ℕ} {poly : Polygon P n} {p₀ : P} {d : V}
-
-/-- Positive parallel-separation witnesses agree for points of a Δ-move triangle projecting
-onto one edge containing neither old endpoint: a positive separation exists on one side iff
-it exists on the other. Points may lie anywhere in the triangle's closed interior, and the
-positive coefficients need not be equal. -/
-theorem IsDeltaMove.exists_pos_smul_eq_vsub_iff {i j : Fin n} {c : P}
-    (h : poly.IsDeltaMove ℝ i c)
-    (ha : poly i ∉ poly.edgeSet ℝ j)
-    (hb : poly (finRotate n i) ∉ poly.edgeSet ℝ j)
-    {x y x' y' : P}
-    (hx : x ∈ h.triangle.closedInterior) (hy : y ∈ h.triangle.closedInterior)
-    (hx' : x' ∈ poly.edgeSet ℝ j) (hy' : y' ∈ poly.edgeSet ℝ j)
-    (hπx : projAlong ℝ p₀ d x = projAlong ℝ p₀ d x')
-    (hπy : projAlong ℝ p₀ d y = projAlong ℝ p₀ d y') :
-    (∃ k : ℝ, 0 < k ∧ k • d = x -ᵥ x') ↔
-      (∃ k : ℝ, 0 < k ∧ k • d = y -ᵥ y') := by
-  constructor
-  · rintro ⟨h₀, hpos, hh₀⟩
-    obtain ⟨h₁, hh₁⟩ := projAlong_eq_projAlong_iff.mp hπy
-    exact ⟨h₁, (h.pos_iff_pos_of_smul_eq_vsub ha hb hx hy hx' hy' hh₀ hh₁).mp hpos, hh₁⟩
-  · rintro ⟨h₁, hpos, hh₁⟩
-    obtain ⟨h₀, hh₀⟩ := projAlong_eq_projAlong_iff.mp hπx
-    exact ⟨h₀,
-      (h.pos_iff_pos_of_smul_eq_vsub ha hb hx hy hx' hy' hh₀ hh₁).mpr hpos, hh₀⟩
-
-end ProjectionHeights
 
 
 section Disjoint
@@ -1010,8 +981,7 @@ private theorem exists_pos_smul_eq_vsub {i j : Fin n} {c : P}
     rcases hpair z (doublePoints_subset_boundary hz) hzx with rfl | rfl <;>
       rcases hpair w (doublePoints_subset_boundary hw) (hπzw ▸ hzx) with rfl | rfl
     · exact (hzw rfl).elim
-    · simpa only [hgx, hgx'] using
-        (hΔ.exists_pos_smul_eq_vsub_iff ha ha' hxD hyD hx'j hy'j hπzw hπy).mp ⟨e, he, hed⟩
+    · exact ⟨h₁, (hheight hed).1 he, by rw [hgx, hgx', hh₁]⟩
     · refine ⟨-h₁, ?_, by rw [hgx, hgx', neg_smul, hh₁, neg_vsub_eq_vsub_rev]⟩
       have : ¬ 0 < h₁ := fun h ↦ by
         have := (hheight (by rw [neg_smul, hed, neg_vsub_eq_vsub_rev] : (-e) • d = _)).2 h
