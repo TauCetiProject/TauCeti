@@ -83,6 +83,9 @@ quadratic form whose Hamiltonian endomorphism preserves both summands is a direc
 * `TauCeti.SymplecticForm.hamiltonianVectorField_quadraticForm`,
   `TauCeti.SymplecticForm.poissonBracket_quadraticForm`: the Hamiltonian vector field of `Q` is
   `A_Q`, and the Poisson bracket of the functions `Q` and `R` is `{Q, R}`.
+* `TauCeti.hessianQuadraticForm_quadraticForm`: the Hessian of `Q` is `2 Q` at every point.
+* `TauCeti.span_range_hessianQuadraticForm_comp_quadraticForm`: the Hessians of the functions
+  `ℓ ∘ Q` span the line of `Q`.
 * `TauCeti.SymplecticForm.fderiv_hamiltonianVectorField`: the linearization of `X_H` at `x` is
   `A_{½ Hess H(x)}`.
 * `TauCeti.SymplecticForm.commute_fderiv_hamiltonianVectorField`: at a common critical point of
@@ -453,6 +456,28 @@ theorem hamiltonianVectorField_quadraticForm (Q : QuadraticForm ℝ V) :
   funext x
   refine ((ω.eq_hamiltonianVectorField_iff Q x _).2 fun v ↦ ?_).symm
   rw [apply_hamiltonianEnd, Q.fderiv_apply]
+
+/-- The Hessian of a quadratic form `Q` is `2 Q` at every point, so that `Q` is the quadratic
+Taylor term `½ Hess Q(x)` of the function `Q`. -/
+theorem _root_.TauCeti.hessianQuadraticForm_quadraticForm (Q : QuadraticForm ℝ V) (x : V) :
+    hessianQuadraticForm Q x = (2 : ℝ) • Q := by
+  ext v
+  simp [Q.fderiv_fderiv_apply, QuadraticMap.polar_self, two_mul]
+
+/-- The Hessians of the functions `ℓ ∘ Q`, for `ℓ` a functional on `ℝ`, span the line of the
+quadratic form `Q`. -/
+theorem _root_.TauCeti.span_range_hessianQuadraticForm_comp_quadraticForm (Q : QuadraticForm ℝ V)
+    (x : V) :
+    Submodule.span ℝ (Set.range fun ℓ : ℝ →L[ℝ] ℝ ↦ hessianQuadraticForm (ℓ ∘ Q) x) = ℝ ∙ Q := by
+  -- Every functional on `ℝ` is a multiple of the identity.
+  have hL : Submodule.span ℝ (Set.range fun _ : Unit ↦ ContinuousLinearMap.id ℝ ℝ) = ⊤ := by
+    rw [Set.range_const, eq_top_iff]
+    exact fun ℓ _ ↦ Submodule.mem_span_singleton.2 ⟨ℓ 1, ContinuousLinearMap.ext_ring (by simp)⟩
+  have hQ : (fun _ : Unit ↦ hessianQuadraticForm (ContinuousLinearMap.id ℝ ℝ ∘ Q) x) =
+      fun _ ↦ (2 : ℝ) • Q :=
+    funext fun _ ↦ hessianQuadraticForm_quadraticForm Q x
+  rw [span_range_hessianQuadraticForm_comp_left Q.contDiff.contDiffAt hL, hQ, Set.range_const]
+  exact Submodule.span_singleton_smul_eq (IsUnit.mk0 (2 : ℝ) two_ne_zero) Q
 
 /-- The Poisson bracket of the quadratic functions `Q` and `R` is their quadratic Poisson
 bracket. -/
