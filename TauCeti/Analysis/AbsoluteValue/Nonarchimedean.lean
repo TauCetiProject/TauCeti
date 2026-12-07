@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
+public import Mathlib.Analysis.Normed.Field.WithAbs
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.WithAbs
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
@@ -14,10 +15,10 @@ public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 
 import Mathlib.Analysis.Normed.Field.Ultra
-import Mathlib.Analysis.Normed.Field.WithAbs
 import Mathlib.RingTheory.Algebraic.Integral
 import TauCeti.Algebra.Polynomial.Eval.Nonarchimedean
 import TauCeti.Analysis.AbsoluteValue.Rpow
+import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
 # Nonarchimedean absolute values
@@ -44,7 +45,8 @@ finite place of the extension.
   so a field with an archimedean absolute value has characteristic zero
   (`AbsoluteValue.charZero_of_not_isNonarchimedean`).
 * `IsNonarchimedean.isUltrametricDist_withAbs`: equipping a ring with a nonarchimedean real
-  absolute value through `WithAbs` produces an ultrametric distance.
+  absolute value through `WithAbs` produces an ultrametric distance, and so does its completion
+  (`IsNonarchimedean.isUltrametricDist_completion`).
 * `IsNonarchimedean.apply_le_one_of_isIntegral`: a nonarchimedean absolute value on an
   `R`-algebra which is bounded by `1` on the image of `R` is bounded by `1` on every element
   integral over `R`. Over `ℤ` the hypothesis on `R` is automatic,
@@ -203,6 +205,14 @@ theorem isUltrametricDist_withAbs {R : Type*} [Ring R] {v : AbsoluteValue R ℝ}
     (hv : IsNonarchimedean v) : IsUltrametricDist (WithAbs v) :=
   IsUltrametricDist.isUltrametricDist_of_forall_norm_add_le_max_norm fun x y ↦ by
     simpa only [WithAbs.norm_eq_apply_ofAbs, WithAbs.ofAbs_add] using hv x.ofAbs y.ofAbs
+
+/-- The completion of a field at a nonarchimedean real absolute value is ultrametric. -/
+theorem isUltrametricDist_completion {K : Type*} [Field K] {v : AbsoluteValue K ℝ}
+    (hv : IsNonarchimedean v) : IsUltrametricDist v.Completion :=
+  have := hv.isUltrametricDist_withAbs
+  ⟨fun x y z ↦ by
+    simpa only [(AbsoluteValue.Completion.isometry_toCompletion v).dist_eq] using
+      dist_triangle_max x.toCompletion y.toCompletion z.toCompletion⟩
 
 variable {R F S : Type*} [CommRing R] [Ring F] [Algebra R F] [Semifield S] [LinearOrder S]
   [IsStrictOrderedRing S] {v : AbsoluteValue F S}
