@@ -27,7 +27,8 @@ The map is the Galois map `TauCeti.MulSemiringAction.tensorToLocallyConstant` of
 `A_i ⊗[A] A_i ≃ (G i → A_i)` of the levels (`TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMap`),
 read along `A_i → A_∞` and `G → G i`
 (`TauCeti.FiniteEtaleTorsorTower.colimTensorEquiv_map_toColimAlgHom`). It is injective because
-every element of `A_∞ ⊗[A] A_∞` comes from some `A_i ⊗[A] A_i`, and the maps `G → G i` are
+every element of `A_∞ ⊗[A] A_∞` comes from some `A_i ⊗[A] A_i`
+(`TauCeti.FiniteEtaleTorsorTower.exists_map_toColimAlgHom_eq`), and the maps `G → G i` are
 surjective and `A_i → A_∞` injective. It is surjective because a locally constant function on
 `G` factors through some `G i` (`TauCeti.FiniteEtaleTorsorTower.exists_eq_comp_toLevelGroup`) and
 takes finitely many values, all coming from a common level
@@ -40,6 +41,8 @@ takes finitely many values, all coming from a common level
 
 ## Main results
 
+* `TauCeti.FiniteEtaleTorsorTower.exists_map_toColimAlgHom_eq`: every element of
+  `A_∞ ⊗[A] A_∞` comes from `A_i ⊗[A] A_i` for some level `i`.
 * `TauCeti.FiniteEtaleTorsorTower.coe_colimTensorEquiv`: it is the locally constant Galois map
   `TauCeti.MulSemiringAction.tensorToLocallyConstant` of the action of `G` on `A_∞`.
 * `TauCeti.FiniteEtaleTorsorTower.colimTensorEquiv_tmul`: its value on pure tensors.
@@ -79,8 +82,9 @@ private theorem tensorToLocallyConstant_map_toColimAlgHom (y : T.level i ⊗[A] 
   | tmul a b => simp
   | add y y' hy hy' => simp [hy, hy']
 
-/-- Every element of `A_∞ ⊗[A] A_∞` comes from `A_i ⊗[A] A_i` for some level `i`. -/
-private theorem exists_map_toColimAlgHom_eq (x : T.colim ⊗[A] T.colim) :
+/-- Every element of `A_∞ ⊗[A] A_∞` comes from `A_i ⊗[A] A_i` for some level `i`, along the
+tensor square of `A_i → A_∞`. -/
+theorem exists_map_toColimAlgHom_eq (x : T.colim ⊗[A] T.colim) :
     ∃ i y, Algebra.TensorProduct.map (T.toColimAlgHom i) (T.toColimAlgHom i) y = x := by
   induction x using TensorProduct.inductionOn with
   | tmul a b =>
