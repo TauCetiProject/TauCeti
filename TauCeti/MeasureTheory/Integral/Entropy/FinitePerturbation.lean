@@ -50,6 +50,7 @@ theorem tendsto_entropy_sq_affine_div_sq {S : Type*} [Finite S] [MeasurableSpace
     simpa [g, dg] using (((hasDerivAt_id t).mul_const (f x)).const_add 1).fun_pow 2
   have hm (t : ℝ) : HasDerivAt m (dm t) t :=
     HasDerivAt.fun_sum fun x _ ↦ (hg x t).const_mul (w x)
+  -- Write entropy as finite sums and differentiate near zero, where the log arguments are nonzero.
   have he (t : ℝ) : μ.entropy (fun x => g x t) =
       (∑ x, w x * (g x t * Real.log (g x t))) - m t * Real.log (m t) := by
     simp only [entropy_def, integral_fintype Integrable.of_finite, smul_eq_mul, w, m]
@@ -61,6 +62,8 @@ theorem tendsto_entropy_sq_affine_div_sq {S : Type*} [Finite S] [MeasurableSpace
     exact (HasDerivAt.fun_sum fun x _ =>
       ((Real.hasDerivAt_mul_log (hgt x)).comp t (hg x t)).const_mul (w x)).sub
         ((Real.hasDerivAt_mul_log hmt).comp t (hm t))
+  -- At zero the two log terms contribute six times the second moment and
+  -- twice the second moment plus four times the square of the first moment, respectively.
   have hD0 : HasDerivAt D (2 * (2 * Var[f; μ])) 0 := by
     let firstMoment := ∑ x, w x * f x
     let secondMoment := ∑ x, w x * f x ^ 2
@@ -73,18 +76,18 @@ theorem tendsto_entropy_sq_affine_div_sq {S : Type*} [Finite S] [MeasurableSpace
         ((((hasDerivAt_id (0 : ℝ)).mul_const (f x)).const_add 1).mul_const (f x)).const_mul 2
     have hdm : HasDerivAt dm (∑ x, w x * (2 * f x ^ 2)) 0 :=
       HasDerivAt.fun_sum fun x _ ↦ (hdg x).const_mul (w x)
-    have h := (HasDerivAt.fun_sum (u := univ) fun x _ =>
+    refine ((HasDerivAt.fun_sum (u := univ) fun x _ =>
       ((((hg x 0).log (by simp [g])).add_const 1).fun_mul (hdg x)).const_mul (w x)).sub
-        ((((hm 0).log (by simp [hm0])).add_const 1).fun_mul hdm)
-    refine h.congr_deriv ?_
-    have hvar : Var[f; μ] = secondMoment - firstMoment ^ 2 := by
-      simp only [variance_eq_sub (MemLp.of_discrete : MemLp f 2 μ), Pi.pow_apply,
-        integral_fintype Integrable.of_finite, smul_eq_mul, secondMoment, firstMoment, w]
+        ((((hm 0).log (by simp [hm0])).add_const 1).fun_mul hdm)).congr_deriv ?_
     have hg0 (x : S) : g x 0 = 1 := by simp [g]
-    have hpoly (a : ℝ) : (2 * a) * (2 * a) + 2 * a ^ 2 = 6 * a ^ 2 := by ring
-    simp only [hg0, hm0, Real.log_one, zero_add, div_one, one_mul, hdg0, hdm0, hpoly,
-      sum_scale 6 (fun x => f x ^ 2), sum_scale 2 (fun x => f x ^ 2), hvar, secondMoment]
+    have hlogSum : ∑ x, w x * ((2 * f x) * (2 * f x) + 2 * f x ^ 2) = 6 * secondMoment := by
+      simp only [secondMoment, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun x _ => by ring
+    simp [hg0, hm0, hdg0, hdm0, hlogSum,
+      sum_scale 2 (fun x => f x ^ 2), variance_eq_sub (MemLp.of_discrete : MemLp f 2 μ),
+      integral_fintype Integrable.of_finite, smul_eq_mul, secondMoment, firstMoment, w]
     ring
+  -- The value and first derivative vanish, so the limit is half the second derivative.
   exact hD0.tendsto_div_sq_nhdsNE hD (by simp) (by simp [D, g, hm0, dm])
 
 end MeasureTheory.Measure

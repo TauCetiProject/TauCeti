@@ -213,8 +213,10 @@ theorem two_mul_mul_variance_le_dirichletForm_of_entropy_sq_le {c : ℝ}
   have ht2 : 0 < t ^ 2 := sq_pos_of_ne_zero ht0
   have htest := h (fun x => 1 + t * f x) htpos
   have hscale : κ.dirichletForm μ (fun x => 1 + t * f x) = t ^ 2 * κ.dirichletForm μ f := by
-    simpa only [add_comm, Pi.smul_apply, smul_eq_mul, dirichletForm_smul] using
-      κ.dirichletForm_add_const μ (t • f) 1
+    have haffine : (fun x => 1 + t * f x) = fun x => (t • f) x + 1 := by
+      funext x
+      simpa only [Pi.smul_apply, smul_eq_mul] using add_comm 1 (t * f x)
+    rw [haffine, dirichletForm_add_const, dirichletForm_smul]
   rw [hscale] at htest
   rw [← mul_div_assoc, div_le_iff₀ ht2, mul_comm (κ.dirichletForm μ f)]
   exact htest

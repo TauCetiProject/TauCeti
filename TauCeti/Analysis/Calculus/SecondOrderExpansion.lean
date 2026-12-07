@@ -114,19 +114,16 @@ theorem _root_.HasDerivAt.tendsto_div_sq_nhdsNE {f d : ℝ → ℝ} {a : ℝ}
     (hd : HasDerivAt d (2 * a) 0) (hf : ∀ᶠ t in 𝓝 0, HasDerivAt f (d t) t)
     (hf0 : f 0 = 0) (hd0 : d 0 = 0) :
     Tendsto (fun t => f t / t ^ 2) (𝓝[≠] 0) (𝓝 a) := by
-  let L := (ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ).toLinearIsometry.toContinuousLinearMap
-  have hL_apply (s t : ℝ) : L s t = t * s := by
-    simp [L, ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul]
+  let L := (ContinuousLinearMap.mul ℝ ℝ).flip
   have hL : HasFDerivAt (fun t => L (d t))
       (L.comp (ContinuousLinearMap.toSpanSingleton ℝ (2 * a))) 0 :=
     L.hasFDerivAt.comp 0 hd.hasFDerivAt
   have h := isLittleO_sub_taylor_two_of_hasFDerivAt
     (hf.mono fun _ ht => ht.hasFDerivAt) hL
-  have hquad (t : ℝ) : 2⁻¹ * (t * (t * (2 * a))) = a * t ^ 2 := by ring
+  have hquad (t : ℝ) : 2⁻¹ * (t * (2 * a) * t) = a * t ^ 2 := by ring
   have hrem : (fun t => f t - a * t ^ 2) =o[𝓝 0] fun t => t ^ 2 := by
-    simpa only [hf0, hd0, sub_zero, hL_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul, mul_zero, hquad,
-      Real.norm_eq_abs, sq_abs] using h
+    simpa [L, hf0, hd0, ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul, Real.norm_eq_abs,
+      hquad] using h
   have hlim : Tendsto (fun t => a + (f t - a * t ^ 2) / t ^ 2) (𝓝[≠] 0) (𝓝 a) := by
     simpa only [add_zero] using
       (hrem.tendsto_div_nhds_zero.const_add a).mono_left nhdsWithin_le_nhds
