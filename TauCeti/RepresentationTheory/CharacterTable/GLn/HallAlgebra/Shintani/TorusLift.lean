@@ -102,32 +102,31 @@ theorem exists_linearChar_galSemidirect_torus {k k' K L ι : Type*} [Field k] [F
       ext u : 1; apply Units.ext
       exact AlgEquiv.ext_iff.mp
         (Algebra.TensorProduct.congr_trans τ₂ τ₁ (AlgEquiv.refl : L ≃ₐ[k] L) AlgEquiv.refl) u.val
-  have hT_stab (τ : k' ≃ₐ[k] k') (x : GL ι k') (hx : x ∈ (unitsLeftMulMatrix B).range) :
-      glMapMulAut ι k' (k' ≃ₐ[k] k') τ x ∈ (unitsLeftMulMatrix B).range := by
-    obtain ⟨u, rfl⟩ := hx; exact ⟨β τ u, unitsLeftMulMatrix_baseChange_glMapMulAut b τ u⟩
-  let P := leftSubgroup (glMapMulAut ι k' (k' ≃ₐ[k] k')) (unitsLeftMulMatrix B).range hT_stab
+  let P := leftSubgroup (glMapMulAut ι k' (k' ≃ₐ[k] k')) (unitsLeftMulMatrix B).range
+    (range_stable_of_equivariant (φ' := β) (unitsLeftMulMatrix B)
+      (unitsLeftMulMatrix_baseChange_glMapMulAut b))
   let eP : P ≃* (k' ⊗[k] L)ˣ ⋊[β] (k' ≃ₐ[k] k') :=
     leftSubgroupEquiv (unitsLeftMulMatrix B) (unitsLeftMulMatrix_injective B)
-      (unitsLeftMulMatrix_baseChange_glMapMulAut b) hT_stab
+      (unitsLeftMulMatrix_baseChange_glMapMulAut b)
   let ν : (k' ⊗[k] L)ˣ →* ℂˣ := θ.toUnitHom.comp (Units.map φ.toMonoidHom)
   let χP : P →* ℂˣ := (MonoidHom.normHom β ν).comp eP.toMonoidHom
-  refine ⟨P, χP, mem_leftSubgroup _ _ hT_stab, fun u hu ↦ ?_, fun σ hσ x u hxr hxp ↦ ?_⟩
+  refine ⟨P, χP, mem_leftSubgroup _ _ _, fun u hu ↦ ?_, fun σ hσ x u hxr hxp ↦ ?_⟩
   · have h_inl : eP ⟨inl (unitsLeftMulMatrix B u), hu⟩ = inl u :=
       leftSubgroupEquiv_apply_inl (unitsLeftMulMatrix B) (unitsLeftMulMatrix_injective B)
-        (unitsLeftMulMatrix_baseChange_glMapMulAut b) hT_stab u hu
+        (unitsLeftMulMatrix_baseChange_glMapMulAut b) u hu
     simp only [χP, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
     rw [h_inl, MonoidHom.normHom_inl]
     simp [ν, β, g, map_prod]
   · have hpow : (eP x ^ orderOf σ).left = u := by
       rw [← map_pow]
-      have hu : inl (unitsLeftMulMatrix B u) ∈ P := (mem_leftSubgroup _ _ hT_stab _).mpr ⟨u, rfl⟩
+      have hu : inl (unitsLeftMulMatrix B u) ∈ P := (mem_leftSubgroup _ _ _ _).mpr ⟨u, rfl⟩
       have hxpow : (x ^ orderOf σ : P) = ⟨inl (unitsLeftMulMatrix B u), hu⟩ :=
         Subtype.ext (by simpa only [Subgroup.coe_pow] using hxp)
       rw [hxpow]
-      exact congrArg SemidirectProduct.left (leftSubgroupEquiv_apply_inl _ _ _ _ u hu)
+      exact congrArg SemidirectProduct.left (leftSubgroupEquiv_apply_inl _ _ _ u hu)
     simpa [χP, hpow, ν] using congrArg Units.val (MonoidHom.normHom_eq_map_left_pow_orderOf ν
       (zpowers_eq_top_of_range_eq_fixedPoints hσ) (s := eP x)
-      ((leftSubgroupEquiv_apply_right _ _ _ _ x).trans hxr))
+      ((leftSubgroupEquiv_apply_right _ _ _ x).trans hxr))
 
 /-- **Shintani torus-induced character lift.** Let `k ⊆ k'` be finite fields, `K ⊇ k'` a field
 with a multiplicative character `θ : MulChar K ℂ`, `L` a finite extension of `k` of degree `|ι|`,

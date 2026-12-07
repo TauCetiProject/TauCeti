@@ -42,6 +42,9 @@ whose value at `1` is the index `[GL ι k : (unitsLeftMulMatrix b).range]`
 
 ## Main results
 
+* `TauCeti.HallAlgebra.characterPairing_toClassFunction_of_rankInner_eq`: pairing `X|_{GL ι k}`
+  against any class function `h` reduces to the mean over `Aˣ` whenever `rankInner |ι| X Y` is the
+  corresponding torus mean.
 * `TauCeti.HallAlgebra.characterPairing_toClassFunction_greenCuspidal_fun_mul_moebius`: pairing
   `(C_η · μ)|_{GL ι k}` against any class function `h` reduces to the mean over `Lˣ`.
 * `TauCeti.HallAlgebra.toClassFunction_eq_indClassFun_of_rankInner_eq`: a Hall-algebra function
@@ -75,6 +78,42 @@ section Induction
 
 variable {k K L : Type*} [Field k] [Finite k] [Field K] [Algebra k K] [Field L] [Algebra k L]
 
+/-- Pairing `X.toClassFunction ι` against any class function `h` on `GL ι k` reduces to the mean
+over `Aˣ` along any map `j : Aˣ → GL ι k` realizing left multiplication on `A` whenever
+`rankInner (Fintype.card ι) X Y` equals the corresponding torus mean for every `Y`. -/
+theorem characterPairing_toClassFunction_of_rankInner_eq {k A ι : Type*} [Field k] [Fintype k]
+    [DecidableEq k] [Ring A] [Algebra k A] [Module.Finite k A] [Fintype ι] [DecidableEq ι]
+    [Fintype Aˣ] [Fintype (GL ι k)] {η : Aˣ → ℂ} {j : Aˣ → GL ι k}
+    (hj : ∀ z : Aˣ, ofEnd (Matrix.toLin' (j z : Matrix ι ι k)) =
+      ofEnd (Algebra.lmul k A (z : A)))
+    (X : HallAlgebra k)
+    (hX : ∀ Y : HallAlgebra k,
+      rankInner (Fintype.card ι) X Y =
+        Finset.univ.expect fun t : Aˣ ↦ conj (η t) * Y (ofEnd (Algebra.lmul k A t.val)))
+    (h : ClassFunction ℂ (GL ι k)) :
+    ClassFunction.characterPairing (X.toClassFunction ι) h =
+      (Nat.card Aˣ : ℂ)⁻¹ * ∑ z : Aˣ, η z * h.val (j z)⁻¹ := by
+  classical
+  obtain ⟨Y, hY⟩ := exists_toClassFunction_eq (k := k) ι
+    (ClassFunction.map (starRingEnd ℂ) (ClassFunction.invMap h))
+  have hYval (g : GL ι k) :
+      conj (Y (ofEnd (Matrix.toLin' (g : Matrix ι ι k)))) = h.val g⁻¹ := by
+    simpa [toClassFunction_apply, ClassFunction.map_apply, ClassFunction.invMap_apply,
+      starRingEnd_self_apply] using
+      congrArg (fun f : ClassFunction ℂ _ ↦ conj (f.val g)) hY
+  have htorus := congrArg conj (hX Y)
+  rw [← expect_toClassFunction_eq_rankInner ι X Y] at htorus
+  simp only [Finset.expect_eq_sum_div_card, Finset.card_univ, Fintype.card_eq_nat_card,
+    map_inv₀, map_sum, map_mul, map_natCast, starRingEnd_self_apply, toClassFunction_apply,
+    div_eq_inv_mul] at htorus
+  rw [ClassFunction.characterPairing_apply]
+  refine Eq.trans ?_ (htorus.trans ?_)
+  · congr! 2 with g
+    · ext; simp
+    · rw [toClassFunction_apply, hYval]
+  · congr! 2 with z
+    rw [← hj z, hYval (j z)]
+
 /-- Pairing `(C_η · μ)|_{GL ι k}` against any class function `h` on `GL ι k` reduces via the torus
 identity to the mean over `Lˣ` along any map `j : Lˣ → GL ι k` realizing left multiplication on
 `L` when `finrank k L = Fintype.card ι`. -/
@@ -89,27 +128,14 @@ theorem characterPairing_toClassFunction_greenCuspidal_fun_mul_moebius {ι : Typ
       (Nat.card Lˣ : ℂ)⁻¹ * ∑ z : Lˣ, η (φ z) * h.val (j z)⁻¹ := by
   classical
   let _ := Fintype.ofFinite k
-  obtain ⟨B, hB⟩ := exists_toClassFunction_eq (k := k) ι
-    (ClassFunction.map (starRingEnd ℂ) (ClassFunction.invMap h))
-  have hBval (g : GL ι k) :
-      conj (B (ofEnd (Matrix.toLin' (g : Matrix ι ι k)))) = h.val g⁻¹ := by
-    simpa [toClassFunction_apply, ClassFunction.map_apply, ClassFunction.invMap_apply,
-      starRingEnd_self_apply] using
-      congrArg (fun f : ClassFunction ℂ _ ↦ conj (f.val g)) hB
-  have htorus := congrArg conj (rankInner_greenCuspidal_fun_mul_moebius (K := K) (η := η) φ B)
-  rw [hrank, ← expect_toClassFunction_eq_rankInner ι (greenCuspidal K η)
-    (fun c ↦ B c * moebius c)] at htorus
-  simp only [Finset.expect_eq_sum_div_card, Finset.card_univ, Fintype.card_eq_nat_card,
-    map_inv₀, map_sum, map_mul, map_natCast, starRingEnd_self_apply, toClassFunction_apply,
-    conj_moebius, div_eq_inv_mul] at htorus
-  rw [ClassFunction.characterPairing_apply]
-  refine Eq.trans ?_ (htorus.trans ?_)
-  · congr! 2 with g
-    · ext; simp
-    · simp only [toClassFunction_apply, hBval]; ring
-  · congr! 2 with z
-    · ext; simp
-    · rw [← hj z, hBval (j z)]
+  have : Module.Finite k L := Module.Finite.of_finite
+  refine characterPairing_toClassFunction_of_rankInner_eq (η := fun z : Lˣ ↦ η (φ z)) hj _
+    (fun Y ↦ ?_) h
+  have htorus := rankInner_greenCuspidal_fun_mul_moebius (K := K) (η := η) φ Y
+  rw [hrank, ← expect_toClassFunction_eq_rankInner ι] at htorus
+  rw [← expect_toClassFunction_eq_rankInner ι]
+  refine Eq.trans ?_ (htorus.trans (by congr!))
+  congr 1; funext g; simp only [toClassFunction_apply, map_mul, conj_moebius]; ring
 
 /-- If `A` is a finite `k`-algebra with basis `B : Module.Basis ι k A` and `X : HallAlgebra k` has
 rank-`|ι|` inner product with every `Y` equal to the mean over `t ∈ Aˣ` of
@@ -136,34 +162,11 @@ theorem toClassFunction_eq_indClassFun_of_rankInner_eq {k A ι : Type*} [Field k
   let _ : Invertible (Nat.card (GL ι k) : ℂ) := hG.invertible
   have heq : X.toClassFunction ι = Tsub.indClassFunction f := by
     refine sub_eq_zero.mp (ClassFunction.characterPairing_nondegenerate.left _ fun Z ↦ ?_)
-    rw [map_sub, LinearMap.sub_apply, sub_eq_zero, characterPairing_ind hG f Z]
-    obtain ⟨Y, hY⟩ := exists_toClassFunction_eq (k := k) ι
-      (ClassFunction.map (starRingEnd ℂ) (ClassFunction.invMap Z))
-    have hYval (x : GL ι k) :
-        conj (Y (ofEnd (Matrix.toLin' (x : Matrix ι ι k)))) = Z.val x⁻¹ := by
-      simpa [toClassFunction_apply, ClassFunction.map_apply, ClassFunction.invMap_apply,
-        starRingEnd_self_apply] using
-        congrArg (fun h : ClassFunction ℂ _ ↦ conj (h.val x)) hY
-    have hX' := congrArg conj (hX Y)
-    rw [← expect_toClassFunction_eq_rankInner ι X Y] at hX'
-    simp only [Finset.expect_eq_sum_div_card, Finset.card_univ, Fintype.card_eq_nat_card,
-      map_inv₀, map_sum, map_mul, map_natCast, starRingEnd_self_apply, toClassFunction_apply,
-      div_eq_inv_mul] at hX'
+    rw [map_sub, LinearMap.sub_apply, sub_eq_zero, characterPairing_ind hG f Z,
+      characterPairing_toClassFunction_of_rankInner_eq (j := unitsLeftMulMatrix B)
+        (fun t ↦ by rw [coe_unitsLeftMulMatrix, ofEnd_toLin'_leftMulMatrix B t.val]) X hX Z]
     simp only [ClassFunction.characterPairing_apply]
-    have hL : (Nat.card (GL ι k) : ℂ)⁻¹ * ∑ x : GL ι k, (X.toClassFunction ι).val x * Z.val x⁻¹ =
-        (Nat.card Aˣ : ℂ)⁻¹ * ∑ t : Aˣ, η t * Z.val (unitsLeftMulMatrix B t)⁻¹ := by
-      calc (Nat.card (GL ι k) : ℂ)⁻¹ *
-              ∑ x : GL ι k, (X.toClassFunction ι).val x * Z.val x⁻¹
-          = (Nat.card (GL ι k) : ℂ)⁻¹ *
-              ∑ x : GL ι k, X (ofEnd (Matrix.toLin' (x : Matrix ι ι k))) *
-                conj (Y (ofEnd (Matrix.toLin' (x : Matrix ι ι k)))) := by
-            congr 1; exact Finset.sum_congr rfl fun x _ ↦ by rw [toClassFunction_apply, hYval]
-        _ = (Nat.card Aˣ : ℂ)⁻¹ *
-              ∑ t : Aˣ, η t * conj (Y (ofEnd (Algebra.lmul k A t.val))) := hX'
-        _ = (Nat.card Aˣ : ℂ)⁻¹ * ∑ t : Aˣ, η t * Z.val (unitsLeftMulMatrix B t)⁻¹ := by
-            congr 1; exact Finset.sum_congr rfl fun t _ ↦ by
-              rw [← ofEnd_toLin'_leftMulMatrix B t.val, ← coe_unitsLeftMulMatrix, hYval]
-    rw [hL, ← Nat.card_congr eT.toEquiv]
+    rw [← Nat.card_congr eT.toEquiv]
     congr 1
     refine (Fintype.sum_equiv eT.toEquiv _ _ fun t ↦ ?_).trans (by congr!)
     have ht : (eT t : GL ι k) = unitsLeftMulMatrix B t :=
