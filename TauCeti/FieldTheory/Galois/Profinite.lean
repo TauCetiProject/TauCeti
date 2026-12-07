@@ -21,6 +21,8 @@ image of `σ` is the restriction of `σ` to `L`, so that components can be compu
   restriction of `σ` to `L`.
 * `InfiniteGalois.continuousMulEquivToLimit_apply`: `continuousMulEquivToLimit` is
   `algEquivToLimit` as a function.
+* `InfiniteGalois.locallyCompactSpace_algEquiv`: the Galois group of a Galois extension is locally
+  compact.
 -/
 
 public section
@@ -39,5 +41,11 @@ theorem proj_algEquivToLimit (σ : Gal(K/k)) (L : FiniteGaloisIntermediateField 
 theorem continuousMulEquivToLimit_apply [IsGalois k K] (σ : Gal(K/k)) :
     continuousMulEquivToLimit k K σ = algEquivToLimit k K σ :=
   (rfl)
+
+/-- The Galois group of a Galois extension is locally compact, being a compact Hausdorff group. -/
+instance locallyCompactSpace_algEquiv [IsGalois k K] : LocallyCompactSpace Gal(K/k) :=
+  -- `krullTopology_t2` is a theorem, not an instance
+  have : T2Space Gal(K/k) := krullTopology_t2
+  inferInstance
 
 end InfiniteGalois

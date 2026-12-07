@@ -25,7 +25,9 @@ reduces to `X^(p^f)` modulo `I` and `p^f ∈ I`, reduction identifies these syst
 lift each residue coordinate and iterate `Q`. Each iteration gains a power of `I`, giving a
 unique limit for each coordinate. For positive `f`, the residue systems identify with Mathlib's
 `Perfection` at `p`. When `p` is prime and the residue ring has characteristic `p`, the perfect
-ring operations on the lifted systems are transported through reduction.
+ring operations on the lifted systems are transported through reduction. When the residue ring is
+moreover perfect, reducing the zeroth coordinate identifies the lifted systems with the residue
+ring itself (`TauCeti.TwistedPreTilt.equivOfPerfectRing`).
 
 This is the polynomial inverse-limit construction of Fargues and Fontaine,
 *Courbes et fibrés vectoriels en théorie de Hodge p-adique*, §2.1.1.
@@ -218,6 +220,30 @@ theorem coeff_equivPerfection_symm_sub_iterate_eval_mem (x : Perfection (R ⧸ I
     (equivPerfection.symm x : T).coeff n - (Q.eval)^[m] a ∈ I ^ (m + 1) :=
   coeff_sub_iterate_eval_mem cast_q_mem Fact.out _ n m
     (ha.trans (mk_coeff_equivPerfection_symm x (n + m)).symm)
+
+section PerfectRing
+
+variable [PerfectRing (R ⧸ I) p]
+
+/-- When the residue ring is perfect, reducing the zeroth coordinate identifies the twisted
+pretilt with the residue ring. -/
+noncomputable def equivOfPerfectRing : T ≃+* R ⧸ I :=
+  equivPerfection.trans (PerfectionMap.id p (R ⧸ I)).equiv.symm
+
+@[simp]
+theorem equivOfPerfectRing_apply (x : T) : equivOfPerfectRing x = res (x.coeff 0) := by
+  simpa [equivOfPerfectRing] using ((PerfectionMap.id p (R ⧸ I)).comp_symm_equiv _).trans
+    (by simpa using coeff_equivPerfection x 0)
+
+/-- The inverse identification lifts the inverse Frobenius iterates of a residue class: the
+`n`-th coordinate reduces to its `p ^ (n * f)`-th root. -/
+@[simp]
+theorem mk_coeff_equivOfPerfectRing_symm (a : R ⧸ I) (n : ℕ) :
+    res ((equivOfPerfectRing.symm a : T).coeff n) =
+      (iterateFrobeniusEquiv (R ⧸ I) p (n * f)).symm a := by
+  simp [equivOfPerfectRing, PerfectionMap.equiv_apply, Perfection.coeff_lift_apply]
+
+end PerfectRing
 
 section Map
 
