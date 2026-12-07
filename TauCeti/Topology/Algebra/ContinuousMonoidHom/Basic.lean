@@ -37,15 +37,16 @@ A homomorphism, multiplicative or additive, from a group with continuous left tr
 kernel is continuous for every topology on the target; for a multiplicative homomorphism into a
 discrete target, continuity is equivalent to openness of the kernel. The projections of a product of
 topological monoids onto its factors are packaged as `ContinuousMonoidHom.proj`, next to Mathlib's
-`ContinuousMonoidHom.fst` and `ContinuousMonoidHom.snd`. Evaluation at a point is a monoid
-homomorphism `ContinuousMonoidHom.evalMonoidHom`, so finite products of continuous homomorphisms
-into a commutative topological monoid are computed pointwise. Inverses and integer powers of
-continuous homomorphisms into a commutative topological group are too, and the multiplicative
-isomorphism underlying a continuous multiplicative isomorphism has the same underlying function. A
-topologically embedded continuous group homomorphism is also packaged as a continuous
-multiplicative equivalence with its range, with forward and inverse computation rules. The file
-also records the agreement of finite order before and after forgetting continuity, and the open
-kernel of a finite-order continuous character into the units of a `T1` commutative integral domain.
+`ContinuousMonoidHom.fst` and `ContinuousMonoidHom.snd`. Continuous homomorphisms into a commutative
+topological monoid carry the `IsOneApply` and `IsMulApply` instances, so Mathlib's generic `FunLike`
+evaluation API (`FunLike.evalMonoidHom`, `prod_apply`) computes them pointwise. Inverses and integer
+powers of continuous homomorphisms into a commutative topological group are computed pointwise too,
+and the multiplicative isomorphism underlying a continuous multiplicative isomorphism has the same
+underlying function. A topologically embedded continuous group homomorphism is also packaged as a
+continuous multiplicative equivalence with its range, with forward and inverse computation rules.
+The file also records the agreement of finite order before and after forgetting continuity, and the
+open kernel of a finite-order continuous character into the units of a `T1` commutative integral
+domain.
 Kernels of continuous homomorphisms into a `T1` monoid are closed, so on a compact group the
 common kernel of a family of them is approximated from outside by the common kernels of its
 finite subfamilies, and the range of a continuous homomorphism out of a compact group into a
@@ -265,21 +266,21 @@ theorem _root_.ContinuousMonoidHom.ker_inv {A E : Type*} [Group A] [TopologicalS
     (f⁻¹).ker = f.ker :=
   MonoidHom.ker_inv f.toMonoidHom
 
-/-- Evaluation at a point `a` of continuous homomorphisms into a commutative topological monoid,
-as a monoid homomorphism `f ↦ f a`. -/
-@[to_additive /-- Evaluation at a point `a` of continuous additive homomorphisms into a
-commutative additive topological monoid, as an additive monoid homomorphism `f ↦ f a`. -/]
-def _root_.ContinuousMonoidHom.evalMonoidHom {A E : Type*} [Monoid A] [TopologicalSpace A]
-    [CommMonoid E] [TopologicalSpace E] [ContinuousMul E] (a : A) : (A →ₜ* E) →* E where
-  toFun f := f a
-  map_one' := ContinuousMonoidHom.one_toFun A E a
-  map_mul' f g := ContinuousMonoidHom.mul_apply f g a
+/-- The trivial continuous homomorphism into a topological monoid is `1` pointwise, so the generic
+`FunLike` evaluation API (`one_apply`, `FunLike.evalMonoidHom`) applies to it. -/
+@[to_additive /-- The trivial continuous additive homomorphism into a topological additive monoid
+is `0` pointwise. -/]
+instance _root_.ContinuousMonoidHom.instIsOneApply {A E : Type*} [Monoid A] [TopologicalSpace A]
+    [Monoid E] [TopologicalSpace E] : IsOneApply (A →ₜ* E) :=
+  ⟨ContinuousMonoidHom.one_toFun A E⟩
 
-@[to_additive (attr := simp)]
-theorem _root_.ContinuousMonoidHom.evalMonoidHom_apply {A E : Type*} [Monoid A]
-    [TopologicalSpace A] [CommMonoid E] [TopologicalSpace E] [ContinuousMul E] (a : A)
-    (f : A →ₜ* E) : ContinuousMonoidHom.evalMonoidHom a f = f a :=
-  (rfl)
+/-- Products of continuous homomorphisms into a commutative topological monoid are computed
+pointwise, so the generic `FunLike` lemmas such as `prod_apply` apply to them. -/
+@[to_additive /-- Sums of continuous additive homomorphisms into a commutative additive
+topological monoid are computed pointwise. -/]
+instance _root_.ContinuousMonoidHom.instIsMulApply {A E : Type*} [Monoid A] [TopologicalSpace A]
+    [CommMonoid E] [TopologicalSpace E] [ContinuousMul E] : IsMulApply (A →ₜ* E) :=
+  ⟨ContinuousMonoidHom.mul_apply⟩
 
 /-- Integer powers of continuous homomorphisms into a commutative topological group are computed
 pointwise. -/
@@ -287,16 +288,7 @@ pointwise. -/
 theorem _root_.ContinuousMonoidHom.zpow_apply {A E : Type*} [Monoid A] [TopologicalSpace A]
     [CommGroup E] [TopologicalSpace E] [IsTopologicalGroup E] (f : A →ₜ* E) (n : ℤ) (a : A) :
     (f ^ n) a = f a ^ n :=
-  map_zpow (ContinuousMonoidHom.evalMonoidHom a) f n
-
-/-- Finite products of continuous homomorphisms into a commutative topological monoid are computed
-pointwise. -/
-@[to_additive (attr := simp) /-- Finite sums of continuous additive homomorphisms into a
-commutative additive topological monoid are computed pointwise. -/]
-theorem _root_.ContinuousMonoidHom.finset_prod_apply {A E κ : Type*} [Monoid A]
-    [TopologicalSpace A] [CommMonoid E] [TopologicalSpace E] [ContinuousMul E] (s : Finset κ)
-    (f : κ → A →ₜ* E) (a : A) : (∏ k ∈ s, f k) a = ∏ k ∈ s, f k a :=
-  map_prod (ContinuousMonoidHom.evalMonoidHom a) f s
+  map_zpow (FunLike.evalMonoidHom (A →ₜ* E) a) f n
 
 -- The three definitions below are exposed: downstream, `TopRep.res` objects taken along them have
 -- to be definitionally the ones taken along the bare `Subgroup.subtype`, `Subgroup.inclusion` and
