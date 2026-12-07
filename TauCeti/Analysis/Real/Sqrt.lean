@@ -43,7 +43,9 @@ the square of any `a ≥ √(q / p)` gives at most `q`. For `0 ≤ t < √2 - 1`
 
 For nonnegative `a` and `b`, the geometric mean is at most the arithmetic mean,
 `√(ab) ≤ (a + b) / 2`, as `NNReal.sqrt_mul_le_half_add` states in `ℝ≥0`, and the square of
-`√a - √b` expands to `a + b - 2√(ab)`. An eventually nonnegative function tends to `0` along a
+`√a - √b` expands to `a + b - 2√(ab)`. Dually, `2√(ab)` is the infimum of `a / t + b t` over
+`t > 0`: a number below `a / t + b t` for every `t > 0` is at most `2√(ab)`, the optimisation step
+of Chernoff-type bounds. An eventually nonnegative function tends to `0` along a
 filter exactly when its square root does.
 
 The square root is subadditive and `1/2`-Hölder, `|√t - √s| ≤ √|t - s|`, so `HolderWith 1 (1/2)`
@@ -96,6 +98,8 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
   `p ≤ q`, `√(q / p) ≤ 1`, and `a ^ 2 * p ≤ q` whenever `√(q / p) ≤ a`.
 * `Real.two_mul_add_sq_lt_one`: `2 * t + t ^ 2 < 1` for `0 ≤ t < √2 - 1`.
 * `Real.sqrt_mul_le_half_add`: `√(ab) ≤ (a + b) / 2` for `0 ≤ a` and `0 ≤ b`.
+* `Real.le_two_mul_sqrt_mul_of_forall_le`: `x ≤ 2√(ab)` when `x ≤ a / t + b t` for every
+  `t > 0`, for `0 ≤ a` and `0 ≤ b`.
 * `Real.abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt`: `|√x - √y| (√x + √y) = |x - y|` for `0 ≤ x` and
   `0 ≤ y`.
 * `Real.abs_sqrt_sub_one_le_abs_sub_one`: for every real `μ`, `|√μ - 1| ≤ |μ - 1|`.
@@ -401,6 +405,35 @@ theorem two_mul_add_sq_lt_one {t : ℝ} (ht₀ : 0 ≤ t) (ht : t < √2 - 1) :
 theorem sqrt_mul_le_half_add {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     √(a * b) ≤ (a + b) / 2 :=
   sqrt_le_iff.mpr ⟨by positivity, by nlinarith [sq_nonneg (a - b)]⟩
+
+/-- A real number that is at most `a / t + b t` for every `t > 0`, with `a, b ≥ 0`, is at most
+`2 √(a b)`, the infimum of the right side over `t > 0`. The infimum is attained at `t = √(a / b)`
+when `a` and `b` are positive, and approached as `t → 0` or `t → ∞` otherwise. -/
+theorem le_two_mul_sqrt_mul_of_forall_le {x a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (h : ∀ t, 0 < t → x ≤ a / t + b * t) : x ≤ 2 * √(a * b) := by
+  rw [sqrt_mul ha]
+  set u := √a
+  set v := √b
+  have hu : 0 ≤ u := sqrt_nonneg a
+  have hv : 0 ≤ v := sqrt_nonneg b
+  have hau : a = u * u := (mul_self_sqrt ha).symm
+  have hbv : b = v * v := (mul_self_sqrt hb).symm
+  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+  -- At `t = (u + δ) / (v + δ)` the right side is at most `2 u v + δ (u + v)`.
+  set δ := ε / (u + v + 1)
+  have hδ : 0 < δ := by positivity
+  have hδε : δ * (u + v) ≤ ε := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+    nlinarith
+  have hut : 0 < u + δ := by positivity
+  have hvt : 0 < v + δ := by positivity
+  have hat : a / ((u + δ) / (v + δ)) ≤ u * (v + δ) := by
+    rw [div_div_eq_mul_div, div_le_iff₀ hut, hau]
+    nlinarith [mul_nonneg (mul_nonneg hu hvt.le) hδ.le]
+  have hbt : b * ((u + δ) / (v + δ)) ≤ v * (u + δ) := by
+    rw [mul_div_assoc', div_le_iff₀ hvt, hbv]
+    nlinarith [mul_nonneg (mul_nonneg hv hut.le) hδ.le]
+  linarith [h _ (div_pos hut hvt)]
 
 /-- For every real `μ`, the square root is no farther from `1` than `μ` is:
 `|√μ - 1| ≤ |μ - 1|`. -/
