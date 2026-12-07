@@ -65,6 +65,8 @@ form `A`, a tensorial two-form with central values.
 
 * `TauCeti.PrincipalBundle.adCenterProjection_eq_self_iff`: the central part of `η` is `η`
   exactly when `η` has central values.
+* `TauCeti.PrincipalBundle.adCenterProjection_eq_zero_iff`: the central part of `η` vanishes
+  exactly when `η` has values in the derived algebra.
 * `TauCeti.PrincipalBundle.coe_adCovariantExtDeriv_adCenterProjection`: `d^𝔷 = d` on central
   tensorial one-forms, for every connection.
 * `TauCeti.PrincipalBundle.adCenterProjection_adCovariantExtDeriv`: `p_𝔷 ∘ d_A = d^𝔷 ∘ p_𝔷`.
@@ -122,14 +124,23 @@ theorem coe_adCenterProjection (η : adTensorialForms G P IB IG k) :
       SmoothForm.mapCoeff (F := EG) (G := EG) (Lie.centerProjection IG G) η :=
   (rfl)
 
+/-- The central part of a tensorial form, pointwise: its value at `v` is `p_𝔷` of the value of
+the form at `v`. -/
+theorem adCenterProjection_val_apply (η : adTensorialForms G P IB IG k)
+    (x : ManifoldTotalSpace G P) (v : Fin k → TangentSpace (IB.prod IG) x) :
+    (adCenterProjection G P IB IG k η : SmoothForm (IB.prod IG) _ EG k).val x v =
+      Lie.centerProjection IG G ((η : SmoothForm (IB.prod IG) _ EG k).val x v) := by
+  rw [coe_adCenterProjection,
+    SmoothForm.coe_mapCoeff (F := EG) (G := EG) (Lie.centerProjection IG G),
+    RoughForm.mapCoeff_apply (F := EG) (G := EG) (Lie.centerProjection IG G)]
+  rfl
+
 /-- The central part of a tensorial form takes central values. -/
 theorem adCenterProjection_val_apply_mem_center (η : adTensorialForms G P IB IG k)
     (x : ManifoldTotalSpace G P) (v : Fin k → TangentSpace (IB.prod IG) x) :
     ((adCenterProjection G P IB IG k η : SmoothForm (IB.prod IG) _ EG k).val x v :
         GroupLieAlgebra IG G) ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G) := by
-  rw [coe_adCenterProjection,
-    SmoothForm.coe_mapCoeff (F := EG) (G := EG) (Lie.centerProjection IG G),
-    RoughForm.mapCoeff_apply (F := EG) (G := EG) (Lie.centerProjection IG G)]
+  rw [adCenterProjection_val_apply]
   exact Lie.centerProjection_apply_mem_center _
 
 /-- **Tensorial forms with central values.** The central part of a tensorial form `η` is `η`
@@ -139,11 +150,20 @@ theorem adCenterProjection_eq_self_iff {η : adTensorialForms G P IB IG k} :
       ∀ (x : ManifoldTotalSpace G P) (v : Fin k → TangentSpace (IB.prod IG) x),
         ((η : SmoothForm (IB.prod IG) _ EG k).val x v : GroupLieAlgebra IG G) ∈
           LieAlgebra.center ℝ (GroupLieAlgebra IG G) := by
-  simp only [Subtype.ext_iff, coe_adCenterProjection, funext_iff,
-    ContinuousAlternatingMap.ext_iff,
-    SmoothForm.coe_mapCoeff (F := EG) (G := EG) (Lie.centerProjection IG G),
-    RoughForm.mapCoeff_apply (F := EG) (G := EG) (Lie.centerProjection IG G)]
+  simp only [Subtype.ext_iff, funext_iff, ContinuousAlternatingMap.ext_iff,
+    adCenterProjection_val_apply]
   exact forall₂_congr fun x v ↦ Lie.centerProjection_apply_eq_self_iff
+
+/-- **The kernel of the central part.** The central part of a tensorial form `η` vanishes exactly
+when all values of `η` lie in the derived algebra. -/
+theorem adCenterProjection_eq_zero_iff {η : adTensorialForms G P IB IG k} :
+    adCenterProjection G P IB IG k η = 0 ↔
+      ∀ (x : ManifoldTotalSpace G P) (v : Fin k → TangentSpace (IB.prod IG) x),
+        ((η : SmoothForm (IB.prod IG) _ EG k).val x v : GroupLieAlgebra IG G) ∈
+          LieAlgebra.derivedSeries ℝ (GroupLieAlgebra IG G) 1 := by
+  simp only [Subtype.ext_iff, funext_iff, ContinuousAlternatingMap.ext_iff,
+    adCenterProjection_val_apply]
+  exact forall₂_congr fun x v ↦ Lie.centerProjection_apply_eq_zero_iff
 
 /-- The central part is idempotent. -/
 @[simp]
@@ -186,8 +206,7 @@ theorem coe_adCovariantExtDeriv_adCenterProjection (hA : IsConnectionForm A)
         (SmoothForm.mapCoeff (F := EG) (G := EG) (Lie.centerProjection IG G) b) := by
   rw [coe_adCovariantExtDeriv, coe_adCenterProjection]
   refine gaugeCovariantExtDeriv_eq_mextDerivₗ β A fun x v a ↦ ?_
-  rw [SmoothForm.coe_mapCoeff (F := EG) (G := EG) (Lie.centerProjection IG G),
-    RoughForm.mapCoeff_apply (F := EG) (G := EG) (Lie.centerProjection IG G)]
+  rw [← coe_adCenterProjection, adCenterProjection_val_apply]
   exact (hβ _ _).trans (Lie.lie_centerProjection a _)
 
 /-- **The covariant derivative of central forms does not depend on the connection**: it is the
@@ -278,9 +297,7 @@ theorem adCenterProjection_adCurvature_mpullback_gaugeMap_apply (hA : IsConnecti
       Lie.adjointContinuousLinearMap (I := IG) ((u : ManifoldTotalSpace G P → G) x)⁻¹
         ((adCenterProjection G P IB IG 2 (adCurvature hβ hA) :
           SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2).val x ![v, w]) := by
-  simp only [coe_adCenterProjection, coe_adCurvature,
-    SmoothForm.coe_mapCoeff (F := EG) (G := EG) (Lie.centerProjection IG G),
-    RoughForm.mapCoeff_apply (F := EG) (G := EG) (Lie.centerProjection IG G),
+  simp only [adCenterProjection_val_apply, coe_adCurvature,
     IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_apply hβ hA
       (contMDiff_of_mem_gaugeGroup u.property)]
   exact Lie.centerProjection_adjointContinuousLinearMap _ _
