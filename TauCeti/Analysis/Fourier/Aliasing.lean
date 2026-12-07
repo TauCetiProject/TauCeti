@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.ZMod
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Aliasing of equispaced samples
@@ -60,6 +61,29 @@ noncomputable def sampleDFT (N : ℕ) [NeZero N] (f : ℝ → ℂ) (k : ℤ) : �
 theorem sampleDFT_def (N : ℕ) [NeZero N] (f : ℝ → ℂ) (k : ℤ) :
     sampleDFT N f k = (N : ℂ)⁻¹ * ZMod.dft (fun j : ZMod N ↦ f (2 * π * j.val / N)) (k : ZMod N) :=
   (rfl)
+
+/-- The sampled Fourier coefficient as an explicit sum over the equispaced nodes. -/
+theorem sampleDFT_eq_sum (N : ℕ) [NeZero N] (f : ℝ → ℂ) (k : ℤ) :
+    sampleDFT N f k = (N : ℂ)⁻¹ * ∑ j ∈ Finset.range N,
+      f (2 * π * j / N) * cexp (-(k * (2 * π * j / N : ℝ) * I)) := by
+  rw [sampleDFT_def, ZMod.dft_apply, ← ZMod.sum_val_eq_sum_range fun j ↦
+    f (2 * π * j / N) * cexp (-(k * (2 * π * j / N : ℝ) * I))]
+  refine congrArg _ (Finset.sum_congr rfl fun j _ ↦ ?_)
+  rw [smul_eq_mul, mul_comm, ← mul_neg, ← Int.cast_neg,
+    ZMod.stdAddChar_mul_intCast, Real.fourierChar_apply]
+  congr 2
+  push_cast
+  ring
+
+/-- Sampled Fourier coefficients depend only on the values at the sampling nodes. -/
+theorem sampleDFT_congr (N : ℕ) [NeZero N] {f g : ℝ → ℂ}
+    (h : ∀ j < N, f (2 * π * j / N) = g (2 * π * j / N)) :
+    sampleDFT N f = sampleDFT N g := by
+  have hs : (fun j : ZMod N ↦ f (2 * π * j.val / N)) =
+      (fun j : ZMod N ↦ g (2 * π * j.val / N)) :=
+    funext fun j ↦ h j.val (ZMod.val_lt j)
+  funext k
+  rw [sampleDFT_def, sampleDFT_def, hs]
 
 /-- The trapezoidal value of the zero function vanishes. -/
 @[simp]
