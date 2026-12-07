@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.HomLift
 
 /-!
-# Isomorphisms in fibers
+# Isomorphisms and opposites of fibers
 
 The inclusion of a fiber reflects isomorphisms: an inverse to a vertical isomorphism
 is again vertical. This lets invertibility be checked in the ambient category while
@@ -22,9 +22,15 @@ ambient category (`Fiber.homOfLift`), shows that morphisms of a fiber into the d
 cartesian morphism are determined by their composites with it (`Fiber.hom_ext_of_isCartesian`),
 and gives the isomorphism in a fiber between the domains of two cartesian morphisms over the same
 base morphism with the same codomain (`Fiber.isoOfIsCartesian`), lifting Mathlib's
-`IsCartesian.domainUniqueUpToIso` to the fiber. That section is not part of the adaptation below.
+`IsCartesian.domainUniqueUpToIso` to the fiber.
 
-The reflection of isomorphisms is adapted from `Mei/CategoryTheory/FiberedCategory/Fiber.lean` in
+The section on opposite categories defines the mutually inverse functors `Fiber.opFunctor` and
+`Fiber.unopFunctor` and packages them into the canonical equivalence
+`Fiber.opEquivalence : (Fiber p S)ᵒᵖ ≌ Fiber p.op (op S)` between the opposite of a fiber of `p`
+and the corresponding fiber of `p.op`, together with its compatibility with `fiberInclusion`.
+
+The cartesian and opposite sections are not part of the adaptation below. The reflection of
+isomorphisms is adapted from `Mei/CategoryTheory/FiberedCategory/Fiber.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `68536122a97fed8e87bc6870b9427151971b9ab2` (Apache 2.0).
 -/

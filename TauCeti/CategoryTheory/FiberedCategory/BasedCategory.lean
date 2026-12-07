@@ -9,14 +9,22 @@ public import Mathlib.CategoryTheory.FiberedCategory.BasedCategory
 public import TauCeti.CategoryTheory.FiberedCategory.HomLift
 
 /-!
-# Based functors
+# Based categories and functors
 
-Supplements to Mathlib's `BasedFunctor` API.
+Supplements to Mathlib's `BasedCategory` and `BasedFunctor` API, including the opposite
+construction sending a based category over `𝒮` to a based category over `𝒮ᵒᵖ` together with its
+action on based functors and based natural transformations.
 
 ## Main declarations
 
 * `CategoryTheory.BasedFunctor.toFunctor_injective`: a based functor is determined by its
   underlying functor.
+* `CategoryTheory.BasedCategory.op`: the opposite of a based category over `𝒮`, viewed as a
+  based category over `𝒮ᵒᵖ`.
+* `CategoryTheory.BasedFunctor.op`: the opposite of a based functor `𝒳 ⥤ᵇ 𝒴` as a based
+  functor `𝒳.op ⥤ᵇ 𝒴.op`.
+* `CategoryTheory.BasedNatTrans.op`: the opposite of a based natural transformation `F ⟶ G`
+  as a based natural transformation `G.op ⟶ F.op`.
 -/
 
 public section

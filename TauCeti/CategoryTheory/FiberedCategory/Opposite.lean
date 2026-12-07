@@ -16,9 +16,9 @@ public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Basic
 
 A functor `p : 𝒳 ⥤ 𝒮` is an opfibration when its opposite `p.op : 𝒳ᵒᵖ ⥤ 𝒮ᵒᵖ` is a fibered
 category (`Functor.IsFibered p.op`). This file develops the opposite-category duality between
-`p` and `p.op` across Mathlib's `FiberedCategory` API:
+`p` and `p.op` for (strongly) cartesian/cocartesian morphisms, opfibrations, and cartesian
+based functors:
 
-* `IsHomLift`: `p.op.IsHomLift f.op φ.op ↔ p.IsHomLift f φ` and the corresponding `unop` duality.
 * `IsCartesian` / `IsCocartesian` and `IsStronglyCartesian` / `IsStronglyCocartesian`:
   cartesian morphisms for `p.op` correspond to cocartesian morphisms for `p`, and dually,
   together with compatibility of the induced universal maps and uniqueness isomorphisms.
@@ -26,11 +26,15 @@ category (`Functor.IsFibered p.op`). This file develops the opposite-category du
   existence and composition of (strongly) cocartesian lifts, together with chosen cocartesian
   pushforwards `IsPreFibered.pushforwardObj`, `IsPreFibered.pushforwardMap`, and
   `IsFibered.pushforwardPushforwardIso`.
-* `Fiber.opEquivalence`: the canonical isomorphism-level equivalence
-  `(Fiber p S)ᵒᵖ ≌ Fiber p.op (op S)`.
-* `BasedCategory.op`, `BasedFunctor.op`, `BasedNatTrans.op`: opposite duality for categories,
-  functors, and natural transformations over a base category, including preservation of
-  cocartesian morphisms when `F.op.IsCartesian`.
+* `BasedFunctor.isCartesian_op_iff`, `BasedFunctor.isCocartesian_map_of_isCartesian_op`,
+  `BasedFunctor.isStronglyCocartesian_map_of_isCartesian_op`, and compatibility of
+  `Functor.Fiber.opFunctor` / `Functor.Fiber.unopFunctor` with `BasedFunctor.fiberFunctor`.
+
+For the underlying `op`/`unop` constructions on `IsHomLift`, fibers (`Fiber.opEquivalence`),
+and based categories/functors/natural transformations (`BasedCategory.op`, `BasedFunctor.op`,
+`BasedNatTrans.op`), see `TauCeti.CategoryTheory.FiberedCategory.HomLift`,
+`TauCeti.CategoryTheory.FiberedCategory.Fiber`, and
+`TauCeti.CategoryTheory.FiberedCategory.BasedCategory`.
 
 ## References
 
@@ -495,7 +499,7 @@ end Opfibration
 
 end Functor
 
-/-! ### Opposite based categories, functors, and natural transformations -/
+/-! ### Cocartesian preservation and fiber compatibility for opposite based functors -/
 
 namespace BasedFunctor
 

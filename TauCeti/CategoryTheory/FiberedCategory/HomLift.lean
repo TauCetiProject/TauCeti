@@ -10,12 +10,17 @@ public import Mathlib.CategoryTheory.FiberedCategory.HomLift
 public import Mathlib.CategoryTheory.Opposites
 
 /-!
-# Lifts with fixed endpoints
+# Lifts with fixed endpoints and opposite duality
 
 When a morphism `f` of the base already has the source `p.obj a` and target `p.obj b`, a morphism
 `φ : a ⟶ b` lifts `f` through `p` exactly when `p.map φ = f`. For arbitrary endpoints, `φ` lifts
 `f` exactly when `p.map φ` and `f` are the same arrow of the base, and a morphism into the target
 of a lift `φ` of `f` lifts a composite `g ≫ f` exactly when its image is `g ≫ p.map φ`.
+
+For opposite functors, `φ` lifts `f` through `p` iff `φ.op` lifts `f.op` through `p.op`
+(`IsHomLift.op`, `IsHomLift.of_op`, `IsHomLift.op_iff`), and dually `φ.unop` lifts `f.unop`
+through `p` iff `φ` lifts `f` through `p.op` (`IsHomLift.unop`, `IsHomLift.of_unop`,
+`IsHomLift.unop_iff`).
 -/
 
 public section
