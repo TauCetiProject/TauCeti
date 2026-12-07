@@ -21,7 +21,9 @@ for this construction. This supplies the sectionwise input to symmetric-power pu
 comparisons for sheaves. Restriction of scalars does not generally give an isomorphism of
 symmetric powers; the comparison is invertible when the coefficient presheaf map is an
 isomorphism. In degree zero the pushforward comparison is the unit map `S ⟶ α_* R` of the lax
-monoidal pushforward, read through the identifications `Sym⁰ M ≅ R`.
+monoidal pushforward, read through the identifications `Sym⁰ M ≅ R`. The comparisons are
+compatible with the multiplications of symmetric powers, through the tensor map of the lax
+monoidal pushforward (`TauCeti.PresheafOfModules.pushforwardSymmetricPowerComparison_mul`).
 
 The construction follows the exterior-power comparison
 `TauCeti.PresheafOfModules.pullbackExteriorPowerComparison`: it uses the module-level
@@ -36,7 +38,7 @@ specifies the pushforward comparison, and the unit equation specifies the pullba
 
 public section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 
 namespace TauCeti.PresheafOfModules
 
@@ -160,6 +162,44 @@ theorem pushforwardSymmetricPowerComparison_app_comp_map_symmetricPowerZeroIso
       ((PresheafOfModulesOfCommRing.pushforward α).obj M) U]
   exact (TauCeti.ModuleCat.iso₀_hom_restrictScalarsSymmetricPowerComparison_app_apply
     (α.app U).hom (M.obj (F.op.obj U)) x).trans (pushforward_ε_app_apply F α U _).symm
+
+/-- The pushforward comparison is compatible with the multiplications of symmetric powers: a
+product `x · y` of symmetric tensors over `S(U)` is sent to the product of the images of `x`
+and `y` over `R(F U)`, since the comparison is computed by a ring homomorphism of symmetric
+algebras. -/
+@[reassoc]
+theorem pushforwardSymmetricPowerComparison_mul (M : PresheafOfModulesOfCommRing.{u} R)
+    (i j : ℕ) :
+    ((pushforwardSymmetricPowerComparison α i).app M ⊗ₘ
+        (pushforwardSymmetricPowerComparison α j).app M) ≫
+      Functor.LaxMonoidal.μ (PresheafOfModulesOfCommRing.pushforward α) _ _ ≫
+        (PresheafOfModulesOfCommRing.pushforward α).map
+          (PresheafOfModulesOfCommRing.symmetricPowerMul M i j) =
+    PresheafOfModulesOfCommRing.symmetricPowerMul
+        ((PresheafOfModulesOfCommRing.pushforward α).obj M) i j ≫
+      (pushforwardSymmetricPowerComparison α (i + j)).app M := by
+  ext1 U
+  simp only [PresheafOfModules.comp_app, PresheafOfModulesOfCommRing.symmetricPowerMul_app]
+  refine ModuleCat.MonoidalCategory.tensor_ext fun x y ↦ Subtype.ext ?_
+  have h := pushforward_μ_app_tmul F α ((PresheafOfModulesOfCommRing.symmetricPower i).obj M)
+    ((PresheafOfModulesOfCommRing.symmetricPower j).obj M) U
+    (((pushforwardSymmetricPowerComparison α i).app M).app' U x)
+    (((pushforwardSymmetricPowerComparison α j).app M).app' U y)
+  -- Composites of presheaf morphisms evaluate sectionwise by definition, and the sections of a
+  -- tensor product are the tensor product of the sections.
+  change Subtype.val ((PresheafOfModulesOfCommRing.symmetricPowerMul M i j).app (F.op.obj U)
+      ((Functor.LaxMonoidal.μ (PresheafOfModulesOfCommRing.pushforward α) _ _).app' U
+        (((pushforwardSymmetricPowerComparison α i).app M).app' U x ⊗ₜ
+          ((pushforwardSymmetricPowerComparison α j).app M).app' U y))) =
+    Subtype.val (((pushforwardSymmetricPowerComparison α (i + j)).app M).app' U
+      (ModuleCat.symmetricPower.mul _ i j (x ⊗ₜ y)))
+  rw [h, PresheafOfModulesOfCommRing.symmetricPowerMul_app]
+  refine Eq.trans ?_ (coe_pushforwardSymmetricPowerComparison_app_app_apply α (i + j) M U _).symm
+  -- The products live in symmetric algebras over different coefficient rings, whose modules
+  -- agree with those of the pushforward only after unfolding restriction of scalars.
+  erw [ModuleCat.symmetricPower.coe_mul_tmul, ModuleCat.symmetricPower.coe_mul_tmul, map_mul,
+    coe_pushforwardSymmetricPowerComparison_app_app_apply,
+    coe_pushforwardSymmetricPowerComparison_app_app_apply]
 
 /-- Pushforward along an isomorphism of coefficient presheaves preserves symmetric powers
 sectionwise. -/
