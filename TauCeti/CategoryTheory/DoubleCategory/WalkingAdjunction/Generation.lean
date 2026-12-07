@@ -44,6 +44,43 @@ inductive HomGenerator (a b : WalkingAdjunction) : MorphismProperty (a ⟶ b)
   | counit (l : a ⟶ minus) (r : minus ⟶ b) :
       HomGenerator a b ((l ◁ WalkingAdjunction.counit) ▷ r)
 
+/-- Elementary unit insertions in a fixed hom-category, with arbitrary free paths before and
+after `WalkingAdjunction.unit`. -/
+inductive UnitGenerator (a b : WalkingAdjunction) : MorphismProperty (a ⟶ b)
+  | unit (l : a ⟶ plus) (r : plus ⟶ b) :
+      UnitGenerator a b ((l ◁ WalkingAdjunction.unit) ▷ r)
+
+/-- Elementary counit deletions in a fixed hom-category, with arbitrary free paths before and
+after `WalkingAdjunction.counit`. -/
+inductive CounitGenerator (a b : WalkingAdjunction) : MorphismProperty (a ⟶ b)
+  | counit (l : a ⟶ minus) (r : minus ⟶ b) :
+      CounitGenerator a b ((l ◁ WalkingAdjunction.counit) ▷ r)
+
+/-- Every elementary generator in `(a ⟶ b)` is either a doubly whiskered unit or a doubly
+whiskered counit. -/
+theorem homGenerator_eq_sup (a b : WalkingAdjunction) :
+    HomGenerator a b = UnitGenerator a b ⊔ CounitGenerator a b := by
+  ext p q α
+  constructor
+  · rintro (⟨l, r⟩ | ⟨l, r⟩)
+    · exact Or.inl (.unit l r)
+    · exact Or.inr (.counit l r)
+  · rintro (⟨l, r⟩ | ⟨l, r⟩)
+    · exact .unit l r
+    · exact .counit l r
+
+/-- Doubly whiskered units are elementary generators. -/
+theorem unitGenerator_le_homGenerator (a b : WalkingAdjunction) :
+    UnitGenerator a b ≤ HomGenerator a b := by
+  rw [homGenerator_eq_sup]
+  exact le_sup_left
+
+/-- Doubly whiskered counits are elementary generators. -/
+theorem counitGenerator_le_homGenerator (a b : WalkingAdjunction) :
+    CounitGenerator a b ≤ HomGenerator a b := by
+  rw [homGenerator_eq_sup]
+  exact le_sup_right
+
 end TauCeti.WalkingAdjunction
 
 namespace CategoryTheory.MorphismProperty

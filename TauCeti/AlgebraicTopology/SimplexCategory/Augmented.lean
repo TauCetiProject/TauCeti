@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplexCategory.Augmented.Basic
+public import Mathlib.AlgebraicTopology.SimplexCategory.MorphismProperty
 
 /-!
 # Finite ordinals in the augmented simplex category
 
 An object of Mathlib's `AugmentedSimplexCategory` is either the empty ordinal or `⦋n⦌`, and a
-morphism is a monotone map of the underlying finite ordinals. This file records this view.
+morphism is a monotone map of the underlying finite ordinals. This file records this view,
+together with the monomorphism/epimorphism characterizations, skeletality, strong epi-mono
+factorizations, and mono/epi induction principles.
 
 ## Main definitions
 
@@ -95,6 +98,170 @@ namespace TauCeti.AugmentedSimplexCategory
 
 open _root_.AugmentedSimplexCategory SimplexCategory
 
+/-! ### Monomorphisms, epimorphisms, and factorizations -/
+
+/-- Monomorphisms in `AugmentedSimplexCategory` are precisely the morphisms whose underlying
+monotone map is injective. -/
+lemma mono_iff_injective {X Y : AugmentedSimplexCategory} (f : X ⟶ Y) :
+    Mono f ↔ Function.Injective (toOrderHom f) := by
+  constructor
+  · intro hf
+    match X, Y, f with
+    | .star, _, _ => intro a; exact a.elim0
+    | .of x, .star, f => exact (f : PEmpty).elim
+    | .of x, .of y, f =>
+      have : Mono (WithInitial.down f) := ⟨fun {z} g h hgh ↦
+        inclusion.map_injective (hf.right_cancellation (inclusion.map g) (inclusion.map h)
+          (congrArg inclusion.map hgh))⟩
+      exact _root_.SimplexCategory.mono_iff_injective.mp this
+  · intro hf
+    refine ⟨fun {Z} g h hgh ↦ hom_ext (OrderHom.ext _ _ (funext fun i ↦ hf ?_))⟩
+    simpa [toOrderHom_comp] using congrArg (fun k ↦ toOrderHom k i) hgh
+
+/-- The inclusion from `SimplexCategory` preserves and reflects monomorphisms. -/
+lemma mono_inclusion_map_iff {x y : SimplexCategory} (f : x ⟶ y) :
+    Mono (inclusion.map f) ↔ Mono f := by
+  rw [mono_iff_injective, toOrderHom_inclusion_map, _root_.SimplexCategory.mono_iff_injective]
+  rfl
+
+instance {x y : SimplexCategory} (f : x ⟶ y) [Mono f] : Mono (inclusion.map f) :=
+  (mono_inclusion_map_iff f).mpr ‹_›
+
+instance (X : AugmentedSimplexCategory) : Mono (WithInitial.starInitial.to X) :=
+  (mono_iff_injective _).mpr fun a ↦ a.elim0
+
+/-- No initial augmentation into a nonempty ordinal is an epimorphism. -/
+lemma not_epi_starInitial_to_of (y : SimplexCategory) :
+    ¬ Epi (WithInitial.starInitial.to (.of y)) := by
+  intro h
+  have heq : _root_.SimplexCategory.const y ⦋1⦌ 0 = _root_.SimplexCategory.const y ⦋1⦌ 1 :=
+    inclusion.map_injective (h.left_cancellation _ _ (WithInitial.starInitial.hom_ext _ _))
+  have h0 := congrArg (fun k ↦ k.toOrderHom 0) heq
+  simp at h0
+
+/-- Epimorphisms in `AugmentedSimplexCategory` are precisely the morphisms whose underlying
+monotone map is surjective. -/
+lemma epi_iff_surjective {X Y : AugmentedSimplexCategory} (f : X ⟶ Y) :
+    Epi f ↔ Function.Surjective (toOrderHom f) := by
+  constructor
+  · intro hf
+    cases X with
+    | star =>
+      cases Y with
+      | star => intro a; exact a.elim0
+      | of y =>
+        rw [WithInitial.starInitial.hom_ext f (WithInitial.starInitial.to (.of y))] at hf
+        exact absurd hf (not_epi_starInitial_to_of y)
+    | of x =>
+      cases Y with
+      | star => exact (f : PEmpty).elim
+      | of y =>
+        have : Epi (WithInitial.down f) := ⟨fun {z} g h hgh ↦
+          inclusion.map_injective (hf.left_cancellation (inclusion.map g) (inclusion.map h)
+            (congrArg inclusion.map hgh))⟩
+        exact _root_.SimplexCategory.epi_iff_surjective.mp this
+  · intro hf
+    refine ⟨fun {Z} g h hgh ↦ hom_ext (OrderHom.ext _ _ (funext fun i ↦ ?_))⟩
+    obtain ⟨j, rfl⟩ := hf i
+    simpa [toOrderHom_comp] using congrArg (fun k ↦ toOrderHom k j) hgh
+
+/-- The inclusion from `SimplexCategory` preserves and reflects epimorphisms. -/
+lemma epi_inclusion_map_iff {x y : SimplexCategory} (f : x ⟶ y) :
+    Epi (inclusion.map f) ↔ Epi f := by
+  rw [epi_iff_surjective, toOrderHom_inclusion_map, _root_.SimplexCategory.epi_iff_surjective]
+  rfl
+
+instance {x y : SimplexCategory} (f : x ⟶ y) [Epi f] : Epi (inclusion.map f) :=
+  (epi_inclusion_map_iff f).mpr ‹_›
+
+/-- A monomorphism cannot decrease ordinal cardinality. -/
+lemma card_le_of_mono {X Y : AugmentedSimplexCategory} (f : X ⟶ Y) [Mono f] :
+    X.card ≤ Y.card := by
+  simpa using Fintype.card_le_of_injective (toOrderHom f) ((mono_iff_injective f).mp ‹_›)
+
+/-- An epimorphism cannot increase ordinal cardinality. -/
+lemma card_le_of_epi {X Y : AugmentedSimplexCategory} (f : X ⟶ Y) [Epi f] :
+    Y.card ≤ X.card := by
+  simpa using Fintype.card_le_of_surjective (toOrderHom f) ((epi_iff_surjective f).mp ‹_›)
+
+/-- Every automorphism in `AugmentedSimplexCategory` is the identity. -/
+lemma eq_id_of_isIso {X : AugmentedSimplexCategory} (f : X ⟶ X) [IsIso f] : f = 𝟙 X := by
+  cases X with
+  | star => exact WithInitial.starInitial.hom_ext _ _
+  | of x =>
+    have : IsIso (WithInitial.down f) :=
+      ⟨⟨WithInitial.down (inv f),
+        inclusion.map_injective (IsIso.hom_inv_id f),
+        inclusion.map_injective (IsIso.inv_hom_id f)⟩⟩
+    exact inclusion.map_injective (_root_.SimplexCategory.eq_id_of_isIso (WithInitial.down f))
+
+/-- Every monic endomorphism in `AugmentedSimplexCategory` is the identity. -/
+lemma eq_id_of_mono {X : AugmentedSimplexCategory} (f : X ⟶ X) [Mono f] : f = 𝟙 X := by
+  cases X with
+  | star => exact WithInitial.starInitial.hom_ext _ _
+  | of x =>
+    have : Mono (WithInitial.down f) := (mono_inclusion_map_iff (WithInitial.down f)).mp ‹_›
+    exact inclusion.map_injective (_root_.SimplexCategory.eq_id_of_mono (WithInitial.down f))
+
+/-- Every epic endomorphism in `AugmentedSimplexCategory` is the identity. -/
+lemma eq_id_of_epi {X : AugmentedSimplexCategory} (f : X ⟶ X) [Epi f] : f = 𝟙 X := by
+  cases X with
+  | star => exact WithInitial.starInitial.hom_ext _ _
+  | of x =>
+    have : Epi (WithInitial.down f) := (epi_inclusion_map_iff (WithInitial.down f)).mp ‹_›
+    exact inclusion.map_injective (_root_.SimplexCategory.eq_id_of_epi (WithInitial.down f))
+
+noncomputable instance : SplitEpiCategory AugmentedSimplexCategory where
+  isSplitEpi_of_epi {X Y} f hf := by
+    cases X with
+    | star =>
+      cases Y with
+      | star => exact ⟨⟨𝟙 WithInitial.star, WithInitial.starInitial.hom_ext _ _⟩⟩
+      | of y =>
+        rw [WithInitial.starInitial.hom_ext f (WithInitial.starInitial.to (.of y))] at hf
+        exact absurd hf (not_epi_starInitial_to_of y)
+    | of x =>
+      cases Y with
+      | star => exact (f : PEmpty).elim
+      | of y =>
+        have : Epi (WithInitial.down f) := (epi_inclusion_map_iff (WithInitial.down f)).mp hf
+        have := SplitEpiCategory.isSplitEpi_of_epi (WithInitial.down f)
+        exact ⟨⟨inclusion.map (section_ (WithInitial.down f)),
+          (inclusion.map_comp _ _).symm.trans
+            (congrArg inclusion.map (IsSplitEpi.id (WithInitial.down f)))⟩⟩
+
+instance : StrongEpiCategory AugmentedSimplexCategory :=
+  ⟨fun f _ ↦ by have := isSplitEpi_of_epi f; infer_instance⟩
+
+instance : Limits.HasStrongEpiMonoFactorisations AugmentedSimplexCategory :=
+  Limits.HasStrongEpiMonoFactorisations.mk fun {X Y} f ↦ by
+    cases X with
+    | star =>
+      have : Mono f := by
+        rw [WithInitial.starInitial.hom_ext f (WithInitial.starInitial.to Y)]
+        infer_instance
+      exact
+        { toMonoFactorisation :=
+            { I := WithInitial.star
+              m := f
+              m_mono := ‹Mono f›
+              e := 𝟙 WithInitial.star
+              fac := Category.id_comp f } }
+    | of x =>
+      cases Y with
+      | star => exact (f : PEmpty).elim
+      | of y =>
+        let F := (Limits.HasStrongEpiMonoFactorisations.has_fac (WithInitial.down f)).some
+        exact
+          { toMonoFactorisation :=
+              { I := WithInitial.of F.I
+                m := inclusion.map F.m
+                m_mono := (mono_inclusion_map_iff F.m).mpr F.m_mono
+                e := inclusion.map F.e
+                fac := (inclusion.map_comp F.e F.m).symm.trans
+                  (congrArg inclusion.map F.fac) }
+            e_strong_epi := strongEpi_of_epi (inclusion.map F.e) }
+
 /-- Transport an included simplex map across specified equalities of its boundaries. -/
 theorem eq_eqToHom_comp_inclusion_map_comp_eqToHom_of_heq {X Y U V : SimplexCategory}
     {A B : AugmentedSimplexCategory}
@@ -172,3 +339,108 @@ lemma card_injective : Function.Injective card :=
   Function.LeftInverse.injective ofCard_card
 
 end AugmentedSimplexCategory
+
+namespace TauCeti.AugmentedSimplexCategory
+
+open _root_.AugmentedSimplexCategory SimplexCategory
+
+/-- `AugmentedSimplexCategory` is skeletal. -/
+theorem skeletal : Skeletal AugmentedSimplexCategory := fun _ _ ⟨e⟩ ↦
+  card_injective (le_antisymm (card_le_of_mono e.hom) (card_le_of_epi e.hom))
+
+/-- Any epi-mono factorization in `AugmentedSimplexCategory` has intermediate object
+`Limits.image`. -/
+theorem image_eq {X Y Z : AugmentedSimplexCategory} {f : X ⟶ Z} {e : X ⟶ Y} [Epi e]
+    {m : Y ⟶ Z} [Mono m] (fac : e ≫ m = f) : Limits.image f = Y := by
+  have := strongEpi_of_epi e
+  let iso := Limits.image.isoStrongEpiMono e m fac
+  exact skeletal ⟨iso.symm⟩
+
+/-- In `AugmentedSimplexCategory`, the monic factor of an epi-mono factorization equals
+`Limits.image.ι`. -/
+theorem image_ι_eq {X Z : AugmentedSimplexCategory} {f : X ⟶ Z} {e : X ⟶ Limits.image f}
+    [Epi e] {m : Limits.image f ⟶ Z} [Mono m] (fac : e ≫ m = f) :
+    Limits.image.ι f = m := by
+  have := strongEpi_of_epi e
+  rw [← Limits.image.isoStrongEpiMono_hom_comp_ι e m fac,
+    eq_id_of_isIso (Limits.image.isoStrongEpiMono e m fac).hom, Category.id_comp]
+
+/-- In `AugmentedSimplexCategory`, the epic factor of an epi-mono factorization equals
+`Limits.factorThruImage`. -/
+theorem factorThruImage_eq {X Z : AugmentedSimplexCategory} {f : X ⟶ Z}
+    {e : X ⟶ Limits.image f} [Epi e] {m : Limits.image f ⟶ Z} [Mono m]
+    (fac : e ≫ m = f) : Limits.factorThruImage f = e := by
+  rw [← cancel_mono m, fac, ← image_ι_eq fac, Limits.image.fac]
+
+/-- In `AugmentedSimplexCategory`, a property of morphisms holding on identities and stable
+under precomposition with codegeneracies holds for all epimorphisms. -/
+theorem epi_induction {motive : MorphismProperty AugmentedSimplexCategory}
+    (id : ∀ X, motive (𝟙 X))
+    (σ_comp : ∀ {n : ℕ} {Y : AugmentedSimplexCategory} (g : .of ⦋n⦌ ⟶ Y) (i : Fin (n + 1)),
+      motive g → motive (inclusion.map (_root_.SimplexCategory.σ i) ≫ g))
+    {X Y : AugmentedSimplexCategory} (f : X ⟶ Y) [hf : Epi f] : motive f := by
+  cases X with
+  | star =>
+    cases Y with
+    | star =>
+      rw [WithInitial.starInitial.hom_ext f (𝟙 WithInitial.star)]
+      exact id WithInitial.star
+    | of y =>
+      rw [WithInitial.starInitial.hom_ext f (WithInitial.starInitial.to (.of y))] at hf
+      exact absurd hf (not_epi_starInitial_to_of y)
+  | of x =>
+    cases Y with
+    | star => exact (f : PEmpty).elim
+    | of y =>
+      have : Epi (WithInitial.down f) := (epi_inclusion_map_iff (WithInitial.down f)).mp hf
+      let W : MorphismProperty SimplexCategory := fun _ _ g ↦ motive (inclusion.map g)
+      refine _root_.SimplexCategory.epi_induction (motive := W) (fun z ↦ ?_) (fun g i ih ↦ ?_)
+        (WithInitial.down f)
+      · dsimp only [W]
+        rw [inclusion.map_id]
+        exact id (WithInitial.of z)
+      · dsimp only [W]
+        rw [inclusion.map_comp]
+        exact σ_comp (inclusion.map g) i ih
+
+/-- In `AugmentedSimplexCategory`, a property of morphisms holding on identities, the initial
+augmentation `∅ ⟶ [0]`, and stable under postcomposition with cofaces holds for all
+monomorphisms. -/
+theorem mono_induction {motive : MorphismProperty AugmentedSimplexCategory}
+    (id : ∀ X, motive (𝟙 X))
+    (star_to_zero : motive (WithInitial.starInitial.to (.of ⦋0⦌)))
+    (comp_δ : ∀ {X : AugmentedSimplexCategory} {n : ℕ} (g : X ⟶ .of ⦋n⦌) (i : Fin (n + 2)),
+      motive g → motive (g ≫ inclusion.map (_root_.SimplexCategory.δ i)))
+    {X Y : AugmentedSimplexCategory} (f : X ⟶ Y) [hf : Mono f] : motive f := by
+  cases X with
+  | star =>
+    cases Y with
+    | star =>
+      rw [WithInitial.starInitial.hom_ext f (𝟙 WithInitial.star)]
+      exact id WithInitial.star
+    | of y =>
+      obtain ⟨n⟩ := y
+      rw [WithInitial.starInitial.hom_ext f (WithInitial.starInitial.to (.of ⦋n⦌))]
+      clear f hf
+      induction n with
+      | zero => exact star_to_zero
+      | succ n ih =>
+        rw [WithInitial.starInitial.hom_ext (WithInitial.starInitial.to (.of ⦋n + 1⦌))
+          (WithInitial.starInitial.to (.of ⦋n⦌) ≫ inclusion.map (_root_.SimplexCategory.δ 0))]
+        exact comp_δ _ 0 ih
+  | of x =>
+    cases Y with
+    | star => exact (f : PEmpty).elim
+    | of y =>
+      have : Mono (WithInitial.down f) := (mono_inclusion_map_iff (WithInitial.down f)).mp hf
+      let W : MorphismProperty SimplexCategory := fun _ _ g ↦ motive (inclusion.map g)
+      refine _root_.SimplexCategory.mono_induction (motive := W) (fun z ↦ ?_) (fun g i ih ↦ ?_)
+        (WithInitial.down f)
+      · dsimp only [W]
+        rw [inclusion.map_id]
+        exact id (WithInitial.of z)
+      · dsimp only [W]
+        rw [inclusion.map_comp]
+        exact comp_δ (inclusion.map g) i ih
+
+end TauCeti.AugmentedSimplexCategory
