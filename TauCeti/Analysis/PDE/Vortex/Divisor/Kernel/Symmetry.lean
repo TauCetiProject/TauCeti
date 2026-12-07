@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Metric
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Symmetry
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.WeakKernel
-public import Mathlib.RingTheory.Polynomial.DegreeLT
 public import TauCeti.Analysis.Complex.RigidMotion
 public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.AffineIsometry
+import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Analysis.PDE.Vortex.FramedGauge.Linearization
 import TauCeti.RingTheory.Polynomial.SymmetricPower
 
@@ -67,9 +67,9 @@ coordinates is the translated kernel field transformed by `h`:
 (`TauCeti.Vortex.coe_normalizedVortexKernelEquiv_symm_rotateCoeff`,
 `TauCeti.Vortex.coe_normalizedVortexKernelEquiv_symm_translateCoeff`). Here `v^u = rotateCoeff u v`
 are the coefficients of `u⁻ᵐ R_v(u ·)` (`TauCeti.Vortex.coe_degreeLTEquiv_symm_rotateCoeff`), and
-`Λ_a v` are the coefficients of `R_v(· + a)`, the image of `v` under the Taylor automorphism
-`Polynomial.taylorLinearEquiv a m` of the polynomials of degree less than `m`: the linear part of
-the affine map `c ↦ c + a`.
+`Λ_a v = TauCeti.Polynomial.translateCoeffLinearEquiv a v` are the coefficients of `R_v(· + a)`
+(`TauCeti.Polynomial.coe_degreeLTEquiv_symm_translateCoeffLinearEquiv`): the linear part of the
+affine map `c ↦ c + a` (`TauCeti.Polynomial.translateCoeff_add_right`).
 
 **The frame and the metric.** On `L²`, the rotation acts by the rigid motion
 `Lp.rigidMotionₗᵢ` of the rotation followed by the constant change of line frame `u⁻ᵐ`, and the
@@ -210,7 +210,7 @@ the kernel field at `y_c` with divisor coordinates `v`, transformed by the norma
 gauge `h`: `E_(c + a)⁻¹ (Λ_a v) = h · T_a (E_c⁻¹ v)`. -/
 theorem coe_normalizedVortexKernelEquiv_symm_translateCoeff (a : ℂ) (c v : Fin m → ℂ) :
     ((normalizedVortexKernelEquiv hm (translateCoeff a c)).symm
-        (degreeLTEquiv ℂ m (taylorLinearEquiv a m ((degreeLTEquiv ℂ m).symm v))) :
+        (translateCoeffLinearEquiv a v) :
         ℂ → EuclideanSpace ℝ (Fin 4)) =
       gaugeLinearAction (normalizingTranslationGauge a c)
         (translateField a ((normalizedVortexKernelEquiv hm c).symm v)) := by
@@ -222,19 +222,15 @@ theorem coe_normalizedVortexKernelEquiv_symm_translateCoeff (a : ℂ) (c v : Fin
       ((contDiff_normalizingTranslationGauge a c).of_le (by simp))
       (translateField_mem_gaugeFixedKernel a k.property)
   suffices h : (normalizedVortexKernelEquiv hm (translateCoeff a c)).symm
-      (degreeLTEquiv ℂ m (taylorLinearEquiv a m ((degreeLTEquiv ℂ m).symm v))) = ⟨_, hk⟩ from
+      (translateCoeffLinearEquiv a v) = ⟨_, hk⟩ from
     congrArg Subtype.val h
   rw [LinearEquiv.symm_apply_eq, eq_comm, normalizedVortexKernelEquiv_eq_iff,
-    LinearEquiv.symm_apply_apply]
+    coe_degreeLTEquiv_symm_translateCoeffLinearEquiv]
   have h := ((isDivisorVariation_normalizedVortexKernelEquiv_symm hm c v).translateField
     a).gaugeTransform (normalizingTranslationGauge a c)
   rw [← normalizedVortex_translateCoeff] at h
   convert h using 2
-  · rw [Sym.coeffEquiv_symm_translateCoeff, Sym.coe_map]
-  -- `taylorLinearEquiv a m` is `taylor a` restricted to `ℂ[X]_m` by definition
-  -- (`LinearEquiv.ofSubmodules`). Mathlib's `taylorLinearEquiv_apply_coe` states this only through
-  -- `LinearEquiv.submoduleMap`, whose result type does not rewrite to `taylor a`.
-  · rfl
+  rw [Sym.coeffEquiv_symm_translateCoeff, Sym.coe_map]
 
 end DivisorCoordinates
 
@@ -275,7 +271,7 @@ moved by the translation `a` of the plane and the normalizing translation gauge 
 a continuous map: `F_(c + a) (Λ_a v) = h · T_a (F_c v)`. -/
 theorem normalizedVortexKernelFrame_translateCoeff (a : ℂ) (c v : Fin m → ℂ) :
     normalizedVortexKernelFrame hm (translateCoeff a c)
-        (degreeLTEquiv ℂ m (taylorLinearEquiv a m ((degreeLTEquiv ℂ m).symm v))) =
+        (translateCoeffLinearEquiv a v) =
       gaugeLp volume ⟨_, continuous_normalizingTranslationGauge a c⟩
         (Lp.rigidMotionₗᵢ volume 2 (.refl ℝ _) ((1 : Circle).rigidMotion a)
           (normalizedVortexKernelFrame hm c v)) := by
@@ -283,7 +279,7 @@ theorem normalizedVortexKernelFrame_translateCoeff (a : ℂ) (c v : Fin m → �
   refine Lp.ext ?_
   filter_upwards [coeFn_gaugeFixedKernelToLp
       ((normalizedVortexKernelEquiv hm (translateCoeff a c)).symm
-        (degreeLTEquiv ℂ m (taylorLinearEquiv a m ((degreeLTEquiv ℂ m).symm v)))),
+        (translateCoeffLinearEquiv a v)),
     coeFn_gaugeLp _ (Lp.rigidMotionₗᵢ volume 2 (.refl ℝ _) ((1 : Circle).rigidMotion a)
       (normalizedVortexKernelFrame hm c v)),
     Lp.coeFn_rigidMotionₗᵢ (.refl ℝ (EuclideanSpace ℝ (Fin 4))) ((1 : Circle).rigidMotion a)
@@ -311,8 +307,8 @@ the translated divisor `c + a`, on the coordinates of the translated polynomials
 at `c`: `g_(c + a)(Λ_a v, Λ_a w) = g_c(v, w)`. -/
 theorem normalizedVortexKernelMetric_translateCoeff (a : ℂ) (c v w : Fin m → ℂ) :
     normalizedVortexKernelMetric hm (translateCoeff a c)
-        (degreeLTEquiv ℂ m (taylorLinearEquiv a m ((degreeLTEquiv ℂ m).symm v)))
-        (degreeLTEquiv ℂ m (taylorLinearEquiv a m ((degreeLTEquiv ℂ m).symm w))) =
+        (translateCoeffLinearEquiv a v)
+        (translateCoeffLinearEquiv a w) =
       normalizedVortexKernelMetric hm c v w := by
   simp only [normalizedVortexKernelMetric_apply, normalizedVortexKernelFrame_translateCoeff,
     LinearIsometryEquiv.inner_map_map]
@@ -348,13 +344,11 @@ theorem orthogonalLeftInverse_normalizedVortexKernelFrame_translateCoeff (a : �
     (normalizedVortexKernelFrame hm (translateCoeff a c)).orthogonalLeftInverse
         (gaugeLp volume ⟨_, continuous_normalizingTranslationGauge a c⟩
           (Lp.rigidMotionₗᵢ volume 2 (.refl ℝ _) ((1 : Circle).rigidMotion a) f)) =
-      degreeLTEquiv ℂ m (taylorLinearEquiv a m ((degreeLTEquiv ℂ m).symm
-        ((normalizedVortexKernelFrame hm c).orthogonalLeftInverse f))) :=
+      translateCoeffLinearEquiv a ((normalizedVortexKernelFrame hm c).orthogonalLeftInverse f) :=
   (normalizedVortexKernelFrame hm c).orthogonalLeftInverse_apply_of_apply_eq
     (hasLeftInverse_normalizedVortexKernelFrame hm c)
     (hasLeftInverse_normalizedVortexKernelFrame hm _)
-    ((((degreeLTEquiv ℂ m).symm.trans (taylorLinearEquiv a m)).trans
-      (degreeLTEquiv ℂ m)).restrictScalars ℝ)
+    ((translateCoeffLinearEquiv a).restrictScalars ℝ)
     ((Lp.rigidMotionₗᵢ volume 2 (.refl ℝ _) ((1 : Circle).rigidMotion a)).trans
       (gaugeLp volume ⟨_, continuous_normalizingTranslationGauge a c⟩))
     (normalizedVortexKernelFrame_translateCoeff hm a c) f
