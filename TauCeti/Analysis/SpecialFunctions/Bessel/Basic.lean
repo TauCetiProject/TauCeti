@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import TauCeti.Analysis.Calculus.FDeriv.Analytic
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
@@ -54,6 +54,8 @@ the spherical Bessel functions. The operator `z⁻¹ d/dz` is written
 * `Complex.hasDerivAt_deriv_besselJ_left`: its derivative in `z` is the derivative in the order of
   `J_ν′(z) = (ν / z) J_ν(z) − J_{ν+1}(z)`, by the symmetry of mixed partial derivatives.
 * `Complex.deriv_besselJ_left_zero`: at `z = 0` the derivative in the order vanishes.
+* `Complex.two_mul_besselJ_add_two_mul_deriv_besselJ_left`: the derivative in the order of the
+  three-term recurrence `2ν J_ν(z) = z J_{ν−1}(z) + z J_{ν+1}(z)`.
 * `Complex.iterate_inv_mul_deriv_cpow_mul_besselJ`,
   `Complex.iterate_inv_mul_deriv_cpow_neg_mul_besselJ`: the ladder relations (DLMF 10.6.6).
 
@@ -290,7 +292,7 @@ theorem hasDerivAt_deriv_besselJ_left (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane
         deriv (fun μ => besselJ μ z) (ν + 1)) ν := by
     rw [funext fun μ => deriv_besselJ μ hz]
     exact (((hasDerivAt_id' ν).div_const z).mul (hJ ν).hasDerivAt).sub hJ₁
-  have hc := (analyticAt_uncurry_besselJ (p := (ν, z)) hz).deriv_deriv_comm
+  have hc := (deriv_deriv_comm (analyticAt_uncurry_besselJ (p := (ν, z)) hz).contDiffAt).symm
   dsimp only at hc
   refine (analyticOnNhd_deriv_besselJ_left ν z hz).differentiableAt.hasDerivAt.congr_deriv ?_
   rw [hc, h.deriv]
@@ -310,5 +312,24 @@ theorem deriv_besselJ_left_zero (ν : ℂ) : deriv (fun μ => besselJ μ 0) ν =
   · refine (Filter.EventuallyEq.deriv_eq ?_).trans (deriv_const ν (0 : ℂ))
     filter_upwards [eventually_ne_nhds hν] with μ hμ
     simp [besselJ_zero, hμ]
+
+/-- The derivative in the order of the three-term recurrence
+`2μ J_μ(z) = z J_{μ−1}(z) + z J_{μ+1}(z)`, for `z ≠ 0`. -/
+theorem two_mul_besselJ_add_two_mul_deriv_besselJ_left {z : ℂ} (hz : z ≠ 0) (μ : ℂ) :
+    2 * besselJ μ z + 2 * μ * deriv (fun ν => besselJ ν z) μ =
+      z * deriv (fun ν => besselJ ν z) (μ - 1) + z * deriv (fun ν => besselJ ν z) (μ + 1) := by
+  have hJ := differentiable_besselJ_left hz
+  have hL : HasDerivAt (fun ν => 2 * ν * besselJ ν z)
+      (2 * 1 * besselJ μ z + 2 * μ * deriv (fun ν => besselJ ν z) μ) μ :=
+    ((hasDerivAt_id' μ).const_mul 2).mul (hJ μ).hasDerivAt
+  have hR : HasDerivAt (fun ν => z * besselJ (ν - 1) z + z * besselJ (ν + 1) z)
+      (z * (deriv (fun ν => besselJ ν z) (μ - 1) * 1) +
+        z * (deriv (fun ν => besselJ ν z) (μ + 1) * 1)) μ :=
+    (((hJ (μ - 1)).hasDerivAt.comp (h := fun ν : ℂ => ν - 1) μ
+      ((hasDerivAt_id' μ).sub_const 1)).const_mul z).add
+      (((hJ (μ + 1)).hasDerivAt.comp (h := fun ν : ℂ => ν + 1) μ
+        ((hasDerivAt_id' μ).add_const 1)).const_mul z)
+  rw [funext fun ν => two_mul_self_mul_besselJ ν z] at hL
+  linear_combination hL.unique hR
 
 end Complex

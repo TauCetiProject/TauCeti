@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Complex.RemovableSingularity
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -45,6 +46,8 @@ recurrence `2μ J_μ = z J_{μ−1} + z J_{μ+1}` at `μ = −n` reduces the res
 
 * `Complex.besselY_eq_div_sin`, `Complex.besselY_intCast`: the values 10.2.3 off the integers and
   10.2.4 at the integers.
+* `Complex.besselY_add_one_eq_div_sin`: 10.2.3 at the order `ν + 1`, in terms of `sin νπ` and
+  `cos νπ`.
 * `Complex.besselY_zero_left`: `Y_0(z) = (2/π) ∂_ν J_ν(z)|_{ν=0}` (DLMF 10.15.5).
 * `Complex.differentiable_besselY_left`: for `z ≠ 0`, `ν ↦ Y_ν(z)` is entire.
 * `Complex.tendsto_besselY_intCast`: for `z ≠ 0`, the quotient 10.2.3 tends to `Y_n(z)` as
@@ -88,6 +91,14 @@ theorem besselY_eq_div_sin {ν : ℂ} (hν : ∀ n : ℤ, ν ≠ n) (z : ℂ) :
   rw [besselY, ite_eq_right]
   rintro ⟨n, rfl⟩
   exact hν n rfl
+
+/-- Off the integers, DLMF 10.2.3 at the order `ν + 1`, written with `sin νπ` and `cos νπ`:
+`Y_{ν+1}(z) = (J_{−ν−1}(z) + J_{ν+1}(z) cos νπ) / sin νπ`. -/
+theorem besselY_add_one_eq_div_sin {ν : ℂ} (hν : ∀ n : ℤ, ν ≠ n) (z : ℂ) :
+    besselY (ν + 1) z = (besselJ (-ν - 1) z + besselJ (ν + 1) z * cos (ν * π)) / sin (ν * π) := by
+  have hν₁ : ∀ n : ℤ, ν + 1 ≠ n := fun n h => hν (n - 1) (by push_cast; rw [← h]; ring)
+  rw [besselY_eq_div_sin hν₁, add_mul, one_mul, sin_add_pi, cos_add_pi, neg_add']
+  ring
 
 /-- At an integer order, `Y_n(z) = π⁻¹ (∂_ν J_ν(z)|_{ν=n} + (−1)ⁿ ∂_ν J_ν(z)|_{ν=−n})`
 (DLMF 10.2.4). -/
@@ -203,25 +214,6 @@ theorem analyticOnNhd_besselY (ν : ℂ) : AnalyticOnNhd ℂ (besselY ν) slitPl
     exact (((analyticAt_besselJ ν hz).mul analyticAt_const).sub
       (analyticAt_besselJ (-ν) hz)).div_const
 
-/-- The derivative in the order of the three-term recurrence
-`2μ J_μ(z) = z J_{μ−1}(z) + z J_{μ+1}(z)`, for `z ≠ 0`. -/
-private theorem two_mul_besselJ_add_two_mul_deriv_besselJ_left {z : ℂ} (hz : z ≠ 0) (μ : ℂ) :
-    2 * besselJ μ z + 2 * μ * deriv (fun ν => besselJ ν z) μ =
-      z * deriv (fun ν => besselJ ν z) (μ - 1) + z * deriv (fun ν => besselJ ν z) (μ + 1) := by
-  have hJ := differentiable_besselJ_left hz
-  have hL : HasDerivAt (fun ν => 2 * ν * besselJ ν z)
-      (2 * 1 * besselJ μ z + 2 * μ * deriv (fun ν => besselJ ν z) μ) μ :=
-    ((hasDerivAt_id' μ).const_mul 2).mul (hJ μ).hasDerivAt
-  have hR : HasDerivAt (fun ν => z * besselJ (ν - 1) z + z * besselJ (ν + 1) z)
-      (z * (deriv (fun ν => besselJ ν z) (μ - 1) * 1) +
-        z * (deriv (fun ν => besselJ ν z) (μ + 1) * 1)) μ :=
-    (((hJ (μ - 1)).hasDerivAt.comp (h := fun ν : ℂ => ν - 1) μ
-      ((hasDerivAt_id' μ).sub_const 1)).const_mul z).add
-      (((hJ (μ + 1)).hasDerivAt.comp (h := fun ν : ℂ => ν + 1) μ
-        ((hasDerivAt_id' μ).add_const 1)).const_mul z)
-  rw [funext fun ν => two_mul_self_mul_besselJ ν z] at hL
-  linear_combination hL.unique hR
-
 /-- The derivative of `Y_ν` on the slit plane: `Y_ν′(z) = (ν / z) Y_ν(z) − Y_{ν+1}(z)`
 (DLMF 10.6.2), for every complex order `ν`. -/
 theorem hasDerivAt_besselY (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
@@ -249,18 +241,15 @@ theorem hasDerivAt_besselY (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     linear_combination (-(-1 : ℂ) ^ n / π) * hrec' - besselJ n z / (π * z) * hs -
       (-1 : ℂ) ^ n / (π * z) * besselJ_neg_int n z
   · -- Off the integers, differentiate the quotient DLMF 10.2.3.
+    have hs : sin (ν * π) ≠ 0 := by
+      rw [mul_comm]
+      exact sin_pi_mul_ne_zero (mem_integerComplement_iff.mpr hν)
     push Not at hν
     have hν' : ∀ n : ℤ, ν ≠ n := fun n h => hν n h.symm
-    have hν₁ : ∀ n : ℤ, ν + 1 ≠ n := fun n h => hν (n - 1) (by push_cast; rw [← h]; ring)
-    have hs : sin (ν * π) ≠ 0 := by
-      rw [Ne, sin_eq_zero_iff]
-      rintro ⟨n, hn⟩
-      exact hν n (mul_right_cancel₀ (ofReal_ne_zero.mpr Real.pi_ne_zero) hn.symm)
     refine (((((hasDerivAt_besselJ ν hz).mul_const (cos (ν * π))).sub
       (hasDerivAt_besselJ' (-ν) hz)).div_const (sin (ν * π))).congr_deriv ?_).congr_of_eventuallyEq
       (Filter.Eventually.of_forall (besselY_eq_div_sin hν'))
-    rw [besselY_eq_div_sin hν' z, besselY_eq_div_sin hν₁ z, add_mul, one_mul, sin_add_pi,
-      cos_add_pi, neg_add']
+    rw [besselY_eq_div_sin hν' z, besselY_add_one_eq_div_sin hν' z]
     field_simp
     ring
 

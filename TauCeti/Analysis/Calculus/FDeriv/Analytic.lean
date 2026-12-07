@@ -9,10 +9,6 @@ public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.Uniqueness
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 
 /-!
 # Derivatives of analytic functions and of power series on balls
@@ -26,9 +22,6 @@ power series `∑ₙ (n + 1) • p.coeff (n + 1) • zⁿ` on `Metric.eball z₀
 Mathlib's `AnalyticAt.fderiv` says that the derivative `fderiv 𝕜 f` of a function analytic at `x`
 is analytic at `x`. Evaluating it on a vector field `ξ` analytic at `x` gives the derivative of
 `f` along `ξ`, `z ↦ f'(z) (ξ z)`, which is again analytic at `x` (`AnalyticAt.fderiv_apply`).
-Since the second derivative of an analytic function is symmetric, the two mixed partial
-derivatives of a function of two variables analytic at a point agree there
-(`AnalyticAt.deriv_deriv_comm`).
 
 Over a field of characteristic zero, a function with power series `p` on `Metric.eball x r` whose
 derivative in a direction `v` vanishes near `x` is constant along `v` on that ball:
@@ -84,41 +77,6 @@ theorem AnalyticAt.fderiv_apply
     AnalyticAt 𝕜 (fun z ↦ fderiv 𝕜 f z (ξ z)) x :=
   ((ContinuousLinearMap.apply 𝕜 F : E →L[𝕜] (E →L[𝕜] F) →L[𝕜] F).analyticAt_bilinear _).comp
     (hξ.prod hf.fderiv)
-
-/-- **Mixed partial derivatives of an analytic function of two variables agree.** If `f` is
-analytic at `(a, b)`, then the derivative in `y` at `b` of `∂f/∂x (a, y)` equals the derivative in
-`x` at `a` of `∂f/∂y (x, b)`. -/
-theorem AnalyticAt.deriv_deriv_comm
-    {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [CompleteSpace E] {f : 𝕜 × 𝕜 → E} {a b : 𝕜} (hf : AnalyticAt 𝕜 f (a, b)) :
-    deriv (fun y ↦ deriv (fun x ↦ f (x, y)) a) b =
-      deriv (fun x ↦ deriv (fun y ↦ f (x, y)) b) a := by
-  have hD : HasFDerivAt (fderiv 𝕜 f) (fderiv 𝕜 (fderiv 𝕜 f) (a, b)) (a, b) :=
-    hf.fderiv.differentiableAt.hasFDerivAt
-  have hev := hf.eventually_analyticAt
-  -- Near `(a, b)`, both partial derivatives are values of the Fréchet derivative of `f`.
-  have h₁ : (fun y ↦ deriv (fun x ↦ f (x, y)) a) =ᶠ[𝓝 b] fun y ↦ fderiv 𝕜 f (a, y) (1, 0) := by
-    filter_upwards [((continuous_const.prodMk continuous_id).tendsto b).eventually hev] with y hy
-    exact (hy.differentiableAt.hasFDerivAt.comp_hasDerivAt a
-      ((hasDerivAt_id' a).prodMk (hasDerivAt_const a y))).deriv
-  have h₂ : (fun x ↦ deriv (fun y ↦ f (x, y)) b) =ᶠ[𝓝 a] fun x ↦ fderiv 𝕜 f (x, b) (0, 1) := by
-    filter_upwards [((continuous_id.prodMk continuous_const).tendsto a).eventually hev] with x hx
-    exact (hx.differentiableAt.hasFDerivAt.comp_hasDerivAt b
-      ((hasDerivAt_const b x).prodMk (hasDerivAt_id' b))).deriv
-  have k₁ : deriv (fun y ↦ fderiv 𝕜 f (a, y) (1, 0)) b =
-      fderiv 𝕜 (fderiv 𝕜 f) (a, b) (0, 1) (1, 0) := by
-    have h := (hD.comp_hasDerivAt b ((hasDerivAt_const b a).prodMk (hasDerivAt_id' b))).clm_apply
-      (hasDerivAt_const b ((1 : 𝕜), (0 : 𝕜)))
-    rw [map_zero, add_zero] at h
-    exact h.deriv
-  have k₂ : deriv (fun x ↦ fderiv 𝕜 f (x, b) (0, 1)) a =
-      fderiv 𝕜 (fderiv 𝕜 f) (a, b) (1, 0) (0, 1) := by
-    have h := (hD.comp_hasDerivAt a ((hasDerivAt_id' a).prodMk (hasDerivAt_const a b))).clm_apply
-      (hasDerivAt_const a ((0 : 𝕜), (1 : 𝕜)))
-    rw [map_zero, add_zero] at h
-    exact h.deriv
-  rw [h₁.deriv_eq, h₂.deriv_eq, k₁, k₂]
-  exact ContDiffAt.isSymmSndFDerivAt_of_omega hf.contDiffAt _ _
 
 /-- **An analytic function stationary in a direction is constant along it.** Over a field of
 characteristic zero, if `f` has power series `p` on `Metric.eball x r` and its derivative in the

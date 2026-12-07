@@ -99,9 +99,9 @@ with no condition on the lower parameters.
   `Complex.summable_norm_regularizedHGFun_zero_singleton_mul`.
 * `Complex.regularizedHGFun_zero_singleton_mul_sub_mul` — at reflected parameters the products
   combine to a constant, `₀F₁(; b; z) ₀F₁(; 1 − b; z) − z ₀F₁(; b + 1; z) ₀F₁(; 2 − b; z) =
-  Γ(b)⁻¹ Γ(1 − b)⁻¹`, the identity behind the Wronskians of the Bessel functions. The statement
-  follows B. Braams' lemma of the same name in `lean-DLMF`
-  (<https://github.com/bjbraams/lean-DLMF>).
+  Γ(b)⁻¹ Γ(1 − b)⁻¹`, the identity behind the Wronskians of the Bessel functions. It follows
+  B. Braams' `besselWronskianSeries_eq` in `lean-DLMF`
+  (<https://github.com/bjbraams/lean-DLMF>, `DLMF/Bessel/Basic/WeberAndHankel.lean`).
 * `Complex.hasSum_cpow_mul_regularizedHGFun_zero_singleton` — the series
   `∑ⱼ cʲ w ^ (2 j + ν) / (j! Γ(j + ν + 1))` of `w ^ ν ₀F₁(; ν + 1; c w²)`, the common power series
   of the Bessel functions `J_ν` and `I_ν`.

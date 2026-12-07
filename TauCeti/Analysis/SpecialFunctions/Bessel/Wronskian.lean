@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
-import Mathlib.Analysis.Complex.IntegerCompl
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
@@ -34,6 +34,11 @@ integers, by the definition of `Y_ν`, and at the integers by continuity in the 
 `ν ↦ J_ν(z)` and `ν ↦ Y_ν(z)` are entire. The derivative recurrences
 `J_ν′ = (ν/z) J_ν − J_{ν+1}` and `Y_ν′ = (ν/z) Y_ν − Y_{ν+1}` turn the cross products into
 Wronskians.
+
+This route follows B. Braams' `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), file
+`DLMF/Bessel/Basic/WeberAndHankel.lean`, where the same `₀F₁` product identity
+(`besselWronskianSeries_eq`) gives `wronskian_besselJ_neg` (10.5.1) and
+`wronskian_besselJ_besselY` (10.5.2).
 
 ## Main results
 
@@ -112,17 +117,12 @@ theorem besselJ_add_one_mul_besselY_sub (ν z : ℂ) :
     ((hJ.comp h₁).continuous.mul hY.continuous).sub (hJ.continuous.mul (hY.comp h₁).continuous)
   refine congrFun (hf.ext_on dense_integerComplement continuous_const fun c hc => ?_) ν
   have hc' : ∀ n : ℤ, c ≠ n := fun n hn => (mem_integerComplement_iff.mp hc) ⟨n, hn.symm⟩
-  have hc₁ : ∀ n : ℤ, c + 1 ≠ n := fun n hn =>
-    (mem_integerComplement_iff.mp ((add_intCast_mem_integerComplement 1).mpr hc))
-      ⟨n, by simpa using hn.symm⟩
   have hs : sin (c * π) ≠ 0 := by
-    rw [Ne, sin_eq_zero_iff]
-    rintro ⟨n, hn⟩
-    exact hc' n (mul_right_cancel₀ (ofReal_ne_zero.mpr Real.pi_ne_zero) hn)
+    rw [mul_comm]
+    exact sin_pi_mul_ne_zero hc
   have hW := besselJ_mul_besselJ_neg_sub_one_add c z
   dsimp only
-  rw [besselY_eq_div_sin hc', besselY_eq_div_sin hc₁, add_mul, one_mul, sin_add_pi, cos_add_pi,
-    neg_add']
+  rw [besselY_eq_div_sin hc', besselY_add_one_eq_div_sin hc']
   have hπz : (π : ℂ) * z ≠ 0 := mul_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero) hz
   rw [eq_div_iff hπz] at hW
   field_simp
