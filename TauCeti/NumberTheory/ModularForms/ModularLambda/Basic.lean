@@ -409,9 +409,7 @@ theorem tendsto_modularLambda_smul_cobounded {g : SL(2, ℤ)} (ha : Odd (g 0 0))
   set x := fun τ : ℍ ↦ modularLambda ↑(T ^ m • τ)
   have hx : Tendsto x UpperHalfPlane.atImInfty (𝓝 0) := tendsto_modularLambda_T_zpow_smul _
   have heq (τ : ℍ) : modularLambda ↑((T * (S * T ^ m)) • τ) = (1 - x τ) / (1 - x τ - 1) := by
-    have hT (σ : ℍ) : ((T • σ : ℍ) : ℂ) = σ + 1 := by
-      simpa using coe_T_zpow_smul_eq (z := σ) (n := 1)
-    rw [mul_smul, mul_smul, hT, modularLambda_add_one (S • T ^ m • τ).im_pos, coe_S_smul,
+    rw [mul_smul, mul_smul, coe_T_smul, modularLambda_add_one (S • T ^ m • τ).im_pos, coe_S_smul,
       modularLambda_neg_one_div (T ^ m • τ).im_pos]
   have hinv : Tendsto (fun τ : ℍ ↦ (modularLambda (((T * (S * T ^ m)) • τ : ℍ) : ℂ))⁻¹)
       UpperHalfPlane.atImInfty (𝓝[≠] 0) := by
