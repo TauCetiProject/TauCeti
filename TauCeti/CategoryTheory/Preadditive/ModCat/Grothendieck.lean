@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Functor.LocallySmall
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 
 import Mathlib.Algebra.Category.Grp.AB
+import Mathlib.CategoryTheory.Abelian.Projective.Resolution
 import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
@@ -99,18 +100,9 @@ theorem isIso_of_isIso_app_yoneda [EssentiallySmall.{v} C] {𝒜 : Type*} [Categ
       (isIso_app_coconePt_of_forall_isIso_app α (coproductIsCoproduct _) fun j ↦ hα (X j.as))
   have := preservesSmallestColimits_of_preservesColimits F
   have := preservesSmallestColimits_of_preservesColimits G
-  -- Every module is the cokernel of a morphism between projectives.
+  -- Every module is the cokernel of its syzygy map, a morphism between projectives.
   refine isIso_of_forall_isColimit_cokernelCofork α fun M ↦ ?_
-  let f : Projective.over (kernel (Projective.π M)) ⟶ Projective.over M :=
-    Projective.π _ ≫ kernel.ι (Projective.π M)
-  let S := ShortComplex.mk f (Projective.π M) (by simp [f])
-  have hS : S.Exact := by
-    rw [ShortComplex.exact_iff_epi_kernel_lift]
-    have : kernel.lift S.g S.f S.zero = Projective.π _ :=
-      (cancel_mono (kernel.ι S.g)).1 (by simp [S, f])
-    rw [this]
-    infer_instance
-  have : Epi S.g := inferInstanceAs (Epi (Projective.π M))
-  exact ⟨_, _, f, _, S.zero, hproj _, hproj _, ⟨hS.gIsCokernel⟩⟩
+  have hS := exact_d_f (Projective.π M)
+  exact ⟨_, _, _, _, _, hproj _, hproj _, ⟨hS.gIsCokernel⟩⟩
 
 end TauCeti.ModCat
