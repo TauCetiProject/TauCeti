@@ -34,7 +34,8 @@ regular and compatible along a map `u` into a finite-dimensional symplectic vect
   `TauCeti.Geometry.Symplectic.Floer.InteriorEstimate`. The section is cut into end pieces
   `β_e ξ`, one for each input end and one for the output end, and the core piece
   `(1 - ∑_e β_e) ξ`, supported in `Σ_{R₀ + 1}`, where `β_e = ψ(2 (s_e - R₀) - 1)` for the smooth
-  transition function `ψ` and the longitudinal coordinate `s_e` of the end `e`. The operator
+  transition function `ψ` and the longitudinal coordinate `s_e` of the end `e`: the cutoff
+  `TauCeti.Floer.movingEndCutoff` of the end along the neck `[R₀ + 1 / 2, R₀ + 1]`. The operator
   differentiates the cutoffs only in the compact collars `R₀ ≤ s_e ≤ R₀ + 1`. Beyond the height
   `1` the ends are disjoint, so at most one end cutoff is nonzero at each point.
 * For the formal adjoint `D_u^*` (`TauCeti.SymplecticForm.floerLinearizationAdjoint`),
@@ -97,99 +98,25 @@ private theorem movingEndsTruncation_mono (c a : ι → ℂ) {T T' : ℝ} (h : T
     movingEndsTruncation c a T ⊆ movingEndsTruncation c a T' :=
   preimage_mono (puncturedSphereTruncation_mono h)
 
-/-- The cutoff `β_e = ψ(2 (s_e - R₀) - 1)` of the end `e`, for the smooth transition function
-`ψ`. It vanishes to first order where `s_e ≤ R₀`, and it is `1` where `s_e ≥ R₀ + 1`. -/
-private noncomputable def movingEndCutoff (c a : ι → ℂ) (R₀ : ℝ) (e : Option ι) (z : ℝ × ℝ) : ℝ :=
-  Real.smoothTransition (2 * (movingEndCoord c a e z - R₀) - 1)
-
-private theorem movingEndCutoff_eq_zero {R₀ : ℝ} {e : Option ι} {z : ℝ × ℝ}
-    (h : movingEndCoord c a e z ≤ R₀) : movingEndCutoff c a R₀ e z = 0 :=
-  Real.smoothTransition.zero_of_nonpos (by linarith)
-
-private theorem movingEndCutoff_eq_one {R₀ : ℝ} {e : Option ι} {z : ℝ × ℝ}
-    (h : R₀ + 1 ≤ movingEndCoord c a e z) : movingEndCutoff c a R₀ e z = 1 :=
-  Real.smoothTransition.one_of_one_le (by linarith)
-
-private theorem movingEndCutoff_nonneg (R₀ : ℝ) (e : Option ι) (z : ℝ × ℝ) :
-    0 ≤ movingEndCutoff c a R₀ e z :=
-  Real.smoothTransition.nonneg _
-
-private theorem movingEndCutoff_le_one (R₀ : ℝ) (e : Option ι) (z : ℝ × ℝ) :
-    movingEndCutoff c a R₀ e z ≤ 1 :=
-  Real.smoothTransition.le_one _
-
-/-- For `R₀ ≥ 0` the cutoff of the output end vanishes near `0`, where the coordinate of the output
-end is not smooth. -/
-private theorem movingEndCutoff_none_eventuallyEq_zero {R₀ : ℝ} (hR₀ : 0 ≤ R₀) {z : ℝ × ℝ}
-    (h₀ : Complex.equivRealProdCLM.symm z = 0) : movingEndCutoff c a R₀ none =ᶠ[𝓝 z] 0 := by
-  have hopen : IsOpen {w : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm w‖ < 2} :=
-    isOpen_lt (by fun_prop) continuous_const
-  filter_upwards [hopen.mem_nhds (by simp [h₀])] with w hw
-  refine movingEndCutoff_eq_zero ((movingEndCoord_none_le le_rfl ?_).trans hR₀)
-  rw [mul_zero, Real.exp_zero, mul_one]
-  exact hw.le
-
-/-- For `R₀ ≥ 0`, near every point either the cutoff of the end `e` vanishes, or the point is not
-`0` when `e` is the output end, so that the coordinate of the end is smooth there. -/
-private theorem movingEndCutoff_eventuallyEq_zero_or_ne_zero {R₀ : ℝ} (hR₀ : 0 ≤ R₀)
-    (e : Option ι) (z : ℝ × ℝ) :
-    movingEndCutoff c a R₀ e =ᶠ[𝓝 z] 0 ∨ (e = none → Complex.equivRealProdCLM.symm z ≠ 0) := by
-  by_cases h₀ : e = none ∧ Complex.equivRealProdCLM.symm z = 0
-  · obtain ⟨rfl, h₀⟩ := h₀
-    exact .inl (movingEndCutoff_none_eventuallyEq_zero hR₀ h₀)
-  · push Not at h₀
-    exact .inr h₀
-
-/-- The derivative of the cutoff of the end `e` at a point of the sphere, away from `0` if `e` is
-the output end. -/
-private theorem hasFDerivAt_movingEndCutoff (R₀ : ℝ) {e : Option ι}
-    {z : ℝ × ℝ} (hz : z ∈ movingEndsDomain c)
-    (h₀ : e = none → Complex.equivRealProdCLM.symm z ≠ 0) :
-    HasFDerivAt (movingEndCutoff c a R₀ e)
-      (deriv Real.smoothTransition (2 * (movingEndCoord c a e z - R₀) - 1) •
-        (2 : ℝ) • fderiv ℝ (movingEndCoord c a e) z) z :=
-  ((((contDiffAt_movingEndCoord (n := 1) (fun i _ _ ↦ hz i) h₀).differentiableAt
-    one_ne_zero).hasFDerivAt.sub_const R₀).const_mul 2 |>.sub_const 1).smoothTransition
-
-/-- The cutoff of an end is smooth on the sphere, for `R₀ ≥ 0`. At `0`, where the coordinate of
-the output end is not smooth, the cutoff of the output end vanishes near the point. -/
-private theorem contDiffAt_movingEndCutoff {R₀ : ℝ} (hR₀ : 0 ≤ R₀)
-    (e : Option ι) {z : ℝ × ℝ} (hz : z ∈ movingEndsDomain c) {n : ℕ∞} :
-    ContDiffAt ℝ n (movingEndCutoff c a R₀ e) z := by
-  rcases movingEndCutoff_eventuallyEq_zero_or_ne_zero hR₀ e z with h₀ | h₀
-  · exact contDiffAt_const (c := (0 : ℝ)).congr_of_eventuallyEq h₀
-  · exact Real.smoothTransition.contDiff.contDiffAt.comp z
-      ((contDiffAt_const.mul ((contDiffAt_movingEndCoord (fun i _ _ ↦ hz i) h₀).sub
-        contDiffAt_const)).sub contDiffAt_const)
-
-/-- Away from the collar `R₀ ≤ s_e ≤ R₀ + 1`, the cutoff of the end `e` is locally constant. -/
-private theorem mem_Icc_of_fderiv_movingEndCutoff_ne_zero {R₀ : ℝ}
-    (hR₀ : 0 ≤ R₀) {e : Option ι} {z : ℝ × ℝ} (hz : z ∈ movingEndsDomain c)
-    (h : fderiv ℝ (movingEndCutoff c a R₀ e) z ≠ 0) :
-    movingEndCoord c a e z ∈ Icc R₀ (R₀ + 1) := by
-  rcases movingEndCutoff_eventuallyEq_zero_or_ne_zero hR₀ e z with h₀ | h₀
-  · exact absurd (((hasFDerivAt_const (0 : ℝ) z).congr_of_eventuallyEq h₀).fderiv) h
-  rw [(hasFDerivAt_movingEndCutoff R₀ hz h₀).fderiv] at h
-  refine ⟨?_, ?_⟩ <;> by_contra! h'
-  · exact h (by rw [Real.smoothTransition.deriv_of_nonpos (by linarith), zero_smul])
-  · exact h (by rw [Real.smoothTransition.deriv_of_one_le (by linarith), zero_smul])
-
 variable [Fintype ι]
 
 /-- The cutoff `1 - ∑_e β_e` of the core of a sphere with moving input ends. -/
 private noncomputable def movingCoreCutoff (c a : ι → ℂ) (R₀ : ℝ) (z : ℝ × ℝ) : ℝ :=
-  1 - ∑ e, movingEndCutoff c a R₀ e z
+  1 - ∑ e, movingEndCutoff c a e (R₀ + 1 / 2) (R₀ + 1) z
 
 private theorem contDiffAt_movingCoreCutoff {R₀ : ℝ} (hR₀ : 0 ≤ R₀)
     {z : ℝ × ℝ} (hz : z ∈ movingEndsDomain c) {n : ℕ∞} :
     ContDiffAt ℝ n (movingCoreCutoff c a R₀) z :=
-  contDiffAt_const.sub (ContDiffAt.sum fun e _ ↦ contDiffAt_movingEndCutoff hR₀ e hz)
+  contDiffAt_const.sub (ContDiffAt.sum fun e _ ↦
+    contDiffAt_movingEndCutoff (by linarith) (by linarith) hz)
 
 private theorem fderiv_movingCoreCutoff {R₀ : ℝ} (hR₀ : 0 ≤ R₀)
     {z : ℝ × ℝ} (hz : z ∈ movingEndsDomain c) :
-    fderiv ℝ (movingCoreCutoff c a R₀) z = -∑ e, fderiv ℝ (movingEndCutoff c a R₀ e) z := by
-  have hd (e : Option ι) : DifferentiableAt ℝ (movingEndCutoff c a R₀ e) z :=
-    (contDiffAt_movingEndCutoff hR₀ e hz (n := 1)).differentiableAt one_ne_zero
+    fderiv ℝ (movingCoreCutoff c a R₀) z =
+      -∑ e, fderiv ℝ (movingEndCutoff c a e (R₀ + 1 / 2) (R₀ + 1)) z := by
+  have hd (e : Option ι) : DifferentiableAt ℝ (movingEndCutoff c a e (R₀ + 1 / 2) (R₀ + 1)) z :=
+    (contDiffAt_movingEndCutoff (e := e) (by linarith) (by linarith) hz
+      (n := 1)).differentiableAt one_ne_zero
   unfold movingCoreCutoff
   rw [fderiv_const_sub, fderiv_fun_sum fun e _ ↦ hd e]
 
@@ -203,9 +130,9 @@ omit [Fintype ι] ha in
 /-- At a point beyond `R₀ ≥ 1` on the end `e`, all other end cutoffs vanish. -/
 private theorem movingEndCutoff_eq_zero_of_ne {R₀ : ℝ} (hR₀ : 1 ≤ R₀) {e e' : Option ι}
     (hee' : e ≠ e') {z : ℝ × ℝ} (h : R₀ < movingEndCoord c a e z) :
-    movingEndCutoff c a R₀ e' z = 0 :=
-  movingEndCutoff_eq_zero
-    ((movingEndCoord_le_one_of_ne hsep hout hee' (by linarith)).trans hR₀)
+    movingEndCutoff c a e' (R₀ + 1 / 2) (R₀ + 1) z = 0 :=
+  movingEndCutoff_eq_zero (by linarith)
+    (((movingEndCoord_le_one_of_ne hsep hout hee' (by linarith)).trans hR₀).trans (by linarith))
 
 omit ha in
 /-- At most one end cutoff is nonzero, so the core cutoff lies in `[0, 1]`. -/
@@ -215,10 +142,12 @@ private theorem movingCoreCutoff_mem_Icc {R₀ : ℝ} (hR₀ : 1 ≤ R₀) {z : 
   · obtain ⟨e, he⟩ := h
     rw [movingCoreCutoff, Finset.sum_eq_single e (fun e' _ he' ↦
       movingEndCutoff_eq_zero_of_ne hsep hout hR₀ (Ne.symm he') he) (by simp)]
-    exact ⟨by linarith [movingEndCutoff_le_one (c := c) (a := a) R₀ e z],
-      by linarith [movingEndCutoff_nonneg (c := c) (a := a) R₀ e z]⟩
+    have := movingEndCutoff_mem_Icc c a e (R₀ + 1 / 2) (R₀ + 1) z
+    exact ⟨by linarith [this.2], by linarith [this.1]⟩
   · push Not at h
-    simp [movingCoreCutoff, movingEndCutoff_eq_zero (h _)]
+    rw [movingCoreCutoff, Finset.sum_eq_zero fun e _ ↦
+      movingEndCutoff_eq_zero (s₁ := R₀ + 1) (by linarith) ((h e).trans (by linarith))]
+    simp
 
 omit ha in
 private theorem abs_movingCoreCutoff_le_one {R₀ : ℝ} (hR₀ : 1 ≤ R₀) {z : ℝ × ℝ} :
@@ -232,18 +161,19 @@ private theorem movingCoreCutoff_eq_zero {R₀ : ℝ} (hR₀ : 1 ≤ R₀) {e : 
     movingCoreCutoff c a R₀ z = 0 := by
   rw [movingCoreCutoff, Finset.sum_eq_single e (fun e' _ he' ↦
     movingEndCutoff_eq_zero_of_ne hsep hout hR₀ (Ne.symm he') (by linarith)) (by simp),
-    movingEndCutoff_eq_one h, sub_self]
+    movingEndCutoff_eq_one (by linarith) h, sub_self]
 
 omit [Fintype ι] in
 /-- Where the derivative of an end cutoff is nonzero, the point lies in `Σ_{R₀ + 1}`. -/
 private theorem mem_movingEndsTruncation_of_fderiv_movingEndCutoff_ne_zero {R₀ : ℝ}
     (hR₀ : 1 < R₀) {e : Option ι} {z : ℝ × ℝ} (hz : z ∈ movingEndsDomain c)
-    (h : fderiv ℝ (movingEndCutoff c a R₀ e) z ≠ 0) :
+    (h : fderiv ℝ (movingEndCutoff c a e (R₀ + 1 / 2) (R₀ + 1)) z ≠ 0) :
     z ∈ movingEndsTruncation c a (R₀ + 1) := by
-  obtain ⟨h₁, h₂⟩ := mem_Icc_of_fderiv_movingEndCutoff_ne_zero (by linarith) hz h
+  obtain ⟨h₁, h₂⟩ : movingEndCoord c a e z ∈ Ioo (R₀ + 1 / 2) (R₀ + 1) :=
+    not_not.1 (mt (fderiv_movingEndCutoff_eq_zero_of_notMem_Ioo (by linarith) (by linarith) hz) h)
   refine (mem_preimage_puncturedSphereTruncation_iff ha (by linarith)).2 ⟨hz, fun e' ↦ ?_⟩
   rcases eq_or_ne e e' with rfl | hee'
-  · exact h₂
+  · exact h₂.le
   · linarith [movingEndCoord_le_one_of_ne hsep hout hee' (by linarith)]
 
 /-- Where the derivative of the core cutoff is nonzero, the point lies in `Σ_{R₀ + 1}`. -/
@@ -261,36 +191,30 @@ private theorem movingCoreCutoff_eq_one_and_fderiv_eq_zero {R₀ : ℝ} (hR₀ :
     {z : ℝ × ℝ} (hz : z ∈ movingEndsTruncation c a R₀) :
     movingCoreCutoff c a R₀ z = 1 ∧ fderiv ℝ (movingCoreCutoff c a R₀) z = 0 := by
   obtain ⟨hU, hle⟩ := (mem_preimage_puncturedSphereTruncation_iff ha (by linarith)).1 hz
-  refine ⟨by simp [movingCoreCutoff, movingEndCutoff_eq_zero (hle _)], ?_⟩
+  refine ⟨?_, ?_⟩
+  · rw [movingCoreCutoff, Finset.sum_eq_zero fun e _ ↦
+      movingEndCutoff_eq_zero (by linarith) ((hle e).trans (by linarith))]
+    simp
   rw [fderiv_movingCoreCutoff (by linarith) hU, neg_eq_zero]
-  refine Finset.sum_eq_zero fun e _ ↦ by_contra fun h ↦ ?_
-  obtain ⟨h₁, -⟩ := mem_Icc_of_fderiv_movingEndCutoff_ne_zero (by linarith) hU h
-  -- On the collar the cutoff has derivative `ψ'(2 (s - R₀) - 1) = ψ'(-1) = 0` at `s = R₀`.
-  have hs : movingEndCoord c a e z = R₀ := le_antisymm (hle e) h₁
-  have h₀ : e = none → Complex.equivRealProdCLM.symm z ≠ 0 := by
-    rintro rfl
-    exact equivRealProdCLM_symm_ne_zero_of_pos_movingEndCoord_none (c := c) (a := a) (by linarith)
-  exact h (by rw [(hasFDerivAt_movingEndCutoff R₀ hU h₀).fderiv, hs,
-    Real.smoothTransition.deriv_of_nonpos (by linarith), zero_smul])
+  -- Below the neck `[R₀ + 1 / 2, R₀ + 1]` every end cutoff is locally constant.
+  exact Finset.sum_eq_zero fun e _ ↦ fderiv_movingEndCutoff_eq_zero_of_notMem_Ioo (by linarith)
+    (by linarith) hU fun h ↦ by linarith [h.1, hle e]
 
 omit [FiniteDimensional ℝ V] [Fintype ι] ha hsep hout in
 /-- The cut-off section `β_e ξ` of the end `e` is supported in the chart of the end beyond any
 height `R < R₀`. -/
 private theorem tsupport_movingEndCutoff_smul_subset {R₀ R : ℝ} (hR₀ : 0 < R₀) (hR : R < R₀)
     {e : Option ι} {ξ : ℝ × ℝ → V} (hξU : tsupport ξ ⊆ movingEndsDomain c) :
-    tsupport (fun z ↦ movingEndCutoff c a R₀ e z • ξ z) ⊆
+    tsupport (fun z ↦ movingEndCutoff c a e (R₀ + 1 / 2) (R₀ + 1) z • ξ z) ⊆
       movingEndChart c a e '' (Ioi R ×ˢ univ) := by
   intro z hz
   have hzU : z ∈ movingEndsDomain c := hξU (tsupport_smul_subset_right _ _ hz)
   -- The cut-off section vanishes near every point where `s_e < R₀`.
   have hle : R₀ ≤ movingEndCoord c a e z := by
     refine le_of_not_gt fun h ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hz
-    rcases movingEndCutoff_eventuallyEq_zero_or_ne_zero (c := c) (a := a) hR₀.le e z with h₀ | h₀
-    · filter_upwards [h₀] with w hw
-      simp [hw]
-    filter_upwards [(contDiffAt_movingEndCoord (n := 0) (fun i _ _ ↦ hzU i)
-      h₀).continuousAt.eventually (Iio_mem_nhds h)] with w hw
-    simp [movingEndCutoff_eq_zero (le_of_lt hw)]
+    filter_upwards [movingEndCutoff_eventuallyEq_zero (s₁ := R₀ + 1) (by linarith) (by linarith)
+      hzU (by linarith : movingEndCoord c a e z < R₀ + 1 / 2)] with w hw
+    simp only [hw, Pi.zero_apply, zero_smul]
   obtain ⟨ζ, hζ, hζz⟩ := exists_movingEndChart_eq (by linarith)
   exact ⟨ζ, ⟨by rw [mem_Ioi, hζ]; linarith, mem_univ _⟩, hζz⟩
 
@@ -321,9 +245,10 @@ omit [Fintype ι] [FiniteDimensional ℝ V] in
 private theorem contDiff_movingEndCutoff_smul [Finite ι] {R₀ : ℝ}
     (hR₀ : 0 ≤ R₀) (e : Option ι) {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 2 ξ)
     (hξU : tsupport ξ ⊆ movingEndsDomain c) :
-    ContDiff ℝ 2 fun z ↦ movingEndCutoff c a R₀ e z • ξ z :=
+    ContDiff ℝ 2 fun z ↦ movingEndCutoff c a e (R₀ + 1 / 2) (R₀ + 1) z • ξ z :=
   (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
-    (fun _ hz ↦ (contDiffAt_movingEndCutoff hR₀ e hz).contDiffWithinAt) hξ.contDiffOn
+    (fun _ hz ↦ (contDiffAt_movingEndCutoff (by linarith) (by linarith) hz).contDiffWithinAt)
+    hξ.contDiffOn
     (isOpen_movingEndsDomain c) hξU
 
 omit [Fintype ι] [FiniteDimensional ℝ V] in
@@ -343,14 +268,14 @@ private theorem setIntegral_sobolevDensity_le_movingEndCutoff [Finite ι] {F : T
     (hξU : tsupport ξ ⊆ movingEndsDomain c) :
     ∫ ζ in Ioi (R₀ + 1) ×ˢ Icc (0 : ℝ) 1, sobolevDensity (G ξ) ζ ≤
       ∫ ζ in Ioi 2 ×ˢ Icc (0 : ℝ) 1,
-        sobolevDensity (G fun z ↦ movingEndCutoff c a R₀ e z • ξ z) ζ := by
+        sobolevDensity (G fun z ↦ movingEndCutoff c a e (R₀ + 1 / 2) (R₀ + 1) z • ξ z) ζ := by
   have hβξ := contDiff_movingEndCutoff_smul (a := a) (R₀ := R₀) (by linarith) e hξ hξU
   calc _ = ∫ ζ in Ioi (R₀ + 1) ×ˢ Icc (0 : ℝ) 1,
-        sobolevDensity (G fun z ↦ movingEndCutoff c a R₀ e z • ξ z) ζ := by
+        sobolevDensity (G fun z ↦ movingEndCutoff c a e (R₀ + 1 / 2) (R₀ + 1) z • ξ z) ζ := by
         refine setIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Icc) fun ζ hζ ↦ ?_
         refine (sobolevDensity_congr_of_eventuallyEq ?_).symm
         filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ.1] with ζ' hζ'
-        rw [hG, movingEndCutoff_eq_one
+        rw [hG, movingEndCutoff_eq_one (by linarith)
           (by rw [movingEndCoord_movingEndChart (fun i _ ↦ ha i)]; exact le_of_lt hζ'), one_smul]
     _ ≤ _ := setIntegral_mono_set (hGI (hβξ.of_le one_le_two)
         (hξc.mono (support_smul_subset_right _ ξ)) ((tsupport_smul_subset_right _ _).trans hξU))
@@ -378,7 +303,8 @@ private theorem setIntegral_sobolevDensity_comp_movingEndChart_le_of_end [Finite
       ∫ ζ in Ioi 2 ×ˢ Icc (0 : ℝ) 1, sobolevDensity (ξ ∘ movingEndChart c a e) ζ ≤
         Ce * ∫ z, ‖ω.floerLinearization J Ks Kt u ξ z‖ ^ 2)
     {M B : ℝ}
-    (hM : ∀ z ∈ movingEndsTruncation c a (R₀ + 1), ‖fderiv ℝ (movingEndCutoff c a R₀ e) z‖ ≤ M)
+    (hM : ∀ z ∈ movingEndsTruncation c a (R₀ + 1),
+      ‖fderiv ℝ (movingEndCutoff c a e (R₀ + 1 / 2) (R₀ + 1)) z‖ ≤ M)
     (hB : ∀ z ∈ movingEndsTruncation c a (R₀ + 1), ‖J z (u z)‖ ≤ B) {ξ : ℝ × ℝ → V}
     (hξ : ContDiff ℝ 2 ξ) (hξc : HasCompactSupport ξ) (hξU : tsupport ξ ⊆ movingEndsDomain c) :
     ∫ ζ in Ioi (R₀ + 1) ×ˢ Icc (0 : ℝ) 1, sobolevDensity (ξ ∘ movingEndChart c a e) ζ ≤
@@ -387,13 +313,14 @@ private theorem setIntegral_sobolevDensity_comp_movingEndChart_le_of_end [Finite
   have hβξ := contDiff_movingEndCutoff_smul (a := a) (R₀ := R₀) (by linarith) e hξ hξU
   have hD := ω.integral_norm_floerLinearization_fun_smul_sq_le (isOpen_movingEndsDomain c) hJ hKs
     hKt hu (isCompact_preimage_puncturedSphereTruncation c a _)
-    (fun z hz ↦ contDiffAt_movingEndCutoff (by linarith) e hz)
-    (fun z _ ↦ abs_le.2 ⟨by linarith [movingEndCutoff_nonneg (c := c) (a := a) R₀ e z],
-      movingEndCutoff_le_one R₀ e z⟩)
+    (fun z hz ↦ contDiffAt_movingEndCutoff (by linarith) (by linarith) hz)
+    (fun z _ ↦ abs_le.2 ⟨by linarith [(movingEndCutoff_mem_Icc c a e (R₀ + 1 / 2) (R₀ + 1) z).1],
+      (movingEndCutoff_mem_Icc c a e (R₀ + 1 / 2) (R₀ + 1) z).2⟩)
     (fun z hz ↦ mem_movingEndsTruncation_of_fderiv_movingEndCutoff_ne_zero ha hsep hout hR₀ hz)
     hM hB hξ hξc hξU
   have hD₀ : 0 ≤ ∫ z, ‖ω.floerLinearization J Ks Kt u
-      (fun w ↦ movingEndCutoff c a R₀ e w • ξ w) z‖ ^ 2 := integral_nonneg fun _ ↦ sq_nonneg _
+      (fun w ↦ movingEndCutoff c a e (R₀ + 1 / 2) (R₀ + 1) w • ξ w) z‖ ^ 2 :=
+    integral_nonneg fun _ ↦ sq_nonneg _
   refine (setIntegral_sobolevDensity_le_movingEndCutoff ha hR₀.le e
     (G := fun ξ ↦ ξ ∘ movingEndChart c a e) (fun _ _ _ ↦ rfl) (fun _ hθ hθc hθU ↦ ?_) hξ hξc
     hξU).trans <|
@@ -448,7 +375,7 @@ private theorem exists_forall_sum_setIntegral_add_setIntegral_le_of_movingEnds_a
     fun z hz ↦ ((hJ z (hKU hz)).continuousAt.comp₂ continuousAt_id
       (hu z (hKU hz)).continuousAt).continuousWithinAt
   obtain ⟨M, hMe, hMc⟩ := hK.exists_forall_norm_fderiv_le
-    (fun e z hz ↦ contDiffAt_movingEndCutoff (by linarith) e (hKU hz))
+    (fun e z hz ↦ contDiffAt_movingEndCutoff (by linarith) (by linarith : R₀ + 1 / 2 < _) (hKU hz))
     fun z hz ↦ fderiv_movingCoreCutoff (by linarith) (hKU hz)
   -- The estimate on the compact core `K`.
   have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
@@ -511,7 +438,8 @@ private theorem setIntegral_sobolevDensity_covectorPullback_movingEndChart_le_of
           sobolevDensity (covectorPullback (movingEndChart c a e) J u η) ζ ≤
         Ce * ∫ z, w z * ‖ω.floerLinearizationAdjoint J Ks Kt u η z‖ ^ 2)
     {M B Λ : ℝ}
-    (hM : ∀ z ∈ movingEndsTruncation c a (R₀ + 1), ‖fderiv ℝ (movingEndCutoff c a R₀ e) z‖ ≤ M)
+    (hM : ∀ z ∈ movingEndsTruncation c a (R₀ + 1),
+      ‖fderiv ℝ (movingEndCutoff c a e (R₀ + 1 / 2) (R₀ + 1)) z‖ ≤ M)
     (hB : ∀ z ∈ movingEndsTruncation c a (R₀ + 1), ‖J z (u z)‖ ≤ B)
     (hΛ : ∀ z ∈ movingEndsTruncation c a (R₀ + 1), w z ≤ Λ) {η : ℝ × ℝ → V →L[ℝ] ℝ}
     (hη : ContDiff ℝ 2 η) (hηc : HasCompactSupport η) (hηU : tsupport η ⊆ movingEndsDomain c) :
@@ -522,18 +450,18 @@ private theorem setIntegral_sobolevDensity_covectorPullback_movingEndChart_le_of
   have hβη := contDiff_movingEndCutoff_smul (a := a) (R₀ := R₀) (by linarith) e hη hηU
   have hD := ω.integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le
     (isOpen_movingEndsDomain c) hJ hKs hKt hu (isCompact_preimage_puncturedSphereTruncation c a _)
-    (fun z hz ↦ contDiffAt_movingEndCutoff (by linarith) e hz)
-    (fun z _ ↦ abs_le.2 ⟨by linarith [movingEndCutoff_nonneg (c := c) (a := a) R₀ e z],
-      movingEndCutoff_le_one R₀ e z⟩)
+    (fun z hz ↦ contDiffAt_movingEndCutoff (by linarith) (by linarith) hz)
+    (fun z _ ↦ abs_le.2 ⟨by linarith [(movingEndCutoff_mem_Icc c a e (R₀ + 1 / 2) (R₀ + 1) z).1],
+      (movingEndCutoff_mem_Icc c a e (R₀ + 1 / 2) (R₀ + 1) z).2⟩)
     (fun z hz ↦ mem_movingEndsTruncation_of_fderiv_movingEndCutoff_ne_zero ha hsep hout hR₀ hz)
     hM hB hw hwc hΛ (hη.of_le one_le_two) hηc hηU
   have hD₀ : 0 ≤ ∫ z, w z * ‖ω.floerLinearizationAdjoint J Ks Kt u
-      (fun z ↦ movingEndCutoff c a R₀ e z • η z) z‖ ^ 2 :=
+      (fun z ↦ movingEndCutoff c a e (R₀ + 1 / 2) (R₀ + 1) z • η z) z‖ ^ 2 :=
     integral_nonneg fun z ↦ mul_nonneg (hw z) (sq_nonneg _)
   refine (setIntegral_sobolevDensity_le_movingEndCutoff ha hR₀.le e
     (G := covectorPullback (movingEndChart c a e) J u) (covectorPullback_fun_smul _ J u)
     (fun _ hθ hθc hθU ↦ ?_) hη hηc hηU).trans <|
-    (hend hβη (hηc.smul_left (f := movingEndCutoff c a R₀ e))
+    (hend hβη (hηc.smul_left (f := movingEndCutoff c a e (R₀ + 1 / 2) (R₀ + 1)))
       (tsupport_movingEndCutoff_smul_subset (by linarith) hRe hηU)).trans ?_
   · cases e with
     | none =>
@@ -591,7 +519,7 @@ private theorem exists_forall_sum_setIntegral_add_setIntegral_le_of_movingEnds_a
     fun z hz ↦ ((hJ z (hKU hz)).continuousAt.comp₂ continuousAt_id
       (hu z (hKU hz)).continuousAt).continuousWithinAt
   obtain ⟨M, hMe, hMc⟩ := hK.exists_forall_norm_fderiv_le
-    (fun e z hz ↦ contDiffAt_movingEndCutoff (by linarith) e (hKU hz))
+    (fun e z hz ↦ contDiffAt_movingEndCutoff (by linarith) (by linarith : R₀ + 1 / 2 < _) (hKU hz))
     fun z hz ↦ fderiv_movingCoreCutoff (by linarith) (hKU hz)
   obtain ⟨Λ, hΛ₀, hΛ⟩ := hK.exists_forall_le_and_one_le_mul_of_continuousOn (hwc.mono hKU)
     fun z hz ↦ hwU z (hKU hz)

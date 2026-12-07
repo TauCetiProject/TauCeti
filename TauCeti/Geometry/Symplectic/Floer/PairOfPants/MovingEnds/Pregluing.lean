@@ -44,10 +44,11 @@ from two pieces:
   `r` of the end, which is a hypothesis here.
 
 The covector field is cut as `η = f η + (1 - f) η` by the cutoff `f = ψ((s_e - s₀) / (s₁ - s₀))`
-of the longitudinal coordinate `s_e` of the end, for the smooth transition function `ψ`, rising
-from `0` to `1` on a neck `[s₀, s₁]`. Read in the end chart, the error `D^*(f η) - f D^* η` is
-`-(ψ' / det dψ_e) η'` for `η` read in the chart, and in `∫ ρ⁻¹ ‖·‖²` one Jacobian is absorbed by
-the change of variables and the other by `ρ⁻¹ ≤ det dψ_e`: on the input end `i`,
+(`TauCeti.Floer.movingEndCutoff`) of the longitudinal coordinate `s_e` of the end, for the smooth
+transition function `ψ`, rising from `0` to `1` on a neck `[s₀, s₁]`. Read in the end chart, the
+error `D^*(f η) - f D^* η` is `-(ψ' / det dψ_e) η'` for `η` read in the chart, and in
+`∫ ρ⁻¹ ‖·‖²` one Jacobian is absorbed by the change of variables and the other by
+`ρ⁻¹ ≤ det dψ_e`: on the input end `i`,
 `ρ⁻¹ ≤ |z - c i|²` and `det dψ_i = 4π² |z - c i|²`, and on the output end, beyond the height `0`,
 `ρ⁻¹ ≤ 1 + |z|² ≤ 2 |z|²` and `det dφ'_∞ = 4π² |z|²`
 (`TauCeti.Floer.inv_movingEndsWeight_le_det_fderiv_movingEndChart`). The ends of the sphere
@@ -61,12 +62,6 @@ those of `TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching`.
 * `TauCeti.Floer.integrableOn_sobolevDensity_covectorPullback_movingEndChart`: read in an end
   chart, the energy density of a covector field with compact support in the sphere is integrable
   on every half-cylinder.
-* `TauCeti.Floer.inv_movingEndsWeight_le_det_fderiv_movingEndChart`: beyond the height `0` of an
-  end, the inverse of the cylindrical weight is at most the Jacobian of the end chart.
-* `TauCeti.Floer.norm_sq_le_mul_inv_movingEndsWeight_of_two_lt_movingEndCoord_none` and
-  `TauCeti.Floer.norm_sub_sq_le_mul_inv_movingEndsWeight_of_pos_movingEndCoord_some`: far out on
-  an end, the Jacobian weights `|z|²` and `|z - c i|²` of the end charts are at most constant
-  multiples of the inverse of the cylindrical weight.
 * `adjointEnergy_movingEndChart_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq`, in the
   namespace `TauCeti.SymplecticForm`: if `w` agrees with `u` near the part `s_e ≤ s₁` of the
   sphere, `D^*_u` satisfies the injectivity estimate with constant `C₀`, `D^*_w` controls with
@@ -141,236 +136,30 @@ theorem integrableOn_sobolevDensity_covectorPullback_movingEndChart
       (fun z hz ↦ hJ z (hθS hz)) (fun z hz ↦ hw z (hθS hz)) hθ (a i)
       (fun h ↦ hθS h i (Complex.equivRealProdCLM.symm_apply_apply (c i))) b
 
-/-! ### The weight on the ends -/
-
-section Weight
-
-variable [Fintype ι]
-
-/-- **The weight on the ends.** Beyond the height `0` of an end of a sphere with moving input ends,
-the inverse of its cylindrical weight is at most the Jacobian of the end chart: on the input end
-`i`, `ρ⁻¹ ≤ |z - c i|²` and the Jacobian is `4π² |z - c i|²`; on the output end, `|z| ≥ 2`, so
-`ρ⁻¹ ≤ 1 + |z|² ≤ 2 |z|²` and the Jacobian is `4π² |z|²`. -/
-theorem inv_movingEndsWeight_le_det_fderiv_movingEndChart (ha : ∀ i, a i ≠ 0) (e : Option ι)
-    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
-    (movingEndsWeight c (movingEndChart c a e ζ))⁻¹ ≤ (fderiv ℝ (movingEndChart c a e) ζ).det := by
-  have hπ : 2 ≤ 4 * π ^ 2 := by nlinarith [Real.two_le_pi]
-  cases e with
-  | none =>
-    rw [movingEndChart_none, det_fderiv_positiveEndChart, endCenter_inf, sub_zero]
-    set z := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)
-    have hz : ‖z‖ = 2 * Real.exp (2 * π * ζ.1) := by
-      rw [← norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2]
-    have hz2 : 2 ≤ ‖z‖ := by
-      rw [hz]
-      nlinarith [Real.one_le_exp (by positivity : 0 ≤ 2 * π * ζ.1)]
-    -- The weight is at least `(1 + |z|²)⁻¹`.
-    have hρ : (1 + ‖z‖ ^ 2)⁻¹ ≤ movingEndsWeight c (positiveEndChart inf ζ) := by
-      rw [movingEndsWeight_apply]
-      have := Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) ↦
-        inv_nonneg.2 (sq_nonneg ‖z - c j‖)
-      linarith
-    refine (inv_le_of_inv_le₀ (by positivity) hρ).trans ?_
-    nlinarith [mul_le_mul_of_nonneg_right hπ (sq_nonneg ‖z‖)]
-  | some i =>
-    rw [movingEndChart_some, det_fderiv_realChart_add_mul_cylindricalEndLift]
-    set z := Complex.equivRealProdCLM.symm
-      (realChart (fun w ↦ c i + a i * zero.cylindricalEndLift w) ζ)
-    have hd : 0 < ‖z - c i‖ := by
-      rw [norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub]
-      have := norm_pos_iff.2 (ha i)
-      positivity
-    refine (inv_le_of_inv_le₀ (by positivity) (inv_norm_sub_sq_le_movingEndsWeight i _)).trans ?_
-    nlinarith [sq_nonneg ‖z - c i‖]
-
-/-- **The weight far out on the output end.** If every center satisfies `|c i| ≤ 2 exp (2π)`, then
-beyond the height `2` of the output end `|z| ≥ 2 |c i|` for every center, so
-`|z|² ≤ (4 |ι| + 1) ρ⁻¹` for the cylindrical weight `ρ`. -/
-theorem norm_sq_le_mul_inv_movingEndsWeight_of_two_lt_movingEndCoord_none
-    (hc : ∀ i, ‖c i‖ ≤ 2 * Real.exp (2 * π)) {z : ℝ × ℝ} (hz : 2 < movingEndCoord c a none z) :
-    ‖Complex.equivRealProdCLM.symm z‖ ^ 2 ≤
-      (4 * Fintype.card ι + 1) * (movingEndsWeight c z)⁻¹ := by
-  have hz0 := equivRealProdCLM_symm_ne_zero_of_pos_movingEndCoord_none (by linarith)
-  rw [movingEndCoord_none] at hz
-  have hz' := (lt_fst_positiveEndCoord_inf_iff hz0).1 hz
-  -- `|z| > 2 exp (4π) ≥ 4 exp (2π) ≥ 2 |c i|`.
-  have he : 2 * Real.exp (2 * π) ≤ Real.exp (2 * π * 2) := by
-    have h2 : 2 ≤ Real.exp (2 * π) := by
-      linarith [Real.add_one_le_exp (2 * π), Real.two_le_pi]
-    calc 2 * Real.exp (2 * π) ≤ Real.exp (2 * π) * Real.exp (2 * π) := by nlinarith
-      _ = Real.exp (2 * π * 2) := by rw [← Real.exp_add]; ring_nf
-  have hci (i : ι) : 2 * ‖c i‖ ≤ ‖Complex.equivRealProdCLM.symm z‖ := by linarith [hc i]
-  rw [← div_eq_mul_inv, le_div_iff₀ (movingEndsWeight_pos c z), mul_comm]
-  exact movingEndsWeight_mul_norm_sq_le hci
-
-/-- **The weight on an input end.** If the discs `|w - c j| < |a j| / 2` are pairwise disjoint,
-then beyond the height `0` of the input end `i`, `|z - c i|² ≤ K ρ⁻¹` for the cylindrical weight
-`ρ` and `K = ∑ j (|a i| / |a j|)² + |a i|² / 4`. -/
-theorem norm_sub_sq_le_mul_inv_movingEndsWeight_of_pos_movingEndCoord_some (ha : ∀ i, a i ≠ 0)
-    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) {i : ι} {z : ℝ × ℝ}
-    (hz : 0 < movingEndCoord c a (some i) z) :
-    ‖Complex.equivRealProdCLM.symm z - c i‖ ^ 2 ≤
-      ((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4) * (movingEndsWeight c z)⁻¹ := by
-  have hzc : Complex.equivRealProdCLM.symm z ≠ c i := fun h ↦ by
-    rw [movingEndCoord_some_eq_zero (.inr h)] at hz
-    exact hz.false
-  -- Beyond the height `0`, `|z - c i| < |a i| / 2`.
-  have hpos : ¬ movingEndCoord c a (some i) z ≤ 0 := hz.not_ge
-  rw [movingEndCoord_some_le_iff (ha i) hzc, mul_zero, neg_zero, Real.exp_zero, mul_one,
-    not_le] at hpos
-  rw [← div_eq_mul_inv, le_div_iff₀ (movingEndsWeight_pos c z), mul_comm]
-  exact movingEndsWeight_mul_norm_sub_sq_le ha hsep hzc hpos.le
-
-end Weight
-
-/-! ### The cutoff along the neck -/
-
-/-- The cutoff `ψ((s_e - s₀) / (s₁ - s₀))` of the end `e` of a sphere with moving input ends, for
-the smooth transition function `ψ` and the longitudinal coordinate `s_e` of the end: it is `0`
-where `s_e ≤ s₀` and `1` where `s_e ≥ s₁`. -/
-private noncomputable def movingGluingCutoff (c a : ι → ℂ) (e : Option ι) (s₀ s₁ : ℝ)
-    (z : ℝ × ℝ) : ℝ :=
-  Real.smoothTransition ((movingEndCoord c a e z - s₀) / (s₁ - s₀))
-
-private theorem movingGluingCutoff_mem_Icc (e : Option ι) (s₀ s₁ : ℝ) (z : ℝ × ℝ) :
-    movingGluingCutoff c a e s₀ s₁ z ∈ Icc 0 1 :=
-  ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
-
-private theorem movingGluingCutoff_eq_zero {e : Option ι} {s₀ s₁ : ℝ} (hs : s₀ < s₁)
-    {z : ℝ × ℝ} (h : movingEndCoord c a e z ≤ s₀) : movingGluingCutoff c a e s₀ s₁ z = 0 :=
-  Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith))
-
-private theorem movingGluingCutoff_eq_one {e : Option ι} {s₀ s₁ : ℝ} (hs : s₀ < s₁) {z : ℝ × ℝ}
-    (h : s₁ ≤ movingEndCoord c a e z) : movingGluingCutoff c a e s₀ s₁ z = 1 :=
-  Real.smoothTransition.one_of_one_le ((one_le_div (by linarith)).2 (by linarith))
-
-/-- The longitudinal coordinate of an end is smooth at a point of the plane minus the centers,
-other than `0` on the output end. -/
-private theorem contDiffAt_movingEndCoord_of_mem {e : Option ι} {z : ℝ × ℝ}
-    (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
-    (h₀ : e = none → Complex.equivRealProdCLM.symm z ≠ 0) {n : WithTop ℕ∞} :
-    ContDiffAt ℝ n (movingEndCoord c a e) z :=
-  contDiffAt_movingEndCoord (fun i _ _ ↦ hz i) h₀
-
-/-- Near `0`, the longitudinal coordinate of the output end is at most `0`. -/
-private theorem eventually_movingEndCoord_none_nonpos {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z = 0) :
-    ∀ᶠ y in 𝓝 z, movingEndCoord c a none y ≤ 0 := by
-  have hnhds : {y : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm y‖ < 2} ∈ 𝓝 z :=
-    (isOpen_lt (by fun_prop) continuous_const).mem_nhds (by simp [hz])
-  filter_upwards [hnhds] with y hy
-  exact movingEndCoord_none_le (c := c) (a := a) le_rfl
-    (by rw [mul_zero, Real.exp_zero, mul_one]; exact hy.le)
-
-/-- Near a point of the plane minus the centers below the height `s₀ > 0` of the end, the cutoff
-vanishes. -/
-private theorem movingGluingCutoff_eventuallyEq_zero {e : Option ι} {s₀ s₁ : ℝ} (hs₀ : 0 < s₀)
-    (hs : s₀ < s₁) {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
-    (h : movingEndCoord c a e z < s₀) :
-    movingGluingCutoff c a e s₀ s₁ =ᶠ[𝓝 z] fun _ ↦ 0 := by
-  by_cases h₀ : e = none ∧ Complex.equivRealProdCLM.symm z = 0
-  · obtain ⟨rfl, h₀⟩ := h₀
-    filter_upwards [eventually_movingEndCoord_none_nonpos (c := c) (a := a) h₀] with y hy
-    exact movingGluingCutoff_eq_zero hs (hy.trans hs₀.le)
-  · have hc := (contDiffAt_movingEndCoord_of_mem (a := a) (e := e) hz
-      (fun he h0 ↦ h₀ ⟨he, h0⟩) (n := 0)).continuousAt
-    filter_upwards [hc.eventually_lt continuousAt_const h] with y hy
-    exact movingGluingCutoff_eq_zero hs hy.le
-
-/-- Near a point of the plane minus the centers beyond the height `s₁ ≥ 0` of the end, the cutoff
-is `1`. -/
-private theorem movingGluingCutoff_eventuallyEq_one {e : Option ι} {s₀ s₁ : ℝ} (hs₁ : 0 ≤ s₁)
-    (hs : s₀ < s₁) {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
-    (h : s₁ < movingEndCoord c a e z) :
-    movingGluingCutoff c a e s₀ s₁ =ᶠ[𝓝 z] fun _ ↦ 1 := by
-  have h₀ : e = none → Complex.equivRealProdCLM.symm z ≠ 0 := by
-    rintro rfl
-    exact equivRealProdCLM_symm_ne_zero_of_pos_movingEndCoord_none (hs₁.trans_lt h)
-  have hc := (contDiffAt_movingEndCoord_of_mem (a := a) hz h₀ (n := 0)).continuousAt
-  filter_upwards [continuousAt_const.eventually_lt hc h] with y hy
-  exact movingGluingCutoff_eq_one hs hy.le
-
-/-- The cutoff is smooth on the plane minus the centers, for `s₀ > 0`: near `0` on the output end
-it vanishes. -/
-private theorem contDiffAt_movingGluingCutoff {e : Option ι} {s₀ s₁ : ℝ} (hs₀ : 0 < s₀)
-    (hs : s₀ < s₁) {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
-    {n : ℕ∞} : ContDiffAt ℝ n (movingGluingCutoff c a e s₀ s₁) z := by
-  by_cases h₀ : e = none ∧ Complex.equivRealProdCLM.symm z = 0
-  · obtain ⟨rfl, h₀⟩ := h₀
-    refine contDiffAt_const.congr_of_eventuallyEq
-      (movingGluingCutoff_eventuallyEq_zero hs₀ hs hz ?_)
-    exact (movingEndCoord_none_le le_rfl (by simp [h₀])).trans_lt hs₀
-  · exact Real.smoothTransition.contDiff.contDiffAt.comp z
-      (((contDiffAt_movingEndCoord_of_mem hz fun he h0 ↦ h₀ ⟨he, h0⟩).sub
-        contDiffAt_const).div_const _)
-
-/-- Read in the chart of its end, the cutoff is a function of `s` alone. -/
-private theorem movingGluingCutoff_comp_movingEndChart (ha : ∀ i, a i ≠ 0) (e : Option ι)
-    (s₀ s₁ : ℝ) :
-    movingGluingCutoff c a e s₀ s₁ ∘ movingEndChart c a e =
-      fun ζ ↦ Real.smoothTransition ((ζ.1 - s₀) / (s₁ - s₀)) := by
-  funext ζ
-  simp only [comp_apply, movingGluingCutoff, movingEndCoord_movingEndChart (fun i _ ↦ ha i)]
-
-/-- Off the image of the neck `[s₀, s₁] × [0, 1)` under the chart of its end, the cutoff has
-derivative zero on the plane minus the centers, for `s₀ > 0`. -/
-private theorem fderiv_movingGluingCutoff_eq_zero_of_notMem_image {e : Option ι} {s₀ s₁ : ℝ}
-    (hs₀ : 0 < s₀) (hs : s₀ < s₁) {z : ℝ × ℝ}
-    (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
-    (hz' : z ∉ movingEndChart c a e '' (Icc s₀ s₁ ×ˢ Ico 0 1)) :
-    fderiv ℝ (movingGluingCutoff c a e s₀ s₁) z = 0 := by
-  -- Off the image of the neck, the longitudinal coordinate is not strictly inside the neck.
-  have hneck : movingEndCoord c a e z ∉ Ioo s₀ s₁ := fun h ↦ by
-    obtain ⟨ζ, hζ₁, hζ₂, hζ⟩ := exists_mem_Ico_movingEndChart_eq (hs₀.trans h.1)
-    exact hz' ⟨ζ, ⟨⟨by rw [hζ₁]; exact h.1.le, by rw [hζ₁]; exact h.2.le⟩, hζ₂⟩, hζ⟩
-  by_cases h₀ : e = none ∧ Complex.equivRealProdCLM.symm z = 0
-  · obtain ⟨rfl, h₀⟩ := h₀
-    rw [(movingGluingCutoff_eventuallyEq_zero hs₀ hs hz
-      ((movingEndCoord_none_le le_rfl (by simp [h₀])).trans_lt hs₀)).fderiv_eq]
-    simp
-  · have hsd : HasFDerivAt (movingEndCoord c a e)
-        (fderiv ℝ (movingEndCoord c a e) z) z :=
-      ((contDiffAt_movingEndCoord_of_mem hz (fun he h0 ↦ h₀ ⟨he, h0⟩) (n := 1)).differentiableAt
-        one_ne_zero).hasFDerivAt
-    have hf : HasFDerivAt (movingGluingCutoff c a e s₀ s₁)
-        (deriv Real.smoothTransition ((movingEndCoord c a e z - s₀) / (s₁ - s₀)) •
-          (s₁ - s₀)⁻¹ • fderiv ℝ (movingEndCoord c a e) z) z := by
-      convert ((hsd.sub_const s₀).mul_const (s₁ - s₀)⁻¹).smoothTransition using 1
-      · funext y
-        simp only [movingGluingCutoff, div_eq_mul_inv]
-      · simp only [div_eq_mul_inv]
-    rw [hf.fderiv]
-    rw [mem_Ioo, not_and_or, not_lt, not_lt] at hneck
-    rcases hneck with h | h
-    · rw [Real.smoothTransition.deriv_of_nonpos
-        (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)), zero_smul]
-    · rw [Real.smoothTransition.deriv_of_one_le
-        ((one_le_div (sub_pos.2 hs)).2 (sub_le_sub_right h s₀)), zero_smul]
-
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- The far piece `f η` is supported where `s_e > r`, for `r < s₀`. -/
-private theorem tsupport_movingGluingCutoff_smul_subset {e : Option ι} {r s₀ s₁ : ℝ}
+private theorem tsupport_movingEndCutoff_smul_subset {e : Option ι} {r s₀ s₁ : ℝ}
     (hs₀ : 0 < s₀) (hrs : r < s₀) (hs : s₀ < s₁) {η : ℝ × ℝ → V →L[ℝ] ℝ}
     (hηS : tsupport η ⊆ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) :
-    tsupport (fun z ↦ movingGluingCutoff c a e s₀ s₁ z • η z) ⊆
+    tsupport (fun z ↦ movingEndCutoff c a e s₀ s₁ z • η z) ⊆
       {z | (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) ∧ r < movingEndCoord c a e z} := by
   intro z hz
   have hzS := hηS (tsupport_smul_subset_right _ _ hz)
   refine ⟨hzS, lt_of_not_ge fun h ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
-  filter_upwards [movingGluingCutoff_eventuallyEq_zero hs₀ hs hzS (h.trans_lt hrs)] with y hy
+  filter_upwards [movingEndCutoff_eventuallyEq_zero hs₀ hs hzS (h.trans_lt hrs)] with y hy
   simp [hy]
 
 /-- The near piece `(1 - f) η` is supported where `s_e ≤ s₁`. -/
-private theorem tsupport_one_sub_movingGluingCutoff_smul_subset {e : Option ι} {s₀ s₁ : ℝ}
+private theorem tsupport_one_sub_movingEndCutoff_smul_subset {e : Option ι} {s₀ s₁ : ℝ}
     (hs₁ : 0 ≤ s₁) (hs : s₀ < s₁) {η : ℝ × ℝ → V →L[ℝ] ℝ}
     (hηS : tsupport η ⊆ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) :
-    tsupport (fun z ↦ (1 - movingGluingCutoff c a e s₀ s₁ z) • η z) ⊆
+    tsupport (fun z ↦ (1 - movingEndCutoff c a e s₀ s₁ z) • η z) ⊆
       {z | (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) ∧ movingEndCoord c a e z ≤ s₁} := by
   intro z hz
   have hzS := hηS (tsupport_smul_subset_right _ _ hz)
   refine ⟨hzS, le_of_not_gt fun h ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
-  filter_upwards [movingGluingCutoff_eventuallyEq_one hs₁ hs hzS h] with y hy
+  filter_upwards [movingEndCutoff_eventuallyEq_one hs₁ hs hzS h] with y hy
   simp [hy]
 
 end Floer
@@ -476,18 +265,18 @@ theorem adjointEnergy_movingEndChart_le_mul_integral_floerLinearizationAdjoint_o
   have hD : IsOpen {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} :=
     isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
   have hs₀ : 0 < s₀ := by linarith
-  set f := movingGluingCutoff c a e s₀ s₁
+  set f := movingEndCutoff c a e s₀ s₁
   have hf : ContDiffOn ℝ 2 f {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} :=
-    fun z hz ↦ (contDiffAt_movingGluingCutoff hs₀ hs hz).contDiffWithinAt
+    fun z hz ↦ (contDiffAt_movingEndCutoff hs₀ hs hz).contDiffWithinAt
   have hc (g : ℝ × ℝ → ℝ) : HasCompactSupport (fun z ↦ g z • η z) :=
     hηc.mono' ((subset_tsupport _).trans (tsupport_smul_subset_right _ _))
   -- The far piece `f η` only sees the end `e` beyond the height `r`.
-  have hfarS := tsupport_movingGluingCutoff_smul_subset (a := a) (e := e) hs₀ hrs hs hηS
+  have hfarS := tsupport_movingEndCutoff_smul_subset (a := a) (e := e) hs₀ hrs hs hηS
   have h₁ : ContDiff ℝ 2 fun z ↦ f z • η z :=
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hf hη.contDiffOn hD hηS
   -- The near piece `(1 - f) η` lives where `s_e ≤ s₁`, where `w = u`.
   have hnearS :=
-    tsupport_one_sub_movingGluingCutoff_smul_subset (a := a) (e := e) (by linarith) hs hηS
+    tsupport_one_sub_movingEndCutoff_smul_subset (a := a) (e := e) (by linarith) hs hηS
   have h₂ : ContDiff ℝ 2 fun z ↦ (1 - f z) • η z :=
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
       (contDiffOn_const.sub hf) hη.contDiffOn hD hηS
@@ -498,18 +287,19 @@ theorem adjointEnergy_movingEndChart_le_mul_integral_floerLinearizationAdjoint_o
   have hψS (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc s₀ s₁ ×ˢ Ico (0 : ℝ) 1) :=
     movingEndChart_mem ha hsep hout e (show 1 < ζ.1 by linarith [hζ.1.1])
   exact adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_cutoff ω hD hJ hKs hKt hw
-    ((isWeight_movingEndsWeight c).continuousOn.inv₀ fun z _ ↦ (movingEndsWeight_pos c z).ne')
+    (continuousOn_inv_movingEndsWeight c)
     (fun z ↦ inv_nonneg.2 (movingEndsWeight_nonneg c z)) (fun e ↦ contDiff_movingEndChart c a e)
     (isCompact_preimage_puncturedSphereTruncation c a T)
     (fun e' _ hθ hθc hθS ↦
       integrableOn_sobolevDensity_covectorPullback_movingEndChart hJ hw e' hθ hθc hθS T)
-    rfl (hTr.trans_lt hrs) hs hC₀ hC₁ hneck (injOn_movingEndChart ha e _) hψS
+    rfl (hTr.trans_lt hrs) hs hC₀ hC₁ hneck (injOn_movingEndChart (fun i _ ↦ ha i) _) hψS
     (fun ζ _ ↦ isComplexLinearMap_fderiv_movingEndChart c a e ζ)
     (fun ζ _ ↦ inv_pos.2 (movingEndsWeight_pos c _))
-    (fun ζ hζ ↦ inv_movingEndsWeight_le_det_fderiv_movingEndChart ha e (hs₀.le.trans hζ.1.1))
-    (hf.of_le one_le_two) (fun z _ ↦ movingGluingCutoff_mem_Icc e s₀ s₁ z)
-    (movingGluingCutoff_comp_movingEndChart ha e s₀ s₁)
-    (fun z hz hz' ↦ fderiv_movingGluingCutoff_eq_zero_of_notMem_image hs₀ hs hz hz')
+    (fun ζ hζ ↦ inv_movingEndsWeight_le_det_fderiv_movingEndChart (fun i _ ↦ ha i)
+      (hs₀.le.trans hζ.1.1))
+    (hf.of_le one_le_two) (fun z _ ↦ movingEndCutoff_mem_Icc c a e s₀ s₁ z)
+    (movingEndCutoff_comp_movingEndChart (fun i _ ↦ ha i) s₀ s₁)
+    (fun z hz hz' ↦ fderiv_movingEndCutoff_eq_zero_of_notMem_image hs₀ hs hz hz')
     (hη.of_le one_le_two) hηc hηS
     ((adjointEnergy_movingEndChart_le_of_tsupport_subset ha hsep hout hJ hw e hT hTr
       (h₁.of_le one_le_two) (hc f) hfarS).trans (hfar h₁ (hc f) hfarS)) hnear

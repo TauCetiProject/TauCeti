@@ -462,7 +462,7 @@ private theorem
       hJoutq hK hKout hJ hKs hKt hu hu₂ hu₂out hc hF hFout hux hδ huxout hδout
       (w := fun z ↦ Kw * (movingEndsWeight c z)⁻¹)
       (fun z ↦ by have := movingEndsWeight_pos c z; positivity)
-      (continuousOn_const.mul (hρ.continuousOn.inv₀ fun z _ ↦ (movingEndsWeight_pos c z).ne'))
+      (continuousOn_const.mul (continuousOn_inv_movingEndsWeight c))
       (fun z _ ↦ by have := movingEndsWeight_pos c z; positivity) hwin hwout
   obtain ⟨B, hB⟩ := exists_forall_norm_le_of_movingEnds ha
     (fun i ↦ (continuous_iff_continuousAt.2 fun t ↦ (hx i t).continuousAt).continuousOn)

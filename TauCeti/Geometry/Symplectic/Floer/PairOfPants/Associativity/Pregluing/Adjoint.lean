@@ -56,9 +56,11 @@ In the namespace `TauCeti.SymplecticForm`:
   at the output end, for every large `R`, the injectivity estimates for `D^*_u` with constant `C₀`
   and for `D^*_v` with constant `Cv` give the injectivity estimate along `w_R` with the constant
   `8 (C₀ + 832 π² Cv)`, which does not depend on `R`.
-* `exists_eventually_adjointEnergy_le_associativityPerturbation_preglueAffineEnd`: at the input end
-  `i`, there is a constant, depending on `C₀`, `Cv` and the scales of the configuration but not on
-  `R`, with which the injectivity estimate holds along `w_R` for every large `R`.
+* At the input end `i`,
+  `eventually_adjointEnergy_le_floerLinearizationAdjoint_associativityPerturbation_preglueAffineEnd`
+  gives the same with the constant `8 (C₀ + 64 π² Cv K_i)`, for
+  `K_i = ∑_j (|a_i| / |a_j|)² + |a_i|² / 4`, which depends on the scales of the configuration but
+  not on `R`.
 
 The target is a symplectic vector space. The Sobolev completion and the right inverse along `w_R`
 are not treated here.
@@ -87,19 +89,6 @@ open Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {H : Fin 3 → ℝ → V → ℝ} {Hout G G' : ℝ → V → ℝ} {L : ℝ}
-
-/-- The plane minus the centers of the input ends of the configuration at `τ` is open. -/
-private theorem isOpen_associativityDomain (L τ : ℝ) :
-    IsOpen {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} :=
-  isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
-
-/-- The inverse of the cylindrical weight of the configuration at `τ` is continuous on the plane
-minus the centers. -/
-private theorem continuousOn_inv_movingEndsWeight (c : Fin 3 → ℂ) :
-    ContinuousOn (fun z ↦ (movingEndsWeight c z)⁻¹)
-      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} :=
-  (isWeight_movingEndsWeight c).continuousOn.inv₀ fun z _ ↦ (movingEndsWeight_pos c z).ne'
 
 /-- **Comparing weights along the associativity family.** For data `J` and the associativity
 family `K_τ`, `L > 4`, along a map `w` that is `C¹` on the plane minus the centers, and a `C¹`
@@ -136,7 +125,7 @@ private theorem mul_integral_le_mul_integral_inv_movingEndsWeight_of_associativi
             associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
           (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y
             Complex.I) w θ z‖ ^ 2 :=
-  have hD := isOpen_associativityDomain L τ
+  have hD := isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
   ω.mul_integral_mul_norm_floerLinearizationAdjoint_sq_le hg hgk
     (ω.integrable_mul_norm_floerLinearizationAdjoint_sq hD
       (fun z hz ↦ by simpa only [uncurry_def] using hJ z hz _)
@@ -145,7 +134,7 @@ private theorem mul_integral_le_mul_integral_inv_movingEndsWeight_of_associativi
       (fun z hz ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
         hL hz _ Complex.I)
       (fun z hz ↦ hw.contDiffAt (hD.mem_nhds hz))
-      (continuousOn_inv_movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ))
+      (continuousOn_inv_movingEndsWeight _)
       hθ subset_rfl hθc hθS) C
 
 /-- **Patching along the associativity family at the neck `[R / 2 + 1, R - 2]` of an end.** For
@@ -222,7 +211,6 @@ private theorem adjointEnergy_le_mul_integral_of_associativity
   obtain ⟨ha, hsep, hout⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
-  have hD := isOpen_associativityDomain L τ
   set M := ⨆ s, deriv Real.smoothTransition s
   have hM : 0 ≤ M := Real.smoothTransition.iSup_deriv_nonneg
   have hRT : 2 * T ≤ R := ((le_max_left _ _).trans (le_max_left _ _)).trans hR
@@ -239,22 +227,10 @@ private theorem adjointEnergy_le_mul_integral_of_associativity
       hL hz _ 1)
     (fun z hz ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
       hL hz _ Complex.I)
-    (fun z hz ↦ hw.contDiffAt (hD.mem_nhds hz)) e hT (by linarith : T ≤ R / 2)
-    (by linarith : R / 2 < R / 2 + 1) (by linarith) hC₀ hC₁ hneck hwu hest hfar hη hηc hηS
-
-omit [FiniteDimensional ℝ V] in
-/-- Near a point whose longitudinal coordinate on the output end is less than `R - 1`, for
-`R ≥ 1`, the pre-glued pair of pants at the output end agrees with `u`, also near `0`, where the
-coordinate is not continuous. -/
-private theorem preglueEnd_inf_eventuallyEq_of_lt {x : ℝ → V} {u v : ℝ × ℝ → V} {R : ℝ}
-    (hR : 1 ≤ R) {z : ℝ × ℝ} (hz : (positiveEndCoord inf z).1 < R - 1) :
-    preglueEnd inf x u v R =ᶠ[𝓝 z] u := by
-  by_cases hz0 : Complex.equivRealProdCLM.symm z = 0
-  · have hz' : z = Complex.equivRealProdCLM 0 := by
-      rw [← hz0, ContinuousLinearEquiv.apply_symm_apply]
-    rw [hz', ← preglueAffineEnd_zero_one]
-    exact preglueAffineEnd_inf_eventuallyEq one_ne_zero hR
-  · exact preglueEnd_eventuallyEq_of_lt (by rwa [endCenter_inf]) hz
+    (fun z hz ↦ hw.contDiffAt
+      ((isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous).mem_nhds hz)) e hT
+    (by linarith : T ≤ R / 2) (by linarith : R / 2 < R / 2 + 1) (by linarith) hC₀ hC₁ hneck hwu
+    hest hfar hη hηc hηS
 
 /-- **The estimate of the formal adjoint along the associativity family pre-glued at its output
 end.** Let `L > 4`, let the Hamiltonians `H i`, `Hout`, `G` and `G'` be jointly `C²` of period
@@ -384,7 +360,7 @@ theorem eventually_adjointEnergy_le_floerLinearizationAdjoint_associativityPertu
   have hw : ContDiffOn ℝ 1 (preglueEnd inf x u v R)
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
     have h := contDiffOn_preglueAffineEnd_inf (c := 0) one_ne_zero hx₁ hxp (hv.of_le one_le_two)
-      hvp (by linarith : 1 ≤ R) (isOpen_associativityDomain L τ) hu
+      hvp (by linarith : 1 ≤ R) (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous) hu
     rwa [preglueAffineEnd_zero_one] at h
   refine adjointEnergy_le_mul_integral_of_associativity ω hL τ hH hHs hHout hHouts hG hGs hG'
     hG's hJ hw none hT hC₀ (by positivity) hR (fun z _ hz ↦ ?_) hest (fun θ hθ hθc hθR ↦ ?_) hη
@@ -411,15 +387,6 @@ theorem eventually_adjointEnergy_le_floerLinearizationAdjoint_associativityPertu
     · rw [max_eq_left (by positivity)]
       ring
 
-/-- The longitudinal coordinate of the input end `i` of a sphere with moving input ends is the
-positive end coordinate of the end `0` read through `w ↦ (w - c i) / a i`. -/
-private theorem fst_positiveEndCoord_zero_realChart_sub_div {ι : Type*} (c a : ι → ℂ) (i : ι)
-    (z : ℝ × ℝ) :
-    (positiveEndCoord zero (realChart (fun w ↦ (w - c i) / a i) z)).1 =
-      movingEndCoord c a (some i) z := by
-  rw [fst_positiveEndCoord, endSign_zero, one_mul, TauCeti.Complex.equivRealProdCLM_symm_realChart,
-    movingEndCoord_some]
-
 /-- **The estimate of the formal adjoint along the associativity family pre-glued at an input
 end.** Let `L > 4`, let the Hamiltonians `H i`, `Hout`, `G` and `G'` be jointly `C²` of period
 one, and write `c_i`, `a_i` for the centers and scales of the input ends of the configuration at
@@ -440,13 +407,16 @@ and `v` as `s → -∞`, and that
 * `D^*_v` satisfies the injectivity estimate `‖η‖²_{W^{1,2}} ≤ Cv ‖D^*_v η‖²_{L²}` on `C²` covector
   fields of period one in `t` vanishing outside a strip.
 
-Then there is a constant `C'`, which does not depend on the gluing parameter `R`, such that for
-every large `R` the formal adjoint `D^*_{w_R}` of the linearized Floer operator of `K_τ` along the
-map `w_R = TauCeti.Floer.preglueAffineEnd c_i a_i 0 x u v R` pre-glued at the input end satisfies
-the injectivity estimate `E_{w_R}(η) ≤ C' ∫ ρ⁻¹ ‖D^*_{w_R} η‖²` for every `C²` covector field `η`
-with compact support in the plane minus the centers. One may take
-`C' = 8 (C₀ + 64 π² Cv (∑_j (|a_i| / |a_j|)² + |a_i|² / 4))`. -/
-theorem exists_eventually_adjointEnergy_le_associativityPerturbation_preglueAffineEnd
+Then for every large gluing parameter `R`, the formal adjoint `D^*_{w_R}` of the linearized Floer
+operator of `K_τ` along the map `w_R = TauCeti.Floer.preglueAffineEnd c_i a_i 0 x u v R` pre-glued
+at the input end satisfies the injectivity estimate
+
+`E_{w_R}(η) ≤ 8 (C₀ + 64 π² Cv (∑_j (|a_i| / |a_j|)² + |a_i|² / 4)) ∫ ρ⁻¹ ‖D^*_{w_R} η‖²`
+
+for every `C²` covector field `η` with compact support in the plane minus the centers. The
+constant does not depend on `R`. -/
+theorem
+  eventually_adjointEnergy_le_floerLinearizationAdjoint_associativityPerturbation_preglueAffineEnd
     (ω : SymplecticForm V) (hL : 4 < L) (τ : ℝ) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i))) (hHout : Periodic Hout 1)
     (hHouts : ContDiff ℝ 2 (uncurry Hout)) (hG : Periodic G 1) (hGs : ContDiff ℝ 2 (uncurry G))
@@ -521,7 +491,7 @@ theorem exists_eventually_adjointEnergy_le_associativityPerturbation_preglueAffi
           Cv * ∫ z in Icc a b ×ˢ Icc (0 : ℝ) 1, ‖ω.floerLinearizationAdjoint
             (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
             (fun p ↦ H i p.2) v η z‖ ^ 2) :
-    ∃ C', ∀ᶠ R in atTop, ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
+    ∀ᶠ R in atTop, ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
       tsupport η ⊆ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} →
       adjointEnergy (movingEndChart (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
@@ -532,7 +502,11 @@ theorem exists_eventually_adjointEnergy_le_associativityPerturbation_preglueAffi
         (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap)
         (preglueAffineEnd (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i)
           (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i) zero x u v R) T η ≤
-      C' * ∫ z, (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ) z)⁻¹ *
+      8 * (C₀ + 64 * π ^ 2 * Cv *
+          ((∑ j, (‖associativityScale (Real.exp (-(2 * π * L)) / 4) τ i‖ /
+            ‖associativityScale (Real.exp (-(2 * π * L)) / 4) τ j‖) ^ 2) +
+            ‖associativityScale (Real.exp (-(2 * π * L)) / 4) τ i‖ ^ 2 / 4)) *
+        ∫ z, (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ) z)⁻¹ *
           ‖ω.floerLinearizationAdjoint (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap)
             (fun z y ↦
               associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
@@ -550,7 +524,6 @@ theorem exists_eventually_adjointEnergy_le_associativityPerturbation_preglueAffi
   -- On the input end `i` the cylindrical weight times `|z - c_i|²` is at most `K`.
   set K := (∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4
   have hC₁ : 0 ≤ 64 * π ^ 2 * Cv * K := by positivity
-  refine ⟨8 * (C₀ + 64 * π ^ 2 * Cv * K), ?_⟩
   -- The far estimate against the weight `|z - c_i|²`, for covector fields beyond `R / 2`.
   have hfar :=
     eventually_le_mul_integral_floerLinearizationAdjoint_associativityPerturbation_preglueAffineEnd
@@ -564,7 +537,7 @@ theorem exists_eventually_adjointEnergy_le_associativityPerturbation_preglueAffi
   have hw : ContDiffOn ℝ 1 (preglueAffineEnd (c i) (a i) zero x u v R)
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} :=
     contDiffOn_preglueAffineEnd (ha i) hx₁ hxp (hv.of_le one_le_two) hvp (by linarith)
-      (isOpen_associativityDomain L τ)
+      (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous)
       (fun z hz ↦ by rw [endCenter_zero, mul_zero, add_zero]; exact hz i) hu
   refine adjointEnergy_le_mul_integral_of_associativity ω hL τ hH hHs hHout hHouts hG hGs hG'
     hG's hJ hw (some i) hT hC₀ hC₁ hR (fun z hz hz' ↦ ?_) hest (fun θ hθ hθc hθR ↦ ?_) hη hηc
@@ -572,14 +545,14 @@ theorem exists_eventually_adjointEnergy_le_associativityPerturbation_preglueAffi
   · -- Up to the height `R - 2` of the input end, `w_R = u` near the point.
     refine preglueAffineEnd_eventuallyEq_of_lt (ha i)
       (by rw [endCenter_zero, mul_zero, add_zero]; exact hz i) ?_
-    rw [fst_positiveEndCoord_zero_realChart_sub_div]
+    rw [← movingEndCoord_some_eq_fst_positiveEndCoord]
     linarith
   · -- The far estimate; beyond the height `0` of the input end, `|z - c_i|² ≤ K ρ⁻¹`.
     rw [movingEndChart_some]
     refine (hfarR hθ hθc fun z hz ↦ mem_endRegion.2 ⟨?_, ?_⟩).trans ?_
     · rw [endCenter_zero, TauCeti.Complex.equivRealProdCLM_symm_realChart]
       exact div_ne_zero (sub_ne_zero.2 ((hθR hz).1 i)) (ha i)
-    · rw [fst_positiveEndCoord_zero_realChart_sub_div]
+    · rw [← movingEndCoord_some_eq_fst_positiveEndCoord]
       exact (hθR hz).2
     refine (mul_integral_le_mul_integral_inv_movingEndsWeight_of_associativity ω hL τ hH hHs hHout
       hHouts hG hGs hG' hG's hJ hw (hθ.of_le one_le_two) hθc (fun z hz ↦ (hθR hz).1)
