@@ -124,6 +124,37 @@ theorem ord_coverFunction_zsmul_eq_one (n : ℤ) (R : W.Point)
   rw [W.ord_coverFunction, WeilDivisor.coverDivisor_eq_sub]
   simp [WeilDivisor.pointDifference, WeilDivisor.coeff_sub, WeilDivisor.coeff_zsmul, hS, hR, hnegR]
 
+/-- If the marked point `n • R` is distinct from its negative and from both `R` and `-R`, then
+the cover function has a simple pole at `-(n • R)`. -/
+theorem ord_coverFunction_neg_zsmul_eq_neg_one (n : ℤ) (R : W.Point)
+    (hS : n • R ≠ -(n • R)) (hR : n • R ≠ R) (hnegR : n • R ≠ -R) :
+    (W.pointEquivDegreeOnePlace (-(n • R))).val.ord (W.coverFunction n R : W.FunctionField) =
+      -1 := by
+  have hnegR' : -(n • R) ≠ R := fun h ↦ hnegR (neg_eq_iff_eq_neg.mp h)
+  rw [W.ord_coverFunction, WeilDivisor.coverDivisor_eq_sub]
+  simp [WeilDivisor.pointDifference, WeilDivisor.coeff_sub, WeilDivisor.coeff_zsmul, hS.symm, hR,
+    hnegR']
+
+/-- Away from the places of `n • R` and `-(n • R)`, the order of the cover function is a multiple
+of `n`: the remaining zeros and poles are those of order `n` at `-R` and `R`. -/
+theorem dvd_ord_coverFunction (n : ℤ) (R : W.Point) {P : Place F W.FunctionField}
+    (hP : P ≠ (W.pointEquivDegreeOnePlace (n • R)).val)
+    (hnegP : P ≠ (W.pointEquivDegreeOnePlace (-(n • R))).val) :
+    n ∣ P.ord (W.coverFunction n R : W.FunctionField) := by
+  classical
+  by_cases h : ∃ Q, (W.pointEquivDegreeOnePlace Q).val = P
+  · obtain ⟨Q, rfl⟩ := h
+    have hQ : Q ≠ n • R := fun h ↦ hP (h ▸ rfl)
+    have hnegQ : Q ≠ -(n • R) := fun h ↦ hnegP (h ▸ rfl)
+    rw [W.ord_coverFunction, WeilDivisor.coverDivisor_eq_sub, WeilDivisor.coeff_sub,
+      WeilDivisor.coeff_zsmul, WeilDivisor.coeff_pointDifference]
+    simp [hQ, hnegQ]
+  · -- A place that is not rational lies outside the support of the principal divisor.
+    rw [← Divisor.coeff_principal W.isFunctionField, W.principal_coverFunction,
+      WeilDivisor.coeff_pushforward, Finset.sum_eq_zero fun Q hQ ↦
+        absurd ⟨Q, (Finset.mem_filter.mp hQ).2⟩ h]
+    exact dvd_zero n
+
 /-- Pulling the cover function back along negation of the curve gives its reciprocal. -/
 @[simp]
 theorem fieldPullback_negIsogeny_coverFunction (n : ℤ) (R : W.Point) :
