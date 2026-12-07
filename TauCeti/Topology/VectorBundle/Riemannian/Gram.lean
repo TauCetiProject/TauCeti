@@ -159,9 +159,9 @@ theorem exists_pos_mul_le_re_inner_of_inner_apply_eq {G : B → V →L[ℂ] V}
   -- Both sides are quadratic in `v`; rescale `v` to the unit sphere.
   have hv0 : 0 < ‖v‖ := norm_pos_iff.2 hv
   have h := hγK (x, ‖v‖⁻¹ • v) ⟨hx, by simp [norm_smul, hv0.ne']⟩
-  simp only [ContinuousLinearMap.map_smul_of_tower, RCLike.real_smul_eq_coe_smul (K := ℂ),
-    inner_smul_left, inner_smul_right, RCLike.conj_ofReal, ← mul_assoc, ← sq, ← RCLike.ofReal_pow,
-    RCLike.re_ofReal_mul, inv_pow] at h
-  rwa [le_inv_mul_iff₀ (by positivity), mul_comm] at h
+  rw [RCLike.real_smul_eq_coe_smul (K := ℂ), ← ContinuousLinearMap.reApplyInnerSelf_apply,
+    ContinuousLinearMap.reApplyInnerSelf_smul, RCLike.norm_ofReal, sq_abs, inv_pow,
+    ContinuousLinearMap.reApplyInnerSelf_apply, le_inv_mul_iff₀ (by positivity), mul_comm] at h
+  exact h
 
 end Bundle.Trivialization

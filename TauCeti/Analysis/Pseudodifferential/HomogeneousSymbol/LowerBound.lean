@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol
 import Mathlib.Analysis.InnerProductSpace.Continuous
+import TauCeti.Topology.Order.Compact
 
 /-!
 # Uniform lower bounds for positive homogeneous symbols
@@ -43,21 +44,6 @@ variable {X E V W : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAdd
   [NormedSpace ℝ E] [ProperSpace E] [NormedAddCommGroup V] [NormedSpace ℂ V]
   [NormedAddCommGroup W] [NormedSpace ℂ W] {m : ℝ}
 
-/-- **The tube lemma for a positive function.** If `f` is continuous on an open set `D` and
-positive on `K × S ⊆ D`, for compact `K` and `S`, there are an open set `U ⊇ K` and `μ > 0` such
-that `μ < f (x, s)` for every `x ∈ U` and `s ∈ S`. -/
-private theorem exists_isOpen_lt_of_pos {Y Z : Type*} [TopologicalSpace Y] [TopologicalSpace Z]
-    {f : Y × Z → ℝ} {D : Set (Y × Z)} (hD : IsOpen D) (hf : ContinuousOn f D) {K : Set Y}
-    {S : Set Z} (hK : IsCompact K) (hS : IsCompact S) (hKS : K ×ˢ S ⊆ D)
-    (hpos : ∀ p ∈ K ×ˢ S, 0 < f p) :
-    ∃ U : Set Y, IsOpen U ∧ K ⊆ U ∧ ∃ μ : ℝ, 0 < μ ∧ ∀ x ∈ U, ∀ s ∈ S, μ < f (x, s) := by
-  -- A positive lower bound `μ` of `f` on `K × S`; then `f > μ / 2` on a tube `U × S`.
-  obtain ⟨μ, hμ, hμK⟩ := (hK.prod hS).exists_forall_le' (hf.mono hKS) hpos
-  obtain ⟨U, S', hU, -, hKU, hSS', hUS'⟩ :=
-    generalized_tube_lemma hK hS (hf.isOpen_inter_preimage hD (isOpen_Ioi (a := μ / 2)))
-      fun p hp ↦ ⟨hKS hp, (half_lt_self hμ).trans_le (hμK p hp)⟩
-  exact ⟨U, hU, hKU, μ / 2, half_pos hμ, fun x hx s hs ↦ (hUS' (mk_mem_prod hx (hSS' hs))).2⟩
-
 /-- **A uniform lower bound for a positive homogeneous symbol near a compact set.** Let `a` be a
 homogeneous symbol of degree `m` on a proper (for instance finite-dimensional) frequency space and
 `L` a real-linear functional on its values. If `L (a (x, ξ)) > 0` at every position `x` of a
@@ -74,8 +60,8 @@ theorem exists_isOpen_mul_le_of_pos (a : HomogeneousSymbol X E V W m)
   have hS : K ×ˢ sphere (0 : E) 1 ⊆ {p | p.2 ≠ 0} := fun p hp ↦
     ne_zero_of_mem_unit_sphere (⟨p.2, hp.2⟩ : sphere (0 : E) 1)
   -- By the tube lemma, `G > μ` on `U × S` for an open `U ⊇ K`, `S` the unit sphere.
-  obtain ⟨U, hU, hKU, μ, hμ, hUS⟩ := exists_isOpen_lt_of_pos
-    (isOpen_ne_fun continuous_snd continuous_const) hG hK (isCompact_sphere (0 : E) 1) hS
+  obtain ⟨U, hU, hKU, μ, hμ, hUS⟩ := hK.exists_isOpen_forall_lt_of_forall_lt
+    (isCompact_sphere (0 : E) 1) (isOpen_ne_fun continuous_snd continuous_const) hG hS
     fun p hp ↦ hpos _ hp.1 _ (hS hp)
   refine ⟨U, hU, hKU, μ, hμ, fun x hx ξ hξ ↦ ?_⟩
   -- Homogeneity: `G (x, ξ) = ‖ξ‖ ^ m G (x, ξ / ‖ξ‖)`, and `(x, ξ / ‖ξ‖) ∈ U × S`.
@@ -104,11 +90,14 @@ private theorem re_inner_coefficient_smul_smul (a : HomogeneousSymbol X E V V m)
     (x : X) (ξ : E) (v : V) {s : ℝ} (hs : 0 < s) (r : ℝ) :
     RCLike.re ⟪G (a.coefficient (x, s • ξ) (r • v)), r • v⟫_ℂ =
       s ^ m * r ^ 2 * RCLike.re ⟪G (a.coefficient (x, ξ) v), v⟫_ℂ := by
-  rw [a.homogeneous x ξ s hs]
-  simp only [smul_apply, ContinuousLinearMap.map_smul_of_tower,
-    RCLike.real_smul_eq_coe_smul (K := ℂ), inner_smul_left, inner_smul_right, RCLike.conj_ofReal,
-    ← mul_assoc, ← RCLike.ofReal_mul, RCLike.re_ofReal_mul]
-  ring
+  -- The factor `s ^ m` comes out of the left argument; `r` rescales the quadratic form
+  -- `re ⟪(G ∘ a (x, ξ)) v, v⟫` by `|r| ^ 2` (`ContinuousLinearMap.reApplyInnerSelf_smul`).
+  rw [a.homogeneous x ξ s hs, smul_apply, ContinuousLinearMap.map_smul_of_tower,
+    RCLike.real_smul_eq_coe_smul (K := ℂ) (s ^ m), inner_smul_left, RCLike.conj_ofReal,
+    RCLike.re_ofReal_mul, RCLike.real_smul_eq_coe_smul (K := ℂ) r, mul_assoc,
+    ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.reApplyInnerSelf_apply,
+    ContinuousLinearMap.reApplyInnerSelf_smul, RCLike.norm_ofReal, sq_abs,
+    ContinuousLinearMap.reApplyInnerSelf_apply, ContinuousLinearMap.comp_apply]
 
 omit [ProperSpace E] in
 /-- The weighted quadratic form `(x, ξ, v) ↦ re ⟪G x (a (x, ξ) v), v⟫` is continuous where `G` is
@@ -153,7 +142,7 @@ theorem exists_isOpen_mul_le_re_inner_of_pos [FiniteDimensional ℂ V]
   have hKS : K ×ˢ S ⊆ D := fun p hp ↦
     ⟨hKO hp.1, ne_zero_of_mem_unit_sphere (⟨p.2.1, hp.2.1⟩ : sphere (0 : E) 1)⟩
   -- By the tube lemma, `f > μ` on `U × S` for an open `U ⊇ K`.
-  obtain ⟨U, hU, hKU, μ, hμ, hUS⟩ := exists_isOpen_lt_of_pos hD hf hK hS hKS fun p hp ↦
+  obtain ⟨U, hU, hKU, μ, hμ, hUS⟩ := hK.exists_isOpen_forall_lt_of_forall_lt hS hD hf hKS fun p hp ↦
     hpos _ hp.1 _ (hKS hp).2 _ (ne_zero_of_mem_unit_sphere (⟨p.2.2, hp.2.2⟩ : sphere (0 : V) 1))
   refine ⟨U ∩ O, hU.inter hO, subset_inter hKU hKO, inter_subset_right, μ, hμ,
     fun x hx ξ hξ v ↦ ?_⟩
