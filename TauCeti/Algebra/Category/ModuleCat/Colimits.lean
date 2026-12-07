@@ -12,6 +12,8 @@ public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.LinearAlgebra.FreeModule.Filtration
 
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
+
 /-!
 # Colimits of modules
 
@@ -174,37 +176,26 @@ theorem isIso_of_isIso_app_self {F G : ModuleCat.{u} R ⥤ D}
     [IsIso (α.app (ModuleCat.of R R))] : IsIso α := by
   classical
   -- The component at a direct sum of copies of `R` is the induced map between coproducts.
-  have hfree (ι : Type u) : IsIso (α.app (ModuleCat.of R (⨁ _ : ι, R))) := by
-    have (j : Discrete ι) : IsIso ((Functor.whiskerLeft
-        (Discrete.functor fun _ : ι ↦ ModuleCat.of R R) α).app j) :=
-      inferInstanceAs (IsIso (α.app (ModuleCat.of R R)))
-    have : IsIso (Functor.whiskerLeft (Discrete.functor fun _ : ι ↦ ModuleCat.of R R) α) :=
-      NatIso.isIso_of_isIso_app _
-    exact isIso_app_coconePt_of_preservesColimit _ α _
-      (coproductCoconeIsColimit fun _ : ι ↦ ModuleCat.of R R)
+  have hfree (ι : Type u) : IsIso (α.app (ModuleCat.of R (⨁ _ : ι, R))) :=
+    isIso_app_coconePt_of_forall_isIso_app α
+      (coproductCoconeIsColimit fun _ : ι ↦ ModuleCat.of R R) fun _ ↦ ‹_›
   have := preservesSmallestColimits_of_preservesColimits F
   have := preservesSmallestColimits_of_preservesColimits G
-  have (M : ModuleCat.{u} R) : IsIso (α.app M) := by
-    -- `M` is the cokernel of `f`, where `g` sends the basis vector at `m` to `m` and `f` sends
-    -- the basis vector at an element of the kernel of `g` to that element.
-    let g : ModuleCat.of R (⨁ _ : M, R) ⟶ M :=
-      ofHom (toModule R M M fun m ↦ LinearMap.toSpanSingleton R M m)
-    let f : ModuleCat.of R (⨁ _ : LinearMap.ker g.hom, R) ⟶ ModuleCat.of R (⨁ _ : M, R) :=
-      ofHom (toModule R _ _ fun k ↦ LinearMap.toSpanSingleton R _ k.val)
-    have hg (m : M) : g.hom (lof R M (fun _ ↦ R) m 1) = m := by simp [g]
-    have hf (k : LinearMap.ker g.hom) : f.hom (lof R _ (fun _ ↦ R) k 1) = k := by simp [f]
-    have hgf : g.hom ∘ₗ f.hom = 0 := linearMap_ext R fun k ↦ LinearMap.ext_ring (by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, hf]
-      exact k.property)
-    have hfg : Function.Exact f.hom g.hom :=
-      LinearMap.exact_of_comp_eq_zero_of_ker_le_range hgf fun y hy ↦ ⟨_, hf ⟨y, hy⟩⟩
-    have hc := isColimitCokernelCofork f g hfg fun m ↦ ⟨_, hg m⟩
-    have (j : WalkingParallelPair) :
-        IsIso ((Functor.whiskerLeft (parallelPair f 0) α).app j) := by
-      cases j <;> exact hfree _
-    have : IsIso (Functor.whiskerLeft (parallelPair f 0) α) := NatIso.isIso_of_isIso_app _
-    exact isIso_app_coconePt_of_preservesColimit _ α _ hc
-  exact NatIso.isIso_of_isIso_app α
+  refine isIso_of_forall_isColimit_cokernelCofork α fun M ↦ ?_
+  -- `M` is the cokernel of `f`, where `g` sends the basis vector at `m` to `m` and `f` sends
+  -- the basis vector at an element of the kernel of `g` to that element.
+  let g : ModuleCat.of R (⨁ _ : M, R) ⟶ M :=
+    ofHom (toModule R M M fun m ↦ LinearMap.toSpanSingleton R M m)
+  let f : ModuleCat.of R (⨁ _ : LinearMap.ker g.hom, R) ⟶ ModuleCat.of R (⨁ _ : M, R) :=
+    ofHom (toModule R _ _ fun k ↦ LinearMap.toSpanSingleton R _ k.val)
+  have hg (m : M) : g.hom (lof R M (fun _ ↦ R) m 1) = m := by simp [g]
+  have hf (k : LinearMap.ker g.hom) : f.hom (lof R _ (fun _ ↦ R) k 1) = k := by simp [f]
+  have hgf : g.hom ∘ₗ f.hom = 0 := linearMap_ext R fun k ↦ LinearMap.ext_ring (by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, hf]
+    exact k.property)
+  have hfg : Function.Exact f.hom g.hom :=
+    LinearMap.exact_of_comp_eq_zero_of_ker_le_range hgf fun y hy ↦ ⟨_, hf ⟨y, hy⟩⟩
+  exact ⟨_, _, f, g, _, hfree _, hfree _, ⟨isColimitCokernelCofork f g hfg fun m ↦ ⟨_, hg m⟩⟩⟩
 
 /-- A coproduct of finite modules is finite when only finitely many summands are nonzero.
 The index type itself need not be finite. -/
