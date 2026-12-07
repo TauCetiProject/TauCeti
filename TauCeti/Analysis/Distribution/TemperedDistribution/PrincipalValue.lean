@@ -327,18 +327,9 @@ Schwartz function to `π f(0)` in the limit `ε → 0⁺`: it is `π` times the 
 `ε`, an approximate identity. -/
 private theorem tendsto_integral_mul_poisson (f : 𝓢(ℝ, ℂ)) :
     Tendsto (fun ε : ℝ ↦ ∫ x, f x * (ε / (x ^ 2 + ε ^ 2) : ℝ)) (𝓝[>] 0) (𝓝 (π * f 0)) := by
-  have h := (TauCeti.Probability.tendsto_integral_cauchyPDFReal_smul f.integrable
-    (x := 0) f.continuous.continuousAt).const_mul (π : ℂ)
-  refine h.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
-  rw [← integral_const_mul]
-  congr 1
-  ext x
-  simp only [ProbabilityTheory.cauchyPDFReal_def, Real.coe_toNNReal _ hε.le, sub_zero,
-    real_smul, ofReal_mul, ofReal_inv]
-  rw [div_eq_mul_inv, ofReal_mul, ofReal_inv]
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  field_simp
+  simpa only [sub_zero, real_smul, mul_comm (f _)] using
+    TauCeti.Probability.tendsto_integral_div_sub_sq_add_sq_smul f.integrable (x := 0)
+      f.continuous.continuousAt
 
 /-- **The Sokhotski–Plemelj formula, pairing form, for `1 / (x + i0)`.** For a Schwartz function
 `f`, `∫ f(x) / (x + iε) dx → PV(1/x) f - iπ f(0)` as `ε → 0⁺`. -/
