@@ -290,7 +290,7 @@ def leftCornerGLMul (a' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.m
   p := s.p
   y_mem i := by
     rw [Pi.add_apply]
-    exact I.add_mem (Ideal.mulVec_apply_mem _ s.y_mem i) (hy' i)
+    exact I.add_mem (Matrix.mulVec_apply_mem_left _ s.y_mem i) (hy' i)
   t_mem := s.t_mem
   p_mem := s.p_mem
   mul_eq := by
@@ -312,7 +312,7 @@ def mulRightCornerGL (s : I.StandardForm g)
   t_mem := s.t_mem
   p_mem j := by
     rw [Pi.add_apply]
-    exact I.add_mem (hp' j) (Ideal.vecMul_apply_mem _ s.p_mem j)
+    exact I.add_mem (hp' j) (Matrix.vecMul_apply_mem_right _ s.p_mem j)
   mul_eq := by
     conv_rhs => rw [← s.mul_eq]
     simp only [mul_assoc, rightCornerGL_mul_rightCornerGL, Subgroup.coe_mul]
@@ -598,8 +598,8 @@ theorem value_eq_value
     simpa only [Subgroup.coe_mk, Subgroup.coe_mul, Subgroup.coe_inv] using
       orientedRel_signedCycleGL h (by
         rw [Pi.add_apply, Pi.neg_apply]
-        exact I.add_mem (Ideal.mulVec_apply_mem _ s.y_mem 0)
-          (I.neg_mem (Ideal.mulVec_apply_mem _ s'.y_mem 0)))
+        exact I.add_mem (Matrix.mulVec_apply_mem_left _ s.y_mem 0)
+          (I.neg_mem (Matrix.mulVec_apply_mem_left _ s'.y_mem 0)))
   have hκ : κ (s'.a⁻¹ * s.a) = κ (s'.b * s.b⁻¹) :=
     (hrel s.t s.t_mem _ _ hor).trans (hconj _ (inv_mem (signedCycleGL_mem_elementarySubgroup m)) _ _
       (by rw [Subgroup.coe_mk, inv_inv]))
@@ -628,7 +628,7 @@ theorem nonempty_standardForm_leftCornerGL_mul_iff
   have hy'' (i : Fin n) :
       (-((((a'⁻¹ : _) : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) *ᵥ y')) i ∈ I := by
     rw [Pi.neg_apply]
-    exact I.neg_mem (Ideal.mulVec_apply_mem _ hy' i)
+    exact I.neg_mem (Matrix.mulVec_apply_mem_left _ hy' i)
   have hg : g = leftCornerGL ((a'⁻¹ : _) : GL (Fin n) A)
       (-((((a'⁻¹ : _) : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) *ᵥ y')) *
         (leftCornerGL (a' : GL (Fin n) A) y' * g) := by
@@ -648,7 +648,7 @@ theorem nonempty_standardForm_mul_rightCornerGL_iff
   have hp'' (j : Fin n) :
       (-(p' ᵥ* (((b'⁻¹ : _) : GL (Fin n) A) : Matrix (Fin n) (Fin n) A))) j ∈ I := by
     rw [Pi.neg_apply]
-    exact I.neg_mem (Ideal.vecMul_apply_mem _ hp' j)
+    exact I.neg_mem (Matrix.vecMul_apply_mem_right _ hp' j)
   have hg : g = g * rightCornerGL (b' : GL (Fin n) A) p' *
       rightCornerGL ((b'⁻¹ : _) : GL (Fin n) A)
         (-(p' ᵥ* (((b'⁻¹ : _) : GL (Fin n) A) : Matrix (Fin n) (Fin n) A))) := by
