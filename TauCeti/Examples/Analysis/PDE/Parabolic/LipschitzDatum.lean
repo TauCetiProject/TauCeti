@@ -20,7 +20,10 @@ heat potential `TauCeti.heatCauchyPotential g`. The parabolic Schauder estimate 
 for bounded uniformly continuous data controls the norm of `u` in `C_b^{2+α,1+α/2}` on the slab
 `[δ, T] × E` after multiplication by the weight `δ^(1 + α/2)`. For this datum, this file bounds
 the second-order part of that norm, checks that the weighted quantities are bounded, and shows that
-the orders of `‖D²u(t, ·)‖_∞` and of the parabolic seminorm of `D²u` are sharp.
+the order of `‖D²u(t, ·)‖_∞` is sharp. The lower bound `c δ^(-(1 + α)/2)` on the parabolic seminorm
+of `D²u` on `[δ, T] × E`, from spatial increments, is
+`TauCeti.exists_le_nnHolderNorm_spatialSecondFDerivL_heatCauchyPotential_min_norm_one`; this file
+shows that the time increments of `D²u(·, 0)` alone already attain that order.
 
 * **The size of `D²u`.** `‖D²u(t, ·)‖_∞ ≤ C t^(-1/2)` for `t > 0`
   (`exists_norm_iteratedFDeriv_two_heatCauchyPotential_le`).
@@ -37,14 +40,17 @@ the orders of `‖D²u(t, ·)‖_∞` and of the parabolic seminorm of `D²u` ar
   `‖D²u(t, 0)‖ ≤ C t^(-γ)` with `γ < 1/2` holds for `0 < t ≤ 1`
   (`not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_le_rpow`). Hence a weight is needed to
   bound `D²u` on `[δ, T] × E` uniformly in `δ`.
-* **The order `δ^(-(1 + α)/2)` of the parabolic seminorm is attained.** In dimension at least one,
+* **The order `δ^(-(1 + α)/2)` is attained by time increments.** In dimension at least one,
   for `α ≥ 0` and every small `δ` some times `s < t` in `[δ, L δ]` have
   `‖D²u(t, 0) - D²u(s, 0)‖ ≥ c δ^(-(1 + α)/2) √(t - s)^α`
   (`exists_mul_rpow_mul_sqrt_rpow_le_norm_iteratedFDeriv_two_heatCauchyPotential_sub`), so no
   bound `‖D²u(t, 0) - D²u(s, 0)‖ ≤ C δ^(-γ) √|t - s|^α` for `δ ≤ t, s ≤ 1` with
   `γ < (1 + α)/2` holds (`not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le_rpow`).
-  Thus as `δ → 0` the seminorm on `[δ, T] × E` is of exact order `δ^(-(1 + α)/2)`, whose exponent
-  `(1 + α)/2` is smaller than the exponent `1 + α/2` of the weight in the Schauder estimate.
+  Thus for `0 ≤ α ≤ 1`, as `δ → 0`, the time increments alone give the seminorm on `[δ, T] × E`
+  its exact order `δ^(-(1 + α)/2)`, already reached by the spatial increments
+  (`TauCeti.exists_le_nnHolderNorm_spatialSecondFDerivL_heatCauchyPotential_min_norm_one`). The
+  exponent `(1 + α)/2` is smaller than the exponent `1 + α/2` of the weight in the Schauder
+  estimate.
 
 The upper bounds are the case `m = 2`, `β = 1` of the bounds on the heat flow of Hölder data,
 `TauCeti.exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith` and
@@ -53,9 +59,10 @@ lower bound, `u(t, 0) = ∫ K_1(y) min (√t ‖y‖) 1 dy` lies between `√t �
 `t ≤ 1`) and `√t ∫ ‖y‖ K_1(y) dy`, so it grows by a multiple of `√δ` between the times `δ` and
 `L δ`. By the mean value theorem and the heat equation `∂ₜu = Δu`, the Laplacian of `u(t, ·)` at
 `0`, which is at most `dim E` times `‖D²u(t, 0)‖`, is of order `δ^(-1/2)` at some time in between.
-For the seminorm, `‖D²u(t, 0)‖ ≥ c δ^(-1/2)` at such a time `s ∈ [δ, L δ]`, while at the later time
-`t = K δ`, for `K` large, the upper bound gives `‖D²u(t, 0)‖ ≤ C (K δ)^(-1/2) ≤ c δ^(-1/2) / 2`. The
-difference of the two values is at least `c δ^(-1/2) / 2`, over a time step `t - s ≤ K δ`.
+For the time increments, `‖D²u(t, 0)‖ ≥ c δ^(-1/2)` at such a time `s ∈ [δ, L δ]`, while at the
+later time `t = K δ`, for `K` large, the upper bound gives
+`‖D²u(t, 0)‖ ≤ C (K δ)^(-1/2) ≤ c δ^(-1/2) / 2`. The difference of the two values is at least
+`c δ^(-1/2) / 2`, over a time step `t - s ≤ K δ`.
 
 ## Main declarations
 
@@ -70,7 +77,8 @@ All declarations are in the namespace `TauCeti.Examples.ParabolicLipschitzDatum`
 * `not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_le_rpow`: the exponent `-1/2` cannot be
   improved.
 * `exists_mul_rpow_mul_sqrt_rpow_le_norm_iteratedFDeriv_two_heatCauchyPotential_sub`: the lower
-  bound `c δ^(-(1 + α)/2)` on the parabolic seminorm of `D²u` in every window `[δ, L δ]`.
+  bound `c δ^(-(1 + α)/2)` on the time-increment quotients of `D²u(·, 0)` in every window
+  `[δ, L δ]`.
 * `not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le_rpow`: the exponent
   `-(1 + α)/2` cannot be improved.
 
@@ -342,13 +350,15 @@ theorem not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_le_rpow [Nontrivi
     _ ≤ C * (max 1 (L ^ (-γ)) * δ ^ (-γ)) := by gcongr
     _ = C * max 1 (L ^ (-γ)) * δ ^ (-γ) := by ring
 
-/-! ### The lower bound on the parabolic seminorm -/
+/-! ### The lower bound on time increments of `D²u` -/
 
-/-- **The order `δ^(-(1 + α)/2)` of the parabolic seminorm is attained.** In dimension at least
+/-- **The order `δ^(-(1 + α)/2)` is attained by time increments.** In dimension at least
 one, for `α ≥ 0` there are `L ≥ 1`, `c > 0` and `δ₀ > 0` such that for every `0 < δ ≤ δ₀` some
 times `s < t` in `[δ, L δ]` have `c δ^(-(1 + α)/2) √(t - s)^α ≤ ‖D²u(t, 0) - D²u(s, 0)‖` for the
-heat flow `u` of `min ‖x‖ 1`. This matches the upper bound
-`exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le`. -/
+heat flow `u` of `min ‖x‖ 1`. For `α ≤ 1` this matches the upper bound
+`exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le`. This refines, in the time direction,
+the lower bound on the parabolic seminorm from spatial increments,
+`TauCeti.exists_le_nnHolderNorm_spatialSecondFDerivL_heatCauchyPotential_min_norm_one`. -/
 theorem exists_mul_rpow_mul_sqrt_rpow_le_norm_iteratedFDeriv_two_heatCauchyPotential_sub
     [Nontrivial E] {α : ℝ} (hα₀ : 0 ≤ α) :
     ∃ L ≥ 1, ∃ c > 0, ∃ δ₀ > 0, ∀ {δ : ℝ}, 0 < δ → δ ≤ δ₀ →
