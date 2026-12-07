@@ -251,6 +251,16 @@ theorem wordSpan_single_zero (e : I → A) :
     have h : (1 : ℕ) = 0 := by simpa only [Finsupp.single_eq_zero] using hi
     exact (Nat.one_ne_zero h).elim
 
+/-- The word span at a simple multidegree is the line spanned by the corresponding generator. -/
+theorem wordSpan_single_one (e : I → A) (i : I) :
+    wordSpan R e (fun j => Finsupp.single j (1 : ℕ)) (Finsupp.single i 1) = R ∙ e i := by
+  refine le_antisymm ((wordSpan_le_iff _ _).mpr ?_)
+    ((Submodule.span_singleton_le_iff_mem _ _).mpr ?_)
+  · intro l hl
+    have h := (List.sum_map_single_one_eq_single_iff (R := ℕ) (m := 1)).mp (by simpa using hl)
+    simp [h]
+  · exact mem_wordSpan_self e (fun j => Finsupp.single j (1 : ℕ)) i
+
 end Multidegree
 
 section Words
