@@ -24,9 +24,10 @@ inverse, used in the Bessel representations of DLMF §9.6.
   `ζ′ = √x`, so `ζ` is differentiable and continuous.
 * `Real.tendsto_airyZeta_atTop`: `ζ → ∞` as `x → ∞`.
 * `Real.ofReal_airyZeta`, `Real.airyZeta_rpow_two_thirds`: the complex cast and real inverse.
-* `TauCeti.airyZeta_sq_div_four`, `TauCeti.half_airyZeta_cpow`: square and principal powers
-  of the complex coordinate.
-* `TauCeti.airyZeta_cpow_two_thirds`: the complex inverse and its principal phase bounds.
+* `TauCeti.two_thirds_mul_cpow_three_halves_sq_div_four`: square of the complex coordinate.
+* `TauCeti.two_thirds_mul_cpow_three_halves_div_two_cpow`: principal powers of the half coordinate.
+* `TauCeti.three_mul_div_two_cpow_two_thirds_arg_and_cpow_three_halves`: the complex inverse
+  and its principal phase bounds.
 
 ## References
 
@@ -107,7 +108,7 @@ theorem _root_.Real.airyZeta_rpow_two_thirds {ζ : ℝ} (hζ : 0 ≤ ζ) :
 
 /-- For the principal Airy coordinate `ζ = (2/3) z^{3/2}`, `ζ²/4 = z³/9`, without any
 sector restriction. This is the change of variable used in the Bessel and Kummer series. -/
-theorem airyZeta_sq_div_four {z : ℂ} :
+theorem two_thirds_mul_cpow_three_halves_sq_div_four {z : ℂ} :
     ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) ^ 2 / 4 = z ^ 3 / 9 := by
   have h : (z ^ (3 / 2 : ℂ)) ^ 2 = z ^ 3 := by
     rw [← Complex.cpow_nat_mul]
@@ -116,13 +117,14 @@ theorem airyZeta_sq_div_four {z : ℂ} :
 
 /-- For `−2π/3 < arg z ≤ 2π/3`, the half Airy coordinate has principal power
 `(ζ/2)^ν = 3^{−ν} z^{3ν/2}`. -/
-theorem half_airyZeta_cpow {z : ℂ} (hz₁ : -(2 * Real.pi / 3) < Complex.arg z)
+theorem two_thirds_mul_cpow_three_halves_div_two_cpow {z : ℂ}
+    (hz₁ : -(2 * Real.pi / 3) < Complex.arg z)
     (hz₂ : Complex.arg z ≤ 2 * Real.pi / 3) (ν : ℂ) :
     ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) / 2) ^ ν =
       (3 : ℂ) ^ (-ν) * z ^ (3 / 2 * ν) := by
   have h : (2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) / 2 =
       ((1 / 3 : ℝ) : ℂ) * z ^ ((3 / 2 : ℝ) : ℂ) := by push_cast; ring
-  rw [h, ofReal_mul_cpow_of_arg_mul_mem_Ioc (by norm_num)
+  rw [h, ofReal_mul_cpow_cpow_of_arg_mul_mem_Ioc (by norm_num)
     ⟨by linarith, by linarith⟩, Complex.ofReal_div, Complex.ofReal_one,
     one_div, Complex.inv_cpow_ofReal_nonneg (by norm_num : (0 : ℝ) ≤ 3),
     Complex.ofReal_ofNat,
@@ -131,7 +133,7 @@ theorem half_airyZeta_cpow {z : ℂ} (hz₁ : -(2 * Real.pi / 3) < Complex.arg z
 
 /-- The principal inverse Airy coordinate has phase in `(-2π/3, 2π/3]` and recovers `ζ`.
 The zero case also satisfies both assertions. -/
-theorem airyZeta_cpow_two_thirds {ζ : ℂ} :
+theorem three_mul_div_two_cpow_two_thirds_arg_and_cpow_three_halves {ζ : ℂ} :
     let z := (3 * ζ / 2) ^ (2 / 3 : ℂ)
     (-(2 * Real.pi / 3) < Complex.arg z ∧ Complex.arg z ≤ 2 * Real.pi / 3) ∧
       (2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) = ζ := by

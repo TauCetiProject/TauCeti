@@ -62,7 +62,7 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   `w ^ (a.sum - a.card * c)` for `w ≠ 0`.
 * `TauCeti.arg_cpow_of_arg_mul_mem_Ioc` -- the argument of a real principal power when its
   phase stays in the principal range, including at zero.
-* `TauCeti.ofReal_mul_cpow_of_arg_mul_mem_Ioc` -- separate a nonnegative real scaling and
+* `TauCeti.ofReal_mul_cpow_cpow_of_arg_mul_mem_Ioc` -- separate a nonnegative real scaling and
   composed principal powers under the same phase condition.
 * `TauCeti.div_ofReal_cpow` -- a principal power splits across division by a nonnegative real.
 * `TauCeti.ofReal_prod_cpow` -- a principal power splits across a finite product of nonnegative
@@ -223,7 +223,7 @@ theorem arg_cpow_of_arg_mul_mem_Ioc {z : ℂ} {r : ℝ}
 
 /-- A nonnegative real scaling and two principal powers separate when the intermediate
 phase lies in `(-π, π]`. No nonvanishing hypothesis is needed. -/
-theorem ofReal_mul_cpow_of_arg_mul_mem_Ioc {a r : ℝ} {z : ℂ} (ha : 0 ≤ a)
+theorem ofReal_mul_cpow_cpow_of_arg_mul_mem_Ioc {a r : ℝ} {z : ℂ} (ha : 0 ≤ a)
     (harg : arg z * r ∈ Set.Ioc (-Real.pi) Real.pi) (ν : ℂ) :
     ((a : ℂ) * z ^ (r : ℂ)) ^ ν = (a : ℂ) ^ ν * z ^ ((r : ℂ) * ν) := by
   rw [ofReal_mul_cpow ha, ← cpow_mul]

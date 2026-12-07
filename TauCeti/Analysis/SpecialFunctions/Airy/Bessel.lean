@@ -87,14 +87,15 @@ private theorem besselJ_airyZeta (ν z : ℂ) :
     besselJ ν ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) =
       ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) / 2) ^ ν * regularizedHGFun 0 {ν + 1} ((-z) ^ 3 / 9) := by
   simp only [besselJ_def]
-  rw [div_pow, (by norm_num : (2 : ℂ) ^ 2 = 4), airyZeta_sq_div_four]
+  rw [div_pow, (by norm_num : (2 : ℂ) ^ 2 = 4), two_thirds_mul_cpow_three_halves_sq_div_four]
   ring_nf
 
 /-- `I_ν(ζ) = (ζ/2)^ν regularized ₀F₁(; ν + 1; z³/9)` for `ζ = (2/3) z^{3/2}`. -/
 private theorem besselI_airyZeta (ν z : ℂ) :
     besselI ν ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) =
       ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) / 2) ^ ν * regularizedHGFun 0 {ν + 1} (z ^ 3 / 9) := by
-  rw [besselI_def, div_pow, (by norm_num : (2 : ℂ) ^ 2 = 4), airyZeta_sq_div_four]
+  rw [besselI_def, div_pow, (by norm_num : (2 : ℂ) ^ 2 = 4),
+    two_thirds_mul_cpow_three_halves_sq_div_four]
 
 /-- Normalize the two value coefficients once, for arbitrary series values and signs. -/
 private theorem airy_value_coefficients {z : ℂ} (hz0 : z ≠ 0)
@@ -107,7 +108,8 @@ private theorem airy_value_coefficients {z : ℂ} (hz0 : z ≠ 0)
       (z / 3) ^ (1 / 2 : ℂ) *
         (((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) / 2) ^ (-(1 / 3) : ℂ) * F +
           ε * ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) / 2) ^ (1 / 3 : ℂ) * G)) := by
-  rw [half_airyZeta_cpow hz₁ hz₂, half_airyZeta_cpow hz₁ hz₂, div_three_cpow_one_half]
+  rw [two_thirds_mul_cpow_three_halves_div_two_cpow hz₁ hz₂,
+    two_thirds_mul_cpow_three_halves_div_two_cpow hz₁ hz₂, div_three_cpow_one_half]
   norm_num only
   rw [cpow_neg z (1 / 2), three_cpow_eq (c := 1 / 3) 2 0 (by norm_num),
     three_cpow_eq (c := -(1 / 3)) 4 1 (by norm_num),
@@ -137,7 +139,8 @@ private theorem airy_deriv_coefficients {z : ℂ} (hz0 : z ≠ 0)
       z / (3 : ℂ) ^ (1 / 2 : ℂ) *
         (((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) / 2) ^ (-(2 / 3) : ℂ) * F +
           ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) / 2) ^ (2 / 3 : ℂ) * G)) := by
-  rw [half_airyZeta_cpow hz₁ hz₂, half_airyZeta_cpow hz₁ hz₂]
+  rw [two_thirds_mul_cpow_three_halves_div_two_cpow hz₁ hz₂,
+    two_thirds_mul_cpow_three_halves_div_two_cpow hz₁ hz₂]
   norm_num only [cpow_one]
   rw [cpow_neg_one, three_cpow_eq (c := -(2 / 3)) 2 1 (by norm_num),
     three_cpow_eq (c := 2 / 3) 4 0 (by norm_num),
@@ -325,7 +328,7 @@ private theorem airyZeta_inverse {ζ z : ℂ} (hz : z = (3 * ζ / 2) ^ (2 / 3 : 
   rcases eq_or_ne ζ 0 with rfl | hζ
   · left
     simp [hz]
-  have h := airyZeta_cpow_two_thirds (ζ := ζ)
+  have h := three_mul_div_two_cpow_two_thirds_arg_and_cpow_three_halves (ζ := ζ)
   exact Or.inr ⟨by simp [hz, hζ], hz ▸ h.1.1, hz ▸ h.1.2, hz ▸ h.2.symm⟩
 
 /-- Solve both orders of the inverse J system together. -/
