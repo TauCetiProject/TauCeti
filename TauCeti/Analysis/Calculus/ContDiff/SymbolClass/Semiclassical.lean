@@ -130,7 +130,8 @@ theorem semiclassicalSymbolSeminorm_add_le {a₁ a₂ : ℝ → E → F}
           (ofReal_mul_symbolSeminorm_le_semiclassicalSymbolSeminorm hh)
 
 /-- The seminorms are absolutely homogeneous on families of `C^k` maps. -/
-theorem semiclassicalSymbolSeminorm_const_smul (c : ℝ) (ha : ∀ h ∈ I, ContDiff ℝ k (a h)) :
+theorem semiclassicalSymbolSeminorm_const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F] (c : 𝕜) (ha : ∀ h ∈ I, ContDiff ℝ k (a h)) :
     semiclassicalSymbolSeminorm I δ m k (fun h ξ ↦ c • a h ξ) =
       ‖c‖ₑ * semiclassicalSymbolSeminorm I δ m k a := by
   simp only [semiclassicalSymbolSeminorm, ENNReal.mul_iSup]
@@ -337,11 +338,13 @@ theorem smul {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedS
     IsSemiclassicalSymbol I δ (m + n) fun h ξ ↦ c h ξ • a h ξ :=
   hc.bilinear ha hI (ContinuousLinearMap.lsmul ℝ 𝕜)
 
-/-- Over positive parameters, a constant multiple of a family in `S^m_δ` lies in `S^m_δ`. -/
+/-- A constant multiple of a family in `S^m_δ` lies in `S^m_δ`, over any set of parameters. -/
 theorem const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F]
-    [IsScalarTower ℝ 𝕜 F] (ha : IsSemiclassicalSymbol I δ m a) (hI : I ⊆ Ioi 0) (c : 𝕜) :
-    IsSemiclassicalSymbol I δ m fun h ξ ↦ c • a h ξ := by
-  simpa using (isSemiclassicalSymbol_const c).smul ha hI
+    [IsScalarTower ℝ 𝕜 F] (ha : IsSemiclassicalSymbol I δ m a) (c : 𝕜) :
+    IsSemiclassicalSymbol I δ m fun h ξ ↦ c • a h ξ :=
+  ⟨fun h hh ↦ (ha.1 h hh).const_smul c, fun k ↦ by
+    rw [semiclassicalSymbolSeminorm_const_smul c fun h hh ↦ (ha.1 h hh).of_le (by simp)]
+    exact ENNReal.mul_ne_top eNorm_ne_top (ha.2 k)⟩
 
 /-- Over positive parameters, pointwise products of families in `S^m_δ` and `S^n_δ` lie in
 `S^(m + n)_δ`. -/

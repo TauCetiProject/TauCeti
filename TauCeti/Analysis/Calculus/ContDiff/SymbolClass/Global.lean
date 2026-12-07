@@ -175,7 +175,8 @@ theorem symbolSeminorm_neg (m : ℝ) (k : ℕ) (a : E → F) :
   simp [symbolSeminorm, iteratedFDeriv_neg]
 
 /-- The symbol seminorms are absolutely homogeneous on `C^k` maps. -/
-theorem symbolSeminorm_const_smul (c : ℝ) (ha : ContDiff ℝ k a) :
+theorem symbolSeminorm_const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F] (c : 𝕜) (ha : ContDiff ℝ k a) :
     symbolSeminorm m k (fun ξ ↦ c • a ξ) = ‖c‖ₑ * symbolSeminorm m k a := by
   simp only [symbolSeminorm, ENNReal.mul_iSup]
   refine iSup_congr fun ξ ↦ ?_
@@ -350,8 +351,10 @@ theorem smul {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedS
 /-- A constant multiple of a symbol of order `m` is a symbol of order `m`. -/
 theorem const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F]
     [IsScalarTower ℝ 𝕜 F] (ha : IsGlobalSymbol m a) (c : 𝕜) :
-    IsGlobalSymbol m fun ξ ↦ c • a ξ := by
-  simpa using (isGlobalSymbol_const c).smul ha
+    IsGlobalSymbol m fun ξ ↦ c • a ξ :=
+  ⟨ha.1.const_smul c, fun k ↦ by
+    rw [symbolSeminorm_const_smul c (ha.1.of_le (by simp))]
+    exact ENNReal.mul_ne_top eNorm_ne_top (ha.2 k)⟩
 
 /-- Pointwise products of symbols add orders. -/
 theorem mul {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] {a b : E → A}
