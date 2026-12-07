@@ -76,12 +76,13 @@ a topological `Flow ℝ M` in `IsContactForm.reebFlow` without rest points
   agree with those of the normal derivative on a transverse section for the return branch at
   the specified time `T`, including when `T` exceeds the least period.
 
-The symplectic transport and the linearized Reeb return maps are the case `ω = dα` of the
-characteristic flow of a stable Hamiltonian structure `(α, ω)`
-(`TauCeti.SmoothForm.IsStableHamiltonian.kerFlowEquiv`,
+The contact action, the symplectic transport, the linearized Reeb return maps and their
+comparison with Poincaré sections are the case `ω = dα` of the characteristic flow of a stable
+Hamiltonian structure `(α, ω)` (`TauCeti.SmoothForm.IsStableHamiltonian.kerFlowEquiv`,
 `TauCeti.SmoothForm.IsStableHamiltonian.linearizedReturn`), applied to the structure
 `(α, dα)` of a contact form (`TauCeti.SmoothForm.IsContactForm.isStableHamiltonian`), and are
-derived from it.
+derived from it. The complete Reeb flow is the characteristic flow of `(α, dα)`
+(`IsContactForm.reebFlow_eq_characteristicFlow`).
 
 ## References
 
@@ -270,23 +271,17 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 along any Reeb integral curve `γ` over `a..b` equals the elapsed time `b - a`. -/
 theorem IsContactForm.pathIntegral_of_isMIntegralCurve (hα : α.IsContactForm) {γ : ℝ → M}
     (hγ : IsMIntegralCurve γ α.reebVectorField) (a b : ℝ) :
-    pathIntegral α.val γ a b = b - a := by
-  rw [pathIntegral_def]
-  have hint (t : ℝ) : α.val (γ t) (fun _ ↦ Manifold.curveVelocity I γ t) = 1 := by
-    have hvel : Manifold.curveVelocity I γ t = α.reebVectorField (γ t) := by
-      simpa only [Manifold.curveVelocityWithin_univ] using
-        Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt (hγ t).hasMFDerivWithinAt
-          uniqueDiffWithinAt_univ
-    rw [hvel, ← Matrix.vec_single_eq_const, hα.apply_reebVectorField]
-  simp_rw [hint]
-  exact (intervalIntegral.integral_const (1 : ℝ)).trans (by simp)
+    pathIntegral α.val γ a b = b - a :=
+  hα.isStableHamiltonian.pathIntegral_of_isMIntegralCurve
+    (characteristicVectorField_mextDerivₗ α ▸ hγ) a b
 
 /-- The contact action `∫_0^T γ^* α` of a Reeb integral curve over `0..T` is `T`. -/
 @[simp]
 theorem IsContactForm.pathIntegral_zero_of_isMIntegralCurve (hα : α.IsContactForm)
     {γ : ℝ → M} (hγ : IsMIntegralCurve γ α.reebVectorField) (T : ℝ) :
-    pathIntegral α.val γ 0 T = T := by
-  rw [hα.pathIntegral_of_isMIntegralCurve hγ, sub_zero]
+    pathIntegral α.val γ 0 T = T :=
+  hα.isStableHamiltonian.pathIntegral_zero_of_isMIntegralCurve
+    (characteristicVectorField_mextDerivₗ α ▸ hγ) T
 
 end ReebAction
 
@@ -530,11 +525,10 @@ theorem IsContactForm.charpoly_normalReturnDerivative_eq (hα : α.IsContactForm
       LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)} :
     (normalReturnDerivative α.reebVectorField g T p h).charpoly =
       (hα.linearizedReebReturn hT hp).charpoly := by
-  have hv := contMDiff_one_reebVectorField hα
-  have hX : (X - 1 : ℝ[X]) ≠ 0 := by simpa using Polynomial.X_sub_C_ne_zero (1 : ℝ)
-  refine mul_left_cancel₀ hX ?_
-  rw [← charpoly_mfderiv_flowOf_eq_X_sub_one_mul hv hT hp hg hgv (h := h),
-    hα.charpoly_mfderiv_flowOf_reebVectorField hT hp]
+  -- The section hypothesis `h` mentions the Reeb vector field, so it is rewritten with the goal.
+  revert h
+  rw [← characteristicVectorField_mextDerivₗ] at hT hp hgv ⊢
+  exact hα.isStableHamiltonian.charpoly_normalReturnDerivative_eq hT hp hg hgv
 
 /-- Every eigenvalue (including `1`) of the normal return derivative of any transverse section
 matches that of the linearized Reeb return map on `ξ_p`. -/
@@ -546,8 +540,10 @@ theorem IsContactForm.hasEigenvalue_normalReturnDerivative_iff (hα : α.IsConta
       LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)} (μ : ℝ) :
     (normalReturnDerivative α.reebVectorField g T p h).HasEigenvalue μ ↔
       (hα.linearizedReebReturn hT hp).HasEigenvalue μ := by
-  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Module.End.hasEigenvalue_iff_isRoot_charpoly,
-    hα.charpoly_normalReturnDerivative_eq hT hp hg hgv]
+  -- The section hypothesis `h` mentions the Reeb vector field, so it is rewritten with the goal.
+  revert h
+  rw [← characteristicVectorField_mextDerivₗ] at hT hp hgv ⊢
+  exact hα.isStableHamiltonian.hasEigenvalue_normalReturnDerivative_iff hT hp hg hgv μ
 
 /-- Every nonzero eigenvalue (in particular `μ = 1`) of the full section `returnDerivative` on
 `T_p M` matches that of the linearized Reeb return map on `ξ_p`. -/
@@ -557,12 +553,8 @@ theorem IsContactForm.hasEigenvalue_returnDerivative_iff (hα : α.IsContactForm
     (hgv : mvfderiv I g p (α.reebVectorField p) ≠ 0) {μ : ℝ} (hμ : μ ≠ 0) :
     (returnDerivative α.reebVectorField g T p).HasEigenvalue μ ↔
       (hα.linearizedReebReturn hT hp).HasEigenvalue μ := by
-  have hv := contMDiff_one_reebVectorField hα
-  have hK := range_returnDerivative_le_ker hv hT hp hg hgv
-  rw [← hα.hasEigenvalue_normalReturnDerivative_iff hT hp hg hgv (h := hK) μ,
-    Module.End.hasEigenvalue_iff_isRoot_charpoly, Module.End.hasEigenvalue_iff_isRoot_charpoly,
-    charpoly_returnDerivative_eq_X_mul hgv (h := hK), IsRoot.def, IsRoot.def, eval_mul, eval_X,
-    mul_eq_zero, or_iff_right hμ]
+  rw [← characteristicVectorField_mextDerivₗ] at hT hp hgv ⊢
+  exact hα.isStableHamiltonian.hasEigenvalue_returnDerivative_iff hT hp hg hgv hμ
 
 namespace IsContactForm
 
@@ -576,13 +568,10 @@ theorem not_hasEigenvalue_one_linearizedReebReturn_iff_exists_not_hasEigenvalue_
       ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g p ∧
         mvfderiv I g p (α.reebVectorField p) ≠ 0 ∧
         ¬(returnDerivative α.reebVectorField g T p).HasEigenvalue 1 := by
-  constructor
-  · intro hnd
-    obtain ⟨g, hg, hgv⟩ := hα.exists_contMDiffAt_and_mvfderiv_reebVectorField_eq_one 1 p
-    have hgv0 : mvfderiv I g p (α.reebVectorField p) ≠ 0 := hgv ▸ one_ne_zero
-    exact ⟨g, hg, hgv0, mt (hα.hasEigenvalue_returnDerivative_iff hT hp hg hgv0 one_ne_zero).1 hnd⟩
-  · rintro ⟨g, hg, hgv, hnd⟩
-    exact mt (hα.hasEigenvalue_returnDerivative_iff hT hp hg hgv one_ne_zero).2 hnd
+  have h := hα.isStableHamiltonian
+  rw [← characteristicVectorField_mextDerivₗ] at hT hp ⊢
+  exact h.not_hasEigenvalue_one_linearizedReturn_iff_exists_not_hasEigenvalue_returnDerivative
+    hT hp
 
 end IsContactForm
 
@@ -627,6 +616,15 @@ theorem IsContactForm.exists_reebFlow_ne (hα : α.IsContactForm)
     by simpa only [not_exists, not_not, reebFlow] using h
   exact hα.reebVectorField_ne_zero x
     ((forall_globalFlow_eq_self_iff (contMDiff_one_reebVectorField hα) hc x).mp hfix)
+
+/-- The Reeb flow is the characteristic flow of the stable Hamiltonian structure `(α, dα)`. -/
+theorem IsContactForm.reebFlow_eq_characteristicFlow (hα : α.IsContactForm)
+    (hc : IsCompleteVectorField α.reebVectorField) :
+    hα.reebFlow hc =
+      hα.isStableHamiltonian.characteristicFlow (characteristicVectorField_mextDerivₗ α ▸ hc) :=
+  Flow.ext fun t x ↦ by
+    rw [hα.reebFlow_apply, IsStableHamiltonian.characteristicFlow_apply,
+      characteristicVectorField_mextDerivₗ]
 
 /-- Every orbit of `reebFlow` is an integral curve of `α.reebVectorField`. -/
 theorem IsContactForm.isMIntegralCurve_reebFlow (hα : α.IsContactForm)
