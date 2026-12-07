@@ -33,8 +33,9 @@ and planes. It preserves `P₀`, so it acts on `X` (`TauCeti.BottSamelson.instMu
 
 (`TauCeti.BottSamelson.coe_smul_variety`), the plane `ker m` going to `D_θ (ker m) = ker (D_θ⁻¹ m)`,
 since `D_θ⁻¹ m ⬝ D_θ v = m ⬝ v`. On the flags `(L₁, P, L)` this is the action of the diagonal
-unitaries on subspaces whose fixed points and kernel are determined in
-`TauCeti.Geometry.Symplectic.BottSamelson.FixedFlag`. The action is smooth
+unitaries on subspaces. The fixed points and kernel of that action on triples of submodules are
+classified in `TauCeti.Geometry.Symplectic.BottSamelson.FixedFlag`; this classification is not yet
+transferred to the action on `X` defined here. The action is smooth
 (`TauCeti.BottSamelson.instContMDiffSMulVariety`), and the ambient point
 `(L₁, P, L) ↦ (L₁, P^⊥, L)` of `TauCeti.Geometry.Symplectic.BottSamelson.Restriction` intertwines it
 with the diagonal action of `U(3)` on `CP² × CP² × CP²` through `θ ↦ D_θ`
@@ -161,6 +162,26 @@ instance instMulActionVariety : MulAction (Multiplicative (Fin 3 → AddCircle (
     rw [coe_smul_variety, coe_smul_variety, coe_smul_variety]
     simp only [mul_inv, map_mul, UnitaryGroup.toGL_mul, mul_smul]
 
+/-- Conjugation of `CP²` intertwines `D_θ⁻¹` with `D_θ`: the class of `conj (D_θ⁻¹ m)` is that of
+`D_θ (conj m)`, since `D_θ⁻¹ = conj D_θ`. On the plane factor of the ambient point, this says that
+the line orthogonal to `ker (D_θ⁻¹ m)` is `D_θ` applied to the line orthogonal to `ker m`. -/
+private theorem conjugation_unitaryAngleTorusHom_inv_smul
+    (θ : Multiplicative (Fin 3 → AddCircle (2 * π))) (p : ComplexProjectiveSpace 2) :
+    conjugation 2 (unitaryAngleTorusHom (Fin 3) θ⁻¹ • p) =
+      unitaryAngleTorusHom (Fin 3) θ • conjugation 2 p := by
+  obtain ⟨y, rfl⟩ := (homeomorphProjectivization 2).symm.surjective p
+  induction y with | h m hm => ?_
+  -- Pass to homogeneous coordinates, where both sides are classes of vectors.
+  rw [← homeomorphProjectivization_symm_toGL_smul, Projectivization.smul_mk,
+    conjugation_homeomorphProjectivization_symm_mk, conjugation_homeomorphProjectivization_symm_mk,
+    ← homeomorphProjectivization_symm_toGL_smul, Projectivization.smul_mk]
+  -- The vectors `conj (D_θ⁻¹ m)` and `D_θ (conj m)` agree entrywise.
+  congr 2
+  rw [UnitaryGroup.toGL_smul, UnitaryGroup.toGL_smul, coe_unitaryAngleTorusHom_inv,
+    coe_unitaryAngleTorusHom]
+  funext k
+  simp [mulVec_diagonal]
+
 /-- **The ambient point is equivariant.** The map `(L₁, P, L) ↦ (L₁, P^⊥, L)` from `X` to
 `CP² × CP² × CP²` sends `θ • x` to the image of the ambient point of `x` under the diagonal
 action of the unitary matrix `D_θ = diag(e^{iθₖ})`. On the plane factor, `ker (D_θ⁻¹ m)` has
@@ -170,36 +191,7 @@ theorem ambientPoint_coe_smul (θ : Multiplicative (Fin 3 → AddCircle (2 * π)
   obtain ⟨⟨x₁, y, x₃⟩, hx⟩ := x
   rw [coe_smul_variety]
   simp only [ambientPoint_apply, homeomorphProjectivization_symm_toGL_smul, Prod.smul_mk]
-  congr 2
-  induction y with | h m hm => ?_
-  rw [← homeomorphProjectivization_symm_toGL_smul, Projectivization.smul_mk,
-    conjugation_homeomorphProjectivization_symm_mk, conjugation_homeomorphProjectivization_symm_mk,
-    ← homeomorphProjectivization_symm_toGL_smul, Projectivization.smul_mk]
-  congr 2
-  rw [UnitaryGroup.toGL_smul, UnitaryGroup.toGL_smul, coe_unitaryAngleTorusHom_inv,
-    coe_unitaryAngleTorusHom]
-  funext k
-  simp [mulVec_diagonal]
-
-/-- The inverse `(L₁, P^⊥, L) ↦ (L₁, P, L)` of the ambient point. -/
-private def ambientPointInv
-    (y : ComplexProjectiveSpace 2 × ComplexProjectiveSpace 2 × ComplexProjectiveSpace 2) :
-    ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) :=
-  Prod.map (homeomorphProjectivization 2)
-    (Prod.map (homeomorphProjectivization 2 ∘ conjugation 2) (homeomorphProjectivization 2)) y
-
-private theorem ambientPointInv_ambientPoint
-    (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)) :
-    ambientPointInv (ambientPoint x) = x := by
-  simp [ambientPointInv]
-
-private theorem contMDiff_ambientPointInv :
-    ContMDiff (𝓘(ℝ, Fin 2 → ℂ).prod (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 2 → ℂ)))
-      (𝓘(ℝ, Fin 2 → ℂ).prod (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 2 → ℂ))) ∞ ambientPointInv := by
-  have h : ContMDiff 𝓘(ℝ, Fin 2 → ℂ) 𝓘(ℝ, Fin 2 → ℂ) ∞ (homeomorphProjectivization 2) := by
-    simpa only [modelWithCornersSelf_restrictScalars] using
-      (contMDiff_homeomorphProjectivization (n := 2) ∞).restrictScalars ℝ
-  exact h.prodMap ((h.comp contMDiff_conjugation).prodMap h)
+  rw [conjugation_unitaryAngleTorusHom_inv_smul]
 
 /-- **The torus action on the variety is smooth.** -/
 instance instContMDiffSMulVariety :
@@ -273,13 +265,19 @@ theorem hamiltonianTorusData_varietyForm :
   have hφ : MDifferentiableAt (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℝ))
       (Unitary.model (Matrix (Fin 3) (Fin 3) ℂ)) φ 1 :=
     contMDiff_unitaryAngleTorusHom.mdifferentiableAt (by simp)
+  -- On the ambient space, `θ` acts factorwise through `MulAction.compHom`, that is, as `D_θ`.
+  have hsmul (θ : Multiplicative (Fin 3 → AddCircle (2 * π)))
+      (y : ComplexProjectiveSpace 2 × ComplexProjectiveSpace 2 × ComplexProjectiveSpace 2) :
+      θ • y = φ θ • y := by
+    obtain ⟨y₁, y₂, y₃⟩ := y
+    simp only [Prod.smul_mk, MulAction.compHom_smul_def]
   have hf : ContMDiff 𝓘(ℝ, Fin 3 → ℂ)
       (𝓘(ℝ, Fin 2 → ℂ).prod (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 2 → ℂ))) ∞
       (ambientPoint ∘ Subtype.val : variety → _) :=
     contMDiff_ambientPoint.comp (isSmoothEmbedding_subtypeVal_variety_real ∞).contMDiff
   -- Restrict the moment map of `U(3)` to `T`, then pull it back to `X`.
   have hX := ((isEquivariantMomentMap_ambientMomentMap a b c).comp_monoidHom φ hφ
-    fun _ _ ↦ rfl).mpullback hf fun θ x ↦ ambientPoint_coe_smul θ x
+    hsmul).mpullback hf fun θ x ↦ (ambientPoint_coe_smul θ x).trans (hsmul θ _).symm
   -- The restricted moment map is the diagonal of `H`, since `dφ θ = i diag(θ)`.
   have hμ : (fun x : variety ↦ (ambientMomentMap a b c (ambientPoint x)).comp
       (φ.groupLieAlgebraMap (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℝ))

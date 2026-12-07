@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Projectivization.Action
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.Homogeneous
 public import TauCeti.Topology.ComplexProjectiveSpace.Projectivization
 
@@ -20,23 +21,14 @@ automorphism `Matrix.UnitaryGroup.toGL A` of `ℂⁿ⁺¹`. The homeomorphism
 these actions (`TauCeti.ComplexProjectiveSpace.homeomorphProjectivization_smul`,
 `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization_symm_toGL_smul`): both send the class of
 a vector to the class of its image under the matrix, the action of `Matrix.UnitaryGroup.toGL A` on
-vectors being matrix multiplication (`Matrix.UnitaryGroup.toGL_smul`).
+vectors being matrix multiplication (`Matrix.UnitaryGroup.toGL_smul`, from
+`TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic`).
 -/
 
 public section
 
 open Matrix
 open scoped LinearAlgebra.Projectivization
-
-namespace Matrix.UnitaryGroup
-
-/-- A unitary matrix acts on vectors, through the general linear group, by matrix
-multiplication. -/
-theorem toGL_smul {ι α : Type*} [Fintype ι] [DecidableEq ι] [CommRing α] [StarRing α]
-    (A : unitaryGroup ι α) (v : ι → α) : toGL A • v = (A : Matrix ι ι α) *ᵥ v :=
-  (rfl)
-
-end Matrix.UnitaryGroup
 
 namespace TauCeti
 
