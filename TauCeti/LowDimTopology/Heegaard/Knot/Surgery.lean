@@ -115,6 +115,14 @@ theorem mem_knotInfinitySurgerySubmodule_iff {c : H.knotInfinityAlexanderSubmodu
       ∀ g ∈ (c : H.Generator × ℤ × ℤ →₀ ZMod 2).support, g.2.1 ≤ 0 ∧ g.2.2 ≤ s :=
   mem_knotInfinityFiltration_iff
 
+/-- A chain of `CFK^∞` lies in `C{j ≤ s}` exactly when every cell `[x, i, j]` of its support has
+`j ≤ s`. -/
+theorem mem_comap_knotInfinityFiltration_iff {c : H.knotInfinityAlexanderSubmodule A} :
+    c ∈ (H.knotInfinityFiltration {p | p.2 ≤ s}).comap
+        (H.knotInfinityAlexanderSubmodule A).subtype ↔
+      ∀ g ∈ (c : H.Generator × ℤ × ℤ →₀ ZMod 2).support, g.2.2 ≤ s :=
+  mem_knotInfinityFiltration_iff
+
 /-- `A_s` is contained in `B = C{i ≤ 0}`. -/
 theorem knotInfinitySurgerySubmodule_le_knotInfinityMinusSubmodule :
     H.knotInfinitySurgerySubmodule A s ≤ H.knotInfinityMinusSubmodule A := fun _ hc =>
@@ -125,7 +133,7 @@ theorem knotInfinitySurgerySubmodule_le_knotInfinityMinusSubmodule :
 theorem knotInfinitySurgerySubmodule_le_comap_knotInfinityFiltration :
     H.knotInfinitySurgerySubmodule A s ≤ (H.knotInfinityFiltration {p | p.2 ≤ s}).comap
       (H.knotInfinityAlexanderSubmodule A).subtype := fun _ hc =>
-  mem_knotInfinityFiltration_iff.mpr fun g hg =>
+  mem_comap_knotInfinityFiltration_iff.mpr fun g hg =>
     (mem_knotInfinitySurgerySubmodule_iff.mp hc g hg).2
 
 /-- `A_s` increases with `s`. -/
@@ -146,9 +154,9 @@ theorem knotInfinitySurgerySubmodule_eq_knotInfinityMinusSubmodule_iff :
         single_mem_knotInfinityAlexanderSubmodule_iff.mpr (.inr (sub_zero _))⟩ :
           H.knotInfinityAlexanderSubmodule A) ∈ H.knotInfinityMinusSubmodule A :=
       mem_knotInfinityMinusSubmodule_iff.mpr <|
-        single_mem_knotInfinityFiltration_iff.mpr (.inr (show (0 : ℤ) ≤ 0 from le_rfl))
-    rw [← h, knotInfinitySurgerySubmodule, Submodule.mem_comap, Submodule.coe_subtype] at hB
-    exact ((single_mem_knotInfinityFiltration_iff.mp hB).resolve_left one_ne_zero).2
+        single_mem_knotInfinityFiltration_iff.mpr (.inr (by simp))
+    rw [← h, mem_knotInfinitySurgerySubmodule_iff] at hB
+    exact (hB (x, 0, A x) (by simp)).2
   · have hj := eq_of_mem_knotInfinityAlexanderSubmodule c.property hg
     have hi : g.2.1 ≤ 0 :=
       mem_knotInfinityFiltration_iff.mp (mem_knotInfinityMinusSubmodule_iff.mp hc) g hg
@@ -166,19 +174,18 @@ theorem knotInfinitySurgerySubmodule_eq_comap_knotInfinityFiltration_iff :
   refine ⟨fun h x => ?_, fun h => le_antisymm
     knotInfinitySurgerySubmodule_le_comap_knotInfinityFiltration fun c hc =>
       mem_knotInfinitySurgerySubmodule_iff.mpr fun g hg =>
-        ⟨?_, mem_knotInfinityFiltration_iff.mp hc g hg⟩⟩
+        ⟨?_, mem_comap_knotInfinityFiltration_iff.mp hc g hg⟩⟩
   · -- The cell `[x, s - A(x), s]` lies in `C{j ≤ s}`, hence in `A_s`.
     have hC : (⟨Finsupp.single (x, s - A x, s) 1,
         single_mem_knotInfinityAlexanderSubmodule_iff.mpr (.inr (sub_sub_cancel _ _))⟩ :
           H.knotInfinityAlexanderSubmodule A) ∈ (H.knotInfinityFiltration {p | p.2 ≤ s}).comap
             (H.knotInfinityAlexanderSubmodule A).subtype :=
-      single_mem_knotInfinityFiltration_iff.mpr (.inr (show s ≤ s from le_rfl))
-    rw [← h, knotInfinitySurgerySubmodule, Submodule.mem_comap, Submodule.coe_subtype] at hC
-    have := ((single_mem_knotInfinityFiltration_iff.mp hC).resolve_left one_ne_zero).1
-    dsimp only at this
+      mem_comap_knotInfinityFiltration_iff.mpr (by simp)
+    rw [← h, mem_knotInfinitySurgerySubmodule_iff] at hC
+    have : s - A x ≤ 0 := (hC (x, s - A x, s) (by simp)).1
     omega
   · have hj := eq_of_mem_knotInfinityAlexanderSubmodule c.property hg
-    have hs : g.2.2 ≤ s := mem_knotInfinityFiltration_iff.mp hc g hg
+    have hs : g.2.2 ≤ s := mem_comap_knotInfinityFiltration_iff.mp hc g hg
     rw [hj] at hs
     have := h g.1
     dsimp only at hs
@@ -235,16 +242,18 @@ theorem range_knotSurgeryVerticalMap :
     LinearMap.range (H.knotSurgeryVerticalMap A s) =
       (H.knotMinusAlexanderFiltration A s).restrictScalars (ZMod 2) := by
   ext d
-  rw [knotSurgeryVerticalMap, LinearMap.range_comp, Submodule.range_inclusion,
-    Submodule.mem_map_equiv, Submodule.restrictScalars_mem,
-    ← LinearEquiv.apply_symm_apply (H.knotInfinityMinusEquiv A) d,
-    knotInfinityMinusEquiv_mem_knotMinusAlexanderFiltration_iff, LinearEquiv.apply_symm_apply,
-    Submodule.mem_comap, Submodule.coe_subtype, mem_knotInfinitySurgerySubmodule_iff,
-    mem_knotInfinityFiltration_iff]
-  -- Every chain of `B` already has `i ≤ 0` on its support.
-  have hi := mem_knotInfinityFiltration_iff.mp
-    (mem_knotInfinityMinusSubmodule_iff.mp ((H.knotInfinityMinusEquiv A).symm d).property)
-  exact ⟨fun h g hg => (h g hg).2, fun h g hg => ⟨hi g hg, h g hg⟩⟩
+  obtain ⟨c, rfl⟩ := (H.knotInfinityMinusEquiv A).surjective d
+  -- Every chain of `B` already has `i ≤ 0` on its support, so it lies in `A_s` exactly when it has
+  -- `j ≤ s` on its support.
+  have hc : (c : H.knotInfinityAlexanderSubmodule A) ∈ H.knotInfinitySurgerySubmodule A s ↔
+      (c : H.Generator × ℤ × ℤ →₀ ZMod 2) ∈ H.knotInfinityFiltration {p | p.2 ≤ s} := by
+    have hi := mem_knotInfinityFiltration_iff.mp (mem_knotInfinityMinusSubmodule_iff.mp c.property)
+    rw [mem_knotInfinitySurgerySubmodule_iff, mem_knotInfinityFiltration_iff]
+    exact ⟨fun h g hg => (h g hg).2, fun h g hg => ⟨hi g hg, h g hg⟩⟩
+  simp only [knotSurgeryVerticalMap, LinearMap.range_comp, Submodule.range_inclusion,
+    Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, Submodule.restrictScalars_mem,
+    knotInfinityMinusEquiv_mem_knotMinusAlexanderFiltration_iff, Submodule.mem_comap,
+    Submodule.coe_subtype, hc]
 
 /-- **The vertical map is onto exactly for large `s`**: exactly when `s` is at least the Alexander
 grading of every generator. -/
@@ -254,8 +263,8 @@ theorem knotSurgeryVerticalMap_surjective_iff :
     EquivLike.comp_surjective, ← LinearMap.range_eq_top, Submodule.range_inclusion,
     Submodule.comap_subtype_eq_top,
     ← knotInfinitySurgerySubmodule_eq_knotInfinityMinusSubmodule_iff]
-  exact ⟨fun h => le_antisymm knotInfinitySurgerySubmodule_le_knotInfinityMinusSubmodule h,
-    fun h => h.ge⟩
+  exact (le_antisymm_iff.trans
+    (and_iff_right knotInfinitySurgerySubmodule_le_knotInfinityMinusSubmodule)).symm
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region]
 
@@ -305,9 +314,11 @@ private theorem map_comap_knotInfinityFiltration (A : H.Generator → ℤ) (s : 
     ext p
     simp [← sub_eq_add_neg]
   ext d
-  rw [Submodule.mem_map_equiv, Submodule.mem_comap, Submodule.coe_subtype,
+  -- The preimage of `d` is `d` shifted by `(-s, -s)`, with the indices exchanged.
+  simp only [Submodule.mem_map_equiv, Submodule.mem_comap, Submodule.coe_subtype,
     LinearEquiv.ofSubmodules_symm_apply, LinearEquiv.symm_trans_apply, knotInfinityShift_symm,
-    knotInfinityIndexSwap_symm, knotInfinityIndexSwap_mem_knotInfinityFiltration_iff, hS,
+    knotInfinityIndexSwap_symm]
+  rw [knotInfinityIndexSwap_mem_knotInfinityFiltration_iff, hS,
     knotInfinityShift_mem_knotInfinityFiltration_iff, mem_knotInfinityMinusSubmodule_iff]
 
 variable (H) in
@@ -372,8 +383,8 @@ theorem knotSurgeryHorizontalMap_surjective_iff :
     EquivLike.comp_surjective, ← LinearMap.range_eq_top, Submodule.range_inclusion,
     Submodule.comap_subtype_eq_top,
     ← knotInfinitySurgerySubmodule_eq_comap_knotInfinityFiltration_iff]
-  exact ⟨fun h => le_antisymm knotInfinitySurgerySubmodule_le_comap_knotInfinityFiltration h,
-    fun h => h.ge⟩
+  exact (le_antisymm_iff.trans
+    (and_iff_right knotInfinitySurgerySubmodule_le_comap_knotInfinityFiltration)).symm
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region]
 
