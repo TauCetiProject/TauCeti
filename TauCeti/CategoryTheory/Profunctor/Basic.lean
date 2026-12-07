@@ -150,6 +150,16 @@ lemma whiskerLeft₂CompIso_hom_naturality {P Q : Profunctor.{w} E F'} (α : P �
   -- `whiskerLeft₂CompIso` is componentwise `id`, so both sides evaluate identically.
   rfl
 
+theorem whiskerLeft₂_id {C D : Type*} [Category* C] [Category* D] (P : Profunctor.{w} C D) :
+    P.whiskerLeft₂ (𝟭 C) (𝟭 D) = P := by
+  refine Functor.ext (fun X => Functor.ext (fun Y => rfl) fun Y Y' g => ?_)
+    fun X X' f => ?_
+  · simp [whiskerLeft₂]
+    rfl
+  · ext Y
+    simp [whiskerLeft₂]
+    rfl
+
 end WhiskerLeft₂
 
 section Vertical
@@ -269,6 +279,16 @@ end CategoryTheory.Profunctor
 namespace CategoryTheory.Functor
 
 open Profunctor
+
+/-- The covariant profunctor of the identity functor is the identity profunctor. -/
+theorem toProfunctor_id (C : Type*) [Category.{v} C] :
+    (𝟭 C).toProfunctor = Profunctor.id :=
+  whiskerLeft₂_id (Profunctor.id (C := C))
+
+/-- The contravariant profunctor of the identity functor is the identity profunctor. -/
+theorem toProfunctorRev_id (C : Type*) [Category.{v} C] :
+    (𝟭 C).toProfunctorRev = Profunctor.id :=
+  whiskerLeft₂_id (Profunctor.id (C := C))
 
 /-- The unit cell of a functor `F : C ⥤ D` as a framed morphism
 `Profunctor.id (C := C) ⟶ (Profunctor.id (C := D)).whiskerLeft₂ F F`. -/
