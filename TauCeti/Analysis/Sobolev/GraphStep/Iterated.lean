@@ -221,6 +221,26 @@ theorem SobolevGraphStage.next_highest_apply_ae (S : SobolevGraphStage μ Ω p X
   rw [WeakDerivStep.weakFDerivL_apply]
   exact continuousMultilinearCurryLeftEquiv_symm_apply _ v
 
+/-- The highest field of the next stage is the adjoined weak derivative, uncurried in `Lᵖ` so that
+the new direction is the first argument. -/
+theorem SobolevGraphStage.next_highest_apply (S : SobolevGraphStage μ Ω p X n)
+    (u : S.next.Carrier) :
+    S.next.highest u = ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) X).symm
+      |>.toContinuousLinearEquiv : (E →L[ℝ] E [×n]→L[ℝ] X) →L[ℝ] E [×(n + 1)]→L[ℝ] X).compLpL p
+        (μ.restrict Ω) (WeakDerivStep.weakFDeriv S.highest u) :=
+  -- `SobolevGraphStage.next` is reducible, so its highest field is this composition applied to `u`.
+  (WeakDerivStep.weakFDerivL_apply S.highest u) ▸ ContinuousLinearMap.comp_apply _ _ u
+
+/-- Almost everywhere, the highest field of the next stage is the left uncurrying of the adjoined
+weak derivative. -/
+theorem SobolevGraphStage.next_highest_ae_eq (S : SobolevGraphStage μ Ω p X n)
+    (u : S.next.Carrier) :
+    S.next.highest u =ᵐ[μ.restrict Ω] fun x =>
+      (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) X).symm
+        (WeakDerivStep.weakFDeriv S.highest u x) := by
+  rw [S.next_highest_apply u]
+  exact ContinuousLinearMap.coeFn_compLpL _ _
+
 end Graph
 
 /-! ### The graph realizes `W^{k,p}(Ω; X)` -/
