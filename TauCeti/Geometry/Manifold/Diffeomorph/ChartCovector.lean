@@ -94,6 +94,8 @@ theorem innerSL_adjoint_ringInverse_fderiv_symm_comp_comp_mvfderiv {k : ℕ∞ω
   rw [hfun, innerSL_adjoint_ringInverse_fderiv_comp_mvfderiv _ hk he hΨ hx hy, ← hΦ,
     mfderiv_comp x (Φ₀.contMDiff.mdifferentiable hk0 _)
       ((Φ₀.trans Φ.symm).symm.contMDiff.mdifferentiable hk0 x), hΨ]
-  rfl
+  -- Reassociate with `exact`: the tangent spaces at `y` and at `(Φ₀.trans Φ.symm).symm x` are only
+  -- equal after `hΨ`, so a rewrite with `comp_assoc` would produce an ill-typed motive.
+  exact ContinuousLinearMap.comp_assoc ..
 
 end Diffeomorph
