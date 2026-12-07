@@ -53,12 +53,10 @@ private noncomputable def cylinderEnd (Z : SSet.{u}) (k : Fin 2) : Z ⟶ Z ⊗ �
   lift (𝟙 Z) (const (stdSimplex.obj₀Equiv.symm k))
 
 /-- The end `Z ⊗ {0}` of the cylinder is `ι₀`. -/
-private lemma cylinderEnd_zero (Z : SSet.{u}) : cylinderEnd Z 0 = ι₀ := by
-  rw [cylinderEnd, lift_const_zero_eq_comp_ι₀, Category.id_comp]
+private lemma cylinderEnd_zero (Z : SSet.{u}) : cylinderEnd Z 0 = ι₀ := rfl
 
 /-- The end `Z ⊗ {1}` of the cylinder is `ι₁`. -/
-private lemma cylinderEnd_one (Z : SSet.{u}) : cylinderEnd Z 1 = ι₁ := by
-  rw [cylinderEnd, lift_const_one_eq_comp_ι₁, Category.id_comp]
+private lemma cylinderEnd_one (Z : SSet.{u}) : cylinderEnd Z 1 = ι₁ := rfl
 
 /-- The end `Z ⊗ {k}` of the cylinder factors through `Z ⊗ Λ[1, k]` by a section of the
 projection to `Z`. -/
