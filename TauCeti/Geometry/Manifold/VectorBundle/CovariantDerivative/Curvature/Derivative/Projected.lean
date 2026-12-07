@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Derivative.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Projected
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Smoothness
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -172,8 +171,7 @@ private theorem projected_curvatureOperator_projected_of_apply_eq_self
   have hg : (cov.projected P).curvatureOperator Y Z σ = g := funext fun y ↦ by
     rw [hgdef, ← curvatureTensor_apply _ y hY hZ hσ,
       cov.curvatureTensor_projected_of_apply_eq_self hP hPP y (Y y) (Z y) (hPσ y),
-      curvatureTensor_apply cov y hY hZ hσ]
-    rfl
+      curvatureTensor_apply cov y hY hZ hσ, Pi.add_apply, Pi.sub_apply]
   have hPg (y : M) : P y (g y) = g y := by
     have hPy := hP.mdifferentiableAt (by simp) (x := y)
     simp only [hgdef, Pi.add_apply, Pi.sub_apply, map_add, map_sub, hPP,
@@ -237,14 +235,15 @@ theorem derivCurvatureTensor_projected_of_apply_eq_self (x : M) (w u v : Tangent
     cov.apply_hom_apply_hom_apply_eq_self_of_apply_eq_self hPP hPx _ _ (hPσ x)]
   abel
 
-omit hP hPP in
-/-- Equal connections have equal covariant derivatives of curvature, whatever the smoothness
-instances. -/
-private theorem derivCurvatureTensor_eq_of_eq {c₁ c₂ : _root_.CovariantDerivative I F V}
-    (h : c₁ = c₂) (i₁ : ContMDiffCovariantDerivative c₁ ∞) (i₂ : ContMDiffCovariantDerivative c₂ ∞)
-    (x : M) : c₁.derivCurvatureTensor covT x = c₂.derivCurvatureTensor covT x := by
-  subst h
-  rfl
+omit hPP in
+/-- The second covariant derivative of the complementary projection: `∇∇(1 - P) = -∇∇P`. -/
+private theorem hom_hom_one_sub (x : M) :
+    covT.hom (cov.hom cov) (cov.hom cov (1 - P)) x = -covT.hom (cov.hom cov) (cov.hom cov P) x := by
+  have hA : cov.hom cov (1 - P) = -cov.hom cov P :=
+    funext fun y ↦ by rw [hom_one_sub, Pi.neg_apply]
+  rw [hA]
+  exact (covT.hom (cov.hom cov)).isCovariantDerivativeOnUniv.neg
+    ((contMDiff_hom cov cov hP).mdifferentiableAt (by simp))
 
 /-- **The covariant derivative of the curvature of the projected connection on the kernel of
 `P`.** For a smooth field of projections `P`, with `A = ∇P`, its second covariant derivative
@@ -270,20 +269,15 @@ theorem derivCurvatureTensor_projected_of_apply_eq_zero (x : M) (w u v : Tangent
           cov.hom cov P x v (covT.hom (cov.hom cov) (cov.hom cov P) x w u a))) := by
   -- Apply the formula on the image to the complementary projection `1 - P`, for which
   -- `∇(1 - P) = -∇P` and `∇∇(1 - P) = -∇∇P`.
-  have hAx := (contMDiff_hom cov cov hP).mdifferentiableAt (by simp) (x := x)
-  have hA : cov.hom cov (1 - P) = -cov.hom cov P :=
-    funext fun y ↦ by rw [hom_one_sub, Pi.neg_apply]
-  have hD : covT.hom (cov.hom cov) (-cov.hom cov P) x =
-      -covT.hom (cov.hom cov) (cov.hom cov P) x :=
-    (covT.hom (cov.hom cov)).isCovariantDerivativeOnUniv.neg hAx
-  have h := cov.derivCurvatureTensor_projected_of_apply_eq_self covT (P := 1 - P)
-    (TauCeti.contMDiff_id_endomorphism.sub_section hP) (fun y b ↦ by simp [hPP]) x w u v
-    (a := a) (by simp [ha])
-  rw [hA, hD] at h
-  refine (congrArg (fun T : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ]
-      V x →ₗ[ℝ] V x ↦ T w u v a)
-    (derivCurvatureTensor_eq_of_eq covT (projected_one_sub cov).symm _ _ x)).trans (h.trans ?_)
-  simp only [Pi.neg_apply, neg_apply, map_neg, neg_neg, Pi.sub_apply, Pi.one_apply, sub_apply,
+  have hP' := TauCeti.contMDiff_id_endomorphism.sub_section hP
+  have := ContMDiffCovariantDerivative.projected cov hP
+  have := ContMDiffCovariantDerivative.projected cov (P := 1 - P) hP'
+  have h := cov.derivCurvatureTensor_projected_of_apply_eq_self covT (P := 1 - P) hP'
+    (fun y b ↦ by simp [hPP]) x w u v (a := a) (by simp [ha])
+  rw [hom_hom_one_sub cov covT hP x, hom_one_sub,
+    derivCurvatureTensor_congr _ covT (fun σ _ y ↦ by rw [projected_one_sub]) x] at h
+  refine h.trans ?_
+  simp only [neg_apply, map_neg, neg_neg, Pi.sub_apply, Pi.one_apply, sub_apply,
     one_apply_eq_self, map_sub, sub_sub_cancel]
   abel
 
@@ -369,8 +363,7 @@ theorem norm_derivCurvatureTensor_projected_sub_le_of_apply_eq_self (w u v : Tan
   have := ContMDiffCovariantDerivative.projected cov hP
   rcases eq_or_ne a 0 with rfl | ha0
   · simp
-  have hPs : ((P x : V x →L[ℝ] V x) : V x →ₗ[ℝ] V x).IsSymmetricProjection :=
-    ⟨LinearMap.ext (hPP x), hPadj⟩
+  have hPs := ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) hPadj
   have hPn (b : V x) : ‖P x b‖ ≤ ‖b‖ := hPs.norm_apply_le b
   have hPn' (b : V x) : ‖b - P x b‖ ≤ ‖b‖ := hPs.norm_sub_apply_le b
   rw [cov.derivCurvatureTensor_projected_of_apply_eq_self covT hP hPP x w u v ha]
@@ -413,40 +406,18 @@ theorem norm_derivCurvatureTensor_projected_sub_le_of_apply_eq_zero (w u v : Tan
           P x (cov.derivCurvatureTensor covT x w u v a))‖ ≤
       (2 * K * c₁ + 4 * c₁ * c₂) * ‖w‖ * ‖u‖ * ‖v‖ * ‖a‖ := by
   have := ContMDiffCovariantDerivative.projected cov hP
-  rcases eq_or_ne a 0 with rfl | ha0
-  · simp
-  have hPs : ((P x : V x →L[ℝ] V x) : V x →ₗ[ℝ] V x).IsSymmetricProjection :=
-    ⟨LinearMap.ext (hPP x), hPadj⟩
-  have hPn (b : V x) : ‖P x b‖ ≤ ‖b‖ := hPs.norm_apply_le b
-  have hPn' (b : V x) : ‖b - P x b‖ ≤ ‖b‖ := hPs.norm_sub_apply_le b
-  rw [cov.derivCurvatureTensor_projected_of_apply_eq_zero covT hP hPP x w u v ha]
-  set R := cov.curvatureTensor x u v
-  set A := cov.hom cov P x
-  set c := covT.hom (cov.hom cov) (cov.hom cov P) x w u (A v a) +
-    A u (covT.hom (cov.hom cov) (cov.hom cov P) x w v a) -
-    covT.hom (cov.hom cov) (cov.hom cov P) x w v (A u a) -
-    A v (covT.hom (cov.hom cov) (cov.hom cov P) x w u a)
-  have hc₁ : 0 ≤ c₁ := (ContinuousLinearMap.opNorm_nonneg _).trans hP₁
-  have ht : 0 ≤ K * ‖u‖ * ‖v‖ := by
-    by_contra! h
-    nlinarith [hR u v a, norm_nonneg (R a), norm_pos_iff.2 ha0]
-  have hA (p : TangentSpace I x) (b : V x) : ‖A p b‖ ≤ c₁ * ‖p‖ * ‖b‖ :=
-    (A.le_opNorm₂ p b).trans (by gcongr)
-  have h₁ : ‖-A w (P x (R a))‖ ≤ c₁ * ‖w‖ * (K * ‖u‖ * ‖v‖ * ‖a‖) := by
-    rw [norm_neg]
-    exact (hA w _).trans (mul_le_mul_of_nonneg_left ((hPn _).trans (hR u v a))
-      (mul_nonneg hc₁ (norm_nonneg w)))
-  have h₂ : ‖-(R (A w a) - P x (R (A w a)))‖ ≤ K * ‖u‖ * ‖v‖ * (c₁ * ‖w‖ * ‖a‖) := by
-    rw [norm_neg]
-    exact (hPn' _).trans ((hR u v _).trans (mul_le_mul_of_nonneg_left (hA w a) ht))
-  have h₃ := (hPn' c).trans (norm_hom_hom_add_sub_sub_le cov covT hP₁ hP₂ w u v a)
-  calc _ = ‖-A w (P x (R a)) + -(R (A w a) - P x (R (A w a))) + (c - P x c)‖ := by
-        congr 1
-        abel
-    _ ≤ c₁ * ‖w‖ * (K * ‖u‖ * ‖v‖ * ‖a‖) + K * ‖u‖ * ‖v‖ * (c₁ * ‖w‖ * ‖a‖) +
-        4 * c₁ * c₂ * ‖w‖ * ‖u‖ * ‖v‖ * ‖a‖ :=
-      (norm_add₃_le).trans (add_le_add_three h₁ h₂ h₃)
-    _ = (2 * K * c₁ + 4 * c₁ * c₂) * ‖w‖ * ‖u‖ * ‖v‖ * ‖a‖ := by ring
+  -- The complementary projection `1 - P` satisfies the hypotheses, with `∇(1 - P) = -∇P` and
+  -- `∇∇(1 - P) = -∇∇P`, and has the same projected connection.
+  have hP' := TauCeti.contMDiff_id_endomorphism.sub_section hP
+  have := ContMDiffCovariantDerivative.projected cov (P := 1 - P) hP'
+  have h := norm_derivCurvatureTensor_projected_sub_le_of_apply_eq_self cov covT (P := 1 - P)
+    (c₁ := c₁) (c₂ := c₂) hP' (fun y b ↦ by simp [hPP])
+    (fun a b ↦ by simp [inner_sub_left, inner_sub_right, hPadj]) hR
+    (by rw [hom_one_sub]; exact (ContinuousLinearMap.opNorm_neg _).trans_le hP₁)
+    (fun p q b ↦ by simpa [hom_hom_one_sub cov covT hP x] using hP₂ p q b) w u v (a := a)
+    (by simp [ha])
+  rw [derivCurvatureTensor_congr _ covT (fun σ _ y ↦ by rw [projected_one_sub]) x] at h
+  simpa using h
 
 /-- **The divergence of the curvature of the projected connection on the image of `P`.** Under
 the hypotheses of `CovariantDerivative.norm_derivCurvatureTensor_projected_sub_le_of_apply_eq_self`,
@@ -463,8 +434,7 @@ theorem norm_sum_derivCurvatureTensor_projected_le_of_apply_eq_self {ι : Type*}
       ‖∑ i, cov.derivCurvatureTensor covT x (b i) u (b i) a‖ +
         Fintype.card ι * (2 * K * c₁ + 4 * c₁ * c₂) * ‖u‖ * ‖a‖ := by
   have := ContMDiffCovariantDerivative.projected cov hP
-  have hPs : ((P x : V x →L[ℝ] V x) : V x →ₗ[ℝ] V x).IsSymmetricProjection :=
-    ⟨LinearMap.ext (hPP x), hPadj⟩
+  have hPs := ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) hPadj
   have h (i : ι) := norm_derivCurvatureTensor_projected_sub_le_of_apply_eq_self cov covT hP hPP
     hPadj hR hP₁ hP₂ (b i) u (b i) ha
   simp only [b.orthonormal.1, mul_one] at h
@@ -494,23 +464,17 @@ theorem norm_sum_derivCurvatureTensor_projected_le_of_apply_eq_zero {ι : Type*}
       ‖∑ i, cov.derivCurvatureTensor covT x (b i) u (b i) a‖ +
         Fintype.card ι * (2 * K * c₁ + 4 * c₁ * c₂) * ‖u‖ * ‖a‖ := by
   have := ContMDiffCovariantDerivative.projected cov hP
-  have hPs : ((P x : V x →L[ℝ] V x) : V x →ₗ[ℝ] V x).IsSymmetricProjection :=
-    ⟨LinearMap.ext (hPP x), hPadj⟩
-  have h (i : ι) := norm_derivCurvatureTensor_projected_sub_le_of_apply_eq_zero cov covT hP hPP
-    hPadj hR hP₁ hP₂ (b i) u (b i) ha
-  simp only [b.orthonormal.1, mul_one] at h
-  calc _ = ‖(∑ i, cov.derivCurvatureTensor covT x (b i) u (b i) a -
-          P x (∑ i, cov.derivCurvatureTensor covT x (b i) u (b i) a)) +
-        ∑ i, ((cov.projected P).derivCurvatureTensor covT x (b i) u (b i) a -
-          (cov.derivCurvatureTensor covT x (b i) u (b i) a -
-            P x (cov.derivCurvatureTensor covT x (b i) u (b i) a)))‖ := by
-        rw [map_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-        simp only [add_sub_cancel]
-    _ ≤ ‖∑ i, cov.derivCurvatureTensor covT x (b i) u (b i) a‖ +
-        ∑ _i : ι, (2 * K * c₁ + 4 * c₁ * c₂) * ‖u‖ * ‖a‖ :=
-      (norm_add_le _ _).trans (add_le_add (hPs.norm_sub_apply_le _)
-        ((norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ by simpa [mul_assoc] using h i)))
-    _ = _ := by simp [Finset.sum_const, Finset.card_univ, mul_assoc]
+  -- The complementary projection `1 - P` satisfies the hypotheses, with `∇(1 - P) = -∇P` and
+  -- `∇∇(1 - P) = -∇∇P`, and has the same projected connection.
+  have hP' := TauCeti.contMDiff_id_endomorphism.sub_section hP
+  have := ContMDiffCovariantDerivative.projected cov (P := 1 - P) hP'
+  have h := norm_sum_derivCurvatureTensor_projected_le_of_apply_eq_self cov covT (P := 1 - P)
+    (c₁ := c₁) (c₂ := c₂) hP' (fun y b ↦ by simp [hPP])
+    (fun a b ↦ by simp [inner_sub_left, inner_sub_right, hPadj]) hR
+    (by rw [hom_one_sub]; exact (ContinuousLinearMap.opNorm_neg _).trans_le hP₁)
+    (fun p q b ↦ by simpa [hom_hom_one_sub cov covT hP x] using hP₂ p q b) b u (a := a)
+    (by simp [ha])
+  rwa [derivCurvatureTensor_congr _ covT (fun σ _ y ↦ by rw [projected_one_sub]) x] at h
 
 end Bound
 
