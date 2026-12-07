@@ -14,7 +14,7 @@ import TauCeti.Analysis.PDE.DirichletProblem.HomogeneousSobolev
 import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
 import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.RealEuclidean
+import TauCeti.Analysis.Normed.Interpolation.RieszThorin.RealEuclidean
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional

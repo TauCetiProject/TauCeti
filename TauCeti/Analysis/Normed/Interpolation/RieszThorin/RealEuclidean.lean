@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.MeasureTheory.Integral.RieszThorin
+public import TauCeti.Analysis.Normed.Interpolation.RieszThorin.Basic
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Complexify
 
