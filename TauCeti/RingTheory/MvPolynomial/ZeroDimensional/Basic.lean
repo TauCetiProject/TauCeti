@@ -78,7 +78,8 @@ theorem hasEigenvalue_lmul_iff {σ k : Type*} [Field k] (K : Type*) [Field K] [I
     (Algebra.lmul k (MvPolynomial σ k ⧸ I) (Ideal.Quotient.mk I f)).HasEigenvalue μ ↔
       ∃ a ∈ zeroLocus K I, aeval a f = algebraMap k K μ := by
   refine ⟨fun h ↦ ?_, fun ⟨a, ha, hfa⟩ ↦ hasEigenvalue_lmul_of_mem_zeroLocus f ha hfa⟩
-  rw [Algebra.hasEigenvalue_lmul_iff_mem_spectrum, spectrum.mem_iff_exists_algHom (K := K)] at h
+  rw [Algebra.hasEigenvalue_lmul_iff_mem_spectrum,
+    spectrum.mem_iff_exists_algHom (K := K) fun _ _ ↦ inferInstance] at h
   obtain ⟨χ, hχ⟩ := h
   -- `χ` is evaluation at a point of `I` over `K`.
   obtain ⟨a, rfl⟩ := (Ideal.zeroLocusEquivAlgHom I).surjective χ

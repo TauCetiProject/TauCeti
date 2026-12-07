@@ -18,11 +18,13 @@ No reducedness or finite-dimensionality assumption on `B` is needed.
 
 The construction behind this is `Ideal.IsMaximal.exists_algHom_ker_eq`: every maximal ideal of a
 commutative algebra over a field `k` with residue field integral over `k` is the kernel of a
-`k`-algebra homomorphism into any algebraically closed extension of `k`.
+`k`-algebra homomorphism into any algebraically closed extension of `k`. Applied to a maximal
+ideal containing a nonunit `x - y`, it gives a homomorphism taking equal values at `x` and `y`
+(`TauCeti.exists_algHom_apply_eq_of_sub_mem_nonunits`).
 
 A root `r` makes `y - r` a nonunit, since `X - r` is a factor of positive degree of the minimal
-polynomial (`minpoly.not_isUnit_aeval_of_dvd`). A maximal ideal containing
-`y - r` then gives the required homomorphism.
+polynomial (`minpoly.not_isUnit_aeval_of_dvd`), and the previous step gives the required
+homomorphism.
 
 ## References
 
@@ -44,6 +46,18 @@ theorem Ideal.IsMaximal.exists_algHom_ker_eq (k K : Type*) {A : Type*} [Field k]
 
 namespace TauCeti
 
+/-- In a commutative algebra `A` over a field `k` whose residue fields at maximal ideals are
+integral over `k`, if `x - y` is a nonunit then some `k`-algebra homomorphism into an
+algebraically closed extension `K` of `k` takes the same value at `x` and at `y`. -/
+theorem exists_algHom_apply_eq_of_sub_mem_nonunits {k : Type*} (K : Type*) {A : Type*} [Field k]
+    [Field K] [IsAlgClosed K] [Algebra k K] [CommRing A] [Algebra k A]
+    (hA : ∀ m : Ideal A, m.IsMaximal → Algebra.IsIntegral k (A ⧸ m)) {x y : A}
+    (h : x - y ∈ nonunits A) : ∃ χ : A →ₐ[k] K, χ x = χ y := by
+  obtain ⟨m, hm, hmem⟩ := exists_max_ideal_of_mem_nonunits h
+  have := hA m hm
+  obtain ⟨χ, hχ⟩ := hm.exists_algHom_ker_eq k K
+  exact ⟨χ, (RingHom.sub_mem_ker_iff χ).mp (hχ ▸ hmem)⟩
+
 open Polynomial
 
 variable {K B : Type*} [Field K] [CommRing B] [Algebra K B]
@@ -59,11 +73,10 @@ theorem isRoot_minpoly_iff_exists_algHom {y : B} {r : K} :
       simpa only [map_sub, aeval_X, aeval_C, mem_nonunits_iff] using
         minpoly.not_isUnit_aeval_of_dvd (Algebra.IsIntegral.isIntegral (R := K) y)
           (by rw [natDegree_X_sub_C]; exact one_pos) (dvd_iff_isRoot.mpr hr)
-    obtain ⟨m, hm, hmem⟩ := exists_max_ideal_of_mem_nonunits hu
-    obtain ⟨χ, hχ⟩ := hm.exists_algHom_ker_eq K K
+    obtain ⟨χ, hχ⟩ :=
+      exists_algHom_apply_eq_of_sub_mem_nonunits (k := K) K (fun _ _ ↦ inferInstance) hu
     refine ⟨χ, ?_⟩
-    simpa only [← hχ, RingHom.mem_ker, map_sub, AlgHom.commutes, Algebra.algebraMap_self,
-      RingHom.id_apply, sub_eq_zero] using hmem
+    simpa only [AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply] using hχ
   · rintro ⟨χ, rfl⟩
     simpa only [IsRoot.def, coe_aeval_eq_eval] using
       minpoly.aeval_algHom K χ y
