@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.RingTheory.DividedPowers.Basic
 
 /-!
@@ -31,13 +30,9 @@ intersections.
   `J` agree on `I ⊓ J`.
 * `DividedPowers.coincide_on_inf_bot_right`, `DividedPowers.coincide_on_inf_bot_left`: agreement of
   any divided power structure with `dividedPowersBot A` on `I ⊓ ⊥` and `⊥ ⊓ J`.
-* `DividedPowers.map_dpow_eq_inv_factorial_smul`: any ring homomorphism `g : D →+* A` into a
-  `ℚ`-algebra sends `γ.dpow n x` (for `x ∈ I`) to `(n ! : ℚ)⁻¹ • g x ^ n`.
 -/
 
 public section
-
-open scoped Nat
 
 namespace DividedPowers
 
@@ -91,16 +86,5 @@ theorem coincide_on_inf_bot_left :
   fun n w hw ↦ (coincide_on_inf_bot_right ε n w ⟨hw.2, hw.1⟩).symm
 
 end
-
-/-- Any ring homomorphism `g : D →+* A` into a `ℚ`-algebra sends `γ.dpow n x` (for `x ∈ I`) to
-`(n ! : ℚ)⁻¹ • g x ^ n`. -/
-theorem map_dpow_eq_inv_factorial_smul {D A : Type*} [CommSemiring D] [CommSemiring A]
-    [Algebra ℚ A] {I : Ideal D} (γ : DividedPowers I) (g : D →+* A) {x : D} (hx : x ∈ I)
-    (n : ℕ) : g (γ.dpow n x) = (n ! : ℚ)⁻¹ • g x ^ n := by
-  have h : (n ! : ℚ) • g (γ.dpow n x) = g x ^ n := by
-    have hfac := congrArg g (γ.factorial_mul_dpow_eq_pow (n := n) hx)
-    rw [map_mul, map_natCast, map_pow, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℚ] at hfac
-    exact hfac
-  rw [← h, inv_smul_smul₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n))]
 
 end DividedPowers

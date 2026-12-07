@@ -46,7 +46,7 @@ uniquely to the envelope. Since a `p`-adically complete `p`-torsion-free ring is
 * `TauCeti.completedPDEnvelope.isSMulRegular_natCast`: the envelope is `p`-torsion-free for
   `p ≠ 0`.
 * `TauCeti.completedPDEnvelope.subsingleton_of_natCast_eq_zero`,
-  `TauCeti.completedPDEnvelope.subsingleton_quotient_span_natCast`: if `p ≠ 0` maps to `0` in `T`,
+  `TauCeti.completedPDEnvelope.subsingleton_quotient_span_natCast`: if `q ≠ 0` maps to `0` in `T`,
   then `completedPDEnvelope p J` is a subsingleton (in particular for `S ⧸ (p)` and `J = ∅`).
 * `TauCeti.completedPDEnvelope.algebraMap_mem_factorialDvdPowIdeal`: the image of `J` in the
   envelope lies in its divided power ideal.
@@ -296,12 +296,12 @@ end Envelope
 
 namespace completedPDEnvelope
 
-/-- If `p ≠ 0` maps to `0` in `T`, then `completedPDEnvelope p J` is a subsingleton. -/
-theorem subsingleton_of_natCast_eq_zero {p : ℕ} {T : Type*} [CommRing T] {J : Set T}
-    (hp : p ≠ 0) (h0 : (p : T) = 0) :
+/-- If `q ≠ 0` maps to `0` in `T`, then `completedPDEnvelope p J` is a subsingleton. -/
+theorem subsingleton_of_natCast_eq_zero {p q : ℕ} {T : Type*} [CommRing T] {J : Set T}
+    (hq : q ≠ 0) (h0 : (q : T) = 0) :
     Subsingleton (completedPDEnvelope p J) :=
   have _ : Subsingleton (rationalPDPreEnvelope T J) :=
-    rationalPDPreEnvelope.subsingleton_of_natCast_eq_zero hp h0
+    rationalPDPreEnvelope.subsingleton_of_natCast_eq_zero hq h0
   RingHom.codomain_trivial (algebraMap (rationalPDPreEnvelope T J) (completedPDEnvelope p J))
 
 /-- For `p ≠ 0`, the completed divided power envelope of the empty set in `S ⧸ (p)` is trivial. -/

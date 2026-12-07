@@ -33,7 +33,7 @@ at a prime.
   `AdicCompletion.mapₐ_comm`.
 * `AdicCompletion.mapₐ_injective`, `AdicCompletion.mapₐ_surjective`, and
   `AdicCompletion.mapₐ_bijective`: the map of completions is injective, resp. bijective, when all
-  the maps `S ⧸ I ^ n → S' ⧸ I' ^ n` are, and surjective when `f` is surjective with
+  the maps `S ⧸ I ^ n → S' ⧸ I' ^ n` are, and surjective when `f` is surjective modulo `I'` with
   `I' ≤ I.map f`. For instance a ring whose quotients by the powers of `I` agree with those of an
   `I'`-adically complete ring `S'` has completion `S'`.
 * `AdicCompletion.evalOneₐ_eq_mk_of_evalₐ_one`: passes a representative from `evalₐ I 1` to
@@ -187,42 +187,49 @@ theorem mapₐ_injective (f : S →ₐ[R] S') (hf : I ≤ I'.comap f)
     Function.Injective (mapₐ f hf) := fun x y hxy ↦
   ext_evalₐ fun n ↦ h n (by simpa using congrArg (evalₐ I' n) hxy)
 
-/-- The map of completions `mapₐ f hf` is surjective when `f` is surjective and
-`I' ≤ I.map f.toRingHom`. -/
-theorem mapₐ_surjective (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) (hsurj : Function.Surjective f)
-    (hI' : I' ≤ I.map f.toRingHom) :
+/-- The map of completions `mapₐ f hf` is surjective when `f` is surjective modulo `I'` and
+`I' ≤ I.map f`. -/
+theorem mapₐ_surjective (f : S →ₐ[R] S') (hf : I ≤ I'.comap f)
+    (hsurj : Function.Surjective (Ideal.Quotient.mk I' ∘ f)) (hI' : I' ≤ I.map f) :
     Function.Surjective (mapₐ f hf) := by
   intro y
+  have hlift (n : ℕ) {z : S'} (hz : z ∈ (I ^ n).map f) :
+      ∃ δ ∈ I ^ n, z - f δ ∈ I' ^ (n + 1) := by
+    induction hz using Submodule.span_induction with
+    | mem _ h => rcases h with ⟨a, ha, rfl⟩; exact ⟨a, ha, by simp⟩
+    | zero => exact ⟨0, zero_mem _, by simp⟩
+    | add _ _ _ _ ih₁ ih₂ =>
+      rcases ih₁ with ⟨δ₁, hδ₁, h₁⟩; rcases ih₂ with ⟨δ₂, hδ₂, h₂⟩
+      exact ⟨δ₁ + δ₂, add_mem hδ₁ hδ₂, by simpa [map_add, add_sub_add_comm] using add_mem h₁ h₂⟩
+    | smul r' z _ ih =>
+      rcases ih with ⟨δ, hδ, h⟩
+      obtain ⟨r, hr⟩ := hsurj (Ideal.Quotient.mk I' r')
+      have hrmem : r' - f r ∈ I' := by simpa [neg_sub] using neg_mem (Ideal.Quotient.eq.mp hr)
+      have h1 : (r' - f r) * f δ ∈ I' ^ (n + 1) := pow_succ' I' n ▸ Ideal.mul_mem_mul hrmem
+        ((Ideal.pow_right_mono hf n).trans (Ideal.le_comap_pow _ n) hδ)
+      refine ⟨r * δ, Ideal.mul_mem_left _ r hδ, ?_⟩
+      convert add_mem (Ideal.mul_mem_left _ r' h) h1 using 1
+      rw [smul_eq_mul, map_mul]; ring
   have hstep (n : ℕ) (s : S) (hs : evalₐ I' n y = Ideal.Quotient.mk (I' ^ n) (f s)) :
       ∃ s' : S, evalₐ I' (n + 1) y = Ideal.Quotient.mk (I' ^ (n + 1)) (f s') ∧
         s' - s ∈ I ^ n := by
     obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (evalₐ I' (n + 1) y)
-    have hmod : b - f s ∈ I' ^ n := by
+    have hmod : b - f s ∈ I' ^ n := Ideal.Quotient.eq.mp <| by
       have hfac := factor_evalₐ (Nat.le_succ n) y
-      rw [← hb, Ideal.Quotient.factor_mk, hs] at hfac
-      exact Ideal.Quotient.eq.mp hfac
-    have hmem : b - f s ∈ (I ^ n).map f.toRingHom := by
-      rw [Ideal.map_pow]
-      exact Ideal.pow_right_mono hI' n hmod
-    obtain ⟨δ, hδ, hδf⟩ := (Ideal.mem_map_iff_of_surjective f.toRingHom hsurj).mp hmem
-    refine ⟨s + δ, ?_, by simpa using hδ⟩
-    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] at hδf
-    rw [← hb, map_add, hδf, add_sub_cancel]
+      rwa [← hb, Ideal.Quotient.factor_mk, hs] at hfac
+    obtain ⟨δ, hδ, hδmod⟩ := hlift n (Ideal.map_pow f I n ▸ Ideal.pow_right_mono hI' n hmod)
+    exact ⟨s + δ, by rw [← hb, Ideal.Quotient.eq, map_add]; simpa [sub_sub] using hδmod,
+      by simpa using hδ⟩
   let seq : (n : ℕ) → {s : S // evalₐ I' n y = Ideal.Quotient.mk (I' ^ n) (f s)} :=
-    Nat.rec ⟨0, by
-        obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (evalₐ I' 0 y)
-        rw [← hb, Ideal.Quotient.eq]
-        simp⟩ fun n x ↦
+    Nat.rec ⟨0, by obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (evalₐ I' 0 y)
+                   rw [← hb, Ideal.Quotient.eq]; simp⟩ fun n x ↦
       ⟨(hstep n x.val x.property).choose, (hstep n x.val x.property).choose_spec.1⟩
-  have hstep_mem (n : ℕ) : (seq (n + 1)).val - (seq n).val ∈ I ^ n :=
-    (hstep n (seq n).val (seq n).property).choose_spec.2
   have hle_mem {m n : ℕ} (hmn : m ≤ n) : (seq n).val - (seq m).val ∈ I ^ m := by
     induction hmn with
     | refl => simp
     | @step k hmk ih =>
-      have hk : (seq (k + 1)).val - (seq k).val ∈ I ^ m :=
-        Ideal.pow_le_pow_right hmk (hstep_mem k)
-      simpa using add_mem hk ih
+      simpa using add_mem (Ideal.pow_le_pow_right hmk
+        (hstep k (seq k).val (seq k).property).choose_spec.2) ih
   let c : AdicCauchySequence I S := ⟨fun n ↦ (seq n).val, fun {m n} hmn ↦ by
     rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
     simpa [neg_sub] using neg_mem (hle_mem hmn)⟩
