@@ -108,10 +108,11 @@ private theorem sum_cond_le_two_mul_sum_edgeCond (N : ElectricalNetwork V)
         gcongr
         · exact N.edgeCond_nonneg e
         -- At most two ordered pairs lie over `e` (`Sym2.ncard_mk_fiber`).
-        · rw [← Set.ncard_coe_finset]
+        · have hfib : {p : V × V | s(p.1, p.2) = e} = Sym2.mk.uncurry ⁻¹' {e} :=
+            Set.ext fun ⟨x, y⟩ => by simp
+          rw [← Set.ncard_coe_finset]
           simp only [coe_filter, mem_univ, true_and]
-          change ((Sym2.mk.uncurry ⁻¹' {e} : Set (V × V)).ncard : ℝ) ≤ 2
-          rw [Sym2.ncard_mk_fiber]
+          rw [hfib, Sym2.ncard_mk_fiber]
           split_ifs <;> norm_num
 
 /-- The energy that a unit flow from `a` to `z` carries across a set of unordered pairs meeting
