@@ -37,6 +37,11 @@ with the boundary condition.
 * `ContinuousLinearMap.restrictEigenspace`: the restriction of an intertwining operator to
   eigenspaces with the same eigenvalue, bijective when the operator is
   (`ContinuousLinearMap.restrictEigenspace_bijective`).
+* `ContinuousLinearMap.restrictEigenspace_comp_ofInjective`: injective operators onto the
+  `μ`-eigenspaces which conjugate an operator `T₀` to `T` conjugate `T₀` to the restriction of `T`,
+  so they identify its kernel and cokernel with those of `T₀`
+  (`ContinuousLinearMap.finrank_ker_restrictEigenspace_eq_of_comp_eq`,
+  `ContinuousLinearMap.finrank_coker_restrictEigenspace_eq_of_comp_eq`).
 * `ContinuousLinearMap.equivEigenspaceProd`: the splitting `X ≃L ker (σ - 1) × ker (σ + 1)` of a
   space by a continuous linear involution, and `ContinuousLinearMap.equivEigenspaceProd_comp`,
   which conjugates an intertwining operator to the product of its restrictions, with its
@@ -94,6 +99,56 @@ theorem restrictEigenspace_bijective {T : X →L[𝕜] Y} (hb : Function.Bijecti
   have hy : σY (T x) = μ • T x := by simpa [hx] using mem_eigenspace_iff.1 y.property
   refine ⟨⟨x, mem_eigenspace_iff.2 (hb.1 ?_)⟩, Subtype.ext hx⟩
   simpa [hy] using congr($hT x)
+
+variable {X₀ Y₀ : Type*}
+variable [AddCommGroup X₀] [Module 𝕜 X₀] [TopologicalSpace X₀]
+variable [AddCommGroup Y₀] [Module 𝕜 Y₀] [TopologicalSpace Y₀]
+
+/-- Let `T` intertwine `σX` and `σY`, and let `P` and `Q` be injective operators onto the
+`μ`-eigenspaces of `σX` and `σY` which conjugate an operator `T₀` to `T`. Then the linear
+isomorphisms onto the eigenspaces given by `P` and `Q` conjugate `T₀` to the restriction of `T` to
+the `μ`-eigenspaces. -/
+theorem restrictEigenspace_comp_ofInjective {T : X →L[𝕜] Y} {σX : X →L[𝕜] X}
+    {σY : Y →L[𝕜] Y} (hT : T.comp σX = σY.comp T) {μ : 𝕜} {T₀ : X₀ →L[𝕜] Y₀}
+    {P : X₀ →L[𝕜] X} {Q : Y₀ →L[𝕜] Y} (hP : Function.Injective P) (hQ : Function.Injective Q)
+    (hPr : LinearMap.range (P : X₀ →ₗ[𝕜] X) = eigenspace (σX : End 𝕜 X) μ)
+    (hQr : LinearMap.range (Q : Y₀ →ₗ[𝕜] Y) = eigenspace (σY : End 𝕜 Y) μ)
+    (hTP : T.comp P = Q.comp T₀) :
+    (T.restrictEigenspace hT μ : eigenspace (σX : End 𝕜 X) μ →ₗ[𝕜] eigenspace (σY : End 𝕜 Y) μ) ∘ₗ
+        ((LinearEquiv.ofInjective (P : X₀ →ₗ[𝕜] X) hP).trans (LinearEquiv.ofEq _ _ hPr) :
+          X₀ →ₗ[𝕜] eigenspace (σX : End 𝕜 X) μ) =
+      ((LinearEquiv.ofInjective (Q : Y₀ →ₗ[𝕜] Y) hQ).trans (LinearEquiv.ofEq _ _ hQr) :
+          Y₀ →ₗ[𝕜] eigenspace (σY : End 𝕜 Y) μ) ∘ₗ (T₀ : X₀ →ₗ[𝕜] Y₀) :=
+  LinearMap.ext fun x ↦ Subtype.ext congr($hTP x)
+
+/-- **Kernels on eigenspaces through a conjugate operator.** Let `T` intertwine `σX` and `σY`, and
+let `P` and `Q` be injective operators onto the `μ`-eigenspaces of `σX` and `σY` which conjugate
+an operator `T₀` to `T`. Then the kernel of the restriction of `T` to the `μ`-eigenspaces has the
+dimension of the kernel of `T₀`. -/
+theorem finrank_ker_restrictEigenspace_eq_of_comp_eq {T : X →L[𝕜] Y} {σX : X →L[𝕜] X}
+    {σY : Y →L[𝕜] Y} (hT : T.comp σX = σY.comp T) {μ : 𝕜} {T₀ : X₀ →L[𝕜] Y₀}
+    {P : X₀ →L[𝕜] X} {Q : Y₀ →L[𝕜] Y} (hP : Function.Injective P) (hQ : Function.Injective Q)
+    (hPr : LinearMap.range (P : X₀ →ₗ[𝕜] X) = eigenspace (σX : End 𝕜 X) μ)
+    (hQr : LinearMap.range (Q : Y₀ →ₗ[𝕜] Y) = eigenspace (σY : End 𝕜 Y) μ)
+    (hTP : T.comp P = Q.comp T₀) :
+    finrank 𝕜 (T.restrictEigenspace hT μ).ker = finrank 𝕜 T₀.ker :=
+  (LinearMap.kerEquivOfComp _ _ (restrictEigenspace_comp_ofInjective hT hP hQ hPr hQr
+    hTP).symm).finrank_eq.symm
+
+/-- **Cokernels on eigenspaces through a conjugate operator.** Let `T` intertwine `σX` and `σY`,
+and let `P` and `Q` be injective operators onto the `μ`-eigenspaces of `σX` and `σY` which
+conjugate an operator `T₀` to `T`. Then the cokernel of the restriction of `T` to the
+`μ`-eigenspaces has the dimension of the cokernel of `T₀`. -/
+theorem finrank_coker_restrictEigenspace_eq_of_comp_eq {T : X →L[𝕜] Y} {σX : X →L[𝕜] X}
+    {σY : Y →L[𝕜] Y} (hT : T.comp σX = σY.comp T) {μ : 𝕜} {T₀ : X₀ →L[𝕜] Y₀}
+    {P : X₀ →L[𝕜] X} {Q : Y₀ →L[𝕜] Y} (hP : Function.Injective P) (hQ : Function.Injective Q)
+    (hPr : LinearMap.range (P : X₀ →ₗ[𝕜] X) = eigenspace (σX : End 𝕜 X) μ)
+    (hQr : LinearMap.range (Q : Y₀ →ₗ[𝕜] Y) = eigenspace (σY : End 𝕜 Y) μ)
+    (hTP : T.comp P = Q.comp T₀) :
+    finrank 𝕜 (eigenspace (σY : End 𝕜 Y) μ ⧸ (T.restrictEigenspace hT μ).range) =
+      finrank 𝕜 (Y₀ ⧸ T₀.range) :=
+  (LinearMap.cokerEquivOfComp _ _ (restrictEigenspace_comp_ofInjective hT hP hQ hPr hQr
+    hTP).symm).finrank_eq.symm
 
 end Restrict
 
