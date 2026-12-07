@@ -91,11 +91,11 @@ end Bornology
 /-- An `R`-linear map from a finitely generated `R`-module into a seminormed `K`-vector space has
 von Neumann bounded range over `K` whenever `‖algebraMap R K r‖ ≤ 1` for every `r : R`. -/
 theorem LinearMap.isVonNBounded_range_of_finite {R K M E : Type*} [CommSemiring R]
-    [NontriviallyNormedField K] [Algebra R K] [AddCommMonoid M] [Module R M] [Module.Finite R M]
+    [NormedField K] [Algebra R K] [AddCommMonoid M] [Module R M] [Module.Finite R M]
     [SeminormedAddCommGroup E] [NormedSpace K E] [Module R E] [IsScalarTower R K E]
     (hR : ∀ r : R, ‖algebraMap R K r‖ ≤ 1) (L : M →ₗ[R] E) :
     Bornology.IsVonNBounded K (Set.range L) := by
-  rw [NormedSpace.isVonNBounded_iff, isBounded_iff_forall_norm_le]
+  refine NormedSpace.isVonNBounded_of_isBounded K (isBounded_iff_forall_norm_le.mpr ?_)
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
   refine ⟨∑ m ∈ s, ‖L m‖, ?_⟩
   rintro _ ⟨x, rfl⟩
