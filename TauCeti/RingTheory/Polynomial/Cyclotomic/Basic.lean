@@ -35,7 +35,10 @@ Over a nonzero ring, `Polynomial.cyclotomic_eq_one_iff` records that `Φ_n = 1` 
 `n = 0`, and `Polynomial.isUnit_cyclotomic_iff` that `Φ_n` with `n ≠ 0` is a unit only over the
 zero ring. In characteristic `p`, `Polynomial.cyclotomic_mul_prime_pow_eq_pow_of_dvd` gives
 `Φ_{n p ^ e} = Φ_n ^ (p ^ e)` when `p ∣ n`, complementing Mathlib's
-`Polynomial.cyclotomic_mul_prime_pow_eq` for `p ∤ n`.
+`Polynomial.cyclotomic_mul_prime_pow_eq` for `p ∤ n`. Such identities over `ℤ / p` become
+congruences modulo `p` over every ring by `Polynomial.C_dvd_cyclotomic_sub_pow_of_zmod_eq`. Modulo
+an ideal of `R[X]` containing `Φ_k`, the class of `X` is a root of `Φ_k`
+(`Polynomial.isRoot_cyclotomic_mk_X`).
 
 Over any ring, `Polynomial.monic_cyclotomic_comp_X_add_one` and
 `Polynomial.natDegree_cyclotomic_comp_X_add_one` record that the shifted cyclotomic polynomial
@@ -140,6 +143,20 @@ theorem cyclotomic_mul_prime_pow_eq_pow_of_dvd (R : Type*) [Ring R] {n p : ℕ} 
   | succ e ih =>
     rw [pow_succ, ← mul_assoc, cyclotomic_mul_prime_dvd_eq_pow R (hpn.mul_right _), ih, ← pow_mul]
 
+/-- An identity `Φ_m = Φ_n ^ d` over `ℤ / p` gives the congruence `Φ_m ≡ Φ_n ^ d (mod p)` over
+every ring. -/
+theorem C_dvd_cyclotomic_sub_pow_of_zmod_eq {m n d p : ℕ}
+    (h : cyclotomic m (ZMod p) = cyclotomic n (ZMod p) ^ d) :
+    C (p : R) ∣ cyclotomic m R - cyclotomic n R ^ d := by
+  have hℤ : C (p : ℤ) ∣ cyclotomic m ℤ - cyclotomic n ℤ ^ d := by
+    rw [C_dvd_iff_dvd_coeff]
+    intro i
+    rw [← map_cyclotomic_int m, ← map_cyclotomic_int n, ← Polynomial.map_pow] at h
+    have hi := congr_arg (fun q ↦ q.coeff i) h
+    simp only [coeff_map, eq_intCast] at hi
+    rw [coeff_sub, ← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub, hi, sub_self]
+  simpa [Polynomial.map_sub, Polynomial.map_pow] using Polynomial.map_dvd (Int.castRingHom R) hℤ
+
 /-- `Φ_n(X + 1)` is monic. -/
 theorem monic_cyclotomic_comp_X_add_one (n : ℕ) : ((cyclotomic n R).comp (X + 1)).Monic := by
   simpa using (cyclotomic.monic n R).comp_X_add_C 1
@@ -165,6 +182,15 @@ theorem cyclotomic_comp_X_add_one_dvd {m n : ℕ} (h : m ∣ n) :
   simpa [Polynomial.map_comp] using _root_.map_dvd (mapRingHom (Int.castRingHom R)) hZ
 
 end Ring
+
+/-- Modulo an ideal of `R[X]` containing `Φ_k`, the class of `X` is a root of `Φ_k`. -/
+theorem isRoot_cyclotomic_mk_X {R : Type*} [CommRing R] {M : Ideal R[X]} {k : ℕ}
+    (hk : cyclotomic k R ∈ M) : (cyclotomic k (R[X] ⧸ M)).IsRoot (Ideal.Quotient.mk M X) := by
+  -- `Φ_k` over `R[X] / M` is the image of `Φ_k` over `R`; evaluating it at the class of `X` gives
+  -- the class of `Φ_k` (`Polynomial.eval₂_algebraMap_X`), which vanishes.
+  rw [IsRoot.def, ← map_cyclotomic k (algebraMap R (R[X] ⧸ M)), eval_map]
+  simpa [Ideal.Quotient.eq_zero_iff_mem.2 hk] using
+    eval₂_algebraMap_X (cyclotomic k R) (Ideal.Quotient.mkₐ R M)
 
 /-- Over a commutative `ℚ`-algebra, the cyclotomic polynomials `Φ_m` and `Φ_n` are coprime for
 `m ≠ n`. -/

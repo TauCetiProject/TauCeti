@@ -63,8 +63,10 @@ cyclotomic completions `R[q]^{m, n}` and `R[q]^{n}`.
 
 * K. Habiro, *Cyclotomic completions of polynomial rings*, Publ. Res. Inst. Math. Sci. **40**
   (2004), Lemma 4.1, p. 1134.
-* S. Lang, *Cyclotomic fields I and II*, Graduate Texts in Mathematics **121**, the theorem on the
-  resultant of two cyclotomic polynomials, pp. 75–77.
+* F. Wagner, *q-Witt vectors and q-Hodge complexes*, arXiv:2410.23078v5, §2.1, Lemma 2.1, p. 8:
+  the quotient `R[X] / (Φ_n, Φ_{n p ^ e})` for distinct orders.
+* S. Louboutin, *Resultants of cyclotomic polynomials*, Publ. Math. Debrecen **50** (1997),
+  75–77, Lemma 1, p. 76: the value `Φ_m(1)`.
 -/
 
 public section
@@ -76,20 +78,6 @@ namespace TauCeti
 variable {R : Type*} [CommRing R]
 
 /-! ### The congruence modulo `p` -/
-
-/-- An identity `Φ_m = Φ_n ^ d` over `ℤ / p` gives the congruence `Φ_m ≡ Φ_n ^ d (mod p)` over
-every commutative ring. -/
-private theorem C_dvd_cyclotomic_sub_pow_of_zmod_eq {m n d p : ℕ}
-    (h : cyclotomic m (ZMod p) = cyclotomic n (ZMod p) ^ d) :
-    C (p : R) ∣ cyclotomic m R - cyclotomic n R ^ d := by
-  have hℤ : C (p : ℤ) ∣ cyclotomic m ℤ - cyclotomic n ℤ ^ d := by
-    rw [C_dvd_iff_dvd_coeff]
-    intro i
-    rw [← map_cyclotomic_int m, ← map_cyclotomic_int n, ← Polynomial.map_pow] at h
-    have hi := congr_arg (fun q ↦ q.coeff i) h
-    simp only [coeff_map, eq_intCast] at hi
-    rw [coeff_sub, ← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub, hi, sub_self]
-  simpa [Polynomial.map_sub, Polynomial.map_pow] using Polynomial.map_dvd (Int.castRingHom R) hℤ
 
 /-- For a prime `p ∤ n` and `e ≠ 0`, `Φ_{n p ^ e} ≡ Φ_n ^ (p ^ e - p ^ (e - 1)) (mod p)`. -/
 theorem C_dvd_cyclotomic_mul_prime_pow_sub_pow_of_not_dvd {n p e : ℕ} (hp : p.Prime)
@@ -137,7 +125,7 @@ private theorem exists_C_dvd_cyclotomic_mul_prime_pow_sub_pow (n : ℕ) {p e : �
     exact Nat.sub_ne_zero_of_lt (Nat.pow_lt_pow_right hp.one_lt (Nat.sub_lt
       (Nat.pos_of_ne_zero he) one_pos))
 
-/-- For a prime `p` and `e ≠ 0`, `(Φ_n, Φ_{n p ^ e}) = (p, Φ_n)` in `R[X]`. -/
+/-- For a prime `p` and `e ≠ 0`, `(Φ_n, Φ_{n p ^ e}) = (p, Φ_n)` in `R[X]` (Wagner, Lemma 2.1). -/
 theorem span_cyclotomic_mul_prime_pow_eq (n : ℕ) {p e : ℕ} (hp : p.Prime) (he : e ≠ 0) :
     Ideal.span {cyclotomic n R, cyclotomic (n * p ^ e) R} =
       Ideal.span {C (p : R), cyclotomic n R} := by
@@ -166,16 +154,21 @@ private theorem span_cyclotomic_mul_prime_pow_eq_ker (n : ℕ) {p e : ℕ} (hp :
       RingHom.ker ((Ideal.Quotient.mk (Ideal.span {cyclotomic n (R ⧸ Ideal.span {(p : R)})})).comp
         (mapRingHom (Ideal.Quotient.mk (Ideal.span {(p : R)})))) := by
   set g := mapRingHom (Ideal.Quotient.mk (Ideal.span {(p : R)}))
-  have himg : Ideal.span {cyclotomic n (R ⧸ Ideal.span {(p : R)})} =
-      (Ideal.span {cyclotomic n R}).map g := by
+  -- The kernel is the preimage under `g` of the image of `(Φ_n)`.
+  have hker : RingHom.ker ((Ideal.Quotient.mk
+      (Ideal.span {cyclotomic n (R ⧸ Ideal.span {(p : R)})})).comp g) =
+      ((Ideal.span {cyclotomic n R}).map g).comap g := by
+    rw [← RingHom.comap_ker, Ideal.mk_ker]
     simp [g, Ideal.map_span]
-  rw [← RingHom.comap_ker, Ideal.mk_ker, span_cyclotomic_mul_prime_pow_eq n hp he,
-    Ideal.span_insert, sup_comm, himg,
-    Ideal.comap_map_of_surjective' _ (map_surjective _ Ideal.Quotient.mk_surjective),
-    Polynomial.ker_mapRingHom, Ideal.mk_ker, Ideal.map_span, Set.image_singleton]
+  -- Pulling back along the surjection `g` adds its kernel `(p)`.
+  have hcomap : ((Ideal.span {cyclotomic n R}).map g).comap g =
+      Ideal.span {cyclotomic n R} ⊔ RingHom.ker g :=
+    Ideal.comap_map_of_surjective' _ (map_surjective _ Ideal.Quotient.mk_surjective) _
+  rw [hker, hcomap, span_cyclotomic_mul_prime_pow_eq n hp he, Ideal.span_insert, sup_comm]
+  simp [g, Polynomial.ker_mapRingHom, Ideal.map_span]
 
 /-- For a prime `p` and `e ≠ 0`, the quotient `R[X] / (Φ_n, Φ_{n p ^ e})` is
-`(R / p)[X] / (Φ_n)`, by reduction of coefficients modulo `p`. -/
+`(R / p)[X] / (Φ_n)`, by reduction of coefficients modulo `p` (Wagner, Lemma 2.1). -/
 noncomputable def quotientSpanCyclotomicMulPrimePowEquiv (n : ℕ) {p e : ℕ} (hp : p.Prime)
     (he : e ≠ 0) :
     R[X] ⧸ Ideal.span {cyclotomic n R, cyclotomic (n * p ^ e) R} ≃+*
@@ -195,15 +188,6 @@ theorem quotientSpanCyclotomicMulPrimePowEquiv_mk (n : ℕ) {p e : ℕ} (hp : p.
     RingHom.quotientKerEquivOfSurjective_apply_mk]
 
 /-! ### Comaximality -/
-
-/-- Modulo an ideal of `R[X]` containing `Φ_k`, the class of `X` is a root of `Φ_k`. -/
-private theorem isRoot_cyclotomic_mk_X {M : Ideal R[X]} {k : ℕ}
-    (hk : cyclotomic k R ∈ M) :
-    (cyclotomic k (R[X] ⧸ M)).IsRoot (Ideal.Quotient.mk M X) := by
-  have h : Ideal.Quotient.mk M (cyclotomic k R) = 0 := Ideal.Quotient.eq_zero_iff_mem.2 hk
-  rw [← Ideal.Quotient.mkₐ_eq_mk R, ← aeval_X_left_apply (cyclotomic k R), ← aeval_algHom_apply,
-    aeval_def, eval₂_eq_eval_map, map_cyclotomic] at h
-  exact h
 
 /-- Distinct orders such that neither is the other times a nontrivial prime power, that is, with
 adjacency index one, have comaximal cyclotomic polynomials over every commutative ring. -/
@@ -249,16 +233,18 @@ theorem isCoprime_cyclotomic_mul_prime_pow_iff {n p e : ℕ} (hn : n ≠ 0) (hp 
   rw [← Ideal.isCoprime_span_singleton_iff, Ideal.isCoprime_iff_sup_eq, ← Ideal.span_insert,
     span_cyclotomic_mul_prime_pow_eq n hp he]
   constructor
-  · -- Reducing modulo `p` turns `(p, Φ_n) = R[X]` into `Φ_n` being a unit over `R / p`.
-    intro h
+  · intro h
     set I := Ideal.span {(p : R)}
-    have h' := congr_arg (Ideal.map (mapRingHom (Ideal.Quotient.mk I))) h
-    have hC : (Ideal.Quotient.mk I) p = 0 := Ideal.Quotient.eq_zero_iff_mem.2
-      (Ideal.subset_span rfl)
-    rw [Ideal.map_top, Ideal.map_span, Set.image_pair, coe_mapRingHom, map_C, hC, C_0,
-      Ideal.span_insert_zero, map_cyclotomic, Ideal.span_singleton_eq_top,
-      isUnit_cyclotomic_iff hn, Ideal.Quotient.subsingleton_iff] at h'
-    exact Ideal.span_singleton_eq_top.1 h'
+    have hC : (p : (R ⧸ I)[X]) = 0 := by
+      rw [← C_eq_natCast, ← map_natCast (Ideal.Quotient.mk I),
+        Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span rfl), C_0]
+    -- Reducing coefficients modulo `p` kills `p`, so `Φ_n` is a unit over `R / p`.
+    have h' : IsUnit (cyclotomic n (R ⧸ I)) := by
+      simpa [Ideal.map_span, Set.image_pair, hC, Ideal.map_top, Ideal.span_singleton_eq_top] using
+        congr_arg (Ideal.map (mapRingHom (Ideal.Quotient.mk I))) h
+    -- Since `n ≠ 0`, this forces `R / p` to be the zero ring, so `p` is a unit.
+    have hsub : Subsingleton (R ⧸ I) := (isUnit_cyclotomic_iff hn).1 h'
+    exact Ideal.span_singleton_eq_top.1 (Ideal.Quotient.subsingleton_iff.1 hsub)
   · intro h
     exact top_le_iff.1 ((Ideal.span_singleton_eq_top.2 (h.map C)).symm.le.trans
       (Ideal.span_mono (by simp)))
