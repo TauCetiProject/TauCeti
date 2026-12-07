@@ -59,6 +59,8 @@ restriction. Inflation, the other named instance, is in
   classes induced by a compatible pair.
 * `TauCeti.NonabelianH1.congr`: the bijection of classes induced by a bijection of cocycles that
   preserves and reflects the cohomology relation.
+* `TauCeti.NonabelianH1.Cocycle.mapEquiv` and `TauCeti.NonabelianH1.mapEquiv`: the bijections of
+  cocycles and of classes induced by an equivariant isomorphism of topological coefficient groups.
 * `TauCeti.NonabelianH1.Cocycle.liftOfMemRange`: a cocycle with values in the range of an
   equivariant topological embedding, as a cocycle of its source.
 * `TauCeti.NonabelianH1.res`: restriction to a subgroup.
@@ -423,6 +425,54 @@ theorem congr_symm_mk (e : Cocycle G A ≃ Cocycle G' A')
   (rfl)
 
 end Map
+
+section MapEquiv
+
+variable {A' : Type*} [Group A'] [TopologicalSpace A'] [MulDistribMulAction G A']
+  (e : A ≃ₜ* A') (he : ∀ (g : G) (a : A), e (g • a) = g • e a)
+
+/-- An equivariant isomorphism of topological coefficient groups `e : A ≃ₜ* A'` identifies the
+cocycles with values in `A` with those with values in `A'`, by composition with `e`. -/
+def Cocycle.mapEquiv : Cocycle G A ≃ Cocycle G A' where
+  toFun := Cocycle.map (ContinuousMonoidHom.id G) e.toContinuousMonoidHom he
+  invFun := Cocycle.map (ContinuousMonoidHom.id G) e.symm.toContinuousMonoidHom fun g a ↦
+    e.injective (by simp [he])
+  left_inv f := Cocycle.ext fun g ↦ e.symm_apply_apply (f g)
+  right_inv f := Cocycle.ext fun g ↦ e.apply_symm_apply (f g)
+
+@[simp]
+theorem Cocycle.mapEquiv_apply (f : Cocycle G A) (g : G) :
+    Cocycle.mapEquiv e he f g = e (f g) :=
+  (rfl)
+
+@[simp]
+theorem Cocycle.mapEquiv_symm_apply (f : Cocycle G A') (g : G) :
+    (Cocycle.mapEquiv e he).symm f g = e.symm (f g) :=
+  (rfl)
+
+/-- The bijection `H¹(G, A) ≃ H¹(G, A')` induced by an equivariant isomorphism of topological
+coefficient groups `e : A ≃ₜ* A'`. -/
+def mapEquiv : NonabelianH1 G A ≃ NonabelianH1 G A' :=
+  congr (Cocycle.mapEquiv e he) fun _ _ ↦
+    ⟨fun ⟨a, ha⟩ ↦ ⟨e a, fun g ↦ by simp [ha, he]⟩,
+      fun ⟨a, ha⟩ ↦ ⟨e.symm a, fun g ↦ e.injective (by simpa [he] using ha g)⟩⟩
+
+@[simp]
+theorem mapEquiv_mk (f : Cocycle G A) : mapEquiv e he (mk f) = mk (Cocycle.mapEquiv e he f) :=
+  (rfl)
+
+@[simp]
+theorem mapEquiv_symm_mk (f : Cocycle G A') :
+    (mapEquiv e he).symm (mk f) = mk ((Cocycle.mapEquiv e he).symm f) :=
+  (rfl)
+
+/-- The bijection induced by a coefficient isomorphism preserves the base point. -/
+@[simp]
+theorem mapEquiv_one : mapEquiv e he 1 = 1 := by
+  rw [one_def, mapEquiv_mk]
+  exact congrArg mk (Cocycle.ext fun _ ↦ by simp)
+
+end MapEquiv
 
 section Lift
 
