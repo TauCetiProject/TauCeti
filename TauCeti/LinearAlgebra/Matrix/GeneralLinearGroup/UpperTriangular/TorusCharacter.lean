@@ -14,6 +14,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.Group.Pi.Lemmas
 import Mathlib.Data.Fin.Rev
 import Mathlib.Order.Interval.Finset.Fin
+import Mathlib.Tactic.Abel
 
 /-!
 # Modulus-normalized characters of the diagonal torus of `GL_m`
@@ -147,15 +148,10 @@ theorem normalizedTorusChar_comp_swap_stepTorus {m G A : Type*} [Fintype m] [Lin
     rw [hf, Finset.card_insert_of_notMem (by simp)]
   rw [normalizedTorusChar_comp_swap δ θ hcov, stepTorus_of_lt _ hcov.lt,
     stepTorus_of_not_lt _ (lt_irrefl j), map_one, div_one, hw_swap, map_mul, map_mul,
-    normalizedTorusChar_mulSingle, normalizedTorusChar_mulSingle, map_inv, map_inv, hcard,
-    pow_succ, inv_pow]
-  calc normalizedTorusChar δ θ (stepTorus ϖ j) * (θ j ϖ * δ ϖ ^ #(Finset.univ.filter (j < ·))) *
-        ((θ i ϖ)⁻¹ * ((δ ϖ ^ #(Finset.univ.filter (j < ·)))⁻¹ * (δ ϖ)⁻¹)) * δ ϖ * θ i ϖ
-      = normalizedTorusChar δ θ (stepTorus ϖ j) * θ j ϖ *
-          (δ ϖ ^ #(Finset.univ.filter (j < ·)) * (δ ϖ ^ #(Finset.univ.filter (j < ·)))⁻¹) *
-          ((δ ϖ)⁻¹ * δ ϖ) * ((θ i ϖ)⁻¹ * θ i ϖ) := by ac_rfl
-    _ = normalizedTorusChar δ θ (stepTorus ϖ j) * θ j ϖ := by
-      simp only [mul_inv_cancel, inv_mul_cancel, mul_one]
+    normalizedTorusChar_mulSingle, normalizedTorusChar_mulSingle, hcard]
+  apply Additive.ofMul.injective
+  simp only [ofMul_mul, ofMul_inv, ofMul_pow, map_inv, pow_succ, smul_neg]
+  abel
 
 private theorem normalizedTorusChar_comp_swap_stepTorus_ne_mul {m G R : Type*} [Fintype m]
     [LinearOrder m] [CommGroup G] [CommRing R] (δ : G →* Rˣ) (θ : m → G →* Rˣ) {i j : m}
