@@ -287,27 +287,10 @@ theorem evalAdjunctionComp_toPath_cons_toPath {a b c d : B}
       (@Path.cons B (adjunctionQuiver B) _ _ _
         (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₂) F₃) =
       @CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃ := by
-  apply Iso.ext
-  have ha := Path.evalAdjunctionComp_assoc_hom
-    (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₁)
-    (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₂)
-    (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₃)
-  erw [Path.evalAdjunctionComp_cons_toPath, Path.evalAdjunctionComp_cons_toPath,
-    Path.evalAdjunctionComp_cons_toPath, Iso.refl_hom, eqToHom_refl] at ha
-  -- Rewriting evalAdjunction_toPath at ha has an ill-typed motive: evalAdjunctionComp
-  -- still has the original singleton as a dependent endpoint. simp only also leaves
-  -- those evaluations unchanged. Compute the endpoints and concatenations together.
-  change 𝟙 ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) ≫
-      (Path.evalAdjunctionComp (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₁)
-        (@Path.cons B (adjunctionQuiver B) _ _ _
-          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₂) F₃)).hom ≫
-        F₁ ◁ 𝟙 (F₂ ≫ F₃ : (⟨b⟩ : Adj B) ⟶ ⟨d⟩) =
-    𝟙 ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) ≫
-      𝟙 (F₁ ≫ F₂ : (⟨a⟩ : Adj B) ⟶ ⟨c⟩) ▷ F₃ ≫
-        (@CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom at ha
-  simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp] at ha
-  erw [Category.comp_id] at ha
-  exact ha
+  dsimp only [evalAdjunctionComp]
+  erw [eqToIso_refl, Iso.refl_trans, evalComp_cons_toPath_cons]
+  -- The singleton path evaluation computes to F₁ definitionally in Adj B.
+  rfl
 
 section LeftComponent
 

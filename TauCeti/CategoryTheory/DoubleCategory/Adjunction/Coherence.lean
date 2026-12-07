@@ -86,9 +86,8 @@ theorem horizontalEvaluation_rightReductionIso {a b c d : B}
         ((horizontalRepresentation B).rightReductionIso f g h) =
       α_ f g h := by
   apply Iso.ext
-  have he : Path.evalComp f.toPath (g.toPath.cons h) = α_ f g h := by
-    apply Iso.ext
-    simp [Path.evalComp_cons, Path.evalCons_nil, Quiver.Hom.toPath]
+  have he : Path.evalComp f.toPath (g.toPath.cons h) = α_ f g h :=
+    Path.evalComp_cons_toPath_cons Path.nil f g h
   have he' : Path.evalComp f.toPath (g ≫ h).toPath = Iso.refl (f ≫ g ≫ h) :=
     (Path.evalComp_toPath f.toPath (g ≫ h)).trans (Path.evalCons_cons Path.nil f (g ≫ h))
   rw [Functor.mapIso_hom, HorizontalRepresentation.rightReductionIso_hom]
