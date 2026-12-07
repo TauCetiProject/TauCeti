@@ -42,7 +42,8 @@ product `TauCeti.DeligneProduct`, an additive envelope in which a split simple f
   to a member;
 * `TauCeti.IsSplitSimpleFamily.simpleClassesEquiv`: the bijection `ι ≃ SimpleClasses C`;
 * `TauCeti.IsSplitSimpleFamily.homFunctor`: the functor `X ↦ (i ↦ (S i ⟶ X))` to graded
-  finite-dimensional vector spaces, fully faithful with image the finitely supported objects;
+  finitely generated modules, fully faithful over any commutative ring, and over a field an
+  equivalence onto the finitely supported graded finite-dimensional vector spaces;
 * `TauCeti.IsSplitSimpleFamily.abelian`: the abelian structure on `C` with the given addition of
   morphisms (`TauCeti.IsSplitSimpleFamily.abelian_toPreadditive`);
 * `TauCeti.IsSplitSimpleFamily.isFiniteSemisimpleCategory`: `C` is finite semisimple for every
@@ -127,6 +128,7 @@ def simpleClassesEquiv : ι ≃ SimpleClasses C :=
       exact ⟨e⟩
 
 /-- The simple class indexed by `i` is the class of `S i`. -/
+@[simp]
 theorem simpleClassesEquiv_apply (i : ι) :
     hS.simpleClassesEquiv i = (have := hS.simple i; SimpleClasses.classOf (S i)) :=
   (rfl)
@@ -137,9 +139,19 @@ theorem nonempty_iso_simpleClassesEquiv_repr (i : ι) :
   have := hS.simple i
   ⟨SimpleClasses.classOfReprIso (S i)⟩
 
+end Field
+
+section CommRing
+
+variable {k : Type w} [CommRing k]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear k C] [HasFiniteBiproducts C]
+variable {ι : Type*} {S : ι → C} (hS : IsSplitSimpleFamily k S)
+include hS
+
 variable (k) in
-/-- The functor sending `X` to the `ι`-graded family of finite-dimensional vector spaces
-`S i ⟶ X`, acting on morphisms by postcomposition. -/
+/-- The functor sending `X` to the `ι`-graded family of finitely generated `k`-modules
+`S i ⟶ X`, acting on morphisms by postcomposition. Over a field these are finite-dimensional
+vector spaces. -/
 @[expose]
 def homFunctor : C ⥤ GradedObject ι (FGModuleCat.{v} k) where
   obj X i := ⟨ModuleCat.of k (S i ⟶ X), (ModuleCat.isFG_iff _).2 (hS.free_finite_hom i X).2⟩
@@ -215,6 +227,15 @@ theorem homFunctor_obj_hasFiniteSupport (X : C) :
   refine (GradedObject.hasFiniteSupport_iff _).2 ⟨s, fun i hi ↦ ?_⟩
   rw [FGModuleCat.isZero_iff_subsingleton]
   exact ⟨fun a b ↦ (hs i hi a).trans (hs i hi b).symm⟩
+
+end CommRing
+
+section Field
+
+variable {k : Type w} [Field k]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear k C] [HasFiniteBiproducts C]
+variable {ι : Type*} {S : ι → C} (hS : IsSplitSimpleFamily k S)
+include hS
 
 /-- Every finitely supported family of finite-dimensional vector spaces is in the image of
 `homFunctor`. -/
