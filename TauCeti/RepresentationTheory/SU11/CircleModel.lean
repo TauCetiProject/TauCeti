@@ -31,7 +31,8 @@ multiplier cocycle for the associated left action `g • θ = circleAct g⁻¹ �
 
 * `TauCeti.SU11.circleDenominator`, `TauCeti.SU11.diskAct`: the denominator
   `b z + conj a` and the fractional linear map `z ↦ (a z + conj b) / (b z + conj a)` of `g` on
-  complex numbers, which maps the closed unit disc and the unit circle to themselves.
+  complex numbers. The map preserves the unit circle, and its denominator does not vanish on
+  the closed unit disc.
 * `TauCeti.SU11.circleAct`: the right action on angles, and `TauCeti.SU11.circleMulAction` the
   scoped left action `g • θ = circleAct g⁻¹ θ`.
 * `TauCeti.SU11.principalMultiplier`, `TauCeti.SU11.principalAction`: the principal-series
