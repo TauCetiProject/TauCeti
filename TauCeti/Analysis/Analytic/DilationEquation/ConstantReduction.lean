@@ -7,35 +7,37 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Normed.Algebra.Basic
+public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.Analytic.TaylorSeries
-import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 
 /-!
 # Nonresonant constant reduction for a contracting dilation
 
-A system `Y(qz) = A(z) Y(z)` with `A` analytic at zero and `C = A(0)` invertible admits an
-analytic gauge `H` from `C` to `A` when `‖q‖ < 1` and the coefficient operators
+A system `Y(qz) = F(z) Y(z)` with `F` analytic at zero and `C = F(0)` invertible admits an
+analytic gauge `H` from `C` to `F` when `‖q‖ < 1` and the coefficient operators
 `X ↦ q ^ m • (X * C) - C * X` are bijective in every positive degree. The gauge with `H(0) = 1`
 is unique as a germ. The proof applies to matrices and, more generally, to complete normed
 algebras.
 
 The coefficient operators converge to negative left multiplication by `C`. Their inverses are
 therefore bounded uniformly in the degree. On a sufficiently small disc the weighted sum of
-positive-degree coefficient norms of `A` is small enough to control the gauge recurrence.
+positive-degree coefficient norms of `F` is small enough to control the gauge recurrence.
 
 The coefficient comparison uses `HasFPowerSeriesAt.coeff_mul` for the Cauchy product and
 `TauCeti.taylorSeries_inj` to identify analytic germs from their coefficients.
 
 ## Main results
 
-* `HasFPowerSeriesAt.eventually_gauge_comp_mul_eq_mul_iff` characterizes the horizontal equation
+* `HasFPowerSeriesAt.eventually_comp_mul_mul_eq_mul_iff` characterizes the horizontal equation
   by its coefficients.
-* `AnalyticAt.exists_gauge_comp_mul_eq_mul` constructs the normalized gauge and shows that its
+* `AnalyticAt.exists_comp_mul_mul_eq_mul` constructs the normalized gauge and shows that its
   inverse is analytic near zero.
-* `AnalyticAt.eventuallyEq_of_gauge_comp_mul_eq_mul` gives uniqueness for a fixed initial
+* `AnalyticAt.eventuallyEq_of_comp_mul_mul_eq_mul` gives uniqueness for a fixed initial
   value.
+* `TauCeti.constantReductionCoeff` gives the normalized coefficient recurrence, and
+  `TauCeti.le_radius_constantReductionCoeff` bounds its convergence radius from below.
 
 ## References
 
@@ -55,17 +57,21 @@ namespace TauCeti
 variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A]
 
 /-- The coefficient operator in degree `n + 1` of the constant-reduction equation. -/
-private def gaugeOperator (q : 𝕜) (C : A) (n : ℕ) : A →L[𝕜] A :=
+def constantReductionOperator (q : 𝕜) (C : A) (n : ℕ) : A →L[𝕜] A :=
   q ^ (n + 1) • (ContinuousLinearMap.mul 𝕜 A).flip C - ContinuousLinearMap.mul 𝕜 A C
 
-private theorem gaugeOperator_apply (q : 𝕜) (C X : A) (n : ℕ) :
-    gaugeOperator q C n X = q ^ (n + 1) • (X * C) - C * X := by
-  simp [gaugeOperator, ContinuousLinearMap.mul_apply']
+/-- Evaluation of the degree-`n + 1` constant-reduction coefficient operator. -/
+@[simp]
+theorem constantReductionOperator_apply (q : 𝕜) (C X : A) (n : ℕ) :
+    constantReductionOperator q C n X = q ^ (n + 1) • (X * C) - C * X := by
+  simp [constantReductionOperator, ContinuousLinearMap.mul_apply']
 
-/-- Uniformly bound the inverses of all positive-degree coefficient operators. -/
-private theorem bddAbove_norm_inverse_gaugeOperator [CompleteSpace A] {q : 𝕜} (hq : ‖q‖ < 1)
-    {C : A} (hC : IsUnit C) :
-    BddAbove (Set.range fun n : ℕ ↦ ‖Ring.inverse (gaugeOperator q C n)‖) := by
+/-- For a contracting dilation with invertible constant term, the norms of the inverses of the
+positive-degree coefficient operators are bounded uniformly in the degree. Here `Ring.inverse`
+assigns zero at nonunits. -/
+theorem bddAbove_norm_inverse_constantReductionOperator [CompleteSpace A] {q : 𝕜}
+    (hq : ‖q‖ < 1) {C : A} (hC : IsUnit C) :
+    BddAbove (Set.range fun n : ℕ ↦ ‖Ring.inverse (constantReductionOperator q C n)‖) := by
   let L : A →L[𝕜] A := -ContinuousLinearMap.mul 𝕜 A C
   have hL : IsUnit L := by
     have hmul : IsUnit (ContinuousLinearMap.mul 𝕜 A C) := by
@@ -77,35 +83,50 @@ private theorem bddAbove_norm_inverse_gaugeOperator [CompleteSpace A] {q : 𝕜}
     exact hmul.neg
   have hpow : Tendsto (fun n : ℕ ↦ q ^ (n + 1)) atTop (𝓝 0) :=
     (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq).comp (tendsto_add_atTop_nat 1)
-  have hlim : Tendsto (gaugeOperator q C) atTop (𝓝 L) := by
-    unfold gaugeOperator
+  have hlim : Tendsto (constantReductionOperator q C) atTop (𝓝 L) := by
+    unfold constantReductionOperator
     simpa [L] using
       (hpow.smul_const ((ContinuousLinearMap.mul 𝕜 A).flip C)).sub_const
         (ContinuousLinearMap.mul 𝕜 A C)
-  have hlim' : Tendsto (gaugeOperator q C) atTop (𝓝 (hL.unit : A →L[𝕜] A)) := by
+  have hlim' : Tendsto (constantReductionOperator q C) atTop (𝓝 (hL.unit : A →L[𝕜] A)) := by
     rwa [IsUnit.unit_spec]
   exact ((NormedRing.inverse_continuousAt hL.unit).tendsto.comp hlim').norm.bddAbove_range
 
-/-- Solve the coefficient recurrence using the inverse operators. -/
-private def gaugeCoeff (B : ℕ → A →L[𝕜] A) (a : ℕ → A) : ℕ → A
+/-- The normalized constant-reduction coefficients, with `a` the input coefficients and
+`B n` the inverse operator used to compute the coefficient in degree `n + 1`. -/
+def constantReductionCoeff (B : ℕ → A →L[𝕜] A) (a : ℕ → A) : ℕ → A
   | 0 => 1
-  | n + 1 => B n (∑ j ∈ range (n + 1), a (j + 1) * gaugeCoeff B a (n - j))
+  | n + 1 => B n (∑ j ∈ range (n + 1), a (j + 1) * constantReductionCoeff B a (n - j))
 termination_by n => n
 decreasing_by exact Nat.lt_succ_of_le (Nat.sub_le _ _)
 
-/-- The small weighted coefficient sum majorizes the gauge recurrence. -/
-private theorem norm_gaugeCoeff_mul_pow_le (B : ℕ → A →L[𝕜] A) {K : ℝ}
+/-- The normalized constant-reduction coefficient in degree zero is one. -/
+@[simp]
+theorem constantReductionCoeff_zero (B : ℕ → A →L[𝕜] A) (a : ℕ → A) :
+    constantReductionCoeff B a 0 = 1 := by rw [constantReductionCoeff]
+
+/-- The constant-reduction coefficient in degree `n + 1` is obtained by applying `B n` to the
+convolution of the positive-degree input coefficients with the preceding gauge coefficients. -/
+@[simp]
+theorem constantReductionCoeff_succ (B : ℕ → A →L[𝕜] A) (a : ℕ → A) (n : ℕ) :
+    constantReductionCoeff B a (n + 1) =
+      B n (∑ j ∈ range (n + 1), a (j + 1) * constantReductionCoeff B a (n - j)) := by
+  rw [constantReductionCoeff]
+
+/-- If the operator norm bound times each weighted partial sum of positive-degree input
+coefficients is at most one, the weighted gauge coefficients are bounded by `‖(1 : A)‖`. -/
+theorem norm_constantReductionCoeff_mul_pow_le (B : ℕ → A →L[𝕜] A) {K : ℝ}
     (hB : ∀ n, ‖B n‖ ≤ K) (a : ℕ → A) (r : ℝ≥0)
     (ha : ∀ n : ℕ, K * (∑ j ∈ range (n + 1), ‖a (j + 1)‖ * (r : ℝ) ^ (j + 1)) ≤ 1)
-    (n : ℕ) : ‖gaugeCoeff B a n‖ * (r : ℝ) ^ n ≤ ‖(1 : A)‖ := by
+    (n : ℕ) : ‖constantReductionCoeff B a n‖ * (r : ℝ) ^ n ≤ ‖(1 : A)‖ := by
   have hK : 0 ≤ K := (norm_nonneg (B 0)).trans (hB 0)
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     rcases n with _ | n
-    · simp [gaugeCoeff]
-    rw [gaugeCoeff]
+    · simp
+    rw [constantReductionCoeff_succ]
     calc
-      _ ≤ K * (∑ j ∈ range (n + 1), ‖a (j + 1) * gaugeCoeff B a (n - j)‖) *
+      _ ≤ K * (∑ j ∈ range (n + 1), ‖a (j + 1) * constantReductionCoeff B a (n - j)‖) *
           (r : ℝ) ^ (n + 1) := by
         refine mul_le_mul_of_nonneg_right (((B n).le_opNorm _).trans ?_) (by positivity)
         exact mul_le_mul (hB n) (norm_sum_le _ _) (norm_nonneg _) hK
@@ -114,10 +135,10 @@ private theorem norm_gaugeCoeff_mul_pow_le (B : ℕ → A →L[𝕜] A) {K : ℝ
         refine mul_le_mul_of_nonneg_left (sum_le_sum fun j hj ↦ ?_) hK
         have hj' := mem_range.mp hj
         calc
-          _ ≤ (‖a (j + 1)‖ * ‖gaugeCoeff B a (n - j)‖) * (r : ℝ) ^ (n + 1) := by
+          _ ≤ (‖a (j + 1)‖ * ‖constantReductionCoeff B a (n - j)‖) * (r : ℝ) ^ (n + 1) := by
             exact mul_le_mul_of_nonneg_right (norm_mul_le _ _) (by positivity)
           _ = (‖a (j + 1)‖ * (r : ℝ) ^ (j + 1)) *
-              (‖gaugeCoeff B a (n - j)‖ * (r : ℝ) ^ (n - j)) := by
+              (‖constantReductionCoeff B a (n - j)‖ * (r : ℝ) ^ (n - j)) := by
             have hexponent : n + 1 = j + 1 + (n - j) := by omega
             conv_lhs => rw [hexponent, pow_add]
             ring
@@ -126,30 +147,31 @@ private theorem norm_gaugeCoeff_mul_pow_le (B : ℕ → A →L[𝕜] A) {K : ℝ
         rw [← mul_assoc]
         simpa only [one_mul] using mul_le_mul_of_nonneg_right (ha n) (norm_nonneg (1 : A))
 
-/-- The gauge recurrence has positive convergence radius. -/
-private theorem radius_pos_gaugeCoeff (p : FormalMultilinearSeries 𝕜 𝕜 A) (hp : 0 < p.radius)
-    (B : ℕ → A →L[𝕜] A) {K : ℝ} (hB : ∀ n, ‖B n‖ ≤ K) :
-    0 < (mkPiRingSeries 𝕜 (gaugeCoeff B p.coeff)).radius := by
+/-- A bound `S` on the weighted sum of positive-degree input coefficients at radius `s`,
+together with an operator norm bound `K`, gives the gauge radius lower bound
+`(1 + K * S)⁻¹ * s`. The same bounds give a common radius for a family of inputs. -/
+theorem le_radius_constantReductionCoeff (p : FormalMultilinearSeries 𝕜 𝕜 A)
+    (B : ℕ → A →L[𝕜] A) {K : ℝ} (hB : ∀ n, ‖B n‖ ≤ K)
+    {s : ℝ≥0} (hs : (s : ℝ≥0∞) < p.radius) {S : ℝ}
+    (hS : (∑' j : ℕ, ‖p.coeff (j + 1)‖ * (s : ℝ) ^ (j + 1)) ≤ S) :
+    ENNReal.ofReal ((1 + K * S)⁻¹ * s) ≤
+      (mkPiRingSeries 𝕜 (constantReductionCoeff B p.coeff)).radius := by
   have hK : 0 ≤ K := (norm_nonneg (B 0)).trans (hB 0)
-  obtain ⟨s, hs, hsp⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hp
   have hsum : Summable (fun j : ℕ ↦ ‖p.coeff (j + 1)‖ * (s : ℝ) ^ (j + 1)) := by
     simpa only [p.norm_apply_eq_norm_coef] using
-      (summable_nat_add_iff 1).2 (p.summable_norm_mul_pow hsp)
-  let S : ℝ := ∑' j : ℕ, ‖p.coeff (j + 1)‖ * (s : ℝ) ^ (j + 1)
-  have hS : 0 ≤ S := tsum_nonneg fun _ ↦ by positivity
+      (summable_nat_add_iff 1).2 (p.summable_norm_mul_pow hs)
+  have hS₀ : 0 ≤ S := (tsum_nonneg fun _ ↦ by positivity).trans hS
   let t : ℝ≥0 := ⟨(1 + K * S)⁻¹, by positivity⟩
   have htval : (t : ℝ) = (1 + K * S)⁻¹ := rfl
-  have ht' : 0 < (t : ℝ) := by rw [htval]; positivity
-  have ht : 0 < t := by exact_mod_cast ht'
   have ht₁ : (t : ℝ) ≤ 1 := by
     rw [htval]
-    exact inv_le_one_of_one_le₀ (by linarith [mul_nonneg hK hS])
+    exact inv_le_one_of_one_le₀ (le_add_of_nonneg_right (mul_nonneg hK hS₀))
   have hle (j : ℕ) : ‖p.coeff (j + 1)‖ * ((t * s : ℝ≥0) : ℝ) ^ (j + 1) ≤
       (t : ℝ) * (‖p.coeff (j + 1)‖ * (s : ℝ) ^ (j + 1)) := by
     rw [NNReal.coe_mul, mul_pow, mul_left_comm]
     have hpow : (t : ℝ) ^ (j + 1) ≤ t := by
       rw [pow_succ]
-      exact mul_le_of_le_one_left ht'.le (pow_le_one₀ ht'.le ht₁)
+      exact mul_le_of_le_one_left t.coe_nonneg (pow_le_one₀ t.coe_nonneg ht₁)
     exact mul_le_mul_of_nonneg_right hpow (by positivity)
   have hsmall (n : ℕ) : K * (∑ j ∈ range (n + 1),
       ‖p.coeff (j + 1)‖ * ((t * s : ℝ≥0) : ℝ) ^ (j + 1)) ≤ 1 := by
@@ -160,22 +182,36 @@ private theorem radius_pos_gaugeCoeff (p : FormalMultilinearSeries 𝕜 𝕜 A) 
       _ ≤ K * ((t : ℝ) * S) := by
         rw [← mul_sum]
         gcongr
-        exact hsum.sum_le_tsum _ (fun _ _ ↦ by positivity)
+        exact (hsum.sum_le_tsum _ (fun _ _ ↦ by positivity)).trans hS
       _ ≤ 1 := by
         rw [htval]
         calc
           K * ((1 + K * S)⁻¹ * S) = (K * S) / (1 + K * S) := by ring
           _ ≤ 1 := (div_le_one (by positivity)).2 (le_add_of_nonneg_left zero_le_one)
-  have hr : 0 < ((t * s : ℝ≥0) : ℝ≥0∞) := by exact_mod_cast mul_pos ht (by exact_mod_cast hs)
-  refine hr.trans_le (FormalMultilinearSeries.le_radius_of_bound _ ‖(1 : A)‖ fun n ↦ ?_)
+  have hr : ENNReal.ofReal ((1 + K * S)⁻¹ * s) = (↑(t * s) : ℝ≥0∞) := by
+    rw [← htval, ← NNReal.coe_mul, ENNReal.ofReal_coe_nnreal]
+  rw [hr]
+  refine FormalMultilinearSeries.le_radius_of_bound _ ‖(1 : A)‖ fun n ↦ ?_
   rw [norm_mkPiRingSeries]
-  exact norm_gaugeCoeff_mul_pow_le B hB p.coeff (t * s) hsmall n
+  exact norm_constantReductionCoeff_mul_pow_le B hB p.coeff (t * s) hsmall n
+
+private theorem radius_pos_constantReductionCoeff (p : FormalMultilinearSeries 𝕜 𝕜 A)
+    (hp : 0 < p.radius) (B : ℕ → A →L[𝕜] A) {K : ℝ} (hB : ∀ n, ‖B n‖ ≤ K) :
+    0 < (mkPiRingSeries 𝕜 (constantReductionCoeff B p.coeff)).radius := by
+  obtain ⟨s, hs, hsp⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hp
+  let S : ℝ := ∑' j : ℕ, ‖p.coeff (j + 1)‖ * (s : ℝ) ^ (j + 1)
+  have hS : 0 ≤ S := tsum_nonneg fun _ ↦ by positivity
+  have hK : 0 ≤ K := (norm_nonneg (B 0)).trans (hB 0)
+  have hs₀ : 0 < (s : ℝ) := by exact_mod_cast hs
+  have hr : 0 < ENNReal.ofReal ((1 + K * S)⁻¹ * s) :=
+    ENNReal.ofReal_pos.mpr (mul_pos (inv_pos.mpr (by linarith [mul_nonneg hK hS])) hs₀)
+  exact hr.trans_le (le_radius_constantReductionCoeff p B hB hsp (le_refl S))
 
 variable {F H G : 𝕜 → A} {p u : FormalMultilinearSeries 𝕜 𝕜 A}
 
 /-- The horizontal equation from the constant system `F(0)` to `F` holds near zero exactly when
 `H(0)` commutes with `F(0)` and the positive-degree coefficient recurrence holds. -/
-theorem _root_.HasFPowerSeriesAt.eventually_gauge_comp_mul_eq_mul_iff
+theorem _root_.HasFPowerSeriesAt.eventually_comp_mul_mul_eq_mul_iff
     (hF : HasFPowerSeriesAt F p 0) (hH : HasFPowerSeriesAt H u 0) (q : 𝕜) :
     (∀ᶠ z in 𝓝 0, H (q * z) * F 0 = F z * H z) ↔
       Commute (H 0) (F 0) ∧ ∀ n : ℕ,
@@ -184,12 +220,13 @@ theorem _root_.HasFPowerSeriesAt.eventually_gauge_comp_mul_eq_mul_iff
   let dilate : 𝕜 →L[𝕜] 𝕜 := q • ContinuousLinearMap.id 𝕜 𝕜
   let rightMul := (ContinuousLinearMap.mul 𝕜 A).flip (F 0)
   let lhs := rightMul.compFormalMultilinearSeries (u.compContinuousLinearMap dilate)
-  have hd : HasFPowerSeriesAt H u (dilate 0) := by simpa only [map_zero] using hH
+  have hd : HasFPowerSeriesAt H u (dilate 0) := (map_zero dilate).symm ▸ hH
   obtain ⟨r, hr⟩ := hd.compContinuousLinearMap
-  have hL : HasFPowerSeriesAt (fun z ↦ H (q * z) * F 0) lhs 0 := by
-    refine ⟨r, ?_⟩
-    simpa [lhs, rightMul, dilate, Function.comp_def, ContinuousLinearMap.mul_apply',
-      smul_eq_mul] using rightMul.comp_hasFPowerSeriesOnBall hr
+  have hcomp : rightMul ∘ H ∘ dilate = fun z ↦ H (q * z) * F 0 := funext fun _ ↦ by
+    simp only [Function.comp_apply, rightMul, ContinuousLinearMap.flip_apply,
+      ContinuousLinearMap.mul_apply', dilate, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
+  have hL : HasFPowerSeriesAt (fun z ↦ H (q * z) * F 0) lhs 0 :=
+    ⟨r, hcomp ▸ rightMul.comp_hasFPowerSeriesOnBall hr⟩
   obtain ⟨rhs, hR⟩ := hF.analyticAt.mul hH.analyticAt
   have hLcoeff (n : ℕ) : lhs.coeff n = q ^ n • (u.coeff n * F 0) := by
     rw [ContinuousLinearMap.coeff_compFormalMultilinearSeries]
@@ -221,14 +258,13 @@ theorem _root_.HasFPowerSeriesAt.eventually_gauge_comp_mul_eq_mul_iff
   · intro h
     have hc (n : ℕ) := (hcoeff n).mp (congrArg (PowerSeries.coeff n) h)
     exact ⟨hzero.mp (hc 0), fun n ↦ (hsucc n).mp (hc (n + 1))⟩
-  · rintro ⟨hz, hs⟩
-    exact PowerSeries.ext fun
+  · exact fun ⟨hz, hs⟩ ↦ PowerSeries.ext fun
       | 0 => (hcoeff 0).mpr (hzero.mpr hz)
       | n + 1 => (hcoeff (n + 1)).mpr ((hsucc n).mpr (hs n))
 
 /-- Under positive-degree nonresonance, two analytic solutions of the horizontal equation from
 the constant system `F(0)` to `F` with the same initial value agree near zero. -/
-theorem _root_.AnalyticAt.eventuallyEq_of_gauge_comp_mul_eq_mul
+theorem _root_.AnalyticAt.eventuallyEq_of_comp_mul_mul_eq_mul
     (hF : AnalyticAt 𝕜 F 0) (hH : AnalyticAt 𝕜 H 0) (hG : AnalyticAt 𝕜 G 0)
     {q : 𝕜} (hres : ∀ m : ℕ, 0 < m →
       Injective (fun X ↦ q ^ m • (X * F 0) - F 0 * X))
@@ -238,8 +274,8 @@ theorem _root_.AnalyticAt.eventuallyEq_of_gauge_comp_mul_eq_mul
   obtain ⟨_, hp⟩ := hF
   obtain ⟨u, hu⟩ := hH
   obtain ⟨v, hv⟩ := hG
-  have hHu := ((hp.eventually_gauge_comp_mul_eq_mul_iff hu q).mp hH_eq).2
-  have hGv := ((hp.eventually_gauge_comp_mul_eq_mul_iff hv q).mp hG_eq).2
+  have hHu := ((hp.eventually_comp_mul_mul_eq_mul_iff hu q).mp hH_eq).2
+  have hGv := ((hp.eventually_comp_mul_mul_eq_mul_iff hv q).mp hG_eq).2
   refine (taylorSeries_inj hu.analyticAt hv.analyticAt).mp (PowerSeries.ext fun n ↦ ?_)
   rw [hu.coeff_taylorSeries, hv.coeff_taylorSeries]
   induction n using Nat.strong_induction_on with
@@ -251,37 +287,38 @@ theorem _root_.AnalyticAt.eventuallyEq_of_gauge_comp_mul_eq_mul
     rw [hHu n, hGv n]
     exact sum_congr rfl fun j _ ↦ by rw [ih (n - j) (Nat.lt_succ_of_le (Nat.sub_le _ _))]
 
-/-- A contracting, nonresonant analytic system has a normalized analytic gauge from its constant
-system at zero. The gauge is invertible near zero and its inverse is analytic there. -/
-theorem _root_.AnalyticAt.exists_gauge_comp_mul_eq_mul [CompleteSpace A]
+/-- A contracting, nonresonant analytic system with invertible constant term `F 0` has a
+normalized analytic gauge from its constant system at zero. The gauge is invertible near zero and
+its inverse is analytic there. -/
+theorem _root_.AnalyticAt.exists_comp_mul_mul_eq_mul [CompleteSpace A]
     (hF : AnalyticAt 𝕜 F 0) (hC : IsUnit (F 0)) {q : 𝕜} (hq : ‖q‖ < 1)
     (hres : ∀ m : ℕ, 0 < m → Bijective (fun X ↦ q ^ m • (X * F 0) - F 0 * X)) :
     ∃ H : 𝕜 → A, AnalyticAt 𝕜 H 0 ∧ H 0 = 1 ∧
       (∀ᶠ z in 𝓝 0, H (q * z) * F 0 = F z * H z) ∧
       (∀ᶠ z in 𝓝 0, IsUnit (H z)) ∧ AnalyticAt 𝕜 (Ring.inverse ∘ H) 0 := by
   obtain ⟨p, hp⟩ := hF
-  let B (n : ℕ) := Ring.inverse (gaugeOperator q (F 0) n)
-  have hunit (n : ℕ) : IsUnit (gaugeOperator q (F 0) n) :=
+  let B (n : ℕ) := Ring.inverse (constantReductionOperator q (F 0) n)
+  have hunit (n : ℕ) : IsUnit (constantReductionOperator q (F 0) n) :=
     ContinuousLinearMap.isUnit_iff_bijective.mpr (by
       convert hres (n + 1) (Nat.succ_pos n) using 1
       funext X
-      exact gaugeOperator_apply q (F 0) X n)
-  obtain ⟨K, hK⟩ := bddAbove_norm_inverse_gaugeOperator hq hC
+      exact constantReductionOperator_apply q (F 0) X n)
+  obtain ⟨K, hK⟩ := bddAbove_norm_inverse_constantReductionOperator hq hC
   have hB (n : ℕ) : ‖B n‖ ≤ K := hK ⟨n, rfl⟩
-  let c := gaugeCoeff B p.coeff
+  let c := constantReductionCoeff B p.coeff
   let u := mkPiRingSeries 𝕜 c
-  have hrad : 0 < p.radius := let ⟨_, h⟩ := hp; h.r_pos.trans_le h.r_le
-  have hu := (u.hasFPowerSeriesOnBall (radius_pos_gaugeCoeff p hrad B hB)).hasFPowerSeriesAt
-  have hH₀ : u.sum 0 = 1 := by
-    rw [← hu.coeff_zero 1, ← FormalMultilinearSeries.coeff, coeff_mkPiRingSeries]
-    simp [c, gaugeCoeff]
-  refine ⟨u.sum, hu.analyticAt, hH₀, (hp.eventually_gauge_comp_mul_eq_mul_iff hu q).mpr
+  have hrad := radius_pos_constantReductionCoeff p hp.radius_pos B hB
+  have hu := (u.hasFPowerSeriesOnBall hrad).hasFPowerSeriesAt
+  have hc₀ : u.coeff 0 = 1 :=
+    (coeff_mkPiRingSeries c 0).trans (constantReductionCoeff_zero B p.coeff)
+  have hH₀ : u.sum 0 = 1 := (hu.coeff_zero 1 : u.coeff 0 = u.sum 0).symm.trans hc₀
+  refine ⟨u.sum, hu.analyticAt, hH₀, (hp.eventually_comp_mul_mul_eq_mul_iff hu q).mpr
     ⟨hH₀ ▸ Commute.one_left _, ?_⟩,
     hu.analyticAt.continuousAt.eventually (Units.isOpen.mem_nhds (hH₀ ▸ isUnit_one)), ?_⟩
   · intro n
-    simp only [u, coeff_mkPiRingSeries, ← gaugeOperator_apply]
+    simp only [u, coeff_mkPiRingSeries, ← constantReductionOperator_apply]
     dsimp only [c]
-    rw [gaugeCoeff]
+    rw [constantReductionCoeff_succ]
     rw [← mul_apply_eq_comp, Ring.mul_inverse_cancel _ (hunit n), one_apply_eq_self]
   · exact (analyticAt_inverse (𝕜 := 𝕜) (1 : Aˣ)).comp_of_eq hu.analyticAt hH₀
 
