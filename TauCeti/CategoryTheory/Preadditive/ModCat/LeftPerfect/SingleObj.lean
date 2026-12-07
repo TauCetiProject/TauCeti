@@ -11,9 +11,9 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.LeftPerfect.DescendingCh
 public import TauCeti.CategoryTheory.Preadditive.ModCat.LeftPerfect.TheoremP
 public import TauCeti.RingTheory.Flat.Balanced.Basic
 
-import Mathlib.Algebra.Category.ModuleCat.Subobject
+import TauCeti.Algebra.Category.ModuleCat.Equivalence
 import TauCeti.Algebra.Homology.Ext.Equivalence
-import TauCeti.CategoryTheory.Subobject.Equivalence
+import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 import TauCeti.RingTheory.Flat.Balanced.SingleObj
 import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
 
@@ -56,11 +56,17 @@ for left modules in any universe (`TauCeti.IsLeftPerfectRing.exists_isProjective
 Each condition is translated across the equivalence `ModuleCat A ≌ ModCat (SingleObj Aᵐᵒᵖ)`:
 projective covers by `CategoryTheory.Functor.hasProjectiveCover_obj_iff` and
 `TauCeti.hasProjectiveCover_iff_exists_isProjectiveCover`, subobjects by
-`CategoryTheory.Equivalence.subobjectOrderIso` and `ModuleCat.subobjectModule`, flatness by
-`TauCeti.Module.balancedFlat_iff_flat_singleObj`, principal right ideals by
+`CategoryTheory.Equivalence.submoduleOrderIsoSubobject` and
+`CategoryTheory.Equivalence.subobjectOrderIsoSubmodule`, nonzero modules by
+`OrderIso.nontrivial_iff_not_isZero`, flatness by `TauCeti.Module.balancedFlat_iff_flat_singleObj`
+and `TauCeti.ModCat.balancedFlat_moduleCatEquivModCat_inverse_obj_iff`, projectivity by
+`TauCeti.Module.projective_iff_projective_singleObj` and
+`TauCeti.ModCat.projective_moduleCatEquivModCat_inverse_obj_iff`, principal right ideals by
 `TauCeti.RightMorphismIdeal.wellFoundedLT_principal_singleObj_iff`, composites of sequences by
 `CategoryTheory.SingleObj.unop_ofSequence_map_homOfLE_zero`, socles by
-`TauCeti.socle_ne_bot_iff_exists_simple_subobject`, and projective dimension by
+`TauCeti.socle_ne_bot_iff_exists_simple_subobject` and
+`TauCeti.socle_inverse_obj_ne_bot_iff_exists_simple_subobject`, closure under filtered colimits by
+`CategoryTheory.Equivalence.forall_prop_colimit_iff`, and projective dimension by
 `CategoryTheory.Equivalence.hasProjectiveDimensionLT_functor_obj_iff`.
 
 ## Main results
@@ -82,83 +88,11 @@ public section
 
 open CategoryTheory Limits
 
-universe v u
+universe u
 
 namespace TauCeti
 
-section Transport
-
-variable {C : Type*} [Category C] {D : Type*} [Category D]
-
-/-- An object is nonzero exactly when a module whose submodule lattice is its subobject lattice is
-nontrivial. -/
-private theorem nontrivial_iff_not_isZero [Preadditive C] [HasZeroObject C] {X : C}
-    {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] (φ : Subobject X ≃o Submodule R M) :
-    Nontrivial M ↔ ¬ IsZero X := by
-  rw [← Submodule.nontrivial_iff R]
-  refine ⟨fun _ hX ↦ ?_, fun hX ↦
-    have := Subobject.nontrivial_of_not_isZero hX
-    φ.symm.toEquiv.nontrivial⟩
-  have := Subobject.subsingleton_of_isZero hX
-  exact not_subsingleton (Submodule R M) φ.symm.toEquiv.subsingleton
-
-/-- A closure property of objects under small filtered colimits transfers along an equivalence,
-for properties that correspond under the equivalence. -/
-private theorem forall_isFiltered_colimit_iff [HasColimitsOfSize.{v, v} C]
-    [HasColimitsOfSize.{v, v} D] (e : C ≌ D) {P : C → Prop} {Q : D → Prop}
-    (hPQ : ∀ X, Q (e.functor.obj X) ↔ P X) (hQ : ∀ {Y Y' : D}, (Y ≅ Y') → Q Y → Q Y') :
-    (∀ (J : Type v) [SmallCategory J] [IsFiltered J] (F : J ⥤ C),
-        (∀ j, P (F.obj j)) → P (colimit F)) ↔
-      ∀ (J : Type v) [SmallCategory J] [IsFiltered J] (G : J ⥤ D),
-        (∀ j, Q (G.obj j)) → Q (colimit G) := by
-  refine ⟨fun h J _ _ G hG ↦ ?_, fun h J _ _ F hF ↦ ?_⟩
-  · -- Pull `G` back along the inverse, and push the colimit forward again.
-    have hF : ∀ j, P ((G ⋙ e.inverse).obj j) := fun j ↦
-      (hPQ _).1 (hQ (e.counitIso.app (G.obj j)).symm (hG j))
-    refine hQ ?_ ((hPQ _).2 (h J _ hF))
-    exact preservesColimitIso e.functor _ ≪≫ HasColimit.isoOfNatIso
-      (Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft G e.counitIso ≪≫ G.rightUnitor)
-  · refine (hPQ _).1 (hQ (preservesColimitIso e.functor F).symm (h J (F ⋙ e.functor) ?_))
-    exact fun j ↦ (hPQ _).2 (hF j)
-
-end Transport
-
 variable (A : Type u) [Ring A]
-
-/-- Submodules of a left module are the subobjects of the corresponding module over
-`SingleObj Aᵐᵒᵖ`. -/
-private noncomputable def submoduleOrderIsoSubobject (M : Type u) [AddCommGroup M] [Module A M] :
-    Submodule A M ≃o Subobject ((moduleCatEquivModCat.{u} A).functor.obj (ModuleCat.of A M)) :=
-  (ModuleCat.subobjectModule (ModuleCat.of A M)).symm.trans
-    ((moduleCatEquivModCat.{u} A).subobjectOrderIso _)
-
-/-- Subobjects of a module over `SingleObj Aᵐᵒᵖ` are the submodules of the corresponding left
-module. -/
-private noncomputable def subobjectOrderIsoSubmodule (F : ModCat.{u} (SingleObj Aᵐᵒᵖ)) :
-    Subobject F ≃o Submodule A ((moduleCatEquivModCat.{u} A).inverse.obj F) :=
-  ((moduleCatEquivModCat.{u} A).symm.subobjectOrderIso F).trans (ModuleCat.subobjectModule _)
-
-/-- Flatness of a module over `SingleObj Aᵐᵒᵖ` is flatness of the corresponding left module. -/
-private theorem flat_iff_balancedFlat_inverse_obj (F : ModCat.{u} (SingleObj Aᵐᵒᵖ)) :
-    F.Flat ↔ Module.BalancedFlat A ((moduleCatEquivModCat.{u} A).inverse.obj F) := by
-  let E := moduleCatEquivModCat.{u} A
-  let i : E.functor.obj (E.inverse.obj F) ≅ F := E.counitIso.app F
-  rw [Module.balancedFlat_iff_flat_singleObj]
-  exact ⟨fun _ ↦ ModCat.Flat.of_iso i.symm, fun h ↦ have := h; ModCat.Flat.of_iso i⟩
-
-/-- Projectivity of a module over `SingleObj Aᵐᵒᵖ` is projectivity of the corresponding left
-module. -/
-private theorem projective_iff_inverse_obj (F : ModCat.{u} (SingleObj Aᵐᵒᵖ)) :
-    Projective F ↔ Module.Projective A ((moduleCatEquivModCat.{u} A).inverse.obj F) :=
-  ((moduleCatEquivModCat.{u} A).symm.map_projective_iff F).symm.trans
-    (IsProjective.iff_projective _).symm
-
-/-- Projectivity of the module over `SingleObj Aᵐᵒᵖ` of a left module is projectivity of the
-module. -/
-private theorem projective_functor_obj_iff (M : Type u) [AddCommGroup M] [Module A M] :
-    Projective ((moduleCatEquivModCat.{u} A).functor.obj (ModuleCat.of A M)) ↔
-      Module.Projective A M := by
-  rw [ModuleCat.projective_moduleCatEquivModCat_functor_obj_iff, IsProjective.iff_projective]
 
 /-! ### The conditions of Theorem P, translated one at a time -/
 
@@ -184,12 +118,12 @@ private theorem forall_isSemisimple_hasProjectiveCover_iff :
   refine ⟨fun h M _ _ hM ↦ ?_, fun h F hF ↦ ?_⟩
   · refine (hasProjectiveCover_iff_exists_isProjectiveCover (ModuleCat.of A M)).1
       ((E.functor.hasProjectiveCover_obj_iff _).1 (h _ ?_))
-    exact (submoduleOrderIsoSubobject A M).complementedLattice_iff.1
+    exact (E.submoduleOrderIsoSubobject (ModuleCat.of A M)).complementedLattice_iff.1
       ((isSemisimpleModule_iff A M).1 hM)
   · refine (E.inverse.hasProjectiveCover_obj_iff F).1
       ((hasProjectiveCover_iff_exists_isProjectiveCover _).2 (h _ ?_))
     exact (isSemisimpleModule_iff A _).2
-      ((subobjectOrderIsoSubmodule A F).complementedLattice_iff.1 hF)
+      ((E.subobjectOrderIsoSubmodule F).complementedLattice_iff.1 hF)
 
 /-- Semilocality and maximal subobjects of nonzero modules. -/
 private theorem isSemilocal_and_forall_exists_isCoatom_iff :
@@ -197,13 +131,14 @@ private theorem isSemilocal_and_forall_exists_isCoatom_iff :
         ∀ F : ModCat.{u} (SingleObj Aᵐᵒᵖ), ¬ IsZero F → ∃ N : Subobject F, IsCoatom N) ↔
       IsSemilocalRing A ∧ ∀ (M : Type u) [AddCommGroup M] [Module A M], Nontrivial M →
         ∃ N : Submodule A M, IsCoatom N := by
+  let E := moduleCatEquivModCat.{u} A
   refine and_congr ((isSemilocalCategory_singleObj_iff Aᵐᵒᵖ).trans
     (isSemilocalRing_mulOpposite_iff A)) ⟨fun h M _ _ hM ↦ ?_, fun h F hF ↦ ?_⟩
-  · let φ := (submoduleOrderIsoSubobject A M).symm
-    obtain ⟨N, hN⟩ := h _ ((nontrivial_iff_not_isZero φ).1 hM)
+  · let φ := (E.submoduleOrderIsoSubobject (ModuleCat.of A M)).symm
+    obtain ⟨N, hN⟩ := h _ (φ.nontrivial_iff_not_isZero.1 hM)
     exact ⟨φ N, (φ.isCoatom_iff N).2 hN⟩
-  · let φ := subobjectOrderIsoSubmodule A F
-    obtain ⟨N, hN⟩ := h _ ((nontrivial_iff_not_isZero φ).2 hF)
+  · let φ := E.subobjectOrderIsoSubmodule F
+    obtain ⟨N, hN⟩ := h _ (φ.nontrivial_iff_not_isZero.2 hF)
     exact ⟨φ.symm N, (φ.symm.isCoatom_iff N).2 hN⟩
 
 /-- Projectivity of flat modules. -/
@@ -211,10 +146,10 @@ private theorem forall_flat_projective_iff :
     (∀ F : ModCat.{u} (SingleObj Aᵐᵒᵖ), F.Flat → Projective F) ↔
       ∀ (M : Type u) [AddCommGroup M] [Module A M], Module.BalancedFlat A M →
         Module.Projective A M :=
-  ⟨fun h M _ _ hM ↦ (projective_functor_obj_iff A M).1
+  ⟨fun h _ _ _ hM ↦ Module.projective_iff_projective_singleObj.2
       (h _ (Module.balancedFlat_iff_flat_singleObj.1 hM)),
-    fun h F hF ↦ (projective_iff_inverse_obj A F).2
-      (h _ ((flat_iff_balancedFlat_inverse_obj A F).1 hF))⟩
+    fun h F hF ↦ (ModCat.projective_moduleCatEquivModCat_inverse_obj_iff F).1
+      (h _ ((ModCat.balancedFlat_moduleCatEquivModCat_inverse_obj_iff F).2 hF))⟩
 
 attribute [local instance] fact_isRegular_aleph_one in
 /-- Projectivity of `ℵ₁`-presentable flat modules. -/
@@ -225,11 +160,13 @@ private theorem forall_flat_isCardinalPresentable_projective_iff :
         IsCardinalPresentable (ModuleCat.of A M) (Cardinal.aleph.{u} 1) →
           Module.Projective A M := by
   let E := moduleCatEquivModCat.{u} A
-  refine ⟨fun h M _ _ hM hp ↦ ?_, fun h F hF hp ↦ ?_⟩
-  · exact (projective_functor_obj_iff A M).1 (h _ (Module.balancedFlat_iff_flat_singleObj.1 hM)
-      ((isCardinalPresentable_iff_of_isEquivalence _ _ E.functor).2 hp))
-  · exact (projective_iff_inverse_obj A F).2 (h _ ((flat_iff_balancedFlat_inverse_obj A F).1 hF)
-      ((isCardinalPresentable_iff_of_isEquivalence _ _ E.inverse).2 hp))
+  refine ⟨fun h _ _ _ hM hp ↦ ?_, fun h F hF hp ↦ ?_⟩
+  · exact Module.projective_iff_projective_singleObj.2
+      (h _ (Module.balancedFlat_iff_flat_singleObj.1 hM)
+        ((isCardinalPresentable_iff_of_isEquivalence _ _ E.functor).2 hp))
+  · exact (ModCat.projective_moduleCatEquivModCat_inverse_obj_iff F).1
+      (h _ ((ModCat.balancedFlat_moduleCatEquivModCat_inverse_obj_iff F).2 hF)
+        ((isCardinalPresentable_iff_of_isEquivalence _ _ E.inverse).2 hp))
 
 /-- The descending chain condition on principal right ideals. -/
 private theorem forall_wellFoundedLT_principalAt_iff :
@@ -281,13 +218,10 @@ private theorem orthogonalIdempotents_and_socle_iff :
   · -- Transport the family to `A` through `Aᵐᵒᵖ` and `Aᵐᵒᵖᵐᵒᵖ ≃+* A`.
     obtain ⟨n, hn⟩ := h _ ((he.map T.symm.toRingHom).op.map (RingEquiv.opOp A).symm.toRingHom)
     exact ⟨n, by simpa using hn⟩
-  · let φ := (E.subobjectOrderIso _).symm.trans (ModuleCat.subobjectModule (ModuleCat.of Aᵐᵒᵖ N))
-    exact (socle_ne_bot_iff_exists_simple_subobject N).2 (h _ ((nontrivial_iff_not_isZero φ).1 hN))
-  · -- Subobjects of `F` are the submodules of the corresponding right module.
-    let φ := (E.symm.subobjectOrderIso F).trans (ModuleCat.subobjectModule (E.inverse.obj F))
-    have := (nontrivial_iff_not_isZero φ).2 hF
-    obtain ⟨m, hm⟩ := socle_ne_bot_iff_exists_isAtom.1 (h _ this)
-    exact ⟨φ.symm m, (subobject_simple_iff_isAtom _).2 ((φ.symm.isAtom_iff m).2 hm)⟩
+  · exact (socle_ne_bot_iff_exists_simple_subobject N).2 (h _
+      ((E.submoduleOrderIsoSubobject (ModuleCat.of Aᵐᵒᵖ N)).symm.nontrivial_iff_not_isZero.1 hN))
+  · exact (socle_inverse_obj_ne_bot_iff_exists_simple_subobject F).1
+      (h _ ((E.subobjectOrderIsoSubmodule F).nontrivial_iff_not_isZero.2 hF))
 
 /-- Closure of projective dimension `≤ n` under small filtered colimits. -/
 private theorem forall_hasProjectiveDimensionLE_colimit_iff (n : ℕ) :
@@ -295,9 +229,13 @@ private theorem forall_hasProjectiveDimensionLE_colimit_iff (n : ℕ) :
         (∀ j, HasProjectiveDimensionLE (D.obj j) n) → HasProjectiveDimensionLE (colimit D) n) ↔
       ∀ (J : Type u) [SmallCategory J] [IsFiltered J] (D : J ⥤ ModuleCat.{u} A),
         (∀ j, HasProjectiveDimensionLE (D.obj j) n) → HasProjectiveDimensionLE (colimit D) n :=
-  (forall_isFiltered_colimit_iff (moduleCatEquivModCat.{u} A)
-    (fun X ↦ (moduleCatEquivModCat.{u} A).hasProjectiveDimensionLT_functor_obj_iff X (n + 1))
-    fun i (_ : HasProjectiveDimensionLT _ (n + 1)) ↦ hasProjectiveDimensionLT_of_iso i _).symm
+  have : ObjectProperty.IsClosedUnderIsomorphisms
+      fun F : ModCat.{u} (SingleObj Aᵐᵒᵖ) ↦ HasProjectiveDimensionLT F (n + 1) :=
+    ⟨fun i (_ : HasProjectiveDimensionLT _ (n + 1)) ↦ hasProjectiveDimensionLT_of_iso i _⟩
+  forall_congr' fun J ↦ forall_congr' fun _ ↦ forall_congr' fun _ ↦
+    ((moduleCatEquivModCat.{u} A).forall_prop_colimit_iff J
+      (Q := fun F ↦ HasProjectiveDimensionLT F (n + 1))
+      fun X ↦ (moduleCatEquivModCat.{u} A).hasProjectiveDimensionLT_functor_obj_iff X (n + 1)).symm
 
 /-- Projectivity of small filtered colimits of projective modules. -/
 private theorem forall_projective_colimit_iff :
@@ -305,8 +243,12 @@ private theorem forall_projective_colimit_iff :
         (∀ j, Projective (D.obj j)) → Projective (colimit D)) ↔
       ∀ (J : Type u) [SmallCategory J] [IsFiltered J] (D : J ⥤ ModuleCat.{u} A),
         (∀ j, Projective (D.obj j)) → Projective (colimit D) :=
-  (forall_isFiltered_colimit_iff (moduleCatEquivModCat.{u} A)
-    (moduleCatEquivModCat.{u} A).map_projective_iff fun i h ↦ have := h; Projective.of_iso i h).symm
+  have : ObjectProperty.IsClosedUnderIsomorphisms
+      fun F : ModCat.{u} (SingleObj Aᵐᵒᵖ) ↦ Projective F :=
+    ⟨fun i h ↦ have := h; Projective.of_iso i h⟩
+  forall_congr' fun J ↦ forall_congr' fun _ ↦ forall_congr' fun _ ↦
+    ((moduleCatEquivModCat.{u} A).forall_prop_colimit_iff J
+      (moduleCatEquivModCat.{u} A).map_projective_iff).symm
 
 attribute [local instance] fact_isRegular_aleph_one in
 /-- **Bass's Theorem P.** For a ring `A` and left modules in the universe of `A`, the following are

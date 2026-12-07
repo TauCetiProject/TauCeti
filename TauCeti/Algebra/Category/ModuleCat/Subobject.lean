@@ -15,7 +15,9 @@ import Mathlib.Algebra.Category.ModuleCat.EpiMono
 The order isomorphism `ModuleCat.subobjectModule` sends a subobject to the range of its arrow,
 and its inverse represents a submodule by its subtype inclusion. We identify the underlying object
 with the submodule and characterize factorization through its arrow by pointwise membership.
-Under this correspondence the image subobject of a linear map is its range.
+Under this correspondence the image subobject of a linear map is its range. Through any such
+identification of lattices, an object is nonzero exactly when the module is nontrivial
+(`OrderIso.nontrivial_iff_not_isZero`).
 -/
 
 public section
@@ -83,3 +85,15 @@ theorem subobjectModule_symm_factors_iff {N : ModuleCat.{v} R} (g : N ⟶ M) :
       rw [← ofHom_comp, LinearMap.subtype_comp_codRestrict, ofHom_hom]⟩
 
 end ModuleCat
+
+/-- An object is nonzero exactly when a module whose submodule lattice is its subobject lattice is
+nontrivial. -/
+theorem OrderIso.nontrivial_iff_not_isZero {C : Type*} [Category* C] [HasZeroMorphisms C]
+    [HasZeroObject C] {X : C} {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (φ : Subobject X ≃o Submodule R M) : Nontrivial M ↔ ¬ IsZero X := by
+  rw [← Submodule.nontrivial_iff R]
+  refine ⟨fun _ hX ↦ ?_, fun hX ↦
+    have := Subobject.nontrivial_of_not_isZero hX
+    φ.symm.toEquiv.nontrivial⟩
+  have := Subobject.subsingleton_of_isZero hX
+  exact not_subsingleton (Submodule R M) φ.symm.toEquiv.subsingleton

@@ -19,7 +19,9 @@ matrix of morphisms annihilating the row `β` is a matrix of ring elements annih
 `unop ∘ β`, because `f ≫ g = op (unop f * unop g)` in `SingleObj Aᵐᵒᵖ`. The equational criterion
 `TauCeti.Module.balancedFlat_iff_equational_criterion` therefore identifies flatness of `M`
 (`TauCeti.Module.BalancedFlat`) with equational flatness (`TauCeti.ModCat.Flat`) of the
-corresponding module, in every module universe (`TauCeti.Module.balancedFlat_iff_flat_singleObj`).
+corresponding module, in every module universe (`TauCeti.Module.balancedFlat_iff_flat_singleObj`);
+read from the side of the one-object category, this is
+`TauCeti.ModCat.balancedFlat_moduleCatEquivModCat_inverse_obj_iff`.
 -/
 
 public section
@@ -60,3 +62,18 @@ theorem balancedFlat_iff_flat_singleObj :
     simpa [SingleObj.comp_as_mul] using hα i
 
 end TauCeti.Module
+
+namespace TauCeti.ModCat
+
+variable {A : Type u} [Ring A]
+
+/-- A module over the one-object category `SingleObj Aᵐᵒᵖ` is flat in the equational sense if and
+only if the corresponding left `A`-module is flat. -/
+theorem balancedFlat_moduleCatEquivModCat_inverse_obj_iff (F : ModCat.{v} (SingleObj Aᵐᵒᵖ)) :
+    Module.BalancedFlat A ((moduleCatEquivModCat A).inverse.obj F) ↔ F.Flat := by
+  let E := moduleCatEquivModCat.{v} A
+  let i : E.functor.obj (E.inverse.obj F) ≅ F := E.counitIso.app F
+  rw [Module.balancedFlat_iff_flat_singleObj]
+  exact ⟨fun h ↦ have := h; Flat.of_iso i, fun _ ↦ Flat.of_iso i.symm⟩
+
+end TauCeti.ModCat
