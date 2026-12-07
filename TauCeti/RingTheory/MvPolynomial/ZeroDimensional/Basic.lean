@@ -5,24 +5,35 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.LinearAlgebra.Eigenspace.Lmul
-public import TauCeti.RingTheory.Nullstellensatz
+import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+import TauCeti.Algebra.Algebra.Spectrum
 import TauCeti.LinearAlgebra.Eigenspace.Aeval
 import TauCeti.RingTheory.Artinian.Socle
+import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 
 /-!
 # Multiplication eigenvalues and joint eigenvectors for zero-dimensional ideals
 
-For a finite-dimensional polynomial quotient `MvPolynomial σ K ⧸ I` over a field `K`,
-evaluating `f` at a point of `zeroLocus K I` gives an eigenvalue of multiplication
-by the class of `f` (`MvPolynomial.hasEigenvalue_lmul_of_mem_zeroLocus`).
-When `K` is algebraically closed, these values are exactly the eigenvalues:
-this is the eigenvalue theorem (Cox, *Stickelberger and the Eigenvalue Theorem*),
-stated as `MvPolynomial.hasEigenvalue_lmul_iff`.
+For an ideal `I` of `MvPolynomial σ k` with finite-dimensional quotient
+`A = MvPolynomial σ k ⧸ I` over a field `k`, and an algebraically closed extension `K` of `k`,
+the eigenvalues of multiplication by the class of `f` are exactly the values `f(a)` lying in `k`
+at the points `a ∈ zeroLocus K I`: this is the eigenvalue theorem, stated as
+`MvPolynomial.hasEigenvalue_lmul_iff`. For `K = k` algebraically closed, the eigenvalues are the
+values of `f` at the points of `I`. The direction from points to eigenvalues holds over any
+field `K` with `[Algebra k K]` (`MvPolynomial.hasEigenvalue_lmul_of_mem_zeroLocus`).
 
-Over any field `K`, the points of `I` are exactly the joint eigenvalues of the multiplications by
-the classes `x_i` of the variables: `a ∈ zeroLocus K I` if and only if some nonzero `v` in the
-quotient satisfies `x_i * v = a i * v` for every `i`
+The eigenvalues are the spectrum of the class of `f` in `A`
+(`Algebra.hasEigenvalue_lmul_iff_mem_spectrum`). A scalar `μ` lies in that spectrum exactly when
+some `k`-algebra homomorphism `A → K` sends the class of `f` to `μ`
+(`spectrum.mem_iff_exists_algHom`), and these homomorphisms are the evaluations at the points of
+`I` over `K` (`Ideal.zeroLocusEquivAlgHom`).
+
+For an ideal `I` of `MvPolynomial σ K` over any field `K`, the points of `I` are exactly the joint
+eigenvalues of the multiplications by the classes `x_i` of the variables: `a ∈ zeroLocus K I` if
+and only if some nonzero `v` in the quotient satisfies `x_i * v = a i * v` for every `i`
 (`MvPolynomial.zeroLocus_eq_setOf_exists_eigenvector`). Every polynomial `p` acts on such a joint
 eigenvector by the scalar `p (a)`, and the members of `I` act by zero, so they vanish at `a`; this
 direction needs no finiteness (`MvPolynomial.mem_zeroLocus_of_forall_mk_X_mul_eq`). Conversely the
@@ -42,41 +53,37 @@ public section
 
 namespace MvPolynomial
 
-/-- Evaluation of `f` at a point of `zeroLocus K I` gives an eigenvalue of multiplication by
-the class of `f` in the finite-dimensional quotient by `I`, over any field `K`. -/
-theorem hasEigenvalue_lmul_of_mem_zeroLocus {σ K : Type*} [Field K]
-    {I : Ideal (MvPolynomial σ K)} [Module.Finite K (MvPolynomial σ K ⧸ I)]
-    (f : MvPolynomial σ K) {a : σ → K} (ha : a ∈ zeroLocus K I) :
-    (Algebra.lmul K (MvPolynomial σ K ⧸ I) (Ideal.Quotient.mk I f)).HasEigenvalue (eval a f) := by
-  let g := Ideal.Quotient.liftₐ I (aeval a) (mem_zeroLocus_iff.mp ha)
-  have hg : g (Ideal.Quotient.mk I f) = eval a f := by
-    dsimp only [g]
-    rw [Ideal.Quotient.liftₐ_apply]
-    exact (Ideal.Quotient.lift_mk I (aeval (R := K) a).toRingHom
-      (mem_zeroLocus_iff.mp ha)).trans (congrFun (aeval_eq_eval a) f)
-  rw [Algebra.hasEigenvalue_lmul_iff_mem_spectrum, ← hg]
-  exact AlgHom.apply_mem_spectrum g (Ideal.Quotient.mk I f)
+/-- If `f` takes a value `μ : k` at a point `a` of `zeroLocus K I` over a field `K` with
+`[Algebra k K]`, then `μ` is an eigenvalue of multiplication by the class of `f` in the
+finite-dimensional quotient by `I`. -/
+theorem hasEigenvalue_lmul_of_mem_zeroLocus {σ k K : Type*} [Field k] [Field K] [Algebra k K]
+    {I : Ideal (MvPolynomial σ k)} [Module.Finite k (MvPolynomial σ k ⧸ I)]
+    (f : MvPolynomial σ k) {a : σ → K} (ha : a ∈ zeroLocus K I) {μ : k}
+    (hfa : aeval a f = algebraMap k K μ) :
+    (Algebra.lmul k (MvPolynomial σ k ⧸ I) (Ideal.Quotient.mk I f)).HasEigenvalue μ := by
+  -- Evaluation at a point of `I` factors through the quotient and sends the class of `f` to `μ`.
+  rw [Algebra.hasEigenvalue_lmul_iff_mem_spectrum]
+  refine AlgHom.spectrum_apply_subset (Ideal.zeroLocusEquivAlgHom I ⟨a, ha⟩) _ ?_
+  rw [Ideal.zeroLocusEquivAlgHom_apply_mk, hfa, spectrum.scalar_eq]
+  exact Set.mem_singleton μ
 
-/-- Over an algebraically closed field `K`, multiplication by the class of `f` in the
-finite-dimensional quotient by `I` has eigenvalue `μ` exactly when `f` takes the value `μ`
-at some point of `zeroLocus K I`. This is the eigenvalue theorem (Cox,
-*Stickelberger and the Eigenvalue Theorem*, Theorem 1.1). -/
-theorem hasEigenvalue_lmul_iff {σ K : Type*} [Field K] [IsAlgClosed K]
-    (f : MvPolynomial σ K) (I : Ideal (MvPolynomial σ K))
-    [Module.Finite K (MvPolynomial σ K ⧸ I)] (μ : K) :
-    (Algebra.lmul K (MvPolynomial σ K ⧸ I) (Ideal.Quotient.mk I f)).HasEigenvalue μ ↔
-      ∃ a ∈ zeroLocus K I, eval a f = μ := by
-  constructor
-  · intro h
-    have hn := spectrum.mem_iff.mp (Algebra.hasEigenvalue_lmul_iff_mem_spectrum.mp h)
-    obtain ⟨M, hM, hm⟩ := exists_max_ideal_of_mem_nonunits hn
-    let := Ideal.Quotient.field M
-    obtain ⟨a, ha, heval⟩ := Ideal.exists_mem_zeroLocus_of_isMaximal M
-    have hz := Ideal.Quotient.eq_zero_iff_mem.mpr hm
-    rw [map_sub, Ideal.Quotient.mk_algebraMap, heval f, sub_eq_zero] at hz
-    exact ⟨a, ha, (FaithfulSMul.algebraMap_injective K _ hz).symm⟩
-  · rintro ⟨a, ha, rfl⟩
-    exact hasEigenvalue_lmul_of_mem_zeroLocus f ha
+/-- **The eigenvalue theorem.** Let `I` be an ideal of `MvPolynomial σ k` with finite-dimensional
+quotient `A` and let `K` be an algebraically closed extension of `k`. A scalar `μ : k` is an
+eigenvalue of multiplication by the class of `f` on `A` if and only if `f(a) = μ` for some point
+`a` of `I` over `K` (Cox, *Stickelberger and the Eigenvalue Theorem*, Theorem 1.1). For `K = k`
+the eigenvalues are the values of `f` at the points of `I`. -/
+theorem hasEigenvalue_lmul_iff {σ k : Type*} [Field k] (K : Type*) [Field K] [IsAlgClosed K]
+    [Algebra k K] (f : MvPolynomial σ k) (I : Ideal (MvPolynomial σ k))
+    [Module.Finite k (MvPolynomial σ k ⧸ I)] (μ : k) :
+    (Algebra.lmul k (MvPolynomial σ k ⧸ I) (Ideal.Quotient.mk I f)).HasEigenvalue μ ↔
+      ∃ a ∈ zeroLocus K I, aeval a f = algebraMap k K μ := by
+  refine ⟨fun h ↦ ?_, fun ⟨a, ha, hfa⟩ ↦ hasEigenvalue_lmul_of_mem_zeroLocus f ha hfa⟩
+  rw [Algebra.hasEigenvalue_lmul_iff_mem_spectrum,
+    spectrum.mem_iff_exists_algHom K fun _ _ ↦ inferInstance] at h
+  obtain ⟨χ, hχ⟩ := h
+  -- `χ` is evaluation at a point of `I` over `K`.
+  obtain ⟨a, rfl⟩ := (Ideal.zeroLocusEquivAlgHom I).surjective χ
+  exact ⟨a, a.property, by rwa [Ideal.zeroLocusEquivAlgHom_apply_mk] at hχ⟩
 
 /-- A joint eigenvalue of the multiplications by the classes of the variables in
 `MvPolynomial σ K ⧸ I` is a point of `I`: if a nonzero `v` satisfies `x_i * v = a i * v` for every
