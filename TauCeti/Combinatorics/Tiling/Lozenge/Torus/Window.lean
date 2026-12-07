@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Kasteleyn
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Measure
 import Mathlib.MeasureTheory.Measure.Real
-import TauCeti.Combinatorics.Tiling.Lozenge.Region.Window
 
 /-!
 # The cylinder identities of the torus measures on small windows

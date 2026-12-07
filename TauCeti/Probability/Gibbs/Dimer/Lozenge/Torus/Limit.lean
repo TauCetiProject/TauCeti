@@ -9,6 +9,7 @@ public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Torus.Slope
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Symmetry
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Window
+import TauCeti.Probability.Gibbs.Dimer.Lozenge.LocalLimit
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Basic
 
 /-!
@@ -93,17 +94,18 @@ theorem mem_lozengeGibbsInvariant_of_tendsto_torusHeightMeasure {ι : Type*} {l 
       Tendsto (fun k => torusHeightMeasure (n₁ k) (n₂ k) (a k) (b k) {η | ∀ e ∈ E, η e = ω e}) l
         (𝓝 (ν {η | ∀ e ∈ E, η e = ω e}))) :
     ν ∈ lozengeGibbsInvariant := by
+  have hν' := localConvergence_zero_iff.2 hν
   have hG : IsLozengeGibbs ν := by
     refine isLozengeGibbs_of_tendsto_of_eventually ?_
       (Eventually.of_forall fun k => torusHeightMeasure_setOf_not_isTiling _ _ _ _)
-      (fun F E ω ω' hω hω' hF hE => ?_) hν
+      (fun F E ω ω' hω hω' hF hE => ?_) hν'
     · filter_upwards [hab, hn₁.eventually_gt_atTop 0, hn₂.eventually_gt_atTop 0]
         with k hk h₁ h₂
       exact isProbabilityMeasure_torusHeightMeasure h₁ h₂ hk
     · obtain ⟨c, d, hbox⟩ := exists_eventually_mem_box hn₁ hn₂ E
       exact hbox.mono fun k hk => torusHeightMeasure_cylinder_eq hω hω' hF hE hk
   have := hG.isProbabilityMeasure
-  exact mem_lozengeGibbsInvariant_iff.2 ⟨hG, vaddInvariantMeasure_of_tendsto hν⟩
+  exact mem_lozengeGibbsInvariant_iff.2 ⟨hG, vaddInvariantMeasure_of_tendsto hν'⟩
 
 /-- **Torus limits of slope `(s, t)` are invariant lozenge Gibbs measures.** For `(s, t)` in the
 closed slope triangle, a `φ` tending to infinity along a filter `l`, and a measure `ν` whose
