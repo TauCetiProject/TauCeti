@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Data.Finsupp.Fin
 public import TauCeti.Logic.Equiv.Sigma
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Singling out an arbitrary variable of a polynomial ring in `n + 1` variables
@@ -384,15 +385,6 @@ theorem polynomial_eval_map_optionEquivLeft_rename_finSuccEquivLast (α : Fin n 
 end Last
 
 section SigmaFinSucc
-
-/-- Nested coefficients of `AddMonoidAlgebra.curryAlgEquiv` match the coefficient at the pair
-`(m₁, m₂)`. -/
-theorem _root_.AddMonoidAlgebra.coeff_coeff_curryAlgEquiv {R A M N : Type*}
-    [CommSemiring R] [Semiring A] [Algebra R A] [AddMonoid M] [AddMonoid N]
-    (g : AddMonoidAlgebra A (M × N)) (m₁ : M) (m₂ : N) :
-    ((AddMonoidAlgebra.curryAlgEquiv R g).coeff m₁).coeff m₂ = g.coeff (m₁, m₂) := by
-  simp [AddMonoidAlgebra.curryAlgEquiv, AddMonoidAlgebra.curryRingEquiv,
-    AddMonoidAlgebra.curryAddEquiv]
 
 /-- Extracting nested coefficients of `MvPolynomial.sumAlgEquiv` recovers the coefficient at the
 corresponding combined exponent `Finsupp.sumFinsuppAddEquivProdFinsupp.symm (m₁, m₂)`. -/
