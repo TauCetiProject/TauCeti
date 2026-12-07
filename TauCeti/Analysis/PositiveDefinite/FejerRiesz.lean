@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Complex.Circle
--- The remaining imports are proof-only: the injectivity of `Circle.exp` on short intervals and
--- the derivative of the complex exponential.
+-- The remaining imports are proof-only: the injectivity of `Circle.exp` on short intervals, the
+-- derivative of the complex exponential, `z * conj z = 1` on the circle, and the values of the
+-- conjugate reflection of a complex polynomial.
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Polynomial.Circle
 
 /-!
 # The Fejér–Riesz theorem
@@ -25,11 +28,6 @@ is real and positive. Here `0 < q.coeff 0` is the order of the `ComplexOrder` sc
 
 * `TauCeti.existsUnique_polynomial_fejerRiesz`: the Fejér–Riesz theorem, with uniqueness of the
   outer factor `q`.
-* `Polynomial.eval_reflect_map_conj`, `Polynomial.eval_reflect_map_conj_circle`: the values of the
-  conjugate reflection `reflect N (P.map conj)` of a complex polynomial, in general and on the unit
-  circle.
-* `Polynomial.eq_of_eval_circle_eq`: two complex polynomials that agree on the unit circle are
-  equal.
 
 ## Implementation notes
 
@@ -55,47 +53,6 @@ public section
 open Polynomial ComplexConjugate Filter Topology Set
 open scoped ComplexOrder
 
-namespace Polynomial
-
-/-- For a complex polynomial `P` of degree at most `N` and `x ≠ 0`, the conjugate reflection
-`reflect N (P.map conj)` takes the value `x ^ N * conj (P ((conj x)⁻¹))` at `x`. -/
-theorem eval_reflect_map_conj {P : ℂ[X]} {N : ℕ} (hP : P.natDegree ≤ N) {x : ℂ}
-    (hx : x ≠ 0) :
-    (reflect N (P.map (starRingEnd ℂ))).eval x = x ^ N * conj (P.eval (conj x)⁻¹) := by
-  let _ : Invertible x⁻¹ := invertibleOfNonzero (inv_ne_zero hx)
-  have h := eval₂_reflect_mul_pow (RingHom.id ℂ) x⁻¹ N (P.map (starRingEnd ℂ))
-    (by rwa [natDegree_map])
-  rw [invOf_eq_inv, inv_inv, ← eval, ← eval, eval_map] at h
-  have h2 : eval₂ (starRingEnd ℂ) x⁻¹ P = conj (P.eval (conj x)⁻¹) := by
-    rw [← map_inv₀, ← eval₂_hom, starRingEnd_self_apply]
-  rw [h2] at h
-  rw [← h, mul_comm, mul_assoc, ← mul_pow, inv_mul_cancel₀ hx, one_pow, mul_one]
-
-/-- On the unit circle, the conjugate reflection `reflect N (P.map conj)` of a complex polynomial
-`P` of degree at most `N` takes the value `z ^ N * conj (P z)`. -/
-theorem eval_reflect_map_conj_circle {P : ℂ[X]} {N : ℕ} (hP : P.natDegree ≤ N) (z : Circle) :
-    (reflect N (P.map (starRingEnd ℂ))).eval (z : ℂ) = (z : ℂ) ^ N * conj (P.eval (z : ℂ)) := by
-  have hz : (z : ℂ) ≠ 0 := Circle.coe_ne_zero z
-  rw [eval_reflect_map_conj hP hz, ← map_inv₀, Complex.inv_eq_conj (Circle.norm_coe z),
-    starRingEnd_self_apply]
-
-/-- The circle contains infinitely many complex numbers. -/
-private lemma infinite_range_circle : (range ((↑) : Circle → ℂ)).Infinite := by
-  have h : ((fun t : ℝ ↦ ((Circle.exp t : Circle) : ℂ)) '' Icc 0 1).Infinite :=
-    (Icc_infinite zero_lt_one).image
-      (Circle.coe_injective.comp_injOn (Circle.exp_injOn_Icc (by linarith [Real.two_le_pi])))
-  exact h.mono (by rintro _ ⟨t, -, rfl⟩; exact mem_range_self _)
-
-/-- Two complex polynomials that take the same value at every point of the unit circle are
-equal. -/
-theorem eq_of_eval_circle_eq {P Q : ℂ[X]} (h : ∀ z : Circle, P.eval (z : ℂ) = Q.eval (z : ℂ)) :
-    P = Q := by
-  refine eq_of_infinite_eval_eq _ _ (infinite_range_circle.mono ?_)
-  rintro _ ⟨z, rfl⟩
-  exact h z
-
-end Polynomial
-
 namespace TauCeti
 
 namespace FejerRiesz
@@ -109,12 +66,10 @@ private lemma reflect_map_conj_eq {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ 2
   rw [eval_reflect_map_conj_circle hP]
   have hreal := Complex.conj_eq_iff_im.2 (Complex.nonneg_iff.1 (hnn z)).2.symm
   rw [map_mul, map_pow, starRingEnd_self_apply] at hreal
-  have hone : (z : ℂ) * conj (z : ℂ) = 1 := by
-    rw [Complex.mul_conj', Circle.norm_coe]; norm_num
   calc (z : ℂ) ^ (2 * n) * conj (P.eval (z : ℂ))
       = (z : ℂ) ^ n * ((z : ℂ) ^ n * conj (P.eval (z : ℂ))) := by ring
     _ = ((z : ℂ) * conj (z : ℂ)) ^ n * P.eval (z : ℂ) := by rw [hreal]; ring
-    _ = P.eval (z : ℂ) := by rw [hone, one_pow, one_mul]
+    _ = P.eval (z : ℂ) := by rw [Circle.coe_mul_conj, one_pow, one_mul]
 
 /-- The top coefficient of a polynomial as in `reflect_map_conj_eq` is the conjugate of its
 constant coefficient. -/
@@ -204,24 +159,17 @@ private lemma eval_divByMonic_eq_zero {n : ℕ} {P : ℂ[X]} (ζ : Circle)
     simpa [Circle.coe_ne_zero, Complex.I_ne_zero] using this
   simpa [k, γ, Circle.coe_ne_zero] using h0
 
-/-- Two roots, the second one a root of the quotient, give a factorization. -/
-private lemma eq_mul_mul_of_eval_eq_zero {P : ℂ[X]} {η η' : ℂ} (h : P.eval η = 0)
-    (h' : (P /ₘ (X - C η)).eval η' = 0) :
-    P = (X - C η) * ((X - C η') * ((P /ₘ (X - C η)) /ₘ (X - C η'))) := by
-  rw [mul_divByMonic_eq_iff_isRoot.2 h', mul_divByMonic_eq_iff_isRoot.2 h]
-
 /-- On the circle, dividing by `(X - C η) * (X - C (conj η)⁻¹)` divides the twisted values by
 `‖z - η‖ ^ 2` and lowers the twist by one. -/
 private lemma conj_pow_mul_eval_eq {n : ℕ} {η : ℂ} (hη : η ≠ 0) (R : ℂ[X]) (z : Circle) :
     conj (z : ℂ) ^ (n + 1) * ((X - C η) * ((X - C (conj η)⁻¹) * R)).eval (z : ℂ) =
       ((‖(z : ℂ) - η‖ ^ 2 : ℝ) : ℂ) * (conj (z : ℂ) ^ n * (C (-(conj η)⁻¹) * R).eval (z : ℂ)) := by
-  have hzw : conj (z : ℂ) * (z : ℂ) = 1 := by
-    rw [mul_comm, Complex.mul_conj', Circle.norm_coe]; norm_num
   have hc : conj η * (conj η)⁻¹ = 1 := mul_inv_cancel₀ ((_root_.map_ne_zero _).2 hη)
   push_cast
   rw [← Complex.mul_conj', map_sub]
   simp only [eval_mul, eval_sub, eval_X, eval_C]
-  linear_combination (conj (z : ℂ) ^ n * ((z : ℂ) - η) * R.eval (z : ℂ)) * hzw -
+  linear_combination (conj (z : ℂ) ^ n * ((z : ℂ) - η) * R.eval (z : ℂ)) *
+      Circle.conj_coe_mul_self z -
     (conj (z : ℂ) ^ n * ((z : ℂ) - η) * R.eval (z : ℂ)) * hc
 
 /-- `P` has an outer factor of degree at most `n`: a polynomial `q` of degree at most `n` with no
@@ -264,10 +212,8 @@ private lemma hasOuterFactor_of_coeff_zero {n : ℕ}
   have heq : ∀ z : Circle,
       conj (z : ℂ) ^ (n + 1) * (X * P₁).eval (z : ℂ) = conj (z : ℂ) ^ n * P₁.eval (z : ℂ) := by
     intro z
-    have hone : conj (z : ℂ) * (z : ℂ) = 1 := by
-      rw [mul_comm, Complex.mul_conj', Circle.norm_coe]; norm_num
     rw [eval_mul, eval_X, pow_succ]
-    linear_combination (conj (z : ℂ) ^ n * P₁.eval (z : ℂ)) * hone
+    linear_combination (conj (z : ℂ) ^ n * P₁.eval (z : ℂ)) * Circle.conj_coe_mul_self z
   obtain ⟨q, hq1, hq2, hq3⟩ := ih P₁ hP₁ (by omega) (fun z ↦ heq z ▸ hnn z)
   exact ⟨q, hq1.trans n.le_succ, hq2, fun z ↦ by rw [heq, hq3]⟩
 
@@ -292,7 +238,8 @@ private lemma exists_eq_mul_root_pair {n : ℕ} {P : ℂ[X]} (hP : P.natDegree �
         eval_inv_conj_eq_zero hP hnn hζ⟩
       rw [norm_inv, Complex.norm_conj]
       exact one_le_inv₀ (norm_pos_iff.2 hζ0) |>.2 (not_le.1 h1).le
-  refine ⟨η, _, hη1, eq_mul_mul_of_eval_eq_zero hη ?_⟩
+  suffices h' : (P /ₘ (X - C η)).eval (conj η)⁻¹ = 0 from ⟨η, _, hη1, by
+    rw [mul_divByMonic_eq_iff_isRoot.2 h', mul_divByMonic_eq_iff_isRoot.2 hη]⟩
   rcases hη1.lt_or_eq with hlt | heq
   · -- `η` and `(conj η)⁻¹` are distinct roots
     have h' := eval_inv_conj_eq_zero hP hnn hη
