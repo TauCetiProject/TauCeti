@@ -33,8 +33,8 @@ and Dedekind domains are Prüfer domains.
   ideal `I`.
 * `TauCeti.IsPruferDomain.of_isBezout`, `TauCeti.IsPruferDomain.of_isDedekindDomain`: Bézout
   domains and Dedekind domains are Prüfer domains.
-* `Ideal.valuationRing_localizationAtPrime`: the localizations of a Prüfer
-  domain at prime ideals are valuation rings.
+* `Ideal.valuationRing_localizationAtPrime`, `Ideal.valuationRing_of_isLocalizationAtPrime`: the
+  localizations of a Prüfer domain at prime ideals are valuation rings.
 * `TauCeti.isPruferDomain_iff_span_pair`: it suffices that every nonzero ideal with two
   generators is invertible.
 * `TauCeti.isPruferDomain_tfae_valuationRing_localization`: `R` is a Prüfer domain exactly when
@@ -188,6 +188,14 @@ instance _root_.Ideal.valuationRing_localizationAtPrime [IsPruferDomain R] (P : 
     [P.IsPrime] : ValuationRing (Localization.AtPrime P) :=
   valuationRing_localization_of_isUnit_span_pair
     (fun _ _ h => IsPruferDomain.isUnit_coeIdeal _ (Submodule.fg_span (Set.toFinite _)) h) P
+
+/-- In a Prüfer domain, every localization `S` of `R` at a prime ideal `P` is a valuation ring. -/
+theorem _root_.Ideal.valuationRing_of_isLocalizationAtPrime [IsPruferDomain R] (P : Ideal R)
+    [P.IsPrime] (S : Type*) [CommRing S] [IsDomain S] [Algebra R S]
+    [IsLocalization.AtPrime S P] : ValuationRing S :=
+  Function.Surjective.valuationRing
+    (IsLocalization.algEquiv P.primeCompl (Localization.AtPrime P) S).toRingHom
+    (IsLocalization.algEquiv P.primeCompl (Localization.AtPrime P) S).surjective
 
 /-- If the localization of `R` at every maximal ideal is a valuation ring, then `R` is a Prüfer
 domain. -/
