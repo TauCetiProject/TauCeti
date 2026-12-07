@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.HeatKernel.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
-import TauCeti.Analysis.Calculus.ParametricFDeriv
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # The Appell transform of the heat equation on the line
@@ -212,12 +212,8 @@ theorem hasDerivAt_appellTransform (ht : 0 < t) (hu : ContDiffAt ℝ 2 (uncurry 
   have hsplit : fderiv ℝ (uncurry u) (-t⁻¹, x / t) ((t ^ 2)⁻¹, -(x / t ^ 2)) =
       (t ^ 2)⁻¹ * deriv (fun s ↦ u s (x / t)) (-t⁻¹) -
         x / t ^ 2 * deriv (u (-t⁻¹)) (x / t) := by
-    have hv : (((t ^ 2)⁻¹, -(x / t ^ 2)) : ℝ × ℝ) =
-        (t ^ 2)⁻¹ • ((1 : ℝ), (0 : ℝ)) + (-(x / t ^ 2)) • ((0 : ℝ), (1 : ℝ)) := by
-      simp
-    rw [(hasDerivAt_parameterCurve_uncurry hU).deriv, (hasDerivAt_timeSlice_uncurry hU).deriv,
-      hv, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
-    ring
+    simpa [fderiv_eq_smul_deriv, smul_eq_mul, neg_mul, sub_eq_add_neg] using
+      fderiv_uncurry_apply hU (((t ^ 2)⁻¹, -(x / t ^ 2)) : ℝ × ℝ)
   have hfun : (fun s ↦ appellTransform u s x) =
       fun s ↦ heatKernel s x * uncurry u (-s⁻¹, x / s) :=
     funext fun s ↦ appellTransform_apply u s x
