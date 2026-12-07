@@ -205,16 +205,35 @@ theorem halfPairingWithNorms_nondegenerate (hc : ∀ i, IsUnit (c i)) :
 
 end Half
 
-section CartanDatum
+namespace CartanDatum
 
 variable {K I X Y : Type*} [Field K] [DecidableEq I] [AddCommGroup X] [AddCommGroup Y]
-  (D : CartanDatum I X Y) {q : K}
+  (D : CartanDatum I X Y) (q : K)
 
-/-- The Cartan specialization with Lusztig's norms `(1 - qᵢ⁻²)⁻¹` is nondegenerate
-when every `qᵢ²` differs from one. -/
-theorem halfPairingWithNorms_nondegenerate_lusztig (hq : ∀ i, (q ^ D.symmetrizer i) ^ 2 ≠ 1) :
-    (halfPairingWithNorms (cartanBraiding D q) (cartanBraiding_symm D q)
-      (fun i => (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹)).Nondegenerate := by
+/-- Lusztig's form on the Cartan half algebra, with simple-generator norms `(1 - qᵢ⁻²)⁻¹`. -/
+def lusztigHalfPairing :
+    LinearMap.BilinForm K (Half (cartanBraiding D q) (cartanBraiding_symm D q)) :=
+  halfPairingWithNorms (cartanBraiding D q) (cartanBraiding_symm D q)
+    (fun i => (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹)
+
+/-- Lusztig's form is the weighted half pairing with norms `(1 - qᵢ⁻²)⁻¹`. -/
+theorem lusztigHalfPairing_def : D.lusztigHalfPairing q =
+    halfPairingWithNorms (cartanBraiding D q) (cartanBraiding_symm D q)
+      (fun i => (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹) := (rfl)
+
+/-- The simple generators are orthogonal for Lusztig's form, with norms `(1 - qᵢ⁻²)⁻¹`. -/
+@[simp]
+theorem lusztigHalfPairing_generator_generator (i j : I) :
+    D.lusztigHalfPairing q (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i)
+      (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) j) =
+      if i = j then (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹ else 0 := by
+  simp only [lusztigHalfPairing_def, halfPairingWithNorms_generator_generator]
+
+variable {q} in
+/-- Lusztig's form is nondegenerate when every `qᵢ²` differs from one. -/
+theorem lusztigHalfPairing_nondegenerate (hq : ∀ i, (q ^ D.symmetrizer i) ^ 2 ≠ 1) :
+    (D.lusztigHalfPairing q).Nondegenerate := by
+  rw [lusztigHalfPairing_def]
   apply halfPairingWithNorms_nondegenerate
   intro i
   exact (inv_ne_zero (sub_ne_zero.mpr (by simpa [eq_comm] using hq i))).isUnit
