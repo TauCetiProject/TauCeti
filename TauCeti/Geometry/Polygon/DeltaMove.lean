@@ -146,42 +146,13 @@ theorem IsDeltaMove.disjoint_edgeSet_closedInterior
     obtain ⟨r, hr, _⟩ := hzedge
     apply ha
     subst j
-    rw [edgeSet_eq_image_edgePath]
-    -- Only Ring and PartialOrder are assumed: the existing parameter supplies 0 ≤ 1.
-    exact ⟨0, ⟨le_rfl, hr.1.trans hr.2⟩, by simp only [edgePath, AffineMap.lineMap_apply_zero]⟩
+    -- The existing edge parameter supplies 0 ≤ 1 under the stated PartialOrder.
+    simpa only [edgePath, AffineMap.lineMap_apply_zero] using
+      poly.edgePath_mem_edgeSet i ⟨le_rfl, hr.1.trans hr.2⟩
   rcases h.edgeSet_inter_closedInterior_subset hji ⟨hzj, hz⟩ with rfl | rfl
   exacts [ha hzj, hb hzj]
 
 end Condition
-
-/-! ### Parallel separations from an external edge
-
-Parallel separations from points of one external edge to points of a Δ-move triangle
-agree in positivity. This supplies the over/under comparison when a crossing slides
-across the triangle and specializes `Affine.Simplex.pos_iff_pos_of_disjoint`.
--/
-
-section ParallelSeparations
-variable {V P : Type*} [AddCommGroup V] [Module ℝ V] [AddTorsor V P]
-  {n : ℕ} {poly : Polygon P n}
-
-/-- Parallel separations from one edge containing neither old endpoint agree in positivity
-throughout the Δ-move triangle. The two separation coefficients need not be equal. -/
-theorem IsDeltaMove.pos_iff_pos_of_smul_eq_vsub {i j : Fin n} {c : P}
-    (h : poly.IsDeltaMove ℝ i c)
-    (ha : poly i ∉ poly.edgeSet ℝ j)
-    (hb : poly (finRotate n i) ∉ poly.edgeSet ℝ j)
-    {x y x' y' : P} {d : V} {h₀ h₁ : ℝ}
-    (hx : x ∈ h.triangle.closedInterior) (hy : y ∈ h.triangle.closedInterior)
-    (hx' : x' ∈ poly.edgeSet ℝ j) (hy' : y' ∈ poly.edgeSet ℝ j)
-    (hh₀ : h₀ • d = x -ᵥ x') (hh₁ : h₁ • d = y -ᵥ y') : 0 < h₀ ↔ 0 < h₁ := by
-  have hdisj := h.disjoint_edgeSet_closedInterior ha hb
-  have hsep : ∀ z ∈ h.triangle.closedInterior, z ∉ poly.edgeSet ℝ j :=
-    fun z hz hzj ↦ Set.disjoint_left.mp hdisj hzj hz
-  rw [edgeSet] at hsep hx' hy'
-  exact h.triangle.pos_iff_pos_of_disjoint hsep hx hy hx' hy' hh₀ hh₁
-
-end ParallelSeparations
 
 section IsSimple
 

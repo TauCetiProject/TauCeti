@@ -966,7 +966,10 @@ private theorem exists_pos_smul_eq_vsub {i j : Fin n} {c : P}
       (∃ c : ℝ, 0 < c ∧ c • d = z -ᵥ w) → ∃ c : ℝ, 0 < c ∧ c • d = g z -ᵥ g w := by
   obtain ⟨h₁, hh₁⟩ := projAlong_eq_projAlong_iff.1 hπy
   have hheight {h₀ : ℝ} (hh₀ : h₀ • d = x -ᵥ x') : 0 < h₀ ↔ 0 < h₁ :=
-    hΔ.pos_iff_pos_of_smul_eq_vsub ha ha' hxD hyD hx'j hy'j hh₀ hh₁
+    hΔ.triangle.pos_iff_pos_of_disjoint
+      (fun z hz hzj ↦ Set.disjoint_left.mp
+        (hΔ.disjoint_edgeSet_closedInterior ha ha') hzj hz)
+      hxD hyD hx'j hy'j hh₀ hh₁
   have hsmulne : h₁ • d ≠ 0 := by
     rw [hh₁, vsub_ne_zero]
     exact hyy'
