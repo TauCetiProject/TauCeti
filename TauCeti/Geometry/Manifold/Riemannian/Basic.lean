@@ -55,7 +55,8 @@ differentiability criterion for maps whose tangent maps preserve inner products.
 * `ContMDiffOn.contDiffOn_inner_mfderiv`: for a `C^(m+1)` map `f` from an open subset of a normed
   space to a `C^m` Riemannian manifold, `z ↦ ⟪df_z ξ, df_z η⟫` is `C^m`.
 * `TauCeti.fromTangentSpaceₗᵢ x`: the identification of a tangent space of a real inner product
-  space with the space itself, as a linear isometry for the standard Riemannian metric; its
+  space with the space itself, as a linear isometry for the standard Riemannian metric. It
+  evaluates as `NormedSpace.fromTangentSpace x` (`TauCeti.fromTangentSpaceₗᵢ_apply`), and its
   underlying linear equivalence is the identity (`TauCeti.fromTangentSpaceₗᵢ_toLinearEquiv`).
 * `TauCeti.inner_tangentSpace_congr` and `TauCeti.norm_tangentSpace_congr`: inner products and
   norms of vectors in the tangent spaces at two equal points agree.
@@ -283,24 +284,41 @@ theorem riemannianMetricVectorSpace_inner {V : Type*} [NormedAddCommGroup V]
 
 /-- The canonical identification `NormedSpace.fromTangentSpace` of a tangent space of a real inner
 product space `F` with `F`, as a linear isometry equivalence for the standard Riemannian metric. -/
-@[expose] noncomputable def fromTangentSpaceₗᵢ {F : Type*} [NormedAddCommGroup F]
+noncomputable def fromTangentSpaceₗᵢ {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] (x : F) : TangentSpace 𝓘(ℝ, F) x ≃ₗᵢ[ℝ] F where
   toLinearEquiv := (NormedSpace.fromTangentSpace x).toLinearEquiv
   norm_map' _ := norm_tangentSpace_vectorSpace.symm
 
+/-- `TauCeti.fromTangentSpaceₗᵢ x` applies `NormedSpace.fromTangentSpace x`. -/
+@[simp]
+theorem fromTangentSpaceₗᵢ_apply {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    (x : F) (v : TangentSpace 𝓘(ℝ, F) x) :
+    fromTangentSpaceₗᵢ x v = NormedSpace.fromTangentSpace x v :=
+  (rfl)
+
+/-- The inverse of `TauCeti.fromTangentSpaceₗᵢ x` applies the inverse of
+`NormedSpace.fromTangentSpace x`. -/
+@[simp]
+theorem fromTangentSpaceₗᵢ_symm_apply {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    (x : F) (u : F) :
+    (fromTangentSpaceₗᵢ x).symm u = (NormedSpace.fromTangentSpace x).symm u :=
+  (rfl)
+
 /-- The linear equivalence underlying `TauCeti.fromTangentSpaceₗᵢ x` is the identity of `F`, since
 `TangentSpace 𝓘(ℝ, F) x` is a type synonym for `F`. -/
+@[simp]
 theorem fromTangentSpaceₗᵢ_toLinearEquiv {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] (x : F) :
     (fromTangentSpaceₗᵢ x).toLinearEquiv = LinearEquiv.refl ℝ F :=
-  rfl
+  (rfl)
 
 /-- The linear equivalence underlying the inverse of `TauCeti.fromTangentSpaceₗᵢ x` is the identity
-of `F`, since `TangentSpace 𝓘(ℝ, F) x` is a type synonym for `F`. -/
+of `F`, since `TangentSpace 𝓘(ℝ, F) x` is a type synonym for `F`. Not `@[simp]`: simp first
+rewrites the left side by `LinearIsometryEquiv.toLinearEquiv_symm`. -/
 theorem fromTangentSpaceₗᵢ_symm_toLinearEquiv {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] (x : F) :
     (fromTangentSpaceₗᵢ x).symm.toLinearEquiv = LinearEquiv.refl ℝ F :=
-  rfl
+  (rfl)
 
 end TauCeti
 

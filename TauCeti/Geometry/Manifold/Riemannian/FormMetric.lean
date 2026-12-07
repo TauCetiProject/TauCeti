@@ -137,18 +137,30 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
 /-- Pulling a continuous alternating map on `F` back along `TauCeti.fromTangentSpaceₗᵢ x` gives the
 same map, read on the tangent space at `x`. -/
+@[simp]
 theorem compContinuousLinearMap_fromTangentSpaceₗᵢ {ι G : Type*} [AddCommMonoid G]
     [Module ℝ G] [TopologicalSpace G] (x : F) (a : F [⋀^ι]→L[ℝ] G) :
     a.compContinuousLinearMap (fromTangentSpaceₗᵢ x).toLinearIsometry.toContinuousLinearMap = a :=
-  ContinuousAlternatingMap.ext fun _ ↦ rfl
+  ContinuousAlternatingMap.ext fun v ↦ by
+    simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply,
+      LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+      Function.comp_def, fromTangentSpaceₗᵢ_apply]
+    -- `NormedSpace.fromTangentSpace x` is the identity of the type synonym `TangentSpace`.
+    rfl
 
 /-- Pulling a continuous alternating map on a tangent space of `F` back along the inverse of
 `TauCeti.fromTangentSpaceₗᵢ x` gives the same map, read on `F`. -/
+@[simp]
 theorem compContinuousLinearMap_fromTangentSpaceₗᵢ_symm {ι G : Type*} [AddCommMonoid G]
     [Module ℝ G] [TopologicalSpace G] (x : F) (a : TangentSpace 𝓘(ℝ, F) x [⋀^ι]→L[ℝ] G) :
     a.compContinuousLinearMap (fromTangentSpaceₗᵢ x).symm.toLinearIsometry.toContinuousLinearMap =
       a :=
-  ContinuousAlternatingMap.ext fun _ ↦ rfl
+  ContinuousAlternatingMap.ext fun v ↦ by
+    simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply,
+      LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+      Function.comp_def, fromTangentSpaceₗᵢ_symm_apply]
+    -- `NormedSpace.fromTangentSpace x` is the identity of the type synonym `TangentSpace`.
+    rfl
 
 /-- The Gram pairing of alternating forms on a tangent space of a real inner product space `F`,
 for its standard Riemannian metric, is the Gram pairing `TauCeti.alternatingFormInner` of forms on
