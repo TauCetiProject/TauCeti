@@ -30,7 +30,7 @@ proves that it is the only solution in Tychonoff's class, and draws two conseque
   Tychonoff's comparison principle on `[0, T')` for `T' < T` with `4 a T' < 1`, where `G` lies in
   Tychonoff's class; for `4 a T ≥ 1` the lifespan argument below shows there is no such `u`.
 * **Lifespan.** For `a > 0`, `G(t, 0) = (1 - 4 a t)^(-1/2)` tends to `∞` as `t → 1 / (4 a)`
-  (`TauCeti.PDE.tendsto_gaussianHeatSolution_zero_atTop`). So the Cauchy problem has a solution in
+  (`TauCeti.PDE.tendsto_gaussianHeatSolution_nhdsLT_atTop`). So the Cauchy problem has a solution in
   Tychonoff's class on `[0, T) × ℝ` exactly when `4 a T < 1`: `G` is one, with the bound
   `TauCeti.PDE.abs_gaussianHeatSolution_le`, and conversely the existence of one forces
   `4 a T < 1` (`TauCeti.PDE.four_mul_mul_lt_one_of_abs_le_mul_exp`).
@@ -121,7 +121,7 @@ theorem abs_gaussianHeatSolution_le (hm : 0 < m) (hmt : m ≤ 1 - 4 * a * t) (x 
     _ = |a| / m * x ^ 2 := by ring
 
 /-- The spatial derivative `∂ₓG(t, x) = 2 a x / (1 - 4 a t) · G(t, x)`. -/
-private theorem hasDerivAt_gaussianHeatSolution_space (a t x : ℝ) :
+theorem hasDerivAt_gaussianHeatSolution_space (a t x : ℝ) :
     HasDerivAt (gaussianHeatSolution a t)
       (2 * a * x / (1 - 4 * a * t) * gaussianHeatSolution a t x) x := by
   have h : HasDerivAt (fun y ↦ a * y ^ 2 / (1 - 4 * a * t)) (2 * a * x / (1 - 4 * a * t)) x := by
@@ -136,7 +136,7 @@ private theorem hasDerivAt_gaussianHeatSolution_space (a t x : ℝ) :
 
 /-- The spatial second derivative
 `∂ₓ²G(t, x) = (2 a / (1 - 4 a t) + (2 a x / (1 - 4 a t))²) G(t, x)`. -/
-private theorem iteratedDeriv_two_gaussianHeatSolution (a t x : ℝ) :
+theorem iteratedDeriv_two_gaussianHeatSolution (a t x : ℝ) :
     iteratedDeriv 2 (gaussianHeatSolution a t) x =
       (2 * a / (1 - 4 * a * t) + (2 * a * x / (1 - 4 * a * t)) ^ 2) *
         gaussianHeatSolution a t x := by
@@ -172,7 +172,7 @@ theorem hasDerivAt_gaussianHeatSolution (h : 4 * a * t < 1) (x : ℝ) :
 
 /-- **Blow-up.** For `a > 0`, `G(t, 0) = (1 - 4 a t)^(-1/2)` tends to `∞` as `t` increases to
 `1 / (4 a)`. -/
-theorem tendsto_gaussianHeatSolution_zero_atTop (ha : 0 < a) :
+theorem tendsto_gaussianHeatSolution_nhdsLT_atTop (ha : 0 < a) :
     Tendsto (fun t ↦ gaussianHeatSolution a t 0) (𝓝[<] (1 / (4 * a))) atTop := by
   have hlim : Tendsto (fun t ↦ 1 - 4 * a * t) (𝓝[<] (1 / (4 * a))) (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_nhdsWithin_of_forall fun t ht ↦ ?_⟩
@@ -265,7 +265,7 @@ theorem four_mul_mul_lt_one_of_abs_le_mul_exp (hT : 0 ≤ T)
     (fun s hs ↦ hcd (hsub hs)) (fun s hs ↦ hheat (hsub hs)) (fun s hs ↦ hgrowth (hsub hs)) hinit
   have hev : ∀ᶠ s in 𝓝[<] T₀, s ∈ Ioo 0 T₀ := Ioo_mem_nhdsLT hT₀
   obtain ⟨s, hs, hCs⟩ := (hev.and
-    ((tendsto_gaussianHeatSolution_zero_atTop ha).eventually_gt_atTop C)).exists
+    ((tendsto_gaussianHeatSolution_nhdsLT_atTop ha).eventually_gt_atTop C)).exists
   have hbound := hgrowth (hsub hs) 0
   rw [heq (Ioo_subset_Ico_self hs) 0] at hbound
   norm_num at hbound
