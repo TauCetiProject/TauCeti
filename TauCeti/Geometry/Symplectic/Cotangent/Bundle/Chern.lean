@@ -21,11 +21,12 @@ vanishes on every sphere: `c₁ : π₂(T*M, p) → ℤ` is zero at every point 
 `ω`, which makes the symplectic area of every sphere vanish, this is the symplectic asphericity of
 cotangent bundles that Hamiltonian Floer theory on `T*M` assumes.
 
-The proof uses the fibre negation `ν(q, p) = (q, -p)`, the fibre dilation by `-1`
-(`TauCeti.vectorBundleScalarDiffeomorph`).
+The proof uses the fibre negation `ν(q, p) = (q, -p)` (`TauCeti.CotangentBundle.fiberNeg`), the
+fibre dilation by `-1` (`TauCeti.vectorBundleScalarDiffeomorph`), defined in
+`TauCeti.Geometry.Symplectic.Cotangent.Bundle.Fiberwise`.
 
-* It is anti-symplectic, `ν^* ω = -ω` (`TauCeti.CotangentBundle.mpullback_fiberNeg_symplecticForm`),
-  so it reverses the first Chern number
+* It is anti-symplectic, `ν^* ω = -ω` (`TauCeti.CotangentBundle.mpullback_fiberNeg_symplecticForm`,
+  also from `Fiberwise`), so it reverses the first Chern number
   (`TauCeti.SmoothTwoForm.IsNondegenerate.firstChernHom_map_of_mpullback_eq_neg`).
 * It is homotopic to the identity through the fibre dilations by `1 - 2t`, `t ∈ [0, 1]`
   (`TauCeti.CotangentBundle.fiberNegHomotopy`), so it preserves the first Chern number.
@@ -52,8 +53,6 @@ base may have boundary or corners.
 
 ## Main results
 
-* `TauCeti.CotangentBundle.mpullback_fiberNeg_symplecticForm`: the fibre negation is
-  anti-symplectic.
 * `TauCeti.CotangentBundle.fiberNegHomotopy`: the fibre negation is homotopic to the identity.
 * `TauCeti.CotangentBundle.firstChernHom_symplecticForm_eq_zero`: the first Chern number of the
   canonical symplectic form vanishes on `π₂(T*M, p)`.
