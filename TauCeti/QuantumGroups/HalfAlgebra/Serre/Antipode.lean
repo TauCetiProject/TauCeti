@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.RootForm
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
+public import TauCeti.LinearAlgebra.Matrix.Cartan.RootForm
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Grading
 
 import TauCeti.Algebra.Star.Free
@@ -13,10 +14,11 @@ import TauCeti.Algebra.Star.Free
 /-!
 # The braided reversal on the Serre half algebra
 
-The antipode formula on the Serre presentation `T / I_S` reverses each word, changes the sign of
-each letter, and multiplies by the product of the braiding coefficients between pairs of letters.
-The coefficient depends only on the multidegree because the Cartan braiding is symmetric. This
-gives a linear map on the Serre presentation and determines its square on each homogeneous piece.
+The braided antipode formula on the Serre presentation `T / I_S` reverses each word, changes
+the sign of each letter, and multiplies by the product of the braiding coefficients between
+pairs of letters. The coefficient depends only on the multidegree because the Cartan braiding
+is symmetric. The resulting linear map has a scalar square on each homogeneous piece.
+Identifying this map as an antipode requires the convolution identities with the Serre coproduct.
 
 ## References
 
@@ -42,6 +44,7 @@ variable (D : CartanDatum I X Y) (q : K)
 local notation "H" => HalfSerre D q
 local notation "𝒢" => halfSerreGradedPiece D q
 local notation "B" => D.toSymmetrizableDatum.symmetrizedMatrix.finsuppBilinForm
+local notation "E" => D.toSymmetrizableDatum.braidedAntipodeSquareExponent
 local notation "toRootLattice" => Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ)
 
 /-- Word reversal as an algebra map from the Serre presentation to its opposite. -/
@@ -111,90 +114,28 @@ theorem halfSerreReverse_mem_gradedPiece {ν : I →₀ ℕ} {x : H} (hx : x ∈
   | add x y _ _ hx hy => simpa only [map_add] using Submodule.add_mem _ hx hy
   | smul a x _ hx => simpa only [map_smul] using Submodule.smul_mem _ a hx
 
-namespace CartanDatum
-
-/-- The exponent in the square of the braided antipode on root degree `ν`.
-It is the square norm of `ν` minus the sum of the square norms of its letters. -/
-def braidedAntipodeSquareExponent (ν : I →₀ ℤ) : ℤ :=
-  B ν ν - 2 * Finsupp.weight (fun i => (D.symmetrizer i : ℤ)) ν
-
-/-- The square exponent is the difference of the root norm and the weighted diagonal term. -/
-theorem braidedAntipodeSquareExponent_def (ν : I →₀ ℤ) :
-    D.braidedAntipodeSquareExponent ν =
-      B ν ν - 2 * Finsupp.weight (fun i => (D.symmetrizer i : ℤ)) ν := (rfl)
-
-/-- The square exponent vanishes in degree zero. -/
-@[simp]
-theorem braidedAntipodeSquareExponent_zero : D.braidedAntipodeSquareExponent 0 = 0 := by
-  simp [braidedAntipodeSquareExponent_def]
-
-/-- The square exponent is zero on a simple root. -/
-@[simp]
-theorem braidedAntipodeSquareExponent_single (i : I) :
-    D.braidedAntipodeSquareExponent (Finsupp.single i 1) = 0 := by
-  rw [braidedAntipodeSquareExponent_def, Matrix.finsuppBilinForm_single_single,
-    SymmetrizableDatum.symmetrizedMatrix_apply_self, toSymmetrizableDatum_symmetrizer]
-  simp [Finsupp.weight_single]
-
-/-- The exponent is even since the norm form is even. -/
-theorem two_dvd_braidedAntipodeSquareExponent (ν : I →₀ ℤ) :
-    2 ∣ D.braidedAntipodeSquareExponent ν := by
-  rw [braidedAntipodeSquareExponent_def]
-  exact dvd_sub (D.two_dvd_rootForm_self ν) (dvd_mul_right _ _)
-
-/-- The square exponent gains twice the root pairing on adding degrees. -/
-theorem braidedAntipodeSquareExponent_add (μ ν : I →₀ ℤ) :
-    D.braidedAntipodeSquareExponent (μ + ν) =
-      D.braidedAntipodeSquareExponent μ + D.braidedAntipodeSquareExponent ν +
-        2 * B μ ν := by
-  have hsymm := D.toSymmetrizableDatum.isSymm_symmetrizedMatrix.finsuppBilinForm
-  simp only [braidedAntipodeSquareExponent_def, map_add, LinearMap.add_apply, ← hsymm.eq μ ν]
-  ring
-
-/-- In a nonzero positive degree pairing nonpositively with each simple coroot, the square
-exponent is strictly negative. -/
-theorem braidedAntipodeSquareExponent_neg {ν : I →₀ ℕ} (hν : ν ≠ 0)
-    (hcartan : ∀ i, Finsupp.weight (D.cartan i) ν ≤ 0) :
-    D.braidedAntipodeSquareExponent (toRootLattice ν) < 0 := by
-  have hnorm : B (toRootLattice ν) (toRootLattice ν) ≤ 0 := by
-    rw [D.rootForm_natCast, Finsupp.weight_apply, Finsupp.sum]
-    exact Finset.sum_nonpos fun i _ =>
-      nsmul_nonpos (mul_nonpos_of_nonneg_of_nonpos (Int.natCast_nonneg _) (hcartan i)) _
-  have hweight : 0 < Finsupp.weight (fun i => (D.symmetrizer i : ℤ)) (toRootLattice ν) := by
-    obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hν
-    rw [Finsupp.weight_apply, Finsupp.mapRange.addMonoidHom_apply, Finsupp.sum_mapRange_index]
-    · refine Finset.sum_pos' (fun j _ => ?_) ⟨i, hi, ?_⟩
-      · exact mul_nonneg (Int.natCast_nonneg _) (Int.natCast_nonneg _)
-      · exact mul_pos (Int.natCast_pos.mpr (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)))
-          (Int.natCast_pos.mpr (D.symmetrizer_pos i))
-    · simp
-  rw [braidedAntipodeSquareExponent_def]
-  omega
-
-end CartanDatum
-
 /-- The reversal coefficient on a homogeneous degree, including the sign of its height. -/
 private def halfSerreAntipodeCoeff (ν : I →₀ ℕ) : K :=
-  (-1) ^ ν.degree * q ^ (D.braidedAntipodeSquareExponent (toRootLattice ν) / 2)
+  (-1) ^ ν.degree * q ^ (E (toRootLattice ν) / 2)
 
 private theorem halfSerreAntipodeCoeff_def (ν : I →₀ ℕ) :
     halfSerreAntipodeCoeff D q ν =
-      (-1) ^ ν.degree * q ^ (D.braidedAntipodeSquareExponent (toRootLattice ν) / 2) := rfl
+      (-1) ^ ν.degree * q ^ (E (toRootLattice ν) / 2) := rfl
 
 private theorem halfSerreAntipodeCoeff_add (hq : q ≠ 0) (μ ν : I →₀ ℕ) :
     halfSerreAntipodeCoeff D q (μ + ν) =
       q ^ B (toRootLattice μ) (toRootLattice ν) *
         (halfSerreAntipodeCoeff D q μ * halfSerreAntipodeCoeff D q ν) := by
-  have hμ := D.two_dvd_braidedAntipodeSquareExponent (toRootLattice μ)
-  have hν := D.two_dvd_braidedAntipodeSquareExponent (toRootLattice ν)
-  have hsum : (D.braidedAntipodeSquareExponent (toRootLattice μ) +
-      D.braidedAntipodeSquareExponent (toRootLattice ν) +
+  have hμ := D.toSymmetrizableDatum.two_dvd_braidedAntipodeSquareExponent (toRootLattice μ)
+  have hν := D.toSymmetrizableDatum.two_dvd_braidedAntipodeSquareExponent (toRootLattice ν)
+  have hsum : (E (toRootLattice μ) +
+      E (toRootLattice ν) +
       2 * B (toRootLattice μ) (toRootLattice ν)) / 2 =
-      D.braidedAntipodeSquareExponent (toRootLattice μ) / 2 +
-      D.braidedAntipodeSquareExponent (toRootLattice ν) / 2 +
+      E (toRootLattice μ) / 2 +
+      E (toRootLattice ν) / 2 +
       B (toRootLattice μ) (toRootLattice ν) := by omega
   simp only [halfSerreAntipodeCoeff, map_add,
-    D.braidedAntipodeSquareExponent_add, pow_add, hsum, zpow_add₀ hq]
+    D.toSymmetrizableDatum.braidedAntipodeSquareExponent_add, pow_add, hsum, zpow_add₀ hq]
   ac_rfl
 
 variable [DecidableEq I]
@@ -219,7 +160,7 @@ def halfSerreAntipode : H →ₗ[K] H :=
 /-- The antipode formula on a homogeneous element is the signed and weighted word reversal. -/
 theorem halfSerreAntipode_apply_of_mem {ν : I →₀ ℕ} {x : H} (hx : x ∈ 𝒢 ν) :
     halfSerreAntipode D q x = ((-1 : K) ^ ν.degree *
-      q ^ (D.braidedAntipodeSquareExponent (toRootLattice ν) / 2)) • halfSerreReverse D q x :=
+      q ^ (E (toRootLattice ν) / 2)) • halfSerreReverse D q x :=
   halfSerreWeightedReverse_apply_of_mem D q _ hx
 
 /-- The antipode formula preserves every homogeneous piece. -/
@@ -241,7 +182,7 @@ theorem halfSerreAntipode_generator (i : I) :
   rw [halfSerreAntipode_apply_of_mem D q (halfSerreGenerator_mem_halfSerreGradedPiece D q i)]
   simp [Finsupp.mapRange.addMonoidHom_apply]
 
-/-- On homogeneous products the antipode reverses the factors with the Cartan braiding. -/
+/-- On homogeneous products the formula reverses the factors with the Cartan braiding. -/
 theorem halfSerreAntipode_mul_of_mem (hq : q ≠ 0) {μ ν : I →₀ ℕ} {x y : H}
     (hx : x ∈ 𝒢 μ) (hy : y ∈ 𝒢 ν) :
     halfSerreAntipode D q (x * y) = q ^ B (toRootLattice μ) (toRootLattice ν) •
@@ -281,19 +222,19 @@ theorem eq_halfSerreAntipode (hq : q ≠ 0) {S : H →ₗ[K] H}
 theorem halfSerreAntipode_sq_apply_of_mem {ν : I →₀ ℕ} {x : H}
     (hx : x ∈ 𝒢 ν) :
     halfSerreAntipode D q (halfSerreAntipode D q x) =
-      q ^ D.braidedAntipodeSquareExponent (toRootLattice ν) • x := by
-  have hdouble := Int.ediv_mul_cancel (D.two_dvd_braidedAntipodeSquareExponent (toRootLattice ν))
-  have hpow : q ^ (D.braidedAntipodeSquareExponent (toRootLattice ν) / 2) *
-      q ^ (D.braidedAntipodeSquareExponent (toRootLattice ν) / 2) =
-      q ^ D.braidedAntipodeSquareExponent (toRootLattice ν) := by
+      q ^ E (toRootLattice ν) • x := by
+  have hdouble := Int.ediv_mul_cancel
+    (D.toSymmetrizableDatum.two_dvd_braidedAntipodeSquareExponent (toRootLattice ν))
+  have hpow : q ^ (E (toRootLattice ν) / 2) *
+      q ^ (E (toRootLattice ν) / 2) =
+      q ^ E (toRootLattice ν) := by
     rw [← zpow_two, ← zpow_mul, hdouble]
   rw [halfSerreAntipode_apply_of_mem D q (halfSerreAntipode_mem_gradedPiece D q hx),
     halfSerreAntipode_apply_of_mem D q hx, map_smul, halfSerreReverse_reverse,
     smul_smul, mul_mul_mul_comm, ← mul_pow, hpow]
   simp
 
-/-- For a nonzero parameter the braided reversal is bijective, with inverse obtained by
-inverting the scalar on each graded piece. -/
+/-- The braided antipode formula is bijective for a nonzero parameter. -/
 theorem halfSerreAntipode_bijective (hq : q ≠ 0) : Function.Bijective (halfSerreAntipode D q) := by
   let c := halfSerreAntipodeCoeff D q
   let S := halfSerreAntipode D q
@@ -318,17 +259,18 @@ theorem halfSerreAntipode_bijective (hq : q ≠ 0) : Function.Bijective (halfSer
   have hr : Function.RightInverse T S := fun x => DFunLike.congr_fun hright x
   exact ⟨hl.injective, hr.surjective⟩
 
-/-- At a generic parameter the square of the braided antipode has no nonzero fixed vector
-in a nonzero degree pairing nonpositively with every simple coroot. -/
+/-- At a generic parameter the square of the braided antipode formula has no nonzero fixed
+vector in a nonzero degree pairing nonpositively with every simple coroot. -/
 theorem eq_zero_of_halfSerreAntipode_sq_eq_self (hq : IsGenericQuantumParameter q)
     {ν : I →₀ ℕ} {x : H} (hx : x ∈ 𝒢 ν) (hν : ν ≠ 0)
     (hcartan : ∀ i, Finsupp.weight (D.cartan i) ν ≤ 0)
     (hfix : halfSerreAntipode D q (halfSerreAntipode D q x) = x) : x = 0 := by
   rw [halfSerreAntipode_sq_apply_of_mem D q hx] at hfix
   by_contra hn
-  have hs : q ^ D.braidedAntipodeSquareExponent (toRootLattice ν) = q ^ (0 : ℤ) := by
+  have hs : q ^ E (toRootLattice ν) = q ^ (0 : ℤ) := by
     apply smul_left_injective K hn
     simpa using hfix
-  exact (D.braidedAntipodeSquareExponent_neg hν hcartan).ne (hq.zpow_injective hs)
+  have hneg := D.toSymmetrizableDatum.braidedAntipodeSquareExponent_neg hν (by simpa using hcartan)
+  exact hneg.ne (hq.zpow_injective hs)
 
 end TauCeti
