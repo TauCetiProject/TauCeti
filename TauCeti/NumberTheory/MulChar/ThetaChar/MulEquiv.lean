@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.MulChar.LiftNorm
 public import TauCeti.NumberTheory.MulChar.ThetaChar.Basic
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.FieldTheory.Finite.Trace
 import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
@@ -24,7 +26,9 @@ multiplicative character whose restriction to `kˣ` has trivial kernel
 homomorphism is injective (`MulChar.thetaCharHom_injective`) and hence bijective
 (`MulChar.thetaCharHom_bijective`) between finite groups of the same cardinality. Its inverse is
 `MulChar.thetaCharMulEquiv T hT : MulChar k ℂ ≃* kˣ`, attaching to each multiplicative character `χ`
-of `k` the unique unit `x_χ ∈ kˣ` whose `thetaChar` restricts to `χ` on `k`.
+of `k` the unique unit `x_χ ∈ kˣ` whose `thetaChar` restricts to `χ` on `k`. Along a finite-field
+extension `k ⊆ k'`, base change of `thetaCharHom` corresponds to lifting characters through the
+field norm (`MulChar.thetaCharHom_algebraMap_eq_liftNorm`).
 
 ## Main definitions
 
@@ -45,6 +49,9 @@ of `k` the unique unit `x_χ ∈ kˣ` whose `thetaChar` restricts to `χ` on `k`
 * `MulChar.thetaChar_thetaCharMulEquiv`:
   `T.thetaChar (|k| - 1) (algebraMap k K (T.thetaCharMulEquiv hT χ)) (algebraMap k K y) = χ y`
   for every `y ∈ k`.
+* `MulChar.thetaCharHom_algebraMap_eq_liftNorm`: along a finite-field extension `k ⊆ k'`,
+  `T.thetaCharHom (Units.map (algebraMap k k').toMonoidHom a)` equals
+  `(T.thetaCharHom a).liftNorm k'`.
 
 ## References
 
@@ -155,6 +162,45 @@ theorem thetaChar_thetaCharMulEquiv (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 
   exact DFunLike.congr_fun
     (by simpa only [coe_thetaCharMulEquiv_symm] using (T.thetaCharMulEquiv hT).symm_apply_apply χ)
     y
+
+/-- Base change of `MulChar.thetaCharHom` along an extension `k ⊆ k'` of finite fields equals
+lifting the character through the field norm (`MulChar.liftNorm`). -/
+theorem thetaCharHom_algebraMap_eq_liftNorm {k' : Type*} [Field k'] [Finite k']
+    [Algebra k k'] [Algebra k' K] [IsScalarTower k k' K] (a : kˣ) :
+    T.thetaCharHom (k := k') (Units.map (algebraMap k k').toMonoidHom a) =
+      (T.thetaCharHom (k := k) a).liftNorm k' := by
+  classical
+  let _ := Fintype.ofFinite k; let _ := Fintype.ofFinite k'
+  have : Module.Finite k k' := Module.Finite.of_finite
+  ext y
+  rw [MulChar.liftNorm_apply_coe, thetaCharHom_apply, thetaCharHom_apply]
+  have hq : 2 ≤ Nat.card k := Finite.one_lt_card
+  have hr : Module.finrank k k' ≠ 0 := Module.finrank_pos.ne'
+  have hcard : Nat.card k' = Nat.card k ^ Module.finrank k k' := by
+    simpa only [Nat.card_eq_fintype_card] using Module.card_eq_pow_finrank (K := k) (V := k')
+  have ha : (algebraMap k K (a : k)) ^ (Nat.card k - 1) = 1 :=
+    ((algebraMap k K : k →* K).comp (Units.coeHom k)).apply_pow_eq_one_of_card_eq
+      (Nat.card_units k) a
+  have hy_pow : (algebraMap k' K (y : k')) ^ (Nat.card k ^ Module.finrank k k' - 1) = 1 := by
+    rw [← hcard]
+    simpa using
+      ((algebraMap k' K : k' →* K).comp (Units.coeHom k')).apply_pow_eq_one_of_card_eq
+        (Nat.card_units k') y
+  have hstep := T.thetaChar_eq_apply_norm_pow hq hr 1 ha hy_pow
+  rw [pow_one, pow_one] at hstep
+  have hnorm_K :
+      algebraMap k K (Algebra.norm k (y : k')) =
+        algebraMap k' K (y : k') ^ ∑ i ∈ Finset.range (Module.finrank k k'), Nat.card k ^ i := by
+    rw [IsScalarTower.algebraMap_apply k k' K, FiniteField.algebraMap_norm_eq_pow_sum k k' (y : k'),
+      map_pow]
+  have ha_K : algebraMap k' K (algebraMap k k' (a : k)) = algebraMap k K (a : k) :=
+    (IsScalarTower.algebraMap_apply k k' K a).symm
+  have hstep' :
+      T.thetaChar (Nat.card k' - 1) (algebraMap k K a) (algebraMap k' K (y : k')) =
+        T.thetaChar (Nat.card k - 1) (algebraMap k K a)
+          (algebraMap k K (Algebra.norm k (y : k'))) := by
+    rw [hcard, hstep, ← hnorm_K]
+  simpa [ha_K] using hstep'
 
 end Nontrivial
 
