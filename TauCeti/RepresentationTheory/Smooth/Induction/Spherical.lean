@@ -19,8 +19,9 @@ this file treats smooth vectors and the integrated Hecke action when `H * K = G`
 * for a one-dimensional representation `σ : Representation A H A` and a Haar measure `μ` on `G`,
   if a `K`-fixed smooth vector `v₀` with `v₀ 1 = 1` exists (for instance when `K` is open and `σ`
   is trivial on `H ∩ K`), then every left-`K`-invariant test function `φ ∈ C_c^∞(G, A)` acts on
-  `v₀` by the scalar `(φ · v₀) 1`, and for every `G`-equivariant map `Υ` from a smooth
-  representation `ρ` and every `K`-fixed vector `x`, `(Υ (φ · x)) 1 = ((φ · v₀) 1) * (Υ x 1)`.
+  `v₀` by the scalar `(φ · v₀) 1`; and for every `G`-equivariant map `Υ` from a smooth
+  representation `ρ`, every `K`-fixed vector `x`, and any test function `φ ∈ C_c^∞(G, A)`,
+  `(Υ (φ · x)) 1 = ((φ · v₀) 1) * (Υ x 1)`.
 
 ## Main results
 
@@ -30,7 +31,7 @@ this file treats smooth vectors and the integrated Hecke action when `H * K = G`
 * `TauCeti.HaarMeasureWithValues.integratedAction_smoothVectors_coind_eq_smul`: a left-`K`-invariant
   test function `φ` acts on a normalized `K`-fixed smooth vector `v₀` by the scalar `(φ · v₀) 1`.
 * `Representation.IntertwiningMap.val_one_integratedAction_eq_mul`: for a `G`-equivariant map
-  `Υ`, a `K`-fixed vector `x`, and a left-`K`-invariant test function `φ`,
+  `Υ`, a `K`-fixed vector `x`, and any test function `φ`,
   `(Υ (φ · x)) 1 = ((φ · v₀) 1) * (Υ x 1)`.
 
 ## References
@@ -50,7 +51,7 @@ namespace Representation
 section Smooth
 
 variable {A G W : Type*} [Semiring A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
-  [AddCommMonoid W] [Module A W] {H K : Subgroup G} {σ : Representation A H W}
+  [AddCommMonoid W] [Module A W] {H K : Subgroup G} (σ : Representation A H W)
 
 /-- **Existence and uniqueness of `K`-fixed smooth vectors in coinduction.** Under `H * K = G`,
 if `K` is an open subgroup, every `(H ∩ K)`-fixed vector `w : W` extends uniquely to a `K`-fixed
@@ -60,7 +61,7 @@ theorem existsUnique_smoothVectors_coind_le_stabilizer_val_one_eq
     (hw : ∀ h : H, (h : G) ∈ K → σ h w = w) :
     ∃! f : (σ.coind H.subtype).smoothVectors.toSubmodule,
       K ≤ (σ.coind H.subtype).smoothVectors.toRepresentation.stabilizer f ∧ f.val.val 1 = w := by
-  obtain ⟨f, ⟨hf, h1⟩, huniq⟩ := existsUnique_coindV_le_stabilizer_val_one_eq hHK hw
+  obtain ⟨f, ⟨hf, h1⟩, huniq⟩ := σ.existsUnique_coindV_le_stabilizer_val_one_eq hHK hw
   have hsm : f ∈ (σ.coind H.subtype).smoothVectors :=
     mem_smoothVectors_iff_exists_openSubgroup.2 ⟨⟨K, hK⟩, hf⟩
   refine ⟨⟨f, hsm⟩, ⟨by simpa [Subrepresentation.stabilizer_toRepresentation] using hf, h1⟩,
@@ -92,7 +93,7 @@ theorem integratedAction_smoothVectors_coind_eq_smul (μ : HaarMeasureWithValues
         v₀ := by
   have hstab := le_stabilizer_integratedAction (μ := μ)
     (ρ := (σ.coind H.subtype).smoothVectors.toRepresentation) hφ v₀
-  exact Subtype.ext <| Representation.coind_eq_smul_of_val_one_eq_one hHK
+  exact Subtype.ext <| σ.coindV_eq_smul_of_val_one_eq_one hHK
     (by simpa [Subrepresentation.stabilizer_toRepresentation] using hv₀) hv₀1
     (by simpa [Subrepresentation.stabilizer_toRepresentation] using hstab)
 
@@ -104,13 +105,13 @@ namespace Representation
 
 section HeckeAction
 
-variable {A G : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [T2Space G]
+variable {A G : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] {H K : Subgroup G} {σ : Representation A H A}
 
 /-- **Hecke eigenvalue through an intertwiner.** Under `H * K = G`, for a `K`-fixed smooth vector
 `v₀` of `σ.coind H.subtype` with `v₀ 1 = 1`, a `G`-equivariant map `Υ` from a smooth
-representation `ρ` into `(σ.coind H.subtype).smoothVectors`, a `K`-fixed vector `x`, and a
-left-`K`-invariant test function `φ`, `(Υ (φ · x)) 1 = ((φ · v₀) 1) * (Υ x 1)`. -/
+representation `ρ` into `(σ.coind H.subtype).smoothVectors`, a `K`-fixed vector `x`, and any test
+function `φ`, `(Υ (φ · x)) 1 = ((φ · v₀) 1) * (Υ x 1)`. -/
 theorem IntertwiningMap.val_one_integratedAction_eq_mul {V : Type*} [AddCommMonoid V] [Module A V]
     {ρ : Representation A G V} [ρ.IsSmooth]
     (Υ : ρ.IntertwiningMap (σ.coind H.subtype).smoothVectors.toRepresentation)
@@ -118,16 +119,15 @@ theorem IntertwiningMap.val_one_integratedAction_eq_mul {V : Type*} [AddCommMono
     {v₀ : (σ.coind H.subtype).smoothVectors.toSubmodule}
     (hv₀ : K ≤ (σ.coind H.subtype).smoothVectors.toRepresentation.stabilizer v₀)
     (hv₀1 : v₀.val.val 1 = 1) {x : V} (hx : K ≤ ρ.stabilizer x)
-    {φ : compactlySupported A G A} (hφ : ∀ k ∈ K, compactlySupportedRep A G G A k φ = φ) :
+    (φ : compactlySupported A G A) :
     (Υ (integratedAction μ ρ φ x)).val.val 1 =
       (integratedAction μ (σ.coind H.subtype).smoothVectors.toRepresentation φ v₀).val.val 1 *
         (Υ x).val.val 1 := by
-  have hΥx : Υ x = (Υ x).val.val 1 • v₀ := Subtype.ext <| coind_eq_smul_of_val_one_eq_one hHK
-    (by simpa [Subrepresentation.stabilizer_toRepresentation] using hv₀) hv₀1
-    (by simpa [Subrepresentation.stabilizer_toRepresentation] using hx.trans (Υ.stabilizer_le x))
-  rw [map_integratedAction, hΥx, map_smul,
-    integratedAction_smoothVectors_coind_eq_smul μ hHK hv₀ hv₀1 hφ]
-  simp [hv₀1, mul_comm]
+  have hΥx : Υ x = (Υ x).val.val 1 • v₀ := Subtype.ext <| by
+    simpa using ((σ.coind H.subtype).smoothVectors.subtype.comp Υ).apply_eq_smul_of_val_one_eq_one
+      hHK (by simpa [Subrepresentation.stabilizer_toRepresentation] using hv₀) hv₀1 hx
+  conv_lhs => rw [map_integratedAction, hΥx, map_smul]
+  simp [mul_comm]
 
 end HeckeAction
 

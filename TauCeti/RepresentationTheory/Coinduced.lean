@@ -112,16 +112,6 @@ theorem coind_apply_coe_apply (φ : G →* H) (ρ : Representation k G V) (f : c
     (h h₁ : H) : ((coind φ ρ h) f).val h₁ = f.val (h₁ * h) :=
   rfl
 
-/-- A vector `v` fixed by `H ∩ K` has the same translate `σ h v` for all `h ∈ H` in a fixed coset
-`g * K`. -/
-theorem apply_eq_apply_of_inv_mul_mem {A G W : Type*} [Semiring A] [Group G] [AddCommMonoid W]
-    [Module A W] {H K : Subgroup G} (σ : Representation A H W) {v : W}
-    (hK : ∀ h : H, (h : G) ∈ K → σ h v = v) {g : G} {h₁ h₂ : H} (h₁g : (h₁ : G)⁻¹ * g ∈ K)
-    (h₂g : (h₂ : G)⁻¹ * g ∈ K) : σ h₁ v = σ h₂ v := by
-  have hmem : ((h₂⁻¹ * h₁ : H) : G) ∈ K := by
-    simpa [mul_assoc] using K.mul_mem h₂g (K.inv_mem h₁g)
-  rw [← mul_inv_cancel_left h₂ h₁, map_mul, mul_apply_eq_comp, hK _ hmem]
-
 end Apply
 
 section Range

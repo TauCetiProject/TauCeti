@@ -91,7 +91,7 @@ theorem exists_mem_smoothVectors_coind_val_one_eq {v : V}
     have : h ∈ (Subtype.val ⁻¹' U : Set H) := hKU hh
     rw [hUv] at this
     exact this
-  obtain ⟨f, hf, h1⟩ := exists_coindV_le_stabilizer_val_one_eq hK
+  obtain ⟨f, hf, h1⟩ := σ.exists_coindV_le_stabilizer_val_one_eq hK
   exact ⟨f, mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, hf⟩, h1⟩
 
 end Surjective
