@@ -174,8 +174,17 @@ theorem mahlerDerivation_binomialSeries (r : S) :
     rw [hrec]
     rw [nsmul_eq_mul]
     ring
-  simpa only [add_smul, nsmul_smul, mul_smul, nsmul_eq_mul, Nat.cast_add, Nat.cast_one] using
-    congrArg (fun s : S => s • (1 : R)) h
+  let f : S →+ R :=
+    { toFun := fun s => s • 1
+      map_zero' := zero_smul S (1 : R)
+      map_add' := fun s t => add_smul s t (1 : R) }
+  have h' := congrArg f h
+  simp only [map_add, map_nsmul] at h'
+  change (n + 1) • (_root_.Ring.choose r (n + 1) • (1 : R)) +
+    n • (_root_.Ring.choose r n • (1 : R)) =
+      (r * _root_.Ring.choose r n) • (1 : R) at h'
+  rw [mul_smul] at h'
+  simpa only [nsmul_eq_mul, Nat.cast_add, Nat.cast_one] using h'
 
 end Binomial
 
