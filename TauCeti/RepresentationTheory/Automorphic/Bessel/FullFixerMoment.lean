@@ -68,7 +68,8 @@ private theorem meeting_place_budget {b p C : ℝ} {n : ℕ} (hb : 8 ≤ b) (hC 
   calc
     _ ≤ (b ^ 2 / b ^ 10) ^ n * C := by gcongr
     _ = C / (b ^ (10 * n) / b ^ (2 * n)) := by
-      rw [div_pow, ← pow_mul, ← pow_mul, div_div_eq_mul_div, mul_comm C, div_mul_eq_mul_div]
+      simp only [div_pow, ← pow_mul]
+      field_simp
     _ ≤ C / (b ^ (6 * n) * 8) := div_le_div_of_nonneg_left hC (by positivity) hpow
     _ = _ := (div_div _ _ _).symm
 
