@@ -43,6 +43,20 @@ open CategoryTheory Opposite CharacterModule TauCeti
 
 universe v u
 
+namespace TauCeti
+
+variable {A : Type u} [Ring A]
+
+/-- The `ℤ`-linear lift of the module corresponding to a left `A`-module `M` makes a morphism `f`
+of `(SingleObj Aᵐᵒᵖ)ᵒᵖ`, that is a scalar `a : Aᵐᵒᵖ`, act on `M` as `a.unop • -`. -/
+theorem moduleCatEquivModCat_liftToModuleCat_map_apply (M : ModuleCat.{v} A)
+    {X Y : (SingleObj Aᵐᵒᵖ)ᵒᵖ} (f : X ⟶ Y) (m : M) :
+    (((moduleCatEquivModCat A).functor.obj M).liftToModuleCat ℤ).map f m =
+      MulOpposite.unop f.unop • m :=
+  ConcreteCategory.congr_hom (moduleCatEquivModCat_functor_obj_obj_map A M f) m
+
+end TauCeti
+
 namespace ModuleCat
 
 variable {A : Type u} [Ring A]
@@ -80,16 +94,14 @@ theorem dualSingleObjAddEquiv_map (M : ModuleCat.{v} A) {X Y : (SingleObj Aᵐ�
     dualSingleObjAddEquiv M Y (((ModCat.dual ℤ _).obj (op _)).obj.map f g) m =
       dualSingleObjAddEquiv M X g (MulOpposite.unop f.unop.unop • m) := by
   rw [dualSingleObjAddEquiv_apply, dualSingleObjAddEquiv_apply]
-  -- The values of `liftToModuleCat` are `M` only up to unfolding it, so `rw` cannot match the
-  -- composite; the named steps are chained in term mode instead.
-  refine congrArg ULift.down <|
+  -- `ModCat.dual_obj_map_apply` composes `liftToModuleCat` maps with morphisms out of
+  -- `AdditiveFunctor.moduleObj`, and `m` is read in `M`; these carriers agree only up to unfolding
+  -- `liftToModuleCat`, so `rw`/`simp` cannot match `ConcreteCategory.comp_apply` here and the three
+  -- steps are chained by unification instead.
+  exact congrArg ULift.down <|
     (ConcreteCategory.congr_hom (ModCat.dual_obj_map_apply ℤ _ _ f g) m).trans <|
-      (ConcreteCategory.comp_apply _ _ _).trans <| congrArg _ <|
-        (AdditiveFunctor.liftToModuleCat_map_apply ℤ _ f.unop _).trans <|
-          (ConcreteCategory.congr_hom (moduleCatEquivModCat_functor_obj_obj_map A M f.unop)
-            _).trans ?_
-  exact (DFunLike.congr_fun (AddCommGrpCat.hom_ofHom _) m).trans
-    (DistribSMul.toAddMonoidHom_apply _ _ m)
+      (ConcreteCategory.comp_apply _ _ _).trans <|
+        congrArg _ (moduleCatEquivModCat_liftToModuleCat_map_apply M f.unop m)
 
 /-- Over the one-object category `SingleObj Aᵐᵒᵖ`, the dual of the module corresponding to a left
 `A`-module `M` with respect to the rational circle `ℚ ⧸ ℤ` is the right module corresponding to the
