@@ -24,6 +24,7 @@ an arrangement, and, read upwards, the order of the critical points of the Eucli
 * `TauCeti.SignSpecializes.refl`, `TauCeti.SignSpecializes.trans`,
   `TauCeti.SignSpecializes.antisymm`: specialization is a partial order (an `IsPartialOrder`
   instance).
+* `TauCeti.SignSpecializes.neg`: specialization is preserved by negation.
 
 `SignSpecializes`, `signSpecializes_iff`, `SignSpecializes.refl` and `SignSpecializes.trans` are
 adapted from `Mei/Geometry/Convex/Polyhedron/SignCell.lean` in
@@ -75,6 +76,11 @@ theorem SignSpecializes.antisymm {τ σ : ι → SignType} (hτσ : SignSpeciali
     · exact hτ.trans hσ.symm
     · exact hσ.symm
   · exact hτ
+
+/-- Negating both sign assignments preserves specialization. -/
+theorem SignSpecializes.neg {τ σ : ι → SignType} (h : SignSpecializes τ σ) :
+    SignSpecializes (-τ) (-σ) := fun j =>
+  (h j).imp SignType.neg_eq_zero_iff.2 (congrArg Neg.neg)
 
 /-- Specialization is a partial order on sign assignments. -/
 instance : IsPartialOrder (ι → SignType) SignSpecializes where
