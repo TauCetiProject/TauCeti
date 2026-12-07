@@ -145,22 +145,24 @@ private theorem orientedRel_signedCycleGL {I : Ideal A}
   rw [Ideal.orientedRel_iff]
   refine ⟨⟨-z 0, I.neg_mem hz, by linear_combination ef, ?_⟩, fun i hi ↦ ?_, fun j hj ↦ ?_,
     fun i j hi hj ↦ ?_⟩
-  · simp only [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply]
-    simp [Fin.neg_one_eq_last]
+  · simp only [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply, ↓reduceIte, zero_sub,
+      Fin.neg_one_eq_last, one_mul, mul_one, mul_neg]
     linear_combination -eg + t * eh
   · obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.2 hi
     obtain ⟨ec, eb, -⟩ := es k
-    simp only [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply]
-    simp [Fin.neg_one_eq_last]
+    simp only [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply, Fin.succ_ne_zero, ↓reduceIte,
+      Fin.succ_sub_one_eq_castSucc, zero_sub, Fin.neg_one_eq_last, neg_mul, one_mul, mul_one,
+      mul_neg]
     linear_combination ec - t * eb
   · obtain ⟨l, rfl⟩ := Fin.exists_succ_eq.2 hj
-    simp only [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply]
-    simp [Fin.neg_one_eq_last]
+    simp only [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply, ↓reduceIte, zero_sub,
+      Fin.neg_one_eq_last, Fin.succ_sub_one_eq_castSucc, one_mul, Fin.succ_ne_zero, mul_neg,
+      mul_one]
     linear_combination ee l - t * ed l
   · obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.2 hi
     obtain ⟨l, rfl⟩ := Fin.exists_succ_eq.2 hj
-    simp only [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply]
-    simp
+    simp only [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply, Fin.succ_ne_zero, ↓reduceIte,
+      Fin.succ_sub_one_eq_castSucc, neg_mul, one_mul, mul_neg, mul_one, neg_neg]
     linear_combination (es k).2.2 l
 
 end Compare
