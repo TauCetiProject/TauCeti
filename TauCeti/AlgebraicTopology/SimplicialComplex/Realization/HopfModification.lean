@@ -296,8 +296,8 @@ theorem hopfCompression_apply_of_support_eq {σ : Finset ι} {y : Realization K}
     (hopfCompression K hε₀ hε y).val v = (y.val v - ε) / (1 - σ.card * ε) := by
   rw [hopfCompression_apply, max_eq_left (sub_nonneg.2 (hlt v hv).le), hy,
     Finset.sum_congr rfl fun w hw ↦ max_eq_left (sub_nonneg.2 (hlt w hw).le),
-    Finset.sum_sub_distrib, Realization.sum_eq_one_of_support_subset K y hy.subset,
-    Finset.sum_const, nsmul_eq_mul]
+    Finset.sum_sub_distrib, Realization.sum_eq_one_of_support_subset K y hy.subset]
+  simp
 
 /-- **Hopf's compression maps a neighbourhood of a point into the closed simplex carrying it.**
 Near `x`, every coordinate outside the support of `x` is smaller than `ε`, and is therefore
@@ -678,6 +678,15 @@ private theorem hopfSimplexIndex_eq_fixedPointIndex_openSimplexChart :
       rw [openSimplexChart_apply]
   rw [← h₁, ← h₂, retractFixedPointIndex_eq_fixedPointIndex]
 
+omit [Finite ι] hg hV hh in
+include hε hσ in
+/-- The homothety factor `1 - (q + 1) ε` of Hopf's compression on the open simplex of the ordered
+`q`-simplex `p` is positive. -/
+private theorem one_sub_succ_mul_pos : 0 < 1 - ((q : ℝ) + 1) * ε := by
+  have := hε _ hσ
+  simp only [Finset.card_map, Finset.card_univ, Fintype.card_fin, Nat.cast_add_one] at this
+  linarith
+
 omit [Finite ι] hg hh in
 /-- On `V`, the coordinates of `g` at the vertices of `p` exceed `ε`: the Hopf modification is
 positive there. -/
@@ -700,8 +709,8 @@ private theorem hopfModification_openSimplexChart_symm_apply (z : V) (i : Fin q)
     obtain ⟨j, -, rfl⟩ := Finset.mem_map.mp hv
     exact lt_apply_openSimplexChart_symm hε₀ hε hσ hV z j
   rw [hopfModification_apply, hopfCompression_apply_of_support_eq hε₀ hε hgx hlt
-    (Finset.mem_map_of_mem _ (Finset.mem_univ _)), Finset.card_map, Finset.card_univ,
-    Fintype.card_fin, div_eq_inv_mul, Nat.cast_add_one]
+    (Finset.mem_map_of_mem _ (Finset.mem_univ _))]
+  simp [div_eq_inv_mul]
 
 omit [Finite ι] hh in
 /-- A point `x` of the closed simplex of `p`, at which `g` is at least `ε` on the vertices of `p`
@@ -809,8 +818,7 @@ private theorem mem_of_openSimplexChart_symm_apply_eq {z : Fin q → ℝ}
     Realization.support_eq_map_of_forall_pos ((hg _).trans x.property) hpos
   have hgj := Realization.apply_eq_of_forall_apply_succ_eq (t := 0) hgx.subset hgx.subset fun i ↦ by
     simpa using hc i
-  have hεq : ε * ((q : ℝ) + 1) < 1 := by
-    simpa using hε _ hσ
+  have hs := one_sub_succ_mul_pos hε hσ
   rw [← SetLike.mem_coe, hV]
   refine ⟨hz, mem_hopfSimplexNeighborhood_of_support_eq hε₀ hε hg
     (support_openSimplexChart_symm hσ hz), fun j ↦ ?_⟩
@@ -844,10 +852,7 @@ private theorem localDegree_openSimplexChart_hopfModification
   -- The homothety `A y = s⁻¹ • (y - ε)`, with `s = 1 - (q + 1) ε > 0`, fixes `c` and has local
   -- index `1`.
   set s : ℝ := 1 - ((q : ℝ) + 1) * ε
-  have hs : 0 < s := by
-    have := hε _ hσ
-    simp only [Finset.card_map, Finset.card_univ, Fintype.card_fin, Nat.cast_add_one] at this
-    linarith
+  have hs : 0 < s := one_sub_succ_mul_pos hε hσ
   let A : C(Fin q → ℝ, Fin q → ℝ) := ⟨fun y ↦ s⁻¹ • (y - fun _ ↦ ε), by fun_prop⟩
   have hAc : A c = c := by
     funext i
