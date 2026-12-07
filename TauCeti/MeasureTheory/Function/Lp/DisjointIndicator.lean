@@ -55,13 +55,14 @@ private theorem norm_sum_indicatorConstLp_normalized (hq₀ : q ≠ 0) (hq : q �
         (algebraMap ℝ 𝕜 (μ.real (s i) ^ q.toReal⁻¹)⁻¹ • x i : E)‖ =
       (∑ i ∈ t, ‖x i‖ ^ q.toReal) ^ (1 / q.toReal) := by
   have hq' : 0 < q.toReal := ENNReal.toReal_pos hq₀ hq
-  rw [← Finset.sum_coe_sort t, norm_sum_indicatorConstLp hq₀ hq (fun i : t ↦ hs i)
-    (fun i : t ↦ hμs i) (fun i j hij ↦ hd (Subtype.coe_injective.ne hij)), ← Finset.sum_coe_sort t]
-  congr 2 with i
-  have hpos : 0 < μ.real (s i) := ENNReal.toReal_pos (hμs₀ i) (hμs i)
-  rw [norm_smul, norm_algebraMap', Real.norm_of_nonneg (by positivity),
-    Real.mul_rpow (by positivity) (norm_nonneg _), Real.inv_rpow (by positivity),
-    Real.rpow_inv_rpow hpos.le hq'.ne', ← mul_assoc, mul_inv_cancel₀ hpos.ne', one_mul]
+  have hpos (i : ι) : 0 < μ.real (s i) ^ q.toReal⁻¹ :=
+    Real.rpow_pos_of_pos (ENNReal.toReal_pos (hμs₀ i) (hμs i)) _
+  rw [← Finset.sum_coe_sort t, ← norm_toLp_smul_eq_norm_sum_indicatorConstLp hq₀ hq
+    (fun i : t ↦ hs i) (fun i : t ↦ hμs i) (fun i j hij ↦ hd (Subtype.coe_injective.ne hij))
+    (c := fun i : t ↦ algebraMap ℝ 𝕜 (μ.real (s i) ^ q.toReal⁻¹))
+    (fun i ↦ by rw [norm_algebraMap', Real.norm_of_nonneg (hpos i).le]),
+    PiLp.norm_eq_sum hq', ← Finset.sum_coe_sort t]
+  simp [smul_smul, (hpos _).ne']
 
 /-- The normalized indicator classes `μ(s i) ^ (-1 / q) • 1_(s i) f i` of an `ℓ^q` sequence `f`
 along pairwise disjoint sets of finite positive measure are summable in `L^q`. -/

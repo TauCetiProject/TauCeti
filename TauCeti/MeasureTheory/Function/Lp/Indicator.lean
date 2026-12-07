@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.One
@@ -86,6 +87,9 @@ supporting sets.
   integral of `φ` along, and the `Lᵖ` norm (`0 < p < ∞`) of, a sum of indicator classes of
   pairwise disjoint sets, with the `L¹` case `TauCeti.norm_sum_indicatorConstLp_one`;
   `TauCeti.norm_sum_indicatorConstLp_le` bounds the `Lᵖ` norm of such a sum.
+* `TauCeti.norm_toLp_smul_eq_norm_sum_indicatorConstLp`,
+  `TauCeti.norm_sum_indicatorConstLp_smul_le`: rescaling the constants by `μ(s i) ^ (1 / p)`
+  compares the `Lᵖ` norm of a sum of indicator classes of pairwise disjoint sets with an `ℓᵖ` norm.
 * `TauCeti.tendsto_indicatorConstLp_of_monotone`: for a finite exponent, the indicator classes of
   an increasing family of measurable sets converge to the class of their union of finite measure.
 * `TauCeti.indicatorConstLp_sdiff`, `TauCeti.sum_indicatorConstLp`,
@@ -396,6 +400,51 @@ theorem norm_sum_indicatorConstLp_le (hs : ∀ i, MeasurableSet (s i)) (hμs : �
     _ ≤ C * μ.real t ^ (1 / p.toReal) := by
         simpa only [Real.norm_of_nonneg hC] using
           norm_indicatorConstLp_le (p := p) (hs := ht) (hμs := hμt) (c := C)
+
+/-- For `0 < p < ∞` and pairwise disjoint sets `s i` of finite measure, rescaling each `y i` by a
+scalar of norm `μ(s i) ^ (1 / p)` gives a family whose `ℓᵖ` norm is the `Lᵖ` norm of
+`∑ i, 𝟙_{s i} y i`. -/
+theorem norm_toLp_smul_eq_norm_sum_indicatorConstLp {𝕜 : Type*} [NormedField 𝕜]
+    [NormedSpace 𝕜 E] (hp₀ : p ≠ 0) (hp : p ≠ ∞) (hs : ∀ i, MeasurableSet (s i))
+    (hμs : ∀ i, μ (s i) ≠ ∞) (hd : Pairwise (Function.onFun Disjoint s)) {c : ι → 𝕜}
+    (hc : ∀ i, ‖c i‖ = μ.real (s i) ^ p.toReal⁻¹) (y : ι → E) :
+    ‖WithLp.toLp p fun i ↦ c i • y i‖ = ‖∑ i, indicatorConstLp p (hs i) (hμs i) (y i)‖ := by
+  have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
+  rw [norm_sum_indicatorConstLp hp₀ hp hs hμs hd, PiLp.norm_eq_sum hp']
+  refine congrArg (· ^ _) (Finset.sum_congr rfl fun i _ ↦ ?_)
+  simp only [norm_smul, hc]
+  rw [Real.mul_rpow (by positivity) (norm_nonneg _), ← Real.rpow_mul measureReal_nonneg,
+    inv_mul_cancel₀ hp'.ne', Real.rpow_one]
+
+/-- On pairwise disjoint sets `s i` of finite measure, rescaling the coordinates of `x` by scalars
+with `μ(s i) ^ (1 / p) * ‖c i‖ ≤ 1` gives a sum `∑ i, 𝟙_{s i} c i x i` whose `Lᵖ` norm is at most
+the `ℓᵖ` norm of `x`, for `1 ≤ p ≤ ∞`. -/
+theorem norm_sum_indicatorConstLp_smul_le {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
+    [Fact (1 ≤ p)] (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞)
+    (hd : Pairwise (Function.onFun Disjoint s)) {c : ι → 𝕜}
+    (hc : ∀ i, μ.real (s i) ^ p.toReal⁻¹ * ‖c i‖ ≤ 1) (x : PiLp p fun _ : ι ↦ E) :
+    ‖∑ i, indicatorConstLp p (hs i) (hμs i) (c i • x i)‖ ≤ ‖x‖ := by
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  rcases eq_or_ne p ∞ with rfl | hp
+  · -- at `p = ∞` the scalars have norm at most one
+    have hμU : μ (⋃ i, s i) ≠ ∞ := (measure_iUnion_fintype_le μ s).trans_lt
+      (ENNReal.sum_lt_top.2 fun i _ ↦ (hμs i).lt_top) |>.ne
+    refine (norm_sum_indicatorConstLp_le hs hμs hd (MeasurableSet.iUnion hs) hμU
+      (Set.subset_iUnion s) (norm_nonneg x) fun i ↦ ?_).trans (by simp)
+    rw [norm_smul]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (by simpa using hc i)).trans
+      (PiLp.norm_apply_le x i)
+  · have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
+    rw [norm_sum_indicatorConstLp hp₀ hp hs hμs hd, PiLp.norm_eq_sum hp']
+    refine Real.rpow_le_rpow (Finset.sum_nonneg fun i _ ↦ by positivity)
+      (Finset.sum_le_sum fun i _ ↦ ?_) (by positivity)
+    -- `μ(s i) * ‖c i‖ ^ p = (μ(s i) ^ (1 / p) * ‖c i‖) ^ p ≤ 1`
+    have h : μ.real (s i) * ‖c i‖ ^ p.toReal ≤ 1 := by
+      have := Real.rpow_le_one (by positivity) (hc i) hp'.le
+      rwa [Real.mul_rpow (by positivity) (norm_nonneg _), ← Real.rpow_mul measureReal_nonneg,
+        inv_mul_cancel₀ hp'.ne', Real.rpow_one] at this
+    rw [norm_smul, Real.mul_rpow (norm_nonneg _) (norm_nonneg _), ← mul_assoc]
+    exact mul_le_of_le_one_left (by positivity) h
 
 /-- An `Lᵖ` class that is almost everywhere `φ ∘ G`, for a simple function `G`, is the sum over a
 finite set `S` of values of `G` of the indicator classes of the fibres `G ⁻¹' {w}` with constants
