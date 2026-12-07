@@ -122,6 +122,8 @@ lemma CutsOutLocus.preimage_fieldLocus_not {X : CommAlgCat.{w} k ⥤ Type (max v
   have h_right : ⟨φ⟩ ∈ ((unimodular.{u, v, w} k ι).preimage
       (uliftCoyonedaEquiv.symm g)).obj C ↔
       (Ideal.span (Set.range g)).map φ.hom = ⊤ := by
+    -- Retype `g` along `opOp_comp_affineSpaceFunctor_obj` so `uliftCoyonedaEquiv_symm_apply_app`
+    -- applies directly.
     let g' : (opOp (CommAlgCat.{w} k) ⋙ affineSpaceFunctor.{u, v, w} k ι).obj R := g
     rw [Subfunctor.preimage_obj, Set.mem_preimage, uliftCoyonedaEquiv_symm_apply_app g' C]
     simp only [TypeCat.ofHom_apply, Ideal.map_span, ← Set.range_comp]
