@@ -32,6 +32,9 @@ It also gives a norm-ball version of the tube lemma for properties near a compac
   `K` compact, vanishing outside `K × L` for a compact `L ⊆ X`, is bounded on `K × X`.
 * `IsCompact.exists_forall_le_and_one_le_mul_of_continuousOn`: a real function continuous and
   positive on a compact set `K` satisfies `w ≤ Λ` and `1 ≤ Λ w` on `K`, for some `Λ ≥ 0`.
+* `IsCompact.continuousAt_of_abs_sub_le_mul`: a real function whose increments at `σ₀` are
+  controlled by the supremum over a compact set `K` of a continuous nonnegative function vanishing
+  at `σ₀` is continuous at `σ₀`.
 * `TauCeti.exists_nonneg_forall_notMem_norm_lt`: in a compact space covered by open sets `U` and
   `V`, the coordinates of the points of `U` outside `V` are bounded.
 * `TauCeti.exists_isCompact_subset_mapsTo_affine`: small affine variations of a compact interval
@@ -49,7 +52,7 @@ It also gives a norm-ball version of the tube lemma for properties near a compac
 public section
 
 open Filter Set
-open scoped Topology
+open scoped NNReal Topology
 
 variable {X P H : Type*} [TopologicalSpace X] [TopologicalSpace P] [SeminormedAddGroup H]
 
@@ -118,6 +121,28 @@ theorem IsCompact.exists_forall_le_and_one_le_mul_of_continuousOn {K : Set X} (h
   refine ⟨by linarith [inv_pos.2 hw], ?_⟩
   rw [← inv_mul_cancel₀ hw.ne']
   exact mul_le_mul_of_nonneg_right (by linarith) hw.le
+
+/-- A real function `f` on `X` is continuous at `σ₀` if `|f σ - f σ₀| ≤ C c` whenever `c` bounds
+`N (σ, ·)` on a compact set `K`, for a nonnegative continuous function `N` on `X × P` which
+vanishes at `σ₀`. -/
+theorem IsCompact.continuousAt_of_abs_sub_le_mul {K : Set P} (hK : IsCompact K) {N : X × P → ℝ}
+    (hN : Continuous N) (hN_nonneg : ∀ p, 0 ≤ N p) {f : X → ℝ} {σ₀ : X} {C : ℝ}
+    (hN₀ : ∀ y, N (σ₀, y) = 0)
+    (hf : ∀ σ (c : ℝ≥0), (∀ y ∈ K, N (σ, y) ≤ c) → |f σ - f σ₀| ≤ C * c) :
+    ContinuousAt f σ₀ := by
+  set q : X → ℝ := fun σ ↦ sSup ((fun y ↦ N (σ, y)) '' K)
+  have hq : Continuous q := hK.continuous_sSup (f := fun σ y ↦ N (σ, y)) hN
+  have hq_nonneg (σ : X) : 0 ≤ q σ := Real.sSup_nonneg fun _ ⟨_, _, h⟩ ↦ h ▸ hN_nonneg _
+  have hq₀ : q σ₀ = 0 := le_antisymm
+    (Real.sSup_nonpos fun _ ⟨y, _, h⟩ ↦ h ▸ (hN₀ y).le) (hq_nonneg σ₀)
+  have hlim : Tendsto (fun σ ↦ C * q σ) (𝓝 σ₀) (𝓝 0) := by
+    have h := (tendsto_const_nhds (x := C)).mul (hq.tendsto σ₀)
+    rwa [hq₀, mul_zero] at h
+  rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero_norm (fun σ ↦ ?_) hlim
+  rw [norm_norm, Real.norm_eq_abs]
+  exact hf σ ⟨q σ, hq_nonneg σ⟩ fun y hy ↦
+    le_csSup (hK.image (hN.comp (continuous_const.prodMk continuous_id))).bddAbove ⟨y, hy, rfl⟩
 
 namespace TauCeti
 
