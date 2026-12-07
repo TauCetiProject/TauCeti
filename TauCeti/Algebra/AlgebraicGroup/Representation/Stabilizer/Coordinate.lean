@@ -24,8 +24,9 @@ general linear group, with closed subgroups defined by vanishing matrix entries.
 
 ## Main declarations
 
-* `Module.Basis.stabilizerHopfIdeal_span_image_le_iff`: the stabilizer of a coordinate subspace
-  lies above a Hopf ideal `I` exactly when the off-block coefficient entries lie in `I`.
+* `Module.Basis.stabilizerHopfIdeal_span_image_le_iff`: the closed subgroup cut out by a Hopf
+  ideal `I` stabilizes a coordinate subspace exactly when the off-block coefficient entries lie
+  in `I`.
 
 ## References
 
