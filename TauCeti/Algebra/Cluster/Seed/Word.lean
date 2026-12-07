@@ -17,11 +17,19 @@ relation because each admitted exchange can be reversed.
 
 On a total class every word acts, following the left-fold convention of
 `TauCeti.YSeed.mutationWord`. The action projects to mutation of the exchange data.
-In a division semiring the admissible seeds form a total class. This includes the
-polynomial frames over a division ring and gives their word action and reachable seeds.
+In a division semiring the admissible seeds form a total class (`isTotal_admissible`),
+so every word acts on them.
 
-The reversal and cancellation laws for the total action use `TauCeti.foldlEquiv` and
-the involutive fold lemmas of `TauCeti.Data.List.Involutive`.
+On any total class, reachability from a seed agrees with the orbit of the word action
+(`IsTotal.reachable_iff`) and with `TauCeti.FoldReachable` (`IsTotal.reachable_iff_foldReachable`).
+This lets callers compare reachable seeds and their charts by following finite mutation words.
+
+## References
+
+* S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Definition 2.4, for the
+  classical total labelled seed-pattern convention generalized by total classes here, in contrast
+  with the partial-word relation and reachability closure that track exchange-element
+  invertibility at each step.
 -/
 
 public section
@@ -44,7 +52,7 @@ theorem step_iff : Step s t ↔ ∃ k, s.IsMutation k t := (Iff.rfl)
 
 /-- Every labelled mutation gives a step. -/
 @[grind →]
-theorem IsMutation.step (h : s.IsMutation k t) : s.Step t := ⟨k, h⟩
+theorem IsMutation.step (h : s.IsMutation k t) : s.Step t := step_iff.mpr ⟨k, h⟩
 
 instance : Std.Symm (Step (c := c) (row := row) (u := u) (B := B)) where
   symm _ _ h := by
@@ -82,6 +90,25 @@ theorem reachable_equivalence : Equivalence (Reachable (c := c) (row := row) (u 
 /-- Re-rooting at a reachable seed gives the same set of reachable seeds. -/
 theorem Reachable.reachable_iff (h : s.Reachable t) : t.Reachable v ↔ s.Reachable v :=
   ⟨h.trans, h.symm.trans⟩
+
+/-- Induction along a path of admitted exchanges from a fixed root seed. -/
+@[elab_as_elim]
+theorem Reachable.induction_on {motive : Seed c row u B → Prop} (h : s.Reachable t)
+    (refl : motive s)
+    (step : ∀ ⦃a b : Seed c row u B⦄ ⦃k : K⦄,
+      s.Reachable a → a.IsMutation k b → motive a → motive b) :
+    motive t := by
+  rw [reachable_def] at h
+  induction h with
+  | refl => exact refl
+  | tail ha hab ih =>
+    obtain ⟨k, hk⟩ := step_iff.mp hab
+    exact step (reachable_def.mpr ha) hk ih
+
+/-- A set closed under admitted one-step mutations is closed under reachability. -/
+theorem Reachable.mem_of_forall_isMutation {S : Set (Seed c row u B)} (h : s.Reachable t)
+    (hs : s ∈ S) (hS : ∀ ⦃a b k⦄, a ∈ S → a.IsMutation k b → b ∈ S) : t ∈ S :=
+  h.induction_on hs fun _ _ _ _ hab ha ↦ hS ha hab
 
 /-- Word evaluation by successive admitted exchanges, in reading order. -/
 inductive IsMutationWord : Seed c row u B → List K → Seed c row u B → Prop
@@ -149,6 +176,7 @@ theorem IsMutationWord.eq (h : s.IsMutationWord w t) (h' : s.IsMutationWord w v)
 
 /-- Repeating the first direction twice leaves the endpoint unchanged. Insertion of
 the pair requires that the exchange in that direction be defined at the initial seed. -/
+@[simp]
 theorem isMutationWord_cons_cons_self_iff :
     s.IsMutationWord (k :: k :: w) t ↔ IsUnit (s.exchangeElement k) ∧ s.IsMutationWord w t := by
   constructor
@@ -161,8 +189,8 @@ theorem isMutationWord_cons_cons_self_iff :
     exact .cons hm (.cons hm.symm h)
 
 /-- Cancelling two adjacent copies of a direction preserves an admitted evaluation. -/
-theorem IsMutationWord.cancel (h : s.IsMutationWord (w ++ k :: k :: w') t) :
-    s.IsMutationWord (w ++ w') t := by
+theorem IsMutationWord.append_of_append_cons_cons_self
+    (h : s.IsMutationWord (w ++ k :: k :: w') t) : s.IsMutationWord (w ++ w') t := by
   obtain ⟨v, hsv, hvt⟩ := isMutationWord_append_iff.mp h
   exact hsv.append (isMutationWord_cons_cons_self_iff.mp hvt).2
 
@@ -232,13 +260,8 @@ namespace IsTotal
 variable {S : Set (Seed c row u B)}
 
 /-- Total classes are closed under reachability. -/
-theorem mem_of_reachable (hS : IsTotal S) (hs : s ∈ S) (h : s.Reachable t) : t ∈ S := by
-  rw [reachable_def] at h
-  induction h with
-  | refl => exact hs
-  | tail _ h ih =>
-    obtain ⟨_, hk⟩ := step_iff.mp h
-    exact hS.mem_of_isMutation ih hk
+theorem mem_of_reachable (hS : IsTotal S) (hs : s ∈ S) (h : s.Reachable t) : t ∈ S :=
+  h.mem_of_forall_isMutation hs hS.mem_of_isMutation
 
 variable (hS : IsTotal S)
 
@@ -263,6 +286,11 @@ theorem mutation_involutive (k : K) : Function.Involutive (fun s ↦ hS.mutation
   intro s
   exact Subtype.ext ((hS.isMutation_mutation _ k).eq (hS.isMutation_mutation s k).symm)
 
+/-- Mutating twice in the same direction recovers the seed in a total class. -/
+@[simp]
+theorem mutation_mutation (s : S) (k : K) : hS.mutation (hS.mutation s k) k = s :=
+  hS.mutation_involutive k s
+
 /-- Act by a word of mutations on a total class in reading order. -/
 noncomputable def mutationWord (s : S) (w : List K) : S := w.foldl hS.mutation s
 
@@ -271,60 +299,81 @@ theorem mutationWord_eq_foldl (s : S) (w : List K) :
     hS.mutationWord s w = w.foldl hS.mutation s :=
   (rfl)
 
+/-- The empty word leaves a seed in the total class unchanged. -/
 @[simp]
-theorem mutationWord_nil (s : S) : hS.mutationWord s [] = s := (rfl)
+theorem mutationWord_nil (s : S) : hS.mutationWord s [] = s := by
+  rw [mutationWord_eq_foldl, List.foldl_nil]
 
+/-- A nonempty word applies its head mutation before evaluating its tail. -/
 @[simp]
 theorem mutationWord_cons (s : S) (k : K) (w : List K) :
-    hS.mutationWord s (k :: w) = hS.mutationWord (hS.mutation s k) w :=
-  (rfl)
+    hS.mutationWord s (k :: w) = hS.mutationWord (hS.mutation s k) w := by
+  rw [mutationWord_eq_foldl, List.foldl_cons, ← mutationWord_eq_foldl]
 
 /-- Concatenated words act successively on the total class. -/
 @[simp]
 theorem mutationWord_append (s : S) (w w' : List K) :
-    hS.mutationWord s (w ++ w') = hS.mutationWord (hS.mutationWord s w) w' :=
-  List.foldl_append
+    hS.mutationWord s (w ++ w') = hS.mutationWord (hS.mutationWord s w) w' := by
+  rw [mutationWord_eq_foldl, mutationWord_eq_foldl, mutationWord_eq_foldl]
+  exact List.foldl_append
 
 /-- Adjacent equal directions cancel in the total word action. -/
 theorem mutationWord_append_cons_cons_self (s : S) (w w' : List K) (k : K) :
-    hS.mutationWord s (w ++ k :: k :: w') = hS.mutationWord s (w ++ w') :=
-  foldl_append_cons_cons_of_involutive _ (hS.mutation_involutive k) w w' s
+    hS.mutationWord s (w ++ k :: k :: w') = hS.mutationWord s (w ++ w') := by
+  rw [mutationWord_eq_foldl, mutationWord_eq_foldl]
+  exact foldl_append_cons_cons_of_involutive _ (hS.mutation_involutive k) w w' s
 
 /-- Reversing a word undoes its action on the total class. -/
 @[simp]
 theorem mutationWord_mutationWord_reverse (s : S) (w : List K) :
-    hS.mutationWord (hS.mutationWord s w) w.reverse = s :=
-  foldl_reverse_foldl_of_involutive _ hS.mutation_involutive w s
+    hS.mutationWord (hS.mutationWord s w) w.reverse = s := by
+  rw [mutationWord_eq_foldl, mutationWord_eq_foldl]
+  exact foldl_reverse_foldl_of_involutive _ hS.mutation_involutive w s
+
+/-- Evaluating a reversed word followed by the original word recovers the seed. -/
+@[simp]
+theorem mutationWord_reverse_mutationWord (s : S) (w : List K) :
+    hS.mutationWord (hS.mutationWord s w.reverse) w = s := by
+  rw [mutationWord_eq_foldl, mutationWord_eq_foldl]
+  exact foldl_foldl_reverse_of_involutive _ hS.mutation_involutive w s
 
 /-- A word gives a permutation of the total class. -/
 noncomputable def mutationWordEquiv (w : List K) : Equiv.Perm S :=
   foldlEquiv _ hS.mutation_involutive w
 
+/-- Applying the word permutation evaluates the word action on the total class. -/
 @[simp]
 theorem mutationWordEquiv_apply (w : List K) (s : S) :
-    hS.mutationWordEquiv w s = hS.mutationWord s w :=
-  foldlEquiv_apply _ _ _ _
+    hS.mutationWordEquiv w s = hS.mutationWord s w := by
+  unfold mutationWordEquiv
+  rw [foldlEquiv_apply, mutationWord_eq_foldl]
 
+/-- The inverse of a word permutation is the permutation of the reversed word. -/
 @[simp]
 theorem mutationWordEquiv_symm (w : List K) :
-    (hS.mutationWordEquiv w).symm = hS.mutationWordEquiv w.reverse :=
-  foldlEquiv_symm _ _ _
+    (hS.mutationWordEquiv w).symm = hS.mutationWordEquiv w.reverse := by
+  unfold mutationWordEquiv
+  exact foldlEquiv_symm _ _ _
 
 /-- The empty word acts by the identity permutation. -/
 @[simp]
-theorem mutationWordEquiv_nil : hS.mutationWordEquiv [] = Equiv.refl S :=
-  foldlEquiv_nil _ _
+theorem mutationWordEquiv_nil : hS.mutationWordEquiv [] = Equiv.refl S := by
+  unfold mutationWordEquiv
+  exact foldlEquiv_nil _ _
 
 /-- Word concatenation acts by composition of the corresponding permutations. -/
 theorem mutationWordEquiv_append (w w' : List K) :
-    hS.mutationWordEquiv (w ++ w') = (hS.mutationWordEquiv w).trans (hS.mutationWordEquiv w') :=
-  foldlEquiv_append _ _ _ _
+    hS.mutationWordEquiv (w ++ w') = (hS.mutationWordEquiv w).trans (hS.mutationWordEquiv w') := by
+  unfold mutationWordEquiv
+  exact foldlEquiv_append _ _ _ _
 
 /-- The word action on the total class evaluates the labelled mutation relation. -/
 theorem isMutationWord_mutationWord (s : S) (w : List K) :
     s.val.IsMutationWord w (hS.mutationWord s w).val := by
   induction w generalizing s with
-  | nil => exact .nil _
+  | nil =>
+    rw [hS.mutationWord_nil]
+    exact .nil _
   | cons k w ih =>
     rw [hS.mutationWord_cons]
     exact .cons (hS.isMutation_mutation s k) (ih (hS.mutation s k))
@@ -339,11 +388,26 @@ theorem reachable_iff (s : S) (t : Seed c row u B) :
     s.val.Reachable t ↔ ∃ w, (hS.mutationWord s w).val = t := by
   simp only [reachable_iff_exists_isMutationWord, hS.isMutationWord_iff]
 
+/-- On a total class, seed reachability coincides with `FoldReachable` of the total action. -/
+theorem reachable_iff_foldReachable (s t : S) :
+    s.val.Reachable t.val ↔ FoldReachable hS.mutation s t := by
+  simp only [hS.reachable_iff, foldReachable_def, ← hS.mutationWord_eq_foldl, Subtype.ext_iff]
+
+/-- A map intertwining single mutations with any step action intertwines entire words. -/
+theorem map_mutationWord {A K' : Type*} (f : S → A) (μ : A → K' → A) (g : K → K')
+    (hf : ∀ s k, f (hS.mutation s k) = μ (f s) (g k)) (s : S) (w : List K) :
+    f (hS.mutationWord s w) = (w.map g).foldl μ (f s) := by
+  rw [hS.mutationWord_eq_foldl, List.foldl_map]
+  exact (List.foldl_hom f (fun s k ↦ (hf s k).symm)).symm
+
 /-- Exchange data evolve by their own mutation-word action. -/
 @[simp]
 theorem mutationWord_state (s : S) (w : List K) :
-    (hS.mutationWord s w).val.state = s.val.state.mutationWord c w :=
-  (hS.isMutationWord_mutationWord s w).state_eq
+    (hS.mutationWord s w).val.state = s.val.state.mutationWord c w := by
+  rw [ExchangeData.mutationWord_eq_foldl]
+  simpa only [List.map_id] using
+    hS.map_mutationWord (fun t : S ↦ t.val.state) (fun d k ↦ d.mutation c k) id
+      (fun t k ↦ (hS.isMutation_mutation t k).state_eq) s w
 
 end IsTotal
 
@@ -362,7 +426,7 @@ variable {𝕂' R' I' K' B' : Type*} [CommMonoidWithZero 𝕂'] [CommSemiring R'
   {c' : CoefficientSystem 𝕂' R'} {row' : K' ↪ I'} {u' : R'ˣ}
 
 /-- Intertwining single mutations transports an admitted word and its endpoints. -/
-theorem IsMutationWord.map (h : s.IsMutationWord w t) (f : Seed c row u B → Seed c' row' u' B')
+theorem IsMutationWord.lift (h : s.IsMutationWord w t) (f : Seed c row u B → Seed c' row' u' B')
     (g : K → K') (hf : ∀ ⦃s t k⦄, s.IsMutation k t → (f s).IsMutation (g k) (f t)) :
     (f s).IsMutationWord (w.map g) (f t) := by
   induction h with
@@ -370,31 +434,39 @@ theorem IsMutationWord.map (h : s.IsMutationWord w t) (f : Seed c row u B → Se
   | cons h _ ih => exact .cons (hf h) ih
 
 /-- A map intertwining steps sends reachable seeds to reachable seeds. -/
-theorem Reachable.map (h : s.Reachable t) (f : Seed c row u B → Seed c' row' u' B')
+theorem Reachable.lift (h : s.Reachable t) (f : Seed c row u B → Seed c' row' u' B')
     (hf : ∀ s t, s.Step t → (f s).Step (f t)) : (f s).Reachable (f t) :=
   reachable_def.mpr ((reachable_def.mp h).lift f hf)
-
-/-- Maps between total classes that intertwine individual mutations intertwine entire words. -/
-theorem IsTotal.map_mutationWord {S : Set (Seed c row u B)} {T : Set (Seed c' row' u' B')}
-    (hS : IsTotal S) (hT : IsTotal T) (f : S → T) (g : K → K')
-    (hf : ∀ s k, f (hS.mutation s k) = hT.mutation (f s) (g k)) (s : S) (w : List K) :
-    f (hS.mutationWord s w) = hT.mutationWord (f s) (w.map g) := by
-  simp only [IsTotal.mutationWord_eq_foldl, List.foldl_map]
-  exact (List.foldl_hom f (fun s k ↦ (hf s k).symm)).symm
 
 end Map
 
 /-- Injective ambient algebra maps transport admitted words. -/
-theorem IsMutationWord.mapAlgebra {B' : Type*} [Semiring B'] [Algebra R B']
+theorem IsMutationWord.map {B' : Type*} [Semiring B'] [Algebra R B']
     (h : s.IsMutationWord w t) (f : B →ₐ[R] B') (hf : Function.Injective f) :
     (s.map f hf).IsMutationWord w (t.map f hf) := by
-  simpa only [List.map_id] using h.map (fun s ↦ s.map f hf) id (fun {_ _ _} h ↦ h.map f hf)
+  simpa only [List.map_id] using h.lift (fun s ↦ s.map f hf) id (fun {_ _ _} h ↦ h.map f hf)
 
 /-- Coefficient-system morphisms transport admitted words. -/
 theorem IsMutationWord.mapCoefficients {𝕂' : Type*} [CommMonoidWithZero 𝕂']
     {c' : CoefficientSystem 𝕂' R} (h : s.IsMutationWord w t) (f : c.Hom c') :
     (s.mapCoefficients f).IsMutationWord w (t.mapCoefficients f) := by
-  simpa only [List.map_id] using h.map (fun s ↦ s.mapCoefficients f) id (fun {_ _ _} h ↦
+  simpa only [List.map_id] using h.lift (fun s ↦ s.mapCoefficients f) id (fun {_ _ _} h ↦
     h.mapCoefficients f)
+
+/-- Injective ambient algebra maps transport reachability. -/
+theorem Reachable.map {B' : Type*} [Semiring B'] [Algebra R B']
+    (h : s.Reachable t) (f : B →ₐ[R] B') (hf : Function.Injective f) :
+    (s.map f hf).Reachable (t.map f hf) :=
+  h.lift (fun s ↦ s.map f hf) fun _ _ hst ↦
+    let ⟨_, hk⟩ := step_iff.mp hst
+    (hk.map f hf).step
+
+/-- Coefficient-system morphisms transport reachability. -/
+theorem Reachable.mapCoefficients {𝕂' : Type*} [CommMonoidWithZero 𝕂']
+    {c' : CoefficientSystem 𝕂' R} (h : s.Reachable t) (f : c.Hom c') :
+    (s.mapCoefficients f).Reachable (t.mapCoefficients f) :=
+  h.lift (fun s ↦ s.mapCoefficients f) fun _ _ hst ↦
+    let ⟨_, hk⟩ := step_iff.mp hst
+    (hk.mapCoefficients f).step
 
 end TauCeti.Seed
