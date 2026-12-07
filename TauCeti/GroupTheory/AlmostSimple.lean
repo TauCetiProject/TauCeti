@@ -183,8 +183,7 @@ theorem conjNormal_injective (h : IsAlmostSimple G) :
 trivial centralizer. -/
 private theorem centralizer_subgroupOf_socle_eq_bot (h : IsAlmostSimple G) {H : Subgroup G}
     (hH : socle G ≤ H) : centralizer ((socle G).subgroupOf H : Set H) = ⊥ := by
-  rw [← comap_centralizer_image_of_injective H.subtype_injective, ← coe_map,
-    map_subgroupOf_eq_of_le hH, h.centralizer_socle_eq_bot, MonoidHom.comap_bot, ker_subtype]
+  rw [centralizer_subgroupOf_of_le hH, h.centralizer_socle_eq_bot, bot_subgroupOf]
 
 /-- **A subgroup of an almost simple group `G` containing the socle of `G` has the same socle.** -/
 theorem socle_subgroup (h : IsAlmostSimple G) {H : Subgroup G} (hH : socle G ≤ H) :
