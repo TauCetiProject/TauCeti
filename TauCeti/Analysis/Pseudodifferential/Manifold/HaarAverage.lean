@@ -19,7 +19,7 @@ import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Average
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
-import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
+import TauCeti.Analysis.Pseudodifferential.OutputSupport.Classical
 import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Splitting
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Covector
@@ -446,26 +446,6 @@ private theorem integrable_and_pushforwardOperator_chartQuantization_eq_integral
 
 /-! ### Principal symbols of Haar averages -/
 
-/-- The symbol of the chart compression of `P` by cutoffs `r`, `χ` vanishes at every position off
-the support of `r`, since every output of the compression is supported there. -/
-private theorem coefficient_eq_zero_of_notMem_tsupport [T2Space M] {m : ℝ}
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    {r χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {a : ClassicalSymbol n ℂ ℂ m}
-    (ha : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
-      quantizeSchwartzValue a.toSymbol.coefficient u x =
-        e.complexChartCompression he r χ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x)
-    {w : CoordinateSpace n} (hw : w ∉ tsupport r) (η : CoordinateSpace n) :
-    a.toSymbol.coefficient (w, η) = 0 := by
-  refine (tsupport_quantizeSchwartzValue_subset_iff (isClosed_tsupport r)
-    (fun x _ ↦ a.toSymbol.continuous_coefficient_slice x)
-    (fun x _ ↦ (a.toSymbol.exists_norm_coefficient_le {x} isCompact_singleton).imp fun _ hC ↦
-      ⟨m, hC x rfl⟩)).1 (fun u _ ↦ ?_) w hw η
-  rw [show quantizeSchwartzValue a.toSymbol.coefficient u = fun y ↦ r y •
-      P (e.complexCutoffPullback he χ (ContMDiffMap.ofContDiff u (u.smooth ⊤))) (e.symm y) from
-    funext fun y ↦ by rw [ha, OpenPartialHomeomorph.complexChartCompression_apply]]
-  exact tsupport_smul_subset_left _ _
-
 /-- The principal symbol of the pushforward of a piece `r P χ` vanishes at the points whose
 preimage lies off `e⁻¹(supp r)`. -/
 private theorem classicalPrincipalSymbol_pushforwardOperator_mulLeft_comp_comp_mulLeft_eq_zero
@@ -509,7 +489,9 @@ private theorem classicalPrincipalSymbol_pushforwardOperator_eq_zero_of_notMem_i
     (κ (e y)) δ _ h (by simpa using hκδ (κ (e y)))))
   exact ⟨classicalPrincipalSymbol_pushforwardOperator_mulLeft_comp_comp_mulLeft_eq_zero hP he r χ
     (fun h ↦ hyL (hgr y h).2) ξ,
-    a.coefficient_principal_eq_zero_of_forall (coefficient_eq_zero_of_notMem_tsupport he ha hκr)⟩
+    a.coefficient_principal_eq_zero_of_forall_quantizeSchwartzValue_eq_zero fun u _ ↦ by
+      rw [ha, OpenPartialHomeomorph.complexChartCompression_apply,
+        image_eq_zero_of_notMem_tsupport hκr, zero_smul]⟩
 
 /-- **The principal symbol of a transported piece.** In the setting of
 `pushforwardOperator_mulLeft_comp_comp_mulLeft_apply_eq_smul`, with `interior L` containing the
