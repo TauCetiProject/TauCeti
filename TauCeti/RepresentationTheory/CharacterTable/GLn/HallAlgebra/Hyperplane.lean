@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Dual.Lemmas
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.FixingSubgroup
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwist.Basic
 
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.NumberTheory.MulChar.Lemmas
 import TauCeti.LinearAlgebra.Unimodular
 
@@ -121,7 +121,8 @@ theorem expect_ofEnd_mul_inv_det_fixingSubgroup_multiset_prod_eq_zero
         (s.map g).prod (ofEnd (u.val : Module.End k V)) *
           χ⁻¹ (LinearMap.det (u.val : Module.End k V)) = 0 := by
   rw [expect_ofEnd_mul_inv_det_fixingSubgroup hφ χ (s.map g).prod,
-    mulAdjoint_rank_one_multiset_prod_eq_zero χ.detChar fun i hi ↦ ?_, zero_apply]
+    mulAdjoint_multiset_prod_eq_zero (isCuspidal_rankPart_one χ.detChar) one_ne_zero
+      fun i hi ↦ ?_, zero_apply]
   rw [mulAdjoint_of_isCuspidal (hcusp i hi) one_ne_zero χ.detChar, horth i hi, zero_smul]
 
 end TauCeti.HallAlgebra

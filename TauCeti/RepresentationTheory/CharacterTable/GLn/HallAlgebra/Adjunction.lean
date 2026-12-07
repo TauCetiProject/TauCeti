@@ -600,13 +600,14 @@ theorem mulAdjointDerivation_apply {c : HallAlgebra k} {d : ℕ}
   rw [mulAdjointDerivation]
   simp only [Derivation.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
 
-/-- If `mulAdjoint 1 f` annihilates every factor in a multiset `s`, then it annihilates their
-Hall-algebra product. -/
-theorem mulAdjoint_rank_one_multiset_prod_eq_zero {ι : Type*} (f : HallAlgebra k)
-    {s : Multiset ι} {g : ι → HallAlgebra k} (hg : ∀ i ∈ s, mulAdjoint 1 f (g i) = 0) :
-    mulAdjoint 1 f (s.map g).prod = 0 := by
-  let D := mulAdjointDerivation (isCuspidal_rankPart_one f) one_ne_zero
-  rw [← mulAdjointDerivation_apply (isCuspidal_rankPart_one f) one_ne_zero]
+/-- If `c` has cuspidal rank-`d` part (`d ≠ 0`) and `mulAdjoint d c` annihilates every factor in a
+multiset `s`, then it annihilates their Hall-algebra product. -/
+theorem mulAdjoint_multiset_prod_eq_zero {ι : Type*} {d : ℕ} {c : HallAlgebra k}
+    (hc : (rankPart d c).IsCuspidal) (hd : d ≠ 0)
+    {s : Multiset ι} {g : ι → HallAlgebra k} (hg : ∀ i ∈ s, mulAdjoint d c (g i) = 0) :
+    mulAdjoint d c (s.map g).prod = 0 := by
+  let D := mulAdjointDerivation hc hd
+  rw [← mulAdjointDerivation_apply hc hd]
   induction s using Multiset.induction_on with
   | empty => simp
   | cons a s ih =>
