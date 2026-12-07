@@ -77,12 +77,14 @@ loops with a common modulus of continuity
 (`TauCeti.exists_tendstoUniformly_subseq_of_periodic_of_modulus`): by the Cauchy–Schwarz
 inequality (`TauCeti.integral_le_sqrt_mul_sqrt_integral_sq`), once the squared defect integrals
 are at most `1` the loops have the common modulus of continuity `B h + √h`, where `B` bounds `X`
-on the compact set, and the integral equation `x(t) - x(0) = ∫₀ᵗ X(τ, x(τ)) dτ` passes to the limit
-because the integral of the defect tends to `0`
+on the compact set (`TauCeti.dist_le_mul_add_sqrt_of_integral_norm_sq_sliceDefect_le_one`), and
+the integral equation `x(t) - x(0) = ∫₀ᵗ X(τ, x(τ)) dτ` passes to the limit because the integral
+of the defect tends to `0`
 (`TauCeti.sub_eq_integral_of_tendsto_integral_norm_sq_sliceDefect`, which, like
 `TauCeti.sub_eq_integral_add_integral_sliceDefect`, requires `V` to be complete). The periodic-orbit
 theorems below do not assume completeness of `V`: their proofs apply the same argument to the
-integrals after composing with the embedding of `V` into its completion, through private helpers.
+integrals after composing with the embedding of `V` into its completion
+(`TauCeti.sub_eq_integral_of_tendsto_integral_norm_sq_sliceDefect_map`).
 
 This is the step of the asymptotic analysis of Floer trajectories that produces the periodic orbit
 at an end: for a solution of the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on a
@@ -535,6 +537,26 @@ theorem integral_norm_sliceDefect_le_sqrt (hu : ContDiffOn ℝ 1 u (Ioi a ×ˢ u
             (Eventually.of_forall fun t ↦ sq_nonneg _) (hd.intervalIntegrable _ _)
     _ = _ := one_mul _
 
+/-- **A common modulus of continuity for paths with small defect.** If `X` is bounded by `B`
+along the path `t ↦ u(s, t)` on `[0, 1]` and the squared defect integral over `[0, 1]` is at most
+`1`, then `‖u(s, t₂) - u(s, t₁)‖ ≤ B (t₂ - t₁) + √(t₂ - t₁)` for `0 ≤ t₁ ≤ t₂ ≤ 1`. -/
+theorem dist_le_mul_add_sqrt_of_integral_norm_sq_sliceDefect_le_one
+    (hu : ContDiffOn ℝ 1 u (Ioi a ×ˢ univ)) (hX : Continuous (uncurry X)) {s : ℝ} (hs : a < s)
+    {B : ℝ} (hB : ∀ t ∈ Icc (0 : ℝ) 1, ‖X t (u (s, t))‖ ≤ B)
+    (hdef : ∫ t in (0 : ℝ)..1, ‖sliceDefect X u (s, t)‖ ^ 2 ≤ 1) {t₁ t₂ : ℝ}
+    (ht₁ : t₁ ∈ Icc (0 : ℝ) 1) (ht₂ : t₂ ∈ Icc (0 : ℝ) 1) (ht : t₁ ≤ t₂) :
+    dist (u (s, t₂)) (u (s, t₁)) ≤ B * (t₂ - t₁) + √(t₂ - t₁) := by
+  rw [dist_eq_norm]
+  refine (norm_sub_le_add_sqrt_mul_sqrt_integral_sliceDefect hu hX hs ht
+    fun t htI ↦ hB t ⟨ht₁.1.trans htI.1, htI.2.trans ht₂.2⟩).trans ?_
+  have hle : ∫ t in t₁..t₂, ‖sliceDefect X u (s, t)‖ ^ 2 ≤ 1 :=
+    (intervalIntegral.integral_mono_interval ht₁.1 ht ht₂.2
+      (Eventually.of_forall fun t ↦ sq_nonneg _)
+      ((continuous_norm_sliceDefect_sq (isOpen_Ioi.prod isOpen_univ) hu hX
+        fun t ↦ ⟨hs, mem_univ t⟩).intervalIntegrable _ _)).trans hdef
+  exact add_le_add le_rfl (mul_le_of_le_one_right (Real.sqrt_nonneg _)
+    (Real.sqrt_le_one.mpr hle))
+
 /-- **Vanishing defect integrals.** Let `u i` be `C¹` on the half-cylinders `s > a i`. If the `L²`
 norms of the defects along the loops of `u i` at `s_i > a i` tend to `0`, then so do the integrals
 of the norms of the defects over any subinterval `[t₁, t₂]` of `[0, 1]`. The maps may be one map
@@ -558,20 +580,22 @@ end Modulus
 section Limit
 
 /-- **The integral equation passes to the limit.** Let `X` be continuous and let `u i` be `C¹` on
-the half-cylinders `s > a i`. If the loops of `u i` at `s_i > a i` lie in a compact set `K`,
-converge pointwise to `x` and the `L²` norms of their defects tend to `0`, then
+the half-cylinders `s > a i`. If the loops of `u i` at `s_i > a i` lie on `[0, 1]` in a compact
+set `K`, converge pointwise on `[0, 1]` to `x` and the `L²` norms of their defects tend to `0`, then
 `x(t) - x(0) = ∫₀ᵗ X(τ, x(τ)) dτ` for `t ∈ [0, 1]`, after applying a continuous linear map `L` into
 a Banach space. When `V` is complete, `L` can be the identity; in general, take the embedding of `V`
 into its completion. -/
-private theorem sub_eq_integral_of_tendsto_integral_norm_sq_sliceDefect_map {W : Type*}
+theorem sub_eq_integral_of_tendsto_integral_norm_sq_sliceDefect_map {W : Type*}
     [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W] (L : V →L[ℝ] W) {ι : Type*}
     {u : ι → ℝ × ℝ → V} {a : ι → ℝ} (hu : ∀ i, ContDiffOn ℝ 1 (u i) (Ioi (a i) ×ˢ univ))
     (hX : Continuous (uncurry X)) {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {φ : ι → ℝ}
-    (hφa : ∀ i, a i < φ i) {K : Set V} (hK : IsCompact K) (huK : ∀ i t, u i (φ i, t) ∈ K)
+    (hφa : ∀ i, a i < φ i) {K : Set V} (hK : IsCompact K)
+    (huK : ∀ i, ∀ t ∈ Icc (0 : ℝ) 1, u i (φ i, t) ∈ K)
     (hφ : Tendsto (fun i ↦ ∫ t in (0 : ℝ)..1, ‖sliceDefect X (u i) (φ i, t)‖ ^ 2) l (𝓝 0))
-    {x : ℝ → V} (hx : ∀ t, Tendsto (fun i ↦ u i (φ i, t)) l (𝓝 (x t))) {t : ℝ}
+    {x : ℝ → V} (hx : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun i ↦ u i (φ i, t)) l (𝓝 (x t))) {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) 1) :
     L (x t) - L (x 0) = ∫ τ in (0 : ℝ)..t, L (X τ (x τ)) := by
+  have hsub : uIcc 0 t ⊆ Icc (0 : ℝ) 1 := uIcc_subset_Icc ⟨le_rfl, zero_le_one⟩ ht
   have hloop : ∀ i, Continuous fun τ ↦ u i (φ i, τ) := fun i ↦
     continuous_slice_of_continuousOn (hu i).continuousOn fun t ↦ ⟨hφa i, mem_univ t⟩
   -- Along the sequence, `u(s, t) - u(s, 0) = ∫₀ᵗ X(τ, u(s, τ)) dτ + ∫₀ᵗ (defect)`.
@@ -584,7 +608,7 @@ private theorem sub_eq_integral_of_tendsto_integral_norm_sq_sliceDefect_map {W :
       (𝓝 (∫ τ in (0 : ℝ)..t, L (X τ (x τ)))) :=
     tendsto_intervalIntegral_comp_of_tendsto (Φ := L ∘ uncurry X) (y := fun i τ ↦ u i (φ i, τ))
       (L.continuous.comp hX) hK (fun i ↦ (hloop i).continuousOn)
-      (fun i τ _ ↦ huK i τ) fun τ _ ↦ hx τ
+      (fun i τ hτ ↦ huK i τ (hsub hτ)) fun τ hτ ↦ hx τ (hsub hτ)
   -- The second integral tends to `0` by the Cauchy–Schwarz inequality.
   have hD : Tendsto (fun i ↦ ∫ τ in (0 : ℝ)..t, L (sliceDefect X (u i) (φ i, τ))) l (𝓝 0) := by
     have h := (tendsto_integral_norm_sliceDefect_of_tendsto_integral_norm_sq hu hX hφa hφ le_rfl
@@ -597,20 +621,22 @@ private theorem sub_eq_integral_of_tendsto_integral_norm_sq_sliceDefect_map {W :
       ((continuous_const.mul (continuous_sliceDefect_slice (isOpen_Ioi.prod isOpen_univ)
         (hu i) hX fun t ↦ ⟨hφa i, mem_univ t⟩).norm).intervalIntegrable _ _)
   have hL : Tendsto (fun i ↦ L (u i (φ i, t)) - L (u i (φ i, 0))) l (𝓝 (L (x t) - L (x 0))) :=
-    ((L.continuous.tendsto _).comp (hx t)).sub ((L.continuous.tendsto _).comp (hx 0))
+    ((L.continuous.tendsto _).comp (hx t ht)).sub
+      ((L.continuous.tendsto _).comp (hx 0 ⟨le_rfl, zero_le_one⟩))
   simp_rw [hsplit] at hL
   simpa using (tendsto_nhds_unique (hA.add hD) hL).symm
 
 /-- **The integral equation passes to the limit.** Let `X` be continuous and let `u i` be `C¹` on
-the half-cylinders `s > a i`, in a Banach space. If the loops of `u i` at `s_i > a i` lie in a
-compact set `K`, converge pointwise to `x` and the `L²` norms of their defects tend to `0`, then
-`x(t) - x(0) = ∫₀ᵗ X(τ, x(τ)) dτ` for `t ∈ [0, 1]`. -/
+the half-cylinders `s > a i`, in a Banach space. If the loops of `u i` at `s_i > a i` lie on
+`[0, 1]` in a compact set `K`, converge pointwise on `[0, 1]` to `x` and the `L²` norms of their
+defects tend to `0`, then `x(t) - x(0) = ∫₀ᵗ X(τ, x(τ)) dτ` for `t ∈ [0, 1]`. -/
 theorem sub_eq_integral_of_tendsto_integral_norm_sq_sliceDefect [CompleteSpace V] {ι : Type*}
     {u : ι → ℝ × ℝ → V} {a : ι → ℝ} (hu : ∀ i, ContDiffOn ℝ 1 (u i) (Ioi (a i) ×ˢ univ))
     (hX : Continuous (uncurry X)) {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {φ : ι → ℝ}
-    (hφa : ∀ i, a i < φ i) {K : Set V} (hK : IsCompact K) (huK : ∀ i t, u i (φ i, t) ∈ K)
+    (hφa : ∀ i, a i < φ i) {K : Set V} (hK : IsCompact K)
+    (huK : ∀ i, ∀ t ∈ Icc (0 : ℝ) 1, u i (φ i, t) ∈ K)
     (hφ : Tendsto (fun i ↦ ∫ t in (0 : ℝ)..1, ‖sliceDefect X (u i) (φ i, t)‖ ^ 2) l (𝓝 0))
-    {x : ℝ → V} (hx : ∀ t, Tendsto (fun i ↦ u i (φ i, t)) l (𝓝 (x t))) {t : ℝ}
+    {x : ℝ → V} (hx : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun i ↦ u i (φ i, t)) l (𝓝 (x t))) {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) 1) :
     x t - x 0 = ∫ τ in (0 : ℝ)..t, X τ (x τ) := by
   simpa using sub_eq_integral_of_tendsto_integral_norm_sq_sliceDefect_map
@@ -640,20 +666,9 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_of_tendsto_integral {u : ℕ
   set y : ℕ → ℝ → V := fun n t ↦ u (N + n) (φ (N + n), t)
   -- The loops share the modulus of continuity `h ↦ B h + √h` on `[0, 1]`.
   have hmod : ∀ n, ∀ t₁ ∈ Icc (0 : ℝ) 1, ∀ t₂ ∈ Icc (0 : ℝ) 1, t₁ ≤ t₂ →
-      dist (y n t₂) (y n t₁) ≤ B * (t₂ - t₁) + √(t₂ - t₁) := by
-    intro n t₁ ht₁ t₂ ht₂ ht
-    have hs := hφa (N + n)
-    rw [dist_eq_norm]
-    refine (norm_sub_le_add_sqrt_mul_sqrt_integral_sliceDefect (hu _) hX hs ht
-      fun t htI ↦ hBu _ t ⟨ht₁.1.trans htI.1, htI.2.trans ht₂.2⟩).trans ?_
-    have hle : ∫ t in t₁..t₂, ‖sliceDefect X (u (N + n)) (φ (N + n), t)‖ ^ 2 ≤ 1 :=
-      (intervalIntegral.integral_mono_interval ht₁.1 ht ht₂.2
-        (Eventually.of_forall fun t ↦ sq_nonneg _)
-        ((continuous_norm_sliceDefect_sq (isOpen_Ioi.prod isOpen_univ) (hu _) hX
-          fun t ↦ ⟨hs, mem_univ t⟩).intervalIntegrable _ _)).trans
-        (hN _ (Nat.le_add_right N n)).le
-    exact add_le_add le_rfl (mul_le_of_le_one_right (Real.sqrt_nonneg _)
-      (Real.sqrt_le_one.mpr hle))
+      dist (y n t₂) (y n t₁) ≤ B * (t₂ - t₁) + √(t₂ - t₁) := fun n _ ht₁ _ ht₂ ht ↦
+    dist_le_mul_add_sqrt_of_integral_norm_sq_sliceDefect_le_one (hu _) hX (hφa (N + n))
+      (hBu _) (hN _ (Nat.le_add_right N n)).le ht₁ ht₂ ht
   have hρ : Tendsto (fun h : ℝ ↦ B * h + √h) (𝓝 0) (𝓝 0) := by
     have hb : Continuous fun h : ℝ ↦ B * h + √h :=
       (continuous_const.mul continuous_id).add Real.continuous_sqrt
@@ -674,7 +689,8 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_of_tendsto_integral {u : ℕ
   set ι : V →L[ℝ] UniformSpace.Completion V := UniformSpace.Completion.toComplL
   have hint : ∀ t ∈ Icc (0 : ℝ) 1, ι (x t) - ι (x 0) = ∫ τ in (0 : ℝ)..t, ι (X τ (x τ)) :=
     fun t ht ↦ sub_eq_integral_of_tendsto_integral_norm_sq_sliceDefect_map ι
-      (fun n ↦ hu (ψ n)) hX (fun n ↦ hφa (ψ n)) hK (fun n ↦ huK (ψ n)) hdef hux.tendsto_at ht
+      (fun n ↦ hu (ψ n)) hX (fun n ↦ hφa (ψ n)) hK (fun n t _ ↦ huK (ψ n) t)
+      hdef (fun t _ ↦ hux.tendsto_at t) ht
   refine ⟨ψ, hψ, x, hxper, fun t ↦ ?_, hux⟩
   have h := hasDerivAt_of_periodic_of_sub_eq_integral (x := fun τ ↦ ι (x τ))
     (Y := fun τ ↦ ι (X τ (x τ))) one_pos (hxper.comp ι)
