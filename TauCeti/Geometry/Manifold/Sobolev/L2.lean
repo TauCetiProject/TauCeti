@@ -47,12 +47,17 @@ The bounds are local, and hold in every `Lᵖ` (`TauCeti.exists_eLpNorm_cutoffPu
 the density `ρ` is bounded above and below by positive constants on the compact support `K` of the
 cutoff `ψ`, so `dy` and `ρ dy` dominate each other on `K`. For the upper bound, the reading
 `ψ · (u ∘ e⁻¹)` is supported in `K`, where its `Lᵖ(dy)` norm is controlled by its `Lᵖ(ρ dy)` norm,
-which is the `Lᵖ(μ)` norm of `(ψ ∘ e) u`, at most `sup |ψ|` times that of `u`.
+which is the `Lᵖ(μ)` norm of `(ψ ∘ e) u`, at most `sup |ψ|` times that of `u`. The same argument
+bounds every continuous function on `ℝⁿ` supported in `K` and dominated on the chart source by a
+function on `M` (`TauCeti.exists_eLpNorm_le_mul_eLpNorm_of_norm_apply_le`).
 For the lower bound, `u = ∑ᵢ Ψᵢ u`, and the `Lᵖ(μ)` norm of `Ψᵢ u` is the `Lᵖ(ρ dy)` norm of the
 reading `ψᵢ · (u ∘ eᵢ⁻¹)`, supported in `K`, where it is controlled by its `Lᵖ(dy)` norm.
 
 ## Main results
 
+* `TauCeti.exists_eLpNorm_le_mul_eLpNorm_of_norm_apply_le`: a continuous function on a compact
+  subset of a chart target, dominated on the chart source by a function `g` on `M`, is bounded in
+  `Lᵖ` by `g`.
 * `TauCeti.exists_eLpNorm_cutoffPushforwardSchwartz_le`,
   `TauCeti.exists_eLpNorm_mulLeft_ofReal_cutoffPullback_le`: reading a function in a chart through
   a cutoff is bounded in `Lᵖ`, in both directions.
@@ -96,6 +101,41 @@ variable [IsFiniteMeasureOnCompacts μ] (hμ : HasSmoothPositiveDensity (Coordin
   {e : OpenPartialHomeomorph M (CoordinateSpace n)}
   (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
 
+include hμ he in
+/-- **Functions on a chart dominated by a function on `M` are bounded in `Lᵖ`.** For a measure `μ`
+with smooth positive density, a compact subset `K` of the target of a chart `e` and a constant `D`,
+there is a constant `C` such that every continuous function `f` on `ℝⁿ` supported in `K` with
+`‖f (e x)‖ ≤ D ‖g x‖` on the chart source, for a function `g` on `M`, satisfies
+`‖f‖_{Lᵖ} ≤ C ‖g‖_{Lᵖ(μ)}`. -/
+theorem exists_eLpNorm_le_mul_eLpNorm_of_norm_apply_le {F G : Type*} [NormedAddCommGroup F]
+    [NormedAddCommGroup G] {K : Set (CoordinateSpace n)} (hK : IsCompact K) (hKe : K ⊆ e.target)
+    (D : ℝ) (p : ℝ≥0∞) :
+    ∃ C : ℝ≥0, ∀ (f : CoordinateSpace n → F) (g : M → G), Continuous f →
+      Function.support f ⊆ K → (∀ x ∈ e.source, ‖f (e x)‖ ≤ D * ‖g x‖) →
+        eLpNorm f p volume ≤ C * eLpNorm g p μ := by
+  obtain ⟨a, -, ha, -, hle, -⟩ := hμ.exists_measure_le_smul he hK hKe
+  have he' : AEMeasurable e (μ.restrict e.source) :=
+    e.continuousOn.aemeasurable e.open_source.measurableSet
+  refine ⟨(a ^ (1 / p).toReal).toNNReal * D.toNNReal, fun f g hf hfK hfg ↦ ?_⟩
+  have hf' : AEStronglyMeasurable f ((μ.restrict e.source).map e) := hf.aestronglyMeasurable
+  have hfe : ∀ᵐ x ∂μ.restrict e.source, ‖(f ∘ e) x‖ ≤ D * ‖g x‖ :=
+    (ae_restrict_iff' e.open_source.measurableSet).2 (.of_forall hfg)
+  calc eLpNorm f p volume = eLpNorm f p (volume.restrict K) :=
+        (eLpNorm_restrict_eq_of_support_subset hf.aestronglyMeasurable hfK).symm
+    _ ≤ a ^ (1 / p).toReal • eLpNorm f p ((μ.restrict e.source).map e) :=
+        eLpNorm_le_of_measure_le_smul hle
+    _ = a ^ (1 / p).toReal • eLpNorm (f ∘ e) p (μ.restrict e.source) := by
+        rw [eLpNorm_map_measure hf' he']
+    _ ≤ a ^ (1 / p).toReal • (ENNReal.ofReal D * eLpNorm g p (μ.restrict e.source)) := by
+        gcongr
+        exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hf'.comp_aemeasurable he') hfe p
+    _ ≤ a ^ (1 / p).toReal • (ENNReal.ofReal D * eLpNorm g p μ) := by
+        grw [eLpNorm_restrict_le g p μ e.source]
+    _ = _ := by
+        rw [ENNReal.coe_mul, ENNReal.coe_toNNReal
+          (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg ha), ENNReal.ofNNReal_toNNReal,
+          smul_eq_mul, mul_assoc]
+
 include hμ in
 /-- **Reading a function in a chart is bounded in `Lᵖ`.** For a measure `μ` with smooth positive
 density and a cutoff `ψ` in a chart `e`, the `Lᵖ` norm of the reading `ψ · (u ∘ e⁻¹)` of a smooth
@@ -104,36 +144,14 @@ theorem exists_eLpNorm_cutoffPushforwardSchwartz_le (ψ : 𝓓(⟨e.target, e.op
     (p : ℝ≥0∞) :
     ∃ C : ℝ≥0, ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
       eLpNorm (e.cutoffPushforwardSchwartz he ψ u) p volume ≤ C * eLpNorm u p μ := by
-  obtain ⟨a, -, ha, -, hle, -⟩ :=
-    hμ.exists_measure_le_smul he ψ.hasCompactSupport.isCompact ψ.tsupport_subset
   obtain ⟨A, hA⟩ := ψ.continuous.bounded_above_of_compact_support ψ.hasCompactSupport
-  have he' : AEMeasurable e (μ.restrict e.source) :=
-    e.continuousOn.aemeasurable e.open_source.measurableSet
-  refine ⟨(a ^ (1 / p).toReal).toNNReal * A.toNNReal, fun u ↦ ?_⟩
-  set F := e.cutoffPushforwardSchwartz he ψ u
-  have hF : AEStronglyMeasurable F ((μ.restrict e.source).map e) :=
-    F.continuous.aestronglyMeasurable
+  obtain ⟨C, hC⟩ := exists_eLpNorm_le_mul_eLpNorm_of_norm_apply_le hμ he
+    ψ.hasCompactSupport.isCompact ψ.tsupport_subset A p (F := ℂ) (G := ℂ)
+  refine ⟨C, fun u ↦ hC _ _ (e.cutoffPushforwardSchwartz he ψ u).continuous
+    (support_cutoffPushforwardSchwartz_subset he ψ u) fun x hx ↦ ?_⟩
   -- On the chart source, `|F ∘ e| ≤ A |u|`.
-  have hFe : ∀ᵐ x ∂μ.restrict e.source, ‖(F ∘ e) x‖ ≤ A * ‖u x‖ := by
-    refine (ae_restrict_iff' e.open_source.measurableSet).2 (.of_forall fun x hx ↦ ?_)
-    rw [Function.comp_apply, cutoffPushforwardSchwartz_apply, e.left_inv hx, norm_smul]
-    exact mul_le_mul_of_nonneg_right (hA _) (norm_nonneg _)
-  calc eLpNorm F p volume = eLpNorm F p (volume.restrict (tsupport ψ)) :=
-        (eLpNorm_restrict_eq_of_support_subset F.continuous.aestronglyMeasurable
-          (support_cutoffPushforwardSchwartz_subset he ψ u)).symm
-    _ ≤ a ^ (1 / p).toReal • eLpNorm F p ((μ.restrict e.source).map e) :=
-        eLpNorm_le_of_measure_le_smul hle
-    _ = a ^ (1 / p).toReal • eLpNorm (F ∘ e) p (μ.restrict e.source) := by
-        rw [eLpNorm_map_measure hF he']
-    _ ≤ a ^ (1 / p).toReal • (ENNReal.ofReal A * eLpNorm u p (μ.restrict e.source)) := by
-        gcongr
-        exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hF.comp_aemeasurable he') hFe p
-    _ ≤ a ^ (1 / p).toReal • (ENNReal.ofReal A * eLpNorm u p μ) := by
-        grw [eLpNorm_restrict_le (u : M → ℂ) p μ e.source]
-    _ = _ := by
-        rw [ENNReal.coe_mul, ENNReal.coe_toNNReal
-          (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg ha), ENNReal.ofNNReal_toNNReal,
-          smul_eq_mul, mul_assoc]
+  rw [cutoffPushforwardSchwartz_apply, e.left_inv hx, norm_smul]
+  exact mul_le_mul_of_nonneg_right (hA _) (norm_nonneg _)
 
 include hμ in
 /-- **A function is bounded in `Lᵖ` by its reading in a chart.** For a measure `μ` with smooth

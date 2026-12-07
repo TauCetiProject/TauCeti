@@ -126,9 +126,8 @@ theorem exists_tendstoLocallyUniformly_comp_subseq_pssPlanePerturbation_of_isWea
   -- the mass lost at `z`, but a bubble of finite area has area zero in a weakly exact manifold.
   have hZ : Z = ∅ := Finset.eq_empty_of_forall_notMem fun z hz ↦ by
     obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub z hz
-    rw [hω.lintegral_eval₂_eq_zero_of_isWeaklyExact hW (hJt z) (hJ₀ z) (hw.of_le (by simp)) hwhol
-      (hwm.trans_lt ENNReal.ofReal_lt_top).ne, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hκw
-    exact (hκ z).not_ge hκw
+    exact (hκ z).not_ge (hω.nonpos_of_ofReal_le_lintegral_eval₂_of_isWeaklyExact hW (hJt z) (hJ₀ z)
+      (hw.of_le (by simp)) hwhol (hwm.trans_lt ENNReal.ofReal_lt_top).ne hκw)
   subst hZ
   simp only [Finset.coe_empty, compl_empty, contMDiffOn_univ, tendstoLocallyUniformlyOn_univ,
     mem_univ, forall_const] at hv hconv hpt hvfl

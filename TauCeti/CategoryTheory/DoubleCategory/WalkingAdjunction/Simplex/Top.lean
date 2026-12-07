@@ -226,17 +226,6 @@ equality of functors. -/
 @[simp]
 theorem topSimplex_comp_topOrdinal :
     topSimplex ⋙ topOrdinal = 𝟭 TopPreserving := by
-  have hdual : topOrdinal ⋙ topPreservingOpToBotPreserving.rightOp =
-      dualHom minus plus ⋙ botOrdinal.op := by
-    refine CategoryTheory.Functor.hext ?_ fun _ _ α ↦
-      heq_of_eq (congrArg Quiver.Hom.op (topPreservingOpToBotPreserving_map_topOrdinal_map α))
-    intro p
-    simp only [Functor.comp_obj, Functor.rightOp_obj,
-      topOrdinal_obj, topPreservingOpToBotPreserving_obj]
-    -- `swap minus = plus` and `swap plus = minus` hold definitionally, `dualHom` acts by
-    -- `swapPath` on objects, and `BotPreserving` eta identifies `⟨(botOrdinal.obj _).obj⟩`
-    -- with `botOrdinal.obj _`.
-    rfl
   apply topBotIsoCat.rightOp.comp_functor_injective
   rw [IsoCat.rightOp_functor, topBotIsoCat_functor, Functor.id_comp]
   calc
@@ -244,7 +233,7 @@ theorem topSimplex_comp_topOrdinal :
       = topSimplex ⋙ (topOrdinal ⋙ topPreservingOpToBotPreserving.rightOp) :=
           Functor.assoc _ _ _
     _ = topSimplex ⋙ (dualHom minus plus ⋙ botOrdinal.op) := by
-          rw [hdual]
+          rw [topOrdinal_comp_topPreservingOpToBotPreserving]
     _ = (topSimplex ⋙ dualHom minus plus) ⋙ botOrdinal.op :=
           (Functor.assoc _ _ _).symm
     _ = (topPreservingOpToBotPreserving.rightOp ⋙ botSimplex.op) ⋙ botOrdinal.op := by

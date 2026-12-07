@@ -106,9 +106,7 @@ private theorem isAdTensorialForm_wedgeWith_lsmul (c : SmoothForm IB B ℝ l)
     have hc := congrArg (fun φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) ℝ l ↦
       φ.val x v) h
     simp only [SmoothForm.mpullback_apply] at hc
-    have hξ' := hξ.apply_mfderiv_op_smul g x 0
-    rw [show (fun i : Fin 0 ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x
-      ((0 : Fin 0 → TangentSpace (IB.prod IG) x) i)) = 0 from Subsingleton.elim _ _] at hξ'
+    have hξ' := hξ.apply_op_smul_zero g x
     rw [happly, happly, ← hc, hξ']
     -- The adjoint action is read as a linear map of the model space.
     exact (map_smul (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG) _ _).symm

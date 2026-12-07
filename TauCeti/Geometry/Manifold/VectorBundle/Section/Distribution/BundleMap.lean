@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.CompactSupport
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
 public import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -42,6 +44,13 @@ of `V` multiplies a scalar distribution `S` into the distributional section `S s
 (`TauCeti.contMDiff_toSpanSingletonSection`), and contracting a smooth section of `V` with `ε`
 gives a smooth function (`TauCeti.contractSection`).
 
+The same maps act on plain tests, without density factor: a smooth section `s` of `V` multiplies
+compactly supported smooth functions `φ` into tests `φ s` of `V`
+(`TauCeti.BundleTest.smulSectionCLM`), and so contracts a functional `T` on the tests of `V`, for
+`V = B*` a distribution density with values in `B`, to the scalar distribution density
+`φ ↦ T (φ s)` (`TauCeti.BundleTest.smulSectionDualCLM`), supported in the support of `T`
+(`TauCeti.BundleTest.dsupport_smulSectionDualCLM_subset`).
+
 The action is functorial (`TauCeti.BundleDistribution.mapCLM_comp`,
 `TauCeti.BundleDistribution.mapCLM_id`), and it is linear over the smooth functions in the bundle
 map: if `A = ∑ᵢ gᵢ Bᵢ`, then `A T = ∑ᵢ gᵢ (Bᵢ T)`
@@ -58,6 +67,9 @@ map: if `A = ∑ᵢ gᵢ Bᵢ`, then `A T = ∑ᵢ gᵢ (Bᵢ T)`
   sections, with `TauCeti.BundleDistribution.mapCLM_ofSection`.
 * `TauCeti.toSpanSingletonSection`, `TauCeti.contractSection`: the hom-bundle section
   `x ↦ (r ↦ r • s x)` of a section `s`, and the contraction of a section with a covector field.
+* `TauCeti.BundleTest.smulSectionCLM`, `TauCeti.BundleTest.smulSectionDualCLM`: the tests `φ s`
+  for scalar tests `φ` and a smooth section `s`, and the transpose, the contraction of a functional
+  on the tests of `V` with `s`.
 
 ## References
 
@@ -202,6 +214,73 @@ theorem localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap
   exact congrArg T (BundleTest.ext fun x ↦ by simp [hϕψ])
 
 end RightInverse
+
+/-! ### Multiplying scalar tests by a section, and contracting with a section -/
+
+section SmulSection
+
+omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
+/-- **Multiplying scalar tests by a smooth section** `s` of `V`: the continuous linear map
+`φ ↦ φ s` from the compactly supported smooth functions to the tests of `V`. -/
+def smulSectionCLM (s : Cₛ^∞⟮I; F, V⟯) : BundleTest I ℝ (Trivial M ℝ) →L[ℝ] BundleTest I F V :=
+  mapCLM (fun x ↦ LinearMap.toSpanSingleton ℝ (V x) (s x))
+    (ContMDiffSection.contMDiff_toSpanSingleton_totalSpace s)
+
+omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
+@[simp]
+theorem smulSectionCLM_apply (s : Cₛ^∞⟮I; F, V⟯) (φ : BundleTest I ℝ (Trivial M ℝ)) (x : M) :
+    smulSectionCLM s φ x = φ x • s x :=
+  mapCLM_apply _ _ φ x
+
+omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
+/-- The test `φ s` is supported in the support of `φ`. -/
+theorem closure_smulSectionCLM_ne_zero_subset (s : Cₛ^∞⟮I; F, V⟯)
+    (φ : BundleTest I ℝ (Trivial M ℝ)) :
+    closure {x | smulSectionCLM s φ x ≠ 0} ⊆ closure {x | φ x ≠ 0} :=
+  closure_mono fun x hx ↦ by
+    rw [mem_ofPred_eq, smulSectionCLM_apply] at hx
+    exact left_ne_zero_of_smul hx
+
+variable {U : Type*} [AddCommGroup U] [Module ℝ U] [TopologicalSpace U] [IsTopologicalAddGroup U]
+  [ContinuousConstSMul ℝ U]
+
+omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
+/-- The **contraction with a smooth section** `s` of `V`: the transpose `T ↦ (φ ↦ T (φ s))` of
+the multiplication `TauCeti.BundleTest.smulSectionCLM s`, from the functionals on the tests of `V`
+to the functionals on the compactly supported smooth functions. For `V = B*` and a functional `T`,
+a distribution density with values in `B`, the contraction is the scalar distribution density
+obtained by pairing `T` with the section `s` of `B*`. -/
+def smulSectionDualCLM (s : Cₛ^∞⟮I; F, V⟯) :
+    (BundleTest I F V →L_c[ℝ] U) →L[ℝ] BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] U :=
+  (smulSectionCLM s).precompCompactConvergenceCLM U
+
+omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
+@[simp]
+theorem smulSectionDualCLM_apply (s : Cₛ^∞⟮I; F, V⟯) (T : BundleTest I F V →L_c[ℝ] U)
+    (φ : BundleTest I ℝ (Trivial M ℝ)) :
+    smulSectionDualCLM s T φ = T (smulSectionCLM s φ) :=
+  ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ _ _
+
+/-- The contraction with a smooth section is the transpose of the local operator `r ↦ r • s`. -/
+theorem smulSectionDualCLM_eq_localOperatorDualCLM (s : Cₛ^∞⟮I; F, V⟯) :
+    smulSectionDualCLM (U := U) s = localOperatorDualCLM
+      (ContMDiffSection.mapLinearMap (fun x ↦ LinearMap.toSpanSingleton ℝ (V x) (s x))
+        (ContMDiffSection.contMDiff_toSpanSingleton_totalSpace s))
+      (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) := by
+  ext T φ
+  rw [smulSectionDualCLM_apply, localOperatorDualCLM_apply, smulSectionCLM,
+    mapCLM_eq_localOperatorCLM]
+
+omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
+/-- The contraction of `T` with a smooth section is supported in the support of `T`. -/
+theorem dsupport_smulSectionDualCLM_subset (s : Cₛ^∞⟮I; F, V⟯) (T : BundleTest I F V →L_c[ℝ] U) :
+    dsupport ⇑(smulSectionDualCLM s T) ⊆ dsupport ⇑T := by
+  have h : ⇑(smulSectionDualCLM s T) = ⇑T ∘ ⇑(smulSectionCLM s) :=
+    funext fun φ ↦ smulSectionDualCLM_apply s T φ
+  rw [h]
+  exact dsupport_comp_subset_dsupport _ (closure_smulSectionCLM_ne_zero_subset s)
+
+end SmulSection
 
 /-! ### Precomposition of dual-density tests -/
 

@@ -10,13 +10,14 @@ public import TauCeti.Analysis.Sobolev.Cylinder.Slice.TrajectoryOperator
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.SpectralFlow
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Slice
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!
 # Index of cylinder operators on `W^{1,2}` through paths of loops
 
 Let `F` be a finite-dimensional complex inner product space and `S : ℝ → C(S¹, F →L[ℝ] F)` a
-continuous bounded path of loops of real-linear maps. The linear Cauchy–Riemann operator
+path of loops of real-linear maps. The linear Cauchy–Riemann operator
 
 `D ξ = ∂s ξ + i (∂t ξ - S(s, t) ξ)`
 
@@ -90,14 +91,13 @@ local instance instCompleteSpacePathOfLoops : CompleteSpace F :=
 
 variable {S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)} {M : ℝ × ℝ → F × F × F →L[ℝ] F}
 
-/-- **Slicing conjugates the cylinder operator to the trajectory operator.** For a continuous
-bounded path `S` of loops, the realization `D` of `∂s + i (∂t - S(s, t))` on `W^{1,2}(ℝ × S¹, F)`
-and the trajectory operator `T : u ↦ (ι ∘ u)' + A(s) u` of the asymptotic operators
-`A(s) = i (d/dt - S(s))` satisfy `sliceLpEquiv ∘ D = T ∘ sliceH1Equiv`: the pointwise
-intertwining `TauCeti.CylinderSobolev.familyDomainTrajectoryOperator_sliceH1L_ae_eq` as an
-identity of bounded operators. -/
-theorem sliceLpEquiv_comp_jetOperator_comp_subtypeL (hS : Continuous S)
-    (hSb : ∃ K, ∀ s t, ‖S s t‖ ≤ K)
+/-- **Slicing conjugates the cylinder operator to the trajectory operator.** For a path `S` of loops
+with essentially bounded coefficient field `M` of `∂s + i (∂t - S(s, t))`, its realization `D` on
+`W^{1,2}(ℝ × S¹, F)` and the trajectory operator `T : u ↦ (ι ∘ u)' + A(s) u` of the asymptotic
+operators `A(s) = i (d/dt - S(s))` satisfy `sliceLpEquiv ∘ D = T ∘ sliceH1Equiv`: the pointwise
+intertwining `TauCeti.CylinderSobolev.familyDomainTrajectoryOperator_sliceH1L_ae_eq` as an identity
+of bounded operators. -/
+theorem sliceLpEquiv_comp_jetOperator_comp_subtypeL (hMb : MemLp M ∞ stripMeasure)
     (hM : ∀ᵐ z ∂stripMeasure, ∀ v, M z v = v.2.1 + Complex.I • (v.2.2 - S z.1 z.2 v.1))
     {AL : Lp (CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F) ∞ μ₀}
     (hAL : AL =ᵐ[μ₀] fun s ↦ Complex.I • CircleSobolev.loopOperator 1 (S s)) :
@@ -108,16 +108,16 @@ theorem sliceLpEquiv_comp_jetOperator_comp_subtypeL (hS : Continuous S)
         (sliceH1Equiv F : H1 F →L[ℝ] _) := by
   rw [coe_sliceH1Equiv]
   refine ContinuousLinearMap.ext fun x ↦ Lp.ext ?_
-  filter_upwards [familyDomainTrajectoryOperator_sliceH1L_ae_eq hS hSb hM hAL x] with s hs
+  filter_upwards [familyDomainTrajectoryOperator_sliceH1L_ae_eq hMb hM hAL x] with s hs
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, coeFn_sliceLpEquiv,
     Submodule.subtypeL_apply, hs]
 
-/-- **The cylinder operator and the trajectory operator are Fredholm together.** For a continuous
-bounded path `S` of loops, the realization of `∂s + i (∂t - S(s, t))` on `W^{1,2}(ℝ × S¹, F)` is
-Fredholm exactly when the trajectory operator `u ↦ (ι ∘ u)' + A(s) u` of the asymptotic operators
-`A(s) = i (d/dt - S(s))` is. -/
+/-- **The cylinder operator and the trajectory operator are Fredholm together.** For a path `S` of
+loops whose coefficient field on jets is essentially bounded, the realization of
+`∂s + i (∂t - S(s, t))` on `W^{1,2}(ℝ × S¹, F)` is Fredholm exactly when the trajectory operator
+`u ↦ (ι ∘ u)' + A(s) u` of the asymptotic operators `A(s) = i (d/dt - S(s))` is. -/
 theorem isFredholm_jetOperator_comp_subtypeL_iff_familyDomainTrajectoryOperator
-    (hS : Continuous S) (hSb : ∃ K, ∀ s t, ‖S s t‖ ≤ K)
+    (hMb : MemLp M ∞ stripMeasure)
     (hM : ∀ᵐ z ∂stripMeasure, ∀ v, M z v = v.2.1 + Complex.I • (v.2.2 - S z.1 z.2 v.1))
     {AL : Lp (CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F) ∞ μ₀}
     (hAL : AL =ᵐ[μ₀] fun s ↦ Complex.I • CircleSobolev.loopOperator 1 (S s)) :
@@ -125,14 +125,15 @@ theorem isFredholm_jetOperator_comp_subtypeL_iff_familyDomainTrajectoryOperator
       (WeakDerivStep.familyDomainTrajectoryOperator (p := 2)
         ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ) AL).IsFredholm :=
   ContinuousLinearMap.isFredholm_iff_of_comp_eq (sliceH1Equiv F) (sliceLpEquiv F)
-    (sliceLpEquiv_comp_jetOperator_comp_subtypeL hS hSb hM hAL)
+    (sliceLpEquiv_comp_jetOperator_comp_subtypeL hMb hM hAL)
 
-/-- **The cylinder operator and the trajectory operator have the same index.** For a continuous
-bounded path `S` of loops, the realization of `∂s + i (∂t - S(s, t))` on `W^{1,2}(ℝ × S¹, F)` and
-the trajectory operator `u ↦ (ι ∘ u)' + A(s) u` of the asymptotic operators
-`A(s) = i (d/dt - S(s))` have the same index. -/
+/-- **The cylinder operator and the trajectory operator have the same index.** For a path `S` of
+loops whose coefficient field on jets is essentially bounded, the realization of
+`∂s + i (∂t - S(s, t))` on `W^{1,2}(ℝ × S¹, F)` and the trajectory operator
+`u ↦ (ι ∘ u)' + A(s) u` of the asymptotic operators `A(s) = i (d/dt - S(s))` have the same
+index. -/
 theorem index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator
-    (hS : Continuous S) (hSb : ∃ K, ∀ s t, ‖S s t‖ ≤ K)
+    (hMb : MemLp M ∞ stripMeasure)
     (hM : ∀ᵐ z ∂stripMeasure, ∀ v, M z v = v.2.1 + Complex.I • (v.2.2 - S z.1 z.2 v.1))
     {AL : Lp (CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F) ∞ μ₀}
     (hAL : AL =ᵐ[μ₀] fun s ↦ Complex.I • CircleSobolev.loopOperator 1 (S s)) :
@@ -140,7 +141,7 @@ theorem index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator
       (WeakDerivStep.familyDomainTrajectoryOperator (p := 2)
         ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ) AL).index := by
   rw [← ContinuousLinearMap.index_equiv_comp _ (sliceLpEquiv F),
-    sliceLpEquiv_comp_jetOperator_comp_subtypeL hS hSb hM hAL,
+    sliceLpEquiv_comp_jetOperator_comp_subtypeL hMb hM hAL,
     ContinuousLinearMap.index_comp_equiv]
 
 end TauCeti.CylinderSobolev
@@ -204,9 +205,8 @@ private theorem exists_ae_eq_I_smul_loopOperator_sub_smul (hlam : Continuous lam
   have hc : Continuous fun s ↦ I • CircleSobolev.loopOperator 1 S -
       lam s • (CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ :=
     continuous_const.sub (hlam.smul continuous_const)
-  obtain ⟨K, hK⟩ := exists_forall_norm_le_of_tendsto hc
-    (tendsto_const_nhds.sub (hbot.smul_const _)) (tendsto_const_nhds.sub (htop.smul_const _))
-  have hm := memLp_top_of_bound (μ := μ₀) hc.aestronglyMeasurable K (ae_of_all _ hK)
+  have hm := hc.memLp_top_of_tendsto (tendsto_const_nhds.sub (hbot.smul_const _))
+    (tendsto_const_nhds.sub (htop.smul_const _)) μ₀
   exact ⟨hm.toLp _, hm.coeFn_toLp⟩
 
 /-- The weighted trivial cylinder on `W^{1,2}(ℝ × S¹, F)` is Fredholm exactly when the trajectory
@@ -232,11 +232,15 @@ private theorem isFredholm_iff_and_index_eq (hlam : Continuous lam)
     rw [hs, CircleSobolev.I_smul_loopOperator_sub_smul_const_I]
   have hM := ae_of_all stripMeasure fun z ↦
     stationaryJetCoeff_sub_smul_fst_apply (S := S) (lam := lam) z
-  have hb := exists_norm_sub_smul_const_I_apply_le (S := S) hlam hbot htop
+  have hMb : MemLp (fun z ↦
+      stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F) (fun t : ℝ ↦ S t) z -
+        lam z.1 • ContinuousLinearMap.fst ℝ F (F × F)) ∞ stripMeasure :=
+    memLp_of_ae_apply_eq (continuous_sub_smul_const_I hlam)
+      (exists_norm_sub_smul_const_I_apply_le (S := S) hlam hbot htop) hM
   exact ⟨isFredholm_jetOperator_comp_subtypeL_iff_familyDomainTrajectoryOperator
-      (continuous_sub_smul_const_I hlam) hb hM hAL',
+      (S := fun s ↦ S - lam s • ContinuousMap.const _ (I • ContinuousLinearMap.id ℝ F)) hMb hM hAL',
     index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator
-      (continuous_sub_smul_const_I hlam) hb hM hAL'⟩
+      (S := fun s ↦ S - lam s • ContinuousMap.const _ (I • ContinuousLinearMap.id ℝ F)) hMb hM hAL'⟩
 
 /-- **The weighted trivial cylinder is Fredholm on `W^{1,2}`.** Let `S` be a loop of
 infinitesimally symplectic maps for `ω₀ = Im ⟪·, ·⟫`, with asymptotic operator

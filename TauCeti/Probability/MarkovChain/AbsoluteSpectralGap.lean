@@ -43,7 +43,8 @@ modulus `1` is `1`.
 
 * `ProbabilityTheory.Kernel.absSpectralGap`: the absolute spectral gap `γ⋆`.
 * `ProbabilityTheory.Kernel.norm_le_one_sub_absSpectralGap`: every eigenvalue other than `1` has
-  modulus at most `1 - γ⋆`, and `exists_norm_eq_one_sub_absSpectralGap` attains this bound.
+  modulus at most `1 - γ⋆`, and `exists_norm_eq_one_sub_absSpectralGap` attains this bound; for a
+  real eigenvalue this is `abs_le_one_sub_absSpectralGap`.
 * `ProbabilityTheory.Kernel.absSpectralGap_nonneg`, `absSpectralGap_le_one`: `0 ≤ γ⋆ ≤ 1`.
 * `ProbabilityTheory.Kernel.mem_spectrum_of_pow_period_eq_one`: for an irreducible chain, every
   root of unity whose order divides the period is an eigenvalue.
@@ -91,6 +92,12 @@ theorem norm_le_one_sub_absSpectralGap {z : ℂ}
     ‖z‖ ≤ 1 - κ.absSpectralGap := by
   rw [absSpectralGap_def, sub_sub_cancel]
   exact le_csSup (((Matrix.finite_spectrum _).sdiff).image _).bddAbove ⟨z, ⟨hz, hz1⟩, rfl⟩
+
+/-- Every real eigenvalue `r ≠ 1` of the transition matrix has `|r| ≤ 1 - γ⋆`. -/
+theorem abs_le_one_sub_absSpectralGap {r : ℝ} (hr : r ∈ spectrum ℝ κ.transitionMatrix)
+    (hr1 : r ≠ 1) : |r| ≤ 1 - κ.absSpectralGap := by
+  simpa using norm_le_one_sub_absSpectralGap (Matrix.algebraMap_mem_spectrum_map_iff.2 hr)
+    (by simpa using hr1)
 
 /-- If the transition matrix has a complex eigenvalue other than `1`, one of them has modulus
 exactly `1 - γ⋆`. -/

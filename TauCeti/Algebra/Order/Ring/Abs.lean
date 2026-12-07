@@ -19,9 +19,12 @@ and `e` commute), their product is within `e (2q + e)` of `q²`: the quantitativ
 continuity of multiplication used when a measure is compared with its own square. When
 `|b| ≤ 1` and `|c| ≤ 1`, the products `a c` and `b d` differ by at most `|a - b| + |c - d|`. When
 `|d| ≤ 1`, replacing `b` by `c` inside `|a - d b|` costs at most `|b - c|`, and a factor `t` with
-`|t| ≤ 1` keeps any bound on `|c|` for `t c`. Finally, `|a| ≤ a b`
+`|t| ≤ 1` keeps any bound on `|c|` for `t c`. The bound `|a| ≤ a b`
 with `0 ≤ b` forces `0 ≤ a`, and a factor `u` with `|u| = 1` and `0 ≤ u y` gives `|y| = u y`, as
-for the signs `u = (-1) ^ k`. Two integers whose casts into a strictly ordered ring are closer than
+for the signs `u = (-1) ^ k`. If `|d| ≤ |c| * x`, the sign of `c` determines whether `|c * x - d|`
+equals `c * x - d` or its negation. With strict inequality, `c * x - d` is nonzero.
+
+Two integers whose casts into a strictly ordered ring are closer than
 `1` are equal (`TauCeti.eq_of_abs_intCast_sub_lt_one`), so two shifts closer than `1` from a common
 base point cannot land on distinct integers (`TauCeti.eq_of_add_eq_intCast_of_abs_sub_lt_one`).
 
@@ -48,6 +51,24 @@ theorem nonneg_of_abs_le_mul {a b : R} (h : |a| ≤ a * b) (hb : 0 ≤ b) : 0 �
 `u = (-1) ^ k` is the sign of `y`. -/
 theorem abs_eq_mul_of_abs_eq_one {u y : R} (hu : |u| = 1) (h : 0 ≤ u * y) : |y| = u * y := by
   rw [← abs_of_nonneg h, abs_mul, hu, one_mul]
+
+/-- If `|d| ≤ |c| * x`, the absolute value of `c * x - d` is determined by the sign of `c`. -/
+theorem abs_mul_sub_eq_of_abs_le {c d x : R} (h : |d| ≤ |c| * x) :
+    |c * x - d| = |c| * x - (if 0 < c then d else -d) := by
+  split_ifs with hc
+  · rw [abs_of_pos hc] at h ⊢
+    exact abs_of_nonneg (sub_nonneg.mpr ((le_abs_self d).trans h))
+  · rw [abs_of_nonpos (le_of_not_gt hc), neg_mul] at h ⊢
+    have hneg : c * x ≤ -|d| := by simpa only [neg_neg] using neg_le_neg h
+    rw [abs_of_nonpos (sub_nonpos.mpr (hneg.trans (neg_abs_le d))), neg_sub, sub_neg_eq_add,
+      add_comm, sub_eq_add_neg]
+
+/-- If `|d| < |c| * x`, the affine expression `c * x - d` is nonzero. -/
+theorem mul_sub_ne_zero_of_abs_lt {c d x : R} (h : |d| < |c| * x) : c * x - d ≠ 0 := by
+  have hcx : |c| * x ≤ |c * x| := by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left (le_abs_self x) (abs_nonneg c)
+  exact sub_ne_zero.mpr (ne_of_apply_ne abs (h.trans_le hcx).ne')
 
 /-- `|x y - q²| ≤ e (2q + e)` when `x` and `y` are each within `e` of `q ≥ 0` and `q e ≤ e q`
 (for instance when `q` and `e` commute); neither `x` nor `y` need be nonnegative. -/

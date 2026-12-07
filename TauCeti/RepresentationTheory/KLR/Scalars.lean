@@ -52,33 +52,6 @@ open _root_.MvPolynomial BraidGroup
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {n : ℕ}
 
-/-- `psi_mul_y`, with the crossed strands written as `strand r` and `strandSucc r`. -/
-theorem psi_mul_y_strandSucc (r : Fin (n - 1)) (i : Fin n → I) :
-    psi (P := P) r * y (strandSucc r) * e i =
-      (y (strand r) * psi r + if i (strand r) = i (strandSucc r) then 1 else 0) * e i := by
-  simpa only [mk_eq_strand, mk_eq_strandSucc] using psi_mul_y (P := P) r i
-
-/-- `y_mul_psi`, with the crossed strands written as `strand r` and `strandSucc r`. -/
-theorem y_strandSucc_mul_psi (r : Fin (n - 1)) (i : Fin n → I) :
-    y (P := P) (strandSucc r) * psi r * e i =
-      (psi r * y (strand r) + if i (strand r) = i (strandSucc r) then 1 else 0) * e i := by
-  simpa only [mk_eq_strand, mk_eq_strandSucc] using y_mul_psi (P := P) r i
-
-/-- `psi_mul_e`, with the crossed strands written as `strand r` and `strandSucc r`. -/
-theorem psi_mul_e_strand (r : Fin (n - 1)) (i : Fin n → I) :
-    psi (P := P) r * e i = e (i ∘ Equiv.swap (strand r) (strandSucc r)) * psi r := by
-  simpa only [mk_eq_strand, mk_eq_strandSucc] using psi_mul_e (P := P) r i
-
-/-- Evaluation of polynomials at the dots is multiplicative, since the dots commute. -/
-theorem orderedProdEval_y_mul (p q : MvPolynomial (Fin n) k) :
-    orderedProdEval (y (P := P)) (p * q) = orderedProdEval y p * orderedProdEval y q :=
-  orderedProdEval_mul_of_pairwise_commute (fun a b _ => commute_y a b) p q
-
-/-- Sequence idempotents commute with polynomials in the dots. -/
-theorem commute_e_orderedProdEval_y (i : Fin n → I) (p : MvPolynomial (Fin n) k) :
-    Commute (e (P := P) i) (orderedProdEval y p) :=
-  commute_orderedProdEval (fun t => (commute_y_e t i).symm) p
-
 /-- Move one dot through a crossing, on a fixed colour sequence. -/
 private theorem psi_mul_y_mul_e (r : Fin (n - 1)) (t : Fin n) (i : Fin n → I) :
     psi (P := P) r * y t * e i =
@@ -88,13 +61,17 @@ private theorem psi_mul_y_mul_e (r : Fin (n - 1)) (t : Fin n) (i : Fin n → I) 
         else 0 := by
   by_cases h₀ : t = strand r
   · subst t
-    rw [Equiv.swap_apply_left, demazure_X_left, orderedProdEval_one, one_mul,
-      y_strandSucc_mul_psi]
+    rw [Equiv.swap_apply_left, demazure_X_left, orderedProdEval_one, one_mul]
+    have hrel := y_mul_psi (P := P) r i
+    simp only [mk_eq_strand, mk_eq_strandSucc] at hrel
+    rw [hrel]
     split_ifs <;> simp [add_mul]
   · by_cases h₁ : t = strandSucc r
     · subst t
-      rw [Equiv.swap_apply_right, demazure_X_right, map_neg, orderedProdEval_one,
-        psi_mul_y_strandSucc]
+      rw [Equiv.swap_apply_right, demazure_X_right, map_neg, orderedProdEval_one]
+      have hrel := psi_mul_y (P := P) r i
+      simp only [mk_eq_strand, mk_eq_strandSucc] at hrel
+      rw [hrel]
       split_ifs <;> simp [add_mul]
     · have h₀' : (t : ℕ) ≠ r := fun h => h₀ (Fin.ext (h.trans (val_strand r).symm))
       have h₁' : (t : ℕ) ≠ r + 1 := fun h => h₁ (Fin.ext (h.trans (val_strandSucc r).symm))
@@ -169,7 +146,8 @@ def polynomialFamilyMap :
     -- Commute each idempotent of the right factor past its polynomial, then cut the left factor.
     simp only [Finset.mul_sum, Pi.mul_apply, orderedProdEval_y_mul]
     refine Finset.sum_congr rfl fun i _ => ?_
-    have hg := commute_e_orderedProdEval_y (P := P) i (g i)
+    have hg : Commute (e (P := P) i) (orderedProdEval y (g i)) :=
+      commute_e_orderedProdEval i id (g i)
     rw [← hg.eq, ← mul_assoc, sum_mul_e_mul_e, mul_assoc, mul_assoc _ (e i), hg.eq]
   map_zero' := by simp
   map_add' f g := by simp [add_mul, Finset.sum_add_distrib]
@@ -192,9 +170,11 @@ theorem commute_polynomialFamilyMap_e (f : (Fin n → I) → MvPolynomial (Fin n
     (i : Fin n → I) : Commute (polynomialFamilyMap P n f) (e i) := by
   refine (polynomialFamilyMap_mul_e f i).trans ?_
   rw [polynomialFamilyMap_apply, Finset.mul_sum, Finset.sum_eq_single i (fun j _ hj => by
-    rw [← mul_assoc, (commute_e_orderedProdEval_y i (f j)).eq, mul_assoc, e_mul_e,
+    rw [← mul_assoc, (show Commute (e i) (orderedProdEval y (f j)) from
+      commute_e_orderedProdEval i id (f j)).eq, mul_assoc, e_mul_e,
       ite_eq_right (Ne.symm hj), mul_zero]) (by simp),
-    ← mul_assoc, (commute_e_orderedProdEval_y i (f i)).eq, mul_assoc, e_mul_e, ite_eq_left rfl]
+    ← mul_assoc, (show Commute (e i) (orderedProdEval y (f i)) from
+      commute_e_orderedProdEval i id (f i)).eq, mul_assoc, e_mul_e, ite_eq_left rfl]
 
 /-- Cutting by a sequence idempotent on the left picks out the member of that sequence. -/
 @[simp]
@@ -241,7 +221,10 @@ theorem psi_mul_polynomialFamilyMap (r : Fin (n - 1))
   · refine Fintype.sum_bijective _ hσ.bijective _ _ fun i => ?_
     have hi : (i ∘ Equiv.swap (strand r) (strandSucc r)) ∘ Equiv.swap (strand r) (strandSucc r) =
         i := hσ i
-    rw [mul_assoc, psi_mul_e_strand, ← mul_assoc, hi]
+    have hpsi : psi (P := P) r * e i =
+        e (i ∘ Equiv.swap (strand r) (strandSucc r)) * psi r := by
+      simpa only [mk_eq_strand, mk_eq_strandSucc] using psi_mul_e (P := P) r i
+    rw [mul_assoc, hpsi, ← mul_assoc, hi]
   · refine Finset.sum_congr rfl fun i _ => ?_
     split_ifs <;> simp
 

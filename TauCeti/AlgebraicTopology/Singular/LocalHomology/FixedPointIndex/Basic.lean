@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
 public import TauCeti.Topology.ContinuousMap.Algebra
+public import TauCeti.Topology.Sets.Opens.SubtypeVal
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Topology.Compactness.Compact
 
@@ -94,6 +95,9 @@ opposite signs, one degenerate fixed point or none.
   compact fixed set and meeting it in disjoint parts.
 * `ContinuousMap.localFixedPointIndex_eq_sign_det`: the local index at a nondegenerate fixed point
   is `sign det (1 - f')`.
+* `ContinuousMap.localFixedPointIndex_comp_self_eq_sign_det`: the local index of `φ ∘ φ` at a point
+  `x` of an orbit `{x, y}` of period two is `sign det (1 - B A)`, for the derivatives `A` and `B`
+  of `φ` at `x` and `y`.
 * `ContinuousMap.fixedPointIndex_eq_sum_localFixedPointIndex`,
   `ContinuousMap.fixedPointIndex_eq_sum_sign_det`: the index is the sum of the local indices over a
   finite fixed set.
@@ -245,6 +249,17 @@ theorem localFixedPointIndex_eq_sign_det {f : C(U, E)} {x : U} (hx : f x = x) {�
     IsOpenEmbedding.id (f := f.displacement) (φ := fun z ↦ z - φ z)
     (hφ.mono fun z hz ↦ by simp [hz]) ((hasFDerivAt_id (x : E)).sub hd) hdet
   rwa [HomologicalOrientation.comap_id] at h
+
+/-- **The local index of the second iterate on an orbit of period two**: if `φ x = y` and `φ y = x`
+for a point `x` of `U`, and `φ` has derivatives `A` at `x` and `B` at `y` with `1 - B A`
+invertible, then the local index of `φ ∘ φ` on `U` at `x` is `sign det (1 - B A)`. -/
+theorem localFixedPointIndex_comp_self_eq_sign_det {φ : C(E, E)} {x : U} {y : E} (hx : φ x = y)
+    (hy : φ y = x) {A B : E →L[ℝ] E} (hA : HasFDerivAt φ A x) (hB : HasFDerivAt φ B y)
+    (hdet : (1 - B ∘L A).det ≠ 0) :
+    ((φ.comp φ).comp U.subtypeVal).localFixedPointIndex x = SignType.sign (1 - B ∘L A).det := by
+  refine localFixedPointIndex_eq_sign_det (φ := φ ∘ φ) ?_ (.of_forall fun _ ↦ by simp)
+    ((hx ▸ hB).comp (x : E) hA) hdet
+  rw [comp_apply, comp_apply, Opens.subtypeVal_apply, hx, hy]
 
 /-- The fixed-point index vanishes when the fixed set is not compact. -/
 theorem fixedPointIndex_of_not_isCompact (f : C(U, E)) (h : ¬IsCompact {z | f z = z}) :

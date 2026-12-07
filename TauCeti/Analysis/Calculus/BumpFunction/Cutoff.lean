@@ -73,7 +73,9 @@ for radii `ρ < R` the translates of one cutoff give cutoffs between `closedBall
 The cutoff of a compact set also comes in a form that is eventually equal to one near every point
 of the set (`IsCompact.exists_contDiff_cutoff_eventuallyEq_one`) and in a form whose value and
 gradient are bounded by a common constant (`IsCompact.exists_contDiff_cutoff_with_bounds`; for a
-given compactly supported `C¹` function, `ContDiff.exists_abs_le_and_norm_gradient_le`). A bilinear
+given compactly supported `C¹` function, `ContDiff.exists_abs_le_and_norm_gradient_le`). Through a
+continuous map `κ`, a compactly supported `φ` has such a cutoff `θ` with `θ ∘ κ = 1` near the
+support of `φ` (`HasCompactSupport.exists_contDiff_eventually_comp_eq_one`). A bilinear
 product `L (f x) (g x)` is globally `C^k` when `g` is supported inside an open set on which `f` and
 `g` are `C^k` (`ContinuousLinearMap.contDiff_of_tsupport_subset_right`), and satisfies the usual
 derivative rule when `g` is differentiable and `f` is differentiable on that set
@@ -184,6 +186,19 @@ theorem _root_.IsCompact.exists_contDiff_cutoff_eventuallyEq_one [NormedSpace �
         (∀ x ∈ K, ∀ᶠ y in 𝓝 x, ψ y = 1) ∧ HasCompactSupport ψ ∧ tsupport ψ ⊆ U := by
   obtain ⟨ψ, hψ, hr, h1, hc, hs⟩ := hK.exists_contDiff_cutoff hU hKU
   exact ⟨ψ, hψ, hr, fun x hx => mem_interior_iff_mem_nhds.1 (h1 hx), hc, hs⟩
+
+/-- **A cutoff seen through a continuous map.** For a compactly supported `φ` on `X` and a
+continuous `κ : X → E`, there is a smooth compactly supported `θ` on `E` with `θ ∘ κ = 1` near
+every point of the support of `φ`: a function on `E` that is composed with `κ` and multiplied by
+`φ` may be cut off by `θ`. -/
+theorem _root_.HasCompactSupport.exists_contDiff_eventually_comp_eq_one [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {X α : Type*} [TopologicalSpace X] [Zero α] {φ : X → α}
+    (hφ : HasCompactSupport φ) {κ : X → E} (hκ : Continuous κ) :
+    ∃ θ : E → ℝ, ContDiff ℝ ∞ θ ∧ HasCompactSupport θ ∧
+      ∀ x ∈ tsupport φ, ∀ᶠ x' in 𝓝 x, θ (κ x') = 1 := by
+  obtain ⟨θ, hθ, -, hθ1, hθc, -⟩ :=
+    (hφ.isCompact.image hκ).exists_contDiff_cutoff_eventuallyEq_one isOpen_univ (subset_univ _)
+  exact ⟨θ, hθ, hθc, fun x hx ↦ (hκ.tendsto x).eventually (hθ1 _ (mem_image_of_mem κ hx))⟩
 
 /-- **A smooth Urysohn function for a compact set.** If the compact set `s` is disjoint from the
 closed set `t`, there is a compactly supported `C^n` function with values in `[0, 1]` that is equal

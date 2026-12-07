@@ -66,6 +66,8 @@ parallel notion of Hölder continuity.
   a map `ι` with `edist (ι x) (ι y) ^ β ≤ edist x y ^ α` has norm at most `‖F‖`.
 * `TauCeti.HolderSpace.ofHolderOnWith`: promotes a `HolderOnWith` map (`0 < α`) on a bounded set
   to `HolderSpace`.
+* `TauCeti.HolderSpace.exists_apply_eq_and_norm_le_of_holderOnWith`: a bounded `HolderOnWith` map
+  (`0 < α`) on any set agrees there with an element of `HolderSpace` of its closure.
 
 ## References
 
@@ -935,6 +937,31 @@ theorem norm_ofHolderOnWith_le (hα : 0 < α) {s : Set X} (hs : Bornology.IsBoun
     ‖ofHolderOnWith hα hs hf‖ ≤ M + K :=
   norm_le_of_norm_le_of_holderWith hM0 (fun x ↦ by simpa using hM x x.property) fun x y ↦ by
     simpa [Subtype.edist_eq] using hf x x.property y y.property
+
+/-- A map that is `α`-Hölder with constant `K` (`0 < α`) and bounded in norm by `M` on a set `s`,
+with complete values, agrees on `s` with an element of the Hölder space of the closure of `s` of
+norm at most `M + K`. Unlike `ofHolderOnWith`, the set `s` need not be bounded. -/
+theorem exists_apply_eq_and_norm_le_of_holderOnWith [CompleteSpace Y] (hα : 0 < α) {s : Set X}
+    {M : ℝ} {K : ℝ≥0} {f : X → Y} (hM0 : 0 ≤ M) (hM : ∀ x ∈ s, ‖f x‖ ≤ M)
+    (hf : HolderOnWith K α f s) :
+    ∃ g : HolderSpace α (closure s) Y,
+      (∀ x (hx : x ∈ s), g ⟨x, subset_closure hx⟩ = f x) ∧ ‖g‖ ≤ M + K := by
+  obtain ⟨g₁, hg₁, hg₁K⟩ := hf.exists_eqOn_holderOnWith_closure hα
+  -- The bound passes from `s` to its closure by continuity.
+  have hM₁ : ∀ x ∈ closure s, ‖g₁ x‖ ≤ M := fun x hx ↦
+    le_on_closure (fun y hy ↦ (hg₁ hy).symm ▸ hM y hy) (hg₁K.continuousOn hα).norm
+      continuousOn_const hx
+  have hcont : Continuous fun x : closure s ↦ g₁ x :=
+    (hg₁K.continuousOn hα).comp_continuous continuous_subtypeVal Subtype.prop
+  let g := ofBoundedContinuousFunction (BoundedContinuousFunction.ofNormedAddCommGroup
+      (fun x : closure s ↦ g₁ x) hcont M fun x ↦ hM₁ x x.property)
+    (HolderWith.restrict_iff.2 hg₁K).memHolder
+  have hg : ∀ x : closure s, g x = g₁ x := fun x ↦
+    (ofBoundedContinuousFunction_apply _ _ x).trans (by simp)
+  refine ⟨g, fun x hx ↦ (hg _).trans (hg₁ hx), norm_le_of_norm_le_of_holderWith hM0
+    (fun x ↦ (hg x).symm ▸ hM₁ x x.property) ?_⟩
+  rw [show ⇑g = fun x : closure s ↦ g₁ x from funext hg]
+  exact HolderWith.restrict_iff.2 hg₁K
 
 end ofHolderOnWith
 

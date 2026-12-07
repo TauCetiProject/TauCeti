@@ -453,8 +453,8 @@ theorem W1p.continuous_setAverage_value (hSU : S ⊆ (U : Set E)) :
   have hmeas : (mu.restrict (U : Set E)) S = mu S := by
     rw [← Measure.restrict_apply_univ, hrs, Measure.restrict_apply_univ]
   have hEq : ∀ v : W1p mu U p, (⨍ y in S, W1p.value v y ∂mu) =
-      (mu.real S)⁻¹ * ∫ y in S, W1p.valueL v y ∂(mu.restrict (U : Set E)) := fun v => by
-    rw [setAverage_eq, smul_eq_mul, W1p.valueL_apply, hrs]
+      (mu.real S)⁻¹ * ∫ y in S, W1p.value v y ∂(mu.restrict (U : Set E)) := fun v => by
+    rw [setAverage_eq, smul_eq_mul, hrs]
   have hSlt : (mu.restrict (U : Set E)) S < ∞ := by
     rw [hmeas]
     exact lt_top_iff_ne_top.2 hSfin
@@ -464,7 +464,7 @@ theorem W1p.continuous_setAverage_value (hSU : S ⊆ (U : Set E)) :
       hSlt).continuous.congr fun f => Set.setIntegralLp_apply (𝕜 := ℝ) S hSlt f
   simp only [hEq]
   exact continuous_const.mul
-    (hF.comp' (W1p.valueL (mu := mu) (Omega := U) (p := p)).continuous)
+    (hF.comp' (W1p.value (mu := mu) (Omega := U) (p := p)).continuous)
 
 omit [FiniteDimensional ℝ E] in
 /-- If Sobolev classes `a n` converge to `u`, their gradients converge in `L¹` on any open set
@@ -481,8 +481,8 @@ theorem W1p.tendsto_lintegral_gradient_sub (hV : V ≤ Omega)
     simpa only [Measure.restrict_apply_univ] using
       measure_lt_top (mu.restrict (V : Set E)) Set.univ
   have hgrad : Tendsto (fun n => W1p.gradient (a n)) atTop (𝓝 (W1p.gradient u)) := by
-    simpa only [Function.comp_def, W1p.gradientL_apply] using
-      ((W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).continuous.tendsto u).comp ha
+    simpa only [Function.comp_def] using
+      ((W1p.gradient (mu := mu) (Omega := Omega) (p := p)).continuous.tendsto u).comp ha
   simpa only [hrs] using tendsto_setLIntegral_enorm_sub_of_tendsto_Lp hlt hgrad
     (a := fun n => W1p.gradient (a n)) (a₀ := W1p.gradient u) (fun n => ae_eq_refl _)
     (ae_eq_refl _)

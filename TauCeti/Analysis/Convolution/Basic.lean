@@ -368,6 +368,24 @@ theorem ContinuousLinearMap.convolution_lsmul_comp_comm {𝕜 G F F' : Type*}
     AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass] using
     ((L : F →+ F').toRealLinearMap L.continuous).integral_comp_comm h.integrable
 
+/-- Convolution against a scalar kernel splits `f + L ∘ g` as `ρ ⋆ f + L (ρ ⋆ g)`, at every point
+where `ρ ⋆ f` and `ρ ⋆ g` exist. -/
+theorem ContinuousLinearMap.convolution_lsmul_add_comp_comm {𝕜 G F F' : Type*}
+    [NontriviallyNormedField 𝕜] [AddGroup G] [MeasurableSpace G] {μ : Measure G}
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F] [CompleteSpace F]
+    [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [NormedSpace ℝ F'] [CompleteSpace F']
+    (L : F →L[𝕜] F') {ρ : G → 𝕜} {f : G → F'} {g : G → F} {x : G}
+    (hf : ConvolutionExistsAt ρ f x (ContinuousLinearMap.lsmul 𝕜 𝕜) μ)
+    (hg : ConvolutionExistsAt ρ g x (ContinuousLinearMap.lsmul 𝕜 𝕜) μ) :
+    (ρ ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] fun y ↦ f y + L (g y)) x =
+      (ρ ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] f) x +
+        L ((ρ ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] g) x) := by
+  have hLg : ConvolutionExistsAt ρ (fun y ↦ L (g y)) x (ContinuousLinearMap.lsmul 𝕜 𝕜) μ := by
+    simpa only [ConvolutionExistsAt, ContinuousLinearMap.lsmul_apply, map_smul] using
+      L.integrable_comp hg
+  rw [← L.convolution_lsmul_comp_comm hg]
+  exact hf.distrib_add hLg
+
 namespace MeasureTheory
 
 open ContinuousLinearMap Filter Metric Topology

@@ -53,6 +53,8 @@ over `E` into linear factors.
 
 * `Matrix.eval_ne_zero_of_det_aeval_ne_zero`: if `det (p(A)) ≠ 0`, then `p(λ) ≠ 0` for every
   characteristic root `λ` of `A`.
+* `Matrix.ncard_setOf_eval_charpoly_eq_zero_le`: a square matrix over an integral domain has at
+  most `Fintype.card n` distinct characteristic roots.
 * `Matrix.nonempty_roots_charpoly` — a square matrix of positive size over an algebraically closed
   field has a characteristic root.
 * `Matrix.charpoly_roots_filter_ne_zero_mul_eq` — the nonzero characteristic roots of rectangular
@@ -132,6 +134,20 @@ theorem eval_ne_zero_of_det_aeval_ne_zero {n K : Type*} [Fintype n] [DecidableEq
     ⟨x, mem_spectrum_iff_isRoot_charpoly.2 (isRoot_of_mem_roots hx), rfl⟩
   rw [hx0, spectrum.zero_mem_iff, isUnit_iff_isUnit_det] at hmem
   exact hmem (isUnit_iff_ne_zero.2 h)
+
+/-- A square matrix over an integral domain has at most `Fintype.card n` distinct characteristic
+roots: they are the roots of its characteristic polynomial, which is monic of degree
+`Fintype.card n`. -/
+theorem ncard_setOf_eval_charpoly_eq_zero_le {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [IsDomain R] (A : Matrix n n R) :
+    {x : R | A.charpoly.eval x = 0}.ncard ≤ Fintype.card n := by
+  have hne := A.charpoly_monic.ne_zero
+  calc {x : R | A.charpoly.eval x = 0}.ncard = (A.charpoly.rootSet R).ncard := by
+        congr 1
+        ext x
+        simp [mem_rootSet, hne]
+    _ ≤ A.charpoly.natDegree := ncard_rootSet_le _ _
+    _ = Fintype.card n := A.charpoly_natDegree_eq_dim
 
 section Splits
 

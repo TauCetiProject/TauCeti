@@ -35,6 +35,9 @@ compactness is what makes the Riesz–Fredholm theory apply to them.
 * `TauCeti.IsKernelOperator.unique`: an operator is determined by its kernel.
 * `TauCeti.isKernelOperator_iff_eq_kernelOperator`: an operator has the continuous kernel `k`
   exactly when it is `kernelOperator μ k`.
+* `TauCeti.exists_norm_le_one_integral_norm_sub_le_norm_integral`: for each point `x`, test
+  functions of sup norm at most `1` bring `‖∫ k(x, y) ψ(y) dμ(y)‖` arbitrarily close to
+  `∫ |k(x, y)| dμ(y)`.
 * `TauCeti.norm_kernelOperator`: `‖kernelOperator μ k‖ = ⨆ x, ∫ y, ‖k (x, y)‖ ∂μ`.
 * `TauCeti.exists_isKernelOperator_of_continuous`: every continuous kernel is the kernel of an
   operator on `C(G, 𝕜)`, with the norm above.
@@ -119,11 +122,11 @@ theorem isKernelOperator_iff_eq_kernelOperator {k : C(G × G, 𝕜)} {A : C(G, �
   ⟨fun hA ↦ hA.unique (isKernelOperator_kernelOperator μ k),
     fun h ↦ h ▸ isKernelOperator_kernelOperator μ k⟩
 
-/-- The integral of `|k(x, ·)|` at any point `x` is a lower bound for the norm of the integral
-operator. -/
-private theorem integral_norm_le_norm_kernelOperator (k : C(G × G, 𝕜)) (x : G) :
-    ∫ y, ‖k (x, y)‖ ∂μ ≤ ‖kernelOperator μ k‖ := by
-  refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
+/-- **Norming test functions.** For a continuous kernel `k`, a point `x` and `δ > 0` there is a
+continuous `ψ` with `‖ψ‖ ≤ 1` and `∫ |k(x, y)| dμ(y) - δ ≤ ‖∫ k(x, y) ψ(y) dμ(y)‖`. -/
+theorem exists_norm_le_one_integral_norm_sub_le_norm_integral (k : C(G × G, 𝕜)) (x : G)
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∃ ψ : C(G, 𝕜), ‖ψ‖ ≤ 1 ∧ ∫ y, ‖k (x, y)‖ ∂μ - δ ≤ ‖∫ y, k (x, y) * ψ y ∂μ‖ := by
   set ε := δ / (μ.real univ + 1)
   have hε : 0 < ε := by positivity
   have hm : ∀ y, 0 < max ‖k (x, y)‖ ε := fun y ↦ hε.trans_le (le_max_right _ _)
@@ -156,18 +159,28 @@ private theorem integral_norm_le_norm_kernelOperator (k : C(G × G, 𝕜)) (x : 
     _ = ∫ y, (‖k (x, y)‖ - ε) ∂μ := by
       rw [integral_sub hki (integrable_const ε), integral_const, smul_eq_mul, mul_comm]
     _ ≤ ∫ y, g y ∂μ := integral_mono (hki.sub (integrable_const ε)) hgi hg
-  have hA : ∫ y, g y ∂μ ≤ ‖kernelOperator μ k‖ := calc
+  have hgψ : ∫ y, g y ∂μ ≤ ‖∫ y, k (x, y) * ψ y ∂μ‖ := calc
     ∫ y, g y ∂μ ≤ ‖((∫ y, g y ∂μ : ℝ) : 𝕜)‖ := by
       rw [RCLike.norm_ofReal]
       exact le_abs_self _
-    _ = ‖kernelOperator μ k ψ x‖ := by
-      rw [kernelOperator_apply, ← integral_ofReal]
+    _ = ‖∫ y, k (x, y) * ψ y ∂μ‖ := by
+      rw [← integral_ofReal]
       simp_rw [hkψ]
-    _ ≤ ‖kernelOperator μ k ψ‖ := ContinuousMap.norm_coe_le_norm _ x
-    _ ≤ ‖kernelOperator μ k‖ := (kernelOperator μ k).unit_le_opNorm ψ hψ
   have hεδ : ε * μ.real univ ≤ δ := by
     rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
     nlinarith [measureReal_nonneg (μ := μ) (s := univ)]
+  exact ⟨ψ, hψ, by linarith⟩
+
+/-- The integral of `|k(x, ·)|` at any point `x` is a lower bound for the norm of the integral
+operator. -/
+private theorem integral_norm_le_norm_kernelOperator (k : C(G × G, 𝕜)) (x : G) :
+    ∫ y, ‖k (x, y)‖ ∂μ ≤ ‖kernelOperator μ k‖ := by
+  refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
+  obtain ⟨ψ, hψ, hle⟩ := exists_norm_le_one_integral_norm_sub_le_norm_integral μ k x hδ
+  have hA : ‖∫ y, k (x, y) * ψ y ∂μ‖ ≤ ‖kernelOperator μ k‖ := calc
+    _ = ‖kernelOperator μ k ψ x‖ := by rw [kernelOperator_apply]
+    _ ≤ ‖kernelOperator μ k ψ‖ := ContinuousMap.norm_coe_le_norm _ x
+    _ ≤ ‖kernelOperator μ k‖ := (kernelOperator μ k).unit_le_opNorm ψ hψ
   linarith
 
 /-- **The norm of an integral operator with a continuous kernel** is

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SumIntegralComparisons
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 
 /-!
 # Darboux sums and decreasing integrable functions
@@ -35,6 +36,9 @@ the constant of the Maclaurin–Cauchy integral test
 interval integrable between any two points of `[c, ∞)` (`AntitoneOn.intervalIntegrable_of_le`).
 Euler's constant `γ` and the first Stieltjes constant arise in this way from `f x = 1 / x` and
 `f x = log x / x`, once the terms with `n ≤ a` and the integral over `[1, a]` are added back.
+
+For `b > 0` and `s > 1/2`, summing `((t + a)² + b²)^(-s)` over integer samples differs from
+integrating it over the real line by at most `2 b^(-2s)`.
 
 The proofs use Mathlib's integral test (`AntitoneOn.summable_of_integrableOn_Ioi_zero`,
 `AntitoneOn.tsum_add_one_le_integral`, and `AntitoneOn.integral_le_tsum`) after dilation,
@@ -143,7 +147,8 @@ theorem mul_sum_le_integral_le_mul_sum {f : ℝ → ℝ} {δ : ℝ} (hδ : 0 ≤
       ⟨mul_nonneg hδ hy.1, mul_le_mul_of_nonneg_left hy.2 hδ⟩
       (mul_le_mul_of_nonneg_left hxy hδ)
   have heq : δ * (∫ x in (0 : ℝ)..N, f (δ * x)) = ∫ x in 0..δ * N, f x := by
-    simpa using intervalIntegral.smul_integral_comp_mul_left (a := 0) (b := N) f δ
+    simpa only [smul_eq_mul, mul_zero] using
+      intervalIntegral.smul_integral_comp_mul_left (a := 0) (b := N) f δ
   have hg' : AntitoneOn (fun x => f (δ * x)) (Icc 0 (0 + (N : ℝ))) := by
     simpa only [zero_add] using hg
   constructor
@@ -372,3 +377,63 @@ theorem MonotoneOn.abs_sum_range_sub_integral_le {f : ℝ → ℝ} {x₀ : ℝ} 
   have h := hf.neg.abs_sum_range_sub_integral_le
   rwa [Finset.sum_neg_distrib, intervalIntegral.integral_neg, neg_sub_neg, abs_sub_comm,
     sub_neg_eq_add, neg_add_eq_sub] at h
+
+open Real in
+/-- For `s > 1/2`, the integer sum of the `s`-th power of the translated Cauchy kernel
+`t ↦ ((t + a)² + b²)⁻¹` differs from its full-line integral by at most `2 b^(-2s)`. -/
+theorem TauCeti.abs_tsum_int_add_sq_add_sq_rpow_neg_sub_integral_le (a : ℝ) {b s : ℝ}
+    (hb : 0 < b) (hs : 1 / 2 < s) :
+    |(∑' n : ℤ, (((n : ℝ) + a) ^ 2 + b ^ 2) ^ (-s)) - ∫ t : ℝ, ((t + a) ^ 2 + b ^ 2) ^ (-s)| ≤
+      2 * b ^ (-2 * s) := by
+  let φ : ℝ → ℝ := fun t ↦ ((t + a) ^ 2 + b ^ 2) ^ (-s)
+  let k : ℤ := ⌊-a⌋
+  have hφ_nn (t : ℝ) : 0 ≤ φ t := rpow_nonneg (by positivity) _
+  have hφ_le (t : ℝ) : φ t ≤ b ^ (-2 * s) :=
+    (rpow_le_rpow_of_nonpos (sq_pos_of_pos hb) (le_add_of_nonneg_left (sq_nonneg _))
+      (by linarith)).trans_eq (by
+        rw [← rpow_natCast b 2, ← rpow_mul hb.le]; congr 1; push_cast; ring)
+  have hφ_int : Integrable φ :=
+    (TauCeti.integrable_sq_add_sq_rpow hb.ne' hs).comp_add_right a
+  -- Split the samples at the two integers bracketing the maximum at `-a`.
+  let fR : ℝ → ℝ := fun u ↦ φ ((k : ℝ) + 1 + u)
+  let fL : ℝ → ℝ := fun u ↦ φ ((k : ℝ) - u)
+  have hfR_anti : AntitoneOn fR (Set.Ici 0) := fun u hu _ _ huv ↦
+    rpow_le_rpow_of_nonpos (by positivity)
+      (by nlinarith [Set.mem_Ici.mp hu, Int.lt_floor_add_one (-a)]) (by linarith)
+  have hfL_anti : AntitoneOn fL (Set.Ici 0) := fun u hu _ _ huv ↦
+    rpow_le_rpow_of_nonpos (by positivity)
+      (by nlinarith [Set.mem_Ici.mp hu, Int.floor_le (-a)]) (by linarith)
+  have hfR_int : IntegrableOn fR (Set.Ioi 0) := (hφ_int.comp_add_left ((k : ℝ) + 1)).integrableOn
+  have hfL_int : IntegrableOn fL (Set.Ioi 0) := (hφ_int.comp_sub_left (k : ℝ)).integrableOn
+  have hfR_sum := hfR_anti.summable_of_integrableOn_Ioi_zero hfR_int fun _ _ ↦ hφ_nn _
+  have hfL_sum := hfL_anti.summable_of_integrableOn_Ioi_zero hfL_int fun _ _ ↦ hφ_nn _
+  have hsum_split : ∑' n : ℤ, φ n = (∑' n : ℕ, fR n) + ∑' n : ℕ, fL n := by
+    rw [← (Equiv.addLeft (k + 1)).tsum_eq]
+    simpa [Equiv.addLeft, fR, fL, sub_eq_add_neg, add_assoc] using
+      tsum_of_nat_of_neg_add_one (f := fun n : ℤ ↦ φ ((k + 1 + n : ℤ) : ℝ))
+        (by simpa [fR, add_assoc] using hfR_sum) (by simpa [fL, sub_eq_add_neg] using hfL_sum)
+  -- The two half-line integrals leave only the unit interval containing the maximum.
+  have hI_R : ∫ u in Set.Ioi (0 : ℝ), fR u = ∫ t in Set.Ioi ((k : ℝ) + 1), φ t := by
+    simpa only [Set.image_const_add_Ioi, add_zero] using
+      ((measurePreserving_add_left volume ((k : ℝ) + 1)).setIntegral_image_emb
+        (measurableEmbedding_addLeft _) φ (Set.Ioi 0)).symm
+  have hI_L : ∫ u in Set.Ioi (0 : ℝ), fL u = ∫ t in Set.Iio (k : ℝ), φ t := by
+    simpa only [Set.image_const_sub_Ioi, sub_zero] using
+      ((volume.measurePreserving_sub_left (k : ℝ)).setIntegral_image_emb
+        (measurableEmbedding_subLeft _) φ (Set.Ioi 0)).symm
+  have hI_split : ∫ t : ℝ, φ t = (∫ t in Set.Iio (k : ℝ), φ t) +
+      (∫ t in Set.Icc (k : ℝ) ((k : ℝ) + 1), φ t) + ∫ t in Set.Ioi ((k : ℝ) + 1), φ t := by
+    rw [← setIntegral_union ((Set.Iio_disjoint_Ici le_rfl).mono_right Set.Icc_subset_Ici_self)
+      measurableSet_Icc hφ_int.integrableOn hφ_int.integrableOn,
+      Set.Iio_union_Icc_eq_Iic (by linarith),
+      intervalIntegral.integral_Iic_add_Ioi hφ_int.integrableOn hφ_int.integrableOn]
+  have hI_mid_nn : 0 ≤ ∫ t in Set.Icc (k : ℝ) ((k : ℝ) + 1), φ t :=
+    setIntegral_nonneg measurableSet_Icc fun t _ ↦ hφ_nn t
+  have hI_mid_le : ∫ t in Set.Icc (k : ℝ) ((k : ℝ) + 1), φ t ≤ b ^ (-2 * s) :=
+    (setIntegral_mono_on hφ_int.integrableOn (integrableOn_const (by simp))
+      measurableSet_Icc fun t _ ↦ hφ_le t).trans_eq (by simp)
+  refine abs_le.mpr ⟨?_, ?_⟩ <;> linarith [hfR_anti.tsum_le_integral hfR_int fun _ _ ↦ hφ_nn _,
+    hfR_anti.integral_le_tsum hfR_sum fun _ _ ↦ hφ_nn _,
+    hfL_anti.tsum_le_integral hfL_int fun _ _ ↦ hφ_nn _,
+    hfL_anti.integral_le_tsum hfL_sum fun _ _ ↦ hφ_nn _,
+    hφ_le ((k : ℝ) + 1 + 0), hφ_le ((k : ℝ) - 0)]

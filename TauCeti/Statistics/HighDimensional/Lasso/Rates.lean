@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.DesignCol
 public import TauCeti.Statistics.HighDimensional.Lasso.Basic
 public import TauCeti.Statistics.HighDimensional.SparseRecovery.RestrictedEigenvalue
 import TauCeti.Analysis.Matrix.EuclideanLin
@@ -30,6 +31,9 @@ or the restricted eigenvalue condition `Matrix.HasRestrictedEigenvalue`, both de
 * `TauCeti.LassoNoiseEvent X ε λ`: the noise event `∀ j, 2 |(Xᵀε)ⱼ| / n ≤ λ`.
 
 ## Main results
+
+* `TauCeti.lassoNoiseEvent_iff_inner_designCol`: the noise event in terms of the columns
+  `Matrix.designCol X j` of the design.
 
 * `TauCeti.LassoNoiseEvent.abs_inner_div_le`: on the noise event,
   `|⟪ε, Xd⟫| / n ≤ (λ / 2) ‖d‖₁` for every `d`.
@@ -91,6 +95,11 @@ def LassoNoiseEvent (X : Matrix (Fin n) ι ℝ) (ε : EuclideanSpace ℝ (Fin n)
 theorem lassoNoiseEvent_def :
     LassoNoiseEvent X ε lam ↔ ∀ j, 2 * |Matrix.toEuclideanLin Xᵀ ε j| / n ≤ lam :=
   Iff.rfl
+
+/-- The noise event in terms of the columns of the design: `2 |⟪X_j, ε⟫| / n ≤ λ` for every `j`. -/
+theorem lassoNoiseEvent_iff_inner_designCol :
+    LassoNoiseEvent X ε lam ↔ ∀ j, 2 * |⟪X.designCol j, ε⟫| / n ≤ lam := by
+  simp only [Matrix.inner_designCol, lassoNoiseEvent_def]
 
 /-- The noise event at `λ` implies the noise event at every larger `λ'`. -/
 theorem LassoNoiseEvent.mono (h : LassoNoiseEvent X ε lam) (hle : lam ≤ lam') :

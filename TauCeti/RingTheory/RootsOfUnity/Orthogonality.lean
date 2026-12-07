@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -19,6 +20,10 @@ statements for products over several variables.
 
 * `IsPrimitiveRoot.sum_pow_pow_eq`: in a commutative semiring with cancellation of nonzero
   factors, `∑ a : Fin m, (ζ ^ e) ^ a` is `m` if `m ∣ e`, and zero otherwise.
+* `IsPrimitiveRoot.sum_units_zpow_pow_eq`: the integral-exponent version for a unit in the same
+  semiring.
+* `IsPrimitiveRoot.sum_map_units_zpow_mul_eq`: integral-exponent orthogonality after mapping the
+  unit to another semiring.
 * `IsPrimitiveRoot.sum_zpow_pow_eq`: the same for an integral exponent `e`, in a semifield.
 * `IsPrimitiveRoot.sum_prod_pow_pow_eq`: the version in several variables, summing
   `∏ᵢ (ζ ^ eᵢ) ^ jᵢ` over `j : ι → Fin m`.
@@ -53,6 +58,32 @@ theorem sum_pow_pow_eq {ζ : R} {m : ℕ} (hζ : IsPrimitiveRoot ζ m) (e : ℕ)
       pow_zero]
     simp only [← pow_succ']
 
+/-- For a unit whose image is a primitive `m`-th root of unity, the sum of the powers of its
+integer power `e` over the first `m` exponents is `m` if `m` divides `e` and zero otherwise. -/
+theorem sum_units_zpow_pow_eq {ζ : Rˣ} {m : ℕ} (hζ : IsPrimitiveRoot (ζ : R) m) (e : ℤ) :
+    ∑ a : Fin m, (↑(ζ ^ e) : R) ^ (a : ℕ) = if (m : ℤ) ∣ e then (m : R) else 0 := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp
+  have : NeZero m := ⟨hm.ne'⟩
+  rw [zpow_eq_zpow_emod' e (coe_units_iff.mp hζ).pow_eq_one, ← ZMod.val_intCast, zpow_natCast,
+    Units.val_pow_eq_pow_val, hζ.sum_pow_pow_eq]
+  simp only [← ZMod.natCast_eq_zero_iff, ZMod.natCast_zmod_val, ZMod.intCast_zmod_eq_zero_iff_dvd]
+
+/-- The signed character sum of the image of a primitive root under a semiring homomorphism
+is the modulus if the exponent is zero modulo it, and zero otherwise. -/
+theorem sum_map_units_zpow_mul_eq {S : Type*} [Semiring S] {ζ : Rˣ} {m : ℕ}
+    (hζ : IsPrimitiveRoot (ζ : R) m) (f : R →+* S) (e : ℤ) :
+    (∑ j ∈ Finset.range m, (↑((Units.map f.toMonoidHom ζ) ^ (e * (j : ℤ))) : S)) =
+      if (e : ZMod m) = 0 then (m : S) else 0 := by
+  have hc (k : ℤ) : f (↑(ζ ^ k) : R) = (↑((Units.map f.toMonoidHom ζ) ^ k) : S) := by
+    rw [← map_zpow]
+    exact (Units.coe_map f.toMonoidHom _).symm
+  have h := hζ.sum_units_zpow_pow_eq e
+  rw [Fin.sum_univ_eq_sum_range] at h
+  simp_rw [← Units.val_pow_eq_pow_val, ← zpow_natCast (ζ ^ e), ← zpow_mul,
+    ← ZMod.intCast_zmod_eq_zero_iff_dvd] at h
+  simpa only [map_sum, hc, apply_ite, map_natCast, map_zero] using congrArg f h
+
 /-- **Orthogonality of characters, for an integral exponent.** In a semifield, the sum of the
 powers `(ζ ^ e) ^ a` over `a < m` of a primitive `m`-th root of unity `ζ` is `m` if `m` divides the
 integer `e`, and zero otherwise. -/
@@ -61,15 +92,9 @@ theorem sum_zpow_pow_eq {K : Type*} [Semifield K] {ζ : K} {m : ℕ}
     ∑ a : Fin m, (ζ ^ e) ^ (a : ℕ) = if (m : ℤ) ∣ e then (m : K) else 0 := by
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · simp
-  have hr : (e % m).toNat = e % m := Int.toNat_of_nonneg (Int.emod_nonneg _ (by omega))
-  -- Reduce the exponent modulo `m`, where `ζ ^ m = 1`.
-  have he : ζ ^ e = ζ ^ (e % m).toNat := by
-    conv_lhs => rw [← Int.mul_ediv_add_emod e m]
-    rw [zpow_add₀ (hζ.ne_zero hm.ne'), zpow_mul, zpow_natCast, hζ.pow_eq_one, one_zpow, one_mul]
-    nth_rw 1 [← hr]
-    rw [zpow_natCast]
-  rw [he, hζ.sum_pow_pow_eq]
-  simp only [← Int.natCast_dvd_natCast, hr, Int.dvd_iff_emod_eq_zero, Int.emod_emod]
+  have hu : IsPrimitiveRoot (↑(Units.mk0 ζ (hζ.ne_zero hm.ne')) : K) m := by
+    simpa only [Units.val_mk0] using hζ
+  simpa only [Units.val_zpow_eq_zpow_val, Units.val_mk0] using hu.sum_units_zpow_pow_eq e
 
 /-- **Orthogonality of characters in several variables.** In a commutative semiring in which
 nonzero factors cancel, the sum of `∏ᵢ (ζ ^ eᵢ) ^ jᵢ` over `j ∈ {0, …, m - 1} ^ ι`, for a primitive

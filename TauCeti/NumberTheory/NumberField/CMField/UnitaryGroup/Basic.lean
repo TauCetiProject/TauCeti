@@ -76,7 +76,9 @@ operators; `G(s)` acts on the hermitian spaces with an adelic frame
 ## Main results
 
 * `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace`: the components of `g ∈ G_f` at a finite
-  place and at its conjugate; `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_mem_range_iff`:
+  place and at its conjugate; `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff`:
+  triviality at `conj w` is equivalent to triviality at `w`;
+  `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_mem_range_iff`:
   one of them is integral exactly when the other is.
 * `TauCeti.finiteAdelicUnitaryGroup.ext_proj`: an element of `G_f` is determined by its
   components at the finite places.
@@ -113,6 +115,11 @@ components of `g ∈ G_f` at a place and at its conjugate, and the statement on 
 `src/Lib/Adelic/Unitary/ComponentsAndBlockSums.lean` and `src/Lib/Adelic/Unitary/GramMatrix.lean`
 of grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); the
 formalization here is independent of that code.
+
+`TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff` is adapted from
+`New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
+of grh-lean (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -254,6 +261,17 @@ theorem finiteAdelicUnitaryGroup.proj_conjPlace_mem_range_iff (g : finiteAdelicU
   rw [proj_conjPlace]
   exact (GeneralLinearGroup.inverseTranspose_mem_range_map_subtype_iff _).trans h
 
+/-- An element of `G_f` has component `1` at `w.conjPlace` iff it has component `1` at `w`. -/
+@[simp]
+theorem finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff (g : finiteAdelicUnitaryGroup E ι)
+    (w : HeightOneSpectrum (𝓞 E)) :
+    finiteAdelicUnitaryGroup.proj E ι w.conjPlace g = 1 ↔
+      finiteAdelicUnitaryGroup.proj E ι w g = 1 := by
+  have himp (u : HeightOneSpectrum (𝓞 E)) (h : proj E ι u g = 1) :
+      proj E ι u.conjPlace g = 1 := by
+    rw [proj_conjPlace, h, map_one, map_one]
+  exact ⟨fun h ↦ conjPlace_conjPlace w ▸ himp w.conjPlace h, himp w⟩
+
 /-- An element of `G_f` is determined by its components at the finite places. -/
 theorem finiteAdelicUnitaryGroup.ext_proj {g h : finiteAdelicUnitaryGroup E ι}
     (H : ∀ w : HeightOneSpectrum (𝓞 E), proj E ι w g = proj E ι w h) : g = h :=
@@ -365,6 +383,15 @@ def integralProj (w : HeightOneSpectrum (𝓞 E)) :
     integralAdelicUnitaryGroup E ι →* GL ι (w.adicCompletionIntegers E) :=
   (GeneralLinearGroup.map (FiniteAdeleRing.integralProj E w)).comp
     ((unitarySubgroup _).subtype.comp (integralAdelicUnitaryGroupEquiv E ι).symm.toMonoidHom)
+
+/-- On a unitary matrix over the integral adeles, the integral component is obtained by mapping
+its entries to the local integers. -/
+@[simp]
+theorem integralProj_integralAdelicUnitaryGroupEquiv (w : HeightOneSpectrum (𝓞 E))
+    (a : unitarySubgroup (GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E))) :
+    integralProj E ι w (integralAdelicUnitaryGroupEquiv E ι a) =
+      GeneralLinearGroup.map (FiniteAdeleRing.integralProj E w) (a : GL ι _) := by
+  simp [integralProj]
 
 /-- The entries of the integral component of `g ∈ K₀` at `w` are the entries of `g` at `w`. -/
 @[simp]

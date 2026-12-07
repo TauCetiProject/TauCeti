@@ -19,9 +19,13 @@ Let `A` be a self-adjoint partial linear map with compact resolvent on a complex
 `H`, such as a self-adjoint elliptic operator on a closed manifold, or the Laplacian of an
 elliptic complex. Its kernel `ker A` is finite-dimensional, and `A` is bounded below on
 `D(A) ∩ (ker A)ᗮ`: there is `c > 0`, the least absolute value of a nonzero eigenvalue when there
-is one, with `c ‖u‖ ≤ ‖A u‖` there. Consequently the range of `A` is closed and equals
-`(ker A)ᗮ`, so that `A u = f` is solvable exactly when `f` is orthogonal to `ker A`, and
-`H = ker A ⊕ range A` is an orthogonal splitting, the abstract Hodge decomposition.
+is one, with `c ‖u‖ ≤ ‖A u‖` there. The range of `A` is closed
+(`LinearPMap.HasCompactResolvent.isClosed_range`), so it equals `(ker A)ᗮ`, `A u = f` is
+solvable exactly when `f` is orthogonal to `ker A`, and `H = ker A ⊕ range A` is an orthogonal
+splitting, the abstract Hodge decomposition. These three statements need only a closed range, and
+hold over real Hilbert spaces as well: they are `IsSelfAdjoint.range_eq_orthogonal_ker`,
+`IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker` and `IsSelfAdjoint.isCompl_ker_range` in
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint`.
 
 The **Green operator** `G = A.greenOperator hA h` is the bounded operator that vanishes on
 `ker A` and inverts `A` on `(ker A)ᗮ`. With `Π` the orthogonal projection onto `ker A`, it
@@ -37,9 +41,6 @@ multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`.
 
 * `IsSelfAdjoint.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal_ker`: with compact
   resolvent, `A` is bounded below on `D(A) ∩ (ker A)ᗮ`.
-* `IsSelfAdjoint.range_eq_orthogonal_ker`, `IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker`
-  and `IsSelfAdjoint.isCompl_ker_range`: the range is closed and equal to `(ker A)ᗮ`, the
-  solvability criterion, and the orthogonal splitting `H = ker A ⊕ range A`.
 * `LinearPMap.greenOperator`: the Green operator, with `LinearPMap.apply_greenOperator`,
   `LinearPMap.greenOperator_apply_apply`, `LinearPMap.isSelfAdjoint_greenOperator`,
   `LinearPMap.isCompactOperator_greenOperator` and `LinearPMap.norm_greenOperator_le`.
@@ -94,35 +95,6 @@ theorem _root_.IsSelfAdjoint.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal
   refine Submodule.inner_right_of_mem_orthogonal (mem_ker_iff.2 ⟨⟨b k, hk'⟩, rfl, ?_⟩) hu
   rw [hbk, hk, Complex.ofReal_zero, zero_smul]
 
-/-- **Closed range.** A self-adjoint operator with compact resolvent has closed range. -/
-theorem _root_.IsSelfAdjoint.isClosed_range (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) :
-    _root_.IsClosed (LinearMap.range A.toFun : Set H) := by
-  obtain ⟨c, hc, hbound⟩ := hA.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal_ker h
-  exact isClosed_range_of_norm_le_mul_norm hA.isClosed fun u hu ↦
-    (le_inv_mul_iff₀ hc).2 (hbound u hu)
-
-/-- **Fredholm alternative.** The range of a self-adjoint operator with compact resolvent is the
-orthogonal complement of its kernel. -/
-theorem _root_.IsSelfAdjoint.range_eq_orthogonal_ker (hA : IsSelfAdjoint A)
-    (h : A.HasCompactResolvent) : LinearMap.range A.toFun = A.kerᗮ := by
-  rw [← hA.orthogonal_range_eq_ker, Submodule.orthogonal_orthogonal_eq_closure,
-    (hA.isClosed_range h).submodule_topologicalClosure_eq]
-
-/-- **Solvability.** For a self-adjoint operator with compact resolvent, `A u = f` has a solution
-`u ∈ D(A)` exactly when `f` is orthogonal to the kernel of `A`. -/
-theorem _root_.IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker (hA : IsSelfAdjoint A)
-    (h : A.HasCompactResolvent) {f : H} : (∃ u : A.domain, A u = f) ↔ f ∈ A.kerᗮ := by
-  rw [← hA.range_eq_orthogonal_ker h, LinearMap.mem_range]
-  rfl
-
-/-- **Hodge splitting.** For a self-adjoint operator with compact resolvent, `H` is the orthogonal
-direct sum of the kernel and the range. -/
-theorem _root_.IsSelfAdjoint.isCompl_ker_range (hA : IsSelfAdjoint A)
-    (h : A.HasCompactResolvent) : IsCompl A.ker (LinearMap.range A.toFun) := by
-  have := h.hasOrthogonalProjection_ker
-  rw [hA.range_eq_orthogonal_ker h]
-  exact A.ker.isCompl_orthogonal
-
 /-! ### The Green operator -/
 
 /-- The restriction of `A` to `D(A) ∩ (ker A)ᗮ`, with values in `(ker A)ᗮ`. -/
@@ -146,7 +118,7 @@ private theorem bijective_kerOrthogonalPart (hA : IsSelfAdjoint A) (h : A.HasCom
         rw [← coe_kerOrthogonalPart hA.isFormalAdjoint, hx, ZeroMemClass.coe_zero]), x.property⟩
     rw [Submodule.inf_orthogonal_eq_bot, Submodule.mem_bot] at hx'
     exact Subtype.ext (Subtype.ext hx')
-  · obtain ⟨u, hu⟩ := (hA.exists_apply_eq_iff_mem_orthogonal_ker h).2 f.property
+  · obtain ⟨u, hu⟩ := (hA.exists_apply_eq_iff_mem_orthogonal_ker h.isClosed_range).2 f.property
     obtain ⟨v, hv, hAv⟩ := exists_coe_eq_sub_starProjection u
     refine ⟨⟨v, ?_⟩, Subtype.ext ?_⟩
     · rw [Submodule.mem_comap, Submodule.subtype_apply, hv]
@@ -386,16 +358,23 @@ theorem range_greenOperator_of_ker_eq_bot (hker : A.ker = ⊥) :
   rw [range_greenOperator, hker, Submodule.bot_orthogonal_eq_top, inf_top_eq]
 
 omit [CompleteSpace H] in
+/-- The eigenvalues of an operator with nonnegative quadratic form are nonnegative: if
+`0 ≤ re ⟪A u, u⟫` on the domain, then `A u = λ u` with `u ≠ 0` forces `0 ≤ λ`. -/
+theorem nonneg_of_apply_eq_smul (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
+    {u : A.domain} (hu0 : (u : H) ≠ 0) {lam : ℝ} (hu : A u = (lam : ℂ) • (u : H)) : 0 ≤ lam := by
+  have hnorm : 0 < ‖(u : H)‖ ^ 2 := by positivity
+  have hre : RCLike.re ⟪A u, (u : H)⟫_ℂ = lam * ‖(u : H)‖ ^ 2 := by
+    rw [hu, inner_smul_left, Complex.conj_ofReal, inner_self_eq_norm_sq_to_K]
+    exact Complex.re_ofReal_mul lam _ |>.trans (by norm_cast)
+  exact nonneg_of_mul_nonneg_left (hre ▸ hpos u) hnorm
+
+omit [CompleteSpace H] in
 /-- The eigenvalues of a strictly positive operator are positive: if `0 ≤ re ⟪A u, u⟫` on the
 domain and `ker A = 0`, then `A u = λ u` with `u ≠ 0` forces `0 < λ`. -/
 theorem pos_of_apply_eq_smul (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
     (hker : A.ker = ⊥) {u : A.domain} (hu0 : (u : H) ≠ 0) {lam : ℝ}
     (hu : A u = (lam : ℂ) • (u : H)) : 0 < lam := by
-  have hnorm : 0 < ‖(u : H)‖ ^ 2 := by positivity
-  have hre : RCLike.re ⟪A u, (u : H)⟫_ℂ = lam * ‖(u : H)‖ ^ 2 := by
-    rw [hu, inner_smul_left, Complex.conj_ofReal, inner_self_eq_norm_sq_to_K]
-    exact Complex.re_ofReal_mul lam _ |>.trans (by norm_cast)
-  refine lt_of_le_of_ne (nonneg_of_mul_nonneg_left (hre ▸ hpos u) hnorm) fun hlam ↦ hu0 ?_
+  refine lt_of_le_of_ne (nonneg_of_apply_eq_smul hpos hu0 hu) fun hlam ↦ hu0 ?_
   have hmem : (u : H) ∈ A.ker := coe_mem_ker_iff.2 (by rw [hu, ← hlam, Complex.ofReal_zero,
     zero_smul])
   rwa [hker, Submodule.mem_bot] at hmem

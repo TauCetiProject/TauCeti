@@ -117,9 +117,9 @@ theorem sphericalSubgroup_eq :
     exact ⟨(ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).2 hk,
       ofSplitPlace_mem_supportedOn hw k⟩
   · rintro ⟨hK, hS⟩
-    obtain ⟨h, rfl⟩ : g ∈ Set.range (ofSplitPlace E ι w hw) := by
-      rw [range_ofSplitPlace]
-      exact fun u hu hu' ↦ mem_supportedOn_iff.1 hS u (by simp [hu, hu'])
+    have hg : g ∈ (ofSplitPlace E ι w hw).range := by
+      rwa [range_ofSplitPlace_eq_supportedOn hw]
+    obtain ⟨h, rfl⟩ := hg
     exact (ofSplitPlace_mem_sphericalSubgroup_iff hw).2
       ((ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).1 hK)
 

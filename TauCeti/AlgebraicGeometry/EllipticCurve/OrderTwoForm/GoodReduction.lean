@@ -21,10 +21,11 @@ Over a field `K` equipped with a valuation `v` (and in particular over any ultra
 field `K`), if `c⁴ - 64` is a unit (`v (c⁴ - 64) = 1`), then `c` is automatically integral and the
 quartic doubling forms `WeierstrassCurve.orderTwoFormDoubling c` raise the maximum valuation (or
 norm) of a pair to the fourth power (`WeierstrassCurve.max_valuation_orderTwoFormDoubling`,
-`WeierstrassCurve.norm_orderTwoFormDoubling`). Moreover, if `c` is integral and `j` iterates of
-`orderTwoFormDoubling c` send two integral pairs `w, w'` (with `w'` primitive) to `(0, *)` of
-valuation `1` and `(*, 0)` respectively, then their determinant `w.1 * w'.2 - w.2 * w'.1` is a unit
-(`Valuation.det_eq_one_of_iterate_orderTwoFormDoubling`,
+`WeierstrassCurve.norm_orderTwoFormDoubling`), hence the `k`-th iterates raise it to the power
+`4 ^ k` (`WeierstrassCurve.norm_iterate_orderTwoFormDoubling`). Moreover, if `c` is integral and
+`j` iterates of `orderTwoFormDoubling c` send two integral pairs `w, w'` (with `w'` primitive) to
+`(0, *)` of valuation `1` and `(*, 0)` respectively, then their determinant
+`w.1 * w'.2 - w.2 * w'.1` is a unit (`Valuation.det_eq_one_of_iterate_orderTwoFormDoubling`,
 `WeierstrassCurve.norm_det_eq_one_of_iterate_orderTwoFormDoubling`).
 
 ## Provenance
@@ -158,6 +159,15 @@ theorem norm_orderTwoFormDoubling {c : K} (hdisc : ‖c ^ 4 - 64‖ = 1) (w : K 
       using hdisc)) w
   simpa only [NormedField.valuation_apply, ← Prod.nnNorm_def, NNReal.coe_pow, coe_nnNorm]
     using congrArg NNReal.toReal h
+
+/-- Over an ultrametric normed field, if `‖c⁴ - 64‖ = 1`, then the `k`-th iterate of
+`orderTwoFormDoubling c` raises the maximum norm of a pair to the power `4 ^ k`. -/
+theorem norm_iterate_orderTwoFormDoubling {c : K} (hdisc : ‖c ^ 4 - 64‖ = 1) (w : K × K)
+    (k : ℕ) : ‖(orderTwoFormDoubling c)^[k] w‖ = ‖w‖ ^ 4 ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', norm_orderTwoFormDoubling hdisc, ih, ← pow_mul, ← pow_succ]
 
 /-- Over an ultrametric normed field, if `c` is integral (`‖c‖ ≤ 1`), `w` and `w'` are integral
 pairs with `‖w'‖ = 1`, and `j` iterates of `orderTwoFormDoubling c` send `w` to a pair `(0, *)` of

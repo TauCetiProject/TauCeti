@@ -7,11 +7,12 @@ module
 
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.Topology.Algebra.Valued.ValuationTopology
-public import TauCeti.Algebra.Group.Hom.TwistedNorm
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TwistedNorm
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.BaseChange
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 import TauCeti.RingTheory.Valuation.Basic
 
@@ -95,9 +96,12 @@ theorem mem_doubleCoset_iwahoriOne_of_conj_map_eq_twistedNorm
         (diagGL s))⁻¹ * (diagGL e * (k⁻¹ * GeneralLinearGroup.map ι x * k)) * k⁻¹ := by
       simp only [map_mul, map_inv, hg]; group
     rw [h1, hx, h_diag_eq, inv_mul_cancel_left]
-  exact mem_doubleCoset.mpr ⟨g, (map_mem_map_iwahoriOne_iff_of_isEquiv h_val).mp
+  have h_val_sub :=
+    ((Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).symm.comap ι).trans
+      (h_val.trans (Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K'))))
+  exact mem_doubleCoset.mpr ⟨g, h_val_sub.map_mem_map_iwahoriOne_iff.mp
     (by rw [hg, map_inv]; exact mul_mem hk (inv_mem he_mem)), _,
-    (map_mem_map_iwahoriOne_iff_of_isEquiv h_val).mp (by
+    h_val_sub.map_mem_map_iwahoriOne_iff.mp (by
       rw [hr]
       exact mul_mem (mul_mem he_mem (MonoidHom.twistedNorm_mem _
         (fun _ ↦ map_mem_map_iwahoriOne_of_forall_valuation_eq hv) hd p)) (inv_mem hk)),

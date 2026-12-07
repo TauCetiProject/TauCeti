@@ -40,7 +40,10 @@ When `q⁻¹ = q`, that is at `q = ±1`, the complement is `T_i ↦ -T_i`. Throu
 symmetric group it is the twist by the sign character, and the intertwining
 (`TauCeti.TypeAHeckeAlgebra.seminormalTransposeMap_comp_seminormalRep_T_of_inv_eq`) identifies, in
 the seminormal bases and under the criterion, the sign twist of the representation of `μ` with
-the representation of `μᵗ`.
+the representation of `μᵗ`. Since the seminormal representations at `q` and `-q` differ by the
+sign twist `T_i ↦ -T_i` (`TauCeti.TypeAHeckeAlgebra.seminormalRep_neg_negEquiv`), the same map
+identifies the representation of `μ` at `q` with that of `μᵗ` at `-q`
+(`TauCeti.TypeAHeckeAlgebra.seminormalTransposeMap_comp_seminormalRep_T_of_inv_eq_of_eq_neg`).
 
 ## Main definitions
 
@@ -361,6 +364,25 @@ theorem seminormalTransposeMap_comp_seminormalRep_T_of_inv_eq (hq : ((q⁻¹ : K
     (complementEquiv q μ.card (T q i))
   rw [complementEquiv_complementEquiv, hT, map_neg, cast_T] at h
   simpa using h
+
+/-- **The sign twist at `q = ±1`, as a change of parameter.** When `q⁻¹ = q`, the seminormal
+representations at `q` and at `q' = -q` have the same parameter `Q = q²`, and the transposition
+map turns the action of `T_i` on the seminormal representation of `μ` at `q` into the action of
+`T_i` on that of `μᵗ` at `q'`. At `q = -1` this compares the representation of `μ` at `-1` with
+that of `μᵗ` at `1`. -/
+theorem seminormalTransposeMap_comp_seminormalRep_T_of_inv_eq_of_eq_neg
+    (hq : ((q⁻¹ : Kˣ) : K) = q) {q' : Kˣ} (hq' : q' = -q)
+    (hμ : ∀ d : ℕ, 0 < d → d < μ.card → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (hμ' : ∀ d : ℕ, 0 < d → d < μ.transpose.card → additiveContent ((q' : K) ^ 2) d ≠ 0)
+    (i : Fin (μ.card - 1)) :
+    seminormalTransposeMap ((q : K) ^ 2) μ ∘ₗ seminormalRep q μ hμ (T q i) =
+      seminormalRep q' μ.transpose hμ'
+          (T q' (Fin.cast (by rw [YoungDiagram.card_transpose]) i)) ∘ₗ
+        seminormalTransposeMap ((q : K) ^ 2) μ := by
+  subst hq'
+  rw [seminormalTransposeMap_comp_seminormalRep_T_of_inv_eq hq hμ i,
+    ← seminormalRep_neg_negEquiv (μ := μ.transpose) (hμ' := hμ'), negEquiv_T, map_neg,
+    LinearMap.neg_comp, neg_neg]
 
 end Representation
 

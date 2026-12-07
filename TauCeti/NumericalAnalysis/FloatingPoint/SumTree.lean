@@ -43,8 +43,9 @@ the error under the standard model of floating-point arithmetic.
   once, under the standard model with `(n - 1) u < 1` has depth at most `n - 1` and returns
   `∑ xᵢ (1 + εᵢ)` with `|εᵢ| ≤ γ_depth`.
 * `FreeAddMagma.abs_roundedEval_sub_sum_le`: **forward error** `|S' - S| ≤ γ_depth ∑ |xᵢ|` for the
-  computed sum `S'`, hence `≤ γ_{n-1} ∑ |xᵢ|`; for pairwise summation of `2 ^ r` terms this is
-  `γ_r ∑ |xᵢ|`.
+  computed sum `S'`, hence `≤ γ_{n-1} ∑ |xᵢ|`.
+* `FreeAddMagma.abs_roundedEval_balanced_sub_sum_le`: **pairwise summation** of `2 ^ r` terms has
+  forward error at most `γ_r ∑ |xᵢ|` whenever `r u < 1`.
 * `FreeAddMagma.abs_roundedEval_sub_sum_le_computed`: **a posteriori bound**. Under the inverse
   model,
   `|S' - S| ≤ u ∑ |Tᵢ'|` over the computed partial sums `Tᵢ'`.
@@ -422,6 +423,14 @@ theorem abs_roundedEval_sub_sum_le {n : ℕ} (t : FreeAddMagma (Fin n))
     | add a b => simp at h0
   · exact mul_le_mul_of_nonneg_right (roundingGamma_mono (ht.nonneg h0) hdepth hn)
       (Finset.sum_nonneg fun i _ ↦ abs_nonneg (x i))
+
+/-- **Pairwise summation.** Summing `2 ^ r` terms pairwise under the standard model, with
+`r u < 1`, has error at most `γ_r ∑ |xᵢ|`. -/
+theorem abs_roundedEval_balanced_sub_sum_le {r : ℕ} {rnd : ℝ → ℝ} {x : Fin (2 ^ r) → ℝ} {u : ℝ}
+    (hr : (r : ℝ) * u < 1) (ht : (balanced r).HasStableEvaluation rnd x u) :
+    |(balanced r).roundedEval rnd x - ∑ i, x i| ≤ roundingGamma u r * ∑ i, |x i| := by
+  have h := (balanced r).abs_roundedEval_sub_sum_map_leaves_le (by rwa [depth_balanced]) ht
+  rwa [leaves_balanced, depth_balanced, ← Fin.sum_univ_def, ← Fin.sum_univ_def] at h
 
 /-- **A posteriori bound.** Under the inverse model at every addition, the computed sum differs
 from the exact sum of the leaves by at most `u ∑ |Tᵢ'|` over the computed partial sums. -/

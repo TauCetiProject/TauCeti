@@ -47,6 +47,8 @@ the class of a cycle in `α ∪ β`, nothing is lost for it.
 * `TauCeti.HeegaardRegionSystem.arcRelations`: boundaries of domains plus whole curves.
 * `TauCeti.HeegaardRegionSystem.CurveHomology`: the `1`-cycles modulo `arcRelations`, with
   its class map `CurveHomology.mk` and universal property `CurveHomology.lift`.
+* `TauCeti.HeegaardRegionSystem.CurveHomology.map`: the homomorphism of curve homology groups
+  induced by a map of `1`-chains preserving cycles and relations.
 * `TauCeti.HeegaardRegionSystem.IsConnectingChain`: a `1`-chain made of paths from `x` to `y`
   along `α` and from `y` to `x` along `β`.
 * `TauCeti.HeegaardRegionSystem.epsilon`: the class `ε(x, y)`.
@@ -238,6 +240,42 @@ theorem CurveHomology.lift_mk {A : Type*} [AddMonoid A] (f : H.arcCycles →+ A)
     (hf : ∀ c : H.arcCycles, (c : (Point → ℤ) × (Point → ℤ)) ∈ H.arcRelations → f c = 0)
     (c : H.arcCycles) : CurveHomology.lift H f hf (CurveHomology.mk H c) = f c :=
   (rfl)
+
+section Map
+
+variable {n' : ℕ} {Point' : Type*} {Region' : Type*} {Basepoint' : Type*}
+  (H' : HeegaardRegionSystem n' Point' Region' Basepoint')
+  (f : (Point → ℤ) × (Point → ℤ) →+ (Point' → ℤ) × (Point' → ℤ))
+  (hcyc : ∀ c ∈ H.arcCycles, f c ∈ H'.arcCycles)
+  (hrel : ∀ c ∈ H.arcRelations, f c ∈ H'.arcRelations)
+
+/-- A homomorphism of `1`-chains carrying cycles to cycles and relations to relations, such as
+the map of chains induced by a move of diagrams, induces a homomorphism of curve homology
+groups. -/
+def CurveHomology.map : H.CurveHomology →+ H'.CurveHomology :=
+  CurveHomology.lift H ((CurveHomology.mk H').comp
+    ((f.comp H.arcCycles.subtype).codRestrict _ fun c => hcyc c c.property)) fun c hc =>
+    (CurveHomology.mk_eq_zero_iff H').mpr (hrel c hc)
+
+/-- The induced homomorphism sends the class of a cycle to the class of its image. -/
+@[simp]
+theorem CurveHomology.map_mk (c : H.arcCycles) :
+    CurveHomology.map H H' f hcyc hrel (CurveHomology.mk H c) =
+      CurveHomology.mk H' ⟨f c, hcyc c c.property⟩ :=
+  (rfl)
+
+/-- The induced homomorphism is injective when the map of chains reflects relations: a cycle
+whose image is a relation is a relation. -/
+theorem CurveHomology.map_injective
+    (hrefl : ∀ c ∈ H.arcCycles, f c ∈ H'.arcRelations → c ∈ H.arcRelations) :
+    Function.Injective (CurveHomology.map H H' f hcyc hrel) := by
+  rw [injective_iff_map_eq_zero]
+  intro a ha
+  obtain ⟨c, rfl⟩ := CurveHomology.mk_surjective H a
+  rw [CurveHomology.map_mk, CurveHomology.mk_eq_zero_iff] at ha
+  exact (CurveHomology.mk_eq_zero_iff H).mpr (hrefl c c.property ha)
+
+end Map
 
 end CurveHomology
 

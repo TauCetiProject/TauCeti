@@ -51,7 +51,12 @@ For the enlarged cutoffs `Ψⱼ = ∑_{j + 1 - L ≤ k < j + L} ψₖ`, see
   is identically zero.
 * `ContDiffBump.littlewoodPaleyOverlap`, `ContDiffBump.inhomogeneousLittlewoodPaley_mul_eq_zero`,
   and `ContDiffBump.exists_inhomogeneousLittlewoodPaley_mul_eq_zero`: explicit overlap width and
-  finite overlap of the pieces, also between the partitions of two bump functions.
+  finite overlap of the pieces, also between the partitions of two bump functions, and
+  `ContDiffBump.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_mul`: if
+  `φ.rOut ≤ 2 φ'.rIn`, then `ψⱼ ψ'ₖ = 0` for `j + 2 ≤ k`, with the symmetric single-partition
+  form `ContDiffBump.inhomogeneousLittlewoodPaley_mul_eq_zero_of_add_two_le_or_add_two_le`;
+  both follow from `ContDiffBump.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_pow_mul`
+  (`φ.rOut ≤ 2 ^ n φ'.rIn` gives width `n + 1`).
 * `ContDiffBump.sum_Ico_inhomogeneousLittlewoodPaley_mul` and
   `ContDiffBump.mul_one_sub_sum_range_eq_sum_Ico`: with the overlap width `L`, only the pieces
   `ψᵢ` with `k - L ≤ i < k + L` meet `ψₖ`, so `∑_{k - L ≤ i < k + L} ψₖ ψᵢ = ψₖ`, and the tail
@@ -93,6 +98,13 @@ open Metric Set TauCeti
 open scoped ContDiff
 
 namespace ContDiffBump
+
+/-- The outer radius `2^{k+1} φ.rOut` of the `(k+1)`-st dyadic annulus is `B` times its inner
+radius `2^k φ.rIn`, for `B = 2 φ.rOut / φ.rIn`. -/
+theorem two_mul_rOut_div_rIn_mul {E : Type*} {c : E} (φ : ContDiffBump c) (k : ℕ) :
+    2 * φ.rOut / φ.rIn * (2 ^ k * φ.rIn) = 2 ^ (k + 1) * φ.rOut := by
+  field_simp [φ.rIn_pos.ne']
+  ring
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -420,6 +432,18 @@ theorem littlewoodPaleyOverlap_pos {c : E} (φ φ' : ContDiffBump c) :
     0 < φ.littlewoodPaleyOverlap φ' :=
   Nat.succ_pos _
 
+/-- **Finite overlap from a dyadic ratio.** If `φ.rOut ≤ 2 ^ n φ'.rIn`, the piece `ψⱼ` of the
+partition of `φ` and the piece `ψ'ₖ` of the partition of `φ'` have disjoint supports whenever
+`j + n + 1 ≤ k`. -/
+theorem inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_pow_mul (φ' : ContDiffBump (0 : E))
+    {n : ℕ} (hn : φ.rOut ≤ 2 ^ n * φ'.rIn) {j k : ℕ} (hjk : j + n + 1 ≤ k) (ξ : E) :
+    φ.inhomogeneousLittlewoodPaley j ξ * φ'.inhomogeneousLittlewoodPaley k ξ = 0 := by
+  obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := Nat.exists_eq_add_one.2 (by omega)
+  exact mul_eq_zero_of_dyadic_support (a := j) (b := k + 1) (ρ := norm) φ'.rIn_pos.le hn
+    (fun x h ↦ φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm (ξ := x) (by simpa using h))
+    (fun x h ↦ φ'.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le (ξ := x) (by simpa using h))
+    (by omega) ξ
+
 /-- **Explicit finite overlap.** For two bump functions `φ` and `φ'`, the piece `ψⱼ` of the
 partition of `φ` and the piece `ψ'ₖ` of the partition of `φ'` have disjoint supports whenever
 `j + φ.littlewoodPaleyOverlap φ' ≤ k`. For `φ' = φ` this is the finite overlap of a single
@@ -433,11 +457,7 @@ theorem inhomogeneousLittlewoodPaley_mul_eq_zero (φ' : ContDiffBump (0 : E)) {j
       (Nat.le_ceil _).trans (by exact_mod_cast Nat.le_pow_clog one_lt_two ⌈φ.rOut / φ'.rIn⌉₊)
     exact (div_le_iff₀ φ'.rIn_pos).1 hceil
   rw [littlewoodPaleyOverlap_def] at hjk
-  obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := Nat.exists_eq_add_one.2 (by omega)
-  exact mul_eq_zero_of_dyadic_support (a := j) (b := k + 1) (ρ := norm) φ'.rIn_pos.le hn
-    (fun x h ↦ φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm (ξ := x) (by simpa using h))
-    (fun x h ↦ φ'.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le (ξ := x) (by simpa using h))
-    (by omega) ξ
+  exact φ.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_pow_mul φ' hn (by omega) ξ
 
 /-- **Finite overlap.** For two bump functions `φ` and `φ'`, there is `L` such that the piece `ψⱼ`
 of the partition of `φ` and the piece `ψ'ₖ` of the partition of `φ'` have disjoint supports
@@ -446,6 +466,26 @@ theorem exists_inhomogeneousLittlewoodPaley_mul_eq_zero (φ' : ContDiffBump (0 :
     ∃ L : ℕ, ∀ j k : ℕ, j + L ≤ k → ∀ ξ : E,
       φ.inhomogeneousLittlewoodPaley j ξ * φ'.inhomogeneousLittlewoodPaley k ξ = 0 :=
   ⟨φ.littlewoodPaleyOverlap φ', fun _ _ hjk ξ ↦ φ.inhomogeneousLittlewoodPaley_mul_eq_zero φ' hjk ξ⟩
+
+/-- **Overlap of width two.** If `φ.rOut ≤ 2 φ'.rIn`, the piece `ψⱼ` of the partition of `φ` and the
+piece `ψ'ₖ` of the partition of `φ'` have disjoint supports whenever `j + 2 ≤ k`. For `φ' = φ`
+the hypothesis holds for a bump function equal to `1` on the ball of radius `1` and supported in
+the ball of radius `2`, and then only neighbouring pieces meet. -/
+theorem inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_mul
+    (φ' : ContDiffBump (0 : E)) (h : φ.rOut ≤ 2 * φ'.rIn) {j k : ℕ} (hjk : j + 2 ≤ k) (ξ : E) :
+    φ.inhomogeneousLittlewoodPaley j ξ * φ'.inhomogeneousLittlewoodPaley k ξ = 0 :=
+  φ.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_pow_mul φ' (n := 1) (by rwa [pow_one])
+    (by omega) ξ
+
+/-- **Only neighbouring pieces meet.** If `φ.rOut ≤ 2 φ.rIn`, then `ψⱼ ψₖ = 0` whenever
+`j + 2 ≤ k` or `k + 2 ≤ j`. -/
+theorem inhomogeneousLittlewoodPaley_mul_eq_zero_of_add_two_le_or_add_two_le
+    (h : φ.rOut ≤ 2 * φ.rIn) {j k : ℕ} (hjk : j + 2 ≤ k ∨ k + 2 ≤ j) (ξ : E) :
+    φ.inhomogeneousLittlewoodPaley j ξ * φ.inhomogeneousLittlewoodPaley k ξ = 0 := by
+  rcases hjk with hjk | hjk
+  · exact φ.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_mul φ h hjk ξ
+  · rw [mul_comm]
+    exact φ.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_mul φ h hjk ξ
 
 /-- **Finite overlap in a window.** The pieces `ψₖ` and `ψᵢ` of the partition have disjoint
 supports unless `i` lies in the window `k - L ≤ i < k + L`, for the overlap width

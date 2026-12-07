@@ -259,9 +259,7 @@ private theorem positiveEndChart_zero_notMem_preimage_truncation {T : ℝ} {ζ :
     have hn := norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter zero ζ
     simp only [endCenter_zero, sub_zero, endSign_zero, endScale_zero, one_mul] at hn
     rw [show ‖(1 / 2 : ℂ)‖ = 1 / 2 by norm_num] at hn
-    have hw : Complex.equivRealProdCLM.symm (positiveEndChart zero ζ) ≠ 0 := by
-      rw [← norm_ne_zero_iff, hn]
-      positivity
+    have hw := equivRealProdCLM_symm_positiveEndChart_ne_zero (q := zero) (by decide) ζ
     refine ⟨inf, not_le.2 ((lt_fst_positiveEndCoord_inf_iff hw).2 ?_)⟩
     rw [hn]
     have h2π : 4 < exp (2 * π) := by nlinarith [Real.add_one_le_exp (2 * π), Real.two_le_pi]
