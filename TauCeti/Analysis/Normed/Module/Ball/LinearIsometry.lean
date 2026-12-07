@@ -87,15 +87,23 @@ def unitClosedBallIsometryEquiv (e : E ≃ₛₗᵢ[σ₁₂] F) :
     closedBall (0 : E) 1 ≃ᵢ closedBall (0 : F) 1 where
   toFun := e.toLinearIsometry.unitClosedBallMap
   invFun := e.symm.toLinearIsometry.unitClosedBallMap
-  left_inv x := Subtype.ext (e.symm_apply_apply (x : E))
-  right_inv y := Subtype.ext (e.apply_symm_apply (y : F))
+  left_inv x := by
+    apply Subtype.ext
+    simp only [LinearIsometry.coe_unitClosedBallMap_apply, coe_toLinearIsometry,
+      symm_apply_apply]
+  right_inv y := by
+    apply Subtype.ext
+    simp only [LinearIsometry.coe_unitClosedBallMap_apply, coe_toLinearIsometry,
+      apply_symm_apply]
   isometry_toFun := e.toLinearIsometry.isometry_unitClosedBallMap
 
 /-- The restricted isometry equivalence has the original ambient value at every ball point. -/
 @[simp]
 theorem coe_unitClosedBallIsometryEquiv_apply (e : E ≃ₛₗᵢ[σ₁₂] F)
     (x : closedBall (0 : E) 1) :
-    (e.unitClosedBallIsometryEquiv x : F) = e x :=
-  (rfl)
+    (e.unitClosedBallIsometryEquiv x : F) = e x := by
+  simp only [unitClosedBallIsometryEquiv, IsometryEquiv.coe_mk, Equiv.coe_fn_mk,
+    LinearIsometry.coe_unitClosedBallMap_apply,
+    coe_toLinearIsometry]
 
 end LinearIsometryEquiv
