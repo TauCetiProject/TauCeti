@@ -59,7 +59,7 @@ open scoped BigOperators
 
 namespace TauCeti.HallAlgebra
 
-variable {k k' K : Type*} [Field k] [Finite k] [Field k'] [Finite k'] [Algebra k k']
+variable {k k' K : Type*} [Field k] [Field k'] [Finite k'] [Algebra k k']
   [Field K] [Algebra k' K]
 
 /-- In the inert case `Nat.Coprime P.natDegree (Module.finrank k k')`, the base-changed label
@@ -67,10 +67,11 @@ character `Ξ_{P'}` is the single Green cuspidal function `τ_{P'}`. -/
 theorem labelChar_map_eq_greenTau_of_coprime_finrank (T : MulChar K ℂ) {P : k[X]}
     (hP : Irreducible P) (hcop : Nat.Coprime P.natDegree (Module.finrank k k')) :
     labelChar (k := k') T (P.map (algebraMap k k')) =
-      greenTau (k := k') T (P.map (algebraMap k k')) :=
-  labelChar_eq_greenTau T (hP.map_of_coprime_finrank hcop)
+      greenTau (k := k') T (P.map (algebraMap k k')) := by
+  have : Module.Finite k k' := Module.Finite.of_finite
+  exact labelChar_eq_greenTau T (hP.map_of_coprime_finrank hcop)
 
-variable [Algebra k K] [IsScalarTower k k' K]
+variable [Finite k] [Algebra k K] [IsScalarTower k k' K]
 
 /-- Over a finite field extension `k'/k`, the base-changed label character of an irreducible
 `P ∈ k[X]` with root `x ∈ K` factors as the product of the `gcd(deg P, [k' : k])` Green cuspidal
@@ -80,23 +81,12 @@ theorem labelChar_map_eq_prod_greenTau_minpoly_pow_card_pow (T : MulChar K ℂ) 
     labelChar (k := k') T (P.map (algebraMap k k')) =
       ∏ i : Fin (Nat.gcd P.natDegree (Module.finrank k k')),
         greenTau (k := k') T (minpoly k' (x ^ (Nat.card k ^ (i : ℕ)))) := by
-  classical
-  have : Module.Finite k k' := Module.Finite.of_finite
-  have hPm : (normalize P).Monic := monic_normalize hP.ne_zero
-  have hP_norm : Irreducible (normalize P) := (associated_normalize P).irreducible hP
-  have hx_norm : aeval x (normalize P) = 0 := by
-    rw [normalize_apply, aeval_mul, hx, zero_mul]
-  have hmul : (normalize P).map (algebraMap k k') =
-      C (algebraMap k k' (normUnit P.leadingCoeff : k)) * P.map (algebraMap k k') := by
-    rw [normalize_apply, Polynomial.map_mul, coe_normUnit, Polynomial.map_C, mul_comm]
-  have hlc : algebraMap k k' (normUnit P.leadingCoeff : k) ≠ 0 := by
-    simp [Units.ne_zero]
-  have hmap := hP_norm.map_eq_prod_minpoly_pow_card_pow (k' := k') hPm hx_norm
-  rw [natDegree_normalize] at hmap
-  rw [← labelChar_C_mul T hlc, ← hmul, hmap, map_prod]
+  have hlc : algebraMap k k' P.leadingCoeff ≠ 0 := by
+    simp [leadingCoeff_ne_zero.mpr hP.ne_zero]
+  rw [hP.map_eq_C_leadingCoeff_mul_prod_minpoly_pow_card_pow hx, labelChar_C_mul T hlc, map_prod]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  exact labelChar_eq_greenTau T (minpoly.irreducible (IsIntegral.tower_top (R := k)
-    (IsAlgebraic.isIntegral ⟨P, hP.ne_zero, aeval_pow_card_pow_eq_zero hx i⟩)))
+  exact labelChar_eq_greenTau T
+    (hP.irreducible_minpoly_of_aeval_eq_zero (aeval_pow_card_pow_eq_zero hx i))
 
 /-- General-`gcd` character identification for each irreducible factor `minpoly k' (x ^ |k| ^ i)`
 of `P.map (algebraMap k k')`: with `d = gcd(deg P, [k' : k])`, its Green cuspidal function has
@@ -118,8 +108,7 @@ theorem greenTau_minpoly_pow_card_pow (T : MulChar K ℂ) {P : k[X]} (hP : Irred
   set d := Nat.gcd m l
   have hx_i : aeval (x ^ (Nat.card k ^ i)) P = 0 := aeval_pow_card_pow_eq_zero hx i
   have hQ_irr : Irreducible (minpoly k' (x ^ (Nat.card k ^ i))) :=
-    minpoly.irreducible (IsIntegral.tower_top (R := k)
-      (IsAlgebraic.isIntegral ⟨P, hP.ne_zero, hx_i⟩))
+    hP.irreducible_minpoly_of_aeval_eq_zero hx_i
   have hdeg : (minpoly k' (x ^ (Nat.card k ^ i))).natDegree = m / d :=
     hP.natDegree_minpoly_baseChange hx_i
   have hr_pos : 0 < l / d :=
@@ -151,20 +140,12 @@ theorem greenTau_map_eq_rankPart_greenCuspidal_norm (T : MulChar K ℂ) {P : k[X
       (-1 : ℂ) ^ P.natDegree • rankPart P.natDegree (greenCuspidal (k := k') K fun z : K ↦
         T.thetaChar (Nat.card k ^ P.natDegree - 1) x
           (z ^ ∑ j ∈ Finset.range (Module.finrank k k'), (Nat.card k ^ P.natDegree) ^ j)) := by
-  classical
-  have hP_norm : Irreducible (normalize P) := (associated_normalize P).irreducible hP
-  have hx_norm : aeval x (normalize P) = 0 := by
-    rw [normalize_apply, aeval_mul, hx, zero_mul]
-  have hmap := hP_norm.map_eq_minpoly_of_coprime_finrank (k' := k') (monic_normalize hP.ne_zero)
-    (by rwa [natDegree_normalize]) hx_norm
   have hgen := greenTau_minpoly_pow_card_pow (k' := k') T hP hP0 hx 0
   rw [hcop.gcd_eq_one, Nat.div_one, Nat.div_one, pow_zero, pow_one] at hgen
   simp only [pow_one] at hgen
-  have hnorm_eq : normalize (P.map (algebraMap k k')) =
-      normalize ((normalize P).map (algebraMap k k')) :=
-    normalize_eq_normalize_iff.mpr
-      ((associated_normalize P).map (mapRingHom (algebraMap k k'))).dvd_dvd
-  rw [← greenTau_normalize (k := k') T, hnorm_eq, greenTau_normalize, hmap, hgen]
+  have hlabel := labelChar_map_eq_prod_greenTau_minpoly_pow_card_pow (k' := k') T hP hx
+  rw [labelChar_map_eq_greenTau_of_coprime_finrank T hP hcop, hcop.gcd_eq_one] at hlabel
+  simpa using hlabel.trans (by simpa using hgen)
 
 /-- In the split case `Module.finrank k k' ∣ P.natDegree`, each irreducible factor
 `minpoly k' (x ^ |k| ^ i)` of `P.map (algebraMap k k')` gives the Green cuspidal function of rank
@@ -182,9 +163,8 @@ theorem greenTau_minpoly_pow_card_pow_of_dvd (T : MulChar K ℂ) {P : k[X]} (hP 
   rw [Nat.gcd_eq_right hdvd, Nat.div_self Module.finrank_pos] at hgen
   simp only [Finset.range_one, Finset.sum_singleton, pow_zero, pow_one] at hgen
   rw [hgen]
-  congr 1
-  refine rankPart_greenCuspidal_congr ?_ fun z hz _ ↦ ?_
-  · rw [MulChar.map_zero, zero_pow (pow_ne_zero i Nat.card_pos.ne'), MulChar.map_zero]
-  · rw [← (IsUnit.mk0 z hz).unit_spec, MulChar.pow_apply_coe]
+  congr 3
+  funext z
+  exact (MulChar.pow_apply' _ (pow_ne_zero i Nat.card_pos.ne') z).symm
 
 end TauCeti.HallAlgebra
