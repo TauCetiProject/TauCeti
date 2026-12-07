@@ -16,6 +16,10 @@ an open set `B` of `WithLp p (X × Y)` contains, around each of its points `z`, 
 any given open neighbourhoods `s` of `z.fst` and `t` of `z.snd`
 (`WithLp.exists_isOpen_prod_preimage_ofLp_subset`). This is the `ℓ^p` counterpart of Mathlib's
 `isOpen_prod_iff`.
+
+For the same reason the componentwise map `(x, y) ↦ (f x, g y)` of two maps with dense ranges has
+dense range (`DenseRange.withLpMap_prodMap`), the `ℓ^p` counterpart of Mathlib's
+`DenseRange.prodMap`.
 -/
 
 public section
@@ -40,3 +44,13 @@ theorem exists_isOpen_prod_preimage_ofLp_subset {B : Set (WithLp p (X × Y))} (h
     fun y hy ↦ (huv (mk_mem_prod hzu hy)).2.2, fun q hq ↦ by simpa using (huv hq).1⟩
 
 end WithLp
+
+/-- The componentwise map `(x, y) ↦ (f x, g y)` of two maps with dense ranges has dense range in the
+`ℓ^p` products. -/
+theorem DenseRange.withLpMap_prodMap {p : ENNReal} {X Y X' Y' : Type*} [TopologicalSpace X']
+    [TopologicalSpace Y'] {f : X → X'} {g : Y → Y'} (hf : DenseRange f) (hg : DenseRange g) :
+    DenseRange (WithLp.map p (Prod.map f g)) := by
+  have h : DenseRange (Prod.map f g ∘ WithLp.ofLp (p := p)) := by
+    rw [DenseRange, (WithLp.ofLp_surjective p).range_comp]
+    exact hf.prodMap hg
+  exact (WithLp.toLp_surjective p).denseRange.comp h (WithLp.prod_continuous_toLp p X' Y')
