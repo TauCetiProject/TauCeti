@@ -28,7 +28,7 @@ The proof is Samuel-Cahn's. For an arbitrary threshold `t`, write `q` for the pr
 no reward exceeds `t` and `cᵢ = μ[(X i - t)⁺]`. On the event that the threshold rule stops at
 `i` because `X i > t`, the reward is `t + (X i - t)⁺`, and independence of `X i` from the rewards
 before it gives the lower bound `t + q * (∑ cᵢ - t)` for the expected reward of the rule
-(`TauCeti.add_measureReal_mul_le_integral_stoppedValue_hittingBtwn`). Since
+(`ProbabilityTheory.iIndepFun.add_measureReal_mul_le_integral_stoppedValue_hittingBtwn`). Since
 `∑ cᵢ ≥ μ[(M - t)⁺] ≥ μ[M] - t`, the choice `t = μ[M] / 2` makes the bound at least `t`.
 
 The constant `2` cannot be lowered: with `X 0 = 1` and `X 1` equal to `B` with probability `1/B`
@@ -37,10 +37,10 @@ and to `0` otherwise, every stopping rule earns `1` in expectation, while the ex
 
 ## Main results
 
-* `TauCeti.add_measureReal_mul_le_integral_stoppedValue_hittingBtwn`: the lower bound
-  `t + q * (∑ cᵢ - t)` for the expected reward of the rule with threshold `t`.
-* `TauCeti.prophet_inequality`: the rule with threshold `μ[M] / 2` earns at least half the
-  expected maximum.
+* `ProbabilityTheory.iIndepFun.add_measureReal_mul_le_integral_stoppedValue_hittingBtwn`: the
+  lower bound `t + q * (∑ cᵢ - t)` for the expected reward of the rule with threshold `t`.
+* `ProbabilityTheory.iIndepFun.prophet_inequality`: the rule with threshold `μ[M] / 2` earns at
+  least half the expected maximum.
 * `TauCeti.exists_isStoppingTime_prophet_inequality`: for measurable rewards, some stopping time
   of the natural filtration bounded by `n` earns at least half the expected maximum.
 * `TauCeti.prophet_inequality_sharp`: for every `c < 2` there are two independent nonnegative
@@ -100,6 +100,12 @@ private lemma add_sum_indicator_sub_le_stoppedValue {t : ℝ} (ω : Ω) (hω : 0
     rw [hτ, Set.indicator_of_mem hall, Finset.sum_eq_zero fun i _ ↦ ?_]
     · simpa using hω
     · simp [Set.indicator_apply, hle i (Nat.lt_succ_iff.1 i.isLt)]
+
+end TauCeti
+
+namespace ProbabilityTheory.iIndepFun
+
+variable {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} {X : ℕ → Ω → ℝ} {n : ℕ}
 
 /-- For independent rewards, the expectation of the excess `(X i - t)⁺` on the event that no
 earlier reward exceeds `t` factors as the probability of that event times the expected excess. -/
@@ -173,7 +179,7 @@ theorem add_measureReal_mul_le_integral_stoppedValue_hittingBtwn
   have hpt : ∀ᵐ ω ∂μ, t + ∑ i : Fin (n + 1),
       (A i).indicator (fun ω ↦ max (X i ω - t) 0) ω - t * B.indicator 1 ω ≤
         stoppedValue X (fun ω ↦ (↑(hittingBtwn X (Set.Ioi t) 0 n ω) : WithTop ℕ)) ω := by
-    filter_upwards [hnonneg] with ω hω using add_sum_indicator_sub_le_stoppedValue ω hω
+    filter_upwards [hnonneg] with ω hω using TauCeti.add_sum_indicator_sub_le_stoppedValue ω hω
   calc t + μ.real {ω | ∀ i ≤ n, X i ω ≤ t} *
         (∑ i ∈ Finset.range (n + 1), ∫ ω, max (X i ω - t) 0 ∂μ - t)
       ≤ t + ∑ i : Fin (n + 1), μ.real (A i) * ∫ ω, max (X i ω - t) 0 ∂μ - t * μ.real B := by
@@ -229,11 +235,17 @@ theorem prophet_inequality (hindep : iIndepFun (fun i : Fin (n + 1) ↦ X i) μ)
     have hMω : M ω ≤ t + ∑ j ∈ Finset.range (n + 1), max (X j ω - t) 0 := by
       simpa only [M, Finset.sup'_apply] using Finset.sup'_le _ _ hle
     linarith
-  have hbound := add_measureReal_mul_le_integral_stoppedValue_hittingBtwn hindep hint hnonneg t
+  have hbound := hindep.add_measureReal_mul_le_integral_stoppedValue_hittingBtwn hint hnonneg t
   have hS : t ≤ ∑ i ∈ Finset.range (n + 1), ∫ ω, max (X i ω - t) 0 ∂μ := by linarith
   have hq := mul_nonneg (measureReal_nonneg (μ := μ) (s := {ω | ∀ i ≤ n, X i ω ≤ t}))
     (sub_nonneg.2 hS)
   linarith
+
+end ProbabilityTheory.iIndepFun
+
+namespace TauCeti
+
+variable {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} {X : ℕ → Ω → ℝ} {n : ℕ}
 
 /-- **The prophet inequality for stopping times.** If `X 0, …, X n` are independent integrable
 rewards with `X n ≥ 0` almost surely and every `X i` is strongly measurable, some stopping time
@@ -247,7 +259,7 @@ theorem exists_isStoppingTime_prophet_inequality (hmeas : ∀ i, StronglyMeasura
         2 * μ[stoppedValue X τ] :=
   ⟨_, (Filtration.stronglyAdapted_natural hmeas).adapted.isStoppingTime_hittingBtwn
     measurableSet_Ioi, fun ω ↦ WithTop.coe_le_coe.2 (hittingBtwn_le ω),
-    prophet_inequality hindep hint hnonneg⟩
+    hindep.prophet_inequality hint hnonneg⟩
 
 /-- **The constant `2` in the prophet inequality cannot be lowered.** For every `c < 2` there are
 a probability measure on `Bool` and two independent nonnegative rewards `X 0` and `X 1` (with
