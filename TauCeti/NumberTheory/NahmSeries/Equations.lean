@@ -19,9 +19,11 @@ For a square matrix `A` indexed by a finite type `ι`, the *Nahm equations* are
 
 * The *unsigned* equations `TauCeti.NahmEq A x` are for a real matrix `A` and a point `x` of the
   open unit cube `(0, 1) ^ ι`, with real powers. By a lemma of Vlasenko and Zwegers, for positive
-  definite `A` they have exactly one solution (not proved here); its Bloch class and dilogarithm
-  value control the asymptotics of the Nahm sum
-  `∑ₙ q ^ (nᵀ A n / 2 + B n + C) / ((q)_{n₁} ⋯ (q)_{n_N})`.
+  definite `A` they have exactly one solution (`TauCeti.existsUnique_nahmEq`, in
+  `TauCeti.NumberTheory.NahmSeries.PositiveSolution`); its Bloch class and dilogarithm value
+  control the asymptotics of the Nahm sum `∑ₙ q ^ (nᵀ A n / 2 + B n + C) / ((q)_{n₁} ⋯ (q)_{n_N})`.
+  In logarithmic form the equations read `log (1 - x) = A (log x)`
+  (`TauCeti.nahmEq_iff_log_one_sub_eq`).
 * The *signed* equations `TauCeti.SignedNahmEq A ε z` are for an integral matrix `A`, a vector of
   signs `ε : ι → ℤˣ` and a point `z` with unit coordinates in any commutative ring:
   `1 - z i = ε i * ∏ j, z j ^ A i j`. Coordinates are units, so negative exponents make sense.
@@ -47,6 +49,7 @@ solution of the unsigned equations of a positive definite integral matrix is non
 
 * `TauCeti.nahmEq_reindex_iff`, `TauCeti.signedNahmEq_reindex_iff`,
   `TauCeti.nahmDiscriminant_reindex`: covariance under permutations of the coordinates.
+* `TauCeti.nahmEq_iff_log_one_sub_eq`: the unsigned equations in logarithmic form.
 * `TauCeti.SignedNahmEq.map`, `TauCeti.nahmDiscriminant_map`: naturality in ring homomorphisms.
 * `TauCeti.SignedNahmEq.isUnit_one_sub`: each `1 - z i` of a signed solution is a unit.
 * `TauCeti.nahmEq_map_intCast_iff`: for an integral matrix the unsigned equations are the signed
@@ -120,6 +123,18 @@ theorem nahmEq_reindex_iff (e : ι ≃ κ) {A : Matrix ι ι ℝ} {x : ι → �
 @[simp]
 theorem nahmEq_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℝ) (x : ι → ℝ) : NahmEq A x :=
   ⟨isEmptyElim, isEmptyElim⟩
+
+/-- **The logarithmic form of the unsigned Nahm equations.** On the open unit cube the equations
+`1 - x i = ∏ j, x j ^ A i j` are equivalent to `log (1 - x i) = ∑ j, A i j * log (x j)`, a linear
+relation between the vectors `log (1 - x)` and `log x`. -/
+theorem nahmEq_iff_log_one_sub_eq {A : Matrix ι ι ℝ} {x : ι → ℝ} :
+    NahmEq A x ↔ (∀ i, 0 < x i ∧ x i < 1) ∧
+      ∀ i, Real.log (1 - x i) = (A *ᵥ fun j ↦ Real.log (x j)) i := by
+  refine and_congr_right fun hx ↦ forall_congr' fun i ↦ ?_
+  have hpow (j : ι) : 0 < x j ^ A i j := Real.rpow_pos_of_pos (hx j).1 _
+  rw [← Real.log_injOn_pos.eq_iff (sub_pos.2 (hx i).2) (Finset.prod_pos fun j _ ↦ hpow j),
+    Real.log_prod fun j _ ↦ (hpow j).ne']
+  simp only [Real.log_rpow (hx _).1, mulVec, dotProduct]
 
 /-! ### The signed equations -/
 
