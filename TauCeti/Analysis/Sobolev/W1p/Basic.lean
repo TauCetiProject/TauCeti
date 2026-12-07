@@ -71,6 +71,8 @@ space. The inner product is needed to interpret the gradient as a weak derivativ
   linear map to `Lᵖ`.
 * `TauCeti.W1p.coe_ae_eq_toLp_value_gradient`: the ambient jet of a Sobolev function is almost
   everywhere its value-gradient pair.
+* `TauCeti.Sobolev1Jet.norm_toLp_le_max_one_mul`: the pointwise jet bound behind precomposition
+  operators, `‖(a, g')‖ ≤ max 1 M ‖(a, g)‖` when `‖g'‖ ≤ M ‖g‖`.
 * `TauCeti.W1p.inner_eq_inner_value_add_inner_gradient`: at `p = 2` the inner product is
   `⟪u, v⟫_{L²(Ω)} + ⟪∇u, ∇v⟫_{L²(Ω; E)}`.
 * `TauCeti.W1p.mul_norm_sq_le_of_gradient_sub_value_bound`: a Poincaré inequality turns a
@@ -648,6 +650,21 @@ theorem W1p.norm_apply_sq_ae (u : W1p mu Omega p) :
   filter_upwards [W1p.value_apply_ae u, W1p.gradient_apply_ae u] with x hv hg
   rw [hv, hg]
   exact WithLp.prod_norm_sq_eq_of_L2 _
+
+/-- **The pointwise jet bound for precompositions.** If `‖g'‖ ≤ M ‖g‖`, then the jet `(a, g')` has
+norm at most `max 1 M` times the norm of the jet `(a, g)`. -/
+theorem Sobolev1Jet.norm_toLp_le_max_one_mul {F F' : Type*} [NormedAddCommGroup F]
+    [NormedAddCommGroup F'] (a : ℝ) {g : F} {g' : F'} {M : ℝ} (h : ‖g'‖ ≤ M * ‖g‖) :
+    ‖(WithLp.toLp 2 (a, g') : Sobolev1Jet F')‖ ≤
+      max 1 M * ‖(WithLp.toLp 2 (a, g) : Sobolev1Jet F)‖ := by
+  have h1M : 1 ≤ max 1 M := le_max_left _ _
+  have h' : ‖g'‖ ≤ max 1 M * ‖g‖ :=
+    h.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
+  rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero, mul_pow,
+    WithLp.prod_norm_sq_eq_of_L2, WithLp.prod_norm_sq_eq_of_L2, WithLp.toLp_fst, WithLp.toLp_snd,
+    WithLp.toLp_fst, WithLp.toLp_snd]
+  nlinarith [pow_le_pow_left₀ (norm_nonneg _) h' 2, sq_nonneg ‖a‖,
+    mul_le_mul h1M h1M zero_le_one (by positivity)]
 
 /-- The ambient jet of a Sobolev function is almost everywhere its value-gradient pair. -/
 theorem W1p.coe_ae_eq_toLp_value_gradient (u : W1p mu Omega p) :

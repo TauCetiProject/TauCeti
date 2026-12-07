@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Normed.Operator.Banach
 public import TauCeti.LinearAlgebra.Dual.Annihilator
 import Mathlib.Analysis.Normed.Module.DoubleDual
+import TauCeti.Analysis.LocallyConvex.Transpose
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Normed.Operator.RingOpNorm.OpenMapping
@@ -29,8 +30,9 @@ Mathlib's `Submodule.orthogonalBilin` for the canonical pairing `topDualPairing`
 `G ≤ StrongDual 𝕜 E`, `G.orthogonalBilin (topDualPairing 𝕜 E)` is the preannihilator of `G`
 in `E`.
 
-This file proves the unconditional identities `ker T* = (range T)ᗮ`,
-`range T* ≤ (ker T)ᗮ` and, when functionals separate points of `F`, `ker T = (range T*)_⊥`.
+This file proves `ker T* = (range T)ᗮ` and, when functionals separate points of `F`,
+`ker T = (range T*)_⊥`. The transpose range identity for maps with closed range comes from
+`TauCeti.Analysis.LocallyConvex.Transpose`.
 For a bounded operator between Banach spaces it then proves the **closed-range theorem**:
 `range T` is closed iff `range T*` is closed, in which case `range T* = (ker T)ᗮ`.
 It also proves that a bounded map between Banach spaces is bijective iff its transpose is.
@@ -54,8 +56,6 @@ into `ℓ²` has dense proper range, while its adjoint is surjective.
 * `ContinuousLinearMap.injective_precomp_iff_denseRange`: `T*` is injective iff `T` has dense
   range.
 * `ContinuousLinearMap.ker_eq_orthogonalBilin_range_precomp`: `ker T = (range T*)_⊥`.
-* `ContinuousLinearMap.range_precomp_eq_orthogonalBilin_ker`: if `range T` is closed, then
-  `range T* = (ker T)ᗮ`.
 * `ContinuousLinearMap.surjective_precomp_precomp_of_isOpenQuotientMap`: the bidual
   map of an open quotient is surjective over a real or complex normed field.
 * `ContinuousLinearMap.surjective_of_norm_le_norm_comp`: a map whose adjoint is bounded below
@@ -96,13 +96,6 @@ theorem ker_precomp_eq_orthogonalBilin_range (T : E →L[𝕜] F) :
     forall_apply_eq_imp_iff, coe_coe, ContinuousLinearMap.ext_iff, precomp_apply, comp_apply,
     zero_apply]
 
-/-- The range of the adjoint annihilates the kernel. -/
-theorem range_precomp_le_orthogonalBilin_ker (T : E →L[𝕜] F) :
-    (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).range ≤
-      T.ker.orthogonalBilin (topDualPairing 𝕜 E).flip := by
-  rintro _ ⟨g, rfl⟩ x hx
-  simp_all
-
 /-- When continuous functionals separate the points of `F`, the kernel of a map is the
 preannihilator of the range of its adjoint. -/
 theorem ker_eq_orthogonalBilin_range_precomp [SeparatingDual 𝕜 F] (T : E →L[𝕜] F) :
@@ -113,12 +106,6 @@ theorem ker_eq_orthogonalBilin_range_precomp [SeparatingDual 𝕜 F] (T : E →L
     topDualPairing_apply, forall_exists_index, forall_apply_eq_imp_iff,
     precomp_apply, comp_apply, coe_coe]
   exact SeparatingDual.eq_zero_iff_forall_dual_eq_zero (T x)
-
-/-- If `T` has dense range, then its transpose `precomp 𝕜 T` on strong duals is injective. -/
-theorem injective_precomp_of_denseRange {T : E →L[𝕜] F} (hT : DenseRange T) :
-    Injective (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E) :=
-  fun f g hfg ↦ DFunLike.coe_injective <|
-    hT.equalizer f.continuous g.continuous (funext fun x ↦ DFunLike.congr_fun hfg x)
 
 end Algebraic
 
@@ -173,30 +160,6 @@ section HahnBanach
 variable [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
-
-/-- **Closed-range theorem, range of the adjoint.** If a bounded operator between Banach
-spaces has closed range, then the range of its adjoint is exactly the annihilator of its
-kernel. -/
-theorem range_precomp_eq_orthogonalBilin_ker (T : E →L[𝕜] F)
-    (hT : IsClosed (T.range : Set F)) :
-    (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).range =
-      T.ker.orthogonalBilin (topDualPairing 𝕜 E).flip := by
-  refine le_antisymm T.range_precomp_le_orthogonalBilin_ker fun f hf ↦ ?_
-  -- The open mapping theorem makes the functional induced on the range continuous.
-  have : CompleteSpace T.range := hT.completeSpace_coe
-  have hsurj : Surjective T.rangeRestrict := T.toLinearMap.surjective_rangeRestrict
-  let g : T.range →ₗ[𝕜] 𝕜 := T.rangeRestrict.toLinearMap.liftOfSurjective hsurj
-    ⟨f.toLinearMap, fun x hx ↦ hf x (by simpa using hx)⟩
-  have hg (x : E) : g (T.rangeRestrict x) = f x :=
-    LinearMap.equivOfSurjective_apply _ _
-  let g' : StrongDual 𝕜 T.range :=
-    { g with
-      cont := (T.rangeRestrict.isQuotientMap hsurj).continuous_iff.mpr
-        (f.continuous.congr fun x ↦ (hg x).symm) }
-  -- Extend this functional from the range to the whole codomain by Hahn–Banach.
-  obtain ⟨G, hG, -⟩ := exists_extension_norm_eq T.range g'
-  refine ⟨G, ext fun x ↦ ?_⟩
-  exact (hG (T.rangeRestrict x)).trans (hg x)
 
 /-- If a bounded operator between Banach spaces has closed range, then so does its adjoint. -/
 theorem isClosed_range_precomp_of_isClosed_range (T : E →L[𝕜] F)

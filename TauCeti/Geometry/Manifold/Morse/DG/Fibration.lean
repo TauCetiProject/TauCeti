@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Twisted.Augmentation
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Independence
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.DerivedTensor
 public import TauCeti.Geometry.Manifold.Morse.DG.CellEvaluation
@@ -56,6 +57,17 @@ its end points in a CW complex containing the path component of `y₀` (in the n
 `TauCeti.IsAdaptedPseudoGradient`,
 `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq`).
 
+The hypothesis on the path-loop fibration reduces to a statement about the DG Morse complex alone
+when some critical point `q` lies below all the others, `ind q < ind x` for `x ≠ q`, and its Latour
+cell, a point, carries a chain of unit augmentation. The evaluated cells of the other critical
+points then have positive degree, so `ε(g(u))` only sees the coefficient of `u` at `q`. If the
+entries `m x q` of the cocycle have augmentation zero and every cycle of `K_m` whose coefficient at
+`q` has augmentation zero is a boundary, the augmentation `u ↦ ε(g(u))` is a quasi-isomorphism
+(`exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_augmentation`, in the
+namespace `TauCeti.IsAdaptedPseudoGradient`). The circle and the spheres are the examples
+(`TauCeti.Geometry.Manifold.Morse.DG.Circle.Fibration`,
+`TauCeti.Geometry.Manifold.Morse.DG.Sphere.Fibration`).
+
 ## Main definitions
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
@@ -79,6 +91,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   fibration has the homology of a point, the Morse fibration comparison is a quasi-isomorphism for
   every map whose Moore-path replacement ends in a CW complex containing the path component of
   `y₀`.
+* `exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_augmentation`: the
+  hypothesis on the path-loop fibration, from a critical point of minimal index at which the cycles
+  with augmentation zero are boundaries.
 
 ## References
 
@@ -244,6 +259,143 @@ theorem fibrationComparison_morseBrownModel {Z : Type u} [TopologicalSpace Z] (p
       hX.morseFibrationComparison h hf hc hdense hθ K Γ p := by
   rw [BrownModel.fibrationComparison_def, morseBrownModel_comparison,
     morseFibrationComparison_def]
+
+/-! ### The path-loop hypothesis from a critical point of minimal index -/
+
+/-- Over a nontrivial ring, the evaluated Latour cell of a critical point `x` has augmentation zero
+when `ind q < ind x` and the cell of `q` has unit augmentation: the evaluated cell of `x` has degree
+`-ind x`, and a unit augmentation at `q` forces `ind q = 0`. -/
+private theorem cubicalChainModuleAugmentation_evaluatedChain_eq_zero_of_lt
+    {q x : criticalPoints 𝓘(ℝ, E) f} (hqx : ind q < ind x)
+    (hΓ : IsUnit (NormalizedCubicalChain.augment _ R (Γ.chain q 0))) :
+    cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K R
+      (Γ.evaluatedChain (hX.morseCellEvaluation h hf hc hdense hθ) K x) = 0 := by
+  have hmem (z : criticalPoints 𝓘(ℝ, E) f) :=
+    (mem_trivialGrading_iff R R).1 (cubicalChainModuleAugmentation_mem (Γ.evaluatedChain_mem
+      (e := hX.morseCellEvaluation h hf hc hdense hθ) (K := K) z))
+  rcases hmem x with hx | hx
+  · -- If `ind x = 0`, then `ind q < 0`, the augmentation at `q` vanishes, and the ring is trivial
+    -- since it is a unit.
+    have hq := (hmem q).resolve_left (by omega)
+    rw [CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain] at hq
+    rw [hq, isUnit_zero_iff] at hΓ
+    have : Subsingleton R := subsingleton_of_zero_eq_one hΓ
+    exact Subsingleton.elim _ _
+  · exact hx
+
+/-- The augmentation of the image of `v` in the chains on the based path space only sees the
+coefficient of `v` at `q`, when the other critical points have index above `ind q`: their evaluated
+cells have augmentation zero. -/
+private theorem bimoduleOf_symm_linearCombination_evaluatedChain_of_lt
+    {q : criticalPoints 𝓘(ℝ, E) f} (hq : ∀ x, x ≠ q → ind q < ind x)
+    (hΓ : IsUnit (NormalizedCubicalChain.augment _ R (Γ.chain q 0)))
+    (v : criticalPoints 𝓘(ℝ, E) f →₀ loopChainAlgebra Y y₀ R) :
+    (Bimodule.of (loopChainAugmentation Y y₀ R).toGradedAlgHom.toAlgHom).symm
+        (Finsupp.linearCombination (loopChainAlgebra Y y₀ R)
+          (pathFromChainAugmentationHom Y y₀ K R ∘
+            Γ.evaluatedChain (hX.morseCellEvaluation h hf hc hdense hθ) K) v) =
+      loopChainAugmentation Y y₀ R (v q) * NormalizedCubicalChain.augment _ R (Γ.chain q 0) := by
+  classical
+  rw [← Finsupp.apply_linearCombination, bimoduleOf_symm_pathFromChainAugmentationHom,
+    Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp), map_sum,
+    Finset.sum_eq_single q (fun x _ hx ↦ ?_) (by simp)]
+  · rw [cubicalChainModuleAugmentation_smul,
+      CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain, loopChainAugmentation_def]
+  · rw [cubicalChainModuleAugmentation_smul,
+      hX.cubicalChainModuleAugmentation_evaluatedChain_eq_zero_of_lt h hf hc hdense hθ K Γ
+        (hq x hx) hΓ, mul_zero]
+
+/-- **The path-loop hypothesis of the Morse Brown model from a critical point of minimal index.**
+Let `q` be a critical point with `ind q < ind x` for every other critical point `x`, whose Latour
+cell carries a chain of unit augmentation, as the point `{q}` carrying its fundamental class does,
+and suppose that every entry `m x q` of the Barraud–Cornea cocycle ending at `q` has augmentation
+zero. If every cycle `u` of the DG Morse complex with coefficients in the loop chains
+`C_*(Ω_{y₀} Y)` whose coefficient of `q` has augmentation zero is a boundary, then the augmentation
+`u ↦ ε(g(u))` of the evaluated Latour cells is a quasi-isomorphism from that complex onto the
+ground ring: every relative cycle `(u, w)` is a relative boundary. This is the hypothesis `hε` of
+`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`. -/
+theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_augmentation
+    {q : criticalPoints 𝓘(ℝ, E) f}
+    (hq : ∀ x, x ≠ q → ind q < ind x)
+    (hm : ∀ x, loopChainAugmentation Y y₀ R ((hX.barraudCorneaCocycle hf hdense hθ hc S).m x q) = 0)
+    (hΓ : IsUnit (NormalizedCubicalChain.augment _ R (Γ.chain q 0)))
+    (hres : ∀ u : criticalPoints 𝓘(ℝ, E) f → loopChainAlgebra Y y₀ R,
+      twistedDifferential (hX.barraudCorneaCocycle hf hdense hθ hc S).m
+          (cubicalChainGrading (MooreLoopSpace Y y₀) R)
+          (cubicalChainDifferential (MooreLoopSpace Y y₀) R) u = 0 →
+        loopChainAugmentation Y y₀ R (u q) = 0 →
+        ∃ v, twistedDifferential (hX.barraudCorneaCocycle hf hdense hθ hc S).m
+          (cubicalChainGrading (MooreLoopSpace Y y₀) R)
+          (cubicalChainDifferential (MooreLoopSpace Y y₀) R) v = u)
+    (u : criticalPoints 𝓘(ℝ, E) f →₀ loopChainAlgebra Y y₀ R)
+    (w : Bimodule (loopChainAugmentation Y y₀ R).toGradedAlgHom.toAlgHom)
+    (hu : rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra Y y₀ R)
+      (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R)
+      (d := cubicalChainDifferential (MooreLoopSpace Y y₀) R)
+      (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.m u = 0)
+    (hw : Finsupp.linearCombination (loopChainAlgebra Y y₀ R)
+        (pathFromChainAugmentationHom Y y₀ K R ∘
+          Γ.evaluatedChain (hX.morseCellEvaluation h hf hc hdense hθ) K) u =
+      (loopChainAugmentation Y y₀ R).bimoduleDifferential w) :
+    ∃ u' w', rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra Y y₀ R)
+        (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R)
+        (d := cubicalChainDifferential (MooreLoopSpace Y y₀) R)
+        (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.m u' = u ∧
+      Finsupp.linearCombination (loopChainAlgebra Y y₀ R)
+          (pathFromChainAugmentationHom Y y₀ K R ∘
+            Γ.evaluatedChain (hX.morseCellEvaluation h hf hc hdense hθ) K) u' +
+        (loopChainAugmentation Y y₀ R).bimoduleDifferential w' = w := by
+  classical
+  set A := loopChainAlgebra Y y₀ R
+  set m := hX.barraudCorneaCocycle hf hdense hθ hc S
+  set e := Γ.evaluatedChain (hX.morseCellEvaluation h hf hc hdense hθ) K
+  set D := rowFiniteTwistedDifferential (R := R) (A := A)
+    (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R)
+    (d := cubicalChainDifferential (MooreLoopSpace Y y₀) R) m.toRowFinite.m
+  set g :=
+    (Finsupp.linearCombination A (pathFromChainAugmentationHom Y y₀ K R ∘ e)).restrictScalars R
+  set εe := (Bimodule.of (loopChainAugmentation Y y₀ R).toGradedAlgHom.toAlgHom).symm
+  set a := NormalizedCubicalChain.augment _ R (Γ.chain q 0)
+  have hd := (loopChainAugmentation Y y₀ R).bimoduleDifferential_eq_zero rfl
+  -- On functions, `D` is the twisted differential of the Barraud–Cornea cocycle.
+  have hcoe (v : criticalPoints 𝓘(ℝ, E) f →₀ A) : Finsupp.linearEquivFunOnFinite R A _ v = ⇑v :=
+    funext (Finsupp.linearEquivFunOnFinite_apply R A _ v)
+  have hD v := linearEquivFunOnFinite_rowFiniteTwistedDifferential (R := R) (A := A)
+    (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R)
+    (d := cubicalChainDifferential (MooreLoopSpace Y y₀) R) m.toRowFinite.m v
+  simp only [TwistingCocycle.toRowFinite_m, hcoe] at hD
+  -- The augmentation of the image of `v` only sees its coefficient at `q`.
+  have hεg (v : criticalPoints 𝓘(ℝ, E) f →₀ A) :
+      εe (g v) = loopChainAugmentation Y y₀ R (v q) * a :=
+    hX.bimoduleOf_symm_linearCombination_evaluatedChain_of_lt h hf hc hdense hθ K Γ hq hΓ v
+  -- The cycle `1 ⊗ q`.
+  have hs : D (Finsupp.single q 1) = 0 := DFunLike.coe_injective <| by
+    rw [hD, Finsupp.single_eq_pi_single,
+      TwistingCocycle.twistedDifferential_single_one_of_forall_le (m := m)
+        (loopChain_isDGAlgebra Y y₀ R) (fun z ↦ by
+          rcases eq_or_ne z q with rfl | hz
+          · exact le_rfl
+          · exact (hq z hz).le),
+      Finsupp.coe_zero]
+  refine exists_differential_eq_and_add_eq_of_augmentation (dM := D)
+    (dN := (loopChainAugmentation Y y₀ R).bimoduleDifferential) (f := g)
+    (εM := εe.toLinearMap ∘ₗ g) (εN := εe.toLinearMap) (fun v ↦ ?_) (fun _ ↦ rfl)
+    (fun _ ↦ by simp [hd]) (s := (↑hΓ.unit⁻¹ : R) • Finsupp.single q 1)
+    (by rw [map_smul, hs, smul_zero]) ?_ (fun {v} hv hεv ↦ ?_) (fun {v} _ hεv ↦ ⟨0, ?_⟩) hu hw
+  · -- `g` sends twisted boundaries to zero, since their augmentation vanishes at `q`.
+    rw [hd, LinearMap.zero_apply]
+    refine εe.injective ?_
+    rw [hεg, map_zero, congrFun (hD v) q,
+      TwistingCocycle.augmentation_twistedDifferential_apply_eq_zero _ m hm, zero_mul]
+  · rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_smul, map_smul, hεg,
+      Finsupp.single_eq_same, map_one, one_mul, smul_eq_mul, IsUnit.val_inv_mul]
+  · -- A cycle whose augmentation vanishes at `q` is a boundary.
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hεg, hΓ.mul_left_eq_zero] at hεv
+    obtain ⟨v', hv'⟩ := hres _ (by rw [← hD, hv, Finsupp.coe_zero]) hεv
+    refine ⟨(Finsupp.linearEquivFunOnFinite R A _).symm v', DFunLike.coe_injective ?_⟩
+    rw [hD, Finsupp.linearEquivFunOnFinite_symm_apply, hv']
+  · rw [hd, LinearMap.zero_apply]
+    exact (εe.injective (by rw [← LinearEquiv.coe_toLinearMap, hεv, map_zero])).symm
 
 end IsAdaptedPseudoGradient
 

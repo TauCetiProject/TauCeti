@@ -132,6 +132,33 @@ theorem eval₂_periodLinearExt_eq_zero_iff {R : Type*} [Semiring R]
     (Polynomial.hom_eval₂ P c (ρ.periodLinearExt B E hbij).toRingHom T).symm
   rw [heval, ← map_zero (ρ.periodLinearExt B E hbij), (ρ.periodLinearExt_injective hbij).eq_iff]
 
+variable (B E) in
+/-- Composing `periodInvariantsLsmul` with `periodLinearExt` recovers the `R`-action on
+`B ⊗[F] V`. -/
+theorem periodLinearExt_comp_periodInvariantsLsmul {R : Type*} [CommSemiring R] [Algebra F R]
+    [Module R V] [IsScalarTower F R V] (ρ : Representation R G V)
+    (hbij : Function.Bijective ((ρ.restrictScalars F).periodComparison B E)) :
+    ((ρ.restrictScalars F).periodLinearExt B E hbij).toRingHom.comp
+        (ρ.periodInvariantsLsmul B E) =
+      ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom :=
+  RingHom.ext fun r ↦
+    (((ρ.restrictScalars F).eq_periodLinearExt_iff hbij _ _).mpr fun x ↦
+      (coe_periodInvariantsLsmul_apply B E ρ r x).symm).symm
+
+variable (B E) in
+/-- A polynomial `P ∈ R[X]` annihilates `periodLinearExt T` on `B ⊗[F] V` (with `R` acting through
+`V`) if and only if it annihilates `T` on `D_B(ρ)` (with `R` acting via `periodInvariantsLsmul`). -/
+theorem eval₂_lsmul_baseChange_periodLinearExt_eq_zero_iff {R : Type*} [CommSemiring R]
+    [Algebra F R] [Module R V] [IsScalarTower F R V] (ρ : Representation R G V)
+    (hbij : Function.Bijective ((ρ.restrictScalars F).periodComparison B E))
+    (T : Module.End E ((ρ.restrictScalars F).periodInvariants B E)) (P : Polynomial R) :
+    Polynomial.eval₂ ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom
+        ((ρ.restrictScalars F).periodLinearExt B E hbij T) P = 0 ↔
+      Polynomial.eval₂ (ρ.periodInvariantsLsmul B E) T P = 0 := by
+  rw [← ρ.periodLinearExt_comp_periodInvariantsLsmul B E hbij]
+  exact (ρ.restrictScalars F).eval₂_periodLinearExt_eq_zero_iff hbij
+    (ρ.periodInvariantsLsmul B E) T P
+
 /-- If an `F`-algebra endomorphism `φ : B →ₐ[F] B` and an `F`-linear endomorphism `f` of `V`
 normalize the `G`-actions on `B` and `V` compatibly, then `φ ⊗ f` preserves `D_B(V)`. -/
 theorem tensorMap_mem_periodInvariants (φ : B →ₐ[F] B) (f : Module.End F V)
