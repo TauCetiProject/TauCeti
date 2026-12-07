@@ -47,6 +47,10 @@ with the norm and signed longitudinal coordinate of the end chart `φ_∞`
 * `TauCeti.Floer.smul_realChart_inv_endChart_inf`: the end chart `φ_∞` of the output end followed
   by the chart `y ↦ λ_R y⁻¹` at the pole, with `λ_R = 4 exp (2π (R + 3))`, is `φ'_∞` translated by
   `R + 3`.
+* `TauCeti.Floer.realChart_ofReal_add_one_mul_positiveEndChart_inf`: the positive end chart `φ'_∞`
+  followed by the translation `w ↦ c + 1 w` is `ζ ↦ φ_∞(-ζ) + (c, 0)`; so a map read through it is
+  `ζ ↦ u(φ_∞(-ζ) + (c, 0))`
+  (`TauCeti.Floer.comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf`).
 -/
 
 public section
@@ -284,5 +288,23 @@ theorem smul_realChart_inv_endChart_inf (R : ℝ) (z : ℝ × ℝ) :
   · norm_num
   · congr 1
     ring
+
+/-- **The positive end chart of the output end recentred at a real `c`.** The positive end chart
+`φ'_∞(ζ) = φ_∞(-ζ)` of the output end followed by the translation `w ↦ c + 1 w` is
+`ζ ↦ φ_∞(-ζ) + (c, 0)`. -/
+theorem realChart_ofReal_add_one_mul_positiveEndChart_inf (c : ℝ) (ζ : ℝ × ℝ) :
+    TauCeti.Complex.realChart (fun w ↦ c + 1 * w) (positiveEndChart inf ζ) =
+      endChart inf (-ζ) + (c, 0) := by
+  rw [TauCeti.Complex.realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
+    neg_one_smul]
+
+/-- **A map read in the positive end chart of the output end recentred at a real `c`.** Reading
+`u` through the translation `w ↦ c + 1 w` of the positive end chart `φ'_∞(ζ) = φ_∞(-ζ)` of the
+output end is the map `ζ ↦ u(φ_∞(-ζ) + (c, 0))`. -/
+theorem comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf {α : Type*}
+    (u : ℝ × ℝ → α) (c : ℝ) :
+    (u ∘ TauCeti.Complex.realChart fun w ↦ c + 1 * w) ∘ positiveEndChart inf =
+      fun ζ ↦ u (endChart inf (-ζ) + (c, 0)) :=
+  funext fun ζ ↦ congrArg u (realChart_ofReal_add_one_mul_positiveEndChart_inf c ζ)
 
 end TauCeti.Floer
