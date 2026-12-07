@@ -52,6 +52,8 @@ That last fact is what pins the constant `d⁻¹` in the first Schur orthogonali
 
 ## Main statements
 
+* `ContRepresentation.map_averageOperator`: any continuous linear map commutes with the Haar
+  average of an operator.
 * `ContRepresentation.averageOperator_comp`: the average intertwines `π` with `ρ`.
 * `ContRepresentation.averageOperator_eq_self`: the average fixes an operator that already
   intertwines, so `averageOperator` is idempotent
@@ -176,6 +178,14 @@ theorem averageOperator_apply (T : V →L[𝕜] W) (v : V) :
     averageOperator π hπ ρ hρ T v = ∫ g, ρ g⁻¹ (T (π g v)) ∂haarProb G := by
   rw [averageOperator_apply_eq_haarAverage, haarAverage_apply]
   simp only [conjOrbit_apply]
+
+/-- Any continuous linear map commutes with the Haar average of an operator. -/
+theorem map_averageOperator {U : Type*} [NormedAddCommGroup U] [NormedSpace 𝕜 U]
+    [NormedSpace ℝ U] [SMulCommClass ℝ 𝕜 U] [CompleteSpace U] (φ : W →L[𝕜] U)
+    (T : V →L[𝕜] W) (v : V) :
+    φ (averageOperator π hπ ρ hρ T v) = ∫ g, φ (ρ g⁻¹ (T (π g v))) ∂haarProb G := by
+  rw [averageOperator_apply_eq_haarAverage, ← φ.haarAverage_comp_comm (G := G), haarAverage_apply]
+  simp only [ContinuousMap.comp_apply, ContinuousMap.coe_ofClass, conjOrbit_apply]
 
 /-! ### Linearity in the averaged operator -/
 

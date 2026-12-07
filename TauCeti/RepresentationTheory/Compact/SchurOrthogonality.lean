@@ -31,10 +31,16 @@ discharges, namely that the two irreducibles are inequivalent.
 
 * `ContRepresentation.averageOperator_eq_finrank_inv_mul_trace_smul_id`: the average of a
   self-map is its normalized trace times the identity.
+* `ContRepresentation.integral_mul_eq_finrank_inv_mul`: dual Schur orthogonality for one
+  irreducible representation, for arbitrary linear forms with no inner-product or unitarity
+  assumption.
 * `ContRepresentation.schur_orthogonality_self`: the coordinate-free first Schur
   orthogonality relation.
 * `ContRepresentation.schur_orthogonality_basis`: the corresponding Kronecker-delta
   formula in an orthonormal basis.
+* `ContRepresentation.integral_mul_eq_zero`: dual Schur orthogonality for two inequivalent
+  irreducible representations, with no inner-product, unitarity, or algebraic closedness
+  assumption.
 * `ContRepresentation.schur_orthogonality`: the second Schur orthogonality relation, for
   a pair of inequivalent irreducible unitary representations.
 
@@ -80,6 +86,42 @@ theorem averageOperator_eq_finrank_inv_mul_trace_smul_id
   rwa [toContinuousLinearMap_averageIntertwiner, trace_averageOperator] at h
 
 end Average
+
+section DualSelf
+
+variable {𝕜 G V : Type*} [RCLike 𝕜] [IsAlgClosed 𝕜] [Group G] [TopologicalSpace G]
+  [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
+
+/-- **Dual Schur orthogonality for one irreducible representation.** For a finite-dimensional
+irreducible continuous representation `π` of a compact group `G` over an algebraically closed
+`RCLike` field `𝕜` (with no inner product or unitarity assumption), any linear forms
+`ℓ φ : V →ₗ[𝕜] 𝕜`, and any `b c : V`,
+`∫ g, ℓ (π g c) * φ (π g⁻¹ b) ∂haarProb G = (finrank 𝕜 V)⁻¹ * φ c * ℓ b`. -/
+theorem integral_mul_eq_finrank_inv_mul (π : ContRepresentation 𝕜 G V)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (hirr : Representation.IsIrreducible π.toRepresentation)
+    (ℓ φ : V →ₗ[𝕜] 𝕜) (b c : V) :
+    ∫ g, ℓ (π g c) * φ (π g⁻¹ b) ∂haarProb G =
+      (Module.finrank 𝕜 V : 𝕜)⁻¹ * φ c * ℓ b := by
+  let : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ 𝕜 V
+  have : IsScalarTower ℝ 𝕜 V := RestrictScalars.isScalarTower ℝ 𝕜 V
+  have : SMulCommClass ℝ 𝕜 V := IsScalarTower.to_smulCommClass
+  have : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
+  have h := congrArg (fun T : V →L[𝕜] V ↦ φ.toContinuousLinearMap (T c))
+    (π.averageOperator_eq_finrank_inv_mul_trace_smul_id hπ hirr
+      (ℓ.toContinuousLinearMap.smulRight b))
+  rw [map_averageOperator] at h
+  have htr : LinearMap.trace 𝕜 V
+      ((ℓ.toContinuousLinearMap.smulRight b : V →L[𝕜] V) : V →ₗ[𝕜] V) = ℓ b := by
+    have : ((ℓ.toContinuousLinearMap.smulRight b : V →L[𝕜] V) : V →ₗ[𝕜] V) = ℓ.smulRight b := by
+      ext v
+      simp
+    rw [this, LinearMap.trace_smulRight]
+  simp only [ContinuousLinearMap.smulRight_apply, map_smul, smul_apply,
+    ContinuousLinearMap.id_apply, htr, LinearMap.coe_toContinuousLinearMap', smul_eq_mul] at h
+  exact h.trans (by ring)
+
+end DualSelf
 
 section Orthogonality
 
@@ -159,5 +201,38 @@ theorem schur_orthogonality (π : ContRepresentation 𝕜 G V)
     (fun f ↦ by simp [ContRepresentation.eq_zero_of_isEmpty_equiv hirrπ hirrρ hne f]) v w v' w'
 
 end Inequivalent
+
+section DualInequivalent
+
+variable {𝕜 G V W : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G]
+  [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
+  [NormedAddCommGroup W] [NormedSpace 𝕜 W] [FiniteDimensional 𝕜 W]
+
+/-- **Dual Schur orthogonality for two inequivalent irreducible representations.** For
+finite-dimensional inequivalent irreducible continuous representations `π` and `ρ` of a compact
+group `G` over an `RCLike` field `𝕜` (with no inner product, unitarity, or algebraic closedness
+assumption), any linear forms `ℓ : V →ₗ[𝕜] 𝕜` and `φ : W →ₗ[𝕜] 𝕜`, and any `b : W`, `c : V`,
+`∫ g, ℓ (π g c) * φ (ρ g⁻¹ b) ∂haarProb G = 0`. -/
+theorem integral_mul_eq_zero (π : ContRepresentation 𝕜 G V)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (ρ : ContRepresentation 𝕜 G W)
+    (hρ : ∀ w, Continuous fun g ↦ ρ g w)
+    (hirrπ : Representation.IsIrreducible π.toRepresentation)
+    (hirrρ : Representation.IsIrreducible ρ.toRepresentation)
+    (hne : IsEmpty (_root_.ContRepresentation.Equiv π ρ))
+    (ℓ : V →ₗ[𝕜] 𝕜) (φ : W →ₗ[𝕜] 𝕜) (b : W) (c : V) :
+    ∫ g, ℓ (π g c) * φ (ρ g⁻¹ b) ∂haarProb G = 0 := by
+  let : NormedSpace ℝ W := NormedSpace.restrictScalars ℝ 𝕜 W
+  have : IsScalarTower ℝ 𝕜 W := RestrictScalars.isScalarTower ℝ 𝕜 W
+  have : SMulCommClass ℝ 𝕜 W := IsScalarTower.to_smulCommClass
+  have : CompleteSpace W := FiniteDimensional.completeSpace 𝕜 W
+  have hzero : averageIntertwiner π hπ ρ hρ (ℓ.toContinuousLinearMap.smulRight b) = 0 :=
+    ContRepresentation.eq_zero_of_isEmpty_equiv hirrπ hirrρ hne _
+  have h := congrArg (fun f : ContIntertwiningMap π ρ ↦
+    φ.toContinuousLinearMap (f.toContinuousLinearMap c)) hzero
+  rw [toContinuousLinearMap_averageIntertwiner, map_averageOperator] at h
+  simpa [smul_eq_mul] using h
+
+end DualInequivalent
 
 end ContRepresentation
