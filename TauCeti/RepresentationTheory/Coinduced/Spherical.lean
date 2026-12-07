@@ -34,7 +34,7 @@ vectors.
 * `Representation.coindV_eq_of_val_one_eq`: under `H * K = G`, a `K`-fixed vector of
   `σ.coind H.subtype` is uniquely determined by its value at `1`.
 * `Representation.exists_coindV_le_stabilizer_val_one_eq`: every `(H ∩ K)`-fixed vector `w : W`
-  extends to a `K`-fixed vector of `σ.coind H.subtype`, supported on `H * K`.
+  extends to a `K`-fixed vector of `σ.coind H.subtype`.
 * `Representation.existsUnique_coindV_le_stabilizer_val_one_eq`: under `H * K = G`, every
   `(H ∩ K)`-fixed vector `w : W` extends uniquely to a `K`-fixed vector of `σ.coind H.subtype`.
 * `Representation.coindV_eq_smul_of_val_one_eq_one`: for `σ : Representation A H A`, every
@@ -85,8 +85,7 @@ theorem coindV_eq_of_val_one_eq (hHK : ∀ g : G, ∃ h ∈ H, ∃ k ∈ K, g = 
     σ.coindV_val_mul_of_le_stabilizer hf₂ ⟨h, hh⟩ hk, h1]
 
 /-- **Existence of a `K`-fixed vector in coinduction with prescribed value at `1`.** Every vector
-`w : W` fixed by `H ∩ K` is the value at `1` of a `K`-fixed vector of `σ.coind H.subtype`,
-supported on `H * K` with value `σ h w` on `h * K`. -/
+`w : W` fixed by `H ∩ K` is the value at `1` of a `K`-fixed vector of `σ.coind H.subtype`. -/
 theorem exists_coindV_le_stabilizer_val_one_eq {w : W}
     (hw : ∀ h : H, (h : G) ∈ K → σ h w = w) :
     ∃ f : σ.coindV H.subtype, K ≤ (σ.coind H.subtype).stabilizer f ∧ f.val 1 = w := by
