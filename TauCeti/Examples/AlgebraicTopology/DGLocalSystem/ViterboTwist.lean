@@ -115,7 +115,7 @@ end RealProjectivePlane
 
 section Circle
 
-local instance : Fact (finrank ℝ ℂ = 1 + 1) := ⟨by simp⟩
+attribute [local instance] finrank_real_complex_fact'
 
 /-- The circle as a manifold of dimension `1`. -/
 local notation "hd₁" => finrank_euclideanSpace_fin (𝕜 := ℝ) (n := 1)
