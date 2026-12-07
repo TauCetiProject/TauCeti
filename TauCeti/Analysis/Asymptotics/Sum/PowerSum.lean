@@ -171,7 +171,8 @@ private theorem sum_Ico_cpow_eq_powerSumPart_sub {α : ℂ} (hα : α ≠ -1) {k
   have hEM := sum_Icc_eq_eulerMaclaurin_of_hasDerivAt (g := g) (a := n) (n := N)
     (by exact_mod_cast hnN) hk (fun i _ => hcont i)
     (fun i _ x hx =>
-      hasDerivAt_factorial_mul_choose_mul_cpow α i (hpos (Set.Ioo_subset_Icc_self hx)))
+      hasDerivAt_factorial_mul_choose_mul_cpow α i
+        (ne_of_gt (hpos (Set.Ioo_subset_Icc_self hx))))
     ((hcont k).intervalIntegrable_of_Icc (by simpa using hnN))
   -- Pass from the integer interval `[n, N]` to the natural one.
   have hmap : (Icc n N).map Nat.castEmbedding = Icc (n : ℤ) N := by

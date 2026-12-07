@@ -156,7 +156,7 @@ end Exp
 
 section Binomial
 
-variable {R : Type*} [CommRing R] {S : Type*} [CommRing S] [BinomialRing S] [Algebra S R]
+variable {R : Type*} [CommSemiring R] {S : Type*} [CommRing S] [BinomialRing S] [Module S R]
 
 /-- The Mahler derivation has the binomial series `(1 + X) ^ r` as eigenvector with eigenvalue
 `r`, for an exponent `r` in any binomial ring, for instance `ℤ` or `ℤ_[p]`. -/
@@ -164,15 +164,24 @@ variable {R : Type*} [CommRing R] {S : Type*} [CommRing S] [BinomialRing S] [Alg
 theorem mahlerDerivation_binomialSeries (r : S) :
     mahlerDerivation R (binomialSeries R r) = r • binomialSeries R r := by
   ext n
-  -- Act by `r` on coefficients first, then write both scalar actions through `algebraMap`.
+  -- Apply the binomial recurrence in `S` to the vector `1 : R`.
   simp only [coeff_mahlerDerivation, binomialSeries_coeff, coeff_smul]
-  simp only [Algebra.smul_def, mul_one]
-  have h := congrArg (algebraMap S R)
-    (_root_.Ring.choose_smul_choose r (n := n + 1) (k := n) (Nat.le_succ n))
-  rw [Nat.choose_succ_self_right, _root_.Ring.choose_one_right, Nat.add_sub_cancel_left,
-    nsmul_eq_mul, map_mul, map_mul, map_sub, map_natCast] at h
-  push_cast at h
-  linear_combination h
+  have hrec := _root_.Ring.choose_smul_choose r (n := n + 1) (k := n) (Nat.le_succ n)
+  simp only [Nat.choose_succ_self_right, _root_.Ring.choose_one_right,
+    Nat.add_sub_cancel_left] at hrec
+  have h : (n + 1) • _root_.Ring.choose r (n + 1) +
+      n • _root_.Ring.choose r n = r * _root_.Ring.choose r n := by
+    rw [hrec]
+    rw [nsmul_eq_mul]
+    ring
+  simpa only [add_smul, smul_smul, mul_smul, nsmul_eq_mul, Nat.cast_add, Nat.cast_one] using
+    congrArg (fun s : S => s • (1 : R)) h
+
+end Binomial
+
+section BinomialNat
+
+variable {R : Type*} [CommRing R]
 
 /-- The Mahler derivation of `(1 + X) ^ m` is `m (1 + X) ^ m`, including for `m = 0`. -/
 theorem mahlerDerivation_one_add_X_pow (m : ℕ) :
@@ -183,7 +192,7 @@ theorem mahlerDerivation_one_add_X_pow (m : ℕ) :
   ext n
   simp
 
-end Binomial
+end BinomialNat
 
 /-! ## The logarithmic derivative of units -/
 
