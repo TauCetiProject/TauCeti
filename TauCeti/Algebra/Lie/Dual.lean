@@ -52,6 +52,8 @@ coadjoint modules.
   invariant bilinear form on `M` is a nonzero morphism `M → M*`, over any commutative ring.
 * `LinearMap.BilinForm.lieModuleEquivDual`: a nondegenerate invariant bilinear form on a
   finite-dimensional Lie module `M` is an equivalence of Lie modules `M ≃ M*`.
+* `LinearMap.BilinForm.exists_eq_smul_of_lieInvariant_of_forall_eq_smul_id`: when every Lie
+  endomorphism is scalar, every invariant form is proportional to a given nondegenerate one.
 * `TauCeti.LieModule.isIrreducible_dual`: **the dual of a finite-dimensional irreducible Lie module
   is irreducible.**
 * `TauCeti.LieModule.exists_ne_zero_lieInvariant_iff_nonempty_lieModuleEquiv_dual`: **a
@@ -190,6 +192,53 @@ theorem apply_lieModuleEquivDual_symm_apply (B : LinearMap.BilinForm K M) (hB : 
 theorem toLinearEquiv_lieModuleEquivDual (B : LinearMap.BilinForm K M) (hB : B.Nondegenerate)
     (hBL : B.lieInvariant L) : (B.lieModuleEquivDual hB hBL : M ≃ₗ[K] Dual K M) = B.toDual hB :=
   (rfl)
+
+/-- If every Lie endomorphism is scalar, invariant bilinear forms are proportional to any
+given nondegenerate invariant form. No irreducibility or algebraic closure is assumed. -/
+theorem exists_eq_smul_of_lieInvariant_of_forall_eq_smul_id
+    (hM : ∀ f : M →ₗ⁅K,L⁆ M, ∃ c : K, f = c • LieModuleHom.id)
+    {B Ψ : LinearMap.BilinForm K M} (hB : B.Nondegenerate) (hBL : B.lieInvariant L)
+    (hΨ : Ψ.lieInvariant L) : ∃ c : K, Ψ = c • B := by
+  let f : M →ₗ⁅K,L⁆ Dual K M :=
+    { toLinearMap := Ψ, map_lie' := fun {x m} ↦ Ψ.map_lie_of_lieInvariant hΨ x m }
+  let e := B.lieModuleEquivDual hB hBL
+  obtain ⟨c, hc⟩ := hM (e.symm.toLieModuleHom.comp f)
+  refine ⟨c, ?_⟩
+  ext x y
+  have hx : e.symm (f x) = c • x := by
+    simpa using LieModuleHom.congr_fun hc x
+  calc
+    Ψ x y = B (e.symm (f x)) y := by simp [e, f]
+    _ = B (c • x) y := congrArg (fun z ↦ B z y) hx
+    _ = (c • B) x y := by simp
+
+/-- A nonzero restriction detects the flip scalar of an invariant form on a module whose
+Lie endomorphisms are scalar. The subspace need not be stable under the whole Lie algebra. -/
+theorem flip_eq_smul_iff_restrict_of_lieInvariant_of_forall_eq_smul_id
+    (hM : ∀ f : M →ₗ⁅K,L⁆ M, ∃ c : K, f = c • LieModuleHom.id)
+    {B : LinearMap.BilinForm K M} (hB : B.Nondegenerate) (hBL : B.lieInvariant L)
+    (W : Submodule K M) (hW : B.restrict W ≠ 0) (s : K) :
+    B.flip = s • B ↔ (B.restrict W).flip = s • B.restrict W := by
+  constructor
+  · intro h
+    ext x y
+    simpa using congrArg (fun F : LinearMap.BilinForm K M ↦ F x y) h
+  · intro h
+    have hflip : B.flip.lieInvariant L := by
+      intro x y z
+      change B z ⁅x, y⁆ = -B ⁅x, z⁆ y
+      simpa only [neg_neg] using (congrArg Neg.neg (hBL x z y)).symm
+    obtain ⟨c, hc⟩ := exists_eq_smul_of_lieInvariant_of_forall_eq_smul_id hM hB hBL hflip
+    have he : ∃ x y : W, B x y ≠ 0 := by
+      by_contra hn
+      push Not at hn
+      exact hW (by ext x y; exact hn x y)
+    obtain ⟨x, y, hxy⟩ := he
+    have hcs : c * B x y = s * B x y := by
+      have hcxy := congrArg (fun F : LinearMap.BilinForm K M ↦ F x y) hc
+      have hsxy := congrArg (fun F : LinearMap.BilinForm K W ↦ F x y) h
+      simpa using hcxy.symm.trans hsxy
+    exact (mul_right_cancel₀ hxy hcs) ▸ hc
 
 end Field
 

@@ -16,8 +16,10 @@ endomorphisms. If it admits a nondegenerate invariant bilinear form, all invaria
 are proportional to that form. This uses the native highest weight endomorphism theorem and the
 form's identification with the dual; neither algebraic closure nor irreducibility is required.
 
-This is the uniqueness input for the invariant-form sign criterion in the principal `sl₂`
-argument; the sign itself requires the principal highest weight line and its rank-one restriction.
+The flip scalar is detected on any subspace where the form has nonzero restriction. In the
+principal `sl₂` argument, this transports the sign on the distinguished rank-one summand to
+the entire module. The existence of that summand and nonvanishing of the restriction remain
+separate inputs; no stability of the subspace under the whole Lie algebra is required.
 
 ## References
 
@@ -41,19 +43,18 @@ invariant form**, over the given field without assuming algebraic closure or irr
 theorem IsHighestWeightVector.exists_eq_smul_of_lieInvariant
     (hv : IsHighestWeightVector b lam v) (hgen : LieSubmodule.lieSpan K L {v} = ⊤)
     {B Ψ : LinearMap.BilinForm K M} (hB : B.Nondegenerate) (hBL : B.lieInvariant L)
-    (hΨ : Ψ.lieInvariant L) : ∃ c : K, Ψ = c • B := by
-  let f : M →ₗ⁅K,L⁆ Dual K M :=
-    { toLinearMap := Ψ, map_lie' := fun {x m} ↦ Ψ.map_lie_of_lieInvariant hΨ x m }
-  let e := B.lieModuleEquivDual hB hBL
-  obtain ⟨c, hc⟩ := hv.exists_eq_smul_id hgen (e.symm.toLieModuleHom.comp f)
-  refine ⟨c, ?_⟩
-  ext x y
-  have hx : e.symm (f x) = c • x := by
-    simpa using LieModuleHom.congr_fun hc x
-  calc
-    Ψ x y = B (e.symm (f x)) y := by
-      simp [e, f]
-    _ = B (c • x) y := congrArg (fun z ↦ B z y) hx
-    _ = (c • B) x y := by simp
+    (hΨ : Ψ.lieInvariant L) : ∃ c : K, Ψ = c • B :=
+  LinearMap.BilinForm.exists_eq_smul_of_lieInvariant_of_forall_eq_smul_id
+    (hv.exists_eq_smul_id hgen) hB hBL hΨ
+
+/-- The flip scalar of an invariant form on a cyclic highest weight module is detected on
+any subspace with nonzero restriction, in particular on a distinguished principal `sl₂` summand. -/
+theorem IsHighestWeightVector.flip_eq_smul_iff_restrict_of_lieInvariant
+    (hv : IsHighestWeightVector b lam v) (hgen : LieSubmodule.lieSpan K L {v} = ⊤)
+    {B : LinearMap.BilinForm K M} (hB : B.Nondegenerate) (hBL : B.lieInvariant L)
+    (W : Submodule K M) (hW : B.restrict W ≠ 0) (s : K) :
+    B.flip = s • B ↔ (B.restrict W).flip = s • B.restrict W :=
+  LinearMap.BilinForm.flip_eq_smul_iff_restrict_of_lieInvariant_of_forall_eq_smul_id
+    (hv.exists_eq_smul_id hgen) hB hBL W hW s
 
 end TauCeti
