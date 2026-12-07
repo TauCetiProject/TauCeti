@@ -326,13 +326,15 @@ private lemma conj_pow_mul_eval_toPolynomial (n : ℕ) (a : ℤ → ℂ) (z : Ci
 
 /-! ### Uniqueness -/
 
-/-- For a nonzero `q` of degree at most `N` and `α ≠ 0`, the multiplicity of `α` as a root of
+/-- For `q` of degree at most `N` and `α ≠ 0`, the multiplicity of `α` as a root of
 `q * reflect N (q.map conj)` is the sum of the multiplicities of `α` and `(conj α)⁻¹` as roots
 of `q`. -/
-private lemma rootMultiplicity_mul_reflect {N : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ N) (hq0 : q ≠ 0)
-    {α : ℂ} (hα : α ≠ 0) :
+private lemma rootMultiplicity_mul_reflect {N : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ N) {α : ℂ}
+    (hα : α ≠ 0) :
     (q * reflect N (q.map (starRingEnd ℂ))).rootMultiplicity α =
       q.rootMultiplicity α + q.rootMultiplicity (conj α)⁻¹ := by
+  rcases eq_or_ne q 0 with rfl | hq0
+  · simp
   have hr : reflect N (q.map (starRingEnd ℂ)) ≠ 0 := by
     rw [Ne, reflect_eq_zero_iff]
     exact Polynomial.map_ne_zero hq0
@@ -340,11 +342,11 @@ private lemma rootMultiplicity_mul_reflect {N : ℕ} {q : ℂ[X]} (hq : q.natDeg
     rootMultiplicity_reflect_eq_inv _ (by rwa [natDegree_map]) hα,
     eq_rootMultiplicity_map (starRingEnd ℂ).injective (conj α)⁻¹, map_inv₀, starRingEnd_self_apply]
 
-/-- Two nonzero polynomials `q₁`, `q₂` of degree at most `N` with no zero in the open unit disc
+/-- Two polynomials `q₁`, `q₂` of degree at most `N` with no zero in the open unit disc
 and `q₁ * reflect N (q₁.map conj) = q₂ * reflect N (q₂.map conj)` have the same multiplicity at
 each point. -/
 private lemma rootMultiplicity_eq_of_mul_reflect_eq {N : ℕ} {q₁ q₂ : ℂ[X]}
-    (hq₁ : q₁.natDegree ≤ N) (hq₂ : q₂.natDegree ≤ N) (hq₁0 : q₁ ≠ 0) (hq₂0 : q₂ ≠ 0)
+    (hq₁ : q₁.natDegree ≤ N) (hq₂ : q₂.natDegree ≤ N)
     (h₁ : ∀ w : ℂ, ‖w‖ < 1 → q₁.eval w ≠ 0) (h₂ : ∀ w : ℂ, ‖w‖ < 1 → q₂.eval w ≠ 0)
     (heq : q₁ * reflect N (q₁.map (starRingEnd ℂ)) = q₂ * reflect N (q₂.map (starRingEnd ℂ)))
     (α : ℂ) : q₁.rootMultiplicity α = q₂.rootMultiplicity α := by
@@ -355,7 +357,7 @@ private lemma rootMultiplicity_eq_of_mul_reflect_eq {N : ℕ} {q₁ q₂ : ℂ[X
   · rw [hzero q₁ h₁ α hlt, hzero q₂ h₂ α hlt]
   · -- on the circle, `(conj α)⁻¹ = α` and the multiplicity in the product is doubled
     have hα : α ≠ 0 := norm_ne_zero_iff.1 (by rw [h1]; exact one_ne_zero)
-    rw [rootMultiplicity_mul_reflect hq₁ hq₁0 hα, rootMultiplicity_mul_reflect hq₂ hq₂0 hα,
+    rw [rootMultiplicity_mul_reflect hq₁ hα, rootMultiplicity_mul_reflect hq₂ hα,
       inv_conj_eq_self h1] at h
     omega
   · -- outside the closed disc, `(conj α)⁻¹` lies in the open disc
@@ -363,7 +365,7 @@ private lemma rootMultiplicity_eq_of_mul_reflect_eq {N : ℕ} {q₁ q₂ : ℂ[X
     have hβ : ‖(conj α)⁻¹‖ < 1 := by
       rw [norm_inv, Complex.norm_conj]
       exact inv_lt_one_of_one_lt₀ hgt
-    rw [rootMultiplicity_mul_reflect hq₁ hq₁0 hα, rootMultiplicity_mul_reflect hq₂ hq₂0 hα,
+    rw [rootMultiplicity_mul_reflect hq₁ hα, rootMultiplicity_mul_reflect hq₂ hα,
       hzero q₁ h₁ _ hβ, hzero q₂ h₂ _ hβ] at h
     omega
 
@@ -378,13 +380,12 @@ private lemma eq_of_mul_reflect_eq {N : ℕ} {q₁ q₂ : ℂ[X]} (hq₁ : q₁.
   have hc₁ : q₁.coeff 0 ≠ 0 := fun h ↦ by simp [h] at hc
   have hc₂ : q₂.coeff 0 ≠ 0 := fun h ↦ by simp [h] at hc
   have hq₁0 : q₁ ≠ 0 := fun h ↦ hc₁ (by rw [h, coeff_zero])
-  have hq₂0 : q₂ ≠ 0 := fun h ↦ hc₂ (by rw [h, coeff_zero])
   -- both polynomials have the same roots, so they differ by their constant coefficients
   have hroots : q₁.roots = q₂.roots := by
     classical
     ext α
     rw [count_roots, count_roots]
-    exact rootMultiplicity_eq_of_mul_reflect_eq hq₁ hq₂ hq₁0 hq₂0 h₁ h₂ heq α
+    exact rootMultiplicity_eq_of_mul_reflect_eq hq₁ hq₂ h₁ h₂ heq α
   have e₁ := (IsAlgClosed.splits q₁).eq_C_mul_prod_roots_of_coeff_zero_ne_zero hc₁
   have e₂ := (IsAlgClosed.splits q₂).eq_C_mul_prod_roots_of_coeff_zero_ne_zero hc₂
   rw [hroots] at e₁
