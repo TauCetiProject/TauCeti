@@ -99,17 +99,13 @@ theorem mvfderiv_coe_fundamentalVectorField_sphere {W : Type*} [NormedAddCommGro
   have horbit : MDifferentiable (𝓡 1) (𝓡 d) fun u : Circle ↦ u • z :=
     (ContMDiffSMul.contMDiff_smul_const (I := 𝓡 1) (I' := 𝓡 d) (n := ∞) z).mdifferentiable
       (by simp)
-  have hcoe : MDifferentiableAt (𝓡 1) 𝓘(ℝ, ℂ) (fun u : Circle ↦ (u : ℂ)) 1 :=
-    (contMDiff_coe_sphere (m := 1)).mdifferentiableAt one_ne_zero
-  -- Read in `W`, the orbit map of `z` is the inclusion of the circle followed by `c ↦ c • z`.
-  let L : ℂ →L[ℝ] W := (ContinuousLinearMap.id ℝ ℂ).smulRight (z : W)
+  -- Read in `W`, the orbit map of `z` is the orbit map of `(z : W)` for the linear action.
   have hcomp : ((↑) : Metric.sphere (0 : W) 1 → W) ∘ (fun u : Circle ↦ u • z) =
-      L ∘ fun u : Circle ↦ (u : ℂ) := by
+      fun u : Circle ↦ u • (z : W) := by
     funext u
-    simp [L]
+    simp [Circle.smul_def]
   rw [fundamentalVectorField_apply, ← mvfderiv_comp_apply_of_eq 1 (hι _) (horbit 1) (one_smul _ z),
-    hcomp, mvfderiv_comp_apply_of_differentiableAt L.differentiableAt hcoe, L.fderiv,
-    ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply]
+    hcomp, ← fundamentalLinearMap_apply, fundamentalLinearMap_circle_apply]
 
 /-- Read in `ℂ`, the velocity of `Circle.exp` at `0` sends `t` to `t i`: the scaled form of the
 generator lemma `TauCeti.mvfderiv_coe_mfderiv_circleExp`. -/
