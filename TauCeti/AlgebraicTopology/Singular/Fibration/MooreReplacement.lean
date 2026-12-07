@@ -67,7 +67,7 @@ theorem isIso_serreFiberLocalSystemOnMap_mooreReplacementIncl (hp : serreFibrati
     IsIso (serreFiberLocalSystemOnMap C R hp (mem_serreFibrations_endpoint p.hom)
       (_root_.TopCat.hom_ext (endpoint_comp_incl p.hom)) q) :=
   isIso_serreFiberLocalSystemOnMap C R hp _ _
-    (isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl hp) q
+    (fun b _ ↦ isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl hp b) q
 
 variable {C} [T2Space B] {D : Set B} [RelCWComplex C D]
 
