@@ -393,6 +393,18 @@ private theorem exists_count_eq {n : ℕ} {R' : ℝ} {u : Fin d → ℂ → ℂ}
   rw [ContinuousAt, nhds_discrete ℕ, tendsto_pure]
   exact hloc i ζ₁ hζ₁
 
+/-- Listing `a_i` once for each point of `Fin (N_i)`, through any enumeration `e` of the sigma type
+`Σ i, Fin (N_i)`, gives the multiset `∑ N_i {a_i}`. -/
+private theorem map_univ_val_fst_equiv_eq_sum_replicate {ι κ α : Type*} [Fintype ι] [Fintype κ]
+    {N : ι → ℕ} (e : κ ≃ Σ i, Fin (N i)) (a : ι → α) :
+    (univ.val.map fun j ↦ a (e j).1) = ∑ i, Multiset.replicate (N i) (a i) :=
+  calc univ.val.map (fun j ↦ a (e j).1) = ∑ j, {a (e j).1} := by
+        simpa [sum_eq_multiset_sum, -sum_map_val] using
+          (Multiset.sum_map_singleton (univ.val.map fun j ↦ a (e j).1)).symm
+    _ = ∑ p : Σ i, Fin (N i), {a p.1} := e.sum_comp fun p ↦ {a p.1}
+    _ = ∑ i, Multiset.replicate (N i) (a i) := by
+        simp [Fintype.sum_sigma, Multiset.nsmul_singleton]
+
 /-- **The roots at the centre, with multiplicity.** If `u_i` are continuous on `ball 0 R'`,
 `R' > 0`, and off the centre `R(x + ζⁿ)` lists each `u_i(ζ)` with multiplicity `N_i`, then so does
 `R(x)` with the values `u_i(0)`: the roots depend continuously on the coefficients. -/
@@ -405,13 +417,7 @@ private theorem eq_sum_replicate_zero {n : ℕ} {R' : ℝ} {u : Fin d → ℂ �
   classical
   -- the roots listed with repetitions by `Fin M`
   set e := (Fintype.equivFin (Σ i, Fin (N i))).symm
-  have hlist (a : Fin d → ℂ) :
-      (univ.val.map fun j ↦ a (e j).1) = ∑ i, Multiset.replicate (N i) (a i) := by
-    rw [← Multiset.sum_map_singleton (univ.val.map _), Multiset.map_map,
-      ← Finset.sum_eq_multiset_sum]
-    simp only [Function.comp_apply]
-    rw [Fintype.sum_equiv e _ (fun p ↦ {a p.1}) fun _ ↦ rfl, Fintype.sum_sigma]
-    simp [Multiset.nsmul_singleton]
+  have hlist (a : Fin d → ℂ) := map_univ_val_fst_equiv_eq_sum_replicate e a
   have hpow := mapsTo_add_pow_ball (x := x) hn hR'n
   have hζ₀ := ofReal_half_mem_ball_sdiff_zero hR'
   have hM : Fintype.card (Σ i, Fin (N i)) = m := by

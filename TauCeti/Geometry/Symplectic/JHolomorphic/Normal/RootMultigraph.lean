@@ -261,9 +261,7 @@ private theorem exists_hausdorffMeasure_setOf_mem_ball_lt_top {U : Set ℂ}
     obtain ⟨t, ht, rfl⟩ := Multiset.mem_map.1 (Multiset.mem_nsmul.1 ha).2
     have htk : t ^ k a = y - x := (mem_nthRoots (hk a)).1 ht
     -- `‖t‖ ^ kₐ = ‖y - x‖ < ρ ^ m ≤ ρ ^ kₐ`, since `ρ ≤ 1` and `kₐ ≤ m`
-    have hkm : k a ≤ m := (Nat.le_mul_of_pos_left (k a) (hN a)).trans
-      (hsum ▸ Finset.single_le_sum (f := fun a ↦ N a * k a) (fun _ _ ↦ Nat.zero_le _)
-        (Finset.mem_univ a))
+    have hkm : k a ≤ m := hsum ▸ le_sum_mul_of_pos (Finset.mem_univ a) (hN a)
     have htρ : ‖t‖ ^ k a < ρ ^ k a := by
       rw [← norm_pow, htk]
       exact hy.2.trans_le (pow_le_pow_of_le_one hρ.le (min_le_right _ _) hkm)
