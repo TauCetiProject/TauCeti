@@ -49,8 +49,8 @@ noncomputable def grDividedFrobeniusOfLE (i : ℕ) :
 @[simp]
 theorem grDividedFrobeniusOfLE_mk {i : ℕ} (x : M i) :
     grDividedFrobeniusOfLE φ hd M hM i (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (dividedFrobenius φ hd i ⟨x, hM i x.property⟩) :=
-  grDividedFrobenius_mk φ hd (Submodule.inclusion (hM i) x)
+      Submodule.Quotient.mk (dividedFrobenius φ hd i ⟨x, hM i x.property⟩) := by
+  simp [grDividedFrobeniusOfLE, Submodule.inclusion_apply]
 
 /-- Injectivity in degree `i` means that `Mⁱ ∩ Fil_Nⁱ⁺¹ ⊆ Mⁱ⁺¹`. This is the one-step recognition
 criterion. -/
@@ -58,10 +58,9 @@ theorem grDividedFrobeniusOfLE_injective_iff (i : ℕ) :
     Function.Injective (grDividedFrobeniusOfLE φ hd M hM i) ↔
       M i ⊓ fil φ (span {d}) (i + 1) ≤ M (i + 1) := by
   rw [grDividedFrobeniusOfLE, LinearMap.coe_comp,
-    (grDividedFrobenius_injective φ hd i).of_comp_iff, ← LinearMap.ker_eq_bot,
-    Submodule.ker_mapQ, ← le_bot_iff, Submodule.map_le_iff_le_comap, Submodule.comap_bot,
-    Submodule.ker_mkQ]
-  simp [IsMemLE.le_iff_mem_imp_mem, Submodule.mem_inf]
+    (grDividedFrobenius_injective φ hd i).of_comp_iff]
+  simp [← LinearMap.ker_eq_bot, Submodule.ker_mapQ, ← LinearMap.le_ker_iff_map,
+    IsMemLE.le_iff_mem_imp_mem, Submodule.mem_inf]
 
 /-- A family of ideals starting at the whole ring and satisfying Frobenius divisibility is the
 Nygaard filtration exactly when divided Frobenius is injective on each of its graded pieces. -/
