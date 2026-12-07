@@ -49,8 +49,6 @@ subcategory, where every object is a summand of an object of the subcategory.
   property.
 * `CategoryTheory.Pretriangulated.Triangle.biprod_distinguished`: the direct sum of two
   distinguished triangles is distinguished.
-* `CategoryTheory.Pretriangulated.exists_distTriang_iso_biprod`: there is a distinguished triangle
-  whose vertices are isomorphic to the vertexwise biproducts of two distinguished triangles.
 * `CategoryTheory.Pretriangulated.isIso_comp_biprod_fst`: in a distinguished triangle
   `K ⟶ X₁ ⊞ X₂ ⟶ Y ⟶ K⟦1⟧` whose second morphism is invertible on `X₂`, the projection
   `K ⟶ X₁` is an isomorphism; `CategoryTheory.Pretriangulated.isIso_comp_biprod_snd` is the
@@ -141,15 +139,6 @@ theorem Triangle.biprod_distinguished {T₁ T₂ : Triangle C} (h₁ : T₁ ∈ 
   · dsimp [e]
     rw [← cancel_mono (piComparison _ _)]
     ext j <;> cases j <;> simp [← Functor.map_comp]
-
-/-- **Direct sums of distinguished triangles**, up to isomorphism of vertices: for distinguished
-triangles `T₁` and `T₂` there is a distinguished triangle whose three vertices are isomorphic to
-`T₁.obj₁ ⊞ T₂.obj₁`, `T₁.obj₂ ⊞ T₂.obj₂` and `T₁.obj₃ ⊞ T₂.obj₃`. -/
-theorem exists_distTriang_iso_biprod (T₁ T₂ : Triangle C) (h₁ : T₁ ∈ distTriang C)
-    (h₂ : T₂ ∈ distTriang C) :
-    ∃ T ∈ distTriang C, Nonempty (T.obj₁ ≅ T₁.obj₁ ⊞ T₂.obj₁) ∧
-      Nonempty (T.obj₂ ≅ T₁.obj₂ ⊞ T₂.obj₂) ∧ Nonempty (T.obj₃ ≅ T₁.obj₃ ⊞ T₂.obj₃) :=
-  ⟨T₁.biprod T₂, Triangle.biprod_distinguished h₁ h₂, ⟨Iso.refl _⟩, ⟨Iso.refl _⟩, ⟨Iso.refl _⟩⟩
 
 /-- **A distinguished triangle with an invertible summand of its second morphism**: in a
 distinguished triangle `K ⟶ X₁ ⊞ X₂ ⟶ Y ⟶ K⟦1⟧` whose second morphism is invertible on the

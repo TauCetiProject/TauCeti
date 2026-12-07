@@ -22,7 +22,7 @@ commutes with the shifts, and its comparison isomorphisms have identity underlyi
 
 When `C` is preadditive and its shift functors are additive, so are the shift functors of
 `Karoubi C`. This is the shift used to make the idempotent completion of a pretriangulated
-category pretriangulated (`TauCeti/CategoryTheory/Triangulated/Karoubi.lean`).
+category pretriangulated (`TauCeti/CategoryTheory/Triangulated/Karoubi/Basic.lean`).
 
 ## Main definitions
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Triangulated.Karoubi
+public import TauCeti.CategoryTheory.Triangulated.Karoubi.Basic
 import TauCeti.CategoryTheory.Triangulated.OctahedronOfDense
 import TauCeti.CategoryTheory.Triangulated.Retract
 
@@ -13,13 +13,14 @@ import TauCeti.CategoryTheory.Triangulated.Retract
 # The idempotent completion of a triangulated category
 
 Let `C` be a pretriangulated category. Its idempotent completion `Karoubi C` carries the
-pretriangulation of `TauCeti/CategoryTheory/Triangulated/Karoubi.lean`, whose distinguished
+pretriangulation of `TauCeti/CategoryTheory/Triangulated/Karoubi/Basic.lean`, whose distinguished
 triangles are the retracts of images of distinguished triangles of `C`.
 
 * If `C` is triangulated, so is `Karoubi C` (Balmer–Schlichting). Every object `(X, p)` of
   `Karoubi C` is a retract of the object `X` of `C`
-  (`CategoryTheory.Idempotents.Karoubi.retractClosure_essImage_toKaroubi`), and `toKaroubi C` is
-  full, so this is a case of `CategoryTheory.IsTriangulated.of_retractClosure_essImage_eq_top`.
+  (`CategoryTheory.Idempotents.Karoubi.retractClosure_essImage_toKaroubi_eq_top`), and
+  `toKaroubi C` is full, so this is a case of
+  `CategoryTheory.IsTriangulated.of_retractClosure_essImage_eq_top`.
 * This pretriangulation is the only one, for the shift of `Karoubi C`, for which `toKaroubi C` is
   a triangulated functor. The distinguished triangles of any such pretriangulation contain the
   images of the distinguished triangles of `C` and are closed under retracts, so they contain the
@@ -51,7 +52,7 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C
 /-- **The idempotent completion of a triangulated category is triangulated** (Balmer and
 Schlichting): if `C` satisfies the octahedral axiom, so does `Karoubi C`. -/
 instance instIsTriangulated [IsTriangulated C] : IsTriangulated (Karoubi C) :=
-  .of_retractClosure_essImage_eq_top (toKaroubi C) retractClosure_essImage_toKaroubi
+  .of_retractClosure_essImage_eq_top (toKaroubi C) retractClosure_essImage_toKaroubi_eq_top
 
 /-- **Uniqueness of the pretriangulation of the idempotent completion**: every pretriangulation `P`
 of `Karoubi C`, for its shift, for which `toKaroubi C` is a triangulated functor is

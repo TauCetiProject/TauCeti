@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Triangulated.Karoubi
+public import TauCeti.CategoryTheory.Triangulated.Karoubi.Basic
 
 /-!
 # Retracts of distinguished triangles and uniqueness of pretriangulations

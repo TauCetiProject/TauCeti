@@ -173,8 +173,11 @@ private theorem nonempty_of_summand₂ (Q : C)
     · dsimp
       ext <;> simp [hm₁]
     · simp
-    · dsimp
-      rw [assoc, ← Functor.map_comp, biprod.map_fst, Functor.map_comp, desc_comp_shift_fst_assoc]
+    · -- Fuse the two shifted morphisms, so that `simp` commutes `biprod.fst` past `biprod.map`
+      -- before splitting the shift again for `desc_comp_shift_fst`; `simp [← Functor.map_comp]`
+      -- alone would leave `biprod.fst⟦1⟧'` fused, out of reach of that lemma.
+      simp only [Triangle.mk_mor₃, assoc, ← Functor.map_comp]
+      simp
     · ext <;> simp
 
 /-- Removing a summand `R` from the third vertex: an octahedron for `X₁ ⟶ X₂ ⟶ X₃ ⊞ R` gives
