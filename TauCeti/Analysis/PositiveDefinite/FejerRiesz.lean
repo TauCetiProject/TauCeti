@@ -32,8 +32,8 @@ so its nonzero roots come in pairs `ζ`, `(conj ζ)⁻¹`. A root on the circle 
 otherwise `p` changes sign along the circle there. Existence goes by induction on `n`: divide out
 `(X - C η) * (X - C (conj η)⁻¹)` for a root `η` with `1 ≤ ‖η‖`, which divides `p` by
 `‖z - η‖ ^ 2` on the circle, and multiply the outer factor of the quotient by `X - C η`.
-Uniqueness goes by induction too: `q * q˜` is determined by `‖q‖ ^ 2` on the circle, where `q˜` is
-the conjugate reflection, and two outer factors share each root, which can then be divided out.
+Uniqueness goes by induction too: the product of `q` and its conjugate reflection is determined
+by `‖q‖ ^ 2` on the circle, and two outer factors share each root, which can then be divided out.
 
 ## References
 
@@ -370,7 +370,7 @@ private lemma conj_pow_mul_eval_toPolynomial (n : ℕ) (a : ℤ → ℂ) (z : Ci
 /-! ### Uniqueness -/
 
 /-- A root of `q₁` is a root of `q₂` when both have no zero in the open unit disc and
-`q₁ * q₁˜ = q₂ * q₂˜` for the conjugate reflections of index `N`. -/
+`q₁ * reflect N (q₁.map conj) = q₂ * reflect N (q₂.map conj)`. -/
 private lemma eval_eq_zero_of_mul_reflect_eq {N : ℕ} {q₁ q₂ : ℂ[X]} (hq₂ : q₂.natDegree ≤ N)
     (h₁ : ∀ w : ℂ, ‖w‖ < 1 → q₁.eval w ≠ 0) (h₂ : ∀ w : ℂ, ‖w‖ < 1 → q₂.eval w ≠ 0)
     (heq : q₁ * reflect N (q₁.map (starRingEnd ℂ)) = q₂ * reflect N (q₂.map (starRingEnd ℂ)))
@@ -516,7 +516,7 @@ private theorem exists_polynomial_fejerRiesz (n : ℕ) (a : ℤ → ℂ)
     exact_mod_cast norm_pos_iff.2 hc
   · rw [← conj_pow_mul_eval_toPolynomial, hq3, eval_mul, eval_C, norm_mul, hu, one_mul]
 
-/-- On the circle, `q * q˜` takes the value `z ^ n * ‖q z‖ ^ 2`. -/
+/-- On the circle, `q * reflect n (q.map conj)` takes the value `z ^ n * ‖q z‖ ^ 2`. -/
 private lemma eval_mul_reflect_circle {n : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ n) (z : Circle) :
     (q * reflect n (q.map (starRingEnd ℂ))).eval (z : ℂ) =
       (z : ℂ) ^ n * ((‖q.eval (z : ℂ)‖ ^ 2 : ℝ) : ℂ) := by
