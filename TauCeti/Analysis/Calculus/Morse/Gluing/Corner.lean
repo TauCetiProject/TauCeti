@@ -64,8 +64,8 @@ separate the trajectories broken at `q₁`.
 * `TauCeti.exists_homeomorph_closure_biUnion_splitGluingPairs_corner`: the glued exits, carried
   to a second box, glue to its exit disc; the orbits through both boxes near a twice-broken orbit
   that leave the first box in a parametrized family of exit directions form, with the broken ones,
-  a chart by `[0, r₀]` times a ball whose first coordinate is the gluing parameter of the first
-  box.
+  a chart by `[0, r₀]` times a ball, with coordinates the gluing parameter of the second box, the
+  gluing parameter `r` of the first box and the parameter of the last disc.
 
 ## References
 
