@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Order.Interval.Finset.Fin
+import TauCeti.Algebra.CharP.Interval
 import TauCeti.Data.ZMod.Basic
 
 /-!
@@ -369,7 +370,7 @@ theorem indexSet_selfDualExponent [NeZero N] (hN : Odd N) (hn : Even n) (h : n <
 private theorem injOn_selfDualExponent (hN : Odd N) (hn : Even n) (h : n < N) :
     Set.InjOn (selfDualExponent N n) {j | selfDualExponent N n j ≠ 0} := by
   unfold selfDualExponent
-  refine ZMod.injOn_natCast_of_lt selfDualRep_lt fun i hi j _ hij ↦ Fin.ext ?_
+  refine CharP.injOn_natCast_of_lt selfDualRep_lt fun i hi j _ hij ↦ Fin.ext ?_
   rw [Set.mem_ofPred_eq] at hi
   obtain ⟨m, rfl⟩ := hN
   obtain ⟨k, rfl⟩ := hn
@@ -388,7 +389,7 @@ def selfDualDatum (hN : Odd N) (hn : Even n) (h : n < N) : ZeroShapedDatum N n w
       indexSet_selfDualExponent hN hn h, sum_selfDualIndexSet hN hn]
   card_zero := by
     unfold selfDualExponent
-    rw [ZMod.card_filter_natCast_eq_zero selfDualRep_lt,
+    rw [CharP.card_filter_natCast_eq_zero selfDualRep_lt,
       card_filter_eq_zero_of_iff (k := (N - n - 1) / 2) (k' := (N - n - 1) / 2 + n) (by omega)
         (by obtain ⟨m, rfl⟩ := hN; omega) fun j ↦ by
           unfold selfDualRep
@@ -482,7 +483,7 @@ private theorem qianRep_range (hN : Odd N) (hn : 2 < n) (hNn : n + 7 < N) (v : �
 private theorem injOn_qianExponent (hn : 2 < n) (hNn : n + 7 < N) :
     Set.InjOn (qianExponent N n) {j | qianExponent N n j ≠ 0} := by
   unfold qianExponent
-  refine ZMod.injOn_natCast_of_lt (qianRep_lt hNn) fun i hi j _ hij ↦ Fin.ext ?_
+  refine CharP.injOn_natCast_of_lt (qianRep_lt hNn) fun i hi j _ hij ↦ Fin.ext ?_
   rw [Set.mem_ofPred_eq] at hi
   have := i.isLt
   have := j.isLt
@@ -516,7 +517,7 @@ private theorem qianIndexSet_odd_notMem (hn : 2 < n) (hNn : n + 7 < N) :
       (selfDualIndexSet N (n - 3))) ∧
     ((2 : ℕ) : ZMod N) ∉ insert ((N - 3 : ℕ) : ZMod N) (selfDualIndexSet N (n - 3)) ∧
     ((N - 3 : ℕ) : ZMod N) ∉ selfDualIndexSet N (n - 3) := by
-  simp (disch := omega) only [ZMod.natCast_mem_insert_natCast, natCast_mem_selfDualIndexSet]
+  simp (disch := omega) only [CharP.natCast_mem_insert_natCast, natCast_mem_selfDualIndexSet]
   omega
 
 /-- The isolated elements of Qian's index set of even rank are distinct and lie outside the middle
@@ -528,7 +529,7 @@ private theorem qianIndexSet_even_notMem (hn : 2 < n) (hNn : n + 7 < N) :
       (selfDualIndexSet N (n - 4))) ∧
     ((3 : ℕ) : ZMod N) ∉ insert ((N - 6 : ℕ) : ZMod N) (selfDualIndexSet N (n - 4)) ∧
     ((N - 6 : ℕ) : ZMod N) ∉ selfDualIndexSet N (n - 4) := by
-  simp (disch := omega) only [ZMod.natCast_mem_insert_natCast, natCast_mem_selfDualIndexSet]
+  simp (disch := omega) only [CharP.natCast_mem_insert_natCast, natCast_mem_selfDualIndexSet]
   omega
 
 /-- Qian's index set of rank `n > 2` has `n` elements once `N > n + 7`. -/
@@ -576,7 +577,7 @@ theorem mem_qianIndexSet (hn : 2 < n) (hNn : n + 7 < N) {b : ZMod N} :
   obtain ⟨x, hx, rfl⟩ : ∃ x < N, (x : ZMod N) = b := ⟨b.val, b.val_lt, ZMod.natCast_zmod_val b⟩
   rw [ZMod.val_natCast_of_lt hx, qianIndexSet_eq hNn]
   split_ifs with hp <;>
-  simp (disch := omega) only [ZMod.natCast_mem_insert_natCast, natCast_mem_selfDualIndexSet] <;>
+  simp (disch := omega) only [CharP.natCast_mem_insert_natCast, natCast_mem_selfDualIndexSet] <;>
   omega
 
 /-- The index set of Qian's exponent vector of rank `n > 2` is Qian's index set, for odd
@@ -601,7 +602,7 @@ def qianDatum (hN : Odd N) (hn : 2 < n) (hNn : n + 7 < N) : ZeroShapedDatum N n 
       sum_qianIndexSet hN hn hNn]
   card_zero := by
     unfold qianExponent
-    rw [ZMod.card_filter_natCast_eq_zero (qianRep_lt hNn),
+    rw [CharP.card_filter_natCast_eq_zero (qianRep_lt hNn),
       card_filter_eq_zero_of_iff (k := N - n - 1) (k' := N - 1) (by omega) (by omega) fun j ↦ by
         have := j.isLt
         unfold qianRep

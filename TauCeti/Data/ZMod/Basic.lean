@@ -23,12 +23,6 @@ public import Mathlib.GroupTheory.Perm.Fin
   inversion in a cyclic group of order `n` is the `(n - 1)`-st power.
 * `ZMod.sum_eq_zero_of_forall_neg_mem`: for odd `n`, a finite set of residues modulo `n` that is
   stable under negation sums to zero, since its sum is its own negative and `2` is invertible.
-* `ZMod.natCast_mem_insert_natCast`: casts of natural numbers below `n` are equal in `ZMod n`
-  exactly when the numbers are (Mathlib's `CharP.natCast_injOn_Iio`), in the form needed inside
-  `insert`.
-* `ZMod.injOn_natCast_of_lt`, `ZMod.card_filter_natCast_eq_zero`: for a family `w` of natural
-  numbers below `n`, the casts `(w j : ZMod n)` are injective where nonzero if `w` is, and they
-  vanish on as many indices as `w` does.
 -/
 
 public section
@@ -60,37 +54,5 @@ theorem sum_eq_zero_of_forall_neg_mem {n : ℕ} (hn : Odd n) {s : Finset (ZMod n
     Finset.sum_nbij' (fun x ↦ -x) (fun x ↦ -x) hs hs (by simp) (by simp) (by simp)
   rw [Finset.sum_neg_distrib, eq_neg_iff_add_eq_zero] at h
   exact (add_self_eq_zero_iff_eq_zero hn).1 h
-
-section NatCastLT
-
-open Finset
-
-variable {n : ℕ}
-
-/-- Casts of natural numbers below `n` are equal in `ZMod n` exactly when the numbers are, so
-membership of such a cast in `insert` of another one reduces to equality of the numbers. -/
-theorem natCast_mem_insert_natCast {x y : ℕ} (hx : x < n) (hy : y < n)
-    {s : Finset (ZMod n)} : (x : ZMod n) ∈ insert (y : ZMod n) s ↔ x = y ∨ (x : ZMod n) ∈ s := by
-  rw [Finset.mem_insert, (CharP.natCast_injOn_Iio (ZMod n) n).eq_iff hx hy]
-
-/-- If a family `w` of natural numbers below `n` is injective where nonzero, so is the family of
-its casts to `ZMod n`. -/
-theorem injOn_natCast_of_lt {ι : Type*} {w : ι → ℕ} (hw : ∀ j, w j < n)
-    (hinj : Set.InjOn w {j | w j ≠ 0}) :
-    Set.InjOn (fun j ↦ (w j : ZMod n)) {j | (w j : ZMod n) ≠ 0} := by
-  intro i hi j hj hij
-  refine hinj (fun h ↦ hi (by simp [h])) (fun h ↦ hj (by simp [h])) ?_
-  exact CharP.natCast_injOn_Iio (ZMod n) n (hw i) (hw j) hij
-
-/-- The casts to `ZMod n` of a family `w` of natural numbers below `n` vanish on exactly the
-indices where `w` does. -/
-theorem card_filter_natCast_eq_zero {ι : Type*} [Fintype ι] {w : ι → ℕ} (hw : ∀ j, w j < n) :
-    #{j | (w j : ZMod n) = 0} = #{j | w j = 0} := by
-  congr 1
-  refine Finset.filter_congr fun j _ ↦ ?_
-  rw [natCast_eq_zero_iff]
-  exact ⟨fun h ↦ Nat.eq_zero_of_dvd_of_lt h (hw j), fun h ↦ h ▸ dvd_zero n⟩
-
-end NatCastLT
 
 end ZMod
