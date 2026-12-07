@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
+public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.Topology.Algebra.PointTopology.Functoriality
 
@@ -109,6 +111,55 @@ theorem mem_range_map_iff_closedPoint [IsLocalRing R]
       g.opensRange.isOpen hy
 
 end Map
+
+section MapAlgHom
+
+variable {f} {R' : Type u} [CommRing R'] [Algebra k R']
+
+/-- The map on points induced by a homomorphism `ψ : R →ₐ[k] R'` of coefficient algebras: an
+`R`-point `Spec R ⟶ X` gives an `R'`-point by composition with `Spec R' ⟶ Spec R`. -/
+noncomputable def mapAlgHom (ψ : R →ₐ[k] R') (x : Points (R := R) f) : Points (R := R') f :=
+  ⟨Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ x.val, by
+    rw [Category.assoc, x.property]
+    exact Spec.map_algHom_comp_map_algebraMap ψ⟩
+
+/-- The underlying morphism of the image of a point under a homomorphism of coefficient algebras
+is its composite with the morphism of spectra. -/
+@[simp]
+theorem mapAlgHom_val (ψ : R →ₐ[k] R') (x : Points (R := R) f) :
+    (mapAlgHom ψ x).val = Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ x.val :=
+  (rfl)
+
+/-- The action of a morphism of schemes on points commutes with a change of coefficient algebra. -/
+theorem map_mapAlgHom {Y : Scheme.{u}} {fY : Y ⟶ Spec (.of k)} (g : X ⟶ Y) (hg : g ≫ fY = f)
+    (ψ : R →ₐ[k] R') (x : Points (R := R) f) :
+    map g hg (mapAlgHom ψ x) = mapAlgHom ψ (map g hg x) :=
+  Subtype.ext (Category.assoc _ _ _)
+
+/-- The identity of the coefficient algebra acts trivially on points. -/
+@[simp]
+theorem mapAlgHom_id (x : Points (R := R) f) : mapAlgHom (AlgHom.id k R) x = x :=
+  Subtype.ext (by simp)
+
+/-- Changing the coefficient algebra along `ψ` and then along `ψ'` is changing it along the
+composite `ψ'.comp ψ`. -/
+@[simp]
+theorem mapAlgHom_mapAlgHom {R'' : Type u} [CommRing R''] [Algebra k R''] (ψ : R →ₐ[k] R')
+    (ψ' : R' →ₐ[k] R'') (x : Points (R := R) f) :
+    mapAlgHom ψ' (mapAlgHom ψ x) = mapAlgHom (ψ'.comp ψ) x :=
+  Subtype.ext (by
+    simp only [mapAlgHom_val, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
+      AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom])
+
+end MapAlgHom
+
+/-- The value at a point over `k` of the pull-back of a function on the base `Spec k` is its
+image under `algebraMap`. -/
+theorem Points.sectionValue_app_top {f : X ⟶ Spec (.of k)} (x : Points (R := R) f)
+    (t : Γ(Spec (.of k), ⊤)) :
+    x.val.sectionValue (f.app ⊤ t) = algebraMap k R ((Scheme.ΓSpecIso (.of k)).hom t) := by
+  rw [← Scheme.Hom.sectionValue_comp, x.property]
+  exact Scheme.Hom.sectionValue_specMap _ t
 
 /-- Apply an affine chart to a point of its coordinate algebra. The equality `hi` says
 that the chart is a morphism over the base. -/
