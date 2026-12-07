@@ -334,9 +334,11 @@ theorem norm_ambientToLp (φ : 𝓓^{n}(Ω, F)) :
     ‖ambientToLp 𝕜 p ν φ‖ = (eLpNorm φ p ν).toReal := by
   rw [ambientToLp_apply, Lp.norm_toLp]
 
-/-- A pointwise bound `‖φ x‖ ≤ c ‖ψ x‖` between test functions bounds the `Lᵖ(ν)` norms of their
-classes in the same way. -/
-theorem norm_ambientToLp_le_mul {φ ψ : 𝓓^{n}(Ω, F)} {c : ℝ} (h : ∀ x, ‖φ x‖ ≤ c * ‖ψ x‖) :
+/-- A pointwise bound `‖φ x‖ ≤ c ‖ψ x‖` between test functions, possibly with different values and
+orders, bounds the `Lᵖ(ν)` norms of their classes in the same way. -/
+theorem norm_ambientToLp_le_mul {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [NormedSpace 𝕜 G] [SMulCommClass ℝ 𝕜 G] {m : ℕ∞} {φ : 𝓓^{n}(Ω, F)} {ψ : 𝓓^{m}(Ω, G)} {c : ℝ}
+    (h : ∀ x, ‖φ x‖ ≤ c * ‖ψ x‖) :
     ‖ambientToLp 𝕜 p ν φ‖ ≤ c * ‖ambientToLp 𝕜 p ν ψ‖ :=
   Lp.norm_le_mul_norm_of_ae_le_mul <| (coeFn_ambientToLp φ).mp <|
     (coeFn_ambientToLp ψ).mono fun x hψ hφ ↦ by rw [hφ, hψ]; exact h x

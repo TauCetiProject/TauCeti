@@ -56,9 +56,11 @@ For a trajectory whose velocity `v = u_s` is smooth and never vanishes, the tail
 weight data (`TauCeti.DegenerateEndWeight.ofVelocity`). Under the fold estimates `‖v s‖ ≍ s⁻²` and
 `v' = O(s⁻³)` at `+∞`, and `v' = O(v)` at the nondegenerate end `-∞`, they vary slowly on the whole
 line (`TauCeti.exists_forall_abs_deriv_sqrt_tailWeight_le`,
-`TauCeti.exists_forall_tailWeight_mul_norm_deriv_starProjection_le`), so `∂_s : W_u → L_u` is
-bounded (`TauCeti.DegenerateEndWeight.exists_opNorm_derivCLM_le_ofVelocity`) and is the derivative
-on test functions (`TauCeti.DegenerateEndWeight.derivCLM_toWeightedSobolev_ofVelocity`).
+`TauCeti.exists_forall_tailWeight_mul_norm_deriv_starProjection_le`), so the derivative of test
+functions is bounded from `W_u` to `L_u`
+(`TauCeti.DegenerateEndWeight.exists_norm_weightedLpEmbedding_lineDerivOp_le_ofVelocity`) and
+`TauCeti.DegenerateEndWeight.derivCLM` extends it
+(`TauCeti.DegenerateEndWeight.derivCLM_toWeightedSobolev_ofVelocity`).
 
 The weight and the operator family are taken smooth, rather than `C¹`, so that the three
 components of the embeddings are test functions, and the embeddings are composites of the
@@ -95,7 +97,6 @@ loops, so `W^{1,q}` measures the derivative in `s` only.
   from `W_u` to `L_u`; `TauCeti.DegenerateEndWeight.derivCLM_toWeightedSobolev` and
   `TauCeti.DegenerateEndWeight.opNorm_derivCLM_le` for its extension.
 * `TauCeti.DegenerateEndWeight.exists_norm_weightedLpEmbedding_lineDerivOp_le_ofVelocity`,
-  `TauCeti.DegenerateEndWeight.exists_opNorm_derivCLM_le_ofVelocity`,
   `TauCeti.DegenerateEndWeight.derivCLM_toWeightedSobolev_ofVelocity`: the same for the tail weight
   and the longitudinal projections under the fold estimates.
 
@@ -369,6 +370,23 @@ theorem coe_toWeightedSobolev (ξ : 𝓓ℝ) :
 theorem coe_toWeightedLp (η : 𝓓ℝ) : (w.toWeightedLp q η : PiLp 1 _) = w.weightedLpEmbedding q η :=
   (rfl)
 
+/-- The norm in `W_u` of a test function is the norm of its embedding. -/
+theorem norm_toWeightedSobolev (ξ : 𝓓ℝ) :
+    ‖w.toWeightedSobolev q ξ‖ = ‖w.weightedSobolevEmbedding q ξ‖ :=
+  (rfl)
+
+/-- The norm in `L_u` of a test function is the norm of its embedding. -/
+theorem norm_toWeightedLp (η : 𝓓ℝ) : ‖w.toWeightedLp q η‖ = ‖w.weightedLpEmbedding q η‖ :=
+  (rfl)
+
+/-- Distinct test functions are distinct in `W_u`. -/
+theorem toWeightedSobolev_injective : Function.Injective (w.toWeightedSobolev q) :=
+  fun _ _ h ↦ w.weightedSobolevEmbedding_injective q (congrArg Subtype.val h)
+
+/-- Distinct test functions are distinct in `L_u`. -/
+theorem toWeightedLp_injective : Function.Injective (w.toWeightedLp q) :=
+  fun _ _ h ↦ w.weightedLpEmbedding_injective q (congrArg Subtype.val h)
+
 /-- The test functions are dense in `W_u`. -/
 theorem denseRange_toWeightedSobolev : DenseRange (w.toWeightedSobolev q) := by
   rw [DenseRange, Subtype.dense_iff]
@@ -547,17 +565,6 @@ theorem exists_norm_weightedLpEmbedding_lineDerivOp_le_ofVelocity (hv : ContDiff
       C * ‖(ofVelocity v c a hv hne hc).weightedSobolevEmbedding q ξ‖ := by
   obtain ⟨K, hρ, hP⟩ := exists_bound_ofVelocity (a := a) hv hne hc hfold hfold' hbot
   exact ⟨1 + 2 * K, (ofVelocity v c a hv hne hc).norm_weightedLpEmbedding_lineDerivOp_le q hρ hP⟩
-
-/-- **The derivative `∂_s : W_u → L_u` is bounded along a degenerate tail.** Under the hypotheses
-of `TauCeti.DegenerateEndWeight.exists_norm_weightedLpEmbedding_lineDerivOp_le_ofVelocity`, the
-continuous extension `TauCeti.DegenerateEndWeight.derivCLM` of the derivative of test functions is
-bounded. -/
-theorem exists_opNorm_derivCLM_le_ofVelocity [CompleteSpace E] (hv : ContDiff ℝ ∞ v)
-    (hne : ∀ s, v s ≠ 0) (hc : 0 < c) (hfold : (fun s ↦ ‖v s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
-    (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) (hbot : deriv v =O[atBot] v) :
-    ∃ C, ‖(ofVelocity v c a hv hne hc).derivCLM q‖ ≤ C := by
-  obtain ⟨K, hρ, hP⟩ := exists_bound_ofVelocity (a := a) hv hne hc hfold hfold' hbot
-  exact ⟨1 + 2 * K, (ofVelocity v c a hv hne hc).opNorm_derivCLM_le q hρ hP⟩
 
 /-- **The derivative `∂_s : W_u → L_u` on test functions along a degenerate tail.** Under the
 hypotheses of
