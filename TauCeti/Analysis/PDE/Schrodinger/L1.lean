@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Schrodinger.Dispersive
 public import TauCeti.Analysis.PDE.Schrodinger.TemperedDistribution
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.MeasureTheory.Function.Lp.Young
 
@@ -25,8 +26,8 @@ The convolution `K_t ⋆ f`, `x ↦ ∫ K_t(x - y) f(y) dy`, is defined at every
 integrable `f`, and it is a continuous function bounded by `(4π|t|)^(-n/2) ‖f‖₁`
 (`TauCeti.continuous_integral_schrodingerKernel_smul`,
 `TauCeti.norm_integral_schrodingerKernel_smul_le`). The kernel lies in `L^∞`
-(`TauCeti.memLp_top_schrodingerKernel`), so Young's inequality for the exponents `∞`, `1`, `∞`
-(`ContinuousLinearMap.convolutionLpL`) gives the bounded operator
+(`TauCeti.memLp_top_schrodingerKernel`), so convolution with it from `L¹` to `L^∞`
+(`MeasureTheory.Lp.convolutionL1Top`) gives the bounded operator
 
 `TauCeti.schrodingerPropagatorL1 F t : L¹(E, F) →L[ℂ] L^∞(E, F)`, `f ↦ K_t ⋆ f`,
 
@@ -50,7 +51,7 @@ continuous and the triangle inequality bounds it. The two operators `L¹ → �
 `f ↦ S(t) f` and `f ↦ K_t ⋆ f`, are continuous, and they agree on Schwartz functions, which lie in
 `L¹ ∩ L²`, by the kernel representation of the `L²` propagator
 (`TauCeti.schrodingerPropagator_ae_eq_integral`). Schwartz functions are dense in `L¹`
-(`SchwartzMap.denseRange_toLpCLM`), so the two operators agree.
+(`ContinuousLinearMap.ext_schwartzMap_toLp`), so the two operators agree.
 
 ## References
 
@@ -94,36 +95,27 @@ theorem memLp_top_schrodingerKernel (t : ℝ) : MemLp (schrodingerKernel (E := E
 variable (F) in
 /-- **The Schrödinger propagator from `L¹` to `L^∞`**: convolution with the kernel
 `K_t(x) = (4πit)^(-n/2) exp(i ‖x‖² / (4t))`, `f ↦ (x ↦ ∫ K_t(x - y) f(y) dy)`, of norm at most
-`(4π|t|)^(-n/2)` (`TauCeti.norm_schrodingerPropagatorL1_le`). It is the Young operator
-`ContinuousLinearMap.convolutionLpL` for the exponents `r = ∞`, `p = 1`, `q = ∞`, applied to the
-class of `K_t` in `L^∞`. For `t ≠ 0` and complete `F` this is the propagator `S(t) = exp(itΔ)` on
-`L¹`
+`(4π|t|)^(-n/2)` (`TauCeti.norm_schrodingerPropagatorL1_le`). It is the convolution operator
+`MeasureTheory.Lp.convolutionL1Top` with the class of `K_t` in `L^∞`. For `t ≠ 0` and complete
+`F` this is the propagator `S(t) = exp(itΔ)` on `L¹`
 (`TemperedDistribution.schrodingerPropagator_toTemperedDistribution_eq_schrodingerPropagatorL1`).
 At `t = 0`, where the propagator is the identity and has no such extension, it is a junk value. It
 is also zero for incomplete `F`, where every Bochner integral vanishes, as
 `MeasureTheory.convolution` does. -/
 def schrodingerPropagatorL1 (t : ℝ) :
     Lp F 1 (volume : Measure E) →L[ℂ] Lp F ∞ (volume : Measure E) :=
-  (ContinuousLinearMap.lsmul ℂ ℂ (E := F)).convolutionLpL volume
-    (by simp : (∞⁻¹ + 1⁻¹ : ℝ≥0∞) = 1 + ∞⁻¹) ((memLp_top_schrodingerKernel t).toLp _)
+  Lp.convolutionL1Top F ((memLp_top_schrodingerKernel t).toLp _)
 
 /-- `S(t) f` is the convolution `x ↦ ∫ K_t(x - y) f(y) dy` almost everywhere. -/
 theorem schrodingerPropagatorL1_ae_eq_integral (t : ℝ) (f : Lp F 1 (volume : Measure E)) :
-    schrodingerPropagatorL1 F t f =ᵐ[volume] fun x ↦ ∫ y, schrodingerKernel t (x - y) • f y := by
-  refine (ContinuousLinearMap.coeFn_convolutionLpL _ _ _ f).trans (.of_forall fun x ↦ ?_)
-  rw [convolution_congr _ (memLp_top_schrodingerKernel t).coeFn_toLp .rfl, convolution_eq_swap]
-  simp only [ContinuousLinearMap.lsmul_apply]
+    schrodingerPropagatorL1 F t f =ᵐ[volume] fun x ↦ ∫ y, schrodingerKernel t (x - y) • f y :=
+  Lp.coeFn_convolutionL1Top (memLp_top_schrodingerKernel t).coeFn_toLp f
 
 /-- **The dispersive estimate on `L¹`**: the propagator `S(t)` from `L¹` to `L^∞` has norm at most
 `(4π|t|)^(-n/2)`. -/
 theorem norm_schrodingerPropagatorL1_le (t : ℝ) :
     ‖schrodingerPropagatorL1 (E := E) F t‖ ≤ (4 * π * |t|) ^ (-(Module.finrank ℝ E : ℝ) / 2) := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦
-    (ContinuousLinearMap.norm_convolutionLpL_apply_apply_le _ _ _ f).trans ?_
-  gcongr
-  refine (mul_le_mul ContinuousLinearMap.opNorm_lsmul_le
-    (Lp.norm_le_of_ae_bound_top (by positivity) ?_) (norm_nonneg _) zero_le_one).trans_eq
-    (one_mul _)
+  refine (Lp.norm_convolutionL1Top_le _).trans (Lp.norm_le_of_ae_bound_top (by positivity) ?_)
   filter_upwards [(memLp_top_schrodingerKernel t).coeFn_toLp] with x hx
   rw [hx, norm_schrodingerKernel]
 
@@ -171,19 +163,15 @@ theorem schrodingerPropagator_toTemperedDistribution_eq_schrodingerPropagatorL1 
     (ht : t ≠ 0) (f : Lp F 1 (volume : Measure E)) :
     schrodingerPropagator E F t (f : 𝓢'(E, F)) =
       (TauCeti.schrodingerPropagatorL1 F t f : 𝓢'(E, F)) := by
-  -- Both sides are continuous in `f ∈ L¹`, and Schwartz functions are dense in `L¹`.
-  have hdense := SchwartzMap.denseRange_toLpCLM (E := E) (F := F) (p := 1) (μ := volume)
-    ENNReal.one_ne_top
-  refine congrFun (hdense.equalizer
-    ((schrodingerPropagator E F t).continuous.comp
-      (Lp.toTemperedDistributionCLM F volume 1).continuous)
-    ((Lp.toTemperedDistributionCLM F volume ∞).continuous.comp
-      (schrodingerPropagatorL1 F t).continuous) ?_) f
+  -- Both sides are continuous linear in `f ∈ L¹`, and Schwartz functions are dense in `L¹`.
+  refine DFunLike.congr_fun (ContinuousLinearMap.ext_schwartzMap_toLp ENNReal.one_ne_top
+    (A := (schrodingerPropagator E F t).comp (Lp.toTemperedDistributionCLM F volume 1))
+    (B := (Lp.toTemperedDistributionCLM F volume ∞).comp (schrodingerPropagatorL1 F t))
+    fun φ ↦ ?_) f
   -- On a Schwartz function `φ`, both sides are the `L²` propagator of `φ`.
-  funext φ
   have h₁₂ : (φ.toLp 1 : E → F) =ᵐ[volume] φ.toLp 2 :=
     (φ.coeFn_toLp one_ne_zero volume).trans (φ.coeFn_toLp two_ne_zero volume).symm
-  simp only [Function.comp_apply, SchwartzMap.toLpCLM_apply, Lp.toTemperedDistributionCLM_apply]
+  simp only [ContinuousLinearMap.comp_apply, Lp.toTemperedDistributionCLM_apply]
   rw [Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 h₁₂,
     schrodingerPropagator_toTemperedDistribution,
     Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
