@@ -359,53 +359,63 @@ private noncomputable def coneTotal
   (vertexEquivProd R C a).symm.toLinearMap ∘ₗ mappingCone d e f ∘ₗ
     (vertexEquivProd R C a).toLinearMap
 
-variable (d : Module.End R ((S : Finset {b // b ≠ a}) → C (S.map (Embedding.subtype _))))
-  (e : Module.End R ((S : Finset {b // b ≠ a}) → C (insert a (S.map (Embedding.subtype _)))))
-  (f : ((S : Finset {b // b ≠ a}) → C (S.map (Embedding.subtype _))) →ₗ[R]
-    ((S : Finset {b // b ≠ a}) → C (insert a (S.map (Embedding.subtype _)))))
-
 omit [Fintype ι] in
-/-- Within the `0`-face, the components of `coneTotal d e f` are those of `-d`. -/
-private theorem proj_comp_coneTotal_comp_single_map_subtype_map_subtype
-    (S T : Finset {b // b ≠ a}) :
-    proj (T.map (Embedding.subtype _)) ∘ₗ coneTotal d e f ∘ₗ
-        single R C (S.map (Embedding.subtype _)) =
-      -(proj T ∘ₗ d ∘ₗ single R _ S) := by
-  ext x
-  simp [coneTotal, -vertexEquivProd_apply, vertexEquivProd_single_map_subtype]
-
-omit [Fintype ι] in
-/-- From the `0`-face to the `1`-face, the components of `coneTotal d e f` are those of `f`. -/
-private theorem proj_comp_coneTotal_comp_single_map_subtype_insert_map_subtype
-    (S T : Finset {b // b ≠ a}) :
-    proj (insert a (T.map (Embedding.subtype _))) ∘ₗ coneTotal d e f ∘ₗ
-        single R C (S.map (Embedding.subtype _)) =
-      proj T ∘ₗ f ∘ₗ single R _ S := by
-  ext x
-  simp [coneTotal, -vertexEquivProd_apply, vertexEquivProd_single_map_subtype]
-
-omit [Fintype ι] in
-/-- From the `1`-face to the `0`-face, the components of `coneTotal d e f` vanish. -/
-private theorem proj_comp_coneTotal_comp_single_insert_map_subtype_map_subtype
-    (S T : Finset {b // b ≠ a}) :
-    proj (T.map (Embedding.subtype _)) ∘ₗ coneTotal d e f ∘ₗ
-        single R C (insert a (S.map (Embedding.subtype _))) = 0 := by
-  ext x
-  simp [coneTotal, -vertexEquivProd_apply, vertexEquivProd_single_insert_map_subtype]
-
-omit [Fintype ι] in
-/-- Within the `1`-face, the components of `coneTotal d e f` are those of `e`. -/
-private theorem proj_comp_coneTotal_comp_single_insert_map_subtype_insert_map_subtype
-    (S T : Finset {b // b ≠ a}) :
-    proj (insert a (T.map (Embedding.subtype _))) ∘ₗ coneTotal d e f ∘ₗ
-        single R C (insert a (S.map (Embedding.subtype _))) =
-      proj T ∘ₗ e ∘ₗ single R _ S := by
-  ext x
-  simp [coneTotal, -vertexEquivProd_apply, vertexEquivProd_single_insert_map_subtype]
+/-- `coneTotal d e f` squares to the conjugate of the square of the mapping cone. -/
+private theorem coneTotal_comp_coneTotal
+    (d : Module.End R ((S : Finset {b // b ≠ a}) → C (S.map (Embedding.subtype _))))
+    (e : Module.End R ((S : Finset {b // b ≠ a}) → C (insert a (S.map (Embedding.subtype _)))))
+    (f : ((S : Finset {b // b ≠ a}) → C (S.map (Embedding.subtype _))) →ₗ[R]
+      ((S : Finset {b // b ≠ a}) → C (insert a (S.map (Embedding.subtype _))))) :
+    coneTotal d e f ∘ₗ coneTotal d e f = (vertexEquivProd R C a).symm.toLinearMap ∘ₗ
+      (mappingCone d e f ∘ₗ mappingCone d e f) ∘ₗ (vertexEquivProd R C a).toLinearMap := by
+  simp only [coneTotal, LinearMap.comp_assoc]
+  rw [← LinearMap.comp_assoc _ (vertexEquivProd R C a).symm.toLinearMap,
+    LinearEquiv.comp_symm, LinearMap.id_comp]
 
 variable {H₀ : ChainHypercube R fun S : Finset {b // b ≠ a} ↦ C (S.map (Embedding.subtype _))}
   {H₁ : ChainHypercube R fun S : Finset {b // b ≠ a} ↦ C (insert a (S.map (Embedding.subtype _)))}
   (F : Hom (-H₀) H₁)
+
+/-- Within the `0`-face, the components of the cone of `F` are the arrows of `H₀`. -/
+private theorem proj_comp_coneTotal_comp_single_map_subtype_map_subtype
+    (S T : Finset {b // b ≠ a}) :
+    proj (T.map (Embedding.subtype _)) ∘ₗ coneTotal (-H₀).total H₁.total F.total ∘ₗ
+        single R C (S.map (Embedding.subtype _)) =
+      H₀.arrow S T := by
+  rw [← proj_comp_total_comp_single]
+  ext x
+  simp [coneTotal, -vertexEquivProd_apply, vertexEquivProd_single_map_subtype,
+    -proj_comp_total_comp_single]
+
+/-- From the `0`-face to the `1`-face, the components of the cone of `F` are those of `F`. -/
+private theorem proj_comp_coneTotal_comp_single_map_subtype_insert_map_subtype
+    (S T : Finset {b // b ≠ a}) :
+    proj (insert a (T.map (Embedding.subtype _))) ∘ₗ coneTotal (-H₀).total H₁.total F.total ∘ₗ
+        single R C (S.map (Embedding.subtype _)) =
+      F.arrow S T := by
+  rw [← Hom.proj_comp_total_comp_single]
+  ext x
+  simp [coneTotal, -vertexEquivProd_apply, vertexEquivProd_single_map_subtype,
+    -Hom.proj_comp_total_comp_single]
+
+/-- From the `1`-face to the `0`-face, the components of the cone of `F` vanish. -/
+private theorem proj_comp_coneTotal_comp_single_insert_map_subtype_map_subtype
+    (S T : Finset {b // b ≠ a}) :
+    proj (T.map (Embedding.subtype _)) ∘ₗ coneTotal (-H₀).total H₁.total F.total ∘ₗ
+        single R C (insert a (S.map (Embedding.subtype _))) = 0 := by
+  ext x
+  simp [coneTotal, -vertexEquivProd_apply, vertexEquivProd_single_insert_map_subtype]
+
+/-- Within the `1`-face, the components of the cone of `F` are the arrows of `H₁`. -/
+private theorem proj_comp_coneTotal_comp_single_insert_map_subtype_insert_map_subtype
+    (S T : Finset {b // b ≠ a}) :
+    proj (insert a (T.map (Embedding.subtype _))) ∘ₗ coneTotal (-H₀).total H₁.total F.total ∘ₗ
+        single R C (insert a (S.map (Embedding.subtype _))) =
+      H₁.arrow S T := by
+  rw [← proj_comp_total_comp_single]
+  ext x
+  simp [coneTotal, -vertexEquivProd_apply, vertexEquivProd_single_insert_map_subtype,
+    -proj_comp_total_comp_single]
 
 /-- **The hypercube of a map of hypercubes.** Given hypercubes `H₀` and `H₁` in the directions
 other than `a`, on the modules at the vertices `↑S` and `a ↑S` respectively, and a map `F` from
@@ -422,21 +432,19 @@ noncomputable def ofFaceMap : ChainHypercube R C :=
         obtain ⟨T | T, rfl⟩ := (subtypeNeSumEquiv a).surjective T <;>
         simp only [subtypeNeSumEquiv_inl, subtypeNeSumEquiv_inr] at hST
       · rw [subtypeNeSumEquiv_inl, subtypeNeSumEquiv_inl,
-          proj_comp_coneTotal_comp_single_map_subtype_map_subtype, proj_comp_total_comp_single,
-          arrow_neg, neg_neg, H₀.arrow_eq_zero (by simpa using hST)]
+          proj_comp_coneTotal_comp_single_map_subtype_map_subtype,
+          H₀.arrow_eq_zero (by simpa using hST)]
       · rw [subtypeNeSumEquiv_inl, subtypeNeSumEquiv_inr,
           proj_comp_coneTotal_comp_single_map_subtype_insert_map_subtype,
-          Hom.proj_comp_total_comp_single, F.arrow_eq_zero (by simpa using hST)]
+          F.arrow_eq_zero (by simpa using hST)]
       · rw [subtypeNeSumEquiv_inr, subtypeNeSumEquiv_inl,
           proj_comp_coneTotal_comp_single_insert_map_subtype_map_subtype]
       · rw [subtypeNeSumEquiv_inr, subtypeNeSumEquiv_inr,
           proj_comp_coneTotal_comp_single_insert_map_subtype_insert_map_subtype,
-          proj_comp_total_comp_single,
           H₁.arrow_eq_zero (insert_map_subtype_subset_insert_map_subtype_iff.not.1 hST)])
-    (LinearMap.ext fun x ↦ by
-      simpa [coneTotal] using congr((vertexEquivProd R C a).symm
-        ($(mappingCone_comp_self F.total (-H₀).total_comp_total H₁.total_comp_total
-          F.total_comm.symm) (vertexEquivProd R C a x))))
+    (by
+      rw [coneTotal_comp_coneTotal, mappingCone_comp_self F.total (-H₀).total_comp_total
+        H₁.total_comp_total F.total_comm.symm, LinearMap.zero_comp, LinearMap.comp_zero])
 
 /-- **The total complex of the hypercube of a map is its mapping cone**: under the splitting along
 `a`, the total differential of `ofFaceMap F` is the mapping cone `(m, n) ↦ (D⁰ m, F m + D¹ n)` of
@@ -451,16 +459,14 @@ theorem total_ofFaceMap :
 theorem arrow_ofFaceMap_map_subtype_map_subtype (S T : Finset {b // b ≠ a}) :
     (ofFaceMap F).arrow (S.map (Embedding.subtype _)) (T.map (Embedding.subtype _)) =
       H₀.arrow S T := by
-  rw [ofFaceMap, arrow_ofTotal, proj_comp_coneTotal_comp_single_map_subtype_map_subtype,
-    proj_comp_total_comp_single, arrow_neg, neg_neg]
+  rw [ofFaceMap, arrow_ofTotal, proj_comp_coneTotal_comp_single_map_subtype_map_subtype]
 
 /-- From the `0`-face to the `1`-face, the arrows of `ofFaceMap F` are the components of `F`. -/
 @[simp]
 theorem arrow_ofFaceMap_map_subtype_insert_map_subtype (S T : Finset {b // b ≠ a}) :
     (ofFaceMap F).arrow (S.map (Embedding.subtype _)) (insert a (T.map (Embedding.subtype _))) =
       F.arrow S T := by
-  rw [ofFaceMap, arrow_ofTotal, proj_comp_coneTotal_comp_single_map_subtype_insert_map_subtype,
-    Hom.proj_comp_total_comp_single]
+  rw [ofFaceMap, arrow_ofTotal, proj_comp_coneTotal_comp_single_map_subtype_insert_map_subtype]
 
 /-- Within the `1`-face, the arrows of `ofFaceMap F` are those of `H₁`. -/
 @[simp]
@@ -469,8 +475,7 @@ theorem arrow_ofFaceMap_insert_map_subtype_insert_map_subtype (S T : Finset {b /
         (insert a (T.map (Embedding.subtype _))) =
       H₁.arrow S T := by
   rw [ofFaceMap, arrow_ofTotal,
-    proj_comp_coneTotal_comp_single_insert_map_subtype_insert_map_subtype,
-    proj_comp_total_comp_single]
+    proj_comp_coneTotal_comp_single_insert_map_subtype_insert_map_subtype]
 
 /-- The `0`-face of `ofFaceMap F` in the direction `a` is `H₀`. -/
 @[simp]
