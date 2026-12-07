@@ -32,10 +32,8 @@ Gauss sum and the Gram-matrix determinant is real, the fourth power of
 On the diagonal the kernel is the Fourier series
 `∑ l, χ (l)⁻¹ exp (-B (l, l) / 2) exp (2πi E (l, x))`
 (`TauCeti.IsHermitianAction.poincareKernel_self_eq_tsum`). Its nontrivial characters have mean `0`
-for every translation-invariant measure on `V ⧸ L`
-(`TauCeti.IsHermitianAction.integral_circleExp_riemannForm_eq_zero`), so the mean of the kernel on
-the diagonal is its constant coefficient `1`
-(`TauCeti.IsHermitianAction.integral_poincareKernel_self`).
+for every translation-invariant measure on `V ⧸ L`, so the mean of the kernel on the diagonal is
+its constant coefficient `1` (`TauCeti.IsHermitianAction.integral_poincareKernel_self`).
 
 ## Provenance
 
@@ -45,7 +43,7 @@ using `TauCeti.IsHermitianAction`, `TauCeti.IsHermitianAction.gramMatrix`, and
 `TauCeti.integral_cexp_neg_star_dotProduct_mulVec`.
 The diagonal mean is adapted from `New.IsAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean`
 (`grh/src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`, same repository and commit), proved
-here by integrating characters against a Haar measure on `V ⧸ L`.
+here by integrating characters against a translation-invariant probability measure on `V ⧸ L`.
 -/
 
 public section
@@ -231,49 +229,9 @@ variable {V R : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule
 
 include h
 
-/-- On the diagonal the Poincaré kernel is a Fourier series on `V ⧸ L`:
-`K (x, x) = ∑' l, χ (l)⁻¹ exp (-B (l, l) / 2) exp (2πi E (l, x))`. -/
-theorem poincareKernel_self_eq_tsum (x : V) :
-    h.poincareKernel x x = ∑' l : L, (h.appellHumbertData.semichar l : ℂ)⁻¹ *
-      exp (-(B l l / 2)) * Circle.exp (2 * π * h.appellHumbertData.riemannForm l x) := by
-  rw [poincareKernel_eq_tsum]
-  refine tsum_congr fun l ↦ ?_
-  -- `B (x, l) - B (l, x) = 2πi E (l, x)`
-  have hsub := h.apply_sub_apply_eq (l : V) x
-  rw [Circle.coe_exp, sub_self, zero_add, mul_assoc, ← exp_add]
-  congr 2
-  push_cast
-  linear_combination hsub
-
-/-- **Nontrivial characters of `V ⧸ L` have mean `0`**: for `0 ≠ l ∈ L`, a translation-invariant
-measure `ν` on `V ⧸ L` and the descent `ψ` of `x ↦ exp (2πi E (l, x))`, `∫ q, ψ q ∂ν = 0`. -/
-theorem integral_circleExp_riemannForm_eq_zero [FiniteDimensional ℂ V] [DiscreteTopology L]
-    [MeasurableSpace V] [BorelSpace V]
-    (ν : Measure (V ⧸ L.toAddSubgroup)) [ν.IsAddLeftInvariant] {l : L} (hl : l ≠ 0)
-    {ψ : V ⧸ L.toAddSubgroup → ℂ}
-    (hψ : ∀ x : V, ψ x = Circle.exp (2 * π * h.appellHumbertData.riemannForm l x)) :
-    ∫ q, ψ q ∂ν = 0 := by
-  set E := h.appellHumbertData.riemannForm
-  -- translating by `y` with `E (l, y) = 1 / 2` changes the sign of `ψ`
-  obtain ⟨v, hv⟩ : ∃ v, E l v ≠ 0 := by
-    by_contra! hzero
-    exact hl (Subtype.ext (h.isPositive.nondegenerate.1 _ hzero))
-  set y : V := (2 * E l v)⁻¹ • v
-  have hshift (q : V ⧸ L.toAddSubgroup) : ψ ((y : V ⧸ L.toAddSubgroup) + q) = -ψ q := by
-    induction q using QuotientAddGroup.induction_on with | H x => ?_
-    rw [← QuotientAddGroup.mk_add, hψ, hψ, map_add, mul_add,
-      Circle.exp_add, Circle.coe_mul, Circle.coe_exp]
-    simp only [y, map_smul, smul_eq_mul]
-    rw [show 2 * π * ((2 * E l v)⁻¹ * E l v) = π by field_simp, exp_pi_mul_I, neg_one_mul]
-  have := integral_add_left_eq_self ψ (μ := ν) (y : V ⧸ L.toAddSubgroup)
-  simp only [hshift, integral_neg] at this
-  linear_combination -this / 2
-
 /-- **The Poincaré kernel has mean `1` on the diagonal**: for a Hermitian action on a
 finite-dimensional complex torus `V ⧸ L`, a translation-invariant probability measure `ν` on
-`V ⧸ L` and the descent `Φ` of `x ↦ K (x, x)`, the mean `∫ q, Φ q ∂ν` is `1`. The Fourier series
-`TauCeti.IsHermitianAction.poincareKernel_self_eq_tsum` is integrated term by term; its constant
-coefficient is `1`, and the other characters have mean `0`. -/
+`V ⧸ L` and the descent `Φ` of `x ↦ K (x, x)`, the mean `∫ q, Φ q ∂ν` is `1`. -/
 theorem integral_poincareKernel_self [FiniteDimensional ℂ V] [DiscreteTopology L]
     [MeasurableSpace V] [BorelSpace V] (ν : Measure (V ⧸ L.toAddSubgroup))
     [ν.IsAddLeftInvariant] [IsProbabilityMeasure ν] {Φ : V ⧸ L.toAddSubgroup → ℂ}
@@ -282,21 +240,34 @@ theorem integral_poincareKernel_self [FiniteDimensional ℂ V] [DiscreteTopology
   set D := h.appellHumbertData
   -- the character `x ↦ exp (2πi E (l, x))` is `L`-periodic, so it descends to `ψ l` on `V ⧸ L`
   let e (l : L) (x : V) : Circle := Circle.exp (2 * π * D.riemannForm l x)
-  have he_per (l : L) (x : V) {m : V} (hm : m ∈ L) : e l (x + m) = e l x := by
-    obtain ⟨n, hn⟩ := D.exists_riemannForm_eq_intCast l ⟨m, hm⟩
-    simp only [e, map_add, mul_add, Circle.exp_add, mul_eq_left, hn]
-    exact Circle.exp_two_pi_mul_int n
+  have he_add (l : L) (x y : V) : e l (x + y) = e l x * e l y := by
+    simp only [e, map_add, mul_add, Circle.exp_add]
   let ψ (l : L) (q : V ⧸ L.toAddSubgroup) : Circle := Quotient.liftOn' q (e l) fun x y hxy ↦ by
-    simpa using (he_per l x (QuotientAddGroup.leftRel_apply.mp hxy)).symm
+    obtain ⟨m, hm⟩ : ∃ m : L, y = x + m := ⟨⟨_, QuotientAddGroup.leftRel_apply.mp hxy⟩, by simp⟩
+    rw [hm, he_add, show e l m = 1 from D.circleExp_two_pi_mul_riemannForm_eq_one l m, mul_one]
   have hψ_meas (l : L) : Measurable fun q ↦ (ψ l q : ℂ) :=
     measurable_from_quotient.2 (by fun_prop : Continuous fun x : V ↦ (e l x : ℂ)).measurable
+  -- a nontrivial character changes sign under translation by `y` with `E (l, y) = 1 / 2`
+  have hψ_int (l : L) (hl : l ≠ 0) : ∫ q, (ψ l q : ℂ) ∂ν = 0 := by
+    obtain ⟨v, hv⟩ : ∃ v, D.riemannForm l v ≠ 0 := by
+      by_contra! hzero
+      exact hl (Subtype.ext (h.isPositive.nondegenerate.1 _ hzero))
+    set g : V := (2 * D.riemannForm l v)⁻¹ • v
+    have hg : (e l g : ℂ) = -1 := by
+      have hy : 2 * π * D.riemannForm l g = π := by
+        rw [map_smul, smul_eq_mul]
+        field_simp
+      rw [Circle.coe_exp, hy, exp_pi_mul_I]
+    refine integral_eq_zero_of_add_left_eq_neg (g := (g : V ⧸ L.toAddSubgroup)) fun q ↦ ?_
+    induction q using QuotientAddGroup.induction_on with | H x => ?_
+    rw [← QuotientAddGroup.mk_add]
+    change (e l (g + x) : ℂ) = -(e l x : ℂ) -- `ψ l` is `e l` on classes, by `Quotient.liftOn'`
+    rw [he_add, Circle.coe_mul, hg, neg_one_mul]
   -- `Φ` is the Fourier series with coefficients `a l = χ (l)⁻¹ exp (-B (l, l) / 2)`
   let a (l : L) : ℂ := (D.semichar l : ℂ)⁻¹ * exp (-(B l l / 2))
   have hΦ_eq (q : V ⧸ L.toAddSubgroup) : Φ q = ∑' l, a l * ψ l q := by
     induction q using QuotientAddGroup.induction_on with
     | H x => exact (hΦ x).trans (h.poincareKernel_self_eq_tsum x)
-  have ha_sum : Summable fun l ↦ ‖a l‖ := by
-    simpa [a, D] using h.isPositive.summable_norm_semichar_inv_mul_exp
   have hint (l : L) : Integrable (fun q ↦ a l * ψ l q) ν :=
     .of_bound ((hψ_meas l).const_mul _).aestronglyMeasurable ‖a l‖ (.of_forall fun q ↦ by simp)
   -- `L` is discrete in a second countable space, hence countable
@@ -304,9 +275,9 @@ theorem integral_poincareKernel_self [FiniteDimensional ℂ V] [DiscreteTopology
   have hψ_zero (q : V ⧸ L.toAddSubgroup) : ψ 0 q = 1 := by
     induction q using QuotientAddGroup.induction_on with | H x => simp [ψ, e]
   simp_rw [hΦ_eq]
-  rw [← integral_tsum_of_summable_integral_norm hint (by simpa [integral_const] using ha_sum),
-    tsum_eq_single 0 fun l hl ↦ by
-      rw [integral_const_mul, h.integral_circleExp_riemannForm_eq_zero ν hl fun _ ↦ rfl, mul_zero]]
+  rw [← integral_tsum_of_summable_integral_norm hint (by
+      simpa [a, D, integral_const] using h.isPositive.summable_norm_semichar_inv_mul_exp),
+    tsum_eq_single 0 fun l hl ↦ by rw [integral_const_mul, hψ_int l hl, mul_zero]]
   simp [a, hψ_zero]
 
 end TauCeti.IsHermitianAction
