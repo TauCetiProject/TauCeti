@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Filtration
 public import TauCeti.Algebra.Homology.DG.Twisted.Continuation
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Algebra.Ring.NegOnePow
@@ -25,7 +26,9 @@ generator to its image (`TauCeti.RowFiniteContinuationCocycle.ofMapDomain`), whi
 vectors. Tensoring
 with a DG right module gives continuation maps on finite-support coefficient vectors. These
 maps preserve total degree and commute with the twisted coefficient differentials. This is
-ordinary tensor functoriality, not a claim that the twisted modules are resolutions.
+ordinary tensor functoriality, not a claim that the twisted modules are resolutions. When no
+entry of the cocycle strictly increases the index, the coefficient map preserves the index
+filtration (`TauCeti.RowFiniteContinuationCocycle.coefficientMap_mem_rowFiniteIndexFiltration`).
 
 The generator equation uses `rowFiniteTwistedDifferential`, which includes the Koszul signs.
 The theorem `RowFiniteContinuationCocycle.continuation_iff` expands it into the usual signed
@@ -363,6 +366,23 @@ theorem linearEquivFunOnFinite_coefficientMap [Fintype P] [Finite Q] (f : P →�
     ext y
     rw [continuationMap_single_apply]
     exact coefficientMap_single_apply ν x α y
+
+/-- A row-finite continuation cocycle with no entries strictly increasing the index sends
+coefficient vectors carried by generators of index at most `p` to coefficient vectors carried by
+generators of index at most `p`. -/
+theorem coefficientMap_mem_rowFiniteIndexFiltration (hν : ∀ x y, indP x < indQ y → ν.ν x y = 0)
+    {p : ℤ} {f : P →₀ M} (hf : f ∈ rowFiniteIndexFiltration (R := R) indP p) :
+    ν.coefficientMap f ∈ rowFiniteIndexFiltration (R := R) indQ p := by
+  rw [mem_rowFiniteIndexFiltration_iff] at hf ⊢
+  intro y hy
+  conv_lhs => rw [← Finsupp.sum_single f]
+  rw [map_finsuppSum, Finsupp.sum_apply]
+  refine Finset.sum_eq_zero fun x _ ↦ ?_
+  dsimp only
+  rw [coefficientMap_single_apply]
+  by_cases hx : p < indP x
+  · rw [hf x hx, smul_zero]
+  · rw [hν x y (by omega), MulOpposite.op_zero, zero_smul]
 
 variable {ℳ : ℤ → Submodule R M}
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
