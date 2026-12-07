@@ -251,9 +251,11 @@ def pontryaginDualQuotientEquivAnnihilator
       rw [quotientCharacterEquiv_coe, quotientCharacterEquiv_coe,
         quotientCharacterEquiv_coe]
       exact map_mul _ χ ψ
-    continuous_toFun := ((PontryaginDual.map (quotientMkContinuousMonoidHom H)).continuous.subtype_mk
-      (fun χ ↦ (quotientCharacterEquiv_coe H χ) ▸ (quotientCharacterEquiv H χ).property)).congr
-        fun χ ↦ Subtype.ext (quotientCharacterEquiv_coe H χ).symm
+    continuous_toFun :=
+      ((PontryaginDual.map (quotientMkContinuousMonoidHom H)).continuous.subtype_mk
+        (fun χ ↦ (quotientCharacterEquiv_coe H χ) ▸
+          (quotientCharacterEquiv H χ).property)).congr
+            fun χ ↦ Subtype.ext (quotientCharacterEquiv_coe H χ).symm
     continuous_invFun := (continuous_quotientLift_of_compactLifts H hcompact).congr fun χ ↦
       (quotientCharacterEquiv_symm H χ).symm }
 
