@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
+import TauCeti.Topology.MetricSpace.Arclength.Basic
 
 /-!
 # Total variation and the metric speed of absolutely continuous curves
@@ -15,6 +16,12 @@ import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 The total variation of an absolutely continuous metric-valued curve equals the integral of its
 metric derivative. For curves in finite-dimensional real normed spaces this identifies total
 variation with the integral of the norm of the canonical derivative.
+
+A curve of bounded variation is absolutely continuous exactly when its variation clock
+`t ↦ variationOnFromTo γ (Icc a b) a t + (t - a)` is
+(`BoundedVariationOn.absolutelyContinuousOnInterval_iff_variationOnFromTo_add_sub`). Since the
+clock has a 1-Lipschitz inverse along which the curve is 1-Lipschitz, every absolutely continuous
+curve is a Lipschitz curve composed with an absolutely continuous increasing change of parameter.
 -/
 
 public section
@@ -175,3 +182,39 @@ theorem integral_norm_deriv_eq_eVariationOn_toReal
 end NormedSpace
 
 end AbsolutelyContinuousOnInterval
+
+namespace BoundedVariationOn
+
+variable {X : Type*} [PseudoMetricSpace X] {γ : ℝ → X} {a b : ℝ}
+
+/-- A curve of bounded variation on `[a, b]` is absolutely continuous there exactly when its
+variation clock `t ↦ variationOnFromTo γ (Icc a b) a t + (t - a)` is. By
+`BoundedVariationOn.exists_lipschitzOnWith_one_comp_inverse_variationOnFromTo_add_sub`, an
+absolutely continuous curve is therefore a 1-Lipschitz curve composed with an absolutely
+continuous, strictly increasing change of parameter. -/
+theorem absolutelyContinuousOnInterval_iff_variationOnFromTo_add_sub
+    (hγ : BoundedVariationOn γ (Icc a b)) (hab : a ≤ b) :
+    AbsolutelyContinuousOnInterval γ a b ↔
+      AbsolutelyContinuousOnInterval (fun t ↦ variationOnFromTo γ (Icc a b) a t + (t - a)) a b := by
+  have hshift : AbsolutelyContinuousOnInterval (fun t : ℝ ↦ t - a) a b :=
+    (LipschitzOnWith.mk_one fun x _ y _ ↦ (dist_sub_right x y a).le).absolutelyContinuousOnInterval
+  refine ⟨fun h ↦ h.absolutelyContinuousOnInterval_variationOnFromTo_Icc.fun_add hshift,
+    fun h ↦ ?_⟩
+  have hτ : ContinuousOn (fun t ↦ variationOnFromTo γ (Icc a b) a t + (t - a)) (Icc a b) := by
+    simpa only [uIcc_of_le hab] using h.continuousOn
+  -- Continuity of the clock gives continuity of cumulative variation, hence of the curve.
+  have hV : ContinuousOn (fun t ↦ variationOnFromTo γ (Icc a b) a t + (t - a) - (t - a))
+      (Icc a b) := hτ.sub (continuousOn_id.sub continuousOn_const)
+  simp only [add_sub_cancel_right] at hV
+  have hcont : ContinuousOn γ (Icc a b) := fun t ht ↦
+    (hγ.locallyBoundedVariationOn.continuousWithinAt_variationOnFromTo_iff
+      (left_mem_Icc.mpr hab) ht).mp (hV t ht)
+  obtain ⟨σ, -, hστ, -, -, hLip⟩ :=
+    hγ.exists_lipschitzOnWith_one_comp_inverse_variationOnFromTo_add_sub hcont
+  refine (hLip.comp_absolutelyContinuousOnInterval ?_ h).congr fun t ht ↦ ?_
+  · rw [uIcc_of_le hab, ← hγ.image_variationOnFromTo_add_sub_Icc hcont]
+    exact mapsTo_image _ _
+  · rw [uIcc_of_le hab] at ht
+    exact congrArg γ (hστ ht)
+
+end BoundedVariationOn

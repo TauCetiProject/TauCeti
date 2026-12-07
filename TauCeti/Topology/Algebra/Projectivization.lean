@@ -53,6 +53,8 @@ of projective space.
   `V ≃SL[σ] W` induces a homeomorphism `ℙ K V ≃ₜ ℙ L W`.
 * `Projectivization.continuousAt_linearProjection`: the map induced by a linear map depends
   jointly continuously on the linear map and the point, where it is defined.
+* `Projectivization.continuous_map_family`: the maps induced by a jointly continuous family of
+  injective linear maps depend jointly continuously on the parameter and the point.
 * `Projectivization.mk'_eq_mk'_iff_forall_strongDual`: when continuous linear forms separate
   points, two nonzero vectors span the same line iff all the `2 × 2` minors
   `f v * g w - f w * g v` vanish.
@@ -228,6 +230,19 @@ theorem continuousAt_linearProjection {T W : Type*} [TopologicalSpace T] [AddCom
   refine (continuous_mk (K := K) (hGv.comp continuous_subtypeVal) fun x : U ↦ x.property).congr
     fun x ↦ ?_
   simp [mk'_eq_mk, linearProjection_mk _ _ x.property]
+
+/-- **Families of maps induced on projective spaces.** For injective linear maps `f t : V → W`
+such that `f t v` depends jointly continuously on `t` and `v`, the map `(t, [v]) ↦ [f t v]` is
+continuous on `T × ℙ K V`, provided scalar multiplication by units of `K` is continuous on `V`. -/
+theorem continuous_map_family {T W : Type*} [TopologicalSpace T] [AddCommGroup W] [Module K W]
+    [TopologicalSpace W] {f : T → V →ₗ[K] W} (hf : ∀ t, Function.Injective (f t))
+    (hc : Continuous fun p : T × V ↦ f p.1 p.2) :
+    Continuous fun p : T × ℙ K V ↦ map (f p.1) (hf p.1) p.2 := by
+  rw [(IsOpenQuotientMap.id.prodMap isOpenQuotientMap_mk').isQuotientMap.continuous_iff]
+  -- On representatives the map is `(t, v) ↦ [f t v]`.
+  refine (continuous_mk (hc.comp (continuous_fst.prodMk (continuous_subtypeVal.comp
+    continuous_snd))) fun x ↦ (map_ne_zero_iff _ (hf x.1)).2 x.2.property).congr fun x ↦ ?_
+  simp [mk'_eq_mk, map_mk]
 
 /-- Projective space is second countable when the vector space is. -/
 instance instSecondCountableTopology [SecondCountableTopology V] :

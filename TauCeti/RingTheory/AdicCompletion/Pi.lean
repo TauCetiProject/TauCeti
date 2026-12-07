@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Divisibility.Prod
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
+public import TauCeti.LinearAlgebra.Pi.Blocks
 import TauCeti.LinearAlgebra.SModEq.Basic
 
 /-!
@@ -39,6 +40,9 @@ element or a Cauchy sequence of `A j` may be placed in the `j`-th coordinate.
   products.
 * `AdicCompletion.map_inl_map_fst_add_map_inr_map_snd`: an element of the completion of a binary
   product `M × N` is the sum of the images of its completed components.
+* `AdicCompletion.pi_comp_map_ofBlocks`: under `AdicCompletion.pi`, the completion of a map between
+  finite products assembled from blocks (`LinearMap.ofBlocks`) is assembled from the completed
+  blocks.
 * `TauCeti.exists_forall_sub_mem_pow`: an `I`-adically Cauchy sequence of coordinate families over
   a precomplete ring, with consecutive terms congruent modulo `I ^ m`, has a limit. Its proof reads
   `I`-adic congruence in the ring as membership of the difference with
@@ -122,6 +126,21 @@ theorem AdicCompletion.map_inl_map_fst_add_map_inr_map_snd {M N : Type*} [AddCom
     ext <;> simp
   rw [map_comp_apply, map_comp_apply, ← LinearMap.add_apply, ← map_add, h, map_id,
     LinearMap.id_apply]
+
+/-- **Completion of a map assembled from blocks.** For a map `LinearMap.ofBlocks f` between finite
+products assembled from blocks `f i j : φ i → ψ j`, the comparison `AdicCompletion.pi` of the
+completion of a product with the product of the completions carries the completion of the map to
+the map assembled from the completed blocks `AdicCompletion.map I (f i j)`. -/
+theorem AdicCompletion.pi_comp_map_ofBlocks {ι κ : Type*} [Fintype ι] {φ : ι → Type*}
+    {ψ : κ → Type*} [∀ i, AddCommGroup (φ i)] [∀ i, Module R (φ i)] [∀ j, AddCommGroup (ψ j)]
+    [∀ j, Module R (ψ j)] (f : ∀ i j, φ i →ₗ[R] ψ j) :
+    pi I ψ ∘ₗ map I (LinearMap.ofBlocks f) =
+      LinearMap.ofBlocks (fun i j ↦ map I (f i j)) ∘ₗ pi I φ := by
+  refine LinearMap.ext fun x ↦ funext fun j ↦ ?_
+  -- The `j`-th block row of `LinearMap.ofBlocks f` is `∑ i, f i j ∘ₗ proj i`.
+  have hj : LinearMap.proj j ∘ₗ LinearMap.ofBlocks f = ∑ i, f i j ∘ₗ LinearMap.proj i :=
+    LinearMap.ext fun y ↦ by simp
+  simp [pi, map_comp_apply, hj, LinearMap.sum_apply]
 
 namespace TauCeti
 

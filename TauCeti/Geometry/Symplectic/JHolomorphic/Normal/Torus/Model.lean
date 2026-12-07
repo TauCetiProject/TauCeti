@@ -59,6 +59,8 @@ nonconstant projection to `C`.
   `TauCeti.FlatLine.isPseudoholomorphic_mk_smoothNormalModelStructure`,
   `TauCeti.FlatLine.eq_smoothNormalModelStructure_iff`: the orbit projection is pseudoholomorphic,
   and this characterizes the structure.
+* `TauCeti.FlatLine.isPseudoholomorphicAt_mk_comp_iff`: a differentiable map into `ℂ × ℂ` is a
+  `J_N`-curve exactly when its composite with the orbit projection is one.
 * `TauCeti.FlatLine.smoothNormalModelStructure_zero`: for vanishing coefficients it is the complex
   structure of the flat line.
 * `TauCeti.FlatLine.isPseudoholomorphic_proj_smoothNormalModelStructure`: the projection to the
@@ -175,6 +177,22 @@ theorem isPseudoholomorphic_mk_smoothNormalModelStructure :
       (Quotient.mk (AddAction.orbitRel (FlatLineLattice ψ) (ℂ × ℂ))) :=
   isPseudoholomorphic_descend _ _ _ _
 
+/-- **Curves in `ℂ × ℂ` through the orbit projection.** A map `v` into `ℂ × ℂ`, differentiable at
+`x`, is pseudoholomorphic at `x` for `J_N` on `ℂ × ℂ` exactly when its composite with the orbit
+projection is pseudoholomorphic at `x` for the normal model structure of the flat line: the orbit
+projection is a pseudoholomorphic local diffeomorphism. -/
+theorem isPseudoholomorphicAt_mk_comp_iff {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+    [ChartedSpace H M] [IsManifold I ∞ M] {j : SmoothAlmostComplexStructure I M}
+    {v : M → ℂ × ℂ} {x : M} (hv : MDifferentiableAt I 𝓘(ℝ, ℂ × ℂ) v x) :
+    IsPseudoholomorphicAt j (smoothNormalModelStructure hν hμ hνL hμL)
+        (Quotient.mk (AddAction.orbitRel (FlatLineLattice ψ) (ℂ × ℂ)) ∘ v) x ↔
+      IsPseudoholomorphicAt j (TauCeti.smoothNormalModelStructure hν hμ) v x :=
+  have hmk :=
+    (isPseudoholomorphic_mk_smoothNormalModelStructure hν hμ hνL hμL).isPseudoholomorphicAt (v x)
+  ⟨fun h ↦ h.of_comp hmk (isLocalDiffeomorph_mk.isInvertible_mfderiv (by simp) _).injective hv,
+    hmk.comp⟩
+
 /-- The normal model structure is the only almost complex structure on the flat line for which the
 orbit projection is pseudoholomorphic from `J_N` on `ℂ × ℂ`. -/
 theorem eq_smoothNormalModelStructure_iff
@@ -263,14 +281,12 @@ theorem apply_eq_of_isPseudoholomorphicAt_smoothNormalModelStructure_of_proj_eq
   set v : C → ℂ × ℂ := fun c'' ↦ (z₀, fiberCoord z₀ (u c''))
   have hqv (c'' : C) : Quotient.mk _ (v c'') = u c'' := mk_fiberCoord (hb c'')
   have hv : ContMDiff I' 𝓘(ℝ, ℂ × ℂ) ∞ v := fun c'' ↦
-    contMDiffAt_const.prodMk_space (contMDiffAt_fiberCoord (hu c'') (.of_forall hb))
+    contMDiffAt_const.prodMk_space
+      (contMDiffAt_fiberCoord (z := fun _ ↦ z₀) (hu c'') continuousAt_const (.of_forall hb))
   -- The lift is a `J_N`-curve, since the orbit projection is a pseudoholomorphic immersion.
   have hvhol (c'' : C) : IsPseudoholomorphicAt j (TauCeti.smoothNormalModelStructure hν hμ) v c'' :=
-    IsPseudoholomorphicAt.of_comp (v := Quotient.mk _)
+    (isPseudoholomorphicAt_mk_comp_iff hν hμ hνL hμL ((hv c'').mdifferentiableAt (by simp))).1
       (by simpa only [comp_def, hqv] using hhol c'')
-      ((isPseudoholomorphic_mk_smoothNormalModelStructure hν hμ hνL hμL).isPseudoholomorphicAt _)
-      (isLocalDiffeomorph_mk.isInvertible_mfderiv (by simp) _).injective
-      ((hv c'').mdifferentiableAt (by simp))
   rw [← hqv c, ← hqv c',
     TauCeti.apply_eq_of_isPseudoholomorphicAt_smoothNormalModelStructure hν hμ hv ho hvhol c c']
 

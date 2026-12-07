@@ -19,7 +19,8 @@ The determinant of a square matrix is a polynomial in its entries, so a matrix-v
 entries are `C^n` has a `C^n` determinant. This is the `C^n` counterpart of Mathlib's
 `Continuous.matrix_det`, and holds at every regularity, including analytic regularity, globally
 (`ContDiff.matrix_det`), on a set (`ContDiffOn.matrix_det`) and at a point
-(`ContDiffAt.matrix_det`).
+(`ContDiffAt.matrix_det`); for analytic entries the determinant is analytic
+(`AnalyticAt.matrix_det`).
 
 Each entry of the adjugate is the determinant of a matrix whose entries are entries of the
 original matrix or constants, so the adjugate of such a map again has `C^n` entries
@@ -62,6 +63,14 @@ theorem ContDiffAt.matrix_det {M : E → Matrix ι ι 𝔸} {x : E}
 theorem ContDiff.matrix_det {M : E → Matrix ι ι 𝔸} (hM : ∀ i j, ContDiff 𝕜 n fun x ↦ M x i j) :
     ContDiff 𝕜 n fun x ↦ (M x).det :=
   contDiffOn_univ.1 (ContDiffOn.matrix_det fun i j ↦ (hM i j).contDiffOn)
+
+/-- A matrix-valued map whose entries are analytic at a point has a determinant which is analytic
+there, the analytic counterpart of `ContDiffAt.matrix_det`. No completeness is needed. -/
+theorem AnalyticAt.matrix_det {M : E → Matrix ι ι 𝔸} {x : E}
+    (hM : ∀ i j, AnalyticAt 𝕜 (fun y ↦ M y i j) x) : AnalyticAt 𝕜 (fun y ↦ (M y).det) x := by
+  simp_rw [Matrix.det_apply']
+  exact Finset.analyticAt_fun_sum _ fun σ _ ↦
+    analyticAt_const.mul (Finset.analyticAt_fun_prod _ fun i _ ↦ hM _ _)
 
 /-- A matrix-valued map whose entries are `C^n` on a set has an adjugate whose entries are `C^n`
 there. -/

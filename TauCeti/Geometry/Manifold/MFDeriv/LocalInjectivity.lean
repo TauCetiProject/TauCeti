@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Analysis.Calculus.ContDiff.LocalInjectivity
+import TauCeti.Geometry.Manifold.ExtChartAt.PuncturedNhds
 
 /-!
 # Local injectivity of maps with injective manifold derivative
@@ -105,12 +106,8 @@ theorem eventually_ne_of_mfderiv_injective (hinj : Injective (mfderiv I J f x)) 
   -- `extChartAt I x x`, as it is injective on its source.
   have hsrc : ∀ᶠ z in 𝓝[≠] x, z ∈ (extChartAt I x).source :=
     nhdsWithin_le_nhds (extChartAt_source_mem_nhds x)
-  have ht : Tendsto (extChartAt I x) (𝓝[≠] x) (𝓝[range I \ {extChartAt I x x}] extChartAt I x x) :=
-    tendsto_nhdsWithin_iff.2 ⟨(continuousAt_extChartAt x).tendsto.mono_left nhdsWithin_le_nhds, by
-      filter_upwards [self_mem_nhdsWithin, hsrc] with z hzx hzs
-      exact ⟨extChartAt_target_subset_range x ((extChartAt I x).map_source hzs),
-        fun hz ↦ hzx ((extChartAt I x).injOn hzs (mem_extChartAt_source x) hz)⟩⟩
-  filter_upwards [ht.eventually h, hsrc] with z hz hzs hfz
+  filter_upwards [(tendsto_extChartAt_nhdsWithin_range_sdiff_singleton x).eventually h, hsrc]
+    with z hz hzs hfz
   refine hz ?_
   simp only [writtenInExtChartAt, comp_apply, (extChartAt I x).left_inv hzs,
     (extChartAt I x).left_inv (mem_extChartAt_source x), hfz]

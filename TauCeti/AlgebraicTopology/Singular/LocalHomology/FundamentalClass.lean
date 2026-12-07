@@ -98,6 +98,8 @@ homology isomorphism directly, without requiring Poincaré duality.
   orientation is the negated fundamental class.
 * `TauCeti.HomologicalOrientation.mapFundamentalClass_eq_of_homotopic`: homotopic maps carry the
   fundamental class to the same class.
+* `TauCeti.HomologicalOrientation.mapFundamentalClass_const`: in positive dimension, constant maps
+  carry the fundamental class to zero.
 * `TauCeti.HomologicalOrientation.singularHomologyπ_mapFundamentalClass`: the image of `f_*[M]`
   in `Hₙ(X, X ∖ X; ℤ)` is the image of the fundamental class along `M` under the map of pairs `f`.
 * `TauCeti.HomologicalOrientation.mapFundamentalClass_comap`: a homeomorphism carries the
@@ -552,6 +554,14 @@ theorem mapFundamentalClass_eq_of_homotopic {f g : C(M, X)} (h : f.Homotopic g) 
   congr 2
   exact h.homologyMap_eq _ n
 
+/-- **Constant maps carry the fundamental class to zero** in positive dimension: a constant map
+factors through a point, whose homology vanishes in positive degrees. -/
+@[simp]
+theorem mapFundamentalClass_const (hn₀ : n ≠ 0) (x : X) :
+    o.mapFundamentalClass hn (ContinuousMap.const M x) = 0 := by
+  rw [mapFundamentalClass_def, singularHomologyFunctor_map_const_eq_zero _ x hn₀]
+  exact LinearMap.zero_apply _
+
 /-- Reversing the orientation negates the image of the fundamental class. -/
 @[simp]
 theorem mapFundamentalClass_neg (f : C(M, X)) :
@@ -792,6 +802,17 @@ theorem homologyMap_comp_uliftIntHomologyIso_hom {X Y : TopCat.{0}} (f : X ⟶ Y
         (uliftIntHomologyIso Y k).hom =
       (uliftIntHomologyIso X k).hom ≫ SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ ℤ) k :=
   ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) k).map uliftIntIso.hom).naturality f
+
+/-- A continuous map kills a class with coefficients `ULift ℤ` if and only if it kills the
+corresponding class with coefficients `ℤ`. -/
+theorem homologyMap_apply_eq_zero_iff_uliftIntHomologyIso_hom {X Y : TopCat.{0}} (f : X ⟶ Y)
+    (k : ℕ) (x : (TopCat.toSSet.obj X).homology (C := ModuleCat.{0} ℤ)
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) k) :
+    (SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ (ULift.{0} ℤ)) k).hom x = 0 ↔
+      (SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ ℤ) k).hom
+        ((uliftIntHomologyIso X k).hom.hom x) = 0 := by
+  rw [← (uliftIntHomologyIso Y k).toLinearEquiv.map_eq_zero_iff, Iso.toLinearEquiv_apply,
+    ← ModuleCat.comp_apply, homologyMap_comp_uliftIntHomologyIso_hom, ModuleCat.comp_apply]
 
 namespace HomologicalOrientation
 
