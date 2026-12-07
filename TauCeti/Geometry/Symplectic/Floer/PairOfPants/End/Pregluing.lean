@@ -573,15 +573,8 @@ theorem isComplexLinearMap_perturbedFDeriv_preglueEnd (ω : SymplecticForm V)
     have hcyl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (Je ζ.2 ((preglueEnd p x u v R ∘ positiveEndChart p) ζ))
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H p w.2)
-          (preglueEnd p x u v R ∘ positiveEndChart p) ζ : ℝ × ℝ →ₗ[ℝ] V) := by
-      have hv₀ := (ω.floerOperator_eq_zero_iff (fun p y ↦ Je p.2 y) _ _ v
-        (ζ + -(2 * R, 0))).1 (hvF _)
-      have htr := ω.perturbedFDeriv_comp_add_right (fun _ _ ↦ 0)
-        (fun w ↦ positiveEndHamiltonian H p w.2) v (-(2 * R, 0)) ζ
-      simp only [Prod.snd_add, Prod.snd_neg, neg_zero, add_zero] at htr hv₀
-      rw [ω.perturbedFDeriv_congr_of_eventuallyEq _ _ heq, heq.eq_of_nhds]
-      simp only [sub_eq_add_neg]
-      rwa [htr]
+          (preglueEnd p x u v R ∘ positiveEndChart p) ζ : ℝ × ℝ →ₗ[ℝ] V) :=
+      ω.isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_comp_sub Je _ (hvF _) heq
     -- So `w_R` solves the Floer equation of the pair-of-pants perturbation at `z`.
     have hw : DifferentiableAt ℝ (preglueEnd p x u v R) (positiveEndChart p ζ) := by
       rw [hz']
