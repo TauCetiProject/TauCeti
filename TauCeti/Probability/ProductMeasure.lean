@@ -22,7 +22,10 @@ For a family of probability measures `μ i` on measurable spaces `X i`, the infi
   (`TauCeti.MeasureTheory.Measure.infinitePi_map_none_some`):
   for an index type `Option ι`, reading `x` as `(x none, fun i => x (some i))` pushes
   `Measure.infinitePi μ` to `(μ none).prod (Measure.infinitePi fun i => μ (some i))`, the
-  infinite-product analogue of Mathlib's `MeasureTheory.Measure.pi_map_piOptionEquivProd`.
+  infinite-product analogue of Mathlib's `MeasureTheory.Measure.pi_map_piOptionEquivProd`; for
+  the index type `ℕ`, reading `x` as `(x 0, fun n => x (n + 1))` pushes `Measure.infinitePi μ` to
+  `(μ 0).prod (Measure.infinitePi fun n => μ (n + 1))`
+  (`TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ`).
 * **Splitting along a predicate** (`TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi`):
   `MeasurableEquiv.piEquivPiSubtypeProd X p` carries `Measure.infinitePi μ` to the binary product
   of the two complementary sub-products, extending
@@ -40,6 +43,7 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 ## Main results
 
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_none_some`: splitting off `none` in `Option ι`.
+* `TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ`: splitting off `0` in `ℕ`.
 * `TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure`: the product is `0`
   unless every factor is a probability measure.
 * `TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi`: splitting along a predicate `p`.
@@ -100,6 +104,32 @@ theorem infinitePi_map_none_some {ι : Type*} {X : Option ι → Type*}
   rw [hind.map_prod_eq_prod_map_map (measurable_pi_apply _).aemeasurable
       (Measurable.of_eval fun i => measurable_pi_apply (some i)).aemeasurable,
     Measure.infinitePi_map_eval, Measure.map_infinitePi_infinitePi_of_inj (Option.some_injective ι)]
+
+/-- **Splitting off the first coordinate of an infinite product measure over `ℕ`.** Under the
+product of probability measures indexed by `ℕ`, the coordinate `0` and the shifted sequence
+`fun n => x (n + 1)` are independent, with laws `μ 0` and the product of the `μ (n + 1)`. -/
+@[simp]
+theorem infinitePi_map_zero_succ {X : ℕ → Type*} [∀ n, MeasurableSpace (X n)]
+    (μ : ∀ n, Measure (X n)) [∀ n, IsProbabilityMeasure (μ n)] :
+    (Measure.infinitePi μ).map (fun x => (x 0, fun n => x (n + 1)))
+      = (μ 0).prod (Measure.infinitePi fun n => μ (n + 1)) := by
+  -- The two pieces read the disjoint coordinate blocks `{0}` and `range (· + 1)`.
+  have hsucc : Measurable[TauCeti.Probability.blockSigma (fun n (x : ∀ n, X n) => x n)
+      (Set.range (· + 1))] fun x : ∀ n, X n => fun n => x (n + 1) :=
+    @Measurable.of_eval _ _ _ (TauCeti.Probability.blockSigma _ _) _ _ fun n =>
+      TauCeti.Probability.measurable_blockSigma_of_mem ⟨n, rfl⟩
+  have hind : IndepFun (fun x : ∀ n, X n => x 0) (fun x n => x (n + 1))
+      (Measure.infinitePi μ) :=
+    TauCeti.Probability.indepFun_of_measurable_blockSigma
+      ((iIndepFun_infinitePi (X := fun _ y => y) fun _ => measurable_id).precomp
+        Subtype.val_injective)
+      (fun n _ => measurable_pi_apply n)
+      (Set.disjoint_singleton_left.mpr fun h : 0 ∈ Set.range (· + 1 : ℕ → ℕ) =>
+        Nat.succ_ne_zero _ h.choose_spec)
+      (TauCeti.Probability.measurable_blockSigma_of_mem rfl) hsucc
+  rw [hind.map_prod_eq_prod_map_map (measurable_pi_apply _).aemeasurable
+      (Measurable.of_eval fun n => measurable_pi_apply (n + 1)).aemeasurable,
+    Measure.infinitePi_map_eval, Measure.map_infinitePi_infinitePi_of_inj (add_left_injective 1)]
 
 end Measure
 
