@@ -391,7 +391,6 @@ theorem mem_padicCompactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     toOpenSubgroup_padicCompactOpenSubgroup, mem_padicOpenSubgroup]
 
 /-- The subgroup underlying `padicCompactOpenSubgroup p` is `integralGL ℤ_[p] ℚ_[p] n`. -/
-@[simp]
 theorem coe_padicCompactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] :
     (padicCompactOpenSubgroup (n := n) p).toSubgroup = integralGL ℤ_[p] ℚ_[p] n := by
