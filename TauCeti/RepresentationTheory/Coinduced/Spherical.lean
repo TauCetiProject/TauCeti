@@ -140,7 +140,7 @@ theorem IntertwiningMap.apply_eq_smul_of_val_one_eq_one
     Υ x = (Υ x).val 1 • v₀ :=
   σ.coindV_eq_smul_of_val_one_eq_one hHK hv₀ hv₀1 (hx.trans (Υ.stabilizer_le x))
 
-/-- **Spherical line in the image of an intertwiner.** If a `G`-equivariant map
+/-- **Spherical line in the image of an intertwiner.** Under `H * K = G`, if a `G`-equivariant map
 `Υ : ρ → σ.coind H.subtype` takes a unit value at `1` on some `K`-fixed vector `x`, then every
 `K`-fixed vector of `σ.coind H.subtype` lies in the range of `Υ.toLinearMap`. -/
 theorem IntertwiningMap.mem_range_toLinearMap_of_isUnit_val_one
