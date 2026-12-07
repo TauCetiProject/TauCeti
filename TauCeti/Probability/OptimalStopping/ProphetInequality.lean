@@ -9,6 +9,7 @@ public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Process.HittingTime
 public import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Probability.Martingale.OptionalSampling
+import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
@@ -189,7 +190,7 @@ theorem add_measureReal_mul_le_integral_stoppedValue_hittingBtwn
           integral_indicator₀ hBnull]
         simp [A, integral_indicator_max_sub_eq hindep hint' (hAnull _)]
     _ ≤ _ := integral_mono_ae (hadd.sub hI)
-      (integrable_stoppedValue_hittingBtwn hint measurableSet_Ioi) hpt
+      (integrable_stoppedValue_hittingBtwn (fun k _ hk ↦ hint k hk) measurableSet_Ioi) hpt
 
 /-- **The prophet inequality.** Let `X 0, …, X n` be independent integrable rewards with
 `X n ≥ 0` almost surely, and let `M` be their pointwise maximum. The rule that stops at the first
@@ -246,29 +247,6 @@ theorem exists_isStoppingTime_prophet_inequality (hmeas : ∀ i, StronglyMeasura
     measurableSet_Ioi, fun ω ↦ WithTop.coe_le_coe.2 (hittingBtwn_le ω),
     prophet_inequality hindep hint hnonneg⟩
 
-/-- A stopping time bounded by `1` of a filtration that is trivial at time `0` takes the value
-`0` everywhere or the value `1` everywhere. -/
-private lemma eq_zero_or_eq_one_of_isStoppingTime {𝓕 : Filtration ℕ m0} (h0 : 𝓕 0 = ⊥)
-    {τ : Ω → WithTop ℕ} (hτ : IsStoppingTime 𝓕 τ) (hτ1 : ∀ ω, τ ω ≤ 1) :
-    (∀ ω, τ ω = (0 : ℕ)) ∨ ∀ ω, τ ω = (1 : ℕ) := by
-  have hval (x : WithTop ℕ) (hx : x ≤ 1) : x = 0 ∨ x = 1 := by
-    induction x using WithTop.recTopCoe with
-    | top => simp at hx
-    | coe k =>
-      have hk : k ≤ 1 := WithTop.coe_le_coe.1 (hx.trans_eq WithTop.coe_one.symm)
-      interval_cases k <;> simp
-  have hτ0 := hτ 0
-  rw [h0, MeasurableSpace.measurableSet_bot_iff] at hτ0
-  rcases hτ0 with hτ0 | hτ0
-  · refine Or.inr fun ω ↦ ?_
-    have hω : ω ∉ {ω | τ ω ≤ (0 : ℕ)} := hτ0 ▸ Set.notMem_empty ω
-    rcases hval (τ ω) (hτ1 ω) with h | h
-    · exact absurd (by simp [h]) hω
-    · simpa using h
-  · refine Or.inl fun ω ↦ ?_
-    have hω : ω ∈ {ω | τ ω ≤ (0 : ℕ)} := hτ0 ▸ Set.mem_univ ω
-    simpa using hω
-
 /-- **The constant `2` in the prophet inequality cannot be lowered.** For every `c < 2` there are
 a probability measure on `Bool` and two independent nonnegative rewards `X 0` and `X 1` (with
 `X i = 0` for `i ≥ 2`) such that, for every stopping time of their natural filtration bounded by
@@ -306,10 +284,18 @@ theorem prophet_inequality_sharp {c : ℝ} (hc : c < 2) :
       simp [X, Nat.le_zero.1 j.property]
     rw [Filtration.natural_eq_comap, hconst, MeasurableSpace.comap_const]
   have hreward : ∫ ω, stoppedValue X τ ω ∂μ = 1 := by
-    rcases eq_zero_or_eq_one_of_isStoppingTime h0 hτ hτ1 with hτ' | hτ'
-    · rw [hμ, stoppedValue_of_eq (i := 0) (hτ' true), stoppedValue_of_eq (i := 0) (hτ' false)]
+    rcases hτ.forall_le_or_forall_not_le_of_eq_bot h0 with hτ' | hτ'
+    · have hτ0 (ω : Bool) : τ ω = (0 : ℕ) := le_antisymm (hτ' ω) bot_le
+      rw [hμ, stoppedValue_of_eq (i := 0) (hτ0 true), stoppedValue_of_eq (i := 0) (hτ0 false)]
       simp [X]
-    · rw [hμ, stoppedValue_of_eq (i := 1) (hτ' true), stoppedValue_of_eq (i := 1) (hτ' false)]
+    · have hτ1' (ω : Bool) : τ ω = (1 : ℕ) := by
+        have hω := hτ' ω
+        have hω1 := hτ1 ω
+        generalize τ ω = x at hω hω1 ⊢
+        induction x using WithTop.recTopCoe with
+        | top => simp at hω1
+        | coe k => simp at hω hω1 ⊢; omega
+      rw [hμ, stoppedValue_of_eq (i := 1) (hτ1' true), stoppedValue_of_eq (i := 1) (hτ1' false)]
       simp [X, hB0.ne']
   have hmax : ∫ ω, max (X 0 ω) (X 1 ω) ∂μ = 2 - B⁻¹ := by
     rw [hμ]
