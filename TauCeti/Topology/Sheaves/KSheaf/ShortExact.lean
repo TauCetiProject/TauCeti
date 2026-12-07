@@ -198,19 +198,6 @@ private lemma shortExact_colimitShortComplex (hS : S.ShortExact) (K : Compacts X
   exact ShortComplex.shortExact_of_iso (ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
     (by simp) (by simp)) (hS'.map_of_exact colim)
 
-omit [T2Space X] [HasFilteredColimitsOfSize.{w, w} C] [AB5OfSize.{w, w} C]
-  [WeaklyLocallyCompactSpace X] in
-/-- If the map to `F(K)` from some colimit of the `F(K')` over the compact neighbourhoods `K'` of
-`K` is a quasi-isomorphism, then so is the map from any such colimit. -/
-private lemma quasiIso_desc_of_exists {F : KPresheaf (CochainComplex C ℤ) X} {K : Compacts X}
-    (hF : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)) (hc : IsColimit c),
-      QuasiIso (hc.desc (F.coconeOfCompacts K)))
-    {c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)} (hc : IsColimit c) :
-    QuasiIso (hc.desc (F.coconeOfCompacts K)) := by
-  obtain ⟨c', hc', _⟩ := hF
-  rw [← hc.coconePointUniqueUpToIso_hom_desc hc']
-  infer_instance
-
 end Colimit
 
 end TopCat.KPresheaf
@@ -238,8 +225,8 @@ theorem exists_isColimit_quasiIso_desc_X₂ (K : Compacts X)
     ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₂)) (hc : IsColimit c),
       _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K)) :=
   ⟨_, colimit.isColimit _, quasiIso_τ₂ (colimitHom S K) (shortExact_colimitShortComplex hS K)
-    (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists h₁ _)
-    (quasiIso_desc_of_exists h₃ _)⟩
+    (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists_isColimit h₁ _)
+    (quasiIso_desc_of_exists_isColimit h₃ _)⟩
 
 /-- In a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of K-presheaves of cochain complexes, if the
 maps to `F₂(K)` and `F₃(K)` from colimits over the compact neighbourhoods of `K` are
@@ -252,8 +239,8 @@ theorem exists_isColimit_quasiIso_desc_X₁ (K : Compacts X)
     ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₁)) (hc : IsColimit c),
       _root_.QuasiIso (hc.desc (S.X₁.coconeOfCompacts K)) :=
   ⟨_, colimit.isColimit _, quasiIso_τ₁ (colimitHom S K) (shortExact_colimitShortComplex hS K)
-    (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists h₂ _)
-    (quasiIso_desc_of_exists h₃ _)⟩
+    (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists_isColimit h₂ _)
+    (quasiIso_desc_of_exists_isColimit h₃ _)⟩
 
 /-- In a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of K-presheaves of cochain complexes, if the
 maps to `F₁(K)` and `F₂(K)` from colimits over the compact neighbourhoods of `K` are
@@ -266,8 +253,8 @@ theorem exists_isColimit_quasiIso_desc_X₃ (K : Compacts X)
     ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₃)) (hc : IsColimit c),
       _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K)) :=
   ⟨_, colimit.isColimit _, quasiIso_τ₃ (colimitHom S K) (shortExact_colimitShortComplex hS K)
-    (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists h₁ _)
-    (quasiIso_desc_of_exists h₂ _)⟩
+    (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists_isColimit h₁ _)
+    (quasiIso_desc_of_exists_isColimit h₂ _)⟩
 
 /-- **Homotopy K-sheaves are closed under extensions.** In a short exact sequence
 `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of K-presheaves of cochain complexes, if `F₁` and `F₃` are homotopy

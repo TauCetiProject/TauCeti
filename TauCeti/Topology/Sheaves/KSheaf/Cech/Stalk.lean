@@ -62,8 +62,9 @@ The argument chases elements through filtered colimits, so it is stated for modu
   compact-cover Čech hypercohomology of a bounded-below K-presheaf of complexes with acyclic stalks
   vanishes.
 * `TopCat.KPresheaf.isIso_compactCoverCechHypercohomology_map_of_forall_quasiIso_app_singleton`:
-  a morphism which is a quasi-isomorphism on all stalks induces isomorphisms on compact-cover Čech
-  hypercohomology (Pardon, Proposition A.4.18).
+  a morphism of bounded-below K-presheaves of complexes satisfying the colimit axiom which is a
+  quasi-isomorphism on all stalks and at `∅` induces isomorphisms on compact-cover Čech
+  hypercohomology (Pardon, Proposition A.4.18, Čech half).
 
 ## References
 
