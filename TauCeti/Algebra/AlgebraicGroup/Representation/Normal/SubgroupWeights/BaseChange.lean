@@ -49,9 +49,44 @@ variable {V : Type x} [AddCommGroup V] [Module k V] [Comodule k H V]
 
 attribute [local instance] Comodule.baseChange
 
+/-- The identification `(K ⊗[k] H) ⧸ I_K ≅ K ⊗[k] (H ⧸ I)` sends the class of `1 ⊗ h` to
+`1 ⊗` the class of `h`, read through the underlying linear map. -/
+private theorem quotientBaseChangeIso_hom_hom_mk_one_tmul (I : HopfIdeal k H) (h : H) :
+    (quotientBaseChangeIso (K := K) I).hom.hom.toLinearMap
+        (Ideal.Quotient.mk (baseChangeHopfIdeal (K := K) I).toIdeal ((1 : K) ⊗ₜ[k] h)) =
+      (1 : K) ⊗ₜ[k] Ideal.Quotient.mk I.toIdeal h :=
+  -- The lemma applies the isomorphism through the categorical coercion, which agrees with the
+  -- underlying linear map only up to unfolding, so it is used through `Eq.trans`.
+  (quotientBaseChangeIso_hom_apply (K := K) I _).trans (by
+    rw [baseChangeMap_apply_tmul, _root_.CommHopfAlgCat.mkQuotient_apply,
+      Ideal.Quotient.mkₐ_eq_mk])
+
+omit [Comodule k H V] in
+/-- A `k`-linear map `H ⧸ I → (K ⊗[k] H) ⧸ I_K` sending the class of `h` to the class of `1 ⊗ h`
+stays injective after tensoring with any `V`, when `K` is faithfully flat over `k`: up to the
+identification `(K ⊗[k] H) ⧸ I_K ≅ K ⊗[k] (H ⧸ I)` it becomes `x ↦ 1 ⊗ x`. -/
+private theorem lTensor_injective_of_apply_mk [Module.FaithfullyFlat k K] (I : HopfIdeal k H)
+    (g : H ⧸ I.toIdeal →ₗ[k] K ⊗[k] H ⧸ (baseChangeHopfIdeal (K := K) I).toIdeal)
+    (hg : ∀ h, g (Ideal.Quotient.mk I.toIdeal h) =
+      Ideal.Quotient.mk (baseChangeHopfIdeal (K := K) I).toIdeal ((1 : K) ⊗ₜ[k] h)) :
+    Function.Injective (g.lTensor V) := by
+  let ι := ((quotientBaseChangeIso (K := K) I).hom.hom.toLinearMap).restrictScalars k
+  have hι (x : V ⊗[k] (H ⧸ I.toIdeal)) :
+      TensorProduct.leftComm k V K _ (ι.lTensor V (g.lTensor V x)) = 1 ⊗ₜ x := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy, TensorProduct.tmul_add]
+    | tmul w y =>
+      obtain ⟨h, rfl⟩ := Ideal.Quotient.mk_surjective y
+      rw [LinearMap.lTensor_tmul, LinearMap.lTensor_tmul, hg, LinearMap.restrictScalars_apply,
+        quotientBaseChangeIso_hom_hom_mk_one_tmul, TensorProduct.leftComm_tmul]
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦
+    (Module.FaithfullyFlat.one_tmul_eq_zero_iff k _ (A := K) x).mp ?_
+  rw [← hι x, hx, map_zero, map_zero]
+
 /-- **Fixed vectors under faithfully flat base change.** For a faithfully flat `K / k`, such as a
 field extension, the closed subgroup cut out by `I` fixes `v` exactly when its base change fixes
 `1 ⊗ v`. -/
+@[simp↓ high]
 theorem one_tmul_mem_baseChangeHopfIdeal_weightSpace_one_iff [Module.FaithfullyFlat k K]
     (I : HopfIdeal k H) (v : V) :
     (1 : K) ⊗ₜ[k] v ∈ (baseChangeHopfIdeal (K := K) I).weightSpace (K ⊗[k] V) 1 ↔
@@ -63,45 +98,26 @@ theorem one_tmul_mem_baseChangeHopfIdeal_weightSpace_one_iff [Module.FaithfullyF
       Algebra.TensorProduct.includeRight
   have hf : AlgHom.liftEquiv k K H _ f = Ideal.Quotient.mkₐ K IK.toIdeal :=
     (AlgHom.liftEquiv k K H _).apply_symm_apply _
-  -- It factors through `H ⧸ I`.
+  -- It factors through `H ⧸ I`, by a map that stays injective after tensoring with `V`.
   let g : H ⧸ I.toIdeal →ₐ[k] K ⊗[k] H ⧸ IK.toIdeal :=
     Ideal.Quotient.liftₐ I.toIdeal f fun h hh ↦
       Ideal.Quotient.eq_zero_iff_mem.mpr (one_tmul_mem_baseChangeHopfIdeal hh)
   have hfg : f = g.comp (Ideal.Quotient.mkₐ k I.toIdeal) :=
     (Ideal.Quotient.liftₐ_comp I.toIdeal f _).symm
-  -- After identifying `K ⊗[k] H ⧸ IK` with `K ⊗[k] (H ⧸ I)`, tensoring with `V` turns `g` into
-  -- `x ↦ 1 ⊗ x`, which is injective by faithful flatness.
-  let ι := ((quotientBaseChangeIso (K := K) I).hom.hom.toLinearMap).restrictScalars k
-  have hι (x : V ⊗[k] (H ⧸ I.toIdeal)) :
-      TensorProduct.leftComm k V K _ (ι.lTensor V (g.toLinearMap.lTensor V x)) = 1 ⊗ₜ x := by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy, TensorProduct.tmul_add]
-    | tmul w y =>
-      obtain ⟨h, rfl⟩ := Ideal.Quotient.mk_surjective y
-      have hgh : g (Ideal.Quotient.mk I.toIdeal h) = Ideal.Quotient.mk IK.toIdeal (1 ⊗ₜ h) := by
-        rw [← Ideal.Quotient.mkₐ_eq_mk k, ← AlgHom.comp_apply, ← hfg]
-        simp [f]
-      have hιg : ι (g (Ideal.Quotient.mk I.toIdeal h)) = 1 ⊗ₜ Ideal.Quotient.mk I.toIdeal h := by
-        simp only [ι, hgh, IK, LinearMap.restrictScalars_apply]
-        -- `exact` rather than `rw`: the lemma applies the isomorphism through the categorical
-        -- coercion, which agrees with the bialgebra-hom coercion here only up to unfolding.
-        exact (quotientBaseChangeIso_hom_apply (K := K) I (1 ⊗ₜ h)).trans (by
-          rw [baseChangeMap_apply_tmul, _root_.CommHopfAlgCat.mkQuotient_apply,
-            Ideal.Quotient.mkₐ_eq_mk])
-      rw [LinearMap.lTensor_tmul, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, hιg,
-        TensorProduct.leftComm_tmul]
   have hg : Function.Injective (g.toLinearMap.lTensor V) :=
-    (injective_iff_map_eq_zero _).mpr fun x hx ↦
-      (Module.FaithfullyFlat.one_tmul_eq_zero_iff k _ (A := K) x).mp <| by
-        rw [← hι x, hx, map_zero, map_zero]
+    lTensor_injective_of_apply_mk I g.toLinearMap fun h ↦ by
+      rw [AlgHom.toLinearMap_apply, ← Ideal.Quotient.mkₐ_eq_mk k, ← AlgHom.comp_apply, ← hfg]
+      simp [f, IK]
   -- Cancel the base change to compare the two actions on `(K ⊗[k] H ⧸ IK) ⊗[k] V`.
   let e := TensorProduct.AlgebraTensorModule.cancelBaseChange k K (K ⊗[k] H ⧸ IK.toIdeal)
     (K ⊗[k] H ⧸ IK.toIdeal) V
-  rw [mem_weightSpace_iff_endOfPoint, mem_weightSpace_iff_endOfPoint, GroupLike.val_one,
-    GroupLike.val_one, ← e.injective.eq_iff, ← hf, Comodule.cancelBaseChange_endOfPoint_liftEquiv]
-  simp only [e, TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, one_smul]
-  rw [Comodule.endOfPoint_one_tmul_eq_iff, Comodule.endOfPoint_one_tmul_eq_iff, hfg,
-    AlgHom.comp_toLinearMap, LinearMap.lTensor_comp_apply, ← map_one g,
-    ← AlgHom.toLinearMap_apply, ← LinearMap.lTensor_tmul, hg.eq_iff]
+  simp only [mem_weightSpace_iff_endOfPoint, GroupLike.val_one]
+  rw [← e.injective.eq_iff, ← hf, Comodule.cancelBaseChange_endOfPoint_liftEquiv]
+  simp only [e, TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, one_smul,
+    Comodule.endOfPoint_one_tmul_eq_iff]
+  -- Both sides compare a coaction with `v ⊗ 1`; the left one is the right one followed by `g`.
+  conv_rhs => rw [← hg.eq_iff]
+  simp only [hfg, AlgHom.comp_toLinearMap, LinearMap.lTensor_comp_apply, LinearMap.lTensor_tmul,
+    AlgHom.toLinearMap_apply, map_one]
 
 end TauCeti.HopfIdeal

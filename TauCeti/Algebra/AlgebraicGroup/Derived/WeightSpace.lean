@@ -16,8 +16,8 @@ Let `G = Spec H` be an affine group and `V` a representation of `G`. A weight ve
 vector `v` with coaction `v ↦ v ⊗ c` for a group-like element `c` of `H`, spans a line on which
 `G` acts through the character `c`. Every character is trivial on the derived subgroup `G_der`
 (`GroupLike.mapGroupLike_derivedDefiningIdeal_eq_one`), so `G_der` fixes every weight vector, and
-hence every vector in the span of the weight vectors. In particular a one-dimensional
-representation factors through `G / G_der`.
+hence every vector in the span of the weight vectors. In particular the derived subgroup acts
+trivially on a one-dimensional representation.
 
 The vectors fixed by `G_der` are the weight space of the trivial character of `G_der`, in the
 sense of `TauCeti.HopfIdeal.weightSpace`. This notion is scheme-theoretic: it is tested on the
@@ -41,8 +41,8 @@ and Xu, end of the proof of Theorem 5.8(2)).
   every weight vector.
 * `TauCeti.CommHopfAlgCat.iSup_weightSpace_le_derivedDefiningIdeal_weightSpace_one`: the derived
   subgroup fixes the span of the weight vectors.
-* `TauCeti.CommHopfAlgCat.derivedDefiningIdeal_weightSpace_one_eq_top_of_finrank_eq_one`: a
-  one-dimensional representation factors through the quotient by the derived subgroup.
+* `TauCeti.CommHopfAlgCat.derivedDefiningIdeal_weightSpace_one_eq_top_of_finrank_eq_one`: the
+  derived subgroup acts trivially on a one-dimensional representation.
 * `TauCeti.CommHopfAlgCat.one_tmul_mem_derivedDefiningIdeal_weightSpace_one_iff`: the derived
   subgroup fixes `v` exactly when the derived subgroup of a free nonzero base change fixes
   `1 ⊗ v`.
@@ -107,8 +107,7 @@ theorem _root_.TauCeti.Subcomodule.toSubmodule_le_derivedDefiningIdeal_weightSpa
   hc.trans (GroupLike.weightSpace_le_derivedDefiningIdeal_weightSpace_one c)
 
 variable (V) in
-/-- **A one-dimensional representation factors through `G / G_der`.** The derived subgroup acts
-trivially on a one-dimensional representation. -/
+/-- **The derived subgroup acts trivially on a one-dimensional representation.** -/
 theorem derivedDefiningIdeal_weightSpace_one_eq_top_of_finrank_eq_one
     (hV : Module.finrank k V = 1) :
     (derivedDefiningIdeal (R := k) H).weightSpace V 1 = ⊤ := by
@@ -129,6 +128,7 @@ attribute [local instance] Comodule.baseChange
 /-- **Descent of vectors fixed by the derived subgroup.** For a free nonzero `K / k`, such as a
 field extension, the derived subgroup fixes `v` exactly when the derived subgroup of the base
 change fixes `1 ⊗ v`. -/
+@[simp↓ high]
 theorem one_tmul_mem_derivedDefiningIdeal_weightSpace_one_iff [Module.Free k K] [Nontrivial K]
     (v : V) :
     (1 : K) ⊗ₜ[k] v ∈
