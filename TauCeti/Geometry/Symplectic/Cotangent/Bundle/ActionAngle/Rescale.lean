@@ -183,6 +183,8 @@ theorem mfderiv_actionAngleRescale_mfderiv_actionAngleCover (x : (ι → ℝ) ×
   set S : (ι → ℝ) × (ι → ℝ) →L[ℝ] (ι → ℝ) × (ι → ℝ) :=
     ((q / p) • ContinuousLinearMap.fst ℝ (ι → ℝ) (ι → ℝ)).prod
       ((p / q) • ContinuousLinearMap.snd ℝ (ι → ℝ) (ι → ℝ))
+  -- As a function, `S` is the rescaling appearing in `actionAngleRescale_comp_actionAngleCover`.
+  have hS : ⇑S = fun x ↦ ((q / p) • x.1, (p / q) • x.2) := rfl
   have hκp := ((contMDiff_actionAngleCover (ι := ι) p x).mdifferentiableAt (by simp)).hasMFDerivAt
   have hκq := ((contMDiff_actionAngleCover (ι := ι) q (S x)).mdifferentiableAt
     (by simp)).hasMFDerivAt
@@ -193,6 +195,7 @@ theorem mfderiv_actionAngleRescale_mfderiv_actionAngleCover (x : (ι → ℝ) ×
   have h₁ := (hR.comp x hκp).mfderiv
   have h₂ := (hκq.comp x S.hasFDerivAt.hasMFDerivAt).mfderiv
   rw [actionAngleRescale_comp_actionAngleCover] at h₁
+  rw [hS] at h₂
   exact (DFunLike.congr_fun h₁ u).symm.trans (DFunLike.congr_fun h₂ u)
 
 /-- **The change of period preserves the Liouville form** `∑ j, I_j dθ_j`. -/
