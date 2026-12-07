@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Filtration
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.SpectralObject
+import TauCeti.CategoryTheory.Subobject.Cokernel
 
 
 /-!
@@ -114,6 +115,19 @@ theorem cokernel_π_comp_twistedIndexCokernelIso_hom (p : ℤ) :
     (Int.le_add_one le_rfl : p ≤ p + 1) _
     (m.twistedIndexCochainComplexMap_ι hM (Int.le_add_one le_rfl)) _ _
     (m.twistedIndexCochainComplexProjIsCokernel dM hM p)
+
+/-- The graded piece `F_{p+1} / F_p` of the index filtration, written as the cokernel of the
+inclusion of subobjects `F_p ≤ F_{p+1}`, is the twisted complex of the zero cocycle on generators of
+index `p + 1`. This is `twistedIndexCokernelIso` with the cokernel of the transition map of
+`twistedIndexFiltrationFunctor` replaced by the cokernel of `Subobject.ofLE`. -/
+noncomputable def twistedIndexSubobjectCokernelIso (p : ℤ) :
+    cokernel (Subobject.ofLE (m.twistedIndexSubobject hM p) (m.twistedIndexSubobject hM (p + 1))
+        (m.twistedIndexSubobject_mono hM (Int.le_add_one le_rfl))) ≅
+      (0 : TwistingCocycle 𝒜 d {x // ind x = p + 1} fun x ↦ ind x).twistedCochainComplex dM hM :=
+  (CochainComplex.cokernelFiltrationFunctorMapIso _ _ _ ≪≫
+    Subobject.cokernelOfLEIsoOfEq (CochainComplex.filtrationEInt_coe _ p)
+      (CochainComplex.filtrationEInt_coe _ (p + 1)) _ _).symm ≪≫
+    m.twistedIndexCokernelIso dM hM p
 
 /-- **The first page of the index spectral sequence.** Its object at `(p, q)`, on page `2` in
 Mathlib's numbering, is the cohomology `H^{p+q}` of the twisted complex `ℳ ⊗ ⟨P_{q+1}⟩` of the zero

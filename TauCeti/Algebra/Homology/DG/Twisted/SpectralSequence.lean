@@ -106,11 +106,7 @@ theorem isZero_cokernel_twistedIndexSubobject_X (hℳ : ∀ k, 0 < k → ℳ k =
   IsZero.of_iso (isZero_twistedCochainComplex_X
       (0 : TwistingCocycle 𝒜 d {x // ind x = i + 1} fun x ↦ ind x) hM hℳ
       fun x ↦ by rw [x.property]; exact hik)
-    ((HomologicalComplex.eval _ _ k).mapIso
-      ((CochainComplex.cokernelFiltrationFunctorMapIso _ _ _ ≪≫
-        Subobject.cokernelOfLEIsoOfEq (CochainComplex.filtrationEInt_coe _ i)
-          (CochainComplex.filtrationEInt_coe _ (i + 1)) _ _).symm ≪≫
-      m.twistedIndexCokernelIso dM hM i))
+    ((HomologicalComplex.eval _ _ k).mapIso (m.twistedIndexSubobjectCokernelIso dM hM i))
 
 /-- For coefficients concentrated in cohomological degrees `≤ 0`, the graded piece
 `F_{i+1} / F_i` of the index filtration has no cohomology in each degree `k` with

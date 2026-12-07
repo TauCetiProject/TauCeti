@@ -369,10 +369,7 @@ theorem isZero_homology_cokernel_twistedIndexSubobject_of_cohomologyGrading_eq_b
   have := m₀.quasiIso_twistedCochainComplexMap N.isDGRightModule hM
     (f := f) (DGRightModuleCat.isQuasiIso_ιTruncLE hℳ)
   refine IsZero.of_iso ?_ ((HomologicalComplex.homologyFunctor _ _ k).mapIso
-    ((CochainComplex.cokernelFiltrationFunctorMapIso _ _ _ ≪≫
-      Subobject.cokernelOfLEIsoOfEq (CochainComplex.filtrationEInt_coe _ i)
-        (CochainComplex.filtrationEInt_coe _ (i + 1)) _ _).symm ≪≫
-      m.twistedIndexCokernelIso dM hM i))
+    (m.twistedIndexSubobjectCokernelIso dM hM i))
   refine IsZero.of_iso ?_ (asIso (HomologicalComplex.homologyMap
     (m₀.twistedCochainComplexMap N.isDGRightModule hM f) k)).symm
   exact ShortComplex.isZero_homology_of_isZero_X₂ _
