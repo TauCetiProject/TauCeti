@@ -91,7 +91,7 @@ theorem tendstoInDistribution_inv_sqrt_mul_sum_mul_of_indep [IsProbabilityMeasur
     filter_upwards [condExp_stronglyMeasurable_mul_of_bound (ℱ.le j) (hH j) (hξint j) B
       ((hHB j).mono fun ω hω ↦ by rwa [Real.norm_eq_abs]), hcond j (φ := fun x ↦ x) measurable_id]
       with ω h₁ h₂
-    rw [← Pi.mul_def, h₁, Pi.mul_apply, h₂, hmean j, mul_zero, Pi.zero_apply]
+    simp [← Pi.mul_def, h₁, h₂, hmean j]
   have hvar (j : ℕ) :
       μ[fun ω ↦ (H j ω * ξ j ω) ^ 2 | ℱ j] =ᵐ[μ] fun ω ↦ μ[fun ω ↦ ξ j ω ^ 2] * H j ω ^ 2 := by
     have hsq : (fun ω ↦ (H j ω * ξ j ω) ^ 2) = H j ^ 2 * fun ω ↦ ξ j ω ^ 2 := by
@@ -103,7 +103,8 @@ theorem tendstoInDistribution_inv_sqrt_mul_sum_mul_of_indep [IsProbabilityMeasur
         rw [Pi.pow_apply, Real.norm_eq_abs, abs_pow]
         exact pow_le_pow_left₀ (abs_nonneg _) hω 2),
       hcond j (φ := fun x ↦ x ^ 2) (by fun_prop)] with ω h₁ h₂
-    rw [h₁, Pi.mul_apply, h₂, mul_comm, Pi.pow_apply]
+    simp only [h₁, Pi.mul_apply, Pi.pow_apply, h₂]
+    ring
   refine tendstoInDistribution_inv_sqrt_mul_sum_of_condVar_of_abs_le
     (X := fun j ω ↦ H j ω * ξ j ω) (fun j ↦ ((hH j).mono (ℱ.mono j.le_succ)).mul (hξ j)) hmds
     (B * C) (fun j ↦ (hHB j).mp ((hξC j).mono fun ω hξω hHω ↦ ?_)) σ2
