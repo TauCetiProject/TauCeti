@@ -45,8 +45,10 @@ the cohomology of the graded piece `F^s/F^{s+1}`, so the pages start with the fi
 (`CochainComplex.SubmoduleFiltration.pageOneEquiv`). Every page is a quotient of explicit
 elements of `K`, so that conditions on elements, such as the multiplicativity of a product, can be
 checked on representatives; the products of
-`TauCeti.Algebra.Homology.SpectralSequence.Filtered.Multiplicative` use this. These pages are not
-compared here with those of `CochainComplex.spectralSequence`.
+`TauCeti.Algebra.Homology.SpectralSequence.Filtered.Multiplicative` use this. Their objects are
+identified with those of the spectral sequence of the filtration in the sense of
+`CochainComplex.spectralSequence` in
+`TauCeti.Algebra.Homology.SpectralSequence.Filtered.AlmostCycle.Comparison`.
 
 The construction applies to every integer `r`; for `r ≤ 0` the almost cycles are the whole
 filtration (`CochainComplex.SubmoduleFiltration.almostCycles_eq_F_of_nonpos`).

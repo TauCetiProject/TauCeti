@@ -51,6 +51,9 @@ In the namespace `CochainComplex.SubmoduleFiltration`:
 
 * `quotient`: the quotient complex `F^s K / F^{s'} K`, and `quotientMap`: the maps between these
   quotients induced by inclusions.
+* `subcomplex`: the subcomplex `F^s K`, with its inclusion `subcomplexι` into `K`, the inclusions
+  `subcomplexMap` between the subcomplexes and the projections `subcomplexπ` onto the quotient
+  complexes.
 * `firstPage`, `firstPageD`: the first page and its differential.
 * `secondPage`: the second page `ker d₁ / im d₁`.
 * `mapQuotient`: the map of quotient complexes induced by a filtered map.
@@ -59,6 +62,7 @@ In the namespace `CochainComplex.SubmoduleFiltration`:
 ## Main results
 
 * `shortExact`: the short exact sequences `F^b/F^c ⟶ F^a/F^c ⟶ F^a/F^b` of quotient complexes.
+* `shortExact_subcomplex`: the short exact sequences `F^{s'} K ⟶ F^s K ⟶ F^s K / F^{s'} K`.
 * `firstPageD_comp_firstPageD`: `d₁ ∘ d₁ = 0`.
 * `firstPageD_comp_homologyMap_mapQuotient`: `d₁` commutes with the maps of first pages induced by
   a filtered map.
@@ -241,6 +245,98 @@ theorem shortExact (a b b' c : ℤ) (hab : a ≤ b) (hb : b = b') (hbc : b ≤ c
   exact HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦
     ModuleCat.shortComplex_shortExact _ (𝓕.exact_quotientMap_f hab hbc n)
       (𝓕.injective_quotientMap_f hab n) (𝓕.surjective_quotientMap_f hbc n)
+
+/-! ### The subcomplexes of the filtration -/
+
+/-- The differential of the subcomplex `F^s K` squares to zero. -/
+theorem restrictD_comp_restrictD (s : ℤ) (n : ℕ) :
+    𝓕.restrictD s (n + 1) ∘ₗ 𝓕.restrictD s n = 0 :=
+  LinearMap.ext fun x ↦ Subtype.ext (by
+    rw [LinearMap.comp_apply, coe_restrictD_apply, coe_restrictD_apply, LinearMap.zero_apply,
+      ZeroMemClass.coe_zero]
+    exact K.d_comp_d_apply n (n + 1) (n + 1 + 1) x)
+
+/-- The subcomplex `F^s K` of `K`. -/
+abbrev subcomplex (s : ℤ) : CochainComplex (ModuleCat.{v} R) ℕ :=
+  CochainComplex.of (fun n ↦ ModuleCat.of R (𝓕.F s n))
+    (fun n ↦ ModuleCat.ofHom (𝓕.restrictD s n)) fun n ↦ by
+      rw [← ModuleCat.ofHom_comp, 𝓕.restrictD_comp_restrictD]
+      rfl
+
+theorem subcomplex_d (s : ℤ) (n : ℕ) :
+    (𝓕.subcomplex s).d n (n + 1) = ModuleCat.ofHom (𝓕.restrictD s n) :=
+  CochainComplex.of_d (fun n ↦ ModuleCat.of R (𝓕.F s n))
+    (fun n ↦ ModuleCat.ofHom (𝓕.restrictD s n)) n
+
+/-- The inclusion of the subcomplex `F^s K` into `K`. -/
+def subcomplexι (s : ℤ) : 𝓕.subcomplex s ⟶ K where
+  f n := ModuleCat.ofHom (𝓕.F s n).subtype
+  comm' := by
+    rintro n _ rfl
+    rw [subcomplex_d]
+    ext x
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
+      Submodule.coe_subtype, coe_restrictD_apply]
+
+instance (s : ℤ) : Mono (𝓕.subcomplexι s) :=
+  mono_of_mono_f _ fun _ ↦ (ModuleCat.mono_iff_injective _).2 Subtype.val_injective
+
+/-- The inclusion `F^{s'} K ⟶ F^s K` of subcomplexes, for `s ≤ s'`. -/
+def subcomplexMap {s s' : ℤ} (h : s ≤ s') : 𝓕.subcomplex s' ⟶ 𝓕.subcomplex s where
+  f n := ModuleCat.ofHom (Submodule.inclusion (𝓕.antitone n h))
+  comm' := by
+    rintro n _ rfl
+    rw [subcomplex_d, subcomplex_d]
+    ext x
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
+      Submodule.coe_inclusion, coe_restrictD_apply]
+
+@[reassoc (attr := simp)]
+theorem subcomplexMap_comp_subcomplexι {s s' : ℤ} (h : s ≤ s') :
+    𝓕.subcomplexMap h ≫ 𝓕.subcomplexι s = 𝓕.subcomplexι s' := by
+  ext n x
+  rfl
+
+/-- The projection `F^s K ⟶ F^s K / F^{s'} K`. -/
+def subcomplexπ (s s' : ℤ) : 𝓕.subcomplex s ⟶ 𝓕.quotient s s' where
+  f n := ModuleCat.ofHom (Submodule.mkQ _)
+  comm' := by
+    rintro n _ rfl
+    rw [subcomplex_d, quotient_d]
+    ext x
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom, Submodule.mkQ_apply,
+      quotientD_mk]
+
+@[reassoc (attr := simp)]
+theorem subcomplexMap_comp_subcomplexπ {s s' : ℤ} (h : s ≤ s') :
+    𝓕.subcomplexMap h ≫ 𝓕.subcomplexπ s s' = 0 := by
+  ext n x
+  exact (Submodule.Quotient.mk_eq_zero _).2 x.property
+
+/-- The projections onto the quotient complexes commute with the maps induced by the inclusions. -/
+@[reassoc]
+theorem subcomplexMap_comp_subcomplexπ_eq {a a' b b' : ℤ} (ha : a ≤ a') (hb : b ≤ b') :
+    𝓕.subcomplexMap ha ≫ 𝓕.subcomplexπ a b = 𝓕.subcomplexπ a' b' ≫ 𝓕.quotientMap ha hb := by
+  ext n x
+  -- The left side is by definition the class of `x` read in `F^a`; `quotientMap` is only
+  -- available through `quotientMap_f_mk`.
+  change Submodule.Quotient.mk (Submodule.inclusion (𝓕.antitone n ha) x) =
+    ((𝓕.quotientMap ha hb).f n).hom (Submodule.Quotient.mk x)
+  rw [quotientMap_f_mk]
+
+/-- The short exact sequence `F^{s'} K ⟶ F^s K ⟶ F^s K / F^{s'} K`, for `s ≤ s'`. -/
+theorem shortExact_subcomplex {s s' : ℤ} (h : s ≤ s') :
+    (ShortComplex.mk _ _ (𝓕.subcomplexMap_comp_subcomplexπ h)).ShortExact :=
+  shortExact_of_degreewise_shortExact _ fun n ↦
+    ModuleCat.shortComplex_shortExact _
+      (by
+        rw [LinearMap.exact_iff]
+        -- In degree `n` the two maps are by definition the inclusion `F^{s'} ⊆ F^s` and the
+        -- quotient map.
+        change LinearMap.ker (Submodule.mkQ _) =
+          LinearMap.range (Submodule.inclusion (𝓕.antitone n h))
+        rw [Submodule.ker_mkQ, Submodule.range_inclusion])
+      (Submodule.inclusion_injective (𝓕.antitone n h)) (Submodule.mkQ_surjective _)
 
 end Quotient
 
