@@ -7,14 +7,14 @@ module
 
 public import TauCeti.Logic.Propositional.Formula
 public import TauCeti.Logic.Propositional.Clause
-public import Mathlib.Data.Finset.Sups
 
 /-!
 # Distributive translation of propositional formulas to clauses
 
-The translation retains the original variable type and handles both polarities, including
-the empty conjunction and the empty clause. This is the translation specified in
-PropositionalSatisfiability, Layer 2.2; its output need not have polynomial size.
+The translation converts propositional formulas into equivalent clause constraints over
+their original variables, preserving models and satisfiability. It handles both polarities,
+including the empty conjunction and the empty clause. Distributing disjunctions over
+conjunctions may produce exponentially many clauses.
 -/
 
 public section
@@ -24,35 +24,6 @@ open scoped FinsetFamily SetFamily
 namespace TauCeti.Propositional
 
 variable {V : Type*} [DecidableEq V]
-
-/-- Models of distributed disjunction are exactly models of either input. -/
-theorem models_sups_iff (τ : V → Bool) (F G : Set (Clause V)) :
-    Models τ (F ⊻ G) ↔ Models τ F ∨ Models τ G := by
-  classical
-  have hmem : Models τ (F ⊻ G) ↔
-      ∀ C ∈ F, ∀ D ∈ G, Satisfies τ C ∨ Satisfies τ D := by
-    suffices (∀ C D, C ∈ F → D ∈ G → Satisfies τ C ∨ Satisfies τ D) ↔
-        (∀ C ∈ F, ∀ D ∈ G, Satisfies τ C ∨ Satisfies τ D) by
-      simpa [models_iff, satisfies_union] using this
-    constructor
-    · intro h C hC D hD
-      exact h C D hC hD
-    · intro h C D hC hD
-      exact h C hC D hD
-  rw [hmem]
-  constructor
-  · intro h
-    by_cases hF : Models τ F
-    · exact Or.inl hF
-    · right
-      simp only [models_iff, not_forall] at hF
-      obtain ⟨C, hC, hnot⟩ := hF
-      refine models_iff.mpr ?_
-      intro D hD
-      exact (h C hC D hD).resolve_left hnot
-  · rintro (hF | hG) C hC D hD
-    · exact Or.inl (hF.satisfies hC)
-    · exact Or.inr (hG.satisfies hD)
 
 namespace PropForm
 
@@ -124,6 +95,7 @@ theorem toCNF_or_false (φ ψ : PropForm V) :
   simp only [toCNF]
 
 /-- The clauses at polarity `b` describe exactly assignments where the formula has value `b`. -/
+@[simp]
 theorem models_toCNF (τ : V → Bool) (b : Bool) (φ : PropForm V) :
     Models τ (φ.toCNF b) ↔ φ.eval τ = b := by
   induction φ generalizing b with
@@ -136,14 +108,15 @@ theorem models_toCNF (τ : V → Bool) (b : Bool) (φ : PropForm V) :
     cases b with
     | false =>
       cases hφ : φ.eval τ <;> cases hψ : ψ.eval τ <;>
-        simp [models_sups_iff, ihφ, ihψ, hφ, hψ]
+        simp [ihφ, ihψ, hφ, hψ]
     | true => simp [models_union, ihφ, ihψ]
   | or φ ψ ihφ ihψ =>
     cases b with
     | false => simp [models_union, ihφ, ihψ]
-    | true => simp [models_sups_iff, ihφ, ihψ]
+    | true => simp [ihφ, ihψ]
 
 /-- The distributive clausal translation preserves satisfiability. -/
+@[simp]
 theorem satisfiable_toCNF_iff (φ : PropForm V) :
     TauCeti.Propositional.Satisfiable (φ.toCNF true : Set (Clause V)) ↔ φ.Satisfiable := by
   simp only [TauCeti.Propositional.satisfiable_iff, PropForm.satisfiable_iff, models_toCNF]
