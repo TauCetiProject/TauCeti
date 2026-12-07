@@ -72,9 +72,9 @@ def associatorNatIso (a b c d : B) :
         Functor.uncurry.obj (precomposing a b d) :=
   NatIso.ofComponents (fun x => α_ x.1.1 x.1.2 x.2) (by
     intro X Y η
-    -- Evaluate the horizontal-composition maps through their projection lemmas.
-    simp only [Functor.comp_map, Functor.uncurry_obj_map, precomposing_map_app,
-      precomp_map, Functor.prod_map, prod.associator_map, Functor.id_map]
+    -- Normalize objects and maps together so the hom-category boundaries also reduce.
+    dsimp only [Functor.comp, Functor.uncurry, precomposing, precomp, Functor.prod,
+      prod.associator, Functor.id]
     simp only [comp_whiskerRight, whiskerLeft_comp, Category.assoc,
       associator_naturality_right, associator_naturality_middle_assoc,
       associator_naturality_left_assoc])

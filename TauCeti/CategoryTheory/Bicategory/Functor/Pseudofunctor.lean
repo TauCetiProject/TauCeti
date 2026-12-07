@@ -41,9 +41,9 @@ def mapCompNatIso (a b c : B) :
         Functor.uncurry.obj (precomposing (F.obj a) (F.obj b) (F.obj c)) :=
   NatIso.ofComponents (fun x => F.mapComp x.1 x.2) (by
     intro X Y η
-    -- Evaluate the horizontal maps and the pseudofunctor's hom-functor map.
-    simp only [Functor.comp_map, Functor.uncurry_obj_map, precomposing_map_app,
-      precomp_map, Functor.prod_map, PrelaxFunctor.mapFunctor_map]
+    -- Normalize objects and maps together, including the pseudofunctor's hom-functor.
+    dsimp only [Functor.comp, Functor.uncurry, precomposing, precomp, Functor.prod,
+      PrelaxFunctor.mapFunctor]
     rw [F.map₂_comp, F.map₂_whisker_left, F.map₂_whisker_right]
     simp only [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id])
 
