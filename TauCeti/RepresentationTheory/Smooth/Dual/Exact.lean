@@ -60,7 +60,7 @@ theorem IntertwiningMap.smoothDualMap_invariantsMap_surjective_of_injective
   let mU := (σ.smoothDualInvariantsEquiv U hU).symm m
   refine ⟨mU, ?_⟩
   apply (ρ.smoothDualInvariantsEquiv U hU).injective
-  rw [f.smoothDualInvariantsEquiv_invariantsMap_smoothDualMap]
+  rw [f.smoothDualInvariantsEquiv_invariantsMap_smoothDualMap (U := U) (hU := hU)]
   simpa [mU, fU] using hm
 
 omit [IsSmooth ρ] in
