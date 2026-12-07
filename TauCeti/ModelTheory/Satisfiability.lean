@@ -7,6 +7,7 @@ module
 
 public import Mathlib.ModelTheory.Satisfiability
 public import TauCeti.ModelTheory.LanguageMap
+import Mathlib.ModelTheory.Types
 import TauCeti.ModelTheory.Syntax
 
 /-!
@@ -28,6 +29,11 @@ are preserved and reflected (`FirstOrder.Language.LEquiv.isSatisfiable_onTheory_
 `FirstOrder.Language.LEquiv.modelsBoundedFormula_onTheory_iff`,
 `FirstOrder.Language.LEquiv.isComplete_onTheory_iff`).
 
+The file also states the compactness theorem for formulas with free variables
+(`FirstOrder.Language.Theory.exists_modelType_forall_realize_of_finset`): a set of formulas of
+which every finite subset is realized at some assignment in a model of `T` is realized, as a
+whole, at a single assignment in a single model of `T`.
+
 ## Main results
 
 * `FirstOrder.Language.Theory.ModelsBoundedFormula.onTheory` and
@@ -36,11 +42,13 @@ are preserved and reflected (`FirstOrder.Language.LEquiv.isSatisfiable_onTheory_
 * `FirstOrder.Language.Theory.IsComplete.of_onTheory` and
   `FirstOrder.Language.LEquiv.isComplete_onTheory_iff`: completeness is reflected by injective
   language maps and invariant under language equivalences.
+* `FirstOrder.Language.Theory.exists_modelType_forall_realize_of_finset`: compactness for sets of
+  formulas with free variables.
 -/
 
 public section
 
-universe u v u' v' w
+universe u v u' v' w w'
 
 namespace FirstOrder.Language
 
@@ -90,6 +98,31 @@ theorem IsComplete.of_onTheory {g : L →ᴸ L'} (hg : g.Injective) (h : (g.onTh
   · exact .inl ((models_onSentence_onTheory_iff hg).1 hφ)
   · rw [← LHom.onSentence_not] at hφ
     exact .inr ((models_onSentence_onTheory_iff hg).1 hφ)
+
+/-- **Compactness for formulas with free variables.** If every finite subset of a set `Φ` of
+formulas is realized at some assignment in some model of `T`, then all of `Φ` is realized at a
+single assignment in a single model of `T`. -/
+theorem exists_modelType_forall_realize_of_finset (Φ : Set (L.Formula α))
+    (h : ∀ s : Finset (L.Formula α), ↑s ⊆ Φ →
+      ∃ (M : ModelType.{u, v, w'} T) (x : α → M), ∀ φ ∈ s, φ.Realize x) :
+    ∃ (M : ModelType.{u, v, max u v w} T) (x : α → M), ∀ φ ∈ Φ, φ.Realize x := by
+  classical
+  -- Name the variables by constants: `Φ` becomes a set of `L[[α]]`-sentences, and an assignment
+  -- realizing `Φ` in a model of `T` is a complete type over `T` containing those sentences.
+  let S : L[[α]].Theory := Formula.equivSentence '' Φ
+  have hS : ((L.lhomWithConstants α).onTheory T ∪ S).IsSatisfiable := by
+    refine isSatisfiable_iff_isFinitelySatisfiable.2 fun T₀ hT₀ => ?_
+    obtain ⟨M, x, hx⟩ := h ((T₀.image Formula.equivSentence.symm).filter (· ∈ Φ)) fun φ hφ =>
+      (Finset.mem_filter.1 hφ).2
+    refine (T.typeOf x).isMaximal.1.mono fun σ hσ => ?_
+    rcases hT₀ hσ with hσT | ⟨φ, hφ, rfl⟩
+    · exact (T.typeOf x).subset hσT
+    · refine CompleteType.formula_mem_typeOf.2 (hx φ (Finset.mem_filter.2 ⟨?_, hφ⟩))
+      exact Finset.mem_image.2 ⟨_, hσ, Formula.equivSentence.symm_apply_apply φ⟩
+  obtain ⟨p, hp⟩ : {p : T.CompleteType α | S ⊆ ↑p}.Nonempty :=
+    Set.ne_empty_iff_nonempty.1 fun h => (CompleteType.setOfPred_subset_eq_empty_iff S).1 h hS
+  obtain ⟨M, x, hx⟩ := exists_modelType_is_realized_in T p
+  exact ⟨M, x, fun φ hφ => CompleteType.formula_mem_typeOf.1 (hx ▸ hp ⟨φ, hφ, rfl⟩)⟩
 
 end Theory
 
