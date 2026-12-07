@@ -287,12 +287,23 @@ noncomputable def resIndAdjunction :
       homEquiv_naturality_right f g := resIndHomEquiv_comp f.hom g }
 
 /-- The bijection on morphisms of `resIndAdjunction` is `resIndHomEquiv`. -/
+@[simp]
 theorem resIndAdjunction_homEquiv_apply {X : SmoothRep.{max v w} A G}
     {Y : SmoothRep.{max v w} A H}
     (f : (resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).obj X ⟶ Y) :
     (resIndAdjunction A H).homEquiv X Y f = resIndHomEquiv X Y f.hom := by
   simp only [resIndAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
-  rfl
+  exact (Equiv.trans_apply _ _ f).trans (congrArg _
+    (((ObjectProperty.fullyFaithfulι _).homEquiv_apply f).trans (ObjectProperty.ι_map _)))
+
+/-- The inverse bijection on morphisms of `resIndAdjunction` is the inverse of
+`resIndHomEquiv`. -/
+@[simp]
+theorem resIndAdjunction_homEquiv_symm_apply_hom {X : SmoothRep.{max v w} A G}
+    {Y : SmoothRep.{max v w} A H} (F : X ⟶ (indFunctor A H).obj Y) :
+    (((resIndAdjunction A H).homEquiv X Y).symm F).hom = (resIndHomEquiv X Y).symm F := by
+  apply (resIndHomEquiv X Y).injective
+  rw [← resIndAdjunction_homEquiv_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
 /-- The counit of `resIndAdjunction` is evaluation at `1`. -/
 @[simp]
