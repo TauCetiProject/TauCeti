@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LaplaceTransform.Watson.Basic
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # Laplace's method by change of variables
@@ -63,16 +63,6 @@ section ChangeOfVariables
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {q f : ℝ → E}
 
-/-- A function continuous on `[a, b]` with positive derivative on `(a, b)` is strictly
-increasing on `[a, b]`. -/
-private lemma strictMonoOn_Icc_of_hasDerivAt_pos (hpc : ContinuousOn p (Icc a b))
-    (hpd : ∀ t ∈ Ioo a b, HasDerivAt p (p' t) t) (hpos : ∀ t ∈ Ioo a b, 0 < p' t) :
-    StrictMonoOn p (Icc a b) :=
-  strictMonoOn_of_deriv_pos (convex_Icc a b) hpc fun t ht => by
-    rw [interior_Icc] at ht
-    rw [(hpd t ht).deriv]
-    exact hpos t ht
-
 /-- The substitution `v = p(t) - p(a)` of Laplace's method: if `p` is continuous on `[a, b]`
 with positive derivative on `(a, b)`, then `t ↦ p(t) - p(a)` maps `(a, b)` injectively onto
 `(0, p(b) - p(a))`. -/
@@ -80,7 +70,7 @@ private lemma image_sub_Ioo_and_injOn (hab : a < b) (hpc : ContinuousOn p (Icc a
     (hpd : ∀ t ∈ Ioo a b, HasDerivAt p (p' t) t) (hpos : ∀ t ∈ Ioo a b, 0 < p' t) :
     (fun t => p t - p a) '' Ioo a b = Ioo 0 (p b - p a) ∧
       InjOn (fun t => p t - p a) (Ioo a b) := by
-  have hmono := strictMonoOn_Icc_of_hasDerivAt_pos hpc hpd hpos
+  have hmono := TauCeti.strictMonoOn_Icc_of_hasDerivAt_pos hpc hpd hpos
   refine ⟨?_, fun _ hs _ ht h =>
     hmono.injOn (Ioo_subset_Icc_self hs) (Ioo_subset_Icc_self ht) (sub_left_inj.mp h)⟩
   have himage : (fun t => p t - p a) '' Ioo a b = (fun v => v - p a) '' (p '' Ioo a b) :=
@@ -205,7 +195,7 @@ theorem hasAsymptoticExpansion_laplace_method_of_eq_deriv_smul {q f : ℝ → �
     HasAsymptoticExpansion atTop (fun s (x : ℝ) => (x : ℂ) ^ (-α s))
       (fun s => Complex.Gamma (α s) * c s)
       fun x => Real.exp (x * p a) • ∫ t in Ioi a, Real.exp (-x * p t) • q t := by
-  have hd : 0 < p b - p a := sub_pos.2 <| strictMonoOn_Icc_of_hasDerivAt_pos hpc hpd hpos
+  have hd : 0 < p b - p a := sub_pos.2 <| TauCeti.strictMonoOn_Icc_of_hasDerivAt_pos hpc hpd hpos
     (left_mem_Icc.2 hab.le) (right_mem_Icc.2 hab.le) hab
   have hintb : IntegrableOn (fun t => Real.exp (-x₀ * p t) • q t) (Ici b) :=
     hint.mono_set (Ici_subset_Ioi.2 hab)
