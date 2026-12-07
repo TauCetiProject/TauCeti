@@ -31,7 +31,6 @@ namespace TauCeti
 open CategoryTheory PseudoDoubleCategoryStruct
 open scoped PseudoDoubleCategoryStruct
 
-
 /-- The strict pseudo double category of commutative squares in a category `C`. -/
 abbrev CommSqDouble (C : Type u) [Category.{v} C] :=
   OfStrictDouble (StrictDoubleCategory.commutativeSquares C)
@@ -46,14 +45,18 @@ instance subsingletonCell {a b c d : CommSqDouble C}
     Subsingleton (Cell m n f g) :=
   inferInstanceAs (Subsingleton ((StrictDoubleCategory.commutativeSquares C).Cell m n f g))
 
+/-- A globular commutative square identifies its two loose edges. -/
+theorem eq_of_hom {a b : LooseBicat (CommSqDouble C)} {m n : a ⟶ b} (α : m ⟶ n) :
+    m = n := by
+  have h := StrictDoubleCategory.commutativeSquares.w α
+  simpa using h
+
 /-- The loose bicategory of commutative squares is locally discrete. -/
 instance isLocallyDiscreteLooseBicat :
     Bicategory.IsLocallyDiscrete (LooseBicat (CommSqDouble C)) := fun _ _ ↦
   { subsingleton := fun _ _ ↦
       inferInstanceAs (Subsingleton ((StrictDoubleCategory.commutativeSquares C).Cell _ _ _ _))
-    eq_of_hom := fun α ↦ by
-      have h := StrictDoubleCategory.commutativeSquares.w α
-      simpa using h }
+    eq_of_hom := eq_of_hom }
 
 variable (C)
 
@@ -64,9 +67,7 @@ def toLocallyDiscrete :
   StrictPseudofunctor.mk'' {
     obj a := ⟨a.obj.obj⟩
     map f := f.toLoc
-    map₂ α := eqToHom (Discrete.ext (by
-      have h := StrictDoubleCategory.commutativeSquares.w α
-      simpa using h))
+    map₂ α := eqToHom (Discrete.ext (eq_of_hom α))
     map₂_id _ := Subsingleton.elim _ _
     map₂_comp _ _ := Subsingleton.elim _ _
     map_id _ := rfl
@@ -105,11 +106,7 @@ theorem toLocallyDiscrete_map {a b : LooseBicat (CommSqDouble C)} (f : a ⟶ b) 
 @[simp]
 theorem toLocallyDiscrete_map₂ {a b : LooseBicat (CommSqDouble C)}
     {m n : a ⟶ b} (α : m ⟶ n) :
-    (toLocallyDiscrete C).map₂ α = eqToHom (Discrete.ext (by
-      -- The target equality still carries the functor object wrappers; compute those endpoints.
-      change m = n
-      have h := StrictDoubleCategory.commutativeSquares.w α
-      simpa using h)) :=
+    (toLocallyDiscrete C).map₂ α = eqToHom (Discrete.ext (eq_of_hom α)) :=
   rfl
 
 @[simp]
@@ -120,6 +117,14 @@ theorem ofLocallyDiscrete_obj (a : LocallyDiscrete C) :
 @[simp]
 theorem ofLocallyDiscrete_map {a b : LocallyDiscrete C} (f : a ⟶ b) :
     (ofLocallyDiscrete C).map f = f.as :=
+  (rfl)
+
+/-- On cells the inverse comparison recovers the commutative square from its edge equality. -/
+@[simp]
+theorem ofLocallyDiscrete_map₂ {a b : LocallyDiscrete C} {m n : a ⟶ b} (α : m ⟶ n) :
+    (ofLocallyDiscrete C).map₂ α =
+      (StrictDoubleCategory.commutativeSquares.cellEquiv m.as n.as (𝟙 a.as) (𝟙 b.as)).symm
+        ⟨by simp [Discrete.eq_of_hom α]⟩ :=
   (rfl)
 
 /-- The strict pseudofunctors to and from `LocallyDiscrete C` compose to the identity

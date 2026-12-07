@@ -75,6 +75,8 @@ class Strict (D : Type u) [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
   associator_eqToHom : ∀ {a b c d : D} (m : Loose a b) (n : Loose b c) (p : Loose c d),
     associator m n p = eqToHom (C := LooseHom a d) (looseComp_assoc m n p) := by cat_disch
 
+attribute [simp] Strict.leftUnitor_eqToHom Strict.rightUnitor_eqToHom Strict.associator_eqToHom
+
 section StrictLemmas
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
@@ -804,7 +806,6 @@ theorem PseudoDoubleCategory.Strict.ofStrictDouble_whiskerRight
   refine (PseudoDoubleCategory.Strict.toStrictDoubleCategory_hComp D α (cellId (D := D) n)).trans ?_
   exact (Globular.whiskerRight_def (D := D) α n).symm
 
-@[simp]
 theorem PseudoDoubleCategory.Strict.ofStrictDouble_leftUnitor
     {a b : OfStrictDouble (PseudoDoubleCategory.Strict.toStrictDoubleCategory D)} (m : Loose a b) :
     leftUnitor m = leftUnitor (D := D) m :=
@@ -817,7 +818,6 @@ theorem PseudoDoubleCategory.Strict.ofStrictDouble_leftUnitorInv
   (vIdCast_toStrict_eq_eqToHom (D := D) _).trans
     (PseudoDoubleCategory.Strict.leftUnitorInv_eqToHom (D := D) m).symm
 
-@[simp]
 theorem PseudoDoubleCategory.Strict.ofStrictDouble_rightUnitor
     {a b : OfStrictDouble (PseudoDoubleCategory.Strict.toStrictDoubleCategory D)} (m : Loose a b) :
     rightUnitor m = rightUnitor (D := D) m :=
@@ -830,7 +830,6 @@ theorem PseudoDoubleCategory.Strict.ofStrictDouble_rightUnitorInv
   (vIdCast_toStrict_eq_eqToHom (D := D) _).trans
     (PseudoDoubleCategory.Strict.rightUnitorInv_eqToHom (D := D) m).symm
 
-@[simp]
 theorem PseudoDoubleCategory.Strict.ofStrictDouble_associator
     {a b c d : OfStrictDouble (PseudoDoubleCategory.Strict.toStrictDoubleCategory D)}
     (m : Loose a b) (n : Loose b c) (p : Loose c d) :
