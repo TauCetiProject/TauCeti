@@ -16,6 +16,8 @@ products of the given comparisons. All coherence equations hold componentwise.
 
 This supplies the product operation needed to iterate a binary tensor pseudofunctor,
 without requiring strictness of either factor or either comparison.
+Postcomposition with either projection and composition of products are equations
+of whole pseudofunctors, including their identity and composition comparisons.
 -/
 
 public section
@@ -24,7 +26,7 @@ namespace CategoryTheory.Pseudofunctor
 
 open Bicategory
 
-universe w₁ w₂ w₃ w₄ v₁ v₂ v₃ v₄ u₁ u₂ u₃ u₄
+universe w₁ w₂ w₃ w₄ w₅ w₆ v₁ v₂ v₃ v₄ v₅ v₆ u₁ u₂ u₃ u₄ u₅ u₆
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {C : Type u₂} [Bicategory.{w₂, v₂} C]
@@ -75,5 +77,48 @@ theorem prod_mapId (F : Pseudofunctor B C) (G : Pseudofunctor D E) (a : B × D) 
 theorem prod_mapComp (F : Pseudofunctor B C) (G : Pseudofunctor D E) {a b c : B × D}
     (f : a ⟶ b) (g : b ⟶ c) :
     (F.prod G).mapComp f g = Iso.prod (F.mapComp f.1 g.1) (G.mapComp f.2 g.2) := (rfl)
+
+/-- Projecting a product to its first factor gives the first pseudofunctor
+precomposed with the corresponding source projection, including all comparisons. -/
+@[simp]
+theorem prod_comp_fst (F : Pseudofunctor B C) (G : Pseudofunctor D E) :
+    (F.prod G).comp (Bicategory.Prod.fst C E).toPseudofunctor =
+      (Bicategory.Prod.fst B D).toPseudofunctor.comp F := by
+  change Pseudofunctor.mk _ _ _ _ _ _ _ _ = Pseudofunctor.mk _ _ _ _ _ _ _ _
+  refine Pseudofunctor.mk.injEq.mpr ⟨rfl, ?_, ?_⟩
+  · apply heq_of_eq
+    funext a
+    apply Iso.ext
+    simp
+  · apply heq_of_eq
+    funext a b c f g
+    apply Iso.ext
+    simp
+
+/-- Projecting a product to its second factor gives the second pseudofunctor
+precomposed with the corresponding source projection, including all comparisons. -/
+@[simp]
+theorem prod_comp_snd (F : Pseudofunctor B C) (G : Pseudofunctor D E) :
+    (F.prod G).comp (Bicategory.Prod.snd C E).toPseudofunctor =
+      (Bicategory.Prod.snd B D).toPseudofunctor.comp G := by
+  change Pseudofunctor.mk _ _ _ _ _ _ _ _ = Pseudofunctor.mk _ _ _ _ _ _ _ _
+  refine Pseudofunctor.mk.injEq.mpr ⟨rfl, ?_, ?_⟩
+  · apply heq_of_eq
+    funext a
+    apply Iso.ext
+    simp
+  · apply heq_of_eq
+    funext a b c f g
+    apply Iso.ext
+    simp
+
+/-- Composition of product pseudofunctors is the product of the composites,
+including their identity and composition comparison isomorphisms. -/
+@[simp]
+theorem comp_prod {J : Type u₅} [Bicategory.{w₅, v₅} J]
+    {K : Type u₆} [Bicategory.{w₆, v₆} K]
+    (F : Pseudofunctor B C) (G : Pseudofunctor D E)
+    (H : Pseudofunctor C J) (I : Pseudofunctor E K) :
+    (F.prod G).comp (H.prod I) = (F.comp H).prod (G.comp I) := (rfl)
 
 end CategoryTheory.Pseudofunctor
