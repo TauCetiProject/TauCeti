@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+public import TauCeti.Algebra.Homology.HomologicalComplex.MapHomologyFunctorIso
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Functoriality
 
 /-!
@@ -68,7 +69,7 @@ noncomputable section
 open CategoryTheory Limits TauCeti TauCeti.LocalCoefficientSystem
 open scoped Simplicial
 
-universe u u' v w w'
+universe u u' v w
 
 namespace CategoryTheory.Functor
 
@@ -79,6 +80,19 @@ variable {R : Type u} {S : Type u'} [Ring R] [Ring S]
 section Absolute
 
 variable {X : TopCat.{v}} (L : LocalCoefficientSystem.{u, v, max v w} R X)
+
+/-- `F` applied to a simplicial degree of twisted chains is the coproduct of the images of the
+simplex fibres. -/
+private def isColimitMapCoconeCofanTwistedChains (n : SimplexCategoryᵒᵖ) :
+    IsColimit (F.mapCocone (Cofan.mk ((twistedChains L).obj n) (ιTwistedChains L))) :=
+  isColimitOfPreserves F (isColimitCofanTwistedChains L n)
+
+variable {F L} in
+private lemma map_twistedChains_hom_ext {n : SimplexCategoryᵒᵖ} {A : ModuleCat.{max v w} S}
+    {f g : F.obj ((twistedChains L).obj n) ⟶ A}
+    (h : ∀ σ, F.map (ιTwistedChains L σ) ≫ f = F.map (ιTwistedChains L σ) ≫ g) :
+    f = g :=
+  (isColimitMapCoconeCofanTwistedChains F L n).hom_ext fun ⟨σ⟩ ↦ h σ
 
 /-- `F` applied to a degree of the twisted chain complex is the coproduct of the images of the
 simplex fibres. -/
@@ -95,50 +109,60 @@ lemma map_twistedChainComplexX_hom_ext {k : ℕ} {A : ModuleCat.{max v w} S}
     f = g :=
   (isColimitMapCoconeTwistedChainComplexXCofan F L k).hom_ext fun ⟨σ⟩ ↦ h σ
 
-/-- The degree-`k` comparison `F (Cₖ(X; L)) ⟶ Cₖ(X; L ⋙ F)`, which sends `F` applied to the summand
-of a simplex to the summand of the same simplex. -/
-private def mapTwistedChainComplexXHom (k : ℕ) :
-    F.obj ((twistedChainComplex L).X k) ⟶ (twistedChainComplex (L ⋙ F)).X k :=
-  (isColimitMapCoconeTwistedChainComplexXCofan F L k).desc
+/-- The comparison `F (Cₙ(X; L)) ⟶ Cₙ(X; L ⋙ F)` in a simplicial degree, which sends `F` applied
+to the summand of a simplex to the summand of the same simplex. -/
+private def mapTwistedChainsAppHom (n : SimplexCategoryᵒᵖ) :
+    F.obj ((twistedChains L).obj n) ⟶ (twistedChains (L ⋙ F)).obj n :=
+  (isColimitMapCoconeCofanTwistedChains F L n).desc
     { pt := _
-      ι := Discrete.natTrans fun σ ↦ ιTwistedChainComplex (L ⋙ F) k σ.as }
+      ι := Discrete.natTrans fun σ ↦ ιTwistedChains (L ⋙ F) σ.as }
 
 @[reassoc]
-private lemma map_ιTwistedChainComplex_mapTwistedChainComplexXHom (k : ℕ)
-    (σ : (TopCat.toSSet.obj X) _⦋k⦌) :
-    F.map (ιTwistedChainComplex L k σ) ≫ mapTwistedChainComplexXHom F L k =
-      ιTwistedChainComplex (L ⋙ F) k σ :=
-  (isColimitMapCoconeTwistedChainComplexXCofan F L k).fac _ ⟨σ⟩
+private lemma map_ιTwistedChains_mapTwistedChainsAppHom {n : SimplexCategoryᵒᵖ}
+    (σ : (TopCat.toSSet.obj X).obj n) :
+    F.map (ιTwistedChains L σ) ≫ mapTwistedChainsAppHom F L n = ιTwistedChains (L ⋙ F) σ :=
+  (isColimitMapCoconeCofanTwistedChains F L n).fac _ ⟨σ⟩
 
-/-- The degree-`k` comparison `F (Cₖ(X; L)) ≅ Cₖ(X; L ⋙ F)`. -/
-private def mapTwistedChainComplexXIso (k : ℕ) :
-    F.obj ((twistedChainComplex L).X k) ≅ (twistedChainComplex (L ⋙ F)).X k where
-  hom := mapTwistedChainComplexXHom F L k
-  inv := twistedChainComplexDesc (L ⋙ F) fun σ ↦ F.map (ιTwistedChainComplex L k σ)
-  hom_inv_id := map_twistedChainComplexX_hom_ext fun σ ↦ by
-    rw [map_ιTwistedChainComplex_mapTwistedChainComplexXHom_assoc,
-      ιTwistedChainComplex_twistedChainComplexDesc, Category.comp_id]
-  inv_hom_id := twistedChainComplex_hom_ext (L ⋙ F) fun σ ↦ by
-    rw [ιTwistedChainComplex_twistedChainComplexDesc_assoc,
-      map_ιTwistedChainComplex_mapTwistedChainComplexXHom, Category.comp_id]
+/-- The comparison `F (Cₙ(X; L)) ≅ Cₙ(X; L ⋙ F)` in a simplicial degree. -/
+private def mapTwistedChainsAppIso (n : SimplexCategoryᵒᵖ) :
+    F.obj ((twistedChains L).obj n) ≅ (twistedChains (L ⋙ F)).obj n where
+  hom := mapTwistedChainsAppHom F L n
+  inv := twistedChainsDesc (L ⋙ F) fun σ ↦ F.map (ιTwistedChains L σ)
+  hom_inv_id := map_twistedChains_hom_ext fun σ ↦ by
+    rw [map_ιTwistedChains_mapTwistedChainsAppHom_assoc, ιTwistedChains_twistedChainsDesc,
+      Category.comp_id]
+  inv_hom_id := twistedChains_hom_ext (L ⋙ F) fun σ ↦ by
+    rw [ιTwistedChains_twistedChainsDesc_assoc, map_ιTwistedChains_mapTwistedChainsAppHom,
+      Category.comp_id]
+
+/-- The simplicial comparison `F (C(X; L)) ≅ C(X; L ⋙ F)` of twisted chains, before passing to
+alternating face map complexes. -/
+private def mapTwistedChainsIso :
+    ((SimplicialObject.whiskering _ _).obj F).obj (twistedChains L) ≅ twistedChains (L ⋙ F) :=
+  NatIso.ofComponents (mapTwistedChainsAppIso F L) fun {m n} α ↦
+    map_twistedChains_hom_ext fun σ ↦ by
+      dsimp only [SimplicialObject.whiskering, whiskeringRight_obj_obj, Functor.comp_map,
+        mapTwistedChainsAppIso]
+      rw [← F.map_comp_assoc, ιTwistedChains_map, F.map_comp, Category.assoc,
+        map_ιTwistedChains_mapTwistedChainsAppHom, map_ιTwistedChains_mapTwistedChainsAppHom_assoc,
+        ιTwistedChains_map, Functor.comp_map]
 
 variable [F.Additive]
 
 /-- **Twisted chains commute with a coproduct-preserving functor of coefficients**: for an additive
 functor `F : ModuleCat R ⥤ ModuleCat S` preserving coproducts, the chain complex twisted by `L ⋙ F`
-is the image under `F` of the chain complex twisted by `L`. It sends `F` applied to the summand of
-a simplex to the summand of the same simplex
+is the image under `F` of the chain complex twisted by `L`. It is Mathlib's
+`AlgebraicTopology.alternatingFaceMapComplexCompMapHomologicalComplexIso` followed by the
+simplicial comparison of twisted chains, and it sends `F` applied to the summand of a simplex to the
+summand of the same simplex
 (`CategoryTheory.Functor.map_ιTwistedChainComplex_mapTwistedChainComplexIso_hom_f`). -/
 def mapTwistedChainComplexIso :
     (F.mapHomologicalComplex _).obj (twistedChainComplex L) ≅ twistedChainComplex (L ⋙ F) :=
-  HomologicalComplex.Hom.isoOfComponents (mapTwistedChainComplexXIso F L) <| by
-    rintro _ k rfl
-    refine map_twistedChainComplexX_hom_ext fun σ ↦ ?_
-    simp only [mapHomologicalComplex_obj_d, mapTwistedChainComplexXIso,
-      map_ιTwistedChainComplex_mapTwistedChainComplexXHom_assoc, ιTwistedChainComplex_d,
-      ← F.map_comp_assoc, F.map_sum, F.map_zsmul, Preadditive.sum_comp, Preadditive.zsmul_comp]
-    simp only [F.map_comp, Category.assoc, map_ιTwistedChainComplex_mapTwistedChainComplexXHom,
-      Functor.comp_map]
+  (F.mapHomologicalComplex _).mapIso (twistedChainComplexIsoAlternatingFaceMapComplex L) ≪≫
+    (AlgebraicTopology.alternatingFaceMapComplexCompMapHomologicalComplexIso F).app
+      (twistedChains L) ≪≫
+    (AlgebraicTopology.alternatingFaceMapComplex _).mapIso (mapTwistedChainsIso F L) ≪≫
+    (twistedChainComplexIsoAlternatingFaceMapComplex (L ⋙ F)).symm
 
 /-- The comparison `F (C(X; L)) ≅ C(X; L ⋙ F)` sends `F` applied to the summand of a simplex `σ`
 to the summand of `σ`. -/
@@ -146,8 +170,10 @@ to the summand of `σ`. -/
 lemma map_ιTwistedChainComplex_mapTwistedChainComplexIso_hom_f (k : ℕ)
     (σ : (TopCat.toSSet.obj X) _⦋k⦌) :
     F.map (ιTwistedChainComplex L k σ) ≫ (F.mapTwistedChainComplexIso L).hom.f k =
-      ιTwistedChainComplex (L ⋙ F) k σ :=
-  map_ιTwistedChainComplex_mapTwistedChainComplexXHom F L k σ
+      ιTwistedChainComplex (L ⋙ F) k σ := by
+  simp [mapTwistedChainComplexIso, ← F.map_comp_assoc, mapTwistedChainsIso, mapTwistedChainsAppIso,
+    AlgebraicTopology.alternatingFaceMapComplexCompMapHomologicalComplexIso,
+    map_ιTwistedChains_mapTwistedChainsAppHom_assoc]
 
 /-- The inverse comparison `C(X; L ⋙ F) ≅ F (C(X; L))` sends the summand of a simplex `σ` to `F`
 applied to the summand of `σ`. -/
@@ -155,8 +181,9 @@ applied to the summand of `σ`. -/
 lemma ιTwistedChainComplex_mapTwistedChainComplexIso_inv_f (k : ℕ)
     (σ : (TopCat.toSSet.obj X) _⦋k⦌) :
     ιTwistedChainComplex (L ⋙ F) k σ ≫ (F.mapTwistedChainComplexIso L).inv.f k =
-      F.map (ιTwistedChainComplex L k σ) :=
-  ιTwistedChainComplex_twistedChainComplexDesc _ _ σ
+      F.map (ιTwistedChainComplex L k σ) := by
+  simp [mapTwistedChainComplexIso, mapTwistedChainsIso, mapTwistedChainsAppIso,
+    AlgebraicTopology.alternatingFaceMapComplexCompMapHomologicalComplexIso, ← F.map_comp]
 
 variable {L} in
 /-- The comparison `F (C(X; L)) ≅ C(X; L ⋙ F)` is natural in the coefficient system. -/
@@ -200,6 +227,17 @@ lemma mapTwistedChainComplexIso_hom_space_naturality :
     ιTwistedChainComplex_twistedChainComplexMap_f]
   exact map_ιTwistedChainComplex_mapTwistedChainComplexIso_hom_f F L k _
 
+/-- The inverse comparison `C(X; L ⋙ F) ≅ F (C(X; L))` is natural in the space: it intertwines the
+map induced by `f : X ⟶ Y` on the chains twisted by `L ⋙ F` with `F` applied to the map of twisted
+chains induced by `f`. -/
+@[reassoc]
+lemma mapTwistedChainComplexIso_inv_space_naturality :
+    twistedChainComplexMap f (L ⋙ F) ≫ (F.mapTwistedChainComplexIso L).inv =
+      (F.mapTwistedChainComplexIso ((LocalCoefficientSystem.pullback f.hom).obj L)).inv ≫
+        (F.mapHomologicalComplex _).map (twistedChainComplexMap f L) :=
+  (Iso.eq_inv_comp _).2 ((Category.assoc _ _ _).symm.trans
+    ((Iso.comp_inv_eq _).2 (mapTwistedChainComplexIso_hom_space_naturality F f L).symm))
+
 end Absolute
 
 section RestrictScalars
@@ -236,25 +274,6 @@ section AbsoluteHomology
 variable [F.Additive] [F.PreservesHomology] {X : TopCat.{v}}
   (L : LocalCoefficientSystem.{u, v, max v w} R X)
 
-/-- A square of chain complexes relating `G` applied to `φ` with `ψ` through isomorphisms
-`e`, `e'` gives the corresponding square on homology, through the comparison of the image of the
-homology with the homology of the image complex. -/
-private lemma map_homologyMap_comp_comp_homologyMap
-    (G : ModuleCat.{w'} R ⥤ ModuleCat.{w'} S) [G.Additive] [G.PreservesHomology]
-    {K K' : ChainComplex (ModuleCat.{w'} R) ℕ} {M M' : ChainComplex (ModuleCat.{w'} S) ℕ}
-    (φ : K ⟶ K') (ψ : M ⟶ M') (e : (G.mapHomologicalComplex _).obj K ≅ M)
-    (e' : (G.mapHomologicalComplex _).obj K' ≅ M')
-    (h : (G.mapHomologicalComplex _).map φ ≫ e'.hom = e.hom ≫ ψ) (n : ℕ) :
-    G.map (HomologicalComplex.homologyMap φ n) ≫
-        (G.mapHomologicalComplexCompHomologyFunctorIso _ n).inv.app K' ≫
-          HomologicalComplex.homologyMap e'.hom n =
-      ((G.mapHomologicalComplexCompHomologyFunctorIso _ n).inv.app K ≫
-          HomologicalComplex.homologyMap e.hom n) ≫ HomologicalComplex.homologyMap ψ n := by
-  have hn := (G.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).inv.naturality φ
-  dsimp only [Functor.comp_map, HomologicalComplex.homologyFunctor_map] at hn
-  rw [reassoc_of% hn, ← HomologicalComplex.homologyMap_comp, h,
-    HomologicalComplex.homologyMap_comp, Category.assoc]
-
 /-- **Twisted homology commutes with an exact coproduct-preserving functor of coefficients**: for an
 additive functor `F : ModuleCat R ⥤ ModuleCat S` preserving coproducts and homology,
 `F (Hₙ(X; L)) ≅ Hₙ(X; L ⋙ F)`. It is the comparison of the image of the homology with the homology
@@ -272,6 +291,15 @@ lemma mapTwistedHomologyIso_hom (n : ℕ) :
         HomologicalComplex.homologyMap (F.mapTwistedChainComplexIso L).hom n :=
   (rfl)
 
+/-- The inverse comparison `Hₙ(X; L ⋙ F) ≅ F (Hₙ(X; L))` is the map induced by the inverse chain
+comparison, followed by the comparison of the homology of the image complex with the image of the
+homology. -/
+lemma mapTwistedHomologyIso_inv (n : ℕ) :
+    (F.mapTwistedHomologyIso L n).inv =
+      HomologicalComplex.homologyMap (F.mapTwistedChainComplexIso L).inv n ≫
+        (F.mapHomologicalComplexCompHomologyFunctorIso _ n).hom.app (twistedChainComplex L) :=
+  (rfl)
+
 variable {L} in
 /-- The comparison `F (Hₙ(X; L)) ≅ Hₙ(X; L ⋙ F)` is natural in the coefficient system. -/
 @[reassoc]
@@ -280,8 +308,9 @@ lemma mapTwistedHomologyIso_hom_naturality
     F.map (twistedHomologyCoefficientMap η n) ≫ (F.mapTwistedHomologyIso K n).hom =
       (F.mapTwistedHomologyIso L n).hom ≫ twistedHomologyCoefficientMap (whiskerRight η F) n := by
   rw [mapTwistedHomologyIso_hom, mapTwistedHomologyIso_hom]
-  exact map_homologyMap_comp_comp_homologyMap F _ _ _ _
-    (mapTwistedChainComplexIso_hom_naturality F η) n
+  exact (map_homologyMap_comp_mapHomologicalComplexCompHomologyFunctorIso_inv F _ _ _ _
+    (mapTwistedChainComplexIso_hom_naturality F η) n).trans
+    (Category.assoc _ _ _).symm
 
 variable {Y : TopCat.{v}} (f : X ⟶ Y) (L : LocalCoefficientSystem.{u, v, max v w} R Y)
 
@@ -292,8 +321,9 @@ lemma mapTwistedHomologyIso_hom_space_naturality (n : ℕ) :
       (F.mapTwistedHomologyIso ((LocalCoefficientSystem.pullback f.hom).obj L) n).hom ≫
         twistedHomologyMap f (L ⋙ F) n := by
   rw [mapTwistedHomologyIso_hom, mapTwistedHomologyIso_hom]
-  exact map_homologyMap_comp_comp_homologyMap F _ _ _ _
-    (mapTwistedChainComplexIso_hom_space_naturality F f L) n
+  exact (map_homologyMap_comp_mapHomologicalComplexCompHomologyFunctorIso_inv F _ _ _ _
+    (mapTwistedChainComplexIso_hom_space_naturality F f L) n).trans
+    (Category.assoc _ _ _).symm
 
 end AbsoluteHomology
 
@@ -316,12 +346,7 @@ comparison and `F` applied to the quotient map of the pair, vanishes. -/
 private lemma twistedChainComplexMap_comp_mapTwistedChainComplexIso_inv_comp_map_π :
     twistedChainComplexMap P.map (L ⋙ F) ≫ (F.mapTwistedChainComplexIso L).inv ≫
         (F.mapHomologicalComplex _).map (P.twistedChainComplexπ L) = 0 := by
-  have h : twistedChainComplexMap P.map (L ⋙ F) ≫ (F.mapTwistedChainComplexIso L).inv =
-      (F.mapTwistedChainComplexIso ((LocalCoefficientSystem.pullback P.map.hom).obj L)).inv ≫
-        (F.mapHomologicalComplex _).map (twistedChainComplexMap P.map L) :=
-    (Iso.eq_inv_comp _).2 ((Category.assoc _ _ _).symm.trans
-      ((Iso.comp_inv_eq _).2 (mapTwistedChainComplexIso_hom_space_naturality F P.map L).symm))
-  rw [← Category.assoc, h]
+  rw [mapTwistedChainComplexIso_inv_space_naturality_assoc]
   -- The subspace systems `P^* (L ⋙ F)` and `P^* L ⋙ F` agree only up to unfolding, so the
   -- reassociation is done as a term.
   exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
@@ -437,12 +462,16 @@ end Relative
 
 section RelativeHomology
 
-variable [F.Additive] [PreservesColimitsOfShape WalkingParallelPair F] [F.PreservesHomology]
-  (P : TopPair.{v}) (L : LocalCoefficientSystem.{u, v, max v w} R P.fst)
+variable [F.Additive] [F.PreservesHomology] (P : TopPair.{v})
+  (L : LocalCoefficientSystem.{u, v, max v w} R P.fst)
+
+-- An additive functor preserving homology preserves cokernels, as the relative chain comparison
+-- `CategoryTheory.Functor.mapPairTwistedChainComplexIso` requires.
+attribute [local instance] Functor.preservesFiniteColimits_of_preservesHomology
 
 /-- **Relative twisted homology commutes with an exact coproduct-preserving functor of
 coefficients**: for a pair `(X, A)` and an additive functor `F : ModuleCat R ⥤ ModuleCat S`
-preserving coproducts, cokernels and homology, `F (Hₙ(X, A; L)) ≅ Hₙ(X, A; L ⋙ F)`. It is the
+preserving coproducts and homology, `F (Hₙ(X, A; L)) ≅ Hₙ(X, A; L ⋙ F)`. It is the
 comparison of the image of the homology with the homology of the image complex, followed by the map
 induced by `F (C(X, A; L)) ≅ C(X, A; L ⋙ F)`. -/
 def mapPairTwistedHomologyIso (n : ℕ) :
@@ -459,6 +488,15 @@ lemma mapPairTwistedHomologyIso_hom (n : ℕ) :
         HomologicalComplex.homologyMap (F.mapPairTwistedChainComplexIso P L).hom n :=
   (rfl)
 
+/-- The inverse comparison `Hₙ(X, A; L ⋙ F) ≅ F (Hₙ(X, A; L))` is the map induced by the inverse
+relative chain comparison, followed by the comparison of the homology of the image complex with the
+image of the homology. -/
+lemma mapPairTwistedHomologyIso_inv (n : ℕ) :
+    (F.mapPairTwistedHomologyIso P L n).inv =
+      HomologicalComplex.homologyMap (F.mapPairTwistedChainComplexIso P L).inv n ≫
+        (F.mapHomologicalComplexCompHomologyFunctorIso _ n).hom.app (P.twistedChainComplex L) :=
+  (rfl)
+
 /-- The relative comparison is compatible with the absolute one along the maps
 `Hₙ(X; L) ⟶ Hₙ(X, A; L)`. -/
 @[reassoc]
@@ -466,8 +504,9 @@ lemma map_twistedHomologyπ_comp_mapPairTwistedHomologyIso_hom (n : ℕ) :
     F.map (P.twistedHomologyπ L n) ≫ (F.mapPairTwistedHomologyIso P L n).hom =
       (F.mapTwistedHomologyIso L n).hom ≫ P.twistedHomologyπ (L ⋙ F) n := by
   rw [mapPairTwistedHomologyIso_hom, mapTwistedHomologyIso_hom]
-  exact map_homologyMap_comp_comp_homologyMap F _ _ _ _
-    (map_twistedChainComplexπ_comp_mapPairTwistedChainComplexIso_hom F P L) n
+  exact (map_homologyMap_comp_mapHomologicalComplexCompHomologyFunctorIso_inv F _ _ _ _
+    (map_twistedChainComplexπ_comp_mapPairTwistedChainComplexIso_hom F P L) n).trans
+    (Category.assoc _ _ _).symm
 
 variable {P L} in
 /-- The comparison `F (Hₙ(X, A; L)) ≅ Hₙ(X, A; L ⋙ F)` is natural in the coefficient system. -/
@@ -478,8 +517,9 @@ lemma mapPairTwistedHomologyIso_hom_naturality
       (F.mapPairTwistedHomologyIso P L n).hom ≫
         P.twistedHomologyCoefficientMap (whiskerRight η F) n := by
   rw [mapPairTwistedHomologyIso_hom, mapPairTwistedHomologyIso_hom]
-  exact map_homologyMap_comp_comp_homologyMap F _ _ _ _
-    (mapPairTwistedChainComplexIso_hom_naturality F η) n
+  exact (map_homologyMap_comp_mapHomologicalComplexCompHomologyFunctorIso_inv F _ _ _ _
+    (mapPairTwistedChainComplexIso_hom_naturality F η) n).trans
+    (Category.assoc _ _ _).symm
 
 variable {P} {Q : TopPair.{v}} (f : P ⟶ Q) (L : LocalCoefficientSystem.{u, v, max v w} R Q.fst)
 
@@ -491,8 +531,9 @@ lemma mapPairTwistedHomologyIso_hom_pair_naturality (n : ℕ) :
           ((LocalCoefficientSystem.pullback (TopPair.Hom.fst f).hom).obj L) n).hom ≫
         TopPair.twistedHomologyMap f (L ⋙ F) n := by
   rw [mapPairTwistedHomologyIso_hom, mapPairTwistedHomologyIso_hom]
-  exact map_homologyMap_comp_comp_homologyMap F _ _ _ _
-    (mapPairTwistedChainComplexIso_hom_pair_naturality F f L) n
+  exact (map_homologyMap_comp_mapHomologicalComplexCompHomologyFunctorIso_inv F _ _ _ _
+    (mapPairTwistedChainComplexIso_hom_pair_naturality F f L) n).trans
+    (Category.assoc _ _ _).symm
 
 end RelativeHomology
 
