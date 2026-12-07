@@ -37,7 +37,8 @@ zero every conductance vanishes and there is nothing to prove. No connectivity i
   `0` on `B`.
 * `TauCeti.ElectricalNetwork.hitBefore_eq_sum`: the mean-value property at a vertex of positive
   weight outside `A ∪ B`.
-* `TauCeti.ElectricalNetwork.sum_cond_mul_hitBefore_sub_eq_zero`: harmonicity outside `A ∪ B`.
+* `TauCeti.ElectricalNetwork.sum_cond_mul_hitBefore_sub_eq_zero` and
+  `TauCeti.ElectricalNetwork.harmonicAt_hitBefore`: harmonicity outside `A ∪ B`.
 
 ## References
 
@@ -119,6 +120,11 @@ theorem sum_cond_mul_hitBefore_sub_eq_zero (hxA : x ∉ A) (hxB : x ∉ B) :
     refine Finset.sum_congr rfl fun y _ => ?_
     field_simp
   · simp [N.weight_eq_zero_iff.1 hx.symm]
+
+/-- **Hitting probabilities are harmonic** off the two sets, in the sense of
+`TauCeti.ElectricalNetwork.HarmonicAt`. No connectivity is assumed. -/
+theorem harmonicAt_hitBefore (hxA : x ∉ A) (hxB : x ∉ B) : N.HarmonicAt (N.hitBefore A B) x :=
+  N.harmonicAt_def.2 (sum_cond_mul_hitBefore_sub_eq_zero hxA hxB)
 
 end ElectricalNetwork
 
