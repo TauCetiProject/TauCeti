@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
+import TauCeti.GroupTheory.Perm.Basic
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.RepresentationTheory.Invariants
@@ -29,6 +30,10 @@ Let `K` be a field with valuation subring `A`, `m` a finite linear order, and
 * `Representation.apply_permutationGL_addRight_inv_mul_diagGL_mem_invariants` and
   `Representation.apply_permutationGL_addRight_inv_mul_diagGL_inv_mem_invariants`:
   `ρ (permutationGL (Equiv.addRight a)⁻¹ * diagGL s_a)` and its inverse preserve `V^{I₁}`.
+* `Representation.transvectionUnit_apply_permutationGL_mul_swap_inv_eq`: if `x` is `I₁`-invariant
+  and `permutationGL (swap (σ i) (σ j))` scales `x`, then `ρ (permutationGL (σ * swap i j)⁻¹) x`
+  is fixed by every integral transvection `x_{ab}(r)` when `σ a < σ b` or
+  `(σ * swap i j) a < (σ * swap i j) b`.
 
 ## References
 
@@ -181,5 +186,26 @@ theorem apply_permutationGL_addRight_inv_mul_diagGL_inv_mem_invariants {N : ℕ}
       rw [this, map_one]
     rw [hinv_eq, map_mul, mul_apply_eq_comp]
     exact apply_mem_invariants_of_mem_normalizer hscalar_norm hn'_inv
+
+/-- If `x` is `I₁`-fixed for a valuation subring `A` and `permutationGL (swap (σ i) (σ j))` scales
+`x`, then `ρ (permutationGL (σ * swap i j)⁻¹) x` is fixed by every integral transvection
+`transvectionUnit hab r` when `σ a < σ b` or `(σ * swap i j) a < (σ * swap i j) b`. -/
+theorem transvectionUnit_apply_permutationGL_mul_swap_inv_eq (ρ : Representation R (GL m K) V)
+    {A : ValuationSubring K} {x : V} (hx : x ∈ invariants (ρ.comp
+      ((TauCeti.iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))).subtype))
+    {σ : Equiv.Perm m} {i j : m} {c : R}
+    (hc : ρ (TauCeti.permutationGL (Equiv.swap (σ i) (σ j))) x = c • x)
+    {a b : m} (hab : a ≠ b) (r : A)
+    (hlt : σ a < σ b ∨ (σ * Equiv.swap i j) a < (σ * Equiv.swap i j) b) :
+    ρ (TauCeti.transvectionUnit hab (r : K))
+      (ρ (TauCeti.permutationGL (σ * Equiv.swap i j)⁻¹) x) =
+      ρ (TauCeti.permutationGL (σ * Equiv.swap i j)⁻¹) x := by
+  rcases hlt with hσlt | hπlt
+  · have hcomm_p : TauCeti.permutationGL (k := K) (σ * Equiv.swap i j)⁻¹ =
+        TauCeti.permutationGL σ⁻¹ * TauCeti.permutationGL (Equiv.swap (σ i) (σ j)) := by
+      rw [Equiv.Perm.mul_swap_inv, map_mul]
+    rw [hcomm_p, map_mul, mul_apply_eq_comp, hc, map_smul, map_smul,
+      transvectionUnit_apply_permutationGL_inv_eq ρ hx hab (.inr ⟨A.valuation_le_one r, hσlt⟩)]
+  · exact transvectionUnit_apply_permutationGL_inv_eq ρ hx hab (.inr ⟨A.valuation_le_one r, hπlt⟩)
 
 end Representation

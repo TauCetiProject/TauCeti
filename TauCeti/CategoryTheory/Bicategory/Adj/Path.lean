@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Bicategory.Adj.Strict
 public import TauCeti.CategoryTheory.Bicategory.Adj.Hom
 public import TauCeti.CategoryTheory.Bicategory.Adj.Mate
 public import TauCeti.CategoryTheory.Bicategory.Path.Eval
@@ -119,6 +120,23 @@ theorem evalAdjunction_cons_cons (p : @Path B (adjunctionQuiver B) a b)
     (@cons B (adjunctionQuiver B) _ _ _
       (@cons B (adjunctionQuiver B) _ _ _ p f) g).evalAdjunction =
       Adj.Hom.mk ((@cons B (adjunctionQuiver B) _ _ _ p f).evalAdjunction.adj.comp g.adj) := (rfl)
+
+/-- In a strict bicategory, composing specified adjunction edges agrees with path
+evaluation, including the full unit and counit data. -/
+theorem composePath_eq_evalAdjunction [Bicategory.Strict B]
+    (p : @Path B (adjunctionQuiver B) a b) :
+    @composePath B (adjunctionCategory B) _ _ p = p.evalAdjunction := by
+  induction p with
+  | nil => rfl
+  | cons p f ih =>
+    cases p with
+    | nil => exact Adj.id_comp f
+    | cons p g =>
+      -- The explicit edge category uses composition in the bicategory of adjunctions.
+      change (@composePath B (adjunctionCategory B) _ _
+        (@Path.cons B (adjunctionQuiver B) _ _ _ p g) ≫ f : (⟨a⟩ : Adj B) ⟶ _) = _
+      rw [ih]
+      rfl
 
 /-- Evaluation of the left-adjoint path is the left adjoint of the evaluated specified
 adjunction. The singleton case retains the original adjunction without composing an identity. -/

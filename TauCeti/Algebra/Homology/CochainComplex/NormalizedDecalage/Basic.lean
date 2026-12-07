@@ -97,6 +97,10 @@ lemma mem_decalageAddSubgroup_of_d_eq_zero {n : ℤ} {x : M.X n}
     (hx : (M.d n (n + 1)).hom x = 0) : x ∈ M.decalageAddSubgroup p n :=
   (M.mem_decalageAddSubgroup_iff p).2 ⟨0, by rw [smul_zero, hx]⟩
 
+/-- Every multiple of `p` lies in `E_p(M)`, since `d (p • x) = p • d x`. -/
+lemma nsmul_mem_decalageAddSubgroup {n : ℤ} (x : M.X n) : p • x ∈ M.decalageAddSubgroup p n :=
+  (M.mem_decalageAddSubgroup_iff p).2 ⟨(M.d n (n + 1)).hom x, (map_nsmul _ _ _).symm⟩
+
 end AddSubgroup
 
 variable {M : CochainComplex AddCommGrpCat.{u} ℤ} {p : ℕ} (hM : ∀ n, IsSMulRegular (M.X n) p)
