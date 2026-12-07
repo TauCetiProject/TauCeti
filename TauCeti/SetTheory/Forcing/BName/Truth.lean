@@ -41,6 +41,8 @@ value of those equalities.
 * `TauCeti.Forcing.BName.inf_truth_le_truth`: extensionality of the Boolean value under
   Boolean-equal assignments; `TauCeti.Forcing.BName.truth_congr` is the case of equality value
   `⊤`.
+* `TauCeti.Forcing.BName.truth_eq_truth_of_eqVal_eq_top`: two sets of names with the same members
+  up to Boolean equality `⊤` give formulas the same Boolean values.
 * `TauCeti.Forcing.BName.iInf_eqVal_himp_truth`, `TauCeti.Forcing.BName.iSup_eqVal_inf_truth`:
   the one-point rules `⟦∀ x, x = c → φ(x)⟧ = ⟦φ(c)⟧` and `⟦∃ x, x = c ∧ φ(x)⟧ = ⟦φ(c)⟧` for a
   name `c` of the domain.
@@ -311,6 +313,46 @@ theorem truth_congr (φ : Language.set.BoundedFormula α n) {v v' : α → D} {x
   · simpa only [top_inf_eq] using
       inf_truth_le_truth (b := ⊤) φ (fun a ↦ (eqVal_comm _ _).trans (hv a) |>.ge)
         fun i ↦ (eqVal_comm _ _).trans (hxs i) |>.ge
+
+/-- **Change of domain.** Let `D` and `D'` be sets of names with the same members up to Boolean
+equality `⊤`: each member of either has Boolean equality `⊤` with a member of the other. Then a
+formula has the same Boolean value over `D` and over `D'`, at assignments whose corresponding
+names have Boolean equality `⊤`. -/
+theorem truth_eq_truth_of_eqVal_eq_top {D D' : Set (BName.{v, w} B)}
+    (hD : ∀ x ∈ D, ∃ y ∈ D', eqVal x y = ⊤) (hD' : ∀ y ∈ D', ∃ x ∈ D, eqVal x y = ⊤)
+    (φ : Language.set.BoundedFormula α n) {v : α → D} {v' : α → D'} {xs : Fin n → D}
+    {xs' : Fin n → D'} (hv : ∀ a, eqVal (v a).val (v' a).val = ⊤)
+    (hxs : ∀ i, eqVal (xs i).val (xs' i).val = ⊤) :
+    truth D φ v xs = truth D' φ v' xs' := by
+  have hsum {m : ℕ} {ys : Fin m → D} {ys' : Fin m → D'}
+      (hys : ∀ i, eqVal (ys i).val (ys' i).val = ⊤) (x : α ⊕ Fin m) :
+      eqVal (Sum.elim v ys x).val (Sum.elim v' ys' x).val = ⊤ := by
+    cases x with
+    | inl a => exact hv a
+    | inr i => exact hys i
+  induction φ with
+  | falsum => simp only [truth_falsum]
+  | equal =>
+    rw [truth_equal, truth_equal]
+    exact eqVal_eq_of_eqVal_eq_top (hsum hxs _) (hsum hxs _)
+  | @rel _ l R _ =>
+    obtain rfl : l = 2 := by cases R; rfl
+    rw [truth_rel, truth_rel]
+    exact memVal_eq_of_eqVal_eq_top (hsum hxs _) (hsum hxs _)
+  | imp _ _ ih₁ ih₂ => rw [truth_imp, truth_imp, ih₁ hxs, ih₂ hxs]
+  | all φ ih =>
+    have hsnoc {d : D} {d' : D'} (h : eqVal d.val d'.val = ⊤) (i : Fin (_ + 1)) :
+        eqVal (Fin.snoc (α := fun _ ↦ D) xs d i).val
+          (Fin.snoc (α := fun _ ↦ D') xs' d' i).val = ⊤ := by
+      induction i using Fin.lastCases with
+      | last => simpa only [Fin.snoc_last] using h
+      | cast i => simpa only [Fin.snoc_castSucc] using hxs i
+    rw [truth_all, truth_all]
+    refine le_antisymm (le_iInf fun d' ↦ ?_) (le_iInf fun d ↦ ?_)
+    · obtain ⟨d, hd, h⟩ := hD' d'.val d'.property
+      exact (iInf_le _ ⟨d, hd⟩).trans_eq (ih (hsnoc h))
+    · obtain ⟨d', hd', h⟩ := hD d.val d.property
+      exact (iInf_le _ ⟨d', hd'⟩).trans_eq (ih (hsnoc h)).symm
 
 /-- The step shared by the one-point rules: replacing the last name `d` of an assignment by a
 name `c` costs at most the value of `d = c`. -/

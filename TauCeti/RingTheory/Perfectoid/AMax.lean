@@ -117,6 +117,19 @@ theorem natCast_mul_xiDivP (ε : S) :
   rw [← map_natCast (algebraMap (WittVector p S) (AMaxPre p ε)) p, Subalgebra.coe_algebraMap,
     TauCeti.Localization.algebraMap_mul_divBy]
 
+/-- `AMaxPre p ε` is generated as a `W(S)`-algebra by `ξ / p`. -/
+theorem adjoin_xiDivP_eq_top (ε : S) :
+    Algebra.adjoin (WittVector p S) {xiDivP p ε} = ⊤ := by
+  have hval : (Algebra.adjoin (WittVector p S) {xiDivP p ε}).map (AMaxPre p ε).val =
+      AMaxPre p ε := by
+    rw [AlgHom.map_adjoin, Set.image_singleton]
+    exact (Ideal.affineBlowup_span_pair_eq_adjoin _ _ _).symm
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  have hx : (x : Localization.Away (p : WittVector p S)) ∈
+      (Algebra.adjoin (WittVector p S) {xiDivP p ε}).map (AMaxPre p ε).val := hval.symm ▸ x.property
+  obtain ⟨y, hy, hyx⟩ := hx
+  exact Subtype.ext hyx ▸ hy
+
 /-- `AMaxPre p ε` is `p`-torsion-free, as an affine blowup at `p`. -/
 theorem isSMulRegular_natCast (ε : S) : IsSMulRegular (AMaxPre p ε) (p : AMaxPre p ε) := by
   rw [← map_natCast (algebraMap (WittVector p S) (AMaxPre p ε)) p]
@@ -260,6 +273,15 @@ theorem isSMulRegular_natCast (ε : S) : IsSMulRegular (AMax p ε) (p : AMax p �
     (Commute.isRegular_iff fun _ ↦ Commute.all _ _).mpr (AMaxPre.isSMulRegular_natCast p ε)
   simpa only [map_natCast] using h.adicCompletion.left.isSMulRegular
 
+/-- Any ring homomorphism `g : AMax p ε →+* R` carries the `p`-ideal of `AMaxPre p ε` inside
+`AMax p ε` into the `p`-ideal of `R`. -/
+theorem map_span_natCast_le_comap (ε : S) {R : Type*} [CommRing R] (g : AMax p ε →+* R) :
+    (Ideal.span {(p : AMaxPre p ε)}).map (algebraMap (AMaxPre p ε) (AMax p ε)) ≤
+      (Ideal.span {(p : R)}).comap g := by
+  rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_le_iff_mem, Ideal.mem_comap,
+    map_natCast, map_natCast]
+  exact Ideal.subset_span rfl
+
 /-- Uniqueness of ring homomorphisms out of `A_max` into a `p`-adically separated target:
 two homomorphisms agreeing on `W(S)` and on `ξ / p` are equal. -/
 @[ext]
@@ -268,12 +290,6 @@ theorem ringHom_ext (ε : S) {R : Type*} [CommRing R]
     (hW : ∀ a, g₁ (algebraMap (WittVector p S) (AMax p ε) a) =
       g₂ (algebraMap (WittVector p S) (AMax p ε) a))
     (hX : g₁ (xiDivP p ε) = g₂ (xiDivP p ε)) : g₁ = g₂ := by
-  have hle : ∀ g : AMax p ε →+* R,
-      (Ideal.span {(p : AMaxPre p ε)}).map (algebraMap (AMaxPre p ε) (AMax p ε)) ≤
-        (Ideal.span {(p : R)}).comap g := fun g ↦ by
-    rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_le_iff_mem, Ideal.mem_comap,
-      map_natCast, map_natCast]
-    exact Ideal.subset_span rfl
   let : Algebra (WittVector p S) R := (g₁.comp (algebraMap (WittVector p S) (AMax p ε))).toAlgebra
   let φ₁ : AMaxPre p ε →ₐ[WittVector p S] R :=
     { g₁.comp (algebraMap (AMaxPre p ε) (AMax p ε)) with
@@ -290,7 +306,8 @@ theorem ringHom_ext (ε : S) {R : Type*} [CommRing R]
       rcases Set.mem_singleton_iff.mp hx with rfl
       exact hX
   exact AdicCompletion.ringHom_ext (J := Ideal.span {(p : R)}) (Submodule.fg_span_singleton _)
-    (hle g₁) (hle g₂) (congrArg AlgHom.toRingHom hpre)
+    (map_span_natCast_le_comap p ε g₁) (map_span_natCast_le_comap p ε g₂)
+    (congrArg AlgHom.toRingHom hpre)
 
 /-- The canonical Frobenius endomorphism on `A_max`, induced by `AMaxPre.frobenius` on
 `p`-adic completions. -/
@@ -372,6 +389,15 @@ noncomputable def theta {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
     (hθ : WittVector.fontaineTheta A p (xi p ε) = 0) : AMax p ε →+* A :=
   lift p ε hξ (WittVector.fontaineTheta A p) 0 (by simp [hθ])
 
+/-- Defining equation of `AMax.theta` in terms of `AMax.lift`. -/
+theorem theta_def {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
+    [IsAdicComplete (Ideal.span {(p : A)}) A] (ε : PreTilt A p)
+    (hξ : IsSMulRegular (WittVector p (PreTilt A p) ⧸ Ideal.span {(p : WittVector p (PreTilt A p))})
+      (xi p ε))
+    (hθ : WittVector.fontaineTheta A p (xi p ε) = 0) :
+    theta p ε hξ hθ = lift p ε hξ (WittVector.fontaineTheta A p) 0 (by simp [hθ]) := by
+  rfl
+
 @[simp]
 theorem theta_algebraMap {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
     [IsAdicComplete (Ideal.span {(p : A)}) A] (ε : PreTilt A p)
@@ -403,6 +429,11 @@ namespace BMaxPlus
 noncomputable def frobenius (ε : S) : BMaxPlus p ε →+* BMaxPlus p ε :=
   Localization.awayNatCastMap p (AMax.frobenius p ε)
 
+/-- Defining equation of `BMaxPlus.frobenius` via `Localization.awayNatCastMap`. -/
+theorem frobenius_def (ε : S) :
+    frobenius p ε = Localization.awayNatCastMap p (AMax.frobenius p ε) := by
+  rfl
+
 @[simp]
 theorem frobenius_algebraMap (ε : S) (x : AMax p ε) :
     frobenius p ε (algebraMap (AMax p ε) (BMaxPlus p ε) x) =
@@ -425,6 +456,15 @@ noncomputable def theta {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
     (hθ : WittVector.fontaineTheta A p (xi p ε) = 0) :
     BMaxPlus p ε →+* Localization.Away (p : A) :=
   Localization.awayNatCastMap p (AMax.theta p ε hξ hθ)
+
+/-- Defining equation of `BMaxPlus.theta` via `Localization.awayNatCastMap`. -/
+theorem theta_def {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
+    [IsAdicComplete (Ideal.span {(p : A)}) A] (ε : PreTilt A p)
+    (hξ : IsSMulRegular (WittVector p (PreTilt A p) ⧸ Ideal.span {(p : WittVector p (PreTilt A p))})
+      (xi p ε))
+    (hθ : WittVector.fontaineTheta A p (xi p ε) = 0) :
+    theta p ε hξ hθ = Localization.awayNatCastMap p (AMax.theta p ε hξ hθ) := by
+  rfl
 
 @[simp]
 theorem theta_algebraMap {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]

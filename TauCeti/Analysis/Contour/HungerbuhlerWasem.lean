@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Analysis.Contour.Cauchy.PrincipalValue.On
 public import TauCeti.Analysis.Contour.PolarPart.Decomposition
-public import TauCeti.Analysis.Contour.PwC1ImmersionOn
+public import TauCeti.Analysis.Contour.PwC1ImmersionOn.Arclength
 public import TauCeti.Analysis.Contour.RegularityConditions
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
+import TauCeti.Analysis.Contour.Cauchy.PrincipalValue.Reparam
 import TauCeti.Analysis.Contour.ConditionDischarge
 import TauCeti.Analysis.Contour.InvSubCPVExistence
 import TauCeti.Analysis.Contour.Residue.Assembly
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Reparam
 import TauCeti.Analysis.Contour.Winding.Number.Reverse
 import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.Algebra.BigOperators.Ring.Finset
@@ -21,7 +23,8 @@ import TauCeti.Analysis.Contour.Crossing.Finiteness
 import TauCeti.Analysis.Contour.FlatnessOne
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.SingularPart
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
+import TauCeti.Topology.MetricSpace.Arclength.Basic
 
 /-!
 # The Hungerbühler–Wasem generalized residue theorem
@@ -56,6 +59,13 @@ any of them bounds.
   the null-homology-free splitting of the principal value into the analytic remainder's contour
   integral and the winding-weighted residue sum, in either parametrization orientation.
 * `Contour.hungerbuhlerWasem_residueTheorem` — HW Thm 3.3.
+* `Contour.hungerbuhlerWasem_residueTheorem_comp` — HW Thm 3.3 along a monotone or antitone
+  absolutely continuous reparametrization of such an immersion, whose speed may vanish.
+* `Contour.hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On` — HW Thm 3.3 for a piecewise `C¹`
+  curve `γ` on `[a, b]` with `deriv γ t = 0` for only finitely many `t ∈ [a, b]`, among them every
+  point where `γ` is not differentiable, at each of which the unit tangent `‖γ'‖⁻¹ • γ'` has
+  one-sided limits on the sides inside `[a, b]`, with conditions (A′) and (B) asked of its
+  arclength parametrization.
 * `Contour.hasCauchyPV_half_residue` — the single-singularity (`S = {s}`), winding-`½` on-cycle
   case.
 * `Contour.hungerbuhlerWasem_residueTheorem_of_simple_poles` — the simple-pole form, with
@@ -234,6 +244,90 @@ theorem hungerbuhlerWasem_residueTheorem {f : ℂ → ℂ} {U : Set ℂ} (hU : I
   · simp only [smul_eq_mul] at hres
     rw [hres (windingNumber γ a b) fun s hs ↦ isNullHomologous_iff.mp hnull s hs, mul_add,
       Finset.mul_sum, Finset.mul_sum]
+
+/-- **The Hungerbühler–Wasem theorem along a reparametrized immersion.** Let `Γ` satisfy the
+hypotheses of `hungerbuhlerWasem_residueTheorem` from `θ a` to `θ b`, in that orientation, its
+interval hypotheses being on `Set.uIcc (θ a) (θ b)`, and let `θ` be absolutely continuous and
+monotone or antitone on `[a, b]`, `a ≤ b`. Then the set-level Cauchy principal value
+of `f` along `Γ ∘ θ` on `[a, b]` is `2πi · Σ_{s ∈ S} n_s(Γ ∘ θ) · Res_s f`. The speed of `Γ ∘ θ` may
+vanish, also where the curve meets `S`. For `θ = id` it is `hungerbuhlerWasem_residueTheorem` with
+`a ≤ b`. -/
+theorem hungerbuhlerWasem_residueTheorem_comp {f : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
+    (S : Finset ℂ) (Γ : ℝ → ℂ) {θ : ℝ → ℝ} {a b : ℝ}
+    (hΓ_imm : IsPwC1ImmersionOn Γ (θ a) (θ b)) (hclosed : Γ (θ a) = Γ (θ b))
+    (hΓa : Γ (θ a) ∉ (S : Set ℂ)) (hΓU : ∀ t ∈ Set.uIcc (θ a) (θ b), Γ t ∈ U)
+    (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ)))
+    (hmero : ∀ s ∈ S, s ∈ Γ '' Set.uIcc (θ a) (θ b) → MeromorphicAt f s)
+    (hnull : IsNullHomologous Γ (θ a) (θ b) U)
+    (hA : ConditionAprime Γ (θ a) (θ b) f S) (hB : ConditionB Γ (θ a) (θ b) f)
+    (hθ : AbsolutelyContinuousOnInterval θ a b) (hab : a ≤ b)
+    (horder : MonotoneOn θ (Icc a b) ∨ AntitoneOn θ (Icc a b)) :
+    HasCauchyPV (Γ ∘ θ) a b f
+      (2 * (Real.pi : ℂ) * Complex.I * (∑ s ∈ S, windingNumber (Γ ∘ θ) a b s * residue f s)) := by
+  have hΓ := hΓ_imm.isPiecewiseC1On.absolutelyContinuousOnInterval
+  simp only [hΓ.windingNumber_comp hθ hab horder]
+  exact (hungerbuhlerWasem_residueTheorem hU S Γ _ _ hΓ_imm hclosed hΓa hΓU hf hmero hnull hA
+    hB).comp hΓ hθ hab horder
+
+/-- **The Hungerbühler–Wasem theorem for a curve that stops.** Let `γ` be a closed piecewise `C¹`
+curve on `[a, b]`, `a ≤ b`, with `deriv γ t = 0` for only finitely many `t ∈ [a, b]`, among them
+every point where `γ` is not differentiable. At each such `t` let the unit tangent `‖γ'‖⁻¹ • γ'`
+have a limit from the right if `t < b`, and from the left if `a < t`, and let its arclength
+parametrization `naturalParameterization γ (Icc a b) a` satisfy conditions (A′) and (B) on the
+length interval. Under the other hypotheses of `hungerbuhlerWasem_residueTheorem`, the set-level
+Cauchy principal value of `f` along `γ` is `2πi · Σ_{s ∈ S} n_s(γ) · Res_s f`. -/
+theorem hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On {f : ℂ → ℂ} {U : Set ℂ}
+    (hU : IsOpen U) (S : Finset ℂ) (γ : ℝ → ℂ) {a b : ℝ} (hab : a ≤ b)
+    (hγ : IsPiecewiseC1On γ a b) (hZ : {t ∈ Icc a b | deriv γ t = 0}.Finite)
+    (hright : ∀ t ∈ Ico a b, deriv γ t = 0 →
+      ∃ v, Tendsto (fun t ↦ ‖deriv γ t‖⁻¹ • deriv γ t) (𝓝[>] t) (𝓝 v))
+    (hleft : ∀ t ∈ Ioc a b, deriv γ t = 0 →
+      ∃ v, Tendsto (fun t ↦ ‖deriv γ t‖⁻¹ • deriv γ t) (𝓝[<] t) (𝓝 v))
+    (hclosed : γ a = γ b) (hγa : γ a ∉ (S : Set ℂ)) (hγU : ∀ t ∈ Set.uIcc a b, γ t ∈ U)
+    (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ)))
+    (hmero : ∀ s ∈ S, s ∈ γ '' Set.uIcc a b → MeromorphicAt f s)
+    (hnull : IsNullHomologous γ a b U)
+    (hA : ConditionAprime (naturalParameterization γ (Icc a b) a) 0
+      (eVariationOn γ (Icc a b)).toReal f S)
+    (hB : ConditionB (naturalParameterization γ (Icc a b) a) 0
+      (eVariationOn γ (Icc a b)).toReal f) :
+    HasCauchyPV γ a b f
+      (2 * (Real.pi : ℂ) * Complex.I * (∑ s ∈ S, windingNumber γ a b s * residue f s)) := by
+  -- The arclength parametrization `Γ` is a piecewise `C¹` immersion
+  -- (`IsPiecewiseC1On.isPwC1ImmersionOn_naturalParameterization`), and `γ` is `Γ` composed with
+  -- the cumulative variation `θ`, so `hungerbuhlerWasem_residueTheorem_comp` applies.
+  set Γ := naturalParameterization γ (Icc a b) a
+  set θ := variationOnFromTo γ (Icc a b) a
+  have hAC := hγ.absolutelyContinuousOnInterval
+  have hBV := hγ.boundedVariationOn_Icc
+  have hlbv := hBV.locallyBoundedVariationOn
+  have ha : a ∈ Icc a b := left_mem_Icc.2 hab
+  have hθa : θ a = 0 := variationOnFromTo.self _ _ _
+  have hθb : θ b = (eVariationOn γ (Icc a b)).toReal :=
+    variationOnFromTo.eq_toReal_eVariationOn_Icc γ a b
+  have himage : Γ '' uIcc (θ a) (θ b) = γ '' uIcc a b := by
+    rw [hθa, hθb, uIcc_of_le ENNReal.toReal_nonneg, uIcc_of_le hab]
+    exact hBV.image_naturalParameterization_Icc hγ.continuousOn_Icc hab
+  have hfactor : EqOn (Γ ∘ θ) γ (uIoo a b) := fun t ht ↦
+    hlbv.naturalParameterization_variationOnFromTo ha (Ioo_subset_Icc_self (uIoo_of_le hab ▸ ht))
+  have h := hungerbuhlerWasem_residueTheorem_comp hU S Γ (θ := θ)
+    (by rw [hθa, hθb]; exact hγ.isPwC1ImmersionOn_naturalParameterization hZ hright hleft)
+    (by rw [hθa, hθb]
+        exact hBV.naturalParameterization_zero_eq_naturalParameterization_toReal_eVariationOn hab
+          hclosed)
+    (by simpa only [hθa, Γ, hlbv.naturalParameterization_zero ha] using hγa)
+    (fun t ht ↦ by
+      obtain ⟨u, hu, hut⟩ := himage ▸ mem_image_of_mem Γ ht
+      exact hut ▸ hγU u hu)
+    hf (by rw [himage]; exact hmero)
+    (isNullHomologous_iff.2 fun z hz ↦ by
+      rw [hθa, hθb, hAC.windingNumber_naturalParameterization hab]
+      exact isNullHomologous_iff.1 hnull z hz)
+    (by rw [hθa, hθb]; exact hA) (by rw [hθa, hθb]; exact hB)
+    (by simpa only [θ, uIcc_of_le hab] using hAC.absolutelyContinuousOnInterval_variationOnFromTo)
+    hab (.inl (variationOnFromTo.monotoneOn hlbv ha))
+  simp only [windingNumber_congr_curve hfactor] at h
+  exact h.congr_curve hfactor
 
 /-- **Half-residue: the winding-`½` on-cycle case of HW Thm 3.3** — the `S = {s}`
 specialisation: when the generalized winding number of the closed, null-homologous immersion

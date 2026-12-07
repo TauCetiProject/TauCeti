@@ -13,12 +13,15 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Smoothing
 The image of a symbol under a continuous linear map of the coefficient spaces, such as conjugation
 by isomorphisms of `V` and `W`, or the passage `ℓ ∘ a ∘ e` to a scalar entry
 (`TauCeti.Symbol.entryMap`) and back (`TauCeti.Symbol.singleEntryMap`), has the same order
-(`TauCeti.Symbol.map`), and commutes with mixed, spatial and frequency derivatives
+(`TauCeti.Symbol.map`), vanishes wherever the symbol does
+(`TauCeti.Symbol.coefficient_map_eq_zero_of_coefficient_eq_zero`), and commutes with raising the
+order (`TauCeti.Symbol.map_inclusion`) and with mixed, spatial and frequency derivatives
 (`TauCeti.Symbol.mixedDeriv_map`, `TauCeti.Symbol.spatialDeriv_map`,
 `TauCeti.Symbol.frequencyDeriv_map`). In particular, if every value of a symbol commutes with an
 operator `T`, so do the values of its derivatives
 (`TauCeti.Symbol.commute_coefficient_spatialDeriv`,
-`TauCeti.Symbol.commute_coefficient_frequencyDeriv`).
+`TauCeti.Symbol.commute_coefficient_frequencyDeriv`). The scalar entry `ℓ ∘ T ∘ e` of an operator
+`T` has norm at most `‖ℓ‖ ‖e‖ ‖T‖` (`TauCeti.Symbol.norm_entryMap_apply_le`).
 
 The image of a symbol with estimates uniform in the position, or with compact spatial support, has
 the same property (`TauCeti.Symbol.IsUniform.map`, `TauCeti.Symbol.HasCompactSpatialSupport.map`),
@@ -76,6 +79,20 @@ protected theorem map_sub (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a 
   funext p
   simp
 
+/-- The image under a continuous linear map of a symbol vanishes wherever the symbol does. -/
+theorem coefficient_map_eq_zero_of_coefficient_eq_zero (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W'))
+    {a : Symbol n V W m} {p : CoordinateSpace n × CoordinateSpace n} (ha : a.coefficient p = 0) :
+    (a.map Φ).coefficient p = 0 := by
+  rw [coefficient_map, ha, map_zero]
+
+/-- Taking the image under a continuous linear map commutes with raising the order. -/
+@[simp]
+theorem map_inclusion (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) {m' : ℝ} (h : m ≤ m')
+    (a : Symbol n V W m) : (inclusion h a).map Φ = inclusion h (a.map Φ) := by
+  ext1
+  funext p
+  simp [coefficient_inclusion]
+
 /-- Mixed derivatives commute with the image under a continuous linear map. -/
 @[simp]
 theorem mixedDeriv_map (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a : Symbol n V W m)
@@ -111,6 +128,16 @@ theorem entryMap_apply (ℓ : W →L[ℂ] ℂ) (e : V) (T : V →L[ℂ] W) :
     entryMap ℓ e T = ℓ ∘L T ∘L ContinuousLinearMap.toSpanSingleton ℂ e :=
   (rfl)
 
+/-- The scalar entry `ℓ ∘ T ∘ e` of an operator `T` has norm at most `‖ℓ‖ ‖e‖ ‖T‖`. -/
+theorem norm_entryMap_apply_le (ℓ : W →L[ℂ] ℂ) (e : V) (T : V →L[ℂ] W) :
+    ‖entryMap ℓ e T‖ ≤ ‖ℓ‖ * ‖e‖ * ‖T‖ := by
+  rw [entryMap_apply]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  rw [mul_assoc, mul_comm ‖e‖]
+  gcongr
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans_eq ?_
+  rw [ContinuousLinearMap.norm_toSpanSingleton]
+
 /-- The map `T ↦ w ∘ T ∘ K` of coefficients, placing a scalar entry `T : ℂ →L[ℂ] ℂ` into
 `V →L[ℂ] W` along a functional `K` on `V` and a vector `w ∈ W`; in the opposite direction to
 `TauCeti.Symbol.entryMap`. Summing the images `a.map (singleEntryMap K w)` of scalar symbols over
@@ -128,7 +155,7 @@ theorem HasCompactSpatialSupport.map {a : Symbol n V W m} (ha : a.HasCompactSpat
     (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) : (a.map Φ).HasCompactSpatialSupport := by
   obtain ⟨K, hK, hKa⟩ := hasCompactSpatialSupport_iff.1 ha
   exact hasCompactSpatialSupport_iff.2
-    ⟨K, hK, fun x hx ξ ↦ by rw [coefficient_map, hKa x hx ξ, map_zero]⟩
+    ⟨K, hK, fun x hx ξ ↦ coefficient_map_eq_zero_of_coefficient_eq_zero Φ (hKa x hx ξ)⟩
 
 theorem IsSmoothing.map {a : Symbol n V W m} (ha : a.IsSmoothing)
     (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) : (a.map Φ).IsSmoothing :=

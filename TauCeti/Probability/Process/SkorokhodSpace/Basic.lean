@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Bornology.Real
 public import Mathlib.Topology.Order.Cadlag
+import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
 # Càdlàg paths on the half-line
@@ -14,6 +15,20 @@ public import Mathlib.Topology.Order.Cadlag
 We bundle paths on `ℝ≥0` satisfying `IsCadlag` as `TauCeti.Cadlag` and define their
 jump size using `Function.leftLim`. The rules `TauCeti.Cadlag.const_apply` and
 `TauCeti.Cadlag.jumpSize_const` compute the values and jump sizes of constant paths.
+
+`TauCeti.Cadlag.ofFun` turns an arbitrary function into a path, returning the function itself when
+it is càdlàg and the constant path at its initial value otherwise.
+
+Before a fixed time, a càdlàg path has only finitely many jumps larger than any `ε > 0`, and its
+values have compact closure (`TauCeti.Cadlag.finite_setOf_jumpSize_gt`); it has countably many
+jump times (`TauCeti.Cadlag.countable_setOf_jumpSize_pos`). The underlying partition and compactness
+statements hold for every càdlàg function and are in `TauCeti.Topology.Order.Cadlag.Jumps`.
+
+## References
+
+* P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999, §12, p. 122.
+* S. N. Ethier and T. G. Kurtz, *Markov Processes: Characterization and Convergence*, Wiley,
+  1986, Chapter 3, Lemma 5.1.
 -/
 
 public section
@@ -65,6 +80,37 @@ def const [TopologicalSpace E] (e : E) : Cadlag E :=
 @[simp] theorem const_apply [TopologicalSpace E] (e : E) (t : ℝ≥0) : const e t = e := by
   rfl
 
+section OfFun
+
+variable [TopologicalSpace E] {f : ℝ≥0 → E}
+
+open Classical in
+/-- Make a function on `ℝ≥0` into a càdlàg path: the function itself when it is càdlàg, and the
+constant path at its value at `0` otherwise (a junk value). -/
+noncomputable def ofFun (f : ℝ≥0 → E) : Cadlag E :=
+  if h : IsCadlag f then ⟨f, h⟩ else const (f 0)
+
+/-- `ofFun` returns a càdlàg function unchanged. -/
+theorem coe_ofFun (hf : IsCadlag f) : ⇑(ofFun f) = f := by
+  simp [ofFun, hf]
+
+/-- `ofFun` sends a function that is not càdlàg to the constant path at its value at `0`. -/
+theorem ofFun_of_not_isCadlag (hf : ¬IsCadlag f) : ofFun f = const (f 0) := by
+  simp [ofFun, hf]
+
+/-- Turning a path into a function and back gives the same path. -/
+@[simp] theorem ofFun_coe (x : Cadlag E) : ofFun ⇑x = x := by
+  ext t
+  rw [coe_ofFun x.isCadlag]
+
+/-- `ofFun f` starts at `f 0`, whether or not `f` is càdlàg. -/
+@[simp] theorem ofFun_apply_zero (f : ℝ≥0 → E) : ofFun f 0 = f 0 := by
+  by_cases hf : IsCadlag f
+  · rw [coe_ofFun hf]
+  · rw [ofFun_of_not_isCadlag hf, const_apply]
+
+end OfFun
+
 /-- The jump size at `t` is the distance from the left limit to the path's value at `t`. -/
 noncomputable def jumpSize [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) : ℝ :=
   dist (Function.leftLim x t) (x t)
@@ -109,6 +155,21 @@ theorem jumpSize_eq_zero_of_continuousWithinAt [PseudoMetricSpace E] {x : Cadlag
 /-- The `jumpSize` of a constant càdlàg path is zero at every time. -/
 @[simp] theorem jumpSize_const [PseudoMetricSpace E] (e : E) (t : ℝ≥0) : (const e).jumpSize t = 0 :=
   jumpSize_eq_zero_of_continuousWithinAt continuousWithinAt_const
+
+/-- Before any time `T`, a càdlàg path has only finitely many jumps larger than `ε > 0`, and its
+values on `[0, T]` have compact closure. -/
+theorem finite_setOf_jumpSize_gt [PseudoMetricSpace E] (x : Cadlag E) (T : ℝ≥0) {ε : ℝ}
+    (hε : 0 < ε) :
+    {t | t ≤ T ∧ ε < x.jumpSize t}.Finite ∧ IsCompact (closure (x '' Set.Iic T)) := by
+  simp only [jumpSize_eq_dist]
+  exact ⟨x.isCadlag.finite_setOf_dist_leftLim_gt hε T,
+    x.isCadlag.isCompact_closure_image (Set.Icc_bot (a := T) ▸ isCompact_Icc)⟩
+
+/-- A càdlàg path has at most countably many jump times. -/
+theorem countable_setOf_jumpSize_pos [PseudoMetricSpace E] (x : Cadlag E) :
+    {t | 0 < x.jumpSize t}.Countable := by
+  simp only [jumpSize_eq_dist]
+  exact x.isCadlag.countable_setOf_dist_leftLim_pos
 
 end Cadlag
 end TauCeti
