@@ -30,10 +30,11 @@ This is the arithmetic content of Harvey's criterion for the signatures of cycli
 on compact Riemann surfaces: for an abelian group the product relation of a generating vector
 says that its branch entries sum to `0`.
 
-The second condition holds for any family with sum `0` in an additive commutative group: each
-member is minus the sum of the others. For the third, multiply the relation by `M / 2`: the
-members whose order contains the full power of `2` in `M` go to the unique element of order `2`,
-and the others go to `0`. For the converse, write `x_j = (n / m_j) u_j` with `u_j` prime to `m_j`.
+The second condition holds for any family with sum `0` in an additive commutative monoid: a
+multiple that kills all members but one kills that member too. For the third, multiply the
+relation by `M / 2`: the members whose order contains the full power of `2` in `M` go to the
+unique element of order `2`, and the others go to `0`. For the converse, write
+`x_j = (n / m_j) u_j` with `u_j` prime to `m_j`.
 The condition `M ∣ ∑ (M / m_j) u_j` is solved modulo each prime power dividing `M` in the local
 ring `ZMod (p ^ k)`, where at least two of the weights `M / m_j` are units, and the solutions are
 combined with the Chinese remainder theorem.
@@ -41,7 +42,7 @@ combined with the Chinese remainder theorem.
 ## Main statements
 
 * `TauCeti.lcm_erase_addOrderOf_eq_of_sum_eq_zero`: if a finite family in an additive
-  commutative group sums to `0`, then leaving out one member does not change the `lcm` of the
+  commutative monoid sums to `0`, then leaving out one member does not change the `lcm` of the
   orders.
 * `ZMod.exists_addOrderOf_eq_and_sum_eq_zero_iff`: the existence criterion above.
 
@@ -123,9 +124,9 @@ section Family
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {m : ι → ℕ}
 
-/-- If a finite family in an additive commutative group sums to `0`, then the `lcm` of the
+/-- If a finite family in an additive commutative monoid sums to `0`, then the `lcm` of the
 orders of all but one of its members is the `lcm` of all the orders. -/
-theorem TauCeti.lcm_erase_addOrderOf_eq_of_sum_eq_zero {G : Type*} [AddCommGroup G] {x : ι → G}
+theorem TauCeti.lcm_erase_addOrderOf_eq_of_sum_eq_zero {G : Type*} [AddCommMonoid G] {x : ι → G}
     (hx : ∑ j, x j = 0) (k : ι) :
     (univ.erase k).lcm (fun j => addOrderOf (x j)) = univ.lcm fun j => addOrderOf (x j) := by
   set L := (univ.erase k).lcm fun j => addOrderOf (x j)
