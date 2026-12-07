@@ -81,7 +81,7 @@ private theorem mk_tmul_eq_of_coeff_zero_eq_left {p : ℕ} [Fact p.Prime] {k R B
     (Submodule.Quotient.mk (x₁ ⊗ₜ[WittVector p k] y) :
         QuotSMulTop (p : WittVector p R) (WittVector p R ⊗[WittVector p k] WittVector p B)) =
       Submodule.Quotient.mk (x₂ ⊗ₜ y) := by
-  obtain ⟨z, hz⟩ := exists_sub_eq_p_mul h
+  obtain ⟨z, hz⟩ := p_dvd_sub_iff_coeff_zero_eq.mpr h
   rw [Submodule.Quotient.eq, ← TensorProduct.sub_tmul, hz, ← smul_eq_mul,
     ← TensorProduct.smul_tmul']
   exact Submodule.smul_mem_pointwise_smul (z ⊗ₜ y) (p : WittVector p R) ⊤ trivial
@@ -94,7 +94,7 @@ private theorem mk_tmul_eq_of_coeff_zero_eq_right {p : ℕ} [Fact p.Prime] {k R 
     (Submodule.Quotient.mk (x ⊗ₜ[WittVector p k] y₁) :
         QuotSMulTop (p : WittVector p R) (WittVector p R ⊗[WittVector p k] WittVector p B)) =
       Submodule.Quotient.mk (x ⊗ₜ y₂) := by
-  obtain ⟨z, hz⟩ := exists_sub_eq_p_mul h
+  obtain ⟨z, hz⟩ := p_dvd_sub_iff_coeff_zero_eq.mpr h
   rw [Submodule.Quotient.eq, ← TensorProduct.tmul_sub, hz, ← nsmul_eq_mul,
     TensorProduct.tmul_smul, ← Nat.cast_smul_eq_nsmul (WittVector p R)]
   exact Submodule.smul_mem_pointwise_smul (x ⊗ₜ z) (p : WittVector p R) ⊤ trivial
@@ -118,7 +118,8 @@ the left and right tensor inclusions `R → R ⊗[k] B ← B`. -/
 def tensorProductMap :
     WittVector p R ⊗[WittVector p k] WittVector p B →ₐ[WittVector p R] WittVector p (R ⊗[k] B) :=
   Algebra.TensorProduct.lift (Algebra.ofId _ _)
-    { toRingHom := WittVector.map Algebra.TensorProduct.includeRight.toRingHom
+    { toRingHom :=
+        WittVector.map ((Algebra.TensorProduct.includeRight : B →ₐ[k] R ⊗[k] B) : B →+* R ⊗[k] B)
       commutes' := fun w ↦ by
         simp only [RingHom.toMonoidHom_eq_coe, OneHom.toFun_eq_coe, MonoidHom.toOneHom_coe,
           MonoidHom.coe_ofClass]
@@ -131,7 +132,8 @@ def tensorProductMap :
 theorem tensorProductMap_tmul (x : WittVector p R) (y : WittVector p B) :
     tensorProductMap hR hB hRB (x ⊗ₜ y) =
       WittVector.map Algebra.TensorProduct.includeLeftRingHom x *
-        WittVector.map Algebra.TensorProduct.includeRight.toRingHom y := by
+        WittVector.map
+          ((Algebra.TensorProduct.includeRight : B →ₐ[k] R ⊗[k] B) : B →+* R ⊗[k] B) y := by
   simp [tensorProductMap, hRB]
 
 end Map
