@@ -8,12 +8,13 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.InformationTheory.DifferentialEntropy.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.EulerLagrange
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinearOn
 import TauCeti.Analysis.Calculus.FDeriv.Det.Log
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
+import TauCeti.Geometry.Manifold.Diffeomorph.Perturbation
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.CurvatureDimension.Basic
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.BoltzmannEntropy
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # The first variation of the Boltzmann entropy
@@ -104,39 +105,6 @@ private theorem continuous_fderiv_gradient_and_exists_bound (hψ : ContDiff ℝ 
 
 variable [MeasureSpace E] [BorelSpace E]
 
-/-- For `|h| L < 1`, where `L` bounds `D∇ψ`, the perturbation `x ↦ x + h ∇ψ(x)` of the identity is
-a bijection, hence a measurable equivalence of `E`. -/
-private theorem exists_measurableEquiv_coe_eq_add_smul_gradient (hψ : ContDiff ℝ 2 ψ) {L : ℝ≥0}
-    (hL : ∀ x, ‖fderiv ℝ (∇ ψ) x‖ ≤ L) {h : ℝ} (hh : ‖h‖ * L < 1) :
-    ∃ e : E ≃ᵐ E, ⇑e = fun x ↦ x + h • ∇ ψ x := by
-  have hlip : LipschitzWith L (∇ ψ) := lipschitzWith_of_nnNorm_fderiv_le
-    ((hψ.gradient_right (m := 1) (by norm_num)).differentiable one_ne_zero)
-    fun x ↦ by exact_mod_cast hL x
-  -- The perturbation approximates the identity with constant `‖h‖₊ L < 1`.
-  have happrox : ApproximatesLinearOn (fun x ↦ x + h • ∇ ψ x)
-      ((ContinuousLinearEquiv.refl ℝ E : E ≃L[ℝ] E) : E →L[ℝ] E) univ (‖h‖₊ * L) := by
-    intro x _ y _
-    have hxy := hlip.dist_le_mul x y
-    rw [dist_eq_norm, dist_eq_norm] at hxy
-    have heq : x + h • ∇ ψ x - (y + h • ∇ ψ y) -
-        ((ContinuousLinearEquiv.refl ℝ E : E ≃L[ℝ] E) : E →L[ℝ] E) (x - y) =
-          h • (∇ ψ x - ∇ ψ y) := by
-      simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.refl_apply, smul_sub]
-      abel
-    rw [heq, norm_smul]
-    calc ‖h‖ * ‖∇ ψ x - ∇ ψ y‖
-      _ ≤ ‖h‖ * (L * ‖x - y‖) := by gcongr
-      _ = (‖h‖₊ * L : ℝ≥0) * ‖x - y‖ := by push_cast; ring
-  have hc : Subsingleton E ∨ ‖h‖₊ * L <
-      ‖(((ContinuousLinearEquiv.refl ℝ E : E ≃L[ℝ] E).symm : E ≃L[ℝ] E) : E →L[ℝ] E)‖₊⁻¹ := by
-    rcases subsingleton_or_nontrivial E with hE | hE
-    · exact .inl hE
-    · refine .inr ?_
-      rw [ContinuousLinearEquiv.refl_symm, ContinuousLinearEquiv.coe_refl,
-        ContinuousLinearMap.nnNorm_id, inv_one, ← NNReal.coe_lt_coe]
-      simpa using hh
-  exact ⟨(happrox.toHomeomorph _ hc).toMeasurableEquiv, rfl⟩
-
 variable [(volume : Measure E).IsAddHaarMeasure]
 
 /-- **The entropy along a gradient perturbation of the identity.** For a measure `μ` finite on
@@ -172,8 +140,14 @@ theorem boltzmannEntropy_map_add_smul_gradient (hψ : ContDiff ℝ 2 ψ) (hψc :
     · exact hcd.abs
     · exact abs_ne_zero.2 (hdet x)
     · exact hDs.comp_left (g := fun B : E →L[ℝ] E ↦ Real.log |(1 + h • B).det|)
-        (by simp [ContinuousLinearMap.det, Module.End.one_eq_id, LinearMap.det_id])
-  obtain ⟨e, he⟩ := exists_measurableEquiv_coe_eq_add_smul_gradient hψ hL hhL
+        (by simp [ContinuousLinearMap.one_def, ContinuousLinearMap.det_id])
+  -- For `‖h‖ L < 1` the perturbation is a homeomorphism, hence a measurable equivalence.
+  have hlip : LipschitzWith (‖h‖₊ * L) fun x ↦ h • ∇ ψ x :=
+    (lipschitzWith_smul h).comp (lipschitzWith_of_nnNorm_fderiv_le hdiff fun x ↦ by
+      exact_mod_cast hL x)
+  obtain ⟨e, he⟩ : ∃ e : E ≃ᵐ E, ⇑e = fun x ↦ x + h • ∇ ψ x :=
+    ⟨(hlip.idAddHomeomorph ℝ (by rw [← NNReal.coe_lt_coe]; simpa using hhL)).toMeasurableEquiv,
+      by simp⟩
   have hfd : fderiv ℝ e = fun x ↦ 1 + h • fderiv ℝ (∇ ψ) x := by
     rw [he]
     exact funext fun x ↦ (hT x).fderiv
@@ -214,7 +188,7 @@ theorem hasDerivAt_toReal_boltzmannEntropy_map_add_smul_gradient (hψ : ContDiff
   refine (hD.const_sub r).congr_of_eventuallyEq ?_
   filter_upwards [boltzmannEntropy_map_add_smul_gradient hψ hψc μ] with h hh
   rw [hh, hr, ← EReal.coe_sub, EReal.toReal_coe, setIntegral_eq_integral_of_forall_compl_eq_zero
-    fun x hx ↦ by simp [hK x hx, ContinuousLinearMap.det, Module.End.one_eq_id, LinearMap.det_id]]
+    fun x hx ↦ by simp [hK x hx, ContinuousLinearMap.one_def, ContinuousLinearMap.det_id]]
 
 /-- A JKO step for the energy `ρ ↦ Ent ρ + ∫ V dρ`, with `V` integrable against every law of finite
 second moment, has finite entropy: the normalised restriction of `volume` to a ball has finite

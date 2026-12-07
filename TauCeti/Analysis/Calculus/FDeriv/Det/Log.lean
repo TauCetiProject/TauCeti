@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Module.Determinant
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # The logarithm of the determinant near the identity
@@ -76,11 +77,9 @@ theorem hasDerivAt_log_abs_det_one_add_smul (A : E →L[ℝ] E) :
       0 := by
   have hline : HasDerivAt (fun h : ℝ ↦ (1 : E →L[ℝ] E) + h • A) A 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const A).const_add 1
-  have hdet := hasFDerivAt_det_one (𝕜 := ℝ) (E := E)
-  rw [show (1 : E →L[ℝ] E) = 1 + (0 : ℝ) • A by simp] at hdet
-  have h1 : ((1 : E →L[ℝ] E) + (0 : ℝ) • A).det = 1 := by
-    simp [ContinuousLinearMap.det, Module.End.one_eq_id, LinearMap.det_id]
-  have h := (hdet.comp_hasDerivAt (0 : ℝ) hline).log (by simp only [Function.comp_def, h1]; simp)
+  have h1 : ((1 : E →L[ℝ] E) + (0 : ℝ) • A).det = 1 := by simp [one_def, det_id]
+  have h := (hasFDerivAt_det_one.comp_hasDerivAt_of_eq (0 : ℝ) hline (by simp)).log
+    (by simp only [Function.comp_def, h1]; simp)
   simp only [Function.comp_def, h1, div_one, TauCeti.traceCLM_apply] at h
   simpa only [Real.log_abs] using h
 
