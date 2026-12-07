@@ -506,14 +506,11 @@ private theorem smul_coefficient_principal_eq_classicalPrincipalSymbol_pushforwa
   -- Near `e y`, `κ` is the transition map `e ∘ Φ ∘ e⁻¹` for `Φ = (ρ g)⁻¹ ∘ ρ g₀`, which maps `y`
   -- to `w`, and `ρ g = ρ g₀ ∘ Φ⁻¹`.
   set Φ := (ρ g₀).trans (ρ g).symm
-  have hΦw : Φ.symm w = y := by
-    have hΦy : Φ y = w := by simp only [Φ, Diffeomorph.coe_trans, comp_apply, hw]
-    rw [← hΦy, Φ.symm_apply_apply]
-  have hρ : ρ g₀ ∘ Φ.symm = ρ g := by
-    funext z
-    obtain ⟨z, rfl⟩ : ∃ z', Φ z' = z := ⟨Φ.symm z, Φ.apply_symm_apply z⟩
-    rw [comp_apply, Φ.symm_apply_apply]
-    simp [Φ]
+  have hΦw : Φ.symm w = y := (congrArg Φ.symm (by simp only [Φ, coe_trans, comp_apply, hw] :
+    Φ y = w)).symm.trans (Φ.symm_apply_apply y)
+  have hρ : ρ g₀ ∘ Φ.symm = ρ g := funext fun z ↦ by
+    simpa only [Φ, coe_trans, comp_apply, (ρ g).apply_symm_apply] using
+      congrArg (ρ g) (Φ.apply_symm_apply z)
   have hfd : fderiv ℝ κ (e y) = fderiv ℝ (e ∘ Φ ∘ e.symm) (e y) :=
     Filter.EventuallyEq.fderiv_eq (Filter.eventually_of_mem
       (isOpen_interior.mem_nhds (hδχ hyδ)) fun z hz ↦ (hκL z (interior_subset hz)).2)
@@ -524,13 +521,11 @@ private theorem smul_coefficient_principal_eq_classicalPrincipalSymbol_pushforwa
     ext v
     have h := mfderiv_comp_apply_of_eq w ((ρ g₀).contMDiff.mdifferentiable (by simp) y)
       (Φ.symm.contMDiff.mdifferentiable (by simp) w) hΦw v
-    rw [hρ] at h
-    exact congrArg ξ h.symm
+    exact congrArg ξ (hρ ▸ h).symm
   have hcov := (Φ.innerSL_adjoint_ringInverse_fderiv_comp_mvfderiv (by simp)
     (IsManifold.maximalAtlas_subset_of_le (by simp) he) hΦw hws hy
     (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g₀) y))).trans hchain
-  rw [← hfd] at hcov
-  rw [hcov, ← hw]
+  rw [hfd, hcov, ← hw]
   simp [OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ hws]
 
 /-- Off the chart source, the principal symbol of the transported piece vanishes at `ρ g₀ y`,
