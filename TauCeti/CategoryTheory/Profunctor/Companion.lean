@@ -13,7 +13,7 @@ public import TauCeti.CategoryTheory.Profunctor.Framed
 With loose arrows oriented as `Profunctor C D`, `F.toProfunctor` is the companion of `F` and
 `F.toProfunctorRev` is its conjoint. Their unit cells are `F.profunctorUnitMap` with the
 appropriate frames, and their counit cells are identity transformations. The laws below state
-these frames explicitly, so the canonical operations suffice without specialized aliases.
+these frames explicitly.
 
 The composition comparison is obtained by restricting Mathlib's left unitor at both endpoints.
 -/
@@ -55,11 +55,12 @@ lemma framedHComp_profunctorUnitMap_id_toProfunctor_comp {C D : Type u}
         whiskerLeft₂Map F.toProfunctor.rightUnitor.hom (𝟭 C) (𝟭 D) =
       F.toProfunctor.leftUnitor.hom ≫ framedId F.toProfunctor := by
   refine comp_hom_ext fun X Y a f g ↦ ?_
+  -- Coend generators and composite profunctor objects agree at default transparency;
+  -- `erw` crosses that boundary without unfolding the coend construction.
   erw [comp_app_app_apply F.toProfunctor.leftUnitor.hom (framedId F.toProfunctor),
     comp_app_app_apply, whiskerLeft₂Map_app_app,
     framedHComp_app_app_ι, profunctorUnitMap_app_app_apply,
     rightUnitor_hom_app_app_ι]
-  erw [framedId_app_app_apply]
 
 /-- Horizontal conjoint identity for `F.toProfunctorRev`. -/
 lemma framedHComp_id_toProfunctorRev_profunctorUnitMap_comp {C D : Type u}
@@ -69,15 +70,16 @@ lemma framedHComp_id_toProfunctorRev_profunctorUnitMap_comp {C D : Type u}
         whiskerLeft₂Map F.toProfunctorRev.leftUnitor.hom (𝟭 D) (𝟭 C) =
       F.toProfunctorRev.rightUnitor.hom ≫ framedId F.toProfunctorRev := by
   refine comp_hom_ext fun X Y a f g ↦ ?_
+  -- Coend generators and composite profunctor objects agree at default transparency;
+  -- `erw` crosses that boundary without unfolding the coend construction.
   erw [comp_app_app_apply F.toProfunctorRev.rightUnitor.hom (framedId F.toProfunctorRev),
     comp_app_app_apply, whiskerLeft₂Map_app_app,
     framedHComp_app_app_ι, profunctorUnitMap_app_app_apply,
     leftUnitor_hom_app_app_ι]
-  erw [framedId_app_app_apply]
 
 /-- Composing a companion with a conjoint over their common target recovers the identity
-profunctor restricted along the two functors. The component is Mathlib's left unitor; its
-naturality bridges restriction at the endpoints and profunctor composition. -/
+profunctor restricted along the two functors. On a coend generator `(g, h)`, the
+isomorphism sends its class to `h ≫ g`. -/
 def toProfunctorCompToProfunctorRevIso {C E : Type*} [Category* C] [Category* E]
     {D : Type u} [Category.{u} D] (F : C ⥤ D) (G : E ⥤ D) :
     F.toProfunctor.comp G.toProfunctorRev ≅ (Profunctor.id (C := D)).whiskerLeft₂ F G :=
@@ -87,6 +89,7 @@ def toProfunctorCompToProfunctorRevIso {C E : Type*} [Category* C] [Category* E]
       apply chosenCoend.hom_ext
       intro d
       ext ⟨g, h⟩
+      -- The unitor components are evaluated after identifying the restricted coend types.
       have lhs := (congrArg
         (((Profunctor.id (C := D)).leftUnitor.hom.app (F.obj X)).app (op (G.obj Y'.unop)))
         (comp_obj_map_ι F.toProfunctor G.toProfunctorRev X k d g h)).trans
@@ -102,6 +105,7 @@ def toProfunctorCompToProfunctorRevIso {C E : Type*} [Category* C] [Category* E]
       apply chosenCoend.hom_ext
       intro d
       ext ⟨g, h⟩
+      -- The unitor components are evaluated after identifying the restricted coend types.
       have lhs := (congrArg
         (((Profunctor.id (C := D)).leftUnitor.hom.app (F.obj X')).app (op (G.obj Y.unop)))
         (comp_map_app_ι F.toProfunctor G.toProfunctorRev f Y d g h)).trans
@@ -130,7 +134,7 @@ lemma toProfunctorCompToProfunctorRevIso_inv_app_app_apply
     (((F.toProfunctorCompToProfunctorRevIso G).inv.app X).app Y f) =
       chosenCoend.ι (F.toProfunctor.compDiagram G.toProfunctorRev X Y.unop)
         (F.obj X) (𝟙 (F.obj X), f) := by
-  -- Mathlib's left unitor inserts the identity at the covariant endpoint.
-  rfl
+  exact leftUnitor_inv_app_app_apply (Profunctor.id (C := D))
+    (F.obj X) (op (G.obj Y.unop)) f
 
 end CategoryTheory.Functor

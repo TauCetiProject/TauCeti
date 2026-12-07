@@ -20,7 +20,7 @@ This file constructs `CategoryTheory.Functor.toProfunctorAdjunction` in `ProfCat
 identifies its unit and counit with horizontal composites of the framed cells. The unit is an
 isomorphism exactly when `F` is fully faithful, by comparison with the underlying natural
 transformation `F.profunctorUnitMap` to the restricted identity profunctor. The corresponding
-criteria for that natural transformation are in `Profunctor.Framed`.
+criteria for that natural transformation are in `Profunctor.Basic`.
 
 ## References
 
@@ -81,12 +81,12 @@ lemma toProfunctorAdjunctionCounit_app_app_ι {C D : Type u} [Category.{u} C] [C
     dsimp% ((F.toProfunctorAdjunctionCounit.app X).app Y)
         (chosenCoend.ι (F.toProfunctorRev.compDiagram F.toProfunctor X Y.unop) c (g, h)) =
       h ≫ g := by
+  -- Restriction and identity-profunctor objects reduce to Yoneda only at default
+  -- transparency, so evaluate the framed and unitor maps before reducing the identity maps.
   erw [comp_app_app_apply, comp_app_app_apply, whiskerLeft₂Map_app_app,
-    framedHComp_app_app_ι, leftUnitor_hom_app_app_ι]
-  dsimp [Profunctor.id, whiskerLeft₂IdIso, Functor.toProfunctor,
-    Functor.toProfunctorRev, whiskerLeft₂]
-  erw [whiskerLeft₂IdIso_hom_app_app_apply]
-  -- The remaining maps are identity functions and Yoneda postcomposition.
+    framedHComp_app_app_ι, whiskerLeft₂IdIso_hom_app_app_apply,
+    leftUnitor_hom_app_app_ι]
+  -- The remaining Yoneda map is postcomposition, and both cell maps are identities.
   rfl'
 
 private lemma toProfunctorAdjunction_left_triangle {C D : Type u} [Category.{u} C]
@@ -103,12 +103,9 @@ private lemma toProfunctorAdjunction_left_triangle {C D : Type u} [Category.{u} 
     (b := ProfCat.of.{u, u} D) (f := F.toProfunctor) (g := F.toProfunctorRev)
     F.toProfunctorAdjunctionUnit F.toProfunctorAdjunctionCounit _).trans ?_
   refine comp_hom_ext fun X Y a f p ↦ ?_
-  -- Expose pointwise composition: bicategory notation hides the profunctor factors from rewriting.
-  change (F.toProfunctor.rightUnitor.hom.app X).app Y
-      (((F.toProfunctor.whiskerLeft F.toProfunctorAdjunctionCounit).app X).app Y
-        (((F.toProfunctor.associator F.toProfunctorRev F.toProfunctor).hom.app X).app Y
-          (((Profunctor.whiskerRight F.toProfunctor F.toProfunctorAdjunctionUnit).app X).app Y
-            (chosenCoend.ι (Profunctor.id.compDiagram F.toProfunctor X Y.unop) a (f, p))))) = _
+  -- The ProfCat operations are the profunctor operations; evaluate only the three
+  -- vertical composites, leaving the coend and coherence maps to their public API.
+  erw [comp_app_app_apply, comp_app_app_apply, comp_app_app_apply]
   erw [whiskerRight_app_app_ι F.toProfunctor F.toProfunctorAdjunctionUnit X Y a f p,
     toProfunctorAdjunctionUnit_app_app_apply F X (op a) f,
     associator_hom_app_app_ι F.toProfunctor F.toProfunctorRev F.toProfunctor,
@@ -131,12 +128,9 @@ private lemma toProfunctorAdjunction_right_triangle {C D : Type u} [Category.{u}
     (b := ProfCat.of.{u, u} D) (f := F.toProfunctor) (g := F.toProfunctorRev)
     F.toProfunctorAdjunctionUnit F.toProfunctorAdjunctionCounit _).trans ?_
   refine comp_hom_ext fun X Y c p g ↦ ?_
-  -- Expose pointwise composition: bicategory notation hides the profunctor factors from rewriting.
-  change (F.toProfunctorRev.leftUnitor.hom.app X).app Y
-      (((Profunctor.whiskerRight F.toProfunctorRev F.toProfunctorAdjunctionCounit).app X).app Y
-        (((F.toProfunctorRev.associator F.toProfunctor F.toProfunctorRev).inv.app X).app Y
-          (((F.toProfunctorRev.whiskerLeft F.toProfunctorAdjunctionUnit).app X).app Y
-            (chosenCoend.ι (F.toProfunctorRev.compDiagram Profunctor.id X Y.unop) c (p, g))))) = _
+  -- The ProfCat operations are the profunctor operations; evaluate only the three
+  -- vertical composites, leaving the coend and coherence maps to their public API.
+  erw [comp_app_app_apply, comp_app_app_apply, comp_app_app_apply]
   erw [whiskerLeft_app_app_ι F.toProfunctorRev F.toProfunctorAdjunctionUnit X Y c p g,
     toProfunctorAdjunctionUnit_app_app_apply F c Y g,
     associator_inv_app_app_ι F.toProfunctorRev F.toProfunctor F.toProfunctorRev,
@@ -183,21 +177,14 @@ lemma toProfunctorAdjunction_unit_eq_framedHComp {C D : Type u}
   funext Y
   apply ConcreteCategory.hom_ext
   intro f
-  have hinv : (((Profunctor.id (C := C)).leftUnitor.inv.app X).app Y) f =
-      chosenCoend.ι (Profunctor.id.compDiagram Profunctor.id X Y.unop) X (𝟙 X, f) := by
-    -- Mathlib's inverse-unitor component is precisely this quotient generator.
-    rfl'
-  -- Expose only pointwise composition; the following steps use the public generator API.
-  change _ =
-    (((F.toProfunctor.comp F.toProfunctorRev).whiskerLeft₂IdIso.hom.app X).app Y)
-      (((framedHComp (P := Profunctor.id) (P' := Profunctor.id)
-          (Q := F.toProfunctor) (Q' := F.toProfunctorRev)
-          (F := 𝟭 C) (G := F) (H := 𝟭 C) F.profunctorUnitMap F.profunctorUnitMap).app X).app Y
-        ((((Profunctor.id (C := C)).leftUnitor.inv.app X).app Y) f))
-  erw [hinv, framedHComp_app_app_ι, whiskerLeft₂IdIso_hom_app_app_apply,
-    profunctorUnitMap_app_app_apply, profunctorUnitMap_app_app_apply,
-    toProfunctorAdjunctionUnit_app_app_apply]
+  -- The coend domain is definitionally the composite profunctor component; `erw`
+  -- uses default transparency to cross this boundary, while ordinary `simp` does not.
+  conv_rhs =>
+    erw [comp_app_app_apply, comp_app_app_apply, leftUnitor_inv_app_app_apply,
+      framedHComp_app_app_ι, profunctorUnitMap_app_app_apply, profunctorUnitMap_app_app_apply]
+  erw [toProfunctorAdjunctionUnit_app_app_apply]
   rw [F.map_id]
+  -- Identity functors and `unop (op X)` reduce to their original objects.
   rfl
 
 /-- The adjunction counit is induced by horizontal composition of the companion and conjoint

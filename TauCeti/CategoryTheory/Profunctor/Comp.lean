@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Profunctor.Comp
-public import TauCeti.CategoryTheory.Limits.Shapes.Coend.Types
+public import TauCeti.CategoryTheory.Limits.Types.End
 
 /-!
 # Evaluation and extensionality lemmas for `Profunctor.comp`
@@ -94,9 +94,8 @@ lemma comp_obj_map_ι {A : Type*} [Category* A] {B : Type u} [Category* B]
       chosenCoend.ι (P.compDiagram P' X Y'.unop) b (p, (P'.obj b).map g p') := by
   rcases Y with ⟨Y⟩
   rcases Y' with ⟨Y'⟩
-  have him := congrArg (fun φ ↦ φ (p, p')) (chosenCoend.ι_map (P.compDiagramMap P' (𝟙 X) g.unop) b)
-  simp only [types_comp_apply, compDiagramMap_app_app, Functor.map_id, NatTrans.id_app] at him
-  exact him
+  exact (chosenCoend.map_ι_apply (P.compDiagramMap P' (𝟙 X) g.unop) b (p, p')).trans
+    (by simp)
 
 /-- Evaluation of `((P.comp P').map f).app Y` on a chosen coend inclusion `chosenCoend.ι`. -/
 lemma comp_map_app_ι {A : Type*} [Category* A] {B : Type u} [Category* B]
@@ -106,9 +105,8 @@ lemma comp_map_app_ι {A : Type*} [Category* A] {B : Type u} [Category* B]
     ((P.comp P').map f).app Y (chosenCoend.ι (P.compDiagram P' X Y.unop) b (p, p')) =
       chosenCoend.ι (P.compDiagram P' X' Y.unop) b ((P.map f).app (op b) p, p') := by
   rcases Y with ⟨Y⟩
-  have him := congrArg (fun φ ↦ φ (p, p')) (chosenCoend.ι_map (P.compDiagramMap P' f (𝟙 Y)) b)
-  simp only [types_comp_apply, compDiagramMap_app_app, op_id, Functor.map_id] at him
-  exact him
+  exact (chosenCoend.map_ι_apply (P.compDiagramMap P' f (𝟙 Y)) b (p, p')).trans
+    (by simp)
 
 /-- Evaluation of `P.whiskerLeft f` on a chosen coend inclusion `chosenCoend.ι`. -/
 lemma whiskerLeft_app_app_ι {A B C : Type u}
@@ -118,8 +116,9 @@ lemma whiskerLeft_app_app_ι {A B C : Type u}
     ((P.whiskerLeft f).app X).app Y (chosenCoend.ι (P.compDiagram Q X Y.unop) b (p, q)) =
       chosenCoend.ι (P.compDiagram R X Y.unop) b (p, (f.app b).app Y q) := by
   rcases Y with ⟨Y⟩
-  rw [whiskerLeft_app_app, chosenCoend.ι_apply]
-  exact (chosenCoend.ι_apply (F := P.compDiagram R X Y) b (p, (f.app b).app (op Y) q)).symm
+  rw [whiskerLeft_app_app]
+  exact chosenCoend.map_ι_apply
+    (F := P.compDiagram Q X Y) (G := P.compDiagram R X Y) _ b (p, q)
 
 /-- Evaluation of `Profunctor.whiskerRight R f` on a chosen coend inclusion `chosenCoend.ι`. -/
 lemma whiskerRight_app_app_ι {A B C : Type u}
@@ -130,8 +129,9 @@ lemma whiskerRight_app_app_ι {A B C : Type u}
         (chosenCoend.ι (P.compDiagram R X Y.unop) b (p, r)) =
       chosenCoend.ι (Q.compDiagram R X Y.unop) b ((f.app X).app (op b) p, r) := by
   rcases Y with ⟨Y⟩
-  rw [whiskerRight_app_app, chosenCoend.ι_apply]
-  exact (chosenCoend.ι_apply (F := Q.compDiagram R X Y) b ((f.app X).app (op b) p, r)).symm
+  rw [whiskerRight_app_app]
+  exact chosenCoend.map_ι_apply
+    (F := P.compDiagram R X Y) (G := Q.compDiagram R X Y) _ b (p, r)
 
 /-- Evaluation of `P.leftUnitor.hom` on a chosen coend inclusion `chosenCoend.ι`. -/
 @[simp]
@@ -142,6 +142,17 @@ lemma leftUnitor_hom_app_app_ι {A : Type u} [Category.{u} A] {B : Type u} [Cate
       (P.map f).app Y p := by
   rw [chosenCoend.ι_apply]
   exact leftUnitor_hom_app_app_mk P X Y a f p
+
+-- Mathlib already simplifies `leftUnitor.inv` to a quotient constructor. Keep this
+-- generator-form rule explicit, since tagging it simp would violate simpNF.
+/-- The inverse left unitor inserts the identity morphism at the covariant endpoint. -/
+lemma leftUnitor_inv_app_app_apply {A : Type u} [Category.{u} A] {B : Type u} [Category* B]
+    (P : Profunctor.{u} A B) (X : A) (Y : Bᵒᵖ) (p : (P.obj X).obj Y) :
+    dsimp% ((P.leftUnitor.inv.app X).app Y) p =
+      chosenCoend.ι (Profunctor.id.compDiagram P X Y.unop) X (𝟙 X, p) := by
+  rw [leftUnitor_inv_app_app, chosenCoend.ι_apply]
+  -- The remaining coercion evaluates the displayed type-valued function.
+  rfl
 
 /-- Evaluation of `P.rightUnitor.hom` on a chosen coend inclusion `chosenCoend.ι`. -/
 @[simp]

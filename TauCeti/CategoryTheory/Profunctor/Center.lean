@@ -35,6 +35,7 @@ noncomputable def idEndMulEquiv (C : Type u) [Category.{v} C] :
 lemma idEndMulEquiv_apply_app {C : Type u} [Category.{v} C]
     (α : End (_root_.CategoryTheory.Profunctor.id (C := C))) (X : C) :
     (idEndMulEquiv C α).app X = (α.asHom.app X).app (op X) (𝟙 X) := by
+  -- `mulEquivEnd` uses the Yoneda preimage, which evaluates at the identity morphism.
   dsimp only [idEndMulEquiv, CatCenter.app]
   rfl
 
@@ -42,6 +43,7 @@ lemma idEndMulEquiv_apply_app {C : Type u} [Category.{v} C]
 lemma idEndMulEquiv_symm_apply_asHom_app_app_apply {C : Type u} [Category.{v} C]
     (z : CatCenter C) (X : C) (Y : Cᵒᵖ) (f : Y.unop ⟶ X) :
     (((idEndMulEquiv C).symm z).asHom.app X).app Y f = f ≫ z.app X := by
+  -- The inverse is whiskering with Yoneda: a component acts by postcomposition with `z`.
   dsimp only [idEndMulEquiv]
   rfl
 
@@ -59,12 +61,15 @@ noncomputable def singleObjIdEndMulEquiv (M : Type u) [Monoid M] :
         simpa [SingleObj.comp_as_mul] using h.symm)
       left_inv := fun z ↦ by
         ext ⟨⟩
+        -- `SingleObj.natTrans` recovers its sole component by evaluation at `star`.
         rfl
       right_inv := fun z ↦ by
         ext
+        -- Evaluating `SingleObj.natTrans` at `star` returns the original central element.
         rfl
       map_mul' := fun x y ↦ by
         ext
+        -- Multiplication in the categorical center is pointwise, so evaluate it at `star`.
         rfl }
 
 @[simp]
