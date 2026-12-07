@@ -27,6 +27,10 @@ reverses the vertex order picks up the sign of the reordering. The map is functo
 simplicial maps that are not monotone, such as simplicial approximations, can be computed on
 ordered chains.
 
+The inclusion of a subcomplex is monotone, so it sends each cell to the cell with the same
+vertices, without a sign. Its chain map is therefore injective in every degree, and surjective in
+each degree in which the larger complex has no new face.
+
 ## Main definitions
 
 * `TauCeti.OrderedSimplicialChain.tupleChain`: the ordered chain of a vertex tuple.

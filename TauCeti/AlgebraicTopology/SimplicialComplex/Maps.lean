@@ -297,7 +297,8 @@ theorem map_id [DecidableEq α] (c : RealizationCell K n) :
   apply Subtype.ext
   simp
 
-/-- The inclusion of a subcomplex keeps the vertices of each cell. -/
+/-- The inclusion of a subcomplex keeps the vertices of each cell. This is not a `simp` lemma:
+`simp` proves it from `map_face`, `coe_faceOrderHom_apply` and `coe_inclusion`. -/
 theorem val_val_map_inclusion [DecidableEq α] {K' : AbstractSimplicialComplex α}
     (h : K.toPreAbstractSimplicialComplex ≤ K'.toPreAbstractSimplicialComplex)
     (c : RealizationCell K n) :
