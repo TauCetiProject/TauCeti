@@ -541,6 +541,13 @@ theorem toFirstPage_apply (s : ℤ) (n : ℕ) (x : 𝓕.almostCycles 1 s n) :
         (𝓕.d_toGr s n x)) :=
   𝓕.quotientHomologyClass_apply _ _ x
 
+/-- The class of an almost cycle of depth `1` on the first page is its class in
+`Hⁿ(F^s/F^{s+1})` as an almost cycle, the case `r = 1`, `a = s`, `b = s + 1` of
+`toQuotientHomology`. -/
+theorem toFirstPage_eq_toQuotientHomology (s : ℤ) (n : ℕ) :
+    𝓕.toFirstPage s n = 𝓕.toQuotientHomology s (s + 1) le_rfl le_rfl n :=
+  (rfl)
+
 theorem toFirstPage_surjective (s : ℤ) (n : ℕ) : Function.Surjective (𝓕.toFirstPage s n) :=
   𝓕.quotientHomologyClass_surjective _ _ fun _ hx hdx ↦ 𝓕.mem_almostCycles_iff.2 ⟨hx, hdx⟩
 
@@ -550,8 +557,8 @@ theorem toFirstPage_eq_zero_iff {s : ℤ} {n : ℕ} (x : 𝓕.almostCycles 1 s n
     𝓕.toFirstPage s n x = 0 ↔
       (x : K.X n) ∈ 𝓕.almostCycles 0 (s + 1) n ⊔ 𝓕.almostBoundaries 0 s n := by
   -- The case `r = 1` of `toQuotientHomology_eq_zero_iff_mem_sup`, where `s - 1 + 1 = s`.
-  have h := 𝓕.toQuotientHomology_eq_zero_iff_mem_sup le_rfl s (s + 1) (by omega) rfl x
-  rwa [sub_self] at h
+  rw [toFirstPage_eq_toQuotientHomology,
+    𝓕.toQuotientHomology_eq_zero_iff_mem_sup le_rfl s (s + 1) (by omega) rfl x, sub_self]
 
 /-- **The first page** is the cohomology of the graded pieces: the image in `F^s/F^{s+1}` of an
 almost cycle of depth `1` induces an isomorphism `E₁^{s,n} ≅ Hⁿ(F^s K / F^{s+1} K)`. -/
