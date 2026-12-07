@@ -1,0 +1,256 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.EquivariantModuleCat.Basic
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
+public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent
+import TauCeti.Algebra.Group.Action.Pow
+import Mathlib.Algebra.GroupWithZero.Action.Prod
+
+/-!
+# Difference modules as modules over skew Laurent operators
+
+For a commutative ring with automorphism `σ`, a difference module with semilinear
+operator `Φ` has a left action of `R[Φ, Φ⁻¹; σ]`. The monomial with coefficient `a`
+and exponent `j` acts by the `j`-th power of the operator followed by scaling by `a`.
+Conversely, restriction to the coefficients recovers the underlying module and the
+action of the shift unit recovers the semilinear equivalence.
+
+The comparison uses `TauCeti.EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra`
+for the action of the infinite cyclic group.
+
+## References
+
+* J.-P. Ramis, J. Sauloy and C. Zhang, *Local analytic classification of q-difference
+  equations*, §2.1.1.
+-/
+
+public noncomputable section
+
+open CategoryTheory Multiplicative SkewMonoidAlgebra
+
+universe u
+
+namespace TauCeti.FrobeniusModuleCat
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+variable {R : Type u} [CommRing R] [MulSemiringAction (Multiplicative ℤ) R]
+
+local notation "σ" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) R (ofAdd (1 : ℤ))
+local notation "Diff" => FrobeniusModuleCat (σ : R →+* R)
+local notation "Operators" => SkewMonoidAlgebra R (Multiplicative ℤ)
+
+-- The integer powers act through additive automorphisms, with multiplication given by composition.
+@[instance_reducible]
+private def operatorAction (M : Diff) : DistribMulAction (Multiplicative ℤ) M.carrier where
+  smul j x := ((ofAdd M.frobeniusEquiv.toAddEquiv :
+    Multiplicative (AddAut M.carrier)) ^ j.toAdd).toAdd x
+  one_smul x := by
+    exact (congrArg (fun e : Multiplicative (AddAut M.carrier) ↦ e.toAdd x)
+      (zpow_zero (ofAdd M.frobeniusEquiv.toAddEquiv)))
+  mul_smul j k x := by
+    exact (congrArg (fun e : Multiplicative (AddAut M.carrier) ↦ e.toAdd x)
+      (zpow_add (ofAdd M.frobeniusEquiv.toAddEquiv) j.toAdd k.toAdd))
+  smul_add _ _ _ := map_add _ _ _
+  smul_zero _ := map_zero _
+
+private theorem operatorAction_generator (M : Diff) (x : M.carrier) :
+    letI := operatorAction M
+    ofAdd (1 : ℤ) • x = M.frobenius x := by
+  exact (congrArg (fun e : Multiplicative (AddAut M.carrier) ↦ e.toAdd x)
+    (zpow_one (ofAdd M.frobeniusEquiv.toAddEquiv))).trans (M.frobeniusEquiv_apply x)
+
+private theorem toEquivariant_smul_distrib (M : Diff) :
+    letI := operatorAction M
+    SMulDistribClass (Multiplicative ℤ) R M.carrier := by
+  let := operatorAction M
+  refine ⟨fun j a x ↦ ?_⟩
+  have h (p : R × M.carrier) :
+      (ofAdd (1 : ℤ) • p).1 • (ofAdd (1 : ℤ) • p).2 =
+        ofAdd (1 : ℤ) • (p.1 • p.2) := by
+    -- The generator acts diagonally on the pair of a coefficient and a vector.
+    simp only [Prod.smul_fst, Prod.smul_snd, operatorAction_generator, LinearMap.map_smulₛₗ,
+      RingHom.coe_coe, MulSemiringAction.toRingEquiv_apply_apply]
+  have hj := TauCeti.apply_zpow_smul (f := fun p : R × M.carrier ↦ p.1 • p.2) h j.toAdd (a, x)
+  simpa only [← Int.ofAdd_mul, one_mul, ofAdd_toAdd, Prod.smul_fst, Prod.smul_snd] using hj.symm
+
+private def equivariantObj (M : Diff) : EquivariantModuleCat.{u} R (Multiplicative ℤ) :=
+  letI := operatorAction M
+  letI := toEquivariant_smul_distrib M
+  EquivariantModuleCat.of R (Multiplicative ℤ) M.carrier
+
+private theorem equivariantObj_generator (M : Diff) (x : equivariantObj M) :
+    ofAdd (1 : ℤ) • x = M.frobenius x :=
+  operatorAction_generator M x
+
+private abbrev toEquivariant : Diff ⥤ EquivariantModuleCat.{u} R (Multiplicative ℤ) where
+  obj := equivariantObj
+  map {M N} f := EquivariantModuleCat.homMk f.hom.f.hom fun j x ↦ by
+    let underlying : equivariantObj M → equivariantObj N := f.hom.f.hom
+    have h (m : equivariantObj M) :
+        underlying (ofAdd (1 : ℤ) • m) = ofAdd (1 : ℤ) • underlying m := by
+      rw [equivariantObj_generator M m, equivariantObj_generator N (underlying m)]
+      exact map_frobenius f m
+    have hj := TauCeti.apply_zpow_smul h j.toAdd x
+    simp only [← Int.ofAdd_mul, one_mul, ofAdd_toAdd] at hj
+    exact hj
+  map_id _ := EquivariantModuleCat.hom_ext (rfl)
+  map_comp _ _ := EquivariantModuleCat.hom_ext (rfl)
+
+private def generatorEquiv (X : EquivariantModuleCat.{u} R (Multiplicative ℤ)) :
+    ModuleCat.of R X ≃ₛₗ[(σ : R →+* R)] ModuleCat.of R X where
+  __ := DistribMulAction.toAddEquiv X (ofAdd (1 : ℤ))
+  map_smul' a x := smul_distrib_smul (ofAdd (1 : ℤ)) a x
+
+private instance (X : EquivariantModuleCat.{u} R (Multiplicative ℤ)) :
+    IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap (σ : R →+* R)
+      (ModuleCat.of R X) (ModuleCat.of R X)).symm (generatorEquiv X).toLinearMap) :=
+  ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_toLinearMap σ (generatorEquiv X)
+
+private abbrev ofEquivariantObj (X : EquivariantModuleCat.{u} R (Multiplicative ℤ)) : Diff where
+  -- Keep the carrier definitionally visible for the functor's underlying maps.
+  carrier := ModuleCat.of R X
+  linearization := (ofFrobenius (ModuleCat.of R X) (generatorEquiv X).toLinearMap).linearization
+
+private theorem ofEquivariantObj_frobenius
+    (X : EquivariantModuleCat.{u} R (Multiplicative ℤ)) (x : X) :
+    (ofEquivariantObj X).frobenius x = ofAdd (1 : ℤ) • x :=
+  DFunLike.congr_fun (frobenius_ofFrobenius (ModuleCat.of R X) (generatorEquiv X).toLinearMap) x
+
+private abbrev ofEquivariant : EquivariantModuleCat.{u} R (Multiplicative ℤ) ⥤ Diff where
+  obj := ofEquivariantObj
+  map {X Y} f := homMkOfFrobenius (ModuleCat.ofHom f.hom) fun x ↦ by
+    have hy := ofEquivariantObj_frobenius Y (f.hom x)
+    exact (congrArg f.hom (ofEquivariantObj_frobenius X x)).trans
+      ((f.comm (ofAdd (1 : ℤ)) x).trans hy.symm)
+  map_id _ := hom_ext (by simp)
+  map_comp _ _ := hom_ext (by simp)
+
+private def equivariantUnit (M : Diff) :
+    M ≅ ofEquivariantObj (equivariantObj M) := by
+  refine isoMkOfFrobenius ?_ ?_
+  · -- Both objects package the same module, so the comparison uses its identity.
+    change M.carrier ≅ M.carrier
+    exact Iso.refl _
+  · intro x
+    exact ((ofEquivariantObj_frobenius (equivariantObj M) x).trans
+      (equivariantObj_generator M x)).symm
+
+private def equivariantCounit (X : EquivariantModuleCat.{u} R (Multiplicative ℤ)) :
+    equivariantObj (ofEquivariantObj X) ≅ X := by
+  refine EquivariantModuleCat.isoMk ?_ ?_
+  · -- Both modules have the same carrier and scalar action by construction.
+    change X ≃ₗ[R] X
+    exact LinearEquiv.refl _ _
+  · intro j x
+    let underlying : equivariantObj (ofEquivariantObj X) → X := id
+    have h (m : equivariantObj (ofEquivariantObj X)) :
+        underlying (ofAdd (1 : ℤ) • m) = ofAdd (1 : ℤ) • underlying m :=
+      (equivariantObj_generator (ofEquivariantObj X) m).trans
+        (ofEquivariantObj_frobenius X m)
+    have hj := TauCeti.apply_zpow_smul h j.toAdd x
+    simp only [← Int.ofAdd_mul, one_mul, ofAdd_toAdd] at hj
+    exact hj
+
+private theorem equivariantCounit_hom_apply (X : EquivariantModuleCat.{u} R (Multiplicative ℤ))
+    (x : equivariantObj (ofEquivariantObj X)) : (equivariantCounit X).hom.hom x = x := by
+  unfold equivariantCounit
+  exact DFunLike.congr_fun (EquivariantModuleCat.isoMk_hom_hom _ _) x
+
+private def equivariantEquivalence : Diff ≌ EquivariantModuleCat.{u} R (Multiplicative ℤ) where
+  functor := toEquivariant
+  inverse := ofEquivariant
+  unitIso := NatIso.ofComponents equivariantUnit fun _ ↦
+    hom_ext (by
+      simp only [comp_hom_f, Functor.id_map, Functor.comp_map, equivariantUnit,
+        isoMkOfFrobenius_hom_hom_f, homMkOfFrobenius_hom_f]
+      ext
+      rfl)
+  counitIso := NatIso.ofComponents equivariantCounit fun {X Y} f ↦
+    EquivariantModuleCat.hom_ext (LinearMap.ext fun x ↦ by
+      simp only [EquivariantModuleCat.comp_hom, Functor.comp_map, Functor.id_map,
+        toEquivariant, ofEquivariant, homMkOfFrobenius_hom_f]
+      exact (equivariantCounit_hom_apply Y (f.hom x)).trans
+        (congrArg f.hom (equivariantCounit_hom_apply X x)).symm)
+  functor_unitIso_comp M := EquivariantModuleCat.hom_ext (LinearMap.ext fun x ↦ by
+    simp only [NatIso.ofComponents, EquivariantModuleCat.comp_hom, toEquivariant,
+      equivariantUnit, isoMkOfFrobenius_hom_hom_f, EquivariantModuleCat.id_hom]
+    exact equivariantCounit_hom_apply (equivariantObj M) x)
+
+variable (R) in
+/-- Difference modules for the automorphism acting by the generator of `Multiplicative ℤ`
+are equivalent to left modules over the corresponding skew Laurent operator ring.
+
+For a specified automorphism `σ`, equip the coefficient ring with the action
+`MulSemiringAction.compHom R (zpowersHom (RingAut R) σ)`. -/
+def skewLaurentEquivalence : Diff ≌ ModuleCat.{u} Operators := by
+  -- Use the named functors so that their underlying objects compute across imports.
+  let e := equivariantEquivalence.trans
+    (EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra R (Multiplicative ℤ))
+  refine CategoryTheory.Equivalence.mk
+    (toEquivariant ⋙ EquivariantModuleCat.toModuleSkewMonoidAlgebra R (Multiplicative ℤ))
+    (EquivariantModuleCat.ofModuleSkewMonoidAlgebra R (Multiplicative ℤ) ⋙ ofEquivariant) ?_ ?_
+  · simpa only [e, Equivalence.trans_functor, Equivalence.trans_inverse, equivariantEquivalence,
+      EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_functor,
+      EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_inverse] using e.unitIso
+  · simpa only [e, Equivalence.trans_functor, Equivalence.trans_inverse, equivariantEquivalence,
+      EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_functor,
+      EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_inverse] using e.counitIso
+
+/-- The forward equivalence keeps the underlying additive group. -/
+def skewLaurentObjAddEquiv (M : Diff) :
+    M.carrier ≃+ (skewLaurentEquivalence R).functor.obj M :=
+  AddEquiv.refl M.carrier
+
+/-- A monomial acts by the corresponding integer power of the semilinear automorphism
+followed by multiplication by the coefficient. -/
+@[simp] theorem skewLaurentObjAddEquiv_symm_single_smul (M : Diff)
+    (j : Multiplicative ℤ) (a : R) (x : (skewLaurentEquivalence R).functor.obj M) :
+    M.skewLaurentObjAddEquiv.symm (single j a • x) =
+      a • ((ofAdd M.frobeniusEquiv.toAddEquiv :
+        Multiplicative (AddAut M.carrier)) ^ j.toAdd).toAdd (M.skewLaurentObjAddEquiv.symm x) := by
+  exact EquivariantModuleCat.single_smul (equivariantObj M) j a x
+
+/-- The forward equivalence sends a horizontal map to the same map on elements. -/
+@[simp] theorem skewLaurentObjAddEquiv_map {M N : Diff} (f : M ⟶ N) (x : M.carrier) :
+    (skewLaurentEquivalence R).functor.map f (M.skewLaurentObjAddEquiv x) =
+      N.skewLaurentObjAddEquiv (f.hom.f x) := by
+  exact EquivariantModuleCat.toModuleSkewMonoidAlgebra_map_hom_apply (toEquivariant.map f) x
+
+variable (R) in
+/-- The underlying module of the inverse equivalence is restriction of scalars along
+the inclusion of coefficients. -/
+def skewLaurentInverseForgetIso :
+    (skewLaurentEquivalence R).inverse ⋙ forget (σ : R →+* R) ≅
+      ModuleCat.restrictScalars (singleOneRingHom (G := Multiplicative ℤ)) :=
+  NatIso.ofComponents (fun M ↦ by
+    let e : ((skewLaurentEquivalence R).inverse.obj M).carrier ≃+
+        (ModuleCat.restrictScalars (singleOneRingHom (G := Multiplicative ℤ))).obj M :=
+      EquivariantModuleCat.ofModuleAddEquiv
+    exact (e.toLinearEquiv
+      fun a x ↦ EquivariantModuleCat.ofModuleAddEquiv_smul_eq_single_one_smul a x).toModuleIso)
+    fun f ↦ by
+      ext x
+      simp only [skewLaurentEquivalence, CategoryTheory.Equivalence.mk,
+        Functor.comp_map, forget_map, ofEquivariant, homMkOfFrobenius_hom_f]
+      exact EquivariantModuleCat.ofModuleSkewMonoidAlgebra_map_hom_apply f x
+
+/-- Under the comparison with restriction of scalars, the inverse equivalence recovers
+the semilinear operator as multiplication by the shift unit. -/
+@[simp] theorem skewLaurentInverseForgetIso_hom_app_frobenius (M : ModuleCat.{u} Operators)
+    (x : ((skewLaurentEquivalence R).inverse.obj M).carrier) :
+    dsimp% (skewLaurentInverseForgetIso R).hom.app M
+      (((skewLaurentEquivalence R).inverse.obj M).frobenius x) =
+        (shiftUnit R : Operators) • (skewLaurentInverseForgetIso R).hom.app M x := by
+  have h := EquivariantModuleCat.ofModuleAddEquiv_smul_eq_of_smul
+    (A := R) (Γ := Multiplicative ℤ) (M := M) (ofAdd (1 : ℤ)) x
+  rw [SkewMonoidAlgebra.of_apply, ← coe_shiftUnit] at h
+  exact (congrArg EquivariantModuleCat.ofModuleAddEquiv
+    (ofEquivariantObj_frobenius (EquivariantModuleCat.ofModule R (Multiplicative ℤ) M) x)).trans h
+
+end TauCeti.FrobeniusModuleCat
