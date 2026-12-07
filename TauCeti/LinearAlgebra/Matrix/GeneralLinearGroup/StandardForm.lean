@@ -9,7 +9,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.OrientedRel
 public import TauCeti.RingTheory.StableRange.Relative
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Permutation
+import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -62,6 +64,10 @@ Choosing a standard form gives the value function `Ideal.standardFormValue`, def
 * `Ideal.standardFormValue_comp`, `Ideal.standardFormValue_ofLE`: naturality under
   postcomposition and, under the hypotheses of `Ideal.StandardForm.value_eq_value` at the larger
   level, under enlarging the ideal.
+* `Ideal.standardFormValue_mem_mrange`: the value function lands in the image of `κ`.
+* `Ideal.nonempty_standardForm_leftCornerGL_mul_iff`,
+  `Ideal.nonempty_standardForm_mul_rightCornerGL_iff`: multiplying by a corner matrix at level `I`
+  preserves and reflects the existence of a standard form.
 
 ## Implementation notes
 
@@ -89,91 +95,42 @@ section Compare
 
 variable {m : ℕ} {α β : GL (Fin (m + 1)) A} {z q : Fin (m + 1) → A} {t : A}
 
-/-- The entries of an identity `L(α, z) e_{m+1,0}(t) = e_{m+1,0}(t) R(β, q)`. -/
-private theorem apply_eq_of_leftCornerGL_mul_eq
-    (h : leftCornerGL α z * transvectionUnit Fin.last_pos'.ne' t =
-      transvectionUnit Fin.last_pos'.ne' t * rightCornerGL β q) (i j : Fin (m + 2)) :
-    ((leftCornerGL α z : Matrix (Fin (m + 2)) (Fin (m + 2)) A) *
-        transvection (Fin.last (m + 1)) 0 t) i j =
-      (transvection (Fin.last (m + 1)) 0 t *
-        (rightCornerGL β q : Matrix (Fin (m + 2)) (Fin (m + 2)) A)) i j := by
-  have e := congr((($h : GL (Fin (m + 2)) A) : Matrix (Fin (m + 2)) (Fin (m + 2)) A) i j)
-  simpa only [Units.val_mul, coe_transvectionUnit] using e
-
-/-- The rows `1, …, m` of `L(α, z) e_{m+1,0}(t) = e_{m+1,0}(t) R(β, q)`. -/
-private theorem entries_succ_of_leftCornerGL_mul_eq
-    (h : leftCornerGL α z * transvectionUnit Fin.last_pos'.ne' t =
-      transvectionUnit Fin.last_pos'.ne' t * rightCornerGL β q) (k : Fin m) :
-    α k.succ 0 + t * z k.succ = 0 ∧ z k.succ = β k.castSucc (Fin.last m) ∧
-      ∀ l : Fin m, α k.succ l.succ = β k.castSucc l.castSucc := by
-  have hM := apply_eq_of_leftCornerGL_mul_eq h k.succ.castSucc
-  refine ⟨?_, ?_, fun l ↦ ?_⟩
-  · have e := hM 0
-    rw [mul_transvection_apply_same, transvection_mul_apply_of_ne _ _ _ _ (Fin.castSucc_ne_last _),
-      coe_leftCornerGL_castSucc_last] at e
-    have hL : (leftCornerGL α z : Matrix (Fin (m + 2)) (Fin (m + 2)) A) k.succ.castSucc 0 =
-        α k.succ 0 :=
-      coe_leftCornerGL_castSucc_castSucc α z k.succ 0
-    rw [hL] at e
-    exact e.trans (coe_rightCornerGL_succ_zero β q k.castSucc)
-  · have e := hM (Fin.last _)
-    rw [mul_transvection_apply_of_ne _ _ _ _ Fin.last_pos'.ne',
-      transvection_mul_apply_of_ne _ _ _ _ (Fin.castSucc_ne_last _),
-      coe_leftCornerGL_castSucc_last] at e
-    exact e.trans (coe_rightCornerGL_succ_succ β q k.castSucc (Fin.last m))
-  · have e := hM l.succ.castSucc
-    rw [mul_transvection_apply_of_ne _ _ _ _ (Fin.castSucc_ne_zero_iff.2 (Fin.succ_ne_zero l)),
-      transvection_mul_apply_of_ne _ _ _ _ (Fin.castSucc_ne_last _),
-      coe_leftCornerGL_castSucc_castSucc] at e
-    exact e.trans (coe_rightCornerGL_succ_succ β q k.castSucc l.castSucc)
-
-/-- The row `0` of `L(α, z) e_{m+1,0}(t) = e_{m+1,0}(t) R(β, q)`. -/
-private theorem entries_zero_of_leftCornerGL_mul_eq
+/-- The entries of an identity `L(α, z) e_{m+1,0}(t) = e_{m+1,0}(t) R(β, q)`: the row `0`, the
+rows `1, …, m` and the last row. -/
+private theorem entries_of_leftCornerGL_mul_eq
     (h : leftCornerGL α z * transvectionUnit Fin.last_pos'.ne' t =
       transvectionUnit Fin.last_pos'.ne' t * rightCornerGL β q) :
-    α 0 0 + t * z 0 = 1 ∧ z 0 = q (Fin.last m) ∧ ∀ l : Fin m, α 0 l.succ = q l.castSucc := by
-  have hM := apply_eq_of_leftCornerGL_mul_eq h 0
-  have hL0l : (leftCornerGL α z : Matrix (Fin (m + 2)) (Fin (m + 2)) A) 0 (Fin.last _) = z 0 :=
-    coe_leftCornerGL_castSucc_last α z 0
-  refine ⟨?_, ?_, fun l ↦ ?_⟩
-  · have e := hM 0
-    have hL00 : (leftCornerGL α z : Matrix (Fin (m + 2)) (Fin (m + 2)) A) 0 0 = α 0 0 :=
-      coe_leftCornerGL_castSucc_castSucc α z 0 0
-    rw [mul_transvection_apply_same, transvection_mul_apply_of_ne _ _ _ _ Fin.last_pos'.ne, hL00,
-      hL0l, coe_rightCornerGL_zero_zero] at e
-    exact e
-  · have e := hM (Fin.last _)
-    rw [mul_transvection_apply_of_ne _ _ _ _ Fin.last_pos'.ne',
-      transvection_mul_apply_of_ne _ _ _ _ Fin.last_pos'.ne, hL0l] at e
-    exact e.trans (coe_rightCornerGL_zero_succ β q (Fin.last m))
-  · have e := hM l.succ.castSucc
-    have hL : (leftCornerGL α z : Matrix (Fin (m + 2)) (Fin (m + 2)) A) 0 l.succ.castSucc =
-        α 0 l.succ :=
-      coe_leftCornerGL_castSucc_castSucc α z 0 l.succ
-    rw [mul_transvection_apply_of_ne _ _ _ _ (Fin.castSucc_ne_zero_iff.2 (Fin.succ_ne_zero l)),
-      transvection_mul_apply_of_ne _ _ _ _ Fin.last_pos'.ne, hL] at e
-    exact e.trans (coe_rightCornerGL_zero_succ β q l.castSucc)
-
-/-- The row `m + 1` of `L(α, z) e_{m+1,0}(t) = e_{m+1,0}(t) R(β, q)`. -/
-private theorem entries_last_of_leftCornerGL_mul_eq
-    (h : leftCornerGL α z * transvectionUnit Fin.last_pos'.ne' t =
-      transvectionUnit Fin.last_pos'.ne' t * rightCornerGL β q) :
-    1 = β (Fin.last m) (Fin.last m) + t * q (Fin.last m) ∧
+    (α 0 0 + z 0 * t = 1 ∧ z 0 = q (Fin.last m) ∧ ∀ l : Fin m, α 0 l.succ = q l.castSucc) ∧
+      (∀ k : Fin m, α k.succ 0 + z k.succ * t = 0 ∧ z k.succ = β k.castSucc (Fin.last m) ∧
+        ∀ l : Fin m, α k.succ l.succ = β k.castSucc l.castSucc) ∧
+      1 = β (Fin.last m) (Fin.last m) + t * q (Fin.last m) ∧
       ∀ l : Fin m, 0 = β (Fin.last m) l.castSucc + t * q l.castSucc := by
-  have hM := apply_eq_of_leftCornerGL_mul_eq h (Fin.last _)
-  refine ⟨?_, fun l ↦ ?_⟩
-  · have e := hM (Fin.last _)
-    rw [mul_transvection_apply_of_ne _ _ _ _ Fin.last_pos'.ne', transvection_mul_apply_same,
-      coe_leftCornerGL_last_last] at e
-    exact e.trans (congrArg₂ (· + t * ·)
-      (coe_rightCornerGL_succ_succ β q (Fin.last m) (Fin.last m))
-      (coe_rightCornerGL_zero_succ β q (Fin.last m)))
-  · have e := hM l.succ.castSucc
-    rw [mul_transvection_apply_of_ne _ _ _ _ (Fin.castSucc_ne_zero_iff.2 (Fin.succ_ne_zero l)),
-      transvection_mul_apply_same, coe_leftCornerGL_last_castSucc] at e
-    exact e.trans (congrArg₂ (· + t * ·)
-      (coe_rightCornerGL_succ_succ β q (Fin.last m) l.castSucc)
-      (coe_rightCornerGL_zero_succ β q l.castSucc))
+  -- The left corner is indexed through `castSucc` and the right corner through `succ`, while the
+  -- simp normal form of the rows `1, …, m` is `k.castSucc.succ` and that of the last index is
+  -- `Fin.last (m + 1)`. So read off the entries of `L(α, z)` in the rows `i.castSucc` for a
+  -- variable `i` first, and normalize those of `R(β, q)` at the last index once.
+  have e (r c : Fin (m + 2)) :=
+    congr((($h : GL (Fin (m + 2)) A) : Matrix (Fin (m + 2)) (Fin (m + 2)) A) r c)
+  simp only [coe_mul_transvectionUnit_apply] at e
+  have eL (i j : Fin (m + 1)) := e i.castSucc j.castSucc
+  have eC (i : Fin (m + 1)) := e i.castSucc (Fin.last _)
+  have eR (j : Fin (m + 1)) := e (Fin.last _) j.castSucc
+  have eLR := e (Fin.last _) (Fin.last _)
+  simp [fun i : Fin (m + 1) ↦ (Fin.castSucc_lt_last i).ne] at eL eC eR eLR
+  have hR₁ (i : Fin (m + 1)) := coe_rightCornerGL_succ_succ β q i (Fin.last m)
+  have hR₂ (j : Fin (m + 1)) := coe_rightCornerGL_succ_succ β q (Fin.last m) j
+  have hR₃ := coe_rightCornerGL_succ_succ β q (Fin.last m) (Fin.last m)
+  have hR₄ := coe_rightCornerGL_zero_succ β q (Fin.last m)
+  simp only [Fin.succ_last] at hR₁ hR₂ hR₃ hR₄
+  refine ⟨⟨?_, ?_, fun l ↦ ?_⟩, fun k ↦ ⟨?_, ?_, fun l ↦ ?_⟩, ?_, fun l ↦ ?_⟩
+  · simpa using eL 0 0
+  · simpa [hR₄] using eC 0
+  · simpa using eL 0 l.succ
+  · simpa using eL k.succ 0
+  · simpa [hR₁] using eC k.succ
+  · simpa using eL k.succ l.succ
+  · simpa [hR₃, hR₄] using eLR
+  · simpa [hR₂] using eR l.succ
 
 /-- Comparing two standard forms: if `L(α, z) e_{m+1,0}(t) = e_{m+1,0}(t) R(β, q)` and `z 0 ∈ I`,
 then `α` is in oriented relation `Rel I t` at the first index with the conjugate of `β` by
@@ -184,31 +141,29 @@ private theorem orientedRel_signedCycleGL {I : Ideal A}
     I.OrientedRel 0 t (α : Matrix (Fin (m + 1)) (Fin (m + 1)) A)
       (((signedCycleGL m)⁻¹ * β * signedCycleGL m : GL (Fin (m + 1)) A) :
         Matrix (Fin (m + 1)) (Fin (m + 1)) A) := by
-  obtain ⟨ef, eh, ed⟩ := entries_zero_of_leftCornerGL_mul_eq h
-  obtain ⟨eg, ee⟩ := entries_last_of_leftCornerGL_mul_eq h
+  obtain ⟨⟨ef, eh, ed⟩, es, eg, ee⟩ := entries_of_leftCornerGL_mul_eq h
   rw [Ideal.orientedRel_iff]
   refine ⟨⟨-z 0, I.neg_mem hz, by linear_combination ef, ?_⟩, fun i hi ↦ ?_, fun j hj ↦ ?_,
     fun i j hi hj ↦ ?_⟩
-  · rw [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply, Fin.cycleRange_symm_zero]
-    simp only [↓reduceIte, one_mul, mul_one]
+  · simp only [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply, ↓reduceIte, zero_sub,
+      Fin.neg_one_eq_last, one_mul, mul_one, mul_neg]
     linear_combination -eg + t * eh
   · obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.2 hi
-    obtain ⟨ec, eb, -⟩ := entries_succ_of_leftCornerGL_mul_eq h k
-    rw [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply, Fin.cycleRange_symm_succ,
-      Fin.cycleRange_symm_zero, Fin.succAbove_last_apply]
-    simp only [Fin.succ_ne_zero, ↓reduceIte, mul_one]
+    obtain ⟨ec, eb, -⟩ := es k
+    simp only [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply, Fin.succ_ne_zero, ↓reduceIte,
+      Fin.succ_sub_one_eq_castSucc, zero_sub, Fin.neg_one_eq_last, neg_mul, one_mul, mul_one,
+      mul_neg]
     linear_combination ec - t * eb
   · obtain ⟨l, rfl⟩ := Fin.exists_succ_eq.2 hj
-    rw [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply, Fin.cycleRange_symm_succ,
-      Fin.cycleRange_symm_zero, Fin.succAbove_last_apply]
-    simp only [Fin.succ_ne_zero, ↓reduceIte, one_mul]
+    simp only [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply, ↓reduceIte, zero_sub,
+      Fin.neg_one_eq_last, Fin.succ_sub_one_eq_castSucc, one_mul, Fin.succ_ne_zero, mul_neg,
+      mul_one]
     linear_combination ee l - t * ed l
   · obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.2 hi
     obtain ⟨l, rfl⟩ := Fin.exists_succ_eq.2 hj
-    rw [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply, Fin.cycleRange_symm_succ,
-      Fin.cycleRange_symm_succ, Fin.succAbove_last_apply, Fin.succAbove_last_apply]
-    simp only [Fin.succ_ne_zero, ↓reduceIte]
-    linear_combination (entries_succ_of_leftCornerGL_mul_eq h k).2.2 l
+    simp only [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply, Fin.succ_ne_zero, ↓reduceIte,
+      Fin.succ_sub_one_eq_castSucc, neg_mul, one_mul, mul_neg, mul_one, neg_neg]
+    linear_combination (es k).2.2 l
 
 end Compare
 
@@ -259,16 +214,30 @@ theorem apply_last_zero (s : I.StandardForm g) :
     s.y Fin.last_pos'.ne' s.t s.b s.p
   rwa [s.mul_eq] at h
 
+/-- Two standard forms of a matrix are equal as soon as their left corner matrices `L(a, y)`
+agree: the parameter `t` of both is the lower left entry of the matrix, and then
+`R(b, p) = (L(a, y) e_{n,0}(t))⁻¹ g`. -/
+@[ext]
+theorem ext {s s' : I.StandardForm g} (ha : s.a = s'.a) (hy : s.y = s'.y) : s = s' := by
+  have ht : s.t = s'.t := s.apply_last_zero.symm.trans s'.apply_last_zero
+  have hR := s.mul_eq.trans s'.mul_eq.symm
+  rw [ha, hy, ht, mul_right_inj, rightCornerGL_inj] at hR
+  obtain ⟨hb, hp⟩ := hR
+  replace hb : s.b = s'.b := Subtype.ext hb
+  cases s
+  cases s'
+  simp only at ha hy ht hb hp
+  rw [mk.injEq]
+  exact ⟨ha, hy, ht, hb, hp⟩
+
 /-- A matrix with a standard form at level `I` is congruent to the identity modulo `I`. -/
 theorem mem_ker (s : I.StandardForm g) :
     g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker := by
   rw [← s.mul_eq]
-  refine mul_mem (MonoidHom.mem_ker.2
-    ((unitsMap_mapMatrix_leftCornerGL_mul_transvectionUnit_eq_one_iff _ _ _ _ _).2
-      ⟨MonoidHom.mem_ker.1 s.a.property, fun i ↦ Ideal.Quotient.eq_zero_iff_mem.2 (s.y_mem i),
-        Ideal.Quotient.eq_zero_iff_mem.2 s.t_mem⟩)) ?_
-  exact MonoidHom.mem_ker.2 ((unitsMap_mapMatrix_rightCornerGL_eq_one_iff _ _ _).2
-    ⟨MonoidHom.mem_ker.1 s.b.property, fun j ↦ Ideal.Quotient.eq_zero_iff_mem.2 (s.p_mem j)⟩)
+  exact mul_mem
+    ((leftCornerGL_mul_transvectionUnit_mem_ker_map_quotientMk_iff I _ _ _ _).2
+      ⟨s.a.property, s.y_mem, s.t_mem⟩)
+    ((rightCornerGL_mem_ker_map_quotientMk_iff I _ _).2 ⟨s.b.property, s.p_mem⟩)
 
 variable (I) in
 /-- The standard form `1 = L(1, 0) e_{n,0}(0) R(1, 0)` of the identity matrix. -/
@@ -319,7 +288,9 @@ def leftCornerGLMul (a' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.m
   t := s.t
   b := s.b
   p := s.p
-  y_mem i := I.add_mem (I.map_pi _ s.y_mem (mulVecLin _) i) (hy' i)
+  y_mem i := by
+    rw [Pi.add_apply]
+    exact I.add_mem (Matrix.mulVec_apply_mem_left _ s.y_mem i) (hy' i)
   t_mem := s.t_mem
   p_mem := s.p_mem
   mul_eq := by
@@ -339,7 +310,9 @@ def mulRightCornerGL (s : I.StandardForm g)
   p := p' + s.p ᵥ* ((b' : GL (Fin n) A) : Matrix (Fin n) (Fin n) A)
   y_mem := s.y_mem
   t_mem := s.t_mem
-  p_mem j := I.add_mem (hp' j) (I.map_pi _ s.p_mem (vecMulLinear _) j)
+  p_mem j := by
+    rw [Pi.add_apply]
+    exact I.add_mem (hp' j) (Matrix.vecMul_apply_mem_right _ s.p_mem j)
   mul_eq := by
     conv_rhs => rw [← s.mul_eq]
     simp only [mul_assoc, rightCornerGL_mul_rightCornerGL, Subgroup.coe_mul]
@@ -354,7 +327,7 @@ def ofLE {J : Ideal A} (hIJ : I ≤ J) (s : I.StandardForm g) : J.StandardForm g
   y_mem i := hIJ (s.y_mem i)
   t_mem := hIJ s.t_mem
   p_mem j := hIJ (s.p_mem j)
-  mul_eq := s.mul_eq
+  mul_eq := by simpa only [Subgroup.coe_inclusion] using s.mul_eq
 
 /-! ### Fields of the standard forms constructed above -/
 
@@ -536,6 +509,11 @@ variable (κ : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker �
 /-- The value of a standard form `g = L(a, y) e_{n,0}(t) R(b, p)` is `κ(a) κ(b)`. -/
 theorem value_def (s : I.StandardForm g) : s.value κ = κ s.a * κ s.b := (rfl)
 
+/-- The value of a standard form lies in the image of `κ`. -/
+theorem value_mem_mrange (s : I.StandardForm g) : s.value κ ∈ MonoidHom.mrange κ := by
+  rw [value_def, ← map_mul]
+  exact MonoidHom.mem_mrange.2 ⟨_, rfl⟩
+
 /-- The value of the standard form `L(1, 0) e_{n,0}(0) R(1, 0)` of the identity is `1`. -/
 @[simp]
 theorem value_one : (one I).value κ = 1 := by
@@ -609,20 +587,76 @@ theorem value_eq_value
       _ = _ := by rw [h₁]; group
   rw [leftCornerGL_inv, leftCornerGL_mul_leftCornerGL, rightCornerGL_inv,
     rightCornerGL_mul_rightCornerGL] at h
-  have hor := orientedRel_signedCycleGL h (I.add_mem (I.map_pi _ s.y_mem (mulVecLin _) 0)
-    (I.neg_mem (I.map_pi _ s'.y_mem (mulVecLin _) 0)))
   have hβ : (signedCycleGL m)⁻¹ * ((s'.b * s.b⁻¹ : _) : GL (Fin (m + 1)) A) * signedCycleGL m ∈
       (GeneralLinearGroup.map (n := Fin (m + 1)) (Ideal.Quotient.mk I)).ker :=
     (MonoidHom.normal_ker _).conj_mem' _ (s'.b * s.b⁻¹).property _
+  -- `a'⁻¹ a` is in oriented relation with the conjugate `⟨_, hβ⟩` of `b' b⁻¹`, in `GL_n(A, I)`
+  have hor : I.OrientedRel 0 s.t
+      (((s'.a⁻¹ * s.a : _) : GL (Fin (m + 1)) A) : Matrix (Fin (m + 1)) (Fin (m + 1)) A)
+      (((⟨_, hβ⟩ : (GeneralLinearGroup.map (n := Fin (m + 1)) (Ideal.Quotient.mk I)).ker) :
+        GL (Fin (m + 1)) A) : Matrix (Fin (m + 1)) (Fin (m + 1)) A) := by
+    simpa only [Subgroup.coe_mk, Subgroup.coe_mul, Subgroup.coe_inv] using
+      orientedRel_signedCycleGL h (by
+        rw [Pi.add_apply, Pi.neg_apply]
+        exact I.add_mem (Matrix.mulVec_apply_mem_left _ s.y_mem 0)
+          (I.neg_mem (Matrix.mulVec_apply_mem_left _ s'.y_mem 0)))
   have hκ : κ (s'.a⁻¹ * s.a) = κ (s'.b * s.b⁻¹) :=
-    (hrel s.t s.t_mem _ ⟨_, hβ⟩ hor).trans
-      (hconj _ (inv_mem (signedCycleGL_mem_elementarySubgroup m)) _ _ (by rw [inv_inv]))
+    (hrel s.t s.t_mem _ _ hor).trans (hconj _ (inv_mem (signedCycleGL_mem_elementarySubgroup m)) _ _
+      (by rw [Subgroup.coe_mk, inv_inv]))
   rw [value_def, value_def]
   calc κ s.a * κ s.b = κ s'.a * (κ (s'.a⁻¹ * s.a) * κ s.b) := by
         rw [← map_mul, ← map_mul, ← map_mul, ← mul_assoc, mul_inv_cancel_left]
     _ = κ s'.a * κ s'.b := by rw [hκ, ← map_mul, inv_mul_cancel_right]
 
 end StandardForm
+
+/-! ## Multiplying by corner matrices -/
+
+section CornerMul
+
+variable {I} {g : GL (Fin (n + 1)) A}
+
+/-- Multiplying on the left by a left corner matrix `L(a', y')` at level `I` preserves and reflects
+the existence of a standard form at level `I`. -/
+theorem nonempty_standardForm_leftCornerGL_mul_iff
+    (a' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) {y' : Fin n → A}
+    (hy' : ∀ i, y' i ∈ I) :
+    Nonempty (I.StandardForm (leftCornerGL (a' : GL (Fin n) A) y' * g)) ↔
+      Nonempty (I.StandardForm g) := by
+  refine ⟨fun ⟨s⟩ ↦ ?_, fun ⟨s⟩ ↦ ⟨s.leftCornerGLMul a' hy'⟩⟩
+  -- multiply on the left by the inverse `L(a'⁻¹, -(a'⁻¹ y'))`, also at level `I`
+  have hy'' (i : Fin n) :
+      (-((((a'⁻¹ : _) : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) *ᵥ y')) i ∈ I := by
+    rw [Pi.neg_apply]
+    exact I.neg_mem (Matrix.mulVec_apply_mem_left _ hy' i)
+  have hg : g = leftCornerGL ((a'⁻¹ : _) : GL (Fin n) A)
+      (-((((a'⁻¹ : _) : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) *ᵥ y')) *
+        (leftCornerGL (a' : GL (Fin n) A) y' * g) := by
+    rw [Subgroup.coe_inv, ← leftCornerGL_inv, inv_mul_cancel_left]
+  rw [hg]
+  exact ⟨s.leftCornerGLMul a'⁻¹ hy''⟩
+
+/-- Multiplying on the right by a right corner matrix `R(b', p')` at level `I` preserves and
+reflects the existence of a standard form at level `I`. -/
+theorem nonempty_standardForm_mul_rightCornerGL_iff
+    (b' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) {p' : Fin n → A}
+    (hp' : ∀ j, p' j ∈ I) :
+    Nonempty (I.StandardForm (g * rightCornerGL (b' : GL (Fin n) A) p')) ↔
+      Nonempty (I.StandardForm g) := by
+  refine ⟨fun ⟨s⟩ ↦ ?_, fun ⟨s⟩ ↦ ⟨s.mulRightCornerGL b' hp'⟩⟩
+  -- multiply on the right by the inverse `R(b'⁻¹, -(p' b'⁻¹))`, also at level `I`
+  have hp'' (j : Fin n) :
+      (-(p' ᵥ* (((b'⁻¹ : _) : GL (Fin n) A) : Matrix (Fin n) (Fin n) A))) j ∈ I := by
+    rw [Pi.neg_apply]
+    exact I.neg_mem (Matrix.vecMul_apply_mem_right _ hp' j)
+  have hg : g = g * rightCornerGL (b' : GL (Fin n) A) p' *
+      rightCornerGL ((b'⁻¹ : _) : GL (Fin n) A)
+        (-(p' ᵥ* (((b'⁻¹ : _) : GL (Fin n) A) : Matrix (Fin n) (Fin n) A))) := by
+    rw [Subgroup.coe_inv, ← rightCornerGL_inv, mul_inv_cancel_right]
+  rw [hg]
+  exact ⟨s.mulRightCornerGL b'⁻¹ hp''⟩
+
+end CornerMul
 
 /-! ## The value function -/
 
@@ -642,8 +676,9 @@ variable {I} {g : GL (Fin (n + 1)) A}
 /-- The value function is `1` at the matrices without a standard form. -/
 @[simp]
 theorem standardFormValue_of_isEmpty (h : IsEmpty (I.StandardForm g)) :
-    I.standardFormValue κ g = 1 :=
-  dite_eq_right (not_nonempty_iff.2 h)
+    I.standardFormValue κ g = 1 := by
+  rw [standardFormValue]
+  exact dite_eq_right (not_nonempty_iff.2 h)
 
 /-- The value function is natural under postcomposition with a monoid homomorphism. -/
 @[simp]
@@ -652,6 +687,13 @@ theorem standardFormValue_comp {D : Type*} [MulOneClass D] (φ : C →* D) (g : 
   unfold standardFormValue
   split_ifs
   exacts [StandardForm.value_comp κ φ _, (map_one φ).symm]
+
+/-- The value function lands in the image of `κ`. -/
+theorem standardFormValue_mem_mrange (g : GL (Fin (n + 1)) A) :
+    I.standardFormValue κ g ∈ MonoidHom.mrange κ := by
+  rw [standardFormValue]
+  split_ifs with h
+  exacts [h.some.value_mem_mrange κ, one_mem _]
 
 /-- Under the hypotheses of `Ideal.StandardForm.value_eq_value` at a larger level `J ≥ I`, the
 value function at level `J` agrees with the value function at level `I` for the restriction of
@@ -780,17 +822,17 @@ theorem HasStableRangeLE.nonempty_standardForm (hA : HasStableRangeLE A n)
   -- so `M⁻¹ g = R(b, p)`, and `R(b, p)` is congruent to the identity
   obtain ⟨⟨b, p⟩, hbp⟩ := inv_mul_mem_range_uncurry_rightCornerGL_iff.2 hcol
   rw [Function.uncurry_apply_pair] at hbp
+  have hcI' (i : Fin n) : (-c) i ∈ I := by
+    rw [Pi.neg_apply]
+    exact I.neg_mem (hcI i)
   have hR : rightCornerGL b p ∈
       (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker := by
     rw [hbp]
-    exact mul_mem (inv_mem (MonoidHom.mem_ker.2
-      ((unitsMap_mapMatrix_leftCornerGL_mul_transvectionUnit_eq_one_iff _ _ _ _ _).2
-        ⟨MonoidHom.mem_ker.1 ha, fun i ↦ Ideal.Quotient.eq_zero_iff_mem.2 (I.neg_mem (hcI i)),
-          Ideal.Quotient.eq_zero_iff_mem.2 htI⟩))) hg
-  obtain ⟨hb, hp⟩ := (unitsMap_mapMatrix_rightCornerGL_eq_one_iff (Ideal.Quotient.mk I) b p).1
-    (MonoidHom.mem_ker.1 hR)
-  refine ⟨⟨⟨a, ha⟩, -c, t, ⟨b, MonoidHom.mem_ker.2 hb⟩, p, fun i ↦ I.neg_mem (hcI i), htI,
-    fun j ↦ Ideal.Quotient.eq_zero_iff_mem.1 (hp j), ?_⟩⟩
+    exact mul_mem
+      (inv_mem ((leftCornerGL_mul_transvectionUnit_mem_ker_map_quotientMk_iff I _ _ _ _).2
+        ⟨ha, hcI', htI⟩)) hg
+  obtain ⟨hb, hp⟩ := (rightCornerGL_mem_ker_map_quotientMk_iff I b p).1 hR
+  refine ⟨⟨⟨a, ha⟩, -c, t, ⟨b, hb⟩, p, hcI', htI, hp, ?_⟩⟩
   rw [Subgroup.coe_mk, Subgroup.coe_mk, hbp, mul_inv_cancel_left]
 
 /-- **Existence of standard forms in rank three**: over a commutative ring of stable range at most
@@ -801,7 +843,10 @@ theorem HasStableRangeLE.nonempty_standardForm_fin_three (hA : HasStableRangeLE 
     Nonempty (I.StandardForm g) := by
   refine hA.nonempty_standardForm (fun v hv ↦ ?_) hg
   obtain ⟨γ, hγ, hγv⟩ := Ideal.exists_specialLinearGroup_mulVec_single_eq hv
-  exact ⟨γ, (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).2
-    (SpecialLinearGroup.mem_ker_map_quotientMk_iff.1 (MonoidHom.mem_ker.2 hγ)), hγv⟩
+  -- the matrix of `γ` as an element of `GL_2(A)` is its matrix as an element of `SL_2(A)`
+  refine ⟨γ, (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).2 ?_, ?_⟩ <;>
+    rw [SpecialLinearGroup.coe_GL_coe_matrix]
+  · exact SpecialLinearGroup.mem_ker_map_quotientMk_iff.1 (MonoidHom.mem_ker.2 hγ)
+  · exact hγv
 
 end TauCeti
