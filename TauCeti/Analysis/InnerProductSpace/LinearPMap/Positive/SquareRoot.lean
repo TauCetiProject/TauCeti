@@ -102,16 +102,11 @@ theorem _root_.IsSelfAdjoint.inner_sqrtPosPart_apply {A : H →ₗ.[ℂ] H}
 theorem _root_.IsSelfAdjoint.re_inner_sqrtPosPart_apply_nonneg {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (x : (A.sqrtPosPart hA).domain) :
     0 ≤ (inner ℂ (A.sqrtPosPart hA x) (x : H)).re := by
-  have he := hA.sqrtPosPart_eq_spectralIntegral_ofReal
-  have hx : (x : H) ∈ ((A.spectralPVM hA).spectralIntegral
-      (fun t ↦ (Real.sqrt (max t 0) : ℂ))
-      (Complex.continuous_ofReal.measurable.comp
-        (measurable_id.max measurable_const).sqrt)).domain := by
-    rw [← he]
-    exact x.property
-  rw [hA.isSelfAdjoint_sqrtPosPart.isFormalAdjoint x x, LinearPMap.congr_fun he x.property hx]
+  rw [hA.isSelfAdjoint_sqrtPosPart.isFormalAdjoint x x,
+    sqrtPosPart_apply_eq_spectralIntegral_apply hA x]
   exact (A.spectralPVM hA).re_inner_spectralIntegral_ofReal_nonneg
-    (measurable_id.max measurable_const).sqrt ⟨x, hx⟩
+    (measurable_id.max measurable_const).sqrt
+    ⟨x, sqrtPosPart_mem_spectralIntegral_domain hA x⟩
     (Eventually.of_forall fun t ↦ Real.sqrt_nonneg _)
 
 /-- The full adjoint product of the root is the positive-part spectral multiplier,
