@@ -90,30 +90,26 @@ theorem coeff_partWeight_esymmPart (μ ν : n.Partition) (hν : ν.parts.card �
 
 variable [DecidableEq σ]
 
+/-- **The coefficients of `e_μ` are the numbers `M_{μν}`**: the coefficient of `e_μ` at a monomial
+`x^e` of degree `n` is `M_{μν}` for the partition `ν` of the exponents of `e`. -/
+theorem coeff_esymmPart_eq_zeroOneMatrixCount (μ : n.Partition) {e : σ →₀ ℕ}
+    (he : e.degree = n) :
+    (esymmPart σ R μ).coeff e = μ.zeroOneMatrixCount (weightPartition e he) := by
+  -- `e_μ` is symmetric, so its coefficient at `x^e` is the one at the sorted monomial.
+  obtain ⟨hs, -⟩ := mem_symmetricHomogeneousSubmodule.mp
+    (esymmPart_mem_symmetricHomogeneousSubmodule (σ := σ) (R := R) μ)
+  rw [coeff_eq_coeff_partWeight hs he,
+    coeff_partWeight_esymmPart R μ _ (card_parts_weightPartition_le e he)]
+
 variable (σ) in
 /-- **The monomial expansion of `e_μ`**: `e_μ = ∑_ν M_{μν} m_ν`, the coefficients being the
 numbers of `0`-`1` matrices with row sums the parts of `μ` and column sums the parts of `ν`. The
 sum runs over every partition of `n`: those with more parts than the alphabet has letters
 contribute nothing, their monomial symmetric polynomial vanishing there. -/
 theorem esymmPart_eq_sum_zeroOneMatrixCount_smul_msymm (μ : n.Partition) :
-    esymmPart σ R μ = ∑ ν : n.Partition, (μ.zeroOneMatrixCount ν : R) • msymm σ R ν := by
-  -- Both sides are symmetric and homogeneous of degree `n`, with the same coefficients at the
-  -- sorted monomials.
-  have hmem : ∑ ν : n.Partition, (μ.zeroOneMatrixCount ν : R) • msymm σ R ν ∈
-      symmetricHomogeneousSubmodule σ R n :=
-    Submodule.sum_mem _ fun ν _ =>
-      Submodule.smul_mem _ _ (msymm_mem_symmetricHomogeneousSubmodule ν)
-  suffices h : (⟨_, esymmPart_mem_symmetricHomogeneousSubmodule μ⟩ :
-      symmetricHomogeneousSubmodule σ R n) = ⟨_, hmem⟩ from congrArg Subtype.val h
-  refine partWeightCoeff_injective (Finsupp.ext fun ξ => ?_)
-  rw [partWeightCoeff_apply, partWeightCoeff_apply, coeff_partWeight_esymmPart R μ _ ξ.property,
-    coeff_sum_smul_msymm R _ (degree_partWeight _ ξ.property), weightPartition_partWeight]
-
-/-- **The coefficients of `e_μ` are the numbers `M_{μν}`**: the coefficient of `e_μ` at a monomial
-`x^e` of degree `n` is `M_{μν}` for the partition `ν` of the exponents of `e`. -/
-theorem coeff_esymmPart_eq_zeroOneMatrixCount (μ : n.Partition) {e : σ →₀ ℕ}
-    (he : e.degree = n) :
-    (esymmPart σ R μ).coeff e = μ.zeroOneMatrixCount (weightPartition e he) := by
-  rw [esymmPart_eq_sum_zeroOneMatrixCount_smul_msymm σ R μ, coeff_sum_smul_msymm R _ he]
+    esymmPart σ R μ = ∑ ν : n.Partition, (μ.zeroOneMatrixCount ν : R) • msymm σ R ν :=
+  eq_sum_smul_msymm_of_coeff (mem_symmetricHomogeneousSubmodule.mp
+    (esymmPart_mem_symmetricHomogeneousSubmodule (σ := σ) (R := R) μ)).2 _
+    fun _ hd => coeff_esymmPart_eq_zeroOneMatrixCount R μ hd
 
 end TauCeti
