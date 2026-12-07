@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.FDeriv.Comp
+public import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
-public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Colliding marked points and constant ghost components
@@ -23,7 +23,8 @@ describe it.
   a map `v` continuous at `z₀`, and rescale at centres `c i → z₀` by scales `ε i → 0` to the maps
   `w ↦ u i (c i + ε i • w)`. These converge to the constant map at `v z₀`, uniformly on bounded
   sets (`TendstoLocallyUniformlyOn.tendstoUniformlyOn_comp_add_smul`), hence locally uniformly on
-  the whole domain (`TendstoLocallyUniformlyOn.tendstoLocallyUniformly_comp_add_smul`). The
+  the whole domain (`TendstoLocallyUniformlyOn.tendstoLocallyUniformly_comp_add_smul`); these
+  general facts live in `TauCeti.Topology.UniformSpace.LocallyUniformConvergence`. The
   target is any uniform space, such as a manifold read through an embedding into a normed space.
   If the derivatives of `u i` are bounded near `z₀`, the derivatives of the rescaled maps are `ε i`
   times them and converge uniformly on bounded sets to `0`
@@ -48,9 +49,6 @@ over the bubble tree, are not treated here.
 
 ## Main results
 
-* `TendstoLocallyUniformlyOn.tendstoUniformlyOn_comp_add_smul`: maps rescaled at a point of
-  locally uniform convergence converge uniformly on bounded sets to a constant.
-* `TendstoLocallyUniformlyOn.tendstoLocallyUniformly_comp_add_smul`: the same, locally uniformly.
 * `TauCeti.tendstoUniformlyOn_fderiv_comp_add_smul_zero`: under a derivative bound, the
   derivatives of the rescaled maps converge uniformly on bounded sets to `0`.
 * `TauCeti.exists_strictMono_tendsto_smul_sub`: marks rescaled by their spread converge, along a
@@ -69,68 +67,23 @@ public section
 
 open Bornology Filter Function Metric Set Topology Uniformity
 
-variable {ι E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [UniformSpace X]
-  {l : Filter ι} {c : ι → E} {ε : ι → ℝ} {z₀ : E} {B : Set E}
+variable {ι E : Type*} [NormedAddCommGroup E] {l : Filter ι} {c : ι → E} {z₀ : E} {B : Set E}
 
 namespace TauCeti
 
-/-- Points `c i + ε i • w` with `c i → z₀`, `ε i → 0` and `w` in a bounded set `B` converge to
-`z₀`, uniformly in `w ∈ B`. -/
-theorem tendsto_add_smul_prod_principal (hc : Tendsto c l (𝓝 z₀)) (hε : Tendsto ε l (𝓝 0))
-    (hB : IsBounded B) :
-    Tendsto (fun q : ι × E ↦ c q.1 + ε q.1 • q.2) (l ×ˢ 𝓟 B) (𝓝 z₀) := by
-  obtain ⟨R, hR⟩ := hB.exists_norm_le
-  have hbdd : IsBoundedUnder (· ≤ ·) (l ×ˢ 𝓟 B) (norm ∘ fun q : ι × E ↦ q.2) :=
-    isBoundedUnder_of_eventually_le ((eventually_principal.2 hR).prod_inr l)
-  simpa using (hc.comp tendsto_fst).add ((hε.comp tendsto_fst).zero_smul_isBoundedUnder_le hbdd)
+section Field
 
-end TauCeti
-
-namespace TendstoLocallyUniformlyOn
-
-variable {u : ι → E → X} {v : E → X} {U : Set E}
-
-/-- **Rescaling at a point of convergence gives a constant limit.** Let `u i` converge locally
-uniformly on a neighbourhood `U` of `z₀` to a map `v` continuous at `z₀`. For centres `c i → z₀`
-and scales `ε i → 0`, the rescaled maps `w ↦ u i (c i + ε i • w)` converge to the constant map at
-`v z₀`, uniformly on every bounded set. -/
-theorem tendstoUniformlyOn_comp_add_smul (hu : TendstoLocallyUniformlyOn u v l U)
-    (hU : U ∈ 𝓝 z₀) (hv : ContinuousAt v z₀) (hc : Tendsto c l (𝓝 z₀)) (hε : Tendsto ε l (𝓝 0))
-    (hB : IsBounded B) :
-    TendstoUniformlyOn (fun i w ↦ u i (c i + ε i • w)) (fun _ ↦ v z₀) l B := by
-  have hφ := TauCeti.tendsto_add_smul_prod_principal hc hε hB
-  -- Near `z₀` the maps `u i` are uniformly close to `v`, and `v` is close to `v z₀`.
-  have h₁ := tendstoLocallyUniformlyOn_iff_forall_tendsto.1 hu z₀ (mem_of_mem_nhds hU)
-  rw [nhdsWithin_eq_nhds.2 hU] at h₁
-  rw [tendstoUniformlyOn_iff_tendsto]
-  exact (Uniform.tendsto_nhds_right.1 (hv.tendsto.comp hφ)).uniformity_trans
-    (h₁.comp (tendsto_fst.prodMk hφ))
-
-/-- **Rescaling at a point of convergence gives a constant limit, locally uniformly.** Let `u i`
-converge locally uniformly on a neighbourhood `U` of `z₀` to a map `v` continuous at `z₀`. For
-centres `c i → z₀` and scales `ε i → 0`, the rescaled maps `w ↦ u i (c i + ε i • w)` converge
-locally uniformly on the whole domain to the constant map at `v z₀`. -/
-theorem tendstoLocallyUniformly_comp_add_smul (hu : TendstoLocallyUniformlyOn u v l U)
-    (hU : U ∈ 𝓝 z₀) (hv : ContinuousAt v z₀) (hc : Tendsto c l (𝓝 z₀))
-    (hε : Tendsto ε l (𝓝 0)) :
-    TendstoLocallyUniformly (fun i w ↦ u i (c i + ε i • w)) (fun _ ↦ v z₀) l :=
-  fun s hs w ↦ ⟨ball w 1, ball_mem_nhds w one_pos,
-    hu.tendstoUniformlyOn_comp_add_smul hU hv hc hε isBounded_ball s hs⟩
-
-end TendstoLocallyUniformlyOn
-
-namespace TauCeti
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+variable {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] {ε : ι → 𝕜}
 
 /-- **The derivatives of maps rescaled at a point tend to zero.** Let the derivatives of `u i`
 be bounded by `M` on a ball about `z₀`, eventually. For centres `c i → z₀` and scales `ε i → 0`,
 the derivatives of the rescaled maps `w ↦ u i (c i + ε i • w)`, which are `ε i` times those of
 `u i`, converge to `0`, uniformly on every bounded set. -/
 theorem tendstoUniformlyOn_fderiv_comp_add_smul_zero {u : ι → E → F} {r M : ℝ} (hr : 0 < r)
-    (hM : ∀ᶠ i in l, ∀ z ∈ ball z₀ r, ‖fderiv ℝ (u i) z‖ ≤ M) (hc : Tendsto c l (𝓝 z₀))
+    (hM : ∀ᶠ i in l, ∀ z ∈ ball z₀ r, ‖fderiv 𝕜 (u i) z‖ ≤ M) (hc : Tendsto c l (𝓝 z₀))
     (hε : Tendsto ε l (𝓝 0)) (hB : IsBounded B) :
-    TendstoUniformlyOn (fun i w ↦ fderiv ℝ (fun w' ↦ u i (c i + ε i • w')) w) 0 l B := by
+    TendstoUniformlyOn (fun i w ↦ fderiv 𝕜 (fun w' ↦ u i (c i + ε i • w')) w) 0 l B := by
   -- The rescaled points eventually lie in the ball where the derivatives are bounded.
   have hin : ∀ᶠ i in l, ∀ w ∈ B, c i + ε i • w ∈ ball z₀ r :=
     eventually_prod_principal_iff.1
@@ -145,6 +98,10 @@ theorem tendstoUniformlyOn_fderiv_comp_add_smul_zero {u : ι → E → F} {r M :
   rw [Pi.zero_apply, dist_zero_left, fderiv_comp_add_smul, norm_smul]
   exact (mul_le_mul_of_nonneg_left ((hM _ (hin w hw)).trans (le_max_left M 0))
     (norm_nonneg _)).trans_lt hsmall
+
+end Field
+
+variable [NormedSpace ℝ E]
 
 /-- **Colliding marks rescaled by their spread.** Let finitely many sequences of points `z k n` of
 a finite dimensional space converge to the same point `z₀`, with `z k₁ n ≠ z k₀ n` for every `n`.
@@ -198,7 +155,7 @@ end TauCeti
 
 namespace TendstoLocallyUniformlyOn
 
-variable {v : E → X} {U : Set E}
+variable {X : Type*} [UniformSpace X] [NormedSpace ℝ E] {v : E → X} {U : Set E}
 
 /-- **The ghost component at colliding marks.** Let `u n` converge locally uniformly on a
 neighbourhood `U` of `z₀` to a map `v` continuous at `z₀`, and let finitely many marks `z k n` of a
@@ -225,10 +182,7 @@ theorem exists_strictMono_tendstoLocallyUniformly_comp_add_smul [FiniteDimension
     TauCeti.exists_strictMono_tendsto_smul_sub hz hne
   refine ⟨ε, hpos, hε, φ, hφ, ζ, hζ₀, hζ, hζ₁, hlim, ?_⟩
   -- Along the subsequence the maps still converge locally uniformly.
-  have huφ : TendstoLocallyUniformlyOn (fun n ↦ u (φ n)) v atTop U := fun s hs w hw ↦
-    let ⟨t, ht, h⟩ := hu s hs w hw
-    ⟨t, ht, hφ.tendsto_atTop.eventually h⟩
-  exact huφ.tendstoLocallyUniformly_comp_add_smul hU hv ((hz k₀).comp hφ.tendsto_atTop)
-    (hε.comp hφ.tendsto_atTop)
+  exact (hu.comp_tendsto hφ.tendsto_atTop).tendstoLocallyUniformly_comp_add_smul hU hv
+    ((hz k₀).comp hφ.tendsto_atTop) (hε.comp hφ.tendsto_atTop)
 
 end TendstoLocallyUniformlyOn
