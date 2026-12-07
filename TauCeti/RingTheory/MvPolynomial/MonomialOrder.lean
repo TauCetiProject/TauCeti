@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import TauCeti.Algebra.MvPolynomial.Variables
 public import TauCeti.Data.Finsupp.MonomialOrder.Refinement
+import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 
 /-!
 # Leading monomials for a monomial order
@@ -18,8 +19,9 @@ This file collects facts about leading monomials of multivariate polynomials for
 multiple, the cancellation of leading terms by an S-polynomial, the behaviour of leading data
 under a change of coefficients, leading data of the weighted homogeneous component containing
 the leading monomial, the top weighted part of a binomial lifted by terms of lower weight, leading
-data of renamed polynomials, elimination orders and the lexicographic ones among them, agreement
-of leading exponents under two monomial orders, leading data for nonnegative weight refinements,
+data of renamed polynomials and of polynomials placed in one variable, elimination orders and the
+lexicographic ones among them, agreement of leading exponents under two monomial orders, leading
+data for nonnegative weight refinements,
 normalization to leading coefficient one over a field, leading exponents of substitutions of
 nonzero families, leading data of substitutions of
 monic families, cancellation of substituted monic binomials, and algebraic independence from
@@ -79,6 +81,9 @@ the images of the generators of the Lazard ring in a polynomial ring.
   relabeling is injective by `MonomialOrder.injective_of_forall_toSyn_le_iff`.
 * `MonomialOrder.exists_rename_eq_of_coe_support_degree_subset`: for an elimination order, a
   polynomial whose leading monomial only involves the variables `e τ` is a renamed polynomial.
+* `MonomialOrder.degree_toMvPolynomial`, `MonomialOrder.leadingCoeff_toMvPolynomial` and
+  `MonomialOrder.monic_toMvPolynomial`: a polynomial placed in the coordinate `Xᵢ` has leading
+  exponent `Finsupp.single i p.natDegree` and leading coefficient `p.leadingCoeff`.
 * `MonomialOrder.coe_support_subset_of_lex_le`: monomials supported in an upper set of variables
   form a lower set for the lexicographic order.
 * `MonomialOrder.weight_degree_weightRefinement`: the refined leading exponent has maximal
@@ -535,6 +540,45 @@ theorem exists_rename_eq_of_coe_support_degree_subset
   exact exists_rename_eq_of_vars_subset_range' g e hvars
 
 end Rename
+
+section ToMvPolynomial
+
+variable [CommSemiring R]
+
+/-- For every monomial order, the leading exponent of a polynomial placed in the coordinate `Xᵢ`
+is `Xᵢ ^ p.natDegree`. -/
+@[simp]
+theorem degree_toMvPolynomial (p : Polynomial R) (i : σ) :
+    m.degree (p.toMvPolynomial i) = Finsupp.single i p.natDegree := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  apply m.toSyn.injective
+  refine le_antisymm (m.degree_le_iff.2 fun c hc ↦ ?_) (m.le_degree ?_)
+  · rw [Polynomial.support_toMvPolynomial, Finset.mem_map] at hc
+    obtain ⟨e, he, rfl⟩ := hc
+    -- `Xᵢ ^ natDegree p = Xᵢ ^ e * Xᵢ ^ (natDegree p - e)` lies above `Xᵢ ^ e`.
+    have hsplit : Finsupp.single i p.natDegree =
+        Finsupp.single i e + Finsupp.single i (p.natDegree - e) := by
+      rw [← Finsupp.single_add, Nat.add_sub_cancel' (Polynomial.le_natDegree_of_mem_supp e he)]
+    rw [hsplit, map_add]
+    exact m.le_add_right _ _
+  · rw [MvPolynomial.mem_support_iff, Polynomial.coeff_toMvPolynomial_single]
+    exact Polynomial.leadingCoeff_ne_zero.2 hp
+
+/-- For every monomial order, the leading coefficient of a polynomial placed in the coordinate
+`Xᵢ` is its leading coefficient. -/
+@[simp]
+theorem leadingCoeff_toMvPolynomial (p : Polynomial R) (i : σ) :
+    m.leadingCoeff (p.toMvPolynomial i) = p.leadingCoeff := by
+  rw [leadingCoeff, degree_toMvPolynomial, Polynomial.coeff_toMvPolynomial_single,
+    Polynomial.leadingCoeff]
+
+/-- A monic polynomial placed in the coordinate `Xᵢ` is monic for every monomial order. -/
+theorem monic_toMvPolynomial {p : Polynomial R} (hp : p.Monic) (i : σ) :
+    m.Monic (p.toMvPolynomial i) :=
+  (m.leadingCoeff_toMvPolynomial p i).trans hp
+
+end ToMvPolynomial
 
 section Lex
 

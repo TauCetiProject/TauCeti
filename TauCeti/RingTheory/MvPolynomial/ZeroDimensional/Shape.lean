@@ -224,12 +224,6 @@ private theorem finrank_quotient_eq_natDegree_of_isReducedGroebnerBasis_lex_shap
     (hG.monic g hg).leadingCoeff_eq_one ▸ isUnit_one), hstd, Nat.card_coe_set_eq,
     Set.ncard_coe_finset, Finset.card_map, Finset.card_range]
 
-/-- In the quotient by `I`, a polynomial `s(X_i)` in one variable becomes `s(x_i)`. -/
-private theorem mk_toMvPolynomial {σ : Type*} (I : Ideal (MvPolynomial σ k)) (s : Polynomial k)
-    (i : σ) :
-    Ideal.Quotient.mk I (s.toMvPolynomial i) = Polynomial.aeval (Ideal.Quotient.mk I (X i)) s := by
-  rw [← Ideal.Quotient.mkₐ_eq_mk k, Polynomial.aeval_algHom_apply, Polynomial.toMvPolynomial]
-
 /-- If the class of the last variable generates the finite-dimensional quotient by a proper ideal
 `I`, then `I` has a reduced lexicographic Gröbner basis in shape position. -/
 private theorem exists_isReducedGroebnerBasis_lex_shape_of_surjective
@@ -245,6 +239,10 @@ private theorem exists_isReducedGroebnerBasis_lex_shape_of_surjective
   have hint : IsIntegral k (Ideal.Quotient.mk I (X (Fin.last n))) := .of_finite k _
   have hr0 := minpoly.natDegree_pos hint
   have hr1 : minpoly k (Ideal.Quotient.mk I (X (Fin.last n))) ≠ 1 := fun h ↦ by simp [h] at hr0
+  -- In the quotient by `I`, a polynomial `s(X_n)` in the last variable becomes `s(x_n)`.
+  have hmk (s : Polynomial k) : Ideal.Quotient.mk I (s.toMvPolynomial (Fin.last n)) =
+      Polynomial.aeval (Ideal.Quotient.mk I (X (Fin.last n))) s :=
+    Polynomial.algHom_toMvPolynomial (Ideal.Quotient.mkₐ k I) s _
   -- Take `r` the minimal polynomial of `x_n`, and `q_i` the remainder of a preimage of `x_i`.
   choose p hp using fun i : Fin n ↦ hsurj (Ideal.Quotient.mk I (X i.castSucc))
   refine ⟨_, fun i ↦ p i %ₘ minpoly k (Ideal.Quotient.mk I (X (Fin.last n))), minpoly.monic hint,
@@ -252,10 +250,10 @@ private theorem exists_isReducedGroebnerBasis_lex_shape_of_surjective
     isReducedGroebnerBasis_lex_shape_of_le_natDegree (minpoly.monic hint)
       (fun i ↦ Polynomial.natDegree_modByMonic_lt _ (minpoly.monic hint) hr1) ?_ (fun i ↦ ?_)
       fun s hs0 hs ↦ ?_⟩
-  · rw [← Ideal.Quotient.eq_zero_iff_mem, mk_toMvPolynomial, minpoly.aeval]
-  · rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, mk_toMvPolynomial,
+  · rw [← Ideal.Quotient.eq_zero_iff_mem, hmk, minpoly.aeval]
+  · rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, hmk,
       Polynomial.aeval_modByMonic_eq_self_of_root (minpoly.aeval k _), hp, sub_self]
-  · rw [← Ideal.Quotient.eq_zero_iff_mem, mk_toMvPolynomial] at hs
+  · rw [← Ideal.Quotient.eq_zero_iff_mem, hmk] at hs
     exact Polynomial.natDegree_le_natDegree (minpoly.degree_le_of_ne_zero k _ hs0 hs)
 
 /-- **Ideals in shape position.** Let `I` be a proper ideal of `k[X_0, …, X_n]` with
@@ -285,7 +283,8 @@ theorem exists_isReducedGroebnerBasis_lex_shape_iff_surjective_aeval
     · -- `X_i - q_i(X_n) ∈ I` says `x_i = q_i(x_n)`.
       have hi := hG.isGroebnerBasis.subset (Set.mem_insert_of_mem _ (Set.mem_range_self i))
       rw [SetLike.mem_coe, ← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero,
-        mk_toMvPolynomial] at hi
+        ← Ideal.Quotient.mkₐ_eq_mk k, Polynomial.algHom_toMvPolynomial,
+        Ideal.Quotient.mkₐ_eq_mk] at hi
       exact ⟨q i, hi.symm⟩
     · exact ⟨Polynomial.X, Polynomial.aeval_X _⟩
   · intro hsurj
