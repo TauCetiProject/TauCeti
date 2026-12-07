@@ -63,10 +63,10 @@ points, pairs and chords as `Z` (`TauCeti.PointedMatchedCircle.genusOne_reverse_
 
 ## Main results
 
-* `TauCeti.StrandsAlgebra.torusRho₃Rho₂TypeA_lTensor_matrixAct_eq_zero`,
-  `TauCeti.StrandsAlgebra.torusRho₂Rho₁TypeA_lTensor_matrixAct_eq_zero`: the finiteness under which
-  the box tensor products are defined, the hypothesis of the general results on
-  `TauCeti.TypeDStructure.typeABoxTypeD`.
+* `TauCeti.StrandsAlgebra.lTensorFinite_torusRho₃Rho₂TypeA`,
+  `TauCeti.StrandsAlgebra.lTensorFinite_torusRho₂Rho₁TypeA`: the finiteness
+  `TauCeti.TypeDStructure.LTensorFinite` under which the box tensor products are defined, the
+  hypothesis of the general results on `TauCeti.TypeDStructure.typeABoxTypeD`.
 * `TauCeti.StrandsAlgebra.card_torusRho₃Rho₂BoxIdentityTypeD`,
   `TauCeti.StrandsAlgebra.card_torusRho₂Rho₁BoxIdentityTypeD`: each has a single generator.
 * `TauCeti.StrandsAlgebra.torusRho₃Rho₂BoxIdentityTypeD_idem`,
@@ -153,14 +153,8 @@ private theorem typeABoxTypeD_torusIdentityTypeDD_coeff {k i j : Fin 4} {hki : k
     {Mm : UngradedAInfinityRightModule (matchedSummandDifferential R genusOne.pair 1) R}
     (hMm' : Mm = threePointTypeA R genusOne.pair hki hij hM hbetween)
     {σ : Unit → Set.range genusOne.pair} (hMm : Mm.IsStrictlyUnital (oneStrandIdem R genusOne.pair))
-    (hbd : ∃ K, ∀ n, K ≤ n → ∀ F : Fin n → Matrix (Fin 2) (Fin 2)
-      (matchedSummand R genusOne.pair 1 ⊗[R] matchedSummand R genusOne.reverse.pair 1),
-      (∀ l, F l = (torusIdentityTypeDD R).coeff ∨ F l = (torusIdentityTypeDD R).coeff.map
-        (ungradedTensorDifferential (matchedSummandDifferential R genusOne.pair 1)
-          (matchedSummandDifferential R genusOne.reverse.pair 1))) →
-      (Mm.lTensor
-        (isUngradedDGAlgebra_matchedSummandDifferential (M := genusOne.reverse.pair) 1)).matrixAct
-          (Fin 2) n F = 0)
+    (hbd : (torusIdentityTypeDD R).LTensorFinite
+      (isUngradedDGAlgebra_matchedSummandDifferential (M := genusOne.reverse.pair) 1) Mm)
     (hιA : ∀ s, matchedSummandDifferential R genusOne.pair 1 (oneStrandIdem R genusOne.pair s) = 0)
     (hidemB : ∀ t, IsIdempotentElem (oneStrandIdem R genusOne.reverse.pair t))
     (hιB : ∀ t, matchedSummandDifferential R genusOne.reverse.pair 1
@@ -217,18 +211,14 @@ private theorem typeABoxTypeD_torusIdentityTypeDD_coeff {k i j : Fin 4} {hki : k
 /-- Along the identity type `DD` bimodule, the operations of the matrix module of `A(-Z) ⊗ R` for
 the solid-torus module `torusRho₃Rho₂TypeA` vanish from arity four on: they read `ρ₂₃`, which no
 coefficient involves. -/
-theorem torusRho₃Rho₂TypeA_lTensor_matrixAct_eq_zero :
-    ∀ n, 3 ≤ n → ∀ F : Fin n → Matrix (Fin 2) (Fin 2)
-      (matchedSummand R genusOne.pair 1 ⊗[R] matchedSummand R genusOne.reverse.pair 1),
-      (∀ l, F l = (torusIdentityTypeDD R).coeff ∨ F l = (torusIdentityTypeDD R).coeff.map
-        (ungradedTensorDifferential (matchedSummandDifferential R genusOne.pair 1)
-          (matchedSummandDifferential R genusOne.reverse.pair 1))) →
-      ((torusRho₃Rho₂TypeA R).lTensor
-        (isUngradedDGAlgebra_matchedSummandDifferential (M := genusOne.reverse.pair) 1)).matrixAct
-          (Fin 2) n F = 0 := by
+theorem lTensorFinite_torusRho₃Rho₂TypeA :
+    (torusIdentityTypeDD R).LTensorFinite
+      (isUngradedDGAlgebra_matchedSummandDifferential (M := genusOne.reverse.pair) 1)
+      (torusRho₃Rho₂TypeA R) := by
   rw [torusRho₃Rho₂TypeA_eq_threePointTypeA]
-  exact threePointTypeA_lTensor_matrixAct_torusIdentityTypeDD_eq_zero R _ _ _ _
-    (Or.inr ⟨rfl, rfl⟩)
+  exact (TypeDStructure.lTensorFinite_iff ..).2
+    ⟨3, threePointTypeA_lTensor_matrixAct_torusIdentityTypeDD_eq_zero R _ _ _ _
+      (Or.inr ⟨rfl, rfl⟩)⟩
 
 /-- **The box tensor product of the solid-torus module `torusRho₃Rho₂TypeA` with the identity type
 `DD` bimodule**, a type `D` structure over the torus algebra of `-Z`. The module has the single
@@ -245,7 +235,7 @@ def torusRho₃Rho₂BoxIdentityTypeD :
   (torusIdentityTypeDD R).typeABoxTypeD
     (isUngradedDGAlgebra_matchedSummandDifferential (M := genusOne.reverse.pair) 1)
     (isStrictlyUnital_torusRho₃Rho₂TypeA R)
-    ⟨3, torusRho₃Rho₂TypeA_lTensor_matrixAct_eq_zero R⟩ (fun _ => by simp)
+    (lTensorFinite_torusRho₃Rho₂TypeA R) (fun _ => by simp)
     (isIdempotentElem_oneStrandIdem _) (fun _ => by simp) (bM := Module.Basis.singleton Unit R)
     (fun _ s => by simp [torusRho₃Rho₂TypeA_eq_threePointTypeA, eq_comm])
 
@@ -297,18 +287,14 @@ theorem torusRho₃Rho₂BoxIdentityTypeD_coeff
 /-- Along the identity type `DD` bimodule, the operations of the matrix module of `A(-Z) ⊗ R` for
 the solid-torus module `torusRho₂Rho₁TypeA` vanish from arity four on: they read `ρ₁₂`, which no
 coefficient involves. -/
-theorem torusRho₂Rho₁TypeA_lTensor_matrixAct_eq_zero :
-    ∀ n, 3 ≤ n → ∀ F : Fin n → Matrix (Fin 2) (Fin 2)
-      (matchedSummand R genusOne.pair 1 ⊗[R] matchedSummand R genusOne.reverse.pair 1),
-      (∀ l, F l = (torusIdentityTypeDD R).coeff ∨ F l = (torusIdentityTypeDD R).coeff.map
-        (ungradedTensorDifferential (matchedSummandDifferential R genusOne.pair 1)
-          (matchedSummandDifferential R genusOne.reverse.pair 1))) →
-      ((torusRho₂Rho₁TypeA R).lTensor
-        (isUngradedDGAlgebra_matchedSummandDifferential (M := genusOne.reverse.pair) 1)).matrixAct
-          (Fin 2) n F = 0 := by
+theorem lTensorFinite_torusRho₂Rho₁TypeA :
+    (torusIdentityTypeDD R).LTensorFinite
+      (isUngradedDGAlgebra_matchedSummandDifferential (M := genusOne.reverse.pair) 1)
+      (torusRho₂Rho₁TypeA R) := by
   rw [torusRho₂Rho₁TypeA_eq_threePointTypeA]
-  exact threePointTypeA_lTensor_matrixAct_torusIdentityTypeDD_eq_zero R _ _ _ _
-    (Or.inl ⟨rfl, rfl⟩)
+  exact (TypeDStructure.lTensorFinite_iff ..).2
+    ⟨3, threePointTypeA_lTensor_matrixAct_torusIdentityTypeDD_eq_zero R _ _ _ _
+      (Or.inl ⟨rfl, rfl⟩)⟩
 
 /-- **The box tensor product of the solid-torus module `torusRho₂Rho₁TypeA` with the identity type
 `DD` bimodule**, a type `D` structure over the torus algebra of `-Z`. The module has the single
@@ -325,7 +311,7 @@ def torusRho₂Rho₁BoxIdentityTypeD :
   (torusIdentityTypeDD R).typeABoxTypeD
     (isUngradedDGAlgebra_matchedSummandDifferential (M := genusOne.reverse.pair) 1)
     (isStrictlyUnital_torusRho₂Rho₁TypeA R)
-    ⟨3, torusRho₂Rho₁TypeA_lTensor_matrixAct_eq_zero R⟩ (fun _ => by simp)
+    (lTensorFinite_torusRho₂Rho₁TypeA R) (fun _ => by simp)
     (isIdempotentElem_oneStrandIdem _) (fun _ => by simp) (bM := Module.Basis.singleton Unit R)
     (fun _ s => by simp [torusRho₂Rho₁TypeA_eq_threePointTypeA, eq_comm])
 

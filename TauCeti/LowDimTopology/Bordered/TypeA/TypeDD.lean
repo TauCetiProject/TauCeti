@@ -51,9 +51,10 @@ Both only use that the operations of `B ⊗ M` vanish from some arity on along t
 higher operations of `M` vanish on the particular coefficients of `N`, as for the solid-torus
 modules and the identity type `DD` bimodule of the torus algebra
 (`TauCeti.LowDimTopology.Bordered.Torus.IdentityBox`); the two bounded cases supply it
-through `TauCeti.TypeDStructure.IsBounded.exists_lTensor_matrixAct_eq_zero` and
-`TauCeti.TypeDStructure.exists_lTensor_matrixAct_eq_zero_of_act_eq_zero`. Under this condition the
-Leibniz rule and `∂ ∘ ∂ = 0` make `B ⊗ (M ⊠ N)` a differential `B`-module.
+through `TauCeti.TypeDStructure.IsBounded.lTensorFinite` and
+`TauCeti.TypeDStructure.lTensorFinite_of_act_eq_zero`. Under this condition,
+`TauCeti.TypeDStructure.LTensorFinite`, the Leibniz rule and `∂ ∘ ∂ = 0` make `B ⊗ (M ⊠ N)` a
+differential `B`-module.
 
 When `M` is strictly unital, so is `B ⊗ M` for the idempotents `ιA s ⊗ ιB t` of the type `DD`
 structure (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.lTensor`). If moreover the
@@ -82,6 +83,8 @@ along `δ` and `d δ`.
 
 ## Main definitions
 
+* `TauCeti.TypeDStructure.LTensorFinite`: the operations of `B ⊗ M` vanish from some arity on
+  along `δ` and `d δ`.
 * `TauCeti.TypeDStructure.boxGenerators`: the generators `e_x ⊗ y` of `M ⊠ N` in a basis of `M`
   adapted to the idempotents.
 * `TauCeti.TypeDStructure.toBoxRow`, `TauCeti.TypeDStructure.ofBoxRow`: the identification of
@@ -94,8 +97,8 @@ along `δ` and `d δ`.
   of `B`.
 * `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_lTensor_of_act_eq_zero`: the
   differential squares to zero when `M` is bounded.
-* `TauCeti.TypeDStructure.IsBounded.exists_lTensor_matrixAct_eq_zero`,
-  `TauCeti.TypeDStructure.exists_lTensor_matrixAct_eq_zero_of_act_eq_zero`: when `N` or `M` is
+* `TauCeti.TypeDStructure.IsBounded.lTensorFinite`,
+  `TauCeti.TypeDStructure.lTensorFinite_of_act_eq_zero`: when `N` or `M` is
   bounded, the operations of `B ⊗ M` vanish from some arity on along `δ` and `d δ`.
 * `TauCeti.TypeDStructure.toBoxRow_ofBoxRow`, `TauCeti.TypeDStructure.ofBoxRow_toBoxRow`: the row
   vectors fixed by the idempotents are those of functions on the generators.
@@ -189,23 +192,37 @@ theorem typeABoxDifferential_typeABoxDifferential_lTensor_of_act_eq_zero {K : �
   N.typeABoxDifferential_typeABoxDifferential_of_act_eq_zero (Mm.lTensor hB)
     (Mm.lTensor_act_eq_zero_of_le hB hK) φ
 
-variable {N} in
-/-- **Along a bounded type `DD` structure, the operations of `B ⊗ M` vanish from some arity on**,
-on every tuple of copies of the coefficient matrix `δ` and of its derivative `d δ`. -/
-theorem IsBounded.exists_lTensor_matrixAct_eq_zero (hN : N.IsBounded) :
+/-- **The operations of `B ⊗ M` vanish from some arity on along a type `DD` structure `N`**: there
+is a `K` such that the operations of the matrix module of `B ⊗ M` of arity at least `K` vanish on
+every tuple of copies of the coefficient matrix `δ` of `N` and of its derivative `d δ`. This is the
+finiteness under which the box tensor product `M ⊠ N` is a type `D` structure over `B`
+(`TauCeti.TypeDStructure.typeABoxTypeD`); it holds when `N` is bounded
+(`TauCeti.TypeDStructure.IsBounded.lTensorFinite`) or `M` is bounded
+(`TauCeti.TypeDStructure.lTensorFinite_of_act_eq_zero`). -/
+def LTensorFinite : Prop :=
+  ∃ K, ∀ n, K ≤ n → ∀ F : Fin n → Matrix Y Y (A ⊗[R] B),
+    (∀ l, F l = N.coeff ∨ F l = N.coeff.map (ungradedTensorDifferential dA dB)) →
+      (Mm.lTensor hB).matrixAct Y n F = 0
+
+/-- Unfolding the finiteness of `B ⊗ M` along `N`: some `K` bounds the arities of the operations
+that do not vanish along `δ` and `d δ`. -/
+theorem lTensorFinite_iff : N.LTensorFinite hB Mm ↔
     ∃ K, ∀ n, K ≤ n → ∀ F : Fin n → Matrix Y Y (A ⊗[R] B),
       (∀ l, F l = N.coeff ∨ F l = N.coeff.map (ungradedTensorDifferential dA dB)) →
         (Mm.lTensor hB).matrixAct Y n F = 0 :=
+  Iff.rfl
+
+variable {N} in
+/-- **Along a bounded type `DD` structure, the operations of `B ⊗ M` vanish from some arity on**,
+on every tuple of copies of the coefficient matrix `δ` and of its derivative `d δ`. -/
+theorem IsBounded.lTensorFinite (hN : N.IsBounded) : N.LTensorFinite hB Mm :=
   (N.isBounded_iff.mp hN).imp fun _ hK n hn _ hF =>
     N.matrixAct_eq_zero_of_iteratedCoeff_eq_zero (Mm.lTensor hB) (hK n hn) hF
 
 /-- **For a bounded type `A` module `M`, the operations of `B ⊗ M` vanish from some arity on**, on
 every tuple of matrices, in particular along the coefficients of `N` and their derivatives. -/
-theorem exists_lTensor_matrixAct_eq_zero_of_act_eq_zero {K : ℕ}
-    (hK : ∀ n, K ≤ n → Mm.act n = 0) :
-    ∃ K, ∀ n, K ≤ n → ∀ F : Fin n → Matrix Y Y (A ⊗[R] B),
-      (∀ l, F l = N.coeff ∨ F l = N.coeff.map (ungradedTensorDifferential dA dB)) →
-        (Mm.lTensor hB).matrixAct Y n F = 0 :=
+theorem lTensorFinite_of_act_eq_zero {K : ℕ} (hK : ∀ n, K ≤ n → Mm.act n = 0) :
+    N.LTensorFinite hB Mm :=
   ⟨K + 1, fun n hn F _ => by
     rw [(Mm.lTensor hB).matrixAct_eq_zero_of_act_eq_zero Y
       (Mm.lTensor_act_eq_zero_of_le hB hK n hn), _root_.zero_apply]⟩
@@ -417,9 +434,7 @@ theorem toBoxRow_mem_typeABoxTensor
 variable [DecidableEq Y]
 
 variable (hMm : Mm.IsStrictlyUnital ιA)
-  (hbd : ∃ K, ∀ n, K ≤ n → ∀ F : Fin n → Matrix Y Y (A ⊗[R] B),
-    (∀ l, F l = N.coeff ∨ F l = N.coeff.map (ungradedTensorDifferential dA dB)) →
-      (Mm.lTensor hB).matrixAct Y n F = 0)
+  (hbd : N.LTensorFinite hB Mm)
   (hιA : ∀ s, dA (ιA s) = 0) (hidemB : ∀ t, IsIdempotentElem (ιB t)) (hιB : ∀ t, dB (ιB t) = 0)
   (hbM : ∀ x s, Mm.act 1 (fun _ => ιA s) (bM x) = if σ x = s then bM x else 0)
 
