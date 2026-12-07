@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Complex.Circle
--- The remaining imports are proof-only: the injectivity of `Circle.exp` on short intervals, the
--- derivative of the complex exponential, `z * conj z = 1` on the circle, and the values of the
--- conjugate reflection of a complex polynomial.
+-- The remaining imports are proof-only: the circle exponential `Circle.exp` and its derivative,
+-- `z * conj z = 1` on the circle, and the values of the conjugate reflection of a polynomial.
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Complex.Circle.Basic
@@ -89,15 +88,9 @@ private lemma eval_inv_conj_eq_zero {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤
     eval_reflect_map_conj hP (inv_ne_zero ((_root_.map_ne_zero _).2 hζ)), map_inv₀,
     starRingEnd_self_apply, inv_inv, hroot, map_zero, mul_zero]
 
-/-- The point `z * exp (t I)` of the circle differs from `z` for `0 < t < 1`. -/
-private lemma mul_exp_ne (z : Circle) {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
-    ((z * Circle.exp t : Circle) : ℂ) ≠ z := by
-  intro h
-  have h1 : Circle.exp t = Circle.exp 0 := by
-    rw [Circle.exp_zero]; exact mul_eq_left.1 (Circle.ext h)
-  have := Circle.exp_injOn_Icc (by linarith [Real.two_le_pi]) ⟨ht.1.le, ht.2.le⟩
-    ⟨le_rfl, zero_le_one⟩ h1
-  exact ht.1.ne' this
+/-- For `‖η‖ = 1`, `(conj η)⁻¹ = η`. -/
+private lemma inv_conj_eq_self {η : ℂ} (h : ‖η‖ = 1) : (conj η)⁻¹ = η := by
+  rw [← map_inv₀, Complex.inv_eq_conj h, starRingEnd_self_apply]
 
 /-- Nonnegativity of `conj z ^ n * P z` on the circle minus one point extends to the whole
 circle, by continuity. -/
@@ -107,20 +100,12 @@ private lemma nonneg_of_forall_ne {n : ℕ} {P : ℂ[X]} (η : ℂ)
   by_cases hz : (z : ℂ) = η
   swap
   · exact h z hz
-  let f : ℝ → ℂ := fun t ↦
-    conj ((z * Circle.exp t : Circle) : ℂ) ^ n * P.eval ((z * Circle.exp t : Circle) : ℂ)
-  have hf : Continuous f := by fun_prop
-  have h0 : f 0 = conj (z : ℂ) ^ n * P.eval (z : ℂ) := by simp [f]
-  rw [← h0]
-  refine ge_of_tendsto (hf.continuousAt.tendsto.mono_left nhdsWithin_le_nhds :
-    Tendsto f (𝓝[>] 0) _) ?_
-  filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with t ht
-  exact h _ (hz ▸ mul_exp_ne z ht)
-
-/-- The derivative of `t ↦ ζ exp (t I)` at `0`. -/
-private lemma hasDerivAt_mul_exp (ζ : ℂ) :
-    HasDerivAt (fun t : ℝ ↦ ζ * Complex.exp (t * Complex.I)) (ζ * Complex.I) 0 := by
-  simpa using ((((hasDerivAt_id (0 : ℝ)).ofReal_comp).mul_const Complex.I).cexp).const_mul ζ
+  -- the set where the values are nonnegative is closed and contains the dense set `{z}ᶜ`
+  have hcl : IsClosed {w : Circle | 0 ≤ conj (w : ℂ) ^ n * P.eval (w : ℂ)} :=
+    isClosed_le continuous_const (by fun_prop)
+  have hsub : ({z}ᶜ : Set Circle) ⊆ {w : Circle | 0 ≤ conj (w : ℂ) ^ n * P.eval (w : ℂ)} :=
+    fun w hw ↦ h w fun h' ↦ mem_compl_singleton_iff.1 hw (Circle.coe_injective (h'.trans hz.symm))
+  exact hcl.closure_subset_iff.2 hsub (dense_compl_singleton z z)
 
 /-- A root `ζ` on the circle of a polynomial `P` with `conj z ^ n * P z ≥ 0` on the circle is
 a root of `P /ₘ (X - C ζ)`: the twisted values would change sign at `ζ` otherwise. -/
@@ -129,31 +114,35 @@ private lemma eval_divByMonic_eq_zero {n : ℕ} {P : ℂ[X]} (ζ : Circle)
     (P /ₘ (X - C (ζ : ℂ))).eval (ζ : ℂ) = 0 := by
   set R := P /ₘ (X - C (ζ : ℂ))
   have hPR : P = (X - C (ζ : ℂ)) * R := (mul_divByMonic_eq_iff_isRoot.2 hroot).symm
-  let γ : ℝ → ℂ := fun t ↦ (ζ : ℂ) * Complex.exp (t * Complex.I)
-  have hγ : ∀ t, γ t = ((ζ * Circle.exp t : Circle) : ℂ) := fun t ↦ by simp [γ, Circle.coe_exp]
+  let γ : ℝ → ℂ := fun t ↦ (ζ : ℂ) * (Circle.exp t : ℂ)
+  have hγ : ∀ t, γ t = ((ζ * Circle.exp t : Circle) : ℂ) := fun t ↦ (Circle.coe_mul _ _).symm
+  have hderiv : HasDerivAt γ ((ζ : ℂ) * Complex.I) 0 := by
+    simpa only [Circle.exp_zero, Circle.coe_one, mul_one] using
+      (hasDerivAt_coe_circleExp 0).const_mul (ζ : ℂ)
   let k : ℝ → ℂ := fun t ↦ conj (γ t) ^ n * R.eval (γ t)
   have hk : Continuous k := by fun_prop
   have hlim : Tendsto (fun t ↦ slope γ 0 t * k t) (𝓝[≠] 0) (𝓝 ((ζ : ℂ) * Complex.I * k 0)) :=
-    (hasDerivAt_iff_tendsto_slope.1 (hasDerivAt_mul_exp (ζ : ℂ))).mul
+    (hasDerivAt_iff_tendsto_slope.1 hderiv).mul
       (hk.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
   have heq : ∀ t, slope γ 0 t * k t =
       ((t⁻¹ : ℝ) : ℂ) * (conj (γ t) ^ n * P.eval (γ t)) := by
     intro t
     rw [slope_def_module, hPR, eval_mul]
-    simp only [sub_zero, Complex.ofReal_zero, zero_mul, Complex.exp_zero, mul_one,
-      Complex.real_smul, Complex.ofReal_inv, map_mul, eval_sub, eval_X, eval_C, γ, k]
+    simp only [sub_zero, Circle.exp_zero, Circle.coe_one, mul_one, Complex.real_smul,
+      Complex.ofReal_inv, map_mul, eval_sub, eval_X, eval_C, γ, k]
     ring
   have hnn' : ∀ t, 0 ≤ conj (γ t) ^ n * P.eval (γ t) := fun t ↦ by rw [hγ]; exact hnn _
   have hge : 0 ≤ (ζ : ℂ) * Complex.I * k 0 := by
     refine ge_of_tendsto (hlim.mono_left (nhdsWithin_mono _ fun t ht ↦ ne_of_gt (mem_Ioi.1 ht))) ?_
-    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    filter_upwards [self_mem_nhdsWithin] with t ht
     rw [heq]
-    exact mul_nonneg (by exact_mod_cast (inv_pos.2 ht).le) (hnn' t)
+    exact mul_nonneg (by exact_mod_cast (inv_pos.2 (mem_Ioi.1 ht)).le) (hnn' t)
   have hle : (ζ : ℂ) * Complex.I * k 0 ≤ 0 := by
     refine le_of_tendsto (hlim.mono_left (nhdsWithin_mono _ fun t ht ↦ ne_of_lt (mem_Iio.1 ht))) ?_
-    filter_upwards [self_mem_nhdsWithin] with t (ht : t < 0)
+    filter_upwards [self_mem_nhdsWithin] with t ht
     rw [heq]
-    exact mul_nonpos_of_nonpos_of_nonneg (by exact_mod_cast (inv_neg''.2 ht).le) (hnn' t)
+    exact mul_nonpos_of_nonpos_of_nonneg (by exact_mod_cast (inv_neg''.2 (mem_Iio.1 ht)).le)
+      (hnn' t)
   have h0 : k 0 = 0 := by
     have := le_antisymm hle hge
     simpa [Circle.coe_ne_zero, Complex.I_ne_zero] using this
@@ -185,7 +174,8 @@ private lemma hasOuterFactor_zero {P : ℂ[X]} (hP0 : P ≠ 0) (hP : P.natDegree
   set c := P.coeff 0
   have hc : 0 ≤ c := by simpa using hnn 1
   have hc0 : c ≠ 0 := fun h ↦ hP0 (by rw [h, C_0])
-  have hcre : c = (c.re : ℂ) := Complex.ext rfl (by simpa using (Complex.nonneg_iff.1 hc).2.symm)
+  have hcre : c = (c.re : ℂ) := Complex.ext (Complex.ofReal_re _).symm
+    (by rw [Complex.ofReal_im]; exact (Complex.nonneg_iff.1 hc).2.symm)
   have hpos : 0 < c.re := lt_of_le_of_ne (Complex.nonneg_iff.1 hc).1
     (fun h ↦ hc0 (by rw [hcre, ← h, Complex.ofReal_zero]))
   refine ⟨C (Real.sqrt c.re : ℂ), by simp, fun w _ ↦ ?_, fun z ↦ ?_⟩
@@ -193,8 +183,10 @@ private lemma hasOuterFactor_zero {P : ℂ[X]} (hP0 : P ≠ 0) (hP : P.natDegree
   · rw [eval_C, eval_C, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
       Real.sq_sqrt hpos.le, pow_zero, one_mul, ← hcre]
 
-/-- The step when the constant coefficient vanishes: then `P = X * P₁` with `P₁` of degree at
-most `2 n`. -/
+/-- Assume that each nonzero `P` of degree at most `2 n` with `conj z ^ n * P z ≥ 0` on the circle
+has an outer factor of degree at most `n`. Then a nonzero `P` of degree at most `2 (n + 1)` with
+`conj z ^ (n + 1) * P z ≥ 0` on the circle and `P.coeff 0 = 0` has one of degree at most
+`n + 1`. -/
 private lemma hasOuterFactor_of_coeff_zero {n : ℕ}
     (ih : ∀ P : ℂ[X], P ≠ 0 → P.natDegree ≤ 2 * n →
       (∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) → HasOuterFactor n P)
@@ -214,7 +206,7 @@ private lemma hasOuterFactor_of_coeff_zero {n : ℕ}
     intro z
     rw [eval_mul, eval_X, pow_succ]
     linear_combination (conj (z : ℂ) ^ n * P₁.eval (z : ℂ)) * Circle.conj_coe_mul_self z
-  obtain ⟨q, hq1, hq2, hq3⟩ := ih P₁ hP₁ (by omega) (fun z ↦ heq z ▸ hnn z)
+  obtain ⟨q, hq1, hq2, hq3⟩ := ih P₁ hP₁ (by omega) (fun z ↦ by rw [← heq]; exact hnn z)
   exact ⟨q, hq1.trans n.le_succ, hq2, fun z ↦ by rw [heq, hq3]⟩
 
 /-- A polynomial as in `reflect_map_conj_eq` with nonzero constant coefficient has a root `η`
@@ -252,13 +244,15 @@ private lemma exists_eq_mul_root_pair {n : ℕ} {P : ℂ[X]} (hP : P.natDegree �
     rw [← mul_divByMonic_eq_iff_isRoot.2 hη, eval_mul, eval_sub, eval_X, eval_C] at h'
     exact (mul_eq_zero.1 h').resolve_left hne
   · -- a root on the circle is a double root
+    -- `ζ'` is `η` as a point of the circle, so `(ζ' : ℂ)` is `η` by definition
     let ζ' : Circle := ⟨η, mem_sphere_zero_iff_norm.2 heq.symm⟩
-    have hconj : (conj η)⁻¹ = η := by
-      rw [← map_inv₀, Complex.inv_eq_conj heq.symm, starRingEnd_self_apply]
-    rw [hconj]
+    rw [inv_conj_eq_self heq.symm]
     exact eval_divByMonic_eq_zero ζ' hnn hη
 
-/-- The step that divides out a pair of roots `η`, `(conj η)⁻¹` with `1 ≤ ‖η‖`. -/
+/-- Assume that each nonzero `P` of degree at most `2 n` with `conj z ^ n * P z ≥ 0` on the circle
+has an outer factor of degree at most `n`. Then a nonzero `P = (X - C η) * ((X - C (conj η)⁻¹) * R)`
+with `1 ≤ ‖η‖`, of degree at most `2 (n + 1)` and with `conj z ^ (n + 1) * P z ≥ 0` on the circle,
+has one of degree at most `n + 1`. -/
 private lemma hasOuterFactor_of_eq_mul {n : ℕ}
     (ih : ∀ P : ℂ[X], P ≠ 0 → P.natDegree ≤ 2 * n →
       (∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) → HasOuterFactor n P)
@@ -294,7 +288,8 @@ private lemma hasOuterFactor_of_eq_mul {n : ℕ}
     push_cast
     ring
 
-/-- Existence of the outer factor in polynomial form, by induction on `n`. -/
+/-- A nonzero polynomial `P` of degree at most `2 n` with `conj z ^ n * P z ≥ 0` on the circle
+has an outer factor of degree at most `n`. -/
 private lemma hasOuterFactor : ∀ (n : ℕ) (P : ℂ[X]), P ≠ 0 → P.natDegree ≤ 2 * n →
     (∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) → HasOuterFactor n P
   | 0, _, hP0, hP, hnn => hasOuterFactor_zero hP0 hP hnn
@@ -350,10 +345,11 @@ private lemma eval_eq_zero_of_mul_reflect_eq {N : ℕ} {q₁ q₂ : ℂ[X]} (hq�
   rw [norm_inv, Complex.norm_conj] at hle
   have hη1' : ‖η‖ = 1 := le_antisymm (by
     by_contra h; exact absurd hle (not_le.2 (inv_lt_one_of_one_lt₀ (not_le.1 h)))) hη1
-  rw [← map_inv₀, Complex.inv_eq_conj hη1', starRingEnd_self_apply] at hroot
+  rw [inv_conj_eq_self hη1'] at hroot
   exact hne hroot
 
-/-- The constant case of uniqueness. -/
+/-- Two constants `c₁`, `c₂` with `0 < c₁ * conj c₂` and equal products
+`C c * reflect N ((C c).map conj)` are equal. -/
 private lemma eq_of_mul_reflect_eq_C {N : ℕ} {c₁ c₂ : ℂ} (hc : 0 < c₁ * conj c₂)
     (heq : C c₁ * reflect N ((C c₁).map (starRingEnd ℂ)) =
       C c₂ * reflect N ((C c₂).map (starRingEnd ℂ))) : c₁ = c₂ := by
@@ -368,7 +364,14 @@ private lemma eq_of_mul_reflect_eq_C {N : ℕ} {c₁ c₂ : ℂ} (hc : 0 < c₁ 
   rw [norm_mul, Complex.norm_conj, hn, Complex.ofReal_mul, ← sq, ← Complex.mul_conj'] at hx
   exact mul_right_cancel₀ hc₂ hx
 
-/-- The step of uniqueness that divides out a common root `η`. -/
+/-- A polynomial of degree at most `M + 1`, divided by `X - C η`, has degree at most `M`. -/
+private lemma natDegree_divByMonic_X_sub_C_le {M : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ M + 1)
+    (η : ℂ) : (q /ₘ (X - C η)).natDegree ≤ M := by
+  rw [natDegree_divByMonic _ (monic_X_sub_C η), natDegree_X_sub_C]; omega
+
+/-- If `q₁`, `q₂` of degree at most `M + 1` share the root `η` and
+`q₁ * reflect (M + 1) (q₁.map conj) = q₂ * reflect (M + 1) (q₂.map conj)`, then the same identity
+holds with index `M` for the quotients `q₁ /ₘ (X - C η)` and `q₂ /ₘ (X - C η)`. -/
 private lemma mul_reflect_div_eq {M : ℕ} {q₁ q₂ : ℂ[X]} {η : ℂ} (hq₁ : q₁.natDegree ≤ M + 1)
     (hq₂ : q₂.natDegree ≤ M + 1) (hη₁ : q₁.eval η = 0) (hη₂ : q₂.eval η = 0)
     (heq : q₁ * reflect (M + 1) (q₁.map (starRingEnd ℂ)) =
@@ -381,8 +384,7 @@ private lemma mul_reflect_div_eq {M : ℕ} {q₁ q₂ : ℂ[X]} {η : ℂ} (hq�
           ((q /ₘ (X - C η)) * reflect M ((q /ₘ (X - C η)).map (starRingEnd ℂ))) := by
     intro q hq hqη
     conv_lhs => rw [← mul_divByMonic_eq_iff_isRoot.2 hqη]
-    have hdeg : (q /ₘ (X - C η)).natDegree ≤ M := by
-      rw [natDegree_divByMonic _ (monic_X_sub_C η), natDegree_X_sub_C]; omega
+    have hdeg := natDegree_divByMonic_X_sub_C_le hq η
     rw [Polynomial.map_mul, add_comm M 1, reflect_mul _ _ (by simp) (by rwa [natDegree_map])]
     ring
   rw [hfac q₁ hq₁ hη₁, hfac q₂ hq₂ hη₂] at heq
@@ -409,7 +411,9 @@ private lemma coeff_zero_mul_conj_pos {r₁ r₂ : ℂ[X]} {η : ℂ}
   rw [hc']
   exact mul_pos (by exact_mod_cast inv_pos.2 hη0) hc
 
-/-- Uniqueness of the outer factor in polynomial form, by induction on `N`. -/
+/-- Two polynomials `q₁`, `q₂` of degree at most `N` with no zero in the open unit disc,
+`0 < q₁.coeff 0 * conj (q₂.coeff 0)` and
+`q₁ * reflect N (q₁.map conj) = q₂ * reflect N (q₂.map conj)` are equal. -/
 private lemma eq_of_mul_reflect_eq : ∀ (N : ℕ) (q₁ q₂ : ℂ[X]), q₁.natDegree ≤ N →
     q₂.natDegree ≤ N → (∀ w : ℂ, ‖w‖ < 1 → q₁.eval w ≠ 0) →
     (∀ w : ℂ, ‖w‖ < 1 → q₂.eval w ≠ 0) → 0 < q₁.coeff 0 * conj (q₂.coeff 0) →
@@ -441,8 +445,8 @@ private lemma eq_of_mul_reflect_eq : ∀ (N : ℕ) (q₁ q₂ : ℂ[X]), q₁.na
     congr 1
     refine eq_of_mul_reflect_eq M _ _ ?_ ?_ (fun w hw ↦ ?_) (fun w hw ↦ ?_) ?_
       (mul_reflect_div_eq hq₁ hq₂ hη₁ hη₂ heq)
-    · rw [natDegree_divByMonic _ (monic_X_sub_C η), natDegree_X_sub_C]; omega
-    · rw [natDegree_divByMonic _ (monic_X_sub_C η), natDegree_X_sub_C]; omega
+    · exact natDegree_divByMonic_X_sub_C_le hq₁ η
+    · exact natDegree_divByMonic_X_sub_C_le hq₂ η
     · exact fun h ↦ h₁ w hw (by rw [hdvd q₁ hη₁, eval_mul, h, mul_zero])
     · exact fun h ↦ h₂ w hw (by rw [hdvd q₂ hη₂, eval_mul, h, mul_zero])
     · rw [hdvd q₁ hη₁, hdvd q₂ hη₂] at hc
