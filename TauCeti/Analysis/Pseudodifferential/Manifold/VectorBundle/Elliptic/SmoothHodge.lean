@@ -55,10 +55,12 @@ regularity for this realization then gives the Hodge theory of the complex of sm
   the space of smooth harmonic sections
   (`TauCeti.IsSectionClassicalElliptic.finrank_ker_quotient_range`).
 
-The last two items are instances of the linear algebra of
+The smooth Hodge decomposition
+(`TauCeti.IsSectionClassicalElliptic.range_sup_ker_inf_ker_sup_range_eq_top`) and the results of
+the last item are instances of the linear algebra of
 `TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition`, applied to the decomposition
-`Γ(F) = (P P' + Q' Q) Γ(F) + ℋ`
-(`TauCeti.IsSectionClassicalElliptic.codisjoint_range_comp_add_comp_ker_inf_ker`).
+`Γ(F) = (P P' + Q' Q) Γ(F) + ℋ` of `TauCeti.IsSectionClassicalElliptic.exists_sub_mem_ker_inf_ker`
+(restated as `TauCeti.IsSectionClassicalElliptic.codisjoint_range_comp_add_comp_ker_inf_ker`).
 
 ## Main results
 

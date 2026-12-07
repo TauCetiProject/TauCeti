@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Projection
-public import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
@@ -28,9 +26,7 @@ the summand `Q' (Q w)` of an element killed by `Q` lies in `range Q' ⊓ ker Q`,
 (`LinearMap.ker_eq_range_sup_ker_inf_ker_of_codisjoint`), and inside `ker Q` this sum is direct
 (`LinearMap.isCompl_comap_range_comap_ker_inf_ker_of_codisjoint`). Hence the cohomology
 `ker Q ⧸ range P` is isomorphic to the space of harmonic elements
-(`LinearMap.kerQuotientRangeEquivOfCodisjoint`), and is finite when that space is
-(`LinearMap.finite_ker_quotient_range_of_codisjoint`,
-`LinearMap.finrank_ker_quotient_range_of_codisjoint`).
+(`LinearMap.kerQuotientRangeEquivOfCodisjoint`).
 
 ## Main results
 
@@ -40,8 +36,6 @@ the summand `Q' (Q w)` of an element killed by `Q` lies in `range Q' ⊓ ker Q`,
 * `LinearMap.kerQuotientRangeEquivOfCodisjoint`: the cohomology `ker Q ⧸ range P` is isomorphic to
   the space of harmonic elements, with `LinearMap.kerQuotientRangeEquivOfCodisjoint_symm_apply`
   and `LinearMap.sub_kerQuotientRangeEquivOfCodisjoint_mk_mem_range`.
-* `LinearMap.finite_ker_quotient_range_of_codisjoint`,
-  `LinearMap.finrank_ker_quotient_range_of_codisjoint`: finiteness and dimension of the cohomology.
 
 ## References
 
@@ -141,25 +135,5 @@ theorem sub_kerQuotientRangeEquivOfCodisjoint_mk_mem_range
   rw [kerQuotientRangeEquivOfCodisjoint_symm_apply, eq_comm, Submodule.Quotient.eq,
     Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_sub] at h
   exact h
-
-/-- **The cohomology is finite when the harmonic elements are.** Under the hypotheses of
-`LinearMap.isCompl_comap_range_comap_ker_inf_ker_of_codisjoint`, if `ker P' ⊓ ker Q` is a finite
-module, so is the cohomology `ker Q ⧸ range P`. -/
-theorem finite_ker_quotient_range_of_codisjoint
-    (hΔ : Codisjoint (range (P ∘ₗ P' + Q' ∘ₗ Q)) (ker P' ⊓ ker Q))
-    (hP : Disjoint (range P) (ker P')) (hQ : Disjoint (range Q') (ker Q)) (hQP : Q ∘ₗ P = 0)
-    [Module.Finite R ↥(ker P' ⊓ ker Q)] :
-    Module.Finite R (ker Q ⧸ (range P).comap (ker Q).subtype) :=
-  .equiv (kerQuotientRangeEquivOfCodisjoint hΔ hP hQ hQP).symm
-
-/-- **The dimension of the cohomology.** Under the hypotheses of
-`LinearMap.isCompl_comap_range_comap_ker_inf_ker_of_codisjoint`, the cohomology `ker Q ⧸ range P`
-has the dimension of the space `ker P' ⊓ ker Q` of harmonic elements. -/
-theorem finrank_ker_quotient_range_of_codisjoint
-    (hΔ : Codisjoint (range (P ∘ₗ P' + Q' ∘ₗ Q)) (ker P' ⊓ ker Q))
-    (hP : Disjoint (range P) (ker P')) (hQ : Disjoint (range Q') (ker Q)) (hQP : Q ∘ₗ P = 0) :
-    Module.finrank R (ker Q ⧸ (range P).comap (ker Q).subtype) =
-      Module.finrank R ↥(ker P' ⊓ ker Q) :=
-  (kerQuotientRangeEquivOfCodisjoint hΔ hP hQ hQP).finrank_eq
 
 end LinearMap
