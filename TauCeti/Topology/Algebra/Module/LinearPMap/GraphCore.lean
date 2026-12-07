@@ -125,8 +125,7 @@ theorem HasCore.exists_seq_tendsto [FrechetUrysohnSpace (E × F)]
   obtain ⟨z, hfst, hsnd⟩ := A.exists_seq_tendsto_of_graph_subset_closure
     (hS.graph_subset_of_isClosed isClosed_closure subset_closure) x
   have hmem (n : ℕ) : (z n : E) ∈ S ∧ (z n : E) ∈ A.domain := by
-    have hz := (z n).property
-    rwa [domRestrict_domain, Submodule.mem_inf] at hz
+    simpa only [domRestrict_domain, Submodule.mem_inf] using (z n).property
   refine ⟨fun n ↦ ⟨z n, (hmem n).2⟩, fun n ↦ (hmem n).1, hfst, ?_⟩
   exact hsnd.congr fun n ↦ domRestrict_apply rfl
 
