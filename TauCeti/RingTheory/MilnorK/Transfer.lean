@@ -44,6 +44,8 @@ by `[F⟮a⟯ : F]` on `K_0ᴹ = ℤ` (`TauCeti.MilnorK.simpleTransfer_degreeZer
 * `TauCeti.MilnorK.ratFuncTransfer F n`: the transfer `N : ⊕_π K_nᴹ(F[t]/(π)) → K_nᴹ(F)` with
   `N ∘ ∂ = -∂_∞`.
 * `TauCeti.MilnorK.ratFuncPlaceTransfer F n π`: its component `N_π : K_nᴹ(F[t]/(π)) → K_nᴹ(F)`.
+* `TauCeti.MilnorK.minpolyPlace h`: the minimal polynomial of `a`, as a monic irreducible
+  polynomial.
 * `TauCeti.MilnorK.simpleTransfer h n`: the simple transfer `N_{a/F} : K_nᴹ(F⟮a⟯) → K_nᴹ(F)` for
   `a` integral over `F`.
 
@@ -51,6 +53,8 @@ by `[F⟮a⟯ : F]` on `K_0ᴹ = ℤ` (`TauCeti.MilnorK.simpleTransfer_degreeZer
 
 * `TauCeti.MilnorK.coe_ratFuncTransfer_ratFuncTotalResidue`: `N(∂ y) = -∂_∞(y)`.
 * `TauCeti.MilnorK.ratFuncTransfer_unique`: `N` is the only additive map with `N ∘ ∂ = -∂_∞`.
+* `TauCeti.MilnorK.ratFuncTransfer_of`, `TauCeti.MilnorK.simpleTransfer_apply`: `N` is `N_π` on the
+  summand of `π`, and `N_{a/F}` is `N_π` for the minimal polynomial `π` of `a`.
 * `TauCeti.MilnorK.coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue`,
   `TauCeti.MilnorK.coe_simpleTransfer_eq_neg_ratFuncInftyResidue`: `N_π(x) = -∂_∞(y)` for any `y`
   with residue `x` at `π` and zero at the other finite places.
@@ -106,6 +110,7 @@ noncomputable def ratFuncTransfer (n : ℕ) :
     ((bassTateEquiv F n).symm.toLinearMap.comp (LinearMap.inr ℤ _ _)))
 
 /-- **The defining property of the transfer**: `N(∂ y) = -∂_∞(y)` for `y ∈ K_{n+1}ᴹ(F(t))`. -/
+@[simp]
 theorem coe_ratFuncTransfer_ratFuncTotalResidue {n : ℕ} (y : degree (RatFunc F) (n + 1)) :
     (ratFuncTransfer F n (ratFuncTotalResidue F n y) : MilnorK F) = -ratFuncInftyResidue F y := by
   -- `y` is the class with the same residues and specialization zero, plus a constant class.
@@ -140,6 +145,28 @@ noncomputable def ratFuncPlaceTransfer (n : ℕ) (π : {π : F[X] // π.Monic �
   (ratFuncTransfer F n).comp (DirectSum.lof ℤ _
     (fun π : {π : F[X] // π.Monic ∧ Irreducible π} ↦ degree (F[X] ⧸ Ideal.span {(π : F[X])}) n) π)
 
+/-- `N` on the summand of `π` is `N_π`. -/
+@[simp]
+theorem ratFuncTransfer_lof [DecidableEq {π : F[X] // π.Monic ∧ Irreducible π}] {n : ℕ}
+    (π : {π : F[X] // π.Monic ∧ Irreducible π}) (x : degree (F[X] ⧸ Ideal.span {(π : F[X])}) n) :
+    ratFuncTransfer F n (DirectSum.lof ℤ _
+        (fun π : {π : F[X] // π.Monic ∧ Irreducible π} ↦ degree (F[X] ⧸ Ideal.span {(π : F[X])}) n)
+        π x) =
+      ratFuncPlaceTransfer F n π x := by
+  rw [ratFuncPlaceTransfer, LinearMap.comp_apply]
+  congr
+  exact Subsingleton.elim _ _
+
+/-- `N` on the summand of `π` is `N_π`, in the form with `DirectSum.of`. -/
+@[simp]
+theorem ratFuncTransfer_of [DecidableEq {π : F[X] // π.Monic ∧ Irreducible π}] {n : ℕ}
+    (π : {π : F[X] // π.Monic ∧ Irreducible π}) (x : degree (F[X] ⧸ Ideal.span {(π : F[X])}) n) :
+    ratFuncTransfer F n (DirectSum.of
+        (fun π : {π : F[X] // π.Monic ∧ Irreducible π} ↦ degree (F[X] ⧸ Ideal.span {(π : F[X])}) n)
+        π x) =
+      ratFuncPlaceTransfer F n π x := by
+  rw [← DirectSum.lof_eq_of ℤ, ratFuncTransfer_lof]
+
 /-- **The characterization of `N_π`**: if `y ∈ K_{n+1}ᴹ(F(t))` has residue `x` at `π` and residue
 zero at every other monic irreducible polynomial, then `N_π(x) = -∂_∞(y)`. -/
 theorem coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue {n : ℕ}
@@ -149,7 +176,7 @@ theorem coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue {n : ℕ}
       ratFuncResidue F p.property.2 y = 0) :
     (ratFuncPlaceTransfer F n π x : MilnorK F) = -ratFuncInftyResidue F y := by
   classical
-  rw [← coe_ratFuncTransfer_ratFuncTotalResidue, ratFuncPlaceTransfer, LinearMap.comp_apply]
+  rw [← ratFuncTransfer_of, ← coe_ratFuncTransfer_ratFuncTotalResidue]
   congr 2
   ext p : 1
   apply Subtype.ext
@@ -157,7 +184,7 @@ theorem coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue {n : ℕ}
   by_cases h : p = π
   · subst h
     simp [hπ]
-  · rw [hp p h, DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ h, ZeroMemClass.coe_zero]
+  · rw [hp p h, DirectSum.of_eq_of_ne _ _ _ h, ZeroMemClass.coe_zero]
 
 /-- **Weil's formula**: `-∂_∞(y) = Σ_π N_π(∂_π y)` for `y ∈ K_{n+1}ᴹ(F(t))`, the sum over the monic
 irreducible polynomials `π`, all but finitely many of whose terms vanish. -/
@@ -168,8 +195,7 @@ theorem neg_ratFuncInftyResidue_eq_finsum {n : ℕ} (y : degree (RatFunc F) (n +
   rw [← coe_ratFuncTransfer_ratFuncTotalResidue,
     finsum_eq_sum_of_support_subset _ (s := (ratFuncTotalResidue F n y).support) ?_]
   · conv_lhs => rw [← DirectSum.sum_support_of (ratFuncTotalResidue F n y)]
-    simp only [map_sum, Submodule.coe_sum, ratFuncPlaceTransfer, LinearMap.comp_apply,
-      DirectSum.lof_eq_of]
+    simp only [map_sum, Submodule.coe_sum, ratFuncTransfer_of]
   · refine fun π hπ ↦ DFinsupp.mem_support_iff.2 fun h ↦ hπ ?_
     simp [h]
 
@@ -198,6 +224,7 @@ private theorem ratFuncResidue_map_C_mul_ofUnit_of_ne {π p : {π : F[X] // π.M
 
 /-- **The transfer on the image of `K_nᴹ(F)`**: `N_π(res_π x) = deg(π) x` for `x ∈ K_nᴹ(F)`, where
 `res_π x` is the image of `x` in `K_nᴹ(F[t]/(π))`. -/
+@[simp]
 theorem ratFuncPlaceTransfer_degreeMap_algebraMap (π : {π : F[X] // π.Monic ∧ Irreducible π})
     {n : ℕ} (x : degree F n) :
     ratFuncPlaceTransfer F n π (degreeMap (algebraMap F _) n x) = (π : F[X]).natDegree • x := by
@@ -205,10 +232,9 @@ theorem ratFuncPlaceTransfer_degreeMap_algebraMap (π : {π : F[X] // π.Monic �
   rw [coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue
     (y := ⟨map RatFunc.C x * ofUnit (RatFunc.polyUnit π π.property.2.ne_zero),
       SetLike.mul_mem_graded (map_mem_degree _ x.property) (ofUnit_mem_degree_one _)⟩)
-    (by simp [ratFuncResidue_map_C_mul_ofUnit_self, coe_degreeMap])
+    (by rw [coe_degreeMap]; exact ratFuncResidue_map_C_mul_ofUnit_self π x)
     (fun p hp ↦ ratFuncResidue_map_C_mul_ofUnit_of_ne hp x)]
-  simp [ratFuncInftyResidue_map_C_mul, RatFunc.coe_polyUnit, RatFunc.intDegree_polynomial,
-    Nat.cast_comm]
+  simp [RatFunc.coe_polyUnit, RatFunc.intDegree_polynomial, Nat.cast_comm]
 
 /-! ### The simple transfer of a finite simple extension -/
 
@@ -216,10 +242,16 @@ section Simple
 
 variable {E : Type*} [Field E] [Algebra F E] {a : E}
 
-/-- The minimal polynomial of an element `a` integral over `F`, as a finite place of `F(t)`. -/
-private noncomputable abbrev minpolyPlace (h : IsIntegral F a) :
-    {π : F[X] // π.Monic ∧ Irreducible π} :=
+/-- The minimal polynomial of an element `a` integral over `F`, as a monic irreducible polynomial,
+that is, as an index of the finite places of `F(t)`. -/
+@[expose]
+noncomputable def minpolyPlace (h : IsIntegral F a) : {π : F[X] // π.Monic ∧ Irreducible π} :=
   ⟨minpoly F a, minpoly.monic h, minpoly.irreducible h⟩
+
+/-- The polynomial underlying `TauCeti.MilnorK.minpolyPlace h` is the minimal polynomial of `a`. -/
+@[simp]
+theorem coe_minpolyPlace (h : IsIntegral F a) : (minpolyPlace h : F[X]) = minpoly F a := by
+  simp [minpolyPlace]
 
 /-- **The simple transfer** `N_{a/F} : K_nᴹ(F⟮a⟯) → K_nᴹ(F)` of a finite simple extension, for `a`
 integral over `F`: the transfer `N_π` at the place of the minimal polynomial `π` of `a`
@@ -227,8 +259,17 @@ integral over `F`: the transfer `N_π` at the place of the minimal polynomial `�
 `y` whose residue is `x` at `π` and zero at the other finite places
 (`TauCeti.MilnorK.coe_simpleTransfer_eq_neg_ratFuncInftyResidue`). -/
 noncomputable def simpleTransfer (h : IsIntegral F a) (n : ℕ) : degree F⟮a⟯ n →ₗ[ℤ] degree F n :=
-  (ratFuncPlaceTransfer F n (minpolyPlace h)).comp
-    (degreeMap ((IntermediateField.adjoinRootEquivAdjoin F h).symm : F⟮a⟯ →+* AdjoinRoot _) n)
+  (ratFuncPlaceTransfer F n (minpolyPlace h)).comp (degreeMap
+    ((IntermediateField.adjoinRootEquivAdjoin F h).symm : F⟮a⟯ →+* AdjoinRoot (minpoly F a)) n)
+
+/-- `N_{a/F}` is the transfer `N_π` at the minimal polynomial `π` of `a`, read through
+`F⟮a⟯ ≅ F[t]/(π)` (`IntermediateField.adjoinRootEquivAdjoin`). -/
+theorem simpleTransfer_apply (h : IsIntegral F a) (n : ℕ) (x : degree F⟮a⟯ n) :
+    simpleTransfer h n x = ratFuncPlaceTransfer F n (minpolyPlace h) (degreeMap
+      ((IntermediateField.adjoinRootEquivAdjoin F h).symm : F⟮a⟯ →+* AdjoinRoot (minpoly F a)) n
+        x) := by
+  rw [simpleTransfer]
+  exact LinearMap.comp_apply _ _ x
 
 /-- **The characterization of `N_{a/F}`**: if `y ∈ K_{n+1}ᴹ(F(t))` has residue the image of `x` in
 `K_nᴹ(F[t]/(π))` at the minimal polynomial `π` of `a`, and residue zero at every other monic
@@ -239,12 +280,14 @@ theorem coe_simpleTransfer_eq_neg_ratFuncInftyResidue {n : ℕ} (h : IsIntegral 
       map ((IntermediateField.adjoinRootEquivAdjoin F h).symm : F⟮a⟯ →+* AdjoinRoot _) x)
     (hp : ∀ p : {π : F[X] // π.Monic ∧ Irreducible π}, (p : F[X]) ≠ minpoly F a →
       ratFuncResidue F p.property.2 y = 0) :
-    (simpleTransfer h n x : MilnorK F) = -ratFuncInftyResidue F y :=
-  coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue (hπ.trans (coe_degreeMap _ n x).symm)
-    fun p hp' ↦ hp p fun he ↦ hp' (Subtype.ext he)
+    (simpleTransfer h n x : MilnorK F) = -ratFuncInftyResidue F y := by
+  rw [simpleTransfer_apply]
+  exact coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue (hπ.trans (coe_degreeMap _ n x).symm)
+    fun p hp' ↦ hp p fun he ↦ hp' (Subtype.ext (he.trans (coe_minpolyPlace h).symm))
 
 /-- **The simple transfer on the image of `K_nᴹ(F)`**: `N_{a/F}(res x) = [F⟮a⟯ : F] x` for
 `x ∈ K_nᴹ(F)`, where `res x` is the image of `x` in `K_nᴹ(F⟮a⟯)`. -/
+@[simp]
 theorem simpleTransfer_degreeMap_algebraMap {n : ℕ} (h : IsIntegral F a) (x : degree F n) :
     simpleTransfer h n (degreeMap (algebraMap F F⟮a⟯) n x) = Module.finrank F F⟮a⟯ • x := by
   -- Read through `F⟮a⟯ ≅ F[t]/(π)`, the image of `x` in `K_nᴹ(F⟮a⟯)` is `res_π x`.
@@ -256,9 +299,8 @@ theorem simpleTransfer_degreeMap_algebraMap {n : ℕ} (h : IsIntegral F a) (x : 
       RingHom.ext fun c ↦ by simp
     apply Subtype.ext
     rw [coe_degreeMap, coe_degreeMap, coe_degreeMap, ← RingHom.comp_apply, ← map_comp, hcomp]
-  rw [IntermediateField.adjoin.finrank h]
-  exact (congrArg (ratFuncPlaceTransfer F n (minpolyPlace h)) hx).trans
-    (ratFuncPlaceTransfer_degreeMap_algebraMap (minpolyPlace h) x)
+  rw [simpleTransfer_apply, IntermediateField.adjoin.finrank h, hx]
+  exact ratFuncPlaceTransfer_degreeMap_algebraMap (minpolyPlace h) x
 
 /-- **The simple transfer in degree zero** is multiplication by `[F⟮a⟯ : F]` on `K_0ᴹ = ℤ`:
 `N_{a/F}(m) = [F⟮a⟯ : F] m`. -/

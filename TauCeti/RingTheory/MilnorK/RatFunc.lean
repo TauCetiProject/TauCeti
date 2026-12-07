@@ -349,8 +349,7 @@ theorem finite_setOf_ratFuncResidue_ne_zero (x : MilnorK (RatFunc F)) :
 @[simp]
 theorem ratFuncResidue_ofUnit (hi : Irreducible π) (f : (RatFunc F)ˣ) :
     ratFuncResidue F hi (ofUnit f) = ((adicOfIrreducible hi).ord (f : RatFunc F) : MilnorK _) := by
-  rw [ratFuncResidue, AddMonoidHom.comp_apply, Valuation.milnorResidue_ofUnit, Place.ord_valuation,
-    RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, map_intCast]
+  simp [ratFuncResidue, Place.ord_valuation, -valuation_adicOfIrreducible]
 
 /-- A nonzero constant has order zero at the place of an irreducible polynomial. -/
 private theorem ord_adicOfIrreducible_C (hi : Irreducible π) (c : Fˣ) :
@@ -381,6 +380,7 @@ private theorem map_milnorSpecialization_map_C (hi : Irreducible π) (x : Milnor
 
 /-- **The residue at `π` is linear over `K_*ᴹ(F)`**: `∂_π(x y) = res_π(x) ∂_π(y)` for `x` in the
 image of `K_*ᴹ(F)`, where `res_π(x)` is the image of `x` in `K_*ᴹ(F[t]/(π))`. -/
+@[simp]
 theorem ratFuncResidue_map_C_mul (hi : Irreducible π) (x : MilnorK F) (y : MilnorK (RatFunc F)) :
     ratFuncResidue F hi (map (RatFunc.C : F →+* RatFunc F) x * y) =
       map (algebraMap F (F[X] ⧸ Ideal.span {π})) x * ratFuncResidue F hi y := by
@@ -413,26 +413,30 @@ theorem ratFuncInftyResidue_ofUnit (f : (RatFunc F)ˣ) :
     ratFuncInftyResidue F (ofUnit f) = -((f : RatFunc F).intDegree : MilnorK F) := by
   simp [ratFuncInftyResidue, Place.ord_valuation, ord_infty]
 
-/-- The residue at infinity kills the image of `K_*ᴹ(F)`. -/
-@[simp]
-theorem ratFuncInftyResidue_map_C (x : MilnorK F) :
-    ratFuncInftyResidue F (map (RatFunc.C : F →+* RatFunc F) x) = 0 := by
-  simp [ratFuncInftyResidue, Valuation.milnorResidue_map_of_forall_ord_eq_zero
-    (RatFunc.C : F →+* RatFunc F) (infty F).valuation _ (ord_infty_inv_mk0_X F) (fun c ↦ by
-      simp [Place.ord_valuation]) x]
+/-- A nonzero constant has order zero at infinity. -/
+private theorem ord_infty_C (c : Fˣ) : (infty F).valuation.ord (RatFunc.C (c : F)) = 0 := by
+  simp [Place.ord_valuation]
 
 /-- **The residue at infinity is linear over `K_*ᴹ(F)`**: `∂_∞(x y) = x ∂_∞(y)` for `x` in the
 image of `K_*ᴹ(F)`. -/
+@[simp]
 theorem ratFuncInftyResidue_map_C_mul (x : MilnorK F) (y : MilnorK (RatFunc F)) :
     ratFuncInftyResidue F (map (RatFunc.C : F →+* RatFunc F) x * y) =
       x * ratFuncInftyResidue F y := by
   have h0 := Valuation.milnorResidue_map_of_forall_ord_eq_zero (RatFunc.C : F →+* RatFunc F)
-    (infty F).valuation _ (ord_infty_inv_mk0_X F) (fun c ↦ by
-      simp [Place.ord_valuation]) x
-  -- The specialization at infinity of the image of `x` is `λ (map C x) = x`.
+    (infty F).valuation _ (ord_infty_inv_mk0_X F) ord_infty_C x
+  -- The specialization at infinity is `λ`, which is the identity on the image of `K_*ᴹ(F)`.
   have hspec : map (inftyResidueFieldToConst F) ((infty F).valuation.milnorSpecialization _
-      (ord_infty_inv_mk0_X F) (map (RatFunc.C : F →+* RatFunc F) x)) = x :=
-    leadingCoeffSpecialization_map_C x
+      (ord_infty_inv_mk0_X F) (map (RatFunc.C : F →+* RatFunc F) x)) = x := by
+    simpa [leadingCoeffSpecialization] using leadingCoeffSpecialization_map_C x
   simp [ratFuncInftyResidue, Valuation.milnorResidue_mul, h0, hspec]
+
+/-- The residue at infinity kills the image of `K_*ᴹ(F)`. -/
+@[simp]
+theorem ratFuncInftyResidue_map_C (x : MilnorK F) :
+    ratFuncInftyResidue F (map (RatFunc.C : F →+* RatFunc F) x) = 0 := by
+  have h1 : ratFuncInftyResidue F 1 = 0 := by
+    simp [ratFuncInftyResidue, Valuation.milnorResidue_of_mem_degree_zero, SetLike.one_mem_graded]
+  simpa [h1] using ratFuncInftyResidue_map_C_mul x 1
 
 end TauCeti.MilnorK
