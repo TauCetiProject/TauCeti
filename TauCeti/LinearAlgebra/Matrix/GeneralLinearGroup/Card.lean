@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+-- `Nat.ordProj` occurs in the `p`-part formula for `|GL n F|`.
+public import Mathlib.Data.Nat.Factorization.Basic
 -- `GL` occurs in the statements below.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `FiniteDimensional` and `finrank` occur in the count of isomorphisms.
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 -- `qPochhammer` occurs in the statement of the density identity.
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
+-- Non-public: `FiniteField.card` expresses `Nat.card F` as a prime power `p ^ k`.
+import Mathlib.FieldTheory.Finite.Basic
 -- Non-public: `Matrix.card_GL_field` is what the two factorizations below are read off, in the
 -- proofs only.
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
@@ -68,6 +72,8 @@ homomorphism whose kernel is the matrices with entries in `ker f`.
 * `Matrix.natCard_GL_eq_natCard_ker_pow_mul`: `|GL n R| = |ker f| ^ (n²) · |GL n S|` for a
   surjective local homomorphism `f : R →+* S`.
 * `TauCeti.natCard_GL`: `|GL n 𝔽_q| = q ^ (|n|.choose 2) · ∏_{i = 1}^{|n|} (q ^ i - 1)`.
+* `TauCeti.ordProj_natCard_GL`: the `p`-part of `|GL n 𝔽_q|` in characteristic `p` is
+  `q ^ (|n|.choose 2)`.
 * `TauCeti.natCast_natCard_GL`: the cast form of `natCard_GL` in any commutative ring.
 * `TauCeti.natCard_GL_fin_succ`: `|GLₙ₊₁(𝔽_q)| = |GLₙ(𝔽_q)| · q ^ n · (q ^ (n + 1) - 1)`.
 * `TauCeti.natCard_linearEquiv_eq_natCard_GL`: two `n`-dimensional spaces have `|GLₙ|` linear
@@ -131,6 +137,34 @@ theorem natCast_natCard_GL [Finite F] {n : Type*} [Fintype n] [DecidableEq n]
   push_cast
   exact congrArg _ (Finset.prod_congr rfl fun i _ ↦ by
     rw [Nat.cast_sub (Nat.one_le_pow _ _ Nat.card_pos), Nat.cast_pow, Nat.cast_one])
+
+/-- **The `p`-part of the order of `GL n` over a finite field of characteristic `p`**:
+`ordProj[p] (Nat.card (GL n F)) = |F| ^ (|n|.choose 2)`, the order of a Sylow `p`-subgroup (the
+upper unitriangular matrices). -/
+theorem ordProj_natCard_GL [Finite F] {n : Type*} [Fintype n] [DecidableEq n]
+    (p : ℕ) [CharP F p] :
+    ordProj[p] (Nat.card (GL n F)) = Nat.card F ^ (Fintype.card n).choose 2 := by
+  have : Fintype F := Fintype.ofFinite F
+  obtain ⟨r, hp, hr⟩ := FiniteField.card F p
+  have hcard : Nat.card F = p ^ (r : ℕ) := by rw [Nat.card_eq_fintype_card, hr]
+  have hcop : Nat.Coprime (∏ i ∈ Finset.range (Fintype.card n), (Nat.card F ^ (i + 1) - 1)) p := by
+    refine Nat.Coprime.prod_left fun i _ ↦ ?_
+    have hdvd : p ∣ Nat.card F ^ (i + 1) := by
+      rw [hcard, ← pow_mul]
+      exact dvd_pow_self p (mul_ne_zero r.pos.ne' (Nat.succ_ne_zero i))
+    have hpos : 1 ≤ Nat.card F ^ (i + 1) := Nat.one_le_pow _ _ Nat.card_pos
+    refine (hp.coprime_iff_not_dvd.mpr fun hdiv ↦ ?_).symm
+    have h1 : p ∣ 1 := by
+      have := Nat.dvd_sub hdvd hdiv
+      rwa [Nat.sub_sub_self hpos] at this
+    exact hp.not_dvd_one h1
+  have hprod_ne : ∏ i ∈ Finset.range (Fintype.card n), (Nat.card F ^ (i + 1) - 1) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun i _ ↦
+      Nat.sub_ne_zero_of_lt (one_lt_pow₀
+        (by rw [Nat.card_eq_fintype_card]; exact Fintype.one_lt_card) (Nat.succ_ne_zero i))
+  rw [natCard_GL F, Nat.ordProj_mul p (pow_ne_zero _ Nat.card_pos.ne') hprod_ne,
+    Nat.factorization_eq_zero_of_not_dvd (hp.coprime_iff_not_dvd.mp hcop.symm), pow_zero, mul_one,
+    hcard, ← pow_mul, Nat.ordProj_self_pow hp]
 
 /-- **The recursion for the order of `GLₙ` over a field**: for a field `𝔽` with `q` elements,
 `|GLₙ₊₁(𝔽)| = |GLₙ(𝔽)| · q ^ n · (q ^ (n + 1) - 1)`. -/
