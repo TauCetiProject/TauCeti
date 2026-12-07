@@ -250,30 +250,10 @@ theorem signRefinedParityComplexTorsionClass_eq_of_parityMatrix_apply_eq {g' : H
       (single (s i) 1 * parityMatrix ψ g deg D i k * single (-s k) 1)) :
     signRefinedParityComplexTorsionClass ψ g' deg' D' hg' hψ hD' hDD' Q =
       signRefinedParityComplexTorsionClass ψ g deg D hg hψ hD hDD Q := by
-  -- The signed deck monomial `ε i e^(s i)` as a unit of the Novikov series on `ker ψ`.
-  let u (i : ι) : (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))ˣ :=
-    Units.map (Int.castRingHom _).toMonoidHom (ε i) *
-      AddMonoidAlgebra.deckUnitsHom R ofAddMonoidAlgebra (Multiplicative.ofAdd (s i))
-  have hu (i : ι) : (u i : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) =
-      ((ε i : ℤ) : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) * single (s i) 1 := by
-    simp [u]
-  have hu' (i : ι) : (↑(u i)⁻¹ : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) =
-      ((ε i : ℤ) : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) * single (-s i) 1 :=
-    -- The sign squares to `1`, and the monomials `e^(s i)` and `e^(-s i)` are inverse.
-    Units.inv_eq_of_mul_eq_one_right <| by
-      simp [hu, mul_mul_mul_comm, single_mul_single, ← Int.cast_mul, Int.isUnit_mul_self]
+  obtain ⟨u, hu, hm⟩ := exists_units_parityMatrix_apply_eq_mul_mul ψ Q ε s hP
   rw [signRefinedParityComplexTorsionClass_eq_gradedMatrixSignRefinedTorsionClass,
     signRefinedParityComplexTorsionClass_eq_gradedMatrixSignRefinedTorsionClass]
-  refine gradedMatrixSignRefinedTorsionClass_eq_of_apply_eq_mul_mul hdeg u (fun i k ↦ ?_)
-    fun i ↦ ?_
-  · rw [hP, hu, hu', zsmul_eq_mul, Units.val_mul, Int.cast_mul]
-    ring
-  · rw [hu, _root_.map_mul, _root_.map_mul,
-      map_intCast (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q),
-      TauCeti.TorsionClass.mk_intCast_units, one_mul]
-    simpa using TauCeti.TorsionClass.mk_monomial
-      (AddMonoidAlgebra.deckUnitsHom R ((algebraMap _ Q).comp ofAddMonoidAlgebra))
-      (Multiplicative.ofAdd (s i))
+  exact gradedMatrixSignRefinedTorsionClass_eq_of_apply_eq_mul_mul hdeg u hu hm
 
 section LiftChange
 
