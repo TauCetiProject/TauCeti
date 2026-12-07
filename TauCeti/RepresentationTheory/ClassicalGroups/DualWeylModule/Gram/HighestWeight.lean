@@ -72,12 +72,7 @@ theorem star_dotProduct_gramMatrix_mulVec_evalVector_one [StarRing R] (hμ : μ.
     star (evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R)) ⬝ᵥ
       (gramMatrix R N μ *ᵥ evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R)) = 1 := by
   classical
-  rw [evalVector_one hμ]
-  have hstar : star (Pi.single (BoundedSSYT.highestWeight μ hμ) (1 : R) : BoundedSSYT N μ → R) =
-      Pi.single (BoundedSSYT.highestWeight μ hμ) (1 : R) := by
-    ext T
-    by_cases hT : T = BoundedSSYT.highestWeight μ hμ <;> simp [hT]
-  rw [hstar]
+  rw [evalVector_one hμ, ← Pi.single_star, star_one]
   simp [Matrix.mulVec_single, single_dotProduct]
 
 /-- **Highest-weight normalization in several places:** the multi-place identity evaluation vector

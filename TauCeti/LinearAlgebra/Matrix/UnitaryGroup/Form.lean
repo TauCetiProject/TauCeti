@@ -58,6 +58,8 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
   right multiplication by `unitaryGroupOf B`.
 * `Matrix.map_mem_unitaryGroupOf`: a ring homomorphism commuting with the involutions maps
   `unitaryGroupOf A` into `unitaryGroupOf (A.map f)`.
+* `Matrix.commute_inv_mul_of_mul_mul_eq`: if `G` is invertible, `S' * S = 1`, and `P * M * S' = M`
+  for both `M = G` and `M = A`, then `G⁻¹ * A` commutes with `S`.
 * `Matrix.val_inv_of_mem_unitaryGroupOf`: the inverse of `g` is `A⁻¹ * star g * A`.
 * `Matrix.star_inv_mem_unitaryGroupOf`: for `S * K = 1` over a commutative star semiring,
   `g ∈ unitaryGroupOf S` implies `star g⁻¹ ∈ unitaryGroupOf K`.
@@ -326,5 +328,26 @@ theorem star_inv_mul_mul_add {R : Type*} [CommRing R] [StarRing R]
     simp
 
 end Skew
+
+/-- If `G` is invertible, `S' * S = 1`, and both `G` and `A` are preserved under
+`M ↦ P * M * S'`, then `G⁻¹ * A` commutes with `S`. -/
+theorem commute_inv_mul_of_mul_mul_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+    {G A S S' P : Matrix ι ι R}
+    (hG : IsUnit G.det) (hS : S' * S = 1) (hG_inv : P * G * S' = G) (hA_inv : P * A * S' = A) :
+    (G⁻¹ * A) * S = S * (G⁻¹ * A) := by
+  have hG_comm : P * G = G * S := by
+    calc P * G = (P * G * S') * S := by rw [Matrix.mul_assoc, hS, Matrix.mul_one]
+      _ = G * S := by rw [hG_inv]
+  have hA_comm : P * A = A * S := by
+    calc P * A = (P * A * S') * S := by rw [Matrix.mul_assoc, hS, Matrix.mul_one]
+      _ = A * S := by rw [hA_inv]
+  have hmul : G * (S * (G⁻¹ * A)) = G * ((G⁻¹ * A) * S) := by
+    calc G * (S * (G⁻¹ * A)) = (P * G) * (G⁻¹ * A) := by rw [← Matrix.mul_assoc, hG_comm]
+      _ = P * A := by simp only [Matrix.mul_assoc, ← Matrix.mul_assoc G,
+            Matrix.mul_nonsing_inv G hG, Matrix.one_mul]
+      _ = (G * G⁻¹) * A * S := by rw [hA_comm, Matrix.mul_nonsing_inv G hG, Matrix.one_mul]
+      _ = G * ((G⁻¹ * A) * S) := by simp only [Matrix.mul_assoc]
+  simpa only [← Matrix.mul_assoc, Matrix.nonsing_inv_mul G hG, Matrix.one_mul] using
+    (congrArg (G⁻¹ * ·) hmul).symm
 
 end Matrix
