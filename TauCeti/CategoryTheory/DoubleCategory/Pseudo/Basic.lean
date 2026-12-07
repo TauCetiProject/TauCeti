@@ -288,52 +288,6 @@ theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.cast_inj
 
 end CellCast
 
-/-! ### Loose-boundary cell transport -/
-
-section CellCastLoose
-
-variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
-  {a b c d : D} {m m' m'' : Loose a b} {n n' n'' : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
-
-/-- Transport a cell along equalities of its top and bottom loose boundaries. -/
-def _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose
-    (α : Cell m n f g) (hm : m = m') (hn : n = n') : Cell m' n' f g := by
-  subst hm hn
-  exact α
-
-@[simp]
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose_rfl (α : Cell m n f g) :
-    α.castLoose rfl rfl = α :=
-  (rfl)
-
-@[simp]
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose_castLoose
-    (α : Cell m n f g) (hm : m = m') (hn : n = n') (hm' : m' = m'') (hn' : n' = n'') :
-    (α.castLoose hm hn).castLoose hm' hn' = α.castLoose (hm.trans hm') (hn.trans hn') := by
-  subst hm hn hm' hn'
-  rfl
-
-@[simp]
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose_inj
-    (hm : m = m') (hn : n = n') {α β : Cell m n f g} :
-    α.castLoose hm hn = β.castLoose hm hn ↔ α = β := by
-  subst hm hn
-  rfl
-
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose_heq
-    (α : Cell m n f g) (hm : m = m') (hn : n = n') : α.castLoose hm hn ≍ α := by
-  subst hm hn
-  rfl
-
-/-- Move loose-boundary transport across an equality using the symmetric boundary equalities. -/
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose_eq_iff
-    (α : Cell m n f g) (β : Cell m' n' f g) (hm : m = m') (hn : n = n') :
-    α.castLoose hm hn = β ↔ α = β.castLoose hm.symm hn.symm := by
-  subst hm hn
-  rfl
-
-end CellCastLoose
-
 namespace PseudoDoubleCategory
 
 section CompCast

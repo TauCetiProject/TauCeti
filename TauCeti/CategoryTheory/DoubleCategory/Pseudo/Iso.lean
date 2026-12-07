@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Basic
-public import Mathlib.CategoryTheory.Bicategory.End
+public import Mathlib.CategoryTheory.Bicategory.Basic
 
 /-!
 # Invertible cells and unit coherence in pseudo double categories
@@ -802,57 +802,6 @@ theorem whiskerLeft_def {a b c : LooseBicat D} (m : a ⟶ b) {n n' : b ⟶ c} (�
 @[simp]
 theorem whiskerRight_def {a b c : LooseBicat D} {m m' : a ⟶ b} (α : m ⟶ m') (n : b ⟶ c) :
     Bicategory.whiskerRight α n = Globular.whiskerRight α n := (rfl)
-
-open scoped MonoidalCategory
-
-variable {a : D}
-
-/-- The tensor unit of the loose endomorphism category is the loose identity. -/
-theorem endMonoidal_tensorUnit (a : D) :
-    (𝟙_ (EndMonoidal (⟨a⟩ : LooseBicat D))) = looseId a :=
-  (rfl)
-
-/-- Tensoring loose endomorphisms is loose composition. -/
-theorem endMonoidal_tensorObj (m n : EndMonoidal (⟨a⟩ : LooseBicat D)) :
-    m ⊗ n = m ⊙ n :=
-  (rfl)
-
-/-- Tensoring globular cells is loose composition of cells. -/
-theorem endMonoidal_tensorHom {m₁ m₂ n₁ n₂ : EndMonoidal (⟨a⟩ : LooseBicat D)}
-    (α : m₁ ⟶ m₂) (β : n₁ ⟶ n₂) :
-    α ⊗ₘ β = hcomp α β :=
-  (MonoidalCategory.tensorHom_def α β).trans
-    (Globular.hcomp_eq_whiskerRight_comp_whiskerLeft α β).symm
-
-/-- The monoidal left unitor is the loose left unitor. -/
-theorem endMonoidal_leftUnitor_hom (m : EndMonoidal (⟨a⟩ : LooseBicat D)) :
-    (λ_ m).hom = leftUnitor m :=
-  LooseBicat.leftUnitor_hom m
-
-/-- The inverse monoidal left unitor is the inverse loose left unitor. -/
-theorem endMonoidal_leftUnitor_inv (m : EndMonoidal (⟨a⟩ : LooseBicat D)) :
-    (λ_ m).inv = leftUnitorInv m :=
-  LooseBicat.leftUnitor_inv m
-
-/-- The monoidal right unitor is the loose right unitor. -/
-theorem endMonoidal_rightUnitor_hom (m : EndMonoidal (⟨a⟩ : LooseBicat D)) :
-    (ρ_ m).hom = rightUnitor m :=
-  LooseBicat.rightUnitor_hom m
-
-/-- The inverse monoidal right unitor is the inverse loose right unitor. -/
-theorem endMonoidal_rightUnitor_inv (m : EndMonoidal (⟨a⟩ : LooseBicat D)) :
-    (ρ_ m).inv = rightUnitorInv m :=
-  LooseBicat.rightUnitor_inv m
-
-/-- The monoidal associator is the loose associator. -/
-theorem endMonoidal_associator_hom (m n p : EndMonoidal (⟨a⟩ : LooseBicat D)) :
-    (α_ m n p).hom = associator m n p :=
-  LooseBicat.associator_hom m n p
-
-/-- The inverse monoidal associator is the inverse loose associator. -/
-theorem endMonoidal_associator_inv (m n p : EndMonoidal (⟨a⟩ : LooseBicat D)) :
-    (α_ m n p).inv = associatorInv m n p :=
-  LooseBicat.associator_inv m n p
 
 end LooseBicat
 

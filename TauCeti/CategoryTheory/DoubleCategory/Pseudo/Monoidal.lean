@@ -25,11 +25,12 @@ Mathlib's `CategoryTheory.EndMonoidal` places a `MonoidalCategory` structure on 
 endomorphisms of the unique object. Mutually inverse strict pseudofunctors identify:
 * `LooseBicat (MonoidalDouble C)` with `CategoryTheory.MonoidalSingleObj C`,
 * `LooseBicat D` with `LooseBicat (MonoidalDouble (EndMonoidal (⟨default⟩ : LooseBicat D)))`.
-There is also an equivalence of categories between `EndMonoidal` of the unique object of
-`LooseBicat (MonoidalDouble C)` and `C`, whose forward functor is monoidal.
-When the tight category is also thin (`[Quiver.IsThin D]`), `looseEquivEndMonoidal` and
-`cellEquivEndMonoidal` identify all loose arrows and all cells (with arbitrary tight frames)
-of `D` with the objects and morphisms of `EndMonoidal`.
+The first comparison connects to Mathlib's
+`MonoidalSingleObj.endMonoidalStarFunctorEquivalence`, which recovers `C` from the endomorphisms
+of `MonoidalSingleObj.star C` and has a monoidal forward functor.
+With only `[Unique D]`, `looseEquivEndMonoidal` identifies all loose arrows of `D` with objects
+of `EndMonoidal`. When the tight category is also thin (`[Quiver.IsThin D]`),
+`cellEquivEndMonoidal` identifies all cells, with arbitrary tight frames, with its morphisms.
 
 Finally, discreteness (thinness) of the tight category is essential: on the one-object category
 `CategoryTheory.SingleObj M` of a monoid `M` with a non-identity element (such as `M = ℕ`),
@@ -52,6 +53,65 @@ namespace TauCeti
 
 open CategoryTheory PseudoDoubleCategoryStruct LooseBicat
 open scoped PseudoDoubleCategoryStruct MonoidalCategory
+
+/-! ### The monoidal category of loose endomorphisms -/
+
+namespace LooseBicat
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+open scoped MonoidalCategory
+
+variable {a : D}
+
+/-- The tensor unit of the loose endomorphism category is the loose identity. -/
+theorem endMonoidal_tensorUnit (a : D) :
+    (𝟙_ (EndMonoidal (⟨a⟩ : LooseBicat D))) = looseId a :=
+  (rfl)
+
+/-- Tensoring loose endomorphisms is loose composition. -/
+theorem endMonoidal_tensorObj (m n : EndMonoidal (⟨a⟩ : LooseBicat D)) :
+    m ⊗ n = m ⊙ n :=
+  (rfl)
+
+/-- Tensoring globular cells is loose composition of cells. -/
+theorem endMonoidal_tensorHom {m₁ m₂ n₁ n₂ : EndMonoidal (⟨a⟩ : LooseBicat D)}
+    (α : m₁ ⟶ m₂) (β : n₁ ⟶ n₂) :
+    α ⊗ₘ β = hcomp α β :=
+  (MonoidalCategory.tensorHom_def α β).trans
+    (Globular.hcomp_eq_whiskerRight_comp_whiskerLeft α β).symm
+
+/-- The monoidal left unitor is the loose left unitor. -/
+theorem endMonoidal_leftUnitor_hom (m : EndMonoidal (⟨a⟩ : LooseBicat D)) :
+    (λ_ m).hom = leftUnitor m :=
+  LooseBicat.leftUnitor_hom m
+
+/-- The inverse monoidal left unitor is the inverse loose left unitor. -/
+theorem endMonoidal_leftUnitor_inv (m : EndMonoidal (⟨a⟩ : LooseBicat D)) :
+    (λ_ m).inv = leftUnitorInv m :=
+  LooseBicat.leftUnitor_inv m
+
+/-- The monoidal right unitor is the loose right unitor. -/
+theorem endMonoidal_rightUnitor_hom (m : EndMonoidal (⟨a⟩ : LooseBicat D)) :
+    (ρ_ m).hom = rightUnitor m :=
+  LooseBicat.rightUnitor_hom m
+
+/-- The inverse monoidal right unitor is the inverse loose right unitor. -/
+theorem endMonoidal_rightUnitor_inv (m : EndMonoidal (⟨a⟩ : LooseBicat D)) :
+    (ρ_ m).inv = rightUnitorInv m :=
+  LooseBicat.rightUnitor_inv m
+
+/-- The monoidal associator is the loose associator. -/
+theorem endMonoidal_associator_hom (m n p : EndMonoidal (⟨a⟩ : LooseBicat D)) :
+    (α_ m n p).hom = associator m n p :=
+  LooseBicat.associator_hom m n p
+
+/-- The inverse monoidal associator is the inverse loose associator. -/
+theorem endMonoidal_associator_inv (m n p : EndMonoidal (⟨a⟩ : LooseBicat D)) :
+    (α_ m n p).inv = associatorInv m n p :=
+  LooseBicat.associator_inv m n p
+
+end LooseBicat
 
 /-! ### From a monoidal category to a pseudo double category -/
 
@@ -328,6 +388,8 @@ theorem ofMonoidalSingleObj_map₂ {a b : MonoidalSingleObj C} {m n : a ⟶ b} (
     (ofMonoidalSingleObj.{u} C).map₂ α = α :=
   (rfl)
 
+/-- The strict pseudofunctors to and from `MonoidalSingleObj C` compose to the identity on
+`LooseBicat (MonoidalDouble C)`. -/
 @[simp]
 theorem toMonoidalSingleObj_comp_ofMonoidalSingleObj :
     (toMonoidalSingleObj.{u} C).comp (ofMonoidalSingleObj.{u} C) = StrictPseudofunctor.id _ :=
@@ -335,65 +397,12 @@ theorem toMonoidalSingleObj_comp_ofMonoidalSingleObj :
   StrictPseudofunctor.hext (fun a ↦ congrArg LooseBicat.mk (Unique.eq_default a.obj).symm)
     (fun _ ↦ .rfl) (fun _ ↦ by simp; rfl)
 
+/-- The strict pseudofunctors from and to `MonoidalSingleObj C` compose to its identity. -/
 @[simp]
 theorem ofMonoidalSingleObj_comp_toMonoidalSingleObj :
     (ofMonoidalSingleObj.{u} C).comp (toMonoidalSingleObj.{u} C) = StrictPseudofunctor.id _ :=
   -- Projection equations leave reflexive HEq goals: both maps retain the underlying cell.
   StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ .rfl) (fun _ ↦ by simp; rfl)
-
-/-- The monoidal functor from the endomorphism monoidal category of the unique object of
-`LooseBicat (MonoidalDouble C)` back to `C`. -/
-@[expose, simps]
-def endMonoidalFunctor :
-    EndMonoidal (⟨star C⟩ : LooseBicat (MonoidalDouble.{u} C)) ⥤ C where
-  obj X := X
-  map f := f
-  map_id X := LooseHom.id_def (a := star C) (b := star C) X
-  map_comp f g := LooseHom.comp_def (a := star C) (b := star C) f g
-
-/-- The identity-on-morphisms comparison preserves the tensor product and unit. -/
-instance : (endMonoidalFunctor.{u} C).Monoidal :=
-  Functor.CoreMonoidal.toMonoidal
-    { εIso := Iso.refl _
-      μIso := fun _ _ ↦ Iso.refl _
-      μIso_hom_natural_left := fun f X' ↦ by
-        simp [endMonoidalFunctor, LooseBicat.whiskerRight_def, Globular.whiskerRight_def,
-          MonoidalCategory.tensorHom_id]
-      μIso_hom_natural_right := fun X' f ↦ by
-        simp [endMonoidalFunctor, LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def,
-          MonoidalCategory.id_tensorHom]
-      associativity := fun X Y Z ↦ by
-        simp [endMonoidalFunctor, LooseBicat.associator_hom]
-      left_unitality := fun X ↦ by
-        simp [endMonoidalFunctor, LooseBicat.leftUnitor_hom]
-      right_unitality := fun X ↦ by
-        simp [endMonoidalFunctor, LooseBicat.rightUnitor_hom] }
-
-@[simp]
-theorem endMonoidalFunctor_ε : Functor.LaxMonoidal.ε (endMonoidalFunctor.{u} C) = 𝟙 _ :=
-  rfl
-
-@[simp]
-theorem endMonoidalFunctor_μ
-    (X Y : EndMonoidal (⟨star C⟩ : LooseBicat (MonoidalDouble.{u} C))) :
-    Functor.LaxMonoidal.μ (endMonoidalFunctor.{u} C) X Y = 𝟙 _ :=
-  rfl
-
-/-- The equivalence of categories identifying `EndMonoidal` of the unique object of
-`LooseBicat (MonoidalDouble C)` with `C`. -/
-@[expose, simps]
-def endMonoidalEquivalence :
-    EndMonoidal (⟨star C⟩ : LooseBicat (MonoidalDouble.{u} C)) ≌ C where
-  functor := endMonoidalFunctor.{u} C
-  inverse :=
-    { obj X := X
-      map f := f
-      map_id X := (LooseHom.id_def (a := star C) (b := star C) X).symm
-      map_comp f g := (LooseHom.comp_def (a := star C) (b := star C) f g).symm }
-  unitIso := Iso.refl _
-  counitIso := Iso.refl _
-  functor_unitIso_comp X := by
-    simp [endMonoidalFunctor, LooseHom.id_def (a := star C) (b := star C) (X : C)]
 
 end SingleObjComparison
 
@@ -452,22 +461,19 @@ theorem globularEquivEndMonoidal_default {m n : Loose (default : D) default}
     globularEquivEndMonoidal m n α = α :=
   (rfl)
 
+-- Anchor the target bicategory's unique object without repeating its dependent type.
+local notation "endMonoidalStar" =>
+  LooseBicat.mk (MonoidalDouble.star (EndMonoidal (LooseBicat.mk (default : D))))
+
 /-- Compatibility of `globularEquivEndMonoidal` with left whiskering. -/
 theorem globularEquivEndMonoidal_whiskerLeft {a b c : LooseBicat D}
     (m : a ⟶ b) {n n' : b ⟶ c} (α : n ⟶ n') :
     globularEquivEndMonoidal (m ≫ n) (m ≫ n') (Bicategory.whiskerLeft m α) =
-      @eqToHom ((⟨MonoidalDouble.star (EndMonoidal (⟨default⟩ : LooseBicat D))⟩ :
-          LooseBicat (MonoidalDouble.{u} (EndMonoidal (⟨default⟩ : LooseBicat D)))) ⟶
-          ⟨MonoidalDouble.star _⟩) _ _ _
+      @eqToHom (endMonoidalStar ⟶ endMonoidalStar) _ _ _
           (by rw [LooseBicat.comp_def]; exact looseEquivEndMonoidal_looseComp m n) ≫
-        Bicategory.whiskerLeft
-          (a := (⟨MonoidalDouble.star (EndMonoidal (⟨default⟩ : LooseBicat D))⟩ :
-            LooseBicat (MonoidalDouble.{u} (EndMonoidal (⟨default⟩ : LooseBicat D)))))
-          (b := ⟨MonoidalDouble.star _⟩) (c := ⟨MonoidalDouble.star _⟩)
+        Bicategory.whiskerLeft (a := endMonoidalStar) (b := endMonoidalStar) (c := endMonoidalStar)
           (looseEquivEndMonoidal a.obj b.obj m) (globularEquivEndMonoidal n n' α) ≫
-          @eqToHom ((⟨MonoidalDouble.star (EndMonoidal (⟨default⟩ : LooseBicat D))⟩ :
-              LooseBicat (MonoidalDouble.{u} (EndMonoidal (⟨default⟩ : LooseBicat D)))) ⟶
-              ⟨MonoidalDouble.star _⟩) _ _ _
+          @eqToHom (endMonoidalStar ⟶ endMonoidalStar) _ _ _
             (by rw [LooseBicat.comp_def]; exact (looseEquivEndMonoidal_looseComp m n').symm) := by
   obtain ⟨xa⟩ := a; obtain ⟨xb⟩ := b; obtain ⟨xc⟩ := c
   obtain rfl := Unique.eq_default xa
@@ -478,13 +484,11 @@ theorem globularEquivEndMonoidal_whiskerLeft {a b c : LooseBicat D}
   simp only [globularEquivEndMonoidal_default,
     LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def]
   dsimp [looseEquivEndMonoidal]
-  rw [LooseBicat.whiskerLeft_def
-    (a := (⟨MonoidalDouble.star (EndMonoidal (⟨default⟩ : LooseBicat D))⟩ :
-      LooseBicat (MonoidalDouble.{u} (EndMonoidal (⟨default⟩ : LooseBicat D)))))
-    (b := ⟨MonoidalDouble.star _⟩) (c := ⟨MonoidalDouble.star _⟩) m α,
+  rw [LooseBicat.whiskerLeft_def (a := endMonoidalStar)
+    (b := endMonoidalStar) (c := endMonoidalStar) m α,
     Globular.whiskerLeft_def,
-    MonoidalDouble.hcomp_def.{u, w, x} (C := EndMonoidal (⟨default⟩ : LooseBicat D)),
-    MonoidalDouble.cellId_def.{u, w, x} (C := EndMonoidal (⟨default⟩ : LooseBicat D)),
+    MonoidalDouble.hcomp_def (C := EndMonoidal (⟨default⟩ : LooseBicat D)),
+    MonoidalDouble.cellId_def (C := EndMonoidal (⟨default⟩ : LooseBicat D)),
     endMonoidal_tensorHom (D := D) (a := default),
     LooseHom.id_def (a := (default : D)) (b := default)]
 
@@ -492,18 +496,11 @@ theorem globularEquivEndMonoidal_whiskerLeft {a b c : LooseBicat D}
 theorem globularEquivEndMonoidal_whiskerRight {a b c : LooseBicat D}
     {m m' : a ⟶ b} (α : m ⟶ m') (n : b ⟶ c) :
     globularEquivEndMonoidal (m ≫ n) (m' ≫ n) (Bicategory.whiskerRight α n) =
-      @eqToHom ((⟨MonoidalDouble.star (EndMonoidal (⟨default⟩ : LooseBicat D))⟩ :
-          LooseBicat (MonoidalDouble.{u} (EndMonoidal (⟨default⟩ : LooseBicat D)))) ⟶
-          ⟨MonoidalDouble.star _⟩) _ _ _
+      @eqToHom (endMonoidalStar ⟶ endMonoidalStar) _ _ _
           (by rw [LooseBicat.comp_def]; exact looseEquivEndMonoidal_looseComp m n) ≫
-        Bicategory.whiskerRight
-          (a := (⟨MonoidalDouble.star (EndMonoidal (⟨default⟩ : LooseBicat D))⟩ :
-            LooseBicat (MonoidalDouble.{u} (EndMonoidal (⟨default⟩ : LooseBicat D)))))
-          (b := ⟨MonoidalDouble.star _⟩) (c := ⟨MonoidalDouble.star _⟩)
+        Bicategory.whiskerRight (a := endMonoidalStar) (b := endMonoidalStar) (c := endMonoidalStar)
           (globularEquivEndMonoidal m m' α) (looseEquivEndMonoidal b.obj c.obj n) ≫
-          @eqToHom ((⟨MonoidalDouble.star (EndMonoidal (⟨default⟩ : LooseBicat D))⟩ :
-              LooseBicat (MonoidalDouble.{u} (EndMonoidal (⟨default⟩ : LooseBicat D)))) ⟶
-              ⟨MonoidalDouble.star _⟩) _ _ _
+          @eqToHom (endMonoidalStar ⟶ endMonoidalStar) _ _ _
             (by rw [LooseBicat.comp_def]; exact (looseEquivEndMonoidal_looseComp m' n).symm) := by
   obtain ⟨xa⟩ := a; obtain ⟨xb⟩ := b; obtain ⟨xc⟩ := c
   obtain rfl := Unique.eq_default xa
@@ -514,13 +511,11 @@ theorem globularEquivEndMonoidal_whiskerRight {a b c : LooseBicat D}
   simp only [globularEquivEndMonoidal_default,
     LooseBicat.whiskerRight_def, Globular.whiskerRight_def]
   dsimp [looseEquivEndMonoidal]
-  rw [LooseBicat.whiskerRight_def
-    (a := (⟨MonoidalDouble.star (EndMonoidal (⟨default⟩ : LooseBicat D))⟩ :
-      LooseBicat (MonoidalDouble.{u} (EndMonoidal (⟨default⟩ : LooseBicat D)))))
-    (b := ⟨MonoidalDouble.star _⟩) (c := ⟨MonoidalDouble.star _⟩) α n,
+  rw [LooseBicat.whiskerRight_def (a := endMonoidalStar)
+    (b := endMonoidalStar) (c := endMonoidalStar) α n,
     Globular.whiskerRight_def,
-    MonoidalDouble.hcomp_def.{u, w, x} (C := EndMonoidal (⟨default⟩ : LooseBicat D)),
-    MonoidalDouble.cellId_def.{u, w, x} (C := EndMonoidal (⟨default⟩ : LooseBicat D)),
+    MonoidalDouble.hcomp_def (C := EndMonoidal (⟨default⟩ : LooseBicat D)),
+    MonoidalDouble.cellId_def (C := EndMonoidal (⟨default⟩ : LooseBicat D)),
     endMonoidal_tensorHom (D := D) (a := default),
     LooseHom.id_def (a := (default : D)) (b := default)]
 
@@ -829,6 +824,8 @@ theorem ofMonoidalDoubleBicat_map₂
     (ofMonoidalDoubleBicat D).map₂ α = α :=
   (rfl)
 
+/-- For `[Unique D]`, the strict pseudofunctors to and from the monoidal double category
+compose to the identity on `LooseBicat D`. -/
 @[simp]
 theorem toMonoidalDoubleBicat_comp_ofMonoidalDoubleBicat :
     (toMonoidalDoubleBicat D).comp (ofMonoidalDoubleBicat D) = StrictPseudofunctor.id _ :=
@@ -851,6 +848,8 @@ theorem toMonoidalDoubleBicat_comp_ofMonoidalDoubleBicat :
         globularEquivEndMonoidal_default, StrictPseudofunctor.id_map₂]
       exact .rfl)
 
+/-- For `[Unique D]`, the reverse composite of the monoidal comparison strict
+pseudofunctors is the identity on the loose bicategory of its monoidal double category. -/
 @[simp]
 theorem ofMonoidalDoubleBicat_comp_toMonoidalDoubleBicat :
     (ofMonoidalDoubleBicat D).comp (toMonoidalDoubleBicat D) = StrictPseudofunctor.id _ :=
@@ -909,7 +908,7 @@ instance : Category.{u} (SingleObjDiag M) where
   id a := 𝟙 a.obj
   comp f g := f ≫ g
 
-/-- Every boundary has one cell, so all pseudo double category laws hold. -/
+/-- Pseudo double category data with a unique loose arrow and a `PUnit` cell at every boundary. -/
 instance : PseudoDoubleCategoryStruct.{0, u, 0, 0} (SingleObjFull M) where
   Loose _ _ := PUnit
   Cell _ _ _ _ := PUnit
@@ -947,7 +946,7 @@ instance : PseudoDoubleCategory.{0, u, 0, 0} (SingleObjFull M) where
   pentagon _ _ _ _ := rfl
   triangle _ _ := rfl
 
-/-- Equality of tight frames is preserved by composition and supplies all coherence cells. -/
+/-- Pseudo double category data with a unique loose arrow and cells `PLift (f = g)`. -/
 instance : PseudoDoubleCategoryStruct.{0, u, 0, 0} (SingleObjDiag M) where
   Loose _ _ := PUnit
   Cell _ _ f g := PLift (f = g)
@@ -1044,9 +1043,9 @@ theorem singleObjDiag_cell_isEmpty_of_ne
       PUnit.unit PUnit.unit f (𝟙 (⟨SingleObj.star M⟩ : SingleObjDiag M))) :=
   ⟨fun α ↦ hf α.down⟩
 
-/-- When `M` has a non-identity element `f`, `SingleObjFull M` and `SingleObjDiag M` have
-monoidally equivalent globular `EndMonoidal` categories, but the cell types over
-the frame `(f, 𝟙)` admit no bijection: the former is nonempty and the latter empty. -/
+/-- For a non-identity tight arrow `f`, the cell types over `(f, 𝟙)` in `SingleObjFull M`
+and `SingleObjDiag M` admit no bijection: the former is nonempty and the latter empty.
+See `singleObjFullDiagEndEquivalence` for the monoidal equivalence of their globular categories. -/
 theorem isEmpty_cell_equiv_singleObjFull_singleObjDiag
     {f : SingleObj.star M ⟶ SingleObj.star M} (hf : f ≠ 𝟙 _) :
     IsEmpty (Cell (D := SingleObjFull M)

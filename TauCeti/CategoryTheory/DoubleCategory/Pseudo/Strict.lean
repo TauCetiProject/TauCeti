@@ -65,7 +65,7 @@ and the left unitor, right unitor, and associator cells are `eqToHom` in the glo
 hom-categories. -/
 class Strict (D : Type u) [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D] : Prop where
   /-- Loose identities are strict left units for loose composition. -/
-  looseId_comp : ∀ {a b : D} (m : Loose a b), looseId a ⊙ m = m := by cat_disch
+  looseId_looseComp : ∀ {a b : D} (m : Loose a b), looseId a ⊙ m = m := by cat_disch
   /-- Loose identities are strict right units for loose composition. -/
   looseComp_id : ∀ {a b : D} (m : Loose a b), m ⊙ looseId b = m := by cat_disch
   /-- Loose composition is strictly associative. -/
@@ -73,7 +73,7 @@ class Strict (D : Type u) [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
     (m ⊙ n) ⊙ p = m ⊙ (n ⊙ p) := by cat_disch
   /-- The left unitor is the equality morphism in `LooseHom`. -/
   leftUnitor_eqToHom : ∀ {a b : D} (m : Loose a b),
-    leftUnitor m = eqToHom (C := LooseHom a b) (looseId_comp m) := by cat_disch
+    leftUnitor m = eqToHom (C := LooseHom a b) (looseId_looseComp m) := by cat_disch
   /-- The right unitor is the equality morphism in `LooseHom`. -/
   rightUnitor_eqToHom : ∀ {a b : D} (m : Loose a b),
     rightUnitor m = eqToHom (C := LooseHom a b) (looseComp_id m) := by cat_disch
@@ -88,7 +88,7 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
 /-- In a strict pseudo double category the left unitor is the equality isomorphism. -/
 theorem leftUnitorIso_toIso_eq_eqToIso {a b : D} (m : Loose a b) :
-    (leftUnitorIso m).toIso = eqToIso (C := LooseHom a b) (Strict.looseId_comp m) :=
+    (leftUnitorIso m).toIso = eqToIso (C := LooseHom a b) (Strict.looseId_looseComp m) :=
   Iso.ext (by simp [Strict.leftUnitor_eqToHom])
 
 /-- In a strict pseudo double category the right unitor is the equality isomorphism. -/
@@ -106,7 +106,7 @@ namespace Strict
 
 @[simp]
 theorem leftUnitorInv_eqToHom {a b : D} (m : Loose a b) :
-    leftUnitorInv m = eqToHom (C := LooseHom a b) (Strict.looseId_comp m).symm := by
+    leftUnitorInv m = eqToHom (C := LooseHom a b) (Strict.looseId_looseComp m).symm := by
   simpa using congrArg Iso.inv (leftUnitorIso_toIso_eq_eqToIso m)
 
 @[simp]
@@ -132,7 +132,7 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 /-- The loose bicategory of a strict pseudo double category is strict. -/
 instance LooseBicat.strict [PseudoDoubleCategory.Strict D] :
     Bicategory.Strict (LooseBicat D) where
-  id_comp m := PseudoDoubleCategory.Strict.looseId_comp m
+  id_comp m := PseudoDoubleCategory.Strict.looseId_looseComp m
   comp_id m := PseudoDoubleCategory.Strict.looseComp_id m
   assoc m n p := PseudoDoubleCategory.Strict.looseComp_assoc m n p
   leftUnitor_eqToIso m := PseudoDoubleCategory.leftUnitorIso_toIso_eq_eqToIso m
@@ -142,7 +142,7 @@ instance LooseBicat.strict [PseudoDoubleCategory.Strict D] :
 /-- A pseudo double category whose loose bicategory is strict is itself strict. -/
 theorem PseudoDoubleCategory.Strict.of_looseBicat [Bicategory.Strict (LooseBicat D)] :
     PseudoDoubleCategory.Strict D where
-  looseId_comp {a b} m :=
+  looseId_looseComp {a b} m :=
     Bicategory.Strict.id_comp (a := (⟨a⟩ : LooseBicat D)) (b := (⟨b⟩ : LooseBicat D)) m
   looseComp_id {a b} m :=
     Bicategory.Strict.comp_id (a := (⟨a⟩ : LooseBicat D)) (b := (⟨b⟩ : LooseBicat D)) m
@@ -184,7 +184,7 @@ def looseCategory : Category.{w} D where
   Hom := Loose
   id := looseId
   comp := looseComp
-  id_comp := looseId_comp
+  id_comp := looseId_looseComp
   comp_id := looseComp_id
   assoc := looseComp_assoc
 
@@ -528,7 +528,7 @@ theorem vIdCast_eq_eqToHom {a b : OfStrictDouble S} {p q : Loose a b} (h : p = q
 
 /-- The pseudo double category associated to a strict double category is strict. -/
 instance : PseudoDoubleCategory.Strict (OfStrictDouble S) where
-  looseId_comp m := Category.id_comp (self := H) m
+  looseId_looseComp m := Category.id_comp (self := H) m
   looseComp_id m := Category.comp_id (self := H) m
   looseComp_assoc m n p := Category.assoc (self := H) m n p
   leftUnitor_eqToHom m := vIdCast_eq_eqToHom (Category.id_comp (self := H) m)
@@ -588,8 +588,8 @@ theorem strictDoubleIso_hom_obj (a : O) : (strictDoubleIso S).hom.obj a = ⟨a�
 theorem strictDoubleIso_inv_obj (a : OfStrictDouble S) : (strictDoubleIso S).inv.obj a = a.obj :=
   (rfl)
 
-/-- The identity equivalence between `LooseBicat (OfStrictDouble S)` and the horizontal globular
-bicategory `S.HorizontalBicategory`, in the forward direction. -/
+/-- The identity-on-data strict pseudofunctor from `LooseBicat (OfStrictDouble S)` to the
+horizontal globular bicategory `S.HorizontalBicategory`. -/
 @[expose]
 def toHorizontalBicategory :
     StrictPseudofunctor (LooseBicat (OfStrictDouble S)) S.HorizontalBicategory :=
@@ -614,8 +614,8 @@ def toHorizontalBicategory :
       apply StrictDoubleCategory.HorizontalGlobular.hom_ext
       simp [LooseBicat.whiskerRight_def, Globular.whiskerRight_def] }
 
-/-- The identity equivalence between `S.HorizontalBicategory` and `LooseBicat (OfStrictDouble S)`,
-in the reverse direction. -/
+/-- The identity-on-data strict pseudofunctor from `S.HorizontalBicategory` to
+`LooseBicat (OfStrictDouble S)`. -/
 @[expose]
 def ofHorizontalBicategory :
     StrictPseudofunctor S.HorizontalBicategory (LooseBicat (OfStrictDouble S)) :=
@@ -665,12 +665,15 @@ theorem ofHorizontalBicategory_map₂ {a b : S.HorizontalBicategory} {m n : a �
     (ofHorizontalBicategory S).map₂ α = α.cell :=
   (rfl)
 
+/-- The strict pseudofunctors to and from the horizontal bicategory compose to the
+identity on `LooseBicat (OfStrictDouble S)`. -/
 @[simp]
 theorem toHorizontalBicategory_comp_ofHorizontalBicategory :
     (toHorizontalBicategory S).comp (ofHorizontalBicategory S) = StrictPseudofunctor.id _ :=
   -- Projection equations leave reflexive HEq goals: both maps retain the underlying cell.
   StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ .rfl) (fun _ ↦ by simp; rfl)
 
+/-- The strict pseudofunctors from and to the horizontal bicategory compose to its identity. -/
 @[simp]
 theorem ofHorizontalBicategory_comp_toHorizontalBicategory :
     (ofHorizontalBicategory S).comp (toHorizontalBicategory S) = StrictPseudofunctor.id _ :=
@@ -723,12 +726,16 @@ theorem PseudoDoubleCategory.Strict.ofStrictDoubleFunctor_map
     (PseudoDoubleCategory.Strict.ofStrictDoubleFunctor D).map f = f :=
   rfl
 
+/-- For a strict pseudo double category `D`, the tight-category comparison functors
+compose to the identity on `D`. -/
 @[simp]
 theorem PseudoDoubleCategory.Strict.toOfStrictDoubleFunctor_comp_ofStrictDoubleFunctor :
     PseudoDoubleCategory.Strict.toOfStrictDoubleFunctor D ⋙
       PseudoDoubleCategory.Strict.ofStrictDoubleFunctor D = 𝟭 D :=
   rfl
 
+/-- For a strict pseudo double category `D`, the reverse tight-category comparison
+composite is the identity on `OfStrictDouble (toStrictDoubleCategory D)`. -/
 @[simp]
 theorem PseudoDoubleCategory.Strict.ofStrictDoubleFunctor_comp_toOfStrictDoubleFunctor :
     PseudoDoubleCategory.Strict.ofStrictDoubleFunctor D ⋙
@@ -782,26 +789,26 @@ theorem PseudoDoubleCategory.Strict.ofStrictDouble_whiskerLeft
     {a b c : OfStrictDouble (PseudoDoubleCategory.Strict.toStrictDoubleCategory D)}
     (m : Loose a b) {n n' : Loose b c} (α : Globular n n') :
     Globular.whiskerLeft m α =
-      Globular.whiskerLeft (D := D) (m : Loose a.obj b.obj) (α : Globular (D := D) n n') :=
-  (Globular.whiskerLeft_def m α).trans
-    ((OfStrictDouble.hcomp_def (cellId m) α).trans
-      ((congrArg (fun x ↦ (PseudoDoubleCategory.Strict.toStrictDoubleCategory D).hComp x α)
-        (OfStrictDouble.cellId_def m)).trans
-        ((PseudoDoubleCategory.Strict.toStrictDoubleCategory_hComp D (cellId (D := D) m) α).trans
-          (Globular.whiskerLeft_def (D := D) (m : Loose a.obj b.obj) α).symm)))
+      Globular.whiskerLeft (D := D) (m : Loose a.obj b.obj) (α : Globular (D := D) n n') := by
+  refine (Globular.whiskerLeft_def m α).trans ?_
+  refine (OfStrictDouble.hcomp_def (cellId m) α).trans ?_
+  refine (congrArg (fun x ↦ (PseudoDoubleCategory.Strict.toStrictDoubleCategory D).hComp x α)
+    (OfStrictDouble.cellId_def m)).trans ?_
+  refine (PseudoDoubleCategory.Strict.toStrictDoubleCategory_hComp D (cellId (D := D) m) α).trans ?_
+  exact (Globular.whiskerLeft_def (D := D) m α).symm
 
 @[simp]
 theorem PseudoDoubleCategory.Strict.ofStrictDouble_whiskerRight
     {a b c : OfStrictDouble (PseudoDoubleCategory.Strict.toStrictDoubleCategory D)}
     {m m' : Loose a b} (α : Globular m m') (n : Loose b c) :
     Globular.whiskerRight α n =
-      Globular.whiskerRight (D := D) (α : Globular (D := D) m m') (n : Loose b.obj c.obj) :=
-  (Globular.whiskerRight_def α n).trans
-    ((OfStrictDouble.hcomp_def α (cellId n)).trans
-      ((congrArg (fun x ↦ (PseudoDoubleCategory.Strict.toStrictDoubleCategory D).hComp α x)
-        (OfStrictDouble.cellId_def n)).trans
-        ((PseudoDoubleCategory.Strict.toStrictDoubleCategory_hComp D α (cellId (D := D) n)).trans
-          (Globular.whiskerRight_def (D := D) α (n : Loose b.obj c.obj)).symm)))
+      Globular.whiskerRight (D := D) (α : Globular (D := D) m m') (n : Loose b.obj c.obj) := by
+  refine (Globular.whiskerRight_def α n).trans ?_
+  refine (OfStrictDouble.hcomp_def α (cellId n)).trans ?_
+  refine (congrArg (fun x ↦ (PseudoDoubleCategory.Strict.toStrictDoubleCategory D).hComp α x)
+    (OfStrictDouble.cellId_def n)).trans ?_
+  refine (PseudoDoubleCategory.Strict.toStrictDoubleCategory_hComp D α (cellId (D := D) n)).trans ?_
+  exact (Globular.whiskerRight_def (D := D) α n).symm
 
 @[simp]
 theorem PseudoDoubleCategory.Strict.ofStrictDouble_leftUnitor
@@ -961,6 +968,8 @@ theorem PseudoDoubleCategory.Strict.ofStrictDoubleBicat_map₂
     (PseudoDoubleCategory.Strict.ofStrictDoubleBicat D).map₂ α = α :=
   (rfl)
 
+/-- For a strict pseudo double category `D`, the comparison strict pseudofunctors
+compose to the identity on `LooseBicat D`. -/
 @[simp]
 theorem PseudoDoubleCategory.Strict.toOfStrictDoubleBicat_comp_ofStrictDoubleBicat :
     (PseudoDoubleCategory.Strict.toOfStrictDoubleBicat D).comp
@@ -968,6 +977,8 @@ theorem PseudoDoubleCategory.Strict.toOfStrictDoubleBicat_comp_ofStrictDoubleBic
   -- Projection equations leave reflexive HEq goals: both maps retain the underlying cell.
   StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ .rfl) (fun _ ↦ by simp; rfl)
 
+/-- For a strict pseudo double category `D`, the reverse comparison composite is the
+identity on `LooseBicat (OfStrictDouble (toStrictDoubleCategory D))`. -/
 @[simp]
 theorem PseudoDoubleCategory.Strict.ofStrictDoubleBicat_comp_toOfStrictDoubleBicat :
     (PseudoDoubleCategory.Strict.ofStrictDoubleBicat D).comp
@@ -1069,6 +1080,8 @@ theorem ofLocallyDiscrete_map {a b : LocallyDiscrete C} (f : a ⟶ b) :
     (ofLocallyDiscrete C).map f = f.as :=
   (rfl)
 
+/-- The strict pseudofunctors to and from `LocallyDiscrete C` compose to the identity
+on the loose bicategory of commutative squares. -/
 @[simp]
 theorem toLocallyDiscrete_comp_ofLocallyDiscrete :
     (toLocallyDiscrete C).comp (ofLocallyDiscrete C) = StrictPseudofunctor.id _ :=
@@ -1077,6 +1090,7 @@ theorem toLocallyDiscrete_comp_ofLocallyDiscrete :
     simp only [StrictPseudofunctor.comp_map₂, StrictPseudofunctor.id_map₂]
     exact heq_of_eq (Subsingleton.elim _ _))
 
+/-- The strict pseudofunctors from and to `LocallyDiscrete C` compose to its identity. -/
 @[simp]
 theorem ofLocallyDiscrete_comp_toLocallyDiscrete :
     (ofLocallyDiscrete C).comp (toLocallyDiscrete C) = StrictPseudofunctor.id _ :=
