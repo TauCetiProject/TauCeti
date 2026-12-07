@@ -33,7 +33,8 @@ the asymptotic analysis of their ends.
   (`TauCeti.Floer.exists_forall_realChart_add_mul_positiveEndChart_eq_zero`).
 * The end chart of `0` moved by `A` is the end lift `z ↦ c + a φ₀(z)` of the input end with centre
   `c` and scale `a` (`TauCeti.Floer.realChart_add_mul_endChart_zero`,
-  `TauCeti.Floer.realChart_add_mul_positiveEndChart_zero`).
+  `TauCeti.Floer.realChart_add_mul_positiveEndChart_zero`, and as maps
+  `TauCeti.Floer.realChart_add_mul_comp_positiveEndChart_zero`).
 * The moved positive end chart `A ∘ φ'_q` is holomorphic
   (`TauCeti.Floer.isComplexLinearMap_fderiv_realChart_add_mul_comp_positiveEndChart`), with
   Jacobian `4π² |z - (c + a c_q)|²` at the point `z` it reaches, where `c_q` is the centre of `q`
@@ -156,6 +157,13 @@ theorem realChart_add_mul_positiveEndChart_zero (c a : ℂ) (ζ : ℝ × ℝ) :
     realChart (fun w ↦ c + a * w) (positiveEndChart .zero ζ) =
       realChart (fun z ↦ c + a * Puncture.zero.cylindricalEndLift z) ζ := by
   rw [positiveEndChart_apply, Puncture.endSign_zero, one_smul, realChart_add_mul_endChart_zero]
+
+/-- The positive end chart of `0` moved by `w ↦ c + a w` is the end lift `z ↦ c + a φ₀(z)` of the
+input end with centre `c` and scale `a`, as maps. -/
+theorem realChart_add_mul_comp_positiveEndChart_zero (c a : ℂ) :
+    (realChart fun w ↦ c + a * w) ∘ positiveEndChart .zero =
+      realChart fun z ↦ c + a * Puncture.zero.cylindricalEndLift z :=
+  funext (realChart_add_mul_positiveEndChart_zero c a)
 
 /-- The derivative of the moved positive end chart `A ∘ φ'_q`, `A(w) = c + a w`, is that of `A`
 at `φ'_q(ζ)` after that of `φ'_q`. -/

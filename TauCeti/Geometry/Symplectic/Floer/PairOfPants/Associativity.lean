@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.AssociativityPath
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 
 /-!
@@ -42,7 +43,11 @@ stated, and `N`, `N'` are the neck data of the two compositions
   `TauCeti.Floer.associativityPerturbation_cylindricalEndLift_inf_of_le`), and exactly `H_i(t) dt`
   and `Hout(t) dt` beyond the height `2`
   (`TauCeti.Floer.associativityPerturbation_cylindricalEndLift_of_two_le`,
-  `TauCeti.Floer.associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two`); there the neck
+  `TauCeti.Floer.associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two`), that is,
+  `H_i(t)` and `Hout(t)` times the angular forms of the ends `0` and `∞`, read through the affine
+  maps `w ↦ c_i + a_i w` of the input ends
+  (`TauCeti.Floer.associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm`,
+  `TauCeti.Floer.associativityPerturbation_eq_smul_endAngularForm_inf`); there the neck
   data vanish, and the family is the datum `Σ_τ` of the moving input ends on the part `s > 0` of
   every input end and the part `s ≤ -1` of the output end
   (`associativityPerturbation_add_mul_cylindricalEndLift_eq_puncturedSpherePerturbation`,
@@ -356,6 +361,45 @@ theorem associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two (hL : 2 <
         (deriv inf.cylindricalEndLift z * w) = w.im * Hout z.im x := by
   rw [associativityPerturbation_cylindricalEndLift_inf_of_le hL τ hHout (by linarith) x w,
     Real.smoothTransition.one_of_one_le (by linarith), one_mul]
+
+/-- **The associativity family on an input end, in angular form.** For `L > 2` and every `τ`, at a
+point `w` beyond the height `2` of the end `0`, the datum `w ↦ K_τ(c_i + a_i w) ∘ (a_i ·)` of the
+input end `i`, read through the affine map `w ↦ c_i + a_i w` of the configuration at `τ`, is
+`H_i(t(w))` times the angular form of the end `0`. -/
+theorem associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm (hL : 2 < L) (τ : ℝ)
+    {i : Fin 3} (hH : Periodic (H i) 1) {w : ℂ} (hw : 2 ≤ zero.endSign * (zero.endCoord w).re)
+    (y : M) :
+    (associativityPerturbation H Hout G G' L τ
+        (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
+          associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * w) y).comp
+        (ContinuousLinearMap.mul ℝ ℂ (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i)) =
+      H i (zero.endCoord w).im y • zero.endAngularForm w :=
+  comp_mul_eq_smul_endAngularForm
+    (fun z x v hz ↦ associativityPerturbation_cylindricalEndLift_of_two_le hL τ hH
+      (by simpa using hz) x v)
+    (fun hw0 ↦ by
+      rw [hw0, re_endCoord_endCenter, mul_zero] at hw
+      linarith) hw y
+
+/-- **The associativity family on the output end, in angular form.** For `L > 2` and every `τ`,
+at a point `w` beyond the height `2` of the end `∞`, the datum `K_τ(w)` is `Hout(t(w))` times the
+angular form of the end `∞`. -/
+theorem associativityPerturbation_eq_smul_endAngularForm_inf (hL : 2 < L) (τ : ℝ)
+    (hHout : Periodic Hout 1) {w : ℂ} (hw : 2 ≤ inf.endSign * (inf.endCoord w).re) (y : M) :
+    associativityPerturbation H Hout G G' L τ w y =
+      Hout (inf.endCoord w).im y • inf.endAngularForm w := by
+  have h := comp_mul_eq_smul_endAngularForm (K := associativityPerturbation H Hout G G' L τ)
+    (q := inf) (c := 0) (a := 1) (Hq := Hout)
+    (fun z x v hz ↦ by
+      rw [endSign_inf, neg_one_mul] at hz
+      simpa using associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two hL τ hHout
+        (by linarith) x v)
+    (fun hw0 ↦ by
+      rw [hw0, re_endCoord_endCenter, mul_zero] at hw
+      linarith) hw y
+  rw [← h]
+  ext v
+  simp
 
 /-- **On the input ends the family is the datum of the moving input ends.** For `L > 2` and every
 `τ`, on the part `s > 0` of the input end `i` of the configuration at `τ`, the family is the datum
