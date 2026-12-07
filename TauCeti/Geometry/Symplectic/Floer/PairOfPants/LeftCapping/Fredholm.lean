@@ -68,7 +68,8 @@ core by `C ∫ ρ⁻¹ ‖D_u^* η‖²` with no term on the core on the right
 (`TauCeti.SymplecticForm.orthogonal_range_floerConformalSobolevOperator_capped_eq_bot`). Here `u`
 is any map regular enough for the cokernel to be represented by covector fields; it need not solve
 the Floer equation. This is the sense in which such an estimate, which is what gluing produces
-along pre-glued maps, expresses that `D_u` is onto.
+along pre-glued maps, expresses that `D_u` has dense range, so `D_u` is onto whenever its range is
+closed.
 
 The target is a symplectic vector space. The index of `D_u` is not computed here.
 
@@ -227,7 +228,7 @@ private theorem setIntegral_norm_sq_le_of_capped (hc₀ : 0 ≤ c) (hc₁ : c �
 
 /-! ### Cutoffs on the capped surface -/
 
-/-- **Cutoffs on the capped surface.** There is `M` such that for every large `n` there is a smooth
+/-- **Cutoffs on the capped surface.** There is `M` such that for every large `n` there is a `C²`
 cutoff `χ` with compact support in the capped surface, equal to `1` where the height
 `|w| + 2 / |w - 1|` of the plane minus the single center `1` is less than `n`, with
 `ρ^{-1/2} |dχ| ≤ M` where the height is at least `n` and `dχ = 0` at the other points of the
