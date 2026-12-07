@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Basic
-public import Mathlib.Algebra.Group.Pi.Basic
 
 /-!
 # Bi-invariant functions on a group
