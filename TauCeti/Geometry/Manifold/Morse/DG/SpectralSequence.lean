@@ -71,16 +71,6 @@ namespace TauCeti
 
 open MooreReplacement
 
-/-- The indices lie between `0` and `n` when `q` has index `0` and all other generators have index
-`n`. -/
-private theorem zero_le_and_le {P : Type*} {ind : P → ℤ} {q : P} {n : ℕ} (hq₀ : ind q = 0)
-    (hind : ∀ x, x ≠ q → ind x = n) (x : P) : 0 ≤ ind x ∧ ind x ≤ n := by
-  by_cases hx : x = q
-  · rw [hx, hq₀]
-    omega
-  · rw [hind x hx]
-    omega
-
 namespace IsAdaptedPseudoGradient
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -133,20 +123,12 @@ theorem morseBrownModel_comparison_mem_pathFromChainSkeleton (hq : ∀ y, f q �
     refine Submodule.smul_mem _ _
       (cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn ?_)
     rintro _ ⟨t, rfl⟩
-    rw [mem_preimageSkeleton_iff, hq₀, show ((0 : ℤ) + 1).toNat = 1 by omega]
+    rw [mem_preimageSkeleton_iff, hq₀, zero_add, Int.toNat_one]
     convert hy₀
     simp [MoorePathFrom.endpoint_apply]
-  · rw [hind x hx, preimageSkeleton_def, show ((n : ℤ) + 1).toNat = n + 1 by omega, hWn,
+  · rw [hind x hx, preimageSkeleton_def, Int.toNat_natCast_add_one, hWn,
       preimage_univ, cubicalChainModuleSupportedIn_univ]
     exact Submodule.mem_top
-
-omit [T2Space Y] in
-/-- The cocycle of the Morse Brown model is one-sided: its entries vanish from a critical point to
-one of the same or a higher index. -/
-theorem morseBrownModel_cocycle_m_eq_zero {x y : criticalPoints 𝓘(ℝ, E) f}
-    (hxy : ind x ≤ ind y) : (hX.morseBrownModel h hf hc hdense hθ K Γ hε).cocycle.m x y = 0 := by
-  rw [morseBrownModel_cocycle, TwistingCocycle.toRowFinite_m]
-  exact (hX.barraudCorneaCocycle hf hdense hθ hc S).m_eq_zero_of_le hxy
 
 /-! ### The stages -/
 
@@ -154,11 +136,11 @@ variable {Z : Type} [TopologicalSpace Z] (p : C(Z, Y))
 
 /-- **The stages below `0`**: the stage of the index filtration and the chains over the preimage of
 the stage of the skeletal filtration both vanish. -/
-private theorem isStageBoundary_of_neg (hq₀ : ind q = 0) (hind : ∀ x, x ≠ q → ind x = n) {s : ℤ}
-    (hs : s < 0) : (hX.morseBrownModel h hf hc hdense hθ K Γ hε).IsStageBoundary W p s := by
-  refine fun u hu w hw _ _ ↦ ?_
+private theorem isStageBoundary_of_neg (hind₀ : ∀ x, 0 ≤ ind x) {s : ℤ} (hs : s < 0) :
+    (hX.morseBrownModel h hf hc hdense hθ K Γ hε).IsStageBoundary W p s := by
+  refine (BrownModel.isStageBoundary_iff W _ p).2 fun u hu w hw _ _ ↦ ?_
   have hu0 : u = 0 := Finsupp.ext fun x ↦ (mem_rowFiniteIndexFiltration_iff ind).1 hu x (by
-    have := zero_le_and_le hq₀ hind x
+    have := hind₀ x
     omega)
   rw [preimageSkeleton_eq_empty _ hs, cubicalChainModuleSupportedIn_empty,
     Submodule.mem_bot] at hw
@@ -169,8 +151,8 @@ omit [T2Space Y] in
 /-- A cycle in a stage `s < n` of the index filtration is a cycle of `C_*(F'_{y₀})` placed at the
 minimum, where the twisted differential is the differential. -/
 private theorem eq_single_and_coefficientDifferential_single (hq₀ : ind q = 0)
-    (hind : ∀ x, x ≠ q → ind x = n) {s : ℤ} (hsn : s < n) {u : criticalPoints 𝓘(ℝ, E) f →₀
-      cubicalChainModule (Fiber p y₀) (MooreLoopSpace Y y₀) R}
+    (hind : ∀ x, x ≠ q → ind x = n) (hind₀ : ∀ x, 0 ≤ ind x) {s : ℤ} (hsn : s < n)
+    {u : criticalPoints 𝓘(ℝ, E) f →₀ cubicalChainModule (Fiber p y₀) (MooreLoopSpace Y y₀) R}
     (hu : u ∈ rowFiniteIndexFiltration (R := R) ind s)
     (hdu : (hX.morseBrownModel h hf hc hdense hθ K Γ hε).cocycle.coefficientDifferential
       (cubicalChainModule_isDGRightModule (Fiber p y₀) (MooreLoopSpace Y y₀) R) u = 0) :
@@ -188,7 +170,7 @@ private theorem eq_single_and_coefficientDifferential_single (hq₀ : ind q = 0)
     rw [TwistingCocycle.toRowFinite_m]
     refine (hX.barraudCorneaCocycle hf hdense hθ hc S).m_eq_zero_of_le ?_
     rw [hq₀]
-    exact (zero_le_and_le hq₀ hind z).1
+    exact hind₀ z
   have hD (α : cubicalChainModule (Fiber p y₀) (MooreLoopSpace Y y₀) R) :=
     (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite
       |>.coefficientDifferential_single_of_forall_m_eq_zero
@@ -223,20 +205,21 @@ filtration are the chains over the preimage of `y₀`, and the comparison is the
 chain of the Latour cell of `q` times appending the constant path, a quasi-isomorphism when the
 augmentation is a unit. -/
 private theorem isStageBoundary_of_lt (hq : ∀ y, f q ≤ f y) (hq₀ : ind q = 0)
-    (hind : ∀ x, x ≠ q → ind x = n)
+    (hind : ∀ x, x ≠ q → ind x = n) (hind₀ : ∀ x, 0 ≤ ind x)
     (hskel : ∀ k : ℕ, 1 ≤ k → k ≤ n → (skeletonLT W (k : ℕ∞) : Set Y) = {y₀})
     (hΓ : IsUnit (NormalizedCubicalChain.augment _ R (Γ.chain q 0))) {s : ℤ} (hs₀ : 0 ≤ s)
     (hsn : s < n) : (hX.morseBrownModel h hf hc hdense hθ K Γ hε).IsStageBoundary W p s := by
-  refine fun u hu w hw hdu huw ↦ ?_
+  refine (BrownModel.isStageBoundary_iff W _ p).2 fun u hu w hw hdu huw ↦ ?_
   classical
   -- `u` is carried by the minimum, where the twisted differential is the differential.
   obtain ⟨hus, hD, hdα⟩ :=
-    hX.eq_single_and_coefficientDifferential_single h hf hc hdense hθ K Γ hε p hq₀ hind hsn hu hdu
+    hX.eq_single_and_coefficientDifferential_single h hf hc hdense hθ K Γ hε p hq₀ hind hind₀ hsn hu
+      hdu
   -- The stage of the skeletal filtration is the preimage of the zero-skeleton, the point `y₀`.
   have h1 : (skeletonLT W ((1 : ℕ) : ℕ∞) : Set Y) = {y₀} := hskel 1 le_rfl (by omega)
   have hpre : preimageSkeleton W (endpoint p) s = preimageSkeleton W (endpoint p) 0 := by
     rw [preimageSkeleton_def, preimageSkeleton_def, hskel ((s + 1).toNat) (by omega) (by omega),
-      show ((0 : ℤ) + 1).toNat = 1 by omega, h1]
+      zero_add, Int.toNat_one, h1]
   have hz (j : cell W 0) : (zeroCellPoint W j : Y) = y₀ := by
     have hj : (zeroCellPoint W j : Y) ∈ (skeletonLT W ((1 : ℕ) : ℕ∞) : Set Y) :=
       (zeroCellPoint W j).property
@@ -274,11 +257,11 @@ private theorem isStageBoundary_of_lt (hq : ∀ y, f q ≤ f y) (hq₀ : ind q =
 /-- **The stages from `n` on**: both stages are everything, and the comparison is a
 quasi-isomorphism by Brown's theorem for the Morse fibration comparison. -/
 private theorem isStageBoundary_of_le
-    (τ : ∀ (k : ℕ) (j : cell W k), MoorePathBetween Y y₀ (map k j 0)) (hq₀ : ind q = 0)
-    (hind : ∀ x, x ≠ q → ind x = n) (hWn : (skeletonLT W ((n + 1 : ℕ) : ℕ∞) : Set Y) = univ)
+    (τ : ∀ (k : ℕ) (j : cell W k), MoorePathBetween Y y₀ (map k j 0)) (hindn : ∀ x, ind x ≤ n)
+    (hWn : (skeletonLT W ((n + 1 : ℕ) : ℕ∞) : Set Y) = univ)
     {s : ℤ} (hns : n ≤ s) :
     (hX.morseBrownModel h hf hc hdense hθ K Γ hε).IsStageBoundary W p s := by
-  refine fun u _ w _ hdu huw ↦ ?_
+  refine (BrownModel.isStageBoundary_iff W _ p).2 fun u _ w _ hdu huw ↦ ?_
   rw [morseBrownModel_cocycle] at hdu ⊢
   rw [fibrationComparison_morseBrownModel] at huw ⊢
   have hW : W = univ := eq_univ_of_univ_subset (hWn ▸ (skeletonLT W _).subset_complex)
@@ -292,7 +275,7 @@ private theorem isStageBoundary_of_le
   refine ⟨u', (mem_rowFiniteIndexFiltration_iff ind).2 fun x hx ↦ ?_, w', by
     rw [hpre, cubicalChainModuleSupportedIn_univ]
     exact Submodule.mem_top, hdu', huw'⟩
-  have := zero_le_and_le hq₀ hind x
+  have := hindn x
   omega
 
 /-! ### The spectral sequences -/
@@ -324,11 +307,19 @@ theorem isIso_serreSpectralSequenceMap_morseBrownModel (hq : ∀ y, f q ≤ f y)
             exact mem_singleton _) hWn)
       (fun _ _ ↦ hX.morseBrownModel_cocycle_m_eq_zero h hf hc hdense hθ K Γ hε)) :=
   BrownModel.isIso_serreSpectralSequenceMap _ p _ _ fun s ↦ by
+    -- The indices lie between `0` and `n`.
+    have hbound (x : criticalPoints 𝓘(ℝ, E) f) : 0 ≤ ind x ∧ ind x ≤ n := by
+      by_cases hx : x = q
+      · rw [hx, hq₀]
+        omega
+      · rw [hind x hx]
+        omega
     rcases lt_or_ge s 0 with hs | hs₀
-    · exact hX.isStageBoundary_of_neg h hf hc hdense hθ K Γ hε p hq₀ hind hs
+    · exact hX.isStageBoundary_of_neg h hf hc hdense hθ K Γ hε p (fun x ↦ (hbound x).1) hs
     rcases lt_or_ge s n with hsn | hns
-    · exact hX.isStageBoundary_of_lt h hf hc hdense hθ K Γ hε p hq hq₀ hind hskel hΓ hs₀ hsn
-    · exact hX.isStageBoundary_of_le h hf hc hdense hθ K Γ hε p τ hq₀ hind hWn hns
+    · exact hX.isStageBoundary_of_lt h hf hc hdense hθ K Γ hε p hq hq₀ hind (fun x ↦ (hbound x).1)
+        hskel hΓ hs₀ hsn
+    · exact hX.isStageBoundary_of_le h hf hc hdense hθ K Γ hε p τ (fun x ↦ (hbound x).2) hWn hns
 
 end IsAdaptedPseudoGradient
 

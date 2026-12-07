@@ -154,7 +154,7 @@ theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_sphe
   hX.exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_augmentation
     hX.isMorseSmale_sphereHeight (isMorse_sphereHeight v) hc hdense hθ K Γ
     (fun x hx ↦ by
-      rw [manifoldMorseIndex_sphereHeight_of_ne hp hq hx,
+      rw [manifoldMorseIndex_sphereHeight_of_ne hq hx,
         manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq]
       omega)
     (loopChainAugmentation_barraudCorneaCocycle_m_sphereHeight hp hq h hX hc hdense hθ S) hΓ

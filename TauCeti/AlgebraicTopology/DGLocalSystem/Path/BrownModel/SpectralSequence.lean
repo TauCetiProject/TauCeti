@@ -358,7 +358,7 @@ every relative cycle `(u, w)`, with `u` in the stage `q` of the index filtration
 the preimage of the `q`-skeleton of `C`, `D u = 0` and `Ψ u = ∂ w`, is a relative boundary at that
 stage: `(u, w) = (D u', Ψ u' + ∂ w')` for some `u'` and `w'` again at the stage `q`. This is the
 comparison being a quasi-isomorphism on the stage `q`, stated on chains as in Brown's theorem. -/
-@[expose] def IsStageBoundary (q : ℤ) : Prop :=
+def IsStageBoundary (q : ℤ) : Prop :=
   ∀ u ∈ rowFiniteIndexFiltration (R := R) ind q,
     ∀ w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) q),
     M.cocycle.coefficientDifferential
@@ -370,6 +370,22 @@ comparison being a quasi-isomorphism on the stage `q`, stated on chains as in Br
             (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' = u ∧
           M.fibrationComparison p u' +
             cubicalChainModuleDifferential (MooreReplacement p) H R w' = w
+
+variable (C) in
+/-- The defining property of `IsStageBoundary`, the stage condition at `q`. -/
+theorem isStageBoundary_iff {q : ℤ} : M.IsStageBoundary C p q ↔
+    ∀ u ∈ rowFiniteIndexFiltration (R := R) ind q,
+      ∀ w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) q),
+      M.cocycle.coefficientDifferential
+          (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u = 0 →
+      M.fibrationComparison p u = cubicalChainModuleDifferential (MooreReplacement p) H R w →
+      ∃ u' ∈ rowFiniteIndexFiltration (R := R) ind q,
+        ∃ w' ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) q),
+          M.cocycle.coefficientDifferential
+              (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' = u ∧
+            M.fibrationComparison p u' +
+              cubicalChainModuleDifferential (MooreReplacement p) H R w' = w :=
+  (Iff.rfl)
 
 /-- On every stage of the index filtration, the stage cochain map is a quasi-isomorphism as soon as
 every relative cycle of the fibration comparison at that stage is a relative boundary at that
@@ -390,7 +406,8 @@ private theorem quasiIso_stageCochainMap
   have hxF := rowFiniteIndexGrading_le_rowFiniteIndexFiltration q (n + 1) hx
   -- Push the relative cycle forward to the chains of `E'` and use the stage statement there.
   obtain ⟨u, huF, w', hw', hdu, huw⟩ :=
-    hstage q _ hxF _ (mem_cubicalChainModuleSupportedIn_iff.2 ⟨y, rfl⟩) hdx (by
+    (M.isStageBoundary_iff C p).1 (hstage q) _ hxF _
+      (mem_cubicalChainModuleSupportedIn_iff.2 ⟨y, rfl⟩) hdx (by
         rw [← cubicalChainModuleLinearMap_stageComparison M p hM q hxF, hxy,
           cubicalChainModuleDifferential_linearMap])
   obtain ⟨v, rfl⟩ := mem_cubicalChainModuleSupportedIn_iff.1 hw'

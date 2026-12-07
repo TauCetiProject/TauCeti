@@ -251,6 +251,13 @@ theorem morseBrownModel_comparison :
       Γ.evaluatedChain (hX.morseCellEvaluation h hf hc hdense hθ) K :=
   (rfl)
 
+/-- The cocycle of the Morse Brown model is one-sided: its entries vanish from a critical point to
+one of the same or a higher index. -/
+theorem morseBrownModel_cocycle_m_eq_zero {x y : criticalPoints 𝓘(ℝ, E) f}
+    (hxy : ind x ≤ ind y) : (hX.morseBrownModel h hf hc hdense hθ K Γ hε).cocycle.m x y = 0 := by
+  rw [morseBrownModel_cocycle, TwistingCocycle.toRowFinite_m]
+  exact (hX.barraudCorneaCocycle hf hdense hθ hc S).m_eq_zero_of_le hxy
+
 /-- **The fibration comparison of the Brown model of a Morse function is the Morse fibration
 comparison**: both append the evaluated Latour cells to the points of the fibre. -/
 @[simp]
