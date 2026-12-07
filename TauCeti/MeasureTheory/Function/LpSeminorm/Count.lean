@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.MeanInequalitiesPow
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Count
+import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
+import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 
 /-!
@@ -25,6 +28,8 @@ integral kernels, be read as estimates in `lp`.
 
 * `MeasureTheory.eLpNorm_count_eq_tsum`, `MeasureTheory.eLpNorm_count_top`: the two formulas.
 * `MeasureTheory.memℓp_iff_eLpNorm_count_lt_top`: `Memℓp f p ↔ eLpNorm f p count < ∞`.
+* `MeasureTheory.eLpNorm_count_le_LpAddConst_mul_add_eLpNorm_succ`: a sequence on `ℕ` is
+  controlled in `ℓ^p` by its first term and its tail.
 * `lp.eLpNorm_count`: `eLpNorm f p count = ‖f‖ₑ` for `f ∈ lp`.
 -/
 
@@ -64,6 +69,37 @@ theorem memℓp_iff_eLpNorm_count_lt_top {f : α → E} (hp : p ≠ 0) :
     ENNReal.rpow_lt_top_iff_of_pos (one_div_pos.2 hp'), lt_top_iff_ne_top]
   simp only [hterm, ENNReal.tsum_coe_ne_top_iff_summable, ← NNReal.summable_coe,
     NNReal.coe_rpow, coe_nnNorm]
+
+/-- The `ℓ^p` norm of a sequence on `ℕ` is controlled by its first term and the `ℓ^p` norm of its
+tail: `‖f‖_p ≤ LpAddConst p (‖f 0‖ + ‖(f (n + 1))_n‖_p)`. -/
+theorem eLpNorm_count_le_LpAddConst_mul_add_eLpNorm_succ {ε : Type*} [TopologicalSpace ε]
+    [ESeminormedAddMonoid ε] [ContinuousAdd ε] (f : ℕ → ε) (p : ℝ≥0∞) :
+    eLpNorm f p count ≤ ENNReal.LpAddConst p * (‖f 0‖ₑ + eLpNorm (fun n ↦ f (n + 1)) p count) := by
+  -- split `f` into its first term and its tail
+  have hhead : eLpNorm (({0} : Set ℕ).indicator f) p count ≤ ‖f 0‖ₑ := by
+    have h := eLpNorm_indicator_const_le (μ := count) (c := f 0) p
+      (measurableSet_singleton 0).nullMeasurableSet
+    have heq : ({0} : Set ℕ).indicator (fun _ ↦ f 0) = ({0} : Set ℕ).indicator f :=
+      indicator_congr fun n (hn : n = 0) ↦ by rw [hn]
+    rwa [count_singleton, ENNReal.one_rpow, mul_one, heq] at h
+  have htail : eLpNorm (({0}ᶜ : Set ℕ).indicator f) p count =
+      eLpNorm (fun n ↦ f (n + 1)) p count := by
+    rcases eq_or_ne p 0 with rfl | hp0
+    · rw [eLpNorm_exponent_zero .of_discrete, eLpNorm_exponent_zero .of_discrete]
+    rcases eq_or_ne p ∞ with rfl | hp
+    · rw [eLpNorm_count_top, eLpNorm_count_top, ← sup_iSup_nat_succ]
+      simp
+    · rw [eLpNorm_count_eq_tsum hp0 hp, eLpNorm_count_eq_tsum hp0 hp,
+        tsum_eq_zero_add' CompleteLattice.summable]
+      simp [ENNReal.zero_rpow_of_pos (ENNReal.toReal_pos hp0 hp)]
+  calc eLpNorm f p count
+      = eLpNorm (({0} : Set ℕ).indicator f + ({0}ᶜ : Set ℕ).indicator f) p count := by
+        rw [indicator_self_add_compl]
+    _ ≤ ENNReal.LpAddConst p * (eLpNorm (({0} : Set ℕ).indicator f) p count +
+          eLpNorm (({0}ᶜ : Set ℕ).indicator f) p count) := eLpNorm_add_le' _
+    _ ≤ _ := by
+        rw [htail]
+        gcongr
 
 end MeasureTheory
 
