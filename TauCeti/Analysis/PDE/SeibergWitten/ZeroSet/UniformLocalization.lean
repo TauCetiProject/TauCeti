@@ -161,19 +161,12 @@ theorem exists_pos_forall_forall_le_norm_sq_of_forall_mem_ball_ne_zero [Measurab
   choose i hri x hzero hlt using fun n : ℕ ↦ H (1 / (n + 1)) (by positivity) n
   have hrt : Tendsto (fun n ↦ r (i n)) atTop atTop :=
     tendsto_atTop_mono hri tendsto_natCast_atTop_atTop
-  have hr₀ : ∀ᶠ n in atTop, 0 < r (i n) := hrt.eventually_gt_atTop 0
   have hinv : Tendsto (fun n ↦ (r (i n))⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero.comp hrt
   -- The blown-up forcing `h² η = η / (2 r)` tends to zero, since `η` is bounded.
   obtain ⟨K, hK⟩ := hη
   have hηlim (y : V) :
-      Tendsto (fun n ↦ h (i n) ^ 2 • η (i n) (x n + h (i n) • y)) atTop (𝓝 0) := by
-    refine squeeze_zero_norm' ?_ ((hinv.const_mul (K / 2)).trans (by simp))
-    filter_upwards [hr₀] with n hn
-    have hh2 : h (i n) ^ 2 = 1 / 2 * (r (i n))⁻¹ := by
-      rw [eq_mul_inv_iff_mul_eq₀ hn.ne', hr]
-    rw [norm_smul, Real.norm_of_nonneg (sq_nonneg _), hh2]
-    nlinarith [hK (i n) (x n + h (i n) • y), inv_pos.2 hn,
-      norm_nonneg (η (i n) (x n + h (i n) • y))]
+      Tendsto (fun n ↦ h (i n) ^ 2 • η (i n) (x n + h (i n) • y)) atTop (𝓝 0) :=
+    tendsto_sq_smul_of_norm_le (fun n ↦ hr (i n)) hrt fun n ↦ hK (i n) _
   -- The bound `|β|² ≤ C / r + C / r²` makes the blown-up `β` tend to zero.
   have hβlim (z : V) : Tendsto (fun n ↦ ‖α (i n) 1 (x n + h (i n) • z)‖) atTop (𝓝 0) := by
     have hlim : Tendsto (fun n ↦ √(C / r (i n) + C / r (i n) ^ 2)) atTop (𝓝 0) := by
