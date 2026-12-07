@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Geometry.Manifold.DeRham.PathIntegral
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Monodromy
-public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive
+public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
 public import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 
