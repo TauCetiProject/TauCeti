@@ -1,0 +1,1205 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Iso
+public import TauCeti.CategoryTheory.FiberedCategory.HomLift
+public import Mathlib.CategoryTheory.FiberedCategory.Fiber
+public import Mathlib.CategoryTheory.Products.Basic
+public import Mathlib.CategoryTheory.PUnit
+public import Mathlib.CategoryTheory.Equivalence
+
+/-!
+# The category of loose arrows of a pseudo double category
+
+Given a pseudo double category `D`, the loose arrows and cells between them form a category
+`TauCeti.LooseArrow D` (often written `D₁`), equipped with source, target, unit, and loose
+composition functors and coherent natural isomorphisms for the unitors and associator.
+
+## Main declarations
+
+* `TauCeti.LooseArrow` and `TauCeti.LooseArrow.Hom`: the category of loose arrows of `D`, whose
+  morphisms are cells `(left, right, cell)` composed via `vcomp`.
+* `TauCeti.PseudoDoubleCategory.src`, `TauCeti.PseudoDoubleCategory.tgt`,
+  `TauCeti.PseudoDoubleCategory.srcTgt`, and `TauCeti.PseudoDoubleCategory.unit`: the source,
+  target, source–target, and loose-unit functors, satisfying strict functorial equations such as
+  `unit D ⋙ src D = 𝟭 D` and `unit D ⋙ tgt D = 𝟭 D`.
+* `TauCeti.LooseArrow.isIso_iff`: a morphism in `LooseArrow D` is an isomorphism iff both tight
+  frames are isomorphisms and its cell is invertible (`IsIsoCell`).
+* `TauCeti.LooseArrow.ComposablePair`, `TauCeti.LooseArrow.ComposableTriple`,
+  `TauCeti.PseudoDoubleCategory.comp`, `TauCeti.PseudoDoubleCategory.leftUnitorNatIso`,
+  `TauCeti.PseudoDoubleCategory.rightUnitorNatIso`, and
+  `TauCeti.PseudoDoubleCategory.associatorNatIso`: composable pairs and triples of loose arrows,
+  the loose composition functor, and the coherence natural isomorphisms whose components lie over
+  identities in `D`.
+* `TauCeti.LooseArrow.homLiftEquivCell` and `TauCeti.LooseArrow.fiberEquivLooseHom`:
+  `Functor.IsHomLift` characterizations for `src`, `tgt`, and `srcTgt`, and the equivalence
+  between `Functor.Fiber (srcTgt D) (a, b)` and `LooseHom a b`.
+* `TauCeti.LooseArrow.equivDiscretePUnit`: for a terminal pseudo double category, `LooseArrow D`
+  is equivalent to `Discrete PUnit`.
+
+## References
+
+* M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
+  **20** (2008), no. 18, 650–738 ([arXiv:0706.1286](https://arxiv.org/abs/0706.1286)),
+  Definition 2.1.
+-/
+
+public section
+
+universe u v w x
+
+namespace TauCeti
+
+open CategoryTheory PseudoDoubleCategoryStruct
+open scoped PseudoDoubleCategoryStruct
+
+/-! ### The category of loose arrows -/
+
+/-- An object of the category of loose arrows of a pseudo double category `D`: a source object,
+a target object, and a loose arrow between them. -/
+structure LooseArrow (D : Type u) [Category.{v} D]
+    [PseudoDoubleCategoryStruct.{u, v, w, x} D] where
+  /-- The source object of the loose arrow. -/
+  src : D
+  /-- The target object of the loose arrow. -/
+  tgt : D
+  /-- The underlying loose arrow. -/
+  loose : Loose src tgt
+
+namespace LooseArrow
+
+section Struct
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
+
+/-- Two objects of `LooseArrow D` are equal when their endpoints are equal and their loose
+arrows are heterogeneously equal. -/
+theorem ext' {X Y : LooseArrow.{u, v, w, x} D} (hs : X.src = Y.src) (ht : X.tgt = Y.tgt)
+    (hm : X.loose ≍ Y.loose) : X = Y := by
+  cases X; cases Y; cases hs; cases ht; cases hm; rfl
+
+/-- A morphism in `LooseArrow D`: a pair of tight frames together with a cell between the
+underlying loose arrows. -/
+structure Hom (X Y : LooseArrow.{u, v, w, x} D) where
+  /-- The left tight frame. -/
+  left : X.src ⟶ Y.src
+  /-- The right tight frame. -/
+  right : X.tgt ⟶ Y.tgt
+  /-- The underlying cell. -/
+  cell : Cell X.loose Y.loose left right
+
+/-- Morphisms of loose arrows are equal when their tight frames are equal and their cells are
+heterogeneously equal. -/
+theorem Hom.ext' {X Y : LooseArrow.{u, v, w, x} D} {φ ψ : Hom X Y} (hl : φ.left = ψ.left)
+    (hr : φ.right = ψ.right) (hc : HEq φ.cell ψ.cell) : φ = ψ := by
+  cases φ; cases ψ; cases hl; cases hr; cases hc; rfl
+
+/-- Morphisms of loose arrows are equal when their tight frames are equal and their cells agree
+after frame transport. -/
+theorem Hom.ext {X Y : LooseArrow.{u, v, w, x} D} {φ ψ : Hom X Y} (hl : φ.left = ψ.left)
+    (hr : φ.right = ψ.right) (hc : φ.cell.cast hl hr = ψ.cell) : φ = ψ :=
+  Hom.ext' hl hr ((Cell.cast_eq_iff_heq φ.cell ψ.cell hl hr).mp hc)
+
+end Struct
+
+section Category
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- The category of loose arrows of a pseudo double category, with morphisms composed by tight
+composition of cells. -/
+instance category : Category.{max v x} (LooseArrow.{u, v, w, x} D) where
+  Hom X Y := Hom X Y
+  id X := ⟨𝟙 X.src, 𝟙 X.tgt, cellId X.loose⟩
+  comp φ ψ := ⟨φ.left ≫ ψ.left, φ.right ≫ ψ.right, vcomp φ.cell ψ.cell rfl rfl⟩
+  id_comp φ := Hom.ext (Category.id_comp _) (Category.id_comp _) <| by
+    rw [PseudoDoubleCategory.cast_vcomp]
+    exact PseudoDoubleCategory.id_vcomp φ.cell
+  comp_id φ := Hom.ext (Category.comp_id _) (Category.comp_id _) <| by
+    rw [PseudoDoubleCategory.cast_vcomp]
+    exact PseudoDoubleCategory.vcomp_id φ.cell
+  assoc φ ψ χ := Hom.ext (Category.assoc _ _ _) (Category.assoc _ _ _) <| by
+    rw [PseudoDoubleCategory.cast_vcomp]
+    exact PseudoDoubleCategory.vcomp_assoc φ.cell ψ.cell χ.cell _ _ _ _ _ _ _ _
+
+@[simp]
+theorem id_left (X : LooseArrow.{u, v, w, x} D) : (𝟙 X : X ⟶ X).left = 𝟙 X.src := (rfl)
+
+@[simp]
+theorem id_right (X : LooseArrow.{u, v, w, x} D) : (𝟙 X : X ⟶ X).right = 𝟙 X.tgt := (rfl)
+
+@[simp]
+theorem id_cell (X : LooseArrow.{u, v, w, x} D) : (𝟙 X : X ⟶ X).cell = cellId X.loose := (rfl)
+
+@[simp]
+theorem comp_left {X Y Z : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) (ψ : Y ⟶ Z) :
+    (φ ≫ ψ).left = φ.left ≫ ψ.left := (rfl)
+
+@[simp]
+theorem comp_right {X Y Z : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) (ψ : Y ⟶ Z) :
+    (φ ≫ ψ).right = φ.right ≫ ψ.right := (rfl)
+
+@[simp]
+theorem comp_cell {X Y Z : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) (ψ : Y ⟶ Z) :
+    (φ ≫ ψ).cell = vcomp φ.cell ψ.cell rfl rfl := (rfl)
+
+end Category
+
+end LooseArrow
+
+/-! ### Source, target, and unit functors -/
+
+namespace PseudoDoubleCategory
+
+variable (D : Type u) [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- The source functor `LooseArrow D ⥤ D`. -/
+@[expose]
+def src : LooseArrow.{u, v, w, x} D ⥤ D where
+  obj X := X.src
+  map φ := φ.left
+
+/-- The target functor `LooseArrow D ⥤ D`. -/
+@[expose]
+def tgt : LooseArrow.{u, v, w, x} D ⥤ D where
+  obj X := X.tgt
+  map φ := φ.right
+
+/-- The source–target functor `LooseArrow D ⥤ D × D`. -/
+@[expose]
+def srcTgt : LooseArrow.{u, v, w, x} D ⥤ D × D where
+  obj X := (X.src, X.tgt)
+  map φ := (φ.left, φ.right)
+
+/-- The loose-unit functor `D ⥤ LooseArrow D` sending an object to its loose identity and a
+tight arrow to its unit cell. -/
+@[expose]
+def unit : D ⥤ LooseArrow.{u, v, w, x} D where
+  obj a := ⟨a, a, looseId a⟩
+  map f := ⟨f, f, unitCell f⟩
+  map_id a := LooseArrow.Hom.ext rfl rfl (by simp)
+  map_comp f g := LooseArrow.Hom.ext rfl rfl (by simp)
+
+@[simp]
+theorem src_obj (X : LooseArrow.{u, v, w, x} D) : (src D).obj X = X.src := (rfl)
+
+@[simp]
+theorem src_map {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) : (src D).map φ = φ.left := (rfl)
+
+@[simp]
+theorem tgt_obj (X : LooseArrow.{u, v, w, x} D) : (tgt D).obj X = X.tgt := (rfl)
+
+@[simp]
+theorem tgt_map {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) : (tgt D).map φ = φ.right := (rfl)
+
+@[simp]
+theorem srcTgt_obj (X : LooseArrow.{u, v, w, x} D) :
+    (srcTgt D).obj X = (X.src, X.tgt) := (rfl)
+
+@[simp]
+theorem srcTgt_map {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) :
+    (srcTgt D).map φ = (φ.left, φ.right) := (rfl)
+
+@[simp]
+theorem unit_obj (a : D) : (unit D).obj a = ⟨a, a, looseId a⟩ := (rfl)
+
+@[simp]
+theorem unit_map {a b : D} (f : a ⟶ b) : (unit D).map f = ⟨f, f, unitCell f⟩ := (rfl)
+
+theorem srcTgt_comp_fst :
+    srcTgt.{u, v, w, x} D ⋙ CategoryTheory.Prod.fst D D = src.{u, v, w, x} D := rfl
+
+theorem srcTgt_comp_snd :
+    srcTgt.{u, v, w, x} D ⋙ CategoryTheory.Prod.snd D D = tgt.{u, v, w, x} D := rfl
+
+theorem unit_comp_src : unit.{u, v, w, x} D ⋙ src.{u, v, w, x} D = 𝟭 D := rfl
+
+theorem unit_comp_tgt : unit.{u, v, w, x} D ⋙ tgt.{u, v, w, x} D = 𝟭 D := rfl
+
+theorem unit_comp_srcTgt : unit.{u, v, w, x} D ⋙ srcTgt.{u, v, w, x} D = Functor.diag D := rfl
+
+end PseudoDoubleCategory
+
+/-! ### Characterization of isomorphisms in `LooseArrow D` -/
+
+section Iso
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- An invertible cell induces an isomorphism in `LooseArrow D`. -/
+def CellIso.toLooseArrowIso {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) :
+    (⟨a, b, m⟩ : LooseArrow.{u, v, w, x} D) ≅ ⟨c, d, n⟩ where
+  hom := ⟨e₁.hom, e₂.hom, α.hom⟩
+  inv := ⟨e₁.inv, e₂.inv, α.inv⟩
+  hom_inv_id := LooseArrow.Hom.ext e₁.hom_inv_id e₂.hom_inv_id <| by
+    rw [LooseArrow.comp_cell, PseudoDoubleCategory.cast_vcomp]
+    exact α.hom_inv_id
+  inv_hom_id := LooseArrow.Hom.ext e₁.inv_hom_id e₂.inv_hom_id <| by
+    rw [LooseArrow.comp_cell, PseudoDoubleCategory.cast_vcomp]
+    exact α.inv_hom_id
+
+@[simp]
+theorem CellIso.toLooseArrowIso_hom {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) :
+    α.toLooseArrowIso.hom = ⟨e₁.hom, e₂.hom, α.hom⟩ := (rfl)
+
+@[simp]
+theorem CellIso.toLooseArrowIso_inv {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) :
+    α.toLooseArrowIso.inv = ⟨e₁.inv, e₂.inv, α.inv⟩ := (rfl)
+
+theorem CellIso.toLooseArrowIso_hom_left {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) :
+    α.toLooseArrowIso.hom.left = e₁.hom := (rfl)
+
+theorem CellIso.toLooseArrowIso_hom_right {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) :
+    α.toLooseArrowIso.hom.right = e₂.hom := (rfl)
+
+theorem CellIso.toLooseArrowIso_inv_left {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) :
+    α.toLooseArrowIso.inv.left = e₁.inv := (rfl)
+
+theorem CellIso.toLooseArrowIso_inv_right {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) :
+    α.toLooseArrowIso.inv.right = e₂.inv := (rfl)
+
+namespace LooseArrow
+
+/-- An isomorphism in `LooseArrow D` yields an invertible cell between the underlying loose
+arrows. -/
+def Iso.toCellIso {X Y : LooseArrow.{u, v, w, x} D} (e : X ≅ Y) :
+    CellIso X.loose Y.loose ((PseudoDoubleCategory.src D).mapIso e)
+      ((PseudoDoubleCategory.tgt D).mapIso e) where
+  hom := e.hom.cell
+  inv := e.inv.cell
+  hom_inv_id := by
+    have hcell : (e.hom ≫ e.inv).cell ≍ (𝟙 X : X ⟶ X).cell := by rw [e.hom_inv_id]
+    have hl : (e.hom ≫ e.inv).left = 𝟙 X.src := by rw [e.hom_inv_id]; rfl
+    have hr : (e.hom ≫ e.inv).right = 𝟙 X.tgt := by rw [e.hom_inv_id]; rfl
+    have hcast := (Cell.cast_eq_iff_heq _ _ hl hr).mpr hcell
+    rw [LooseArrow.comp_cell, PseudoDoubleCategory.cast_vcomp] at hcast
+    exact hcast
+  inv_hom_id := by
+    have hcell : (e.inv ≫ e.hom).cell ≍ (𝟙 Y : Y ⟶ Y).cell := by rw [e.inv_hom_id]
+    have hl : (e.inv ≫ e.hom).left = 𝟙 Y.src := by rw [e.inv_hom_id]; rfl
+    have hr : (e.inv ≫ e.hom).right = 𝟙 Y.tgt := by rw [e.inv_hom_id]; rfl
+    have hcast := (Cell.cast_eq_iff_heq _ _ hl hr).mpr hcell
+    rw [LooseArrow.comp_cell, PseudoDoubleCategory.cast_vcomp] at hcast
+    exact hcast
+
+@[simp]
+theorem Iso.toCellIso_hom {X Y : LooseArrow.{u, v, w, x} D} (e : X ≅ Y) :
+    (Iso.toCellIso e).hom = e.hom.cell := (rfl)
+
+@[simp]
+theorem Iso.toCellIso_inv {X Y : LooseArrow.{u, v, w, x} D} (e : X ≅ Y) :
+    (Iso.toCellIso e).inv = e.inv.cell := (rfl)
+
+instance isIso_left {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) [IsIso φ] :
+    IsIso φ.left :=
+  (PseudoDoubleCategory.src D).map_isIso φ
+
+instance isIso_right {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) [IsIso φ] :
+    IsIso φ.right :=
+  (PseudoDoubleCategory.tgt D).map_isIso φ
+
+instance isIsoCell_cell {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) [IsIso φ] :
+    IsIsoCell φ.cell :=
+  (Iso.toCellIso (asIso φ)).isIsoCell
+
+/-- A morphism in `LooseArrow D` with invertible tight frames and invertible cell is an
+isomorphism. -/
+theorem isIso_of_isIsoCell {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y)
+    [IsIso φ.left] [IsIso φ.right] [IsIsoCell φ.cell] : IsIso φ := by
+  refine ⟨⟨⟨inv φ.left, inv φ.right, invCell φ.cell⟩, ?_, ?_⟩⟩
+  · exact Hom.ext (IsIso.hom_inv_id _) (IsIso.hom_inv_id _) <| by
+      rw [comp_cell, PseudoDoubleCategory.cast_vcomp]
+      exact vcomp_invCell φ.cell
+  · exact Hom.ext (IsIso.inv_hom_id _) (IsIso.inv_hom_id _) <| by
+      rw [comp_cell, PseudoDoubleCategory.cast_vcomp]
+      exact invCell_vcomp φ.cell
+
+/-- A morphism in `LooseArrow D` is an isomorphism iff both tight frames are isomorphisms and its
+cell is invertible. -/
+theorem isIso_iff {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) :
+    IsIso φ ↔ ∃ (_ : IsIso φ.left) (_ : IsIso φ.right), IsIsoCell φ.cell :=
+  ⟨fun _ => ⟨inferInstance, inferInstance, inferInstance⟩,
+    fun ⟨_, _, _⟩ => isIso_of_isIsoCell φ⟩
+
+@[simp]
+theorem inv_left {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) [IsIso φ] :
+    (inv φ).left = inv φ.left :=
+  (PseudoDoubleCategory.src D).map_inv φ
+
+@[simp]
+theorem inv_right {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) [IsIso φ] :
+    (inv φ).right = inv φ.right :=
+  (PseudoDoubleCategory.tgt D).map_inv φ
+
+@[simp]
+theorem inv_cell_cast {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) [IsIso φ] :
+    (inv φ).cell.cast (inv_left φ) (inv_right φ) = invCell φ.cell := by
+  refine (invCell_eq_of_vcomp_eq_id φ.cell _ ?_).symm
+  have hcell : (φ ≫ inv φ).cell ≍ (𝟙 X : X ⟶ X).cell := by rw [IsIso.hom_inv_id φ]
+  have hl : (φ ≫ inv φ).left = 𝟙 X.src := by rw [IsIso.hom_inv_id φ]; rfl
+  have hr : (φ ≫ inv φ).right = 𝟙 X.tgt := by rw [IsIso.hom_inv_id φ]; rfl
+  have hcast : (vcomp φ.cell (inv φ).cell rfl rfl).cast hl hr = cellId X.loose :=
+    (Cell.cast_eq_iff_heq _ _ hl hr).mpr hcell
+  simpa [PseudoDoubleCategory.cast_vcomp, PseudoDoubleCategory.vcomp_cast_right] using hcast
+
+end LooseArrow
+
+end Iso
+
+/-! ### Composable pairs, triples, loose composition, and coherence natural isomorphisms -/
+
+namespace LooseArrow
+
+section Composable
+
+variable (D : Type u) [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
+
+/-- A composable pair of loose arrows from `left` through `mid` to `right`, defined
+without equality constraints on endpoints. -/
+structure ComposablePair where
+  /-- The left object. -/
+  left : D
+  /-- The middle object. -/
+  mid : D
+  /-- The right object. -/
+  right : D
+  /-- The first loose arrow. -/
+  fstLoose : Loose left mid
+  /-- The second loose arrow. -/
+  sndLoose : Loose mid right
+
+variable {D}
+
+/-- A morphism of composable pairs of loose arrows: three tight frames and two matching cells. -/
+structure ComposablePair.Hom (X Y : ComposablePair.{u, v, w, x} D) where
+  /-- The left tight frame. -/
+  left : X.left ⟶ Y.left
+  /-- The middle tight frame. -/
+  mid : X.mid ⟶ Y.mid
+  /-- The right tight frame. -/
+  right : X.right ⟶ Y.right
+  /-- The cell between the first loose arrows. -/
+  fstCell : Cell X.fstLoose Y.fstLoose left mid
+  /-- The cell between the second loose arrows. -/
+  sndCell : Cell X.sndLoose Y.sndLoose mid right
+
+/-- Morphisms of composable pairs are equal when their tight frames are equal and their cells
+are heterogeneously equal. -/
+theorem ComposablePair.Hom.ext' {X Y : ComposablePair.{u, v, w, x} D} {φ ψ : ComposablePair.Hom X Y}
+    (hl : φ.left = ψ.left) (hm : φ.mid = ψ.mid) (hr : φ.right = ψ.right)
+    (hf : HEq φ.fstCell ψ.fstCell) (hs : HEq φ.sndCell ψ.sndCell) : φ = ψ := by
+  cases φ; cases ψ; cases hl; cases hm; cases hr; cases hf; cases hs; rfl
+
+/-- Morphisms of composable pairs are equal when their tight frames are equal and their cells
+agree after frame transport. -/
+theorem ComposablePair.Hom.ext {X Y : ComposablePair.{u, v, w, x} D} {φ ψ : ComposablePair.Hom X Y}
+    (hl : φ.left = ψ.left) (hm : φ.mid = ψ.mid) (hr : φ.right = ψ.right)
+    (hf : φ.fstCell.cast hl hm = ψ.fstCell) (hs : φ.sndCell.cast hm hr = ψ.sndCell) :
+    φ = ψ :=
+  ComposablePair.Hom.ext' hl hm hr
+    ((Cell.cast_eq_iff_heq φ.fstCell ψ.fstCell hl hm).mp hf)
+    ((Cell.cast_eq_iff_heq φ.sndCell ψ.sndCell hm hr).mp hs)
+
+end Composable
+
+section ComposableCategory
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- The category of composable pairs of loose arrows. -/
+instance ComposablePair.category : Category.{max v x} (ComposablePair.{u, v, w, x} D) where
+  Hom X Y := ComposablePair.Hom X Y
+  id X := ⟨𝟙 X.left, 𝟙 X.mid, 𝟙 X.right, cellId X.fstLoose, cellId X.sndLoose⟩
+  comp φ ψ := ⟨φ.left ≫ ψ.left, φ.mid ≫ ψ.mid, φ.right ≫ ψ.right,
+    vcomp φ.fstCell ψ.fstCell rfl rfl, vcomp φ.sndCell ψ.sndCell rfl rfl⟩
+  id_comp φ := ComposablePair.Hom.ext (Category.id_comp _) (Category.id_comp _) (Category.id_comp _)
+    (by rw [PseudoDoubleCategory.cast_vcomp]; exact PseudoDoubleCategory.id_vcomp _)
+    (by rw [PseudoDoubleCategory.cast_vcomp]; exact PseudoDoubleCategory.id_vcomp _)
+  comp_id φ := ComposablePair.Hom.ext (Category.comp_id _) (Category.comp_id _) (Category.comp_id _)
+    (by rw [PseudoDoubleCategory.cast_vcomp]; exact PseudoDoubleCategory.vcomp_id _)
+    (by rw [PseudoDoubleCategory.cast_vcomp]; exact PseudoDoubleCategory.vcomp_id _)
+  assoc φ ψ χ := ComposablePair.Hom.ext (Category.assoc _ _ _) (Category.assoc _ _ _)
+    (Category.assoc _ _ _)
+    (by rw [PseudoDoubleCategory.cast_vcomp]
+        exact PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _)
+    (by rw [PseudoDoubleCategory.cast_vcomp]
+        exact PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _)
+
+@[simp]
+theorem ComposablePair.id_left (X : ComposablePair.{u, v, w, x} D) :
+    (𝟙 X : X ⟶ X).left = 𝟙 X.left := (rfl)
+
+@[simp]
+theorem ComposablePair.id_mid (X : ComposablePair.{u, v, w, x} D) :
+    (𝟙 X : X ⟶ X).mid = 𝟙 X.mid := (rfl)
+
+@[simp]
+theorem ComposablePair.id_right (X : ComposablePair.{u, v, w, x} D) :
+    (𝟙 X : X ⟶ X).right = 𝟙 X.right := (rfl)
+
+@[simp]
+theorem ComposablePair.id_fstCell (X : ComposablePair.{u, v, w, x} D) :
+    (𝟙 X : X ⟶ X).fstCell = cellId X.fstLoose := (rfl)
+
+@[simp]
+theorem ComposablePair.id_sndCell (X : ComposablePair.{u, v, w, x} D) :
+    (𝟙 X : X ⟶ X).sndCell = cellId X.sndLoose := (rfl)
+
+@[simp]
+theorem ComposablePair.comp_left {X Y Z : ComposablePair.{u, v, w, x} D} (φ : X ⟶ Y) (ψ : Y ⟶ Z) :
+    (φ ≫ ψ).left = φ.left ≫ ψ.left := (rfl)
+
+@[simp]
+theorem ComposablePair.comp_mid {X Y Z : ComposablePair.{u, v, w, x} D} (φ : X ⟶ Y) (ψ : Y ⟶ Z) :
+    (φ ≫ ψ).mid = φ.mid ≫ ψ.mid := (rfl)
+
+@[simp]
+theorem ComposablePair.comp_right {X Y Z : ComposablePair.{u, v, w, x} D} (φ : X ⟶ Y)
+    (ψ : Y ⟶ Z) : (φ ≫ ψ).right = φ.right ≫ ψ.right := (rfl)
+
+@[simp]
+theorem ComposablePair.comp_fstCell {X Y Z : ComposablePair.{u, v, w, x} D} (φ : X ⟶ Y)
+    (ψ : Y ⟶ Z) : (φ ≫ ψ).fstCell = vcomp φ.fstCell ψ.fstCell rfl rfl := (rfl)
+
+@[simp]
+theorem ComposablePair.comp_sndCell {X Y Z : ComposablePair.{u, v, w, x} D} (φ : X ⟶ Y)
+    (ψ : Y ⟶ Z) : (φ ≫ ψ).sndCell = vcomp φ.sndCell ψ.sndCell rfl rfl := (rfl)
+
+variable (D)
+
+/-- First projection from composable pairs of loose arrows to `LooseArrow D`. -/
+@[expose]
+def ComposablePair.fst : ComposablePair.{u, v, w, x} D ⥤ LooseArrow.{u, v, w, x} D where
+  obj X := ⟨X.left, X.mid, X.fstLoose⟩
+  map φ := ⟨φ.left, φ.mid, φ.fstCell⟩
+
+/-- Second projection from composable pairs of loose arrows to `LooseArrow D`. -/
+@[expose]
+def ComposablePair.snd : ComposablePair.{u, v, w, x} D ⥤ LooseArrow.{u, v, w, x} D where
+  obj X := ⟨X.mid, X.right, X.sndLoose⟩
+  map φ := ⟨φ.mid, φ.right, φ.sndCell⟩
+
+@[simp]
+theorem ComposablePair.fst_obj (X : ComposablePair.{u, v, w, x} D) :
+    (ComposablePair.fst D).obj X = ⟨X.left, X.mid, X.fstLoose⟩ := (rfl)
+
+@[simp]
+theorem ComposablePair.fst_map {X Y : ComposablePair.{u, v, w, x} D} (φ : X ⟶ Y) :
+    (ComposablePair.fst D).map φ = ⟨φ.left, φ.mid, φ.fstCell⟩ := (rfl)
+
+@[simp]
+theorem ComposablePair.snd_obj (X : ComposablePair.{u, v, w, x} D) :
+    (ComposablePair.snd D).obj X = ⟨X.mid, X.right, X.sndLoose⟩ := (rfl)
+
+@[simp]
+theorem ComposablePair.snd_map {X Y : ComposablePair.{u, v, w, x} D} (φ : X ⟶ Y) :
+    (ComposablePair.snd D).map φ = ⟨φ.mid, φ.right, φ.sndCell⟩ := (rfl)
+
+theorem ComposablePair.fst_comp_tgt_eq_snd_comp_src :
+    ComposablePair.fst.{u, v, w, x} D ⋙ PseudoDoubleCategory.tgt D =
+      ComposablePair.snd.{u, v, w, x} D ⋙ PseudoDoubleCategory.src D := rfl
+
+end ComposableCategory
+
+section Triple
+
+variable (D : Type u) [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
+
+/-- A composable triple of loose arrows across `obj₀`, `obj₁`, `obj₂`, and `obj₃`. -/
+structure ComposableTriple where
+  /-- The zeroth object. -/
+  obj₀ : D
+  /-- The first object. -/
+  obj₁ : D
+  /-- The second object. -/
+  obj₂ : D
+  /-- The third object. -/
+  obj₃ : D
+  /-- The first loose arrow. -/
+  fstLoose : Loose obj₀ obj₁
+  /-- The second loose arrow. -/
+  sndLoose : Loose obj₁ obj₂
+  /-- The third loose arrow. -/
+  thdLoose : Loose obj₂ obj₃
+
+variable {D}
+
+/-- A morphism of composable triples of loose arrows. -/
+structure ComposableTriple.Hom (X Y : ComposableTriple.{u, v, w, x} D) where
+  /-- The zeroth tight frame. -/
+  f₀ : X.obj₀ ⟶ Y.obj₀
+  /-- The first tight frame. -/
+  f₁ : X.obj₁ ⟶ Y.obj₁
+  /-- The second tight frame. -/
+  f₂ : X.obj₂ ⟶ Y.obj₂
+  /-- The third tight frame. -/
+  f₃ : X.obj₃ ⟶ Y.obj₃
+  /-- The cell between the first loose arrows. -/
+  fstCell : Cell X.fstLoose Y.fstLoose f₀ f₁
+  /-- The cell between the second loose arrows. -/
+  sndCell : Cell X.sndLoose Y.sndLoose f₁ f₂
+  /-- The cell between the third loose arrows. -/
+  thdCell : Cell X.thdLoose Y.thdLoose f₂ f₃
+
+/-- Morphisms of composable triples are equal when their tight frames are equal and their cells
+are heterogeneously equal. -/
+theorem ComposableTriple.Hom.ext' {X Y : ComposableTriple.{u, v, w, x} D}
+    {φ ψ : ComposableTriple.Hom X Y} (h₀ : φ.f₀ = ψ.f₀) (h₁ : φ.f₁ = ψ.f₁)
+    (h₂ : φ.f₂ = ψ.f₂) (h₃ : φ.f₃ = ψ.f₃) (hf : HEq φ.fstCell ψ.fstCell)
+    (hs : HEq φ.sndCell ψ.sndCell) (ht : HEq φ.thdCell ψ.thdCell) : φ = ψ := by
+  cases φ; cases ψ; cases h₀; cases h₁; cases h₂; cases h₃
+  cases hf; cases hs; cases ht; rfl
+
+/-- Morphisms of composable triples are equal when their tight frames are equal and their cells
+agree after frame transport. -/
+theorem ComposableTriple.Hom.ext {X Y : ComposableTriple.{u, v, w, x} D}
+    {φ ψ : ComposableTriple.Hom X Y} (h₀ : φ.f₀ = ψ.f₀) (h₁ : φ.f₁ = ψ.f₁)
+    (h₂ : φ.f₂ = ψ.f₂) (h₃ : φ.f₃ = ψ.f₃) (hf : φ.fstCell.cast h₀ h₁ = ψ.fstCell)
+    (hs : φ.sndCell.cast h₁ h₂ = ψ.sndCell) (ht : φ.thdCell.cast h₂ h₃ = ψ.thdCell) : φ = ψ :=
+  ComposableTriple.Hom.ext' h₀ h₁ h₂ h₃
+    ((Cell.cast_eq_iff_heq φ.fstCell ψ.fstCell h₀ h₁).mp hf)
+    ((Cell.cast_eq_iff_heq φ.sndCell ψ.sndCell h₁ h₂).mp hs)
+    ((Cell.cast_eq_iff_heq φ.thdCell ψ.thdCell h₂ h₃).mp ht)
+
+end Triple
+
+section TripleCategory
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- The category of composable triples of loose arrows. -/
+instance ComposableTriple.category : Category.{max v x} (ComposableTriple.{u, v, w, x} D) where
+  Hom X Y := ComposableTriple.Hom X Y
+  id X := ⟨𝟙 X.obj₀, 𝟙 X.obj₁, 𝟙 X.obj₂, 𝟙 X.obj₃,
+    cellId X.fstLoose, cellId X.sndLoose, cellId X.thdLoose⟩
+  comp φ ψ := ⟨φ.f₀ ≫ ψ.f₀, φ.f₁ ≫ ψ.f₁, φ.f₂ ≫ ψ.f₂, φ.f₃ ≫ ψ.f₃,
+    vcomp φ.fstCell ψ.fstCell rfl rfl, vcomp φ.sndCell ψ.sndCell rfl rfl,
+    vcomp φ.thdCell ψ.thdCell rfl rfl⟩
+  id_comp φ := ComposableTriple.Hom.ext (Category.id_comp _) (Category.id_comp _)
+    (Category.id_comp _) (Category.id_comp _)
+    (by rw [PseudoDoubleCategory.cast_vcomp]; exact PseudoDoubleCategory.id_vcomp _)
+    (by rw [PseudoDoubleCategory.cast_vcomp]; exact PseudoDoubleCategory.id_vcomp _)
+    (by rw [PseudoDoubleCategory.cast_vcomp]; exact PseudoDoubleCategory.id_vcomp _)
+  comp_id φ := ComposableTriple.Hom.ext (Category.comp_id _) (Category.comp_id _)
+    (Category.comp_id _) (Category.comp_id _)
+    (by rw [PseudoDoubleCategory.cast_vcomp]; exact PseudoDoubleCategory.vcomp_id _)
+    (by rw [PseudoDoubleCategory.cast_vcomp]; exact PseudoDoubleCategory.vcomp_id _)
+    (by rw [PseudoDoubleCategory.cast_vcomp]; exact PseudoDoubleCategory.vcomp_id _)
+  assoc φ ψ χ := ComposableTriple.Hom.ext (Category.assoc _ _ _) (Category.assoc _ _ _)
+    (Category.assoc _ _ _) (Category.assoc _ _ _)
+    (by rw [PseudoDoubleCategory.cast_vcomp]
+        exact PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _)
+    (by rw [PseudoDoubleCategory.cast_vcomp]
+        exact PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _)
+    (by rw [PseudoDoubleCategory.cast_vcomp]
+        exact PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _)
+
+@[simp]
+theorem ComposableTriple.id_f₀ (X : ComposableTriple.{u, v, w, x} D) :
+    (𝟙 X : X ⟶ X).f₀ = 𝟙 X.obj₀ := (rfl)
+
+@[simp]
+theorem ComposableTriple.id_f₁ (X : ComposableTriple.{u, v, w, x} D) :
+    (𝟙 X : X ⟶ X).f₁ = 𝟙 X.obj₁ := (rfl)
+
+@[simp]
+theorem ComposableTriple.id_f₂ (X : ComposableTriple.{u, v, w, x} D) :
+    (𝟙 X : X ⟶ X).f₂ = 𝟙 X.obj₂ := (rfl)
+
+@[simp]
+theorem ComposableTriple.id_f₃ (X : ComposableTriple.{u, v, w, x} D) :
+    (𝟙 X : X ⟶ X).f₃ = 𝟙 X.obj₃ := (rfl)
+
+@[simp]
+theorem ComposableTriple.id_fstCell (X : ComposableTriple.{u, v, w, x} D) :
+    (𝟙 X : X ⟶ X).fstCell = cellId X.fstLoose := (rfl)
+
+@[simp]
+theorem ComposableTriple.id_sndCell (X : ComposableTriple.{u, v, w, x} D) :
+    (𝟙 X : X ⟶ X).sndCell = cellId X.sndLoose := (rfl)
+
+@[simp]
+theorem ComposableTriple.id_thdCell (X : ComposableTriple.{u, v, w, x} D) :
+    (𝟙 X : X ⟶ X).thdCell = cellId X.thdLoose := (rfl)
+
+@[simp]
+theorem ComposableTriple.comp_f₀ {X Y Z : ComposableTriple.{u, v, w, x} D} (φ : X ⟶ Y)
+    (ψ : Y ⟶ Z) : (φ ≫ ψ).f₀ = φ.f₀ ≫ ψ.f₀ := (rfl)
+
+@[simp]
+theorem ComposableTriple.comp_f₁ {X Y Z : ComposableTriple.{u, v, w, x} D} (φ : X ⟶ Y)
+    (ψ : Y ⟶ Z) : (φ ≫ ψ).f₁ = φ.f₁ ≫ ψ.f₁ := (rfl)
+
+@[simp]
+theorem ComposableTriple.comp_f₂ {X Y Z : ComposableTriple.{u, v, w, x} D} (φ : X ⟶ Y)
+    (ψ : Y ⟶ Z) : (φ ≫ ψ).f₂ = φ.f₂ ≫ ψ.f₂ := (rfl)
+
+@[simp]
+theorem ComposableTriple.comp_f₃ {X Y Z : ComposableTriple.{u, v, w, x} D} (φ : X ⟶ Y)
+    (ψ : Y ⟶ Z) : (φ ≫ ψ).f₃ = φ.f₃ ≫ ψ.f₃ := (rfl)
+
+@[simp]
+theorem ComposableTriple.comp_fstCell {X Y Z : ComposableTriple.{u, v, w, x} D} (φ : X ⟶ Y)
+    (ψ : Y ⟶ Z) : (φ ≫ ψ).fstCell = vcomp φ.fstCell ψ.fstCell rfl rfl := (rfl)
+
+@[simp]
+theorem ComposableTriple.comp_sndCell {X Y Z : ComposableTriple.{u, v, w, x} D} (φ : X ⟶ Y)
+    (ψ : Y ⟶ Z) : (φ ≫ ψ).sndCell = vcomp φ.sndCell ψ.sndCell rfl rfl := (rfl)
+
+@[simp]
+theorem ComposableTriple.comp_thdCell {X Y Z : ComposableTriple.{u, v, w, x} D} (φ : X ⟶ Y)
+    (ψ : Y ⟶ Z) : (φ ≫ ψ).thdCell = vcomp φ.thdCell ψ.thdCell rfl rfl := (rfl)
+
+end TripleCategory
+
+end LooseArrow
+
+namespace PseudoDoubleCategory
+
+variable (D : Type u) [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- The loose composition functor `ComposablePair D ⥤ LooseArrow D`. -/
+@[expose]
+def comp : LooseArrow.ComposablePair.{u, v, w, x} D ⥤ LooseArrow.{u, v, w, x} D where
+  obj X := ⟨X.left, X.right, X.fstLoose ⊙ X.sndLoose⟩
+  map φ := ⟨φ.left, φ.right, hcomp φ.fstCell φ.sndCell⟩
+  map_id X := LooseArrow.Hom.ext rfl rfl (by simp)
+  map_comp φ ψ := LooseArrow.Hom.ext rfl rfl (by simp)
+
+@[simp]
+theorem comp_obj (X : LooseArrow.ComposablePair.{u, v, w, x} D) :
+    (comp D).obj X = ⟨X.left, X.right, X.fstLoose ⊙ X.sndLoose⟩ := (rfl)
+
+@[simp]
+theorem comp_map {X Y : LooseArrow.ComposablePair.{u, v, w, x} D} (φ : X ⟶ Y) :
+    (comp D).map φ = ⟨φ.left, φ.right, hcomp φ.fstCell φ.sndCell⟩ := (rfl)
+
+theorem comp_comp_src :
+    comp.{u, v, w, x} D ⋙ src.{u, v, w, x} D =
+      LooseArrow.ComposablePair.fst D ⋙ src.{u, v, w, x} D := rfl
+
+theorem comp_comp_tgt :
+    comp.{u, v, w, x} D ⋙ tgt.{u, v, w, x} D =
+      LooseArrow.ComposablePair.snd D ⋙ tgt.{u, v, w, x} D := rfl
+
+/-- The functor embedding `m : Loose a b` into the composable pair `(U_a, m)`. -/
+@[expose]
+def leftUnitorPair : LooseArrow.{u, v, w, x} D ⥤ LooseArrow.ComposablePair.{u, v, w, x} D where
+  obj X := ⟨X.src, X.src, X.tgt, looseId X.src, X.loose⟩
+  map φ := ⟨φ.left, φ.left, φ.right, unitCell φ.left, φ.cell⟩
+  map_id X := LooseArrow.ComposablePair.Hom.ext'
+    (LooseArrow.id_left X) (LooseArrow.id_left X) (LooseArrow.id_right X)
+    (by dsimp; rw [LooseArrow.id_left]; exact heq_of_eq (unitCell_id X.src))
+    (by dsimp; rw [LooseArrow.id_cell, LooseArrow.ComposablePair.id_sndCell])
+  map_comp φ ψ := LooseArrow.ComposablePair.Hom.ext'
+    (LooseArrow.comp_left φ ψ) (LooseArrow.comp_left φ ψ) (LooseArrow.comp_right φ ψ)
+    (by dsimp; rw [LooseArrow.comp_left]; exact heq_of_eq (unitCell_comp φ.left ψ.left rfl).symm)
+    (by dsimp; rw [LooseArrow.comp_cell, LooseArrow.ComposablePair.comp_sndCell])
+
+/-- The functor embedding `m : Loose a b` into the composable pair `(m, U_b)`. -/
+@[expose]
+def rightUnitorPair : LooseArrow.{u, v, w, x} D ⥤ LooseArrow.ComposablePair.{u, v, w, x} D where
+  obj X := ⟨X.src, X.tgt, X.tgt, X.loose, looseId X.tgt⟩
+  map φ := ⟨φ.left, φ.right, φ.right, φ.cell, unitCell φ.right⟩
+  map_id X := LooseArrow.ComposablePair.Hom.ext'
+    (LooseArrow.id_left X) (LooseArrow.id_right X) (LooseArrow.id_right X)
+    (by dsimp; rw [LooseArrow.id_cell, LooseArrow.ComposablePair.id_fstCell])
+    (by dsimp; rw [LooseArrow.id_right]; exact heq_of_eq (unitCell_id X.tgt))
+  map_comp φ ψ := LooseArrow.ComposablePair.Hom.ext'
+    (LooseArrow.comp_left φ ψ) (LooseArrow.comp_right φ ψ) (LooseArrow.comp_right φ ψ)
+    (by dsimp; rw [LooseArrow.comp_cell, LooseArrow.ComposablePair.comp_fstCell])
+    (by dsimp; rw [LooseArrow.comp_right]; exact heq_of_eq (unitCell_comp φ.right ψ.right rfl).symm)
+
+/-- The functor associating a composable triple `(m, n, p)` to `(m ⊙ n, p)`. -/
+@[expose]
+def pairLeft :
+    LooseArrow.ComposableTriple.{u, v, w, x} D ⥤ LooseArrow.ComposablePair.{u, v, w, x} D where
+  obj X := ⟨X.obj₀, X.obj₂, X.obj₃, X.fstLoose ⊙ X.sndLoose, X.thdLoose⟩
+  map φ := ⟨φ.f₀, φ.f₂, φ.f₃, hcomp φ.fstCell φ.sndCell, φ.thdCell⟩
+  map_id X := LooseArrow.ComposablePair.Hom.ext rfl rfl rfl
+    (by simp [LooseArrow.ComposableTriple.id_fstCell, LooseArrow.ComposableTriple.id_sndCell])
+    (by simp [LooseArrow.ComposableTriple.id_thdCell])
+  map_comp φ ψ := LooseArrow.ComposablePair.Hom.ext rfl rfl rfl
+    (by simp [LooseArrow.ComposableTriple.comp_fstCell, LooseArrow.ComposableTriple.comp_sndCell])
+    (by simp [LooseArrow.ComposableTriple.comp_thdCell])
+
+/-- The functor associating a composable triple `(m, n, p)` to `(m, n ⊙ p)`. -/
+@[expose]
+def pairRight :
+    LooseArrow.ComposableTriple.{u, v, w, x} D ⥤ LooseArrow.ComposablePair.{u, v, w, x} D where
+  obj X := ⟨X.obj₀, X.obj₁, X.obj₃, X.fstLoose, X.sndLoose ⊙ X.thdLoose⟩
+  map φ := ⟨φ.f₀, φ.f₁, φ.f₃, φ.fstCell, hcomp φ.sndCell φ.thdCell⟩
+  map_id X := LooseArrow.ComposablePair.Hom.ext rfl rfl rfl
+    (by simp [LooseArrow.ComposableTriple.id_fstCell])
+    (by simp [LooseArrow.ComposableTriple.id_sndCell, LooseArrow.ComposableTriple.id_thdCell])
+  map_comp φ ψ := LooseArrow.ComposablePair.Hom.ext rfl rfl rfl
+    (by simp [LooseArrow.ComposableTriple.comp_fstCell])
+    (by simp [LooseArrow.ComposableTriple.comp_sndCell, LooseArrow.ComposableTriple.comp_thdCell])
+
+@[simp]
+theorem leftUnitorPair_obj (X : LooseArrow.{u, v, w, x} D) :
+    (leftUnitorPair D).obj X = ⟨X.src, X.src, X.tgt, looseId X.src, X.loose⟩ := (rfl)
+
+@[simp]
+theorem leftUnitorPair_map {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) :
+    (leftUnitorPair D).map φ = ⟨φ.left, φ.left, φ.right, unitCell φ.left, φ.cell⟩ := (rfl)
+
+@[simp]
+theorem rightUnitorPair_obj (X : LooseArrow.{u, v, w, x} D) :
+    (rightUnitorPair D).obj X = ⟨X.src, X.tgt, X.tgt, X.loose, looseId X.tgt⟩ := (rfl)
+
+@[simp]
+theorem rightUnitorPair_map {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) :
+    (rightUnitorPair D).map φ = ⟨φ.left, φ.right, φ.right, φ.cell, unitCell φ.right⟩ := (rfl)
+
+@[simp]
+theorem pairLeft_obj (X : LooseArrow.ComposableTriple.{u, v, w, x} D) :
+    (pairLeft D).obj X = ⟨X.obj₀, X.obj₂, X.obj₃, X.fstLoose ⊙ X.sndLoose, X.thdLoose⟩ := (rfl)
+
+@[simp]
+theorem pairLeft_map {X Y : LooseArrow.ComposableTriple.{u, v, w, x} D} (φ : X ⟶ Y) :
+    (pairLeft D).map φ = ⟨φ.f₀, φ.f₂, φ.f₃, hcomp φ.fstCell φ.sndCell, φ.thdCell⟩ := (rfl)
+
+@[simp]
+theorem pairRight_obj (X : LooseArrow.ComposableTriple.{u, v, w, x} D) :
+    (pairRight D).obj X = ⟨X.obj₀, X.obj₁, X.obj₃, X.fstLoose, X.sndLoose ⊙ X.thdLoose⟩ := (rfl)
+
+@[simp]
+theorem pairRight_map {X Y : LooseArrow.ComposableTriple.{u, v, w, x} D} (φ : X ⟶ Y) :
+    (pairRight D).map φ = ⟨φ.f₀, φ.f₁, φ.f₃, φ.fstCell, hcomp φ.sndCell φ.thdCell⟩ := (rfl)
+
+/-- The left unitor as a natural isomorphism of functors into `LooseArrow D`. -/
+def leftUnitorNatIso : leftUnitorPair.{u, v, w, x} D ⋙ comp D ≅ 𝟭 (LooseArrow D) :=
+  NatIso.ofComponents
+    (fun X =>
+      { hom := ⟨𝟙 X.src, 𝟙 X.tgt, leftUnitor X.loose⟩
+        inv := ⟨𝟙 X.src, 𝟙 X.tgt, leftUnitorInv X.loose⟩
+        hom_inv_id := LooseArrow.Hom.ext' (Category.id_comp _) (Category.id_comp _) <| by
+          rw [LooseArrow.comp_cell, LooseArrow.id_cell]
+          exact (vcomp_heq_vcomp _ _ rfl rfl (Category.id_comp _) (Category.id_comp _)).trans
+            (heq_of_eq (leftUnitor_vcomp_inv X.loose))
+        inv_hom_id := LooseArrow.Hom.ext' (Category.id_comp _) (Category.id_comp _) <| by
+          rw [LooseArrow.comp_cell, LooseArrow.id_cell]
+          exact (vcomp_heq_vcomp _ _ rfl rfl (Category.id_comp _) (Category.id_comp _)).trans
+            (heq_of_eq (leftUnitorInv_vcomp X.loose)) })
+    fun {X Y} φ =>
+      LooseArrow.Hom.ext'
+        ((Category.comp_id φ.left).trans (Category.id_comp φ.left).symm)
+        ((Category.comp_id φ.right).trans (Category.id_comp φ.right).symm)
+        ((vcomp_heq_vcomp _ _ rfl rfl (Category.comp_id _) (Category.comp_id _)).trans
+          ((heq_of_eq (leftUnitor_naturality φ.cell)).trans
+            (vcomp_heq_vcomp _ _ (Category.id_comp _) (Category.id_comp _) rfl rfl)))
+
+/-- The right unitor as a natural isomorphism of functors into `LooseArrow D`. -/
+def rightUnitorNatIso : rightUnitorPair.{u, v, w, x} D ⋙ comp D ≅ 𝟭 (LooseArrow D) :=
+  NatIso.ofComponents
+    (fun X =>
+      { hom := ⟨𝟙 X.src, 𝟙 X.tgt, rightUnitor X.loose⟩
+        inv := ⟨𝟙 X.src, 𝟙 X.tgt, rightUnitorInv X.loose⟩
+        hom_inv_id := LooseArrow.Hom.ext' (Category.id_comp _) (Category.id_comp _) <| by
+          rw [LooseArrow.comp_cell, LooseArrow.id_cell]
+          exact (vcomp_heq_vcomp _ _ rfl rfl (Category.id_comp _) (Category.id_comp _)).trans
+            (heq_of_eq (rightUnitor_vcomp_inv X.loose))
+        inv_hom_id := LooseArrow.Hom.ext' (Category.id_comp _) (Category.id_comp _) <| by
+          rw [LooseArrow.comp_cell, LooseArrow.id_cell]
+          exact (vcomp_heq_vcomp _ _ rfl rfl (Category.id_comp _) (Category.id_comp _)).trans
+            (heq_of_eq (rightUnitorInv_vcomp X.loose)) })
+    fun {X Y} φ =>
+      LooseArrow.Hom.ext'
+        ((Category.comp_id φ.left).trans (Category.id_comp φ.left).symm)
+        ((Category.comp_id φ.right).trans (Category.id_comp φ.right).symm)
+        ((vcomp_heq_vcomp _ _ rfl rfl (Category.comp_id _) (Category.comp_id _)).trans
+          ((heq_of_eq (rightUnitor_naturality φ.cell)).trans
+            (vcomp_heq_vcomp _ _ (Category.id_comp _) (Category.id_comp _) rfl rfl)))
+
+/-- The associator as a natural isomorphism of functors into `LooseArrow D`. -/
+def associatorNatIso :
+    pairLeft.{u, v, w, x} D ⋙ comp D ≅ pairRight.{u, v, w, x} D ⋙ comp D :=
+  NatIso.ofComponents
+    (fun X =>
+      { hom := ⟨𝟙 X.obj₀, 𝟙 X.obj₃, associator X.fstLoose X.sndLoose X.thdLoose⟩
+        inv := ⟨𝟙 X.obj₀, 𝟙 X.obj₃, associatorInv X.fstLoose X.sndLoose X.thdLoose⟩
+        hom_inv_id := LooseArrow.Hom.ext' (Category.id_comp _) (Category.id_comp _) <| by
+          rw [LooseArrow.comp_cell, LooseArrow.id_cell]
+          exact (vcomp_heq_vcomp _ _ rfl rfl (Category.id_comp _) (Category.id_comp _)).trans
+            (heq_of_eq (associator_vcomp_inv X.fstLoose X.sndLoose X.thdLoose))
+        inv_hom_id := LooseArrow.Hom.ext' (Category.id_comp _) (Category.id_comp _) <| by
+          rw [LooseArrow.comp_cell, LooseArrow.id_cell]
+          exact (vcomp_heq_vcomp _ _ rfl rfl (Category.id_comp _) (Category.id_comp _)).trans
+            (heq_of_eq (associatorInv_vcomp X.fstLoose X.sndLoose X.thdLoose)) })
+    fun {X Y} φ =>
+      LooseArrow.Hom.ext'
+        ((Category.comp_id φ.f₀).trans (Category.id_comp φ.f₀).symm)
+        ((Category.comp_id φ.f₃).trans (Category.id_comp φ.f₃).symm)
+        ((vcomp_heq_vcomp _ _ rfl rfl (Category.comp_id _) (Category.comp_id _)).trans
+          ((heq_of_eq (associator_naturality φ.fstCell φ.sndCell φ.thdCell)).trans
+            (vcomp_heq_vcomp _ _ (Category.id_comp _) (Category.id_comp _) rfl rfl)))
+
+@[simp]
+theorem leftUnitorNatIso_hom_app (X : LooseArrow.{u, v, w, x} D) :
+    (leftUnitorNatIso D).hom.app X = ⟨𝟙 X.src, 𝟙 X.tgt, leftUnitor X.loose⟩ := (rfl)
+
+@[simp]
+theorem leftUnitorNatIso_inv_app (X : LooseArrow.{u, v, w, x} D) :
+    (leftUnitorNatIso D).inv.app X = ⟨𝟙 X.src, 𝟙 X.tgt, leftUnitorInv X.loose⟩ := (rfl)
+
+@[simp]
+theorem rightUnitorNatIso_hom_app (X : LooseArrow.{u, v, w, x} D) :
+    (rightUnitorNatIso D).hom.app X = ⟨𝟙 X.src, 𝟙 X.tgt, rightUnitor X.loose⟩ := (rfl)
+
+@[simp]
+theorem rightUnitorNatIso_inv_app (X : LooseArrow.{u, v, w, x} D) :
+    (rightUnitorNatIso D).inv.app X = ⟨𝟙 X.src, 𝟙 X.tgt, rightUnitorInv X.loose⟩ := (rfl)
+
+@[simp]
+theorem associatorNatIso_hom_app (X : LooseArrow.ComposableTriple.{u, v, w, x} D) :
+    (associatorNatIso D).hom.app X =
+      ⟨𝟙 X.obj₀, 𝟙 X.obj₃, associator X.fstLoose X.sndLoose X.thdLoose⟩ := (rfl)
+
+@[simp]
+theorem associatorNatIso_inv_app (X : LooseArrow.ComposableTriple.{u, v, w, x} D) :
+    (associatorNatIso D).inv.app X =
+      ⟨𝟙 X.obj₀, 𝟙 X.obj₃, associatorInv X.fstLoose X.sndLoose X.thdLoose⟩ := (rfl)
+
+theorem src_map_leftUnitorNatIso_hom_app (X : LooseArrow.{u, v, w, x} D) :
+    (src D).map ((leftUnitorNatIso D).hom.app X) = 𝟙 X.src := (rfl)
+
+theorem tgt_map_leftUnitorNatIso_hom_app (X : LooseArrow.{u, v, w, x} D) :
+    (tgt D).map ((leftUnitorNatIso D).hom.app X) = 𝟙 X.tgt := (rfl)
+
+theorem src_map_rightUnitorNatIso_hom_app (X : LooseArrow.{u, v, w, x} D) :
+    (src D).map ((rightUnitorNatIso D).hom.app X) = 𝟙 X.src := (rfl)
+
+theorem tgt_map_rightUnitorNatIso_hom_app (X : LooseArrow.{u, v, w, x} D) :
+    (tgt D).map ((rightUnitorNatIso D).hom.app X) = 𝟙 X.tgt := (rfl)
+
+theorem src_map_associatorNatIso_hom_app (X : LooseArrow.ComposableTriple.{u, v, w, x} D) :
+    (src D).map ((associatorNatIso D).hom.app X) = 𝟙 X.obj₀ := (rfl)
+
+theorem tgt_map_associatorNatIso_hom_app (X : LooseArrow.ComposableTriple.{u, v, w, x} D) :
+    (tgt D).map ((associatorNatIso D).hom.app X) = 𝟙 X.obj₃ := (rfl)
+
+instance isHomLift_src_leftUnitorNatIso_hom (X : LooseArrow.{u, v, w, x} D) :
+    (src D).IsHomLift (𝟙 X.src) ((leftUnitorNatIso D).hom.app X) :=
+  Functor.isHomLift_iff_map_eq.mpr (src_map_leftUnitorNatIso_hom_app D X)
+
+instance isHomLift_tgt_leftUnitorNatIso_hom (X : LooseArrow.{u, v, w, x} D) :
+    (tgt D).IsHomLift (𝟙 X.tgt) ((leftUnitorNatIso D).hom.app X) :=
+  Functor.isHomLift_iff_map_eq.mpr (tgt_map_leftUnitorNatIso_hom_app D X)
+
+instance isHomLift_src_rightUnitorNatIso_hom (X : LooseArrow.{u, v, w, x} D) :
+    (src D).IsHomLift (𝟙 X.src) ((rightUnitorNatIso D).hom.app X) :=
+  Functor.isHomLift_iff_map_eq.mpr (src_map_rightUnitorNatIso_hom_app D X)
+
+instance isHomLift_tgt_rightUnitorNatIso_hom (X : LooseArrow.{u, v, w, x} D) :
+    (tgt D).IsHomLift (𝟙 X.tgt) ((rightUnitorNatIso D).hom.app X) :=
+  Functor.isHomLift_iff_map_eq.mpr (tgt_map_rightUnitorNatIso_hom_app D X)
+
+instance isHomLift_src_associatorNatIso_hom (X : LooseArrow.ComposableTriple.{u, v, w, x} D) :
+    (src D).IsHomLift (𝟙 X.obj₀) ((associatorNatIso D).hom.app X) :=
+  Functor.isHomLift_iff_map_eq.mpr (src_map_associatorNatIso_hom_app D X)
+
+instance isHomLift_tgt_associatorNatIso_hom (X : LooseArrow.ComposableTriple.{u, v, w, x} D) :
+    (tgt D).IsHomLift (𝟙 X.obj₃) ((associatorNatIso D).hom.app X) :=
+  Functor.isHomLift_iff_map_eq.mpr (tgt_map_associatorNatIso_hom_app D X)
+
+end PseudoDoubleCategory
+
+/-! ### `IsHomLift` instances, fiber equivalence, and terminal double category -/
+
+namespace LooseArrow
+
+section HomLift
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+instance isHomLift_src_mk {X Y : LooseArrow.{u, v, w, x} D} (f : X.src ⟶ Y.src)
+    (g : X.tgt ⟶ Y.tgt) (α : Cell X.loose Y.loose f g) :
+    (PseudoDoubleCategory.src D).IsHomLift f (⟨f, g, α⟩ : X ⟶ Y) :=
+  Functor.IsHomLift.map (p := PseudoDoubleCategory.src D) (⟨f, g, α⟩ : X ⟶ Y)
+
+instance isHomLift_tgt_mk {X Y : LooseArrow.{u, v, w, x} D} (f : X.src ⟶ Y.src)
+    (g : X.tgt ⟶ Y.tgt) (α : Cell X.loose Y.loose f g) :
+    (PseudoDoubleCategory.tgt D).IsHomLift g (⟨f, g, α⟩ : X ⟶ Y) :=
+  Functor.IsHomLift.map (p := PseudoDoubleCategory.tgt D) (⟨f, g, α⟩ : X ⟶ Y)
+
+instance isHomLift_srcTgt_mk {X Y : LooseArrow.{u, v, w, x} D} (f : X.src ⟶ Y.src)
+    (g : X.tgt ⟶ Y.tgt) (α : Cell X.loose Y.loose f g) :
+    (PseudoDoubleCategory.srcTgt D).IsHomLift (CategoryTheory.Prod.mkHom f g)
+      (⟨f, g, α⟩ : X ⟶ Y) :=
+  Functor.IsHomLift.map (p := PseudoDoubleCategory.srcTgt D) (⟨f, g, α⟩ : X ⟶ Y)
+
+instance isHomLift_srcTgt_globular {a b : D} {m n : Loose a b} (α : Globular m n) :
+    (PseudoDoubleCategory.srcTgt D).IsHomLift (𝟙 (a, b))
+      (⟨𝟙 a, 𝟙 b, α⟩ : (⟨a, b, m⟩ : LooseArrow.{u, v, w, x} D) ⟶ ⟨a, b, n⟩) := by
+  rw [CategoryTheory.prod_id]
+  exact isHomLift_srcTgt_mk (X := ⟨a, b, m⟩) (Y := ⟨a, b, n⟩) (𝟙 a) (𝟙 b) α
+
+theorem isHomLift_src_iff {X Y : LooseArrow.{u, v, w, x} D} (f : X.src ⟶ Y.src) (φ : X ⟶ Y) :
+    (PseudoDoubleCategory.src D).IsHomLift f φ ↔ φ.left = f :=
+  Functor.isHomLift_iff_map_eq
+
+theorem isHomLift_tgt_iff {X Y : LooseArrow.{u, v, w, x} D} (g : X.tgt ⟶ Y.tgt) (φ : X ⟶ Y) :
+    (PseudoDoubleCategory.tgt D).IsHomLift g φ ↔ φ.right = g :=
+  Functor.isHomLift_iff_map_eq
+
+theorem isHomLift_srcTgt_iff {X Y : LooseArrow.{u, v, w, x} D} (f : X.src ⟶ Y.src)
+    (g : X.tgt ⟶ Y.tgt) (φ : X ⟶ Y) :
+    (PseudoDoubleCategory.srcTgt D).IsHomLift (CategoryTheory.Prod.mkHom f g) φ ↔
+      φ.left = f ∧ φ.right = g :=
+  (Functor.isHomLift_iff_map_eq (p := PseudoDoubleCategory.srcTgt D) (a := X) (b := Y)
+    (f := CategoryTheory.Prod.mkHom f g)).trans Prod.hom_ext_iff
+
+/-- Extract the underlying cell with target frames `(f, g)` from a morphism in `LooseArrow D`
+lifting `(f, g)` along `srcTgt D`. -/
+def cellOfIsHomLift {X Y : LooseArrow.{u, v, w, x} D} {f : X.src ⟶ Y.src} {g : X.tgt ⟶ Y.tgt}
+    (φ : X ⟶ Y) [h : (PseudoDoubleCategory.srcTgt D).IsHomLift (CategoryTheory.Prod.mkHom f g) φ] :
+    Cell X.loose Y.loose f g :=
+  have hfg := (isHomLift_srcTgt_iff f g φ).mp h
+  φ.cell.cast hfg.1 hfg.2
+
+@[simp]
+theorem cellOfIsHomLift_mk {X Y : LooseArrow.{u, v, w, x} D} (f : X.src ⟶ Y.src)
+    (g : X.tgt ⟶ Y.tgt) (α : Cell X.loose Y.loose f g) :
+    cellOfIsHomLift (⟨f, g, α⟩ : X ⟶ Y) = α := by
+  simp [cellOfIsHomLift]
+
+/-- Morphisms in `LooseArrow D` lifting `(f, g)` along `srcTgt D` are in bijection with cells
+having frames `(f, g)`. -/
+def homLiftEquivCell {X Y : LooseArrow.{u, v, w, x} D} (f : X.src ⟶ Y.src) (g : X.tgt ⟶ Y.tgt) :
+    { φ : X ⟶ Y // (PseudoDoubleCategory.srcTgt D).IsHomLift (CategoryTheory.Prod.mkHom f g) φ } ≃
+      Cell X.loose Y.loose f g where
+  toFun φ := @cellOfIsHomLift D _ _ X Y f g φ.val φ.property
+  invFun α := ⟨⟨f, g, α⟩, inferInstance⟩
+  left_inv φ := Subtype.ext <| by
+    have hfg := (isHomLift_srcTgt_iff f g φ.val).mp φ.property
+    exact Hom.ext hfg.1.symm hfg.2.symm (by simp [cellOfIsHomLift])
+  right_inv α := by simp
+
+@[simp]
+theorem homLiftEquivCell_apply {X Y : LooseArrow.{u, v, w, x} D} {f : X.src ⟶ Y.src}
+    {g : X.tgt ⟶ Y.tgt}
+    (φ : { φ : X ⟶ Y //
+      (PseudoDoubleCategory.srcTgt D).IsHomLift (CategoryTheory.Prod.mkHom f g) φ }) :
+    homLiftEquivCell f g φ = @cellOfIsHomLift D _ _ X Y f g φ.val φ.property := (rfl)
+
+@[simp]
+theorem homLiftEquivCell_symm_apply {X Y : LooseArrow.{u, v, w, x} D} (f : X.src ⟶ Y.src)
+    (g : X.tgt ⟶ Y.tgt) (α : Cell X.loose Y.loose f g) :
+    (homLiftEquivCell f g).symm α = ⟨⟨f, g, α⟩, inferInstance⟩ := (rfl)
+
+end HomLift
+
+section Fiber
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+private def castLoose {a b a' b' : D} (ha : a' = a) (hb : b' = b) (m : Loose a' b') :
+    Loose a b := by
+  subst ha hb
+  exact m
+
+private def fiberMapCell {a b : D}
+    {X Y : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b)} (φ : X ⟶ Y) :
+    Globular (castLoose (congrArg Prod.fst X.property) (congrArg Prod.snd X.property) X.val.loose)
+      (castLoose (congrArg Prod.fst Y.property) (congrArg Prod.snd Y.property) Y.val.loose) := by
+  rcases X with ⟨⟨sx, tx, mx⟩, hx⟩
+  rcases Y with ⟨⟨sy, ty, my⟩, hy⟩
+  obtain ⟨hsx, htx⟩ := Prod.mk.inj hx
+  obtain ⟨hsy, hty⟩ := Prod.mk.inj hy
+  dsimp at hsx htx hsy hty
+  subst sx tx sy ty
+  have hlift : (PseudoDoubleCategory.srcTgt D).IsHomLift
+      (CategoryTheory.Prod.mkHom (𝟙 a) (𝟙 b)) φ.val :=
+    CategoryTheory.prod_id a b ▸ φ.property
+  have hfg := (isHomLift_srcTgt_iff (𝟙 a) (𝟙 b) φ.val).mp hlift
+  exact φ.val.cell.cast hfg.1 hfg.2
+
+private theorem fiberMapCell_mk {a b : D} {m n : Loose a b} (α : Globular m n) :
+    fiberMapCell (D := D) (a := a) (b := b)
+      (X := ⟨⟨a, b, m⟩, rfl⟩) (Y := ⟨⟨a, b, n⟩, rfl⟩)
+      ⟨⟨𝟙 a, 𝟙 b, α⟩, isHomLift_srcTgt_globular α⟩ = α := by
+  dsimp [fiberMapCell]
+  rw [Cell.cast_rfl]
+
+/-- The canonical functor from `LooseHom a b` to the fiber of `srcTgt D` over `(a, b)`. -/
+@[expose]
+def looseHomToFiber (a b : D) :
+    LooseHom a b ⥤ Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b) where
+  obj m := ⟨⟨a, b, m⟩, rfl⟩
+  map α := ⟨⟨𝟙 a, 𝟙 b, α⟩, isHomLift_srcTgt_globular α⟩
+  map_id m := Functor.Fiber.hom_ext <| Hom.ext rfl rfl <| by
+    dsimp [Functor.Fiber.fiberInclusion]
+    rw [Cell.cast_rfl]
+    exact LooseHom.id_def m
+  map_comp α β := Functor.Fiber.hom_ext <| Hom.ext' (Category.id_comp _).symm
+    (Category.id_comp _).symm <| by
+      dsimp [Functor.Fiber.fiberInclusion]
+      rw [LooseHom.comp_def]
+      exact PseudoDoubleCategory.vcomp_heq_vcomp α β
+        (Category.id_comp _) (Category.id_comp _) rfl rfl
+
+/-- The canonical functor from the fiber of `srcTgt D` over `(a, b)` to `LooseHom a b`. -/
+def fiberToLooseHom (a b : D) :
+    Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b) ⥤ LooseHom a b where
+  obj X := castLoose (congrArg Prod.fst X.property) (congrArg Prod.snd X.property) X.val.loose
+  map φ := fiberMapCell φ
+  map_id X := by
+    rcases X with ⟨⟨sx, tx, mx⟩, hx⟩
+    obtain ⟨hsx, htx⟩ := Prod.mk.inj hx
+    dsimp at hsx htx
+    subst sx tx
+    dsimp [fiberMapCell]
+    rw [Cell.cast_rfl]
+    exact (LooseHom.id_def mx).symm
+  map_comp {X Y Z} φ ψ := by
+    refine Eq.trans ?_ (LooseHom.comp_def (fiberMapCell φ) (fiberMapCell ψ)).symm
+    rcases X with ⟨⟨sx, tx, mx⟩, hx⟩
+    rcases Y with ⟨⟨sy, ty, my⟩, hy⟩
+    rcases Z with ⟨⟨sz, tz, mz⟩, hz⟩
+    obtain ⟨hsx, htx⟩ := Prod.mk.inj hx
+    obtain ⟨hsy, hty⟩ := Prod.mk.inj hy
+    obtain ⟨hsz, htz⟩ := Prod.mk.inj hz
+    dsimp at hsx htx hsy hty hsz htz
+    subst sx tx sy ty sz tz
+    rcases φ with ⟨⟨φl, φr, φc⟩, hφ⟩
+    rcases ψ with ⟨⟨ψl, ψr, ψc⟩, hψ⟩
+    have hφ' := (isHomLift_srcTgt_iff (𝟙 a) (𝟙 b) ⟨φl, φr, φc⟩).mp
+      (CategoryTheory.prod_id a b ▸ hφ)
+    have hψ' := (isHomLift_srcTgt_iff (𝟙 a) (𝟙 b) ⟨ψl, ψr, ψc⟩).mp
+      (CategoryTheory.prod_id a b ▸ hψ)
+    dsimp at hφ' hψ'
+    obtain ⟨rfl, rfl⟩ := hφ'
+    obtain ⟨rfl, rfl⟩ := hψ'
+    dsimp [fiberMapCell]
+    rw [Cell.cast_rfl, Cell.cast_rfl]
+    refine (Cell.cast_eq_iff_heq _ _ _ _).mpr ?_
+    exact PseudoDoubleCategory.vcomp_heq_vcomp φc ψc _ _ _ _
+
+@[simp]
+theorem looseHomToFiber_obj {a b : D} (m : LooseHom a b) :
+    (looseHomToFiber a b).obj m = ⟨⟨a, b, m⟩, rfl⟩ := (rfl)
+
+@[simp]
+theorem looseHomToFiber_map {a b : D} {m n : LooseHom a b} (α : m ⟶ n) :
+    (looseHomToFiber a b).map α = ⟨⟨𝟙 a, 𝟙 b, α⟩, isHomLift_srcTgt_globular α⟩ := (rfl)
+
+@[simp]
+theorem fiberToLooseHom_obj {a b : D} (m : LooseHom a b) :
+    (fiberToLooseHom a b).obj ⟨⟨a, b, m⟩, rfl⟩ = m := by
+  dsimp [fiberToLooseHom, castLoose]
+
+theorem looseHomToFiber_comp_fiberToLooseHom (a b : D) :
+    looseHomToFiber.{u, v, w, x} a b ⋙ fiberToLooseHom.{u, v, w, x} a b = 𝟭 (LooseHom a b) :=
+  Functor.hext (fun m => fiberToLooseHom_obj m) fun _ _ α =>
+    heq_of_eq (fiberMapCell_mk α)
+
+theorem fiberToLooseHom_comp_looseHomToFiber (a b : D) :
+    fiberToLooseHom.{u, v, w, x} a b ⋙ looseHomToFiber.{u, v, w, x} a b =
+      𝟭 (Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b)) := by
+  refine Functor.hext (fun X => ?_) (fun X Y φ => ?_)
+  · rcases X with ⟨⟨sx, tx, mx⟩, hx⟩
+    obtain ⟨hsx, htx⟩ := Prod.mk.inj hx
+    dsimp at hsx htx
+    subst sx tx
+    rfl
+  · rcases X with ⟨⟨sx, tx, mx⟩, hx⟩
+    rcases Y with ⟨⟨sy, ty, my⟩, hy⟩
+    obtain ⟨hsx, htx⟩ := Prod.mk.inj hx
+    obtain ⟨hsy, hty⟩ := Prod.mk.inj hy
+    dsimp at hsx htx hsy hty
+    subst sx tx sy ty
+    have hlift : (PseudoDoubleCategory.srcTgt D).IsHomLift
+        (CategoryTheory.Prod.mkHom (𝟙 a) (𝟙 b)) φ.val :=
+      CategoryTheory.prod_id a b ▸ φ.property
+    have hfg := (isHomLift_srcTgt_iff (𝟙 a) (𝟙 b) φ.val).mp hlift
+    refine heq_of_eq <| Functor.Fiber.hom_ext <| Hom.ext hfg.1.symm hfg.2.symm ?_
+    dsimp only [Functor.comp_map, looseHomToFiber, fiberToLooseHom, fiberMapCell,
+      Functor.id_map, Functor.Fiber.fiberInclusion]
+    exact (Cell.cast_eq_iff_heq _ _ _ _).mpr (Cell.cast_heq _ _ _)
+
+/-- The fiber of `srcTgt D` over `(a, b)` is equivalent to `LooseHom a b`. -/
+def fiberEquivLooseHom (a b : D) :
+    Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b) ≌ LooseHom a b :=
+  CategoryTheory.Equivalence.mk (fiberToLooseHom a b) (looseHomToFiber a b)
+    (eqToIso (fiberToLooseHom_comp_looseHomToFiber a b).symm)
+    (eqToIso (looseHomToFiber_comp_fiberToLooseHom a b))
+
+@[simp]
+theorem fiberEquivLooseHom_functor (a b : D) :
+    (fiberEquivLooseHom a b).functor = fiberToLooseHom a b := (rfl)
+
+@[simp]
+theorem fiberEquivLooseHom_inverse (a b : D) :
+    (fiberEquivLooseHom a b).inverse = looseHomToFiber a b := (rfl)
+
+end Fiber
+
+section Terminal
+
+section UniqueObj
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
+
+/-- When `D` has a unique object and unique loose arrows, `LooseArrow D` has a unique object. -/
+@[instance_reducible]
+def uniqueOfUnique [Unique D] [∀ a b : D, Unique (Loose a b)] :
+    Unique (LooseArrow.{u, v, w, x} D) where
+  default := ⟨default, default, default⟩
+  uniq X := by
+    rcases X with ⟨s, t, m⟩
+    obtain rfl := Unique.eq_default s
+    obtain rfl := Unique.eq_default t
+    obtain rfl := Unique.eq_default m
+    rfl
+
+end UniqueObj
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- When `D` has unique tight arrows and unique cells, `LooseArrow D` has unique morphisms
+between any two objects. -/
+@[instance_reducible]
+def homUniqueOfUnique [∀ a b : D, Unique (a ⟶ b)]
+    [∀ {a b c d : D} (m : Loose a b) (n : Loose c d) (f : a ⟶ c) (g : b ⟶ d),
+      Unique (Cell m n f g)]
+    (X Y : LooseArrow.{u, v, w, x} D) : Unique (X ⟶ Y) where
+  default := ⟨default, default, default⟩
+  uniq φ := Hom.ext' (Unique.eq_default _) (Unique.eq_default _) <| by
+    have hl : φ.left = default := Unique.eq_default _
+    have hr : φ.right = default := Unique.eq_default _
+    exact (Cell.cast_eq_iff_heq _ _ hl hr).mp (Unique.eq_default _)
+
+/-- For a terminal pseudo double category, `LooseArrow D` is equivalent to `Discrete PUnit`. -/
+def equivDiscretePUnit [Unique D] [∀ a b : D, Unique (a ⟶ b)]
+    [∀ a b : D, Unique (Loose a b)]
+    [∀ {a b c d : D} (m : Loose a b) (n : Loose c d) (f : a ⟶ c) (g : b ⟶ d),
+      Unique (Cell m n f g)] :
+    LooseArrow.{u, v, w, x} D ≌ Discrete PUnit where
+  functor := Functor.star _
+  inverse := Functor.fromPUnit (uniqueOfUnique.default)
+  unitIso :=
+    letI := homUniqueOfUnique (D := D)
+    NatIso.ofComponents fun _ =>
+      { hom := default
+        inv := default
+        hom_inv_id := Subsingleton.elim _ _
+        inv_hom_id := Subsingleton.elim _ _ }
+  counitIso := Functor.punitExt _ _
+
+end Terminal
+
+end LooseArrow
+
+end TauCeti
