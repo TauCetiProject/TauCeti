@@ -275,8 +275,10 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_of_forall_isContactFormAt {K
   · -- At `x ∈ K` the rescaling factor is the ratio `c x / 1` of the factors at the two ends.
     have h := mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq_smul hcα
       (hslice x hx) 0 1
+    have hfac : (1 + 1 * (c x - 1)) / (1 + 0 * (c x - 1)) = c x := by ring
     rw [hφeq]
-    simpa [Real.smoothTransition.one, Real.smoothTransition.zero] using h
+    simpa only [mpullback_prodMk_lineMapFamily, Real.smoothTransition.one,
+      Real.smoothTransition.zero, hfac, one_smul, zero_smul, add_zero, add_sub_cancel] using h
 
 /-- **Relative Gray stability for contact forms agreeing to first order up to a factor.** Let `α₀`
 be contact at every point of a set `K`, and let `α₁ = c α₀` at the points of `K`, with `dα₁ = c dα₀`

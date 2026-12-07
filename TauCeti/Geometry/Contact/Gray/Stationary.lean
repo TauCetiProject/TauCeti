@@ -177,7 +177,9 @@ theorem grayRate_eq_deriv_div_of_forall_apply_eq_smul {u : ℝ}
   have hR := apply_reebVectorField_of_isContactFormAt hc
   rw [hx u, _root_.smul_apply, smul_eq_mul] at hR
   rw [grayRate_def, (α.hasDerivAt_mpullback_prodMk_timeDeriv u x).unique hd, _root_.smul_apply,
-    smul_eq_mul, eq_div_iff hne.1, mul_assoc, mul_comm _ (f u), hR, mul_one]
+    smul_eq_mul]
+  field_simp [hne.1]
+  linear_combination deriv f u * hR
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- If the values `(α_u)ₓ` of the slices of a family of one-forms at `x` are the nonzero multiples
