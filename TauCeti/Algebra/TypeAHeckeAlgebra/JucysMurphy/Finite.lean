@@ -131,6 +131,24 @@ theorem additiveJucysMurphy_succ (k : ℕ) (hk : k + 1 < n) :
   simp only [map_add, map_mul, map_smul, toInfinite_additiveJucysMurphy, toInfinite_T,
     InfiniteTypeAHeckeAlgebra.additiveJucysMurphy_succ]
 
+/-- Coefficient change preserves the additive Jucys–Murphy elements, including at `q² = 1`. -/
+@[simp]
+theorem map_additiveJucysMurphy {S : Type*} [CommRing S] [Algebra R S] {q' : Sˣ}
+    (h : algebraMap R S q = q') (i : Fin n) :
+    map n h (additiveJucysMurphy q i) = additiveJucysMurphy q' i := by
+  have hinv : algebraMap R S ↑q⁻¹ = ↑q'⁻¹ := by
+    have hq : Units.map (algebraMap R S : R →* S) q = q' := Units.ext h
+    rw [← hq, Units.coe_map_inv]
+    rfl
+  obtain ⟨i, hi⟩ := i
+  induction i with
+  | zero =>
+    let : NeZero n := ⟨by omega⟩
+    simp
+  | succ i ih =>
+    rw [additiveJucysMurphy_succ i hi, additiveJucysMurphy_succ i hi, map_add, map_mul, map_mul,
+      map_smul, map_T, ih, ← algebraMap_smul S, hinv]
+
 /-- The finite additive recursion in the normalization `g_k = q • T k`, `Q = q²`. -/
 theorem additiveJucysMurphy_succ_eq_smul (k : ℕ) (hk : k + 1 < n) :
     additiveJucysMurphy q ⟨k + 1, hk⟩ =
