@@ -24,14 +24,21 @@ the support of its argument
 `R_v f (x) = (v / π) ∫ f(y) / (x - y) dy`.
 
 The Hilbert transform is the model Calderón–Zygmund operator. This file computes its exact `L²`
-norm, shows on explicit examples that it is not bounded on `L¹` or on `L^∞` and that its commutator
-with `x` is unbounded, and shows that its products with multiplication operators are not
-Calderón–Zygmund operators:
+norm and its best kernel constant, shows on explicit examples that it is not bounded on `L¹` or on
+`L^∞` and that its commutator with `x` is unbounded, and shows that its products with
+multiplication operators are not Calderón–Zygmund operators:
 
 * `H` is an isometry of `L²(ℝ)`, and more generally `‖R_v f‖ = |v| ‖f‖`
   (`TauCeti.norm_rieszTransform_real_apply`). In higher dimensions a single Riesz transform is
   not a multiple of an isometry: only the operator norm `‖R_v‖ = ‖v‖`
   (`TauCeti.norm_rieszTransform`) and the sum `∑ⱼ ‖Rⱼ f‖² = ‖f‖²` survive.
+* With smoothness exponent `1`, the kernel `v / (π (x - y))` is a standard kernel with constant `C`
+  exactly when `4 |v| / π ≤ C` (`TauCeti.hasStandardKernel_rieszTransform_real_iff`), so the best
+  Calderón–Zygmund constant of `H` is `4 / π`
+  (`TauCeti.isLeast_hasStandardKernel_rieszTransform_real`). The size estimate alone holds with
+  `1 / π`; the smoothness estimate, which bounds the sum of the differences in both variables
+  whenever `2 |y - y'| < |x - y|`, forces `4 / π`, approached as `y'` moves towards `x` up to
+  distance `|x - y| / 2` from `y`.
 * The Hilbert transform of the indicator of an interval `[a, b]` is
   `H 1_{[a, b]} (x) = π⁻¹ log |(x - a) / (x - b)|` off `[a, b]`
   (`TauCeti.ae_rieszTransform_indicatorConstLp_eq_log_smul`). This decays like
@@ -139,6 +146,125 @@ theorem norm_rieszTransform_real_apply (v : ℝ) (f : Lp F 2 (volume : Measure �
     simpa using rieszTransform_smul (F := F) v (1 : ℝ)
   rw [hv, smul_apply, norm_smul, h1]
   simp
+
+/-! ### The sharp kernel constant -/
+
+/-- The two smoothness differences of the kernel `v / (π (x - y))` of `R_v` have the same size, and
+their sum is `2 |v| |y - y'| / (π |x - y| |x - y'|)`. -/
+private theorem norm_rieszKernel_real_sub_add_norm_rieszKernel_real_sub (v : ℝ) {x y y' : ℝ}
+    (hy : x ≠ y) (hy' : x ≠ y') :
+    ‖(rieszKernel v (x - y) : ℂ) - (rieszKernel v (x - y') : ℂ)‖ +
+        ‖(rieszKernel v (y - x) : ℂ) - (rieszKernel v (y' - x) : ℂ)‖ =
+      2 * |v| * |y - y'| / (π * (|x - y| * |x - y'|)) := by
+  have h₁ : x - y ≠ 0 := sub_ne_zero.2 hy
+  have h₂ : x - y' ≠ 0 := sub_ne_zero.2 hy'
+  have h₃ : y - x ≠ 0 := sub_ne_zero.2 hy.symm
+  have h₄ : y' - x ≠ 0 := sub_ne_zero.2 hy'.symm
+  have e₁ : v / (π * (x - y)) - v / (π * (x - y')) = v * (y - y') / (π * ((x - y) * (x - y'))) := by
+    field_simp
+    ring
+  have e₂ : v / (π * (y - x)) - v / (π * (y' - x)) =
+      -(v * (y - y') / (π * ((x - y) * (x - y')))) := by
+    field_simp
+    ring
+  simp only [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, rieszKernel_real]
+  rw [e₁, e₂, abs_neg, ← two_mul, abs_div, abs_mul, abs_mul, abs_mul, abs_of_pos Real.pi_pos]
+  ring
+
+/-- The smoothness estimate for the kernel `v / (π (x - y))` of `R_v`: the sum of the two
+differences is at most `(4 |v| / π) |y - y'| / |x - y| ^ 2` whenever `2 |y - y'| < |x - y|`. -/
+private theorem norm_rieszKernel_real_sub_add_norm_rieszKernel_real_sub_le (v : ℝ) {x y y' : ℝ}
+    (hy : 2 * |y - y'| < |x - y|) :
+    ‖(rieszKernel v (x - y) : ℂ) - (rieszKernel v (x - y') : ℂ)‖ +
+        ‖(rieszKernel v (y - x) : ℂ) - (rieszKernel v (y' - x) : ℂ)‖ ≤
+      4 * |v| / π * |y - y'| / |x - y| ^ 2 := by
+  have hπ := Real.pi_pos
+  have hd : 0 < |x - y| := (by positivity : (0 : ℝ) ≤ 2 * |y - y'|).trans_lt hy
+  -- `|x - y'| ≥ |x - y| - |y - y'| > |x - y| / 2`.
+  have hd' : |x - y| < 2 * |x - y'| := by
+    have := abs_sub_le x y' y
+    rw [abs_sub_comm y' y] at this
+    linarith
+  rw [norm_rieszKernel_real_sub_add_norm_rieszKernel_real_sub v
+      (sub_ne_zero.1 (abs_pos.1 hd)) (sub_ne_zero.1 (abs_pos.1 (by linarith))),
+    div_le_div_iff₀ (mul_pos hπ (mul_pos hd (by linarith))) (pow_pos hd 2)]
+  calc 2 * |v| * |y - y'| * |x - y| ^ 2 = |y - y'| * |x - y| * (2 * |v| * |x - y|) := by ring
+    _ ≤ |y - y'| * |x - y| * (4 * |v| * |x - y'|) :=
+      mul_le_mul_of_nonneg_left (by nlinarith [mul_le_mul_of_nonneg_left hd'.le (abs_nonneg v)])
+        (by positivity)
+    _ = 4 * |v| / π * |y - y'| * (π * (|x - y| * |x - y'|)) := by field_simp
+
+open Filter Topology in
+/-- The constant `4 |v| / π` in the smoothness estimate for the kernel `v / (π (x - y))` cannot be
+lowered: at `x = 0`, `y = 1` and `y' = 1 - t` the estimate reads `2 |v| / π ≤ C (1 - t)` for
+`0 < t < 1 / 2`, and `t` can tend to `1 / 2`. -/
+private theorem le_of_forall_norm_rieszKernel_real_sub_add_norm_rieszKernel_real_sub_le (v : ℝ)
+    {C : ℝ} (h : ∀ x y y' : ℝ, 2 * |y - y'| < |x - y| →
+      ‖(rieszKernel v (x - y) : ℂ) - (rieszKernel v (x - y') : ℂ)‖ +
+          ‖(rieszKernel v (y - x) : ℂ) - (rieszKernel v (y' - x) : ℂ)‖ ≤
+        C * |y - y'| / |x - y| ^ 2) :
+    4 * |v| / π ≤ C := by
+  have hπ := Real.pi_pos
+  have key : ∀ t ∈ Ioo (0 : ℝ) (1 / 2), 2 * |v| / π ≤ C * (1 - t) := by
+    rintro t ⟨ht₀, ht₁⟩
+    have h₁ : |1 - (1 - t)| = t := by rw [sub_sub_cancel, abs_of_pos ht₀]
+    have h₂ : |(0 : ℝ) - 1| = 1 := by norm_num
+    have h₃ : |0 - (1 - t)| = 1 - t := by rw [zero_sub, abs_neg, abs_of_pos (by linarith)]
+    have hle := h 0 1 (1 - t) (by rw [h₁, h₂]; linarith)
+    rw [norm_rieszKernel_real_sub_add_norm_rieszKernel_real_sub v (by norm_num) (by linarith),
+      h₁, h₂, h₃, one_pow, div_one, one_mul, div_le_iff₀ (mul_pos hπ (by linarith))] at hle
+    rw [div_le_iff₀ hπ]
+    nlinarith
+  have hlim : Tendsto (fun t : ℝ ↦ C * (1 - t)) (𝓝[<] (1 / 2)) (𝓝 (C * (1 - 1 / 2))) :=
+    tendsto_nhdsWithin_of_tendsto_nhds
+      ((continuous_const.mul (continuous_const.sub continuous_id)).tendsto _)
+  have := ge_of_tendsto hlim (eventually_of_mem (Ioo_mem_nhdsLT (by norm_num)) key)
+  linarith [show 4 * |v| / π = 2 * (2 * |v| / π) by ring]
+
+/-- **The Calderón–Zygmund constant of the Hilbert transform.** With smoothness exponent `1`, the
+kernel `v / (π (x - y))` of the Riesz transform `R_v` on the real line is a standard kernel with
+constant `C` exactly when `4 |v| / π ≤ C`. For the Hilbert transform `H = R_1` the best constant is
+`4 / π`.
+
+The size estimate alone, `|v| / (π |x - y|) ≤ C / |x - y|`, only needs `|v| / π ≤ C`. The
+smoothness estimate needs `4 |v| / π`: the sum of the two differences is
+`2 |v| |y - y'| / (π |x - y| |x - y'|)`, and as `y'` approaches the point between `y` and `x` at
+distance `|x - y| / 2` from `y`, the factor `|x - y'|` approaches `|x - y| / 2`. -/
+theorem hasStandardKernel_rieszTransform_real_iff (v : ℝ) {C : ℝ≥0} :
+    HasStandardKernel (rieszTransform F v) (fun x y ↦ (rieszKernel v (x - y) : ℂ)) C 1 ↔
+      4 * |v| / π ≤ C := by
+  -- On the line the right side of the smoothness estimate is `C |y - y'| / |x - y| ^ 2`.
+  have hdim : ∀ x y y' : ℝ, (C : ℝ) * dist y y' ^ (1 : ℝ) /
+      dist x y ^ ((Module.finrank ℝ ℝ : ℝ) + 1) = C * |y - y'| / |x - y| ^ 2 := by
+    intro x y y'
+    rw [Module.finrank_self, Nat.cast_one, Real.rpow_one, one_add_one_eq_two, Real.rpow_two,
+      Real.dist_eq, Real.dist_eq]
+  refine ⟨fun h ↦ le_of_forall_norm_rieszKernel_real_sub_add_norm_rieszKernel_real_sub_le v
+    fun x y y' hy ↦ ?_, fun hC ↦ ⟨one_pos, fun x y hxy ↦ ?_, fun x y y' hy ↦ ?_,
+      (hasStandardKernel_rieszTransform (F := F) v).ae_apply_eq_integral⟩⟩
+  · rw [← hdim]
+    exact h.norm_sub_add_norm_sub_le x y y' (by rwa [Real.dist_eq, Real.dist_eq])
+  · -- The size estimate holds with `|v| / π ≤ 4 |v| / π`.
+    have hd : 0 < |x - y| := abs_pos.2 (sub_ne_zero.2 hxy)
+    rw [Module.finrank_self, pow_one, Real.dist_eq, Complex.norm_real, Real.norm_eq_abs,
+      rieszKernel_real, abs_div, abs_mul, abs_of_pos Real.pi_pos, ← div_div,
+      div_le_div_iff_of_pos_right hd]
+    refine le_trans ?_ hC
+    gcongr
+    linarith [abs_nonneg v]
+  · rw [Real.dist_eq, Real.dist_eq] at hy
+    rw [hdim]
+    refine (norm_rieszKernel_real_sub_add_norm_rieszKernel_real_sub_le v hy).trans ?_
+    gcongr
+
+/-- The best Calderón–Zygmund constant of the Riesz transform `R_v` on the real line with
+smoothness exponent `1` is `4 |v| / π`; for the Hilbert transform it is `4 / π`. -/
+theorem isLeast_hasStandardKernel_rieszTransform_real (v : ℝ) :
+    IsLeast {C : ℝ≥0 |
+        HasStandardKernel (rieszTransform F v) (fun x y ↦ (rieszKernel v (x - y) : ℂ)) C 1}
+      (4 * |v| / π).toNNReal :=
+  ⟨(hasStandardKernel_rieszTransform_real_iff v).2 (Real.le_coe_toNNReal _),
+    fun _ hC ↦ Real.toNNReal_le_iff_le_coe.2 ((hasStandardKernel_rieszTransform_real_iff v).1 hC)⟩
 
 /-! ### The Hilbert transform of an interval -/
 
