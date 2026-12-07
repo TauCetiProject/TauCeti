@@ -57,6 +57,8 @@ behind canonical heights and escape rates of rational maps.
 * `MvPolynomial.binaryResultant_X_pow_X_pow`, `MvPolynomial.binaryResultant_C_mul_X_add_C_mul_X`,
   `Polynomial.binaryResultant_toTupleMvPolynomial`: the resultant of `(X₀ᵐ, X₁ⁿ)`, of two linear
   forms, and of the standard lift of a polynomial map.
+* `MvPolynomial.binaryResultant_C_mul_X_add_C_mul_X_eq_det`: the resultant of two linear forms is
+  the determinant of their coefficient matrix.
 * `MvPolynomial.IsHomogeneous.exists_mul_add_mul_eq_C_binaryResultant_mul`: for forms of degrees
   `m, n` with `m + n ≥ 1` and a form `H` of degree `m + n - 1`, the certificate
   `A F + B G = Res_{m,n}(F, G) · H`.
@@ -146,6 +148,12 @@ theorem binaryResultant_zero_right (F : MvPolynomial (Fin 2) R) {m : ℕ} (n : �
     F.binaryResultant 0 m n = 0 := by
   rw [binaryResultant_def, map_zero, resultant_zero_right, zero_pow hm, zero_mul]
 
+/-- A form whose resultant with some form of positive formal degree is nonzero is not zero. -/
+theorem ne_zero_of_binaryResultant_ne_zero {F G : MvPolynomial (Fin 2) R} {m n : ℕ} (hn : n ≠ 0)
+    (h : F.binaryResultant G m n ≠ 0) : F ≠ 0 := by
+  rintro rfl
+  exact h (binaryResultant_zero_left G m hn)
+
 /-- With first formal degree zero, the resultant is `Res_{0,n}(F, G) = F(0, 1) ^ n`; in particular
 `Res_{0,0}(F, G) = 1`. -/
 @[simp]
@@ -186,6 +194,12 @@ theorem binaryResultant_C_mul_X_add_C_mul_X (a b c e : R) :
   have h₁ : (aeval ![Polynomial.X, 1] (C c * X 0 + C e * X 1 : MvPolynomial (Fin 2) R) : R[X]) =
       Polynomial.C c * Polynomial.X + Polynomial.C e := by simp
   rw [binaryResultant_def, h₀, h₁, resultant_C_mul_X_add_C_C_mul_X_add_C]
+
+/-- The resultant of the linear forms `(γ₀₀ X₀ + γ₀₁ X₁, γ₁₀ X₀ + γ₁₁ X₁)` is `det γ`. -/
+theorem binaryResultant_C_mul_X_add_C_mul_X_eq_det (γ : Matrix (Fin 2) (Fin 2) R) :
+    (C (γ 0 0) * X 0 + C (γ 0 1) * X 1 : MvPolynomial (Fin 2) R).binaryResultant
+      (C (γ 1 0) * X 0 + C (γ 1 1) * X 1) 1 1 = γ.det := by
+  rw [binaryResultant_C_mul_X_add_C_mul_X, Matrix.det_fin_two]
 
 /-- **Bimultiplicativity of the resultant**, in the first form: for binary forms `F₁, F₂`
 homogeneous of degrees `m₁, m₂` and any `G`,

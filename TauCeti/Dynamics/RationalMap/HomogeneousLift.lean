@@ -87,12 +87,6 @@ namespace HomogeneousLift
 
 variable {K L M : Type*} [Field K] [Field L] [Field M] {d : ℕ}
 
-/-- In positive degree, a pair of forms with nonzero resultant is not the zero pair. -/
-private theorem ne_zero_of_binaryResultant_ne_zero {F : Fin 2 → MvPolynomial (Fin 2) K}
-    (hd : d ≠ 0) (hF : (F 0).binaryResultant (F 1) d d ≠ 0) : F ≠ 0 := by
-  rintro rfl
-  exact hF (binaryResultant_zero_left _ _ hd)
-
 /-- A homogeneous lift is determined by its pair of forms. -/
 theorem forms_injective : Function.Injective (forms : HomogeneousLift K d → _) :=
   fun _ _ ↦ HomogeneousLift.ext
@@ -224,20 +218,15 @@ theorem eval_id (x : Fin 2 → K) : (HomogeneousLift.id K).eval x = x := by
   ext i
   simp
 
-/-- The resultant of the linear forms `(γ₀₀ X₀ + γ₀₁ X₁, γ₁₀ X₀ + γ₁₁ X₁)` is `det γ`. -/
-private theorem binaryResultant_ofGL_aux (γ : Matrix (Fin 2) (Fin 2) K) :
-    (C (γ 0 0) * X 0 + C (γ 0 1) * X 1 : MvPolynomial (Fin 2) K).binaryResultant
-      (C (γ 1 0) * X 0 + C (γ 1 1) * X 1) 1 1 = γ.det := by
-  rw [binaryResultant_C_mul_X_add_C_mul_X, Matrix.det_fin_two]
-
 /-- The linear lift `(γ₀₀ X₀ + γ₀₁ X₁, γ₁₀ X₀ + γ₁₁ X₁)` of an invertible matrix `γ`, of degree
 one; its resultant is `det γ`. -/
 noncomputable def ofGL (γ : GL (Fin 2) K) : HomogeneousLift K 1 where
   forms i := C (γ i 0) * X 0 + C (γ i 1) * X 1
   isHomogeneous_forms _ := (isHomogeneous_C_mul_X _ 0).add (isHomogeneous_C_mul_X _ 1)
-  forms_ne_zero := ne_zero_of_binaryResultant_ne_zero one_ne_zero
-    ((binaryResultant_ofGL_aux _).trans_ne γ.det_ne_zero)
-  binaryResultant_forms_ne_zero := (binaryResultant_ofGL_aux _).trans_ne γ.det_ne_zero
+  forms_ne_zero h := ne_zero_of_binaryResultant_ne_zero one_ne_zero
+    ((binaryResultant_C_mul_X_add_C_mul_X_eq_det _).trans_ne γ.det_ne_zero) (congrFun h 0)
+  binaryResultant_forms_ne_zero :=
+    (binaryResultant_C_mul_X_add_C_mul_X_eq_det _).trans_ne γ.det_ne_zero
 
 @[simp]
 theorem forms_ofGL (γ : GL (Fin 2) K) (i : Fin 2) :
@@ -248,7 +237,7 @@ theorem forms_ofGL (γ : GL (Fin 2) K) (i : Fin 2) :
 theorem binaryResultant_forms_ofGL (γ : GL (Fin 2) K) :
     ((ofGL γ).forms 0).binaryResultant ((ofGL γ).forms 1) 1 1 =
       (γ : Matrix (Fin 2) (Fin 2) K).det :=
-  binaryResultant_ofGL_aux _
+  binaryResultant_C_mul_X_add_C_mul_X_eq_det _
 
 /-- The linear lift of `γ` acts on `K²` by matrix multiplication. -/
 @[simp]
@@ -294,9 +283,9 @@ so a polynomial map of positive degree fixes `∞`. -/
 theorem eval_ofPolynomial_one_zero (p : K[X]) :
     (ofPolynomial p).eval ![1, 0] = ![p.leadingCoeff, 0 ^ p.natDegree] := by
   refine funext (Fin.forall_fin_two.mpr ⟨?_, ?_⟩)
-  · simpa [Polynomial.toTupleMvPolynomial_zero_eq, aeval_eq_eval,
-      -Polynomial.aeval_homogenize_one_zero] using
-      Polynomial.aeval_homogenize_one_zero (A := K) p p.natDegree
+  · rw [eval_apply, forms_ofPolynomial, Polynomial.toTupleMvPolynomial_zero_eq,
+      ← MvPolynomial.aeval_eq_eval, Polynomial.aeval_homogenize_one_zero]
+    simp
   · simp [Polynomial.toTupleMvPolynomial_one_eq]
 
 /-- The constant lift `(c₀, c₁)` of degree zero at a nonzero vector `c`, which defines the
@@ -354,6 +343,7 @@ theorem map_id (F : HomogeneousLift K d) : F.map (RingHom.id K) = F := by
   ext1
   simp [funext_iff, MvPolynomial.map_id]
 
+@[simp]
 theorem map_map (σ : K →+* L) (τ : L →+* M) (F : HomogeneousLift K d) :
     (F.map σ).map τ = F.map (τ.comp σ) := by
   ext1
