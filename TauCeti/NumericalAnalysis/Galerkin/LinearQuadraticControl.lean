@@ -11,9 +11,12 @@ public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Order.Filter.Extr
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.Convex.StrictConvexSpace
 import TauCeti.Analysis.Variational.DirectMethod
+import TauCeti.Analysis.Variational.FirstVariation
 
 /-!
 # Linear-quadratic optimal control: optimal pairs and the optimality system
@@ -274,7 +277,6 @@ end Reflexive
 
 section OptimalitySystem
 
-open Filter Topology
 open scoped RealInnerProductSpace
 
 variable {H U Y Z : Type*} [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
@@ -341,32 +343,26 @@ theorem exists_adjointState_of_isMinOn (hUc : Convex ℝ Uad) {x : Y × U}
   have hxe := (mem_lqFeasible_iff_lqState.1 hx).2.2
   set V := α * ⟪x.2, u - x.2⟫ + p (B (u - x.2))
   set R := ‖Q (lqState A B g u - x.1)‖ ^ 2 / 2 + α / 2 * ‖u - x.2‖ ^ 2
-  -- Along the segment from `u₀` to `u`, the cost increases by `t V + t² R ≥ 0`.
-  have hseg (t : ℝ) (ht0 : 0 < t) (ht1 : t ≤ 1) : 0 ≤ V + t * R := by
+  refine hmin'.isLocalMinOn.nonneg_of_hasDerivWithinAt_add_smul_sub
+    ((convex_inter_preimage_lqState convex_univ hUc).starConvex
+      ⟨hx.2.1, mem_univ _⟩) ⟨hu, mem_univ _⟩ ?_
+  -- The expansion along the segment is a quadratic polynomial with derivative `V` at zero.
+  have hseg (t : ℝ) :
+      lqCost Q qd α (lqState A B g (x.2 + t • (u - x.2)), x.2 + t • (u - x.2)) =
+        lqCost Q qd α x + t * V + t ^ 2 * R := by
     set ut := x.2 + t • (u - x.2)
-    have hut : ut ∈ Uad := by
-      have := hUc.add_smul_sub_mem hx.2.1 hu ⟨ht0.le, ht1⟩
-      simpa [ut] using this
-    have hle := isMinOn_iff.1 hmin' ut ⟨hut, mem_univ _⟩
     have hst : lqState A B g ut - x.1 = t • (lqState A B g u - x.1) := by
       rw [← hxe]
       simp only [ut, lqState_apply, map_add, map_smul, map_sub, smul_sub]
       abel
-    rw [lqCost_lqState_eq_add (mem_lqFeasible_iff.1 hx).2.2 hadj ut, hxe, Prod.mk.eta, hst]
-      at hle
+    rw [lqCost_lqState_eq_add (mem_lqFeasible_iff.1 hx).2.2 hadj ut, hst]
     simp only [ut, add_sub_cancel_left, map_smul, norm_smul, inner_smul_right, smul_eq_mul,
-      mul_pow, Real.norm_eq_abs, sq_abs] at hle
-    have : 0 ≤ t * (V + t * R) := by
-      simp only [V, R]
-      nlinarith
-    exact nonneg_of_mul_nonneg_right this ht0
-  have hlim : Tendsto (fun t : ℝ ↦ V + t * R) (𝓝[>] 0) (𝓝 V) := by
-    have : Tendsto (fun t : ℝ ↦ V + t * R) (𝓝 0) (𝓝 (V + 0 * R)) :=
-      (tendsto_const_nhds.add (tendsto_id.mul tendsto_const_nhds))
-    simpa using this.mono_left nhdsWithin_le_nhds
-  refine ge_of_tendsto hlim ?_
-  filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with t ht
-  exact hseg t ht.1 ht.2
+      mul_pow, Real.norm_eq_abs, sq_abs]
+    dsimp [V, R]
+    ring
+  simp_rw [hseg]
+  simpa using! (((hasDerivAt_id' (0 : ℝ)).mul_const V).const_add (lqCost Q qd α x) |>.add
+    (((hasDerivAt_id' (0 : ℝ)).pow 2).mul_const R)).hasDerivWithinAt
 
 end OptimalitySystem
 
