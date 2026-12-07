@@ -185,17 +185,13 @@ theorem exists_rootOfUnity_norm_sub_lt_one {f : ℕ} (hf : f ≠ 0) {x : PadicAl
     hx.not_lt (Valued.integer.residue_eq_zero_iff_norm_lt_one.mp hy0)
   obtain ⟨m, hm, hym⟩ := TauCeti.exists_mem_frobeniusFixedSubfield 𝓀[PadicAlgCl p] p y
   have hym_eq : y ^ p ^ m = y := mem_frobeniusFixedSubfield.mp hym
-  have hy_iter : ∀ k : ℕ, y ^ (p ^ m) ^ k = y := fun k ↦ by
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ, pow_mul, ih, hym_eq]
   have hne0 : (p ^ f) ^ m - 1 ≠ 0 := by
     rw [← pow_mul]
     exact Nat.sub_ne_zero_of_lt (Nat.one_lt_pow (mul_ne_zero hf hm) (Fact.out : p.Prime).one_lt)
   have hy_root : y ^ ((p ^ f) ^ m - 1) = 1 := mul_right_cancel₀ hy <| by
     rw [← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow _ _ (pow_pos (Fact.out : p.Prime).pos _)),
       one_mul, ← pow_mul, mul_comm, pow_mul]
-    exact hy_iter f
+    exact pow_pow_eq_self hym_eq f
   have hdiv : ¬p ∣ ((p ^ f) ^ m - 1) := by
     rw [← pow_mul]
     exact (Fact.out : p.Prime).coprime_iff_not_dvd.mp

@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Criterion
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.Group.Pow
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.BaseChange
@@ -551,11 +552,7 @@ theorem fixes_unramifiedExtension_of_fixes_roots {f : ℕ} (hf : f ≠ 0) {g : �
     {y : Ω} (hy : y ∈ unramifiedExtension K Ω f) : g y = y := by
   have hsub : unramifiedExtension K Ω f ≤ IntermediateField.fixedField (Subgroup.zpowers g) := by
     rw [unramifiedExtension_eq_adjoin_setOf_pow_eq_one hf, IntermediateField.adjoin_le_iff]
-    intro ζ hζ'
-    rw [SetLike.mem_coe, IntermediateField.mem_fixedField_iff]
-    exact fun σ hσ ↦
-      Subgroup.zpowers_le (H := MulAction.stabilizer (Ω ≃ₐ[K] Ω) ζ) |>.mpr (hζ ζ hζ') hσ
-  exact (IntermediateField.mem_fixedField_iff (Subgroup.zpowers g) _).mp (hsub hy) g
-    (Subgroup.mem_zpowers g)
+    exact fun ζ hζ' ↦ (IntermediateField.mem_fixedField_zpowers_iff g ζ).mpr (hζ ζ hζ')
+  exact (IntermediateField.mem_fixedField_zpowers_iff g y).mp (hsub hy)
 
 end TauCeti

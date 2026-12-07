@@ -19,7 +19,7 @@ import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 import TauCeti.RingTheory.Perfectoid.UniformTilt.IsAlgClosed
 
 /-!
-# `ℂ_p` is perfectoid and `ℚ_p` is not
+# Perfectoid properties of `ℂ_p` and `ℚ_p`, the pre-tilt of `𝓞_ℂ_[p]`, and Fontaine's `θ`
 
 The `p`-adic complex numbers `ℂ_p` form a perfectoid Tate ring, being a complete algebraically
 closed nonarchimedean field with `‖p‖ < 1`
@@ -27,6 +27,13 @@ closed nonarchimedean field with `‖p‖ < 1`
 even though Frobenius on `ℤ_p ⧸ p = 𝔽_p` is bijective: no pseudouniformiser `ϖ` of `ℚ_p` has
 `ϖ ^ p ∣ p` in `ℤ_p`. In particular `ℚ_p` has no pseudouniformiser with compatible `p`-power
 roots.
+
+We also record two basic structural properties of the ring of integers `𝓞_ℂ_[p]` of `ℂ_p`:
+its pre-tilt `PreTilt 𝓞_ℂ_[p] p` is absolutely integrally closed
+(`PadicComplexInt.instIsAbsolutelyIntegrallyClosedPreTilt`), and composing Fontaine's `θ` with the
+canonical Witt-vector map `TauCeti.WittVector.padicIntHom` recovers
+`PadicComplex.integralCoefficientMap`
+(`PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientMap`).
 
 ## Main results
 

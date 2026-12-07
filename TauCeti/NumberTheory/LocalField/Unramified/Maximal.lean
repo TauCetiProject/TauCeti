@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Existence
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.Group.Pow
 import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Kummer.Extension
@@ -419,8 +420,8 @@ theorem liftNormal_maximalUnramifiedFrobenius_smul_of_pow_eq_one [Normal K Ω]
     mem_maximalUnramifiedExtension_of_pow_eq_one (K := K) hdiv hζ
   have hζ_pow : (⟨ζ, hζ_mem⟩ : maximalUnramifiedExtension K Ω) ^ Nat.card 𝓀[K] ^ m =
       ⟨ζ, hζ_mem⟩ := Subtype.ext <| by
-    rw [IntermediateField.coe_pow, ← Nat.sub_add_cancel (Nat.one_le_pow _ _ Nat.card_pos),
-      pow_succ, hζ, one_mul]
+    rw [IntermediateField.coe_pow]
+    exact TauCeti.pow_eq_self_of_pow_sub_one_eq_one (pow_ne_zero m Nat.card_pos.ne') hζ
   have hlift_eq :
       ((maximalUnramifiedFrobenius K Ω).liftNormal Ω) ζ =
         ((maximalUnramifiedFrobenius K Ω) ⟨ζ, hζ_mem⟩ : Ω) :=
