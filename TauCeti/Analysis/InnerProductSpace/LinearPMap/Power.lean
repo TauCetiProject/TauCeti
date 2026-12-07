@@ -88,7 +88,8 @@ it is `A^{-s}` times a bounded operator, since the resolvents and the powers com
   (`LinearPMap.posPow_one`) and `A^s u = λ^s u` on eigenvectors
   (`LinearPMap.posPow_apply_of_apply_eq_smul`). Its domains decrease in `s`
   (`LinearPMap.posPow_domain_antitone`), and `A^s A^t = A^{s + t}` on the domain of `A^{s + t}`
-  (`LinearPMap.posPow_posPow`).
+  (`LinearPMap.posPow_posPow`). Conversely `A^{s + 1} u = A A^s u` whenever `A^s u` lies in the
+  domain of `A` (`LinearPMap.posPow_add_one_apply_eq_apply_posPow`).
 * `LinearPMap.re_inner_apply_eq_norm_posPow_half_sq`: the domain of `A` lies in that of `A^{1/2}`,
   and `re ⟪A u, u⟫ = ‖A^{1/2} u‖²` there.
 * `LinearPMap.norm_sq_le_of_smul_negPow_le`: if `(1 - ε) A^{-θ} ≤ N ≤ (1 + ε) A^{-θ}` and
@@ -525,6 +526,18 @@ theorem posPow_posPow (s t : ℝ≥0) (u : (A.posPow hA h (s + t)).domain) :
   refine ⟨hu, ?_⟩
   simp_rw [htu]
   exact ⟨negPow_mem_posPow_domain s _, posPow_negPow hpos hker s _⟩
+
+/-- **Raising a positive power by one.** If `u` lies in the domain of `A^s` and `A^s u` in that of
+`A`, then `u` lies in the domain of `A^{s + 1}` and `A^{s + 1} u = A A^s u`. -/
+theorem posPow_add_one_apply_eq_apply_posPow (s : ℝ≥0) (u : (A.posPow hA h s).domain)
+    (hu : (A.posPow hA h s u : H) ∈ A.domain) :
+    ∃ hu' : (u : H) ∈ (A.posPow hA h (s + 1)).domain,
+      A.posPow hA h (s + 1) ⟨u, hu'⟩ = A ⟨A.posPow hA h s u, hu⟩ := by
+  refine posPow_apply_of_negPow_apply_eq hpos hker ?_
+  -- `A^{-(s + 1)} A A^s u = A^{-s} A^{-1} A A^s u = A^{-s} A^s u = u`.
+  rw [negPow_add hpos, mul_apply_eq_comp, negPow_one hpos,
+    A.greenOperator_apply_apply_of_ker_eq_bot hA h hker]
+  exact negPow_posPow hpos hker s u
 
 /-- The positive powers are self-adjoint. -/
 theorem isSelfAdjoint_posPow (s : ℝ≥0) : IsSelfAdjoint (A.posPow hA h s) :=
