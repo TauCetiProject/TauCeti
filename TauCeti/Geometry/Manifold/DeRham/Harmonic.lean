@@ -121,6 +121,13 @@ def harmonicForms (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
     Submodule ℝ (SmoothForm I M ℝ k) :=
   LinearMap.ker (SmoothForm.hodgeLaplacian o hkl)
 
+-- Instance search for the additive group of this submodule of forms can time out, so it is
+-- declared directly.
+/-- The additive group of harmonic forms, as a submodule. -/
+instance instAddCommGroupHarmonicForms (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
+    AddCommGroup (harmonicForms o hkl) :=
+  Submodule.addCommGroup _
+
 /-- A form is harmonic precisely when its Hodge Laplacian vanishes. -/
 @[simp]
 theorem mem_harmonicForms (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m)

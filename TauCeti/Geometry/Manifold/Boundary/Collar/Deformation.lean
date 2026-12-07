@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import Mathlib.Topology.Homotopy.Basic
+import Mathlib.Topology.Compactness.Compact
+import Mathlib.Topology.MetricSpace.Basic
 
 /-!
 # The collar of a given depth and its deformation onto the boundary
@@ -32,6 +34,8 @@ deformation used by Hatcher to show that the collar has no homology relative to 
 
 ## Main results
 
+* `TauCeti.IsCollar.exists_collarPart_subset`: a collar of a compact base has a part of
+  uniformly positive depth contained in any given open neighborhood of its zero section.
 * `TauCeti.IsCollar.isCompact_preimage_compl_collarPart`: if `M` is compact, the complement of the
   collar of positive depth is compact, read in an embedded complement of the boundary.
 * `TauCeti.IsCollar.exists_disjoint_collarPart`: a compact set missing the boundary misses the
@@ -121,6 +125,32 @@ lemma exists_notMem_collarPart {x : M} (hx : x ∉ range f) : ∃ t, 0 < t ∧ x
     exact ⟨q.2, hq, (lt_irrefl (q.2 : ℝ)) ∘
       (apply_mem_collarPart_iff hc.isOpenEmbedding.injective).1⟩
   · exact ⟨1, one_pos, fun ⟨p, _, hp⟩ ↦ hxc ⟨p, hp⟩⟩
+
+/-- A collar of a compact base admits a uniformly positive initial depth whose
+image is contained in any given open neighborhood of its zero section. -/
+theorem exists_collarPart_subset [CompactSpace N]
+    {U : Set M} (hU : IsOpen U) (hfU : range f ⊆ U) :
+    ∃ ε : ℝ, 0 < ε ∧ ε ≤ 1 ∧ collarPart c ε ⊆ U := by
+  let zero : Ico (0 : ℝ) 1 := ⟨0, by norm_num⟩
+  have hzero : (univ : Set N) ×ˢ ({zero} : Set (Ico (0 : ℝ) 1)) ⊆ c ⁻¹' U := by
+    rintro ⟨x, t⟩ ⟨_, ht⟩
+    have ht0 : t = zero := mem_singleton_iff.mp ht
+    subst t
+    exact hfU ⟨x, (hc.apply_zero x).symm⟩
+  obtain ⟨V, W, _, hW, hNV, hzeroW, hVW⟩ :=
+    generalized_tube_lemma isCompact_univ isCompact_singleton
+      (hU.preimage hc.isOpenEmbedding.continuous) hzero
+  have hzW : zero ∈ W := hzeroW (mem_singleton zero)
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hW zero hzW
+  refine ⟨min r 1, lt_min hr zero_lt_one, min_le_right _ _, ?_⟩
+  intro q hq
+  obtain ⟨⟨x, t⟩, ht, rfl⟩ := mem_collarPart_iff.mp hq
+  have htball : t ∈ Metric.ball zero r := by
+    rw [Metric.mem_ball, Subtype.dist_eq]
+    dsimp only [zero]
+    simpa [Real.dist_eq, abs_of_nonneg t.property.1] using
+      (ht.trans_le (min_le_left r 1))
+  exact hVW ⟨hNV (mem_univ x), hball htball⟩
 
 /-- **A compact set missing the boundary misses the collar of some positive depth.** -/
 lemma exists_disjoint_collarPart [CompactSpace N] [T2Space M] {S : Set M} (hS : IsCompact S)

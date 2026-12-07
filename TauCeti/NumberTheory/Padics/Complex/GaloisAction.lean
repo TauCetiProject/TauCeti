@@ -163,6 +163,18 @@ theorem galoisEquiv_apply_coe (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : �
     ((galoisEquiv σ a : 𝓞_ℂ_[p]) : ℂ_[p]) = σ • (a : ℂ_[p]) := by
   rfl
 
+/-- If `a : 𝓞_ℂ_[p]` has the same image in `ℂ_[p]` as `x : PadicAlgCl p`, then `galoisEquiv σ`
+fixes `a` if and only if `σ` fixes `x`. -/
+theorem galoisEquiv_eq_self_iff_apply_eq_of_coe_eq {a : 𝓞_ℂ_[p]} {x : PadicAlgCl p}
+    (h : (a : ℂ_[p]) = (x : ℂ_[p])) (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    galoisEquiv σ a = a ↔ σ x = x :=
+  ⟨fun hσ ↦ UniformSpace.Completion.coe_inj.mp (by
+    have h1 : σ • (a : ℂ_[p]) = (a : ℂ_[p]) := by
+      simpa only [← galoisEquiv_apply_coe] using congrArg Subtype.val hσ
+    rwa [h, UniformSpace.Completion.algEquiv_smul_coe] at h1),
+   fun hσ ↦ Subtype.ext (by
+    rw [galoisEquiv_apply_coe, h, UniformSpace.Completion.algEquiv_smul_coe, hσ])⟩
+
 theorem galoisEquiv_symm_apply_coe (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : 𝓞_ℂ_[p]) :
     (((galoisEquiv σ).symm a : 𝓞_ℂ_[p]) : ℂ_[p]) = σ⁻¹ • (a : ℂ_[p]) := by
   rfl
