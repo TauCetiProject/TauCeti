@@ -142,10 +142,15 @@ instance (T : Type w) : Epi (D.forgetFraming T) :=
 
 /-- With no frames, a strict class satisfying `D` carries at most one framing. -/
 theorem forgetFraming_app_injective (T : Type w) [IsEmpty T] (A : ArtinLocalAlg Λ k) :
-    Function.Injective ((D.forgetFraming T).app A) := fun _ _ h ↦
-  Subtype.ext (FramedStrictClass.forgetFramingEquivOfIsEmpty.injective
-    ((FramedStrictClass.forgetFramingEquivOfIsEmpty_apply _).trans ((congrArg Subtype.val h).trans
-      (FramedStrictClass.forgetFramingEquivOfIsEmpty_apply _).symm)))
+    Function.Injective ((D.forgetFraming T).app A) := fun c c' h ↦ by
+  -- With no frames, forgetting the frames is the equivalence `forgetFramingEquivOfIsEmpty`.
+  have hinj : Function.Injective
+      (FramedStrictClass.forgetFraming : FramedStrictClass ρbar T A → StrictClass ρbar A) := by
+    intro x y hxy
+    rw [← FramedStrictClass.forgetFramingEquivOfIsEmpty_apply,
+      ← FramedStrictClass.forgetFramingEquivOfIsEmpty_apply] at hxy
+    exact FramedStrictClass.forgetFramingEquivOfIsEmpty.injective hxy
+  exact Subtype.ext (hinj (congrArg Subtype.val h))
 
 /-- With no frames, forgetting the frames is an isomorphism: the framed deformations satisfying `D`
 are the strict classes satisfying `D`. -/
@@ -156,7 +161,8 @@ instance (T : Type w) [IsEmpty T] : IsIso (D.forgetFraming T) :=
 /-- Over the residue field there is at most one framed deformation satisfying `D`. -/
 instance (T : Type y) :
     Subsingleton ((D.framedStrictClassSubfunctor T).toFunctor.obj (residue Λ k)) :=
-  @Set.subsingleton_coe_of_subsingleton (FramedStrictClass ρbar T (residue Λ k)) _ _
+  ⟨fun c c' ↦ Subtype.ext
+    (Subsingleton.elim (α := FramedStrictClass ρbar T (residue Λ k)) c.val c'.val)⟩
 
 /-- There is a framed deformation over the residue field satisfying `D` exactly when `ρbar` is
 continuous for the discrete topology on `k`. -/
