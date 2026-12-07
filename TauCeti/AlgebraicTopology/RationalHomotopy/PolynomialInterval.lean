@@ -311,7 +311,8 @@ theorem eval_integralFrom (a b : K) (x : PolynomialInterval K) :
   induction x.snd using Polynomial.induction_on' with
   | add p q hp hq => simp only [inr_add, map_add, hp, hq]
   | monomial n c =>
-    simp [integralFrom_inr_monomial, integral_inr_monomial, div_eq_mul_inv]
+    rw [integralFrom_inr_monomial, integral_inr_monomial, eval_apply]
+    simp only [fst_inl, eval_mul, eval_C, eval_sub, eval_pow, eval_X]
     ring
 
 /-- In characteristic zero the integral `∫ₐᵗ x` is an antiderivative of `x`: its derivative is
@@ -341,9 +342,7 @@ theorem integralFrom_inr_derivative [CharZero K] (a : K) (p : K[X]) :
     integralFrom a (inr (derivative p)) = inl (p - C (p.eval a)) := by
   induction p using Polynomial.induction_on' with
   | add p q hp hq =>
-    simp only [map_add, inr_add, hp, hq]
-    ext <;> simp
-    ring
+    rw [derivative_add, inr_add, map_add, hp, hq, ← inl_add, eval_add, C_add, sub_add_sub_comm]
   | monomial n c =>
     cases n with
     | zero => simp

@@ -82,6 +82,16 @@ noncomputable def tensorIntegralFrom (a : K) :
     TensorProduct.map ((InternalGrading.ofDecomposition 𝒜).koszulTwist 1) (integralFrom a) ∘ₗ
     (GradedTensorProduct.of K 𝒜 (trivSqZeroExtGrading K K[X] K[X])).symm.toLinearMap
 
+/-- Through the identification `GradedTensorProduct.of` of `A ⊗ Λ(t, dt)` with the ungraded
+tensor product, integration from `a` in the interval factor is `τ ⊗ ∫ₐᵗ`, where `τ` is the Koszul
+twist `x ↦ (-1) ^ |x| x`. -/
+theorem tensorIntegralFrom_of (a : K) (v : A ⊗[K] PolynomialInterval K) :
+    tensorIntegralFrom 𝒜 a (GradedTensorProduct.of K 𝒜 (trivSqZeroExtGrading K K[X] K[X]) v) =
+      GradedTensorProduct.of K 𝒜 (trivSqZeroExtGrading K K[X] K[X])
+        (TensorProduct.map ((InternalGrading.ofDecomposition 𝒜).koszulTwist 1) (integralFrom a)
+          v) :=
+  (rfl)
+
 /-- Integration from `a` in the interval factor sends `x ⊗ y` to `σ x ⊗ ∫ₐᵗ y`, where
 `σ x = (-1) ^ |x| x` is the Koszul twist. -/
 @[simp]
@@ -140,17 +150,20 @@ theorem dgTensorDifferential_tensorIntegralFrom_add_tensorIntegralFrom_dgTensorD
       GradedTensorProduct.of K 𝒜 (trivSqZeroExtGrading K K[X] K[X]) (c.incl (c.proj w)) := by
     induction w using TensorProduct.inductionOn with
     | tmul x y =>
-      have := tensorEval_tmul hA a x y
-      simp only [GradedTensorProduct.tmul] at this
-      simp [c, this, GradedTensorProduct.tmul, Algebra.algebraMap_eq_smul_one,
-        TensorProduct.smul_tmul']
+      -- The graded pure tensor `x ᵍ⊗ₜ y` is by definition `GradedTensorProduct.of (x ⊗ₜ y)`.
+      have hof (x' : A) (y' : PolynomialInterval K) :
+          GradedTensorProduct.of K 𝒜 (trivSqZeroExtGrading K K[X] K[X]) (x' ⊗ₜ[K] y') =
+            x' ᵍ⊗ₜ[K] y' := (rfl)
+      rw [hof, tensorEval_tmul, dgTensorIncludeLeft_apply, ← hof]
+      congr 1
+      simp [c, Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul']
     | add u v hu hv => simp only [map_add, hu, hv]
-  rw [hw]
-  -- By `dgTensorDifferential_of`, the differential of `A ⊗ Λ(t, dt)` is the endomorphism
-  -- `dA ⊗ 1 + τ ⊗ d` of the contraction.
-  simpa [c, dgTensorDifferential_of, tensorIntegralFrom] using
-    congrArg (GradedTensorProduct.of K 𝒜 (trivSqZeroExtGrading K K[X] K[X]))
-      (LinearMap.congr_fun c.dM_comp_homotopy_add_homotopy_comp_dM w)
+  -- Through `GradedTensorProduct.of`, the differential of `A ⊗ Λ(t, dt)` is the endomorphism
+  -- `dA ⊗ 1 + τ ⊗ d` of the contraction and `∫ₐᵗ` is its homotopy `τ ⊗ ∫ₐᵗ`.
+  rw [hw, tensorIntegralFrom_of, dgTensorDifferential_of, dgTensorDifferential_of,
+    tensorIntegralFrom_of, ← map_add, ← map_sub]
+  exact congrArg _
+    (by simpa [c] using LinearMap.congr_fun c.dM_comp_homotopy_add_homotopy_comp_dM w)
 
 /-- On cohomology every evaluation `id_A ⊗ ε_a : A ⊗ Λ(t, dt) → A` is a left inverse of the
 inclusion `ι : A → A ⊗ Λ(t, dt)`, since `(id ⊗ ε_a) ∘ ι` is the identity. -/
