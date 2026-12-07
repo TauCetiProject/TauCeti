@@ -39,7 +39,16 @@ degree reasons, so by the Leibniz rule it sends a cycle of degree `m` to a cycle
   (`TauCeti.DGRightModuleCat.isQuasiIso_ιTruncLE`);
 * when `M` has zero differential, so does `τ^{≤ m} M`
   (`TauCeti.DGRightModuleCat.truncLE_differential_eq_zero`), and the inclusion is bijective in
-  degrees `p ≤ m` (`TauCeti.DGRightModuleCat.bijective_toCochainMap_ιTruncLE_f`).
+  degrees `p ≤ m` (`TauCeti.DGRightModuleCat.bijective_toCochainMap_ιTruncLE_f`), an isomorphism
+  when `M` moreover vanishes above `m`
+  (`TauCeti.DGRightModuleCat.isIso_ιTruncLE_of_differential_eq_zero`).
+
+The truncation is functorial: a morphism `f` restricts to `τ^{≤ m} f`
+(`TauCeti.DGRightModuleCat.truncLEMap`), so that `τ^{≤ m}` is an endofunctor
+(`TauCeti.DGRightModuleCat.truncLEFunctor`) with the inclusions as a natural transformation
+(`TauCeti.DGRightModuleCat.ιTruncLENatTrans`), and it preserves quasi-isomorphisms
+(`TauCeti.DGRightModuleCat.isQuasiIso_truncLEMap`), since `H^p(τ^{≤ m} M)` is `H^p(M)` for `p ≤ m`
+and zero above. It therefore descends to the derived category.
 
 The truncations increase with `m` (`TauCeti.DGRightModuleCat.truncLESubmodule_mono`, with the
 morphisms `TauCeti.DGRightModuleCat.truncLEInclusion` between them) and exhaust `M`
@@ -105,6 +114,9 @@ unit.
 * `TauCeti.DGRightModuleCat.truncLE`: the canonical truncation `τ^{≤ m} M` as a DG right module.
 * `TauCeti.DGRightModuleCat.ιTruncLE`: its inclusion into `M`.
 * `TauCeti.DGRightModuleCat.truncLEInclusion`: the inclusion `τ^{≤ m} M ⟶ τ^{≤ m'} M` for `m ≤ m'`.
+* `TauCeti.DGRightModuleCat.truncLEMap`, `TauCeti.DGRightModuleCat.truncLEFunctor`: the truncation
+  of a morphism, and the truncation as a functor.
+* `TauCeti.DGRightModuleCat.ιTruncLENatTrans`: the inclusions, as a natural transformation.
 * `TauCeti.DGRightModuleCat.truncGEKer`: the kernel of the quotient truncation `τ^{≥ m} M`, as a
   right submodule.
 * `TauCeti.DGRightModuleCat.truncGE`: the quotient truncation `τ^{≥ m} M` as a DG right module.
@@ -578,6 +590,131 @@ theorem isQuasiIso_ιTruncLE {m : ℤ}
       exact zero_mem _
   exact LinearMap.mem_range.1 hx
 
+/-! ### Functoriality of the truncation -/
+
+section Functoriality
+
+variable {N P : DGRightModuleCat.{uR, uA, uM} h}
+
+/-- A morphism of DG right modules carries `τ^{≤ m} M` into `τ^{≤ m} N`. -/
+theorem map_mem_truncLESubmodule (f : M ⟶ N) {m : ℤ} {x : M}
+    (hx : x ∈ M.truncLESubmodule h𝒜 m) : f x ∈ N.truncLESubmodule h𝒜 m := by
+  have hdec (p : ℤ) : (decompose N.grading (f x) p : N) = f (decompose M.grading x p : M) :=
+    (DirectSum.map_decompose_restrict N.grading M.grading f
+      (fun _ _ hy ↦ GradedFunLike.map_mem f hy) p x).symm
+  rw [mem_truncLESubmodule] at hx ⊢
+  refine ⟨fun p hp ↦ ?_, ?_⟩
+  · rw [hdec, hx.1 p hp, map_zero]
+  · rw [hdec, map_d, hx.2, map_zero]
+
+variable (h𝒜) in
+/-- **The truncation of a morphism** `τ^{≤ m} f : τ^{≤ m} M ⟶ τ^{≤ m} N`, the restriction of a
+morphism of DG right modules to the canonical truncations. -/
+noncomputable def truncLEMap (f : M ⟶ N) (m : ℤ) : M.truncLE h𝒜 m ⟶ N.truncLE h𝒜 m where
+  toLinearMap := (N.truncLEEquiv h𝒜 m).symm.toLinearMap ∘ₗ
+    f.toLinearMap.restrict (fun _ hx ↦ map_mem_truncLESubmodule f hx) ∘ₗ
+      (M.truncLEEquiv h𝒜 m).toLinearMap
+  map_mem' hx := GradedFunLike.map_mem f hx
+  map_d' _ := Subtype.ext (map_d f _)
+
+/-- The truncation of a morphism acts as the morphism. -/
+@[simp]
+theorem coe_truncLEEquiv_truncLEMap (f : M ⟶ N) (m : ℤ) (x : M.truncLE h𝒜 m) :
+    (N.truncLEEquiv h𝒜 m (truncLEMap h𝒜 f m x) : N) = f (M.truncLEEquiv h𝒜 m x) :=
+  (rfl)
+
+/-- The truncation of a morphism is compatible with the inclusions of the truncations. -/
+@[reassoc (attr := simp)]
+theorem truncLEMap_ιTruncLE (f : M ⟶ N) (m : ℤ) :
+    truncLEMap h𝒜 f m ≫ N.ιTruncLE h𝒜 m = M.ιTruncLE h𝒜 m ≫ f :=
+  hom_ext fun _ ↦ by rw [comp_apply, comp_apply]; rfl
+
+/-- The truncation of the identity is the identity. -/
+@[simp]
+theorem truncLEMap_id (m : ℤ) : truncLEMap h𝒜 (𝟙 M) m = 𝟙 (M.truncLE h𝒜 m) :=
+  hom_ext fun _ ↦ (M.truncLEEquiv h𝒜 m).injective <| Subtype.ext <| by
+    rw [coe_truncLEEquiv_truncLEMap, id_apply, id_apply]
+
+/-- The truncation of a composite is the composite of the truncations. -/
+@[simp]
+theorem truncLEMap_comp (f : M ⟶ N) (g : N ⟶ P) (m : ℤ) :
+    truncLEMap h𝒜 (f ≫ g) m = truncLEMap h𝒜 f m ≫ truncLEMap h𝒜 g m :=
+  hom_ext fun _ ↦ (P.truncLEEquiv h𝒜 m).injective <| Subtype.ext <| by
+    rw [comp_apply, coe_truncLEEquiv_truncLEMap, coe_truncLEEquiv_truncLEMap,
+      coe_truncLEEquiv_truncLEMap, comp_apply]
+
+/-- **The truncation preserves quasi-isomorphisms**: `H^p(τ^{≤ m} M)` is `H^p(M)` for `p ≤ m`
+and `0` above. -/
+theorem isQuasiIso_truncLEMap {f : M ⟶ N} (hf : IsQuasiIso f) (m : ℤ) :
+    IsQuasiIso (truncLEMap h𝒜 f m) := by
+  classical
+  have hcomm (y : (M.truncLE h𝒜 m).isDGRightModule.Cohomology) :
+      DGRightModuleHom.cohomologyMap (N.ιTruncLE h𝒜 m)
+          (DGRightModuleHom.cohomologyMap (truncLEMap h𝒜 f m) y) =
+        DGRightModuleHom.cohomologyMap f
+          (DGRightModuleHom.cohomologyMap (M.ιTruncLE h𝒜 m) y) := by
+    obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    simp only [DGRightModuleHom.cohomologyMap_mk]
+    congr 1
+    refine Subtype.ext ?_
+    simp only [DGRightModuleHom.cyclesMap_apply_coe]
+    rw [← comp_apply (truncLEMap h𝒜 f m) (N.ιTruncLE h𝒜 m), truncLEMap_ιTruncLE, comp_apply]
+  have hfb := (DGRightModuleHom.isQuasiIso_iff f).1 hf
+  refine (DGRightModuleHom.isQuasiIso_iff _).2 ⟨fun y y' hyy' ↦ ?_, fun z ↦ ?_⟩
+  · have := congrArg (DGRightModuleHom.cohomologyMap (N.ιTruncLE h𝒜 m)) hyy'
+    rw [hcomm, hcomm] at this
+    exact injective_cohomologyMap_ιTruncLE m (hfb.1 this)
+  -- Every component of `z` has a preimage: in degrees `p ≤ m` through `H^p(τ^{≤ m}) ≅ H^p` on
+  -- both sides, and above `m` it vanishes.
+  have hz : z ∈ LinearMap.range (DGRightModuleHom.cohomologyMap (truncLEMap h𝒜 f m)) := by
+    rw [← sum_support_decompose (N.truncLE h𝒜 m).isDGRightModule.cohomologyGrading z]
+    refine Submodule.sum_mem _ fun p _ ↦ ?_
+    rcases le_or_gt p m with hpm | hpm
+    · obtain ⟨v, hv, hfv⟩ :=
+        DGRightModuleHom.IsQuasiIso.exists_mem_cohomologyGrading_cohomologyMap_eq hf
+          (DGRightModuleHom.cohomologyMap_mem_cohomologyGrading (N.ιTruncLE h𝒜 m)
+          (SetLike.coe_mem (decompose (N.truncLE h𝒜 m).isDGRightModule.cohomologyGrading z p)))
+      obtain ⟨y, -, hy⟩ := exists_cohomologyMap_ιTruncLE_eq (h𝒜 := h𝒜) hpm hv
+      refine ⟨y, injective_cohomologyMap_ιTruncLE m ?_⟩
+      rw [hcomm, hy, hfv]
+    · rw [(Submodule.mem_bot R).1 ((cohomologyGrading_truncLE_eq_bot (M := N) (h𝒜 := h𝒜)
+        hpm).le (SetLike.coe_mem _))]
+      exact zero_mem _
+  exact LinearMap.mem_range.1 hz
+
+variable (h h𝒜) in
+/-- **The canonical truncation `τ^{≤ m}` as a functor** on DG right modules over a nonpositively
+graded DG algebra. -/
+-- Exposed so that the values of the functor are the truncations by definition downstream.
+@[expose] noncomputable def truncLEFunctor (m : ℤ) :
+    DGRightModuleCat.{uR, uA, uM} h ⥤ DGRightModuleCat.{uR, uA, uM} h where
+  obj M := M.truncLE h𝒜 m
+  map f := truncLEMap h𝒜 f m
+  map_id _ := truncLEMap_id m
+  map_comp f g := truncLEMap_comp f g m
+
+@[simp]
+theorem truncLEFunctor_obj (m : ℤ) : (truncLEFunctor h h𝒜 m).obj M = M.truncLE h𝒜 m :=
+  (rfl)
+
+@[simp]
+theorem truncLEFunctor_map (f : M ⟶ N) (m : ℤ) :
+    (truncLEFunctor h h𝒜 m).map f = truncLEMap h𝒜 f m :=
+  (rfl)
+
+variable (h h𝒜) in
+/-- The inclusions `τ^{≤ m} M ⟶ M` of the canonical truncations, natural in `M`. -/
+-- Exposed so that the components are the inclusions by definition downstream.
+@[expose] noncomputable def ιTruncLENatTrans (m : ℤ) : truncLEFunctor h h𝒜 m ⟶ 𝟭 _ where
+  app M := M.ιTruncLE h𝒜 m
+  naturality _ _ f := truncLEMap_ιTruncLE f m
+
+@[simp]
+theorem ιTruncLENatTrans_app (m : ℤ) : (ιTruncLENatTrans h h𝒜 m).app M = M.ιTruncLE h𝒜 m :=
+  (rfl)
+
+end Functoriality
+
 /-! ### Truncations of modules with zero differential -/
 
 /-- The truncation `τ^{≤ m} M` of a module `M` with zero differential has zero differential. -/
@@ -586,6 +723,24 @@ theorem truncLE_differential_eq_zero (hM : M.differential = 0) (m : ℤ) :
   LinearMap.ext fun x ↦ (M.truncLEEquiv h𝒜 m).injective <| Subtype.ext <| by
     rw [coe_truncLEEquiv_differential, LinearMap.zero_apply, map_zero, ZeroMemClass.coe_zero]
     exact LinearMap.congr_fun hM _
+
+/-- **A module with zero differential concentrated in degrees `≤ m` is its own truncation**: the
+inclusion of `τ^{≤ m} M` is an isomorphism. -/
+theorem isIso_ιTruncLE_of_differential_eq_zero (hM : M.differential = 0) {m : ℤ}
+    (hm : ∀ p, m < p → M.grading p = ⊥) : IsIso (M.ιTruncLE h𝒜 m) := by
+  have hmem (x : M) : x ∈ M.truncLESubmodule h𝒜 m := by
+    refine mem_truncLESubmodule.2 ⟨fun p hp ↦ ?_, by rw [hM, LinearMap.zero_apply]⟩
+    exact (Submodule.mem_bot R).1 ((hm p hp).le (SetLike.coe_mem (decompose M.grading x p)))
+  let σ : M ⟶ M.truncLE h𝒜 m :=
+    { toLinearMap := (M.truncLEEquiv h𝒜 m).symm.toLinearMap ∘ₗ
+        LinearMap.codRestrict _ LinearMap.id hmem
+      map_mem' := fun hx ↦ hx
+      map_d' := fun _ ↦ (rfl) }
+  have hσ (x : M) : (M.truncLEEquiv h𝒜 m (σ x) : M) = x := (rfl)
+  refine ⟨σ, hom_ext fun y ↦ (M.truncLEEquiv h𝒜 m).injective (Subtype.ext ?_),
+    hom_ext fun x ↦ ?_⟩
+  · rw [comp_apply, hσ, ιTruncLE_apply, id_apply]
+  · rw [comp_apply, ιTruncLE_apply, hσ, id_apply]
 
 /-- **For a module `M` with zero differential, the inclusion of `τ^{≤ m} M` is bijective in degrees
 `p ≤ m`**: every element of degree `p ≤ m` is a cycle, so it lies in the truncation. -/
