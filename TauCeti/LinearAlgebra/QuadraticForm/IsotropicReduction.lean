@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Orthogonal.Quotient
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
 # Isotropic reduction of maximal isotropic subspaces
@@ -19,7 +20,8 @@ reduces to the image of `W ∩ Xᗮ` in the quadratic space `Xᗮ / X`. Each fib
 member containing `X`, obtained by pulling the quotient subspace back to the ambient space.
 Over a commutative ring, reduction and lift give a bijection on maximal isotropics containing
 `X`. The full fibre over a field consists of the subspaces `W` for which `(W ∩ Xᗮ) + X`
-equals this lift.
+equals this lift. Each member `Z` of the fibre meets the lift in `Z ∩ Xᗮ`; when `X` is a line,
+every member other than the lift meets it in a complement of `X`.
 
 ## References
 
@@ -221,6 +223,35 @@ theorem isotropicReduction_eq_iff (hX : Q.IsTotallyIsotropic X) (W : Q.maxIsotro
   conv_lhs =>
     rw [coe_isotropicReductionLift, coe_isotropicReduction,
       LinearMap.map_comap_symplecticNormalSubmodule, inf_eq_left.mpr hXD]
+
+/-- A maximal isotropic `Z` in the fibre over `U` meets the canonical lift of `U` in
+`Z ∩ Xᗮ`. -/
+theorem isotropicReductionLift_inf_eq_inf_orthogonalBilin (hX : Q.IsTotallyIsotropic X)
+    {U : (Q.orthogonalQuotientForm X hX).maxIsotropicSubspaces} {Z : Q.maxIsotropicSubspaces}
+    (hZ : Q.isotropicReduction hX Z = U) :
+    (Q.isotropicReductionLift hX U : Submodule K M) ⊓ Z =
+      (Z : Submodule K M) ⊓ X.orthogonalBilin Q.polarBilin := by
+  have h := (isotropicReduction_eq_iff hX Z U).mp hZ
+  exact le_antisymm
+    (le_inf inf_le_right (inf_le_left.trans (isotropicReductionLift_le_orthogonalBilin hX U)))
+    (le_inf (le_sup_left.trans h.le) inf_le_left)
+
+/-- When `X` is a line, a member `Z` of the fibre over `U` other than the canonical lift `W` of
+`U` meets `W` in a complement of `X` in `W`. -/
+theorem isCompl_comap_of_isotropicReduction_eq (hX : Q.IsTotallyIsotropic X)
+    (hX1 : finrank K X = 1) {U : (Q.orthogonalQuotientForm X hX).maxIsotropicSubspaces}
+    {Z : Q.maxIsotropicSubspaces} (hZ : Q.isotropicReduction hX Z = U)
+    (hZW : Z ≠ Q.isotropicReductionLift hX U) :
+    IsCompl (X.comap (Q.isotropicReductionLift hX U : Submodule K M).subtype)
+      ((Z : Submodule K M).comap (Q.isotropicReductionLift hX U : Submodule K M).subtype) := by
+  have hXZ : ¬ X ≤ Z := fun hXZ ↦ hZW <|
+    (isotropicReductionLift_isotropicReduction_of_le hX Z hXZ).symm.trans
+      (congrArg (Q.isotropicReductionLift hX) hZ)
+  rw [Submodule.isCompl_comap_subtype_iff, inf_eq_right.mpr (le_isotropicReductionLift hX U),
+    isotropicReductionLift_inf_eq_inf_orthogonalBilin hX hZ]
+  refine ⟨((Submodule.isAtom_iff_finrank_eq_one.mpr hX1).not_le_iff_disjoint.mp hXZ).mono_right
+    inf_le_left, ?_⟩
+  rw [sup_comm, (isotropicReduction_eq_iff hX Z U).mp hZ]
 
 /-- Each quotient maximal isotropic has a unique maximal isotropic lift containing `X`. -/
 theorem existsUnique_le_and_isotropicReduction_eq (hX : Q.IsTotallyIsotropic X)

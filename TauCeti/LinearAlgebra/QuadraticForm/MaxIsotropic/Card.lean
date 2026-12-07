@@ -83,32 +83,11 @@ section Fiber
 variable {X : Submodule K V} (hX : Q.IsTotallyIsotropic X)
   (U : (Q.orthogonalQuotientForm X hX).maxIsotropicSubspaces)
 
-/-- A maximal isotropic `Z` in the fibre over `U` meets the canonical lift of `U` in
-`Z ∩ Xᗮ`. -/
-private theorem inf_eq_of_isotropicReduction_eq {Z : Q.maxIsotropicSubspaces}
-    (hZ : Q.isotropicReduction hX Z = U) :
-    (Q.isotropicReductionLift hX U : Submodule K V) ⊓ Z =
-      (Z : Submodule K V) ⊓ X.orthogonalBilin Q.polarBilin := by
-  have h := (isotropicReduction_eq_iff hX Z U).mp hZ
-  exact le_antisymm
-    (le_inf inf_le_right (inf_le_left.trans (isotropicReductionLift_le_orthogonalBilin hX U)))
-    (le_inf (le_sup_left.trans h.le) inf_le_left)
-
-/-- A member `Z` of the fibre over `U` other than the canonical lift `W` of `U` meets `W` in a
-complement of the line `X` in `W`. -/
-private theorem isCompl_comap_of_isotropicReduction_eq (hX1 : finrank K X = 1)
-    {Z : Q.maxIsotropicSubspaces} (hZ : Q.isotropicReduction hX Z = U)
-    (hZW : Z ≠ Q.isotropicReductionLift hX U) :
-    IsCompl (X.comap (Q.isotropicReductionLift hX U : Submodule K V).subtype)
-      ((Z : Submodule K V).comap (Q.isotropicReductionLift hX U : Submodule K V).subtype) := by
-  have hXZ : ¬ X ≤ Z := fun hXZ ↦ hZW <|
-    (isotropicReductionLift_isotropicReduction_of_le hX Z hXZ).symm.trans
-      (congrArg (Q.isotropicReductionLift hX) hZ)
-  rw [Submodule.isCompl_comap_subtype_iff, inf_eq_right.mpr (le_isotropicReductionLift hX U),
-    inf_eq_of_isotropicReduction_eq hX U hZ]
-  refine ⟨((Submodule.isAtom_iff_finrank_eq_one.mpr hX1).not_le_iff_disjoint.mp hXZ).mono_right
-    inf_le_left, ?_⟩
-  rw [sup_comm, (isotropicReduction_eq_iff hX Z U).mp hZ]
+omit [FiniteDimensional K V] in
+/-- When `X` is a line, so is its preimage in the canonical lift of `U`. -/
+private theorem finrank_comap_isotropicReductionLift_subtype (hX1 : finrank K X = 1) :
+    finrank K (X.comap (Q.isotropicReductionLift hX U : Submodule K V).subtype) = 1 := by
+  rw [(Submodule.comapSubtypeEquivOfLe (le_isotropicReductionLift hX U)).finrank_eq, hX1]
 
 /-- A complement `H` of the line `X` in the canonical lift `W` of `U` is cut out on `W` by a
 maximal isotropic `Z ≠ W` in the fibre over `U`. -/
@@ -123,8 +102,9 @@ private theorem exists_isotropicReduction_eq_inf_eq (hQ : Q.IsWeaklyMetabolic) {
   have hHW' : H ≤ W₀ := hHW ▸ le_sup_left
   obtain ⟨Z, ⟨hHZ, hZW⟩, -⟩ := hQ.existsUnique_ne (hW.isTotallyIsotropic.mono hHW') hdim W₀ hHW'
   have hZ : Q.IsMaxIsotropic Z := mem_maxIsotropicSubspaces.mp Z.property
-  have hXZ : ¬ X ≤ Z := fun hXZ ↦ hZW (Subtype.ext
-    (hW.eq_of_le hZ.orthogonal_polarBilin_eq (hHW ▸ sup_le hHZ hXZ)).symm)
+  have hXZ : Disjoint X Z := (Submodule.isAtom_iff_finrank_eq_one.mpr hX1).not_le_iff_disjoint.mp
+    fun hXZ ↦ hZW (Subtype.ext
+      (hW.eq_of_le hZ.orthogonal_polarBilin_eq (hHW ▸ sup_le hHZ hXZ)).symm)
   refine ⟨Z, ?_, hZW, ?_⟩
   · -- the lift of the reduction of `Z` is maximal isotropic and contains `W₀ = H ⊔ X`
     set L := Q.isotropicReductionLift hX (Q.isotropicReduction hX Z)
@@ -134,8 +114,7 @@ private theorem exists_isotropicReduction_eq_inf_eq (hQ : Q.IsWeaklyMetabolic) {
       sup_le_sup_right (le_inf hHZ (hHW'.trans (isotropicReductionLift_le_orthogonalBilin hX U))) X
     rw [isotropicReduction_eq_iff, hL]
     exact (hW.eq_of_le (mem_maxIsotropicSubspaces.mp L.property).orthogonal_polarBilin_eq hle).symm
-  · rw [← hHW, sup_inf_assoc_of_le X hHZ,
-      ((Submodule.isAtom_iff_finrank_eq_one.mpr hX1).not_le_iff_disjoint.mp hXZ).eq_bot, sup_bot_eq]
+  · rw [← hHW, sup_inf_assoc_of_le X hHZ, hXZ.eq_bot, sup_bot_eq]
 
 /-- The members of the fibre over `U` other than the canonical lift `W` of `U` correspond to the
 complements of the line `X` in `W`, through `Z ↦ Z ∩ W`. -/
@@ -150,8 +129,8 @@ private theorem natCard_isotropicReduction_fiber_ne (hQ : Q.IsWeaklyMetabolic) {
   have hW : Q.IsMaxIsotropic W := mem_maxIsotropicSubspaces.mp W₀.property
   have hXW : X ≤ W := le_isotropicReductionLift hX U
   have hWn : finrank K W = n := hQ.finrank_eq hV hW
-  have hXW' : finrank K (X.comap W.subtype) = 1 := by
-    rw [(Submodule.comapSubtypeEquivOfLe hXW).finrank_eq, hX1]
+  have hXW' : finrank K (X.comap W.subtype) = 1 :=
+    finrank_comap_isotropicReductionLift_subtype hX U hX1
   -- a complement of `X` in `W` has codimension one in a maximal isotropic subspace
   have hdim {H : Submodule K W} (hH : IsCompl (X.comap W.subtype) H) :
       2 * finrank K (H.map W.subtype) + 2 = finrank K V := by
@@ -160,14 +139,14 @@ private theorem natCard_isotropicReduction_fiber_ne (hQ : Q.IsWeaklyMetabolic) {
     omega
   let φ : {Z : {Z : Q.maxIsotropicSubspaces // Q.isotropicReduction hX Z = U} // Z.val ≠ W₀} →
       {H : Submodule K W // IsCompl (X.comap W.subtype) H} := fun Z ↦
-    ⟨_, isCompl_comap_of_isotropicReduction_eq hX U hX1 Z.val.property Z.property⟩
+    ⟨_, isCompl_comap_of_isotropicReduction_eq hX hX1 Z.val.property Z.property⟩
+  have hφ (Z) : ((φ Z).val : Submodule K W) = (Z.val.val : Submodule K V).comap W.subtype := rfl
   refine Nat.card_eq_of_bijective φ ⟨fun Z₁ Z₂ h ↦ ?_, fun H ↦ ?_⟩
   · -- `Z₁` and `Z₂` both pass through `W ∩ Z₁ = W ∩ Z₂`, and both differ from `W`
     have h' : W ⊓ Z₁.val.val = W ⊓ Z₂.val.val := by
-      rw [← Submodule.map_comap_subtype, ← Submodule.map_comap_subtype]
-      exact congrArg (Submodule.map W.subtype) (congrArg Subtype.val h)
+      rw [← Submodule.map_comap_subtype, ← Submodule.map_comap_subtype, ← hφ, ← hφ, h]
     have hdim₁ := hdim (φ Z₁).property
-    rw [Submodule.map_comap_subtype] at hdim₁
+    rw [hφ, Submodule.map_comap_subtype] at hdim₁
     obtain ⟨Z, -, hZu⟩ := hQ.existsUnique_ne (hW.isTotallyIsotropic.mono inf_le_left) hdim₁ W₀
       inf_le_left
     exact Subtype.ext (Subtype.ext ((hZu _ ⟨inf_le_right, Z₁.property⟩).trans
@@ -180,7 +159,7 @@ private theorem natCard_isotropicReduction_fiber_ne (hQ : Q.IsWeaklyMetabolic) {
       (le_antisymm (sup_le hHW hXW) (sup_comm X _ ▸ hH.2))
     refine ⟨⟨⟨Z, hZ⟩, hZW⟩,
       Subtype.ext (Submodule.map_injective_of_injective W.injective_subtype ?_)⟩
-    rw [← hWZ, ← Submodule.map_comap_subtype]
+    rw [hφ, ← hWZ, ← Submodule.map_comap_subtype]
 
 /-- **Fibres of isotropic reduction by a line.** In a weakly metabolic space of dimension `2n`
 over a finite field with `q` elements, reduction by an isotropic line `X` maps exactly
@@ -199,8 +178,7 @@ theorem IsWeaklyMetabolic.natCard_isotropicReduction_fiber_of_finrank_eq_one [Fi
       Finite.card_option,
       Nat.card_congr (Equiv.subtypeEquivRight fun Z ↦ not_congr Subtype.ext_iff)]
   -- the other members correspond to the `q ^ (n - 1)` complements of the line `X` in `W`
-  have hXW : finrank K (X.comap (W : Submodule K V).subtype) = 1 := by
-    rw [(Submodule.comapSubtypeEquivOfLe (le_isotropicReductionLift hX U)).finrank_eq, hX1]
+  have hXW := finrank_comap_isotropicReductionLift_subtype hX U hX1
   have hWn : finrank K (W : Submodule K V) = n :=
     hQ.finrank_eq hV (mem_maxIsotropicSubspaces.mp W.property)
   have hcompl := natCard_isotropicReduction_fiber_ne hX U hQ hV hX1
