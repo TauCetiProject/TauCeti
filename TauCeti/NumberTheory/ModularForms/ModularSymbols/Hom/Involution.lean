@@ -38,6 +38,8 @@ the two eigenspaces contains `2 φ` for every `φ`
 ## Main results
 
 * `TauCeti.ModularSymbol.slash_iota_slash_iota`: `φ ∣ ι ∣ ι = φ`.
+* `TauCeti.ModularSymbol.apply_iota_apply_eq`: for a right action of `Σ₀(N)` and `Γ ≤ Γ₀(N)` stable
+  under `conjJ`, the action of `ι` preserves the vectors fixed by `Γ`.
 * `TauCeti.ModularSymbol.slash_iota_mem_symb`: for `Γ ≤ Γ₀(N)` stable under `conjJ`, the slash by
   `ι` preserves `Symb_Γ(V)`.
 * `TauCeti.ModularSymbol.iotaSymb`: the involution at infinity of `Symb_Γ(V)`, involutive by
@@ -86,16 +88,26 @@ theorem slash_iota_involutive : Function.Involutive (slash act (Sigma0.iota N)) 
 
 variable {Γ : Subgroup SL(2, ℤ)} {ρ : Representation R Γ V}
 
+/-- **The action of `ι` preserves the vectors fixed by `Γ`**, for a right action `A` of `Σ₀(N)`
+and a subgroup `Γ ≤ Γ₀(N)` stable under conjugation by `ι` (`Matrix.SpecialLinearGroup.conjJ`):
+`ι γ = γ' ι` with `γ' = conjJ γ ∈ Γ`, and `γ'` fixes `m`. -/
+theorem apply_iota_apply_eq {M : Type*} [AddCommMonoid M] [Module R M]
+    {A : Representation R (Sigma0 N)ᵐᵒᵖ M} (hΓι : ∀ γ ∈ Γ, conjJ γ ∈ Γ) {m : M}
+    (hm : ∀ γ : Gamma0 N, (γ : SL(2, ℤ)) ∈ Γ → A (op (gamma0ToSigma0 N γ)) m = m)
+    {γ : Gamma0 N} (hγ : (γ : SL(2, ℤ)) ∈ Γ) :
+    A (op (gamma0ToSigma0 N γ)) (A (op (Sigma0.iota N)) m) = A (op (Sigma0.iota N)) m := by
+  rw [← mul_apply_eq_comp, ← map_mul, ← op_mul, Sigma0.iota_mul_gamma0ToSigma0, op_mul, map_mul,
+    mul_apply_eq_comp, hm _ (hΓι _ hγ)]
+
 /-- **The slash by `ι` preserves the modular symbols** of a subgroup `Γ ≤ Γ₀(N)` stable under
 conjugation by `ι` (`Matrix.SpecialLinearGroup.conjJ`), when `act` extends the representation of
 `Γ`: `ι γ = γ' ι` with `γ' = conjJ γ ∈ Γ`, and `γ'` fixes `φ`. -/
 theorem slash_iota_mem_symb (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 N)
     (hΓι : ∀ γ ∈ Γ, conjJ γ ∈ Γ) {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) :
-    slash act (Sigma0.iota N) φ ∈ symb ρ := by
-  refine (mem_symb_iff_slash_eq hact hΓ).mpr fun γ ↦ ?_
-  have hγ' : conjJ ((Subgroup.inclusion hΓ γ : Gamma0 N) : SL(2, ℤ)) ∈ Γ := hΓι _ γ.property
-  rw [slash_slash, Sigma0.iota_mul_gamma0ToSigma0, ← slash_slash,
-    slash_gamma0ToSigma0_eq_self hact hφ (γ := ⟨_, hΓ hγ'⟩) hγ']
+    slash act (Sigma0.iota N) φ ∈ symb ρ :=
+  (mem_symb_iff_slash_eq hact hΓ).mpr fun γ ↦ by
+    simpa only [slashRep_op] using apply_iota_apply_eq (A := slashRep act) hΓι
+      (fun _ hγ ↦ by rw [slashRep_op, slash_gamma0ToSigma0_eq_self hact hφ hγ]) γ.property
 
 /-- **The involution at infinity** `φ ↦ φ ∣ ι` of the modular symbols `Symb_Γ(V)`, for a subgroup
 `Γ ≤ Γ₀(N)` stable under conjugation by `ι` and a right action `act` of `Σ₀(N)` extending the
