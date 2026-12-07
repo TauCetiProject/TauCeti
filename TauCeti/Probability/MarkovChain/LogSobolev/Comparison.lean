@@ -83,7 +83,8 @@ private theorem logSobolevConstant_le_scaled_rayleigh (κ κ' : Kernel S S)
     have hnonneg := mul_nonneg hM
       (div_nonneg hscaled (μ.entropy_sq_nonneg_finite f))
     convert (κ'.logSobolevConstant_nonpos_of_measure_univ_ne_one ν hνprob).trans hnonneg
-      using 1 <;> ring
+      using 1
+    ring
   have : IsProbabilityMeasure ν := ⟨hνprob⟩
   let M := ⨆ x, μ.real {x} / ν.real {x}
   have hu : 0 < μ.entropy (fun x => f x ^ 2) :=
