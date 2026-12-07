@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Algebra.Polynomial.OfFn
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.Complex.Circle.Basic
@@ -108,12 +109,11 @@ private lemma nonneg_of_forall_ne {n : ℕ} {P : ℂ[X]} (η : ℂ)
   by_cases hz : (z : ℂ) = η
   swap
   · exact h z hz
-  -- the set where the values are nonnegative is closed and contains the dense set `{z}ᶜ`
-  have hcl : IsClosed {w : Circle | 0 ≤ conj (w : ℂ) ^ n * P.eval (w : ℂ)} :=
-    isClosed_le continuous_const (by fun_prop)
-  have hsub : ({z}ᶜ : Set Circle) ⊆ {w : Circle | 0 ≤ conj (w : ℂ) ^ n * P.eval (w : ℂ)} :=
-    fun w hw ↦ h w fun h' ↦ mem_compl_singleton_iff.1 hw (Circle.coe_injective (h'.trans hz.symm))
-  exact hcl.closure_subset_iff.2 hsub (dense_compl_singleton z z)
+  -- the inequality holds on the dense set `{z}ᶜ`, so on its closure
+  have hg : Continuous fun w : Circle ↦ conj (w : ℂ) ^ n * P.eval (w : ℂ) := by fun_prop
+  exact le_on_closure (f := fun _ ↦ 0) (s := {z}ᶜ)
+    (fun w hw ↦ h w fun h' ↦ mem_compl_singleton_iff.1 hw (Circle.coe_injective (h'.trans hz.symm)))
+    continuousOn_const hg.continuousOn (dense_compl_singleton z z)
 
 /-- A root `ζ` on the circle of a polynomial `P` with `conj z ^ n * P z ≥ 0` on the circle is
 a root of `P /ₘ (X - C ζ)`. -/
@@ -312,12 +312,13 @@ private lemma natDegree_toPolynomial_le (n : ℕ) (a : ℤ → ℂ) :
 private lemma conj_pow_mul_eval_toPolynomial (n : ℕ) (a : ℤ → ℂ) (z : Circle) :
     conj (z : ℂ) ^ n * (toPolynomial n a).eval (z : ℂ) =
       ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k := by
-  rw [toPolynomial, ofFn_eq_sum_monomial, eval_finsetSum, Finset.mul_sum,
-    Finset.sum_Icc_neg_eq_sum_fin]
+  rw [toPolynomial, eval_ofFn, Finset.mul_sum, Finset.sum_Icc_neg_eq_sum_fin]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [eval_monomial, ← zpow_natCast (conj (z : ℂ)) n, ← map_zpow₀, ← zpow_natCast (z : ℂ) i,
-    mul_left_comm, mul_comm _ ((z : ℂ) ^ ((i : ℕ) : ℤ)),
-    Complex.zpow_mul_conj_zpow_of_mem_sphere (mem_sphere_zero_iff_norm.2 (Circle.norm_coe z))]
+  have h := Complex.zpow_mul_conj_zpow_of_mem_sphere
+    (mem_sphere_zero_iff_norm.2 (Circle.norm_coe z)) ((i : ℕ) : ℤ) n
+  rw [zpow_natCast, zpow_natCast, map_pow] at h
+  rw [← h]
+  ring
 
 /-! ### Uniqueness -/
 
