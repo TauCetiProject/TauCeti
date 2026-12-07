@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Gibbs.Dobrushin
 public import TauCeti.Probability.Gibbs.Potential.Specification
-import TauCeti.Analysis.SpecialFunctions.Log.SumExp
+import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import Mathlib.Data.Finset.CastCard
 
 /-!
@@ -22,7 +22,8 @@ the spin at `i` under the single-site kernel at `i` is the Boltzmann law of the 
 `H_{i}(ω^s)` of the configurations `ω^s` equal to `ω` except for the spin `s` at `i`; changing `ω`
 at `j` moves each of these energies by at most `δ = ∑_{B ∋ i, j} δ(Φ_B)`, and a Boltzmann law moves
 by at most `δ / 2` in total variation when its energies move by at most `δ`
-(`TauCeti.abs_sum_exp_div_sub_sum_exp_div_le`). Since `c_{ii} = 0`, summing over `j` counts each set
+(the imported `TauCeti.abs_sum_exp_div_sub_sum_exp_div_le`). The imported identity
+`TauCeti.Specification.dobrushinCoeff_self` gives `c_{ii} = 0`, so summing over `j` counts each set
 `B ∋ i` once for each of its other `|B| - 1` sites
 (`TauCeti.Potential.tsum_dobrushinCoeff_gibbsKernel_le`), provided the weighted oscillation
 series `∑_{B ∋ i} (|B| - 1) δ(Φ_B)` is summable.
@@ -37,10 +38,7 @@ on the full shift
 
 ## Main statements
 
-* `TauCeti.abs_sum_exp_div_sub_sum_exp_div_le`: the Boltzmann probabilities of an event for two
-  families of energies that differ by at most `δ` differ by at most `δ / 2`.
 * `TauCeti.Potential.dobrushinCoeff_gibbsKernel_le`: `c_{ij} ≤ ½ ∑_{B ∋ i, j} δ(Φ_B)`.
-* `TauCeti.Specification.dobrushinCoeff_self`: `c_{ii} = 0` for every specification.
 * `TauCeti.Potential.tsum_dobrushinCoeff_gibbsKernel_le`:
   `∑_j c_{ij} ≤ ½ ∑_{B ∋ i} (|B| - 1) δ(Φ_B)`, assuming the weighted oscillation series
   is summable at `i`.
@@ -48,13 +46,6 @@ on the full shift
   on the full shift for nonempty finite discrete spins and an absolutely summable potential
   `Φ`, when the weighted sup-norm series is summable at every site, each sum is at most
   a uniform real bound `b`, and `2 |β| b < 1`.
-
-## Implementation notes
-
-When both an event `A` and its complement are nonempty, its Boltzmann probability with energies
-`-f` is the sigmoid of `log ∑_{s ∈ A} exp (f s) - log ∑_{s ∉ A} exp (f s)`; both logarithms
-move by at most `δ`, and the sigmoid is `1/4`-Lipschitz (`TauCeti.lipschitzWith_sigmoid`).
-The empty and full events have probabilities `0` and `1` and are handled directly.
 
 ## References
 
@@ -121,12 +112,7 @@ theorem dobrushinCoeff_gibbsKernel_le (hΦ : Φ.IsAbsSummable) (i j : I) :
   rw [hA, gibbsKernel_apply_preimage, gibbsKernel_apply_preimage,
     gibbsDistribution_singleton_apply_setOf_mem _ _ _ _ A.toFinset.measurableSet,
     gibbsDistribution_singleton_apply_setOf_mem _ _ _ _ A.toFinset.measurableSet,
-    ENNReal.toReal_ofReal (div_nonneg
-      (Finset.sum_nonneg fun _ _ ↦ (Real.exp_pos _).le)
-      (Finset.sum_nonneg fun _ _ ↦ (Real.exp_pos _).le)),
-    ENNReal.toReal_ofReal (div_nonneg
-      (Finset.sum_nonneg fun _ _ ↦ (Real.exp_pos _).le)
-      (Finset.sum_nonneg fun _ _ ↦ (Real.exp_pos _).le))]
+    ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal (by positivity)]
   refine ENNReal.ofReal_le_ofReal ((abs_sum_exp_div_sub_sum_exp_div_le
     (fun s ↦ abs_le.1 (hH s)) _).trans ?_)
   linarith
@@ -183,9 +169,9 @@ theorem tsum_dobrushinCoeff_gibbsKernel_le (hΦ : Φ.IsAbsSummable) (i : I)
           have hc := (Finset.cast_card_erase_of_mem (R := ℝ) B.property).symm
           rw [hc, mul_left_comm, ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
         · intro B
-          rw [← Finset.cast_card_erase_of_mem (R := ℝ) B.property]
-          exact mul_nonneg (by norm_num)
-            (mul_nonneg (Nat.cast_nonneg _) (Φ.osc_nonneg _))
+          exact mul_nonneg (by norm_num) (mul_nonneg
+            (sub_nonneg.mpr (Nat.one_le_cast.mpr (Finset.one_le_card.mpr ⟨i, B.property⟩)))
+            (Φ.osc_nonneg _))
 
 end Dobrushin
 
@@ -211,9 +197,8 @@ theorem existsUnique_isGibbs_of_highTemperature [Nonempty S] [DiscreteMeasurable
   classical
   have hrow (i : I) : ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernel Γ (hΦ.smul β) Λ)) i j ≤
       ENNReal.ofReal (|β| * b) := by
-    have hc (B : {B : Finset I // i ∈ B}) : (0 : ℝ) ≤ ((B : Finset I).card : ℝ) - 1 := by
-      rw [← Finset.cast_card_erase_of_mem (R := ℝ) B.property]
-      exact Nat.cast_nonneg _
+    have hc (B : {B : Finset I // i ∈ B}) : (0 : ℝ) ≤ ((B : Finset I).card : ℝ) - 1 :=
+      sub_nonneg.mpr (Nat.one_le_cast.mpr (Finset.one_le_card.mpr ⟨i, B.property⟩))
     have hle (B : {B : Finset I // i ∈ B}) :
         (((B : Finset I).card : ℝ) - 1) * (Φ.smul β).osc B ≤
           2 * |β| * ((((B : Finset I).card : ℝ) - 1) * Φ.supNorm B) := by

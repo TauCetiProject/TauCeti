@@ -165,6 +165,7 @@ theorem gibbsDistribution_singleton_apply_setOf_mem [Fintype S] [DecidableEq I]
   classical
   let e := Equiv.funUnique ({i} : Finset I) S
   have he (ζ : ({i} : Finset I) → S) : e ζ = ζ ⟨i, Finset.mem_singleton_self i⟩ := by
+    rw [Equiv.funUnique_apply]
     exact congrArg ζ (Subsingleton.elim _ _)
   have hu (ζ : ({i} : Finset I) → S) : updateFinset ω {i} ζ = update ω i (e ζ) := by
     rw [updateFinset_singleton, he]
@@ -173,10 +174,8 @@ theorem gibbsDistribution_singleton_apply_setOf_mem [Fintype S] [DecidableEq I]
   have hZ : Φ.partitionFunction {i} ω = ∑ s, Real.exp (-Φ.hamiltonian {i} (update ω i s)) := by
     rw [partitionFunction_eq_sum_updateFinset]
     exact Fintype.sum_equiv e _ _ fun ζ ↦ by rw [hu]
-  have hAm : MeasurableSet {x : I → S | x i ∈ A} := by
-    convert hA.preimage (measurable_pi_apply i : Measurable (fun x : I → S ↦ x i)) using 1
-    ext x
-    simp
+  have hAm : MeasurableSet {x : I → S | x i ∈ A} :=
+    hA.preimage (measurable_pi_apply i)
   rw [Φ.gibbsDistribution_apply_eq_sum_updateFinset_of_measurableSet {i} ω _ hAm,
     Finset.sum_div,
     ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ div_nonneg (Real.exp_pos _).le

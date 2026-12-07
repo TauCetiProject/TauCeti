@@ -26,12 +26,17 @@ No structure on the spin space `S` is needed to state any of this.
 
 A potential is absolutely summable (`TauCeti.Potential.IsAbsSummable`) when, at every site `i`,
 `∑_{B ∋ i} ‖Φ_B‖∞ < ∞`, with the sup norm `‖Φ_B‖∞` given by `TauCeti.Potential.supNorm`.
+The oscillation `TauCeti.Potential.osc` is the diameter of the energy range, and
+`TauCeti.Potential.smul` forms the potential `βΦ` with energies `β * Φ_B`.
 
 ## Main statements
 
 * `TauCeti.Potential.IsAbsSummable.hasSum_hamiltonian`: for an absolutely summable potential
   with bounded energies the series defining `H_Λ(ω)` converges absolutely, and
   `TauCeti.Potential.IsAbsSummable.abs_hamiltonian_le` bounds it by `∑_{i ∈ Λ} ∑_{B ∋ i} ‖Φ_B‖∞`.
+* `TauCeti.Potential.abs_hamiltonian_sub_le_tsum_osc`: changing only the spin at `j` changes
+  `H_Λ` by at most the summed oscillations of the sets meeting `Λ` and containing `j`, assuming
+  summable sup norms and bounded energies for the sets meeting `Λ`.
 * `TauCeti.Potential.hamiltonian_eq_hamiltonian_add_tsum`: for `Λ ⊆ Δ`, `H_Δ` is `H_Λ` plus the
   energy of the sets meeting `Δ` but not `Λ`; so, when the series of `H_Δ` converges at every
   configuration, `H_Δ - H_Λ` does not depend on the spins in `Λ`
@@ -53,7 +58,8 @@ A potential is absolutely summable (`TauCeti.Potential.IsAbsSummable`) when, at 
 The Hamiltonian is an unconditional sum (`tsum`) over the finite sets meeting `Λ`; it takes the
 junk value `0` at a configuration where the series does not converge. The sup norm is a real
 supremum, with the junk value `0` for an unbounded energy, so the results that need bounded
-energies assume it; for a finite spin space every energy is bounded
+energies assume it. The oscillation is defined using `Metric.diam` and also takes the junk value
+`0` for an unbounded energy. For a finite spin space every energy is bounded
 (`TauCeti.Potential.bddAbove_range_abs_apply`).
 
 ## References
@@ -218,9 +224,11 @@ def smul (β : ℝ) : Potential I S where
 theorem smul_apply (β : ℝ) (B : Finset I) (ω : I → S) : Φ.smul β B ω = β * Φ B ω :=
   (rfl)
 
+@[simp]
 theorem supNorm_smul (β : ℝ) (B : Finset I) : (Φ.smul β).supNorm B = |β| * Φ.supNorm B := by
   simp only [supNorm_def, smul_apply, abs_mul, Real.mul_iSup_of_nonneg (abs_nonneg β)]
 
+@[simp]
 theorem osc_smul (β : ℝ) (B : Finset I) : (Φ.smul β).osc B = |β| * Φ.osc B := by
   have hfun : (Φ.smul β) B = fun ω ↦ β • Φ B ω := funext fun ω ↦ Φ.smul_apply β B ω
   rw [osc_def, osc_def, hfun, Set.range_smul, diam_smul₀, Real.norm_eq_abs]
@@ -246,6 +254,7 @@ theorem hamiltonian_empty (ω : I → S) : Φ.hamiltonian ∅ ω = 0 := by
   simp [hamiltonian_def]
 
 /-- Scaling a potential scales its Hamiltonian, including at the unconditional sum's junk value. -/
+@[simp]
 theorem hamiltonian_smul (β : ℝ) (Λ : Finset I) (ω : I → S) :
     (Φ.smul β).hamiltonian Λ ω = β * Φ.hamiltonian Λ ω := by
   simp only [hamiltonian_def, smul_apply, tsum_mul_left]
