@@ -38,9 +38,9 @@ read through the identification `CP² ≃ ℙ ℂ (Fin 3 → ℂ)` of
 `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization` and complex conjugation of `CP²`
 (`TauCeti.ComplexProjectiveSpace.conjugation`): the orthogonal line of `ker m` is spanned by
 `conj m`, since `⟪conj m, v⟫ = m ⬝ v`. In Euclidean terms it sends `([v₁], [m], [v])` to the lines
-`ℂ ∙ v₁`, `ℂ ∙ conj m` and `ℂ ∙ v`
-(`TauCeti.ComplexProjectiveSpace.toEuclidean_homeomorphFiniteGrassmannian_symm_mk`,
-`TauCeti.ComplexProjectiveSpace.conjugation_homeomorphProjectivization_symm_mk`). It is
+`ℂ ∙ v₁`, `ℂ ∙ conj m` and `ℂ ∙ v`, by
+`ComplexProjectiveSpace.toEuclidean_homeomorphFiniteGrassmannian_homeomorphProjectivization_symm_mk`
+and `TauCeti.ComplexProjectiveSpace.conjugation_homeomorphProjectivization_symm_mk`. It is
 surjective (`TauCeti.BottSamelson.ambientPoint_surjective`), and a triple lies in `X` exactly when
 its ambient point satisfies the incidence conditions `L₁ ⊆ P₀`, `L₁ ⊆ L'^⊥`, `L ⊆ L'^⊥` of the
 ambient model (`TauCeti.BottSamelson.mem_variety_iff_ambientPoint`). Hence the values of the
@@ -180,7 +180,7 @@ theorem mem_variety_iff_ambientPoint
     rw [Submodule.mem_orthogonal_singleton_iff_inner_right,
       EuclideanSpace.inner_eq_star_dotProduct, WithLp.ofLp_toLp, star_star, dotProduct_comm]
   simp only [ambientPoint_apply, conjugation_homeomorphProjectivization_symm_mk,
-    toEuclidean_homeomorphFiniteGrassmannian_symm_mk]
+    toEuclidean_homeomorphFiniteGrassmannian_homeomorphProjectivization_symm_mk]
   rw [mk_mem_variety_iff, Submodule.span_singleton_le_iff_mem,
     Submodule.span_singleton_le_iff_mem, Submodule.span_singleton_le_iff_mem,
     mem_initialPlane_iff, hP, hP, WithLp.ofLp_toLp, WithLp.ofLp_toLp]

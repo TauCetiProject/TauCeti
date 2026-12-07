@@ -45,7 +45,7 @@ the Grassmannian `G(ℂⁿ⁺¹, 1)` in projection form (`Euclidean.grassmannian
   `L` is the operator of `Π_L`.
 * `TauCeti.ComplexProjectiveSpace.range_homeomorphGrassmannian_mk`: the range of `Π_[x]` is the
   line `ℂ ∙ x`.
-* `TauCeti.ComplexProjectiveSpace.toEuclidean_homeomorphFiniteGrassmannian_symm_mk`: the point of
+* `toEuclidean_homeomorphFiniteGrassmannian_homeomorphProjectivization_symm_mk`: the point of
   `CPⁿ` with homogeneous coordinates `v` is the line `ℂ ∙ v` of Euclidean space.
 * `TauCeti.ComplexProjectiveSpace.homeomorphGrassmannian_smul`: the identification with
   `G(ℂⁿ⁺¹, 1)` is unitarily equivariant.
@@ -137,7 +137,8 @@ theorem toEuclidean_homeomorphFiniteGrassmannian_mk
 `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization` and read in Euclidean space by
 `TauCeti.finiteGrassmannian.toEuclidean`, is the line `ℂ ∙ v`. -/
 @[simp]
-theorem toEuclidean_homeomorphFiniteGrassmannian_symm_mk (v : Fin (n + 1) → ℂ) (hv : v ≠ 0) :
+theorem toEuclidean_homeomorphFiniteGrassmannian_homeomorphProjectivization_symm_mk
+    (v : Fin (n + 1) → ℂ) (hv : v ≠ 0) :
     (homeomorphFiniteGrassmannian n
         ((homeomorphProjectivization n).symm (Projectivization.mk ℂ v hv))).toEuclidean =
       ℂ ∙ toLp 2 v := by
