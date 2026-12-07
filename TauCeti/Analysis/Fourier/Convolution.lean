@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.Convolution
 import Mathlib.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 
@@ -21,9 +22,11 @@ inverse Fourier transform is the Fourier transform evaluated at `-x`
 
 `𝓕⁻ (f₁ ⋆ f₂) = 𝓕⁻ f₁ * 𝓕⁻ f₂`
 
-(`Real.fourierInv_mul_convolution_eq`). Read backwards, this writes the pointwise product of two
-functions with integrable Fourier transforms as the inverse Fourier transform of an integrable
-function, which is how products are handled in Fourier-side Sobolev estimates.
+(`Real.fourierInv_mul_convolution_eq`), and likewise `𝓕⁻ (f₁ ⋆ f₂) = 𝓕⁻ f₁ • 𝓕⁻ f₂` for a scalar
+`f₁` and a Banach-space valued `f₂` (`Real.fourierInv_smul_convolution_eq`). Read backwards, this
+writes the pointwise product of two functions with integrable Fourier transforms as the inverse
+Fourier transform of an integrable function, which is how products are handled in Fourier-side
+Sobolev estimates.
 
 For a real kernel `k` and a function `f` with values in a complex Banach space, the plain
 convolution `k ⋆ f` is the convolution with `k` viewed as complex valued
@@ -43,7 +46,8 @@ For a continuous integrable `χ` with integrable Fourier transform, for instance
 supported one, multiplication by `χ` on one side of the inverse Fourier transform is convolution
 with a Fourier transform of `χ` on the other: `𝓕⁻ (𝓕 χ ⋆ h) = χ • 𝓕⁻ h`
 (`Real.fourierInv_fourier_convolution_eq`) and `𝓕⁻ (χ • h) = 𝓕⁻ χ ⋆ 𝓕⁻ h`
-(`Real.fourierInv_smul_eq_convolution`) for integrable `h`.
+(`Real.fourierInv_smul_eq_convolution`) for integrable `h`. With Young's inequality the latter
+gives `‖𝓕⁻ (χ • h)‖_p ≤ ‖𝓕⁻ χ‖_p ‖𝓕⁻ h‖₁` for `1 ≤ p` (`Real.eLpNorm_fourierInv_smul_le`).
 -/
 
 public section
@@ -63,6 +67,14 @@ transforms. -/
 theorem fourierInv_mul_convolution_eq {f₁ f₂ : E → R} (hf₁ : Integrable f₁) (hf₂ : Integrable f₂)
     (x : E) : 𝓕⁻ (f₁ ⋆[mul ℂ R] f₂) x = 𝓕⁻ f₁ x * 𝓕⁻ f₂ x := by
   simp only [fourierInv_eq_fourier_neg, fourier_mul_convolution_eq hf₁ hf₂]
+
+/-- **The convolution theorem for the inverse Fourier transform, scalar version.** For an
+integrable scalar `f₁` and an integrable `f₂` with values in a complex Banach space, the inverse
+Fourier transform of `f₁ ⋆ f₂` is `𝓕⁻ f₁ • 𝓕⁻ f₂`. -/
+theorem fourierInv_smul_convolution_eq {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [CompleteSpace F] {f₁ : E → ℂ} {f₂ : E → F} (hf₁ : Integrable f₁) (hf₂ : Integrable f₂)
+    (x : E) : 𝓕⁻ (f₁ ⋆[lsmul ℂ ℂ] f₂) x = 𝓕⁻ f₁ x • 𝓕⁻ f₂ x := by
+  simp only [fourierInv_eq_fourier_neg, fourier_smul_convolution_eq hf₁ hf₂]
 
 /-- **The convolution theorem for a real kernel.** For an integrable real kernel `k` and an
 integrable `f`, the Fourier transform of `k ⋆ f` is `𝓕 k • 𝓕 f`, with `k` viewed as complex
@@ -115,8 +127,7 @@ transform. -/
 theorem fourierInv_fourier_convolution_eq (hχc : Continuous χ) (hχi : Integrable χ)
     (hχF : Integrable (𝓕 χ)) (hh : Integrable h) : 𝓕⁻ (𝓕 χ ⋆[lsmul ℂ ℂ] h) = χ • 𝓕⁻ h := by
   ext x
-  rw [Pi.smul_apply', fourierInv_eq_fourier_neg, fourier_smul_convolution_eq hχF hh,
-    ← fourierInv_eq_fourier_neg, ← fourierInv_eq_fourier_neg, hχc.fourierInv_fourier_eq hχi hχF]
+  rw [Pi.smul_apply', fourierInv_smul_convolution_eq hχF hh, hχc.fourierInv_fourier_eq hχi hχF]
 
 /-- For a continuous integrable `χ` with integrable Fourier transform and an integrable `h`, the
 inverse Fourier transform of `χ • h` is the convolution of `𝓕⁻ χ` with `𝓕⁻ h`. -/
@@ -129,6 +140,19 @@ theorem fourierInv_smul_eq_convolution (hχc : Continuous χ) (hχi : Integrable
   ext x
   rw [convolution_fourierInv_eq _ hK hh x, hχc.fourier_fourierInv_eq hχi hχF]
   simp only [lsmul_apply, Pi.smul_def']
+
+/-- **Young's inequality for an inverse Fourier transform of a product.** For `1 ≤ p`, a continuous
+integrable `χ` with integrable Fourier transform and an integrable `h`,
+`‖𝓕⁻ (χ • h)‖_p ≤ ‖𝓕⁻ χ‖_p ‖𝓕⁻ h‖₁`. -/
+theorem eLpNorm_fourierInv_smul_le {p : ENNReal} (hp : 1 ≤ p) (hχc : Continuous χ)
+    (hχi : Integrable χ) (hχF : Integrable (𝓕 χ)) (hh : Integrable h) :
+    eLpNorm (𝓕⁻ (χ • h)) p volume ≤ eLpNorm (𝓕⁻ χ) p volume * eLpNorm (𝓕⁻ h) 1 volume := by
+  have hL : ‖(lsmul ℂ ℂ : ℂ →L[ℂ] X →L[ℂ] X)‖ₑ ≤ 1 := by
+    simpa [eNorm_eq_nnNorm] using ENNReal.coe_le_coe.2 opNNNorm_lsmul_le
+  rw [fourierInv_smul_eq_convolution hχc hχi hχF hh, ← one_mul (_ * _), ← mul_assoc]
+  exact (eLpNorm_convolution_le_of_inv_add_inv_eq _ hp le_rfl (by rw [inv_one, add_comm])
+    hχi.continuous_fourierInv.aestronglyMeasurable
+    hh.continuous_fourierInv.aestronglyMeasurable).trans (by gcongr)
 
 end FourierInversion
 

@@ -13,8 +13,8 @@ import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Fourier.Convolution
 import Mathlib.Analysis.Fourier.Inversion
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Convolution.Basic
-import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Convolution
@@ -63,7 +63,8 @@ dominated convergence (`TauCeti.tendsto_eLpNorm_smul_sub_of_tendsto_one`). For t
 multiplying a smooth compactly supported datum by `1 - χ (t • ·)` with `t → ∞` removes a shrinking
 neighbourhood of the zero frequency. In space this subtracts the convolution with the broad kernel
 `𝓕⁻ (χ (t • ·))`, whose `Lᵖ` norm is `t ^ (d / p - d) ‖𝓕⁻ χ‖_p` in dimension `d`, so by Young's
-inequality the spatial error tends to zero exactly when `p > 1`.
+inequality (`Real.eLpNorm_fourierInv_smul_le`) the spatial error tends to zero exactly when
+`p > 1`.
 
 ## References
 
@@ -94,32 +95,32 @@ variable [FiniteDimensional ℝ V]
 to zero outside the ball of radius two. -/
 private theorem exists_cutoff : ∃ χ : V → ℂ, ContDiff ℝ ∞ χ ∧ HasCompactSupport χ ∧
     χ =ᶠ[𝓝 0] 1 ∧ (∀ x, ‖χ x‖ ≤ 1) ∧ (∀ x, ‖1 - χ x‖ ≤ 1) ∧ ∀ x, 2 ≤ ‖x‖ → χ x = 0 := by
-  let b : ContDiffBump (0 : V) := ⟨1, 2, one_pos, one_lt_two⟩
-  refine ⟨fun x ↦ (b x : ℂ), Complex.ofRealCLM.contDiff.comp b.contDiff,
-    b.hasCompactSupport.comp_left Complex.ofReal_zero, ?_, fun x ↦ ?_, fun x ↦ ?_, fun x hx ↦ ?_⟩
-  · filter_upwards [b.eventuallyEq_one] with x hx
+  obtain ⟨b, hbd, hbr, hb1, hbc, hbs⟩ :=
+    (isCompact_singleton (x := (0 : V))).exists_contDiff_cutoff_eventuallyEq_one
+      Metric.isOpen_ball (Set.singleton_subset_iff.2 (Metric.mem_ball_self two_pos))
+  have hb (x : V) : b x ∈ Set.Icc (0 : ℝ) 1 := hbr ⟨x, rfl⟩
+  refine ⟨fun x ↦ (b x : ℂ), Complex.ofRealCLM.contDiff.comp hbd,
+    hbc.comp_left Complex.ofReal_zero, ?_, fun x ↦ ?_, fun x ↦ ?_, fun x hx ↦ ?_⟩
+  · filter_upwards [hb1 0 rfl] with x hx
     simp [hx]
-  · rw [Complex.norm_real, Real.norm_of_nonneg b.nonneg]
-    exact b.le_one
+  · rw [Complex.norm_real, Real.norm_of_nonneg (hb x).1]
+    exact (hb x).2
   · rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,
-      Real.norm_of_nonneg (sub_nonneg.2 b.le_one)]
-    linarith [b.nonneg (x := x)]
-  · simp [b.zero_of_le_dist (x := x) (by simpa using hx)]
+      Real.norm_of_nonneg (sub_nonneg.2 (hb x).2)]
+    linarith [(hb x).1]
+  · simp [image_eq_zero_of_notMem_tsupport fun h ↦ (mem_ball_zero_iff.1 (hbs h)).not_ge hx]
 
 variable [MeasurableSpace V] [BorelSpace V]
 
 omit [NormedSpace ℂ X] in
-/-- The two-step triangle inequality used to chain the approximation steps. -/
+/-- The two-step triangle inequality, with half the budget for each step, used to chain the
+approximation steps. -/
 private theorem eLpNorm_sub_le_of_le_half {q : ENNReal} (hq : 1 ≤ q) {a b c : V → X}
     {ε : ENNReal} (h₁ : eLpNorm (b - a) q volume ≤ ε / 2)
-    (h₂ : eLpNorm (c - b) q volume ≤ ε / 2) : eLpNorm (a - c) q volume ≤ ε :=
-  calc eLpNorm (a - c) q volume = eLpNorm ((a - b) + (b - c)) q volume := by
-        rw [sub_add_sub_cancel]
-    _ ≤ eLpNorm (a - b) q volume + eLpNorm (b - c) q volume := eLpNorm_add_le hq
-    _ = eLpNorm (b - a) q volume + eLpNorm (c - b) q volume := by
-        rw [eLpNorm_sub_comm a b, eLpNorm_sub_comm b c]
-    _ ≤ ε / 2 + ε / 2 := add_le_add h₁ h₂
-    _ = ε := ENNReal.add_halves ε
+    (h₂ : eLpNorm (c - b) q volume ≤ ε / 2) : eLpNorm (a - c) q volume ≤ ε := by
+  refine (eLpNorm_sub_le_eLpNorm_sub_add_eLpNorm_sub hq a b c).trans ?_
+  rw [eLpNorm_sub_comm a b, eLpNorm_sub_comm b c, ← ENNReal.add_halves ε]
+  exact add_le_add h₁ h₂
 
 variable [CompleteSpace X] {p : ENNReal}
 
@@ -169,8 +170,8 @@ private theorem exists_contDiff_step (hp : p ≠ ⊤) {g : V → X} (hg : Integr
   have hid (n : ℕ) :
       𝓕⁻ ((φ n).normed volume ⋆[lsmul ℝ ℝ] g) = (fun x ↦ 𝓕 (ψ n) (-x)) • 𝓕⁻ g := by
     ext x
-    rw [Real.fourierInv_eq_fourier_neg, Real.fourier_convolution_eq (φ n).integrable_normed hg,
-      Pi.smul_apply', Real.fourierInv_eq_fourier_neg]
+    rw [convolution_lsmul_ofReal, Real.fourierInv_smul_convolution_eq (hψ n) hg, Pi.smul_apply',
+      Real.fourierInv_eq_fourier_neg (ψ n)]
   have h₁ := tendsto_eLpNorm_smul_sub_of_tendsto_one hp (m := fun n x ↦ 𝓕 (ψ n) (-x))
     (fun n ↦ ((hψ n).continuous_fourier.comp continuous_neg).aestronglyMeasurable)
     (fun n x ↦ (φ n).norm_fourier_normed_le (-x))
@@ -263,7 +264,6 @@ private theorem eLpNorm_fourierInv_one_sub_smul_sub_le (hp : 1 ≤ p) {χ : V �
       ENNReal.ofReal (t ^ ((finrank ℝ V : ℝ) / p.toReal - finrank ℝ V)) *
         eLpNorm (𝓕⁻ χ) p volume * eLpNorm (𝓕⁻ w) 1 volume := by
   have hw : Integrable w := hwd.continuous.integrable_of_hasCompactSupport hwc
-  have hFw : Integrable (𝓕⁻ w) := hwd.integrable_fourierInv_of_hasCompactSupport hwc
   have hχtd : ContDiff ℝ ∞ fun ξ ↦ χ (t • ξ) := hχd.comp (contDiff_const_smul t)
   have hχw : Integrable ((fun ξ ↦ χ (t • ξ)) • w) :=
     (hχtd.continuous.smul hwd.continuous).integrable_of_hasCompactSupport hwc.smul_left
@@ -279,23 +279,11 @@ private theorem eLpNorm_fourierInv_one_sub_smul_sub_le (hp : 1 ≤ p) {χ : V �
       fun y ↦ t ^ (-(finrank ℝ V : ℝ)) • 𝓕⁻ χ (t⁻¹ • y) := by
     ext y
     rw [fourierInv_comp_smul_of_pos _ ht, Real.rpow_neg ht.le, Real.rpow_natCast]
-  have hcont : Continuous fun y ↦ t ^ (-(finrank ℝ V : ℝ)) • 𝓕⁻ χ (t⁻¹ • y) := by
-    have := (hχd.continuous.integrable_of_hasCompactSupport hχs).continuous_fourierInv
-    fun_prop
-  have hL : ‖(lsmul ℂ ℂ : ℂ →L[ℂ] X →L[ℂ] X)‖ₑ ≤ 1 := by
-    simpa [eNorm_eq_nnNorm] using ENNReal.coe_le_coe.2 opNNNorm_lsmul_le
-  rw [hdiff, eLpNorm_neg, Real.fourierInv_smul_eq_convolution hχtd.continuous
+  rw [hdiff, eLpNorm_neg]
+  refine (Real.eLpNorm_fourierInv_smul_le hp hχtd.continuous
     (hχtd.continuous.integrable_of_hasCompactSupport (hχs.comp_smul ht.ne'))
-    (hχtd.integrable_fourier_of_hasCompactSupport (hχs.comp_smul ht.ne')) hw, hkernel,
-    ← Measure.eLpNorm_rpow_neg_smul_comp_inv_smul volume (𝓕⁻ χ) ht _ p]
-  calc _ ≤ ‖(lsmul ℂ ℂ : ℂ →L[ℂ] X →L[ℂ] X)‖ₑ *
-        eLpNorm (fun y ↦ t ^ (-(finrank ℝ V : ℝ)) • 𝓕⁻ χ (t⁻¹ • y)) p volume *
-          eLpNorm (𝓕⁻ w) 1 volume :=
-        eLpNorm_convolution_le_of_inv_add_inv_eq _ hp le_rfl (by rw [inv_one, add_comm])
-          hcont.aestronglyMeasurable hFw.aestronglyMeasurable
-    _ ≤ _ := by
-        rw [mul_assoc]
-        exact mul_le_of_le_one_left' hL
+    (hχtd.integrable_fourier_of_hasCompactSupport (hχs.comp_smul ht.ne')) hw).trans_eq ?_
+  rw [hkernel, Measure.eLpNorm_rpow_neg_smul_comp_inv_smul volume (𝓕⁻ χ) ht _ p]
 
 /-- **Removing the zero frequency.** For `1 < p` and a smooth compactly supported datum `w`,
 multiplying `w` by `1 - χ (t • ·)` for a cutoff `χ` equal to one near the origin gives a smooth

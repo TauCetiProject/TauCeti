@@ -45,6 +45,9 @@ convergence: if `‖U - Xᵢ‖_{Lᵖ} → 0`, then `‖Xᵢ - Y‖_{Lᵖ} → �
 `ρ`-th powers. Neither side needs to be finite and no
 measurability is assumed, so this applies to functions that lie in no common `Lᵖ` space.
 
+Approximation errors chain: `‖f - h‖_{Lᵖ} ≤ ‖f - g‖_{Lᵖ} + ‖g - h‖_{Lᵖ}` for `1 ≤ p`
+(`TauCeti.eLpNorm_sub_le_eLpNorm_sub_add_eLpNorm_sub`).
+
 Equal summands add up without loss: `‖n • f‖_{Lᵖ} ≤ n ‖f‖_{Lᵖ}` for every normed group of values
 (`TauCeti.eLpNorm_nsmul_le`).
 
@@ -232,6 +235,12 @@ theorem tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι}
         _ = _ := by rw [eLpNorm_neg]
   simpa [Function.comp_def, ENNReal.rpow_rpow_inv hρ.ne'] using
     ((ENNReal.continuous_rpow_const (y := ρ⁻¹)).tendsto _).comp key
+
+/-- **The triangle inequality for differences.** For `1 ≤ p` and every measure,
+`‖f - h‖_{Lᵖ} ≤ ‖f - g‖_{Lᵖ} + ‖g - h‖_{Lᵖ}`. -/
+theorem eLpNorm_sub_le_eLpNorm_sub_add_eLpNorm_sub (hp : 1 ≤ p) (f g h : α → E) :
+    eLpNorm (f - h) p μ ≤ eLpNorm (f - g) p μ + eLpNorm (g - h) p μ := by
+  simpa only [sub_add_sub_cancel] using eLpNorm_add_le (f := f - g) (g := g - h) hp
 
 /-- A multiple `n • f` has `Lᵖ` seminorm at most `n ‖f‖_{Lᵖ}`, for every exponent `p` and every
 normed group of values. -/
