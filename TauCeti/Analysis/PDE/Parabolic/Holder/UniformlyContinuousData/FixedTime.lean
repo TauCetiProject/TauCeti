@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.UniformlyContinuousData
 public import TauCeti.Analysis.PDE.Parabolic.Holder.UniformlyContinuousData.TerminalRegularity
-import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.Inclusion
 
 /-!
 # The solution with uniformly continuous data at a fixed time
@@ -335,27 +334,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℕ} {α T : ℝ≥0} {
   (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
     lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
 
-include hα₁ ha in
-/-- The coefficients and the forcing of order `k`, read in `C_b^{α,α/2}`: the order-two solution
-operators `TauCeti.ParabolicC2HolderSpace.euclideanCauchySolutionBUC` and
-`TauCeti.ParabolicC2HolderSpace.euclideanTerminalSolutionBUC` apply to them. -/
-private theorem exists_holderSpace_coeff
-    (f : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) :
-    ∃ (a' : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
-      (b' : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
-      (c' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
-      (f' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ),
-      (∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
-        lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a' i j p).toQuadraticForm' ξ) ∧
-      (∀ i j, ⇑(a' i j) = ⇑(a i j)) ∧ (∀ i, ⇑(b' i) = ⇑(b i)) ∧ ⇑c' = ⇑c ∧ ⇑f' = ⇑f := by
-  choose a' haa' using fun i j ↦ exists_holderSpace_coe_eq hα₁.le (a i j)
-  choose b' hbb' using fun i ↦ exists_holderSpace_coe_eq hα₁.le (b i)
-  obtain ⟨c', hcc'⟩ := exists_holderSpace_coe_eq hα₁.le c
-  obtain ⟨f', hff'⟩ := exists_holderSpace_coe_eq hα₁.le f
-  obtain ⟨lam, hlam, h⟩ := ha
-  exact ⟨a', b', c', f', ⟨lam, hlam, fun p ξ ↦ by simpa only [haa'] using h p ξ⟩, haa', hbb', hcc',
-    hff'⟩
-
 /-! ### The Cauchy problem at a positive time, at every order -/
 
 section Cauchy
@@ -410,7 +388,8 @@ theorem spatialTraceL_euclideanCauchySolutionBUCRestrictL {δ : ℝ} (hδ : 0 < 
       euclideanCauchySolutionBUCSpatialTraceL hα₀ hα₁ a b c ha
         ⟨t, hδ.trans_le t.property.1, t.property.2⟩ d := by
   obtain ⟨f, w⟩ := d
-  obtain ⟨a', b', c', f', ha', haa', hbb', hcc', hff'⟩ := exists_holderSpace_coeff hα₁ a b c ha f
+  obtain ⟨a', b', c', f', ha', haa', hbb', hcc', hff'⟩ :=
+    exists_holderSpace_coeff_coe_eq hα₁ a b c ha f
   ext x
   rw [spatialTraceL_apply, euclideanCauchySolutionBUCRestrictL_apply hα₀ hα₁ ha hδ hδT ha' haa'
     hbb' hcc' hff', inclusion_slabMk,
@@ -523,7 +502,8 @@ theorem spatialTraceL_euclideanTerminalSolutionBUCRestrictL {δ : ℝ} (hδ : 0 
       euclideanTerminalSolutionBUCSpatialTraceL hα₀ hα₁ a b c ha
         ⟨t, t.property.1, t.property.2.trans_lt (sub_lt_self _ hδ)⟩ d := by
   obtain ⟨f, w⟩ := d
-  obtain ⟨a', b', c', f', ha', haa', hbb', hcc', hff'⟩ := exists_holderSpace_coeff hα₁ a b c ha f
+  obtain ⟨a', b', c', f', ha', haa', hbb', hcc', hff'⟩ :=
+    exists_holderSpace_coeff_coe_eq hα₁ a b c ha f
   ext x
   rw [spatialTraceL_apply, euclideanTerminalSolutionBUCRestrictL_apply hα₀ hα₁ ha hδ hδT ha' haa'
     hbb' hcc' hff', inclusion_slabMk,
