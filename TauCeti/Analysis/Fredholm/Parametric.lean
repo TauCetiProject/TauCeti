@@ -212,6 +212,35 @@ theorem kerCoprodHom_injective : Function.Injective (kerCoprodHom D₁ D₂) := 
   exact LinearMap.inl_injective (R := 𝕜) (M := E) (M₂ := Λ)
     (by simpa [kerCoprodHom] using congrArg Subtype.val hxy)
 
+variable [Subsingleton Λ] in
+/-- **The kernel of an operator stabilized by a zero space.** If `Λ` is zero, the embedding
+`x ↦ (x, 0)` of `ker D₁` into the kernel of `D₁.coprod D₂ : E × Λ →L[𝕜] F`
+(`ContinuousLinearMap.kerCoprodHom`) is an isomorphism. -/
+noncomputable def kerCoprodHomEquiv : D₁.ker ≃ₗ[𝕜] (D₁.coprod D₂).ker :=
+  LinearEquiv.ofBijective (kerCoprodHom D₁ D₂ : D₁.ker →ₗ[𝕜] (D₁.coprod D₂).ker)
+    ⟨kerCoprodHom_injective D₁ D₂, fun y ↦ ⟨⟨(y : E × Λ).1, by
+      have hy := y.property
+      rw [show (y : E × Λ) = ((y : E × Λ).1, 0) from Prod.ext rfl (Subsingleton.elim _ _),
+        LinearMap.mem_ker] at hy
+      simpa [LinearMap.mem_ker] using hy⟩,
+      Subtype.ext (Prod.ext (by simp) (Subsingleton.elim _ _))⟩⟩
+
+variable [Subsingleton Λ] in
+/-- `ContinuousLinearMap.kerCoprodHomEquiv` is the embedding `ContinuousLinearMap.kerCoprodHom`,
+which sends `x` to the pair `(x, 0)`. -/
+@[simp]
+theorem coe_kerCoprodHomEquiv : ⇑(kerCoprodHomEquiv D₁ D₂) = kerCoprodHom D₁ D₂ :=
+  (rfl)
+
+variable [Subsingleton Λ] in
+/-- The inverse of `ContinuousLinearMap.kerCoprodHomEquiv` reads off the first component of a
+pair in the kernel of `D₁.coprod D₂`. -/
+@[simp]
+theorem coe_kerCoprodHomEquiv_symm_apply (y : (D₁.coprod D₂).ker) :
+    ((kerCoprodHomEquiv D₁ D₂).symm y : E) = (y : E × Λ).1 := by
+  conv_rhs => rw [← (kerCoprodHomEquiv D₁ D₂).apply_symm_apply y, coe_kerCoprodHomEquiv,
+    kerCoprodHom_apply]
+
 /-- The formal tangent directions along which the parameter does not move are exactly the
 solutions of the linearized equation at the fixed parameter. -/
 @[simp]
