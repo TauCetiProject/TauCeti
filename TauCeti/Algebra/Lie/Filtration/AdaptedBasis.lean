@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.Algebra.Lie.Basis.Nesting
 public import TauCeti.Algebra.Lie.Filtration.Basic
+public import TauCeti.LinearAlgebra.Basis.Filtration
 
 /-!
 # Bases adapted to a filtration of a Lie algebra
@@ -28,6 +29,11 @@ nilmanifolds are written down, following Green and Tao.
 * `TauCeti.LieFiltration.exists_isAdapted_isNesting`: a filtration of a finite-dimensional Lie
   algebra over a field with `F 1 = L` and `F (s + 1) = 0` has an adapted basis indexed by
   `Fin (finrank K L)`, with monotone weights in `[1, s]`; it has the nesting property.
+* `TauCeti.exists_basis_weight_lowerCentralSeries`: a finite-dimensional nilpotent Lie algebra
+  has a basis with positive bounded weights describing every term of the lower central series by
+  coordinate vanishing, so brackets of basis vectors have no coordinates below the sum of their
+  weights. This is the weight bound needed to straighten PBW monomials without lowering weight,
+  and to construct finite weighted enveloping-algebra quotients.
 
 ## References
 
@@ -69,8 +75,7 @@ theorem IsAdapted.mem_layer_iff (h : F.IsAdapted e ω) {j : ℕ} {x : L} :
     x ∈ F.layer j ↔ ∀ i, ω i < j → e.repr x i = 0 := by
   rcases Nat.eq_zero_or_pos j with rfl | hj
   · simp [F.layer_zero_eq_top_of_layer_one_eq_top h.layer_one_eq_top]
-  · rw [h.layer_eq_span j hj, e.mem_span_image.trans Finsupp.support_subset_iff]
-    simp only [mem_ofPred_eq, not_le]
+  · simp only [h.layer_eq_span j hj, e.mem_span_image_iff_repr_eq_zero, mem_ofPred_eq, not_le]
 
 /-- A basis with positive weights is adapted to `F` exactly when each layer `F j` consists of the
 vectors whose coordinates of weight less than `j` vanish. -/
@@ -79,8 +84,7 @@ theorem isAdapted_iff :
       (∀ i, 1 ≤ ω i) ∧ ∀ j (x : L), x ∈ F.layer j ↔ ∀ i, ω i < j → e.repr x i = 0 := by
   refine ⟨fun h ↦ ⟨h.one_le, fun _ _ ↦ h.mem_layer_iff⟩, fun ⟨hω, hmem⟩ ↦ ⟨hω, fun j _ ↦ ?_⟩⟩
   ext x
-  rw [hmem, e.mem_span_image.trans Finsupp.support_subset_iff]
-  simp only [mem_ofPred_eq, not_le]
+  simp only [hmem, e.mem_span_image_iff_repr_eq_zero, mem_ofPred_eq, not_le]
 
 /-- Each basis vector of an adapted basis lies in the layer of its weight. -/
 theorem IsAdapted.basis_mem_layer (h : F.IsAdapted e ω) (i : ι) : e i ∈ F.layer (ω i) := by
@@ -130,5 +134,36 @@ theorem exists_isAdapted_isNesting {K : Type*} [Field K] [LieAlgebra K L] [Finit
     hadapted.isNesting (Tuple.monotone_sort w)⟩
 
 end LieFiltration
+
+section LowerCentralSeries
+
+variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+  [FiniteDimensional K L] [LieRing.IsNilpotent L]
+
+open LieModule
+
+/-- Every finite-dimensional nilpotent Lie algebra has a finite ordered basis with positive
+bounded lower-central weights. Each central-series term is described exactly by coordinate
+vanishing, and brackets of basis vectors have no coordinates below the sum of their weights. -/
+theorem exists_basis_weight_lowerCentralSeries :
+    ∃ (N : ℕ) (b : Basis (Fin (Module.finrank K L)) K L)
+      (w : Fin (Module.finrank K L) → ℕ),
+      (∀ i, 0 < w i ∧ w i ≤ N) ∧
+      (∀ k x, x ∈ lowerCentralSeries K L L k ↔ ∀ i, w i ≤ k → b.repr x i = 0) ∧
+      ∀ i j k, w k < w i + w j → b.repr ⁅b i, b j⁆ k = 0 := by
+  obtain ⟨N, hN⟩ := LieModule.IsNilpotent.nilpotent K L L
+  obtain ⟨b, w, hweight, hmem⟩ := exists_basis_weight_of_antitone
+    (fun k ↦ (lowerCentralSeries K L L k).toSubmodule)
+    (fun _ _ h ↦ antitone_lowerCentralSeries K L L h)
+    (by simp) N (by simp [hN])
+  -- The basis is adapted to the lower central filtration, whose layer `k + 1` is `C k`.
+  have hadapted : (LieFiltration.lowerCentral K L).IsAdapted b w := by
+    refine LieFiltration.isAdapted_iff.mpr ⟨fun i ↦ (hweight i).1, fun j x ↦ ?_⟩
+    rcases j with _ | k
+    · simp
+    · simpa [Nat.lt_add_one_iff] using hmem k x
+  exact ⟨N, b, w, hweight, hmem, fun _ _ _ hk ↦ hadapted.repr_lie_eq_zero_of_lt hk⟩
+
+end LowerCentralSeries
 
 end TauCeti

@@ -57,12 +57,6 @@ have the nesting property: `⁅x, y⁆ = z` has a nonzero coordinate at `z`, whi
 theorem not_isNesting_heisenbergBasis_reindex_swap [Nontrivial R] :
     ¬ ((heisenbergBasis R).reindex (Equiv.swap 1 2)).IsNesting := fun h ↦ by
   have h01 := h.repr_lie_eq_zero 0 (show (1 : Fin 3) ≤ 2 by decide)
-  rw [Basis.reindex_apply, Basis.reindex_apply, Basis.repr_reindex_apply] at h01
-  simp only [Equiv.symm_swap, Equiv.swap_apply_left, Equiv.swap_apply_right,
-    Equiv.swap_apply_of_ne_of_ne (show (0 : Fin 3) ≠ 1 by decide)
-      (show (0 : Fin 3) ≠ 2 by decide), heisenbergBasis_zero, heisenbergBasis_one,
-    lie_heisenbergX_heisenbergY, ← heisenbergBasis_two, Basis.repr_self,
-    Finsupp.single_eq_same] at h01
-  exact one_ne_zero h01
+  simp [Equiv.swap_apply_of_ne_of_ne, ← heisenbergBasis_two] at h01
 
 end TauCeti
