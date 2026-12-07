@@ -89,7 +89,7 @@ theorem ae_traceCLM_comp_iteratedGradient_eq_of_tendsto_toWeakSpace (hp : 1 < p)
   -- The bilinear form `(a, G) ↦ tr (a ∘ G)`.
   let B := (ContinuousLinearMap.compL ℝ (V →L[ℝ] V) (V →L[ℝ] V) ℝ (traceCLM ℝ V)).comp
     (ContinuousLinearMap.compL ℝ V V V)
-  have hB (a G : V →L[ℝ] V) : B a G = traceCLM ℝ V (a ∘L G) := rfl
+  have hB (a G : V →L[ℝ] V) : B a G = traceCLM ℝ V (a ∘L G) := by simp [B]
   -- The Hessians converge weakly in `Lᵖ`.
   have hD :=
     (Wkp.iteratedGradientL (mu := μ) (Omega := Omega) (p := p) 1).tendsto_toWeakSpace_comp hu

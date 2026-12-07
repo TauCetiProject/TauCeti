@@ -113,20 +113,6 @@ theorem tendsto_setIntegral_apply_apply_of_tendsto_toWeakSpace (B : X →L[𝕜]
     (((B.lpPairing (ν.restrict S) 2 2).flip (LpToLpRestrictCLM α Y 𝕜 ν 2 S (hh.toLp h))).comp
       (LpToLpRestrictCLM α X 𝕜 ν 2 S))
 
-/-- A bounded multiplier against an `Lᵖ` function is integrable on a set of finite measure. -/
-private theorem integrableOn_apply_apply_of_norm_le (B : X →L[𝕜] Y →L[𝕜] 𝕜) {N : α → X}
-    (hN : AEStronglyMeasurable N ν) {D : ℝ} (hND : ∀ᵐ t ∂ν, ‖N t‖ ≤ D) (w : Lp Y p ν)
-    {S : Set α} (hS : ν S ≠ ∞) : IntegrableOn (fun t ↦ B (N t) (w t)) S ν := by
-  have : IsFiniteMeasure (ν.restrict S) := isFiniteMeasure_restrict.2 hS
-  refine Integrable.mono' ((((Lp.memLp w).restrict S).integrable
-    (Fact.out : (1 : ℝ≥0∞) ≤ p)).norm.const_mul (‖B‖ * |D|))
-    (B.aestronglyMeasurable_comp₂ hN.restrict (Lp.aestronglyMeasurable w).restrict) ?_
-  filter_upwards [ae_restrict_of_ae hND] with t ht
-  refine (B.le_opNorm₂ _ _).trans ?_
-  rw [mul_assoc, mul_assoc]
-  gcongr
-  exact ht.trans (le_abs_self D)
-
 /-- The error term: for `Mₙ → M₀` almost everywhere with `‖Mₙ‖ ≤ C`, and `vₙ` bounded in `Lᵖ`,
 `∫_S B (Mₙ t - M₀ t) (vₙ t) → 0`. -/
 private theorem tendsto_setIntegral_apply_sub_apply_of_ae_tendsto (B : X →L[𝕜] Y →L[𝕜] 𝕜)
@@ -143,7 +129,7 @@ private theorem tendsto_setIntegral_apply_sub_apply_of_ae_tendsto (B : X →L[�
       exact ENNReal.ofReal_le_ofReal (hR n)
   -- The error tends to `0` in `L¹(S)`, which bounds its integral.
   have hq : p.conjExponent ≠ ∞ := ((ENNReal.HolderConjugate.lt_top_iff_one_lt _ p).2 hp).ne
-  have h := TauCeti.tendsto_eLpNorm_apply_sub_apply_of_ae_tendsto (r := 1) B hq
+  have h := B.tendsto_eLpNorm_apply_sub_apply_of_ae_tendsto (r := 1) hq
     (fun n ↦ (hM n).restrict) (fun n ↦ ae_restrict_of_ae (hMC n)) (ae_restrict_of_ae hlim)
     (fun n ↦ (Lp.aestronglyMeasurable (v n)).restrict) ENNReal.ofReal_ne_top hvR
   refine squeeze_zero_norm (fun n ↦ ?_) ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h)
@@ -158,8 +144,8 @@ be a bounded bilinear form, and let `S` have finite measure. If `Mₙ → M₀` 
 
 Neither convergence alone would do: this is a product of a strongly and a weakly converging
 sequence. The error `B (Mₙ - M₀) vₙ` tends to `0` in `L¹(S)`
-(`TauCeti.tendsto_eLpNorm_apply_sub_apply_of_ae_tendsto`), since the `vₙ` are bounded in `Lᵖ`, and
-`∫_S B (M₀ t) (vₙ t)` is a bounded linear functional of `vₙ`. -/
+(`ContinuousLinearMap.tendsto_eLpNorm_apply_sub_apply_of_ae_tendsto`), since the `vₙ` are bounded
+in `Lᵖ`, and `∫_S B (M₀ t) (vₙ t)` is a bounded linear functional of `vₙ`. -/
 theorem tendsto_setIntegral_apply_apply_of_ae_tendsto_of_tendsto_toWeakSpace
     (B : X →L[𝕜] Y →L[𝕜] 𝕜) (hp : 1 < p) {M : ℕ → α → X} {M₀ : α → X} {C : ℝ}
     (hM : ∀ n, AEStronglyMeasurable (M n) ν) (hMC : ∀ n, ∀ᵐ t ∂ν, ‖M n t‖ ≤ C)
@@ -194,11 +180,12 @@ theorem tendsto_setIntegral_apply_apply_of_ae_tendsto_of_tendsto_toWeakSpace
   -- Split `B Mₙ vₙ = B (Mₙ - M₀) vₙ + B M₀ vₙ`; both terms are integrable on `S`.
   have hsplit (n : ℕ) : ∫ t in S, B (M n t) (v n t) ∂ν =
       ∫ t in S, B (M n t - M₀ t) (v n t) ∂ν + ∫ t in S, B (M₀ t) (v n t) ∂ν := by
-    have hsub : ∀ᵐ t ∂ν, ‖M n t - M₀ t‖ ≤ C + C := by
-      filter_upwards [hMC n, hM₀C] with t h₁ h₂
-      exact (norm_sub_le _ _).trans (add_le_add h₁ h₂)
-    rw [← integral_add (integrableOn_apply_apply_of_norm_le B (N := fun t ↦ M n t - M₀ t)
-      ((hM n).sub hM₀) hsub (v n) hS) (integrableOn_apply_apply_of_norm_le B hM₀ hM₀C (v n) hS)]
+    have hv : Integrable (v n) (ν.restrict S) :=
+      ((Lp.memLp (v n)).restrict S).integrable (Fact.out : (1 : ℝ≥0∞) ≤ p)
+    rw [← integral_add (B.integrable_of_bilin_of_bdd_left (f := fun t ↦ M n t - M₀ t) (C + C)
+      ((hM n).sub hM₀).restrict
+      (ae_restrict_of_ae (TauCeti.ae_norm_sub_le_of_ae_tendsto hMC hlim n)) hv)
+      (B.integrable_of_bilin_of_bdd_left C hM₀.restrict (ae_restrict_of_ae hM₀C) hv)]
     simp only [map_sub, sub_apply, sub_add_cancel]
   simpa only [hsplit, zero_add] using herr.add hmain
 

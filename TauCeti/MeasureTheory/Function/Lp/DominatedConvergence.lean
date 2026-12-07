@@ -38,8 +38,10 @@ The results on `Lᵖ` seminorms over sets only need a topology and an extended n
 * `TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto`: the convergence `eLpNorm (f n - g) q m → 0`.
 * `TauCeti.ae_norm_le_of_ae_tendsto`: an almost everywhere bound passes to almost everywhere
   limits.
-* `TauCeti.tendsto_eLpNorm_apply_sub_apply_of_ae_tendsto`: on a finite measure, if bounded
-  multipliers `Mₙ` converge almost everywhere to `M₀` and the `vₙ` are bounded in `Lᵖ`, then
+* `TauCeti.ae_norm_sub_le_of_ae_tendsto`: functions bounded by `C` almost everywhere are within
+  `C + C` of their almost everywhere limit.
+* `ContinuousLinearMap.tendsto_eLpNorm_apply_sub_apply_of_ae_tendsto`: on a finite measure, if
+  bounded multipliers `Mₙ` converge almost everywhere to `M₀` and the `vₙ` are bounded in `Lᵖ`, then
   `B (Mₙ - M₀) vₙ → 0` in `L^r` for `1 / r = 1 / q + 1 / p`, `q < ∞`.
 * `TauCeti.tendsto_toLp_of_ae_tendsto_of_norm_le`: if `uₙ → u` almost everywhere with
   `‖uₙ‖ ≤ ‖u‖`, then the `Lp` classes of `uₙ` converge to any representative of `u`.
@@ -118,6 +120,23 @@ theorem ae_norm_le_of_ae_tendsto {α E : Type*} [MeasurableSpace α] {μ : Measu
   filter_upwards [hlim, ae_all_iff.2 hMC] with x hx hxC
   exact le_of_tendsto' hx.norm hxC
 
+/-- Functions bounded almost everywhere by `C` lie within `C + C` of their almost everywhere
+limit. -/
+theorem ae_norm_sub_le_of_ae_tendsto {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [SeminormedAddGroup E] {M : ℕ → α → E} {M₀ : α → E} {C : ℝ}
+    (hMC : ∀ n, ∀ᵐ x ∂μ, ‖M n x‖ ≤ C)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n => M n x) atTop (𝓝 (M₀ x))) (n : ℕ) :
+    ∀ᵐ x ∂μ, ‖M n x - M₀ x‖ ≤ C + C := by
+  filter_upwards [hMC n, ae_norm_le_of_ae_tendsto hMC hlim] with x hx hx₀
+  exact (norm_sub_le _ _).trans (add_le_add hx hx₀)
+
+end TauCeti
+
+namespace ContinuousLinearMap
+
+open Filter MeasureTheory TauCeti
+open scoped NNReal ENNReal Topology
+
 /-- **Bounded multipliers converging almost everywhere, against `Lᵖ`-bounded sequences.** Let
 `μ` be finite, let `B` be a bounded bilinear map, and let `q`, `p`, `r` satisfy
 `1 / r = 1 / q + 1 / p` with `q` finite. If `Mₙ → M₀` almost everywhere with `‖Mₙ‖ ≤ C`, and the
@@ -138,16 +157,12 @@ theorem tendsto_eLpNorm_apply_sub_apply_of_ae_tendsto {α 𝕜 E F G : Type*} [M
     (hvR : ∀ n, eLpNorm (v n) p μ ≤ R) :
     Tendsto (fun n => eLpNorm (fun x => B (M n x - M₀ x) (v n x)) r μ) atTop (𝓝 0) := by
   have hM₀ : AEStronglyMeasurable M₀ μ := aestronglyMeasurable_of_tendsto_ae atTop hM hlim
-  -- The limit inherits the bound, so `‖Mₙ - M₀‖ ≤ 2 C`, and `Mₙ - M₀ → 0` in `L^q`.
-  have hM₀C := ae_norm_le_of_ae_tendsto hMC hlim
+  -- The limit inherits the bound, so `‖Mₙ - M₀‖ ≤ C + C`, and `Mₙ - M₀ → 0` in `L^q`.
   have hdiff : Tendsto (fun n => eLpNorm (M n - M₀) q μ) atTop (𝓝 0) := by
     refine tendsto_eLpNorm_sub_of_ae_tendsto hq (.of_forall hM)
-      (memLp_const (2 * C)) (C := 1) (.of_forall fun n => ?_) hlim
-    filter_upwards [hMC n, hM₀C] with x hx hx₀
-    rw [ENNReal.coe_one, one_mul, ← ofReal_norm, ← ofReal_norm]
-    refine ENNReal.ofReal_le_ofReal ((norm_sub_le _ _).trans ?_)
-    rw [Real.norm_eq_abs]
-    exact (add_le_add hx hx₀).trans ((two_mul C).symm.le.trans (le_abs_self _))
+      (memLp_const (C + C)) (C := 1) (.of_forall fun n => ?_) hlim
+    filter_upwards [ae_norm_sub_le_of_ae_tendsto hMC hlim n] with x hx
+    simpa using eNorm_le_iff_norm_le.2 (hx.trans (Real.le_norm_self _))
   -- Hölder's inequality.
   have hbound (n : ℕ) : eLpNorm (fun x => B (M n x - M₀ x) (v n x)) r μ ≤
       ‖B‖₊ * eLpNorm (M n - M₀) q μ * R :=
@@ -159,6 +174,13 @@ theorem tendsto_eLpNorm_apply_sub_apply_of_ae_tendsto {α 𝕜 E F G : Type*} [M
       (ENNReal.Tendsto.const_mul hdiff (Or.inr ENNReal.coe_ne_top)) (Or.inr hR)
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim'
     (fun _ => zero_le) hbound
+
+end ContinuousLinearMap
+
+namespace TauCeti
+
+open Filter MeasureTheory
+open scoped NNReal ENNReal Topology
 
 /-- **Dominated convergence in `Lp`.** For a finite exponent `p ≥ 1`, if `uₙ → u` almost
 everywhere with `‖uₙ‖ ≤ ‖u‖` almost everywhere, and `v ∈ Lp` is a representative of `u`, then the
