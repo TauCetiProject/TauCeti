@@ -105,17 +105,11 @@ theorem mul_mem_diagonalSubmodule {x y : Octonion R} (hx : x ∈ diagonalSubmodu
 
 /-! ### The pointwise stabilizer -/
 
-/-- The upper vector matrices `⟨0, 0, v, 0⟩`, as a linear map. -/
-private def upperₗ : (Fin 3 → R) →ₗ[R] Octonion R where
-  toFun v := ⟨0, 0, v, 0⟩
-  map_add' _ _ := by ext <;> simp
-  map_smul' _ _ := by ext <;> simp
-
-/-- The lower vector matrices `⟨0, 0, 0, w⟩`, as a linear map. -/
-private def lowerₗ : (Fin 3 → R) →ₗ[R] Octonion R where
-  toFun w := ⟨0, 0, 0, w⟩
-  map_add' _ _ := by ext <;> simp
-  map_smul' _ _ := by ext <;> simp
+/-- The decomposition of an octonion along the idempotent `e = ⟨1, 0, 0, 0⟩`, its complement
+`1 - e` and the two off-diagonal Peirce spaces of `e`. -/
+private theorem eq_peirce_decomposition (x : Octonion R) :
+    x = x.a • ⟨1, 0, 0, 0⟩ + x.b • (1 - ⟨1, 0, 0, 0⟩) + ⟨0, 0, x.v, 0⟩ + ⟨0, 0, 0, x.w⟩ := by
+  ext <;> simp
 
 variable {g : Octonion R ≃ₗ[R] Octonion R}
 
@@ -124,14 +118,12 @@ matrices, by the matrix of its upper entry. -/
 private theorem map_upper_of_map_eq (hg : g ∈ automorphismGroup R (Octonion R))
     (he : g ⟨1, 0, 0, 0⟩ = ⟨1, 0, 0, 0⟩) (v : Fin 3 → R) :
     g ⟨0, 0, v, 0⟩ =
-      ⟨0, 0, LinearMap.toMatrix' (vₗ R ∘ₗ g.toLinearMap ∘ₗ upperₗ) *ᵥ v, 0⟩ := by
+      ⟨0, 0, LinearMap.toMatrix' (vₗ R ∘ₗ g.toLinearMap ∘ₗ upperₗ R) *ᵥ v, 0⟩ := by
   -- `u = ⟨0, 0, v, 0⟩` satisfies `e * u = u` and `u * e = 0`, and so does `g u`.
   have hl := map_mul_of_mem_automorphismGroup hg ⟨1, 0, 0, 0⟩ ⟨0, 0, v, 0⟩
   have hr := map_mul_of_mem_automorphismGroup hg ⟨0, 0, v, 0⟩ ⟨1, 0, 0, 0⟩
-  have hl' : (⟨1, 0, 0, 0⟩ : Octonion R) * ⟨0, 0, v, 0⟩ = ⟨0, 0, v, 0⟩ := by ext <;> simp
-  have hr' : (⟨0, 0, v, 0⟩ : Octonion R) * ⟨1, 0, 0, 0⟩ = 0 := by ext <;> simp
-  rw [hl', he] at hl
-  rw [hr', he, map_zero] at hr
+  rw [diag_mul_upper, one_smul, he] at hl
+  rw [upper_mul_diag, zero_smul, he, map_zero] at hr
   have hb := congrArg Octonion.b hl
   have ha := congrArg Octonion.a hr
   have hw := congrArg Octonion.w hr
@@ -139,7 +131,7 @@ private theorem map_upper_of_map_eq (hg : g ∈ automorphismGroup R (Octonion R)
   refine Octonion.ext ?_ ?_ ?_ ?_
   · simpa using ha.symm
   · simpa using hb
-  · simp [upperₗ]
+  · simp
   · simpa using hw.symm
 
 /-- An automorphism fixing `⟨1, 0, 0, 0⟩` maps the lower vector matrices to lower vector
@@ -147,14 +139,12 @@ matrices, by the matrix of its lower entry. -/
 private theorem map_lower_of_map_eq (hg : g ∈ automorphismGroup R (Octonion R))
     (he : g ⟨1, 0, 0, 0⟩ = ⟨1, 0, 0, 0⟩) (w : Fin 3 → R) :
     g ⟨0, 0, 0, w⟩ =
-      ⟨0, 0, 0, LinearMap.toMatrix' (wₗ R ∘ₗ g.toLinearMap ∘ₗ lowerₗ) *ᵥ w⟩ := by
+      ⟨0, 0, 0, LinearMap.toMatrix' (wₗ R ∘ₗ g.toLinearMap ∘ₗ lowerₗ R) *ᵥ w⟩ := by
   -- `l = ⟨0, 0, 0, w⟩` satisfies `e * l = 0` and `l * e = l`, and so does `g l`.
   have hl := map_mul_of_mem_automorphismGroup hg ⟨1, 0, 0, 0⟩ ⟨0, 0, 0, w⟩
   have hr := map_mul_of_mem_automorphismGroup hg ⟨0, 0, 0, w⟩ ⟨1, 0, 0, 0⟩
-  have hl' : (⟨1, 0, 0, 0⟩ : Octonion R) * ⟨0, 0, 0, w⟩ = 0 := by ext <;> simp
-  have hr' : (⟨0, 0, 0, w⟩ : Octonion R) * ⟨1, 0, 0, 0⟩ = ⟨0, 0, 0, w⟩ := by ext <;> simp
-  rw [hl', he, map_zero] at hl
-  rw [hr', he] at hr
+  rw [diag_mul_lower, zero_smul, he, map_zero] at hl
+  rw [lower_mul_diag, one_smul, he] at hr
   have ha := congrArg Octonion.a hl
   have hv := congrArg Octonion.v hl
   have hb := congrArg Octonion.b hr
@@ -163,7 +153,7 @@ private theorem map_lower_of_map_eq (hg : g ∈ automorphismGroup R (Octonion R)
   · simpa using ha.symm
   · simpa using hb
   · simpa using hv.symm
-  · simp [lowerₗ]
+  · simp
 
 /-- **An automorphism of `𝕆` fixing `⟨1, 0, 0, 0⟩` lies in the long-root `SL₃`.** -/
 private theorem exists_specialLinearAut_eq (hg : g ∈ automorphismGroup R (Octonion R))
@@ -175,24 +165,20 @@ private theorem exists_specialLinearAut_eq (hg : g ∈ automorphismGroup R (Octo
     ⟨_, map_lower_of_map_eq hg he⟩
   -- The dot product pairing: `⟨0, 0, v, 0⟩ * ⟨0, 0, 0, w⟩ = (v ⬝ᵥ w) • e` gives `Mᵀ * N = 1`.
   have hMN : Mᵀ * N = 1 := by
-    refine ext_of_mulVec_single fun j => dotProduct_eq _ _ fun v => ?_
-    have h := congrArg Octonion.a (map_mul_of_mem_automorphismGroup hg ⟨0, 0, v, 0⟩
-      ⟨0, 0, 0, Pi.single j 1⟩)
-    have hvw : (⟨0, 0, v, 0⟩ : Octonion R) * ⟨0, 0, 0, Pi.single j 1⟩ =
-        (v ⬝ᵥ Pi.single j 1) • ⟨1, 0, 0, 0⟩ := by
-      ext <;> simp
-    rw [hvw, _root_.map_smul, he, hu, hl] at h
-    simp only [smul_a, smul_eq_mul, mul_one, mul_a, mul_zero, zero_add] at h
-    rw [one_mulVec, ← mulVec_mulVec, mulVec_transpose, ← dotProduct_mulVec, dotProduct_comm, ← h,
-      dotProduct_comm]
+    have hdot (v w : Fin 3 → R) : v ⬝ᵥ w = (M *ᵥ v) ⬝ᵥ (N *ᵥ w) := by
+      have h := congrArg Octonion.a (map_mul_of_mem_automorphismGroup hg ⟨0, 0, v, 0⟩
+        ⟨0, 0, 0, w⟩)
+      rw [upper_mul_lower, _root_.map_smul, he, hu, hl] at h
+      simpa using h
+    refine Matrix.ext fun i j => ?_
+    simpa [Matrix.mul_apply, dotProduct, Matrix.one_apply, Pi.single_apply, eq_comm] using
+      hdot (Pi.single i 1) (Pi.single j 1)
   -- The cross product: `⟨0, 0, v, 0⟩ * ⟨0, 0, v', 0⟩ = ⟨0, 0, 0, v ⨯₃ v'⟩` gives
   -- `N = (adj M)ᵀ` on cross products.
   have hcross (v v' : Fin 3 → R) : N *ᵥ (v ⨯₃ v') = M.adjugateᵀ *ᵥ (v ⨯₃ v') := by
     have h := congrArg Octonion.w (map_mul_of_mem_automorphismGroup hg ⟨0, 0, v, 0⟩
       ⟨0, 0, v', 0⟩)
-    have hvv : (⟨0, 0, v, 0⟩ : Octonion R) * ⟨0, 0, v', 0⟩ = ⟨0, 0, 0, v ⨯₃ v'⟩ := by
-      ext <;> simp
-    rw [hvv, hu, hu, hl, mul_w] at h
+    rw [upper_mul_upper, hu, hu, hl, mul_w] at h
     simp only [zero_smul, zero_add] at h
     rw [h, mulVec_cross_mulVec]
   -- Applying `Mᵀ` to the cross product of the first two basis vectors gives `det M = 1`.
@@ -207,12 +193,8 @@ private theorem exists_specialLinearAut_eq (hg : g ∈ automorphismGroup R (Octo
     calc N = (M * M.adjugate)ᵀ * N := by rw [mul_adjugate, hdet, one_smul, transpose_one, one_mul]
       _ = M.adjugateᵀ := by rw [transpose_mul, Matrix.mul_assoc, hMN, Matrix.mul_one]
   refine ⟨.mk M hdet, LinearEquiv.ext fun x => ?_⟩
-  have hx : x = x.a • ⟨1, 0, 0, 0⟩ + x.b • (1 - ⟨1, 0, 0, 0⟩) + ⟨0, 0, x.v, 0⟩ +
-      ⟨0, 0, 0, x.w⟩ := by
-    ext <;> simp
-  conv_rhs => rw [hx, map_add, map_add, map_add, _root_.map_smul, _root_.map_smul, map_sub, he,
-    map_one_of_mem_automorphismGroup hg, hu, hl, hN]
-  ext <;> simp
+  conv_rhs => rw [eq_peirce_decomposition x]
+  ext <;> simp [map_sub, he, map_one_of_mem_automorphismGroup hg, hu, hl, hN]
 
 /-- **The long-root `SL₃` is the stabilizer of the idempotent `⟨1, 0, 0, 0⟩`**: an automorphism of
 `𝕆` lies in the image of `TauCeti.Octonion.specialLinearAut` exactly when it fixes
@@ -244,19 +226,12 @@ theorem range_specialLinearAut_eq_fixingSubgroup :
   rw [mem_fixingSubgroup_iff, mem_range_specialLinearAut_iff]
   refine ⟨fun he x hx => ?_, fun h => h _ (by simp)⟩
   -- `x = x.a • e + x.b • (1 - e)`, and `g` fixes `e` and `1`.
-  have hx' : x = x.a • ⟨1, 0, 0, 0⟩ + x.b • (1 - ⟨1, 0, 0, 0⟩) := by
-    ext <;> simp_all
-  rw [Subgroup.smul_def, LinearEquiv.smul_def, hx', map_add, _root_.map_smul, _root_.map_smul,
-    map_sub, he, map_one_of_mem_automorphismGroup g.property]
+  rw [SetLike.mem_coe, mem_diagonalSubmodule] at hx
+  rw [Subgroup.smul_def, LinearEquiv.smul_def, eq_peirce_decomposition x]
+  simp [hx, map_sub, he, map_one_of_mem_automorphismGroup g.property,
+    show (⟨0, 0, 0, 0⟩ : Octonion R) = 0 from rfl]
 
 /-! ### The pinned involution -/
-
-/-- The signed reversal matrix `Q` acts on `Fin 3 → R` by `w ↦ (w 2, -w 1, w 0)`. -/
-private theorem typeAGraphConjugator_two_mulVec (w : Fin 3 → R) :
-    (typeAGraphConjugator 2 R : Matrix (Fin 3) (Fin 3) R) *ᵥ w = ![w 2, -w 1, w 0] := by
-  rw [coe_typeAGraphConjugator_two]
-  ext i
-  fin_cases i <;> simp [mulVec, vecHead, vecTail]
 
 /-- The pinned involution `⟨a, b, v, w⟩ ↦ ⟨b, a, -(Q w), -(Q v)⟩`, as a linear equivalence. -/
 private def graphEquiv : Octonion R ≃ₗ[R] Octonion R where
@@ -270,21 +245,21 @@ private def graphEquiv : Octonion R ≃ₗ[R] Octonion R where
     ext <;> simp [mulVec_smul]
   left_inv x := by
     ext i <;> try rfl
-    all_goals fin_cases i <;> simp [typeAGraphConjugator_two_mulVec]
+    all_goals fin_cases i <;> simp [coe_typeAGraphConjugator_two_mulVec]
   right_inv x := by
     ext i <;> try rfl
-    all_goals fin_cases i <;> simp [typeAGraphConjugator_two_mulVec]
+    all_goals fin_cases i <;> simp [coe_typeAGraphConjugator_two_mulVec]
 
 private theorem graphEquiv_mem_automorphismGroup :
     graphEquiv ∈ automorphismGroup R (Octonion R) := by
   refine mem_automorphismGroup_iff_map_mul.2 fun x y => ?_
   ext i
-  · simp [graphEquiv, typeAGraphConjugator_two_mulVec, vec3_dotProduct]
+  · simp [graphEquiv, coe_typeAGraphConjugator_two_mulVec, vec3_dotProduct]
     ring
-  · simp [graphEquiv, typeAGraphConjugator_two_mulVec, vec3_dotProduct]
+  · simp [graphEquiv, coe_typeAGraphConjugator_two_mulVec, vec3_dotProduct]
     ring
   all_goals fin_cases i <;>
-    simp [graphEquiv, typeAGraphConjugator_two_mulVec, vec3_dotProduct, cross_apply] <;> ring
+    simp [graphEquiv, coe_typeAGraphConjugator_two_mulVec, vec3_dotProduct, cross_apply] <;> ring
 
 /-- **The pinned involution of `𝕆`** exchanging the two diagonal idempotents:
 `⟨a, b, v, w⟩ ↦ ⟨b, a, -(Q w), -(Q v)⟩`, where `Q` is the signed reversal matrix
@@ -326,21 +301,11 @@ end graphAut
 @[simp]
 theorem graphAut_mul_self : (graphAut : automorphismGroup R (Octonion R)) * graphAut = 1 := by
   ext x i <;> try rfl
-  all_goals fin_cases i <;> simp [typeAGraphConjugator_two_mulVec]
+  all_goals fin_cases i <;> simp [coe_typeAGraphConjugator_two_mulVec]
 
 @[simp]
 theorem graphAut_inv : (graphAut : automorphismGroup R (Octonion R))⁻¹ = graphAut :=
   inv_eq_of_mul_eq_one_right graphAut_mul_self
-
-/-- The matrix of the pinned graph automorphism of `SL₃` is `Q (adj A)ᵀ Q`. -/
-private theorem coe_typeAGraphAutomorphism_two (A : SpecialLinearGroup (Fin 3) R) :
-    (SpecialLinearGroup.typeAGraphAutomorphism 2 R A : Matrix (Fin 3) (Fin 3) R) =
-      (typeAGraphConjugator 2 R : Matrix (Fin 3) (Fin 3) R) * A.val.adjugateᵀ *
-        (typeAGraphConjugator 2 R : Matrix (Fin 3) (Fin 3) R) := by
-  rw [← SpecialLinearGroup.coe_GL_coe_matrix, SpecialLinearGroup.toGL_typeAGraphAutomorphism,
-    typeAGraphAutomorphism_apply, typeAGraphConjugator_two_inv, Units.val_mul, Units.val_mul,
-    Matrix.GeneralLinearGroup.coe_inverseTranspose, ← map_inv,
-    SpecialLinearGroup.coe_GL_coe_matrix, SpecialLinearGroup.coe_inv]
 
 /-- **Conjugation by the pinned involution induces the pinned graph automorphism** of the
 long-root `SL₃`: `graphAut * specialLinearAut A * graphAut = specialLinearAut (θ A)`, where
@@ -356,13 +321,13 @@ theorem graphAut_mul_specialLinearAut_mul_graphAut (A : SpecialLinearGroup (Fin 
   have hadj : (SpecialLinearGroup.typeAGraphAutomorphism 2 R A : Matrix (Fin 3) (Fin 3) R).adjugate
       = (typeAGraphConjugator 2 R : Matrix (Fin 3) (Fin 3) R) * (A : Matrix (Fin 3) (Fin 3) R)ᵀ *
         typeAGraphConjugator 2 R := by
-    rw [← SpecialLinearGroup.coe_inv, ← map_inv, coe_typeAGraphAutomorphism_two,
+    rw [← SpecialLinearGroup.coe_inv, ← map_inv, SpecialLinearGroup.coe_typeAGraphAutomorphism_two,
       SpecialLinearGroup.coe_inv, adjugate_adjugate _ (by simp), A.prop, one_pow, one_smul]
   ext x : 2
   refine Octonion.ext ?_ ?_ ?_ ?_
   · simp
   · simp
-  · simp [coe_typeAGraphAutomorphism_two, ← mulVec_mulVec, mulVec_neg]
+  · simp [SpecialLinearGroup.coe_typeAGraphAutomorphism_two, ← mulVec_mulVec, mulVec_neg]
   · simp [hadj, ← mulVec_mulVec, transpose_mul, hQt, mulVec_neg]
 
 /-! ### The setwise stabilizer -/
@@ -522,8 +487,7 @@ theorem range_specialLinearSemidirectAut [NoZeroDivisors R] :
     exact ⟨.inl A, by rw [specialLinearSemidirectAut_inl, hA]⟩
   · -- `g * graphAut` fixes `⟨1, 0, 0, 0⟩`, since `graphAut` exchanges the two idempotents.
     have he' : (g * graphAut).val ⟨1, 0, 0, 0⟩ = ⟨1, 0, 0, 0⟩ := by
-      rw [Subgroup.coe_mul, mul_apply_eq_comp, graphAut_apply_idempotent, map_sub,
-        map_one_of_mem_automorphismGroup g.property, he, sub_sub_cancel]
+      simp [graphAut_apply_idempotent, map_sub, map_one_of_mem_automorphismGroup g.property, he]
     obtain ⟨A, hA⟩ := mem_range_specialLinearAut_iff.2 he'
     refine ⟨⟨A, .ofAdd 1⟩, ?_⟩
     rw [specialLinearSemidirectAut_apply, hA, graphAutHom_ofAdd_one, mul_assoc, graphAut_mul_self,
@@ -544,8 +508,8 @@ theorem coe_specialLinearSemidirectEquivStabilizer_apply [IsDomain R]
     (x : SpecialLinearGroup (Fin 3) R ⋊[SpecialLinearGroup.typeAGraphAction 2 R]
       Multiplicative (ZMod 2)) :
     (specialLinearSemidirectEquivStabilizer x : automorphismGroup R (Octonion R)) =
-      specialLinearSemidirectAut x :=
-  (rfl)
+      specialLinearSemidirectAut x := by
+  simp [specialLinearSemidirectEquivStabilizer, MonoidHom.ofInjective_apply]
 
 /-! ### Examples -/
 

@@ -23,6 +23,8 @@ standard type-A pinning sign-free.
   `SL_{r+1}`.
 * `Matrix.SpecialLinearGroup.toGL_typeAGraphAutomorphism`: compatibility with the ambient
   automorphism of `GL_{r+1}`.
+* `Matrix.SpecialLinearGroup.coe_typeAGraphAutomorphism_two`: the matrix `Q (adj g)ᵀ Q` of the
+  graph automorphism of `SL₃`.
 * `Matrix.SpecialLinearGroup.typeAGraphAutomorphism_transvection_of_ne`: its action on every
   root subgroup.
 * `Matrix.SpecialLinearGroup.typeAGraphAutomorphism_typeAGraphAutomorphism` and
@@ -121,6 +123,16 @@ theorem toGL_typeAGraphAutomorphism
     Matrix.SpecialLinearGroup.toGL (typeAGraphAutomorphism r A g) =
       TauCeti.typeAGraphAutomorphism r A (Matrix.SpecialLinearGroup.toGL g) :=
   toGL_typeAGraphAutomorphismToSL r A g
+
+variable {A} in
+/-- In dimension three the matrix of the special-linear graph automorphism is `Q (adj g)ᵀ Q`,
+where `Q = TauCeti.typeAGraphConjugator 2 A` is the signed reversal matrix. -/
+theorem coe_typeAGraphAutomorphism_two (g : Matrix.SpecialLinearGroup (Fin 3) A) :
+    (typeAGraphAutomorphism 2 A g : Matrix (Fin 3) (Fin 3) A) =
+      (TauCeti.typeAGraphConjugator 2 A : Matrix (Fin 3) (Fin 3) A) * (g : Matrix _ _ A).adjugateᵀ *
+        (TauCeti.typeAGraphConjugator 2 A : Matrix (Fin 3) (Fin 3) A) := by
+  rw [← coe_GL_coe_matrix, toGL_typeAGraphAutomorphism]
+  simp [TauCeti.typeAGraphAutomorphism_apply, Matrix.inv_def]
 
 /-- The special-linear graph automorphism sends the transvection at `ε_i - ε_j` to the
 transvection at `ε_{rev j} - ε_{rev i}`, with the sign from the signed conjugator. -/
