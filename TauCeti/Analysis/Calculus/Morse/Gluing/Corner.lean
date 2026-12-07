@@ -41,12 +41,14 @@ entrance face of the second, and the transversality is the Morse–Smale conditi
 trajectory from `q₁` to `q₂`. Feeding this disc and the trace of the stable manifold of `q₃` to the
 model gluing in the second box gives a chart by `[0, r₀]` times a ball, whose coordinates are the
 gluing parameter of the second box, the gluing parameter `r` of the first box and the parameter of
-the last disc (`TauCeti.exists_homeomorph_closure_biUnion_splitGluingPairs_corner`). Its part
-`0 ≤ r` consists of the orbits from the unstable manifold of `p` through both boxes to the stable
+the last disc (`TauCeti.exists_homeomorph_closure_biUnion_splitGluingPairs_corner`). The exit
+directions `w` from the first box range over a family parametrized near the broken exit direction
+`w₀`, and the chart only sees the orbits leaving the first box in these directions. Its part
+`0 ≤ r` consists of those orbits from the unstable manifold of `p` through both boxes to the stable
 manifold of `q₃`, together with the orbits broken at one or both critical points: the face `r = 0`
 carries the orbits broken at `q₁`, and the face of second gluing parameter `0` those broken at
-`q₂`. This is the local model of the corner of the compactified space of trajectories at a
-twice-broken trajectory.
+`q₂`. For the trajectories leaving the first box in the given exit directions, this is the local
+model of the corner of the compactified space of trajectories at a twice-broken trajectory.
 
 Only the first disc is required to be a single disc. When `ind p > ind q₁ + 1` the trace of the
 unstable manifold of `p` in the first box is a family of discs, and the exits from the first box
@@ -61,8 +63,9 @@ separate the trajectories broken at `q₁`.
   exit direction.
 * `TauCeti.exists_homeomorph_closure_biUnion_splitGluingPairs_corner`: the glued exits, carried
   to a second box, glue to its exit disc; the orbits through both boxes near a twice-broken orbit
-  form, with the broken ones, a chart by `[0, r₀]` times a ball whose first coordinate is the
-  gluing parameter of the first box.
+  that leave the first box in a parametrized family of exit directions form, with the broken ones,
+  a chart by `[0, r₀]` times a ball whose first coordinate is the gluing parameter of the first
+  box.
 
 ## References
 
@@ -281,12 +284,14 @@ orbit glued through the first box with gluing parameter `r`, and for `r = 0` it 
 unstable set of the first box. Conversely, the orbits through the second box near the twice-broken
 one, from these points to the exit disc, are pairs of the member `(r, d z)`.
 
-So the part `0 ≤ r` of the chart is the local model of the corner of a compactified space of
-trajectories at a twice-broken trajectory: the two gluing parameters `r` and the second-box
-coordinate, both nonnegative, times the parameter `t` of the last disc. Its face `r = 0` consists of
-the orbits broken at the first critical point, and its face of second gluing parameter `0` of the
-orbits broken at the second. The part `r < 0` carries the reflected points
-`(r • g (r • σ h), σ h)`, which are not glued through the first box. -/
+So, for the trajectories whose exit from the first box is a point `(r • g (r • σ h), σ h)`, the
+part `0 ≤ r` of the chart is the local model of the corner of a compactified space of trajectories
+at a twice-broken trajectory: the two gluing parameters `r` and the second-box coordinate, both
+nonnegative, times the parameter `t` of the last disc. Trajectories leaving the first box in exit
+directions outside the image of `σ` are not covered. Its face `r = 0` consists of the orbits
+broken at the first critical point, and its face of second gluing parameter `0` of the orbits broken
+at the second. The part `r < 0` carries the reflected points `(r • g (r • σ h), σ h)`, which are not
+glued through the first box. -/
 theorem exists_homeomorph_closure_biUnion_splitGluingPairs_corner
     {G Q : Type*} [CompleteSpace W] [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
     [NormedAddCommGroup Q] [NormedSpace ℝ Q] [ProperSpace Q]
