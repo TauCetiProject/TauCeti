@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ComplexMultiplication.IdealClass.Period
+public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.Period
 public import TauCeti.NumberTheory.ComplexMultiplication.HomothetyClass
 
 /-!

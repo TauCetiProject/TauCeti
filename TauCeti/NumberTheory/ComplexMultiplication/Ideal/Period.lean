@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.Lattice
 public import TauCeti.NumberTheory.ModularForms.LevelOne.SingularModuli
 
 /-!
-# Quadratic periods of ideal classes
+# Quadratic periods and integrality of fractional ideal invariants
 
 Normalizing an embedded ideal lattice preserves both its elliptic invariant and its
 multiplier ring. A nonreal element of the order then gives an integral quadratic

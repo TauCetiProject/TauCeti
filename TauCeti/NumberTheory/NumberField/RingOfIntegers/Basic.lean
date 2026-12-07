@@ -25,6 +25,8 @@ is an integer, and about descent of integral elements along field extensions.
   extension descends to a base integer precisely when its field value descends.
 * `NumberField.RingOfIntegers.algebraMap_surjective_of_eq_top`: if a subfield `F` of `K` is all
   of `K`, the map `𝓞 F → 𝓞 K` is surjective.
+* `IntermediateField.toSubalgebra_le_of_forall_isIntegral_mem`: an embedded number field lies
+  in a rational subalgebra if all its algebraic integers lie there.
 * `Submodule.exists_zsmul_mem_of_mem_span`: a vector in the `K`-span of an `𝓞 K`-module has a
   nonzero integer multiple in it.
 -/
@@ -63,6 +65,22 @@ theorem algebraMap_surjective_of_eq_top {F : Subfield K} (hF : F = ⊤) :
   (mem_range_algebraMap_iff_coe_mem_range z).2 ⟨⟨z, hF ▸ Subfield.mem_top _⟩, rfl⟩
 
 end NumberField.RingOfIntegers
+
+namespace IntermediateField
+
+/-- An embedded number field is contained in a rational subalgebra if all of its
+algebraic integers belong to the subalgebra. -/
+theorem toSubalgebra_le_of_forall_isIntegral_mem {Ω : Type*} [Field Ω] [CharZero Ω]
+    (K : IntermediateField ℚ Ω) [NumberField K] (T : Subalgebra ℚ Ω)
+    (hT : ∀ a : K, IsIntegral ℤ a → K.val a ∈ T) : K.toSubalgebra ≤ T := by
+  have hle : (⊤ : Submodule ℚ K) ≤ (T.comap K.val).toSubmodule := by
+    rw [← (NumberField.integralBasis K).span_eq, Submodule.span_le, Set.range_subset_iff]
+    intro i
+    rw [NumberField.integralBasis_apply]
+    exact hT _ (NumberField.RingOfIntegers.basis K i).property
+  exact fun a ha ↦ hle (Submodule.mem_top (x := (⟨a, ha⟩ : K)))
+
+end IntermediateField
 
 namespace Submodule
 
