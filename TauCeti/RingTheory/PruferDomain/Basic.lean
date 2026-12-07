@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DedekindDomain.Ideal.Basic
+public import Mathlib.RingTheory.FractionalIdeal.Inverse
+public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import TauCeti.RingTheory.FractionalIdeal.Inverse
 import TauCeti.RingTheory.FractionalIdeal.SpanFinset
@@ -17,9 +18,9 @@ import TauCeti.RingTheory.Localization.Ideal
 
 A Prüfer domain is an integral domain `R` in which every nonzero finitely generated ideal is
 invertible, as a fractional ideal of the fraction field of `R`. This file defines the class and
-proves the first characterizations: by ideals with two generators, by localizations, and the
-comparison with Dedekind domains. Fields, principal ideal domains, Bézout domains, valuation rings
-and Dedekind domains are Prüfer domains.
+proves the first characterizations: by ideals with two generators and by localizations. Fields,
+principal ideal domains, Bézout domains and valuation rings are Prüfer domains. The comparison
+with Dedekind domains is in `TauCeti/RingTheory/PruferDomain/Dedekind.lean`.
 
 ## Main definitions
 
@@ -33,8 +34,7 @@ and Dedekind domains are Prüfer domains.
   ideal `I`.
 * `TauCeti.IsPruferDomain.isUnit_of_fg`: every nonzero finitely generated fractional ideal is
   invertible.
-* `TauCeti.IsPruferDomain.of_isBezout`, `TauCeti.IsPruferDomain.of_isDedekindDomain`: Bézout
-  domains and Dedekind domains are Prüfer domains.
+* `TauCeti.IsPruferDomain.of_isBezout`: Bézout domains are Prüfer domains.
 * `Ideal.valuationRing_localizationAtPrime`, `Ideal.valuationRing_of_isLocalizationAtPrime`: the
   localizations of a Prüfer domain at prime ideals are valuation rings.
 * `TauCeti.isPruferDomain_iff_span_pair`: it suffices that every nonzero ideal with two
@@ -42,18 +42,13 @@ and Dedekind domains are Prüfer domains.
 * `TauCeti.isPruferDomain_tfae_valuationRing_localization`: `R` is a Prüfer domain exactly when
   its localization at every prime ideal is a valuation ring, exactly when its localization at
   every maximal ideal is a valuation ring.
-* `TauCeti.isDedekindDomain_iff_isPruferDomain_and_isNoetherianRing`: the Dedekind domains are
-  the Noetherian Prüfer domains.
 
 ## References
 
 * F. Gotti, *Ideal theory and Prüfer domains: Prüfer domains I*, lecture notes, MIT,
   [author's page](https://math.mit.edu/~fgotti/docs/Courses/B.%20Ideal%20Theory/14.%20Prufer%20Domains%20I/Prufer%20Domain%20I.pdf):
   Definition 1, Propositions 5 and 6.
-* The Dedekind case (`TauCeti.IsPruferDomain.of_isDedekindDomain` and
-  `TauCeti.isDedekindDomain_iff_isPruferDomain_and_isNoetherianRing`) rests on Mathlib's
-  characterization `isDedekindDomain_iff_mul_inv_cancel` of Dedekind domains by invertibility of
-  nonzero fractional ideals; the converse reduces a fractional ideal to an ideal by
+* `TauCeti.IsPruferDomain.isUnit_of_fg` reduces a fractional ideal to an ideal by
   `FractionalIdeal.exists_eq_spanSingleton_mul`, as in Mathlib's proof of
   `isDedekindDomain_iff_isDedekindDomainInv`.
 -/
@@ -127,23 +122,6 @@ instance (priority := 100) IsPruferDomain.of_isBezout [IsBezout R] : IsPruferDom
       simp at h0
     exact (FractionalIdeal.mul_inv_cancel_iff_isUnit _).1
       (FractionalIdeal.coeIdeal_span_singleton_mul_inv _ hx)
-
-/-- A Dedekind domain is a Prüfer domain. -/
-instance (priority := 100) IsPruferDomain.of_isDedekindDomain {A : Type*} [CommRing A]
-    [IsDedekindDomain A] : IsPruferDomain A where
-  isUnit_coeIdeal _ _ h0 := (FractionalIdeal.mul_inv_cancel_iff_isUnit _).1
-    ((isDedekindDomain_iff_mul_inv_cancel (K := FractionRing A)).1 ‹_› _
-      (FractionalIdeal.coeIdeal_ne_zero.2 h0))
-
-/-- The Dedekind domains are the Noetherian Prüfer domains. -/
-theorem isDedekindDomain_iff_isPruferDomain_and_isNoetherianRing :
-    IsDedekindDomain R ↔ IsPruferDomain R ∧ IsNoetherianRing R := by
-  refine ⟨fun _ => ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ => ?_⟩
-  refine (isDedekindDomain_iff_mul_inv_cancel (K := FractionRing R)).2 fun I hI => ?_
-  rw [FractionalIdeal.mul_inv_cancel_iff_isUnit]
-  -- Over a Noetherian ring every fractional ideal is finitely generated.
-  have := FractionalIdeal.isNoetherian I
-  exact IsPruferDomain.isUnit_of_fg ((Submodule.fg_top _).1 (IsNoetherian.noetherian ⊤)) hI
 
 section Local
 
