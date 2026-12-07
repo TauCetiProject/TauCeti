@@ -44,6 +44,11 @@ The motivating instance is a degree-`2` field extension `E/F`, where this embeds
 `TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/NonSplitTorus/Basic.lean`. Compare
 `TauCeti.diagGL`, which embeds the *split* torus.
 
+We also characterize the range of `TauCeti.unitsLeftMulMatrix b` as the invertible matrices in the
+range of `Algebra.leftMulMatrix b`, and record the equivariance and descent of
+`TauCeti.unitsLeftMulMatrix (b.baseChange R')` under scalar extension `R → R'` and `R`-algebra
+automorphisms of `R'`.
+
 ## Main definitions
 
 * `TauCeti.unitsLeftMulMatrix`: the units of `S` acting on `S` by left multiplication, read in a
@@ -58,6 +63,17 @@ The motivating instance is a degree-`2` field extension `E/F`, where this embeds
   embedding of `Sˣ` into that of `Tˣ`, by its matrix.
 * `TauCeti.val_det_unitsLeftMulMatrix`: its determinant is `Algebra.norm R`.
 * `TauCeti.trace_unitsLeftMulMatrix`: its trace is `Algebra.trace R S`.
+* `TauCeti.mem_range_unitsLeftMulMatrix_iff`: an invertible matrix lies in
+  `(unitsLeftMulMatrix b).range` iff its underlying matrix lies in
+  `(Algebra.leftMulMatrix b).range`.
+* `TauCeti.unitsLeftMulMatrix_baseChange_glMapMulAut`: entrywise action of `τ : R' ≃ₐ[R] R'`
+  on `unitsLeftMulMatrix (b.baseChange R')` agrees with `τ ⊗ 1` on `(R' ⊗[R] S)ˣ`.
+* `TauCeti.unitsLeftMulMatrix_baseChange_includeRight`: `unitsLeftMulMatrix (b.baseChange R')`
+  on `includeRight u` agrees with `(unitsLeftMulMatrix b u).map (algebraMap R R')`.
+* `TauCeti.exists_tmul_eq_of_unitsLeftMulMatrix_baseChange_eq_map` and
+  `TauCeti.mem_range_unitsLeftMulMatrix_baseChange_map_iff`: for injective `algebraMap R R'`,
+  `g.map (algebraMap R R') ∈ (unitsLeftMulMatrix (b.baseChange R')).range` iff
+  `g ∈ (unitsLeftMulMatrix b).range`.
 
 ## References
 

@@ -134,6 +134,8 @@ the closure of `H`.
 * `TauCeti.apply_fixedField_stabilizer_smul` and
   `TauCeti.apply_fixedField_stabilizer_out_of_injective`: every `K`-algebra isomorphism invariant
   of intermediate fields is constant along orbits and along equivariant injections
+* `TauCeti.zpowers_eq_top_of_range_eq_fixedPoints`: an automorphism with fixed field `K` generates
+  `M ≃ₐ[K] M`
 -/
 
 public section
