@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.TruncatedParametrix
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Analysis.Pseudodifferential.Composition.Expansion
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 
 /-!
 # The right parametrix of a differential operator with parameter

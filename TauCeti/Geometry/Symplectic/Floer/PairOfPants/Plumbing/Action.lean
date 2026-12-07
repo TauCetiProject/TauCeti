@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Action
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action
 
 /-!

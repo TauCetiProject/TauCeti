@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.Commutation.InitialPentagon.Decomposition
 public import TauCeti.KnotTheory.Grid.Differential.Square.Disjoint
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 
 /-!
 # Disjoint-side pairing for initial-side pentagons

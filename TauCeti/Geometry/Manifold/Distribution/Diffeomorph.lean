@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Distribution
 public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
 
@@ -44,12 +45,26 @@ When `D x` is the preimage of `D' (f x)` under the differential of a local diffe
 Such pullbacks compose (`IsLocalDiffeomorphAt.eventually_eq_comap_mfderiv_comp`), and so do the
 two equivalences (`IsLocalDiffeomorphAt.mfderivRestrictEquiv_trans`,
 `IsLocalDiffeomorphAt.mfderivQuotientEquiv_trans`).
+If two partial diffeomorphisms out of the same manifold pull families of subspaces back to the same
+one, the transition between them carries the first family onto the second
+(`PartialDiffeomorph.map_mfderiv_symm_trans`).
 `PartialDiffeomorph.isInvolutiveDistributionOn` transports local involutivity,
 `TauCeti.IsInvolutiveDistribution.diffeomorph` is its global specialization, and
 `Diffeomorph.isInvolutiveDistribution_iff` gives the equivalence for identified distributions.
 `Diffeomorph.isInvolutiveDistribution_comap_mfderiv_iff` gives the pullback characterization.
 `PartialDiffeomorph.isInvolutiveDistributionOn_comap_mfderivWithin` shows that the pullback of a
 distribution involutive on the target is involutive on the source.
+As involutivity is local, it pulls back along local diffeomorphisms
+(`TauCeti.IsInvolutiveDistributionOn.comap_mfderiv_of_isLocalDiffeomorph`,
+`TauCeti.IsInvolutiveDistribution.comap_mfderiv_of_isLocalDiffeomorph`) and descends along them
+(`TauCeti.IsInvolutiveDistributionOn.of_comap_mfderiv_of_isLocalDiffeomorph`,
+`TauCeti.IsInvolutiveDistribution.of_comap_mfderiv_of_isLocalDiffeomorph`, for a surjective one).
+In particular the restriction of an involutive distribution to an open subset, its pullback along
+the inclusion, is involutive (`TauCeti.IsInvolutiveDistribution.comap_mfderiv_subtypeVal`), and so
+is its pointwise restriction `x ↦ D x` (`TauCeti.IsInvolutiveDistribution.comp_subtypeVal`). Either
+form of the restriction to `U` is involutive exactly when the distribution is involutive on `U`
+(`TauCeti.isInvolutiveDistribution_comap_mfderiv_subtypeVal_iff`,
+`TauCeti.isInvolutiveDistribution_comp_subtypeVal_iff`).
 
 The distributions remain families of tangent subspaces, and their pullback is expressed by
 `Submodule.comap` along the differential. Pulling back a `C^m` frame through a `C^n`
@@ -420,6 +435,35 @@ theorem map_mfderiv_eq_comap_mfderivWithin_symm (Φ : PartialDiffeomorph I J M N
     have h := Φ.mfderiv_apply_mfderiv_symm_apply hn (Φ.map_source hx) v
     rwa [hleft] at h
 
+omit [CompleteSpace E] in
+/-- **Transitions carry distributions onto each other.** If partial diffeomorphisms `Φ₁` and `Φ₂`
+out of `M` pull families of subspaces `D'` and `D₂` back to `D` on their sources, then the
+differential of the transition `Φ₂ ∘ Φ₁⁻¹` carries `D'` onto `D₂` at every point of its source. -/
+theorem map_mfderiv_symm_trans {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners 𝕜 G H''} {P : Type*}
+    [TopologicalSpace P] [ChartedSpace H'' P] {D₂ : Π z : P, Submodule 𝕜 (TangentSpace K z)}
+    (Φ₁ : PartialDiffeomorph I J M N n) (Φ₂ : PartialDiffeomorph I K M P n) (hn : n ≠ 0)
+    (h₁ : ∀ x ∈ Φ₁.source, D x = (D' (Φ₁ x)).comap (mfderiv I J Φ₁ x).toLinearMap)
+    (h₂ : ∀ x ∈ Φ₂.source, D x = (D₂ (Φ₂ x)).comap (mfderiv I K Φ₂ x).toLinearMap)
+    {y : N} (hy : y ∈ (Φ₁.symm.trans Φ₂).source) :
+    (D' y).map (mfderiv J K (Φ₁.symm.trans Φ₂) y).toLinearMap = D₂ ((Φ₁.symm.trans Φ₂) y) := by
+  rw [trans_source] at hy
+  obtain ⟨hy₁, hy₂⟩ := hy
+  -- `hy₁` says `y ∈ Φ₁.target`, the source of `Φ₁.symm`.
+  obtain ⟨x, hx₁, rfl⟩ : ∃ x ∈ Φ₁.source, Φ₁ x = y :=
+    ⟨Φ₁.symm y, Φ₁.map_target hy₁, Φ₁.right_inv hy₁⟩
+  have hleft : Φ₁.symm (Φ₁ x) = x := Φ₁.left_inv hx₁
+  have hx₂ : x ∈ Φ₂.source := by
+    have h : Φ₁.symm (Φ₁ x) ∈ Φ₂.source := hy₂
+    rwa [hleft] at h
+  have hΦ : (Φ₁.symm.trans Φ₂) (Φ₁ x) = Φ₂ x := congrArg Φ₂ hleft
+  have hcomp : (mfderiv J K (Φ₁.symm.trans Φ₂) (Φ₁ x)).toLinearMap ∘ₗ
+      (mfderiv I J Φ₁ x).toLinearMap = (mfderiv I K Φ₂ x).toLinearMap :=
+    LinearMap.ext fun v ↦ Φ₁.mfderiv_symm_trans_apply_mfderiv_apply Φ₂ hn hx₁ hx₂ v
+  rw [← Submodule.map_comap_eq_of_surjective (Φ₁.isInvertible_mfderiv hn hx₁).surjective (D' _),
+    ← h₁ x hx₁, ← Submodule.map_comp, hcomp, hΦ, h₂ x hx₂,
+    Submodule.map_comap_eq_of_surjective (Φ₂.isInvertible_mfderiv hn hx₂).surjective]
+
 section Involutive
 
 variable [IsManifold I (minSmoothness 𝕜 2) M]
@@ -538,6 +582,133 @@ theorem IsInvolutiveDistribution.diffeomorph (hD : IsInvolutiveDistribution I D)
   rw [← isInvolutiveDistributionOn_univ]
   rw [← htarget]
   exact hlocal
+
+omit [CompleteSpace E] [IsManifold I (minSmoothness 𝕜 2) M] [IsManifold J (minSmoothness 𝕜 2) N] in
+open Filter Topology in
+/-- Whether `df_x v` lies in `D' (f x)` only depends on the germ of `f` at `x`. -/
+private theorem mfderiv_apply_mem_iff_of_eventuallyEq {f g : M → N} {x : M}
+    (hfg : f =ᶠ[𝓝 x] g) (v : TangentSpace I x) :
+    mfderiv I J f x v ∈ D' (f x) ↔ mfderiv I J g x v ∈ D' (g x) := by
+  have hx : f x = g x := hfg.eq_of_nhds
+  rw [hfg.mfderiv_eq]
+  -- Both sides now test the same vector of `F`, at the equal base points `f x` and `g x`.
+  exact hx ▸ Iff.rfl
+
+omit [CompleteSpace E] in
+open Filter Topology in
+/-- **Pullback of involutivity along a local diffeomorphism.** If `D'` is involutive on `t` and
+`f` is a `C^n` local diffeomorphism, `n ≥ 2`, then the pullback `x ↦ (df_x)⁻¹ (D' (f x))` is
+involutive on `f ⁻¹' t`. -/
+theorem IsInvolutiveDistributionOn.comap_mfderiv_of_isLocalDiffeomorph [CompleteSpace F]
+    {t : Set N} {f : M → N} (hD' : IsInvolutiveDistributionOn J D' t)
+    (hf : IsLocalDiffeomorph I J n f) (hn : minSmoothness 𝕜 2 ≤ n) :
+    IsInvolutiveDistributionOn I (fun x ↦ (D' (f x)).comap (mfderiv I J f x).toLinearMap)
+      (f ⁻¹' t) := by
+  have hn0 : n ≠ 0 := ne_of_gt
+    (lt_of_lt_of_le (by norm_num : (0 : ℕ∞ω) < 2) (le_minSmoothness.trans hn))
+  rw [isInvolutiveDistributionOn_iff]
+  intro U hU hUt
+  refine isInvolutiveDistributionOn_iff.1
+    (isInvolutiveDistributionOn_of_locally_isInvolutiveDistributionOn fun x hx ↦ ?_) hU subset_rfl
+  -- Near `x`, `f` is a partial diffeomorphism `Ψ` with source in `U`, whose target lies in `t`.
+  obtain ⟨Ψ, hxΨ, hΨU, hfΨ'⟩ := (hf x).exists_partialDiffeomorph_eqOn hU hx
+  have hfΨ (z : M) (hz : z ∈ Ψ.source) : f =ᶠ[𝓝 z] Ψ :=
+    Filter.eventuallyEq_of_mem (Ψ.open_source.mem_nhds hz) hfΨ'
+  have hΨt : Ψ.target ⊆ t := fun y hy ↦ by
+    have hsy : Ψ.symm y ∈ Ψ.source := Ψ.map_target hy
+    have hfy : f (Ψ.symm y) = y := (hfΨ' hsy).trans (Ψ.right_inv hy)
+    exact hfy ▸ hUt (hΨU hsy)
+  refine ⟨Ψ.source, Ψ.open_source, hxΨ, ?_⟩
+  refine (Ψ.symm.isInvolutiveDistributionOn (hD'.mono hΨt) hn fun y hy w ↦ ?_).mono
+    inter_subset_right
+  have hsy : Ψ.symm y ∈ Ψ.source := Ψ.map_target hy
+  rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe,
+    mfderiv_apply_mem_iff_of_eventuallyEq (hfΨ _ hsy), Ψ.mfderiv_apply_mfderiv_symm_apply hn0 hy]
+  -- The two sides test the same vector of `F`, at the equal base points `y` and `Ψ (Ψ⁻¹ y)`.
+  exact (Ψ.right_inv hy).symm ▸ Iff.rfl
+
+omit [CompleteSpace E] in
+/-- **Pullback of involutivity along a local diffeomorphism.** The pullback
+`x ↦ (df_x)⁻¹ (D' (f x))` of an involutive distribution along a `C^n` local diffeomorphism,
+`n ≥ 2`, is involutive. -/
+theorem IsInvolutiveDistribution.comap_mfderiv_of_isLocalDiffeomorph [CompleteSpace F]
+    {f : M → N} (hD' : IsInvolutiveDistribution J D') (hf : IsLocalDiffeomorph I J n f)
+    (hn : minSmoothness 𝕜 2 ≤ n) :
+    IsInvolutiveDistribution I (fun x ↦ (D' (f x)).comap (mfderiv I J f x).toLinearMap) := by
+  rw [← isInvolutiveDistributionOn_univ] at hD' ⊢
+  simpa only [preimage_univ] using hD'.comap_mfderiv_of_isLocalDiffeomorph hf hn
+
+open Filter Topology in
+/-- **Descent of involutivity along a local diffeomorphism.** If the pullback
+`x ↦ (df_x)⁻¹ (D' (f x))` along a `C^n` local diffeomorphism `f`, `n ≥ 2`, is involutive on an open
+set `s`, then `D'` is involutive on `f '' s`. -/
+theorem IsInvolutiveDistributionOn.of_comap_mfderiv_of_isLocalDiffeomorph {s : Set M}
+    {f : M → N}
+    (hD : IsInvolutiveDistributionOn I
+      (fun x ↦ (D' (f x)).comap (mfderiv I J f x).toLinearMap) s)
+    (hs : IsOpen s) (hf : IsLocalDiffeomorph I J n f) (hn : minSmoothness 𝕜 2 ≤ n) :
+    IsInvolutiveDistributionOn J D' (f '' s) := by
+  refine isInvolutiveDistributionOn_of_locally_isInvolutiveDistributionOn ?_
+  rintro _ ⟨x, hx, rfl⟩
+  -- Near `x`, `f` is a partial diffeomorphism `Ψ` with source in `s`; its target is open.
+  obtain ⟨Ψ, hxΨ, hΨs, hfΨ'⟩ := (hf x).exists_partialDiffeomorph_eqOn hs hx
+  have hfΨ (z : M) (hz : z ∈ Ψ.source) : f =ᶠ[𝓝 z] Ψ :=
+    Filter.eventuallyEq_of_mem (Ψ.open_source.mem_nhds hz) hfΨ'
+  refine ⟨Ψ.target, Ψ.open_target, (hfΨ' hxΨ).symm ▸ Ψ.map_source hxΨ, ?_⟩
+  refine (Ψ.isInvolutiveDistributionOn (hD.mono hΨs) hn fun z hz v ↦ ?_).mono
+    inter_subset_right
+  rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe]
+  exact mfderiv_apply_mem_iff_of_eventuallyEq (hfΨ z hz) v
+
+/-- **Descent of involutivity along a surjective local diffeomorphism.** If the pullback
+`x ↦ (df_x)⁻¹ (D' (f x))` along a surjective `C^n` local diffeomorphism `f`, `n ≥ 2`, is
+involutive, then so is `D'`. -/
+theorem IsInvolutiveDistribution.of_comap_mfderiv_of_isLocalDiffeomorph {f : M → N}
+    (hD : IsInvolutiveDistribution I (fun x ↦ (D' (f x)).comap (mfderiv I J f x).toLinearMap))
+    (hf : IsLocalDiffeomorph I J n f) (hsurj : Function.Surjective f)
+    (hn : minSmoothness 𝕜 2 ≤ n) :
+    IsInvolutiveDistribution J D' := by
+  rw [← isInvolutiveDistributionOn_univ] at hD ⊢
+  simpa only [image_univ, hsurj.range_eq] using
+    hD.of_comap_mfderiv_of_isLocalDiffeomorph isOpen_univ hf hn
+
+/-- **Restriction of an involutive distribution to an open subset.** For an open subset `U` of
+`M`, the pullback `x ↦ (dι_x)⁻¹ (D x)` of an involutive distribution `D` along the inclusion
+`ι : U → M` is involutive. As `dι_x` is the identity of the common tangent space
+(`Submodule.comap_mfderiv_subtype_val`), it is the restriction `x ↦ D x` of `D` to `U`
+(`TauCeti.IsInvolutiveDistribution.comp_subtypeVal`). -/
+theorem IsInvolutiveDistribution.comap_mfderiv_subtypeVal (hD : IsInvolutiveDistribution I D)
+    (U : TopologicalSpace.Opens M) :
+    IsInvolutiveDistribution I
+      (fun x : U ↦ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap) :=
+  hD.comap_mfderiv_of_isLocalDiffeomorph isLocalDiffeomorph_subtype_val le_rfl
+
+/-- The restriction `x ↦ (dι_x)⁻¹ (D x)` of a distribution `D` to an open subset `U`, its pullback
+along the inclusion `ι : U → M`, is involutive exactly when `D` is involutive on `U`. -/
+theorem isInvolutiveDistribution_comap_mfderiv_subtypeVal_iff (U : TopologicalSpace.Opens M) :
+    IsInvolutiveDistribution I
+        (fun x : U ↦ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap) ↔
+      IsInvolutiveDistributionOn I D U := by
+  rw [← isInvolutiveDistributionOn_univ]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · exact (h.of_comap_mfderiv_of_isLocalDiffeomorph isOpen_univ isLocalDiffeomorph_subtype_val
+      le_rfl).mono fun x hx ↦ ⟨⟨x, hx⟩, mem_univ _, rfl⟩
+  · exact (h.comap_mfderiv_of_isLocalDiffeomorph isLocalDiffeomorph_subtype_val le_rfl).mono
+      fun x _ ↦ x.property
+
+/-- **Restriction of an involutive distribution to an open subset, pointwise form.** For an open
+subset `U` of `M`, the restriction `x ↦ D x` of an involutive distribution `D` to `U` is involutive.
+It reads `D x` in the tangent space of `U`, which is that of `M` by definition of `TangentSpace`. -/
+theorem IsInvolutiveDistribution.comp_subtypeVal (hD : IsInvolutiveDistribution I D)
+    (U : TopologicalSpace.Opens M) : IsInvolutiveDistribution I (fun x : U ↦ D x) := by
+  simpa only [Submodule.comap_mfderiv_subtype_val] using hD.comap_mfderiv_subtypeVal U
+
+/-- The restriction `x ↦ D x` of a distribution `D` to an open subset `U` is involutive exactly when
+`D` is involutive on `U`. -/
+theorem isInvolutiveDistribution_comp_subtypeVal_iff (U : TopologicalSpace.Opens M) :
+    IsInvolutiveDistribution I (fun x : U ↦ D x) ↔ IsInvolutiveDistributionOn I D U := by
+  simpa only [Submodule.comap_mfderiv_subtype_val] using
+    isInvolutiveDistribution_comap_mfderiv_subtypeVal_iff (D := D) U
 
 end Involutive
 

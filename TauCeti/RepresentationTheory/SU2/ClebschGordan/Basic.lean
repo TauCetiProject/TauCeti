@@ -210,6 +210,21 @@ theorem triangleCoefficient_rotate (d₁ d₂ d₃ : ℕ) :
     Nat.add_comm (d₂ + d₃) d₁, ← Nat.add_assoc]
   ac_rfl
 
+/-- The triangle coefficient is symmetric in its last two spins. -/
+theorem triangleCoefficient_swap_right (d₁ d₂ d₃ : ℕ) :
+    triangleCoefficient d₁ d₂ d₃ = triangleCoefficient d₁ d₃ d₂ := by
+  rw [triangleCoefficient_rotate, triangleCoefficient_comm, ← triangleCoefficient_rotate]
+
+/-- The triangle coefficient `Δ(0 j j) = 1 / √(2j + 1)`. -/
+theorem triangleCoefficient_zero_left (d : ℕ) :
+    triangleCoefficient 0 d d = (Real.sqrt (d + 1))⁻¹ := by
+  rw [triangleCoefficient_def, ← Real.sqrt_inv]
+  congr 1
+  rw [show (0 + d - d) / 2 = 0 by omega, show (0 + d + d) / 2 = d by omega,
+    show (d + d - 0) / 2 = d by omega, Nat.factorial_succ, Nat.factorial_zero]
+  push_cast
+  field_simp
+
 /-- The factor under the square root in Racah's formula is positive. -/
 theorem clebschGordanPrefactor_pos (d₁ d₂ d i₁ i₂ i : ℕ) :
     0 < clebschGordanPrefactor d₁ d₂ d i₁ i₂ i := by

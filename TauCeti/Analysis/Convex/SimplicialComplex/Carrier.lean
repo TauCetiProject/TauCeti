@@ -23,7 +23,7 @@ simplex lies in the open simplex of one of the faces of that simplex
 open simplices meet are equal (`Geometry.SimplicialComplex.eq_of_mem_intrinsicInterior`).
 
 This is the cell structure through which two complexes with a common underlying space are compared
-in `TauCeti.Analysis.Convex.SimplicialComplex.CommonSubdivision`.
+in `TauCeti.Analysis.Convex.SimplicialComplex.CommonSubdivision.Basic`.
 
 ## Main results
 

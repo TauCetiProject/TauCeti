@@ -31,6 +31,7 @@ import Mathlib.Data.Rat.Cast.Order
   elements is even.
 * `Finset.card_sdiff_insert_add_one`: adding an element `a ∈ T \ S` to `S` lowers the number of
   elements of `T` outside `S` by one.
+* `Finset.card_insert_erase`: exchanging an element of `s` for one outside `s` keeps `#s`.
 * `Finset.subset_induction`: downward induction on `S ⊆ T`, from `T` itself and steps from
   `S ∪ {a}` to `S`. Mathlib's `Finset.induction_on'` is the upward analogue.
 * `Finset.card_sdiff_lt_of_card_eq_min`: if `F ⊆ U` has `min k #U` elements of a nonempty `U`
@@ -39,6 +40,8 @@ import Mathlib.Data.Rat.Cast.Order
   than `s` when `u` meets `s`.
 * `Finset.disjoint_and_injOn_of_add_le_card_image_union`: if `#S + #B ≤ #(S.image f ∪ B)`, then
   `S.image f` and `B` are disjoint and `f` is injective on `S`.
+* `Finset.card_filter_lt_lt_of_lt`: lowering the threshold of `{i ∈ s | x < f i}` below `f k`
+  (`k ∈ s`) strictly increases its cardinality.
 -/
 
 public section
@@ -63,6 +66,16 @@ theorem two_le_card_filter_eq_of_no_singleton_fiber_on {ι β : Type*} [Decidabl
   obtain ⟨b, hba, hb, hfb⟩ := h a ha
   exact one_lt_card.2 ⟨a, mem_filter.2 ⟨ha, rfl⟩, b, mem_filter.2 ⟨hb, hfb⟩, hba.symm⟩
 
+/-- Lowering the threshold of `{i ∈ s | x < f i}` below `f k` (for `k ∈ s`) strictly increases
+its cardinality. -/
+theorem card_filter_lt_lt_of_lt {α β : Type*} [Preorder β] {s : Finset α} {f : α → β} {x : β}
+    {k : α} [DecidablePred fun i ↦ f k < f i] [DecidablePred fun i ↦ x < f i]
+    (hk : k ∈ s) (h : x < f k) :
+    #{i ∈ s | f k < f i} < #{i ∈ s | x < f i} :=
+  card_lt_card <| ssubset_iff_of_subset
+    (fun _ hi ↦ mem_filter.mpr ⟨(mem_filter.mp hi).1, h.trans (mem_filter.mp hi).2⟩)
+    |>.mpr ⟨k, mem_filter.mpr ⟨hk, h⟩, by simp⟩
+
 variable {ι : Type*} [DecidableEq ι]
 
 /-- Adding an element `a ∈ T \ S` to `S` lowers the number of elements of `T` outside `S` by
@@ -70,6 +83,11 @@ one. -/
 theorem card_sdiff_insert_add_one {S T : Finset ι} {a : ι} (ha : a ∈ T \ S) :
     #(T \ insert a S) + 1 = #(T \ S) := by
   rw [sdiff_insert, card_erase_add_one ha]
+
+/-- Exchanging an element `a ∈ s` for an element `b ∉ s` keeps the number of elements. -/
+theorem card_insert_erase {s : Finset ι} {a b : ι} (ha : a ∈ s) (hb : b ∉ s) :
+    #(insert b (s.erase a)) = #s := by
+  rw [card_insert_of_notMem fun h ↦ hb (mem_of_mem_erase h), card_erase_add_one ha]
 
 /-- Downward induction on `S ⊆ T`: a property holding at `T`, and passing from `S ∪ {a}` to `S`,
 holds for every `S ⊆ T`. -/

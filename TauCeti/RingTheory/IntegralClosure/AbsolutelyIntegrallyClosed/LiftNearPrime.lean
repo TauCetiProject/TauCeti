@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+import TauCeti.Algebra.Ring.Hom
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.RingTheory.IntegralClosure.ExtendAlgHom
 import TauCeti.RingTheory.Localization.Away.ResidueField
@@ -77,13 +78,10 @@ theorem exists_ringHom_lift_away {R B A : Type u} [CommRing R] [CommRing B] [Com
     obtain ⟨q, hq_monic, hq_eval⟩ := (hφ ▸ (hf_int b).map φ).of_comp
     obtain ⟨r, -, hr⟩ := exists_isRoot_of_eval₂_eq_zero κ hq_monic hq_eval
     exact ⟨algebraMap A _ r, by rwa [← IsScalarTower.algebraMap_apply A (Localization.AtPrime p) K]⟩
-  let e : Localization.AtPrime p ≃+* ι.range :=
-    RingEquiv.ofBijective ι.rangeRestrict
-      ⟨fun _ _ h ↦ IsFractionRing.injective _ K (congrArg Subtype.val h),
-        ι.rangeRestrict_surjective⟩
-  let ψ : B →+* Localization.AtPrime p := e.symm.toRingHom.comp (φ.codRestrict ι.range h_mem)
+  let ψ : B →+* Localization.AtPrime p :=
+    φ.codRestrictOfInjective ι (IsFractionRing.injective _ K) h_mem
   have hψ_apply (b : B) : ι (ψ b) = φ b :=
-    congrArg Subtype.val (e.apply_symm_apply (φ.codRestrict ι.range h_mem b))
+    φ.codRestrictOfInjective_comp_apply ι (IsFractionRing.injective _ K) h_mem b
   have hψ : ψ.comp f = (algebraMap A (Localization.AtPrime p)).comp g := RingHom.ext fun x ↦
     IsFractionRing.injective _ K <| by
       simpa [ι, κ, hψ_apply, IsScalarTower.algebraMap_apply A (Localization.AtPrime p) K] using

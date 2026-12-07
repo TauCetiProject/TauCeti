@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Data.Matrix.Composition
 
 /-!
@@ -24,7 +25,8 @@ of `a` and `b` are orthogonal: `vᴴ * w = 0`, and likewise for rows.
 Over a star-ordered proper star ring, such as `ℂ` or a C⋆-algebra with its spectral order,
 `vᴴ * v = 0` forces `v = 0` for rectangular matrices (`Matrix.conjTranspose_mul_self_eq_zero`).
 Hence a rectangular matrix `v` whose initial element `vᴴ * v` is a projection is a partial
-isometry, `v * vᴴ * v = v`.
+isometry, `v * vᴴ * v = v`. When `vᴴ * v = 1`, the range projection `v * vᴴ` is a star
+projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplication.
 
 ## Main statements
 
@@ -43,6 +45,8 @@ isometry, `v * vᴴ * v = v`.
   statement is adapted from `isStarProjection_coordProj` in
   `src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of `lsernau/grh-lean`, commit `72fead1`,
   Apache 2.0, Copyright 2026 Anthropic, PBC.)
+* `Matrix.exists_isStarProjection_rank_eq`: over a field, `Matrix m m K` has a star projection of
+  every rank `r ≤ card m`.
 * `IsStarProjection.diag_nonneg`: over a star-ordered ring, the diagonal entries of a matrix
   projection are nonnegative.
 * `Matrix.mul_conjTranspose_mul_self_eq_of_isStarProjection`: over a star-ordered proper star
@@ -54,6 +58,20 @@ public section
 namespace Matrix
 
 variable {m n R : Type*} [Fintype m] [Fintype n]
+
+/-- The range projection of a rectangular matrix `v` with `vᴴ * v = 1` is a star projection. -/
+theorem isStarProjection_mul_conjTranspose_of_conjTranspose_mul_self_eq_one
+    [Semiring R] [StarRing R] [DecidableEq n] (v : Matrix m n R) (hv : vᴴ * v = 1) :
+    IsStarProjection (v * vᴴ) := by
+  refine ⟨?_, (isHermitian_mul_conjTranspose_self v).isSelfAdjoint⟩
+  rw [IsIdempotentElem, Matrix.mul_assoc, ← Matrix.mul_assoc vᴴ, hv, Matrix.one_mul]
+
+/-- The reflection across the range of `v` fixes `v` when `vᴴ * v = 1`. -/
+theorem two_nsmul_mul_conjTranspose_sub_one_mul_eq_self
+    [Ring R] [Star R] [DecidableEq m] [DecidableEq n] (v : Matrix m n R) (hv : vᴴ * v = 1) :
+    (2 • (v * vᴴ) - 1) * v = v := by
+  rw [Matrix.sub_mul, Matrix.smul_mul, Matrix.mul_assoc, hv, Matrix.mul_one, Matrix.one_mul,
+    two_nsmul, add_sub_cancel_right]
 
 /-- The entrywise image of a matrix projection under a star ring homomorphism is a matrix
 projection. -/
@@ -96,6 +114,16 @@ theorem isStarProjection_diagonal_indicator_one [NonAssocSemiring R] [StarRing R
     (s : Set m) : IsStarProjection (diagonal (s.indicator 1) : Matrix m m R) :=
   isStarProjection_diagonal_iff.2 fun i ↦ by
     by_cases hi : i ∈ s <;> simp [hi, IsStarProjection.one, IsStarProjection.zero]
+
+/-- Over a field, a square matrix algebra has a star projection of every rank `r ≤ card m`: a
+coordinate projector onto `r` of the coordinates. -/
+theorem exists_isStarProjection_rank_eq {K : Type*} [Field K] [StarRing K] {r : ℕ}
+    (hr : r ≤ Fintype.card m) : ∃ p : Matrix m m K, IsStarProjection p ∧ p.rank = r := by
+  classical
+  obtain ⟨s, -, hs⟩ := Finset.exists_subset_card_eq (s := Finset.univ) (by simpa using hr)
+  refine ⟨diagonal ((s : Set m).indicator 1), isStarProjection_diagonal_indicator_one _, ?_⟩
+  rw [rank_diagonal, ← hs, ← Fintype.card_coe s]
+  exact Fintype.card_congr (Equiv.subtypeEquivRight fun b ↦ by simp [Set.indicator_apply])
 
 section NonUnitalSemiring
 

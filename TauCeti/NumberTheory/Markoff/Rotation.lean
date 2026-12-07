@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.NumberTheory.Markoff.Hurwitz
 
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Rotations on Markoff–Hurwitz conic sections
@@ -16,7 +18,10 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 Swapping two coordinates and then applying a Markoff–Hurwitz Vieta move gives
 `markoffHurwitzRotation`, fixing the third coordinate. We restrict it to
 `markoffHurwitzConic` and compute its iterates using powers of
-`markoffHurwitzRotationMatrix`, whose characteristic polynomial is quadratic.
+`markoffHurwitzRotationMatrix`, whose characteristic polynomial is quadratic. The rotation
+matrix `!![0, 1; -1, a]` has determinant one and trace `a`, and if `μ` is a root of
+`X² - a X + 1` then `(1, μ)` is an eigenvector with eigenvalue `μ`. Periodicity of a triple
+under a rotation is periodicity of its two moving coordinates under the matrix action.
 
 See Bourgain, Gamburd and Sarnak, *Markoff Surfaces and Strong Approximation: 1*,
 arXiv:1607.01530, §2.
@@ -192,5 +197,83 @@ theorem charpoly_markoffHurwitzRotationMatrix (a : R) :
   nontriviality R
   rw [Matrix.charpoly_fin_two, Matrix.trace_fin_two, Matrix.det_fin_two]
   simp
+
+/-- The rotation commutes with ring homomorphisms, with the coefficient mapped. -/
+theorem comp_markoffHurwitzRotation {S : Type*} [CommRing S] (f : R →+* S) (c : R) (i : Fin 3)
+    (x : Fin 3 → R) :
+    f ∘ markoffHurwitzRotation c i x = markoffHurwitzRotation (f c) i (f ∘ x) := by
+  ext j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- The rotation matrix in coordinates. -/
+theorem markoffHurwitzRotationMatrix_def (a : R) :
+    markoffHurwitzRotationMatrix a = !![0, 1; -1, a] :=
+  Matrix.ext (markoffHurwitzRotationMatrix_apply a)
+
+/-- The rotation matrix has determinant one. -/
+@[simp]
+theorem det_markoffHurwitzRotationMatrix (a : R) : (markoffHurwitzRotationMatrix a).det = 1 := by
+  simp [markoffHurwitzRotationMatrix_def, Matrix.det_fin_two_of]
+
+/-- The rotation matrix has trace `a`. -/
+@[simp]
+theorem trace_markoffHurwitzRotationMatrix (a : R) :
+    (markoffHurwitzRotationMatrix a).trace = a := by
+  simp [markoffHurwitzRotationMatrix_def, Matrix.trace_fin_two_of]
+
+/-- The rotation matrix sends `(b, c)` to `(c, a c - b)`. Not `@[simp]`: Mathlib's simp lemma
+`Matrix.mulVec_fin_two` already rewrites its left-hand side. -/
+theorem markoffHurwitzRotationMatrix_mulVec_vecCons (a b c : R) :
+    markoffHurwitzRotationMatrix a *ᵥ ![b, c] = ![c, a * c - b] := by
+  ext j
+  fin_cases j
+  · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    ring
+
+/-- The rotation matrix commutes with ring homomorphisms. -/
+@[simp]
+theorem markoffHurwitzRotationMatrix_map {S : Type*} [CommRing S] (f : R →+* S) (a : R) :
+    (markoffHurwitzRotationMatrix a).map f = markoffHurwitzRotationMatrix (f a) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- A triple is `n`-periodic under the rotation about `i` exactly when the `n`-th power of the
+rotation matrix of `c * x i` fixes the two other coordinates. -/
+theorem isPeriodicPt_markoffHurwitzRotation_iff {c : R} {i : Fin 3} {n : ℕ} {x : Fin 3 → R} :
+    Function.IsPeriodicPt (markoffHurwitzRotation c i) n x ↔
+      markoffHurwitzRotationMatrix (c * x i) ^ n *ᵥ ![x (i + 1), x (i + 2)] =
+        ![x (i + 1), x (i + 2)] := by
+  rw [markoffHurwitzRotationMatrix_pow_mulVec, Function.IsPeriodicPt, Function.IsFixedPt,
+    Equiv.Perm.iterate_eq_pow]
+  refine ⟨fun h ↦ by rw [h], fun h ↦ ?_⟩
+  have h₁ := congrFun h 0
+  have h₂ := congrFun h 1
+  simp only [Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one] at h₁ h₂
+  exact funext_fin_three i (markoffHurwitzRotation_pow_apply_self c i x n) h₁ h₂
+
+/-- If `μ` is a root of `X² - a X + 1`, then `(1, μ)` is an eigenvector of the rotation matrix
+with eigenvalue `μ`. -/
+theorem markoffHurwitzRotationMatrix_mulVec_eigenvector {a μ : R}
+    (hμ : μ ^ 2 - a * μ + 1 = 0) :
+    markoffHurwitzRotationMatrix a *ᵥ ![1, μ] = μ • ![1, μ] := by
+  rw [markoffHurwitzRotationMatrix_mulVec_vecCons]
+  ext j
+  fin_cases j
+  · simp
+  · simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_zero, Pi.smul_apply,
+      smul_eq_mul]
+    linear_combination -hμ
+
+/-- If `μ` is a root of `X² - a X + 1`, then the powers of the rotation matrix act on the
+eigenvector `(1, μ)` through the powers of `μ`. -/
+theorem markoffHurwitzRotationMatrix_pow_mulVec_eigenvector {a μ : R}
+    (hμ : μ ^ 2 - a * μ + 1 = 0) (n : ℕ) :
+    markoffHurwitzRotationMatrix a ^ n *ᵥ ![1, μ] = μ ^ n • ![1, μ] := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', ← Matrix.mulVec_mulVec, ih, Matrix.mulVec_smul,
+      markoffHurwitzRotationMatrix_mulVec_eigenvector hμ, smul_smul, pow_succ]
 
 end TauCeti

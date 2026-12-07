@@ -47,6 +47,10 @@ adjacency spectrum is the dimension of the eigenspace of `A` at `θ`. For a `k`-
 * `SimpleGraph.count_adjSpectrum`: the multiplicity of `θ` is the dimension of its eigenspace.
 * `SimpleGraph.IsRegularOfDegree.lapEigenvalues_eq`: for a `k`-regular graph,
   `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`.
+* `SimpleGraph.sum_map_sq_adjSpectrum`: `∑ θᵢ² = 2m`.
+* `SimpleGraph.largestEigenvalue_eq_of_adjSpectrum_eq`: `θ₁` is determined by the adjacency
+  spectrum.
+* `SimpleGraph.Iso.adjSpectrum_eq`: isomorphic graphs have the same adjacency spectrum.
 
 ## References
 
@@ -140,5 +144,42 @@ theorem IsRegularOfDegree.lapEigenvalues_eq {k : ℕ} (hG : G.IsRegularOfDegree 
       hA.eigenvalues₀_neg_add_smul_one _ hL', adjEigenvalues_def]
   · rw [signlessLapEigenvalues_def, IsHermitian.eigenvalues₀_congr hQ _ hQ',
       hA.eigenvalues₀_add_smul_one _ hQ', Pi.add_apply, add_comm, adjEigenvalues_def]
+
+/-! ### Second spectral moments -/
+
+/-- The sum of the squares of the adjacency eigenvalues, over the adjacency spectrum, is twice
+the number of edges. -/
+@[simp]
+theorem sum_map_sq_adjSpectrum : (G.adjSpectrum.map (· ^ 2)).sum = 2 * (#G.edgeFinset : ℝ) := by
+  rw [adjSpectrum_def, Multiset.map_map]
+  exact G.sum_adjEigenvalues_sq
+
+/-! ### The largest eigenvalue -/
+
+/-- The largest adjacency eigenvalue lies in the adjacency spectrum. -/
+theorem largestEigenvalue_mem_adjSpectrum [Nonempty V] : G.largestEigenvalue ∈ G.adjSpectrum := by
+  rw [largestEigenvalue_def, adjSpectrum_def]
+  exact Multiset.mem_map_of_mem _ (mem_univ_val _)
+
+/-- Every element of the adjacency spectrum is at most the largest adjacency eigenvalue. -/
+theorem le_largestEigenvalue_of_mem_adjSpectrum [Nonempty V] {θ : ℝ} (h : θ ∈ G.adjSpectrum) :
+    θ ≤ G.largestEigenvalue := by
+  obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 h
+  exact G.adjEigenvalues_le_largestEigenvalue i
+
+/-! ### Two graphs with the same spectrum -/
+
+variable {W : Type*} [Fintype W] [DecidableEq W] {G} {H : SimpleGraph W} [DecidableRel H.Adj]
+
+/-- Graphs with the same adjacency spectrum have the same largest adjacency eigenvalue. -/
+theorem largestEigenvalue_eq_of_adjSpectrum_eq [Nonempty V] [Nonempty W]
+    (h : G.adjSpectrum = H.adjSpectrum) : G.largestEigenvalue = H.largestEigenvalue :=
+  le_antisymm (H.le_largestEigenvalue_of_mem_adjSpectrum (h ▸ G.largestEigenvalue_mem_adjSpectrum))
+    (G.le_largestEigenvalue_of_mem_adjSpectrum (h ▸ H.largestEigenvalue_mem_adjSpectrum))
+
+/-- Isomorphic graphs have the same adjacency spectrum. -/
+theorem Iso.adjSpectrum_eq (e : G ≃g H) : G.adjSpectrum = H.adjSpectrum := by
+  rw [adjSpectrum_eq_roots_charpoly, adjSpectrum_eq_roots_charpoly, ← e.reindex_adjMatrix ℝ,
+    charpoly_reindex]
 
 end SimpleGraph

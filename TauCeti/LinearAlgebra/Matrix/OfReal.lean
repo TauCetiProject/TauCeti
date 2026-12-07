@@ -22,8 +22,9 @@ columns of a complex matrix `M` behaves: it transforms by congruence under a rea
 and it is positive definite when `Mᴴ M` is, in particular when `M` has independent columns. The
 imaginary part `Im (Mᴴ M)`, the matrix of the symplectic form `Im ⟪·, ·⟫` on the columns,
 transforms by the same congruence. For a symmetric complex matrix `Ω`, the imaginary part is
-`Im Ω = (Ω - Ωᴴ) / 2i`. The real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y`
-satisfy `Xᵀ Y = Yᵀ X`, and if `X + i Y` is invertible then so is `X + s Y` for some real `s`.
+`Im Ω = (Ω - Ωᴴ) / 2i`, and the purely imaginary scalar matrix `i·1` has `(i·1)ᴴ = -(i·1)`. The
+real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ Y = Yᵀ X`, and if
+`X + i Y` is invertible then so is `X + s Y` for some real `s`.
 
 ## Main results
 
@@ -37,6 +38,7 @@ satisfy `Xᵀ Y = Yᵀ X`, and if `X + i Y` is invertible then so is `X + s Y` f
 * `Matrix.IsHermitian.map_re_map_ofReal`: a Hermitian symmetric complex matrix is real.
 * `Matrix.map_im_map_ofReal_of_transpose_eq`: for a symmetric complex matrix `Ω`, the complex
   matrix of `Im Ω` is `(Ω - Ωᴴ) / 2i`.
+* `Matrix.conjTranspose_I_smul_one`: the conjugate transpose of `i·1` is `-(i·1)`.
 * `Matrix.map_ofReal_mul`, `Matrix.map_ofReal_mulVec`, `Matrix.map_ofReal_one`,
   `Matrix.trace_map_ofReal`: the entrywise coercion is multiplicative, commutes with `mulVec`,
   preserves the identity and commutes with the trace.
@@ -128,6 +130,11 @@ theorem map_im_map_ofReal_of_transpose_eq {Ω : Matrix n n ℂ} (h : Ωᵀ = Ω)
   ext i j
   have hij : Ω j i = Ω i j := by simpa using congrFun (congrFun h i) j
   simp [hij, Complex.ext_iff, Complex.sub_conj]
+
+/-- The conjugate transpose of `i·1` is `-(i·1)`. -/
+theorem conjTranspose_I_smul_one [DecidableEq n] :
+    (Complex.I • (1 : Matrix n n ℂ))ᴴ = -(Complex.I • 1) := by
+  rw [conjTranspose_smul, conjTranspose_one, Complex.star_def, Complex.conj_I, neg_smul]
 
 /-- The entrywise coercion of real matrices to complex matrices is multiplicative. -/
 @[simp]

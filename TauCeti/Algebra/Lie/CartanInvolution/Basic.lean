@@ -178,6 +178,12 @@ theorem killingForm_apply_apply_neg (hθ : θ.IsCartanInvolution) {x : L} (hx : 
     killingForm K L x (θ x) < 0 :=
   (isCartanInvolution_iff.mp hθ).2 x hx
 
+/-- For a Cartan involution, `B(x, θ x) ≤ 0` for every `x`. -/
+theorem killingForm_apply_apply_nonpos (hθ : θ.IsCartanInvolution) (x : L) :
+    killingForm K L x (θ x) ≤ 0 := by
+  simpa [LinearMap.BilinMap.toQuadraticMap_apply, twistedKillingForm_apply] using
+    hθ.posDef_twistedKillingForm.nonneg x
+
 /-- The Killing form is negative definite on the fixed subalgebra `𝔨` of a Cartan
 involution. -/
 theorem killingForm_apply_self_neg_of_mem_fixedSubalgebra (hθ : θ.IsCartanInvolution) {x : L}

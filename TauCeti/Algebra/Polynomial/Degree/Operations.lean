@@ -26,6 +26,8 @@ coefficient window of prescribed length needs when it is read off polynomials th
 into the coefficient window used for polynomial relations with formal degree bounds `m` and `n`;
 `Polynomial.mul_add_mul_eq_zero_of_coeff_window` uses it to show that a relation `A * q + B * p = 0`
 is forced by the vanishing of a window of coefficients.
+`Polynomial.Monic.degree_lt_of_mul_lt` cancels a monic factor `e` from such a strict bound,
+lowering it by the degree of `e`.
 `Polynomial.natDegree_multiset_prod_X_sub_C_le` bounds the degree of a product of `card s` monic
 linear factors by `card s` over any commutative ring, without the nontriviality that Mathlib's
 `Polynomial.natDegree_multiset_prod_X_sub_C_eq_card` needs.
@@ -60,6 +62,18 @@ theorem _root_.Polynomial.degree_mul_lt_of_degree_lt_of_natDegree_le {A q : R[X]
       _ < (a : WithBot ℕ) + n :=
         WithBot.add_lt_add_of_lt_of_le (degree_ne_bot.mpr hq0) hA (degree_le_of_natDegree_le hq)
       _ = ((a + n : ℕ) : WithBot ℕ) := by push_cast; rfl
+
+/-- Cancelling a monic factor `e` from a product of degree below `n` lowers the bound by the
+degree of `e`; the cofactor `q` may be zero. -/
+theorem _root_.Polynomial.Monic.degree_lt_of_mul_lt {e q : R[X]} {n : ℕ} (he : e.Monic)
+    (h : (e * q).degree < n) : q.degree < ((n - e.natDegree : ℕ) : WithBot ℕ) := by
+  nontriviality R
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  rw [degree_mul' (by rwa [he.leadingCoeff, one_mul, Ne, leadingCoeff_eq_zero]),
+    degree_eq_natDegree hq, degree_eq_natDegree he.ne_zero, ← Nat.cast_add, Nat.cast_lt] at h
+  rw [degree_eq_natDegree hq, Nat.cast_lt]
+  omega
 
 /-- A relation with multipliers of degrees below `m - j` and `n - j` has degree below
 `(m - j) + (n - j) + j`, provided the input degrees are bounded by `m` and `n`. Either input or

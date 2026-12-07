@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.TwistMap.FiberConj
-public import TauCeti.Examples.Dynamics.TwistMap.OpenStrip
+public import TauCeti.Examples.Dynamics.TwistMap.OpenStrip.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 

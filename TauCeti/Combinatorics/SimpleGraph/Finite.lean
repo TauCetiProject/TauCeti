@@ -14,6 +14,7 @@ import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Sym.Card
 import TauCeti.Combinatorics.SimpleGraph.Basic
+import TauCeti.Data.Multiset.Fintype
 
 /-!
 # Finite simple graphs
@@ -33,10 +34,13 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
   vertices adjacent to both endpoints.
 * `SimpleGraph.exists_minimum_weight_edge` — a finite nonempty edge set has a minimum-weight edge.
 * `SimpleGraph.Iso.sum_neighborFinset_comp` — neighbour sums commute with graph isomorphisms.
+* `SimpleGraph.Iso.map_degree_univ` — graph isomorphisms preserve the multiset of degrees.
 * `SimpleGraph.sum_neighborFinset_comm` — swapping the order of summation in a double sum over
   neighbours.
 * `SimpleGraph.filter_neighborFinset_eq_filter_adj` — the neighbours of `v` satisfying `p` are
   the vertices satisfying `p` that are adjacent to `v`.
+* `SimpleGraph.card_filter_xor_adj_add_two_mul_card_commonNeighbors` — the vertices adjacent to
+  exactly one of `v` and `w`, with twice the common neighbours, number `deg v + deg w`.
 * `SimpleGraph.finite_setOf_exists_mem_and_mem` — in a locally finite graph only finitely many
   edges share a vertex with an edge of a finite set of edges.
 * `SimpleGraph.edgeSet_fromEdgeSet_of_subset` — a set of edges of `G` is the edge set of the
@@ -102,6 +106,13 @@ theorem Iso.sum_neighborFinset_comp {W R : Type*} [Fintype V] [Fintype W]
       simpa only [mem_neighborFinset, RelIso.coe_fn_toEquiv] using e.map_adj_iff.symm)
     (fun _ _ ↦ by rw [RelIso.coe_fn_toEquiv])
 
+/-- An isomorphism of finite simple graphs preserves the multiset of vertex degrees. -/
+theorem Iso.map_degree_univ {W : Type*} [Fintype V] [Fintype W]
+    {G : SimpleGraph V} {H : SimpleGraph W} [G.LocallyFinite] [H.LocallyFinite]
+    (e : G ≃g H) :
+    univ.val.map (fun v ↦ H.degree v) = univ.val.map (fun v ↦ G.degree v) := by
+  exact (Multiset.map_univ_val_eq_of_equiv e.toEquiv (fun v ↦ (e.degree_eq v).symm)).symm
+
 /-- **A sum over the oriented edges can be read from either endpoint.** Adjacency is symmetric, so
 summing `F i j` over the neighbours `j` of each vertex `i` is summing it over the neighbours `i`
 of each vertex `j`. -/
@@ -119,6 +130,18 @@ theorem filter_neighborFinset_eq_filter_adj (G : SimpleGraph V) [Fintype V] [Dec
     {w ∈ G.neighborFinset v | p w} = ({w | p w} : Finset V).filter (G.Adj v) := by
   rw [neighborFinset_eq_filter, filter_filter, filter_filter]
   simp_rw [and_comm]
+
+/-- In a finite graph, the vertices adjacent to exactly one of `v` and `w`, together with twice
+the common neighbours of `v` and `w`, number `deg v + deg w`. -/
+theorem card_filter_xor_adj_add_two_mul_card_commonNeighbors (G : SimpleGraph V) [Fintype V]
+    [DecidableRel G.Adj] (v w : V) :
+    #{u | Xor (G.Adj v u) (G.Adj w u)} + 2 * Fintype.card (G.commonNeighbors v w) =
+      G.degree v + G.degree w := by
+  rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree, neighborFinset_eq_filter,
+    neighborFinset_eq_filter, Fintype.card_subtype]
+  simp only [card_filter, mem_commonNeighbors, two_mul, ← sum_add_distrib]
+  refine sum_congr rfl fun u _ ↦ ?_
+  by_cases hv : G.Adj v u <;> by_cases hw : G.Adj w u <;> simp [hv, hw, xor_def]
 
 /-- For a locally finite graph, only finitely many edges share a vertex with an edge of a finite
 set `F`. -/
@@ -172,6 +195,14 @@ theorem sum_ncard_edgeSet_induce_compl_singleton [Fintype V] (G : SimpleGraph V)
   simp only [Finset.sum_const, Finset.card_univ, Nat.nsmul_eq_mul, Nat.sub_mul]
 
 variable [Fintype V] [DecidableEq V]
+
+/-- Deleting a vertex `v` lowers the degree of each other vertex `x` by one when `x` is adjacent
+to `v`, and leaves it unchanged otherwise. -/
+theorem degree_induce_compl_singleton (G : SimpleGraph V) [DecidableRel G.Adj] {v : V}
+    (x : ({v}ᶜ : Set V)) :
+    (G.induce ({v}ᶜ : Set V)).degree x = G.degree x - if G.Adj x v then 1 else 0 := by
+  rw [← card_neighborFinset_eq_degree, ← card_map (.subtype _), map_neighborFinset_induce]
+  split_ifs with h <;> simp [← sdiff_eq_inter_compl, card_sdiff_of_subset, h]
 
 /-- On a finite vertex type, the edges of the complete graph with both ends in a finset `s` of
 vertices are the `(#s).choose 2` pairs of distinct elements of `s`. -/

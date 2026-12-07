@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
@@ -18,6 +19,8 @@ This file defines `ω_k = TauCeti.unitBallVolume k`, the volume of the unit ball
 `EuclideanSpace ℝ (Fin k)`, and expresses the volume of every ball of radius `r` in a
 `k`-dimensional real inner product space as `ω_k r ^ k`
 (`TauCeti.volume_ball_eq_unitBallVolume_mul`, `TauCeti.volume_closedBall_eq_unitBallVolume_mul`).
+The vectors `v : ι → EuclideanSpace ℝ κ` with `∑ i, ‖v i‖ ^ 2 ≤ R ^ 2` form a ball of
+radius `R` in dimension `card ι * card κ` (`TauCeti.volume_sum_norm_sq_le`).
 It records `ω_0 = 1`, `ω_1 = 2` and `ω_2 = π` (`TauCeti.unitBallVolume_zero`,
 `TauCeti.unitBallVolume_one`, `TauCeti.unitBallVolume_two`),
 and that a disc of radius `r ≥ 0` in the plane has area `r ^ 2 π`
@@ -100,6 +103,33 @@ theorem volume_ball_eq_unitBallVolume_mul (x : E) {r : ℝ} (hr : 0 < r) :
     ENNReal.ofReal_pow hr.le, mul_comm]
 
 end InnerProductSpace
+
+/-- The families `v : ι → EuclideanSpace ℝ κ` with `∑ i, ‖v i‖ ^ 2 ≤ R ^ 2` have the volume of a
+closed ball of radius `R ≥ 0` in dimension `card ι * card κ`: regrouping the coordinates
+identifies them with that ball in `EuclideanSpace ℝ (ι × κ)`. -/
+theorem volume_sum_norm_sq_le {ι κ : Type*} [Fintype ι] [Fintype κ] {R : ℝ} (hR : 0 ≤ R) :
+    volume {v : ι → EuclideanSpace ℝ κ | ∑ i, ‖v i‖ ^ 2 ≤ R ^ 2} =
+      unitBallVolume (Fintype.card ι * Fintype.card κ) *
+        ENNReal.ofReal R ^ (Fintype.card ι * Fintype.card κ) := by
+  let e : (ι → EuclideanSpace ℝ κ) ≃ᵐ EuclideanSpace ℝ (ι × κ) :=
+    (MeasurableEquiv.piCongrRight fun _ ↦ MeasurableEquiv.toLp 2 (κ → ℝ)).symm.trans <|
+      (MeasurableEquiv.curry ι κ ℝ).symm.trans <| MeasurableEquiv.toLp 2 (ι × κ → ℝ)
+  have he : MeasurePreserving e volume volume :=
+    ((EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp _).symm.comp
+      ((measurePreserving_curry fun _ _ ↦ (volume : Measure ℝ)).symm _)).comp
+      (measurePreserving_pi _ _ fun _ ↦
+        EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp _)
+  -- Mathlib states no evaluation lemma for `MeasurableEquiv.piCongrRight`; by definition its
+  -- inverse acts coordinatewise.
+  have happly (v : ι → EuclideanSpace ℝ κ) (p : ι × κ) : (e v).ofLp p = (v p.1).ofLp p.2 := rfl
+  have hnorm (v : ι → EuclideanSpace ℝ κ) : ‖e v‖ ^ 2 = ∑ i, ‖v i‖ ^ 2 := by
+    simp only [EuclideanSpace.norm_sq_eq, happly, Fintype.sum_prod_type]
+  have hset : {v : ι → EuclideanSpace ℝ κ | ∑ i, ‖v i‖ ^ 2 ≤ R ^ 2} = e ⁻¹' closedBall 0 R := by
+    ext v
+    rw [Set.mem_ofPred_eq, Set.mem_preimage, mem_closedBall_zero_iff, ← hnorm,
+      sq_le_sq₀ (norm_nonneg _) hR]
+  rw [hset, he.measure_preimage_equiv, volume_closedBall_eq_unitBallVolume_mul _ hR,
+    finrank_euclideanSpace, Fintype.card_prod]
 
 /-- `ω_1 = 2`: the unit ball of `ℝ` is an interval of length `2`. -/
 @[simp]

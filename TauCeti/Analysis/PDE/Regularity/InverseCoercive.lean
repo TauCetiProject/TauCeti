@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Regularity.Harnack
 public import TauCeti.Analysis.PDE.Regularity.HigherIntegrability
 public import TauCeti.Analysis.PDE.Regularity.HolderContinuity
 public import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
+import TauCeti.Analysis.PDE.Regularity.LocalBoundedness.Basic
 import TauCeti.Analysis.PDE.Regularity.LowerOrder
 import TauCeti.MeasureTheory.Measure.Restrict.Chain
 

@@ -303,6 +303,16 @@ structure IsLaurentKernel [Zero R] [Add A] (d₁ : (Σ i, P₁ i) → A) (d₀ :
   /-- The kernel raises degrees by `c`. -/
   degree_eq : ∀ p q, m p q ≠ 0 → d₀ q = d₁ p + c
 
+/-- A Laurent kernel for integer degrees is a Laurent kernel for the degrees cast to any additive
+group with one, for instance read modulo `n` in `ZMod n`. -/
+theorem IsLaurentKernel.intCast {B : Type*} [Zero R] [AddGroupWithOne B] {d₁ : (Σ i, P₁ i) → ℤ}
+    {d₀ : (Σ k, P₀ k) → ℤ} {c : ℤ} {m : (Σ i, P₁ i) → (Σ k, P₀ k) → R}
+    (hm : IsLaurentKernel d₁ d₀ c m) {c' : B} (hc : (c : B) = c') :
+    IsLaurentKernel (fun p ↦ (d₁ p : B)) (fun q ↦ (d₀ q : B)) c' m where
+  apply_vadd_vadd := hm.apply_vadd_vadd
+  finite_support := hm.finite_support
+  degree_eq p q h := by rw [hm.degree_eq p q h, Int.cast_add, hc]
+
 /-- The identity kernel is a Laurent kernel of degree `0` for every degree on the generators. -/
 theorem isLaurentKernel_diagonal_one [Zero R] [One R] [AddZeroClass A] [DecidableEq (Σ i, P₁ i)]
     (d : (Σ i, P₁ i) → A) :
@@ -454,6 +464,18 @@ theorem cyclicComplex_d_basis (a b : A) (i : {i // orbitDegree d i = a}) :
       ∑ k : {k // orbitDegree d k = b},
         cyclicMatrix δ i k • cyclicComplexBasis R d hd δ hδ hδδ b k :=
   gradedMatrixComplex_d_basis a b i
+
+/-- The coordinate on the orbit `k` of the image of the orbit `i` under the differential of the
+cyclic complex is the entry `cyclicMatrix δ i k` of the cyclic matrix. -/
+theorem cyclicComplexBasis_repr_cyclicComplex_d_basis (a b : A) (i : {i // orbitDegree d i = a})
+    (k : {k // orbitDegree d k = b}) :
+    (cyclicComplexBasis R d hd δ hδ hδδ b).repr
+      (((cyclicComplex R d hd δ hδ hδδ).d a b).hom (cyclicComplexBasis R d hd δ hδ hδδ a i)) k =
+      cyclicMatrix δ i k := by
+  rw [cyclicComplex_d_basis, map_sum, Finsupp.finsetSum_apply]
+  simp only [map_smul, Module.Basis.repr_self, Finsupp.smul_apply, smul_eq_mul]
+  rw [Finset.sum_eq_single k (fun c _ hc ↦ by rw [Finsupp.single_eq_of_ne' hc, mul_zero])
+    (fun h ↦ (h (Finset.mem_univ k)).elim), Finsupp.single_eq_same, mul_one]
 
 /-- The term of degree `a` of the cyclic complex is free on the orbits of degree `a`. -/
 theorem finrank_cyclicComplex_X [Nontrivial R] (a : A) :

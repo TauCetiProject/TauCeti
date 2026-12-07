@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
-public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import TauCeti.RingTheory.AdicCompletion.Perfection
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.WittVector.Complete
@@ -213,6 +213,13 @@ theorem map_subtype_mem_S (a : WittVector p (frobeniusFixedSubring (PreTilt A p)
 theorem z_mem_S : c.z ∈ c.S :=
   c.seriesMap_X_eq_z ▸ c.seriesMap_mem_S X
 
+/-- The image of the chart generator `⟨c.z, c.z_mem_S⟩ : c.S` in `A_inf = W(A♭)` is the
+Teichmüller lift `[c.uniformizer]`. -/
+@[simp]
+theorem algebraMap_z_S :
+    algebraMap c.S (WittVector p (PreTilt A p)) ⟨c.z, c.z_mem_S⟩ = teichmuller p c.uniformizer := by
+  simp [Algebra.algebraMap_eq_smul_one, Subring.smul_def, c.z_def]
+
 /-- The element `E` lies in the ring of the chart. -/
 theorem E_mem_S : c.E ∈ c.S :=
   c.seriesMap_X_pow_mul_add ▸ c.seriesMap_mem_S _
@@ -385,6 +392,15 @@ theorem Chart.associated_E_xi (c : Chart p 𝒪[C] f) (ε : PreTilt 𝒪[C] p)
       (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt 𝒪[C] p) p).symm ε)) p) :
     Associated c.E (xi p ε) :=
   (PreTilt.ker_fontaineTheta_eq_span_iff_associated_xi ε hε).mp c.ker_fontaineTheta_eq_span_E
+
+/-- For a chart `c` in `W(𝒪[C]♭)`, the product `c.E * φ⁻¹(μ)` is associated to `μ`. -/
+theorem Chart.associated_E_mul_frobeniusEquiv_symm_mu (c : Chart p 𝒪[C] f) (ε : PreTilt 𝒪[C] p)
+    (hε : IsPrimitiveRoot
+      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt 𝒪[C] p) p).symm ε)) p) :
+    Associated (c.E * (WittVector.frobeniusEquiv p (PreTilt 𝒪[C] p)).symm (mu p ε))
+      (mu p ε) := by
+  conv_rhs => rw [mu_eq_xi_mul_frobeniusEquiv_symm p ε]
+  exact (c.associated_E_xi ε hε).mul_right _
 
 end PerfectoidField
 

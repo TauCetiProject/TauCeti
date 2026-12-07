@@ -32,7 +32,7 @@ either. This image is Duistermaat's **Lagrangian class** of `π`
   (`IsLagrangianTorusFibration.toCechCohomology_toHomology_torsorCocycle`). Such covers exist,
   since local Lagrangian sections exist near every point of `B`
   (`IsLagrangianTorusFibration.exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero`).
-* **Vanishing.** Since `Z¹/Λ` is a sheaf (`TauCeti.closedFormModPresheaf.isSheaf`), the map from
+* **Vanishing.** Since `Z¹/Λ` is a sheaf (`TauCeti.formModPresheaf.isSheaf`), the map from
   the Čech cohomology of a cover to `H¹(B; Z¹/Λ)` is injective, so the Lagrangian class vanishes
   exactly when the torsor cocycle on one, or any, cover with local Lagrangian sections is a
   coboundary (`IsLagrangianTorusFibration.lagrangianClass_eq_zero_iff`). Hence it vanishes exactly
@@ -50,6 +50,14 @@ either. This image is Duistermaat's **Lagrangian class** of `π`
   class of `s₀^* σ` under the Čech–de Rham isomorphism `H²_dR(B) ≅ H¹(B; Z¹)` followed by the map
   induced by `Z¹ → Z¹/Λ`
   (`IsLagrangianTorusFibration.lagrangianClass_eq_cechCohomology_map_deRhamCohomologyTwoEquivCech`).
+* **Sections with a prescribed pullback.** Conversely, for a closed two-form `η`, `π` has a smooth
+  section `s₀` with `s₀^* σ = η` exactly when the Lagrangian class is `[η]_Λ`
+  (`IsLagrangianTorusFibration.exists_mpullback_eq_iff_lagrangianClass_eq_primitiveCechClass`).
+  On a common refinement the torsor cocycle and the primitive cocycle of `η` then differ by a
+  coboundary, which glues local sections pulling `σ` back to `η`. Over a σ-compact base, where
+  every class of `H¹(B; Z¹)` is the class of a closed two-form, `π` therefore has a smooth section
+  exactly when its Lagrangian class lies in the image of `H¹(B; Z¹) → H¹(B; Z¹/Λ)`
+  (`IsLagrangianTorusFibration.exists_section_iff_exists_cechCohomology_map_eq_lagrangianClass`).
 
 The relation of the Lagrangian class with the Chern class of `π` through the connecting map
 `H¹(B; Z¹/Λ) → H²(B; Λ)` is not treated here.
@@ -67,14 +75,20 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 * `IsLagrangianTorusFibration.lagrangianClass_eq_zero_iff`: the class vanishes exactly when the
   torsor cocycle on a given cover is a coboundary.
 * `IsLagrangianTorusFibration.exists_isLagrangianMap_iff_lagrangianClass_eq_zero`,
+  `IsLagrangianTorusFibration.exists_lagrangian_section_iff_lagrangianClass_eq_zero`,
   `IsLagrangianTorusFibration.exists_periodTorusBundle_iff_lagrangianClass_eq_zero`: the class
-  vanishes exactly when `π` has a smooth Lagrangian section, and exactly when `π` is
-  symplectomorphic over `B` to `T*B/Λ`.
+  vanishes exactly when `π` has a smooth Lagrangian section, equivalently a smooth section `s`
+  with `s^* σ = 0`, and exactly when `π` is symplectomorphic over `B` to `T*B/Λ`.
 * `IsLagrangianTorusFibration.lagrangianClass_eq_primitiveCechClass`: for a fibration with a
   smooth section `s₀`, the class is `[s₀^* σ]_Λ`.
 * `IsLagrangianTorusFibration.lagrangianClass_eq_cechCohomology_map_deRhamCohomologyTwoEquivCech`:
   for a fibration with a smooth section `s₀` over a σ-compact base, the class is the image of the
   de Rham class of `s₀^* σ` under `H²_dR(B) ≅ H¹(B; Z¹) → H¹(B; Z¹/Λ)`.
+* `IsLagrangianTorusFibration.exists_mpullback_eq_iff_lagrangianClass_eq_primitiveCechClass`: for
+  a closed two-form `η`, `π` has a smooth section pulling `σ` back to `η` exactly when the class is
+  `[η]_Λ`.
+* `IsLagrangianTorusFibration.exists_section_iff_exists_cechCohomology_map_eq_lagrangianClass`:
+  over a σ-compact base, `π` has a smooth section exactly when the class comes from `H¹(B; Z¹)`.
 
 ## References
 
@@ -126,9 +140,9 @@ theorem cocyclesMap₁_torsorCocycle :
       h.torsorCocycle hσc (fun k ↦ (hsm (φ.f k)).mono (leOfHom (φ.φ k)))
         (fun k b hb ↦ hs (φ.f k) b (leOfHom (φ.φ k) hb))
         (fun k b hb ↦ hL (φ.f k) b (leOfHom (φ.φ k) hb)) :=
-  Subtype.ext <| funext fun _ ↦ funext fun _ ↦ closedFormModPresheaf.ext fun _ ↦ by
+  Subtype.ext <| funext fun _ ↦ funext fun _ ↦ formModPresheaf.ext fun _ ↦ by
     rw [Topology.CechOne.cocyclesMap₁_apply_coe, Topology.CechOne.cochainsMap₁_apply,
-      closedFormModPresheaf_map_apply, coe_torsorCocycle, coe_torsorCocycle, torsorCochain_apply,
+      formModPresheaf_map_apply, coe_torsorCocycle, coe_torsorCocycle, torsorCochain_apply,
       torsorCochain_apply]
 
 end Refinement
@@ -205,7 +219,7 @@ theorem lagrangianClass_eq_zero_iff (hU : IsOpenCover U) :
   rw [← h.toCechCohomology_toHomology_torsorCocycle hσc hsm hs hL hU,
     Topology.CechOne.toHomology_eq_zero_iff]
   exact Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff
-    ⟨closedFormModPresheaf J _, closedFormModPresheaf.isSheaf J _⟩ hU _
+    (closedFormModSheaf J _) hU _
 
 /-- **The Lagrangian class is the obstruction to a Lagrangian section.** A regular Lagrangian torus
 fibration `π` has a smooth Lagrangian section exactly when its Lagrangian class in `H¹(B; Z¹/Λ)`
@@ -235,6 +249,16 @@ theorem exists_periodTorusBundle_iff_lagrangianClass_eq_zero :
   exact h.exists_periodTorusBundle_iff_toHomology_torsorCocycle_eq_zero hσc hsm hs hL
     hU.exists_mem
 
+/-- **The Lagrangian class is the obstruction to a section pulling `σ` back to zero.** A regular
+Lagrangian torus fibration `π` has a smooth section `s` with `s^* σ = 0` exactly when its
+Lagrangian class in `H¹(B; Z¹/Λ)` vanishes: both conditions say that `π` is its model `T*B/Λ`. -/
+theorem exists_lagrangian_section_iff_lagrangianClass_eq_zero :
+    (∃ (s : B → M) (hsm : ContMDiff J I ∞ s), (∀ b, π (s b) = b) ∧
+        SmoothForm.mpullback s hsm σ = 0) ↔
+      h.lagrangianClass hσc = 0 :=
+  (h.exists_lagrangian_section_iff_periodTorusBundle hσc).trans
+    (h.exists_periodTorusBundle_iff_lagrangianClass_eq_zero hσc)
+
 /-- **The Lagrangian class of a fibration with a section.** If `π` has a smooth section `s₀`, its
 Lagrangian class is the class `[s₀^* σ]_Λ` of the closed two-form `s₀^* σ` in `H¹(B; Z¹/Λ)`: for
 local primitives `α i` of `s₀^* σ`, the torsor cocycle of the Lagrangian sections `Φ_{s₀} ∘ α i`
@@ -257,11 +281,71 @@ theorem lagrangianClass_eq_cechCohomology_map_deRhamCohomologyTwoEquivCech [Sigm
     {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b) (hs₀m : ContMDiff J I ∞ s₀) :
     h.lagrangianClass hσc =
       (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
-        (closedFormModPresheafMap J fun _ ↦ bot_le)
+        (formModPresheafMap J (closedAtForms J 1) fun _ ↦ bot_le)
         (deRhamCohomologyTwoEquivCech J B (deRhamCohomology.mk J 2
           ⟨SmoothForm.mpullback s₀ hs₀m σ, (hσc.mpullback s₀ hs₀m).mem_closedForms⟩)) := by
   rw [deRhamCohomologyTwoEquivCech_apply, cechCohomology_map_primitiveCechClassHom,
     primitiveCechClassHom_mk, h.lagrangianClass_eq_primitiveCechClass hσc hs₀ hs₀m]
+
+/-- **Sections with a prescribed pullback of `σ`.** For a closed two-form `η` on `B`, `π` has a
+smooth section `s₀` with `s₀^* σ = η` exactly when the Lagrangian class of `π` is the class
+`[η]_Λ` of `η` in `H¹(B; Z¹/Λ)`. For `η = 0` this says that the Lagrangian class is the
+obstruction to a smooth Lagrangian section
+(`IsLagrangianTorusFibration.exists_isLagrangianMap_iff_lagrangianClass_eq_zero`). -/
+theorem exists_mpullback_eq_iff_lagrangianClass_eq_primitiveCechClass {η : SmoothForm J B ℝ 2}
+    (hη : η.IsClosed) :
+    (∃ s₀ : B → M, ∃ hs₀m : ContMDiff J I ∞ s₀, (∀ b, π (s₀ b) = b) ∧
+        SmoothForm.mpullback s₀ hs₀m σ = η) ↔
+      h.lagrangianClass hσc = primitiveCechClass (h.periodLatticeFamily hσc) η hη := by
+  refine ⟨fun ⟨s₀, hs₀m, hs₀, hs₀η⟩ ↦ ?_, fun hc ↦ ?_⟩
+  · subst hs₀η
+    exact h.lagrangianClass_eq_primitiveCechClass hσc hs₀ hs₀m
+  -- On the cover by the intersections of neighbourhoods carrying local Lagrangian sections and
+  -- local primitives of `η`, the torsor cocycle and the primitive cocycle have the same class in
+  -- `H¹(B; Z¹/Λ)`, so, `Z¹/Λ` being a sheaf, their difference is a coboundary.
+  obtain ⟨U, s, hU, hsm, hs, hL⟩ :=
+    h.exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero hσc
+  obtain ⟨U', α, hU', hα⟩ := exists_isOpenCover_primitive hη
+  have hsmW (p : B × B) : ContMDiffOn J I ∞ (s p.1) (U p.1 ⊓ U' p.2) :=
+    (hsm p.1).mono inf_le_left
+  have hsW (p : B × B) : ∀ b ∈ U p.1 ⊓ U' p.2, π (s p.1 b) = b := fun b hb ↦ hs p.1 b hb.1
+  have hLW (p : B × B) : ∀ b ∈ U p.1 ⊓ U' p.2, ∀ v w : TangentSpace J b,
+      SmoothBundleForm.eval₂ σ (s p.1 b) (mfderiv J I (s p.1) b v) (mfderiv J I (s p.1) b w) = 0 :=
+    fun b hb ↦ hL p.1 b hb.1
+  have hαW (p : B × B) : ∀ y ∈ U p.1 ⊓ U' p.2, (mextDerivₗ J 1 (α p.2)).val y = η.val y :=
+    fun y hy ↦ hα p.2 y hy.2
+  have hW := hU.inf hU'
+  rw [← h.toCechCohomology_toHomology_torsorCocycle hσc hsmW hsW hLW hW,
+    ← toCechCohomology_toHomology_primitiveCocycle _ hW hαW hη, ← sub_eq_zero, ← map_sub,
+    ← map_sub] at hc
+  obtain ⟨β, hβ⟩ := (Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff
+    (closedFormModSheaf J _) hW _).1 hc
+  refine (h.exists_mpullback_eq_iff_exists_d₀₁_eq_torsorCochain_sub_primitiveCochain hσc hsmW
+    hsW hLW hW.exists_mem hαW).2 ⟨β, ?_⟩
+  refine hβ.trans ?_
+  rw [AddSubgroupClass.coe_sub, coe_torsorCocycle, coe_primitiveCocycle]
+
+/-- **The Lagrangian class detects sections.** Over a σ-compact base, `π` has a smooth section
+exactly when its Lagrangian class lies in the image of the map `H¹(B; Z¹) → H¹(B; Z¹/Λ)` induced
+by `Z¹ → Z¹/Λ`. Every class of `H¹(B; Z¹)` is the class of a closed two-form `η`
+(`TauCeti.deRhamCohomologyTwoEquivCech`), and a section with `s₀^* σ = η` is then given by
+`IsLagrangianTorusFibration.exists_mpullback_eq_iff_lagrangianClass_eq_primitiveCechClass`. -/
+theorem exists_section_iff_exists_cechCohomology_map_eq_lagrangianClass [SigmaCompactSpace B] :
+    (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔
+      ∃ c, (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
+          (formModPresheafMap J (closedAtForms J 1)
+            fun b ↦ (bot_le : ⊥ ≤ h.periodLatticeFamily hσc b)) c =
+        h.lagrangianClass hσc := by
+  refine ⟨fun ⟨s₀, hs₀m, hs₀⟩ ↦ ⟨_,
+    (h.lagrangianClass_eq_cechCohomology_map_deRhamCohomologyTwoEquivCech hσc hs₀ hs₀m).symm⟩,
+    fun ⟨c, hc⟩ ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := (deRhamCohomologyTwoEquivCech J B).surjective c
+  obtain ⟨φ, rfl⟩ := deRhamCohomology.mk_surjective J 2 x
+  rw [deRhamCohomologyTwoEquivCech_apply, cechCohomology_map_primitiveCechClassHom,
+    primitiveCechClassHom_mk] at hc
+  obtain ⟨s₀, hs₀m, hs₀, -⟩ :=
+    (h.exists_mpullback_eq_iff_lagrangianClass_eq_primitiveCechClass hσc _).2 hc.symm
+  exact ⟨s₀, hs₀m, hs₀⟩
 
 end Class
 

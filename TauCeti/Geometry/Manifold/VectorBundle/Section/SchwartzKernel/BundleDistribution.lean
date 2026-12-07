@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Density.DualExternalTensor
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.CompactSupport
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Operator
 
 /-!
 # The Schwartz kernel theorem for distributional sections
@@ -43,6 +44,16 @@ spaces between these tests and those of `Hom(V ⊠ Hom(W, |Λ|_N), |Λ|_{M × N}
 of bundle tests (`TauCeti.BundleTest.mapCLE`) along the smooth bundle isomorphism
 `TauCeti.DensityBundle.dualExternalTensorEquiv`, which is constant in the preferred frames.
 
+A continuous linear map `A` from the tests of `W` to the tests of `V` sends each test to a
+distributional section of `V`, so it has a kernel of this kind: the distributional section
+`K_A` of `V ⊠ Hom(W, |Λ|_N)` with `K_A (φ ⊗ t) = ∫ φ (A t)`
+(`ContinuousLinearMap.sectionSchwartzKernelDistribution`). It is the Schwartz kernel
+`ContinuousLinearMap.sectionSchwartzKernel` of `A` on the tests of `Hom(V, |Λ|_M) ⊠ W`, read
+through `TauCeti.BundleTest.dualDensityExternalTensorEquiv`. That isomorphism of test spaces acts
+fibrewise by linear equivalences, so it preserves supports
+(`TauCeti.BundleTest.tsupport_dualDensityExternalTensorEquiv_symm`), and the two kernels have the
+same support (`ContinuousLinearMap.dsupport_sectionSchwartzKernelDistribution`).
+
 ## Main declarations
 
 * `TauCeti.BundleTest.dualDensityExternalTensorEquiv`: the tests of `Hom(V, |Λ|_M) ⊠ W` and of
@@ -54,6 +65,11 @@ of bundle tests (`TauCeti.BundleTest.mapCLE`) along the smooth bundle isomorphis
 * `LinearMap.existsUnique_schwartzKernel_dualDensityProd_of_continuous`,
   `ContinuousLinearMap.existsUnique_schwartzKernel_dualDensityProd`: the Schwartz kernel
   theorem for operators from tests of `W` to distributional sections of `V`.
+* `ContinuousLinearMap.sectionSchwartzKernelDistribution`: the kernel of an operator between bundle
+  tests as a distributional section of `V ⊠ Hom(W, |Λ|_N)`, with its values
+  `ContinuousLinearMap.sectionSchwartzKernelDistribution_dualDensityProd` on products, which
+  determine it (`ContinuousLinearMap.eq_sectionSchwartzKernelDistribution_iff`), and its support
+  `ContinuousLinearMap.dsupport_sectionSchwartzKernelDistribution`.
 
 ## References
 
@@ -138,6 +154,16 @@ theorem dualDensityExternalTensorEquiv_symm_apply
     (dualDensityExternalTensorEquiv I J F V G W).symm s p =
       (dualExternalTensorEquiv I J F V G W p).symm (s p) :=
   BundleTest.mapCLE_symm_apply ..
+
+/-- The identification of kernel tests preserves closed supports. -/
+theorem tsupport_dualDensityExternalTensorEquiv_symm
+    (s : DualDensityTest (I.prod J) (M × N) PK (KernelCoeff J V W)) :
+    closure {p | (dualDensityExternalTensorEquiv I J F V G W).symm s p ≠ 0} =
+      closure {p | s p ≠ 0} := by
+  congr 1
+  ext p
+  simp only [Set.mem_ofPred_eq, dualDensityExternalTensorEquiv_symm_apply,
+    LinearEquiv.map_ne_zero_iff]
 
 variable [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
 
@@ -297,3 +323,86 @@ theorem ContinuousLinearMap.existsUnique_schwartzKernel_dualDensityProd
   exact ⟨ContinuousLinearMap.toUniformConvergenceCLM _ ℝ _ K, hK, fun K' h ↦
     (ContinuousLinearMap.toUniformConvergenceCLM _ ℝ _).symm.injective
       (hK' ((ContinuousLinearMap.toUniformConvergenceCLM _ ℝ _).symm K') h)⟩
+
+/-! ### The kernel of an operator between bundle tests -/
+
+namespace ContinuousLinearMap
+
+variable [MeasurableSpace E] [BorelSpace E]
+
+/-- The **Schwartz kernel** of a continuous linear map `A` from the bundle tests of `W` over `N` to
+the bundle tests of `V` over `M`, as a distributional section of `V ⊠ Hom(W, |Λ|_N)` over `M × N`:
+the distributional section taking the value `∫ φ (A t)` on every product `φ ⊗ t`
+(`ContinuousLinearMap.sectionSchwartzKernelDistribution_dualDensityProd`). It is the Schwartz
+kernel `ContinuousLinearMap.sectionSchwartzKernel` of `A`, a functional on the tests of
+`Hom(V, |Λ|_M) ⊠ W`, read on the isomorphic tests of the `V ⊠ Hom(W, |Λ|_N)`-dual densities
+(`TauCeti.BundleTest.dualDensityExternalTensorEquiv`). -/
+def sectionSchwartzKernelDistribution (A : BundleTest J G W →L[ℝ] BundleTest I F V) :
+    BundleDistribution (I.prod J) (M × N) (ProjectiveTensor ℝ F (G →L[ℝ] ℝ)) (KernelCoeff J V W) :=
+  toUniformConvergenceCLM _ ℝ _ <| A.sectionSchwartzKernel.comp
+    (dualDensityExternalTensorEquiv I J F V G W).symm.toContinuousLinearMap
+
+/-- The kernel of `A` as a distributional section is its Schwartz kernel on the tests of
+`Hom(V, |Λ|_M) ⊠ W`, read through `TauCeti.BundleTest.dualDensityExternalTensorEquiv`. -/
+theorem sectionSchwartzKernelDistribution_apply (A : BundleTest J G W →L[ℝ] BundleTest I F V)
+    (s : DualDensityTest (I.prod J) (M × N) (ProjectiveTensor ℝ F (G →L[ℝ] ℝ))
+      (KernelCoeff J V W)) :
+    A.sectionSchwartzKernelDistribution s =
+      A.sectionSchwartzKernel ((dualDensityExternalTensorEquiv I J F V G W).symm s) :=
+  (rfl)
+
+/-- The defining property of the kernel of `A` as a distributional section: on the product
+`φ ⊗ t` it is the distributional section `A t` evaluated on `φ`. -/
+@[simp]
+theorem sectionSchwartzKernelDistribution_dualDensityProd
+    (A : BundleTest J G W →L[ℝ] BundleTest I F V) (φ : DualDensityTest I M F V)
+    (t : BundleTest J G W) :
+    A.sectionSchwartzKernelDistribution (φ.dualDensityProd t) =
+      BundleDistribution.ofSection I F (⇑(A t)) φ := by
+  rw [sectionSchwartzKernelDistribution_apply, dualDensityExternalTensorEquiv_symm_dualDensityProd,
+    sectionSchwartzKernel_externalTensor]
+
+/-- A distributional section of `V ⊠ Hom(W, |Λ|_N)` is the kernel of `A` exactly when it takes the
+value `∫ φ (A t)` on every product `φ ⊗ t`. -/
+theorem eq_sectionSchwartzKernelDistribution_iff {A : BundleTest J G W →L[ℝ] BundleTest I F V}
+    {K : BundleDistribution (I.prod J) (M × N) (ProjectiveTensor ℝ F (G →L[ℝ] ℝ))
+      (KernelCoeff J V W)} :
+    K = A.sectionSchwartzKernelDistribution ↔
+      ∀ φ t, K (φ.dualDensityProd t) = BundleDistribution.ofSection I F (⇑(A t)) φ := by
+  refine ⟨fun h ↦ h ▸ sectionSchwartzKernelDistribution_dualDensityProd A, fun h ↦ ?_⟩
+  refine (toUniformConvergenceCLM _ ℝ _).symm.injective (ext_dualDensityProd fun φ t ↦ ?_)
+  simp [h]
+
+/-- The kernel as a distributional section is additive in the operator. -/
+theorem sectionSchwartzKernelDistribution_add (A B : BundleTest J G W →L[ℝ] BundleTest I F V) :
+    (A + B).sectionSchwartzKernelDistribution =
+      A.sectionSchwartzKernelDistribution + B.sectionSchwartzKernelDistribution :=
+  (eq_sectionSchwartzKernelDistribution_iff.2 fun _ _ ↦ by simp).symm
+
+/-- The kernel as a distributional section is homogeneous in the operator. -/
+theorem sectionSchwartzKernelDistribution_smul (c : ℝ)
+    (A : BundleTest J G W →L[ℝ] BundleTest I F V) :
+    (c • A).sectionSchwartzKernelDistribution = c • A.sectionSchwartzKernelDistribution :=
+  (eq_sectionSchwartzKernelDistribution_iff.2 fun _ _ ↦ by simp).symm
+
+/-- The kernel of the zero operator is zero. -/
+@[simp]
+theorem sectionSchwartzKernelDistribution_zero :
+    (0 : BundleTest J G W →L[ℝ] BundleTest I F V).sectionSchwartzKernelDistribution = 0 := by
+  simpa using sectionSchwartzKernelDistribution_smul 0 (0 : BundleTest J G W →L[ℝ] BundleTest I F V)
+
+/-- The support of the kernel of `A` as a distributional section is the support of its Schwartz
+kernel on the tests of `Hom(V, |Λ|_M) ⊠ W`: the identification of the two spaces of kernel tests
+preserves supports. -/
+@[simp]
+theorem dsupport_sectionSchwartzKernelDistribution
+    (A : BundleTest J G W →L[ℝ] BundleTest I F V) :
+    dsupport A.sectionSchwartzKernelDistribution = dsupport A.sectionSchwartzKernel := by
+  have : ⇑A.sectionSchwartzKernelDistribution =
+      A.sectionSchwartzKernel ∘ (dualDensityExternalTensorEquiv I J F V G W).symm :=
+    funext (sectionSchwartzKernelDistribution_apply A)
+  rw [this]
+  exact dsupport_comp_of_surjective (dualDensityExternalTensorEquiv I J F V G W).symm.surjective
+    tsupport_dualDensityExternalTensorEquiv_symm
+
+end ContinuousLinearMap

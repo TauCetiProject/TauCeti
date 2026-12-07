@@ -66,18 +66,6 @@ variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
 
 local notation "𝒮" => homogeneousSubmodule k V
 
-/-- On the projective plane, twice the Euler characteristic of the `m`-th power of the
-hyperplane class is `(m + 1)(m + 2)`. -/
-private theorem two_mul_eulerCharBelow_zpow_twistingSheaf_one (hV : Module.finrank k V = 3)
-    (m : ℤ) :
-    2 * LineBundleClass.eulerCharBelow k
-        (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^ m) 3 =
-      (m + 1) * (m + 2) := by
-  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
-  rw [← lineBundleClass_twistingSheaf_eq_zpow k V, LineBundleClass.eulerCharBelow_mk]
-  exact (Module.finBasisOfFinrankEq k V hV).two_mul_eulerCharBelow_twistingSheaf_of_card_eq_three
-    (Fintype.card_fin 3) m
-
 /-- **The intersection form of the projective plane.** For the hyperplane class `h = [𝒪(1)]` of
 the projective plane `Proj (Sym V)`, with `V` of dimension three over `k`, the surface
 intersection number of `hᵃ` and `hᵇ` is `ab`. -/

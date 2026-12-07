@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Isotropic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Algebra.Group.Submonoid.Defs
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.Projectivization.Action

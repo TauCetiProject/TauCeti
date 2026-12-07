@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
@@ -33,8 +31,6 @@ functions.
 
 * `Complex.integral_sin_pow_mul_exp_mul_I`, `Complex.integral_sin_pow_mul_cos_mul`,
   `Complex.integral_sin_pow_mul_sin_mul`: the three moments.
-* `IntervalIntegrable.hasSum_integral_sin_pow_mul`: termwise integration over `[a, b]` of a
-  series in powers of `sin θ` against an integrable function.
 
 ## Implementation notes
 
@@ -47,11 +43,9 @@ integers the factor `(n + 2)² - ν²` is nonzero, so the moments follow by indu
 and `sin νθ` are the even and odd parts in `ν`, since the closed form without `e^{iπν/2}` is even
 in `ν`.
 
-The proofs are adapted from `integral_sinPow_mul_cos`, `integral_sinPow_mul_sin` and
-`hasSum_integral_sinPow` in `DLMF/Struve/AngerWeber/IntegralAndSeries.lean` of B. Braams'
-lean-DLMF (Apache-2.0), where the cosine and sine moments are proved separately; the termwise
-integration is generalized from continuous to integrable `g`, with the absolute summability of the
-coefficients derived instead of assumed.
+The proofs are adapted from `integral_sinPow_mul_cos` and `integral_sinPow_mul_sin` in
+`DLMF/Struve/AngerWeber/IntegralAndSeries.lean` of B. Braams'
+lean-DLMF (Apache-2.0), where the cosine and sine moments are proved separately.
 -/
 
 public section
@@ -272,35 +266,5 @@ theorem integral_sin_pow_mul_sin_mul (ν : ℂ) (n : ℕ) :
     integral_sin_pow_mul_exp_mul_I]
   linear_combination -(π * n ! / 2 ^ n / 2 *
     ((Gamma (1 + (n + ν) / 2))⁻¹ * (Gamma (1 + (n - ν) / 2))⁻¹)) * two_sin (π * ν / 2)
-
-/-- Termwise integration over `[a, b]` of a series in powers of `sin θ` against an integrable
-function `g`: if `f(θ) = ∑ₖ cₖ sin^{pₖ} θ` for every `θ` in `[a, b]`, then
-`∫ₐᵇ g f = ∑ₖ cₖ ∫ₐᵇ sin^{pₖ} θ g(θ) dθ`. The series converges unconditionally, hence absolutely,
-at a point `θ₀` of `[a, b]` where `|sin θ|` is largest, and `∑ₖ ‖cₖ‖ |sin θ₀|^{pₖ} ‖g‖` dominates
-it on `[a, b]`. -/
-theorem _root_.IntervalIntegrable.hasSum_integral_sin_pow_mul {g : ℝ → ℂ} {a b : ℝ}
-    (hg : IntervalIntegrable g volume a b) {c : ℕ → ℂ} (p : ℕ → ℕ) {f : ℝ → ℂ}
-    (hf : ∀ θ ∈ uIcc a b, HasSum (fun k => c k * (Real.sin θ : ℂ) ^ p k) (f θ)) :
-    HasSum (fun k => c k * ∫ θ in a..b, (Real.sin θ : ℂ) ^ p k * g θ)
-      (∫ θ in a..b, g θ * f θ) := by
-  obtain ⟨θ₀, hθ₀, hmax⟩ := isCompact_uIcc.exists_isMaxOn nonempty_uIcc
-    (Real.continuous_sin.abs.continuousOn (s := uIcc a b))
-  have hc : Summable fun k => ‖c k‖ * |Real.sin θ₀| ^ p k :=
-    (summable_norm_iff.2 (hf θ₀ hθ₀).summable).congr fun k => by
-      rw [norm_mul, norm_pow, norm_real, Real.norm_eq_abs]
-  simp_rw [← intervalIntegral.integral_const_mul]
-  refine intervalIntegral.hasSum_integral_of_dominated_convergence
-    (fun k θ => ‖c k‖ * |Real.sin θ₀| ^ p k * ‖g θ‖) (fun k => ?_)
-    (fun k => Filter.Eventually.of_forall fun θ hθ => ?_)
-    (Filter.Eventually.of_forall fun θ _ => hc.mul_right _) ?_
-    (Filter.Eventually.of_forall fun θ hθ =>
-      ((hf θ (uIoc_subset_uIcc hθ)).mul_left (g θ)).congr_fun fun k => by ring)
-  · exact (((hg.continuousOn_mul (by fun_prop : ContinuousOn
-      (fun θ : ℝ => (Real.sin θ : ℂ) ^ p k) (uIcc a b))).const_mul (c k)).def').1
-  · rw [norm_mul, norm_mul, norm_pow, norm_real, Real.norm_eq_abs, ← mul_assoc]
-    gcongr ‖c k‖ * ?_ ^ p k * ‖g θ‖
-    exact isMaxOn_iff.1 hmax θ (uIoc_subset_uIcc hθ)
-  · simp_rw [tsum_mul_right]
-    exact hg.norm.const_mul _
 
 end Complex

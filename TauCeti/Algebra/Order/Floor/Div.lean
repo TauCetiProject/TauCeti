@@ -27,6 +27,8 @@ ceiling division after subtracting a residue smaller than the divisor, and Hermi
   quotient.
 * `Nat.ceilDiv_eq_iff`: characterization of `a ⌈/⌉ b = c` for `0 < b`.
 * `Nat.ceilDiv_mul_sub_lt`: `(a ⌈/⌉ b) * b - a < b` for `0 < b`.
+* `Nat.add_ceilDiv_le`: ceiling division is subadditive in the numerator.
+* `Nat.mul_add_one_ceilDiv`: `(m * s + 1) ⌈/⌉ m = s + 1` for `0 < m`.
 * `Nat.ceilDiv_mul_sub_of_lt` evaluates a ceiling division after subtracting a residue
   smaller than the divisor.
 * `Nat.sum_range_sub_ceilDiv` is Hermite's identity in ceiling-division form:
@@ -76,6 +78,18 @@ theorem ceilDiv_eq_iff {a b c : ℕ} (hb : 0 < b) :
 `b`. -/
 theorem ceilDiv_mul_sub_lt {a b : ℕ} (hb : 0 < b) : (a ⌈/⌉ b) * b - a < b := by
   have := (le_ceilDiv_iff_mul_lt (a := a) hb).1 le_rfl
+  omega
+
+/-- Rounded-up division by `m` is subadditive in the numerator. -/
+theorem add_ceilDiv_le (i j m : ℕ) : (i + j) ⌈/⌉ m ≤ i ⌈/⌉ m + j ⌈/⌉ m := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp
+  rw [ceilDiv_le_iff_le_mul hm, mul_add]
+  exact add_le_add (le_smul_ceilDiv hm) (le_smul_ceilDiv hm)
+
+/-- For `0 < m`, rounding `(m * s + 1) / m` up gives `s + 1`. -/
+theorem mul_add_one_ceilDiv {m : ℕ} (hm : 0 < m) (s : ℕ) : (m * s + 1) ⌈/⌉ m = s + 1 := by
+  rw [ceilDiv_eq_iff hm, Nat.add_one_mul, Nat.mul_comm s m]
   omega
 
 /-- For `i < e`, rounding `(e * ρ - i) / e` up gives back `ρ`. -/

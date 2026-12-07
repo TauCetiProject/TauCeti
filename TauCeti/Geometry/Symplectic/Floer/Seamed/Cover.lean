@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.PathComponent
-public import TauCeti.AlgebraicTopology.Singular.MappingTorus.SeamedTorusClass
+public import TauCeti.AlgebraicTopology.Singular.MappingTorus.Seamed.TorusClass
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.AdditiveKer
 public import TauCeti.AlgebraicTopology.UniversalCover.Map
 

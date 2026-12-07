@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 public import TauCeti.Analysis.InnerProductSpace.Complexification
+public import TauCeti.Analysis.Sobolev.BesselPotential.Operator
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
@@ -35,6 +36,9 @@ Hilbert-space values with Plancherel's theorem transfer to any finite-dimensiona
   `L` to the values.
 * `BesselPotentialSpace.toDistribution_toDistr_postcomp`: as a distribution on an open set, `L u`
   is `L` applied to the values of `u`.
+* `BesselPotentialSpace.inclusion_postcomp`, `BesselPotentialSpace.inclusionLp_postcomp` and
+  `BesselPotentialSpace.lineDerivCLM_postcomp`: the operator induced by `L` commutes with the
+  inclusions `H^{s,p} ⊆ H^{r,p}` and `H^{s,p} ⊆ Lᵖ` and with directional derivatives.
 * `BesselPotentialSpace.sum_postcomp_toSpanSingleton_coord`: for a basis `(e_j)` of a
   finite-dimensional `F` with coordinate functionals `(c_j)`, every `u ∈ H^{s,p}(E, F)` is
   `∑ⱼ e_j (c_j u)`.
@@ -118,9 +122,30 @@ theorem toLp_postcomp (L : F →L[ℂ] G) (f : H^{s, p}(E, F)) :
 theorem postcomp_id : postcomp E s p (ContinuousLinearMap.id ℂ F) = ContinuousLinearMap.id ℂ _ :=
   ContinuousLinearMap.ext fun f ↦ ext <| by ext φ; simp
 
+/-- `L` commutes with the inclusion `H^{s,p} ⊆ H^{r,p}`. -/
+@[simp]
+theorem inclusion_postcomp {r : ℝ} (h : r ≤ s) (L : F →L[ℂ] G) (f : H^{s, p}(E, F)) :
+    inclusion h (postcomp E s p L f) = postcomp E r p L (inclusion h f) :=
+  ext <| by ext φ; simp
+
+/-- The `Lᵖ` function of `L f` is `L` applied to the values of the `Lᵖ` function of `f`. -/
+@[simp]
+theorem inclusionLp_postcomp (hs : 0 ≤ s) (L : F →L[ℂ] G) (f : H^{s, p}(E, F)) :
+    inclusionLp hs (postcomp E s p L f) = L.compLp (inclusionLp hs f) := by
+  rw [← toLp_inclusion, inclusion_postcomp, toLp_postcomp, toLp_inclusion]
+
 /-- The operator induced by `L` on `H^{s,p}` has norm at most `‖L‖`. -/
 theorem norm_postcomp_le (L : F →L[ℂ] G) : ‖postcomp E s p L‖ ≤ ‖L‖ :=
   LinearMap.mkContinuous_norm_le _ (norm_nonneg L) _
+
+/-- The operator induced by `L` commutes with the directional derivative `∂_v`. -/
+@[simp]
+theorem lineDerivCLM_postcomp {F' G' : Type*} [NormedAddCommGroup F'] [InnerProductSpace ℂ F']
+    [CompleteSpace F'] [NormedAddCommGroup G'] [InnerProductSpace ℂ G'] [CompleteSpace G']
+    (hp : 1 < p) (hp_top : p ≠ ∞) (v : E) (L : F' →L[ℂ] G') (f : H^{s + 1, p}(E, F')) :
+    lineDerivCLM hp hp_top v (postcomp E (s + 1) p L f) =
+      postcomp E s p L (lineDerivCLM hp hp_top v f) :=
+  ext <| by ext φ; simp
 
 /-- **Expansion in a basis of the values.** For a basis `(e_j)` of a finite-dimensional `F` with
 coordinate functionals `(c_j)`, every `u ∈ H^{s,p}(E, F)` is the sum `∑ⱼ e_j (c_j u)` of its

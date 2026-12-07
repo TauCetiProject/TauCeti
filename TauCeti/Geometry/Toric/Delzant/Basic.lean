@@ -186,6 +186,11 @@ theorem mem_facetPolyhedron {x : StrongDual ℝ V} :
     x ∈ facetPolyhedron i u c ↔ ∀ j, c j ≤ x (i (u j)) := by
   simp [facetPolyhedron]
 
+/-- The point `x` lies on the facet `j` exactly when `⟨x, u j⟩ = c j`. -/
+theorem mem_activeSet_facetPairing {x : StrongDual ℝ V} {j : ι} :
+    j ∈ activeSet (facetPairing i u) c x ↔ x (i (u j)) = c j := by
+  rw [mem_activeSet, facetPairing_apply]
+
 /-- The pairing with the `j`-th facet normal vanishes exactly when that normal maps to zero in
 `V`. -/
 @[simp]
@@ -194,6 +199,18 @@ theorem facetPairing_eq_zero_iff {j : ι} : facetPairing i u j = 0 ↔ i (u j) =
   · simpa using LinearMap.congr_fun h x
   · ext x
     simp [h]
+
+/-- The facets in `s`, active at `v`, pass through `v`. -/
+theorem apply_eq_of_coe_eq_activeSet {s : Finset ι} {v : StrongDual ℝ V}
+    (hs : (s : Set ι) = activeSet (facetPairing i u) c v) : ∀ j ∈ s, v (i (u j)) = c j :=
+  fun j hj ↦ by rwa [← Finset.mem_coe, hs, mem_activeSet, facetPairing_apply] at hj
+
+/-- If all the coordinates `⟨x, u j⟩ - c j`, `j ∈ s`, of `x` relative to the facets but the
+`j₀`-th vanish, their sum is the `j₀`-th. -/
+theorem sum_apply_sub_eq_single_of_mem {s : Finset ι} {x : StrongDual ℝ V} {j₀ : ι}
+    (hj₀ : j₀ ∈ s) (h : ∀ j ∈ s, j ≠ j₀ → x (i (u j)) = c j) :
+    ∑ j ∈ s, (x (i (u j)) - c j) = x (i (u j₀)) - c j₀ :=
+  Finset.sum_eq_single_of_mem j₀ hj₀ fun k hk hkj ↦ by rw [h k hk hkj, sub_self]
 
 theorem isSmoothVertex_def {x : StrongDual ℝ V} :
     IsSmoothVertex i u c x ↔
@@ -209,6 +226,13 @@ def IsSmoothVertex.basis {x : StrongDual ℝ V} (hx : IsSmoothVertex i u c x) :
 theorem IsSmoothVertex.basis_apply {x : StrongDual ℝ V} (hx : IsSmoothVertex i u c x)
     (j : activeSet (facetPairing i u) c x) : hx.basis j = u j :=
   Classical.choose_spec (isSmoothVertex_def.1 hx) j
+
+/-- In the basis of active normals at a smooth vertex, an active normal has a single coordinate,
+equal to `1`. -/
+@[simp]
+theorem IsSmoothVertex.basis_repr_self {x : StrongDual ℝ V} (hx : IsSmoothVertex i u c x)
+    (j : activeSet (facetPairing i u) c x) : hx.basis.repr (u j) = Finsupp.single j 1 := by
+  rw [← hx.basis_apply, Module.Basis.repr_self]
 
 /-- A point is a smooth vertex exactly when the active normals are linearly independent and
 generate the lattice. -/

@@ -46,6 +46,12 @@ equal (in particular, one is congruent to `1` only if it is `1`):
   `m`-th roots of unity with `v m = 1` and `v (x - y) < 1` are equal.
 * `Valuation.exists_monotone_mul`: for any `t : m → Rˣ` over a finite linear order `m`, there
   exists `d : m → Rˣ` such that both `i ↦ v (d i)` and `i ↦ v ((d * t) i)` are monotone.
+* `Valuation.map_pow_apply_of_forall_map_eq`, `Valuation.map_prod_range_pow_apply`: a
+  valuation-preserving ring endomorphism preserves `v` on every iterate `σ ^ l` and sends
+  `∏ l < p, (σ ^ l) x` to `v x ^ p`.
+* `Valuation.IsEquiv.monotone_valuation_comp_map_iff`,
+  `Valuation.IsEquiv.strictMono_valuation_comp_map_iff`: invariance of monotonicity and strict
+  monotonicity of valuation sequences under equivalent valuations.
 -/
 
 public section
@@ -159,6 +165,24 @@ theorem eq_of_pow_eq_one_of_sub_lt_one {R : Type*} [CommRing R] [NoZeroDivisors 
     _ = (x * y ^ (m - 1)) * y := (mul_assoc _ _ _).symm
     _ = y := by rw [h1, one_mul]
 
+/-- A valuation-preserving ring endomorphism preserves `v` on every iterate `σ ^ l`. -/
+theorem map_pow_apply_of_forall_map_eq {σ : R →+* R} (hv : ∀ x : R, v (σ x) = v x)
+    (l : ℕ) (x : R) : v ((σ ^ l) x) = v x := by
+  rw [RingHom.coe_pow]
+  induction l with
+  | zero => rfl
+  | succ l ih => rw [Function.iterate_succ_apply', hv, ih]
+
+/-- For a valuation-preserving ring endomorphism `σ : R →+* R` of a commutative ring, the
+valuation of the `p`-fold norm product `∏ l < p, (σ ^ l) x` is `v x ^ p`. -/
+theorem map_prod_range_pow_apply {R Γ₀ : Type*} [CommRing R]
+    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) {σ : R →+* R}
+    (hv : ∀ x : R, v (σ x) = v x) (p : ℕ) (x : R) :
+    v (∏ l ∈ Finset.range p, (σ ^ l) x) = v x ^ p := by
+  rw [map_prod,
+    Finset.prod_congr rfl fun l _ ↦ v.map_pow_apply_of_forall_map_eq hv l x,
+    Finset.prod_const, Finset.card_range]
+
 end Valuation
 
 namespace Valuation
@@ -207,5 +231,27 @@ theorem exists_monotone_mul {R Γ₀ m : Type*} [Ring R] [LinearOrderedCommGroup
       _ = v ((u ^ (e j : ℕ) * t j : Rˣ) : R) := by simp
 
 end Valuation
+
+namespace Valuation.IsEquiv
+
+variable {R S Γ₀ Γ₀' m : Type*} [Ring R] [Ring S]
+  [LinearOrderedCommMonoidWithZero Γ₀] [LinearOrderedCommMonoidWithZero Γ₀'] [Preorder m]
+  {v : Valuation R Γ₀} {w : Valuation S Γ₀'} {ι : R →+* S}
+
+/-- Under `ι : R →+* S` with `(w.comap ι).IsEquiv v`, `i ↦ w (ι (t i))` is monotone
+iff `i ↦ v (t i)` is monotone. -/
+theorem monotone_valuation_comp_map_iff (hι : (w.comap ι).IsEquiv v) {t : m → R} :
+    (Monotone fun i ↦ w (ι (t i))) ↔ Monotone fun i ↦ v (t i) := by
+  refine forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ ?_
+  simpa only [Valuation.comap_apply] using hι (t i) (t j)
+
+/-- Under `ι : R →+* S` with `(w.comap ι).IsEquiv v`, `i ↦ w (ι (t i))` is strictly increasing
+iff `i ↦ v (t i)` is strictly increasing. -/
+theorem strictMono_valuation_comp_map_iff (hι : (w.comap ι).IsEquiv v) {t : m → R} :
+    (StrictMono fun i ↦ w (ι (t i))) ↔ StrictMono fun i ↦ v (t i) := by
+  refine forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ ?_
+  simpa only [Valuation.comap_apply] using hι.lt_iff_lt (x := t i) (y := t j)
+
+end Valuation.IsEquiv
 
 end

@@ -59,6 +59,9 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
   order at most `N` are bounded by `C`, then `(1 + ‖w‖) ^ N ‖𝓕 f w‖ ≤ 2 ^ N C vol(S)`.
 * `TauCeti.norm_fourier_le_of_tsupport_subset`: the same bound when the derivatives are bounded by
   `C ⟨2π w⟩ ^ m` at the frequency `w`, in the form `‖𝓕 f w‖ ≤ C' ⟨w⟩ ^ (|m| - N)`.
+* `TauCeti.exists_norm_fourier_le_of_tsupport_subset`: for a family `f i w` with closed supports
+  in one set of finite volume and derivatives of every order bounded by `B_p ⟨2π w⟩ ^ m`, the
+  uniform bound `‖𝓕 (f i w) w‖ ≤ C ⟨w⟩ ^ (-r)` with `r` larger than the dimension.
 * `TauCeti.fourier_fderiv_apply`: the Fourier transform of the directional derivative `∂_v f` of an
   integrable differentiable function with integrable derivative is `2πi ⟪w, v⟫ 𝓕 f w`.
 * `TauCeti.integral_exp_smul_eq_fourier`: the integral `∫ exp(-i ⟪v, ξ⟫) f v dv` in angular
@@ -299,6 +302,36 @@ theorem norm_fourier_le_of_tsupport_subset {N : ℕ} (hf : ContDiff ℝ N f) {S 
     _ = 2 ^ N * C * volume.real S * (2 * π) ^ |m| *
           ((1 + ‖w‖ ^ 2) ^ (|m| / 2) * (1 + ‖w‖ ^ 2) ^ (-(N : ℝ) / 2)) := by ring
     _ = _ := by rw [hsplit]
+
+open MeasureTheory Real in
+/-- **Uniform Fourier decay of a family.** Let `f i w` be smooth functions with closed supports in
+a set `S` of finite outer volume, indexed by `i` and a frequency `w`. If for every order `p` their
+derivatives of order `p` are bounded on `S` by `B_p ⟨2π w⟩ ^ m`, uniformly in `i` and `w`, then
+their Fourier transforms at `w` are bounded by `C ⟨w⟩ ^ (-r)`, uniformly in `i`, for some `r`
+larger than the dimension, so that the bound is integrable in `w`. -/
+theorem exists_norm_fourier_le_of_tsupport_subset {ι : Type*} {f : ι → V → V → E}
+    (hf : ∀ i w, ContDiff ℝ ∞ (f i w)) {S : Set V} (hS : volume S ≠ ⊤)
+    (hfS : ∀ i w, tsupport (f i w) ⊆ S) {m : ℝ}
+    (hB : ∀ p : ℕ, ∃ B : ℝ, ∀ i w, ∀ x ∈ S,
+      ‖iteratedFDeriv ℝ p (f i w) x‖ ≤ B * (1 + ‖(2 * π) • w‖ ^ 2) ^ (m / 2)) :
+    ∃ C r : ℝ, (Module.finrank ℝ V : ℝ) < r ∧ ∀ i w,
+      ‖𝓕 (f i w) w‖ ≤ C * (1 + ‖w‖ ^ 2) ^ (-r / 2) := by
+  choose B hB using hB
+  set N : ℕ := ⌈|m|⌉₊ + Module.finrank ℝ V + 1
+  set B' := ∑ p ∈ Finset.range (N + 1), max (B p) 0
+  refine ⟨2 ^ N * B' * volume.real S * (2 * π) ^ |m|, N - |m|, ?_, fun i w ↦ ?_⟩
+  · simp only [N]
+    push_cast
+    linarith [Nat.le_ceil |m|]
+  refine norm_fourier_le_of_tsupport_subset ((hf i w).of_le (by exact_mod_cast le_top)) hS
+    (hfS i w) w fun p hp x ↦ ?_
+  by_cases hx : x ∈ S
+  · exact (hB p i w x hx).trans (mul_le_mul_of_nonneg_right ((le_max_left _ 0).trans
+      (Finset.single_le_sum (f := fun p ↦ max (B p) 0) (fun _ _ ↦ le_max_right _ _)
+        (Finset.mem_range.2 (Nat.lt_succ_of_le hp)))) (by positivity))
+  · rw [image_eq_zero_of_notMem_tsupport fun h ↦
+      hx (hfS i w (tsupport_iteratedFDeriv_subset p h)), norm_zero]
+    exact mul_nonneg (Finset.sum_nonneg fun p _ ↦ le_max_right _ _) (by positivity)
 
 open MeasureTheory Real in
 open scoped RealInnerProductSpace in

@@ -49,9 +49,10 @@ charts of `M`. Then the whole-end theorem for spheres with moving input ends
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds.Closed`) applies.
 
 The bubbles at the points of `Z` are in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Bubble`. The convergence
-of the ends of the sequence to the Floer cylinders breaking off there, and the long-neck ends
-`L → ∞`, are not treated here.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Bubble`, and the
+convergence of the ends of the sequence to the Floer cylinders breaking off there in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Breaking`. The long-neck
+ends `L → ∞` are not treated here.
 
 ## Main results
 
@@ -91,29 +92,6 @@ open TauCeti.Complex (realChart)
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
 open Floer
-
-/-- Beyond the height `2` on the input end `i`, read through its end lift, the associativity
-family is `H_i(t) dt`. -/
-private theorem associativityPerturbation_cylindricalEndLift_of_two_le {M : Type*}
-    {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ} {L : ℝ} (hL : 2 < L) (τ : ℝ) {i : Fin 3}
-    (hH : Periodic (H i) 1) {z : ℂ} (hz : 2 ≤ z.re) (x : M) (w : ℂ) :
-    associativityPerturbation H Hout G G' L τ
-        (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
-          associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) x
-        (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i *
-          (deriv zero.cylindricalEndLift z * w)) = w.im * H i z.im x := by
-  rw [associativityPerturbation_cylindricalEndLift_of_pos hL τ hH (by linarith) x w,
-    Real.smoothTransition.one_of_one_le (by linarith), one_mul]
-
-/-- Beyond the height `2` on the output end, read through its end lift, the associativity family
-is `Hout(t) dt`. -/
-private theorem associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two {M : Type*}
-    {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ} {L : ℝ} (hL : 2 < L) (τ : ℝ)
-    (hHout : Periodic Hout 1) {z : ℂ} (hz : z.re ≤ -2) (x : M) (w : ℂ) :
-    associativityPerturbation H Hout G G' L τ (inf.cylindricalEndLift z) x
-        (deriv inf.cylindricalEndLift z * w) = w.im * Hout z.im x := by
-  rw [associativityPerturbation_cylindricalEndLift_inf_of_le hL τ hHout (by linarith) x w,
-    Real.smoothTransition.one_of_one_le (by linarith), one_mul]
 
 variable {E E' M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace E'] {I : ModelWithCorners ℝ E E'} [I.Boundaryless] [TopologicalSpace M]
@@ -356,12 +334,6 @@ theorem exists_pos_forall_mem_periodicSolutions_tendstoUniformly_subseq_associat
             zero.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x k i t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xout k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x
-            Complex.I) (u k))
-        {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-          associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i}) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ))
@@ -447,9 +419,9 @@ theorem exists_pos_forall_mem_periodicSolutions_tendstoUniformly_subseq_associat
     hω.exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_associativityPerturbation
       hH hHs hHout hHouts hG hGs hG' hG's hB hBout hBG hBG' hL hC hW hCW hJ hJt hJc hJe hJe' he
       he_inj
-  refine ⟨δ, hδ, fun τ u x xout A hτC hu hfl hx hxout hint hint' hA ↦ ?_⟩
+  refine ⟨δ, hδ, fun τ u x xout A hτC hu hfl hx hxout hint' hA ↦ ?_⟩
   obtain ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hder, hvfl, hvint, hm, hmass,
-    hEv⟩ := h hτC hu hfl hx hxout hint hint' hA
+    hEv⟩ := h hτC hu hfl hx hxout hint' hA
   refine ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hder, hvfl, hvint, hm, hmass,
     hEv, ?_⟩
   -- The structures at `τ₀` are uniformly tame over the compact subsets of the plane minus the
@@ -528,12 +500,6 @@ theorem
             zero.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x k i t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xout k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x
-            Complex.I) (u k))
-        {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-          associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i}) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ))
@@ -618,9 +584,9 @@ theorem
       hH (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG hGs hG' hG's
       hB hBout hBG hBG' hL hC hW hCW
       (fun α ↦ (hJ α).of_le (by norm_num)) hJt hJc hJe hJe' he he_inj
-  refine ⟨δ, hδ, fun τ u x xout A hτC hu hfl hx hxout hint hint' hA ↦ ?_⟩
+  refine ⟨δ, hδ, fun τ u x xout A hτC hu hfl hx hxout hint' hA ↦ ?_⟩
   obtain ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hder, hvfl, hvint, hm, hmass,
-    hEv⟩ := h hτC hu hfl hx hxout hint hint' hA
+    hEv⟩ := h hτC hu hfl hx hxout hint' hA
   refine ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hder, hvfl, hvint, hm, hmass,
     hEv, ?_⟩
   -- The structures at `τ₀` are `C³` in the charts over the plane minus the punctures of `τ₀`, and

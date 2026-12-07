@@ -11,8 +11,8 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
-public import TauCeti.LinearAlgebra.Prod
-import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import TauCeti.LinearAlgebra.Prod.Shear
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.Algebra.Group.Semiconj
 
@@ -33,6 +33,8 @@ The block upper triangular endomorphism `Module.End.blockTriangular a b x` of `V
 
 * `Module.End.invtRestrict g hW`, `Module.End.invtQuot g hW`: the endomorphisms that `g` induces on
   a `g`-invariant submodule `W` and on `M ⧸ W`.
+* `Module.End.invtSubmoduleEquiv e he`: bijection between `g₁.invtSubmodule` and
+  `g₂.invtSubmodule` induced by an intertwining semilinear equivalence `e`.
 
 ## Main results
 
@@ -237,5 +239,42 @@ theorem exists_sylvester_eq {g T : Module.End k V} {C : Submodule k V}
   simpa [Y] using LinearMap.congr_fun hY v
 
 end Sylvester
+
+/-- A `σ`-semilinear equivalence intertwining `g₁` and `g₂` induces a bijection between their
+invariant submodules via `Submodule.orderIsoMapComap`. -/
+def invtSubmoduleEquiv {R₁ R₂ : Type*} [Semiring R₁] [Semiring R₂]
+    {σ : R₁ →+* R₂} {σ' : R₂ →+* R₁} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
+    {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module R₁ V₁] [AddCommMonoid V₂] [Module R₂ V₂]
+    {g₁ : Module.End R₁ V₁} {g₂ : Module.End R₂ V₂}
+    (e : V₁ ≃ₛₗ[σ] V₂) (he : ∀ x, e (g₁ x) = g₂ (e x)) :
+    g₁.invtSubmodule ≃ g₂.invtSubmodule :=
+  (Submodule.orderIsoMapComap e).toEquiv.subtypeEquiv fun W ↦ by
+    constructor
+    · rintro hW _ ⟨x, hx, rfl⟩
+      exact ⟨g₁ x, hW hx, he x⟩
+    · intro hW x hx
+      obtain ⟨y, hy, hyx⟩ := hW ⟨x, hx, rfl⟩
+      have hgy : g₁ x = y := e.injective (by simpa [he x] using hyx.symm)
+      simpa [hgy] using hy
+
+/-- The underlying submodule of `Module.End.invtSubmoduleEquiv e he W` is
+`W.val.map e.toLinearMap`. -/
+@[simp]
+theorem invtSubmoduleEquiv_apply {R₁ R₂ : Type*} [Semiring R₁] [Semiring R₂]
+    {σ : R₁ →+* R₂} {σ' : R₂ →+* R₁} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
+    {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module R₁ V₁] [AddCommMonoid V₂] [Module R₂ V₂]
+    {g₁ : Module.End R₁ V₁} {g₂ : Module.End R₂ V₂}
+    (e : V₁ ≃ₛₗ[σ] V₂) (he : ∀ x, e (g₁ x) = g₂ (e x)) (W : g₁.invtSubmodule) :
+    (invtSubmoduleEquiv e he W).val = W.val.map e.toLinearMap := (rfl)
+
+/-- The underlying submodule of `(Module.End.invtSubmoduleEquiv e he).symm W` is
+`W.val.comap e.toLinearMap`. -/
+@[simp]
+theorem invtSubmoduleEquiv_symm_apply {R₁ R₂ : Type*} [Semiring R₁] [Semiring R₂]
+    {σ : R₁ →+* R₂} {σ' : R₂ →+* R₁} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
+    {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module R₁ V₁] [AddCommMonoid V₂] [Module R₂ V₂]
+    {g₁ : Module.End R₁ V₁} {g₂ : Module.End R₂ V₂}
+    (e : V₁ ≃ₛₗ[σ] V₂) (he : ∀ x, e (g₁ x) = g₂ (e x)) (W : g₂.invtSubmodule) :
+    ((invtSubmoduleEquiv e he).symm W).val = W.val.comap e.toLinearMap := (rfl)
 
 end Module.End

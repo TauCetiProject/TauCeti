@@ -45,22 +45,11 @@ at `Q` the behaviour of `f` at `Q + P`. -/
 theorem translation_smul_pointEquivDegreeOnePlace (P Q : W.Point) :
     translation W (Point.equivBaseChangeSelf W P) • (pointEquivDegreeOnePlace W Q).val =
       (pointEquivDegreeOnePlace W (Q - P)).val := by
-  set σ := translation W (Point.equivBaseChangeSelf W P)
-  set v := pointEquivDegreeOnePlace W Q
-  -- `σ • v` is the place of some point `R`, read off the reduction of the generic point
-  have hdeg : (σ • v.val).degree = 1 := (Place.degree_smul σ v.val).trans v.property
-  set R := (pointEquivDegreeOnePlace W).symm ⟨σ • v.val, hdeg⟩ with hR
-  suffices R = Q - P by rw [← this, hR, Equiv.apply_symm_apply]
-  apply (Point.equivBaseChangeSelf W).injective
-  -- the generic point is the image under `σ` of its translate by `-P`
-  have hgen : genericPoint W = Point.map (σ : W.FunctionField →ₐ[F] W.FunctionField)
-      (translatedGenericPoint W (-Point.equivBaseChangeSelf W P)) := by
-    rw [map_translation_translatedGenericPoint, neg_add_cancel,
-      translatedGenericPoint_zero]
-  rw [← reductionOfDegreeEqOne_genericPoint W R, hR, Equiv.apply_symm_apply, hgen,
-    reductionOfDegreeEqOne_smul_map W σ v.property, translatedGenericPoint_def, map_add,
-    reductionOfDegreeEqOne_genericPoint, reductionOfDegreeEqOne_baseChange, map_sub,
-    sub_eq_add_neg]
+  refine W.smul_pointEquivDegreeOnePlace_eq_of_reduction _ Q (Q - P)
+    (A := translatedGenericPoint W (-Point.equivBaseChangeSelf W P)) ?_ ?_
+  · rw [map_translation_translatedGenericPoint, neg_add_cancel, translatedGenericPoint_zero]
+  · rw [translatedGenericPoint_def, map_add, reductionOfDegreeEqOne_genericPoint,
+      reductionOfDegreeEqOne_baseChange, map_sub, sub_eq_add_neg]
 
 variable {W} in
 /-- At infinity, a translated function has the same valuation as the original function at

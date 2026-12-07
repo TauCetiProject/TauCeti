@@ -319,13 +319,14 @@ section Bilinear
 variable {V₁ V₂ W : Type*} [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [NormedAddCommGroup V₂]
   [NormedSpace ℝ V₂] [NormedAddCommGroup W] [NormedSpace ℝ W] {P₁ : X →L[ℝ] V₁} {P₂ : X →L[ℝ] V₂}
 
-/-- **Convergence of a bilinear Duhamel integral in `L^q`.** Let `2 < q` and let `P₁`, `P₂` be
-continuous linear maps with `‖S t (B x y)‖ ≤ C t ^ (-(1 - 1 / q)) ‖P₁ x‖ ‖P₂ y‖` for `t > 0`. For
-`u, v ∈ L^q(0, T)` the integral `∫ s in 0..t, S (t - s) (B (u s) (v s))` converges for almost
-every `t ∈ (0, T)`. -/
-theorem ae_intervalIntegrable_clm_apply_bilin (hq : 2 < q)
+/-- **Convergence of a bilinear Duhamel integral in `L^q`.** Let `2 < q`, let `S` take values in
+the operators from `Y` to any normed space, and let `P₁`, `P₂` be continuous linear maps with
+`‖S t (B x y)‖ ≤ C t ^ (-(1 - 1 / q)) ‖P₁ x‖ ‖P₂ y‖` for `t ∈ (0, T)`. For `u, v ∈ L^q(0, T)` the
+integral `∫ s in 0..t, S (t - s) (B (u s) (v s))` converges for almost every `t ∈ (0, T)`. -/
+theorem ae_intervalIntegrable_clm_apply_bilin {S : ℝ → Y →L[ℝ] W} (hq : 2 < q)
     (hS : ∀ y, ContinuousOn (S · y) (Ioi 0))
-    (h : ∀ t, 0 < t → ∀ x y, ‖S t (B x y)‖ ≤ C * t ^ (-(1 - (q : ℝ)⁻¹)) * (‖P₁ x‖ * ‖P₂ y‖))
+    (h : ∀ t ∈ Ioo 0 T, ∀ x y,
+      ‖S t (B x y)‖ ≤ C * t ^ (-(1 - (q : ℝ)⁻¹)) * (‖P₁ x‖ * ‖P₂ y‖))
     (hu : MemLp u q (volume.restrict (Ioo 0 T))) (hv : MemLp v q (volume.restrict (Ioo 0 T))) :
     ∀ᵐ t ∂volume.restrict (Ioo 0 T),
       IntervalIntegrable (fun s ↦ S (t - s) (B (u s) (v s))) volume 0 t := by
@@ -342,7 +343,8 @@ theorem ae_intervalIntegrable_clm_apply_bilin (hq : 2 < q)
   refine ⟨aestronglyMeasurable_clm_apply_sub hS
     (B.aestronglyMeasurable_comp₂ (hu.aestronglyMeasurable.mono_measure hμ)
       (hv.aestronglyMeasurable.mono_measure hμ)), ?_⟩
-  exact (setLIntegral_enorm_le_of_norm_le fun s hs ↦ h _ (sub_pos.2 hs.2) _ _).trans_lt
+  exact (setLIntegral_enorm_le_of_norm_le fun s hs ↦
+    h _ ⟨sub_pos.2 hs.2, by linarith [hs.1, htT.2]⟩ _ _).trans_lt
     (ENNReal.mul_lt_top ENNReal.coe_lt_top ht)
 
 /-- **The bilinear estimate in `L^q`.** Let `2 < q` and let `P`, `P₁`, `P₂` be continuous linear
@@ -424,7 +426,7 @@ theorem ae_eq_of_ae_eq_add_integral_clm_apply_bilin (hq : 2 < q)
     sub_eq_zero.1 ht
   have hint {x y : ℝ → X} (hx : MemLp x q (volume.restrict (Ioo 0 T)))
       (hy : MemLp y q (volume.restrict (Ioo 0 T))) := ae_intervalIntegrable_clm_apply_bilin
-    (P₁ := .id ℝ X) (P₂ := .id ℝ X) hq hS hSB hx hy
+    (P₁ := .id ℝ X) (P₂ := .id ℝ X) hq hS (fun t ht ↦ hSB t ht.1) hx hy
   filter_upwards [hu_eq, hv_eq, hint hu hu, hint hv hv, ae_restrict_mem measurableSet_Ioo]
     with t hut hvt huu hvv ht
   -- `B u u - B v v = B u (u - v) + B (u - v) v`.
@@ -481,7 +483,7 @@ theorem eLpNorm_clm_sub_le_of_ae_eq_add_integral_clm_apply_bilin {W : Type*}
   set μ := volume.restrict (Ioo 0 T)
   set κ := duhamelConst q * C * (eLpNorm (fun t ↦ D (u t)) q μ + eLpNorm (fun t ↦ D (v t)) q μ)
   have hint {x y : ℝ → X} (hx : MemLp x q μ) (hy : MemLp y q μ) :=
-    ae_intervalIntegrable_clm_apply_bilin (P₂ := .id ℝ X) hq hS hl hx hy
+    ae_intervalIntegrable_clm_apply_bilin (P₂ := .id ℝ X) hq hS (fun t ht ↦ hl t ht.1) hx hy
   -- `u - v = (U - V) + ∫ S (B u (u - v)) + ∫ S (B (u - v) v)`, since `B` is bilinear.
   have hdiff : (fun t ↦ P (u t - v t)) =ᵐ[μ] fun t ↦ P (U t - V t) +
       (P (∫ s in 0..t, S (t - s) (B (u s) (u s - v s))) +
@@ -559,8 +561,8 @@ private theorem exists_duhamel_bilin_Lp (T : ℝ) [Fact (1 ≤ (q : ℝ≥0∞))
         fun t ↦ ∫ s in 0..t, S (t - s) (B (w s) (z s)) := by
   set μ := volume.restrict (Ioo 0 T)
   have hmem (w z : Lp X q μ) := memLp_integral_clm_apply_bilin hq hS hl (Lp.memLp w) (Lp.memLp z)
-  have hint (w z : Lp X q μ) := ae_intervalIntegrable_clm_apply_bilin (P₂ := .id ℝ X) hq hS hl
-    (Lp.memLp w) (Lp.memLp z)
+  have hint (w z : Lp X q μ) := ae_intervalIntegrable_clm_apply_bilin (P₂ := .id ℝ X) hq hS
+    (fun t ht ↦ hl t ht.1) (Lp.memLp w) (Lp.memLp z)
   -- Linearity in each argument holds for the integrands, hence for the integrals.
   have hlin {w z w₁ z₁ w₂ z₂ : Lp X q μ} (a b : ℝ)
       (h : ∀ᵐ s ∂μ, B (w s) (z s) = a • B (w₁ s) (z₁ s) + b • B (w₂ s) (z₂ s)) :

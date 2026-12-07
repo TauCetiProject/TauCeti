@@ -6,25 +6,61 @@ Authors: Codex
 module
 
 public import TauCeti.Data.Fin.Tuple.OrderStatistic
+public import TauCeti.Data.Fin.Tuple.Rank
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.UniformOn
+import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.MeasureTheory.MeasurableSpace.Sort
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Distributions.OrderStatistic.Joint
 
 /-!
-# Ranks of an atomless i.i.d. sample
+# Ranks of an i.i.d. sample with null singletons
 
 The sorting permutation and the sorted tuple have a product joint law. Each permutation
 labels a chamber that contributes the same measure to the sorted tuple. The resulting uniform
-permutation lists the original indices in increasing order of their observations. Its inverse
-assigns the rank to each original index.
+permutation lists the original indices in increasing order of their observations. For a sample
+with distinct entries its inverse gives the zero-based position of each original index in the
+sorted sample, and the rank is that position plus one.
+
+For the rank vector `TauCeti.rank` this gives the law of the ranks. For a σ-finite measure with
+null singletons, the product measure of the event that the ranks are a given permutation shifted
+by one and the sorted sample lies in a set `A` is `(n!)⁻¹` times that of the event that the sorted
+sample lies in `A`; for a probability measure this says that the ranks are uniform on the
+permutations shifted by one and independent of the sorted sample. For a symmetric probability law
+with null singletons on a linearly ordered additive group, the signs of the observations are
+moreover independent fair coin flips, independent of the absolute ranks `TauCeti.absRank`, which are
+also uniform on the permutations shifted by one, because flipping the signs of some coordinates
+preserves the law of the sample and its absolute ranks.
+
+## Main results
+
+* `TauCeti.map_prod_sort_orderStatistics_pi` — the sorting permutation and the sorted sample are
+  independent, with the uniform law on the permutations;
+* `MeasureTheory.Measure.measure_rank_eq_perm` — the law of the ranks: for a σ-finite measure
+  with null singletons, the event that the ranks are `σ + 1` and the sorted sample lies in a set
+  `A` has `(n!)⁻¹` times the mass of the event that the sorted sample lies in `A`;
+* `MeasureTheory.Measure.ae_exists_perm_rank_eq`, `MeasureTheory.Measure.ae_exists_perm_absRank_eq`
+  — almost surely the ranks, and the absolute ranks, are a permutation shifted by one;
+* `MeasureTheory.Measure.measure_absRank_eq_perm` — the absolute ranks of a sample from a
+  probability law with null singletons are uniform on the permutations shifted by one;
+* `MeasureTheory.Measure.measure_signs_absRank_eq` — for a symmetric probability law with null
+  singletons, every sign
+  vector and every absolute-rank permutation, shifted by one, together have probability
+  `(2ⁿ n!)⁻¹`.
 
 ## References
 
 * D. R. Cox and D. V. Hinkley, *Theoretical Statistics*, Chapman and Hall, 1974, Example 2.11.
+* A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998, Lemmas 13.1
+  and 13.17.
 -/
 
 public section
@@ -33,6 +69,8 @@ open MeasureTheory ProbabilityTheory Set Function
 open scoped ENNReal
 
 namespace TauCeti
+
+section SortingPermutation
 
 variable {α : Type*} [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
   [SecondCountableTopology α] [MeasurableSpace α] [BorelSpace α]
@@ -45,9 +83,8 @@ theorem map_orderStatistics_pi_restrict_sort_eq (σ : Equiv.Perm (Fin n)) :
         (fun x i ↦ orderStatistic i x) =
       (n.factorial : ℝ≥0∞)⁻¹ •
         (Measure.pi fun _ : Fin n ↦ P).map (fun x i ↦ orderStatistic i x) := by
-  have hinj : ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ P), Injective x := by
-    simpa only [Measure.infinitePi_eq_pi] using
-      (Probability.ae_injective_infinitePi (fun _ : Fin n ↦ P))
+  have hinj : ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ P), Injective x :=
+    Probability.ae_injective_pi fun _ ↦ P
   have hsets : {x : Fin n → α | Tuple.sort x = σ} =ᵐ[Measure.pi fun _ : Fin n ↦ P]
       {x | StrictMono (x ∘ σ)} := by
     filter_upwards [hinj] with x hx
@@ -64,7 +101,7 @@ theorem measureReal_sort_eq_inter_preimage_orderStatistics (σ : Equiv.Perm (Fin
       ({x | Tuple.sort x = σ} ∩ (fun x i ↦ orderStatistic i x) ⁻¹' B) =
     ((n.factorial : ℝ)⁻¹) *
       (Measure.pi fun _ : Fin n ↦ P).real ((fun x i ↦ orderStatistic i x) ⁻¹' B) := by
-  have hS := Measurable.of_eval (fun i : Fin n ↦ measurable_orderStatistic (α := α) i)
+  have hS := measurable_orderStatistics (α := α) (n := n)
   have h := congrArg (fun μ : Measure (Fin n → α) ↦ μ.real B)
     (map_orderStatistics_pi_restrict_sort_eq (P := P) σ)
   simpa [map_measureReal_apply hS hB, measureReal_restrict_apply (hS hB), inter_comm] using h
@@ -81,7 +118,7 @@ theorem map_prod_sort_orderStatistics_pi :
   let S : (Fin n → α) → Fin n → α := fun x i ↦ orderStatistic i x
   let J := ρ.map (fun x ↦ (Tuple.sort x, S x))
   let Q : Measure (Equiv.Perm (Fin n) × (Fin n → α)) := (uniformOn univ).prod (ρ.map S)
-  have hS : Measurable S := Measurable.of_eval measurable_orderStatistic
+  have hS : Measurable S := measurable_orderStatistics
   have hJ : Measurable (fun x ↦ (Tuple.sort x, S x)) := Tuple.measurable_sort.prodMk hS
   refine Measure.ext_prod fun {A B} hA hB ↦ ?_
   -- For a fixed B, the two measures on permutations agree at every singleton.
@@ -102,11 +139,12 @@ theorem map_prod_sort_orderStatistics_pi :
   simpa only [Measure.map_fst_restrict_prod_apply _ _ _ hA, inter_univ] using
     congrArg (fun μ : Measure (Equiv.Perm (Fin n)) ↦ μ A) hsections
 
-/-- The sorting permutation of an atomless i.i.d. sample is uniformly distributed. -/
+/-- The sorting permutation of an i.i.d. sample from a law with null singletons is uniformly
+distributed. -/
 theorem map_sort_pi_eq_uniformOn :
     (Measure.pi fun _ : Fin n ↦ P).map Tuple.sort =
       (uniformOn univ : Measure (Equiv.Perm (Fin n))) := by
-  have hS := Measurable.of_eval (fun i : Fin n ↦ measurable_orderStatistic (α := α) i)
+  have hS := measurable_orderStatistics (α := α) (n := n)
   have h := congrArg (Measure.map Prod.fst) (map_prod_sort_orderStatistics_pi (P := P) (n := n))
   have : IsProbabilityMeasure ((Measure.pi fun _ : Fin n ↦ P).map
       (fun x i ↦ orderStatistic i x)) :=
@@ -114,13 +152,214 @@ theorem map_sort_pi_eq_uniformOn :
   simpa [Measure.map_map measurable_fst (Tuple.measurable_sort.prodMk hS), Function.comp_def]
     using h
 
-/-- The sorting permutation is independent of the ordered observations in an atomless
-i.i.d. sample. -/
+/-- The sorting permutation is independent of the ordered observations in an i.i.d. sample from
+a law with null singletons. -/
 theorem indepFun_sort_orderStatistics_pi :
     IndepFun Tuple.sort (fun x i ↦ orderStatistic i x) (Measure.pi fun _ : Fin n ↦ P) := by
-  have hS := Measurable.of_eval (fun i : Fin n ↦ measurable_orderStatistic (α := α) i)
+  have hS := measurable_orderStatistics (α := α) (n := n)
   rw [indepFun_iff_map_prod_eq_prod_map_map Tuple.measurable_sort.aemeasurable hS.aemeasurable,
     map_sort_pi_eq_uniformOn]
   exact map_prod_sort_orderStatistics_pi
+
+end SortingPermutation
+
+section Rank
+
+section MeasurableEq
+
+variable {α : Type*} [LinearOrder α] [MeasurableSpace α] [MeasurableEq α] {n : ℕ}
+
+/-- Almost every i.i.d. sample from a σ-finite measure with null singletons has a rank vector
+that is a permutation shifted by one. -/
+theorem _root_.MeasureTheory.Measure.ae_exists_perm_rank_eq (P : Measure α) [SigmaFinite P]
+    [NullSingletonClass P] :
+    ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ P), ∃ σ : Equiv.Perm (Fin n),
+      ∀ i, rank x i = (σ i : ℕ) + 1 := by
+  filter_upwards [Probability.ae_injective_pi fun _ : Fin n ↦ P] with x hx
+  exact ⟨(Tuple.sort x).symm, fun i ↦ rank_eq_sort_symm_add_one x i fun _ h ↦ hx h⟩
+
+end MeasurableEq
+
+variable {α : Type*} [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
+  [SecondCountableTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] {n : ℕ}
+
+/-- **The law of the ranks.** For a σ-finite measure `P` with null singletons, every permutation
+`σ` and every set `A` of sorted tuples, the product measure of the event that the ranks of the
+sample are `σ + 1` and the sorted sample `x ∘ Tuple.sort x` lies in `A` is `(n!)⁻¹` times the
+product measure of the event that the sorted sample lies in `A`. When `P` is a probability
+measure, this says that the rank vector of an i.i.d. sample is uniform on the permutations,
+shifted by one, and independent of the sorted sample; with `A = univ`, the rank vector takes each
+permutation, shifted by one, with probability `(n!)⁻¹`. -/
+theorem _root_.MeasureTheory.Measure.measure_rank_eq_perm (P : Measure α) [SigmaFinite P]
+    [NullSingletonClass P] (σ : Equiv.Perm (Fin n)) (A : Set (Fin n → α)) :
+    (Measure.pi fun _ : Fin n ↦ P)
+        {x | (∀ i, rank x i = (σ i : ℕ) + 1) ∧ (fun i ↦ x (Tuple.sort x i)) ∈ A} =
+      ((n.factorial : ℝ≥0∞))⁻¹ *
+        (Measure.pi fun _ : Fin n ↦ P) {x | (fun i ↦ x (Tuple.sort x i)) ∈ A} := by
+  set ρ := Measure.pi fun _ : Fin n ↦ P
+  set X : Set (Fin n → α) := {x | (fun i ↦ x (Tuple.sort x i)) ∈ A}
+  let C : Equiv.Perm (Fin n) → Set (Fin n → α) := fun τ ↦ {x | StrictMono (x ∘ τ)}
+  have hinj : ∀ᵐ x ∂ρ, Injective x := Probability.ae_injective_pi fun _ ↦ P
+  -- A coordinate permutation preserves `ρ` and the sorted sample, and moves the chambers, so
+  -- every chamber meets `X` in the same mass.
+  have hcell (τ : Equiv.Perm (Fin n)) : ρ (X ∩ C τ) = ρ (X ∩ C 1) := by
+    let e := MeasurableEquiv.piCongrLeft (fun _ : Fin n ↦ α) τ.symm
+    have he (x : Fin n → α) : e x = x ∘ τ := by
+      funext i
+      simp [e, MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply]
+    have hpre : e ⁻¹' (X ∩ C 1) = X ∩ C τ := by
+      ext x
+      simp only [mem_preimage, he, X, C, mem_inter_iff, mem_ofPred_eq, Equiv.Perm.coe_one,
+        comp_id]
+      refine and_congr_left' (iff_of_eq (congrArg (· ∈ A) (funext fun i ↦ ?_)))
+      simpa only [orderStatistic_def] using orderStatistic_comp_perm i x τ
+    rw [← hpre, (measurePreserving_piCongrLeft (fun _ : Fin n ↦ P) τ.symm).measure_preimage_equiv]
+  -- Splitting `ρ` along the strictly increasing chambers gives `n!` copies of one chamber.
+  have hsplit : ρ X = n.factorial * ρ (X ∩ C 1) := by
+    calc ρ X = (Measure.sum fun τ : Equiv.Perm (Fin n) ↦ ρ.restrict (C τ)) X :=
+          congrArg (· X) (Probability.eq_sum_restrict_setOf_strictMono_comp hinj)
+      _ = ∑ τ, ρ (X ∩ C τ) := by
+          rw [Measure.sum_apply_of_countable, tsum_fintype]
+          exact Finset.sum_congr rfl fun τ _ ↦
+            Measure.restrict_apply' (Probability.measurableSet_setOf_strictMono_comp τ)
+      _ = n.factorial * ρ (X ∩ C 1) := by
+          simp only [hcell, Finset.sum_const, Finset.card_univ, Fintype.card_perm,
+            Fintype.card_fin, nsmul_eq_mul]
+  -- The rank event is the cell of the chamber `σ.symm`, up to ties.
+  have hset : {x : Fin n → α | (∀ i, rank x i = (σ i : ℕ) + 1) ∧
+      (fun i ↦ x (Tuple.sort x i)) ∈ A} =ᵐ[ρ] X ∩ C σ.symm := by
+    filter_upwards [hinj] with x hx
+    simp only [X, C, mem_ofPred_eq, mem_inter_iff, forall_rank_eq_iff_sort_eq_symm hx,
+      Tuple.strictMono_comp_perm_iff_sort_eq hx, and_comm]
+  rw [measure_congr hset, hsplit, hcell, ← mul_assoc,
+    ENNReal.inv_mul_cancel (by positivity) (ENNReal.natCast_ne_top _), one_mul]
+
+end Rank
+
+section AbsRank
+
+variable {α : Type*} [AddGroup α] [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
+  [SecondCountableTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] [MeasurableNeg α]
+  {n : ℕ}
+
+/-- Almost every i.i.d. sample from a σ-finite measure with null singletons has a vector of
+absolute ranks that is a permutation shifted by one. -/
+theorem _root_.MeasureTheory.Measure.ae_exists_perm_absRank_eq (P : Measure α)
+    [SigmaFinite P] [NullSingletonClass P] :
+    ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ P), ∃ σ : Equiv.Perm (Fin n),
+      ∀ i, absRank x i = (σ i : ℕ) + 1 := by
+  have : NullSingletonClass P.toFinite :=
+    .of_absolutelyContinuous (toFinite_absolutelyContinuous P)
+  have := P.toFinite.nullSingletonClass_map_abs
+  have h : ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ P.toFinite), ∃ σ : Equiv.Perm (Fin n),
+      ∀ i, absRank x i = (σ i : ℕ) + 1 := by
+    filter_upwards [P.toFinite.measurePreserving_pi_abs.quasiMeasurePreserving.ae
+      (P.toFinite.map fun t ↦ |t|).ae_exists_perm_rank_eq] with x hx
+    simpa only [absRank_eq_rank] using hx
+  exact h.filter_mono
+    (Measure.AbsolutelyContinuous.pi fun _ ↦ absolutelyContinuous_toFinite P).ae_le
+
+/-- Under a probability measure with null singletons the vector of absolute ranks of an i.i.d.
+sample takes each permutation, shifted by one, with probability `(n!)⁻¹`. -/
+theorem _root_.MeasureTheory.Measure.measure_absRank_eq_perm (P : Measure α)
+    [IsProbabilityMeasure P] [NullSingletonClass P] (σ : Equiv.Perm (Fin n)) :
+    (Measure.pi fun _ : Fin n ↦ P) {x | ∀ i, absRank x i = (σ i : ℕ) + 1} =
+      ((n.factorial : ℝ≥0∞))⁻¹ := by
+  have := P.nullSingletonClass_map_abs
+  have : IsProbabilityMeasure (P.map fun t ↦ |t|) :=
+    (Measure.isProbabilityMeasure_map_iff measurable_abs_of_measurableNeg.aemeasurable).2
+      inferInstance
+  have h := (P.map fun t ↦ |t|).measure_rank_eq_perm σ univ
+  simp only [mem_univ, and_true, ofPred_true, measure_univ, mul_one] at h
+  have hmeas : MeasurableSet {y : Fin n → α | ∀ i, rank y i = (σ i : ℕ) + 1} :=
+    measurableSet_setOfPred.2 (Measurable.forall fun i ↦ (measurable_rank i).eq measurable_const)
+  rw [← h, ← P.measurePreserving_pi_abs.measure_preimage hmeas.nullMeasurableSet]
+  simp only [preimage, absRank_eq_rank, mem_ofPred_eq]
+
+end AbsRank
+
+section SignedRank
+
+variable {α : Type*} [AddGroup α] [LinearOrder α] [AddLeftStrictMono α] [TopologicalSpace α]
+  [OrderClosedTopology α] [SecondCountableTopology α] [MeasurableSpace α] [OpensMeasurableSpace α]
+  [MeasurableNeg α] {n : ℕ}
+
+omit [AddLeftStrictMono α] in
+/-- The event that an i.i.d. sample has signs `b` and absolute ranks `σ + 1` is measurable. -/
+private theorem measurableSet_signs_absRank (b : Fin n → Bool) (σ : Equiv.Perm (Fin n)) :
+    MeasurableSet
+      {x : Fin n → α | (∀ i, decide (0 < x i) = b i) ∧ ∀ i, absRank x i = (σ i : ℕ) + 1} := by
+  refine measurableSet_setOfPred.2 (Measurable.and ?_ (Measurable.forall fun i ↦ ?_))
+  · simpa only [funext_iff] using
+      (measurable_pi_decide_pos (α := α) (ι := Fin n)).eq measurable_const
+  · exact (measurable_absRank i).eq measurable_const
+
+/-- Under a negation-invariant product measure with null singletons, the event that an i.i.d.
+sample has signs `b` and absolute ranks `σ + 1` has the same product-measure mass for every sign
+vector `b`. -/
+private theorem _root_.MeasureTheory.Measure.measure_signs_absRank_eq_measure_signs_absRank
+    (P : Measure α) [SigmaFinite P] [NullSingletonClass P] (hsymm : P.map Neg.neg = P)
+    (σ : Equiv.Perm (Fin n)) (b b' : Fin n → Bool) :
+    (Measure.pi fun _ : Fin n ↦ P)
+        {x | (∀ i, decide (0 < x i) = b' i) ∧ ∀ i, absRank x i = (σ i : ℕ) + 1} =
+      (Measure.pi fun _ : Fin n ↦ P)
+        {x | (∀ i, decide (0 < x i) = b i) ∧ ∀ i, absRank x i = (σ i : ℕ) + 1} := by
+  -- Flipping the sign of the coordinates where `b` and `b'` differ preserves the law of the
+  -- sample and the absolute ranks, and off the null set where a coordinate vanishes it turns
+  -- the signs `b` into the signs `b'`.
+  have : P.IsNegInvariant := ⟨hsymm⟩
+  let g : Fin n → α → α := fun i ↦ if b i = b' i then id else Neg.neg
+  have hf : MeasurePreserving (fun x i ↦ g i (x i)) (Measure.pi fun _ ↦ P)
+      (Measure.pi fun _ ↦ P) :=
+    measurePreserving_pi _ _ fun i ↦ by
+      simp only [g]
+      split_ifs
+      exacts [MeasurePreserving.id P, Measure.measurePreserving_neg P]
+  rw [← hf.measure_preimage (measurableSet_signs_absRank b σ).nullMeasurableSet]
+  refine measure_congr ?_
+  filter_upwards [ae_all_iff.2 fun i ↦ Measure.ae_eval_ne (fun _ ↦ P) i 0] with x hx
+  have habs : absRank (fun i ↦ g i (x i)) = absRank x := absRank_congr fun j ↦ by
+    simp only [g]
+    split_ifs <;> simp
+  simp only [mem_preimage, mem_ofPred_eq, habs]
+  refine and_congr_left' (forall_congr' fun i ↦ ?_)
+  simp only [g]
+  rcases (hx i).lt_or_gt with h | h <;> by_cases hb : b i = b' i <;>
+    simp [hb, h, h.not_gt, Bool.eq_not_iff, ne_comm]
+
+/-- **Signed ranks.** Under a negation-invariant probability measure with null singletons the
+signs `1_{0 < x i}` of an i.i.d. sample are independent fair Bernoulli variables, independent of
+the vector of absolute ranks, which takes each permutation, shifted by one, with probability
+`(n!)⁻¹`: every sign vector `b` and permutation `σ` together have probability `(2ⁿ n!)⁻¹`. -/
+theorem _root_.MeasureTheory.Measure.measure_signs_absRank_eq (P : Measure α)
+    [IsProbabilityMeasure P] [NullSingletonClass P] (hsymm : P.map Neg.neg = P) (b : Fin n → Bool)
+    (σ : Equiv.Perm (Fin n)) :
+    (Measure.pi fun _ : Fin n ↦ P)
+        {x | (∀ i, decide (0 < x i) = b i) ∧ ∀ i, absRank x i = (σ i : ℕ) + 1} =
+      ((2 ^ n * n.factorial : ℕ) : ℝ≥0∞)⁻¹ := by
+  set μ := Measure.pi fun _ : Fin n ↦ P
+  let E : (Fin n → Bool) → Set (Fin n → α) := fun b ↦
+    {x | (∀ i, decide (0 < x i) = b i) ∧ ∀ i, absRank x i = (σ i : ℕ) + 1}
+  -- The sign label cuts the absolute-rank event into the events `E b'`.
+  have hcell (b' : Fin n → Bool) : {x : Fin n → α | ∀ i, absRank x i = (σ i : ℕ) + 1} ∩
+      (fun x i ↦ decide (0 < x i)) ⁻¹' {b'} = E b' := by
+    ext x
+    simp only [E, mem_inter_iff, mem_preimage, mem_singleton_iff, mem_ofPred_eq, funext_iff,
+      and_comm]
+  have hsum := tsum_measure_inter_preimage_singleton (μ := μ)
+    (measurable_pi_decide_pos (α := α) (ι := Fin n))
+    {x : Fin n → α | ∀ i, absRank x i = (σ i : ℕ) + 1}
+  simp only [hcell] at hsum
+  -- Each of the `2 ^ n` cells has the same mass, and they add up to `(n!)⁻¹`.
+  have hcard : Fintype.card (Fin n → Bool) = 2 ^ n := by simp
+  have hmass : ((n.factorial : ℕ) : ℝ≥0∞)⁻¹ = 2 ^ n * μ (E b) := by
+    rw [← P.measure_absRank_eq_perm σ, ← hsum, tsum_fintype,
+      Finset.sum_congr rfl fun b' _ ↦ P.measure_signs_absRank_eq_measure_signs_absRank hsymm σ b b']
+    simp [hcard, nsmul_eq_mul, μ, E]
+  push_cast
+  rw [ENNReal.mul_inv (by simp) (by simp), hmass]
+  exact (ENNReal.inv_mul_cancel_left (by simp) (by simp)).symm
+
+end SignedRank
 
 end TauCeti

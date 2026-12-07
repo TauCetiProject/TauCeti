@@ -327,13 +327,10 @@ theorem exists_forall_norm_le_of_memLp_floerConformalJetCoeff (ω : SymplecticFo
   set B := (eLpNorm (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (volume.restrict U)).toReal
   -- Almost everywhere on `U`, the leading coefficient is bounded by the essential supremum.
   have hae : ∀ᵐ z ∂volume.restrict U, ‖J z (u z)‖ ≤ B := by
-    filter_upwards [ae_le_eLpNormEssSup (f := ω.floerConformalJetCoeff ρ J Ks Kt u)
-      (μ := volume.restrict U)] with z hz
-    rw [← eLpNorm_exponent_top hM.aestronglyMeasurable] at hz
+    filter_upwards [ae_le_lpNorm_exponent_top hM] with z hz
     refine (norm_le_norm_firstOrderJetCoeff_left _
       ((√(ρ z))⁻¹ • ω.floerLinearizationCoeff J Ks Kt u z)).trans ?_
-    rw [← floerConformalJetCoeff_def]
-    exact (toReal_eNorm _).symm.trans_le (ENNReal.toReal_mono hM.eLpNorm_ne_top hz)
+    rwa [← floerConformalJetCoeff_def]
   exact ⟨B, ContinuousOn.le_of_ae_le hU hJ.norm continuousOn_const hae⟩
 
 /-- **The coefficient field on conformal jets in a holomorphic chart of an end.** Let `ψ` be

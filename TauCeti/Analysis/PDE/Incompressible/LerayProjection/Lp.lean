@@ -14,7 +14,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Invariant
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Dual
-import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 
 /-!
@@ -273,10 +273,9 @@ theorem lerayProjectionLp_apply_mem (hp₁ : 1 < p) (hp : p ≠ ∞)
     (u : Lp E p (volume : Measure E)) :
     lerayProjectionLp hp₁ hp u ∈ solenoidalLp E p volume := by
   -- The solenoidal fields are closed, so it suffices to consider `u ∈ L² ∩ Lᵖ`.
-  refine (dense_lpTwoSubmodule hp).induction (P := fun u ↦
-    lerayProjectionLp hp₁ hp u ∈ solenoidalLp E p volume) (fun u hu ↦ ?_)
+  refine (Lp.dense_setOf_memLp hp 2).induction (P := fun u ↦
+    lerayProjectionLp hp₁ hp u ∈ solenoidalLp E p volume) (fun u hu₂ ↦ ?_)
     ((solenoidalLp E p volume).isClosed.preimage (lerayProjectionLp hp₁ hp).continuous) u
-  have hu₂ : MemLp u 2 volume := (mem_lpTwoSubmodule u).1 hu
   have h := lerayProjectionLp_ae_eq_lerayProjection hp₁ hp hu₂.coeFn_toLp.symm
   have hs := mem_solenoidalLp_iff.1 (lerayProjection_apply_mem (hu₂.toLp u))
   exact mem_solenoidalLp_iff.2 (hs.congr_ae h.symm.restrict)
@@ -327,18 +326,15 @@ theorem integral_inner_lerayProjectionLp_left_eq_right [p.HolderConjugate q] (hp
     ∫ x, ⟪lerayProjectionLp hp₁ hp u x, v x⟫ = ∫ x, ⟪u x, lerayProjectionLp hq₁ hq v x⟫ := by
   have : q.HolderConjugate p := .symm
   -- Both sides are continuous in `v` and in `u`, so it suffices that both lie in `L²`.
-  suffices h : ⇑((Lp.memLp (lerayProjectionLp hp₁ hp u)).innerLpCLM ℝ (q' := q)) =
-      ⇑((Lp.memLp u).innerLpCLM ℝ (q' := q) ∘L lerayProjectionLp hq₁ hq) by
-    simpa using congrFun h v
-  refine Continuous.ext_on (dense_lpTwoSubmodule hq) (ContinuousLinearMap.continuous _)
-    (ContinuousLinearMap.continuous _) fun v hv ↦ ?_
-  suffices h : ⇑((Lp.memLp v).innerLpCLM ℝ (q' := p) ∘L lerayProjectionLp hp₁ hp) =
-      ⇑((Lp.memLp (lerayProjectionLp hq₁ hq v)).innerLpCLM ℝ (q' := p)) by
-    simpa [real_inner_comm] using congrFun h u
-  refine Continuous.ext_on (dense_lpTwoSubmodule hp) (ContinuousLinearMap.continuous _)
-    (ContinuousLinearMap.continuous _) fun u hu ↦ ?_
-  simpa [real_inner_comm] using integral_inner_lerayProjectionLp_of_memLp_two hp₁ hp hq₁ hq
-    ((mem_lpTwoSubmodule u).1 hu) ((mem_lpTwoSubmodule v).1 hv)
+  suffices h : (Lp.memLp (lerayProjectionLp hp₁ hp u)).innerLpCLM ℝ (q' := q) =
+      (Lp.memLp u).innerLpCLM ℝ (q' := q) ∘L lerayProjectionLp hq₁ hq by
+    simpa using DFunLike.congr_fun h v
+  refine Lp.continuousLinearMap_ext_of_memLp hq (r := 2) fun v hv ↦ ?_
+  suffices h : (Lp.memLp v).innerLpCLM ℝ (q' := p) ∘L lerayProjectionLp hp₁ hp =
+      (Lp.memLp (lerayProjectionLp hq₁ hq v)).innerLpCLM ℝ (q' := p) by
+    simpa [real_inner_comm] using DFunLike.congr_fun h u
+  refine Lp.continuousLinearMap_ext_of_memLp hp (r := 2) fun u hu ↦ ?_
+  simpa [real_inner_comm] using integral_inner_lerayProjectionLp_of_memLp_two hp₁ hp hq₁ hq hu hv
 
 /-- **The Helmholtz decomposition of `Lᵖ`**: the kernel of the Leray projection is the closure in
 `Lᵖ` of the gradients of test functions. -/

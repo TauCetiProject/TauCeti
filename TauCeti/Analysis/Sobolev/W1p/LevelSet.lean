@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.ChainRule
 
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Algebra.Order.Group.PosPart
-import TauCeti.MeasureTheory.Function.EssSup
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 

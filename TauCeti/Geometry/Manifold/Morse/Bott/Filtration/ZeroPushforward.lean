@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Bott.Filtration
+public import TauCeti.Geometry.Manifold.Morse.Bott.Filtration.Component
 
 /-!
 # The homology of the Bott complex when every correspondence vanishes

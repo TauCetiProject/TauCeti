@@ -8,9 +8,10 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Basic
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Calculus.FDeriv.DiagonalQuadratic
 import TauCeti.Analysis.Calculus.RealCharts
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Parameters
 
 /-!
@@ -78,10 +79,6 @@ private theorem hasDerivAt_exp_neg_sq_div_four (z : ℂ) :
 private theorem analyticAt_regularizedHGFun_singleton (c b w : ℂ) :
     AnalyticAt ℂ (regularizedHGFun {c} {b}) w :=
   analyticAt_regularizedHGFun_of_card_le (by simp) w
-
-/-- The chart `w = z²/2` has first derivative `z`. -/
-private theorem deriv_sq_div_two : deriv (fun z : ℂ => z ^ 2 / 2) = fun z => z :=
-  funext fun z => (hasDerivAt_sq_div_const 2 z).deriv.trans (by ring)
 
 /-- The chart `w = z²/2` is analytic. -/
 private theorem analyticAt_sq_div_two {z : ℂ} : AnalyticAt ℂ (fun w : ℂ => w ^ 2 / 2) z :=

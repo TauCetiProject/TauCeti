@@ -57,8 +57,9 @@ right side of the equation.
 
 These are the flat, chart-level frame formulas for the undeformed operators. They have the same
 shape as the coordinate operators `∑ᵢ εᵢ ∂ᵢ`, `-∑ᵢ ιᵢ ∂ᵢ` and `-∑ᵢ ∂ᵢ²` of the Witten complex in
-`TauCeti.euclideanWittenLaplacian_apply`, which act on coefficient families rather than on forms;
-the identification of the two is not proved here.
+`TauCeti.euclideanWittenLaplacian_apply`, which act on coefficient families rather than on forms.
+The two are identified, for the Witten operators and so at `t = 0` for these, in
+`TauCeti.Analysis.Calculus.WittenLaplacian.Coordinates`.
 
 ## References
 

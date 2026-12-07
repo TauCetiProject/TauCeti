@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Composition.Expansion
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Differential
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 
 /-!
 # Composition with a differential operator

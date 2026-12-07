@@ -17,7 +17,8 @@ The category `TauCeti.Pro C` is the opposite of `Ind Cᵒᵖ`. The fully faithfu
 constant-object functor embeds `C` in it. A small cofiltered diagram `F` in `C`
 determines a pro-object `Pro.mk F`, with canonical projections to its stages;
 these projections exhibit it as the limit of the corresponding constant objects.
-Every pro-object is isomorphic to one of this form (`Pro.exists_nonempty_iso_mk`).
+Every pro-object is isomorphic to one of this form: `Pro.mkDiagramIso X` presents `X` by the
+diagram `Pro.diagram X`, chosen from Mathlib's `Ind.presentation` (`Pro.exists_nonempty_iso_mk`).
 
 This construction uses Mathlib's `Ind.lim` and its filtered colimits, rather than
 introducing a second category of formal diagrams. In particular, presentations
@@ -170,18 +171,32 @@ theorem lim_map_mkConstIso_hom {X Y : C} (f : X ⟶ Y) :
   simpa only [π_const, Functor.const_map_app] using
     lim_map_π ((Functor.const I).map f) i
 
+/-- The index category of the chosen presentation of a pro-object, the opposite of the index of
+Mathlib's chosen presentation `Ind.presentation` of the corresponding ind-object. -/
+def Index (X : Pro C) : Type v := (Ind.presentation X.unop).Iᵒᵖ
+
+instance (X : Pro C) : SmallCategory X.Index :=
+  inferInstanceAs (SmallCategory (Ind.presentation X.unop).Iᵒᵖ)
+
+instance (X : Pro C) : IsCofiltered X.Index :=
+  inferInstanceAs (IsCofiltered (Ind.presentation X.unop).Iᵒᵖ)
+
+/-- The chosen cofiltered diagram presenting a pro-object. -/
+def diagram (X : Pro C) : X.Index ⥤ C := (Ind.presentation X.unop).F.leftOp
+
+/-- Every pro-object is the pro-object presented by its chosen diagram. -/
+def mkDiagramIso (X : Pro C) : mk X.diagram ≅ X :=
+  -- The opposite of the colimit cocone of `P.F ⋙ Ind.yoneda` is a limit cone over
+  -- `(P.F ⋙ Ind.yoneda).op`, which is `P.F.leftOp ⋙ const` up to `op_unop` on objects.
+  ((colimit.isColimit ((Ind.presentation X.unop).F ⋙ Ind.yoneda)).op.conePointUniqueUpToIso
+    (mkConeIsLimit X.diagram)).symm ≪≫ (Ind.colimitPresentationCompYoneda X.unop).op.symm
+
 /-- **Every pro-object is presented.** Each object of `Pro C` is isomorphic to the pro-object
 presented by a small cofiltered diagram in `C`. -/
 theorem exists_nonempty_iso_mk (X : Pro C) :
     ∃ (I : Type v) (_ : SmallCategory I) (_ : IsCofiltered I) (F : I ⥤ C),
-      Nonempty (X ≅ mk F) := by
-  let P := Ind.presentation X.unop
-  -- The opposite of the colimit cocone of `P.F ⋙ Ind.yoneda` is a limit cone over
-  -- `(P.F ⋙ Ind.yoneda).op`, which is `P.F.leftOp ⋙ const` up to `op_unop` on objects.
-  have hlim : IsLimit (colimit.cocone (P.F ⋙ Ind.yoneda)).op := (colimit.isColimit _).op
-  exact ⟨P.Iᵒᵖ, inferInstance, inferInstance, P.F.leftOp,
-    ⟨(Ind.colimitPresentationCompYoneda X.unop).op ≪≫
-      (hlim.conePointUniqueUpToIso (mkConeIsLimit P.F.leftOp))⟩⟩
+      Nonempty (X ≅ mk F) :=
+  ⟨X.Index, inferInstance, inferInstance, X.diagram, ⟨X.mkDiagramIso.symm⟩⟩
 
 end Pro
 end TauCeti

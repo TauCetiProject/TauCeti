@@ -58,6 +58,8 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
 * `SchwartzMap.norm_toLp_sq`: the squared `L²` norm of `f` is `∫ ‖f x‖²`.
 * `SchwartzMap.conjnegCLM`: the continuous conjugate-linear reversed-conjugation involution,
   with exact reflected-support, compact-support and near-origin cutoff laws.
+* `SchwartzMap.reflectTranslateCLM`: the reflected translate `z ↦ f (x - z)`, a continuous linear
+  map.
 * `SchwartzMap.bilinLeftCLM_apply_eq_sum`: the pointwise product of Schwartz functions with
   `A x = ∑ i ∈ s, c i x • L i` is `∑ i ∈ s, L i (c i f)`.
 * `SchwartzMap.smulLeftCLM_pow_apply`: the `k`-th power of multiplication by `g` multiplies by
@@ -557,6 +559,31 @@ theorem conjnegCLM_eventually_one {f : 𝓢(E, 𝕜)} (hf : ⇑f =ᶠ[𝓝 0] 1)
   simp only [conjnegCLM_apply, hx, Pi.one_apply, map_one]
 
 end Conj
+
+section ReflectTranslate
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
+
+variable (𝕜) in
+/-- The reflected translate `z ↦ f (x - z)` of a Schwartz function, as a continuous linear map:
+the reflection `z ↦ f (-z)` translated by `x`. -/
+noncomputable def reflectTranslateCLM (x : E) : 𝓢(E, F) →L[𝕜] 𝓢(E, F) :=
+  (compSubConstCLM 𝕜 x).comp
+    (compCLMOfContinuousLinearEquiv 𝕜 (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv)
+
+@[simp]
+theorem reflectTranslateCLM_apply (x : E) (f : 𝓢(E, F)) (z : E) :
+    reflectTranslateCLM 𝕜 x f z = f (x - z) := by
+  simp [reflectTranslateCLM]
+
+/-- A reflected translate is the translate by `x` of the reflection `z ↦ f (-z)`. -/
+theorem reflectTranslateCLM_apply_eq_compSubConstCLM (x : E) (f : 𝓢(E, F)) :
+    reflectTranslateCLM 𝕜 x f = compSubConstCLM 𝕜 x
+      (compCLMOfContinuousLinearEquiv 𝕜 (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv f) := by
+  rw [reflectTranslateCLM, ContinuousLinearMap.comp_apply]
+
+end ReflectTranslate
 
 section Polynomial
 

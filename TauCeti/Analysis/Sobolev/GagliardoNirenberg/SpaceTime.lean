@@ -11,7 +11,6 @@ public import TauCeti.Data.ENNReal.Inv
 import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Embedding
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # The embedding `H¹(E, F) → L^{2 + 4 / d}(E, F)` and the energy class
@@ -43,18 +42,20 @@ fields with values in a Hilbert space, in every dimension `d ≥ 2`, through the
 * `TauCeti.HasWeakFDerivOn.eLpNorm_two_add_four_div_le`,
   `TauCeti.HasWeakFDerivOn.memLp_two_add_four_div`: the inequality and the resulting membership in
   `L^{2 + 4 / d}`, with the constant `TauCeti.energyClassConst`.
-* `TauCeti.WeakDerivStep.toLpTwoAddFourDivL`: the embedding `H¹(E, F) → L^{2 + 4 / d}(E, F)`.
+* `TauCeti.WeakDerivStep.toLpTwoAddFourDivL`: the embedding `H¹(E, F) → L^{2 + 4 / d}(E, F)`, an
+  instance of `TauCeti.WeakDerivStep.toLpOfInterpolationL`.
 * `TauCeti.WeakDerivStep.eLpNorm_toLpTwoAddFourDivL_comp_le`,
   `TauCeti.WeakDerivStep.memLp_toLpTwoAddFourDivL_comp`: the energy class lies in
   `L^{2 + 4 / d}(L^{2 + 4 / d})`.
 
 ## Implementation notes
 
-The construction of `TauCeti.WeakDerivStep.toLpTwoAddFourDivL` and the proof of
-`TauCeti.WeakDerivStep.eLpNorm_toLpTwoAddFourDivL_comp_le` are adapted from the `L⁴` embedding
-`TauCeti.WeakDerivStep.toLpFourL` and its space-time bound
-`TauCeti.WeakDerivStep.eLpNorm_toLpFourL_comp_le` in
-`TauCeti.Analysis.Sobolev.Ladyzhenskaya.Embedding`.
+As for the `L⁴` embedding `TauCeti.WeakDerivStep.toLpFourL` in
+`TauCeti.Analysis.Sobolev.Ladyzhenskaya.Embedding`, the embedding
+`TauCeti.WeakDerivStep.toLpTwoAddFourDivL` is built by
+`TauCeti.WeakDerivStep.toLpOfInterpolationL` from the interpolation inequality, and the space-time
+bound `TauCeti.WeakDerivStep.eLpNorm_toLpTwoAddFourDivL_comp_le` is the case `p₀ = ∞`, `p₁ = 2` of
+`MeasureTheory.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le`.
 
 ## References
 
@@ -145,70 +146,53 @@ theorem memLp_prev_two_add_four_div (hd : 2 ≤ finrank ℝ E)
   (hasWeakFDerivOn_base_prev _ u).memLp_two_add_four_div hd
     (Lp.memLp_of_restrict_coe_opens_top _) (Lp.memLp_of_restrict_coe_opens_top _)
 
-/-- The Gagliardo–Nirenberg inequality for the class in `L^{2 + 4 / d}` of a field in `H¹(E, F)`,
-as a bound in `ℝ≥0∞`. -/
-private theorem eNorm_toLp_prev_le (hd : 2 ≤ finrank ℝ E)
+/-- The interpolation exponent `θ = d / (d + 2)` of the Gagliardo–Nirenberg inequality in
+`L^{2 + 4 / d}` lies in `[0, 1]`. -/
+private theorem div_add_two_mem_Icc (d : ℕ) : (d / (d + 2) : ℝ) ∈ Icc (0 : ℝ) 1 :=
+  ⟨by positivity, (div_le_one (by positivity)).2 (by linarith)⟩
+
+/-- The complementary exponent `1 - θ` for `θ = d / (d + 2)`. -/
+private theorem one_sub_div_add_two (d : ℕ) : 1 - (d / (d + 2) : ℝ) = 2 / (d + 2) := by
+  field_simp
+  ring
+
+/-- The Gagliardo–Nirenberg inequality for a field in `H¹(E, F)`, with the exponents written as
+`1 - θ` and `θ`, `θ = d / (d + 2)`. -/
+private theorem eLpNorm_prev_two_add_four_div_le (hd : 2 ≤ finrank ℝ E)
     (u : WeakDerivStep volume ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    ‖(memLp_prev_two_add_four_div hd u).toLp _‖ₑ ≤ energyClassConst (finrank ℝ E) *
-      ‖prev _ u‖ₑ ^ (2 / (finrank ℝ E + 2) : ℝ) *
+    eLpNorm (⇑(prev _ u)) (2 + 4 / finrank ℝ E) volume ≤ energyClassConst (finrank ℝ E) *
+      ‖prev _ u‖ₑ ^ (1 - finrank ℝ E / (finrank ℝ E + 2) : ℝ) *
       ‖weakFDeriv _ u‖ₑ ^ (finrank ℝ E / (finrank ℝ E + 2) : ℝ) := by
-  rw [Lp.eNorm_toLp, Lp.eNorm_def, Lp.eNorm_def, eLpNorm_restrict_coe_opens_top,
+  rw [one_sub_div_add_two, Lp.eNorm_def, Lp.eNorm_def, eLpNorm_restrict_coe_opens_top,
     eLpNorm_restrict_coe_opens_top]
   exact (hasWeakFDerivOn_base_prev _ u).eLpNorm_two_add_four_div_le hd
     (Lp.memLp_of_restrict_coe_opens_top _) (Lp.memLp_of_restrict_coe_opens_top _)
 
-/-- The Gagliardo–Nirenberg inequality for the class in `L^{2 + 4 / d}` of a field in `H¹(E, F)`. -/
-private theorem norm_toLp_prev_le (hd : 2 ≤ finrank ℝ E)
-    (u : WeakDerivStep volume ⊤ 2
-      (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    ‖(memLp_prev_two_add_four_div hd u).toLp _‖ ≤ energyClassConst (finrank ℝ E) *
-      ‖prev _ u‖ ^ (2 / (finrank ℝ E + 2) : ℝ) *
-      ‖weakFDeriv _ u‖ ^ (finrank ℝ E / (finrank ℝ E + 2) : ℝ) := by
-  have h := ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
-    (ENNReal.rpow_ne_top_of_nonneg (by positivity) eNorm_ne_top))
-    (ENNReal.rpow_ne_top_of_nonneg (by positivity) eNorm_ne_top)) (eNorm_toLp_prev_le hd u)
-  simpa only [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.coe_toReal,
-    toReal_eNorm] using h
-
-/-- **The embedding `H¹(E, F) → L^{2 + 4 / d}(E, F)`** in dimension `d ≥ 2`. -/
+/-- **The embedding `H¹(E, F) → L^{2 + 4 / d}(E, F)`** in dimension `d ≥ 2`, given by the
+Gagliardo–Nirenberg inequality. -/
 def toLpTwoAddFourDivL (hd : 2 ≤ finrank ℝ E) :
     WeakDerivStep volume ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E)))) →L[ℝ]
       Lp F (2 + 4 / finrank ℝ E) (volume : Measure E) :=
-  LinearMap.mkContinuous
-    { toFun u := (memLp_prev_two_add_four_div hd u).toLp _
-      map_add' u v := by
-        rw [← MemLp.toLp_add]
-        refine MemLp.toLp_congr _ _ (Measure.ae_le_ae_restrict_coe_opens_top ?_)
-        rw [prev_add]
-        exact Lp.coeFn_add _ _
-      map_smul' c u := by
-        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
-        refine MemLp.toLp_congr _ _ (Measure.ae_le_ae_restrict_coe_opens_top ?_)
-        rw [prev_smul]
-        exact Lp.coeFn_smul _ _ }
-    (energyClassConst (finrank ℝ E)) fun u ↦ by
-      refine (norm_toLp_prev_le hd u).trans ?_
-      rw [mul_assoc]
-      gcongr
-      calc ‖prev _ u‖ ^ (2 / (finrank ℝ E + 2) : ℝ) *
-            ‖weakFDeriv _ u‖ ^ (finrank ℝ E / (finrank ℝ E + 2) : ℝ)
-          ≤ ‖u‖ ^ (2 / (finrank ℝ E + 2) : ℝ) *
-              ‖u‖ ^ (finrank ℝ E / (finrank ℝ E + 2) : ℝ) := by
-            gcongr
-            · exact norm_prev_le _ u
-            · exact norm_weakFDeriv_le _ u
-        _ = ‖u‖ := by
-            rw [← Real.rpow_add_of_nonneg (norm_nonneg u) (by positivity) (by positivity),
-              ← add_div, add_comm (2 : ℝ), div_self (by positivity), Real.rpow_one]
+  toLpOfInterpolationL (div_add_two_mem_Icc _) (energyClassConst (finrank ℝ E))
+    (eLpNorm_prev_two_add_four_div_le hd)
 
 /-- The embedding into `L^{2 + 4 / d}` does not change the field. -/
 theorem coeFn_toLpTwoAddFourDivL (hd : 2 ≤ finrank ℝ E)
     (u : WeakDerivStep volume ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
     ⇑(toLpTwoAddFourDivL hd u) =ᵐ[volume] ⇑(prev _ u) :=
-  (memLp_prev_two_add_four_div hd u).coeFn_toLp
+  coeFn_toLpOfInterpolationL _ u
+
+/-- The Gagliardo–Nirenberg inequality on `H¹(E, F)`, in `ℝ≥0∞`. -/
+private theorem eNorm_toLpTwoAddFourDivL_apply_le (hd : 2 ≤ finrank ℝ E)
+    (u : WeakDerivStep volume ⊤ 2
+      (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
+    ‖toLpTwoAddFourDivL hd u‖ₑ ≤ energyClassConst (finrank ℝ E) *
+      ‖prev _ u‖ₑ ^ (1 - finrank ℝ E / (finrank ℝ E + 2) : ℝ) *
+      ‖weakFDeriv _ u‖ₑ ^ (finrank ℝ E / (finrank ℝ E + 2) : ℝ) :=
+  eNorm_toLpOfInterpolationL_apply_le _ u
 
 /-- **The Gagliardo–Nirenberg inequality on `H¹(E, F)`** in dimension `d ≥ 2`:
 `‖u‖_{2 + 4 / d} ≤ C(d) ‖u‖₂ ^ (2 / (d + 2)) ‖∇u‖₂ ^ (d / (d + 2))`. -/
@@ -217,8 +201,9 @@ theorem norm_toLpTwoAddFourDivL_apply_le (hd : 2 ≤ finrank ℝ E)
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :
     ‖toLpTwoAddFourDivL hd u‖ ≤ energyClassConst (finrank ℝ E) *
       ‖prev _ u‖ ^ (2 / (finrank ℝ E + 2) : ℝ) *
-      ‖weakFDeriv _ u‖ ^ (finrank ℝ E / (finrank ℝ E + 2) : ℝ) :=
-  norm_toLp_prev_le hd u
+      ‖weakFDeriv _ u‖ ^ (finrank ℝ E / (finrank ℝ E + 2) : ℝ) := by
+  refine (norm_toLpOfInterpolationL_apply_le _ u).trans_eq ?_
+  rw [one_sub_div_add_two]
 
 /-! ### The energy class -/
 
@@ -236,33 +221,14 @@ theorem eLpNorm_toLpTwoAddFourDivL_comp_le (hd : 2 ≤ finrank ℝ E)
       energyClassConst (finrank ℝ E) *
         eLpNorm (fun t ↦ prev _ (u t)) ∞ ν ^ (2 / (finrank ℝ E + 2) : ℝ) *
         eLpNorm (fun t ↦ weakFDeriv _ (u t)) 2 ν ^ (finrank ℝ E / (finrank ℝ E + 2) : ℝ) := by
-  set θ : ℝ := finrank ℝ E / (finrank ℝ E + 2) with hθ_def
-  have hθ : θ ∈ Icc (0 : ℝ) 1 := ⟨by positivity, (div_le_one (by positivity)).2 (by linarith)⟩
-  have hθ0 : 0 < θ := by positivity
-  have h1θ : 1 - θ = 2 / (finrank ℝ E + 2) := by
-    rw [hθ_def]
-    field_simp
-    ring
-  -- Absorb the constant into the gradient factor, as `C ‖∇u‖ ^ θ = ‖c ∇u‖ ^ θ`.
-  set c : ℝ≥0 := energyClassConst (finrank ℝ E) ^ θ⁻¹ with hc_def
-  have hc (x : ℝ≥0∞) : (c * x) ^ θ = energyClassConst (finrank ℝ E) * x ^ θ := by
-    rw [ENNReal.mul_rpow_of_nonneg _ _ hθ.1, ← ENNReal.coe_rpow_of_nonneg _ hθ.1, hc_def,
-      NNReal.rpow_inv_rpow hθ0.ne']
-  have hcs : ‖(c : ℝ)‖ₑ = c := by
-    rw [Real.eNorm_eq_ofReal c.coe_nonneg, ENNReal.ofReal_coe_nnreal]
-  have hexp : (2 + 4 / finrank ℝ E : ℝ≥0∞)⁻¹ =
-      ENNReal.ofReal (1 - θ) * ∞⁻¹ + ENNReal.ofReal θ * 2⁻¹ := by
-    rw [ENNReal.inv_top, mul_zero, zero_add, ENNReal.inv_two_add_four_div_natCast (by omega)]
-  have h := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le (p₀ := ∞) (p₁ := 2)
-    (p := 2 + 4 / finrank ℝ E) (g := fun t ↦ toLpTwoAddFourDivL hd (u t)) hθ hexp
+  rw [← one_sub_div_add_two]
+  refine eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le (div_add_two_mem_Icc _) ?_
     ((toLpTwoAddFourDivL hd).continuous.comp_aestronglyMeasurable hu)
     (by simpa only [prevL_apply] using (prevL _).continuous.comp_aestronglyMeasurable hu)
-    (AEStronglyMeasurable.const_smul (by simpa only [weakFDerivL_apply] using
-      (weakFDerivL _).continuous.comp_aestronglyMeasurable hu) (c : ℝ)) (.of_forall fun t ↦ ?_)
-  · rw [eLpNorm_const_smul, hcs, hc, h1θ] at h
-    exact h.trans_eq (by ring)
-  · rw [Pi.smul_apply, eNorm_smul, hcs, hc, h1θ]
-    exact (eNorm_toLp_prev_le hd (u t)).trans_eq (by ring)
+    (by simpa only [weakFDerivL_apply] using
+      (weakFDerivL _).continuous.comp_aestronglyMeasurable hu)
+    (.of_forall fun t ↦ eNorm_toLpTwoAddFourDivL_apply_le hd (u t))
+  rw [ENNReal.inv_top, mul_zero, zero_add, ENNReal.inv_two_add_four_div_natCast (by omega)]
 
 /-- **The energy class lies in `L^{2 + 4 / d}(L^{2 + 4 / d})`** in dimension `d ≥ 2`: an almost
 everywhere strongly measurable family in `H¹(E, F)` with `u ∈ L^∞(L²)` and `∇u ∈ L²(L²)` lies in

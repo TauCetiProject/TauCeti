@@ -39,9 +39,13 @@ A potential is absolutely summable (`TauCeti.Potential.IsAbsSummable`) when, at 
 * `TauCeti.Potential.IsAbsSummable.exists_abs_hamiltonian_sub_le`: the Hamiltonian of an
   absolutely summable potential with bounded energies is quasilocal: for every `ε > 0` there is a
   finite `Δ` such that `H_Λ` moves by at most `ε` between configurations that agree on `Δ`.
+  Over a discrete spin space the Hamiltonian is therefore continuous
+  (`TauCeti.Potential.IsAbsSummable.continuous_hamiltonian`).
 * `TauCeti.Potential.measurable_hamiltonian`: on countably many sites, the Hamiltonian of a
   potential with measurable energies is measurable when its series converges at every
   configuration.
+* `TauCeti.Potential.measurable_apply`: over a countable spin space with measurable points, every
+  energy is measurable.
 
 ## Implementation notes
 
@@ -303,6 +307,29 @@ theorem IsAbsSummable.exists_abs_hamiltonian_sub_le (hΦ : Φ.IsAbsSummable)
   have := hsum.norm_le_of_bounded hc hbound
   rw [Real.norm_eq_abs] at this
   linarith
+
+/-- Over a discrete spin space, the Hamiltonian of an absolutely summable potential with bounded
+energies is a continuous function of the configuration: by quasilocality it moves by at most `ε`
+on the open set of configurations agreeing with a given one on a large enough finite set. -/
+theorem IsAbsSummable.continuous_hamiltonian [TopologicalSpace S] [DiscreteTopology S]
+    (hΦ : Φ.IsAbsSummable) (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) :
+    Continuous (Φ.hamiltonian Λ) := by
+  refine Metric.continuous_iff'.2 fun ω ε hε ↦ ?_
+  obtain ⟨Δ, hΔ⟩ := hΦ.exists_abs_hamiltonian_sub_le hb Λ (half_pos hε)
+  have hev : ∀ i ∈ Δ, ∀ᶠ η : I → S in 𝓝 ω, η i = ω i := fun i _ ↦
+    (continuous_apply i).continuousAt.eventually_mem ((isOpen_discrete {ω i}).mem_nhds rfl)
+  filter_upwards [(Δ.eventually_all).2 hev] with η hη
+  rw [Real.dist_eq]
+  exact (hΔ η ω hη).trans_lt (half_lt_self hε)
+
+variable (Φ) in
+/-- Over a countable spin space in which points are measurable, every energy is measurable, since
+it is a function of the finitely many spins in its set. -/
+theorem measurable_apply [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S]
+    (B : Finset I) : Measurable (Φ B) := by
+  obtain ⟨g, hg⟩ := dependsOn_iff_exists_comp.mp (Φ.dependsOn B)
+  rw [hg]
+  exact (measurable_of_countable g).comp (Set.measurable_restrict _)
 
 /-- On countably many sites, the Hamiltonian of a potential with measurable energies is measurable
 when its series converges at every configuration. -/

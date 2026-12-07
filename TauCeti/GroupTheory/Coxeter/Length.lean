@@ -67,6 +67,19 @@ namespace CoxeterSystem
 
 variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 
+/-- Length additivity for three factors is independent of parenthesization. -/
+theorem length_mul_add_and_iff (u v w : W) :
+    (cs.length (v * w) = cs.length v + cs.length w ∧
+      cs.length (u * (v * w)) = cs.length u + cs.length (v * w)) ↔
+    (cs.length (u * v) = cs.length u + cs.length v ∧
+      cs.length (u * (v * w)) = cs.length (u * v) + cs.length w) := by
+  have h₁ := cs.length_mul_le u v
+  have h₂ := cs.length_mul_le v w
+  have h₃ := cs.length_mul_le (u * v) w
+  have h₄ := cs.length_mul_le u (v * w)
+  rw [mul_assoc] at h₃
+  omega
+
 /-! ### Simple reflections are involutions -/
 
 /-- **A simple reflection is not the identity**: it has length one. -/

@@ -5,10 +5,11 @@ Authors: Claude
 -/
 module
 
-public import TauCeti.Analysis.PDE.Stokes.Stress
-public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Analysis.Calculus.FDeriv.Pi
+public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Analysis.PDE.Stokes.Stress
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
 
 /-!

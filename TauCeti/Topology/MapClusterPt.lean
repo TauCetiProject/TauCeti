@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.ClusterPt
 public import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.Topology.Continuum
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Sets of cluster points
@@ -15,7 +16,9 @@ public import TauCeti.Topology.Continuum
 For a map converging along a nontrivial filter in a Hausdorff space,
 `Filter.Tendsto.mapClusterPt_iff_eq` characterizes its cluster points, and
 `Filter.Tendsto.setOf_mapClusterPt_eq_singleton` gives their set.
-More generally, `Filter.HasBasis.isConnected_setOf_mapClusterPt`
+For a map eventually taking values in a compact set,
+`IsCompact.exists_mapClusterPt_of_comp` lifts cluster points through continuous postcomposition.
+`Filter.HasBasis.isConnected_setOf_mapClusterPt`
 proves connectedness for maps continuous on a preconnected basis and eventually contained in
 a compact set, using `TauCeti.isConnected_iInter_of_directed` for the closures of basis images.
 -/
@@ -43,6 +46,19 @@ theorem Filter.Tendsto.setOf_mapClusterPt_eq_singleton {ι X : Type*}
     (h : Tendsto u f (𝓝 p)) : {q | MapClusterPt q f u} = {p} := by
   ext q
   exact h.mapClusterPt_iff_eq.trans mem_singleton_iff.symm
+
+/-- Every cluster point of `g ∘ u` lifts to a cluster point of `u` in the compact set `K`,
+provided `u` eventually takes values in `K` and `g` is continuous on `K` with Hausdorff codomain. -/
+theorem IsCompact.exists_mapClusterPt_of_comp {ι X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] [T2Space Y] {u : ι → X} {g : X → Y}
+    {f : Filter ι} {K : Set X} {y : Y}
+    (hK : IsCompact K) (hu : ∀ᶠ i in f, u i ∈ K) (hg : ContinuousOn g K)
+    (hy : MapClusterPt y f (g ∘ u)) : ∃ z ∈ K, MapClusterPt z f u ∧ g z = y := by
+  obtain ⟨U, hUf, hUy⟩ := mapClusterPt_iff_ultrafilter.mp hy
+  have huU := hu.filter_mono hUf
+  obtain ⟨z, hzK, hUz⟩ := hK.exists_tendsto_of_eventually_mem huU
+  have hUz' := tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within u hUz huU
+  exact ⟨z, hzK, hUz.mapClusterPt.mono hUf, tendsto_nhds_unique ((hg z hzK).tendsto.comp hUz') hUy⟩
 
 /-- For a nontrivial filter with a preconnected basis, the cluster points of a map into a
 Hausdorff space form a connected set if the map is continuous on each basis set and

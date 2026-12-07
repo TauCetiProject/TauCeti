@@ -60,7 +60,7 @@ vanishes on the critical points of other indices (`TauCeti.signedMorseCochainExt
 (`TauCeti.signedMorseCochainRestriction`); restriction undoes extension. Both intertwine the
 coboundary `δa = a ∘ ∂` with the total boundary with coefficients in `R`. Products of cochains,
 such as the cup product of
-`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology`, are built from products of
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology`, are built from products of
 linear forms on all Morse chains through them.
 
 ## Main declarations
@@ -110,6 +110,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   exactly when its extension vanishes on boundaries, and
   `signedMorseCochainRestriction_comp_signedMorseBoundary_mem_range`: the restriction of a form
   composed with the total Morse boundary is a coboundary.
+* `comp_signedMorseBoundary_eq_zero_of_finrank_le`: a linear form of top degree vanishes on
+  boundaries.
 
 ## References
 
@@ -577,6 +579,23 @@ theorem signedMorseCochainExtension_comp_signedMorseBoundary_eq_zero_iff {i : �
   rw [← signedMorseCochainExtension_comp_signedMorseBoundaryAt]
   exact ⟨fun h0 ↦ by rw [← signedMorseCochainRestriction_signedMorseCochainExtension (i + 1)
     (a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ i), h0, map_zero], fun h0 ↦ by rw [h0, map_zero]⟩
+
+/-- **Forms of top degree kill boundaries.** On a manifold of dimension at most `n`, a linear form
+on the Morse chains vanishing at the critical points of index other than `n` vanishes on
+boundaries, since there is no critical point of index `n + 1`. -/
+theorem comp_signedMorseBoundary_eq_zero_of_finrank_le {n : ℕ} (hn : finrank ℝ E ≤ n)
+    {φ : (criticalPoints 𝓘(ℝ, E) f →₀ R) →ₗ[R] R}
+    (hφ : ∀ p : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f p ≠ n →
+      φ (Finsupp.single p 1) = 0) :
+    φ ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0 := by
+  rw [← signedMorseCochainExtension_signedMorseCochainRestriction n hφ,
+    signedMorseCochainExtension_comp_signedMorseBoundary_eq_zero_iff]
+  have : IsEmpty {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n + 1} :=
+    ⟨fun p ↦ by
+      have := manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f) (x := p.val.val)
+      have := p.property
+      omega⟩
+  exact LinearMap.ext fun c ↦ by rw [Subsingleton.elim c 0, map_zero, LinearMap.zero_apply]
 
 /-- **Restrictions of forms composed with the boundary are coboundaries.** The restriction to the
 integral chains of index `n` of a linear form composed with the total Morse boundary is the

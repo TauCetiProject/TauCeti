@@ -340,7 +340,20 @@ theorem comp_left_iff {p : 𝔸.Path x y} {q r : 𝔸.Path y z} :
   rw [Quiver.Path.nil_comp, Quiver.Path.nil_comp] at hq hr
   exact hq.symm.trans ((h.comp_left p.reverse).trans hr)
 
+/-- Transporting the endpoints of homotopic paths along equalities gives homotopic paths. -/
+theorem cast {x' y' : 𝔸.LetterVertex} (hx : x = x') (hy : y = y') {p q : 𝔸.Path x y}
+    (h : Homotopic p q) : Homotopic (Quiver.Path.cast hx hy p) (Quiver.Path.cast hx hy q) := by
+  subst hx hy
+  simpa only [Quiver.Path.cast_rfl_rfl] using h
+
 end Homotopic
+
+/-- Transporting a vertex group letter along an equality of vertices transports the element. -/
+theorem cast_ofVertex {a a' : Γ.V} (h : a = a') (g : 𝔸.vertexGroup a) :
+    Quiver.Path.cast (congrArg LetterVertex.mk h) (congrArg LetterVertex.mk h) (ofVertex g) =
+      ofVertex (MulEquiv.cast (M := 𝔸.vertexGroup) h g) := by
+  subst h
+  simp [MulEquiv.cast_apply]
 
 /-- A path is homotopic to `r p⁻¹` exactly when its concatenation with `p` is homotopic to `r`. -/
 theorem homotopic_comp_reverse_iff {x y z : 𝔸.LetterVertex} {q : 𝔸.Path x y} {p : 𝔸.Path y z}

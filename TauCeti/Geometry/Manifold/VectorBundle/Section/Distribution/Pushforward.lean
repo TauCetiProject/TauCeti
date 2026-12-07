@@ -159,9 +159,20 @@ theorem isProperOnSupport_of_isCompact_dsupport [T2Space Y] (hT : IsCompact (dsu
     (hf : Continuous f) : IsProperOnSupport T f :=
   fun _ hK ↦ hT.inter_right (hK.isClosed.preimage hf)
 
+/-- A map proper on a set `C`, in the sense that the part `C ∩ f⁻¹(K)` of `C` over every compact
+`K ⊆ Y` is compact, is proper on the support of every map on bundle tests supported in `C`. -/
+theorem isProperOnSupport_of_dsupport_subset {C : Set X}
+    (hC : ∀ K : Set Y, IsCompact K → IsCompact (C ∩ f ⁻¹' K)) (hTC : dsupport T ⊆ C) :
+    IsProperOnSupport T f := fun K hK ↦ by
+  rw [← inter_eq_left.2 hTC, inter_assoc]
+  exact (hC K hK).inter_left (isClosed_dsupport T)
+
 /-- If `f` is proper on the support of `T`, it is proper on the support of every map whose
-support lies in that of `T`. -/
-theorem IsProperOnSupport.mono {W' : Type*} [Zero W'] {T' : BundleTest I F V → W'}
+support lies in that of `T`, possibly a map on the tests of another bundle. -/
+theorem IsProperOnSupport.mono {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    {V' : X → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [TopologicalSpace (TotalSpace F' V')] [FiberBundle F' V']
+    [VectorBundle ℝ F' V'] {W' : Type*} [Zero W'] {T' : BundleTest I F' V' → W'}
     (hT : IsProperOnSupport T f) (h : dsupport T' ⊆ dsupport T) : IsProperOnSupport T' f :=
   fun K hK ↦ by
     have hK' : dsupport T' ∩ f ⁻¹' K = dsupport T ∩ f ⁻¹' K ∩ dsupport T' := by
@@ -914,6 +925,27 @@ theorem cutoffPushforwardCLM_smulLeftDualCLM (ψ : C^∞⟮I, X; ℝ⟯) (χ : C
   congr 1
   ext x
   simp [smul_smul]
+
+/-- **The pushforward is additive in the cutoff**: pushing `T` forward with the cutoff
+`(ψ₁ + ψ₂) χ` is the sum of its pushforwards with the cutoffs `ψ₁ χ` and `ψ₂ χ`. -/
+theorem cutoffPushforwardCLM_add_mul (ψ₁ ψ₂ : C^∞⟮I, X; ℝ⟯) {χ : C^∞⟮I, X; ℝ⟯}
+    (hχ : HasCompactSupport χ) (f : C^∞⟮I, X; J, Y⟯)
+    (T : BundleTest I G (Bundle.Trivial X G) →L_c[ℝ] W) :
+    cutoffPushforwardCLM ((ψ₁ + ψ₂) * χ) hχ.mul_left f T =
+      cutoffPushforwardCLM (ψ₁ * χ) hχ.mul_left f T +
+        cutoffPushforwardCLM (ψ₂ * χ) hχ.mul_left f T := by
+  rw [← cutoffPushforwardCLM_smulLeftDualCLM _ _ hχ, smulLeftDualCLM_add, _root_.add_apply, map_add,
+    cutoffPushforwardCLM_smulLeftDualCLM, cutoffPushforwardCLM_smulLeftDualCLM]
+
+/-- **The pushforward is additive in the cutoff**: pushing `T` forward with the cutoff
+`(∑ i ∈ s, ψ i) χ` is the sum of its pushforwards with the cutoffs `ψ i χ`. -/
+theorem cutoffPushforwardCLM_sum_mul {ι : Type*} (s : Finset ι) (ψ : ι → C^∞⟮I, X; ℝ⟯)
+    {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ) (f : C^∞⟮I, X; J, Y⟯)
+    (T : BundleTest I G (Bundle.Trivial X G) →L_c[ℝ] W) :
+    cutoffPushforwardCLM ((∑ i ∈ s, ψ i) * χ) hχ.mul_left f T =
+      ∑ i ∈ s, cutoffPushforwardCLM (ψ i * χ) hχ.mul_left f T := by
+  rw [← cutoffPushforwardCLM_smulLeftDualCLM _ _ hχ, smulLeftDualCLM_sum, _root_.sum_apply, map_sum]
+  simp only [cutoffPushforwardCLM_smulLeftDualCLM]
 
 /-- **The projection formula**: multiplying the pushforward `f_* (χ T)` by a smooth function `g`
 on `Y` is pushing `T` forward with the cutoff `χ · (g ∘ f)`. -/

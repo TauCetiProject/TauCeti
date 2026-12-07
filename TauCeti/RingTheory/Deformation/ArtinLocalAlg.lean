@@ -183,6 +183,17 @@ theorem hom_ext {A B : ArtinLocalAlg Λ k} {f g : A ⟶ B}
     (h : f.hom.left.hom = g.hom.left.hom) : f = g :=
   ObjectProperty.hom_ext _ (Over.OverMorphism.ext (CommAlgCat.hom_ext h))
 
+/-- A morphism of Artinian coefficient algebras with a bijective underlying map is an
+isomorphism. -/
+theorem isIso_of_bijective {A B : ArtinLocalAlg Λ k} (f : A ⟶ B)
+    (hf : Function.Bijective f.hom.left.hom) : IsIso f := by
+  let U := ObjectProperty.ι (IsArtinLocalAug Λ k) ⋙ Over.forget (CommAlgCat.of Λ k)
+  have : IsIso (U.map f) := (CommAlgCat.isoMk (AlgEquiv.ofBijective f.hom.left.hom hf)).isIso_hom
+  have : U.ReflectsIsomorphisms := by
+    dsimp [U]
+    infer_instance
+  exact isIso_of_reflects_iso f U
+
 /-- Morphisms of `C_Λ` are compatible with the augmentations. -/
 @[simp]
 theorem augmentation_comp {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) :
@@ -359,6 +370,12 @@ theorem comp_hom_left_hom_apply {B : ArtinLocalAlg Λ k} (φ : A' ⟶ A) (ψ : A
     (a : A'.obj.left) : (φ ≫ ψ).hom.left.hom a = ψ.hom.left.hom (φ.hom.left.hom a) :=
   (rfl)
 
+/-- The kernel of a morphism of `C_Λ` is contained in the kernel of its composite with any
+morphism. -/
+theorem ker_le_ker_comp {B : ArtinLocalAlg Λ k} (φ : A' ⟶ A) (ψ : A ⟶ B) :
+    RingHom.ker φ.hom.left.hom ≤ RingHom.ker (φ ≫ ψ).hom.left.hom := fun a ha ↦ by
+  rw [RingHom.mem_ker, comp_hom_left_hom_apply, RingHom.mem_ker.mp ha, map_zero]
+
 /-- The augmentation of the fibre product `AlgHom.pullback f g` of the underlying algebra maps,
 through its first component. -/
 def pullbackAugmentation : AlgHom.pullback f.hom.left.hom g.hom.left.hom →ₐ[Λ] k :=
@@ -458,6 +475,12 @@ theorem pullbackFst_hom_left_hom_apply (x : (pullback f g hg).obj.left) :
 theorem pullbackSnd_hom_left_hom_apply (x : (pullback f g hg).obj.left) :
     (pullbackSnd f g hg).hom.left.hom x = x.val.2 :=
   (rfl)
+
+/-- An element of the fibre product is determined by its two projections. -/
+theorem pullback_ext {x y : (pullback f g hg).obj.left}
+    (h₁ : (pullbackFst f g hg).hom.left.hom x = (pullbackFst f g hg).hom.left.hom y)
+    (h₂ : (pullbackSnd f g hg).hom.left.hom x = (pullbackSnd f g hg).hom.left.hom y) : x = y :=
+  Subtype.ext (Prod.ext h₁ h₂)
 
 /-- The fibre product square commutes. -/
 theorem pullback_condition : pullbackFst f g hg ≫ f = pullbackSnd f g hg ≫ g := by
@@ -584,6 +607,12 @@ theorem quotientLift_surjective {B : ArtinLocalAlg Λ k} {f : A ⟶ B}
   fun b ↦ let ⟨a, ha⟩ := hsurj b
     ⟨(A.toQuotient I hI).hom.left.hom a, by rwa [← comp_hom_left_hom_apply,
       toQuotient_comp_quotientLift]⟩
+
+/-- The factorisation of `f` through `A ⧸ I` is injective when `I` contains the kernel of `f`. -/
+theorem quotientLift_injective {B : ArtinLocalAlg Λ k} {f : A ⟶ B}
+    (hf : I ≤ RingHom.ker f.hom.left.hom) (h : RingHom.ker f.hom.left.hom ≤ I) :
+    Function.Injective (quotientLift hI f hf).hom.left.hom :=
+  RingHom.lift_injective_of_ker_le_ideal I (f := f.hom.left.hom.toRingHom) _ h
 
 /-- The kernel of the factorisation of `f` through `A ⧸ I` is the image of the kernel of `f`. -/
 theorem ker_quotientLift {B : ArtinLocalAlg Λ k} (f : A ⟶ B)

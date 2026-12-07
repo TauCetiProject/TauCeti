@@ -7,13 +7,24 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Dual.Basis
+public import Mathlib.LinearAlgebra.Matrix.Basis
+public import Mathlib.LinearAlgebra.Matrix.SemiringInverse
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # The bilinear form of a basis
 
 A basis `b` of a module `M` over a commutative semiring defines the bilinear form `b.toDual`, in
 which the basis vectors are orthonormal. This file records that this form is symmetric and
-nondegenerate, and that for a finite basis it is the dot product of coordinates.
+nondegenerate, that for a finite basis it is the dot product of coordinates, and that
+matching bases up to reindexing transports their forms.
+
+For a finite basis `b`, the element `∑ i, b i ⊗ b i` of `M ⊗ M` is the tensor dual to the form
+`b.toDual`: contracting its first factor against `b.toDual f` returns `f`, and it is the only
+element of `M ⊗ M` with this property. Two families `u` and `v` indexed by the same finite type
+as `b` have `∑ i, u i ⊗ v i = ∑ i, b i ⊗ b i` exactly when they are dual for `b.toDual`, and then
+both are bases. This is the linear algebra behind the dual-basis criterion for the Cauchy kernel
+of the symmetric functions.
 
 ## Main results
 
@@ -22,6 +33,14 @@ nondegenerate, and that for a finite basis it is the dot product of coordinates.
   symmetric and nondegenerate.
 * `Module.Basis.toDual_apply_eq_sum`: for a finite basis, `b.toDual x y` is the dot product of the
   coordinates of `x` and `y`.
+* `Module.Basis.lid_rTensor_toDual_sum_tmul_self`,
+  `Module.Basis.forall_lid_rTensor_toDual_eq_iff`: `∑ i, b i ⊗ b i` is the unique element of
+  `M ⊗ M` whose contraction against `b.toDual f` is `f` for every `f`.
+* `Module.Basis.sum_tmul_eq_sum_tmul_self_iff`: `∑ i, u i ⊗ v i = ∑ i, b i ⊗ b i` exactly when
+  `b.toDual (u i) (v j) = δ_ij`.
+* `Module.Basis.dualBases_of_toDual_eq`: if `b.toDual (u i) (v j) = δ_ij`, then `v` and the
+  functionals `b.toDual (u i)` are dual bases; in particular `v` is a basis (and so is `u`, by
+  symmetry).
 -/
 
 public section
@@ -51,5 +70,89 @@ theorem toDual_apply_eq_sum [Fintype ι] (x y : M) :
     b.toDual x y = ∑ i, b.repr x i * b.repr y i := by
   conv_lhs => rw [← b.sum_repr y]
   simp only [map_sum, map_smul, toDual_apply_left, smul_eq_mul, mul_comm]
+
+/-- A linear equivalence matching two bases up to reindexing transports their orthonormal
+bilinear forms. -/
+theorem toDual_comp_of_basis {N κ : Type*} [AddCommMonoid N] [Module R N] [DecidableEq κ]
+    (b' : Basis κ R N) (e : M ≃ₗ[R] N) (σ : ι ≃ κ) (h : ∀ i, e (b i) = b' (σ i)) :
+    LinearMap.BilinForm.comp b'.toDual e.toLinearMap e.toLinearMap = b.toDual := by
+  refine LinearMap.BilinForm.ext_basis b fun i j => ?_
+  simp only [LinearMap.BilinForm.comp_apply, LinearEquiv.coe_toLinearMap, h, toDual_apply,
+    Equiv.apply_eq_iff_eq]
+
+end Module.Basis
+
+/-! ### The tensor dual to the form of a basis -/
+
+namespace Module.Basis
+
+open Matrix TensorProduct
+
+variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Fintype ι]
+  [DecidableEq ι] (b : Basis ι R M)
+
+/-- **Contraction reproduces against `∑ i, b i ⊗ b i`**: contracting the first factor of
+`∑ i, b i ⊗ b i` against `b.toDual f` returns `f`. -/
+theorem lid_rTensor_toDual_sum_tmul_self (f : M) :
+    TensorProduct.lid R M ((b.toDual f).rTensor M (∑ i, b i ⊗ₜ[R] b i)) = f := by
+  simp [toDual_apply_left, b.sum_repr]
+
+/-- **`∑ i, b i ⊗ b i` is the unique reproducing tensor**: an element `x` of `M ⊗ M` whose
+first factor contracts against `b.toDual f` to `f`, for every `f`, is `∑ i, b i ⊗ b i`. -/
+theorem forall_lid_rTensor_toDual_eq_iff (x : M ⊗[R] M) :
+    (∀ f, TensorProduct.lid R M ((b.toDual f).rTensor M x) = f) ↔
+      x = ∑ i, b i ⊗ₜ[R] b i := by
+  refine ⟨fun h => (equivFinsuppOfBasisLeft b).injective <| Finsupp.ext fun k => ?_,
+    fun h => h ▸ b.lid_rTensor_toDual_sum_tmul_self⟩
+  rw [equivFinsuppOfBasisLeft_apply, equivFinsuppOfBasisLeft_apply, ← coe_toDual_self, h,
+    lid_rTensor_toDual_sum_tmul_self]
+
+/-- **The Gram matrix of two families for `b.toDual`** is the product of the transposed
+coordinate matrix of the first with the coordinate matrix of the second. -/
+theorem transpose_toMatrix_mul_toMatrix (u v : ι → M) :
+    (b.toMatrix u)ᵀ * b.toMatrix v = Matrix.of fun i j => b.toDual (u i) (v j) := by
+  ext i j
+  simp [Matrix.mul_apply, toMatrix_apply, toDual_apply_eq_sum]
+
+/-- **The dual-basis criterion for `∑ i, b i ⊗ b i`**: for families `u` and `v` indexed by the
+same finite type as `b`, `∑ i, u i ⊗ v i = ∑ i, b i ⊗ b i` exactly when `u` and `v` are dual for
+the form `b.toDual`, that is `b.toDual (u i) (v j) = δ_ij`. No basis hypothesis is made on `u`
+or `v`; both are then bases (`Module.Basis.dualBases_of_toDual_eq`). -/
+theorem sum_tmul_eq_sum_tmul_self_iff (u v : ι → M) :
+    ∑ i, u i ⊗ₜ[R] v i = ∑ i, b i ⊗ₜ[R] b i ↔
+      ∀ i j, b.toDual (u i) (v j) = if i = j then 1 else 0 := by
+  -- Read both sides in the coordinates `k ↦ ∑ i, u_{ik} v_i` of the first factor; the left side
+  -- becomes the matrix identity `U Vᵀ = 1` and the pairing condition `Uᵀ V = 1`.
+  have hcoord : ∑ i, u i ⊗ₜ[R] v i = ∑ i, b i ⊗ₜ[R] b i ↔
+      b.toMatrix u * (b.toMatrix v)ᵀ = 1 := by
+    rw [← (equivFinsuppOfBasisLeft b).injective.eq_iff, Finsupp.ext_iff, ← Matrix.ext_iff]
+    refine forall_congr' fun k => ?_
+    simp only [map_sum, Finsupp.finsetSum_apply, equivFinsuppOfBasisLeft_apply_tmul_apply,
+      repr_self, Finsupp.single_apply, ite_smul, one_smul, zero_smul]
+    rw [← b.repr.injective.eq_iff, Finsupp.ext_iff]
+    refine forall_congr' fun l => ?_
+    simp [Matrix.mul_apply, toMatrix_apply, Matrix.one_apply, Finsupp.single_apply]
+  rw [hcoord, mul_eq_one_comm, ← Matrix.transpose_inj, Matrix.transpose_mul,
+    Matrix.transpose_transpose, Matrix.transpose_one, transpose_toMatrix_mul_toMatrix,
+    ← Matrix.ext_iff]
+  simp [Matrix.one_apply]
+
+omit [Fintype ι] in
+/-- **Families dual for `b.toDual` are bases**: if `b.toDual (u i) (v j) = δ_ij`, then `v` and the
+coordinate functionals `b.toDual (u i)` are dual bases; in particular `v` is a basis
+(`Module.DualBases.basis`). Exchanging the roles of `u` and `v` (`Module.Basis.toDual_comm`) shows
+that `u` is a basis too. -/
+theorem dualBases_of_toDual_eq [Finite ι] {u v : ι → M}
+    (h : ∀ i j, b.toDual (u i) (v j) = if i = j then 1 else 0) :
+    Module.DualBases v fun i => b.toDual (u i) where
+  eval_same i := by simp [h]
+  eval_of_ne i j hij := by simp [h, hij]
+  total {m₁ m₂} hm := by
+    have := Fintype.ofFinite ι
+    have hsum := (b.sum_tmul_eq_sum_tmul_self_iff u v).mpr h
+    have key (m : M) : ∑ i, b.toDual (u i) m • v i = m := by
+      simpa [hsum.symm, b.toDual_comm m] using b.lid_rTensor_toDual_sum_tmul_self m
+    rw [← key m₁, ← key m₂]
+    simp only [hm]
 
 end Module.Basis

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
 import TauCeti.Topology.FiberBundle.Pullback
 
 /-!
@@ -65,7 +66,10 @@ change of charts.
   (`TauCeti.FirstJetBundle.coordChange_ofDeriv`).
 * `TauCeti.FirstJetBundle.jet_snd_eq_mfderiv` and `TauCeti.FirstJetBundle.jet_snd_eq_mvfderiv`:
   the derivative coordinate of `j¹s(x)` is the manifold derivative of `s` read in the
-  trivialization at `x`. For a section `σ` of a trivial bundle it is `mvfderiv I σ x`
+  trivialization at `x`. For `s` differentiable at `x`, the derivative of `s` read in the chart
+  of the total space at `s x` is `u ↦ (u, A u)` for this coordinate `A`
+  (`TauCeti.FirstJetBundle.mfderiv_section_apply`). For a section `σ` of a trivial bundle it is
+  `mvfderiv I σ x`
   (`TauCeti.FirstJetBundle.jet_trivial_snd_eq_mvfderiv`), so the first jet is
   `(σ x, mvfderiv I σ x)` (`TauCeti.FirstJetBundle.jet_trivial`); there the value of a jet is its
   value coordinate (`TauCeti.FirstJetBundle.value_trivial`) and the jet of `L` is `(0, L)`
@@ -131,6 +135,12 @@ theorem isOpen_baseSet (i : M) : IsOpen (baseSet (H := H) F V i) :=
 /-- A point lies in the domain of its own first-jet chart. -/
 theorem mem_baseSet_self (i : M) : i ∈ baseSet (H := H) F V i :=
   ⟨mem_baseSet_trivializationAt F V i, mem_chart_source H i⟩
+
+/-- The first-jet chart domain at `i` lies in the base set of the preferred trivialization of `V`
+at `i`. -/
+theorem baseSet_subset_trivializationAt_baseSet (i : M) :
+    baseSet (H := H) F V i ⊆ (trivializationAt F V i).baseSet :=
+  inter_subset_left
 
 /-- In the total space of any fibre bundle over `M`, the points near `p₀` lie over the first-jet
 chart domain at the base point of `p₀`. -/
@@ -894,6 +904,18 @@ theorem jet_snd_eq_mvfderiv (s : ∀ x, V x) (x : M) :
   ext v
   rw [jet_snd_eq_mfderiv]
   exact (mvfderiv_apply_eq_mfderiv_apply _ x v).symm
+
+variable {I F} in
+/-- **The derivative of a section in the chart of the total space.** For a section `s`
+differentiable at `x`, the derivative of `y ↦ s y`, read in the chart of the total space at
+`s x`, sends `u` to `(u, A u)`, where `A` is the derivative coordinate of the first jet of `s` at
+`x`. -/
+theorem mfderiv_section_apply {s : Π x : M, V x} {x : M} (hs : MDiffAt (T% s) x)
+    (u : TangentSpace I x) :
+    mfderiv I (I.prod 𝓘(𝕜, F)) (T% s) x u = ((u, (jet I F s x).2 u) : E × F) := by
+  rw [TauCeti.Manifold.mfderiv_totalSpaceMk hs, jet_snd_eq_mvfderiv]
+  -- `prod_apply` gives `(id u, _)`; `id u` is `u` by definition (`ContinuousLinearMap.id_apply`).
+  exact ContinuousLinearMap.prod_apply _ _ u
 
 /-- The value of a first jet, the fibre of the projection `J¹V → V`. -/
 def value (x : M) : FirstJetBundle I F V x →L[𝕜] V x :=

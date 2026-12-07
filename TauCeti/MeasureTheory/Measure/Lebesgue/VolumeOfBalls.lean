@@ -22,9 +22,9 @@ radius `r` in a one-dimensional space has volume `2 * r` (in particular, balls a
 of radius `r` in `EuclideanSpace ℝ (Fin 1)` have volume `2 * r`), that a ball of radius `r` in a
 two-dimensional space has real volume `π * r ^ 2`, that a ball of radius `r` in
 `EuclideanSpace ℝ (Fin 3)` has real volume `r ^ 3 * (π * 4 / 3)`, that a ball of radius `r` in
-`ℝ × ℝ`, a square of side `2 * r` for the sup norm, has real volume `(2 * r) ^ 2`, and that a disc
+`ℝ × ℝ`, a square of side `2 * r` for the sup norm, has real volume `(2 * r) ^ 2`, that a disc
 of radius `r` in `ℂ` has real volume `π * r ^ 2`, so that a constant `c` on it has `L²` norm
-`‖c‖ₑ r √π`.
+`‖c‖ₑ r √π`, and that a closed unit disc in `ℂ` has volume `π`.
 -/
 
 public section
@@ -152,6 +152,16 @@ open MeasureTheory Metric Real
 /-- A disc of radius `r ≥ 0` in `ℂ` has real volume `π * r ^ 2`. -/
 theorem volume_real_ball (a : ℂ) {r : ℝ} (hr : 0 ≤ r) : volume.real (ball a r) = π * r ^ 2 := by
   simp [Measure.real, Complex.volume_ball, ENNReal.toReal_ofReal hr, mul_comm]
+
+/-- A closed disc of radius `r ≥ 0` in `ℂ` has real volume `π * r ^ 2`. -/
+theorem volume_real_closedBall (a : ℂ) {r : ℝ} (hr : 0 ≤ r) :
+    volume.real (closedBall a r) = π * r ^ 2 := by
+  simp [Measure.real, Complex.volume_closedBall, ENNReal.toReal_ofReal hr, mul_comm]
+
+/-- A closed unit disc in `ℂ` has volume `π`. -/
+theorem volume_closedBall_one (z : ℂ) : volume (closedBall z 1) = ENNReal.ofReal π := by
+  rw [Complex.volume_closedBall, ENNReal.ofReal_one, one_pow, one_mul, ← ENNReal.ofReal_coe_nnreal,
+    NNReal.coe_real_pi]
 
 /-- The `L²` norm of a constant `c` on the closed disc of radius `R` in `ℂ` is `‖c‖ₑ R √π`, the
 square root of the disc area `π R²` times `‖c‖ₑ`. For `R < 0` the disc is empty and both sides

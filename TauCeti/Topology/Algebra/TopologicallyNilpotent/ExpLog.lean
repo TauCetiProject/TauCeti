@@ -76,6 +76,7 @@ logarithm series termwise, and the geometric series for `u⁻¹` gives `u * D (l
   `u * D (log u) = D u`.
 * `IsTopologicallyNilpotent.map_exp`, `IsTopologicallyNilpotent.map_log`: continuous ring
   homomorphisms commute with the exponential and the logarithm.
+* `Ideal.exp_zsmul_log`: `exp (n • log u) = u ^ n` for a principal unit `u` and an integer `n`.
 -/
 
 public section
@@ -444,5 +445,14 @@ theorem coe_expMulEquiv_apply (a : I) :
 theorem coe_expMulEquiv_symm_apply (u : I.principalUnitGroup) :
     (((I.expMulEquiv hI).symm u).toAdd : S) = NormedSpace.log ((u : Sˣ) : S) :=
   (rfl)
+
+include hI in
+/-- The exponential turns integer multiples of logarithms into powers: for a principal unit `u`
+of an ideal of topologically nilpotent elements and an integer `n`, `exp (n • log u) = u ^ n`. -/
+theorem exp_zsmul_log (u : I.principalUnitGroup) (n : ℤ) :
+    NormedSpace.exp (n • NormedSpace.log ((u : Sˣ) : S)) =
+      (((u ^ n : I.principalUnitGroup) : Sˣ) : S) := by
+  rw [← coe_expMulEquiv_symm_apply I hI u, ← Submodule.coe_smul_of_tower,
+    ← coe_expMulEquiv_apply I hI, ofAdd_zsmul, map_zpow, ofAdd_toAdd, MulEquiv.apply_symm_apply]
 
 end Ideal
