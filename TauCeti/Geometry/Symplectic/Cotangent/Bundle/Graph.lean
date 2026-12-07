@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 public import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Lagrangian.Exact
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!
 # Graphs of one-forms in a cotangent bundle
@@ -98,6 +99,16 @@ namespace CotangentBundle
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M]
+
+/-- **The graphs of the multiples of a one-form form a smooth family.** For a smooth one-form `θ`,
+the map `(s, x) ↦ s θ_x` from `ℝ × M` to the cotangent bundle is smooth. -/
+theorem contMDiff_smul_section (θ : SmoothForm I M ℝ 1) :
+    ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ fun q : ℝ × M ↦
+      TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) q.2
+        (SmoothForm.degreeOneEquiv (q.1 • θ) q.2) := by
+  refine (contMDiff_fst.smul_totalSpace (𝕜' := ℝ) (n := ∞)
+    ((SmoothForm.degreeOneEquiv θ).contMDiff.comp contMDiff_snd)).congr fun q ↦ ?_
+  simp [map_smul]
 
 /-- **The graph of a one-form pulls the symplectic form back to minus its derivative.** The
 section of the cotangent bundle defined by a smooth one-form `α` pulls the canonical symplectic
