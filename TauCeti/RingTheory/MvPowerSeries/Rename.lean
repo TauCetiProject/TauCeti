@@ -525,28 +525,17 @@ theorem coeff_prod_rename {R Φ : Type*} [CommSemiring R] [Fintype Φ] {σ : Φ 
     (p : ∀ τ, MvPolynomial (σ τ) R) (m : (Σ τ, σ τ) →₀ ℕ) :
     (∏ τ : Φ, rename (Sigma.mk τ) (p τ)).coeff m =
       ∏ τ : Φ, (p τ).coeff (Finsupp.sigmaFinsuppEquivPiFinsupp m τ) := by
-  have hcast (τ : Φ) :
-      ((rename (Sigma.mk τ) (p τ) : MvPolynomial (Σ τ, σ τ) R) : MvPowerSeries (Σ τ, σ τ) R) =
-        MvPowerSeries.rename (Function.Embedding.sigmaMk τ) (p τ : MvPowerSeries (σ τ) R) := by
-    have h1 : (coeToMvPowerSeries.algHom (σ := Σ τ, σ τ) (R := R) R).comp
-        (rename (@Sigma.mk Φ σ τ)) =
-        (MvPowerSeries.rename (Function.Embedding.sigmaMk (β := σ) τ)).comp
-          (coeToMvPowerSeries.algHom (σ := σ τ) (R := R) R) := by
-      apply MvPolynomial.algHom_ext
-      intro x
-      simp [MvPowerSeries.rename_X]
-    exact AlgHom.congr_fun h1 (p τ)
-  have h : MvPowerSeries.coeff m
+  have h := MvPowerSeries.coeff_prod_rename (fun τ ↦ (p τ : MvPowerSeries (σ τ) R)) m
+  simp only [MvPowerSeries.rename_coe, MvPolynomial.coeff_coe] at h
+  have hprod : (∏ τ : Φ, ((rename ⇑(Function.Embedding.sigmaMk τ) (p τ) :
+      MvPolynomial (Σ τ, σ τ) R) : MvPowerSeries (Σ τ, σ τ) R)) =
       ((∏ τ : Φ, rename (Sigma.mk τ) (p τ) : MvPolynomial (Σ τ, σ τ) R) :
-        MvPowerSeries (Σ τ, σ τ) R) =
-      ∏ τ : Φ, MvPowerSeries.coeff (m.split τ) (p τ : MvPowerSeries (σ τ) R) := by
-    rw [← coeToMvPowerSeries.ringHom_apply, map_prod]
-    simp_rw [coeToMvPowerSeries.ringHom_apply, hcast]
-    exact MvPowerSeries.coeff_prod_rename (fun τ ↦ (p τ : MvPowerSeries (σ τ) R)) m
-  have hsplit (τ : Φ) : m.split τ = Finsupp.sigmaFinsuppEquivPiFinsupp m τ := by
-    ext x
-    simp [Finsupp.split, Finsupp.sigmaFinsuppEquivPiFinsupp]
-  simpa only [MvPolynomial.coeff_coe, hsplit] using h
+        MvPowerSeries (Σ τ, σ τ) R) :=
+    (map_prod coeToMvPowerSeries.ringHom _ _).symm
+  rw [hprod, MvPolynomial.coeff_coe] at h
+  exact h.trans (Finset.prod_congr rfl fun τ _ ↦ congrArg (p τ).coeff
+    (Finsupp.ext fun x ↦ (Finsupp.split_apply m τ x).trans
+      (Finsupp.sigmaFinsuppEquivPiFinsupp_apply m τ x).symm))
 
 /-- If each factor family `f τ : ι τ → MvPolynomial (σ τ) ℤ` admits finite integer dual functionals
 on monomial coefficients, then the product family `U ↦ ∏ τ, rename (Sigma.mk τ) (f τ (U τ))` also
