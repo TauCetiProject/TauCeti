@@ -41,7 +41,7 @@ of the virtual cochain complexes, the flag totals of the partial complexes
 Both virtual complexes are formed with the same virtual dimension `d`: this is Pardon's raw
 reindexing, a chain map with the unshifted boundary. The comparison with the virtual complex of the
 product in its own virtual dimension `d₁ + d₂`, which raises the cochain degree by the codimension
-`n` of the diagonal, is not treated here.
+`n` of the diagonal, is in `TauCeti.Topology.ImplicitAtlas.VirtualComplex.Codimension`.
 
 ## References
 

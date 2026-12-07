@@ -9,11 +9,12 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylEquiv
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.RepresentationTheory.Tensor.Pi.External
 
 /-!
@@ -37,11 +38,16 @@ is irreducible whenever `(μ τ).colLen 0 ≤ N τ` for all `τ`
 * `TauCeti.DualWeylModule.kroneckerPiSchurRep`: the representation of
   `∀ τ, unitaryGroup (Fin (N τ)) ℂ` on `(∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ` obtained by
   restricting `Matrix.kroneckerPi` of `schurRep` along `Unitary.toUnits`.
+* `TauCeti.DualWeylModule.kroneckerPiConjSchurRep`: the entrywise complex-conjugated unitary
+  representation `u ↦ ρ_{μ, e}(ū)` obtained by precomposing `kroneckerPiSchurRep` with
+  `Matrix.UnitaryGroup.conj`.
 
 ## Main results
 
-* `TauCeti.DualWeylModule.isIrreducible_kroneckerPiSchurRep`: multi-place unitary irreducibility
-  of `kroneckerPiSchurRep N μ e` when `(μ τ).colLen 0 ≤ N τ` for every `τ`.
+* `TauCeti.DualWeylModule.isIrreducible_kroneckerPiSchurRep` and
+  `TauCeti.DualWeylModule.isIrreducible_kroneckerPiConjSchurRep`: multi-place unitary
+  irreducibility of `kroneckerPiSchurRep N μ e` and `kroneckerPiConjSchurRep N μ e` when
+  `(μ τ).colLen 0 ≤ N τ` for every `τ`.
 * `TauCeti.DualWeylModule.exists_eq_smul_one_of_commute_kroneckerPi_schurRep`,
   `TauCeti.DualWeylModule.exists_eq_smul_one_of_commute_kroneckerPi_schurMatrix`, and
   `TauCeti.DualWeylModule.exists_eq_smul_one_of_commute_schurMatrix`: Schur's lemma for
@@ -127,6 +133,45 @@ theorem isIrreducible_kroneckerPiSchurRep {N : Φ → ℕ} {μ : Φ → YoungDia
   ext p
   simp [eEquiv, LinearMap.toMatrix_mulVec_repr]
 
+/-- The entrywise complex-conjugated unitary representation `u ↦ ρ_{μ, e}(ū)` of `∏_τ U(N_τ)` on
+`(∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ`. -/
+noncomputable def kroneckerPiConjSchurRep (N : Φ → ℕ) (μ : Φ → YoungDiagram)
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (e : Φ → ℤ) :
+    Representation ℂ (∀ τ, unitaryGroup (Fin (N τ)) ℂ)
+      ((∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :=
+  (kroneckerPiSchurRep N μ e).comp
+    (MulEquiv.piCongrRight fun τ ↦ Matrix.UnitaryGroup.conj (n := Fin (N τ)) (R := ℂ)).toMonoidHom
+
+/-- `kroneckerPiConjSchurRep` is `kroneckerPiSchurRep` precomposed with entrywise conjugation. -/
+theorem kroneckerPiConjSchurRep_apply_eq (N : Φ → ℕ) (μ : Φ → YoungDiagram)
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (e : Φ → ℤ)
+    (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) :
+    kroneckerPiConjSchurRep N μ e u =
+      kroneckerPiSchurRep N μ e (fun τ ↦ Matrix.UnitaryGroup.conj (u τ)) := by
+  rfl
+
+@[simp]
+theorem kroneckerPiConjSchurRep_apply (N : Φ → ℕ) (μ : Φ → YoungDiagram)
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (e : Φ → ℤ)
+    (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) (v : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
+    kroneckerPiConjSchurRep N μ e u v =
+      kroneckerPi (fun τ ↦
+        (schurRep (μ τ) (e τ)
+          (GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits (u τ))) :
+          Matrix (BoundedSSYT (N τ) (μ τ)) (BoundedSSYT (N τ) (μ τ)) ℂ)) *ᵥ v := by
+  simp only [kroneckerPiConjSchurRep, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MulEquiv.piCongrRight_apply, kroneckerPiSchurRep_apply, Matrix.UnitaryGroup.toUnits_conj]
+
+/-- **Multi-place unitary irreducibility for the conjugated action:** whenever
+`(μ τ).colLen 0 ≤ N τ` for every `τ`, `kroneckerPiConjSchurRep N μ e` is irreducible. -/
+theorem isIrreducible_kroneckerPiConjSchurRep {N : Φ → ℕ} {μ : Φ → YoungDiagram}
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (e : Φ → ℤ) :
+    (kroneckerPiConjSchurRep N μ e).IsIrreducible := by
+  let f := MulEquiv.piCongrRight fun τ ↦ Matrix.UnitaryGroup.conj (n := Fin (N τ)) (R := ℂ)
+  exact (f.isIrreducible_comp_equiv_iff (kroneckerPiSchurRep N μ e)).mpr
+    (isIrreducible_kroneckerPiSchurRep hμ e)
+
 /-- **Schur's lemma for multi-place `schurRep`:** any complex matrix commuting with
 `kroneckerPi (fun τ ↦ schurRep (μ τ) (e τ) (u τ))` for all `u ∈ ∏_τ U(N_τ)` is a scalar multiple
 of the identity. -/
@@ -146,9 +191,8 @@ theorem exists_eq_smul_one_of_commute_kroneckerPi_schurRep {N : Φ → ℕ} {μ 
     ext p q
     simpa [Matrix.mulVec_single, Matrix.one_apply, Pi.single_apply] using
       congrFun (hc (Pi.single q 1)) p
-  · push Not at hμ
-    obtain ⟨τ, hτ⟩ := hμ
-    exact ⟨0, Matrix.ext fun p _ ↦ (BoundedSSYT.isEmpty_of_lt_colLen hτ).elim (p τ)⟩
+  · have := BoundedSSYT.isEmpty_pi_of_not_forall_colLen_le hμ
+    exact ⟨0, Matrix.ext fun p _ ↦ this.elim p⟩
 
 /-- **Schur's lemma for multi-place `schurMatrix`:** any complex matrix commuting with
 `kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ))` for all `u ∈ ∏_τ U(N_τ)` is a scalar multiple of
@@ -201,9 +245,8 @@ theorem span_range_kroneckerPi_schurRep_mulVec_eq_top {N : Φ → ℕ} {μ : Φ 
   by_cases hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ
   · have : (kroneckerPiSchurRep N μ e).IsIrreducible := isIrreducible_kroneckerPiSchurRep hμ e
     exact IsIrreducible.span_range_apply_eq_top (ρ := kroneckerPiSchurRep N μ e) hv
-  · push Not at hμ
-    obtain ⟨τ, hτ⟩ := hμ
-    exact absurd (funext fun p ↦ (BoundedSSYT.isEmpty_of_lt_colLen hτ).elim (p τ)) hv
+  · have := BoundedSSYT.isEmpty_pi_of_not_forall_colLen_le hμ
+    exact absurd (Subsingleton.elim _ _) hv
 
 /-- **Multi-place unitary irreducibility for the conjugated action `u ↦ ρ_{μ, e}(ū)`:** for any
 `e : Φ → ℤ` and any nonzero vector `v`, the translates of `v` under `∏_τ U(N_τ)` acting via
@@ -215,30 +258,13 @@ theorem span_range_kroneckerPi_schurRep_conj_mulVec_eq_top {N : Φ → ℕ} {μ 
       kroneckerPi (fun τ ↦ (schurRep (μ τ) (e τ)
         (GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits (u τ))) :
         Matrix (BoundedSSYT (N τ) (μ τ)) (BoundedSSYT (N τ) (μ τ)) ℂ)) *ᵥ v) = ⊤ := by
-  let conjU (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) : ∀ τ, unitaryGroup (Fin (N τ)) ℂ :=
-    fun τ ↦ ⟨(u τ : Matrix _ _ ℂ).map (starRingEnd ℂ),
-      Matrix.map_mem_unitary (starRingEnd ℂ) (fun _ ↦ rfl) (u τ).property⟩
-  have hconj (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) (τ : Φ) :
-      GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits (u τ)) =
-        Unitary.toUnits (conjU u τ) := by
-    ext i j
-    simp [conjU, Unitary.val_toUnits_apply]
-  have hinv (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) : conjU (conjU u) = u := by
-    funext τ; ext i j
-    simp [conjU]
-  have hrange :
-      (Set.range fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦
-        kroneckerPi (fun τ ↦ (schurRep (μ τ) (e τ)
-          (GeneralLinearGroup.map (starRingEnd ℂ) (Unitary.toUnits (u τ))) :
-          Matrix (BoundedSSYT (N τ) (μ τ)) (BoundedSSYT (N τ) (μ τ)) ℂ)) *ᵥ v) =
-        Set.range fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦
-          kroneckerPi (fun τ ↦ (schurRep (μ τ) (e τ) (Unitary.toUnits (u τ)) :
-            Matrix (BoundedSSYT (N τ) (μ τ)) (BoundedSSYT (N τ) (μ τ)) ℂ)) *ᵥ v := by
-    ext w
-    simp only [Set.mem_range, hconj]
-    exact ⟨fun ⟨u, hu⟩ ↦ ⟨conjU u, hu⟩, fun ⟨u, hu⟩ ↦ ⟨conjU u, by rwa [hinv]⟩⟩
-  rw [hrange]
-  exact span_range_kroneckerPi_schurRep_mulVec_eq_top e hv
+  by_cases hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ
+  · have : (kroneckerPiConjSchurRep N μ e).IsIrreducible :=
+      isIrreducible_kroneckerPiConjSchurRep hμ e
+    simpa only [kroneckerPiConjSchurRep_apply] using
+      IsIrreducible.span_range_apply_eq_top (ρ := kroneckerPiConjSchurRep N μ e) hv
+  · have := BoundedSSYT.isEmpty_pi_of_not_forall_colLen_le hμ
+    exact absurd (Subsingleton.elim _ _) hv
 
 end MultiPlace
 
