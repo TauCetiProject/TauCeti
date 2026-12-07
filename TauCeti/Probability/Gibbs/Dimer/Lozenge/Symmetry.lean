@@ -200,7 +200,7 @@ theorem ergodicVAdd_map_edgePermConfig_rot {μ : Measure (TriEdge → Bool)}
 
 /-- The configurations that meet a face `f` in other than exactly one edge lie in the cylinder on
 the three edges of `f` of a pattern `p` with other than exactly one edge. -/
-private theorem setOf_not_isTiling_subset :
+theorem setOf_not_isTiling_subset :
     {ω : TriEdge → Bool | ¬ IsTiling univ {e | ω e = true}} ⊆
       ⋃ (f : TriFace) (p : Fin 3 → Bool) (_ : ¬ ∃! k, p k = true),
         {η | ∀ e ∈ f.edges, η e = p e.k} := by
