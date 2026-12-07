@@ -39,10 +39,6 @@ open LieAlgebra TauCeti TauCeti.Sl2Std
 
 namespace LinearMap.BilinForm
 
-private lemma val_rev_eq {n : ℕ} (i : Fin (n + 1)) : (i.rev : ℕ) = n - (i : ℕ) := by
-  have := i.add_rev_cast
-  omega
-
 variable {K : Type*} [CommRing K] {n : ℕ}
   (B : LinearMap.BilinForm K (Sl2Std K n))
   (hB : B.lieInvariant (SpecialLinear.sl (Fin 2) K))
@@ -76,8 +72,7 @@ theorem descFactorial_mul_apply_basis_rev_of_lieInvariant (i : Fin (n + 1)) :
       have hright : (n : K) - ((i.succ.rev : ℕ) : K) = (((i : ℕ) + 1 : ℕ) : K) := by
         rw [← Nat.cast_sub (by omega : (i.succ.rev : ℕ) ≤ n)]
         congr 1
-        have := val_rev_eq i.succ
-        simp only [Fin.val_succ] at this
+        simp only [Fin.val_rev, Fin.val_succ]
         omega
       rw [hsecond, hright, ← Nat.cast_sub hi.le] at h
       simp only [Fin.val_castSucc] at ih h
@@ -164,8 +159,8 @@ theorem flip_eq_neg_one_pow_smul_of_lieInvariant (hreg : IsRegular (n.factorial 
     have hi := factorial_mul_apply_basis_rev_of_lieInvariant B hB i
     have hr := factorial_mul_apply_basis_rev_of_lieInvariant B hB i.rev
     have hival : (i : ℕ) ≤ n := Nat.le_of_lt_succ i.isLt
-    have hrev := val_rev_eq i
-    simp only [Fin.rev_rev, hrev, Nat.sub_sub_self hival] at hr
+    simp only [Fin.rev_rev, Fin.val_rev, Nat.add_sub_add_right,
+      Nat.sub_sub_self hival] at hr
     have hsign : (-1 : K) ^ n * (-1 : K) ^ (i : ℕ) = (-1 : K) ^ (n - (i : ℕ)) := by
       have hexp : n + (i : ℕ) = (n - (i : ℕ)) + 2 * (i : ℕ) := by omega
       rw [← pow_add, hexp, pow_add, pow_mul]
