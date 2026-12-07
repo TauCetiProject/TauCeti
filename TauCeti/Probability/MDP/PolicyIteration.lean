@@ -38,8 +38,7 @@ policies, so the sequence is constant and optimal from step `|A|^|S| - 1` on.
 
 * `MDP.bellman_value_le_value_ofDet_of_isGreedy`, `MDP.value_le_value_ofDet_of_isGreedy`: a
   deterministic policy greedy for `V^σ` has value at least `T V^σ ≥ V^σ`;
-  `MDP.value_lt_value_ofDet_of_isGreedy`: for deterministic `σ`, strictly more wherever the
-  action of `σ` does not maximize the one-step value;
+  `MDP.value_lt_value_ofDet_of_isGreedy`: strictly more wherever `V^σ < T V^σ`;
   `MDP.norm_value_ofDet_sub_optimalValue_le_of_isGreedy_value`: its distance to `V⋆` is at most
   `γ` times that of `V^σ`.
 * `MDP.exists_isPolicyIteration`: policy iteration can be started from every deterministic
@@ -100,23 +99,14 @@ theorem value_le_value_ofDet_of_isGreedy (hγ : γ < 1) (σ : S → PMF A) {π :
     M.value γ σ s ≤ M.value γ (ofDet π) s :=
   (M.value_le_bellman_value hγ σ s).trans (M.bellman_value_le_value_ofDet_of_isGreedy hγ σ hπ s)
 
-omit [Nonempty A] in
-/-- For `γ < 1`, a deterministic policy `π` greedy for the value of a deterministic policy `σ`
-does strictly better than `σ` at every state where the action of `σ` does not maximize the
-one-step value of `V^σ`. -/
-theorem value_lt_value_ofDet_of_isGreedy (hγ : γ < 1) (σ : S → A) {π : S → A}
-    (hπ : M.IsGreedy γ (M.value γ (ofDet σ)) π) {s : S} {a : A}
-    (ha : M.reward s (σ s) + γ * M.expect (M.value γ (ofDet σ)) s (σ s) <
-      M.reward s a + γ * M.expect (M.value γ (ofDet σ)) s a) :
-    M.value γ (ofDet σ) s < M.value γ (ofDet π) s := by
-  set V := M.value γ (ofDet σ)
-  have hV (s : S) : V s = M.reward s (σ s) + γ * M.expect V s (σ s) := by
-    rw [← M.bellmanEval_ofDet_apply, M.bellmanEval_value hγ]
-  refine M.lt_value_of_lt_bellmanEval hγ _ (fun s ↦ ?_) ?_
-  · rw [hV s, M.bellmanEval_ofDet_apply]
-    exact (M.isGreedy_iff γ V _).1 hπ s (σ s)
-  · rw [hV s, M.bellmanEval_ofDet_apply]
-    exact ha.trans_le ((M.isGreedy_iff γ V _).1 hπ s a)
+/-- For `γ < 1`, a deterministic policy greedy for the value `V^σ` of a randomized stationary
+policy `σ` does strictly better than `σ` at every state where the Bellman update `T V^σ` is
+strictly above `V^σ`. -/
+theorem value_lt_value_ofDet_of_isGreedy (hγ : γ < 1) (σ : S → PMF A) {π : S → A}
+    (hπ : M.IsGreedy γ (M.value γ σ) π) {s : S}
+    (hs : M.value γ σ s < M.bellman γ (M.value γ σ) s) :
+    M.value γ σ s < M.value γ (ofDet π) s :=
+  hs.trans_le (M.bellman_value_le_value_ofDet_of_isGreedy hγ σ hπ s)
 
 /-- **One step of policy iteration.** For `γ < 1`, a deterministic policy greedy for the value of
 a randomized stationary policy `σ` is at least `γ` times closer to the optimal value than `σ`. -/
@@ -241,15 +231,18 @@ theorem apply_succ_eq_of_card_pow_le (hπ : M.IsPolicyIteration γ π) (hγ : γ
       fun h ↦ hs (htie j s h)
     simp only [not_forall, not_le] at h
     obtain ⟨a, ha⟩ := h
-    exact ⟨s, M.value_lt_value_ofDet_of_isGreedy hγ _ (hπ j) ha⟩
-  have hinj : Function.Injective fun i : Fin (k + 2) ↦ π i := by
-    intro i j hij
-    by_contra h
-    wlog hlt' : i < j generalizing i j
-    · exact this hij.symm (Ne.symm h) (lt_of_le_of_ne (not_lt.1 hlt') (Ne.symm h))
-    have hV : V i < V j := (hlt i (by omega)).trans_le
-      (hπ.monotone_value hγ (show (i : ℕ) + 1 ≤ j by omega))
-    exact hV.ne (congrArg (fun p ↦ ⇑(M.value γ (ofDet p))) hij)
+    -- `V^(π j) s = r s (π j s) + γ E (π j s) < r s a + γ E a ≤ T V^(π j) s`.
+    have hV : M.value γ (ofDet (π j)) s =
+        M.reward s (π j s) + γ * M.expect (M.value γ (ofDet (π j))) s (π j s) := by
+      rw [← M.bellmanEval_ofDet_apply, M.bellmanEval_value hγ]
+    refine ⟨s, M.value_lt_value_ofDet_of_isGreedy hγ _ (hπ j) ?_⟩
+    rw [hV]
+    exact ha.trans_le (M.le_bellman γ _ s a)
+  have hsm : StrictMonoOn V (Set.Iic (k + 1)) :=
+    strictMonoOn_Iic_of_lt_succ fun j hj ↦ hlt j (Nat.lt_succ_iff.1 hj)
+  have hinj : Function.Injective fun i : Fin (k + 2) ↦ π i := fun i j hij ↦
+    Fin.ext <| hsm.injOn (Nat.le_of_lt_succ i.isLt) (Nat.le_of_lt_succ j.isLt)
+      (congrArg (fun p ↦ ⇑(M.value γ (ofDet p))) hij)
   have hcard := Nat.card_le_card_of_injective _ hinj
   rw [Nat.card_eq_fintype_card, Fintype.card_fin, Nat.card_fun] at hcard
   omega
