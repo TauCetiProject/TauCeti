@@ -132,7 +132,9 @@ theorem norm_fourierChar_inner_sub_sub_le (ζ y h : E) :
   have h1 := norm_fourierChar_sub_fourierChar_le ⟪ζ, y + h⟫ ⟪ζ, y⟫
   rw [inner_add_right, add_sub_cancel_left] at h1
   have h2 : ‖(⟪ζ, h⟫ : ℂ) * (2 * π * Complex.I * 𝐞 ⟪ζ, y⟫)‖ = 2 * π * |⟪ζ, h⟫| := by
-    simp [abs_of_pos pi_pos]; ring
+    simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_ofNat, Complex.norm_I,
+      Circle.norm_coe, abs_of_pos pi_pos]
+    ring
   have h3 : |⟪ζ, h⟫| ≤ ‖ζ‖ * ‖h‖ := abs_real_inner_le_norm ζ h
   rw [inv_mul_le_iff₀ (norm_pos_iff.2 hh)]
   calc _ ≤ ‖(𝐞 ⟪ζ, y + h⟫ : ℂ) - 𝐞 ⟪ζ, y⟫‖ + ‖(⟪ζ, h⟫ : ℂ) * (2 * π * Complex.I * 𝐞 ⟪ζ, y⟫)‖ :=

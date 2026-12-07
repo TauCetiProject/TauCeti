@@ -34,6 +34,9 @@ masses `δ_{-y}` in the Sobolev space `H^{-s}`, whose smoothness in `y` this exp
 * `MeasureTheory.Lp.continuous_of_ae_eq_fourierChar_inner_smul`,
   `MeasureTheory.Lp.hasFDerivAt_of_ae_eq_fourierChar_inner_smul`: the modulations of `g` are
   continuous in the frequency, and differentiable when `‖ζ‖ • g ζ` is square integrable.
+* `MeasureTheory.Lp.fderivModulation`,
+  `MeasureTheory.Lp.hasFDerivAt_fderivModulation_of_ae_eq_fourierChar_inner_smul`: the derivative
+  of the modulations, sending a direction `h` to the modulation of `ζ ↦ 2πi ⟪ζ, h⟫ g ζ`.
 * `MeasureTheory.Lp.contDiff_of_ae_eq_fourierChar_inner_smul`: the modulations of `g` are `C^j` in
   the frequency when the first `j` moments of `g` are square integrable.
 
@@ -137,15 +140,16 @@ theorem hasFDerivAt_of_ae_eq_fourierChar_inner_smul {g : E → F} (hg : MemLp g 
   · -- Domination by `4π ‖ζ‖ ‖g ζ‖`.
     have h := norm_fourierChar_inner_sub_sub_le ζ y (y' - y)
     rw [add_sub_cancel, ← hr] at h
+    have hle : ‖(‖y' - y‖⁻¹ : ℝ) • (r y' ζ • g ζ)‖ ≤ 4 * π * ‖‖ζ‖ • g ζ‖ := by
+      rw [norm_smul, norm_smul, norm_smul, norm_inv, norm_norm, norm_norm, ← mul_assoc,
+        ← mul_assoc]
+      exact mul_le_mul_of_nonneg_right h (norm_nonneg _)
     rw [Pi.zero_apply, sub_zero, ← ofReal_norm, ← ofReal_norm]
-    refine (ENNReal.ofReal_le_ofReal (q := 4 * π * ‖‖ζ‖ • g ζ‖) ?_).trans_eq ?_
-    swap
-    · rw [ENNReal.ofReal_mul (by positivity)]
-      congr 1
-      exact ENNReal.ofReal_eq_coe_nnreal _
-    rw [norm_smul, norm_smul, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (norm_nonneg _)),
-      norm_norm]
-    convert mul_le_mul_of_nonneg_right h (norm_nonneg (g ζ)) using 1 <;> ring
+    calc ENNReal.ofReal ‖(‖y' - y‖⁻¹ : ℝ) • (r y' ζ • g ζ)‖
+        ≤ ENNReal.ofReal (4 * π) * ENNReal.ofReal ‖‖ζ‖ • g ζ‖ := by
+          rw [← ENNReal.ofReal_mul (by positivity)]
+          exact ENNReal.ofReal_le_ofReal hle
+      _ = _ := congrArg (· * _) (ENNReal.ofReal_eq_coe_nnreal _)
   · -- Pointwise convergence, from the differentiability of the plane wave.
     have hd := (((innerSL ℝ ζ).hasFDerivAt (x := y)).fourierChar)
     rw [hasFDerivAt_iff_tendsto] at hd
@@ -156,9 +160,10 @@ theorem hasFDerivAt_of_ae_eq_fourierChar_inner_smul {g : E → F} (hg : MemLp g 
     · simp
 
 /-- The derivative at `y` of the modulations of `g`: the continuous linear map sending a direction
-`h` to the modulation `ζ ↦ 𝐞 ⟪ζ, y⟫ • (2πi ⟪ζ, h⟫ g ζ)`, as in
-`hasFDerivAt_of_ae_eq_fourierChar_inner_smul`. -/
-private noncomputable def fderivModulation [FiniteDimensional ℝ E] {g : E → F}
+`h` to the modulation `ζ ↦ 𝐞 ⟪ζ, y⟫ • (2πi ⟪ζ, h⟫ g ζ)` in `L²`, as in
+`hasFDerivAt_of_ae_eq_fourierChar_inner_smul`. Its values are described almost everywhere by
+`MeasureTheory.Lp.coeFn_fderivModulation`. -/
+noncomputable def fderivModulation [FiniteDimensional ℝ E] {g : E → F}
     (hg : ∀ h, MemLp (fun ζ ↦ (⟪ζ, h⟫ * (2 * π * Complex.I) : ℂ) • g ζ) 2 μ) (y : E) :
     E →L[ℝ] Lp F 2 μ :=
   LinearMap.toContinuousLinearMap
@@ -178,17 +183,41 @@ private noncomputable def fderivModulation [FiniteDimensional ℝ E] {g : E → 
         congr 1
         ring }
 
-private theorem fderivModulation_ae [FiniteDimensional ℝ E] {g : E → F}
+/-- The derivative `fderivModulation hg y` sends a direction `h` to the class of the modulation
+`ζ ↦ 𝐞 ⟪ζ, y⟫ • (2πi ⟪ζ, h⟫ g ζ)`. -/
+theorem coeFn_fderivModulation [FiniteDimensional ℝ E] {g : E → F}
     (hg : ∀ h, MemLp (fun ζ ↦ (⟪ζ, h⟫ * (2 * π * Complex.I) : ℂ) • g ζ) 2 μ) (y h : E) :
     fderivModulation hg y h =ᵐ[μ] fun ζ ↦
       (𝐞 ⟪ζ, y⟫ : ℂ) • ((⟪ζ, h⟫ * (2 * π * Complex.I) : ℂ) • g ζ) :=
   ((memLp_top_fourierChar_inner y).smul (hg h)).coeFn_toLp
 
+/-- **The derivative of the modulations**, in terms of `fderivModulation`. If `g` and
+`ζ ↦ ‖ζ‖ • g ζ` are square integrable, the modulations `ζ ↦ 𝐞 ⟪ζ, y⟫ • g ζ` have derivative
+`fderivModulation hgh y` at `y` in `L²`. -/
+theorem hasFDerivAt_fderivModulation_of_ae_eq_fourierChar_inner_smul [FiniteDimensional ℝ E]
+    {g : E → F} (hg : MemLp g 2 μ) (hg₁ : MemLp (fun ζ ↦ ‖ζ‖ • g ζ) 2 μ)
+    (hgh : ∀ h, MemLp (fun ζ ↦ (⟪ζ, h⟫ * (2 * π * Complex.I) : ℂ) • g ζ) 2 μ)
+    {u : E → Lp F 2 μ} (hu : ∀ y, u y =ᵐ[μ] fun ζ ↦ (𝐞 ⟪ζ, y⟫ : ℂ) • g ζ) (y : E) :
+    HasFDerivAt u (fderivModulation hgh y) y :=
+  hasFDerivAt_of_ae_eq_fourierChar_inner_smul hg hg₁ hu (coeFn_fderivModulation hgh y)
+
+omit [MeasurableSpace E] [OpensMeasurableSpace E] in
+/-- Multiplying by `2πi ⟪ζ, h⟫` costs one power of `‖ζ‖`, with constant `2π ‖h‖`. -/
+private theorem norm_pow_smul_inner_mul_smul_le (ζ h : E) (v : F) (k : ℕ) :
+    ‖‖ζ‖ ^ k • ((⟪ζ, h⟫ * (2 * π * Complex.I) : ℂ) • v)‖ ≤
+      2 * π * ‖h‖ * ‖‖ζ‖ ^ (k + 1) • v‖ := by
+  simp only [norm_smul, norm_pow, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_norm,
+    Complex.norm_ofNat, Complex.norm_I, abs_of_pos pi_pos, mul_one]
+  calc ‖ζ‖ ^ k * (|⟪ζ, h⟫| * (2 * π) * ‖v‖) ≤ ‖ζ‖ ^ k * (‖ζ‖ * ‖h‖ * (2 * π) * ‖v‖) := by
+        gcongr
+        exact abs_real_inner_le_norm ζ h
+    _ = 2 * π * ‖h‖ * (‖ζ‖ ^ (k + 1) * ‖v‖) := by ring
+
 /-- **Plane-wave modulations are smooth in `L²`.** Let `g` be a function whose moments
 `ζ ↦ ‖ζ‖ ^ k • g ζ`, `k ≤ j`, are square integrable. Then a family `u` of elements of `L²` that is
 almost everywhere the modulation `ζ ↦ 𝐞 ⟪ζ, y⟫ • g ζ` of `g` by the plane wave of frequency `y`
-is `C^j` in `y`. The derivative is given by
-`MeasureTheory.Lp.hasFDerivAt_of_ae_eq_fourierChar_inner_smul`. -/
+is `C^j` in `y`. Its derivative is `MeasureTheory.Lp.fderivModulation`, by
+`MeasureTheory.Lp.hasFDerivAt_fderivModulation_of_ae_eq_fourierChar_inner_smul`. -/
 theorem contDiff_of_ae_eq_fourierChar_inner_smul [FiniteDimensional ℝ E] {j : ℕ} {g : E → F}
     (hg : ∀ k ≤ j, MemLp (fun ζ ↦ ‖ζ‖ ^ k • g ζ) 2 μ) {u : E → Lp F 2 μ}
     (hu : ∀ y, u y =ᵐ[μ] fun ζ ↦ (𝐞 ⟪ζ, y⟫ : ℂ) • g ζ) : ContDiff ℝ j u := by
@@ -205,18 +234,14 @@ theorem contDiff_of_ae_eq_fourierChar_inner_smul [FiniteDimensional ℝ E] {j : 
       · exact (continuous_norm.pow k).aestronglyMeasurable.smul
           (((Complex.continuous_ofReal.comp (continuous_id.inner continuous_const)).mul
           continuous_const).aestronglyMeasurable.smul hg0.aestronglyMeasurable)
-      · have := abs_real_inner_le_norm ζ h
-        simp only [norm_smul, norm_pow, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-          Complex.norm_I, Complex.norm_ofNat, abs_of_pos pi_pos, pow_succ, abs_norm]
-        nlinarith [mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 2 * π * ‖ζ‖ ^ k *
-          ‖g ζ‖), pi_pos]
+      · exact norm_pow_smul_inner_mul_smul_le ζ h (g ζ) k
     have hgh0 (h : E) : MemLp (fun ζ ↦ (⟪ζ, h⟫ * (2 * π * Complex.I) : ℂ) • g ζ) 2 μ := by
       simpa using hgh h 0 (Nat.zero_le _)
     rw [Nat.cast_succ]
     refine contDiff_succ_iff_hasFDerivAt.2 ⟨fderivModulation hgh0, contDiff_clm_apply_iff.2
-      fun h ↦ ih (hgh h) (fun y ↦ fderivModulation_ae hgh0 y h) (hgh0 h), fun y ↦
-      hasFDerivAt_of_ae_eq_fourierChar_inner_smul hg0 (by simpa using hg 1 (by omega)) hu
-        (fderivModulation_ae hgh0 y)⟩
+      fun h ↦ ih (hgh h) (fun y ↦ coeFn_fderivModulation hgh0 y h) (hgh0 h),
+      hasFDerivAt_fderivModulation_of_ae_eq_fourierChar_inner_smul hg0
+        (by simpa using hg 1 (by omega)) hgh0 hu⟩
 
 end Smooth
 
