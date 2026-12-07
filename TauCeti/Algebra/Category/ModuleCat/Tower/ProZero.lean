@@ -27,6 +27,9 @@ tower `ℤ ← ℤ ← ⋯` with transitions multiplication by `p` is not pro-ze
 * `TauCeti.ModuleTower.lim_eq_bot_of_isProZero`,
   `TauCeti.ModuleTower.subsingleton_limOne_of_isProZero`: pro-zero towers have vanishing `lim` and
   `lim¹`; `TauCeti.ModuleTower.isMittagLeffler_of_isProZero`: they are Mittag-Leffler.
+* `TauCeti.ModuleTower.limMap_comp_eq_zero_of_isProZero`,
+  `TauCeti.ModuleTower.limOneMap_comp_eq_zero_of_isProZero`: a morphism of towers factoring
+  through a pro-zero tower induces zero on `lim` and on `lim¹`.
 * `TauCeti.ModuleTower.multiplicationTower`: the tower `R ← R ← ⋯` with transitions right
   multiplication by `a`.
 * `TauCeti.ModuleTower.multiplicationTowerProductEquiv`: the product of its terms is the module of
@@ -87,6 +90,25 @@ theorem isMittagLeffler_of_isProZero (hF : F.IsProZero) : F.IsMittagLeffler := b
 /-- A pro-zero tower has `lim¹ A = 0`. -/
 theorem subsingleton_limOne_of_isProZero (hF : F.IsProZero) : Subsingleton F.limOne :=
   F.subsingleton_limOne_of_isMittagLeffler (isMittagLeffler_of_isProZero hF)
+
+variable {G Q : ModuleTower.{v} R}
+
+/-- A morphism of towers that factors through a pro-zero tower induces zero on inverse limits. -/
+theorem limMap_comp_eq_zero_of_isProZero (π : F ⟶ Q) (ι : Q ⟶ G) (hQ : Q.IsProZero) :
+    limMap (π ≫ ι) = 0 := by
+  have : Subsingleton Q.lim := Submodule.subsingleton_iff_eq_bot.mpr (lim_eq_bot_of_isProZero hQ)
+  refine LinearMap.ext fun x ↦ ?_
+  rw [limMap_comp, LinearMap.comp_apply, Subsingleton.elim (limMap π x) 0, map_zero,
+    LinearMap.zero_apply]
+
+/-- A morphism of towers that factors through a pro-zero tower induces zero on first derived
+limits. -/
+theorem limOneMap_comp_eq_zero_of_isProZero (π : F ⟶ Q) (ι : Q ⟶ G) (hQ : Q.IsProZero) :
+    limOneMap (π ≫ ι) = 0 := by
+  have := subsingleton_limOne_of_isProZero hQ
+  refine LinearMap.ext fun x ↦ ?_
+  rw [limOneMap_comp, LinearMap.comp_apply, Subsingleton.elim (limOneMap π x) 0, map_zero,
+    LinearMap.zero_apply]
 
 end IsProZero
 

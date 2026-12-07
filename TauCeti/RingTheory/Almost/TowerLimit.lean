@@ -22,7 +22,7 @@ are killed by every `t^{1/p^k}` (`TauCeti.Almost.BasicSetup.ofCompatibleRoots_is
 Consequently an almost-pro-isomorphism of towers, a morphism whose kernel and cokernel towers are
 almost-pro-zero, induces almost isomorphisms on `lim` and on `lim¹`. This is how almost
 pro-statements about towers, such as Bhatt's quantitative Riemann extension theorem comparing a
-perfectoid ring modulo `tᵐ` with the tower of its functions on the rational annuli
+perfectoid ring modulo `tᵐ` with the tower of its functions on the rational subsets
 `{|tⁿ| ≤ |g|}`, pass to inverse limits. The kernels of the limit maps are killed by every `ε ∈ m`
 directly, while their cokernels involve both error towers and are killed by the products `a * b`
 with `a, b ∈ m`, which generate `m` because `m * m = m`.
@@ -32,10 +32,12 @@ with `a, b ∈ m`, which generate `m` because `m * m = m`.
 * `TauCeti.Almost.BasicSetup.IsAlmostProZero.isAlmostZero_lim`,
   `TauCeti.Almost.BasicSetup.IsAlmostProZero.isAlmostZero_limOne`: an almost-pro-zero tower has
   almost zero `lim` and `lim¹`.
-* `TauCeti.Almost.BasicSetup.isAlmostIso_limMap_of_exact`,
-  `TauCeti.Almost.BasicSetup.isAlmostIso_limOneMap_of_exact`: in a levelwise exact sequence
-  `K → A → B → C` with almost-pro-zero `K` and `C`, the maps `lim A → lim B` and
-  `lim¹ A → lim¹ B` are almost isomorphisms.
+* `TauCeti.Almost.BasicSetup.isAlmostIso_limMap_of_exact`: in a levelwise exact sequence
+  `K → A → B → C` with almost-pro-zero `K` and `C`, the map `lim A → lim B` is an almost
+  isomorphism.
+* `TauCeti.Almost.BasicSetup.isAlmostIso_limOneMap_of_exact`: in a levelwise exact sequence
+  `K → A → B → C → 0` (so `B → C` is levelwise surjective) with almost-pro-zero `K` and `C`, the
+  map `lim¹ A → lim¹ B` is an almost isomorphism.
 * `TauCeti.Almost.BasicSetup.isAlmostIso_limMap_of_almostProIsomorphism`,
   `TauCeti.Almost.BasicSetup.isAlmostIso_limOneMap_of_almostProIsomorphism`: an
   almost-pro-isomorphism of towers induces almost isomorphisms on `lim` and `lim¹`.
