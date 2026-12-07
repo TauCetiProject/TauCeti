@@ -171,7 +171,7 @@ theorem IsSymmetricDesign.charpoly_adjMatrix_incidenceGraph [Fintype P] [Fintype
   have hNN : (N * Nᵀ).charpoly = q := by
     rw [h.toIsTwoDesign.charpoly_incMatrix_mul_transpose, h.replication_eq, ← sq]
     simp only [q, Nat.cast_pow]
-  have hA := X_pow_mul_charpoly_fromBlocks_zero_zero N Nᵀ
+  have hA := X_pow_mul_charpoly_fromBlocks_zero₁₁_zero₂₂ N Nᵀ
   rw [hcard, hNN] at hA
   rw [adjMatrix_incidenceGraph, (isRegular_X_pow _).left.eq_iff.mp hA]
   simp [q]

@@ -44,7 +44,7 @@ For `f = 2` and a product `M₁ × M₂`, the endomorphism `(v₁, v₂) ↦ (B 
 
 * `Matrix.X_pow_mul_charpoly_eq_X_pow_mul_expand`: the matrix form, for `M` mapping the block
   `b ⁻¹' {j}` into `b ⁻¹' {j + 1}`.
-* `Matrix.X_pow_mul_charpoly_fromBlocks_zero_zero`: the two-block matrix form.
+* `Matrix.X_pow_mul_charpoly_fromBlocks_zero₁₁_zero₂₂`: the two-block matrix form.
 * `LinearMap.X_pow_mul_charpoly_eq_X_pow_mul_expand`: the form for an internal direct sum.
 * `LinearMap.charpoly_eq_expand_charpoly_restrict_pow`: the equal-rank form.
 * `LinearMap.charpoly_restrict_pow_eq`: independence of the starting summand.
@@ -205,7 +205,7 @@ theorem X_pow_mul_charpoly_eq_X_pow_mul_expand [NeZero f]
 
 /-- **Two-block determinant.** The characteristic polynomial of `[[0, B], [C, 0]]` is that of
 `B * C` with `X ^ 2` substituted for `X`, up to powers of `X` accounting for the block sizes. -/
-theorem X_pow_mul_charpoly_fromBlocks_zero_zero {κ : Type*} [Fintype κ] [DecidableEq κ]
+theorem X_pow_mul_charpoly_fromBlocks_zero₁₁_zero₂₂ {κ : Type*} [Fintype κ] [DecidableEq κ]
     (B : Matrix ι κ R) (C : Matrix κ ι R) :
     X ^ Fintype.card ι * (fromBlocks 0 B C 0).charpoly =
       X ^ Fintype.card κ * expand R 2 (B * C).charpoly := by
