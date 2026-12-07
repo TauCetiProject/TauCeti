@@ -35,7 +35,11 @@ A subspace of dimension at least three contains `x` outside `𝕜 ∙ a` and `z`
 `span 𝕜 {a, x}`. A proper subspace of a proper finite-dimensional subspace `P` can be enlarged to a
 distinct subspace of the same dimension as `P`.
 A finite-dimensional subspace spanning the whole space together with `V`, of dimension at most the
-codimension of `V`, is a complement of `V`; here `V` itself may be infinite-dimensional.
+codimension of `V`, is a complement of `V`; here `V` itself may be infinite-dimensional. Dually, a
+subspace disjoint from `H`, of dimension at least the finite codimension of `H`, is a complement
+of `H` (`Submodule.isCompl_of_disjoint_of_finrank_le`). In finite dimension `n`, a subspace has
+codimension `k ≤ n` exactly when it has dimension `n - k`
+(`Submodule.rank_quotient_eq_natCast_iff`).
 
 The rank of a product `V.prod W` of free submodules is the sum of their ranks over any
 semiring satisfying the strong rank condition. Consequently, the rank of a product map
@@ -43,7 +47,8 @@ semiring satisfying the strong rank condition. Consequently, the rank of a produ
 of a linear map is unchanged by composing on the left with an injective map and on the right with a
 surjective one, and composing on the left with a map that does not lower the dimension of the range
 does not enlarge the kernel. Conjugating an endomorphism by a linear equivalence preserves the
-dimension of its kernel.
+dimension of its kernel, and a linear equivalence preserves a finite rank across universes
+(`LinearEquiv.rank_eq_natCast_iff`).
 The kernel of a surjection from a finite-dimensional space has dimension the difference of the
 dimensions, an endomorphism of a finite-dimensional space has kernel and cokernel of the same
 dimension, and the preimage of a submodule `p` inside another submodule `q` has the same
@@ -216,6 +221,33 @@ theorem isCompl_of_codisjoint_of_finrank_le {V S : Submodule 𝕜 E} [FiniteDime
   refine ⟨disjoint_def.mpr fun x hxV hxS ↦ ?_, h⟩
   have : φ ⟨x, hxS⟩ = φ 0 := by simpa [φ] using hxV
   simpa using congrArg Subtype.val (hinj this)
+
+/-- A subspace `W` disjoint from `H`, whose dimension is at least the finite codimension of `H`,
+is a complement of `H`. Indeed `W` embeds in `E ⧸ H`, so the two dimensions agree and the
+embedding is onto. -/
+theorem isCompl_of_disjoint_of_finrank_le {W H : Submodule 𝕜 E} [FiniteDimensional 𝕜 (E ⧸ H)]
+    (h : Disjoint W H) (hrank : finrank 𝕜 (E ⧸ H) ≤ finrank 𝕜 W) : IsCompl W H := by
+  let φ : W →ₗ[𝕜] E ⧸ H := H.mkQ ∘ₗ W.subtype
+  have hφ : Function.Injective φ := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_comp, ker_mkQ, ← disjoint_iff_comap_eq_bot]
+    exact h
+  have : FiniteDimensional 𝕜 W := Module.Finite.of_injective φ hφ
+  have hsurj : Function.Surjective φ :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      ((LinearMap.finrank_le_finrank_of_injective hφ).antisymm hrank)).1 hφ
+  refine ⟨h, codisjoint_iff.2 ?_⟩
+  rw [sup_comm, ← map_mkQ_eq_top, ← range_subtype W, ← LinearMap.range_comp,
+    LinearMap.range_eq_top]
+  exact hsurj
+
+/-- In finite dimension `n`, a subspace has codimension `k ≤ n` exactly when it has dimension
+`n - k`. -/
+theorem rank_quotient_eq_natCast_iff [FiniteDimensional 𝕜 E] (H : Submodule 𝕜 E) {k : ℕ}
+    (hk : k ≤ finrank 𝕜 E) :
+    Module.rank 𝕜 (E ⧸ H) = k ↔ Module.rank 𝕜 H = (finrank 𝕜 E - k : ℕ) := by
+  have := H.finrank_quotient_add_finrank
+  rw [← Module.finrank_eq_rank, ← Module.finrank_eq_rank, Nat.cast_inj, Nat.cast_inj]
+  omega
 
 /-- A subspace of rank at least `k` contains a subspace of rank exactly `k`: the span of `k`
 linearly independent vectors of it. The rank of `M` may be an infinite cardinal. -/
@@ -606,6 +638,12 @@ theorem finrank_ker_conj {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Mod
     [AddCommMonoid N] [Module R N] (e : M ≃ₗ[R] N) (f : Module.End R M) :
     finrank R (LinearMap.ker (e.conj f)) = finrank R (LinearMap.ker f) := by
   rw [ker_conj, finrank_map_eq]
+
+/-- Linearly equivalent modules have the same finite rank, across universes. -/
+theorem rank_eq_natCast_iff {R : Type*} {M : Type u} {N : Type v} [Ring R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] (e : M ≃ₗ[R] N) {k : ℕ} :
+    Module.rank R M = k ↔ Module.rank R N = k := by
+  rw [← Cardinal.lift_eq_nat_iff.{u, v}, e.lift_rank_eq, Cardinal.lift_eq_nat_iff]
 
 end LinearEquiv
 

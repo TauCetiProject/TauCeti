@@ -25,7 +25,7 @@ containing `0` has rank at least `k` (`TauCeti.IsSolidOfRank.le_subspaceRank`), 
 complemented of rank `k` has rank at most `k` (`TauCeti.IsComplementedOfRank.subspaceRank_le`),
 and in finite dimension `n` a `k`-solid set leaves rank at most `n - k` to the closure of its
 complement (`TauCeti.IsSolidOfRank.subspaceRank_closure_compl_le`), with equality when the set is
-also complemented of rank `k` (`TauCeti.subspaceRank_closure_compl_eq`).
+also complemented of rank `k` (`TauCeti.IsSolidOfRank.subspaceRank_closure_compl_eq`).
 
 Complementedness is what makes a cone of rank `k` usable as a coordinate system: a set is
 complemented of rank `k` exactly when some continuous linear surjection `Θ` onto a
@@ -90,7 +90,7 @@ theorem IsSolidOfRank.mono (h : IsSolidOfRank 𝕜 C k) (hCD : C ⊆ D) : IsSoli
   let ⟨W, hW, hWC⟩ := h
   ⟨W, hW, hWC.trans (interior_mono hCD)⟩
 
-/-- Solidity is antitone in the rank: a subspace of a `k`-dimensional subspace has every
+/-- Solidity is antitone in the rank: a `k`-dimensional subspace contains subspaces of every
 dimension `j ≤ k`. -/
 theorem IsSolidOfRank.of_le (h : IsSolidOfRank 𝕜 C k) (hjk : j ≤ k) : IsSolidOfRank 𝕜 C j := by
   obtain ⟨W, hW, hWC⟩ := h
@@ -145,25 +145,13 @@ theorem IsComplementedOfRank.subspaceRank_le (h : IsComplementedOfRank 𝕜 C k)
 
 omit [TopologicalSpace E] in
 /-- If a subspace `W` lies in `C`, a subspace `H` meets `C` only at `0`, and the dimension of
-`W` is the finite codimension of `H`, then `W` and `H` are complementary. When `H` is closed,
-they are then topological complements
-(`Submodule.IsCompl.isTopCompl_of_finiteDimensional_quotient`). -/
+`W` is the finite codimension of `H`, then `W` and `H` are complementary: they are disjoint, so
+`Submodule.isCompl_of_disjoint_of_finrank_le` applies. When `H` is closed, they are then
+topological complements (`Submodule.IsCompl.isTopCompl_of_finiteDimensional_quotient`). -/
 theorem isCompl_of_subset_of_forall_mem_eq_zero {W H : Submodule 𝕜 E}
     [FiniteDimensional 𝕜 (E ⧸ H)] (hWH : finrank 𝕜 W = finrank 𝕜 (E ⧸ H))
-    (hWC : (W : Set E) ⊆ C) (hHC : (H : Set E) ∩ C ⊆ {0}) : IsCompl W H := by
-  have hdisj : Disjoint W H :=
-    disjoint_def.2 fun v hvW hvH ↦ hHC ⟨hvH, hWC hvW⟩
-  let φ : W →ₗ[𝕜] E ⧸ H := H.mkQ ∘ₗ W.subtype
-  have hφ : Function.Injective φ := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_comp, ker_mkQ, ← disjoint_iff_comap_eq_bot]
-    exact hdisj
-  have : FiniteDimensional 𝕜 W := Module.Finite.of_injective φ hφ
-  have hsurj : Function.Surjective φ :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hWH).1 hφ
-  refine ⟨hdisj, codisjoint_iff.2 ?_⟩
-  rw [sup_comm, ← map_mkQ_eq_top, ← range_subtype W, ← LinearMap.range_comp,
-    LinearMap.range_eq_top]
-  exact hsurj
+    (hWC : (W : Set E) ⊆ C) (hHC : (H : Set E) ∩ C ⊆ {0}) : IsCompl W H :=
+  isCompl_of_disjoint_of_finrank_le (disjoint_def.2 fun _ hvW hvH ↦ hHC ⟨hvH, hWC hvW⟩) hWH.ge
 
 /-- In finite dimension `n`, if `C` is `k`-solid, the closure of its complement has rank at most
 `n - k`: a subspace of it meets the `k`-dimensional subspace `W` only at `0`, because the nonzero
@@ -191,15 +179,11 @@ variable {𝕜 : Type*} {E F : Type*} [DivisionRing 𝕜] [AddCommGroup E] [Modu
 theorem IsSolidOfRank.image (h : IsSolidOfRank 𝕜 C k) (e : E ≃L[𝕜] F) :
     IsSolidOfRank 𝕜 (e '' C) k := by
   obtain ⟨W, hW, hWC⟩ := h
-  refine ⟨W.map (e : E →ₗ[𝕜] F), ?_, ?_⟩
-  · have := (e.toLinearEquiv.submoduleMap W).lift_rank_eq
-    rw [hW, Cardinal.lift_natCast] at this
-    exact Cardinal.lift_eq_nat_iff.1 this.symm
-  · refine Subset.trans ?_ (e.toHomeomorph.isOpenMap.image_interior_subset C)
-    rintro _ ⟨⟨v, hv, rfl⟩, hv0⟩
-    refine ⟨v, hWC ⟨hv, fun h ↦ hv0 ?_⟩, rfl⟩
-    rw [mem_singleton_iff.1 h, map_zero]
-    rfl
+  refine ⟨W.map (e : E →ₗ[𝕜] F), (e.toLinearEquiv.submoduleMap W).rank_eq_natCast_iff.1 hW, ?_⟩
+  refine Subset.trans ?_ (e.toHomeomorph.isOpenMap.image_interior_subset C)
+  rintro _ ⟨⟨v, hv, rfl⟩, hv0⟩
+  refine ⟨v, hWC ⟨hv, fun h ↦ hv0 ?_⟩, by simp⟩
+  simp [mem_singleton_iff.1 h]
 
 /-- The image of a set complemented of rank `k` under a continuous linear equivalence is
 complemented of rank `k`. -/
@@ -209,22 +193,20 @@ theorem IsComplementedOfRank.image (h : IsComplementedOfRank 𝕜 C k) (e : E �
   refine ⟨H.map (e : E →ₗ[𝕜] F), ?_, ?_, ?_⟩
   · rw [map_coe]
     exact e.toHomeomorph.isClosedMap _ hH
-  · have := (Quotient.equiv H _ e.toLinearEquiv rfl).lift_rank_eq
-    rw [hk, Cardinal.lift_natCast] at this
-    exact Cardinal.lift_eq_nat_iff.1 this.symm
+  · exact (Quotient.equiv H _ e.toLinearEquiv rfl).rank_eq_natCast_iff.1 hk
   · rintro _ ⟨⟨v, hv, rfl⟩, ⟨w, hw, hwv⟩⟩
     obtain rfl := e.injective hwv
     simpa using hHC ⟨hv, hw⟩
 
 /-- Solidity is invariant under continuous linear equivalences. -/
 @[simp]
-theorem _root_.ContinuousLinearEquiv.isSolidOfRank_image_iff (e : E ≃L[𝕜] F) :
+theorem _root_.ContinuousLinearEquiv.isSolidOfRank_image (e : E ≃L[𝕜] F) :
     IsSolidOfRank 𝕜 (e '' C) k ↔ IsSolidOfRank 𝕜 C k :=
   ⟨fun h ↦ by simpa using h.image e.symm, fun h ↦ h.image e⟩
 
 /-- Complementedness is invariant under continuous linear equivalences. -/
 @[simp]
-theorem _root_.ContinuousLinearEquiv.isComplementedOfRank_image_iff (e : E ≃L[𝕜] F) :
+theorem _root_.ContinuousLinearEquiv.isComplementedOfRank_image (e : E ≃L[𝕜] F) :
     IsComplementedOfRank 𝕜 (e '' C) k ↔ IsComplementedOfRank 𝕜 C k :=
   ⟨fun h ↦ by simpa using h.image e.symm, fun h ↦ h.image e⟩
 
@@ -238,19 +220,20 @@ variable {𝕜 : Type*} {E : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup
 /-- In finite dimension `n`, a set that is both `k`-solid and complemented of rank `k` leaves
 rank exactly `n - k` to the closure of its complement: the complementing subspace, of dimension
 `n - k`, lies in it. -/
-theorem subspaceRank_closure_compl_eq [FiniteDimensional 𝕜 E] (hs : IsSolidOfRank 𝕜 C k)
-    (hc : IsComplementedOfRank 𝕜 C k) :
+theorem IsSolidOfRank.subspaceRank_closure_compl_eq [FiniteDimensional 𝕜 E]
+    (hs : IsSolidOfRank 𝕜 C k) (hc : IsComplementedOfRank 𝕜 C k) :
     subspaceRank 𝕜 (closure Cᶜ) = (finrank 𝕜 E - k : ℕ) := by
   refine hs.subspaceRank_closure_compl_le.antisymm ?_
   obtain ⟨H, -, hk, hHC⟩ := hc
-  rw [← finrank_eq_rank, Nat.cast_inj] at hk
-  have hH : finrank 𝕜 H = finrank 𝕜 E - k := by
-    have := H.finrank_quotient_add_finrank
-    omega
+  have hkE : k ≤ finrank 𝕜 E := by
+    have := rank_quotient_le H
+    rw [hk, ← finrank_eq_rank] at this
+    exact_mod_cast this
+  have hH := (H.rank_quotient_eq_natCast_iff hkE).1 hk
   -- Every nonzero vector of `H` lies outside `C`; `0` is a limit of such vectors unless
   -- `H = ⊥`, in which case the bound is trivial.
   rcases subsingleton_or_nontrivial H with hHs | hHn
-  · rw [← hH, finrank_zero_of_subsingleton, Nat.cast_zero]
+  · rw [← hH, rank_subsingleton']
     exact zero_le
   have hHcl : (H : Set E) ⊆ closure Cᶜ := by
     intro v hv
@@ -263,8 +246,7 @@ theorem subspaceRank_closure_compl_eq [FiniteDimensional 𝕜 E] (hs : IsSolidOf
       filter_upwards [self_mem_nhdsWithin] with w hw hwC
       exact hw (Subtype.ext (hHC ⟨w.property, hwC⟩))
     · exact subset_closure fun hvC ↦ hv0 (hHC ⟨hv, hvC⟩)
-  rw [← hH, finrank_eq_rank]
-  exact rank_le_subspaceRank hHcl
+  exact hH ▸ rank_le_subspaceRank hHcl
 
 variable [CompleteSpace 𝕜]
 
@@ -275,16 +257,11 @@ theorem IsComplementedOfRank.of_le [T2Space E] [FiniteDimensional 𝕜 E]
     (h : IsComplementedOfRank 𝕜 C j) (hjk : j ≤ k) (hk : k ≤ finrank 𝕜 E) :
     IsComplementedOfRank 𝕜 C k := by
   obtain ⟨H, -, hj, hHC⟩ := h
-  rw [← finrank_eq_rank, Nat.cast_inj] at hj
-  have hHj := H.finrank_quotient_add_finrank
+  have hH := (H.rank_quotient_eq_natCast_iff (hjk.trans hk)).1 hj
   obtain ⟨H', hH'H, hH'⟩ := Submodule.exists_le_rank_eq (M := H) (k := finrank 𝕜 E - k)
-    (by rw [← finrank_eq_rank]; exact_mod_cast (by omega : finrank 𝕜 E - k ≤ finrank 𝕜 H))
-  rw [← finrank_eq_rank, Nat.cast_inj] at hH'
-  refine ⟨H', H'.isClosed_of_finiteDimensional, ?_, ?_⟩
-  · have := H'.finrank_quotient_add_finrank
-    rw [← finrank_eq_rank, Nat.cast_inj]
-    omega
-  · exact (inter_subset_inter_left _ (SetLike.coe_subset_coe.2 hH'H)).trans hHC
+    (hH ▸ Nat.cast_le.2 (by omega))
+  refine ⟨H', H'.isClosed_of_finiteDimensional, (H'.rank_quotient_eq_natCast_iff hk).2 hH', ?_⟩
+  exact (inter_subset_inter_left _ (SetLike.coe_subset_coe.2 hH'H)).trans hHC
 
 /-- A set is complemented of rank `k` exactly when some continuous linear surjection `Θ` onto a
 given `k`-dimensional Hausdorff topological vector space `F` vanishes on `C` only at `0`. The
@@ -307,10 +284,8 @@ theorem isComplementedOfRank_iff_exists_continuousLinearMap {F : Type*} [AddComm
   · rintro ⟨Θ, hΘ, hΘC⟩
     refine ⟨LinearMap.ker (Θ : E →ₗ[𝕜] F), Θ.isClosed_ker, ?_,
       fun v ⟨hv, hvC⟩ ↦ hΘC v hvC hv⟩
-    have := (LinearMap.quotKerEquivOfSurjective (Θ : E →ₗ[𝕜] F) hΘ).lift_rank_eq
-    have hFk : Module.rank 𝕜 F = k := by rw [← finrank_eq_rank, hF]
-    rw [hFk, Cardinal.lift_natCast] at this
-    exact Cardinal.lift_eq_nat_iff.1 this
+    exact (LinearMap.quotKerEquivOfSurjective (Θ : E →ₗ[𝕜] F) hΘ).rank_eq_natCast_iff.2
+      (by rw [← finrank_eq_rank, hF])
 
 /-- In finite dimension `n` and for `k ≤ n`, the complement of a set `D` is `(n - k)`-solid
 exactly when the closure of `D` is complemented of rank `k`: a subspace of dimension `n - k` has
@@ -322,13 +297,9 @@ theorem isSolidOfRank_compl_iff [T2Space E] [FiniteDimensional 𝕜 E] (hk : k �
     rw [interior_compl]
     exact ⟨fun h v ⟨hv, hvD⟩ ↦ by_contra fun hv0 ↦ h ⟨hv, hv0⟩ hvD,
       fun h v ⟨hv, hv0⟩ hvD ↦ hv0 (h ⟨hv, hvD⟩)⟩
-  have hrank (H : Submodule 𝕜 E) :
-      Module.rank 𝕜 H = (finrank 𝕜 E - k : ℕ) ↔ Module.rank 𝕜 (E ⧸ H) = k := by
-    have := H.finrank_quotient_add_finrank
-    rw [← finrank_eq_rank, ← finrank_eq_rank, Nat.cast_inj, Nat.cast_inj]
-    omega
-  exact ⟨fun ⟨H, hH, hHD⟩ ↦ ⟨H, H.isClosed_of_finiteDimensional, (hrank H).1 hH, (hset H).1 hHD⟩,
-    fun ⟨H, _, hH, hHD⟩ ↦ ⟨H, (hrank H).2 hH, (hset H).2 hHD⟩⟩
+  exact ⟨fun ⟨H, hH, hHD⟩ ↦ ⟨H, H.isClosed_of_finiteDimensional,
+      (H.rank_quotient_eq_natCast_iff hk).2 hH, (hset H).1 hHD⟩,
+    fun ⟨H, _, hH, hHD⟩ ↦ ⟨H, (H.rank_quotient_eq_natCast_iff hk).1 hH, (hset H).2 hHD⟩⟩
 
 /-- In finite dimension `n` and for `k ≤ n`, the complementary cone `closure Cᶜ` is
 `(n - k)`-solid exactly when the closure of the interior of `C` is complemented of rank `k`. -/
