@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Zeta
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Lefschetz
 import TauCeti.Geometry.Manifold.EuclideanNeighborhoodRetract
-import TauCeti.Geometry.Manifold.FixedPointIndex
+import TauCeti.Geometry.Manifold.FixedPointIndex.Basic
 
 /-!
 # The orbit zeta function of a nondegenerate perturbation and the fixed-point index
