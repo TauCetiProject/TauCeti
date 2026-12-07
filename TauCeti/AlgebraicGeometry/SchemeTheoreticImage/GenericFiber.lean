@@ -74,8 +74,8 @@ theorem map_comap_of_isPullback_of_flat (h : IsPullback ι q p j)
       (I.subschemeι ≫ p) := (IsPullback.of_hasPullback ι I.subschemeι).paste_horiz h.flip
   have := IsSchemeTheoreticallyDominant.of_isPullback hP
   rw [map, ← comapIso_hom_fst, Category.assoc, pullback.condition, Scheme.Hom.ker_comp_of_isIso,
-    Scheme.Hom.ker_comp, IsSchemeTheoreticallyDominant.ker_eq_bot (pullback.snd ι I.subschemeι),
-    map_bot, ker_subschemeι]
+    Scheme.Hom.ker_comp]
+  simp [Scheme.Hom.ker_eq_bot]
 
 /-- **Uniqueness of the flat closure.** Let `ι : X_η ⟶ X` be the base change of a flat,
 quasi-compact, scheme-theoretically dominant monomorphism `j : η ⟶ S` along `p : X ⟶ S`, such as
