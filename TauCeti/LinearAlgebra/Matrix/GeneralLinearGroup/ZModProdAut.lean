@@ -24,11 +24,11 @@ automorphism replaces the pair `(P, Q) = (φ (1, 0), φ (0, 1))` by `(aP + cQ, b
 right action of `g` on the row vector `(P, Q)`, the convention used by Katz and Mazur for level
 structures on elliptic curves. The actions of `GL₂(ℤ/Nℤ)` on full level structures
 (`TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveAction`,
-`TauCeti.AlgebraicGeometry.ModuliProblem.gammaAction`) follow instead Convention 5 of the
-ModularCurves roadmap: they precompose with the automorphism of the adjugate transpose `adj(g)ᵀ`
+`TauCeti.AlgebraicGeometry.ModuliProblem.gammaAction`) are instead the adjugate right action: they
+precompose with the automorphism of the adjugate transpose `adj(g)ᵀ`
 (`Matrix.GeneralLinearGroup.adjugateTranspose`), sending the column frame `(P, Q)ᵀ` to
-`(dP - bQ, -cP + aQ)ᵀ`; in the source coordinates `(A, B) = (Q, -P)` this is the row action
-`(A, B) g = (aA + cB, bA + dB)` above.
+`adj(g) (P, Q)ᵀ = (dP - bQ, -cP + aQ)ᵀ`; in the source coordinates `(A, B) = (Q, -P)` this is the
+row action `(A, B) g = (aA + cB, bA + dB)` above.
 
 ## Main definitions
 

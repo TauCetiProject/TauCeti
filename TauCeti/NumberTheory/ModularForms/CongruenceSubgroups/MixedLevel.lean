@@ -16,10 +16,11 @@ import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 For `N ∣ M`, the mixed level `Γ₁(N) ∩ Γ₀(M)` is the subgroup of `GL₂(ℤ / M)` of matrices
 `!![a, b; c, d]` with `c = 0` and `a ≡ 1 mod N`: the intersection of the upper-triangular level
 `TauCeti.GL2Borel (ZMod M)` with the preimage of `TauCeti.GL2Gamma1 (ZMod N)` under the reduction
-`GL₂(ℤ / M) → GL₂(ℤ / N)`. Under the right action
-`(P, Q)ᵀ · !![a, b; c, d] = (d P - b Q, -c P + a Q)ᵀ` on column frames of `E[M]`, Convention 5 of
-the ModularCurves roadmap, it is the stabiliser of the cyclic subgroup `⟨Q⟩` of order `M` together
-with the point `(M / N) Q` of order `N`.
+`GL₂(ℤ / M) → GL₂(ℤ / N)`. For an elliptic curve `E` over an algebraically closed field in which
+`M` is invertible, under the adjugate right action
+`(P, Q)ᵀ · !![a, b; c, d] = (d P - b Q, -c P + a Q)ᵀ` on column frames of bases of `E[M]`, it is
+the stabiliser of the cyclic subgroup `⟨Q⟩` of order `M` together with the point `(M / N) Q` of
+order `N`.
 
 The preimage of the mixed level in `SL(2, ℤ)` is `Γ₁(N) ⊓ Γ₀(M)`. The upper-left entry maps the
 upper-triangular level onto `(ℤ / N)ˣ` with kernel the mixed level, so its index in
