@@ -206,6 +206,7 @@ theorem evalVector_of_blockTriangular (hμ : μ.colLen 0 ≤ N) {B : Matrix (Fin
 
 /-- The evaluation vector at the identity matrix `1 : Matrix (Fin N) (Fin N) R` is the standard
 basis vector at `BoundedSSYT.highestWeight μ hμ`. -/
+@[simp]
 theorem evalVector_one_eq_single_highestWeight [DecidableEq (BoundedSSYT N μ)]
     (hμ : μ.colLen 0 ≤ N) :
     evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R) =
