@@ -14,6 +14,7 @@ import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Perturbation
 import TauCeti.Topology.Perfect
 
 /-!
@@ -44,7 +45,8 @@ count `⊤`.
   `TauCeti.natCard_sep_criticalPoints_manifoldMorseIndex_eq_toNat_criticalCount`,
   `TauCeti.natCard_criticalPoints_manifoldMorseIndex_eq_toNat_criticalCount`,
   `TauCeti.sum_criticalCount_eq_totalCriticalCount`, `TauCeti.IsMorse.totalCriticalCount_ne_top`,
-  `TauCeti.two_le_totalCriticalCount` and `TauCeti.IsMorse.criticalCount_neg`.
+  `TauCeti.two_le_totalCriticalCount`, `TauCeti.IsMorse.criticalCount_neg` and
+  `TauCeti.criticalCount_const_smul_of_pos`.
 * `TauCeti.totalCriticalCount_comp_subtypeVal` and `TauCeti.totalCriticalCount_sumElim`: critical
   counts on an open submanifold and on a disjoint union `M ⊕ M'`.
 * `TauCeti.totalCriticalCount_of_isEmpty`, `TauCeti.totalCriticalCount_of_subsingleton`,
@@ -178,6 +180,19 @@ theorem criticalCount_eq_zero_of_subsingleton [Subsingleton E] {j : ℕ} (hj : j
 @[simp]
 theorem totalCriticalCount_neg : totalCriticalCount I (-f) = totalCriticalCount I f := by
   rw [totalCriticalCount_def, totalCriticalCount_def, criticalPoints_neg]
+
+/-- Scaling a function by a nonzero constant does not change its number of critical points. -/
+@[simp]
+theorem totalCriticalCount_const_smul {c : ℝ} (hc : c ≠ 0) :
+    totalCriticalCount I (c • f) = totalCriticalCount I f := by
+  rw [totalCriticalCount_def, totalCriticalCount_def, criticalPoints_const_smul hc]
+
+/-- Scaling a function by a positive constant does not change its number of critical points of
+any index. -/
+@[simp]
+theorem criticalCount_const_smul_of_pos {c : ℝ} (hc : 0 < c) (j : ℕ) :
+    criticalCount I (c • f) j = criticalCount I f j := by
+  simp only [criticalCount_def, criticalPoints_const_smul hc.ne', manifoldMorseIndex_smul_of_pos hc]
 
 /-- The number of critical points of the restriction of `f` to an open submanifold `U` is the
 number of critical points of `f` in `U`. -/
