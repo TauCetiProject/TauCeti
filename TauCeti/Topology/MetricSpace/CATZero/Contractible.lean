@@ -36,14 +36,13 @@ open Set
 
 variable {X : Type*} [PseudoMetricSpace X] [IsCATZeroSpace X]
 
-/-- **A nonempty CAT(0) space is contractible** (Sturm, consequence (iii) of Cor 2.5). Moving
-each point `y` to a base point `x₀` along a geodesic segment is a homotopy from the identity to a
-constant map: Busemann convexity makes it continuous, although the segments are chosen
-independently. -/
+/-- **A nonempty CAT(0) space is contractible** (Sturm, consequence (iii) of Cor 2.5). -/
 instance (priority := 100) IsCATZeroSpace.contractibleSpace [Nonempty X] :
     ContractibleSpace X := by
   inhabit X
   set x₀ : X := default
+  -- Move each point `y` to the base point `x₀` along a chosen geodesic segment `γ y`. The
+  -- segments are chosen independently of each other.
   choose γ hγ using IsGeodesicSpace.exists_isGeodesicSegment (X := X) x₀
   set H : unitInterval × X → X := fun p ↦ γ p.2 p.1
   -- `H` is continuous in `t` and, by Busemann convexity, `1`-Lipschitz in `y`.
