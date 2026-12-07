@@ -65,6 +65,12 @@ The character need not be primitive: `(-12 / ·)` is induced from `(-3 / ·)`.
   `TauCeti.kroneckerSym_quadratic_reciprocity`: the first supplementary law `(-1 / b) = χ₄ b` at
   odd `b`, the second supplementary law `(2 / b) = χ₈ b`, and quadratic reciprocity
   `(n / b) = (b / n) (-1 / b) ^ ((n - 1) / 2)` at an odd positive numerator `n` and every `b`.
+* `TauCeti.kroneckerSym_quadratic_reciprocity_one_mod_four`,
+  `TauCeti.kroneckerSym_natCast_right_of_odd`: `(D / n) = (n / D)` for `D > 0`, `D ≡ 1 (mod 4)`,
+  and `(b / n) = (n* / b)` for odd `n > 0` and `n* = (-1) ^ ((n - 1) / 2) n`, so that the
+  Kronecker symbol with a fixed denominator is a Kronecker symbol in its numerator.
+* `TauCeti.kroneckerSym_sq_right`, `TauCeti.kroneckerSym_sq_left`: `(a / b²)` and `(a² / b)` are
+  the indicator of `gcd (a, b) = 1`.
 * `TauCeti.kroneckerSym_mod_right'`: for `D ≡ 0, 1 (mod 4)`, `(D / ·)` is periodic modulo `D`.
 * `TauCeti.kroneckerChar_intCast`, `TauCeti.kroneckerChar_isQuadratic`,
   `TauCeti.kroneckerChar_neg_one`: the character computes the Kronecker symbol, is quadratic, and
@@ -313,6 +319,21 @@ theorem kroneckerSym_sq_one {a b : ℤ} (h : a.gcd b = 1) : kroneckerSym (a ^ 2)
 theorem sq_kroneckerSym_eq_one {a b : ℤ} (h : a.gcd b = 1) : kroneckerSym a b ^ 2 = 1 := by
   rw [← kroneckerSym_pow_left, kroneckerSym_sq_one h]
 
+/-- `(a / b²)` is `1` when `a` and `b` are coprime and `0` otherwise. -/
+theorem kroneckerSym_sq_right (a b : ℤ) :
+    kroneckerSym a (b ^ 2) = if a.gcd b = 1 then 1 else 0 := by
+  rw [kroneckerSym_pow_right]
+  split_ifs with h
+  · exact sq_kroneckerSym_eq_one h
+  · rw [kroneckerSym_eq_zero_iff.mpr h, zero_pow two_ne_zero]
+
+/-- `(a² / b)` is `1` when `a` and `b` are coprime and `0` otherwise. -/
+theorem kroneckerSym_sq_left (a b : ℤ) :
+    kroneckerSym (a ^ 2) b = if a.gcd b = 1 then 1 else 0 := by
+  split_ifs with h
+  · exact kroneckerSym_sq_one h
+  · rw [kroneckerSym_pow_left, kroneckerSym_eq_zero_iff.mpr h, zero_pow two_ne_zero]
+
 /-- The image of `(a / b)` in any ring squares to `1` when `a` and `b` are coprime. -/
 theorem sq_intCast_kroneckerSym_eq_one {R : Type*} [Ring R] {a b : ℤ} (h : a.gcd b = 1) :
     ((kroneckerSym a b : ℤ) : R) ^ 2 = 1 := by
@@ -446,6 +467,16 @@ theorem kroneckerSym_two_left (b : ℤ) : kroneckerSym 2 b = χ₈ b := by
     · rw [h, Int.natAbs_natCast, Int.cast_natCast]
     · rw [h, Int.natAbs_neg, Int.natAbs_natCast, Int.cast_neg, Int.cast_natCast, χ₈_neg]
 
+/-- At an odd denominator `b`, the numerators `4 a` and `a` have the same Kronecker symbol, since
+`(4 / b) = (2 / b)² = 1`. -/
+theorem kroneckerSym_four_mul_left_of_odd (a : ℤ) {b : ℤ} (hb : Odd b) :
+    kroneckerSym (4 * a) b = kroneckerSym a b := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · rw [mul_zero]
+  have h2 : (2 : ℤ).gcd b = 1 := Int.isCoprime_iff_gcd_eq_one.mp (Int.isCoprime_two_left.mpr hb)
+  rw [kroneckerSym_mul_left (by norm_num) ha, show (4 : ℤ) = 2 ^ 2 by norm_num,
+    kroneckerSym_sq_one h2, one_mul]
+
 /-- **Quadratic reciprocity for the Kronecker symbol** at an odd positive numerator `n`: for every
 integer `b`, `(n / b) = (b / n) · (-1 / b) ^ ((n - 1) / 2)`. For odd `b > 0` this is the
 reciprocity law of the Jacobi symbol; it also covers even and negative `b`. -/
@@ -469,6 +500,25 @@ theorem kroneckerSym_quadratic_reciprocity {n : ℕ} (hn : Odd n) (b : ℤ) :
     rw [show (2 * (2 * j + 1) + 1) / 2 = 2 * j + 1 by omega, pow_succ, pow_mul, hsq, one_pow,
       one_mul, ← h, mul_right_comm, ← sq, hsq, one_mul]
 
+/-- **Quadratic reciprocity at a positive numerator `D ≡ 1 (mod 4)`**: `(D / n) = (n / D)` for
+every integer `n`. -/
+theorem kroneckerSym_quadratic_reciprocity_one_mod_four {D : ℕ} (hD : D % 4 = 1) (n : ℤ) :
+    kroneckerSym D n = kroneckerSym n D := by
+  have hD' : (D : ℤ) ≡ 1 [ZMOD 4] := by
+    rw [Int.ModEq]
+    omega
+  rw [kroneckerSym_eq_jacobiSym_natAbs hD', Int.natAbs_natCast,
+    kroneckerSym_eq_jacobiSym n (Nat.odd_iff.mpr (by omega))]
+
+/-- At an odd positive denominator `n`, the Kronecker symbol `(b / n)`, as a function of `b`, is
+the Kronecker symbol `(n* / b)` of the discriminant `n* = (-1) ^ ((n - 1) / 2) n ≡ 1 (mod 4)`. -/
+theorem kroneckerSym_natCast_right_of_odd {n : ℕ} (hn : Odd n) (b : ℤ) :
+    kroneckerSym b n = kroneckerSym ((-1) ^ (n / 2) * n) b := by
+  have hsq : kroneckerSym (-1) b ^ 2 = 1 := sq_kroneckerSym_eq_one (by simp)
+  rw [kroneckerSym_mul_left (pow_ne_zero _ (by norm_num)) (by exact_mod_cast hn.pos.ne'),
+    kroneckerSym_pow_left, kroneckerSym_quadratic_reciprocity hn b, mul_left_comm, ← mul_pow,
+    ← sq, hsq, one_pow, mul_one]
+
 /-- For `D ≡ 0 (mod 4)` and odd `m`, the Kronecker symbol `(D / m)` is the Jacobi symbol at the
 least nonnegative residue of `m` modulo `D`. For `m < 0` this is the reflection law
 `jacobiSym_eq_sign_mul_of_emod_four_eq_zero`. -/
@@ -490,7 +540,8 @@ private theorem kroneckerSym_eq_jacobiSym_emod {D : ℤ} (hD : D % 4 = 0) (hD₀
       jacobiSym_eq_sign_mul_of_emod_four_eq_zero hD hk hdvd]
     simp only [hk₀, and_true, Int.ite_lt_zero_eq_sign hD₀]
 
-private theorem kroneckerSym_eq_zero_of_two_dvd {D m : ℤ} (hD : 2 ∣ D) (hm : 2 ∣ m) :
+/-- `(D / m) = 0` when `D` and `m` are both even. -/
+theorem kroneckerSym_eq_zero_of_two_dvd {D m : ℤ} (hD : 2 ∣ D) (hm : 2 ∣ m) :
     kroneckerSym D m = 0 :=
   kroneckerSym_eq_zero_iff.mpr fun h ↦ by
     have := Int.dvd_gcd hD hm

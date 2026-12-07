@@ -13,8 +13,10 @@ import TauCeti.NumberTheory.LSeries.Twist
 # The Dirichlet series of Euler's totient
 
 The series of the canonical `Nat.totient` coefficients converges absolutely exactly on
-`Re s > 2`, where its sum is `ζ(s - 1) / ζ(s)`. The divisor identity `∑ d ∣ n, φ(d) = n`
-turns its convolution with the constant-one sequence into the identity sequence.
+`Re s > 2`, where its sum is `ζ(s - 1) / ζ(s)`; at `s = 3` this is the real series
+`∑ φ(m) / m³ = ζ(2) / ζ(3)` (`TauCeti.ofReal_tsum_totient_div_cube`). The divisor identity
+`∑ d ∣ n, φ(d) = n` turns its convolution with the constant-one sequence into the identity
+sequence.
 
 The quotient argument is adapted from `LSeries_totient_eq` in
 [Arend Mellendijk and the PNT+ contributors, Prime Number Theorem and More][PNT].
@@ -97,5 +99,29 @@ theorem LSeriesHasSum_totient {s : ℂ} (hs : 2 < s.re) :
 theorem LSeries_totient {s : ℂ} (hs : 2 < s.re) :
     _root_.LSeries (fun n ↦ (n.totient : ℂ)) s = riemannZeta (s - 1) / riemannZeta s :=
   (LSeriesHasSum_totient hs).LSeries_eq
+
+/-- The real series `∑ φ(m) / m³` converges, since `φ(m) / m³ ≤ 1 / m²`. -/
+theorem summable_totient_div_cube : Summable fun m : ℕ ↦ (m.totient : ℝ) / m ^ 3 := by
+  refine (Real.summable_one_div_nat_pow.mpr one_lt_two).of_nonneg_of_le (fun _ ↦ by positivity)
+    fun m ↦ ?_
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  have hm' : (0 : ℝ) < m := by exact_mod_cast Nat.pos_of_ne_zero hm
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  have : (m.totient : ℝ) ≤ m := by exact_mod_cast Nat.totient_le m
+  nlinarith [pow_pos hm' 2]
+
+/-- `∑ φ(m) / m³ = ζ(2) / ζ(3)`: the totient Dirichlet series at `s = 3`, as a real series. -/
+theorem ofReal_tsum_totient_div_cube :
+    ((∑' m : ℕ, (m.totient : ℝ) / m ^ 3 : ℝ) : ℂ) = riemannZeta 2 / riemannZeta 3 := by
+  have h := LSeries_totient (s := 3) (by norm_num)
+  rw [show (3 : ℂ) - 1 = 2 by norm_num] at h
+  rw [← h, LSeries, Complex.ofReal_tsum]
+  refine tsum_congr fun m ↦ ?_
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  rw [LSeries.term_of_ne_zero hm, show (3 : ℂ) = ((3 : ℕ) : ℂ) by norm_num, Complex.cpow_natCast]
+  push_cast
+  rfl
 
 end TauCeti
