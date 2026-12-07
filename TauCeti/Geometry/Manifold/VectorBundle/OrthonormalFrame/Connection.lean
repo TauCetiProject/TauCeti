@@ -42,22 +42,23 @@ are the **connection matrix** of `∇` in `s`,
 
 `Γ_s (X) v = (s b)⁻¹ (∇_X (s · v))`
 
-(`CovariantDerivative.orthonormalFrameMatrix`, characterized by
-`CovariantDerivative.orthonormalFrameMatrix_apply_apply` wherever the sections `s · v` are
-differentiable). The definition writes `Γ_s` in a fixed orthonormal basis `(eₖ)` of `V`, with
-entries `⟪s eⱼ, ∇_X (s eₖ)⟫`, which makes it linear in `v` at every point. If `∇` is
-metric-compatible, then `Γ_s (X)` is skew-adjoint
-(`CovariantDerivative.orthonormalFrameMatrix_mem_skewAdjoint`), since the inner products
-`⟪s v, s w⟫ = ⟪v, w⟫` are constant. Its entries are the values of the covector fields
-`⟪s eⱼ, ∇ (s eₖ)⟫`, so it is smooth where `s` and `∇` are.
+(`CovariantDerivative.orthonormalFrameConnectionMatrix`, characterized by
+`CovariantDerivative.orthonormalFrameConnectionMatrix_apply_apply` wherever the sections `s · v`
+are differentiable). The definition writes `Γ_s` in a fixed orthonormal basis `(eₖ)` of `V`, with
+entries `⟪s eⱼ, ∇_X (s eₖ)⟫` (`CovariantDerivative.inner_orthonormalFrameConnectionMatrix_apply`),
+which makes it linear in `v` at every point. If `∇` is metric-compatible, then `Γ_s (X)` is
+skew-adjoint (`CovariantDerivative.orthonormalFrameConnectionMatrix_mem_skewAdjoint`), since the
+inner products `⟪s v, s w⟫ = ⟪v, w⟫` are constant. Its entries are the values of the covector
+fields `⟪s eⱼ, ∇ (s eₖ)⟫`, so it is smooth where `s` and `∇` are
+(`CovariantDerivative.contMDiffOn_orthonormalFrameConnectionMatrix`).
 
 **The transformation law.** If `s' = s · g` near `b` for a map `g` into `O(V)`, so that
 `s' y v = s y (g y v)`, then the Leibniz rule gives
 
 `Γ_(s') = g⋆ dg + g⋆ Γ_s g`
 
-(`CovariantDerivative.orthonormalFrameMatrix_of_eventuallyEq_smul`), where `g⋆ = g⁻¹`. Under
-`Unitary.lieAlgebraEquiv`, `g⋆ dg` is the pullback `g^* θ` of the left Maurer–Cartan form
+(`CovariantDerivative.orthonormalFrameConnectionMatrix_of_eventuallyEq_smul`), where `g⋆ = g⁻¹`.
+Under `Unitary.lieAlgebraEquiv`, `g⋆ dg` is the pullback `g^* θ` of the left Maurer–Cartan form
 (`Unitary.coe_lieAlgebraEquiv_leftMaurerCartanForm_apply_mfderiv`) and `g⋆ Γ g` is `Ad(g⁻¹) Γ`
 (`Unitary.coe_lieAlgebraEquiv_adjointRepresentation`), so this is the transformation law
 `A_(s') = Ad(g⁻¹) A_s + g^* θ` of the local potentials of a connection form.
@@ -65,8 +66,9 @@ metric-compatible, then `Γ_s (X)` is skew-adjoint
 **The connection form.** By the gluing of local potentials
 (`TauCeti.PrincipalBundle.existsUnique_isConnectionForm_mpullback_eq`), there is therefore a unique
 connection form on the orthonormal frame bundle whose local potential along every smooth local
-orthonormal frame `s` is the connection matrix `Γ_s`, read in the Lie algebra
-(`CovariantDerivative.existsUnique_isConnectionForm_orthonormalFrameMatrix`). It is
+orthonormal frame `s` is the connection matrix `Γ_s`, read in the Lie algebra through the
+projection `Unitary.skewAdjointPartLieAlgebra`
+(`CovariantDerivative.existsUnique_isConnectionForm_orthonormalFrameConnectionMatrix`). It is
 `CovariantDerivative.orthonormalFrameConnectionForm`, characterized by
 `CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm`,
 `CovariantDerivative.coe_lieAlgebraEquiv_mpullback_orthonormalFrameConnectionForm` and
@@ -76,20 +78,24 @@ local orthonormal frame through every point.
 
 ## Main definitions
 
-* `CovariantDerivative.orthonormalFrameMatrix`: the connection matrix `Γ_s` of `∇` in a family of
-  orthonormal frames `s`.
+* `CovariantDerivative.orthonormalFrameConnectionMatrix`: the connection matrix `Γ_s` of `∇` in a
+  family of orthonormal frames `s`.
 * `CovariantDerivative.orthonormalFrameConnectionForm`: the connection form on the orthonormal
   frame bundle induced by a metric-compatible covariant derivative.
 
 ## Main results
 
-* `CovariantDerivative.orthonormalFrameMatrix_apply_apply`: `Γ_s (X) v = (s b)⁻¹ (∇_X (s · v))`.
-* `CovariantDerivative.orthonormalFrameMatrix_mem_skewAdjoint`: for a metric connection the
-  connection matrix is skew-adjoint.
-* `CovariantDerivative.orthonormalFrameMatrix_of_eventuallyEq_smul`: the transformation law
-  `Γ_(s · g) = g⋆ dg + g⋆ Γ_s g`.
-* `CovariantDerivative.existsUnique_isConnectionForm_orthonormalFrameMatrix`: there is a unique
-  connection form on the orthonormal frame bundle with local potentials the connection matrices.
+* `CovariantDerivative.orthonormalFrameConnectionMatrix_apply_apply`:
+  `Γ_s (X) v = (s b)⁻¹ (∇_X (s · v))`.
+* `CovariantDerivative.contMDiffOn_orthonormalFrameConnectionMatrix`: the connection matrix is
+  smooth where the frames and `∇` are.
+* `CovariantDerivative.orthonormalFrameConnectionMatrix_mem_skewAdjoint`: for a metric connection
+  the connection matrix is skew-adjoint.
+* `CovariantDerivative.orthonormalFrameConnectionMatrix_of_eventuallyEq_smul`: the transformation
+  law `Γ_(s · g) = g⋆ dg + g⋆ Γ_s g`.
+* `CovariantDerivative.existsUnique_isConnectionForm_orthonormalFrameConnectionMatrix`: there is a
+  unique connection form on the orthonormal frame bundle with local potentials the connection
+  matrices.
 
 ## References
 
@@ -131,23 +137,24 @@ variable (cov : CovariantDerivative IB F E)
 frames of `E`, modelled on `V`: at `b` it sends a tangent vector `X` to the endomorphism of `V`
 whose matrix entries in the standard orthonormal basis `(eₖ)` of `V` are `⟪s eⱼ, ∇_X (s eₖ)⟫`.
 Where the sections `s · v` are differentiable it is `X ↦ (v ↦ (s b)⁻¹ (∇_X (s · v)))`
-(`CovariantDerivative.orthonormalFrameMatrix_apply_apply`). -/
-def orthonormalFrameMatrix (s : ∀ b, Fiber ℝ F E V b) (b : B) :
+(`CovariantDerivative.orthonormalFrameConnectionMatrix_apply_apply`). -/
+def orthonormalFrameConnectionMatrix (s : ∀ b, Fiber ℝ F E V b) (b : B) :
     TangentSpace IB b →L[ℝ] V →L[ℝ] V :=
   ∑ j, ∑ k, (innerSL ℝ ((s b).frame (stdOrthonormalBasis ℝ V j)) ∘L
       cov (fun y ↦ (s y).frame (stdOrthonormalBasis ℝ V k)) b).smulRight
     ((innerSL ℝ (stdOrthonormalBasis ℝ V k)).smulRight (stdOrthonormalBasis ℝ V j))
 
-omit [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E] in
-/-- A frame read back in itself: the coordinates of `w` in the frame `φ`, in an orthonormal basis
-`(eⱼ)` of `V`, are the inner products `⟪φ eⱼ, w⟫`. -/
-private theorem frame_symm_eq_sum {b : B} (φ : Fiber ℝ F E V b) (w : E b) :
-    φ.frame.symm w =
-      ∑ j, ⟪φ.frame (stdOrthonormalBasis ℝ V j), w⟫_ℝ • stdOrthonormalBasis ℝ V j := by
-  conv_lhs => rw [← (stdOrthonormalBasis ℝ V).sum_repr' (φ.frame.symm w)]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← φ.frame.inner_map_map, LinearIsometryEquiv.apply_symm_apply]
+omit [VectorBundle ℝ F E] in
+/-- The entries of the connection matrix in the standard orthonormal basis `(eₖ)` of `V` are
+`⟪eⱼ, Γ_s (X) eₖ⟫ = ⟪s eⱼ, ∇_X (s · eₖ)⟫`. -/
+theorem inner_orthonormalFrameConnectionMatrix_apply (s : ∀ b, Fiber ℝ F E V b) (b : B)
+    (X : TangentSpace IB b) (j k : Fin (Module.finrank ℝ V)) :
+    ⟪stdOrthonormalBasis ℝ V j,
+        cov.orthonormalFrameConnectionMatrix s b X (stdOrthonormalBasis ℝ V k)⟫_ℝ =
+      ⟪(s b).frame (stdOrthonormalBasis ℝ V j),
+        cov (fun y ↦ (s y).frame (stdOrthonormalBasis ℝ V k)) b X⟫_ℝ := by
+  simp [orthonormalFrameConnectionMatrix, inner_sum, inner_smul_right,
+    OrthonormalBasis.inner_eq_ite]
 
 omit [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E] in
@@ -163,23 +170,27 @@ private theorem frame_apply_eq_sum (s : ∀ b, Fiber ℝ F E V b) (v : V) :
 
 /-- **The connection matrix reads covariant derivatives in the frame.** Where the sections
 `s · v` are differentiable, `Γ_s (X) v = (s b)⁻¹ (∇_X (s · v))`. -/
-theorem orthonormalFrameMatrix_apply_apply {s : ∀ b, Fiber ℝ F E V b} {b : B}
+theorem orthonormalFrameConnectionMatrix_apply_apply {s : ∀ b, Fiber ℝ F E V b} {b : B}
     (hs : ∀ v, MDiffAt (T% fun y ↦ (s y).frame v) b) (X : TangentSpace IB b) (v : V) :
-    cov.orthonormalFrameMatrix s b X v = (s b).frame.symm (cov (fun y ↦ (s y).frame v) b X) := by
+    cov.orthonormalFrameConnectionMatrix s b X v =
+      (s b).frame.symm (cov (fun y ↦ (s y).frame v) b X) := by
   rw [frame_apply_eq_sum s v, cov.isCovariantDerivativeOnUniv.sum_smul_const _
-    fun k _ ↦ hs (stdOrthonormalBasis ℝ V k), orthonormalFrameMatrix]
+    fun k _ ↦ hs (stdOrthonormalBasis ℝ V k), orthonormalFrameConnectionMatrix]
   simp only [_root_.sum_apply, ContinuousLinearMap.smulRight_apply,
     ContinuousLinearMap.comp_apply, innerSL_apply_apply, _root_.smul_apply, map_sum,
-    _root_.map_smul, frame_symm_eq_sum, smul_smul, Finset.smul_sum]
+    _root_.map_smul]
+  simp only [Fiber.frame_symm_apply_eq_sum (stdOrthonormalBasis ℝ V), smul_smul,
+    Finset.smul_sum]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [mul_comm]
 
 /-- The covariant derivatives of the frame vectors are the columns of the connection matrix:
 `s b (Γ_s (X) v) = ∇_X (s · v)`. -/
-theorem frame_orthonormalFrameMatrix_apply_apply {s : ∀ b, Fiber ℝ F E V b} {b : B}
+theorem frame_orthonormalFrameConnectionMatrix_apply_apply {s : ∀ b, Fiber ℝ F E V b} {b : B}
     (hs : ∀ v, MDiffAt (T% fun y ↦ (s y).frame v) b) (X : TangentSpace IB b) (v : V) :
-    (s b).frame (cov.orthonormalFrameMatrix s b X v) = cov (fun y ↦ (s y).frame v) b X := by
-  rw [cov.orthonormalFrameMatrix_apply_apply hs, LinearIsometryEquiv.apply_symm_apply]
+    (s b).frame (cov.orthonormalFrameConnectionMatrix s b X v) =
+      cov (fun y ↦ (s y).frame v) b X := by
+  rw [cov.orthonormalFrameConnectionMatrix_apply_apply hs, LinearIsometryEquiv.apply_symm_apply]
 
 variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle 1 F E IB]
   [IsContMDiffRiemannianBundle IB 1 F E]
@@ -187,19 +198,19 @@ variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle 1 F E IB]
 /-- **The connection matrix of a metric connection is skew-adjoint.** If `∇` is
 metric-compatible, then `Γ_s (X)` is a skew-adjoint endomorphism of `V` wherever the sections
 `s · v` are differentiable, because the inner products `⟪s · v, s · w⟫ = ⟪v, w⟫` are constant. -/
-theorem orthonormalFrameMatrix_mem_skewAdjoint (hcov : cov.IsMetricCompatible)
+theorem orthonormalFrameConnectionMatrix_mem_skewAdjoint (hcov : cov.IsMetricCompatible)
     {s : ∀ b, Fiber ℝ F E V b} {b : B} (hs : ∀ v, MDiffAt (T% fun y ↦ (s y).frame v) b)
     (X : TangentSpace IB b) :
-    cov.orthonormalFrameMatrix s b X ∈ skewAdjoint (V →L[ℝ] V) := by
+    cov.orthonormalFrameConnectionMatrix s b X ∈ skewAdjoint (V →L[ℝ] V) := by
   set e := stdOrthonormalBasis ℝ V
-  set Γ := cov.orthonormalFrameMatrix s b X
+  set Γ := cov.orthonormalFrameConnectionMatrix s b X
   let φ := (s b).frame
   -- The endomorphism `φ Γ φ⁻¹` of the fibre sends the frame vector `φ eₖ` to `∇_X (s · eₖ)`.
   let A : E b →ₗ[ℝ] E b :=
     (φ.toLinearEquiv : V →ₗ[ℝ] E b) ∘ₗ Γ.toLinearMap ∘ₗ (φ.symm.toLinearEquiv : E b →ₗ[ℝ] V)
   have hA (k : Fin (Module.finrank ℝ V)) :
       A ((e.toBasis.map φ.toLinearEquiv) k) = cov (fun y ↦ (s y).frame (e k)) b X := by
-    simp [A, φ, Γ, cov.frame_orthonormalFrameMatrix_apply_apply hs]
+    simp [A, φ, Γ, cov.frame_orthonormalFrameConnectionMatrix_apply_apply hs]
   have hskew (p q : E b) : ⟪A p, q⟫_ℝ = -⟪p, A q⟫_ℝ :=
     hcov.inner_apply_eq_neg_inner_apply_of_eventuallyEq_const (e.toBasis.map φ.toLinearEquiv)
       (e := fun k y ↦ (s y).frame (e k)) (fun k ↦ hs (e k)) (fun k ↦ by simp [φ])
@@ -221,25 +232,17 @@ section Transformation
 
 variable (cov : CovariantDerivative IB F E)
 
-omit [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E] in
-/-- A frame transformed by `g` is read back through `g⋆ = g⁻¹`. -/
-private theorem frame_smul_symm_apply {b : B} (g : unitary (V →L[ℝ] V)) (φ : Fiber ℝ F E V b)
-    (w : E b) : (op g • φ).frame.symm w = star (g : V →L[ℝ] V) (φ.frame.symm w) := by
-  rw [LinearIsometryEquiv.symm_apply_eq, Fiber.frame_smul_apply, unop_op,
-    ← mul_apply_eq_comp, Unitary.mul_star_self_of_mem g.prop, one_apply_eq_self,
-    LinearIsometryEquiv.apply_symm_apply]
-
 /-- **The transformation law of connection matrices.** If `s' = s · g` near `b` for a map `g`
 into the orthogonal group differentiable at `b`, and the sections `s · v` are differentiable at
 `b`, then `Γ_(s') = g⋆ dg + g⋆ Γ_s g` at `b`, with `g` read in `End(V)`. -/
-theorem orthonormalFrameMatrix_of_eventuallyEq_smul {s s' : ∀ b, Fiber ℝ F E V b}
+theorem orthonormalFrameConnectionMatrix_of_eventuallyEq_smul {s s' : ∀ b, Fiber ℝ F E V b}
     {g : B → unitary (V →L[ℝ] V)} {b : B} (hs : ∀ v, MDiffAt (T% fun y ↦ (s y).frame v) b)
     (hg : MDifferentiableAt IB (Unitary.model (V →L[ℝ] V)) g b)
     (hss' : ∀ᶠ y in 𝓝 b, s' y = op (g y) • s y) (X : TangentSpace IB b) :
-    cov.orthonormalFrameMatrix s' b X =
+    cov.orthonormalFrameConnectionMatrix s' b X =
       star (g b : V →L[ℝ] V) * mvfderiv IB (fun y ↦ (g y : V →L[ℝ] V)) b X +
-        star (g b : V →L[ℝ] V) * cov.orthonormalFrameMatrix s b X * (g b : V →L[ℝ] V) := by
+        star (g b : V →L[ℝ] V) * cov.orthonormalFrameConnectionMatrix s b X *
+          (g b : V →L[ℝ] V) := by
   set e := stdOrthonormalBasis ℝ V
   have hgR : MDifferentiableAt IB 𝓘(ℝ, V →L[ℝ] V) (fun y ↦ (g y : V →L[ℝ] V)) b :=
     (Unitary.contMDiff_val.mdifferentiableAt (by simp)).comp b hg
@@ -267,21 +270,23 @@ theorem orthonormalFrameMatrix_of_eventuallyEq_smul {s s' : ∀ b, Fiber ℝ F E
   have hs' (v : V) : MDiffAt (T% fun y ↦ (s' y).frame v) b :=
     (hdiff v).congr_of_eventuallyEq <| (hsum v).mono fun y hy ↦ by simp only [hy]
   have hb : s' b = op (g b) • s b := hss'.self_of_nhds
-  have h₁ (v : V) : ∑ k, c v k b • cov.orthonormalFrameMatrix s b X (e k) =
-      cov.orthonormalFrameMatrix s b X ((g b : V →L[ℝ] V) v) := by
+  have h₁ (v : V) : ∑ k, c v k b • cov.orthonormalFrameConnectionMatrix s b X (e k) =
+      cov.orthonormalFrameConnectionMatrix s b X ((g b : V →L[ℝ] V) v) := by
     conv_rhs => rw [← e.sum_repr' ((g b : V →L[ℝ] V) v), map_sum]
     simp [c, L]
   ext v
-  rw [cov.orthonormalFrameMatrix_apply_apply hs',
+  rw [cov.orthonormalFrameConnectionMatrix_apply_apply hs',
     cov.isCovariantDerivativeOnUniv.congr_of_eventuallyEq_of_mem (hs' v) (hsum v),
     cov.isCovariantDerivativeOnUniv.sum fun k _ ↦ (hc v k).smul_section (hs (e k)),
     _root_.sum_apply, Finset.sum_congr rfl fun k _ ↦
       cov.isCovariantDerivativeOnUniv.leibniz_apply (hs (e k)) (hc v k) X,
-    hb, frame_smul_symm_apply, map_sum]
+    hb, Fiber.frame_smul_symm_apply, unop_op, map_sum]
   simp only [map_add, _root_.map_smul, LinearIsometryEquiv.symm_apply_apply,
-    ← cov.orthonormalFrameMatrix_apply_apply hs, hdc, Finset.sum_add_distrib, h₁, e.sum_repr']
-  simp [add_comm]
-  rfl
+    ← cov.orthonormalFrameConnectionMatrix_apply_apply hs, hdc, Finset.sum_add_distrib, h₁,
+    e.sum_repr']
+  -- Both sides are `g⋆ (Γ_s (X) (g v)) + g⋆ (dg (X) v)`, in the opposite order.
+  rw [add_apply, mul_apply_eq_comp, mul_apply_eq_comp, mul_apply_eq_comp]
+  exact add_comm _ _
 
 end Transformation
 
@@ -305,30 +310,6 @@ local instance instNormedAddCommGroupOrthogonalModel : NormedAddCommGroup 𝔬(V
 local instance instNormedSpaceOrthogonalModel : NormedSpace ℝ 𝔬(V) :=
   Unitary.instNormedSpaceModel
 
-/-- The skew-adjoint part of an endomorphism of `V`, as an element of the Lie algebra of the
-orthogonal group. -/
-private def skewPartLieAlgebra : (V →L[ℝ] V) →L[ℝ] 𝔬(V) :=
-  LinearMap.toContinuousLinearMap
-    ((Unitary.lieAlgebraEquiv (V →L[ℝ] V)).symm.toLinearEquiv.toLinearMap ∘ₗ
-      LinearMap.codRestrict (TauCeti.skewAdjoint.lieSubalgebra ℝ (V →L[ℝ] V)).toSubmodule
-        ((skewAdjoint.submodule ℝ (V →L[ℝ] V)).subtype ∘ₗ skewAdjointPart ℝ)
-        fun A ↦ (LieSubalgebra.mem_toSubmodule _).2 <|
-          TauCeti.skewAdjoint.mem_lieSubalgebra.2 (skewAdjointPart ℝ A).property)
-
-/-- On a skew-adjoint endomorphism, `skewPartLieAlgebra` is the inverse of
-`Unitary.lieAlgebraEquiv`. -/
-private theorem coe_lieAlgebraEquiv_skewPartLieAlgebra {A : V →L[ℝ] V}
-    (hA : A ∈ skewAdjoint (V →L[ℝ] V)) :
-    (Unitary.lieAlgebraEquiv (V →L[ℝ] V) (skewPartLieAlgebra A) : V →L[ℝ] V) = A := by
-  -- By definition `skewPartLieAlgebra A` is the preimage under `Unitary.lieAlgebraEquiv` of the
-  -- skew part of `A`; the application lemmas of the composite do not fire through
-  -- `LinearMap.toContinuousLinearMap` and the Lie subalgebra coercions, so state it directly.
-  change (Unitary.lieAlgebraEquiv (V →L[ℝ] V) ((Unitary.lieAlgebraEquiv (V →L[ℝ] V)).symm
-    ⟨(skewAdjointPart ℝ A : V →L[ℝ] V),
-      TauCeti.skewAdjoint.mem_lieSubalgebra.2 (skewAdjointPart ℝ A).property⟩) : V →L[ℝ] V) = A
-  rw [LieEquiv.apply_symm_apply]
-  exact skewAdjoint.coe_skewAdjointPart_apply ℝ hA
-
 variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F E IB]
   [IsContMDiffRiemannianBundle IB ∞ F E] (cov : CovariantDerivative IB F E)
 
@@ -336,17 +317,20 @@ variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F E IB]
 of the connection matrix, read in the Lie algebra of the orthogonal group. -/
 private def framePotential (s : ∀ b, Fiber ℝ F E V b) : RoughForm IB B 𝔬(V) 1 := fun b ↦
   ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace IB b) 𝔬(V) (0 : Fin 1)
-    (skewPartLieAlgebra ∘L cov.orthonormalFrameMatrix s b)
+    (Unitary.skewAdjointPartLieAlgebra (V →L[ℝ] V) ∘L cov.orthonormalFrameConnectionMatrix s b)
 
 /-- The local potential is the connection matrix, read in the Lie algebra. -/
 private theorem coe_lieAlgebraEquiv_framePotential (hcov : cov.IsMetricCompatible)
     {s : ∀ b, Fiber ℝ F E V b} {b : B} (hs : ∀ v, MDiffAt (T% fun y ↦ (s y).frame v) b)
     (X : TangentSpace IB b) :
     (Unitary.lieAlgebraEquiv (V →L[ℝ] V) (framePotential cov s b ![X]) : V →L[ℝ] V) =
-      cov.orthonormalFrameMatrix s b X := by
-  rw [← coe_lieAlgebraEquiv_skewPartLieAlgebra
-    (cov.orthonormalFrameMatrix_mem_skewAdjoint hcov hs X)]
-  rfl
+      cov.orthonormalFrameConnectionMatrix s b X := by
+  simp only [framePotential, ContinuousAlternatingMap.ofSubsingleton_apply_apply]
+  -- The composite applied to `X` is `skewAdjointPartLieAlgebra (Γ_s X)` by definition of the
+  -- composite; `ContinuousLinearMap.comp_apply` does not fire because the codomain of
+  -- `Unitary.skewAdjointPartLieAlgebra` is only definitionally the model space `𝔬(V)`.
+  exact Unitary.coe_lieAlgebraEquiv_skewAdjointPartLieAlgebra_of_mem
+    (cov.orthonormalFrameConnectionMatrix_mem_skewAdjoint hcov hs X)
 
 /-- **The transformation law of the local potentials.** If `s' = s · g` near `b`, then the local
 potentials satisfy `A_(s') - g^* θ = Ad(g⁻¹) A_s` at `b`, the transformation law of the local
@@ -381,10 +365,42 @@ private theorem framePotential_sub_mpullback_leftMaurerCartanForm (hcov : cov.Is
     Lie.adjointRepresentation_apply (𝕜 := ℝ) (I := Unitary.model (V →L[ℝ] V)) (g b)⁻¹
       (framePotential cov s b ![X])] at h₃
   refine (congrArg₂ (· - ·) h₁ h₂).trans (Eq.trans ?_ h₃.symm)
-  rw [cov.orthonormalFrameMatrix_of_eventuallyEq_smul hs hg hss']
+  rw [cov.orthonormalFrameConnectionMatrix_of_eventuallyEq_smul hs hg hss']
   simp [← Unitary.star_eq_inv]
 
 variable [IsManifold IB ∞ B] [T2Space B] [FiniteDimensional ℝ EB]
+
+omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F E IB] in
+/-- **The connection matrix is smooth.** If `∇` is `C^∞` and the frame vectors of `s` are `C^∞`
+sections over an open set `U`, then the connection matrix `Γ_s`, read through any continuous linear
+map `L` out of the endomorphisms of `V` (for instance the identity), is a `C^∞` section over `U` of
+the bundle of linear maps from the tangent bundle to the trivial bundle with fibre `W`. -/
+theorem contMDiffOn_clm_comp_orthonormalFrameConnectionMatrix [ContMDiffCovariantDerivative cov ∞]
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (L : (V →L[ℝ] V) →L[ℝ] W)
+    {s : ∀ b, Fiber ℝ F E V b} {U : Set B} (hU : IsOpen U)
+    (hs : ∀ v, CMDiff[U] ∞ (T% fun y ↦ (s y).frame v)) :
+    ContMDiffOn IB (IB.prod 𝓘(ℝ, EB →L[ℝ] W)) ∞
+      (fun b ↦ TotalSpace.mk' (EB →L[ℝ] W) (E := fun y : B ↦ TangentSpace IB y →L[ℝ] Trivial B W y)
+        b (L ∘L cov.orthonormalFrameConnectionMatrix s b)) U := by
+  intro b hb
+  refine ContMDiffAt.contMDiffWithinAt ?_
+  set e := stdOrthonormalBasis ℝ V
+  have hcov := cov.contMDiffCovariantDerivativeOn_of_isOpen (n := ∞) hU
+  have hs' (v : V) : CMDiff[U] (∞ + 1) (T% fun y ↦ (s y).frame v) :=
+    (hs v).of_le (by simp)
+  -- `L Γ_s` is the combination of the entries `⟪s eⱼ, ∇ (s eₖ)⟫` of `Γ_s` with the images under `L`
+  -- of the matrix units as constant coefficients.
+  have hsum (y : B) : L ∘L cov.orthonormalFrameConnectionMatrix s y =
+      ∑ j, ∑ k, (innerSL ℝ ((s y).frame (e j)) ∘L
+        cov (fun y ↦ (s y).frame (e k)) y).smulRight (L ((innerSL ℝ (e k)).smulRight (e j))) := by
+    ext X
+    simp [orthonormalFrameConnectionMatrix, e]
+  simp only [hsum]
+  refine ContMDiffAt.sum_section fun j _ ↦ ContMDiffAt.sum_section fun k _ ↦ ?_
+  have hθ := (((hs' (e j) b hb).of_le le_self_add).innerSL_bundle.clm_bundle_comp
+    (hcov.contMDiff (hs' (e k)) b hb)).contMDiffAt (hU.mem_nhds hb)
+  exact hθ.clm_bundle_smulRight (F' := W) (W := Trivial B W)
+    (Bundle.Trivial.contMDiffAt_mk_iff.2 ⟨contMDiffAt_id, contMDiffAt_const⟩)
 
 omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F E IB] in
 /-- The local potential is smooth where the frames are. -/
@@ -392,29 +408,11 @@ private theorem contMDiffOn_framePotential [ContMDiffCovariantDerivative cov ∞
     {s : ∀ b, Fiber ℝ F E V b} {U : Set B} (hU : IsOpen U)
     (hs : ∀ v, CMDiff[U] ∞ (T% fun y ↦ (s y).frame v)) :
     ContMDiffOn IB (IB.prod 𝓘(ℝ, EB [⋀^Fin 1]→L[ℝ] 𝔬(V))) ∞
-      (fun b ↦ TotalSpace.mk' (EB [⋀^Fin 1]→L[ℝ] 𝔬(V)) b (framePotential cov s b)) U := by
-  intro b hb
-  have hb' : U ∈ 𝓝 b := hU.mem_nhds hb
-  refine (ContMDiffAt.contMDiffWithinAt ?_)
-  refine (contMDiffAt_ofSubsingleton_iff (V := Trivial B 𝔬(V))).2 ?_
-  set e := stdOrthonormalBasis ℝ V
-  have hcov := cov.contMDiffCovariantDerivativeOn_of_isOpen (n := ∞) hU
-  have hs' (v : V) : CMDiff[U] (∞ + 1) (T% fun y ↦ (s y).frame v) :=
-    (hs v).of_le (by simp)
-  -- The potential is the sum of the covector fields `⟪s eⱼ, ∇ (s eₖ)⟫` times constants.
-  have hsum (y : B) : skewPartLieAlgebra ∘L cov.orthonormalFrameMatrix s y =
-      ∑ j, ∑ k, (innerSL ℝ ((s y).frame (e j)) ∘L
-        cov (fun y ↦ (s y).frame (e k)) y).smulRight
-          (skewPartLieAlgebra ((innerSL ℝ (e k)).smulRight (e j))) := by
-    ext X
-    simp [orthonormalFrameMatrix, e]
-  simp only [hsum]
-  refine ContMDiffAt.sum_section fun j _ ↦ ContMDiffAt.sum_section fun k _ ↦ ?_
-  have hθ := (((hs' (e j) b hb).of_le le_self_add).innerSL_bundle.clm_bundle_comp
-    (hcov.contMDiff (hs' (e k)) b hb)).contMDiffAt hb'
-  exact hθ.clm_bundle_smulRight (F' := 𝔬(V)) (W := Trivial B 𝔬(V))
-    (Bundle.Trivial.contMDiffAt_mk_iff.2 ⟨contMDiffAt_id, contMDiffAt_const⟩)
-
+      (fun b ↦ TotalSpace.mk' (EB [⋀^Fin 1]→L[ℝ] 𝔬(V)) b (framePotential cov s b)) U :=
+  fun b hb ↦ ContMDiffAt.contMDiffWithinAt <|
+    (contMDiffAt_ofSubsingleton_iff (V := Trivial B 𝔬(V))).2 <|
+      (cov.contMDiffOn_clm_comp_orthonormalFrameConnectionMatrix (W := 𝔬(V))
+        (Unitary.skewAdjointPartLieAlgebra (V →L[ℝ] V)) hU hs b hb).contMDiffAt (hU.mem_nhds hb)
 
 variable [SigmaCompactSpace B] [ContinuousFiberNorm F E]
   [Fact (Module.finrank ℝ V = Module.finrank ℝ F)] [ContMDiffCovariantDerivative cov ∞]
@@ -424,7 +422,8 @@ metric-compatible `C^∞` covariant derivative `∇` on a smooth Riemannian vect
 determines a unique connection form on its orthonormal frame bundle whose local potential along
 every smooth local orthonormal frame `s` is the connection matrix `Γ_s` of `∇`, read in the Lie
 algebra of the orthogonal group through `Unitary.lieAlgebraEquiv`. -/
-theorem existsUnique_isConnectionForm_orthonormalFrameMatrix (hcov : cov.IsMetricCompatible) :
+theorem existsUnique_isConnectionForm_orthonormalFrameConnectionMatrix
+    (hcov : cov.IsMetricCompatible) :
     ∃! A : SmoothForm (IB.prod (Unitary.model (V →L[ℝ] V)))
         (ManifoldTotalSpace (unitary (V →L[ℝ] V)) (Fiber ℝ F E V)) 𝔬(V) 1,
       PrincipalBundle.IsConnectionForm A ∧
@@ -437,7 +436,7 @@ theorem existsUnique_isConnectionForm_orthonormalFrameMatrix (hcov : cov.IsMetri
               (mpullback (F := 𝔬(V)) IB (IB.prod (Unitary.model (V →L[ℝ] V)))
                 (fun y ↦ ManifoldTotalSpace.homeomorph (unitary (V →L[ℝ] V)) (Fiber ℝ F E V)
                   ⟨y, s y⟩) A.val b ![X]) : V →L[ℝ] V) =
-              cov.orthonormalFrameMatrix s b X := by
+              cov.orthonormalFrameConnectionMatrix s b X := by
   -- Glue the potentials along all smooth local orthonormal frames.
   let ι := {p : Set B × (∀ b, Fiber ℝ F E V b) // IsOpen p.1 ∧
     ContMDiffOn IB (IB.prod (Unitary.model (V →L[ℝ] V))) ∞
@@ -478,17 +477,18 @@ variable (V) in
 /-- **The connection form of a metric connection** on the orthonormal frame bundle: the unique
 connection form whose local potential along every smooth local orthonormal frame `s` is the
 connection matrix `Γ_s` of `∇`
-(`CovariantDerivative.existsUnique_isConnectionForm_orthonormalFrameMatrix`). For the Levi-Civita
-connection of a Riemannian manifold it is the Levi-Civita connection form. -/
+(`CovariantDerivative.existsUnique_isConnectionForm_orthonormalFrameConnectionMatrix`). For the
+Levi-Civita connection of a Riemannian manifold it is the Levi-Civita connection form. -/
 def orthonormalFrameConnectionForm (hcov : cov.IsMetricCompatible) :
     SmoothForm (IB.prod (Unitary.model (V →L[ℝ] V)))
       (ManifoldTotalSpace (unitary (V →L[ℝ] V)) (Fiber ℝ F E V)) 𝔬(V) 1 :=
-  (cov.existsUnique_isConnectionForm_orthonormalFrameMatrix (V := V) hcov).exists.choose
+  (cov.existsUnique_isConnectionForm_orthonormalFrameConnectionMatrix (V := V) hcov).exists.choose
 
 /-- The connection form of a metric connection is a connection form. -/
 theorem isConnectionForm_orthonormalFrameConnectionForm (hcov : cov.IsMetricCompatible) :
     PrincipalBundle.IsConnectionForm (cov.orthonormalFrameConnectionForm V hcov) :=
-  (cov.existsUnique_isConnectionForm_orthonormalFrameMatrix (V := V) hcov).exists.choose_spec.1
+  (cov.existsUnique_isConnectionForm_orthonormalFrameConnectionMatrix (V := V)
+    hcov).exists.choose_spec.1
 
 /-- **The local potentials of the connection form are the connection matrices.** Along a local
 orthonormal frame `s`, smooth on an open set `U`, the connection form of a metric connection pulls
@@ -502,9 +502,9 @@ theorem coe_lieAlgebraEquiv_mpullback_orthonormalFrameConnectionForm
       (mpullback (F := 𝔬(V)) IB (IB.prod (Unitary.model (V →L[ℝ] V)))
         (fun y ↦ ManifoldTotalSpace.homeomorph (unitary (V →L[ℝ] V)) (Fiber ℝ F E V) ⟨y, s y⟩)
         (cov.orthonormalFrameConnectionForm V hcov).val b ![X]) : V →L[ℝ] V) =
-      cov.orthonormalFrameMatrix s b X :=
-  (cov.existsUnique_isConnectionForm_orthonormalFrameMatrix (V := V) hcov).exists.choose_spec.2
-    U s hU hs b hb X
+      cov.orthonormalFrameConnectionMatrix s b X :=
+  (cov.existsUnique_isConnectionForm_orthonormalFrameConnectionMatrix (V := V)
+    hcov).exists.choose_spec.2 U s hU hs b hb X
 
 /-- **Uniqueness of the connection form.** A connection form on the orthonormal frame bundle whose
 local potential along every smooth local orthonormal frame is the connection matrix of `∇` is the
@@ -522,10 +522,11 @@ theorem eq_orthonormalFrameConnectionForm (hcov : cov.IsMetricCompatible)
           (mpullback (F := 𝔬(V)) IB (IB.prod (Unitary.model (V →L[ℝ] V)))
             (fun y ↦ ManifoldTotalSpace.homeomorph (unitary (V →L[ℝ] V)) (Fiber ℝ F E V)
               ⟨y, s y⟩) A.val b ![X]) : V →L[ℝ] V) =
-          cov.orthonormalFrameMatrix s b X) :
+          cov.orthonormalFrameConnectionMatrix s b X) :
     A = cov.orthonormalFrameConnectionForm V hcov :=
-  (cov.existsUnique_isConnectionForm_orthonormalFrameMatrix (V := V) hcov).unique ⟨hA, h⟩
-    (cov.existsUnique_isConnectionForm_orthonormalFrameMatrix (V := V) hcov).exists.choose_spec
+  (cov.existsUnique_isConnectionForm_orthonormalFrameConnectionMatrix (V := V) hcov).unique ⟨hA, h⟩
+    (cov.existsUnique_isConnectionForm_orthonormalFrameConnectionMatrix (V := V)
+      hcov).exists.choose_spec
 
 end ConnectionForm
 
