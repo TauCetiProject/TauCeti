@@ -162,6 +162,36 @@ theorem verticalRepresentation_repIso_inv
     Iso.ext (verticalRepresentation_repIso_hom l)
   exact congrArg Iso.inv h
 
+/-- Vertical globular evaluation preserves right whiskering, with the specified
+adjunction path comparisons at the source and target. -/
+theorem verticalEvaluation_hWhiskerRight
+    {l r : (leftAdjointDoubleCategory B).VerticalGlobular a b}
+    (α : l ⟶ r) (p : (leftAdjointDoubleCategory B).VerticalGlobular b c) :
+    ((verticalEvaluation B a c).map
+        (((leftAdjointDoubleCategory B).transpose.hWhiskerRight p.edge).map α)).unop =
+      (Path.evalAdjunctionComp r.edge p.edge).hom ≫
+        ((verticalEvaluation B a b).map α).unop ▷ p.edge.evalAdjunction ≫
+          (Path.evalAdjunctionComp l.edge p.edge).inv := by
+  -- Whiskering is the composition bifunctor applied to α and an identity.
+  have h := verticalEvaluation_vComp α (𝟙 p)
+  erw [(verticalEvaluation B b c).map_id, unop_id, whiskerLeft_id, Category.id_comp] at h
+  exact h
+
+/-- Vertical globular evaluation preserves left whiskering, with the specified
+adjunction path comparisons at the source and target. -/
+theorem verticalEvaluation_hWhiskerLeft
+    (p : (leftAdjointDoubleCategory B).VerticalGlobular a b)
+    {l r : (leftAdjointDoubleCategory B).VerticalGlobular b c} (α : l ⟶ r) :
+    ((verticalEvaluation B a c).map
+        (((leftAdjointDoubleCategory B).transpose.hWhiskerLeft p.edge).map α)).unop =
+      (Path.evalAdjunctionComp p.edge r.edge).hom ≫
+        p.edge.evalAdjunction ◁ ((verticalEvaluation B b c).map α).unop ≫
+          (Path.evalAdjunctionComp p.edge l.edge).inv := by
+  -- Whiskering is the composition bifunctor applied to an identity and α.
+  have h := verticalEvaluation_vComp (𝟙 p) α
+  erw [(verticalEvaluation B a b).map_id, unop_id, id_whiskerRight, Category.id_comp] at h
+  exact h
+
 end TauCeti.Bicategory.leftAdjointDoubleCategory
 
 namespace TauCeti.Bicategory.rightAdjointDoubleCategory
