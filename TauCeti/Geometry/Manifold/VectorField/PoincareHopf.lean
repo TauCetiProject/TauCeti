@@ -48,9 +48,6 @@ index sum of every field with nondegenerate zeros.
 
 ## Main results
 
-* `TauCeti.eventually_fixedPointSign_flowOf_eq_zeroSign`: a nondegenerate zero of a `C²` field is,
-  for small `t < 0`, a nondegenerate fixed point of the time-`t` map of the flow, whose Lefschetz
-  sign is the index of the zero.
 * `TauCeti.finsum_zeroSign_eq_globalFixedPointIndex_id`: on a compact manifold, the sum of the
   indices of the zeros of a `C²` field with nondegenerate zeros is the fixed-point index of the
   identity.
@@ -77,43 +74,6 @@ open scoped ContDiff Manifold Topology
 universe u
 
 namespace TauCeti
-
-section Local
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
-  {v : (x : M) → TangentSpace I x}
-
-/-- **The Lefschetz sign of a zero for the short-time maps of the flow.** On a boundaryless manifold
-modelled on a finite-dimensional space, let `p` be a zero of a `C²` vector field `v` with
-`zeroDet I v p ≠ 0`. Then for every `t < 0` close to `0`, `p` is a nondegenerate fixed point of the
-time-`t` map of the flow of `v`, and its Lefschetz sign `sgn det (1 - dφ_t(p))` is the index
-`zeroSign I v p` of the zero. -/
-theorem eventually_fixedPointSign_flowOf_eq_zeroSign [IsManifold I 2 M]
-    (hv : CMDiff 2 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) {p : M} (hp : v p = 0)
-    (hdet : zeroDet I v p ≠ 0) :
-    ∀ᶠ t in 𝓝[<] 0, IsNondegenerateFixedPt I (flowOf v t) p ∧
-      fixedPointSign I (flowOf v t) p = zeroSign I v p := by
-  have hv1 : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) := hv.of_le one_le_two
-  -- `zeroDet I v p` is the determinant of the linearization of `v` in the chart at `p`.
-  have hz : zeroDet I v p = (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I p).symm
-      v (range I)) (extChartAt I p p)).det := by
-    rw [zeroDet_def, snd_comp_mfderiv_eq_fderiv_mpullback, I.range_eq_univ,
-      VectorField.mpullbackWithin_univ]
-    -- `ContinuousLinearMap.det` is the determinant of the underlying linear map.
-    rfl
-  filter_upwards [nhdsLT_le_nhdsNE 0 (eventually_sign_fixedPointDet_flowOf hv hp (hz ▸ hdet)),
-    self_mem_nhdsWithin] with t ht htneg
-  -- For `t < 0`, `(-t) ^ dim M` is positive, so `det (1 - dφ_t(p))` has the sign of `zeroDet`.
-  rw [sign_mul, sign_pow, sign_pos (neg_pos.2 htneg), one_pow, one_mul, ← hz] at ht
-  have hne : fixedPointDet I (flowOf v t) p ≠ 0 := by
-    rwa [← sign_ne_zero, ht, sign_ne_zero]
-  refine ⟨(fixedPointDet_ne_zero_iff (flowOf_eq_self_of_eq_zero hv1 hp t)
-    (mdifferentiableAt_flowOf_of_eq_zero hv1 hp t)).1 hne, ?_⟩
-  rw [fixedPointSign_eq_sign hne, zeroSign_eq_sign hdet, ht]
-
-end Local
 
 section Compact
 
