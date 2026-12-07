@@ -41,6 +41,7 @@ variable (D : CartanDatum I X Y) (q : K)
 
 local notation "H" => HalfSerre D q
 local notation "𝒢" => halfSerreGradedPiece D q
+local notation "B" => D.toSymmetrizableDatum.symmetrizedMatrix.finsuppBilinForm
 local notation "toRootLattice" => Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ)
 
 /-- Word reversal as an algebra map from the Serre presentation to its opposite. -/
@@ -82,6 +83,14 @@ theorem halfSerreReverse_mul (x y : H) :
     halfSerreReverse D q (x * y) = halfSerreReverse D q y * halfSerreReverse D q x := by
   simp [halfSerreReverse, unop_mul]
 
+/-- Word reversal sends a product of simple generators to the product in reverse order. -/
+theorem halfSerreReverse_list_prod (w : List I) :
+    halfSerreReverse D q (w.map (halfSerreGenerator D q)).prod =
+      (w.reverse.map (halfSerreGenerator D q)).prod := by
+  induction w with
+  | nil => simp
+  | cons i w ih => simp [List.reverse_cons, ih]
+
 /-- Word reversal is an involution. -/
 @[simp]
 theorem halfSerreReverse_reverse (x : H) :
@@ -96,12 +105,8 @@ theorem halfSerreReverse_mem_gradedPiece {ν : I →₀ ℕ} {x : H} (hx : x ∈
   | word w hw =>
     have hrev : (w.reverse.map (fun i => Finsupp.single i 1)).sum = ν := by
       simpa only [List.map_reverse, List.sum_reverse] using hw
-    have h := GradedAlgebra.prod_mem_wordSpan_of_eq (R := K) (e := halfSerreGenerator D q) hrev
-    have hgen : (unop ∘ halfSerreReverseOp D q) ∘ halfSerreGenerator D q =
-        halfSerreGenerator D q := funext (halfSerreReverse_generator D q)
-    simpa only [halfSerreReverse, LinearMap.comp_apply, coe_opLinearEquiv_symm_toLinearMap,
-      AlgHom.toLinearMap_apply, unop_map_list_prod, List.map_map,
-      hgen, ← List.map_reverse] using h
+    rw [halfSerreReverse_list_prod]
+    exact GradedAlgebra.prod_mem_wordSpan_of_eq hrev
   | zero => simp
   | add x y _ _ hx hy => simpa only [map_add] using Submodule.add_mem _ hx hy
   | smul a x _ hx => simpa only [map_smul] using Submodule.smul_mem _ a hx
@@ -111,12 +116,12 @@ namespace CartanDatum
 /-- The exponent in the square of the braided antipode on root degree `ν`.
 It is the square norm of `ν` minus the sum of the square norms of its letters. -/
 def braidedAntipodeSquareExponent (ν : I →₀ ℤ) : ℤ :=
-  D.rootForm ν ν - 2 * Finsupp.weight (fun i => (D.symmetrizer i : ℤ)) ν
+  B ν ν - 2 * Finsupp.weight (fun i => (D.symmetrizer i : ℤ)) ν
 
 /-- The square exponent is the difference of the root norm and the weighted diagonal term. -/
 theorem braidedAntipodeSquareExponent_def (ν : I →₀ ℤ) :
     D.braidedAntipodeSquareExponent ν =
-      D.rootForm ν ν - 2 * Finsupp.weight (fun i => (D.symmetrizer i : ℤ)) ν := (rfl)
+      B ν ν - 2 * Finsupp.weight (fun i => (D.symmetrizer i : ℤ)) ν := (rfl)
 
 /-- The square exponent vanishes in degree zero. -/
 @[simp]
@@ -127,7 +132,9 @@ theorem braidedAntipodeSquareExponent_zero : D.braidedAntipodeSquareExponent 0 =
 @[simp]
 theorem braidedAntipodeSquareExponent_single (i : I) :
     D.braidedAntipodeSquareExponent (Finsupp.single i 1) = 0 := by
-  simp [braidedAntipodeSquareExponent_def, Finsupp.weight_single, mul_comm]
+  rw [braidedAntipodeSquareExponent_def, Matrix.finsuppBilinForm_single_single,
+    SymmetrizableDatum.symmetrizedMatrix_apply_self, toSymmetrizableDatum_symmetrizer]
+  simp [Finsupp.weight_single]
 
 /-- The exponent is even since the norm form is even. -/
 theorem two_dvd_braidedAntipodeSquareExponent (ν : I →₀ ℤ) :
@@ -139,8 +146,9 @@ theorem two_dvd_braidedAntipodeSquareExponent (ν : I →₀ ℤ) :
 theorem braidedAntipodeSquareExponent_add (μ ν : I →₀ ℤ) :
     D.braidedAntipodeSquareExponent (μ + ν) =
       D.braidedAntipodeSquareExponent μ + D.braidedAntipodeSquareExponent ν +
-        2 * D.rootForm μ ν := by
-  simp only [braidedAntipodeSquareExponent_def, map_add, LinearMap.add_apply, ← D.rootForm_comm μ ν]
+        2 * B μ ν := by
+  have hsymm := D.toSymmetrizableDatum.isSymm_symmetrizedMatrix.finsuppBilinForm
+  simp only [braidedAntipodeSquareExponent_def, map_add, LinearMap.add_apply, ← hsymm.eq μ ν]
   ring
 
 /-- In a nonzero positive degree pairing nonpositively with each simple coroot, the square
@@ -148,7 +156,7 @@ exponent is strictly negative. -/
 theorem braidedAntipodeSquareExponent_neg {ν : I →₀ ℕ} (hν : ν ≠ 0)
     (hcartan : ∀ i, Finsupp.weight (D.cartan i) ν ≤ 0) :
     D.braidedAntipodeSquareExponent (toRootLattice ν) < 0 := by
-  have hnorm : D.rootForm (toRootLattice ν) (toRootLattice ν) ≤ 0 := by
+  have hnorm : B (toRootLattice ν) (toRootLattice ν) ≤ 0 := by
     rw [D.rootForm_natCast, Finsupp.weight_apply, Finsupp.sum]
     exact Finset.sum_nonpos fun i _ =>
       nsmul_nonpos (mul_nonpos_of_nonneg_of_nonpos (Int.natCast_nonneg _) (hcartan i)) _
@@ -175,16 +183,16 @@ private theorem halfSerreAntipodeCoeff_def (ν : I →₀ ℕ) :
 
 private theorem halfSerreAntipodeCoeff_add (hq : q ≠ 0) (μ ν : I →₀ ℕ) :
     halfSerreAntipodeCoeff D q (μ + ν) =
-      q ^ D.rootForm (toRootLattice μ) (toRootLattice ν) *
+      q ^ B (toRootLattice μ) (toRootLattice ν) *
         (halfSerreAntipodeCoeff D q μ * halfSerreAntipodeCoeff D q ν) := by
   have hμ := D.two_dvd_braidedAntipodeSquareExponent (toRootLattice μ)
   have hν := D.two_dvd_braidedAntipodeSquareExponent (toRootLattice ν)
   have hsum : (D.braidedAntipodeSquareExponent (toRootLattice μ) +
       D.braidedAntipodeSquareExponent (toRootLattice ν) +
-      2 * D.rootForm (toRootLattice μ) (toRootLattice ν)) / 2 =
+      2 * B (toRootLattice μ) (toRootLattice ν)) / 2 =
       D.braidedAntipodeSquareExponent (toRootLattice μ) / 2 +
       D.braidedAntipodeSquareExponent (toRootLattice ν) / 2 +
-      D.rootForm (toRootLattice μ) (toRootLattice ν) := by omega
+      B (toRootLattice μ) (toRootLattice ν) := by omega
   simp only [halfSerreAntipodeCoeff, map_add,
     D.braidedAntipodeSquareExponent_add, pow_add, hsum, zpow_add₀ hq]
   ac_rfl
@@ -236,7 +244,7 @@ theorem halfSerreAntipode_generator (i : I) :
 /-- On homogeneous products the antipode reverses the factors with the Cartan braiding. -/
 theorem halfSerreAntipode_mul_of_mem (hq : q ≠ 0) {μ ν : I →₀ ℕ} {x y : H}
     (hx : x ∈ 𝒢 μ) (hy : y ∈ 𝒢 ν) :
-    halfSerreAntipode D q (x * y) = q ^ D.rootForm (toRootLattice μ) (toRootLattice ν) •
+    halfSerreAntipode D q (x * y) = q ^ B (toRootLattice μ) (toRootLattice ν) •
       (halfSerreAntipode D q y * halfSerreAntipode D q x) := by
   simp only [halfSerreAntipode_apply_of_mem D q (SetLike.mul_mem_graded hx hy),
     halfSerreAntipode_apply_of_mem D q hx, halfSerreAntipode_apply_of_mem D q hy,
@@ -248,7 +256,7 @@ antipode formula. -/
 theorem eq_halfSerreAntipode (hq : q ≠ 0) {S : H →ₗ[K] H}
     (hone : S 1 = 1) (hgen : ∀ i, S (halfSerreGenerator D q i) = -halfSerreGenerator D q i)
     (hmul : ∀ {μ ν : I →₀ ℕ} {x y : H}, x ∈ 𝒢 μ → y ∈ 𝒢 ν →
-      S (x * y) = q ^ D.rootForm (toRootLattice μ) (toRootLattice ν) • (S y * S x)) :
+      S (x * y) = q ^ B (toRootLattice μ) (toRootLattice ν) • (S y * S x)) :
     S = halfSerreAntipode D q := by
   have hword (w : List I) :
       S (w.map (halfSerreGenerator D q)).prod =
