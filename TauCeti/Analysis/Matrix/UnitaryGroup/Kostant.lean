@@ -150,6 +150,7 @@ theorem unitaryTorusLieMap_injective : Function.Injective (unitaryTorusLieMap ι
 
 /-- **Permutation matrices permute the diagonal of the torus Lie algebra**: for the matrix
 `permutationUnitary σ` of `σ⁻¹`, conjugation sends `i diag(s)` to `i diag(s ∘ σ⁻¹)`. -/
+@[simp]
 theorem unitaryAdjointRepresentation_permutationUnitary_unitaryTorusLieMap (σ : Equiv.Perm ι)
     (s : ι → ℝ) :
     unitaryAdjointRepresentation ι (permutationUnitary σ) (unitaryTorusLieMap ι s) =

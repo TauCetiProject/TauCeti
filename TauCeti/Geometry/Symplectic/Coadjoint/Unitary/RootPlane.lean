@@ -63,8 +63,9 @@ and `X = i diag(x)`:
   full-flag formula.
 
 Two examples check the formulas: on the projective space `ℂP^(n-1)`, the orbit through `i E_(j j)`
-on a wall of the Weyl chamber, the indices are `2 (n - 1 - j)`
-(`TauCeti.sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap_single`), and on the full flag
+on a wall of the Weyl chamber, the indices are `2 (n - 1 - j)`, twice the number of pairs inverted
+by `E_j` (`TauCeti.card_filter_lt_and_single_lt`,
+`TauCeti.sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap_single`), and on the full flag
 manifold of `U(3)` they are `6, 4, 4, 2, 2, 0`
 (`TauCeti.map_sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap_fin_three`), as the Poincaré
 polynomial `1 + 2 t² + 2 t⁴ + t⁶` requires.
@@ -432,6 +433,30 @@ theorem ker_heightHessian_unitaryTorusLieMap_eq_ker_ad_iff (s x : ι → ℝ) :
 
 /-! ### Examples -/
 
+/-- **The pairs inverted by an indicator.** For `c > 0`, the pairs `a < b` inverted by
+`Pi.single l c`, that is, with `Pi.single l c b < Pi.single l c a`, are the pairs `(l, b)` with
+`l < b`, so there are `n - 1 - l` of them. -/
+theorem card_filter_lt_and_single_lt {n : ℕ} {M : Type*} [Zero M] [LinearOrder M] {c : M}
+    (hc : 0 < c) (l : Fin n) :
+    #{p : Fin n × Fin n | p.1 < p.2 ∧ (Pi.single l c : Fin n → M) p.2 <
+        (Pi.single l c : Fin n → M) p.1} = n - 1 - l := by
+  rw [← Fin.card_Ioi]
+  -- A pair `a < b` counts exactly when `a = l`, and it is then determined by `b ∈ (l, n)`.
+  have hcount (p : Fin n × Fin n) :
+      (p.1 < p.2 ∧ (Pi.single l c : Fin n → M) p.2 < (Pi.single l c : Fin n → M) p.1) ↔
+        p.1 = l ∧ l < p.2 := by
+    by_cases h₁ : p.1 = l
+    · subst h₁
+      by_cases h₂ : p.2 = p.1 <;> simp [h₂, hc, lt_iff_le_and_ne]
+    · by_cases h₂ : p.2 = l <;> simp [h₁, h₂, hc.not_gt]
+  rw [Finset.filter_congr fun p _ ↦ hcount p]
+  refine Finset.card_bij (fun p _ ↦ p.2) (fun p hp ↦ ?_) (fun p hp q hq hpq ↦ ?_) fun b hb ↦ ?_
+  · rw [Finset.mem_filter] at hp
+    exact Finset.mem_Ioi.mpr hp.2.2
+  · rw [Finset.mem_filter] at hp hq
+    exact Prod.ext (hp.2.1.trans hq.2.1.symm) hpq
+  · exact ⟨(l, b), by simpa using Finset.mem_Ioi.mp hb, rfl⟩
+
 /-- **The heights on `ℂP^(n-1)`.** The coadjoint orbit of `U(n)` through `i E_(j j)`, the
 projective space `ℂP^(n-1)`, lies on a wall of the Weyl chamber. At its torus point `i E_(j j)` the
 height of a regular `X = i diag(x)`, with `x` strictly antitone, has Morse index `2 (n - 1 - j)`.
@@ -442,24 +467,14 @@ theorem sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap_single {n : ℕ} 
         (unitaryTorusLieMap (Fin n) (Pi.single j 1))
         (unitaryTorusLieMap (Fin n) x)).toQuadraticMap =
       2 * (n - 1 - j) := by
-  rw [sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap, ← Fin.card_Ioi]
-  congr 1
-  -- A pair `a < b` counts exactly when `a = j`, and it is then determined by `b ∈ (j, n)`.
-  have hcount (p : {p : Fin n × Fin n // p.1 < p.2}) :
-      0 < ((Pi.single j 1 : Fin n → ℝ) p.val.1 - (Pi.single j 1 : Fin n → ℝ) p.val.2) *
-        (x p.val.1 - x p.val.2) ↔
-        p.val.1 = j := by
-    rw [mul_pos_iff_of_pos_right (sub_pos.mpr (hx p.property)), sub_pos]
-    by_cases h₁ : p.val.1 = j
-    · simp [h₁, (h₁ ▸ p.property).ne']
-    · by_cases h₂ : p.val.2 = j <;> simp [h₁, h₂]
-  rw [Finset.filter_congr fun p _ ↦ hcount p]
-  refine Finset.card_bij (fun p _ ↦ p.val.2) (fun p hp ↦ ?_) (fun p hp q hq hpq ↦ ?_) fun b hb ↦ ?_
-  · rw [Finset.mem_filter] at hp
-    exact Finset.mem_Ioi.mpr (hp.2 ▸ p.property)
-  · rw [Finset.mem_filter] at hp hq
-    exact Subtype.ext (Prod.ext (hp.2.trans hq.2.symm) hpq)
-  · exact ⟨⟨(j, b), Finset.mem_Ioi.mp hb⟩, by simp, rfl⟩
+  rw [sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap,
+    ← card_filter_lt_and_single_lt (zero_lt_one' ℝ) j, ← Fintype.card_subtype,
+    ← Fintype.card_subtype]
+  -- Since `x` is strictly antitone, a pair `a < b` counts when `E_j` inverts it.
+  refine congrArg (2 * ·) (Fintype.card_congr ((Equiv.subtypeEquivRight fun q ↦ ?_).trans
+    (Equiv.subtypeSubtypeEquivSubtypeInter _ fun p : Fin n × Fin n ↦
+      (Pi.single j 1 : Fin n → ℝ) p.2 < (Pi.single j 1 : Fin n → ℝ) p.1)))
+  rw [mul_pos_iff_of_pos_right (sub_pos.mpr (hx q.property)), sub_pos]
 
 /-- **The Poincaré polynomial check for `U(3)`.** For strictly antitone `μ` and `x` in `ℝ³`, the
 Morse indices of the height of `i diag(x)` at the six torus points `i diag(μ ∘ σ)` of the full flag

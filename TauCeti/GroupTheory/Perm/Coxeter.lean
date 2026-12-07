@@ -49,6 +49,8 @@ Iwahori–Hecke algebra is defined.
   descents are the reversed adjacent pairs of `σ` and of `σ⁻¹`.
 * `TauCeti.permCoxeterSystem_length_eq_card_inversion`: the Coxeter length is the number of
   inversions.
+* `TauCeti.card_filter_lt_and_comp_lt_eq_permCoxeterSystem_length`: the pairs inverted by a
+  rearrangement `s ∘ σ` of a strictly sorted `s ∘ τ` number the Coxeter length of `τ⁻¹ * σ`.
 * `TauCeti.lengthPowHom_neg_one_permCoxeterSystem`: the length-parity character `w ↦ (-1) ^ ℓ(w)`
   is `Equiv.Perm.sign`.
 * `Equiv.Perm.permCoxeterSystem_length_decomposeFin'Symm`: inserting `i` at the first position
@@ -336,6 +338,18 @@ theorem permCoxeterSystem_length_eq_card_inversion (σ : Equiv.Perm (Fin n)) :
       (by simpa using hdesc)
     rw [mul_transposition_mul_self] at hcard
     rw [hcard, ← ih _ hlen]
+
+/-- **Inversions of a rearrangement are a Coxeter length.** If `τ` sorts `s` strictly increasingly,
+the pairs `x < y` inverted by `s ∘ σ`, that is, with `s (σ y) < s (σ x)`, are the inversions of
+`τ⁻¹ * σ`, so their number is the Coxeter length of `τ⁻¹ * σ`. -/
+theorem card_filter_lt_and_comp_lt_eq_permCoxeterSystem_length {α : Type*} [LinearOrder α]
+    {s : Fin n → α} {τ : Equiv.Perm (Fin n)} (hτ : StrictMono (s ∘ τ)) (σ : Equiv.Perm (Fin n)) :
+    (Finset.univ.filter fun p : Fin n × Fin n => p.1 < p.2 ∧ s (σ p.2) < s (σ p.1)).card =
+      (permCoxeterSystem n).length (τ⁻¹ * σ) := by
+  rw [permCoxeterSystem_length_eq_card_inversion]
+  refine congrArg Finset.card (Finset.filter_congr fun p _ ↦ and_congr_right fun _ ↦ ?_)
+  rw [← hτ.lt_iff_lt]
+  simp
 
 /-- **The length-parity character of `TauCeti.permCoxeterSystem n` is `Equiv.Perm.sign`.** -/
 theorem lengthPowHom_neg_one_permCoxeterSystem (n : ℕ)
