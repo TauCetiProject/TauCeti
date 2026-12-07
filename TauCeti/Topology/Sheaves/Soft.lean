@@ -23,6 +23,8 @@ A sheaf of abelian groups `F` on a topological space `X` is *soft* (`TopCat.Shea
 section of `F` over an open neighbourhood of a closed set `S` agrees, on some smaller open
 neighbourhood of `S`, with a global section. On a paracompact space this is Demailly's condition
 that global sections map onto the sections over `S` (Demailly, Chapter IV, Definition (4.9)).
+Softness passes to retracts and to isomorphic sheaves (`TopCat.Sheaf.IsSoft.of_retract`,
+`TopCat.Sheaf.IsSoft.of_iso`).
 
 Flasque sheaves are soft (`TopCat.Sheaf.isSoft_of_isFlasque`; Demailly, Chapter IV,
 Example (4.10)), and so are fine sheaves (`TopCat.Sheaf.isSoft_of_isFine`): the member of a
@@ -38,8 +40,8 @@ On a paracompact normal space (for instance a paracompact Hausdorff space):
   neighbourhood of a closed set `T` lifts to `F₂` over a smaller open neighbourhood of `T`
   (`TopCat.Sheaf.IsSoft.exists_lift_of_shortExact`), and global sections of `F₃` lift to global
   sections of `F₂` (`TopCat.Sheaf.IsSoft.g_hom_app_top_surjective`);
-* if moreover `F₂` is soft, then so is `F₃` (`TopCat.Sheaf.IsSoft.of_shortExact`; Demailly,
-  Chapter IV, Proposition (4.14));
+* if moreover `F₂` is soft, then so is `F₃` (`TopCat.Sheaf.IsSoft.of_shortExact_of_isSoft₁₂`;
+  Demailly, Chapter IV, Proposition (4.14));
 * a soft sheaf has vanishing cohomology `CategoryTheory.Sheaf.H` in every positive degree
   (`TopCat.Sheaf.subsingleton_H_succ_of_isSoft`, `TopCat.Sheaf.IsSoft.subsingleton_H_of_pos`;
   Demailly, Chapter IV, Theorem (4.15)).
@@ -108,20 +110,31 @@ instance (priority := 100) isSoft_of_isFlasque (F : X.Sheaf AddCommGrpCat.{v}) [
       (F.obj.map (homOfLE (le_top : V ≤ ⊤)).op)).1 inferInstance s
     exact ⟨V, le_rfl, hSV, t, by rw [ht, Functor.map_apply_eq_self]⟩
 
-end Definition
-
-section Fine
-
-variable {X : TopCat.{u}}
-
-/-- A fine sheaf of abelian groups is soft: the member of a partition of unity subordinate to the
-cover of `X` by `V` and the complement of `S` that is supported in `V` multiplies a section over
-`V` to a section extending by zero to `X`, and it acts as the identity near `S`. -/
-instance (priority := 100) isSoft_of_isFine (F : X.Sheaf AddCommGrpCat.{u}) [F.IsFine] :
+/-- A retract of a soft sheaf of abelian groups is soft. -/
+theorem IsSoft.of_retract {F G : X.Sheaf AddCommGrpCat.{v}} (r : Retract F G) [G.IsSoft] :
     F.IsSoft where
   exists_map_eq S hS V hSV s := by
+    obtain ⟨W, hWV, hSW, t, ht⟩ := IsSoft.exists_map_eq hS hSV (r.i.hom.app (op V) s)
+    refine ⟨W, hWV, hSW, r.r.hom.app (op ⊤) t, ?_⟩
+    rw [← NatTrans.naturality_apply r.r.hom, ht, ← NatTrans.naturality_apply r.i.hom,
+      ← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
+      ← ObjectProperty.FullSubcategory.comp_hom, r.retract]
+    simp
+
+/-- Softness is invariant under isomorphism of sheaves of abelian groups. -/
+theorem IsSoft.of_iso {F G : X.Sheaf AddCommGrpCat.{v}} (e : F ≅ G) [F.IsSoft] : G.IsSoft :=
+  IsSoft.of_retract ⟨e.inv, e.hom, e.inv_hom_id⟩
+
+/-- A fine sheaf of abelian groups is soft. -/
+instance (priority := 100) isSoft_of_isFine [UnivLE.{w, v}] (F : X.Sheaf AddCommGrpCat.{v})
+    [F.IsFine] :
+    F.IsSoft where
+  exists_map_eq S hS V hSV s := by
+    -- the member of a partition of unity subordinate to the cover of `X` by `V` and the
+    -- complement of `S` that is supported in `V` multiplies `s` to a section extending by zero
+    -- to `X`, and it acts as the identity near `S`
     -- by definition, `U ⟨true⟩` is `V` and `U ⟨false⟩` is the complement of `S`
-    let U : ULift.{u} Bool → Opens X := fun b ↦ cond b.down V ⟨Sᶜ, hS.isOpen_compl⟩
+    let U : ULift.{w} Bool → Opens X := fun b ↦ cond b.down V ⟨Sᶜ, hS.isOpen_compl⟩
     have hU : ⨆ b, U b = ⊤ := eq_top_iff.2 fun x _ ↦ by
       by_cases hx : x ∈ S
       · exact Opens.mem_iSup.2 ⟨⟨true⟩, hSV hx⟩
@@ -142,7 +155,7 @@ instance (priority := 100) isSoft_of_isFine (F : X.Sheaf AddCommGrpCat.{u}) [F.I
     obtain ⟨t, ⟨ht, -⟩, -⟩ := TopCat.Presheaf.IsSheaf.existsUnique_gluing_sup F.property
       ((η ⟨true⟩).hom.app (op V) s) (0 : ToType (F.obj.obj (op (C ⟨true⟩)))) (by
         rw [map_zero, ← NatTrans.naturality_apply, hzero _ inf_le_right]
-        rfl)
+        simp)
     have hSC : S ⊆ C ⟨false⟩ := fun x hx ↦
       (Opens.mem_sup.1 ((htop ⟨false⟩).ge (Opens.mem_top x))).resolve_left (not_not_intro hx)
     refine ⟨V ⊓ C ⟨false⟩, inf_le_left, fun x hx ↦ ⟨hSV hx, hSC hx⟩,
@@ -155,7 +168,7 @@ instance (priority := 100) isSoft_of_isFine (F : X.Sheaf AddCommGrpCat.{u}) [F.I
     rw [← NatTrans.naturality_apply (η ⟨true⟩).hom,
       hN x inf_le_right (inf_le_left.trans inf_le_right), ConcreteCategory.id_apply]
 
-end Fine
+end Definition
 
 end TopCat.Sheaf
 
@@ -172,6 +185,15 @@ open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace Set
 section Lift
 
 variable {X : TopCat.{u}} {S : ShortComplex (X.Sheaf AddCommGrpCat.{u})}
+
+/-- If `S.g` sends a section `s` of `S.X₂` over `N ≤ V` to the restriction of a section `h` of
+`S.X₃` over `V`, then it sends every restriction of `s` to the corresponding restriction of `h`. -/
+theorem g_hom_app_map_eq {V N W : Opens X} {h : ToType (S.X₃.obj.obj (op V))} {hNV : N ≤ V}
+    {s : ToType (S.X₂.obj.obj (op N))}
+    (hs : S.g.hom.app (op N) s = S.X₃.obj.map (homOfLE hNV).op h) (i : op N ⟶ op W) :
+    S.g.hom.app (op W) (S.X₂.obj.map i s) =
+      S.X₃.obj.map (homOfLE (i.unop.le.trans hNV)).op h := by
+  rw [NatTrans.naturality_apply S.g.hom, hs, Functor.map_map_apply]
 
 /-- The data of the lifting argument for a section `h` of `S.X₃` over `V`: a locally finite family
 of opens `closure (P i) ⊆ Q i ≤ V` with closed sets `K i ⊆ P i`, and lifts `ℓ i` of `h` over the
@@ -307,9 +329,8 @@ theorem exists_upperBound (ch : Set c.PartialLift) (hch : IsChain c.Rel ch) :
   refine ⟨⟨J, iSup O, iSup_le fun a ↦ inf_le_left.trans a.val.le,
     fun j hj x hx ↦ c.mem_iSup_of_mem_K hch hj hx, s, ?_⟩, fun a ha ↦ ⟨hJ ⟨a, ha⟩, ?_⟩⟩
   · refine TopCat.Sheaf.eq_of_locally_eq S.X₃ O _ _ fun a ↦ ?_
-    rw [← NatTrans.naturality_apply S.g.hom, hs a, NatTrans.naturality_apply S.g.hom, a.val.g_s,
-      Functor.map_map_apply _ _ _ (homOfLE (inf_le_left.trans a.val.le)).op,
-      Functor.map_map_apply _ _ _ (homOfLE (inf_le_left.trans a.val.le)).op]
+    rw [← NatTrans.naturality_apply S.g.hom, hs a, g_hom_app_map_eq a.val.g_s,
+      Functor.map_map_apply]
   · intro W hWa hW
     have hWO : W ≤ O ⟨a, ha⟩ := le_inf hWa hW
     refine ⟨hWO.trans (le_iSup O ⟨a, ha⟩), ?_⟩
@@ -328,9 +349,7 @@ theorem exists_correction [S.X₁.IsSoft] (hS : S.ShortExact) (a : c.PartialLift
   obtain ⟨e, he⟩ := Sheaf.sections_exact_of_left_exact hS.exact hS.mono_f
     (S.X₂.obj.map (homOfLE inf_le_left : a.N ⊓ c.Q k ⟶ a.N).op a.s -
       S.X₂.obj.map (homOfLE inf_le_right : a.N ⊓ c.Q k ⟶ c.Q k).op (c.ℓ k)) (by
-      rw [map_sub, NatTrans.naturality_apply S.g.hom, NatTrans.naturality_apply S.g.hom,
-        a.g_s, c.g_ℓ, Functor.map_map_apply _ _ _ (homOfLE (inf_le_left.trans a.le)).op,
-        Functor.map_map_apply _ _ _ (homOfLE (inf_le_left.trans a.le)).op, sub_self])
+      rw [map_sub, g_hom_app_map_eq a.g_s, g_hom_app_map_eq (c.g_ℓ k), sub_self])
   obtain ⟨M, hMO, hKM, e', he'⟩ := IsSoft.exists_map_eq (V := a.N ⊓ c.Q k)
     ((c.isClosed_biUnion_K a.J).inter (c.isClosed_K k)) (fun x hx ↦ by
       obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.1 hx.1
@@ -340,8 +359,7 @@ theorem exists_correction [S.X₁.IsSoft] (hS : S.ShortExact) (a : c.PartialLift
   · have hgf : S.g.hom.app (op ⊤) (S.f.hom.app (op ⊤) e') = 0 := by
       rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
         ← ObjectProperty.FullSubcategory.comp_hom, S.zero]
-      -- the zero morphism of sheaves has the zero map of abelian groups as its components
-      rfl
+      simp
     rw [map_add, c.g_ℓ, NatTrans.naturality_apply S.g.hom, hgf, map_zero, add_zero]
   · have hO := congrArg (S.X₂.obj.map (homOfLE hMO).op) (eq_add_of_sub_eq he.symm)
     rw [Functor.map_map_apply _ _ _ (homOfLE (hMO.trans inf_le_left)).op, map_add,
@@ -385,12 +403,8 @@ theorem exists_rel_mem [S.X₁.IsSoft] [NormalSpace X] (hS : S.ShortExact) (a : 
         (hBt hxB).1 ⟨mem_iUnion₂.2 ⟨j, hj, hx⟩, hxM⟩⟩)
   · refine TopCat.Sheaf.eq_of_locally_eq₂ S.X₃ (homOfLE le_sup_left) (homOfLE le_sup_right)
       le_rfl _ _ ?_ ?_
-    · rw [← NatTrans.naturality_apply S.g.hom, hs₁, NatTrans.naturality_apply S.g.hom, a.g_s,
-        Functor.map_map_apply _ _ _ (homOfLE (hU₁.trans a.le)).op,
-        Functor.map_map_apply _ _ _ (homOfLE (hU₁.trans a.le)).op]
-    · rw [← NatTrans.naturality_apply S.g.hom, hs₂, NatTrans.naturality_apply S.g.hom, hφ,
-        Functor.map_map_apply _ _ _ (homOfLE (hU₂.trans (c.Q_le k))).op,
-        Functor.map_map_apply _ _ _ (homOfLE (hU₂.trans (c.Q_le k))).op]
+    · rw [← NatTrans.naturality_apply S.g.hom, hs₁, g_hom_app_map_eq a.g_s, Functor.map_map_apply]
+    · rw [← NatTrans.naturality_apply S.g.hom, hs₂, g_hom_app_map_eq hφ, Functor.map_map_apply]
   · -- away from the closure of `P k`, the extension is `a`
     have hWU : W ≤ U₁ := fun x hx ↦ Opens.mem_sup.2 (Or.inl (Opens.mem_inf.2 ⟨hWa hx, fun hxB ↦
       hW hx (mem_iUnion₂.2 ⟨k, ⟨mem_insert k a.J, hk⟩, hBP hxB⟩)⟩))
@@ -444,8 +458,7 @@ theorem exists_lift_of_shortExact {S : ShortComplex (X.Sheaf AddCommGrpCat.{u})}
       Q_le := fun i ↦ (hQO i).trans (hOV i)
       locallyFinite := hvlf.subset hwv
       ℓ := fun i ↦ S.X₂.obj.map (homOfLE (hQO i)).op (ℓ i)
-      g_ℓ := fun i ↦ (NatTrans.naturality_apply S.g.hom _ _).trans <| by
-        rw [hℓ, Functor.map_map_apply _ _ _ (homOfLE ((hQO i).trans (hOV i))).op] }
+      g_ℓ := fun i ↦ g_hom_app_map_eq (hℓ i) _ }
   -- a maximal partial lift covers every index
   obtain ⟨m, hm⟩ := exists_maximal_of_chains_bounded c.exists_upperBound c.rel_trans
   have hJ (i : c.ι) : i ∈ m.J := by
@@ -463,19 +476,17 @@ theorem g_hom_app_top_surjective {S : ShortComplex (X.Sheaf AddCommGrpCat.{u})}
     Function.Surjective (S.g.hom.app (op (⊤ : Opens X))) := fun h ↦ by
   obtain ⟨W, _, hW, s, hs⟩ := exists_lift_of_shortExact hS isClosed_univ (subset_univ _) h
   refine ⟨S.X₂.obj.map (homOfLE fun x _ ↦ hW (mem_univ x)).op s, ?_⟩
-  rw [NatTrans.naturality_apply S.g.hom, hs, Functor.map_map_apply _ _ _ (𝟙 (op ⊤)),
-    Functor.map_apply_eq_self]
+  rw [g_hom_app_map_eq hs, Functor.map_apply_eq_self]
 
 /-- In a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of sheaves of abelian groups on a
 paracompact normal space with `F₁` and `F₂` soft, the quotient `F₃` is soft. -/
-theorem of_shortExact {S : ShortComplex (X.Sheaf AddCommGrpCat.{u})} (hS : S.ShortExact)
+theorem of_shortExact_of_isSoft₁₂ {S : ShortComplex (X.Sheaf AddCommGrpCat.{u})} (hS : S.ShortExact)
     [S.X₁.IsSoft] [S.X₂.IsSoft] : S.X₃.IsSoft where
   exists_map_eq T hT V hTV h := by
     obtain ⟨W, hWV, hTW, s, hs⟩ := exists_lift_of_shortExact hS hT hTV h
     obtain ⟨W', hW'W, hTW', t, ht⟩ := IsSoft.exists_map_eq hT hTW s
     refine ⟨W', hW'W.trans hWV, hTW', S.g.hom.app (op ⊤) t, ?_⟩
-    rw [← NatTrans.naturality_apply S.g.hom, ht, NatTrans.naturality_apply S.g.hom, hs,
-      Functor.map_map_apply _ _ _ (homOfLE (hW'W.trans hWV)).op]
+    rw [← NatTrans.naturality_apply S.g.hom, ht, g_hom_app_map_eq hs]
 
 end TopCat.Sheaf.IsSoft
 
@@ -502,7 +513,7 @@ private theorem subsingleton_H_succ_of_isSoft_aux (n : ℕ) :
     have hS := TauCeti.injectiveCokernelSequence_shortExact F
     have : (TauCeti.injectiveCokernelSequence F).X₁.IsSoft := hF
     exact _root_.CategoryTheory.Sheaf.H.subsingleton_X₁ hS (n + 1) (n + 2) rfl
-      (ih _ (IsSoft.of_shortExact hS)) inferInstance
+      (ih _ (IsSoft.of_shortExact_of_isSoft₁₂ hS)) inferInstance
 
 /-- A soft sheaf of abelian groups on a paracompact normal space has vanishing cohomology
 `Sheaf.H` in every positive degree `n + 1`. -/
