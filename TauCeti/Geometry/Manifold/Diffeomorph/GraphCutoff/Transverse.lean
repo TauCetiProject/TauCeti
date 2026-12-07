@@ -19,7 +19,7 @@ map `b'` whose graph is transverse to `L`: at every `x` with `(x, b' x) ∈ L`,
 
 `range (id × Db'(x)) ⊔ L = ⊤`
 
-(`TauCeti.exists_contDiff_diffeomorph_image_graphOn_eq_range_id_prod_fderiv_sup_eq_top`).
+(see *Main results* below).
 
 The construction keeps the regularity `n` of `b` and needs no Morse–Sard threshold for it.
 
@@ -45,8 +45,8 @@ small enough in `C¹` keep it.
 
 ## Main results
 
-* `TauCeti.exists_contDiff_diffeomorph_image_graphOn_eq_range_id_prod_fderiv_sup_eq_top`: a
-  `C¹`-small `C^n` diffeomorphism supported near the graph of `b` over `K` carries it onto a piece
+* `exists_contDiff_range_id_prod_fderiv_sup_eq_top_and_diffeomorph_image_graphOn_eq_graphOn`:
+  a `C¹`-small `C^n` diffeomorphism supported near the graph of `b` over `K` carries it onto a piece
   of a smooth graph transverse to `L`.
 
 ## References
@@ -75,7 +75,7 @@ neighbourhood of the graph of `b` over `K`, and let `L` be a linear subspace of 
 incidence, and a `C^n` diffeomorphism `h` of `E × F` carrying the graph of `b` over `K` onto that
 of `b'`. It preserves the vertical fibres, its displacement `h - id` has compact support inside
 `W`, and it is `ε`-Lipschitz and bounded by `ε`. -/
-theorem exists_contDiff_diffeomorph_image_graphOn_eq_range_id_prod_fderiv_sup_eq_top
+theorem exists_contDiff_range_id_prod_fderiv_sup_eq_top_and_diffeomorph_image_graphOn_eq_graphOn
     {n : ℕ∞} (hn : 1 ≤ n) {U K : Set E} {W : Set (E × F)} {b : E → F} (hU : IsOpen U)
     (hb : ContDiffOn ℝ n b U) (hK : IsCompact K) (hKU : K ⊆ U) (hW : IsOpen W)
     (hKW : K.graphOn b ⊆ W) (L : Submodule ℝ (E × F)) {ε : ℝ≥0} (hε : 0 < ε) :

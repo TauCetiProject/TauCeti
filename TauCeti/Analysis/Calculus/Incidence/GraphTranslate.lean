@@ -123,8 +123,8 @@ theorem ae_forall_range_id_prod_fderiv_sup_eq_top [MeasurableSpace F] [BorelSpac
 /-- **Smooth transverse approximation of a graph.** Let `b : E → F` be `C¹` on an open set `U`,
 let `C ⊆ U` be compact and let `L` be a linear subspace of `E × F`. For every `η > 0` there is a
 smooth map `b'`, within `η` of `b` in value and in first derivative on `C`, whose graph is
-transverse to `L` at every point of incidence. It is a vertical translate of a smoothing of `b`,
-so no Morse–Sard threshold is needed for `b`. -/
+transverse to `L` at every point of incidence. No Morse–Sard threshold is imposed on `b`: only
+`C¹` regularity is assumed. -/
 theorem _root_.ContDiffOn.exists_contDiff_norm_sub_lt_and_range_id_prod_fderiv_sup_eq_top
     {U C : Set E} {b : E → F} (hb : ContDiffOn ℝ 1 b U) (hU : IsOpen U) (hC : IsCompact C)
     (hCU : C ⊆ U) (L : Submodule ℝ (E × F)) {η : ℝ} (hη : 0 < η) :
