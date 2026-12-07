@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.PathOfLoops
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ContinuousPath
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.Cylinder
@@ -287,34 +288,6 @@ theorem index_floerSobolevOperator_eq_familyDomainTrajectoryOperator (ω : Sympl
 
 /-! ### The index as a Conley–Zehnder difference -/
 
-/-- The linearized vector fields along a one-periodic orbit of a `C²` Hamiltonian on
-`(F, Im ⟪·, ·⟫)` form a loop of infinitesimally symplectic maps. -/
-private theorem im_inner_apply_add_im_inner_apply_eq_zero (ω : SymplecticForm F)
-    (hω : ∀ v w, ω v w = (inner ℂ v w).im) {H : ℝ → F → ℝ} {x : ℝ → F}
-    (hH : ∀ t, ContDiffAt ℝ 2 (H t) (x t)) {S : C(AddCircle (1 : ℝ), F →L[ℝ] F)}
-    (hS : ∀ t : ℝ, S t = fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t))
-    (θ : AddCircle (1 : ℝ)) (v w : F) :
-    (⟪S θ v, w⟫_ℂ).im + (⟪v, S θ w⟫_ℂ).im = 0 := by
-  induction θ using QuotientAddGroup.induction_on with | H t => ?_
-  rw [hS, ← hω, ← hω]
-  exact ω.apply_fderiv_hamiltonianVectorField_add (hH t) v w
-
-/-- At a nondegenerate one-periodic orbit, the return map of the linearized flow has no fixed
-vector. -/
-private theorem not_hasEigenvalue_dysonSeriesLeft_one (ω : SymplecticForm F) {H : ℝ → F → ℝ}
-    {K : ℝ≥0} (hX : LipschitzWith K (ω.timeDependentHamiltonianSuspension H))
-    (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1) {x : ℝ → F}
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxper : Periodic x 1)
-    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hX 0 1) (x 0))
-    {S : C(AddCircle (1 : ℝ), F →L[ℝ] F)}
-    (hS : ∀ t : ℝ, S t = fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) :
-    ¬ Module.End.HasEigenvalue ((dysonSeriesLeft (fun r : ℝ ↦ S r) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F)
-      1 := by
-  have h := (Floer.isInvertible_I_smul_loopOperator_sub_smul_iff (S := S) 0).1 (by
-    simpa using (ContinuousLinearMap.isInvertible_I_smul_iff _).2
-      ((ω.isInvertible_loopOperator_iff_isNondegenerateFixedPt hX hH hHper hx hxper hS).2 hnd))
-  simpa [Module.End.hasEigenvalue_iff] using h
-
 /-- **The index of the linearized Floer operator is a Conley–Zehnder difference.** Let `F` be a
 finite-dimensional complex inner product space whose symplectic form `ω` is `Im ⟪·, ·⟫`. Let the
 Floer data `(J, K_s, K_t)` be `C¹` (with `C²` Hamiltonians) on the whole cylinder, compatible with
@@ -363,16 +336,12 @@ theorem index_floerSobolevOperator_eq_conleyZehnderIndex_sub (ω : SymplecticFor
         (imInnerSymplecticForm F).conleyZehnderIndex Ψm hΨm := by
   -- Read the index along the path of loops `S(s) = S₋ + ψ(s) (S₊ - S₋)`, with `ψ` the smooth
   -- transition, which runs from `S₋` to `S₊`.
-  set S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F) :=
-    fun s ↦ Sm + Real.smoothTransition s • (Sp - Sm) with hS
-  have hSc : Continuous S := continuous_const.add
-    (Real.smoothTransition.continuous.smul continuous_const)
-  have hbot : Tendsto S atBot (𝓝 Sm) := tendsto_const_nhds.congr' <|
-    (eventually_le_atBot 0).mono fun s hs ↦ ContinuousMap.ext fun t ↦ by
-      simp [hS, Real.smoothTransition.zero_of_nonpos hs]
-  have htop : Tendsto S atTop (𝓝 Sp) := tendsto_const_nhds.congr' <|
-    (eventually_ge_atTop 1).mono fun s hs ↦ ContinuousMap.ext fun t ↦ by
-      simp [hS, Real.smoothTransition.one_of_one_le hs]
+  set S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F) := smoothSegmentPath Sm Sp
+  have hSc : Continuous S := (contDiff_smoothSegmentPath (n := 0) Sm Sp).continuous
+  have hbot : Tendsto S atBot (𝓝 Sm) :=
+    tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atBot Sm Sp).symm
+  have htop : Tendsto S atTop (𝓝 Sp) :=
+    tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atTop Sm Sp).symm
   have hlim {l : Filter ℝ} {T : C(AddCircle (1 : ℝ), F →L[ℝ] F)} (h : Tendsto S l (𝓝 T)) :
       Tendsto (fun s ↦ I • CircleSobolev.loopOperator 1 (S s)) l
         (𝓝 (I • CircleSobolev.loopOperator 1 T)) :=
@@ -386,14 +355,18 @@ theorem index_floerSobolevOperator_eq_conleyZehnderIndex_sub (ω : SymplecticFor
     htop hm.coeFn_toLp]
   exact Floer.index_familyDomainTrajectoryOperator_eq_conleyZehnderIndex_sub
     hSc hbot htop
-    (im_inner_apply_add_im_inner_apply_eq_zero ω hω
-      (fun t ↦ ((hHm.of_le (by norm_num)).comp (contDiff_prodMk_right t)).contDiffAt) hSm)
-    (im_inner_apply_add_im_inner_apply_eq_zero ω hω
-      (fun t ↦ ((hHp.of_le (by norm_num)).comp (contDiff_prodMk_right t)).contDiffAt) hSp)
-    (not_hasEigenvalue_dysonSeriesLeft_one ω hXm (hHm.of_le (by norm_num)) hHmper hxm hxmper hndm
-      hSm)
-    (not_hasEigenvalue_dysonSeriesLeft_one ω hXp (hHp.of_le (by norm_num)) hHpper hxp hxpper hndp
-      hSp)
+    (ω.im_inner_apply_add_eq_zero_of_trivializedCoeff (H := Hm) (x := xm) (Φ := fun _ ↦ .id ℝ F)
+      (fun t ↦ ((hHm.of_le (by norm_num)).comp (contDiff_prodMk_right t)).contDiffAt)
+      (differentiable_const _) (fun _ ↦ ContinuousLinearMap.isInvertible_equiv (f := .refl ℝ F))
+      (fun _ ↦ hω) fun t ↦ by simp [hSm t])
+    (ω.im_inner_apply_add_eq_zero_of_trivializedCoeff (H := Hp) (x := xp) (Φ := fun _ ↦ .id ℝ F)
+      (fun t ↦ ((hHp.of_le (by norm_num)).comp (contDiff_prodMk_right t)).contDiffAt)
+      (differentiable_const _) (fun _ ↦ ContinuousLinearMap.isInvertible_equiv (f := .refl ℝ F))
+      (fun _ ↦ hω) fun t ↦ by simp [hSp t])
+    ((ω.not_hasEigenvalue_dysonSeriesLeft_iff_isNondegenerateFixedPt hXm
+      (hHm.of_le (by norm_num)) hHmper hxm hxmper hSm).2 hndm)
+    ((ω.not_hasEigenvalue_dysonSeriesLeft_iff_isNondegenerateFixedPt hXp
+      (hHp.of_le (by norm_num)) hHpper hxp hxpper hSp).2 hndp)
     hm.coeFn_toLp Ψm Ψp hΨm hΨp hΨmf hΨpf
 
 end TauCeti.SymplecticForm

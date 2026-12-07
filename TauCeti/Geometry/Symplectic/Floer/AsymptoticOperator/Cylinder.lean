@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Sobolev.Circle.LinearODE.Cylinder
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.Trivialization
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.SpectralFlow
+import TauCeti.Topology.Algebra.Module.ComplexSmulI
 
 /-!
 # Sobolev invertibility of the stationary cylinder operator at a Hamiltonian orbit
@@ -24,7 +26,9 @@ and Fredholmness with fixed-point nondegeneracy of the time-one flow, and unifor
 `isInvertible_loopOperator_iff_isNondegenerateFixedPt` and
 `eventually_isInvertible_loopOperator_sub_smul`
 (`TauCeti/Geometry/Symplectic/Floer/AsymptoticOperator.lean`), together with the symmetry of the
-asymptotic operator `i (d/dt - S)` (`real_inner_I_smul_loopOperator_comm`).
+asymptotic operator `i (d/dt - S)` (`real_inner_I_smul_loopOperator_comm`) and the reading of
+nondegeneracy as the absence of fixed vectors of the return map
+(`not_hasEigenvalue_dysonSeriesLeft_iff_isNondegenerateFixedPt`).
 
 ## References
 
@@ -177,10 +181,10 @@ theorem real_inner_I_smul_loopOperator_comm (ω : SymplecticForm F)
     (a b : CircleSobolev 1 F) :
     inner ℝ (I • CircleSobolev.loopOperator 1 S a) (CircleSobolev.inclusion zero_le_one b) =
       inner ℝ (CircleSobolev.inclusion zero_le_one a) (I • CircleSobolev.loopOperator 1 S b) :=
-  CircleSobolev.real_inner_I_smul_loopOperator_comm 1 S (fun θ v w ↦ by
-    induction θ using QuotientAddGroup.induction_on with | H t => ?_
-    rw [hS, ← hω, ← hω]
-    exact ω.apply_fderiv_hamiltonianVectorField_add (hH t) v w) a b
+  CircleSobolev.real_inner_I_smul_loopOperator_comm 1 S
+    (ω.im_inner_apply_add_eq_zero_of_trivializedCoeff (Φ := fun _ ↦ .id ℝ F) hH
+      (differentiable_const _) (fun _ ↦ isInvertible_equiv (f := .refl ℝ F)) (fun _ ↦ hω)
+      fun t ↦ by simp [hS t]) a b
 
 /-- On `(F, ω)` (`ω(v, w) = Im ⟪v, w⟫`), along a `1`-periodic orbit of a `1`-periodic, jointly `C²`
 Hamiltonian with globally Lipschitz suspension, `cylinderOperator 1 S` is invertible iff `x(0)` is
@@ -197,6 +201,22 @@ theorem isInvertible_cylinderOperator_iff_isNondegenerateFixedPt (ω : Symplecti
   ω.isInvertible_cylinderOperator_iff_isNondegenerateFixedPt_of_trivializedCoeff
     (Φ := fun _ ↦ .id ℝ F) hX hH hHp hx hxp (differentiable_const _) (fun _ ↦ rfl)
     (fun _ ↦ isInvertible_equiv (f := .refl ℝ F)) (fun _ ↦ hω) fun t ↦ by simp [hS t]
+
+/-- **Nondegeneracy is the absence of fixed vectors of the return map.** Along a `1`-periodic
+orbit `x` of a `1`-periodic, jointly `C²` Hamiltonian on `F` with globally Lipschitz suspension, the
+return map of the linearized flow `ζ' = S_t ζ` (`S_t = dX_{H_t}(x(t))`) does not have `1` as an
+eigenvalue iff `x(0)` is a nondegenerate fixed point of the time-one flow. -/
+theorem not_hasEigenvalue_dysonSeriesLeft_iff_isNondegenerateFixedPt (ω : SymplecticForm F)
+    {H : ℝ → F → ℝ} {K : ℝ≥0} (hX : LipschitzWith K (ω.timeDependentHamiltonianSuspension H))
+    (hH : ContDiff ℝ 2 (uncurry H)) (hHp : Periodic H 1) {x : ℝ → F}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
+    {S : C(AddCircle (1 : ℝ), F →L[ℝ] F)}
+    (hS : ∀ t : ℝ, S t = fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) :
+    ¬ Module.End.HasEigenvalue ((dysonSeriesLeft (fun r : ℝ ↦ S r) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F)
+        1 ↔
+      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hX 0 1) (x 0) := by
+  rw [← Floer.isInvertible_I_smul_loopOperator_iff_not_hasEigenvalue, isInvertible_I_smul_iff]
+  exact ω.isInvertible_loopOperator_iff_isNondegenerateFixedPt hX hH hHp hx hxp hS
 
 /-- On `(F, ω)` (`ω(v, w) = Im ⟪v, w⟫`), along a `1`-periodic orbit of a `1`-periodic, jointly `C²`
 Hamiltonian with globally Lipschitz suspension, `cylinderOperator 1 S` is Fredholm iff `x(0)` is a

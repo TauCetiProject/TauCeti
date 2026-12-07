@@ -99,6 +99,8 @@ gap on either side of `c` has index `-dim Fix Ψ_c(1)`
   the weighted return map.
 * `TauCeti.Floer.isInvertible_I_smul_loopOperator_sub_smul_iff`: a shift of the asymptotic
   operator is invertible exactly when the weighted return map has no nonzero fixed vector.
+* `TauCeti.Floer.isInvertible_I_smul_loopOperator_iff_not_hasEigenvalue`: the asymptotic operator
+  is invertible exactly when the return map does not have `1` as an eigenvalue.
 * `TauCeti.Floer.domainSpectralFlow_I_smul_loopOperator_sub_smul_eq_conleyZehnderIndex_sub`: the
   spectral flow of the weighted asymptotic operators is the Conley–Zehnder difference.
 * `TauCeti.Floer.index_familyDomainTrajectoryOperator_sub_smul_eq_conleyZehnderIndex_sub`: the
@@ -179,6 +181,18 @@ theorem isInvertible_I_smul_loopOperator_sub_smul_iff (δ : ℝ) :
     ContinuousLinearMap.isInvertible_I_smul_iff,
     CircleSobolev.isInvertible_loopOperator_iff_det_ne_zero, ← coe_sub_smul_const_I, Ne,
     LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, End.ker_one_sub_eq_eigenspace_one]
+
+/-- **The asymptotic operator is invertible exactly when the return map has no fixed vector.** The
+asymptotic operator `A = J₀ (d/dt - S_t)` of a loop `S` of period `T` is invertible from `H¹` onto
+`H⁰` exactly when the return map `Ψ(T)` of the propagator of `ζ' = S_t ζ` does not have `1` as an
+eigenvalue. -/
+theorem isInvertible_I_smul_loopOperator_iff_not_hasEigenvalue :
+    (I • CircleSobolev.loopOperator T S).IsInvertible ↔
+      ¬ End.HasEigenvalue ((dysonSeriesLeft (fun r : ℝ ↦ S r) T : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
+  rw [ContinuousLinearMap.isInvertible_I_smul_iff,
+    CircleSobolev.isInvertible_loopOperator_iff_det_ne_zero, Ne,
+    LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, End.ker_one_sub_eq_eigenspace_one,
+    End.hasEigenvalue_iff, not_not]
 
 end Period
 
