@@ -329,13 +329,19 @@ lemma cellIntervalToBall_comp_cellULiftMap (j : cell C 1) :
   rw [TopCat.pathEquiv_symm_hom_apply, cellPath_apply]
   exact cellULiftMap_closedBallOnePoint j _ (unitInterval.abs_two_mul_sub_one_le_one _)
 
+/-- `cellIntervalToBall` sends `t` to the point `2t - 1` of the ball. -/
+lemma cellIntervalToBall_apply (t : _root_.TopCat.I.{u}) :
+    cellIntervalToBall t = closedBallOnePoint (2 * (_root_.TopCat.I.homeomorph t : ℝ) - 1)
+      (unitInterval.abs_two_mul_sub_one_le_one _) :=
+  (rfl)
+
 /-- `cellIntervalToBall` sends `0` to the initial end `-1` of the ball. -/
 lemma cellIntervalToBall_zero : cellIntervalToBall.{u} 0 = closedBallOnePoint (-1) (by norm_num) :=
-  Subtype.ext (ULift.ext (funext fun _ ↦ by simp [cellIntervalToBall]))
+  Subtype.ext (ULift.ext (funext fun _ ↦ by rw [cellIntervalToBall_apply]; simp))
 
 /-- `cellIntervalToBall` sends `1` to the final end `1` of the ball. -/
 lemma cellIntervalToBall_one : cellIntervalToBall.{u} 1 = closedBallOnePoint 1 (by norm_num) :=
-  Subtype.ext (ULift.ext (funext fun _ ↦ by norm_num [cellIntervalToBall]))
+  Subtype.ext (ULift.ext (funext fun _ ↦ by rw [cellIntervalToBall_apply]; norm_num))
 
 variable (R : Type u) [Ring R] (hp : serreFibrations p)
 
@@ -469,6 +475,13 @@ def iSupCellBoundaryOpensι (j : cell C 1) :
     _root_.TopCat.of ↥(⨆ i : ULift.{u} Bool, cellBoundaryOpens p j (cellEnd i)) ⟶
       (cellDiskPullbackPair p C 1 j).snd :=
   _root_.TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
+
+omit [T2Space B] in
+/-- `iSupCellBoundaryOpensι` sends a point of the union to itself in `∂Pⱼ`. -/
+lemma iSupCellBoundaryOpensι_apply (j : cell C 1)
+    (x : ↥(⨆ i : ULift.{u} Bool, cellBoundaryOpens p j (cellEnd i))) :
+    iSupCellBoundaryOpensι p j x = x.val :=
+  (rfl)
 
 omit [T2Space B] in
 /-- The parts of `∂Pⱼ` over the two end points of a `1`-cell cover it, so the inclusion of their

@@ -423,6 +423,19 @@ def serreCohomologySpectralSequenceFirstPageXZeroIso (q : ℕ) (st : ℤ × ℤ)
     eqToIso (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M q)
       (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) 0 (0 - 1) (by lia)))
 
+/-- `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXZeroIso` is the first-page iso of the
+skeletal filtration, `E₁^{0,q} ≅ Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)`, followed by the identification of
+the pair of preimages of skeleta with `TauCeti.TopCat.preimageSkeletonPair`. -/
+lemma serreCohomologySpectralSequenceFirstPageXZeroIso_hom (q : ℕ) (st : ℤ × ℤ) (hs : st.1 = 0)
+    (ht : st.2 = q) :
+    (serreCohomologySpectralSequenceFirstPageXZeroIso C R k M q st hs ht).hom =
+      (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
+        (monotone_preimageSkeleton p) st.1 st.2 (0 - 1) 0 (by rw [hs]) hs.symm q
+        (by rw [hs, ht, zero_add])).hom ≫
+      eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M q)
+        (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) 0 (0 - 1) (by lia))) :=
+  (rfl)
+
 /-- Read in `Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)`, a morphism into `E₁^{0,q}` is killed by the first
 differential exactly when it is killed by the transport differences. -/
 private lemma comp_d_eq_zero_iff (q : ℕ) {Z : ModuleCat.{u} k}
@@ -431,8 +444,7 @@ private lemma comp_d_eq_zero_iff (q : ℕ) {Z : ModuleCat.{u} k}
         (0 + 1, (q : ℤ)) = 0 ↔
       x ≫ (serreCohomologySpectralSequenceFirstPageXZeroIso C R k M q (0, q) rfl rfl).hom ≫
         oneCellCohomologyTransportDifference C R k M hp q = 0 := by
-  rw [serreCohomologySpectralSequenceFirstPageXZeroIso, Iso.trans_hom, eqToIso.hom,
-    Category.assoc]
+  rw [serreCohomologySpectralSequenceFirstPageXZeroIso_hom, Category.assoc]
   -- The first differential is the connecting map of the triple, between isomorphisms.
   rw [filteredSpaceCohomologySpectralSequence_first_page_d_eq (ModuleCat.of R R) k M
     (monotone_preimageSkeleton p) 0 q q (by simp)]
