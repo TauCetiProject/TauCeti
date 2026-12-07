@@ -16,7 +16,8 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Order.Filter.AtTopBot.Group
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # Floer cylinders breaking off along the neck of plumbed four-punctured spheres, and their orbits
@@ -504,15 +505,6 @@ private theorem exists_eventually_setLIntegral_comp_neckClamp_lt (hq : q ≠ inf
   exact ((plumbedNeckClamp_eventuallyEq hz').fun_comp (u k)).comp_tendsto
     ((contDiff_positiveEndChart q 0).continuous.tendsto z)
 
-/-- Reading the levels at heights shifted by a constant `c` does not change the limits of their
-loops, along `atTop` or `atBot`. -/
-private theorem tendstoUniformlyOn_add_const_iff {β : Type*} [UniformSpace β] {f : ℝ → ℝ → β}
-    {g : ℝ → β} {l : Filter ℝ} {S : Set ℝ} {c : ℝ} (h₁ : Tendsto (fun s ↦ s + c) l l)
-    (h₂ : Tendsto (fun s ↦ s + -c) l l) :
-    TendstoUniformlyOn (fun s ↦ f (s + c)) g l S ↔ TendstoUniformlyOn f g l S :=
-  ⟨fun h ↦ by simpa only [comp_def, neg_add_cancel_right] using h.comp_tendsto h₂,
-    fun h ↦ h.comp_tendsto h₁⟩
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace M] [IsManifold I (⊤ : ℕ∞) M]
   [CompactSpace M] [NormedSpace ℝ F] in
 /-- **The end of the inserted pair of pants is a level of the neck.** Read through the plumbing
@@ -628,17 +620,18 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_plumbedPerturbatio
     (hg'.and (eventually_lt_atBot 0)).mono fun s hs t ht ↦ (hs.1 t ht).congr'
       ((hba.eventually_gt_atTop (-s)).mono fun k hk ↦ hw k (by linarith [ha k])
         (by linarith [hb k, hs.2]))
-  constructor
-  · exact tendstoUniformlyOn_atBot_of_floer_of_tendsto_sub_atTop hω (hH.of_le (by norm_num))
-      hHper (fun α ↦ (hcyl α).1) (fun α ↦ (hcyl α).2) he he_inj hde hc hJc hiso (u := w)
-      (fun k ↦ (hr k).1.contMDiffOn) (fun k s _ ↦ (hr k).2.1 s)
-      (fun k z hz ↦ ((hr k).2.2 z (hin k hz).1 (hin k hz).2).2) hba
-      (fun δ hδ ↦ exists_eventually_setLIntegral_comp_neckClamp_lt hq ha hb _ _ (hE δ hδ)) hgw hg'w
-  · exact tendstoUniformlyOn_atTop_of_floer_of_tendsto_sub_atTop hω (hH.of_le (by norm_num))
-      hHper (fun α ↦ (hcyl α).1) (fun α ↦ (hcyl α).2) he he_inj hde hc hJc hiso (u := w)
-      (fun k ↦ (hr k).1.contMDiffOn) (fun k s _ ↦ (hr k).2.1 s)
-      (fun k z hz ↦ ((hr k).2.2 z (hin k hz).1 (hin k hz).2).2) hba
-      (fun δ hδ ↦ exists_eventually_setLIntegral_comp_neckClamp_lt hq ha hb _ _ (hE δ hδ)) hgw hg'w
+  -- The data of the matching theorems, shared by both directions.
+  have hH₂ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry (Hb q)) := hH.of_le (by norm_num)
+  have hws (k : ℕ) := (hr k).1.contMDiffOn (s := Ioo (a k) (b k) ×ˢ univ)
+  have hwper (k : ℕ) (s : ℝ) (_ : s ∈ Ioo (a k) (b k)) := (hr k).2.1 s
+  have hwfl (k : ℕ) (z : ℝ × ℝ) (hz : z ∈ Ioo (a k) (b k) ×ˢ univ) :=
+    ((hr k).2.2 z (hin k hz).1 (hin k hz).2).2
+  have hwE (δ : ℝ) (hδ : δ > 0) :=
+    exists_eventually_setLIntegral_comp_neckClamp_lt hq ha hb _ _ (hE δ hδ)
+  exact ⟨tendstoUniformlyOn_atBot_of_floer_of_tendsto_sub_atTop hω hH₂ hHper (fun α ↦ (hcyl α).1)
+      (fun α ↦ (hcyl α).2) he he_inj hde hc hJc hiso hws hwper hwfl hba hwE hgw hg'w,
+    tendstoUniformlyOn_atTop_of_floer_of_tendsto_sub_atTop hω hH₂ hHper (fun α ↦ (hcyl α).1)
+      (fun α ↦ (hcyl α).2) he he_inj hde hc hJc hiso hws hwper hwfl hba hwE hgw hg'w⟩
 
 /-- **The limit on the receiving pair of pants meets the first level along the neck.** Under the
 hypotheses on the data of
@@ -687,9 +680,7 @@ theorem tendstoUniformlyOn_positiveEndChart_iff_tendstoUniformlyOn_atBot_plumbed
         (Icc 0 1) ↔
       TendstoUniformlyOn (fun s t ↦ e (g' (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) := by
   -- The limit `v` along the end is the level at the constant height `2`.
-  rw [← tendstoUniformlyOn_add_const_iff (f := fun s t ↦ e (v (positiveEndChart q (s, t))))
-    (tendsto_atTop_add_const_right atTop 2 tendsto_id)
-    (tendsto_atTop_add_const_right atTop (-2) tendsto_id)]
+  rw [← map_add_atTop_eq (2 : ℝ), tendstoUniformlyOn_map_iff]
   exact tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_plumbedPerturbation_neck hω hq hab
     hH hHper hJn he he_inj hde hc hJc hnd hL hu hfl hJ (a := fun _ ↦ 2) (fun _ ↦ le_rfl) hb
     (by simpa only [sub_eq_add_neg] using tendsto_atTop_add_const_right atTop (-2) hb')
@@ -746,9 +737,7 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_endChart_inf_plumbedPert
         (Icc 0 1) := by
   -- The limit `v'` along the output end of the inserted piece is the level at the heights
   -- `Lₖ - 2`.
-  rw [← tendstoUniformlyOn_add_const_iff (f := fun s t ↦ e (v' (endChart inf (s, t))))
-    (tendsto_atBot_add_const_right atBot (-2) tendsto_id)
-    (tendsto_atBot_add_const_right atBot (-(-2)) tendsto_id)]
+  rw [← map_add_atBot_eq (-2 : ℝ), tendstoUniformlyOn_map_iff]
   exact tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_plumbedPerturbation_neck hω hq hab
     hH hHper hJn he he_inj hde hc hJc hnd hL hu hfl hJ (b := fun k ↦ L k - 2) ha (fun _ ↦ le_rfl)
     ((tendsto_atTop_add_const_right atTop (-2) hLa).congr fun k ↦ by ring)
@@ -809,12 +798,8 @@ theorem
       TendstoUniformlyOn (fun s t ↦ e (v' (endChart inf (s, t)))) (fun t ↦ e (x t)) atBot
         (Icc 0 1) := by
   -- The two limits are the levels at the heights `2` and `Lₖ - 2`.
-  rw [← tendstoUniformlyOn_add_const_iff (f := fun s t ↦ e (v (positiveEndChart q (s, t))))
-      (tendsto_atTop_add_const_right atTop 2 tendsto_id)
-      (tendsto_atTop_add_const_right atTop (-2) tendsto_id),
-    ← tendstoUniformlyOn_add_const_iff (f := fun s t ↦ e (v' (endChart inf (s, t))))
-      (tendsto_atBot_add_const_right atBot (-2) tendsto_id)
-      (tendsto_atBot_add_const_right atBot (-(-2)) tendsto_id)]
+  rw [← map_add_atTop_eq (2 : ℝ), ← map_add_atBot_eq (-2 : ℝ), tendstoUniformlyOn_map_iff,
+    tendstoUniformlyOn_map_iff]
   exact tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_plumbedPerturbation_neck hω hq hab
     hH hHper hJn he he_inj hde hc hJc hnd hL hu hfl hJ (a := fun _ ↦ 2) (b := fun k ↦ L k - 2)
     (fun _ ↦ le_rfl) (fun _ ↦ le_rfl)
