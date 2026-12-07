@@ -32,6 +32,12 @@ Calderón–Zygmund operators:
   (`TauCeti.norm_rieszTransform_real_apply`). In higher dimensions a single Riesz transform is
   not a multiple of an isometry: only the operator norm `‖R_v‖ = ‖v‖`
   (`TauCeti.norm_rieszTransform`) and the sum `∑ⱼ ‖Rⱼ f‖² = ‖f‖²` survive.
+* Two Riesz transforms on the line compose to a scalar, `R_v R_w = -v w`
+  (`TauCeti.rieszTransform_real_compL_rieszTransform`). In particular `H² = -I`
+  (`TauCeti.rieszTransform_one_rieszTransform_one_apply`), which is the one-dimensional case of
+  `∑ⱼ Rⱼ² = -I`. It checks the sign conventions: on `ℝ` the identity `∂_v ∂_w u = -R_v R_w Δu`
+  of `SchwartzMap.toLp_lineDerivOp_lineDerivOp_eq_neg_rieszTransform` reads
+  `u'' = -H² u'' = u''`, as it must.
 * The Hilbert transform of the indicator of an interval `[a, b]` is
   `H 1_{[a, b]} (x) = π⁻¹ log |(x - a) / (x - b)|` off `[a, b]`
   (`TauCeti.ae_rieszTransform_indicatorConstLp_eq_log_smul`). This decays like
@@ -125,6 +131,12 @@ theorem rieszKernel_real (v z : ℝ) : rieszKernel v z = v / (π * z) := by
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
+/-- On the real line the direction `v` is the scalar multiple `v • 1` of the unit direction, so
+`R_v = v H` with `H = R_1` the Hilbert transform. -/
+private theorem rieszTransform_real_eq_smul (v : ℝ) :
+    rieszTransform F v = (v : ℂ) • rieszTransform F (1 : ℝ) := by
+  simpa using rieszTransform_smul (F := F) v (1 : ℝ)
+
 /-- On the real line the Riesz transform in the direction `v` scales the `L²` norm by `|v|`:
 `‖R_v f‖ = |v| ‖f‖`. In particular the Hilbert transform `R_1` is an isometry of `L²(ℝ)`. -/
 @[simp]
@@ -134,11 +146,32 @@ theorem norm_rieszTransform_real_apply (v : ℝ) (f : Lp F 2 (volume : Measure �
     have := sum_norm_rieszTransform_apply_sq (F := F) (OrthonormalBasis.singleton (Fin 1) ℝ) f
     simp only [Finset.univ_unique, Finset.sum_singleton, OrthonormalBasis.singleton_apply] at this
     exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 this
-  -- On `ℝ` the direction `v` is the scalar multiple `v • 1` of the unit direction.
-  have hv : rieszTransform F v = (v : ℂ) • rieszTransform F (1 : ℝ) := by
-    simpa using rieszTransform_smul (F := F) v (1 : ℝ)
-  rw [hv, smul_apply, norm_smul, h1]
+  rw [rieszTransform_real_eq_smul, smul_apply, norm_smul, h1]
   simp
+
+/-! ### The square of the Hilbert transform -/
+
+/-- **Riesz transforms on the line compose to a scalar.** On the real line
+`R_v R_w = -v w`, the one-dimensional case of `R_v R_w = -∂_v ∂_w Δ⁻¹`
+(`TauCeti.rieszTransform_compL_rieszTransform`), where `∂_v ∂_w Δ⁻¹` has symbol
+`v w ξ² / ξ² = v w` for `ξ ≠ 0`. -/
+theorem rieszTransform_real_compL_rieszTransform (v w : ℝ) :
+    rieszTransform F v ∘L rieszTransform F w =
+      -(((v * w : ℝ) : ℂ) • ContinuousLinearMap.id ℂ (Lp F 2 (volume : Measure ℝ))) := by
+  have h1 : rieszTransform F (1 : ℝ) ∘L rieszTransform F (1 : ℝ) =
+      -ContinuousLinearMap.id ℂ (Lp F 2 (volume : Measure ℝ)) := by
+    simpa using sum_rieszTransform_compL_rieszTransform (F := F)
+      (OrthonormalBasis.singleton (Fin 1) ℝ)
+  rw [rieszTransform_real_eq_smul v, rieszTransform_real_eq_smul w,
+    ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, h1, smul_neg, smul_neg,
+    smul_smul, Complex.ofReal_mul]
+
+/-- **The square of the Hilbert transform is `-I`.** On the real line the Hilbert transform
+`H = R_1` satisfies `H (H f) = -f` for every `f ∈ L²(ℝ)`. -/
+@[simp]
+theorem rieszTransform_one_rieszTransform_one_apply (f : Lp F 2 (volume : Measure ℝ)) :
+    rieszTransform F (1 : ℝ) (rieszTransform F (1 : ℝ) f) = -f := by
+  simpa using congrArg (fun T ↦ T f) (rieszTransform_real_compL_rieszTransform (F := F) 1 1)
 
 /-! ### The Hilbert transform of an interval -/
 
