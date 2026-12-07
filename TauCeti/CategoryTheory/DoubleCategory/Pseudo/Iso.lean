@@ -607,6 +607,74 @@ theorem associatorInv_naturality {a b c d a' b' c' d' : D}
   CellIso.inv_naturality (associatorIso m m' m'') (associatorIso n n' n'') _ _
     (PseudoDoubleCategory.associator_naturality α β γ)
 
+/-- Reassociate tight composition when the third cell is globular. -/
+theorem vcomp_vcomp_globular {a₀ b₀ a₁ b₁ a₂ b₂ : D}
+    {m₀ : Loose a₀ b₀} {m₁ : Loose a₁ b₁} {m₂ : Loose a₂ b₂} {m₃ : Loose a₂ b₂}
+    {f₁ : a₀ ⟶ a₁} {g₁ : b₀ ⟶ b₁} {f₂ : a₁ ⟶ a₂} {g₂ : b₁ ⟶ b₂}
+    {f₁₂ : a₀ ⟶ a₂} {g₁₂ : b₀ ⟶ b₂}
+    (α : Cell m₀ m₁ f₁ g₁) (β : Cell m₁ m₂ f₂ g₂) (γ : Globular m₂ m₃)
+    (hf₁₂ : f₁ ≫ f₂ = f₁₂ := by cat_disch) (hg₁₂ : g₁ ≫ g₂ = g₁₂ := by cat_disch)
+    (hf : f₁₂ ≫ 𝟙 a₂ = f₁₂ := Category.comp_id _)
+    (hg : g₁₂ ≫ 𝟙 b₂ = g₁₂ := Category.comp_id _) :
+    vcomp (vcomp α β hf₁₂ hg₁₂) γ hf hg =
+      vcomp α (vcomp β γ (Category.comp_id _) (Category.comp_id _)) hf₁₂ hg₁₂ :=
+  PseudoDoubleCategory.vcomp_assoc α β γ hf₁₂ hg₁₂ (Category.comp_id _) (Category.comp_id _)
+    hf hg hf₁₂ hg₁₂
+
+/-- Reassociate tight composition when the middle cell is globular. -/
+theorem vcomp_globular_vcomp {a₀ b₀ a₁ b₁ a₂ b₂ : D}
+    {m₀ : Loose a₀ b₀} {m₁ : Loose a₁ b₁} {m₂ : Loose a₁ b₁} {m₃ : Loose a₂ b₂}
+    {f₁ : a₀ ⟶ a₁} {g₁ : b₀ ⟶ b₁} {f₃ : a₁ ⟶ a₂} {g₃ : b₁ ⟶ b₂}
+    {f₁₃ : a₀ ⟶ a₂} {g₁₃ : b₀ ⟶ b₂}
+    (α : Cell m₀ m₁ f₁ g₁) (β : Globular m₁ m₂) (γ : Cell m₂ m₃ f₃ g₃)
+    (hf : f₁ ≫ f₃ = f₁₃ := by cat_disch) (hg : g₁ ≫ g₃ = g₁₃ := by cat_disch) :
+    vcomp (vcomp α β (Category.comp_id _) (Category.comp_id _)) γ hf hg =
+      vcomp α (vcomp β γ (Category.id_comp _) (Category.id_comp _)) hf hg :=
+  PseudoDoubleCategory.vcomp_assoc α β γ (Category.comp_id _) (Category.comp_id _)
+    (Category.id_comp _) (Category.id_comp _) hf hg hf hg
+
+/-- Reassociate tight composition when the first cell is globular. -/
+theorem globular_vcomp_vcomp {a₀ b₀ a₁ b₁ a₂ b₂ : D}
+    {m₀ : Loose a₀ b₀} {m₁ : Loose a₀ b₀} {m₂ : Loose a₁ b₁} {m₃ : Loose a₂ b₂}
+    {f₂ : a₀ ⟶ a₁} {g₂ : b₀ ⟶ b₁} {f₃ : a₁ ⟶ a₂} {g₃ : b₁ ⟶ b₂}
+    {f₂₃ : a₀ ⟶ a₂} {g₂₃ : b₀ ⟶ b₂}
+    (α : Globular m₀ m₁) (β : Cell m₁ m₂ f₂ g₂) (γ : Cell m₂ m₃ f₃ g₃)
+    (hf : f₂ ≫ f₃ = f₂₃ := by cat_disch) (hg : g₂ ≫ g₃ = g₂₃ := by cat_disch) :
+    vcomp (vcomp α β (Category.id_comp _) (Category.id_comp _)) γ hf hg =
+      vcomp α (vcomp β γ hf hg) (Category.id_comp _) (Category.id_comp _) :=
+  PseudoDoubleCategory.vcomp_assoc α β γ (Category.id_comp _) (Category.id_comp _)
+    hf hg hf hg (Category.id_comp _) (Category.id_comp _)
+
+/-- Reassociate a right-nested horizontal pasting by conjugating with associators. -/
+theorem hcomp_hcomp_eq_associatorInv_vcomp {a b c d a' b' c' d' : D}
+    {m : Loose a b} {m' : Loose b c} {m'' : Loose c d}
+    {n : Loose a' b'} {n' : Loose b' c'} {n'' : Loose c' d'}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'} {k : d ⟶ d'}
+    (α : Cell m n f g) (β : Cell m' n' g h) (γ : Cell m'' n'' h k) :
+    hcomp α (hcomp β γ) =
+      vcomp (vcomp (associatorInv m m' m'') (hcomp (hcomp α β) γ)
+          (Category.id_comp _) (Category.id_comp _))
+        (associator n n' n'') (Category.comp_id _) (Category.comp_id _) := by
+  rw [← PseudoDoubleCategory.vcomp_id (hcomp α (hcomp β γ)),
+    ← PseudoDoubleCategory.associatorInv_vcomp n n' n'',
+    ← vcomp_vcomp_globular,
+    PseudoDoubleCategory.associatorInv_naturality]
+
+/-- Reassociate a left-nested horizontal pasting by conjugating with associators. -/
+theorem hcomp_hcomp_eq_associator_vcomp {a b c d a' b' c' d' : D}
+    {m : Loose a b} {m' : Loose b c} {m'' : Loose c d}
+    {n : Loose a' b'} {n' : Loose b' c'} {n'' : Loose c' d'}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'} {k : d ⟶ d'}
+    (α : Cell m n f g) (β : Cell m' n' g h) (γ : Cell m'' n'' h k) :
+    hcomp (hcomp α β) γ =
+      vcomp (vcomp (associator m m' m'') (hcomp α (hcomp β γ))
+          (Category.id_comp _) (Category.id_comp _))
+        (associatorInv n n' n'') (Category.comp_id _) (Category.comp_id _) := by
+  rw [← PseudoDoubleCategory.vcomp_id (hcomp (hcomp α β) γ),
+    ← PseudoDoubleCategory.associator_vcomp_inv n n' n'',
+    ← vcomp_vcomp_globular,
+    PseudoDoubleCategory.associator_naturality]
+
 @[simp]
 theorem leftUnitorInv_vcomp_hcomp_unitCell_vcomp_leftUnitor {a b c d : D}
     {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
@@ -644,6 +712,12 @@ theorem hcomp_unitCell_self {a c : D} (f : a ⟶ c) :
 end PseudoDoubleCategory
 
 /-! ### Hom-categories and bicategorical coherence -/
+
+/-- The hom of a composite globular isomorphism is globular composition of its homs. -/
+theorem GlobularIso.trans_hom {a b : D} {m n p : Loose a b}
+    (α : GlobularIso m n) (β : GlobularIso n p) :
+    (α.trans β : GlobularIso m p).hom = Globular.comp α.hom β.hom := by
+  rw [CellIso.trans_hom, Globular.comp_def]
 
 /-- A globular isomorphism, regarded as an isomorphism in the globular hom-category. -/
 def GlobularIso.toIso {a b : D} {m n : Loose a b} (α : GlobularIso m n) :
@@ -771,6 +845,21 @@ theorem id_def (a : LooseBicat D) : (𝟙 a : a ⟶ a) = looseId a.obj := (rfl)
 theorem comp_def {a b c : LooseBicat D} (m : a ⟶ b) (n : b ⟶ c) :
     m ≫ n = m ⊙ n := (rfl)
 
+/-- Identity 2-morphism in `LooseBicat D` is the identity cell.
+Unlike `LooseHom.id_def`, this matches the bicategory hom-category instance without unfolding it. -/
+@[simp]
+theorem hom_id_def {a b : LooseBicat D} (m : a ⟶ b) :
+    𝟙 m = cellId m :=
+  Globular.id_def m
+
+/-- Vertical composition of 2-morphisms in `LooseBicat D` is tight composition of cells.
+`LooseHom.comp_def` does not match this instance in `simp`; this bridge avoids unfolding the
+bicategory hom-category instance or the unexposed `Globular.comp`. -/
+@[simp]
+theorem hom_comp_def {a b : LooseBicat D} {m n p : a ⟶ b} (α : m ⟶ n) (β : n ⟶ p) :
+    α ≫ β = vcomp α β (Category.id_comp _) (Category.id_comp _) :=
+  Globular.comp_def α β
+
 @[simp]
 theorem leftUnitor_hom {a b : LooseBicat D} (m : a ⟶ b) :
     (Bicategory.leftUnitor m).hom = leftUnitor m := (rfl)
@@ -806,6 +895,32 @@ theorem whiskerRight_def {a b c : LooseBicat D} {m m' : a ⟶ b} (α : m ⟶ m')
 end LooseBicat
 
 namespace PseudoDoubleCategory
+
+open scoped CategoryTheory.Bicategory
+
+/-- The inverse right unitor on a composite, followed by the associator,
+is the left whiskering of the inverse right unitor. -/
+theorem rightUnitorInv_vcomp_associator {a b c : D} (m : Loose a b) (n : Loose b c) :
+    vcomp (rightUnitorInv (m ⊙ n)) (associator m n (looseId c))
+        (Category.id_comp _) (Category.id_comp _) =
+      hcomp (cellId m) (rightUnitorInv n) := by
+  have hb := (Bicategory.whiskerLeft_rightUnitor_inv
+    (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) (c := ⟨c⟩) m n).symm
+  simp only [LooseBicat.hom_comp_def, LooseBicat.rightUnitor_inv, LooseBicat.associator_hom,
+    LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def] at hb
+  exact hb
+
+/-- The inverse left unitor on a composite, followed by the inverse associator,
+is the right whiskering of the inverse left unitor. -/
+theorem leftUnitorInv_vcomp_associatorInv {a b c : D} (m : Loose a b) (n : Loose b c) :
+    vcomp (leftUnitorInv (m ⊙ n)) (associatorInv (looseId a) m n)
+        (Category.id_comp _) (Category.id_comp _) =
+      hcomp (leftUnitorInv m) (cellId n) := by
+  have hb := (Bicategory.leftUnitor_inv_whiskerRight
+    (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) (c := ⟨c⟩) m n).symm
+  simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_inv, LooseBicat.associator_inv,
+    LooseBicat.whiskerRight_def, Globular.whiskerRight_def] at hb
+  exact hb
 
 /-- The left and right unitors on the loose identity arrow `looseId a` are equal. -/
 @[simp]
