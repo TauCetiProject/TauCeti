@@ -47,11 +47,10 @@ theorem apply_eq_of_sub_mem_ker {a b : R} (h : a - b ∈ p.ker) : p a = p b :=
 
 /-- The function on `R ⧸ p.ker` induced by `p`, before its absolute-value laws are proved. -/
 private noncomputable def kerLiftFun : R ⧸ p.ker → ℝ :=
-  Quotient.lift p fun _ _ h ↦ (p.apply_eq_of_sub_mem_ker <| by
-    simpa [neg_add_eq_sub] using QuotientAddGroup.leftRel_apply.mp h).symm
+  Quotient.lift p fun _ _ h ↦ p.apply_eq_of_sub_mem_ker ((Submodule.quotientRel_def _).mp h)
 
-private theorem kerLiftFun_mk (a : R) : p.kerLiftFun (Ideal.Quotient.mk p.ker a) = p a :=
-  (rfl)
+private theorem kerLiftFun_mk (a : R) : p.kerLiftFun (Ideal.Quotient.mk p.ker a) = p a := by
+  rw [← Ideal.Quotient.mk_eq_mk, Submodule.Quotient.mk, kerLiftFun, Quotient.lift_mk]
 
 /-- The absolute value on `R ⧸ p.ker` induced by a multiplicative seminorm `p`. -/
 noncomputable def kerLift : AbsoluteValue (R ⧸ p.ker) ℝ where

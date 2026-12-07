@@ -86,8 +86,9 @@ variable {v} {L : Type*} [NormedField L] (ψ : K →+* L) (hψ : ∀ x, ‖ψ x�
 
 include hψ in
 private theorem isometry_comp_equiv : Isometry (ψ.comp (WithAbs.equiv v).toRingHom) :=
-  AddMonoidHomClass.isometry_of_norm _ fun w ↦ (hψ w.ofAbs).trans
-    (WithAbs.norm_eq_apply_ofAbs v w).symm
+  AddMonoidHomClass.isometry_of_norm _ fun w ↦ by
+    rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      WithAbs.equiv_apply, hψ, WithAbs.norm_eq_apply_ofAbs]
 
 variable [CompleteSpace L]
 
@@ -101,8 +102,8 @@ noncomputable def lift : v.Completion →+* L :=
 
 @[simp]
 theorem lift_coe (w : WithAbs v) : lift ψ hψ w = ψ w.ofAbs := by
-  rw [lift, RingHom.comp_apply, toCompletion_coe, UniformSpace.Completion.extensionHom_coe]
-  rfl
+  rw [lift, RingHom.comp_apply, toCompletion_coe, UniformSpace.Completion.extensionHom_coe,
+    RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, WithAbs.equiv_apply]
 
 @[simp]
 theorem lift_algebraMap (x : K) : lift ψ hψ (algebraMap K v.Completion x) = ψ x := by
