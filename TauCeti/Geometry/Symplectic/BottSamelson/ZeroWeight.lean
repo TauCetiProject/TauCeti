@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Projectivization.CoordLine
 public import TauCeti.Geometry.Symplectic.BottSamelson.Restriction
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.LinearAlgebra.ExtendByZero
-import TauCeti.LinearAlgebra.Projectivization.CoordinateHyperplane
 
 /-!
 # The word `121` Bott–Samelson variety at the boundary weight `a = 0`
@@ -168,40 +167,11 @@ theorem mpullback_varietyForm_zero_left_eq_zero {E' H' N : Type*} [NormedAddComm
 
 /-! ### The exceptional fibres -/
 
-/-- The covector `e₂`, whose kernel is the plane `P₀`, is nonzero. -/
-private theorem single_two_ne_zero : (Pi.single 2 1 : Fin 3 → ℂ) ≠ 0 := by
-  simp
-
-/-- The coordinate line `[u₀ : u₁] ↦ [u₀ : u₁ : 0]` of `ℂP²` is induced by extension by zero
-along `Fin.castSucc`, the inclusion of the first two coordinates. -/
-private theorem coordLine_one_eq_map :
-    coordLine (𝕜 := ℂ) 1 =
-      map (Function.ExtendByZero.linearMap ℂ ℂ Fin.castSucc)
-        (Function.ExtendByZero.linearMap_injective ℂ (Fin.castSucc_injective 2)) := by
-  rw [coordLine_def]
-  congr 1
-  -- `Fin.castLE` along `2 ≤ 1 + 2` is `Fin.castSucc` by definition.
-  rw [coordLineEmbedding_def]
-  rfl
-
-/-- The coordinate line `[u₀ : u₁] ↦ [u₀ : u₁ : 0]` of `ℂP²` is a smooth embedding for the
-underlying real manifolds. -/
-private theorem isSmoothEmbedding_coordLine_one :
-    Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin 1 → ℂ) 𝓘(ℝ, Fin 2 → ℂ) ∞ (coordLine (𝕜 := ℂ) 1) :=
-  coordLine_one_eq_map ▸ isSmoothEmbedding_map (𝕜' := ℝ) _ _ (by simp)
-
-/-- The coordinate line of `ℂP²` consists of the lines of the plane `P₀ = ker e₂`. Extension by
-zero along the first two coordinates is extension by zero along `Fin.castSucc`. -/
-private theorem range_coordLine_one :
-    Set.range (coordLine (𝕜 := ℂ) 1) =
-      {x | x.orthogonal (mk ℂ (Pi.single 2 1) single_two_ne_zero)} :=
-  coordLine_one_eq_map ▸ range_map_extendByZero_castSucc
-
 /-- A point of the exceptional fibre over `(L, P₀)` lies in the variety. -/
 private theorem mem_variety_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
-    (hL : (mk ℂ (Pi.single 2 1) single_two_ne_zero).orthogonal L) (y : ℙ ℂ (Fin 2 → ℂ)) :
-    (coordLine 1 y, mk ℂ (Pi.single 2 1) single_two_ne_zero, L) ∈ variety := by
-  have h := range_coordLine_one ▸ Set.mem_range_self y
+    (hL : (mk ℂ (Pi.single 2 1) (by simp)).orthogonal L) (y : ℙ ℂ (Fin 2 → ℂ)) :
+    (coordLine 1 y, mk ℂ (Pi.single 2 1) (by simp), L) ∈ variety := by
+  have h := range_coordLine_one (𝕜 := ℂ) ▸ Set.mem_range_self y
   exact (mem_variety_iff _).2 ⟨h, orthogonal_comm.1 h, hL⟩
 
 /-- The **exceptional fibre** over a flag `(L, P₀)`, for a line `L` of `P₀ = ker e₂`: the map
@@ -250,7 +220,7 @@ theorem range_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
   · rintro ⟨hP, hxL⟩
     -- The first line of `x` lies in `P₀`, so on the coordinate line.
     obtain ⟨y, hy⟩ : x.val.1 ∈ Set.range (coordLine 1) :=
-      range_coordLine_one ▸ ((mem_variety_iff _).1 x.property).1
+      range_coordLine_one (𝕜 := ℂ) ▸ ((mem_variety_iff _).1 x.property).1
     exact ⟨y, Subtype.ext (by rw [coe_exceptionalFiber, hy, ← hP, ← hxL])⟩
 
 /-- The projection to the flags sends every point of the exceptional fibre over `(L, P₀)` to the
@@ -268,7 +238,7 @@ theorem contMDiff_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
     ContMDiff 𝓘(ℝ, Fin 1 → ℂ) 𝓘(ℝ, Fin 3 → ℂ) ∞ (exceptionalFiber hL) := by
   rw [(isSmoothEmbedding_subtypeVal_variety_real ∞).contMDiff_iff_comp]
   -- In the ambient product the fibre is `y ↦ ([u₀ : u₁ : 0], P₀, L)`.
-  exact isSmoothEmbedding_coordLine_one.contMDiff.prodMk
+  exact (isSmoothEmbedding_coordLine (𝕜' := ℝ) 1 (r := ∞) (by simp)).contMDiff.prodMk
     (contMDiff_const.prodMk contMDiff_const)
 
 /-- **The exceptional fibre is an immersion**: its derivative is injective at every point, since
@@ -284,7 +254,8 @@ theorem injective_mfderiv_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
       (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)).1) ∘ exceptionalFiber hL =
       coordLine 1 :=
     funext fun y ↦ by rw [comp_apply, coe_exceptionalFiber]
-  have hinj := isSmoothEmbedding_coordLine_one.isImmersion.mfderiv_injective (by simp) y
+  have hinj := (isSmoothEmbedding_coordLine (𝕜 := ℂ) (𝕜' := ℝ) 1 (r := ∞)
+    (by simp)).isImmersion.mfderiv_injective (by simp) y
   rw [← hcomp, mfderiv_comp y (hval.mdifferentiableAt (by simp))
     ((contMDiff_exceptionalFiber hL).mdifferentiableAt (by simp)),
     ContinuousLinearMap.coe_comp] at hinj
