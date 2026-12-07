@@ -112,8 +112,7 @@ decreasing_by exact size_lt_size_of_mem (by assumption)
 @[simp] theorem length_labels (t : PlaneTree α) : t.labels.length = t.size := by
   induction t with
   | step a ts ih =>
-    rw [labels_node, size_node, List.length_cons, List.length_flatMap, Nat.add_comm,
-      List.map_congr_left ih]
+    simp [List.length_flatMap, List.map_congr_left ih, Nat.add_comm]
 
 end PlaneTree
 end TauCeti
