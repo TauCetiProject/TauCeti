@@ -795,18 +795,15 @@ noncomputable def leftSubgroupEquiv {N N' Q : Type*} [Group N] [Group N'] [Group
     leftSubgroup φ f.range (range_stable_of_equivariant f hact) ≃* N' ⋊[φ'] Q :=
   let m : N' ⋊[φ'] Q →* N ⋊[φ] Q :=
     SemidirectProduct.map f (MonoidHom.id Q) (fun q ↦ MonoidHom.ext (hact q))
-  let m' := m.codRestrict (leftSubgroup φ f.range (range_stable_of_equivariant f hact)) fun p ↦
-    (mem_leftSubgroup φ f.range _ _).mpr ⟨p.left, rfl⟩
-  have hm_bij : Function.Bijective m' :=
-    ⟨fun _ _ h ↦ by
-      have h' : m _ = m _ := congrArg Subtype.val h
-      exact SemidirectProduct.ext
-        (hf (by simpa [m] using congrArg SemidirectProduct.left h'))
-        (by simpa [m] using congrArg SemidirectProduct.right h'),
-    fun s ↦ by
-      obtain ⟨x, hx⟩ := s.property
-      exact ⟨⟨x, s.val.right⟩, Subtype.ext (SemidirectProduct.ext hx rfl)⟩⟩
-  (MulEquiv.ofBijective m' hm_bij).symm
+  have hm : Function.Injective m := fun _ _ h ↦ SemidirectProduct.ext
+    (hf (by simpa [m] using congrArg SemidirectProduct.left h))
+    (by simpa [m] using congrArg SemidirectProduct.right h)
+  have hrange : m.range = leftSubgroup φ f.range (range_stable_of_equivariant f hact) := by
+    ext s
+    constructor
+    · rintro ⟨p, rfl⟩; exact ⟨p.left, rfl⟩
+    · rintro ⟨x, hx⟩; exact ⟨⟨x, s.right⟩, SemidirectProduct.ext hx rfl⟩
+  ((MonoidHom.ofInjective hm).trans (MulEquiv.subgroupCongr hrange)).symm
 
 /-- Evaluation of `(leftSubgroupEquiv f hf hact).symm`. -/
 @[simp]
@@ -814,9 +811,8 @@ theorem leftSubgroupEquiv_symm_apply_val {N N' Q : Type*} [Group N] [Group N'] [
     {φ : Q →* MulAut N} {φ' : Q →* MulAut N'} (f : N' →* N) (hf : Function.Injective f)
     (hact : ∀ (q : Q) (x : N'), f (φ' q x) = φ q (f x)) (p : N' ⋊[φ'] Q) :
     ((leftSubgroupEquiv f hf hact).symm p : N ⋊[φ] Q) = ⟨f p.left, p.right⟩ := by
-  rw [leftSubgroupEquiv, MulEquiv.symm_symm]
-  refine (congrArg Subtype.val (MulEquiv.ofBijective_apply _ _ p)).trans ?_
-  rw [MonoidHom.codRestrict_apply]
+  rw [leftSubgroupEquiv, MulEquiv.symm_symm, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply]
+  refine (MonoidHom.ofInjective_apply (hf := _) (x := p)).trans ?_
   exact SemidirectProduct.ext (by simp) (by simp)
 
 /-- The left coordinate of `leftSubgroupEquiv`. -/

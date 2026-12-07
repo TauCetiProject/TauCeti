@@ -68,10 +68,10 @@ automorphisms of `R'`.
   `(Algebra.leftMulMatrix b).range`.
 * `TauCeti.unitsLeftMulMatrix_baseChange_glMapMulAut`: entrywise action of `τ : R' ≃ₐ[R] R'`
   on `unitsLeftMulMatrix (b.baseChange R')` agrees with `τ ⊗ 1` on `(R' ⊗[R] S)ˣ`.
-* `TauCeti.leftMulMatrix_baseChange_tmul_one` and
+* `TauCeti.leftMulMatrix_baseChange_one_tmul` and
   `TauCeti.unitsLeftMulMatrix_baseChange_includeRight`: `leftMulMatrix (b.baseChange R')` and
   `unitsLeftMulMatrix (b.baseChange R')` on `1 ⊗ₜ y` agree with entrywise scalar extension.
-* `TauCeti.exists_tmul_eq_of_unitsLeftMulMatrix_baseChange_eq_map` and
+* `TauCeti.exists_one_tmul_eq_of_unitsLeftMulMatrix_baseChange_eq_map` and
   `TauCeti.mem_range_unitsLeftMulMatrix_baseChange_map_iff`: for injective `algebraMap R R'`,
   `g.map (algebraMap R R') ∈ (unitsLeftMulMatrix (b.baseChange R')).range` iff
   `g ∈ (unitsLeftMulMatrix b).range`.
@@ -184,17 +184,17 @@ theorem mem_range_unitsLeftMulMatrix_iff [Ring S] [Algebra R S] (b : Module.Basi
         (congrFun (Algebra.leftMulMatrix_mulVec_repr b a x) i).symm
     let a' : S := b.equivFun.symm (((g⁻¹ : GL ι R) : Matrix ι ι R) *ᵥ b.equivFun 1)
     have hright : a * a' = 1 := b.equivFun.injective <| by
-      rw [hmul_fun, LinearEquiv.apply_symm_apply, Matrix.mulVec_mulVec, ← Units.val_mul,
-        mul_inv_cancel, Units.val_one, Matrix.one_mulVec]
+      rw [hmul_fun, LinearEquiv.apply_symm_apply]
+      simp [Matrix.mulVec_mulVec]
     have ha'_mat : Algebra.leftMulMatrix b a' = (g⁻¹ : GL ι R) := by
       have hmul : Algebra.leftMulMatrix b a * Algebra.leftMulMatrix b a' = 1 := by
         rw [← map_mul, hright, map_one]
       calc Algebra.leftMulMatrix b a'
           = (g⁻¹ : GL ι R) * ((g : Matrix ι ι R) * Algebra.leftMulMatrix b a') := by
-            rw [← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul]
-        _ = (g⁻¹ : GL ι R) := by rw [← ha_eq, hmul, Matrix.mul_one]
+            simp [← Matrix.mul_assoc]
+        _ = (g⁻¹ : GL ι R) := by simp [← ha_eq, hmul]
     have hleft : a' * a = 1 := Algebra.leftMulMatrix_injective b <| by
-      rw [map_mul, ha'_mat, ha_eq, ← Units.val_mul, inv_mul_cancel, Units.val_one, map_one]
+      simp [ha'_mat, ha_eq]
     exact ⟨⟨a, a', hright, hleft⟩, Units.ext (by simpa [coe_unitsLeftMulMatrix] using ha_eq)⟩
 
 /-- Applying `τ : R' ≃ₐ[R] R'` to the first tensor factor of `R' ⊗[R] S` corresponds under
@@ -213,7 +213,7 @@ theorem unitsLeftMulMatrix_baseChange_glMapMulAut {R' : Type*} [CommRing R'] [Al
 
 /-- `Algebra.leftMulMatrix (b.baseChange R')` on `1 ⊗ₜ y` equals
 `(Algebra.leftMulMatrix b y).map (algebraMap R R')`. -/
-theorem leftMulMatrix_baseChange_tmul_one {R' : Type*} [CommRing R'] [Algebra R R']
+theorem leftMulMatrix_baseChange_one_tmul {R' : Type*} [CommRing R'] [Algebra R R']
     [Ring S] [Algebra R S] (b : Module.Basis ι R S) (y : S) :
     Algebra.leftMulMatrix (b.baseChange R') ((1 : R') ⊗ₜ[R] y) =
       (Algebra.leftMulMatrix b y).map (algebraMap R R') :=
@@ -231,12 +231,12 @@ theorem unitsLeftMulMatrix_baseChange_includeRight {R' : Type*} [CommRing R'] [A
       Matrix.GeneralLinearGroup.map (algebraMap R R') (unitsLeftMulMatrix b y) := by
   ext i j
   simpa [coe_unitsLeftMulMatrix] using
-    congrFun (congrFun (leftMulMatrix_baseChange_tmul_one (R' := R') b y.val) i) j
+    congrFun (congrFun (leftMulMatrix_baseChange_one_tmul (R' := R') b y.val) i) j
 
 /-- If `v : (R' ⊗[R] S)ˣ` has left-multiplication matrix in `b.baseChange R'` equal to
 `M.map (algebraMap R R')` (for injective `algebraMap R R'`), then `v = 1 ⊗ₜ y` for some `y : S`
 with `Algebra.leftMulMatrix b y = M`. -/
-theorem exists_tmul_eq_of_unitsLeftMulMatrix_baseChange_eq_map {R' : Type*} [CommRing R']
+theorem exists_one_tmul_eq_of_unitsLeftMulMatrix_baseChange_eq_map {R' : Type*} [CommRing R']
     [Algebra R R'] [Ring S] [Algebra R S] (hinj : Function.Injective (algebraMap R R'))
     (b : Module.Basis ι R S) (v : (R' ⊗[R] S)ˣ) (M : Matrix ι ι R)
     (hM : (unitsLeftMulMatrix (b.baseChange R') v : Matrix ι ι R') = M.map (algebraMap R R')) :
@@ -259,7 +259,7 @@ theorem exists_tmul_eq_of_unitsLeftMulMatrix_baseChange_eq_map {R' : Type*} [Com
     simp [Matrix.mulVec, dotProduct, map_sum, map_mul]
   refine ⟨y, hy_tmul, ?_⟩
   have hmap : (Algebra.leftMulMatrix b y).map (algebraMap R R') = M.map (algebraMap R R') := by
-    rw [← leftMulMatrix_baseChange_tmul_one b y, hy_tmul, ← coe_unitsLeftMulMatrix, hM]
+    rw [← leftMulMatrix_baseChange_one_tmul b y, hy_tmul, ← coe_unitsLeftMulMatrix, hM]
   exact Matrix.ext fun i j ↦ hinj (by simpa using congrFun (congrFun hmap i) j)
 
 /-- For a faithful extension of commutative rings `R → R'` and an `R`-basis `b` of an `R`-algebra
@@ -273,7 +273,7 @@ theorem mem_range_unitsLeftMulMatrix_baseChange_map_iff {R' : Type*} [CommRing R
       g ∈ (unitsLeftMulMatrix b).range := by
   constructor
   · rintro ⟨u, hu⟩
-    obtain ⟨y, _, hyM⟩ := exists_tmul_eq_of_unitsLeftMulMatrix_baseChange_eq_map hinj b u g.val
+    obtain ⟨y, _, hyM⟩ := exists_one_tmul_eq_of_unitsLeftMulMatrix_baseChange_eq_map hinj b u g.val
       (by simpa using congrArg Units.val hu)
     exact (mem_range_unitsLeftMulMatrix_iff b g).mpr ⟨y, hyM⟩
   · rintro ⟨y, rfl⟩

@@ -11,7 +11,9 @@ public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
 # Adjunctions and adjoint equivalences in a bicategory
 
 The composite unit and counit of two specified adjunctions are expressed with explicit
-associators and unitors by `Adjunction.compUnit_eq` and `Adjunction.compCounit_eq`.
+associators and unitors by `Adjunction.compUnit_eq` and `Adjunction.compCounit_eq`, and
+`leftZigzag_eq` and `rightZigzag_eq` expand `leftZigzag` and `rightZigzag` with an explicit
+associator.
 
 An adjoint equivalence `a ≌ b` in a bicategory (Mathlib's `Bicategory.Equivalence`) has an
 inverse `e.symm : b ≌ a`, exchanging the two `1`-morphisms and inverting the counit and unit, and
@@ -62,6 +64,20 @@ lemma compCounit_eq (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
   bicategory
 
 end Adjunction
+
+/-- Explicit associator expansion of `Bicategory.leftZigzag`. -/
+@[reassoc]
+lemma leftZigzag_eq {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) :
+    leftZigzag η ε = η ▷ f ≫ (α_ f g f).hom ≫ f ◁ ε := by
+  dsimp only [leftZigzag]
+  bicategory
+
+/-- Explicit associator expansion of `Bicategory.rightZigzag`. -/
+@[reassoc]
+lemma rightZigzag_eq {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) :
+    rightZigzag η ε = g ◁ η ≫ (α_ g f g).inv ≫ ε ▷ g := by
+  dsimp only [rightZigzag]
+  bicategory
 
 /-- Adjointifying a counit which already satisfies the left triangle identity with `η` does not
 change it. -/

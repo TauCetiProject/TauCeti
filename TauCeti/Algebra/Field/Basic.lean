@@ -29,7 +29,8 @@ non-square of the base field does not lie in the base field
 (`TauCeti.notMem_range_algebraMap_of_sq_eq_of_not_isSquare`). For `c ≠ 0` and `d ≠ 0` in a field,
 cancelling `c` in `1 - c * (x / (c * d))` yields `(d - x) / d` (`TauCeti.one_sub_mul_div_mul`) and
 the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
-(`TauCeti.one_sub_mul_div_mul_ne_zero_iff`).
+(`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `0` and `1`, the elements `1 - 1 / x` and
+`x / (x - 1)` of a division ring are mutually inverse (`TauCeti.one_sub_one_div_mul_div_sub_one`).
 -/
 
 public section
@@ -95,6 +96,12 @@ theorem one_sub_mul_div_mul_ne_zero_iff {K : Type*} [Field K] {c d : K} (hc : c 
   exact and_iff_left hd
 
 variable {K : Type*} [DivisionRing K]
+
+/-- Away from `0` and `1`, `1 - 1 / x` and `x / (x - 1)` are mutually inverse. -/
+theorem one_sub_one_div_mul_div_sub_one {x : K} (h0 : x ≠ 0) (h1 : x ≠ 1) :
+    (1 - 1 / x) * (x / (x - 1)) = 1 := by
+  rw [← mul_div_assoc, sub_mul, one_mul, one_div, inv_mul_cancel₀ h0,
+    div_self (sub_ne_zero.2 h1)]
 
 /-- Inversion preserves the rational function `x / (1 - x)²`, including at zero and one. -/
 theorem inv_div_one_sub_inv_sq (x : K) :

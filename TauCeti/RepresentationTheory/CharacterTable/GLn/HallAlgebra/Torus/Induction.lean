@@ -42,6 +42,8 @@ whose value at `1` is the index `[GL ι k : (unitsLeftMulMatrix b).range]`
 
 ## Main results
 
+* `TauCeti.HallAlgebra.rankInner_greenCuspidal_mul_moebius_eq_expect`: the rank-`finrank k L`
+  inner product of `C_η · μ` with any `Y` equals the torus mean over `Lˣ`.
 * `TauCeti.HallAlgebra.characterPairing_toClassFunction_of_rankInner_eq`: pairing `X|_{GL ι k}`
   against any class function `h` reduces to the mean over `Aˣ` whenever `rankInner |ι| X Y` is the
   corresponding torus mean.
@@ -114,6 +116,19 @@ theorem characterPairing_toClassFunction_of_rankInner_eq {k A ι : Type*} [Field
   · congr! 2 with z
     rw [← hj z, hYval (j z)]
 
+/-- The rank-`finrank k L` inner product of `C_η · μ` with any `Y : HallAlgebra k` equals the
+torus mean over `Lˣ` of `conj (η (φ z)) * Y (ofEnd (Algebra.lmul k L z))`. -/
+theorem rankInner_greenCuspidal_mul_moebius_eq_expect [Fintype k] [DecidableEq k] [Finite L]
+    [Fintype Lˣ] (φ : L →ₐ[k] K) (η : K → ℂ) (Y : HallAlgebra k) :
+    rankInner (finrank k L) (fun c ↦ greenCuspidal K η c * moebius c) Y =
+      Finset.univ.expect fun z : Lˣ ↦ conj (η (φ z)) * Y (ofEnd (Algebra.lmul k L (z : L))) := by
+  classical
+  have htorus := rankInner_greenCuspidal_fun_mul_moebius (K := K) (η := η) φ Y
+  rw [← Fintype.card_fin (finrank k L),
+    ← expect_toClassFunction_eq_rankInner (Fin (finrank k L))] at htorus ⊢
+  refine Eq.trans ?_ (htorus.trans (by congr!))
+  congr 1; funext g; simp only [toClassFunction_apply, map_mul, conj_moebius]; ring
+
 /-- Pairing `(C_η · μ)|_{GL ι k}` against any class function `h` on `GL ι k` reduces via the torus
 identity to the mean over `Lˣ` along any map `j : Lˣ → GL ι k` realizing left multiplication on
 `L` when `finrank k L = Fintype.card ι`. -/
@@ -129,13 +144,8 @@ theorem characterPairing_toClassFunction_greenCuspidal_fun_mul_moebius {ι : Typ
   classical
   let _ := Fintype.ofFinite k
   have : Module.Finite k L := Module.Finite.of_finite
-  refine characterPairing_toClassFunction_of_rankInner_eq (η := fun z : Lˣ ↦ η (φ z)) hj _
-    (fun Y ↦ ?_) h
-  have htorus := rankInner_greenCuspidal_fun_mul_moebius (K := K) (η := η) φ Y
-  rw [hrank, ← expect_toClassFunction_eq_rankInner ι] at htorus
-  rw [← expect_toClassFunction_eq_rankInner ι]
-  refine Eq.trans ?_ (htorus.trans (by congr!))
-  congr 1; funext g; simp only [toClassFunction_apply, map_mul, conj_moebius]; ring
+  exact characterPairing_toClassFunction_of_rankInner_eq (η := fun z : Lˣ ↦ η (φ z)) hj _
+    (fun Y ↦ hrank ▸ rankInner_greenCuspidal_mul_moebius_eq_expect φ η Y) h
 
 /-- If `A` is a finite `k`-algebra with basis `B : Module.Basis ι k A` and `X : HallAlgebra k` has
 rank-`|ι|` inner product with every `Y` equal to the mean over `t ∈ Aˣ` of
@@ -187,11 +197,8 @@ theorem toClassFunction_greenCuspidal_fun_mul_moebius_eq_indClassFun {ι : Type*
   have : Module.Finite k L := Module.Finite.of_basis b
   let _ := Fintype.ofFinite k; let _ := Fintype.ofFinite Lˣ
   refine toClassFunction_eq_indClassFun_of_rankInner_eq b (η := fun t ↦ η (φ t))
-    (fun y c ↦ by rw [mul_inv_cancel_comm]) _ fun Y ↦ ?_
-  rw [← Module.finrank_eq_card_basis b, ← rankInner_greenCuspidal_fun_mul_moebius (η := η) φ Y,
-    Module.finrank_eq_card_basis b, ← expect_toClassFunction_eq_rankInner ι,
-    ← expect_toClassFunction_eq_rankInner ι]
-  congr 1; funext g; simp only [toClassFunction_apply, map_mul, conj_moebius]; ring
+    (fun y c ↦ by rw [mul_inv_cancel_comm]) _ fun Y ↦
+      Module.finrank_eq_card_basis b ▸ rankInner_greenCuspidal_mul_moebius_eq_expect φ η Y
 
 /-- When `θ : MulChar K ℂ` is a multiplicative character, `(C_θ · μ)|_{GL ι k}` is the character
 of the representation induced from the linear character `θ ∘ φ` on
