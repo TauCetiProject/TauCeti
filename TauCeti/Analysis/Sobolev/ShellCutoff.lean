@@ -29,9 +29,9 @@ inequality on the shell, whose measure is at most `(2r)ⁿ |B₁|`. Since the ri
 as `r → ∞` for `f ∈ L^{p⋆}`, this is the estimate that makes cutoff arguments work at the critical
 exponent, where `f` itself need not lie in `Lᵖ`.
 
-Consequently, for `1 ≤ p`, `f ∈ L^{p⋆}` and `g ∈ Lᵖ`, and cutoffs `χₙ` at the scales `n + 1`, the
-fields `χₙ g + f ∇χₙ` (the gradients of `χₙ f` when `g` is the gradient of `f`) converge to `g` in
-`Lᵖ` (`TauCeti.tendsto_eLpNorm_smul_add_smul_gradient_sub`).
+Consequently, for `1 ≤ p`, `f ∈ L^{p⋆}` and `g ∈ Lᵖ`, and cutoffs `χᵢ` at scales `rᵢ → ∞` along
+a countably generated filter, the fields `χᵢ g + f ∇χᵢ` (the gradients of `χᵢ f` when `g` is the
+gradient of `f`) converge to `g` in `Lᵖ` (`TauCeti.tendsto_eLpNorm_smul_add_smul_gradient_sub`).
 -/
 
 public section
@@ -127,30 +127,32 @@ theorem eLpNorm_smul_gradient_le_mul_eLpNorm_restrict_compl_ball
         ring
 
 /-- **Cutoff convergence at the critical exponent.** Let `1 ≤ p` and `1/p⋆ + 1/n = 1/p` with
-`p⋆ ≠ ∞`, where `n` is the dimension of `E`, and let `f ∈ L^{p⋆}` and `g ∈ Lᵖ`. Let `χₙ` be
-continuous cutoffs with values in `[0, 1]`, equal to one where `‖x‖ ≤ n + 1`, whose derivative has
-norm at most `K / (n + 1)` and vanishes where `‖x‖ < n + 1` and where `2 (n + 1) < ‖x‖`. Then
-`χₙ g + f ∇χₙ → g` in `Lᵖ`: the term `χₙ g` by dominated convergence, and the critical term
-`f ∇χₙ` by `TauCeti.eLpNorm_smul_gradient_le_mul_eLpNorm_restrict_compl_ball`. When `g` is the
-weak gradient of `f`, `χₙ g + f ∇χₙ` is the weak gradient of the truncation `χₙ f`. -/
+`p⋆ ≠ ∞`, where `n` is the dimension of `E`, and let `f ∈ L^{p⋆}` and `g ∈ Lᵖ`. Let `rᵢ > 0` be
+scales tending to infinity along a countably generated filter `l`, and let `χᵢ` be continuous
+cutoffs with values in `[0, 1]`, equal to one where `‖x‖ ≤ rᵢ`, whose derivative has norm at most
+`K / rᵢ` and vanishes where `‖x‖ < rᵢ` and where `2 rᵢ < ‖x‖`. Then `χᵢ g + f ∇χᵢ → g` in `Lᵖ`
+along `l`: the term `χᵢ g` by dominated convergence, and the critical term `f ∇χᵢ` by
+`TauCeti.eLpNorm_smul_gradient_le_mul_eLpNorm_restrict_compl_ball`. When `g` is the weak gradient
+of `f`, `χᵢ g + f ∇χᵢ` is the weak gradient of the truncation `χᵢ f`. -/
 theorem tendsto_eLpNorm_smul_add_smul_gradient_sub (hp1 : 1 ≤ p) (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) {f : E → ℝ} {g : E → E}
-    (hf : MemLp f pstar mu) (hg : MemLp g p mu) {χ : ℕ → E → ℝ} {K : ℝ} (hK : 0 ≤ K)
-    (hχc : ∀ n, Continuous (χ n)) (hχ01 : ∀ n x, χ n x ∈ Icc 0 1)
-    (hχ1 : ∀ (n : ℕ) x, ‖x‖ ≤ n + 1 → χ n x = 1)
-    (hin : ∀ (n : ℕ) x, ‖x‖ < n + 1 → fderiv ℝ (χ n) x = 0)
-    (hout : ∀ (n : ℕ) x, 2 * (n + 1) < ‖x‖ → fderiv ℝ (χ n) x = 0)
-    (hd : ∀ (n : ℕ) x, ‖fderiv ℝ (χ n) x‖ ≤ K / (n + 1)) :
-    Tendsto (fun n => eLpNorm (fun x => χ n x • g x + f x • ∇ (χ n) x - g x) p mu) atTop
+    (hf : MemLp f pstar mu) (hg : MemLp g p mu) {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {r : ι → ℝ} (hr : ∀ i, 0 < r i) (hrlim : Tendsto r l atTop)
+    {χ : ι → E → ℝ} {K : ℝ} (hK : 0 ≤ K)
+    (hχc : ∀ i, Continuous (χ i)) (hχ01 : ∀ i x, χ i x ∈ Icc 0 1)
+    (hχ1 : ∀ i x, ‖x‖ ≤ r i → χ i x = 1)
+    (hin : ∀ i x, ‖x‖ < r i → fderiv ℝ (χ i) x = 0)
+    (hout : ∀ i x, 2 * r i < ‖x‖ → fderiv ℝ (χ i) x = 0)
+    (hd : ∀ i x, ‖fderiv ℝ (χ i) x‖ ≤ K / r i) :
+    Tendsto (fun i => eLpNorm (fun x => χ i x • g x + f x • ∇ (χ i) x - g x) p mu) l
       (𝓝 0) := by
   have hp : p ≠ ∞ := ne_top_of_inv_add_inv_eq_inv hexp
-  have hχabs (n : ℕ) (x : E) : ‖χ n x‖ₑ ≤ 1 := by
+  have hχabs (n : ι) (x : E) : ‖χ n x‖ₑ ≤ 1 := by
     rw [Real.eNorm_of_nonneg (hχ01 n x).1]
     exact ENNReal.ofReal_le_one.2 (hχ01 n x).2
-  have hχlim (x : E) : ∀ᶠ n : ℕ in atTop, χ n x = 1 :=
-    (eventually_ge_atTop ⌈‖x‖⌉₊).mono fun n hn => hχ1 n x <|
-      (Nat.le_ceil _).trans ((Nat.cast_le.2 hn).trans (le_add_of_nonneg_right zero_le_one))
-  have hcut : Tendsto (fun n : ℕ => eLpNorm ((fun x => χ n x • g x) - g) p mu) atTop (𝓝 0) :=
+  have hχlim (x : E) : ∀ᶠ i in l, χ i x = 1 :=
+    (hrlim.eventually_ge_atTop ‖x‖).mono fun i hi => hχ1 i x hi
+  have hcut : Tendsto (fun i => eLpNorm ((fun x => χ i x • g x) - g) p mu) l (𝓝 0) :=
     tendsto_eLpNorm_sub_of_ae_tendsto hp (Eventually.of_forall fun n =>
         (hχc n).aestronglyMeasurable.smul hg.aestronglyMeasurable) hg (C := 2)
       (Eventually.of_forall fun n => ae_of_all _ fun x => by
@@ -163,14 +165,13 @@ theorem tendsto_eLpNorm_smul_add_smul_gradient_sub (hp1 : 1 ≤ p) (hpstar : pst
   have hconst : ENNReal.ofReal (2 * K) * mu (ball 0 1) ^ (finrank ℝ E : ℝ)⁻¹ ≠ ∞ :=
     ENNReal.mul_ne_top ENNReal.ofReal_ne_top
       (ENNReal.rpow_ne_top_of_nonneg (by positivity) measure_ball_lt_top.ne)
-  have herr : Tendsto (fun n : ℕ => eLpNorm (fun x => f x • ∇ (χ n) x) p mu) atTop (𝓝 0) := by
-    have hlim := ENNReal.Tendsto.const_mul ((tendsto_eLpNorm_restrict_compl_ball hpstar hf
-      (0 : E)).comp (tendsto_atTop_add_const_right atTop (1 : ℝ) tendsto_natCast_atTop_atTop))
-      (Or.inr hconst)
+  have herr : Tendsto (fun i => eLpNorm (fun x => f x • ∇ (χ i) x) p mu) l (𝓝 0) := by
+    have hlim := ENNReal.Tendsto.const_mul
+      ((tendsto_eLpNorm_restrict_compl_ball hpstar hf (0 : E)).comp hrlim) (Or.inr hconst)
     rw [mul_zero] at hlim
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ => zero_le)
       fun n => eLpNorm_smul_gradient_le_mul_eLpNorm_restrict_compl_ball hexp
-        hf.aestronglyMeasurable (by positivity) hK (hin n) (hout n) (hd n)
+        hf.aestronglyMeasurable (hr n) hK (hin n) (hout n) (hd n)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa only [zero_add] using hcut.add herr) (fun _ => zero_le) fun n => ?_
   -- The difference splits as `(χₙ g - g) + f ∇χₙ`.

@@ -11,7 +11,6 @@ import TauCeti.Analysis.Calculus.BumpFunction.LipschitzCutoff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.ShellCutoff
-import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.Analysis.Sobolev.WeakDeriv.Connected
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -161,7 +160,9 @@ theorem D1p0.exists_sobolevEmbeddingL_ae_eq_of_hasWeakFDerivOn (hpstar : pstar �
   have hvlim : Tendsto (fun n => (v n : Lp E p (mu.restrict ((⊤ : Opens E) : Set E)))) atTop
       (𝓝 (hg'.toLp g)) := by
     rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
-    refine (tendsto_eLpNorm_smul_add_smul_gradient_sub Fact.out hpstar hexp hf hg (by positivity)
+    refine (tendsto_eLpNorm_smul_add_smul_gradient_sub Fact.out hpstar hexp hf hg
+      (r := fun n : ℕ => (n : ℝ) + 1) (fun n => by positivity)
+      (tendsto_atTop_add_const_right atTop (1 : ℝ) tendsto_natCast_atTop_atTop) (by positivity)
       (fun n => (hχs n).continuous) hχ01 hχ1 hχin hχout hχd).congr fun n => ?_
     have hae : (fun x => χ n x • g x + f x • ∇ (χ n) x - g x)
         =ᵐ[mu.restrict ((⊤ : Opens E) : Set E)]
