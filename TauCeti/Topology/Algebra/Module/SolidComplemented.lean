@@ -34,8 +34,8 @@ complemented of rank `k` exactly when some continuous linear surjection `Θ` ont
 whose differences lie in `C`. A `k`-dimensional subspace inside `C` is then an algebraic, hence
 topological, complement of the kernel `H`
 (`TauCeti.isCompl_of_subset_of_forall_mem_eq_zero`). In finite dimension `n`, the closure of the
-complement of `C` is `(n - k)`-solid exactly when the closure of the interior of `C` is
-complemented of rank `k` (`TauCeti.isSolidOfRank_closure_compl_iff`).
+complement of `C` is `(n - k)`-solid for `k ≤ n` exactly when the closure of the interior of `C`
+is complemented of rank `k` (`TauCeti.isSolidOfRank_closure_compl_iff`).
 
 ## References
 
@@ -79,6 +79,26 @@ theorem isComplementedOfRank_iff :
     IsComplementedOfRank 𝕜 C k ↔ ∃ H : Submodule 𝕜 E,
       IsClosed (H : Set E) ∧ Module.rank 𝕜 (E ⧸ H) = k ∧ (H : Set E) ∩ C ⊆ {0} :=
   Iff.rfl
+
+/-- `TauCeti.IsSolidOfRank` in terms of `finrank`: the witnessing subspace is finite-dimensional
+of `finrank` `k`. -/
+theorem isSolidOfRank_iff_finrank :
+    IsSolidOfRank 𝕜 C k ↔ ∃ W : Submodule 𝕜 E,
+      FiniteDimensional 𝕜 W ∧ finrank 𝕜 W = k ∧ (W : Set E) \ {0} ⊆ interior C :=
+  exists_congr fun _ ↦
+    ⟨fun ⟨hW, hWC⟩ ↦ ⟨rank_lt_aleph0_iff.1 (hW ▸ Cardinal.natCast_lt_aleph0),
+        finrank_eq_of_rank_eq hW, hWC⟩,
+      fun ⟨_, hW, hWC⟩ ↦ ⟨by rw [← hW, finrank_eq_rank], hWC⟩⟩
+
+/-- `TauCeti.IsComplementedOfRank` in terms of `finrank`: the quotient by the complementing
+subspace is finite-dimensional of `finrank` `k`. -/
+theorem isComplementedOfRank_iff_finrank :
+    IsComplementedOfRank 𝕜 C k ↔ ∃ H : Submodule 𝕜 E, IsClosed (H : Set E) ∧
+      FiniteDimensional 𝕜 (E ⧸ H) ∧ finrank 𝕜 (E ⧸ H) = k ∧ (H : Set E) ∩ C ⊆ {0} :=
+  exists_congr fun _ ↦
+    ⟨fun ⟨hH, hk, hHC⟩ ↦ ⟨hH, rank_lt_aleph0_iff.1 (hk ▸ Cardinal.natCast_lt_aleph0),
+        finrank_eq_of_rank_eq hk, hHC⟩,
+      fun ⟨hH, _, hk, hHC⟩ ↦ ⟨hH, by rw [← hk, finrank_eq_rank], hHC⟩⟩
 
 /-- Every set is `0`-solid, witnessed by the zero subspace. -/
 @[simp]
@@ -273,11 +293,10 @@ theorem isComplementedOfRank_iff_exists_continuousLinearMap {F : Type*} [AddComm
     IsComplementedOfRank 𝕜 C k ↔
       ∃ Θ : E →L[𝕜] F, Function.Surjective Θ ∧ ∀ v ∈ C, Θ v = 0 → v = 0 := by
   constructor
-  · rintro ⟨H, hH, hk, hHC⟩
+  · intro h
+    obtain ⟨H, hH, _, hk, hHC⟩ := isComplementedOfRank_iff_finrank.1 h
     have : IsClosed (H : Set E) := hH
-    have : FiniteDimensional 𝕜 (E ⧸ H) := rank_lt_aleph0_iff.1 (hk ▸ Cardinal.natCast_lt_aleph0)
-    let e : (E ⧸ H) ≃L[𝕜] F :=
-      ContinuousLinearEquiv.ofFinrankEq (by rw [hF]; exact finrank_eq_of_rank_eq hk)
+    let e : (E ⧸ H) ≃L[𝕜] F := ContinuousLinearEquiv.ofFinrankEq (hk.trans hF.symm)
     refine ⟨e.toContinuousLinearMap ∘L H.mkQL, e.surjective.comp H.mkQ_surjective,
       fun v hvC hv ↦ hHC ⟨?_, hvC⟩⟩
     simpa [← Quotient.mk_eq_zero] using hv
