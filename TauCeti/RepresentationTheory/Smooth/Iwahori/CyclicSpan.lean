@@ -82,14 +82,13 @@ theorem IsExponent.map_apply_permutationGL_eq_zero_of_map_eq_zero [NoZeroSMulDiv
   by_contra hne
   have hσ (i : m) (ε : 𝒪ˣ) :
       ξ (𝒪.unitDiag (Pi.mulSingle i ε)) = ξ (𝒪.unitDiag (Pi.mulSingle (σ i) ε)) := by
-    let d : m → 𝒪ˣ := Pi.mulSingle (σ i) ε
-    have hcomm : (𝒪.unitDiag d : GL m K) * permutationGL σ =
+    have hcomm : (𝒪.unitDiag (Pi.mulSingle (σ i) ε) : GL m K) * permutationGL σ =
         permutationGL σ * (𝒪.unitDiag (Pi.mulSingle i ε) : GL m K) := by
-      have hd : d ∘ σ = Pi.mulSingle i ε := by ext j; simp [d, Pi.mulSingle_apply]
-      rw [ValuationSubring.unitDiag_coe, ValuationSubring.unitDiag_coe, diagGL_mul_permutationGL,
-        ← hd]
-      simp only [Function.comp_def]
-    exact (hℓ.apply_eq_or_map_apply_eq_zero_of_conj_mem (t := 𝒪.unitDiag d)
+      rw [ValuationSubring.unitDiag_coe, ValuationSubring.unitDiag_coe]
+      convert (permutationGL_mul_diagGL_mulSingle σ i
+        (Units.map (algebraMap 𝒪 K).toMonoidHom ε)).symm using 2 <;>
+        exact congrArg diagGL (funext fun j ↦ by simp only [Pi.mulSingle_apply]; split_ifs <;> simp)
+    exact (hℓ.apply_eq_or_map_apply_eq_zero_of_conj_mem (t := 𝒪.unitDiag (Pi.mulSingle (σ i) ε))
       (fun c hc ↦ by
         rw [ValuationSubring.unitDiag_coe]
         exact ((diagGL_mem_normalizer_map_iwahoriOne_iff (A := 𝒪)).mpr
@@ -119,20 +118,6 @@ private theorem map_apply_dominant_mul_permutationGL_eq_zero
   rw [hℓ.map_apply_diagGL_mul_permutationGL hξ hx_par σ t' (fun _ _ hij ↦ Or.inl (ht' hij.le)),
     hperm, smul_zero]
 
-private theorem map_apply_dominant_mul_eq_zero_of_forall_permutationGL
-    {ξ' : (m → Kˣ) →* R}
-    (hξ : ∀ (t : m → Kˣ)
-      (ht : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K)),
-      ξ ⟨TauCeti.diagGL t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht⟩ = ξ' t)
-    (hx : x ∈ invariants (ρ.comp ((TauCeti.iwahoriOne m
-      (Valued.v (R := K)).valuationSubring).map (GeneralLinearGroup.map (algebraMap _ K))).subtype))
-    (hperm : ∀ σ : Equiv.Perm m, ℓ (ρ (TauCeti.permutationGL σ) x) = 0) :
-    ∀ t ∈ (Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m,
-      ∀ w ∈ Set.range (fun σ : Equiv.Perm m ↦ (TauCeti.permutationGL σ : GL m K)),
-        ℓ (ρ (t * w) x) = 0 := fun _ ht _ hw ↦ by
-  obtain ⟨σ, rfl⟩ := hw
-  exact map_apply_dominant_mul_permutationGL_eq_zero hℓ hξ hx ht ⟨σ, rfl⟩ (hperm σ)
-
 section Archimedean
 
 variable [MulArchimedean ((Valued.v (R := K)).valuationSubring.ValueGroupˣ)]
@@ -157,7 +142,8 @@ theorem IsExponent.eventually_map_apply_diagGL_pow_eq_zero
     eventually_map_apply_pow_eq_zero_of_mem_cyclicSubrepresentation
       (fun c hc ↦ hℓ.map_apply_of_mem hc) (fun k hk ↦ hx ⟨k, hk⟩)
       (exists_contracting_decomposition_iwahoriOne (Valued.v (R := K)).valuationSubring hs)
-      (map_apply_dominant_mul_eq_zero_of_forall_permutationGL hℓ hξ hx hperm) hz
+      (fun _ ht _ hw ↦ map_apply_dominant_mul_permutationGL_eq_zero hℓ hξ hx ht hw
+        (by obtain ⟨σ, rfl⟩ := hw; exact hperm σ)) hz
 
 /-- If `x` is `I₁`-fixed, `s` is strictly dominant, and `ℓ` vanishes on all `ρ (permutationGL σ) x`,
 then `ℓ` vanishes on `ρ.cyclicSubrepresentation x`. -/
@@ -171,7 +157,8 @@ theorem IsExponent.map_eq_zero_of_mem_cyclicSubrepresentation_iwahoriOne
     exact ((Group.isUnit s).map ξ').isSMulRegular W
   exact hℓ.map_eq_zero_of_mem_cyclicSubrepresentation (fun k hk ↦ hx ⟨k, hk⟩) hs_reg
     (exists_contracting_decomposition_iwahoriOne (Valued.v (R := K)).valuationSubring hs)
-    (map_apply_dominant_mul_eq_zero_of_forall_permutationGL hℓ hξ hx hperm) hz
+    (fun _ ht _ hw ↦ map_apply_dominant_mul_permutationGL_eq_zero hℓ hξ hx ht hw
+      (by obtain ⟨σ, rfl⟩ := hw; exact hperm σ)) hz
 
 /-- **Cyclic-span nonvanishing for pro-`p` Iwahori exponents.** For an `I₁`-fixed unit-diagonal
 eigenvector `x` scaled by `ξ`-preserving permutations, strictly dominant `s`, and
@@ -186,35 +173,9 @@ theorem IsExponent.map_ne_zero_of_ne_zero_on_cyclicSubrepresentation_iwahoriOne
         ξ ((Valued.v (R := K)).valuationSubring.unitDiag (Pi.mulSingle i ε)) =
           ξ ((Valued.v (R := K)).valuationSubring.unitDiag (Pi.mulSingle (σ i) ε))) →
       ∃ c : R, ρ (TauCeti.permutationGL σ) x = c • x)
-    {w : V} (hw : w ∈ ρ.cyclicSubrepresentation x) (hw_ne : ℓ w ≠ 0) : ℓ x ≠ 0 := by
-  let 𝒪 := (Valued.v (R := K)).valuationSubring
-  by_cases hR : Subsingleton R
-  · have : Subsingleton W := Module.subsingleton R W
-    exact absurd (Subsingleton.elim _ _) hw_ne
-  · have : Nontrivial R := not_subsingleton_iff_nontrivial.mp hR
-    let sT : 𝒪.valuation.dominantDiagSubmonoid m :=
-      ⟨diagGL s, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr hs.monotone⟩
-    have hsT : ξ sT ≠ 0 := by
-      rw [hξ s hs.monotone]
-      exact ((Group.isUnit s).map ξ').ne_zero
-    refine hℓ.map_ne_zero_of_ne_zero_on_cyclicSubrepresentation (fun k hk ↦ hx ⟨k, hk⟩) hsT
-      (exists_contracting_decomposition_iwahoriOne 𝒪 hs)
-      (fun _ ht _ hw' ↦ map_apply_dominant_mul_permutationGL_eq_zero hℓ hξ hx ht hw')
-      (fun _ ⟨σ, hσ⟩ hcompat ↦ hσ ▸ hP σ fun i ε ↦ ?_) hw hw_ne
-    let d : m → 𝒪ˣ := Pi.mulSingle (σ i) ε
-    have hcomm : (𝒪.unitDiag d : GL m K) * permutationGL σ =
-        permutationGL σ * (𝒪.unitDiag (Pi.mulSingle i ε) : GL m K) := by
-      have hd : d ∘ σ = Pi.mulSingle i ε := by ext j; simp [d, Pi.mulSingle_apply]
-      rw [ValuationSubring.unitDiag_coe, ValuationSubring.unitDiag_coe, diagGL_mul_permutationGL,
-        ← hd]
-      simp only [Function.comp_def]
-    exact (hcompat (𝒪.unitDiag d) (𝒪.unitDiag (Pi.mulSingle i ε) : GL m K)
-      (ξ (𝒪.unitDiag (Pi.mulSingle i ε)))
-      (fun c hc ↦ by
-        rw [ValuationSubring.unitDiag_coe]
-        exact ((diagGL_mem_normalizer_map_iwahoriOne_iff (A := 𝒪)).mpr
-          (fun _ _ ↦ by simp) c).mp hc)
-      (hσ ▸ hcomm) (hτ i ε)).symm
+    {w : V} (hw : w ∈ ρ.cyclicSubrepresentation x) (hw_ne : ℓ w ≠ 0) : ℓ x ≠ 0 :=
+  fun hlx ↦ hw_ne (hℓ.map_eq_zero_of_mem_cyclicSubrepresentation_iwahoriOne hξ hx hs
+    (fun σ ↦ hℓ.map_apply_permutationGL_eq_zero_of_map_eq_zero hτ σ (hP σ) hlx) hw)
 
 end Archimedean
 
