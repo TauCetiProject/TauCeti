@@ -60,8 +60,8 @@ of closed orbits in the window.
   nondegenerate one, of nearby fields and with nearby return times, are nondegenerate.
 * `TauCeti.eventually_fst_eq_and_exists_flowOf_eq_snd_param`: nondegenerate closed orbits are
   isolated, uniformly in the parameter.
-* `TauCeti.eventually_returnsNondegenerately`: membership in the flow domain and nondegeneracy of
-  the closed orbit at one pair persist to nearby pairs and parameters.
+* `TauCeti.eventually_mem_flowDomain_and_not_hasEigenvalue_returnDerivative`: membership in the flow
+  domain and nondegeneracy of the closed orbit at one pair persist to nearby pairs and parameters.
 * `TauCeti.eventually_subset_flowDomain_and_forall_not_hasEigenvalue_returnDerivative`: the closed
   orbits in a compact window stay nondegenerate under small changes of the parameter.
 * `TauCeti.isOpen_setOf_subset_flowDomain_and_forall_not_hasEigenvalue_returnDerivative`: the
@@ -242,7 +242,8 @@ private theorem eventually_flowOf_ne {t : ℝ} {x : M} (hD : (t, x) ∈ flowDoma
 flow domain of `v a₀`, and suppose that, if `x` returns to itself at time `t` under the flow of
 `v a₀`, the closed orbit through `x` is nondegenerate at return time `t` for some transverse
 section. Then the same holds for `v a` at every pair near `y`, for every `a` near `a₀`. -/
-theorem eventually_returnsNondegenerately {y : ℝ × M} (hD : y ∈ flowDomain (v a₀))
+theorem eventually_mem_flowDomain_and_not_hasEigenvalue_returnDerivative {y : ℝ × M}
+    (hD : y ∈ flowDomain (v a₀))
     (hnd : flowOf (v a₀) y.1 y.2 = y.2 → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g y.2 ∧
       mvfderiv I g y.2 (v a₀ y.2) ≠ 0 ∧ ¬(returnDerivative (v a₀) g y.1 y.2).HasEigenvalue 1) :
     ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, y), z.2 ∈ flowDomain (v z.1) ∧
@@ -279,7 +280,8 @@ theorem eventually_subset_flowDomain_and_forall_not_hasEigenvalue_returnDerivati
       ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x.2 ∧ mvfderiv I g x.2 (v a x.2) ≠ 0 ∧
         ¬(returnDerivative (v a) g x.1 x.2).HasEigenvalue 1 :=
   (hS.eventually_forall_of_forall_eventually (P := fun a y ↦ ReturnsNondegenerately (v a) y)
-    fun y hy ↦ eventually_returnsNondegenerately hv (hSD hy) (hnd y hy)).mono
+    fun y hy ↦
+      eventually_mem_flowDomain_and_not_hasEigenvalue_returnDerivative hv (hSD hy) (hnd y hy)).mono
     fun _ ha ↦ ⟨fun y hy ↦ (ha y hy).1, fun y hy ↦ (ha y hy).2⟩
 
 /-- **The parameters with nondegenerate closed orbits in a compact window form an open set.** For
@@ -356,8 +358,9 @@ theorem eventually_forall_velocity_mem_not_hasEigenvalue_returnDerivative
   hS.eventually_forall_of_forall_eventually fun y hy ↦
     eventually_velocity_mem_imp hv (Q := fun a y ↦ ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g y.2 ∧
       mvfderiv I g y.2 (v a y.2) ≠ 0 ∧ ¬(returnDerivative (v a) g y.1 y.2).HasEigenvalue 1)
-      (hSD hy) hL (h0 y hy) fun ht hyL ↦ (eventually_returnsNondegenerately hv
-        (hSD hy) fun hper ↦ hnd y hy ht hper hyL).mono fun _ hz ↦ hz.2
+      (hSD hy) hL (h0 y hy) fun ht hyL ↦
+        (eventually_mem_flowDomain_and_not_hasEigenvalue_returnDerivative hv (hSD hy)
+          fun hper ↦ hnd y hy ht hper hyL).mono fun _ hz ↦ hz.2
 
 /-- **No closed orbits with velocity in a closed set is an open condition.** Let `v` be a jointly
 `C¹` family of vector fields, `S` a compact set of pairs `(t, x)` in the flow domain of `v a₀` and
