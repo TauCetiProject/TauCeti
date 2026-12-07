@@ -168,6 +168,13 @@ def areaLpEquiv (hρ : IsWeight U ρ) (hp : p ≠ ∞) :
     Lp W p StripSobolev.stripMeasure ≃ₗᵢ[ℝ] Lp W p (areaMeasure U ρ) :=
   (Φ.isLpScale_areaScale hρ (zero_lt_one.trans_le Fact.out).ne' hp).lpEquiv
 
+/-- The `Lᵖ` isometry along the chart for the area measure is the `Lᵖ` isometry of the area
+scale. -/
+theorem areaLpEquiv_def (hρ : IsWeight U ρ) (hp : p ≠ ∞) :
+    Φ.areaLpEquiv (W := W) hρ hp =
+      (Φ.isLpScale_areaScale hρ (zero_lt_one.trans_le Fact.out).ne' hp).lpEquiv :=
+  (rfl)
+
 /-- The inverse of the `Lᵖ` isometry along the chart reads a function on `U` in the chart and
 multiplies it by the area scale. -/
 theorem coeFn_areaLpEquiv_symm (hρ : IsWeight U ρ) (hp : p ≠ ∞) (g : Lp W p (areaMeasure U ρ)) :
