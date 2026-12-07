@@ -82,9 +82,11 @@ abbrev smoothDualFunctor : SmoothRep.{max u w} A G ⥤ (SmoothRep.{max u w} A G)
 instance additive_smoothDualFunctor : (smoothDualFunctor.{w} A G).Additive where
   map_add := by
     intros
+    have hadd {X Y : SmoothRep.{max u w} A G} (f g : X ⟶ Y) :
+        (f + g).hom = f.hom + g.hom := (ι A G).map_add
     apply Quiver.Hom.unop_inj
     ext v l
-    simp
+    simp [hadd, Rep.add_hom]
 
 variable (A G) in
 /-- **The smooth dual is adjoint to its opposite**: `Hom_G(V, W^∨) ≃ Hom_G(W, V^∨)` naturally in
