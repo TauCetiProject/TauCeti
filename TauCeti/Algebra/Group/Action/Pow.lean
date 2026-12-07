@@ -14,6 +14,7 @@ import Mathlib.Algebra.Group.Action.Hom
 import Mathlib.Algebra.Group.Equiv.Opposite
 import Mathlib.Algebra.Group.Int.TypeTags
 import Mathlib.Data.Nat.Find
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Powers of an element acting on strings and on translated families
@@ -32,8 +33,8 @@ for a group acting and an additive group of indices this holds for integer power
 automorphism of a tree acting on its axis, parametrized by the integers, is an example.
 
 If the action of `g` commutes with an action of scalars and `g • v = μ • v`, then the powers of
-`g` act on `v` by the powers of `μ`. A map intertwining the actions of two monoid elements
-intertwines the actions of their natural powers, and for group elements their integer powers.
+`g` act on `v` by the powers of `μ`. A map intertwining the actions of two group elements
+intertwines the actions of their integer powers.
 
 Along a path `a 0, a 1, …, a n` whose step `i` is carried back by `g i` to a translate by `l`, in
 the sense that `g i • a (i + 1) = l • a i`, with `l` commuting with every `g i`, the product
@@ -54,8 +55,8 @@ tensor products of bordered Floer theory are graded this way.
 * `TauCeti.pow_smul_eq_add_nsmul`, `TauCeti.zpow_smul_eq_add_zsmul`: if `g • c n = c (n + t)` for
   all `n`, then `gᵏ • c n = c (n + k • t)`.
 * `TauCeti.pow_smul_eq_of_smul_eq`: if `g • v = μ • v`, then `gˡ • v = μˡ • v`.
-* `TauCeti.apply_pow_smul`, `TauCeti.apply_zpow_smul`: if `f (a • x) = b • f x` for all `x`, then
-  `f (aⁿ • x) = bⁿ • f x` for every natural number `n`, and for groups every integer `z`.
+* `TauCeti.apply_zpow_smul`: if `f (a • x) = b • f x` for all `x`, then `f (aᶻ • x) = bᶻ • f x` for
+  every integer `z`.
 * `TauCeti.prod_ofFn_smul_eq_pow_smul`: if `g i • a (i + 1) = l • a i` along a path of length `n`,
   then `(g 0 * ⋯ * g (n - 1)) • a n = lⁿ • a 0`.
 * `TauCeti.apply_prod_ofFn_smul`, `TauCeti.apply_inv_prod_ofFn_smul`: the values of a balanced map
@@ -120,25 +121,19 @@ theorem pow_smul_eq_of_smul_eq {G K α : Type*} [Monoid G] [Monoid K] [MulAction
   | zero => simp
   | succ l ih => rw [pow_succ', mul_smul, ih, smul_comm, hg, smul_smul, pow_succ]
 
-/-- A map intertwining the actions of monoid elements `a` and `b`, `f (a • x) = b • f x`,
-intertwines the actions of their natural powers. -/
-theorem apply_pow_smul {M N α β : Type*} [Monoid M] [Monoid N] [MulAction M α] [MulAction N β]
-    {f : α → β} {a : M} {b : N} (h : ∀ x, f (a • x) = b • f x) (n : ℕ) (x : α) :
-    f (a ^ n • x) = b ^ n • f x := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ', mul_smul, h, ih, pow_succ', mul_smul]
-
 /-- A map intertwining the actions of group elements `a` and `b`, `f (a • x) = b • f x`,
-intertwines the actions of their integer powers. -/
+intertwines the actions of their integer powers. This is `Function.Semiconj.perm_zpow_right`
+read through `MulAction.toPermHom`. -/
 theorem apply_zpow_smul {G H α β : Type*} [Group G] [Group H] [MulAction G α] [MulAction H β]
     {f : α → β} {a : G} {b : H} (h : ∀ x, f (a • x) = b • f x) (z : ℤ) (x : α) :
     f (a ^ z • x) = b ^ z • f x := by
-  have hinv (y : α) : f (a⁻¹ • y) = b⁻¹ • f y := by
-    rw [eq_inv_smul_iff, ← h, smul_inv_smul]
-  cases z with
-  | ofNat n => simpa using apply_pow_smul h n x
-  | negSucc n => simpa [zpow_negSucc, ← inv_pow] using apply_pow_smul hinv (n + 1) x
+  have := Function.Semiconj.perm_zpow_right (σ := MulAction.toPermHom G α a)
+    (τ := MulAction.toPermHom H β b)
+    (fun x ↦ by simpa only [MulAction.toPermHom_apply, MulAction.toPerm_apply] using h x) z x
+  -- `MulAction.toPermHom` is a group hom, so the powers of the permutations are the actions of
+  -- the powers.
+  rw [← map_zpow, ← map_zpow] at this
+  simpa only [MulAction.toPermHom_apply, MulAction.toPerm_apply] using this
 
 /-- A map intertwining the actions of the generator of `Multiplicative ℤ`
 intertwines the actions of every element. -/
@@ -231,17 +226,24 @@ theorem apply_inv_prod_ofFn_smul {G H S U V : Type*} [Group G] [Group H] [SMul H
       ((List.ofFn g).prod⁻¹ * lG ^ (-∑ t, m t)) • π s (u 0) := by
   let _ : SMul Hᵐᵒᵖ S := ⟨fun a s ↦ a.unop⁻¹ • s⟩
   let _ : MulAction Gᵐᵒᵖ V := MulAction.compHom V (MulEquiv.inv' G).symm.toMonoidHom
+  -- Unfold the auxiliary opposite actions `op a • x = a⁻¹ • x`.
+  have hopS (a : H) (s : S) : op a • s = a⁻¹ • s := rfl
+  have hopV (a : G) (v : V) : op a • v = a⁻¹ • v := by
+    simp [MulAction.compHom_smul_def]
+  -- On the image of `π`, powers of `l_G⁻¹` commute with the left action of `G`: `l_H^z` shifts to
+  -- the first argument via `hπH`, past the right action of `G` on the second argument.
+  have hcomm (z : ℤ) (g' : G) (s' : S) (u' : U) :
+      (lG⁻¹) ^ z • g'⁻¹ • π s' u' = (g'⁻¹ * lG ^ (-z)) • π s' u' := by
+    calc (lG⁻¹) ^ z • g'⁻¹ • π s' u'
+      _ = π s' (lH ^ z • op g' • u') := by rw [← hπG, ← apply_zpow_smul (hπl s')]
+      _ = π ((lH ^ z)⁻¹ • s') (op g' • u') := by rw [hπH, inv_inv]
+      _ = g'⁻¹ • π s' (lH ^ z • u') := by rw [hπG, hπH, inv_inv]
+      _ = (g'⁻¹ * lG ^ (-z)) • π s' u' := by rw [apply_zpow_smul (hπl s'), inv_zpow', smul_smul]
   have hmain := apply_prod_ofFn_smul (G := H) (H := G) (K := G) (lG := lH) (lH := lG⁻¹)
-    (fun a s u ↦ (hπH a⁻¹ s u).trans (by rw [inv_inv]))
-    (fun a s u ↦ by
-      rw [MulAction.compHom_smul_def, MulEquiv.coe_toMonoidHom, MulEquiv.inv'_symm_apply,
-        Function.comp_apply, unop_op]
-      exact hπG a s u)
+    (fun a s u ↦ by rw [hopS, hπH, inv_inv])
+    (fun a s u ↦ by rw [hopV, hπG])
     hπl h g m u hu s
-  rw [hπH, inv_inv, hmain, MulAction.compHom_smul_def, MulEquiv.coe_toMonoidHom,
-    MulEquiv.inv'_symm_apply, Function.comp_apply, unop_op, ← hπG, ← apply_zpow_smul (hπl s),
-    ← inv_inv (lH ^ ∑ t, m t), ← hπH, hπG, hπH, inv_inv, apply_zpow_smul (hπl s), inv_zpow',
-    smul_smul]
+  rw [hπH, inv_inv, hmain, hopV, hcomm]
 
 end BalancedPath
 

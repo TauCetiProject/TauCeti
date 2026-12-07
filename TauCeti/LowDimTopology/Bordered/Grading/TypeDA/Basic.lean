@@ -298,7 +298,8 @@ theorem _root_.TauCeti.IsHomogeneousFamily.boxMatrix_mem_homogeneousMatrices {Z 
       (lA : GA) ^ k • grN (r 0) :=
     prod_ofFn_smul_eq_pow_smul (fun i ↦ Subgroup.mem_center_iff.mp lA.property (g i))
       (a := fun j ↦ grN (r j)) hg
-  rw [← hπB, hh, hπB, hπA, ← hrk, hpath, apply_pow_smul (hπl _), smul_smul, ← hr0]
+  rw [← hπB, hh, hπB, hπA, ← hrk, hpath, ← zpow_natCast (lA : GA) k, apply_zpow_smul (hπl _),
+    zpow_natCast l k, smul_smul, ← hr0]
   congr 1
   group
 
