@@ -7,11 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import TauCeti.QuantumGroups.HalfAlgebra.Presentation
+public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Kernel
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
 # The root-lattice grading of the Serre presentation
@@ -90,6 +91,38 @@ theorem halfSerreGradedPiece_zero : halfSerreGradedPiece D q 0 = K ∙ 1 :=
 /-- The piece of degree `0` of `T / I_S` is one-dimensional. -/
 theorem finrank_halfSerreGradedPiece_zero : Module.finrank K (halfSerreGradedPiece D q 0) = 1 := by
   rw [halfSerreGradedPiece_zero, finrank_span_singleton one_ne_zero]
+
+/-- Diagonal scaling acts on the piece of degree `ν` by the monomial with exponents `ν`. -/
+theorem halfSerreScale_of_mem_gradedPiece (c : I → K) {ν : I →₀ ℕ} {x : HalfSerre D q}
+    (hx : x ∈ halfSerreGradedPiece D q ν) :
+    halfSerreScale D q c x = (ν.prod fun j n => c j ^ n) • x := by
+  induction hx using GradedAlgebra.wordSpan_induction with
+  | word l hdegree =>
+    subst ν
+    induction l with
+    | nil => simp
+    | cons j l ih =>
+      simp only [List.map_cons, List.prod_cons, List.sum_cons, map_mul, halfSerreScale_generator,
+        Finsupp.prod_add_index' (fun j => pow_zero (c j)) (fun j => pow_add (c j)),
+        ih, smul_mul_smul_comm]
+      rw [Finsupp.prod_single_index] <;> simp
+  | zero => simp
+  | add x y _ _ ihx ihy => simp [ihx, ihy, smul_add]
+  | smul a x _ ih => rw [map_smul, ih, smul_comm]
+
+/-- The simple-root scaling on degree `ν` is the power of `qᵢ` given by the pairing of `ν`
+with the simple coroot `hᵢ`. -/
+theorem halfSerreScale_cartanBraiding_of_mem_gradedPiece (i : I)
+    (ht : q ^ D.symmetrizer i ≠ 0) {ν : I →₀ ℕ} {x : HalfSerre D q}
+    (hx : x ∈ halfSerreGradedPiece D q ν) :
+    halfSerreScale D q (cartanBraiding D q i) x =
+      (q ^ D.symmetrizer i) ^ (Finsupp.weight (D.cartan i) ν) • x := by
+  rw [halfSerreScale_of_mem_gradedPiece D q _ hx]
+  congr 1
+  simp only [Finsupp.prod, Finsupp.weight_apply, Finsupp.sum, cartanBraiding_apply, nsmul_eq_mul]
+  rw [← Finset.prod_zpow_eq_zpow_sum_of_isUnit ν.support ht.isUnit]
+  refine Finset.prod_congr rfl fun j _ => ?_
+  rw [← zpow_natCast ((q ^ D.symmetrizer i) ^ D.cartan i j) (ν j), ← zpow_mul, mul_comm]
 
 /-! ### The pieces form a direct sum -/
 
