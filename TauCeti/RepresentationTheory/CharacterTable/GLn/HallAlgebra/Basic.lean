@@ -58,6 +58,10 @@ subgroups is not proved here.
   classes of size less than `m`, so the geometric series in `1 - 𝟙` is finite on each class.
 * `Module.End.sum_moebius_ofEnd_invtRestrict`: `μ ∗ 𝟙 = 1` at the class of `g` on a
   `g`-invariant subspace `W`, as `∑_{U ≤ W} μ(g|_U) = [W = 0]` over the `g`-invariant `U`.
+* `TauCeti.HallAlgebra.exists_mem_add_apply_eq_zero_of_dim_lt`,
+  `TauCeti.HallAlgebra.toClassFunction_eq_neg_of_add_apply_eq_zero`: in a Möbius-closed subring
+  containing `𝟙`, some `J` makes `F + J` vanish below any given dimension, so `F` agrees with `-J`
+  on each `GL_m(k)`.
 * `TauCeti.HallAlgebra.greenCuspidal_ofEnd`: `C_η` at the class of `g` is the sum of `β_η · μ` at
   the classes of `g` on the `g`-invariant subspaces.
 * `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_eq_add`,

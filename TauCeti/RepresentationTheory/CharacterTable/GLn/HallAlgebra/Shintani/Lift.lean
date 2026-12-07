@@ -66,7 +66,6 @@ of `E_m` descends simultaneously to `F` over `k` and to `F'` over `k'`.
   `TauCeti.HallAlgebra.LiftsTo.neg_one_pow_smul_rankPart_pointwiseMul_moebius_mul_constOne`,
   `TauCeti.HallAlgebra.LiftsTo.domainSubring`,
   `TauCeti.HallAlgebra.LiftsTo.mem_domainSubring`,
-  `TauCeti.HallAlgebra.LiftsTo.mem_domainSubring_iff_forall_descendsTo`,
   `TauCeti.HallAlgebra.LiftsTo.exists_neg_of_pointwiseMul_moebius`,
   `TauCeti.HallAlgebra.LiftsTo.exists_of_pointwiseMul_moebius`:
   closure properties of Shintani lifts under differences, induction products, pointwise products,
@@ -506,14 +505,6 @@ def LiftsTo.domainSubring (R : Type*) [CommRing R] [Algebra R ℂ] (k k' : Type*
 theorem LiftsTo.mem_domainSubring {F : HallAlgebra k} :
     F ∈ LiftsTo.domainSubring R k k' ↔ ∃ F' : HallAlgebra k', LiftsTo R F F' :=
   Iff.rfl
-
-/-- Rankwise descent criterion for membership in `LiftsTo.domainSubring R k k'`. -/
-theorem LiftsTo.mem_domainSubring_iff_forall_descendsTo {F : HallAlgebra k} :
-    F ∈ LiftsTo.domainSubring R k k' ↔
-      ∀ m : ℕ, ∃ Φ ∈ Submodule.span R
-          (Set.range (FDRep.character (G := GalSemidirect k k' (Fin m)))),
-        DescendsTo (k := k) (k' := k') Φ F :=
-  LiftsTo.mem_domainSubring.trans LiftsTo.exists_iff_forall_descendsTo
 
 /-- Given `F, B, E : HallAlgebra k` with `F * constOne = -B`, `E c = B c * moebius c`, and
 `F = E * constOne`, an `R`-lift of `F · μ` yields an `R`-lift of `-F`. -/
