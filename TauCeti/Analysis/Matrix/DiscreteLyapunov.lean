@@ -36,6 +36,8 @@ positive definiteness.
 
 * `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`: if `A` is positive
   semidefinite and `A - Gᴴ * A * G` is positive definite, then `G ^ k → 0`.
+* `Matrix.eq_zero_of_isTopologicallyNilpotent_of_conjTranspose_mul_mul_eq`: if `G ^ k → 0`, then
+  `Gᴴ * S * G = S` forces `S = 0`.
 * `Matrix.posDef_of_isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`: conversely, if
   `G ^ k → 0` and `A - Gᴴ * A * G` is positive definite, then `A` is positive definite.
 
@@ -79,18 +81,35 @@ theorem isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [DecidableE
     linarith [hA.re_dotProduct_nonneg (G ^ n *ᵥ v)]
   exact hG.tendsto_re_dotProduct_mulVec_nhds_zero_iff.1 hsum.tendsto_atTop_zero
 
+/-- If the powers of `G` tend to zero, then the only matrix `S` with `Gᴴ * S * G = S` is zero:
+`S = (G ^ k)ᴴ * S * G ^ k` for each `k`, and the right side tends to zero. -/
+theorem eq_zero_of_isTopologicallyNilpotent_of_conjTranspose_mul_mul_eq [DecidableEq ι]
+    {G S : Matrix ι ι 𝕜} (hG : IsTopologicallyNilpotent G) (hS : Gᴴ * S * G = S) : S = 0 := by
+  have hGc : Tendsto (fun k ↦ (G ^ k)ᴴ) atTop (𝓝 0) := by
+    have h := (continuous_id.matrix_conjTranspose.tendsto 0).comp hG
+    simp only [id_eq, conjTranspose_zero] at h
+    exact h
+  have hpow (k : ℕ) : (G ^ k)ᴴ * S * G ^ k = S := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      calc (G ^ (k + 1))ᴴ * S * G ^ (k + 1)
+          = (G ^ k)ᴴ * (Gᴴ * S * G) * G ^ k := by
+            simp only [pow_succ', conjTranspose_mul, Matrix.mul_assoc]
+        _ = S := by rw [hS, ih]
+  have hlim := (hGc.mul_const S).mul hG
+  rw [zero_mul, zero_mul] at hlim
+  exact (tendsto_nhds_unique (hlim.congr hpow) tendsto_const_nhds).symm
+
 /-- The converse of `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`: if the
 powers of `G` tend to zero and `A - Gᴴ * A * G` is positive definite, then `A` is positive
 definite. The lemma has no hypothesis on `A`: that `A` is Hermitian is part of the conclusion. -/
 theorem posDef_of_isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [DecidableEq ι]
     {A G : Matrix ι ι 𝕜} (hG : IsTopologicallyNilpotent G) (hP : (A - Gᴴ * A * G).PosDef) :
     A.PosDef := by
-  have hGc : Tendsto (fun k ↦ (G ^ k)ᴴ) atTop (𝓝 0) := by
-    have h := (continuous_id.matrix_conjTranspose.tendsto 0).comp hG
-    simp only [id_eq, conjTranspose_zero] at h
-    exact h
-  -- The skew part `S = Aᴴ - A` satisfies `Gᴴ * S * G = S`, hence `S = (G ^ k)ᴴ * S * G ^ k`.
-  have hS : Gᴴ * (Aᴴ - A) * G = Aᴴ - A := by
+  -- The skew part `Aᴴ - A` satisfies `Gᴴ * (Aᴴ - A) * G = Aᴴ - A`, so it is zero.
+  have hA : A.IsHermitian := by
+    refine sub_eq_zero.1 (eq_zero_of_isTopologicallyNilpotent_of_conjTranspose_mul_mul_eq hG ?_)
     have h := hP.isHermitian.eq
     simp only [conjTranspose_sub, conjTranspose_mul, conjTranspose_conjTranspose,
       Matrix.mul_assoc] at h
@@ -98,18 +117,6 @@ theorem posDef_of_isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [
     rw [← sub_eq_zero] at h ⊢
     rw [← neg_eq_zero, ← h]
     abel
-  have hpow (k : ℕ) : (G ^ k)ᴴ * (Aᴴ - A) * G ^ k = Aᴴ - A := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      calc (G ^ (k + 1))ᴴ * (Aᴴ - A) * G ^ (k + 1)
-          = (G ^ k)ᴴ * (Gᴴ * (Aᴴ - A) * G) * G ^ k := by
-            simp only [pow_succ', conjTranspose_mul, Matrix.mul_assoc]
-        _ = Aᴴ - A := by rw [hS, ih]
-  have hA : A.IsHermitian := by
-    have hlim := (hGc.mul_const (Aᴴ - A)).mul hG
-    rw [zero_mul, zero_mul] at hlim
-    exact sub_eq_zero.1 (tendsto_nhds_unique (hlim.congr hpow) tendsto_const_nhds).symm
   set q : (ι → 𝕜) → ℝ := fun x ↦ RCLike.re (star x ⬝ᵥ A *ᵥ x)
   have hstep (x : ι → 𝕜) :
       RCLike.re (star x ⬝ᵥ (A - Gᴴ * A * G) *ᵥ x) = q x - q (G *ᵥ x) := by
