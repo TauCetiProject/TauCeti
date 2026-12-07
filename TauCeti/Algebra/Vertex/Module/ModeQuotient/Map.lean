@@ -97,6 +97,7 @@ section WeakModuleAction
 variable {M : Type*} [AddCommGroup M] [Module R M]
 
 /-- Pulling back a full weak module pulls back its entire mode-quotient action. -/
+@[simp]
 theorem modeQuotientAction_pullback (f : A.Hom B) (P : B.WeakModule M) :
     ModeQuotient.action A (P.pullback f) =
       (ModeQuotient.action B P).comp f.modeQuotientMap := by
