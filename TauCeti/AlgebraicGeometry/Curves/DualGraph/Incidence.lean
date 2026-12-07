@@ -35,7 +35,7 @@ Loops and parallel edges are retained, and neither the vertices nor the edges ne
   restriction to the cycle lattice is an integral lattice pairing.
 
 The Serre graph `TauCeti.SerreGraph.ofEnds src tgt`, with darts `E × Bool`, has as positive darts
-the pairs `(e, false)`. Transported along the bijection of edges with positive darts, its signed
+the pairs `(e, true)`. Transported along the bijection of edges with positive darts, its signed
 incidence boundary is `boundary src tgt` (`TauCeti.DualGraph.incidenceBoundary_comp_domLCongr`)
 and its cycle lattice is `cycleLattice src tgt` (`TauCeti.DualGraph.map_cycleLattice`). The
 cycle bases and rank formulas for Serre graphs therefore apply to dual graphs.
@@ -115,17 +115,19 @@ theorem single_sub_single_mem_cycleLattice {e f : E} (hsrc : src e = src f)
 /-- Transported along the bijection of edges with positive darts, the signed incidence boundary
 of the Serre graph `SerreGraph.ofEnds src tgt` is `boundary src tgt`. -/
 theorem incidenceBoundary_comp_domLCongr :
-    (SerreGraph.ofEnds src tgt).integralCycleBoundary (SerreGraph.ofEndsPositive src tgt) ∘ₗ
-        (Finsupp.domLCongr (SerreGraph.ofEndsPositiveEquiv src tgt)).toLinearMap =
+    (SerreGraph.ofEnds src tgt).integralCycleBoundary SerreGraph.ofEndsPositive ∘ₗ
+        (Finsupp.domLCongr SerreGraph.ofEndsPositiveEquiv).toLinearMap =
       boundary src tgt :=
-  Finsupp.lhom_ext fun e r => by simp
+  -- `ofEnds` is reducible, so the generic Serre lemma is given its graph explicitly.
+  Finsupp.lhom_ext fun e r => by
+    simp [SerreGraph.incidenceBoundary_single (Γ := SerreGraph.ofEnds src tgt)]
 
 /-- Transported along the bijection of edges with positive darts, the cycle lattice of the Serre
 graph `SerreGraph.ofEnds src tgt` is `cycleLattice src tgt`. -/
 theorem map_cycleLattice :
     (cycleLattice src tgt).map
-        (Finsupp.domLCongr (R := ℤ) (SerreGraph.ofEndsPositiveEquiv src tgt)).toLinearMap =
-      (SerreGraph.ofEnds src tgt).cycleLattice (SerreGraph.ofEndsPositive src tgt) := by
+        (Finsupp.domLCongr (R := ℤ) SerreGraph.ofEndsPositiveEquiv).toLinearMap =
+      (SerreGraph.ofEnds src tgt).cycleLattice SerreGraph.ofEndsPositive := by
   rw [cycleLattice_def, ← incidenceBoundary_comp_domLCongr, LinearMap.ker_comp,
     Submodule.map_comap_eq_of_surjective (LinearEquiv.surjective _), SerreGraph.cycleLattice_def]
 
