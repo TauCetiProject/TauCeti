@@ -91,6 +91,10 @@ theorem halfMk_eq_zero_iff (x : FreeAlgebra R I) :
     halfMk χ hχ x = 0 ↔ x ∈ halfRadical χ :=
   Ideal.Quotient.eq_zero_iff_mem
 
+/-- The kernel of the half-algebra quotient map is the radical of the free pairing. -/
+theorem ker_halfMk : LinearMap.ker (halfMk χ hχ).toLinearMap = halfRadical χ :=
+  Submodule.ker_mkQ (halfRadical χ)
+
 /-- Two representatives agree precisely when their difference is in the radical. -/
 theorem halfMk_eq_halfMk_iff (x y : FreeAlgebra R I) :
     halfMk χ hχ x = halfMk χ hχ y ↔ x - y ∈ halfRadical χ :=
@@ -157,6 +161,12 @@ def halfPairing : LinearMap.BilinForm R (Half χ hχ) :=
 @[simp↓]
 theorem halfPairing_halfMk (x y : FreeAlgebra R I) :
     halfPairing χ hχ (halfMk χ hχ x) (halfMk χ hχ y) = freePairing χ x y := by rfl
+
+/-- Pulling the descended pairing back along the quotient map recovers the free pairing. -/
+theorem halfPairing_compl₁₂_halfMk :
+    (halfPairing χ hχ).compl₁₂ (halfMk χ hχ).toLinearMap (halfMk χ hχ).toLinearMap =
+      freePairing χ :=
+  LinearMap.ext₂ (halfPairing_halfMk χ hχ)
 
 /-- The descended pairing is symmetric. -/
 theorem isSymm_halfPairing : (halfPairing χ hχ).IsSymm := by

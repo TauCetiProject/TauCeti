@@ -27,7 +27,7 @@ open scoped TensorProduct
 variable (R S : Type*) {X : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
 
 /-- Scalar extension of a free algebra, sending each generator to the corresponding generator. -/
-noncomputable def baseChange : S ⊗[R] FreeAlgebra R X ≃ₐ[S] FreeAlgebra S X :=
+noncomputable def baseChangeEquiv : S ⊗[R] FreeAlgebra R X ≃ₐ[S] FreeAlgebra S X :=
   AlgEquiv.ofAlgHom
     (AlgHom.liftEquiv R S _ _ (lift R (ι S)))
     (lift S fun x => 1 ⊗ₜ[R] ι R x)
@@ -39,14 +39,14 @@ noncomputable def baseChange : S ⊗[R] FreeAlgebra R X ≃ₐ[S] FreeAlgebra S 
 
 /-- Scalar extension acts on a pure tensor by extending coefficients in its free algebra factor. -/
 @[simp]
-theorem baseChange_tmul (s : S) (x : FreeAlgebra R X) :
-    baseChange R S (s ⊗ₜ[R] x) = s • lift R (ι S) x := by
-  simp [baseChange]
+theorem baseChangeEquiv_tmul (s : S) (x : FreeAlgebra R X) :
+    baseChangeEquiv R S (s ⊗ₜ[R] x) = s • lift R (ι S) x := by
+  simp [baseChangeEquiv]
 
 /-- The inverse scalar extension map takes a generator to its pure tensor with one. -/
 @[simp]
-theorem baseChange_symm_ι (x : X) :
-    (baseChange R S).symm (ι S x) = 1 ⊗ₜ[R] ι R x :=
+theorem baseChangeEquiv_symm_ι (x : X) :
+    (baseChangeEquiv R S).symm (ι S x) = 1 ⊗ₜ[R] ι R x :=
   lift_ι_apply _ _
 
 variable {R} in

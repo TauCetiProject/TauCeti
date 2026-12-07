@@ -91,8 +91,8 @@ theorem freePairing_lift_ι_lift_ι (x y : FreeAlgebra R I) :
     simp [freePairing_ι_mul_left, freeRemove_lift_ι, hx]
 
 /-- Under free-algebra base change, the free pairing is the base change of the original form. -/
-theorem freePairing_baseChange (x y : S ⊗[R] FreeAlgebra R I) :
-    freePairing χₛ (FreeAlgebra.baseChange R S x) (FreeAlgebra.baseChange R S y) =
+theorem freePairing_baseChangeEquiv (x y : S ⊗[R] FreeAlgebra R I) :
+    freePairing χₛ (FreeAlgebra.baseChangeEquiv R S x) (FreeAlgebra.baseChangeEquiv R S y) =
       (freePairing χ).baseChange S x y := by
   induction x using TensorProduct.inductionOn with
   | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']
@@ -100,13 +100,25 @@ theorem freePairing_baseChange (x y : S ⊗[R] FreeAlgebra R I) :
     induction y using TensorProduct.inductionOn with
     | add y y' hy hy' => simp only [map_add, hy, hy']
     | tmul t y =>
-      simp only [FreeAlgebra.baseChange_tmul, map_smul, LinearMap.smul_apply,
+      simp only [FreeAlgebra.baseChangeEquiv_tmul, map_smul, LinearMap.smul_apply,
         freePairing_lift_ι_lift_ι, LinearMap.BilinForm.baseChange_tmul]
       simp [Algebra.smul_def, mul_assoc, mul_comm, mul_left_comm]
 
+variable [Module.Free R S] in
+/-- Under free-algebra base change, the extended radical is the radical of the extended pairing. -/
+theorem freeAlgebra_baseChangeEquiv_mem_halfRadical_iff (x : S ⊗[R] FreeAlgebra R I) :
+    FreeAlgebra.baseChangeEquiv R S x ∈ halfRadical χₛ ↔ x ∈ (halfRadical χ).baseChange S := by
+  have hker : LinearMap.ker (freePairing χ) = halfRadical χ :=
+    Submodule.ext fun y => by simp [mem_halfRadical, LinearMap.ext_iff]
+  rw [← hker, ← LinearMap.BilinForm.ker_baseChange]
+  simp only [mem_halfRadical, LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.zero_apply]
+  simpa only [freePairing_baseChangeEquiv] using
+    (FreeAlgebra.baseChangeEquiv R S (X := I)).surjective.forall
+      (p := fun y => freePairing χₛ (FreeAlgebra.baseChangeEquiv R S x) y = 0)
+
 end Free
 
-section Radical
+section Half
 
 variable {R : Type*} (S : Type*) {I : Type*}
 variable [CommRing R] [CommRing S] [Algebra R S] [Module.Free R S] [DecidableEq I]
@@ -114,17 +126,6 @@ variable (χ : I → I → R)
 
 local notation "χₛ" => fun i j => algebraMap R S (χ i j)
 local notation "extend" => FreeAlgebra.lift R (FreeAlgebra.ι S : I → FreeAlgebra S I)
-
-/-- Under free-algebra base change, the extended radical is the radical of the extended pairing. -/
-theorem freeAlgebra_baseChange_mem_halfRadical_iff (x : S ⊗[R] FreeAlgebra R I) :
-    FreeAlgebra.baseChange R S x ∈ halfRadical χₛ ↔ x ∈ (halfRadical χ).baseChange S := by
-  have hker : LinearMap.ker (freePairing χ) = halfRadical χ :=
-    Submodule.ext fun y => by simp [mem_halfRadical, LinearMap.ext_iff]
-  rw [← hker, ← LinearMap.BilinForm.ker_baseChange]
-  simp only [mem_halfRadical, LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.zero_apply]
-  simpa only [freePairing_baseChange] using
-    (FreeAlgebra.baseChange R S (X := I)).surjective.forall
-      (p := fun y => freePairing χₛ (FreeAlgebra.baseChange R S x) y = 0)
 
 variable (hχ : ∀ i j, χ i j = χ j i)
 
@@ -134,20 +135,20 @@ private def halfBaseChangeHom : S ⊗[R] Half χ hχ →ₐ[S] Half χₛ hχₛ
   AlgHom.liftEquiv R S _ _ (halfLift χ hχ ((halfMk χₛ hχₛ).restrictScalars R |>.comp extend)
     fun x hx => by
       simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, halfMk_eq_zero_iff]
-      simpa using (freeAlgebra_baseChange_mem_halfRadical_iff S χ (1 ⊗ₜ[R] x)).mpr
+      simpa using (freeAlgebra_baseChangeEquiv_mem_halfRadical_iff S χ (1 ⊗ₜ[R] x)).mpr
         (Submodule.tmul_mem_baseChange_of_mem 1 hx))
 
 private theorem halfBaseChangeHom_baseChange_halfMk (x : S ⊗[R] FreeAlgebra R I) :
     halfBaseChangeHom S χ hχ ((halfMk χ hχ).toLinearMap.baseChange S x) =
-      halfMk χₛ hχₛ (FreeAlgebra.baseChange R S x) := by
+      halfMk χₛ hχₛ (FreeAlgebra.baseChangeEquiv R S x) := by
   induction x using TensorProduct.inductionOn with
   | tmul s x => simp [halfBaseChangeHom]
   | add x y hx hy => simp [hx, hy]
 
 /-- The extension of a symmetric half algebra along a free scalar extension is the half
 algebra for the extended parameter matrix. In particular this applies to any field extension. -/
-def halfBaseChange : S ⊗[R] Half χ hχ ≃ₐ[S] Half χₛ hχₛ := by
-  let e := FreeAlgebra.baseChange R S (X := I)
+def halfBaseChangeEquiv : S ⊗[R] Half χ hχ ≃ₐ[S] Half χₛ hχₛ := by
+  let e := FreeAlgebra.baseChangeEquiv R S (X := I)
   let π := (halfMk χ hχ).toLinearMap.baseChange S
   have hπ : Function.Surjective π :=
     (halfMk χ hχ).toLinearMap.baseChange_surjective S (halfMk_surjective χ hχ)
@@ -156,11 +157,9 @@ def halfBaseChange : S ⊗[R] Half χ hχ ≃ₐ[S] Half χₛ hχₛ := by
     intro x hx
     obtain ⟨w, rfl⟩ := hπ x
     rw [halfBaseChangeHom_baseChange_halfMk, halfMk_eq_zero_iff,
-      freeAlgebra_baseChange_mem_halfRadical_iff] at hx
-    have hker : LinearMap.ker (halfMk χ hχ).toLinearMap = halfRadical χ :=
-      Submodule.ext fun x => halfMk_eq_zero_iff χ hχ x
+      freeAlgebra_baseChangeEquiv_mem_halfRadical_iff] at hx
     have hw : w ∈ LinearMap.ker π := by
-      simpa only [π, LinearMap.ker_baseChange, hker] using hx
+      simpa only [π, LinearMap.ker_baseChange, ker_halfMk] using hx
     exact LinearMap.mem_ker.mp hw
   · intro y
     obtain ⟨z, rfl⟩ := halfMk_surjective χₛ hχₛ y
@@ -169,42 +168,47 @@ def halfBaseChange : S ⊗[R] Half χ hχ ≃ₐ[S] Half χₛ hχₛ := by
 
 /-- The comparison of half algebras commutes with the quotient map after scalar extension. -/
 @[simp]
-theorem halfBaseChange_baseChange_halfMk (x : S ⊗[R] FreeAlgebra R I) :
-    halfBaseChange S χ hχ ((halfMk χ hχ).toLinearMap.baseChange S x) =
-      halfMk χₛ hχₛ (FreeAlgebra.baseChange R S x) :=
+theorem halfBaseChangeEquiv_baseChange_halfMk (x : S ⊗[R] FreeAlgebra R I) :
+    halfBaseChangeEquiv S χ hχ ((halfMk χ hχ).toLinearMap.baseChange S x) =
+      halfMk χₛ hχₛ (FreeAlgebra.baseChangeEquiv R S x) :=
   halfBaseChangeHom_baseChange_halfMk S χ hχ x
 
 /-- The half-algebra scalar extension isomorphism on a representative. -/
 @[simp]
-theorem halfBaseChange_tmul_halfMk (s : S) (x : FreeAlgebra R I) :
-    halfBaseChange S χ hχ (s ⊗ₜ[R] halfMk χ hχ x) = s • halfMk χₛ hχₛ (extend x) := by
-  rw [← AlgHom.toLinearMap_apply (halfMk χ hχ) x, ← LinearMap.baseChange_tmul,
-    halfBaseChange_baseChange_halfMk, FreeAlgebra.baseChange_tmul, map_smul]
+theorem halfBaseChangeEquiv_tmul_halfMk (s : S) (x : FreeAlgebra R I) :
+    halfBaseChangeEquiv S χ hχ (s ⊗ₜ[R] halfMk χ hχ x) = s • halfMk χₛ hχₛ (extend x) := by
+  simpa using halfBaseChangeEquiv_baseChange_halfMk S χ hχ (s ⊗ₜ[R] x)
 
-/-- The half-algebra scalar extension isomorphism sends the simple generators to one another. -/
+/-- Scalar extension sends a pure tensor with a simple generator to a scaled generator. -/
 @[simp]
-theorem halfBaseChange_one_tmul_generator (i : I) :
-    halfBaseChange S χ hχ ((1 : S) ⊗ₜ[R] halfGenerator χ hχ i) = halfGenerator χₛ hχₛ i := by
-  rw [← halfMk_ι χ hχ i, halfBaseChange_tmul_halfMk, one_smul, lift_ι_apply, halfMk_ι]
+theorem halfBaseChangeEquiv_tmul_generator (s : S) (i : I) :
+    halfBaseChangeEquiv S χ hχ (s ⊗ₜ[R] halfGenerator χ hχ i) = s • halfGenerator χₛ hχₛ i := by
+  simpa only [lift_ι_apply, halfMk_ι] using halfBaseChangeEquiv_tmul_halfMk S χ hχ s (ι R i)
+
+/-- The inverse scalar extension isomorphism sends a simple generator to its tensor with one. -/
+@[simp]
+theorem halfBaseChangeEquiv_symm_generator (i : I) :
+    (halfBaseChangeEquiv S χ hχ).symm (halfGenerator χₛ hχₛ i) = 1 ⊗ₜ[R] halfGenerator χ hχ i :=
+  (halfBaseChangeEquiv S χ hχ).symm_apply_eq.mpr (by simp)
 
 /-- The half-algebra isomorphism identifies the descended pairing with its scalar extension. -/
-theorem halfPairing_halfBaseChange (x y : S ⊗[R] Half χ hχ) :
-    halfPairing χₛ hχₛ (halfBaseChange S χ hχ x) (halfBaseChange S χ hχ y) =
+theorem halfPairing_halfBaseChangeEquiv (x y : S ⊗[R] Half χ hχ) :
+    halfPairing χₛ hχₛ (halfBaseChangeEquiv S χ hχ x) (halfBaseChangeEquiv S χ hχ y) =
       (halfPairing χ hχ).baseChange S x y := by
   let π := (halfMk χ hχ).toLinearMap
   have hπ := π.baseChange_surjective S (halfMk_surjective χ hχ)
   obtain ⟨a, rfl⟩ := hπ x
   obtain ⟨b, rfl⟩ := hπ y
-  have hform : (halfPairing χ hχ).compl₁₂ π π = freePairing χ :=
-    LinearMap.ext₂ (halfPairing_halfMk χ hχ)
-  rw [halfBaseChange_baseChange_halfMk, halfBaseChange_baseChange_halfMk, halfPairing_halfMk,
-    freePairing_baseChange, ← hform, LinearMap.BilinForm.baseChange_compl₁₂,
-    LinearMap.compl₁₂_apply]
+  have h := congrArg (fun B : LinearMap.BilinForm R (FreeAlgebra R I) => B.baseChange S a b)
+    (halfPairing_compl₁₂_halfMk χ hχ)
+  simpa only [π, halfBaseChangeEquiv_baseChange_halfMk, halfPairing_halfMk,
+    freePairing_baseChangeEquiv, LinearMap.BilinForm.baseChange_compl₁₂, LinearMap.compl₁₂_apply]
+    using h.symm
 
 /-- Scalar extension intertwines the skew derivation adjoint to left multiplication. -/
-theorem halfRemove_halfBaseChange (i : I) (x : S ⊗[R] Half χ hχ) :
-    halfRemove χₛ hχₛ i (halfBaseChange S χ hχ x) =
-      halfBaseChange S χ hχ ((halfRemove χ hχ i).toLinearMap.baseChange S x) := by
+theorem halfRemove_halfBaseChangeEquiv (i : I) (x : S ⊗[R] Half χ hχ) :
+    halfRemove χₛ hχₛ i (halfBaseChangeEquiv S χ hχ x) =
+      halfBaseChangeEquiv S χ hχ ((halfRemove χ hχ i).toLinearMap.baseChange S x) := by
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp [hx, hy]
   | tmul s x =>
@@ -212,9 +216,9 @@ theorem halfRemove_halfBaseChange (i : I) (x : S ⊗[R] Half χ hχ) :
     simp [freeRemove_lift_ι]
 
 /-- Scalar extension intertwines the skew derivation adjoint to right multiplication. -/
-theorem halfRemoveRight_halfBaseChange (i : I) (x : S ⊗[R] Half χ hχ) :
-    halfRemoveRight χₛ hχₛ i (halfBaseChange S χ hχ x) =
-      halfBaseChange S χ hχ ((halfRemoveRight χ hχ i).baseChange S x) := by
+theorem halfRemoveRight_halfBaseChangeEquiv (i : I) (x : S ⊗[R] Half χ hχ) :
+    halfRemoveRight χₛ hχₛ i (halfBaseChangeEquiv S χ hχ x) =
+      halfBaseChangeEquiv S χ hχ ((halfRemoveRight χ hχ i).baseChange S x) := by
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp [hx, hy]
   | tmul s x =>
@@ -222,9 +226,9 @@ theorem halfRemoveRight_halfBaseChange (i : I) (x : S ⊗[R] Half χ hχ) :
     simp [freeRemoveRight_lift_ι]
 
 /-- Scalar extension intertwines diagonal scaling with the scaling by the extended family. -/
-theorem halfScale_halfBaseChange (c : I → R) (x : S ⊗[R] Half χ hχ) :
-    halfScale χₛ hχₛ (fun i => algebraMap R S (c i)) (halfBaseChange S χ hχ x) =
-      halfBaseChange S χ hχ ((halfScale χ hχ c).toLinearMap.baseChange S x) := by
+theorem halfScale_halfBaseChangeEquiv (c : I → R) (x : S ⊗[R] Half χ hχ) :
+    halfScale χₛ hχₛ (fun i => algebraMap R S (c i)) (halfBaseChangeEquiv S χ hχ x) =
+      halfBaseChangeEquiv S χ hχ ((halfScale χ hχ c).toLinearMap.baseChange S x) := by
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp [hx, hy]
   | tmul s x =>
@@ -232,8 +236,8 @@ theorem halfScale_halfBaseChange (c : I → R) (x : S ⊗[R] Half χ hχ) :
     simp [freeHalfScale_lift_ι]
 
 /-- Scalar extension identifies the augmentation with the extended augmentation. -/
-theorem halfAugmentation_halfBaseChange (x : S ⊗[R] Half χ hχ) :
-    halfAugmentation χₛ hχₛ (halfBaseChange S χ hχ x) =
+theorem halfAugmentation_halfBaseChangeEquiv (x : S ⊗[R] Half χ hχ) :
+    halfAugmentation χₛ hχₛ (halfBaseChangeEquiv S χ hχ x) =
       Algebra.TensorProduct.rid R S S ((halfAugmentation χ hχ).toLinearMap.baseChange S x) := by
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp [hx, hy]
@@ -241,6 +245,6 @@ theorem halfAugmentation_halfBaseChange (x : S ⊗[R] Half χ hχ) :
     obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
     simp [Algebra.smul_def, mul_comm]
 
-end Radical
+end Half
 
 end TauCeti
