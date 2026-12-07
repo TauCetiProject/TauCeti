@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.InnerConjugation
 
+import TauCeti.GroupTheory.Coset.Basic
+
 /-!
 # Restriction to a normal subgroup of finite index
 
@@ -211,10 +213,7 @@ theorem corestriction_comp_map_subtype_eq_sum [Fintype (G ⧸ N)] (t : G ⧸ N �
     (fun q ↦ conjNormalMap N A (q.out)⁻¹ n) (fun q ↦ conjNormalMap N A (t q) n) fun q ↦ ?_
   -- `t` of the coset of `q.out⁻¹` lies in that coset, and `conjNormalMap` is constant on cosets.
   have hq : ((q.out)⁻¹ : G ⧸ N) = t (QuotientGroup.quotientRightRelEquivQuotientLeftRel N q) := by
-    rw [ht]
-    conv_rhs => rw [← Quotient.out_eq q]
-    -- The equivalence sends the right coset of `g` to the left coset of `g⁻¹`, by definition.
-    rfl
+    rw [ht, QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply, QuotientGroup.mk_inv]
   have h := conjNormalMap_mul_of_mem N A (q.out)⁻¹ (QuotientGroup.eq.1 hq) n
   rw [mul_inv_cancel_left] at h
   exact h.symm
@@ -254,7 +253,7 @@ theorem range_map_subtype_eq_invariants (hA : Function.Bijective fun a : A ↦ N
         rw [← conjNormalRepresentation_apply]
         exact hx q.out
       simp only [h, hq, Finset.sum_const, Finset.card_univ]
-      rw [← Nat.card_eq_fintype_card, ← Subgroup.index]
+      rw [← Nat.card_eq_fintype_card, ← Subgroup.index_eq_card]
     obtain ⟨w, hw⟩ := (nsmul_bijective hA n).2 (corestriction N A n x)
     refine ⟨w, (nsmul_bijective (A := res N.subtype A) hA n).1 ?_⟩
     simp only [← map_nsmul, hw, hres]
