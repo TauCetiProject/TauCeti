@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
 
 /-!
 # The symmetric homogeneous polynomials of a fixed degree
@@ -40,8 +40,8 @@ any commutative semiring, and the Schur polynomials over a commutative ring.
   product and the `n`th elementary symmetric function of a multiset of polynomials homogeneous of
   degree `k` are homogeneous of degrees `card * k` and `n * k`.
 * `TauCeti.expand_mem_symmetricHomogeneousSubmodule`: the substitution `x_i ↦ x_iⁿ` of
-  `MvPolynomial.expand n` sends a symmetric polynomial of degree `k` to a symmetric polynomial of
-  degree `n * k`.
+  `MvPolynomial.expand n` sends a symmetric polynomial homogeneous of degree `k` to a symmetric
+  polynomial homogeneous of degree `n * k`.
 -/
 
 public section
@@ -132,8 +132,8 @@ end MvPolynomial
 
 namespace TauCeti
 
-/-- The substitution `x_i ↦ x_iⁿ` of `MvPolynomial.expand n` sends a symmetric polynomial of degree
-`k` to a symmetric polynomial of degree `n * k`. -/
+/-- The substitution `x_i ↦ x_iⁿ` of `MvPolynomial.expand n` sends a symmetric polynomial
+homogeneous of degree `k` to a symmetric polynomial homogeneous of degree `n * k`. -/
 theorem expand_mem_symmetricHomogeneousSubmodule {σ R : Type*} [CommSemiring R] (n : ℕ) {k : ℕ}
     {p : MvPolynomial σ R} (hp : p ∈ symmetricHomogeneousSubmodule σ R k) :
     MvPolynomial.expand n p ∈ symmetricHomogeneousSubmodule σ R (n * k) := by

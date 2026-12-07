@@ -6,19 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
-import TauCeti.Algebra.MvPolynomial.Rename
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 
 /-!
 # The Adams operations on the symmetric functions
 
 For `n ≠ 0`, the substitution `x_i ↦ x_iⁿ` of `MvPolynomial.expand n` sends a symmetric polynomial
-of degree `k` to a symmetric polynomial of degree `n k`, and commutes with setting the last
-variable to zero because `0ⁿ = 0`. Applied to the members of a compatible family it therefore
-gives a map from the symmetric functions of degree `k` to those of degree `n k`, and over all
-degrees an algebra endomorphism `ψ_n` of the ring `Λ_R` of symmetric functions over a commutative
-semiring `R`, the **Adams operation**. It is the operation `f ↦ f(x₀ⁿ, x₁ⁿ, …)` computed in every
-finite alphabet.
+homogeneous of degree `k` to a symmetric polynomial homogeneous of degree `n k`, and commutes with
+setting the last variable to zero because `0ⁿ = 0`. Applied to the members of a compatible family
+it therefore gives a map from the symmetric functions of degree `k` to those of degree `n k`, and
+over all degrees an algebra endomorphism `ψ_n` of the commutative semiring `Λ_R` of symmetric
+functions over a commutative semiring `R`, the **Adams operation**. It is the operation
+`f ↦ f(x₀ⁿ, x₁ⁿ, …)` computed in every finite alphabet.
 
 The Adams operations form a monoid under composition, `ψ_1 = id` and `ψ_n ∘ ψ_m = ψ_(nm)`, they
 are injective, they send the power sum `p_m` to `p_(nm)` for `m > 0`, and they commute with
