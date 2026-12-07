@@ -358,10 +358,8 @@ theorem localFixedPointIndex_eq_fixedPointSign {f : C(M, M)} {x : M} (hfx : f x 
       hf.mfderiv_eq_fderiv_extChartAt_conj hfx
     rw [hD]
     exact hdiff.hasFDerivAt
-  have hdet' : (1 - D).det = fixedPointDet I f x := by
-    rw [hf.hasMFDerivAt.fixedPointDet_eq (D := D)]
-    -- `ContinuousLinearMap.det` is the determinant of the underlying linear map, and `1` is `id`.
-    simp [ContinuousLinearMap.det, Module.End.one_eq_id]
+  have hdet' : (1 - D).det = fixedPointDet I f x :=
+    (hf.hasMFDerivAt.fixedPointDet_eq_det_one_sub (D := D)).symm
   rw [← hdet']
   -- `extChartAt I x` is by definition `(chartAt H x).extend I`, so the coordinate expression of
   -- `f` is the function `extChartAt I x ∘ f ∘ (extChartAt I x).symm`.
