@@ -146,7 +146,8 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
     simpa only [z, zB, Submodule.inclusion_apply] using hnorm s
   have hdist (s t : T.domain) :
       dist (B (zB s)) (B (zB t)) = dist (A (z s)) (A (z t)) := by
-    simpa only [dist_eq_norm, map_sub, LinearPMap.map_sub] using hnorm' (s - t)
+    simpa only [dist_eq_norm, zB.map_sub, z.map_sub, B.map_sub, A.map_sub] using
+      hnorm' (s - t)
   have hC : Cauchy (Filter.map (fun s : T.domain ↦ B ⟨s, hBD s.property⟩) M) := by
     apply cauchy_map_iff'.mpr
     apply tendsto_uniformity_iff_dist_tendsto_zero.mpr
