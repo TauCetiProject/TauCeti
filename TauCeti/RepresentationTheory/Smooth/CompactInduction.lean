@@ -56,7 +56,7 @@ theorem isLocallyConstant_coindV_inv_of_mem_smoothVectors {f : σ.coindV H.subty
   have hi : x * y⁻¹ ∈ (σ.coind H.subtype).stabilizer f := by
     simpa only [mul_inv_rev, inv_inv] using Subgroup.inv_mem _ hm
   have h := congrArg (fun v : σ.coindV H.subtype ↦ v.val x⁻¹) (mem_stabilizer.1 hi)
-  simpa only [coind_apply_coe_apply, inv_mul_cancel_left] using h
+  simpa only [coe_coind_apply, inv_mul_cancel_left] using h
 
 /-- The support modulo `H` of a smooth vector of coinduction is closed. -/
 theorem isClosed_coindSupport_of_mem_smoothVectors {f : σ.coindV H.subtype}
@@ -110,7 +110,7 @@ theorem finite_coindSupport_of_isOpen (hH : IsOpen (H : Set G))
 /-- The action of `g` in compact induction is right translation by `g`. -/
 theorem compactInduction_apply_apply (f : σ.compactInduction.toSubmodule) (g x : G) :
     (σ.compactInduction.toRepresentation g f).val.val x = f.val.val (x * g) := by
-  rw [Subrepresentation.coe_toRepresentation_apply, coind_apply_coe_apply]
+  rw [Subrepresentation.coe_toRepresentation_apply, coe_coind_apply]
 
 /-- Compact induction is a smooth representation. -/
 instance : σ.compactInduction.toRepresentation.IsSmooth where
@@ -250,7 +250,7 @@ noncomputable def compactInductionOfSmooth (hH : IsOpen (H : Set G)) {w : W}
         ?_ ho)
       rintro _ ⟨g, hg, rfl⟩
       refine mem_stabilizer.2 (Subtype.ext (funext fun x ↦ ?_))
-      rw [coind_apply_coe_apply, Subgroup.subtype_apply]
+      rw [coe_coind_apply, Subgroup.subtype_apply]
       by_cases hx : x ∈ H
       · simp only [v, dite_eq_left hx, dite_eq_left (H.mul_mem hx g.property)]
         have hmul : (⟨x * g, H.mul_mem hx g.property⟩ : H) = ⟨x, hx⟩ * g :=
