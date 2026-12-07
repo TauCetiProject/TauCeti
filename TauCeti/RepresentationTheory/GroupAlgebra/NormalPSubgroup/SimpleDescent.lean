@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.PGroupInvariants
 public import TauCeti.RepresentationTheory.OfModule
 public import TauCeti.RepresentationTheory.Quotient
-public import TauCeti.RepresentationTheory.Induction.Restriction
 
 /-!
 # Simple modules descend through a normal `p`-subgroup
@@ -24,12 +23,12 @@ module, and inflating it back along the quotient map recovers the original modul
 
 * `IsPGroup.isTrivial_comp_subtype_ofModule'`: a finite normal `p`-subgroup of `E` acts
   trivially on a simple `k[E]`-module.
-* `TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule'`: given that
-  trivial action, the descent of a simple `k[E]`-module to `E ⧸ Q` is simple as a
-  `k[E ⧸ Q]`-module.
 * `IsPGroup.exists_isSimpleModule_asModule_and_nonempty_linearEquiv_comp_mk'`: a simple
   `k[E]`-module descends to a simple `k[E ⧸ Q]`-module on the same carrier, linearly
   equivalent over `k[E]` to the inflation of the descent.
+
+The descent-simplicity lemma `TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule'`
+used in the last result is stated in `TauCeti.RepresentationTheory.OfModule`.
 
 ## References
 

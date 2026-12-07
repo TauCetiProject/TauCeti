@@ -245,11 +245,7 @@ variable {k : Type*} [Field k] {G : Type*} [Group G]
 
 /-- **The descent of a simple module is simple.** Let `Q` be a normal subgroup of `G` acting
 trivially on a simple `k[G]`-module `M`. Then the descent of `M` to the quotient group
-`G ⧸ Q`, on the same carrier, is simple as a `k[G ⧸ Q]`-module. This is the quotient
-counterpart of `Representation.isIrreducible_ofModule'_iff`, proved through
-`Representation.isIrreducible_ofQuotient_iff`; it lives here rather than in
-`TauCeti.RepresentationTheory.Quotient` because that lemma's home,
-`TauCeti.RepresentationTheory.Induction.Restriction`, itself imports the quotient file. -/
+`G ⧸ Q`, on the same carrier, is simple as a `k[G ⧸ Q]`-module. -/
 theorem isSimpleModule_asModule_ofQuotient_ofModule' {Q : Subgroup G} [Q.Normal]
     (M : Type*) [AddCommGroup M] [Module k M] [Module k[G] M] [IsScalarTower k k[G] M]
     [IsSimpleModule k[G] M]
