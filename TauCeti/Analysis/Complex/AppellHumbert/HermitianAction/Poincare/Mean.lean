@@ -13,6 +13,7 @@ import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.ZLattice.Quotient
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Integrable
 import TauCeti.LinearAlgebra.FiniteBilinearModule.GaussSum.QuadraticExp
+import TauCeti.MeasureTheory.Integral.AddChar
 import TauCeti.MeasureTheory.Measure.Haar.Quotient
 
 /-!
@@ -29,12 +30,21 @@ Gauss sum and the Gram-matrix determinant is real, the fourth power of
 `(∫ q, Φ q ∂ν) · conj (LinearMap.det (F (star c) : V →ₗ[ℂ] V))` is real
 (`TauCeti.IsHermitianAction.isSelfAdjoint_integral_poincareKernel_mul_conj_det_pow_four`).
 
+On the diagonal the kernel is the Fourier series
+`∑ l, χ (l)⁻¹ exp (-B (l, l) / 2) exp (2πi E (l, x))`
+(`TauCeti.IsHermitianAction.poincareKernel_self_eq_tsum`). Its nontrivial characters have mean `0`
+for every translation-invariant measure on `V ⧸ L`, so the mean of the kernel on the diagonal is
+its constant coefficient `1` (`TauCeti.IsHermitianAction.integral_poincareKernel_self`).
+
 ## Provenance
 
 Adapted from `grh/src/Lib/Shimura/GoodReduction/GaussSums.lean` in grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 using `TauCeti.IsHermitianAction`, `TauCeti.IsHermitianAction.gramMatrix`, and
 `TauCeti.integral_cexp_neg_star_dotProduct_mulVec`.
+The diagonal mean is adapted from `New.IsAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean`
+(`grh/src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`, same repository and commit), proved
+here by integrating characters against a translation-invariant probability measure on `V ⧸ L`.
 -/
 
 public section
@@ -209,5 +219,43 @@ theorem isSelfAdjoint_integral_poincareKernel_mul_conj_det_pow_four [FiniteDimen
     mul_pow, inv_pow]
   rw [h.sum_conj_gaussFactor_pow_four c κ rfl M rfl,
     h.conj_det_gramMatrix_pow_of_star_eq_neg b (by simp [κ]) ⟨2, rfl⟩]
+
+end TauCeti.IsHermitianAction
+
+namespace TauCeti.IsHermitianAction
+
+variable {V R : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule ℤ V}
+  [Ring R] [StarRing R] {F : R →+* (V →L[ℂ] V)} {B : V →L[ℝ] V →L[ℂ] ℂ} {β : R}
+  (h : IsHermitianAction L F B β)
+
+include h
+
+/-- **The Poincaré kernel has mean `1` on the diagonal**: for a Hermitian action on a
+finite-dimensional complex torus `V ⧸ L`, a translation-invariant probability measure `ν` on
+`V ⧸ L` and the descent `Φ` of `x ↦ K (x, x)`, the mean `∫ q, Φ q ∂ν` is `1`. -/
+theorem integral_poincareKernel_self [FiniteDimensional ℂ V] [DiscreteTopology L]
+    [MeasurableSpace V] [BorelSpace V] (ν : Measure (V ⧸ L.toAddSubgroup))
+    [ν.IsAddLeftInvariant] [IsProbabilityMeasure ν] {Φ : V ⧸ L.toAddSubgroup → ℂ}
+    (hΦ : ∀ x : V, Φ x = h.poincareKernel x x) :
+    ∫ q, Φ q ∂ν = 1 := by
+  set D := h.appellHumbertData
+  -- `Φ` is the Fourier series with coefficients `a l = χ (l)⁻¹ exp (-B (l, l) / 2)` in the
+  -- characters `D.torusChar l` of `V ⧸ L`
+  let a (l : L) : ℂ := (D.semichar l : ℂ)⁻¹ * exp (-(B l l / 2))
+  have hΦ_eq (q : V ⧸ L.toAddSubgroup) : Φ q = ∑' l, (D.torusChar l q : ℂ) • a l := by
+    induction q using QuotientAddGroup.induction_on with | H x => ?_
+    rw [hΦ, h.poincareKernel_self_eq_tsum]
+    exact tsum_congr fun l ↦ by rw [AppellHumbertData.torusChar_mk, smul_eq_mul, mul_comm]
+  have hmeas (l : L) : AEStronglyMeasurable (fun q ↦ (D.torusChar l q : ℂ)) ν := by
+    have hcont : Continuous fun x : V ↦ (Circle.exp (2 * π * D.riemannForm l x) : ℂ) := by fun_prop
+    exact (measurable_from_quotient.2 (by simpa [Function.comp_def] using hcont.measurable))
+      |>.aestronglyMeasurable
+  -- only the trivial character `l = 0` survives integration
+  simp_rw [hΦ_eq]
+  rw [← AddChar.tsum_eq_integral_tsum_smul ν hmeas
+    (by simpa [a, D] using h.isPositive.summable_norm_semichar_inv_mul_exp)
+    (fun l ↦ (h.isPositive.torusChar_eq_one_iff).trans Set.mem_singleton_iff.symm),
+    tsum_singleton]
+  simp [a]
 
 end TauCeti.IsHermitianAction
