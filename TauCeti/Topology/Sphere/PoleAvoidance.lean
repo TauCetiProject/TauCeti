@@ -61,6 +61,14 @@ theorem exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_hausdorffMeas
   exact not_lt.mp fun h => hball
     (Metric.mem_ball.mpr (by simpa only [dist_comm] using h)) hy
 
+omit [InnerProductSpace ℝ E] in
+private theorem hausdorffMeasure_eq_zero_of_dimH_lt {n : ℕ}
+    (s : Set E) (hdim : dimH s < n) : μH[n] s = 0 := by
+  have h := hausdorffMeasure_of_dimH_lt (s := s) (d := (n : ℝ≥0))
+    (by simpa using hdim)
+  rw [NNReal.coe_natCast] at h
+  exact h
+
 end MeasureZero
 
 /-- A set of Hausdorff dimension less than `n`, in a space of dimension `n + 1`,
@@ -71,7 +79,7 @@ theorem exists_mem_sphere_notMem_of_dimH_lt {n : ℕ}
     ∃ p ∈ sphere (0 : E) 1, p ∉ s := by
   borelize E
   exact exists_mem_sphere_notMem_of_hausdorffMeasure_eq_zero s hE
-    (hausdorffMeasure_of_dimH_lt (s := s) (d := n) (by simpa using hdim))
+    (hausdorffMeasure_eq_zero_of_dimH_lt s hdim)
 
 /-- A closed set of Hausdorff dimension less than `n`, in a space of dimension `n + 1`,
 admits a unit sphere point at a uniformly positive distance from every point of the set. -/
@@ -81,6 +89,6 @@ theorem exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_dimH_lt {n : 
     ∃ p ∈ sphere (0 : E) 1, ∃ ε > 0, ∀ y ∈ s, ε ≤ dist p y := by
   borelize E
   exact exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_hausdorffMeasure_eq_zero s hs hE
-    (hausdorffMeasure_of_dimH_lt (s := s) (d := n) (by simpa using hdim))
+    (hausdorffMeasure_eq_zero_of_dimH_lt s hdim)
 
 end TauCeti
