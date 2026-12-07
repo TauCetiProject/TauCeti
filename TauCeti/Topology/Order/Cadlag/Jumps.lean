@@ -1,0 +1,208 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Sequences
+public import TauCeti.Topology.Order.Cadlag.OscillationExit
+import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Order.OrderIsoNat
+
+/-!
+# Partitions, jumps and relative compactness of càdlàg paths
+
+This file proves the basic finiteness and compactness properties of a càdlàg function `f`, the
+facts that make the Skorokhod space of càdlàg paths workable.
+
+* `IsCadlag.exists_partition_dist_lt`: for every `ε > 0` and horizon `T`, there is a partition
+  `⊥ = t₀ < t₁ < ⋯ < tᵥ = T` such that any two values of `f` on each half-open interval
+  `[tᵢ, tᵢ₊₁)` lie at distance less than `ε` (Billingsley's Lemma 1 of §12).
+* `IsCadlag.finite_setOf_dist_leftLim_gt`: before any horizon `T`, only finitely many times
+  carry a jump `dist (f.leftLim t) (f t)` larger than a given `ε > 0`;
+  `IsCadlag.countable_setOf_dist_leftLim_pos`: the jump times form a countable set.
+* `IsCadlag.tendsto_subseq`: along any sequence of times in a compact set, the values of `f`
+  have a subsequence converging to a value `f σ` or a left limit `f.leftLim σ` at a time `σ` of
+  that set. Consequently the closure of the image of a compact set consists of values and left
+  limits (`IsCadlag.closure_image_subset`) and is compact (`IsCadlag.isCompact_closure_image`).
+
+The jump statements take the time domain to be a conditionally complete linear order with a
+bottom element, such as `ℝ≥0`, and read off the jumps from the iterated oscillation exit times
+`TauCeti.oscillationExit`: a jump of size at least `2ε` can only occur at an `ε`-oscillation
+exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`).
+
+## References
+
+* P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999, §12,
+  Lemma 1 and the discussion following it, p. 122.
+* S. N. Ethier and T. G. Kurtz, *Markov Processes: Characterization and Convergence*, Wiley,
+  1986, Chapter 3, Lemma 5.1.
+-/
+
+public section
+
+open Filter Function Set
+open scoped Topology
+
+namespace IsCadlag
+
+section Jumps
+
+variable {X E : Type*} [ConditionallyCompleteLinearOrderBot X] [TopologicalSpace X]
+  [OrderTopology X] [PseudoMetricSpace E] {f : X → E}
+
+/-- A time at which a càdlàg path jumps by at least `2ε` (`ε > 0`) is one of its iterated
+`ε`-oscillation exit times. -/
+theorem exists_oscillationExit_eq_of_two_mul_le_dist_leftLim (hf : IsCadlag f) {ε : ℝ}
+    (hε : 0 < ε) {t : X} (ht : 2 * ε ≤ dist (f.leftLim t) (f t)) :
+    ∃ n, TauCeti.oscillationExit f ε n = t := by
+  obtain ⟨n, hle, hlt⟩ := hf.exists_mem_Ico_oscillationExit hε t
+  refine ⟨n, (eq_or_lt_of_le hle).resolve_right fun hlt' ↦ ?_⟩
+  rw [TauCeti.oscillationExit_succ] at hlt
+  have hleft := TauCeti.dist_leftLim_lt_of_lt_oscillationExitAfter hlt' hlt
+  have hval := TauCeti.dist_lt_of_lt_oscillationExitAfter hε hle hlt
+  have := dist_triangle_right (f.leftLim t) (f t) (f (TauCeti.oscillationExit f ε n).untopA)
+  linarith
+
+/-- **Billingsley's partition lemma.** For `ε > 0` and every horizon `T`, a càdlàg path admits a
+partition `⊥ = p 0 < p 1 < ⋯ < p v = T` such that on each half-open interval `[p i, p (i + 1))`
+any two values of the path lie at distance less than `ε`. -/
+theorem exists_partition_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (T : X) :
+    ∃ (v : ℕ) (p : Fin (v + 1) → X), p 0 = ⊥ ∧ p (Fin.last v) = T ∧ StrictMono p ∧
+      ∀ i : Fin v, ∀ s ∈ Ico (p i.castSucc) (p i.succ), ∀ r ∈ Ico (p i.castSucc) (p i.succ),
+        dist (f s) (f r) < ε := by
+  classical
+  -- The partition consists of the `ε / 2`-oscillation exit times before `T`, followed by `T`.
+  set τ := TauCeti.oscillationExit f (ε / 2) with hτ
+  have hex : ∃ n, (T : WithTop X) ≤ τ n :=
+    (hf.eventually_lt_oscillationExit (half_pos hε) T).exists.imp fun _ h ↦ h.le
+  set v := Nat.find hex
+  have hτT : ∀ n < v, τ n < T := fun n hn ↦ not_le.1 (Nat.find_min hex hn)
+  let q : ℕ → X := fun n ↦ min ((τ n).untopD T) T
+  have hq (n : ℕ) : (q n : WithTop X) = min (τ n) T := by
+    cases h : τ n <;> simp [q, h]
+  have hq_lt {n : ℕ} (hn : n < v) : (q n : WithTop X) = τ n := by
+    rw [hq, min_eq_left (hτT n hn).le]
+  have hτ_succ (n : ℕ) : τ (n + 1) = TauCeti.oscillationExitAfter f (ε / 2) (τ n) :=
+    TauCeti.oscillationExit_succ f (ε / 2) n
+  refine ⟨v, fun i ↦ q i, ?_, ?_, ?_, fun i s hs r hr ↦ ?_⟩
+  · dsimp only
+    rw [← WithTop.coe_eq_coe, Fin.val_zero, hq, hτ, TauCeti.oscillationExit_zero]
+    exact min_eq_left (WithTop.coe_le_coe.2 bot_le)
+  · dsimp only
+    rw [← WithTop.coe_eq_coe, Fin.val_last, hq]
+    exact min_eq_right (Nat.find_spec hex)
+  · refine Fin.strictMono_iff_lt_succ.2 fun i ↦ ?_
+    rw [← WithTop.coe_lt_coe, Fin.val_succ, Fin.val_castSucc, hq_lt i.isLt, hq, hτ_succ]
+    exact lt_min (hf.lt_oscillationExitAfter (half_pos hε) (hτT i i.isLt).ne_top) (hτT i i.isLt)
+  -- On `[p i, p (i + 1)) ⊆ [τ i, τ (i + 1))`, values stay within `ε / 2` of `f (τ i)`.
+  simp only [Fin.val_succ, Fin.val_castSucc] at hs hr
+  have hupper : ((q (i + 1) : X) : WithTop X) ≤ TauCeti.oscillationExitAfter f (ε / 2) (τ i) := by
+    rw [hq, ← hτ_succ]
+    exact min_le_left _ _
+  have hdist {s : X} (hs : s ∈ Ico (q i) (q (i + 1))) : dist (f s) (f (τ i).untopA) < ε / 2 := by
+    refine TauCeti.dist_lt_of_lt_oscillationExitAfter (half_pos hε) ?_
+      ((WithTop.coe_lt_coe.2 hs.2).trans_le hupper)
+    rw [← hq_lt i.isLt]
+    exact WithTop.coe_le_coe.2 hs.1
+  have := dist_triangle_right (f s) (f r) (f (τ i).untopA)
+  linarith [hdist hs, hdist hr]
+
+/-- Before any horizon `T`, a càdlàg path has only finitely many jumps larger than `ε > 0`. -/
+theorem finite_setOf_dist_leftLim_gt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (T : X) :
+    {t | t ≤ T ∧ ε < dist (f.leftLim t) (f t)}.Finite := by
+  obtain ⟨N, hN⟩ := (hf.eventually_lt_oscillationExit (half_pos hε) T).exists_forall_of_atTop
+  refine ((finite_Iio N).image fun n ↦ (TauCeti.oscillationExit f (ε / 2) n).untopA).subset ?_
+  rintro t ⟨htT, ht⟩
+  obtain ⟨n, hn⟩ := hf.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim (t := t)
+    (half_pos hε) (by linarith)
+  refine ⟨n, mem_Iio.2 (not_le.1 fun hNn ↦ ?_), by
+    simp only [hn, WithTop.untopA, WithTop.untopD_coe]⟩
+  have hTt := hN n hNn
+  rw [hn, WithTop.coe_lt_coe] at hTt
+  exact not_le.2 hTt htT
+
+/-- A càdlàg path has at most countably many jump times. -/
+theorem countable_setOf_dist_leftLim_pos (hf : IsCadlag f) :
+    {t | 0 < dist (f.leftLim t) (f t)}.Countable := by
+  refine (countable_iUnion fun k : ℕ ↦ countable_range fun n ↦
+    (TauCeti.oscillationExit f (1 / ((k : ℝ) + 1)) n).untopA).mono
+      fun t (ht : 0 < dist (f.leftLim t) (f t)) ↦ ?_
+  obtain ⟨k, hk⟩ := exists_nat_one_div_lt (half_pos ht)
+  obtain ⟨n, hn⟩ := hf.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim (t := t)
+    (ε := 1 / ((k : ℝ) + 1)) Nat.one_div_pos_of_nat (by linarith)
+  exact mem_iUnion.2 ⟨k, n, by simp only [hn, WithTop.untopA, WithTop.untopD_coe]⟩
+
+end Jumps
+
+section Compact
+
+variable {X E : Type*} [ConditionallyCompleteLinearOrder X] [TopologicalSpace X]
+  [OrderTopology X] {f : X → E} {s : Set X}
+
+/-- **Bolzano–Weierstrass for càdlàg functions.** Along any sequence of times in a compact set
+`s`, the values of a càdlàg function have a subsequence converging either to the left limit
+`f.leftLim σ` or to the value `f σ` at some time `σ ∈ s`. -/
+theorem tendsto_subseq [TopologicalSpace E] (hf : IsCadlag f) (hs : IsCompact s) {t : ℕ → X}
+    (ht : ∀ n, t n ∈ s) :
+    ∃ σ ∈ s, ∃ φ : ℕ → ℕ, StrictMono φ ∧
+      (Tendsto (f ∘ t ∘ φ) atTop (𝓝 (f.leftLim σ)) ∨ Tendsto (f ∘ t ∘ φ) atTop (𝓝 (f σ))) := by
+  have hrange (g : ℕ → ℕ) : range (t ∘ g) ⊆ s := range_subset_iff.2 fun n ↦ ht (g n)
+  have hmem (g : ℕ → ℕ) {σ : X} (h : Tendsto (t ∘ g) atTop (𝓝 σ)) : σ ∈ s :=
+    hs.isClosed.mem_of_tendsto h (Eventually.of_forall fun n ↦ ht (g n))
+  obtain ⟨g, hg | hg⟩ := exists_increasing_or_nonincreasing_subseq (· < ·) t
+  · -- A strictly increasing subsequence approaches its supremum from the left.
+    have hmono : StrictMono (t ∘ g) := strictMono_nat_of_lt_succ fun n ↦ hg _ _ n.lt_succ_self
+    have hbdd : BddAbove (range (t ∘ g)) := hs.bddAbove.mono (hrange g)
+    have hlim := tendsto_atTop_ciSup hmono.monotone hbdd
+    have hlt (n : ℕ) : (t ∘ g) n < ⨆ k, (t ∘ g) k :=
+      (hmono n.lt_succ_self).trans_le (le_ciSup hbdd _)
+    exact ⟨_, hmem g hlim, g, g.strictMono, Or.inl <| (hf.tendsto_nhdsLT_leftLim _).comp <|
+      tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hlim (Eventually.of_forall hlt)⟩
+  · -- A nonincreasing subsequence approaches its infimum from the right.
+    have hanti : Antitone (t ∘ g) :=
+      antitone_nat_of_succ_le fun n ↦ not_lt.1 (hg _ _ n.lt_succ_self)
+    have hbdd : BddBelow (range (t ∘ g)) := hs.bddBelow.mono (hrange g)
+    have hlim := tendsto_atTop_ciInf hanti hbdd
+    have hright := isRightContinuous_iff_continuousWithinAt_Ici.1 hf.isRightContinuous
+    exact ⟨_, hmem g hlim, g, g.strictMono, Or.inr <| (hright _).tendsto.comp <|
+      tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hlim
+        (Eventually.of_forall fun n ↦ mem_Ici.2 (ciInf_le hbdd n))⟩
+
+/-- Every point in the closure of the image of a compact set `s` under a càdlàg function is a
+value `f σ` or a left limit `f.leftLim σ` at some time `σ ∈ s`. -/
+theorem closure_image_subset [TopologicalSpace E] [T2Space E] [FrechetUrysohnSpace E]
+    (hf : IsCadlag f) (hs : IsCompact s) : closure (f '' s) ⊆ f '' s ∪ f.leftLim '' s := by
+  intro a ha
+  obtain ⟨y, hy, hya⟩ := mem_closure_iff_seq_limit.1 ha
+  choose t ht hty using hy
+  obtain ⟨σ, hσ, φ, hφ, hlim⟩ := hf.tendsto_subseq hs ht
+  have hya' : Tendsto (f ∘ t ∘ φ) atTop (𝓝 a) := by
+    have hft : f ∘ t = y := funext hty
+    rw [← comp_assoc, hft]
+    exact hya.comp hφ.tendsto_atTop
+  rcases hlim with hlim | hlim
+  · exact Or.inr ⟨σ, hσ, tendsto_nhds_unique hlim hya'⟩
+  · exact Or.inl ⟨σ, hσ, tendsto_nhds_unique hlim hya'⟩
+
+/-- The image of a compact set under a càdlàg function into a pseudometric space has compact
+closure. -/
+theorem isCompact_closure_image [PseudoMetricSpace E] (hf : IsCadlag f) (hs : IsCompact s) :
+    IsCompact (closure (f '' s)) := by
+  refine IsSeqCompact.isCompact fun y hy ↦ ?_
+  -- Approximate each `y n` by a value `f (t n)` with `t n ∈ s`, up to `1 / (n + 1)`.
+  have (n : ℕ) : ∃ t ∈ s, dist (f t) (y n) < 1 / ((n : ℝ) + 1) := by
+    obtain ⟨_, ⟨t, ht, rfl⟩, hd⟩ := Metric.mem_closure_iff.1 (hy n) _ Nat.one_div_pos_of_nat
+    exact ⟨t, ht, dist_comm (y n) (f t) ▸ hd⟩
+  choose t ht hdist using this
+  obtain ⟨σ, -, φ, hφ, hlim⟩ := hf.tendsto_subseq hs ht
+  obtain ⟨a, ha⟩ : ∃ a, Tendsto (f ∘ t ∘ φ) atTop (𝓝 a) := hlim.elim (⟨_, ·⟩) (⟨_, ·⟩)
+  refine ⟨a, mem_closure_of_tendsto ha (Eventually.of_forall fun n ↦
+    mem_image_of_mem f (ht (φ n))), φ, hφ, ha.congr_dist ?_⟩
+  exact squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ (hdist (φ n)).le)
+    (tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ.tendsto_atTop)
+
+end Compact
+
+end IsCadlag
