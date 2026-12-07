@@ -29,9 +29,9 @@ them (`ContinuousLinearMap.IsFredholm.exists_le_isTopCompl_rightInverse_coprod_o
 being finite-dimensional, it vanishes on one common `s i`
 (`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_antitone`); for the sets
 where a measurable height exceeds `i`, the stabilizer vanishes beyond a common height
-(`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_lt`). The last step
-is `Submodule.FG.exists_forall_ae_eq_zero_of_antitone`, for every finitely generated space of `Lᵖ`
-sections, each vanishing on some `s i`. Both steps use the submodule
+(`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_measurable`). The last
+step is `Submodule.FG.exists_forall_ae_eq_zero_of_antitone`, for every finitely generated space of
+`Lᵖ` sections, each vanishing on some `s i`. Both steps use the submodule
 `MeasureTheory.Lp.vanishingOn 𝕜 F p μ s` of the sections vanishing almost everywhere on `s`.
 
 ## References
@@ -87,8 +87,8 @@ height along the ends of a domain. For `p ≠ ∞`, a Fredholm operator `D` from
 finite-dimensional and isomorphic to the cokernel of `D`, whose sections all vanish where `f`
 exceeds a common value `T`. The stabilized operator `(ξ, σ) ↦ D ξ + σ` has a bounded linear right
 inverse `Q`. -/
-theorem IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_lt {f : α → ℝ} (hf : Measurable f)
-    {D : E →L[𝕜] Lp F p μ} (hD : D.IsFredholm) (hp : p ≠ ∞) :
+theorem IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_measurable {f : α → ℝ}
+    (hf : Measurable f) {D : E →L[𝕜] Lp F p μ} (hD : D.IsFredholm) (hp : p ≠ ∞) :
     ∃ S : Submodule 𝕜 (Lp F p μ), S.IsTopCompl D.range ∧ FiniteDimensional 𝕜 S ∧
       (∃ T : ℝ, ∀ η ∈ S, ∀ᵐ x ∂μ, T < f x → η x = 0) ∧
       ∃ Q : Lp F p μ →L[𝕜] E × S,

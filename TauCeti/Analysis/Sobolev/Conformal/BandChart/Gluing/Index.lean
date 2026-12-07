@@ -59,7 +59,7 @@ satisfy `r √ρ ≥ 1`.
   (`TauCeti.ConformalBandChart.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective`).
 * **The index.** If `D` and `D_N` are Fredholm, they have stabilizers as above, complements of their
   ranges vanishing beyond a common height
-  (`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_lt`,
+  (`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_measurable`,
   `ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero`), which stabilize the glued
   operators with uniformly bounded right inverses (in the namespace `TauCeti.ConformalBandChart`,
   `exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm`, from
@@ -477,7 +477,8 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isF
   -- Stabilizers complementing the ranges, vanishing beyond a common height on `U` and for `s`
   -- below a common height on the cylinder.
   obtain ⟨S₁, hc₁, hS₁, ⟨T₁, hT₁⟩, Q₁, hQ₁⟩ :=
-    hD.exists_isTopCompl_forall_ae_eq_zero_of_lt Φ.measurable_bandCoord.fst ENNReal.ofNat_ne_top
+    hD.exists_isTopCompl_forall_ae_eq_zero_of_measurable Φ.measurable_bandCoord.fst
+      ENNReal.ofNat_ne_top
   obtain ⟨S₂, hc₂, hS₂, ⟨T₂, hT₂⟩, Q₂, hQ₂⟩ :=
     hDN.exists_isTopCompl_forall_ae_eq_zero ENNReal.ofNat_ne_top
   have hι₁ (σ : S₁) : ∀ᵐ z ∂(volume.restrict U),
