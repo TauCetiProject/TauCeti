@@ -46,9 +46,7 @@ graphs of `s θ` are graphs of diffeomorphisms depending smoothly on `s`
 (`Diffeomorph.eventually_exists_symm_section_eq_graph`), and a path in a smooth family of
 diffeomorphisms is a diffeotopy (`TauCeti.Diffeotopy.exists_apply_eq_of_contMDiff`). So for `c`
 near `0`, the path of graphs of `t c θ` is a path of symplectomorphisms with flux `-c [θ]`
-(`Diffeomorph.eventually_exists_diffeotopy_flux_eq_neg`). Read with `θ = θ_h`, the one-form of a
-symplectomorphism `h` near the identity, and the chart coordinate `η_h = -θ_h`, the path of graphs
-of `t θ_h` has flux `[η_h]`.
+(`Diffeomorph.eventually_exists_diffeotopy_flux_eq_neg`).
 
 ## Main results
 
