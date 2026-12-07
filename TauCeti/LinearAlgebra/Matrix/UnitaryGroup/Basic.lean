@@ -57,6 +57,9 @@ and the phase ambiguity for complex unitary frames in Anderson, Guionnet and Zei
 `src/Lib/GaloisRep/BaseChange/CongruenceLevelMatching.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) (commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
+`Matrix.star_dvd_sub_one_apply_of_mem_unitary` is adapted from TauCetiProject/TauCeti#48928 by
+sqrt-of-2, after `New.Grading.inclXFin_mem_stdLevel` in
+`grh/src/New/UpperBound/Seesaw/GluedLevel.lean` of grh-lean (revision `72fead1`).
 -/
 
 public section
@@ -86,16 +89,17 @@ theorem mem_unitary_iff_conjTranspose {R n : Type*} [Semiring R] [StarRing R]
   rw [Unitary.mem_iff, star_eq_conjTranspose]
 
 /-- If the row `k` of a unitary matrix `H` is congruent to the row of `1` modulo `p`, then its
-column `k` is congruent to the column of `1` modulo `star p`: `H - 1 = H * (1 - Hᴴ)`, and the
-column `k` of `1 - Hᴴ` is the conjugate of the row `k` of `1 - H`. -/
+column `k` is congruent to the column of `1` modulo `star p`. -/
 theorem star_dvd_sub_one_apply_of_mem_unitary {R n : Type*} [CommRing R] [StarRing R]
     [Fintype n] [DecidableEq n] {H : Matrix n n R} (hH : H ∈ unitary (Matrix n n R)) {p : R}
     {k : n} (hrow : ∀ j, p ∣ (H - 1) k j) (i : n) : star p ∣ (H - 1) i k := by
+  -- The column `k` of `1 - Hᴴ` is minus the conjugate of the row `k` of `H - 1`.
   have hcol (j : n) : star p ∣ (1 - Hᴴ) j k := by
+    have h : (1 - Hᴴ) j k = -star ((H - 1) k j) := by
+      simp [Matrix.one_apply, eq_comm, apply_ite star]
     obtain ⟨c, hc⟩ := hrow j
-    rw [← conjTranspose_one, ← conjTranspose_sub, conjTranspose_apply, ← neg_sub,
-      Matrix.neg_apply, hc, ← mul_neg, star_mul, mul_comm]
-    exact dvd_mul_right _ _
+    rw [h, hc, star_mul]
+    exact (dvd_mul_left _ _).neg_right
   have he : H * (1 - Hᴴ) = H - 1 := by
     rw [mul_sub, mul_one, ← star_eq_conjTranspose, mem_unitaryGroup_iff.mp hH]
   rw [← he, Matrix.mul_apply]

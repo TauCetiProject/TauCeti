@@ -22,9 +22,11 @@ is unimodular over any commutative ring for arbitrary `N`.
 
 The reindexing `reindex_gradedGram_oddGlued` uses `TauCeti.gradedGram_eq_submatrix_splitGram` to
 express the original form in the split index layout, and
-`reindex_fromBlocks_oddGluedIndexEquiv` does the same for the extension of a matrix on
-`X ⊕ Unit` by the identity on the string, which is how such extensions act in the glued basis
-(after `New.Grading.inclXFin_mem_stdLevel` in `grh/src/New/UpperBound/Seesaw/GluedLevel.lean`).
+`reindex_fromBlocks_oddGluedIndexEquiv` writes the extension of a matrix on `X ⊕ Unit` by the
+identity on the string in the same layout, the first step towards its matrix in the odd glued
+basis. It follows `New.Grading.inclXFin_mem_stdLevel` in
+`grh/src/New/UpperBound/Seesaw/GluedLevel.lean`, as adapted in TauCetiProject/TauCeti#48928 by
+sqrt-of-2.
 The calculation follows `New.gradedLatticeBasis`, `New.Seesaw.gluedGram`,
 `New.Seesaw.gram_gradedLatticeBasis_eq_gluedGram`, `New.Seesaw.gluedGram_mul_eq_one`,
 and `New.Seesaw.isUnimodular_gradedLatticeBasis_gram` in
@@ -126,8 +128,9 @@ theorem reindex_gradedGram_oddGlued [Zero R] [One R] [Neg R] [DecidableEq X]
     split_ifs <;> simp [Matrix.one_apply, Fin.ext_iff] <;> lia
 
 /-- Reindexed into the odd gluing layout, the extension of `H` by the identity on the string
-is the identity outside the two-coordinate block. On that block it keeps the column and row of
-the last definite vector at slot `1` and is the identity at the middle string vector, slot `0`. -/
+is the identity on the two outer `Fin r` string blocks. On the middle block `X ⊕ Fin 2` it is
+`H`, with the last definite vector moved to slot `1`, and slot `0` (the middle string vector)
+is a unit coordinate vector. -/
 theorem reindex_fromBlocks_oddGluedIndexEquiv [Zero R] [One R] (r : ℕ)
     (H : Matrix (X ⊕ Unit) (X ⊕ Unit) R) :
     reindex (oddGluedIndexEquiv X r) (oddGluedIndexEquiv X r) (fromBlocks H 0 0 1) =
@@ -142,9 +145,9 @@ theorem reindex_fromBlocks_oddGluedIndexEquiv [Zero R] [One R] (r : ℕ)
       oddGluedIndexEquiv_symm_inl, oddGluedIndexEquiv_symm_inr_inl_inl,
       oddGluedIndexEquiv_symm_inr_inl_inr_zero, oddGluedIndexEquiv_symm_inr_inl_inr_one,
       oddGluedIndexEquiv_symm_inr_inr, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
-      fromBlocks_apply₂₁, fromBlocks_apply₂₂, Matrix.zero_apply, Matrix.one_apply, of_apply] <;>
-      try rfl
-  all_goals simp only [Fin.ext_iff]
+      fromBlocks_apply₂₁, fromBlocks_apply₂₂, Matrix.zero_apply, Matrix.one_apply, of_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Fin.ext_iff, ite_true]
+  -- The remaining goals compare positions on the string, which `omega` decides.
   all_goals split_ifs <;> first | rfl | omega
 
 section

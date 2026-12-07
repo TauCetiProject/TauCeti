@@ -25,7 +25,8 @@ grh-lean (<https://github.com/lsernau/grh-lean>, revision `72fead1`, Apache 2.0,
 copyright 2026 Anthropic, PBC). It uses the diagonal basis change
 `TauCeti.diagGL` and the reversal pairing of `TauCeti.gradedGram`. The commutation with
 extensions is the even case of `New.Grading.inclXFin_mem_stdLevel` in
-`grh/src/New/UpperBound/Seesaw/GluedLevel.lean` of the same revision.
+`grh/src/New/UpperBound/Seesaw/GluedLevel.lean` of the same revision, as adapted in
+TauCetiProject/TauCeti#48928 by sqrt-of-2.
 -/
 
 public section
