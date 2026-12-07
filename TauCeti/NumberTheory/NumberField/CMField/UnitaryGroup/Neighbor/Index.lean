@@ -105,19 +105,6 @@ theorem relIndexLattice_eq_one_iff {g : finiteAdelicUnitaryGroup E ι} :
 theorem relIndexLattice_one : relIndexLattice (1 : finiteAdelicUnitaryGroup E ι) = 1 :=
   relIndexLattice_eq_one_iff.2 (one_mem _)
 
-/-- An element `k` of the integral subgroup `K₀` (`TauCeti.integralAdelicUnitaryGroup`)
-maps `L` onto itself: the preimage of `L` under `k` is `L`. -/
-theorem comap_piIntegralAdeles_eq_of_mem {k : finiteAdelicUnitaryGroup E ι}
-    (hk : k ∈ integralAdelicUnitaryGroup E ι) :
-    (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
-        (((k : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom) =
-      FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι := by
-  ext a
-  rw [FiniteAdeleRing.mem_comap_piIntegralAdeles,
-    FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff
-      (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hk),
-    FiniteAdeleRing.mem_piIntegralAdeles]
-
 /-- The lattice index is invariant under left multiplication by `K₀`. -/
 theorem relIndexLattice_mul_left_of_mem {k : finiteAdelicUnitaryGroup E ι}
     (hk : k ∈ integralAdelicUnitaryGroup E ι) (g : finiteAdelicUnitaryGroup E ι) :
@@ -127,7 +114,8 @@ theorem relIndexLattice_mul_left_of_mem {k : finiteAdelicUnitaryGroup E ι}
   ext a
   simp only [AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply,
     Subgroup.coe_mul, Units.val_mul, ← Matrix.mulVec_mulVec]
-  exact SetLike.ext_iff.1 (comap_piIntegralAdeles_eq_of_mem hk) _
+  exact SetLike.ext_iff.1 (FiniteAdeleRing.comap_piIntegralAdeles_eq_of_mem_range_integralGL
+      (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hk)) _
 
 /-- The lattice index is invariant under right multiplication by `K₀`. -/
 theorem relIndexLattice_mul_right_of_mem {k : finiteAdelicUnitaryGroup E ι}
@@ -139,7 +127,8 @@ theorem relIndexLattice_mul_right_of_mem {k : finiteAdelicUnitaryGroup E ι}
     ⟨(((k⁻¹ : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ x, by
       simp [f, Matrix.mulVec_mulVec]⟩
   have hmap : L.map f = L :=
-    (congrArg (·.map f) (comap_piIntegralAdeles_eq_of_mem hk)).symm.trans
+    (congrArg (·.map f) (FiniteAdeleRing.comap_piIntegralAdeles_eq_of_mem_range_integralGL
+      (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hk))).symm.trans
       (AddSubgroup.map_comap_eq_self_of_surjective hf L)
   have hcomap : L.comap (((g * k : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) :
         Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom =
