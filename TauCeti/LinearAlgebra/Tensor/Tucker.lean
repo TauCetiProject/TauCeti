@@ -127,6 +127,7 @@ end SqDist
 
 /-- For tensors over a normed group, the squared Frobenius distance vanishes exactly on equal
 tensors. -/
+@[simp]
 theorem sqDist_eq_zero_iff {𝕜 : Type*} [NormedAddCommGroup 𝕜] {ι : Type*} [Fintype ι]
     [DecidableEq ι] {n : ι → ℕ} {T u : (∀ p, Fin (n p)) → 𝕜} : sqDist T u = 0 ↔ T = u := by
   rw [sqDist_def, sum_eq_zero_iff_of_nonneg fun _ _ ↦ by positivity, funext_iff]
