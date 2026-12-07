@@ -20,7 +20,7 @@ pro-zero, but it is enough for `r` to kill `lim A` and `lim¹ A`: multiplication
 factors through its image, a pro-zero tower, and pro-zero towers have vanishing `lim` and `lim¹`.
 
 Consequently, in a levelwise exact sequence of towers `K → A → B → C` whose error terms `K` and
-`C` are pro-`s`-torsion and pro-`r`-torsion, the map `lim A → lim B` has kernel killed by `r` and
+`C` are pro-`s`-torsion and pro-`r`-torsion, the map `lim A → lim B` has kernel killed by `s` and
 cokernel killed by `s * r`, and the map `lim¹ A → lim¹ B` has kernel killed by `s * r`. If moreover
 `B → C` is levelwise surjective, that is the sequence is `K → A → B → C → 0`, then the cokernel of
 `lim¹ A → lim¹ B` is killed by `r`. This is the form in which almost-pro-zero towers
