@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.Data.Matrix.Block
 
 /-!
 # The nullity theorem
@@ -40,12 +41,13 @@ variable {m n p q K : Type*} [Fintype m] [Fintype n] [Fintype q] [Field K]
 /-- If `N * M = 1`, then `x ↦ M₂₂ x` embeds the kernel of the corner `M₁₂` into the kernel of
 the complementary corner `N₁₂`, so the first kernel has dimension at most the second. -/
 theorem finrank_ker_toBlocks₁₂_le [DecidableEq p] [DecidableEq q]
-    {M : Matrix (m ⊕ n) (p ⊕ q) K} {N : Matrix (p ⊕ q) (m ⊕ n) K} (hNM : N * M = 1) :
+    (M : Matrix (m ⊕ n) (p ⊕ q) K) {N : Matrix (p ⊕ q) (m ⊕ n) K} (hNM : N * M = 1) :
     finrank K (LinearMap.ker M.toBlocks₁₂.mulVecLin) ≤
       finrank K (LinearMap.ker N.toBlocks₁₂.mulVecLin) := by
-  rw [← fromBlocks_toBlocks N, ← fromBlocks_toBlocks M, fromBlocks_multiply, ← fromBlocks_one,
-    fromBlocks_inj] at hNM
-  obtain ⟨-, h₁₂, -, h₂₂⟩ := hNM
+  have h₁₂ : N.toBlocks₁₁ * M.toBlocks₁₂ + N.toBlocks₁₂ * M.toBlocks₂₂ = 0 := by
+    rw [← toBlocks₁₂_mul, hNM, toBlocks₁₂_one]
+  have h₂₂ : N.toBlocks₂₁ * M.toBlocks₁₂ + N.toBlocks₂₂ * M.toBlocks₂₂ = 1 := by
+    rw [← toBlocks₂₂_mul, hNM, toBlocks₂₂_one]
   have hker {x : q → K} (hx : x ∈ LinearMap.ker M.toBlocks₁₂.mulVecLin) :
       M.toBlocks₁₂ *ᵥ x = 0 := by
     simpa only [LinearMap.mem_ker, mulVecLin_apply] using hx
@@ -68,11 +70,11 @@ theorem finrank_ker_toBlocks₁₂_le [DecidableEq p] [DecidableEq q]
 inverse to each other, the corner `M₁₂` (rows `m`, columns `q`) and the complementary corner
 `N₁₂` (rows `p`, columns `n`) have the same nullity: `rank M₁₂ + |n| = rank N₁₂ + |q|`. -/
 theorem rank_toBlocks₁₂_add_card [Fintype p] [DecidableEq m] [DecidableEq n] [DecidableEq p]
-    [DecidableEq q] {M : Matrix (m ⊕ n) (p ⊕ q) K} {N : Matrix (p ⊕ q) (m ⊕ n) K}
+    [DecidableEq q] (M : Matrix (m ⊕ n) (p ⊕ q) K) {N : Matrix (p ⊕ q) (m ⊕ n) K}
     (hMN : M * N = 1) (hNM : N * M = 1) :
     M.toBlocks₁₂.rank + Fintype.card n = N.toBlocks₁₂.rank + Fintype.card q := by
-  have h₁ := finrank_ker_toBlocks₁₂_le hNM
-  have h₂ := finrank_ker_toBlocks₁₂_le hMN
+  have h₁ := finrank_ker_toBlocks₁₂_le M hNM
+  have h₂ := finrank_ker_toBlocks₁₂_le N hMN
   rw [finrank_ker_mulVecLin, finrank_ker_mulVecLin] at h₁ h₂
   have := M.toBlocks₁₂.rank_le_card_width
   have := N.toBlocks₁₂.rank_le_card_width
