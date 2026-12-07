@@ -55,7 +55,9 @@ theorem isTopologicallyNilpotent_jacobiMatrix_iff_posDef {𝕜 : Type*} [RCLike 
     {A : Matrix ι ι 𝕜} (hA : A.PosDef) :
     IsTopologicallyNilpotent (jacobiMatrix A) ↔ ((2 : 𝕜) • diagonal A.diag - A).PosDef := by
   set D := diagonal A.diag
-  have hDp : D.PosDef := posDef_diagonal_iff.2 fun _ ↦ hA.diag_pos
+  have hDp : D.PosDef := posDef_diagonal_iff.2 fun i ↦ by
+    rw [diag_apply]
+    exact hA.diag_pos
   have hD : IsUnit D := hDp.isUnit
   have hDh : Dᴴ = D := hDp.isHermitian.eq
   have hJ : jacobiMatrix A = D⁻¹ * (D - A) := by
