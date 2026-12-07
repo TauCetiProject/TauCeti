@@ -32,7 +32,7 @@ close to `ε ‖x‖`, which a densely normed field provides (over `ℚ_p` the s
 
 ## Main results
 
-* `TauCeti.relativeCondition_of_norm_eq_zero`: the condition number is `0` when `‖F x‖ = 0`.
+* `TauCeti.relativeCondition_eq_zero_of_norm_eq_zero`: the condition number is `0` when `‖F x‖ = 0`.
 * `TauCeti.relativeCondition_zero_right`: the condition number at `x = 0` is `0`, since the ball
   `‖h‖ ≤ 0` contains only `h = 0`.
 * `TauCeti.relativeCondition_eq`: **Rice's formula**, `‖L‖ ‖x‖ / ‖F x‖`, with the convergence of
@@ -76,7 +76,7 @@ theorem relativeCondition_def [SeminormedAddCommGroup E] (F : E → G) (x : E) :
 
 /-- When `‖F x‖ = 0`, every relative change is the junk value `0` of a division by zero, and the
 relative condition number is `0`. -/
-theorem relativeCondition_of_norm_eq_zero [SeminormedAddCommGroup E] {F : E → G} {x : E}
+theorem relativeCondition_eq_zero_of_norm_eq_zero [SeminormedAddCommGroup E] {F : E → G} {x : E}
     (hx : ‖F x‖ = 0) : relativeCondition F x = 0 := by
   simp [relativeCondition_def, hx]
 
@@ -115,7 +115,7 @@ private theorem eventually_le_iSup_and_iSup_le (hF : HasFDerivAt F L x) {η : �
       exact zero_le
     -- a perturbation along which `‖L h‖` is almost `ε ‖x‖ ‖L‖`
     obtain ⟨h, hh, hLh⟩ :=
-      L.exists_norm_le_mul_lt_norm_apply (mul_pos hε hx) (sub_lt_self ‖L‖ (half_pos hη))
+      L.exists_norm_le_mul_lt_apply_of_lt_opNorm (mul_pos hε hx) (sub_lt_self ‖L‖ (half_pos hη))
     have htri := norm_sub_le (F (x + h) - F x) (F (x + h) - F x - L h)
     rw [sub_sub_cancel] at htri
     have h1 : η / 2 * ‖h‖ ≤ η / 2 * (ε * ‖x‖) := mul_le_mul_of_nonneg_left hh (by positivity)
