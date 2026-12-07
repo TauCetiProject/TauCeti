@@ -33,8 +33,11 @@ For `i` in an orbit of length `D = d(i)`, this exponent is
 divisor `d` of `d(i)` the exponent is not divisible by `(q ^ d(i) - 1) / (q ^ d - 1)`, that is,
 if the power of the fundamental character attached to each orbit has exact niveau `f d(i)`.
 
-The main result is that a presentation in the lowest alcove, `0 < μ_j a - μ_j b < p` for all
-`j` and all `a < b`, is good for every `s`. More generally it suffices that the entries of each
+The main result is that if `μ - η` lies in the lowest alcove `C₀`, with `η = (n - 1, …, 1, 0)`,
+that is, `0 < μ_j a - μ_j b < p` for all `j` and all `a < b`, then `(s, μ)` is good for every
+`s`. Equivalently, `(s, μ - η)` is a lowest-alcove presentation in the sense of BHHMS23,
+Definition 2.3.3 (its weight `μ - η` is `0`-deep), and goodness is asserted for the shifted pair
+`(s, μ)`. More generally it suffices that the entries of each
 `μ_j` are pairwise distinct with pairwise differences below `p` in absolute value. The proof
 writes the exponent of an orbit of length `D` as a base-`q` number `∑_{k < D} q ^ k ν(s_τ ^ k i)`
 whose digits `ν(x) = ∑_{r < f} p ^ r μ_r(s_r ⋯ s₁ x)` are pairwise distinct along the orbit and
@@ -59,7 +62,8 @@ a nonzero digit sequence with digit sum zero, which `q ^ D - 1` cannot divide.
   `q + 1`.
 * `TauCeti.TamePresentation.isGood_of_injective`: distinct entries with differences below `p`
   give a good pair.
-* `TauCeti.TamePresentation.isGood_of_lowestAlcove`: lowest-alcove presentations are good.
+* `TauCeti.TamePresentation.isGood_of_lowestAlcove`: if `μ - η` lies in the lowest alcove, then
+  `(s, μ)` is good.
 
 ## References
 
@@ -311,9 +315,12 @@ theorem isGood_of_injective {p : ℕ} (s : ZMod f → Perm (Fin n)) {μ : ZMod f
   rw [← Fin.sum_univ_eq_sum_range (fun k => (g (k + (D - d)) - g k) * q ^ k)] at hrot
   exact Int.not_dvd_sum_mul_pow_of_sum_eq_zero hc hs hc0 hrot
 
-/-- **Lowest-alcove presentations are good** (BHHMS23, Lemma 3.2.3). If
-`0 < μ_j a - μ_j b < p` for every `j` and all `a < b`, that is, `0 < ⟨μ_j, α^∨⟩ < p` for every
-positive root `α` of `GL_n`, then `(s, μ)` is good for every tuple `s` of permutations. -/
+/-- **Alcove presentations are good** (BHHMS23, Lemma 3.2.3). If `μ - η` lies in the lowest
+alcove `C₀`, with `η = (n - 1, …, 1, 0)`, that is, `0 < μ_j a - μ_j b < p` for every `j` and all
+`a < b`, or `0 < ⟨μ_j, α^∨⟩ < p` for every positive root `α` of `GL_n`, then `(s, μ)` is good for
+every tuple `s` of permutations. Equivalently, `(s, μ - η)` is a lowest-alcove presentation
+(BHHMS23, Definition 2.3.3: its weight `μ - η` is `0`-deep), and the conclusion concerns the
+shifted pair `(s, μ)`, not `(s, μ - η)`. -/
 theorem isGood_of_lowestAlcove {p : ℕ} (s : ZMod f → Perm (Fin n)) {μ : ZMod f → Fin n → ℤ}
     (hμ : ∀ j a b, a < b → 0 < μ j a - μ j b ∧ μ j a - μ j b < p) : IsGood p s μ := by
   have key : ∀ j a b, a ≠ b → μ j a ≠ μ j b ∧ |μ j a - μ j b| < p := by
