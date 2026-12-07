@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.MilnorK.Grading
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Data.DFinsupp.Basic
-import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Support
 
 /-!
 # The Bass–Tate exact sequence for a rational function field
@@ -29,7 +28,8 @@ summands. The sequence is split by the leading-coefficient specialization
 Every rational function has nonzero order at only finitely many finite places, and `∂_π` kills the
 symbols whose entries are units at `π`, so every class has nonzero residue at only finitely many
 `π`. This makes the residues into one map to the direct sum
-(`TauCeti.MilnorK.ratFuncTotalResidue`).
+(`TauCeti.MilnorK.ratFuncTotalResidue`), well defined by
+`TauCeti.MilnorK.finite_setOf_ratFuncResidue_ne_zero`.
 
 Exactness is Milnor's induction along the polynomial filtration `L_d` of `K_{n+1}ᴹ(F(t))`
 (`TauCeti.MilnorK.polynomialFiltration`), which exhausts `K_{n+1}ᴹ(F(t))` and starts with the image
@@ -41,8 +41,8 @@ and hence lies in `L_0`; and the summand of a polynomial `π` of degree `d + 1` 
 summands of smaller degree, by a lift to `L_{d+1}` of the section `h_π`.
 
 The residue at infinity vanishes on the image of `K_{n+1}ᴹ(F)`, so exactness makes it factor
-through the residues at the finite places; this is how the transfers of finite simple extensions
-of `F` are defined.
+through the residues at the finite places; this factorization is the standard way to define the
+transfers of finite simple extensions of `F`.
 
 ## Main definitions
 
@@ -53,8 +53,6 @@ of `F` are defined.
 
 ## Main results
 
-* `TauCeti.MilnorK.finite_setOf_ratFuncResidue_ne_zero`: every class of `K_*ᴹ(F(t))` has nonzero
-  residue at only finitely many monic irreducible polynomials.
 * `TauCeti.MilnorK.degreeMap_ratFunc_C_injective`,
   `TauCeti.MilnorK.exact_degreeMap_ratFunc_C_ratFuncTotalResidue` and
   `TauCeti.MilnorK.ratFuncTotalResidue_surjective`: **the Bass–Tate sequence is exact**.
@@ -80,27 +78,6 @@ open scoped DirectSum
 namespace TauCeti.MilnorK
 
 variable {F : Type*} [Field F]
-
-/-- **Finite support of the residues at the finite places of `F(t)`.** Every class of `K_*ᴹ(F(t))`
-has nonzero residue `∂_π` at only finitely many monic irreducible polynomials `π`. -/
-theorem finite_setOf_ratFuncResidue_ne_zero (x : MilnorK (RatFunc F)) :
-    {π : {π : F[X] // π.Monic ∧ Irreducible π} | ratFuncResidue F π.property.2 x ≠ 0}.Finite := by
-  induction x using induction_on_symbol with
-  | symbol l =>
-    refine (l.finite_toSet.biUnion fun f _ ↦
-      Place.finite_setOf_ord_adicOfIrreducible_ne_zero (f : RatFunc F)).subset fun π hπ ↦ ?_
-    by_contra h
-    simp only [Set.mem_iUnion, Set.mem_ofPred_eq, not_exists, not_not] at h
-    exact hπ (ratFuncResidue_symbol_of_forall_ord_eq_zero _ h)
-  | zero => simp
-  | add x y hx hy =>
-    refine (hx.union hy).subset fun π hπ ↦ ?_
-    by_contra h
-    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h hπ
-    exact hπ (by rw [map_add, h.1, h.2, add_zero])
-  | zsmul m x hx =>
-    refine hx.subset fun π hπ h ↦ hπ ?_
-    rw [map_zsmul, h, smul_zero]
 
 variable (F) in
 /-- **The residue map of the Bass–Tate sequence**
@@ -182,6 +159,12 @@ theorem exact_degreeMap_ratFunc_C_ratFuncTotalResidue (n : ℕ) :
     exact ratFuncResidue_eq_zero_of_mem_polynomialFiltration π.property.2
       π.property.2.natDegree_pos (by rw [hzero]; exact ⟨y, y.property, rfl⟩)
 
+/-- The residue map of the Bass–Tate sequence kills the image of `K_{n+1}ᴹ(F)`. -/
+@[simp]
+theorem ratFuncTotalResidue_degreeMap_ratFunc_C {n : ℕ} (y : degree F (n + 1)) :
+    ratFuncTotalResidue F n (degreeMap RatFunc.C (n + 1) y) = 0 :=
+  (exact_degreeMap_ratFunc_C_ratFuncTotalResidue n _).2 ⟨y, rfl⟩
+
 /-- The summand of a monic irreducible polynomial `π` of degree `d + 1` is hit modulo summands of
 smaller degree: a lift `x ∈ L_{d+1}` of `h_π y` has residue `y` at `π`, and residue `0` at every
 other monic irreducible polynomial of degree greater than `d`. -/
@@ -198,12 +181,11 @@ private theorem exists_ratFuncTotalResidue_eq {n d : ℕ}
     rw [← hzy, coe_polynomialFiltrationResidue_mk]
   refine ⟨⟨z, polynomialFiltration_le_degree _ _ hz⟩, Subtype.ext ?_, fun π' hne hπ' ↦
     Subtype.ext ?_⟩
-  · rw [coe_ratFuncTotalResidue_apply, h1 π (by omega), ← LinearMap.comp_apply,
-      polynomialFiltrationResidue_comp_polynomialFiltrationSection, LinearMap.id_apply]
-  · rw [coe_ratFuncTotalResidue_apply, h1 π' hπ', ← LinearMap.comp_apply,
+  · simp [h1 π (by omega), ← LinearMap.comp_apply,
+      polynomialFiltrationResidue_comp_polynomialFiltrationSection]
+  · simp [h1 π' hπ', ← LinearMap.comp_apply,
       polynomialFiltrationResidue_comp_polynomialFiltrationSection_of_ne π.property.1 hd
-        π'.property.1 π'.property.2 hπ' (fun h ↦ hne (Subtype.ext h).symm),
-      LinearMap.zero_apply, ZeroMemClass.coe_zero]
+        π'.property.1 π'.property.2 hπ' (fun h ↦ hne (Subtype.ext h).symm)]
 
 /-- **Surjectivity of the residue map of the Bass–Tate sequence**: every finite family of classes
 `y_π ∈ K_nᴹ(F[t]/(π))` is the family of residues of a class of `K_{n+1}ᴹ(F(t))`. -/
@@ -246,8 +228,7 @@ theorem ratFuncTotalResidue_surjective (n : ℕ) :
   | add w w' hw hw' => exact add_mem hw hw'
 
 variable (F) in
-/-- The leading-coefficient specialization `λ : K_{n+1}ᴹ(F(t)) → K_{n+1}ᴹ(F)` in degree
-`n + 1`. -/
+/-- The leading-coefficient specialization `λ : K_nᴹ(F(t)) → K_nᴹ(F)` in degree `n`. -/
 private def degreeLeadingCoeffSpecialization (n : ℕ) :
     degree (RatFunc F) n →ₗ[ℤ] degree F n :=
   (leadingCoeffSpecialization F).toIntAlgHom.toLinearMap.restrict fun _ hx ↦
@@ -263,16 +244,14 @@ private theorem bassTate_bijective (n : ℕ) :
   have hlc (y : degree F (n + 1)) :
       degreeLeadingCoeffSpecialization F (n + 1) (degreeMap RatFunc.C (n + 1) y) = y :=
     Subtype.ext (by simp [coe_degreeLeadingCoeffSpecialization_apply])
-  have hexact := exact_degreeMap_ratFunc_C_ratFuncTotalResidue (F := F) n
   refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun ⟨y, w⟩ ↦ ?_⟩
   · rw [LinearMap.prod_apply, Function.prod_apply, Prod.mk_eq_zero] at hx
-    obtain ⟨y, rfl⟩ := (hexact x).1 hx.2
+    obtain ⟨y, rfl⟩ := (exact_degreeMap_ratFunc_C_ratFuncTotalResidue n x).1 hx.2
     rw [hlc] at hx
     rw [hx.1, map_zero]
   · obtain ⟨x, rfl⟩ := ratFuncTotalResidue_surjective n w
     refine ⟨x + degreeMap RatFunc.C (n + 1) (y - degreeLeadingCoeffSpecialization F (n + 1) x), ?_⟩
-    rw [LinearMap.prod_apply, Function.prod_apply, map_add, map_add, hlc, add_sub_cancel,
-      (hexact _).2 ⟨_, rfl⟩, add_zero]
+    simp [hlc]
 
 variable (F) in
 /-- **The Bass–Tate sequence is split exact** (Weibel, Theorem III.7.4): the leading-coefficient
@@ -303,9 +282,6 @@ theorem bassTateEquiv_apply_snd {n : ℕ} (x : degree (RatFunc F) (n + 1)) :
 @[simp]
 theorem bassTateEquiv_degreeMap_ratFunc_C {n : ℕ} (y : degree F (n + 1)) :
     bassTateEquiv F n (degreeMap RatFunc.C (n + 1) y) = (y, 0) := by
-  refine Prod.ext (Subtype.ext ?_) ?_
-  · simp
-  · rw [bassTateEquiv_apply_snd]
-    exact (exact_degreeMap_ratFunc_C_ratFuncTotalResidue n _).2 ⟨y, rfl⟩
+  refine Prod.ext (Subtype.ext ?_) ?_ <;> simp
 
 end TauCeti.MilnorK
