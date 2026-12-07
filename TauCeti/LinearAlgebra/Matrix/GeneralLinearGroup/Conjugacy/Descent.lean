@@ -60,6 +60,7 @@ theorem nonempty_aeval_map_linearEquiv_fun (M : Matrix n n k₀) :
   let coordEquiv : (n → k') ≃ₗ[k₀] (Fin d → n → k₀) :=
     (LinearEquiv.piCongrRight fun _ : n ↦ b.equivFun).trans
       (Matrix.transposeLinearEquiv n (Fin d) k₀ k₀)
+  -- Defeq across `piCongrRight`, `transposeLinearEquiv`, and `Matrix` = `· → · → ·`.
   have hcoord_apply (v : n → k') (j : Fin d) (i : n) : coordEquiv v j i = b.equivFun (v i) j := rfl
   have hcoord (w : n → k') (j : Fin d) :
       coordEquiv ((M.map (algebraMap k₀ k')).mulVecLin w) j = M.mulVecLin (coordEquiv w j) := by
@@ -88,10 +89,15 @@ theorem exists_gl_mul_eq_mul_of_map {A B : Matrix n n k₀}
   let eP : (n → k') ≃ₗ[k₀] (n → k') :=
     (LinearMap.GeneralLinearGroup.generalLinearEquiv k' (n → k')
       (Matrix.GeneralLinearGroup.toLin P)).restrictScalars k₀
+  have heP (w : n → k') : eP w = (P : Matrix n n k') *ᵥ w := by
+    simp [eP]
   obtain ⟨eG⟩ := AEval'.nonempty_linearEquiv_iff
     (f := (A.map (algebraMap k₀ k')).mulVecLin.restrictScalars k₀)
     (g := (B.map (algebraMap k₀ k')).mulVecLin.restrictScalars k₀)
-    |>.mpr ⟨eP, fun v ↦ by simpa [eP, Matrix.mulVec_mulVec] using congrArg (· *ᵥ v) hPmul⟩
+    |>.mpr ⟨eP, fun v ↦ by
+      simp only [LinearMap.restrictScalars_apply, Matrix.mulVecLin_apply, heP,
+        Matrix.mulVec_mulVec]
+      exact congrArg (· *ᵥ v) hPmul⟩
   obtain ⟨e₁⟩ := nonempty_aeval_map_linearEquiv_fun (k' := k') A
   obtain ⟨e₂⟩ := nonempty_aeval_map_linearEquiv_fun (k' := k') B
   have : FiniteDimensional k₀ (AEval' A.mulVecLin) := (AEval'.of A.mulVecLin).finiteDimensional

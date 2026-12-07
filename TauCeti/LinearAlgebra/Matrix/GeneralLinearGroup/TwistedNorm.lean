@@ -29,8 +29,8 @@ Hilbert's Theorem 90 for `GL n`; it is the matrix case of
   `v ↦ c * σ(v)` are `v ↦ N_i(c) * σ^i(v)`.
 * `Matrix.GeneralLinearGroup.twistedNorm_diagGL_val`: the twisted norm of a diagonal matrix
   `diagGL u` has diagonal entries `∏ l ∈ Finset.range p, (σ ^ l) (u i)`.
-* `TauCeti.shintaniNorm`, `TauCeti.shintaniNorm_def`,
-  `TauCeti.inl_mul_inr_pow_orderOf_eq_shintaniNorm`, `TauCeti.shintaniNorm_twisted_conj`: the
+* `AlgEquiv.shintaniNorm`, `AlgEquiv.shintaniNorm_def`,
+  `AlgEquiv.inl_mul_inr_pow_orderOf_eq_shintaniNorm`, `AlgEquiv.shintaniNorm_twisted_conj`: the
   Shintani twisted norm `Nm_σ(δ)` for `σ ∈ Gal(k'/k)`, its realization as
   `(inl δ * inr σ) ^ orderOf σ` in `GL_n(k') ⋊ Gal(k'/k)`, and its covariance under `σ`-twisted
   conjugation.
@@ -125,7 +125,8 @@ theorem shintaniNorm_twisted_conj (σ : k' ≃ₐ[k] k') (g δ : GL n k') :
       (glMapMulAut n k' (k' ≃ₐ[k] k') σ ^ m) g := by
     induction m with
     | zero => rfl
-    | succ m ih => rw [Function.iterate_succ_apply', ih, pow_succ']; rfl
+    | succ m ih =>
+      rw [Function.iterate_succ_apply', ih, pow_succ', MulAut.mul_apply, MulEquiv.coe_toMonoidHom]
   have hpow : ((glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom^[orderOf σ]) g = g := by
     rw [hit, ← map_pow, pow_orderOf_eq_one, map_one, MulAut.one_apply]
   rw [shintaniNorm_def, shintaniNorm_def]

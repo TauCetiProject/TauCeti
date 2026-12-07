@@ -49,6 +49,9 @@ theorem piDirectSum_apply {A M ι s : Type*} [Semiring A] [AddCommMonoid M]
     ((DirectSum.linearEquivFunOnFintype A (Σ _ : ι, s) fun p ↦ F p.snd).apply_symm_apply
       (Sigma.uncurry ((piCongrRight fun _ : ι ↦
         d.trans (DirectSum.linearEquivFunOnFintype A s F)) f))) ⟨i, j⟩
-  exact h.trans rfl
+  simp only [piDirectSum, LinearEquiv.trans_apply, LinearEquiv.piCurry_symm_apply]
+  refine h.trans ?_
+  simp only [Sigma.uncurry, LinearEquiv.piCongrRight_apply, LinearEquiv.trans_apply,
+    DirectSum.linearEquivFunOnFintype_apply]
 
 end LinearEquiv

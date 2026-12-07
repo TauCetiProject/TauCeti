@@ -52,9 +52,9 @@ evaluation at `γ`, which is defined since `γ ^ N = 1`.
   extension `k'/k`, every non-identity `σ ∈ Gal(k'/k)` fixes precisely the image of `GL_n(k)`.
 * `TauCeti.fixedSubgroupGlMapMulAutEquiv`: when `σ : G` has fixed field `k₀`, the entrywise map
   identifies `GL n k₀` with the fixed subgroup of `glMapMulAut n L G σ`.
-* `TauCeti.exists_conj_pow_orderOf_eq_map`, `TauCeti.exists_isConj_map_shintaniNorm`: every
+* `AlgEquiv.exists_conj_pow_orderOf_eq_map`, `AlgEquiv.exists_isConj_map_shintaniNorm`: every
   element over `σ ∈ Gal(k'/k)` in `GL_n(k') ⋊ Gal(k'/k)` is `GL_n(k')`-conjugate to one whose
-  `orderOf σ`-th power lies in `GL_n(k₀)`; in particular `shintaniNorm σ δ` is conjugate in
+  `orderOf σ`-th power lies in `GL_n(k₀)`; in particular `σ.shintaniNorm δ` is conjugate in
   `GL_n(k')` to an element of `GL_n(k₀)`.
 
 ## References
