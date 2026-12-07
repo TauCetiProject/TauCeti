@@ -20,7 +20,8 @@ For a repeated-letter word, this is exactly the existing `LinearPMap.domainPow`.
 
 A common invariant submodule contains every successfully evaluated word value.
 Restriction to that submodule commutes with bundled word formation, including actual domains.
-If it is also contained in all generator domains, every word is defined on the submodule. No density, topology,
+If it is also contained in all generator domains, every word is defined on the submodule.
+No density, topology,
 or everywhere-defined extension of the generators is assumed. Invariance uses
 the existing `LinearPMap.IsInvariant` predicate.
 -/
@@ -363,7 +364,8 @@ theorem wordPMap_cons (S : I → E →ₗ.[R] E) (i : I) (w : List I) :
         (wordPMap_cons_apply_mem S i w) := by
   simpa only [List.singleton_append, wordPMap_singleton] using wordPMap_append S [i] w
 
-/-- A defined word value remains in a common invariant submodule, without total-domain assumptions. -/
+/-- A defined word value remains in a common invariant submodule,
+without total-domain assumptions. -/
 theorem applyWord_mem_of_eq_some {S : I → E →ₗ.[R] E} {D : Submodule R E}
     (hinv : ∀ i, (S i).IsInvariant D) {w : List I} {x y : E}
     (hxy : applyWord S w x = some y) (hx : x ∈ D) : y ∈ D := by
