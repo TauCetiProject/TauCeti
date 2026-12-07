@@ -72,6 +72,11 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 * `TauCeti.DualWeylModule.det_gramMatrix_eq_intCast` and
   `TauCeti.DualWeylModule.det_gramMatrix_ne_zero`: `det G` is the cast of the integer Gram
   determinant, and is nonzero in characteristic zero.
+* `TauCeti.DualWeylModule.gramMatrix_apply_highestWeight`,
+  `TauCeti.DualWeylModule.gramMatrix_highestWeight_apply`,
+  `TauCeti.DualWeylModule.col_gramMatrix_highestWeight`, and
+  `TauCeti.DualWeylModule.row_gramMatrix_highestWeight`: the highest-weight column and row of the
+  Weyl Gram matrix are the standard basis vector `Pi.single (BoundedSSYT.highestWeight μ hN) 1`.
 
 ## References
 
@@ -368,6 +373,69 @@ theorem isSymm_gramMatrix : (gramMatrix R N μ).IsSymm := by
 @[simp]
 theorem transpose_gramMatrix : (gramMatrix R N μ)ᵀ = gramMatrix R N μ :=
   isSymm_gramMatrix.eq
+
+/-- The highest-weight column of `gramMatrix R N μ` is the standard basis vector at
+`BoundedSSYT.highestWeight μ hN`, over every commutative ring `R`. -/
+@[simp]
+theorem gramMatrix_apply_highestWeight [DecidableEq (BoundedSSYT N μ)] (hN : μ.colLen 0 ≤ N)
+    (U : BoundedSSYT N μ) :
+    gramMatrix R N μ U (BoundedSSYT.highestWeight μ hN) =
+      if U = BoundedSSYT.highestWeight μ hN then 1 else 0 := by
+  suffices hℤ : gramMatrix ℤ N μ U (BoundedSSYT.highestWeight μ hN) =
+      if U = BoundedSSYT.highestWeight μ hN then 1 else 0 by
+    have hmap := congrArg (Int.castRingHom R) hℤ
+    simpa only [← gramMatrix_map (Int.castRingHom R), Matrix.map_apply,
+      apply_ite (Int.castRingHom R), map_one, map_zero] using hmap
+  have hℚ : gramMatrix ℚ N μ U (BoundedSSYT.highestWeight μ hN) =
+      if U = BoundedSSYT.highestWeight μ hN then 1 else 0 := by
+    let T₀ := BoundedSSYT.highestWeight μ hN
+    have hker (x : Matrix (Fin N) (Fin N) ℚ) :
+        weylKernel μ hN x (1 : Matrix (Fin N) (Fin N) ℚ) = evalVector μ hN x T₀ := by
+      rw [weylKernel_def, evalVector_apply, bideterminant_eq_prod_range ℚ (hK := le_rfl), map_prod,
+        ← Fin.prod_univ_eq_prod_range]
+      refine Finset.prod_congr rfl fun j _ ↦ ?_
+      rw [Matrix.transpose_one, Matrix.one_mul, eval_columnMinor]
+      congr 1; ext a b
+      simp only [Matrix.submatrix_apply]
+      congr 1
+      exact Fin.ext (val_ssytFilling_highestWeight μ hN _).symm
+    let d := gramMatrix ℚ N μ *ᵥ Pi.single T₀ 1 - Pi.single T₀ 1
+    have horth (x : Matrix (Fin N) (Fin N) ℚ) : evalVector μ hN x ⬝ᵥ d = 0 := by
+      simp only [d, dotProduct_sub, dotProduct_single, mul_one]
+      rw [← evalVector_one_eq_single_highestWeight (R := ℚ) hN,
+        ← weylKernel_eq_dotProduct_gramMatrix_mulVec, hker, sub_self]
+    have hd := eq_zero_of_dotProduct_evalVector_eq_zero hN (r := d)
+      (fun x ↦ by rw [dotProduct_comm]; exact horth x)
+    simpa [d, Matrix.mulVec_single, Pi.single_apply, sub_eq_zero] using congrFun hd U
+  rw [← gramMatrix_map (Int.castRingHom ℚ), Matrix.map_apply] at hℚ
+  exact Int.cast_injective (by simpa [apply_ite (Int.castRingHom ℚ)] using hℚ)
+
+/-- The highest-weight column of `gramMatrix R N μ` is the standard basis vector
+`Pi.single (BoundedSSYT.highestWeight μ hN) 1` over every commutative ring `R`. -/
+@[simp]
+theorem col_gramMatrix_highestWeight [DecidableEq (BoundedSSYT N μ)] (hN : μ.colLen 0 ≤ N) :
+    (gramMatrix R N μ).col (BoundedSSYT.highestWeight μ hN) =
+      Pi.single (BoundedSSYT.highestWeight μ hN) (1 : R) := by
+  ext U
+  simp [Matrix.col_apply, Pi.single_apply]
+
+/-- The highest-weight row of `gramMatrix R N μ` is the standard basis vector at
+`BoundedSSYT.highestWeight μ hN`, over every commutative ring `R`. -/
+@[simp]
+theorem gramMatrix_highestWeight_apply [DecidableEq (BoundedSSYT N μ)] (hN : μ.colLen 0 ≤ N)
+    (U : BoundedSSYT N μ) :
+    gramMatrix R N μ (BoundedSSYT.highestWeight μ hN) U =
+      if U = BoundedSSYT.highestWeight μ hN then 1 else 0 := by
+  rw [isSymm_gramMatrix.apply, gramMatrix_apply_highestWeight]
+
+/-- The highest-weight row of `gramMatrix R N μ` is the standard basis vector
+`Pi.single (BoundedSSYT.highestWeight μ hN) 1` over every commutative ring `R`. -/
+@[simp]
+theorem row_gramMatrix_highestWeight [DecidableEq (BoundedSSYT N μ)] (hN : μ.colLen 0 ≤ N) :
+    (gramMatrix R N μ).row (BoundedSSYT.highestWeight μ hN) =
+      Pi.single (BoundedSSYT.highestWeight μ hN) (1 : R) := by
+  ext U
+  simp [Matrix.row_apply, Pi.single_apply]
 
 end DualWeylModule
 
