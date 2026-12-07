@@ -126,6 +126,16 @@ theorem star_e₂ : star e₂ = e₁ := by
   rw [← star_e₁, star_star]
 
 @[simp]
+theorem e₁_mul_e₁ : e₁ * e₁ = e₁ := by
+  apply prodEquiv.injective
+  ext <;> simp
+
+@[simp]
+theorem e₂_mul_e₂ : e₂ * e₂ = e₂ := by
+  apply prodEquiv.injective
+  ext <;> simp
+
+@[simp]
 theorem e₁_mul_e₂ : e₁ * e₂ = 0 := by
   apply prodEquiv.injective
   ext <;> simp
@@ -147,6 +157,9 @@ theorem norm_e₂ : ‖e₂‖ = 1 := by
   simp [norm_eq_max]
 
 theorem e₁_ne_zero : e₁ ≠ 0 :=
+  norm_ne_zero_iff.1 (by simp)
+
+theorem e₂_ne_zero : e₂ ≠ 0 :=
   norm_ne_zero_iff.1 (by simp)
 
 /-- Every element of `S` is the combination of `e₁` and `e₂` with its coordinates as
