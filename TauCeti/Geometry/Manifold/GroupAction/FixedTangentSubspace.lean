@@ -80,6 +80,9 @@ maps each part `M^K_d` onto itself (`TauCeti.smul_mem_fixedPointsOfFinrank_iff`)
   to be tested against the differentials of the elements `f a` with `a ∈ S`.
 * `TauCeti.invariants_tangentRepresentation_eq_fixedTangentSubspace`: it is the space of invariant
   vectors of the tangent representation.
+* `TauCeti.invariants_tangentRepresentation_eq_fixedTangentSubspace_of_stabilizer_eq`: at a point
+  whose stabilizer is `K`, the fixed tangent subspace of `K` is the space of invariants of the
+  tangent representation of the stabilizer.
 * `TauCeti.iUnion_fixedPointsOfFinrank`, `TauCeti.pairwise_disjoint_fixedPointsOfFinrank`: the
   sets `M^K_d` partition the fixed set.
 * `TauCeti.fixedPointsOfFinrank_finrank_of_smul_eq_self`: for an action by identity maps, the

@@ -56,7 +56,7 @@ theorem map_invariants_eq_range_inf_invariants [ρ.IsSemisimpleRepresentation]
   obtain ⟨u, hu, c, hc, rfl⟩ :=
     Submodule.mem_sup.1 ((Subrepresentation.isCompl_toSubmodule.2 hC).sup_eq_top ▸
       Submodule.mem_top (x := v))
-  have hfu : f u = 0 := hu
+  have hfu : f u = 0 := by rwa [Subrepresentation.mem_toSubmodule, mem_ker] at hu
   have hwc : ∀ g, σ g (f c) = f c := fun g ↦ by
     simpa [toLinearMap_apply, hfu] using hw g
   refine ⟨c, fun g ↦ ?_, by simp [toLinearMap_apply, hfu]⟩
