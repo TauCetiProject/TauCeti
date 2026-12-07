@@ -27,9 +27,10 @@ long neck adds the indices.
 
 The setting is that of `TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing`. A domain `U` of the
 plane has a conformal band chart `Φ`, an end of `U` parametrized by the cylinder, along which the
-height of a point `z` is the first band coordinate `(Φ.bandCoord z).1`. The operator `D` of the
-surface acts from `W^{1,2}_0(U, V)` to `L²(U, W)` through an essentially bounded coefficient field
-`M` on the conformal jets of a weight `ρ`, the operator `D_N` of the cylinder `ℝ × S¹` from
+height of a point `z` is the first band coordinate `(Φ.bandCoord z).1`. The chart is `C²` and,
+far enough out on the end, leaves every compact subset of `U`. The operator `D` of the surface acts
+from `W^{1,2}_0(U, V)` to `L²(U, W)` through an essentially bounded coefficient field `M` on the
+conformal jets of a measurable weight `ρ`, the operator `D_N` of the cylinder `ℝ × S¹` from
 `W^{1,2}` to `L²` through an essentially bounded coefficient field `N`, and their ends match: read
 along the chart with the jet coefficient of the transfer, the coefficient field of `D` converges to
 `G(t)` as `s → +∞`, and `N(s, t)` converges to `G(t)` as `s → -∞`, uniformly in `t`. A first-order
@@ -121,17 +122,18 @@ variable {V W S₁ S₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {τ a : ℝ}
 
 /-- **The kernel of an operator glued into the end of a band-chart domain.** Let `Φ` be a
-conformal band chart of a domain `U`, with a far-end transfer `Tr` whose jet coefficient is that of
-the cutoff `1` beyond the height `a`, where the conformal scale `r` of the chart and the weight `ρ`
-satisfy `r √ρ ≥ 1`. Let `D` be a first-order operator on `U`, from `W^{1,2}_0(U, V)` to `L²(U, W)`,
-with an essentially bounded coefficient field `M`, and `D_N` a first-order operator on the cylinder
-`ℝ × S¹`, from `W^{1,2}` to `L²`, with an essentially bounded coefficient field `N`, whose ends
-match: read along the chart, the coefficient field of `D` converges to `G(t)` as `s → +∞`, and
-`N(s, t)` converges to `G(t)` as `s → -∞`, uniformly in `t`. Let `ι₁ : S₁ → L²(U)` and
-`ι₂ : S₂ → L²` be bounded linear maps, the sections `ι₁ σ₁` vanishing beyond the height `T` and the
-sections `ι₂ σ₂` for `s < -T`, such that the stabilized operators `(ξ, σ) ↦ D ξ + ι₁ σ` and
-`(ξ, σ) ↦ D_N ξ + ι₂ σ` have bounded linear right inverses and finite-dimensional kernels `E₁` and
-`E₂`.
+conformal band chart of a domain `U` whose chart is `C²` and, far enough out on the end, leaves
+every compact subset of `U`, and let `ρ` be a measurable weight. Let `Tr` be a far-end transfer
+whose jet coefficient is that of the cutoff `1` beyond the height `a`, where the conformal scale `r`
+of the chart and the weight `ρ` satisfy `r √ρ ≥ 1`. Let `D` be a first-order operator on `U`, from
+`W^{1,2}_0(U, V)` to `L²(U, W)`, with an essentially bounded coefficient field `M`, and `D_N` a
+first-order operator on the cylinder `ℝ × S¹`, from `W^{1,2}` to `L²`, with an essentially bounded
+coefficient field `N`, whose ends match: read along the chart, the coefficient field of `D`
+converges to `G(t)` as `s → +∞`, and `N(s, t)` converges to `G(t)` as `s → -∞`, uniformly in `t`.
+Let `ι₁ : S₁ → L²(U)` and `ι₂ : S₂ → L²` be bounded linear maps, the sections `ι₁ σ₁` vanishing
+beyond the height `T` and the sections `ι₂ σ₂` for `s < -T`, such that the stabilized operators
+`(ξ, σ) ↦ D ξ + ι₁ σ` and `(ξ, σ) ↦ D_N ξ + ι₂ σ` have bounded linear right inverses and
+finite-dimensional kernels `E₁` and `E₂`.
 
 Then for every bound `B` there are `δ > 0` and `R₀` such that for every `R ≥ R₀` and every
 first-order operator `D'` on `U` whose coefficient field `M'` is bounded by `B`, is within `δ` of
@@ -487,14 +489,15 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isF
       hNG hι₂ hQ₁ hQ₂⟩
 
 /-- **Index additivity for a cylinder glued into the end of a band-chart domain.** Let `Φ` be a
-conformal band chart of a domain `U`, with a far-end transfer `Tr` whose jet coefficient is that of
-the cutoff `1` beyond the height `a`, where the conformal scale `r` of the chart and the weight `ρ`
-satisfy `r √ρ ≥ 1`. Let `D` be a first-order operator on `U`, from `W^{1,2}_0(U, V)` to `L²(U, W)`,
-with an essentially bounded coefficient field `M`, and `D_N` a first-order operator on the cylinder
-`ℝ × S¹`, from `W^{1,2}` to `L²`, with an essentially bounded coefficient field `N`, whose ends
-match: read along the chart, the coefficient field of `D` converges to `G(t)` as `s → +∞`, and
-`N(s, t)` converges to `G(t)` as `s → -∞`, uniformly in `t`. Suppose that `D` and `D_N` are
-Fredholm.
+conformal band chart of a domain `U` whose chart is `C²` and, far enough out on the end, leaves
+every compact subset of `U`, and let `ρ` be a measurable weight. Let `Tr` be a far-end transfer
+whose jet coefficient is that of the cutoff `1` beyond the height `a`, where the conformal scale `r`
+of the chart and the weight `ρ` satisfy `r √ρ ≥ 1`. Let `D` be a first-order operator on `U`, from
+`W^{1,2}_0(U, V)` to `L²(U, W)`, with an essentially bounded coefficient field `M`, and `D_N` a
+first-order operator on the cylinder `ℝ × S¹`, from `W^{1,2}` to `L²`, with an essentially bounded
+coefficient field `N`, whose ends match: read along the chart, the coefficient field of `D`
+converges to `G(t)` as `s → +∞`, and `N(s, t)` converges to `G(t)` as `s → -∞`, uniformly in `t`.
+Suppose that `D` and `D_N` are Fredholm.
 
 Then for every bound `B` there are `δ > 0` and `R₀` such that for every `R ≥ R₀` and every
 first-order operator `D'` on `U` whose coefficient field `M'` is bounded by `B`, is within `δ` of
