@@ -61,20 +61,23 @@ namespace Nat
 /-- The prime counting function is sublinear: `π(n) = o(n)` as `n → ∞`. -/
 theorem primeCounting_isLittleO_id :
     (fun n : ℕ ↦ (Nat.primeCounting n : ℝ)) =o[Filter.atTop] fun n : ℕ ↦ (n : ℝ) := by
-  rw [Asymptotics.isLittleO_iff]
-  intro c hc
-  have hlim : Filter.Tendsto (fun n : ℕ ↦ (2 * Real.log 4 + 2) / Real.log n)
-      Filter.atTop (nhds 0) :=
-    tendsto_const_nhds.div_atTop (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
-  filter_upwards [Filter.eventually_ge_atTop 2, hlim.eventually (gt_mem_nhds hc)] with n hn hlt
-  have hn1 : (1 : ℝ) < n := by exact_mod_cast hn
-  have hpi := TauCeti.primeCounting_floor_le hn1
-  rw [Nat.floor_natCast] at hpi
-  rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg (Nat.cast_nonneg _)]
-  calc
-    (Nat.primeCounting n : ℝ) ≤ (2 * Real.log 4 + 2) * n / Real.log n := hpi
-    _ = ((2 * Real.log 4 + 2) / Real.log n) * n := by ring
-    _ ≤ c * n := mul_le_mul_of_nonneg_right hlt.le (Nat.cast_nonneg n)
+  have hO : (fun x : ℝ ↦ (Nat.primeCounting ⌊x⌋₊ : ℝ)) =O[Filter.atTop]
+      fun x : ℝ ↦ x / Real.log x := by
+    refine Asymptotics.IsBigO.of_bound (Real.log 4 + 1) ?_
+    filter_upwards [Chebyshev.eventually_primeCounting_le zero_lt_one,
+      Filter.eventually_gt_atTop (1 : ℝ)] with x hx hx1
+    have hl : 0 < Real.log x := Real.log_pos hx1
+    rw [Real.norm_of_nonneg (Nat.cast_nonneg _),
+      Real.norm_of_nonneg (div_nonneg (zero_lt_one.trans hx1).le hl.le), ← mul_div_assoc]
+    exact hx
+  have hdiv : (fun x : ℝ ↦ x / Real.log x) =o[Filter.atTop] id := by
+    rw [Asymptotics.isLittleO_iff_tendsto'
+      (by filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with x hx h0; exact (hx.ne' h0).elim)]
+    refine Real.tendsto_log_atTop.inv_tendsto_atTop.congr' ?_
+    filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with x hx
+    simp [div_eq_mul_inv, mul_comm, hx.ne']
+  simpa [Function.comp_def] using
+    (hO.trans_isLittleO hdiv).comp_tendsto tendsto_natCast_atTop_atTop
 
 end Nat
 

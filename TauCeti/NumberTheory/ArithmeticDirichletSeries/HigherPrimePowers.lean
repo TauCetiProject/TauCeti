@@ -316,17 +316,10 @@ theorem higherPrimePowerTheta_isBigO (K : Type*) [Field K] [NumberField K] :
     Real.norm_of_nonneg (by positivity : (0:ℝ) ≤ Real.sqrt x * Real.log x ^ 2)]
   exact higherPrimePowerTheta_le K hx
 
-/-- `√x log² x` is `o(x)`: this is what makes the higher prime powers negligible for the
-prime-number-theorem transfer of Layer 10.2. -/
-theorem isLittleO_sqrt_mul_log_sq :
-    (fun x : ℝ ↦ Real.sqrt x * Real.log x ^ 2) =o[atTop] fun x : ℝ ↦ x := by
-  simpa [Real.sqrt_eq_rpow] using
-    TauCeti.Real.isLittleO_rpow_mul_log_pow_rpow_atTop (show (1 / 2 : ℝ) < 1 by norm_num) 2
-
 /-- The higher-prime-power sum is `o(x)`. -/
 theorem higherPrimePowerTheta_isLittleO (K : Type*) [Field K] [NumberField K] :
     higherPrimePowerTheta K =o[atTop] fun x : ℝ ↦ x :=
-  (higherPrimePowerTheta_isBigO K).trans_isLittleO isLittleO_sqrt_mul_log_sq
+  (higherPrimePowerTheta_isBigO K).trans_isLittleO TauCeti.Real.isLittleO_sqrt_mul_log_sq
 
 /-! ### Other arithmetic weights -/
 
@@ -364,7 +357,7 @@ theorem primePowerSummatory_isLittleO_of_le_higherPrimePowerWeight
   (primePowerSummatory_isBigO_of_le_higherPrimePowerWeight K (abs_nonneg C)
     (fun A ↦ (hw A).trans (mul_le_mul_of_nonneg_right (le_abs_self C)
       (higherPrimePowerWeight_nonneg A)))).trans_isLittleO
-    isLittleO_sqrt_mul_log_sq
+    TauCeti.Real.isLittleO_sqrt_mul_log_sq
 
 /-- Restricting to the prime powers whose base lies in a set `S` of primes only removes
 nonnegative terms, so the `o(x)` estimate survives.  This is the form Layer 10.2 consumes when it
