@@ -16,6 +16,7 @@ import Mathlib.Dynamics.Ergodic.MeasurePreserving
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Logic.Equiv.BitFlip
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.Probability.Independence.Symmetrization
 
 /-!
 # Convex decoupling of off-diagonal order-two chaos
@@ -42,45 +43,6 @@ namespace ProbabilityTheory
 section ProductMeasure
 
 variable {ι E : Type*} [MeasurableSpace E]
-
-private def swapCoords (δ : ι → Bool) (p : (ι → E) × (ι → E)) : (ι → E) × (ι → E) :=
-  (fun k ↦ if δ k then p.1 k else p.2 k, fun k ↦ if δ k then p.2 k else p.1 k)
-
-omit [MeasurableSpace E] in
-private theorem involutive_swapCoords (δ : ι → Bool) :
-    Function.Involutive (swapCoords (E := E) δ) := fun ⟨_, _⟩ ↦ by
-  ext k <;> dsimp [swapCoords] <;> cases δ k <;> rfl
-
-private theorem measurable_swapCoords (δ : ι → Bool) : Measurable (swapCoords (E := E) δ) := by
-  refine (Measurable.of_eval fun k ↦ ?_).prodMk (Measurable.of_eval fun k ↦ ?_) <;> cases δ k <;>
-    exact (measurable_pi_apply k).comp (by first | exact measurable_fst | exact measurable_snd)
-
-private noncomputable def swapCoordsEquiv (δ : ι → Bool) :
-    ((ι → E) × (ι → E)) ≃ᵐ ((ι → E) × (ι → E)) :=
-  MeasurableEquiv.ofInvolutive (swapCoords δ) (involutive_swapCoords δ) (measurable_swapCoords δ)
-
-private theorem measurePreserving_swapCoords [Fintype ι] (μ : ι → Measure E)
-    [∀ k, SigmaFinite (μ k)] (δ : ι → Bool) :
-    MeasurePreserving (swapCoordsEquiv (E := E) δ)
-      ((Measure.pi μ).prod (Measure.pi μ)) ((Measure.pi μ).prod (Measure.pi μ)) := by
-  let e := MeasurableEquiv.arrowProdEquivProdArrow E E ι
-  have he := measurePreserving_arrowProdEquivProdArrow E E ι μ μ
-  let step : ι → E × E → E × E := fun k p ↦ if δ k then p else p.swap
-  have hstep_meas (k : ι) : Measurable (step k) := by
-    cases h : δ k <;> simpa [step, h] using (by first | exact measurable_swap | exact measurable_id)
-  have hstep_map (k : ι) : ((μ k).prod (μ k)).map (step k) = (μ k).prod (μ k) := by
-    cases h : δ k <;> [simpa [step, h] using Measure.prod_swap; simp [step, h]]
-  have hpi : MeasurePreserving (fun h k ↦ step k (h k))
-      (Measure.pi fun k ↦ (μ k).prod (μ k)) (Measure.pi fun k ↦ (μ k).prod (μ k)) := by
-    refine ⟨Measurable.of_eval fun k ↦ (hstep_meas k).comp (measurable_pi_apply k), ?_⟩
-    have (k : ι) : SigmaFinite (((μ k).prod (μ k)).map (step k)) :=
-      (hstep_map k).symm ▸ inferInstance
-    rw [Measure.pi_map_pi fun k ↦ (hstep_meas k).aemeasurable]; simp only [hstep_map]
-  have hcomp : (swapCoordsEquiv (E := E) δ : ((ι → E) × (ι → E)) → ((ι → E) × (ι → E))) =
-      e ∘ (fun h k ↦ step k (h k)) ∘ e.symm := by
-    ext ⟨_, _⟩ k <;> cases h : δ k <;> simp [h, swapCoordsEquiv, swapCoords, e,
-      MeasurableEquiv.arrowProdEquivProdArrow, Equiv.arrowProdEquivProdArrow, step]
-  exact ⟨(swapCoordsEquiv δ).measurable, hcomp ▸ (he.comp (hpi.comp he.symm)).map_eq⟩
 
 open TauCeti in
 private theorem selector_avg_eq_one [Fintype ι] [DecidableEq ι] {i j : ι} (hij : i ≠ j) :
@@ -183,10 +145,11 @@ private theorem ae_le_convex_offDiag_pi {Φ : ℝ → ℝ} (hΦ_conv : ConvexOn 
   classical
   have hΦ_cont : Continuous Φ := hΦ_conv.locallyLipschitz.continuous
   let F : ((ι → E) × (ι → E)) → ℝ := fun p ↦ Φ (4 * ∑ i, ∑ j, f i j (p.1 i) (p.2 j))
-  let G : (ι → Bool) → ((ι → E) × (ι → E)) → ℝ := fun δ ↦ F ∘ swapCoordsEquiv δ
+  let G : (ι → Bool) → ((ι → E) × (ι → E)) → ℝ :=
+    fun δ ↦ F ∘ TauCeti.Probability.swapCoordsEquiv δ
   have hG_int (δ : ι → Bool) : Integrable (G δ) ((Measure.pi μ).prod (Measure.pi μ)) :=
-    ((measurePreserving_swapCoords μ δ).integrable_comp_emb
-      (swapCoordsEquiv δ).measurableEmbedding).2 hΦ_int_dec
+    ((TauCeti.Probability.measurePreserving_swapCoordsEquiv μ δ).integrable_comp_emb
+      (TauCeti.Probability.swapCoordsEquiv δ).measurableEmbedding).2 hΦ_int_dec
   let c : ℝ := (Fintype.card (ι → Bool) : ℝ)⁻¹; have hc_pos : 0 ≤ c := by positivity
   have : Nonempty (ι → Bool) := ⟨fun _ ↦ false⟩
   have hcard_ne : (Fintype.card (ι → Bool) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
@@ -213,7 +176,8 @@ private theorem ae_le_convex_offDiag_pi {Φ : ℝ → ℝ} (hΦ_conv : ConvexOn 
     have hterm (δ : ι → Bool) : ∫ z, c * (∫ w, G δ (z, w) ∂Measure.pi μ) ∂Measure.pi μ =
         c * ∫ p, F p ∂((Measure.pi μ).prod (Measure.pi μ)) := by
       rw [integral_const_mul, ← integral_prod _ (hG_int δ)]
-      exact congrArg (c * ·) ((measurePreserving_swapCoords μ δ).integral_comp' F)
+      exact congrArg (c * ·)
+        ((TauCeti.Probability.measurePreserving_swapCoordsEquiv μ δ).integral_comp' F)
     simp only [hterm, ← Finset.sum_mul, hc_sum, one_mul, F]
 
 /-- **Convex decoupling on a finite product measure.** -/
