@@ -66,28 +66,16 @@ theorem exists_transported_majorant
   have hbound : σ F ≤ ρ G := hσρ F G fun t ↦ by
     rw [ν.decreasingRearrangement_congr_ae hF, μ.decreasingRearrangement_congr_ae hG]
     exact Measure.decreasingRearrangement_iSup_comp_le_of_ae_disjoint hT hf hd hfg t
-  have hgfin := mem_space_iff.1 g.property
   have he : ρ G = ρ.eNormOf g.val := (eNormOf_def _).symm
-  have hFfin : σ F < ∞ := hbound.trans_lt (by rwa [he])
-  have hfinite : ∀ᵐ x ∂ν, V x < ∞ := by
-    filter_upwards [ae_lt_top hFfin.ne, hF] with x hfin hx
-    rwa [← hx]
-  let v : β →ₘ[ν] ℝ := AEEqFun.mk (fun x ↦ (V x).toReal)
-    hV.ennreal_toReal.aestronglyMeasurable
-  have hv : ⇑v =ᵐ[ν] fun x ↦ (V x).toReal := AEEqFun.coeFn_mk _ _
-  have hmod : (fun x ↦ ‖v x‖ₑ) =ᵐ[ν] V := by
-    filter_upwards [hv, hfinite] with x hx hfin
-    simp only [hx, Real.eNorm_eq_ofReal_abs, abs_of_nonneg ENNReal.toReal_nonneg,
-      ENNReal.ofReal_toReal hfin.ne]
-  have hmodEq : v.comp (‖·‖ₑ) continuous_eNorm = F :=
-    AEEqFun.ext ((AEEqFun.coeFn_comp _ continuous_eNorm v).trans (hmod.trans hF.symm))
-  have hnorm : σ.eNormOf v ≤ ρ.eNormOf g.val := by
-    rw [eNormOf_def, hmodEq, ← he]
+  have hFfin : σ F < ∞ := hbound.trans_lt (by rw [he]; exact mem_space_iff.1 g.property)
+  obtain ⟨v, hv, hmod, hnorm⟩ := exists_mem_space_of_map_lt_top hFfin
+  have hnorm' : σ.eNormOf v.val ≤ ρ.eNormOf g.val := by
+    rw [hnorm, ← he]
     exact hbound
-  refine ⟨⟨v, mem_space_iff.2 (hnorm.trans_lt hgfin)⟩, ?_, hnorm, fun i ↦ ?_⟩
-  · exact hv.mono fun _ hx ↦ hx ▸ ENNReal.toReal_nonneg
-  · filter_upwards [hv, hfinite] with x hx hfin
-    rw [hx, ← ENNReal.ofReal_le_iff_le_toReal hfin.ne, ofReal_norm]
-    exact le_iSup (fun i ↦ ‖f i (T i x)‖ₑ) i
+  refine ⟨v, hv, hnorm', fun i ↦ ?_⟩
+  filter_upwards [hmod.trans hF, hv] with x hx hx₀
+  apply (ENNReal.ofReal_le_ofReal_iff hx₀).1
+  rw [ofReal_norm, ← Real.eNorm_of_nonneg hx₀, hx]
+  exact le_iSup (fun i ↦ ‖f i (T i x)‖ₑ) i
 
 end TauCeti.FunctionNorm
