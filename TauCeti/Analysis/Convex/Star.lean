@@ -214,13 +214,14 @@ theorem subset_of_vadd_eventuallyEq {C C' : Set V} (hC : ∀ ν ∈ C, ∀ t : �
   have hS : StarConvex ℝ c (c +ᵥ C) := by
     rintro _ ⟨μ, hμ, rfl⟩ a b - hb hab
     refine ⟨b • μ, hC μ hμ b hb, ?_⟩
-    change c + b • μ = a • c + b • (c + μ)
+    simp only [vadd_eq_add]
     rw [smul_add, ← add_assoc, ← add_smul, hab, one_smul]
   have hν₁ : c + (1 : ℝ) • ν ∈ c +ᵥ C := by
-    rw [one_smul]
+    rw [one_smul, ← vadd_eq_add]
     exact Set.vadd_mem_vadd_set hν
   obtain ⟨t, htC, ht⟩ :=
     ((hS.eventually_add_smul_mem_of_eventuallyEq h one_pos hν₁).and self_mem_nhdsWithin).exists
+  rw [← vadd_eq_add] at htC
   have htν : t • ν ∈ C' := Set.vadd_mem_vadd_set_iff.1 htC
   simpa [smul_smul, inv_mul_cancel₀ ht.ne'] using hC' _ htν t⁻¹ (inv_nonneg.2 ht.le)
 
