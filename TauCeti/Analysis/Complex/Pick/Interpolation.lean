@@ -233,6 +233,38 @@ theorem exists_interpolating_option_zero_iff {z w : Option ι → ℂ} (hz₀ : 
     · beta_reduce
       rw [hhw, mul_div_cancel₀ _ (hz j)]
 
+/-- If the point `z none` and the value `w none` are `0`, the Pick matrix, reindexed along
+`Option ι ≃ ι ⊕ PUnit`, is the block matrix of the Pick matrix of the other points, the columns of
+ones and the corner entry `1`. -/
+theorem pickMatrix_submatrix_optionEquivSumPUnit_symm {z w : Option ι → ℂ} (hz₀ : z none = 0)
+    (hw₀ : w none = 0) :
+    -- `.{0}` sets the universe parameter `v` of `Equiv.optionEquivSumPUnit` to `0`: the new
+    -- block is indexed by `PUnit.{1} : Type`, and the elaborator cannot infer `v` here.
+    (pickMatrix z w).submatrix (Equiv.optionEquivSumPUnit.{0} ι).symm
+        (Equiv.optionEquivSumPUnit.{0} ι).symm =
+      fromBlocks (pickMatrix (z ∘ some) (w ∘ some)) (of fun _ _ ↦ 1)
+        (of fun _ _ ↦ 1 : Matrix ι PUnit ℂ)ᴴ 1 := by
+  ext (i | i) (j | j) <;> simp [hz₀, hw₀]
+
+/-- For nonzero points `z i` of the open unit disc, the Schur complement of the corner entry `1`
+in the block matrix of `pickMatrix_submatrix_optionEquivSumPUnit_symm` has the entries
+`z i * pickMatrix z (w / z) i j * conj (z j)`. -/
+theorem pickMatrix_sub_ones_mul_conjTranspose_apply {z w : ι → ℂ} (hz₁ : ∀ i, ‖z i‖ < 1)
+    (hz : ∀ i, z i ≠ 0) (i j : ι) :
+    (pickMatrix z w - (of fun _ _ ↦ 1 : Matrix ι PUnit ℂ) * (1 : Matrix PUnit PUnit ℂ)⁻¹ *
+        (of fun _ _ ↦ 1 : Matrix ι PUnit ℂ)ᴴ) i j =
+      z i * pickMatrix z (fun j ↦ w j / z j) i j * conj (z j) := by
+  have hj : conj (z j) ≠ 0 := (map_ne_zero _).mpr (hz j)
+  have hi := hz i
+  have hij : 1 - z i * conj (z j) ≠ 0 := by
+    rw [mul_comm]
+    exact one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz₁ i).le (hz₁ j)
+  simp only [inv_one, Matrix.mul_one, Matrix.sub_apply, pickMatrix_apply, Matrix.mul_apply,
+    Finset.univ_unique, PUnit.default_eq_unit, of_apply, conjTranspose_apply, star_one, mul_one,
+    Finset.sum_const, Finset.card_singleton, one_smul, map_div₀]
+  field_simp
+  ring
+
 /-- A Pick matrix whose point `z none` and value `w none` are `0` is positive semidefinite exactly
 when the Pick matrix of the other points and the values `w j / z j` is. -/
 theorem posSemidef_pickMatrix_option_zero_iff {z w : Option ι → ℂ}
@@ -241,29 +273,12 @@ theorem posSemidef_pickMatrix_option_zero_iff {z w : Option ι → ℂ}
     (pickMatrix z w).PosSemidef ↔
       (pickMatrix (z ∘ some) fun j ↦ w (some j) / z (some j)).PosSemidef := by
   classical
-  have hzz (i j : ι) : 1 - z (some i) * conj (z (some j)) ≠ 0 := by
-    rw [mul_comm]
-    exact one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz₁ i).le (hz₁ j)
-  -- `.{0}` sets the universe parameter `v` of `Equiv.optionEquivSumPUnit` to `0`: the new
-  -- block is indexed by `PUnit.{1} : Type`, and the elaborator cannot infer `v` here.
-  rw [← posSemidef_submatrix_equiv (Equiv.optionEquivSumPUnit.{0} ι).symm]
-  have hblk : (pickMatrix z w).submatrix (Equiv.optionEquivSumPUnit.{0} ι).symm
-      (Equiv.optionEquivSumPUnit.{0} ι).symm =
-      fromBlocks (pickMatrix (z ∘ some) (w ∘ some)) (of fun _ _ ↦ 1)
-        (of fun _ _ ↦ 1 : Matrix ι PUnit ℂ)ᴴ 1 := by
-    ext (i | i) (j | j) <;> simp [hz₀, hw₀]
   have : Invertible (1 : Matrix PUnit PUnit ℂ) := invertibleOne
-  rw [hblk, PosDef.fromBlocks₂₂ _ _ PosDef.one]
+  rw [← posSemidef_submatrix_equiv (Equiv.optionEquivSumPUnit.{0} ι).symm,
+    pickMatrix_submatrix_optionEquivSumPUnit_symm hz₀ hw₀, PosDef.fromBlocks₂₂ _ _ PosDef.one]
   refine posSemidef_iff_of_apply_eq_mul_mul_conj one_pos (fun j ↦ hz j) fun i j ↦ ?_
-  have hj : conj (z (some j)) ≠ 0 := (map_ne_zero _).mpr (hz j)
-  have hi := hz i
-  have hij := hzz i j
-  simp only [inv_one, Matrix.mul_one, Matrix.sub_apply, pickMatrix_apply, Function.comp_apply,
-    Matrix.mul_apply, Finset.univ_unique, PUnit.default_eq_unit, of_apply, conjTranspose_apply,
-    star_one, mul_one, Finset.sum_const, Finset.card_singleton, one_smul, Complex.coe_algebraMap,
-    Complex.ofReal_one, map_div₀, one_mul]
-  field_simp
-  ring
+  have h := pickMatrix_sub_ones_mul_conjTranspose_apply (z := z ∘ some) (w := w ∘ some) hz₁ hz i j
+  simpa only [Function.comp_apply, RCLike.ofReal_one, one_mul] using h
 
 /-- Pick's theorem for every injective family `z` of points in the open unit disc. -/
 private def PickIff (α : Type*) : Prop :=
