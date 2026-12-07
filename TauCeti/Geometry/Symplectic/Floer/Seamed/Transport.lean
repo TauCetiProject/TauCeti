@@ -109,30 +109,7 @@ variable {E HM M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 section Transport
 
 variable {ψ : M ≃ₜ M} {γ γ' γ₀ : SeamedPath ψ} {v w : ℝ × ℝ → M}
-
-/-- The initial path of a reference cylinder to a path of the component of `γ₀` lies in that
-component. -/
-theorem mem_pathComponent_of_mem_pathComponent (hv : IsSmoothReferenceCylinder I ψ γ γ' v)
-    (hγ' : γ' ∈ pathComponent γ₀) : γ ∈ pathComponent γ₀ :=
-  (pathComponent_congr hγ').subset hv.mem_pathComponent
-
-/-- The path of seamed paths of a reference cylinder from `γ` to `γ'`, run backwards from `γ'` to
-`γ` inside the path component of `γ₀` containing `γ'`. -/
-def componentPathOfMem (hv : IsSmoothReferenceCylinder I ψ γ γ' v)
-    (hγ' : γ' ∈ pathComponent γ₀) :
-    Path (⟨γ', hγ'⟩ : pathComponent γ₀) ⟨γ, hv.mem_pathComponent_of_mem_pathComponent hγ'⟩ :=
-  (Path.subtypeHomeomorphOfPathComponentSubset (pathComponent_congr hγ').subset).symm
-    hv.seamedPath.symm
-
-/-- In the space of seamed paths, the backwards path of a reference cylinder inside the component
-of `γ₀` is its path of seamed paths, run backwards. -/
-@[simp]
-theorem map_componentPathOfMem (hv : IsSmoothReferenceCylinder I ψ γ γ' v)
-    (hγ' : γ' ∈ pathComponent γ₀) :
-    (hv.componentPathOfMem hγ').map continuous_subtypeVal = hv.seamedPath.symm :=
-  Path.map_subtypeVal_subtypeHomeomorphOfPathComponentSubset_symm _ _
-
-variable [LocallyPathConnectedSpace (pathComponent γ₀)]
+  [LocallyPathConnectedSpace (pathComponent γ₀)]
   [SemilocallySimplyConnectedSpace (pathComponent γ₀)]
   (Iω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of (MappingTorus ψ)) →+ ℝ)
@@ -178,7 +155,7 @@ theorem referenceCylinderCoverTransport_toReferenceCylinderCover
   refine Subtype.ext ?_
   rw [referenceCylinderCoverTransport_def, hw', monodromy_subgroupQuotientProj_mk,
     coe_toReferenceCylinderCover, toUniversalCover_rectangleTrans hv hw,
-    Path.Homotopic.Quotient.mk_trans, componentPathOfMem]
+    Path.Homotopic.Quotient.mk_trans]
 
 /-- **The transport commutes with the deck action of the period group**: transporting the
 translate of a point by a class `g` of the period group gives the translate by `g` of its
