@@ -510,16 +510,13 @@ theorem exists_re_pos_and_valuation_eq_one {n : Type*} [Fintype n] (K : Matrix n
     exact Valued.isOpen_sphere _ (by simp)
   obtain ⟨u, hu⟩ := exists_star_dotProduct_mulVec_mem S K hU (z := z) (by
     rw [hz]
-    -- The components of `1` are `1`.
-    refine ⟨fun v _ ↦ ?_, fun w _ ↦ ?_⟩
-    · change 0 < (InfinitePlace.Completion.extensionEmbedding v 1).re
-      simp
-    · change Valued.v (1 : w.val.adicCompletion E) = 1 -- by `CompletionsAt.one_apply`
-      exact map_one _)
+    -- The components of `1` are `1`: `E_∞` is a product, and `CompletionsAt.one_apply`.
+    exact ⟨fun v _ ↦ (by simp : 0 < (InfinitePlace.Completion.extensionEmbedding v 1).re),
+      fun w _ ↦ (congrArg Valued.v (CompletionsAt.one_apply w)).trans (map_one _)⟩)
   refine ⟨u, fun v ↦ by simpa using hu.1 v (Set.mem_univ v), fun w hw ↦ ?_⟩
-  have h := hu.2 ⟨w, hw⟩ (Set.mem_univ _)
   -- The component at `w` of the image of `x ∈ E` is its image in the completion at `w`.
-  change Valued.v (algebraMap E (w.adicCompletion E) _) = 1 at h -- `CompletionsAt.algebraMap_apply`
+  have h := (congrArg Valued.v (CompletionsAt.algebraMap_apply _ ⟨w, hw⟩)).symm.trans
+    (hu.2 ⟨w, hw⟩ (Set.mem_univ _))
   rwa [algebraMap_adicCompletion, Function.comp_apply, valuedAdicCompletion_eq_valuation',
     Algebra.algebraMap_self_apply] at h
 
