@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.RingTheory.Regular.RegularSequence
 
-import Mathlib.RingTheory.Coprime.Basic
+import Mathlib.RingTheory.Coprime.Lemmas
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.Regular.Pair
 
@@ -17,10 +17,9 @@ import TauCeti.RingTheory.Regular.Pair
 # Regularity and `ℤ`-torsion-freeness on principal-adic completions
 
 If multiplication by `r` is injective on a module, it remains injective on its `(r)`-adic
-completion (`IsSMulRegular.adicCompletion`), and also on its `(0)`-adic completion
-(`IsSMulRegular.adicCompletion_zero`). This needs neither Noetherianity nor finite generation.
-In particular the parameter remains a non-zero-divisor when forming a localization of its own adic
-completion (`IsRegular.adicCompletion`).
+completion (`IsSMulRegular.adicCompletion`). This needs neither Noetherianity nor finite
+generation. In particular the parameter remains a non-zero-divisor when forming a localization of
+its own adic completion (`IsRegular.adicCompletion`).
 
 An element that is regular modulo every power of an ideal `I` is regular on the `I`-adic
 completion (`AdicCompletion.isSMulRegular_of_forall_isSMulRegular_quotient`). For a weakly regular
@@ -31,6 +30,13 @@ the `(b)`-adic completion of `M`, even when `b` itself is not regular on `M`. Li
 coprime primes shows that the `(n)`-adic completion of a `ℤ`-torsion-free `R`-module is
 `ℤ`-torsion-free (`AdicCompletion.isSMulRegular_natCast_span_natCast`,
 `AdicCompletion.isTorsionFree_int_span_natCast`).
+
+## References
+
+* The `ℤ`-torsion-freeness results for `(n)`-adic completions are adapted and generalized from
+  https://github.com/lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic, PBC) at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, file
+  `src/Lib/PadicComparison/Crystalline/DividedPowerEnvelope.lean` (`New.Variety.Envelope`).
 -/
 
 public section
@@ -104,20 +110,6 @@ theorem AdicCompletion.isSMulRegular_of_isCoprime {a b : R} (h : IsCoprime a b) 
   rw [heq]
   exact Submodule.add_mem _ (Submodule.smul_mem _ _ hx) hb
 
-/-- A regular element on a module remains regular on its `(0)`-adic completion. -/
-theorem IsSMulRegular.adicCompletion_zero (hr : IsSMulRegular M r) :
-    IsSMulRegular (AdicCompletion (Ideal.span {(0 : R)}) M) r := by
-  refine AdicCompletion.isSMulRegular_of_forall_isSMulRegular_quotient fun j ↦ ?_
-  rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
-  rcases eq_or_ne j 0 with rfl | hj
-  · intro _ _
-    simp
-  · have hbot : ((Ideal.span {(0 : R)}) ^ j • ⊤ : Submodule R M) = ⊥ := by
-      simp [Ideal.bot_pow hj]
-    rw [hbot]
-    intro x hx
-    exact hr (by simpa using hx)
-
 /-- Every nonzero natural number is regular on the `(n)`-adic completion of a `ℤ`-torsion-free
 `R`-module `M`. -/
 theorem AdicCompletion.isSMulRegular_natCast_span_natCast [Module.IsTorsionFree ℤ M] (n : ℕ)
@@ -127,8 +119,8 @@ theorem AdicCompletion.isSMulRegular_natCast_span_natCast [Module.IsTorsionFree 
     TauCeti.isSMulRegular_natCast_iff.mpr
       ((HasUniqueDiv.of_isTorsionFree ℤ M).nsmul_right_injective hm)
   rcases eq_or_ne n 0 with rfl | hn
-  · rw [Nat.cast_zero]
-    exact (hMreg k hk).adicCompletion_zero
+  · rw [Nat.cast_zero, Ideal.span_singleton_zero]
+    exact ((AdicCompletion.ofLinearEquiv ⊥ M).isSMulRegular_congr (k : R)).mp (hMreg k hk)
   · have hreg_n : IsSMulRegular (AdicCompletion (Ideal.span {(n : R)}) M) (n : R) :=
       (hMreg n hn).adicCompletion
     refine (TauCeti.isSMulRegular_natCast_iff_forall_mem_primeFactors hk).mpr fun p hp ↦ ?_
@@ -137,7 +129,7 @@ theorem AdicCompletion.isSMulRegular_natCast_span_natCast [Module.IsTorsionFree 
     · exact (TauCeti.isSMulRegular_natCast_iff_forall_mem_primeFactors hn).mp hreg_n p
         (Nat.mem_primeFactors.mpr ⟨hp_prime, hpn, hn⟩)
     · exact AdicCompletion.isSMulRegular_of_isCoprime
-        (by simpa using (hp_prime.coprime_iff_not_dvd.mpr hpn).isCoprime.map (Int.castRingHom R))
+        (hp_prime.coprime_iff_not_dvd.mpr hpn).cast
 
 /-- If an `R`-module `M` is `ℤ`-torsion-free, then its `(n)`-adic completion
 `AdicCompletion (Ideal.span {n}) M` is `ℤ`-torsion-free for every `n : ℕ`. -/
