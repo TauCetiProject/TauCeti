@@ -34,6 +34,19 @@ stage vanishing in the next degree and exhaustion in the previous degree. This g
 `E_∞^{p,q} ≅ F^p H^{p+q} / F^{p+1} H^{p+q}`
 (`CochainComplex.decreasingFiltrationSpectralSequenceLimitPageIsoGraded`).
 
+Both identifications are natural in maps of filtered complexes: a morphism `f : K ⟶ L` sending each
+stage of the filtration of `K` into the corresponding stage of the filtration of `L` induces a map
+of limit pages, which they carry to the map that `f` induces on the graded pieces of the
+(co)homology
+(`CochainComplex.homologicalFiltrationSpectralSequenceLimitPageIsoGraded_hom_naturality`,
+`CochainComplex.decreasingFiltrationSpectralSequenceLimitPageIsoGraded_hom_naturality`). This
+follows from the naturality of classical convergence in the native indexing
+(`limitPageMap_comp_weakConvergenceOfHasClassicalConvergenceBound_comparison_hom` in the namespace
+`CategoryTheory.Abelian.SpectralObject`) through the reindexing
+(`CategoryTheory.SpectralSequence.WeakConvergence.limitPageMap_comp_reindex_comparison_hom`) and
+of the passage from the graded pieces to the cokernels
+(`CategoryTheory.Abelian.SpectralObject.EInftyIsoGr_inv_comp_EInftyIsoCokernel_hom_naturality`).
+
 ## References
 
 * C. A. Weibel, *An introduction to homological algebra*, Cambridge Studies in Advanced
@@ -185,5 +198,132 @@ noncomputable def decreasingFiltrationSpectralSequenceLimitPageIsoGraded (F : �
     eqToIso (by rw [show p + q - (2 * p + q + 1) = -p - 1 by lia]) ≪≫
     (spectralObject (filtrationFunctor _ (hF.comp fun _ _ h ↦ neg_le_neg h))).EInftyIsoCokernel
       (-p - 1) (p + q)
+
+/-! ### Naturality of the limit pages -/
+
+section Naturality
+
+variable {L : CochainComplex (ModuleCat.{v} R) ℤ}
+
+/-- Both limit-page identifications of this file are the comparison of the classical convergence
+of the spectral object of a filtration in a single total degree `n`, reindexed along a bijection
+`e` of the positions, followed by the passage from the graded piece `gr^m H^n` to the cokernel
+`F_{k+1} H^n / F_k H^n`. Such a composite intertwines the map of limit pages induced by a morphism
+`f` of filtered complexes with the map of graded pieces induced by `f`. -/
+private lemma reindexMap_limitPageMap_comp_comparison_trans_hom {c' : ℤ → ComplexShape (ℤ × ℤ)}
+    {F : ℤ → Subobject K} {hF : Monotone F} {G : ℤ → Subobject L} {hG : Monotone G} (f : K ⟶ L)
+    (hf : ∀ p, (G p).Factors ((F p).arrow ≫ f)) (e : ℤ × ℤ ≃ ℤ × ℤ)
+    (he : ∀ r i j, (c' r).Rel i j ↔
+      (ComplexShape.up' (⟨r + 1, 1 - (r + 1)⟩ : ℤ × ℤ)).Rel (e i) (e j))
+    (j : ℤ × ℤ) {n m k : ℤ} (hn : n = (e j).1 + (e j).2) (hm : (e j).1 = m) (hk : n - m = k)
+    (hIX : ∀ n' ∈ ({n} : Set ℤ), ∃ a,
+      (spectralObject (filtrationFunctor F hF)).HasClassicalConvergenceBound n' a)
+    (hIY : ∀ n' ∈ ({n} : Set ℤ), ∃ a,
+      (spectralObject (filtrationFunctor G hG)).HasClassicalConvergenceBound n' a)
+    (hI : (e j).1 + (e j).2 ∈ ({n} : Set ℤ)) :
+    (SpectralSequence.reindexMap 1 e he (show (2 : ℤ) ≤ 1 + 1 by norm_num)
+        (Abelian.SpectralObject.spectralSequenceMap Abelian.SpectralObject.coreE₂Cohomological
+          (spectralObjectMap (filtrationFunctorMap hF hG f hf)))).limitPageMap j ≫
+        ((((spectralObject (filtrationFunctor G hG)).weakConvergenceOfHasClassicalConvergenceBound
+            {n} hIY).reindex 1 e he (show (2 : ℤ) ≤ 1 + 1 by norm_num)).comparison j hI ≪≫
+          eqToIso (by
+            simp only [TauCeti.BidegreeAssignment.comap_fil, TauCeti.BidegreeAssignment.comap_deg,
+              TauCeti.BidegreeAssignment.cohomological_fil,
+              TauCeti.BidegreeAssignment.cohomological_deg]
+            rw [← hn, hm]) ≪≫ ((spectralObject (filtrationFunctor G hG)).EInftyIsoGr n m).symm ≪≫
+          eqToIso (by rw [hk]) ≪≫
+          (spectralObject (filtrationFunctor G hG)).EInftyIsoCokernel k n).hom =
+      ((((spectralObject (filtrationFunctor F hF)).weakConvergenceOfHasClassicalConvergenceBound
+            {n} hIX).reindex 1 e he (show (2 : ℤ) ≤ 1 + 1 by norm_num)).comparison j hI ≪≫
+          eqToIso (by
+            simp only [TauCeti.BidegreeAssignment.comap_fil, TauCeti.BidegreeAssignment.comap_deg,
+              TauCeti.BidegreeAssignment.cohomological_fil,
+              TauCeti.BidegreeAssignment.cohomological_deg]
+            rw [← hn, hm]) ≪≫ ((spectralObject (filtrationFunctor F hF)).EInftyIsoGr n m).symm ≪≫
+          eqToIso (by rw [hk]) ≪≫
+          (spectralObject (filtrationFunctor F hF)).EInftyIsoCokernel k n).hom ≫
+        Abelian.SpectralObject.abutmentGradedMap
+          (spectralObjectMap (filtrationFunctorMap hF hG f hf)) k n := by
+  subst hn hm hk
+  -- Reindexing keeps the naturality of classical convergence in the native indexing; then pass
+  -- from the graded pieces to the cokernels. The composite isomorphisms are these two steps, by
+  -- `Iso.trans_hom`.
+  open Abelian.SpectralObject in
+  refine ((CommSq.mk (SpectralSequence.WeakConvergence.limitPageMap_comp_reindex_comparison_hom
+    1 e he _ _ _ _ j hI _
+      (limitPageMap_comp_weakConvergenceOfHasClassicalConvergenceBound_comparison_hom
+        _ _ _ hIX hIY (e j) hI))).vert_comp (CommSq.mk ?_)).w
+  simp only [Iso.trans_hom, Iso.symm_hom, eqToIso_refl, Iso.refl_hom, Category.id_comp]
+  exact Abelian.SpectralObject.EInftyIsoGr_inv_comp_EInftyIsoCokernel_hom_naturality
+    (spectralObjectMap (filtrationFunctorMap hF hG f hf)) _ _
+
+/-- **The limit page of the homological spectral sequence is natural.** Let `f : K ⟶ L` send each
+stage `F_p` of an increasing filtration of `K` into the stage `G_p` of an increasing filtration of
+`L`. The identifications `E^∞_{p,q} ≅ F_p H_{p+q} / F_{p-1} H_{p+q}` of the limit pages
+(`CochainComplex.homologicalFiltrationSpectralSequenceLimitPageIsoGraded`) carry the map of limit
+pages induced by `f` to the map of graded pieces of the homology induced by `f`
+(`CategoryTheory.Abelian.SpectralObject.abutmentGradedMap`). -/
+@[reassoc]
+theorem homologicalFiltrationSpectralSequenceLimitPageIsoGraded_hom_naturality
+    {F : ℤ → Subobject K} {hF : Monotone F} {G : ℤ → Subobject L} {hG : Monotone G} (f : K ⟶ L)
+    (hf : ∀ p, (G p).Factors ((F p).arrow ≫ f)) (p q : ℤ)
+    (hsF : ∃ s, IsZero ((F s : CochainComplex (ModuleCat.{v} R) ℤ).X (-(p + q) + 1)))
+    (hexF : ∀ x : K.X (-(p + q) - 1), ∃ i,
+      x ∈ LinearMap.range ((F i).arrow.f (-(p + q) - 1)).hom)
+    (hsG : ∃ s, IsZero ((G s : CochainComplex (ModuleCat.{v} R) ℤ).X (-(p + q) + 1)))
+    (hexG : ∀ x : L.X (-(p + q) - 1), ∃ i,
+      x ∈ LinearMap.range ((G i).arrow.f (-(p + q) - 1)).hom) :
+    (homologicalFiltrationSpectralSequenceMap hF hG f hf).limitPageMap (p, q) ≫
+        (homologicalFiltrationSpectralSequenceLimitPageIsoGraded G hG p q hsG hexG).hom =
+      (homologicalFiltrationSpectralSequenceLimitPageIsoGraded F hF p q hsF hexF).hom ≫
+        Abelian.SpectralObject.abutmentGradedMap
+          (spectralObjectMap (filtrationFunctorMap hF hG f hf)) (p - 1) (-(p + q)) := by
+  obtain ⟨s, hs⟩ := hsF
+  obtain ⟨t, ht⟩ := hsG
+  unfold homologicalFiltrationSpectralSequenceLimitPageIsoGraded
+    homologicalFiltrationSpectralSequenceMap
+  exact reindexMap_limitPageMap_comp_comparison_trans_hom f hf _ _ (p, q)
+    (by simp only [homologicalFiltrationBidegreeEquiv_apply]; lia)
+    (by simp only [homologicalFiltrationBidegreeEquiv_apply]) (by lia)
+    (fun n hn ↦ ⟨s, Set.mem_singleton_iff.1 hn ▸ hasClassicalConvergenceBound_spectralObject F hF
+      hs hexF⟩)
+    (fun n hn ↦ ⟨t, Set.mem_singleton_iff.1 hn ▸ hasClassicalConvergenceBound_spectralObject G hG
+      ht hexG⟩)
+    (by simp only [homologicalFiltrationBidegreeEquiv_apply, Set.mem_singleton_iff]; lia)
+
+/-- **The limit page of the spectral sequence of a decreasing filtration is natural.** Let
+`f : K ⟶ L` send each stage `F^p` of a decreasing filtration of `K` into the stage `G^p` of a
+decreasing filtration of `L`. The identifications `E_∞^{p,q} ≅ F^p H^{p+q} / F^{p+1} H^{p+q}` of the
+limit pages (`CochainComplex.decreasingFiltrationSpectralSequenceLimitPageIsoGraded`) carry the map
+of limit pages induced by `f` to the map of graded pieces of the cohomology induced by `f`
+(`CategoryTheory.Abelian.SpectralObject.abutmentGradedMap`). -/
+@[reassoc]
+theorem decreasingFiltrationSpectralSequenceLimitPageIsoGraded_hom_naturality
+    {F : ℤ → Subobject K} {hF : Antitone F} {G : ℤ → Subobject L} {hG : Antitone G} (f : K ⟶ L)
+    (hf : ∀ p, (G p).Factors ((F p).arrow ≫ f)) (p q : ℤ)
+    (hsF : ∃ s, IsZero ((F s : CochainComplex (ModuleCat.{v} R) ℤ).X (p + q + 1)))
+    (hexF : ∀ x : K.X (p + q - 1), ∃ i, x ∈ LinearMap.range ((F i).arrow.f (p + q - 1)).hom)
+    (hsG : ∃ s, IsZero ((G s : CochainComplex (ModuleCat.{v} R) ℤ).X (p + q + 1)))
+    (hexG : ∀ x : L.X (p + q - 1), ∃ i, x ∈ LinearMap.range ((G i).arrow.f (p + q - 1)).hom) :
+    (decreasingFiltrationSpectralSequenceMap hF hG f hf).limitPageMap (p, q) ≫
+        (decreasingFiltrationSpectralSequenceLimitPageIsoGraded G hG p q hsG hexG).hom =
+      (decreasingFiltrationSpectralSequenceLimitPageIsoGraded F hF p q hsF hexF).hom ≫
+        Abelian.SpectralObject.abutmentGradedMap
+          (spectralObjectMap (filtrationFunctorMap (hF.comp fun _ _ h ↦ neg_le_neg h)
+            (hG.comp fun _ _ h ↦ neg_le_neg h) f fun t ↦ hf (-t))) (-p - 1) (p + q) := by
+  obtain ⟨s, hs⟩ := hsF
+  obtain ⟨t, ht⟩ := hsG
+  unfold decreasingFiltrationSpectralSequenceLimitPageIsoGraded
+    decreasingFiltrationSpectralSequenceMap
+  exact reindexMap_limitPageMap_comp_comparison_trans_hom f (fun t ↦ hf (-t)) _ _ (p, q)
+    (by simp only [decreasingFiltrationBidegreeEquiv_apply]; lia)
+    (by simp only [decreasingFiltrationBidegreeEquiv_apply]) (by lia)
+    (fun n hn ↦ ⟨-s, Set.mem_singleton_iff.1 hn ▸ hasClassicalConvergenceBound_spectralObject _ _
+      (isZero_X_comp_neg hs) (exists_mem_range_comp_neg hexF)⟩)
+    (fun n hn ↦ ⟨-t, Set.mem_singleton_iff.1 hn ▸ hasClassicalConvergenceBound_spectralObject _ _
+      (isZero_X_comp_neg ht) (exists_mem_range_comp_neg hexG)⟩)
+    (by simp only [decreasingFiltrationBidegreeEquiv_apply, Set.mem_singleton_iff]; lia)
+
+end Naturality
 
 end CochainComplex
