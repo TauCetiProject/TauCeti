@@ -232,9 +232,9 @@ theorem coe_prodSchurRep_mulSingle [DecidableEq Φ] (μ : Φ → YoungDiagram) (
   rw [coe_prodSchurRep_eq_kroneckerPi]
   congr 1
   funext τ
-  by_cases hτ : τ = τ₀
-  · subst hτ; simp
-  · simp [hτ]
+  exact (Pi.apply_mulSingle
+    (fun τ (g : GL (Fin (N τ)) R) ↦ Units.val (schurRep (μ τ) (e τ) g))
+    (fun _ ↦ by rw [map_one, Units.val_one]) τ₀ k τ).trans rfl
 
 /-- The trace of the product-group representation `prodSchurRep μ e g` equals
 `prodSchurChar N μ e g`. -/

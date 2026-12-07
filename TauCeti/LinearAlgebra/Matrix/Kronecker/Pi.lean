@@ -208,7 +208,7 @@ theorem reindex_kroneckerPi {R : Type*} [CommMonoid R] {a' b' : S → Type*}
 
 /-- Right-multiplying `T` by a Kronecker product that is `1` away from a single factor `s₀` acts
 only along the `s₀`-th column coordinate. -/
-theorem mul_kroneckerPi_update_one {S R : Type*} [Fintype S] [DecidableEq S] [CommSemiring R]
+theorem mul_kroneckerPi_update_one_apply {S R : Type*} [Fintype S] [DecidableEq S] [CommSemiring R]
     {a b : S → Type*} [∀ s, Fintype (b s)] [∀ s, DecidableEq (b s)]
     (T : Matrix (∀ s, a s) (∀ s, b s) R) (s₀ : S) (M : Matrix (b s₀) (b s₀) R)
     (i : ∀ s, a s) (j : ∀ s, b s) :
@@ -236,13 +236,13 @@ theorem mul_kroneckerPi_update_one {S R : Type*} [Fintype S] [DecidableEq S] [Co
 
 /-- Left-multiplying `T` by a Kronecker product that is `1` away from a single factor `s₀` acts
 only along the `s₀`-th row coordinate. -/
-theorem kroneckerPi_update_one_mul {S R : Type*} [Fintype S] [DecidableEq S] [CommSemiring R]
+theorem kroneckerPi_update_one_mul_apply {S R : Type*} [Fintype S] [DecidableEq S] [CommSemiring R]
     {a b : S → Type*} [∀ s, Fintype (a s)] [∀ s, DecidableEq (a s)]
     (T : Matrix (∀ s, a s) (∀ s, b s) R) (s₀ : S) (L : Matrix (a s₀) (a s₀) R)
     (i : ∀ s, a s) (j : ∀ s, b s) :
     (kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ L) * T) i j =
       ∑ k : a s₀, L (i s₀) k * T (Function.update i s₀ k) j := by
-  have h := mul_kroneckerPi_update_one Tᵀ s₀ Lᵀ j i
+  have h := mul_kroneckerPi_update_one_apply Tᵀ s₀ Lᵀ j i
   have hkr : (kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ L))ᵀ =
       kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ Lᵀ) := by
     rw [transpose_kroneckerPi]
