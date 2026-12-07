@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Cesàro means in `ℝ≥0∞`
@@ -16,7 +17,6 @@ to `l` converge to `l`, also when `l = ∞`. As a corollary, an antitone sequenc
 
 ## Main results
 
-* `ENNReal.tendsto_const_div_atTop_nhds_zero_nat`: `c / n → 0` for finite `c`.
 * `ENNReal.tendsto_sum_range_div_of_tendsto`: Cesàro's theorem in `ℝ≥0∞`.
 * `ENNReal.tendsto_sum_range_div_of_antitone`: the Cesàro means of an antitone sequence with
   finite first term tend to its infimum.
@@ -28,12 +28,6 @@ open Filter Finset Topology
 open scoped ENNReal
 
 namespace ENNReal
-
-/-- For finite `c`, the sequence `c / n` tends to `0` in `ℝ≥0∞`. -/
-theorem tendsto_const_div_atTop_nhds_zero_nat {c : ℝ≥0∞} (hc : c ≠ ∞) :
-    Tendsto (fun n : ℕ ↦ c / n) atTop (𝓝 0) := by
-  simpa [div_eq_mul_inv] using
-    ENNReal.Tendsto.const_mul ENNReal.tendsto_inv_nat_nhds_zero (Or.inr hc)
 
 /-- **Cesàro's theorem in `ℝ≥0∞`.** If a sequence `u` of finite terms converges to `l`, possibly
 `∞`, then so do its Cesàro means `(∑ k < n, u k) / n`. A single infinite term would make every

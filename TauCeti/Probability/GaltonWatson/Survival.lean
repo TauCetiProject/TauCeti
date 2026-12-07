@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.GaltonWatson.CriticalPGF
 public import TauCeti.Probability.GaltonWatson.Extinction
 import TauCeti.Analysis.SpecificLimits.Cesaro.ENNReal
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Kolmogorov's estimate for critical Galton–Watson processes
