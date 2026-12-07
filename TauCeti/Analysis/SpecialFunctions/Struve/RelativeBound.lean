@@ -162,10 +162,7 @@ theorem struveH_relative_bound {ν z : ℂ} (hz : z ≠ 0) {d : ℝ} (hd : 0 < d
       (1 + θ) ∧ ‖θ‖ < 2 / 3 * (Real.exp (‖z‖ ^ 2 / (4 * d)) - 1) := by
   have hν : Gamma (ν + 3 / 2) ≠ 0 := Gamma_ne_zero (ne_neg_natCast_of_le_norm hd hdν)
   have hΓ : Gamma (3 / 2 : ℂ) = (Real.sqrt π : ℂ) / 2 := by
-    rw [show (3 / 2 : ℂ) = ((3 / 2 : ℝ) : ℂ) by push_cast; ring, Gamma_ofReal,
-      Real.Gamma_three_halves]
-    push_cast
-    ring
+    convert Gamma_natCast_add_one_add_half 0 using 1 <;> norm_num
   have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
   have hx : -(z / 2) ^ 2 ≠ 0 := neg_ne_zero.2 (pow_ne_zero _ (div_ne_zero hz two_ne_zero))
   have hn : ‖-(z / 2) ^ 2‖ / d = ‖z‖ ^ 2 / (4 * d) := by

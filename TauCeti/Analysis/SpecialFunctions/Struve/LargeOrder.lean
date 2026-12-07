@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Remainder
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Struve.RelativeBound
 
@@ -57,18 +57,6 @@ open scoped Real
 
 namespace Complex
 
-/-- Eventually in the sector `|arg ν| ≤ π − δ` with `δ > 0`, `ν ≠ 0` and `ν + 3/2` lies in the
-slit plane. -/
-private theorem eventually_ne_zero_and_add_mem_slitPlane {δ : ℝ} (hδ : 0 < δ) :
-    ∀ᶠ ν in cobounded ℂ ⊓ 𝓟 {ν | |arg ν| ≤ π - δ}, ν ≠ 0 ∧ ν + 3 / 2 ∈ slitPlane := by
-  rw [eventually_inf_principal]
-  filter_upwards [eventually_ne_cobounded 0] with ν hν0 hν
-  refine ⟨hν0, ?_⟩
-  have h := TauCeti.add_ofReal_mem_slitPlane (mem_slitPlane_of_abs_arg_le hδ hν hν0)
-    (t := 3 / 2) (by norm_num)
-  push_cast at h
-  exact h
-
 /-- In the sector `|arg ν| ≤ π − δ` with `δ > 0`, the normalized entire factor
 `Γ(3/2) Γ(ν + 3/2) 𝐅₁₂(3/2, ν + 3/2; x)` tends to `1` for every fixed `x`. -/
 private theorem tendsto_Gamma_mul_Gamma_mul_regularizedHGFun (x : ℂ) {δ : ℝ} (hδ : 0 < δ) :
@@ -77,8 +65,8 @@ private theorem tendsto_Gamma_mul_Gamma_mul_regularizedHGFun (x : ℂ) {δ : ℝ
   rcases eq_or_ne x 0 with rfl | hx
   · -- at `x = 0` the factor is `1` as soon as `Γ(ν + 3/2) ≠ 0`
     refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ne_zero_and_add_mem_slitPlane hδ] with ν hν
-    have hΓ := Gamma_ne_zero (TauCeti.ne_neg_natCast_of_mem_slitPlane hν.2)
+    filter_upwards [eventually_add_mem_slitPlane_cobounded_sector (3 / 2) hδ] with ν hν
+    have hΓ := Gamma_ne_zero (TauCeti.ne_neg_natCast_of_mem_slitPlane hν)
     have hΓ₀ : Gamma (3 / 2 : ℂ) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
     simp only [regularizedHGFun_zero, Multiset.insert_eq_cons, regularizedHGFunCoeff_one_pair,
       Nat.cast_zero, add_zero]
@@ -105,11 +93,7 @@ private theorem tendsto_Gamma_mul_Gamma_mul_regularizedHGFun (x : ℂ) {δ : ℝ
       (sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ.le hν (3 / 2 + n))
     push_cast at h
     simpa only [mul_comm, ← add_assoc] using h
-  · have hempty : {ν : ℂ | |arg ν| ≤ π - δ} = ∅ := by
-      ext ν
-      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-      linarith [abs_nonneg (arg ν)]
-    simp [hempty]
+  · simp [(setOf_abs_arg_le_pi_sub_eq_empty_iff).2 (lt_of_not_ge hδπ)]
 
 /-- Substituting Stirling's leading term into the first Struve coefficient gives the
 right-hand side of DLMF 11.6.5. -/
@@ -118,15 +102,10 @@ private theorem cpow_div_stirling_eq {z ν : ℂ} (hz : z ≠ 0) (hν : ν ≠ 0
       (Gamma (3 / 2) * (√(2 * π) * exp ((ν + 1) * log ν - ν))) =
       z / (π * ν * √2) * exp (ν * (1 + log z - log 2 - log ν)) := by
   have hΓ : Gamma (3 / 2 : ℂ) = (√π : ℂ) / 2 := by
-    rw [show (3 / 2 : ℂ) = ((3 / 2 : ℝ) : ℂ) by push_cast; ring, Gamma_ofReal,
-      Real.Gamma_three_halves]
-    push_cast
-    ring
+    convert Gamma_natCast_add_one_add_half 0 using 1 <;> norm_num
   have hlog2 : log (z / 2) = log z - log 2 := by
-    rw [div_eq_mul_inv, show (2 : ℂ)⁻¹ = ((2⁻¹ : ℝ) : ℂ) by push_cast; ring,
-      log_mul_ofReal _ (by norm_num) _ hz, Real.log_inv, ofReal_neg, ← ofReal_ofNat,
-      ofReal_log zero_le_two]
-    ring
+    rw [div_eq_mul_inv, ← ofReal_ofNat, ← ofReal_inv, log_mul_ofReal _ (by norm_num) _ hz]
+    simp [Real.log_inv, ofReal_log zero_le_two, sub_eq_add_neg, add_comm]
   have hsqrt : (√(2 * π) : ℂ) = √2 * √π := by
     rw [Real.sqrt_mul zero_le_two]
     push_cast
@@ -168,16 +147,18 @@ private theorem isEquivalent_cpow_mul_regularizedHGFun (z x : ℂ) {δ : ℝ} (h
       fun ν => z / (π * ν * √2) * exp (ν * (1 + log z - log 2 - log ν)) := by
     refine hlead.congr_right ?_
     filter_upwards [eventually_ne_cobounded 0 |>.filter_mono inf_le_left] with ν hν
-    simp only [Pi.div_apply, Pi.mul_apply, show ν + 3 / 2 - 1 / 2 = ν + 1 by ring]
+    simp only [Pi.div_apply, Pi.mul_apply]
+    have hνshift : ν + 3 / 2 - 1 / 2 = ν + 1 := by norm_num [add_sub_assoc]
+    rw [hνshift]
     exact cpow_div_stirling_eq hz hν
   have h := hlead'.mul ((isEquivalent_const_iff_tendsto one_ne_zero).2
     (tendsto_Gamma_mul_Gamma_mul_regularizedHGFun x hδ))
   simp only [Pi.mul_def, Function.const_apply, mul_one] at h
   refine h.congr_left ?_
-  filter_upwards [eventually_ne_zero_and_add_mem_slitPlane hδ] with ν hν
+  filter_upwards [eventually_add_mem_slitPlane_cobounded_sector (3 / 2) hδ] with ν hν
   have hΓ : Gamma (3 / 2) * Gamma (ν + 3 / 2) ≠ 0 := mul_ne_zero
     (Gamma_ne_zero_of_re_pos (by norm_num))
-    (Gamma_ne_zero (TauCeti.ne_neg_natCast_of_mem_slitPlane hν.2))
+    (Gamma_ne_zero (TauCeti.ne_neg_natCast_of_mem_slitPlane hν))
   generalize Gamma (3 / 2) * Gamma (ν + 3 / 2) = g at hΓ ⊢
   field_simp
 

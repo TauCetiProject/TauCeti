@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Envelope
 
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Integrals.Periodic.Bernoulli
 import TauCeti.NumberTheory.ZetaValues
 
@@ -44,11 +42,6 @@ form `‖r₁(z)‖ < 1 / (12 * sin (δ / 2) ^ 2 * ‖z‖)`, the sharp `1 / 12`
   `TauCeti.norm_stirlingSeriesRemainder_two_lt_of_re_nonneg`: specializations of Stieltjes'
   sector bound to the closed right half-plane.
 
-* `TauCeti.tendsto_stirlingRemainder_cobounded_sector`: the remainder tends to zero on every
-  closed sector avoiding the negative real axis.
-* `Complex.isEquivalent_Gamma_add_cobounded_sector`: Stirling asymptotics for `Γ(z + a)` with
-  any fixed complex shift `a`, on those sectors.
-
 ## References
 
 * F. W. J. Olver, *Asymptotics and Special Functions*, Chapter 8, §4, eq. (8.4.06).
@@ -59,7 +52,7 @@ form `‖r₁(z)‖ < 1 / (12 * sin (δ / 2) ^ 2 * ‖z‖)`, the sharp `1 / 12`
 
 public section
 
-open Complex Real Filter Set Topology MeasureTheory Bornology Asymptotics
+open Complex Real Filter Set Topology MeasureTheory
 open scoped ContDiff Nat
 
 namespace TauCeti
@@ -256,82 +249,4 @@ theorem abs_log_norm_Gamma_sub_stirling_lt {s : ℂ} {δ : ℝ} (hδ : 0 < δ)
   rw [← stirlingRemainder_re (Complex.mem_slitPlane_of_abs_arg_le hδ hs hs0)]
   exact (abs_re_le_norm _).trans_lt (norm_stirlingRemainder_lt_of_abs_arg_le hδ hs hs0)
 
-/-- The Stirling remainder tends to zero as `z → ∞` in a closed sector `|arg z| ≤ π - δ`,
-for every `δ > 0`. -/
-theorem tendsto_stirlingRemainder_cobounded_sector {δ : ℝ} (hδ : 0 < δ) :
-    Tendsto stirlingRemainder (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - δ}) (𝓝 0) := by
-  by_cases hδπ : δ ≤ π
-  · have hsin : 0 < Real.sin (δ / 2) :=
-      Real.sin_pos_of_pos_of_lt_pi (half_pos hδ) (by linarith [Real.pi_pos])
-    have hw : Tendsto (fun z : ℂ => ‖z‖) (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}) atTop :=
-      tendsto_norm_cobounded_atTop.mono_left inf_le_left
-    refine squeeze_zero_norm' ?_ ((hw.const_mul_atTop (by positivity :
-      (0 : ℝ) < 12 * Real.sin (δ / 2) ^ 2)).inv_tendsto_atTop)
-    rw [eventually_inf_principal]
-    filter_upwards [eventually_ne_cobounded 0] with z hz0 hz
-    simpa [one_div, mul_assoc] using (norm_stirlingRemainder_lt_of_abs_arg_le hδ hz hz0).le
-  · have hempty : {z : ℂ | |arg z| ≤ π - δ} = ∅ := by
-      ext z
-      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-      linarith [abs_nonneg (arg z)]
-    simp [hempty]
-
 end TauCeti
-
-namespace Complex
-
-open TauCeti
-
-/-- Stirling's formula with any fixed complex shift: `Γ(z + a)` is asymptotic to
-`√(2π) exp ((z + a - 1/2) log z - z)` as `z → ∞` in `|arg z| ≤ π - δ`, for `δ > 0`,
-with the principal logarithm. -/
-theorem isEquivalent_Gamma_add_cobounded_sector (a : ℂ) {δ : ℝ} (hδ : 0 < δ) :
-    (fun z => Gamma (z + a)) ~[cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - δ}]
-      fun z => (√(2 * π) : ℂ) * exp ((z + a - 1 / 2) * log z - z) := by
-  set l := cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - δ}
-  have hL := Complex.tendsto_mul_log_add_sub_log a hδ
-  have hinv : Tendsto (fun z : ℂ => z⁻¹) l (𝓝 0) :=
-    tendsto_inv₀_cobounded.mono_left inf_le_left
-  have hdiff : Tendsto (fun z : ℂ => log (z + a) - log z) l (𝓝 0) := by
-    have h := hL.mul hinv
-    rw [mul_zero] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_ne_cobounded 0 |>.filter_mono inf_le_left] with z hz
-    field_simp
-  have harg : Tendsto (fun z : ℂ => arg (z + a) - arg z) l (𝓝 0) := by
-    simpa [Function.comp_def, sub_im, log_im] using (Complex.continuous_im.tendsto 0).comp hdiff
-  have hsector : ∀ᶠ z in l, |arg (z + a)| ≤ π - δ / 2 := by
-    filter_upwards [harg.abs.eventually (gt_mem_nhds (by simpa only [abs_zero] using half_pos hδ)),
-      (eventually_mem_principal {z : ℂ | |arg z| ≤ π - δ}).filter_mono inf_le_right]
-      with z ha hz
-    linarith [abs_sub_abs_le_abs_sub (arg (z + a)) (arg z)]
-  have hshift : Tendsto (fun z : ℂ => z + a) l
-      (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - δ / 2}) :=
-    tendsto_inf.2 ⟨(tendsto_add_const_cobounded a).mono_left inf_le_left,
-      tendsto_principal.2 hsector⟩
-  have hR := (tendsto_stirlingRemainder_cobounded_sector (half_pos hδ)).comp hshift
-  have hmain : Tendsto (fun z : ℂ => (z + a - 1 / 2) * (log (z + a) - log z)) l (𝓝 a) := by
-    have h := hL.add (hdiff.const_mul (a - 1 / 2))
-    simp only [mul_zero, add_zero] at h
-    convert h using 1
-    ext z
-    ring
-  have hcor := (hmain.sub_const a).add hR
-  simp only [sub_self, add_zero] at hcor
-  have he := (Complex.continuous_exp.tendsto 0).comp hcor
-  simp only [Complex.exp_zero] at he
-  have h := (IsEquivalent.refl (u := fun z : ℂ =>
-    (√(2 * π) : ℂ) * exp ((z + a - 1 / 2) * log z - z))).mul
-      ((isEquivalent_const_iff_tendsto one_ne_zero).2 he)
-  simp only [Pi.mul_def, Function.const_apply, mul_one] at h
-  refine h.congr_left ?_
-  filter_upwards [hsector,
-    (tendsto_add_const_cobounded a).eventually_ne_cobounded 0 |>.filter_mono inf_le_left]
-    with z hz hz0
-  simp only [Function.comp_apply]
-  rw [Gamma_eq_sqrt_two_pi_mul_exp (Complex.mem_slitPlane_of_abs_arg_le (half_pos hδ) hz hz0),
-    mul_assoc, ← Complex.exp_add]
-  congr 2
-  ring
-
-end Complex
