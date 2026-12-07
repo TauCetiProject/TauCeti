@@ -217,8 +217,9 @@ theorem abs_mulVec_le {l m : Type*} [Fintype m] (A : Matrix l m S) (v : m → S)
 
 /-- If every absolute row sum `∑ j, |A i j|` of a square matrix `A` is at most `α`, then every row
 sum of the `k`-th power of its entrywise absolute value `|A|` is at most `α ^ k`. -/
-theorem map_abs_pow_mulVec_one_apply_le {A : Matrix n n S} {α : S} (hA : ∀ i, ∑ j, |A i j| ≤ α)
-    (k : ℕ) (i : n) : (A.map abs ^ k *ᵥ 1) i ≤ α ^ k := by
+theorem map_abs_pow_mulVec_one_apply_le {T : Type*} [Ring T] [LinearOrder T]
+    [IsStrictOrderedRing T] {A : Matrix n n T} {α : T} (hA : ∀ i, ∑ j, |A i j| ≤ α) (k : ℕ)
+    (i : n) : (A.map abs ^ k *ᵥ 1) i ≤ α ^ k := by
   induction k generalizing i with
   | zero => simp
   | succ k ih =>
