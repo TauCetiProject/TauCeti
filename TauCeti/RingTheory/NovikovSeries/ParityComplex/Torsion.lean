@@ -363,8 +363,8 @@ omit [IsArtinianRing Q] [IsReduced Q] in
 /-- **Changing the generator `g` by an element of `ker ψ`, in a residue field.** When the degrees
 lie in `[0, ψ g)`, replacing `g` by `g + k₀`, with `k₀ ∈ ker ψ`, keeps the matrix of the
 even-to-odd differential of the coordinate base change of the parity complex to a residue field
-`Q ⧸ m` of `Q`, and rescales the sources of its odd-to-even differential by units `w j`, each `1` or
-the image of `e^(-k₀)`. So the inverse of a product of the `w j` is a power of the image of
+`Q ⧸ m` of `Q`, and rescales the sources of its odd-to-even differential by units `w j` such that
+the inverse of the product of the `w j` over any finite set of indices is a power of the image of
 `e^(k₀)`. -/
 theorem exists_toMatrix_matrixBaseChange_parityComplex_add_ker
     (hdeg : ∀ i, deg i ∈ Set.Ico 0 (ψ g)) (k₀ : ψ.ker) (hg' : ∀ h, ψ (g + k₀) ∣ ψ h)
