@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
 import Mathlib.LinearAlgebra.Quotient.Pi
-import TauCeti.LinearAlgebra.Matrix.Diagonal.Range
 
 /-!
 # Cokernel length of a diagonal matrix
@@ -29,8 +28,18 @@ entries. Zero entries are allowed, with length and order valued in `ℕ∞`. -/
 theorem length_quotient_range_diagonal_mulVecLin (d : ι → R) :
     Module.length R ((ι → R) ⧸ LinearMap.range (diagonal d).mulVecLin) =
       ∑ i, Ring.ord R (d i) := by
-  rw [range_mulVecLin_diagonal,
-    (Submodule.quotientPi (fun i ↦ (Ideal.span {d i} : Submodule R R))).length_eq,
+  have hrange : LinearMap.range (diagonal d).mulVecLin =
+      Submodule.pi Set.univ (fun i ↦ (Ideal.span {d i} : Submodule R R)) := by
+    ext x
+    simp only [LinearMap.mem_range, Submodule.mem_pi, Set.mem_univ, forall_const,
+      Ideal.mem_span_singleton]
+    constructor
+    · rintro ⟨y, rfl⟩ i
+      exact ⟨y i, by simp [mulVec_diagonal]⟩
+    · intro hx
+      choose y hy using hx
+      exact ⟨y, by ext i; simpa [mulVecLin_apply, mulVec_diagonal] using (hy i).symm⟩
+  rw [hrange, (Submodule.quotientPi (fun i ↦ (Ideal.span {d i} : Submodule R R))).length_eq,
     Module.length_pi_of_fintype]
   rfl
 

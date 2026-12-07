@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Ker
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.RingTheory.Ideal.Operations.Pi
 
 /-!
@@ -33,21 +34,22 @@ variable {R : Type*} [CommRing R] [IsLocalRing R] {ι : Type*}
 
 variable (R ι) in
 /-- The coordinatewise residue map on a product of copies of a commutative local ring. -/
-def residuePi : (ι → R) →ₛₗ[residue R] (ι → ResidueField R) where
-  toFun x := residue R ∘ x
-  map_add' x y := funext fun i ↦ map_add (residue R) (x i) (y i)
-  map_smul' a x := funext fun i ↦ map_mul (residue R) a (x i)
+noncomputable def residuePi : (ι → R) →ₛₗ[residue R] (ι → ResidueField R) :=
+  (residue R).toSemilinearMap.compLeftSemilinear ι
 
 /-- Coordinatewise reduction applies the residue homomorphism in each coordinate. -/
 @[simp]
-theorem residuePi_apply (x : ι → R) (i : ι) : residuePi R ι x i = residue R (x i) := (rfl)
+theorem residuePi_apply (x : ι → R) (i : ι) : residuePi R ι x i = residue R (x i) :=
+  LinearMap.compLeftSemilinear_apply _ x i
 
 /-- As a function, coordinatewise reduction is postcomposition with the residue homomorphism. -/
-theorem coe_residuePi : ⇑(residuePi R ι) = (residue R ∘ ·) := (rfl)
+theorem coe_residuePi : ⇑(residuePi R ι) = (residue R ∘ ·) :=
+  funext fun x ↦ funext (residuePi_apply x)
 
 /-- Every vector over the residue field lifts. -/
-theorem residuePi_surjective : Function.Surjective (residuePi R ι) :=
-  residue_surjective.comp_left
+theorem residuePi_surjective : Function.Surjective (residuePi R ι) := by
+  rw [coe_residuePi]
+  exact residue_surjective.comp_left
 
 /-- A vector with finitely many coordinates reduces to zero exactly when it lies in
 `maximalIdeal R • ⊤`. -/
