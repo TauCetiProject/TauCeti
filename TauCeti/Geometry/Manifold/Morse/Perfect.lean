@@ -171,9 +171,9 @@ theorem IsPerfectMorse.sum_bettiNumber_eq_ncard (hf : IsPerfectMorse I k f) :
     ENat.toNat_natCast]
 
 variable {k : Type u} [DivisionRing k] in
-/-- **The Morse polynomial of a perfect Morse function is zero.** If `f` is a perfect Morse
-function, the Morse polynomial identity `cⱼ = bⱼ + coeff ((1 + X) * Q) j` holds in every degree
-exactly when `Q = 0`. -/
+/-- **A perfect Morse function has `Q = 0`.** If `f` is a perfect Morse function, the Morse
+polynomial identity `cⱼ = bⱼ + coeff ((1 + X) * Q) j` holds in every degree exactly when
+`Q = 0`. -/
 theorem IsPerfectMorse.forall_criticalCount_eq_bettiNumber_add_coeff_iff_eq_zero
     (hf : IsPerfectMorse I k f) {Q : ℕ[X]} :
     (∀ j : ℕ, criticalCount I f j = ((bettiNumber k M j + ((1 + X) * Q).coeff j : ℕ) : ℕ∞)) ↔
