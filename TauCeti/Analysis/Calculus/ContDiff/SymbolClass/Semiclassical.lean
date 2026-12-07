@@ -196,9 +196,10 @@ theorem semiclassicalSymbolSeminorm_bilinear_le (hI : I ⊆ Ioi 0) (B : F →L[�
 `I` of parameters, `a ∈ S^m_δ`, if every member `a h`, `h ∈ I`, is smooth and every seminorm
 `sup_{h ∈ I} h ^ (δ k) ‖a h‖_{m,k}` is finite.
 
-The weight `h ^ (δ k)` is `Real.rpow`: when `δ k ≠ 0`, members with `h ≤ 0` are effectively
-unconstrained, so the class is meant for `I ⊆ Ioi 0`. For `δ = 0` the weight is identically `1`,
-which is why the rescaling results allow `I ⊆ Icc (-1) 1`. -/
+The weight `h ^ (δ k)` is `Real.rpow`: when `δ k ≠ 0`, it vanishes at `h = 0` and for `h < 0` it
+has the sign of `cos (δ k π)`, so the seminorm bounds on members with `h ≤ 0` are not meaningful
+(their smoothness is still required). The class is meant for `I ⊆ Ioi 0`. For `δ = 0` the weight
+is identically `1`, which is why the rescaling results allow `I ⊆ Icc (-1) 1`. -/
 def IsSemiclassicalSymbol (I : Set ℝ) (δ m : ℝ) (a : ℝ → E → F) : Prop :=
   (∀ h ∈ I, ContDiff ℝ ∞ (a h)) ∧ ∀ k : ℕ, semiclassicalSymbolSeminorm I δ m k a ≠ ⊤
 
