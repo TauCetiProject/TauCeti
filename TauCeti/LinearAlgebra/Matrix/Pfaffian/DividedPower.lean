@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.DividedPowers
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Basic
 import Mathlib.Algebra.Module.BigOperators
+import TauCeti.Algebra.BigOperators.Ring.List
+import TauCeti.Data.Fin.IncreasingPairs
 
 /-!
 # The top divided power of a two-form is the Pfaffian
@@ -23,12 +25,12 @@ top divided power is the Pfaffian of `M` times the ordered product of the genera
 
 `u^[n] = pfaffian M • (ν 0 * ν 1 * ⋯ * ν (2 n - 1))`
 
-(`Matrix.pairDividedPower_eq_pfaffian_smul_prod_ofFn`). Each set of `n` pairwise disjoint pairs
+(`TauCeti.pairDividedPower_eq_pfaffian_smul_prod_ofFn`). Each set of `n` pairwise disjoint pairs
 covering the indices is a perfect matching, and reordering its product of generators into
 increasing order gives the sign of the matching. For instance, when `n = 1` the top divided
-power `u` is `M 0 1 • (ν 0 * ν 1)` (`Matrix.pairDividedPower_fin_two`), and when `n = 2` it is
+power `u` is `M 0 1 • (ν 0 * ν 1)` (`TauCeti.pairDividedPower_fin_two`), and when `n = 2` it is
 `(M 0 1 * M 2 3 - M 0 2 * M 1 3 + M 0 3 * M 1 2) • (ν 0 * ν 1 * ν 2 * ν 3)`
-(`Matrix.pairDividedPower_fin_four`).
+(`TauCeti.pairDividedPower_fin_four`).
 
 In the exterior algebra `⋀ M` with no `ℤ`-torsion, the divided power `u ^ n / n!` of the two-form
 `u = ∑_{i < j} B i j • (v i ∧ v j)` in `2 n` vectors is therefore
@@ -49,8 +51,8 @@ sign `(-1) ^ (j - 1)`. This is the expansion of the Pfaffian along its first row
 
 ## Main results
 
-* `Matrix.pairDividedPower_eq_pfaffian_smul_prod_ofFn`: `u^[n] = pfaffian M • ∏ᵢ ν i`.
-* `Matrix.pairDividedPower_fin_two`, `Matrix.pairDividedPower_fin_four`: the cases `n = 1` and
+* `TauCeti.pairDividedPower_eq_pfaffian_smul_prod_ofFn`: `u^[n] = pfaffian M • ∏ᵢ ν i`.
+* `TauCeti.pairDividedPower_fin_two`, `TauCeti.pairDividedPower_fin_four`: the cases `n = 1` and
   `n = 2`.
 * `TauCeti.ExteriorAlgebra.coe_evenDividedPowers_dpow_eq_pfaffian_smul_ιMulti`:
   `u ^ n / n! = pfaffian B • (v 0 ∧ ⋯ ∧ v (2 n - 1))` in an exterior algebra.
@@ -65,41 +67,11 @@ sign `(-1) ^ (j - 1)`. This is the expansion of the Pfaffian along its first row
 
 public section
 
-open Finset TauCeti
+open Finset Matrix
 
-namespace Matrix
+namespace TauCeti
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
-
-/-- The pairs `i < j` of indices in `Fin (m + 1)` are the pairs `(0, j + 1)` together with the
-shifts of the pairs `i < j` in `Fin m`. -/
-private theorem filter_lt_succ_eq_union (m : ℕ) :
-    ({p | p.1 < p.2} : Finset (Fin (m + 1) × Fin (m + 1))) =
-      ({p | p.1 < p.2} : Finset (Fin m × Fin m)).map ((Fin.succEmb m).prodMap (Fin.succEmb m)) ∪
-        (univ : Finset (Fin m)).map ((Fin.succEmb m).trans (Function.Embedding.sectR 0 _)) := by
-  ext ⟨a, b⟩
-  cases a using Fin.cases <;> cases b using Fin.cases <;>
-    simp [Fin.succ_ne_zero, (Fin.succ_ne_zero _).symm]
-
-/-- The pairs `i < j` of indices in `Fin (m + 1)` are the images under `j.succAbove` of the pairs
-`i < j` in `Fin m`, together with the pairs having `j` as an endpoint. -/
-private theorem filter_lt_eq_map_succAbove_union (m : ℕ) (j : Fin (m + 1)) :
-    ({p | p.1 < p.2} : Finset (Fin (m + 1) × Fin (m + 1))) =
-      ({p | p.1 < p.2} : Finset (Fin m × Fin m)).map (j.succAboveEmb.prodMap j.succAboveEmb) ∪
-        ({p | p.1 < p.2 ∧ (j = p.1 ∨ j = p.2)} : Finset (Fin (m + 1) × Fin (m + 1))) := by
-  ext ⟨a, b⟩
-  simp only [mem_union, mem_map, mem_filter, mem_univ, true_and, Prod.exists, Prod.mk.injEq,
-    Function.Embedding.coe_prodMap, Prod.map, Fin.coe_succAboveEmb]
-  constructor
-  · intro hab
-    by_cases h : j = a ∨ j = b
-    · exact Or.inr ⟨hab, h⟩
-    · rw [not_or] at h
-      obtain ⟨a', rfl⟩ := Fin.exists_succAbove_eq (Ne.symm h.1)
-      obtain ⟨b', rfl⟩ := Fin.exists_succAbove_eq (Ne.symm h.2)
-      exact Or.inl ⟨a', b', Fin.succAbove_lt_succAbove_iff.1 hab, rfl, rfl⟩
-  · rintro (⟨a', b', hab, rfl, rfl⟩ | ⟨hab, -⟩)
-    exacts [Fin.succAbove_lt_succAbove_iff.2 hab, hab]
 
 /-- The statement of `pairDividedPower_eq_pfaffian_smul_prod_ofFn`, for a number of generators
 `m = 2 n`, by induction on `n`. -/
@@ -116,10 +88,10 @@ private theorem pairDividedPower_eq_pfaffian_smul_prod_ofFn_aux :
     have hm : m = 2 * n := by omega
     -- Split off the pairs `(0, j + 1)`; the shifted pairs alone have no divided power of degree
     -- `n + 1`, since they involve only `2 n + 1` generators.
-    rw [filter_lt_succ_eq_union, pairDividedPower_union_succ_of_forall_mem hν hν₀ _
+    rw [Fin.filter_lt_succ_eq_map_union, pairDividedPower_union_succ_of_forall_mem hν hν₀ _
         (disjoint_left.2 fun p hp hp' ↦ ?_) (i := 0) (by simp),
       pairDividedPower_eq_zero_of_card_lt_two_mul hν hν₀ _ (s := univ.map (Fin.succEmb _))
-        (by simp) (by simp; omega),
+        (by simp) (by rw [card_map, card_univ, Fintype.card_fin]; omega),
       zero_add, sum_map, sum_mul, pfaffian_succ_row, Finset.sum_smul]
     · refine sum_congr rfl fun j _ ↦ ?_
       -- The generator `ν (j + 1)` kills the pairs through `j + 1`; the others give the Pfaffian
@@ -132,18 +104,16 @@ private theorem pairDividedPower_eq_pfaffian_smul_prod_ofFn_aux :
         (fun a b ↦ hν (j.succAbove a).succ (j.succAbove b).succ) (fun i ↦ hν₀ _)
         (M.submatrix (fun i ↦ (j.succAbove i).succ) fun i ↦ (j.succAbove i).succ)
       simp only [Fin.coe_succEmb, Fin.coe_succAboveEmb, submatrix_apply] at hmap hrest hind
-      have hsign := mul_prod_ofFn_succAbove_of_anticommute (w := fun i ↦ ν i.succ)
-        (fun i j ↦ hν _ _) j
+      have hsign := List.mul_prod_ofFn_comp_succAbove (x := fun i ↦ ν i.succ)
+        (fun _ _ _ ↦ eq_neg_of_add_eq_zero_left (hν _ _)) j
+      simp only [Function.comp_def] at hsign
       simp only [Function.Embedding.trans_apply, Function.Embedding.sectR_apply, Fin.coe_succEmb]
-      have hs : ((-1 : R) ^ (j : ℕ)) • (List.ofFn ν).prod =
-          (-1 : A) ^ (j : ℕ) * (List.ofFn ν).prod := by
-        simp [Algebra.smul_def]
-      rw [smul_mul_assoc, mul_assoc, hmap, filter_lt_eq_map_succAbove_union m j,
+      rw [smul_mul_assoc, mul_assoc, hmap, Fin.filter_lt_eq_map_succAboveEmb_union j,
         mul_pairDividedPower_union_of_mul_eq_zero _ _ _ fun p hp ↦ ?_, hrest, hind, mul_smul_comm,
-        hsign, mul_smul_comm, ← mul_assoc (ν 0), ← ((Commute.neg_one_left (ν 0)).pow_left _).eq,
-        mul_assoc, ← List.prod_cons, ← List.ofFn_succ, ← hs, smul_smul, smul_smul]
-      · congr 1
-        ring
+        hsign, List.ofFn_succ (f := ν), List.prod_cons]
+      · -- What remains is moving the scalars out past `ν 0`.
+        simp only [mul_smul_comm]
+        module
       · rw [mul_smul_comm, mul_mul_eq_zero_of_anticommute (ν := fun i ↦ ν i.succ)
           (fun _ _ ↦ hν _ _) (fun _ ↦ hν₀ _) (mem_filter.1 hp).2.2, smul_zero]
     · simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coe_prodMap,
@@ -180,7 +150,7 @@ theorem pairDividedPower_fin_four {ν : Fin 4 → A} (hν : ∀ i j, ν i * ν j
   rw [pairDividedPower_eq_pfaffian_smul_prod_ofFn (n := 2) hν hν₀ M, pfaffian_fin_four]
   simp [List.ofFn_succ, mul_assoc]
 
-end Matrix
+end TauCeti
 
 namespace TauCeti.ExteriorAlgebra
 
@@ -200,6 +170,6 @@ theorem coe_evenDividedPowers_dpow_eq_pfaffian_smul_ιMulti {n : ℕ} (v : Fin (
     ((evenDividedPowers R M).dpow n u : _root_.ExteriorAlgebra R M) =
       B.pfaffian • ιMulti R (2 * n) v := by
   rw [coe_evenDividedPowers_dpow_eq_pairDividedPower v (fun p ↦ B p.1 p.2) _ hu,
-    Matrix.pairDividedPower_eq_pfaffian_smul_prod_ofFn _ (fun i ↦ ι_sq_zero (v i)) B, ιMulti_apply]
+    pairDividedPower_eq_pfaffian_smul_prod_ofFn _ (fun i ↦ ι_sq_zero (v i)) B, ιMulti_apply]
 
 end TauCeti.ExteriorAlgebra

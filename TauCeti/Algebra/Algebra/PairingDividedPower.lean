@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Algebra.Basic
 public import TauCeti.Algebra.BigOperators.Ring.SquareZero
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import TauCeti.Algebra.BigOperators.GroupWithZero.Action
-import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.Abel
 
 /-!
 # Divided powers of quadratic elements in anticommuting generators
@@ -61,8 +61,6 @@ the wall-crossing formula for Seiberg–Witten invariants of four-manifolds with
 * `TauCeti.pairDividedPower_union_succ_of_forall_mem`: adding pairs with a common endpoint.
 * `TauCeti.pairDividedPower_eq_zero_of_card_lt_two_mul`: `u^[k] = 0` when the pairs involve fewer
   than `2 k` generators.
-* `TauCeti.mul_prod_ofFn_succAbove_of_anticommute`: moving an anticommuting factor into place in
-  a product costs a sign.
 
 ## References
 
@@ -340,26 +338,5 @@ theorem pairDividedPower_eq_zero_of_card_lt_two_mul (a : ι × ι → R) {P : Fi
   exact Finset.card_le_card hsub
 
 end Anticommute
-
-/-- **Moving a generator into place.** For pairwise anticommuting `w 0, …, w m`, moving `w j` from
-the front of the product of the others to its position `j` gives the sign `(-1) ^ j`. -/
-theorem mul_prod_ofFn_succAbove_of_anticommute {m : ℕ} {w : Fin (m + 1) → A}
-    (hw : ∀ i j, w i * w j + w j * w i = 0) (j : Fin (m + 1)) :
-    w j * (List.ofFn fun i ↦ w (j.succAbove i)).prod = (-1) ^ (j : ℕ) * (List.ofFn w).prod := by
-  induction m with
-  | zero =>
-    obtain rfl : j = 0 := Fin.fin_one_eq_zero j
-    simp
-  | succ m ih =>
-    cases j using Fin.cases with
-    | zero => simp [List.ofFn_succ]
-    | succ j =>
-      have h := ih (w := fun i ↦ w i.succ) (fun i j ↦ hw _ _) j
-      rw [List.ofFn_succ, Fin.succ_succAbove_zero, List.prod_cons]
-      simp only [Fin.succ_succAbove_succ]
-      rw [← mul_assoc, eq_neg_of_add_eq_zero_left (hw _ _), neg_mul, mul_assoc, h,
-        List.ofFn_succ (f := w), List.prod_cons, Fin.val_succ, pow_succ,
-        ← mul_assoc (w 0), ← ((Commute.neg_one_left (w 0)).pow_left _).eq]
-      noncomm_ring
 
 end TauCeti
