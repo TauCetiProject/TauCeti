@@ -96,14 +96,6 @@ attribute [local instance] InnerProductSpace.complexToReal
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- No `c ∈ (0, 2π)` lies in `2πℤ`, since `c / (2π) ∈ (0, 1)`: the nondegeneracy condition of the
-quadratic model `(c / 2) ‖y‖²`. -/
-private theorem ne_two_mul_pi_mul_intCast_of_mem_Ioo {c : ℝ} (hc₀ : 0 < c) (hc : c < 2 * π)
-    (k : ℤ) : c ≠ 2 * π * k := fun hk ↦
-  ne_intCast_of_mem_Ioo_zero_one (δ := c / (2 * π))
-    ⟨by positivity, (div_lt_one (by positivity)).2 hc⟩ k
-    (by rw [div_eq_iff (by positivity), hk]; ring)
-
 /-- **The quadratic model plane is bijective.** Let `F` be a finite-dimensional complex inner
 product space with the symplectic form `Im ⟪·, ·⟫` and the complex structure `i`, and let
 `0 < c < 2π`. Along the constant map `0`, the realization `D : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the
@@ -118,7 +110,7 @@ theorem bijective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c 
       (fun _ ↦ 0)) :=
   ⟨injective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq hc₀.le,
     surjective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq hc
-      (ne_two_mul_pi_mul_intCast_of_mem_Ioo hc₀ hc)⟩
+      (ne_mul_intCast_of_mem_Ioo two_pi_pos (m := 0) ⟨by simpa using hc₀, by simpa using hc⟩)⟩
 
 /-- **The quadratic model plane has index zero.** For `0 < c < 2π`, the realization
 `D : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the linearized operator of the positive PSS plane of
@@ -207,7 +199,8 @@ private theorem isFredholm_and_index_eq_zero_of_end_positive_div_two_mul_norm_sq
         ((imInnerSymplecticForm F).timeDependentHamiltonianFlow _ hL 0 1) (x 0) := by
     rw [Set.mem_singleton_iff.mp (hx 0)]
     exact isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (c / 2) _
-      fun k hk ↦ ne_two_mul_pi_mul_intCast_of_mem_Ioo hc₀ hc k (by linarith)
+      fun k hk ↦ ne_mul_intCast_of_mem_Ioo two_pi_pos (m := 0)
+        ⟨by simpa using hc₀, by simpa using hc⟩ k (by linarith)
   have huK (z : ℝ × ℝ) (hz : r < ‖equivRealProdCLM.symm z‖) : u z ∈ ({0} : Set F) :=
     Set.mem_singleton_iff.mpr (hur z hz)
   -- The end `‖w‖ > r` is open, so `u` vanishes near each of its points.

@@ -578,6 +578,16 @@ theorem comp_positiveEndChart_eventuallyEq_zero_of_le {M : Type*} [Zero M] {f : 
   refine image_eq_zero_of_notMem_tsupport (f := f) fun h ↦ absurd hζ' (not_lt.2 ?_)
   simpa only [fst_positiveEndCoord_positiveEndChart] using hN _ h
 
+/-- A function vanishing on `S` beyond the height `R` of the end `q` vanishes, in the positive end
+chart of `q`, near every point `ζ` with `ζ.1 > max R 0`. -/
+theorem comp_positiveEndChart_eventuallyEq_zero_of_max_lt {M : Type*} [Zero M] {f : ℝ × ℝ → M}
+    {q : Puncture} {R : ℝ}
+    (hf : ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 → f z = 0) {ζ : ℝ × ℝ}
+    (hζ : max R 0 < ζ.1) : f ∘ positiveEndChart q =ᶠ[nhds ζ] 0 := by
+  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with ξ hξ
+  exact hf _ (positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right R 0).trans_lt hξ))
+    (by rw [fst_positiveEndCoord_positiveEndChart]; exact (le_max_left R 0).trans hξ.le)
+
 /-- A function with compact support avoiding the center of the end `q`, for instance with compact
 support in `S`, vanishes, in the positive end chart of `q`, near every point beyond some height. -/
 theorem exists_forall_comp_positiveEndChart_eventuallyEq_zero {M : Type*} [Zero M]
