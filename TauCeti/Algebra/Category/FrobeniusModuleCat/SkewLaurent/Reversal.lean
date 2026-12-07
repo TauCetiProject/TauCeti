@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Reversal
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SkewLaurent
-public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Reversal
+public import TauCeti.Algebra.SkewMonoidAlgebra.Reversal
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 
 /-!
@@ -18,7 +18,7 @@ skew Laurent action by exponent negation. The comparison is the identity on
 the underlying coefficient modules.
 
 The comparison uses `FrobeniusModuleCat.skewLaurentEquivalence`,
-`SkewMonoidAlgebra.laurentReverse` and `RingHom.restrictScalarsIsoOfAddEquiv`.
+`SkewMonoidAlgebra.invReverse` and `RingHom.restrictScalarsIsoOfAddEquiv`.
 -/
 
 public noncomputable section
@@ -38,13 +38,16 @@ local notation "D" => SkewMonoidAlgebra R (Multiplicative ℤ)
 -- The two operator rings share a carrier, so specify the reversed ring instance explicitly.
 local notation "reverseAction" =>
   MulSemiringAction.compHom R (invMonoidHom (α := Multiplicative ℤ))
+local notation "reverseσ" =>
+  @MulSemiringAction.toRingEquiv (Multiplicative ℤ) _ R _ reverseAction (ofAdd (1 : ℤ))
 local notation "reverseRing" => @SkewMonoidAlgebra.instRing R (Multiplicative ℤ) _ _ reverseAction
 local notation "reverseEquiv" => @skewLaurentEquivalence R _ reverseAction
 local notation "operatorRing" => @SkewMonoidAlgebra.instRing R (Multiplicative ℤ) _ _ action
 local notation "reverseHom" =>
   @CoeTC.coe _
     (@RingHom D D (@Semiring.toNonAssocSemiring D (@Ring.toSemiring D operatorRing))
-      (@Semiring.toNonAssocSemiring D (@Ring.toSemiring D reverseRing))) _ (laurentReverse R)
+      (@Semiring.toNonAssocSemiring D (@Ring.toSemiring D reverseRing))) _
+    (invReverse (G := Multiplicative ℤ) R)
 local notation "restrictReverse" =>
   @ModuleCat.restrictScalars D D _ reverseRing reverseHom
 
@@ -53,11 +56,6 @@ local notation "revAddEquiv" M => @skewLaurentObjAddEquiv R _ reverseAction (rev
 
 local notation "revModule" M => Functor.obj (Equivalence.functor (reverseEquiv)) (revM M)
 local notation "operatorModule" M => Functor.obj (Equivalence.functor (skewLaurentEquivalence R)) M
-
-private theorem reverseOperatorAddEquiv (M : FrobeniusModuleCat (σ : R →+* R)) :
-    (((revM M).frobeniusEquiv).toAddEquiv : AddAut M.carrier) =
-      -M.frobeniusEquiv.toAddEquiv := by
-  exact congrArg LinearEquiv.toAddEquiv (reverse_frobeniusEquiv M)
 
 private def reverseSkewLaurentAddEquiv (M : FrobeniusModuleCat (σ : R →+* R)) :
     ↑(revModule M) ≃+ ↑(operatorModule M) := (revAddEquiv M).symm.trans M.skewLaurentObjAddEquiv
@@ -85,12 +83,19 @@ private theorem reverseSkewLaurentAddEquiv_smul (M : FrobeniusModuleCat (σ : R 
     rw [map_add, hr, hs, add_smul]
   | single j a =>
     apply M.skewLaurentObjAddEquiv.symm.injective
-    simp only [he, RingEquiv.coe_toRingHom, laurentReverse_single,
+    simp only [he, RingEquiv.coe_toRingHom, invReverse_single,
       skewLaurentObjAddEquiv_symm_single_smul]
-    rw [toAdd_inv]
-    have hΦ := reverseOperatorAddEquiv M
-    -- The generator of the inverse action is definitionally the inverse generator.
-    erw [hΦ]
+    have hΦ : ((@frobeniusEquiv R _ reverseσ (revM M)).toAddEquiv : AddAut M.carrier) =
+        -M.frobeniusEquiv.toAddEquiv := by
+      -- At the generator, the pulled-back action defines the inverse ring automorphism.
+      change ((revM M).frobeniusEquiv.toAddEquiv : AddAut M.carrier) = _
+      calc
+        _ = M.frobeniusEquiv.symm.toAddEquiv :=
+          congrArg LinearEquiv.toAddEquiv (reverse_frobeniusEquiv M)
+        _ = _ := by
+          rw [AddAut.neg_def]
+          exact LinearEquiv.coe_toAddEquiv_symm
+    rw [toAdd_inv, hΦ]
     have hz : -toAdd j • (-M.frobeniusEquiv.toAddEquiv : AddAut M.carrier) =
         toAdd j • M.frobeniusEquiv.toAddEquiv := by
       rw [neg_zsmul, zsmul_neg, neg_neg]
