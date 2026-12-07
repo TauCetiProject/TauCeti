@@ -19,7 +19,10 @@ Let `P → B` be a smooth principal `G`-bundle. Its gauge group acts on the conn
 by pullback, `A ↦ Φ_u^* A = Ad(u⁻¹) A + u^* θ`
 (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_apply_sub_mpullback_apply`). The
 **ineffective kernel** of this action (`TauCeti.PrincipalBundle.gaugeIneffectiveKernel`) is the
-normal subgroup of the gauge functions fixing every connection form.
+normal subgroup of the gauge functions fixing every connection form: the intersection of the
+**stabilizers** `TauCeti.PrincipalBundle.gaugeStabilizer A` of the connection forms `A`, the
+subgroups of gauge functions `u` with `Φ_u^* A = A`. Stabilizers along a gauge orbit are
+conjugate (`TauCeti.PrincipalBundle.mem_gaugeStabilizer_mpullback_gaugeMap_iff`).
 
 Over a Hausdorff σ-compact finite-dimensional base of positive dimension, it consists exactly of
 the locally constant gauge functions
@@ -78,8 +81,10 @@ locally constant.
 
 ## Main definitions
 
+* `TauCeti.PrincipalBundle.gaugeStabilizer`: the stabilizer of a form on the total space in the
+  gauge group.
 * `TauCeti.PrincipalBundle.gaugeIneffectiveKernel`: the subgroup of gauge functions fixing every
-  connection form.
+  connection form, the intersection of their stabilizers.
 * `TauCeti.PrincipalBundle.evalGaugeIneffectiveKernel`: evaluation of the ineffective kernel at a
   point, a homomorphism to `C_G(G⁰)`.
 * `TauCeti.PrincipalBundle.gaugeIneffectiveKernelEquivCentralizer`: evaluation at a point as an
@@ -87,6 +92,8 @@ locally constant.
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.mem_gaugeStabilizer_mpullback_gaugeMap_iff`: stabilizers along a gauge
+  orbit are conjugate.
 * `TauCeti.PrincipalBundle.gaugeIneffectiveKernel_normal`: the ineffective kernel is normal.
 * `TauCeti.PrincipalBundle.mem_gaugeIneffectiveKernel_iff_isLocallyConstant`: over a base of
   positive dimension it consists of the locally constant gauge functions.
@@ -140,43 +147,97 @@ variable {B G : Type*} [Group G] {P : B → Type*} [TopologicalSpace (TotalSpace
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [ChartedSpace HG G]
   [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
 
+/-! ### The stabilizer of a form -/
+
+section Stabilizer
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
+
+/-- The **stabilizer of a form in the gauge group**: the gauge functions `u` with `Φ_u^* φ = φ`,
+for the pullback along `Φ_u(x) = x · u(x)`. For a connection form `A` this is the isotropy group
+of the gauge action on connections at `A`. -/
+def gaugeStabilizer (φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k) :
+    Subgroup (gaugeGroup G P IB IG) where
+  carrier := {u | SmoothForm.mpullback (gaugeMap u)
+    (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) φ = φ}
+  one_mem' := mpullback_gaugeMap_one φ
+  mul_mem' {u v} hu hv :=
+    (mpullback_gaugeMap_mul u.property (contMDiff_of_mem_gaugeGroup v.property) φ).trans
+      (by rw [hu, hv])
+  inv_mem' {u} hu := by
+    -- Unfold membership in the carrier, a set-builder, to the equation it records.
+    change SmoothForm.mpullback _ _ φ = φ
+    conv_lhs => rw [← hu]
+    exact mpullback_gaugeMap_inv_mpullback_gaugeMap u φ
+
+/-- A gauge function lies in the stabilizer of `φ` exactly when it fixes `φ`. -/
+theorem mem_gaugeStabilizer_iff {φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k}
+    {u : gaugeGroup G P IB IG} :
+    u ∈ gaugeStabilizer φ ↔ SmoothForm.mpullback (gaugeMap u)
+      (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) φ = φ :=
+  Iff.rfl
+
+/-- **Stabilizers along a gauge orbit are conjugate**: `u` fixes `Φ_v^* φ` exactly when `v u v⁻¹`
+fixes `φ`, since `Φ_u^* Φ_v^* φ = Φ_{v u}^* φ`. -/
+theorem mem_gaugeStabilizer_mpullback_gaugeMap_iff
+    {φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k} {u v : gaugeGroup G P IB IG} :
+    u ∈ gaugeStabilizer (SmoothForm.mpullback (gaugeMap v)
+        (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup v.property)) φ) ↔
+      v * u * v⁻¹ ∈ gaugeStabilizer φ := by
+  rw [mem_gaugeStabilizer_iff, mem_gaugeStabilizer_iff]
+  -- `Φ_{a b}^* ψ = Φ_b^* (Φ_a^* ψ)`, for products in the gauge group.
+  have hmul (a b : gaugeGroup G P IB IG)
+      (ψ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k) :
+      SmoothForm.mpullback (gaugeMap ((a * b : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G))
+          (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup (a * b).property)) ψ =
+        SmoothForm.mpullback (gaugeMap b) (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup
+          b.property)) (SmoothForm.mpullback (gaugeMap a)
+            (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup a.property)) ψ) :=
+    mpullback_gaugeMap_mul a.property (contMDiff_of_mem_gaugeGroup b.property) ψ
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [hmul, hmul, h]
+    exact mpullback_gaugeMap_inv_mpullback_gaugeMap v φ
+  · rw [← hmul]
+    conv_rhs => rw [← h]
+    rw [← hmul, inv_mul_cancel_right]
+
+end Stabilizer
+
+/-! ### The ineffective kernel -/
+
 variable (G P IB IG) in
 /-- The **ineffective kernel** of the gauge action on connections: the gauge functions `u` with
-`Φ_u^* A = A` for every connection form `A`. -/
-def gaugeIneffectiveKernel : Subgroup (gaugeGroup G P IB IG) where
-  carrier := {u | ∀ A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1, IsConnectionForm A →
-    SmoothForm.mpullback (gaugeMap u)
-      (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) A = A}
-  one_mem' {A} _ := mpullback_gaugeMap_one A
-  mul_mem' {u v} hu hv A hA :=
-    (mpullback_gaugeMap_mul u.property (contMDiff_of_mem_gaugeGroup v.property) A).trans
-      (by rw [hu A hA, hv A hA])
-  inv_mem' {u} hu A hA := by
-    conv_lhs => rw [← hu A hA]
-    exact mpullback_gaugeMap_inv_mpullback_gaugeMap u A
+`Φ_u^* A = A` for every connection form `A`, the intersection of their stabilizers. -/
+def gaugeIneffectiveKernel : Subgroup (gaugeGroup G P IB IG) :=
+  ⨅ (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (_ : IsConnectionForm A),
+    gaugeStabilizer A
 
 /-- A gauge function lies in the ineffective kernel exactly when it fixes every connection form. -/
 theorem mem_gaugeIneffectiveKernel_iff {u : gaugeGroup G P IB IG} :
     u ∈ gaugeIneffectiveKernel G P IB IG ↔
       ∀ A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1, IsConnectionForm A →
         SmoothForm.mpullback (gaugeMap u)
-          (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) A = A :=
-  Iff.rfl
+          (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) A = A := by
+  simp only [gaugeIneffectiveKernel, Subgroup.mem_iInf, mem_gaugeStabilizer_iff]
+
+/-- The ineffective kernel fixes every connection form. -/
+theorem gaugeIneffectiveKernel_le_gaugeStabilizer
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A) :
+    gaugeIneffectiveKernel G P IB IG ≤ gaugeStabilizer A :=
+  iInf₂_le A hA
 
 /-- **The ineffective kernel is normal**: it is the kernel of an action, since the gauge
-transforms `Φ_v^* A` of connection forms are again connection forms. -/
+transforms `Φ_v^* A` of connection forms are again connection forms, and stabilizers along a
+gauge orbit are conjugate. -/
 instance gaugeIneffectiveKernel_normal : (gaugeIneffectiveKernel G P IB IG).Normal where
-  conj_mem u hu v A hA :=
-    -- `Φ_{v u v⁻¹}^* A = Φ_{v⁻¹}^* (Φ_u^* (Φ_v^* A)) = Φ_{v⁻¹}^* (Φ_v^* A) = A`.
-    (mpullback_gaugeMap_mul (v * u).property (contMDiff_of_mem_gaugeGroup v⁻¹.property) A).trans <|
-      (congrArg _ ((mpullback_gaugeMap_mul v.property (contMDiff_of_mem_gaugeGroup u.property)
-        A).trans (hu _ (hA.mpullback_gaugeMap v.property)))).trans
-      (mpullback_gaugeMap_inv_mpullback_gaugeMap v A)
+  conj_mem _ hu v := mem_gaugeIneffectiveKernel_iff.2 fun _ hA ↦
+    mem_gaugeStabilizer_mpullback_gaugeMap_iff.1
+      (mem_gaugeIneffectiveKernel_iff.1 hu _ (hA.mpullback_gaugeMap v.property))
 
 /-- **A locally constant gauge function lies in the ineffective kernel.** -/
 theorem mem_gaugeIneffectiveKernel_of_isLocallyConstant [FiniteDimensional ℝ EG]
     {u : gaugeGroup G P IB IG} (hu : IsLocallyConstant (u : ManifoldTotalSpace G P → G)) :
-    u ∈ gaugeIneffectiveKernel G P IB IG := fun _ hA ↦
+    u ∈ gaugeIneffectiveKernel G P IB IG := mem_gaugeIneffectiveKernel_iff.2 fun _ hA ↦
   hA.mpullback_gaugeMap_eq_self_of_isLocallyConstant u.property hu
 
 /-- **The ineffective kernel of a discrete structure group is the whole gauge group**: every
@@ -193,7 +254,8 @@ connections**: the connection forms take values in the zero space. Unlike
 `G` nor a finite-dimensional model. -/
 theorem gaugeIneffectiveKernel_eq_top_of_subsingleton [Subsingleton EG] :
     gaugeIneffectiveKernel G P IB IG = ⊤ :=
-  eq_top_iff.2 fun _ _ _ _ ↦ SmoothBundleForm.ext_eval₁ fun _ _ ↦ Subsingleton.elim _ _
+  eq_top_iff.2 fun _ _ ↦ mem_gaugeIneffectiveKernel_iff.2 fun _ _ ↦
+    SmoothBundleForm.ext_eval₁ fun _ _ ↦ Subsingleton.elim _ _
 
 /-! ### Locally constant gauge functions and the component stabilizer -/
 
@@ -273,6 +335,7 @@ theorem mem_gaugeIneffectiveKernel_iff_isLocallyConstant [Nontrivial EB] [Finite
     {u : gaugeGroup G P IB IG} :
     u ∈ gaugeIneffectiveKernel G P IB IG ↔ IsLocallyConstant (u : ManifoldTotalSpace G P → G) := by
   refine ⟨fun hu ↦ ?_, mem_gaugeIneffectiveKernel_of_isLocallyConstant⟩
+  rw [mem_gaugeIneffectiveKernel_iff] at hu
   obtain ⟨A, hA⟩ := exists_isConnectionForm (IB := IB) (IG := IG) (G := G) (P := P)
   have hu' := contMDiff_of_mem_gaugeGroup u.property
   rw [← mpullback_leftMaurerCartanForm_eq_zero_iff hu']

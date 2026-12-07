@@ -16,10 +16,12 @@ Let `P → B` be a smooth principal `G`-bundle. Its gauge group acts on the righ
 the total space by pullback, `φ ↦ Φ_u^* φ` along `Φ_u(x) = x · u(x)`. The **stabilizer** of a
 form `φ` (`TauCeti.PrincipalBundle.gaugeStabilizer`) is the subgroup of gauge functions `u` with
 `Φ_u^* φ = φ`. For a connection form `A` it is the isotropy group of the gauge action at `A`.
-Stabilizers along an orbit are conjugate: `u` fixes `Φ_v^* φ` exactly when `v u v⁻¹` fixes `φ`
-(`TauCeti.PrincipalBundle.mem_gaugeStabilizer_mpullback_gaugeMap_iff`). The ineffective kernel
-`I_P` of the gauge action on connections is the intersection of the stabilizers of all connection
-forms (`TauCeti.PrincipalBundle.gaugeIneffectiveKernel_eq_iInf_gaugeStabilizer`).
+Stabilizers along an orbit are conjugate
+(`TauCeti.PrincipalBundle.mem_gaugeStabilizer_mpullback_gaugeMap_iff`), and the ineffective kernel
+`I_P` of the gauge action on connections is by definition the intersection of the stabilizers of
+all connection forms (`TauCeti.PrincipalBundle.gaugeIneffectiveKernel`); both are in the module
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.IneffectiveKernel`. This file describes the
+stabilizer of a single connection form.
 
 **Parallel gauge functions.** Since `Φ_u^* A = Ad(u⁻¹) A + u^* θ` for the left Maurer–Cartan form
 `θ`, a gauge function fixes `A` exactly when
@@ -58,17 +60,8 @@ For the trivial bundle whose gauge group is the group of units of the smooth fun
 normed algebra, the same statements are `TauCeti.mgaugeAction_eq_self_iff` and
 `TauCeti.forall_mgaugeAction_gaugeExp_smul_eq_self_iff`.
 
-## Main definitions
-
-* `TauCeti.PrincipalBundle.gaugeStabilizer`: the stabilizer of a form on the total space in the
-  gauge group.
-
 ## Main results
 
-* `TauCeti.PrincipalBundle.mem_gaugeStabilizer_mpullback_gaugeMap_iff`: stabilizers along a gauge
-  orbit are conjugate.
-* `TauCeti.PrincipalBundle.gaugeIneffectiveKernel_eq_iInf_gaugeStabilizer`: the ineffective kernel
-  is the intersection of the stabilizers of the connection forms.
 * `mem_gaugeStabilizer_iff_forall_add_sub_eq_zero`, in the namespace
   `TauCeti.PrincipalBundle.IsConnectionForm`: the stabilizer of a connection form `A` consists of
   the gauge functions with `u^* θ + Ad(u⁻¹) A - A = 0`.
@@ -107,76 +100,6 @@ variable {B G : Type*}
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P]
-
-/-! ### The stabilizer of a form -/
-
-section Stabilizer
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
-
-/-- The **stabilizer of a form in the gauge group**: the gauge functions `u` with `Φ_u^* φ = φ`,
-for the pullback along `Φ_u(x) = x · u(x)`. For a connection form `A` this is the isotropy group
-of the gauge action on connections at `A`. -/
-def gaugeStabilizer (φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k) :
-    Subgroup (gaugeGroup G P IB IG) where
-  carrier := {u | SmoothForm.mpullback (gaugeMap u)
-    (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) φ = φ}
-  one_mem' := mpullback_gaugeMap_one φ
-  mul_mem' {u v} hu hv :=
-    (mpullback_gaugeMap_mul u.property (contMDiff_of_mem_gaugeGroup v.property) φ).trans
-      (by rw [hu, hv])
-  inv_mem' {u} hu := by
-    -- Unfold membership in the carrier, a set-builder, to the equation it records.
-    change SmoothForm.mpullback _ _ φ = φ
-    conv_lhs => rw [← hu]
-    exact mpullback_gaugeMap_inv_mpullback_gaugeMap u φ
-
-/-- A gauge function lies in the stabilizer of `φ` exactly when it fixes `φ`. -/
-theorem mem_gaugeStabilizer_iff {φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k}
-    {u : gaugeGroup G P IB IG} :
-    u ∈ gaugeStabilizer φ ↔ SmoothForm.mpullback (gaugeMap u)
-      (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) φ = φ :=
-  Iff.rfl
-
-/-- **Stabilizers along a gauge orbit are conjugate**: `u` fixes `Φ_v^* φ` exactly when `v u v⁻¹`
-fixes `φ`, since `Φ_u^* Φ_v^* φ = Φ_{v u}^* φ`. -/
-theorem mem_gaugeStabilizer_mpullback_gaugeMap_iff
-    {φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k} {u v : gaugeGroup G P IB IG} :
-    u ∈ gaugeStabilizer (SmoothForm.mpullback (gaugeMap v)
-        (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup v.property)) φ) ↔
-      v * u * v⁻¹ ∈ gaugeStabilizer φ := by
-  rw [mem_gaugeStabilizer_iff, mem_gaugeStabilizer_iff]
-  -- `Φ_{a b}^* ψ = Φ_b^* (Φ_a^* ψ)`, for products in the gauge group.
-  have hmul (a b : gaugeGroup G P IB IG)
-      (ψ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k) :
-      SmoothForm.mpullback (gaugeMap ((a * b : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G))
-          (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup (a * b).property)) ψ =
-        SmoothForm.mpullback (gaugeMap b) (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup
-          b.property)) (SmoothForm.mpullback (gaugeMap a)
-            (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup a.property)) ψ) :=
-    mpullback_gaugeMap_mul a.property (contMDiff_of_mem_gaugeGroup b.property) ψ
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [hmul, hmul, h]
-    exact mpullback_gaugeMap_inv_mpullback_gaugeMap v φ
-  · rw [← hmul]
-    conv_rhs => rw [← h]
-    rw [← hmul, inv_mul_cancel_right]
-
-end Stabilizer
-
-/-- **The ineffective kernel is the intersection of the stabilizers of the connection forms.** -/
-theorem gaugeIneffectiveKernel_eq_iInf_gaugeStabilizer :
-    gaugeIneffectiveKernel G P IB IG =
-      ⨅ (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (_ : IsConnectionForm A),
-        gaugeStabilizer A := by
-  ext u
-  simp only [mem_gaugeIneffectiveKernel_iff, Subgroup.mem_iInf, mem_gaugeStabilizer_iff]
-
-/-- The ineffective kernel fixes every connection form. -/
-theorem gaugeIneffectiveKernel_le_gaugeStabilizer
-    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A) :
-    gaugeIneffectiveKernel G P IB IG ≤ gaugeStabilizer A :=
-  fun _ hu ↦ mem_gaugeIneffectiveKernel_iff.1 hu A hA
 
 namespace IsConnectionForm
 
@@ -274,6 +197,7 @@ theorem forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff
     (∀ t : ℝ, (⟨fun x ↦ mulInvariantExp (I := IG) (G := G) (t • ξ.val x 0 : GroupLieAlgebra IG G),
         mulInvariantExp_mem_gaugeGroup (hξ.smul t)⟩ : gaugeGroup G P IB IG) ∈ gaugeStabilizer A) ↔
       gaugeCovariantDeriv β A ξ = 0 := by
+  simp only [mem_gaugeStabilizer_iff]
   -- `exp(t ξ)` fixes `A` exactly when `expGaugeOrbit A ξ t = A`, by the definition of that curve.
   change (∀ t, expGaugeOrbit A ξ t = A) ↔ _
   refine ⟨fun h ↦ SmoothBundleForm.ext_eval₁ fun x v ↦ ?_, fun hd t ↦ ?_⟩
@@ -284,8 +208,7 @@ theorem forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff
   refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
   -- Both the orbit `t ↦ A_t(v)` and the constant `A(v)` solve `a' = dξ(v) + [a, ξ(x)]`.
   have hc : mextDeriv ξ.val x ![v] + β (A.val x ![v]) (ξ.val x 0) = 0 := by
-    rw [← gaugeCovariantDeriv_val, hd]
-    rfl
+    rw [← gaugeCovariantDeriv_val, hd, ZeroMemClass.coe_zero, Pi.zero_apply, zero_apply]
   have hode := ODE_solution_unique_univ (s := fun _ ↦ Set.univ) (t₀ := 0)
     (v := fun _ a ↦ mextDeriv ξ.val x ![v] + β a (ξ.val x 0))
     (fun _ ↦ ((LipschitzWith.const _).add (β.flip (ξ.val x 0)).lipschitzWith).lipschitzOnWith)
