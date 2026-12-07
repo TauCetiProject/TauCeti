@@ -182,6 +182,9 @@ private theorem mateEquiv_curryingNatTrans_app {A B M N Y : Type u} (h : B × M 
   refine ConcreteCategory.hom_ext (C := Type u)
     (X := M × (A ⟶ Y)) (Y := B ⟶ N × Y) _ _ fun ⟨m, f⟩ ↦
     ConcreteCategory.hom_ext (C := Type u) (X := B) (Y := N × Y) _ _ fun b ↦ ?_
+  -- Normalize functor coherence before reducing the object types. A single `simp`
+  -- rewrites applications to `ConcreteCategory.hom` before the component lemmas match;
+  -- the staged reduction preserves the `TypeCat` heads needed by the final rewrites.
   simp only [NatTrans.comp_app, Functor.rightUnitor_inv_app, Functor.whiskerLeft_app,
     Functor.associator_hom_app, Functor.associator_inv_app, Functor.whiskerRight_app,
     Functor.leftUnitor_hom_app, Category.id_comp, Functor.comp_map,
@@ -550,29 +553,14 @@ theorem independentUniverse_mateEquiv_app {A B M N Y : Type 0} (h : B × M → N
         (CategoryTheory.mateEquiv (Types.tensorProductAdjunction A)
           (Types.tensorProductAdjunction B) (curryingNatTrans h)).app Y := by
     rw [CategoryTheory.mateEquiv_apply, CategoryTheory.mateEquiv_apply]
-    simp only [Functor.comp_obj, Functor.id_obj, NatTrans.comp_app, Functor.rightUnitor_inv_app,
-      Functor.whiskerLeft_app, Functor.associator_hom_app, Functor.associator_inv_app,
-      Functor.whiskerRight_app, Functor.leftUnitor_hom_app, Category.id_comp, Category.comp_id,
-      Functor.comp_map, Functor.map_comp]
-    simp only [liftedCurryingAdj, liftedTensorLeft, liftedCurryingNatTrans,
-      Adjunction.comp_unit_app, Adjunction.comp_counit_app,
-      Equivalence.toAdjunction_unit, Equivalence.toAdjunction_counit,
-      CategoryTheory.Equivalence.symm_unit, CategoryTheory.Equivalence.symm_counit,
-      CategoryTheory.Equivalence.symm_functor, CategoryTheory.Equivalence.symm_inverse,
-      Functor.comp_obj, Functor.comp_map,
+    -- Reduce adjunction components while the equivalence is still folded, so its
+    -- unit/counit lemmas match; then simplify the universe-lifting functors.
+    simp [liftedCurryingAdj, liftedTensorLeft, liftedCurryingNatTrans,
       liftedTypeEquiv_unit_app, liftedTypeEquiv_unitInv_app,
       liftedTypeEquiv_counit_app, liftedTypeEquiv_counitInv_app,
-      Functor.map_comp]
-    dsimp only [liftedTypeEquiv, ULiftHomULiftCategory.equiv,
-      CategoryTheory.Equivalence.trans_functor, CategoryTheory.Equivalence.trans_inverse,
-      Functor.comp_obj, CategoryTheory.ULift.equivalence_functor,
-      CategoryTheory.ULift.equivalence_inverse, CategoryTheory.ULift.upFunctor_obj_down,
-      CategoryTheory.ULift.downFunctor_obj, ULiftHom.equiv,
-      ULiftHom.up_obj, ULiftHom.down_obj, CategoryTheory.objDown_objUp]
-    simp only [Functor.comp_map, CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id,
-      ULiftHom.down_map, ULiftHom.up_map_down, uliftHom_comp_down,
-      CategoryTheory.ULift.downFunctor, CategoryTheory.ULift.upFunctor]
-    simp
+      Adjunction.comp_unit_app, Adjunction.comp_counit_app]
+    simp [liftedTypeEquiv, ULiftHomULiftCategory.equiv, ULiftHom.equiv,
+      CategoryTheory.ULift.downFunctor, CategoryTheory.ULift.upFunctor, uliftHom_comp_down]
   exact hred.trans (mateEquiv_curryingNatTrans_app h)
 
 /-- The component of `CategoryTheory.mateEquiv` across eight independent universes matches

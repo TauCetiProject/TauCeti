@@ -95,8 +95,8 @@ theorem toNatTrans_cellEquiv_hId (l : Adj.Hom a b) :
     (cellEquiv (𝟙 a) (𝟙 b) l l ((ordinaryLeftAdjointDoubleCategory Cat.{v, u}).hId l)).toNatTrans =
       TwoSquare.hId l.l.toFunctor := by
   rw [cellEquiv_hId]
-  -- In `Cat`, the unitor components are identities, as in the identity `TwoSquare`.
-  rfl
+  ext X
+  simp
 
 /-- Vertical identity squares in `ordinaryLeftAdjointDoubleCategory Cat` correspond to
 vertical identity `TwoSquare`s. -/
@@ -105,8 +105,8 @@ theorem toNatTrans_cellEquiv_vId (p : a ⟶ b) :
       ((ordinaryLeftAdjointDoubleCategory Cat.{v, u}).vId p)).toNatTrans =
         TwoSquare.vId p.toFunctor := by
   rw [cellEquiv_vId]
-  -- In `Cat`, the unitor components are identities, as in the identity `TwoSquare`.
-  rfl
+  ext X
+  simp
 
 /-- Horizontal pasting in `ordinaryLeftAdjointDoubleCategory Cat` corresponds to
 `TwoSquare.hComp` of the underlying natural transformations. -/
@@ -176,8 +176,8 @@ theorem toNatTrans_hId (l : Adj.Hom a b) :
     ((ordinaryRightAdjointDoubleCategory Cat.{v, u}).hId l).toNatTrans =
       TwoSquare.vId l.r.toFunctor := by
   rw [hId]
-  -- In `Cat`, the unitor components are identities, as in the identity `TwoSquare`.
-  rfl
+  ext X
+  simp
 
 /-- Vertical identity squares in `ordinaryRightAdjointDoubleCategory Cat` correspond to
 horizontal identity `TwoSquare`s. -/
@@ -185,8 +185,8 @@ theorem toNatTrans_vId (p : a ⟶ b) :
     ((ordinaryRightAdjointDoubleCategory Cat.{v, u}).vId p).toNatTrans =
       TwoSquare.hId p.toFunctor := by
   rw [vId]
-  -- In `Cat`, the unitor components are identities, as in the identity `TwoSquare`.
-  rfl
+  ext X
+  simp
 
 /-- Horizontal pasting in `ordinaryRightAdjointDoubleCategory Cat` corresponds to
 `TwoSquare.vComp` of the underlying natural transformations. -/
@@ -199,10 +199,9 @@ theorem toNatTrans_hComp {p : a ⟶ b} {q : b ⟶ c} {r : d ⟶ e} {t : e ⟶ f}
       TwoSquare.vComp α.toNatTrans β.toNatTrans := by
   rw [hComp_def]
   ext X
-  simp only [rightAdjointSquare.vcomp, Cat.Hom₂.comp_app]
-  -- `erw` unfolds the ordinary cell family to match the ambient whiskering lemmas.
-  erw [Cat.whiskerLeft_app, Cat.whiskerRight_app]
-  simp [TwoSquare.vComp]
+  dsimp only [ordinaryRightAdjointDoubleCategory, StrictDoubleCategory.transport,
+    DoubleCategoryStruct.transport] at α β
+  simp [rightAdjointSquare.vcomp, TwoSquare.vComp]
 
 /-- Vertical pasting in `ordinaryRightAdjointDoubleCategory Cat` corresponds to
 `TwoSquare.hComp` in reversed order, matching the opposite direction of right adjoints. -/
@@ -215,10 +214,9 @@ theorem toNatTrans_vComp {p : a ⟶ b} {q : c ⟶ d} {r : e ⟶ f}
       TwoSquare.hComp β.toNatTrans α.toNatTrans := by
   rw [vComp_def]
   ext X
-  simp only [rightAdjointSquare.hcomp, Cat.Hom₂.comp_app]
-  -- `erw` unfolds the ordinary cell family to match the ambient whiskering lemmas.
-  erw [Cat.whiskerLeft_app, Cat.whiskerRight_app]
-  simp [TwoSquare.hComp]
+  dsimp only [ordinaryRightAdjointDoubleCategory, StrictDoubleCategory.transport,
+    DoubleCategoryStruct.transport] at α β
+  simp [rightAdjointSquare.hcomp, TwoSquare.hComp]
 
 end TauCeti.Bicategory.ordinaryRightAdjointDoubleCategory
 
