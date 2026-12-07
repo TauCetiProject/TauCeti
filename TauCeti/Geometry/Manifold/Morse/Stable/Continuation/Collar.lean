@@ -119,6 +119,26 @@ private theorem fst_fst_eq_snd_fst (uv : hX₀.morseContinuationSpace (.id M) hX
   mem_morseContinuationSpace.1 uv.property
 
 omit h h₀ h₁ hf₀ in
+/-- Two configurations whose half-trajectories of `X₀` have the same end also have
+half-trajectories of `X₁` with the same end. -/
+private theorem snd_fst_eq_of_fst_fst_eq
+    {uv uv' : hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ p r}
+    (e : (uv.val.1.val.1 : M) = uv'.val.1.val.1) : (uv.val.2.val.1 : M) = uv'.val.2.val.1 :=
+  (fst_fst_eq_snd_fst uv).symm.trans (e.trans (fst_fst_eq_snd_fst uv'))
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] h h₀ h₁ hf₀ in
+/-- The sums of the Morse indices of `-f₁` and `f₁` at a critical point `b` of `f₁` and at `r`
+agree, which turns index inequalities for `-f₁` into reversed ones for `f₁`. -/
+private theorem manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_of_mem
+    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₁) {b : M}
+    (hb : b ∈ criticalPoints 𝓘(ℝ, E) f₁) :
+    manifoldMorseIndex 𝓘(ℝ, E) (-f₁) b + manifoldMorseIndex 𝓘(ℝ, E) f₁ b =
+      manifoldMorseIndex 𝓘(ℝ, E) (-f₁) r + manifoldMorseIndex 𝓘(ℝ, E) f₁ r :=
+  (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+    hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq
+      (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints r.property)
+
+omit h h₀ h₁ hf₀ in
 /-- The end of a configuration lies on the stable manifold of `b` for `X₁` exactly when the end of
 its half-trajectory of `-X₁` lies on the unstable manifold of `b` for `-X₁`. -/
 private theorem mem_stableSet_iff_mem_unstableSet_neg
@@ -151,9 +171,7 @@ private theorem exists_of_mem_morseContinuationSpace
       (fun i ↦ i.property) (mem_morseLatourCell.1 uv.val.2.property)
   rw [criticalPoints_neg] at hb
   have hyb' := (mem_stableSet_iff_mem_unstableSet_neg uv).2 hyb
-  have hn := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-    hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq
-      (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints r.property)
+  have hn := manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_of_mem hf₁ r hb
   have hba := h.manifoldMorseIndex_le hf₀ ⟨_, hya, hyb'⟩
   exact ⟨a, ha, b, hb, ⟨hya, hyb'⟩, by omega, hba, hap, hap', fun hv ↦ by have := hbr' hv; omega⟩
 
@@ -250,9 +268,7 @@ private theorem mem_brokenRecords_of_mem_morseContinuationSpaceBoundary
       mem_morseLatourCellBoundary.1 ((mem_morseContinuationSpaceBoundary.1 huv).resolve_left
         (notMem_morseLatourCellBoundary.2 hu'))
     have hrb' := hv hv'
-    have hn := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq
-        (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints r.property)
+    have hn := manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_of_mem hf₁ r hb
     obtain ⟨hbr, z, hz, hzi⟩ :=
       (h₁.neg hf₁).exists_mem_unstableSet_inter_stableSet_of_notMem_morseUnstableRecords hf₁.neg
         (fun i ↦ i.property) (mem_morseLatourCell.1 uv.val.2.property) hv'
@@ -317,8 +333,7 @@ private theorem eq_of_reading_eq_of_mem_morseContinuationSpaceBoundary
   obtain ⟨e₁, e₂, e₃⟩ := (by simpa only [Prod.mk.injEq] using hR :
     uv.val.1.val.2 j₀ = uv'.val.1.val.2 j₀ ∧ (uv.val.1.val.1 : M) = uv'.val.1.val.1 ∧
       uv.val.2.val.2 j₁ = uv'.val.2.val.2 j₁)
-  have e₂' : (uv.val.2.val.1 : M) = uv'.val.2.val.1 :=
-    (fst_fst_eq_snd_fst uv).symm.trans (e₂.trans (fst_fst_eq_snd_fst uv'))
+  have e₂' : (uv.val.2.val.1 : M) = uv'.val.2.val.1 := snd_fst_eq_of_fst_fst_eq e₂
   obtain ⟨a, ha, b, hb, ⟨hya, hyb⟩, hrb, hba, hap, -⟩ :=
     exists_of_mem_morseContinuationSpace h h₀ h₁ hf₀ uv
   have hdisj := (hX₀.disjoint_sourceBrokenRecords_targetBrokenRecords hX₁ p r (c₀ j₀)
@@ -340,9 +355,7 @@ private theorem eq_of_reading_eq_of_mem_morseContinuationSpaceBoundary
   · exact (hdisj (hR ▸ hs) ht').elim
   · exact (hdisj hs' (hR ▸ ht)).elim
   · -- Broken at the target, at `b`: the half-trajectories of `X₁` agree on the level `c₁ j₁`.
-    have hn := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq
-        (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints r.property)
+    have hn := manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_of_mem hf₁ r hb
     have hyb' := (mem_stableSet_iff_mem_unstableSet_neg uv).1 hyb
     have hbr := ((h₁.neg hf₁).exists_mem_unstableSet_inter_stableSet_of_notMem_morseUnstableRecords
       hf₁.neg (fun i ↦ i.property) (mem_morseLatourCell.1 uv.val.2.property) hv hyb' (by omega)).1
@@ -364,8 +377,7 @@ private theorem injective_reading
     Injective fun uv : hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ p r ↦
       (uv.val.1.val.2 j₀, uv.val.1.val.1, uv.val.2.val.2 j₁) := by
   intro uv uv' hR
-  replace hR : (uv.val.1.val.2 j₀, uv.val.1.val.1, uv.val.2.val.2 j₁) =
-      (uv'.val.1.val.2 j₀, uv'.val.1.val.1, uv'.val.2.val.2 j₁) := hR
+  beta_reduce at hR
   have hiff := reading_mem_pairRecords_iff (hf₁ := hf₁) h h₀ h₁ hf₀ hind hgap₀ hgap₁
   by_cases hB : uv ∈ hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ p r
   · exact eq_of_reading_eq_of_mem_morseContinuationSpaceBoundary h h₀ h₁ hf₀ hc₀ hc₁ hind hgap₀
@@ -375,8 +387,7 @@ private theorem injective_reading
   obtain ⟨hu, hv⟩ := notMem_morseContinuationSpaceBoundary.1 hB
   obtain ⟨hu', hv'⟩ := notMem_morseContinuationSpaceBoundary.1 hB'
   have e₂ : (uv.val.1.val.1 : M) = uv'.val.1.val.1 := congrArg (fun w ↦ w.2.1) hR
-  have e₂' : (uv.val.2.val.1 : M) = uv'.val.2.val.1 :=
-    (fst_fst_eq_snd_fst uv).symm.trans (e₂.trans (fst_fst_eq_snd_fst uv'))
+  have e₂' : (uv.val.2.val.1 : M) = uv'.val.2.val.1 := snd_fst_eq_of_fst_fst_eq e₂
   exact Subtype.ext (Prod.ext (Subtype.ext (hX₀.injOn_fst_morseUnstableRecords _ _ hu hu' e₂))
     (Subtype.ext ((hX₁.neg hf₁).injOn_fst_morseUnstableRecords _ _ hv hv' e₂')))
 
