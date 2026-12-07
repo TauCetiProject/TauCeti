@@ -254,19 +254,21 @@ private theorem spherical_ode_aux (c A b : ℂ) (m : ℤ) (hb : b = m + 3 / 2) {
   have hd : deriv f =ᶠ[nhds z] D := by
     filter_upwards [eventually_ne_nhds hz] with w hw
     exact (hf' w hw).deriv
-  -- the second derivative at `z`
-  have hD' : HasDerivAt D
-      (c * (m * (z / 2) ^ m / z) * (m / z * F b z + 2 * A * z * F (b + 1) z) +
-        c * (z / 2) ^ m * ((0 * z - m * 1) / z ^ 2 * F b z +
-          m / z * (2 * A * z * F (b + 1) z) +
-          (2 * A * 1 * F (b + 1) z + 2 * A * z * (2 * A * z * F (b + 1 + 1) z)))) z :=
-    ((hP z hz).const_mul c).mul ((((hasDerivAt_const z (m : ℂ)).div (hasDerivAt_id z) hz).mul
-      (hasDerivAt_regularizedHGFun_zero_singleton_mul_sq b A z)).add
+  -- the second derivative at `z`, in simplified form
+  have hD' : HasDerivAt D (c * (z / 2) ^ m * (m * (m - 1) / z ^ 2 * F b z +
+      2 * A * (2 * m + 1) * F (b + 1) z + 4 * A ^ 2 * z ^ 2 * F (b + 2) z)) z := by
+    -- unfold `D`: the product and sum rules below differentiate its body, written with the
+    -- pointwise operations `Pi.mul`, `Pi.div` and `id`, which agree with it definitionally
+    rw [hD]
+    refine (((hP z hz).const_mul c).mul ((((hasDerivAt_const z (m : ℂ)).div (hasDerivAt_id z)
+      hz).mul (hasDerivAt_regularizedHGFun_zero_singleton_mul_sq b A z)).add
       (((hasDerivAt_id z).const_mul (2 * A)).mul
-        (hasDerivAt_regularizedHGFun_zero_singleton_mul_sq (b + 1) A z)))
+        (hasDerivAt_regularizedHGFun_zero_singleton_mul_sq (b + 1) A z)))).congr_deriv ?_
+    simp only [hF, id, Pi.add_apply, Pi.mul_apply, Pi.div_apply, show b + 1 + 1 = b + 2 by ring]
+    field_simp
+    ring
   -- the contiguous relation `𝐅(b, x) = b 𝐅(b + 1, x) + x 𝐅(b + 2, x)`
   have hc := regularizedHGFun_zero_singleton_eq_mul_add_mul b (A * z ^ 2)
-  rw [show b + 2 = b + 1 + 1 by ring] at hc
   rw [Function.iterate_succ_apply', Function.iterate_one, hd.deriv_eq, hD'.deriv, (hf' z hz).deriv,
     hf]
   simp only [hD, hF] at hc ⊢
