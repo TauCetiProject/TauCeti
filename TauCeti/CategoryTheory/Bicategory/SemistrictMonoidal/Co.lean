@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Co
 public import TauCeti.CategoryTheory.Bicategory.SemistrictMonoidal.Basic
-public import TauCeti.Logic.Opposite
+public import TauCeti.Basic.Opposite
 
 /-!
 # The 2-cell dual of a Gray monoid

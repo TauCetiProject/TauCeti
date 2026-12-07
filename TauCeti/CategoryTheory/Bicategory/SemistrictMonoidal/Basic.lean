@@ -361,17 +361,11 @@ theorem tensorator_inv_tensorLeftMap (a : B) {s t s' t' : B}
     (j := (a ⊠ (s ⊠ s'), a ⊠ (t ⊠ t')))
     (tensorator (tensorLeftMap a f) g) ((tensorLeft a).map₂Iso (tensorator f g))
     (Prod.ext (tensorObj_assoc a s s') (tensorObj_assoc a t t'))
-  · -- Expose the tensoring pseudofunctor's map₂Iso boundary as the tensorator word.
-    change tensorLeftMap (a ⊠ s) g ≫ tensorRightMap (tensorLeftMap a f) t' ≍
-      tensorLeftMap a (tensorLeftMap s g ≫ tensorRightMap f t')
-    rw [tensorLeftMap_comp]
+  · rw [tensorLeft_map, tensorLeftMap_comp]
     exact heq_comp (tensorObj_assoc a s s') (tensorObj_assoc a s t')
       (tensorObj_assoc a t t') (tensorLeftMap_tensorObj a s g)
       (tensorLeftMap_tensorRightMap a f t').symm
-  · -- Expose the tensoring pseudofunctor's map₂Iso boundary as the tensorator word.
-    change tensorRightMap (tensorLeftMap a f) s' ≫ tensorLeftMap (a ⊠ t) g ≍
-      tensorLeftMap a (tensorRightMap f s' ≫ tensorLeftMap t g)
-    rw [tensorLeftMap_comp]
+  · rw [tensorLeft_map, tensorLeftMap_comp]
     exact heq_comp (tensorObj_assoc a s s') (tensorObj_assoc a t s')
       (tensorObj_assoc a t t') (tensorLeftMap_tensorRightMap a f s').symm
       (tensorLeftMap_tensorObj a t g)
@@ -403,17 +397,11 @@ theorem tensorator_inv_tensorRightMap_right {s t s' t' : B}
     (j := ((s ⊠ s') ⊠ b, (t ⊠ t') ⊠ b))
     (tensorator f (tensorRightMap g b)) ((tensorRight b).map₂Iso (tensorator f g))
     (Prod.ext (tensorObj_assoc s s' b).symm (tensorObj_assoc t t' b).symm)
-  · -- Expose the tensoring pseudofunctor's map₂Iso boundary as the tensorator word.
-    change tensorLeftMap s (tensorRightMap g b) ≫ tensorRightMap f (t' ⊠ b) ≍
-      tensorRightMap (tensorLeftMap s g ≫ tensorRightMap f t') b
-    rw [tensorRightMap_comp]
+  · rw [tensorRight_map, tensorRightMap_comp]
     exact heq_comp (tensorObj_assoc s s' b).symm (tensorObj_assoc s t' b).symm
       (tensorObj_assoc t t' b).symm (tensorLeftMap_tensorRightMap s g b)
       (tensorRightMap_tensorObj f t' b)
-  · -- Expose the tensoring pseudofunctor's map₂Iso boundary as the tensorator word.
-    change tensorRightMap f (s' ⊠ b) ≫ tensorLeftMap t (tensorRightMap g b) ≍
-      tensorRightMap (tensorRightMap f s' ≫ tensorLeftMap t g) b
-    rw [tensorRightMap_comp]
+  · rw [tensorRight_map, tensorRightMap_comp]
     exact heq_comp (tensorObj_assoc s s' b).symm (tensorObj_assoc t s' b).symm
       (tensorObj_assoc t t' b).symm (tensorRightMap_tensorObj f s' b)
       (tensorLeftMap_tensorRightMap t g b)
