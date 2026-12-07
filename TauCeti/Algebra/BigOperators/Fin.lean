@@ -56,7 +56,9 @@ product (or sum) over `Finset.range R` and `Finset.range S` (`Fintype.prod_fin_p
 `Fintype.sum_fin_prod_rev`). A double sum over pairs of paths `Fin (i + 1) → X` and
 `Fin (j + 1) → X` meeting at an endpoint is a sum over the paths of length `i + j`
 (`Fin.sum_sum_ite_apply_last_eq_apply_zero`). A sum over the pairs `(a, b)` with `P a` and a fixed
-second entry `b` is the sum over the `a` with `P a`.
+second entry `b` is the sum over the `a` with `P a`. Appending zero columns to the rows of a
+nonempty family leaves the sum of the products of its columns unchanged
+(`Fin.sum_prod_append_zero`).
 
 Deleting the entry at position `p` of a tuple leaves its partial products up to `p` unchanged
 (`Fin.partialProd_removeNth_of_le`); in a group, the later partial products of the shortened tuple
@@ -278,6 +280,17 @@ theorem sum_castLE_le_sum {M : Type*} [AddCommMonoid M] [Preorder M] [Canonicall
   calc ∑ j : Fin k, f (castLE hk j) = ∑ i ∈ Finset.univ.map (castLEEmb hk), f i := by simp
     _ ≤ ∑ i, f i := Finset.sum_le_sum_of_subset (Finset.subset_univ _)
 
+/-- Filtering a product over `Fin n` to indices `< k` equals the product over `Fin k` via
+`Fin.castLE`. -/
+theorem prod_ite_lt_eq_prod_castLE {M : Type*} [CommMonoid M] {n k : ℕ} (hk : k ≤ n)
+    (f : Fin n → M) :
+    ∏ i : Fin n, (if (i : ℕ) < k then f i else 1) = ∏ j : Fin k, f (castLE hk j) := by
+  rw [← Finset.prod_filter]
+  refine (Finset.prod_bij (fun j _ ↦ castLE hk j) (fun j _ ↦ by simp [j.isLt])
+    (fun _ _ _ _ h ↦ castLE_injective hk h)
+    (fun i hi ↦ ⟨⟨i.val, (Finset.mem_filter.mp hi).right⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+    (fun _ _ ↦ rfl)).symm
+
 /-- A product over the indices of `Fin (n + 1)` satisfying a predicate splits off the first
 index. -/
 @[to_additive /-- A sum over the indices of `Fin (n + 1)` satisfying a predicate splits off the
@@ -295,6 +308,13 @@ theorem card_filter_append {α : Type*} {m n : ℕ} (x : Fin m → α) (y : Fin 
       (Finset.univ.filter fun i : Fin m ↦ p (x i)).card +
         (Finset.univ.filter fun i : Fin n ↦ p (y i)).card := by
   simp only [Finset.card_filter, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+
+/-- Appending `k` zero columns to the rows `v p` of a nonempty family leaves the sum of the
+products of the columns unchanged: each new column contributes the product `0`. -/
+theorem sum_prod_append_zero {ι R : Type*} [Fintype ι] [Nonempty ι] [CommSemiring R] {r k : ℕ}
+    (v : ι → Fin r → R) :
+    ∑ i : Fin (r + k), ∏ p, Fin.append (v p) (0 : Fin k → R) i = ∑ i, ∏ p, v p i := by
+  simp [Fin.sum_univ_add, Finset.prod_const, Fintype.card_ne_zero]
 
 /-- A product over the indices of `Fin (n + 1)` below `k.succ` splits off its first index. -/
 @[to_additive /-- A sum over the indices of `Fin (n + 1)` below `k.succ` splits off the first

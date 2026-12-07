@@ -589,6 +589,13 @@ lemma pathChain_add_symm_mem_boundaries₁ {a b : X} (γ : Path a b) :
   convert this using 1
   abel
 
+omit [PathConnectedSpace X] in
+/-- Reversing a loop negates its homology class. -/
+@[simp]
+lemma loopClass_symm {a : X} (γ : Path a a) : loopClass R γ.symm = -loopClass R γ := by
+  rw [eq_neg_iff_add_eq_zero, loopClass, loopClass, ← map_add, H₁.mk_eq_zero_iff]
+  simpa [add_comm] using pathChain_add_symm_mem_boundaries₁ R γ
+
 private lemma pathChain_loopPath_sub_mem_boundaries₁ (s : (TopCat.toSSet.obj X) _⦋1⦌) :
     pathChain R (loopPath x s).toContinuousMap - simplexChain s 1 +
       (pathChain R (pathTo x (target₁ s)).toContinuousMap -

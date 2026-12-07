@@ -370,9 +370,7 @@ private theorem realChart_positiveEndChart_endPuncture_mem {c a : ι → ℂ} (h
       {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} := by
   rcases j with _ | i
   · intro i hi
-    have hne : equivRealProdCLM.symm (positiveEndChart .inf ζ) ≠ 0 := by
-      rw [positiveEndChart_apply, ← Puncture.endCenter_inf]
-      exact equivRealProdCLM_symm_endChart_ne_endCenter _ _
+    have hne := equivRealProdCLM_symm_positiveEndChart_ne_zero (q := .inf) (by decide) ζ
     have hlt := (lt_fst_positiveEndCoord_inf_iff (r := T) hne).1
       (by rwa [fst_positiveEndCoord_positiveEndChart])
     simp only [endCentre_none, endScale_none, endPuncture_none, zero_add, one_mul, realChart_apply,
