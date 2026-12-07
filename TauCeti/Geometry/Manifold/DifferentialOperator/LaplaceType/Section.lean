@@ -44,8 +44,8 @@ covector.
   determined by the operator as soon as some fibre over an interior point is nonzero.
 * `TauCeti.IsSectionLaplaceType.sectionPrincipalSymbol_bijective`: operators of Laplace type are
   elliptic.
-* `TauCeti.IsSectionLaplaceType.injective_sectionPrincipalSymbol_of_comp`,
-  `TauCeti.IsSectionLaplaceType.surjective_sectionPrincipalSymbol_of_comp`: if `Q ∘ P` is of
+* `TauCeti.IsSectionLaplaceType.sectionPrincipalSymbol_injective_of_comp`,
+  `TauCeti.IsSectionLaplaceType.sectionPrincipalSymbol_surjective_of_comp`: if `Q ∘ P` is of
   Laplace type, for operators `P` and `Q` of order at most one, then the principal symbols of `P`
   and `Q` are injective and surjective at every nonzero covector.
 * `TauCeti.IsSectionLaplaceType.lie_mem_differentialOperators`: on a boundaryless manifold, the
@@ -175,7 +175,7 @@ variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimens
 /-- If `Q ∘ P` is of Laplace type, for operators `P : Γ(V) → Γ(W)` and `Q : Γ(W) → Γ(V)` of order
 at most one, then the principal symbol of `P` is injective at every nonzero covector: composed with
 that of `Q` it is the bijection `-(c ‖ξ‖²) Id`. -/
-theorem IsSectionLaplaceType.injective_sectionPrincipalSymbol_of_comp
+theorem IsSectionLaplaceType.sectionPrincipalSymbol_injective_of_comp
     {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯} {Q : Cₛ^∞⟮I; F', W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
     (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ 1)
     (hQ : Q ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ 1)
@@ -189,7 +189,7 @@ theorem IsSectionLaplaceType.injective_sectionPrincipalSymbol_of_comp
 /-- If `Q ∘ P` is of Laplace type, for operators `P : Γ(V) → Γ(W)` and `Q : Γ(W) → Γ(V)` of order
 at most one, then the principal symbol of `Q` is surjective at every nonzero covector: composed with
 that of `P` it is the bijection `-(c ‖ξ‖²) Id`. -/
-theorem IsSectionLaplaceType.surjective_sectionPrincipalSymbol_of_comp
+theorem IsSectionLaplaceType.sectionPrincipalSymbol_surjective_of_comp
     {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯} {Q : Cₛ^∞⟮I; F', W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
     (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ 1)
     (hQ : Q ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ 1)

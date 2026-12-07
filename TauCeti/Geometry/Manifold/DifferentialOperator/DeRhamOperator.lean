@@ -268,7 +268,7 @@ theorem surjective_sectionPrincipalSymbol_mextDerivCoprodCodifferentialSection
     Function.Surjective (sectionPrincipalSymbol I hx ⟨mextDerivCoprodCodifferentialSection o hkl,
       mextDerivCoprodCodifferentialSection_mem_differentialOperators_one o hkl⟩ ξ) :=
   (isSectionLaplaceType_mextDerivCoprodCodifferentialSection_comp o hkl
-    ).surjective_sectionPrincipalSymbol_of_comp
+    ).sectionPrincipalSymbol_surjective_of_comp
     (codifferentialProdMextDerivSection_mem_differentialOperators_one o hkl)
     (mextDerivCoprodCodifferentialSection_mem_differentialOperators_one o hkl) hx hξ
 
@@ -279,7 +279,7 @@ theorem injective_sectionPrincipalSymbol_codifferentialProdMextDerivSection
     Function.Injective (sectionPrincipalSymbol I hx ⟨codifferentialProdMextDerivSection o hkl,
       codifferentialProdMextDerivSection_mem_differentialOperators_one o hkl⟩ ξ) :=
   (isSectionLaplaceType_mextDerivCoprodCodifferentialSection_comp o hkl
-    ).injective_sectionPrincipalSymbol_of_comp
+    ).sectionPrincipalSymbol_injective_of_comp
     (codifferentialProdMextDerivSection_mem_differentialOperators_one o hkl)
     (mextDerivCoprodCodifferentialSection_mem_differentialOperators_one o hkl) hx hξ
 
@@ -351,7 +351,7 @@ theorem isSectionElliptic_mextDerivCoprodCodifferentialSection :
       mextDerivCoprodCodifferentialSection_mem_differentialOperators_one o rfl⟩ :=
   isSectionElliptic_iff.2 fun _ ↦ isSectionEllipticAt_iff.2 fun hx _ hξ ↦
     ⟨(isSectionLaplaceType_codifferentialProdMextDerivSection_comp o
-      ).injective_sectionPrincipalSymbol_of_comp
+      ).sectionPrincipalSymbol_injective_of_comp
       (mextDerivCoprodCodifferentialSection_mem_differentialOperators_one o rfl)
       (codifferentialProdMextDerivSection_mem_differentialOperators_one o rfl) hx hξ,
     surjective_sectionPrincipalSymbol_mextDerivCoprodCodifferentialSection o rfl hx hξ⟩
@@ -363,7 +363,7 @@ theorem isSectionElliptic_codifferentialProdMextDerivSection :
   isSectionElliptic_iff.2 fun _ ↦ isSectionEllipticAt_iff.2 fun hx _ hξ ↦
     ⟨injective_sectionPrincipalSymbol_codifferentialProdMextDerivSection o rfl hx hξ,
       (isSectionLaplaceType_codifferentialProdMextDerivSection_comp o
-        ).surjective_sectionPrincipalSymbol_of_comp
+        ).sectionPrincipalSymbol_surjective_of_comp
         (mextDerivCoprodCodifferentialSection_mem_differentialOperators_one o rfl)
         (codifferentialProdMextDerivSection_mem_differentialOperators_one o rfl) hx hξ⟩
 
