@@ -109,11 +109,6 @@ private theorem primitive_eq_zero {f : ℝ → ℝ} {a' x : ℝ} (hf : ∀ τ �
   · rw [uIcc_of_ge hx] at hτ
     exact hf τ hτ.2
 
-/-- The primitive of a continuous function is `C¹`. -/
-private theorem contDiff_primitive {f : ℝ → ℝ} (hf : Continuous f) (a' : ℝ) :
-    ContDiff ℝ 1 (fun y ↦ ∫ τ in a'..y, f τ) := by
-  simpa using intervalIntegral.contDiff_primitive_of_contDiff (n := 0) (contDiff_zero.2 hf) a'
-
 /-! ### The coordinates `(s, t)` of the plane -/
 
 /-- The real coordinates `(s, t) ↦ s + t i` of the plane, as a continuous linear map. -/
@@ -150,7 +145,7 @@ private theorem continuous_imIntegrand (hG : ContDiff ℝ 1 G) (hθs : ContDiff 
   have hdG := hG.continuous_fderiv one_ne_zero
   have hdθs := hθs.continuous_fderiv one_ne_zero
   have hdθt := hθt.continuous_fderiv one_ne_zero
-  have hψ := (contDiff_primitive (continuous_tent a' b') a').continuous
+  have hψ := ((continuous_tent a' b').contDiff_primitive a').continuous
   unfold imIntegrand
   exact (((continuous_tent a' b').comp hG.continuous).mul
     (((hdG.clm_apply continuous_const).pow 2).add ((hdG.clm_apply continuous_const).pow 2))).add
@@ -180,13 +175,13 @@ private def imFluxT (G θs : ℂ → ℝ) (a' b' : ℝ) (w : ℂ) : ℝ :=
 private theorem contDiff_imFluxS (hG : ContDiff ℝ 1 G) (hθt : ContDiff ℝ 1 θt)
     (hΨ : Continuous Ψ) (a' b' : ℝ) : ContDiff ℝ 1 (imFluxS G θt Ψ a' b') := by
   unfold imFluxS
-  exact (((contDiff_primitive (continuous_tent a' b') a').comp hG).mul hθt).sub
-    ((contDiff_primitive ((continuous_tent a' b').mul hΨ) a').comp hG)
+  exact ((((continuous_tent a' b').contDiff_primitive a').comp hG).mul hθt).sub
+    ((((continuous_tent a' b').mul hΨ).contDiff_primitive a').comp hG)
 
 private theorem contDiff_imFluxT (hG : ContDiff ℝ 1 G) (hθs : ContDiff ℝ 1 θs) (a' b' : ℝ) :
     ContDiff ℝ 1 (imFluxT G θs a' b') := by
   unfold imFluxT
-  exact (((contDiff_primitive (continuous_tent a' b') a').comp hG).mul hθs).neg
+  exact ((((continuous_tent a' b').contDiff_primitive a').comp hG).mul hθs).neg
 
 /-- The fluxes vanish where `G ≤ a'`. -/
 private theorem imFluxS_eq_zero {a' b' : ℝ} {w : ℂ} (hw : G w ≤ a') :
@@ -212,6 +207,9 @@ private theorem fderiv_imFluxS_add_fderiv_imFluxT (hG : ContDiff ℝ 1 G) (hθs 
   have hΦd := ((hφc.mul hΨ).integral_hasStrictDerivAt a' (G w)).hasDerivAt.comp_hasFDerivAt w hGd
   have hPd := (hψd.mul (hθt.differentiable one_ne_zero w).hasFDerivAt).sub hΦd
   have hQd := (hψd.mul (hθs.differentiable one_ne_zero w).hasFDerivAt).neg
+  -- `hPd` and `hQd` differentiate `ψ ∘ G * θₜ - Φ ∘ G` and `-(ψ ∘ G * θₛ)`, written with the
+  -- pointwise operations on functions; unfolding these operations and `ψ`, `Φ` gives the
+  -- definitions of `imFluxS` and `imFluxT`, so `show` restates them for the fluxes.
   rw [(show HasFDerivAt (imFluxS G θt Ψ a' b') _ w from hPd).fderiv,
     (show HasFDerivAt (imFluxT G θs a' b') _ w from hQd).fderiv]
   simp only [imIntegrand, add_apply, sub_apply, neg_apply, smul_apply, smul_eq_mul,

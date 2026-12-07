@@ -13,7 +13,6 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Pullback
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
-import TauCeti.Geometry.Manifold.MFDeriv.Translation
 
 /-!
 # The maximum principle for solutions of Floer equations
@@ -461,32 +460,6 @@ section Integrated
 
 variable {K : M → ℝ} {Y : (x : M) → TangentSpace I x} {h : ℝ → ℝ}
 
-/-- The coefficient `α(du(v))` of the pullback `u^*α` of a `C¹` one-form along a `C²` map of the
-plane is `C¹`. -/
-private theorem contDiff_apply_mfderiv (hα : IsSmoothForm I 1 α) (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
-    (v : ℂ) : ContDiff ℝ 1 fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w v] := by
-  have hβ := isSmoothForm_modelSpace_iff.mp (hα.mpullback (f := u) (hu.of_le (by norm_num)))
-  have h := (ContinuousAlternatingMap.apply ℝ ℂ ℝ ![v]).contDiff.comp hβ
-  convert h using 1
-  funext w
-  -- The right side evaluates the pullback at `w` on `![v]`; `Function.comp_apply` does not
-  -- rewrite it, since the pullback is a dependent function on the tangent spaces of `ℂ`.
-  change _ = mpullback 𝓘(ℝ, ℂ) I u α w ![v]
-  rw [TauCeti.mpullback_apply]
-  congr 1
-  funext i
-  fin_cases i
-  rfl
-
-omit [IsManifold I ∞ M] in
-/-- The coefficients of the pullback `u^*α` along a map `u` periodic of period `I` are periodic. -/
-private theorem periodic_apply_mfderiv (hper : Function.Periodic u Complex.I) (v : ℂ) :
-    Function.Periodic (fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w v]) Complex.I := fun w ↦ by
-  simp only
-  rw [← mfderiv_comp_add_right u w Complex.I, show (fun z ↦ u (z + Complex.I)) = u from
-    funext hper, hper w]
-  rfl
-
 /-- **The energy identity.** Along a solution of the Floer equation `∂ₜu = J(u) ∂ₛu + Y(u)` at `w`,
 where `ι_Y dα = dK`, the curl of the one-form `θ = u^*α + K(u) dt` is the energy density
 `dα(∂ₛu, J ∂ₛu)`. -/
@@ -499,14 +472,14 @@ private theorem fderiv_add_comp_sub_fderiv_eq (hα : IsSmoothForm I 1 α)
         fderiv ℝ (fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ)]) w Complex.I =
       mextDeriv α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ),
         J w (u w) (mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ))] := by
-  have hA := contDiff_apply_mfderiv hα hu Complex.I
-  have hB := contDiff_apply_mfderiv hα hu 1
+  have hA := hα.contDiff_apply_mfderiv hu Complex.I
+  have hB := hα.contDiff_apply_mfderiv hu 1
   have hKu : ContDiff ℝ 1 (K ∘ u) := contMDiff_iff_contDiff.mp (hK.comp (hu.of_le one_le_two))
   have hKs : ∀ v : ℂ,
       fderiv ℝ (K ∘ u) w v = mvfderiv I K (u w) (mfderiv 𝓘(ℝ, ℂ) I u w v) := fun v ↦ by
     rw [← mvfderiv_comp_apply w ((hK.mdifferentiable one_ne_zero) (u w))
-      ((hu.mdifferentiable two_ne_zero) w) v, mvfderiv_eq_fderiv]
-    rfl
+      ((hu.mdifferentiable two_ne_zero) w) v]
+    exact (mvfderiv_eq_fderiv_apply (K ∘ u) w v).symm
   have hcurl := mextDeriv_apply_mfderiv_eq_fderiv_sub_fderiv (hu w)
     (hα.contMDiff (u w)) ((hA.differentiable one_ne_zero) w) ((hB.differentiable one_ne_zero) w)
   rw [hF, ContinuousAlternatingMap.apply_vecCons_add_right, hdαY] at hcurl
@@ -553,8 +526,8 @@ is a function of `ρ` there: `K = h ∘ ρ` and `Y = h'(ρ) X` for a `C¹` funct
 ends `|ℜ z| ≥ T` of the cylinder into `{ρ ≤ a}`, it maps the whole cylinder into `{ρ ≤ a}`.
 
 Nothing is assumed about `K`, `Y` or `J_w` beyond `ι_Y dα = dK` and tameness on `{ρ ≥ b}`: the band
-is a wall which Floer cylinders with ends inside it cannot cross. This is Lemma 7.2 of Abouzaid and
-Seidel for the closed one-form `dt` on the cylinder. The proof is
+is a wall which Floer cylinders with ends in `{ρ ≤ a}` cannot cross. This is Lemma 7.2 of Abouzaid
+and Seidel for the closed one-form `dt` on the cylinder. The proof is
 `TauCeti.le_of_curl_nonneg_of_le_cylinder_ends` for the one-form `u^*α + K(u) dt`, whose curl is the
 energy density `dα(∂ₛu, J ∂ₛu)`. -/
 theorem comp_le_of_mfderiv_eq_add_of_comp_le_cylinder_ends {a b T : ℝ} (hab : a < b)
@@ -577,10 +550,10 @@ theorem comp_le_of_mfderiv_eq_add_of_comp_le_cylinder_ends {a b T : ℝ} (hab : 
   refine TauCeti.le_of_curl_nonneg_of_le_cylinder_ends (G := ρ ∘ u)
     (θs := fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ)])
     (θt := fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (Complex.I : ℂ)] + (K ∘ u) w)
-    (Ψ := fun x ↦ h x - x * deriv h x) hG (contDiff_apply_mfderiv hα hu _)
-    ((contDiff_apply_mfderiv hα hu _).add (contMDiff_iff_contDiff.mp (hK.comp hu1)))
+    (Ψ := fun x ↦ h x - x * deriv h x) hG (hα.contDiff_apply_mfderiv hu _)
+    ((hα.contDiff_apply_mfderiv hu _).add (contMDiff_iff_contDiff.mp (hK.comp hu1)))
     (hh.continuous.sub (continuous_id.mul (hh.continuous_deriv le_rfl)))
-    (fun w ↦ by simp [hper w]) (periodic_apply_mfderiv hper _) hab (fun w hw ↦ ?_)
+    (fun w ↦ by simp [hper w]) (TauCeti.periodic_apply_mfderiv hper _) hab (fun w hw ↦ ?_)
     (fun w hw₁ hw₂ ↦ ?_) ⟨T, hends⟩ z
   · -- The curl of `θ` is the energy density, nonnegative where `dα` tames `J`.
     rw [fderiv_add_comp_sub_fderiv_eq hα hu hK (hF w hw) (hdαY (u w) hw)]
