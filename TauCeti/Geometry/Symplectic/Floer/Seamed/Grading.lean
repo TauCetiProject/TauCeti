@@ -13,11 +13,14 @@ public import TauCeti.Geometry.Symplectic.Floer.Seamed.ConleyZehnder
 Let `φ` be a diffeomorphism of a manifold `M` preserving a nondegenerate two-form `σ`, and `C` the
 path component of a reference `φ⁻¹`-seamed path `γ₀`. The generators of the Floer complex of `φ`
 are the points of the **reference-cylinder cover** of `C`
-(`TauCeti.Floer.ReferenceCylinderCover γ₀ Iω Ic`), the cover attached to the joint kernel of two
-transgressions `Iω : H₂(Y_φ; ℤ) → ℝ` and `Ic : H₂(Y_φ; ℤ) → ℤ` on the tori swept out by loops of
-seamed paths. Its fibres are torsors under the period group `Γ ⊆ ℝ × ℤ`, the image of the two
-transgressions. This file recaps the Conley–Zehnder index through one reference cylinder along a
-fibre of this cover, and grades the fibre by it.
+(`TauCeti.Floer.ReferenceCylinderCover γ₀ Iω Ic`) lying over the fixed points of `φ`, the lifts of
+the constant seamed paths; the other points of the cover are lifts of arbitrary seamed paths. The
+cover is attached to the joint kernel of two transgressions `Iω : H₂(Y_φ; ℤ) → ℝ` and
+`Ic : H₂(Y_φ; ℤ) → ℤ` on the tori swept out by loops of seamed paths. Its fibres are torsors under
+the period group `Γ ⊆ ℝ × ℤ`, the image of the two transgressions. This file recaps the
+Conley–Zehnder index through one reference cylinder along any fibre of this cover, and grades every
+point of the fibre by it; at a nondegenerate seamed orbit the recapped index is an integer, and
+the grading is that integer.
 
 **The recapped index.** Given a smooth reference cylinder `u` from `γ` to `γ₀`, a point `e` of the
 fibre over `γ` gets the Conley–Zehnder index through `u`
