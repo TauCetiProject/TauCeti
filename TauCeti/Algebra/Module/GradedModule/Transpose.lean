@@ -163,7 +163,7 @@ theorem finrank_homology_finsupp_piece_neg_eq_of_transpose [Finite I]
     finrank K (((finsupp K fun i' => -g (e i')).homology
         (isHomogeneous_finsupp_neg_of_transpose e hhom htr) hd').piece q) =
       finrank K (((finsupp K g).homology hhom hd).piece (-q)) := by
-  rw [← zero_sub]
+  rw [show -q = (0 : ι) - q from (zero_sub q).symm]
   exact finrank_homology_piece_eq_of_pairing
     (fun _ _ hv => eq_zero_of_forall_transposePairing_eq_zero_left e hv)
     (fun _ _ hw => eq_zero_of_forall_transposePairing_eq_zero_right e hw)

@@ -188,9 +188,14 @@ theorem finrank_homology_piece_eq_of_pairing
       (G'.piece (c - (p + r))).map (d'.restrictScalars K) := by
     rw [hhomK'.map_piece_eq_inf_range, sub_add_eq_sub_sub, sub_add_cancel]
   have hB₂' : G'.piece (c - p + r) ⊓ LinearMap.range (d'.restrictScalars K) =
-      (G'.piece (c - (p - r + r))).map (d'.restrictScalars K) := by
-    rw [sub_add_cancel, hhomK'.map_piece_eq_inf_range]
-  rw [hB₁, hB₂, hblock, hblock, finrank_piece_eq_of_pairing hl hr hfin] at h
+      (G'.piece (c - p)).map (d'.restrictScalars K) :=
+    (hhomK'.map_piece_eq_inf_range (c - p)).symm
+  -- The blocks of `d` out of degrees `p - r` and `p` match those of `d'` out of degrees `c - p`
+  -- and `c - (p + r)`.
+  have hblock₁ : finrank K ((G.piece (p - r)).map (d.restrictScalars K)) =
+      finrank K ((G'.piece (c - p)).map (d'.restrictScalars K)) :=
+    (hblock (p - r)).trans (by rw [sub_add_cancel])
+  rw [hB₁, hB₂, hblock₁, hblock p, finrank_piece_eq_of_pairing hl hr hfin p] at h
   rw [hB₁', hB₂'] at h'
   omega
 
