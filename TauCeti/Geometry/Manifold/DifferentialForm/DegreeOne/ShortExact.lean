@@ -185,6 +185,23 @@ theorem formModSheafInclusion_hom (hP : ∀ b, P b ≤ P' b) :
     (formModSheafInclusion J Λ hP).hom = formModPresheafInclusion J Λ hP :=
   (rfl)
 
+variable (P Λ) in
+/-- The inclusion `P/Λ ⟶ P/Λ` for the same condition is the identity. -/
+@[simp]
+theorem formModSheafInclusion_id :
+    formModSheafInclusion J Λ (fun b ↦ le_refl (P b)) = 𝟙 (formModSheaf J P Λ) :=
+  Sheaf.hom_ext (formModPresheafInclusion_id J P Λ)
+
+variable (Λ) in
+/-- Composing the inclusions `P/Λ ⟶ P'/Λ` and `P'/Λ ⟶ P''/Λ` gives the inclusion
+`P/Λ ⟶ P''/Λ`. -/
+@[reassoc (attr := simp)]
+theorem formModSheafInclusion_comp {P'' : (b : B) → AddSubgroup (SmoothForm J B ℝ 1)}
+    (hP : ∀ b, P b ≤ P' b) (hP' : ∀ b, P' b ≤ P'' b) :
+    formModSheafInclusion J Λ hP ≫ formModSheafInclusion J Λ hP' =
+      formModSheafInclusion J Λ fun b ↦ (hP b).trans (hP' b) :=
+  Sheaf.hom_ext (formModPresheafInclusion_comp J Λ hP hP')
+
 /-- The inclusion `P/Λ ⟶ P'/Λ` commutes with the reductions modulo larger subgroups `Λ' ≥ Λ`. -/
 @[reassoc]
 theorem formModSheafInclusion_comp_formModSheafMap (hP : ∀ b, P b ≤ P' b)
@@ -269,6 +286,15 @@ def formModSequenceMap (hP : ∀ b, P b ≤ P' b) :
   τ₃ := formModSheafInclusion J Λ hP
   comm₁₂ := kernel.lift_ι _ _ _
   comm₂₃ := formModSheafInclusion_comp_formModSheafMap J hP _
+
+/-- The first component of `TauCeti.formModSequenceMap` is the restriction of the inclusion
+`P/0 ⟶ P'/0` to the sheaves `Λ` of local one-forms with values in `Λ`: it commutes with the
+inclusions `(formModSequence J P Λ).f` of `Λ`, which simp writes as the kernel inclusions. -/
+@[simp, reassoc]
+theorem formModSequenceMap_τ₁_comp_kernel_ι (hP : ∀ b, P b ≤ P' b) :
+    (formModSequenceMap J Λ hP).τ₁ ≫ kernel.ι (formModSheafMap J P' fun b ↦ (bot_le : ⊥ ≤ Λ b)) =
+      kernel.ι (formModSheafMap J P fun b ↦ (bot_le : ⊥ ≤ Λ b)) ≫ formModSheafInclusion J _ hP :=
+  (formModSequenceMap J Λ hP).comm₁₂
 
 /-- The middle component of `TauCeti.formModSequenceMap` is the inclusion `P/0 ⟶ P'/0`. -/
 @[simp]

@@ -342,7 +342,7 @@ def chernClass :
 
 /-- The Chern class is `-δ[t]`, for `[t]` the torus-bundle class and `δ` the connecting map of
 `0 → Λ → Ω¹ → Ω¹/Λ → 0`. -/
-theorem chernClass_eq :
+theorem chernClass_def :
     h.chernClass hσc = -(formModSequence_shortExact J (fun _ ↦ ⊤)
       (h.periodLatticeFamily hσc)).cechCohomologyδ 1 (h.torusBundleClass hσc) :=
   (rfl)
@@ -350,7 +350,7 @@ theorem chernClass_eq :
 /-- **The Chern class vanishes for a fibration with a smooth section.** -/
 theorem chernClass_eq_zero_of_section {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b)
     (hs₀m : ContMDiff J I ∞ s₀) : h.chernClass hσc = 0 := by
-  rw [chernClass_eq, h.torusBundleClass_eq_zero_of_section hσc hs₀ hs₀m]
+  rw [chernClass_def, h.torusBundleClass_eq_zero_of_section hσc hs₀ hs₀m]
   exact neg_eq_zero.2 (map_zero _)
 
 /-- **The connecting map sends the Lagrangian class to minus the Chern class.** For a regular
@@ -364,7 +364,7 @@ theorem cechCohomology_map_cechCohomologyδ_lagrangianClass_eq_neg_chernClass :
         ((formModSequence_shortExact J (closedAtForms J 1)
           (h.periodLatticeFamily hσc)).cechCohomologyδ 1 (h.lagrangianClass hσc)) =
       -h.chernClass hσc := by
-  rw [chernClass_eq, neg_neg,
+  rw [chernClass_def, neg_neg,
     ← h.cechCohomology_map_formModPresheafInclusion_lagrangianClass_eq_torusBundleClass hσc]
   -- Naturality of the connecting maps along the morphism of short exact sequences.
   have hnat := ConcreteCategory.congr_hom

@@ -509,6 +509,25 @@ theorem formModPresheafInclusion_app_apply (hP : ∀ b, P b ≤ P' b)
       formModPresheaf.val τ y :=
   (rfl)
 
+variable (J P Λ) in
+/-- The inclusion `P/Λ → P/Λ` for the same condition is the identity. -/
+@[simp]
+theorem formModPresheafInclusion_id :
+    formModPresheafInclusion J Λ (fun b ↦ le_refl (P b)) = 𝟙 (formModPresheaf J P Λ) :=
+  NatTrans.ext (funext fun _ ↦ ModuleCat.hom_ext (LinearMap.ext fun _ ↦
+    Subtype.ext (funext fun _ ↦ rfl)))
+
+variable (J Λ) in
+/-- Composing the inclusions `P/Λ → P'/Λ` and `P'/Λ → P''/Λ` gives the inclusion
+`P/Λ → P''/Λ`. -/
+@[reassoc (attr := simp)]
+theorem formModPresheafInclusion_comp {P'' : (b : B) → AddSubgroup (SmoothForm J B ℝ 1)}
+    (hP : ∀ b, P b ≤ P' b) (hP' : ∀ b, P' b ≤ P'' b) :
+    formModPresheafInclusion J Λ hP ≫ formModPresheafInclusion J Λ hP' =
+      formModPresheafInclusion J Λ fun b ↦ (hP b).trans (hP' b) :=
+  NatTrans.ext (funext fun _ ↦ ModuleCat.hom_ext (LinearMap.ext fun _ ↦
+    Subtype.ext (funext fun _ ↦ rfl)))
+
 /-- The inclusion `P/Λ → P'/Λ` commutes with the reductions modulo larger subgroups `Λ' ≥ Λ`. -/
 @[reassoc]
 theorem formModPresheafInclusion_comp_formModPresheafMap
