@@ -57,7 +57,6 @@ the Fitting component `ker P(g)^N` and on the quotient are similar to `g`, since
 * T. A. Springer, *Characters of special groups*, Séminaire Bourbaki 441 (1973/74), 1.1–1.7.
 * Adapted from `src/Lib/LocalGL/Green/CuspidalFunctions.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
-  `New.Hall.sum_moebius_simClassOf_endOnSub`, `New.Hall.moebius_eq_one_of_dim_eq_zero`,
   `New.Hall.blockAverage_mulMoebius`,
   `New.Hall.conj_moebius`, `New.Hall.greenCuspidal_mul_constOne`,
   `New.Hall.greenCuspidal_eq_zero_of_dim_lt_one`, `New.Hall.isCuspidal_greenCuspidal`,
@@ -86,26 +85,6 @@ section Moebius
 
 variable [Finite k]
 
-/-- At the class of `g`, the sum of `μ` at the classes of `g` on the `g`-invariant subspaces is the
-value of the unit `1`. -/
-private theorem sum_moebius_invtRestrict_eq_one_apply (g : Module.End k V)
-    [Fintype g.invtSubmodule] :
-    ∑ U : g.invtSubmodule, moebius (ofEnd (g.invtRestrict U.prop)) =
-      (1 : HallAlgebra k) (ofEnd g) := by
-  rw [← moebius_mul_constOne, mul_ofEnd_eq_sum]
-  simp
-
-/-- `μ` is `1` on the class of size `0`. -/
-theorem moebius_eq_one_of_dim_eq_zero {o : SimilarityClass k} (h : o.dim = 0) : moebius o = 1 := by
-  have := Fintype.ofFinite o.rep.invtSubmodule
-  have : Subsingleton (Fin o.dim → k) := by rw [h]; infer_instance
-  have key := sum_moebius_invtRestrict_eq_one_apply o.rep
-  simp only [ofEnd_rep, one_apply, h, ↓reduceIte] at key
-  -- The only invariant subspace of the zero space is `⊥`, and its class is `o`.
-  rwa [Fintype.sum_subsingleton _ ⊥,
-    eq_of_dim_eq_zero (c := ofEnd (o.rep.invtRestrict (⊥ : o.rep.invtSubmodule).prop)) (by simp)
-      h] at key
-
 /-- `μ` takes real values. -/
 @[simp]
 theorem conj_moebius (c : SimilarityClass k) : conj (moebius c) = moebius c := by
@@ -114,10 +93,10 @@ theorem conj_moebius (c : SimilarityClass k) : conj (moebius c) = moebius c := b
   have h : μ' * constOne = moebius * constOne := by
     refine ext_ofEnd fun _ g ↦ ?_
     have := Fintype.ofFinite g.invtSubmodule
-    have key := congrArg conj (sum_moebius_invtRestrict_eq_one_apply g)
+    have key := congrArg conj (Module.End.sum_moebius_invtRestrict_eq_one_apply g)
     rw [map_sum] at key
     rw [mul_ofEnd_eq_sum, mul_ofEnd_eq_sum]
-    simpa [μ', apply_ite conj, sum_moebius_invtRestrict_eq_one_apply] using key
+    simpa [μ', apply_ite conj, Module.End.sum_moebius_invtRestrict_eq_one_apply] using key
   exact congrArg (· c) (isUnit_constOne.mul_right_cancel h)
 
 end Moebius
@@ -144,7 +123,7 @@ theorem blockAverage_moebius (c : SimilarityClass k) :
   simp only [blockAverage_constOne] at h_mackey
   rw [mul_ofEnd_eq_sum, mul_ofEnd_eq_sum]
   simp only [F, F', constOne_apply, mul_one, smul_mul_assoc, smul_apply,
-    moebius_mul_constOne, ← Finset.sum_mul, sum_moebius_invtRestrict_eq_one_apply]
+    moebius_mul_constOne, ← Finset.sum_mul, Module.End.sum_moebius_invtRestrict_eq_one_apply]
   exact h_mackey.symm
 
 variable [Finite k] in
@@ -265,7 +244,7 @@ theorem greenCuspidal_eq_neg_moebius_mul :
       eigenvalueSum K η (ofEnd g) * moebius (ofEnd (g.invtRestrict U.prop)) := by
     rw [eigenvalueSum_ofEnd_eq_add K η U.prop]
     ring
-  simp only [h_terms, ← Finset.mul_sum, sum_moebius_invtRestrict_eq_one_apply, one_apply]
+  simp only [h_terms, ← Finset.mul_sum, Module.End.sum_moebius_invtRestrict_eq_one_apply, one_apply]
   split_ifs with h
   · simp [eigenvalueSum_eq_zero_of_dim_eq_zero K η h]
   · simp
@@ -309,7 +288,7 @@ theorem isCuspidal_greenCuspidal : (greenCuspidal K η : HallAlgebra k).IsCuspid
   simp only [mul_add, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul,
     mul_assoc, mul_comm (moebius _) (eigenvalueSum K η _)]
   -- Each part has a factor `Σ_U μ(c|_U) = 1(c)` with `c = a` or `c = b`, of positive size.
-  simp [sum_moebius_invtRestrict_eq_one_apply, one_apply, ha, hb]
+  simp [Module.End.sum_moebius_invtRestrict_eq_one_apply, one_apply, ha, hb]
 
 variable {K} in
 /-- **`C_η` only sees the Frobenius orbits of the eigenvalues.** Let `g` act on a space of

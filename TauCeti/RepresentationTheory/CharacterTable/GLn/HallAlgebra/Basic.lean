@@ -83,6 +83,11 @@ subgroups is not proved here.
   `Algebra ℂ` instances, `New.Hall.one_sub_constOne_pow_apply_eq_zero` and
   `New.Hall.isUnit_constOne`. The inverse of `𝟙` is built here from truncated geometric series
   rather than from a topology.
+* `Module.End.sum_moebius_invtRestrict_eq_one_apply` and `moebius_eq_one_of_dim_eq_zero` are
+  adapted from
+  `src/Lib/LocalGL/Green/CuspidalFunctions.lean` in grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
+  `New.Hall.sum_moebius_simClassOf_endOnSub` and `New.Hall.moebius_eq_one_of_dim_eq_zero`.
 -/
 
 public section
@@ -842,6 +847,36 @@ theorem _root_.Module.End.sum_moebius_ofEnd_invtRestrict (g : Module.End k V)
   refine Finset.sum_congr rfl fun U hU ↦ ?_
   rw [ofEnd_invtRestrict_comap _ (g.coe_invtRestrict_apply W.prop) W.val.injective_subtype
     U.prop (by simpa using (Finset.mem_filter.1 hU).2)]
+
+/-- At the class of `g`, the sum of `μ` at the classes of `g` on the `g`-invariant subspaces is the
+value of the unit `1`. -/
+theorem _root_.Module.End.sum_moebius_invtRestrict_eq_one_apply {V : Type*} [AddCommGroup V]
+    [Module k V] [Module.Finite k V] (g : Module.End k V) [Fintype g.invtSubmodule] :
+    ∑ U : g.invtSubmodule, moebius (ofEnd (g.invtRestrict U.prop)) =
+      (1 : HallAlgebra k) (ofEnd g) := by
+  rw [← moebius_mul_constOne, mul_ofEnd_eq_sum]
+  simp
+
+/-- `μ` is `1` on the class of size `0`. -/
+@[simp]
+theorem moebius_eq_one_of_dim_eq_zero {o : SimilarityClass k} (h : o.dim = 0) : moebius o = 1 := by
+  have := Fintype.ofFinite o.rep.invtSubmodule
+  have : Subsingleton (Fin o.dim → k) := by rw [h]; infer_instance
+  have key := o.rep.sum_moebius_invtRestrict_eq_one_apply
+  simp only [ofEnd_rep, one_apply, h, ↓reduceIte] at key
+  -- The only invariant subspace of the zero space is `⊥`, and its class is `o`.
+  rwa [Fintype.sum_subsingleton _ ⊥,
+    eq_of_dim_eq_zero (c := ofEnd (o.rep.invtRestrict (⊥ : o.rep.invtSubmodule).prop)) (by simp)
+      h] at key
+
+/-- The rank-`0` component of `moebius` is `1`. -/
+@[simp]
+theorem rankPart_zero_moebius : rankPart 0 (moebius : HallAlgebra k) = 1 := by
+  ext c
+  simp only [rankPart_apply, one_apply]
+  split_ifs with hc
+  · exact moebius_eq_one_of_dim_eq_zero hc
+  · rfl
 
 end Ring
 

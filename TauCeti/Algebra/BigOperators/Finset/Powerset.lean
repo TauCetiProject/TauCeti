@@ -55,6 +55,9 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
   sums over `powersetCard` for a family commuting pairwise everywhere.
 * `Finset.sum_powerset_filter_card`: a sum over the subsets of `s` with cardinality in a given set,
   of a function of the cardinality, grouped by cardinality.
+* `Finset.prod_powerset_eq_mul_prod_insert_max`, `Finset.sum_powerset_eq_add_sum_insert_max`:
+  splitting a product or sum over `u.powerset` in a linear order into `∅` and nonempty subsets
+  grouped by their maximum element.
 * `TauCeti.exists_minimal_subprod_eq_one`, `TauCeti.exists_minimal_vanishing_subsum`: a trivial
   product with a nontrivial factor has a minimal trivial subproduct with at least two factors, and
   likewise for sums.
@@ -152,6 +155,50 @@ theorem sum_powerset_filter_card {ι M : Type*} [AddCommMonoid M] (s : Finset ι
     ∑ I ∈ s.powerset with p #I, g #I = ∑ m ∈ range (#s + 1) with p m, (#s).choose m • g m := by
   rw [sum_filter, sum_powerset_apply_card fun m ↦ if p m then g m else 0, sum_filter]
   simp_rw [smul_ite, nsmul_zero]
+
+/-- Splitting a product over `u.powerset` in a linear order into `s = ∅` and nonempty subsets
+grouped by their maximum element `j ∈ u`. -/
+@[to_additive
+  /-- Splitting a sum over `u.powerset` in a linear order into `s = ∅` and nonempty subsets
+  grouped by their maximum element `j ∈ u`. -/]
+theorem prod_powerset_eq_mul_prod_insert_max [LinearOrder α] (u : Finset α)
+    (f : Finset α → β) :
+    ∏ s ∈ u.powerset, f s =
+      f ∅ * ∏ j ∈ u, ∏ t ∈ (u.filter (· < j)).powerset, f (insert j t) := by
+  rw [← mul_prod_erase _ _ (empty_mem_powerset u), prod_sigma']
+  congr 1; symm
+  refine prod_bij (fun p _ ↦ insert p.fst p.snd) (fun p hp ↦ ?_)
+    (fun p₁ hp₁ p₂ hp₂ heq ↦ ?_) (fun s hs ↦ ?_) (fun _ _ ↦ rfl)
+  · obtain ⟨hj, ht⟩ := mem_sigma.mp hp
+    refine mem_erase.mpr ⟨(insert_nonempty _ _).ne_empty, mem_powerset.mpr (insert_subset hj ?_)⟩
+    exact (mem_powerset.mp ht).trans (filter_subset _ u)
+  · have hlt {p : Σ _ : α, Finset α}
+        (hp : p ∈ u.sigma fun j ↦ (u.filter (· < j)).powerset) {x : α} (hx : x ∈ p.snd) :
+        x < p.fst := by
+      simp only [mem_sigma, mem_powerset, subset_iff, mem_filter] at hp
+      exact (hp.2 hx).2
+    have hmax {p : Σ _ : α, Finset α}
+        (hp : p ∈ u.sigma fun j ↦ (u.filter (· < j)).powerset) :
+        (insert p.fst p.snd).max' (insert_nonempty _ _) = p.fst :=
+      le_antisymm (max'_le _ _ _ fun x hx ↦
+        (mem_insert.mp hx).elim (· ▸ le_rfl) fun hx' ↦ (hlt hp hx').le)
+        (le_max' _ _ (mem_insert_self _ _))
+    have hfst : p₁.fst = p₂.fst := by
+      rw [← hmax hp₁, ← hmax hp₂]
+      simp only [heq]
+    cases p₁ with | mk j₁ t₁ => cases p₂ with | mk j₂ t₂ =>
+    simp only at hfst; subst hfst; congr 1
+    have herase := congrArg (·.erase j₁) heq
+    rwa [erase_insert fun h ↦ lt_irrefl j₁ (hlt hp₁ h),
+      erase_insert fun h ↦ lt_irrefl j₁ (hlt hp₂ h)] at herase
+  · obtain ⟨hne, hsu⟩ := mem_erase.mp hs
+    have hne' : s.Nonempty := ne_empty_iff_nonempty.mp hne
+    let j : α := s.max' hne'
+    refine ⟨⟨j, s.erase j⟩, mem_sigma.mpr
+      ⟨mem_powerset.mp hsu (max'_mem s hne'), mem_powerset.mpr fun x hx ↦ ?_⟩,
+      insert_erase (max'_mem s hne')⟩
+    obtain ⟨hxj, hxs⟩ := mem_erase.mp hx
+    exact mem_filter.mpr ⟨mem_powerset.mp hsu hxs, lt_of_le_of_ne (le_max' s x hxs) hxj⟩
 
 end Finset
 
