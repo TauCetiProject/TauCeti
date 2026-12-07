@@ -54,8 +54,9 @@ instance isEmptyHom_emptyQuiver (V : Type u) (a b : V) :
   inferInstanceAs (IsEmpty PEmpty)
 
 /-- In a quiver without arrows, any two paths with the same endpoints agree. -/
-theorem subsingleton_path_of_isEmpty (Q : Quiver.{h} O)
-    (hQ : ∀ a b : O, IsEmpty (@Quiver.Hom O Q a b)) (a b : O) : Subsingleton (@Path O Q a b) := by
+instance subsingleton_path_of_isEmpty (Q : Quiver.{h} O)
+    [hQ : ∀ a b : O, IsEmpty (@Quiver.Hom O Q a b)] (a b : O) :
+    Subsingleton (@Path O Q a b) := by
   refine ⟨fun p q ↦ ?_⟩
   cases p with
   | nil => cases q with

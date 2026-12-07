@@ -16,9 +16,8 @@ The commutative squares of the one-object discrete category `Discrete PUnit` for
 terminal strict double category `TauCeti.StrictDoubleCategory.terminal`: every strict
 double category admits a unique strict double functor to it.
 
-Its cells, horizontal and vertical arrows, and objects are all unique up to unique
-equality, so any two terminal strict double categories at possibly different universes
-are strictly double isomorphic.
+Any two universe instances `terminal.{u₁}` and `terminal.{u₂}` are strictly double
+isomorphic (`terminal.iso`), since all objects, arrows and cells are unique.
 -/
 
 public section

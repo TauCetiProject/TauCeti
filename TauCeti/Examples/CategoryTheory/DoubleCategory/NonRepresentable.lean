@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Expansion.Restrict
-public import TauCeti.CategoryTheory.DoubleCategory.Terminal
+public import TauCeti.CategoryTheory.DoubleCategory.Terminal.Expansion
 
 /-!
 # Non-representable path double categories and distinct nullary boundaries
@@ -34,45 +33,6 @@ public section
 
 universe u
 
-namespace TauCeti.StrictDoubleCategory
-
-open CategoryTheory DoubleCategoryStruct
-
-namespace terminal
-
-/-- The expansion of the terminal strict double category restricted to nonidentity generating
-arrows in both directions. -/
-abbrev expandRestrictNonId :
-    ImplicitDoubleCategory.{0} (Discrete PUnit.{u + 1})
-      (Quiver.wideSubquiver _
-        (Category.nonIdSubquiver (inferInstance : Category.{u} (Discrete PUnit.{u + 1}))))
-      (Quiver.wideSubquiver _
-        (Category.nonIdSubquiver (inferInstance : Category.{u} (Discrete PUnit.{u + 1})))) :=
-  terminal.{u}.expandRestrict (Category.nonIdSubquiver _) (Category.nonIdSubquiver _)
-
-instance expandRestrictNonId_isEmpty_hom (a b : Discrete PUnit.{u + 1}) :
-    IsEmpty (@Quiver.Hom (Discrete PUnit.{u + 1})
-      (Quiver.wideSubquiver _
-        (Category.nonIdSubquiver (inferInstance : Category.{u} (Discrete PUnit.{u + 1}))))
-      a b) :=
-  Category.isEmpty_wideSubquiver_nonIdSubquiver _ a b
-
-/-- Every boundary in the nonidentity-restricted terminal expansion carries a unique cell. -/
-noncomputable instance expandRestrictNonId_uniqueCell
-    {a b c d : Discrete PUnit.{u + 1}}
-    (p : Edge (pathCategory (Discrete PUnit.{u + 1}) _) a b)
-    (q : Edge (pathCategory (Discrete PUnit.{u + 1}) _) c d)
-    (l : Edge (pathCategory (Discrete PUnit.{u + 1}) _) a c)
-    (r : Edge (pathCategory (Discrete PUnit.{u + 1}) _) b d) :
-    Unique (expandRestrictNonId.{u}.Cell p q l r) := by
-  apply ImplicitDoubleCategory.comapGeneratorsUniqueCell (_uniqueCell := ?_)
-  intro a b c d p q l r
-  exact inferInstanceAs (Unique (terminal.{u}.Cell _ _ _ _))
-
-end terminal
-
-end TauCeti.StrictDoubleCategory
-
 namespace TauCeti.Examples.NonRepresentable
 
 open CategoryTheory StrictDoubleCategory DoubleCategoryStruct
@@ -96,45 +56,43 @@ def emptyPath :
   @Quiver.Path.nil PUnit.{u + 1} (Quiver.emptyQuiver PUnit.{u + 1}) PUnit.unit
 
 /-- Every boundary in `emptyQuiverDoubleCategory` carries a unique cell. -/
-noncomputable instance emptyQuiverUniqueCell {a b c d : PUnit.{u + 1}}
+noncomputable instance emptyQuiverDoubleCategoryUniqueCell {a b c d : PUnit.{u + 1}}
     (p : @Quiver.Path PUnit.{u + 1} (Quiver.emptyQuiver PUnit.{u + 1}) a b)
     (q : @Quiver.Path PUnit.{u + 1} (Quiver.emptyQuiver PUnit.{u + 1}) c d)
     (l : @Quiver.Path PUnit.{u + 1} (Quiver.emptyQuiver PUnit.{u + 1}) a c)
     (r : @Quiver.Path PUnit.{u + 1} (Quiver.emptyQuiver PUnit.{u + 1}) b d) :
     Unique (emptyQuiverDoubleCategory.{u}.Cell p q l r) := by
-  apply ImplicitDoubleCategory.comapGeneratorsUniqueCell (_uniqueCell := ?_)
-  intro a b c d p q l r
-  exact inferInstanceAs (Unique (terminal.{u}.Cell _ _ _ _))
+  apply ImplicitDoubleCategory.comapGeneratorsUniqueCell
 
 /-- The two identity cells on the empty paths agree in `emptyQuiverDoubleCategory`. -/
-theorem emptyQuiver_hId_eq_vId :
+theorem emptyQuiverDoubleCategory_hId_eq_vId :
     emptyQuiverDoubleCategory.{u}.hId emptyPath =
       emptyQuiverDoubleCategory.{u}.vId emptyPath :=
   emptyQuiverDoubleCategory.{u}.hId_id PUnit.unit
 
 /-- `emptyQuiverDoubleCategory` is not horizontally representable: `emptyPath` exists
 while no horizontal generating arrow exists. -/
-theorem emptyQuiver_not_horizontallyRepresentable :
+theorem emptyQuiverDoubleCategory_not_horizontallyRepresentable :
     ¬ emptyQuiverDoubleCategory.{u}.HorizontallyRepresentable :=
   emptyQuiverDoubleCategory.{u}.not_horizontallyRepresentable_of_isEmpty_hom emptyPath
 
 /-- `emptyQuiverDoubleCategory` is not vertically representable. -/
-theorem emptyQuiver_not_verticallyRepresentable :
+theorem emptyQuiverDoubleCategory_not_verticallyRepresentable :
     ¬ emptyQuiverDoubleCategory.{u}.transpose.HorizontallyRepresentable :=
   emptyQuiverDoubleCategory.{u}.transpose.not_horizontallyRepresentable_of_isEmpty_hom emptyPath
 
 /-- `emptyQuiverDoubleCategory` is not representable. -/
-theorem emptyQuiver_not_representable :
+theorem emptyQuiverDoubleCategory_not_representable :
     ¬ emptyQuiverDoubleCategory.{u}.Representable :=
   emptyQuiverDoubleCategory.{u}.not_representable_of_isEmpty_horizontal_hom emptyPath
 
 /-- `emptyQuiverDoubleCategory` admits no `HorizontalRepresentation`. -/
-theorem emptyQuiver_isEmpty_horizontalRepresentation :
+theorem emptyQuiverDoubleCategory_isEmpty_horizontalRepresentation :
     IsEmpty emptyQuiverDoubleCategory.{u}.HorizontalRepresentation :=
   emptyQuiverDoubleCategory.{u}.isEmpty_horizontalRepresentation_of_isEmpty_hom emptyPath
 
 /-- `emptyQuiverDoubleCategory` admits no `Representation`. -/
-theorem emptyQuiver_isEmpty_representation :
+theorem emptyQuiverDoubleCategory_isEmpty_representation :
     IsEmpty emptyQuiverDoubleCategory.{u}.Representation :=
   emptyQuiverDoubleCategory.{u}.isEmpty_representation_of_isEmpty_horizontal_hom emptyPath
 
@@ -147,13 +105,15 @@ noncomputable def terminalNonIdIsoEmptyQuiver :
   inv := (ImplicitDoubleFunctor.ofUniqueCells (fun _ ↦ Discrete.mk PUnit.unit)
     (fun f ↦ isEmptyElim f) (fun f ↦ isEmptyElim f)).toStrictDoubleFunctor
   hom_inv_id := by
-    have := Quiver.subsingleton_path_of_isEmpty _ terminal.expandRestrictNonId_isEmpty_hom
+    -- The wide-subquiver object synonym requires ordinary elaboration transparency.
+    have := Quiver.subsingleton_path_of_isEmpty
+      (Quiver.wideSubquiver _ (Category.nonIdSubquiver
+        (inferInstance : Category.{u} (Discrete PUnit.{u + 1}))))
     exact StrictDoubleFunctor.ext_of_subsingleton _ _
   inv_hom_id := by
-    have : ∀ a b : PUnit.{u + 1},
-        Subsingleton
-          (Edge (pathCategory PUnit.{u + 1} (Quiver.emptyQuiver PUnit.{u + 1})) a b) :=
-      Quiver.subsingleton_path_of_isEmpty _ (Quiver.isEmptyHom_emptyQuiver _)
+    -- Mathlib's emptyQuiver is a quiver on the semireducible synonym Quiver.Empty.
+    have := Quiver.subsingleton_path_of_isEmpty (O := PUnit.{u + 1})
+      (Quiver.emptyQuiver PUnit.{u + 1})
     exact StrictDoubleFunctor.ext_of_subsingleton _ _
 
 end EmptyQuivers

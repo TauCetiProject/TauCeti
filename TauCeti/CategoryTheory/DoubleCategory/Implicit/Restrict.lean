@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Quiver.Subquiver
+public import TauCeti.CategoryTheory.Category.NonIdSubquiver
 public import TauCeti.CategoryTheory.DoubleCategory.Comap
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.Functor
 
@@ -94,14 +94,6 @@ theorem comapGeneratorsProjection_hGenerator {a b : O₁} (f : @Quiver.Hom O₁ 
 theorem comapGeneratorsProjection_vGenerator {a b : O₁} (f : @Quiver.Hom O₁ V₁ a b) :
     (D.comapGeneratorsProjection obj hGen vGen).vGenerator f = vGen f := (rfl)
 
-theorem comapGeneratorsProjection_hMap {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
-    (D.comapGeneratorsProjection obj hGen vGen).hMap p =
-      @Prefunctor.mapPath O₁ H₁ O₂ H₂ (@Prefunctor.mk O₁ H₁ O₂ H₂ obj hGen) a b p := (rfl)
-
-theorem comapGeneratorsProjection_vMap {a b : O₁} (p : @Quiver.Path O₁ V₁ a b) :
-    (D.comapGeneratorsProjection obj hGen vGen).vMap p =
-      @Prefunctor.mapPath O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) a b p := (rfl)
-
 @[simp]
 theorem comapGeneratorsProjection_map {a b c d : O₁}
     {p : @Quiver.Path O₁ H₁ a b} {q : @Quiver.Path O₁ H₁ c d}
@@ -138,6 +130,17 @@ theorem comapGeneratorsCellEquiv_apply {a b c d : O₁}
     (α : (D.comapGenerators obj hGen vGen).Cell p q l r) :
     D.comapGeneratorsCellEquiv obj hGen vGen p q l r α =
       (D.comapGeneratorsProjection obj hGen vGen).map α := (rfl)
+
+@[simp]
+theorem comapGeneratorsCellEquiv_symm_apply {a b c d : O₁}
+    {p : @Quiver.Path O₁ H₁ a b} {q : @Quiver.Path O₁ H₁ c d}
+    {l : @Quiver.Path O₁ V₁ a c} {r : @Quiver.Path O₁ V₁ b d}
+    (β : D.Cell
+      (@Prefunctor.mapPath O₁ H₁ O₂ H₂ (@Prefunctor.mk O₁ H₁ O₂ H₂ obj hGen) a b p)
+      (@Prefunctor.mapPath O₁ H₁ O₂ H₂ (@Prefunctor.mk O₁ H₁ O₂ H₂ obj hGen) c d q)
+      (@Prefunctor.mapPath O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) a c l)
+      (@Prefunctor.mapPath O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) b d r)) :
+    (D.comapGeneratorsCellEquiv obj hGen vGen p q l r).symm β = β := (rfl)
 
 /-- Boundary transport in `comapGenerators` is transport along the mapped path equalities. -/
 @[simp]
