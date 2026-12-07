@@ -7,15 +7,13 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Complex.Circle
--- The remaining imports are proof-only: the circle exponential `Circle.exp` and its derivative,
--- `z * conj z = 1` on the circle, the coefficients, roots and values of reflected polynomials,
--- the factorization of a split polynomial through its roots, and polynomials from coefficient
--- vectors.
+-- The remaining imports are proof-only: derivatives of polynomials and of conjugates, polynomials
+-- from coefficient vectors, derivatives at roots, reflected polynomials, split polynomials, the
+-- circle (`z * conj z = 1`, its infinitude and `Circle.exp` with its derivative) and the values
+-- of the conjugate reflection.
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Star
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Polynomial.Splits
