@@ -252,6 +252,13 @@ def adTensorialForms : Submodule ℝ (SmoothForm (IB.prod IG) (ManifoldTotalSpac
   zero_mem' := IsAdTensorialForm.zero
   smul_mem' c _ hη := hη.smul c
 
+/-- The additive group structure of `Ω^k(B; ad P)`, the one of a submodule. Recorded as an
+instance because finding it through the generic submodule and form instances exhausts the
+typeclass budget inside larger problems, such as the quotient of the kernel of a covariant
+derivative by the image of another one. -/
+instance : AddCommGroup (adTensorialForms G P IB IG k) :=
+  Submodule.addCommGroup _
+
 @[simp]
 theorem mem_adTensorialForms {η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k} :
     η ∈ adTensorialForms G P IB IG k ↔ IsAdTensorialForm η :=
