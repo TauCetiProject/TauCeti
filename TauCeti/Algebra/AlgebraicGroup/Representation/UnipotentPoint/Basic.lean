@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Intertwining
 
 /-!
@@ -164,13 +165,7 @@ theorem IsUnipotentPoint.mul_of_commute {g h : WithConv (H →ₐ[k] K)}
 theorem IsUnipotentPoint.pow {g : WithConv (H →ₐ[k] K)}
     (hg : IsUnipotentPoint g) (n : ℕ) : IsUnipotentPoint (g ^ n) := by
   intro M
-  rw [map_pow]
-  -- `ofLinearEquiv` has no power lemma, so expose it as the inverse of the multiplicative
-  -- equivalence between units and linear equivalences; `map_pow` then applies directly.
-  change GeneralLinearGroup.IsUnipotent
-    ((LinearMap.GeneralLinearGroup.generalLinearEquiv K _).symm
-      (Comodule.pointsAction M g ^ n))
-  rw [map_pow]
+  rw [map_pow, LinearMap.GeneralLinearGroup.ofLinearEquiv_pow]
   exact (hg M).pow n
 
 /-- Every integer power of a unipotent point is unipotent. -/

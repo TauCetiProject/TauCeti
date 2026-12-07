@@ -310,6 +310,6 @@ theorem autToGL_map (b : FreeGroupBasis ι G) (δ γ : MulAut G) :
   rw [← _root_.map_inv, ← _root_.map_mul, ← _root_.map_mul, autToGL, autToGL,
     MonoidHom.comp_apply, MonoidHom.comp_apply]
   exact congrArg TauCeti.FreeGroup.autToGL <| MulEquiv.ext fun x => by
-    simp [FreeGroupBasis.map, MulAut.congr_apply, MulAut.mul_apply]
+    simp [FreeGroupBasis.map, MulAut.congr_apply]
 
 end FreeGroupBasis
