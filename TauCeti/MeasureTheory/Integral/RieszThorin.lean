@@ -19,7 +19,6 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.PowSign
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 
 /-!
 # The Riesz–Thorin interpolation theorem
