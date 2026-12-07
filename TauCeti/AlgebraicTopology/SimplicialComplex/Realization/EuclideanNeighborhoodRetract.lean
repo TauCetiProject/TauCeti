@@ -9,13 +9,17 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Ba
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Neighborhood
 public import TauCeti.Topology.EuclideanNeighborhoodRetract
 public import TauCeti.Topology.Triangulable.Basic
+import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Compact
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Restriction
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Skeleton
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
+import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Iterated.Basic
 import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 
 /-!
-# Finite polyhedra are Euclidean neighbourhood retracts
+# Finite polyhedra and Euclidean neighbourhood retracts
 
 Let `K` be an abstract simplicial complex on a finite vertex type `ι`. This file shows that its
 realization `|K|` is a Euclidean neighbourhood retract, a retract of an open subset of some `ℝⁿ`
@@ -45,6 +49,23 @@ The proof has two steps.
   subset of a Euclidean neighbourhood retract is one
   (`TauCeti.IsEuclideanNeighborhoodRetract.of_retract`).
 
+Conversely, every compact Euclidean neighbourhood retract is a retract of a finite polyhedron
+(`TauCeti.IsEuclideanNeighborhoodRetract.exists_realization_retract`), so the compact Euclidean
+neighbourhood retracts are exactly the retracts of finite polyhedra. This is how theorems proved for
+finite polyhedra by simplicial approximation, such as the Lefschetz fixed point theorem, reach
+compact Euclidean neighbourhood retracts, among them all compact smooth manifolds.
+
+* **Polyhedral neighbourhoods.** If `C ⊆ O` are a closed and an open subset of a finite
+  polyhedron `|K|`, some finite polyhedron lies between them
+  (`AbstractSimplicialComplex.exists_isClosedEmbedding_subset_range_subset`): after enough
+  barycentric subdivisions every open vertex star lies in `O` or misses `C`, and the vertices
+  whose open stars lie in `O` span it.
+* **Retracts.** If a compact space `X` is a retract of an open subset of `|K|`, it is therefore a
+  retract of a polyhedral neighbourhood of its image
+  (`TauCeti.NeighborhoodRetraction.exists_realization_retract`). A retract of an open subset of
+  `ℝⁿ` is one of an open subset of the standard `n`-simplex, since `x ↦ (1 : eˣ¹ : ⋯ : eˣⁿ)` is a
+  homeomorphism of `ℝⁿ` onto the open simplex.
+
 ## Main results
 
 * `AbstractSimplicialComplex.instIsEuclideanNeighborhoodRetractRealization`: the realization of a
@@ -53,13 +74,20 @@ The proof has two steps.
   skeleta, as subspaces of the realization.
 * `TauCeti.IsTriangulable.isEuclideanNeighborhoodRetract`: a compact triangulable space is a
   Euclidean neighbourhood retract.
+* `AbstractSimplicialComplex.exists_isClosedEmbedding_subset_range_subset`: a finite polyhedron
+  between a closed subset of a finite polyhedron and an open neighbourhood of it.
+* `TauCeti.NeighborhoodRetraction.exists_realization_retract`: a compact retract of an open subset
+  of a finite polyhedron is a retract of a finite polyhedron.
+* `TauCeti.IsEuclideanNeighborhoodRetract.exists_realization_retract`: a compact Euclidean
+  neighbourhood retract is a retract of a finite polyhedron.
 
 ## References
 
 * A. Dold, *Lectures on Algebraic Topology*, Springer, 1972, Chapter IV, §8 (Euclidean
   neighbourhood retracts).
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press 2002, Appendix (Euclidean
-  neighborhood retracts).
+  neighborhood retracts), Corollary A.8 (compact Euclidean neighbourhood retracts are the retracts
+  of finite simplicial complexes).
 -/
 
 public section
@@ -174,5 +202,214 @@ theorem IsTriangulable.isEuclideanNeighborhoodRetract {X : Type*} [TopologicalSp
   have := e.symm.compactSpace
   have : Finite ι := K.compactSpace_realization_iff_finite.mp inferInstance
   exact .of_homeomorph e
+
+end TauCeti
+
+/-! ### Compact Euclidean neighbourhood retracts are retracts of finite polyhedra -/
+
+open Topology TauCeti.SetLike
+
+namespace AbstractSimplicialComplex
+
+universe u
+
+variable {ι : Type u}
+
+/-- **Polyhedral neighbourhoods.** Let `K` be a complex with finitely many faces, and let `C ⊆ O`
+be a closed and an open subset of its realization. Then some finite polyhedron sits between them:
+there is a complex `L` with finitely many faces and a closed embedding `f : |L| → |K|` with
+`C ⊆ f(|L|) ⊆ O`. -/
+theorem exists_isClosedEmbedding_subset_range_subset {K : AbstractSimplicialComplex ι}
+    (hfin : K.faces.Finite) {C O : Set (Realization K)} (hC : IsClosed C) (hO : IsOpen O)
+    (hCO : C ⊆ O) :
+    ∃ (κ : Type u) (L : AbstractSimplicialComplex κ) (f : C(Realization L, Realization K)),
+      L.faces.Finite ∧ IsClosedEmbedding f ∧ C ⊆ Set.range f ∧ Set.range f ⊆ O := by
+  classical
+  -- After `s` subdivisions, the image of every open vertex star lies in `O` or misses `C`.
+  obtain ⟨s, hs⟩ := (eventually_forall_exists_image_openStarRealization_subset hfin
+    (U := fun b : Bool ↦ cond b O Cᶜ) (fun b ↦ by cases b; exacts [hC.isOpen_compl, hO])
+    (Set.eq_univ_of_forall fun y ↦ Set.mem_iUnion.2 <| by
+      by_cases hy : y ∈ C
+      exacts [⟨true, hCO hy⟩, ⟨false, hy⟩])).exists
+  set K' := (K.iteratedBarycentricSubdivision s).2
+  set b := K.iteratedBarycentricSubdivisionRealizationHomeomorph s
+  -- The required subcomplex is spanned by the vertices whose open stars land in `O`.
+  set S : Set (K.iteratedBarycentricSubdivision s).1 := {w | b '' K'.openStarRealization w ⊆ O}
+  have : Finite (Face K') := (finite_faces_iteratedBarycentricSubdivision K hfin s).to_subtype
+  have : Finite (K.iteratedBarycentricSubdivision s).1 :=
+    Finite.of_injective (fun w ↦ (⟨{w}, K'.singleton_mem w⟩ : Face K')) fun _ _ h ↦
+      Finset.singleton_injective (congrArg Subtype.val h)
+  have := Fintype.ofFinite S
+  have hmem (y : Realization K') {w} (hw : w ∈ y.val.support) :
+      b y ∈ b '' K'.openStarRealization w :=
+    ⟨y, (mem_openStarRealization _).2 (Realization.pos_of_mem_support _ y hw), rfl⟩
+  refine ⟨S, K'.restrict S, b.toContinuousMap.comp
+    ⟨_, (K'.isClosedEmbedding_restrictInclusion_realizationMap S).continuous⟩, Set.toFinite _,
+    b.isClosedEmbedding.comp (K'.isClosedEmbedding_restrictInclusion_realizationMap S), ?_, ?_⟩
+  · -- A point of `C` is carried by vertices whose open stars meet `C`, hence lie in `O`.
+    intro c hc
+    obtain ⟨y, rfl⟩ := b.surjective c
+    obtain ⟨z, rfl⟩ := (K'.mem_range_restrictInclusion_realizationMap S y).2 fun w hw ↦ by
+      obtain ⟨_ | _, hi⟩ := hs w
+      exacts [absurd hc (hi (hmem y hw)), hi]
+    exact ⟨z, rfl⟩
+  · -- A point of `|L|` lies in the open star of a vertex of `S`.
+    rintro _ ⟨z, rfl⟩
+    have hy := (K'.mem_range_restrictInclusion_realizationMap S _).1 ⟨z, rfl⟩
+    obtain ⟨w, hw⟩ := K'.isRelLowerSet_faces.prop_of_mem
+      (support_mem K' ((K'.restrictInclusion S).realizationMap z))
+    exact hy hw (hmem _ hw)
+
+end AbstractSimplicialComplex
+
+open AbstractSimplicialComplex
+
+namespace TauCeti
+
+universe u
+
+namespace NeighborhoodRetraction
+
+variable {ι : Type u} {X : Type*} [TopologicalSpace X]
+
+/-- **A compact retract of an open subset of a finite polyhedron is a retract of a finite
+polyhedron.** If a compact space `X` is a retract of an open subset of the realization of a complex
+with finitely many faces, then there are a complex `L` with finitely many faces and maps
+`i : X → |L|` and `r : |L| → X` with `r ∘ i = id`. -/
+theorem exists_realization_retract [CompactSpace X] {K : AbstractSimplicialComplex ι}
+    (hfin : K.faces.Finite) (ρ : NeighborhoodRetraction X (Realization K)) :
+    ∃ (κ : Type u) (L : AbstractSimplicialComplex κ), L.faces.Finite ∧
+      ∃ (i : C(X, Realization L)) (r : C(Realization L, X)), r.comp i = ContinuousMap.id X := by
+  have hincl : Continuous fun x ↦ (ρ.incl x : Realization K) :=
+    continuous_subtypeVal.comp ρ.incl.continuous
+  obtain ⟨κ, L, f, hL, hf, hCf, hfO⟩ := exists_isClosedEmbedding_subset_range_subset hfin
+    (isCompact_range hincl).isClosed ρ.nhd.isOpen
+    (Set.range_subset_iff.2 fun x ↦ (ρ.incl x).property)
+  let e := hf.isEmbedding.toHomeomorph
+  refine ⟨κ, L, hL, ⟨fun x ↦ e.symm ⟨ρ.incl x, hCf ⟨x, rfl⟩⟩,
+    e.symm.continuous.comp (hincl.subtype_mk _)⟩,
+    ⟨fun z ↦ ρ.retract ⟨f z, hfO ⟨z, rfl⟩⟩, ρ.retract.continuous.comp (f.continuous.subtype_mk _)⟩,
+    ContinuousMap.ext fun x ↦ ?_⟩
+  have he : f (e.symm ⟨ρ.incl x, hCf ⟨x, rfl⟩⟩) = ρ.incl x :=
+    congrArg Subtype.val (e.apply_symm_apply ⟨ρ.incl x, hCf ⟨x, rfl⟩⟩)
+  exact (congrArg ρ.retract (Subtype.ext he)).trans (ρ.retract_incl x)
+
+end NeighborhoodRetraction
+
+section ExpSimplex
+
+variable {ι : Type*}
+
+open Convexity
+
+/-- The weights `1` at `none` and `exp (x v)` at `some v`. -/
+private def expWeights (x : ι → ℝ) (v : Option ι) : ℝ := v.elim 1 fun w ↦ Real.exp (x w)
+
+private theorem expWeights_pos (x : ι → ℝ) (v : Option ι) : 0 < expWeights x v := by
+  cases v
+  exacts [one_pos, Real.exp_pos _]
+
+private theorem continuous_expWeights (v : Option ι) :
+    Continuous fun x : ι → ℝ ↦ expWeights x v := by
+  cases v
+  exacts [continuous_const, Real.continuous_exp.comp (continuous_apply _)]
+
+/-- The log-ratios `log (t (some v)) - log (t none)` of positive weights, inverse to
+`expSimplex`. -/
+private def logRatio (t : Option ι → ℝ) (v : ι) : ℝ := Real.log (t (some v)) - Real.log (t none)
+
+/-- The points of the open simplex, with positive weights, form an open set. -/
+private theorem isOpen_setOf_forall_pos_weights [Finite ι] :
+    IsOpen {t : StdSimplex ℝ (Option ι) | ∀ v, 0 < t.weights v} := by
+  simp only [Set.ofPred_forall]
+  exact isOpen_iInter_of_finite fun v ↦
+    isOpen_lt continuous_const (StdSimplex.continuous_weights_apply ℝ v)
+
+private theorem continuousOn_logRatio :
+    ContinuousOn (fun t : StdSimplex ℝ (Option ι) ↦ logRatio ⇑t.weights)
+      {t | ∀ v, 0 < t.weights v} :=
+  continuousOn_pi.2 fun v ↦
+    ((StdSimplex.continuous_weights_apply ℝ (some v)).continuousOn.log fun _ ht ↦ (ht _).ne').sub
+      ((StdSimplex.continuous_weights_apply ℝ none).continuousOn.log fun _ ht ↦ (ht _).ne')
+
+variable [Fintype ι]
+
+private theorem sum_expWeights_pos (x : ι → ℝ) : 0 < ∑ v, expWeights x v :=
+  Finset.sum_pos (fun v _ ↦ expWeights_pos x v) Finset.univ_nonempty
+
+/-- The point of the standard simplex on `Option ι` with weights proportional to `1` at `none` and
+to `exp (x v)` at `some v`. It lies in the open simplex. -/
+private def expSimplex (x : ι → ℝ) : StdSimplex ℝ (Option ι) where
+  weights := Finsupp.equivFunOnFinite.symm (normalizeWeights (expWeights x))
+  nonneg v := by
+    rw [Finsupp.coe_equivFunOnFinite_symm, normalizeWeights_apply]
+    exact div_nonneg (expWeights_pos x v).le (sum_expWeights_pos x).le
+  total := by
+    rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl]
+    simpa only [Finsupp.coe_equivFunOnFinite_symm] using
+      sum_normalizeWeights (sum_expWeights_pos x).ne'
+
+private theorem expSimplex_weights (x : ι → ℝ) :
+    ⇑(expSimplex x).weights = normalizeWeights (expWeights x) :=
+  Finsupp.coe_equivFunOnFinite_symm _
+
+private theorem continuous_expSimplex : Continuous (expSimplex (ι := ι)) := by
+  refine (StdSimplex.isEmbedding_toFun_comp_weights ℝ (Option ι)).continuous_iff.2 ?_
+  simp only [Function.comp_def, expSimplex_weights]
+  refine continuous_pi fun v ↦ ?_
+  simp only [normalizeWeights_apply]
+  exact (continuous_expWeights v).div
+    (continuous_finsetSum _ fun w _ ↦ continuous_expWeights w) fun x ↦ (sum_expWeights_pos x).ne'
+
+private theorem logRatio_expSimplex (x : ι → ℝ) : logRatio ⇑(expSimplex x).weights = x := by
+  funext v
+  have hS := (sum_expWeights_pos x).ne'
+  have h0 : expWeights x none = 1 := rfl
+  have h1 : expWeights x (some v) = Real.exp (x v) := rfl
+  simp only [logRatio, expSimplex_weights, normalizeWeights_apply, h0, h1]
+  rw [Real.log_div (Real.exp_pos _).ne' hS, Real.log_div one_ne_zero hS, Real.log_exp,
+    Real.log_one]
+  ring
+
+/-- A neighbourhood retraction into `ℝ^ι` gives one into the standard simplex on `Option ι`, through
+the homeomorphism `expSimplex` of `ℝ^ι` onto the open simplex, with inverse `logRatio`. -/
+private def expSimplexRetraction {X : Type*} [TopologicalSpace X]
+    (ρ : NeighborhoodRetraction X (ι → ℝ)) :
+    NeighborhoodRetraction X (StdSimplex ℝ (Option ι)) where
+  nhd := ⟨{t | ∀ v, 0 < t.weights v} ∩ (fun t ↦ logRatio ⇑t.weights) ⁻¹' ρ.nhd,
+    continuousOn_logRatio.isOpen_inter_preimage isOpen_setOf_forall_pos_weights ρ.nhd.isOpen⟩
+  incl := ⟨fun x ↦ ⟨expSimplex (ρ.incl x), fun v ↦ by
+      rw [expSimplex_weights, normalizeWeights_apply]
+      exact div_pos (expWeights_pos _ v) (sum_expWeights_pos _), by
+      rw [Set.mem_preimage, logRatio_expSimplex]
+      exact (ρ.incl x).property⟩,
+    (continuous_expSimplex.comp (continuous_subtypeVal.comp ρ.incl.continuous)).subtype_mk _⟩
+  retract := ⟨fun t ↦ ρ.retract ⟨logRatio ⇑t.val.weights, t.property.2⟩,
+    ρ.retract.continuous.comp ((continuousOn_logRatio.comp_continuous continuous_subtypeVal
+      fun t ↦ t.property.1).subtype_mk _)⟩
+  retract_incl x := by
+    simp only [ContinuousMap.coe_mk, logRatio_expSimplex, Subtype.coe_eta]
+    exact ρ.retract_incl x
+
+end ExpSimplex
+
+/-- **Compact Euclidean neighbourhood retracts are retracts of finite polyhedra.** A compact
+Euclidean neighbourhood retract `X` admits, for a complex `L` with finitely many faces, maps
+`i : X → |L|` and `r : |L| → X` with `r ∘ i = id`. The vertex type of `L` may be taken in any
+universe. Together with `AbstractSimplicialComplex.instIsEuclideanNeighborhoodRetractRealization`,
+this characterizes the compact Euclidean neighbourhood retracts as the retracts of finite
+polyhedra. -/
+theorem IsEuclideanNeighborhoodRetract.exists_realization_retract (X : Type*) [TopologicalSpace X]
+    [CompactSpace X] [IsEuclideanNeighborhoodRetract X] :
+    ∃ (κ : Type u) (L : AbstractSimplicialComplex κ), L.faces.Finite ∧
+      ∃ (i : C(X, Realization L)) (r : C(Realization L, X)), r.comp i = ContinuousMap.id X := by
+  obtain ⟨n, ⟨ρ⟩⟩ := IsEuclideanNeighborhoodRetract.exists_neighborhoodRetraction (X := X)
+  let e : EuclideanSpace ℝ (Fin n) ≃ₜ (ULift.{u} (Fin n) → ℝ) :=
+    (EuclideanSpace.equiv (Fin n) ℝ).toHomeomorph.trans
+      (Homeomorph.piCongrLeft (Y := fun _ ↦ ℝ) Equiv.ulift.symm)
+  exact NeighborhoodRetraction.exists_realization_retract
+    (K := (⊤ : AbstractSimplicialComplex (Option (ULift.{u} (Fin n))))) (Set.toFinite _)
+    ((expSimplexRetraction (ρ.transHomeomorph e)).transHomeomorph
+      realizationTopHomeomorphStdSimplex.symm)
 
 end TauCeti
