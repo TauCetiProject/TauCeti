@@ -48,8 +48,9 @@ A cruder bound needs no interpolation parameter: `‖f‖_p ≤ max (‖f‖_{p�
 Dually, `Lᵖ ⊆ L^{p₀} + L^{p₁}` for `0 < p₀ ≤ p ≤ p₁`: every `f ∈ Lᵖ` is almost everywhere a sum
 `g + h` with `‖g‖_{p₀} ≤ ‖f‖_p` and `‖h‖_{p₁} ≤ ‖f‖_p`
 (`MeasureTheory.MemLp.exists_add_ae_eq_of_le_of_le`, and
-`MeasureTheory.Lp.exists_add_ae_eq_of_le_of_le` for elements of `Lᵖ`). The part of `f` where `‖f‖`
-exceeds `‖f‖_p` and the part where it does not are such a pair
+`MeasureTheory.Lp.exists_add_ae_eq_of_le_of_le` for elements of `Lᵖ`, or
+`MeasureTheory.Lp.exists_add_ae_eq_of_mem_uIcc` for `p` between `p₀` and `p₁` in either order).
+The part of `f` where `‖f‖` exceeds `‖f‖_p` and the part where it does not are such a pair
 (`MeasureTheory.eLpNorm_indicator_eLpNorm_lt_enorm_le`,
 `MeasureTheory.eLpNorm_indicator_enorm_le_eLpNorm_le`). Together the two inclusions make `Lᵖ` an
 intermediate space of the couple `(L^{p₀}, L^{p₁})`. For a split at an arbitrary height `h`,
@@ -260,6 +261,17 @@ theorem Lp.exists_add_ae_eq_of_le_of_le {p₀ p p₁ : ℝ≥0∞} (f : Lp E p �
     exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) hgf
   · rw [Lp.norm_toLp, Lp.norm_def]
     exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) hhf
+
+/-- An element of `Lᵖ` is the sum of an element of `L^{p₀}` and an element of `L^{p₁}` whenever
+`p` lies between the nonzero exponents `p₀` and `p₁`, in either order, each of norm at most
+`‖f‖_p`. -/
+theorem Lp.exists_add_ae_eq_of_mem_uIcc {p₀ p p₁ : ℝ≥0∞} (f : Lp E p μ) (hp₀ : p₀ ≠ 0)
+    (hp₁ : p₁ ≠ 0) (hp : p ∈ Set.uIcc p₀ p₁) :
+    ∃ (g : Lp E p₀ μ) (h : Lp E p₁ μ), ⇑g + ⇑h =ᵐ[μ] f ∧ ‖g‖ ≤ ‖f‖ ∧ ‖h‖ ≤ ‖f‖ := by
+  rcases Set.mem_uIcc.1 hp with ⟨h₀, h₁⟩ | ⟨h₁, h₀⟩
+  · exact Lp.exists_add_ae_eq_of_le_of_le f hp₀ h₀ h₁
+  · obtain ⟨h, g, hhg, hh, hg⟩ := Lp.exists_add_ae_eq_of_le_of_le f hp₁ h₁ h₀
+    exact ⟨g, h, by rwa [add_comm], hg, hh⟩
 
 end Split
 
