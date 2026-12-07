@@ -24,12 +24,13 @@ is discrete its defining series converges to `K (x, y)`
 (`TauCeti.IsHermitianAction.continuous_poincareKernel`). On the diagonal it is the Fourier series
 `K (x, x) = ∑ l, χ (l)⁻¹ exp (-B (l, l) / 2) exp (2πi E (l, x))`
 (`TauCeti.IsHermitianAction.poincareKernel_self_eq_tsum`).
-When `R` is commutative, the left translation law and
-`TauCeti.AppellHumbertData.poincareSeries_add` cancel on the two sides, so
-`x ↦ K (F (star a) x, F a x)` is `L`-periodic (`TauCeti.IsHermitianAction.poincareKernel_map_add`).
-More generally, for `F (star c) z ∈ L` the normalised translation by `F c z` acts on
-`K (F (star c) x, ·)` at `F c x` as the shift `x ↦ x + z`
-(`TauCeti.IsHermitianAction.normalizedTranslate_poincareKernel_apply_map`).
+For `m ∈ L` the normalised translation `N_m` fixes `K (x, ·)`
+(`TauCeti.IsHermitianAction.normalizedTranslate_poincareKernel_of_mem`). When `R` is commutative
+and `F (star c) z ∈ L`, the normalised translation by `F c z` acts on `K (F (star c) x, ·)` at
+`F c x` as the shift `x ↦ x + z`
+(`TauCeti.IsHermitianAction.normalizedTranslate_poincareKernel_apply_map`). For `z = l ∈ L` this
+says that `x ↦ K (F (star a) x, F a x)` is `L`-periodic
+(`TauCeti.IsHermitianAction.poincareKernel_map_add`).
 
 When `R` is commutative and `c ∈ R` with `κ = c - star c`, the quadratic Gauss factor
 `exp (B (x, F (κ (star β · κ - c)) x))` descends to `κ⁻¹ L ⧸ L`
@@ -135,6 +136,21 @@ theorem poincareKernel_mem_thetaSpace [FiniteDimensional ℂ V] [DiscreteTopolog
   rw [hK]
   exact Submodule.smul_mem _ _ (h.isPositive.poincareSeries_mem_thetaSpace (B x))
 
+/-- For `m ∈ L`, the normalised translation `N_m` fixes `K (x, ·)`. This needs no finiteness
+assumption. -/
+theorem normalizedTranslate_poincareKernel_of_mem (x : V) {m : V} (hm : m ∈ L) :
+    h.appellHumbertData.normalizedTranslate (F β) m (h.poincareKernel x) = h.poincareKernel x := by
+  funext y
+  have hP := h.appellHumbertData.poincareSeries_add (B x) y ⟨m, hm⟩
+  have hc : (Circle.exp (π * h.appellHumbertData.riemannForm m (F β m)) : ℂ) ≠ 0 :=
+    Circle.coe_ne_zero _
+  simp only [AppellHumbertData.normalizedTranslate_apply, Pi.smul_apply, smul_eq_mul,
+    AppellHumbertData.twistedTranslate_apply, poincareKernel_def] at hP ⊢
+  rw [hP, AppellHumbertData.factor_def, h.semichar_appellHumbertData_apply]
+  -- the multiplier `χ (m) exp (form m y + form m m / 2)` cancels against `N_m`
+  field_simp
+  rw [← exp_add, neg_add_cancel, exp_zero, one_mul]
+
 /-- The Poincaré kernel is jointly continuous for a finite-dimensional space `V` and discrete
 subgroup `L`. -/
 theorem continuous_poincareKernel [FiniteDimensional ℂ V] [DiscreteTopology L] :
@@ -170,29 +186,6 @@ variable {V R : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule
 
 include h
 
-/-- For a commutative Hermitian action, the function `x ↦ K (F (star a) x, F a x)` is
-`L`-periodic. -/
-theorem poincareKernel_map_add (a : R) (x : V) {l : V} (hl : l ∈ L) :
-    h.poincareKernel (F (star a) (x + l)) (F a (x + l)) =
-      h.poincareKernel (F (star a) x) (F a x) := by
-  set D := h.appellHumbertData
-  have hR : h.poincareKernel (F (star a) x) (F a x + F a l) =
-      D.factor ⟨F a l, h.map_mem a hl⟩ (F a x) *
-        h.poincareKernel (F (star a) x) (F a x) := by
-    rw [poincareKernel_def, poincareKernel_def,
-      D.poincareSeries_add (B (F (star a) x)) (F a x) ⟨F a l, h.map_mem a hl⟩, mul_left_comm]
-  rw [map_add, map_add, h.poincareKernel_add_left _ _ (h.map_mem (star a) hl), hR,
-    AppellHumbertData.factor_def, h.form_appellHumbertData]
-  have hsemi : D.semichar ⟨F (star a) l, h.map_mem (star a) hl⟩ =
-      D.semichar ⟨F a l, h.map_mem a hl⟩ := by
-    rw [h.semichar_appellHumbertData_apply, h.semichar_appellHumbertData_apply,
-      h.riemannForm_apply_map_star_apply_map_star]
-  rw [hsemi, h.apply_map_star_apply_map_star (Commute.all a (star a)) l x,
-    h.apply_map_star_apply_map_star (Commute.all a (star a)) l l]
-  have hsc : (D.semichar ⟨F a l, h.map_mem a hl⟩ : ℂ) ≠ 0 := Circle.coe_ne_zero _
-  rw [← mul_assoc, mul_mul_mul_comm, inv_mul_cancel₀ hsc, ← exp_add, neg_add_cancel, exp_zero,
-    one_mul, one_mul]
-
 /-- For a commutative Hermitian action and `F (star c) z ∈ L`, the normalised translate by `F c z`
 of `K (F (star c) x, ·)`, evaluated at `F c x`, is `K (F (star c) (x + z), F c (x + z))`. -/
 theorem normalizedTranslate_poincareKernel_apply_map {c : R} {z : V} (hz : F (star c) z ∈ L)
@@ -205,11 +198,20 @@ theorem normalizedTranslate_poincareKernel_apply_map {c : R} {z : V} (hz : F (st
   have hsemi : (D.semichar ⟨F (star c) z, hz⟩ : ℂ) =
       Circle.exp (π * D.riemannForm (F c z) (F β (F c z))) := by
     rw [h.semichar_appellHumbertData_apply, h.riemannForm_apply_map_star_apply_map_star]
-  rw [AppellHumbertData.normalizedTranslate_apply, Pi.smul_apply,
-    AppellHumbertData.twistedTranslate_apply, h.form_appellHumbertData, map_add (F (star c)) x z,
-    map_add (F c) x z, h.poincareKernel_add_left _ _ hz, hsemi,
-    h.apply_map_star_apply_map_star (Commute.all c (star c)) z x,
-    h.apply_map_star_apply_map_star (Commute.all c (star c)) z z, smul_eq_mul, mul_assoc]
+  simp only [AppellHumbertData.normalizedTranslate_apply, Pi.smul_apply, smul_eq_mul,
+    AppellHumbertData.twistedTranslate_apply, map_add]
+  rw [h.poincareKernel_add_left _ _ hz, hsemi, show D.form = B from h.form_appellHumbertData]
+  simp only [h.apply_map_star_apply_map_star (Commute.all c (star c))]
+  ring
+
+/-- For a commutative Hermitian action, the function `x ↦ K (F (star a) x, F a x)` is
+`L`-periodic: the case `z = l ∈ L` of `normalizedTranslate_poincareKernel_apply_map`, where
+`N_{F a l}` fixes `K (F (star a) x, ·)`. -/
+theorem poincareKernel_map_add (a : R) (x : V) {l : V} (hl : l ∈ L) :
+    h.poincareKernel (F (star a) (x + l)) (F a (x + l)) =
+      h.poincareKernel (F (star a) x) (F a x) := by
+  rw [← h.normalizedTranslate_poincareKernel_apply_map (h.map_mem (star a) hl),
+    h.normalizedTranslate_poincareKernel_of_mem _ (h.map_mem a hl)]
 
 /-- The quadratic Gauss factor `exp (B (x, F ((c - star c) * (star β * (c - star c) - c)) x))` on
 `(c - star c)⁻¹ L` is invariant under translation by `L`. -/

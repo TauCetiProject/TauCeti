@@ -263,8 +263,8 @@ theorem riemannForm_apply_map (a : R) (u v : V) :
 `B (F (star a) u, F (star a) v) = B (F a u, F a v)`. -/
 theorem apply_map_star_apply_map_star {a : R} (ha : Commute a (star a)) (u v : V) :
     B (F (star a) u) (F (star a) v) = B (F a u) (F a v) := by
-  rw [h.apply_map, h.apply_map, star_star, ← mul_apply_eq_comp, ← map_mul, ha.eq,
-    map_mul, mul_apply_eq_comp]
+  rw [h.apply_map, h.apply_map, star_star]
+  simp only [← mul_apply_eq_comp, ← map_mul, ha.eq]
 
 /-- The theta functions of the datum of a Hermitian action are the entire functions fixed by the
 normalised translations `N_l = χ (l)⁻¹ T_l`, `l ∈ L`. -/
