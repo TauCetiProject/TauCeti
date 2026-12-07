@@ -72,6 +72,8 @@ transformations `resNatTrans` and `inflNatTrans`, matching the shape of Mathlib'
 * `TauCeti.ContinuousCohomology.map_comp_coeffMap`: the map of a compatible pair is natural in
   the coefficients, under simultaneous change of group and coefficients.
 * `TauCeti.ContinuousCohomology.map_congr`: two compatible pairs that agree induce the same map.
+* `TauCeti.ContinuousCohomology.range_map_le_range_infl`: restriction along a homomorphism that
+  kills a normal subgroup `N` lands in the classes inflated from the quotient by `N`.
 * `TauCeti.ContinuousCohomology.homologyMap_shiftedResolutionMap`: coefficient maps are induced
   by `shiftedResolutionMap` on the cohomology of invariants.
 * `TauCeti.ContinuousCohomology.iCycles_cocyclesMap_one_apply` and
@@ -610,6 +612,54 @@ theorem infl_comp_infl (P : Subgroup (G ⧸ N)) [P.Normal] (X : TopRep R G) (n :
       (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫ TopRep.quotientToInvariantsι X N) n).symm
 
 end Infl
+
+section InflFactor
+
+variable {R} {H : Type v} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+
+/-- **Restriction along a homomorphism killing a normal subgroup lands in the inflated classes.**
+If `φ : H →ₜ* G` is trivial on a normal subgroup `N` of `H`, then every class in the image of
+`Hⁿ(G, X) → Hⁿ(H, X)` along `φ` is inflated from `Hⁿ(H ⧸ N, Xᴺ)`: `N` acts trivially on the
+restriction of `X`, and `φ` factors through `H ⧸ N`. -/
+theorem range_map_le_range_infl (φ : H →ₜ* G) (N : Subgroup H) [N.Normal] (hN : N ≤ φ.ker)
+    (X : TopRep R G) (n : ℕ) :
+    LinearMap.range (_root_.ContinuousCohomology.map φ (𝟙 _) n).hom.toLinearMap ≤
+      LinearMap.range (infl N (TopRep.res (φ : H →* G) X) n).hom.toLinearMap := by
+  let φbar : H ⧸ N →ₜ* G := φ.quotientLift N hN
+  -- `N` acts trivially on the restriction of `X` along `φ`
+  have hinv (m : X) : m ∈ ((TopRep.res (φ : H →* G) X).ρ.restrict N.subtype).invariants :=
+    ContRepresentation.mem_invariants_restrict.2 fun h hh ↦ by
+      have h1 : φ h = 1 := hN hh
+      simp [ContRepresentation.restrict_apply_apply, h1]
+  let fbar : TopRep.res (φbar : H ⧸ N →* G) X ⟶
+      TopRep.quotientToInvariants (TopRep.res (φ : H →* G) X) N := TopRep.ofHom
+    { toContinuousLinearMap := (ContinuousLinearMap.id R X).codRestrict _ hinv
+      isIntertwining' x := by
+        induction x using QuotientGroup.induction_on with | H h => ?_
+        ext m
+        simp [φbar, ContRepresentation.restrict_apply_apply]
+        rfl }
+  -- the pair `(φ, 𝟙)` is the pair `(φbar, fbar)` followed by inflation
+  have key : _root_.ContinuousCohomology.map φ (𝟙 _) n =
+      _root_.ContinuousCohomology.map φbar fbar n ≫ infl N (TopRep.res (φ : H →* G) X) n := by
+    rw [infl_def, ← _root_.ContinuousCohomology.map_comp]
+    have hφ : φ = φbar.comp N.quotientMkContinuousMonoidHom := by
+      ext h
+      simp [φbar]
+    refine map_congr_of_hom_apply hφ _ _ (fun m ↦ ?_) n
+    -- `map_comp` types the composite at `TopRep.res (φbar.comp _) _`, so `TopRep.comp_apply`
+    -- cannot rewrite it; `change` evaluates it.
+    change m = (TopRep.quotientToInvariantsι (TopRep.res (φ : H →* G) X) N).hom
+      ((eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants
+        (TopRep.res (φ : H →* G) X) N)) (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom
+          (fbar.hom m))
+    rw [TopRep.eqToHom_hom_apply]
+    rfl
+  rw [key]
+  rintro _ ⟨y, rfl⟩
+  exact ⟨_, rfl⟩
+
+end InflFactor
 
 section Elementwise
 

@@ -32,6 +32,8 @@ surjective transition homomorphism `G_{K,T} →ₜ* G_{K,S}`.
 * `TauCeti.RestrictedRamification.restrictionS_surjective`: restriction is surjective.
 * `TauCeti.RestrictedRamification.ker_restrictionS`: its kernel is the fixing subgroup of `K_S`.
 * `TauCeti.RestrictedRamification.isQuotientMap_restrictionS`: it is a quotient map.
+* `TauCeti.RestrictedRamification.locallyCompactSpace_galoisGroupS`: `G_{K,S}` is locally
+  compact.
 
 * `TauCeti.RestrictedRamification.ext_restrictionS`: maps out of `G_{K,S}` are determined by
   composition with `restrictionS`.
@@ -160,5 +162,11 @@ theorem galoisGroupSMap_comp {S T U : Set (HeightOneSpectrum (𝓞 K))} (h₁ : 
     (galoisGroupSMap K Ω h₁).comp (galoisGroupSMap K Ω h₂) = galoisGroupSMap K Ω (h₁.trans h₂) := by
   ext σ x
   simp
+
+/-- `G_{K,S}` is locally compact, being a compact Hausdorff group. -/
+instance locallyCompactSpace_galoisGroupS : LocallyCompactSpace (galoisGroupS K Ω S) := by
+  -- `krullTopology_t2` is a theorem, not an instance
+  have : T2Space (galoisGroupS K Ω S) := krullTopology_t2
+  infer_instance
 
 end TauCeti.RestrictedRamification
