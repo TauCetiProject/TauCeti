@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.DetLi
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing
 import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Kernel
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
@@ -86,140 +87,11 @@ open scoped ENNReal NNReal TensorProduct
 
 namespace TauCeti
 
-namespace Floer
-
-variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [NormedAddCommGroup W] [NormedSpace ℝ W]
-
-/-- With the zero stabilizers on `Unit`, if the pregluing followed by the projection
-`p ↦ p - Q (D' p)` is a bijection from `ker D × ker D_N` onto `ker D'`, then so is the gluing map
-of the stabilized kernels at an end: an element `(ξ, ())` lies in a stabilized kernel exactly when
-`ξ` lies in the kernel, and the gluing map reads the projection on the first component. -/
-private theorem bijective_endGluingKerMap_of_bijective_projKerOfRightInverse_endPreglue
-    (q : Puncture) (R : ℝ) {M N M' : ℝ × ℝ → V × V × V →L[ℝ] W}
-    {D D' : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight →L[ℝ]
-      Lp W 2 (volume.restrict thricePuncturedSphereReal)}
-    {DN : CylinderSobolev.H1 V →L[ℝ] Lp W 2 StripSobolev.stripMeasure}
-    (hD : D = (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
-      (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL)
-    (hD' : D' = (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
-      (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL)
-    (hDN : ((jetOperator 2 StripSobolev.stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker =
-      DN.ker)
-    {Q : Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
-      ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight}
-    (hQ : Function.RightInverse Q D')
-    (hQ' : Function.RightInverse (Q.prod (0 : _ →L[ℝ] Unit × Unit))
-      (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
-        (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-          ((positiveEndBandChart q).endGluedStabilizer
-            (0 : Unit →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal))
-            (0 : Unit →L[ℝ] Lp W 2 StripSobolev.stripMeasure) R)))
-    (h : Function.Bijective fun k : D.ker × DN.ker ↦
-      D'.projKerOfRightInverse Q hQ
-          (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) (farEndTransfer q) R
-            (((k.1 : _), ()), ((k.2 : _), ()))).1) :
-    Function.Bijective
-      ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ') := by
-  subst hD hD'
-  rw [← hDN] at h
-  -- On the first component, the stabilized gluing map is the map of the statement.
-  have hcoe : ∀ (k₁ : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight)
-      (k₂ : CylinderSobolev.H1 V) h₁ h₂,
-      ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ'
-        (⟨(k₁, ()), h₁⟩, ⟨(k₂, ()), h₂⟩) :
-        ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × (Unit × Unit)).1 =
-      ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
-        (ConformalSobolev.H1 V thricePuncturedSphereReal
-          cylindricalWeight).subtypeL).projKerOfRightInverse Q hQ
-          (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) (farEndTransfer q) R
-            ((k₁, ()), (k₂, ()))).1 := by
-    intro k₁ k₂ h₁ h₂
-    rw [ConformalBandChart.coe_endGluingKerMap_apply,
-      ContinuousLinearMap.coe_projKerOfRightInverse_apply]
-    simp
-  refine ⟨fun a b hab ↦ ?_, fun ⟨⟨η, σ⟩, hη⟩ ↦ ?_⟩
-  · obtain ⟨⟨⟨a₁, ⟨⟩⟩, ha₁⟩, ⟨⟨a₂, ⟨⟩⟩, ha₂⟩⟩ := a
-    obtain ⟨⟨⟨b₁, ⟨⟩⟩, hb₁⟩, ⟨⟨b₂, ⟨⟩⟩, hb₂⟩⟩ := b
-    have hk := @h.1 (⟨a₁, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 ha₁⟩,
-        ⟨a₂, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 ha₂⟩)
-      (⟨b₁, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 hb₁⟩,
-        ⟨b₂, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 hb₂⟩)
-      (Subtype.ext ((hcoe _ _ ha₁ ha₂).symm.trans ((congrArg (Prod.fst ∘ Subtype.val)
-          hab).trans (hcoe _ _ hb₁ hb₂))))
-    simp only [Prod.mk.injEq, Subtype.mk.injEq] at hk
-    obtain ⟨rfl, rfl⟩ := hk
-    rfl
-  · -- An element `(η, σ)` of the stabilized kernel of `D'` has `η ∈ ker D'`.
-    rw [ConformalBandChart.endGluedStabilizer_zero] at hη
-    obtain ⟨k, hk⟩ := h.2 ⟨η, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 hη⟩
-    refine ⟨(⟨((k.1 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k.1.property⟩,
-      ⟨((k.2 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k.2.property⟩),
-        Subtype.ext (Prod.ext ((hcoe _ _ _ _).trans (congrArg Subtype.val hk))
-          (Subsingleton.elim _ _))⟩
-
-end Floer
-
 namespace SymplecticForm
 
 open Floer ContinuousLinearMap
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- Read in the end chart, the operator of the cylinder piece is `D_v` followed by the invertible
-multiplication by the rotation `a' + b' J_t(v)` of the end chart, so it has the kernel of `D_v`. -/
-private theorem ker_jetOperator_endModelRotation_comp_floerJetCoeff (ω : SymplecticForm V)
-    {H : Puncture → ℝ → V → ℝ} (q : Puncture) (hHs : ContDiff ℝ 2 (uncurry (H q)))
-    {Jq : ℝ → V → AlmostComplexStructure V}
-    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ‖ ≤ Bv) :
-    ((jetOperator 2 StripSobolev.stripMeasure fun ζ ↦
-      (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
-        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)).comp
-            (CylinderSobolev.H1 V).subtypeL).ker =
-      (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v).ker := by
-  obtain ⟨hRot, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
-  rw [floerSobolevOperator_def]
-  exact ker_jetOperator_comp_comp hRot hFv
-    (.of_forall fun ζ ↦ Function.LeftInverse.injective
-      (DFunLike.congr_fun (endModelRotation_neg_comp_endModelRotation q _ ζ))) _
-
-/-- The kernel of the linearized operator of a map of the pair of pants is finite-dimensional when
-it is as a kernel of the first-order operator of its coefficient field. -/
-private theorem finiteDimensional_ker_jetOperator_floerConformalJetCoeff (ω : SymplecticForm V)
-    (J : ℝ × ℝ → V → AlmostComplexStructure V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V)
-    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator thricePuncturedSphereReal
-      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker] :
-    FiniteDimensional ℝ ((jetOperator 2 (volume.restrict thricePuncturedSphereReal)
-      (ω.floerConformalJetCoeff cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)).comp
-          (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).ker := by
-  rw [← floerConformalSobolevOperator_def]
-  infer_instance
-
-/-- If `D_v` has a finite-dimensional kernel, so has the operator of the cylinder piece read in the
-end chart. -/
-private theorem finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff
-    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (q : Puncture)
-    (hHs : ContDiff ℝ 2 (uncurry (H q))) {Jq : ℝ → V → AlmostComplexStructure V}
-    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ‖ ≤ Bv)
-    [FiniteDimensional ℝ (ω.floerSobolevOperator 2
-      (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ positiveEndHamiltonian H q p.2) v).ker] :
-    FiniteDimensional ℝ ((jetOperator 2 StripSobolev.stripMeasure fun ζ ↦
-      (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
-        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)).comp
-            (CylinderSobolev.H1 V).subtypeL).ker := by
-  rw [ker_jetOperator_endModelRotation_comp_floerJetCoeff ω q hHs hJq hv hvB]
-  infer_instance
 
 /-- If `D_v` is onto, so is the operator of the cylinder piece read in the end chart, stabilized by
 the zero map on `Unit`: it is `D_v` followed by an invertible multiplication. -/
@@ -240,14 +112,14 @@ private theorem surjective_jetOperator_endModelRotation_comp_floerJetCoeff_copro
             (CylinderSobolev.H1 V).subtypeL).coprod
         (0 : Unit →L[ℝ] Lp V 2 StripSobolev.stripMeasure)) := fun y ↦ by
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
+  -- Multiplication by the inverse rotation followed by the rotation is the identity.
+  have hinv := Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id (p := 2)
+    hRot' hRot (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ)
   obtain ⟨ξ, hξ⟩ := hDv (Lp.operatorMultiplication 2 (hRot'.toLp _) y)
+  rw [floerSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at hξ
   refine ⟨(ξ, ()), ?_⟩
-  rw [coprod_apply, zero_apply, add_zero, ContinuousLinearMap.comp_apply,
-    jetOperator_comp_eq_operatorMultiplication_comp hRot hFv,
-    ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply (jetOperator 2 _ _),
-    ← floerSobolevOperator_def, hξ, ← ContinuousLinearMap.comp_apply,
-    Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id hRot' hRot
-      (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ), id_apply]
+  simpa [jetOperator_comp_eq_operatorMultiplication_comp hRot hFv, hξ] using
+    DFunLike.congr_fun hinv y
 
 /-- A right inverse `P` of the linearized operator `D_w` of a map `w` of the pair of pants gives the
 right inverse `P × 0` of `D_w` stabilized by the glued stabilizer of the zero maps on `Unit`. -/
@@ -344,9 +216,11 @@ noncomputable def preglueEndDetLineEquiv (ω : SymplecticForm V) {H : Puncture �
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)
       (fun ζ ↦ (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
         (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)) hQ') :=
-    bijective_endGluingKerMap_of_bijective_projKerOfRightInverse_endPreglue q R
-      (floerConformalSobolevOperator_def ..) (floerConformalSobolevOperator_def ..) hker hQ hQ' h
+          (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)) hQ') := by
+    revert hQ h
+    rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def, ← hker]
+    exact fun hQ h ↦
+      (bijective_endGluingKerMap_iff_bijective_projKerOfRightInverse_endPreglue q R hQ hQ').2 h
   (TensorProduct.congr
       (LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
         (floerConformalSobolevOperator_def (U := thricePuncturedSphereReal)
@@ -366,6 +240,106 @@ noncomputable def preglueEndDetLineEquiv (ω : SymplecticForm V) {H : Puncture �
       (LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
         (floerConformalSobolevOperator_def (U := thricePuncturedSphereReal)
           (ρ := cylindricalWeight) ω _ Ks Kt (preglueEnd q x u v R))).symm))
+
+/-- `TauCeti.SymplecticForm.preglueEndDetLineEquiv` is the gluing isomorphism of determinant lines
+at the end `q` (`TauCeti.Floer.endGluingDetLineEquiv`) for the stabilizations by the zero maps on
+`Unit` and the right inverse `Q × 0`, between the identifications of `det D_u`, `det D_v` and
+`det D_{w_R}` with the determinant lines of the operators of their coefficient fields, the one of
+`D_v` followed by the rotation of the end chart (`TauCeti.detLineJetOperatorCompEquiv`). -/
+theorem preglueEndDetLineEquiv_apply (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ}
+    (q : Puncture) (hHs : ContDiff ℝ 2 (uncurry (H q))) {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} (x : ℝ → V)
+    {u v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ‖ ≤ Bv)
+    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator thricePuncturedSphereReal
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker]
+    [FiniteDimensional ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ positiveEndHamiltonian H q p.2) v).ker]
+    (hDu : Function.Surjective (ω.floerConformalSobolevOperator thricePuncturedSphereReal
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u))
+    (hDv : Function.Surjective (ω.floerSobolevOperator 2
+      (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ positiveEndHamiltonian H q p.2) v))
+    (R : ℝ) {Q : Lp V 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
+      ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight}
+    (hQ : Function.RightInverse Q (ω.floerConformalSobolevOperator thricePuncturedSphereReal
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+        (preglueEnd q x u v R)))
+    (h : Function.Bijective fun k : (ω.floerConformalSobolevOperator thricePuncturedSphereReal
+        cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker ×
+        (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v).ker ↦
+      (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+          (preglueEnd q x u v R)).projKerOfRightInverse Q hQ
+        (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) (farEndTransfer q) R
+          (((k.1 : _), ()), ((k.2 : _), ()))).1)
+    [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict thricePuncturedSphereReal)
+      (ω.floerConformalJetCoeff cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)).comp
+          (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).ker]
+    [FiniteDimensional ℝ ((jetOperator 2 StripSobolev.stripMeasure fun ζ ↦
+      (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
+        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)).comp
+            (CylinderSobolev.H1 V).subtypeL).ker]
+    (hQ' : Function.RightInverse (Q.prod (0 : _ →L[ℝ] Unit × Unit))
+      (((jetOperator 2 (volume.restrict thricePuncturedSphereReal)
+        (ω.floerConformalJetCoeff cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (preglueEnd q x u v R))).comp
+        (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
+          ((positiveEndBandChart q).endGluedStabilizer
+            (0 : Unit →L[ℝ] Lp V 2 (volume.restrict thricePuncturedSphereReal))
+            (0 : Unit →L[ℝ] Lp V 2 StripSobolev.stripMeasure) R)))
+    (hA₁ : Function.Surjective (((jetOperator 2 (volume.restrict thricePuncturedSphereReal)
+      (ω.floerConformalJetCoeff cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)).comp
+          (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
+            (0 : Unit →L[ℝ] Lp V 2 (volume.restrict thricePuncturedSphereReal))))
+    (hA₂ : Function.Surjective (((jetOperator 2 StripSobolev.stripMeasure fun ζ ↦
+      (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
+        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)).comp
+            (CylinderSobolev.H1 V).subtypeL).coprod
+        (0 : Unit →L[ℝ] Lp V 2 StripSobolev.stripMeasure)))
+    (hb : Function.Bijective ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q)
+      (ω.floerConformalJetCoeff cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)
+      (fun ζ ↦ (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
+        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)) hQ'))
+    (t : ((ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u :
+          ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight →L[ℝ]
+            Lp V 2 (volume.restrict thricePuncturedSphereReal)) :
+          ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight →ₗ[ℝ]
+            Lp V 2 (volume.restrict thricePuncturedSphereReal)).detLine ⊗[ℝ]
+      ((ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v :
+          CylinderSobolev.W1p V 2 →L[ℝ] Lp V 2 StripSobolev.stripMeasure) :
+          CylinderSobolev.W1p V 2 →ₗ[ℝ] Lp V 2 StripSobolev.stripMeasure).detLine) :
+    preglueEndDetLineEquiv ω q hHs hJq x hv hvB hDu hDv R hQ h t =
+      LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
+        (floerConformalSobolevOperator_def (U := thricePuncturedSphereReal)
+          (ρ := cylindricalWeight) ω _ Ks Kt (preglueEnd q x u v R)).symm)
+        (endGluingDetLineEquiv hQ' hA₁ hA₂ hb
+          (TensorProduct.congr
+            (LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
+              (floerConformalSobolevOperator_def (U := thricePuncturedSphereReal)
+                (ρ := cylindricalWeight) ω _ Ks Kt u)))
+            ((LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
+              (floerSobolevOperator_def ω 2 _ _ _ v))).trans
+              (detLineJetOperatorCompEquiv
+                (memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB).1
+                (memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB).2.1
+                (memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB).2.2
+                (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ)
+                (.of_forall fun ζ ↦ endModelRotation_neg_comp_endModelRotation q _ ζ)
+                (CylinderSobolev.H1 V).subtypeL)) t)) :=
+  (rfl)
 
 /-- **For long necks the glued orientation along the pre-glued pair of pants does not depend on the
 right inverse.** Under the hypotheses of
@@ -467,17 +441,18 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul
   have hQv' := hQv
   rw [floerConformalSobolevOperator_def] at hQu'
   rw [floerSobolevOperator_def] at hQv'
+  -- The right inverses of the pieces stabilized by the zero maps on `Unit`.
+  have hQ₁ := (coprod_zero_comp_prod_zero (M₂ := Unit) _ Qu).trans hQu'
+  have hQ₂ := (coprod_zero_comp_prod_zero (M₂ := Unit) _ _).trans
+    (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
+      (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ) hQv')
   -- The orientation statement of linear gluing at the end `q`, for the stabilizations by the zero
   -- maps on `Unit` and the coefficient fields of `D_u`, of the rotated `D_v` and of `D_{w_R}`.
   obtain ⟨δ, hδ, R₀, hR₀⟩ := exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul q hM hN
     hMG hNG (T := 0) (ι₁ := (0 : Unit →L[ℝ] Lp V 2 (volume.restrict thricePuncturedSphereReal)))
     (ι₂ := (0 : Unit →L[ℝ] Lp V 2 StripSobolev.stripMeasure))
     (fun _ ↦ (Lp.coeFn_zero V 2 _).mono fun z hz _ ↦ by rw [zero_apply]; exact hz)
-    (fun σ ↦ StripSobolev.ae_zero_apply_eq_zero σ)
-    ((coprod_zero_comp_prod_zero (M₂ := Unit) _ Qu).trans hQu')
-    ((coprod_zero_comp_prod_zero (M₂ := Unit) _ _).trans
-      (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
-        (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ) hQv')) B C₁
+    (fun σ ↦ StripSobolev.ae_zero_apply_eq_zero σ) hQ₁ hQ₂ B C₁
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
   intro Q Q' hQ hQ' hQn hQ'n h h'
   obtain ⟨hb, hb', c, hc, hct⟩ := hR₀ R hR _ hM' hM'B hcore hend _ _
@@ -485,9 +460,11 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul
     (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω q R hQ')
     (by rwa [opNorm_prod_zero]) (by rwa [opNorm_prod_zero])
   refine ⟨c, hc, fun t ↦ ?_⟩
-  unfold preglueEndDetLineEquiv
-  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply]
+  -- Both isomorphisms are read through the gluing isomorphism at the end `q`.
+  rw [preglueEndDetLineEquiv_apply (hb := hb') (hA₁ := fun y ↦ ⟨_, DFunLike.congr_fun hQ₁ y⟩)
+      (hA₂ := fun y ↦ ⟨_, DFunLike.congr_fun hQ₂ y⟩),
+    preglueEndDetLineEquiv_apply (hb := hb) (hA₁ := fun y ↦ ⟨_, DFunLike.congr_fun hQ₁ y⟩)
+      (hA₂ := fun y ↦ ⟨_, DFunLike.congr_fun hQ₂ y⟩)]
   exact (congrArg _ (hct _ _ _)).trans (LinearEquiv.map_smul _ _ _)
 
 end SymplecticForm
