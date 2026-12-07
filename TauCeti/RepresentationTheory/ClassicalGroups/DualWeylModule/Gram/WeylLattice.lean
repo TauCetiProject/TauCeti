@@ -163,11 +163,8 @@ theorem mem_weylLattice_iff_bideterminant (hN : μ.colLen 0 ≤ N) (hμ : μ.col
           ∃ m : ℤ, normalizedJetPairing K μ hN hμ p (bideterminant K μ hμ (ssytFilling U)) = m := by
   rw [mem_weylLattice_iff]
   refine and_congr_right fun _ ↦ ⟨fun h U ↦ ?_, fun h q hq ↦ ?_⟩
-  · have hU : bideterminant ℤ μ hμ (ssytFilling U) ∈
-        dualWeylModule ℤ N (fun s : Fin n ↦ μ.rowLen s) := by
-      rw [← span_bideterminant_ssytFilling_eq ℤ N hμ]
-      exact Submodule.subset_span ⟨U, rfl⟩
-    simpa only [map_bideterminant] using h _ hU
+  · simpa only [map_bideterminant] using
+      h _ (bideterminant_mem_dualWeylModule ℤ μ hμ (ssytFilling U))
   · rw [← span_bideterminant_ssytFilling_eq ℤ N hμ] at hq
     refine Submodule.span_induction ?_ ⟨0, by simp⟩
       (fun _ _ _ _ ⟨m₁, hm₁⟩ ⟨m₂, hm₂⟩ ↦ ⟨m₁ + m₂, by simp [hm₁, hm₂]⟩)
