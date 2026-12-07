@@ -18,19 +18,20 @@ equivalent to `Multiplicative.toAdd (deg s) ≤ 0` (i.e., `deg s ≤ 1`). By
 `MonoidHom.eq_of_eqOn_le_one`, two monoid homomorphisms out of `W` that agree on all elements of
 nonpositive degree are equal on all of `W`.
 
-Consequently, for any `E`-submodule `D : Submodule E M` (such as `D_pst(V) = D_pcris(V)` or
-`D_B(V)` inside `M = B ⊗[F] V`), a representation `r : Representation E W D` is uniquely
-determined on all of `W` by any family of extensions `β s : M → M` agreeing with `r s` on `D`
-over all elements `s : W` with `Multiplicative.toAdd (deg s) ≤ 0`. In particular, when Fontaine's
-comparison map `ρ.periodComparison B E` is bijective, `r` is uniquely determined by the family
+Consequently, for any `E`-submodule `D : Submodule E M` (such as `D_pst(V) = D_pcris(V)` for
+potentially crystalline `V`, or `D_B(V)` inside `M = B ⊗[F] V`), a representation
+`r : Representation E W D` is uniquely determined on all of `W` by any family of extensions
+`β s : M → M` agreeing with `r s` on `D` over all elements `s : W` with
+`Multiplicative.toAdd (deg s) ≤ 0`. In particular, when Fontaine's comparison map
+`ρ.periodComparison B E` is bijective, `r` is uniquely determined by the family
 `ρ.periodLinearExt B E hbij (r s)` over all `s : W` with `Multiplicative.toAdd (deg s) ≤ 0`.
 
 ## Main results
 
-* `Representation.eq_of_ext_eq_on_weilPairs`: two representations `r₁, r₂` of `W` on an
+* `Representation.eq_of_extension_eqOn_deg_nonpos`: two representations `r₁, r₂` of `W` on an
   `E`-submodule `D : Submodule E M` whose extensions to `M` agree on all elements of nonpositive
   degree are equal on all of `W`.
-* `Representation.eq_of_periodLinearExt_eq_on_weilPairs`: specialization to
+* `Representation.eq_of_periodLinearExt_eqOn_deg_nonpos`: specialization to
   `Representation.periodLinearExt` when `ρ.periodComparison B E` is bijective.
 
 ## References
@@ -53,7 +54,7 @@ If `deg : W →* Multiplicative ℤ`, and two representations `r₁, r₂ : Repr
 on an `E`-submodule `D ≤ M` admit extensions `β₁, β₂ : W → M → M` over all elements
 `s : W` with `Multiplicative.toAdd (deg s) ≤ 0` that coincide on every such `s`, then `r₁ = r₂`
 on all of `W`. -/
-theorem eq_of_ext_eq_on_weilPairs (deg : W →* Multiplicative ℤ)
+theorem eq_of_extension_eqOn_deg_nonpos (deg : W →* Multiplicative ℤ)
     {D : Submodule E M} {r₁ r₂ : Representation E W D}
     (β₁ β₂ : W → M → M)
     (hβ₁ : ∀ s : W, Multiplicative.toAdd (deg s) ≤ 0 → ∀ x : D, β₁ s x = r₁ s x)
@@ -76,7 +77,7 @@ variable {F G B E V W : Type*} [Field F] [CommRing B] [Algebra F B]
 `r₁, r₂ : Representation E W (ρ.periodInvariants B E)` whose `B`-linear extensions
 `ρ.periodLinearExt B E hbij (rᵢ s)` agree on all `s : W` with
 `Multiplicative.toAdd (deg s) ≤ 0` are equal on all of `W`. -/
-theorem eq_of_periodLinearExt_eq_on_weilPairs (ρ : Representation F G V)
+theorem eq_of_periodLinearExt_eqOn_deg_nonpos (ρ : Representation F G V)
     (hbij : Function.Bijective (ρ.periodComparison B E)) (deg : W →* Multiplicative ℤ)
     {r₁ r₂ : Representation E W (ρ.periodInvariants B E)}
     (heq : ∀ s : W, Multiplicative.toAdd (deg s) ≤ 0 →
