@@ -48,8 +48,9 @@ of the Hodge theorem in these degrees, is proved through the Poisson equation `�
   `TauCeti.harmonicProjection_eq_iff`: `H φ` is the harmonic form with `φ - H φ` orthogonal to the
   harmonic forms.
 * `TauCeti.integral_alternatingFormInner_harmonicProjection_left_eq_right`: it is symmetric.
-* `TauCeti.harmonicProjection_mextDerivₗ`, `TauCeti.harmonicProjection_codifferential`: it kills
-  exact and coexact forms.
+* `TauCeti.harmonicProjection_mextDerivₗ`, `TauCeti.harmonicProjection_codifferential`,
+  `TauCeti.harmonicProjection_hodgeLaplacian`: it kills exact and coexact forms, and so the image
+  of the Hodge Laplacian.
 * `TauCeti.toL2Form_sub_harmonicProjection_mem_sup`,
   `TauCeti.toL2Form_sub_harmonicProjection_mem_topologicalClosure_range_mextDerivₗ`: the
   remainder `φ - H φ` is a limit of exact plus coexact forms, of exact forms if `φ` is closed.
@@ -256,6 +257,33 @@ theorem harmonicProjection_codifferential (β : SmoothForm 𝓘(ℝ, CoordinateS
   refine Submodule.le_orthogonal_orthogonal _ <|
     Submodule.mem_sup_right ⟨ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1 + 1) β, ?_⟩
   rw [LinearMap.comp_apply, codifferential_ofCompactSpace]
+
+/-- **Hodge Laplacians have zero harmonic projection**: `H (Δ β) = 0`. -/
+@[simp]
+theorem harmonicProjection_hodgeLaplacian (β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+    harmonicProjection o hkl hkl' (SmoothForm.hodgeLaplacian o hkl' β) = 0 := by
+  obtain rfl : l' = l + 1 := by omega
+  rw [SmoothForm.hodgeLaplacian_add_one_add_one o hkl' hkl, map_add,
+    harmonicProjection_codifferential, harmonicProjection_mextDerivₗ, add_zero]
+
+/-- The remainder `β - H β` has zero harmonic projection. -/
+@[simp]
+theorem harmonicProjection_sub_harmonicProjection
+    (β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+    harmonicProjection o hkl hkl' (β - harmonicProjection o hkl hkl' β) = 0 := by
+  -- Instance search for the additive group of the submodule `harmonicForms o hkl'` times out, so
+  -- it is supplied directly.
+  let : AddCommGroup (harmonicForms o hkl') := Submodule.addCommGroup _
+  rw [LinearMap.map_sub, harmonicProjection_coe, sub_self]
+
+/-- **A form with zero harmonic projection and zero Hodge Laplacian vanishes**: such a form is
+harmonic, hence equal to its harmonic projection. -/
+theorem eq_zero_of_hodgeLaplacian_eq_zero_of_harmonicProjection_eq_zero
+    {β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)}
+    (hΔ : SmoothForm.hodgeLaplacian o hkl' β = 0) (hH : harmonicProjection o hkl hkl' β = 0) :
+    β = 0 := by
+  have hβ : β ∈ harmonicForms o hkl' := (mem_harmonicForms o hkl' β).2 hΔ
+  simpa [hH] using (congrArg Subtype.val (harmonicProjection_coe o hkl hkl' ⟨β, hβ⟩)).symm
 
 /-! ### The remainder `φ - H φ` -/
 
