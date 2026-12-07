@@ -1,0 +1,303 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.VectorBundle.Projectivization.LineClass
+
+/-!
+# Stiefel–Whitney classes from the projective relation
+
+Let `E → B` be a real vector bundle of rank `n` with fibre inner products over a compact base `B`,
+`P(E)` its projectivization, with projection `π : P(E) → B`, and `a ∈ H¹(P(E); 𝔽₂)` the line class
+of `P(E)`, the mod `2` Euler class of its tautological line bundle
+(`TauCeti.ProjectiveBundle.modTwoLineClass`). By the Leray–Hirsch theorem the classes
+`1, a, …, aⁿ⁻¹` are a basis of `H*(P(E); 𝔽₂)` over `H*(B; 𝔽₂)`
+(`TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective`). So for
+`n ≥ 1` the class `aⁿ` has unique coordinates in this basis: there are unique classes
+`wᵢ(E) ∈ Hⁱ(B; 𝔽₂)`, `1 ≤ i ≤ n`, with
+
+`aⁿ = ∑_{i = 1}^{n} π^* wᵢ(E) ⌣ aⁿ⁻ⁱ`,
+
+which over `𝔽₂` is the relation `aⁿ + w₁(E) aⁿ⁻¹ + ⋯ + wₙ(E) = 0` (Hatcher, *Vector Bundles and
+K-Theory*, §3.1). These are the **Stiefel–Whitney classes** of `E`
+(`TauCeti.stiefelWhitneyClass`). The class `w₀(E)` is `1`, and `wᵢ(E) = 0` for `i` above the rank
+(`TauCeti.stiefelWhitneyClass_eq_zero_of_finrank_lt`); in rank `0` the projectivization is empty,
+no coefficient is read from it, and every positive class vanishes.
+
+The classes are characterized by the relation: they satisfy it
+(`TauCeti.singularCohomologyPow_modTwoLineClass_eq_sum`), and any classes satisfying it are the
+Stiefel–Whitney classes (`TauCeti.singularCohomologyPow_modTwoLineClass_eq_sum_iff`). In particular
+all the positive classes vanish exactly when `aⁿ = 0`
+(`TauCeti.singularCohomologyPow_modTwoLineClass_eq_zero_iff`). For a line bundle the projection
+`P(E) → B` is a homeomorphism and the relation reads `a = π^* w₁(E)`: the first Stiefel–Whitney
+class of a line bundle `E` pulls back to the mod `2` Euler class of the tautological line bundle,
+whose fibres are the fibres of `E`
+(`TauCeti.singularCohomologyMap_projHom_stiefelWhitneyClass_one`). So a line bundle with a
+nowhere-vanishing section, such as the trivial line bundle, has `w₁ = 0`
+(`TauCeti.stiefelWhitneyClass_one_eq_zero_of_forall_ne_zero`).
+
+The projectivization is built from an auxiliary inner product space `V` of the dimension of the
+model fibre, and the classes are defined through it; their independence of `V`, their naturality and
+the Whitney sum formula are not proved here. For a line bundle presented by a
+`TauCeti.FiniteRankBundleCore`, `TauCeti.FiniteRankBundleCore.firstStiefelWhitneyClass` defines
+`w₁` as the pull-back of the generator of `H¹(RP∞; 𝔽₂)` along a classifying map; the two
+definitions are not compared here.
+
+## Main definitions
+
+* `TauCeti.stiefelWhitneyClass F E V i`: the `i`-th Stiefel–Whitney class `wᵢ(E) ∈ Hⁱ(B; 𝔽₂)`.
+
+## Main results
+
+* `TauCeti.stiefelWhitneyClass_zero`: `w₀(E) = 1`.
+* `TauCeti.stiefelWhitneyClass_eq_zero_of_finrank_lt`: `wᵢ(E) = 0` above the rank.
+* `TauCeti.singularCohomologyPow_modTwoLineClass_eq_sum`: the projective relation
+  `aⁿ = ∑ π^* wᵢ(E) ⌣ aⁿ⁻ⁱ`.
+* `TauCeti.singularCohomologyPow_modTwoLineClass_eq_sum_iff`: the Stiefel–Whitney classes are the
+  only classes satisfying it.
+* `TauCeti.singularCohomologyPow_modTwoLineClass_eq_zero_iff`: the positive classes all vanish
+  exactly when `aⁿ = 0`.
+* `TauCeti.singularCohomologyMap_projHom_stiefelWhitneyClass_one`: for a line bundle,
+  `π^* w₁(E) = a`.
+* `TauCeti.stiefelWhitneyClass_one_eq_zero_of_forall_ne_zero`: a line bundle with a
+  nowhere-vanishing section has `w₁ = 0`.
+
+## References
+
+* A. Hatcher, [*Vector Bundles and K-Theory*](https://pi.math.cornell.edu/~hatcher/VBKT/VB.pdf),
+  Section 3.1 (the definition of the Stiefel–Whitney classes by the projective relation).
+* A. Grothendieck, *La théorie des classes de Chern*, Bull. Soc. Math. France 86 (1958), 137–154
+  (the projective definition of characteristic classes).
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory MonoidalCategory Bundle Module
+open scoped LinearAlgebra.Projectivization DirectSum
+
+namespace TauCeti
+
+open ProjectiveBundle
+
+variable {B : Type} [TopologicalSpace B] {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
+  [ContinuousFiberNorm F E] [FiniteDimensional ℝ F]
+  {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
+  [FiniteDimensional ℝ V] [Fact (finrank ℝ V = finrank ℝ F)]
+
+/-! ### The Leray–Hirsch coordinates of the top power of the line class -/
+
+/-- The summand of the Leray–Hirsch decomposition of `H^{N + 1}(P(E); 𝔽₂)` for a bundle of rank
+`N + 1` holding the coefficient of `a^{N - i}`, a class of degree `i + 1` of the base. -/
+private abbrev lerayHirschIndex (N i : ℕ) (hi : i ≤ N) :
+    Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = N + 1}, {_u : Unit // pq.val.1 ≤ N} :=
+  ⟨⟨(N - i, i + 1), by dsimp only; omega⟩, ⟨(), Nat.sub_le N i⟩⟩
+
+private theorem lerayHirschIndex_injective {N i i' : ℕ} {hi : i ≤ N} {hi' : i' ≤ N}
+    (h : lerayHirschIndex N i hi = lerayHirschIndex N i' hi') : i = i' := by
+  have := congrArg (fun j ↦ j.1.val.2) h
+  simpa [lerayHirschIndex] using this
+
+/-- Every summand of the Leray–Hirsch decomposition in degree `N + 1` is one of the
+`lerayHirschIndex N i`: the power of `a` in it is at most `N`, so the base degree is positive. -/
+private theorem exists_eq_lerayHirschIndex {N : ℕ}
+    (j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = N + 1}, {_u : Unit // pq.val.1 ≤ N}) :
+    ∃ (i : ℕ) (hi : i ≤ N), j = lerayHirschIndex N i hi := by
+  obtain ⟨⟨⟨d, q⟩, h⟩, ⟨⟨⟩, hd⟩⟩ := j
+  obtain ⟨i, rfl⟩ : ∃ i, q = i + 1 := ⟨q - 1, by simp at h hd; omega⟩
+  obtain rfl : d = N - i := by simp at h; omega
+  exact ⟨i, by simp at h hd; omega, rfl⟩
+
+/-- The Leray–Hirsch vector whose coordinate in degree `i + 1` is `c i`. -/
+private def lerayHirschVector {N : ℕ}
+    (c : ∀ i : Fin (N + 1), (TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2)))
+      (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) (i + 1)) :
+    ⨁ j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = N + 1}, {_u : Unit // pq.val.1 ≤ N},
+      (TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
+        (𝟙_ (ModuleCat.{0} (ZMod 2))) j.1.val.2 :=
+  ∑ i : Fin (N + 1), DirectSum.lof (ZMod 2) _
+    (fun j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = N + 1}, {_u : Unit // pq.val.1 ≤ N} ↦
+      (TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
+        (𝟙_ (ModuleCat.{0} (ZMod 2))) j.1.val.2)
+    (lerayHirschIndex N i (by omega)) (c i)
+
+private theorem lerayHirschVector_apply {N : ℕ}
+    (c : ∀ i : Fin (N + 1), (TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2)))
+      (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) (i + 1)) (i : Fin (N + 1)) :
+    lerayHirschVector c (lerayHirschIndex N i (by omega)) = c i := by
+  rw [lerayHirschVector, DirectSum.sum_apply, Finset.sum_eq_single i]
+  · exact DirectSum.lof_apply _ _ _
+  · intro i' _ hi'
+    rw [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne]
+    exact fun h ↦ hi' (Fin.ext (lerayHirschIndex_injective h).symm)
+  · simp
+
+/-- The Leray–Hirsch map sends the vector with coordinates `c i` to `∑ π^* c i ⌣ a^{N - i}`. -/
+private theorem lerayHirsch_lerayHirschVector {N : ℕ}
+    (c : ∀ i : Fin (N + 1), (TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2)))
+      (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) (i + 1)) :
+    TopCat.lerayHirsch (projHom ℝ F E V) (N + 1)
+        (fun d (_ : {_u : Unit // d ≤ N}) ↦
+          TopCat.singularCohomologyPow (modTwoLineClass F E V) d (mul_one d))
+        (lerayHirschVector c) =
+      ∑ i : Fin (N + 1), (TopCat.of (TotalSpace (ℙ ℝ V) (ProjectiveBundle ℝ F E V))).singularCup
+        (ZMod 2) (λ_ _).inv (λ_ _).hom (i + 1) (N - i) (N + 1) (by omega)
+        (TopCat.singularCohomologyMap (projHom ℝ F E V) (i + 1) (c i))
+        (TopCat.singularCohomologyPow (modTwoLineClass F E V) (N - i) (mul_one _)) := by
+  rw [lerayHirschVector, map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ TopCat.lerayHirsch_lof _ _ _ _ _ _ _ _
+
+variable [CompactSpace B]
+
+variable (F E V) in
+/-- The coordinates of `a^{N + 1}` in the Leray–Hirsch basis `1, a, …, aᴺ` of the cohomology of the
+projectivization of a bundle of rank `N + 1` over a compact base. -/
+private def lerayHirschCoordinates {N : ℕ} (hN : finrank ℝ F = N + 1) :
+    ⨁ j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = N + 1}, {_u : Unit // pq.val.1 ≤ N},
+      (TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
+        (𝟙_ (ModuleCat.{0} (ZMod 2))) j.1.val.2 :=
+  (LinearEquiv.ofBijective _
+    (lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective (E := E) (V := V) hN
+      (N + 1))).symm (TopCat.singularCohomologyPow (modTwoLineClass F E V) (N + 1) (mul_one _))
+
+private theorem lerayHirsch_lerayHirschCoordinates {N : ℕ} (hN : finrank ℝ F = N + 1) :
+    TopCat.lerayHirsch (projHom ℝ F E V) (N + 1)
+        (fun d (_ : {_u : Unit // d ≤ N}) ↦
+          TopCat.singularCohomologyPow (modTwoLineClass F E V) d (mul_one d))
+        (lerayHirschCoordinates F E V hN) =
+      TopCat.singularCohomologyPow (modTwoLineClass F E V) (N + 1) (mul_one _) :=
+  LinearEquiv.apply_ofBijective_symm_apply _ _
+
+/-! ### The Stiefel–Whitney classes -/
+
+variable (F E V) in
+/-- The `i`-th **Stiefel–Whitney class** `wᵢ(E) ∈ Hⁱ(B; 𝔽₂)` of a real vector bundle `E` of rank
+`n` with fibre inner products over a compact base `B`. For `1 ≤ i ≤ n` it is the coefficient of
+`aⁿ⁻ⁱ` in the expansion `aⁿ = ∑_{i = 1}^{n} π^* wᵢ(E) ⌣ aⁿ⁻ⁱ` of the `n`-th power of the line class
+`a` of the projectivization `P(E)` in the Leray–Hirsch basis `1, a, …, aⁿ⁻¹`
+(`TauCeti.singularCohomologyPow_modTwoLineClass_eq_sum`); `w₀(E) = 1`, and `wᵢ(E) = 0` for `i > n`.
+The projectivization is formed with the auxiliary model space `V`. -/
+def stiefelWhitneyClass : (i : ℕ) →
+    (TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
+      (𝟙_ (ModuleCat.{0} (ZMod 2))) i
+  | 0 => (TopCat.of B).singularCohomologyZeroOne
+  | i + 1 =>
+    if h : i + 1 ≤ finrank ℝ F then
+      lerayHirschCoordinates F E V (N := finrank ℝ F - 1) (by omega)
+        (lerayHirschIndex (finrank ℝ F - 1) i (by omega))
+    else 0
+
+/-- The Stiefel–Whitney class `w₀(E)` is the unit `1 ∈ H⁰(B; 𝔽₂)`. -/
+@[simp]
+theorem stiefelWhitneyClass_zero :
+    stiefelWhitneyClass F E V 0 = (TopCat.of B).singularCohomologyZeroOne := (rfl)
+
+/-- The Stiefel–Whitney classes vanish above the rank. -/
+theorem stiefelWhitneyClass_eq_zero_of_finrank_lt {i : ℕ} (h : finrank ℝ F < i) :
+    stiefelWhitneyClass F E V i = 0 := by
+  obtain ⟨i, rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
+  rw [stiefelWhitneyClass]
+  split_ifs with h'
+  · omega
+  · rfl
+
+/-- The Leray–Hirsch coordinate of `a^{N + 1}` in degree `i + 1` is `w_{i + 1}(E)`. -/
+private theorem lerayHirschCoordinates_lerayHirschIndex {N : ℕ} (hN : finrank ℝ F = N + 1)
+    (i : ℕ) (hi : i ≤ N) :
+    lerayHirschCoordinates F E V hN (lerayHirschIndex N i hi) =
+      stiefelWhitneyClass F E V (i + 1) := by
+  obtain rfl : N = finrank ℝ F - 1 := by omega
+  rw [stiefelWhitneyClass]
+  split_ifs with h'
+  · rfl
+  · omega
+
+private theorem lerayHirschCoordinates_eq_lerayHirschVector {N : ℕ}
+    (hN : finrank ℝ F = N + 1) :
+    lerayHirschCoordinates F E V hN =
+      lerayHirschVector fun i : Fin (N + 1) ↦ stiefelWhitneyClass F E V (i + 1) := by
+  ext j
+  obtain ⟨i, hi, rfl⟩ := exists_eq_lerayHirschIndex j
+  rw [lerayHirschCoordinates_lerayHirschIndex hN,
+    lerayHirschVector_apply (fun i : Fin (N + 1) ↦ stiefelWhitneyClass F E V (i + 1)) ⟨i, by omega⟩]
+
+/-- **The projective relation.** For a real vector bundle `E` of rank `N + 1` over a compact base,
+with line class `a` of its projectivization `P(E)` and projection `π : P(E) → B`,
+
+`a^{N + 1} = ∑_{i = 0}^{N} π^* w_{i + 1}(E) ⌣ a^{N - i}`.
+
+Over `𝔽₂` this is `a^{N + 1} + w₁(E) aᴺ + ⋯ + w_{N + 1}(E) = 0`. -/
+theorem singularCohomologyPow_modTwoLineClass_eq_sum {N : ℕ} (hN : finrank ℝ F = N + 1) :
+    TopCat.singularCohomologyPow (modTwoLineClass F E V) (N + 1) (mul_one _) =
+      ∑ i : Fin (N + 1), (TopCat.of (TotalSpace (ℙ ℝ V) (ProjectiveBundle ℝ F E V))).singularCup
+        (ZMod 2) (λ_ _).inv (λ_ _).hom (i + 1) (N - i) (N + 1) (by omega)
+        (TopCat.singularCohomologyMap (projHom ℝ F E V) (i + 1)
+          (stiefelWhitneyClass F E V (i + 1)))
+        (TopCat.singularCohomologyPow (modTwoLineClass F E V) (N - i) (mul_one _)) := by
+  rw [← lerayHirsch_lerayHirschCoordinates hN, lerayHirschCoordinates_eq_lerayHirschVector hN,
+    lerayHirsch_lerayHirschVector]
+
+/-- **The Stiefel–Whitney classes are characterized by the projective relation.** For a real vector
+bundle `E` of rank `N + 1` over a compact base, classes `cᵢ₊₁ ∈ Hⁱ⁺¹(B; 𝔽₂)` satisfy
+`a^{N + 1} = ∑_{i = 0}^{N} π^* cᵢ₊₁ ⌣ a^{N - i}` exactly when they are the Stiefel–Whitney classes
+`w_{i + 1}(E)`. -/
+theorem singularCohomologyPow_modTwoLineClass_eq_sum_iff {N : ℕ} (hN : finrank ℝ F = N + 1)
+    (c : ∀ i : Fin (N + 1), (TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2)))
+      (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) (i + 1)) :
+    TopCat.singularCohomologyPow (modTwoLineClass F E V) (N + 1) (mul_one _) =
+        ∑ i : Fin (N + 1), (TopCat.of (TotalSpace (ℙ ℝ V) (ProjectiveBundle ℝ F E V))).singularCup
+          (ZMod 2) (λ_ _).inv (λ_ _).hom (i + 1) (N - i) (N + 1) (by omega)
+          (TopCat.singularCohomologyMap (projHom ℝ F E V) (i + 1) (c i))
+          (TopCat.singularCohomologyPow (modTwoLineClass F E V) (N - i) (mul_one _)) ↔
+      ∀ i : Fin (N + 1), c i = stiefelWhitneyClass F E V (i + 1) := by
+  refine ⟨fun h i ↦ ?_, fun h ↦ ?_⟩
+  · -- Both families are the coordinates of `a^{N + 1}`, which the Leray–Hirsch map determines.
+    have hv : lerayHirschVector c = lerayHirschCoordinates F E V hN :=
+      (lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective (E := E) (V := V) hN
+        (N + 1)).1
+        (by rw [lerayHirsch_lerayHirschVector, ← h, lerayHirsch_lerayHirschCoordinates])
+    rw [← lerayHirschVector_apply c i, hv, lerayHirschCoordinates_lerayHirschIndex]
+  · rw [singularCohomologyPow_modTwoLineClass_eq_sum hN]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [h i]
+
+/-- **The positive Stiefel–Whitney classes all vanish exactly when `a^{N + 1} = 0`**, for a real
+vector bundle of rank `N + 1` over a compact base and the line class `a` of its projectivization. -/
+theorem singularCohomologyPow_modTwoLineClass_eq_zero_iff {N : ℕ} (hN : finrank ℝ F = N + 1) :
+    TopCat.singularCohomologyPow (modTwoLineClass F E V) (N + 1) (mul_one _) = 0 ↔
+      ∀ i : Fin (N + 1), stiefelWhitneyClass F E V (i + 1) = 0 := by
+  have h := singularCohomologyPow_modTwoLineClass_eq_sum_iff (E := E) (V := V) hN fun _ ↦ 0
+  simp only [map_zero, LinearMap.zero_apply, Finset.sum_const_zero] at h
+  exact h.trans (forall_congr' fun _ ↦ eq_comm)
+
+/-- **The first Stiefel–Whitney class of a line bundle.** For a real line bundle `E` over a compact
+base, the projection `π : P(E) → B` pulls `w₁(E)` back to the line class `a` of `P(E)`, the mod `2`
+Euler class of its tautological line bundle, whose fibres are the fibres of `E`. -/
+theorem singularCohomologyMap_projHom_stiefelWhitneyClass_one (h : finrank ℝ F = 1) :
+    TopCat.singularCohomologyMap (projHom ℝ F E V) 1 (stiefelWhitneyClass F E V 1) =
+      modTwoLineClass F E V := by
+  have := singularCohomologyPow_modTwoLineClass_eq_sum (E := E) (V := V) (N := 0) h
+  rw [Fin.sum_univ_one, TopCat.singularCohomologyPow_one] at this
+  rw [this]
+  exact ((TopCat.of _).singularCup_singularCohomologyZeroOne_right _ _).symm.trans
+    (congrArg _ (TopCat.singularCohomologyPow_zero _).symm)
+
+/-- **A line bundle with a nowhere-vanishing section has `w₁ = 0`.** For a real line bundle `E`
+over a compact base with a continuous section `s` without zeros, such as the trivial line bundle,
+the line class of `P(E)` vanishes
+(`TauCeti.ProjectiveBundle.modTwoLineClass_eq_zero_of_forall_ne_zero`), and the projection
+`P(E) → B` is injective on cohomology. -/
+theorem stiefelWhitneyClass_one_eq_zero_of_forall_ne_zero (h : finrank ℝ F = 1) {s : ∀ b, E b}
+    (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b)) (hs₀ : ∀ b, s b ≠ 0) :
+    stiefelWhitneyClass F E V 1 = 0 := by
+  refine injective_singularCohomologyMap_projHom (V := V) (N := 0) h (modTwoLineClass F E V)
+    span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top 1 ?_
+  rw [singularCohomologyMap_projHom_stiefelWhitneyClass_one h, map_zero,
+    modTwoLineClass_eq_zero_of_forall_ne_zero h hs hs₀]
+
+end TauCeti
