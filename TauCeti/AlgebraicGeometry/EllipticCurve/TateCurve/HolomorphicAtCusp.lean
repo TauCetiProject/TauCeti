@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularForm.WeaklyHolomorphic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.QExpansion
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Holomorphy at the cusp
@@ -67,7 +68,11 @@ theorem IsWeaklyHolomorphicModularForm.specializeElliptic_tateCurve_mem_range_if
     have hpP : tateCurve.specialize p = tateCurve.Δ ^ n * P := by
       refine IsLocalization.injective ℤ⸨X⸩
         (powers_le_nonZeroDivisors_of_noZeroDivisors (X_ne_zero (R := ℤ))) ?_
-      rw [map_mul, map_pow, hP, ← hΔ', mul_left_comm, ← mul_pow, Units.mul_inv, one_pow, mul_one]
+      have h : ((tateCurve.baseChange ℤ⸨X⸩).Δ' * ↑(tateCurve.baseChange ℤ⸨X⸩).Δ'⁻¹ : ℤ⸨X⸩) ^ n =
+          1 := by
+        rw [Units.mul_inv, one_pow]
+      rw [map_mul, map_pow, hP, ← hΔ']
+      linear_combination (-algebraMap ℤ⟦X⟧ ℤ⸨X⸩ (tateCurve.specialize p)) * h
     obtain ⟨u, -, -, hΔ⟩ := exists_tateCurve_Δ_eq_X_mul
     obtain ⟨p', hp', rfl⟩ := hp.exists_eq_Δ_pow_mul ⟨u ^ n * P, by rw [hpP, hΔ, mul_pow, mul_assoc]⟩
     have hf' : algebraMap _ EllipticRing (curve.Δ ^ n * p') * invSelf curve.Δ ^ n =

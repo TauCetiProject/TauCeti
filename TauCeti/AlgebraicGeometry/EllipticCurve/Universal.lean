@@ -584,15 +584,6 @@ lemma algebraMap_ellipticRing_injective :
     Function.Injective (algebraMap (MvPolynomial Coeff ℤ) EllipticRing) :=
   IsLocalization.injective _ (powers_le_nonZeroDivisors_of_noZeroDivisors curve_Δ_ne_zero)
 
-/-- **Clearing `Δ⁻ⁿ`.** In `ℤ[A₁,⋯,A₆][Δ⁻¹]`, `f = g Δ⁻ⁿ` exactly when `f Δⁿ = g`. -/
-lemma eq_mul_invSelf_pow_iff {f g : EllipticRing} {n : ℕ} :
-    f = g * IsLocalization.Away.invSelf curve.Δ ^ n ↔
-      f * algebraMap _ EllipticRing curve.Δ ^ n = g := by
-  constructor <;> rintro rfl
-  · rw [mul_assoc, ← mul_pow, mul_comm (IsLocalization.Away.invSelf _),
-      IsLocalization.Away.mul_invSelf, one_pow, mul_one]
-  · rw [mul_assoc, ← mul_pow, IsLocalization.Away.mul_invSelf, one_pow, mul_one]
-
 end Universal
 
 section SpecializeElliptic

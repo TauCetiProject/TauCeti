@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularForm
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Modular forms on the smooth locus
@@ -136,6 +137,12 @@ variable (k) in
 theorem isWeaklyHolomorphicModularForm_zero : IsWeaklyHolomorphicModularForm k 0 :=
   fun R _ W _ C ↦ by rw [map_zero, map_zero, mul_zero]
 
+/-- Every integer is a weakly holomorphic modular form of weight `0`. -/
+@[simp]
+theorem isWeaklyHolomorphicModularForm_intCast (n : ℤ) :
+    IsWeaklyHolomorphicModularForm 0 (n : EllipticRing) :=
+  fun R _ W _ C ↦ by rw [map_intCast, map_intCast, zpow_zero, Units.val_one, one_mul]
+
 @[simp]
 theorem isWeaklyHolomorphicModularForm_one : IsWeaklyHolomorphicModularForm 0 1 :=
   fun R _ W _ C ↦ by rw [map_one, map_one, zpow_zero, Units.val_one, mul_one]
@@ -144,6 +151,7 @@ theorem isWeaklyHolomorphicModularForm_one : IsWeaklyHolomorphicModularForm 0 1 
 is a weakly holomorphic modular form of a natural weight `k` exactly when it is an integral modular
 form of weight `k`: the transformation law of an integral modular form may be tested on elliptic
 curves alone. -/
+@[simp]
 theorem isWeaklyHolomorphicModularForm_algebraMap_iff {k : ℕ} {p : MvPolynomial Coeff ℤ} :
     IsWeaklyHolomorphicModularForm k (algebraMap _ _ p) ↔ IsIntegralModularForm k p := by
   simp only [isIntegralModularForm_iff_forall_isElliptic, IsWeaklyHolomorphicModularForm,
@@ -153,8 +161,7 @@ theorem isWeaklyHolomorphicModularForm_algebraMap_iff {k : ℕ} {p : MvPolynomia
 is not the image of an integral modular form, since those have nonnegative weight. -/
 theorem isWeaklyHolomorphicModularForm_invSelf :
     IsWeaklyHolomorphicModularForm (-12) (invSelf curve.Δ) := fun R _ W _ C ↦ by
-  rw [specializeElliptic_invSelf, specializeElliptic_invSelf, coe_inv_variableChange_Δ', inv_zpow',
-    neg_neg, zpow_ofNat, Units.val_pow_eq_pow_val]
+  simp [coe_inv_variableChange_Δ']
 
 /-- **Weakly holomorphic modular forms are quotients of integral modular forms by powers of `Δ`.**
 An element `f` of `ℤ[a₁, a₂, a₃, a₄, a₆][Δ⁻¹]` is a weakly holomorphic modular form of weight `k`
