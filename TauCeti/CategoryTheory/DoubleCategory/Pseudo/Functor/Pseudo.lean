@@ -170,6 +170,20 @@ theorem toPseudofunctor_map (F : PseudoDoubleFunctor D E) {a b : LooseBicat D} (
 theorem toPseudofunctor_map₂ (F : PseudoDoubleFunctor D E) {a b : LooseBicat D} {m n : a ⟶ b}
     (α : m ⟶ n) : F.toPseudofunctor.map₂ α = F.mapGlobular α := (rfl)
 
+/-- The hom functor of the induced pseudofunctor is the functor on globular hom-categories. -/
+@[simp]
+theorem toPseudofunctor_mapFunctor (F : PseudoDoubleFunctor D E) (a b : LooseBicat D) :
+    F.toPseudofunctor.mapFunctor a b = F.mapHomFunctor a.obj b.obj := (rfl)
+
+-- Keep these isomorphism-level projections explicit; the hom and inv projections below give
+-- simp normal forms without changing the chosen hom-category instance.
+theorem toPseudofunctor_mapId (F : PseudoDoubleFunctor D E) (a : LooseBicat D) :
+    F.toPseudofunctor.mapId a = (F.mapUnit a.obj).toIso.symm := (rfl)
+
+theorem toPseudofunctor_mapComp (F : PseudoDoubleFunctor D E) {a b c : LooseBicat D}
+    (m : a ⟶ b) (n : b ⟶ c) :
+    F.toPseudofunctor.mapComp m n = (F.mapComp m n).toIso.symm := (rfl)
+
 @[simp]
 theorem toPseudofunctor_mapId_hom (F : PseudoDoubleFunctor D E) (a : LooseBicat D) :
     (F.toPseudofunctor.mapId a).hom = (F.mapUnit a.obj).inv := by
@@ -592,37 +606,23 @@ theorem comp_toPseudofunctor (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunc
     (F.comp G).toPseudofunctor = F.toPseudofunctor.comp G.toPseudofunctor := by
   refine Pseudofunctor.hext ?_ (fun a => heq_of_eq ?_) (fun {a _ c} m n => heq_of_eq ?_)
   · exact PrelaxDoubleFunctor.comp_toPrelaxFunctor F.toPrelaxDoubleFunctor G.toPrelaxDoubleFunctor
-  -- Reduce object maps and comparison fields together, so the hom-category instances retain
-  -- the same object expressions throughout the calculation.
-  · ext
-    dsimp only [toPseudofunctor, Pseudofunctor.mkOfLax, comp, toLax,
-      LaxDoubleFunctor.toLaxFunctor, PrelaxDoubleFunctor.comp, Functor.comp,
-      Pseudofunctor.comp, Iso.trans, PrelaxFunctor.map₂Iso, PrelaxFunctor.mapFunctor,
-      Functor.mapIso, GlobularIso.toIso, CellIso.trans,
-      LooseBicat.instBicategory, LooseBicat.categoryStruct, LooseHom.category]
-    simp only [Iso.symm_hom, GlobularIso.toIso_inv, CellIso.trans_inv, Iso.refl_inv,
-      PrelaxDoubleFunctor.mapGlobularIso_inv]
-    have h := (LooseBicat.comp₂_def (a := ⟨G.obj (F.obj a.obj)⟩) (b := ⟨G.obj (F.obj a.obj)⟩)
-        (G.mapGlobular (F.mapUnit a.obj).inv) (G.mapUnit (F.obj a.obj)).inv).symm
-    simp only [Globular.comp_def] at h
-    -- The remaining conversion identifies looseId and loose composition with the wrapper's
-    -- 1-morphism operations in the ambient 2-cell type.
-    convert h using 1
+  -- Work with whole isomorphisms, using the compatibility of composition and mapping with toIso.
+  -- The projection equalities in dsimp retain the dependent endpoints of the hom functors.
+  · dsimp only [Pseudofunctor.comp]
+    erw [toPseudofunctor_mapId, comp_mapUnit, GlobularIso.trans_toIso,
+      PrelaxDoubleFunctor.mapGlobularIso_toIso, Iso.trans_symm,
+      toPseudofunctor_mapId, toPseudofunctor_mapId]
+    dsimp only [PrelaxFunctor.map₂Iso, toPseudofunctor_mapFunctor]
+    erw [Functor.mapIso_symm]
+    -- Only the object and loose-arrow projections of toPseudofunctor remain.
     rfl
-  · ext
-    dsimp only [toPseudofunctor, Pseudofunctor.mkOfLax, comp, toLax,
-      LaxDoubleFunctor.toLaxFunctor, PrelaxDoubleFunctor.comp, Functor.comp,
-      Pseudofunctor.comp, Iso.trans, PrelaxFunctor.map₂Iso, PrelaxFunctor.mapFunctor,
-      Functor.mapIso, GlobularIso.toIso, CellIso.trans,
-      LooseBicat.instBicategory, LooseBicat.categoryStruct, LooseHom.category]
-    simp only [Iso.symm_hom, GlobularIso.toIso_inv, CellIso.trans_inv, Iso.refl_inv,
-      PrelaxDoubleFunctor.mapGlobularIso_inv]
-    have h := (LooseBicat.comp₂_def (a := ⟨G.obj (F.obj a.obj)⟩) (b := ⟨G.obj (F.obj c.obj)⟩)
-        (G.mapGlobular (F.mapComp m n).inv) (G.mapComp (F.mapLoose m) (F.mapLoose n)).inv).symm
-    simp only [Globular.comp_def] at h
-    -- The remaining conversion identifies looseId and loose composition with the wrapper's
-    -- 1-morphism operations in the ambient 2-cell type.
-    convert h using 1
+  · dsimp only [Pseudofunctor.comp]
+    erw [toPseudofunctor_mapComp, comp_mapComp, GlobularIso.trans_toIso,
+      PrelaxDoubleFunctor.mapGlobularIso_toIso, Iso.trans_symm,
+      toPseudofunctor_mapComp, toPseudofunctor_mapComp]
+    dsimp only [PrelaxFunctor.map₂Iso, toPseudofunctor_mapFunctor]
+    erw [Functor.mapIso_symm]
+    -- Only the object and loose-arrow projections of toPseudofunctor remain.
     rfl
 
 @[simp]
@@ -905,6 +905,14 @@ theorem trans_refl (e : PseudoDoubleIso D E) : e.trans (refl E) = e :=
 theorem trans_assoc (e₁ : PseudoDoubleIso D E) (e₂ : PseudoDoubleIso E K)
     (e₃ : PseudoDoubleIso K L) : (e₁.trans e₂).trans e₃ = e₁.trans (e₂.trans e₃) :=
   ext_hom (StrictPseudoDoubleFunctor.comp_assoc _ _ _)
+
+@[simp]
+theorem self_trans_symm (e : PseudoDoubleIso D E) : e.trans e.symm = refl D :=
+  ext_hom e.hom_inv_id
+
+@[simp]
+theorem symm_trans_self (e : PseudoDoubleIso D E) : e.symm.trans e = refl E :=
+  ext_hom e.inv_hom_id
 
 @[simp]
 theorem symm_refl : (refl D).symm = refl D := rfl

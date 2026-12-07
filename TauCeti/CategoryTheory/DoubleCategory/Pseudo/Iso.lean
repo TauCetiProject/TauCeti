@@ -662,6 +662,14 @@ theorem GlobularIso.toIso_hom {a b : D} {m n : Loose a b} (α : GlobularIso m n)
 theorem GlobularIso.toIso_inv {a b : D} {m n : Loose a b} (α : GlobularIso m n) :
     α.toIso.inv = α.inv := (rfl)
 
+/-- Tight composition of globular isomorphisms agrees with composition in the hom-category. -/
+@[simp]
+theorem GlobularIso.trans_toIso {a b : D} {m n p : Loose a b}
+    (α : GlobularIso m n) (β : GlobularIso n p) :
+    GlobularIso.toIso (α.trans β (Iso.refl_trans _) (Iso.refl_trans _)) = α.toIso ≪≫ β.toIso := by
+  ext
+  simp [LooseHom.comp_def]
+
 /-- A globular isomorphism induced by an equality of loose arrows. -/
 def GlobularIso.eqToIso {a b : D} {m n : Loose a b} (h : m = n) : GlobularIso m n := by
   subst h
