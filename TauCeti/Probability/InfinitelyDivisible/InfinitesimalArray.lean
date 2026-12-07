@@ -11,11 +11,11 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Concentration
 /-!
 # Infinitesimal triangular arrays
 
-A triangular array `X n j`, `j < m n`, of random variables in a finite-dimensional real inner
-product space on probability spaces `(Ω n, μ n)`
-is *infinitesimal* (a *null array*) if `max_j P(‖X n j‖ > ε) → 0` for every `ε > 0`
-(`TauCeti.IsInfinitesimalArray`). For measurable variables this holds iff the characteristic
-functions `φ_{n j}` of the laws of `X n j` satisfy `max_j |1 - φ_{n j}(t)| → 0` for every `t`
+A triangular array `X n j`, `j < m n`, in a seminormed group on measure spaces `(Ω n, μ n)`
+is *infinitesimal* (a *null array*) if `max_j μ n {‖X n j‖ > ε} → 0` for every `ε > 0`
+(`TauCeti.IsInfinitesimalArray`). For almost everywhere measurable variables in a finite-dimensional
+real inner product space on probability spaces, this holds iff the characteristic functions
+`φ_{n j}` of the laws of `X n j` satisfy `max_j |1 - φ_{n j}(t)| → 0` for every `t`
 (`TauCeti.isInfinitesimalArray_iff_charFun`, Kallenberg, Lemma 6.6).
 
 Both directions are the law-level results of

@@ -15,17 +15,14 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Continuity
 /-!
 # Locally uniform convergence of characteristic functions
 
-The characteristic function of a measure `μ` on a real inner product space has a modulus of
-continuity controlled by the mass of `μ` outside a ball: frequencies at distance `δ` give values
-at distance at most `R δ μ(E) + 2 μ{‖x‖ > R}`, for every radius `R ≥ 0`. Weak convergence of
-probability measures along any filter implies that their characteristic functions converge
-uniformly on a neighbourhood of every point, hence uniformly on compact sets.
+Weak convergence of probability measures on a real inner product space along any filter implies
+that their characteristic functions converge uniformly on a neighbourhood of every point, hence
+uniformly on compact sets. The proof uses the tail-controlled modulus of continuity
+`MeasureTheory.Measure.norm_charFun_sub_charFun_le` from
+`TauCeti.MeasureTheory.Measure.CharacteristicFunction.Continuity`.
 
 ## Main results
 
-* `MeasureTheory.Measure.norm_charFun_sub_charFun_le`: for a measure `μ`, `0 ≤ R` and
-  frequencies `s`, `t`,
-  `‖charFun μ s - charFun μ t‖ ≤ R * ‖s - t‖ * μ.real univ + 2 * μ.real {x | R < ‖x‖}`.
 * `TauCeti.tendstoLocallyUniformly_charFun`: if `μ i → μ₀` weakly along any filter, then
   `charFun (μ i) → charFun μ₀` locally uniformly; consequently
   `TauCeti.tendsto_charFun_apply_of_tendsto`: `charFun (μ i) (s i) → charFun μ₀ s₀` when also
