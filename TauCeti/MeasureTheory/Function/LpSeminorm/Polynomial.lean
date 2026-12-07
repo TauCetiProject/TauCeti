@@ -59,7 +59,11 @@ theorem AEStronglyMeasurable.memLp_polynomial_eval_iff_pow_natDegree {f : X → 
     by_cases hp0 : p = 0
     · simpa [hp0] using (memLp_const (1 : R) (p := q) (μ := μ))
     rcases subsingleton_or_nontrivial R with _ | _
-    · exact False.elim (hp0 (AddMonoidAlgebra.ext (funext fun _ ↦ Subsingleton.elim _ _)))
+    · have hpzero : p = 0 := by
+        apply AddMonoidAlgebra.ext
+        funext n
+        exact Subsingleton.elim (p.coeff n) ((0 : Polynomial R).coeff n)
+      exact False.elim (hp0 hpzero)
     obtain ⟨C, _, hC⟩ := Polynomial.exists_norm_eval_le_mul_one_add_norm_eval
       (A := Polynomial.X ^ p.natDegree) (Q := p)
       (by rw [Polynomial.degree_X_pow, Polynomial.degree_eq_natDegree hp0])
