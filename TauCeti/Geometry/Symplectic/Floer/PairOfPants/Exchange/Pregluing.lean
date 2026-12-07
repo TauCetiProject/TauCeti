@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Adjoint
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # Pre-gluing a Floer cylinder at the output end of the input-exchange family
@@ -37,6 +39,20 @@ by the affine map `w ↦ c + w`, so a Floer cylinder breaking off it can be pre-
 * **The pre-glued map is `u` below the neck.** Near every point below the height `R - 1` of the
   output end recentred at `c`, including the recentred centre, the pre-glued map is `u`
   (`TauCeti.Floer.preglueAffineEnd_eventuallyEq_of_fst_positiveEndCoord_sub_lt`).
+* **The ends of the pre-glued map.** For `0 ≤ c ≤ 1` and `R > 2` it is `u` near every point beyond
+  the height `0` of an input end (`TauCeti.Floer.preglueAffineEnd_eventuallyEq_of_ne_inf`), and
+  beyond the height `R + 1` of the recentred output end it is the translate `v(s - 2R, t)`
+  (`TauCeti.Floer.preglueAffineEnd_positiveEndChart_inf_add_of_add_one_le`). So its loops and slice
+  defects on the input ends are those of `u`, and on the recentred output end those of `v` at
+  `s - 2R` (`TauCeti.Floer.tendstoUniformlyOn_preglueAffineEnd_positiveEndChart_of_ne_inf`,
+  `TauCeti.Floer.tendstoUniformlyOn_preglueAffineEnd_positiveEndChart_inf_add` and the
+  corresponding statements for slice defects).
+* **The pre-glued map solves the Floer equation far out on every end** of the input-exchange datum
+  (`isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueAffineEnd`, in the namespace
+  `TauCeti.SymplecticForm`): on the input ends it is `u` there, and on the recentred output end
+  it is the translate of the Floer cylinder `v`
+  (`isComplexLinearMap_perturbedFDeriv_preglueAffineEnd_positiveEndChart_inf_add`, in the
+  namespace `TauCeti.SymplecticForm`).
 
 ## References
 
@@ -76,6 +92,113 @@ theorem preglueAffineEnd_eventuallyEq_of_fst_positiveEndCoord_sub_lt {c : ℝ} {
     exact preglueAffineEnd_inf_eventuallyEq one_ne_zero hR
   · exact preglueAffineEnd_eventuallyEq_of_lt one_ne_zero hzc
       (by rwa [TauCeti.Complex.realChart_sub_ofReal_div_one])
+
+
+section RecentredOutputEnd
+
+variable {c R : ℝ} {x : ℝ → V} {u v : ℝ × ℝ → V}
+
+/-- **On the input ends the map pre-glued at the recentred output end is `u`.** For `0 ≤ c ≤ 1` and
+`R > 2`, near every point beyond the height `0` of an input end the map
+`preglueAffineEnd c 1 ∞ x u v R` is `u`: such a point lies within `5/2` of the recentred centre `c`,
+far below the neck. -/
+theorem preglueAffineEnd_eventuallyEq_of_ne_inf (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {q : Puncture}
+    (hq : q ≠ inf) {z : ℝ × ℝ} (hz : 0 < (positiveEndCoord q z).1) (hR : 2 < R) :
+    preglueAffineEnd c 1 inf x u v R =ᶠ[𝓝 z] u := by
+  refine preglueAffineEnd_eventuallyEq_of_fst_positiveEndCoord_sub_lt (by linarith) ?_
+  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at hz
+  have h₁ := norm_lt_three_halves_of_re_endCoord_pos hq hz
+  have h₂ : ‖Complex.equivRealProdCLM.symm (z - (c, 0))‖ ≤ 2 * Real.exp (2 * Real.pi * 1) := by
+    rw [TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero]
+    have h := norm_sub_le (Complex.equivRealProdCLM.symm z) (c : ℂ)
+    rw [Complex.norm_real, Real.norm_of_nonneg hc₀] at h
+    linarith [Real.add_one_le_exp (2 * Real.pi * 1), Real.two_le_pi]
+  rw [fst_positiveEndCoord, endSign_inf, neg_one_mul]
+  linarith [neg_re_endCoord_inf_le zero_le_one h₂]
+
+/-- **Far out on the recentred output end the pre-glued map is the cylinder.** If the loop `x` and
+the map `v` have period one in `t` and `R ≥ 0`, then at the point `φ'_∞(s, t) + (c, 0)` of the
+output end recentred at `c`, with `s ≥ R + 1`, the map `preglueAffineEnd c 1 ∞ x u v R` is
+`v(s - 2R, t)`. -/
+theorem preglueAffineEnd_positiveEndChart_inf_add_of_add_one_le (hx : Periodic x 1)
+    (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {s : ℝ} (hs : R + 1 ≤ s) (t : ℝ) :
+    preglueAffineEnd c 1 inf x u v R (positiveEndChart inf (s, t) + (c, 0)) = v (s - 2 * R, t) := by
+  rw [← TauCeti.Complex.realChart_ofReal_add_one_mul c]
+  exact preglueAffineEnd_realChart_add_mul_positiveEndChart_of_add_one_le one_ne_zero hx hv hR hs t
+
+/-- Read in the recentred output end chart, the map pre-glued at the recentred output end agrees
+with the translate `y ↦ v(y - (2R, 0))` near every point `ζ` with `ζ.1 > R + 1`, when the loop `x`
+and the map `v` have period one in `t` and `R ≥ 0`. -/
+theorem preglueAffineEnd_comp_positiveEndChart_inf_add_eventuallyEq (hx : Periodic x 1)
+    (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {ζ : ℝ × ℝ} (hζ : R + 1 < ζ.1) :
+    (fun ζ ↦ preglueAffineEnd c 1 inf x u v R (positiveEndChart inf ζ + (c, 0))) =ᶠ[𝓝 ζ]
+      fun y ↦ v (y - (2 * R, 0)) := by
+  filter_upwards [(continuous_fst.tendsto ζ).eventually (lt_mem_nhds hζ)] with ⟨s, t⟩ hs
+  rw [preglueAffineEnd_positiveEndChart_inf_add_of_add_one_le hx hv hR hs.le, Prod.mk_sub_mk,
+    sub_zero]
+
+/-- **The input-end loops of the map pre-glued at the recentred output end.** If the loops of `u`
+in the positive end chart of an input end converge uniformly to `x'`, then so do those of
+`preglueAffineEnd c 1 ∞ x u v R`, for `0 ≤ c ≤ 1` and `R > 2`. -/
+theorem tendstoUniformlyOn_preglueAffineEnd_positiveEndChart_of_ne_inf (hc₀ : 0 ≤ c)
+    (hc₁ : c ≤ 1) {q : Puncture} (hq : q ≠ inf) {x' : ℝ → V}
+    (hux : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart q (s, t))) x' atTop (Icc 0 1))
+    (hR : 2 < R) :
+    TendstoUniformlyOn (fun s t ↦ preglueAffineEnd c 1 inf x u v R (positiveEndChart q (s, t))) x'
+      atTop (Icc 0 1) := by
+  refine hux.congr ?_
+  filter_upwards [eventually_gt_atTop 0] with s hs t _
+  exact ((preglueAffineEnd_eventuallyEq_of_ne_inf (x := x) (v := v) hc₀ hc₁ hq
+    (by rwa [fst_positiveEndCoord_positiveEndChart]) hR).eq_of_nhds).symm
+
+/-- **The output-end loops of the map pre-glued at the recentred output end.** If the loops of
+`v` converge uniformly to `y` as `s → ∞`, with `v` and the loop `x` of period one in `t`, then the
+loops of `preglueAffineEnd c 1 ∞ x u v R` in the recentred output end chart converge uniformly to
+`y`, for `R ≥ 0`. -/
+theorem tendstoUniformlyOn_preglueAffineEnd_positiveEndChart_inf_add (hx : Periodic x 1)
+    (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {y : ℝ → V}
+    (hvy : TendstoUniformlyOn (fun s t ↦ v (s, t)) y atTop (Icc 0 1)) (hR : 0 ≤ R) :
+    TendstoUniformlyOn
+      (fun s t ↦ preglueAffineEnd c 1 inf x u v R (positiveEndChart inf (s, t) + (c, 0))) y atTop
+      (Icc 0 1) := by
+  -- Beyond the height `R + 1` the loops are those of `v` at `s - 2R`.
+  refine (tendstoUniformlyOn_map_iff.1 ((map_sub_atTop_eq (2 * R)).symm ▸ hvy)).congr ?_
+  filter_upwards [eventually_ge_atTop (R + 1)] with s hs t _
+  exact (preglueAffineEnd_positiveEndChart_inf_add_of_add_one_le hx hv hR hs t).symm
+
+/-- **The input-end slice defects of the map pre-glued at the recentred output end.** If the slice
+defects of `u` read in the positive end chart of an input end tend uniformly to zero, then so do
+those of `preglueAffineEnd c 1 ∞ x u v R`, for `0 ≤ c ≤ 1` and `R > 2`. -/
+theorem tendstoUniformlyOn_sliceDefect_preglueAffineEnd_positiveEndChart_of_ne_inf
+    (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {q : Puncture} (hq : q ≠ inf) (X : ℝ → V → V)
+    (hδ : TendstoUniformlyOn (fun s t ↦ sliceDefect X (u ∘ positiveEndChart q) (s, t)) 0 atTop
+      (Icc 0 1)) (hR : 2 < R) :
+    TendstoUniformlyOn
+      (fun s t ↦ sliceDefect X (preglueAffineEnd c 1 inf x u v R ∘ positiveEndChart q) (s, t)) 0
+      atTop (Icc 0 1) :=
+  tendstoUniformlyOn_sliceDefect_comp_of_eventuallyEq (a := 0)
+    (contDiff_positiveEndChart q 0).continuous
+    (fun _ hζ ↦ preglueAffineEnd_eventuallyEq_of_ne_inf hc₀ hc₁ hq
+      (by rwa [fst_positiveEndCoord_positiveEndChart]) hR) hδ
+
+/-- **The output-end slice defects of the map pre-glued at the recentred output end.** If the
+slice defects of `v` tend uniformly to zero as `s → ∞`, with `v` and the loop `x` of period one in
+`t`, then so do those of `preglueAffineEnd c 1 ∞ x u v R` read in the recentred output end chart,
+for `R ≥ 0`. -/
+theorem tendstoUniformlyOn_sliceDefect_preglueAffineEnd_positiveEndChart_inf_add
+    (hx : Periodic x 1) (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (X : ℝ → V → V)
+    (hδv : TendstoUniformlyOn (fun s t ↦ sliceDefect X v (s, t)) 0 atTop (Icc 0 1)) (hR : 0 ≤ R) :
+    TendstoUniformlyOn (fun s t ↦ sliceDefect X
+      (fun ζ ↦ preglueAffineEnd c 1 inf x u v R (positiveEndChart inf ζ + (c, 0))) (s, t)) 0 atTop
+      (Icc 0 1) := by
+  -- Beyond the height `R + 1` the slice defects are those of `v` at `s - 2R`.
+  refine (tendstoUniformlyOn_map_iff.1 ((map_sub_atTop_eq (2 * R)).symm ▸ hδv)).congr ?_
+  filter_upwards [eventually_gt_atTop (R + 1)] with s hs t _
+  have heq := preglueAffineEnd_comp_positiveEndChart_inf_add_eventuallyEq (c := c) (u := u) hx hv
+    hR (ζ := (s, t)) hs
+  simp only [heq.sliceDefect_eq, sliceDefect_comp_sub_fst, Prod.mk_sub_mk, sub_zero]
+
+end RecentredOutputEnd
 
 end Floer
 
@@ -247,6 +370,119 @@ eventually_le_mul_integral_floerLinearizationAdjoint_exchangePerturbation_preglu
   have hηR' : tsupport η ⊆ realChart (fun w ↦ (w - c) / 1) ⁻¹' endRegion inf (R / 2) :=
     fun z hz ↦ by simpa only [mem_preimage, hA'] using hηR hz
   simpa only [hψ, endCenter_inf, mul_zero, add_zero] using hR hη hηc hηR'
+
+
+/-- **The map pre-glued at the recentred output end solves the Floer equation far out there.** Let
+`H` be period-one Hamiltonians differentiable in the target point and `0 ≤ c ≤ 1`, let `x` be a
+`C¹` loop and `v` a `C¹` Floer cylinder for `J_e(t)` and `H'_∞(t) dt`, both of period one in `t`,
+and let `u` be `C¹` on `S`. Then for `R ≥ 1`, at every point `φ'_∞(ζ) + (c, 0)` of the recentred
+output end with `ζ.1 ≥ R + 2` at which the structure is `J_e(ζ.2)`, the map
+`w_R = preglueAffineEnd c 1 ∞ x u v R` solves the Floer equation of the input-exchange datum
+`TauCeti.Floer.exchangePerturbation H c`: there it is the translate `v(s - 2R, t)`. -/
+theorem isComplexLinearMap_perturbedFDeriv_preglueAffineEnd_positiveEndChart_inf_add
+    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hHd : ∀ q t, Differentiable ℝ (H q t)) {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
+    {x : ℝ → V} (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal) (hv : ContDiff ℝ 1 v)
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v z = 0)
+    {R : ℝ} (hR : 1 ≤ R) {ζ : ℝ × ℝ} (hζ : R + 2 ≤ ζ.1)
+    (hJ : J (positiveEndChart inf ζ + (c, 0)) = Je ζ.2) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (positiveEndChart inf ζ + (c, 0))
+        (preglueAffineEnd c 1 inf x u v R (positiveEndChart inf ζ + (c, 0))))
+      (ω.perturbedFDeriv (fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y Complex.I)
+        (preglueAffineEnd c 1 inf x u v R) (positiveEndChart inf ζ + (c, 0)) :
+          ℝ × ℝ →ₗ[ℝ] V) := by
+  set w := preglueAffineEnd c 1 inf x u v R
+  set w' : ℝ × ℝ → V := fun z ↦ w (z + (c, 0))
+  -- Near `ζ`, the translate `w'` read in the output end chart is the translate of `v`.
+  have heq : w' ∘ positiveEndChart inf =ᶠ[𝓝 ζ] fun y ↦ v (y - (2 * R, 0)) :=
+    preglueAffineEnd_comp_positiveEndChart_inf_add_eventuallyEq hxp hvp (by linarith)
+      (by linarith)
+  -- The translate of `v` solves the translation-invariant equation of the end at `ζ`.
+  have hcyl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (Je ζ.2 ((w' ∘ positiveEndChart inf) ζ))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2)
+        (w' ∘ positiveEndChart inf) ζ : ℝ × ℝ →ₗ[ℝ] V) :=
+    ω.isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_comp_sub Je _ (hvF _) heq
+  -- So `w'` solves the pair-of-pants equation at `φ'_∞(ζ)`.
+  have hS : positiveEndChart inf ζ + (c, 0) ∈ thricePuncturedSphereReal :=
+    positiveEndChart_inf_add_mem_thricePuncturedSphereReal (abs_le.2 ⟨by linarith, hc₁⟩)
+      (by linarith)
+  have hwd : DifferentiableAt ℝ w (positiveEndChart inf ζ + (c, 0)) :=
+    ((contDiffOn_preglueAffineEnd_inf (n := 1) one_ne_zero hx hxp hv hvp hR
+      isOpen_thricePuncturedSphereReal hu).differentiableOn one_ne_zero _ hS).differentiableAt
+        (isOpen_thricePuncturedSphereReal.mem_nhds hS)
+  have hw' : DifferentiableAt ℝ w' (positiveEndChart inf ζ) :=
+    hwd.comp (positiveEndChart inf ζ) (differentiableAt_id.add_const (c, 0))
+  have hpants := (isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff
+    (K := pairOfPantsPerturbation H) (T₀ := 2)
+    (fun _ _ y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw y) hH hHd
+    (by linarith) hw').1 hcyl
+  -- At `φ'_∞(ζ) + (c, 0)` the input-exchange datum is the pair-of-pants datum at `φ'_∞(ζ)`.
+  obtain ⟨hKs, hKt⟩ := exchangePerturbation_add_components_eq_of_one_lt_fst_positiveEndCoord
+    (H := H) hc₀ hc₁ (z := positiveEndChart inf ζ)
+    (by rw [fst_positiveEndCoord_positiveEndChart]; linarith)
+  rw [← ω.perturbedFDeriv_comp_add_right, ω.perturbedFDeriv_congr
+    (Ks' := fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y 1)
+    (Kt' := fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) _
+    hKs hKt, hJ]
+  exact hpants
+
+/-- **The map pre-glued at the recentred output end solves the Floer equation far out on every
+end.** Under the hypotheses of
+`isComplexLinearMap_perturbedFDeriv_preglueAffineEnd_positiveEndChart_inf_add`, with the structure
+`J_e,∞(t)` beyond the height `R₁` of the recentred output end, let `u` solve the Floer equation of
+the input-exchange datum beyond the height `R₁` on the input ends. Then for `R > 2` the map
+`w_R = preglueAffineEnd c 1 ∞ x u v R` solves it beyond the height `max R₁ (R + 2)` on the input
+ends, where it is `u`, and on the recentred output end, where it is the translate of `v`. -/
+theorem isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueAffineEnd
+    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hHd : ∀ q t, Differentiable ℝ (H q t)) {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+    (hJeq_inf : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je ζ.2)
+    {x : ℝ → V} (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hF : ∀ q, q ≠ inf → ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord q z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z)) (ω.perturbedFDeriv
+        (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z : ℝ × ℝ →ₗ[ℝ] V))
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v z = 0)
+    {R : ℝ} (hR : 2 < R) :
+    (∀ q, q ≠ inf → ∀ z ∈ thricePuncturedSphereReal,
+      max R₁ (R + 2) ≤ (positiveEndCoord q z).1 →
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+          (J z (preglueAffineEnd c 1 inf x u v R z)) (ω.perturbedFDeriv
+          (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
+          (preglueAffineEnd c 1 inf x u v R) z : ℝ × ℝ →ₗ[ℝ] V)) ∧
+      ∀ z : ℝ × ℝ, max R₁ (R + 2) ≤ (positiveEndCoord inf z).1 →
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+          (J (z + (c, 0)) (preglueAffineEnd c 1 inf x u v R (z + (c, 0)))) (ω.perturbedFDeriv
+          (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
+          (preglueAffineEnd c 1 inf x u v R) (z + (c, 0)) : ℝ × ℝ →ₗ[ℝ] V) := by
+  refine ⟨fun q hq z hz hzR ↦ ?_, fun z hzR ↦ ?_⟩
+  · -- On the input ends, `w_R` agrees with `u` near `z`.
+    have heq := preglueAffineEnd_eventuallyEq_of_ne_inf (x := x) (u := u) (v := v) hc₀ hc₁ hq
+      (by linarith [le_max_right R₁ (R + 2)]) hR
+    rw [ω.perturbedFDeriv_congr_of_eventuallyEq _ _ heq, heq.eq_of_nhds]
+    exact hF q hq z hz ((le_max_left _ _).trans hzR)
+  · -- On the recentred output end, `z` is the image under the end chart of its end coordinates.
+    have hz : positiveEndChart inf (positiveEndCoord inf z) = z :=
+      positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord
+        (by linarith [le_max_right R₁ (R + 2)])
+    have h := ω.isComplexLinearMap_perturbedFDeriv_preglueAffineEnd_positiveEndChart_inf_add hH hHd
+      hc₀ hc₁ hx hxp hu hv hvp hvF (by linarith) (ζ := positiveEndCoord inf z)
+      ((le_max_right _ _).trans hzR) (hJeq_inf _ ((le_max_left _ _).trans hzR))
+    rwa [hz] at h
 
 end SymplecticForm
 

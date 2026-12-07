@@ -63,9 +63,8 @@ exactly the hexagon `TauCeti.BottSamelson.momentPolygon`
 (`TauCeti.BottSamelson.ambient_moment_range`), by the computation of the moment image of `X` in
 `TauCeti.Geometry.Symplectic.BottSamelson.Image`.
 
-The restriction of the ambient form to `X` itself, its nondegeneracy there and the restriction of
-the moment map to `X` as a Hamiltonian torus space need the smooth structure of `X` inside the
-product, which is not built here.
+The restriction of the ambient form to `X` itself and its nondegeneracy there are in
+`TauCeti.Geometry.Symplectic.BottSamelson.Restriction`.
 
 ## Main definitions
 

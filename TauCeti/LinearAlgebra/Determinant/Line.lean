@@ -130,6 +130,9 @@ determinant of its matrix in these bases times the exterior product of `b'`
   functorial.
 * `LinearMap.detLineEquivOfBijective_detLineCongrKerCoker`: for bijective maps, the isomorphism
   induced by isomorphisms of kernels and cokernels respects the trivializations.
+* `LinearMap.detLineEquivOfSurjective_detLineCongr` and
+  `LinearMap.detLineCongr_detLineEquivOfSurjective_symm`: for surjective maps, transport along a
+  commuting square is transport of the kernel lines.
 
 ## References
 
@@ -584,6 +587,36 @@ theorem detLineCongr_tmul (f : M →ₗ[R] N) {g : M' →ₗ[R] N'} (e₁ : M �
         (φ ∘ₗ (LinearEquiv.detLineCongr (Submodule.Quotient.equiv _ _ e₂
           (f.map_range_eq_range_of_comp_eq e₁.surjective h))).symm.toLinearMap) :=
   (rfl)
+
+/-- **Transport between surjective maps, on kernels.** For surjective `f` and `g` and a commuting
+square `g ∘ e₁ = e₂ ∘ f` of linear isomorphisms, the transport of determinant lines along the
+square (`LinearMap.detLineCongr`), read on kernels through `LinearMap.detLineEquivOfSurjective`, is
+the transport of the kernel line along the restriction of `e₁` to kernels: the cokernels are zero
+and contribute nothing. -/
+theorem detLineEquivOfSurjective_detLineCongr [Nontrivial R] {g : M' →ₗ[R] N'}
+    (hf : Function.Surjective f) (hg : Function.Surjective g) (e₁ : M ≃ₗ[R] M') (e₂ : N ≃ₗ[R] N')
+    (h : g ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f) (y : f.detLine) :
+    detLineEquivOfSurjective hg (f.detLineCongr e₁ e₂ h y) =
+      LinearEquiv.detLineCongr
+        (e₁.ofSubmodules _ _ (f.map_ker_eq_ker_of_comp_eq e₁.surjective e₂.injective h))
+        (detLineEquivOfSurjective hf y) := by
+  obtain ⟨x, rfl⟩ := (detLineEquivOfSurjective hf).symm.surjective y
+  rw [LinearEquiv.apply_symm_apply, detLineEquivOfSurjective_symm_apply hf x _ 0
+      (TauCeti.detLineEquivOfFinrankEqZero_ιMulti
+        (finrank_quotient_range_eq_zero_of_surjective hf) 0), detLineCongr_tmul,
+    detLineEquivOfSurjective_tmul_ιMulti hg _ _ 0]
+  simp [LinearEquiv.detLineCongr_symm, TauCeti.detLineEquivOfFinrankEqZero_ιMulti]
+
+/-- `LinearMap.detLineEquivOfSurjective_detLineCongr` for the inverse of the identification of
+`det f` with the determinant line of `ker f`. -/
+theorem detLineCongr_detLineEquivOfSurjective_symm [Nontrivial R] {g : M' →ₗ[R] N'}
+    (hf : Function.Surjective f) (hg : Function.Surjective g) (e₁ : M ≃ₗ[R] M') (e₂ : N ≃ₗ[R] N')
+    (h : g ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f) (x : TauCeti.detLine R (ker f)) :
+    f.detLineCongr e₁ e₂ h ((detLineEquivOfSurjective hf).symm x) =
+      (detLineEquivOfSurjective hg).symm (LinearEquiv.detLineCongr
+        (e₁.ofSubmodules _ _ (f.map_ker_eq_ker_of_comp_eq e₁.surjective e₂.injective h)) x) := by
+  rw [LinearEquiv.eq_symm_apply, detLineEquivOfSurjective_detLineCongr hf hg,
+    LinearEquiv.apply_symm_apply]
 
 /-- Transport along a commuting square is the isomorphism induced by the restriction of `e₁` to
 kernels and the map of cokernels induced by `e₂`. -/
