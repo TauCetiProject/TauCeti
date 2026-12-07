@@ -51,6 +51,12 @@ finite-dimensional real Lie group `G`:
 * `TauCeti.Lie.IsTorus.subgroupOf`, `TauCeti.Lie.IsMaximalTorus.subgroupOf`: tori and maximal
   tori remain such in a subgroup containing them.
 * `TauCeti.Lie.IsMaximalTorus.map_conj`: conjugation preserves maximal tori in a topological group.
+* `TauCeti.Lie.isTorus_topologicalClosure`: in a compact Hausdorff group, the closure of a
+  connected commutative subgroup is a torus.
+* `TauCeti.Lie.isMaximalTorus_iff_maximal_isConnected`: the maximal tori of a compact Hausdorff
+  group are its maximal connected commutative subgroups.
+* `TauCeti.Lie.isMaximalTorus_of_maximal_isMulCommutative`: a connected maximal commutative
+  subgroup of a compact Hausdorff group is a maximal torus.
 * `TauCeti.Lie.IsTorus.image_lieExp_lieSubalgebraOfSubgroup`: a torus is the exponential image of
   its Lie algebra (the case of `image_lieExp_lieSubalgebraOfSubgroup_of_isPreconnected`).
 * `TauCeti.Lie.IsTorus.lieExpAddMonoidHom_surjective`,
@@ -205,6 +211,51 @@ theorem IsMaximalTorus.subgroupOf {T K : Subgroup G} (hT : IsMaximalTorus T) (hT
   have heq := hT.eq_of_le (hS.map K.subtype continuous_subtypeVal) hle'
   intro s hs
   exact Subgroup.mem_subgroupOf.mpr (heq.ge ⟨s, hs, rfl⟩)
+
+section Compact
+
+variable [IsTopologicalGroup G] [CompactSpace G] [T2Space G]
+
+/-- In a compact Hausdorff group, the closure of a connected commutative subgroup is a torus. -/
+theorem isTorus_topologicalClosure {K : Subgroup G} (hK : IsPreconnected (K : Set G))
+    [IsMulCommutative K] : IsTorus K.topologicalClosure where
+  isCompact := K.isClosed_topologicalClosure.isCompact
+  isConnected := by
+    rw [Subgroup.topologicalClosure_coe]
+    exact IsConnected.closure ⟨⟨1, K.one_mem⟩, hK⟩
+  isMulCommutative := inferInstance
+
+/-- **The maximal tori of a compact Hausdorff group are its maximal connected commutative
+subgroups.** The closure of a connected commutative subgroup is a torus, so a connected commutative
+subgroup that is maximal is closed, hence a torus, and a maximal torus contains every connected
+commutative subgroup containing it. -/
+theorem isMaximalTorus_iff_maximal_isConnected {T : Subgroup G} :
+    IsMaximalTorus T ↔
+      Maximal (fun K : Subgroup G ↦ IsConnected (K : Set G) ∧ IsMulCommutative K) T := by
+  refine ⟨fun hT ↦ ⟨⟨hT.isTorus.isConnected, hT.isTorus.isMulCommutative⟩, ?_⟩, ?_⟩
+  · rintro K ⟨hK, hKc⟩ hle
+    exact K.le_topologicalClosure.trans
+      (hT.eq_of_le (isTorus_topologicalClosure hK.isPreconnected)
+        (hle.trans K.le_topologicalClosure)).ge
+  · rintro ⟨⟨hT, hTc⟩, hmax⟩
+    have hcl : T.topologicalClosure ≤ T :=
+      hmax ⟨(isTorus_topologicalClosure hT.isPreconnected).isConnected, inferInstance⟩
+        T.le_topologicalClosure
+    have hTT : IsTorus T :=
+      ⟨(isClosed_of_closure_subset (T.topologicalClosure_coe ▸ hcl)).isCompact, hT, hTc⟩
+    exact ⟨hTT, fun S hS hle ↦ hmax ⟨hS.isConnected, hS.isMulCommutative⟩ hle⟩
+
+/-- **A preconnected maximal commutative subgroup of a compact Hausdorff group is a maximal torus.**
+Connectedness cannot be dropped: a maximal commutative subgroup may be finite and nontrivial, even
+in a compact connected simply connected group, as for the elementary abelian subgroup of order `16`
+of `Spin(7)` (`TauCeti.eq_realSpinSevenElementaryAbelian_of_le`). -/
+theorem isMaximalTorus_of_maximal_isMulCommutative {M : Subgroup G}
+    (hM : Maximal (fun K : Subgroup G ↦ IsMulCommutative K) M)
+    (hMc : IsPreconnected (M : Set G)) : IsMaximalTorus M :=
+  isMaximalTorus_iff_maximal_isConnected.2
+    ⟨⟨⟨⟨1, M.one_mem⟩, hMc⟩, hM.prop⟩, fun _ hK hle ↦ hM.2 hK.2 hle⟩
+
+end Compact
 
 end Definitions
 
