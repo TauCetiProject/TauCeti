@@ -77,6 +77,8 @@ the mod-two statement is
   the boundary lowers the index by one.
 * `TauCeti.IsAdaptedPseudoGradient.value_lt_of_signedMorseBoundaryCoeff_ne_zero`: the boundary
   lowers the critical value.
+* `TauCeti.IsAdaptedPseudoGradient.apply_signedMorseBoundary_single`: a linear map on the boundary
+  of a critical point.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_comp_signEquiv`: the boundary anticommutes
   with the parity sign.
 * `TauCeti.IsAdaptedPseudoGradient.mapRange_signedMorseBoundary`: change of coefficients.
@@ -333,6 +335,18 @@ theorem signedMorseBoundary_single_apply (p q : criticalPoints 𝓘(ℝ, E) f) (
       a * (hX.signedMorseBoundaryCoeff 𝔬 p q : R) :=
   haveI := hf.finite_criticalPoints.to_subtype
   Finsupp.intMatrixMap_single_apply _ p a q
+
+/-- **A linear map on the Morse boundary of a critical point.** The value of a linear map `φ` on
+the Morse boundary of `p` is the sum over the critical points `q` of the boundary coefficient
+`signedMorseBoundaryCoeff` of `q` in the boundary of `p` times `φ q`. -/
+theorem apply_signedMorseBoundary_single [Fintype (criticalPoints 𝓘(ℝ, E) f)] {N : Type*}
+    [AddCommMonoid N] [Module R N] (φ : (criticalPoints 𝓘(ℝ, E) f →₀ R) →ₗ[R] N)
+    (p : criticalPoints 𝓘(ℝ, E) f) :
+    φ (hX.signedMorseBoundary 𝔬 hf R (Finsupp.single p 1)) =
+      ∑ q, (hX.signedMorseBoundaryCoeff 𝔬 p q : R) • φ (Finsupp.single q 1) := by
+  conv_lhs => rw [← Finsupp.univ_sum_single (hX.signedMorseBoundary 𝔬 hf R (Finsupp.single p 1))]
+  simp_rw [map_sum, signedMorseBoundary_single_apply, one_mul,
+    ← Finsupp.smul_single_one _ (hX.signedMorseBoundaryCoeff 𝔬 p _ : R), map_smul]
 
 /-- **`∂² = 0` on the boundary coefficients.** If the integral Morse boundary squares to zero, then
 for all critical points `r` and `q` the products of the boundary coefficients from `r` to `p` and

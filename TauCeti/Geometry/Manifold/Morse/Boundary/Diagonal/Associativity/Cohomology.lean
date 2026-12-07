@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Basic
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Cohomology
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Associativity
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology
 
 /-!
@@ -61,9 +62,16 @@ boundaries the difference `(a ∪ b) ∪ c - a ∪ (b ∪ c)` is of the form `φ
 cup product is associative on cohomology
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct_assoc_of_exists`). Here the
 extension of the cup product of integral cochains is
-`TauCeti.IsAdaptedPseudoGradient.signedMorseCochainExtension_signedMorseCochainCupProduct`. An
-integral associativity homotopy, counting the rigid trees with signs from orientations of the tree
-spaces, provides such forms `φ`; it is not constructed here.
+`TauCeti.IsAdaptedPseudoGradient.signedMorseCochainExtension_signedMorseCochainCupProduct`. The
+associativity homotopy `TauCeti.signedMorseTreeHomotopy` of integer tree counts `τ` provides such
+forms `φ` when the defects of its homotopy formula vanish
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseCupProduct_signedMorseCupProduct_sub_eq_iff`): on
+forms vanishing on boundaries the formula reads `(a ∪ b) ∪ c - a ∪ (b ∪ c) = H(a, b, c) ∘ ∂₀`, so
+then the integral cup product is associative on cohomology
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct_assoc_of_signedMorseTreeDefect`).
+For the geometric data `τ` counts the rigid trees with signs from orientations of the tree spaces,
+and the defects vanish because the broken trees are the oriented ends of the one-dimensional tree
+spaces; neither is constructed here.
 
 ## Main results
 
@@ -77,6 +85,9 @@ spaces, provides such forms `φ`; it is not constructed here.
   Morse cup product with coefficients in a commutative ring is associative on cohomology when the
   two bracketings of forms vanishing on boundaries differ by a form composed with the Morse
   boundary.
+* `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct_assoc_of_signedMorseTreeDefect`:
+  it is associative on cohomology when the defects of the associativity homotopy formula of some
+  integer tree counts vanish.
 
 ## References
 
@@ -327,6 +338,47 @@ theorem signedMorseCohomologyCupProduct_assoc_of_exists
             (signedMorseCochainExtension f₁ R i a) x))
         (signedMorseCochainExtension_signedMorseCochainCupProduct hjl b c))
   exact hsub ▸ signedMorseCochainRestriction_comp_signedMorseBoundary_mem_range hsq₀ n φ
+
+/-- **The integral Morse cup product is associative on cohomology when the defects of an
+associativity homotopy vanish.** Let `R` be a commutative ring, and let the integral Morse
+diagonals of `(X₀; Y, X₃)`, `(Y; X₁, X₂)`, `(X₀; X₁, Y')` and `(Y'; X₂, X₃)` be chain maps and the
+integral Morse boundaries of the six pseudo-gradients square to zero, so that the integral Morse cup
+products on cohomology with coefficients in `R` are defined. Suppose that for some integer tree
+counts `τ` the defect `signedMorseTreeDefect` of the associativity homotopy formula vanishes in `R`
+at all critical points `p`, `q`, `r` and `s` with `ind p = ind q + ind r + ind s`. Then for classes
+`α`, `β` and `γ` of degrees `i`, `j` and `k`, `(α ∪ β) ∪ γ = α ∪ (β ∪ γ)` in the Morse cohomology
+of `f₀` with coefficients in `R`. -/
+theorem signedMorseCohomologyCupProduct_assoc_of_signedMorseTreeDefect
+    (τ : criticalPoints 𝓘(ℝ, E) f₀ → criticalPoints 𝓘(ℝ, E) f₁ →
+      criticalPoints 𝓘(ℝ, E) f₂ → criticalPoints 𝓘(ℝ, E) f₃ → ℤ)
+    (hτ : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (q : criticalPoints 𝓘(ℝ, E) f₁)
+      (r : criticalPoints 𝓘(ℝ, E) f₂) (s : criticalPoints 𝓘(ℝ, E) f₃),
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+        manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s →
+      (hX₀.signedMorseTreeDefect hX₁ hX₂ hX₃ hY hY' 𝔬₀ 𝔬₁ 𝔬₂ 𝔬₃ 𝔬ₑ 𝔬ₑ' τ p q r s : R) = 0)
+    {i j k m l n : ℕ} (him : i + j = m) (hmn : m + k = n) (hjl : j + k = l) (hln : i + l = n)
+    (α : (hX₁.signedMorseCochainComplex 𝔬₁ hf₁ R hsq₁).homology i)
+    (β : (hX₂.signedMorseCochainComplex 𝔬₂ hf₂ R hsq₂).homology j)
+    (γ : (hX₃.signedMorseCochainComplex 𝔬₃ hf₃ R hsq₃).homology k) :
+    signedMorseCohomologyCupProduct hX₀ hY hX₃ 𝔬₀ 𝔬ₑ 𝔬₃ hf₀ hg hf₃ R hΔL hsq₀ hsqₑ hsq₃ m k n hmn
+        (signedMorseCohomologyCupProduct hY hX₁ hX₂ 𝔬ₑ 𝔬₁ 𝔬₂ hg hf₁ hf₂ R hΔL' hsqₑ hsq₁ hsq₂ i j m
+          him α β) γ =
+      signedMorseCohomologyCupProduct hX₀ hX₁ hY' 𝔬₀ 𝔬₁ 𝔬ₑ' hf₀ hf₁ hg' R hΔR hsq₀ hsq₁ hsqₑ' i l n
+        hln α (signedMorseCohomologyCupProduct hY' hX₂ hX₃ 𝔬ₑ' 𝔬₂ 𝔬₃ hg' hf₂ hf₃ R hΔR' hsqₑ' hsq₂
+          hsq₃ j k l hjl β γ) := by
+  have hH := (signedMorseCupProduct_signedMorseCupProduct_sub_eq_iff hf₀ hf₁ hf₂ hf₃ hg hg').2
+    fun p q r s ↦ by
+      by_cases hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+          manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s
+      · exact hτ p q r s hind
+      · rw [signedMorseTreeDefect_eq_zero_of_manifoldMorseIndex_ne hind, Int.cast_zero]
+  -- On forms vanishing on boundaries, the associativity homotopy formula leaves only the term
+  -- `H(a, b, c) ∘ ∂₀`.
+  refine signedMorseCohomologyCupProduct_assoc_of_exists hΔL hΔL' hΔR hΔR' hsq₀ hsq₁ hsq₂ hsq₃ hsqₑ
+    hsqₑ' (fun a b c ha hb hc ↦ ⟨signedMorseTreeHomotopy hf₁ hf₂ hf₃ τ R a b c, ?_⟩) him hmn hjl
+    hln α β γ
+  rw [hH a b c, ha, hb, hc]
+  simp
 
 end Integral
 
