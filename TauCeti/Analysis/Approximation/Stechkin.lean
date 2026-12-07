@@ -45,8 +45,6 @@ public section
 
 namespace TauCeti
 
-open Finset
-
 variable {ι : Type*}
 
 /-- **Stechkin's inequality.** For `0 < p ≤ q` and a nonnegative family `c` with summable `p`-th
@@ -91,8 +89,7 @@ theorem tsum_rpow_compl_le (c : ι → ℝ) (hc : ∀ i, 0 ≤ c i) {p q : ℝ}
       _ = (S / n) ^ e * ∑' i : {i // i ∉ Λ}, c i ^ p := tsum_mul_left
       _ ≤ (S / n) ^ e * S := by
           gcongr
-          exact (le_add_of_nonneg_left (sum_nonneg fun i _ => Real.rpow_nonneg (hc i) p)).trans_eq
-            (hsum.sum_add_tsum_subtype_compl Λ)
+          exact hsum.tsum_subtype_le _ {i | i ∉ Λ} fun i => Real.rpow_nonneg (hc i) p
   calc (∑' i : {i // i ∉ Λ}, c i ^ q) ^ (1 / q)
       ≤ ((S / n) ^ e * S) ^ (1 / q) :=
         Real.rpow_le_rpow (tsum_nonneg fun i => Real.rpow_nonneg (hc i) q) hT (by positivity)
@@ -100,8 +97,11 @@ theorem tsum_rpow_compl_le (c : ι → ℝ) (hc : ∀ i, 0 ≤ c i) {p q : ℝ}
         have hexp : e * (1 / q) = 1 / p - 1 / q := by
           simp only [e]
           field_simp
+        -- The exponents of `S` add up to `e/q + 1/q = 1/p`.
+        have hSexp : S ^ (1 / p - 1 / q) * S ^ (1 / q) = S ^ (1 / p) := by
+          rw [← Real.rpow_add' hS (by simp [hp.ne']), sub_add_cancel]
         rw [Real.mul_rpow (by positivity) hS, ← Real.rpow_mul (by positivity), hexp,
-          Real.div_rpow hS hn.le, Real.rpow_neg hn.le, div_eq_mul_inv, mul_right_comm,
-          ← Real.rpow_add' hS (by simp [hp.ne']), sub_add_cancel]
+          Real.div_rpow hS hn.le, ← hSexp, Real.rpow_neg hn.le]
+        ring
 
 end TauCeti
