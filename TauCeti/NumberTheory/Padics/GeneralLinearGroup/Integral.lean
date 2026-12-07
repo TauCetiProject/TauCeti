@@ -50,8 +50,8 @@ of the entries alone is not enough: `!![p, 0; 0, 1]` has integral entries, but i
 
 * `TauCeti.GLPadicInt n p`: the subgroup `GLₙ(ℤ_p)` of `GL n ℚ_[p]`.
 * `TauCeti.GLPadicInt.mulEquiv`: the isomorphism `GL n ℤ_[p] ≃* GLPadicInt n p`.
-* `HeckeRing.GLn.padicOpenSubgroup p`: the subgroup `GLₙ(ℤ_p)` of `GL n ℚ_[p]`, packaged
-  as an open subgroup, and `HeckeRing.GLn.padicCompactOpenSubgroup p`: the same subgroup
+* `TauCeti.GLPadicInt.openSubgroup p`: the subgroup `GLₙ(ℤ_p)` of `GL n ℚ_[p]`, packaged
+  as an open subgroup, and `TauCeti.GLPadicInt.compactOpenSubgroup p`: the same subgroup
   packaged as a compact open subgroup.
 
 ## Main results
@@ -61,7 +61,7 @@ of the entries alone is not enough: `!![p, 0; 0, 1]` has integral entries, but i
 * `TauCeti.GLPadicInt.mem_iff_inv`: `g ∈ GLₙ(ℤ_p)` if and only if `g` and `g⁻¹` have integral
   entries.
 * `TauCeti.GLPadicInt.isOpen`, `TauCeti.GLPadicInt.isCompact`: `GLₙ(ℤ_p)` is open and compact.
-* `HeckeRing.GLn.isCompact_padicOpenSubgroup`: the set underlying `padicOpenSubgroup p`
+* `TauCeti.GLPadicInt.isCompact_openSubgroup`: the set underlying `openSubgroup p`
   is compact, projected from the packaged compact open subgroup.
 * `PadicInt.exists_eq_one_add_pow_smul_of_mem_ker`: an invertible matrix over `ℤ_p` that reduces
   to `1` modulo `p ^ m` is `1 + p ^ m C` for a matrix `C` over `ℤ_p`.
@@ -195,58 +195,62 @@ end GLPadicInt
 
 end TauCeti
 
-namespace HeckeRing.GLn
+namespace TauCeti
+
+namespace GLPadicInt
 
 open Matrix
 
 /-- The subgroup `GL n ℤ_[p]` of `GL n ℚ_[p]`, packaged as an open subgroup. -/
-noncomputable def padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+noncomputable def openSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] : OpenSubgroup (GL n ℚ_[p]) where
   toSubgroup := TauCeti.GLPadicInt n p
   isOpen' := TauCeti.GLPadicInt.isOpen n p
 
-/-- The subgroup underlying `padicOpenSubgroup p` is `TauCeti.GLPadicInt n p`. -/
-theorem toSubgroup_padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+/-- The subgroup underlying `openSubgroup p` is `TauCeti.GLPadicInt n p`. -/
+theorem toSubgroup_openSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] :
-    (padicOpenSubgroup (n := n) p).toSubgroup = TauCeti.GLPadicInt n p := (rfl)
+    (openSubgroup (n := n) p).toSubgroup = TauCeti.GLPadicInt n p := (rfl)
 
 /-- The subgroup `GL n ℤ_[p]` of `GL n ℚ_[p]`, packaged as a compact open subgroup:
-`padicOpenSubgroup p` together with its compactness. Its underlying open subgroup is
-`padicOpenSubgroup p`, its compactness is `TauCeti.CompactOpenSubgroup.isCompact`, and the
+`openSubgroup p` together with its compactness. Its underlying open subgroup is
+`openSubgroup p`, its compactness is `TauCeti.CompactOpenSubgroup.isCompact`, and the
 subtype of its underlying subgroup is a compact space by
 `TauCeti.CompactOpenSubgroup.compactSpace_toSubgroup`. The definitional equality between
-the packaged subgroup and `padicOpenSubgroup p` is recorded by
-`toOpenSubgroup_padicCompactOpenSubgroup`, and `isCompact_padicOpenSubgroup` transports
+the packaged subgroup and `openSubgroup p` is recorded by
+`toOpenSubgroup_compactOpenSubgroup`, and `isCompact_openSubgroup` transports
 its compactness to the open subgroup. -/
-noncomputable def padicCompactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+noncomputable def compactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] : TauCeti.CompactOpenSubgroup (GL n ℚ_[p]) where
-  toOpenSubgroup := padicOpenSubgroup (n := n) p
+  toOpenSubgroup := openSubgroup (n := n) p
   isCompact' := by exact TauCeti.GLPadicInt.isCompact n p
 
-/-- The open subgroup underlying `padicCompactOpenSubgroup p` is `padicOpenSubgroup p`. -/
+/-- The open subgroup underlying `compactOpenSubgroup p` is `openSubgroup p`. -/
 @[simp]
-theorem toOpenSubgroup_padicCompactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+theorem toOpenSubgroup_compactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] :
-    (padicCompactOpenSubgroup (n := n) p).toOpenSubgroup = padicOpenSubgroup p := (rfl)
+    (compactOpenSubgroup (n := n) p).toOpenSubgroup = openSubgroup p := (rfl)
 
-/-- The subgroup `GL n ℤ_[p]` of `GL n ℚ_[p]`, as the set underlying `padicOpenSubgroup p`,
+/-- The subgroup `GL n ℤ_[p]` of `GL n ℚ_[p]`, as the set underlying `openSubgroup p`,
 is compact: this is the compactness of the packaged compact open subgroup
-`padicCompactOpenSubgroup p`, projected from the package. -/
-theorem isCompact_padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+`compactOpenSubgroup p`, projected from the package. -/
+theorem isCompact_openSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] :
-    IsCompact (padicOpenSubgroup (n := n) p : Set (GL n ℚ_[p])) :=
-  (padicCompactOpenSubgroup (n := n) p).isCompact
+    IsCompact (openSubgroup (n := n) p : Set (GL n ℚ_[p])) :=
+  (compactOpenSubgroup (n := n) p).isCompact
 
-/-- The subtype of `padicOpenSubgroup p` is a compact space: this is
+/-- The subtype of `openSubgroup p` is a compact space: this is
 `TauCeti.CompactOpenSubgroup.compactSpace_toSubgroup` applied to the packaged compact
-open subgroup `padicCompactOpenSubgroup p`, whose underlying subgroup is definitionally
-the subgroup underlying `padicOpenSubgroup p`. -/
-instance instCompactSpacePadicOpenSubgroup {n : Type u} [Fintype n]
+open subgroup `compactOpenSubgroup p`, whose underlying subgroup is definitionally
+the subgroup underlying `openSubgroup p`. -/
+instance instCompactSpaceOpenSubgroup {n : Type u} [Fintype n]
     [DecidableEq n] (p : ℕ) [Fact p.Prime] :
-    CompactSpace ↥(padicOpenSubgroup (n := n) p) :=
-  TauCeti.CompactOpenSubgroup.compactSpace_toSubgroup (padicCompactOpenSubgroup p)
+    CompactSpace ↥(openSubgroup (n := n) p) :=
+  TauCeti.CompactOpenSubgroup.compactSpace_toSubgroup (compactOpenSubgroup p)
 
-end HeckeRing.GLn
+end GLPadicInt
+
+end TauCeti
 
 namespace PadicInt
 

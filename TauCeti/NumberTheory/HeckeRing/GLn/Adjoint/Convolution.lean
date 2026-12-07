@@ -30,12 +30,12 @@ where `f* g = conj (f g⁻¹)` is the adjoint function (`HeckeRing.GLn.heckeStar
 `π(f)` is the integrated action of the test function of `f`. The same formula is
 also stated for the Haar measure normalised to give `K` volume `1`.
 
-The subgroup `K` is packaged as an open subgroup (`HeckeRing.GLn.padicOpenSubgroup`).
-The open subgroup `padicOpenSubgroup`, the compactness of this open subgroup
-(`HeckeRing.GLn.isCompact_padicOpenSubgroup`) and its packaging as a compact open
-subgroup (`HeckeRing.GLn.padicCompactOpenSubgroup`) live in
+The subgroup `K` is packaged as an open subgroup (`TauCeti.GLPadicInt.openSubgroup`).
+The open subgroup `TauCeti.GLPadicInt.openSubgroup`, the compactness of this open
+subgroup (`TauCeti.GLPadicInt.isCompact_openSubgroup`) and its packaging as a
+compact open subgroup (`TauCeti.GLPadicInt.compactOpenSubgroup`) live in
 `TauCeti/NumberTheory/Padics/GeneralLinearGroup/Integral.lean`, earlier in the
-dependency graph; its membership lemma (`HeckeRing.GLn.mem_padicOpenSubgroup`) lives in
+dependency graph; its membership lemma (`HeckeRing.GLn.mem_openSubgroup`) lives in
 `TauCeti/NumberTheory/HeckeRing/GLn/Padic.lean`. This file keeps the Hecke-function
 packaging and the adjoint formulas built on them.
 The adjoint formula for Hecke operators at this level is proved from Gelfand's
@@ -55,17 +55,17 @@ public section
 
 noncomputable section
 
-open Matrix Matrix.GeneralLinearGroup HeckeRing.GLn
+open Matrix Matrix.GeneralLinearGroup HeckeRing.GLn TauCeti
 
 universe u
 
 /-- A Hecke function for `integralGL ℤ_[p] ℚ_[p] n`, as an element of the Hecke
-function algebra at the level of the open subgroup `padicOpenSubgroup p`. -/
+function algebra at the level of the open subgroup `GLPadicInt.openSubgroup p`. -/
 abbrev HeckeRing.GLn.padicHeckeFunction {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] {f : GL n ℚ_[p] → ℂ}
     (hf : (integralGL ℤ_[p] ℚ_[p] n).IsHeckeFunction f) :
-    ((padicOpenSubgroup (n := n) p : Subgroup (GL n ℚ_[p]))).HeckeFunctionAlgebra ℂ :=
-  ⟨f, by rw [coe_padicOpenSubgroup]; exact hf⟩
+    ((GLPadicInt.openSubgroup (n := n) p : Subgroup (GL n ℚ_[p]))).HeckeFunctionAlgebra ℂ :=
+  ⟨f, by rw [coe_openSubgroup]; exact hf⟩
 
 /-- **Adjointness of convolution operators over `ℚ_[p]`.** Let `π` be a smooth
 representation of `GL n ℚ_[p]` over `ℂ`, `B` a `π`-invariant sesquilinear form on
@@ -81,56 +81,56 @@ theorem Subgroup.IsHeckeFunction.integratedAction_adjoint_padic
     {W : Type*} [AddCommMonoid W] [Module ℂ W]
     {f : GL n ℚ_[p] → ℂ} (hf : (integralGL ℤ_[p] ℚ_[p] n).IsHeckeFunction f)
     (μ : TauCeti.HaarMeasureWithValues ℂ (GL n ℚ_[p]))
-    (hμ : μ ((padicOpenSubgroup (n := n) p).toCompactOpens
-      (isCompact_padicOpenSubgroup p)) = 1)
+    (hμ : μ ((GLPadicInt.openSubgroup (n := n) p).toCompactOpens
+      (GLPadicInt.isCompact_openSubgroup p)) = 1)
     {π : Representation ℂ (GL n ℚ_[p]) W} [π.IsSmooth]
     (B : W →ₛₗ[starRingEnd ℂ] W →ₗ[ℂ] ℂ) {v v' : W}
     (hv : ∀ k ∈ integralGL ℤ_[p] ℚ_[p] n, π k v = v)
     (hv' : ∀ k ∈ integralGL ℤ_[p] ℚ_[p] n, π k v' = v')
     (hB : ∀ (g : GL n ℚ_[p]) (x y : W), B (π g x) (π g y) = B x y) :
     B (μ.integratedAction π
-        (Subgroup.HeckeFunctionAlgebra.toCompactlySupported (padicOpenSubgroup (n := n) p)
-          (isCompact_padicOpenSubgroup p) (padicHeckeFunction p hf)) v) v' =
+        (Subgroup.HeckeFunctionAlgebra.toCompactlySupported (GLPadicInt.openSubgroup (n := n) p)
+          (GLPadicInt.isCompact_openSubgroup p) (padicHeckeFunction p hf)) v) v' =
       B v (μ.integratedAction π
-        (Subgroup.HeckeFunctionAlgebra.toCompactlySupported (padicOpenSubgroup (n := n) p)
-          (isCompact_padicOpenSubgroup p)
+        (Subgroup.HeckeFunctionAlgebra.toCompactlySupported (GLPadicInt.openSubgroup (n := n) p)
+          (GLPadicInt.isCompact_openSubgroup p)
           (padicHeckeFunction p ((by
-              rw [integralGL_normValuationSubring_eq]; exact hf :
+              rw [integralGL_valuationSubring_normedFieldValuation_eq]; exact hf :
               (integralGL (NormedField.valuation (K := ℚ_[p])).valuationSubring ℚ_[p]
                 n).IsHeckeFunction f).heckeStar_integralGL
             (NormedField.valuation (K := ℚ_[p])).valuationSubring))) v') := by
-  have hfU : ((padicOpenSubgroup (n := n) p : Subgroup (GL n ℚ_[p]))).IsHeckeFunction f :=
+  have hfU : ((GLPadicInt.openSubgroup (n := n) p : Subgroup (GL n ℚ_[p]))).IsHeckeFunction f :=
     (padicHeckeFunction p hf).isHeckeFunction
   have hτg : ∀ g : GL n ℚ_[p],
-      ∃ a ∈ (padicOpenSubgroup (n := n) p : Subgroup (GL n ℚ_[p])),
-        ∃ b ∈ (padicOpenSubgroup (n := n) p : Subgroup (GL n ℚ_[p])),
+      ∃ a ∈ (GLPadicInt.openSubgroup (n := n) p : Subgroup (GL n ℚ_[p])),
+        ∃ b ∈ (GLPadicInt.openSubgroup (n := n) p : Subgroup (GL n ℚ_[p])),
         GeneralLinearGroup.inverseTranspose g⁻¹ = a * g * b := by
     intro g
     obtain ⟨a, ha, b, hb, h⟩ :=
       (NormedField.valuation (K := ℚ_[p])).valuationSubring
         |>.exists_inverseTranspose_inv_mem_doubleCoset g
     refine ⟨a, ?_, b, ?_, h⟩
-    · simpa [integralGL_normValuationSubring_eq] using ha
-    · simpa [integralGL_normValuationSubring_eq] using hb
-  have hvU : ∀ u ∈ padicOpenSubgroup (n := n) p, π u v = v :=
+    · simpa [integralGL_valuationSubring_normedFieldValuation_eq] using ha
+    · simpa [integralGL_valuationSubring_normedFieldValuation_eq] using hb
+  have hvU : ∀ u ∈ GLPadicInt.openSubgroup (n := n) p, π u v = v :=
     fun u hu ↦ hv u (by simpa using hu)
-  have hvU' : ∀ u ∈ padicOpenSubgroup (n := n) p, π u v' = v' :=
+  have hvU' : ∀ u ∈ GLPadicInt.openSubgroup (n := n) p, π u v' = v' :=
     fun u hu ↦ hv' u (by simpa using hu)
   have hstar : padicHeckeFunction p ((by
-          rw [integralGL_normValuationSubring_eq]; exact hf :
+          rw [integralGL_valuationSubring_normedFieldValuation_eq]; exact hf :
           (integralGL (NormedField.valuation (K := ℚ_[p])).valuationSubring ℚ_[p]
             n).IsHeckeFunction f).heckeStar_integralGL
         (NormedField.valuation (K := ℚ_[p])).valuationSubring) =
       (⟨fun g ↦ (starRingEnd ℂ) (f g⁻¹), hfU.dual (starRingEnd ℂ)
         GeneralLinearGroup.inverseTranspose hτg⟩ :
-        ((padicOpenSubgroup (n := n) p : Subgroup (GL n ℚ_[p]))).HeckeFunctionAlgebra
+        ((GLPadicInt.openSubgroup (n := n) p : Subgroup (GL n ℚ_[p]))).HeckeFunctionAlgebra
           ℂ) := by
     ext g
     simp only [Subgroup.HeckeFunctionAlgebra.coe_mk,
       HeckeRing.GLn.heckeStar_apply, starRingEnd_apply]
   rw [hstar]
   exact hfU.integratedAction_adjoint_of_doubleCoset
-    (padicOpenSubgroup (n := n) p) (isCompact_padicOpenSubgroup p) μ hμ
+    (GLPadicInt.openSubgroup (n := n) p) (GLPadicInt.isCompact_openSubgroup p) μ hμ
     GeneralLinearGroup.inverseTranspose hτg B hvU hvU' hB
 
 /-- **Adjointness of convolution operators over `ℚ_[p]`, normalised measure.** The
@@ -147,18 +147,18 @@ theorem Subgroup.IsHeckeFunction.integratedAction_adjoint_padic_normalized
     (hv : ∀ k ∈ integralGL ℤ_[p] ℚ_[p] n, π k v = v)
     (hv' : ∀ k ∈ integralGL ℤ_[p] ℚ_[p] n, π k v' = v')
     (hB : ∀ (g : GL n ℚ_[p]) (x y : W), B (π g x) (π g y) = B x y) :
-    B ((TauCeti.HaarMeasureWithValues.normalized ℂ (padicOpenSubgroup (n := n) p)
-        (isCompact_padicOpenSubgroup p)
+    B ((TauCeti.HaarMeasureWithValues.normalized ℂ (GLPadicInt.openSubgroup (n := n) p)
+        (GLPadicInt.isCompact_openSubgroup p)
         (TauCeti.hasUnitProOrder_of_algebra ℚ)).integratedAction π
-        (Subgroup.HeckeFunctionAlgebra.toCompactlySupported (padicOpenSubgroup (n := n) p)
-          (isCompact_padicOpenSubgroup p) (padicHeckeFunction p hf)) v) v' =
-      B v ((TauCeti.HaarMeasureWithValues.normalized ℂ (padicOpenSubgroup (n := n) p)
-        (isCompact_padicOpenSubgroup p)
+        (Subgroup.HeckeFunctionAlgebra.toCompactlySupported (GLPadicInt.openSubgroup (n := n) p)
+          (GLPadicInt.isCompact_openSubgroup p) (padicHeckeFunction p hf)) v) v' =
+      B v ((TauCeti.HaarMeasureWithValues.normalized ℂ (GLPadicInt.openSubgroup (n := n) p)
+        (GLPadicInt.isCompact_openSubgroup p)
         (TauCeti.hasUnitProOrder_of_algebra ℚ)).integratedAction π
-        (Subgroup.HeckeFunctionAlgebra.toCompactlySupported (padicOpenSubgroup (n := n) p)
-          (isCompact_padicOpenSubgroup p)
+        (Subgroup.HeckeFunctionAlgebra.toCompactlySupported (GLPadicInt.openSubgroup (n := n) p)
+          (GLPadicInt.isCompact_openSubgroup p)
           (padicHeckeFunction p ((by
-              rw [integralGL_normValuationSubring_eq]; exact hf :
+              rw [integralGL_valuationSubring_normedFieldValuation_eq]; exact hf :
               (integralGL (NormedField.valuation (K := ℚ_[p])).valuationSubring ℚ_[p]
                 n).IsHeckeFunction f).heckeStar_integralGL
             (NormedField.valuation (K := ℚ_[p])).valuationSubring))) v') :=

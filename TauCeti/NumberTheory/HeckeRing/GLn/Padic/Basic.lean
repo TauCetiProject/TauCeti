@@ -56,18 +56,18 @@ every conjugate `g GL_n(ℤ_p) g⁻¹` contains the principal congruence subgrou
   over any coefficient semiring.
 * `HeckeRing.GLn.padicScalarElem`: the central coset `[K (p I) K]` in the integral local Hecke
   ring, over any coefficient semiring.
-* `HeckeRing.GLn.padicOpenSubgroup p`: the subgroup `GL_n(ℤ_p)` of `GL_n(ℚ_[p])`, packaged
-  as an open subgroup, and `HeckeRing.GLn.padicCompactOpenSubgroup p`: the same subgroup
+* `GLPadicInt.openSubgroup p`: the subgroup `GL_n(ℤ_p)` of `GL_n(ℚ_[p])`, packaged
+  as an open subgroup, and `GLPadicInt.compactOpenSubgroup p`: the same subgroup
   packaged as a compact open subgroup; both are defined in
   `TauCeti/NumberTheory/Padics/GeneralLinearGroup/Integral.lean`, next to
-  `TauCeti.GLPadicInt.isOpen` and `TauCeti.GLPadicInt.isCompact`. Membership in
-  `padicOpenSubgroup p` is membership in `integralGL ℤ_[p] ℚ_[p] n`
-  (`HeckeRing.GLn.mem_padicOpenSubgroup`), as is membership in
-  `padicCompactOpenSubgroup p` (`HeckeRing.GLn.mem_padicCompactOpenSubgroup`),
+  `GLPadicInt.isOpen` and `GLPadicInt.isCompact`. Membership in
+  `GLPadicInt.openSubgroup p` is membership in `integralGL ℤ_[p] ℚ_[p] n`
+  (`HeckeRing.GLn.mem_openSubgroup`), as is membership in
+  `GLPadicInt.compactOpenSubgroup p` (`HeckeRing.GLn.mem_compactOpenSubgroup`),
   and its underlying subgroup is
-  `integralGL ℤ_[p] ℚ_[p] n` (`HeckeRing.GLn.coe_padicOpenSubgroup`).
-* `HeckeRing.GLn.integralGL_normValuationSubring_eq`: the integral points at the norm
-  valuation subring of `ℚ_[p]` are the integral points at `ℤ_[p]`.
+  `integralGL ℤ_[p] ℚ_[p] n` (`HeckeRing.GLn.coe_openSubgroup`).
+* `HeckeRing.GLn.integralGL_valuationSubring_normedFieldValuation_eq`: the integral
+  points at the norm valuation subring of `ℚ_[p]` are the integral points at `ℤ_[p]`.
 
 ## Main results
 
@@ -368,34 +368,37 @@ universe u
 
 noncomputable section PadicInfrastructure
 
-/-- The subgroup underlying `padicOpenSubgroup p` is `integralGL ℤ_[p] ℚ_[p] n`. -/
+/-- The subgroup underlying `GLPadicInt.openSubgroup p` is `integralGL ℤ_[p] ℚ_[p] n`. -/
 @[simp]
-theorem coe_padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+theorem coe_openSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] :
-    (padicOpenSubgroup (n := n) p : Subgroup (GL n ℚ_[p])) = integralGL ℤ_[p] ℚ_[p] n :=
-  (toSubgroup_padicOpenSubgroup p).trans glPadicInt_eq_integralGL
+    (GLPadicInt.openSubgroup (n := n) p : Subgroup (GL n ℚ_[p])) =
+      integralGL ℤ_[p] ℚ_[p] n :=
+  (GLPadicInt.toSubgroup_openSubgroup p).trans glPadicInt_eq_integralGL
 
-/-- Membership in `padicOpenSubgroup p` is membership in `integralGL ℤ_[p] ℚ_[p] n`. -/
+/-- Membership in `GLPadicInt.openSubgroup p` is membership in `integralGL ℤ_[p] ℚ_[p] n`. -/
 @[simp]
-theorem mem_padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+theorem mem_openSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] {g : GL n ℚ_[p]} :
-    g ∈ padicOpenSubgroup (n := n) p ↔ g ∈ integralGL ℤ_[p] ℚ_[p] n := by
-  rw [← OpenSubgroup.mem_toSubgroup, coe_padicOpenSubgroup]
+    g ∈ GLPadicInt.openSubgroup (n := n) p ↔ g ∈ integralGL ℤ_[p] ℚ_[p] n := by
+  rw [← OpenSubgroup.mem_toSubgroup, coe_openSubgroup]
 
-/-- Membership in `padicCompactOpenSubgroup p` is membership in `integralGL ℤ_[p] ℚ_[p] n`. -/
+/-- Membership in `GLPadicInt.compactOpenSubgroup p` is membership in
+`integralGL ℤ_[p] ℚ_[p] n`. -/
 @[simp]
-theorem mem_padicCompactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+theorem mem_compactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] {g : GL n ℚ_[p]} :
-    g ∈ padicCompactOpenSubgroup (n := n) p ↔ g ∈ integralGL ℤ_[p] ℚ_[p] n := by
-  rw [← CompactOpenSubgroup.mem_toOpenSubgroup, toOpenSubgroup_padicCompactOpenSubgroup,
-    mem_padicOpenSubgroup]
+    g ∈ GLPadicInt.compactOpenSubgroup (n := n) p ↔ g ∈ integralGL ℤ_[p] ℚ_[p] n := by
+  rw [← CompactOpenSubgroup.mem_toOpenSubgroup, GLPadicInt.toOpenSubgroup_compactOpenSubgroup,
+    mem_openSubgroup]
 
 /-- The integral points of `GL n ℚ_[p]` at the norm valuation subring of `ℚ_[p]` are the
 integral points at `ℤ_[p]`. The two subgroups are definitionally equal: the carrier of the
 norm valuation subring is definitionally `ℤ_[p]`, so this is proved by `rfl`; the lemma
 exists so that transports between the two forms can cite the identification explicitly
 instead of relying on the definitional unfolding. -/
-theorem integralGL_normValuationSubring_eq {n : Type u} [Fintype n] [DecidableEq n] :
+theorem integralGL_valuationSubring_normedFieldValuation_eq {n : Type u} [Fintype n]
+    [DecidableEq n] :
     integralGL (NormedField.valuation (K := ℚ_[p])).valuationSubring ℚ_[p] n =
       integralGL ℤ_[p] ℚ_[p] n :=
   rfl
