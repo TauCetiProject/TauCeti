@@ -27,7 +27,8 @@ Let `F` be a finite field of odd characteristic, `χ` its quadratic character, r
 Grouping the terms of `S(c)` by `a = c x²`, which has `1 + χ(c a)` preimages `x`, turns the sum
 into `∑_a χ(c a) ψ(a)`, since `ψ` sums to zero. For `c ≠ 0`, multiplicativity of `χ` then gives
 `S(c) = χ(c) g(χ, ψ)` with the Gauss sum `g(χ, ψ)`. Thus `S(1) = g(χ, ψ)`, `S(c) = χ(c) S(1)`, and
-`S(1)² = χ(-1) q` with `q = #F`. The file also records `∑_a χ(a) ψ(a b) = χ(b) S(1)` for every `b`.
+`S(1)² = χ(-1) q` with `q = #F`. The file also records `∑_a χ(a) ψ(a b) = χ(b) S(1)` for every `b`,
+and that `g(χ, 1) = 0`.
 
 These identities, together with `∑_x χ(c - x²) = -χ(-1)` for `c ≠ 0`
 (`TauCeti.sum_quadraticChar_sub_sq`), are the inputs of Ghosh and Sarnak's point counts on
@@ -46,6 +47,7 @@ For canonical quadratic Gauss sums over `ℂ`, `TauCeti.gauss_quadraticChar_zmod
   characteristic.
 * `TauCeti.quadraticExpSum_one_sq`: `S(1)² = χ(-1) q`.
 * `TauCeti.sum_quadraticChar_mul_addChar_mul`: `∑_a χ(a) ψ(a b) = χ(b) S(1)`.
+* `TauCeti.gaussSum_quadraticChar_one_right`: `g(χ, 1) = 0`, with values in any commutative ring.
 * `TauCeti.gauss_quadraticChar_zmod`: evaluation of the canonical quadratic Gauss sum over `ZMod p`
   for an odd prime `p`.
 * `TauCeti.gauss_quadraticChar`: evaluation of the canonical quadratic Gauss sum over any finite
@@ -147,6 +149,14 @@ theorem sum_quadraticChar_mul_addChar_mul (hF : ringChar F ≠ 2) {ψ : AddChar 
   simp only [AddChar.mulShift_apply, MulChar.ringHomComp_apply, eq_intCast] at h
   rw [quadraticExpSum_one_eq_gaussSum hF hψ, ← h]
   simp_rw [mul_comm b]
+
+omit [IsDomain R] in
+/-- Over a finite field of odd characteristic, the Gauss sum of the quadratic character, read in
+any commutative ring `R`, with the trivial additive character vanishes. -/
+theorem gaussSum_quadraticChar_one_right (hF : ringChar F ≠ 2) :
+    gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) (1 : AddChar F R) = 0 := by
+  simp only [gaussSum, one_apply, mul_one, MulChar.ringHomComp_apply, eq_intCast]
+  rw [← Int.cast_sum, quadraticChar_sum_zero hF, Int.cast_zero]
 
 end QuadraticExpSum
 
