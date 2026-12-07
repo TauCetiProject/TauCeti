@@ -38,10 +38,6 @@ converging to `u` in `Lᵖ`. An `Lᵖ → L^{p'}` bound for `b T u - T (b u)` on
 extends it uniquely to a bounded operator from `Lᵖ` to `L^{p'}`
 (`ContinuousLinearMap.exists_continuousLinearMap_apply_ae_eq_smul_sub`).
 
-On a finite measure space and for `p ≤ q`, an operator on `Lᵖ` that is bounded in the `L^q` norm
-on `Lᵖ ∩ L^q` restricts to an operator on `L^q ⊆ Lᵖ` with the same bound
-(`ContinuousLinearMap.restrictExponent`).
-
 ## Bounds from simple functions
 
 A function `f ∈ Lʳ`, `r < ∞`, is the limit in `Lʳ` of simple functions `gₙ` with
@@ -385,56 +381,6 @@ theorem norm_strongTypeExtension_le {α β 𝕜 E F : Type*} [MeasurableSpace α
     exact C.property
 
 end LinearMap
-
-/-! ### Restricting an `Lᵖ` operator to `L^q`
-
-On a finite measure space and for `p ≤ q`, `L^q ⊆ Lᵖ`. An operator on `Lᵖ` with an `L^q` bound on
-`Lᵖ ∩ L^q` is then the strong-type map `LinearMap.strongTypeOnIntersection` read on all of `L^q`
-(`ContinuousLinearMap.restrictExponent`). -/
-
-namespace ContinuousLinearMap
-
-open MeasureTheory
-open scoped ENNReal NNReal
-
-variable {α 𝕜 F : Type*} [MeasurableSpace α] {ν : Measure α} [IsFiniteMeasure ν]
-  [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {p q : ℝ≥0∞}
-  [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-
-/-- **An `Lᵖ` operator bounded in the `L^q` norm, read on `L^q`.** For a finite measure `ν` and
-`p ≤ q`, an operator `T` on `Lᵖ(ν)` with `‖T f‖_q ≤ K ‖f‖_q` for every `f ∈ Lᵖ ∩ L^q` restricts to
-the operator `f ↦ T f` on `L^q(ν) ⊆ Lᵖ(ν)`, of norm at most `K`
-(`ContinuousLinearMap.norm_restrictExponent_le`). It agrees with `T` on common elements
-(`ContinuousLinearMap.coeFn_restrictExponent_ae_eq`). It is
-`LinearMap.strongTypeOnIntersection` precomposed with the inclusion of `L^q` into the
-intersection `L^q ∩ Lᵖ`. -/
-def restrictExponent (hpq : p ≤ q) (T : Lp F p ν →L[𝕜] Lp F p ν) {K : ℝ≥0}
-    (hT : ∀ f : Lp F p ν, MemLp f q ν → eLpNorm (T f) q ν ≤ K * eLpNorm f q ν) :
-    Lp F q ν →L[𝕜] Lp F q ν :=
-  (((T : Lp F p ν →ₗ[𝕜] Lp F p ν).strongTypeOnIntersection K hT) ∘ₗ
-    LinearMap.codRestrict (memLpSubmodule 𝕜 (E := F) (p := q) (μ := ν) p) LinearMap.id
-      fun g => (Lp.memLp g).mono_exponent hpq).mkContinuous K fun _ =>
-    LinearMap.norm_strongTypeOnIntersection_le _ K hT _
-
-/-- The restriction of `T` to `L^q` agrees with `T` on functions in both spaces. -/
-theorem coeFn_restrictExponent_ae_eq (hpq : p ≤ q) (T : Lp F p ν →L[𝕜] Lp F p ν) {K : ℝ≥0}
-    (hT : ∀ f : Lp F p ν, MemLp f q ν → eLpNorm (T f) q ν ≤ K * eLpNorm f q ν)
-    (f₀ : Lp F p ν) (f₁ : Lp F q ν) (h : ⇑f₀ =ᵐ[ν] ⇑f₁) :
-    ⇑(T f₀) =ᵐ[ν] ⇑(T.restrictExponent hpq hT f₁) := by
-  set g : memLpSubmodule 𝕜 (E := F) (p := q) (μ := ν) p :=
-    ⟨f₁, (Lp.memLp f₁).mono_exponent hpq⟩
-  have heq : memLpSubmodule.toLp g = f₀ := Lp.ext ((memLpSubmodule.toLp_ae g).trans h.symm)
-  have h1 := LinearMap.strongTypeOnIntersection_ae (T : Lp F p ν →ₗ[𝕜] Lp F p ν) K hT g
-  rw [heq] at h1
-  exact h1.symm
-
-/-- The restriction of `T` to `L^q` has norm at most the `L^q` bound `K`. -/
-theorem norm_restrictExponent_le (hpq : p ≤ q) (T : Lp F p ν →L[𝕜] Lp F p ν) {K : ℝ≥0}
-    (hT : ∀ f : Lp F p ν, MemLp f q ν → eLpNorm (T f) q ν ≤ K * eLpNorm f q ν) :
-    ‖T.restrictExponent hpq hT‖ ≤ K :=
-  LinearMap.mkContinuous_norm_le _ K.coe_nonneg _
-
-end ContinuousLinearMap
 
 /-! ### Extending an operator composed with multiplication
 

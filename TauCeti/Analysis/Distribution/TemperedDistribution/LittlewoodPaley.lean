@@ -154,6 +154,11 @@ blocks `Δⱼ u`.
   (`TemperedDistribution.exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le`), in particular the
   truncations `S_{N+1} = ∑_{j ≤ N} Δⱼ`
   (`TemperedDistribution.exists_littlewoodPaleyLowPass_succ_eq_and_norm_le`).
+* `SchwartzMap.littlewoodPaleyBlock` and `SchwartzMap.littlewoodPaleyLowPass`: the blocks `Δⱼ` and
+  truncations `Sⱼ` on Schwartz functions, which extend to the operators on tempered distributions
+  (`SchwartzMap.toTemperedDistributionCLM_littlewoodPaleyLowPass`), have spectra in balls
+  (`SchwartzMap.isVanishingOn_fourier_littlewoodPaleyLowPass`), and are bounded on `Lᵖ` uniformly
+  in `j` (`SchwartzMap.eLpNorm_littlewoodPaleyLowPass_le`).
 * `TemperedDistribution.littlewoodPaleyBlockLp` and
   `TemperedDistribution.toTemperedDistribution_littlewoodPaleyBlockLp`: the blocks as bounded
   operators on `Lᵖ`, `1 ≤ p ≤ ∞`.
@@ -1186,3 +1191,112 @@ end L2
 end Lp
 
 end TemperedDistribution
+
+namespace SchwartzMap
+
+open MeasureTheory
+open scoped ENNReal
+
+variable (F) in
+/-- The **Littlewood–Paley block** `Δⱼ f = 𝓕⁻ (ψⱼ • 𝓕 f)` of a Schwartz function, the Fourier
+multiplier by the `j`-th piece `ψⱼ` of the inhomogeneous Littlewood–Paley partition built from `φ`.
+On tempered distributions it is `TemperedDistribution.littlewoodPaleyBlock`
+(`SchwartzMap.toTemperedDistributionCLM_littlewoodPaleyBlock`). -/
+noncomputable def littlewoodPaleyBlock (φ : ContDiffBump (0 : E)) (j : ℕ) :
+    𝓢(E, F) →L[ℂ] 𝓢(E, F) :=
+  fourierMultiplierCLM F fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)
+
+variable (F) in
+/-- The **low-frequency truncation** `Sⱼ = ∑_{k < j} Δₖ` of Schwartz functions, the sum of the
+Littlewood–Paley blocks of index below `j`. On tempered distributions it is
+`TemperedDistribution.littlewoodPaleyLowPass`
+(`SchwartzMap.toTemperedDistributionCLM_littlewoodPaleyLowPass`). -/
+noncomputable def littlewoodPaleyLowPass (φ : ContDiffBump (0 : E)) (j : ℕ) :
+    𝓢(E, F) →L[ℂ] 𝓢(E, F) :=
+  ∑ k ∈ Finset.range j, littlewoodPaleyBlock F φ k
+
+variable (φ : ContDiffBump (0 : E))
+
+/-- Unfolding `SchwartzMap.littlewoodPaleyBlock`. -/
+theorem littlewoodPaleyBlock_eq_fourierMultiplierCLM (j : ℕ) :
+    littlewoodPaleyBlock F φ j =
+      fourierMultiplierCLM F (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) :=
+  (rfl)
+
+/-- Unfolding `SchwartzMap.littlewoodPaleyLowPass`. -/
+theorem littlewoodPaleyLowPass_def (j : ℕ) :
+    littlewoodPaleyLowPass F φ j = ∑ k ∈ Finset.range j, littlewoodPaleyBlock F φ k :=
+  (rfl)
+
+/-- `Sⱼ u` is the sum `∑_{k < j} Δₖ u` of the Littlewood–Paley blocks of `u`. -/
+theorem littlewoodPaleyLowPass_apply (j : ℕ) (u : 𝓢(E, F)) :
+    littlewoodPaleyLowPass F φ j u = ∑ k ∈ Finset.range j, littlewoodPaleyBlock F φ k u := by
+  rw [littlewoodPaleyLowPass_def, _root_.sum_apply]
+
+/-- `S₀ = 0`: the empty sum of blocks. -/
+@[simp]
+theorem littlewoodPaleyLowPass_zero : littlewoodPaleyLowPass F φ 0 = 0 := by
+  simp [littlewoodPaleyLowPass_def]
+
+/-- `S_{j+1} = Sⱼ + Δⱼ`. -/
+theorem littlewoodPaleyLowPass_succ (j : ℕ) :
+    littlewoodPaleyLowPass F φ (j + 1) =
+      littlewoodPaleyLowPass F φ j + littlewoodPaleyBlock F φ j := by
+  simp only [littlewoodPaleyLowPass_def, Finset.sum_range_succ]
+
+variable [CompleteSpace F]
+
+/-- The tempered distribution of the block `Δⱼ u` of a Schwartz function is the block of the
+tempered distribution of `u`. -/
+@[simp]
+theorem toTemperedDistributionCLM_littlewoodPaleyBlock (j : ℕ) (u : 𝓢(E, F)) :
+    (littlewoodPaleyBlock F φ j u : 𝓢'(E, F)) =
+      TemperedDistribution.littlewoodPaleyBlock F φ j (u : 𝓢'(E, F)) :=
+  (TemperedDistribution.littlewoodPaleyBlock_toTemperedDistributionCLM_eq φ j u).symm
+
+/-- The tempered distribution of the truncation `Sⱼ u` of a Schwartz function is the truncation of
+the tempered distribution of `u`. -/
+@[simp]
+theorem toTemperedDistributionCLM_littlewoodPaleyLowPass (j : ℕ) (u : 𝓢(E, F)) :
+    (littlewoodPaleyLowPass F φ j u : 𝓢'(E, F)) =
+      TemperedDistribution.littlewoodPaleyLowPass F φ j (u : 𝓢'(E, F)) := by
+  simp [littlewoodPaleyLowPass_apply, TemperedDistribution.littlewoodPaleyLowPass_apply]
+
+open Distribution in
+/-- **The spectrum of a block.** The Fourier transform of `Δⱼ u` vanishes outside the closed ball
+of radius `2^j φ.rOut`. -/
+theorem isVanishingOn_fourier_littlewoodPaleyBlock (j : ℕ) (u : 𝓢(E, F)) :
+    IsVanishingOn (𝓕 (littlewoodPaleyBlock F φ j u : 𝓢'(E, F)) : 𝓢'(E, F))
+      (Metric.closedBall 0 (2 ^ j * φ.rOut))ᶜ := by
+  rw [toTemperedDistributionCLM_littlewoodPaleyBlock]
+  exact TemperedDistribution.isVanishingOn_fourier_littlewoodPaleyBlock φ j _
+
+open Distribution in
+/-- **The spectrum of a truncation.** If `j ≤ n + 1`, the Fourier transform of `Sⱼ u` vanishes
+outside the closed ball of radius `2^n φ.rOut`. -/
+theorem isVanishingOn_fourier_littlewoodPaleyLowPass {j n : ℕ} (hjn : j ≤ n + 1) (u : 𝓢(E, F)) :
+    IsVanishingOn (𝓕 (littlewoodPaleyLowPass F φ j u : 𝓢'(E, F)) : 𝓢'(E, F))
+      (Metric.closedBall 0 (2 ^ n * φ.rOut))ᶜ := by
+  rw [toTemperedDistributionCLM_littlewoodPaleyLowPass,
+    TemperedDistribution.littlewoodPaleyLowPass_apply]
+  exact TemperedDistribution.isVanishingOn_fourier_sum_littlewoodPaleyBlock φ
+    (fun k hk ↦ by have := Finset.mem_range.1 hk; omega) _
+
+/-- **The truncations are bounded on `Lᵖ` uniformly in `j`.** For `1 ≤ p ≤ ∞`,
+`‖Sⱼ u‖_p ≤ ‖𝓕⁻ φ‖₁ ‖u‖_p`. -/
+theorem eLpNorm_littlewoodPaleyLowPass_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) (u : 𝓢(E, F)) :
+    eLpNorm (littlewoodPaleyLowPass F φ j u) p volume ≤
+      ENNReal.ofReal (∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖) * eLpNorm u p volume := by
+  rcases j with _ | N
+  · simp
+  obtain ⟨g, hg, hgn⟩ :=
+    TemperedDistribution.exists_littlewoodPaleyLowPass_succ_eq_and_norm_le φ N (u.toLp p volume)
+  rw [Lp.toTemperedDistribution_toLp_eq, ← toTemperedDistributionCLM_littlewoodPaleyLowPass,
+    ← Lp.toTemperedDistribution_toLp_eq (p := p) (μ := volume)] at hg
+  rw [← Lp.toTemperedDistribution_injective hg, norm_toLp, norm_toLp] at hgn
+  rw [← ENNReal.ofReal_toReal (eLpNorm_lt_top _ p volume).ne,
+    ← ENNReal.ofReal_toReal (eLpNorm_lt_top u p volume).ne,
+    ← ENNReal.ofReal_mul (integral_nonneg fun _ ↦ norm_nonneg _)]
+  exact ENNReal.ofReal_le_ofReal hgn
+
+end SchwartzMap

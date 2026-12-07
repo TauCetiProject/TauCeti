@@ -16,7 +16,10 @@ translated Weierstrass coordinates
   `x(z) = ℘(z + t) - ℘(t)` (`PeriodPair.translatedX`),
   `y(z) = (℘'(z + t) - a₁ x(z)) / 2` (`PeriodPair.translatedY`),
 
-and proves the differential relation `x'(z) = 2 y(z) + a₁ x(z)` off `z + t ∈ Λ`.
+and proves their basic properties: periodicity, basepoint values, parity/reflection identities at a
+half-period `2 * t ∈ Λ`, analyticity off `-t + Λ`, the differential relation
+`x'(z) = 2 y(z) + a₁ x(z)` for `z + t ∉ Λ`, and (at a half-period `2 * t ∈ Λ`, for
+`z + t, w + t ∉ Λ`) value separation `x(z) = x(w) ↔ z - w ∈ Λ ∨ z + w ∈ Λ`.
 
 ## Main definitions
 
@@ -25,8 +28,33 @@ and proves the differential relation `x'(z) = 2 y(z) + a₁ x(z)` off `z + t ∈
 
 ## Main results
 
-* `PeriodPair.hasDerivAt_translatedX`, `PeriodPair.deriv_translatedX`: `x'(z) = 2 y(z) + a₁ x(z)`
-  for `z + t ∉ Λ`.
+* `PeriodPair.translatedX_zero`, `PeriodPair.translatedY_zero`: `x(0) = 0` and (for `2 * t ∈ Λ`)
+  `y(0) = 0`.
+* `PeriodPair.isOpen_setOf_add_notMem_lattice`: the domain `{w | w + t ∉ Λ}` is open.
+* `PeriodPair.translatedX_add_coe`, `PeriodPair.translatedY_add_coe`: `Λ`-periodicity of `x` and
+  `y`.
+* `PeriodPair.weierstrassP_neg_add_of_two_mul_mem`,
+  `PeriodPair.derivWeierstrassP_neg_add_of_two_mul_mem`: for `2 * t ∈ Λ`, `℘(-z + t) = ℘(z + t)`
+  and `℘'(-z + t) = -℘'(z + t)`.
+* `PeriodPair.translatedX_neg`, `PeriodPair.translatedY_add_translatedY_neg`,
+  `PeriodPair.translatedY_sub_translatedY_neg`: for `2 * t ∈ Λ`, `x(-z) = x(z)`,
+  `y(z) + y(-z) = -a₁ x(z)`, and (for `z + t ∉ Λ`) `y(z) - y(-z) = x'(z)`.
+* `PeriodPair.analyticAt_translatedX`, `PeriodPair.analyticAt_translatedY`: analyticity off
+  `-t + Λ`.
+* `PeriodPair.hasDerivAt_translatedX`, `PeriodPair.deriv_translatedX`,
+  `PeriodPair.deriv_translatedX_zero`: `x'(z) = 2 y(z) + a₁ x(z)` for `z + t ∉ Λ`, and
+  `x'(0) = 0` when `t ∉ Λ` and `2 * t ∈ Λ`.
+* `PeriodPair.translatedX_eq_translatedX_iff`, `PeriodPair.translatedX_eq_zero_iff`: value
+  separation and zero set of `x` at a half-period `2 * t ∈ Λ` off `-t + Λ`.
+
+## Provenance
+
+Parity and reflection identities adapted from `New.CMLattice.translatedX_neg` and
+`New.CMLattice.translatedY_sub_translatedY_neg` in
+`grh/src/Lib/CM/Integrality/IntegralSections.lean` and
+`grh/src/Lib/CM/FormalGroup/IntegralParameter.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC), generalized from `CMLattice d` to an arbitrary `PeriodPair`.
 -/
 
 public section
@@ -66,5 +94,104 @@ theorem hasDerivAt_translatedX (L : PeriodPair) {t z : ℂ} (a₁ : ℂ) (hzt : 
 theorem deriv_translatedX (L : PeriodPair) {t z : ℂ} (a₁ : ℂ) (hzt : z + t ∉ L.lattice) :
     deriv (L.translatedX t) z = 2 * L.translatedY t a₁ z + a₁ * L.translatedX t z :=
   (L.hasDerivAt_translatedX a₁ hzt).deriv
+
+/-- `L.translatedX t` vanishes at `0`. -/
+theorem translatedX_zero (L : PeriodPair) (t : ℂ) : L.translatedX t 0 = 0 := by
+  simp
+
+/-- `L.translatedX t` is periodic with respect to `L.lattice`. -/
+theorem translatedX_add_coe (L : PeriodPair) (t z : ℂ) (l : L.lattice) :
+    L.translatedX t (z + l) = L.translatedX t z := by
+  rw [translatedX_apply, translatedX_apply, add_right_comm, L.weierstrassP_add_coe]
+
+/-- `L.translatedY t a₁` is periodic with respect to `L.lattice`. -/
+theorem translatedY_add_coe (L : PeriodPair) (t a₁ z : ℂ) (l : L.lattice) :
+    L.translatedY t a₁ (z + l) = L.translatedY t a₁ z := by
+  rw [translatedY_apply, translatedY_apply, add_right_comm, L.derivWeierstrassP_add_coe,
+    L.translatedX_add_coe]
+
+/-- At a half-period `2 * t ∈ Λ`, `℘(-z + t) = ℘(z + t)`. -/
+theorem weierstrassP_neg_add_of_two_mul_mem (L : PeriodPair) {t : ℂ}
+    (h2t : 2 * t ∈ L.lattice) (z : ℂ) : ℘[L] (-z + t) = ℘[L] (z + t) := by
+  rw [show -z + t = -(z + t) + (⟨2 * t, h2t⟩ : L.lattice) by ring,
+    L.weierstrassP_add_coe, L.weierstrassP_neg]
+
+/-- At a half-period `2 * t ∈ Λ`, `℘'(-z + t) = -℘'(z + t)`. -/
+theorem derivWeierstrassP_neg_add_of_two_mul_mem (L : PeriodPair) {t : ℂ}
+    (h2t : 2 * t ∈ L.lattice) (z : ℂ) : ℘'[L] (-z + t) = -℘'[L] (z + t) := by
+  rw [show -z + t = -(z + t) + (⟨2 * t, h2t⟩ : L.lattice) by ring,
+    L.derivWeierstrassP_add_coe, L.derivWeierstrassP_neg]
+
+/-- At a half-period `2 * t ∈ Λ`, `L.translatedX t` is an even function. -/
+theorem translatedX_neg (L : PeriodPair) {t : ℂ} (h2t : 2 * t ∈ L.lattice) (z : ℂ) :
+    L.translatedX t (-z) = L.translatedX t z := by
+  rw [translatedX_apply, translatedX_apply, L.weierstrassP_neg_add_of_two_mul_mem h2t]
+
+/-- At a half-period `2 * t ∈ Λ`, `y(z) + y(-z) = -a₁ x(z)`. -/
+theorem translatedY_add_translatedY_neg (L : PeriodPair) {t : ℂ} (a₁ : ℂ)
+    (h2t : 2 * t ∈ L.lattice) (z : ℂ) :
+    L.translatedY t a₁ z + L.translatedY t a₁ (-z) = -a₁ * L.translatedX t z := by
+  rw [translatedY_apply, translatedY_apply, L.translatedX_neg h2t,
+    L.derivWeierstrassP_neg_add_of_two_mul_mem h2t]
+  ring
+
+/-- At a half-period `2 * t ∈ Λ`, `L.translatedY t a₁` vanishes at `0`. -/
+theorem translatedY_zero (L : PeriodPair) {t : ℂ} (a₁ : ℂ) (h2t : 2 * t ∈ L.lattice) :
+    L.translatedY t a₁ 0 = 0 := by
+  have h := L.translatedY_add_translatedY_neg a₁ h2t 0
+  rw [neg_zero, L.translatedX_zero] at h
+  linear_combination h / 2
+
+/-- At a half-period `2 * t ∈ Λ` and `z + t ∉ Λ`, `y(z) - y(-z) = x'(z)`. -/
+theorem translatedY_sub_translatedY_neg (L : PeriodPair) {t z : ℂ} (a₁ : ℂ)
+    (h2t : 2 * t ∈ L.lattice) (hzt : z + t ∉ L.lattice) :
+    L.translatedY t a₁ z - L.translatedY t a₁ (-z) = deriv (L.translatedX t) z := by
+  rw [L.deriv_translatedX a₁ hzt]
+  linear_combination -L.translatedY_add_translatedY_neg a₁ h2t z
+
+/-- The set of points `w` with `w + t ∉ Λ`, where the translated coordinates are analytic, is
+open. -/
+theorem isOpen_setOf_add_notMem_lattice (L : PeriodPair) (t : ℂ) :
+    IsOpen {w : ℂ | w + t ∉ L.lattice} :=
+  L.isClosed_lattice.isOpen_compl.preimage (continuous_id.add continuous_const)
+
+/-- `L.translatedX t` is analytic at every `z` with `z + t ∉ Λ`. -/
+theorem analyticAt_translatedX (L : PeriodPair) {t z : ℂ} (hzt : z + t ∉ L.lattice) :
+    AnalyticAt ℂ (L.translatedX t) z := by
+  have hadd : AnalyticAt ℂ (fun w ↦ w + t) z := analyticAt_id.add analyticAt_const
+  exact (AnalyticAt.comp (f := fun w ↦ w + t) (L.analyticOnNhd_weierstrassP (z + t) hzt) hadd).sub
+    analyticAt_const
+
+/-- `L.translatedY t a₁` is analytic at every `z` with `z + t ∉ Λ`. -/
+theorem analyticAt_translatedY (L : PeriodPair) {t z : ℂ} (a₁ : ℂ) (hzt : z + t ∉ L.lattice) :
+    AnalyticAt ℂ (L.translatedY t a₁) z := by
+  have hadd : AnalyticAt ℂ (fun w ↦ w + t) z := analyticAt_id.add analyticAt_const
+  have h1 : AnalyticAt ℂ (fun w ↦ ℘'[L] (w + t)) z :=
+    AnalyticAt.comp (f := fun w ↦ w + t) (L.analyticOnNhd_derivWeierstrassP (z + t) hzt) hadd
+  exact (h1.sub (analyticAt_const.mul (L.analyticAt_translatedX hzt))).div_const
+
+/-- For a point `t` of exact order two (`t ∉ Λ`, `2 * t ∈ Λ`), `deriv (L.translatedX t) 0 = 0`. -/
+theorem deriv_translatedX_zero (L : PeriodPair) {t : ℂ} (ht : t ∉ L.lattice)
+    (h2t : 2 * t ∈ L.lattice) : deriv (L.translatedX t) 0 = 0 := by
+  rw [L.deriv_translatedX 0 (by simpa using ht), L.translatedY_zero 0 h2t]
+  ring
+
+/-- At a half-period `2 * t ∈ Λ`, `x(z) = x(w)` holds off `-t + Λ` if and only if
+`z - w ∈ Λ` or `z + w ∈ Λ`. -/
+theorem translatedX_eq_translatedX_iff (L : PeriodPair) {t z w : ℂ} (h2t : 2 * t ∈ L.lattice)
+    (hz : z + t ∉ L.lattice) (hw : w + t ∉ L.lattice) :
+    L.translatedX t z = L.translatedX t w ↔ z - w ∈ L.lattice ∨ z + w ∈ L.lattice := by
+  rw [translatedX_apply, translatedX_apply, sub_left_inj, L.weierstrassP_eq_weierstrassP_iff hz hw]
+  have hsub : z + t - (w + t) = z - w := by ring
+  have hadd : z + t + (w + t) = (z + w) + 2 * t := by ring
+  rw [hsub, hadd, L.lattice.add_mem_iff_left h2t]
+
+/-- For a point `t` of exact order two (`t ∉ Λ`, `2 * t ∈ Λ`), `x(z) = 0` holds off `-t + Λ` if
+and only if `z ∈ Λ`. -/
+theorem translatedX_eq_zero_iff (L : PeriodPair) {t z : ℂ} (ht : t ∉ L.lattice)
+    (h2t : 2 * t ∈ L.lattice) (hz : z + t ∉ L.lattice) :
+    L.translatedX t z = 0 ↔ z ∈ L.lattice := by
+  rw [← L.translatedX_zero t, L.translatedX_eq_translatedX_iff h2t hz (by simpa using ht)]
+  simp
 
 end PeriodPair

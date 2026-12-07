@@ -6,11 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.ToLp
-public import TauCeti.MeasureTheory.Function.Lp.Complexification
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
-import TauCeti.Data.ENNReal.InterpolatedExponent
-import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
@@ -45,18 +41,6 @@ and suppose `p, q < ∞` and that `ν` is σ-finite. The **Riesz–Thorin theore
 The endpoint exponents may be infinite; only the interpolated exponents `p` and `q` must be
 finite. The scalar form of the theorem for operators defined on simple functions, which allows
 `q = ∞` as well, is `TauCeti.eLpNorm_le_rpow_mul_rpow_mul_eLpNorm`.
-
-## Real operators
-
-For a real Hilbert space `X` and real operators `T₀ : L²(μ; X) → L²(ν; X)` and
-`T₁ : L^{p₁}(μ; X) → L^{q₁}(ν; X)` that agree on common elements, the theorem applied to their
-complexifications `T (re f) + i T (im f)`, with values in the `L²` complexification of `X`, gives
-`‖T₀ f‖_q ≤ ‖T₀‖ ^ (1 - θ) (2 ‖T₁‖) ^ θ ‖f‖_p` for `f ∈ L² ∩ Lᵖ`
-(`ContinuousLinearMap.memLp_and_eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm`). Complexification
-costs nothing on `L²`, a Hilbert space, and at most a factor `2` elsewhere, so the constant tends
-to `‖T₀‖` as `θ → 0`. On a finite measure space, an operator on `L²` that is bounded in the `Lˢ`
-norm on `L² ∩ Lˢ`, `s ≥ 2`, needs no second operator
-(`ContinuousLinearMap.memLp_and_eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm_of_isFiniteMeasure`).
 
 ## The argument
 
@@ -219,102 +203,3 @@ theorem eq_lebesgueMap_of_snd {S : Lp E p μ →L[ℂ] Lp F q ν}
       (coeFn_lebesgueMap_of_ae_eq_snd T₀ T₁ h hθ hp hp_top hq hq_top hf.coeFn_toLp.symm).symm)
 
 end TauCeti.CompatibleCouple
-
-namespace ContinuousLinearMap
-
-open TauCeti WithLp
-
-variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
-  {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
-  {p₁ q₁ p q : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ q₁)]
-
-/-- **The Riesz–Thorin theorem for a real operator on `L²`.** Let `X` be a real Hilbert space, let
-`T₀ : L²(μ; X) → L²(ν; X)` and `T₁ : L^{p₁}(μ; X) → L^{q₁}(ν; X)` be bounded real operators that
-agree on common elements, and let `0 < θ < 1`, `1 / p = (1 - θ) / 2 + θ / p₁` and
-`1 / q = (1 - θ) / 2 + θ / q₁`. Then `T₀` maps `L² ∩ Lᵖ` into `L^q`, with
-
-`‖T₀ f‖_q ≤ ‖T₀‖ ^ (1 - θ) (2 ‖T₁‖) ^ θ ‖f‖_p`.
-
-The constant tends to `‖T₀‖` as `θ → 0`, as perturbation arguments around an `L²` contraction
-need. -/
-theorem memLp_and_eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm [CompleteSpace X] [SigmaFinite ν]
-    (T₀ : Lp X 2 μ →L[ℝ] Lp X 2 ν) (T₁ : Lp X p₁ μ →L[ℝ] Lp X q₁ ν)
-    (h : ∀ (f₀ : Lp X 2 μ) (f₁ : Lp X p₁ μ), ⇑f₀ =ᵐ[μ] ⇑f₁ → ⇑(T₀ f₀) =ᵐ[ν] ⇑(T₁ f₁))
-    {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
-    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
-    (f : Lp X 2 μ) (hf : MemLp f p μ) :
-    MemLp (T₀ f) q ν ∧
-      eLpNorm (T₀ f) q ν ≤ ENNReal.ofReal (‖T₀‖ ^ (1 - θ) * (2 * ‖T₁‖) ^ θ) * eLpNorm f p μ := by
-  have hp1 : Fact (1 ≤ p) := ⟨one_le_of_inv_eq one_le_two Fact.out (Ioo_subset_Icc_self hθ) hp⟩
-  have hq1 : Fact (1 ≤ q) := ⟨one_le_of_inv_eq one_le_two Fact.out (Ioo_subset_Icc_self hθ) hq⟩
-  have hp_top : p ≠ ∞ := fun h => ENNReal.ofNat_ne_top ((eq_top_iff_of_inv_eq hθ hp).1 h).1
-  have hq_top : q ≠ ∞ := fun h => ENNReal.ofNat_ne_top ((eq_top_iff_of_inv_eq hθ hq).1 h).1
-  -- The factor `2` at the second endpoint is the cost of complexifying `T₁`; the first endpoint is
-  -- a Hilbert space, where complexification costs nothing.
-  -- The Riesz–Thorin operator `R` of the complexifications `A` and `B` of `T₀` and `T₁`. The
-  -- complexifications are named first, so that elaboration fixes the exponents `2, p₁, q₁`.
-  let A := complexifyLp T₀
-  let B := complexifyLp T₁
-  have hc := coeFn_complexifyLp_ae_eq T₀ T₁ h
-  let R := CompatibleCouple.lebesgueMap A B hc hθ hp hp_top hq hq_top
-  have hfc : MemLp (fun x => (complexificationOfRealₗᵢ X).toContinuousLinearMap (f x)) p μ :=
-    hf.of_le ((complexificationOfRealₗᵢ X).continuous.comp_aestronglyMeasurable
-      hf.aestronglyMeasurable)
-      (Filter.Eventually.of_forall fun x => ((complexificationOfRealₗᵢ X).norm_map _).le)
-  have hae : ⇑(hfc.toLp _) =ᵐ[μ]
-      ⇑((complexificationOfRealₗᵢ X).toContinuousLinearMap.compLpL 2 μ f) :=
-    hfc.coeFn_toLp.trans ((complexificationOfRealₗᵢ X).toContinuousLinearMap.coeFn_compLpL f).symm
-  -- On real data, `R` is the complexification of `T₀ f`.
-  have hR : ⇑(R (hfc.toLp _)) =ᵐ[ν]
-      fun x => (complexificationOfRealₗᵢ X).toContinuousLinearMap (T₀ f x) := by
-    filter_upwards [CompatibleCouple.coeFn_lebesgueMap_of_ae_eq_fst A B hc hθ hp hp_top hq hq_top
-      hae, coeFn_complexifyLp T₀ ((complexificationOfRealₗᵢ X).toContinuousLinearMap.compLpL 2 μ f),
-      Lp.coeFn_zero X 2 ν] with x h1 h2 h3
-    rw [h1, h2, compLpL_complexificationReCLM_compLpL_complexificationOfReal,
-      compLpL_complexificationImCLM_compLpL_complexificationOfReal, map_zero, h3]
-    simp
-  have hmem : MemLp (T₀ f) q ν :=
-    ((Lp.memLp (R (hfc.toLp _))).ae_eq hR).of_le (Lp.aestronglyMeasurable _)
-      (Filter.Eventually.of_forall fun x => ((complexificationOfRealₗᵢ X).norm_map _).ge)
-  refine ⟨hmem, ?_⟩
-  have hnorm : ‖R (hfc.toLp _)‖ ≤ ‖T₀‖ ^ (1 - θ) * (2 * ‖T₁‖) ^ θ * ‖hfc.toLp _‖ :=
-    CompatibleCouple.norm_lebesgueMap_le A B hc hθ hp hp_top hq hq_top (norm_nonneg T₀)
-      (by positivity) (norm_complexifyLp_apply_le T₀)
-      (fun f => ((complexifyLp T₁).le_opNorm f).trans
-        (mul_le_mul_of_nonneg_right (norm_complexifyLp_le T₁) (norm_nonneg f))) (hfc.toLp _)
-  have h1 : eLpNorm (T₀ f) q ν = ‖R (hfc.toLp _)‖ₑ := by
-    rw [Lp.eNorm_def, eLpNorm_congr_ae hR,
-      eLpNorm_complexificationOfReal_comp (Lp.aestronglyMeasurable (T₀ f))]
-  have h2 : ‖hfc.toLp _‖ₑ = eLpNorm f p μ := by
-    rw [Lp.eNorm_def, eLpNorm_congr_ae hfc.coeFn_toLp,
-      eLpNorm_complexificationOfReal_comp hf.aestronglyMeasurable]
-  rw [h1, ← h2, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (by positivity)]
-  exact ENNReal.ofReal_le_ofReal hnorm
-
-/-- **The Riesz–Thorin theorem for an `L²` operator on a finite measure space.** Let `μ` be a
-finite measure, `X` a real Hilbert space and `T` a bounded real operator on `L²(μ; X)` that is
-also bounded in the `Lˢ` norm on `L² ∩ Lˢ` for some `s ≥ 2`, with `‖T f‖_s ≤ K ‖f‖_s`. Then for
-`0 < θ < 1` and `1 / q = (1 - θ) / 2 + θ / s`, the operator `T` maps `L² ∩ L^q` into `L^q`, with
-
-`‖T f‖_q ≤ ‖T‖ ^ (1 - θ) (2 K) ^ θ ‖f‖_q`.
-
-For an `L²` contraction the constant `(2 K) ^ θ` tends to `1` as `q → 2`. -/
-theorem memLp_and_eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm_of_isFiniteMeasure
-    [CompleteSpace X] [IsFiniteMeasure μ] (T : Lp X 2 μ →L[ℝ] Lp X 2 μ) {s : ℝ≥0∞} (hs : 2 ≤ s)
-    {K : NNReal}
-    (hT : ∀ f : Lp X 2 μ, MemLp f s μ → eLpNorm (T f) s μ ≤ K * eLpNorm f s μ)
-    {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1)
-    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * s⁻¹)
-    (f : Lp X 2 μ) (hf : MemLp f q μ) :
-    MemLp (T f) q μ ∧
-      eLpNorm (T f) q μ ≤ ENNReal.ofReal (‖T‖ ^ (1 - θ) * (2 * K) ^ θ) * eLpNorm f q μ := by
-  have hs1 : Fact (1 ≤ s) := ⟨one_le_two.trans hs⟩
-  obtain ⟨hm, hle⟩ := memLp_and_eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm T
-    (T.restrictExponent hs hT) (T.coeFn_restrictExponent_ae_eq hs hT) hθ hq hq f hf
-  refine ⟨hm, hle.trans (mul_le_mul_left (ENNReal.ofReal_le_ofReal ?_) _)⟩
-  gcongr
-  · exact hθ.1.le
-  · exact T.norm_restrictExponent_le hs hT
-
-end ContinuousLinearMap

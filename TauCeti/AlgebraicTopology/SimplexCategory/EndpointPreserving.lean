@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
 public import Mathlib.CategoryTheory.Widesubcategory
+public import TauCeti.AlgebraicTopology.SimplexCategory.Basic
 
 /-!
 # Endpoint-preserving maps in the simplex category
@@ -127,23 +128,22 @@ instance : preservesEndpoints.HasOfPostcompProperty
 
 /-! ### Faces and degeneracies -/
 
-lemma toOrderHom_δ_apply {n : ℕ} (i : Fin (n + 2)) (j : Fin (n + 1)) :
-    (δ i).toOrderHom j = i.succAbove j := rfl
-
-lemma toOrderHom_σ_apply {n : ℕ} (i : Fin (n + 1)) (j : Fin (n + 2)) :
-    (σ i).toOrderHom j = i.predAbove j := rfl
-
 lemma preservesBot_σ {n : ℕ} (i : Fin (n + 1)) : preservesBot (σ i) := by
-  simp [preservesBot_iff, toOrderHom_σ_apply]
+  simp [preservesBot_iff]
 
 lemma preservesTop_σ {n : ℕ} (i : Fin (n + 1)) : preservesTop (σ i) := by
-  simp [preservesTop_iff, toOrderHom_σ_apply]
+  rw [preservesTop_iff]
+  -- Extended rewriting sees the concrete-category coercion through toOrderHom.
+  erw [σ_apply]
+  simp
 
 lemma preservesEndpoints_σ {n : ℕ} (i : Fin (n + 1)) : preservesEndpoints (σ i) :=
   ⟨preservesBot_σ i, preservesTop_σ i⟩
 
 lemma preservesBot_δ_iff {n : ℕ} (i : Fin (n + 2)) : preservesBot (δ i) ↔ i ≠ 0 := by
-  rw [preservesBot_iff, toOrderHom_δ_apply]
+  rw [preservesBot_iff]
+  -- Extended rewriting sees the concrete-category coercion through toOrderHom.
+  erw [δ_apply]
   constructor
   · rintro h rfl
     simp at h
@@ -153,7 +153,8 @@ lemma preservesBot_δ_iff {n : ℕ} (i : Fin (n + 2)) : preservesBot (δ i) ↔ 
 lemma preservesTop_δ_iff {n : ℕ} (i : Fin (n + 2)) :
     preservesTop (δ i) ↔ i ≠ Fin.last _ := by
   rw [preservesTop_iff]
-  simp only [toOrderHom_δ_apply, len_mk]
+  -- Extended rewriting sees the concrete-category coercion through toOrderHom.
+  erw [δ_apply]
   constructor
   · rintro h rfl
     simp at h

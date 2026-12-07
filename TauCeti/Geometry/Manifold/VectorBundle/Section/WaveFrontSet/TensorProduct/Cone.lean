@@ -50,6 +50,8 @@ If `Γ₁` and `Γ₂` are closed in the complements of the zero sections, so is
 * `TauCeti.BundleDistribution.tensorCone`: the cone `Γ₁ ⊠ Γ₂`, with `mem_tensorCone`,
   `tensorCone_mono`, and the cone properties `ne_zero_of_mem_tensorCone` and
   `smul_mem_tensorCone`.
+* `TauCeti.BundleDistribution.comp_mfderiv_diagonalWithLp_ne_zero_of_mem_tensorCone`: the tensor
+  cone of two sets of covectors with no opposite covectors misses the normal set of the diagonal.
 * `TauCeti.BundleDistribution.readCovector_prodWithLp`: covectors read in a preferred chart of
   `M × N`.
 * `TauCeti.BundleDistribution.chartCone_tensorCone`: the reading of `Γ₁ ⊠ Γ₂` in a chart is the
@@ -133,6 +135,49 @@ theorem smul_mem_tensorCone
     h₂ ▸ smul_eq_zero_or_mem hcone₂ hη ht⟩
 
 end Cone
+
+/-! ### The tensor cone over the diagonal -/
+
+section Diagonal
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {Γ₁ Γ₂ : Set (CotangentBundle I M)}
+
+/-- **The tensor cone meets the normal set of the diagonal only at opposite covectors.** Let
+`Γ₁` and `Γ₂` be sets of covectors of `M` with no opposite covectors: if `(x, ξ) ∈ Γ₁` then
+`(x, -ξ) ∉ Γ₂`. Then no covector `ζ` of the tensor cone `Γ₁ ⊠ Γ₂` at a point `(x, x)` of the
+diagonal satisfies `ζ ∘ D Δ(x) = 0`. Indeed `ζ ∘ D Δ(x)` is the sum `ζ ∘ ι₁ + ζ ∘ ι₂` of the
+restrictions of `ζ` to the two factors, so it vanishes only if `ζ ∘ ι₂ = -(ζ ∘ ι₁)`, and then both
+restrictions are nonzero since `ζ` is. -/
+theorem comp_mfderiv_diagonalWithLp_ne_zero_of_mem_tensorCone
+    (h : ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), TotalSpace.mk x ξ ∈ Γ₁ →
+      TotalSpace.mk x (-ξ) ∉ Γ₂) :
+    ∀ p ∈ tensorCone Γ₁ Γ₂, ∀ x, diagonalWithLp I M x = p.proj →
+      p.snd ∘L mfderiv I (I.prodWithLp I) (diagonalWithLp I M) x ≠ 0 := by
+  rintro ⟨q, ζ⟩ hp x rfl hζ
+  obtain ⟨hζ0, h₁, h₂⟩ := mem_tensorCone.1 hp
+  -- `ζ` is a linear form on `WithLp 2 (E × E)`, the tangent space at `(x, x)` for the Euclidean
+  -- product model; `ζ'` is `ζ` with this domain.
+  let ζ' : WithLp 2 (E × E) →L[ℝ] ℝ := ζ
+  have hsplit (a b : E) : ζ' (toLp 2 (a, b)) = ζ' (inlL2 ℝ E E a) + ζ' (inrL2 ℝ E E b) := by
+    simp [← map_add, ← toLp_add]
+  -- `ζ ∘ D Δ(x)` is the sum of the restrictions of `ζ` to the two factors.
+  have hdiag (v : E) : ζ' (inlL2 ℝ E E v) + ζ' (inrL2 ℝ E E v) = 0 :=
+    (hsplit v v).symm.trans ((congrArg ζ' (mfderiv_diagonalWithLp_apply (I := I) x v)).symm.trans
+      (DFunLike.congr_fun hζ v))
+  have hsum : ζ ∘L inrL2 ℝ E E = -(ζ ∘L inlL2 ℝ E E) :=
+    ContinuousLinearMap.ext fun v ↦ eq_neg_of_add_eq_zero_right (hdiag v)
+  -- Both restrictions are nonzero, since `ζ` is.
+  have hl : ζ ∘L inlL2 ℝ E E ≠ 0 := fun hl ↦ hζ0 (ContinuousLinearMap.ext_inlL2_inrL2 (f := ζ')
+    (g := 0) (hl.trans (ContinuousLinearMap.zero_comp _).symm)
+    ((hsum.trans (neg_eq_zero.2 hl)).trans (ContinuousLinearMap.zero_comp _).symm))
+  have hr : ζ ∘L inrL2 ℝ E E ≠ 0 := by
+    rw [hsum]
+    exact neg_ne_zero.2 hl
+  exact h x _ (h₁.resolve_left hl) (hsum ▸ h₂.resolve_left hr)
+
+end Diagonal
 
 variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]

@@ -22,6 +22,7 @@ import TauCeti.LinearAlgebra.Determinant.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Topology.DiscreteSubset
+import TauCeti.Geometry.Manifold.ExtChartAt.PuncturedNhds
 
 /-!
 # Nondegenerate fixed points of maps of manifolds
@@ -161,6 +162,9 @@ with algebraic multiplicity. At a nondegenerate fixed point it is `(-1) ^ i₊`
   space, `det (1 - df_x) ≠ 0` at a nondegenerate fixed point `x`.
 * `TauCeti.isNondegenerateFixedPt_iff_det_id_sub_ne_zero`: in finite dimensions, a fixed point at
   which `f` is differentiable is nondegenerate exactly when `det (1 - df_x) ≠ 0`.
+* `TauCeti.IsNondegenerateUpToPeriod.det_id_sub_fixedPointDerivative_iterate_ne_zero`: so a map
+  nondegenerate up to period `N` has `det (1 - d(f^[k])_x) ≠ 0` at every periodic point `x` of
+  positive period `k ≤ N`.
 * `TauCeti.isNondegenerateFixedPt_iterate_apply_iterate_iff`: in finite dimensions, the points of
   a periodic orbit of period `n` are all nondegenerate fixed points of `f^[n]` or none is.
 * `TauCeti.det_id_sub_fderivWithin_extChartAt_comp_extChartAt_symm`: `det (1 - df_x)` at a fixed
@@ -323,12 +327,8 @@ theorem eventually_not_isFixedPt (h : IsNondegenerateFixedPt I f x) :
   -- The chart sends points `y ≠ x` near `x` to points `≠ φ x` of `range I`.
   have hsource : (extChartAt I x).source ∈ 𝓝[≠] x :=
     mem_nhdsWithin_of_mem_nhds (extChartAt_source_mem_nhds x)
-  have htends : Tendsto φ (𝓝[≠] x) (𝓝[range I \ {φ x}] (φ x)) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨(continuousAt_extChartAt x).tendsto.mono_left
-      nhdsWithin_le_nhds, ?_⟩
-    filter_upwards [hsource, self_mem_nhdsWithin] with y hy hyx
-    exact ⟨extChartAt_target_subset_range x ((extChartAt I x).map_source hy),
-      fun hφy ↦ hyx ((extChartAt I x).injOn hy (mem_extChartAt_source x) hφy)⟩
+  have htends : Tendsto φ (𝓝[≠] x) (𝓝[range I \ {φ x}] (φ x)) :=
+    tendsto_extChartAt_nhdsWithin_range_sdiff_singleton x
   have hfsource : f ⁻¹' (extChartAt I x).source ∈ 𝓝[≠] x :=
     mem_nhdsWithin_of_mem_nhds (hf.continuousAt.preimage_mem_nhds
       (by rw [hfx]; exact extChartAt_source_mem_nhds x))
@@ -726,6 +726,16 @@ theorem isNondegenerateFixedPt_iff_det_id_sub_ne_zero [FiniteDimensional 𝕜 E]
   simp only [LinearMap.sub_apply, LinearMap.id_apply, fixedPointDerivative_apply]
   exact ⟨fun h v hv ↦ h.eq_zero_of_mfderiv_apply_eq (sub_eq_zero.1 hv).symm,
     fun h ↦ ⟨x.property, hf, fun v hv ↦ h v (sub_eq_zero.2 hv.symm)⟩⟩
+
+/-- **Nondegeneracy up to a period as a determinant condition.** On a manifold modelled on a
+finite-dimensional space, if `f` is nondegenerate up to period `N` and `x` is a periodic point of
+positive period `k ≤ N`, then `det (1 - d(f^[k])_x) ≠ 0`. -/
+theorem IsNondegenerateUpToPeriod.det_id_sub_fixedPointDerivative_iterate_ne_zero
+    [FiniteDimensional 𝕜 E] {N : ℕ} (h : IsNondegenerateUpToPeriod I f N) {k : ℕ} (hk : 0 < k)
+    (hkN : k ≤ N) (hx : IsPeriodicPt f k x) :
+    LinearMap.det (LinearMap.id - fixedPointDerivative I f^[k] ⟨x, hx.eq⟩) ≠ 0 :=
+  have hnd := h.isNondegenerateFixedPt hk hkN hx
+  (isNondegenerateFixedPt_iff_det_id_sub_ne_zero ⟨x, hx.eq⟩ hnd.mdifferentiableAt).1 hnd
 
 /-- **Nondegeneracy is constant along a periodic orbit.** If `x` is a periodic point of period `n`
 of a map `f` differentiable at every point of the orbit of `x`, then every point `f^[j] x` of the
