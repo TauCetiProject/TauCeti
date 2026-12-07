@@ -21,12 +21,12 @@ endpoint. The `ℓ^∞` distance of `(b, d)` to the diagonal is `diagDist (b, d)
 is `⊤` for an infinite coordinate.
 
 A matching of two diagrams is a partial bijection between their points counted with multiplicity
-(`TauCeti.Diagram.Pt`), that is a `PEquiv`. Its cost is the largest distance between matched
-points and from unmatched points to the diagonal, and the bottleneck distance is the infimum of
-the costs (Edelsbrunner–Harer, *Computational Topology*, §VIII.2, p. 216;
-Chazal–de Silva–Glisse–Oudot, *The Structure and Stability of Persistence Modules*, §3.4). Every
-point may be sent to the diagonal, so the bottleneck distance between a diagram and the empty
-diagram is the largest distance of its points to the diagonal.
+(`TauCeti.Diagram.Pt`), that is a `PEquiv`. Its cost is the supremum of the distances between
+matched points and from unmatched points to the diagonal, and the bottleneck distance is the
+infimum of the costs (Edelsbrunner–Harer, *Computational Topology*, §VIII.2, p. 216;
+Chazal–de Silva–Glisse–Oudot, *The Structure and Stability of Persistence Modules*, §3.4). The
+empty diagram has no points, so every point must go to the diagonal, and the bottleneck distance
+to the empty diagram is the supremum of the distances of the points to the diagonal.
 
 The bottleneck distance is the distance on diagrams in which the isometry theorem and the
 stability theorems of persistence are stated. By the isometry theorem
