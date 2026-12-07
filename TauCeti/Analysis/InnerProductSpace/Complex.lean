@@ -37,7 +37,9 @@ complex-linear extension `⟪v, w⟫_ℂ = ⟪v, w⟫ - i ⟪v, i w⟫` of `⟪v
 `⟪v, w⟫` (`TauCeti.re_extendRCLike_innerₗ`). If multiplication by `i` preserves the real inner
 product, as it does for the real part of a Hermitian metric, then it is conjugate-linear in `v`
 (`TauCeti.extendRCLike_innerₗ_smul_left`) and Hermitian (`TauCeti.conj_extendRCLike_innerₗ`): it
-is the Hermitian form whose real part is the given inner product. Whether or not `i` preserves it,
+is the Hermitian form whose real part is the given inner product. A complex-linear map symmetric for
+the real inner product is also symmetric for this form
+(`TauCeti.extendRCLike_innerₗ_apply_eq_of_isSymmetric`). Whether or not `i` preserves it,
 a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orthonormal basis, gives
 `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` (`TauCeti.sum_extendRCLike_innerₗ_smul_eq`).
 
@@ -57,6 +59,8 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
   is symmetric for a real inner product.
 * `TauCeti.extendRCLike_innerₗ_smul_left`, `TauCeti.conj_extendRCLike_innerₗ`: for an `i`-invariant
   real inner product, `⟪v, w⟫ - i ⟪v, i w⟫` is a Hermitian form.
+* `TauCeti.extendRCLike_innerₗ_apply_eq_of_isSymmetric`: a complex-linear map symmetric for the
+  real inner product is symmetric for `⟪v, w⟫ - i ⟪v, i w⟫`.
 * `TauCeti.extendRCLike_innerₗ_eq_inner`: when the real inner product is the real part of a complex
   one, `⟪v, w⟫ - i ⟪v, i w⟫` is that complex inner product.
 * `TauCeti.inner_apply_eq_neg_inner_apply_of_isometry`: an endomorphism that a real isometry onto
@@ -224,6 +228,16 @@ theorem conj_extendRCLike_innerₗ (hE : ∀ v w : E, ⟪Complex.I • v, Comple
   simp only [map_sub, map_mul, Complex.conj_ofReal, Complex.conj_I]
   push_cast
   ring
+
+/-- A complex-linear endomorphism `σ` that is symmetric for the real inner product is symmetric
+for the complex-linear extension `⟪u, w⟫ - i ⟪u, i w⟫` of `⟪u, ·⟫`:
+`⟪σ u, w⟫_ℂ = ⟪u, σ w⟫_ℂ`. -/
+theorem extendRCLike_innerₗ_apply_eq_of_isSymmetric {σ : E →ₗ[ℂ] E}
+    (hσ : (σ.restrictScalars ℝ).IsSymmetric) (u w : E) :
+    Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E (σ u)) w =
+      Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E u) (σ w) := by
+  have h (u w : E) : ⟪σ u, w⟫_ℝ = ⟪u, σ w⟫_ℝ := hσ u w
+  rw [extendRCLike_innerₗ_apply, extendRCLike_innerₗ_apply, h, h, map_smul]
 
 end TauCeti
 
