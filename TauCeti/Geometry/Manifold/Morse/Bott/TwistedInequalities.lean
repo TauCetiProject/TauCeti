@@ -1342,7 +1342,7 @@ theorem finrank_singularHomology_sublevelPair_eq_finsum_of_orientation_of_even (
 /-- **Odd relative Betti numbers of a compact band vanish for oriented negative normal bundles and
 pieces of even index.** Under the hypotheses of
 `finrank_singularHomology_sublevelPair_eq_finsum_of_orientation_of_even`,
-`Hₙ({f ≤ b}, {f ≤ a}; K) = 0` for every odd `n`. -/
+`dim Hₙ({f ≤ b}, {f ≤ a}; K) = 0` for every odd `n`. -/
 theorem finrank_singularHomology_sublevelPair_eq_zero_of_odd_of_orientation_of_even {n : ℕ}
     (hn' : Odd n) :
     finrank K ((sublevelPair f hab).singularHomology (ModuleCat.of K K) n : ModuleCat K) = 0 := by
