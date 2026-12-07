@@ -154,7 +154,7 @@ theorem mem_exactCompactlySupportedForms_iff_integralTopForm_eq_zero [Preconnect
   refine ⟨integralTopForm_eq_zero_of_mem_exactCompactlySupportedForms o, fun h ↦ ?_⟩
   let ψ : compactlySupportedClosedForms I M n :=
     ⟨φ, (mem_compactlySupportedClosedForms I).mpr
-      ⟨hφ, mem_closedForms_of_finrank_le I (by simpa using o.card_eq.ge) φ⟩⟩
+      ⟨hφ, mem_closedForms_top o le_rfl φ⟩⟩
   refine (compactlySupportedDeRhamCohomology.mk_eq_zero_iff I n ψ).mp
     ((injective_iff_map_eq_zero _).mp
       (compactlySupportedDeRhamCohomology.injective_integral o) _ ?_)

@@ -403,7 +403,7 @@ theorem integralTopForm_wedge_mpullback_fst [SigmaCompactSpace M] [PreconnectedS
   have h0 := integralTopForm_wedge_eq_zero_of_mem_exactForms oP
     (closedForms.mpullback_mem_exactForms (I := I.prod 𝓘(ℝ, ℂ)) (I' := I)
       (Prod.fst : M × ℂ → M) contMDiff_fst 2
-      ⟨_, mem_closedForms_of_finrank_le I (by simp [o.card_eq.symm]) (β - c • θ.val)⟩ hex) hT
+      ⟨_, mem_closedForms_top o le_rfl (β - c • θ.val)⟩ hex) hT
   rw [SmoothForm.wedge_comm_of_even even_two, closedForms.coe_mpullback, map_sub, map_smul,
     map_sub, map_smul] at h0
   set X := SmoothForm.wedge T (SmoothForm.mpullback Prod.fst contMDiff_fst β)
