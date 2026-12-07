@@ -66,6 +66,7 @@ variable (S) in
 /-- **Over a nonempty base, `φ ↦ D(φ)` is injective**: distinct homomorphisms `N →+ M` induce
 distinct homomorphisms `D_S(M) ⟶ D_S(N)`. Over the empty scheme every `D(φ)` is the unique
 homomorphism, so nonemptiness is needed. -/
+@[grind inj]
 theorem diagonalizableMap_injective [Nonempty S] :
     Function.Injective (diagonalizableMap S : (N →+ M) → _) := by
   intro φ ψ h
