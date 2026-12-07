@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Crossings.TimeReversal
+import TauCeti.Probability.Process.HittingTime.Basic
 
 /-!
 # Crossings: pathwise reversal lemmas
@@ -39,38 +40,6 @@ namespace MeasureTheory
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 variable {𝔽 : ℕ → MeasurableSpace Ω}
 
-/-- Helper: hitting respects pointwise equality on `[n, m]`. -/
-private lemma hitting_congr {Ω β ι : Type*} [Preorder ι] [InfSet ι] {u v : ι → Ω → β}
-    {s : Set β} {n m : ι} {ω : Ω} (h : ∀ k, n ≤ k → k ≤ m → u k ω = v k ω) :
-    hittingBtwn u s n m ω = hittingBtwn v s n m ω := by
-  simp only [hittingBtwn]
-  by_cases hex : ∃ j ∈ Set.Icc n m, u j ω ∈ s
-  · have hex' : ∃ j ∈ Set.Icc n m, v j ω ∈ s := by
-      obtain ⟨j, hj, hj_mem⟩ := hex
-      refine ⟨j, hj, ?_⟩
-      rw [← h j hj.1 hj.2]
-      exact hj_mem
-    simp only [ite_eq_left hex, ite_eq_left hex']
-    congr 1
-    ext k
-    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq]
-    constructor
-    · intro ⟨hk_Icc, hk_mem⟩
-      refine ⟨hk_Icc, ?_⟩
-      rw [← h k hk_Icc.1 hk_Icc.2]
-      exact hk_mem
-    · intro ⟨hk_Icc, hk_mem⟩
-      refine ⟨hk_Icc, ?_⟩
-      rw [h k hk_Icc.1 hk_Icc.2]
-      exact hk_mem
-  · have hex' : ¬∃ j ∈ Set.Icc n m, v j ω ∈ s := by
-      intro ⟨j, hj, hj_mem⟩
-      apply hex
-      refine ⟨j, hj, ?_⟩
-      rw [h j hj.1 hj.2]
-      exact hj_mem
-    simp only [ite_eq_right hex, ite_eq_right hex']
-
 /-- Helper: `upperCrossingTime` respects pointwise equality on `[0, N]`. -/
 private lemma upperCrossingTime_congr {Ω ι : Type*} [Preorder ι] [OrderBot ι] [InfSet ι]
     {a b : ℝ} {f g : ι → Ω → ℝ} {N : ι} {ω : Ω} (h : ∀ n ≤ N, f n ω = g n ω) :
@@ -84,11 +53,11 @@ private lemma upperCrossingTime_congr {Ω ι : Type*} [Preorder ι] [OrderBot ι
     have lct_eq : lowerCrossingTime a b f N n ω = lowerCrossingTime a b g N n ω := by
       simp only [lowerCrossingTime]
       rw [ih]
-      apply hitting_congr
+      apply hittingBtwn_congr
       intros k _ hk_ub
       exact h k hk_ub
     rw [lct_eq]
-    apply hitting_congr
+    apply hittingBtwn_congr
     intros k _ hk_ub
     exact h k hk_ub
 
@@ -110,7 +79,7 @@ private lemma hittingBtwn_succ_congr {Ω β : Type*} {u v : ℕ → Ω → β} {
       exact ⟨j, hj, h j hj.1 hj.2 ▸ hjs⟩
     rw [← hittingBtwn_eq_hittingBtwn_of_exists (Nat.le_succ N) hex,
         ← hittingBtwn_eq_hittingBtwn_of_exists (Nat.le_succ N) hexv]
-    exact hitting_congr h
+    exact hittingBtwn_congr h
   · have hexv : ¬ ∃ j ∈ Set.Icc n N, v j ω ∈ s := by
       rintro ⟨j, hj, hjs⟩
       exact hex ⟨j, hj, (h j hj.1 hj.2).symm ▸ hjs⟩

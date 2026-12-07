@@ -9,6 +9,7 @@ public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Process.HittingTime
 public import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Probability.Martingale.OptionalSampling
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # The prophet inequality
@@ -59,47 +60,6 @@ namespace TauCeti
 
 variable {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} {X : ℕ → Ω → ℝ} {n : ℕ}
 
-/-- The reward collected at the first time in `[0, n]` at which a process `X` enters a
-measurable set, or at time `n` if there is none, is integrable as soon as `X 0, …, X n` are
-integrable. No measurability of `X` is assumed beyond the almost everywhere strong measurability
-that integrability gives. -/
-theorem integrable_stoppedValue_hittingBtwn (hint : ∀ i ≤ n, Integrable (X i) μ) {s : Set ℝ}
-    (hs : MeasurableSet s) :
-    Integrable (stoppedValue X fun ω ↦ (↑(hittingBtwn X s 0 n ω) : WithTop ℕ)) μ := by
-  classical
-  -- A strongly measurable process equal to `X` almost everywhere at the times `0, …, n`.
-  let Y : ℕ → Ω → ℝ := fun i ↦
-    if h : i ≤ n then (hint i h).aestronglyMeasurable.mk (X i) else 0
-  have hYsm (i : ℕ) : StronglyMeasurable (Y i) := by
-    by_cases h : i ≤ n
-    · simpa [Y, h] using (hint i h).aestronglyMeasurable.stronglyMeasurable_mk
-    · simpa [Y, h] using (stronglyMeasurable_zero : StronglyMeasurable (0 : Ω → ℝ))
-  have hXY (i : ℕ) (h : i ≤ n) : X i =ᵐ[μ] Y i := by
-    simpa [Y, h] using (hint i h).aestronglyMeasurable.ae_eq_mk
-  have hYX : ∀ᵐ ω ∂μ, ∀ i ≤ n, Y i ω = X i ω := by
-    refine ae_all_iff.2 fun i ↦ ?_
-    by_cases h : i ≤ n
-    · filter_upwards [hXY i h] with ω hω using fun _ ↦ hω.symm
-    · exact ae_of_all _ fun _ hi ↦ absurd hi h
-  have hhit : ∀ᵐ ω ∂μ, hittingBtwn Y s 0 n ω = hittingBtwn X s 0 n ω := by
-    filter_upwards [hYX] with ω hω
-    have hiff (j : ℕ) (hj : j ∈ Set.Icc 0 n) : Y j ω ∈ s ↔ X j ω ∈ s := by rw [hω j hj.2]
-    have hex : (∃ j ∈ Set.Icc 0 n, Y j ω ∈ s) ↔ ∃ j ∈ Set.Icc 0 n, X j ω ∈ s :=
-      exists_congr fun j ↦ and_congr_right (hiff j)
-    have hset : Set.Icc 0 n ∩ {i | Y i ω ∈ s} = Set.Icc 0 n ∩ {i | X i ω ∈ s} := by
-      ext j
-      exact and_congr_right (hiff j)
-    simp only [hittingBtwn, hex, hset]
-  have hτ : IsStoppingTime (Filtration.natural Y hYsm)
-      fun ω ↦ (↑(hittingBtwn Y s 0 n ω) : WithTop ℕ) :=
-    (Filtration.stronglyAdapted_natural hYsm).adapted.isStoppingTime_hittingBtwn hs
-  refine (hτ.integrable_stoppedValue_of_ae_le (N := n)
-    (fun i hi ↦ (hint i hi).congr (hXY i hi))
-    (ae_of_all _ fun ω ↦ WithTop.coe_le_coe.2 (hittingBtwn_le ω))).congr ?_
-  filter_upwards [hYX, hhit] with ω hω hhitω
-  simp only [stoppedValue, Nat.cast_withTop, WithTop.untopA, WithTop.untopD_coe, hhitω]
-  exact hω _ (hittingBtwn_le ω)
-
 /-- The pointwise inequality behind Samuel-Cahn's bound: the reward of the rule with threshold
 `t` is at least `t`, plus the excess `(X i - t)⁺` of the reward `X i` at each time `i` before
 which no reward exceeds `t`, minus `t` on the event that no reward exceeds `t`. -/
@@ -108,7 +68,7 @@ private lemma add_sum_indicator_sub_le_stoppedValue {t : ℝ} (ω : Ω) (hω : 0
         {ω | ∀ j < i, X j ω ≤ t}.indicator (fun ω ↦ max (X i ω - t) 0) ω -
       t * {ω | ∀ i : Fin (n + 1), X i ω ≤ t}.indicator 1 ω ≤
       stoppedValue X (fun ω ↦ (↑(hittingBtwn X (Set.Ioi t) 0 n ω) : WithTop ℕ)) ω := by
-  simp only [stoppedValue, Nat.cast_withTop, WithTop.untopA, WithTop.untopD_coe]
+  rw [stoppedValue_of_eq (ω := ω) (Nat.cast_withTop (hittingBtwn X (Set.Ioi t) 0 n ω))]
   by_cases h : ∃ j ∈ Set.Icc 0 n, X j ω ∈ Set.Ioi t
   · -- The rule stops at the first time `k` at which the reward exceeds `t`.
     set k := hittingBtwn X (Set.Ioi t) 0 n ω
@@ -237,10 +197,11 @@ theorem add_measureReal_mul_le_integral_stoppedValue_hittingBtwn
 least half the expected maximum. -/
 theorem prophet_inequality (hindep : iIndepFun (fun i : Fin (n + 1) ↦ X i) μ)
     (hint : ∀ i ≤ n, Integrable (X i) μ) (hnonneg : 0 ≤ᵐ[μ] X n) :
-    let M := (Finset.range (n + 1)).sup' Finset.nonempty_range_add_one X
-    μ[M] ≤ 2 * μ[stoppedValue X fun ω ↦
-      (↑(hittingBtwn X (Set.Ioi (μ[M] / 2)) 0 n ω) : WithTop ℕ)] := by
-  intro M
+    μ[(Finset.range (n + 1)).sup' Finset.nonempty_range_add_one X] ≤
+      2 * μ[stoppedValue X fun ω ↦ (↑(hittingBtwn X
+        (Set.Ioi (μ[(Finset.range (n + 1)).sup' Finset.nonempty_range_add_one X] / 2)) 0 n ω) :
+          WithTop ℕ)] := by
+  set M := (Finset.range (n + 1)).sup' Finset.nonempty_range_add_one X
   have hprob : IsProbabilityMeasure μ := hindep.isProbabilityMeasure
   set t := μ[M] / 2 with ht
   have hM : Integrable M μ :=
@@ -344,17 +305,17 @@ theorem prophet_inequality_sharp {c : ℝ} (hc : c < 2) :
       ext ω j
       simp [X, Nat.le_zero.1 j.property]
     rw [Filtration.natural_eq_comap, hconst, MeasurableSpace.comap_const]
-  have hsv (ω : Bool) (k : ℕ) (h : τ ω = k) : stoppedValue X τ ω = X k ω := by
-    simp only [stoppedValue, h, Nat.cast_withTop, WithTop.untopA, WithTop.untopD_coe]
   have hreward : ∫ ω, stoppedValue X τ ω ∂μ = 1 := by
     rcases eq_zero_or_eq_one_of_isStoppingTime h0 hτ hτ1 with hτ' | hτ'
-    · rw [hμ, hsv true 0 (hτ' true), hsv false 0 (hτ' false)]
+    · rw [hμ, stoppedValue_of_eq (i := 0) (hτ' true), stoppedValue_of_eq (i := 0) (hτ' false)]
       simp [X]
-    · rw [hμ, hsv true 1 (hτ' true), hsv false 1 (hτ' false)]
+    · rw [hμ, stoppedValue_of_eq (i := 1) (hτ' true), stoppedValue_of_eq (i := 1) (hτ' false)]
       simp [X, hB0.ne']
   have hmax : ∫ ω, max (X 0 ω) (X 1 ω) ∂μ = 2 - B⁻¹ := by
     rw [hμ]
-    simp [X, hB1.le, hB0.ne']
+    simp only [X, ↓reduceIte, one_ne_zero, and_self, hB1.le, sup_of_le_right, ne_eq, hB0.ne',
+      not_false_eq_true, inv_mul_cancel₀, Bool.false_eq_true, and_false, zero_le_one,
+      sup_of_le_left, mul_one]
     ring
   have hBinv : B⁻¹ < 2 - c := by
     rw [inv_lt_comm₀ hB0 hc']

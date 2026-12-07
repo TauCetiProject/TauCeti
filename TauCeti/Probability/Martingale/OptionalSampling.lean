@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Probability.Martingale.OptionalStopping
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Process.HittingTime.Basic
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # Conditional optional sampling for supermartingales
@@ -19,6 +21,9 @@ The bounds on the stopping time need only hold almost surely, and no sigma-finit
 assumption is needed.
 `MeasureTheory.IsStoppingTime.integrable_stoppedValue_of_ae_le` gives integrability
 of a stopped value using only integrability up to its almost-sure bound.
+`MeasureTheory.integrable_stoppedValue_hittingBtwn` gives integrability of the value of a
+process at its first entrance into a measurable set between two times, assuming only
+integrability of the process, not that it is adapted or measurable.
 -/
 
 public section
@@ -85,5 +90,39 @@ theorem IsStoppingTime.integrable_stoppedValue_of_ae_le {E : Type*} [NormedAddCo
   filter_upwards [hN] with ω hω
   rw [stoppedProcess_eq_of_ge (i := N) hω, stoppedValue]
   exact congrArg (fun k ↦ u k ω) (min_eq_left (WithTop.untopA_le hω))
+
+/-- The value of a process `u` at the first time in `[n, N]` at which it enters a measurable set,
+or at time `N` if there is none, is integrable as soon as `u 0, …, u N` are integrable. No
+measurability of `u` is assumed beyond the almost everywhere strong measurability that
+integrability gives. -/
+theorem integrable_stoppedValue_hittingBtwn {E : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] {u : ℕ → Ω → E} (hint : ∀ k ≤ N, Integrable (u k) μ)
+    {s : Set E} (hs : MeasurableSet s) :
+    Integrable (stoppedValue u fun ω ↦ (↑(hittingBtwn u s n N ω) : WithTop ℕ)) μ := by
+  classical
+  -- A strongly measurable process equal to `u` almost everywhere at the times `0, …, N`.
+  let v : ℕ → Ω → E := fun k ↦
+    if h : k ≤ N then (hint k h).aestronglyMeasurable.mk (u k) else 0
+  have hvsm (k : ℕ) : StronglyMeasurable (v k) := by
+    by_cases h : k ≤ N
+    · simpa [v, h] using (hint k h).aestronglyMeasurable.stronglyMeasurable_mk
+    · simpa [v, h] using (stronglyMeasurable_zero : StronglyMeasurable (0 : Ω → E))
+  have huv (k : ℕ) (h : k ≤ N) : u k =ᵐ[μ] v k := by
+    simpa [v, h] using (hint k h).aestronglyMeasurable.ae_eq_mk
+  have hvu : ∀ᵐ ω ∂μ, ∀ k ≤ N, v k ω = u k ω := by
+    refine ae_all_iff.2 fun k ↦ ?_
+    by_cases h : k ≤ N
+    · filter_upwards [huv k h] with ω hω using fun _ ↦ hω.symm
+    · exact ae_of_all _ fun _ hk ↦ absurd hk h
+  have hτ : IsStoppingTime (Filtration.natural v hvsm)
+      fun ω ↦ (↑(hittingBtwn v s n N ω) : WithTop ℕ) :=
+    (Filtration.stronglyAdapted_natural hvsm).adapted.isStoppingTime_hittingBtwn hs
+  refine (hτ.integrable_stoppedValue_of_ae_le (fun k hk ↦ (hint k hk).congr (huv k hk))
+    (ae_of_all _ fun ω ↦ WithTop.coe_le_coe.2 (hittingBtwn_le ω))).congr ?_
+  filter_upwards [hvu] with ω hω
+  rw [stoppedValue_of_eq (ω := ω) (Nat.cast_withTop (hittingBtwn v s n N ω)),
+    stoppedValue_of_eq (ω := ω) (Nat.cast_withTop (hittingBtwn u s n N ω)),
+    hittingBtwn_congr fun k _ hk ↦ hω k hk]
+  exact hω _ (hittingBtwn_le ω)
 
 end MeasureTheory
