@@ -88,8 +88,10 @@ def abelianStableHomAddEquiv (X Y : C) :
       ((abelian D).projectiveStableFunctor.obj (e.functor.obj X) ⟶
         (abelian D).projectiveStableFunctor.obj (e.functor.obj Y)) :=
   let α := projectiveStableFunctorCompAbelianProjectiveStableEquivalenceIso e
-  (AddEquiv.mk' (abelianProjectiveStableEquivalence e).fullyFaithfulFunctor.homEquiv
-      fun _ _ ↦ (abelianProjectiveStableEquivalence e).functor.map_add).trans
+  (AddEquiv.ofBijective (abelianProjectiveStableEquivalence e).functor.mapAddHom
+      (by
+        rw [Functor.coe_mapAddHom]
+        exact (abelianProjectiveStableEquivalence e).fullyFaithfulFunctor.map_bijective _ _)).trans
     (Linear.homCongr ℤ (α.app X) (α.app Y)).toAddEquiv
 
 /-- The identification of stable morphisms conjugates by the compatibility isomorphism. -/
@@ -99,13 +101,9 @@ theorem abelianStableHomAddEquiv_apply {X Y : C}
       (projectiveStableFunctorCompAbelianProjectiveStableEquivalenceIso e).inv.app X ≫
         (abelianProjectiveStableEquivalence e).functor.map φ ≫
           (projectiveStableFunctorCompAbelianProjectiveStableEquivalenceIso e).hom.app Y := by
-  rw [abelianStableHomAddEquiv, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv]
-  -- The first step sends `φ` to its image under the stable equivalence, by
-  -- `Functor.FullyFaithful.homEquiv_apply`.
-  exact (Linear.homCongr_apply ℤ
-    ((projectiveStableFunctorCompAbelianProjectiveStableEquivalenceIso e).app X)
-    ((projectiveStableFunctorCompAbelianProjectiveStableEquivalenceIso e).app Y) _).trans
-      (Category.assoc _ _ _)
+  rw [abelianStableHomAddEquiv, AddEquiv.trans_apply, AddEquiv.ofBijective_apply,
+    Functor.coe_mapAddHom, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
+    Linear.homCongr_apply, Iso.app_inv, Iso.app_hom, Category.assoc]
 
 /-- The identification of stable morphisms is natural in the target. -/
 theorem abelianStableHomAddEquiv_naturality {X Y Y' : C}
@@ -117,5 +115,15 @@ theorem abelianStableHomAddEquiv_naturality {X Y Y' : C}
   have h := (projectiveStableFunctorCompAbelianProjectiveStableEquivalenceIso e).hom.naturality g
   simp only [Functor.comp_map] at h
   simp only [abelianStableHomAddEquiv_apply, Functor.map_comp, Category.assoc, h]
+
+/-- The identification of stable morphisms sends the class of a morphism `g` to the class of
+`e.functor.map g`. -/
+@[simp]
+theorem abelianStableHomAddEquiv_map {X Y : C} (g : X ⟶ Y) :
+    abelianStableHomAddEquiv e X Y ((abelian C).projectiveStableFunctor.map g) =
+      (abelian D).projectiveStableFunctor.map (e.functor.map g) := by
+  have h := (projectiveStableFunctorCompAbelianProjectiveStableEquivalenceIso e).hom.naturality g
+  simp only [Functor.comp_map] at h
+  rw [abelianStableHomAddEquiv_apply, h, Iso.inv_hom_id_app_assoc]
 
 end TauCeti.ExactStructure

@@ -60,8 +60,10 @@ def moduleCatEquivModCatDualAddEquiv (P : ModuleCat.{u} A) :
     Module.Dual A P ≃+ ((moduleCatEquivModCat.{u} A).functor.obj P ⟶
       (ModCat.yoneda (SingleObj Aᵐᵒᵖ)).obj (SingleObj.star Aᵐᵒᵖ)) :=
   (ModuleCat.homAddEquiv.symm.trans
-      (AddEquiv.mk' (moduleCatEquivModCat.{u} A).fullyFaithfulFunctor.homEquiv
-        fun _ _ ↦ (moduleCatEquivModCat.{u} A).functor.map_add)).trans
+      (AddEquiv.ofBijective (moduleCatEquivModCat.{u} A).functor.mapAddHom
+        (by
+          rw [Functor.coe_mapAddHom]
+          exact (moduleCatEquivModCat.{u} A).fullyFaithfulFunctor.map_bijective _ _))).trans
     (Linear.homCongr ℤ (Iso.refl _) (moduleCatEquivModCatSelfIso A)).toAddEquiv
 
 /-- A linear form `d` goes to the image of `d` followed by the identification of the image of the
@@ -70,11 +72,11 @@ theorem moduleCatEquivModCatDualAddEquiv_apply (P : ModuleCat.{u} A) (d : Module
     moduleCatEquivModCatDualAddEquiv P d =
       (moduleCatEquivModCat.{u} A).functor.map (ModuleCat.ofHom d) ≫
         (moduleCatEquivModCatSelfIso A).hom := by
-  rw [moduleCatEquivModCatDualAddEquiv, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv]
-  -- The first two steps send `d` to `(moduleCatEquivModCat A).functor.map (ModuleCat.ofHom d)`,
-  -- by `ModuleCat.homAddEquiv_symm_apply` and `Functor.FullyFaithful.homEquiv_apply`.
-  exact (Linear.homCongr_apply ℤ (Iso.refl _) (moduleCatEquivModCatSelfIso A) _).trans
-    (congrArg (· ≫ _) (Category.id_comp _))
+  have hd : ModuleCat.homAddEquiv.symm d = ModuleCat.ofHom d :=
+    ModuleCat.hom_ext (by rw [ModuleCat.homAddEquiv_symm_apply_hom, ModuleCat.hom_ofHom])
+  rw [moduleCatEquivModCatDualAddEquiv, AddEquiv.trans_apply, AddEquiv.trans_apply, hd,
+    AddEquiv.ofBijective_apply, Functor.coe_mapAddHom, LinearEquiv.coe_toAddEquiv,
+    LinearEquiv.coe_addEquiv_apply, Linear.homCongr_apply, Iso.refl_inv, Category.id_comp]
 
 /-- The morphism attached to a linear form `d` sends `p` to `op (d p)`. -/
 theorem moduleCatEquivModCatDualAddEquiv_hom_app_apply (P : ModuleCat.{u} A)
@@ -86,6 +88,7 @@ theorem moduleCatEquivModCatDualAddEquiv_hom_app_apply (P : ModuleCat.{u} A)
   exact moduleCatEquivModCatSelfIso_hom_hom_app_hom_apply (A := A) X (d p)
 
 /-- Right multiplication by `b` on linear forms is postcomposition with `b : ∗ ⟶ ∗`. -/
+@[simp]
 theorem moduleCatEquivModCatDualAddEquiv_smul (P : ModuleCat.{u} A) (b : Aᵐᵒᵖ)
     (d : Module.Dual A P) :
     moduleCatEquivModCatDualAddEquiv P (b • d) =
@@ -143,6 +146,7 @@ theorem projDualValueEquiv_moduleCatMulOppositeEquivModCatOpDualIso_hom_app (P :
 variable {P₀ P₁ : Type u} [AddCommGroup P₀] [Module A P₀] [AddCommGroup P₁] [Module A P₁]
 
 /-- Precomposing linear forms with `f` corresponds to precomposing with the image of `f`. -/
+@[simp]
 theorem moduleCatEquivModCatDualAddEquiv_lcomp (f : P₁ →ₗ[A] P₀) (d : Module.Dual A P₀) :
     moduleCatEquivModCatDualAddEquiv (ModuleCat.of A P₁) (f.lcomp Aᵐᵒᵖ A d) =
       (moduleCatEquivModCat.{u} A).functor.map (ModuleCat.ofHom f) ≫
@@ -190,22 +194,43 @@ theorem moduleCatMulOppositeEquivModCatOpDualIso_hom_naturality (f : P₁ →ₗ
   exact ((projDualValueEquiv_moduleCatMulOppositeEquivModCatOpDualIso_hom_app _ _ X _).trans
     (moduleCatEquivModCatDualAddEquiv_lcomp f d)).trans h.symm
 
+/-- If `f` and a surjection `π` form an exact sequence of modules, a functor preserving the
+cokernel of `f` identifies the image of the target of `π` with the cokernel of the image of `f`. -/
+private def mapIsoCokernelOfExact {R : Type u} [Ring R] {C : Type*} [Category C]
+    [HasZeroMorphisms C] (F : ModuleCat.{u} R ⥤ C) [F.PreservesZeroMorphisms]
+    {M N P : ModuleCat.{u} R} {f : M ⟶ N} {π : N ⟶ P} (hfπ : Function.Exact f.hom π.hom)
+    (hπ : Function.Surjective π.hom) [PreservesColimit (parallelPair f 0) F] :
+    F.obj P ≅ cokernel (F.map f) :=
+  F.mapIso ((cokernelIsCokernel f).coconePointUniqueUpToIso
+      (ModuleCat.isColimitCokernelCofork f π hfπ hπ)).symm ≪≫
+    PreservesCokernel.iso F f
+
+/-- The identification `mapIsoCokernelOfExact` is compatible with the quotient maps. -/
+@[reassoc]
+private theorem map_comp_mapIsoCokernelOfExact_hom {R : Type u} [Ring R] {C : Type*}
+    [Category C] [HasZeroMorphisms C] (F : ModuleCat.{u} R ⥤ C) [F.PreservesZeroMorphisms]
+    {M N P : ModuleCat.{u} R} {f : M ⟶ N} {π : N ⟶ P} (hfπ : Function.Exact f.hom π.hom)
+    (hπ : Function.Surjective π.hom) [PreservesColimit (parallelPair f 0) F] :
+    F.map π ≫ (mapIsoCokernelOfExact F hfπ hπ).hom = cokernel.π (F.map f) := by
+  have h := IsColimit.comp_coconePointUniqueUpToIso_inv (cokernelIsCokernel _)
+    (ModuleCat.isColimitCokernelCofork f π hfπ hπ) WalkingParallelPair.one
+  simp only [Cofork.app_one_eq_π, CokernelCofork.π_ofπ, Cofork.π_ofπ] at h
+  rw [mapIsoCokernelOfExact, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, ← Category.assoc,
+    ← Functor.map_comp, h, PreservesCokernel.π_iso_hom]
+
 /-- The ring transpose of `f` corresponds to the categorical transpose of its image. -/
 def moduleCatMulOppositeEquivModCatOpTransposeIso (f : P₁ →ₗ[A] P₀) :
     (moduleCatMulOppositeEquivModCatOp.{u} A).functor.obj
         (ModuleCat.of Aᵐᵒᵖ (AuslanderReitenTranspose f)) ≅
       ModCat.transpose (moduleCatEquivModCatProjHom f) :=
-  (moduleCatMulOppositeEquivModCatOp.{u} A).functor.mapIso
-      ((cokernelIsCokernel _).coconePointUniqueUpToIso
-        (ModuleCat.isColimitCokernelCofork (ModuleCat.ofHom (f.lcomp Aᵐᵒᵖ A))
-          (ModuleCat.ofHom (AuslanderReitenTranspose.mk f))
-          (LinearMap.exact_iff.2 (AuslanderReitenTranspose.ker_mk f))
-          (AuslanderReitenTranspose.mk_surjective f))).symm ≪≫
-    PreservesCokernel.iso _ _ ≪≫
-      cokernel.mapIso _ _
-        (moduleCatMulOppositeEquivModCatOpDualIso _ (proj_moduleCatEquivModCat_functor_obj P₀))
-        (moduleCatMulOppositeEquivModCatOpDualIso _ (proj_moduleCatEquivModCat_functor_obj P₁))
-        (moduleCatMulOppositeEquivModCatOpDualIso_hom_naturality f)
+  mapIsoCokernelOfExact (moduleCatMulOppositeEquivModCatOp.{u} A).functor
+      (f := ModuleCat.ofHom (f.lcomp Aᵐᵒᵖ A)) (π := ModuleCat.ofHom (AuslanderReitenTranspose.mk f))
+      (LinearMap.exact_iff.2 (AuslanderReitenTranspose.ker_mk f))
+      (AuslanderReitenTranspose.mk_surjective f) ≪≫
+    cokernel.mapIso _ _
+      (moduleCatMulOppositeEquivModCatOpDualIso _ (proj_moduleCatEquivModCat_functor_obj P₀))
+      (moduleCatMulOppositeEquivModCatOpDualIso _ (proj_moduleCatEquivModCat_functor_obj P₁))
+      (moduleCatMulOppositeEquivModCatOpDualIso_hom_naturality f)
 
 /-- The comparison of transposes is compatible with the quotient maps from the duals of `P₁`. -/
 @[reassoc (attr := simp)]
@@ -215,25 +240,15 @@ theorem moduleCatMulOppositeEquivModCatOp_map_mk_comp_transposeIso_hom (f : P₁
         (moduleCatMulOppositeEquivModCatOpTransposeIso f).hom =
       (moduleCatMulOppositeEquivModCatOpDualIso (ModuleCat.of A P₁)
           (proj_moduleCatEquivModCat_functor_obj P₁)).hom ≫ cokernel.π _ := by
-  have h := IsColimit.comp_coconePointUniqueUpToIso_inv (cokernelIsCokernel _)
-    (ModuleCat.isColimitCokernelCofork (ModuleCat.ofHom (f.lcomp Aᵐᵒᵖ A))
-      (ModuleCat.ofHom (AuslanderReitenTranspose.mk f))
-      (LinearMap.exact_iff.2 (AuslanderReitenTranspose.ker_mk f))
-      (AuslanderReitenTranspose.mk_surjective f)) WalkingParallelPair.one
-  simp only [Cofork.app_one_eq_π, CokernelCofork.π_ofπ, Cofork.π_ofπ] at h
-  rw [moduleCatMulOppositeEquivModCatOpTransposeIso, Iso.trans_hom, Iso.trans_hom,
-    Functor.mapIso_hom, Iso.symm_hom, ← Category.assoc, ← Functor.map_comp, h,
-    PreservesCokernel.π_iso_hom_assoc]
-  simp only [cokernel.mapIso_hom, cokernel.π_desc]
+  rw [moduleCatMulOppositeEquivModCatOpTransposeIso, Iso.trans_hom,
+    map_comp_mapIsoCokernelOfExact_hom_assoc, cokernel.mapIso_hom, cokernel.π_desc]
 
 /-- The presented module `X` corresponds to the cokernel of the image of `f`. -/
 def moduleCatEquivModCatCokernelIso {X : ModuleCat.{u} A} {f : P₁ →ₗ[A] P₀} {π : P₀ →ₗ[A] X}
     (hfπ : Function.Exact f π) (hπ : Function.Surjective π) :
     (moduleCatEquivModCat.{u} A).functor.obj X ≅ cokernel (moduleCatEquivModCatProjHom f).hom :=
-  (moduleCatEquivModCat.{u} A).functor.mapIso
-      ((cokernelIsCokernel _).coconePointUniqueUpToIso
-        (ModuleCat.isColimitCokernelCofork (ModuleCat.ofHom f) (ModuleCat.ofHom π) hfπ hπ)).symm ≪≫
-    PreservesCokernel.iso _ _
+  mapIsoCokernelOfExact (moduleCatEquivModCat.{u} A).functor (f := ModuleCat.ofHom f)
+    (π := ModuleCat.ofHom π) hfπ hπ
 
 /-- The comparison of cokernels is compatible with the quotient maps from `P₀`. -/
 @[reassoc (attr := simp)]
@@ -241,13 +256,7 @@ theorem moduleCatEquivModCat_map_comp_cokernelIso_hom {X : ModuleCat.{u} A} {f :
     {π : P₀ →ₗ[A] X} (hfπ : Function.Exact f π) (hπ : Function.Surjective π) :
     (moduleCatEquivModCat.{u} A).functor.map (ModuleCat.ofHom π) ≫
         (moduleCatEquivModCatCokernelIso hfπ hπ).hom =
-      cokernel.π (moduleCatEquivModCatProjHom f).hom := by
-  have h := IsColimit.comp_coconePointUniqueUpToIso_inv (cokernelIsCokernel _)
-    (ModuleCat.isColimitCokernelCofork (ModuleCat.ofHom f) (ModuleCat.ofHom π) hfπ hπ)
-    WalkingParallelPair.one
-  simp only [Cofork.app_one_eq_π, CokernelCofork.π_ofπ, Cofork.π_ofπ] at h
-  rw [moduleCatEquivModCatCokernelIso, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom,
-    ← Category.assoc, ← Functor.map_comp, h]
-  exact PreservesCokernel.π_iso_hom _ _
+      cokernel.π (moduleCatEquivModCatProjHom f).hom :=
+  map_comp_mapIsoCokernelOfExact_hom _ hfπ hπ
 
 end TauCeti
