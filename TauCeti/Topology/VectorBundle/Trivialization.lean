@@ -40,6 +40,10 @@ linear equivalence `e.continuousLinearEquivAt 𝕜 b`, with inverse its symmetri
 For scalar coordinates `q : F ≃L[𝕜] 𝕜` of a rank-one model,
 `Bundle.Trivialization.scalarCoordChange` computes the actual scalar transition. Its
 application, nonvanishing, identity and cocycle laws follow from the native linear changes.
+For a bundle with model fibre a topological division semiring `𝕜`,
+`Bundle.Trivialization.coordRatio` reads the ratio of two vectors in a fibre through a linear
+trivialization, giving the scalar `c` with `w = c • v` over the base set
+(`Bundle.Trivialization.eq_coordRatio_smul`, `Bundle.Trivialization.coordRatio_eq_of_eq_smul`).
 
 The fibre coordinate of a continuous section in any trivialization is continuous on its base set
 (`Bundle.Trivialization.continuousOn_snd_apply_mk`). A vector in the source of a trivialization is
@@ -801,6 +805,73 @@ theorem scalarCoordChange_mul_scalarCoordChange (e'' : Trivialization F (π F V)
   simpa only [scalarCoordChange, e.coordChangeL_coordChangeL_apply 𝕜 e' e'' hx hx' hx''] using
     (e'.apply_coordChangeL_eq_scalarCoordChange_mul e'' q' q'' x
       (e.coordChangeL 𝕜 e' x (q.symm 1))).symm
+
+/-! ### Ratios of vectors in a line bundle -/
+
+section LineBundle
+
+variable {𝕜 : Type*} [DivisionSemiring 𝕜] [TopologicalSpace 𝕜] {B : Type*} [TopologicalSpace B]
+  {L : B → Type*} [TopologicalSpace (TotalSpace 𝕜 L)]
+  [∀ x, AddCommMonoid (L x)] [∀ x, Module 𝕜 (L x)]
+  (e : Trivialization 𝕜 (π 𝕜 L)) [e.IsLinear 𝕜] {x : B}
+
+/-- In a bundle with model fibre `𝕜`, the ratio `w / v` of two vectors of a fibre, read in a
+trivialization `e`. Over `e.baseSet` it is the scalar `c` with `w = c • v`, for `v ≠ 0`. -/
+def coordRatio (v w : L x) : 𝕜 :=
+  e.linearMapAt 𝕜 x w / e.linearMapAt 𝕜 x v
+
+/-- The defining equation of `Bundle.Trivialization.coordRatio`. -/
+theorem coordRatio_def (v w : L x) :
+    e.coordRatio v w = e.linearMapAt 𝕜 x w / e.linearMapAt 𝕜 x v :=
+  (rfl)
+
+/-- Over the base set of a trivialization, `coordRatio` is the ratio of the fibre coordinates. -/
+theorem coordRatio_eq_div_snd (hx : x ∈ e.baseSet) (v w : L x) :
+    e.coordRatio v w = (e ⟨x, w⟩).2 / (e ⟨x, v⟩).2 := by
+  rw [coordRatio_def, e.coe_linearMapAt_of_mem hx]
+
+/-- The ratio of a vector to `0`, read in a trivialization, is `0`. -/
+@[simp]
+theorem coordRatio_zero_left (w : L x) : e.coordRatio 0 w = 0 := by
+  rw [coordRatio_def, map_zero, div_zero]
+
+/-- The ratio of `0` to a vector, read in a trivialization, is `0`. -/
+@[simp]
+theorem coordRatio_zero_right (v : L x) : e.coordRatio v 0 = 0 := by
+  rw [coordRatio_def, map_zero, zero_div]
+
+/-- The ratio read in a trivialization is linear in its second argument: scaling `w` by `c`
+scales its ratio to `v` by `c`. -/
+@[simp]
+theorem coordRatio_smul_right (v w : L x) (c : 𝕜) :
+    e.coordRatio v (c • w) = c * e.coordRatio v w := by
+  rw [coordRatio_def, coordRatio_def, map_smul, smul_eq_mul, mul_div_assoc]
+
+/-- Over the base set of a trivialization of a bundle with model fibre `𝕜`, the ratio of a
+nonzero vector to itself, read in the trivialization, is `1`. -/
+@[simp]
+theorem coordRatio_self (hx : x ∈ e.baseSet) {v : L x} (hv : v ≠ 0) : e.coordRatio v v = 1 := by
+  have hv' : e.linearMapAt 𝕜 x v ≠ 0 := fun h ↦
+    hv (by rw [← e.symmₗ_linearMapAt (R := 𝕜) hx v, h, map_zero])
+  rw [coordRatio_def, div_self hv']
+
+/-- Over the base set of a trivialization of a bundle with model fibre `𝕜`, every vector `w` is
+the multiple of a nonzero vector `v` by their ratio read in the trivialization. -/
+theorem eq_coordRatio_smul (hx : x ∈ e.baseSet) {v : L x} (hv : v ≠ 0) (w : L x) :
+    w = e.coordRatio v w • v := by
+  have hinj : Function.Injective (e.linearMapAt 𝕜 x) := fun a b hab ↦ by
+    rw [← e.symmₗ_linearMapAt (R := 𝕜) hx a, hab, e.symmₗ_linearMapAt (R := 𝕜) hx b]
+  have hv' : e.linearMapAt 𝕜 x v ≠ 0 := fun h ↦ hv (hinj (h.trans (map_zero _).symm))
+  apply hinj
+  rw [map_smul, coordRatio_def, smul_eq_mul, div_mul_cancel₀ _ hv']
+
+/-- Over the base set of a trivialization of a bundle with model fibre `𝕜`, the ratio of
+`w = c • v` to a nonzero vector `v`, read in the trivialization, is `c`. -/
+theorem coordRatio_eq_of_eq_smul (hx : x ∈ e.baseSet) {v : L x} (hv : v ≠ 0) {w : L x} {c : 𝕜}
+    (hw : w = c • v) : e.coordRatio v w = c := by
+  rw [hw, coordRatio_smul_right, coordRatio_self e hx hv, mul_one]
+
+end LineBundle
 
 end Bundle.Trivialization
 

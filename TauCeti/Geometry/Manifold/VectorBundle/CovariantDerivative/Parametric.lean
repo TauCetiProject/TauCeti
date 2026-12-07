@@ -257,7 +257,7 @@ theorem mdifferentiableAt_deriv_difference_of_hasDerivAt_difference
       (contMDiffAt_deriv_vectorField_of_contMDiffAt (W := fun s y ↦ cov s (F j) y (F k y)) (m := 1)
         (hreg (F k) (F j) (hF k) (hF j)) (by norm_num))
   obtain ⟨u, hu, huo, hxu⟩ := eventually_nhds_iff.mp
-    ((e.open_baseSet.eventually_mem hx).and (hC.and ((eventually_all.2 hFe).and
+    ((e.open_baseSet.eventually_mem hx).and (hC.and (hFe.and
       (eventually_all.2 fun j ↦ eventually_all.2 (hV j)))))
   have hin (j k : Fin (Module.finrank ℝ E)) : ContMDiffOn I (I.prod 𝓘(ℝ, E)) 1
       (fun y ↦ TotalSpace.mk' E y (C y (e.localFrame b j y) (e.localFrame b k y))) u := by

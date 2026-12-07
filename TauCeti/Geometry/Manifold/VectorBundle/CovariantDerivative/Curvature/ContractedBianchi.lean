@@ -206,7 +206,7 @@ theorem exists_frame_sum_derivCurvatureTensor (x : M) :
   obtain ⟨F, hF, hFeq⟩ :=
     e.exists_contMDiff_eventuallyEq_localFrame (I := I) (n := ∞) b le_rfl hx
   have hFx (k : Fin (Module.finrank ℝ E)) : F k x = e.basisAt b hx k := by
-    rw [(hFeq k).self_of_nhds, e.localFrame_apply_of_mem_baseSet b hx]
+    rw [hFeq.self_of_nhds k, e.localFrame_apply_of_mem_baseSet b hx]
   let c (k : Fin (Module.finrank ℝ E)) : TangentSpace I x →ₗ[ℝ] ℝ := e.localFrameCoeff I b k x
   have hc (k : Fin (Module.finrank ℝ E)) (w : TangentSpace I x) :
       c k w = (e.basisAt b hx).repr w k := by

@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -268,11 +270,10 @@ theorem frameCovariantDerivative_eq_symmL_comp {g : M → F}
   have hterm (i : ι) :
       mvfderiv I (LinearMap.piApply (e.localFrameCoeff I b i) σ) x v = b.coord i (A v) := by
     let k : F →L[𝕜] 𝕜 := LinearMap.toContinuousLinearMap (b.coord i)
-    have hk : (fun z ↦ b.coord i (g z)) = ⇑k ∘ g := by
-      rw [Function.comp_def]
-      simp [k]
-    exact mvfderiv_localFrameCoeff_apply b ((ContinuousLinearMap.hasMFDerivAt k).comp x hg) i
-      (hk ▸ hcoeff i) v
+    have heq : LinearMap.piApply (e.localFrameCoeff I b i) σ =ᶠ[𝓝 x] ⇑k ∘ g := hcoeff i
+    rw [heq.mvfderiv_eq, k.mvfderiv_comp_apply hg.mdifferentiableAt, mvfderiv,
+      ContinuousLinearMap.comp_apply, hg.mfderiv]
+    exact congrArg k (NormedSpace.fromTangentSpace_apply (𝕜 := 𝕜) (g x) (A v))
   simp only [hterm]
   have h1 : e.symmL 𝕜 x (A v) = e.symmL 𝕜 x (∑ i, b.coord i (A v) • b i) := by
     simp [Basis.sum_repr, Basis.coord_apply]
@@ -287,10 +288,9 @@ theorem frameCovariantDerivative_symmL_const (hx : x ∈ e.baseSet) (v : F) :
     frameCovariantDerivative I b e (fun z ↦ e.symmL 𝕜 z v) x = 0 := by
   have hconst (i : ι) : mvfderiv I (LinearMap.piApply (e.localFrameCoeff I b i)
       (fun z ↦ e.symmL 𝕜 z v)) x = 0 := by
-    ext w
-    refine mvfderiv_localFrameCoeff_apply b (g := fun _ ↦ b.coord i v)
-      (hasMFDerivAt_const _ _) i ?_ w
+    refine (Filter.EventuallyEq.mvfderiv_eq ?_).trans (mvfderiv_const (b.coord i v))
     filter_upwards [e.open_baseSet.mem_nhds hx] with z hz
+    simp only [LinearMap.piApply_apply]
     rw [e.localFrameCoeff_eq_coeff (b := b) (s := fun z ↦ e.symmL 𝕜 z v) hz,
       ← Bundle.Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) e hz,
       ← Basis.coord_apply]
@@ -309,10 +309,9 @@ theorem frameCovariantDerivative_symm_const (v : F) :
   · -- The `i`-th coefficient of the section is the constant `b.coord i v` on `e.baseSet`.
     have hconst (i : ι) : mvfderiv I (LinearMap.piApply (e.localFrameCoeff I b i)
         (fun z ↦ e.symm z v)) x = 0 := by
-      ext w
-      refine mvfderiv_localFrameCoeff_apply b (g := fun _ ↦ b.coord i v)
-        (hasMFDerivAt_const _ _) i ?_ w
+      refine (Filter.EventuallyEq.mvfderiv_eq ?_).trans (mvfderiv_const (b.coord i v))
       filter_upwards [e.open_baseSet.mem_nhds hx] with z hz
+      simp only [LinearMap.piApply_apply]
       rw [e.localFrameCoeff_eq_coeff (b := b) (s := fun z ↦ e.symm z v) hz]
       simp [e.apply_mk_symm hz]
     ext w

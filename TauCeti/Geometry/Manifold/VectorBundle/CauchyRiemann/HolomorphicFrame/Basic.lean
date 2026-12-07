@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.LinearAlgebra.Complex.Module
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Holomorphic frames of complex linear Cauchy–Riemann operators
@@ -222,8 +223,7 @@ theorem exists_mdifferentiableOn_eq_smul {σ τ : Π x : M, V x} {U : Set M}
   -- Near `x₀`, `h` is the ratio of the coordinates of `τ` and `σ` in the trivialization at `x₀`.
   have hloc : h =ᶠ[𝓝 x₀] fun x ↦ (e₀ ⟨x, τ x⟩).2 / (e₀ ⟨x, σ x⟩).2 := by
     filter_upwards [hU.mem_nhds hx₀, e₀.open_baseSet.mem_nhds hx₀e] with x hx hxe
-    rw [← e₀.continuousLinearMapAt_apply_of_mem (R := ℂ) hxe,
-      ← e₀.continuousLinearMapAt_apply_of_mem (R := ℂ) hxe, ← e₀.coordRatio_def]
+    rw [← e₀.coordRatio_eq_div_snd hxe]
     exact (e₀.coordRatio_eq_of_eq_smul hxe (hσ.ne_zero x hx) (hτh x hx)).symm
   have hnum := (mdifferentiableAt_section 𝓘(ℝ, E) τ).1 (hτ x₀ hx₀)
   have hden := (mdifferentiableAt_section 𝓘(ℝ, E) σ).1 (hσ.mdifferentiableAt hU hx₀)
@@ -419,8 +419,8 @@ private theorem apply_exp_smul_localFrame_one_eq_zero (x₀ : M) {G : ℂ → �
       fderiv ℝ H z Complex.I := by
     rw [ofComplexManifold_apply_mfderivWithin_extChartAt_symm_one hz]
     exact hchain Complex.I
-  have hs1 : e.continuousLinearMapAt ℂ y (s y) = b.symm 1 :=
-    e.continuousLinearMapAt_localFrame_singleton b hze
+  have hs1 : e.continuousLinearMapAt ℂ y (s y) = b.symm 1 := by
+    simp [s, Manifold.continuousLinearMapAt_localFrame _ hze]
   have hval : D (f • s) y (L (1 : ℂ)) = f y • D s y (L (1 : ℂ)) +
       (2⁻¹ : ℝ) • (mvfderiv 𝓘(ℝ, ℂ) f y (L (1 : ℂ)) • s y +
         Complex.I • (mvfderiv 𝓘(ℝ, ℂ) f y (ofComplexManifold ℂ M y (L (1 : ℂ))) • s y)) := by
@@ -457,8 +457,8 @@ theorem exists_isNonvanishingHolomorphicOn (x₀ : M)
   set s : Π x : M, V x :=
     e.localFrame ((Module.Basis.singleton Unit ℂ).map b.symm.toLinearEquiv) ()
   -- The frame has constant nonzero coordinate `b⁻¹ 1` in `e`.
-  have hs1 (x : M) (hx : x ∈ e.baseSet) : e.continuousLinearMapAt ℂ x (s x) = b.symm 1 :=
-    e.continuousLinearMapAt_localFrame_singleton b hx
+  have hs1 (x : M) (hx : x ∈ e.baseSet) : e.continuousLinearMapAt ℂ x (s x) = b.symm 1 := by
+    simp [s, Manifold.continuousLinearMapAt_localFrame _ hx]
   have hcoord (x : M) (hx : x ∈ e.baseSet) (c : ℂ) : (e ⟨x, c • s x⟩).2 = b.symm c := by
     rw [← e.continuousLinearMapAt_apply_of_mem (R := ℂ) hx, map_smul, hs1 x hx,
       ← map_smul, smul_eq_mul, mul_one]

@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Hermitian
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Smoothness of the fibre metric of an external tensor product

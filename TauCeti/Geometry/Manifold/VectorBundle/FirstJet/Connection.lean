@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
 public import TauCeti.Topology.VectorBundle.Coordinates
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # A connection splits the first-jet sequence

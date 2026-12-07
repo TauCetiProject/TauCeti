@@ -172,7 +172,7 @@ theorem contMDiff_continuousMultilinearMap_iff
       (ContinuousMultilinearMap.smulRightL ℝ (fun _ : ι ↦ F) G (P J)).contDiff.comp_contMDiffAt
         (hJ J)
   refine hsum.congr_of_eventuallyEq ?_
-  filter_upwards [Filter.eventually_all.2 hse,
+  filter_upwards [hse,
     (trivializationAt F V x₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V x₀),
     (trivializationAt G W x₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt G W x₀)]
     with y hy hye hye'

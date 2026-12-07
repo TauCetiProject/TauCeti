@@ -109,7 +109,7 @@ private theorem exists_mem_nhds_forall_apply_eq_zero_section
   let fr (i : Fin (finrank ℝ F)) : Cₛ^∞⟮I; F, V⟯ := ⟨fr' i, hfr' i⟩
   -- Near `x₀`, `ρ = 1` and the global sections `fr i` agree with the local frame of `e`.
   set G := {y | ρ y = 1 ∧ ∀ i, fr' i y = e.localFrame b i y}
-  have hG : G ∈ 𝓝 x₀ := ρ.eventuallyEq_one.and (eventually_all.2 hfreq)
+  have hG : G ∈ 𝓝 x₀ := ρ.eventuallyEq_one.and hfreq
   -- The scalar operators `f ↦ P (f • fr i)`, read in the trivialization `e'` of `W`.
   let Q (i : Fin (finrank ℝ F)) : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] M → F' :=
     { toFun := fun f y ↦ e'.continuousLinearMapAt ℝ y (P (f • fr i) y)
