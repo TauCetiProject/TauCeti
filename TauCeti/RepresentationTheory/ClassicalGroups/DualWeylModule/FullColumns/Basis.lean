@@ -22,11 +22,13 @@ bideterminant basis of `dualWeylModule R N (fun s => ν.rowLen s)` to a basis in
 `BoundedSSYT N μ`, whose elements are `Δ ^ d * bideterminant R μ (hμ.trans hN) (ssytFilling T)`
 (`TauCeti.DualWeylModule.fullColumnsBasis`), where `Δ` is the leading `N × N` minor.
 
-Combining this reindexing with `AddSubgroup.mem_of_forall_coeff_sum_smul_bideterminant_mem` gives
-the determinant-shifted additive-subgroup integrality property: if an additive subgroup `A ≤ R`
-contains all polynomial coefficients of
-`∑ T, x T • (Δ ^ d * bideterminant R μ (hμ.trans hN) (ssytFilling T))`, then `A` contains every
-scalar `x T`.
+Combining this reindexing with `TauCeti.DualWeylModule.exists_int_dual_coeffs_bideterminant`
+gives finite integer dual functionals on monomial coefficients for `Δ ^ d * b_T`
+(`TauCeti.DualWeylModule.exists_int_dual_coeffs_pow_mul_bideterminant`), and
+`AddSubgroup.mem_of_forall_coeff_sum_smul_map_intCast_mem` then yields the determinant-shifted
+additive-subgroup integrality property: if an additive subgroup `A ≤ R` contains all polynomial
+coefficients of `∑ T, x T • (Δ ^ d * bideterminant R μ (hμ.trans hN) (ssytFilling T))`, then `A`
+contains every scalar `x T`.
 
 ## Main definitions
 

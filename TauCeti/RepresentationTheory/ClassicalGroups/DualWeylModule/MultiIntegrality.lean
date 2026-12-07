@@ -8,9 +8,9 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns.Basic
 
 import TauCeti.Algebra.MvPolynomial.Coeff
-import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns.Basis
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Integrality
+import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
 # Multi-place integer dual functionals and additive-subgroup integrality
@@ -93,17 +93,11 @@ theorem _root_.AddSubgroup.mem_of_forall_coeff_sum_smul_prod_bideterminant_mem {
     (T : ∀ τ, BoundedSSYT (N τ) (μ τ)) : x T ∈ A := by
   let _ (τ : Φ) : DecidableEq (BoundedSSYT (N τ) (μ τ)) := Classical.decEq _
   obtain ⟨S, c, hc⟩ := exists_int_dual_coeffs_prod_bideterminant (N := N) μ hμ
-  have hsum_eq :
-      ∑ U : ∀ τ, BoundedSSYT (N τ) (μ τ), x U • MvPolynomial.map (Int.castRingHom R)
-        (∏ τ : Φ, rename (Sigma.mk τ) (bideterminant ℤ (μ τ) (hμ τ) (ssytFilling (U τ)))) =
-      ∑ U : ∀ τ, BoundedSSYT (N τ) (μ τ), x U •
-        ∏ τ : Φ, rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (ssytFilling (U τ))) :=
-    Finset.sum_congr rfl fun U _ ↦ by simp only [map_prod, map_rename, map_bideterminant]
   exact AddSubgroup.mem_of_forall_coeff_sum_smul_map_intCast_mem
     (σ := Σ τ : Φ, Fin (N τ) × Fin (n τ)) (ι := ∀ τ, BoundedSSYT (N τ) (μ τ)) A
     (fun U ↦ ∏ τ : Φ, rename (Sigma.mk τ)
       (bideterminant ℤ (μ τ) (hμ τ) (ssytFilling (U τ)))) hc
-    (fun m ↦ by rw [hsum_eq]; exact hx m) T
+    (fun m ↦ by simpa only [map_prod, map_rename, map_bideterminant] using hx m) T
 
 /-- **Multi-place additive-subgroup integrality for determinant-shifted standard bideterminants.**
 Over any commutative ring `R`, if `(μ τ).colLen 0 ≤ N τ ≤ n τ` at every place `τ` and an additive
@@ -125,22 +119,13 @@ theorem _root_.AddSubgroup.mem_of_forall_coeff_sum_smul_prod_pow_mul_bidetermina
     (fun τ u ↦ mvPolynomialMinor ℤ id (Fin.castLE (hN τ)) ^ d τ *
       bideterminant ℤ (μ τ) ((hμ τ).trans (hN τ)) (ssytFilling u))
     (fun τ ↦ exists_int_dual_coeffs_pow_mul_bideterminant (d := d τ) (μ τ) (hμ τ) (hN τ))
-  have hsum_eq :
-      ∑ U : ∀ τ, BoundedSSYT (N τ) (μ τ), x U • MvPolynomial.map (Int.castRingHom R)
-        (∏ τ : Φ, rename (Sigma.mk τ)
-          (mvPolynomialMinor ℤ id (Fin.castLE (hN τ)) ^ d τ *
-            bideterminant ℤ (μ τ) ((hμ τ).trans (hN τ)) (ssytFilling (U τ)))) =
-      ∑ U : ∀ τ, BoundedSSYT (N τ) (μ τ), x U •
-        ∏ τ : Φ, rename (Sigma.mk τ)
-          (mvPolynomialMinor R id (Fin.castLE (hN τ)) ^ d τ *
-            bideterminant R (μ τ) ((hμ τ).trans (hN τ)) (ssytFilling (U τ))) :=
-    Finset.sum_congr rfl fun U _ ↦ by
-      simp only [map_prod, map_rename, map_mul, map_pow, map_mvPolynomialMinor, map_bideterminant]
   exact AddSubgroup.mem_of_forall_coeff_sum_smul_map_intCast_mem
     (σ := Σ τ : Φ, Fin (N τ) × Fin (n τ)) (ι := ∀ τ, BoundedSSYT (N τ) (μ τ)) A
     (fun U ↦ ∏ τ : Φ, rename (Sigma.mk τ)
       (mvPolynomialMinor ℤ id (Fin.castLE (hN τ)) ^ d τ *
         bideterminant ℤ (μ τ) ((hμ τ).trans (hN τ)) (ssytFilling (U τ)))) hc
-    (fun m ↦ by rw [hsum_eq]; exact hx m) T
+    (fun m ↦ by
+      simpa only [map_prod, map_rename, map_mul, map_pow, map_mvPolynomialMinor,
+        map_bideterminant] using hx m) T
 
 end TauCeti.DualWeylModule

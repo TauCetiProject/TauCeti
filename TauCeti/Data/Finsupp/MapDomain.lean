@@ -36,10 +36,6 @@ holds at `a` (`Finsupp.subtypeDomain_single_of_pos`), and `0` otherwise
 Pushing forward along a strictly monotone map of linearly ordered indices preserves and reflects
 the strict and non-strict lexicographic orders, since the relabeled functions vanish off the image
 and the order relabels the positions where they first differ.
-
-For a finite family `d : ∀ i : ι, α i →₀ M`,
-`Finsupp.sigmaFinsuppEquivPiFinsupp_symm_eq_sum_mapDomain` expresses
-`sigmaFinsuppEquivPiFinsupp.symm d` as `∑ i, mapDomain (Sigma.mk i) (d i)`.
 -/
 
 public section
@@ -218,23 +214,5 @@ theorem sum_mapDomain_index_le {α β M N : Type*} [AddCommMonoid M] [AddCommMon
         Finset.le_sum_nonempty_of_subadditive (h (f a₀)) (h_add (f a₀)) ⟨a₀, by simp [ha₀]⟩ _
     _ = ∑ a ∈ c.support with f a = f a₀, h (f a) (c a) :=
         Finset.sum_congr rfl fun a ha ↦ by rw [(Finset.mem_filter.1 ha).2]
-
-/-- Expresses `Finsupp.sigmaFinsuppEquivPiFinsupp.symm d` as the finite sum of the push-forwards
-`Finsupp.mapDomain (Sigma.mk i) (d i)`. -/
-theorem sigmaFinsuppEquivPiFinsupp_symm_eq_sum_mapDomain {ι : Type*} [Fintype ι]
-    {α : ι → Type*} {M : Type*} [AddCommMonoid M] (d : ∀ i : ι, α i →₀ M) :
-    sigmaFinsuppEquivPiFinsupp.symm d = ∑ i : ι, mapDomain (Sigma.mk i) (d i) := by
-  classical
-  ext ⟨i₀, x⟩
-  symm
-  rw [← applyAddHom_apply, map_sum, Finset.sum_eq_single i₀]
-  · simp only [applyAddHom_apply, mapDomain_apply_of_injective sigma_mk_injective]
-    simp [sigmaFinsuppEquivPiFinsupp]
-  · intro i _ hi
-    simp only [applyAddHom_apply]
-    rw [mapDomain_of_notMem_range]
-    rintro ⟨y, hy⟩
-    exact hi (Sigma.mk.inj hy).1
-  · intro h; exact (h (Finset.mem_univ i₀)).elim
 
 end Finsupp

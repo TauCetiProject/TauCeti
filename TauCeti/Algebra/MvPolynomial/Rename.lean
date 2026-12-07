@@ -11,7 +11,6 @@ public import Mathlib.Algebra.Polynomial.Eval.Coeff
 public import Mathlib.Algebra.Ring.CompTypeclasses
 public import Mathlib.Data.Finsupp.Fin
 import TauCeti.Data.Finsupp.Fin
-import TauCeti.Data.Finsupp.MapDomain
 
 /-!
 # Renaming variables, and discarding the ones outside the range
@@ -54,12 +53,6 @@ discarding `X a` and renaming back.
   support of `rename τ P` to that on the support of `P` when `b ∘ τ = a`.
 * `MvPolynomial.apply_eval₂_intCastRingHom_of_comp_eq`: a ring homomorphism moving the points
   along a map of indices carries the value of an integral polynomial to that of its renaming.
-* `MvPolynomial.coeff_prod_rename`: the `m`-th coefficient of a finite product of polynomials
-  in disjoint variable blocks `Σ τ : Φ, σ τ` is the product of the factor coefficients at the
-  corresponding slices of `m`.
-* `MvPolynomial.exists_int_dual_coeffs_prod_rename`: finite integer dual functionals on monomial
-  coefficients of factorwise polynomial families multiply to dual functionals for their disjoint
-  renamed products.
 * `Polynomial.map_eval_map_rename`: for a polynomial family with coefficients in `MvPolynomial`,
   specializing after renaming the parameters along `f` is specializing at the composite point.
 -/
@@ -196,71 +189,6 @@ theorem apply_eval₂_intCastRingHom_of_comp_eq {ι κ L L' : Type*} [CommRing L
     φ (eval₂ (Int.castRingHom L) x Ψ) = eval₂ (Int.castRingHom L') y (rename π Ψ) := by
   rw [hom_eval₂, eval₂_rename, ← h, RingHom.ext_int (φ.comp _) (Int.castRingHom L')]
   rfl
-
-/-- The `m`-th coefficient of a finite product of polynomials in disjoint variable blocks indexed
-by `Φ` is the product of the factor coefficients at the slices of `m`. -/
-theorem coeff_prod_rename {R Φ : Type*} [CommSemiring R] [Fintype Φ] {σ : Φ → Type*}
-    (p : ∀ τ, MvPolynomial (σ τ) R) (m : (Σ τ, σ τ) →₀ ℕ) :
-    (∏ τ : Φ, rename (Sigma.mk τ) (p τ)).coeff m =
-      ∏ τ : Φ, (p τ).coeff (Finsupp.sigmaFinsuppEquivPiFinsupp m τ) := by
-  classical
-  have hprod : ∏ τ : Φ, rename (Sigma.mk τ) (p τ) =
-      ∑ d ∈ Fintype.piFinset fun τ ↦ (p τ).support,
-        monomial (Finsupp.sigmaFinsuppEquivPiFinsupp.symm d) (∏ τ : Φ, (p τ).coeff (d τ)) := by
-    calc ∏ τ : Φ, rename (Sigma.mk τ) (p τ)
-        = ∏ τ : Φ, ∑ d ∈ (p τ).support,
-            monomial (Finsupp.mapDomain (Sigma.mk τ) d) ((p τ).coeff d) := by
-          refine Finset.prod_congr rfl fun τ _ ↦ ?_
-          conv_lhs => rw [(p τ).as_sum]
-          rw [map_sum]
-          exact Finset.sum_congr rfl fun d _ ↦ rename_monomial _ _ _
-      _ = ∑ d ∈ Fintype.piFinset fun τ ↦ (p τ).support,
-            ∏ τ : Φ, monomial (Finsupp.mapDomain (Sigma.mk τ) (d τ)) ((p τ).coeff (d τ)) :=
-          Finset.prod_univ_sum _ _
-      _ = _ := Finset.sum_congr rfl fun d _ ↦ by
-          rw [← monomial_sum_prod, ← Finsupp.sigmaFinsuppEquivPiFinsupp_symm_eq_sum_mapDomain]
-  rw [hprod, coeff_sum]
-  simp_rw [coeff_monomial, Equiv.symm_apply_eq]
-  by_cases hm : Finsupp.sigmaFinsuppEquivPiFinsupp m ∈ Fintype.piFinset fun τ ↦ (p τ).support
-  · rw [Finset.sum_eq_single (Finsupp.sigmaFinsuppEquivPiFinsupp m)]
-    · simp
-    · intro d _ hd; simp [hd]
-    · intro h; exact (h hm).elim
-  · rw [Finset.sum_eq_zero fun d hd ↦ by simp [ne_of_mem_of_not_mem hd hm]]
-    rw [Fintype.mem_piFinset, not_forall] at hm
-    obtain ⟨τ, hτ⟩ := hm
-    exact (Finset.prod_eq_zero (Finset.mem_univ τ) (notMem_support_iff.mp hτ)).symm
-
-/-- If each factor family `f τ : ι τ → MvPolynomial (σ τ) ℤ` admits finite integer dual functionals
-on monomial coefficients, then the product family `U ↦ ∏ τ, rename (Sigma.mk τ) (f τ (U τ))` also
-admits finite integer dual functionals on monomial coefficients. -/
-theorem exists_int_dual_coeffs_prod_rename {Φ : Type*} [Fintype Φ] {ι σ : Φ → Type*}
-    (f : ∀ τ, ι τ → MvPolynomial (σ τ) ℤ) [∀ τ, DecidableEq (ι τ)] [DecidableEq (∀ τ, ι τ)]
-    (hf : ∀ τ : Φ, ∃ (Sτ : Finset (σ τ →₀ ℕ)) (cτ : ι τ → (σ τ →₀ ℕ) → ℤ),
-      ∀ t u : ι τ, ∑ m ∈ Sτ, cτ t m * (f τ u).coeff m = if t = u then 1 else 0) :
-    ∃ (S : Finset ((Σ τ : Φ, σ τ) →₀ ℕ)) (c : (∀ τ, ι τ) → ((Σ τ : Φ, σ τ) →₀ ℕ) → ℤ),
-      ∀ T U : ∀ τ, ι τ,
-        ∑ m ∈ S, c T m * (∏ τ : Φ, rename (Sigma.mk τ) (f τ (U τ))).coeff m =
-          if T = U then 1 else 0 := by
-  classical
-  choose Sτ cτ hcτ using hf
-  refine ⟨(Fintype.piFinset Sτ).image Finsupp.sigmaFinsuppEquivPiFinsupp.symm,
-    fun T m ↦ ∏ τ : Φ, cτ τ (T τ) (Finsupp.sigmaFinsuppEquivPiFinsupp m τ), fun T U ↦ ?_⟩
-  rw [Finset.sum_image (fun _ _ _ _ h ↦ Finsupp.sigmaFinsuppEquivPiFinsupp.symm.injective h)]
-  have hterm (d : ∀ τ : Φ, σ τ →₀ ℕ) :
-      (∏ τ : Φ, cτ τ (T τ) (Finsupp.sigmaFinsuppEquivPiFinsupp
-          (Finsupp.sigmaFinsuppEquivPiFinsupp.symm d) τ)) *
-        (∏ τ : Φ, rename (Sigma.mk τ) (f τ (U τ))).coeff
-          (Finsupp.sigmaFinsuppEquivPiFinsupp.symm d) =
-      ∏ τ : Φ, cτ τ (T τ) (d τ) * (f τ (U τ)).coeff (d τ) := by
-    rw [coeff_prod_rename, Equiv.apply_symm_apply, Finset.prod_mul_distrib]
-  simp_rw [hterm]
-  rw [← Finset.prod_univ_sum Sτ (fun τ m ↦ cτ τ (T τ) m * (f τ (U τ)).coeff m)]
-  simp_rw [hcτ, Finset.prod_boole]
-  by_cases hTU : T = U
-  · subst hTU; simp
-  · have hne : ¬ ∀ τ : Φ, T τ = U τ := fun h ↦ hTU (funext h)
-    simp [hTU, hne]
 
 end MvPolynomial
 

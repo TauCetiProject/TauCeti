@@ -83,6 +83,9 @@ reindexing the three-variable ambient ring as well, along
   the product of the coefficients.
 * `MvPowerSeries.coeff_prod_rename`: for finitely many series `p i` renamed into the blocks of
   `Σ i, σ i`, the coefficient of the product at `d` is `∏ i, coeff (d.split i) (p i)`.
+* `MvPolynomial.coeff_prod_rename` and `MvPolynomial.exists_int_dual_coeffs_prod_rename`: the
+  polynomial specialization of `MvPowerSeries.coeff_prod_rename` and the resulting product of
+  finite integer dual functionals on monomial coefficients.
 
 ## Provenance
 
@@ -513,3 +516,67 @@ theorem aeval_rename (e : σ → τ) [TendstoCofinite e] {a : τ → S} {b : σ 
 end Eval
 
 end MvPowerSeries
+
+namespace MvPolynomial
+
+/-- The `m`-th coefficient of a finite product of polynomials in disjoint variable blocks indexed
+by `Φ` is the product of the factor coefficients at the slices of `m`. -/
+theorem coeff_prod_rename {R Φ : Type*} [CommSemiring R] [Fintype Φ] {σ : Φ → Type*}
+    (p : ∀ τ, MvPolynomial (σ τ) R) (m : (Σ τ, σ τ) →₀ ℕ) :
+    (∏ τ : Φ, rename (Sigma.mk τ) (p τ)).coeff m =
+      ∏ τ : Φ, (p τ).coeff (Finsupp.sigmaFinsuppEquivPiFinsupp m τ) := by
+  have hcast (τ : Φ) :
+      ((rename (Sigma.mk τ) (p τ) : MvPolynomial (Σ τ, σ τ) R) : MvPowerSeries (Σ τ, σ τ) R) =
+        MvPowerSeries.rename (Function.Embedding.sigmaMk τ) (p τ : MvPowerSeries (σ τ) R) := by
+    have h1 : (coeToMvPowerSeries.algHom (σ := Σ τ, σ τ) (R := R) R).comp
+        (rename (@Sigma.mk Φ σ τ)) =
+        (MvPowerSeries.rename (Function.Embedding.sigmaMk (β := σ) τ)).comp
+          (coeToMvPowerSeries.algHom (σ := σ τ) (R := R) R) := by
+      apply MvPolynomial.algHom_ext
+      intro x
+      simp [MvPowerSeries.rename_X]
+    exact AlgHom.congr_fun h1 (p τ)
+  have h : MvPowerSeries.coeff m
+      ((∏ τ : Φ, rename (Sigma.mk τ) (p τ) : MvPolynomial (Σ τ, σ τ) R) :
+        MvPowerSeries (Σ τ, σ τ) R) =
+      ∏ τ : Φ, MvPowerSeries.coeff (m.split τ) (p τ : MvPowerSeries (σ τ) R) := by
+    rw [← coeToMvPowerSeries.ringHom_apply, map_prod]
+    simp_rw [coeToMvPowerSeries.ringHom_apply, hcast]
+    exact MvPowerSeries.coeff_prod_rename (fun τ ↦ (p τ : MvPowerSeries (σ τ) R)) m
+  have hsplit (τ : Φ) : m.split τ = Finsupp.sigmaFinsuppEquivPiFinsupp m τ := by
+    ext x
+    simp [Finsupp.split, Finsupp.sigmaFinsuppEquivPiFinsupp]
+  simpa only [MvPolynomial.coeff_coe, hsplit] using h
+
+/-- If each factor family `f τ : ι τ → MvPolynomial (σ τ) ℤ` admits finite integer dual functionals
+on monomial coefficients, then the product family `U ↦ ∏ τ, rename (Sigma.mk τ) (f τ (U τ))` also
+admits finite integer dual functionals on monomial coefficients. -/
+theorem exists_int_dual_coeffs_prod_rename {Φ : Type*} [Fintype Φ] {ι σ : Φ → Type*}
+    (f : ∀ τ, ι τ → MvPolynomial (σ τ) ℤ) [∀ τ, DecidableEq (ι τ)] [DecidableEq (∀ τ, ι τ)]
+    (hf : ∀ τ : Φ, ∃ (Sτ : Finset (σ τ →₀ ℕ)) (cτ : ι τ → (σ τ →₀ ℕ) → ℤ),
+      ∀ t u : ι τ, ∑ m ∈ Sτ, cτ t m * (f τ u).coeff m = if t = u then 1 else 0) :
+    ∃ (S : Finset ((Σ τ : Φ, σ τ) →₀ ℕ)) (c : (∀ τ, ι τ) → ((Σ τ : Φ, σ τ) →₀ ℕ) → ℤ),
+      ∀ T U : ∀ τ, ι τ,
+        ∑ m ∈ S, c T m * (∏ τ : Φ, rename (Sigma.mk τ) (f τ (U τ))).coeff m =
+          if T = U then 1 else 0 := by
+  classical
+  choose Sτ cτ hcτ using hf
+  refine ⟨(Fintype.piFinset Sτ).image Finsupp.sigmaFinsuppEquivPiFinsupp.symm,
+    fun T m ↦ ∏ τ : Φ, cτ τ (T τ) (Finsupp.sigmaFinsuppEquivPiFinsupp m τ), fun T U ↦ ?_⟩
+  rw [Finset.sum_image (fun _ _ _ _ h ↦ Finsupp.sigmaFinsuppEquivPiFinsupp.symm.injective h)]
+  have hterm (d : ∀ τ : Φ, σ τ →₀ ℕ) :
+      (∏ τ : Φ, cτ τ (T τ) (Finsupp.sigmaFinsuppEquivPiFinsupp
+          (Finsupp.sigmaFinsuppEquivPiFinsupp.symm d) τ)) *
+        (∏ τ : Φ, rename (Sigma.mk τ) (f τ (U τ))).coeff
+          (Finsupp.sigmaFinsuppEquivPiFinsupp.symm d) =
+      ∏ τ : Φ, cτ τ (T τ) (d τ) * (f τ (U τ)).coeff (d τ) := by
+    rw [coeff_prod_rename, Equiv.apply_symm_apply, Finset.prod_mul_distrib]
+  simp_rw [hterm]
+  rw [← Finset.prod_univ_sum Sτ (fun τ m ↦ cτ τ (T τ) m * (f τ (U τ)).coeff m)]
+  simp_rw [hcτ, Finset.prod_boole]
+  by_cases hTU : T = U
+  · subst hTU; simp
+  · have hne : ¬ ∀ τ : Φ, T τ = U τ := fun h ↦ hTU (funext h)
+    simp [hTU, hne]
+
+end MvPolynomial
