@@ -37,8 +37,9 @@ The results are then specialized to the three shapes of cube that the norms use:
 * the box vertices `select ω x⁰ x¹` of a box norm, for two independent samples `x⁰`, `x¹` of a
   finite product of probability measures.
 
-Along the way, `TauCeti.DiscreteCube.shift ω` is measurable, and the map
-`(x⁰, x¹) ↦ select ω x⁰ x¹` is measurable and measure-preserving.
+Along the way, `TauCeti.DiscreteCube.shift ω` is measurable, the map
+`(x⁰, x¹) ↦ select ω x⁰ x¹` is measurable and measure-preserving, and the directional cube point
+`(y⁰, y¹) ↦ ∑ i, select ω y⁰ y¹ i` is measurable.
 
 The dimension enters the statements through a hypothesis `Fintype.card ι = k`, so that for the
 cube `Fin k → Bool` the exponent is literally `2 ^ k` (take `Fintype.card_fin k`).
@@ -92,12 +93,12 @@ omit [Fintype ι] in
 @[fun_prop]
 theorem measurable_select (ω : ι → Bool) :
     Measurable fun x : (∀ i, X i) × (∀ i, X i) ↦ select ω x.1 x.2 := by
-  refine Measurable.of_eval fun i ↦ ?_
-  simp_rw [select_apply]
-  cases ω i <;> simp only [Bool.false_eq_true, ite_true, ite_false] <;> fun_prop
+  simp_rw [select_eq_piecewise]
+  exact measurable_piecewise_snd_fst
 
-/-- **The box vertices are uniformly distributed.** If `x⁰` and `x¹` are independent samples of a
-finite product of probability measures, so is the vertex `select ω x⁰ x¹` of the box they span. -/
+/-- **The box vertices have the product distribution.** If `x⁰` and `x¹` are independent samples
+of a finite product of probability measures, so is the vertex `select ω x⁰ x¹` of the box they
+span. -/
 theorem measurePreserving_select (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
     (ω : ι → Bool) :
     MeasurePreserving (fun x : (∀ i, X i) × (∀ i, X i) ↦ select ω x.1 x.2)
@@ -107,15 +108,20 @@ theorem measurePreserving_select (μ : ∀ i, Measure (X i)) [∀ i, IsProbabili
 
 end Select
 
+/-- The directional cube point `(y⁰, y¹) ↦ ∑ i, select ω y⁰ y¹ i` is measurable. -/
+@[fun_prop]
+theorem measurable_sum_select {G : Type*} [AddCommMonoid G] [MeasurableSpace G]
+    [MeasurableAdd₂ G] (ω : ι → Bool) :
+    Measurable fun y : (ι → G) × (ι → G) ↦ ∑ i, select ω y.1 y.2 i := by
+  fun_prop
+
 /-! ### Products over the cube of functions composed with measure-preserving maps -/
 
 /-- The `2 ^ k` reciprocal exponents `(2 ^ k)⁻¹`, one for each vertex of the cube of dimension
 `k = |ι|`, sum to `1`. -/
 private theorem sum_inv_two_pow_card [DecidableEq ι] {k : ℕ} (hk : Fintype.card ι = k) :
     ∑ _ω : ι → Bool, ((2 : ℝ≥0∞) ^ k)⁻¹ = 1 := by
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_bool, hk, nsmul_eq_mul,
-    Nat.cast_pow, Nat.cast_ofNat]
-  exact ENNReal.mul_inv_cancel (by simp) (by simp)
+  simp [hk, ENNReal.mul_inv_cancel]
 
 variable [DecidableEq ι] {k : ℕ} {Ω Y : Type*} [MeasurableSpace Ω] [MeasurableSpace Y]
   {P : Measure Ω} {Q : Measure Y}
@@ -211,10 +217,8 @@ is integrable against `μ ⊗ P` when every `f ω` lies in `L^(2 ^ k)(μ)`. -/
 theorem integrable_prod_conjPow_add_sum_select (hk : Fintype.card ι = k) {f : (ι → Bool) → G → ℂ}
     (hf : ∀ ω, MemLp (f ω) (2 ^ k) μ) :
     Integrable (fun z : G × ((ι → G) × (ι → G)) ↦
-      ∏ ω, conjPow ω (f ω (z.1 + ∑ i, select ω z.2.1 z.2.2 i))) (μ.prod P) := by
-  have hg (ω : ι → Bool) : Measurable fun y : (ι → G) × (ι → G) ↦ ∑ i, select ω y.1 y.2 i := by
-    fun_prop
-  exact integrable_prod_conjPow_add_comp hk (P := P) (μ := μ) hg hf
+      ∏ ω, conjPow ω (f ω (z.1 + ∑ i, select ω z.2.1 z.2.2 i))) (μ.prod P) :=
+  integrable_prod_conjPow_add_comp hk (P := P) (μ := μ) (fun ω ↦ measurable_sum_select ω) hf
 
 /-- **Hölder's inequality for directional cubes.** For a right-invariant measure `μ` and a
 probability measure `P` on pairs `(y⁰, y¹)` of points of `ι → G`, the integral against `μ ⊗ P` of
@@ -225,10 +229,8 @@ theorem integral_norm_prod_conjPow_add_sum_select_le (hk : Fintype.card ι = k)
     (hf : ∀ ω, MemLp (f ω) (2 ^ k) μ) :
     ∫ z : G × ((ι → G) × (ι → G)),
         ‖∏ ω, conjPow ω (f ω (z.1 + ∑ i, select ω z.2.1 z.2.2 i))‖ ∂(μ.prod P) ≤
-      ∏ ω, (eLpNorm (f ω) (2 ^ k) μ).toReal := by
-  have hg (ω : ι → Bool) : Measurable fun y : (ι → G) × (ι → G) ↦ ∑ i, select ω y.1 y.2 i := by
-    fun_prop
-  exact integral_norm_prod_conjPow_add_comp_le hk (P := P) (μ := μ) hg hf
+      ∏ ω, (eLpNorm (f ω) (2 ^ k) μ).toReal :=
+  integral_norm_prod_conjPow_add_comp_le hk (P := P) (μ := μ) (fun ω ↦ measurable_sum_select ω) hf
 
 end SumSelect
 

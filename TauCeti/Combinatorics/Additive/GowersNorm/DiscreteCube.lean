@@ -139,9 +139,8 @@ theorem norm_conjPow (ω : ι → Bool) (z : ℂ) : ‖conjPow ω z‖ = ‖z‖
 /-- The endomorphism `conjPow ω` of `ℂ` is continuous. -/
 @[fun_prop]
 theorem continuous_conjPow (ω : ι → Bool) : Continuous (conjPow ω) := by
-  unfold conjPow
-  split_ifs
-  exacts [continuous_id, Complex.continuous_conj]
+  simp_rw [funext (conjPow_apply ω)]
+  split_ifs <;> fun_prop
 
 @[simp]
 theorem conjPow_ofReal (ω : ι → Bool) (x : ℝ) : conjPow ω x = x := by
