@@ -182,7 +182,7 @@ theorem exists_re_logDeriv_LFunction_le_mul_log :
     have hκ : σ' - σ ≤ 3 / c * (c / (3 * L)) := by
       rw [show 3 / c * (c / (3 * L)) = L⁻¹ by field_simp]
       linarith
-    have := RCLike.re_inv_sub_le_sq_mul_re_inv_sub (z := ρ) (by positivity)
+    have := RCLike.re_sub_inv_le_sq_mul_re_sub_inv (z := ρ) (by positivity)
       (hgap.trans (by linarith : 1 - ρ.re ≤ σ - ρ.re)) hσ₂ hκ
     have hD : (0 : ℝ) ≤ D ρ := by
       exact_mod_cast MeromorphicOn.AnalyticOnNhd.divisor_nonneg

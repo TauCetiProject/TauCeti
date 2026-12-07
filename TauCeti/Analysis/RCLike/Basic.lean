@@ -37,7 +37,7 @@ public import Mathlib.Analysis.RCLike.Basic
 * `RCLike.sub_eq_ofReal_re_sub_of_im_eq`: horizontal differences are real casts.
 * `RCLike.sum_mul_inv_le_sum_mul_re_sub_inv`: lower bound for weighted sums of
   `re (((σ : K) - ρ)⁻¹)` over real points `ρ ∈ S` with `0 < σ - re ρ ≤ D`.
-* `RCLike.re_inv_sub_le_sq_mul_re_inv_sub`: for real points `σ ≤ σ'` right of `re z`, with
+* `RCLike.re_sub_inv_le_sq_mul_re_sub_inv`: for real points `σ ≤ σ'` right of `re z`, with
   `σ' - σ ≤ κ δ` and `δ ≤ σ - re z`, `re (σ' - z)⁻¹` is at least `re (σ - z)⁻¹ / (1 + κ) ^ 2`.
 * `RCLike.one_sub_re_le_norm_sub_one`: `1 - re z ≤ ‖z - 1‖`.
 * `RCLike.norm_I_le_one`: `‖I‖ ≤ 1`, uniformly over `ℝ` (where `I = 0`) and `ℂ` (where `‖I‖ = 1`).
@@ -210,7 +210,7 @@ theorem sum_mul_inv_le_sum_mul_re_sub_inv {S : Finset K} {w : K → ℝ} {σ D :
 
 /-- For a real point `σ` at distance at least `δ > 0` right of `re z` and a real point `σ' ≥ σ`
 with `σ' - σ ≤ κ δ`, `re (σ' - z)⁻¹` is at least `re (σ - z)⁻¹ / (1 + κ) ^ 2`. -/
-theorem re_inv_sub_le_sq_mul_re_inv_sub {δ κ σ σ' : ℝ} {z : K} (hδ : 0 < δ)
+theorem re_sub_inv_le_sq_mul_re_sub_inv {δ κ σ σ' : ℝ} {z : K} (hδ : 0 < δ)
     (hgap : δ ≤ σ - re z) (hσσ' : σ ≤ σ') (hσ' : σ' - σ ≤ κ * δ) :
     re (((σ : K) - z)⁻¹) ≤ (1 + κ) ^ 2 * re (((σ' : K) - z)⁻¹) := by
   have key (t : ℝ) : re (((t : K) - z)⁻¹) = (t - re z) / ((t - re z) ^ 2 + im z ^ 2) := by
