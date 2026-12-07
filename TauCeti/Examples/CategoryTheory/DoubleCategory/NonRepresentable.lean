@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Expansion.Restrict
+public import TauCeti.CategoryTheory.DoubleCategory.Terminal
 
 /-!
 # Non-representable path double categories and distinct nullary boundaries
 
 A strict double category whose edge categories are free paths need not be representable.
-This file develops the two canonical obstructions and contrasts them with represented
-expansions:
+This file develops two presentations of one non-representable example and contrasts them
+with represented expansions:
 
 * `emptyQuiverDoubleCategory`: the one-object implicit double category with empty
   horizontal and vertical generating quivers. Its empty paths exist and carry cells, while
@@ -32,6 +33,45 @@ expansions:
 public section
 
 universe u
+
+namespace TauCeti.StrictDoubleCategory
+
+open CategoryTheory DoubleCategoryStruct
+
+namespace terminal
+
+/-- The expansion of the terminal strict double category restricted to nonidentity generating
+arrows in both directions. -/
+abbrev expandRestrictNonId :
+    ImplicitDoubleCategory.{0} (Discrete PUnit.{u + 1})
+      (Quiver.wideSubquiver _
+        (Category.nonIdSubquiver (inferInstance : Category.{u} (Discrete PUnit.{u + 1}))))
+      (Quiver.wideSubquiver _
+        (Category.nonIdSubquiver (inferInstance : Category.{u} (Discrete PUnit.{u + 1})))) :=
+  terminal.{u}.expandRestrict (Category.nonIdSubquiver _) (Category.nonIdSubquiver _)
+
+instance expandRestrictNonId_isEmpty_hom (a b : Discrete PUnit.{u + 1}) :
+    IsEmpty (@Quiver.Hom (Discrete PUnit.{u + 1})
+      (Quiver.wideSubquiver _
+        (Category.nonIdSubquiver (inferInstance : Category.{u} (Discrete PUnit.{u + 1}))))
+      a b) :=
+  Category.isEmpty_wideSubquiver_nonIdSubquiver _ a b
+
+/-- Every boundary in the nonidentity-restricted terminal expansion carries a unique cell. -/
+noncomputable instance expandRestrictNonId_uniqueCell
+    {a b c d : Discrete PUnit.{u + 1}}
+    (p : Edge (pathCategory (Discrete PUnit.{u + 1}) _) a b)
+    (q : Edge (pathCategory (Discrete PUnit.{u + 1}) _) c d)
+    (l : Edge (pathCategory (Discrete PUnit.{u + 1}) _) a c)
+    (r : Edge (pathCategory (Discrete PUnit.{u + 1}) _) b d) :
+    Unique (expandRestrictNonId.{u}.Cell p q l r) := by
+  apply ImplicitDoubleCategory.comapGeneratorsUniqueCell (_uniqueCell := ?_)
+  intro a b c d p q l r
+  exact inferInstanceAs (Unique (terminal.{u}.Cell _ _ _ _))
+
+end terminal
+
+end TauCeti.StrictDoubleCategory
 
 namespace TauCeti.Examples.NonRepresentable
 
@@ -61,8 +101,10 @@ noncomputable instance emptyQuiverUniqueCell {a b c d : PUnit.{u + 1}}
     (q : @Quiver.Path PUnit.{u + 1} (Quiver.emptyQuiver PUnit.{u + 1}) c d)
     (l : @Quiver.Path PUnit.{u + 1} (Quiver.emptyQuiver PUnit.{u + 1}) a c)
     (r : @Quiver.Path PUnit.{u + 1} (Quiver.emptyQuiver PUnit.{u + 1}) b d) :
-    Unique (emptyQuiverDoubleCategory.{u}.Cell p q l r) :=
-  inferInstanceAs (Unique (terminal.{u}.Cell _ _ _ _))
+    Unique (emptyQuiverDoubleCategory.{u}.Cell p q l r) := by
+  apply ImplicitDoubleCategory.comapGeneratorsUniqueCell (_uniqueCell := ?_)
+  intro a b c d p q l r
+  exact inferInstanceAs (Unique (terminal.{u}.Cell _ _ _ _))
 
 /-- The two identity cells on the empty paths agree in `emptyQuiverDoubleCategory`. -/
 theorem emptyQuiver_hId_eq_vId :
@@ -104,14 +146,15 @@ noncomputable def terminalNonIdIsoEmptyQuiver :
     (fun f ↦ isEmptyElim f) (fun f ↦ isEmptyElim f)).toStrictDoubleFunctor
   inv := (ImplicitDoubleFunctor.ofUniqueCells (fun _ ↦ Discrete.mk PUnit.unit)
     (fun f ↦ isEmptyElim f) (fun f ↦ isEmptyElim f)).toStrictDoubleFunctor
-  hom_inv_id := StrictDoubleFunctor.ext_of_subsingleton
-    (Quiver.subsingleton_path_of_isEmpty _ terminal.expandRestrictNonId_isEmpty_hom)
-    (Quiver.subsingleton_path_of_isEmpty _ terminal.expandRestrictNonId_isEmpty_hom)
-    (fun _ _ _ _ _ _ _ _ ↦ inferInstance) _ _
-  inv_hom_id := StrictDoubleFunctor.ext_of_subsingleton
-    (Quiver.subsingleton_path_of_isEmpty _ (fun _ _ ↦ inferInstance))
-    (Quiver.subsingleton_path_of_isEmpty _ (fun _ _ ↦ inferInstance))
-    (fun _ _ _ _ _ _ _ _ ↦ inferInstance) _ _
+  hom_inv_id := by
+    have := Quiver.subsingleton_path_of_isEmpty _ terminal.expandRestrictNonId_isEmpty_hom
+    exact StrictDoubleFunctor.ext_of_subsingleton _ _
+  inv_hom_id := by
+    have : ∀ a b : PUnit.{u + 1},
+        Subsingleton
+          (Edge (pathCategory PUnit.{u + 1} (Quiver.emptyQuiver PUnit.{u + 1})) a b) :=
+      Quiver.subsingleton_path_of_isEmpty _ (Quiver.isEmptyHom_emptyQuiver _)
+    exact StrictDoubleFunctor.ext_of_subsingleton _ _
 
 end EmptyQuivers
 
@@ -122,7 +165,8 @@ theorem terminal_expandRestrictNonId_not_representable :
     ¬ terminal.expandRestrictNonId.{u}.Representable :=
   terminal.expandRestrictNonId.{u}.not_representable_of_isEmpty_horizontal_hom
     (@Quiver.Path.nil (Discrete PUnit.{u + 1})
-      (subquiver _ (nonIdSubquiver (inferInstance : Category.{u} (Discrete PUnit.{u + 1}))))
+      (Quiver.wideSubquiver _
+        (Category.nonIdSubquiver (inferInstance : Category.{u} (Discrete PUnit.{u + 1}))))
       (Discrete.mk PUnit.unit))
 
 /-- The nonidentity-restricted terminal expansion admits no representation. -/
@@ -130,11 +174,12 @@ theorem terminal_expandRestrictNonId_isEmpty_representation :
     IsEmpty terminal.expandRestrictNonId.{u}.Representation :=
   terminal.expandRestrictNonId.{u}.isEmpty_representation_of_isEmpty_horizontal_hom
     (@Quiver.Path.nil (Discrete PUnit.{u + 1})
-      (subquiver _ (nonIdSubquiver (inferInstance : Category.{u} (Discrete PUnit.{u + 1}))))
+      (Quiver.wideSubquiver _
+        (Category.nonIdSubquiver (inferInstance : Category.{u} (Discrete PUnit.{u + 1}))))
       (Discrete.mk PUnit.unit))
 
 /-- Even in `terminal.expand`, the empty path and the singleton identity path are distinct. -/
-theorem terminal_expand_nil_ne_id_toPath :
+theorem terminal_expand_hNil_ne_unit_toPath :
     @Quiver.Path.nil (Discrete PUnit.{u + 1}) _ (Discrete.mk PUnit.unit) ≠
       @Quiver.Hom.toPath (Discrete PUnit.{u + 1}) _ (Discrete.mk PUnit.unit)
         (Discrete.mk PUnit.unit)

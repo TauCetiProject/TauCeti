@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Quiver.Subquiver
+public import TauCeti.Combinatorics.Quiver.Subquiver
 public import TauCeti.CategoryTheory.DoubleCategory.Comap
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.Functor
 
@@ -17,11 +17,11 @@ generating quivers over a shared object map gives a new implicit double category
 cells on path boundaries are original cells on the mapped paths. Restricting both
 generating quivers to wide subquivers is the special case along the subtype inclusions.
 
-Restricting an implicit double category to a wide subquiver that omits all generators
-between two endpoints that still admit a path — for example the empty path at an object
-whose generating loops are all omitted, such as in the nonidentity wide subquiver of a
-category at an object with unique endomorphism — destroys representability while
-retaining all strict double-category laws.
+These restrictions supply non-representable examples: when a restricted hom-type is empty
+but its endpoints admit a path, apply
+`ImplicitDoubleCategory.not_horizontallyRepresentable_of_isEmpty_hom` from
+`Implicit/Basic.lean`. Emptiness can be obtained from `Set.isEmpty_coe_sort` or
+`CategoryTheory.Category.isEmpty_wideSubquiver_nonIdSubquiver_self`.
 
 ## References
 
@@ -39,87 +39,6 @@ universe s u u₁ u₂ h h₁ h₂ v v₁ v₂
 namespace TauCeti
 
 open CategoryTheory StrictDoubleCategory DoubleCategoryStruct
-
-section Subquiver
-
-variable {O : Type u}
-
-/-- A wide subquiver viewed as an explicit quiver structure on the original object type `O`,
-avoiding competing global `Quiver` instances on `O`. Exposed and instance-reducible so
-path and hom types compute as subtypes of the ambient generating arrows. -/
-@[instance_reducible, expose]
-def subquiver (Q : Quiver.{h} O) (S : @WideSubquiver O Q) : Quiver.{h} O where
-  Hom a b := { f : @Quiver.Hom O Q a b // f ∈ S a b }
-
-/-- The inclusion prefunctor from a wide subquiver into the ambient quiver. Exposed so
-prefunctor object and arrow maps compute in dependent path boundaries. -/
-@[expose]
-def subquiverIncl (Q : Quiver.{h} O) (S : @WideSubquiver O Q) :
-    @Prefunctor O (subquiver Q S) O Q :=
-  @Prefunctor.mk O (subquiver Q S) O Q id (fun {_ _} f ↦ f.val)
-
-@[simp]
-theorem subquiverIncl_obj (Q : Quiver.{h} O) (S : @WideSubquiver O Q) (a : O) :
-    @Prefunctor.obj O (subquiver Q S) O Q (subquiverIncl Q S) a = a := (rfl)
-
-@[simp]
-theorem subquiverIncl_map (Q : Quiver.{h} O) (S : @WideSubquiver O Q) {a b : O}
-    (f : @Quiver.Hom O (subquiver Q S) a b) :
-    @Prefunctor.map O (subquiver Q S) O Q (subquiverIncl Q S) a b f = f.val := (rfl)
-
-/-- A hom-type in a wide subquiver is empty if and only if the subquiver contains no arrow
-between those endpoints. -/
-theorem isEmpty_subquiver_iff (Q : Quiver.{h} O) (S : @WideSubquiver O Q) (a b : O) :
-    IsEmpty (@Quiver.Hom O (subquiver Q S) a b) ↔ S a b = ∅ := by
-  rw [Set.eq_empty_iff_forall_notMem]
-  exact ⟨fun h f hf ↦ h.false ⟨f, hf⟩, fun h ↦ ⟨fun f ↦ h f.val f.property⟩⟩
-
-/-- The wide subquiver of nonidentity morphisms in an explicitly supplied category `C`:
-every morphism between distinct objects is retained, and an endomorphism is retained if and
-only if it is not the identity. -/
-def nonIdSubquiver (C : Category.{h} O) : @WideSubquiver O C.toQuiver :=
-  fun a b ↦ { f : Edge C a b | ∀ hab : a = b, f ≠ hab ▸ edgeId C a }
-
-theorem mem_nonIdSubquiver_iff (C : Category.{h} O) {a b : O} (f : Edge C a b) :
-    f ∈ nonIdSubquiver C a b ↔ ∀ hab : a = b, f ≠ hab ▸ edgeId C a := Iff.rfl
-
-@[simp]
-theorem mem_nonIdSubquiver_self_iff (C : Category.{h} O) {a : O} (f : Edge C a a) :
-    f ∈ nonIdSubquiver C a a ↔ f ≠ edgeId C a :=
-  ⟨fun h ↦ h rfl, fun h _ ↦ h⟩
-
-theorem edgeId_notMem_nonIdSubquiver (C : Category.{h} O) (a : O) :
-    edgeId C a ∉ nonIdSubquiver C a a := by
-  simp
-
-theorem mem_nonIdSubquiver_of_ne (C : Category.{h} O) {a b : O} (hab : a ≠ b)
-    (f : Edge C a b) : f ∈ nonIdSubquiver C a b :=
-  fun h ↦ (hab h).elim
-
-/-- At an object with a unique endomorphism, the nonidentity wide subquiver has no loops. -/
-theorem nonIdSubquiver_self_eq_empty_of_subsingleton (C : Category.{h} O) (a : O)
-    [Subsingleton (Edge C a a)] :
-    nonIdSubquiver C a a = ∅ := by
-  ext f
-  simp [Subsingleton.elim f (edgeId C a)]
-
-/-- At an object with a unique endomorphism, the nonidentity subquiver has empty endomorphism
-type. -/
-instance isEmpty_subquiver_nonIdSubquiver_self (C : Category.{h} O) (a : O)
-    [Subsingleton (Edge C a a)] :
-    IsEmpty (@Quiver.Hom O (subquiver C.toQuiver (nonIdSubquiver C)) a a) :=
-  (isEmpty_subquiver_iff C.toQuiver (nonIdSubquiver C) a a).2
-    (nonIdSubquiver_self_eq_empty_of_subsingleton C a)
-
-/-- When `O` is a subsingleton and `Edge C a b` is a subsingleton, the nonidentity subquiver
-has empty hom-type from `a` to `b`. -/
-theorem isEmpty_subquiver_nonIdSubquiver (C : Category.{h} O) [Subsingleton O] (a b : O)
-    [Subsingleton (Edge C a b)] :
-    IsEmpty (@Quiver.Hom O (subquiver C.toQuiver (nonIdSubquiver C)) a b) := by
-  obtain rfl : a = b := Subsingleton.elim a b
-  exact isEmpty_subquiver_nonIdSubquiver_self C a
-
-end Subquiver
 
 namespace ImplicitDoubleCategory
 
@@ -203,6 +122,15 @@ def comapGeneratorsCellEquiv {a b c d : O₁}
         (@Prefunctor.mapPath O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) b d r) :=
   Equiv.refl _
 
+/-- Pulling back generators preserves uniqueness of cells on each boundary. -/
+noncomputable instance comapGeneratorsUniqueCell
+    [_uniqueCell : ∀ (a b c d : O₂) (p : @Quiver.Path O₂ H₂ a b) (q : @Quiver.Path O₂ H₂ c d)
+      (l : @Quiver.Path O₂ V₂ a c) (r : @Quiver.Path O₂ V₂ b d), Unique (D.Cell p q l r)]
+    {a b c d : O₁} (p : @Quiver.Path O₁ H₁ a b) (q : @Quiver.Path O₁ H₁ c d)
+    (l : @Quiver.Path O₁ V₁ a c) (r : @Quiver.Path O₁ V₁ b d) :
+    Unique ((D.comapGenerators obj hGen vGen).Cell p q l r) :=
+  (D.comapGeneratorsCellEquiv obj hGen vGen p q l r).unique
+
 @[simp]
 theorem comapGeneratorsCellEquiv_apply {a b c d : O₁}
     {p : @Quiver.Path O₁ H₁ a b} {q : @Quiver.Path O₁ H₁ c d}
@@ -253,22 +181,25 @@ variable {O : Type u} {H : Quiver.{h} O} {V : Quiver.{v} O}
 
 /-- Restrict an implicit double category to wide subquivers of horizontal and vertical
 generators, keeping the same objects and cells on the induced paths. -/
-abbrev restrict : ImplicitDoubleCategory.{s} O (subquiver H H₀) (subquiver V V₀) :=
+abbrev restrict :
+    ImplicitDoubleCategory.{s} O (Quiver.wideSubquiver H H₀) (Quiver.wideSubquiver V V₀) :=
   D.comapGenerators id
     (fun {a b} (f : { f : @Quiver.Hom O H a b // f ∈ H₀ a b }) ↦ f.val)
     (fun {a b} (f : { f : @Quiver.Hom O V a b // f ∈ V₀ a b }) ↦ f.val)
 
 /-- The canonical generator-preserving inclusion from a wide-subquiver restriction back to `D`. -/
 abbrev restrictProjection : ImplicitDoubleFunctor (D.restrict H₀ V₀) D :=
-  D.comapGeneratorsProjection (H₁ := subquiver H H₀) (V₁ := subquiver V V₀) id
+  D.comapGeneratorsProjection (H₁ := Quiver.wideSubquiver H H₀) (V₁ := Quiver.wideSubquiver V V₀) id
     (fun {a b} (f : { f : @Quiver.Hom O H a b // f ∈ H₀ a b }) ↦ f.val)
     (fun {a b} (f : { f : @Quiver.Hom O V a b // f ∈ V₀ a b }) ↦ f.val)
 
 /-- Cells of a wide-subquiver restriction are cells of `D` on the coerced path boundaries. -/
 abbrev restrictCellEquiv {a b c d : O}
-    (p : @Quiver.Path O (subquiver H H₀) a b) (q : @Quiver.Path O (subquiver H H₀) c d)
-    (l : @Quiver.Path O (subquiver V V₀) a c) (r : @Quiver.Path O (subquiver V V₀) b d) :=
-  D.comapGeneratorsCellEquiv (H₁ := subquiver H H₀) (V₁ := subquiver V V₀) id
+    (p : @Quiver.Path O (Quiver.wideSubquiver H H₀) a b)
+    (q : @Quiver.Path O (Quiver.wideSubquiver H H₀) c d)
+    (l : @Quiver.Path O (Quiver.wideSubquiver V V₀) a c)
+    (r : @Quiver.Path O (Quiver.wideSubquiver V V₀) b d) :=
+  D.comapGeneratorsCellEquiv (H₁ := Quiver.wideSubquiver H H₀) (V₁ := Quiver.wideSubquiver V V₀) id
     (fun {a b} (f : { f : @Quiver.Hom O H a b // f ∈ H₀ a b }) ↦ f.val)
     (fun {a b} (f : { f : @Quiver.Hom O V a b // f ∈ V₀ a b }) ↦ f.val) p q l r
 

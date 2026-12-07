@@ -7,18 +7,15 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Expansion.Evaluation
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.Restrict
-public import TauCeti.CategoryTheory.DoubleCategory.Terminal
 
 /-!
 # Wide-subquiver restrictions for expanded double categories
 
 Restricting the expansion of a strict double category `D` to wide subquivers of
 horizontal and vertical arrows retains all strict double-category laws and the evaluation
-functor to `D`. When the restricted horizontal (or vertical) wide subquiver omits all
-loops at some object — in particular, when restricting to nonidentity morphisms at an
-object with unique endomorphism, such as in the terminal strict double category — the
-empty path at that object has no representing generator, so the restricted expansion is
-not representable.
+functor to `D`. The non-representable restrictions of the terminal expansion are developed
+in `TauCeti.Examples.CategoryTheory.DoubleCategory.NonRepresentable`; their obstruction
+follows from `ImplicitDoubleCategory.not_representable_of_isEmpty_horizontal_hom`.
 
 ## References
 
@@ -42,7 +39,8 @@ variable {O : Type u} {H : Category.{h} O} {V : Category.{v} O}
 
 /-- Restrict the expansion of `D` to wide subquivers of horizontal and vertical edges. -/
 abbrev expandRestrict :
-    ImplicitDoubleCategory.{s} O (subquiver H.toQuiver H₀) (subquiver V.toQuiver V₀) :=
+    ImplicitDoubleCategory.{s} O
+      (Quiver.wideSubquiver H.toQuiver H₀) (Quiver.wideSubquiver V.toQuiver V₀) :=
   D.expand.restrict H₀ V₀
 
 /-- Evaluate a wide-subquiver restriction of `D.expand` back into `D`. Exposed so
@@ -57,58 +55,29 @@ theorem expandRestrictEval_obj (a : O) :
 
 @[simp]
 theorem expandRestrictEval_hMap {a b : O}
-    (p : Edge (pathCategory O (subquiver H.toQuiver H₀)) a b) :
+    (p : Edge (pathCategory O (Quiver.wideSubquiver H.toQuiver H₀)) a b) :
     (D.expandRestrictEval H₀ V₀).hMap p =
       @composePath O H _ _
-        (@Prefunctor.mapPath O (subquiver H.toQuiver H₀) O H.toQuiver
-          (subquiverIncl H.toQuiver H₀) a b p) := (rfl)
+        (@Prefunctor.mapPath O (Quiver.wideSubquiver H.toQuiver H₀) O H.toQuiver
+          (Quiver.wideSubquiverIncl H.toQuiver H₀) a b p) := (rfl)
 
 @[simp]
 theorem expandRestrictEval_vMap {a b : O}
-    (p : Edge (pathCategory O (subquiver V.toQuiver V₀)) a b) :
+    (p : Edge (pathCategory O (Quiver.wideSubquiver V.toQuiver V₀)) a b) :
     (D.expandRestrictEval H₀ V₀).vMap p =
       @composePath O V _ _
-        (@Prefunctor.mapPath O (subquiver V.toQuiver V₀) O V.toQuiver
-          (subquiverIncl V.toQuiver V₀) a b p) := (rfl)
+        (@Prefunctor.mapPath O (Quiver.wideSubquiver V.toQuiver V₀) O V.toQuiver
+          (Quiver.wideSubquiverIncl V.toQuiver V₀) a b p) := (rfl)
 
 @[simp]
 theorem expandRestrictEval_map {a b c d : O}
-    {p : Edge (pathCategory O (subquiver H.toQuiver H₀)) a b}
-    {q : Edge (pathCategory O (subquiver H.toQuiver H₀)) c d}
-    {l : Edge (pathCategory O (subquiver V.toQuiver V₀)) a c}
-    {r : Edge (pathCategory O (subquiver V.toQuiver V₀)) b d}
+    {p : Edge (pathCategory O (Quiver.wideSubquiver H.toQuiver H₀)) a b}
+    {q : Edge (pathCategory O (Quiver.wideSubquiver H.toQuiver H₀)) c d}
+    {l : Edge (pathCategory O (Quiver.wideSubquiver V.toQuiver V₀)) a c}
+    {r : Edge (pathCategory O (Quiver.wideSubquiver V.toQuiver V₀)) b d}
     (α : (D.expandRestrict H₀ V₀).Cell p q l r) :
     (D.expandRestrictEval H₀ V₀).map α = α := (rfl)
 
 end ExpandRestrict
-
-namespace terminal
-
-/-- The expansion of the terminal strict double category restricted to nonidentity generating
-arrows in both directions. -/
-abbrev expandRestrictNonId :
-    ImplicitDoubleCategory.{0} (Discrete PUnit.{u + 1})
-      (subquiver _ (nonIdSubquiver (inferInstance : Category.{u} (Discrete PUnit.{u + 1}))))
-      (subquiver _ (nonIdSubquiver (inferInstance : Category.{u} (Discrete PUnit.{u + 1})))) :=
-  terminal.{u}.expandRestrict (nonIdSubquiver _) (nonIdSubquiver _)
-
-instance expandRestrictNonId_isEmpty_hom (a b : Discrete PUnit.{u + 1}) :
-    IsEmpty (@Quiver.Hom (Discrete PUnit.{u + 1})
-      (subquiver _ (nonIdSubquiver (inferInstance : Category.{u} (Discrete PUnit.{u + 1}))))
-      a b) :=
-  isEmpty_subquiver_nonIdSubquiver _ a b
-
-/-- Every boundary in `expandRestrictNonId` carries a unique cell. -/
-noncomputable instance expandRestrictNonId_uniqueCell
-    {a b c d : Discrete PUnit.{u + 1}}
-    (p : Edge (pathCategory (Discrete PUnit.{u + 1}) _) a b)
-    (q : Edge (pathCategory (Discrete PUnit.{u + 1}) _) c d)
-    (l : Edge (pathCategory (Discrete PUnit.{u + 1}) _) a c)
-    (r : Edge (pathCategory (Discrete PUnit.{u + 1}) _) b d) :
-    Unique (expandRestrictNonId.{u}.Cell p q l r) :=
-  inferInstanceAs (Unique (terminal.{u}.Cell _ _ _ _))
-
-
-end terminal
 
 end TauCeti.StrictDoubleCategory

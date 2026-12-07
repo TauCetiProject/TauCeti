@@ -226,7 +226,7 @@ theorem quintet_composePath_two :
 
 /-- In `(quintet Cat).expand`, the forward nullary comparison `[] ≅ [𝟙 natCategory]` is the
 vertical identity cell of `𝟙 natCategory` after evaluation transport. -/
-theorem quintet_hUnitIso_hom_cell :
+theorem quintet_unitIso_hom_cell :
     ((quintet Cat).expandRepresentation.horizontal.unitIso natCategory).hom.cell =
       Cell.cast (D := (quintet Cat).toDoubleCategoryStruct)
         rfl (composePath_toPath (𝟙 natCategory)).symm rfl rfl
@@ -235,7 +235,7 @@ theorem quintet_hUnitIso_hom_cell :
 
 /-- In `(quintet Cat).expand`, the inverse nullary comparison `[𝟙 natCategory] ≅ []` is the
 vertical identity cell of `𝟙 natCategory` after evaluation transport. -/
-theorem quintet_hUnitIso_inv_cell :
+theorem quintet_unitIso_inv_cell :
     ((quintet Cat).expandRepresentation.horizontal.unitIso natCategory).inv.cell =
       Cell.cast (D := (quintet Cat).toDoubleCategoryStruct)
         (composePath_toPath (𝟙 natCategory)).symm rfl rfl rfl
@@ -345,7 +345,7 @@ theorem quintet_changeLeft_vUnitIso_roundtrip :
 
 /-- Evaluating the cell obtained by changing the empty top boundary of `hId squaring.toPath`
 to `[𝟙 natCategory]` recovers `(quintet Cat).hId squaring` after evaluation transport. -/
-theorem quintet_expand_changeTop_unitIso_eval :
+theorem quintet_expandEval_map_changeTop_unitIso_hId :
     (quintet Cat).expandEval.map
       ((quintet Cat).expand.changeTop
         ((quintet Cat).expandRepresentation.horizontal.unitIso natCategory)

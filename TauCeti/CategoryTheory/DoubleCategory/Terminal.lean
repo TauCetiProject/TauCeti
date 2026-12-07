@@ -84,9 +84,7 @@ theorem toTerminal_map (D : StrictDoubleCategory.{s} O H V) {a b c d : O}
 /-- Any two strict double functors into `terminal` are equal. -/
 theorem functor_ext {D : StrictDoubleCategory.{s} O H V}
     (F G : StrictDoubleFunctor D terminal.{w}) : F = G :=
-  StrictDoubleFunctor.ext_of_subsingleton
-    (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance)
-    (fun _ _ _ _ _ _ _ _ ↦ inferInstance) F G
+  StrictDoubleFunctor.ext_of_subsingleton F G
 
 /-- `terminal` has a unique strict double functor from every strict double category. -/
 noncomputable instance uniqueFunctor (D : StrictDoubleCategory.{s} O H V) :

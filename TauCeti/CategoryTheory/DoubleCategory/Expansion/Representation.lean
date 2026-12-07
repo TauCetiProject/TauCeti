@@ -222,6 +222,7 @@ theorem expandHorizontalRepresentation_unitIso_inv_cell (a : O) :
         (composePath_toPath (edgeId H a)).symm rfl rfl rfl (D.vId (edgeId H a)) := by
   rw [expandHorizontalRepresentation_unitIso, expandHorizontalIso_inv_cell]
   rw [← D.toDoubleCategoryStruct.cast_vId (composePath_toPath (edgeId H a)), Cell.cast_cast]
+  -- The empty path evaluates definitionally to the identity; cast proofs are proof-irrelevant.
   rfl
 
 /-- The forward binary comparison `[f, g] ≅ [f ≫ g]` of `D.expand` is the vertical identity
@@ -233,11 +234,14 @@ theorem expandHorizontalRepresentation_mulIso_hom_cell {a b c : O}
         (by simp [edgeComp]) (composePath_toPath (edgeComp H f g)).symm rfl rfl
         (D.vId (edgeComp H f g)) := by
   rw [expandHorizontalRepresentation_mulIso, expandHorizontalIso_hom_cell]
-  rw [← D.toDoubleCategoryStruct.cast_vId
-    (f := @composePath O H _ _
-      (edgeComp (pathCategory O H.toQuiver)
-        (@Quiver.Hom.toPath O H.toQuiver a b f) (@Quiver.Hom.toPath O H.toQuiver b c g)))
-    (f' := edgeComp H f g) (by simp [edgeComp]), Cell.cast_cast]
+  have hcomp :
+      @composePath O H a c (@Quiver.Path.comp O H.toQuiver a b c
+        (@Quiver.Hom.toPath O H.toQuiver a b f) (@Quiver.Hom.toPath O H.toQuiver b c g)) =
+        edgeComp H f g := by
+    simp [edgeComp]
+  rw [← D.toDoubleCategoryStruct.cast_vId hcomp, Cell.cast_cast]
+  -- Path-category composition is concatenation; the transport proofs are proof-irrelevant.
+  rfl
 
 /-- The inverse binary comparison `[f ≫ g] ≅ [f, g]` of `D.expand` is the vertical identity
 cell of `f ≫ g` after evaluation transport. -/
