@@ -12,7 +12,6 @@ public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.AlgebraicTopology.SimplicialComplex.InducedChainMap
 import Mathlib.Data.Fintype.Powerset
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Algebra.Homology.EulerCharacteristic.ChainComplex
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
 
@@ -152,16 +151,14 @@ instance [Finite ι] (K : AbstractSimplicialComplex ι) (n : ℕ) :
   rw [TauCeti.orderedSimplicialChainComplex_X]
   exact inferInstanceAs (Module.Finite 𝕜 (RealizationCell K n →₀ 𝕜))
 
-/-- The ordered `n`-chains of a complex on a finite vertex type are a free module whose rank is
-the number of faces with `n + 1` vertices. -/
-theorem finrank_orderedSimplicialChainComplex_X [StrongRankCondition 𝕜] [Finite ι]
+/-- The ordered `n`-chains of a complex are a free module whose rank is the number of faces with
+`n + 1` vertices. When there are infinitely many such faces, both sides are the junk value `0`. -/
+theorem finrank_orderedSimplicialChainComplex_X [StrongRankCondition 𝕜]
     (K : AbstractSimplicialComplex ι) (n : ℕ) :
     finrank 𝕜 ((TauCeti.orderedSimplicialChainComplex K 𝕜).X n) =
       {σ | σ ∈ K ∧ σ.card = n + 1}.ncard := by
-  have := Fintype.ofFinite (RealizationCell K n)
-  rw [TauCeti.orderedSimplicialChainComplex_X, ← card_realizationCell,
-    Nat.card_eq_fintype_card]
-  exact finrank_finsupp_self 𝕜
+  rw [TauCeti.orderedSimplicialChainComplex_X, ← card_realizationCell]
+  exact finrank_eq_nat_card_basis Finsupp.basisSingleOne
 
 /-- The Betti numbers vanish in every degree `p` such that every face has at most `p`
 vertices. -/
@@ -183,21 +180,22 @@ Betti numbers over any division ring. -/
 theorem eulerChar_eq_sum_betti [Finite ι] (K : AbstractSimplicialComplex ι) {N : ℕ}
     (hN : ∀ σ ∈ K, σ.card ≤ N) :
     K.eulerChar = ∑ p ∈ Finset.range N, (-1 : ℤ) ^ p * (K.betti 𝕜 p : ℤ) := by
-  set C := TauCeti.orderedSimplicialChainComplex K 𝕜
-  have hd : C.d (N + 1) N = 0 :=
+  have hd : (TauCeti.orderedSimplicialChainComplex K 𝕜).d (N + 1) N = 0 :=
     (TauCeti.isZero_orderedSimplicialChainComplex_X 𝕜 fun σ hσ ↦
       (hN σ hσ).trans N.le_succ).eq_of_src _ _
-  have h := C.sum_range_finrank_X_eq_sum_range_finrank_homology (n := N)
-    (fun _ _ ↦ inferInstance) hd
-  have hXN : finrank 𝕜 (C.X N) = 0 := by
-    have : Subsingleton (C.X N) :=
+  have h := ChainComplex.sum_range_finrank_X_eq_sum_range_finrank_homology
+    (TauCeti.orderedSimplicialChainComplex K 𝕜) (n := N) (fun _ _ ↦ inferInstance) hd
+  have hXN : finrank 𝕜 ((TauCeti.orderedSimplicialChainComplex K 𝕜).X N) = 0 := by
+    have : Subsingleton ((TauCeti.orderedSimplicialChainComplex K 𝕜).X N) :=
       ModuleCat.subsingleton_of_isZero (TauCeti.isZero_orderedSimplicialChainComplex_X 𝕜 hN)
     exact finrank_zero_of_subsingleton
-  rw [Finset.sum_range_succ, Finset.sum_range_succ _ N, hXN,
-    show finrank 𝕜 (C.homology N) = 0 from betti_eq_zero_of_forall_card_le 𝕜 K hN] at h
+  have hHN := betti_eq_zero_of_forall_card_le 𝕜 K hN
+  rw [betti_def] at hHN
+  rw [Finset.sum_range_succ, Finset.sum_range_succ _ N, hXN, hHN] at h
   simp only [Nat.cast_zero, mul_zero, add_zero] at h
   rw [K.toPreAbstractSimplicialComplex.eulerChar_eq_sum_ncard K.finite_faces hN]
-  simp_rw [mem_toPreAbstractSimplicialComplex, ← finrank_orderedSimplicialChainComplex_X 𝕜 K]
+  simp_rw [mem_toPreAbstractSimplicialComplex, ← finrank_orderedSimplicialChainComplex_X 𝕜 K,
+    betti_def]
   exact h
 
 /-- The inclusion of a subcomplex is injective on every set of vertices. -/
@@ -249,6 +247,7 @@ theorem betti_insert_face [Finite ι] {K L : AbstractSimplicialComplex ι} {σ :
     (hσK : σ ∉ K) (hL : L.faces = insert σ K.faces) {p : ℕ} (hσ : σ.card = p + 2) :
     (L.betti 𝕜 (p + 1) = K.betti 𝕜 (p + 1) + 1 ∧ ∀ q ≠ p + 1, L.betti 𝕜 q = K.betti 𝕜 q) ∨
       (L.betti 𝕜 p + 1 = K.betti 𝕜 p ∧ ∀ q ≠ p, L.betti 𝕜 q = K.betti 𝕜 q) := by
+  simp only [betti_def]
   have hKL : K.toPreAbstractSimplicialComplex ≤ L.toPreAbstractSimplicialComplex :=
     fun τ hτ ↦ by
       rw [hL]
