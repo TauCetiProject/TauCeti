@@ -90,9 +90,9 @@ variable (V') in
 /-- **Changing the model space of `P(E)`.** The point of the projectivization built on frames
 modelled on `V'` that represents the same line of `E` as the point `y` of the projectivization built
 on `V` (`TauCeti.ProjectiveBundle.fiberHomeomorph_modelChange`). Its body is exposed so that the
-base point of `modelChange V' y` is reducibly that of `y`, which the statements comparing the
+base point of `modelChange V' y` is definitionally that of `y`, which the statements comparing the
 tautological lines need. -/
-@[reducible, expose] def modelChange (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) :
+@[expose] def modelChange (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) :
     TotalSpace (ℙ 𝕜 V') (ProjectiveBundle 𝕜 F E V') :=
   ⟨y.proj, (fiberHomeomorph y.proj).symm (fiberHomeomorph y.proj y.snd)⟩
 
@@ -104,11 +104,13 @@ theorem proj_modelChange (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E
 
 /-- **The change of model space keeps the line.** The point `modelChange V' y` represents the same
 line of `E` as `y`. -/
+@[simp]
 theorem fiberHomeomorph_modelChange (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) :
     fiberHomeomorph y.proj (modelChange V' y).snd = fiberHomeomorph y.proj y.snd :=
   (fiberHomeomorph y.proj).apply_symm_apply _
 
 /-- **The change of model space keeps the tautological line.** -/
+@[simp]
 theorem tautologicalLine_modelChange (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) :
     tautologicalLine (modelChange V' y) = tautologicalLine y := by
   rw [tautologicalLine_def, tautologicalLine_def]
