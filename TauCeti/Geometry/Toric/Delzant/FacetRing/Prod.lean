@@ -430,8 +430,8 @@ theorem IsDelzant.pointClass_prod :
     (coprod_mem_extremePoints_facetPolyhedron_prod_iff v v').2 ⟨hv, hv'⟩
   rw [← (hΔ.prod hi.injective hi'.injective hΔ').mk_activeMonomial_eq_pointClass (hi.prod hi')
       ⟨_, hvv'⟩, ← hΔ.mk_activeMonomial_eq_pointClass hi ⟨v, hv⟩,
-    ← hΔ'.mk_activeMonomial_eq_pointClass hi' ⟨v', hv'⟩, activeMonomial_coprod, map_mul]
-  rfl
+    ← hΔ'.mk_activeMonomial_eq_pointClass hi' ⟨v', hv'⟩, activeMonomial_coprod, map_mul,
+    Ideal.quotient_map_mkₐ, Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk]
 
 end PointClass
 

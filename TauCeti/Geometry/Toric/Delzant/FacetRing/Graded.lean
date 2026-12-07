@@ -50,7 +50,7 @@ the number of vertices with `m` descending edges
 
 * `TauCeti.Toric.isHomogeneous_stanleyReisnerIdeal`, `TauCeti.Toric.isHomogeneous_facetIdeal`:
   the Stanley–Reisner ideal and the ideal of the facet presentation are homogeneous.
-* `TauCeti.Toric.isHomogeneous_neg_supportClass`: the class `-∑ j, c j D j` has degree one.
+* `TauCeti.Toric.isHomogeneous_supportClass`: the class `∑ j, c j D j` has degree one.
 * `TauCeti.Toric.isInternal_facetRingHomogeneousSubmodule`: the facet ring is the internal direct
   sum of its graded pieces.
 * `IsDelzant.span_range_mk_facetIdeal_descendingMonomial_eq_facetRingHomogeneousSubmodule`
@@ -113,10 +113,10 @@ theorem isHomogeneous_facetIdeal :
   rw [facetIdeal_def]
   exact (isHomogeneous_stanleyReisnerIdeal i u c k).sup (isHomogeneous_linearRelationIdeal u k)
 
-/-- The class `-∑ j, c j D j` of the support constants is homogeneous of degree one. -/
-theorem isHomogeneous_neg_supportClass : (-supportClass c).IsHomogeneous 1 := by
+/-- The class `∑ j, c j D j` of the support constants is homogeneous of degree one. -/
+theorem isHomogeneous_supportClass : (supportClass c).IsHomogeneous 1 := by
   rw [supportClass_def]
-  exact (IsHomogeneous.sum _ _ _ fun j _ ↦ isHomogeneous_C_mul_X (c j) j).neg
+  exact IsHomogeneous.sum _ _ _ fun j _ ↦ isHomogeneous_C_mul_X (c j) j
 
 /-! ### The graded pieces of the facet ring -/
 

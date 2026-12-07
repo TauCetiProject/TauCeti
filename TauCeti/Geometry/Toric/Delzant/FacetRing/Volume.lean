@@ -53,7 +53,7 @@ The general case is not proved here.
   (`TauCeti.Toric.supportClass_cornerChop`). The exceptional divisor meets the pullback of every
   divisor trivially: `E π(D j) = 0`, by the nonfaces `{E, D (some l)}` for `l ∉ s` and, for
   `j ∈ s`, the linear relation of the coordinate on `u j` at `v`
-  (`TauCeti.Toric.IsSmoothVertex.eventually_mk_X_none_mul_cornerChopPullback`). Hence
+  (`TauCeti.Toric.IsSmoothVertex.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero`). Hence
   `(π h - ε E) ^ n = π (hⁿ) + (-ε)ⁿ Eⁿ`. The pullback of the point class is the point class
   (`TauCeti.Toric.IsDelzant.eventually_mk_cornerChopPullback_eq_pointClass`), read at the far end
   of an edge from `v`, and the self-intersection of the exceptional divisor is
@@ -172,8 +172,8 @@ theorem IsDelzant.mk_neg_supportClass_pow_prod
   -- The class of the product is `f x + f' x'`.
   have hsum : Ideal.Quotient.mk (facetIdeal (i.prodMap i') (prodNormal u u') (Sum.elim c c') ℝ)
       (-supportClass (Sum.elim c c')) = f x + f' x' := by
-    rw [supportClass_prod, neg_add, map_add, ← map_neg, ← map_neg]
-    rfl
+    rw [supportClass_prod, neg_add, map_add, ← map_neg, ← map_neg, Ideal.quotient_map_mkₐ,
+      Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk]
   -- In the binomial expansion of `(f x + f' x') ^ (n + n')`, only the term of `xⁿ x'ⁿ'` survives.
   have hexp : (f x + f' x') ^ (n + n') = ((n + n').choose n : ℝ) • (f (x ^ n) * f' (x' ^ n')) := by
     rw [add_pow, Finset.sum_eq_single n]
@@ -226,70 +226,20 @@ section CornerChop
 
 variable [DecidableEq ι] {s : Finset ι} {ε : ℝ} (k : Type*) [CommRing k]
 
-omit [DecidableEq ι] in
-/-- On a set of facets containing the new facet and one old facet `l` outside the corner facets
-`s`, the product `E D (some l)` vanishes in the facet ring of the chop. -/
-private theorem mk_X_none_mul_X_some_eq_zero {l : ι}
-    (hl : IsNonface i (cornerChopNormal u s) (cornerChopSupport c s ε)
-      ({l} : Finset ι).insertNone) :
-    Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k) (X none) *
-      Ideal.Quotient.mk _ (X (some l)) = 0 := by
-  rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem]
-  refine stanleyReisnerIdeal_le_facetIdeal _ _ _ k ?_
-  simpa [Finset.prod_insertNone] using hl.prod_mem_stanleyReisnerIdeal (k := k)
-
-/-- **The exceptional divisor meets the pullback of every divisor trivially**, at a fixed depth
-for which `E D (some l) = 0` for the facets `l` off the corner: `E π(D j) = 0` for every `j`. For
-`j ∈ s`, multiplying the linear relation of the coordinate on `u j` at the corner by `E` leaves
-`E² + E D (some j) = E π(D j)`. -/
-private theorem mk_X_none_mul_cornerChopPullback_X {v : StrongDual ℝ V}
-    (hv : IsSmoothVertex i u c v) (hs : (s : Set ι) = activeSet (facetPairing i u) c v)
-    (hE : ∀ l ∉ s, IsNonface i (cornerChopNormal u s) (cornerChopSupport c s ε)
-      ({l} : Finset ι).insertNone) (j : ι) :
-    Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k) (X none) *
-      Ideal.Quotient.mk _ (cornerChopPullback s k (X j)) = 0 := by
-  by_cases hj : j ∉ s
-  · simp only [cornerChopPullback_X, hj, ↓reduceIte, add_zero]
-    exact mk_X_none_mul_X_some_eq_zero k (hE j hj)
-  rw [not_not] at hj
-  -- The coordinate `ψ` on `u j` in the basis of normals at the corner.
-  set ψ : N →+ k := (Int.castAddHom k).comp
-    (hv.basis.coord ⟨j, hs ▸ Finset.mem_coe.2 hj⟩).toAddMonoidHom
-  have hψ (l : ι) (hl : l ∈ s) : ψ (u l) = if l = j then 1 else 0 := by
-    have : ψ (u l) = (hv.basis.repr (hv.basis ⟨l, hs ▸ Finset.mem_coe.2 hl⟩)
-        ⟨j, hs ▸ Finset.mem_coe.2 hj⟩ : k) := by
-      simp [ψ, Module.Basis.coord_apply]
-    rw [this, Module.Basis.repr_self, Finsupp.single_apply]
-    split_ifs with h₁ h₂ h₂ <;> simp_all
-  have hrel := sum_smul_mkₐ_X_mul_eq_zero i (cornerChopNormal u s) (cornerChopSupport c s ε) ψ
-    (X none)
-  rw [Fintype.sum_option, Finset.sum_eq_single j (fun l _ hlj ↦ ?_) (by simp)] at hrel
-  · simp only [cornerChopNormal_none, cornerChopNormal_some, map_sum,
-      Finset.sum_congr rfl hψ, Finset.sum_ite_eq', hj, hψ j hj, ↓reduceIte, one_smul,
-      Ideal.Quotient.mkₐ_eq_mk, map_mul] at hrel
-    simp only [cornerChopPullback_X, hj, ↓reduceIte, map_add]
-    linear_combination hrel
-  · by_cases hl : l ∈ s
-    · rw [cornerChopNormal_some, hψ l hl, ite_eq_right_iff.2 fun h ↦ (hlj h).elim, zero_smul]
-    · rw [Ideal.Quotient.mkₐ_eq_mk, map_mul, mul_comm, mk_X_none_mul_X_some_eq_zero k (hE l hl),
-        smul_zero]
-
-omit [DecidableEq ι] in
-/-- With `E π(D j) = 0` for `j ∈ s`, the exceptional divisor satisfies
+/-- With `E π(D j) = 0` for every `j`, the exceptional divisor satisfies
 `E ∏_{j ∈ T} D (some j) = (-1) ^ |T| E ^ (|T| + 1)` for every set `T` of corner facets. -/
-private theorem mk_X_none_mul_prod_X_some {v : StrongDual ℝ V}
-    (hv : IsSmoothVertex i u c v) (hs : (s : Set ι) = activeSet (facetPairing i u) c v)
-    (hE : ∀ l ∉ s, IsNonface i (cornerChopNormal u s) (cornerChopSupport c s ε)
-      ({l} : Finset ι).insertNone) {T : Finset ι} (hT : T ⊆ s) :
+private theorem mk_X_none_mul_prod_X_some
+    (hE : ∀ j, Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
+      (X none) * Ideal.Quotient.mk _ (cornerChopPullback s k (X j)) = 0)
+    {T : Finset ι} (hT : T ⊆ s) :
     Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k) (X none) *
         ∏ j ∈ T, Ideal.Quotient.mk _ (X (some j)) =
       (-1) ^ T.card * Ideal.Quotient.mk _ (X none) ^ (T.card + 1) := by
-  classical
   induction T using Finset.induction_on with
   | empty => simp
   | insert j T hj ih =>
     have hjs := hT (Finset.mem_insert_self j T)
-    have hEj := mk_X_none_mul_cornerChopPullback_X k hv hs hE j
+    have hEj := hE j
     simp only [cornerChopPullback_X, hjs, ↓reduceIte, map_add] at hEj
     have ih' := ih ((Finset.subset_insert j T).trans hT)
     rw [Finset.prod_insert hj, Finset.card_insert_of_notMem hj]
@@ -297,97 +247,6 @@ private theorem mk_X_none_mul_prod_X_some {v : StrongDual ℝ V}
         (cornerChopSupport c s ε) k) (X (some j)) * ih' +
       (-1) ^ T.card * Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s)
         (cornerChopSupport c s ε) k) (X none) ^ T.card * hEj
-
-omit [Fintype ι] in
-/-- **A new vertex of the chop.** At a depth `ε > 0` for which the facets off the corner stay
-inactive on the simplex of depth `ε` at the corner `v`, the point at depth `ε` on the edge from `v`
-along which `j₀ ∈ s` becomes inactive is a vertex of the chop, lying on the new facet and on the
-corner facets other than `j₀`. -/
-private theorem exists_mem_extremePoints_cornerChop_activeSet_eq [Finite ι]
-    (hi : IsIntegralLattice i)
-    {v : StrongDual ℝ V} (hv : IsSmoothVertex i u c v)
-    (hs : (s : Set ι) = activeSet (facetPairing i u) c v) (hε0 : 0 < ε)
-    (hε : ∀ x : StrongDual ℝ V, (∀ j ∈ s, c j ≤ x (i (u j))) → ∑ j ∈ s, (x (i (u j)) - c j) ≤ ε →
-      ∀ k ∉ s, c k < x (i (u k))) {j₀ : ι} (hj₀ : j₀ ∈ s) :
-    ∃ x ∈ (facetPolyhedron i (cornerChopNormal u s) (cornerChopSupport c s ε)).extremePoints ℝ,
-      activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) x =
-        ↑(s.erase j₀).insertNone := by
-  obtain ⟨w, hw, -⟩ := hv.exists_coord hi hs
-  have hvs := apply_eq_of_coe_eq_activeSet hs
-  set x := v + ε • w j₀
-  have hx (j : ι) (hj : j ∈ s) : x (i (u j)) = c j + if j = j₀ then ε else 0 := by
-    simp [x, hvs j hj, hw j₀ hj₀ j hj, eq_comm]
-  have hsum : ∑ j ∈ s, (x (i (u j)) - c j) = ε := by
-    rw [Finset.sum_congr rfl fun j hj ↦ by rw [hx j hj, add_sub_cancel_left],
-      Finset.sum_ite_eq', ite_eq_left_iff.2 fun h ↦ (h hj₀).elim]
-  have hxs (j : ι) (hj : j ∈ s) : c j ≤ x (i (u j)) := by
-    rw [hx j hj]
-    split_ifs <;> linarith
-  have hoff := hε x hxs hsum.le
-  refine ⟨x, (hv.mem_extremePoints_facetPolyhedron_cornerChop_iff hi hs hε0 hε).2
-    (Or.inr ⟨j₀, hj₀, by simp [hx j₀ hj₀], fun j hj hne ↦ by simp [hx j hj, hne]⟩), ?_⟩
-  ext (_ | l)
-  · simp [hsum]
-  · rw [some_mem_activeSet_cornerChop_iff, mem_activeSet_facetPairing]
-    by_cases hl : l ∈ s
-    · by_cases hlj : l = j₀
-      · subst hlj
-        simp [hx l hl, hε0.ne']
-      · simp [hx l hl, hlj, hl]
-    · simp [hl, (hoff l hl).ne']
-
-omit [Fintype ι] in
-/-- **The far end of an edge from the corner is a vertex of the chop.** At a depth `ε > 0` for
-which the facets off the corner stay inactive on the simplex of depth `ε` at the corner `v`, the far
-end of the edge leaving `v` off the corner facet `j₀` is a vertex of the chop. The facets through it
-are those through `v` with `j₀` exchanged for a facet `j'` off the corner, and the new facet does
-not pass through it. -/
-private theorem IsDelzant.exists_edgeEnd_mem_extremePoints_cornerChop [Finite ι]
-    (hΔ : IsDelzant i u c)
-    (hi : IsIntegralLattice i) {v : StrongDual ℝ V}
-    (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ)
-    (hs : (s : Set ι) = activeSet (facetPairing i u) c v) (hε0 : 0 < ε)
-    (hε : ∀ x : StrongDual ℝ V, (∀ j ∈ s, c j ≤ x (i (u j))) → ∑ j ∈ s, (x (i (u j)) - c j) ≤ ε →
-      ∀ k ∉ s, c k < x (i (u k))) {j₀ : ι} (hj₀ : j₀ ∈ s) :
-    ∃ y ∈ (facetPolyhedron i (cornerChopNormal u s) (cornerChopSupport c s ε)).extremePoints ℝ,
-      ∃ j' ∉ s, y ∈ (facetPolyhedron i u c).extremePoints ℝ ∧
-        activeSet (facetPairing i u) c y = ↑(insert j' (s.erase j₀)) ∧
-        activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) y =
-          ↑((insert j' (s.erase j₀)).map .some) := by
-  have hj₀v : j₀ ∈ activeSet (facetPairing i u) c v := hs ▸ Finset.mem_coe.2 hj₀
-  set y := hΔ.edgeEnd hi ⟨v, hv⟩ ⟨j₀, hj₀v⟩
-  obtain ⟨j', hj'v, hy⟩ := hΔ.exists_activeSet_edgeEnd_eq_insert hi (v := ⟨v, hv⟩) (j := ⟨j₀, hj₀v⟩)
-  have hj's : j' ∉ s := fun h ↦ hj'v (hs ▸ Finset.mem_coe.2 h)
-  have hyA : activeSet (facetPairing i u) c y = ↑(insert j' (s.erase j₀)) := by
-    rw [hy, Finset.coe_insert, Finset.coe_erase, hs]
-  have hyP := extremePoints_subset y.property
-  have hyv : (y : StrongDual ℝ V) ≠ v := fun h ↦ hΔ.edgeEnd_ne hi (Subtype.ext h)
-  refine ⟨y, (hΔ.isSmoothVertex v hv |>.mem_extremePoints_facetPolyhedron_cornerChop_iff hi hs hε0
-    hε).2 (Or.inl ⟨y.property, hyv⟩), j', hj's, y.property, hyA, ?_⟩
-  ext (_ | l)
-  · -- The new facet would force the facet `j'` through `y` to be inactive there.
-    simp only [none_mem_activeSet_cornerChop_iff, Finset.coe_map, Function.Embedding.some_apply,
-      mem_image, Finset.mem_coe, reduceCtorEq, and_false, exists_false, iff_false]
-    intro hdepth
-    refine (hε y (fun j _ ↦ mem_facetPolyhedron.1 hyP j) hdepth.le j' hj's).ne' ?_
-    exact mem_activeSet_facetPairing.1 (hyA ▸ Finset.mem_coe.2 (Finset.mem_insert_self _ _))
-  · rw [some_mem_activeSet_cornerChop_iff, hyA]
-    simp
-
-/-- **The exceptional divisor meets every pulled-back divisor trivially.** Let `v` be a smooth
-vertex of `Δ` in an integral lattice, at which the facets `s` meet. For every sufficiently small
-`ε > 0`, in the facet ring of the polyhedron chopped at depth `ε` the exceptional generator
-`E = D none` annihilates the blowdown pullback `π(D j) = D (some j) + [j ∈ s] E` of every
-generator. -/
-theorem IsSmoothVertex.eventually_mk_X_none_mul_cornerChopPullback (hi : IsIntegralLattice i)
-    {v : StrongDual ℝ V} (hv : IsSmoothVertex i u c v) (hvP : v ∈ facetPolyhedron i u c)
-    (hs : (s : Set ι) = activeSet (facetPairing i u) c v) :
-    ∀ᶠ ε in 𝓝[>] 0, ∀ j,
-      Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
-          (X none) * Ideal.Quotient.mk _ (cornerChopPullback s k (X j)) = 0 := by
-  filter_upwards [hv.eventually_isNonface_cornerChop_insertNone_iff hi hvP hs] with ε hnone j
-  exact mk_X_none_mul_cornerChopPullback_X k hv hs
-    (fun l hl ↦ (hnone {l}).2 fun h ↦ hl (h.subset (Finset.mem_singleton_self l))) j
 
 variable (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i) {v : StrongDual ℝ V}
   (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ)
@@ -410,16 +269,16 @@ theorem IsDelzant.eventually_mk_X_none_pow_cornerChop (hV : 0 < finrank ℝ V) :
   have hsv := hΔ.isSmoothVertex v hv
   have hvP := extremePoints_subset hv
   filter_upwards [self_mem_nhdsWithin, (hsv.eventually_forall_lt_apply hi hvP hs).filter_mono
-    nhdsWithin_le_nhds, hsv.eventually_isNonface_cornerChop_insertNone_iff hi hvP hs]
-    with ε (hε0 : 0 < ε) hε hnone hΔ'
-  have hcard : s.card = finrank ℝ V := by
-    rw [← ncard_coe_finset, hs, hsv.ncard_activeSet, hi.finrank_eq]
+    nhdsWithin_le_nhds,
+    hsv.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero (k := k) hi hvP hs]
+    with ε (hε0 : 0 < ε) hε hE hΔ'
+  have hcard : s.card = finrank ℝ V :=
+    (card_eq_finrank_of_isSmoothVertex hsv hs).trans hi.finrank_eq
   obtain ⟨j₀, hj₀⟩ := Finset.card_pos.1 (hcard ▸ hV)
-  obtain ⟨x, hx, hxA⟩ := exists_mem_extremePoints_cornerChop_activeSet_eq hi hsv hs hε0 hε hj₀
+  obtain ⟨x, hx, hxA⟩ := hsv.exists_mem_extremePoints_cornerChop_activeSet_eq hi hs hε0 hε hj₀
   -- The monomial of the new vertex is `E ∏_{j ∈ s, j ≠ j₀} D (some j) = (-1)ⁿ⁻¹ Eⁿ`.
   rw [← hΔ'.mk_activeMonomial_eq_pointClass hi ⟨x, hx⟩, activeMonomial_eq_prod hxA.symm,
-    Finset.prod_insertNone, map_mul, map_prod, mk_X_none_mul_prod_X_some k hsv hs
-      (fun l hl ↦ (hnone {l}).2 fun h ↦ hl (h.subset (Finset.mem_singleton_self l)))
+    Finset.prod_insertNone, map_mul, map_prod, mk_X_none_mul_prod_X_some k hE
       (Finset.erase_subset _ _), Finset.card_erase_of_mem hj₀, hcard, Nat.sub_add_cancel hV]
   rw [← smul_mul_assoc, ← smul_pow, neg_one_smul, neg_neg, one_pow, one_mul]
 
@@ -437,11 +296,11 @@ theorem IsDelzant.eventually_mk_cornerChopPullback_eq_pointClass (hV : 0 < finra
   have hsv := hΔ.isSmoothVertex v hv
   have hvP := extremePoints_subset hv
   filter_upwards [self_mem_nhdsWithin, (hsv.eventually_forall_lt_apply hi hvP hs).filter_mono
-    nhdsWithin_le_nhds, hsv.eventually_isNonface_cornerChop_insertNone_iff hi hvP hs,
+    nhdsWithin_le_nhds, hsv.eventually_X_none_mul_X_some_mem_stanleyReisnerIdeal k hi hvP hs,
     hsv.eventually_facetIdeal_le_comap_cornerChopPullback (k := k) hi hvP hs]
-    with ε (hε0 : 0 < ε) hε hnone hle hΔ' p hp
-  have hcard : s.card = finrank ℝ V := by
-    rw [← ncard_coe_finset, hs, hsv.ncard_activeSet, hi.finrank_eq]
+    with ε (hε0 : 0 < ε) hε hE hle hΔ' p hp
+  have hcard : s.card = finrank ℝ V :=
+    (card_eq_finrank_of_isSmoothVertex hsv hs).trans hi.finrank_eq
   obtain ⟨j₀, hj₀⟩ := Finset.card_pos.1 (hcard ▸ hV)
   obtain ⟨y, hy', j', hj's, hy, hyA, hyA'⟩ :=
     hΔ.exists_edgeEnd_mem_extremePoints_cornerChop hi hv hs hε0 hε hj₀
@@ -452,9 +311,10 @@ theorem IsDelzant.eventually_mk_cornerChopPullback_eq_pointClass (hV : 0 < finra
     rw [Ideal.Quotient.eq, ← map_sub]
     refine hle (Ideal.Quotient.eq.1 ?_)
     rw [hp, ← activeMonomial_eq_prod hyA.symm, hΔ.mk_activeMonomial_eq_pointClass hi ⟨y, hy⟩]
-  have hj'E := mk_X_none_mul_X_some_eq_zero k
-    ((hnone {j'}).2 fun h ↦ hj's (h.subset (Finset.mem_singleton_self j')))
-  rw [mul_comm] at hj'E
+  have hj'E : Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
+      (X (some j')) * Ideal.Quotient.mk _ (X none) = 0 := by
+    rw [← map_mul, mul_comm, Ideal.Quotient.eq_zero_iff_mem]
+    exact stanleyReisnerIdeal_le_facetIdeal _ _ _ k (hE j' hj's)
   have hj' : j' ∉ s.erase j₀ := fun h ↦ hj's (Finset.mem_of_mem_erase h)
   -- The corner facets other than `j₀` pull back to `D (some l) + E`, and `j'` to `D (some j')`.
   have hprod : ∏ l ∈ s.erase j₀, Ideal.Quotient.mk
@@ -498,7 +358,8 @@ theorem IsDelzant.eventually_mk_neg_supportClass_pow_cornerChop
   classical
   have hsv := hΔ.isSmoothVertex v hv
   have hvP := extremePoints_subset hv
-  filter_upwards [self_mem_nhdsWithin, hsv.eventually_mk_X_none_mul_cornerChopPullback ℝ hi hvP hs,
+  filter_upwards [self_mem_nhdsWithin,
+    hsv.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero (k := ℝ) hi hvP hs,
     hΔ.eventually_mk_X_none_pow_cornerChop ℝ hi hv hs hV,
     hΔ.eventually_mk_cornerChopPullback_eq_pointClass ℝ hi hv hs hV,
     hsv.eventually_facetIdeal_le_comap_cornerChopPullback (k := ℝ) hi hvP hs,
@@ -513,12 +374,13 @@ theorem IsDelzant.eventually_mk_neg_supportClass_pow_cornerChop
   have hsc : Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) ℝ)
       (-supportClass (cornerChopSupport c s ε)) = f x + (-ε) • E := by
     rw [supportClass_cornerChop, C_mul', neg_add, ← map_neg, ← neg_smul,
-      ← Ideal.Quotient.mkₐ_eq_mk ℝ, map_add, map_smul]
-    rfl
+      ← Ideal.Quotient.mkₐ_eq_mk ℝ, map_add, map_smul, Ideal.quotient_map_mkₐ,
+      Ideal.Quotient.mkₐ_eq_mk]
   have hxE : f x * E = 0 := by
     have hfx : f x = Ideal.Quotient.mk
         (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) ℝ)
-        (cornerChopPullback s ℝ (-supportClass c)) := rfl
+        (cornerChopPullback s ℝ (-supportClass c)) := by
+      rw [Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk]
     have hneg : -supportClass c = ∑ j, C (-c j) * X j := by
       simp [supportClass_def, ← Finset.sum_neg_distrib]
     rw [hfx, hneg, map_sum, map_sum, Finset.sum_mul]

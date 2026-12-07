@@ -57,6 +57,8 @@ monomial spans the degree-`n` part freely.
   degrees above `rank N`.
 * `TauCeti.Toric.IsDelzant.facetRingHomogeneousSubmodule_finrank_eq_span_pointClass`: the
   degree-`rank N` part of the facet ring is spanned by the point class.
+* `TauCeti.Toric.IsDelzant.mk_eq_zero_of_isHomogeneous`: the classes of homogeneous polynomials
+  of degree above the rank vanish.
 * `TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow_eq_zero`: the powers of the class
   `-∑ j, c j D j` beyond the rank vanish.
 * `TauCeti.Toric.IsDelzant.smul_pointClass_eq_zero_iff`,
@@ -115,15 +117,24 @@ theorem facetRingHomogeneousSubmodule_eq_bot {m : ℕ} (hm : Module.finrank ℤ 
   rw [range_eq_empty, Submodule.span_empty]
 
 include hΔ hi in
+/-- **The facet ring vanishes above the rank.** In the facet ring of a Delzant polytope, the class
+of a homogeneous polynomial of degree `m > rank N` vanishes. -/
+theorem mk_eq_zero_of_isHomogeneous {m : ℕ} {p : MvPolynomial ι k} (hp : p.IsHomogeneous m)
+    (hm : Module.finrank ℤ N < m) : Ideal.Quotient.mk (facetIdeal i u c k) p = 0 := by
+  have h := mk_mem_facetRingHomogeneousSubmodule (i := i) (u := u) (c := c) hp
+  rw [hΔ.facetRingHomogeneousSubmodule_eq_bot k hi hm] at h
+  exact (Submodule.mem_bot k).1 h
+
+include hΔ hi in
 /-- **Powers of the support class beyond the rank vanish.** In the facet ring of a Delzant
 polytope, the `m`-th power of the class `-∑ j, c j D j` vanishes for `m > rank N`, since it has
 degree `m`. -/
 theorem mk_neg_supportClass_pow_eq_zero {m : ℕ} (hm : Module.finrank ℤ N < m) :
     Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) ^ m = 0 := by
-  have h := mk_mem_facetRingHomogeneousSubmodule (i := i) (u := u) (c := c)
-    ((isHomogeneous_neg_supportClass c).pow m)
-  rw [one_mul, hΔ.facetRingHomogeneousSubmodule_eq_bot ℝ hi hm, map_pow] at h
-  exact (Submodule.mem_bot ℝ).1 h
+  have hp := (isHomogeneous_supportClass c).neg.pow m
+  rw [one_mul] at hp
+  rw [← map_pow]
+  exact hΔ.mk_eq_zero_of_isHomogeneous ℝ hi hp hm
 
 /-- The point class lies in the degree-`rank N` part of the facet ring. -/
 theorem pointClass_mem_facetRingHomogeneousSubmodule :
