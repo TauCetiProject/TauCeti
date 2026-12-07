@@ -75,8 +75,6 @@ collisions are isolated points across which the branches are to be normalized.
 * `TauCeti.norm_conjWirtingerDeriv_subdiscr_le_of_card_toFinset_le`,
   `TauCeti.norm_conjWirtingerDeriv_subdiscr_le`: the differential inequality for the
   subdiscriminant.
-* `TauCeti.norm_conjWirtingerDeriv_discr_le_of_nodup`,
-  `TauCeti.norm_conjWirtingerDeriv_discr_le`: its case `d = m`, for the discriminant.
 * `TauCeti.setOf_card_toFinset_eq_mem_codiscreteWithin`: the collisions are isolated, repeated
   roots included.
 * `TauCeti.setOf_nodup_mem_codiscreteWithin`: the collisions are isolated when the roots are simple
@@ -200,39 +198,6 @@ theorem norm_conjWirtingerDeriv_subdiscr_le_of_card_toFinset_le [CompleteSpace V
     mul_left_comm]
   exact mul_le_mul_of_nonneg_left hG (norm_nonneg N)
 
-/-- **The differential inequality for the discriminant at simple roots.** Let `b₁, …, b_m` be `C¹`
-at `x`, with `b_j(y) = e_j(R(y))` for multisets `R(y)` of `m` points near `x`, and suppose that
-near `x` the `b_j` solve the equation of the elementary symmetric functions of `m` solutions of
-`D_C = \bar∂ + ν W + μ \bar W`. If the roots `R(x)` are simple, the discriminant
-`Δ(y) = discr ∏_{w ∈ R(y)} (X - w)` satisfies
-
-`‖\bar∂ Δ(x)‖ ≤ m (m - 1) (‖ν(x)‖ + ‖μ(x)‖) |Δ(x)|`. -/
-theorem norm_conjWirtingerDeriv_discr_le_of_nodup [CompleteSpace V] {m : ℕ} {b : ℕ → V → ℂ}
-    {R : V → Multiset ℂ} {x : V} (hb : ∀ j ∈ Icc 1 m, ContDiffAt ℝ 1 (b j) x)
-    (hR : ∀ᶠ y in 𝓝 x, Multiset.card (R y) = m ∧ ∀ j ∈ Icc 1 m, b j y = (R y).esymm j)
-    (hx : (R x).Nodup) (ν μ : V → V →L⋆[ℂ] ℂ)
-    (heq : ∀ᶠ y in 𝓝 x, ∀ j ∈ Icc 1 m, conjWirtingerDeriv (b j) y + (j * b j y) • ν y +
-      ((R y).map fun w ↦ conj w * ((R y).erase w).esymm (j - 1)).sum • μ y = 0) :
-    ‖conjWirtingerDeriv (fun y ↦ ((R y).map fun w ↦ X - C w).prod.discr) x‖ ≤
-      ((m * (m - 1) : ℕ) * (‖ν x‖ + ‖μ x‖)) * ‖((R x).map fun w ↦ X - C w).prod.discr‖ := by
-  classical
-  -- With simple roots at `x`, the discriminant is the subdiscriminant at `m = #R(x)`, and no
-  -- nearby `R(y)` has more than `m` distinct points.
-  have hm : (R x).toFinset.card = m := by
-    rw [Multiset.toFinset_card_of_nodup hx, hR.self_of_nhds.1]
-  have hcard : ∀ᶠ y in 𝓝 x, (R y).toFinset.card ≤ (R x).toFinset.card := by
-    filter_upwards [hR] with y hy
-    rw [hm, ← hy.1]
-    exact Multiset.toFinset_card_le _
-  have hΔ : (fun y ↦ (R y).subdiscr (R x).toFinset.card) =ᶠ[𝓝 x]
-      fun y ↦ ((R y).map fun w ↦ X - C w).prod.discr := by
-    filter_upwards [hR] with y hy
-    rw [hm, ← hy.1, Multiset.subdiscr_card]
-  have hΔx : (R x).subdiscr (R x).toFinset.card = ((R x).map fun w ↦ X - C w).prod.discr :=
-    hΔ.self_of_nhds
-  have h := norm_conjWirtingerDeriv_subdiscr_le_of_card_toFinset_le hb hR hcard ν μ heq
-  rwa [hΔ.conjWirtingerDeriv_eq, hΔx, hm] at h
-
 /-- **The differential inequality for the subdiscriminant.** Let `U` be open, let `b₁, …, b_m` be
 `C¹` on `U` with `b_j(y) = e_j(R(y))` for multisets `R(y)` of `m` points, and suppose that on `U`
 the `b_j` solve the equation of the elementary symmetric functions of `m` solutions of
@@ -307,36 +272,6 @@ theorem norm_conjWirtingerDeriv_subdiscr_le [CompleteSpace V] {U : Set V} (hU : 
           gcongr
           exact mul_le_mul_of_nonneg_left (add_le_add hy₁ hy₂) (Nat.cast_nonneg _)
   exact (hylt.trans_le hle).false
-
-/-- **The differential inequality for the discriminant.** Let `U` be open, let `b₁, …, b_m` be
-`C¹` on `U` with `b_j(y) = e_j(R(y))` for multisets `R(y)` of `m` points, and suppose that on `U`
-the `b_j` solve the equation of the elementary symmetric functions of `m` solutions of
-`D_C = \bar∂ + ν W + μ \bar W`, with `ν` and `μ` locally bounded. Then at every point `x` of `U`
-the discriminant `Δ(y) = discr ∏_{w ∈ R(y)} (X - w)` satisfies
-
-`‖\bar∂ Δ(x)‖ ≤ m (m - 1) (‖ν(x)‖ + ‖μ(x)‖) |Δ(x)|`.
-
-This is the case `d = m` of `TauCeti.norm_conjWirtingerDeriv_subdiscr_le`. -/
-theorem norm_conjWirtingerDeriv_discr_le [CompleteSpace V] {U : Set V} (hU : IsOpen U) {m : ℕ}
-    {b : ℕ → V → ℂ} {R : V → Multiset ℂ} (hb : ∀ j ∈ Icc 1 m, ContDiffOn ℝ 1 (b j) U)
-    (hR : ∀ y ∈ U, Multiset.card (R y) = m ∧ ∀ j ∈ Icc 1 m, b j y = (R y).esymm j)
-    {ν μ : V → V →L⋆[ℂ] ℂ} (hν : ∀ z ∈ U, ∃ M, ∀ᶠ w in 𝓝 z, ‖ν w‖ ≤ M)
-    (hμ : ∀ z ∈ U, ∃ M, ∀ᶠ w in 𝓝 z, ‖μ w‖ ≤ M)
-    (heq : ∀ y ∈ U, ∀ j ∈ Icc 1 m, conjWirtingerDeriv (b j) y + (j * b j y) • ν y +
-      ((R y).map fun w ↦ conj w * ((R y).erase w).esymm (j - 1)).sum • μ y = 0)
-    {x : V} (hx : x ∈ U) :
-    ‖conjWirtingerDeriv (fun y ↦ ((R y).map fun w ↦ X - C w).prod.discr) x‖ ≤
-      ((m * (m - 1) : ℕ) * (‖ν x‖ + ‖μ x‖)) * ‖((R x).map fun w ↦ X - C w).prod.discr‖ := by
-  classical
-  -- On `U` the discriminant is the subdiscriminant at `m = #R(y)`.
-  have hΔ : (fun y ↦ (R y).subdiscr m) =ᶠ[𝓝 x]
-      fun y ↦ ((R y).map fun w ↦ X - C w).prod.discr := by
-    filter_upwards [hU.mem_nhds hx] with y hy
-    rw [← (hR y hy).1, Multiset.subdiscr_card]
-  have hΔx : (R x).subdiscr m = ((R x).map fun w ↦ X - C w).prod.discr := hΔ.self_of_nhds
-  have h := norm_conjWirtingerDeriv_subdiscr_le hU hb hR
-    (fun y hy ↦ (hR y hy).1 ▸ Multiset.toFinset_card_le _) hν hμ heq hx
-  rwa [hΔ.conjWirtingerDeriv_eq, hΔx] at h
 
 /-- **Collisions of roots are isolated, with repeated roots allowed.** Let `U ⊆ ℂ` be a connected
 open set, let `b₁, …, b_m` be `C¹` on `U` with `b_j(y) = e_j(R(y))` for multisets `R(y)` of `m`

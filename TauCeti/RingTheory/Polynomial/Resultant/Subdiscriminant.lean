@@ -69,20 +69,6 @@ namespace Multiset
 
 variable {K : Type*} [CommRing K]
 
-/-- The discriminant of `∏_{w ∈ s} (X - w)` vanishes when `s` has a repeated element. -/
-theorem discr_prod_X_sub_C_eq_zero_of_not_nodup {s : Multiset K} (h : ¬ s.Nodup) :
-    (s.map fun w ↦ X - C w).prod.discr = 0 := by
-  classical
-  obtain ⟨w, hw⟩ : ∃ w, 1 < s.count w := by
-    simpa [Multiset.nodup_iff_count_le_one] using h
-  -- The product of the differences `w - u`, `u ∈ s ∖ w`, contains the factor `w - w`.
-  have h0 : (s.map fun w ↦ ((s.erase w).map fun u ↦ w - u).prod).prod = 0 :=
-    prod_eq_zero (mem_map.2 ⟨w, count_pos.1 (by omega), prod_eq_zero (mem_map.2
-      ⟨w, count_pos.1 (by rw [count_erase_self]; omega), sub_self w⟩)⟩)
-  rw [prod_map_prod_map_sub_erase_eq_neg_one_pow_mul_discr] at h0
-  have h1 := congrArg ((-1) ^ (card s * (card s - 1) / 2) * ·) h0
-  simpa [← mul_assoc, ← mul_pow] using h1
-
 /-- The **`d`-th subdiscriminant** of a multiset `s`: the sum of the discriminants of
 `∏_{w ∈ t} (X - w)` over the sub-multisets `t ≤ s` of cardinality `d`, counted with multiplicity.
 For `s = {x₁, …, x_m}` it is `∑_{#I = d} ∏_{i < j ∈ I} (x_i - x_j)²`. -/
@@ -97,12 +83,7 @@ theorem subdiscr_def (d : ℕ) (s : Multiset K) :
 @[simp]
 theorem subdiscr_card (s : Multiset K) :
     s.subdiscr (card s) = (s.map fun w ↦ X - C w).prod.discr := by
-  have h : s.powersetCard (card s) = {s} := by
-    obtain ⟨t, ht⟩ := card_eq_one.1 (by simp : card (s.powersetCard (card s)) = 1)
-    have hs : s ∈ s.powersetCard (card s) := mem_powersetCard.2 ⟨le_rfl, rfl⟩
-    rw [ht, mem_singleton] at hs
-    rw [ht, hs]
-  simp [subdiscr, h]
+  simp [subdiscr, powersetCard_self]
 
 /-- The subdiscriminants commute with ring homomorphisms. -/
 theorem map_subdiscr {L : Type*} [CommRing L] (φ : K →+* L) (d : ℕ) (s : Multiset K) :
@@ -146,17 +127,8 @@ theorem subdiscr_map_card_toFinset {ι : Type*} [DecidableEq ι] (s : Multiset �
       refine eq_of_le_of_card_le (le_dedup.2 ⟨hus, hnd.of_map f⟩) ?_
       rw [hcard, ← toFinset_val, Finset.card_val]
   rw [subdiscr, powersetCard_map, map_map, Function.comp_def, map_congr rfl hterm]
-  have hsum : ∀ P : Multiset (Multiset ι),
-      (P.map fun u ↦ if u = s.dedup then G else 0).sum = (P.count s.dedup : K) * G := by
-    intro P
-    induction P using Multiset.induction_on with
-    | empty => simp
-    | cons u P ih =>
-      by_cases h : u = s.dedup
-      · subst h
-        simp [ih, add_mul, add_comm]
-      · simp [ih, h, count_cons_of_ne (Ne.symm h)]
-  rw [hsum, show s.toFinset.card = card s.dedup by rw [← toFinset_val, Finset.card_val],
+  rw [sum_map_eq_nsmul_single s.dedup fun u hu _ ↦ ite_eq_right hu, ite_eq_left rfl, nsmul_eq_mul,
+    show s.toFinset.card = card s.dedup by rw [← toFinset_val, Finset.card_val],
     count_powersetCard_of_nodup (nodup_dedup s), Finset.prod_eq_multiset_prod, toFinset_val,
     Nat.cast_multiset_prod, map_map]
 
