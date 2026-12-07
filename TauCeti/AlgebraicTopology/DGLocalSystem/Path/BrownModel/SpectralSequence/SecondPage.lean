@@ -63,6 +63,8 @@ computation of the second page of the Serre spectral sequence with local coeffic
 
 ## Main results
 
+* The classical complex of Brown's cocycle is strictly supported along
+  `ComplexShape.embeddingDownNatDownInt`: it vanishes in negative degrees.
 * `TauCeti.cellFinsuppIsoTwistedCellularChainGroup_hom_single`: the degreewise isomorphism on the
   family supported at one cell.
 * `TauCeti.ofHom_indexCohomologyD_comp_cellFinsuppIsoTwistedCellularChainGroup_hom`: the degreewise
@@ -298,76 +300,37 @@ private theorem chainsIsoX_hom_comp_d (m : ℕ) (p : ℤ) (h : (m : ℤ) = p) :
   -- identities.
   rfl
 
-/-- In negative degrees the classical complex of Brown's cocycle is zero: there are no cells of
-negative dimension. -/
-private theorem isZero_indexCohomologyComplex_X {q : ℤ} (hq : q < 0) :
-    IsZero ((RowFiniteTwistingCocycle.indexCohomologyComplex hM
-      (fun _ _ h ↦ brownModel_cocycle_m_eq_zero (H := H) (R := R) τ hC h) k).X q) := by
-  have : IsEmpty {x : Σ n, cell C n // (x.1 : ℤ) = q} := ⟨fun x ↦ by have := x.property; omega⟩
-  rw [RowFiniteTwistingCocycle.indexCohomologyComplex_X]
-  exact ModuleCat.isZero_of_subsingleton _
-
-/-- The term of degree `q` of the classical complex of Brown's cocycle is the term of degree `q` of
-the cellular chain complex extended by zero to the integers: through `chainsIsoX` in nonnegative
-degrees, and as two zero objects in negative degrees. -/
-private def chainsIsoExtendX (q : ℤ) :
-    (RowFiniteTwistingCocycle.indexCohomologyComplex hM
-        (fun _ _ h ↦ brownModel_cocycle_m_eq_zero (H := H) (R := R) τ hC h) k).X q ≅
-      ((twistedCellularChainComplex C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
-        (ContinuousMap.subtypeVal C)).obj L)).extend ComplexShape.embeddingDownNatDownInt).X q :=
-  if hq : 0 ≤ q then
-    chainsIsoX τ H hC hM e q.toNat q (Int.toNat_of_nonneg hq) ≪≫
-      (HomologicalComplex.extendXIso _ _ (Int.toNat_of_nonneg hq)).symm
-  else
-    (isZero_indexCohomologyComplex_X τ H hC hM (by omega)).iso
-      (HomologicalComplex.isZero_extend_embeddingDownNatDownInt_X _ (by omega))
-
-/-- The composite of `chainsIsoX` with the identification of the extended complex does not depend
-on how the degree is written as a natural number. -/
-private theorem chainsIsoX_trans_extendXIso_symm_congr {n n' : ℕ} (hn : n = n') (q : ℤ)
-    (h : (n : ℤ) = q) (h' : (n' : ℤ) = q) :
-    chainsIsoX τ H hC hM e n q h ≪≫
-        (HomologicalComplex.extendXIso _ ComplexShape.embeddingDownNatDownInt h).symm =
-      chainsIsoX τ H hC hM e n' q h' ≪≫
-        (HomologicalComplex.extendXIso _ ComplexShape.embeddingDownNatDownInt h').symm := by
-  subst hn
-  rfl
-
-/-- In degree `q = n`, `chainsIsoExtendX` is `chainsIsoX` followed by the identification of the
-extension with the cellular chain complex. -/
-private theorem chainsIsoExtendX_eq (n : ℕ) (q : ℤ) (h : (n : ℤ) = q) :
-    chainsIsoExtendX τ H hC hM e q = chainsIsoX τ H hC hM e n q h ≪≫
-      (HomologicalComplex.extendXIso _ ComplexShape.embeddingDownNatDownInt h).symm := by
-  unfold chainsIsoExtendX
-  split_ifs with hq
-  · exact chainsIsoX_trans_extendXIso_symm_congr τ H hC hM e (by omega) q _ _
-  · omega
+/-- The classical complex of Brown's cocycle is strictly supported in nonnegative degrees: there
+are no cells of negative dimension. -/
+instance : (RowFiniteTwistingCocycle.indexCohomologyComplex hM
+    (fun _ _ h ↦ brownModel_cocycle_m_eq_zero (H := H) (R := R) τ hC h) k).IsStrictlySupported
+      ComplexShape.embeddingDownNatDownInt where
+  isZero q hq := by
+    have : IsEmpty {x : Σ n, cell C n // (x.1 : ℤ) = q} := ⟨fun x ↦ hq x.val.fst x.property⟩
+    rw [RowFiniteTwistingCocycle.indexCohomologyComplex_X]
+    exact ModuleCat.isZero_of_subsingleton _
 
 variable (k) in
 /-- **The classical complex of Brown's cocycle is the cellular chain complex.** Let `e` identify
 the fibre at `b` of a local system `L` on `X` with the cohomology `H^k(ℳ)` of a DG local system, as
 representations of the fundamental group. The classical complex of Brown's cocycle on `H^k(ℳ)`,
 indexed by the integers, is the cellular chain complex of `C` with coefficients in the restriction
-of `L` to `C`, extended by zero to the integers along `ComplexShape.embeddingDownNatDownInt`. In
-degree `n ≥ 0` it is the degreewise isomorphism `TauCeti.cellFinsuppIsoTwistedCellularChainGroup`
-(`TauCeti.brownModelIndexCohomologyComplexIso_hom_f`); in negative degrees both complexes are
-zero. -/
+of `L` to `C`, extended by zero to the integers along `ComplexShape.embeddingDownNatDownInt`. As
+the classical complex vanishes in negative degrees, `HomologicalComplex.πStupidTrunc` identifies it
+with the extension by zero of its restriction to `ℕ`, which the degreewise isomorphisms
+`TauCeti.cellFinsuppIsoTwistedCellularChainGroup` identify with the cellular chain complex
+(`TauCeti.brownModelIndexCohomologyComplexIso_hom_f`). -/
 def brownModelIndexCohomologyComplexIso :
     RowFiniteTwistingCocycle.indexCohomologyComplex hM
         (fun _ _ h ↦ brownModel_cocycle_m_eq_zero (H := H) (R := R) τ hC h) k ≅
       (twistedCellularChainComplex C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
         (ContinuousMap.subtypeVal C)).obj L)).extend ComplexShape.embeddingDownNatDownInt :=
-  HomologicalComplex.Hom.isoOfComponents (chainsIsoExtendX τ H hC hM e) fun i j hij ↦ by
-    obtain rfl : j + 1 = i := hij
-    by_cases hj : 0 ≤ j
-    · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hj
-      rw [chainsIsoExtendX_eq τ H hC hM e (n + 1) _ (by omega),
-        chainsIsoExtendX_eq τ H hC hM e n _ rfl,
-        HomologicalComplex.extend_d_eq _ _ (i' := (n : ℤ) + 1) (j' := n) (i := n + 1) (j := n)
-          (by simp) (by simp)]
-      simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id_assoc]
-      rw [chainsIsoX_hom_comp_d_assoc τ H hC hM e n _ rfl]
-    · exact (HomologicalComplex.isZero_extend_embeddingDownNatDownInt_X _ (by omega)).eq_of_tgt _ _
+  asIso (HomologicalComplex.πStupidTrunc _ ComplexShape.embeddingDownNatDownInt) ≪≫
+    (ComplexShape.embeddingDownNatDownInt.extendFunctor _).mapIso
+      (HomologicalComplex.Hom.isoOfComponents (fun n ↦ chainsIsoX τ H hC hM e n n rfl)
+        fun i j hij ↦ by
+          obtain rfl : j + 1 = i := hij
+          exact chainsIsoX_hom_comp_d τ H hC hM e j j rfl)
 
 /-- **`TauCeti.brownModelIndexCohomologyComplexIso` in degree `n ≥ 0`** is the degreewise
 isomorphism `TauCeti.cellFinsuppIsoTwistedCellularChainGroup`, followed by the identification of
@@ -378,7 +341,16 @@ theorem brownModelIndexCohomologyComplexIso_hom_f (n : ℕ) (q : ℤ) (h : (n : 
         (cellFinsuppIsoTwistedCellularChainGroup τ hM k e n q h).hom ≫
         eqToHom (twistedCellularChainComplex_X C _ n).symm ≫
         (HomologicalComplex.extendXIso _ ComplexShape.embeddingDownNatDownInt h).inv := by
-  simp [brownModelIndexCohomologyComplexIso, chainsIsoExtendX_eq τ H hC hM e n q h, chainsIsoX]
+  subst h
+  simp [brownModelIndexCohomologyComplexIso, HomologicalComplex.πStupidTrunc_f,
+    HomologicalComplex.πStupidTruncf_eq' _ _ (ComplexShape.embeddingDownNatDownInt_f n),
+    HomologicalComplex.extendMap_f _ _ (ComplexShape.embeddingDownNatDownInt_f n),
+    HomologicalComplex.restrictionXIso, chainsIsoX]
+  -- The remaining component of `HomologicalComplex.Hom.isoOfComponents` is `chainsIsoX` by
+  -- definition, but its source is the restriction of the classical complex as unfolded from the
+  -- stupid truncation, so `HomologicalComplex.Hom.isoOfComponents_hom_f` does not match it
+  -- syntactically.
+  rfl
 
 variable (k) in
 /-- **The homology of the classical complex of Brown's cocycle is cellular homology with local
@@ -415,12 +387,8 @@ theorem homologyπ_brownModelTwistedCellularHomologyIso_hom_homologyι (n : ℕ)
         eqToHom (twistedCellularChainComplex_X C _ n).symm ≫
         (twistedCellularChainComplex C ((LocalCoefficientSystem.pullback (X := TopCat.of C)
           (ContinuousMap.subtypeVal C)).obj L)).pOpcycles n := by
-  rw [brownModelTwistedCellularHomologyIso, Iso.trans_hom, HomologicalComplex.homologyMapIso_hom,
-    Category.assoc, HomologicalComplex.homologyπ_naturality_assoc,
-    HomologicalComplex.homologyπ_extendHomologyIso_hom_assoc, HomologicalComplex.homology_π_ι,
-    HomologicalComplex.extendCyclesIso_hom_iCycles_assoc, HomologicalComplex.cyclesMap_i_assoc,
+  simp [brownModelTwistedCellularHomologyIso,
     brownModelIndexCohomologyComplexIso_hom_f τ H hC hM e n p h]
-  simp
 
 end Brown
 
