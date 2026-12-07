@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.NNNorm
 public import Mathlib.Data.ENat.Lattice
+import TauCeti.Analysis.Normed.Operator.NNNorm
 
 /-!
 # Algorithms, minimal errors and information complexity
@@ -47,8 +48,9 @@ are compared by `TauCeti.informationComplexity_le_of_minimalError_lt` and
   decreases with the number of functionals.
 * `TauCeti.informationComplexity_antitone`, `TauCeti.minimalError_le_of_subset`,
   `TauCeti.informationComplexity_le_of_subset`: monotonicity in the tolerance and in the class.
-* `TauCeti.algorithmError_zero`, `TauCeti.minimalError_le_initialError`: the zero algorithm has
-  the initial error, so `e(n) ≤ e(0) ≤ sup_{f ∈ F} ‖S f‖` for a nonempty class `Λ`.
+* `TauCeti.algorithmError_zero`, `TauCeti.minimalError_le_initialError`: when subtraction by zero
+  preserves outputs (`SubNegZeroMonoid`), the zero algorithm has the initial error, so
+  `e(n) ≤ e(0) ≤ sup_{f ∈ F} ‖S f‖` for a nonempty class `Λ`.
 * `ContinuousLinearMap.initialError_closedBall`: the initial error of a bounded linear map on the
   unit ball is its operator norm.
 
@@ -72,8 +74,8 @@ section InitialError
 
 variable {E G : Type*} [ENorm G] {S : E → G} {F : Set E} {c : ℝ≥0∞}
 
-/-- The initial error `sup_{f ∈ F} ‖S f‖`, the error of the zero algorithm, which uses no
-information. -/
+/-- The initial error `sup_{f ∈ F} ‖S f‖`. When subtraction by zero preserves outputs,
+`algorithmError_zero` identifies it with the error of the zero algorithm. -/
 def initialError (S : E → G) (F : Set E) : ℝ≥0∞ :=
   ⨆ f ∈ F, ‖S f‖ₑ
 
@@ -88,6 +90,11 @@ theorem initialError_le_iff : initialError S F ≤ c ↔ ∀ f ∈ F, ‖S f‖�
 /-- The value `‖S f‖ₑ` at each `f ∈ F` is at most the initial error. -/
 theorem enorm_le_initialError {f : E} (hf : f ∈ F) : ‖S f‖ₑ ≤ initialError S F :=
   initialError_le_iff.1 le_rfl f hf
+
+/-- The initial error on an empty input set is zero. -/
+@[simp]
+theorem initialError_empty (S : E → G) : initialError S ∅ = 0 := by
+  simp [initialError_def]
 
 end InitialError
 
@@ -142,6 +149,17 @@ theorem algorithmError_le_iff {L : Fin n → StrongDual ℝ E} {φ : (Fin n → 
     algorithmError S F L φ ≤ c ↔ ∀ f ∈ F, ‖S f - φ (fun i ↦ L i f)‖ₑ ≤ c := by
   rw [algorithmError_def, iSup₂_le_iff]
 
+/-- Each pointwise residual is bounded by the worst-case error. -/
+theorem enorm_sub_le_algorithmError {L : Fin n → StrongDual ℝ E} {φ : (Fin n → ℝ) → G}
+    {f : E} (hf : f ∈ F) : ‖S f - φ (fun i ↦ L i f)‖ₑ ≤ algorithmError S F L φ :=
+  algorithmError_le_iff.1 le_rfl f hf
+
+/-- Every algorithm has zero error on an empty input set. -/
+@[simp]
+theorem algorithmError_empty (S : E → G) (L : Fin n → StrongDual ℝ E)
+    (φ : (Fin n → ℝ) → G) : algorithmError S ∅ L φ = 0 := by
+  simp [algorithmError_def]
+
 /-- An algorithm using `m ≤ n` functionals is one using `n` functionals: extend `L` along
 `Fin.castLE` by any functionals `L₀`, and let the algorithm read only the first `m` values. -/
 theorem algorithmError_extend_castLE (h : m ≤ n) (L : Fin m → StrongDual ℝ E)
@@ -155,6 +173,15 @@ theorem minimalError_le_algorithmError {L : Fin n → StrongDual ℝ E} (hL : �
     (φ : (Fin n → ℝ) → G) : minimalError S F Λ n ≤ algorithmError S F L φ := by
   rw [minimalError_def]
   exact (iInf₂_le L hL).trans (iInf_le _ φ)
+
+/-- On an empty input set the minimal error is zero whenever an admissible algorithm exists. -/
+@[simp]
+theorem minimalError_empty [Nonempty G] (S : E → G)
+    (h : ∃ L : Fin n → StrongDual ℝ E, ∀ i, L i ∈ Λ) : minimalError S ∅ Λ n = 0 := by
+  obtain ⟨L, hL⟩ := h
+  obtain ⟨g⟩ := ‹Nonempty G›
+  exact bot_unique ((minimalError_le_algorithmError hL (fun _ ↦ g)).trans_eq
+    (algorithmError_empty S L _))
 
 /-- `c ≤ e(n)` exactly when every admissible algorithm has worst-case error at least `c`. -/
 theorem le_minimalError_iff {c : ℝ≥0∞} :
@@ -191,6 +218,14 @@ theorem informationComplexity_le {L : Fin n → StrongDual ℝ E} (hL : ∀ i, L
     informationComplexity S F Λ ε ≤ n := by
   rw [informationComplexity_def]
   exact iInf₂_le n ⟨L, hL, φ, h⟩
+
+/-- No information is required on an empty input set. -/
+@[simp]
+theorem informationComplexity_empty [Nonempty G] (S : E → G) (Λ : Set (StrongDual ℝ E))
+    (ε : ℝ≥0∞) : informationComplexity S ∅ Λ ε = 0 := by
+  obtain ⟨g⟩ := ‹Nonempty G›
+  exact bot_unique (informationComplexity_le (L := Fin.elim0) (fun i ↦ i.elim0)
+    (φ := fun _ ↦ g) (by simp))
 
 /-- `n(ε) ≤ n` exactly when some algorithm using `m ≤ n` functionals from `Λ` has worst-case
 error at most `ε`: a finite information complexity is attained. -/
@@ -280,31 +315,19 @@ namespace ContinuousLinearMap
 
 open TauCeti
 
-/-- **The initial error on the unit ball** of a bounded linear map is its operator norm. -/
+/-- **The initial error on the unit ball** of a bounded semilinear map over an isometric
+scalar homomorphism is its operator norm. -/
 @[simp]
-theorem initialError_closedBall {𝕜 E G : Type*} [DenselyNormedField 𝕜]
-    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
-    (S : E →L[𝕜] G) : initialError S (closedBall 0 1) = ‖S‖₊ := by
+theorem initialError_closedBall {𝕜 𝕜₂ E G : Type*} [DenselyNormedField 𝕜]
+    [NontriviallyNormedField 𝕜₂] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜₂ G] {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ]
+    (S : E →SL[σ] G) : initialError S (closedBall 0 1) = ‖S‖₊ := by
   refine le_antisymm (initialError_le_iff.2 fun f hf ↦ ?_)
     (ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_)
   · rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe]
     exact S.unit_le_opNorm f (mem_closedBall_zero_iff.1 hf)
-  -- Scale a vector on which `S` beats `r` into the unit ball.
-  obtain ⟨y, hy⟩ := S.exists_mul_lt_apply_of_lt_opNNNorm (ENNReal.coe_lt_coe.1 hr)
-  have hy0 : 0 < ‖y‖₊ := pos_iff_ne_zero.2 fun h ↦ by
-    have := S.le_opNNNorm y
-    rw [h, mul_zero] at this hy
-    exact (hy.trans_le this).false
-  have hSy : 0 < ‖S y‖₊ := zero_le.trans_lt hy
-  obtain ⟨k, hk₁, hk₂⟩ := NormedField.exists_lt_nnNorm_lt 𝕜
-    (show r / ‖S y‖₊ < ‖y‖₊⁻¹ by
-      rw [div_lt_iff₀ hSy, ← div_eq_inv_mul, lt_div_iff₀ hy0]
-      simpa only [mul_comm] using hy)
-  refine le_trans ?_ (enorm_le_initialError (S := S) (f := k • y) ?_)
-  · rw [map_smul, eNorm_eq_nnNorm, nnNorm_smul, ENNReal.coe_le_coe]
-    exact ((div_lt_iff₀ hSy).1 hk₁).le
-  · rw [mem_closedBall_zero_iff, norm_smul, ← coe_nnNorm, ← coe_nnNorm, ← NNReal.coe_mul,
-      NNReal.coe_le_one]
-    exact ((NNReal.lt_inv_iff_mul_lt hy0.ne').1 hk₂).le
+  obtain ⟨x, hx, hrx⟩ := S.exists_lt_apply_of_lt_opNNNorm_of_seminormed (ENNReal.coe_lt_coe.1 hr)
+  refine le_trans (ENNReal.coe_le_coe.2 hrx.le) (enorm_le_initialError (S := S) (f := x) ?_)
+  exact mem_closedBall_zero_iff.2 (NNReal.coe_le_one.2 hx.le)
 
 end ContinuousLinearMap

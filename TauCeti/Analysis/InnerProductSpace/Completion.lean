@@ -103,20 +103,21 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 /-- On an inner product space that need not be complete, every continuous linear functional is a
 limit of functionals `⟪v, ·⟫`: the map `innerSL 𝕜` has dense range in the dual. -/
 theorem denseRange_innerSL : DenseRange (innerSL 𝕜 : E → StrongDual 𝕜 E) := by
-  refine Metric.denseRange_iff.2 fun L δ hδ ↦ ?_
-  -- Represent the extension of `L` to the completion and approximate its representative.
   let j : E →L[𝕜] Completion E := Completion.toComplL
-  set w := (toDual 𝕜 (Completion E)).symm (L.extend j)
-  obtain ⟨v, hv⟩ := Metric.denseRange_iff.1 Completion.denseRange_coe w δ hδ
-  refine ⟨v, lt_of_le_of_lt ?_ hv⟩
-  rw [dist_eq_norm, dist_eq_norm]
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun x ↦ ?_
-  have hx : L x = ⟪w, (x : Completion E)⟫_𝕜 := by
-    rw [toDual_symm_apply]
-    exact (ContinuousLinearMap.extend_eq L Completion.denseRange_coe
-      (Completion.isUniformInducing_coe E) x).symm
-  rw [sub_apply, innerSL_apply_apply, hx, ← Completion.inner_coe v x,
-    ← inner_sub_left, ← Completion.norm_coe x]
-  exact norm_inner_le_norm _ _
+  have hj : DenseRange j := by simpa only [j, Completion.coe_toComplL] using
+    (Completion.denseRange_coe : DenseRange ((↑) : E → Completion E))
+  have hj' : IsUniformInducing j := by simpa only [j, Completion.coe_toComplL] using
+    (Completion.isUniformInducing_coe E)
+  let r : StrongDual 𝕜 (Completion E) → StrongDual 𝕜 E := fun L ↦ L.comp j
+  have hr : Function.Surjective r := fun L ↦ ⟨L.extend j, by
+    ext x
+    exact ContinuousLinearMap.extend_eq L hj hj' x⟩
+  have hrc : Continuous r := continuous_id.clm_comp_const j
+  have hd := (hr.comp (toDual 𝕜 (Completion E)).surjective).denseRange.comp
+    Completion.denseRange_coe (hrc.comp (toDual 𝕜 (Completion E)).continuous)
+  convert hd using 1
+  ext v x
+  simp only [Function.comp_apply, r, ContinuousLinearMap.comp_apply, toDual_apply_apply, j,
+    Completion.coe_toComplL, Completion.inner_coe, innerSL_apply_apply]
 
 end InnerProductSpace

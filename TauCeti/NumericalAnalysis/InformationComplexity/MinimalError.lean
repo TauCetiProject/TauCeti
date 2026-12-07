@@ -21,9 +21,10 @@ allowed, the minimal error `e(n)` (`TauCeti.minimalError`) is at most the approx
 `aₙ(S)`, the distance from `S` to the maps of rank at most `n`, and when the domain of `S` is an
 inner product space it equals `aₙ(S)`.
 
-The upper bound holds on every normed space: a map `R` of rank at most `n` factors, through the
-separation quotient of the target, through `n` functionals, and the algorithm it gives has error
-at most `‖S - R‖`; the bound follows from the definition of `aₙ(S)` as an infimum over such `R`
+The upper bound holds on every seminormed space: for a map `R` of rank at most `n`, its
+quotient-valued map `q ∘ R` factors through `n` functionals. The reconstruction agrees with `R`
+modulo the zero-seminorm subspace, giving error at most `‖S - R‖`; the bound follows from the
+definition of `aₙ(S)` as an infimum over such `R`
 (`ContinuousLinearMap.singularValue_def`). The lower bound is the radius of information: every
 `f` in the unit ball of the common kernel `K` of the given functionals carries the same
 information as `-f`, so the error is at least `‖S f‖`, and `aₙ(S) ≤ ‖S|_K‖` by
@@ -67,9 +68,10 @@ variable {E G : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Seminorme
 /-- A bounded map `R` of rank at most `n` gives an algorithm using `n` functionals whose
 worst-case error on the unit ball is at most `‖S - R‖`: the image of `R` in the separation
 quotient of `G` is finite-dimensional, the functionals are the coordinates of that image in a
-basis, and the algorithm lifts the coordinates back to `G`. -/
+basis, and a continuous linear decoder lifts the coordinates back to `G`, agreeing with `R`
+modulo the zero-seminorm subspace. -/
 theorem exists_algorithmError_closedBall_le_nnnorm_sub (S : E →L[ℝ] G) {n : ℕ}
-    {R : E →L[ℝ] G} (hR : R.rank ≤ n) : ∃ (L : Fin n → StrongDual ℝ E) (φ : (Fin n → ℝ) → G),
+    {R : E →L[ℝ] G} (hR : R.rank ≤ n) : ∃ (L : Fin n → StrongDual ℝ E) (φ : (Fin n → ℝ) →L[ℝ] G),
       algorithmError S (closedBall 0 1) L φ ≤ ‖S - R‖₊ := by
   set q := SeparationQuotient.mkCLM ℝ G
   set R' := q ∘L R
@@ -83,21 +85,27 @@ theorem exists_algorithmError_closedBall_le_nnnorm_sub (S : E →L[ℝ] G) {n : 
     b.equivFunL.toContinuousLinearMap ∘L R'.rangeRestrict
   set out := SeparationQuotient.outCLM ℝ G
   let L : Fin (Module.finrank ℝ W) → StrongDual ℝ E := fun i ↦ proj i ∘L C
-  let φ : (Fin (Module.finrank ℝ W) → ℝ) → G := fun y ↦ out (b.equivFunL.symm y : W)
+  let φ : (Fin (Module.finrank ℝ W) → ℝ) →L[ℝ] G :=
+    out ∘L W.subtypeL ∘L b.equivFunL.symm.toContinuousLinearMap
   have herr : algorithmError S (closedBall 0 1) L φ ≤ ‖S - R‖₊ := by
     refine algorithmError_le_iff.2 fun f hf ↦ ?_
     -- In the quotient the reconstruction is `R' f`, so the error at `f` is `‖(S - R) f‖`.
-    have hq : q (S f - φ fun i ↦ L i f) = q ((S - R) f) := by
-      simp only [φ, L, C, out, comp_apply, proj_apply, ContinuousLinearEquiv.coe_coe,
-        ContinuousLinearEquiv.symm_apply_apply, map_sub, sub_apply, q,
+    have hdecode : q (φ (fun i ↦ L i f)) = R' f := by
+      simp only [φ, L, comp_apply, proj_apply, C, ContinuousLinearEquiv.coe_coe,
+        ContinuousLinearEquiv.symm_apply_apply, Submodule.subtypeL_apply, out, q,
         SeparationQuotient.mkCLM_apply, SeparationQuotient.mk_outCLM]
-      rfl
+      exact R'.coe_codRestrict_apply _ _ f
+    have hq : q (S f - φ fun i ↦ L i f) = q ((S - R) f) := by
+      rw [map_sub, hdecode, sub_apply, map_sub]
+      exact congrArg (q (S f) - ·) (comp_apply q R f)
     have hq' : ‖S f - φ fun i ↦ L i f‖₊ = ‖(S - R) f‖₊ := by
       simpa only [q, SeparationQuotient.mkCLM_apply, SeparationQuotient.nnNorm_mk] using
         congrArg (‖·‖₊) hq
     rw [eNorm_eq_nnNorm, hq']
     exact_mod_cast (S - R).unit_le_opNorm f (mem_closedBall_zero_iff.1 hf)
-  exact ⟨_, _, (algorithmError_extend_castLE hm L 0 φ).trans_le herr⟩
+  refine ⟨Function.extend (Fin.castLE hm) L 0, φ ∘L Pi.compRightL ℝ (fun _ : Fin n ↦ ℝ)
+    (Fin.castLE hm), ?_⟩
+  exact (algorithmError_extend_castLE hm L 0 φ).trans_le herr
 
 /-- A bounded map `R` of rank at most `n` bounds the minimal error on the unit ball by
 `‖S - R‖`. -/
@@ -135,7 +143,8 @@ theorem singularValue_le_minimalError_closedBall (S : H →L[ℝ] G) (n : ℕ)
   rw [← initialError_closedBall, initialError_le_iff]
   rintro ⟨x, hxK⟩ hx
   have hx1 : x ∈ closedBall (0 : H) 1 := by simpa using hx
-  have hall := algorithmError_le_iff.1 (le_refl (algorithmError S (closedBall 0 1) L φ))
+  have hall := fun x hx ↦ enorm_sub_le_algorithmError (S := S) (F := closedBall 0 1)
+    (L := L) (φ := φ) (f := x) hx
   have h₂ := hall (-x) (by simpa using hx1)
   have hN : (fun i ↦ L i (-x)) = fun i ↦ L i x := by
     ext i

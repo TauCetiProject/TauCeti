@@ -52,12 +52,10 @@ theorem singularValue_le_nnnorm_comp_iInf_ker (T : E →L[𝕜] F) {n : ℕ}
     (T ∘L K.subtypeL).le_opNorm ⟨y, Submodule.mem_iInf _ |>.2 fun i ↦ LinearMap.mem_ker.2 (hy i)⟩
   -- A bounded right inverse `g` of the information map `N` on its finite-dimensional range.
   set N : E →L[𝕜] (Fin n → 𝕜) := ContinuousLinearMap.pi L
-  obtain ⟨g, hg⟩ := (N : E →ₗ[𝕜] Fin n → 𝕜).rangeRestrict.exists_rightInverse_of_surjective
-    (LinearMap.range_rangeRestrict _)
-  set g' := LinearMap.toContinuousLinearMap g
+  obtain ⟨g, hg⟩ := N.rangeRestrict.exists_rightInverse_of_surjective (by simp)
   refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
-  -- Approximate each `L i` by `⟪v i, ·⟫` within `η`, with `(c + ‖T‖) ‖g'‖ η ≤ δ`.
-  set M : ℝ := (c + ‖T‖) * ‖g'‖
+  -- Approximate each `L i` by `⟪v i, ·⟫` within `η`, with `(c + ‖T‖) ‖g‖ η ≤ δ`.
+  set M : ℝ := (c + ‖T‖) * ‖g‖
   set η : ℝ := δ / (M + 1)
   have hη : 0 < η := by positivity
   have hMη : M * η ≤ δ := by
@@ -80,16 +78,18 @@ theorem singularValue_le_nnnorm_comp_iInf_ker (T : E →L[𝕜] F) {n : ℕ}
       _ ≤ η * ‖x‖ := by gcongr; exact (dist_eq_norm (L i) _ ▸ hv i).le
   -- The vector `u` carries the information of `x`, so `x - u` lies in the common kernel.
   set u := g ⟨N x, LinearMap.mem_range_self _ x⟩
-  have hu : N u = N x := congrArg Subtype.val (LinearMap.congr_fun hg ⟨N x, _⟩)
-  have hu' : ‖u‖ ≤ ‖g'‖ * (η * ‖x‖) := (g'.le_opNorm _).trans (by gcongr; exact hNx)
+  have hu : N u = N x := by
+    simpa only [u, comp_apply, coe_codRestrict_apply, id_apply] using
+      congrArg Subtype.val (DFunLike.congr_fun hg ⟨N x, LinearMap.mem_range_self _ x⟩)
+  have hu' : ‖u‖ ≤ ‖g‖ * (η * ‖x‖) := (g.le_opNorm _).trans (by gcongr; exact hNx)
   have hy (i : Fin n) : L i (x - u) = 0 := by
     rw [map_sub, sub_eq_zero]
-    exact (congrFun hu i).symm
+    simpa only [N, pi_apply] using (congrFun hu i).symm
   calc ‖T x‖ = ‖T (x - u) + T u‖ := by rw [map_sub, sub_add_cancel]
     _ ≤ c * ‖x - u‖ + ‖T‖ * ‖u‖ := norm_add_le_of_le (hc _ hy) (T.le_opNorm u)
     _ ≤ c * (‖x‖ + ‖u‖) + ‖T‖ * ‖u‖ := by gcongr; exact norm_sub_le _ _
     _ = c * ‖x‖ + (c + ‖T‖) * ‖u‖ := by ring
-    _ ≤ c * ‖x‖ + (c + ‖T‖) * (‖g'‖ * (η * ‖x‖)) := by gcongr
+    _ ≤ c * ‖x‖ + (c + ‖T‖) * (‖g‖ * (η * ‖x‖)) := by gcongr
     _ = c * ‖x‖ + M * η * ‖x‖ := by ring
     _ ≤ (c + δ) * ‖x‖ := by nlinarith [norm_nonneg x]
 
