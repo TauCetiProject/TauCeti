@@ -255,8 +255,9 @@ theorem sum_norm_le_of_forall_norm_sum_mul_le {ι : Type*} [Fintype ι] {D : Set
   have hba (i : ι) : b i * a i = (‖a i‖ : K) := by
     rcases eq_or_ne (a i) 0 with h | h
     · simp [b, h]
-    · rw [div_mul_eq_mul_div, conj_mul, div_eq_iff (ofReal_ne_zero.2 (norm_ne_zero_iff.2 h)),
-        ← ofReal_pow, ← ofReal_mul, sq]
+    · have : (‖a i‖ : K) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 h)
+      simp only [b, div_mul_eq_mul_div, conj_mul]
+      field_simp
   simp only [Set.mem_ofPred_eq, hba, ← ofReal_sum, norm_ofReal] at hbP
   rwa [abs_of_nonneg (Finset.sum_nonneg fun i _ => norm_nonneg _)] at hbP
 

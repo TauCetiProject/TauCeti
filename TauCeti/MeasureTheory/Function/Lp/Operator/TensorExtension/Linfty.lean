@@ -36,7 +36,7 @@ integration against some `w ∈ L¹(μ)` (for a preadjoint `V`, take `w = V 𝟙
   `T_X (φ ⊗ x) = (T φ) ⊗ x`.
 * `ContinuousLinearMap.ae_hasSum_linftyExtension_apply`: on a countably valued class
   `f = ∑ᵢ 𝟙_{Aᵢ} xᵢ` with pairwise disjoint `Aᵢ`, the series `∑ᵢ (T 𝟙_{Aᵢ}) xᵢ` converges
-  absolutely almost everywhere to `T_X f`. These series for sets `Aᵢ` of finite measure already
+  almost everywhere to `T_X f`. These series for sets `Aᵢ` of finite measure already
   determine `T_X` (`ContinuousLinearMap.eq_linftyExtension_of_ae_hasSum`).
 * `ContinuousLinearMap.norm_linftyExtension_le` and `ContinuousLinearMap.norm_linftyExtension`:
   `‖T_X‖ ≤ ‖T‖`, with equality for a nonzero fibre.
@@ -127,7 +127,7 @@ private theorem exists_memLp_ae_sum_norm_le [Countable ι] (hT : T.IsPositiveOnL
 /-- **Images of countably valued classes.** Let `T : L∞(μ) → L^q(ν)`, with `ν` σ-finite, be
 positive or have `q = ∞`, and let each functional `f ↦ ∫_E T f dν`, `ν E < ∞`, be integration
 against some `w ∈ L¹(μ)`. If `f = ∑ᵢ 𝟙_{Aᵢ} xᵢ` almost everywhere with pairwise disjoint measurable
-`Aᵢ`, then `∑ᵢ (T 𝟙_{Aᵢ}) xᵢ` converges absolutely almost everywhere to some `F ∈ L^q(ν; X)` with
+`Aᵢ`, then `∑ᵢ (T 𝟙_{Aᵢ}) xᵢ` converges almost everywhere to some `F ∈ L^q(ν; X)` with
 `l ∘ F = T (l ∘ f)` for every `l ∈ X*`. -/
 theorem exists_ae_hasSum_and_forall_compLp_eq [SigmaFinite ν] [CompleteSpace X] [Countable ι]
     (hw : ∀ E : Set R, MeasurableSet E → ν E < ∞ → ∃ w : S → 𝕜, Integrable w μ ∧
@@ -234,6 +234,15 @@ theorem linftyExtension_eq_zero_of_not_exists
     T.linftyExtension X = 0 :=
   dite_eq_right h
 
+/-- When some bounded operator commutes with scalar tests, so does
+`ContinuousLinearMap.linftyExtension`: `l ∘ T_X f = T (l ∘ f)` for every `l ∈ X*`. -/
+theorem compLp_linftyExtension_of_exists
+    (h : ∃ U : Lp X ∞ μ →L[𝕜] Lp X q ν, ∀ (l : StrongDual 𝕜 X) (f : Lp X ∞ μ),
+      l.compLp (U f) = T (l.compLp f)) (l : StrongDual 𝕜 X) (f : Lp X ∞ μ) :
+    l.compLp (T.linftyExtension X f) = T (l.compLp f) := by
+  rw [linftyExtension, dite_eq_left h]
+  exact h.choose_spec l f
+
 /-- Under the hypotheses of `ContinuousLinearMap.exists_forall_compLp_eq`, the images of scalar
 tests assemble into a bounded operator. -/
 private theorem exists_forall_compLp_apply_eq [SigmaFinite μ] [SigmaFinite ν] [CompleteSpace X]
@@ -260,10 +269,8 @@ theorem compLp_linftyExtension [SigmaFinite μ] [SigmaFinite ν] [CompleteSpace 
     (hw : ∀ E : Set R, MeasurableSet E → ν E < ∞ → ∃ w : S → 𝕜, Integrable w μ ∧
       ∀ f : Lp 𝕜 ∞ μ, ∫ t in E, T f t ∂ν = ∫ s, f s * w s ∂μ)
     (hT : T.IsPositiveOnLp ∨ q = ∞) (l : StrongDual 𝕜 X) (f : Lp X ∞ μ) :
-    l.compLp (T.linftyExtension X f) = T (l.compLp f) := by
-  have h := exists_forall_compLp_apply_eq (X := X) hw hT
-  simp only [linftyExtension, h, dite_true]
-  exact h.choose_spec l f
+    l.compLp (T.linftyExtension X f) = T (l.compLp f) :=
+  compLp_linftyExtension_of_exists (exists_forall_compLp_apply_eq hw hT) l f
 
 /-- The operator form of `ContinuousLinearMap.compLp_linftyExtension`: `l ∘ T_X = T ∘ l` for
 every `l ∈ X*`. -/
@@ -279,21 +286,17 @@ every `l ∈ X*` is `ContinuousLinearMap.linftyExtension`. -/
 theorem eq_linftyExtension_of_forall {U : Lp X ∞ μ →L[𝕜] Lp X q ν}
     (hU : ∀ (l : StrongDual 𝕜 X) (f : Lp X ∞ μ), l.compLp (U f) = T (l.compLp f)) :
     U = T.linftyExtension X := by
-  have h : ∃ U : Lp X ∞ μ →L[𝕜] Lp X q ν, ∀ (l : StrongDual 𝕜 X) (f : Lp X ∞ μ),
-      l.compLp (U f) = T (l.compLp f) := ⟨U, hU⟩
   ext1 f
   refine Lp.eq_of_forall_compLp_eq (𝕜 := 𝕜) fun l => ?_
-  simp only [linftyExtension, h, dite_true]
-  rw [hU, h.choose_spec]
+  rw [hU, compLp_linftyExtension_of_exists ⟨U, hU⟩]
 
 /-- **The norm bound.** For positive `T` or `q = ∞`, `‖T_X‖ ≤ ‖T‖`. -/
 theorem norm_linftyExtension_le (hT : T.IsPositiveOnLp ∨ q = ∞) :
     ‖T.linftyExtension X‖ ≤ ‖T‖ := by
   by_cases h : ∃ U : Lp X ∞ μ →L[𝕜] Lp X q ν, ∀ (l : StrongDual 𝕜 X) (f : Lp X ∞ μ),
       l.compLp (U f) = T (l.compLp f)
-  · simp only [linftyExtension, h, dite_true]
-    exact opNorm_le_bound _ (norm_nonneg _) fun f =>
-      norm_le_of_forall_compLp_eq hT (h.choose_spec · f)
+  · exact opNorm_le_bound _ (norm_nonneg _) fun f =>
+      norm_le_of_forall_compLp_eq hT (compLp_linftyExtension_of_exists h · f)
   · rw [linftyExtension_eq_zero_of_not_exists h, norm_zero]
     exact norm_nonneg _
 
@@ -309,7 +312,8 @@ theorem linftyExtension_toSpanSingleton_compLp [SigmaFinite μ] [SigmaFinite ν]
     compLp_comp_toSpanSingleton, map_smul]
 
 /-- Under the hypotheses of `ContinuousLinearMap.compLp_linftyExtension`, `T` has a tensor
-extension to `X`, namely `ContinuousLinearMap.linftyExtension`. -/
+extension to `X`: `ContinuousLinearMap.linftyExtension` satisfies the tensor identity
+(`ContinuousLinearMap.linftyExtension_toSpanSingleton_compLp`). -/
 theorem hasTensorExtension_of_exists_integrable_setIntegral_eq [SigmaFinite μ] [SigmaFinite ν]
     [CompleteSpace X]
     (hw : ∀ E : Set R, MeasurableSet E → ν E < ∞ → ∃ w : S → 𝕜, Integrable w μ ∧
@@ -328,7 +332,7 @@ theorem norm_linftyExtension [Nontrivial X] [SigmaFinite μ] [SigmaFinite ν] [C
 
 /-- **The extension on countably valued classes.** Under the hypotheses of
 `ContinuousLinearMap.compLp_linftyExtension`, if `f = ∑ᵢ 𝟙_{Aᵢ} xᵢ` almost everywhere with pairwise
-disjoint measurable sets `Aᵢ`, then `∑ᵢ (T 𝟙_{Aᵢ}) xᵢ` converges absolutely almost everywhere to
+disjoint measurable sets `Aᵢ`, then `∑ᵢ (T 𝟙_{Aᵢ}) xᵢ` converges almost everywhere to
 `T_X f`. -/
 theorem ae_hasSum_linftyExtension_apply [SigmaFinite μ] [SigmaFinite ν] [CompleteSpace X]
     [Countable ι]
