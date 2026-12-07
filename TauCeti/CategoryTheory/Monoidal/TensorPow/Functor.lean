@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 public import TauCeti.CategoryTheory.Pi.ContractNth
 public import TauCeti.CategoryTheory.Pi.InsertNth
+public import TauCeti.CategoryTheory.Pi.Multilinear
 
 /-!
 # Tensor powers of a functor
@@ -44,7 +45,9 @@ coherences behind the cosimplicial identities of the Davydov–Yetter complex.
 
 Finally, varying one entry of the tuple and fixing the others (through `TauCeti.piInsertNth`),
 the tensor power of an additive or `R`-linear functor is additive or `R`-linear in that slot,
-provided the tensor product of `D` is.
+provided the tensor product of `D` is. Equivalently, the action of the tensor power of an additive
+`R`-linear functor on tuples of morphisms is `R`-multilinear
+(`CategoryTheory.Functor.multilinear_tensorPow`).
 
 ## References
 
@@ -270,6 +273,45 @@ instance linear_prod'_comp_piInsertNth_comp_tensorPow [F.Linear R] {n : ℕ}
     | succ k =>
       have := ih k fun j ↦ y j.succ
       exact Functor.linear_of_iso R (tensorPowSlotSuccIso F k y)
+
+/-- The tensor functor of an additive `R`-linear functor is `R`-multilinear: its action on
+tuples of morphisms is `R`-linear in each entry. -/
+instance multilinear_tensorPow [F.Additive] [F.Linear R] (n : ℕ) :
+    (F.tensorPow n).Multilinear R := by
+  induction n with
+  | zero => exact ⟨fun _ j ↦ j.elim0, fun _ j ↦ j.elim0⟩
+  | succ n ih =>
+    -- Updating the entry `0` changes only the factor `F.map (f 0)`; updating the entry `k.succ`
+    -- changes only the tensor power of the remaining entries, where `ih` applies.
+    -- Both laws hold for any decidable equality on `Fin (n + 1)`; replace it by the canonical one,
+    -- which `Fin.tail_update_succ` is stated with.
+    constructor
+    · intro inst X Y f j g h
+      obtain rfl := Subsingleton.elim inst (instDecidableEqFin (n + 1))
+      cases j using Fin.cases with
+      | zero =>
+        simp only [tensorPow_succ_map, Function.update_self, F.map_add,
+          MonoidalPreadditive.add_tensor, Function.update_of_ne (Fin.succ_ne_zero _)]
+      | succ k =>
+        simp only [tensorPow_succ_map, Function.update_of_ne (Fin.succ_ne_zero k).symm]
+        have hk (x : X k.succ ⟶ Y k.succ) : (fun j : Fin n ↦ Function.update f k.succ x j.succ) =
+            Function.update (fun j ↦ f j.succ) k x :=
+          Fin.tail_update_succ f k x
+        rw [hk, hk, hk, ih.map_update_add, MonoidalPreadditive.tensor_add]
+    · intro inst X Y f j r g
+      obtain rfl := Subsingleton.elim inst (instDecidableEqFin (n + 1))
+      cases j using Fin.cases with
+      | zero =>
+        simp only [tensorPow_succ_map, Function.update_self, F.map_smul,
+          Function.update_of_ne (Fin.succ_ne_zero _), tensorHom_def,
+          MonoidalLinear.smul_whiskerRight, Linear.smul_comp]
+      | succ k =>
+        simp only [tensorPow_succ_map, Function.update_of_ne (Fin.succ_ne_zero k).symm]
+        have hk (x : X k.succ ⟶ Y k.succ) : (fun j : Fin n ↦ Function.update f k.succ x j.succ) =
+            Function.update (fun j ↦ f j.succ) k x :=
+          Fin.tail_update_succ f k x
+        rw [hk, hk, ih.map_update_smul, tensorHom_def, tensorHom_def,
+          MonoidalLinear.whiskerLeft_smul, Linear.comp_smul]
 
 end Linear
 
