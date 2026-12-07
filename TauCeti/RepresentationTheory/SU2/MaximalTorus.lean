@@ -69,8 +69,13 @@ open Lie
 /-- The diagonal torus `{diag(z, z⁻¹) : |z| = 1}` of the Lie group `SU(2)`, the special unitary
 subgroup of `GL(2, ℂ)`: the image of the maximal torus `TauCeti.SU2.torus` of the matrix group
 `SU(2)` under the identification `TauCeti.GLSpecialUnitary.continuousMulEquiv`. -/
-@[expose] def nativeTorus : Subgroup (GLSpecialUnitary (Fin 2) ℂ) :=
+def nativeTorus : Subgroup (GLSpecialUnitary (Fin 2) ℂ) :=
   torus.map (GLSpecialUnitary.continuousMulEquiv (Fin 2) ℂ).symm.toMonoidHom
+
+/-- The diagonal torus of the Lie group `SU(2)` is the image of the torus of the matrix group. -/
+theorem nativeTorus_eq_map :
+    nativeTorus = torus.map (GLSpecialUnitary.continuousMulEquiv (Fin 2) ℂ).symm.toMonoidHom :=
+  (rfl)
 
 /-- An element of the Lie group `SU(2)` lies in its diagonal torus exactly when the corresponding
 element of the matrix group lies in `TauCeti.SU2.torus`. -/
@@ -110,7 +115,7 @@ private theorem periodic_lieExp_smul_torusGenerator :
 
 /-- The diagonal torus is commutative, as the image of the commutative torus of the matrix group. -/
 instance : IsMulCommutative nativeTorus := by
-  rw [nativeTorus]
+  rw [nativeTorus_eq_map]
   infer_instance
 
 /-- The diagonal torus of the Lie group `SU(2)` is a torus: compact, connected and commutative. -/

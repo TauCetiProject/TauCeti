@@ -93,16 +93,13 @@ theorem nativeWeylElement_conj_of_mem {t : GLSpecialUnitary (Fin 2) ℂ}
     (ht : t ∈ nativeTorus) : nativeWeylElement * t * nativeWeylElement⁻¹ = t⁻¹ := by
   obtain ⟨z, hz⟩ := mem_torus_iff_exists_torusHom.mp (mem_nativeTorus_iff.mp ht)
   apply (GLSpecialUnitary.continuousMulEquiv (Fin 2) ℂ).injective
-  have hw : weylElement⁻¹ * torusHom z * weylElement = (torusHom z)⁻¹ := by
-    rw [← map_inv, ← inv_mul_cancel_right (torusHom z⁻¹) weylElement,
-      torusHom_mul_weylElement_inv, inv_inv]
   rw [map_mul, map_mul, map_inv, map_inv, nativeWeylElement, ContinuousMulEquiv.apply_symm_apply,
-    inv_inv, ← hz, hw]
+    inv_inv, ← hz, weylElement_inv_conj_torusHom, map_inv]
 
 /-- The element `n` normalizes the diagonal torus. -/
 theorem nativeWeylElement_mem_normalizer :
     nativeWeylElement ∈ Subgroup.normalizer (nativeTorus : Set (GLSpecialUnitary (Fin 2) ℂ)) := by
-  rw [nativeTorus, ← Subgroup.map_equiv_normalizer_eq]
+  rw [nativeTorus_eq_map, ← Subgroup.map_equiv_normalizer_eq]
   exact Subgroup.mem_map_of_mem _ (inv_mem weylElement_mem_normalizer)
 
 /-- **`n` acts on `𝔱` by `-1`**: `Ad_n Y = -Y` for every `Y` in the Lie algebra of the diagonal
@@ -133,8 +130,7 @@ theorem Ad_apply_torusGenerator_ne_neg_of_mem_nativeTorus {t : GLSpecialUnitary 
   -- Over `ℝ`, `X = -X` forces `2 • X = 0`, hence `X = 0`.
   have h2 : (2 : ℝ) • torusGenerator = 0 := by
     rw [two_smul]
-    nth_rw 1 [h]
-    exact neg_add_cancel _
+    exact eq_neg_iff_add_eq_zero.mp h
   exact torusGenerator_ne_zero ((smul_eq_zero.mp h2).resolve_left two_ne_zero)
 
 end SU2
