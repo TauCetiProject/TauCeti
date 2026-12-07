@@ -19,8 +19,6 @@ This file records general-purpose facts about open subsets of schemes.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.Scheme.instNonemptyTop` states that the whole space is a nonempty open
-  subset of any nonempty scheme.
 * `AlgebraicGeometry.Scheme.Opens.preirreducibleSpace` and
   `AlgebraicGeometry.Scheme.Opens.irreducibleSpace`: an open subscheme of a preirreducible scheme
   is preirreducible, and a nonempty open subscheme of an irreducible scheme is irreducible.
@@ -609,12 +607,6 @@ end
 end
 
 namespace Scheme
-
-/-- The whole space is a nonempty open subset of a nonempty scheme. -/
-public instance instNonemptyTop {X : Scheme.{u}} [Nonempty X] :
-    Nonempty ((⊤ : X.Opens) : Type u) :=
-  let ⟨x⟩ := ‹Nonempty X›
-  ⟨⟨x, trivial⟩⟩
 
 /-- Let `𝒰` be an open cover of `X`. A subset `U` of `X` is dense if its preimage in every chart
 of `𝒰` contains a dense subset. -/
