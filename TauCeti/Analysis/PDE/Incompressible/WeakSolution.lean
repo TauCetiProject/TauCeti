@@ -64,7 +64,10 @@ space-time fields `Φ` with divergence-free time slices
 A Leray–Hopf solution (`TauCeti.IsLerayHopfSolution`) is a weak solution satisfying the energy
 inequality `‖u(t)‖² + 2ν ∫ₐᵗ ‖∇u‖² ≤ ‖u₀‖² + 2 ∫ₐᵗ ⟪f, u⟫` for almost every `t`. For
 `f ∈ L¹(a, b; L²)` it then attains its initial value strongly in `L²`
-(`TauCeti.IsLerayHopfSolution.tendsto_norm_sub`), the remaining requirement in Leray's definition.
+(`TauCeti.IsLerayHopfSolution.tendsto_norm_sub`). This is the energy inequality from the initial
+time only. Leray's own definition (Definition 4.5 of Ozanski and Pooley) asks for the strong energy
+inequality `‖u(t)‖² + 2ν ∫ₛᵗ ‖∇u‖² ≤ ‖u(s)‖²`, for almost every `s` and every `t ≥ s`, which is not
+known to follow from it; the class defined here is the weaker one.
 
 For Lebesgue measure and dimension `d ∈ {2, 3, 4}`, a weak solution has a weak time derivative in
 the dual of `H¹_σ(E)`: in the Gelfand triple `H¹_σ(E) ↪ L²_σ(E) ↪ (H¹_σ(E))*` the equation reads
@@ -174,7 +177,8 @@ are determined by their initial value.
   Remark 4.3 (the energy equality in the Prodi–Serrin class).
 * W. S. Ozanski, B. C. Pooley, *Leray's fundamental work on the Navier–Stokes equations: a modern
   review of Sur le mouvement d'un liquide visqueux emplissant l'espace*, arXiv:1708.09787,
-  Definition 4.5.
+  Definition 4.5 (Leray's definition, with the strong energy inequality; the class of this file
+  asks for the energy inequality from the initial time only).
 -/
 
 public section
@@ -222,8 +226,11 @@ inequality `‖u(t)‖² + 2ν ∫ₐᵗ ‖∇u‖² ≤ ‖u₀‖² + 2 ∫�
 `L²` norms and inner products in space and the pointwise Hilbert–Schmidt norm of `∇u`.
 
 For `f ∈ L¹(a, b; L²)` such a solution attains its initial value strongly in `L²`
-(`TauCeti.IsLerayHopfSolution.tendsto_norm_sub`), which is the remaining condition in Leray's
-definition. -/
+(`TauCeti.IsLerayHopfSolution.tendsto_norm_sub`).
+
+The inequality is required from the initial time `a` only. Leray's definition, as given by Ozanski
+and Pooley (Definition 4.5), asks for the strong energy inequality from almost every starting time
+`s` to every later time, which is not known to follow; this structure is the weaker class. -/
 structure IsLerayHopfSolution (ν : ℝ) (f : ℝ → Lp E 2 μ)
     (u₀ : (solenoidalLp E 2 μ).toSubmodule) (a b : ℝ) (u : ℝ → SolenoidalW1p E 2 μ) : Prop
     extends IsNavierStokesWeakSolution ν f u₀ a b u where
