@@ -35,9 +35,9 @@ same normalizations: `1` without generators, `0` for the zero differential on at
 generator, and `0` when the numbers of even and odd generators differ.
 
 Its class modulo signed deck monomials of `ker ψ`
-(`TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass`) has the invariances of the parity
-torsion class (`TauCeti.NovikovSeries.parityComplexTorsionClass`), since the ranks `r₀` and `r₁`
-do not depend on the bases. It does not change under the enumeration
+(`TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass`) has the following invariances of
+the parity torsion class (`TauCeti.NovikovSeries.parityComplexTorsionClass`), since the ranks `r₀`
+and `r₁` do not depend on the bases. It does not change under the enumeration
 (`TauCeti.NovikovSeries.mk_componentwiseSignRefinedParityTorsion_parityComplex_reindex`) and the
 order (`TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_submatrix`) of the generators,
 their reference lifts
@@ -47,7 +47,9 @@ generally a rescaling of the generators by signed deck monomials
 (`TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_eq_of_parityMatrix_apply_eq`),
 replacing `g` by `-g` (`TauCeti.NovikovSeries.signRefinedParityComplexTorsion_neg_generator`), and
 shifting all degrees by an even integer
-(`TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_shift_of_even`).
+(`TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_shift_of_even`). The law for a shift by
+an odd integer (`TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_odd` for the parity
+torsion class) is not proved here for the sign-refined class.
 
 At the death of a pair `p`, `q` joined by a unit entry `a = D p q`, the sign-refined torsion
 changes by `a` read in the kernel of `ψ`, inverted when `p` is odd, up to a single sign `s = ±1` of
