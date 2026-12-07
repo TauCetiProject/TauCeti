@@ -73,8 +73,7 @@ arbitrary `p ∈ t`, possibly on a wall of a Weyl chamber, the planes moved by `
 `ad p`, `⁅p, L⁆ = ⨆ {E_i | α_i(p) ≠ 0}`
 (`TauCeti.IsRootPlaneDecomposition.range_ad_eq_biSup`), the tangent space of the orbit of `p`.
 The covectors `B q`, `q ∈ t`, vanish on every sum of planes of nonzero roots
-(`TauCeti.IsRootPlaneDecomposition.apply_mem_dualAnnihilator_biSup`), and the centralizer of `p`
-preserves it (`TauCeti.IsRootPlaneDecomposition.lie_mem_biSup_of_lie_eq_zero`). This is the linear
+(`TauCeti.IsRootPlaneDecomposition.apply_mem_dualAnnihilator_biSup`). This is the linear
 algebra of the symplectic cross-sections of a Hamiltonian action, in
 `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Basic` and
 `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Wall`.
@@ -114,8 +113,6 @@ tangent model `L ⧸ L_ν` of the orbit, and the dimension of the orbit, are in
   form of a torus point is nondegenerate on the planes of the roots not vanishing at it.
 * `TauCeti.IsRootPlaneDecomposition.range_ad_eq_biSup`: the image of `ad p` is the sum of the
   planes of the roots not vanishing at `p`.
-* `TauCeti.IsRootPlaneDecomposition.lie_mem_biSup_of_lie_eq_zero`: the centralizer of `p`
-  preserves that sum.
 * `TauCeti.IsRootPlaneDecomposition.apply_mem_dualAnnihilator_biSup`: the covectors of `t` vanish
   on every sum of planes of nonzero roots.
 * `TauCeti.IsRootPlaneDecomposition.apply_mem_dualAnnihilator`,
@@ -514,17 +511,6 @@ theorem range_ad_eq_biSup [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
     refine ⟨-(α i p)⁻¹ • (J i ⟨v, hv⟩ : L), ?_⟩
     simp [lie_smul, (hD.isRootPlane i).lie_apply, (hD.isRootPlane i).apply_apply, smul_smul,
       inv_mul_cancel₀ hi]
-
-/-- **The centralizer of a torus point preserves the planes it moves.** If `Y` commutes with
-`p ∈ t`, then `⁅Y, Z⁆ ∈ ⨆ {E_i | α_i(p) ≠ 0}` for every `Z` in this sum: the sum is the image of
-`ad p` (`TauCeti.IsRootPlaneDecomposition.range_ad_eq_biSup`), and `ad Y` commutes with `ad p`. -/
-theorem lie_mem_biSup_of_lie_eq_zero [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
-    {p : t} {Y : L} (hY : ⁅(p : L), Y⁆ = 0) {Z : L} (hZ : Z ∈ ⨆ i ∈ {i | α i p ≠ 0}, E i) :
-    ⁅Y, Z⁆ ∈ ⨆ i ∈ {i | α i p ≠ 0}, E i := by
-  rw [← hD.range_ad_eq_biSup p] at hZ ⊢
-  obtain ⟨W, rfl⟩ := LinearMap.mem_range.1 hZ
-  refine LinearMap.mem_range.2 ⟨⁅Y, W⁆, ?_⟩
-  rw [LieAlgebra.ad_apply, LieAlgebra.ad_apply, leibniz_lie, hY, zero_lie, zero_add]
 
 end IsRootPlaneDecomposition
 

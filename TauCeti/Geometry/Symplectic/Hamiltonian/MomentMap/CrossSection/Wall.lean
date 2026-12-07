@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Coadjoint
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Submanifold
+import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -51,11 +52,12 @@ the level `μ⁻¹(S°)` along which the symplectic cross-section theorem applie
 * **It is a symplectic submanifold** of dimension `dim M - dim 𝔪_p`, when the cocycle of `μ`
   vanishes along it, as it does for a coadjoint-equivariant moment map.
 * **It is infinitesimally invariant under the centralizer of `p`.** At every point of a
-  cross-section of `μ` along `𝔪_p` where the cocycle of `μ` vanishes, the orbit directions of
-  `𝔤_p = ker (ad p)` are tangent to the cross-section
-  (`TauCeti.SmoothTwoForm.IsMomentMap.map_eval_ker_ad_le_range_mfderiv_coe_crossSection`): `𝔤_p`
-  preserves `𝔪_p` (`TauCeti.IsRootPlaneDecomposition.lie_mem_biSup_of_lie_eq_zero`), so the
-  Kirillov form of `μ(x) ∈ 𝔪_p°` pairs `𝔤_p` with `𝔪_p` to zero. So the infinitesimal action of
+  cross-section of `μ` along `𝔪_p = ⁅p, 𝔤⁆` where the cocycle of `μ` vanishes, the orbit
+  directions of `𝔤_p = ker (ad p)` are tangent to the cross-section
+  (`TauCeti.SmoothTwoForm.IsMomentMap.map_eval_ker_ad_le_range_mfderiv_coe_crossSection`, stated
+  for the image of `ad p` of any `p ∈ 𝔤`): `𝔤_p` preserves the image of `ad p`
+  (`TauCeti.LieAlgebra.lie_mem_range_ad_of_lie_eq_zero`), so the Kirillov form of
+  `μ(x) ∈ 𝔪_p°` pairs `𝔤_p` with `𝔪_p` to zero. So the infinitesimal action of
   `𝔤_p` is tangent to `Y_p`, on which `μ` takes values in the covectors vanishing on `𝔪_p`.
 
 For a regular `p`, `𝔪_p` is the sum of all root planes, and `Y_p` contains the principal
@@ -79,7 +81,8 @@ point with `μ(g • y) = B q'` for `q'` in the closed chamber, then `g` fixes `
 * `TauCeti.SmoothTwoForm.IsMomentMap.mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq`:
   the cross-section at `p` contains the fibres of `μ` over the open star of `p`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.map_eval_ker_ad_le_range_mfderiv_coe_crossSection`: the orbit
-  directions of the centralizer of `p` are tangent to the cross-sections along `𝔪_p`.
+  directions of the centralizer of `p` are tangent to the cross-sections along the image of
+  `ad p`.
 
 ## References
 
@@ -150,6 +153,32 @@ theorem isSymplecticSubmanifoldEmbedding_coe_crossSection_kirillovOpens [FiniteD
   h.isSymplecticSubmanifoldEmbedding_coe_crossSection hσ hc
     (fun _ hx _ ↦ h.mem_kirillovOpens.1 hx) hn
 
+/-! ### The centralizer directions -/
+
+/-- **The centralizer directions are tangent to the cross-section along `⁅p, 𝔤⁆`.** Suppose `σ` is
+nondegenerate, and let `p ∈ 𝔤`. At every point `z` of the cross-section `{x ∈ U | μ(x) ∈ ⁅p, 𝔤⁆°}`
+at which the cocycle of `μ` vanishes, the orbit directions of the centralizer `ker (ad p)` of `p`
+are tangent to the cross-section: the centralizer preserves the image of `ad p`
+(`TauCeti.LieAlgebra.lie_mem_range_ad_of_lie_eq_zero`), so the Kirillov form of `μ(z)` pairs it
+with `⁅p, 𝔤⁆` to zero. For `p` in a root-plane decomposition `𝔤 = t + Σ P_i`, `⁅p, 𝔤⁆` is the sum
+`𝔪_p` of the planes moved by `p` (`TauCeti.IsRootPlaneDecomposition.range_ad_eq_biSup`). -/
+theorem map_eval_ker_ad_le_range_mfderiv_coe_crossSection [FiniteDimensional ℝ E]
+    [I.Boundaryless] (h : σ.IsMomentMap a μ) {p : 𝔤} {U : TopologicalSpace.Opens M}
+    (hreg : ∀ x ∈ U, μ x ∈ (LinearMap.range (LieAlgebra.ad ℝ 𝔤 p)).dualAnnihilator →
+      Surjective ((LinearMap.range (LieAlgebra.ad ℝ 𝔤 p)).dualRestrict ∘ₗ h.differential x))
+    (hn : finrank ℝ E - finrank ℝ (LinearMap.range (LieAlgebra.ad ℝ 𝔤 p)) = n)
+    (hσ : σ.IsNondegenerate)
+    (z : {x : M // x ∈ U ∧ μ x ∈ (LinearMap.range (LieAlgebra.ad ℝ 𝔤 p)).dualAnnihilator})
+    (hcz : σ.momentCocycle a μ z = 0) :
+    letI := h.crossSectionChartedSpace hreg hn
+    (LinearMap.ker (LieAlgebra.ad ℝ 𝔤 p)).map (a.eval z) ≤
+      LinearMap.range (mfderiv 𝓘(ℝ, Fin n → ℝ) I
+        (Subtype.val : {x : M // x ∈ U ∧
+          μ x ∈ (LinearMap.range (LieAlgebra.ad ℝ 𝔤 p)).dualAnnihilator} → M) z).toLinearMap :=
+  h.map_eval_le_range_mfderiv_coe_crossSection hreg hn hσ z hcz fun Y hY Z hZ ↦
+    (Submodule.mem_dualAnnihilator _).1 z.property.2 _
+      (LieAlgebra.lie_mem_range_ad_of_lie_eq_zero (by simpa using hY) hZ)
+
 /-! ### The cross-section at a point of `t` -/
 
 section RootPlane
@@ -170,30 +199,6 @@ theorem mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq (h : σ.IsMo
   rw [mem_kirillovOpens, hx]
   exact ⟨fun _ hZ hZ' ↦ hD.eq_zero_of_forall_apply_lie_eq_zero_of_mem_biSup hB hq hZ hZ',
     hD.apply_mem_dualAnnihilator_biSup hB (fun i hi h0 ↦ hq i hi (by simp [h0])) q⟩
-
-/-- **The centralizer directions are tangent to a cross-section at `p`.** Suppose `σ` is
-nondegenerate. Let `𝔤 = t + Σ P_i` be a root-plane decomposition, `p ∈ t`, and
-`𝔪_p = ⨆ {P_i | α_i(p) ≠ 0}`. At every point `z` of the cross-section `{x ∈ U | μ(x) ∈ 𝔪_p°}` at
-which the cocycle of `μ` vanishes, the orbit directions of the centralizer `ker (ad p)` of `p` are
-tangent to the cross-section: the centralizer preserves `𝔪_p`, so the Kirillov form of `μ(z)`
-pairs it with `𝔪_p` to zero. -/
-theorem map_eval_ker_ad_le_range_mfderiv_coe_crossSection [FiniteDimensional ℝ E]
-    [I.Boundaryless] (h : σ.IsMomentMap a μ) (hD : IsRootPlaneDecomposition B t α P J) {p : t}
-    {U : TopologicalSpace.Opens M}
-    (hreg : ∀ x ∈ U, μ x ∈ (⨆ i ∈ {i | α i p ≠ 0}, P i).dualAnnihilator →
-      Surjective ((⨆ i ∈ {i | α i p ≠ 0}, P i).dualRestrict ∘ₗ h.differential x))
-    (hn : finrank ℝ E - finrank ℝ (⨆ i ∈ {i | α i p ≠ 0}, P i : Submodule ℝ 𝔤) = n)
-    (hσ : σ.IsNondegenerate)
-    (z : {x : M // x ∈ U ∧ μ x ∈ (⨆ i ∈ {i | α i p ≠ 0}, P i).dualAnnihilator})
-    (hcz : σ.momentCocycle a μ z = 0) :
-    letI := h.crossSectionChartedSpace hreg hn
-    (LinearMap.ker (LieAlgebra.ad ℝ 𝔤 p)).map (a.eval z) ≤
-      LinearMap.range (mfderiv 𝓘(ℝ, Fin n → ℝ) I
-        (Subtype.val : {x : M // x ∈ U ∧ μ x ∈ (⨆ i ∈ {i | α i p ≠ 0}, P i).dualAnnihilator} →
-          M) z).toLinearMap :=
-  h.map_eval_le_range_mfderiv_coe_crossSection hreg hn hσ z hcz fun Y hY Z hZ ↦
-    (Submodule.mem_dualAnnihilator _).1 z.property.2 _
-      (hD.lie_mem_biSup_of_lie_eq_zero (by simpa using hY) hZ)
 
 end RootPlane
 
