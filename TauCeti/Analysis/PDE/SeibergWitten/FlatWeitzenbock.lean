@@ -165,16 +165,6 @@ theorem covariantDeriv_sub {f g : V → W} (hf : DifferentiableAt ℝ f x)
   simp only [covariantDeriv_apply, fderiv_fun_sub hf hg, sub_apply, smul_sub]
   abel
 
-/-- The covariant derivative commutes with multiplication by a complex constant:
-`∇_v (c ψ) = c ∇_v ψ`. -/
-theorem covariantDeriv_const_smul (c : ℂ) (hψ : DifferentiableAt ℝ ψ x) :
-    covariantDeriv b (fun y ↦ c • ψ y) x = c • covariantDeriv b ψ x := by
-  have H : HasFDerivAt (fun y ↦ c • ψ y) (c • fderiv ℝ ψ x) x := hψ.hasFDerivAt.const_smul c
-  ext v
-  rw [covariantDeriv_apply, H.fderiv]
-  simp only [smul_apply, covariantDeriv_apply, smul_add]
-  rw [smul_comm c (b x fun _ ↦ v), smul_comm c I]
-
 /-! ### Second covariant derivatives and the curvature -/
 
 /-- The second covariant derivative `∇_v ∇_w ψ` of a spinor field, expanded: the second derivative
