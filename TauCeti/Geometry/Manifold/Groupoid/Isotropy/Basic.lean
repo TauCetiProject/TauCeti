@@ -300,7 +300,9 @@ theorem isotropyConjDiffeomorph_symm {x y : C} (f : x ⟶ y) :
     (isotropyConjDiffeomorph I J f).symm = isotropyConjDiffeomorph I J (inv f) :=
   letI := isotropyChartedSpace I J x
   letI := isotropyChartedSpace I J y
-  Diffeomorph.ext fun g ↦ congrArg (· g) (Isotropy.symm_conj f)
+  Diffeomorph.ext fun g ↦ EquivLike.injective (isotropyConjDiffeomorph I J f) <| by
+    rw [Diffeomorph.apply_symm_apply, coe_isotropyConjDiffeomorph, coe_isotropyConjDiffeomorph,
+      ← Isotropy.symm_conj, MulEquiv.apply_symm_apply]
 
 /-- **The tangent space of the isotropy group.** Inside the tangent space of the arrows at an
 isotropy arrow `g`, the tangent space of the isotropy group is `ker ds_g ⊓ ker dt_g`. -/
