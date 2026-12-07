@@ -54,6 +54,8 @@ sum over all degrees of the Hall inner products of the homogeneous components
   Hall inner products of the homogeneous components.
 * `TauCeti.SymmetricFunction.isSymm_hallInner`, `TauCeti.SymmetricFunction.nondegenerate_hallInner`:
   the Hall inner product on `Λ_R` is symmetric and nondegenerate.
+* `TauCeti.SymmetricFunction.hallInner_injective`: a symmetric function is determined by its Hall
+  inner products.
 
 ## References
 
@@ -225,6 +227,11 @@ theorem isSymm_hallInner : (hallInner R).IsSymm :=
 /-- **The Hall inner product on `Λ_R` is nondegenerate.** -/
 theorem nondegenerate_hallInner : (hallInner R).Nondegenerate :=
   Module.Basis.nondegenerate_toDual _
+
+/-- **A symmetric function is determined by its Hall inner products**: `x ↦ ⟨x, ·⟩` is injective,
+by nondegeneracy. -/
+theorem hallInner_injective : Function.Injective (hallInner R) :=
+  LinearMap.ker_eq_bot.mp nondegenerate_hallInner.ker_eq_bot
 
 end SymmetricFunction
 
