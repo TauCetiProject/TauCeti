@@ -155,7 +155,7 @@ namespace Algebra
 variable (R : Type*) {A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] {ι : Type*}
 
 /-- The generators `x i`, `i ∈ S`, of `Algebra.adjoin R (x '' S)`, as elements of it. -/
-@[expose] def adjoinImageGen (x : ι → A) (S : Set ι) (i : S) : adjoin R (x '' S) :=
+def adjoinImageGen (x : ι → A) (S : Set ι) (i : S) : adjoin R (x '' S) :=
   ⟨x i, subset_adjoin ⟨i, i.property, rfl⟩⟩
 
 variable {R}

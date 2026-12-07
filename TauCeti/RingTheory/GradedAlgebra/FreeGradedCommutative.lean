@@ -552,7 +552,9 @@ private theorem val_standardMonomial_adjoinImageGen (S : Set ι)
     (g : ExponentVector fun i : S => deg i) :
     ((standardMonomial (Algebra.adjoinImageGen K x S) g.val : Algebra.adjoin K (x '' S)) : A) =
       standardMonomial x (mapDomainVal S g).val := by
-  rw [← Subalgebra.coe_val, map_standardMonomial]
+  rw [← Subalgebra.coe_val, map_standardMonomial,
+    show (Algebra.adjoin K (x '' S)).val ∘ Algebra.adjoinImageGen K x S = x ∘ Subtype.val from
+      funext fun i => Algebra.coe_adjoinImageGen x S i]
   exact standardMonomial_comp x (Subtype.strictMono_coe _) g.val
 
 /-- **Restriction.** When `2` is invertible, the subalgebra of a free graded-commutative algebra
@@ -561,8 +563,8 @@ induced from `A`. -/
 theorem restrict (hx : IsFreeGradedCommutative 𝒜 x deg) (S : Set ι) :
     IsFreeGradedCommutative ((Algebra.adjoin K (x '' S)).grading 𝒜) (Algebra.adjoinImageGen K x S)
       fun i => deg i where
-  mem i := (Subalgebra.mem_grading_iff _ 𝒜).2 (hx.mem i)
-  mul_comm i j := Subtype.ext (hx.mul_comm i j)
+  mem i := (Subalgebra.mem_grading_iff _ 𝒜).2 (by simpa using hx.mem i)
+  mul_comm i j := Subtype.ext (by simpa using hx.mul_comm i j)
   linearIndependent := by
     refine LinearIndependent.of_comp (Algebra.adjoin K (x '' S)).val.toLinearMap ?_
     have h : (Algebra.adjoin K (x '' S)).val.toLinearMap ∘
