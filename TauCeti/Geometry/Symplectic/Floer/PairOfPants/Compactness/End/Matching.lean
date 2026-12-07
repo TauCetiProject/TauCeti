@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -48,7 +49,7 @@ to `v` and to `g` is only assumed pointwise at heights far enough out, as for th
 Gromov–Floer compactness off their finitely many bubbling points. These are the matching conditions
 for Floer cylinders of `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`, applied
 to the readings `uₖ ∘ φ'_q` beyond the height `max T₀ 2`, where they solve the Floer equation of the
-end (`isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_of_max_le`).
+end (`TauCeti.SmoothTwoForm.contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart`).
 
 ## References
 
@@ -76,7 +77,7 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F} {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {q : Puncture}
 
-/-! ### The end data and the readings of the solutions -/
+/-! ### The end data -/
 
 omit [FiniteDimensional ℝ F] in
 /-- The cylindrical data `H'_q(t) dt` and `J_q(t)` of the end `q` satisfy the hypotheses of the
@@ -119,35 +120,6 @@ private theorem endData (hω : ω.IsNondegenerate) (hH : Periodic (H q) 1)
     fun α ↦ (hcyl α).2, ⟨c, hc, fun t x v ↦ hJc t x (mem_univ x) v⟩, fun x hx ↦
       hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq (hH'.of_le (by norm_num))
         hx (hnd x hx)⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ F] in
-/-- The reading `u ∘ φ'_q` of a `C³` Floer solution `u` on `S` whose data are `H_q(t) dt` and
-`J_q(t)` beyond the height `T₀` of the end `q` is `C³` on the half-cylinder `s > 0`, of period one
-in `t`, and solves the Floer equation of `H'_q(t) dt` and `J_q(t)` beyond the height `max T₀ 2`. -/
-private theorem reading (hH : Periodic (H q) 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
-    {T₀ : ℝ} {K : ℂ → M → ℂ →L[ℝ] ℝ}
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M}
-    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hJe : ∀ s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq t x)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u thricePuncturedSphereReal)
-    (hfl : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-        (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap) :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u ∘ positiveEndChart q) (Ioi 0 ×ˢ univ) ∧
-      (∀ s, Periodic (fun t ↦ (u ∘ positiveEndChart q) (s, t)) 1) ∧
-      ∀ z : ℝ × ℝ, max T₀ 2 ≤ z.1 →
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-          (Jq z.2 ((u ∘ positiveEndChart q) z))
-          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
-            (u ∘ positiveEndChart q) z).toLinearMap :=
-  ⟨hu.comp (contDiff_positiveEndChart q _).contMDiff.contMDiffOn fun _ hz ↦
-      positiveEndChart_mem_thricePuncturedSphereReal hz.1,
-    fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one],
-    fun z hz ↦ isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_of_max_le hKH hH
-      (hHs.of_le (by norm_num)) hJe (hu.of_le (by norm_num)) hfl z hz⟩
 
 /-! ### The first level of the end -/
 
@@ -200,7 +172,8 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_positiveEndChart (hω : �
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) := by
   obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
     endData hω hH hHs hJq hJqt hJqp he he_inj hnd
-  have hr (k : ℕ) := reading hH hHs (hKH k) (hJe k) (hu k) (hfl k)
+  have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart (hKH k)
+    hH (hHs.of_le (by norm_num)) (hJe k) (by norm_num) (hu k) (hfl k)
   -- Beyond the height `T₁ = max T₀ 2` the readings are Floer cylinders of the end data, and the
   -- limit of the pair of pants is the level at the constant shift `T₁`.
   set T₁ := max T₀ 2
@@ -257,7 +230,8 @@ theorem tendstoUniformlyOn_positiveEndChart_of_tendstoUniformlyOn_atBot (hω : �
       (Icc 0 1) := by
   obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
     endData hω hH hHs hJq hJqt hJqp he he_inj hnd
-  have hr (k : ℕ) := reading hH hHs (hKH k) (hJe k) (hu k) (hfl k)
+  have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart (hKH k)
+    hH (hHs.of_le (by norm_num)) (hJe k) (by norm_num) (hu k) (hfl k)
   set T₁ := max T₀ 2
   have hT₁0 : 0 ≤ T₁ := (zero_le_two).trans (le_max_right _ _)
   -- The limit along the end is the lower level at the constant shift `T₁`, shifted back.
@@ -319,7 +293,8 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
   obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
     endData hω hH hHs hJq hJqt hJqp he he_inj hnd
-  have hr (k : ℕ) := reading hH hHs (hKH k) (hJe k) (hu k) (hfl k)
+  have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart (hKH k)
+    hH (hHs.of_le (by norm_num)) (hJe k) (by norm_num) (hu k) (hfl k)
   set T₁ := max T₀ 2
   have hT₁0 : 0 ≤ T₁ := (zero_le_two).trans (le_max_right _ _)
   -- The shifts `max Rₖ T₁` lie beyond the height `T₁`, and are eventually the heights `Rₖ`.
@@ -377,7 +352,8 @@ theorem tendstoUniformlyOn_positiveEndChart_of_forall_tendstoUniformlyOn_positiv
       (Icc 0 1) := by
   obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
     endData hω hH hHs hJq hJqt hJqp he he_inj hnd
-  have hr (k : ℕ) := reading hH hHs (hKH k) (hJe k) (hu k) (hfl k)
+  have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart (hKH k)
+    hH (hHs.of_le (by norm_num)) (hJe k) (by norm_num) (hu k) (hfl k)
   set T₁ := max T₀ 2
   have hT₁0 : 0 ≤ T₁ := (zero_le_two).trans (le_max_right _ _)
   -- The limit along the end is the level at the constant shift `T₁`, shifted back.
