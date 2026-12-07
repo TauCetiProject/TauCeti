@@ -400,6 +400,13 @@ lemma specialize_map {S : Type*} [CommRing S] (φ : R →+* S) :
     (W.map φ).specialize = φ.comp W.specialize :=
   ringHom_ext (fun n ↦ by rw [eq_intCast C, map_intCast, map_intCast]) fun i ↦ by cases i <;> simp
 
+/-- Specialization commutes with base change to an `R`-algebra `A`: specializing at
+`W.baseChange A` is specializing at `W` and then applying `algebraMap R A`. -/
+@[simp]
+lemma specialize_baseChange (A : Type*) [CommRing A] [Algebra R A] (p : MvPolynomial Coeff ℤ) :
+    (W.baseChange A).specialize p = algebraMap R A (W.specialize p) := by
+  rw [baseChange, specialize_map, RingHom.comp_apply]
+
 open MvPolynomial in
 /-- Specializing at the universal curve itself is the identity. -/
 @[simp]
@@ -571,6 +578,21 @@ lemma EllipticRing.ringHom_ext {S : Type*} [Semiring S] {f g : EllipticRing →+
     MvPolynomial.ringHom_ext' (RingHom.ext_int _ _) fun i ↦ by
       simpa only [RingHom.comp_apply] using h i
 
+/-- The coefficient ring `ℤ[A₁,⋯,A₆]` embeds in `ℤ[A₁,⋯,A₆][Δ⁻¹]`, since the universal
+discriminant is a nonzero element of an integral domain. -/
+lemma algebraMap_ellipticRing_injective :
+    Function.Injective (algebraMap (MvPolynomial Coeff ℤ) EllipticRing) :=
+  IsLocalization.injective _ (powers_le_nonZeroDivisors_of_noZeroDivisors curve_Δ_ne_zero)
+
+/-- **Clearing `Δ⁻ⁿ`.** In `ℤ[A₁,⋯,A₆][Δ⁻¹]`, `f = g Δ⁻ⁿ` exactly when `f Δⁿ = g`. -/
+lemma eq_mul_invSelf_pow_iff {f g : EllipticRing} {n : ℕ} :
+    f = g * IsLocalization.Away.invSelf curve.Δ ^ n ↔
+      f * algebraMap _ EllipticRing curve.Δ ^ n = g := by
+  constructor <;> rintro rfl
+  · rw [mul_assoc, ← mul_pow, mul_comm (IsLocalization.Away.invSelf _),
+      IsLocalization.Away.mul_invSelf, one_pow, mul_one]
+  · rw [mul_assoc, ← mul_pow, IsLocalization.Away.mul_invSelf, one_pow, mul_one]
+
 end Universal
 
 section SpecializeElliptic
@@ -601,6 +623,16 @@ corresponding coefficient of `W`. The pointwise form of `specializeElliptic_comp
 lemma specializeElliptic_algebraMap (p : MvPolynomial Coeff ℤ) :
     W.specializeElliptic (algebraMap _ _ p) = W.specialize p :=
   IsLocalization.Away.lift_eq ..
+
+/-- The classifying homomorphism of `W` sends the inverse `Δ⁻¹` of the universal discriminant in
+`ℤ[A₁,⋯,A₆][Δ⁻¹]` to the inverse of the discriminant of `W`. -/
+@[simp]
+theorem specializeElliptic_invSelf :
+    W.specializeElliptic (IsLocalization.Away.invSelf Universal.curve.Δ) = ↑W.Δ'⁻¹ := by
+  have h := congrArg W.specializeElliptic
+    (IsLocalization.Away.mul_invSelf (S := Universal.EllipticRing) Universal.curve.Δ)
+  rw [map_mul, specializeElliptic_algebraMap, specialize_Δ, ← coe_Δ', map_one] at h
+  exact (Units.inv_eq_of_mul_eq_one_right h).symm
 
 /-- Every elliptic Weierstrass curve is the base change of the universal elliptic Weierstrass
 curve along its classifying homomorphism. An identity that is compatible with base change, proved
