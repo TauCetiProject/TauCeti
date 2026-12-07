@@ -385,25 +385,8 @@ theorem inductionObj_hom_ext {V' Y Y' : D}
       Y' ◁ biproduct.π (inductionSummand F V') T =
         biproduct.ι (inductionSummand F V) S ▷ Y ≫ g ≫
           Y' ◁ biproduct.π (inductionSummand F V') T) :
-    f = g := by
-  have key (φ : inductionObj F V ⊗ Y ⟶ Y' ⊗ inductionObj F V') : φ = ∑ S, ∑ T,
-      biproduct.π (inductionSummand F V) S ▷ Y ≫ (biproduct.ι (inductionSummand F V) S ▷ Y ≫ φ ≫
-        Y' ◁ biproduct.π (inductionSummand F V') T) ≫
-          Y' ◁ biproduct.ι (inductionSummand F V') T := by
-    calc
-      φ = (∑ S, biproduct.π (inductionSummand F V) S ≫
-            biproduct.ι (inductionSummand F V) S) ▷ Y ≫ φ ≫
-          Y' ◁ ∑ T, biproduct.π (inductionSummand F V') T ≫
-            biproduct.ι (inductionSummand F V') T := by
-        simp only [biproduct.total, MonoidalCategory.id_whiskerRight,
-          MonoidalCategory.whiskerLeft_id, Category.id_comp, Category.comp_id]
-      _ = _ := by
-        simp only [sum_whiskerRight, whiskerLeft_sum, Preadditive.sum_comp,
-          Preadditive.comp_sum, MonoidalCategory.comp_whiskerRight,
-          MonoidalCategory.whiskerLeft_comp, Category.assoc]
-        exact Finset.sum_comm
-  rw [key f, key g]
-  simp only [h]
+    f = g :=
+  biproduct.hom_ext_whiskerRight_whiskerLeft h
 
 /-- The half-braiding of `inductionObj F V` is natural in the object braided past. -/
 theorem inductionβHom_naturality {U U' : C} (f : U ⟶ U') :

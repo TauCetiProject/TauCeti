@@ -39,7 +39,10 @@ lemmas above.
 Since whiskering is additive, it preserves finite biproducts, so morphisms out of `(⨁ f) ⊗ U` or
 `U ⊗ ⨁ f` are determined by their restrictions to the whiskered summands
 (`CategoryTheory.Limits.biproduct.hom_ext_whiskerRight` and
-`CategoryTheory.Limits.biproduct.hom_ext_whiskerLeft`).
+`CategoryTheory.Limits.biproduct.hom_ext_whiskerLeft`). Dually, morphisms into `V ⊗ ⨁ f'` are
+determined by their whiskered projections, so a morphism `(⨁ f) ⊗ U ⟶ V ⊗ ⨁ f'` is determined by
+its components between whiskered summands
+(`CategoryTheory.Limits.biproduct.hom_ext_whiskerRight_whiskerLeft`).
 -/
 
 public section
@@ -140,6 +143,17 @@ on the left preserves since it is additive. -/
 theorem biproduct.hom_ext_whiskerLeft {U Z : C} {g h : U ⊗ (⨁ f) ⟶ Z}
     (w : ∀ j, U ◁ biproduct.ι f j ≫ g = U ◁ biproduct.ι f j ≫ h) : g = h :=
   (biproduct.isColimit f).hom_ext_whiskerLeft fun j ↦ w j.as
+
+/-- Morphisms `(⨁ f) ⊗ U ⟶ V ⊗ ⨁ f'` agree if their components
+`biproduct.ι f j ▷ U ≫ _ ≫ V ◁ biproduct.π f' k` between the whiskered summands agree:
+`biproduct.hom_ext_whiskerRight` on the source, and `IsLimit.hom_ext_whiskerLeft` for the
+biproduct cone on the target, which tensoring on the left preserves since it is additive. -/
+theorem biproduct.hom_ext_whiskerRight_whiskerLeft {K : Type*} [Finite K] {f' : K → C}
+    [HasBiproduct f'] {U V : C} {g h : (⨁ f) ⊗ U ⟶ V ⊗ ⨁ f'}
+    (w : ∀ j k, biproduct.ι f j ▷ U ≫ g ≫ V ◁ biproduct.π f' k =
+      biproduct.ι f j ▷ U ≫ h ≫ V ◁ biproduct.π f' k) : g = h :=
+  biproduct.hom_ext_whiskerRight fun j ↦
+    (biproduct.isLimit f').hom_ext_whiskerLeft fun k ↦ by simpa using w j k.as
 
 end Limits
 

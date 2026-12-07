@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Center.OfHom
+public import TauCeti.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 public import TauCeti.CategoryTheory.Semisimple.DualBasis
 
@@ -356,22 +357,8 @@ theorem inductionObj_hom_ext {X' Y Y' : C} {f g : inductionObj X ⊗ Y ⟶ Y' �
     (h : ∀ S T, biproduct.ι (inductionSummand X) S ▷ Y ≫ f ≫
       Y' ◁ biproduct.π (inductionSummand X') T =
         biproduct.ι (inductionSummand X) S ▷ Y ≫ g ≫ Y' ◁ biproduct.π (inductionSummand X') T) :
-    f = g := by
-  have key (φ : inductionObj X ⊗ Y ⟶ Y' ⊗ inductionObj X') : φ = ∑ S, ∑ T,
-      biproduct.π (inductionSummand X) S ▷ Y ≫ (biproduct.ι (inductionSummand X) S ▷ Y ≫ φ ≫
-        Y' ◁ biproduct.π (inductionSummand X') T) ≫ Y' ◁ biproduct.ι (inductionSummand X') T := by
-    calc
-      φ = (∑ S, biproduct.π (inductionSummand X) S ≫ biproduct.ι (inductionSummand X) S) ▷ Y ≫
-          φ ≫ Y' ◁ ∑ T, biproduct.π (inductionSummand X') T ≫
-            biproduct.ι (inductionSummand X') T := by
-        simp only [biproduct.total, id_whiskerRight, whiskerLeft_id, Category.id_comp,
-          Category.comp_id]
-      _ = _ := by
-        simp only [sum_whiskerRight, whiskerLeft_sum, Preadditive.sum_comp,
-          Preadditive.comp_sum, comp_whiskerRight, whiskerLeft_comp, Category.assoc]
-        exact Finset.sum_comm
-  rw [key f, key g]
-  simp only [h]
+    f = g :=
+  biproduct.hom_ext_whiskerRight_whiskerLeft h
 
 /-- The half-braiding of `inductionObj X` is natural in the object braided past. -/
 theorem inductionβHom_naturality {Y Y' : C} (f : Y ⟶ Y') :
