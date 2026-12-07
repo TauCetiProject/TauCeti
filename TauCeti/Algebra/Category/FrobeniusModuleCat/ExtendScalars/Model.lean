@@ -66,6 +66,22 @@ def comparison (x : ScalarExtensionModel f hf) :
     (extendScalarsFiniteProjective f hf).obj x.fst ≅ x.snd :=
   x.iso
 
+/-- The source of a constructed model is the given source module. -/
+@[simp]
+theorem mk_fst (N : (isFiniteProjective σ).FullSubcategory)
+    (M : (isFiniteProjective τ).FullSubcategory)
+    (e : (extendScalarsFiniteProjective f hf).obj N ≅ M) :
+    (mk N M e).fst = N :=
+  (rfl)
+
+/-- The target of a constructed model is the given target module. -/
+@[simp]
+theorem mk_snd (N : (isFiniteProjective σ).FullSubcategory)
+    (M : (isFiniteProjective τ).FullSubcategory)
+    (e : (extendScalarsFiniteProjective f hf).obj N ≅ M) :
+    (mk N M e).snd = M :=
+  (rfl)
+
 /-- Constructing a model keeps the chosen comparison. -/
 @[simp]
 theorem comparison_mk (N : (isFiniteProjective σ).FullSubcategory)
@@ -258,9 +274,8 @@ theorem comparison_comp_hom (y : ScalarExtensionModelOf g hg P)
         (extendScalars g hg).map x.comparison.hom.hom ≫ y.comparison.hom.hom := by
   simp only [comp, comparison_mk, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
     ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.isoMk_hom,
-    ObjectProperty.homMk_hom]
-  -- The restricted scalar-extension functor lifts the original map to the full subcategory.
-  rfl
+    ObjectProperty.homMk_hom, extendScalarsFiniteProjective_map_hom]
+  dsimp only [mk_fst]
 
 /-- Composition with a fixed model transports maps by their source isomorphisms. -/
 -- Expose the object map so the source projection of a mapped arrow has the original endpoints.
@@ -271,18 +286,14 @@ noncomputable def compFunctor (y : ScalarExtensionModelOf g hg P) :
   obj := y.comp
   map {x x'} a := (homEquiv (y.comp x) (y.comp x')).symm ⟨a.fst.iso, by
     apply ObjectProperty.hom_ext
-    have h : (extendScalars f hf).map a.fst.iso.hom.hom ≫ x'.comparison.hom.hom =
-        x.comparison.hom.hom :=
-      ObjectProperty.hom_ext_iff.mp (map_hom_comp_comparison a)
+    have h := ObjectProperty.hom_ext_iff.mp (map_hom_comp_comparison a)
+    simp only [ObjectProperty.FullSubcategory.comp_hom, extendScalarsFiniteProjective_map_hom] at h
     have hn := (extendScalarsComp f hf g hg
       (RingHom.comp_intertwines hf hg)).hom.naturality a.fst.iso.hom.hom
     simp only [Functor.comp_map] at hn
-    simp only [ObjectProperty.FullSubcategory.comp_hom, comparison_comp_hom]
+    simp only [ObjectProperty.FullSubcategory.comp_hom, comparison_comp_hom,
+      extendScalarsFiniteProjective_map_hom]
     dsimp only [comp_fst]
-    -- Take the underlying map of the restricted functor before applying naturality.
-    change (extendScalars (g.comp f) _).map a.fst.iso.hom.hom ≫
-        (extendScalarsComp f hf g hg _).hom.app x'.fst.of.obj ≫
-          (extendScalars g hg).map x'.comparison.hom.hom ≫ y.comparison.hom.hom = _
     rw [reassoc_of% hn, ← Functor.map_comp_assoc, h]⟩
   map_id _ := CategoricalPullback.hom_ext
     (homEquiv_symm_apply_fst _) (Subsingleton.elim _ _)
@@ -336,10 +347,8 @@ theorem comparison_comp_assoc_hom {U : Type u} [CommRing U] {ω : U →+* U}
     (z.comp (y.comp x)).comparison.hom.hom =
       ((z.comp y).comp x).comparison.hom.hom := by
   have hn := (extendScalarsComp g hg k hk (RingHom.comp_intertwines hg hk)).hom.naturality
-    x.comparison.hom.hom
+    (X := (extendScalars f hf).obj x.fst.of.obj) x.comparison.hom.hom
   simp only [Functor.comp_map] at hn
-  dsimp only [extendScalarsFiniteProjective, ObjectProperty.lift, Functor.comp_obj,
-    ObjectProperty.ι_obj] at hn
   refine (comparison_comp_hom z (y.comp x)).trans
     (Eq.trans ?_ (comparison_comp_hom (z.comp y) x).symm)
   dsimp only [comp_fst]
@@ -363,7 +372,7 @@ namespace ScalarExtensionModel
 /-- Base change of models along a commuting square of equivariant ring maps. The source,
 target, and both components of every horizontal map are extended along the vertical maps. -/
 -- Expose the source and target projections to type their comparison over the extended objects.
-@[expose, simps! obj_fst obj_snd obj_iso map_fst map_snd]
+@[expose, simps! obj_fst obj_snd map_fst map_snd]
 noncomputable def baseChange (hsq : f'.comp i = j.comp f) :
     ScalarExtensionModel f hf ⥤ ScalarExtensionModel f' hf' := by
   let I := extendScalarsFiniteProjective i hi
@@ -381,6 +390,15 @@ noncomputable def baseChange (hsq : f'.comp i = j.comp f) :
   simp only [Functor.comp_map] at hn
   simp only [Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom, Category.assoc]
   rw [reassoc_of% hn, ← J.map_comp, map_fst_comp_comparison, J.map_comp]
+
+/-- The base-changed comparison is the square isomorphism followed by the extended comparison. -/
+@[simp]
+theorem baseChange_obj_comparison (hsq : f'.comp i = j.comp f) (x : ScalarExtensionModel f hf) :
+    ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).obj x).comparison =
+      (extendScalarsFiniteProjectiveSquareIso (hf := hf) (hf' := hf')
+        (hi := hi) (hj := hj) hsq).app x.fst ≪≫
+        (extendScalarsFiniteProjective j hj).mapIso x.comparison :=
+  (rfl)
 
 end ScalarExtensionModel
 

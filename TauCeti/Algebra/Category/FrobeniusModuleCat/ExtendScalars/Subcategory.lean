@@ -67,6 +67,16 @@ noncomputable abbrev extendScalarsFiniteProjective :
   (isFiniteProjective τ).lift ((isFiniteProjective σ).ι ⋙ extendScalars f h) fun M ↦
     isFiniteProjective_extendScalars f h M.obj M.property
 
+/-- The underlying morphism of restricted scalar extension is the scalar extension of the
+underlying morphism. -/
+@[simp]
+theorem extendScalarsFiniteProjective_map_hom {M N : (isFiniteProjective σ).FullSubcategory}
+    (a : M ⟶ N) :
+    ((extendScalarsFiniteProjective f h).map a).hom = (extendScalars f h).map a.hom := by
+  simpa only [ObjectProperty.ι_map, Functor.comp_map] using
+    (isFiniteProjective τ).ι_obj_lift_map ((isFiniteProjective σ).ι ⋙ extendScalars f h)
+      (fun M ↦ isFiniteProjective_extendScalars f h M.obj M.property) a
+
 /-- Scalar extension restricted to finite free linearized Frobenius modules. It is braided
 monoidal. -/
 noncomputable abbrev extendScalarsFiniteFree :
