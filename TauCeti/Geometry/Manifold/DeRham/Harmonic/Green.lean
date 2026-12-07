@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeTheorem
+public import TauCeti.LinearAlgebra.LinearMap.GreenOperator
 
 /-!
 # The Green operator and the coexact primitive of an exact form
@@ -78,49 +79,17 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 /-! ### The Green operator -/
 
-/-- The Hodge Laplacian, restricted to the forms with zero harmonic projection. -/
-private def hodgeLaplacianKer :
-    LinearMap.ker (harmonicProjection o hkl hkl') →ₗ[ℝ]
-      LinearMap.ker (harmonicProjection o hkl hkl') :=
-  (SmoothForm.hodgeLaplacian o hkl').restrict fun β _ ↦
-    LinearMap.mem_ker.2 (harmonicProjection_hodgeLaplacian o hkl hkl' β)
-
-/-- The Hodge Laplacian is a linear automorphism of the forms with zero harmonic projection. -/
-private theorem bijective_hodgeLaplacianKer :
-    Function.Bijective (hodgeLaplacianKer o hkl hkl') := by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun β hβ ↦ Subtype.ext ?_, fun ψ ↦ ?_⟩
-  · exact eq_zero_of_hodgeLaplacian_eq_zero_of_harmonicProjection_eq_zero o hkl hkl'
-      (congrArg Subtype.val hβ) (LinearMap.mem_ker.1 β.property)
-  · -- A solution `β` of `Δβ = ψ` corrected by its harmonic part `H β`.
-    obtain ⟨β, hβ⟩ : (ψ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) ∈
-        LinearMap.range (SmoothForm.hodgeLaplacian o hkl') := by
-      rw [range_hodgeLaplacian_eq_ker_harmonicProjection o hkl hkl']
-      exact ψ.property
-    refine ⟨⟨β - harmonicProjection o hkl hkl' β, LinearMap.mem_ker.2
-      (harmonicProjection_sub_harmonicProjection o hkl hkl' β)⟩, Subtype.ext ?_⟩
-    simp [hodgeLaplacianKer, hβ]
-
-/-- The Hodge Laplacian as a linear automorphism of the forms with zero harmonic projection. -/
-private def hodgeLaplacianKerEquiv :
-    LinearMap.ker (harmonicProjection o hkl hkl') ≃ₗ[ℝ]
-      LinearMap.ker (harmonicProjection o hkl hkl') :=
-  LinearEquiv.ofBijective _ (bijective_hodgeLaplacianKer o hkl hkl')
-
-/-- The projection `φ ↦ φ - H φ` onto the forms with zero harmonic projection. -/
-private def subHarmonicProjection :
-    SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1) →ₗ[ℝ]
-      LinearMap.ker (harmonicProjection o hkl hkl') :=
-  LinearMap.codRestrict _ (LinearMap.id - (harmonicForms o hkl').subtype ∘ₗ
-    harmonicProjection o hkl hkl') fun φ ↦ LinearMap.mem_ker.2 (by simp)
-
 /-- **The Green operator** of the Hodge Laplacian on smooth `(k + 1)`-forms of a compact oriented
 Riemannian manifold without boundary, in an intermediate degree: `G φ` is the unique smooth form
-with zero harmonic projection and `Δ (G φ) = φ - H φ` (`TauCeti.greenOperator_eq_iff`). -/
+with zero harmonic projection and `Δ (G φ) = φ - H φ` (`TauCeti.greenOperator_eq_iff`). It is the
+Green operator `LinearMap.greenOperator` of `Δ` relative to the harmonic projection. -/
 def greenOperator :
     SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1) →ₗ[ℝ]
       SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1) :=
-  (LinearMap.ker (harmonicProjection o hkl hkl')).subtype ∘ₗ
-    (hodgeLaplacianKerEquiv o hkl hkl').symm.toLinearMap ∘ₗ subHarmonicProjection o hkl hkl'
+  (SmoothForm.hodgeLaplacian o hkl').greenOperator (harmonicProjection o hkl hkl')
+    (fun _ ↦ coe_harmonicProjection_of_mem o hkl hkl')
+    (Submodule.ext fun φ ↦ LinearMap.mem_ker.trans (mem_harmonicForms o hkl' φ).symm)
+    (range_hodgeLaplacian_eq_ker_harmonicProjection o hkl hkl')
 
 /-- **The Green operator inverts the Hodge Laplacian up to the harmonic part**:
 `Δ (G φ) = φ - H φ`. -/
@@ -128,14 +97,13 @@ def greenOperator :
 theorem hodgeLaplacian_greenOperator (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     SmoothForm.hodgeLaplacian o hkl' (greenOperator o hkl hkl' φ) =
       φ - harmonicProjection o hkl hkl' φ :=
-  congrArg Subtype.val ((hodgeLaplacianKerEquiv o hkl hkl').apply_symm_apply
-    (subHarmonicProjection o hkl hkl' φ))
+  LinearMap.apply_greenOperator _ _ _ _ _ φ
 
 /-- **The Green operator takes values orthogonal to the harmonic forms**: `H (G φ) = 0`. -/
 @[simp]
 theorem harmonicProjection_greenOperator (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     harmonicProjection o hkl hkl' (greenOperator o hkl hkl' φ) = 0 :=
-  LinearMap.mem_ker.1 (Submodule.coe_mem _)
+  LinearMap.apply_greenOperator_eq_zero _ _ _ _ _ φ
 
 /-- **The Hodge decomposition `φ = H φ + Δ (G φ)`.** -/
 theorem harmonicProjection_add_hodgeLaplacian_greenOperator
@@ -149,33 +117,21 @@ harmonic projection and `Δβ = φ - H φ`. -/
 theorem greenOperator_eq_iff {φ β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)} :
     greenOperator o hkl hkl' φ = β ↔
       harmonicProjection o hkl hkl' β = 0 ∧
-        SmoothForm.hodgeLaplacian o hkl' β = φ - harmonicProjection o hkl hkl' φ := by
-  refine ⟨?_, fun ⟨hH, hΔ⟩ ↦ ?_⟩
-  · rintro rfl
-    exact ⟨harmonicProjection_greenOperator o hkl hkl' φ, hodgeLaplacian_greenOperator o hkl hkl' φ⟩
-  · rw [← sub_eq_zero]
-    refine eq_zero_of_hodgeLaplacian_eq_zero_of_harmonicProjection_eq_zero o hkl hkl' ?_ ?_
-    · rw [map_sub, hodgeLaplacian_greenOperator, hΔ, sub_self]
-    · rw [LinearMap.map_sub, harmonicProjection_greenOperator, hH, sub_self]
+        SmoothForm.hodgeLaplacian o hkl' β = φ - harmonicProjection o hkl hkl' φ :=
+  LinearMap.greenOperator_eq_iff _ _ _ _ _
 
 /-- **The Green operator inverts the Hodge Laplacian on the complement of the harmonic forms**:
 `G (Δ β) = β - H β`. -/
 @[simp]
 theorem greenOperator_hodgeLaplacian (β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     greenOperator o hkl hkl' (SmoothForm.hodgeLaplacian o hkl' β) =
-      β - harmonicProjection o hkl hkl' β := by
-  refine (greenOperator_eq_iff o hkl hkl').2
-    ⟨harmonicProjection_sub_harmonicProjection o hkl hkl' β, ?_⟩
-  simp
+      β - harmonicProjection o hkl hkl' β :=
+  LinearMap.greenOperator_apply_apply _ _ _ _ _ β
 
 /-- **The Green operator vanishes exactly on the harmonic forms.** -/
 theorem greenOperator_eq_zero_iff {φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)} :
-    greenOperator o hkl hkl' φ = 0 ↔ φ ∈ harmonicForms o hkl' := by
-  rw [greenOperator_eq_iff, map_zero, map_zero]
-  refine ⟨fun ⟨_, h⟩ ↦ ?_, fun hφ ↦ ⟨rfl, ?_⟩⟩
-  · rw [eq_comm, sub_eq_zero] at h
-    exact h ▸ Submodule.coe_mem _
-  · rw [coe_harmonicProjection_of_mem o hkl hkl' hφ, sub_self]
+    greenOperator o hkl hkl' φ = 0 ↔ φ ∈ harmonicForms o hkl' :=
+  LinearMap.greenOperator_eq_zero_iff _ _ _ _ _
 
 /-- The Green operator kills harmonic forms. -/
 @[simp]
@@ -185,16 +141,13 @@ theorem greenOperator_coe (α : harmonicForms o hkl') :
 
 /-- The kernel of the Green operator is the space of harmonic forms. -/
 theorem ker_greenOperator : LinearMap.ker (greenOperator o hkl hkl') = harmonicForms o hkl' :=
-  Submodule.ext fun _ ↦ greenOperator_eq_zero_iff o hkl hkl'
+  LinearMap.ker_greenOperator _ _ _ _ _
 
 /-- The range of the Green operator is the kernel of the harmonic projection, the forms
 orthogonal to all harmonic forms. -/
 theorem range_greenOperator :
-    LinearMap.range (greenOperator o hkl hkl') = LinearMap.ker (harmonicProjection o hkl hkl') := by
-  refine le_antisymm ?_ fun β hβ ↦ ⟨SmoothForm.hodgeLaplacian o hkl' β, ?_⟩
-  · rintro _ ⟨φ, rfl⟩
-    exact harmonicProjection_greenOperator o hkl hkl' φ
-  · simp [LinearMap.mem_ker.1 hβ]
+    LinearMap.range (greenOperator o hkl hkl') = LinearMap.ker (harmonicProjection o hkl hkl') :=
+  LinearMap.range_greenOperator _ _ _ _ _
 
 /-- **The Green operator commutes with the exterior derivative**: `G (dα) = d (G α)`, when both
 `k + 1` and `k + 2` are intermediate degrees. -/
