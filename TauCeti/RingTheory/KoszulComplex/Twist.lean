@@ -36,7 +36,8 @@ in `∂ᵢ ∘ Tᵢ`, which does not commute with `∂ᵢ`.
 
 ## Main results
 
-* `TauCeti.koszulCochainTwist_koszulCochainDifferential`: the twist intertwines the Koszul
+* `TauCeti.koszulCochainTwist_koszulCochainDifferential`,
+  `TauCeti.koszulCochainTwistEquiv_koszulCochainDifferential`: the twist intertwines the Koszul
   differentials of `D` and of `fun i ↦ u i * D i`.
 * `TauCeti.map_koszulCochainTwistEquiv_koszulCocycles`,
   `TauCeti.map_koszulCochainTwistEquiv_koszulCoboundaries`: the twist by automorphisms maps the
@@ -145,6 +146,29 @@ theorem koszulCochainTwist_koszulCochainDifferential (u : ι → Module.End R M)
   simpa only [mul_apply_eq_comp] using LinearMap.congr_fun key (ω (J.erase j))
 
 /-- The twist by a family of automorphisms `u`, where `u i` commutes with `D j` whenever `i ≠ j`,
+intertwines the Koszul differential of `D` with that of the twisted family `fun i ↦ u i * D i`. -/
+theorem koszulCochainTwistEquiv_koszulCochainDifferential (u : ι → (Module.End R M)ˣ)
+    (hu : Pairwise (Commute on u)) (D : ι → Module.End R M)
+    (huD : Pairwise fun i j ↦ Commute (u i : Module.End R M) (D j)) (ω : Finset ι → M) :
+    koszulCochainTwistEquiv u hu (koszulCochainDifferential D ω) =
+      koszulCochainDifferential (fun i ↦ (u i : Module.End R M) * D i)
+        (koszulCochainTwistEquiv u hu ω) := by
+  simpa using koszulCochainTwist_koszulCochainDifferential _ (hu.mono fun _ _ h ↦ h.units_val) D
+    huD ω
+
+/-- `TauCeti.koszulCochainTwistEquiv_koszulCochainDifferential` as an equality of linear maps. -/
+theorem koszulCochainTwistEquiv_comp_koszulCochainDifferential (u : ι → (Module.End R M)ˣ)
+    (hu : Pairwise (Commute on u)) (D : ι → Module.End R M)
+    (huD : Pairwise fun i j ↦ Commute (u i : Module.End R M) (D j)) :
+    (koszulCochainTwistEquiv u hu : (Finset ι → M) →ₗ[R] Finset ι → M) ∘ₗ
+        koszulCochainDifferential D =
+      koszulCochainDifferential (fun i ↦ (u i : Module.End R M) * D i) ∘ₗ
+        (koszulCochainTwistEquiv u hu : (Finset ι → M) →ₗ[R] Finset ι → M) :=
+  LinearMap.ext fun ω ↦ by
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
+      koszulCochainTwistEquiv_koszulCochainDifferential u hu D huD ω
+
+/-- The twist by a family of automorphisms `u`, where `u i` commutes with `D j` whenever `i ≠ j`,
 maps the Koszul cocycles of `D` onto those of the twisted family `fun i ↦ u i * D i`. -/
 theorem map_koszulCochainTwistEquiv_koszulCocycles (u : ι → (Module.End R M)ˣ)
     (hu : Pairwise (Commute on u)) (D : ι → Module.End R M)
@@ -152,16 +176,12 @@ theorem map_koszulCochainTwistEquiv_koszulCocycles (u : ι → (Module.End R M)�
     (koszulCocycles D q).map
         (koszulCochainTwistEquiv u hu : (Finset ι → M) →ₗ[R] Finset ι → M) =
       koszulCocycles (fun i ↦ (u i : Module.End R M) * D i) q := by
-  have hd (ω : Finset ι → M) : koszulCochainTwistEquiv u hu (koszulCochainDifferential D ω) =
-      koszulCochainDifferential (fun i ↦ (u i : Module.End R M) * D i)
-        (koszulCochainTwistEquiv u hu ω) := by
-    simpa using koszulCochainTwist_koszulCochainDifferential _ (hu.mono fun _ _ h ↦ h.units_val) D
-      huD ω
   ext ω
   rw [Submodule.mem_map_equiv, mem_koszulCocycles, mem_koszulCocycles]
   refine and_congr ?_ ?_
   · rw [← Submodule.mem_map_equiv, map_koszulCochainTwistEquiv_koszulCochains]
-  · rw [← (koszulCochainTwistEquiv u hu).map_eq_zero_iff, hd, LinearEquiv.apply_symm_apply]
+  · rw [← (koszulCochainTwistEquiv u hu).map_eq_zero_iff,
+      koszulCochainTwistEquiv_koszulCochainDifferential u hu D huD, LinearEquiv.apply_symm_apply]
 
 /-- The twist by a family of automorphisms `u`, where `u i` commutes with `D j` whenever `i ≠ j`,
 maps the Koszul coboundaries of `D` onto those of the twisted family `fun i ↦ u i * D i`. -/
@@ -174,15 +194,9 @@ theorem map_koszulCochainTwistEquiv_koszulCoboundaries (u : ι → (Module.End R
   cases q with
   | zero => simp
   | succ q =>
-    have hd : (koszulCochainTwistEquiv u hu : (Finset ι → M) →ₗ[R] Finset ι → M) ∘ₗ
-        koszulCochainDifferential D =
-          koszulCochainDifferential (fun i ↦ (u i : Module.End R M) * D i) ∘ₗ
-            (koszulCochainTwistEquiv u hu : (Finset ι → M) →ₗ[R] Finset ι → M) :=
-      LinearMap.ext fun ω ↦ by
-        simpa using koszulCochainTwist_koszulCochainDifferential _
-          (hu.mono fun _ _ h ↦ h.units_val) D huD ω
-    rw [koszulCoboundaries_succ, koszulCoboundaries_succ, ← Submodule.map_comp, hd,
-      Submodule.map_comp, map_koszulCochainTwistEquiv_koszulCochains]
+    rw [koszulCoboundaries_succ, koszulCoboundaries_succ, ← Submodule.map_comp,
+      koszulCochainTwistEquiv_comp_koszulCochainDifferential u hu D huD, Submodule.map_comp,
+      map_koszulCochainTwistEquiv_koszulCochains]
 
 end AddCommGroup
 
