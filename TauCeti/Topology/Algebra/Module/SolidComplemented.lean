@@ -138,10 +138,10 @@ theorem IsComplementedOfRank.subspaceRank_le (h : IsComplementedOfRank 𝕜 C k)
     subspaceRank 𝕜 C ≤ k := by
   obtain ⟨H, -, hk, hHC⟩ := h
   refine subspaceRank_le_iff.2 fun W hWC ↦ hk ▸ ?_
-  refine LinearMap.rank_le_of_injective (H.mkQ ∘ₗ W.subtype) fun x y hxy ↦ ?_
-  rw [← sub_eq_zero] at hxy ⊢
-  rw [← map_sub, LinearMap.comp_apply, mkQ_apply, Quotient.mk_eq_zero] at hxy
-  exact Subtype.ext (hHC ⟨hxy, hWC (x - y).property⟩)
+  refine LinearMap.rank_le_of_injective (H.mkQ.domRestrict W) <|
+    LinearMap.injective_domRestrict_iff.2 ?_
+  rw [ker_mkQ]
+  exact disjoint_def.2 fun _ hvW hvH ↦ hHC ⟨hvH, hWC hvW⟩
 
 omit [TopologicalSpace E] in
 /-- If a subspace `W` lies in `C`, a subspace `H` meets `C` only at `0`, and the dimension of
@@ -150,8 +150,8 @@ omit [TopologicalSpace E] in
 topological complements (`Submodule.IsCompl.isTopCompl_of_finiteDimensional_quotient`). -/
 theorem isCompl_of_subset_of_forall_mem_eq_zero {W H : Submodule 𝕜 E}
     [FiniteDimensional 𝕜 (E ⧸ H)] (hWH : finrank 𝕜 W = finrank 𝕜 (E ⧸ H))
-    (hWC : (W : Set E) ⊆ C) (hHC : (H : Set E) ∩ C ⊆ {0}) : IsCompl W H :=
-  isCompl_of_disjoint_of_finrank_le (disjoint_def.2 fun _ hvW hvH ↦ hHC ⟨hvH, hWC hvW⟩) hWH.ge
+    (hWC : (W : Set E) ⊆ C) (hHC : ∀ v ∈ H, v ∈ C → v = 0) : IsCompl W H :=
+  isCompl_of_disjoint_of_finrank_le (disjoint_def.2 fun v hvW hvH ↦ hHC v hvH (hWC hvW)) hWH.ge
 
 /-- In finite dimension `n`, if `C` is `k`-solid, the closure of its complement has rank at most
 `n - k`: a subspace of it meets the `k`-dimensional subspace `W` only at `0`, because the nonzero

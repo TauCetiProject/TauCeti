@@ -227,18 +227,14 @@ is a complement of `H`. Indeed `W` embeds in `E ⧸ H`, so the two dimensions ag
 embedding is onto. -/
 theorem isCompl_of_disjoint_of_finrank_le {W H : Submodule 𝕜 E} [FiniteDimensional 𝕜 (E ⧸ H)]
     (h : Disjoint W H) (hrank : finrank 𝕜 (E ⧸ H) ≤ finrank 𝕜 W) : IsCompl W H := by
-  let φ : W →ₗ[𝕜] E ⧸ H := H.mkQ ∘ₗ W.subtype
-  have hφ : Function.Injective φ := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_comp, ker_mkQ, ← disjoint_iff_comap_eq_bot]
-    exact h
+  let φ : W →ₗ[𝕜] E ⧸ H := H.mkQ.domRestrict W
+  have hφ : Function.Injective φ := LinearMap.injective_domRestrict_iff.2 (by rwa [ker_mkQ])
   have : FiniteDimensional 𝕜 W := Module.Finite.of_injective φ hφ
-  have hsurj : Function.Surjective φ :=
+  have hsurj : LinearMap.range φ = ⊤ := LinearMap.range_eq_top.2 <|
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       ((LinearMap.finrank_le_finrank_of_injective hφ).antisymm hrank)).1 hφ
-  refine ⟨h, codisjoint_iff.2 ?_⟩
-  rw [sup_comm, ← map_mkQ_eq_top, ← range_subtype W, ← LinearMap.range_comp,
-    LinearMap.range_eq_top]
-  exact hsurj
+  rw [LinearMap.range_domRestrict, map_mkQ_eq_top, sup_comm] at hsurj
+  exact ⟨h, codisjoint_iff.2 hsurj⟩
 
 /-- In finite dimension `n`, a subspace has codimension `k ≤ n` exactly when it has dimension
 `n - k`. -/
