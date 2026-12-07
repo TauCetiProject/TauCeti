@@ -29,8 +29,9 @@ denominator from a ratio relation, used for Fontaine's fixed-ratio theorem over 
   `ϖ ^ r • b = w • b'` along an injective `W`-algebra homomorphism `j : B →ₐ[W] L`.
 * `Irreducible.exists_pow_smul_eq_smul_of_localization_ratio`: ratio descent from a localization
   `B` of `A` to a DVR `W` when `α` and `W` are integral over a field `F`, `z` is coprime to `ϖ`,
-  `A` is `z`-adically separated, and `A` has `z`-separated coordinates into a `z`-saturated set
-  `S_B` with eventual constant-term decompositions `ϖ ^ m • x = w + z * u`.
+  `A` is `z`-adically separated, and `A` has jointly separating, `α`-ratio-preserving coordinates
+  `coord i : A → S_B` into a `z`-saturated set `S_B` with eventual constant-term decompositions
+  `ϖ ^ m • x = w + z * u`.
 
 ## References
 
