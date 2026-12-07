@@ -147,8 +147,8 @@ theorem coeff_mem_of_coeff_pow_mem {S : Type*} [CommRing S] {R : Subring S} {g :
     split_ifs with hj
     exacts [ih j hj, R.zero_mem]
   have hc : coeff n g = r * (coeff n (g ^ m) - coeff n (t ^ m)) := by
-    rw [coeff_pow_eq_coeff_trunc_pow_add g hn m, hg, one_pow, mul_one, add_sub_cancel_left,
-      ← mul_assoc, hrm, one_mul]
+    rw [coeff_pow_eq_coeff_trunc_pow_add g hn m, hg]
+    linear_combination (-coeff n g) * hrm
   rw [hc]
   exact R.mul_mem hr (R.sub_mem (h n) (coeff_pow_mem_of_forall_lt ht m (Nat.lt_succ_self n)))
 

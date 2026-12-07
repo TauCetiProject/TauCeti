@@ -101,8 +101,8 @@ theorem X_mul_modularLambdaKummerUnit_pow (N : ℕ) [NeZero N] :
     X * modularLambdaKummerUnit N ^ N =
       map (Int.castRingHom ℚ) modularLambdaCoordinate.toPowerSeries := by
   have hN : (N : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  rw [modularLambdaKummerUnit_def, pow_binomialPow constantCoeff_map_unitsEquiv, nsmul_eq_mul,
-    mul_inv_cancel₀ hN, binomialPow_one constantCoeff_map_unitsEquiv, X_mul_map_unitsEquiv]
+  rw [modularLambdaKummerUnit_def, pow_binomialPow constantCoeff_map_unitsEquiv]
+  simp [hN, binomialPow_one constantCoeff_map_unitsEquiv, X_mul_map_unitsEquiv]
 
 /-- **Uniqueness of the root**: for `N ≥ 1`, the root `w = (x / q) ^ (1 / N)` is the only series
 with constant coefficient `1` such that `q w ^ N = x`. -/
@@ -114,16 +114,16 @@ theorem X_mul_pow_eq_iff_eq_modularLambdaKummerUnit (N : ℕ) [NeZero N] {u : �
   have hN : (N : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
   rw [← X_mul_map_unitsEquiv] at h
   have h' := mul_left_cancel₀ X_ne_zero h
-  rw [modularLambdaKummerUnit_def, ← h', binomialPow_pow hu, nsmul_eq_mul, mul_inv_cancel₀ hN,
-    binomialPow_one hu]
+  rw [modularLambdaKummerUnit_def, ← h', binomialPow_pow hu]
+  simp [hN, binomialPow_one hu]
 
 /-- The linear coefficient of `w = (x / q) ^ (1 / N)` is `-8 / N`. -/
 @[simp]
 theorem coeff_one_modularLambdaKummerUnit (N : ℕ) :
     coeff 1 (modularLambdaKummerUnit N) = -8 / N := by
   rw [modularLambdaKummerUnit_def, coeff_one_binomialPow constantCoeff_map_unitsEquiv, coeff_map,
-    FormalCoordinate.coeff_val_unitsEquiv, coeff_two_modularLambdaCoordinate, smul_eq_mul,
-    map_neg, map_ofNat]
+    FormalCoordinate.coeff_val_unitsEquiv, coeff_two_modularLambdaCoordinate]
+  simp
   ring
 
 /-- **The root has coefficients in `ℤ[1/N]`**: every coefficient of `(x / q) ^ (1 / N)` lies in
@@ -220,8 +220,9 @@ theorem modularLambdaKummerCoordinate_mul_pow (M k : ℕ) [NeZero M] [NeZero k] 
   -- the roots satisfy `w_(M k) ^ k = w_M`
   have hroot : modularLambdaKummerUnit (M * k) ^ k = modularLambdaKummerUnit M := by
     rw [modularLambdaKummerUnit_def, modularLambdaKummerUnit_def,
-      pow_binomialPow constantCoeff_map_unitsEquiv, nsmul_eq_mul, Nat.cast_mul, mul_inv,
-      mul_left_comm, mul_inv_cancel₀ hk, mul_one]
+      pow_binomialPow constantCoeff_map_unitsEquiv]
+    congr 1
+    simp [field]
   rw [modularLambdaKummerCoordinate_def, modularLambdaKummerCoordinate_def, mul_pow, map_mul,
     expand_X, ← map_pow, hroot, ← expand_mul]
   -- the two expansions differ only in the order of the factors of their exponent
@@ -258,8 +259,7 @@ theorem forall_coeff_modularLambdaKummerCoordinate_mem_range_iff (N : ℕ) [NeZe
   refine ⟨fun h ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
   · obtain ⟨a, ha⟩ := h (N + 1)
     rw [coeff_succ_modularLambdaKummerCoordinate, eq_div_iff hN, eq_intCast] at ha
-    have h8 : ((-a * N : ℤ) : ℚ) = ((8 : ℤ) : ℚ) := by push_cast; linarith
-    rw [Int.cast_inj] at h8
+    have h8 : a * N = -8 := by exact_mod_cast ha
     exact Int.natCast_dvd_natCast.mp ⟨-a, by push_cast; linarith⟩
   · -- `x / q = P ^ 8` for the integral Euler quotient `P`, which has constant coefficient `1`
     obtain ⟨P, hP₀, hP⟩ : ∃ P : ℤ⟦X⟧, constantCoeff P = 1 ∧
