@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smoot
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
 public import TauCeti.Geometry.Manifold.Orientation.AddCircle
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Real
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Path
 
 /-!
 # Fundamental classes of circles and tori
@@ -189,12 +190,11 @@ private theorem coe_localOrientationEquiv_symm_circuitInterval :
       cubeRelClass R ≫ TopPair.singularHomologyMap
         (pathPairHom (X := TopCat.of ℝ) (B := {p / 2}ᶜ) γR (Set.mem_compl_singleton_iff.2 hγR₀.ne)
           (Set.mem_compl_singleton_iff.2 hγR₁.ne')) R 1 := by
-    have hγ : (ConcreteCategory.hom (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)).comp
+    have hγ : (⟨Subtype.val, continuous_subtypeVal⟩ : C(circuitInterval p, ℝ)).comp
         (circuitLift p) = γR := by
       ext t
       simp [circuitLift, γR]
-    rw [localHomologyIsoOfIsOpenEmbedding_hom, localHomologyMap_def,
-      ← TopPair.singularHomologyMap_comp, pathPairHom_comp_ofSubsetMap]
+    rw [localHomologyIsoOfIsOpenEmbedding_hom, singularHomologyMap_pathPairHom_localHomologyMap]
     simp only [hγ]
   rw [Topology.IsOpenEmbedding.coe_localOrientationEquiv_symm]
   rw [coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom γR hγR₀ hγR₁]
@@ -210,17 +210,16 @@ private theorem cubeRelClass_pathPairHom_circuitLift_localHomologyMap :
           (δ_zero_circuitSimplex_eq_δ_one p) ≫
         (TopPair.ofSubset ({((p / 2 : ℝ) : AddCircle p)}ᶜ :
           Set (TopCat.of (AddCircle p)))).singularHomologyπ _ 1 := by
-  have hloop : ((ConcreteCategory.hom (TopCat.ofHom (circuitIntervalMap p))).comp
-      (circuitLift p)) 0 =
-      ((ConcreteCategory.hom (TopCat.ofHom (circuitIntervalMap p))).comp (circuitLift p)) 1 := by
+  have hloop : ((circuitIntervalMap p).comp (circuitLift p)) 0 =
+      ((circuitIntervalMap p).comp (circuitLift p)) 1 := by
     simp [circuitLift, circuitIntervalMap, AddCircle.coe_period]
-  have hsimp : TopCat.simplex₁ ((ConcreteCategory.hom (TopCat.ofHom (circuitIntervalMap p))).comp
-      (circuitLift p)) = circuitSimplex p := by
+  have hsimp :
+      TopCat.simplex₁ ((circuitIntervalMap p).comp (circuitLift p)) = circuitSimplex p := by
     rw [circuitSimplex_def]
     congr 1
     ext t
     simp [circuitLift, circuitIntervalMap, zsmulLoop]
-  rw [localHomologyMap_def, ← TopPair.singularHomologyMap_comp, pathPairHom_comp_ofSubsetMap,
+  rw [singularHomologyMap_pathPairHom_localHomologyMap,
     cubeRelClass_singularHomologyMap_pathPairHom_of_eq _ _ _ _ hloop]
   simp only [hsimp]
 

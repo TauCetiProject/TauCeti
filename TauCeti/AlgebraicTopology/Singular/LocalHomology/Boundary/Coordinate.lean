@@ -33,13 +33,19 @@ near a boundary point `z`: a real function `ψ`, continuous and injective on a n
 For the unit interval oriented by its coordinate, for instance, the boundary orientation is `+1`
 at `0` and `-1` at `1`.
 
+**The sign convention.** These signs are the opposite of the usual ones, `∂[0, 1] = [1] - [0]`,
+and of Milnor's convention (§5), which gives `+1` at the ends where the orientation points out.
+They come from Tau Ceti's local orientation of `ℝ`, which is minus the class of a path running up
+through the point (`TauCeti.coe_localOrientationOfCoordinate_eq_neg_pathPairHom`), while the
+boundary of the class of a path is its end point minus its start point.
+
 For orienting coordinates `(U, φ)` of `X` (`TauCeti.IsOrientingCoordinates`), defined also at the
 points of `∂X`, the coordinates pull back to orienting coordinates of `M`
 (`TauCeti.IsOrientingCoordinates.comp`), and the boundary orientation of the
 orientation they define is `+1` at the points of `∂X` where the orientation points in and `-1` at
-those where it points out
-(`TauCeti.IsOrientingCoordinates.coe_boundary_homologicalOrientation_apply_of_isLocalMin`,
-`TauCeti.IsOrientingCoordinates.coe_boundary_homologicalOrientation_apply_of_isLocalMax`). This
+those where it points out (in the namespace `TauCeti.IsOrientingCoordinates`,
+`coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMin` and
+`coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMax`). This
 turns the topological orientations of the compactified spaces of index-two trajectories, by which
 the integral Morse boundary squares to zero, into the boundary orientations against which
 integral fundamental chains relative to the boundary compare the product orientations of the
@@ -63,8 +69,9 @@ both the orientation and the coordinate (`TauCeti.HomologicalOrientation.boundar
 * `TauCeti.HomologicalOrientation.coe_boundary_apply_eq_localHomologyPointClass_of_isLocalMin`,
   `TauCeti.HomologicalOrientation.coe_boundary_apply_eq_neg_localHomologyPointClass_of_isLocalMax`:
   the boundary orientation at a local minimum and at a local maximum of a coordinate.
-* `TauCeti.IsOrientingCoordinates.coe_boundary_homologicalOrientation_apply_of_isLocalMin`,
-  `TauCeti.IsOrientingCoordinates.coe_boundary_homologicalOrientation_apply_of_isLocalMax`: the
+* In the namespace `TauCeti.IsOrientingCoordinates`,
+  `coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMin` and
+  `coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMax`: the
   boundary orientation of a compact one-manifold oriented by coordinates.
 
 ## References
@@ -72,7 +79,8 @@ both the orientation and the coordinate (`TauCeti.HomologicalOrientation.boundar
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Section 3.3: fundamental
   classes of compact manifolds with boundary.
 * J. Milnor, *Topology from the Differentiable Viewpoint*, University Press of Virginia, 1965,
-  §5 (the boundary points of a compact oriented one-manifold and their signs).
+  §5 (the boundary points of a compact oriented one-manifold and their signs, with the opposite
+  sign convention).
 -/
 
 public section
@@ -280,7 +288,7 @@ private lemma homologicalOrientation_comp_apply (hφ : IsOrientingCoordinates U 
 end.** Let `(U, φ)` orient `X` by coordinates, and orient `M` by their pullback along `ι`. At a
 point `z` of `∂X` where the orientation points into `X`, a local minimum of `φ z`, the boundary
 orientation is the class of the point `z`. -/
-theorem coe_boundary_homologicalOrientation_apply_of_isLocalMin
+theorem coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMin
     (hφ : IsOrientingCoordinates U φ) (z : ↥((range ι)ᶜ : Set X)) (hmin : IsLocalMin (φ z) z) :
     (((hφ.comp hι.continuous hι.injective).homologicalOrientation hn).boundary (F := F) hn hι hιf
         hf rfl z).val =
@@ -294,7 +302,7 @@ theorem coe_boundary_homologicalOrientation_apply_of_isLocalMin
 end.** Let `(U, φ)` orient `X` by coordinates, and orient `M` by their pullback along `ι`. At a
 point `z` of `∂X` where the orientation points out of `X`, a local maximum of `φ z`, the boundary
 orientation is minus the class of the point `z`. -/
-theorem coe_boundary_homologicalOrientation_apply_of_isLocalMax
+theorem coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMax
     (hφ : IsOrientingCoordinates U φ) (z : ↥((range ι)ᶜ : Set X)) (hmax : IsLocalMax (φ z) z) :
     (((hφ.comp hι.continuous hι.injective).homologicalOrientation hn).boundary (F := F) hn hι hιf
         hf rfl z).val =
