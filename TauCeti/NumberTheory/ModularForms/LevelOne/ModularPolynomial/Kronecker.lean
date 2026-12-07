@@ -20,7 +20,8 @@ import TauCeti.RingTheory.HahnSeries.Map
 The cyclic isogeny between the lattices of `τ` and `pτ` gives integral Laurent identities in
 both orders. In characteristic `p`, replacement of `q` by `q^p` is Frobenius. The resulting
 two polynomial graphs, together with monicity and the bound `p + 1` on the degree, determine
-the reduction of the modular polynomial.
+the reduction of the modular polynomial. A diagonal root detected in an extension ring therefore
+reduces to a Frobenius-fixed element in every reduced ring of characteristic `p`.
 
 ## Provenance
 
@@ -137,5 +138,16 @@ theorem aevalAeval_self_modularPolynomial_eq_zero_iff (p : ℕ) [Fact p.Prime]
   simp only [map_mul, map_sub, map_pow, aevalAeval_X, aevalAeval_Y]
   have hdiag : (z ^ p - z) * (z - z ^ p) = -((z ^ p - z) ^ 2) := by ring
   rw [hdiag, neg_eq_zero, sq_eq_zero_iff, sub_eq_zero]
+
+/-- Suppose `z` becomes a diagonal root of the level-`p` modular polynomial under an
+injective map. Its image in any reduced ring of characteristic `p` is fixed by Frobenius. -/
+theorem map_pow_eq_of_aevalAeval_self_modularPolynomial_eq_zero (p : ℕ) [Fact p.Prime]
+    {A B C : Type*} [CommRing A] [CommRing B] [CommRing C] [IsReduced C] [CharP C p]
+    (e : A →ₐ[ℤ] B) (he : Function.Injective e) (f : A →ₐ[ℤ] C) (z : A)
+    (hz : aevalAeval (e z) (e z) (modularPolynomial p) = 0) : f z ^ p = f z := by
+  have h : aevalAeval z z (modularPolynomial p) = 0 :=
+    he (by rwa [Polynomial.map_aevalAeval, map_zero])
+  apply (aevalAeval_self_modularPolynomial_eq_zero_iff p _).mp
+  simpa only [Polynomial.map_aevalAeval, map_zero] using congrArg f h
 
 end TauCeti.ModularForm
