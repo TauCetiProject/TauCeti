@@ -169,6 +169,30 @@ theorem hext {F G : StrictDoubleFunctor D₁ D₂} (h_obj : ∀ a, F.obj a = G.o
     exact eq_of_heq (h_map α)
   rfl
 
+/-- Strict double functors into a double category with subsingleton objects, edges and
+cells are equal. -/
+theorem ext_of_subsingleton [Subsingleton O₂]
+    (hH : ∀ a b : O₂, Subsingleton (Edge H₂ a b))
+    (hV : ∀ a b : O₂, Subsingleton (Edge V₂ a b))
+    (hCell : ∀ (a b c d : O₂) (p : Edge H₂ a b) (q : Edge H₂ c d)
+      (l : Edge V₂ a c) (r : Edge V₂ b d), Subsingleton (D₂.Cell p q l r))
+    (F G : StrictDoubleFunctor D₁ D₂) : F = G := by
+  let := hH
+  let := hV
+  let := hCell
+  apply hext (fun _ ↦ Subsingleton.elim _ _)
+  · intro a b f
+    apply Subsingleton.helim
+    congr 1 <;> exact Subsingleton.elim _ _
+  · intro a b f
+    apply Subsingleton.helim
+    congr 1 <;> exact Subsingleton.elim _ _
+  · intro a b c d p q l r α
+    apply Subsingleton.helim
+    congr 1 <;> first
+      | exact Subsingleton.elim _ _
+      | exact Subsingleton.helim (by congr 1 <;> exact Subsingleton.elim _ _) _ _
+
 /-- Equal strict double functors agree on objects. -/
 theorem congr_obj {F G : StrictDoubleFunctor D₁ D₂} (h : F = G) (a : O₁) : F.obj a = G.obj a := by
   rw [h]

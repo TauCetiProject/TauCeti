@@ -88,7 +88,7 @@ theorem mem_nonIdSubquiver_self_iff (C : Category.{h} O) {a : O} (f : Edge C a a
     f ∈ nonIdSubquiver C a a ↔ f ≠ edgeId C a :=
   ⟨fun h ↦ h rfl, fun h _ ↦ h⟩
 
-theorem not_mem_nonIdSubquiver_id (C : Category.{h} O) (a : O) :
+theorem edgeId_notMem_nonIdSubquiver (C : Category.{h} O) (a : O) :
     edgeId C a ∉ nonIdSubquiver C a a := by
   simp
 
@@ -105,7 +105,7 @@ theorem nonIdSubquiver_self_eq_empty_of_subsingleton (C : Category.{h} O) (a : O
 
 /-- At an object with a unique endomorphism, the nonidentity subquiver has empty endomorphism
 type. -/
-theorem isEmpty_subquiver_nonIdSubquiver_self (C : Category.{h} O) (a : O)
+instance isEmpty_subquiver_nonIdSubquiver_self (C : Category.{h} O) (a : O)
     [Subsingleton (Edge C a a)] :
     IsEmpty (@Quiver.Hom O (subquiver C.toQuiver (nonIdSubquiver C)) a a) :=
   (isEmpty_subquiver_iff C.toQuiver (nonIdSubquiver C) a a).2
@@ -271,57 +271,6 @@ abbrev restrictCellEquiv {a b c d : O}
   D.comapGeneratorsCellEquiv (H₁ := subquiver H H₀) (V₁ := subquiver V V₀) id
     (fun {a b} (f : { f : @Quiver.Hom O H a b // f ∈ H₀ a b }) ↦ f.val)
     (fun {a b} (f : { f : @Quiver.Hom O V a b // f ∈ V₀ a b }) ↦ f.val) p q l r
-
-/-- Restricting horizontal generators so that an endpoint pair with a path has no generating
-arrow destroys horizontal representability. -/
-theorem not_horizontallyRepresentable_restrict_of_empty {a b : O}
-    (p : Edge (pathCategory O (subquiver H H₀)) a b) (hH : H₀ a b = ∅) :
-    ¬ (D.restrict H₀ V₀).HorizontallyRepresentable := by
-  have : IsEmpty (@Quiver.Hom O (subquiver H H₀) a b) :=
-    (isEmpty_subquiver_iff H H₀ a b).2 hH
-  exact (D.restrict H₀ V₀).not_horizontallyRepresentable_of_isEmpty_hom p
-
-/-- Restricting horizontal generators so that an endpoint pair with a path has no generating
-arrow leaves no horizontal representation. -/
-theorem isEmpty_horizontalRepresentation_restrict_of_empty {a b : O}
-    (p : Edge (pathCategory O (subquiver H H₀)) a b) (hH : H₀ a b = ∅) :
-    IsEmpty (D.restrict H₀ V₀).HorizontalRepresentation :=
-  ⟨fun R ↦ D.not_horizontallyRepresentable_restrict_of_empty H₀ V₀ p hH
-    R.horizontallyRepresentable⟩
-
-/-- If `H₀` omits all horizontal arrows between endpoints joined by a path, `D.restrict H₀ V₀`
-is not representable. -/
-theorem not_representable_restrict_of_empty_horizontal {a b : O}
-    (p : Edge (pathCategory O (subquiver H H₀)) a b) (hH : H₀ a b = ∅) :
-    ¬ (D.restrict H₀ V₀).Representable :=
-  fun hR ↦ D.not_horizontallyRepresentable_restrict_of_empty H₀ V₀ p hH
-    hR.horizontallyRepresentable
-
-/-- If `V₀` omits all vertical arrows between endpoints joined by a path, `D.restrict H₀ V₀`
-is not representable. -/
-theorem not_representable_restrict_of_empty_vertical {a b : O}
-    (p : Edge (pathCategory O (subquiver V V₀)) a b) (hV : V₀ a b = ∅) :
-    ¬ (D.restrict H₀ V₀).Representable := by
-  intro hR
-  have : IsEmpty (@Quiver.Hom O (subquiver V V₀) a b) :=
-    (isEmpty_subquiver_iff V V₀ a b).2 hV
-  exact (D.restrict H₀ V₀).not_representable_of_isEmpty_vertical_hom p hR
-
-/-- If `H₀` omits all horizontal arrows between endpoints joined by a path, `D.restrict H₀ V₀`
-has no representation. -/
-theorem isEmpty_representation_restrict_of_empty_horizontal {a b : O}
-    (p : Edge (pathCategory O (subquiver H H₀)) a b) (hH : H₀ a b = ∅) :
-    IsEmpty (D.restrict H₀ V₀).Representation :=
-  ⟨fun R ↦ D.not_representable_restrict_of_empty_horizontal H₀ V₀ p hH
-    (representable_of_representation _ R)⟩
-
-/-- If `V₀` omits all vertical arrows between endpoints joined by a path, `D.restrict H₀ V₀`
-has no representation. -/
-theorem isEmpty_representation_restrict_of_empty_vertical {a b : O}
-    (p : Edge (pathCategory O (subquiver V V₀)) a b) (hV : V₀ a b = ∅) :
-    IsEmpty (D.restrict H₀ V₀).Representation :=
-  ⟨fun R ↦ D.not_representable_restrict_of_empty_vertical H₀ V₀ p hV
-    (representable_of_representation _ R)⟩
 
 end Restrict
 
