@@ -56,8 +56,8 @@ The polynomial input is Mathlib's `Polynomial.isEquivalent_cobounded_leading_mon
   to those of `Q`, with eventually `deg P i ≤ deg Q`, then `‖P i - Q‖ ≤ δ (1 + ‖Q‖)` and
   `‖P i' - Q'‖ ≤ δ (1 + ‖Q‖)` everywhere, with `δ → 0`.
 
-These six hold over normed rings `R` with multiplicative norm; the last three assume `R` proper,
-and the last three also nontrivial; `Polynomial.exists_tendsto_eventually_abs_norm_eval_sub_le`
+These six hold over normed rings `R` with multiplicative norm; the last three assume `R`
+nontrivial; `Polynomial.exists_tendsto_eventually_abs_norm_eval_sub_le`
 assumes characteristic zero as well.
 
 For complex polynomials, `Polynomial.exists_norm_eval_le_mul_three_add_abs_im_rpow` bounds `P` on
@@ -289,6 +289,11 @@ theorem isBigO_cobounded_eval_norm_pow_of_natDegree_le {Q : Polynomial R} {n : �
 everywhere. -/
 theorem exists_norm_eval_le_mul_one_add_norm_eval {A Q : Polynomial R}
     (h : A.degree ≤ Q.degree) : ∃ C : ℝ, 0 ≤ C ∧ ∀ z, ‖A.eval z‖ ≤ C * (1 + ‖Q.eval z‖) := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · refine ⟨0, le_rfl, fun z ↦ ?_⟩
+    have hz : A.eval z = 0 := Subsingleton.elim _ _
+    simp [hz]
+  have := NormMulClass.toNormOneClass (α := R)
   obtain ⟨c, hc, hO⟩ := (isBigO_cobounded_of_degree_le h).exists_pos
   obtain ⟨r, -, hr⟩ :=
     (Metric.hasBasis_cobounded_compl_closedBall (0 : R)).eventually_iff.mp hO.bound
@@ -313,8 +318,6 @@ theorem exists_norm_eval_le_mul_one_add_norm_eval {A Q : Polynomial R}
   · calc ‖A.eval z‖ ≤ c * ‖Q.eval z‖ := hr hz
       _ ≤ max c B * (1 + ‖Q.eval z‖) :=
         mul_le_mul (le_max_left _ _) (by linarith) hQ (by positivity)
-
-variable [ProperSpace R]
 
 /-- If the polynomials `A i` eventually have degree at most `n`, where `n` is at most the degree
 of `Q`, and their coefficients tend to zero, then `‖A i‖ ≤ δ i (1 + ‖Q‖)` everywhere for some
