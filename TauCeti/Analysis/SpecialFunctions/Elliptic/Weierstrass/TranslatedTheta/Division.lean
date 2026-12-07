@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Complex.AppellHumbert.Proportional
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Basic
 import TauCeti.Analysis.Analytic.Order
+import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
 import TauCeti.Analysis.Complex.AppellHumbert.LatticeSigma
-import TauCeti.Analysis.Complex.AppellHumbert.SelfDual
 
 /-!
 # Dividing theta sections along zeros of translated theta functions
@@ -36,8 +36,8 @@ Appell–Humbert data whose theta space contains `L.translatedTheta t`
 * `PeriodPair.exists_mul_translatedTheta_eq_of_mem_thetaSpace`: any section `f ∈ D'.thetaSpace`
   vanishing at `-t` factors as `c * L.translatedTheta t` with `c ∈ (D' - D_θ).thetaSpace`.
 * `PeriodPair.thetaSpace_eq_span_translatedTheta`: for `t ∉ L.lattice`, `D_θ.thetaSpace` is the
-  line spanned by `L.translatedTheta t`, as twisting does not change whether the theta space of
-  `ZLattice.sigmaSignData L.lattice` is a line.
+  line spanned by `L.translatedTheta t`, as twisting does not change the dimension of the theta
+  space of `ZLattice.sigmaSignData L.lattice`, which is `1`.
 
 ## Provenance
 
@@ -109,7 +109,7 @@ theorem thetaSpace_eq_span_translatedTheta (L : PeriodPair) {t : ℂ} (ht : t �
     rw [ZLattice.sigmaSignData_def]
     exact ZLattice.isPositive_appellHumbertData _
   refine eq_span_singleton_of_mem_of_finrank_eq_one
-    ((hD.finrank_thetaSpace_add_ofAddChar_eq_one_iff _).2
+    ((hD.finrank_thetaSpace_add_ofAddChar _).trans
       (ZLattice.finrank_thetaSpace_sigmaSignData L.lattice))
     (L.translatedTheta_mem_thetaSpace t) fun hθ ↦ ?_
   -- `θ (0) = 1`, while `θ = 0` would force `0 + t ∈ Λ`
