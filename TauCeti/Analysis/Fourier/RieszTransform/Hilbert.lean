@@ -168,7 +168,8 @@ private theorem norm_rieszKernel_real_sub_add_norm_rieszKernel_real_sub (v : ℝ
     field_simp
     ring
   simp only [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, rieszKernel_real]
-  rw [e₁, e₂, abs_neg, ← two_mul, abs_div, abs_mul, abs_mul, abs_mul, abs_of_pos Real.pi_pos]
+  rw [e₁, e₂]
+  simp [abs_div, abs_mul, abs_of_pos Real.pi_pos]
   ring
 
 /-- The smoothness estimate for the kernel `v / (π (x - y))` of `R_v`: the sum of the two
@@ -207,13 +208,12 @@ private theorem le_of_forall_norm_rieszKernel_real_sub_add_norm_rieszKernel_real
   have hπ := Real.pi_pos
   have key : ∀ t ∈ Ioo (0 : ℝ) (1 / 2), 2 * |v| / π ≤ C * (1 - t) := by
     rintro t ⟨ht₀, ht₁⟩
-    have h₁ : |1 - (1 - t)| = t := by rw [sub_sub_cancel, abs_of_pos ht₀]
-    have h₂ : |(0 : ℝ) - 1| = 1 := by norm_num
-    have h₃ : |0 - (1 - t)| = 1 - t := by rw [zero_sub, abs_neg, abs_of_pos (by linarith)]
-    have hle := h 0 1 (1 - t) (by rw [h₁, h₂]; linarith)
-    rw [norm_rieszKernel_real_sub_add_norm_rieszKernel_real_sub v (by norm_num) (by linarith),
-      h₁, h₂, h₃, one_pow, div_one, one_mul, div_le_iff₀ (mul_pos hπ (by linarith))] at hle
+    have hle := h 0 1 (1 - t) (by norm_num [abs_of_pos ht₀]; linarith)
+    rw [norm_rieszKernel_real_sub_add_norm_rieszKernel_real_sub v (by norm_num) (by linarith)]
+      at hle
+    norm_num [abs_of_pos ht₀, abs_of_neg (by linarith : t - 1 < 0)] at hle
     rw [div_le_iff₀ hπ]
+    rw [div_le_iff₀ (mul_pos hπ (by linarith))] at hle
     nlinarith
   have hlim : Tendsto (fun t : ℝ ↦ C * (1 - t)) (𝓝[<] (1 / 2)) (𝓝 (C * (1 - 1 / 2))) :=
     tendsto_nhdsWithin_of_tendsto_nhds
@@ -237,21 +237,18 @@ theorem hasStandardKernel_rieszTransform_real_iff (v : ℝ) {C : ℝ≥0} :
   have hdim : ∀ x y y' : ℝ, (C : ℝ) * dist y y' ^ (1 : ℝ) /
       dist x y ^ ((Module.finrank ℝ ℝ : ℝ) + 1) = C * |y - y'| / |x - y| ^ 2 := by
     intro x y y'
-    rw [Module.finrank_self, Nat.cast_one, Real.rpow_one, one_add_one_eq_two, Real.rpow_two,
-      Real.dist_eq, Real.dist_eq]
+    norm_num [Real.dist_eq]
   refine ⟨fun h ↦ le_of_forall_norm_rieszKernel_real_sub_add_norm_rieszKernel_real_sub_le v
-    fun x y y' hy ↦ ?_, fun hC ↦ ⟨one_pos, fun x y hxy ↦ ?_, fun x y y' hy ↦ ?_,
+    fun x y y' hy ↦ ?_, fun hC ↦ ⟨one_pos, fun x y _ ↦ ?_, fun x y y' hy ↦ ?_,
       (hasStandardKernel_rieszTransform (F := F) v).ae_apply_eq_integral⟩⟩
   · rw [← hdim]
     exact h.norm_sub_add_norm_sub_le x y y' (by rwa [Real.dist_eq, Real.dist_eq])
   · -- The size estimate holds with `|v| / π ≤ 4 |v| / π`.
-    have hd : 0 < |x - y| := abs_pos.2 (sub_ne_zero.2 hxy)
-    rw [Module.finrank_self, pow_one, Real.dist_eq, Complex.norm_real, Real.norm_eq_abs,
-      rieszKernel_real, abs_div, abs_mul, abs_of_pos Real.pi_pos, ← div_div,
-      div_le_div_iff_of_pos_right hd]
-    refine le_trans ?_ hC
-    gcongr
-    linarith [abs_nonneg v]
+    simp only [Module.finrank_self, pow_one, Real.dist_eq, Complex.norm_real, Real.norm_eq_abs,
+      rieszKernel_real, abs_div, abs_mul, abs_of_pos Real.pi_pos]
+    have hv : |v| / π ≤ C := le_trans (by gcongr; linarith [abs_nonneg v]) hC
+    calc |v| / (π * |x - y|) = |v| / π / |x - y| := by ring
+      _ ≤ C / |x - y| := by gcongr
   · rw [Real.dist_eq, Real.dist_eq] at hy
     rw [hdim]
     refine (norm_rieszKernel_real_sub_add_norm_rieszKernel_real_sub_le v hy).trans ?_
