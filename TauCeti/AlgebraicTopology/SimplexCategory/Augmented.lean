@@ -127,8 +127,18 @@ lemma mono_inclusion_map_iff {x y : SimplexCategory} (f : x ⟶ y) :
 instance {x y : SimplexCategory} (f : x ⟶ y) [Mono f] : Mono (inclusion.map f) :=
   (mono_inclusion_map_iff f).mpr ‹_›
 
+end TauCeti.AugmentedSimplexCategory
+
+namespace AugmentedSimplexCategory
+
 instance (X : AugmentedSimplexCategory) : Mono (WithInitial.starInitial.to X) :=
-  (mono_iff_injective _).mpr fun a ↦ a.elim0
+  (TauCeti.AugmentedSimplexCategory.mono_iff_injective _).mpr fun a ↦ a.elim0
+
+end AugmentedSimplexCategory
+
+namespace TauCeti.AugmentedSimplexCategory
+
+open _root_.AugmentedSimplexCategory SimplexCategory
 
 /-- No initial augmentation into a nonempty ordinal is an epimorphism. -/
 lemma not_epi_starInitial_to_of (y : SimplexCategory) :
