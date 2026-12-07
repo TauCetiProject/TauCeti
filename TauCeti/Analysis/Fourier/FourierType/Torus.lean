@@ -222,28 +222,6 @@ private theorem finsupp_sum_mFourier_neg_smul {E : Type*} [AddCommMonoid E] [Mod
       (c.equivMapDomain (Equiv.neg _)).sum fun n x ↦ mFourier n t • x := by
   simp only [Finsupp.sum_equivMapDomain, Equiv.neg_apply]
 
-/-- Pairing the Fourier coefficients of an integrable `f` with finitely many vectors `c n` through a
-continuous bilinear form `B` is integrating `B (f t)` against the trigonometric polynomial
-`∑ₙ e₋ₙ • c n`. -/
-private theorem finsupp_sum_apply_mFourierCoeff {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
-    (B : E →L[ℂ] F →L[ℂ] ℂ) {f : UnitAddTorus d → E} (hf : Integrable f) (c : (d → ℤ) →₀ F) :
-    (c.sum fun n y ↦ B (mFourierCoeff f n) y) =
-      ∫ t, B (f t) (c.sum fun n y ↦ mFourier (-n) t • y) := by
-  have hint (n : d → ℤ) : Integrable fun t ↦ mFourier (-n) t • B (f t) (c n) :=
-    ((B.flip (c n)).integrable_comp hf).bdd_smul 1 (mFourier (-n)).continuous.aestronglyMeasurable
-      (Filter.Eventually.of_forall fun t ↦ (norm_mFourier_apply _ t).le)
-  have hpt (t : UnitAddTorus d) : B (f t) (c.sum fun n y ↦ mFourier (-n) t • y) =
-      ∑ n ∈ c.support, mFourier (-n) t • B (f t) (c n) := by
-    simp [Finsupp.sum]
-  simp_rw [hpt]
-  rw [integral_finsetSum _ fun n _ ↦ hint n]
-  refine Finset.sum_congr rfl fun n _ ↦ ?_
-  dsimp only
-  rw [← B.flip_apply, (B.flip (c n)).map_mFourierCoeff hf,
-    UnitAddTorus.mFourierCoeff_eq_integral_volume]
-  simp only [ContinuousLinearMap.flip_apply]
-
 /-- The common estimate behind the passage from lattice bounds to torus bounds. Let `B` be a
 contractive bilinear pairing of `E` with `F`, and `A` a lattice bound for `F` at conjugate
 exponents `(p, q)`. Then pairing the Fourier coefficients of `f ∈ Lᵖ(𝕋ᵈ; E)` with an integrable
@@ -267,7 +245,7 @@ private theorem enorm_integral_count_apply_mFourierCoeff_le {E F : Type*} [Norme
     rw [Finsupp.sum, ← Finsupp.ofSupportFinite_coe (hf := hfin)]
     exact integral_count_eq_sum fun n hn ↦ by
       rw [Finsupp.notMem_support_iff.1 hn, map_zero]
-  rw [hgc, finsupp_sum_apply_mFourierCoeff B hfi c]
+  rw [hgc, B.finsupp_sum_apply_mFourierCoeff hfi c]
   simp_rw [finsupp_sum_mFourier_neg_smul]
   calc ‖∫ t, B (f t) ((c.equivMapDomain (Equiv.neg _)).sum fun n y ↦ mFourier n t • y)‖ₑ
       ≤ eLpNorm (fun t ↦ B (f t) ((c.equivMapDomain (Equiv.neg _)).sum
@@ -332,7 +310,8 @@ theorem TorusBound.latticeBound_strongDual [p.HolderConjugate q] (h : TorusBound
   -- Test the trigonometric polynomial against the integrable simple functions `g : 𝕋ᵈ → X`.
   refine hcont.aestronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_simpleFunc_le
     (p := p) fun g hg ↦ ?_
-  have hpair := finsupp_sum_apply_mFourierCoeff (.apply ℂ ℂ) hg (c.equivMapDomain (Equiv.neg _))
+  have hpair := (ContinuousLinearMap.apply ℂ ℂ).finsupp_sum_apply_mFourierCoeff hg
+    (c.equivMapDomain (Equiv.neg _))
   simp only [ContinuousLinearMap.apply_apply, Finsupp.sum_equivMapDomain, Equiv.neg_apply,
     neg_neg] at hpair
   rw [← hpair, Finsupp.sum, ← integral_count_eq_sum fun n hn ↦ by
