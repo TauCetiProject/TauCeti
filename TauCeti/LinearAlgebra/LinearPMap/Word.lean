@@ -312,6 +312,13 @@ theorem wordPMap_cons (S : I → E →ₗ.[R] E) (i : I) (w : List I) :
     domRestrict_apply (f := wordPMap S w) (x := ⟨x, hy⟩) (y := ⟨x, hy.2⟩) rfl
   exact (applyWord_eq_some_wordPMap S w ⟨x, hy.2⟩).trans (congrArg some hvalue.symm)
 
+/-- Every vector admitted by a concatenated word is admitted by its suffix. -/
+theorem wordDomain_append_le (S : I → E →ₗ.[R] E) (u v : List I) :
+    wordDomain S (u ++ v) ≤ wordDomain S v := by
+  intro x hx
+  obtain ⟨y, hy, _⟩ := mem_wordDomain_append.mp hx
+  exact mem_wordDomain.mpr ⟨y, hy⟩
+
 /-- Restricting the suffix to the full concatenated-word domain admits its value to the prefix. -/
 theorem wordPMap_append_apply_mem (S : I → E →ₗ.[R] E) (u v : List I)
     (x : ((wordPMap S v).domRestrict (wordDomain S (u ++ v))).domain) :
@@ -330,13 +337,9 @@ theorem wordPMap_append (S : I → E →ₗ.[R] E) (u v : List I) :
     wordPMap S (u ++ v) =
       (wordPMap S u).comp ((wordPMap S v).domRestrict (wordDomain S (u ++ v)))
         (wordPMap_append_apply_mem S u v) := by
-  have hle : wordDomain S (u ++ v) ≤ wordDomain S v := by
-    intro x hx
-    obtain ⟨y, hy, _⟩ := mem_wordDomain_append.mp hx
-    exact mem_wordDomain.mpr ⟨y, hy⟩
   apply LinearPMap.ext
     (show wordDomain S (u ++ v) = wordDomain S (u ++ v) ⊓ wordDomain S v from
-      (inf_eq_left.mpr hle).symm)
+      (inf_eq_left.mpr (wordDomain_append_le S u v)).symm)
   intro x hx hy
   change x ∈ wordDomain S (u ++ v) ⊓ (wordPMap S v).domain at hy
   change wordPMap S (u ++ v) ⟨x, hx⟩ =
