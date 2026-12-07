@@ -53,6 +53,11 @@ which sums over a partition by squares (`TauCeti.SmoothForm.sum_funSMulₗ_funSM
   supported forms.
 * `TauCeti.sum_integralTopForm_inner_wittenLaplacian_funSMulₗ_le`: the resulting lower bound for
   the quadratic form of `Δ_t` when the potential `∑ₐ |grad Jₐ|²` is bounded.
+* `TauCeti.sum_integralTopForm_inner_funSMulₗ`: a partition by squares splits the `L²` norm of a
+  compactly supported form.
+* `TauCeti.sub_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian`: a lower bound for the
+  quadratic form of `Δ_t` on forms supported in the support of each `Jₐ` gives one on all
+  compactly supported forms, at the cost of the potential.
 
 ## References
 
@@ -184,6 +189,28 @@ theorem sum_integralTopForm_inner_wittenLaplacian_funSMulₗ (o : Manifold.Orien
       (wittenLaplacian o f t hkl α).val]
   ring
 
+/-- The top form `h |α|² vol` is integrable for a continuous function `h` and a compactly supported
+smooth form `α`, being supported in the support of `α`. -/
+private theorem integrableTopForm_mul_inner_smul_riemannianVolumeForm
+    (o : Manifold.Orientation I M (Fin m)) {α : SmoothForm I M ℝ k}
+    (hα : α ∈ compactlySupportedForms I M k) {h : M → ℝ} (hh : Continuous h) :
+    IntegrableTopForm (fun x ↦
+      (h x * alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x)) •
+        riemannianVolumeForm o x) := by
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
+    IsContinuousRiemannianBundle.toIsContMDiffZero
+  have hαα : Continuous fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) :=
+    (α.isSmoothForm.contMDiff_alternatingFormInner α.isSmoothForm).continuous
+  refine (isSmoothForm_smul_riemannianVolumeForm o (f := fun x ↦
+    h x * alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x))
+    (hh.mul hαα)).integrableTopForm ?_
+      (Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm))
+  have hc := RoughForm.isCompact_tsupport_inner_smul_riemannianVolumeForm o α.val
+    (fun x ↦ h x • α.val x) ((mem_compactlySupportedForms I).1 hα)
+  simpa only [map_smul, smul_eq_mul] using hc
+
 /-- **The IMS localization inequality for the Witten Laplacian**: if the potential of a partition
 by squares is bounded, `∑ₐ |grad Jₐ|² ≤ C`, then on an oriented Riemannian manifold of positive
 dimension, for every compactly supported smooth form `α`,
@@ -205,21 +232,8 @@ theorem sum_integralTopForm_inner_wittenLaplacian_funSMulₗ_le [NeZero m]
         (α.val x) (α.val x) • riemannianVolumeForm o x) := by
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
-    IsContinuousRiemannianBundle.toIsContMDiffZero
-  let b := Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm)
-  have hαα : Continuous fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) :=
-    (α.isSmoothForm.contMDiff_alternatingFormInner α.isSmoothForm).continuous
-  -- The top forms `h |α|² vol` with `h` continuous are integrable, being supported in that of `α`.
-  have hint {h : M → ℝ} (hh : Continuous h) : IntegrableTopForm (fun x ↦
-      (h x * alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x)) •
-        riemannianVolumeForm o x) := by
-    refine (isSmoothForm_smul_riemannianVolumeForm o (f := fun x ↦
-      h x * alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x))
-      (hh.mul hαα)).integrableTopForm ?_ b
-    have hc := RoughForm.isCompact_tsupport_inner_smul_riemannianVolumeForm o α.val
-      (fun x ↦ h x • α.val x) ((mem_compactlySupportedForms I).1 hα)
-    simpa only [map_smul, smul_eq_mul] using hc
+  have hint {h : M → ℝ} (hh : Continuous h) :=
+    integrableTopForm_mul_inner_smul_riemannianVolumeForm o hα hh
   have hpot : Continuous fun x ↦ ∑ a, ‖Manifold.mgradient I (J a) x‖ ^ 2 :=
     continuous_finsetSum _ fun a _ ↦
       Manifold.continuous_norm_sq_mgradient ((J a).contMDiff.of_le (by simp))
@@ -239,5 +253,74 @@ theorem sum_integralTopForm_inner_wittenLaplacian_funSMulₗ_le [NeZero m]
   rw [hsub]
   exact integralTopForm_smul_riemannianVolumeForm_nonneg o fun x ↦
     mul_nonneg (sub_nonneg.2 (hC x)) (alternatingFormInner_self_nonneg _)
+
+/-- **A partition by squares splits the `L²` norm of forms**: for smooth functions `Jₐ` on an
+oriented Riemannian manifold, indexed by a finite type, with `∑ₐ Jₐ² = 1`, and a compactly
+supported smooth form `α`,
+
+`∑ₐ ∫_M |Jₐ α|² vol = ∫_M |α|² vol`.
+
+This is the companion of the IMS formula
+(`TauCeti.sum_integralTopForm_inner_wittenLaplacian_funSMulₗ`) for the `L²` norm. -/
+theorem sum_integralTopForm_inner_funSMulₗ (o : Manifold.Orientation I M (Fin m))
+    (hJ : ∀ x, ∑ a, J a x ^ 2 = 1)
+    {α : SmoothForm I M ℝ k} (hα : α ∈ compactlySupportedForms I M k) :
+    ∑ a, integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
+        ((SmoothForm.funSMulₗ (J a) α).val x) ((SmoothForm.funSMulₗ (J a) α).val x) •
+          riemannianVolumeForm o x) =
+      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) •
+        riemannianVolumeForm o x) := by
+  -- The `a`-th term is the integral of `Jₐ² |α|² vol`.
+  have hterm (a : ι) : (fun x ↦ alternatingFormInner (TangentSpace I x) k
+      ((SmoothForm.funSMulₗ (J a) α).val x) ((SmoothForm.funSMulₗ (J a) α).val x) •
+        riemannianVolumeForm o x) = fun x ↦ (J a x ^ 2 *
+          alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x)) •
+        riemannianVolumeForm o x := by
+    funext x
+    simp only [SmoothForm.coe_funSMulₗ, map_smul, LinearMap.smul_apply, smul_eq_mul]
+    ring_nf
+  simp only [hterm]
+  rw [← integralTopForm_sum o _ _ fun a _ ↦ integrableTopForm_mul_inner_smul_riemannianVolumeForm o
+    hα (h := fun x ↦ J a x ^ 2) ((J a).contMDiff.continuous.pow 2)]
+  congr 1
+  funext x
+  simp only [Finset.sum_apply, ← Finset.sum_smul, ← Finset.sum_mul, hJ, one_mul]
+
+/-- **Local lower bounds for the Witten Laplacian give a global one.** Let `Jₐ` be smooth functions
+on an oriented Riemannian manifold of positive dimension, indexed by a finite type, with
+`∑ₐ Jₐ² = 1` and potential `∑ₐ |grad Jₐ|² ≤ C`. If for each `a`, every compactly supported smooth
+form `β` supported in the support of `Jₐ` satisfies `e ∫_M |β|² vol ≤ ∫_M ⟨Δ_t β, β⟩ vol`, then
+every compactly supported smooth form `α` satisfies
+
+`(e - C) ∫_M |α|² vol ≤ ∫_M ⟨Δ_t α, α⟩ vol`.
+
+The local bounds are applied to the pieces `Jₐ α`, and the IMS localization inequality
+(`TauCeti.sum_integralTopForm_inner_wittenLaplacian_funSMulₗ_le`) reassembles them. -/
+theorem sub_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian [NeZero m]
+    (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ)
+    (hJ : ∀ x, ∑ a, J a x ^ 2 = 1) {C : ℝ} (hC : ∀ x, ∑ a, ‖Manifold.mgradient I (J a) x‖ ^ 2 ≤ C)
+    (hkl : k + l = m) {e : ℝ}
+    (he : ∀ a (β : SmoothForm I M ℝ k),
+      IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) β.val) →
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) β.val ⊆ _root_.tsupport (J a) →
+      e * integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (β.val x) (β.val x) •
+          riemannianVolumeForm o x) ≤
+        integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
+          ((wittenLaplacian o f t hkl β).val x) (β.val x) • riemannianVolumeForm o x))
+    {α : SmoothForm I M ℝ k} (hα : α ∈ compactlySupportedForms I M k) :
+    (e - C) * integralTopForm o (fun x ↦
+        alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) • riemannianVolumeForm o x) ≤
+      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
+        ((wittenLaplacian o f t hkl α).val x) (α.val x) • riemannianVolumeForm o x) := by
+  have hαc := (mem_compactlySupportedForms I).1 hα
+  -- Each piece `Jₐ α` is compactly supported in the support of `Jₐ`.
+  have hpiece (a : ι) := he a (SmoothForm.funSMulₗ (J a) α)
+    (hαc.of_isClosed_subset (isClosed_tsupport _)
+      (by rw [SmoothForm.coe_funSMulₗ]; exact tsupport_smul_subset_right _ _))
+    (by rw [SmoothForm.coe_funSMulₗ]; exact tsupport_smul_subset_left _ _)
+  have hsum := Finset.sum_le_sum fun a (_ : a ∈ Finset.univ) ↦ hpiece a
+  rw [← Finset.mul_sum, sum_integralTopForm_inner_funSMulₗ o hJ hα] at hsum
+  have hIMS := sum_integralTopForm_inner_wittenLaplacian_funSMulₗ_le o f t hJ hC hkl hα
+  linarith
 
 end TauCeti

@@ -39,6 +39,8 @@ extension by zero is discontinuous at the other origin.
   consists of the compactly supported forms supported in the smaller open subset.
 * `TauCeti.compactlySupportedForms.exists_sum_extendByZero`: every compactly supported form is
   a finite sum of extensions by zero from an arbitrary open cover.
+* `TauCeti.compactlySupportedForms.exists_mpullback_subtypeVal_eq`: every compactly supported form
+  on an open subset is the restriction of a compactly supported form on the whole manifold.
 * `TauCeti.compactlySupportedForms.mextDerivₗ_extendByZero`: it commutes with the exterior
   derivative.
 * `TauCeti.compactlySupportedDeRhamComplex.extendByZero`: the induced cochain map of compactly
@@ -164,6 +166,35 @@ theorem mem_range_extendByZero_iff {U W : Opens M} (h : U ≤ W) {k : ℕ}
   · rw [coe_extendByZero, RoughForm.extendByZero_apply_of_notMem _ hx]
     exact (_root_.image_eq_zero_of_notMem_tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ)
       fun hx' ↦ hx (hφ hx')).symm
+
+/-- A compactly supported smooth form on an open subset `U` of `M` is the restriction to `U` of a
+compactly supported smooth form on `M` supported in `U`: its extension by zero to the open subset
+`⊤`, read on `M` through `Diffeomorph.ofTop`. -/
+theorem exists_mpullback_subtypeVal_eq (U : Opens M) {k : ℕ} {γ : SmoothForm I U ℝ k}
+    (hγ : γ ∈ compactlySupportedForms I U k) :
+    ∃ β ∈ compactlySupportedForms I M k,
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) β.val ⊆ U ∧
+        SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal β = γ := by
+  let Φ : (⊤ : Opens M) ≃ₘ⟮I, I⟯ M := Diffeomorph.ofTop ⊤ rfl
+  have hp : IsProperMap Φ.symm := Φ.symm.toHomeomorph.isProperMap
+  refine ⟨_, (mpullback Φ.symm Φ.symm.contMDiff hp k
+    (extendByZero (le_top : U ≤ ⊤) k ⟨γ, hγ⟩)).property, ?_, ?_⟩
+  · -- The support of the extension by zero is the image of that of `γ`.
+    rw [coe_mpullback, SmoothForm.coe_mpullback]
+    refine (RoughForm.tsupport_mpullback_subset_preimage Φ.symm.continuous _).trans
+      fun x hx ↦ ?_
+    obtain ⟨y, -, hy⟩ := RoughForm.tsupport_extendByZero_subset le_top
+      ((mem_compactlySupportedForms I).1 hγ) hx
+    rw [← Diffeomorph.coe_ofTop_symm_apply (I := I) (n := ∞) (hU := rfl) x, ← hy]
+    exact y.property
+  -- Restricting to `U` along `Φ.symm ∘ Subtype.val`, the inclusion of `U` in `⊤`, recovers `γ`.
+  have hcomp : Φ.symm ∘ Subtype.val = Opens.inclusion (le_top : U ≤ ⊤) :=
+    funext fun x ↦ Subtype.ext (Diffeomorph.coe_ofTop_symm_apply (I := I) (n := ∞) (x : M))
+  rw [coe_mpullback, SmoothForm.mpullback_mpullback,
+    SmoothForm.mpullback_congr _ (contMDiff_inclusion le_top) hcomp]
+  refine Subtype.ext ?_
+  rw [SmoothForm.coe_mpullback, coe_extendByZero]
+  exact RoughForm.mpullback_inclusion_extendByZero le_top γ.val
 
 end Forms
 
