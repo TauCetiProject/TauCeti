@@ -76,10 +76,9 @@ private theorem finite_symmDiff_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq
     ((frobeniusPrimeSet K L (ConjClasses.mk σ) ∩ {𝔭 | (Ideal.absNorm 𝔭.asIdeal : ZMod m) = τ}) ∆
       frobeniusPrimeSet K M
         (ConjClasses.mk ((galEquivProd K L M m hcop hζ).symm (σ, τ)))).Finite := by
-  have hm : Ideal.span {(m : 𝓞 K)} ≠ ⊥ := by simpa using NeZero.ne (m : 𝓞 K)
-  refine ((Ideal.finite_factors hm).union (ramifiedPrimes K M).finite_toSet).subset
-    fun 𝔭 h𝔭 ↦ ?_
-  rw [Set.mem_union, Set.mem_ofPred_eq, Ideal.dvd_span_singleton, Finset.mem_coe]
+  refine ((TauCeti.finite_setOf_mem_asIdeal (NeZero.ne (m : 𝓞 K))).union
+    (ramifiedPrimes K M).finite_toSet).subset fun 𝔭 h𝔭 ↦ ?_
+  rw [Set.mem_union, Set.mem_ofPred_eq, Finset.mem_coe]
   by_contra! h
   have hur := not_not.mp ((mem_ramifiedPrimes_iff 𝔭).not.mp h.2)
   rw [Set.mem_symmDiff, mem_frobeniusPrimeSet_galEquivProd_symm_iff hcop h.1 hur hζ,

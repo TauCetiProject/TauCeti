@@ -22,9 +22,7 @@ is compatible with this comparison and with the pushforward comparison
 Consequently, along an open immersion `j` the canonical pullback comparison
 `j^* (Symⁿ M) ⟶ Symⁿ (j^* M)` is the inverse of the restriction isomorphism, read through the
 identification of restriction with pullback
-(`TauCeti.AlgebraicGeometry.pullbackSymmetricPowerComparison_app_of_isOpenImmersion`), and so it
-is invertible for every sheaf of modules
-(`TauCeti.AlgebraicGeometry.isIso_pullbackSymmetricPowerComparison_app_of_isOpenImmersion`).
+(`TauCeti.AlgebraicGeometry.pullbackSymmetricPowerComparison_app_of_isOpenImmersion`).
 -/
 
 public section
@@ -99,14 +97,6 @@ theorem pullbackSymmetricPowerComparison_app_of_isOpenImmersion (n : ℕ) (M : Y
         (_root_.SheafOfModules.symmetricPower U.sheaf n).map
           ((Scheme.Modules.restrictFunctorIsoPullback j).hom.app M) :=
   pullbackComparison_app_of_isOpenImmersion j _ _ _ _ _ M
-    (Scheme.Modules.unit_comp_pushforward_map_pullbackSymmetricPowerComparison_app j n M)
-    (Scheme.Modules.restrictAdjunction_unit_app_symmetricPower j n M)
-
-/-- Along an open immersion the canonical symmetric-power comparison is invertible for every
-sheaf of modules. -/
-instance isIso_pullbackSymmetricPowerComparison_app_of_isOpenImmersion (n : ℕ) (M : Y.Modules) :
-    IsIso ((Scheme.Modules.pullbackSymmetricPowerComparison j n).app M) :=
-  isIso_pullbackComparison_app_of_isOpenImmersion j _ _ _ _ _ M
     (Scheme.Modules.unit_comp_pushforward_map_pullbackSymmetricPowerComparison_app j n M)
     (Scheme.Modules.restrictAdjunction_unit_app_symmetricPower j n M)
 

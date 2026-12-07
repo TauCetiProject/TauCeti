@@ -73,9 +73,7 @@ theorem Integrable.ae_eq_zero_of_forall_integral_smul_eq_zero (hf : Integrable f
     (h : ∀ φ : X →ᵇ ℝ, ∫ x, φ x • f x ∂μ = 0) : f =ᵐ[μ] 0 := by
   refine ae_eq_zero_of_forall_setIntegral_isClosed_eq_zero hf fun F hF ↦ ?_
   -- The real-valued versions of the continuous approximations of the indicator of `F`.
-  let φ (n : ℕ) : X →ᵇ ℝ :=
-    ⟨⟨fun x ↦ hF.apprSeq n x, NNReal.continuous_coe.comp (hF.apprSeq n).continuous⟩,
-      (hF.apprSeq n).map_bounded'⟩
+  let φ (n : ℕ) : X →ᵇ ℝ := (hF.apprSeq n).comp _ NNReal.isometry_coe.lipschitzWith
   have hφ (n : ℕ) (x : X) : φ n x = hF.apprSeq n x := rfl
   have hlim : Tendsto (fun n ↦ ∫ x, φ n x • f x ∂μ) atTop (𝓝 (∫ x in F, f x ∂μ)) := by
     rw [← integral_indicator hF.measurableSet]

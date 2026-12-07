@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
@@ -20,7 +21,8 @@ induced maps of completions. The resulting ring equivalences are continuous in b
 and commute with the diagonal embeddings. Their composition laws give the Galois action on the
 finite adele ring and on the full adele ring, with the discrete topology on the finite automorphism
 group; the former is the finite component of the latter. Transport of finite adeles preserves the
-integral finite adeles (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_mem_integralAdeles_iff`).
+integral finite adeles (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_mem_integralAdeles_iff`),
+inducing `TauCeti.GlobalNumberFields.integralAdeleEquiv` on `integralAdeles`.
 
 Place by place, a field isomorphism `e : K ≃+* L` carries a finite place `w` of `K` to the finite
 place `e w` of `L`, the unique finite place with `|e x|_{e w} = |x|_w` for `x ∈ K`
@@ -272,6 +274,54 @@ theorem finiteAdeleEquiv_mem_integralAdeles_iff (e : K ≃+* L) {x : FiniteAdele
   refine ⟨fun hx ↦ ?_, finiteAdeleEquiv_mem_integralAdeles e⟩
   simpa [← finiteAdeleEquiv_symm] using finiteAdeleEquiv_mem_integralAdeles e.symm hx
 
+/-- The ring equivalence on integral finite adeles induced by a field isomorphism `e : K ≃+* L`. -/
+noncomputable def integralAdeleEquiv (e : K ≃+* L) :
+    FiniteAdeleRing.integralAdeles (𝓞 K) K ≃+* FiniteAdeleRing.integralAdeles (𝓞 L) L :=
+  (finiteAdeleEquiv K L e).restrict _ _ fun _ ↦ (finiteAdeleEquiv_mem_integralAdeles_iff e).symm
+
+/-- The underlying finite adele of `integralAdeleEquiv K L e x` is `finiteAdeleEquiv K L e x`. -/
+@[simp]
+theorem coe_integralAdeleEquiv (e : K ≃+* L) (x : FiniteAdeleRing.integralAdeles (𝓞 K) K) :
+    (integralAdeleEquiv K L e x : FiniteAdeleRing (𝓞 L) L) = finiteAdeleEquiv K L e x.val :=
+  (rfl)
+
+/-- The inverse transport of integral finite adeles is transport along the inverse field
+isomorphism. -/
+@[simp]
+theorem integralAdeleEquiv_symm (e : K ≃+* L) :
+    (integralAdeleEquiv K L e).symm = integralAdeleEquiv L K e.symm := by
+  ext x : 1
+  exact Subtype.ext (RingEquiv.congr_fun (finiteAdeleEquiv_symm K L e) x.val)
+
+/-- Transport of integral finite adeles along the identity field isomorphism is the identity. -/
+@[simp]
+theorem integralAdeleEquiv_refl :
+    integralAdeleEquiv K K (RingEquiv.refl K) = RingEquiv.refl _ := by
+  ext x : 1
+  exact Subtype.ext (RingEquiv.congr_fun (finiteAdeleEquiv_refl K) x.val)
+
+/-- Transport of integral finite adeles respects composition of field isomorphisms. -/
+@[simp]
+theorem integralAdeleEquiv_trans (M : Type*) [Field M] [NumberField M]
+    (e : K ≃+* L) (f : L ≃+* M) :
+    (integralAdeleEquiv K L e).trans (integralAdeleEquiv L M f) =
+      integralAdeleEquiv K M (e.trans f) := by
+  ext x : 1
+  exact Subtype.ext (RingEquiv.congr_fun (finiteAdeleEquiv_trans K L M e f) x.val)
+
+/-- Transport of integral finite adeles commutes with the diagonal embeddings of rings of
+integers. -/
+@[simp]
+theorem integralAdeleEquiv_algebraMap (e : K ≃+* L) (y : 𝓞 K) :
+    integralAdeleEquiv K L e (algebraMap (𝓞 K) _ y) =
+      algebraMap (𝓞 L) _ (RingOfIntegers.mapRingEquiv e y) := by
+  apply Subtype.ext
+  rw [coe_integralAdeleEquiv, Subalgebra.coe_algebraMap, Subalgebra.coe_algebraMap,
+    IsScalarTower.algebraMap_apply (𝓞 K) K, IsScalarTower.algebraMap_apply (𝓞 L) L,
+    finiteAdeleEquiv_algebraMap]
+  -- `RingOfIntegers.mapRingEquiv e y` has underlying field element `e y` by definition.
+  rfl
+
 variable {K L} in
 /-- **Transport of finite adeles at a place.** If the field isomorphism `e : K ≃+* L` carries the
 `w`-adic valuation to the `w'`-adic valuation, `|e x|_{w'} = |x|_w` for `x ∈ K` (that is, `w'` is
@@ -399,6 +449,41 @@ theorem finiteAdeleEquiv_pow (σ : L ≃+* L) (i : ℕ) :
   refine hpow.trans (RingEquiv.ext fun a ↦ ?_)
   simp only [finiteAdeleGaloisAction_apply, AlgEquiv.toRingEquiv_pow,
     RingEquiv.toRingEquiv_toRatAlgEquiv]
+
+/-- A power of integral-adele transport along a field automorphism equals transport along the
+corresponding power of the automorphism. -/
+@[simp]
+theorem integralAdeleEquiv_pow (σ : L ≃+* L) (i : ℕ) :
+    (integralAdeleEquiv L L σ) ^ i = integralAdeleEquiv L L (σ ^ i) := by
+  refine RingEquiv.ext fun x ↦ Subtype.ext ?_
+  have h1 : (((integralAdeleEquiv L L σ) ^ i) x : FiniteAdeleRing (𝓞 L) L) =
+      (finiteAdeleEquiv L L σ)^[i] x.val := by
+    rw [RingAut.coe_pow (integralAdeleEquiv L L σ) i]
+    exact Function.Semiconj.iterate_right (f := Subtype.val) (coe_integralAdeleEquiv L L σ) i x
+  rw [h1, coe_integralAdeleEquiv, ← finiteAdeleEquiv_pow,
+    RingAut.coe_pow (finiteAdeleEquiv L L σ) i]
+
+/-- Powers of the Galois automorphism on `Ô_L` commute with the diagonal embedding of `𝓞 L`. -/
+theorem integralAdeleEquiv_pow_algebraMap {K L : Type*} [Field K] [Field L] [NumberField L]
+    [Algebra K L] (σ : L ≃ₐ[K] L) (i : ℕ) (y : 𝓞 L) :
+    ((integralAdeleEquiv L L σ.toRingEquiv) ^ i) (algebraMap (𝓞 L) _ y) =
+      algebraMap (𝓞 L) _ ((σ ^ i) • y) := by
+  rw [integralAdeleEquiv_pow, ← AlgEquiv.toRingEquiv_pow, integralAdeleEquiv_algebraMap]
+  -- Both `mapRingEquiv (σ ^ i).toRingEquiv y` and `(σ ^ i) • y` coerce to `(σ ^ i) y`.
+  exact congrArg (algebraMap (𝓞 L) _) (RingOfIntegers.ext rfl)
+
+/-- For an extension `L / K` with `L` a number field, the `[L : K]`-th power of the induced
+automorphism of `Ô_L` is the identity. -/
+theorem integralAdeleEquiv_pow_finrank_eq_one {K L : Type*} [Field K] [Field L] [NumberField L]
+    [Algebra K L] (σ : L ≃ₐ[K] L) :
+    (integralAdeleEquiv L L σ.toRingEquiv) ^ Module.finrank K L = 1 := by
+  by_cases hfin : FiniteDimensional K L
+  · obtain ⟨k, hk⟩ := TauCeti.natCard_algEquiv_dvd_finrank K L
+    have hσp : σ ^ Module.finrank K L = 1 := by
+      rw [hk, pow_mul, pow_card_eq_one', one_pow]
+    rw [integralAdeleEquiv_pow, ← AlgEquiv.toRingEquiv_pow, hσp, AlgEquiv.toRingEquiv_one,
+      RingAut.one_eq_refl, integralAdeleEquiv_refl, ← RingAut.one_eq_refl]
+  · rw [Module.finrank_of_infinite_dimensional hfin, pow_zero]
 
 /-- The Galois action on finite adeles extends the action on the diagonally embedded number
 field. -/

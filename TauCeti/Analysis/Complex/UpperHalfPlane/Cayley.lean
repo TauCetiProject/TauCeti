@@ -55,6 +55,10 @@ half-plane. The open-half-plane restriction, centred at an arbitrary point of `�
   half-plane onto the closed unit disc minus `1`.
 * `TauCeti.bijOn_I_mul_one_add_div_one_sub_closedBall_sdiff`: its inverse is a bijection from the
   closed unit disc minus `1` onto the closed upper half-plane.
+* `TauCeti.neg_inv_I_mul_one_sub_div_one_add`,
+  `TauCeti.I_mul_one_sub_div_one_add_mem_setOf_im_nonneg_inter_ball`: the inverse transform is
+  `ζ ↦ i (1 - ζ) / (1 + ζ)` followed by `z ↦ -z⁻¹`, and the former sends the part of the closed
+  unit disc in the right half-plane into the half-disc `{0 ≤ im w} ∩ B(0, 1)`.
 * `TauCeti.differentiableOn_sub_I_div_add_I`: the transform is holomorphic away from its pole.
 * `TauCeti.differentiableOn_sub_I_div_add_I_im_nonneg`: in particular, it is holomorphic on a
   neighbourhood of the closed upper half-plane.
@@ -351,6 +355,33 @@ theorem bijOn_I_mul_one_add_div_one_sub_closedBall_sdiff :
     BijOn (fun w : ℂ => I * (1 + w) / (1 - w)) (closedBall 0 1 \ {1}) {z | 0 ≤ z.im} :=
   bijOn_sub_I_div_add_I_im_nonneg.symm ⟨fun _ hw => sub_I_div_add_I_I_mul_one_add_div_one_sub hw.2,
     fun _ hz => I_mul_one_add_sub_I_div_add_I_div_one_sub (add_I_ne_zero_of_im_nonneg hz)⟩
+
+/-- The inverse Cayley transform `ζ ↦ i (1 + ζ) / (1 - ζ)` is `ζ ↦ i (1 - ζ) / (1 + ζ)` followed
+by `z ↦ -z⁻¹`. -/
+theorem neg_inv_I_mul_one_sub_div_one_add {ζ : ℂ} (h1 : 1 + ζ ≠ 0) (h2 : 1 - ζ ≠ 0) :
+    -(I * (1 - ζ) / (1 + ζ))⁻¹ = I * (1 + ζ) / (1 - ζ) := by
+  field_simp
+  linear_combination -I_sq
+
+/-- The map `ζ ↦ i (1 - ζ) / (1 + ζ)`, the inverse Cayley transform at `-ζ`, sends the part of the
+closed unit disc in the open right half-plane into the half-disc `{0 ≤ im w} ∩ B(0, 1)`. -/
+theorem I_mul_one_sub_div_one_add_mem_setOf_im_nonneg_inter_ball {ζ : ℂ} (hζ : ‖ζ‖ ≤ 1)
+    (hre : 0 < ζ.re) :
+    I * (1 - ζ) / (1 + ζ) ∈ {z : ℂ | 0 ≤ z.im} ∩ ball 0 1 := by
+  have h1 : 1 + ζ ≠ 0 := ne_zero_of_re_pos (by simp; linarith)
+  have hmem : -ζ ∈ closedBall (0 : ℂ) 1 \ {1} :=
+    ⟨by simpa using hζ, fun h ↦ by simp [neg_eq_iff_eq_neg.1 h] at hre; linarith⟩
+  refine ⟨by simpa [← sub_eq_add_neg] using
+    bijOn_I_mul_one_add_div_one_sub_closedBall_sdiff.mapsTo hmem, ?_⟩
+  -- `‖1 - ζ‖ < ‖1 + ζ‖` is the Cayley inequality for `i ζ`, whose imaginary part is `re ζ`.
+  have h := (norm_sub_I_lt_norm_add_I_iff (z := I * ζ)).2 (by simpa using hre)
+  have hsub : ‖I * ζ - I‖ = ‖1 - ζ‖ := by
+    rw [← mul_sub_one, norm_mul, norm_I, one_mul, norm_sub_rev]
+  have hadd : ‖I * ζ + I‖ = ‖1 + ζ‖ := by
+    rw [← mul_add_one, norm_mul, norm_I, one_mul, add_comm]
+  rw [mem_ball_zero_iff, norm_div, norm_mul, norm_I, one_mul, div_lt_one (norm_pos_iff.2 h1),
+    ← hsub, ← hadd]
+  exact h
 
 /-- The Cayley transform is complex differentiable away from its pole at `-i`. -/
 theorem differentiableOn_sub_I_div_add_I :

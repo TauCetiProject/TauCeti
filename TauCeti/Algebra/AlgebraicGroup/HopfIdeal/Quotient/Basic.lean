@@ -55,6 +55,8 @@ The same quotient of a finite-type commutative Hopf algebra is again an object o
   quotient-to-quotient surjectivity.
 * `CommHopfAlgCat.quotientMap`, `TauCeti.FiniteTypeCommHopfAlgCat.quotientMap`: the morphism
   `H ⧸ I ⟶ K ⧸ J` induced by a morphism `f : H ⟶ K` with `I.map f ≤ J`.
+* `CommHopfAlgCat.quotientMap_injective_of_comap_le`: that morphism is injective when `I`
+  contains the preimage of `J`.
 * `CommHopfAlgCat.kerOfSurjective_quotientMapOfLe`: over a commutative ring, the
   Hopf ideal `J/I` is the surjective kernel of the induced quotient map.
 * `CommHopfAlgCat.ker_quotientMapOfLe`: over a field, the Hopf ideal `J/I` is the
@@ -813,6 +815,20 @@ lemma quotientMap_comp {L : _root_.CommHopfAlgCat.{v} R} (I : HopfIdeal R H)
   apply mkQuotient_hom_ext
   rw [mkQuotient_comp_quotientMap_assoc, mkQuotient_comp_quotientMap,
     mkQuotient_comp_quotientMap, Category.assoc]
+
+/-- The induced quotient morphism is injective when `I` contains the preimage of `J`. If `f` is
+the coordinate arrow of a homomorphism `φ`, then for `I` the preimage of `J` this says that `φ`
+restricted to the closed subgroup cut out by `J` is schematically dominant onto its
+scheme-theoretic image. -/
+theorem quotientMap_injective_of_comap_le (I : HopfIdeal R H) (J : HopfIdeal R K) (f : H ⟶ K)
+    (h : I.map f.hom ≤ J) (hJI : J.toIdeal.comap (f.hom : H →+* K) ≤ I.toIdeal) :
+    Function.Injective (quotientMap I J f h).hom := by
+  have hIJ : I.toIdeal ≤ J.toIdeal.comap (f.hom : H →+* K) := fun _ hx ↦
+    HopfIdeal.mem_toIdeal.mpr (HopfIdeal.map_le_iff.mp h (HopfIdeal.mem_toIdeal.mp hx))
+  convert Ideal.quotientMap_injective' (H := hIJ) hJI using 1
+  ext x
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [quotientMap_mk, Ideal.quotientMap_mk, RingHom.coe_coe]
 
 end CommHopfAlgCat
 

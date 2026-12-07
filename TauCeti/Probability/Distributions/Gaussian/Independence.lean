@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import TauCeti.Probability.Independence.Pi
 
 /-!
 # Independence of linear images of a Gaussian vector
@@ -29,6 +30,8 @@ with `L c ≠ 0`, the residual `X - L X • (L c)⁻¹ • c` is independent of 
   the Gaussian measure itself.
 * `TauCeti.Probability.indepFun_matrix_of_hasLaw_multivariateGaussian_iff` gives the corresponding
   statement for a random vector with that law.
+* `TauCeti.Probability.indepFun_comp_multivariateGaussian_iff`: two coordinate selections are
+  independent exactly when the covariances between the selected coordinates vanish.
 * `ProbabilityTheory.HasGaussianLaw.indepFun_sub_smul_of_covariance`: the residual of a Gaussian
   random vector after regression on a continuous linear functional is independent of that
   functional.
@@ -121,6 +124,51 @@ theorem indepFun_matrix_of_hasLaw_multivariateGaussian_iff
   · intro hcross
     exact indepFun_of_identDistrib_pair
       ((indepFun_matrix_multivariateGaussian_iff m hS A B).2 hcross) hpair.symm
+
+omit [Finite κ] [Finite τ] in
+/-- Two coordinate selections of a multivariate Gaussian vector are independent exactly when
+the covariance of every selected pair of coordinates vanishes. -/
+theorem indepFun_comp_multivariateGaussian_iff (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (p : κ → ι) (q : τ → ι) :
+    IndepFun (fun (x : EuclideanSpace ℝ ι) k ↦ x (p k)) (fun x t ↦ x (q t))
+        (multivariateGaussian m S) ↔ ∀ k t, S (p k) (q t) = 0 := by
+  classical
+  -- Only the finite sets of selected coordinates `range p` and `range q` matter.
+  suffices key : ∀ K T : Set ι, IndepFun (fun (x : EuclideanSpace ℝ ι) (k : K) ↦ x k)
+      (fun x (t : T) ↦ x t) (multivariateGaussian m S) ↔ ∀ (k : K) (t : T), S k t = 0 by
+    have h := key (Set.range p) (Set.range q)
+    simp only [Subtype.forall, Set.forall_mem_range] at h
+    have hsel := indepFun_select_select_iff_range (μ := multivariateGaussian m S)
+      (fun (x : EuclideanSpace ℝ ι) i ↦ x i) p q
+    exact ⟨fun hpq ↦ h.1 (hsel.1 hpq), fun hS0 ↦ hsel.2 (h.2 hS0)⟩
+  intro K T
+  let p : K → ι := (↑)
+  let q : T → ι := (↑)
+  -- Restate the goal through the inclusions `p` and `q`, which are the coercions by definition.
+  change IndepFun (fun (x : EuclideanSpace ℝ ι) k ↦ x (p k)) (fun x t ↦ x (q t))
+    (multivariateGaussian m S) ↔ ∀ k t, S (p k) (q t) = 0
+  let L : Matrix K ι ℝ := (1 : Matrix ι ι ℝ).submatrix p id
+  let M : Matrix T ι ℝ := (1 : Matrix ι ι ℝ).submatrix q id
+  have hL (x : EuclideanSpace ℝ ι) : WithLp.ofLp (L.toEuclideanLin x) = fun k ↦ x (p k) := by
+    funext k
+    simp [L, Matrix.ofLp_toLpLin, Matrix.mulVec, dotProduct, Matrix.one_apply]
+  have hM (x : EuclideanSpace ℝ ι) : WithLp.ofLp (M.toEuclideanLin x) = fun t ↦ x (q t) := by
+    funext t
+    simp [M, Matrix.ofLp_toLpLin, Matrix.mulVec, dotProduct, Matrix.one_apply]
+  have hcross : L * S * M.transpose = 0 ↔ ∀ k t, S (p k) (q t) = 0 := by
+    have h : L * S * M.transpose = S.submatrix p q := by
+      ext k t
+      simp [L, M, Matrix.mul_apply, Matrix.one_apply]
+    rw [h]
+    exact ⟨fun h k t ↦ congrFun (congrFun h k) t, fun h ↦ Matrix.ext h⟩
+  rw [← hcross, ← indepFun_matrix_multivariateGaussian_iff m hS L M]
+  constructor
+  · intro h
+    simpa only [Function.comp_def, ← hL, ← hM, WithLp.toLp_ofLp] using
+      h.comp (φ := WithLp.toLp 2) (ψ := WithLp.toLp 2) (by fun_prop) (by fun_prop)
+  · intro h
+    simpa only [Function.comp_def, hL, hM] using
+      h.comp (φ := WithLp.ofLp) (ψ := WithLp.ofLp) (by fun_prop) (by fun_prop)
 
 end TauCeti.Probability
 

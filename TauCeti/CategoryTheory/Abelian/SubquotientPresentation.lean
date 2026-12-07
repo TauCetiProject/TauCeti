@@ -575,6 +575,15 @@ lemma subquotient_B (I K : Subobject X) (h : I ≤ K) : (P.subquotient I K h).B 
 lemma subquotient_Z (I K : Subobject X) (h : I ≤ K) : (P.subquotient I K h).Z = P.preimage K :=
   rfl
 
+/-- The projection of the presentation of the cokernel of `I ≤ K` is the restricted projection
+onto `K` followed by the cokernel projection. -/
+@[simp]
+lemma π_subquotient (I K : Subobject X) (h : I ≤ K) :
+    (P.subquotient I K h).π = P.preimageπ K ≫ cokernel.π (ofLE I K h) :=
+  -- `(quotient I K h).Z` is `K` by definition (`quotient_Z`), which also makes the statement
+  -- well-typed, so `π_trans` applies with `P.preimageπ K` as the restricted projection.
+  (P.π_trans _).trans (congrArg (P.preimageπ K ≫ ·) (π_quotient I K h))
+
 /-- Taking preimages along the presentation of a cokernel is taking preimages first along the
 presentation of that cokernel inside `X`, which identifies its subobjects with the interval
 `[I, K]`. -/

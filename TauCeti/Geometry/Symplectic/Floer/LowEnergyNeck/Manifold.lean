@@ -53,7 +53,8 @@ tame with respect to `e`: `c ‖d e v‖² ≤ ω(v, J_t v)` with `c > 0`.
   threshold then concentrates near the limit point
   (`IsNondegenerate.exists_pos_forall_eventually_le_setIntegral_floerEnergyDensity_ball`), while
   the energy of the translates over `(-1, 1) × (-1/2, 3/2)` is at most `3 δ`.
-* **Necks in a closed manifold.** If every `1`-periodic orbit is nondegenerate, the two combine:
+* **Necks in a closed manifold.** If every `1`-periodic orbit is isolated at `t = 0`, as
+  nondegenerate orbits are, the two combine:
   for every `ε > 0` there are `δ > 0` and `η > 0` such that every Floer cylinder on a window
   `(a, b) × ℝ` with `a + η ≤ b - η` and energy less than `δ` over `(a, b) × [0, 1]` stays within
   `ε` of a single `1`-periodic orbit on `[a + η, b - η] × ℝ`
@@ -362,11 +363,13 @@ theorem IsNondegenerate.exists_pos_forall_floerEnergyDensity_le_of_setLIntegral_
 
 /-- **A Floer cylinder of small energy in a closed manifold stays near a single orbit.** Let `ω`
 be a nondegenerate two-form on a compact boundaryless manifold `M`, `H` a `C²` Hamiltonian,
-`1`-periodic in time, all of whose `1`-periodic orbits are nondegenerate, and `J_t` almost complex
-structures; let `J_t` and the Hamiltonian vector fields `X_{H_t}` be `C²` in the charts of `M`. Let
-`e : M → F` be a `C¹` injective map with injective differential into a finite-dimensional normed
-space, such as a Whitney embedding, with the structures uniformly tame with respect to `e`:
-`c ‖d e v‖² ≤ ω(v, J_t v)` with `c > 0`.
+`1`-periodic in time, all of whose `1`-periodic orbits `x` are isolated at `t = 0`: no other
+`1`-periodic orbit starts close to `x 0`, as nondegenerate orbits are
+(`IsNondegenerate.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq`). Let `J_t`
+be almost complex structures, with `J_t` and the Hamiltonian vector fields `X_{H_t}` `C²` in the
+charts of `M`. Let `e : M → F` be a `C¹` injective map with injective differential into a
+finite-dimensional normed space, such as a Whitney embedding, with the structures uniformly tame
+with respect to `e`: `c ‖d e v‖² ≤ ω(v, J_t v)` with `c > 0`.
 
 Then for every `ε > 0` there are `δ > 0` and `η > 0` with the following property. Let `u` be `C³`
 on a window `(a, b) × ℝ` with `a + η ≤ b - η`, of period one in `t` there, solving the Floer
@@ -374,7 +377,7 @@ equation `∂_s u + J_t(u) (∂_t u - X_{H_t}(u)) = 0` there. If the energy of `
 `(a, b) × [0, 1]` is less than `δ`, then there is a `1`-periodic orbit `x` such that `e(u(s, t))`
 is within `ε` of `e(x(t))` for all `s ∈ [a + η, b - η]` and all `t`. -/
 theorem IsNondegenerate.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer
-    [CompactSpace M] [T2Space M] [I.Boundaryless] (hω : ω.IsNondegenerate)
+    [CompactSpace M] [I.Boundaryless] (hω : ω.IsNondegenerate)
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H)) (hHper : Periodic H 1)
     {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
@@ -384,9 +387,9 @@ theorem IsNondegenerate.exists_pos_forall_exists_mem_periodicSolutions_forall_di
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
     (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
-    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
-        (x 0))
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∃ η > 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄, a + η ≤ b - η →
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
@@ -403,12 +406,11 @@ theorem IsNondegenerate.exists_pos_forall_exists_mem_periodicSolutions_forall_di
     hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le (hH.of_le one_le_two) hHper he
   obtain ⟨δ₁, hδ₁, A, hA⟩ := hω.exists_pos_forall_floerEnergyDensity_le_of_setLIntegral_le hHper
     hJ hX (fun _ ↦ he.mdifferentiableAt one_ne_zero) he_inj hde hc hJc hB
-  -- Nondegenerate orbits are isolated, so necks with bounded derivative stay near one orbit.
+  -- The orbits are isolated, so necks with bounded derivative stay near one orbit.
   obtain ⟨δ₀, hδ₀, η, hη, hneck⟩ :=
     hω.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_of_isCompact
       (hH.of_le one_le_two) hHper he isCompact_univ he_inj.injOn (fun p _ ↦ hde p)
-      (fun x hx _ ↦ (hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq hH hx
-        (hnd x hx)).mono fun _ hp y hy _ ↦ hp y hy) hc (2 * (√(A / c) + max B 0)) hε
+      (fun x hx _ ↦ (hiso x hx).mono fun _ hp y hy _ ↦ hp y hy) hc (2 * (√(A / c) + max B 0)) hε
   refine ⟨min δ₁ δ₀, lt_min hδ₁ hδ₀, η + 1, by positivity,
     fun u a b hab hu hper hfl hE ↦ ?_⟩
   have hsub : Ioo (a + 1) (b - 1) ⊆ Ioo a b := Ioo_subset_Ioo (by linarith) (by linarith)

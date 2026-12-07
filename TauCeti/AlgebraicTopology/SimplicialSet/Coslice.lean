@@ -83,6 +83,8 @@ simplicial set on these edges.
   `SSet.slice.forall_hasLiftingProperty_restrictionMap_iff_of_isPushout` by passing to opposites.
   Hence `j` lifts against every relative slice map for `i` exactly when `i` lifts against every
   relative coslice map for `j` (`SSet.slice.forall_hasLiftingProperty_restrictionMap_iff`).
+* `SSet.coslice.forall_hasLiftingProperty_map_id_iff`: the map `i` lifts against
+  `X_{τ/} ⟶ S_{τ ≫ p/}` for every `τ : K ⟶ X` exactly when `K ⋆ i` lifts against `p`.
 
 ## References
 
@@ -608,6 +610,31 @@ theorem forall_hasLiftingProperty_restrictionMap_iff_of_isPushout (j : A ⟶ B) 
   refine ⟨fun H σ ↦ ?_, fun H τ ↦ (hasLiftingProperty_restrictionMap_iff_slice i j p τ).2 (H _)⟩
   rw [← opFunctor.map_preimage σ, ← hasLiftingProperty_restrictionMap_iff_slice]
   exact H _
+
+/-- **Lifting problems for maps of coslices are lifting problems along a join.** A map `i : A ⟶ B`
+lifts against `X_{τ/} ⟶ S_{τ ≫ p/}` for every diagram `τ : K ⟶ X` exactly when
+`K ⋆ i : K ⋆ A ⟶ K ⋆ B` lifts against `p : X ⟶ S`. -/
+theorem forall_hasLiftingProperty_map_id_iff (i : A ⟶ B) (p : X ⟶ S) :
+    (∀ τ : K ⟶ X, HasLiftingProperty i
+      (map (𝟙 K) p (Category.id_comp _) : coslice τ ⟶ coslice (τ ≫ p))) ↔
+      HasLiftingProperty (join.map (𝟙 K) i) p := by
+  refine ⟨fun H ↦ ⟨fun {t b} sq ↦ ?_⟩, fun H τ ↦ ⟨fun {a b} sq ↦ ?_⟩⟩
+  · have hb : join.inl K B ≫ b = (join.inl K A ≫ t) ≫ p := by
+      rw [Category.assoc, sq.w, join.inl_map_assoc, Category.id_comp]
+    have sq' : CommSq (homEquiv.symm ⟨t, rfl⟩) i
+        (map (𝟙 K) p (Category.id_comp _) : coslice (join.inl K A ≫ t) ⟶ _)
+        (homEquiv.symm ⟨b, hb⟩) :=
+      ⟨hom_ext (by simp [sq.w])⟩
+    have := H (join.inl K A ≫ t)
+    exact ⟨⟨⟨(homEquiv sq'.lift).val, by rw [← homEquiv_comp_coe, sq'.fac_left]; simp,
+      by simpa only [homEquiv_comp_map_coe, join.map_id, Category.id_comp, Equiv.apply_symm_apply]
+        using congrArg (fun F ↦ (homEquiv F).val) sq'.fac_right⟩⟩⟩
+  · have sq' : CommSq (homEquiv a).val (join.map (𝟙 K) i) p (homEquiv b).val :=
+      ⟨by simpa using congrArg (fun F ↦ (homEquiv F).val) sq.w⟩
+    refine ⟨⟨⟨homEquiv.symm ⟨sq'.lift, ?_⟩, hom_ext (by simp), hom_ext (by simp)⟩⟩⟩
+    calc join.inl K B ≫ sq'.lift = join.inl K A ≫ join.map (𝟙 K) i ≫ sq'.lift := by
+          rw [join.inl_map_assoc, Category.id_comp]
+      _ = τ := by rw [sq'.fac_left, (homEquiv a).property]
 
 end coslice
 

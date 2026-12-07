@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
+import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 
 /-!

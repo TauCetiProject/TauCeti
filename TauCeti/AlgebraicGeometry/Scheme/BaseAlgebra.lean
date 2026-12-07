@@ -26,6 +26,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
 * `Scheme.baseRingToFunctionField`: the canonical map from the base ring to the function field.
 * `Scheme.globalRationalFunctionsEquivFunctionField`: global rational functions as a module
   over the base ring.
+* `Scheme.germToFunctionField_baseRingToStructurePresheaf_app`: a scalar, seen as a section over a
+  nonempty open, has germ the scalar in the function field.
 * `Scheme.baseRingToStalk`: the canonical map from the base ring to a stalk.
 * `Scheme.fromSpecStalk_comp_over`: the spectrum of a stalk maps to `X` over the affine base.
 * `Scheme.fromSpecResidueField_comp_over`: the spectrum of a residue field maps to `X` over the
@@ -47,6 +49,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
   function-field algebra structures.
 * `Scheme.residueFieldBaseAlgebra_eq_compHom`: the base-ring algebra structure on a residue field
   is the one used by Mathlib's `Scheme.Hom.residueDegree_eq_finrank`.
+* `Scheme.residueDegree_over_eq_finrank`: the residue degree over a field is the dimension
+  for this algebra structure.
 * `Scheme.Hom.residueFieldAlgEquivOfIsOpenImmersion`: an affine open immersion over `Spec k`
   identifies the residue fields of `X` with those of the chart as `k`-algebras.
 * `Scheme.Hom.functionFieldAlgEquivOfIsOpenImmersion`: the function field of an integral scheme
@@ -163,6 +167,19 @@ instance residueFieldStalkAlgebra (x : X) :
 lemma algebraMap_functionField_eq_baseRingToFunctionField
     [IsIntegral X] : algebraMap k X.functionField = Scheme.baseRingToFunctionField k X :=
   rfl
+
+variable {k X} in
+/-- A scalar `r` of the base ring, seen as a section of the structure sheaf of an integral scheme
+over a nonempty open, has germ `r` in the function field. Not a simp lemma: simp already proves
+it by unfolding `Scheme.baseRingToStructurePresheaf_app` and `Scheme.baseRingToFunctionField_apply`.
+-/
+theorem germToFunctionField_baseRingToStructurePresheaf_app [IsIntegral X] (U : X.Opens)
+    [Nonempty U] (r : k) :
+    X.germToFunctionField U ((X.baseRingToStructurePresheaf k).app (Opposite.op U) r) =
+      algebraMap k X.functionField r := by
+  rw [algebraMap_functionField_eq_baseRingToFunctionField,
+    baseRingToFunctionField_eq_comp_appLE k X U, baseRingToStructurePresheaf_app_eq_appLE]
+  simp
 
 /-- The algebra map to a stalk is the canonical composite from the base ring. -/
 @[simp]
@@ -297,6 +314,14 @@ theorem specMap_comp_fromSpecStalk_genericPoint_comp_over
   (specMap_comp_fromSpecStalk_genericPoint_comp_over_iff k f).mpr hf
 
 end CommRing
+
+/-- The residue degree over a field is the dimension of the residue field equipped with
+the algebra structure of the scheme over that field. -/
+theorem residueDegree_over_eq_finrank {k : Type u} [Field k] (X : Scheme.{u})
+    [X.Over (Spec (.of k))] (x : X) :
+    (X ↘ Spec (.of k)).residueDegree x = Module.finrank k (X.residueField x) := by
+  rw [X.residueFieldBaseAlgebra_eq_compHom k x]
+  exact (X ↘ Spec (.of k)).residueDegree_eq_finrank x
 
 end AlgebraicGeometry.Scheme
 

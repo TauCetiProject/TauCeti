@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.DevelopingMap
 public import TauCeti.Analysis.SpecialFunctions.Complex.PolarCoord
+import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.GlobalActionAngle
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -39,10 +40,24 @@ So the fibration `T*B/Λ` admits no global action coordinates onto an open subse
 although its period forms are exact and its base is a convex rectangle. Injectivity of the
 developing map is a separate condition for global action–angle coordinates.
 
+In particular `T*B/Λ` has no global action–angle coordinates, for any period `p > 0` of the
+angles (`TauCeti.not_exists_injective_actionAngle_polarRectangle`), as for every torus bundle
+whose developing map is not injective
+(`TauCeti.CotangentBundle.LatticeQuotient.not_exists_injective_actionAngle_of_not_injective`). All
+the other conditions of Duistermaat's criterion hold: the period forms `2π d a_i` are exact, so
+the linear monodromy is trivial, and the zero section is a Lagrangian section. Indeed the
+action–angle chart with actions `a` is a symplectic local diffeomorphism which is injective on
+every fibre (`TauCeti.CotangentBundle.LatticeQuotient.isLocalDiffeomorph_actionAngleChart`,
+`TauCeti.CotangentBundle.LatticeQuotient.mpullback_actionAngleChart_symplecticForm`,
+`TauCeti.CotangentBundle.LatticeQuotient.injOn_actionAngleChart`): action–angle coordinates on
+`B × T²` exist, and only injectivity fails.
+
 ## References
 
 * J. J. Duistermaat, *On global action-angle coordinates*, Comm. Pure Appl. Math. 33 (1980),
   687–706.
+* R. Sjamaar, *Hans Duistermaat's contributions to Poisson geometry*, Bull. Braz. Math. Soc.
+  (N.S.) 42 (2011), 783–803, arXiv:1110.5627, pp. 6–10 (Duistermaat's criterion).
 -/
 
 public section
@@ -168,5 +183,34 @@ theorem not_injective_actionAngleChart_polarDevelopingMap :
       isLocalFrameOn_developingForm_polarDevelopingMap (2 * π) polarDevelopingMap) := by
   rw [CotangentBundle.LatticeQuotient.actionAngleChart_injective_iff]
   exact not_injective_polarDevelopingMap
+
+/-- **The polar rectangle has no global action–angle coordinates.** For every period `p > 0`,
+no injective local diffeomorphism `Φ` from the torus bundle `T*B/Λ` over `(1, 2) × (0, 3π)`,
+whose lattice `Λ` is spanned by the period forms `2π d a_i` of `polarDevelopingMap`, into
+`T*(ℝ/pℤ)²` pulls the canonical symplectic form back to the symplectic form of `T*B/Λ` and has
+actions `J ∘ π` for some `J : B → ℝ²`. Action–angle coordinates on `B × T²`, injective only on the
+fibres, do exist: the action–angle chart with actions `polarDevelopingMap`. -/
+theorem not_exists_injective_actionAngle_polarRectangle (p : ℝ) [Fact (0 < p)] :
+    ¬ ∃ (J : polarRectangle → Fin 2 → ℝ)
+      (Φ : CotangentBundle.LatticeQuotient
+          (CotangentBundle.developingForm (2 * π) polarDevelopingMap)
+          isLocalFrameOn_developingForm_polarDevelopingMap →
+        CotangentBundle (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) (Fin 2 → AddCircle p))
+      (hΦ : IsLocalDiffeomorph (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, (ℝ × ℝ) →L[ℝ] ℝ))
+        ((ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (Fin 2 → ℝ) →L[ℝ] ℝ)) ∞ Φ),
+      Injective Φ ∧
+        SmoothForm.mpullback Φ hΦ.contMDiff (CotangentBundle.symplecticForm
+            (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) (Fin 2 → AddCircle p)) =
+          CotangentBundle.LatticeQuotient.symplecticForm
+            isLocalFrameOn_developingForm_polarDevelopingMap
+            (CotangentBundle.isClosed_developingForm (2 * π) polarDevelopingMap) ∧
+        ∀ y, CotangentBundle.torusActions p (Φ y) =
+          J (CotangentBundle.LatticeQuotient.proj
+            isLocalFrameOn_developingForm_polarDevelopingMap y) :=
+  CotangentBundle.LatticeQuotient.not_exists_injective_actionAngle_of_not_injective
+    isLocalFrameOn_developingForm_polarDevelopingMap
+    (CotangentBundle.isClosed_developingForm (2 * π) polarDevelopingMap) two_pi_pos.ne'
+    (polarDevelopingMap.contMDiff.of_le (by simp))
+    (CotangentBundle.degreeOneEquiv_developingForm_apply _ _) not_injective_polarDevelopingMap p
 
 end TauCeti

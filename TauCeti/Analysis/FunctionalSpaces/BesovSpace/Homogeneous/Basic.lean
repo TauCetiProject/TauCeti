@@ -88,6 +88,8 @@ low-frequency blocks sum in `L^∞`
   elements carry their tempered distribution `toDistr` and weighted blocks `weightedBlocks`. The
   weighted blocks form a linear isometry `TauCeti.HomogeneousBesovSpace.weightedBlocksₗᵢ` into
   `ℓ^q(ℤ, Lᵖ)`, and `TauCeti.HomogeneousBesovSpace.block` is the block `Pⱼ u` as an `Lᵖ` function.
+* `TauCeti.HomogeneousBesovSpace.eNorm_eq_tsum_rpow`: for `q < ∞` the seminorm is the `ℓ^q` norm
+  of the weighted block norms in `[0, ∞]`.
 * `TauCeti.HomogeneousBesovSpace.tsum_eNorm_weightedBlocks`: for `q = 1` the seminorm is the sum
   of the weighted block norms.
 * `TauCeti.HomogeneousBesovSpace.block_eq_fourierMultiplierCLM`: the blocks of an `L²` element of
@@ -716,6 +718,20 @@ theorem norm_eq_tsum_rpow (hq : q ≠ ∞) (u : HomogeneousBesovSpace F φ s p q
   rw [← norm_weightedBlocks, lp.norm_eq_tsum_rpow
     (ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hq)]
   simp_rw [norm_weightedBlocks_apply]
+
+/-- For `q < ∞`, the homogeneous Besov seminorm is the `ℓ^q` norm of the weighted block norms, as
+an extended real number. -/
+theorem eNorm_eq_tsum_rpow (hq : q ≠ ∞) (u : HomogeneousBesovSpace F φ s p q) :
+    ‖u‖ₑ = (∑' j, ‖u.weightedBlocks j‖ₑ ^ q.toReal) ^ (1 / q.toReal) := by
+  have hq₀ : 0 < q.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hq
+  have hsum : Summable fun j ↦ ‖u.weightedBlocks j‖ ^ q.toReal :=
+    (memℓp_gen_iff hq₀).1 u.weightedBlocks.prop
+  rw [← ofReal_norm, ← norm_weightedBlocks, lp.norm_eq_tsum_rpow hq₀,
+    ← ENNReal.ofReal_rpow_of_nonneg (tsum_nonneg fun _ ↦ by positivity) (by positivity),
+    ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hsum]
+  congr 1
+  refine tsum_congr fun j ↦ ?_
+  rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hq₀.le, ofReal_norm]
 
 /-- For `q = 1`, the homogeneous Besov seminorm is the sum of the weighted block norms, as an
 extended real number. -/

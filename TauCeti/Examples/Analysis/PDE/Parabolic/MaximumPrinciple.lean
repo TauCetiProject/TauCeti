@@ -9,11 +9,11 @@ public import TauCeti.Analysis.PDE.MaximumPrinciple.Parabolic.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
-# The parabolic maximum principle on `e^{-t} sin x` and on `u = t`
+# The parabolic maximum principle on `e^{-t} sin x`, on `u = t` and on `t sin x`
 
 This file runs the weak maximum and minimum principles for the heat operator `∂ₜ - Δ`
 (`TauCeti.le_of_deriv_le_laplacian_le_parabolicBoundary`,
-`TauCeti.ge_of_laplacian_le_deriv_ge_parabolicBoundary`) on two explicit functions on the cylinder
+`TauCeti.ge_of_laplacian_le_deriv_ge_parabolicBoundary`) on three explicit functions on the cylinder
 `[0, T] × [0, π]`. Its parabolic boundary is the bottom `{0} × [0, π]` together with the lateral
 side `[0, T] × {0, π}`; the top `{T} × (0, π)` is not part of it.
 
@@ -30,6 +30,10 @@ side `[0, T] × {0, π}`; the top `{T} × (0, π)` is not part of it.
   `0` is attained on the bottom (`isMinOn_fst`). The maximum principle does not apply, and the
   maximum `T` of `u` is attained at every top point `(T, x)` (`isMaxOn_fst`), which for `T > 0`
   and `0 < x < π` is not on the parabolic boundary (`notMem_parabolicBoundary_of_mem_Ioo`).
+* **The subsolution hypothesis is needed.** For supersolutions the conclusion of the maximum
+  principle fails: `u(t, x) = t sin x` has `∂ₜu - Δu = (1 + t) sin x ≥ 0` on the cylinder and
+  vanishes on the parabolic boundary, but `u(T, π / 2) = T > 0`
+  (`not_forall_le_of_laplacian_le_deriv_le_parabolicBoundary`).
 
 ## References
 
@@ -142,5 +146,42 @@ theorem notMem_parabolicBoundary_of_mem_Ioo {T x : ℝ} (hT : 0 < T) (hx : x ∈
   · exact hT.ne' hT0
   · exact hx.1.ne' hx0
   · exact hx.2.ne hxπ
+
+/-! ### The subsolution hypothesis is needed -/
+
+/-- The weak maximum principle fails for supersolutions. For every `T > 0` there is a function `u`
+on the cylinder `[0, T] × [0, π]`, continuous there and smooth inside, with `Δu ≤ ∂ₜu` in the open
+cylinder and `u ≤ 0` on the parabolic boundary, but not `u ≤ 0` on the cylinder: the function
+`u(t, x) = t sin x` at the point `(T, π / 2)`. So the subsolution hypothesis of
+`TauCeti.le_of_deriv_le_laplacian_le_parabolicBoundary` cannot be replaced by the supersolution
+one. -/
+theorem not_forall_le_of_laplacian_le_deriv_le_parabolicBoundary {T : ℝ} (hT : 0 < T) :
+    ¬ ∀ u : ℝ → ℝ → ℝ, ContinuousOn (Function.uncurry u) (Icc 0 T ×ˢ Icc 0 π) →
+      (∀ ⦃t⦄, t ∈ Ioo 0 T → ∀ ⦃x⦄, x ∈ interior (Icc 0 π) → ContDiffAt ℝ 2 (u t) x) →
+      (∀ ⦃t⦄, t ∈ Ioo 0 T → ∀ ⦃x⦄, x ∈ interior (Icc 0 π) →
+        DifferentiableAt ℝ (fun s => u s x) t) →
+      (∀ ⦃t⦄, t ∈ Ioo 0 T → ∀ ⦃x⦄, x ∈ interior (Icc 0 π) →
+        Δ (u t) x ≤ deriv (fun s => u s x) t) →
+      (∀ ⦃x⦄, x ∈ Icc 0 π → u 0 x ≤ 0) →
+      (∀ ⦃t⦄, t ∈ Icc 0 T → ∀ ⦃x⦄, x ∈ frontier (Icc 0 π) → u t x ≤ 0) →
+      ∀ ⦃t⦄, t ∈ Icc 0 T → ∀ ⦃x⦄, x ∈ Icc 0 π → u t x ≤ 0 := by
+  intro h
+  have hle := h (fun t x => t * Real.sin x) (by fun_prop) (fun _ _ _ _ => by fun_prop)
+    (fun _ _ _ _ => by fun_prop)
+    (fun t ht x hx => by
+      rw [interior_Icc] at hx
+      have hs := Real.sin_pos_of_pos_of_lt_pi hx.1 hx.2
+      have hΔ : Δ (fun y => t * Real.sin y) x = -(t * Real.sin x) := by simp
+      rw [hΔ]
+      simp only [deriv_mul_const_field', deriv_id'', one_mul]
+      nlinarith [ht.1])
+    (fun _ _ => by simp)
+    (fun t _ x hx => by
+      rw [frontier_Icc_zero_pi] at hx
+      rcases hx with rfl | rfl <;> simp)
+    (show T ∈ Icc 0 T from ⟨hT.le, le_rfl⟩)
+    (show π / 2 ∈ Icc 0 π from ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩)
+  simp only [Real.sin_pi_div_two, mul_one] at hle
+  linarith
 
 end TauCeti.Examples.ParabolicMaximumPrinciple

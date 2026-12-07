@@ -208,12 +208,11 @@ private theorem index_floerSobolevOperator_comparisonHamiltonian
       ‖fderiv ℝ (ω.hamiltonianVectorField Hp) pp‖, le_max_right
         ‖fderiv ℝ (ω.hamiltonianVectorField Hm) pm‖ ‖fderiv ℝ (ω.hamiltonianVectorField Hp) pp‖]
   rw [index_floerSobolevOperator_eq_finrank_pointSpectralSubspace_sub_finrank hω
-    (contDiff_comparisonHamiltonian hHm hHp) (contDiff_smoothSegmentPath (n := 0) pm pp).continuous
+    (contDiff_comparisonHamiltonian hHm hHp) (continuous_smoothSegmentPath pm pp)
     (max_lt ham hap) haγ
     ((eventually_le_atBot 0).mono fun _ hs ↦ comparisonHamiltonian_of_nonpos hs)
     ((eventually_ge_atTop 1).mono fun _ hs ↦ comparisonHamiltonian_of_one_le hs)
-    (tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atBot pm pp).symm)
-    (tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atTop pm pp).symm)
+    (tendsto_smoothSegmentPath_atBot pm pp) (tendsto_smoothSegmentPath_atTop pm pp)
     (injective_fderiv_hamiltonianVectorField_of_isNondegenerateCriticalPoint hg hpm)
     (injective_fderiv_hamiltonianVectorField_of_isNondegenerateCriticalPoint hg hpp)]
   have hm := finrank_pointSpectralSubspace_add_morseIndex hg hpm

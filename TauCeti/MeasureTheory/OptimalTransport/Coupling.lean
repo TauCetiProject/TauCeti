@@ -689,28 +689,20 @@ along `y ↦ (x, y)`. Together with `TauCeti.isCoupling_map_prodMk` this says th
 has exactly one coupling with each probability target. -/
 theorem IsCoupling.eq_map_prodMk (hπ : IsCoupling π (Measure.dirac x) ν) :
     π = ν.map (Prod.mk x) := by
-  let _ : IsFiniteMeasure π := hπ.isFiniteMeasure
-  apply ext_of_generate_finite _ generateFrom_prod.symm isPiSystem_prod
-  · rintro _ ⟨s, hs, t, ht, rfl⟩
-    rw [Measure.map_apply measurable_prodMk_left (hs.prod ht)]
-    by_cases hxs : x ∈ s
-    · rw [mk_preimage_prod_right hxs]
-      calc
-        π (s ×ˢ t) = π (univ ×ˢ t) := by
-          apply measure_eq_measure_of_null_sdiff
-            (Set.prod_mono (subset_univ s) Subset.rfl)
-          apply measure_mono_null (t := sᶜ ×ˢ (univ : Set Y))
-          · intro z hz
-            exact ⟨fun hzs ↦ hz.2 ⟨hzs, hz.1.2⟩, mem_univ z.2⟩
-          · rw [hπ.measure_prod_univ hs.compl, Measure.dirac_apply' x hs.compl]
-            simp [hxs]
-        _ = ν t := hπ.measure_univ_prod ht
-    · rw [mk_preimage_prod_right_eq_empty hxs, measure_empty]
-      apply measure_mono_null (Set.prod_mono Subset.rfl (subset_univ t))
-      rw [hπ.measure_prod_univ hs, Measure.dirac_apply' x hs]
-      simp [hxs]
-  · rw [Measure.map_apply measurable_prodMk_left MeasurableSet.univ, preimage_univ,
-      ← hπ.measure_univ_right]
+  have := hπ.isProbabilityMeasure_right
+  rw [← Measure.dirac_prod]
+  refine (Measure.prod_eq fun s t hs ht ↦ ?_).symm
+  rw [Set.prod_eq]
+  by_cases hxs : x ∈ s
+  · rw [Measure.dirac_apply_of_mem hxs, one_mul,
+      Measure.measure_inter_eq_of_ae
+        (hπ.measurePreserving_fst.quasiMeasurePreserving.ae ((ae_dirac_iff hs).2 hxs)),
+      ← Measure.snd_apply ht, hπ.snd_eq]
+  · have hs₀ : Measure.dirac x s = 0 := by
+      rw [Measure.dirac_apply' x hs, indicator_of_notMem hxs]
+    rw [hs₀, zero_mul]
+    exact measure_inter_null_of_null_left _
+      (by rwa [← hπ.fst_eq, Measure.fst_apply hs] at hs₀)
 
 /-- For a cost function almost everywhere strongly measurable under a coupling with a Dirac
 first marginal, the extended Lᵖ cost is the cost of the slice under the second marginal. -/

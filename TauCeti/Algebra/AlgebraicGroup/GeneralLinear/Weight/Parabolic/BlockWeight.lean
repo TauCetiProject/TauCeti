@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.TitsSystem
 import Mathlib.Data.Fintype.Fin
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PrefixCount
 
 import all TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.TitsSystem
 
@@ -38,7 +38,7 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 * `standardWeightParabolicOrderEmbedding`: labels embed into the defining Hopf ideals with
   the ideal order reversed.
 * `weightParabolicSimple_standardWeight` and
-  `simpleRep_mem_weightParabolicSimple_standardWeight_iff`: the selected simple reflections
+  `glTitsSystemSimple_mem_weightParabolicSimple_standardWeight_iff`: the selected simple reflections
   are precisely the adjacent transpositions indexed by the label.
 
 ## References
@@ -260,14 +260,14 @@ theorem weightParabolicSimple_standardWeight (J : Finset (Fin n)) :
 /-- Under the standard adjacent-transposition indexing, the `i`-th simple reflection is
 selected exactly when `i ∈ J`. -/
 @[simp]
-theorem simpleRep_mem_weightParabolicSimple_standardWeight_iff (J : Finset (Fin n)) (i : Fin n) :
-    (⟨QuotientGroup.mk (glTitsSystemSimpleRep k n i),
-      by rw [glTitsSystem_simple]; exact ⟨i, rfl⟩⟩ : (glTitsSystem k n).simple) ∈
-      weightParabolicSimple k (standardWeight J) ↔ i ∈ J := by
+theorem glTitsSystemSimple_mem_weightParabolicSimple_standardWeight_iff (J : Finset (Fin n))
+    (i : Fin n) :
+    glTitsSystemSimple k n i ∈ weightParabolicSimple k (standardWeight J) ↔ i ∈ J := by
   constructor
   · intro h
     have hcell := (mem_weightParabolicSimple_iff k (standardWeight J)
       (standardWeight_antitone J) _).mp h
+    rw [coe_glTitsSystemSimple] at hcell
     have hrep : (glTitsSystemSimpleRep k n i : GL (Fin (n + 1)) k) ∈
         (glTitsSystem k n).bruhatCell (QuotientGroup.mk (glTitsSystemSimpleRep k n i)) := by
       rw [TitsSystem.bruhatCell_mk]
@@ -278,7 +278,8 @@ theorem simpleRep_mem_weightParabolicSimple_standardWeight_iff (J : Finset (Fin 
       standardWeight_castSucc_eq_succ_iff] at hm
     exact hm
   · intro hi
-    exact ⟨i, (standardWeight_castSucc_eq_succ_iff J i).mpr hi, rfl⟩
+    exact ⟨i, (standardWeight_castSucc_eq_succ_iff J i).mpr hi,
+      coe_glTitsSystemSimple k n i⟩
 
 end Field
 

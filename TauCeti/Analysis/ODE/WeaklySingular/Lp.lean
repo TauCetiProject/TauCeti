@@ -61,7 +61,13 @@ A solution then exists as soon as `4 C K ‖D U‖_q < 1`, where `K = TauCeti.du
   `TauCeti.eLpNorm_clm_integral_clm_apply_bilin_le`: convergence of the bilinear Duhamel integral,
   and its estimate in `L^q`.
 * `TauCeti.ae_eq_of_ae_eq_add_integral_clm_apply_bilin`: uniqueness.
+* `TauCeti.eLpNorm_clm_sub_le_of_ae_eq_add_integral_clm_apply_bilin`: the difference of two
+  solutions is bounded by the difference of their free terms, when the solutions are small.
 * `TauCeti.exists_memLp_eq_add_integral_clm_apply_bilin`: existence if `D U` is small.
+* `TauCeti.eLpNorm_clm_le_two_mul_of_ae_eq_add_integral_clm_apply_bilin`: every solution then has
+  `‖D u‖_q ≤ 2 ‖D U‖_q`.
+* `TauCeti.eLpNorm_sub_le_of_ae_eq_add_integral_clm_apply_bilin`: Lipschitz dependence of the
+  solution on a small free term.
 * `TauCeti.exists_pos_memLp_eq_add_integral_clm_apply_bilin`: existence on a short interval.
 
 ## References
@@ -313,13 +319,14 @@ section Bilinear
 variable {V₁ V₂ W : Type*} [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [NormedAddCommGroup V₂]
   [NormedSpace ℝ V₂] [NormedAddCommGroup W] [NormedSpace ℝ W] {P₁ : X →L[ℝ] V₁} {P₂ : X →L[ℝ] V₂}
 
-/-- **Convergence of a bilinear Duhamel integral in `L^q`.** Let `2 < q` and let `P₁`, `P₂` be
-continuous linear maps with `‖S t (B x y)‖ ≤ C t ^ (-(1 - 1 / q)) ‖P₁ x‖ ‖P₂ y‖` for `t > 0`. For
-`u, v ∈ L^q(0, T)` the integral `∫ s in 0..t, S (t - s) (B (u s) (v s))` converges for almost
-every `t ∈ (0, T)`. -/
-theorem ae_intervalIntegrable_clm_apply_bilin (hq : 2 < q)
+/-- **Convergence of a bilinear Duhamel integral in `L^q`.** Let `2 < q`, let `S` take values in
+the operators from `Y` to any normed space, and let `P₁`, `P₂` be continuous linear maps with
+`‖S t (B x y)‖ ≤ C t ^ (-(1 - 1 / q)) ‖P₁ x‖ ‖P₂ y‖` for `t ∈ (0, T)`. For `u, v ∈ L^q(0, T)` the
+integral `∫ s in 0..t, S (t - s) (B (u s) (v s))` converges for almost every `t ∈ (0, T)`. -/
+theorem ae_intervalIntegrable_clm_apply_bilin {S : ℝ → Y →L[ℝ] W} (hq : 2 < q)
     (hS : ∀ y, ContinuousOn (S · y) (Ioi 0))
-    (h : ∀ t, 0 < t → ∀ x y, ‖S t (B x y)‖ ≤ C * t ^ (-(1 - (q : ℝ)⁻¹)) * (‖P₁ x‖ * ‖P₂ y‖))
+    (h : ∀ t ∈ Ioo 0 T, ∀ x y,
+      ‖S t (B x y)‖ ≤ C * t ^ (-(1 - (q : ℝ)⁻¹)) * (‖P₁ x‖ * ‖P₂ y‖))
     (hu : MemLp u q (volume.restrict (Ioo 0 T))) (hv : MemLp v q (volume.restrict (Ioo 0 T))) :
     ∀ᵐ t ∂volume.restrict (Ioo 0 T),
       IntervalIntegrable (fun s ↦ S (t - s) (B (u s) (v s))) volume 0 t := by
@@ -336,7 +343,8 @@ theorem ae_intervalIntegrable_clm_apply_bilin (hq : 2 < q)
   refine ⟨aestronglyMeasurable_clm_apply_sub hS
     (B.aestronglyMeasurable_comp₂ (hu.aestronglyMeasurable.mono_measure hμ)
       (hv.aestronglyMeasurable.mono_measure hμ)), ?_⟩
-  exact (setLIntegral_enorm_le_of_norm_le fun s hs ↦ h _ (sub_pos.2 hs.2) _ _).trans_lt
+  exact (setLIntegral_enorm_le_of_norm_le fun s hs ↦
+    h _ ⟨sub_pos.2 hs.2, by linarith [hs.1, htT.2]⟩ _ _).trans_lt
     (ENNReal.mul_lt_top ENNReal.coe_lt_top ht)
 
 /-- **The bilinear estimate in `L^q`.** Let `2 < q` and let `P`, `P₁`, `P₂` be continuous linear
@@ -418,7 +426,7 @@ theorem ae_eq_of_ae_eq_add_integral_clm_apply_bilin (hq : 2 < q)
     sub_eq_zero.1 ht
   have hint {x y : ℝ → X} (hx : MemLp x q (volume.restrict (Ioo 0 T)))
       (hy : MemLp y q (volume.restrict (Ioo 0 T))) := ae_intervalIntegrable_clm_apply_bilin
-    (P₁ := .id ℝ X) (P₂ := .id ℝ X) hq hS hSB hx hy
+    (P₁ := .id ℝ X) (P₂ := .id ℝ X) hq hS (fun t ht ↦ hSB t ht.1) hx hy
   filter_upwards [hu_eq, hv_eq, hint hu hu, hint hv hv, ae_restrict_mem measurableSet_Ioo]
     with t hut hvt huu hvv ht
   -- `B u u - B v v = B u (u - v) + B (u - v) v`.
@@ -436,6 +444,84 @@ theorem ae_eq_of_ae_eq_add_integral_clm_apply_bilin (hq : 2 < q)
         C * (t - s) ^ (-(1 - (q : ℝ)⁻¹)) * (‖u s - v s‖ * ‖v s‖) :=
       (norm_add_le _ _).trans (add_le_add (hSB _ hts _ _) (hSB _ hts _ _))
     _ = _ := by ring
+
+/-- **Lipschitz dependence for quadratic Duhamel equations in `L^q`.** Let `2 < q`, let
+`‖S t (B x y)‖ ≤ C t ^ (-(1 - 1 / q)) ‖D x‖ ‖y‖` for `t > 0`, and let `P` be a continuous linear
+map for which `‖P (S t (B x y))‖` is bounded both by `C t ^ (-(1 - 1 / q)) ‖D x‖ ‖P y‖` and by
+`C t ^ (-(1 - 1 / q)) ‖P x‖ ‖D y‖`. Let `u, v ∈ L^q(0, T)` satisfy
+`u t = U t + ∫ s in 0..t, S (t - s) (B (u s) (u s))` and the same equation with free term `V`, for
+almost every `t ∈ (0, T)`. If `κ = K C (‖D u‖_q + ‖D v‖_q) < 1`, where
+`K = TauCeti.duhamelConst q`, then `‖P (u - v)‖_q ≤ (1 - κ)⁻¹ ‖P (U - V)‖_q`.
+
+For `P = D` both bounds on `P` follow from a bound on `D (S t (B x y))` by `‖D x‖ ‖D y‖`, and for
+`P = id` they are the bounds on `S t (B x y)` by `‖D x‖ ‖y‖` and by `‖x‖ ‖D y‖`. -/
+theorem eLpNorm_clm_sub_le_of_ae_eq_add_integral_clm_apply_bilin {W : Type*}
+    [NormedAddCommGroup W] [NormedSpace ℝ W] {V : ℝ → X} (hq : 2 < q)
+    (hS : ∀ y, ContinuousOn (S · y) (Ioi 0))
+    (hl : ∀ t, 0 < t → ∀ x y, ‖S t (B x y)‖ ≤ C * t ^ (-(1 - (q : ℝ)⁻¹)) * (‖D x‖ * ‖y‖))
+    (P : X →L[ℝ] W)
+    (hPl : ∀ t, 0 < t → ∀ x y,
+      ‖P (S t (B x y))‖ ≤ C * t ^ (-(1 - (q : ℝ)⁻¹)) * (‖D x‖ * ‖P y‖))
+    (hPr : ∀ t, 0 < t → ∀ x y,
+      ‖P (S t (B x y))‖ ≤ C * t ^ (-(1 - (q : ℝ)⁻¹)) * (‖P x‖ * ‖D y‖))
+    (hu : MemLp u q (volume.restrict (Ioo 0 T))) (hv : MemLp v q (volume.restrict (Ioo 0 T)))
+    (hu_eq : ∀ᵐ t ∂volume.restrict (Ioo 0 T),
+      u t = U t + ∫ s in 0..t, S (t - s) (B (u s) (u s)))
+    (hv_eq : ∀ᵐ t ∂volume.restrict (Ioo 0 T),
+      v t = V t + ∫ s in 0..t, S (t - s) (B (v s) (v s)))
+    (hsmall : duhamelConst q * C * (eLpNorm (fun t ↦ D (u t)) q (volume.restrict (Ioo 0 T)) +
+      eLpNorm (fun t ↦ D (v t)) q (volume.restrict (Ioo 0 T))) < 1) :
+    eLpNorm (fun t ↦ P (u t - v t)) q (volume.restrict (Ioo 0 T)) ≤
+      (1 - duhamelConst q * C * (eLpNorm (fun t ↦ D (u t)) q (volume.restrict (Ioo 0 T)) +
+        eLpNorm (fun t ↦ D (v t)) q (volume.restrict (Ioo 0 T))))⁻¹ *
+        eLpNorm (fun t ↦ P (U t - V t)) q (volume.restrict (Ioo 0 T)) := by
+  have hw : MemLp (fun t ↦ u t - v t) q (volume.restrict (Ioo 0 T)) := hu.sub hv
+  have h₁ := eLpNorm_clm_integral_clm_apply_bilin_le hq hS P hPl hu.aestronglyMeasurable
+    hw.aestronglyMeasurable
+  have h₂ := eLpNorm_clm_integral_clm_apply_bilin_le hq hS P hPr hw.aestronglyMeasurable
+    hv.aestronglyMeasurable
+  set μ := volume.restrict (Ioo 0 T)
+  set κ := duhamelConst q * C * (eLpNorm (fun t ↦ D (u t)) q μ + eLpNorm (fun t ↦ D (v t)) q μ)
+  have hint {x y : ℝ → X} (hx : MemLp x q μ) (hy : MemLp y q μ) :=
+    ae_intervalIntegrable_clm_apply_bilin (P₂ := .id ℝ X) hq hS (fun t ht ↦ hl t ht.1) hx hy
+  -- `u - v = (U - V) + ∫ S (B u (u - v)) + ∫ S (B (u - v) v)`, since `B` is bilinear.
+  have hdiff : (fun t ↦ P (u t - v t)) =ᵐ[μ] fun t ↦ P (U t - V t) +
+      (P (∫ s in 0..t, S (t - s) (B (u s) (u s - v s))) +
+        P (∫ s in 0..t, S (t - s) (B (u s - v s) (v s)))) := by
+    filter_upwards [hu_eq, hv_eq, hint hu hu, hint hv hv, hint hu hw, hint hw hv]
+      with t hut hvt huu hvv huw hwv
+    have hsplit : (∫ s in 0..t, S (t - s) (B (u s) (u s))) -
+        ∫ s in 0..t, S (t - s) (B (v s) (v s)) =
+          (∫ s in 0..t, S (t - s) (B (u s) (u s - v s))) +
+            ∫ s in 0..t, S (t - s) (B (u s - v s) (v s)) := by
+      rw [← intervalIntegral.integral_sub huu hvv, ← intervalIntegral.integral_add huw hwv]
+      refine intervalIntegral.integral_congr fun s _ ↦ ?_
+      simp only [map_sub, sub_apply]
+      abel
+    rw [← map_add, ← map_add, ← hsplit, hut, hvt]
+    congr 1
+    abel
+  have hle : eLpNorm (fun t ↦ P (u t - v t)) q μ ≤ eLpNorm (fun t ↦ P (U t - V t)) q μ +
+      κ * eLpNorm (fun t ↦ P (u t - v t)) q μ := by
+    have hq₁ : (1 : ℝ≥0∞) ≤ q := by exact_mod_cast (one_lt_two.trans hq).le
+    refine (eLpNorm_congr_ae hdiff).trans_le ((eLpNorm_add_le' q).trans ?_)
+    rw [ENNReal.LpAddConst_of_one_le hq₁, one_mul]
+    gcongr
+    refine (eLpNorm_add_le' q).trans ?_
+    rw [ENNReal.LpAddConst_of_one_le hq₁, one_mul]
+    calc _ ≤ duhamelConst q * C * (eLpNorm (fun t ↦ D (u t)) q μ *
+          eLpNorm (fun t ↦ P (u t - v t)) q μ) + duhamelConst q * C *
+            (eLpNorm (fun t ↦ P (u t - v t)) q μ * eLpNorm (fun t ↦ D (v t)) q μ) :=
+          add_le_add h₁ h₂
+      _ = _ := by ring
+  -- The inequality `a ≤ b + κ a` with `a < ∞` and `κ < 1` gives `a ≤ (1 - κ)⁻¹ b`.
+  have ha : eLpNorm (fun t ↦ P (u t - v t)) q μ ≠ ∞ := (P.comp_memLp' hw).eLpNorm_ne_top
+  have hκ : 1 - κ ≠ 0 := (tsub_pos_of_lt hsmall).ne'
+  have hκ' : 1 - κ ≠ ∞ := ENNReal.sub_ne_top ENNReal.one_ne_top
+  refine (ENNReal.inv_mul_cancel_left hκ hκ').symm.trans_le ?_
+  gcongr
+  rw [ENNReal.sub_mul fun _ _ ↦ ha, one_mul]
+  exact tsub_le_iff_right.2 hle
 
 /-! ### Existence -/
 
@@ -475,8 +561,8 @@ private theorem exists_duhamel_bilin_Lp (T : ℝ) [Fact (1 ≤ (q : ℝ≥0∞))
         fun t ↦ ∫ s in 0..t, S (t - s) (B (w s) (z s)) := by
   set μ := volume.restrict (Ioo 0 T)
   have hmem (w z : Lp X q μ) := memLp_integral_clm_apply_bilin hq hS hl (Lp.memLp w) (Lp.memLp z)
-  have hint (w z : Lp X q μ) := ae_intervalIntegrable_clm_apply_bilin (P₂ := .id ℝ X) hq hS hl
-    (Lp.memLp w) (Lp.memLp z)
+  have hint (w z : Lp X q μ) := ae_intervalIntegrable_clm_apply_bilin (P₂ := .id ℝ X) hq hS
+    (fun t ht ↦ hl t ht.1) (Lp.memLp w) (Lp.memLp z)
   -- Linearity in each argument holds for the integrands, hence for the integrals.
   have hlin {w z w₁ z₁ w₂ z₂ : Lp X q μ} (a b : ℝ)
       (h : ∀ᵐ s ∂μ, B (w s) (z s) = a • B (w₁ s) (z₁ s) + b • B (w₂ s) (z₂ s)) :
@@ -567,6 +653,78 @@ theorem exists_memLp_eq_add_integral_clm_apply_bilin
   · filter_upwards [hQ w w, hU.coeFn_toLp, Lp.coeFn_add (hU.toLp U) (Q w w)] with t h₁ h₂ h₃
     rw [hw, Pi.add_apply, h₁, h₂] at h₃
     exact h₃
+
+/-- **The a priori bound for small free terms.** Under the hypotheses of
+`TauCeti.exists_memLp_eq_add_integral_clm_apply_bilin`, every solution `u ∈ L^q(0, T)` of
+`u t = U t + ∫ s in 0..t, S (t - s) (B (u s) (u s))` with `4 K C ‖D U‖_q < 1`, where
+`K = TauCeti.duhamelConst q`, satisfies `‖D u‖_q ≤ 2 ‖D U‖_q`: it is the solution constructed
+there, by uniqueness. -/
+theorem eLpNorm_clm_le_two_mul_of_ae_eq_add_integral_clm_apply_bilin
+    (hU : MemLp U q (volume.restrict (Ioo 0 T)))
+    (hsmall : 4 * duhamelConst q * C *
+      eLpNorm (fun t ↦ D (U t)) q (volume.restrict (Ioo 0 T)) < 1)
+    (hu : MemLp u q (volume.restrict (Ioo 0 T)))
+    (hu_eq : ∀ᵐ t ∂volume.restrict (Ioo 0 T),
+      u t = U t + ∫ s in 0..t, S (t - s) (B (u s) (u s))) :
+    eLpNorm (fun t ↦ D (u t)) q (volume.restrict (Ioo 0 T)) ≤
+      2 * eLpNorm (fun t ↦ D (U t)) q (volume.restrict (Ioo 0 T)) := by
+  obtain ⟨w, hw, hwD, -, hw_eq⟩ :=
+    exists_memLp_eq_add_integral_clm_apply_bilin hq hS hl hr hD hU hsmall
+  -- The bound `‖D x‖ ≤ ‖D‖ ‖x‖` turns the hypothesis `hl` into the bound needed for uniqueness.
+  have hSB (t : ℝ) (ht : 0 < t) (x y : X) :
+      ‖S t (B x y)‖ ≤ ((C * ‖D‖₊ : ℝ≥0) : ℝ) * t ^ (-(1 - (q : ℝ)⁻¹)) * (‖x‖ * ‖y‖) := by
+    have hx := D.le_opNorm x
+    calc ‖S t (B x y)‖ ≤ C * t ^ (-(1 - (q : ℝ)⁻¹)) * ‖y‖ * ‖D x‖ :=
+          (hl t ht x y).trans_eq (by ring)
+      _ ≤ C * t ^ (-(1 - (q : ℝ)⁻¹)) * ‖y‖ * (‖D‖ * ‖x‖) := by gcongr
+      _ = _ := by rw [NNReal.coe_mul, coe_nnNorm]; ring
+  have huw := ae_eq_of_ae_eq_add_integral_clm_apply_bilin hq hS hSB hu hw hu_eq hw_eq
+  exact (eLpNorm_congr_ae (huw.mono fun t (ht : u t = w t) ↦ congrArg D ht)).trans_le hwD
+
+/-- **Lipschitz dependence on the free term for quadratic Duhamel equations in `L^q`.** Under the
+hypotheses of `TauCeti.exists_memLp_eq_add_integral_clm_apply_bilin`, let `U, V ∈ L^q(0, T)` with
+`4 K C ‖D U‖_q ≤ ρ` and `4 K C ‖D V‖_q ≤ ρ` for some `ρ < 1`, where `K = TauCeti.duhamelConst q`.
+Then any solutions `u, v ∈ L^q(0, T)` of `u t = U t + ∫ s in 0..t, S (t - s) (B (u s) (u s))` and
+of the same equation with free term `V` satisfy `‖D (u - v)‖_q ≤ (1 - ρ)⁻¹ ‖D (U - V)‖_q` and
+`‖u - v‖_q ≤ (1 - ρ)⁻¹ ‖U - V‖_q`. -/
+theorem eLpNorm_sub_le_of_ae_eq_add_integral_clm_apply_bilin {V : ℝ → X} {ρ : ℝ≥0∞} (hρ : ρ < 1)
+    (hU : MemLp U q (volume.restrict (Ioo 0 T))) (hV : MemLp V q (volume.restrict (Ioo 0 T)))
+    (hUs : 4 * duhamelConst q * C * eLpNorm (fun t ↦ D (U t)) q (volume.restrict (Ioo 0 T)) ≤ ρ)
+    (hVs : 4 * duhamelConst q * C * eLpNorm (fun t ↦ D (V t)) q (volume.restrict (Ioo 0 T)) ≤ ρ)
+    (hu : MemLp u q (volume.restrict (Ioo 0 T))) (hv : MemLp v q (volume.restrict (Ioo 0 T)))
+    (hu_eq : ∀ᵐ t ∂volume.restrict (Ioo 0 T),
+      u t = U t + ∫ s in 0..t, S (t - s) (B (u s) (u s)))
+    (hv_eq : ∀ᵐ t ∂volume.restrict (Ioo 0 T),
+      v t = V t + ∫ s in 0..t, S (t - s) (B (v s) (v s))) :
+    eLpNorm (fun t ↦ D (u t - v t)) q (volume.restrict (Ioo 0 T)) ≤
+        (1 - ρ)⁻¹ * eLpNorm (fun t ↦ D (U t - V t)) q (volume.restrict (Ioo 0 T)) ∧
+      eLpNorm (fun t ↦ u t - v t) q (volume.restrict (Ioo 0 T)) ≤
+        (1 - ρ)⁻¹ * eLpNorm (fun t ↦ U t - V t) q (volume.restrict (Ioo 0 T)) := by
+  set μ := volume.restrict (Ioo 0 T)
+  have hDu := eLpNorm_clm_le_two_mul_of_ae_eq_add_integral_clm_apply_bilin hq hS hl hr hD hU
+    (hUs.trans_lt hρ) hu hu_eq
+  have hDv := eLpNorm_clm_le_two_mul_of_ae_eq_add_integral_clm_apply_bilin hq hS hl hr hD hV
+    (hVs.trans_lt hρ) hv hv_eq
+  -- `K C ‖D u‖_q ≤ 2 K C ‖D U‖_q ≤ ρ / 2`, and likewise for `v`.
+  have hhalf {w W : ℝ → X} (hw : eLpNorm (fun t ↦ D (w t)) q μ ≤ 2 * eLpNorm (fun t ↦ D (W t)) q μ)
+      (hW : 4 * duhamelConst q * C * eLpNorm (fun t ↦ D (W t)) q μ ≤ ρ) :
+      duhamelConst q * C * eLpNorm (fun t ↦ D (w t)) q μ ≤ ρ / 2 := by
+    rw [ENNReal.le_div_iff_mul_le (Or.inl two_ne_zero) (Or.inl ENNReal.ofNat_ne_top)]
+    calc _ ≤ duhamelConst q * C * (2 * eLpNorm (fun t ↦ D (W t)) q μ) * 2 := by gcongr
+      _ = 4 * duhamelConst q * C * eLpNorm (fun t ↦ D (W t)) q μ := by ring
+      _ ≤ ρ := hW
+  have hκ : duhamelConst q * C * (eLpNorm (fun t ↦ D (u t)) q μ +
+      eLpNorm (fun t ↦ D (v t)) q μ) ≤ ρ := by
+    rw [mul_add, ← ENNReal.add_halves ρ]
+    exact add_le_add (hhalf hDu hUs) (hhalf hDv hVs)
+  have hκ' := hκ.trans_lt hρ
+  refine ⟨(eLpNorm_clm_sub_le_of_ae_eq_add_integral_clm_apply_bilin hq hS hl D hD hD hu hv hu_eq
+    hv_eq hκ').trans (by gcongr), ?_⟩
+  have h := eLpNorm_clm_sub_le_of_ae_eq_add_integral_clm_apply_bilin hq hS hl (.id ℝ X)
+    (by simpa only [ContinuousLinearMap.id_apply] using hl)
+    (by simpa only [ContinuousLinearMap.id_apply] using hr) hu hv hu_eq hv_eq hκ'
+  simp only [ContinuousLinearMap.id_apply] at h
+  exact h.trans (by gcongr)
 
 /-- **Local existence for quadratic Duhamel equations in `L^q`.** Under the hypotheses of
 `TauCeti.exists_memLp_eq_add_integral_clm_apply_bilin` on `S`, `B` and `D`, for every

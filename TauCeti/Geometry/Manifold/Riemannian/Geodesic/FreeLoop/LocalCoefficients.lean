@@ -33,9 +33,9 @@ loop of loops, such as the rotation of a loop, need not be seen at the base poin
 It is the compact-approximation criterion with local coefficients for a coherent approximation,
 `TauCeti.LocalCoefficientSystem.isColimitWhiskerOverTwistedHomologyCoconeOfIsCoherentCompactApprox`:
 the broken geodesics approximate the free loop space coherently on compact sets
-(`TauCeti.Manifold.isCoherentCompactApprox_cyclicDistanceCutCocone`), and so do their restrictions
-over `S` (`TauCeti.Manifold.isCoherentCompactApprox_restrictPreimage_cyclicDistanceCutCocone`),
-both from `TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Coherence`.
+(`TauCeti.Manifold.isCoherentCompactApprox_cyclicDistanceCutCocone`, from
+`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Coherence`), and so do their restrictions
+over `S` (`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.restrictPreimage`).
 
 ## Main results
 
@@ -119,7 +119,7 @@ def isColimitWhiskerOverTwistedHomologyRestrictPreimageCyclicDistanceCutCocone {
         ((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).ι.app
         ((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).w)) :=
   LocalCoefficientSystem.isColimitWhiskerOverTwistedHomologyCoconeOfIsCoherentCompactApprox _ L
-    (isCoherentCompactApprox_restrictPreimage_cyclicDistanceCutCocone hr hS hpos hlt hδ) k
+    ((isCoherentCompactApprox_cyclicDistanceCutCocone hr hpos hlt hδ).restrictPreimage hS) k
 
 end Component
 

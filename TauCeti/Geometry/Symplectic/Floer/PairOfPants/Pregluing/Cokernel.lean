@@ -144,9 +144,8 @@ theorem eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_
   -- are those of the end.
   have hR₁ (ζ : ℝ × ℝ) (hζ : max R₁ 1 ≤ ζ.1) : R₁ ≤ ζ.1 := (le_max_left _ _).trans hζ
   have hu₂ (ζ : ℝ × ℝ) (hζ : max R₁ 1 ≤ ζ.1) : ContDiffAt ℝ 2 u (positiveEndChart q ζ) :=
-    (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
-      (positiveEndChart_mem_thricePuncturedSphereReal
-        (zero_lt_one.trans_le ((le_max_right _ _).trans hζ))))).of_le (by norm_num)
+    (contDiffAt_positiveEndChart_of_contDiffOn hu
+      (zero_lt_one.trans_le ((le_max_right _ _).trans hζ))).of_le (by norm_num)
   -- The uniform injectivity estimate of the formal adjoint along `w_R`.
   have hunif :=
     eventually_sum_setIntegral_add_setIntegral_le_floerLinearizationAdjoint_preglueEnd_of_estimates

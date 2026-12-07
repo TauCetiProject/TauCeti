@@ -27,6 +27,8 @@ over each complex embedding of `F`. This is the fibre count behind sums over the
 ## Main results
 
 * `NumberField.ComplexEmbedding.natCard_extension`: there are `finrank F E` of them.
+* `NumberField.ComplexEmbedding.natCard_comp_algebraMap_eq`: the same count, phrased with the
+  complex embeddings of `E` whose restriction to `F` is `σ`.
 * `NumberField.ComplexEmbedding.card_filter_comp_algebraMap_eq`: the same count for an extension
   `E` that is a number field, phrased with the finite set of all complex embeddings of `E`.
 * `NumberField.ComplexEmbedding.sum_comp_algebraMap`: summing a function of the restriction to `F`
@@ -80,6 +82,13 @@ theorem natCard_extension [FiniteDimensional F E] :
   have : IsAlgClosed (Codomain σ) := Complex.isAlgClosed
   rw [Nat.card_congr (Extension.equivAlgHom E σ),
     AlgHom.natCard_of_splits F E _ fun _ ↦ IsAlgClosed.splits _]
+
+/-- A finite extension `E/F` has exactly `[E : F]` complex embeddings whose restriction to `F` is
+a given complex embedding `σ`. -/
+theorem natCard_comp_algebraMap_eq [FiniteDimensional F E] :
+    Nat.card {τ : E →+* ℂ // τ.comp (algebraMap F E) = σ} = finrank F E :=
+  (Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ liesOver_iff)).symm.trans
+    (natCard_extension E σ)
 
 variable {E} [NumberField E]
 

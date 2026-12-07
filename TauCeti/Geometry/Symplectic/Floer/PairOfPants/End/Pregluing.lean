@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.PeriodicOrbitLimit
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
@@ -284,10 +284,8 @@ the positive end chart of `q` agrees with `y ↦ v(y - (2R, 0))` near every poin
 `ζ.1 > R + 1`. -/
 theorem preglueEnd_comp_positiveEndChart_eventuallyEq (hx : Periodic x 1)
     (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {ζ : ℝ × ℝ} (hζ : R + 1 < ζ.1) :
-    preglueEnd q x u v R ∘ positiveEndChart q =ᶠ[𝓝 ζ] fun y ↦ v (y - (2 * R, 0)) := by
-  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with ⟨s, t⟩ hy
-  simp only [comp_apply, Prod.mk_sub_mk, sub_zero]
-  exact preglueEnd_positiveEndChart_of_add_one_le hx hv hR hy.le t
+    preglueEnd q x u v R ∘ positiveEndChart q =ᶠ[𝓝 ζ] fun y ↦ v (y - (2 * R, 0)) :=
+  preglueEndChart_comp_chart_eventuallyEq (isEndChart_positiveEndChart q) hx hv hR hζ
 
 /-- **The end loops of the pre-glued pair of pants.** Let the loops of `u` in the positive end
 charts of the ends `p ≠ q` converge uniformly to loops `x_p`, and let the loops of `v` converge
@@ -337,8 +335,7 @@ theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart {q : Puncture
     filter_upwards [eventually_gt_atTop (R + 1)] with s hs t _
     have heq := preglueEnd_comp_positiveEndChart_eventuallyEq (q := p) (u := u) hxp hvp
       (zero_le_one.trans hR.le) (ζ := (s, t)) hs
-    simp only [heq.sliceDefect_eq, sliceDefect_def, sub_eq_add_neg, fderiv_comp_add_right,
-      Prod.mk_add_mk, Prod.neg_mk, neg_zero, add_zero]
+    simp only [heq.sliceDefect_eq, sliceDefect_comp_sub_fst, Prod.mk_sub_mk, sub_zero]
   · -- On the other ends the slice defects are those of `u ∘ φ'_p`.
     exact tendstoUniformlyOn_sliceDefect_comp_of_eventuallyEq (a := 0)
       (contDiff_positiveEndChart p 0).continuous
@@ -576,15 +573,8 @@ theorem isComplexLinearMap_perturbedFDeriv_preglueEnd (ω : SymplecticForm V)
     have hcyl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (Je ζ.2 ((preglueEnd p x u v R ∘ positiveEndChart p) ζ))
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H p w.2)
-          (preglueEnd p x u v R ∘ positiveEndChart p) ζ : ℝ × ℝ →ₗ[ℝ] V) := by
-      have hv₀ := (ω.floerOperator_eq_zero_iff (fun p y ↦ Je p.2 y) _ _ v
-        (ζ + -(2 * R, 0))).1 (hvF _)
-      have htr := ω.perturbedFDeriv_comp_add_right (fun _ _ ↦ 0)
-        (fun w ↦ positiveEndHamiltonian H p w.2) v (-(2 * R, 0)) ζ
-      simp only [Prod.snd_add, Prod.snd_neg, neg_zero, add_zero] at htr hv₀
-      rw [ω.perturbedFDeriv_congr_of_eventuallyEq _ _ heq, heq.eq_of_nhds]
-      simp only [sub_eq_add_neg]
-      rwa [htr]
+          (preglueEnd p x u v R ∘ positiveEndChart p) ζ : ℝ × ℝ →ₗ[ℝ] V) :=
+      ω.isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_comp_sub Je _ (hvF _) heq
     -- So `w_R` solves the Floer equation of the pair-of-pants perturbation at `z`.
     have hw : DifferentiableAt ℝ (preglueEnd p x u v R) (positiveEndChart p ζ) := by
       rw [hz']

@@ -26,9 +26,11 @@ A map is `C^{k,α}` at a point when its preferred coordinate representative is `
 relative ball in the domain model, and its `k`th derivative within that ball is `α`-Hölder.
 The setwise and global predicates require this local condition at each point in the set or
 manifold. They allow arbitrary exponents and impose no uniform bound over the manifold.
-For maps into a normed space the class is closed under sums, differences, negation, constant
-multiples and continuous linear maps of the values (`TauCeti.ContMDiffHolderAt.add`,
-`TauCeti.ContMDiffHolderAt.continuousLinearMap_comp` and their `On` and global versions). For
+A continuous `α`-Hölder map between normed spaces is `C^{0,α}`
+(`HolderWith.contMDiffHolder_zero`). For maps into a normed space the class is closed under sums,
+differences, negation, constant multiples and continuous linear maps of the values
+(`TauCeti.ContMDiffHolderAt.add`, `TauCeti.ContMDiffHolderAt.continuousLinearMap_comp` and their
+`On` and global versions). For
 `α ≤ 1` it is also closed under continuous bilinear maps of the values
 (`TauCeti.ContMDiffHolderAt.continuousLinearMap_comp₂`), so under products with real functions
 (`TauCeti.ContMDiffHolderAt.smul`) and, for maps into a normed algebra, under products
@@ -412,6 +414,16 @@ linear maps of the values. -/
 
 variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
   [NormedSpace ℝ G] {u v : M → F}
+
+/-- A continuous `α`-Hölder map between normed spaces is `C^{0,α}` in the model charts. -/
+theorem _root_.HolderWith.contMDiffHolder_zero {C : ℝ≥0} {g : E → F} (hg : HolderWith C α g)
+    (hc : Continuous g) : ContMDiffHolder 𝓘(ℝ, E) 𝓘(ℝ, F) 0 α g := by
+  refine contMDiffHolder_iff.2 fun y ↦ contMDiffHolderAt_iff.2 ?_
+  have hw : writtenInExtChartAt 𝓘(ℝ, E) 𝓘(ℝ, F) y g = g := by simp
+  refine ⟨hc.continuousAt, 1, one_pos, C, by simp, ?_, ?_⟩
+  · simpa [hw] using hc.continuousOn
+  · rw [hw, holderOnWith_iteratedFDerivWithin_zero_iff]
+    exact hg.holderOnWith _
 
 /-- The sum of two maps into a normed space that are `C^{k,α}` at `x` is `C^{k,α}` at `x`. -/
 theorem ContMDiffHolderAt.add (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x)

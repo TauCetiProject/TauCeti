@@ -68,6 +68,7 @@ so `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`; for `1 ≤ n ≤
 * `TauCeti.eulerianNumber_le_succ_of_two_mul_le`, `TauCeti.eulerianNumber_le_of_le_of_two_mul_le`,
   `TauCeti.eulerianNumber_le_of_le_of_le_two_mul_add_two` — unimodality of each Eulerian row
   (rising and falling halves).
+* `TauCeti.two_le_eulerianNumber` — `2 ≤ A(n, q)` for `1 ≤ q ≤ n - 2`.
 * `TauCeti.eulerianNumber_le_add_one_pow`, `TauCeti.eulerianNumber_le_factorial`,
   `TauCeti.sub_le_eulerianNumber` — power and factorial bounds on `A(n, q)`.
 * `TauCeti.coeff_eulerianPolynomial` — agreement with the coefficients of
@@ -795,6 +796,18 @@ theorem eulerianNumber_eq_zero_iff {n q : ℕ} : eulerianNumber n q = 0 ↔ n - 
 /-- For `q < n`, the Eulerian number `A(n, q)` is positive. -/
 theorem eulerianNumber_pos_of_lt {n q : ℕ} (hq : q < n) : 0 < eulerianNumber n q :=
   eulerianNumber_pos_iff.2 (by omega)
+
+/-- For `1 ≤ q ≤ n - 2`, the Eulerian number `A(n, q)` is at least `2`. -/
+theorem two_le_eulerianNumber {n q : ℕ} (hq : 1 ≤ q) (hqn : q + 2 ≤ n) :
+    2 ≤ eulerianNumber n q := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  obtain ⟨p, rfl⟩ : ∃ p, q = p + 1 := ⟨q - 1, by omega⟩
+  rw [eulerianNumber_succ_succ]
+  -- The first term of the recurrence is `(p + 2) A(m, p + 1)` with `A(m, p + 1) ≥ 1`.
+  calc 2 = 2 * 1 := rfl
+    _ ≤ (p + 2) * eulerianNumber m (p + 1) :=
+        Nat.mul_le_mul (by omega) (eulerianNumber_pos_of_lt (by omega))
+    _ ≤ _ := Nat.le_add_right _ _
 
 /-- Unimodality on the rising half of each Eulerian row:
 `A(n, q) ≤ A(n, q + 1)` whenever `2 * (q + 1) ≤ n`. -/

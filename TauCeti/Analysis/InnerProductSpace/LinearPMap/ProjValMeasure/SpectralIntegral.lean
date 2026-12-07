@@ -1,0 +1,95 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Bounded
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
+
+/-!
+# Recovering a self-adjoint operator from its spectral measure
+
+The integral of the real coordinate against the canonical spectral PVM equals the original
+self-adjoint partial operator, including its full domain. Bounded spectral cuts converge in
+the graph, and maximality of self-adjoint operators identifies the two partial maps.
+
+## References
+
+* W. Rudin, *Functional Analysis*, 2nd ed., McGraw–Hill (1991), Theorem 13.30.
+* K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Section 5.5.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Filter Topology TauCeti
+
+namespace LinearPMap
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  {A : H →ₗ.[ℂ] H}
+
+/-- The coordinate spectral integral of the canonical PVM takes every admitted vector
+to a point in the graph of the original self-adjoint operator. -/
+private theorem spectralIntegral_spectralPVM_mem_graph (hA : IsSelfAdjoint A)
+    (x : ((A.spectralPVM hA).spectralIntegral (fun s : ℝ => (s : ℂ))
+      Complex.continuous_ofReal.measurable).domain) :
+    ((x : H), (A.spectralPVM hA).spectralIntegral (fun s : ℝ => (s : ℂ))
+      Complex.continuous_ofReal.measurable x) ∈ A.graph := by
+  let P : ProjValMeasure ℝ H := A.spectralPVM hA
+  let j : ℝ → ℂ := fun s => (s : ℂ)
+  have hj : Measurable j := Complex.continuous_ofReal.measurable
+  let T : H →ₗ.[ℂ] H := P.spectralIntegral j hj
+  let B_M : ℝ → Set ℝ := fun M => {s | ‖j s‖ ≤ M}
+  have hB (M : ℝ) : MeasurableSet (B_M M) :=
+    measurableSet_le hj.norm measurable_const
+  let f_M : ℝ → BoundedBorelFunction ℝ := fun M =>
+    BoundedBorelFunction.indicator (B_M M) (hB M) 1
+  -- Native truncate uses max M 0 and also covers M < 0; no bound hypothesis is added.
+  let g_M : ℝ → BoundedBorelFunction ℝ := fun M =>
+    BoundedBorelFunction.truncate j hj M
+  have hfg (M : ℝ) (s : ℝ) : (s : ℂ) * f_M M s = g_M M s := by
+    simpa only [f_M, g_M, BoundedBorelFunction.indicator_apply,
+      BoundedBorelFunction.truncate_apply, FunLike.coe_one, Pi.one_def, mul_one] using
+      (Set.indicator_mul_right (B_M M) j (fun _ => (1 : ℂ)) (i := s)).symm
+  have hpair (M : ℝ) :
+      (P.proj (B_M M) (hB M) (x : H), P.integral (g_M M) (x : H)) ∈ A.graph := by
+    have h := hA.mem_graph_integral_spectralPVM (f_M M) (g_M M) (hfg M) (x : H)
+    simpa only [P, f_M, ProjValMeasure.integral_indicator] using h
+  have hfirst :
+      Tendsto (fun M : ℝ => P.proj (B_M M) (hB M) (x : H)) atTop (𝓝 (x : H)) := by
+    exact P.tendsto_proj_norm_le_apply hj (x : H)
+  have hsecond :
+      Tendsto (fun M : ℝ => P.integral (g_M M) (x : H)) atTop (𝓝 (T x)) := by
+    exact P.tendsto_integral_truncate_spectralIntegral hj x
+  have hclosed : _root_.IsClosed (A.graph : Set (H × H)) := hA.isClosed
+  have hlimit : ((x : H), T x) ∈ A.graph :=
+    hclosed.mem_of_tendsto (hfirst.prodMk_nhds hsecond)
+      (Filter.Eventually.of_forall hpair)
+  exact hlimit
+
+/-- The coordinate spectral integral of the canonical real PVM equals the original
+self-adjoint partial operator, with equality of their full domains and actions. -/
+@[simp]
+theorem _root_.IsSelfAdjoint.spectralIntegral_ofReal_spectralPVM (hA : IsSelfAdjoint A) :
+    (A.spectralPVM hA).spectralIntegral (fun s : ℝ => (s : ℂ))
+      Complex.continuous_ofReal.measurable = A := by
+  let P : ProjValMeasure ℝ H := A.spectralPVM hA
+  let T : H →ₗ.[ℂ] H := P.spectralIntegral (fun s : ℝ => (s : ℂ))
+    Complex.continuous_ofReal.measurable
+  have hgraph : T.graph ≤ A.graph := by
+    intro z hz
+    obtain ⟨x, hx, hy⟩ := (T.mem_graph_iff).mp hz
+    have hpoint := spectralIntegral_spectralPVM_mem_graph hA x
+    have heq : ((x : H), T x) = z := Prod.ext hx hy
+    exact heq ▸ hpoint
+  have hTA : T ≤ A := LinearPMap.le_of_le_graph hgraph
+  have hT : IsSelfAdjoint T := by
+    exact P.isSelfAdjoint_spectralIntegral_ofReal (f := fun s : ℝ => s) measurable_id
+  exact LinearPMap.eq_of_le_of_isSelfAdjoint hT hA hTA
+
+end LinearPMap

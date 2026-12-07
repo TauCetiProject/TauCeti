@@ -51,6 +51,8 @@ isomorphism of groups, and under translation:
   `F (a * q.out)` over `q ∈ G ⧸ H` equals that of `F q.out`.
   `QuotientGroup.sum_ite_out_inv_mul_mem` writes a function vanishing off finitely many cosets as
   the sum of its restrictions to them.
+* `Subgroup.out_mul_mul_out_inv_mem_iff`: conjugating `g` by the chosen representative of a right
+  coset `q` lands in `H` iff right multiplication by `g` fixes `q`.
 * `QuotientGroup.mk_out_smul` and `QuotientGroup.mk_mul_out_smul`: the representative of a
   translated coset `g • q` lies in the coset of `g * q.out`, and `QuotientGroup.inv_smul_of_mk_eq`
   and `QuotientGroup.out_inv_smul`: the inverse of a representative of `q`, for instance
@@ -81,7 +83,14 @@ element `m` of an additive commutative monoid on which `G` acts, fixed by `H`, t
 `q.out • m` over the cosets of `K` is `[H : K]` times the sum over the cosets of `H`.
 `Subgroup.finite_image_mk_of_inv_mul_mem` passes finiteness of the image of a set in `G ⧸ K` to
 `G ⧸ L` when congruence modulo `K` on the set implies congruence modulo `L`.
-`Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto,
+`Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto, and
+`Subgroup.apply_eq_apply_quotientMapOfLE` that a function on `G / H` agreeing with a function on
+`G / K` on the classes of `G` factors through it; for normal subgroups it is multiplicative
+(`Subgroup.quotientMapOfLE_mul`), invariant under the left multiplications by `K`
+(`Subgroup.quotientMapOfLE_mk_mul_of_mem`), and the right multiplications by `K` act transitively
+on its fibres (`Subgroup.exists_mul_eq_of_quotientMapOfLE_eq`); when `H` is the kernel of a sign
+character `K →+ ZMod 2`, the fibre through `x` lies in `{x, x + ω₀}` for any `ω₀` with character
+value `1` (`AddSubgroup.eq_or_eq_add_of_quotientMapOfLE_eq`).
 `Subgroup.card_fiber_quotientMapOfLE` counts every fibre of `G / H → G / K` as `[K : H]`, and
 `Subgroup.sum_comp_quotientMapOfLE` sums a function on `G / K` along that map.
 `Subgroup.index_eq_of_equiv`, `Subgroup.ne_zero_of_equiv`, and `Subgroup.finiteIndex_of_equiv`
@@ -96,8 +105,8 @@ cosets of a subgroup fixed pointwise by `σ`. For coset representatives,
 in `U ⧸ K.subgroupOf U`, membership in `U * K`, and equality of values of a right-`K`-invariant
 function on a left coset of `K`. Last, `Subgroup.map_mem_iff_of_inv_mem_doubleCoset`
 shows that any map `τ : G → G` sending every `g⁻¹` into `K * g * K` satisfies
-`τ g ∈ K ↔ g ∈ K` for every `g`, and `Subgroup.quotientEquivOfInvMemDoubleCoset` is the induced
-permutation of `G ⧸ K` when `τ` is an automorphism.
+`τ g ∈ K ↔ g ∈ K` for every `g`, and `Subgroup.map_eq_self_of_inv_mem_doubleCoset` upgrades
+this to `K.map τ = K` when `τ` is a surjective group endomorphism.
 -/
 
 public section
@@ -243,6 +252,68 @@ coset of `H`. -/
 theorem quotientMapOfLE_surjective {G : Type*} [Group G] {H K : Subgroup G} (hHK : H ≤ K) :
     Function.Surjective (quotientMapOfLE hHK) := fun q ↦
   QuotientGroup.induction_on q fun g ↦ ⟨g, rfl⟩
+
+/-- For `H ≤ K`, a function on `G / H` that agrees on the class of every `g : G` with a function
+on `G / K` is its composite with the map `G / H → G / K`. -/
+@[to_additive /-- For `H ≤ K`, a function on `G / H` that agrees on the class of every `g : G`
+with a function on `G / K` is its composite with the map `G / H → G / K`. -/]
+theorem apply_eq_apply_quotientMapOfLE {G β : Type*} [Group G] {H K : Subgroup G} (hHK : H ≤ K)
+    {f' : G ⧸ H → β} {f : G ⧸ K → β} (hf : ∀ g : G, f' g = f g) (x : G ⧸ H) :
+    f' x = f (quotientMapOfLE hHK x) := by
+  induction x using QuotientGroup.induction_on with | H g => ?_
+  rw [quotientMapOfLE_apply_mk]
+  exact hf g
+
+/-- For normal subgroups `H ≤ K`, the map `G / H → G / K` is multiplicative. -/
+@[to_additive /-- For normal additive subgroups `H ≤ K`, the map `G / H → G / K` is
+additive. -/]
+theorem quotientMapOfLE_mul {G : Type*} [Group G] {H K : Subgroup G} [H.Normal] [K.Normal]
+    (hHK : H ≤ K) (a b : G ⧸ H) :
+    quotientMapOfLE hHK (a * b) = quotientMapOfLE hHK a * quotientMapOfLE hHK b := by
+  induction a using QuotientGroup.induction_on
+  induction b using QuotientGroup.induction_on
+  simp only [← QuotientGroup.mk_mul, quotientMapOfLE_apply_mk]
+
+/-- For normal subgroups `H ≤ K`, the map `G / H → G / K` is invariant under left multiplication by
+the class of an element of `K`. -/
+@[to_additive /-- For normal additive subgroups `H ≤ K`, the map `G / H → G / K` is invariant
+under addition of the class of an element of `K`. -/]
+theorem quotientMapOfLE_mk_mul_of_mem {G : Type*} [Group G] {H K : Subgroup G} [H.Normal]
+    [K.Normal] (hHK : H ≤ K) {k : G} (hk : k ∈ K) (x : G ⧸ H) :
+    quotientMapOfLE hHK ((k : G ⧸ H) * x) = quotientMapOfLE hHK x := by
+  rw [quotientMapOfLE_mul, quotientMapOfLE_apply_mk, (QuotientGroup.eq_one_iff k).2 hk, one_mul]
+
+/-- For a normal subgroup `H ≤ K`, the right multiplications by the elements of `K` act
+transitively on each fibre of the map `G / H → G / K`. -/
+@[to_additive /-- For a normal additive subgroup `H ≤ K`, the right additions of the elements of
+`K` act transitively on each fibre of the map `G / H → G / K`. -/]
+theorem exists_mul_eq_of_quotientMapOfLE_eq {G : Type*} [Group G] {H K : Subgroup G} [H.Normal]
+    (hHK : H ≤ K) {x y : G ⧸ H} (hxy : quotientMapOfLE hHK x = quotientMapOfLE hHK y) :
+    ∃ k : K, x * ((k : G) : G ⧸ H) = y := by
+  induction x using QuotientGroup.induction_on with | H g => ?_
+  induction y using QuotientGroup.induction_on with | H g' => ?_
+  rw [quotientMapOfLE_apply_mk, quotientMapOfLE_apply_mk] at hxy
+  refine ⟨⟨g⁻¹ * g', QuotientGroup.eq.1 hxy⟩, ?_⟩
+  rw [← QuotientGroup.mk_mul, mul_inv_cancel_left]
+
+/-- **The fibres of a double cover.** Let `ι` be a sign character of an additive subgroup `K`,
+a homomorphism `K →+ ZMod 2`, and `H` the image in `G` of its kernel. If `ι ω₀ = 1`, then the
+fibre of the map `G / H → G / K` through `x` lies in `{x, x + ω₀}`: every `x'` with the same
+image as `x` is `x` or `x + ω₀`. -/
+theorem _root_.AddSubgroup.eq_or_eq_add_of_quotientMapOfLE_eq {G : Type*} [AddGroup G]
+    {H K : AddSubgroup G} [H.Normal] (hHK : H ≤ K) {ι : K →+ ZMod 2}
+    (hH : H = ι.ker.map K.subtype) {ω₀ : K} (hω₀ : ι ω₀ = 1) {x x' : G ⧸ H}
+    (h : AddSubgroup.quotientMapOfLE hHK x = AddSubgroup.quotientMapOfLE hHK x') :
+    x' = x ∨ x' = x + ((ω₀ : G) : G ⧸ H) := by
+  -- `x'` is `x` translated by a vector `g` of `K`, which lies in `H` or differs from `ω₀` by an
+  -- element of `H`.
+  obtain ⟨g, rfl⟩ := AddSubgroup.exists_add_eq_of_quotientMapOfLE_eq hHK h
+  have hmem {k : K} (hk : ι k = 0) : (k : G) ∈ H := hH ▸ AddSubgroup.mem_map.2 ⟨k, hk, rfl⟩
+  have h01 : ∀ a : ZMod 2, a = 0 ∨ a = 1 := by decide
+  refine (h01 (ι g)).imp (fun hg ↦ ?_) fun hg ↦ ?_
+  · rw [(QuotientAddGroup.eq_zero_iff _).2 (hmem hg), add_zero]
+  · rw [QuotientAddGroup.eq.2 (hmem (k := -g + ω₀) (by rw [map_add, map_neg, hg, hω₀,
+      neg_add_cancel]))]
 
 /-- Each fibre of the map `G / H → G / K`, for `H ≤ K`, has cardinality `[K : H]`.
 No finiteness or normality assumption on either subgroup is needed. -/
@@ -478,6 +549,16 @@ theorem apply_out_mk_rightRel {X : Type*} {f : G → X} (hf : ∀ h ∈ H, ∀ x
     Quotient.exact' (Quotient.out_eq' _).symm
   rw [rightRel_apply] at hxy
   rw [← hf _ hxy x, inv_mul_cancel_right]
+
+/-- Conjugating `g` by the chosen representative of a right coset lands in the subgroup exactly
+when right multiplication by `g` fixes that coset. -/
+theorem _root_.Subgroup.out_mul_mul_out_inv_mem_iff (H : Subgroup G) (g : G)
+    (q : Quotient (rightRel H)) :
+    q.out * g * q.out⁻¹ ∈ H ↔ Quotient.mk'' (q.out * g) = q := by
+  rw [← Quotient.out_eq' q, Quotient.eq'', rightRel_apply]
+  simp only [Quotient.out_eq', mul_inv_rev, ← mul_assoc]
+  rw [← H.inv_mem_iff]
+  simp [mul_assoc]
 
 /-- A right-`H`-invariant function takes equal values at elements in the same left coset of `H`. -/
 @[to_additive /-- A right-`H`-invariant function takes equal values at elements in the same left
@@ -733,40 +814,16 @@ theorem map_mem_iff_of_inv_mem_doubleCoset {G : Type*} [Group G] {K : Subgroup G
   rw [inv_inv] at hg
   rw [hg, K.mul_mem_cancel_right hb, K.mul_mem_cancel_left ha, K.inv_mem_iff]
 
-/-- The equivalence on left cosets `G ⧸ K ≃ G ⧸ K` induced by a group automorphism `τ : G ≃* G`
-sending every `g⁻¹` into the double coset `K * g * K`. -/
-noncomputable def quotientEquivOfInvMemDoubleCoset {G : Type*} [Group G] (K : Subgroup G)
-    (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) : G ⧸ K ≃ G ⧸ K :=
-  Equiv.ofBijective _
-    (mk_mulEquiv_out_bijective τ (K.map_mem_iff_of_inv_mem_doubleCoset hτg))
-
-/-- Application formula for `Subgroup.quotientEquivOfInvMemDoubleCoset`. -/
-theorem quotientEquivOfInvMemDoubleCoset_apply {G : Type*} [Group G] (K : Subgroup G)
-    (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (q : G ⧸ K) :
-    K.quotientEquivOfInvMemDoubleCoset τ hτg q = ((τ q.out : G) : G ⧸ K) :=
-  (rfl)
-
-/-- `Subgroup.quotientEquivOfInvMemDoubleCoset` sends the coset of `g` to the coset of `τ g`. -/
-@[simp] theorem quotientEquivOfInvMemDoubleCoset_mk {G : Type*} [Group G] (K : Subgroup G)
-    (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (g : G) :
-    K.quotientEquivOfInvMemDoubleCoset τ hτg (g : G ⧸ K) = ((τ g : G) : G ⧸ K) := by
-  rw [quotientEquivOfInvMemDoubleCoset_apply, QuotientGroup.eq, ← map_inv, ← map_mul,
-    K.map_mem_iff_of_inv_mem_doubleCoset hτg, ← QuotientGroup.eq, QuotientGroup.out_eq']
-
-/-- The inverse of `Subgroup.quotientEquivOfInvMemDoubleCoset` sends the coset of `g` to the coset
-of `τ.symm g`. -/
-@[simp] theorem quotientEquivOfInvMemDoubleCoset_symm_mk {G : Type*} [Group G] (K : Subgroup G)
-    (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (g : G) :
-    (K.quotientEquivOfInvMemDoubleCoset τ hτg).symm (g : G ⧸ K) = ((τ.symm g : G) : G ⧸ K) := by
-  apply (K.quotientEquivOfInvMemDoubleCoset τ hτg).injective
-  simp
-
-/-- The chosen representative of `K.quotientEquivOfInvMemDoubleCoset τ hτg q` differs from
-`τ q.out` on the right by an element of `K`. -/
-theorem out_quotientEquivOfInvMemDoubleCoset_eq_mul {G : Type*} [Group G] (K : Subgroup G)
-    (τ : G ≃* G) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (q : G ⧸ K) :
-    ∃ k ∈ K, (K.quotientEquivOfInvMemDoubleCoset τ hτg q).out = τ q.out * k := by
-  obtain ⟨⟨k, hk⟩, hq⟩ := QuotientGroup.mk_out_eq_mul K (τ q.out)
-  exact ⟨k, hk, by rw [quotientEquivOfInvMemDoubleCoset_apply]; exact hq⟩
+/-- If a surjective group endomorphism `τ : G →* G` sends every `g⁻¹` into the double coset
+`K * g * K`, then `K.map τ = K`. -/
+theorem map_eq_self_of_inv_mem_doubleCoset {G : Type*} [Group G] {K : Subgroup G} (τ : G →* G)
+    (hτ : Function.Surjective τ) (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) :
+    K.map τ = K := by
+  ext g
+  refine ⟨?_, fun hg ↦ ?_⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact (K.map_mem_iff_of_inv_mem_doubleCoset hτg x).2 hx
+  · obtain ⟨x, rfl⟩ := hτ g
+    exact ⟨x, (K.map_mem_iff_of_inv_mem_doubleCoset hτg x).1 hg, rfl⟩
 
 end Subgroup

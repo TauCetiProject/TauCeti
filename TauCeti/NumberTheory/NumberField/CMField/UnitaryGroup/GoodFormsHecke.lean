@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.AwayFromLevel
 
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.End.Restrict
 import TauCeti.RepresentationTheory.AsAlgebraHom
 
@@ -92,7 +93,7 @@ noncomputable def heckeAlgebraAwayFromLevelOnResidueImage
       obtain ⟨v, rfl⟩ := hx
       have h := commute_heckeAlgebraAwayFromLevel_residue_asAlgebraHom ρ τ hτ hw hconj T e
       simp only [AlgHom.comp_apply, Pi.evalAlgHom_apply, Subalgebra.val_apply]
-      rw [← mul_apply_eq_comp, h.eq, mul_apply_eq_comp]
+      rw [h.apply_apply]
       exact LinearMap.mem_range_self _ _
 
 /-- The Hecke action on the image agrees with the action on the ambient level space. -/

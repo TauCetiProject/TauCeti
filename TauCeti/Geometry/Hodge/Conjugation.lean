@@ -9,8 +9,9 @@ public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.Flat.Basic
+public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.LinearAlgebra.Complex.Conjugation
-public import TauCeti.LinearAlgebra.TensorProduct.Pi
+public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Basic.Complex.ConjZPow
@@ -43,6 +44,7 @@ models.
 * `TauCeti.Hodge.Conjugation.tensorProduct_toEquiv_tmul`: its action on pure tensors.
 * `TauCeti.Hodge.Conjugation.internalHom`: conjugation on the space of complex-linear maps,
   acting by conjugating the input and output.
+* `TauCeti.Hodge.Conjugation.pi`: the product of a family of conjugations, acting coordinatewise.
 * `TauCeti.Hodge.Conjugation.conjFiltration`: the conjugate of a complex filtration.
 * `TauCeti.Hodge.concreteLatticeConj`: conjugation on the tensor model `ℂ ⊗[ℤ] V`.
 * `TauCeti.Hodge.latticeConj`: conjugation on an abstract complex base-change model.
@@ -65,7 +67,11 @@ models.
   intertwining or anti-intertwining two conjugations carry it to `twistProj p` or
   `twistProj (p + 1)`
   (`TauCeti.Hodge.Conjugation.map_twistProj`,
-  `TauCeti.Hodge.Conjugation.map_twistProj_of_conj_eq_neg`).
+  `TauCeti.Hodge.Conjugation.map_twistProj_of_conj_eq_neg`). Multiplication by a purely
+  imaginary scalar carries `W_ℝ(p)` into `W_ℝ(p + 1)`
+  (`TauCeti.Hodge.Conjugation.smul_mem_twist_add_one`), and every vector is
+  `π_p x + i π_p (-i x)` (`TauCeti.Hodge.Conjugation.twistProj_add_I_smul_twistProj_neg_I_smul`), so
+  `W` is the complexification of each real twist.
 * `TauCeti.Hodge.Conjugation.dual`: the twisted transpose of a conjugation, again a conjugation,
   on the complex dual space, with its pointwise description
   `TauCeti.Hodge.Conjugation.dual_toEquiv_apply`.
@@ -290,6 +296,24 @@ theorem internalHom_toEquiv_eq_self_iff (ω₁ : Conjugation W₁) (ω₂ : Conj
 
 end InternalHom
 
+section Pi
+
+variable {ι : Type*} {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module ℂ (W i)]
+
+/-- The product of a family of conjugations, acting coordinatewise on the product of the complex
+vector spaces. -/
+def pi (ω : ∀ i, Conjugation (W i)) : Conjugation (∀ i, W i) where
+  toEquiv := LinearEquiv.piCongrRightₛₗ fun i ↦ (ω i).toEquiv
+  involutive x := funext fun i ↦ by simp
+
+/-- The product conjugation acts coordinatewise. -/
+@[simp]
+theorem pi_toEquiv_apply (ω : ∀ i, Conjugation (W i)) (x : ∀ i, W i) (i : ι) :
+    (pi ω).toEquiv x i = (ω i).toEquiv (x i) :=
+  LinearEquiv.piCongrRightₛₗ_apply _ x i
+
+end Pi
+
 /-- Mapping a complex subspace twice by a conjugation returns the original subspace. -/
 @[simp]
 theorem map_map_eq_self (ω : Conjugation W) (U : Submodule ℂ W) :
@@ -434,6 +458,14 @@ theorem map_mem_twist {W' : Type v} [AddCommGroup W'] [Module ℂ W'] {F : Type*
   rw [mem_twist] at hx ⊢
   rw [hf, hx, Units.smul_def, map_zsmul, ← Units.smul_def]
 
+/-- An injective additive map intertwining two conjugations reflects membership in each real
+twist. -/
+theorem map_mem_twist_iff {W' : Type v} [AddCommGroup W'] [Module ℂ W'] {F : Type*}
+    [FunLike F W W'] [AddMonoidHomClass F W W'] (ω : Conjugation W) (ω' : Conjugation W') {f : F}
+    (hf : ∀ x, ω'.toEquiv (f x) = f (ω.toEquiv x)) (hinj : Function.Injective f) {p : ℤ}
+    {x : W} : f x ∈ ω'.twist p ↔ x ∈ ω.twist p := by
+  rw [mem_twist, mem_twist, hf, ← map_zsmul_unit, hinj.eq_iff]
+
 /-- An additive map anti-intertwining two conjugations raises real twists by one. -/
 theorem map_mem_twist_add_one {W' : Type v} [AddCommGroup W'] [Module ℂ W'] {F : Type*}
     [FunLike F W W'] [AddMonoidHomClass F W W'] (ω : Conjugation W) (ω' : Conjugation W') {f : F}
@@ -545,6 +577,29 @@ theorem map_twistProj_of_conj_eq_neg {W' : Type v} [AddCommGroup W'] [Module ℂ
   simp only [twistProj_apply, ← Nat.cast_ofNat (R := ℝ) (n := 2), map_inv_natCast_smul f ℝ ℝ,
     map_add, Units.smul_def, map_zsmul, hf, Int.negOnePow_succ, Units.val_neg, smul_neg, neg_smul,
     neg_neg]
+
+/-- A conjugation anticommutes with multiplication by a purely imaginary scalar. -/
+theorem toEquiv_smul_of_conj_eq_neg (ω : Conjugation W) {c : ℂ} (hc : starRingEnd ℂ c = -c)
+    (x : W) : ω.toEquiv (c • x) = -(c • ω.toEquiv x) := by
+  rw [map_smulₛₗ, hc, neg_smul]
+
+/-- Multiplication by a purely imaginary scalar carries the real twist `ω.twist p` into
+`ω.twist (p + 1)`. -/
+theorem smul_mem_twist_add_one (ω : Conjugation W) {c : ℂ} (hc : starRingEnd ℂ c = -c) {p : ℤ}
+    {x : W} (hx : x ∈ ω.twist p) : c • x ∈ ω.twist (p + 1) :=
+  ω.map_mem_twist_add_one ω (f := DistribSMul.toAddMonoidHom W c)
+    (ω.toEquiv_smul_of_conj_eq_neg hc) hx
+
+/-- Every vector is `π_p x + i π_p (-i x)`, where `π_p` is the projection to the real twist
+`ω.twist p`: the space is the complexification of each of its real twists. -/
+theorem twistProj_add_I_smul_twistProj_neg_I_smul (ω : Conjugation W) (p : ℤ) (x : W) :
+    ω.twistProj p x + Complex.I • ω.twistProj p (-Complex.I • x) = x := by
+  have h := ω.map_twistProj_of_conj_eq_neg ω (f := DistribSMul.toAddMonoidHom W Complex.I)
+    (ω.toEquiv_smul_of_conj_eq_neg Complex.conj_I) p (-Complex.I • x)
+  simp only [DistribSMul.toAddMonoidHom_apply, smul_smul, mul_neg, Complex.I_mul_I, neg_neg,
+    one_smul] at h
+  rw [h, add_comm]
+  simpa using ω.twistProj_add_twistProj_sub_one (p + 1) x
 
 /-- For a nonzero purely imaginary `c`, the real twist `ω.twist p` consists of the vectors
 `c ^ p • y` with `y` a real point of `ω`. With `c = 2πi` this is the description

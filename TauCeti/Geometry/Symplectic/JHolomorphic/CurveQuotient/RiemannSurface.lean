@@ -71,7 +71,8 @@ finitely many points of `π(B)`, a Riemann surface for which `π` is holomorphic
   (`TauCeti.CoincidentBranchQuotient.isPseudoholomorphicAt_curve`,
   `TauCeti.CoincidentBranchQuotient.isPseudoholomorphicOn_curve`,
   `TauCeti.CoincidentBranchQuotient.isPseudoholomorphic_curve_comp_subtypeVal`). Its extension
-  across the points of `π(B)` is not treated here.
+  across the points of `π(B)`, where `v` is smooth and pseudoholomorphic as well, is in
+  `TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Pseudoholomorphic`.
 
 The holomorphy of `e ∘ π` is needed at every point of `π⁻¹(e.source)`, not only near one point of
 each fibre. Holomorphy of `e ∘ π` on an open set `D ⊆ S` extends to the saturation `π⁻¹(π(D))`
@@ -176,12 +177,6 @@ variable [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless]
   [IsManifold I ∞ N] {J : SmoothAlmostComplexStructure I N}
   [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Space N]
 
-omit [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Space N] in
-/-- A `C¹` pseudoholomorphic map is `C²`, by elliptic regularity. -/
-private theorem contMDiff_two (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) : ContMDiff 𝓘(ℝ, ℂ) I 2 u :=
-  (hJu.contMDiff hu).of_le (WithTop.coe_le_coe.2 le_top)
-
 /-! ### Existence of holomorphic charts -/
 
 /-- A function `f` on `S / Γ` with `f (π w) = χ(w) ^ k`, for an exponent `k > 0`, on an open subset
@@ -246,7 +241,7 @@ theorem exists_isHolomorphicChart_eq_pow (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
       (χ : OpenPartialHomeomorph S ℂ), e.IsHolomorphicChart ∧ χ ∈ maximalAtlas 𝓘(ℂ) 1 S ∧
         z ∈ χ.source ∧ χ z = 0 ∧ MapsTo (mk I u) χ.source e.source ∧
         ∀ w ∈ χ.source, e (mk I u w) = χ w ^ coincidentBranchMultiplicity I u z := by
-  have hu₂ := contMDiff_two hu hJu
+  have hu₂ := hJu.contMDiff_two hu
   have hk := coincidentBranchMultiplicity_pos hu₂ hJu hne z
   obtain ⟨φ, hφ, hzφ, hφ0, -⟩ :=
     OpenPartialHomeomorph.exists_mem_maximalAtlas_apply_eq_zero (𝕜 := ℂ) (E := ℂ) (n := 1) z
@@ -353,7 +348,7 @@ theorem _root_.OpenPartialHomeomorph.IsHolomorphicChart.differentiableOn_symm_tr
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     {e e' : OpenPartialHomeomorph (CoincidentBranchQuotient I u) ℂ} (he : e.IsHolomorphicChart)
     (he' : e'.IsHolomorphicChart) : DifferentiableOn ℂ (e' ∘ e.symm) (e.symm ≫ₕ e').source := by
-  have hu₂ := contMDiff_two hu hJu
+  have hu₂ := hJu.contMDiff_two hu
   have := t2Space hu₂ hJu hne
   have hfin : (mk I u '' criticalValuePreimage I u).Finite :=
     (finite_criticalValuePreimage hu hJu hne).image _
@@ -493,7 +488,7 @@ theorem localMultiplicity_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (subset_maximalAtlas ((mem_atlas_iff hu hJu hne).2 he)) hzχ (hmaps hzχ)
     (.of_forall (mdifferentiable_mk hu hJu hne)) hχ0 ?_ ?_
   · rw [hpow z hzχ, hχ0,
-      zero_pow (coincidentBranchMultiplicity_pos (contMDiff_two hu hJu) hJu hne z).ne']
+      zero_pow (coincidentBranchMultiplicity_pos (hJu.contMDiff_two hu) hJu hne z).ne']
   · filter_upwards [χ.open_target.mem_nhds (hχ0 ▸ χ.map_source hzχ)] with t ht
     rw [hpow _ (χ.map_target ht), χ.right_inv ht]
 
@@ -510,7 +505,7 @@ theorem isLocalPowerAt_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     .of_forall (mdifferentiable_mk hu hJu hne)
   have hpos : 0 < localMultiplicity (mk I u) z := by
     rw [localMultiplicity_mk hu hJu hne z]
-    exact coincidentBranchMultiplicity_pos (contMDiff_two hu hJu) hJu hne z
+    exact coincidentBranchMultiplicity_pos (hJu.contMDiff_two hu) hJu hne z
   have h := isLocalPowerAt_localMultiplicity hmd ((localMultiplicity_pos_iff hmd).1 hpos)
   rwa [localMultiplicity_mk hu hJu hne z] at h
 
@@ -525,7 +520,7 @@ theorem branchValues_finiteHolomorphicMap_subset (hu : ContMDiff 𝓘(ℝ, ℂ) 
   obtain ⟨z, hzq, hz⟩ := (FiniteHolomorphicMap.mem_branchValues_iff _ q).1 hq
   simp only [coe_finiteHolomorphicMap, localMultiplicity_mk] at hzq hz
   refine ⟨z, by_contra fun hzB ↦ ?_, hzq⟩
-  rw [coincidentBranchMultiplicity_eq_one_of_notMem (contMDiff_two hu hJu) hJu hne hzB] at hz
+  rw [coincidentBranchMultiplicity_eq_one_of_notMem (hJu.contMDiff_two hu) hJu hne hzB] at hz
   exact hz.false
 
 /-- **The degree of `π` is the number of points of a fibre exactly off the branch values**
@@ -539,7 +534,7 @@ theorem degree_mk_eq_ncard_iff (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
       q ∉ (finiteHolomorphicMap hu hJu hne).branchValues := by
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne 1
-  have := t2Space (contMDiff_two hu hJu) hJu hne
+  have := t2Space (hJu.contMDiff_two hu) hJu hne
   have h := (finiteHolomorphicMap hu hJu hne).card_fiber_eq_degree_iff q
   rw [← ncard_eq_toFinset_card _ ((finiteHolomorphicMap hu hJu hne).finite_fiber q),
     coe_finiteHolomorphicMap] at h
@@ -565,7 +560,7 @@ theorem degree_mk_eq_ncard_setOf_germFactorsThrough (hu : ContMDiff 𝓘(ℝ, �
     letI := chartedSpace hu hJu hne
     degree (mk I u) = {ζ | GermFactorsThrough u z u ζ}.ncard := by
   rw [degree_mk hu hJu hne ((mk_mem_image_criticalValuePreimage_iff hu.continuous).not.2 hz),
-    preimage_mk_singleton_mk_of_notMem (contMDiff_two hu hJu) hJu hne hz]
+    preimage_mk_singleton_mk_of_notMem (hJu.contMDiff_two hu) hJu hne hz]
 
 /-- **`π` is a local biholomorphism at every point `z` with `e_z = 1`**, in particular at every
 point off `B` (`TauCeti.coincidentBranchMultiplicity_eq_one_of_notMem`). -/
@@ -591,7 +586,7 @@ theorem mdifferentiable_comp_mk_iff {Y : Type*} [TopologicalSpace Y] [ChartedSpa
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (f ∘ mk I u) ↔ MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f := by
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne 1
-  have := t2Space (contMDiff_two hu hJu) hJu hne
+  have := t2Space (hJu.contMDiff_two hu) hJu hne
   have h := (finiteHolomorphicMap hu hJu hne).mdifferentiable_comp_iff (g := f)
   rwa [coe_finiteHolomorphicMap] at h
 
@@ -632,7 +627,7 @@ theorem isPseudoholomorphicOn_curve (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
   refine isPseudoholomorphicOn_iff.2 fun q hq ↦ ?_
   obtain ⟨z, hz, rfl⟩ := mem_regularLocus.1 hq
   exact (isPseudoholomorphicAt_curve hu hJu hne (coincidentBranchMultiplicity_eq_one_of_notMem
-    (contMDiff_two hu hJu) hJu hne (notMem_criticalValuePreimage_of_mem_regularSource hz)))
+    (hJu.contMDiff_two hu) hJu hne (notMem_criticalValuePreimage_of_mem_regularSource hz)))
     |>.isPseudoholomorphicWithinAt
 
 /-- **The curve `v` is pseudoholomorphic on every open subset `U` of the regular part
@@ -650,6 +645,6 @@ theorem isPseudoholomorphic_curve_comp_subtypeVal (hu : ContMDiff 𝓘(ℝ, ℂ)
     (isPseudoholomorphic_iff.1 (isPseudoholomorphic_ofComplexManifold_subtype_val U) q)
   exact ((isPseudoholomorphicOn_curve hu hJu hne).isPseudoholomorphicWithinAt (hU q.property))
     |>.isPseudoholomorphicAt_of_mem_nhds
-      ((isOpen_regularLocus (contMDiff_two hu hJu) hJu hne).mem_nhds (hU q.property))
+      ((isOpen_regularLocus (hJu.contMDiff_two hu) hJu hne).mem_nhds (hU q.property))
 
 end TauCeti.CoincidentBranchQuotient

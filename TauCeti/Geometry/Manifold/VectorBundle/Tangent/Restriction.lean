@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import Mathlib.Geometry.Manifold.VectorBundle.Hom
 
 /-!
@@ -21,7 +22,10 @@ vectors as the ambient one does
 bundle of an open submanifold is `C^n` exactly when it is as a map into the ambient tangent
 bundle (`TauCeti.Manifold.contMDiffAt_tangentBundle_opens_iff`), and the same holds for native Hom
 sections restricted to open products and for restricted vector fields
-(`TauCeti.Manifold.contMDiffAt_restrictOpen_vectorField`). The coordinate comparison uses the
+(`TauCeti.Manifold.contMDiffAt_restrictOpen_vectorField`). Likewise a field of linear maps between
+tangent spaces along two maps, regular on the tangent bundle pulled back along the first, stays
+regular when both maps are read as maps into open submanifolds
+(`TauCeti.Manifold.contMDiff_pullback_codRestrict`). The coordinate comparison uses the
 inherited tangent charts and applies to arbitrary normed models, without completeness or
 finite-dimensionality assumptions.
 
@@ -96,6 +100,46 @@ theorem contMDiffAt_tangentBundle_opens_iff {G N' : Type*} [TopologicalSpace G]
   filter_upwards [((ContMDiffAt.subtypeVal_comp_iff U g q).1 hg).continuousAt.eventually
     (eventually_trivializationAt_tangentSpace_opens_eq (I := I) (g q))] with y hy
   exact hy (V y)
+
+/-- A field of linear maps `C q : T_(i q) M → T_(j q) N`, `C^n` on the tangent bundle pulled back
+along `i`, stays `C^n` when `i` and `j` are read as maps `i'` and `j'` into open submanifolds `W`
+and `W'`. -/
+theorem contMDiff_pullback_codRestrict {EQ HQ Q K K' : Type*} [NormedAddCommGroup EQ]
+    [NormedSpace 𝕜 EQ] [TopologicalSpace HQ] {J : ModelWithCorners 𝕜 EQ HQ} [TopologicalSpace Q]
+    [ChartedSpace HQ Q] {n : ℕ∞ω} {W : Opens M} {W' : Opens N}
+    [FunLike K Q M] [ContinuousMapClass K Q M] [FunLike K' Q W] [ContinuousMapClass K' Q W]
+    {i : K} (hi : ContMDiff J I n i) {i' : K'} (hi' : ContMDiff J I n i')
+    (hii' : Subtype.val ∘ i' = i) {j : Q → N} {j' : Q → W'} (hjj' : Subtype.val ∘ j' = j)
+    {C : ∀ q, TangentSpace I (i q) →L[𝕜] TangentSpace I' (j q)}
+    (hC : ContMDiff (J.prod 𝓘(𝕜, E)) (I'.prod 𝓘(𝕜, F)) n
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle I' N))) :
+    ContMDiff (J.prod 𝓘(𝕜, E)) (I'.prod 𝓘(𝕜, F)) n
+      (fun p : TotalSpace E ((i' : Q → W) *ᵖ (TangentSpace I)) ↦
+        (⟨j' p.proj, C p.proj p.snd⟩ : TangentBundle I' W')) := by
+  -- The identity of the common fibres, from the bundle pulled back along `i'` to that along `i`.
+  have hid : ContMDiff (J.prod 𝓘(𝕜, E)) (J.prod 𝓘(𝕜, E)) n
+      (fun p : TotalSpace E ((i' : Q → W) *ᵖ (TangentSpace I)) ↦
+        (⟨p.proj, p.snd⟩ : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)))) := by
+    refine (Bundle.Pullback.contMDiff_iff i hi).2 ⟨contMDiff_proj _, fun p ↦ ?_⟩
+    have h := contMDiffAt_tangentBundle_opens_iff.1
+      (Bundle.Pullback.contMDiff_lift (F := E) (E := TangentSpace I) i' hi' p)
+    have he : (fun p : TotalSpace E ((i' : Q → W) *ᵖ (TangentSpace I)) ↦
+        (⟨(i' p.proj : M), p.snd⟩ : TangentBundle I M)) =
+        fun p ↦ (⟨i p.proj, p.snd⟩ : TangentBundle I M) := funext fun p ↦ by
+      rw [← congrFun hii' p.proj, Function.comp_apply]
+    rw [he] at h
+    exact h
+  have he : (fun p : TotalSpace E ((i' : Q → W) *ᵖ (TangentSpace I)) ↦
+      (⟨(j' p.proj : N), C p.proj p.snd⟩ : TangentBundle I' N)) =
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle I' N)) ∘
+        fun p ↦ (⟨p.proj, p.snd⟩ : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I))) :=
+    funext fun p ↦ by rw [Function.comp_apply, ← congrFun hjj' p.proj, Function.comp_apply]
+  intro p
+  refine contMDiffAt_tangentBundle_opens_iff.2 ?_
+  rw [he]
+  exact (hC.comp hid) p
 
 end RestrictOpenSection
 

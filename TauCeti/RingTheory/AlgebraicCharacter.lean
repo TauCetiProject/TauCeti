@@ -44,6 +44,8 @@ embeddings of `K`, `TauCeti.GlobalNumberFields.AlgebraicInfinityType.embeddingCh
 
 ## Main results
 
+* `TauCeti.algebraicCharacter_eq_prod`: the algebraic character is the product of the characters
+  `x_σ ^ k_σ`.
 * `TauCeti.algebraicCharacter_add`, `TauCeti.algebraicCharacter_neg`: exponents add under
   products of characters and negate under inverses.
 * `TauCeti.algebraicCharacter_single`: the exponent supported at `σ` with value `m` gives
@@ -86,6 +88,11 @@ def algebraicCharacter (k : (K →ₐ[F] E) → ℤ) : Kˣ →* Eˣ :=
   ∏ σ : K →ₐ[F] E, Units.map (σ : K →* E) ^ k σ
 
 variable {F K E}
+
+/-- The algebraic character with exponents `k` is the product of the characters `x_σ ^ k_σ`. -/
+theorem algebraicCharacter_eq_prod (k : (K →ₐ[F] E) → ℤ) :
+    algebraicCharacter F K E k = ∏ σ : K →ₐ[F] E, Units.map (σ : K →* E) ^ k σ := by
+  rw [algebraicCharacter]
 
 /-- The algebraic character with exponents `k` sends `x` to `∏_σ σ(x) ^ k_σ`, computed in `Eˣ`. -/
 theorem algebraicCharacter_apply (k : (K →ₐ[F] E) → ℤ) (x : Kˣ) :

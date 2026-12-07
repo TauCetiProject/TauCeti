@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.OrderedSimplex.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Pointwise `C¹` bounds on the ordered simplex
@@ -36,6 +37,7 @@ a jet of norm at most `2 K`.
 * `TauCeti.C1BoundedOn.mono`, `TauCeti.C1BoundedOn.congr`, `TauCeti.C1BoundedOn.add`,
   `TauCeti.C1BoundedOn.const_mul`: the bound is monotone, depends only on the values on `Δ`, and
   is subadditive and homogeneous.
+* `TauCeti.C1BoundedOn.norm_image_sub_le`: the Lipschitz bound via the mean-value estimate on `Δ`.
 * `TauCeti.C1Jet.c1BoundedOn` and `TauCeti.C1BoundedOn.norm_ofContDiffOn_le`: the comparison with
   the jet norm, up to a factor `2`.
 
@@ -84,6 +86,16 @@ theorem norm_le (h : C1BoundedOn d f K) {x : Fin d → ℝ} (hx : x ∈ orderedS
 theorem norm_fderivWithin_le (h : C1BoundedOn d f K) {x : Fin d → ℝ}
     (hx : x ∈ orderedSimplex d) : ‖fderivWithin ℝ f (orderedSimplex d) x‖ ≤ K :=
   (le_add_of_nonneg_left (norm_nonneg _)).trans (h.2 x hx)
+
+/-- A function satisfying `C1BoundedOn d f K` obeys the Lipschitz bound with constant `K`
+on `orderedSimplex d`. -/
+theorem norm_image_sub_le (h : C1BoundedOn d f K) {x y : Fin d → ℝ}
+    (hx : x ∈ orderedSimplex d) (hy : y ∈ orderedSimplex d) :
+    ‖f y - f x‖ ≤ K * ‖y - x‖ := by
+  have hd : DifferentiableOn ℝ f (orderedSimplex d) :=
+    h.contDiffOn.differentiableOn one_ne_zero
+  exact (convex_orderedSimplex d).norm_image_sub_le_of_norm_fderivWithin_le hd
+    (fun z hz ↦ h.norm_fderivWithin_le hz) hx hy
 
 /-- A bound is nonnegative: the simplex is nonempty. -/
 theorem nonneg (h : C1BoundedOn d f K) : 0 ≤ K := by

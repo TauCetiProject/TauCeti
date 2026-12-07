@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.Algebra.Ring.Action.ConjAct
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 -- Non-public: `forall_conj_eq_iff_exists_scalar_mul_eq` is used only in a proof.
@@ -38,6 +39,8 @@ fppf quotient of `GLₙ` by its center.
 * `Matrix.GeneralLinearGroup.ker_innerAut`: its kernel is the center.
 * `Matrix.GeneralLinearGroup.innerAut_eq_innerAut_iff`: the conjugating matrix is unique up to an
   invertible scalar.
+* `Matrix.GeneralLinearGroup.mem_map_innerAut_matrix_iff`: `x ∈ g M_n(S) g⁻¹` iff
+  `g⁻¹ x g ∈ M_n(S)`.
 * `AlgHom.exists_span_eq_top_forall_map_eq_innerAut`: endomorphisms are Zariski-locally inner.
 * `AlgHom.exists_innerAut_eq_of_isLocalRing`: every algebra endomorphism of a matrix algebra over
   a local semiring is inner, and in particular bijective
@@ -88,6 +91,21 @@ theorem innerAut_scalar [CommSemiring R] (a : Rˣ) : innerAut (scalar n a) = 1 :
   rw [innerAut_apply, ← map_inv (scalar n) a, coe_scalar, coe_scalar]
   simp only [scalar_apply, mul_diagonal, diagonal_mul, AlgEquiv.one_apply]
   rw [mul_right_comm, Units.mul_inv, one_mul]
+
+/-- An element lies in the conjugate `g M_n(S) g⁻¹` of the matrices over a subalgebra `S` exactly
+when its conjugate `g⁻¹ x g` has entries in `S`. -/
+theorem mem_map_innerAut_matrix_iff {K : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K]
+    (S : Subalgebra R K) (g : GL n K) {x : Matrix n n K} :
+    x ∈ S.matrix.map ((innerAut g).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K) ↔
+      (↑g⁻¹ : Matrix n n K) * x * g ∈ S.matrix := by
+  refine ⟨?_, fun hx => Subalgebra.mem_map.2 ⟨_, hx, ?_⟩⟩
+  · intro hx
+    obtain ⟨y, hy, rfl⟩ := Subalgebra.mem_map.1 hx
+    have : (↑g⁻¹ : Matrix n n K) *
+        ((innerAut g).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K) y * g = y := by
+      simp [← mul_assoc]
+    rwa [this]
+  · simp [← mul_assoc]
 
 variable [CommRing R]
 

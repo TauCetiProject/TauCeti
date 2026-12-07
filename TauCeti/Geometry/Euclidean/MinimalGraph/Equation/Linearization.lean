@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Euclidean.MinimalGraph.Ellipticity
 public import TauCeti.Geometry.Euclidean.MinimalGraph.Equation.Operator
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 
@@ -162,9 +163,7 @@ theorem fderiv_areaFlux (u : E → ℝ) (x : E) :
 /-- The graph area flux has one fewer continuous derivative than the height. -/
 theorem contDiffOn_areaFlux {n : WithTop ℕ∞} {u : E → ℝ} {Ω : Set E} (hΩ : IsOpen Ω)
     (hu : ContDiffOn ℝ (n + 1) u Ω) : ContDiffOn ℝ n (areaFlux u) Ω := by
-  have hgrad : ContDiffOn ℝ n (∇ u) Ω := by
-    exact (toDual ℝ E).symm.toContinuousLinearEquiv.contDiff.comp_contDiffOn
-      (hu.fderiv_of_isOpen hΩ le_rfl)
+  have hgrad : ContDiffOn ℝ n (∇ u) Ω := hu.gradient_of_isOpen hΩ le_rfl
   -- Mathlib's unit-ball smoothness covers ℕ∞; the bracket-power lemma also covers analytic order.
   have hflux : ContDiff ℝ n (fun p : E ↦ (1 + ‖p‖ ^ 2) ^ (-(1 / 2 : ℝ)) • p) :=
     (TauCeti.contDiff_one_add_norm_sq_rpow _).smul contDiff_id

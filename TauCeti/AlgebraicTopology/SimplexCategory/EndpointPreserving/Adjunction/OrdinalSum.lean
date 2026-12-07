@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Adjunction
-public import TauCeti.AlgebraicTopology.SimplexCategory.OrdinalSum
+public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.OrdinalSum
 
 /-!
 # Adjoining a bottom vertex as ordinal sum
@@ -14,6 +14,10 @@ public import TauCeti.AlgebraicTopology.SimplexCategory.OrdinalSum
 The monad of the bottom-vertex adjunction is ordinal sum with a singleton on
 its left. This identifies its action on all monotone maps, including maps from
 the empty ordinal, with Mathlib's ordinal-sum tensor product.
+
+Adjoining a bottom vertex also intertwines left ordinal sum with right ordinal
+sum on bottom-preserving ordinals. These are equalities of functors, so they
+control the action on arbitrary maps as well as the cardinalities of objects.
 
 The tensor product used here is Robin Carlier's monoidal structure on the
 augmented simplex category.
@@ -117,3 +121,45 @@ theorem adjoinBot_forgetBot_eq_tensorLeft :
   exact Functor.ext_of_iso e adjoinBot_forgetBot_obj_eq_tensor (fun _ ↦ rfl)
 
 end TauCeti.AugmentedSimplexCategory
+
+namespace TauCeti.SimplexCategory.BotPreserving
+
+open _root_.AugmentedSimplexCategory TauCeti.AugmentedSimplexCategory
+open _root_.SimplexCategory
+
+/-- Forgetting bottom preservation identifies right ordinal sum with left
+tensoring by the underlying nonempty ordinal. -/
+theorem ordinalSum_comp_forgetBot (X : BotPreserving) :
+    ((Functor.const AugmentedSimplexCategory).obj X).prod' (𝟭 _) ⋙
+      ordinalSum ⋙ forgetBot = tensorLeft (forgetBot.obj X) := by
+  refine CategoryTheory.Functor.ext (fun A ↦ inclusion_obj_ordinalSumRightObj X.obj A) ?_
+  intro A B f
+  exact inclusion_map_ordinalSumRight (𝟙 X.obj) f
+
+end TauCeti.SimplexCategory.BotPreserving
+
+namespace AugmentedSimplexCategory
+
+open TauCeti.AugmentedSimplexCategory TauCeti.SimplexCategory
+
+/-- Adjoining a bottom vertex to a left ordinal sum is right ordinal sum with
+the bottom-extended first factor. The equality includes all maps from the empty ordinal. -/
+theorem tensorLeft_comp_adjoinBot (A : AugmentedSimplexCategory) :
+    tensorLeft A ⋙ adjoinBot =
+      ((Functor.const AugmentedSimplexCategory).obj (adjoinBot.obj A)).prod' (𝟭 _) ⋙
+        BotPreserving.ordinalSum := by
+  have h : (tensorLeft A ⋙ adjoinBot) ⋙ forgetBot =
+      (((Functor.const AugmentedSimplexCategory).obj (adjoinBot.obj A)).prod' (𝟭 _) ⋙
+        BotPreserving.ordinalSum) ⋙ forgetBot := by
+    rw [Functor.assoc, Functor.assoc, BotPreserving.ordinalSum_comp_forgetBot,
+      adjoinBot_forgetBot_eq_tensorLeft, ← tensorLeft_tensor]
+    exact congrArg tensorLeft (Functor.congr_obj adjoinBot_forgetBot_eq_tensorLeft A).symm
+  refine CategoryTheory.Functor.ext (fun X ↦ ?_) ?_
+  · apply WideSubcategory.ext
+    exact WithInitial.of.inj (Functor.congr_obj h X)
+  · intro X Y f
+    apply forgetBot.map_injective
+    simp only [Functor.map_comp, eqToHom_map]
+    exact Functor.congr_hom h f
+
+end AugmentedSimplexCategory

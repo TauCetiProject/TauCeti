@@ -152,14 +152,15 @@ theorem satisfiesSerreS_one_iff [IsNoetherianRing R] [Module.Finite R M] :
       Submodule.annihilator_top (R := R) (M := M) ▸ hp.annihilator_le
     refine (supportDim_localizedModule_nonpos_iff hann).1 ?_
     have h1 := h p
-    rw [TauCeti.depth_localizedModule_eq_zero_iff.2 hp, min_le_iff] at h1
+    rw [(Ideal.FG.depth_localizedModule_eq_zero_iff (IsNoetherian.noetherian p)).2 hp,
+      min_le_iff] at h1
     exact h1.resolve_left (by decide)
   · by_cases hp : p ∈ associatedPrimes R M
     · rw [h] at hp
       exact (min_le_right _ _).trans <|
         ((supportDim_localizedModule_nonpos_iff hp.1.2).2 hp).trans (by exact_mod_cast zero_le)
     · refine (min_le_left _ _).trans ?_
-      exact_mod_cast TauCeti.one_le_depth_localizedModule_iff.2 hp
+      exact_mod_cast (Ideal.FG.one_le_depth_localizedModule_iff (IsNoetherian.noetherian p)).2 hp
 
 /-- For the ring itself, Serre's condition `(S_n)` compares the depth of each local ring `R_p` with
 its dimension: `R` satisfies `(S_n)` exactly when `depth R_p ≥ min (n, dim R_p)` for every prime

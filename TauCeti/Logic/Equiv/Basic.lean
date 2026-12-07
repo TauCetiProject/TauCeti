@@ -36,7 +36,8 @@ of their minimum and maximum (`Equiv.swap_min_max`), that an adjacent transposit
 (`Equiv.swap_apply_lt_swap_apply`), that an equivalence and an injective map
 intertwining two functions transport preimage witnesses (`Equiv.exists_eq_and_iff_of_injective`),
 and that an equivalence intertwining two endomaps transports involutivity
-(`Equiv.involutive_iff_of_intertwine`).
+(`Equiv.involutive_iff_of_intertwine`). Inverting both equivalences in a commuting square
+retains its commutativity (`Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm`).
 -/
 
 public section
@@ -122,6 +123,15 @@ theorem swap_apply_lt_swap_apply {α : Type*} [LinearOrder α] {a b i j : α}
     simp only [swap_apply_def] <;>
     split_ifs <;>
     first | exact absurd ⟨‹_›, ‹_›⟩ hne | order
+
+/-- An adjacent transposition `(a b)` (`a ⋖ b`) in a linear order preserves and reflects the
+strict order of every pair other than `(a, b)` and `(b, a)`. -/
+theorem swap_apply_lt_swap_apply_iff {α : Type*} [LinearOrder α] {a b i j : α}
+    (hab : a ⋖ b) (hne : ¬(i = a ∧ j = b)) (hne' : ¬(i = b ∧ j = a)) :
+    swap a b i < swap a b j ↔ i < j := by
+  refine ⟨fun hlt => ?_, fun hlt => swap_apply_lt_swap_apply hab hlt hne⟩
+  simpa only [swap_apply_self] using swap_apply_lt_swap_apply hab hlt fun h =>
+    hne' ⟨by simpa using congrArg (swap a b) h.1, by simpa using congrArg (swap a b) h.2⟩
 
 /-- Equivalences `e : α ≃ β` intertwining `f : α → γ` and `g : β → γ` correspond to
 families of equivalences between the corresponding fibers `{a // f a = c} ≃ {b // g b = c}`. -/
@@ -228,5 +238,13 @@ theorem involutive_iff_of_intertwine {α β : Sort*} (e : α ≃ β) {f : α →
   · intro hf y
     obtain ⟨x, rfl⟩ := e.surjective y
     rw [h, h, hf x]
+
+/-- A commuting square with equivalences on its parallel sides remains commutative after
+inverting both equivalences. The other two maps are arbitrary functions. -/
+theorem comp_eq_comp_iff_symm_comp_eq_comp_symm {α β γ δ : Sort*}
+    (eA : α ≃ β) (eB : γ ≃ δ) (f : α → γ) (g : β → δ) :
+    eB ∘ f = g ∘ eA ↔ eB.symm ∘ g = f ∘ eA.symm := by
+  rw [eB.symm_comp_eq, ← Function.comp_assoc, eA.eq_comp_symm]
+  exact eq_comm
 
 end Equiv

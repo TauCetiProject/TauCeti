@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.FittingIdeal.Determinant
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Codimension-one minors of a matrix with left and right null vectors
