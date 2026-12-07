@@ -222,10 +222,17 @@ variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 variable (n 𝕜) in
 /-- **The polar retraction** `PSL(n, 𝕜) → PSU(n)`, for `𝕜 = ℝ` or `ℂ`, induced by the polar
 retraction `SL(n, 𝕜) → SU(n)`: the class of `g` goes to the class of its polar unitary factor. -/
-@[expose] def polarRetraction :
+def polarRetraction :
     C(ProjectiveSpecialLinearGroup n 𝕜, (toPSL : specialUnitaryGroup n 𝕜 →* _).range) :=
   descendRetraction (SpecialLinearGroup.polarRetraction n 𝕜)
     fun k g _ => SpecialLinearGroup.polarRetraction_toSL_mul k g
+
+variable (n 𝕜) in
+/-- The polar retraction of `PSL(n, 𝕜)` is the descent of the polar retraction of `SL(n, 𝕜)`. -/
+theorem polarRetraction_eq_descendRetraction :
+    polarRetraction n 𝕜 = descendRetraction (SpecialLinearGroup.polarRetraction n 𝕜)
+      fun k g _ => SpecialLinearGroup.polarRetraction_toSL_mul k g :=
+  (rfl)
 
 /-- The polar retraction sends the class of `g` to the class of its polar unitary factor. -/
 @[simp]
