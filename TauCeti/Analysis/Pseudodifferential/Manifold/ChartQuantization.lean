@@ -101,22 +101,30 @@ include he
 
 /-! ### The chart quantization -/
 
+/-- The pullback by `ψ` of the Schwartz function `ψ₁ · (u ∘ e⁻¹)`, read on `M`, is `ψ₁ ψ u`, with
+the cutoffs read on `M` through the chart and extended by `0`. -/
+theorem complexCutoffPullback_cutoffPushforwardSchwartz_eq_mul
+    (ψ ψ₁ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff (e.cutoffPushforwardSchwartz he ψ₁ u)
+      ((e.cutoffPushforwardSchwartz he ψ₁ u).smooth ⊤)) =
+      e.complexCutoffPullback he ψ₁ 1 * e.complexCutoffPullback he ψ 1 * u := by
+  ext q
+  by_cases hq : q ∈ e.source
+  · simp only [ContMDiffMap.coe_mul, Pi.mul_apply, complexCutoffPullback_apply_of_mem he _ _ hq,
+      ContMDiffMap.coe_ofContDiff, cutoffPushforwardSchwartz_apply, e.left_inv hq,
+      ContMDiffMap.coe_one, Pi.one_apply, Complex.real_smul]
+    ring
+  · simp [complexCutoffPullback_apply_of_notMem he _ _ hq]
+
 /-- For a cutoff `ψ₁` equal to `1` on the support of `ψ`, the pullback by `ψ` of the Schwartz
 function `ψ₁ · (u ∘ e⁻¹)`, read on `M`, is `ψ u`, with `ψ` read on `M` through the chart. -/
 theorem complexCutoffPullback_cutoffPushforwardSchwartz {ψ ψ₁ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
     (hψ₁ : EqOn ψ₁ 1 (tsupport ψ)) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff (e.cutoffPushforwardSchwartz he ψ₁ u)
       ((e.cutoffPushforwardSchwartz he ψ₁ u).smooth ⊤)) = e.complexCutoffPullback he ψ 1 * u := by
-  ext q
-  by_cases hq : q ∈ e.source
-  · have h := mul_complexCutoffPullback_apply_of_eq_smul he ψ (g := 1)
-      (hψ₁.mono inter_subset_left)
-      (f := ContMDiffMap.ofContDiff _ ((e.cutoffPushforwardSchwartz he ψ₁ u).smooth ⊤))
-      (fun y ↦ by rw [ContMDiffMap.coe_ofContDiff, cutoffPushforwardSchwartz_apply]) hq
-    rw [Pi.one_apply, one_mul, one_mul, e.left_inv hq] at h
-    rw [h, ContMDiffMap.coe_mul, Pi.mul_apply, complexCutoffPullback_apply_of_mem he _ _ hq,
-      ContMDiffMap.coe_one, Pi.one_apply, smul_one_mul]
-  · simp [complexCutoffPullback_apply_of_notMem he _ _ hq]
+  rw [complexCutoffPullback_cutoffPushforwardSchwartz_eq_mul,
+    mul_comm (e.complexCutoffPullback he ψ₁ 1),
+    complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he fun y hy ↦ hψ₁ hy]
 
 /-- The **quantization of a classical symbol `a` in the chart `e`**, localized by cutoffs `φ` and
 `ψ` with compact supports in the chart target: the operator
@@ -323,20 +331,10 @@ theorem chartQuantization_eq_mulLeft_mul_comp_comp_mulLeft_mul
       LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ₁ 1 * e.complexCutoffPullback he φ 1) ∘ₗ P ∘ₗ
         LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ₁ 1 * e.complexCutoffPullback he ψ 1) := by
   ext u p
-  -- The input `ψ₁ · (u ∘ e⁻¹)` of `Op(a)`, as a Schwartz function, read on `M` by `ψ`, is `ψ₁ ψ u`.
-  set v := cutoffPushforwardSchwartz he ψ₁ u
-  have hv : e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff v (v.smooth ⊤)) =
-      e.complexCutoffPullback he ψ₁ 1 * e.complexCutoffPullback he ψ 1 * u := by
-    ext q
-    by_cases hq : q ∈ e.source
-    · simp only [ContMDiffMap.coe_mul, Pi.mul_apply, complexCutoffPullback_apply_of_mem he _ _ hq,
-        ContMDiffMap.coe_ofContDiff, v, cutoffPushforwardSchwartz_apply, e.left_inv hq,
-        ContMDiffMap.coe_one, Pi.one_apply, Complex.real_smul]
-      ring
-    · simp [complexCutoffPullback_apply_of_notMem he _ _ hq]
   by_cases hp : p ∈ e.source
   · rw [chartQuantization_apply_of_mem he φ₁ ψ₁ a u (cutoffPushforwardSchwartz_apply he ψ₁ u) hp,
-      ha, complexChartCompression_apply, e.left_inv hp, hv]
+      ha, complexChartCompression_apply, e.left_inv hp,
+      complexCutoffPullback_cutoffPushforwardSchwartz_eq_mul]
     simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply,
       complexCutoffPullback_apply_of_mem he _ _ hp, ContMDiffMap.coe_one, Pi.one_apply,
       Complex.real_smul]
