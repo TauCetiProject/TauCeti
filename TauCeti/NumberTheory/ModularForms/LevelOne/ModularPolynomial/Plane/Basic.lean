@@ -69,7 +69,7 @@ def modularPolynomialCoordinateEquiv :
 
 @[simp]
 theorem modularPolynomialCoordinateEquiv_mk (p : ℂ[X][Y]) :
-    ((modularPolynomialCoordinateEquiv n (Ideal.Quotient.mk IΦ p)) : MeromorphicFunction ℍ) =
+    (modularPolynomialCoordinateEquiv n (Ideal.Quotient.mk IΦ p)).val =
       aevalAeval J JN p := by
   -- Transport of the quotient ideal preserves the class of p, and transport from the evaluation
   -- range to the generated subalgebra preserves its value.
@@ -88,8 +88,8 @@ def modularPolynomialPlaneFunctionFieldEquiv :
 /-- Polynomial functions of the two geometric coordinates evaluate at the two j-functions. -/
 @[simp]
 theorem modularPolynomialPlaneFunctionFieldEquiv_algebraMap_mk (p : ℂ[X][Y]) :
-    ((modularPolynomialPlaneFunctionFieldEquiv n (Ideal.Quotient.mk IΦ p)) :
-      MeromorphicFunction ℍ) = aevalAeval J JN p := by
+    (modularPolynomialPlaneFunctionFieldEquiv n (Ideal.Quotient.mk IΦ p)).val =
+      aevalAeval J JN p := by
   rw [modularPolynomialPlaneFunctionFieldEquiv, IsFractionRing.algEquivOfAlgEquiv_algebraMap]
   exact modularPolynomialCoordinateEquiv_mk n p
 
