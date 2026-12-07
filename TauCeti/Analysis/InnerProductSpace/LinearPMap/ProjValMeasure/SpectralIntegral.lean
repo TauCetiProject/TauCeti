@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AdjointComp
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral.Mul
+import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 
 /-!
 # Canonical spectral measures of self-adjoint operators and real multipliers
@@ -114,7 +115,8 @@ theorem _root_.IsSelfAdjoint.eq_spectralPVM_of_spectralIntegral_ofReal_eq {A : H
   have hfg (t : ℝ) : (t : ℂ) * r t = g t := by
     simp only [r, g, BoundedBorelFunction.resolventSymbol_apply,
       _root_.smul_apply, _root_.sub_apply, _root_.one_apply, smul_eq_mul]
-    have hd : z - (t : ℂ) ≠ 0 := sub_ofReal_ne_zero_of_mem_upperHalfPlaneSet hz t
+    have hd : z - (t : ℂ) ≠ 0 :=
+      sub_ne_zero.mpr (UpperHalfPlane.ne_ofReal ⟨z, hz⟩ t)
     field_simp [hd]
     ring
   have hp := P.mk_integral_mem_graph_spectralIntegral_of_ae_mul_eq
