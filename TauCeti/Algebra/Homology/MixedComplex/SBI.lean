@@ -161,6 +161,10 @@ private lemma cyclicShiftTwoι_cyclicSf (n : ℤ) : M.cyclicShiftTwoι n ≫ M.c
   simp only [cyclicι_cyclicShiftTwoι_assoc, cyclicι_cyclicSf_succ]
   simp
 
+@[reassoc (attr := simp)]
+private lemma cyclicShiftTwoι_cyclicS_f (n : ℤ) : M.cyclicShiftTwoι n ≫ M.cyclicS.f n = 𝟙 _ :=
+  M.cyclicShiftTwoι_cyclicSf n
+
 /-- In each degree, the short complex `(M, b) ⟶ CC(M) ⟶ CC(M)[2]` is split by the projection onto
 the `u ^ 0`-column and the inverse of multiplication by `u`. -/
 private noncomputable def cyclicShortComplexSplitting (n : ℤ) :
@@ -191,7 +195,49 @@ private lemma cyclicShiftTwoι_d (n m : ℤ) :
       cyclicι_cyclicπZero_zero_assoc, cyclicι_cyclicπZero_succ_assoc] <;>
     simp
 
-variable {M} {N : MixedComplex C}
+/-- The differential of `CC(M)[2]` from degree `n` to degree `m` is that of `CC(M)` from degree
+`n - 2` to degree `m - 2`. -/
+@[simp]
+lemma cyclicShiftTwo_d (n m : ℤ) : M.cyclicShiftTwo.d n m = M.cyclic.d (n - 2) (m - 2) :=
+  (rfl)
+
+/-- A morphism to `CC(M)_{n - 2}` is a cycle of `CC(M)[2]` in degree `n` if and only if it is a
+cycle of `CC(M)` in degree `n - 2`. -/
+lemma comp_cyclicShiftTwo_d_eq_zero_iff {n : ℤ} {A : C} (z : A ⟶ M.cyclic.X (n - 2)) :
+    z ≫ M.cyclicShiftTwo.d n (n - 1) = 0 ↔ z ≫ M.cyclic.d (n - 2) (n - 3) = 0 := by
+  rw [cyclicShiftTwo_d, ← M.cyclic.d_comp_XIsoOfEq_hom (show n - 3 = n - 1 - 2 by omega),
+    ← Category.assoc, Preadditive.IsIso.comp_right_eq_zero]
+
+/-- The inverse of multiplication by `u` lifts a cycle `z` of `CC(M)_{n - 2}` to a chain of
+`CC(M)_n` whose boundary is `B z_0` in the `u ^ 0`-column. -/
+private lemma comp_cyclicShiftTwoι_d {n : ℤ} {A : C} (z : A ⟶ M.cyclic.X (n - 2))
+    (hz : z ≫ M.cyclic.d (n - 2) (n - 3) = 0) :
+    z ≫ M.cyclicShiftTwoι n ≫ M.cyclic.d n (n - 1) =
+      (z ≫ M.cyclicπZero (n - 2) ≫ M.B (n - 2) (n - 1)) ≫ M.toCyclic.f (n - 1) := by
+  have hz' : z ≫ M.cyclic.d (n - 2) (n - 1 - 2) = 0 := by
+    rwa [show n - 1 - 2 = n - 3 by omega]
+  rw [M.cyclicShiftTwoι_d, Preadditive.comp_add, reassoc_of% hz', zero_comp, zero_add]
+  simp only [Category.assoc]
+
+/-- For a cycle `z` of `CC(M)_{n - 2}`, the image `B z_0` of its `u ^ 0`-component is a
+`b`-cycle. -/
+lemma comp_cyclicπZero_B_d_eq_zero {n : ℤ} {A : C} (z : A ⟶ M.cyclic.X (n - 2))
+    (hz : z ≫ M.cyclic.d (n - 2) (n - 3) = 0) :
+    (z ≫ M.cyclicπZero (n - 2) ≫ M.B (n - 2) (n - 1)) ≫ M.complex.d (n - 1) (n - 2) = 0 := by
+  have h := congrArg (· ≫ M.cyclic.d (n - 1) (n - 2)) (M.comp_cyclicShiftTwoι_d z hz)
+  simp only [Category.assoc, HomologicalComplex.d_comp_d, comp_zero] at h
+  rw [← cancel_mono (M.toCyclic.f (n - 2)), Category.assoc, ← M.toCyclic.comm, zero_comp]
+  simpa only [Category.assoc] using h.symm
+
+/-- For a cycle `z` of `CC(M)_n`, its image under multiplication by `u` is a cycle of
+`CC(M)_{n - 2}`. -/
+lemma comp_cyclicS_f_d_eq_zero {n : ℤ} {A : C} (z : A ⟶ M.cyclic.X n)
+    (hz : z ≫ M.cyclic.d n (n - 1) = 0) :
+    (z ≫ M.cyclicS.f n) ≫ M.cyclic.d (n - 2) (n - 3) = 0 :=
+  (M.comp_cyclicShiftTwo_d_eq_zero_iff _).1 <| by
+    rw [Category.assoc, M.cyclicS.comm, reassoc_of% hz, zero_comp]
+
+variable {M} {N P : MixedComplex C}
 
 /-- The chain map `CC(M)[2] ⟶ CC(N)[2]` induced by a morphism of mixed complexes. -/
 noncomputable def cyclicShiftTwoMap (f : M ⟶ N) : M.cyclicShiftTwo ⟶ N.cyclicShiftTwo where
@@ -202,6 +248,19 @@ noncomputable def cyclicShiftTwoMap (f : M ⟶ N) : M.cyclicShiftTwo ⟶ N.cycli
 lemma cyclicShiftTwoMap_f (f : M ⟶ N) (n : ℤ) :
     (cyclicShiftTwoMap f).f n = (cyclicMap f).f (n - 2) :=
   (rfl)
+
+/-- The identity of a mixed complex induces the identity of `CC(M)[2]`. -/
+@[simp]
+lemma cyclicShiftTwoMap_id : cyclicShiftTwoMap (𝟙 M) = 𝟙 M.cyclicShiftTwo := by
+  ext n : 1
+  simp
+
+/-- `CC(-)[2]` takes composites of morphisms of mixed complexes to composites. -/
+@[simp]
+lemma cyclicShiftTwoMap_comp (f : M ⟶ N) (g : N ⟶ P) :
+    cyclicShiftTwoMap (f ≫ g) = cyclicShiftTwoMap f ≫ cyclicShiftTwoMap g := by
+  ext n : 1
+  simp
 
 /-- Multiplication by `u` is natural: `CC(f) ≫ S_N = S_M ≫ CC(f)[2]`. -/
 @[reassoc]
@@ -214,16 +273,10 @@ lemma cyclicS_naturality (f : M ⟶ N) :
 
 end Preadditive
 
-section Abelian
+section Homology
 
-variable {C : Type u} [Category.{v} C] [Abelian C] [HasCoproductsOfShape ℕ C]
-  (M : MixedComplex C)
-
-/-- The short complex `0 ⟶ (M, b) ⟶ CC(M) ⟶ CC(M)[2] ⟶ 0` is short exact: the inclusion of the
-`u ^ 0`-column is a kernel of multiplication by `u`, which is surjective. -/
-lemma cyclicShortComplex_shortExact : M.cyclicShortComplex.ShortExact :=
-  HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦
-    (M.cyclicShortComplexSplitting n).shortExact
+variable {C : Type u} [Category.{v} C] [Preadditive C] [CategoryWithHomology C]
+  [HasCoproductsOfShape ℕ C] (M : MixedComplex C)
 
 /-- The homology of `CC(M)[2]` in degree `n` is the cyclic homology `HC_{n - 2}(M)`. -/
 noncomputable def cyclicShiftTwoHomologyIso (n : ℤ) :
@@ -239,6 +292,102 @@ by `u`. -/
 noncomputable def cyclicHomologyS (n : ℤ) : M.cyclic.homology n ⟶ M.cyclic.homology (n - 2) :=
   HomologicalComplex.homologyMap M.cyclicS n ≫ (M.cyclicShiftTwoHomologyIso n).hom
 
+@[reassoc (attr := simp)]
+lemma homologyMap_toCyclic_cyclicHomologyS (n : ℤ) :
+    HomologicalComplex.homologyMap M.toCyclic n ≫ M.cyclicHomologyS n = 0 := by
+  simp [cyclicHomologyS, ← HomologicalComplex.homologyMap_comp_assoc]
+
+/-- The identification `H_n(CC(M)[2]) ≅ HC_{n - 2}(M)` sends the class of a cycle `z` of
+`CC(M)[2]` in degree `n` to its class in `HC_{n - 2}(M)`. -/
+@[reassoc]
+lemma liftCycles_homologyπ_cyclicShiftTwoHomologyIso_hom {n : ℤ} {A : C}
+    (z : A ⟶ M.cyclic.X (n - 2)) (hz : z ≫ M.cyclicShiftTwo.d n (n - 1) = 0) :
+    M.cyclicShiftTwo.liftCycles z (n - 1) (by simp) hz ≫ M.cyclicShiftTwo.homologyπ n ≫
+        (M.cyclicShiftTwoHomologyIso n).hom =
+      M.cyclic.liftCycles z (n - 3) (by simp; omega)
+          ((M.comp_cyclicShiftTwo_d_eq_zero_iff z).1 hz) ≫ M.cyclic.homologyπ (n - 2) := by
+  -- `cyclicShiftTwoHomologyIso` is the map on homology of a morphism of short complexes, so the
+  -- classes are unfolded to the short complexes `sc n` and `sc (n - 2)` they are defined from
+  simp only [cyclicShiftTwoHomologyIso, ShortComplex.homologyMapIso_hom,
+    HomologicalComplex.liftCycles, HomologicalComplex.homologyπ, ShortComplex.homologyπ_naturality,
+    ShortComplex.liftCycles_comp_cyclesMap_assoc, ShortComplex.isoMk_hom_τ₂, Iso.refl_hom,
+    Category.comp_id]
+
+/-- The class in `HC_{n - 2}(M)` of a cycle `z` of `CC(M)_{n - 2}` corresponds to its class in
+`H_n(CC(M)[2])`. -/
+@[reassoc]
+lemma liftCycles_homologyπ_cyclicShiftTwoHomologyIso_inv {n : ℤ} {A : C}
+    (z : A ⟶ M.cyclic.X (n - 2)) (hz : z ≫ M.cyclic.d (n - 2) (n - 3) = 0) :
+    M.cyclic.liftCycles z (n - 3) (by simp; omega) hz ≫ M.cyclic.homologyπ (n - 2) ≫
+        (M.cyclicShiftTwoHomologyIso n).inv =
+      M.cyclicShiftTwo.liftCycles z (n - 1) (by simp)
+          ((M.comp_cyclicShiftTwo_d_eq_zero_iff z).2 hz) ≫ M.cyclicShiftTwo.homologyπ n := by
+  rw [← M.liftCycles_homologyπ_cyclicShiftTwoHomologyIso_hom_assoc z
+    ((M.comp_cyclicShiftTwo_d_eq_zero_iff z).2 hz), Iso.hom_inv_id, Category.comp_id]
+
+/-- The map `S : HC_n(M) ⟶ HC_{n - 2}(M)` of Connes' `SBI` sequence sends the class of a cycle
+`z` of `CC(M)_n` to the class of `u z`. -/
+theorem liftCycles_homologyπ_cyclicHomologyS {n : ℤ} {A : C} (z : A ⟶ M.cyclic.X n)
+    (hz : z ≫ M.cyclic.d n (n - 1) = 0) :
+    M.cyclic.liftCycles z (n - 1) (by simp) hz ≫ M.cyclic.homologyπ n ≫ M.cyclicHomologyS n =
+      M.cyclic.liftCycles (z ≫ M.cyclicS.f n) (n - 3) (by simp; omega)
+          (M.comp_cyclicS_f_d_eq_zero z hz) ≫
+        M.cyclic.homologyπ (n - 2) := by
+  rw [cyclicHomologyS, HomologicalComplex.homologyπ_naturality_assoc,
+    HomologicalComplex.liftCycles_comp_cyclesMap_assoc,
+    ← M.liftCycles_homologyπ_cyclicShiftTwoHomologyIso_inv_assoc _
+      (M.comp_cyclicS_f_d_eq_zero z hz),
+    Iso.inv_hom_id, Category.comp_id]
+
+/-- If `M` vanishes in negative degrees, so does `HC(M)`. -/
+lemma isZero_cyclic_homology_of_neg (hM : ∀ n < 0, IsZero (M.complex.X n)) {n : ℤ}
+    (hn : n < 0) : IsZero (M.cyclic.homology n) :=
+  ShortComplex.isZero_homology_of_isZero_X₂ (M.cyclic.sc n) (M.isZero_cyclic_X_of_neg hM hn)
+
+variable {M} {N : MixedComplex C}
+
+/-- The identification `H_n(CC(M)[2]) ≅ HC_{n - 2}(M)` is natural in `M`. -/
+@[reassoc]
+lemma homologyMap_cyclicShiftTwoMap_cyclicShiftTwoHomologyIso_hom (f : M ⟶ N) (n : ℤ) :
+    HomologicalComplex.homologyMap (cyclicShiftTwoMap f) n ≫ (N.cyclicShiftTwoHomologyIso n).hom =
+      (M.cyclicShiftTwoHomologyIso n).hom ≫
+        HomologicalComplex.homologyMap (cyclicMap f) (n - 2) := by
+  -- the identity of the cycles of `CC(M)[2]` is the lift of their inclusion
+  have h : 𝟙 _ = M.cyclicShiftTwo.liftCycles (M.cyclicShiftTwo.iCycles n) (n - 1) (by simp)
+      (M.cyclicShiftTwo.iCycles_d _ _) := by
+    simp [← cancel_mono (M.cyclicShiftTwo.iCycles n)]
+  rw [← cancel_epi (M.cyclicShiftTwo.homologyπ n),
+    ← Category.id_comp (M.cyclicShiftTwo.homologyπ n), h, Category.assoc, Category.assoc,
+    HomologicalComplex.homologyπ_naturality_assoc,
+    HomologicalComplex.liftCycles_comp_cyclesMap_assoc,
+    liftCycles_homologyπ_cyclicShiftTwoHomologyIso_hom,
+    liftCycles_homologyπ_cyclicShiftTwoHomologyIso_hom_assoc,
+    HomologicalComplex.homologyπ_naturality, HomologicalComplex.liftCycles_comp_cyclesMap_assoc]
+  simp only [cyclicShiftTwoMap_f]
+
+/-- The map `S` of Connes' `SBI` sequence is natural in `M`. -/
+@[reassoc]
+theorem cyclicHomologyS_naturality (f : M ⟶ N) (n : ℤ) :
+    M.cyclicHomologyS n ≫ HomologicalComplex.homologyMap (cyclicMap f) (n - 2) =
+      HomologicalComplex.homologyMap (cyclicMap f) n ≫ N.cyclicHomologyS n := by
+  rw [cyclicHomologyS, cyclicHomologyS, Category.assoc,
+    ← homologyMap_cyclicShiftTwoMap_cyclicShiftTwoHomologyIso_hom,
+    ← HomologicalComplex.homologyMap_comp_assoc, ← HomologicalComplex.homologyMap_comp_assoc,
+    cyclicS_naturality]
+
+end Homology
+
+section Abelian
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasCoproductsOfShape ℕ C]
+  (M : MixedComplex C)
+
+/-- The short complex `0 ⟶ (M, b) ⟶ CC(M) ⟶ CC(M)[2] ⟶ 0` is short exact: the inclusion of the
+`u ^ 0`-column is a kernel of multiplication by `u`, which is surjective. -/
+lemma cyclicShortComplex_shortExact : M.cyclicShortComplex.ShortExact :=
+  HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦
+    (M.cyclicShortComplexSplitting n).shortExact
+
 /-- The map `B : HC_{n - 2}(M) ⟶ HH_{n - 1}(M)` of Connes' `SBI` sequence: the connecting map
 of the short exact sequence `0 ⟶ (M, b) ⟶ CC(M) ⟶ CC(M)[2] ⟶ 0`. By
 `TauCeti.MixedComplex.liftCycles_homologyπ_cyclicHomologyB` it sends the class of a cycle `z` to
@@ -246,11 +395,6 @@ the class of `B z_0`. -/
 noncomputable def cyclicHomologyB (n : ℤ) :
     M.cyclic.homology (n - 2) ⟶ M.complex.homology (n - 1) :=
   (M.cyclicShiftTwoHomologyIso n).inv ≫ M.cyclicShortComplex_shortExact.δ n (n - 1) (by simp)
-
-@[reassoc (attr := simp)]
-lemma homologyMap_toCyclic_cyclicHomologyS (n : ℤ) :
-    HomologicalComplex.homologyMap M.toCyclic n ≫ M.cyclicHomologyS n = 0 := by
-  simp [cyclicHomologyS, ← HomologicalComplex.homologyMap_comp_assoc]
 
 @[reassoc (attr := simp)]
 lemma cyclicHomologyS_cyclicHomologyB (n : ℤ) :
@@ -288,73 +432,6 @@ lemma exact_cyclicHomologyB_homologyMap_toCyclic (n : ℤ) :
   exact (ShortComplex.isoMk (M.cyclicShiftTwoHomologyIso n) (Iso.refl _) (Iso.refl _)
       (by simp [cyclicHomologyB]) (by simp))
 
-/-- The inverse of multiplication by `u` lifts a cycle `z` of `CC(M)_{n - 2}` to a chain of
-`CC(M)_n` whose boundary is `B z_0` in the `u ^ 0`-column. -/
-private lemma comp_cyclicShiftTwoι_d {n : ℤ} {A : C} (z : A ⟶ M.cyclic.X (n - 2))
-    (hz : z ≫ M.cyclic.d (n - 2) (n - 3) = 0) :
-    z ≫ M.cyclicShiftTwoι n ≫ M.cyclic.d n (n - 1) =
-      (z ≫ M.cyclicπZero (n - 2) ≫ M.B (n - 2) (n - 1)) ≫ M.toCyclic.f (n - 1) := by
-  have hz' : z ≫ M.cyclic.d (n - 2) (n - 1 - 2) = 0 := by
-    rwa [show n - 1 - 2 = n - 3 by omega]
-  rw [M.cyclicShiftTwoι_d, Preadditive.comp_add, reassoc_of% hz', zero_comp, zero_add]
-  simp only [Category.assoc]
-
-/-- For a cycle `z` of `CC(M)_{n - 2}`, the image `B z_0` of its `u ^ 0`-component is a
-`b`-cycle. -/
-lemma comp_cyclicπZero_B_d {n : ℤ} {A : C} (z : A ⟶ M.cyclic.X (n - 2))
-    (hz : z ≫ M.cyclic.d (n - 2) (n - 3) = 0) :
-    (z ≫ M.cyclicπZero (n - 2) ≫ M.B (n - 2) (n - 1)) ≫ M.complex.d (n - 1) (n - 2) = 0 := by
-  have h := congrArg (· ≫ M.cyclic.d (n - 1) (n - 2)) (M.comp_cyclicShiftTwoι_d z hz)
-  simp only [Category.assoc, HomologicalComplex.d_comp_d, comp_zero] at h
-  rw [← cancel_mono (M.toCyclic.f (n - 2)), Category.assoc, ← M.toCyclic.comm, zero_comp]
-  simpa only [Category.assoc] using h.symm
-
-/-- A cycle of `CC(M)_{n - 2}` is a cycle of `CC(M)[2]` in degree `n`. -/
-private lemma comp_cyclicShiftTwo_d_eq_zero {n : ℤ} {A : C} (z : A ⟶ M.cyclic.X (n - 2))
-    (hz : z ≫ M.cyclic.d (n - 2) (n - 3) = 0) : z ≫ M.cyclicShiftTwo.d n (n - 1) = 0 := by
-  rw [← M.cyclic.d_comp_XIsoOfEq_hom (show n - 3 = n - 1 - 2 by omega), reassoc_of% hz,
-    zero_comp]
-
-/-- The class in `H_n(CC(M)[2])` of a cycle `z` of `CC(M)_{n - 2}` corresponds to its class in
-`HC_{n - 2}(M)`. -/
-@[reassoc]
-private lemma liftCycles_homologyπ_cyclicShiftTwoHomologyIso_inv {n : ℤ} {A : C}
-    (z : A ⟶ M.cyclic.X (n - 2)) (hz : z ≫ M.cyclic.d (n - 2) (n - 3) = 0) :
-    M.cyclic.liftCycles z (n - 3) (by simp; omega) hz ≫ M.cyclic.homologyπ (n - 2) ≫
-        (M.cyclicShiftTwoHomologyIso n).inv =
-      M.cyclicShiftTwo.liftCycles z (n - 1) (by simp) (M.comp_cyclicShiftTwo_d_eq_zero z hz) ≫
-        M.cyclicShiftTwo.homologyπ n := by
-  simp only [cyclicShiftTwoHomologyIso, ShortComplex.homologyMapIso_inv,
-    HomologicalComplex.liftCycles, HomologicalComplex.homologyπ, ShortComplex.homologyπ_naturality,
-    ShortComplex.liftCycles_comp_cyclesMap_assoc]
-  -- the middle component of the comparison of short complexes is the identity of `CC(M)_{n - 2}`
-  congr 2
-  exact Category.comp_id z
-
-/-- For a cycle `z` of `CC(M)_n`, its image under multiplication by `u` is a cycle of
-`CC(M)_{n - 2}`. -/
-lemma comp_cyclicS_f_d_eq_zero {n : ℤ} {A : C} (z : A ⟶ M.cyclic.X n)
-    (hz : z ≫ M.cyclic.d n (n - 1) = 0) :
-    (z ≫ M.cyclicS.f n) ≫ M.cyclic.d (n - 2) (n - 3) = 0 := by
-  have h : (z ≫ M.cyclicS.f n) ≫ M.cyclicShiftTwo.d n (n - 1) = 0 := by
-    rw [Category.assoc, M.cyclicS.comm, reassoc_of% hz, zero_comp]
-  rw [← M.cyclic.d_comp_XIsoOfEq_hom (show n - 1 - 2 = n - 3 by omega), ← Category.assoc,
-    show (z ≫ M.cyclicS.f n) ≫ M.cyclic.d (n - 2) (n - 1 - 2) = 0 from h, zero_comp]
-
-/-- The map `S : HC_n(M) ⟶ HC_{n - 2}(M)` of Connes' `SBI` sequence sends the class of a cycle
-`z` of `CC(M)_n` to the class of `u z`. -/
-theorem liftCycles_homologyπ_cyclicHomologyS {n : ℤ} {A : C} (z : A ⟶ M.cyclic.X n)
-    (hz : z ≫ M.cyclic.d n (n - 1) = 0) :
-    M.cyclic.liftCycles z (n - 1) (by simp) hz ≫ M.cyclic.homologyπ n ≫ M.cyclicHomologyS n =
-      M.cyclic.liftCycles (z ≫ M.cyclicS.f n) (n - 3) (by simp; omega)
-          (M.comp_cyclicS_f_d_eq_zero z hz) ≫
-        M.cyclic.homologyπ (n - 2) := by
-  rw [cyclicHomologyS, HomologicalComplex.homologyπ_naturality_assoc,
-    HomologicalComplex.liftCycles_comp_cyclesMap_assoc,
-    ← M.liftCycles_homologyπ_cyclicShiftTwoHomologyIso_inv_assoc _
-      (M.comp_cyclicS_f_d_eq_zero z hz),
-    Iso.inv_hom_id, Category.comp_id]
-
 /-- The connecting map `B : HC_{n - 2}(M) ⟶ HH_{n - 1}(M)` of Connes' `SBI` sequence is induced by
 Connes' operator: it sends the class of a cycle `z` of `CC(M)_{n - 2}` to the class of `B z_0`,
 where `z_0` is the `u ^ 0`-component of `z`. -/
@@ -363,41 +440,20 @@ theorem liftCycles_homologyπ_cyclicHomologyB {n : ℤ} {A : C} (z : A ⟶ M.cyc
     M.cyclic.liftCycles z (n - 3) (by simp; omega) hz ≫ M.cyclic.homologyπ (n - 2) ≫
         M.cyclicHomologyB n =
       M.complex.liftCycles (z ≫ M.cyclicπZero (n - 2) ≫ M.B (n - 2) (n - 1)) (n - 2)
-          (by simp; omega) (M.comp_cyclicπZero_B_d z hz) ≫
+          (by simp; omega) (M.comp_cyclicπZero_B_d_eq_zero z hz) ≫
         M.complex.homologyπ (n - 1) := by
+  -- `u⁻¹ z` lifts `z` along multiplication by `u`, and its boundary is `B z_0` in the
+  -- `u ^ 0`-column
+  have hlift : (z ≫ M.cyclicShiftTwoι n) ≫ M.cyclicS.f n = z := by
+    simp
+  have hd : (z ≫ M.cyclicπZero (n - 2) ≫ M.B (n - 2) (n - 1)) ≫ M.toCyclic.f (n - 1) =
+      (z ≫ M.cyclicShiftTwoι n) ≫ M.cyclic.d n (n - 1) := by
+    simpa only [Category.assoc] using (M.comp_cyclicShiftTwoι_d z hz).symm
   rw [cyclicHomologyB, M.liftCycles_homologyπ_cyclicShiftTwoHomologyIso_inv_assoc z hz]
-  exact M.cyclicShortComplex_shortExact.δ_eq n (n - 1) (by simp) z _
-    (z ≫ M.cyclicShiftTwoι n)
-    ((Category.assoc _ _ _).trans
-      ((congrArg (z ≫ ·) (M.cyclicShiftTwoι_cyclicSf n)).trans (Category.comp_id z))) _
-    ((M.comp_cyclicShiftTwoι_d z hz).symm.trans (Category.assoc _ _ _).symm) (n - 2)
+  exact M.cyclicShortComplex_shortExact.δ_eq n (n - 1) (by simp) z _ _ hlift _ hd (n - 2)
     (by simp; omega)
 
 variable {M} {N : MixedComplex C}
-
-/-- The identification `H_n(CC(M)[2]) ≅ HC_{n - 2}(M)` is natural in `M`. -/
-@[reassoc]
-lemma homologyMap_cyclicShiftTwoMap_cyclicShiftTwoHomologyIso_hom (f : M ⟶ N) (n : ℤ) :
-    HomologicalComplex.homologyMap (cyclicShiftTwoMap f) n ≫ (N.cyclicShiftTwoHomologyIso n).hom =
-      (M.cyclicShiftTwoHomologyIso n).hom ≫
-        HomologicalComplex.homologyMap (cyclicMap f) (n - 2) := by
-  simp only [cyclicShiftTwoHomologyIso, ShortComplex.homologyMapIso_hom,
-    HomologicalComplex.homologyMap, ← ShortComplex.homologyMap_comp]
-  congr 1
-  ext
-  · exact HomologicalComplex.XIsoOfEq_hom_naturality _ (by simp; omega)
-  · exact (Category.comp_id _).trans (Category.id_comp _).symm
-  · exact HomologicalComplex.XIsoOfEq_hom_naturality _ (by simp; omega)
-
-/-- The map `S` of Connes' `SBI` sequence is natural in `M`. -/
-@[reassoc]
-theorem cyclicHomologyS_naturality (f : M ⟶ N) (n : ℤ) :
-    M.cyclicHomologyS n ≫ HomologicalComplex.homologyMap (cyclicMap f) (n - 2) =
-      HomologicalComplex.homologyMap (cyclicMap f) n ≫ N.cyclicHomologyS n := by
-  rw [cyclicHomologyS, cyclicHomologyS, Category.assoc,
-    ← homologyMap_cyclicShiftTwoMap_cyclicShiftTwoHomologyIso_hom,
-    ← HomologicalComplex.homologyMap_comp_assoc, ← HomologicalComplex.homologyMap_comp_assoc,
-    cyclicS_naturality]
 
 /-- The map `B` of Connes' `SBI` sequence is natural in `M`. -/
 @[reassoc]
@@ -416,11 +472,6 @@ theorem cyclicHomologyB_naturality (f : M ⟶ N) (n : ℤ) :
     Iso.hom_inv_id, Category.comp_id, ShortComplex.homMk_τ₃]
 
 variable (M)
-
-/-- If `M` vanishes in negative degrees, so does `HC(M)`. -/
-lemma isZero_cyclic_homology_of_neg (hM : ∀ n < 0, IsZero (M.complex.X n)) {n : ℤ}
-    (hn : n < 0) : IsZero (M.cyclic.homology n) :=
-  ShortComplex.isZero_homology_of_isZero_X₂ (M.cyclic.sc n) (M.isZero_cyclic_X_of_neg hM hn)
 
 /-- If `M` vanishes in negative degrees, then `I : HH_0(M) ⟶ HC_0(M)` is an isomorphism. -/
 lemma isIso_homologyMap_toCyclic_zero (hM : ∀ n < 0, IsZero (M.complex.X n)) :

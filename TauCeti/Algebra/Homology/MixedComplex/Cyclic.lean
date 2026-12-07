@@ -236,6 +236,14 @@ lemma toCyclic_naturality (f : M ⟶ N) : f.hom ≫ N.toCyclic = M.toCyclic ≫ 
   simp only [HomologicalComplex.comp_f, toCyclic_f, Category.assoc, cyclicι_cyclicMap_f,
     HomologicalComplex.XIsoOfEq_hom_naturality_assoc]
 
+/-- The projection onto the `u ^ 0`-column is natural: `CC(f) ≫ π₀ = π₀ ≫ f`. -/
+@[reassoc]
+lemma cyclicπZero_naturality (f : M ⟶ N) (n : ℤ) :
+    (cyclicMap f).f n ≫ N.cyclicπZero n = M.cyclicπZero n ≫ f.hom.f n := by
+  refine M.cyclic_hom_ext fun i ↦ ?_
+  rcases i with _ | i <;>
+    simp [cyclicι_cyclicMap_f_assoc, HomologicalComplex.XIsoOfEq_hom_naturality]
+
 variable (C) in
 /-- The cyclic complex as a functor from mixed complexes to chain complexes. -/
 @[expose, simps]
