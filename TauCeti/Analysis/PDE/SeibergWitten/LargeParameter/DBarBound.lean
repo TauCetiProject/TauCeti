@@ -53,9 +53,9 @@ and, since `∫ |φ|² ≤ 2 Vol M` once `C² + 8 C ≤ r`
 (`TauCeti.SeibergWitten.sqrt_integral_norm_sq_le_of_unitSectionConnection`). Here `‖∇''φ‖₂` is
 the `L²` norm of the Hilbert–Schmidt norm of the covariant derivative of `φ = α u₀`, which is
 `∇''φ = (dα + i b α) u₀ + α ∇' u₀`, a complex number `z` acting by `Re z + Im z J`. Reaching
-Taubes's form with `‖∇_a α‖₂` on the right, and the roadmap's form with `‖∂_a α‖₂`, still needs a
-bound `‖∇''φ‖₂ ≤ ‖dα + i b α‖₂ + C''`. One expects it when `J` is an isometry and `|∇' u₀|` is
-bounded, but this file does not prove it.
+Taubes's form with `‖∇_a α‖₂` on the right, and the form with `‖∂_a α‖₂` obtained from it by
+absorbing `‖∂bar_a α‖₂` for large `r`, still needs a bound `‖∇''φ‖₂ ≤ ‖dα + i b α‖₂ + C''`. One
+expects it when `J` is an isometry and `|∇' u₀|` is bounded, but this file does not prove it.
 
 As in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds`, the frames, the
 projection `P`, the canonical spinor `u₀` and the reference connections are inputs: on a

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Weitzenbock
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.VectorEquation
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism.ScalarOneForm
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
@@ -650,13 +651,13 @@ theorem integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_ze
     (hrK : C ^ 2 + 8 * C ≤ r) :
     ∫ x, ‖P x (σ x)‖ ^ 2 ∂riemannianVolume I M ≤ 2 * riemannianTotalVolume I M := by
   refine integral_le_mul_riemannianTotalVolume (fun _ ↦ by positivity) fun y ↦ ?_
-  obtain ⟨hC0, hα₂, hβ₂, hWα, hWβ⟩ := projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
-    hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC y
-  have hχ := norm_sq_add_norm_sq_le_one_add_div
-    (Dα := cov.addOneForm (smulRightOneForm θ J) (fun z ↦ P z (σ z)))
-    (Dβ := cov.addOneForm (smulRightOneForm θ J) (fun z ↦ σ z - P z (σ z))) hC0 hr hα₂ hβ₂ hWα hWβ y
+  have hφ : ‖P y (σ y)‖ ^ 2 ≤ ‖σ y‖ ^ 2 := by
+    gcongr
+    exact (ContinuousLinearMap.isSymmetricProjection_of_apply (hPP y) (hPadj y)).norm_apply_le _
+  have hχ := norm_sq_le_one_add_div_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
+    hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr y
   have hdiv : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
-  nlinarith [sq_nonneg ‖σ y - P y (σ y)‖]
+  linarith
 
 /-- **Taubes's `L²` bound on `β` for solutions, in norms.** Under the hypotheses of
 `TauCeti.SeibergWitten.integral_norm_sq_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero`,
