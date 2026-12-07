@@ -173,12 +173,9 @@ theorem relIndex_ne_zero_of_finite (hq : IsAddQuotientCoveringMap q L) {ℓ : E 
     (hfin : (p ⁻¹' {q v}).Finite) : Λ.relIndex L ≠ 0 := by
   have := hfin.to_subtype
   have hmem (γ : L) : ℓ (v + γ) ∈ p ⁻¹' {q v} := by
-    rw [Set.mem_preimage, Set.mem_singleton_iff, ← Function.comp_apply (f := p), hℓ,
-      hq.apply_eq_apply_iff_sub_mem]
-    simp
+    simpa [← congrFun hℓ] using hq.apply_eq_apply_iff_sub_mem.2 (by simp)
   have hrel (a b : L) : ℓ (v + a) = ℓ (v + b) ↔ -a + b ∈ Λ.addSubgroupOf L := by
-    rw [hΛ, AddSubgroup.mem_addSubgroupOf, add_sub_add_left_eq_sub, AddSubgroup.coe_add,
-      AddSubgroup.coe_neg, neg_add_eq_sub]
+    simp [hΛ, AddSubgroup.mem_addSubgroupOf, neg_add_eq_sub]
   -- The cosets of `Λ` in `L` inject into the finite fibre over `q v`.
   have : Finite (L ⧸ Λ.addSubgroupOf L) := by
     refine Finite.of_injective (β := p ⁻¹' {q v})
