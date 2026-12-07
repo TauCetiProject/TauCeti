@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.PGroupInvariants
 public import TauCeti.RepresentationTheory.OfModule
+public import TauCeti.RepresentationTheory.Induction.Restriction
 public import TauCeti.RepresentationTheory.Quotient
 
 /-!
@@ -21,14 +22,14 @@ module, and inflating it back along the quotient map recovers the original modul
 
 ## Main results
 
-* `IsPGroup.isTrivial_comp_subtype_ofModule'`: a finite normal `p`-subgroup of `E` acts
+* `IsPGroup.isTrivial_ofModule'_comp_subtype`: a finite normal `p`-subgroup of `E` acts
   trivially on a simple `k[E]`-module.
 * `IsPGroup.exists_isSimpleModule_asModule_and_nonempty_linearEquiv_comp_mk'`: a simple
   `k[E]`-module descends to a simple `k[E ⧸ Q]`-module on the same carrier, linearly
   equivalent over `k[E]` to the inflation of the descent.
 
 The descent-simplicity lemma `TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule'`
-used in the last result is stated in `TauCeti.RepresentationTheory.OfModule`.
+used in the last result is stated in `TauCeti.RepresentationTheory.Induction.Restriction`.
 
 ## References
 
@@ -53,7 +54,7 @@ variable {k : Type u} [Field k] {E : Type v} [Group E] {p : ℕ} [Fact p.Prime] 
 normal `p`-subgroup of `E` and let `S` be a simple `k[E]`-module over a field `k` of
 characteristic `p`. Then the restriction of the representation read off `S` to `Q` is
 trivial. -/
-theorem IsPGroup.isTrivial_comp_subtype_ofModule' (hQ : IsPGroup p Q) [Q.Normal] [Finite Q]
+theorem IsPGroup.isTrivial_ofModule'_comp_subtype (hQ : IsPGroup p Q) [Q.Normal] [Finite Q]
     (S : Type w) [AddCommGroup S] [Module k S] [Module k[E] S] [IsScalarTower k k[E] S]
     [IsSimpleModule k[E] S] :
     Representation.IsTrivial
@@ -78,7 +79,7 @@ theorem IsPGroup.exists_isSimpleModule_asModule_and_nonempty_linearEquiv_comp_mk
     [Module k[E] S] [IsScalarTower k k[E] S] [IsSimpleModule k[E] S] :
     ∃ σ : Representation k (E ⧸ Q) S, IsSimpleModule k[E ⧸ Q] σ.asModule ∧
       Nonempty (S ≃ₗ[k[E]] Representation.asModule (σ.comp (QuotientGroup.mk' Q))) := by
-  have := IsPGroup.isTrivial_comp_subtype_ofModule' (k := k) (E := E) (p := p) (Q := Q)
+  have := IsPGroup.isTrivial_ofModule'_comp_subtype (k := k) (E := E) (p := p) (Q := Q)
     hQ S
   refine ⟨(Representation.ofModule' (k := k) (G := E) S).ofQuotient Q,
     TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule' (k := k) (G := E)
