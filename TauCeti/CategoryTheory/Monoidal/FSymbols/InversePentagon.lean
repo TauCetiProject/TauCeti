@@ -54,83 +54,98 @@ private abbrev LeftMiddle (A B C D E : ι) :=
 private abbrev RightMiddle (A B C D E : ι) :=
   Σ s, N.Left B C D s × Fin (N.N A s E)
 
--- These vector identities expose the inverse laws without unfolding equivalence coercions.
-private theorem Finv_mulVec_F_mulVec (a b c d : ι) (x : N.Right a b c d → R) :
-    P.Finv a b c d *ᵥ (P.F a b c d *ᵥ x) = x := by
-  rw [Matrix.mulVec_mulVec, P.Finv_mul_F, Matrix.one_mulVec]
+-- Multiplication by F, an equivalence of coefficient vectors whose inverse is Finv.
+private def fEquiv (a b c d : ι) : (N.Right a b c d → R) ≃ (N.Left a b c d → R) where
+  toFun x := P.F a b c d *ᵥ x
+  invFun x := P.Finv a b c d *ᵥ x
+  left_inv x := by simp only [Matrix.mulVec_mulVec, P.Finv_mul_F, Matrix.one_mulVec]
+  right_inv x := by simp only [Matrix.mulVec_mulVec, P.F_mul_Finv, Matrix.one_mulVec]
 
-private theorem F_mulVec_Finv_mulVec (a b c d : ι) (x : N.Left a b c d → R) :
-    P.F a b c d *ᵥ (P.Finv a b c d *ᵥ x) = x := by
-  rw [Matrix.mulVec_mulVec, P.F_mul_Finv, Matrix.one_mulVec]
+section Reindex
+
+variable {K X Y : Type*} {α β : K → Type*}
+
+/-- Applies a family of equivalences in each fibre, after splitting the coordinates of `X` and
+`Y` into fixed indices in `K` and fibre coordinates. -/
+private def fiberwise (eX : X ≃ Σ k, α k) (eY : Y ≃ Σ k, β k)
+    (e : ∀ k, (α k → R) ≃ (β k → R)) : (X → R) ≃ (Y → R) :=
+  (eX.arrowCongr (.refl R)).trans <| (Equiv.piCurry fun _ _ ↦ R).trans <|
+    (Equiv.piCongrRight e).trans <| (Equiv.piCurry fun _ _ ↦ R).symm.trans
+      (eY.arrowCongr (.refl R)).symm
+
+omit [Fintype ι] [DecidableEq ι] [CommSemiring R] in
+private theorem fiberwise_apply (eX : X ≃ Σ k, α k) (eY : Y ≃ Σ k, β k)
+    (e : ∀ k, (α k → R) ≃ (β k → R)) (x : X → R) (y : Y) :
+    fiberwise eX eY e x y = e (eY y).1 (fun a ↦ x (eX.symm ⟨(eY y).1, a⟩)) (eY y).2 :=
+  rfl
+
+omit [Fintype ι] [DecidableEq ι] [CommSemiring R] in
+private theorem fiberwise_symm_apply (eX : X ≃ Σ k, α k) (eY : Y ≃ Σ k, β k)
+    (e : ∀ k, (α k → R) ≃ (β k → R)) (y : Y → R) (x : X) :
+    (fiberwise eX eY e).symm y x =
+      (e (eX x).1).symm (fun b ↦ y (eY.symm ⟨(eX x).1, b⟩)) (eX x).2 :=
+  rfl
+
+end Reindex
+
+section Regroup
+
+variable {κ μ : Type*} {A : κ → Type*} {B : κ → Type*} {C : μ → Type*}
+
+-- The five ways the pentagon's coordinates split into fixed indices and one fibre of F.
+private def fixFirst : (Σ p, A p × B p) ≃ Σ k : Sigma A, B k.1 where
+  toFun v := ⟨⟨v.1, v.2.1⟩, v.2.2⟩
+  invFun v := ⟨v.1.1, v.1.2, v.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+private def fixLast : (Σ p, B p × A p) ≃ Σ k : Sigma A, B k.1 where
+  toFun v := ⟨⟨v.1, v.2.2⟩, v.2.1⟩
+  invFun v := ⟨v.1.1, v.2, v.1.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+private def fixMiddle {B : κ → μ → Type*} :
+    (Σ s, (Σ t, A t × B t s) × C s) ≃ Σ k : Sigma A, Σ s, B k.1 s × C s where
+  toFun v := ⟨⟨v.2.1.1, v.2.1.2.1⟩, v.1, v.2.1.2.2, v.2.2⟩
+  invFun v := ⟨v.2.1, ⟨v.1.1, v.1.2, v.2.2.1⟩, v.2.2.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+private def fixInnerLast {B : κ → μ → Type*} :
+    (Σ p, A p × Σ q, B p q × C q) ≃ Σ k : Sigma C, Σ p, A p × B p k.1 where
+  toFun v := ⟨⟨v.2.2.1, v.2.2.2.2⟩, v.1, v.2.1, v.2.2.2.1⟩
+  invFun v := ⟨v.2.1, v.2.2.1, v.1.1, v.2.2.2, v.1.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+private def fixInnerFirst {B : κ → μ → Type*} :
+    (Σ p, A p × Σ r, C r × B p r) ≃ Σ k : Sigma C, Σ p, A p × B p k.1 where
+  toFun v := ⟨⟨v.2.2.1, v.2.2.2.1⟩, v.1, v.2.1, v.2.2.2.2⟩
+  invFun v := ⟨v.2.1, v.2.2.1, v.1.1, v.1.2, v.2.2.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+end Regroup
 
 variable (A B C D E : ι)
 
 -- The short path: ((AB)C)D → (AB)(CD) → A(B(CD)).
-private def short₁ : (PairPairs (N := N) A B C D E → R) ≃ (LeftComb (N := N) A B C D E → R) where
-  toFun x v := (P.F v.1 C D E *ᵥ fun y ↦ x ⟨v.1, v.2.1, y⟩) v.2.2
-  invFun x v := (P.Finv v.1 C D E *ᵥ fun y ↦ x ⟨v.1, v.2.1, y⟩) v.2.2
-  left_inv x := by
-    funext v
-    exact congrFun (Finv_mulVec_F_mulVec P v.1 C D E
-      (fun y ↦ x ⟨v.1, v.2.1, y⟩)) v.2.2
-  right_inv x := by
-    funext v
-    exact congrFun (F_mulVec_Finv_mulVec P v.1 C D E
-      (fun y ↦ x ⟨v.1, v.2.1, y⟩)) v.2.2
+private def short₁ : (PairPairs (N := N) A B C D E → R) ≃ (LeftComb (N := N) A B C D E → R) :=
+  fiberwise fixFirst fixFirst fun k ↦ P.fEquiv k.1 C D E
 
-private def short₂ : (RightComb (N := N) A B C D E → R) ≃ (PairPairs (N := N) A B C D E → R) where
-  toFun x v := (P.F A B v.2.2.1 E *ᵥ fun y ↦ x ⟨v.2.2.1, v.2.2.2.1, y⟩)
-    ⟨v.1, v.2.1, v.2.2.2.2⟩
-  invFun x v := (P.Finv A B v.1 E *ᵥ fun y ↦ x ⟨y.1, y.2.1, v.1, v.2.1, y.2.2⟩) v.2.2
-  left_inv x := by
-    funext v
-    exact congrFun (Finv_mulVec_F_mulVec P A B v.1 E
-      (fun y ↦ x ⟨v.1, v.2.1, y⟩)) v.2.2
-  right_inv x := by
-    funext v
-    exact congrFun (F_mulVec_Finv_mulVec P A B v.2.2.1 E
-      (fun y ↦ x ⟨y.1, y.2.1, v.2.2.1, v.2.2.2.1, y.2.2⟩)) ⟨v.1, v.2.1, v.2.2.2.2⟩
+private def short₂ : (RightComb (N := N) A B C D E → R) ≃ (PairPairs (N := N) A B C D E → R) :=
+  fiberwise fixFirst fixInnerFirst fun k ↦ P.fEquiv A B k.1 E
 
 -- The long path: ((AB)C)D → (A(BC))D → A((BC)D) → A(B(CD)).
-private def long₁ : (LeftMiddle (N := N) A B C D E → R) ≃ (LeftComb (N := N) A B C D E → R) where
-  toFun x v := (P.F A B C v.2.2.1 *ᵥ fun y ↦ x ⟨v.2.2.1, y, v.2.2.2.2⟩)
-    ⟨v.1, v.2.1, v.2.2.2.1⟩
-  invFun x v := (P.Finv A B C v.1 *ᵥ fun y ↦ x ⟨y.1, y.2.1, v.1, y.2.2, v.2.2⟩) v.2.1
-  left_inv x := by
-    funext v
-    exact congrFun (Finv_mulVec_F_mulVec P A B C v.1
-      (fun y ↦ x ⟨v.1, y, v.2.2⟩)) v.2.1
-  right_inv x := by
-    funext v
-    exact congrFun (F_mulVec_Finv_mulVec P A B C v.2.2.1
-      (fun y ↦ x ⟨y.1, y.2.1, v.2.2.1, y.2.2, v.2.2.2.2⟩)) ⟨v.1, v.2.1, v.2.2.2.1⟩
+private def long₁ : (LeftMiddle (N := N) A B C D E → R) ≃ (LeftComb (N := N) A B C D E → R) :=
+  fiberwise fixLast fixInnerLast fun k ↦ P.fEquiv A B C k.1
 
-private def long₂ : (RightMiddle (N := N) A B C D E → R) ≃ (LeftMiddle (N := N) A B C D E → R) where
-  toFun x v := (P.F A v.2.1.1 D E *ᵥ fun y ↦ x ⟨y.1, ⟨v.2.1.1, v.2.1.2.1, y.2.1⟩, y.2.2⟩)
-    ⟨v.1, v.2.1.2.2, v.2.2⟩
-  invFun x v := (P.Finv A v.2.1.1 D E *ᵥ fun y ↦ x ⟨y.1, ⟨v.2.1.1, v.2.1.2.1, y.2.1⟩, y.2.2⟩)
-    ⟨v.1, v.2.1.2.2, v.2.2⟩
-  left_inv x := by
-    funext v
-    exact congrFun (Finv_mulVec_F_mulVec P A v.2.1.1 D E
-      (fun y ↦ x ⟨y.1, ⟨v.2.1.1, v.2.1.2.1, y.2.1⟩, y.2.2⟩)) ⟨v.1, v.2.1.2.2, v.2.2⟩
-  right_inv x := by
-    funext v
-    exact congrFun (F_mulVec_Finv_mulVec P A v.2.1.1 D E
-      (fun y ↦ x ⟨y.1, ⟨v.2.1.1, v.2.1.2.1, y.2.1⟩, y.2.2⟩)) ⟨v.1, v.2.1.2.2, v.2.2⟩
+private def long₂ : (RightMiddle (N := N) A B C D E → R) ≃ (LeftMiddle (N := N) A B C D E → R) :=
+  fiberwise fixMiddle fixMiddle fun k ↦ P.fEquiv A k.1 D E
 
-private def long₃ : (RightComb (N := N) A B C D E → R) ≃ (RightMiddle (N := N) A B C D E → R) where
-  toFun x v := (P.F B C D v.1 *ᵥ fun y ↦ x ⟨y.1, y.2.1, v.1, y.2.2, v.2.2⟩) v.2.1
-  invFun x v := (P.Finv B C D v.2.2.1 *ᵥ fun y ↦ x ⟨v.2.2.1, y, v.2.2.2.2⟩)
-    ⟨v.1, v.2.1, v.2.2.2.1⟩
-  left_inv x := by
-    funext v
-    exact congrFun (Finv_mulVec_F_mulVec P B C D v.2.2.1
-      (fun y ↦ x ⟨y.1, y.2.1, v.2.2.1, y.2.2, v.2.2.2.2⟩)) ⟨v.1, v.2.1, v.2.2.2.1⟩
-  right_inv x := by
-    funext v
-    exact congrFun (F_mulVec_Finv_mulVec P B C D v.1
-      (fun y ↦ x ⟨v.1, y, v.2.2⟩)) v.2.1
+private def long₃ : (RightComb (N := N) A B C D E → R) ≃ (RightMiddle (N := N) A B C D E → R) :=
+  fiberwise fixInnerLast fixLast fun k ↦ P.fEquiv B C D k.1
 
 -- Group the short path by its final channel; e moves its internal l-index to the end.
 private theorem short_apply (x : RightComb (N := N) A B C D E → R) (p q : ι)
@@ -153,7 +168,8 @@ private theorem short_apply (x : RightComb (N := N) A B C D E → R) (p q : ι)
     (fun ⟨⟨r, k, s, m, n⟩, l⟩ ↦
       P.F p C D E ⟨q, i₂, i₃⟩ ⟨r, k, l⟩ * P.F A B r E ⟨p, i₁, l⟩ ⟨s, m, n⟩ *
         x ⟨r, k, s, m, n⟩) (fun _ ↦ rfl)
-  simpa only [Equiv.trans_apply, short₁, short₂, Equiv.coe_fn_mk, Matrix.mulVec,
+  simpa only [Equiv.trans_apply, short₁, short₂, fiberwise_apply, fixFirst, fixInnerFirst, fEquiv,
+    Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk, Matrix.mulVec,
     dotProduct, Fintype.sum_sigma, Fintype.sum_prod_type, Finset.mul_sum, Finset.sum_mul,
     ← mul_assoc] using h
 
@@ -184,7 +200,8 @@ private theorem long_apply (x : RightComb (N := N) A B C D E → R) (p q : ι)
     (fun ⟨⟨r, k, s, m, n⟩, t, h, j, z⟩ ↦
       P.F A B C q ⟨p, i₁, i₂⟩ ⟨t, h, j⟩ * P.F A t D E ⟨q, j, i₃⟩ ⟨s, z, n⟩ *
         P.F B C D s ⟨t, h, z⟩ ⟨r, k, m⟩ * x ⟨r, k, s, m, n⟩) (fun _ ↦ rfl)
-  simpa only [Equiv.trans_apply, long₁, long₂, long₃, Equiv.coe_fn_mk, Matrix.mulVec,
+  simpa only [Equiv.trans_apply, long₁, long₂, long₃, fiberwise_apply, fixLast, fixMiddle,
+    fixInnerLast, fEquiv, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk, Matrix.mulVec,
     dotProduct, Fintype.sum_sigma, Fintype.sum_prod_type, Finset.mul_sum, Finset.sum_mul,
     ← mul_assoc] using h
 
@@ -220,8 +237,9 @@ private theorem short_symm_single (p q r s : ι) (i₁ : Fin (N.N A B p)) (i₂ 
         (Pi.single ⟨p, i₁, q, i₂, i₃⟩ 1) ⟨r, k, s, m, n⟩ =
       ∑ l : Fin (N.N p r E),
         P.Finv A B r E ⟨s, m, n⟩ ⟨p, i₁, l⟩ * P.Finv p C D E ⟨r, k, l⟩ ⟨q, i₂, i₃⟩ := by
-  simp only [Equiv.symm_trans_apply, short₁, short₂, Equiv.coe_fn_symm_mk,
-    Matrix.mulVec, dotProduct, Fintype.sum_sigma, Fintype.sum_prod_type, Finset.mul_sum]
+  simp only [Equiv.symm_trans_apply, short₁, short₂, fiberwise_symm_apply, fixFirst,
+    fixInnerFirst, fEquiv, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk, Matrix.mulVec, dotProduct,
+    Fintype.sum_sigma, Fintype.sum_prod_type, Finset.mul_sum]
   simp only [Pi.single_apply, leftComb_eq_iff, ite_and, mul_ite, mul_one, mul_zero,
     Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq', Finset.mem_univ,
     ↓reduceIte, Fin.val_inj]
@@ -235,14 +253,17 @@ private theorem long_symm_single (p q r s : ι) (i₁ : Fin (N.N A B p)) (i₂ :
       ∑ t : ι, ∑ x : Fin (N.N B C t), ∑ y : Fin (N.N A t q), ∑ z : Fin (N.N t D s),
         P.Finv B C D s ⟨r, k, m⟩ ⟨t, x, z⟩ * P.Finv A t D E ⟨s, z, n⟩ ⟨q, y, i₃⟩ *
           P.Finv A B C q ⟨t, x, y⟩ ⟨p, i₁, i₂⟩ := by
-  simp only [Equiv.symm_trans_apply, long₁, long₂, long₃, Equiv.coe_fn_symm_mk,
-    Matrix.mulVec, dotProduct, Fintype.sum_sigma, Fintype.sum_prod_type, Finset.mul_sum]
-  simp only [Pi.single_apply, leftComb_eq_iff, ite_and, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq', Finset.mem_univ,
-    ↓reduceIte, Fin.val_inj, ← mul_assoc]
   -- The expansion orders the remaining channels t, x, z, y; the statement uses t, x, y, z.
-  conv_rhs => enter [2, t, 2, x]; tactic =>
-    exact Finset.sum_comm (β := R) (s := .univ) (t := .univ)
+  calc _ = ∑ t : ι, ∑ x : Fin (N.N B C t), ∑ z : Fin (N.N t D s), ∑ y : Fin (N.N A t q),
+        P.Finv B C D s ⟨r, k, m⟩ ⟨t, x, z⟩ * P.Finv A t D E ⟨s, z, n⟩ ⟨q, y, i₃⟩ *
+          P.Finv A B C q ⟨t, x, y⟩ ⟨p, i₁, i₂⟩ := by
+        simp only [Equiv.symm_trans_apply, long₁, long₂, long₃, fiberwise_symm_apply, fixLast,
+          fixMiddle, fixInnerLast, fEquiv, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk, Matrix.mulVec,
+          dotProduct, Fintype.sum_sigma, Fintype.sum_prod_type, Finset.mul_sum]
+        simp only [Pi.single_apply, leftComb_eq_iff, ite_and, mul_ite, mul_one, mul_zero,
+          Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq', Finset.mem_univ,
+          ↓reduceIte, Fin.val_inj, ← mul_assoc]
+    _ = _ := Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
 
 /-- The inverse F-matrices satisfy the pentagon with both paths reversed. This is the
 entrywise coherence equation needed for an associator with transposed inverse F-matrix entries. -/
