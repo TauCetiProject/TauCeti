@@ -917,10 +917,9 @@ theorem toClassFunction_eigenvalueSum_congr {η₁ η₂ : K → ℂ} (hη : ∀
       (eigenvalueSum (k := k) K η₂).toClassFunction n := by
   refine Subtype.ext (funext fun g ↦ ?_)
   rw [toClassFunction_apply, toClassFunction_apply]
-  have hunit : IsUnit (Matrix.toLin' (g : Matrix n n k)) :=
-    isUnit_iff_exists.mpr ⟨Matrix.toLin' ((g⁻¹ : GL n k) : Matrix n n k),
-      LinearMap.ext fun v ↦ by simp [Matrix.mulVec_mulVec],
-      LinearMap.ext fun v ↦ by simp [Matrix.mulVec_mulVec]⟩
+  have hunit : IsUnit (Matrix.toLin' (g : Matrix n n k)) := by
+    rw [Matrix.toLin'_apply', ← Matrix.GeneralLinearGroup.coe_toLin]
+    exact (Matrix.GeneralLinearGroup.toLin g).isUnit
   have h0 := LinearMap.zero_notMem_aroots_charpoly hunit K
   exact eigenvalueSum_ofEnd_congr K fun α hα ↦ hη α fun h ↦ h0 (h ▸ hα)
 

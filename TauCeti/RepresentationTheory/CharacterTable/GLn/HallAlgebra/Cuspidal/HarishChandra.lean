@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.HarishChandra
+import TauCeti.LinearAlgebra.Charpoly.Inverse
 
 /-!
 # Harish-Chandra recursion for Green's cuspidal functions
@@ -24,9 +25,9 @@ expresses `β_η|_{GL_n(k)}` as the negative of the Harish-Chandra sum
 `GLClassFunctionSeq k`, uniquely characterizing `-C_η|_{GL_n(k)}` among all sequences of class
 functions on `GL_n(k)` (`n ≥ 1`) satisfying the same Harish-Chandra recursion. This uniqueness
 statement is the tool for identifying `C_η|_{GL_n(k)}` with minus a Deligne–Lusztig character of a
-Coxeter torus once that character is shown to satisfy the same recursion. Likewise, combining
-`C_η = -(μ ∗ β_η)` with `toClassFunction_eigenvalueSum_congr` shows that `C_η|_{GL n k}` depends
-only on the values of `η` on nonzero elements of `K`.
+Coxeter torus once that character is shown to satisfy the same recursion. Likewise, specializing
+`greenCuspidal_ofEnd_eq_mul` to invertible matrices shows that `C_η|_{GL n k}` depends only on the
+values of `η` on nonzero elements of `K`.
 
 ## Main results
 
@@ -92,14 +93,18 @@ theorem toClassFunction_greenCuspidal_eq_neg_of_sum_harishChandraIndFin [Fintype
           ((constOne : HallAlgebra k).toClassFunction (Fin (n - (a.val + 1)))) =
         (eigenvalueSum (k := k) K η).toClassFunction (Fin n)) (m : ℕ) :
     (greenCuspidal (k := k) K η).toClassFunction (Fin (m + 1)) = -R m := by
-  let s : GLClassFunctionSeq k := ⟨fun n ↦ match n with | 0 => 0 | r + 1 => R r⟩
+  let s : GLClassFunctionSeq k := ⟨fun n ↦ Nat.casesOn n 0 R⟩
+  have hs_zero : s.toFun 0 = 0 := by rfl
+  have hs_succ (r : ℕ) : s.toFun (r + 1) = R r := by rfl
   have hs : s * toClassFunctionRingHom (constOne : HallAlgebra k) =
       toClassFunctionRingHom (eigenvalueSum (k := k) K η) := by
     refine GLClassFunctionSeq.ext (funext fun n ↦ ?_)
     rw [GLClassFunctionSeq.toFun_mul, Fin.sum_univ_succ, toClassFunctionRingHom_apply]
-    have hzero : s.toFun (0 : Fin (n + 1)).val = 0 := rfl
+    -- `(0 : Fin (n + 1)).val = 0` definitionally, so `s.toFun (0 : Fin (n + 1)).val` reduces to
+    -- `s.toFun 0 = 0` via `hs_zero`.
+    have hzero : s.toFun (0 : Fin (n + 1)).val = 0 := hs_zero
     rw [hzero, harishChandraIndFin_zero_left, zero_add]
-    simpa only [Fin.val_succ, s, toClassFunctionRingHom_apply] using hR n
+    simpa only [Fin.val_succ, hs_succ, toClassFunctionRingHom_apply] using hR n
   have hc : -toClassFunctionRingHom (greenCuspidal (k := k) K η) *
       toClassFunctionRingHom (constOne : HallAlgebra k) =
       toClassFunctionRingHom (eigenvalueSum (k := k) K η) := by
@@ -116,21 +121,23 @@ theorem toClassFunction_greenCuspidal_congr [Finite k] {η₁ η₂ : K → ℂ}
     (hη : ∀ x : K, x ≠ 0 → η₁ x = η₂ x) (n : Type*) [Fintype n] [DecidableEq n] :
     (greenCuspidal (k := k) K η₁).toClassFunction n =
       (greenCuspidal (k := k) K η₂).toClassFunction n := by
+  by_cases hn : IsEmpty n
+  · rw [toClassFunction_greenCuspidal_of_isEmpty, toClassFunction_greenCuspidal_of_isEmpty]
+  have : Nonempty n := not_isEmpty_iff.mp hn
   have : Fintype k := Fintype.ofFinite k
-  have hseq : toClassFunctionRingHom (greenCuspidal (k := k) K η₁) =
-      toClassFunctionRingHom (greenCuspidal (k := k) K η₂) := by
-    rw [greenCuspidal_eq_neg_moebius_mul, greenCuspidal_eq_neg_moebius_mul, map_neg, map_neg,
-      map_mul, map_mul]
-    have heig : toClassFunctionRingHom (eigenvalueSum (k := k) K η₁) =
-        toClassFunctionRingHom (eigenvalueSum (k := k) K η₂) :=
-      GLClassFunctionSeq.ext (funext fun m ↦ by
-        simp only [toClassFunctionRingHom_apply]
-        exact toClassFunction_eigenvalueSum_congr K hη (Fin m))
-    rw [heig]
-  have hfin := congrArg (fun x : GLClassFunctionSeq k ↦ x.toFun (Fintype.card n)) hseq
-  simp only [toClassFunctionRingHom_apply] at hfin
   refine Subtype.ext (funext fun g ↦ ?_)
-  rw [toClassFunction_reindexGL _ (Fintype.equivFin n),
-    toClassFunction_reindexGL _ (Fintype.equivFin n), hfin]
+  rw [toClassFunction_apply, toClassFunction_apply]
+  refine (greenCuspidal_ofEnd_eq_mul (k := k) (K := K) (a := 1) fun z hz _ ↦ ?_).trans (one_mul _)
+  have hunit : IsUnit (Matrix.toLin' (g : Matrix n n k)) := by
+    rw [Matrix.toLin'_apply', ← Matrix.GeneralLinearGroup.coe_toLin]
+    exact (Matrix.GeneralLinearGroup.toLin g).isUnit
+  have h0 := LinearMap.zero_notMem_aroots_charpoly hunit K
+  have hmem : z ∈ (Matrix.toLin' (g : Matrix n n k)).charpoly.aroots K := by
+    rw [hz]
+    refine Multiset.mem_map.mpr ⟨0, Multiset.mem_range.mpr ?_, by simp⟩
+    rw [Module.finrank_fintype_fun_eq_card]
+    exact Fintype.card_pos
+  rw [one_mul]
+  exact hη z fun h ↦ h0 (h ▸ hmem)
 
 end TauCeti.HallAlgebra
