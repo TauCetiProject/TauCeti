@@ -19,6 +19,8 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Group.Action.Pointwise.Set
+import TauCeti.Data.Int.Interval
 import TauCeti.Data.Int.LinearCongruence
 
 /-!
@@ -57,32 +59,35 @@ strata.
 * `TauCeti.IsNormalizedSemiModule m h A`: a semi-module whose residue basis has sum
   `h (h - 1) / 2`.
 * `TauCeti.semiModuleJump m h A a`: the supremum of the `n : ℕ` with `a + m - n h ∈ A`; for
-  `0 < h`, `A` bounded below and stable under adding `h`, and `a + m ∈ A`, the largest such `n`.
+  `0 < h`, `A` bounded below and `a + m ∈ A`, the largest such `n`.
 * `TauCeti.semiModuleCycle m h A`: the sequence `b₀ = sInf A`, `bᵢ₊₁ = bᵢ + m - μᵢ h`; for a
   semi-module, `sInf A = min A`.
 * `TauCeti.semiModuleType m h A`: the type `(μ₀, …, μ_{h-1})`.
 
 ## Main results
 
-* `TauCeti.mem_iff_exists_mem_residueBasis_add_mul_eq`: for `0 < h` and `A` bounded below and
-  stable under adding `h`, `A = B + hℕ`.
-* `TauCeti.IsSemiModule.bijOn_emod_residueBasis`: for `m` coprime to `0 < h`, reduction modulo
+* `TauCeti.bijOn_add_mul_residueBasis` and `TauCeti.mem_iff_exists_mem_residueBasis_add_mul_eq`:
+  for `0 < h` and `A` bounded below and stable under adding `h`, `A = B + hℕ`, with unique
+  coordinates.
+* `TauCeti.IsSemiModule.bijOn_emod_residueBasis`: for `m` coprime to `h`, reduction modulo
   `h` is a bijection from the residue basis onto `{0, …, h - 1}`; in particular
   `TauCeti.IsSemiModule.ncard_residueBasis`.
 * `TauCeti.IsSemiModule.isNormalizedSemiModule_vadd_iff` and
   `TauCeti.IsSemiModule.existsUnique_isNormalizedSemiModule_vadd`: for `m` coprime to `0 < h`, a
   semi-module has a unique normalized translate, and the shift is given explicitly.
-* `TauCeti.IsSemiModule.bijOn_semiModuleCycle`: for `m` coprime to `0 < h`, the first `h` values of
+* `TauCeti.IsSemiModule.bijOn_semiModuleCycle`: for `m` coprime to `h`, the first `h` values of
   the cycle run once through the residue basis; and
   `TauCeti.IsSemiModule.bijOn_semiModuleCycle_add_mul`: `(i, n) ↦ bᵢ + n h` is a bijection from
   `Fin h × ℕ` onto `A`.
-* `TauCeti.IsSemiModule.semiModuleCycle_periodic`: for `0 < h`, the cycle returns to `min A` after
-  `h` steps.
-* `TauCeti.semiModuleJump_add_h`: along a residue ray, the jump increases by one at each step.
+* `TauCeti.IsSemiModule.semiModuleCycle_periodic`: the cycle returns to `min A` after `h` steps.
+* `TauCeti.semiModuleJump_add_h`: for `0 < h`, `A` bounded below and `a + m ∈ A`, the jump
+  increases by one from `a` to `a + h`.
 * `TauCeti.IsSemiModule.sum_semiModuleType`: for `0 < h`, the type has sum `m`.
 * `TauCeti.semiModuleType_vadd`: translating a nonempty set bounded below does not change its type.
-* `TauCeti.IsNormalizedSemiModule.eq_of_semiModuleType_eq`: for `m` coprime to `0 < h`, a
-  normalized semi-module is determined by its type.
+* `TauCeti.IsSemiModule.semiModuleType_eq_iff`: for `m` coprime to `0 < h`, two semi-modules have
+  the same type exactly when they are translates of each other; so
+  `TauCeti.IsNormalizedSemiModule.eq_of_semiModuleType_eq`: a normalized semi-module is determined
+  by its type.
 
 ## References
 
@@ -114,60 +119,52 @@ structure IsSemiModule (m h : ℕ) (A : Set ℤ) : Prop where
 semi-module and `0 < h` it consists of the least elements of `A` in the residue classes modulo `h`
 that meet `A`; when moreover `m` is coprime to `h`, `A` meets every residue class. -/
 def residueBasis (h : ℕ) (A : Set ℤ) : Set ℤ :=
-  A \ (fun a => a + (h : ℤ)) '' A
+  A \ ((h : ℤ) +ᵥ A)
+
+/-- The residue basis of `A` is the difference `A ∖ (h +ᵥ A)`. -/
+theorem residueBasis_def : residueBasis h A = A \ ((h : ℤ) +ᵥ A) := by
+  rw [residueBasis]
 
 /-- An integer lies in the residue basis of `A` when it lies in `A` and its difference with `h`
 does not. -/
 @[simp, grind =]
 theorem mem_residueBasis : b ∈ residueBasis h A ↔ b ∈ A ∧ b - h ∉ A := by
-  simp only [residueBasis, Set.mem_sdiff, Set.mem_image, not_exists, not_and]
-  refine and_congr_right fun _ => ⟨fun H hb => H _ hb (by ring), fun H a ha hab => H ?_⟩
-  rwa [← hab, add_sub_cancel_right]
+  rw [residueBasis_def, Set.mem_sdiff, Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add,
+    neg_add_eq_sub]
+
+/-- For `h = 0` the residue basis `A ∖ A` is empty. -/
+@[simp]
+theorem residueBasis_zero : residueBasis 0 A = ∅ := by
+  rw [residueBasis_def, Nat.cast_zero, zero_vadd, sdiff_self, Set.bot_eq_empty]
 
 /-- The residue basis of `A` is contained in `A`. -/
 theorem residueBasis_subset : residueBasis h A ⊆ A :=
   fun _ hb => (mem_residueBasis.mp hb).1
 
-/-- A set stable under adding `h` is stable under adding every multiple `n h`. -/
-private theorem add_mul_mem (hA : ∀ a ∈ A, a + (h : ℤ) ∈ A) (ha : a ∈ A) (n : ℕ) :
-    a + n * h ∈ A := by
-  simpa [add_right_iterate, nsmul_eq_mul] using Set.MapsTo.iterate (f := (· + (h : ℤ))) hA n ha
-
-/-- For `m` coprime to `0 < h`, the steps `c, c + m, c + 2 m, …` meet every residue class modulo
-`h` within `h` steps. -/
-private theorem exists_lt_add_mul_modEq (hh : 0 < h) (hmh : m.Coprime h) (c d : ℤ) :
-    ∃ i : ℕ, i < h ∧ c + i * m ≡ d [ZMOD h] := by
-  obtain ⟨r, hr0, hrh, hdvd⟩ :=
-    Int.exists_nonneg_lt_and_dvd_mul_sub m (d - c) h hh (by rwa [Int.gcd_natCast_natCast])
-  refine ⟨r.toNat, by omega, Int.modEq_iff_dvd.mpr ?_⟩
-  rw [Int.toNat_of_nonneg hr0]
-  convert hdvd.neg_right using 1
-  ring
+/-- For `0 < h` and `A` bounded below, if `x ∈ A` then the supremum of the `k : ℕ` with
+`x - k h ∈ A` is the greatest such `k`. -/
+theorem isGreatest_sSup_sub_mul_mem (hh : 0 < h) (hbdd : BddBelow A) {x : ℤ} (hx : x ∈ A) :
+    IsGreatest {k : ℕ | x - k * h ∈ A} (sSup {k : ℕ | x - k * h ∈ A}) := by
+  obtain ⟨L, hL⟩ := hbdd
+  have hbdd' : BddAbove {k : ℕ | x - k * h ∈ A} := by
+    refine ⟨(x - L).toNat, fun k hk => ?_⟩
+    have h1 := hL hk
+    have h2 : (k : ℤ) ≤ k * h := le_mul_of_one_le_right (by positivity) (by exact_mod_cast hh)
+    omega
+  exact ⟨Nat.sSup_mem ⟨0, by simpa using hx⟩ hbdd', fun _ hk => le_csSup hbdd' hk⟩
 
 /-- Below every element of a set bounded below there is an element of the residue basis congruent
 to it modulo `h > 0`. -/
 theorem exists_mem_residueBasis_add_mul_eq (hh : 0 < h) (hbdd : BddBelow A) (ha : a ∈ A) :
     ∃ b ∈ residueBasis h A, ∃ n : ℕ, b + n * h = a := by
-  obtain ⟨L, hL⟩ := hbdd
-  -- Descend from `a` in steps of `h`; this stops since `A` is bounded below by `L`.
-  induction hk : (a - L).toNat using Nat.strong_induction_on generalizing a with
-  | _ k ih =>
-  by_cases hmem : a - h ∈ A
-  · have hlt : (a - h - L).toNat < k := by
-      have := hL hmem
-      omega
-    obtain ⟨b, hb, n, hbn⟩ := ih _ hlt hmem rfl
-    exact ⟨b, hb, n + 1, by push_cast; linear_combination hbn⟩
-  · exact ⟨a, mem_residueBasis.mpr ⟨ha, hmem⟩, 0, by simp⟩
-
-/-- For a set bounded below and stable under adding `h > 0`, the elements are exactly the sums
-`b + n h` with `b` in the residue basis and `n : ℕ`; that is, `A = B + hℕ`. -/
-theorem mem_iff_exists_mem_residueBasis_add_mul_eq (hh : 0 < h) (hbdd : BddBelow A)
-    (hA : ∀ a ∈ A, a + (h : ℤ) ∈ A) :
-    a ∈ A ↔ ∃ b ∈ residueBasis h A, ∃ n : ℕ, b + n * h = a := by
-  refine ⟨exists_mem_residueBasis_add_mul_eq hh hbdd, ?_⟩
-  rintro ⟨b, hb, n, rfl⟩
-  exact add_mul_mem hA (residueBasis_subset hb) n
+  -- Step down from `a` by the greatest admissible multiple of `h`.
+  obtain ⟨hk, hmax⟩ := isGreatest_sSup_sub_mul_mem hh hbdd ha
+  refine ⟨_, mem_residueBasis.mpr ⟨hk, fun hmem => ?_⟩, _, sub_add_cancel a _⟩
+  have := hmax (show a - ((sSup {k : ℕ | a - k * h ∈ A} + 1 : ℕ) : ℤ) * h ∈ A by
+    convert hmem using 1
+    push_cast
+    ring)
+  omega
 
 /-- For a set stable under adding `h`, an element of the residue basis is at most every element
 of the set congruent to it modulo `h`. -/
@@ -177,7 +174,8 @@ theorem le_of_mem_residueBasis_of_modEq (hA : ∀ a ∈ A, a + (h : ℤ) ∈ A)
   obtain ⟨k, hk⟩ := (Int.modEq_iff_dvd.mp hmod.symm)
   have hk0 : 0 < k := pos_of_mul_pos_right (hk ▸ sub_pos.mpr hlt) (Int.natCast_nonneg h)
   refine (mem_residueBasis.mp hb).2 ?_
-  have := add_mul_mem hA ha (k - 1).toNat
+  have := Set.MapsTo.add_nsmul hA (k - 1).toNat ha
+  rw [nsmul_eq_mul] at this
   convert this using 1
   rw [Int.toNat_of_nonneg (by omega)]
   linear_combination hk
@@ -202,12 +200,6 @@ theorem injOn_emod_residueBasis (hA : ∀ a ∈ A, a + (h : ℤ) ∈ A) :
     Set.InjOn (· % (h : ℤ)) (residueBasis h A) :=
   fun _ hb _ hc hbc => eq_of_mem_residueBasis_of_modEq hA hb hc hbc
 
-/-- For `0 < h`, reduction modulo `h` maps every set of integers into `{0, …, h - 1}`. -/
-private theorem mapsTo_emod_Ico (hh : 0 < h) (s : Set ℤ) :
-    Set.MapsTo (· % (h : ℤ)) s (Set.Ico 0 h) := by
-  have hh' : (0 : ℤ) < h := by exact_mod_cast hh
-  exact fun b _ => ⟨Int.emod_nonneg _ hh'.ne', Int.emod_lt_of_pos _ hh'⟩
-
 /-- For a set stable under adding `h`, the map `(b, n) ↦ b + n h` is injective on pairs of an
 element `b` of the residue basis and a natural number `n`. -/
 theorem injOn_add_mul_residueBasis (hA : ∀ a ∈ A, a + (h : ℤ) ∈ A) :
@@ -223,12 +215,33 @@ theorem injOn_add_mul_residueBasis (hA : ∀ a ∈ A, a + (h : ℤ) ∈ A) :
   have hmul : (n : ℤ) * h = k * h := by simpa only [add_right_inj] using hbc'
   exact Prod.ext rfl (by exact_mod_cast mul_right_cancel₀ hh hmul)
 
+/-- For a set bounded below and stable under adding `h > 0`, the map `(b, n) ↦ b + n h` is a
+bijection from pairs of an element `b` of the residue basis and `n : ℕ` onto `A`; that is,
+`A = B + hℕ` with unique coordinates. -/
+theorem bijOn_add_mul_residueBasis (hh : 0 < h) (hbdd : BddBelow A)
+    (hA : ∀ a ∈ A, a + (h : ℤ) ∈ A) :
+    Set.BijOn (fun p : ℤ × ℕ => p.1 + p.2 * h) (residueBasis h A ×ˢ Set.univ) A := by
+  refine ⟨fun p hp => ?_, injOn_add_mul_residueBasis hA, fun a ha => ?_⟩
+  · simpa only [nsmul_eq_mul] using Set.MapsTo.add_nsmul hA p.2 (residueBasis_subset hp.1)
+  · obtain ⟨b, hb, n, rfl⟩ := exists_mem_residueBasis_add_mul_eq hh hbdd ha
+    exact ⟨(b, n), ⟨hb, Set.mem_univ n⟩, rfl⟩
+
+/-- For a set bounded below and stable under adding `h > 0`, the elements are exactly the sums
+`b + n h` with `b` in the residue basis and `n : ℕ`; that is, `A = B + hℕ`. -/
+theorem mem_iff_exists_mem_residueBasis_add_mul_eq (hh : 0 < h) (hbdd : BddBelow A)
+    (hA : ∀ a ∈ A, a + (h : ℤ) ∈ A) :
+    a ∈ A ↔ ∃ b ∈ residueBasis h A, ∃ n : ℕ, b + n * h = a := by
+  refine ⟨exists_mem_residueBasis_add_mul_eq hh hbdd, ?_⟩
+  rintro ⟨b, hb, n, rfl⟩
+  exact (bijOn_add_mul_residueBasis hh hbdd hA).mapsTo (x := (b, n)) ⟨hb, Set.mem_univ n⟩
+
 /-- The residue basis of a set stable under adding `h` is finite: for `0 < h` it has at most one
 element in each residue class modulo `h`, and for `h = 0` it is empty. -/
 theorem finite_residueBasis (hA : ∀ a ∈ A, a + (h : ℤ) ∈ A) : (residueBasis h A).Finite := by
   rcases Nat.eq_zero_or_pos h with rfl | hh
-  · exact Set.finite_empty.subset fun b hb => by simp at hb
-  exact (Set.finite_Ico (0 : ℤ) h).of_injOn (mapsTo_emod_Ico hh _) (injOn_emod_residueBasis hA)
+  · simp
+  exact (Set.finite_Ico (0 : ℤ) h).of_injOn (Int.mapsTo_emod_Ico (by exact_mod_cast hh) _)
+    (injOn_emod_residueBasis hA)
 
 /-- The residue basis of a half-line `[a, ∞)` is the interval `[a, a + h)`. -/
 @[simp]
@@ -240,9 +253,7 @@ theorem residueBasis_Ici : residueBasis h (Set.Ici a) = Set.Ico a (a + h) := by
 /-- The residue basis of a translate is the translate of the residue basis. -/
 @[simp]
 theorem residueBasis_vadd (t : ℤ) : residueBasis h (t +ᵥ A) = t +ᵥ residueBasis h A := by
-  ext b
-  simp only [mem_residueBasis, Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add]
-  rw [← add_sub_assoc]
+  rw [residueBasis_def, residueBasis_def, Set.vadd_set_sdiff, vadd_vadd, vadd_vadd, add_comm]
 
 /-- When the residue basis of `A` is finite, translating `A` by `t` adds `#B t` to the sum of its
 residue basis `B`. -/
@@ -277,9 +288,10 @@ residue basis of a semi-module. -/
 theorem existsUnique_mem_residueBasis_modEq (hh : 0 < h) (hmh : m.Coprime h) (c : ℤ) :
     ∃! b, b ∈ residueBasis h A ∧ b ≡ c [ZMOD h] := by
   obtain ⟨a, ha⟩ := hA.nonempty
-  obtain ⟨i, -, hi⟩ := exists_lt_add_mul_modEq hh hmh a c
+  obtain ⟨i, -, hi⟩ :=
+    Int.exists_lt_add_mul_modEq m hh (by rwa [Int.gcd_natCast_natCast]) a c
   obtain ⟨b, hb, n, hbn⟩ := exists_mem_residueBasis_add_mul_eq hh hA.bddBelow
-    (add_mul_mem hA.add_m_mem ha i)
+    (by simpa only [nsmul_eq_mul] using Set.MapsTo.add_nsmul hA.add_m_mem i ha)
   have hbc : b ≡ c [ZMOD h] := by
     refine Int.ModEq.trans ?_ hi
     rw [← hbn]
@@ -287,26 +299,28 @@ theorem existsUnique_mem_residueBasis_modEq (hh : 0 < h) (hmh : m.Coprime h) (c 
   exact ⟨b, ⟨hb, hbc⟩, fun b' hb' =>
     eq_of_mem_residueBasis_of_modEq hA.add_h_mem hb'.1 hb (hb'.2.trans hbc.symm)⟩
 
-/-- For `m` coprime to `0 < h`, reduction modulo `h` is a bijection from the residue basis of a
-semi-module onto `{0, …, h - 1}`. -/
-theorem bijOn_emod_residueBasis (hh : 0 < h) (hmh : m.Coprime h) :
+/-- For `m` coprime to `h`, reduction modulo `h` is a bijection from the residue basis of a
+semi-module onto `{0, …, h - 1}`; for `h = 0` both sets are empty. -/
+theorem bijOn_emod_residueBasis (hmh : m.Coprime h) :
     Set.BijOn (· % (h : ℤ)) (residueBasis h A) (Set.Ico 0 h) := by
-  refine ⟨mapsTo_emod_Ico hh _, injOn_emod_residueBasis hA.add_h_mem, fun r hr => ?_⟩
+  rcases Nat.eq_zero_or_pos h with rfl | hh
+  · simp
+  refine ⟨Int.mapsTo_emod_Ico (by exact_mod_cast hh) _, injOn_emod_residueBasis hA.add_h_mem,
+    fun r hr => ?_⟩
   obtain ⟨b, ⟨hb, hbr⟩, -⟩ := hA.existsUnique_mem_residueBasis_modEq hh hmh r
   exact ⟨b, hb, by simpa only [Int.ModEq, Int.emod_eq_of_lt hr.1 hr.2] using hbr⟩
 
-/-- For `m` coprime to `0 < h`, the residue basis of a semi-module has exactly `h` elements. -/
-theorem ncard_residueBasis (hh : 0 < h) (hmh : m.Coprime h) : (residueBasis h A).ncard = h := by
-  rw [(hA.bijOn_emod_residueBasis hh hmh).ncard_eq, Set.ncard_eq_toFinset_card', Set.toFinset_Ico,
-    Int.card_Ico]
-  simp
+/-- For `m` coprime to `h`, the residue basis of a semi-module has exactly `h` elements. -/
+theorem ncard_residueBasis (hmh : m.Coprime h) : (residueBasis h A).ncard = h := by
+  rw [(hA.bijOn_emod_residueBasis hmh).ncard_eq, ← Finset.coe_Ico, Set.ncard_coe_finset,
+    Int.card_Ico, sub_zero, Int.toNat_natCast]
 
-/-- For `m` coprime to `0 < h`, translating a semi-module by `t` adds `h t` to the sum of its
+/-- For `m` coprime to `h`, translating a semi-module by `t` adds `h t` to the sum of its
 residue basis. -/
-theorem finsum_residueBasis_vadd (hh : 0 < h) (hmh : m.Coprime h) (t : ℤ) :
+theorem finsum_residueBasis_vadd (hmh : m.Coprime h) (t : ℤ) :
     ∑ᶠ b ∈ residueBasis h (t +ᵥ A), b = ∑ᶠ b ∈ residueBasis h A, b + h * t := by
   rw [TauCeti.finsum_residueBasis_vadd (finite_residueBasis hA.add_h_mem),
-    hA.ncard_residueBasis hh hmh]
+    hA.ncard_residueBasis hmh]
 
 end IsSemiModule
 
@@ -329,7 +343,7 @@ theorem isNormalizedSemiModule_Ici_zero : IsNormalizedSemiModule m h (Set.Ici 0)
   add_h_mem a ha := by simp only [Set.mem_Ici] at ha ⊢; omega
   two_mul_finsum_residueBasis := by
     rw [residueBasis_Ici, zero_add, ← Finset.coe_Ico, finsum_mem_coe_finset,
-      Finset.two_mul_sum_Ico_zero_natCast]
+      Finset.two_mul_sum_Ico_zero_of_nonneg (Int.natCast_nonneg h)]
 
 /-- For `m` coprime to `0 < h`, the translate `t +ᵥ A` of a semi-module is normalized exactly
 when `t` is minus the sum of the quotients `b / h` over the residue basis `b` of `A`
@@ -342,23 +356,23 @@ theorem IsSemiModule.isNormalizedSemiModule_vadd_iff (hA : IsSemiModule m h A) (
   -- Split each `b` as `b % h + h * (b / h)`; the residues `b % h` run once over `{0, …, h - 1}`.
   have hmod : ∑ᶠ b ∈ residueBasis h A, b % (h : ℤ) = ∑ r ∈ Finset.Ico (0 : ℤ) h, r := by
     rw [← finsum_mem_coe_finset, Finset.coe_Ico]
-    exact finsum_mem_eq_of_bijOn _ (hA.bijOn_emod_residueBasis hh hmh) fun _ _ => rfl
+    exact finsum_mem_eq_of_bijOn _ (hA.bijOn_emod_residueBasis hmh) fun _ _ => rfl
   have hsplit : ∑ᶠ b ∈ residueBasis h A, b =
       ∑ᶠ b ∈ residueBasis h A, b % (h : ℤ) + h * ∑ᶠ b ∈ residueBasis h A, b / (h : ℤ) := by
     rw [mul_finsum_mem' _ _ hfin, ← finsum_mem_add_distrib hfin]
     exact finsum_mem_congr rfl fun b _ => (Int.emod_add_mul_ediv b h).symm
   have hsum : 2 * ∑ᶠ b ∈ residueBasis h A, b =
       h * (h - 1) + 2 * h * ∑ᶠ b ∈ residueBasis h A, b / (h : ℤ) := by
-    rw [hsplit, mul_add, hmod, Finset.two_mul_sum_Ico_zero_natCast]
+    rw [hsplit, mul_add, hmod, Finset.two_mul_sum_Ico_zero_of_nonneg (Int.natCast_nonneg h)]
     ring
   refine ⟨fun H => ?_, fun H => ⟨hA.vadd t, ?_⟩⟩
   · have := H.two_mul_finsum_residueBasis
-    rw [hA.finsum_residueBasis_vadd hh hmh, mul_add, hsum] at this
+    rw [hA.finsum_residueBasis_vadd hmh, mul_add, hsum] at this
     have : (h : ℤ) * (2 * (t + ∑ᶠ b ∈ residueBasis h A, b / (h : ℤ))) = 0 := by
       linear_combination this
     have := (mul_eq_zero.mp this).resolve_left hh'
     omega
-  · rw [hA.finsum_residueBasis_vadd hh hmh, mul_add, hsum, H]
+  · rw [hA.finsum_residueBasis_vadd hmh, mul_add, hsum, H]
     ring
 
 /-- For `m` coprime to `0 < h`, every semi-module has exactly one normalized translate
@@ -378,23 +392,28 @@ returns `0`. -/
 noncomputable def semiModuleJump (m h : ℕ) (A : Set ℤ) (a : ℤ) : ℕ :=
   sSup {n : ℕ | a + m - (n : ℤ) * h ∈ A}
 
+/-- The jump at `a` is the supremum of the `n : ℕ` with `a + m - n h ∈ A`. -/
+theorem semiModuleJump_def :
+    semiModuleJump m h A a = sSup {n : ℕ | a + m - (n : ℤ) * h ∈ A} := by
+  rw [semiModuleJump]
+
+/-- For `0 < h`, `A` bounded below and `a + m ∈ A`, `semiModuleJump m h A a` is the greatest
+`n : ℕ` with `a + m - n h ∈ A`. -/
+theorem isGreatest_semiModuleJump (hh : 0 < h) (hbdd : BddBelow A) (ha : a + m ∈ A) :
+    IsGreatest {n : ℕ | a + m - (n : ℤ) * h ∈ A} (semiModuleJump m h A a) := by
+  rw [semiModuleJump_def]
+  exact isGreatest_sSup_sub_mul_mem hh hbdd ha
+
 /-- For `0 < h`, `A` bounded below and stable under adding `h`, and `a + m ∈ A`, the integer
 `a + m - n h` lies in `A` exactly when `n` is at most `semiModuleJump m h A a`. -/
 theorem add_sub_mul_mem_iff_le_semiModuleJump (hh : 0 < h) (hbdd : BddBelow A)
     (hA : ∀ a ∈ A, a + (h : ℤ) ∈ A) (ha : a + m ∈ A) (n : ℕ) :
     a + m - n * h ∈ A ↔ n ≤ semiModuleJump m h A a := by
-  obtain ⟨L, hL⟩ := hbdd
-  have hbdd' : BddAbove {k : ℕ | a + m - k * h ∈ A} := by
-    refine ⟨(a + m - L).toNat, fun k hk => ?_⟩
-    have h1 := hL hk
-    have h2 : (k : ℤ) ≤ k * h := le_mul_of_one_le_right (by positivity) (by exact_mod_cast hh)
-    omega
-  have hmem : semiModuleJump m h A a ∈ {k : ℕ | a + m - k * h ∈ A} :=
-    Nat.sSup_mem ⟨0, by simpa using ha⟩ hbdd'
-  refine ⟨fun hn => le_csSup hbdd' hn, fun hn => ?_⟩
+  obtain ⟨hmem, hmax⟩ := isGreatest_semiModuleJump hh hbdd ha
+  refine ⟨fun hn => hmax hn, fun hn => ?_⟩
   obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hn
-  have := add_mul_mem hA hmem d
-  rw [hd] at this
+  have := Set.MapsTo.add_nsmul hA d hmem
+  rw [hd, nsmul_eq_mul] at this
   convert this using 1
   push_cast
   ring
@@ -412,16 +431,21 @@ theorem semiModuleJump_eq_iff_mem_residueBasis (hh : 0 < h) (hbdd : BddBelow A)
   rw [mem_residueBasis, key, hsucc, key]
   omega
 
-/-- For `0 < h`, `A` bounded below and stable under adding `h`, and `a + m ∈ A`, the jump
-increases by one from `a` to `a + h`. -/
-theorem semiModuleJump_add_h (hh : 0 < h) (hbdd : BddBelow A) (hA : ∀ a ∈ A, a + (h : ℤ) ∈ A)
-    (ha : a + m ∈ A) : semiModuleJump m h A (a + h) = semiModuleJump m h A a + 1 := by
-  have hJ := (semiModuleJump_eq_iff_mem_residueBasis hh hbdd hA ha).mp rfl
-  refine (semiModuleJump_eq_iff_mem_residueBasis hh hbdd hA
-    (by simpa only [add_right_comm] using hA _ ha)).mpr ?_
-  convert hJ using 1
-  push_cast
-  ring
+/-- For `0 < h`, `A` bounded below and `a + m ∈ A`, the jump increases by one from `a` to
+`a + h`. -/
+theorem semiModuleJump_add_h (hh : 0 < h) (hbdd : BddBelow A) (ha : a + m ∈ A) :
+    semiModuleJump m h A (a + h) = semiModuleJump m h A a + 1 := by
+  obtain ⟨hJ, hmax⟩ := isGreatest_semiModuleJump hh hbdd ha
+  -- The admissible `n` for `a + h` are the successors of those for `a`, and possibly `0`.
+  have hshift (n : ℕ) : a + h + m - ((n + 1 : ℕ) : ℤ) * h = a + m - n * h := by
+    push_cast
+    ring
+  rw [semiModuleJump_def]
+  refine IsGreatest.csSup_eq ⟨?_, fun n hn => ?_⟩
+  · simpa only [Set.mem_ofPred_eq, hshift] using hJ
+  · rcases n with _ | n
+    · omega
+    · exact Nat.succ_le_succ (hmax (by simpa only [Set.mem_ofPred_eq, hshift] using hn))
 
 /-- The jump is unchanged by translating `A` and `a` together. -/
 @[simp]
@@ -505,11 +529,11 @@ theorem semiModuleCycle_mem_residueBasis (hh : 0 < h) (i : ℕ) :
     exact (semiModuleJump_eq_iff_mem_residueBasis hh hA.bddBelow hA.add_h_mem
       (hA.add_m_mem _ (residueBasis_subset ih))).mp rfl
 
-/-- For `0 < h`, the cycle returns to its start `sInf A = min A` after `h` steps
-([Vie06, Lemma 3.3]). -/
-theorem semiModuleCycle_periodic (hh : 0 < h) :
-    Function.Periodic (semiModuleCycle m h A) h := by
+/-- The cycle returns to its start `sInf A = min A` after `h` steps ([Vie06, Lemma 3.3]). -/
+theorem semiModuleCycle_periodic : Function.Periodic (semiModuleCycle m h A) h := by
   intro i
+  rcases Nat.eq_zero_or_pos h with rfl | hh
+  · rw [add_zero]
   refine eq_of_mem_residueBasis_of_modEq hA.add_h_mem
     (hA.semiModuleCycle_mem_residueBasis hh _) (hA.semiModuleCycle_mem_residueBasis hh _) ?_
   refine (semiModuleCycle_modEq _).trans (Int.ModEq.trans ?_ (semiModuleCycle_modEq _).symm)
@@ -518,13 +542,16 @@ theorem semiModuleCycle_periodic (hh : 0 < h) :
     ring
   rw [hexpand, Int.add_modulus_mul_modEq_iff]
 
-/-- For `m` coprime to `0 < h`, the first `h` elements of the cycle run once through the
-residue basis ([Vie06, Lemma 3.3]). -/
-theorem bijOn_semiModuleCycle (hh : 0 < h) (hmh : m.Coprime h) :
+/-- For `m` coprime to `h`, the first `h` elements of the cycle run once through the residue
+basis ([Vie06, Lemma 3.3]); for `h = 0` both sets are empty. -/
+theorem bijOn_semiModuleCycle (hmh : m.Coprime h) :
     Set.BijOn (semiModuleCycle m h A) (Set.Iio h) (residueBasis h A) := by
+  rcases Nat.eq_zero_or_pos h with rfl | hh
+  · simp
   refine ⟨fun i _ => hA.semiModuleCycle_mem_residueBasis hh i, semiModuleCycle_injOn hmh,
     fun b hb => ?_⟩
-  obtain ⟨i, hi, hmod⟩ := exists_lt_add_mul_modEq hh hmh (sInf A) b
+  obtain ⟨i, hi, hmod⟩ :=
+    Int.exists_lt_add_mul_modEq m hh (by rwa [Int.gcd_natCast_natCast]) (sInf A) b
   exact ⟨i, hi, eq_of_mem_residueBasis_of_modEq hA.add_h_mem
     (hA.semiModuleCycle_mem_residueBasis hh i) hb ((semiModuleCycle_modEq i).trans hmod)⟩
 
@@ -532,19 +559,13 @@ theorem bijOn_semiModuleCycle (hh : 0 < h) (hmh : m.Coprime h) :
 `i : Fin h` and `n : ℕ`, where `bᵢ` is the cycle. -/
 theorem bijOn_semiModuleCycle_add_mul (hh : 0 < h) (hmh : m.Coprime h) :
     Set.BijOn (fun p : Fin h × ℕ => semiModuleCycle m h A p.1 + p.2 * h) Set.univ A := by
-  refine ⟨fun p _ => add_mul_mem hA.add_h_mem
-      (residueBasis_subset (hA.semiModuleCycle_mem_residueBasis hh p.1)) p.2,
-    fun p _ q _ hpq => ?_, fun a ha => ?_⟩
-  · -- The residue-basis coordinates agree; the cycle values then identify the indices.
-    have hcoord := injOn_add_mul_residueBasis hA.add_h_mem
-      (Set.mk_mem_prod (hA.semiModuleCycle_mem_residueBasis hh p.1) (Set.mem_univ p.2))
-      (Set.mk_mem_prod (hA.semiModuleCycle_mem_residueBasis hh q.1) (Set.mem_univ q.2)) hpq
-    simp only [Prod.mk.injEq] at hcoord
-    exact Prod.ext (Fin.ext (eq_of_semiModuleCycle_modEq hmh p.1.isLt q.1.isLt
-      (by rw [hcoord.1]))) hcoord.2
-  · obtain ⟨b, hb, n, rfl⟩ := exists_mem_residueBasis_add_mul_eq hh hA.bddBelow ha
-    obtain ⟨i, hi, rfl⟩ := (hA.bijOn_semiModuleCycle hh hmh).surjOn hb
-    exact ⟨(⟨i, hi⟩, n), Set.mem_univ _, rfl⟩
+  -- Index the residue basis by `Fin h` through the cycle, then use the residue coordinates.
+  have hval : Set.BijOn ((↑) : Fin h → ℕ) Set.univ (Set.Iio h) :=
+    ⟨fun i _ => i.isLt, Fin.val_injective.injOn, by
+      rw [Set.SurjOn, Set.image_univ, Fin.range_val]⟩
+  have := (bijOn_add_mul_residueBasis hh hA.bddBelow hA.add_h_mem).comp
+    (((hA.bijOn_semiModuleCycle hmh).comp hval).prodMap (Set.bijOn_id Set.univ))
+  rwa [Set.univ_prod_univ] at this
 
 end IsSemiModule
 
@@ -573,7 +594,7 @@ theorem IsSemiModule.sum_semiModuleType (hA : IsSemiModule m h A) (hh : 0 < h) :
   have hh' : (h : ℤ) ≠ 0 := by exact_mod_cast hh.ne'
   -- The cycle returns to its start after `h` steps.
   have hend : semiModuleCycle m h A h = semiModuleCycle m h A 0 := by
-    simpa using hA.semiModuleCycle_periodic hh 0
+    simpa using hA.semiModuleCycle_periodic 0
   -- The step from `bᵢ` to `bᵢ₊₁` is `m - μᵢ h`.
   have hstep (i : Fin h) : semiModuleCycle m h A ((i : ℕ) + 1) - semiModuleCycle m h A i =
       m - (semiModuleType m h A i : ℤ) * h := by
@@ -592,11 +613,11 @@ theorem IsSemiModule.sum_semiModuleType (hA : IsSemiModule m h A) (hh : 0 < h) :
     linear_combination -htel
   exact_mod_cast mul_right_cancel₀ hh' this
 
-/-- For `m` coprime to `0 < h`, a normalized semi-module is determined by its type: two normalized
-semi-modules of the same type are equal. -/
-theorem IsNormalizedSemiModule.eq_of_semiModuleType_eq {A' : Set ℤ}
-    (hA : IsNormalizedSemiModule m h A) (hA' : IsNormalizedSemiModule m h A') (hh : 0 < h)
-    (hmh : m.Coprime h) (htype : semiModuleType m h A = semiModuleType m h A') : A = A' := by
+/-- For `m` coprime to `0 < h`, a semi-module with the same type as a semi-module `A'` is the
+translate of `A'` by the difference `sInf A - sInf A'` of their least elements. -/
+theorem IsSemiModule.eq_vadd_of_semiModuleType_eq {A' : Set ℤ} (hA : IsSemiModule m h A)
+    (hA' : IsSemiModule m h A') (hh : 0 < h) (hmh : m.Coprime h)
+    (htype : semiModuleType m h A = semiModuleType m h A') : A = (sInf A - sInf A') +ᵥ A' := by
   set t := sInf A - sInf A' with ht
   -- The two cycles start `t` apart and take the same steps, so they stay `t` apart.
   have hcyc (i : ℕ) (hi : i < h) : semiModuleCycle m h A i = t + semiModuleCycle m h A' i := by
@@ -609,15 +630,30 @@ theorem IsNormalizedSemiModule.eq_of_semiModuleType_eq {A' : Set ℤ}
       simp only [semiModuleType_apply] at hJ
       rw [semiModuleCycle_succ, semiModuleCycle_succ, hJ, ih (by omega)]
       ring
-  -- Both carriers are the images of their cycles, so `A = t +ᵥ A'`.
-  have hAeq : A = t +ᵥ A' := by
-    rw [← (hA.bijOn_semiModuleCycle_add_mul hh hmh).image_eq,
-      ← ((hA'.vadd t).bijOn_semiModuleCycle_add_mul hh hmh).image_eq]
-    exact Set.image_congr fun p _ => by
-      rw [hcyc p.1 p.1.isLt, semiModuleCycle_vadd hA'.nonempty hA'.bddBelow, add_assoc]
-  -- Both `t +ᵥ A'` and `0 +ᵥ A'` are normalized, so `t = 0`.
-  have ht0 : t = 0 :=
-    ((hA'.isNormalizedSemiModule_vadd_iff hh hmh t).mp (hAeq ▸ hA)).trans
+  -- Both carriers are the images of their cycles.
+  rw [← (hA.bijOn_semiModuleCycle_add_mul hh hmh).image_eq,
+    ← ((hA'.vadd t).bijOn_semiModuleCycle_add_mul hh hmh).image_eq]
+  exact Set.image_congr fun p _ => by
+    rw [hcyc p.1 p.1.isLt, semiModuleCycle_vadd hA'.nonempty hA'.bddBelow, add_assoc]
+
+/-- For `m` coprime to `0 < h`, two semi-modules have the same type exactly when one is a
+translate of the other. -/
+theorem IsSemiModule.semiModuleType_eq_iff {A' : Set ℤ} (hA : IsSemiModule m h A)
+    (hA' : IsSemiModule m h A') (hh : 0 < h) (hmh : m.Coprime h) :
+    semiModuleType m h A = semiModuleType m h A' ↔ ∃ t : ℤ, A = t +ᵥ A' := by
+  refine ⟨fun H => ⟨_, hA.eq_vadd_of_semiModuleType_eq hA' hh hmh H⟩, ?_⟩
+  rintro ⟨t, rfl⟩
+  exact semiModuleType_vadd hA'.nonempty hA'.bddBelow t
+
+/-- For `m` coprime to `0 < h`, a normalized semi-module is determined by its type: two normalized
+semi-modules of the same type are equal. -/
+theorem IsNormalizedSemiModule.eq_of_semiModuleType_eq {A' : Set ℤ}
+    (hA : IsNormalizedSemiModule m h A) (hA' : IsNormalizedSemiModule m h A') (hh : 0 < h)
+    (hmh : m.Coprime h) (htype : semiModuleType m h A = semiModuleType m h A') : A = A' := by
+  have hAeq := hA.eq_vadd_of_semiModuleType_eq hA'.toIsSemiModule hh hmh htype
+  -- Both `t +ᵥ A'` and `0 +ᵥ A'` are normalized, so the shift `t` vanishes.
+  have ht0 : sInf A - sInf A' = 0 :=
+    ((hA'.isNormalizedSemiModule_vadd_iff hh hmh _).mp (hAeq ▸ hA)).trans
       ((hA'.isNormalizedSemiModule_vadd_iff hh hmh 0).mp (by rwa [zero_vadd])).symm
   rw [hAeq, ht0, zero_vadd]
 

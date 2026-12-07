@@ -19,6 +19,7 @@ import Mathlib.Data.Finset.Max
 
 The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), and
 every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
+For `0 < n`, reduction modulo `n` lands in `[0, n)` (`Int.mapsTo_emod_Ico`).
 Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of its elements.
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
@@ -91,6 +92,11 @@ theorem natAbs_le_of_mem_Icc_sub_add {n : ℕ} {c k : ℤ}
   have h₁ := neg_abs_le c
   have h₂ := le_abs_self c
   omega
+
+/-- For a positive modulus `n`, reduction modulo `n` maps every set of integers into the interval
+`[0, n)` of canonical representatives. -/
+theorem mapsTo_emod_Ico {n : ℤ} (hn : 0 < n) (s : Set ℤ) : Set.MapsTo (· % n) s (Set.Ico 0 n) :=
+  fun b _ => ⟨emod_nonneg b hn.ne', emod_lt_of_pos b hn⟩
 
 end Int
 
