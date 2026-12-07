@@ -42,6 +42,9 @@ Two conditions `p` and `q` are compatible when they have a common strengthening,
   of a Boolean algebra.
 * `TauCeti.Forcing.CompletionMap.apply_le_apply_iff_of_separative`: for a separative preorder, a
   completion map is an order embedding.
+* `TauCeti.Forcing.CompletionMap.apply_le_iSup_iff`: the image of `p` lies below the supremum of a
+  family exactly when the conditions whose image lies below a member of the family are dense
+  below `p`.
 * `TauCeti.Forcing.CompletionMap.le_iSup₂_iff`: a set of conditions is predense below `p` exactly
   when the image of `p` lies below the supremum of its images.
 * `TauCeti.Forcing.CompletionMap.regularCompletionOrderIso`: a completion map into a complete
@@ -335,19 +338,30 @@ theorem iSup₂_regularLowerSet (b : B) :
   le_antisymm (iSup₂_le fun _ hp ↦ e.mem_regularLowerSet.1 hp)
     (e.le_of_forall_le_imp_le fun p hp ↦ le_iSup₂_of_le p (e.mem_regularLowerSet.2 hp) le_rfl)
 
+/-- The image of `p` lies below the supremum of a family `c` of elements of `B` if and only if the
+conditions whose image lies below some member of the family are dense below `p`. -/
+theorem apply_le_iSup_iff {ι : Sort*} {c : ι → B} :
+    e p ≤ ⨆ i, c i ↔ ∀ q ≤ p, ∃ r ≤ q, ∃ i, e r ≤ c i := by
+  refine ⟨fun h q hq ↦ ?_, fun h ↦ e.le_of_forall_le_exists_le fun q hq ↦ ?_⟩
+  · have hq' : ¬Disjoint (e q) (⨆ i, c i) := fun hd ↦
+      e.inf_ne_bot_of_le ((OrderHomClass.mono e hq).trans h) hd.eq_bot
+    rw [disjoint_iSup_iff] at hq'
+    push Not at hq'
+    obtain ⟨i, hi⟩ := hq'
+    obtain ⟨r, hrq, hr⟩ := e.exists_le_apply_le_of_inf_ne_bot (_root_.disjoint_iff.not.1 hi)
+    exact ⟨r, hrq, i, hr⟩
+  · obtain ⟨r, hrq, i, hr⟩ := h q hq
+    exact ⟨r, hrq, hr.trans (le_iSup c i)⟩
+
 /-- A set `A` of conditions is predense below `p`, in the sense that every strengthening of `p` is
 compatible with a member of `A`, if and only if the image of `p` lies below the supremum of the
 images of the members of `A`. -/
 theorem le_iSup₂_iff : e p ≤ ⨆ a ∈ A, e a ↔ ∀ r ≤ p, ∃ a ∈ A, ∃ s, s ≤ r ∧ s ≤ a := by
-  refine ⟨fun h r hr ↦ ?_, fun h ↦ e.le_of_forall_le_exists_le fun r hr ↦ ?_⟩
-  · have hr' : ¬Disjoint (e r) (⨆ a ∈ A, e a) := fun hd ↦
-      e.inf_ne_bot_of_le ((OrderHomClass.mono e hr).trans h) hd.eq_bot
-    rw [disjoint_iSup₂_iff] at hr'
-    push Not at hr'
-    obtain ⟨a, ha, hra⟩ := hr'
-    exact ⟨a, ha, e.inf_ne_bot_iff.1 (_root_.disjoint_iff.not.1 hra)⟩
-  · obtain ⟨a, ha, s, hsr, hsa⟩ := h r hr
-    exact ⟨s, hsr, (OrderHomClass.mono e hsa).trans (le_iSup₂_of_le a ha le_rfl)⟩
+  rw [← iSup_subtype'', e.apply_le_iSup_iff]
+  refine forall₂_congr fun r _ ↦ ⟨fun ⟨s, hsr, a, hsa⟩ ↦ ?_, fun ⟨a, ha, s, hsr, hsa⟩ ↦
+    ⟨s, hsr, ⟨a, ha⟩, OrderHomClass.mono e hsa⟩⟩
+  obtain ⟨t, hts, hta⟩ := e.le_iff.1 hsa s le_rfl
+  exact ⟨a, a.property, t, hts.trans hsr, hta⟩
 
 /-- An element of `RO(P)` consists of the conditions whose image lies below the supremum of the
 images of its members. -/
