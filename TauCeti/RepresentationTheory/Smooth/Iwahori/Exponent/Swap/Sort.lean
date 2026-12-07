@@ -146,8 +146,7 @@ private theorem IsExponent.map_apply_permutationGL_mul_swap_inv_eq_zero
   have h2 := hℓ.apply_mulSingle_eq_of_map_apply_permutationGL_inv_ne_zero
     (a := Equiv.swap (σ i) (σ j) a) hξ hτ hε hly_ne
   have hinv : (σ * Equiv.swap i j)⁻¹ (Equiv.swap (σ i) (σ j) a) = σ⁻¹ a := by
-    rw [Equiv.mul_swap_eq_swap_mul, _root_.mul_inv_rev, Equiv.swap_inv, Equiv.Perm.mul_apply,
-      Equiv.swap_apply_self]
+    rw [Equiv.Perm.mul_swap_inv, Equiv.Perm.mul_apply, Equiv.swap_apply_self]
   rw [← h1, ← hinv]; exact h2
 
 /-- Unit-diagonal action on `ρ (diagGL (stepTorus ϖ j)) (eI y)` for
@@ -334,8 +333,7 @@ theorem IsExponent.exists_antitone_normalizedTorusChar
     (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le j
   have hsy : ℓ (ρ (TauCeti.permutationGL (Equiv.swap i j))
       (ρ (TauCeti.permutationGL (σ * Equiv.swap i j)⁻¹) x)) ≠ 0 := by
-    rwa [← mul_apply_eq_comp, ← map_mul, ← map_mul, _root_.mul_inv_rev, Equiv.swap_inv,
-      ← mul_assoc, Equiv.swap_mul_self, one_mul]
+    simpa [← mul_apply_eq_comp, ← map_mul, mul_assoc] using hℓσ
   refine ⟨⟨TauCeti.diagGL w, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr hw'⟩,
     (ℓ ∘ₗ ρ (TauCeti.permutationGL (Equiv.swap i j))) ∘ₗ smoothAverage (ρ.comp I₁.subtype) hI,
     fun t _ hv ↦ uOperator_comm_iwahori ρ hI _ t hv,

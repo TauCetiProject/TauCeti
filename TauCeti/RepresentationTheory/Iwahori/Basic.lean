@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Basic lemmas for representations of `GL_m(K)` at pro-`p` Iwahori level
@@ -77,8 +78,7 @@ theorem transvectionUnit_apply_permutationGL_mul_swap_inv_eq (ρ : Representatio
   rcases hlt with hσlt | hπlt
   · have hcomm_p : TauCeti.permutationGL (k := K) (σ * Equiv.swap i j)⁻¹ =
         TauCeti.permutationGL σ⁻¹ * TauCeti.permutationGL (Equiv.swap (σ i) (σ j)) := by
-      rw [← map_mul]; congr 1
-      rw [Equiv.mul_swap_eq_swap_mul, _root_.mul_inv_rev, Equiv.swap_inv]
+      rw [Equiv.Perm.mul_swap_inv, map_mul]
     rw [hcomm_p, map_mul, mul_apply_eq_comp, hc, map_smul, map_smul,
       transvectionUnit_apply_permutationGL_inv_eq ρ hx hab (.inr ⟨A.valuation_le_one r, hσlt⟩)]
   · exact transvectionUnit_apply_permutationGL_inv_eq ρ hx hab (.inr ⟨A.valuation_le_one r, hπlt⟩)
