@@ -601,6 +601,33 @@ theorem mul_decreasingRearrangement_le_setLIntegral_Ioc (f : α → ℝ≥0∞) 
         setLIntegral_mono (μ.measurable_decreasingRearrangement f) fun s hs ↦
           μ.antitone_decreasingRearrangement f hs.2
 
+/-- A finite integrated rearrangement at one positive cutoff implies that the
+original function is finite almost everywhere. -/
+theorem ae_lt_top_of_lintegral_decreasingRearrangement_lt_top {f : α → ℝ≥0∞}
+    {t : ℝ} (ht : 0 < t)
+    (h : (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s) < ∞) :
+    ∀ᵐ x ∂μ, f x < ∞ := by
+  let A := {x | f x = ∞}
+  suffices μ A = 0 by
+    exact (measure_eq_zero_iff_ae_notMem.1 this).mono fun x hx ↦ lt_top_iff_ne_top.2 hx
+  by_contra! hA
+  obtain ⟨r, -, hr₀, hrA⟩ := ENNReal.lt_iff_exists_real_btwn.1 (pos_iff_ne_zero.2 hA)
+  let u := min r t
+  have hu : 0 < u := lt_min (ENNReal.ofReal_pos.1 hr₀) ht
+  have hprefix : (∫⁻ s in Ioc 0 u, μ.decreasingRearrangement f s) < ∞ :=
+    (lintegral_mono_set (Ioc_subset_Ioc_right (min_le_right r t))).trans_lt h
+  have hprod := (μ.mul_decreasingRearrangement_le_setLIntegral_Ioc f u).trans_lt hprefix
+  have hfin : μ.decreasingRearrangement f u < ∞ := by
+    by_contra! htop
+    rw [top_unique htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 hu).ne'] at hprod
+    exact (lt_irrefl ∞) hprod
+  have hμA : μ A ≤ μ {x | μ.decreasingRearrangement f u < f x} :=
+    measure_mono fun x (hx : f x = ∞) ↦ by
+      change μ.decreasingRearrangement f u < f x
+      rwa [hx]
+  exact ((ENNReal.ofReal_le_ofReal (min_le_left r t)).trans_lt hrA).not_ge
+    (hμA.trans (μ.measure_setOf_decreasingRearrangement_lt_le f u))
+
 /-- For every level `c`, `∫₀ᵗ f* ≤ ∫ (f - c) + t c`. -/
 theorem lintegral_decreasingRearrangement_le_lintegral_sub (hf : AEMeasurable f μ) (t : ℝ)
     (c : ℝ≥0∞) :
