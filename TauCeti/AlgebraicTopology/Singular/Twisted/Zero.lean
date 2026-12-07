@@ -32,7 +32,9 @@ in singular homology
 * `TauCeti.LocalCoefficientSystem.ιTwistedHomology₀`: the class in zeroth homology of a
   coefficient in the fibre at a point, with `ιTwistedHomology₀_def` its defining equation.
 * `TauCeti.LocalCoefficientSystem.d_ιTwistedChainComplex_simplex₁_apply`: the twisted boundary
-  of the singular `1`-simplex of a path.
+  of the singular `1`-simplex of a path, computed from the transports along that simplex to its
+  two vertices (`TauCeti.LocalCoefficientSystem.eqToHom_comp_vertexTransport_δ_zero_simplex₁`,
+  `TauCeti.LocalCoefficientSystem.eqToHom_comp_vertexTransport_δ_one_simplex₁`).
 * `TauCeti.LocalCoefficientSystem.ιTwistedHomology₀_homologyMap_subsetTwistedChainComplexMap`: the
   map induced by an inclusion of subspaces on the classes of coefficients.
 * `TauCeti.LocalCoefficientSystem.epi_biprod_desc_homologyMap_subsetTwistedChainComplexMap`:
@@ -209,6 +211,55 @@ lemma ιTwistedChainComplex_zero_apply_eq_toSSetObj₀Equiv_symm (σ : (TopCat.t
     simp
   exact ιTwistedChainComplex_congr L (Equiv.eq_symm_apply _ |>.2 h) (key _ _ _ c).symm
 
+/-- Along the singular `1`-simplex of a path `γ` from `x` to `y`, the transport from its initial
+vertex to the vertex of its zeroth face, which is `y`, is the class of `γ`. -/
+lemma eqToHom_comp_vertexTransport_δ_zero_simplex₁ {x y : X} (γ : Path x y)
+    (h : initialVertex ((TopCat.toSSet.obj X).map (δ 0).op (simplex₁ γ.toContinuousMap)) =
+      FundamentalGroupoid.mk y) :
+    eqToHom (initialVertex_simplex₁ γ).symm ≫
+        vertexTransport (δ 0).op (simplex₁ γ.toContinuousMap) ≫ eqToHom h =
+      Path.Homotopic.Quotient.mk γ := by
+  have hs := (source₁_simplex₁ γ.toContinuousMap).trans γ.source
+  have ht := (target₁_simplex₁ γ.toContinuousMap).trans γ.target
+  -- Combine the endpoint identifications into the casts of the path itself.
+  have hp : (path₁ (simplex₁ γ.toContinuousMap)).cast hs.symm ht.symm = γ := by
+    ext t
+    exact path₁_simplex₁_apply γ.toContinuousMap t
+  have hpath := (FundamentalGroupoid.conj_eqToHom
+    (p := Path.Homotopic.Quotient.mk (path₁ (simplex₁ γ.toContinuousMap))) hs.symm
+      ht.symm).trans
+    ((Path.Homotopic.Quotient.mk_cast _ _ _).symm.trans
+      (congrArg Path.Homotopic.Quotient.mk hp))
+  have he : eqToHom (initialVertex_simplex₁ γ).symm ≫
+      edgeTransport (simplex₁ γ.toContinuousMap) 0 ≫
+        eqToHom (congrArg FundamentalGroupoid.mk ((toSSetObj₀Equiv_δ_zero _).trans ht)) =
+      Path.Homotopic.Quotient.mk γ := by
+    simpa only [edgeTransport_zero, Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
+      using hpath
+  -- `edgeTransport` is the transport followed by the identification of the face vertex; its face
+  -- is `SimplicialObject.δ`, which is `h`'s `map (δ 0).op` only up to unfolding, hence `erw`.
+  rw [edgeTransport, Category.assoc] at he
+  erw [eqToHom_trans] at he
+  exact he
+
+/-- Along the singular `1`-simplex of a path `γ` from `x` to `y`, the transport from its initial
+vertex to the vertex of its first face, which is `x`, is the identity. -/
+lemma eqToHom_comp_vertexTransport_δ_one_simplex₁ {x y : X} (γ : Path x y)
+    (h : initialVertex ((TopCat.toSSet.obj X).map (δ 1).op (simplex₁ γ.toContinuousMap)) =
+      FundamentalGroupoid.mk x) :
+    eqToHom (initialVertex_simplex₁ γ).symm ≫
+        vertexTransport (δ 1).op (simplex₁ γ.toContinuousMap) ≫ eqToHom h = 𝟙 _ := by
+  have he : eqToHom (initialVertex_simplex₁ γ).symm ≫
+      edgeTransport (simplex₁ γ.toContinuousMap) 1 ≫
+        eqToHom (congrArg FundamentalGroupoid.mk ((toSSetObj₀Equiv_δ_one _).trans
+          ((source₁_simplex₁ γ.toContinuousMap).trans γ.source))) = 𝟙 _ := by
+    rw [edgeTransport_one]
+    simp
+  -- As for the zeroth face, `erw` identifies `SimplicialObject.δ` with `map (δ 1).op`.
+  rw [edgeTransport, Category.assoc] at he
+  erw [eqToHom_trans] at he
+  exact he
+
 /-- **The boundary of a path.** The twisted boundary of the singular `1`-simplex of a path `γ`
 from `x` to `y`, carrying a coefficient `m` in the fibre at `x`, is `m` transported along `γ` at
 the vertex `y` minus `m` at the vertex `x`. -/
@@ -227,26 +278,10 @@ lemma d_ιTwistedChainComplex_simplex₁_apply {x y : X} (γ : Path x y)
   have h₁ : TopCat.toSSetObj₀Equiv
       ((TopCat.toSSet.obj X).map (δ 1).op (simplex₁ γ.toContinuousMap)) = x :=
     (toSSetObj₀Equiv_δ_one _).trans hs
-  -- Combine the endpoint identifications into the casts of the path itself.
-  have hp : (path₁ (simplex₁ γ.toContinuousMap)).cast hs.symm ht.symm = γ := by
-    ext t
-    exact path₁_simplex₁_apply γ.toContinuousMap t
-  have he₀ : eqToHom (initialVertex_simplex₁ γ).symm ≫
-      edgeTransport (simplex₁ γ.toContinuousMap) 0 ≫
-        eqToHom (congrArg FundamentalGroupoid.mk h₀) = Path.Homotopic.Quotient.mk γ := by
-    have hpath := (FundamentalGroupoid.conj_eqToHom
-      (p := Path.Homotopic.Quotient.mk (path₁ (simplex₁ γ.toContinuousMap))) hs.symm
-        ht.symm).trans
-      ((Path.Homotopic.Quotient.mk_cast _ _ _).symm.trans
-        (congrArg Path.Homotopic.Quotient.mk hp))
-    simpa only [edgeTransport_zero, Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
-      using hpath
-  have he₁ : eqToHom (initialVertex_simplex₁ γ).symm ≫
-      edgeTransport (simplex₁ γ.toContinuousMap) 1 ≫
-        eqToHom (congrArg FundamentalGroupoid.mk h₁) = 𝟙 _ := by
-    rw [edgeTransport_one]
-    simp
-  simp only [edgeTransport, SimplicialObject.δ, Category.assoc] at he₀ he₁
+  have he₀ := eqToHom_comp_vertexTransport_δ_zero_simplex₁ γ
+    ((initialVertex_zero _).trans (congrArg FundamentalGroupoid.mk h₀))
+  have he₁ := eqToHom_comp_vertexTransport_δ_one_simplex₁ γ
+    ((initialVertex_zero _).trans (congrArg FundamentalGroupoid.mk h₁))
   have hmap {a b c : FundamentalGroupoid X} (f : a ⟶ b) (g : b ⟶ c) (v : L.obj a) :
       (L.map g).hom ((L.map f).hom v) = (L.map (f ≫ g)).hom v := by
     simp
@@ -256,13 +291,11 @@ lemma d_ιTwistedChainComplex_simplex₁_apply {x y : X} (γ : Path x y)
       ((L.map (vertexTransport (δ 0).op (simplex₁ γ.toContinuousMap))).hom
         ((L.map (eqToHom (initialVertex_simplex₁ γ).symm)).hom m)) =
       (L.map (Path.Homotopic.Quotient.mk γ)).hom m := by
-    rw [← eqToHom_trans (initialVertex_zero _) (congrArg FundamentalGroupoid.mk h₀)]
     simp only [hmap, Category.assoc, he₀]
   have hc₁ : (L.map (eqToHom
       ((initialVertex_zero _).trans (congrArg FundamentalGroupoid.mk h₁)))).hom
       ((L.map (vertexTransport (δ 1).op (simplex₁ γ.toContinuousMap))).hom
         ((L.map (eqToHom (initialVertex_simplex₁ γ).symm)).hom m)) = m := by
-    rw [← eqToHom_trans (initialVertex_zero _) (congrArg FundamentalGroupoid.mk h₁)]
     simp only [hmap, Category.assoc, he₁, L.map_id, ModuleCat.id_apply]
   rw [d_ιTwistedChainComplex_apply, Fin.sum_univ_two,
     ιTwistedChainComplex_zero_apply_eq_toSSetObj₀Equiv_symm L _ h₀,
