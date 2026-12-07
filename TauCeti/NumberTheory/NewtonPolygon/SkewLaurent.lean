@@ -130,6 +130,13 @@ noncomputable def newtonSlopeMultiplicity (P : SkewMonoidAlgebra K (Multiplicati
     (v : AddValuation K (WithTop ℝ)) (σ : ℝ) : ℕ :=
   (sSup (P.newtonFace v σ) - sInf (P.newtonFace v σ)).toNat
 
+/-- The horizontal length is the supremum of the contact indices minus their infimum,
+converted to a natural number. The formula also applies to the empty face. -/
+theorem newtonSlopeMultiplicity_def (P : SkewMonoidAlgebra K (Multiplicative ℤ))
+    (v : AddValuation K (WithTop ℝ)) (σ : ℝ) :
+    P.newtonSlopeMultiplicity v σ = (sSup (P.newtonFace v σ) - sInf (P.newtonFace v σ)).toNat :=
+  (rfl)
+
 /-- The horizontal length of a Newton face is computed by its first and last contacts. -/
 theorem newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
