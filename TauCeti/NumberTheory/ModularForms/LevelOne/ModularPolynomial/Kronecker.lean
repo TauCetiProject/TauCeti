@@ -109,19 +109,15 @@ its reduction is the product of the Frobenius graph and its transpose. -/
 theorem modularPolynomial_map_zmod (p : ℕ) [hp : Fact p.Prime] :
     (modularPolynomial p).map (mapRingHom (Int.castRingHom (ZMod p))) =
       (Y ^ p - C X) * (Y - C X ^ p) := by
-  have h := @aevalAeval_j_scaleGL_smul_modularPolynomial p _
   apply Polynomial.eq_mul_of_aevalAeval_X_pow_eq_zero hp.out.ne_one
     ((monic_modularPolynomial p).map _)
   · rw [(monic_modularPolynomial p).natDegree_map, natDegree_modularPolynomial]
     have hc := FixedDetMatrices.card_primitiveReps (p : ℤ)
     rw [Int.natAbs_natCast, ArithmeticFunction.dedekindPsi_apply_prime hp.out] at hc
     omega
-  · exact polynomial_graph_eq_zero _ h
-  · have hg := polynomial_graph_eq_zero (p := p) (Bivariate.swap (modularPolynomial p)) (fun τ ↦ by
-      rw [Bivariate.aevalAeval_swap]
-      have he := h (ModularGroup.S • (scaleGL p • τ))
-      rw [scaleGL_smul_S_smul_scaleGL_smul, j_smul_SL2Z, j_smul_SL2Z] at he
-      exact he)
+  · exact polynomial_graph_eq_zero _ (aevalAeval_j_scaleGL_smul_modularPolynomial (n := p))
+  · have hg := polynomial_graph_eq_zero _
+      (aevalAeval_j_scaleGL_smul_swap_modularPolynomial (n := p))
     rw [Polynomial.aevalAeval_map_of_comp_eq (Subsingleton.elim _ _),
       Bivariate.aevalAeval_swap] at hg
     rwa [Polynomial.aevalAeval_map_of_comp_eq (Subsingleton.elim _ _)]

@@ -970,6 +970,14 @@ theorem HasFiniteMoment.memLp_id {ν : Measure E} [IsFiniteMeasure ν] (h : HasF
     (.of_forall fun x ↦ by simp [eDist_eq_eNorm_sub])).2
     (h.memLp (x := 0) measurable_edist_right.aestronglyMeasurable)
 
+/-- On a seminormed additive group, a finite measure has finite `p`-moment exactly when the
+identity is in `L^p`. -/
+theorem hasFiniteMoment_iff_memLp_id {ν : Measure E} [IsFiniteMeasure ν] :
+    HasFiniteMoment p ν ↔ MemLp id p ν :=
+  ⟨HasFiniteMoment.memLp_id, fun h ↦ ⟨0, (memLp_congr_eNorm aestronglyMeasurable_id
+    measurable_edist_right.aestronglyMeasurable
+    (.of_forall fun x ↦ by simp [eDist_eq_eNorm_sub])).1 h⟩⟩
+
 /-- A function whose law under a finite measure has finite `q`-th moment lies in `Lq`. -/
 theorem memLp_of_hasFiniteMoment_map {α : Type*} [MeasurableSpace α] {π : Measure α}
     [IsFiniteMeasure π] {f : α → E} (hf : AEMeasurable f π) (h : HasFiniteMoment q (π.map f)) :

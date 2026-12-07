@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.RieszTransform.Kernel
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import TauCeti.Analysis.SpecialFunctions.Log.DivSub
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 public import Mathlib.Basic.Real.Sign
 
 /-!
@@ -22,9 +23,9 @@ the support of its argument
 `R_v f (x) = (v / π) ∫ f(y) / (x - y) dy`.
 
 The Hilbert transform is the model Calderón–Zygmund operator. This file computes its exact `L²`
-norm, shows on explicit examples that it is not bounded on `L¹` and that its commutator with `x` is
-unbounded, and shows that its products with multiplication operators are not Calderón–Zygmund
-operators:
+norm, shows on explicit examples that it is not bounded on `L¹` or on `L^∞` and that its commutator
+with `x` is unbounded, and shows that its products with multiplication operators are not
+Calderón–Zygmund operators:
 
 * `H` is an isometry of `L²(ℝ)`, and more generally `‖R_v f‖ = |v| ‖f‖`
   (`TauCeti.norm_rieszTransform_real_apply`). In higher dimensions a single Riesz transform is
@@ -39,6 +40,12 @@ operators:
   `L² ∩ L¹` (`TauCeti.not_exists_eLpNorm_one_rieszTransform_real_le`). At `p = 1` the weak type
   `(1, 1)` bound, `TauCeti.HasStandardKernel.exists_mul_volume_lt_enorm_le` applied to
   `TauCeti.hasStandardKernel_rieszTransform`, cannot be upgraded to a strong type bound.
+* Near the endpoint `b` the same logarithm blows up, so `R_v (c 1_{[a, b]})` is not essentially
+  bounded for `v ≠ 0`, `a < b` and `c ≠ 0`
+  (`TauCeti.eLpNorm_top_rieszTransform_indicatorConstLp_eq_top`), and `R_v` is not bounded on
+  `L^∞`: no estimate `‖R_v f‖_∞ ≤ C ‖f‖_∞` holds on `L² ∩ L^∞`
+  (`TauCeti.not_exists_eLpNorm_top_rieszTransform_real_le`). At `p = ∞` the substitute is the
+  bound into the functions of bounded mean oscillation.
 * The commutator of `R_v` with multiplication by `x` is constant off the support of its argument:
   if `f` vanishes off a compact set `s`, then `x • R_v f (x) - R_v (x • f) (x) = (v / π) • ∫ f`
   for almost every `x ∉ s`
@@ -221,6 +228,60 @@ theorem not_exists_eLpNorm_one_rieszTransform_real_le [Nontrivial F] {v : ℝ} (
   exact not_integrable_rieszTransform_indicatorConstLp hv zero_lt_one hc
     (memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
       ((hC f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf))))
+
+open Filter Topology in
+/-- **The Hilbert transform of an interval is unbounded.** On the real line, for `v ≠ 0`, `a < b`
+and `c ≠ 0`, the Riesz transform `R_v (c 1_{[a, b]})` is not essentially bounded: just to the
+right of `b` its norm is `(|v| / π) log ((x - a) / (x - b)) ‖c‖`, which tends to `∞` as `x → b`. -/
+theorem eLpNorm_top_rieszTransform_indicatorConstLp_eq_top {v : ℝ} (hv : v ≠ 0) {a b : ℝ}
+    (hab : a < b) {c : F} (hc : c ≠ 0) :
+    eLpNorm (rieszTransform F v
+      (indicatorConstLp (s := Icc a b) 2 measurableSet_Icc measure_Icc_lt_top.ne c)) ∞ volume =
+      ∞ := by
+  set g := rieszTransform F v
+    (indicatorConstLp (s := Icc a b) 2 measurableSet_Icc measure_Icc_lt_top.ne c)
+  -- The ratio `(x - a) / (x - b)` tends to `∞` as `x → b⁺`, hence so does the norm of
+  -- `(v / π * log ((x - a) / (x - b))) • c`, which agrees with `g` almost everywhere on `(b, ∞)`.
+  have hratio : Tendsto (fun x ↦ (x - a) / (x - b)) (𝓝[>] b) atTop := by
+    simp_rw [div_eq_mul_inv]
+    refine Tendsto.pos_mul_atTop (sub_pos.2 hab)
+      (tendsto_nhdsWithin_of_tendsto_nhds ((continuous_sub_right a).tendsto b))
+      (tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩))
+    · simpa using tendsto_nhdsWithin_of_tendsto_nhds ((continuous_sub_right b).tendsto b)
+    · exact eventually_nhdsWithin_of_forall fun x hx ↦ sub_pos.2 hx
+  have hnorm : Tendsto (fun x ↦ ‖(v / π * Real.log ((x - a) / (x - b))) • c‖) (𝓝[>] b) atTop := by
+    simp_rw [norm_smul, Real.norm_eq_abs, abs_mul]
+    exact ((tendsto_abs_atTop_atTop.comp (Real.tendsto_log_atTop.comp hratio)).const_mul_atTop
+      (by positivity)).atTop_mul_const (norm_pos_iff.2 hc)
+  have hg : ¬ MemLp g ∞ volume := fun hg ↦
+    not_memLp_top_of_tendsto_norm_nhdsWithin_atTop isOpen_Ioi (by simp) hnorm <|
+      (hg.mono_measure Measure.restrict_le_self).ae_eq <| by
+        filter_upwards [ae_restrict_of_ae
+            (ae_rieszTransform_indicatorConstLp_eq_log_smul (F := F) v hab.le c),
+          ae_restrict_mem measurableSet_Ioi] with x hx hxb
+        exact hx fun h ↦ (not_le.2 hxb) h.2
+  exact not_lt_top_iff.1 hg
+
+/-- **The Hilbert transform is not bounded on `L^∞`.** On the real line, for `v ≠ 0` and nonzero
+`F`, there is no constant `C` with `‖R_v f‖_∞ ≤ C ‖f‖_∞` for every `f ∈ L²`: the indicator of
+`[0, 1]` is bounded while its Riesz transform is not. The substitute at this endpoint is the bound
+from `L^∞` into the functions of bounded mean oscillation, which
+`ContinuousLinearMap.setLAverage_enorm_sub_setAverage_le_of_hormander` gives for operators whose
+kernel satisfies Hörmander's condition. -/
+theorem not_exists_eLpNorm_top_rieszTransform_real_le [Nontrivial F] {v : ℝ} (hv : v ≠ 0) :
+    ¬ ∃ C : ℝ≥0, ∀ f : Lp F 2 (volume : Measure ℝ),
+      eLpNorm (rieszTransform F v f) ∞ volume ≤ C * eLpNorm f ∞ volume := by
+  rintro ⟨C, hC⟩
+  obtain ⟨c, hc⟩ := exists_ne (0 : F)
+  set f : Lp F 2 (volume : Measure ℝ) :=
+    indicatorConstLp (s := Icc 0 1) 2 measurableSet_Icc measure_Icc_lt_top.ne c
+  have hf : eLpNorm f ∞ volume < ∞ := by
+    rw [eLpNorm_congr_ae indicatorConstLp_coeFn]
+    exact (memLp_indicator_const ∞ measurableSet_Icc.nullMeasurableSet c
+      (Or.inr measure_Icc_lt_top.ne)).eLpNorm_lt_top
+  have h := (hC f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf)
+  rw [eLpNorm_top_rieszTransform_indicatorConstLp_eq_top hv zero_lt_one hc] at h
+  exact lt_irrefl _ h
 
 /-! ### The commutator with multiplication by `x` -/
 

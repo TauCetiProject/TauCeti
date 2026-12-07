@@ -125,6 +125,10 @@ by the same sign
   `2 = 0` in the coefficients, fibre classes read in two trivializations agree.
 * `Bundle.Trivialization.singularHomologyMap_complZeroPairIso_hom_eq_sign_det_smul`: the maps on
   the homology of the fibre pairs induced by two linear trivializations differ by the same sign.
+* `TauCeti.fiberCohomologyEquivSelf`: with coefficients in a commutative ring `K`, the top-degree
+  cohomology of a fibre pair `(E_b, E_b ∖ {0})` is a copy of `K`.
+* `TauCeti.IsThomClass.ne_zero`: over a nonempty base, a Thom class with coefficients in a
+  nontrivial ring is nonzero.
 
 ## References
 
@@ -757,5 +761,40 @@ theorem sectionThomPairOverMap_comp_thomPairOverIso {U : Set B} {S : Set U}
     exact (TopPair.ofSubsetMap_fst_apply (TopCat.ofHom (fiberCoord hs e hUe)) _ x).symm)
 
 end SectionThomPairOverMap
+
+section FiberCohomology
+
+variable {B : Type w} [TopologicalSpace B] {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)]
+  [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
+
+variable (F E) in
+/-- The top-degree cohomology `Hʳ(E_b, E_b ∖ {0}; K, K)`, `r = dim F`, of a fibre pair is a copy of
+the coefficient ring `K`, through the preferred trivialization at `b`. -/
+def fiberCohomologyEquivSelf [FiniteDimensional ℝ F] (K : Type w) [CommRing K] (b : B) :
+    (TopPair.ofSubset (X := TopCat.of (E b)) ({0}ᶜ : Set (E b))).singularCohomology
+      (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ F) ≃ₗ[K] K :=
+  ((TopPair.singularCohomologyFunctor (ModuleCat.of K K) K (ModuleCat.of K K)
+    (finrank ℝ F)).mapIso ((trivializationAt F E b).continuousLinearEquivAt ℝ b
+      (mem_baseSet_trivializationAt F E b)).complZeroPairIso.op).toLinearEquiv.symm.trans
+    (singularCohomologyComplSingletonFinrankEquivSelf (ModuleCat.of K K)
+      (OpenPartialHomeomorph.refl F) (mem_univ (0 : F)))
+
+/-- **A Thom class is nonzero** over a nonempty base, with coefficients in a nontrivial commutative
+ring `K`: it restricts on every fibre to a generator of `Hʳ(E_b, E_b ∖ {0}; K, K) ≅ K`, `r = dim F`,
+which is not zero. -/
+theorem IsThomClass.ne_zero [Nonempty B] {K : Type w} [CommRing K] [Nontrivial K]
+    {u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ F)}
+    (hu : IsThomClass F E u) : u ≠ 0 := by
+  have := (isThomClass_iff.1 hu).1
+  rintro rfl
+  let b : B := Classical.arbitrary B
+  have h := (isThomClass_iff.1 hu).2 b
+  rw [map_zero, Submodule.span_singleton_eq_bot.2 rfl] at h
+  -- The fibre pair cohomology is a copy of `K`, and `⊥ = ⊤` would make it trivial.
+  have := (Submodule.subsingleton_iff K).1 (subsingleton_iff_bot_eq_top.1 h)
+  exact not_subsingleton K (fiberCohomologyEquivSelf F E K b).surjective.subsingleton
+
+end FiberCohomology
 
 end TauCeti

@@ -46,6 +46,8 @@ compatible.
   isomorphism.
 * `TauCeti.Forcing.CompletionMap.subtypeNeBot`: the inclusion of the nonzero elements of a Boolean
   algebra is a completion map.
+* `TauCeti.Forcing.CompletionMap.toSubtypeNeBot`: a completion map as a dense map into the nonzero
+  elements of the Boolean algebra.
 * `TauCeti.Forcing.CompletionMap.toProp`: the completion map into the two-element algebra `Prop`
   of a nonempty preorder whose conditions are pairwise compatible.
 * `TauCeti.Forcing.CompletionMap.orderIsoOfOrderIso`,
@@ -143,6 +145,48 @@ def subtypeNeBot : CompletionMap {b : B // b ≠ ⊥} B where
 @[simp]
 theorem coe_subtypeNeBot : ⇑(subtypeNeBot B) = Subtype.val :=
   (rfl)
+
+/-- A completion map `e : P → B`, viewed as a map into the nonzero elements of `B`. It is a dense
+map: monotone, reflecting compatibility
+(`TauCeti.Forcing.CompletionMap.exists_le_le_of_toSubtypeNeBot`) and with dense range
+(`TauCeti.Forcing.CompletionMap.exists_toSubtypeNeBot_le`). -/
+def toSubtypeNeBot (e : CompletionMap P B) : P →o {b : B // b ≠ ⊥} where
+  toFun p := ⟨e p, e.ne_bot p⟩
+  monotone' _ _ h := OrderHomClass.mono e h
+
+@[simp]
+theorem coe_toSubtypeNeBot (e : CompletionMap P B) (p : P) : (e.toSubtypeNeBot p : B) = e p :=
+  (rfl)
+
+@[simp]
+theorem toSubtypeNeBot_le_toSubtypeNeBot_iff (e : CompletionMap P B) {p q : P} :
+    e.toSubtypeNeBot p ≤ e.toSubtypeNeBot q ↔ e p ≤ e q :=
+  Subtype.coe_le_coe
+
+/-- Conditions whose images in the nonzero elements of `B` are compatible are compatible. -/
+theorem exists_le_le_of_toSubtypeNeBot (e : CompletionMap P B) {p p' : P}
+    (h : ∃ s, s ≤ e.toSubtypeNeBot p ∧ s ≤ e.toSubtypeNeBot p') : ∃ r, r ≤ p ∧ r ≤ p' :=
+  let ⟨s, hsp, hsp'⟩ := h
+  e.inf_ne_bot_iff.1 (ne_bot_of_le_ne_bot s.property (le_inf hsp hsp'))
+
+/-- Every nonzero element of `B` lies above the image of a condition. -/
+theorem exists_toSubtypeNeBot_le (e : CompletionMap P B) (b : {b : B // b ≠ ⊥}) :
+    ∃ p, e.toSubtypeNeBot p ≤ b :=
+  e.exists_le b.property
+
+/-- The range of `TauCeti.Forcing.CompletionMap.toSubtypeNeBot` is dense. -/
+theorem isCoinitial_range_toSubtypeNeBot (e : CompletionMap P B) :
+    IsCoinitial (Set.range e.toSubtypeNeBot) := fun b ↦
+  let ⟨p, hp⟩ := e.exists_toSubtypeNeBot_le b
+  ⟨_, Set.mem_range_self p, hp⟩
+
+/-- The local range condition: every nonzero element below the image of `p` lies above the image
+of a strengthening of `p`. -/
+theorem exists_le_toSubtypeNeBot_le (e : CompletionMap P B) (p : P) (b : {b : B // b ≠ ⊥})
+    (hb : b ≤ e.toSubtypeNeBot p) : ∃ r ≤ p, e.toSubtypeNeBot r ≤ b :=
+  e.exists_le_apply_le_of_inf_ne_bot <| by
+    rw [← coe_toSubtypeNeBot, inf_eq_right.2 (Subtype.coe_le_coe.2 hb)]
+    exact b.property
 
 end BooleanAlgebra
 
@@ -291,9 +335,8 @@ elements of `B`, ordered as in `B`: the completion map is a dense map into them.
 a preorder is forcing equivalent to the nonzero elements of its regular-open completion. -/
 theorem CompletionMap.forcingEquivalent_subtypeNeBot {B : Type*} [BooleanAlgebra B]
     (e : CompletionMap P B) : ForcingEquivalent P {b : B // b ≠ ⊥} :=
-  forcingEquivalent_of_dense ⟨fun p ↦ ⟨e p, e.ne_bot p⟩, fun _ _ h ↦ OrderHomClass.mono e h⟩
-    (fun _ _ ⟨s, hsp, hsp'⟩ ↦ e.inf_ne_bot_iff.1 (ne_bot_of_le_ne_bot s.property (le_inf hsp hsp')))
-    fun q ↦ e.exists_le q.property
+  forcingEquivalent_of_dense e.toSubtypeNeBot (fun _ _ ↦ e.exists_le_le_of_toSubtypeNeBot)
+    e.exists_toSubtypeNeBot_le
 
 /-- Two preorders with completion maps into the same Boolean algebra are forcing equivalent. The
 Boolean algebra need not be complete. -/
