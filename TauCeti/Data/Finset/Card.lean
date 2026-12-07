@@ -44,6 +44,9 @@ import Mathlib.Data.Rat.Cast.Order
   (`k ∈ s`) strictly increases its cardinality.
 * `Finset.card_filter_le_card_filter_of_subset_union`: trading elements of `s` for elements of a
   set `u` lying below all of `s` leaves at least as many elements in every lower set.
+* `Finset.card_filter_mul_right_eq` and `Finset.card_filter_add_right_eq`: right multiplication
+  (translation) by an element under which a finset is invariant preserves the number of its
+  elements satisfying a predicate.
 -/
 
 public section
@@ -167,6 +170,21 @@ theorem card_filter_le_card_filter_of_subset_union {α : Type*} [Preorder α] [D
           hp (hle a (mem_sdiff.mp ha).1 x (htu hx)) hap⟩
     have := card_sdiff_le_card_sdiff_iff.mpr hcard
     omega
+
+/-- Right multiplication by `g`, under which membership in `B` is invariant, does not change the
+number of elements of `B` satisfying a predicate. -/
+@[to_additive /-- Translation by `g`, under which membership in `B` is invariant, does not change
+the number of elements of `B` satisfying a predicate. -/]
+theorem card_filter_mul_right_eq {G : Type*} [Group G] {B : Finset G} {g : G}
+    (hB : ∀ x, x * g ∈ B ↔ x ∈ B) (p : G → Prop) [DecidablePred p] :
+    #{x ∈ B | p (x * g)} = #{x ∈ B | p x} := by
+  refine card_nbij' (· * g) (· * g⁻¹) (fun x hx ↦ ?_) (fun y hy ↦ ?_) (fun x _ ↦ by simp)
+    (fun y _ ↦ by simp)
+  · rw [mem_coe, mem_filter] at hx ⊢
+    exact ⟨(hB x).mpr hx.1, hx.2⟩
+  · rw [mem_coe, mem_filter] at hy ⊢
+    rw [inv_mul_cancel_right]
+    exact ⟨(hB _).mp (by rw [inv_mul_cancel_right]; exact hy.1), hy.2⟩
 
 end Finset
 

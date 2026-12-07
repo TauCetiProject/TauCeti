@@ -102,6 +102,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   `d * e ∣ p(x') - p(x) - ∑ⱼ ∂ⱼp(t) (x'ⱼ - xⱼ)`.
 * `MvPolynomial.mul_dvd_aeval_sub_aeval_sub_sum_pderiv`: the same estimate at points of an algebra
   over the coefficient ring.
+* `MvPolynomial.sq_dvd_aeval_add_smul_sub_sum_pderiv`: the first-order estimate modulo `d ^ 2`
+  along the translates `a + d • b` at points of an algebra over the coefficient ring.
 * `MvPolynomial.pderiv.ext`: over a commutative ring with `HasUniqueDiv`, a polynomial is
   determined by its formal partial derivatives and its constant coefficient.
 * `MvPolynomial.eq_C_constantCoeff_of_forall_pderiv_eq_zero`,
@@ -495,6 +497,19 @@ theorem mul_dvd_aeval_sub_aeval_sub_sum_pderiv {R S : Type*} [CommSemiring R] [C
     d * e ∣ aeval x' p - aeval x p - ∑ j, aeval t (pderiv j p) * (x' j - x j) := by
   simpa only [aeval_def, eval₂_eq_eval_map, pderiv_map] using
     mul_dvd_eval_sub_eval_sub_sum_pderiv (map (algebraMap R S) p) hx hde hxx'
+
+/-- **First-order Taylor estimate modulo `d ^ 2` at points of an algebra.** For a polynomial `p`
+over `R` and points `a, b` of a commutative `R`-algebra `S`,
+`p(a + d b) - p(a) - d ∑ⱼ ∂ⱼp(a) bⱼ` is divisible by `d ^ 2`. -/
+theorem sq_dvd_aeval_add_smul_sub_sum_pderiv {R S : Type*} [CommSemiring R] [CommRing S]
+    [Algebra R S] [Fintype σ] (p : MvPolynomial σ R) (d : S) (a b : σ → S) :
+    d ^ 2 ∣ aeval (a + d • b) p - aeval a p - d * ∑ j, aeval a (pderiv j p) * b j := by
+  have h := mul_dvd_aeval_sub_aeval_sub_sum_pderiv p (d := d) (e := d) (t := a) (x := a)
+    (x' := a + d • b) (fun i ↦ by simp) dvd_rfl (fun i ↦ by simp)
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_sub_cancel_left] at h
+  rw [sq, Finset.mul_sum]
+  convert h using 2
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
 
 end CommRing
 

@@ -152,18 +152,13 @@ theorem cappedValuation_add_of_lt {v w : ι → ZMod (p ^ r)} (hv : cappedValuat
 theorem cappedValuation_castHom_comp {m : ℕ} (hm : m ≤ r) (v : ι → ZMod (p ^ r)) :
     cappedValuation (ZMod.castHom (pow_dvd_pow p hm) (ZMod (p ^ m)) ∘ v) =
       min (cappedValuation v) m := by
-  have key {k : ℕ} (hk : k ≤ m) (x : ZMod (p ^ r)) :
-      (p : ZMod (p ^ m)) ^ k ∣ ZMod.castHom (pow_dvd_pow p hm) (ZMod (p ^ m)) x ↔
-        (p : ZMod (p ^ r)) ^ k ∣ x := by
-    simpa only [Nat.cast_pow] using
-      ZMod.natCast_dvd_castHom_iff (pow_dvd_pow p hk) (pow_dvd_pow p hm) x
   refine eq_of_forall_le_iff fun k ↦ ?_
   rw [le_min_iff, le_cappedValuation_iff_natCast_pow_dvd, le_cappedValuation_iff_natCast_pow_dvd]
   constructor
   · rintro ⟨hk, h⟩
-    exact ⟨⟨hk.trans hm, fun i ↦ (key hk _).mp (h i)⟩, hk⟩
+    exact ⟨⟨hk.trans hm, fun i ↦ (ZMod.natCast_pow_dvd_castHom_iff hk hm _).mp (h i)⟩, hk⟩
   · rintro ⟨⟨-, h⟩, hk⟩
-    exact ⟨hk, fun i ↦ (key hk _).mpr (h i)⟩
+    exact ⟨hk, fun i ↦ (ZMod.natCast_pow_dvd_castHom_iff hk hm _).mpr (h i)⟩
 
 end ZMod
 

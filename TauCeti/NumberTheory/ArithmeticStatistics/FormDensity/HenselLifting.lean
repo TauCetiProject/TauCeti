@@ -12,9 +12,10 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.GroupTheory.Index
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.Data.Finset.Card
 import TauCeti.Data.ZMod.Divisibility
 import TauCeti.Data.ZMod.Ideal
-import TauCeti.Data.ZMod.MulCastHom
+import TauCeti.Data.ZMod.MulCastHom.Sum
 import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
@@ -42,9 +43,11 @@ The hypothesis `m ≥ 2δ + 1` cannot be dropped: for odd `p`, `F = t²` and `δ
 solutions modulo `p ^ 2` and none modulo `p ^ 3`.
 
 In the form used for local densities of hypersurfaces, `F` has a zero `x ∈ ℤ^σ` whose gradient has
-`p`-adic valuation exactly `e`. Then every residue congruent to `x` modulo `p ^ (e + 1)` has
-gradient valuation `e` again, so `R_e(p ^ M, A; p ^ (e + 1))` with centre `x` is the set of all
-solutions of `F ≡ A` congruent to `x` modulo `p ^ (e + 1)`
+`p`-adic valuation exactly `e`. Moving a residue by multiples of `p ^ k`, for `k` beyond the capped
+valuation of its gradient, leaves that valuation unchanged
+(`FormDensity.cappedValuation_aeval_pderiv_eq_of_dvd_sub`). Hence every residue congruent to `x`
+modulo `p ^ (e + 1)` has gradient valuation `e` again, so `R_e(p ^ M, A; p ^ (e + 1))` with centre
+`x` is the set of all solutions of `F ≡ A` congruent to `x` modulo `p ^ (e + 1)`
 (`FormDensity.mem_gradientValuationSolutions_iff_of_dvd_of_not_dvd`), and their number divided by
 `p ^ (M (s - 1))` is the same at every level `M ≥ 2e + 1`.
 
@@ -81,18 +84,21 @@ theorem mem_gradientValuationSolutions [NeZero p] {F : MvPolynomial σ ℤ} {A :
         ∀ i, (p : ZMod (p ^ m)) ^ ℓ ∣ t i - a i := by
   simp [gradientValuationSolutions]
 
-omit [DecidableEq σ] in
-/-- First-order Taylor expansion of an integer polynomial along `t + d • u`, with an error
-divisible by `d * d`. -/
-private theorem mul_dvd_aeval_add_smul_sub {R : Type*} [CommRing R] (F : MvPolynomial σ ℤ)
-    (t u : σ → R) (d : R) :
-    d * d ∣ aeval (t + d • u) F - aeval t F - d * ∑ i, aeval t (pderiv i F) * u i := by
-  have h := mul_dvd_aeval_sub_aeval_sub_sum_pderiv F (d := d) (e := d) (t := t) (x := t)
-    (x' := t + d • u) (fun i ↦ by simp) dvd_rfl (fun i ↦ by simp)
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_sub_cancel_left] at h
-  convert h using 2
-  rw [mul_sum]
-  exact sum_congr rfl fun i _ ↦ by ring
+omit [Fintype σ] [DecidableEq σ] in
+/-- **Stability of the gradient valuation.** Moving a residue `t` by multiples of `p ^ k`, for an
+exponent `k` beyond the capped valuation of the gradient `∇F(t)`, does not change that capped
+valuation. -/
+theorem cappedValuation_aeval_pderiv_eq_of_dvd_sub {r k : ℕ} {F : MvPolynomial σ ℤ}
+    {t t' : σ → ZMod (p ^ r)} (hk : ZMod.cappedValuation (fun i ↦ aeval t (pderiv i F)) < k)
+    (h : ∀ i, (p : ZMod (p ^ r)) ^ k ∣ t' i - t i) :
+    ZMod.cappedValuation (fun i ↦ aeval t' (pderiv i F)) =
+      ZMod.cappedValuation (fun i ↦ aeval t (pderiv i F)) := by
+  have hsplit : (fun i ↦ aeval t' (pderiv i F)) = (fun i ↦ aeval t (pderiv i F)) +
+      fun i ↦ aeval t' (pderiv i F) - aeval t (pderiv i F) := by
+    funext i
+    simp
+  rw [hsplit, ZMod.cappedValuation_add_of_lt hk fun i ↦ Ideal.mem_span_singleton.mp <|
+    aeval_sub_aeval_mem (pderiv i F) fun j ↦ Ideal.mem_span_singleton.mpr (h j)]
 
 /-- **Translation invariance.** If `2δ < m` and `ℓ + δ ≤ m`, the set `R_δ(p ^ m, A; p ^ ℓ)` is a
 union of cosets modulo `p ^ (m - δ)`. -/
@@ -107,25 +113,19 @@ theorem add_smul_mem_gradientValuationSolutions [NeZero p] {F : MvPolynomial σ 
     ((ZMod.le_cappedValuation_iff_natCast_pow_dvd _).mp hgrad.ge).2 i
   refine ⟨?_, ?_, fun i ↦ ?_⟩
   · -- The Taylor error and the linear term both vanish modulo `p ^ m`.
-    have hdd : d * d = 0 := by
-      rw [← pow_add]
+    have hdd : d ^ 2 = 0 := by
+      rw [← pow_mul]
       exact ZMod.natCast_pow_eq_zero_of_le p (by omega)
     have hlin : d * ∑ i, aeval t (pderiv i F) * u i = 0 := by
       obtain ⟨w, hw⟩ : (p : ZMod (p ^ m)) ^ δ ∣ ∑ i, aeval t (pderiv i F) * u i :=
         dvd_sum fun i _ ↦ dvd_mul_of_dvd_left (hgdvd i) _
       rw [hw, ← mul_assoc, ← pow_add, ZMod.natCast_pow_eq_zero_of_le p (by omega), zero_mul]
-    have h := mul_dvd_aeval_add_smul_sub F t u d
+    have h := sq_dvd_aeval_add_smul_sub_sum_pderiv F d t u
     rw [hdd, zero_dvd_iff, hlin, sub_zero, sub_eq_zero] at h
     rw [h, hF]
-  · -- The gradient moves by a multiple of `p ^ (m - δ)`, beyond its valuation `δ`.
-    have hsplit : (fun i ↦ aeval (t + d • u) (pderiv i F)) =
-        (fun i ↦ aeval t (pderiv i F)) +
-          fun i ↦ aeval (t + d • u) (pderiv i F) - aeval t (pderiv i F) := by
-      funext i
-      simp
-    rw [hsplit, ZMod.cappedValuation_add_of_lt (e := m - δ) (by omega)
-      fun i ↦ Ideal.mem_span_singleton.mp <| aeval_sub_aeval_mem (pderiv i F) fun j ↦
-        Ideal.mem_span_singleton.mpr (by simp [d]), hgrad]
+  · -- The point moves by a multiple of `p ^ (m - δ)`, beyond the gradient valuation `δ`.
+    rw [cappedValuation_aeval_pderiv_eq_of_dvd_sub (t := t) (t' := t + d • u) (k := m - δ)
+      (by omega) fun i ↦ by simp [d], hgrad]
   · have hsub : (t + d • u) i - a i = (t i - a i) + d * u i := by
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
       ring
@@ -138,6 +138,12 @@ section Lift
 private noncomputable abbrev red (p m : ℕ) : ZMod (p ^ (m + 1)) →+* ZMod (p ^ m) :=
   ZMod.castHom (pow_dvd_pow p m.le_succ) (ZMod (p ^ m))
 
+omit [Fintype σ] [DecidableEq σ] in
+/-- Reduction modulo `p ^ m` commutes with evaluating an integer polynomial. -/
+private theorem aeval_red_comp (T : σ → ZMod (p ^ (m + 1))) (P : MvPolynomial σ ℤ) :
+    aeval (red p m ∘ T) P = red p m (aeval T P) :=
+  (comp_aeval_apply T (red p m).toIntAlgHom P).symm
+
 /-- A residue modulo `p ^ (m + 1)` lies in `R_δ(p ^ (m + 1), A'; p ^ ℓ)` exactly when its reduction
 lies in `R_δ(p ^ m, A; p ^ ℓ)` and it solves `F = A'`, provided `A' ≡ A` and `δ < m`, `ℓ ≤ m`. -/
 private theorem mem_gradientValuationSolutions_succ_iff [NeZero p] {F : MvPolynomial σ ℤ} {A A' : ℤ}
@@ -148,52 +154,24 @@ private theorem mem_gradientValuationSolutions_succ_iff [NeZero p] {F : MvPolyno
   have hgrad : (fun i ↦ aeval (red p m ∘ T) (pderiv i F)) =
       red p m ∘ fun i ↦ aeval T (pderiv i F) := by
     funext i
-    exact (comp_aeval_apply T (red p m).toIntAlgHom _).symm
+    exact aeval_red_comp T _
   have hcong (i : σ) : (p : ZMod (p ^ m)) ^ ℓ ∣ (red p m ∘ T) i - a i ↔
       (p : ZMod (p ^ (m + 1))) ^ ℓ ∣ T i - a i := by
-    have h := ZMod.natCast_dvd_castHom_iff (pow_dvd_pow p hℓ) (pow_dvd_pow p m.le_succ)
-      (T i - a i)
-    simpa only [red, Function.comp_apply, Nat.cast_pow, map_sub, map_intCast] using h
+    simpa only [red, Function.comp_apply, map_sub, map_intCast] using
+      ZMod.natCast_pow_dvd_castHom_iff hℓ m.le_succ (T i - (a i : ZMod (p ^ (m + 1))))
   simp only [mem_gradientValuationSolutions, hgrad, hcong]
-  have hF : aeval (red p m ∘ T) F = red p m (aeval T F) :=
-    (comp_aeval_apply T (red p m).toIntAlgHom F).symm
-  rw [red, ZMod.cappedValuation_castHom_comp m.le_succ, ← red, hF]
+  rw [red, ZMod.cappedValuation_castHom_comp m.le_succ, ← red, aeval_red_comp]
   constructor
   · rintro ⟨hF, hv, hc⟩
     exact ⟨⟨by rw [hF, map_intCast, hA], by omega, hc⟩, hF⟩
   · rintro ⟨⟨-, hv, hc⟩, hF⟩
     exact ⟨hF, by omega, hc⟩
 
-/-- Each residue vector modulo `p ^ m` has `p ^ #σ` lifts modulo `p ^ (m + 1)`. -/
-private theorem card_filter_red_comp_mem [NeZero p] (X : Finset (σ → ZMod (p ^ m))) :
-    #{T : σ → ZMod (p ^ (m + 1)) | red p m ∘ T ∈ X} = p ^ Fintype.card σ * #X := by
-  set ρ := (red p m : ZMod (p ^ (m + 1)) →+ ZMod (p ^ m)).compLeft σ
-  have hρ : Function.Surjective ρ :=
-    (ZMod.castHom_surjective (pow_dvd_pow p m.le_succ)).comp_left
-  -- The kernel of the reduction of vectors has `p ^ #σ` elements.
-  have hker : Nat.card ρ.ker = p ^ Fintype.card σ := by
-    have h := AddSubgroup.index_mul_card ρ.ker
-    have hV : p ^ ((m + 1) * Fintype.card σ) = p ^ (m * Fintype.card σ) * p ^ Fintype.card σ := by
-      rw [Nat.succ_mul, pow_add]
-    rw [AddSubgroup.index_ker, AddMonoidHom.range_eq_top.mpr hρ, AddSubgroup.card_top,
-      Nat.card_fun, Nat.card_fun, Nat.card_zmod, Nat.card_zmod, Nat.card_eq_fintype_card (α := σ),
-      ← pow_mul, ← pow_mul, hV] at h
-    exact Nat.eq_of_mul_eq_mul_left (pow_pos (Nat.pos_of_ne_zero (NeZero.ne p)) _) h
-  have h := ρ.natCard_preimage_of_surjective hρ X
-  have hpre : ρ ⁻¹' (X : Set (σ → ZMod (p ^ m))) =
-      ((({T | red p m ∘ T ∈ X} : Finset (σ → ZMod (p ^ (m + 1))))) : Set _) := by
-    ext T
-    simp only [Set.mem_preimage, mem_coe, mem_filter, mem_univ, true_and]
-    -- `ρ T` is `red p m ∘ T` by the definition of `AddMonoidHom.compLeft`.
-    exact Iff.rfl
-  rw [hpre, hker, Nat.card_coe_set_eq, Set.ncard_coe_finset, Nat.card_coe_set_eq,
-    Set.ncard_coe_finset] at h
-  rw [h, mul_comm]
-
 /-- The kernel of the reduction `ZMod (p ^ (m + 1)) → ZMod (p ^ m)` has `p` elements. -/
 private theorem natCard_ker_red [NeZero p] :
     Nat.card (red p m : ZMod (p ^ (m + 1)) →+ ZMod (p ^ m)).ker = p :=
-  (Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ Iff.rfl)).trans
+  (Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ by
+    rw [AddMonoidHom.mem_ker, RingHom.mem_ker, AddMonoidHom.coe_ofClass])).trans
     (ZMod.natCard_ker_castHom (p ^ m) (pow_succ' p m).symm (pow_ne_zero m (NeZero.ne p)))
 
 /-- The additive map `u ↦ c Σᵢ gᵢ uᵢ`. -/
@@ -214,17 +192,14 @@ private theorem range_mulSum_eq_ker_red [hp : Fact p.Prime] (hδ : δ < m)
     (mulSum ((p : ZMod (p ^ (m + 1))) ^ (m - δ)) g).range =
       (red p m : ZMod (p ^ (m + 1)) →+ ZMod (p ^ m)).ker := by
   classical
-  have hdiv (k : ℕ) (hk : k ≤ m) (x : ZMod (p ^ (m + 1))) :
-      (p : ZMod (p ^ m)) ^ k ∣ red p m x ↔ (p : ZMod (p ^ (m + 1))) ^ k ∣ x := by
-    simpa only [Nat.cast_pow] using
-      ZMod.natCast_dvd_castHom_iff (pow_dvd_pow p hk) (pow_dvd_pow p m.le_succ) x
   obtain ⟨hgdvd, j, hj⟩ := (ZMod.cappedValuation_eq_iff_natCast_pow_dvd_of_lt _ hδ).mp hg
   -- The range lies in the kernel, since `p ^ δ` divides every `gᵢ`.
   have hle : (mulSum ((p : ZMod (p ^ (m + 1))) ^ (m - δ)) g).range ≤
       (red p m : ZMod (p ^ (m + 1)) →+ ZMod (p ^ m)).ker := by
     rintro _ ⟨u, rfl⟩
     obtain ⟨w, hw⟩ : (p : ZMod (p ^ (m + 1))) ^ δ ∣ ∑ i, g i * u i :=
-      dvd_sum fun i _ ↦ dvd_mul_of_dvd_left ((hdiv δ hδ.le _).mp (hgdvd i)) _
+      dvd_sum fun i _ ↦ dvd_mul_of_dvd_left
+        ((ZMod.natCast_pow_dvd_castHom_iff hδ.le m.le_succ _).mp (hgdvd i)) _
     rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass, mulSum_apply, hw,
       ← mul_assoc, ← pow_add, Nat.sub_add_cancel hδ.le, map_mul, map_pow, map_natCast,
       ZMod.natCast_pow_eq_zero_of_le p le_rfl, zero_mul]
@@ -236,7 +211,7 @@ private theorem range_mulSum_eq_ker_red [hp : Fact p.Prime] (hδ : δ < m)
           (mulSum ((p : ZMod (p ^ (m + 1))) ^ (m - δ)) g).range := ⟨_, rfl⟩
       rw [hbot, AddSubgroup.mem_bot] at hmem
       simpa [mulSum_apply, Pi.single_apply] using hmem
-    refine hj ((hdiv (δ + 1) hδ _).mpr ?_)
+    refine hj ((ZMod.natCast_pow_dvd_castHom_iff hδ m.le_succ _).mpr ?_)
     rw [← ZMod.natCast_zmod_val (g j), ← Nat.cast_pow, ← Nat.cast_mul,
       ZMod.natCast_eq_zero_iff] at h0
     have h1 : p ^ (m - δ) * p ^ (δ + 1) ∣ p ^ (m - δ) * (g j).val := by
@@ -276,8 +251,8 @@ private theorem aeval_add_smul_eq (F : MvPolynomial σ ℤ) (hδ : 2 * δ < m)
     (T u : σ → ZMod (p ^ (m + 1))) :
     aeval (T + (p : ZMod (p ^ (m + 1))) ^ (m - δ) • u) F =
       aeval T F + (p : ZMod (p ^ (m + 1))) ^ (m - δ) * ∑ i, aeval T (pderiv i F) * u i := by
-  have h := mul_dvd_aeval_add_smul_sub F T u ((p : ZMod (p ^ (m + 1))) ^ (m - δ))
-  rw [← pow_add, ZMod.natCast_pow_eq_zero_of_le p (by omega), zero_dvd_iff, sub_sub,
+  have h := sq_dvd_aeval_add_smul_sub_sum_pderiv F ((p : ZMod (p ^ (m + 1))) ^ (m - δ)) T u
+  rw [← pow_mul, ZMod.natCast_pow_eq_zero_of_le p (by omega), zero_dvd_iff, sub_sub,
     sub_eq_zero] at h
   exact h
 
@@ -294,32 +269,13 @@ private theorem card_filter_aeval_add_smul_eq [Fact p.Prime] {F : MvPolynomial �
     rw [← hgrad]
     congr 1
     funext i
-    exact comp_aeval_apply T (red p m).toIntAlgHom _
+    exact (aeval_red_comp T _).symm
   have hy : red p m (A' - aeval T F) = 0 := by
-    have hTF : red p m (aeval T F) = aeval (red p m ∘ T) F :=
-      comp_aeval_apply T (red p m).toIntAlgHom F
-    rw [map_sub, hTF, hF, map_intCast, hA, sub_self]
+    rw [map_sub, ← aeval_red_comp, hF, map_intCast, hA, sub_self]
   rw [Fintype.card_fun, ZMod.card, ← pow_mul, ← card_filter_mul_sum_eq (by omega) hred hy]
   congr 2
   ext u
   simp only [mem_filter, mem_univ, true_and, aeval_add_smul_eq F hδ, eq_sub_iff_add_eq']
-
-/-- Translating by a vector `v` under which `B` is stable in both directions does not change the
-number of points of `B` satisfying a predicate. -/
-private theorem card_filter_add_eq {G : Type*} [AddGroup G] {B : Finset G}
-    {v : G} (hB : ∀ T ∈ B, T + v ∈ B ∧ T - v ∈ B) (P : G → Prop) [DecidablePred P] :
-    #(B.filter fun T ↦ P (T + v)) = #(B.filter P) := by
-  refine card_nbij' (· + v) (· - v) ?_ ?_ ?_ ?_
-  · intro T hT
-    simp only [coe_filter, Set.mem_ofPred_eq] at hT ⊢
-    exact ⟨(hB T hT.1).1, hT.2⟩
-  · intro T hT
-    simp only [coe_filter, Set.mem_ofPred_eq] at hT ⊢
-    exact ⟨(hB T hT.1).2, by rw [sub_add_cancel]; exact hT.2⟩
-  · intro T _
-    simp
-  · intro T _
-    simp
 
 /-- **Hensel lifting at a fixed gradient valuation.** Let `p` be prime, `2δ < m` and `ℓ + δ ≤ m`.
 Then for every `k ∈ ℤ`,
@@ -354,8 +310,7 @@ theorem card_gradientValuationSolutions_succ [Fact p.Prime] (F : MvPolynomial σ
       #(B.filter fun T ↦ aeval (T + c • u) F = (A' : ZMod (p ^ (m + 1)))) =
         #(gradientValuationSolutions p (m + 1) F A' δ a ℓ) := by
     rw [hS']
-    exact card_filter_add_eq
-      (fun T hT ↦ ⟨hB u T hT, by simpa [sub_eq_add_neg] using hB (-u) T hT⟩)
+    exact card_filter_add_right_eq (fun T ↦ ⟨fun hT ↦ by simpa using hB (-u) _ hT, hB u T⟩)
       fun T ↦ aeval T F = (A' : ZMod (p ^ (m + 1)))
   -- Double counting the pairs `(T, u)` with `T ∈ B` and `F(T + c • u) = A'`.
   set V := Fintype.card (σ → ZMod (p ^ (m + 1)))
@@ -372,7 +327,8 @@ theorem card_gradientValuationSolutions_succ [Fact p.Prime] (F : MvPolynomial σ
           rw [sum_mul, sum_congr rfl fun T hT ↦ by
             rw [mul_comm, card_filter_aeval_add_smul_eq hδ hA (by simpa [B] using hT)],
             sum_const, smul_eq_mul, mul_comm]
-  rw [Nat.eq_of_mul_eq_mul_left Fintype.card_pos hcount, card_filter_red_comp_mem]
+  rw [Nat.eq_of_mul_eq_mul_left Fintype.card_pos hcount,
+    ZMod.card_filter_castHom_comp_mem (m := p) (p ^ m) (pow_succ' p m).symm]
 
 end Lift
 
@@ -426,13 +382,7 @@ theorem mem_gradientValuationSolutions_iff_of_dvd_of_not_dvd [NeZero p] {F : MvP
     exact ⟨hb, hF⟩
   · rintro ⟨hb, hF⟩
     refine ⟨hF, ?_, hb⟩
-    -- Moving from `x` to `b` changes the gradient by a multiple of `p ^ (e + 1)`.
-    have hsplit : (fun i ↦ aeval b (pderiv i F)) = (fun i ↦ aeval X (pderiv i F)) +
-        fun i ↦ aeval b (pderiv i F) - aeval X (pderiv i F) := by
-      funext i
-      simp
-    rw [hsplit, ZMod.cappedValuation_add_of_lt (hx.trans_lt e.lt_succ_self)
-      fun i ↦ Ideal.mem_span_singleton.mp <| aeval_sub_aeval_mem (pderiv i F) fun j ↦
-        Ideal.mem_span_singleton.mpr (hb j), hx]
+    -- Moving from `x` to `b` is a multiple of `p ^ (e + 1)`, beyond the gradient valuation `e`.
+    rw [cappedValuation_aeval_pderiv_eq_of_dvd_sub (hx.trans_lt e.lt_succ_self) hb, hx]
 
 end TauCeti.FormDensity
