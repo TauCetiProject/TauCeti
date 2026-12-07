@@ -33,12 +33,12 @@ def detLinearForm (b : Basis (Fin 3) K V) (w d : V) : V →ₗ[K] K :=
   ext k
   fin_cases k <;> simp [Function.update]
 
-@[simp] theorem detLinearForm_apply_left (b : Basis (Fin 3) K V) (w d : V) :
+theorem detLinearForm_apply_left (b : Basis (Fin 3) K V) (w d : V) :
     b.detLinearForm w d w = 0 := by
   rw [detLinearForm_apply]
   exact b.det.map_eq_zero_of_eq _ (i := 0) (j := 1) (by simp) (by decide)
 
-@[simp] theorem detLinearForm_apply_right (b : Basis (Fin 3) K V) (w d : V) :
+theorem detLinearForm_apply_right (b : Basis (Fin 3) K V) (w d : V) :
     b.detLinearForm w d d = 0 := by
   rw [detLinearForm_apply]
   exact b.det.map_eq_zero_of_eq _ (i := 0) (j := 2) (by simp) (by decide)
