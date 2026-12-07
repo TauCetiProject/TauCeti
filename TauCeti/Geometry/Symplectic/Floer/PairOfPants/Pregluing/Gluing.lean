@@ -43,9 +43,9 @@ counterpart for `p > 2` is not treated here.
 
 **The derivative in an end chart.** The derivative in the cylindrical metric and the derivative in
 an end chart `φ'_q` control each other: `ρ^(-1/2) ‖∂t w‖ ≤ ‖d(w ∘ φ'_q)‖ / 2π`
-(`TauCeti.Floer.norm_inv_sqrt_smul_fderiv_positiveEndChart_apply_le`), and a derivative bounded by
-`B` in the metric gives `‖d(w ∘ φ'_q)‖ ≤ 10π B` on the part `s ≥ 0` of the end
-(`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_le`), both in
+(`TauCeti.Floer.norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_positiveEndChart_div`), and a
+derivative bounded by `B` in the metric gives `‖d(w ∘ φ'_q)‖ ≤ 10π B` on the part `s ≥ 0` of the
+end (`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_le`), both in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction`.
 
 **The bound on the derivative.** Below the height `R - 1` the pre-glued map is `u`, whose
@@ -229,21 +229,14 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
     simpa using huB z hz
   · -- Beyond it, read `z` in the end chart at a point `ζ` with angular coordinate in `[0, 1)`.
     refine le_max_of_le_right ?_
-    set ζ₀ := positiveEndCoord q z
-    set ζ : ℝ × ℝ := (ζ₀.1, Int.fract ζ₀.2)
-    have hζz : positiveEndChart q ζ = z := by
-      have hper : Periodic (fun t ↦ positiveEndChart q (ζ₀.1, t)) 1 :=
-        fun t ↦ positiveEndChart_add_one q ζ₀.1 t
-      have h := hper.sub_int_mul_eq (x := ζ₀.2) ⌊ζ₀.2⌋
-      simp only [mul_one] at h
-      simp only [ζ, ← Int.self_sub_floor, h]
-      exact positiveEndChart_positiveEndCoord q hzc
-    rw [← hζz]
-    refine (norm_inv_sqrt_smul_fderiv_positiveEndChart_apply_le q _ ζ).trans ?_
+    set ζ := endBandCoord q z with hζ
+    rw [← positiveEndChart_endBandCoord q hzc]
+    refine
+      (norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_positiveEndChart_div q _ ζ).trans ?_
     gcongr
     -- In the end chart the pre-glued map is the pre-glued map of `u ∘ φ'_q` and `v`.
     rw [preglueEnd_comp_positiveEndChart hxp hvp (by linarith), fderiv_comp_sub]
-    exact hR ζ hge ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
+    exact hR ζ (by rwa [hζ, endBandCoord_apply]) (Ico_subset_Icc_self (endBandCoord_mem q z).2)
 
 end Floer
 

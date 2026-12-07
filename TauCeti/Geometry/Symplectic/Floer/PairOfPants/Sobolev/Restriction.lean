@@ -33,9 +33,10 @@ the end chart and the constant cutoff `1`.
   (`TauCeti.Floer.two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight`).
   So the `t`-derivative of a map in the cylindrical metric is at most `1 / 2π` times its
   derivative read in the end chart
-  (`TauCeti.Floer.norm_inv_sqrt_smul_fderiv_positiveEndChart_apply_le`). Conversely `ρ r² ≤ 20π²`
-  on the part `s ≥ 0` of the end, so a derivative bounded by `B` in the metric is bounded by
-  `10π B` in the end chart (`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_le`).
+  (`TauCeti.Floer.norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_positiveEndChart_div`).
+  Conversely `ρ r² ≤ 20π²` on the part `s ≥ 0` of the end, so a derivative bounded by `B` in the
+  metric is bounded by `10π B` in the end chart
+  (`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_le`).
 * **The restriction.** Hence the restriction along the end chart with the cutoff `1` is the
   bounded operator `TauCeti.Floer.endRestrictL` from `W^{1,2}_0(S, V)` to `W^{1,2}(ℝ × S¹, V)`, of
   norm at most `1 / (2π) + 2 ≤ 3` (`TauCeti.Floer.norm_endRestrictL_apply_le`). On the conformal jet
@@ -168,7 +169,7 @@ theorem comp_positiveEndChart_mem_testSection (q : Puncture) {ξ : ℝ × ℝ �
 `φ'_q(ζ)` of the end `q`, the derivative of any map `w` in the direction `(0, 1)`, measured in the
 cylindrical metric `ρ (ds² + dt²)` of the pair of pants, is at most `1 / 2π` times the derivative
 of `w ∘ φ'_q` at `ζ`. -/
-theorem norm_inv_sqrt_smul_fderiv_positiveEndChart_apply_le (q : Puncture)
+theorem norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_positiveEndChart_div (q : Puncture)
     (w : ℝ × ℝ → V) (ζ : ℝ × ℝ) :
     ‖(√(cylindricalWeight (positiveEndChart q ζ)))⁻¹ •
         fderiv ℝ w (positiveEndChart q ζ) (0, 1)‖ ≤
