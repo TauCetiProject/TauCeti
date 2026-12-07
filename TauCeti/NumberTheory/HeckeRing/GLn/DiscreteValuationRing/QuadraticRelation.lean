@@ -79,6 +79,8 @@ Applying the degree homomorphism to the relation and the identity
 public section
 
 open Matrix Module IsLocalRing DoubleCoset TauCeti
+open Matrix.GeneralLinearGroup (zeroPrefixSubspace finrank_zeroPrefixSubspace
+  le_smul_zeroPrefixSubspace_iff)
 open scoped Pointwise HeckeCosetModule
 
 namespace HeckeRing.GLn
