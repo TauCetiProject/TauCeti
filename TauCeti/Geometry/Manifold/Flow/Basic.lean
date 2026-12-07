@@ -68,8 +68,8 @@ compact set.
 * `TauCeti.exists_nullhomotopic_flowOf_comp`: flowing a nullhomotopic map, for times at which the
   flow stays in a set `W`, gives a map nullhomotopic in `W`.
 * `TauCeti.mfderiv_flowOf_zero_apply`: the derivative of the flow at time zero.
-* `TauCeti.mfderiv_flowOf_zero_apply_eq_self`: the spatial derivative of the time-zero flow map is
-  the identity.
+* `TauCeti.mfderiv_flowOf_zero_apply_eq_self`, `TauCeti.mfderiv_flowOf_zero_eq_one`: the spatial
+  derivative of the time-zero flow map is the identity.
 * `TauCeti.hasMFDerivAt_flowOf_comp_of_eq_zero`: the derivative of flowing for a time that
   vanishes at the base point.
 * `TauCeti.mfderiv_flowOf_comp_apply`: the differential of `(t, s) ↦ φₜ(f s)`.
@@ -165,6 +165,13 @@ theorem mfderiv_flowOf_zero_apply_eq_self (v : (x : M) → TangentSpace I x) (x 
   have h0 : flowOf v 0 = id := funext (flowOf_zero v)
   rw [h0, mfderiv_id]
   exact ContinuousLinearMap.id_apply w
+
+/-- The differential of the time-`0` local flow map `flowOf v 0` at `x`, read as an endomorphism of
+the model space, is the identity. -/
+theorem mfderiv_flowOf_zero_eq_one (v : (x : M) → TangentSpace I x) (x : M) :
+    -- The tangent spaces at `flowOf v 0 x` and `x` are both the model space `E`.
+    (mfderiv I I (flowOf v 0) x : E →L[ℝ] E) = (1 : E →L[ℝ] E) :=
+  ContinuousLinearMap.ext (mfderiv_flowOf_zero_apply_eq_self v x)
 
 /-- The times at which the flow through `x` is defined form an interval. -/
 theorem ordConnected_setOf_mem_flowDomain (v : (x : M) → TangentSpace I x) (x : M) :
