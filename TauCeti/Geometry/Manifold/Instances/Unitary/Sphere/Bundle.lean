@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 public import TauCeti.Geometry.Manifold.FiberBundle.MapFiber
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
-public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder.Basic
 public import TauCeti.Topology.Grassmannian.SphereBundle.SpecialUnitary
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Matrix.EuclideanLin

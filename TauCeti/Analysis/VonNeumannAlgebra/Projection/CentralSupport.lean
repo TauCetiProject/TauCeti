@@ -37,6 +37,8 @@ as the orthogonal projection onto the closed span of `{x (a ξ) | x ∈ M, ξ �
 * `VonNeumannAlgebra.centralSupport_eq_starProjection_closure_span`: geometric span formula.
 * `VonNeumannAlgebra.commutant_mul_eq_zero_iff_mul_centralSupport_eq_zero`: central-support kernel
   theorem.
+* `VonNeumannAlgebra.centralSupport_mul_centralSupport_eq_zero_iff`: the central supports of
+  `p, q ∈ M` are orthogonal if and only if `q * x * p = 0` for every `x ∈ M`.
 
 ## References
 
@@ -321,6 +323,15 @@ theorem centralSupport_eq_starProjection_closure_span {M : VonNeumannAlgebra H} 
   · intro η hη
     exact ⟨η, (sub_eq_zero.1 (LinearMap.mem_ker.1 hη)).symm⟩
 
+/-- An operator vanishing on `orbitSpan M a`, for `a ∈ M`, vanishes on the range of the central
+support of `a`. -/
+private theorem mul_centralSupport_eq_zero_of_orbitSpan_le_ker {M : VonNeumannAlgebra H}
+    {a y : H →L[ℂ] H} (ha : a ∈ M) (h : orbitSpan M a ≤ y.ker) : y * M.centralSupport a = 0 := by
+  rw [centralSupport_eq_starProjection_closure_span ha, ← orbitSpan]
+  ext ξ
+  exact (orbitSpan M a).topologicalClosure_minimal h y.isClosed_ker
+    (Submodule.starProjection_apply_mem _ ξ)
+
 /-- **Central-support kernel theorem.** For `a ∈ M` and `y ∈ M.commutant`, `y * a = 0` holds if and
 only if `y * M.centralSupport a = 0`. -/
 theorem commutant_mul_eq_zero_iff_mul_centralSupport_eq_zero {M : VonNeumannAlgebra H}
@@ -328,10 +339,34 @@ theorem commutant_mul_eq_zero_iff_mul_centralSupport_eq_zero {M : VonNeumannAlge
     y * a = 0 ↔ y * M.centralSupport a = 0 := by
   refine ⟨fun hya => ?_, fun hyc => by
     rw [← M.centralSupport_mul_self a, ← mul_assoc, hyc, zero_mul]⟩
-  rw [centralSupport_eq_starProjection_closure_span ha, ← orbitSpan]
-  have hW_ker : (orbitSpan M a).topologicalClosure ≤ y.ker :=
-    (orbitSpan M a).topologicalClosure_minimal (orbitSpan_le_ker hy hya) y.isClosed_ker
-  ext ξ
-  exact hW_ker (Submodule.starProjection_apply_mem _ ξ)
+  exact mul_centralSupport_eq_zero_of_orbitSpan_le_ker ha (orbitSpan_le_ker hy hya)
+
+/-- The central supports of `p, q ∈ M` are orthogonal if and only if `q * x * p = 0` for every
+`x ∈ M`. -/
+theorem centralSupport_mul_centralSupport_eq_zero_iff {M : VonNeumannAlgebra H} {p q : H →L[ℂ] H}
+    (hpM : p ∈ M) (hqM : q ∈ M) :
+    M.centralSupport p * M.centralSupport q = 0 ↔ ∀ x ∈ M, q * x * p = 0 := by
+  have hcp := M.isCentralProjection_centralSupport p
+  refine ⟨fun h x hx => ?_, fun h => ?_⟩
+  · calc q * x * p
+      _ = q * x * M.centralSupport p * p := by rw [mul_assoc (q * x), M.centralSupport_mul_self]
+      _ = M.centralSupport p * (M.centralSupport q * q) * x * p := by
+        rw [← (hcp.commute (mul_mem hqM hx)).eq, M.centralSupport_mul_self]
+        simp only [mul_assoc]
+      _ = 0 := by rw [← mul_assoc, h, zero_mul, zero_mul, zero_mul]
+  · -- `q` vanishes on the vectors `x (p ξ)`, whose closed span is the range of `c(p)`.
+    have hqc : q * M.centralSupport p = 0 := by
+      refine mul_centralSupport_eq_zero_of_orbitSpan_le_ker hpM ?_
+      rw [orbitSpan, Submodule.span_le]
+      rintro _ ⟨x, hx, ξ, rfl⟩
+      have hxξ := congr($(h x hx) ξ)
+      simp only [mul_apply_eq_comp, zero_apply] at hxξ
+      exact LinearMap.mem_ker.2 hxξ
+    have hz := hcp.one_sub
+    have h1 : (1 - M.centralSupport p) * q = q := by
+      rw [sub_mul, one_mul, (hcp.commute hqM).eq, hqc, sub_zero]
+    have h2 := ((M.isStarProjection_centralSupport q).le_iff_mul_eq_right hz.isStarProjection).1
+      ((centralSupport_le_iff hz).2 h1)
+    rwa [sub_mul, one_mul, sub_eq_self] at h2
 
 end VonNeumannAlgebra

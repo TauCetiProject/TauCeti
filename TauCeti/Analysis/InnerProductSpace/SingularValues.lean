@@ -110,6 +110,8 @@ Courant–Fischer min–max principle for their source Gram operators.
 * `LinearMap.singularValues_linearIsometryEquiv_comp`,
   `LinearMap.singularValues_comp_linearIsometryEquiv`: composing with isometric isomorphisms on
   either side leaves the singular values unchanged.
+* `LinearMap.eigenvalues_conj_operatorAbs_eq_singularValues`: the sorted eigenvalues of a
+  unitary conjugate `U |A| U⁻¹` of the modulus of `A` are the singular values of `A`.
 * `ContinuousLinearMap.singularValues_comp_starProjection_range`: an operator into any finite-
   dimensional inner product space has the same singular values after a range projection as
   after the corresponding isometric trial map.
@@ -700,6 +702,15 @@ theorem singularValues_comp_linearIsometryEquiv (A : E →ₗ[𝕜] F) (V : G �
     (A ∘ₗ (V : G →ₗ[𝕜] E)).singularValues = A.singularValues := by
   rw [← singularValues_adjoint, adjoint_comp, V.adjoint_coe_eq_symm,
     singularValues_linearIsometryEquiv_comp, singularValues_adjoint]
+
+/-- The sorted eigenvalues of a unitary conjugate `U |A| U⁻¹` of the modulus of `A` are the
+singular values of `A`. -/
+theorem eigenvalues_conj_operatorAbs_eq_singularValues (A : E →ₗ[𝕜] F) (U : E ≃ₗᵢ[𝕜] G)
+    (hG : ((U : E →ₗ[𝕜] G) ∘ₗ A.operatorAbs ∘ₗ (U.symm : G →ₗ[𝕜] E)).IsPositive) {n : ℕ}
+    (hn : finrank 𝕜 G = n) (j : Fin n) :
+    hG.isSymmetric.eigenvalues hn j = A.singularValues j := by
+  rw [hG.eigenvalues_eq_singularValues, ← comp_assoc, singularValues_comp_linearIsometryEquiv,
+    singularValues_linearIsometryEquiv_comp, singularValues_operatorAbs]
 
 /-- Scaling a map by `c` scales its singular values by `‖c‖`. -/
 @[simp]

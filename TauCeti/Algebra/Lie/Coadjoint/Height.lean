@@ -96,6 +96,8 @@ tangent model `L ⧸ L_ν` of the orbit, and the dimension of the orbit, are in
 * `TauCeti.IsRootPlaneDecomposition.ker_heightHessian_eq_ker_ad_iff`: nondegeneracy.
 * `TauCeti.IsRootPlaneDecomposition.exists_mem_apply_ne_zero`: with nonzero roots, a separating
   invariant form stays separating on `t`.
+* `TauCeti.IsRootPlaneDecomposition.isCompl_iSup`: with nonzero roots and an invariant form,
+  `L = t ⊕ ⨆ i, E_i`.
 * `TauCeti.IsRootPlaneDecomposition.apply_lie_sum_sum`,
   `TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero`: the Kirillov form of a
   torus point on the root planes, nondegenerate when the point is regular.
@@ -338,6 +340,24 @@ theorem exists_mem_apply_ne_zero [NoZeroDivisors R] (hD : IsRootPlaneDecompositi
       LinearMap.mem_ker.2 <| (hD.isRootPlane i).apply_eq_zero_of_forall_lie_eq_zero hB (hα i)
         (fun H' ↦ hD.lie_eq_zero H'.property hv) ⟨w, hw⟩
   exact hv0 (hsep v fun w ↦ LinearMap.mem_ker.1 (hle (hD.sup_eq_top ▸ Submodule.mem_top)))
+
+/-- **The root planes are a complement of `t`.** In a root-plane decomposition with nonzero roots
+for an invariant form, `L = t ⊕ ⨆ i, E i`. A vector `x = Σ v_i` of `t` lying in the sum of the
+planes is orthogonal to every plane
+(`TauCeti.IsRootPlane.apply_eq_zero_of_forall_lie_eq_zero`), so `B(v_j, v_j) = B(x, v_j) = 0` by
+orthogonality of distinct planes, and positivity gives `v_j = 0`. -/
+theorem isCompl_iSup [NoZeroDivisors R] [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hα : ∀ i, α i ≠ 0) : IsCompl t (⨆ i, E i) := by
+  classical
+  have := Fintype.ofFinite ι
+  refine ⟨Submodule.disjoint_def.mpr fun x hxt hxE ↦ ?_, codisjoint_iff.mpr hD.sup_eq_top⟩
+  have hxE' : x ∈ ⨆ i ∈ (univ : Finset ι), E i := by simpa only [mem_univ, iSup_true] using hxE
+  obtain ⟨v, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum E x).mp hxE'
+  refine Finset.sum_eq_zero fun j _ ↦ hD.eq_zero_of_apply_self_eq_zero (v j).property ?_
+  have hj := (hD.isRootPlane j).apply_eq_zero_of_forall_lie_eq_zero hB (hα j)
+    (fun H ↦ hD.lie_eq_zero H.property hxt) (v j)
+  rwa [map_sum, LinearMap.sum_apply, Finset.sum_eq_single j
+    (fun i _ hij ↦ hD.apply_eq_zero hij (v i).property (v j).property) (by simp)] at hj
 
 /-- **The Hessian of a height in a root-plane decomposition is diagonal.** For `p, X ∈ t`,
 vectors `H, H'` of `t` and `a, b` with one vector in each plane `E i`, `i ∈ s`,

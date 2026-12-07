@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.SU2.MatrixElement
+public import TauCeti.RepresentationTheory.SU2.MatrixElement.Basic
 
 /-!
 # Checks for the matrix elements of `SU(2)`

@@ -77,6 +77,15 @@ theorem homogeneousProj_apply_of_mem_ne {i η : ι} {a : M} (ha : a ∈ ℳ i) (
     homogeneousProj ℳ η a = 0 := by
   rw [homogeneousProj_apply, decompose_apply_of_mem_ne ℳ ha h]
 
+/-- On a homogeneous input of degree `i`, `homogeneousProj ℳ η` is the identity if `i = η` and zero
+otherwise. -/
+theorem coe_homogeneousProj_apply_of_mem {i η : ι} {a : M} (ha : a ∈ ℳ i) :
+    (homogeneousProj ℳ η a : M) = if i = η then a else 0 := by
+  split_ifs with h
+  · subst h
+    rw [homogeneousProj_apply_of_mem ℳ ha]
+  · rw [homogeneousProj_apply_of_mem_ne ℳ ha h, Submodule.coe_zero]
+
 /-- `homogeneousProj` is a left inverse to the submodule inclusion `(ℳ η).subtype`. -/
 @[simp]
 theorem homogeneousProj_comp_subtype (η : ι) :

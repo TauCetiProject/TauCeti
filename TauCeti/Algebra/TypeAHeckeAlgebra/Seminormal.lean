@@ -619,6 +619,20 @@ theorem seminormalRep_T_apply (i : Fin (μ.card - 1)) (ψ : StandardYoungTableau
   · rw [← StandardYoungTableau.toTableau_swap U i (by omega) h,
       linearMap_apply_of_injective K StandardYoungTableau.toTableau_injective]
 
+/-- **The seminormal representation under the sign twist.** The seminormal representations at
+`q` and at `-q` have the same parameter `Q = q²`: the seminormal representation at `-q`,
+precomposed with the sign twist `TauCeti.TypeAHeckeAlgebra.negEquiv`, `T_i ↦ -T_i`, is the
+seminormal representation at `q`. -/
+theorem seminormalRep_neg_negEquiv
+    {hμ' : ∀ d : ℕ, 0 < d → d < μ.card → additiveContent (((-q : Kˣ) : K) ^ 2) d ≠ 0}
+    (x : TypeAHeckeAlgebra K q μ.card) :
+    seminormalRep (-q) μ hμ' (negEquiv K q μ.card x) = seminormalRep q μ hμ x := by
+  have h : (seminormalRep (-q) μ hμ').comp (negEquiv K q μ.card).toAlgHom =
+      seminormalRep q μ hμ := hom_ext fun i ↦ by
+    ext ψ U
+    simp [seminormalRep_T]
+  exact AlgHom.congr_fun h x
+
 /-- **The seminormal form on a basis vector**, when the labels `i` and `i + 1` of `U` do not lie
 next to each other in a row or a column: `T_i` sends the vector of `U` to a combination of the
 vectors of `U` and of `U` with `i` and `i + 1` exchanged. -/

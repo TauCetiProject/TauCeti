@@ -759,19 +759,10 @@ theorem IsClassicalElliptic.exists_negPow_chartSobolevRealization_eq_integral_su
       (chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h σ =
         (Real.sin (Real.pi * σ) / Real.pi) • (∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • B t) -
           (chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg s.coe_nonneg hm)).comp S := by
-  -- `A^{-s} = ι e` for the inclusion `ι : H^{s m}(M) → L²(M, μ)` and an isomorphism `e`, so the
-  -- remainders are `ι R t = A^{-s} e⁻¹ R t`, of the form of `LinearPMap`'s abstract statement.
+  -- `A^{-s} = ι e` for the inclusion `ι : H^{s m}(M) → L²(M, μ)` and an isomorphism `e`.
   obtain ⟨e, he⟩ := hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow hA h hpos hker s
-  set E : chartSobolevSpace hc ψ (s * m) →L[ℂ] Lp ℂ 2 μ := e.symm.toContinuousLinearMap
-  obtain ⟨S, hS⟩ := LinearPMap.exists_negPow_eq_integral_sub_negPow_mul hpos hker s hσ hσ1
-    (R := fun t ↦ E.comp (R t)) (fun t ht f ↦ by simpa [E, ← he] using hBR t ht f)
-    ((ContinuousLinearMap.compL ℂ _ _ _ E).continuous.comp_aestronglyMeasurable hRm)
-    (C := ‖E‖ * C) (hRC.mono fun t ht ↦ (E.opNorm_comp_le _).trans (by gcongr))
-  refine ⟨(e : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ (s * m)).comp S, ?_⟩
-  rw [hS]
-  congr 1
-  ext f : 1
-  simp [he]
+  exact LinearPMap.exists_negPow_eq_integral_sub_comp_of_negPow_eq hpos hker s hσ hσ1 _ e he hBR
+    hRm hRC
 
 variable (hμ hψ hm) in
 /-- A right parametrix `G` of `P - z` on the Sobolev scale, with remainder `V`, gives a right
@@ -877,29 +868,22 @@ theorem IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add
   -- The remainders `R t`, read in `L²(M, μ)` and in `H^{s m}(M)`.
   set R : ℝ → Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ (s * m) := fun t ↦
     chartSobolevInclusion hc ψ hsr ∘L V (-t) ∘L (e₀.symm : Lp ℂ 2 μ →L[ℂ] _)
-  refine hPe.exists_negPow_chartSobolevRealization_eq_integral_sub hA h hpos hker s hσ hσ1
-    (fun t ht f ↦ ?_) (R := R) ?_ (C := ‖chartSobolevInclusion hc ψ hsr‖ *
-      (C * ‖(e₀.symm : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ 0)‖)) ?_
+  obtain ⟨e, he⟩ := hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow hA h hpos hker s
+  refine LinearPMap.exists_negPow_eq_integral_sub_comp_of_continuousOn hpos hker s hσ hσ1 _ e he
+    (R := R) (fun t ht f ↦ ?_) ?_ (C := ‖chartSobolevInclusion hc ψ hsr‖ *
+      (C * ‖(e₀.symm : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ 0)‖)) fun t ht ↦ ?_
   · obtain ⟨hf, hBf⟩ := exists_mem_domain_chartSobolevRealization_sub_smul_eq_add hμ hψ hm hP hms'
       hr' (hGV (-t) (hΛ t ht)) f
     refine ⟨hf, ?_⟩
     rw [neg_smul, sub_neg_eq_add,
       ← chartSobolevToLp_chartSobolevInclusion hc ψ hμ hψ (mul_nonneg s.coe_nonneg hm) hsr] at hBf
     exact hBf
-  · -- Instance search does not find that this space of operators into a closed subspace is
-    -- metrizable, so its metric uniformity is supplied by hand.
-    have : TopologicalSpace.PseudoMetrizableSpace
-        (Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ (s * m)) :=
-      ⟨⟨PseudoMetricSpace.toUniformSpace, rfl, EMetric.instIsCountablyGeneratedUniformity
-        (α := Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ (s * m))⟩⟩
-    refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
-    have hV' := continuousOn_chartSobolevInclusion_comp_of_sub_smul_eq_add hψ hm hP hms' hr'
+  · have hV' := continuousOn_chartSobolevInclusion_comp_of_sub_smul_eq_add hψ hm hP hms' hr'
       hρs' hρm (by nlinarith [s.coe_nonneg]) hsr' hGV hV hG
     exact ((hV'.comp (by fun_prop : Continuous fun t : ℝ ↦ -(t : ℂ)).continuousOn
       fun t ht ↦ hΛ t ht).clm_comp continuousOn_const).congr fun t _ ↦
         (ContinuousLinearMap.comp_assoc _ _ _).symm
-  · refine ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ ?_
-    calc _ ≤ ‖chartSobolevInclusion hc ψ hsr‖ *
+  · calc _ ≤ ‖chartSobolevInclusion hc ψ hsr‖ *
           (‖V (-t)‖ * ‖(e₀.symm : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ 0)‖) :=
           (ContinuousLinearMap.opNorm_comp_le _ _).trans
             (by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
