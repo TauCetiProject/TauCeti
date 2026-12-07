@@ -198,10 +198,7 @@ theorem mextDeriv_apply_rightFundamentalVectorField
   have hfγ : f ∘ γ = fun u ↦
       Lie.tangentAd (I := IG) (mulInvariantExp (I := IG) (G := G) (u • -ζ)) (f x) := by
     funext u
-    have h := hξ.apply_mfderiv_op_smul (mulInvariantExp (u • ζ)) x 0
-    rw [show (fun i : Fin 0 ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦
-        op (mulInvariantExp (I := IG) (G := G) (u • ζ)) • y) x ((0 : Fin 0 → _) i)) = 0 from
-      Subsingleton.elim _ _] at h
+    have h := hξ.apply_op_smul_zero (mulInvariantExp (u • ζ)) x
     simp only [comp_apply, hγdef, hf]
     rw [h, smul_neg, mulInvariantExp_neg]
     exact (Lie.tangentAd_apply _ _).symm
