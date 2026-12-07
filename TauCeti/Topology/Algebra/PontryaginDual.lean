@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.PontryaginDual
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Polish
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Circle.Arc
+import Mathlib.Logic.Embedding.Set
 
 /-!
 # Topology of Pontryagin duals
@@ -36,9 +37,10 @@ annihilator consists of the characters mapping the subgroup into that arc, so th
 compact subgroup is open (`Subgroup.isOpen_pontryaginAnnihilator`).
 
 Precomposition with a normal-subgroup quotient identifies its dual homeomorphically with the
-annihilator in the subspace compact-open topology, provided compact subsets of the quotient have
-compact lifts. The algebraic equivalence is `Subgroup.quotientContinuousMonoidHomEquiv`, whose
-maps use Mathlib's `PontryaginDual.map` and Tau Ceti's `ContinuousMonoidHom.quotientLift`.
+annihilator in the subspace compact-open topology via
+`Subgroup.pontryaginDualQuotientEquivAnnihilator`, provided each compact subset of the quotient
+is contained in the image of a compact subset of the group. Its forward map is Mathlib's
+`PontryaginDual.map`, and its inverse uses Tau Ceti's `ContinuousMonoidHom.quotientLift`.
 
 ## Main definitions
 
@@ -236,7 +238,8 @@ private theorem quotientCharacterEquiv_symm (χ : H.pontryaginAnnihilator) :
   exact quotientContinuousMonoidHomEquiv_symm_apply H _
 
 /-- Precomposition identifies quotient characters homeomorphically with characters trivial on
-the normal subgroup, whenever compact sets in the quotient admit compact lifts. -/
+the normal subgroup, when each compact quotient set is contained in the image of a compact
+subset of the group. The compact image may contain additional quotient points. -/
 def pontryaginDualQuotientEquivAnnihilator
     (hcompact : ∀ K : Set (G ⧸ H), IsCompact K →
       ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L) :
@@ -283,39 +286,32 @@ theorem pontryaginDualQuotientEquivAnnihilator_symm_apply_mk
 
 end Quotient
 
-end Subgroup
-
-namespace PontryaginDual
-
-variable {G : Type*} [Group G] [TopologicalSpace G] (H : Subgroup G) [H.Normal]
+variable (H : Subgroup G) [H.Normal]
 
 /-- Precomposition with the quotient projection has range exactly the annihilator, without
 any compact-lifting or closedness assumption. -/
-theorem range_map_mk :
-    Set.range (map (Subgroup.quotientMkContinuousMonoidHom H)) =
+theorem range_pontryaginDualMap_quotientMk :
+    Set.range (PontryaginDual.map (quotientMkContinuousMonoidHom H)) =
       (H.pontryaginAnnihilator : Set (PontryaginDual G)) := by
-  ext χ
-  constructor
-  · rintro ⟨ψ, rfl⟩
-    rw [← Subgroup.quotientCharacterEquiv_coe H ψ]
-    exact (Subgroup.quotientCharacterEquiv H ψ).property
-  · intro hχ
-    refine ⟨(Subgroup.quotientCharacterEquiv H).symm ⟨χ, hχ⟩, ?_⟩
-    rw [← Subgroup.quotientCharacterEquiv_coe H,
-      (Subgroup.quotientCharacterEquiv H).apply_symm_apply]
+  have h := Equiv.asEmbedding_range (quotientCharacterEquiv H)
+  -- The embedding of a subtype equivalence is its forward map followed by subtype inclusion.
+  change Set.range (fun χ ↦ (quotientCharacterEquiv H χ : PontryaginDual G)) =
+    (H.pontryaginAnnihilator : Set (PontryaginDual G)) at h
+  simpa only [quotientCharacterEquiv_coe] using h
 
 /-- Precomposition with a compact-lifting quotient projection is a closed embedding of duals. -/
-theorem isClosedEmbedding_map_mk
+theorem isClosedEmbedding_pontryaginDualMap_quotientMk
     (hcompact : ∀ K : Set (G ⧸ H), IsCompact K →
       ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L) :
-    Topology.IsClosedEmbedding (map (Subgroup.quotientMkContinuousMonoidHom H)) := by
+    Topology.IsClosedEmbedding (PontryaginDual.map (quotientMkContinuousMonoidHom H)) := by
   let e := Homeomorph.ofClass (H.pontryaginDualQuotientEquivAnnihilator hcompact)
-  have hc : IsClosed (H.pontryaginAnnihilator : Set (PontryaginDual G)) :=
-    (map (TauCeti.ContinuousMonoidHom.subgroupSubtype H)).isClosed_ker
+  have hc : IsClosed (H.pontryaginAnnihilator : Set (PontryaginDual G)) := by
+    rw [pontryaginAnnihilator_eq_ker]
+    exact (PontryaginDual.map (TauCeti.ContinuousMonoidHom.subgroupSubtype H)).isClosed_ker
   have he : Topology.IsClosedEmbedding ((Subtype.val : H.pontryaginAnnihilator →
       PontryaginDual G) ∘ e) :=
     (Topology.IsClosedEmbedding.subtypeVal hc).comp e.isClosedEmbedding
   simpa only [e, Function.comp_def, Homeomorph.coe_ofClass,
     Subgroup.coe_pontryaginDualQuotientEquivAnnihilator_apply H hcompact] using he
 
-end PontryaginDual
+end Subgroup
