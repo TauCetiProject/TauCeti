@@ -126,9 +126,8 @@ theorem monomial_pointwise_smul_one_eq_prod (d : σ →₀ ℕ) :
 @[simp]
 theorem expandPi_monomial (d : σ →₀ ℕ) (a : R) :
     expandPi s hs (monomial d a) = monomial (s • d) a := by
-  rw [expandPi, substAlgHom_monomial, ← monomial_pointwise_smul_one_eq_prod, algebraMap_apply,
-    Algebra.algebraMap_self, RingHom.id_apply, ← monomial_zero_eq_C_apply, monomial_mul_monomial,
-    zero_add, mul_one]
+  rw [expandPi, substAlgHom_monomial, ← monomial_pointwise_smul_one_eq_prod]
+  simp [← Algebra.smul_def, ← map_smul]
 
 /-- The coefficient of `f(X^s)` at `s • m` is the coefficient of `f` at `m`. -/
 @[simp]
