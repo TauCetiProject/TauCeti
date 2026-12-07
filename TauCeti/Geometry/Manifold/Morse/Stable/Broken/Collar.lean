@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Gluing
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace
 import TauCeti.Geometry.Manifold.Morse.Gluing.Compactification
 import TauCeti.Geometry.Manifold.Morse.Stable.Stratum
-import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The collar of the boundary of the index-two trajectory spaces
@@ -316,20 +315,11 @@ theorem isCollared_morseBrokenTrajectorySpaceBoundary [Countable ι] (h : hX.IsM
       ⟨fun w ↦ (hX.value_lt_of_mem_morseBrokenTrajectorySpace w.val.property).not_ge hrp⟩
     exact isCollared_of_isEmpty _
   -- Two levels of the family separating the critical values between `f r` and `f p`.
-  obtain ⟨c₁, c₂, hr₂, h₂₁, h₁p, hgap⟩ := hf.exists_lt_lt_forall_mem_Ioo hrp
-  obtain ⟨i₁, hi₁⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range h₁p
-    ((Ioo_subset_Ioo_left (hr₂.trans h₂₁).le).trans hdense)
-  obtain ⟨i₂, hi₂⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range hr₂
-    ((Ioo_subset_Ioo_right (h₂₁.trans h₁p).le).trans hdense)
-  set j₁ : c ⁻¹' Ioo (f r) (f p) := ⟨i₁, (hr₂.trans h₂₁).trans hi₁.1, hi₁.2⟩
-  set j₂ : c ⁻¹' Ioo (f r) (f p) := ⟨i₂, hi₂.1, hi₂.2.trans (h₂₁.trans h₁p)⟩
-  have hgap' (x) (hx : x ∈ criticalPoints 𝓘(ℝ, E) f) (hxv : f x ∈ Ioo (f r) (f p)) :
-      f x ∈ Ioo (c j₂) (c j₁) :=
-    ⟨hi₂.2.trans (hgap x hx hxv).1, (hgap x hx hxv).2.trans hi₁.1⟩
+  obtain ⟨j₁, j₂, h₂₁, hgap⟩ := hf.exists_lt_forall_mem_Ioo_of_Ioo_subset_closure_range hrp hdense
   -- Transport the collar of the broken pairs along the reading of these two levels.
-  obtain ⟨Ψ, -, hΨB⟩ := h.exists_homeomorph_closure_morseTrajectoryPairs hf hc hind hgap'
-  have hcol := h.isCollared_closure_diff_morseTrajectoryPairs hf hind hi₂.1
-    (hi₂.2.trans (h₂₁.trans hi₁.1)) hi₁.2 hgap'
+  obtain ⟨Ψ, -, hΨB⟩ := h.exists_homeomorph_closure_morseTrajectoryPairs hf hc hind hgap
+  have hcol := h.isCollared_closure_diff_morseTrajectoryPairs hf hind j₂.property.1 h₂₁
+    j₁.property.2 hgap
   convert (hcol.comp_homeomorph (Ψ.subtype hΨB)).isOpenEmbedding_comp Ψ.symm.isOpenEmbedding
     using 1
   funext w
