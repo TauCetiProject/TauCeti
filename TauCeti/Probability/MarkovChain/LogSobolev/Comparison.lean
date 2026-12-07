@@ -93,11 +93,12 @@ theorem logSobolevConstant_le_of_dirichletForm_le (κ κ' : Kernel S S)
     have h := hbound f
     simp only [← hc, zero_mul] at h
     have hα : κ'.logSobolevConstant ν ≤ 0 := le_of_mul_le_mul_right (by simpa using h) hpos
-    simpa only [← hc, zero_mul] using hα
+    have hscale : (⨆ x, μ.real {x} / ν.real {x}) * a = 0 := hc.symm
+    simpa only [hscale, zero_mul] using hα
   have hdiv := κ.le_logSobolevConstant_of_mul_entropy_sq_le_dirichletForm μ ⟨f, hf⟩
     (c := κ'.logSobolevConstant ν / (M * a)) (fun g => by
       rw [div_mul_eq_mul_div]
       exact (div_le_iff₀ hc).mpr (by simpa only [mul_comm] using hbound g))
-  simpa only [mul_comm] using (div_le_iff₀ hc).mp hdiv
+  simpa only [M, mul_comm] using (div_le_iff₀ hc).mp hdiv
 
 end ProbabilityTheory.Kernel
