@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.SetLike.Fintype
 public import Mathlib.GroupTheory.QuotientGroup.Basic
-public import Mathlib.GroupTheory.Solvable
+public import TauCeti.GroupTheory.Solvable
 
 /-!
 # The solvable radical of a finite group
@@ -26,23 +26,19 @@ namespace Subgroup
 
 variable {G : Type*} [Group G]
 
-/-- Two solvable subgroups generate a solvable subgroup when the first normalizes the second. -/
-theorem isSolvable_sup_of_le_normalizer (H N : Subgroup G) [Group.IsSolvable H]
-    [Group.IsSolvable N] (hHN : H ≤ normalizer N) : Group.IsSolvable (H ⊔ N : Subgroup G) := by
-  let := normal_subgroupOf_of_le_normalizer hHN
-  let := normal_subgroupOf_sup_of_le_normalizer hHN
-  let e := N.subgroupOfEquivOfLe (show N ≤ H ⊔ N from le_sup_right)
-  have : Group.IsSolvable (N.subgroupOf (H ⊔ N)) :=
-    Group.isSolvable_of_isSolvable_injective (f := e.toMonoidHom) e.injective
-  have : Group.IsSolvable ((H ⊔ N : Subgroup G) ⧸ N.subgroupOf (H ⊔ N)) :=
-    Group.isSolvable_of_surjective
-      (f := (QuotientGroup.quotientInfEquivProdNormalizerQuotient H N hHN).toMonoidHom)
-      (QuotientGroup.quotientInfEquivProdNormalizerQuotient H N hHN).surjective
-  exact Group.isSolvable_of_subgroup_quotient (N.subgroupOf (H ⊔ N))
-
 /-- The join of the normal solvable subgroups of `G`. It is solvable when `G` is finite. -/
 def solvableRadical (G : Type*) [Group G] : Subgroup G :=
   sSup {N | N.Normal ∧ Group.IsSolvable N}
+
+/-- The defining supremum of the solvable radical. -/
+theorem solvableRadical_def :
+    solvableRadical G = sSup {N : Subgroup G | N.Normal ∧ Group.IsSolvable N} := rfl
+
+/-- Bound the radical above by bounding every normal solvable subgroup above. -/
+theorem solvableRadical_le {K : Subgroup G}
+    (h : ∀ N : Subgroup G, N.Normal → Group.IsSolvable N → N ≤ K) :
+    solvableRadical G ≤ K :=
+  sSup_le fun N hN ↦ h N hN.1 hN.2
 
 /-- Every normal solvable subgroup lies in the solvable radical. -/
 theorem le_solvableRadical (N : Subgroup G) [N.Normal] [Group.IsSolvable N] :
@@ -53,15 +49,16 @@ theorem le_solvableRadical (N : Subgroup G) [N.Normal] [Group.IsSolvable N] :
 theorem map_solvableRadical_le_of_surjective {K : Type*} [Group K] (f : G →* K)
     (hf : Function.Surjective f) : (solvableRadical G).map f ≤ solvableRadical K := by
   rw [map_le_iff_le_comap]
-  refine sSup_le fun N hN ↦ ?_
-  let := hN.1
-  let := hN.2
-  have : (N.map f).Normal := hN.1.map f hf
+  refine solvableRadical_le fun N hnormal hsolv ↦ ?_
+  let := hnormal
+  let := hsolv
+  have : (N.map f).Normal := hnormal.map f hf
   have : Group.IsSolvable (N.map f) :=
     Group.isSolvable_of_surjective (f.subgroupMap_surjective N)
   exact map_le_iff_le_comap.1 (le_solvableRadical (N.map f))
 
 /-- An isomorphism maps the solvable radical onto the solvable radical. -/
+@[simp]
 theorem map_solvableRadical {K : Type*} [Group K] (e : G ≃* K) :
     (solvableRadical G).map (e : G →* K) = solvableRadical K := by
   refine le_antisymm (map_solvableRadical_le_of_surjective e.toMonoidHom e.surjective) ?_
@@ -95,6 +92,12 @@ instance isSolvable_solvableRadical [Finite G] : Group.IsSolvable (solvableRadic
     rw [sSup_insert]
     exact isSolvable_sup_of_le_normalizer N (sSup s) le_normalizer_of_normal
 
+/-- A normal subgroup lies in a solvable radical exactly when it is solvable. -/
+theorem le_solvableRadical_iff [Group.IsSolvable (solvableRadical G)] (N : Subgroup G)
+    [N.Normal] : N ≤ solvableRadical G ↔ Group.IsSolvable N := by
+  refine ⟨fun h ↦ Group.isSolvable_of_isSolvable_injective
+    (f := inclusion h) (inclusion_injective h), fun _ ↦ le_solvableRadical N⟩
+
 /-- A group with solvable radical is solvable exactly when its radical is the whole group.
 In particular this applies to every finite group. -/
 theorem solvableRadical_eq_top_iff [Group.IsSolvable (solvableRadical G)] :
@@ -106,26 +109,17 @@ theorem solvableRadical_eq_top_iff [Group.IsSolvable (solvableRadical G)] :
 
 /-- The quotient by a solvable radical has trivial solvable radical.
 In particular this applies to every finite group. -/
+@[simp]
 theorem solvableRadical_quotient_eq_bot [Group.IsSolvable (solvableRadical G)] :
     solvableRadical (G ⧸ solvableRadical G) = ⊥ := by
   classical
-  refine eq_bot_iff.2 (sSup_le fun N hN ↦ ?_)
-  let := hN.1
-  let := hN.2
+  refine eq_bot_iff.2 (solvableRadical_le fun N hnormal hsolv ↦ ?_)
+  let := hnormal
+  let := hsolv
   let π := QuotientGroup.mk' (solvableRadical G)
-  let M := N.comap π
-  have hR : solvableRadical G ≤ M := QuotientGroup.le_comap_mk' _ _
-  let f := inclusion hR
-  let g := π.subgroupComap N
-  have hker : g.ker ≤ f.range := by
-    intro x hx
-    rw [MonoidHom.mem_ker] at hx
-    have hπ : π (x : G) = 1 := congrArg (fun y : N ↦ (y : G ⧸ solvableRadical G)) hx
-    have hxR : (x : G) ∈ solvableRadical G := (QuotientGroup.eq_one_iff _).mp hπ
-    exact ⟨⟨x, hxR⟩, Subtype.ext rfl⟩
-  have : Group.IsSolvable M := Group.isSolvable_of_ker_le_range f g hker
-  have hM := map_mono (f := π) (le_solvableRadical M)
-  simpa only [M, π, map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective _),
+  have := isSolvable_comap_mk' (solvableRadical G) N
+  have hM := map_mono (f := π) (le_solvableRadical (N.comap π))
+  simpa only [π, map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective _),
     QuotientGroup.map_mk'_self] using hM
 
 end Subgroup
