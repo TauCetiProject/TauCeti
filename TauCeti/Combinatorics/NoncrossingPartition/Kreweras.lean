@@ -867,7 +867,7 @@ theorem sup_eq_top_iff_eq_kreweras {π σ : NoncrossingPartition (univ : Finset 
   have hle := le_inf (Finpartition.pairPartition_le (hij := subset_univ _) hK)
     (Finpartition.pairPartition_le (hij := subset_univ _) hR)
   rw [← coe_kreweras, ← coe_inf, h, coe_bot, le_bot_iff] at hle
-  exact Finpartition.pairPartition_ne_bot hxy hle
+  exact hxy (Finpartition.pairPartition_eq_bot_iff.1 hle)
 
 /-- A noncrossing partition joins with its Kreweras complement to the partition into one part. -/
 @[simp]

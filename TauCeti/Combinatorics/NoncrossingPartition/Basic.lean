@@ -584,7 +584,7 @@ theorem bot_eq_top_iff_card_le_one : (⊥ : NoncrossingPartition s) = ⊤ ↔ #s
 singletons or the partition into one part. -/
 theorem eq_bot_or_eq_top_of_pair {i j : α} (P : NoncrossingPartition ({i, j} : Finset α)) :
     P = ⊥ ∨ P = ⊤ :=
-  (Finpartition.eq_bot_or_eq_top_of_pair P.val).imp Subtype.ext Subtype.ext
+  (Finpartition.eq_bot_or_eq_top_of_card_le_two P.val card_le_two).imp Subtype.ext Subtype.ext
 
 /-- The noncrossing partitions of a set with at most two elements are the partition into
 singletons and the partition into one part. -/

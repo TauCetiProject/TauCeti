@@ -135,7 +135,7 @@ the finest one, so every noncrossing partition of `s` is a pullback. -/
 noncomputable def comapOrderIso (hf : StrictMonoOn f s) :
     NoncrossingPartition (s.image f) ≃o NoncrossingPartition s :=
   OrderIso.ofSurjective (comap hf.monotoneOn) fun _ => exists_comap_eq_iff.2 <|
-    (Subtype.ext ((Finpartition.comap_bot_of_injOn hf.injOn).trans coe_bot.symm) :
+    (Subtype.ext ((Finpartition.comap_bot_eq_bot_iff.2 hf.injOn).trans coe_bot.symm) :
       comap hf.monotoneOn ⊥ = ⊥).le.trans bot_le
 
 @[simp]
