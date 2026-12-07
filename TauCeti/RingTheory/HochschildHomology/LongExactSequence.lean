@@ -110,19 +110,13 @@ private theorem hochschildChainComplexShortComplex_shortExact_of_injective
     (hochschildChainComplexShortComplex f g hlf hrf hlg hrg
       hfg.linearMap_comp_eq_zero).ShortExact :=
   HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦ by
-    -- In degree `n` the two maps are `f ⊗ A^{⊗n}` and `g ⊗ A^{⊗n}`.
-    have hf' := hochschildChainComplexMap_id_f_hom f hlf hrf n
-    have hg' := hochschildChainComplexMap_id_f_hom g hlg hrg n
-    refine ModuleCat.shortComplex_shortExact _ ?_ ?_ ?_
-    · have h := rTensor_exact (⨂[k]^n A) hfg hg
-      rw [← hf', ← hg'] at h
-      exact h
-    · have h := hf n
-      rw [← hf'] at h
-      exact h
-    · have h := LinearMap.rTensor_surjective (⨂[k]^n A) hg
-      rw [← hg'] at h
-      exact h
+    -- In degree `n` the short complex unfolds to the chain maps in degree `n`, which are
+    -- `f ⊗ A^{⊗n}` and `g ⊗ A^{⊗n}`.
+    refine ModuleCat.shortComplex_shortExact _ ?_ ?_ ?_ <;>
+      dsimp only [ShortComplex.map_f, ShortComplex.map_g, HomologicalComplex.eval_map,
+        hochschildChainComplexShortComplex] <;>
+      simp only [hochschildChainComplexMap_id_f_hom]
+    exacts [rTensor_exact (⨂[k]^n A) hfg hg, hf n, LinearMap.rTensor_surjective (⨂[k]^n A) hg]
 
 /-- If `A` is flat over `k`, a short exact sequence `0 → M₁ → M₂ → M₃ → 0` of bimodules induces a
 short exact sequence `0 → C•(A, M₁) → C•(A, M₂) → C•(A, M₃) → 0` of Hochschild chain complexes. -/
@@ -142,8 +136,7 @@ theorem hochschildChainComplexShortComplex_shortExact_of_comp_eq_id (s : M₂ �
       hfg.linearMap_comp_eq_zero).ShortExact :=
   hochschildChainComplexShortComplex_shortExact_of_injective hlf hrf hlg hrg hfg hg fun n ↦
     Function.LeftInverse.injective (g := s.rTensor (⨂[k]^n A)) fun x ↦ by
-      rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hs, LinearMap.rTensor_id,
-        LinearMap.id_apply]
+      simp [← LinearMap.rTensor_comp_apply, hs]
 
 end ShortComplex
 
