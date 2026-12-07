@@ -55,6 +55,8 @@ normed spaces:
 * `TauCeti.norm_sq_add_norm_sq_ne_zero`: a nonzero pair `p` has `‖p.1‖² + ‖p.2‖² ≠ 0`.
 * `TauCeti.norm_smul_add_smul_sq_le`: the Cauchy–Schwarz bound
   `‖a • v + b • w‖² ≤ (a² + b²) (‖v‖² + ‖w‖²)` for real scalars.
+* `TauCeti.norm_one_sub_smul_add_smul_le`: closed balls are convex, so `‖(1 - s) • x + s • y‖ ≤ C`
+  when `‖x‖ ≤ C`, `‖y‖ ≤ C` and `s ∈ [0, 1]`.
 * `TauCeti.mul_norm_le_two_mul_norm_of_norm_sub_smul_le`: a vector within `K * a ^ 2` of the real
   multiple `a • v`, with `|a| * (2 * K) ≤ ‖v‖`, still has norm at least half of `|a| * ‖v‖`.
 * `TauCeti.norm_smul_le_mul_norm_of_support_subset`: a multiplier bounded by `K` on a set
@@ -303,6 +305,19 @@ theorem norm_smul_add_smul_sq_le {E : Type*} [SeminormedAddCommGroup E] [NormedS
   have hab : (|a| * ‖v‖ + |b| * ‖w‖) ^ 2 ≤ (a ^ 2 + b ^ 2) * (‖v‖ ^ 2 + ‖w‖ ^ 2) := by
     nlinarith [sq_nonneg (|a| * ‖w‖ - |b| * ‖v‖), sq_abs a, sq_abs b]
   exact (pow_le_pow_left₀ (norm_nonneg _) h 2).trans hab
+
+/-- **Closed balls in a real normed space are convex.** If `‖x‖ ≤ C` and `‖y‖ ≤ C`, then every
+point `(1 - s) • x + s • y`, `s ∈ [0, 1]`, of the segment between them has norm at most `C`.
+This is the convexity of the closed ball (`convex_closedBall`) in elementary form; applied in a
+space of operators, it bounds the operator norm along a segment of operators. -/
+theorem norm_one_sub_smul_add_smul_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {x y : E} {C : ℝ} (hx : ‖x‖ ≤ C) (hy : ‖y‖ ≤ C) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+    ‖(1 - s) • x + s • y‖ ≤ C :=
+  calc ‖(1 - s) • x + s • y‖ ≤ (1 - s) * C + s * C :=
+        norm_add_le_of_le ((norm_smul_of_nonneg (sub_nonneg.2 hs.2) x).trans_le
+          (mul_le_mul_of_nonneg_left hx (sub_nonneg.2 hs.2)))
+          ((norm_smul_of_nonneg hs.1 y).trans_le (mul_le_mul_of_nonneg_left hy hs.1))
+    _ = C := by ring
 
 /-- **A quadratic error cannot swallow the linear term.** If `z` lies within `K * a ^ 2` of the
 real multiple `a • v`, and `a` is small enough that `|a| * (2 * K) ≤ ‖v‖`, then `z` still inherits

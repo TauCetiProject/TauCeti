@@ -75,6 +75,13 @@ theorem monomialClass_pow (d : σ →₀ ℕ) (c : R) (k : ℕ) :
     monomialClass d c ^ k = monomialClass (k • d) (c ^ k) := by
   simp only [monomialClass_eq_mk, ← map_pow, monomial_pow]
 
+/-- A product of powers of the coordinate classes is the monomial class of its exponent vector,
+with coefficient one. -/
+theorem prod_mk_X_pow_eq_monomialClass (e : σ → ℕ) :
+    ∏ i, π (X i) ^ e i = monomialClass (Finsupp.equivFunOnFinite.symm e) (1 : R) := by
+  rw [monomialClass_eq_mk, monomial_eq, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
+  simp
+
 /-- A polynomial vanishes in the quotient exactly when every monomial in its support
 is divisible by the product of the variables. -/
 theorem mk_eq_zero_iff (f : P) : π f = 0 ↔ ∀ d ∈ f.support, ∀ i, 0 < d i :=

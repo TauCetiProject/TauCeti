@@ -290,7 +290,7 @@ one-dimensional: those in which `ε` acts by `1` are sign characters, and those 
 `-1` are spinor representations of dimension `2 ^ 0`. -/
 theorem monomialGroup_finrank_eq_one_of_finrank_eq_one {F : Type*} [Field F] [IsSepClosed F]
     [Invertible (2 : F)] {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
-    {Q : QuadraticForm F V} {I : Type*} [LinearOrder I] {b : Basis I F V}
+    {Q : QuadraticForm F V} {I : Type*} {b : Basis I F V}
     (hb : (QuadraticMap.associated Q).IsOrthoᵢ b) (hQ : ∀ i, Q (b i) = 1 ∨ Q (b i) = -1)
     (hV : finrank F V = 1) {W : Type*} [AddCommGroup W] [Module F W]
     (ρ : Representation F (monomialGroup Q b) W) [ρ.IsIrreducible] :

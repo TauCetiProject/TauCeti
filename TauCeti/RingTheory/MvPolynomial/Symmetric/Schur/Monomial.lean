@@ -59,6 +59,11 @@ exactly as the Schur polynomial itself vanishes for such a shape
   `TauCeti.sigma_mk_weightPartition_embDomain`).
 * `TauCeti.coeff_msymm`: a monomial symmetric polynomial has coefficient `1` at the monomials of
   its shape and `0` at every other monomial.
+  `TauCeti.coeff_msymm_eq_ite` states this with no hypothesis on the degree, using
+  `TauCeti.degree_eq_of_map_support_eq`: the shape of a monomial determines its degree.
+* `TauCeti.eq_sum_smul_msymm_of_coeff`: a homogeneous polynomial whose coefficients depend only on
+  the partition of the exponents is the corresponding combination of monomial symmetric
+  polynomials.
 * `TauCeti.msymm_eq_zero_iff`: over a nontrivial coefficient semiring, a monomial symmetric
   polynomial vanishes exactly when its partition has more parts than the alphabet has letters.
 * `TauCeti.coeff_schurPoly_eq_kostkaNumber`: **the coefficient of `s_μ` at any monomial of degree
@@ -74,6 +79,8 @@ exactly as the Schur polynomial itself vanishes for such a shape
   `TauCeti.coeff_msymm_partWeight`: the sorted monomial of a partition the alphabet records has
   degree `n` and shape that partition, so `m_ν` is the indicator of its own sorted monomial.  This
   is what makes the monomial symmetric polynomials independent.
+* `TauCeti.prod_map_weightPartition_parts`: a product over the parts of the partition of the
+  exponents of a monomial is the product over the letters of the alphabet.
 * `TauCeti.isHomogeneous_msymm`: a monomial symmetric polynomial is homogeneous.
 * `TauCeti.weightPartition_mapDomain`, `TauCeti.weightPartition_rowLenWeight`: renaming the letters
   injectively keeps the partition of the exponents, and the exponents of `x₀^{ν₀} x₁^{ν₁} ⋯` have
@@ -160,6 +167,22 @@ theorem card_parts_weightPartition_le (d : σ →₀ ℕ) (h : d.degree = n) :
     (weightPartition d h).parts.card ≤ Fintype.card σ := by
   rw [weightPartition_parts, Multiset.card_map]
   exact Finset.card_le_univ d.support
+
+omit [Fintype σ] [DecidableEq σ] in
+/-- **An exponent vector whose nonzero exponents are the parts of a partition of `n` has degree
+`n`.** -/
+theorem degree_eq_of_map_support_eq {d : σ →₀ ℕ} (ν : n.Partition)
+    (h : d.support.val.map d = ν.parts) : d.degree = n := by
+  rw [Finsupp.degree_apply, Finset.sum_eq_multiset_sum, h, ν.parts_sum]
+
+/-- **A product over the parts of the partition of the exponents is a product over the letters**:
+for `φ : ℕ → M` with `φ 0 = 1`, the product of `φ` over the parts of the partition of the exponents
+of `d` is `∏ₓ φ (d x)`, each letter not occurring in `d` contributing `φ 0 = 1`. -/
+theorem prod_map_weightPartition_parts {M : Type*} [CommMonoid M] {φ : ℕ → M} (hφ : φ 0 = 1)
+    (d : σ →₀ ℕ) (h : d.degree = n) :
+    ((weightPartition d h).parts.map φ).prod = ∏ x, φ (d x) := by
+  rw [weightPartition_parts, Multiset.map_map]
+  exact Finsupp.prod_fintype d (fun _ k => φ k) fun _ => hφ
 
 omit [Fintype σ] in
 /-- **Renaming the letters injectively does not change the partition of the exponents** of a
@@ -359,6 +382,39 @@ theorem coeff_msymm (ν : n.Partition) {d : σ →₀ ℕ} (h : d.degree = n) :
     exact (congrArg (fun t : Sym σ n => Nat.Partition.ofSym t)
       ((hinj s.val).mp hcoeff)).symm.trans s.property
 
+/-- **The coefficients of a monomial symmetric polynomial**, with no hypothesis on the degree: the
+coefficient of `m_ν` at `x^d` is `1` when the nonzero exponents of `d` are the parts of `ν`, and
+`0` otherwise. -/
+theorem coeff_msymm_eq_ite (ν : n.Partition) (d : σ →₀ ℕ) :
+    (msymm σ R ν).coeff d = if d.support.val.map d = ν.parts then 1 else 0 := by
+  by_cases hd : d.degree = n
+  · rw [coeff_msymm R ν hd, ← weightPartition_parts d hd]
+    exact if_congr Nat.Partition.ext_iff rfl rfl
+  · rw [coeff_msymm_eq_zero_of_degree_ne R ν hd, eq_comm, ite_eq_right_iff]
+    exact fun h => absurd (degree_eq_of_map_support_eq ν h) hd
+
+variable {R} in
+/-- **A homogeneous polynomial whose coefficients depend only on the partition of the exponents is
+a combination of monomial symmetric polynomials**: if `p` is homogeneous of degree `n` and its
+coefficient at each monomial `x^d` of degree `n` is `c` at the partition of the exponents of `d`,
+then `p = ∑_ν c ν • m_ν`, the sum running over every partition of `n`. -/
+theorem eq_sum_smul_msymm_of_coeff {p : MvPolynomial σ R} (hp : p.IsHomogeneous n)
+    (c : n.Partition → R)
+    (h : ∀ (d : σ →₀ ℕ) (hd : d.degree = n), p.coeff d = c (weightPartition d hd)) :
+    p = ∑ ν : n.Partition, c ν • msymm σ R ν := by
+  ext d
+  rw [coeff_sum]
+  simp only [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
+  by_cases hd : d.degree = n
+  · rw [h d hd, Finset.sum_eq_single (weightPartition d hd)]
+    · rw [coeff_msymm R _ hd, ite_eq_left rfl, mul_one]
+    · exact fun ν _ hne => by
+        rw [coeff_msymm R ν hd, ite_eq_right fun hw => hne hw.symm, mul_zero]
+    · exact fun hmem => absurd (Finset.mem_univ _) hmem
+  · rw [hp.coeff_eq_zero hd]
+    exact (Finset.sum_eq_zero fun ν _ => by
+      rw [coeff_msymm_eq_zero_of_degree_ne R ν hd, mul_zero]).symm
+
 /-- **A monomial symmetric polynomial vanishes when its partition has more parts than the alphabet
 has letters**: no monomial in that alphabet uses that many distinct letters. -/
 @[simp]
@@ -521,19 +577,9 @@ every partition of `n`: those with more parts than the alphabet has letters cont
 their monomial symmetric polynomial vanishing there.  (Being an expansion, this does not by itself
 say that the Kostka numbers are a change-of-basis matrix: no basis result is proved here.) -/
 theorem schurPoly_eq_sum_kostkaNumber_smul_msymm :
-    schurPoly σ R μ = ∑ ν : n.Partition, (kostkaNumber μ ν : R) • msymm σ R ν := by
-  ext d
-  rw [coeff_sum]
-  simp only [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
-  by_cases hd : d.degree = n
-  · rw [coeff_schurPoly_eq_kostkaNumber R μ hd, Finset.sum_eq_single (weightPartition d hd)]
-    · rw [coeff_msymm R _ hd, ite_eq_left rfl, mul_one]
-    · exact fun ν _ hne => by
-        rw [coeff_msymm R ν hd, ite_eq_right fun hw => hne hw.symm, mul_zero]
-    · exact fun hmem => absurd (Finset.mem_univ _) hmem
-  · rw [(isHomogeneous_schurPoly (σ := σ) (R := R) μ).coeff_eq_zero hd]
-    exact (Finset.sum_eq_zero fun ν _ => by
-      rw [coeff_msymm_eq_zero_of_degree_ne R ν hd, mul_zero]).symm
+    schurPoly σ R μ = ∑ ν : n.Partition, (kostkaNumber μ ν : R) • msymm σ R ν :=
+  eq_sum_smul_msymm_of_coeff (isHomogeneous_schurPoly μ) _ fun _ hd =>
+    coeff_schurPoly_eq_kostkaNumber R μ hd
 
 end TauCeti
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
+import TauCeti.Algebra.GroupWithZero.Indicator
 
 /-!
 # Operators on `C^n` functions that do not enlarge supports
@@ -22,6 +23,8 @@ and contains the multiplication operators.
   do not enlarge supports.
 * `ContMDiffMap.tsupport_mul_subset_left`, `ContMDiffMap.tsupport_mul_subset_right`: a product
   of `C^n` functions is supported in the support of each factor.
+* `ContMDiffMap.mul_eq_right_of_eqOn_one`: multiplying a `C^n` function `g` by a `C^n` function
+  equal to `1` on the support of `g` does not change `g`.
 -/
 
 public section
@@ -55,6 +58,15 @@ theorem _root_.ContMDiffMap.tsupport_mul_subset_right {A : Type*} [NormedRing A]
     tsupport (f * g : C^n⟮I, M; 𝓘(𝕜, A), A⟯) ⊆ tsupport g := by
   rw [ContMDiffMap.coe_mul]
   exact _root_.tsupport_mul_subset_right
+
+/-- Multiplying a `C^n` function `g` by a `C^n` function equal to `1` on the support of `g` does
+not change `g`. -/
+theorem _root_.ContMDiffMap.mul_eq_right_of_eqOn_one {A : Type*} [NormedRing A]
+    [NormedAlgebra 𝕜 A] [ContMDiffRing 𝓘(𝕜, A) n A] {f g : C^n⟮I, M; 𝓘(𝕜, A), A⟯}
+    (h : Set.EqOn f 1 (support g)) : f * g = g :=
+  DFunLike.coe_injective <| by
+    rw [ContMDiffMap.coe_mul]
+    exact h.mul_eq_right
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
 
