@@ -83,7 +83,7 @@ theorem logSobolevConstant_le_of_dirichletForm_le (κ κ' : Kernel S S)
   have hbound (g : S → ℝ) :
       κ'.logSobolevConstant ν * μ.entropy (fun x => g x ^ 2) ≤ c * κ.dirichletForm μ g := by
     have hcomp := μ.entropy_le_iSup_singleton_mass_ratio_mul_entropy ν hμν
-      (fun x => sq_nonneg (g x))
+      (Filter.Eventually.of_forall fun x => sq_nonneg (g x))
     calc
       _ ≤ κ'.logSobolevConstant ν * (M * ν.entropy (fun x => g x ^ 2)) :=
         mul_le_mul_of_nonneg_left hcomp (κ'.logSobolevConstant_nonneg ν)

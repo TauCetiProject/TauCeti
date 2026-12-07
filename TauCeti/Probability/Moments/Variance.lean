@@ -409,6 +409,7 @@ theorem variance_le_mul_variance_of_measureReal_le {Ω : Type*} [Finite Ω] [Mea
           Integrable.of_finite (Filter.Eventually.of_forall fun x => sq_nonneg (X x - m)) h
     _ = c * variance X ν := by
         rw [variance_fintype, ← hm, integral_fintype Integrable.of_finite]
+        simp only [smul_eq_mul]
 
 /-- The indicator of a measurable set `s` has variance `μ s (1 - μ s)` under a probability
 measure `μ`. -/
