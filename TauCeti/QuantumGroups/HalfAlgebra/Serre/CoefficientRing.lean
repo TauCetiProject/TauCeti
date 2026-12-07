@@ -50,21 +50,27 @@ def serreCoefficientDenominators : Submonoid ℤ[X] :=
 theorem serreCoefficientDenominators_def :
     serreCoefficientDenominators = Submonoid.powers X ⊔ xPowSubOneSubmonoid ℤ := (rfl)
 
+/-- A submonoid contains the Serre denominators exactly when it contains their generators. -/
+theorem serreCoefficientDenominators_le_iff {S : Submonoid ℤ[X]} :
+    serreCoefficientDenominators ≤ S ↔ X ∈ S ∧ ∀ n : ℕ, X ^ (n + 1) - 1 ∈ S := by
+  rw [serreCoefficientDenominators_def, sup_le_iff, Submonoid.powers_le, xPowSubOneSubmonoid_le_iff]
+
 /-- The denominators for the localized Serre presentation are nonzero. -/
 theorem serreCoefficientDenominators_le_nonZeroDivisors :
     serreCoefficientDenominators ≤ nonZeroDivisors ℤ[X] := by
-  unfold serreCoefficientDenominators
-  refine sup_le ?_ ((xPowSubOneSubmonoid_le_iff ℤ).mpr ?_)
-  · exact Submonoid.powers_le.mpr (mem_nonZeroDivisors_iff_ne_zero.mpr X_ne_zero)
+  refine serreCoefficientDenominators_le_iff.mpr ⟨?_, ?_⟩
+  · exact mem_nonZeroDivisors_iff_ne_zero.mpr X_ne_zero
   · intro n
     exact mem_nonZeroDivisors_iff_ne_zero.mpr (by
       simpa using (X_pow_sub_C_ne_zero (Nat.succ_pos n) (1 : ℤ)))
 
 /-- The parameter belongs to the localization submonoid. -/
+@[simp]
 theorem X_mem_serreCoefficientDenominators : X ∈ serreCoefficientDenominators :=
   (le_sup_left : Submonoid.powers X ≤ serreCoefficientDenominators) (Submonoid.mem_powers X)
 
 /-- The positive powers of the parameter minus one belong to the localization submonoid. -/
+@[simp]
 theorem X_pow_sub_one_mem_serreCoefficientDenominators (n : ℕ) :
     X ^ (n + 1) - 1 ∈ serreCoefficientDenominators :=
   (le_sup_right : xPowSubOneSubmonoid ℤ ≤ serreCoefficientDenominators)
@@ -164,11 +170,13 @@ private theorem isUnit_aeval_denominator {K : Type*} [Field K] {q : K}
   have hp (n : ℕ) : IsUnit (aeval (R := ℤ) q (X ^ (n + 1) - 1)) := by
     simpa only [map_sub, map_pow, map_one, aeval_X] using
       isUnit_iff_ne_zero.mpr (sub_ne_zero.mpr (hq.pow_ne_one (Nat.succ_pos n)))
-  have h : serreCoefficientDenominators ≤ (IsUnit.submonoid K).comap (aeval q).toMonoidHom := by
-    rw [serreCoefficientDenominators_def, sup_le_iff, Submonoid.powers_le,
-      xPowSubOneSubmonoid_le_iff]
+  have h : serreCoefficientDenominators ≤
+      (IsUnit.submonoid K).comap (aeval (R := ℤ) q : ℤ[X] →* K) := by
+    simp only [serreCoefficientDenominators_le_iff, Submonoid.mem_comap,
+      IsUnit.mem_submonoid_iff, AlgHom.coe_toMonoidHom]
     exact ⟨hx, hp⟩
-  exact h s.property
+  simpa only [Submonoid.mem_comap, IsUnit.mem_submonoid_iff, AlgHom.coe_toMonoidHom] using
+    h s.property
 
 /-- Specialization of the Serre coefficient ring at a generic parameter in any field. -/
 def specialize {K : Type*} [Field K] {q : K} (hq : IsGenericQuantumParameter q) :
@@ -229,13 +237,16 @@ theorem isUnit_laurentEval_laurentQuantumFactorial {d : ℕ} (hd : 0 < d) (n : �
   | zero => simp
   | succ n ih =>
     rw [laurentQuantumFactorial_succ, map_mul]
-    have hmul := congrArg (laurentEval (R := ℤ) (parameter ^ d))
-      (T_sub_T_neg_mul_laurentQuantumInteger (↑(n + 1 : ℕ) : ℤ))
-    simp only [map_mul, map_sub, laurentEval_T, zpow_one, zpow_neg,
-      zpow_natCast, ← pow_mul] at hmul
+    have hmul : ((↑(parameter ^ d) : SerreCoefficientRing) - ↑((parameter ^ d)⁻¹)) *
+        laurentEval (parameter ^ d) (laurentQuantumInteger (n + 1)) =
+        (↑(parameter ^ (d * (n + 1))) : SerreCoefficientRing) -
+          ↑((parameter ^ (d * (n + 1)))⁻¹) := by
+      rw [← Nat.cast_one (R := ℤ), ← Nat.cast_add]
+      simpa only [map_mul, map_sub, laurentEval_T, zpow_one, zpow_neg, zpow_natCast, ← pow_mul]
+        using congrArg (laurentEval (R := ℤ) (parameter ^ d))
+          (T_sub_T_neg_mul_laurentQuantumInteger (↑(n + 1 : ℕ) : ℤ))
     refine ih.mul (isUnit_of_mul_isUnit_right
       (x := (↑(parameter ^ d) : SerreCoefficientRing) - ↑((parameter ^ d)⁻¹)) ?_)
-    rw [Nat.cast_add, Nat.cast_one] at hmul
     rw [hmul]
     exact isUnit_parameter_pow_sub_inv (Nat.mul_pos hd (Nat.succ_pos n))
 
