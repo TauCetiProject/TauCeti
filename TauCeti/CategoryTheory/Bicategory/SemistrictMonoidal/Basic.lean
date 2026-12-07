@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Jin-Cheng Guu
 -/
 module
 
@@ -20,6 +20,9 @@ the tensorator
 `(s ⊠ g) ≫ (f ⊠ t') ≅ (f ⊠ s') ≫ (t ⊠ g)`,
 
 which is natural, compatible with composition in each variable and with tensoring by objects.
+The composition normal forms `tensorator_hom_comp_left_heq` and
+`tensorator_hom_comp_right_heq` omit the outer equality transports and retain the associator
+between elementary crossings. These forms can be whiskered into longer tensor comparisons.
 Semistrictness does not make the tensorator an identity: for a one-object Gray monoid it is a
 braiding.
 
@@ -295,6 +298,40 @@ theorem tensorator_inv_comp_right {u' : B} (f : s ⟶ t) (g₁ : s' ⟶ t') (g�
   apply Iso.inv_ext
   rw [tensorator_hom_comp_right]
   simp [Category.assoc]
+
+/-- The forward tensorator of a composite in its first variable, up to boundary transports.
+The middle associator connects the two elementary crossings. -/
+theorem tensorator_hom_comp_left_heq {u : B} (f₁ : s ⟶ t) (f₂ : t ⟶ u)
+    (g : s' ⟶ t') :
+    (tensorator (f₁ ≫ f₂) g).hom ≍
+      (tensorator f₁ g).hom ▷ tensorRightMap f₂ t' ≫
+        (α_ (tensorRightMap f₁ s') (tensorLeftMap t g) (tensorRightMap f₂ t')).hom ≫
+          tensorRightMap f₁ s' ◁ (tensorator f₂ g).hom := by
+  rw [tensorator_hom_comp_left]
+  rw [Strict.associator_eqToIso (tensorLeftMap s g)
+      (tensorRightMap f₁ t') (tensorRightMap f₂ t'),
+    Strict.associator_eqToIso (tensorRightMap f₁ s')
+      (tensorRightMap f₂ s') (tensorLeftMap u g)]
+  simp only [eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
+    Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_comp_heq_iff]
+  simpa only [← Category.assoc, comp_eqToHom_heq_iff]
+
+/-- The forward tensorator of a composite in its second variable, up to boundary transports.
+The middle inverse associator remains explicit between the two elementary crossings. -/
+theorem tensorator_hom_comp_right_heq {u' : B} (f : s ⟶ t)
+    (g₁ : s' ⟶ t') (g₂ : t' ⟶ u') :
+    (tensorator f (g₁ ≫ g₂)).hom ≍
+      tensorLeftMap s g₁ ◁ (tensorator f g₂).hom ≫
+        (α_ (tensorLeftMap s g₁) (tensorRightMap f t') (tensorLeftMap t g₂)).inv ≫
+          (tensorator f g₁).hom ▷ tensorLeftMap t g₂ := by
+  rw [tensorator_hom_comp_right]
+  rw [Strict.associator_eqToIso (tensorLeftMap s g₁)
+      (tensorLeftMap s g₂) (tensorRightMap f u'),
+    Strict.associator_eqToIso (tensorRightMap f s')
+      (tensorLeftMap t g₁) (tensorLeftMap t g₂)]
+  simp only [eqToIso.hom, whiskerLeft_eqToHom, eqToHom_whiskerRight,
+    Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_comp_heq_iff]
+  simpa only [← Category.assoc, comp_eqToHom_heq_iff]
 
 /-- The tensorator depends on its first 1-morphism only through its equality class. -/
 theorem tensorator_hom_congr_left {f f' : s ⟶ t} (h : f = f') (g : s' ⟶ t') :
