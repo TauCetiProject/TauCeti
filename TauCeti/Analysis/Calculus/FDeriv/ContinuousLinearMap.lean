@@ -66,7 +66,8 @@ affine expression vanish.
   finite-dimensional space has a Fréchet derivative along a filter exactly when each evaluation
   does.
 * `TauCeti.differentiableWithinAt_clm_apply`, `TauCeti.differentiableAt_clm_apply`,
-  `TauCeti.hasDerivWithinAt_clm_apply`, `TauCeti.hasDerivAt_clm_apply`, and their bilinear forms
+  `TauCeti.hasDerivAtFilter_clm_apply`, `TauCeti.hasDerivWithinAt_clm_apply`,
+  `TauCeti.hasDerivAt_clm_apply`, and their bilinear forms
   `TauCeti.differentiableWithinAt_clm_apply₂`, `TauCeti.differentiableAt_clm_apply₂`,
   `TauCeti.hasDerivWithinAt_clm_apply₂`, `TauCeti.hasDerivAt_clm_apply₂`: differentiability and
   scalar derivative criteria for families of linear and bilinear maps out of finite-dimensional
@@ -132,22 +133,21 @@ theorem TauCeti.hasFDerivAt_pairing (z : E × (E →L[𝕜] F)) :
       (z.2.comp (ContinuousLinearMap.fst 𝕜 E (E →L[𝕜] F)) +
         (ContinuousLinearMap.apply 𝕜 F z.1).comp
           (ContinuousLinearMap.snd 𝕜 E (E →L[𝕜] F))) z := by
-  refine HasFDerivAt.of_isLittleO ?_
-  have hsub (w : E × (E →L[𝕜] F)) :
-      w.2 w.1 - z.2 z.1 -
-        (z.2.comp (ContinuousLinearMap.fst 𝕜 E (E →L[𝕜] F)) +
-          (ContinuousLinearMap.apply 𝕜 F z.1).comp
-            (ContinuousLinearMap.snd 𝕜 E (E →L[𝕜] F))) (w - z) = (w.2 - z.2) (w.1 - z.1) := by
-    simp only [add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
-      ContinuousLinearMap.coe_snd', ContinuousLinearMap.apply_apply, map_sub, sub_apply]
-    abel
-  simp_rw [hsub]
-  refine (isBoundedBilinearMap_apply (𝕜 := 𝕜) (E := E) (F := F)).isBigO_comp.trans_isLittleO ?_
-  have h2 : (fun w : E × (E →L[𝕜] F) ↦ ‖w.2 - z.2‖) =o[𝓝 z] fun _ ↦ (1 : ℝ) :=
-    ((isLittleO_one_iff ℝ).2 (tendsto_sub_nhds_zero_iff.2 continuous_snd.continuousAt)).norm_left
-  have h1 : (fun w : E × (E →L[𝕜] F) ↦ ‖w.1 - z.1‖) =O[𝓝 z] fun w ↦ ‖w - z‖ :=
-    (isBigO_of_le (𝓝 z) fun w ↦ norm_fst_le (w - z)).norm_norm
-  exact isLittleO_norm_right.1 (by simpa only [one_mul] using h2.mul_isBigO h1)
+  have hu : HasFDerivWithinAt (fun w : E × (E →L[𝕜] F) ↦ w.1 - z.1)
+      (ContinuousLinearMap.fst 𝕜 E (E →L[𝕜] F)) univ z :=
+    HasFDerivWithinAt.of_isLittleOTVS <| (IsLittleOTVS.zero _ _).congr_left fun w ↦ by
+      simp only [ContinuousLinearMap.coe_fst', Prod.fst_sub, sub_self, sub_zero, Pi.zero_apply]
+  have hrem : HasFDerivAt (fun w : E × (E →L[𝕜] F) ↦ (w.2 - z.2) (w.1 - z.1))
+      (0 : E × (E →L[𝕜] F) →L[𝕜] F) z := by
+    have hc : ContinuousWithinAt (fun w : E × (E →L[𝕜] F) ↦ w.2 - z.2) univ z :=
+      (continuous_snd.sub continuous_const).continuousWithinAt
+    simpa only [sub_self, ContinuousLinearMap.zero_comp, hasFDerivWithinAt_univ] using
+      hu.clm_apply_of_eq_zero hc (sub_self z.1)
+  refine HasFDerivAt.of_isLittleOTVS <| hrem.isLittleOTVS.congr_left fun w ↦ ?_
+  simp only [sub_self, map_zero, sub_zero, zero_apply, add_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', ContinuousLinearMap.apply_apply,
+    map_sub, sub_apply]
+  abel
 
 /-- Composing a family of continuous linear maps on the left with a fixed continuous linear map `g`
 composes its derivative with `g` along any filter. All spaces need only seminorms. -/
@@ -540,25 +540,33 @@ theorem differentiableAt_clm_apply {E : Type*} [AddCommGroup E] [Module 𝕜 E] 
     differentiableWithinAt_clm_apply (c := c) (s := univ) (x := x)
 
 /-- A family of continuous linear maps out of a finite-dimensional space, depending on a scalar,
+has derivative `c'` along a filter `L` exactly when its evaluation at each fixed vector `v` has
+derivative `c' v` along `L`. -/
+theorem hasDerivAtFilter_clm_apply [FiniteDimensional 𝕜 F]
+    {c : 𝕜 → F →L[𝕜] G} {c' : F →L[𝕜] G} {L : Filter (𝕜 × 𝕜)} :
+    HasDerivAtFilter c c' L ↔ ∀ v, HasDerivAtFilter (fun r ↦ c r v) (c' v) L := by
+  have hcomp (v : F) :
+      (ContinuousLinearMap.apply 𝕜 G v).comp (ContinuousLinearMap.toSpanSingleton 𝕜 c') =
+        ContinuousLinearMap.toSpanSingleton 𝕜 (c' v) := by
+    ext
+    simp
+  simp only [hasDerivAtFilter_iff_hasFDerivAtFilter, ← hcomp]
+  exact hasFDerivAtFilter_clm_apply
+
+/-- A family of continuous linear maps out of a finite-dimensional space, depending on a scalar,
 has derivative `c'` within a set exactly when its evaluation at each fixed vector `v` has
 derivative `c' v` within that set. -/
 theorem hasDerivWithinAt_clm_apply [FiniteDimensional 𝕜 F]
     {c : 𝕜 → F →L[𝕜] G} {c' : F →L[𝕜] G} {s : Set 𝕜} {t : 𝕜} :
-    HasDerivWithinAt c c' s t ↔ ∀ v, HasDerivWithinAt (fun r ↦ c r v) (c' v) s t := by
-  simpa only [hasDerivWithinAt_iff_hasFDerivWithinAt, HasFDerivWithinAt] using
-    (hasFDerivAtFilter_clm_apply (c := c) (c' := ContinuousLinearMap.toSpanSingleton 𝕜 c')
-      (L := 𝓝[s] t ×ˢ pure t)).trans <| forall_congr' fun v ↦ by
-        have h : (ContinuousLinearMap.apply 𝕜 G v).comp (ContinuousLinearMap.toSpanSingleton 𝕜 c') =
-            ContinuousLinearMap.toSpanSingleton 𝕜 (c' v) := by ext; simp
-        rw [h]
+    HasDerivWithinAt c c' s t ↔ ∀ v, HasDerivWithinAt (fun r ↦ c r v) (c' v) s t :=
+  hasDerivAtFilter_clm_apply
 
 /-- A family of continuous linear maps out of a finite-dimensional space, depending on a scalar,
 has derivative `c'` exactly when its evaluation at each fixed vector `v` has derivative `c' v`. -/
 theorem hasDerivAt_clm_apply [FiniteDimensional 𝕜 F] {c : 𝕜 → F →L[𝕜] G}
     {c' : F →L[𝕜] G} {t : 𝕜} :
-    HasDerivAt c c' t ↔ ∀ v, HasDerivAt (fun s ↦ c s v) (c' v) t := by
-  simpa only [hasDerivWithinAt_univ] using
-    hasDerivWithinAt_clm_apply (c := c) (c' := c') (s := univ) (t := t)
+    HasDerivAt c c' t ↔ ∀ v, HasDerivAt (fun s ↦ c s v) (c' v) t :=
+  hasDerivAtFilter_clm_apply
 
 /-- A family of continuous bilinear maps on finite-dimensional spaces is differentiable within a
 set exactly when its evaluation at each fixed pair of vectors is differentiable within that set. -/
