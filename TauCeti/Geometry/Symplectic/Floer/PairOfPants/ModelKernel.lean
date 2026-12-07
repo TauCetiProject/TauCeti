@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Removable
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 import TauCeti.Analysis.Sobolev.Conformal.Regularity
 
@@ -138,7 +139,7 @@ private theorem neg_mul_smoothTransitionIntegral_le {q : Puncture} (hq : q ≠ i
       max (-Real.log (2 * ‖w - q.endCenter‖)) 0 := by
   -- `2π s = -log (2 r)`.
   have hs : 2 * π * (q.endCoord w).re = -Real.log (2 * ‖w - q.endCenter‖) := by
-    rw [re_endCoord, norm_div, norm_endScale hq, div_div_eq_mul_div, div_one, mul_comm ‖_‖ 2]
+    rw [re_endCoord, norm_div, norm_endScale hq]
     field_simp
   set G := smoothTransitionIntegral ((q.endCoord w).re - 1)
   have hG0 : 0 ≤ G := smoothTransitionIntegral_nonneg _
@@ -308,12 +309,6 @@ private theorem floerLinearizationCoeff_eq_modelSlope (c : Puncture → ℝ) (z 
   apply Complex.ext <;> simp
 
 omit [FiniteDimensional ℂ F] in
-/-- The quadratic Hamiltonians are smooth. -/
-private theorem contDiff_div_two_mul_norm_sq (c : Puncture → ℝ) (q : Puncture) {n : ℕ∞} :
-    ContDiff ℝ n (uncurry fun (_ : ℝ) (y : F) ↦ c q / 2 * ‖y‖ ^ 2) :=
-  contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)
-
-omit [FiniteDimensional ℂ F] in
 /-- The perturbation data of the model operator are smooth on `S`, jointly in the point of `S`
 and the target point. -/
 private theorem contDiffAt_uncurry_modelPerturbation (c : Puncture → ℝ) (v : ℂ) {n : ℕ∞}
@@ -321,7 +316,7 @@ private theorem contDiffAt_uncurry_modelPerturbation (c : Puncture → ℝ) (v :
     ContDiffAt ℝ n (uncurry (modelPerturbation c v)) (z, x) := by
   have hP := contDiffAt_pairOfPantsPerturbation_prod (n := n)
     (H := fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) (fun _ ↦ fun _ ↦ rfl)
-    (fun q ↦ contDiff_div_two_mul_norm_sq c q) hz x
+    (fun q ↦ contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ c q) contDiff_const) hz x
   have hm : ContDiffAt ℝ n (fun p : (ℝ × ℝ) × F ↦ (equivRealProdCLM.symm p.1, p.2)) (z, x) :=
     ((equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ).contDiff.comp contDiff_fst).prodMk
       contDiff_snd |>.contDiffAt
@@ -362,7 +357,8 @@ private theorem memLp_floerConformalJetCoeff_model (c : Puncture → ℝ) :
       modelComplexStructure (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0)) ∞
       (volume.restrict thricePuncturedSphereReal) :=
   memLp_floerConformalJetCoeff_pairOfPants (imInnerSymplecticForm F)
-    (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl) (fun q ↦ contDiff_div_two_mul_norm_sq c q)
+    (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl)
+    (fun q ↦ contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ c q) contDiff_const)
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ ↦ contDiffAt_const)
     (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c 1 hz 0)
     (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c I hz 0) contDiffOn_const
