@@ -30,9 +30,9 @@ the Croot–Sisask lemma on almost periodicity of convolutions.
 The proof is by symmetrisation. Under the product law `Measure.pi ν` of the `X i`, take an
 independent copy `y` of `x`. Since `y` has mean zero, `∑ i, x i` is the average over `y` of
 `∑ i, (x i - y i)`, so Jensen's inequality bounds the moment of `∑ i, x i` by that of
-`∑ i, (x i - y i)` (`ConvexOn.integral_comp_sum_le_integral_comp_sum_sub_pi`). Exchanging `x i`
-and `y i` preserves the law of the pair, so this moment is unchanged when each difference
-`x i - y i` is multiplied by a sign (`ProbabilityTheory.integral_comp_smul_sub_eq_pi`).
+`∑ i, (x i - y i)` (`ConvexOn.integral_comp_sum_le_integral_comp_sum_sub_prod`). Exchanging
+`x i` and `y i` preserves the law of the pair, so this moment is unchanged when each difference
+`x i - y i` is multiplied by a sign (`TauCeti.Probability.integral_comp_smul_sub_eq_pi`).
 Averaging over independent Rademacher signs and applying Khintchine's inequality
 (`TauCeti.Probability.integral_norm_sum_smul_pow_le_pow_mul`) for each fixed `(x, y)` bounds it by
 `m ^ m 𝔼 (∑ i, ‖x i - y i‖ ^ 2) ^ m`. Finally `‖x i - y i‖ ^ 2 ≤ 2 ‖x i‖ ^ 2 + 2 ‖y i‖ ^ 2` and
@@ -152,9 +152,10 @@ theorem integral_norm_sum_pow_le_pow_mul_integral_pi [CompleteSpace E]
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
   calc ∫ x, ‖∑ i, x i‖ ^ (2 * (k + 1)) ∂N
       ≤ ∫ q, ‖∑ i, (q.1 i - q.2 i)‖ ^ (2 * (k + 1)) ∂N.prod N :=
-        hconv.integral_comp_sum_le_integral_comp_sum_sub_pi (by fun_prop)
-          (fun i ↦ (hmem i).integrable (by exact_mod_cast (show 1 ≤ 2 * (k + 1) by omega)))
-          hmean (memLp_finsetSum _ fun i _ ↦ hx i).integrable_norm_pow'
+        hconv.integral_comp_sum_le_integral_comp_sum_sub_prod (by fun_prop)
+          (fun i ↦ (hx i).integrable (by exact_mod_cast (show 1 ≤ 2 * (k + 1) by omega)))
+          (fun i ↦ integral_eval.trans (hmean i))
+          (memLp_finsetSum _ fun i _ ↦ hx i).integrable_norm_pow'
           (memLp_finsetSum _ fun i _ ↦ hz i).integrable_norm_pow'
     _ ≤ (k + 1 : ℕ) ^ (k + 1) * ∫ q, (∑ i, ‖q.1 i - q.2 i‖ ^ 2) ^ (k + 1) ∂N.prod N :=
         integral_norm_sum_sub_pow_le hz
