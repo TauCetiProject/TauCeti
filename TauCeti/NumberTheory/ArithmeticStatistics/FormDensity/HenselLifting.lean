@@ -35,12 +35,12 @@ of `F` shows that `R_δ(p ^ m, A; p ^ ℓ)` is a union of cosets modulo `p ^ (m 
 condition `F ≡ A + k p ^ m mod p ^ (m + 1)` is a nonzero affine condition modulo `p` on the lift.
 Hence the normalized count `#R_δ(p ^ m, A; p ^ ℓ) / p ^ (m (s - 1))` does not depend on `m`
 (`FormDensity.card_gradientValuationSolutions_succ`, iterated in
-`FormDensity.pow_mul_card_gradientValuationSolutions_add`). For `δ = 0` this is the classical
-statement that every nonsingular solution modulo `p ^ m` has `p ^ (s - 1)` lifts modulo
-`p ^ (m + 1)`.
+`FormDensity.pow_mul_card_gradientValuationSolutions_add`). For `δ = 0` this is the total count
+implied by the classical statement that every nonsingular solution modulo `p ^ m` has `p ^ (s - 1)`
+lifts modulo `p ^ (m + 1)`: on average, each such solution has `p ^ (s - 1)` lifts.
 
-The hypothesis `m ≥ 2δ + 1` cannot be dropped: for odd `p`, `F = t²` and `δ = 1` there are `p - 1`
-solutions modulo `p ^ 2` and none modulo `p ^ 3`.
+The hypothesis `m ≥ 2δ + 1` cannot be dropped: for odd `p`, `F = t²`, `A = 0`, `δ = 1` and `ℓ = 0`
+(no congruence condition) there are `p - 1` solutions modulo `p ^ 2` and none modulo `p ^ 3`.
 
 In the form used for local densities of hypersurfaces, `F` has a zero `x ∈ ℤ^σ` whose gradient has
 `p`-adic valuation exactly `e`. Moving a residue by multiples of `p ^ k`, for `k` beyond the capped
@@ -65,7 +65,7 @@ open Finset MvPolynomial
 
 namespace TauCeti.FormDensity
 
-variable {σ : Type*} [Fintype σ] [DecidableEq σ] {p m δ ℓ : ℕ}
+variable {σ : Type*} [Fintype σ] {p m δ ℓ : ℕ}
 
 variable (p m) in
 /-- The residues `t` modulo `p ^ m` with `F(t) = A`, gradient `(∂F/∂tᵢ(t))ᵢ` of capped valuation
@@ -84,7 +84,7 @@ theorem mem_gradientValuationSolutions [NeZero p] {F : MvPolynomial σ ℤ} {A :
         ∀ i, (p : ZMod (p ^ m)) ^ ℓ ∣ t i - a i := by
   simp [gradientValuationSolutions]
 
-omit [Fintype σ] [DecidableEq σ] in
+omit [Fintype σ] in
 /-- **Stability of the gradient valuation.** Moving a residue `t` by multiples of `p ^ k`, for an
 exponent `k` beyond the capped valuation of the gradient `∇F(t)`, does not change that capped
 valuation. -/
@@ -100,7 +100,6 @@ theorem cappedValuation_aeval_pderiv_eq_of_dvd_sub {r k : ℕ} {F : MvPolynomial
   rw [hsplit, ZMod.cappedValuation_add_of_lt hk fun i ↦ Ideal.mem_span_singleton.mp <|
     aeval_sub_aeval_mem (pderiv i F) fun j ↦ Ideal.mem_span_singleton.mpr (h j)]
 
-omit [DecidableEq σ] in
 /-- Modulo `p ^ r`, the value of `F` is affine along translations by multiples of `p ^ k`, when
 `r ≤ 2k`. -/
 private theorem aeval_add_smul_eq (F : MvPolynomial σ ℤ) {r k : ℕ} (hk : r ≤ 2 * k)
@@ -182,12 +181,10 @@ private noncomputable def mulSum {R : Type*} [CommRing R] (c : R) (g : σ → R)
   AddMonoidHom.mk' (fun u ↦ c * ∑ i, g i * u i) fun u v ↦ by
     simp only [Pi.add_apply, mul_add, sum_add_distrib]
 
-omit [DecidableEq σ] in
 private theorem mulSum_apply {R : Type*} [CommRing R] (c : R) (g u : σ → R) :
     mulSum c g u = c * ∑ i, g i * u i :=
   (rfl)
 
-omit [DecidableEq σ] in
 /-- For a vector `g` modulo `p ^ (m + 1)` whose reduction modulo `p ^ m` has capped valuation
 `δ < m`, the values of `u ↦ p ^ (m - δ) Σᵢ gᵢ uᵢ` are exactly the multiples of `p ^ m`. -/
 private theorem range_mulSum_eq_ker_red [hp : Fact p.Prime] (hδ : δ < m)
@@ -232,7 +229,7 @@ private theorem range_mulSum_eq_ker_red [hp : Fact p.Prime] (hδ : δ < m)
 /-- The linear form `u ↦ p ^ (m - δ) Σᵢ gᵢ uᵢ` modulo `p ^ (m + 1)`, for a vector `g` whose
 reduction modulo `p ^ m` has capped valuation `δ < m`, takes each multiple of `p ^ m` exactly
 `p ^ ((m + 1) #σ - 1)` times. -/
-private theorem card_filter_mul_sum_eq [Fact p.Prime] (hδ : δ < m)
+private theorem card_filter_mul_sum_eq [DecidableEq σ] [Fact p.Prime] (hδ : δ < m)
     {g : σ → ZMod (p ^ (m + 1))} (hg : ZMod.cappedValuation (red p m ∘ g) = δ)
     {y : ZMod (p ^ (m + 1))} (hy : red p m y = 0) :
     p * #{u : σ → ZMod (p ^ (m + 1)) | (p : ZMod (p ^ (m + 1))) ^ (m - δ) * ∑ i, g i * u i = y} =
@@ -249,9 +246,9 @@ private theorem card_filter_mul_sum_eq [Fact p.Prime] (hδ : δ < m)
 
 /-- Above a point of `R_δ(p ^ m, A; p ^ ℓ)`, a proportion `1 / p` of the translations by multiples
 of `p ^ (m - δ)` solve `F = A'` modulo `p ^ (m + 1)`, for every `A' ≡ A` modulo `p ^ m`. -/
-private theorem card_filter_aeval_add_smul_eq [Fact p.Prime] {F : MvPolynomial σ ℤ} {A A' : ℤ}
-    {a : σ → ℤ} (hδ : 2 * δ < m) (hA : (A' : ZMod (p ^ m)) = A) {T : σ → ZMod (p ^ (m + 1))}
-    (hT : red p m ∘ T ∈ gradientValuationSolutions p m F A δ a ℓ) :
+private theorem card_filter_aeval_add_smul_eq [DecidableEq σ] [Fact p.Prime] {F : MvPolynomial σ ℤ}
+    {A A' : ℤ} {a : σ → ℤ} (hδ : 2 * δ < m) (hA : (A' : ZMod (p ^ m)) = A)
+    {T : σ → ZMod (p ^ (m + 1))} (hT : red p m ∘ T ∈ gradientValuationSolutions p m F A δ a ℓ) :
     p * #{u : σ → ZMod (p ^ (m + 1)) |
         aeval (T + (p : ZMod (p ^ (m + 1))) ^ (m - δ) • u) F = A'} =
       Fintype.card (σ → ZMod (p ^ (m + 1))) := by
@@ -278,6 +275,7 @@ theorem card_gradientValuationSolutions_succ [Fact p.Prime] (F : MvPolynomial σ
     (a : σ → ℤ) (hδ : 2 * δ < m) (hℓ : ℓ + δ ≤ m) :
     p * #(gradientValuationSolutions p (m + 1) F (A + k * p ^ m) δ a ℓ) =
       p ^ Fintype.card σ * #(gradientValuationSolutions p m F A δ a ℓ) := by
+  classical
   set A' := A + k * (p : ℤ) ^ m
   set c := (p : ZMod (p ^ (m + 1))) ^ (m - δ)
   set B : Finset (σ → ZMod (p ^ (m + 1))) :=
