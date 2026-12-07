@@ -699,11 +699,6 @@ namespace TauCeti.TopCat
 
 variable {E B B' : TopCat.{u}} {p : E ⟶ B} (hp : serreFibrations p)
 
-/-- The square of the base change of `p` along `g`. -/
-private lemma pullbackFst_commSq (g : B' ⟶ B) :
-    CommSq (_root_.TopCat.pullbackSnd g p) (_root_.TopCat.pullbackFst g p) p g :=
-  (IsPullback.of_isLimit (_root_.TopCat.pullbackConeIsLimit g p)).flip.toCommSq
-
 section
 
 variable {R : Type w} [Ring R] (M : ModuleCat.{u} R) (g : B' ⟶ B) (q : ℕ)
@@ -715,13 +710,13 @@ the fibre of the base change over `b'` is the fibre of `p` over `g b'`. -/
 def serreFiberLocalSystemPullbackFstIso :
     serreFiberLocalSystem (mem_serreFibrations_pullbackFst hp g) M q ≅
       (LocalCoefficientSystem.pullback g.hom).obj (serreFiberLocalSystem hp M q) :=
-  haveI := (pullbackFst_commSq g).isIso_serreFiberLocalSystemMap
-    (mem_serreFibrations_pullbackFst hp g) hp M q fun b' ↦ by
-      -- The base change has the same fibres as `p`, by the homeomorphism `fiberPullbackFstIso`.
-      rw [(pullbackFst_commSq g).fiberMap_pullbackSnd b']
-      exact (mem_weakEquivalences_iff _).1 (weakEquivalences.of_isIso _)
-  asIso ((pullbackFst_commSq g).serreFiberLocalSystemMap (mem_serreFibrations_pullbackFst hp g) hp
-    M q)
+  haveI := CommSq.isIso_serreFiberLocalSystemMap
+    (_root_.TopCat.isPullback_pullbackSnd_pullbackFst g p).toCommSq
+    (mem_serreFibrations_pullbackFst hp g) hp M q
+    (isWeakHomotopyEquivalence_fiberMap_pullbackSnd g p)
+  asIso (CommSq.serreFiberLocalSystemMap
+    (_root_.TopCat.isPullback_pullbackSnd_pullbackFst g p).toCommSq
+    (mem_serreFibrations_pullbackFst hp g) hp M q)
 
 /-- On the fibre over `b'`, the identification
 `TauCeti.TopCat.serreFiberLocalSystemPullbackFstIso` is the map induced on homology by the

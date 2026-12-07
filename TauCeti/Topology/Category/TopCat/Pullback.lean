@@ -25,7 +25,8 @@ same fibres as `p`: its fibre over `b'` is the fibre of `p` over `g b'`
 `CategoryTheory.CommSq.fiberMap_pullbackSnd`). A map `f` over `B` induces a map of base changes
 (`TopCat.pullbackMapOfCompEq`), which is `f` on these fibres
 (`TopCat.Hom.fiberPullbackFstIso_hom_naturality`). The square underlying the pullback commutes as a
-square of continuous maps (`TopCat.comp_pullbackSnd_eq_comp_pullbackFst`).
+square of continuous maps (`TopCat.comp_pullbackSnd_eq_comp_pullbackFst`) and is a pullback square
+(`TopCat.isPullback_pullbackSnd_pullbackFst`).
 The inclusion `e ↦ (k, e)` of a fibre of `p` into the base change along `g` at a point `k` over
 it is `TopCat.Hom.pullbackFiberι`; along a path in `K` on which `g` is constant, the fibre
 inclusions at its end points are homotopic (`TopCat.Hom.pullbackFiberιHomotopy`). A map of
@@ -89,6 +90,12 @@ commutes: `g ∘ snd = f ∘ fst`. -/
 lemma comp_pullbackSnd_eq_comp_pullbackFst {X Y Z : TopCat.{u}} (f : X ⟶ Z) (g : Y ⟶ Z) :
     g.hom.comp (pullbackSnd f g).hom = f.hom.comp (pullbackFst f g).hom :=
   congrArg Hom.hom (pullbackCone f g).condition.symm
+
+/-- The base change `TopCat.pullbackFst g p : B' ×_B E ⟶ B'` of `p : E ⟶ B` along `g : B' ⟶ B` is a
+pullback of `p` along `g`, with top map the projection `TopCat.pullbackSnd g p` to `E`. -/
+lemma isPullback_pullbackSnd_pullbackFst (g : B' ⟶ B) (p : E ⟶ B) :
+    IsPullback (pullbackSnd g p) (pullbackFst g p) p g :=
+  (IsPullback.of_isLimit (pullbackConeIsLimit g p)).flip
 
 /-- The map `B' ×_B E ⟶ B' ×_B E'` of the base changes along `g : B' ⟶ B` induced by a map `f`
 over `B`, that is with `f ≫ p' = p`. -/
