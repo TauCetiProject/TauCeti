@@ -203,8 +203,9 @@ theorem pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_pos_of
 Hamiltonians agree on every end other than `q`, then at every point `w` whose signed longitudinal
 coordinate on `q` is at most the neck position `L_q`, the pair-of-pants perturbation with
 continuation necks is the pair-of-pants perturbation of the inner Hamiltonians `G`. -/
-theorem pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_le_of_eq {q : Puncture}
-    (hGH : ∀ p ≠ q, G p = H p) {w : ℂ} (hw : q.endSign * (q.endCoord w).re ≤ L q) (x : M) :
+theorem pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_forall_ne_eq_of_le
+    {q : Puncture} (hGH : ∀ p ≠ q, G p = H p) {w : ℂ} (hw : q.endSign * (q.endCoord w).re ≤ L q)
+    (x : M) :
     pairOfPantsContinuationPerturbation G H L w x = pairOfPantsPerturbation G w x := by
   rw [pairOfPantsContinuationPerturbation_def, pairOfPantsPerturbation_def]
   refine Finset.sum_congr rfl fun p _ ↦ ?_

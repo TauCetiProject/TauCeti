@@ -92,14 +92,6 @@ open Floer
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {H : Puncture → ℝ → V → ℝ}
 
-omit [FiniteDimensional ℝ V] in
-/-- The cylindrical datum `H'_q(t) dt` of the positive end is `C³` when `H_q` is. -/
-private theorem contDiff_uncurry_positiveEndHamiltonian_snd {q : Puncture}
-    (hHq : ContDiff ℝ 3 (uncurry (H q))) :
-    ContDiff ℝ 3 (uncurry fun w : ℝ × ℝ ↦ positiveEndHamiltonian H q w.2) :=
-  (contDiff_uncurry_positiveEndHamiltonian hHq).comp
-    ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)
-
 /-- The structures `J_q(±t, x)` of the positive end are `C²` in `((s, t), x)` when `J_q` is `C²`
 in `(t, x)`. -/
 private theorem contDiff_toContinuousLinearMap_endSign_mul_snd

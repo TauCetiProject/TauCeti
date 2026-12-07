@@ -581,29 +581,28 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_su
     linarith
 
 /-- **The rotated cylinder field is essentially bounded.** Along a `C¹` map `v` along which the
-coefficient field `D_v` on jets of the end datum is bounded, the rotation `a' + b' J_t(v)` of the
+coefficient field `D_v` on jets of a `C²` cylinder datum `K` (for instance the end datum
+`(s, t) ↦ H'_q(t)`, or a continuation homotopy) is bounded, the rotation `a' + b' J_t(v)` of the
 end chart, its inverse `a' - b' J_t(v)` and the coefficient field of `D_v` are essentially
 bounded on the cylinder. -/
-theorem memLp_endModelRotation_and_floerJetCoeff (ω : SymplecticForm V)
-    {H : Puncture → ℝ → V → ℝ} {q : Puncture} (hHs : ContDiff ℝ 2 (uncurry (H q)))
+theorem memLp_endModelRotation_and_floerJetCoeff (ω : SymplecticForm V) {q : Puncture}
+    {K : ℝ × ℝ → V → ℝ} (hK : ContDiff ℝ 2 (uncurry K))
     {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
     {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
     {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ‖ ≤ Bv) :
+      (fun _ _ ↦ 0) K v ζ‖ ≤ Bv) :
     MemLp (fun ζ ↦ endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ) ∞
         StripSobolev.stripMeasure ∧
       MemLp (fun ζ ↦ endModelRotation q (fun t ↦ -Jq t (v (ζ.1, t))) ζ) ∞
         StripSobolev.stripMeasure ∧
       MemLp (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v) ∞ StripSobolev.stripMeasure := by
-  have hH'2 := contDiff_uncurry_positiveEndHamiltonian hHs
+        (fun _ _ ↦ 0) K v) ∞ StripSobolev.stripMeasure := by
   have hFc : Continuous (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v) :=
+      (fun _ _ ↦ 0) K v) :=
     ω.continuous_floerJetCoeff
       (fun _ ↦ (hJq.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt)
-      (fun _ ↦ contDiffAt_const)
-      (fun _ ↦ (hH'2.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt) hv
+      (fun _ ↦ contDiffAt_const) (fun _ ↦ hK.contDiffAt) hv
   have hJv : Continuous fun ζ : ℝ × ℝ ↦
       (Jq ζ.2 (v (ζ.1, ζ.2))).toLinearMap.toContinuousLinearMap :=
     hJq.continuous.comp (continuous_snd.prodMk (hv.continuous.comp
@@ -916,7 +915,8 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued
     tendstoUniformly_of_exp_bounds ω hH hxp hvp hκ hux' hdux' hvx' hdvx'
   have hMG := tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff ω hH hHs hJq hT₀ hJeq hK
     hx hu hF hUx hdUx
-  obtain ⟨hRot, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
+  obtain ⟨hRot, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB
   obtain ⟨BM, hMae⟩ : ∃ BM, ∀ᵐ z ∂volume.restrict thricePuncturedSphereReal,
       ‖ω.floerConformalJetCoeff cylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z‖ ≤ BM :=
@@ -1028,7 +1028,8 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
   obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued ω hH q hHs hJq hJqp hJ
       hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
+  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB
   -- The linear gluing estimate, with the right inverse of `D_v` after the inverse rotation.
   obtain ⟨δ, hδ, R₀, Cg, hglue⟩ := exists_forall_ge_exists_rightInverse_jetOperator_endGluing q
     hM hN hMG hNG (Q₁ := Qu) (by rwa [floerConformalSobolevOperator_def] at hQu)
@@ -1110,7 +1111,8 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
   obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued ω hH q hHs hJq hJqp hJ
       hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
+  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB
   -- The rotation `a' + b' J_t(v)` is invertible, so rotating `D_v` keeps it Fredholm of the same
   -- index.
   have hGG' : ∀ᵐ ζ ∂StripSobolev.stripMeasure,

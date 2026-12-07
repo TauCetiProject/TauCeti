@@ -219,6 +219,13 @@ theorem preglue_sub (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ) (z : ℝ 
   rw [preglue]
   abel
 
+/-- Where both translated pieces are the stationary cylinder over `x`, so is the pre-glued map:
+if `u(s + R, t) = x(t)` and `v(s - R, t) = x(t)`, then `w_R(s, t) = x(t)`. -/
+theorem preglue_eq_of_eq (hu : u (z + (R, 0)) = x z.2) (hv : v (z - (R, 0)) = x z.2) :
+    preglue x u v R z = x z.2 := by
+  rw [← sub_eq_zero, preglue_sub, hu, hv]
+  simp
+
 /-- For `s ≤ -1` the pre-glued map is the translate `u(s + R, t)`. -/
 theorem preglue_of_le_neg_one (hz : z.1 ≤ -1) : preglue x u v R z = u (z + (R, 0)) := by
   rw [preglue, pregluingCutoff_of_le_neg_one hz, pregluingCutoff_of_one_le (by linarith)]

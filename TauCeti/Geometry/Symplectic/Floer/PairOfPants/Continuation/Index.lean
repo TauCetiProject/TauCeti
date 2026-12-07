@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation.End
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Index
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -128,13 +129,15 @@ theorem floerConformalJetCoeff_pairOfPantsContinuationPerturbation_preglueEnd_eq
   rw [ω.floerConformalJetCoeff_congr_of_eventuallyEq _ _ _ _ hev]
   exact ω.floerConformalJetCoeff_congr_data _ u rfl
     (funext fun y ↦ by
-      rw [pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_le_of_eq hGH hσ])
+      rw [pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_forall_ne_eq_of_le
+        hGH hσ])
     (funext fun y ↦ by
-      rw [pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_le_of_eq hGH hσ])
+      rw [pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_forall_ne_eq_of_le
+        hGH hσ])
 
 /-- **Beyond the height `T₀` the glued operator is the translated continuation cylinder.** Let
 `u ∘ φ'_q` be the loop `x` beyond the height `T₀ ≥ 2` of the end `q`, let `v` be `x` for `s ≤ 0`,
-with `x` and `v` of period one in `t`, and let the structures beyond `T₀` on the end `q` be the
+of period one in `t`, and let the structures beyond `T₀` on the end `q` be the
 target-independent loop `J_q(t)`. For `R ≥ T₀ + 1` and `ζ = (s, t)` with `s > T₀`, the coefficient
 field on conformal jets of the datum with continuation necks at `2R` along the pre-glued pair of
 pants `w_R = preglueEnd q x u v R`, at `φ'_q(ζ)` and composed with the jet coefficient of the
@@ -146,7 +149,7 @@ theorem floerConformalJetCoeff_pairOfPantsContinuationPerturbation_preglueEnd_co
     (ω : SymplecticForm V) (hG : Periodic (G q) 1) (hH : Periodic (H q) 1)
     (hGs : ∀ t, ContDiff ℝ 2 (G q t)) (hHs : ∀ t, ContDiff ℝ 2 (H q t)) (hT₀ : 2 ≤ T₀)
     (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = fun _ ↦ Jq ζ.2)
-    (hxp : Periodic x 1) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (positiveEndChart q ζ) = x ζ.2)
     (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {ζ : ℝ × ℝ} (hζ : T₀ < ζ.1)
     (hw : DifferentiableAt ℝ (preglueEnd q x u v R) (positiveEndChart q ζ)) :
@@ -174,7 +177,7 @@ theorem floerConformalJetCoeff_pairOfPantsContinuationPerturbation_preglueEnd_co
   -- Beyond `T₀` the map `w_R ∘ φ'_q` is the translate `v(s - 2R, t)`.
   have hv : preglueEnd q x u v R ∘ positiveEndChart q =ᶠ[𝓝 ζ] fun ζ' ↦ v (ζ'.1 - 2 * R, ζ'.2) :=
     (continuousAt_const.eventually_lt continuous_fst.continuousAt hζ).mono fun ζ' hζ' ↦
-      preglueEnd_positiveEndChart_of_le hxp hvp (by linarith) hux hvx hR (le_of_lt hζ')
+      preglueEnd_positiveEndChart_of_le hvp (by linarith) hux hvx hR (le_of_lt hζ')
   have hadd (w : ℝ × ℝ) : w + (-(2 * R), 0) = (w.1 - 2 * R, w.2) :=
     Prod.ext (by simp [sub_eq_add_neg]) (by simp)
   rw [← hadd, ← ω.floerJetCoeff_comp_add_right, floerJetCoeff_def, floerJetCoeff_def,
@@ -182,46 +185,6 @@ theorem floerConformalJetCoeff_pairOfPantsContinuationPerturbation_preglueEnd_co
   simp only [hadd, hJ]
   rw [ω.floerLinearizationCoeff_congr_data _
     (J' := fun w _ ↦ (Jq w.2).toLinearMap.toContinuousLinearMap) (by simp only [hJ]) rfl rfl]
-
-/-- **The rotated continuation cylinder field is essentially bounded.** For a `C¹` loop `J_q(t)` of
-almost complex structures and a `C¹` map `v` along which the coefficient field on jets of the
-continuation cylinder from `G'_q` to `H'_q` is bounded by `B_v`, the rotation `a' + b' J_q(t)` of
-the end chart, its inverse `a' - b' J_q(t)` and that coefficient field are essentially bounded on
-the cylinder, and the rotated field is bounded by `(1 + B_v) B_v`. -/
-private theorem memLp_endModelRotation_and_floerJetCoeff_continuationHomotopy
-    (ω : SymplecticForm V) (hGs : ContDiff ℝ 2 (uncurry (G q)))
-    (hHs : ContDiff ℝ 2 (uncurry (H q)))
-    (hJq : ContDiff ℝ 1 fun t ↦ (Jq t).toLinearMap.toContinuousLinearMap) (hv : ContDiff ℝ 1 v)
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p _ ↦ (Jq p.2).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0)
-      (continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)) v ζ‖ ≤ Bv) :
-    MemLp (endModelRotation q Jq) ∞ StripSobolev.stripMeasure ∧
-      MemLp (endModelRotation q fun t ↦ -Jq t) ∞ StripSobolev.stripMeasure ∧
-      MemLp (ω.floerJetCoeff (fun p _ ↦ (Jq p.2).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0)
-        (continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)) v) ∞
-          StripSobolev.stripMeasure ∧
-      ∀ ζ, ‖(endModelRotation q Jq ζ).comp
-        (ω.floerJetCoeff (fun p _ ↦ (Jq p.2).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          (continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)) v ζ)‖ ≤
-        (1 + Bv) * Bv := by
-  have hFc : Continuous (ω.floerJetCoeff
-      (fun p _ ↦ (Jq p.2).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)) v) :=
-    ω.continuous_floerJetCoeff (fun _ ↦ (hJq.comp contDiff_fst.snd).contDiffAt)
-      (fun _ ↦ contDiffAt_const)
-      (fun _ ↦ (contDiff_uncurry_continuationHomotopy
-        (contDiff_uncurry_positiveEndHamiltonian hGs)
-        (contDiff_uncurry_positiveEndHamiltonian hHs)).contDiffAt) hv
-  refine ⟨memLp_endModelRotation q hJq.continuous, memLp_endModelRotation q (by
-      simp only [AlmostComplexStructure.neg_toLinearMap, map_neg]
-      exact hJq.continuous.neg), memLp_top_of_bound hFc.aestronglyMeasurable Bv (.of_forall hvB),
-    fun ζ ↦ ?_⟩
-  have hBv : 0 ≤ Bv := (norm_nonneg _).trans (hvB 0)
-  have hJb : ‖(Jq ζ.2).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
-    (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB ζ)
-  exact (opNorm_comp_le _ _).trans (mul_le_mul ((norm_endModelRotation_le _ _ _).trans
-    (by linarith)) (hvB ζ) (norm_nonneg _) (by positivity))
 
 /-- **Fields that agree up to the translation by `2R`.** Let `M` and `N` be fields on the strip
 such that, for every `R ≥ T₀ + 1`, `M(s, t) = N(s - 2R, t)` whenever `T₀ < s < 2R`. Then `M(s, ·)`
@@ -253,10 +216,10 @@ private theorem tendstoUniformlyOn_of_eq_translate {E : Type*} [PseudoMetricSpac
 and `H` be period-one, jointly `C²` Hamiltonians on the three ends of `S = ℂ ∖ {0, 1}` which agree
 on every end other than `q`. Let `J` be a family of almost complex structures, `C¹` on `S`, which
 beyond the height `T₀ ≥ 2` of the end `q` is a `C¹` loop `J_q(t)` not depending on the target
-point. Let `x` be a `C¹` loop of period one, `u` a map `C¹` on `S` with `u ∘ φ'_q = x` beyond the
-height `T₀`, and `v` a `C¹` map of the cylinder, of period one in `t`, with `v = x` for `s ≤ 0`,
-along which the coefficient field of the continuation cylinder from `G'_q` to `H'_q` with the
-structures `J_q(t)` is bounded. If the realization `D_u : W^{1,2}_0(S) → L²(S)` of the linearized
+point. Let `u` be a map `C¹` on `S` with `u ∘ φ'_q = x` beyond the height `T₀`, for a loop `x`,
+and `v` a `C¹` map of the cylinder, of period one in `t`, with `v = x` for `s ≤ 0`, along which
+the coefficient field of the continuation cylinder from `G'_q` to `H'_q` with the structures
+`J_q(t)` is bounded. If the realization `D_u : W^{1,2}_0(S) → L²(S)` of the linearized
 operator of the pair-of-pants datum of `G`, whose coefficients are essentially bounded, and the
 realization `D_v : W^{1,2}(ℝ × S¹) → L²` of the linearized operator of the continuation cylinder
 are Fredholm, then for every large `R` the realization of the linearized operator of the datum
@@ -270,7 +233,7 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
     (hJq : ContDiff ℝ 1 fun t ↦ (Jq t).toLinearMap.toContinuousLinearMap) (hT₀ : 2 ≤ T₀)
     (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = fun _ ↦ Jq ζ.2)
-    (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1) (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
     (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (positiveEndChart q ζ) = x ζ.2) (hv : ContDiff ℝ 1 v)
     (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2)
     {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p _ ↦ (Jq p.2).toLinearMap.toContinuousLinearMap)
@@ -320,8 +283,23 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
   set N : ℝ × ℝ → V × V × V →L[ℝ] V := fun ζ ↦ (endModelRotation q Jq ζ).comp
     (ω.floerJetCoeff (fun p _ ↦ (Jq p.2).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)) v ζ)
-  obtain ⟨hRot, hRot', hFv, hNB⟩ :=
-    memLp_endModelRotation_and_floerJetCoeff_continuationHomotopy ω (hGs q) (hHs q) hJq hv hvB
+  -- The loop `x = v(0, ·)` is `C¹` and of period one.
+  have hxv : x = fun t ↦ v (0, t) := funext fun t ↦ (hvx (0, t) le_rfl).symm
+  have hx : ContDiff ℝ 1 x := hxv ▸ hv.comp (contDiff_prodMk_right 0)
+  have hxp : Periodic x 1 := hxv ▸ hvp 0
+  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω (Jq := fun t _ ↦ Jq t)
+      (contDiff_uncurry_continuationHomotopy (contDiff_uncurry_positiveEndHamiltonian (hGs q))
+        (contDiff_uncurry_positiveEndHamiltonian (hHs q))) (hJq.comp contDiff_fst) hv hvB
+  -- The rotated field is bounded by `(1 + B_v) B_v`.
+  have hBv : 0 ≤ Bv := (norm_nonneg _).trans (hvB 0)
+  have hNB (ζ : ℝ × ℝ) : ‖(endModelRotation q Jq ζ).comp
+      (ω.floerJetCoeff (fun p _ ↦ (Jq p.2).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)) v ζ)‖ ≤
+      (1 + Bv) * Bv := by
+    have hJb : ‖(Jq ζ.2).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
+      (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB ζ)
+    exact (opNorm_comp_le _ _).trans (mul_le_mul ((norm_endModelRotation_le _ _ _).trans
+      (by linarith)) (hvB ζ) (norm_nonneg _) (by linarith))
   have hN : MemLp N ∞ StripSobolev.stripMeasure := hRot.clm_comp ∞ hFv
   have hGG' : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
       (endModelRotation q Jq ζ).comp (endModelRotation q (fun t ↦ -Jq t) ζ) =
@@ -339,7 +317,7 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
         (positiveEndChart_mem_thricePuncturedSphereReal hζ))).differentiableAt one_ne_zero
   have hchart (R : ℝ) (hR : T₀ + 1 ≤ R) {ζ : ℝ × ℝ} (hζ : T₀ < ζ.1) :=
     ω.floerConformalJetCoeff_pairOfPantsContinuationPerturbation_preglueEnd_comp_transferCoeff
-      (hG q) (hH q) hGq hHq hT₀ hJeq hxp hvp hux hvx hR hζ (hwd R (by linarith) (by linarith))
+      (hG q) (hH q) hGq hHq hT₀ hJeq hvp hux hvx hR hζ (hwd R (by linarith) (by linarith))
   -- Read in the end chart, the coefficient field of `D_u` between `T₀` and `2R` is that of the
   -- continuation cylinder at `s - 2R`, for every `R ≥ T₀ + 1`.
   have hMN (R : ℝ) (hR : T₀ + 1 ≤ R) (ζ : ℝ × ℝ) (hζ : T₀ < ζ.1) (hζR : ζ.1 < 2 * R) :

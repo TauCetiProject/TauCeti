@@ -368,19 +368,21 @@ theorem preglueEnd_eq_of_fst_positiveEndCoord_le (hT₀ : 0 ≤ T₀)
   have h₃ : v ((σ - R, τ) - (R, 0)) = x τ := by
     rw [Prod.mk_sub_mk, sub_zero]
     exact hvx _ (by dsimp only; linarith)
-  have hp := preglue_sub x (u ∘ positiveEndChart q) v R (σ - R, τ)
-  rw [h₂, h₃, sub_self, smul_zero, smul_zero, add_zero, sub_eq_zero] at hp
-  rw [preglueEnd_def, ite_eq_left (show 0 < σ by linarith), hp, huz]
+  rw [preglueEnd_def, ite_eq_left (show 0 < σ by linarith), huz]
+  exact preglue_eq_of_eq h₂ h₃
 
-/-- **Pre-gluing through a common stationary piece, beyond the height `T₀`.** Under the hypotheses
-of `TauCeti.Floer.preglueEnd_eq_of_fst_positiveEndCoord_le`, with `x` and `v` of period one in `t`,
-the pre-glued pair of pants read in the positive end chart of `q` is the translate
-`v(s - 2R, t)` at every point `(s, t)` with `s ≥ T₀`. -/
-theorem preglueEnd_positiveEndChart_of_le (hxp : Periodic x 1)
-    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hT₀ : 0 < T₀)
-    (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (positiveEndChart q ζ) = x ζ.2)
+/-- **Pre-gluing through a common stationary piece, beyond the height `T₀`.** Suppose `T₀ > 0`,
+that `u ∘ φ'_q` is the loop `x` beyond the height `T₀` of the end `q`, and that `v` has period one
+in `t` and is `x` for `s ≤ 0`. For `R ≥ T₀ + 1`, the pre-glued pair of pants read in the positive
+end chart of `q` is the translate `v(s - 2R, t)` at every point `(s, t)` with `s ≥ T₀`. -/
+theorem preglueEnd_positiveEndChart_of_le (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hT₀ : 0 < T₀) (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (positiveEndChart q ζ) = x ζ.2)
     (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) :
     preglueEnd q x u v R (positiveEndChart q ζ) = v (ζ.1 - 2 * R, ζ.2) := by
+  -- The loop `x = v(0, ·)` has period one.
+  have hxp : Periodic x 1 := fun t ↦ by
+    rw [← hvx (0, t + 1) le_rfl, ← hvx (0, t) le_rfl]
+    exact hvp 0 t
   rcases le_or_gt (R + 1) ζ.1 with h | h
   · exact preglueEnd_positiveEndChart_of_add_one_le hxp hvp (by linarith) h ζ.2
   have h₂ : (u ∘ positiveEndChart q) ((ζ.1 - R, ζ.2) + (R, 0)) = x ζ.2 := by
@@ -390,9 +392,8 @@ theorem preglueEnd_positiveEndChart_of_le (hxp : Periodic x 1)
     rw [Prod.mk_sub_mk, sub_zero]
     exact hvx _ (by dsimp only; linarith)
   have hv₂ : v (ζ.1 - 2 * R, ζ.2) = x ζ.2 := hvx _ (by dsimp only; linarith)
-  have hp := preglue_sub x (u ∘ positiveEndChart q) v R (ζ.1 - R, ζ.2)
-  rw [h₂, h₃, sub_self, smul_zero, smul_zero, add_zero, sub_eq_zero] at hp
-  rw [preglueEnd_positiveEndChart hxp hvp (by linarith), hp, hv₂]
+  rw [preglueEnd_positiveEndChart hxp hvp (by linarith), hv₂]
+  exact preglue_eq_of_eq h₂ h₃
 
 end Floer
 
