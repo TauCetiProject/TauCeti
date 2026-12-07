@@ -98,22 +98,23 @@ of index `n` is `a(p)`, and it vanishes at the other critical points. -/
 private noncomputable def cochainValues (n : ℕ) :
     (({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R) →ₗ[R]
       (criticalPoints 𝓘(ℝ, E) f → R) :=
-  LinearMap.pi fun p ↦ if hp : manifoldMorseIndex 𝓘(ℝ, E) f p = n then
-    LinearMap.applyₗ' R (Finsupp.single ⟨p, hp⟩ 1) else 0
+  Function.ExtendByZero.linearMap R R Subtype.val ∘ₗ (Finsupp.llift R ℤ R _).symm.toLinearMap
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 private theorem cochainValues_apply_val {n : ℕ}
     (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R)
     (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n}) :
     cochainValues n a p = a (Finsupp.single p 1) := by
-  rw [cochainValues, LinearMap.pi_apply, dite_eq_left p.property, LinearMap.applyₗ'_apply_apply]
+  rw [cochainValues, LinearMap.comp_apply, Function.ExtendByZero.linearMap_apply,
+    Subtype.val_injective.extend_apply, LinearEquiv.coe_toLinearMap, Finsupp.llift_symm_apply]
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 private theorem cochainValues_apply_of_ne {n : ℕ}
     (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R)
     {p : criticalPoints 𝓘(ℝ, E) f} (hp : manifoldMorseIndex 𝓘(ℝ, E) f p ≠ n) :
     cochainValues n a p = 0 := by
-  rw [cochainValues, LinearMap.pi_apply, dite_eq_right hp, LinearMap.zero_apply]
+  rw [cochainValues, LinearMap.comp_apply, Function.ExtendByZero.linearMap_apply,
+    Function.extend_apply' _ _ _ fun ⟨q, hq⟩ ↦ hp (hq ▸ q.property), Pi.zero_apply]
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- The family of values of an integral cochain of index `n`, read as a cochain with values in the
@@ -236,7 +237,7 @@ private theorem twistedMorseCochainComplexXEquiv_constantXEquiv (n : ℕ)
       cochainValues n a := by
   simp only [twistedMorseCochainComplexConstantXEquiv, LinearEquiv.coe_mk, LinearMap.coe_comp,
     LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearEquiv.apply_symm_apply]
-  rfl
+  exact LinearMap.codRestrict_apply _ _ a
 
 /-- At a critical point `p` of index `n`, the cochain of degree `n` with constant coefficients of
 an integral cochain `a` of index `n` takes the value `a(p)`. -/
@@ -358,9 +359,11 @@ theorem twistedMorseCochainComplexConstantIso_inv_f (n : ℕ)
       HomologicalComplex.ιStupidTruncf'_eq _ ComplexShape.embeddingUpNat (i := n) (i' := (n : ℤ))
         rfl,
       HomologicalComplex.restrictionXIso, eqToIso_refl, Iso.refl_hom, Category.comp_id,
-      Category.assoc, Iso.inv_hom_id, Iso.inv_hom_id_assoc, ModuleCat.of_coe,
-      LinearEquiv.toModuleIso_hom]
-    rfl
+      Category.assoc, Iso.inv_hom_id, Iso.inv_hom_id_assoc, ModuleCat.of_coe]
+    -- What remains is the degree-`n` component of `restrictionIso`. `simp` cannot rewrite it with
+    -- `isoOfComponents_hom_f`, since its source and target match the `ModuleCat.of` objects of
+    -- `toModuleIso` only by unfolding, but the lemma applies directly.
+    exact HomologicalComplex.Hom.isoOfComponents_hom_f _ _ n
   exact congrArg (fun φ ↦ φ.hom a) key
 
 /-- In degree `n`, the isomorphism `twistedMorseCochainComplexConstantIso` sends the cochain of an
