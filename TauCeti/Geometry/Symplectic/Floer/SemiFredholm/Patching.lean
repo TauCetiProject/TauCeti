@@ -59,8 +59,12 @@ that is positive on `S`.
   a chart `φ` with complex-linear derivative `a' + i b'` and a cutoff `f` with
   `f ∘ φ = ψ((s - a) / (b - a))`, the derivative of `f` at `φ ζ` is `β' (a', b') / (a'² + b'²)`, so
   the error of the cutoff at `φ ζ` is `-(β' / det dφ) η'(ζ)` for `η` read in the chart.
+* `TauCeti.SymplecticForm.lintegral_mul_norm_floerLinearizationAdjoint_fun_smul_sub_sq_le`: for such
+  a chart `φ`, injective on the neck `[a, b] × [0, 1)` with `0 < ρ ≤ det dφ` there, and a cutoff `f`
+  whose derivative vanishes off the image of the neck, the lintegral of `ρ ‖e‖²` for the error `e`
+  is at most `(M / (b - a))²` times the `L²` norm of `η` read in `φ` over the neck.
 * `integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_le`, in the namespace
-  `TauCeti.SymplecticForm`: for a `C²` cutoff `0 ≤ f ≤ 1` on `S`, `g = f` or `g = 1 - f`, and a
+  `TauCeti.SymplecticForm`: for a `C¹` cutoff `0 ≤ f ≤ 1` on `S`, `g = f` or `g = 1 - f`, and a
   bound `E` on the lintegral of `ρ ‖e‖²` for the error `e`,
   `∫ ρ ‖D_u^* (g η)‖² ≤ 2 ∫ ρ ‖D_u^* η‖² + 2 E`.
 * `TauCeti.SymplecticForm.mul_integral_mul_norm_floerLinearizationAdjoint_sq_le_of_le`: if
@@ -79,14 +83,35 @@ that is positive on `S`.
 * `TauCeti.Floer.le_mul_of_le_two_mul_add_two_mul`: the arithmetic that closes the patching of
   the adjoint at a long neck, absorbing the neck term of the cut pieces into the energy.
 
+The injectivity estimate of the adjoint along a pre-glued map is patched at a long neck for the
+energy `TauCeti.SymplecticForm.adjointEnergy` of a covector field, read in a finite family `φ` of
+end charts beyond a height `T` plus its energy on a core `K`:
+
+* `TauCeti.SymplecticForm.adjointEnergy_le_add`: the energy splits along a cutoff, given
+  integrability of the energy densities read in the end charts.
+* `TauCeti.SymplecticForm.setIntegral_norm_covectorPullback_sq_le_adjointEnergy`: the neck
+  `[a, b] × [0, 1)` read in an end chart is part of the energy.
+* `adjointEnergy_eq_setIntegral_of_forall_notMem_tsupport`, in the namespace
+  `TauCeti.SymplecticForm`: a covector field away from the core and from the other ends has the
+  energy of its pullback to one end.
+* `adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq`, in the namespace
+  `TauCeti.SymplecticForm`: an estimate along `u` is the same estimate along a map `w` that agrees
+  with `u` near the support.
+* `adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_cutoff`, in the namespace
+  `TauCeti.SymplecticForm`: for a cutoff that rises along the neck of a holomorphic chart `ψ` with
+  `ρ ≤ det dψ`, estimates for the two cut pieces with constants `C₁` and `C₀` and a long neck give
+  the estimate with constant `8 (C₀ + C₁)`.
+
 These are shared by the pair of pants
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm`), the spheres with moving input ends
-(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.SemiFredholm`) and the pair of pants
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Patching`) and the pair of pants
 capped at `0` (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Patching`); the
-bounds of the cut pieces and of the error of a neck cutoff, and the absorption of the neck term,
-are shared by the patching of the adjoint estimate along a pair of pants and a PSS plane
-pre-glued at an end
+bounds of the cut pieces and of the error of a neck cutoff, the absorption of the neck term and
+the energy are shared by the patching of the adjoint estimate along a pair of pants, the
+input-exchange family, the capped input-exchange family and a PSS plane pre-glued at an end
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Patching`,
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Adjoint`,
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Adjoint`,
 `TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Patching`).
 
 ## References
@@ -393,10 +418,87 @@ theorem floerLinearizationAdjoint_fun_smul_sub_of_comp_eq_smoothTransition (ω :
     h₁, h₂, covectorPullback_eq_add, stdComplexLineReal_eq]
   module
 
-/-- **The weighted `L²` norm of the formal adjoint on a cut piece.** Let `f` be `C²` on an open
+/-- **The error of a cutoff along the neck of a chart, integrated.** Let `ψ` be a `C²` chart which
+is injective on the neck `[a, b] × [0, 1)` and maps it into a set `S`, holomorphic there with
+Jacobian `det dψ` at least `ρ ∘ ψ > 0` for a weight `ρ`. Let `f` be differentiable on `S`, equal
+to `β((s - a) / (b - a))` read in `ψ` for the smooth transition function `β`, and with derivative
+zero on `S` off the image of the neck. Then for a `C¹` covector field `η` with support in `S`, the
+`ρ`-weighted square norm of `D^*(f η) - f D^* η` is at most `(M / (b - a))²` times the `L²` norm
+of `η` read in `ψ` (`TauCeti.Floer.covectorPullback`) over the neck, for the supremum `M` of the
+derivative of the smooth transition function.
+
+The error only lives on the image of the neck, where it is the derivative of the cutoff times `η`
+read in `ψ` (`floerLinearizationAdjoint_fun_smul_sub_of_comp_eq_smoothTransition`); one Jacobian of
+`ψ` goes into the change of variables, and `ρ ≤ det dψ` absorbs the other. -/
+theorem lintegral_mul_norm_floerLinearizationAdjoint_fun_smul_sub_sq_le (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V} {S : Set (ℝ × ℝ)}
+    (hJ : ∀ z ∈ S, ContDiffAt ℝ 1 (Function.uncurry J) (z, w z))
+    (hw : ∀ z ∈ S, ContDiffAt ℝ 1 w z) {ρ : ℝ × ℝ → ℝ} {ψ : ℝ × ℝ → ℝ × ℝ} {a b : ℝ}
+    (hab : a < b) (hψ : ContDiff ℝ 2 ψ) (hψi : InjOn ψ (Icc a b ×ˢ Ico 0 1))
+    (hψS : ∀ ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1, ψ ζ ∈ S)
+    (hψJ : ∀ ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
+    (hρ : ∀ ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1, 0 < ρ (ψ ζ))
+    (hψρ : ∀ ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1, ρ (ψ ζ) ≤ (fderiv ℝ ψ ζ).det)
+    {f : ℝ × ℝ → ℝ} (hf : ∀ z ∈ S, DifferentiableAt ℝ f z)
+    (hfψ : f ∘ ψ = fun ζ ↦ Real.smoothTransition ((ζ.1 - a) / (b - a)))
+    (hf0 : ∀ z ∈ S, z ∉ ψ '' (Icc a b ×ˢ Ico 0 1) → fderiv ℝ f z = 0)
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηS : tsupport η ⊆ S) :
+    ∫⁻ z, ENNReal.ofReal (ρ z *
+        ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z -
+          f z • ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2) ≤
+      ENNReal.ofReal (((⨆ s, deriv Real.smoothTransition s) / (b - a)) ^ 2 *
+        ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1, ‖covectorPullback ψ J w η ζ‖ ^ 2) := by
+  have hJw (z : ℝ × ℝ) (hz : z ∈ S) : DifferentiableAt ℝ (fun z ↦ J z (w z)) z :=
+    ((hJ z hz).comp₂ contDiffAt_id (hw z hz)).differentiableAt one_ne_zero
+  have hψ' : Differentiable ℝ ψ := (hψ.of_le one_le_two).differentiable one_ne_zero
+  have hψd (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1) : 0 < (fderiv ℝ ψ ζ).det :=
+    (hρ ζ hζ).trans_le (hψρ ζ hζ)
+  -- The error vanishes off the image of the neck `[a, b] × [0, 1)` under `ψ`.
+  have hsupp : Function.support (fun z ↦ ENNReal.ofReal (ρ z *
+      ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z -
+        f z • ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2)) ⊆ ψ '' (Icc a b ×ˢ Ico 0 1) := by
+    intro z hz
+    by_contra hz'
+    refine hz ?_
+    suffices h : ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z -
+        f z • ω.floerLinearizationAdjoint J Ks Kt w η z = 0 by
+      simp [h]
+    by_cases hzη : z ∈ tsupport η
+    · have hzS := hηS hzη
+      rw [floerLinearizationAdjoint_fun_smul (hf z hzS) (hη.differentiable one_ne_zero z)
+        (hJw z hzS), hf0 z hzS hz']
+      simp
+    · rw [floerLinearizationAdjoint_of_notMem_tsupport
+        (fun h ↦ hzη (tsupport_smul_subset_right _ _ h)),
+        floerLinearizationAdjoint_of_notMem_tsupport hzη, smul_zero, sub_zero]
+  -- `η` read in `ψ` is continuous, so its square norm is integrable over the neck.
+  have hη' : Continuous (covectorPullback ψ J w η) :=
+    (contDiff_covectorPullback (n := 1) hψ hJ hw hη hηS).continuous
+  have hint : IntegrableOn (fun ζ ↦ ‖covectorPullback ψ J w η ζ‖ ^ 2)
+      (Icc a b ×ˢ Ico (0 : ℝ) 1) :=
+    ((hη'.norm.pow 2).continuousOn.integrableOn_compact
+      (isCompact_Icc.prod isCompact_Icc)).mono_set (prod_mono subset_rfl Ico_subset_Icc_self)
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  rw [← setLIntegral_eq_of_support_subset hsupp,
+    lintegral_image_eq_lintegral_abs_det_fderiv_mul volume
+      (measurableSet_Icc.prod measurableSet_Ico)
+      (fun ζ _ ↦ (hψ' ζ).hasFDerivAt.hasFDerivWithinAt) hψi,
+    ← integral_const_mul, ofReal_integral_eq_lintegral_ofReal (hint.const_mul _)
+      (ae_of_all _ fun _ ↦ by positivity)]
+  refine setLIntegral_mono' (measurableSet_Icc.prod measurableSet_Ico) fun ζ hζ ↦ ?_
+  rw [← ENNReal.ofReal_mul (abs_nonneg _), abs_of_pos (hψd ζ hζ),
+    floerLinearizationAdjoint_fun_smul_sub_of_comp_eq_smoothTransition ω
+      (hψ' ζ) (hf _ (hψS ζ hζ)) hfψ (hψJ ζ hζ) (hψd ζ hζ).ne'
+      (hη.differentiable one_ne_zero _) (hJw _ (hψS ζ hζ))]
+  refine ENNReal.ofReal_le_ofReal ?_
+  exact Real.smoothTransition.mul_mul_norm_neg_inv_mul_deriv_smul_sq_le hab (hψd ζ hζ) (hψρ ζ hζ)
+    (covectorPullback ψ J w η ζ)
+
+/-- **The weighted `L²` norm of the formal adjoint on a cut piece.** Let `f` be `C¹` on an open
 set `S` with `0 ≤ f ≤ 1` there, let `g = f` or `g = 1 - f`, and let `ρ ≥ 0` be continuous on `S`.
 If the lintegral of `ρ ‖e‖²` for the error `e = D^* (f η) - f D^* η` of the cutoff is at most
-`E ≥ 0`, then a `C²` covector field `η` with compact support in `S` satisfies
+`E ≥ 0`, then a `C¹` covector field `η` with compact support in `S` satisfies
 `∫ ρ ‖D^* (g η)‖² ≤ 2 ∫ ρ ‖D^* η‖² + 2 E`. -/
 theorem integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_le
     (ω : SymplecticForm V) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
@@ -405,21 +507,21 @@ theorem integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_
     (hKs : ∀ z ∈ S, ContDiffAt ℝ 2 (Function.uncurry Ks) (z, u z))
     (hKt : ∀ z ∈ S, ContDiffAt ℝ 2 (Function.uncurry Kt) (z, u z))
     (hu : ∀ z ∈ S, ContDiffAt ℝ 1 u z) {ρ : ℝ × ℝ → ℝ} (hρc : ContinuousOn ρ S)
-    (hρ : ∀ z, 0 ≤ ρ z) {f g : ℝ × ℝ → ℝ} (hf : ContDiffOn ℝ 2 f S)
+    (hρ : ∀ z, 0 ≤ ρ z) {f g : ℝ × ℝ → ℝ} (hf : ContDiffOn ℝ 1 f S)
     (hf01 : ∀ z ∈ S, f z ∈ Icc 0 1) (hg : g = f ∨ g = fun z ↦ 1 - f z)
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 2 η) (hηc : HasCompactSupport η)
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
     (hηS : tsupport η ⊆ S) {E : ℝ} (hE0 : 0 ≤ E)
     (hE : ∫⁻ z, ENNReal.ofReal (ρ z *
         ‖ω.floerLinearizationAdjoint J Ks Kt u (fun z ↦ f z • η z) z -
           f z • ω.floerLinearizationAdjoint J Ks Kt u η z‖ ^ 2) ≤ ENNReal.ofReal E) :
     ∫ z, ρ z * ‖ω.floerLinearizationAdjoint J Ks Kt u (fun z ↦ g z • η z) z‖ ^ 2 ≤
       2 * (∫ z, ρ z * ‖ω.floerLinearizationAdjoint J Ks Kt u η z‖ ^ 2) + 2 * E := by
-  have hg2 : ContDiffOn ℝ 2 g S := by
+  have hg1 : ContDiffOn ℝ 1 g S := by
     rcases hg with rfl | rfl
     exacts [hf, contDiffOn_const.sub hf]
-  have hθ : ContDiff ℝ 2 fun z ↦ g z • η z :=
-    (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hg2 hη.contDiffOn hS hηS
-  have hfη : ContDiff ℝ 2 fun z ↦ f z • η z :=
+  have hθ : ContDiff ℝ 1 fun z ↦ g z • η z :=
+    (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hg1 hη.contDiffOn hS hηS
+  have hfη : ContDiff ℝ 1 fun z ↦ f z • η z :=
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hf hη.contDiffOn hS hηS
   -- Pointwise, the adjoint on `g η` is at most that on `η` plus the error; off the support of
   -- `η` it vanishes.
@@ -431,7 +533,7 @@ theorem integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_
     by_cases hz : z ∈ tsupport η
     · have hzS := hηS hz
       exact ω.norm_floerLinearizationAdjoint_fun_smul_le_add_of_mem_Icc
-        (hη.differentiable two_ne_zero z) (hfη.differentiable two_ne_zero z)
+        (hη.differentiable one_ne_zero z) (hfη.differentiable one_ne_zero z)
         (((hJ z hzS).comp₂ contDiffAt_id (hu z hzS)).differentiableAt one_ne_zero) (hf01 z hzS)
         hg
     · rw [floerLinearizationAdjoint_of_notMem_tsupport
@@ -440,8 +542,7 @@ theorem integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_
   have hint (θ : ℝ × ℝ → V →L[ℝ] ℝ) (hθ1 : ContDiff ℝ 1 θ) (hθη : tsupport θ ⊆ tsupport η) :=
     ω.integrable_mul_norm_floerLinearizationAdjoint_sq hS hJ hKs hKt hu hρc hθ1 hθη hηc hηS
   exact integral_le_mul_add_mul_of_lintegral_ofReal_le zero_le_two zero_le_two
-    (hint _ (hθ.of_le one_le_two) (tsupport_smul_subset_right _ _))
-    (hint _ (hη.of_le one_le_two) subset_rfl)
+    (hint _ hθ (tsupport_smul_subset_right _ _)) (hint _ hη subset_rfl)
     (fun z ↦ mul_nonneg (hρ z) (sq_nonneg _)) (fun z ↦ mul_nonneg (hρ z) (sq_nonneg _))
     (fun z ↦ (mul_le_mul_of_nonneg_left
       ((pow_le_pow_left₀ (norm_nonneg _) (hpt z) 2).trans add_sq_le) (hρ z)).trans_eq (by ring))
@@ -646,3 +747,217 @@ theorem le_mul_of_le_two_mul_add_two_mul {E F G N X C₀ C₁ M a b : ℝ} (hab 
   linarith
 
 end TauCeti.Floer
+
+namespace TauCeti.SymplecticForm
+
+open Floer
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {ι : Type*} [Fintype ι]
+
+/-! ### The energy of a covector field on a domain with cylindrical ends -/
+
+/-- The energy of a covector field `η` along `w` on a domain with finitely many cylindrical ends,
+read in a family `φ` of end charts: the `W^{1,2}` energy beyond the height `T` of `η` read in the
+chart `φ i` of each end `i` (`TauCeti.Floer.covectorPullback`), plus that of `η` on a core `K`.
+It is the left side of the semi-Fredholm estimate of the adjoint and of the injectivity estimates
+patched at a long neck. -/
+noncomputable def adjointEnergy (φ : ι → ℝ × ℝ → ℝ × ℝ) (K : Set (ℝ × ℝ))
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (w : ℝ × ℝ → V) (T : ℝ) (η : ℝ × ℝ → V →L[ℝ] ℝ) : ℝ :=
+  (∑ i, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (φ i) J w η) ζ) +
+    ∫ z in K, sobolevDensity η z
+
+/-- The defining equation of `TauCeti.SymplecticForm.adjointEnergy`: the energies of `η` beyond
+the height `T` in the end charts `φ i`, plus its energy on the core `K`. -/
+theorem adjointEnergy_def (φ : ι → ℝ × ℝ → ℝ × ℝ) (K : Set (ℝ × ℝ))
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (w : ℝ × ℝ → V) (T : ℝ) (η : ℝ × ℝ → V →L[ℝ] ℝ) :
+    adjointEnergy φ K J w T η =
+      (∑ i, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (φ i) J w η) ζ) +
+        ∫ z in K, sobolevDensity η z :=
+  (rfl)
+
+theorem adjointEnergy_nonneg (φ : ι → ℝ × ℝ → ℝ × ℝ) (K : Set (ℝ × ℝ))
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (w : ℝ × ℝ → V) (T : ℝ) (η : ℝ × ℝ → V →L[ℝ] ℝ) :
+    0 ≤ adjointEnergy φ K J w T η :=
+  add_nonneg (Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _)
+    (integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _)
+
+/-- **Splitting the energy.** Let `S` be open, `J` `C¹` along `w` and `w` `C¹` on `S`, let `φ` be
+a family of `C²` end charts, and let the core `K` be compact. Suppose that, read in each chart, the
+energy density beyond the height `T` of every `C¹` covector field with compact support in `S` is
+integrable. Then for a `C¹` function `f` on `S`, the energy of a `C¹` covector field `η` with
+compact support in `S` is at most twice the sum of the energies of `f η` and `(1 - f) η`. -/
+theorem adjointEnergy_le_add {S : Set (ℝ × ℝ)} (hS : IsOpen S) {φ : ι → ℝ × ℝ → ℝ × ℝ}
+    (hφ : ∀ i, ContDiff ℝ 2 (φ i)) {K : Set (ℝ × ℝ)} (hK : IsCompact K)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {w : ℝ × ℝ → V}
+    (hJ : ∀ z ∈ S, ContDiffAt ℝ 1 (Function.uncurry J) (z, w z))
+    (hw : ∀ z ∈ S, ContDiffAt ℝ 1 w z) {T : ℝ}
+    (hI : ∀ i ⦃θ : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 1 θ → HasCompactSupport θ → tsupport θ ⊆ S →
+      IntegrableOn (sobolevDensity (covectorPullback (φ i) J w θ)) (Ioi T ×ˢ Icc (0 : ℝ) 1))
+    {f : ℝ × ℝ → ℝ} (hf : ContDiffOn ℝ 1 f S) {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η)
+    (hηc : HasCompactSupport η) (hηS : tsupport η ⊆ S) :
+    adjointEnergy φ K J w T η ≤ 2 * adjointEnergy φ K J w T (fun z ↦ f z • η z) +
+      2 * adjointEnergy φ K J w T (fun z ↦ (1 - f z) • η z) := by
+  have hpiece {g : ℝ × ℝ → ℝ} (hg : ContDiffOn ℝ 1 g S) :
+      ContDiff ℝ 1 (fun z ↦ g z • η z) ∧ HasCompactSupport (fun z ↦ g z • η z) ∧
+        tsupport (fun z ↦ g z • η z) ⊆ S :=
+    ⟨(ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hg hη.contDiffOn hS hηS,
+      hηc.mono' ((subset_tsupport _).trans (tsupport_smul_subset_right _ _)),
+      (tsupport_smul_subset_right _ _).trans hηS⟩
+  obtain ⟨h₁, h₁c, h₁S⟩ := hpiece hf
+  obtain ⟨h₂, h₂c, h₂S⟩ := hpiece (contDiffOn_const.sub hf)
+  have hsum : η = (fun z ↦ f z • η z) + fun z ↦ (1 - f z) • η z :=
+    funext fun z ↦ by rw [Pi.add_apply]; module
+  have hpb (i : ι) : covectorPullback (φ i) J w η =
+      covectorPullback (φ i) J w (fun z ↦ f z • η z) +
+        covectorPullback (φ i) J w (fun z ↦ (1 - f z) • η z) :=
+    funext fun ζ ↦ by
+      rw [Pi.add_apply, covectorPullback_fun_smul, covectorPullback_fun_smul]; module
+  have hKi (θ : ℝ × ℝ → V →L[ℝ] ℝ) (hθ : ContDiff ℝ 1 θ) : IntegrableOn (sobolevDensity θ) K :=
+    (continuous_sobolevDensity hθ).continuousOn.integrableOn_compact hK
+  have hends : ∀ i ∈ Finset.univ, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
+      sobolevDensity (covectorPullback (φ i) J w η) ζ ≤
+      2 * (∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
+        sobolevDensity (covectorPullback (φ i) J w (fun z ↦ f z • η z)) ζ) +
+      2 * ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
+        sobolevDensity (covectorPullback (φ i) J w (fun z ↦ (1 - f z) • η z)) ζ :=
+    fun i _ ↦ hpb i ▸ setIntegral_sobolevDensity_add_le (measurableSet_Ioi.prod measurableSet_Icc)
+      (fun ζ _ ↦ (contDiff_covectorPullback (n := 1) (hφ i) hJ hw h₁ h₁S).differentiable
+        one_ne_zero ζ)
+      (hI i h₁ h₁c h₁S) (hI i h₂ h₂c h₂S)
+  have hcore := setIntegral_sobolevDensity_add_le hK.isClosed.measurableSet
+    (fun z _ ↦ h₁.differentiable one_ne_zero z) (hKi _ h₁) (hKi _ h₂)
+  rw [← hsum] at hcore
+  have := add_le_add (Finset.sum_le_sum hends) hcore
+  rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum] at this
+  simp only [adjointEnergy_def]
+  linarith
+
+/-- **The neck is part of the energy.** If the energy density of `η` read in the chart `φ i` is
+integrable beyond the height `T < a`, the square norm of `η` read in `φ i` over the neck
+`[a, b] × [0, 1)` is at most the energy of `η`. -/
+theorem setIntegral_norm_covectorPullback_sq_le_adjointEnergy {φ : ι → ℝ × ℝ → ℝ × ℝ} {i : ι}
+    (K : Set (ℝ × ℝ)) {J : ℝ × ℝ → V → V →L[ℝ] V} {w : ℝ × ℝ → V} {T a : ℝ} (hTa : T < a)
+    (b : ℝ) {η : ℝ × ℝ → V →L[ℝ] ℝ}
+    (hI : IntegrableOn (sobolevDensity (covectorPullback (φ i) J w η))
+      (Ioi T ×ˢ Icc (0 : ℝ) 1)) :
+    ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1, ‖covectorPullback (φ i) J w η ζ‖ ^ 2 ≤
+      adjointEnergy φ K J w T η := by
+  have hsub : Icc a b ×ˢ Ico (0 : ℝ) 1 ⊆ Ioi T ×ˢ Icc (0 : ℝ) 1 :=
+    prod_mono (fun _ hx ↦ hTa.trans_le hx.1) Ico_subset_Icc_self
+  calc _ ≤ ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1, sobolevDensity (covectorPullback (φ i) J w η) ζ :=
+        integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _) (hI.mono_set hsub)
+          (ae_of_all _ fun _ ↦ norm_sq_le_sobolevDensity _ _)
+    _ ≤ ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (φ i) J w η) ζ :=
+        setIntegral_mono_set hI (ae_of_all _ fun _ ↦ sobolevDensity_nonneg _ _)
+          (ae_of_all _ fun _ hx ↦ hsub hx)
+    _ ≤ adjointEnergy φ K J w T η :=
+        (Finset.single_le_sum (f := fun i ↦ ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
+          sobolevDensity (covectorPullback (φ i) J w η) ζ)
+          (fun _ _ ↦ integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _)
+          (Finset.mem_univ i)).trans
+        (le_add_of_nonneg_right (integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _))
+
+/-- **A field away from the core and the other ends only sees one end.** If a covector field `θ`
+vanishes near every point of the core `K` and, for `T ≥ 0`, its support meets no point `φ i ζ`
+with `ζ.1 > 0` of a chart `φ i` other than `φ q`, then its energy is that of its pullback to the
+chart `φ q` beyond the height `T`. -/
+theorem adjointEnergy_eq_setIntegral_of_forall_notMem_tsupport {φ : ι → ℝ × ℝ → ℝ × ℝ}
+    {K : Set (ℝ × ℝ)} (J : ℝ × ℝ → V → V →L[ℝ] V) (w : ℝ × ℝ → V) {T : ℝ} (hT : 0 ≤ T)
+    {θ : ℝ × ℝ → V →L[ℝ] ℝ} (q : ι) (hK : ∀ z ∈ K, z ∉ tsupport θ)
+    (hφ : ∀ i ≠ q, ∀ ζ : ℝ × ℝ, 0 < ζ.1 → φ i ζ ∉ tsupport θ) :
+    adjointEnergy φ K J w T θ =
+      ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (φ q) J w θ) ζ := by
+  -- On the core the field vanishes near every point.
+  have hcore : ∫ z in K, sobolevDensity θ z = 0 := by
+    refine setIntegral_eq_zero_of_forall_eq_zero fun z hz ↦ ?_
+    rw [sobolevDensity_congr_of_eventuallyEq (notMem_tsupport_iff_eventuallyEq.1 (hK z hz)),
+      sobolevDensity_zero]
+  -- On the other ends its pullback vanishes beyond the height `0`.
+  have hend (i : ι) (hi : i ≠ q) : ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
+      sobolevDensity (covectorPullback (φ i) J w θ) ζ = 0 := by
+    refine setIntegral_eq_zero_of_forall_eq_zero fun ζ hζ ↦ ?_
+    have h0 : covectorPullback (φ i) J w θ =ᶠ[nhds ζ] 0 := by
+      filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
+        (hT.trans_lt hζ.1)] with ζ' hζ'
+      exact covectorPullback_eq_zero_of_apply_eq_zero _ _ _
+        (image_eq_zero_of_notMem_tsupport (hφ i hi ζ' hζ'))
+    rw [sobolevDensity_congr_of_eventuallyEq h0, sobolevDensity_zero]
+  rw [adjointEnergy_def, hcore, add_zero,
+    Finset.sum_eq_single q (fun i _ hi ↦ hend i hi) (by simp)]
+
+variable [FiniteDimensional ℝ V]
+
+/-- **Moving an estimate to a map that agrees near the support.** If `w = u` near every point of
+the support of a covector field `θ`, an estimate of the energy of `θ` along `u` by
+`∫ ρ ‖D^*_u θ‖²` is the same estimate along `w`. -/
+theorem adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq
+    (ω : SymplecticForm V) (φ : ι → ℝ × ℝ → ℝ × ℝ) (K : Set (ℝ × ℝ))
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u w : ℝ × ℝ → V} (ρ : ℝ × ℝ → ℝ)
+    (T C : ℝ) {θ : ℝ × ℝ → V →L[ℝ] ℝ} (hwu : ∀ z ∈ tsupport θ, w =ᶠ[nhds z] u)
+    (hu : adjointEnergy φ K J u T θ ≤
+      C * ∫ z, ρ z * ‖ω.floerLinearizationAdjoint J Ks Kt u θ z‖ ^ 2) :
+    adjointEnergy φ K J w T θ ≤
+      C * ∫ z, ρ z * ‖ω.floerLinearizationAdjoint J Ks Kt w θ z‖ ^ 2 := by
+  have hpb (i : ι) : covectorPullback (φ i) J w θ = covectorPullback (φ i) J u θ :=
+    covectorPullback_congr_map_of_support _ J θ fun z hz ↦ (hwu z (subset_tsupport _ hz)).eq_of_nhds
+  rw [ω.floerLinearizationAdjoint_congr_map_of_tsupport J Ks Kt θ hwu]
+  simpa only [adjointEnergy_def, hpb] using hu
+
+/-- **Patching the estimate of the formal adjoint along a cutoff at a long neck.** Let
+`(J, K_s, K_t)` be data on an open set `S` with `J` `C¹` and `K_s`, `K_t` `C²` along a map `w` that
+is `C¹` on `S`, let `ρ ≥ 0` be continuous on `S`, let `φ` be a family of `C²` end charts in which
+the energy density beyond `T` of every `C¹` covector field with compact support in `S` is
+integrable, and let the core `K` be compact. Let the chart `ψ = φ q` of the end `q` satisfy the
+hypotheses of `lintegral_mul_norm_floerLinearizationAdjoint_fun_smul_sub_sq_le` for the weight `ρ`
+on the neck `[a, b] × [0, 1)`, together with a `C¹` cutoff `f` on `S` with values in `[0, 1]`. If
+the neck is long, `8 (C₀ + C₁) M² ≤ (b - a)²` for the supremum `M` of the derivative of the smooth
+transition function, `T < a`, and the energies of the pieces `f η` and `(1 - f) η` of a `C¹`
+covector field `η` with compact support in `S` are at most `C₁` and `C₀` times
+`∫ ρ ‖D^*_w ·‖²`, then `E(η) ≤ 8 (C₀ + C₁) ∫ ρ ‖D^*_w η‖²`. -/
+theorem adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_cutoff (ω : SymplecticForm V)
+    {S : Set (ℝ × ℝ)} (hS : IsOpen S) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    {w : ℝ × ℝ → V} (hJ : ∀ z ∈ S, ContDiffAt ℝ 1 (Function.uncurry J) (z, w z))
+    (hKs : ∀ z ∈ S, ContDiffAt ℝ 2 (Function.uncurry Ks) (z, w z))
+    (hKt : ∀ z ∈ S, ContDiffAt ℝ 2 (Function.uncurry Kt) (z, w z))
+    (hw : ∀ z ∈ S, ContDiffAt ℝ 1 w z) {ρ : ℝ × ℝ → ℝ} (hρc : ContinuousOn ρ S)
+    (hρ : ∀ z, 0 ≤ ρ z) {φ : ι → ℝ × ℝ → ℝ × ℝ} (hφ : ∀ i, ContDiff ℝ 2 (φ i))
+    {K : Set (ℝ × ℝ)} (hK : IsCompact K) {T : ℝ}
+    (hI : ∀ i ⦃θ : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 1 θ → HasCompactSupport θ → tsupport θ ⊆ S →
+      IntegrableOn (sobolevDensity (covectorPullback (φ i) J w θ)) (Ioi T ×ˢ Icc (0 : ℝ) 1))
+    {q : ι} {ψ : ℝ × ℝ → ℝ × ℝ} (hφψ : φ q = ψ) {a b C₀ C₁ : ℝ} (hTa : T < a) (hab : a < b)
+    (hC₀ : 0 ≤ C₀) (hC₁ : 0 ≤ C₁)
+    (hneck : 8 * (C₀ + C₁) * (⨆ s, deriv Real.smoothTransition s) ^ 2 ≤ (b - a) ^ 2)
+    (hψi : InjOn ψ (Icc a b ×ˢ Ico 0 1)) (hψS : ∀ ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1, ψ ζ ∈ S)
+    (hψJ : ∀ ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
+    (hψρ₀ : ∀ ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1, 0 < ρ (ψ ζ))
+    (hψρ : ∀ ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1, ρ (ψ ζ) ≤ (fderiv ℝ ψ ζ).det)
+    {f : ℝ × ℝ → ℝ} (hf : ContDiffOn ℝ 1 f S) (hf01 : ∀ z ∈ S, f z ∈ Icc 0 1)
+    (hfψ : f ∘ ψ = fun ζ ↦ Real.smoothTransition ((ζ.1 - a) / (b - a)))
+    (hf0 : ∀ z ∈ S, z ∉ ψ '' (Icc a b ×ˢ Ico 0 1) → fderiv ℝ f z = 0)
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
+    (hηS : tsupport η ⊆ S)
+    (hfar : adjointEnergy φ K J w T (fun z ↦ f z • η z) ≤
+      C₁ * ∫ z, ρ z * ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z‖ ^ 2)
+    (hnear : adjointEnergy φ K J w T (fun z ↦ (1 - f z) • η z) ≤
+      C₀ * ∫ z, ρ z * ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ (1 - f z) • η z) z‖ ^ 2) :
+    adjointEnergy φ K J w T η ≤
+      8 * (C₀ + C₁) * ∫ z, ρ z * ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2 := by
+  subst hφψ
+  -- The adjoint on each cut piece, up to the error of the cutoff on the neck.
+  have hX (g : ℝ × ℝ → ℝ) (hg : g = f ∨ g = fun z ↦ 1 - f z) :=
+    ω.integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_le hS hJ hKs hKt hw
+      hρc hρ hf hf01 hg hη hηc hηS
+      (mul_nonneg (sq_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _))
+      (ω.lintegral_mul_norm_floerLinearizationAdjoint_fun_smul_sub_sq_le hJ hw hab (hφ q) hψi hψS
+        hψJ hψρ₀ hψρ
+        (fun z hz ↦ (hf.contDiffAt (hS.mem_nhds hz)).differentiableAt one_ne_zero) hfψ hf0 hη hηS)
+  -- The neck term is part of the energy of `η`, and the long neck absorbs it.
+  exact le_mul_of_le_two_mul_add_two_mul hab hC₀ hC₁ hneck
+    (adjointEnergy_le_add hS hφ hK hJ hw hI hf hη hηc hηS)
+    (hfar.trans (mul_le_mul_of_nonneg_left (hX f (Or.inl rfl)) hC₁))
+    (hnear.trans (mul_le_mul_of_nonneg_left (hX _ (Or.inr rfl)) hC₀))
+    (setIntegral_norm_covectorPullback_sq_le_adjointEnergy K hTa b (hI q hη hηc hηS))
+    (adjointEnergy_nonneg φ K J w T η)
+
+end TauCeti.SymplecticForm

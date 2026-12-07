@@ -102,29 +102,20 @@ theorem endSign_mul_re_endCoord_endChart_inf (z : ℝ × ℝ) :
     inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm (endChart inf z))).re = -z.1 := by
   rw [re_endCoord_endChart, endSign_inf, neg_one_mul]
 
-/-- The circle at height `0` of the end `p` is the circle of radius `‖p.endScale‖` about its
-center. -/
-theorem norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter (p : Puncture) (t : ℝ) :
-    ‖Complex.equivRealProdCLM.symm (endChart p (0, t)) - p.endCenter‖ = ‖p.endScale‖ := by
-  rw [endChart_mk, ContinuousLinearEquiv.symm_apply_apply, norm_cylindricalEndLift_sub_endCenter]
-  simp [endRadius_def]
-
-/-- The circles at height `0` of the three ends lie in the disc `‖w‖ ≤ 2`. -/
-theorem norm_equivRealProdCLM_symm_endChart_zero_le (p : Puncture) (t : ℝ) :
-    ‖Complex.equivRealProdCLM.symm (endChart p (0, t))‖ ≤ 2 := by
-  calc ‖Complex.equivRealProdCLM.symm (endChart p (0, t))‖
-      ≤ ‖p.endCenter‖ + ‖Complex.equivRealProdCLM.symm (endChart p (0, t)) - p.endCenter‖ :=
-        norm_le_norm_add_norm_sub' _ _
-    _ = ‖p.endCenter‖ + ‖p.endScale‖ := by
-        rw [norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter]
-    _ ≤ 2 := by cases p <;> norm_num
-
-/-- The circles at height `0` of the three ends lie at height at most `0` on the output end. -/
-theorem fst_positiveEndCoord_inf_endChart_zero_nonpos (p : Puncture) (t : ℝ) :
-    (positiveEndCoord inf (endChart p (0, t))).1 ≤ 0 :=
-  fst_positiveEndCoord_inf_le_of_norm_le
-    (mem_thricePuncturedSphereReal_iff.1 (endChart_mem_thricePuncturedSphereReal (by simp))).1
-    (by simpa using norm_equivRealProdCLM_symm_endChart_zero_le p t)
+/-- The coordinate `-s` of the output end recentred at `c` is bounded above on every compact
+set. -/
+theorem exists_forall_fst_positiveEndCoord_inf_sub_le {c : ℝ} {K : Set (ℝ × ℝ)} (hK : IsCompact K) :
+    ∃ N, ∀ z ∈ K, (positiveEndCoord inf (z - (c, 0))).1 ≤ N := by
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
+    (f := fun z ↦ Complex.equivRealProdCLM.symm z - c)
+    (Complex.equivRealProdCLM.symm.continuous.sub continuous_const).continuousOn
+  refine ⟨|M|, fun z hz ↦ ?_⟩
+  rw [fst_positiveEndCoord, endSign_inf, neg_one_mul,
+    TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero]
+  refine neg_re_endCoord_inf_le (abs_nonneg M) ((hM z hz).trans ?_)
+  -- `M ≤ |M| ≤ 2 exp (2π|M|)`, from `exp x ≥ 1 + x`.
+  have h₁ := add_one_le_exp (2 * π * |M|)
+  nlinarith [le_abs_self M, abs_nonneg M, two_le_pi]
 
 /-- The output end, read in the positive end chart `φ'_∞` at `(s, t)`, lies in the direction
 `exp (2π i t)`. -/

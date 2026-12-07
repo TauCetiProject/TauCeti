@@ -273,4 +273,17 @@ theorem _root_.FDRep.center_le_of_character_eq_indClassFun [IsAlgClosed k] [Char
 
 end Center
 
+/-- Induction of class functions preserves the `Z`-span of characters. -/
+theorem _root_.Subgroup.indClassFun_mem_span_character {k Z G : Type*} [Field k] [CommSemiring Z]
+    [Algebra Z k] [Group G] (S : Subgroup G) [S.FiniteIndex] {f : S → k}
+    (hf : f ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k S → S → k))) :
+    S.indClassFun f ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k)) := by
+  induction hf using Submodule.span_induction with
+  | mem g hg =>
+    obtain ⟨V, rfl⟩ := hg
+    exact Submodule.subset_span ⟨indFDRep V, (S.indClassFun_ofFDRep_character V).symm⟩
+  | zero => rw [S.indClassFun_zero]; exact zero_mem _
+  | add x y _ _ hx hy => rw [S.indClassFun_add]; exact add_mem hx hy
+  | smul t x _ hx => rw [S.indClassFun_smul]; exact Submodule.smul_mem _ t hx
+
 end TauCeti

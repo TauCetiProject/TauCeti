@@ -11,7 +11,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.AddHaar
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.Mollification.Interior
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 
 /-!

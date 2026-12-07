@@ -256,6 +256,22 @@ theorem continuous_apply_frameTopology [LocallyCompactSpace E] (hcover : ∀ x, 
         ((FiberBundle.continuous_proj E (TangentSpace I)).comp continuous_snd))
   exact hϕ.clm_bundle_apply (v := fun p ↦ p.2.snd) continuous_snd
 
+/-- For a covering frame system and a locally compact model space, the endomorphisms `J p x` of a
+family `p ↦ J p` of smooth almost complex structures that is continuous for the `C^∞` topology
+vary continuously in `(p, x)`, as points of the total space of `End(TM)`. -/
+theorem continuous_totalSpace_toEndomorphism_of_continuous_frameTopology
+    [LocallyCompactSpace E] (hcover : ∀ x, ∃ i, x ∈ U i) {P : Type*} [TopologicalSpace P]
+    {J : P → SmoothAlmostComplexStructure I M} :
+    let _ := frameTopology e U hU
+    Continuous J → Continuous fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2
+        ((J q.1).toEndomorphism q.2) := by
+  let _ := ContMDiffSection.frameTopology (I := I) (n := ∞) e U hU
+  intro _ hJ
+  exact (ContMDiffSection.continuous_totalSpace_eval (I := I) (n := ∞) e U hU hcover).comp
+    (((isEmbedding_toEndomorphism_frameTopology e U hU).continuous.comp
+      (hJ.comp continuous_fst)).prodMk continuous_snd)
+
 /-- For a covering frame system, the sections of `End(TM)` squaring to `-1` form a closed set, so
 the endomorphism section is a closed embedding for the `C^∞` topology. -/
 theorem isClosedEmbedding_toEndomorphism_frameTopology (hcover : ∀ x, ∃ i, x ∈ U i) :

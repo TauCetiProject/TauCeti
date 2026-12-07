@@ -19,6 +19,7 @@ import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Fourier multipliers on `L²`
@@ -727,16 +728,6 @@ theorem norm_fourierMultiplierCLM_sq_eq_integral {ψ : E → ℂ} {m : Lp ℂ �
   · filter_upwards [coeFn_lpSMul (r := 2) m (𝓕 f), hm] with ξ h₁ h₂
     rw [h₁, Pi.smul_apply', h₂]
 
-/-- A function `S` that is almost everywhere the sum of the squared moduli of symbols is almost
-everywhere strongly measurable, as a limit of finite sums. -/
-private theorem aestronglyMeasurable_of_ae_hasSum [Countable ι] (hm : ∀ i, m i =ᵐ[volume] ψ i)
-    (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ)) :
-    AEStronglyMeasurable S volume :=
-  aestronglyMeasurable_of_tendsto_ae (SummationFilter.unconditional ι).filter
-    (f := fun s ξ ↦ ∑ i ∈ s, ‖ψ i ξ‖ ^ 2)
-    (fun s ↦ Finset.aestronglyMeasurable_fun_sum s fun i _ ↦
-      ((Lp.aestronglyMeasurable (m i)).congr (hm i)).norm.pow 2) hS
-
 omit [InnerProductSpace ℂ F] [CompleteSpace F] in
 /-- If `S ≥ 0` is almost everywhere a sum of squared moduli bounded by `C`, then
 `S ‖g ·‖²` is integrable for every `g ∈ L²`. -/
@@ -746,7 +737,8 @@ private theorem integrable_mul_norm_sq [Countable ι] (hm : ∀ i, m i =ᵐ[volu
     Integrable (fun ξ ↦ S ξ * ‖g ξ‖ ^ 2) volume := by
   have hg := (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable g)).1 (Lp.memLp g)
   refine (hg.const_mul C).mono'
-    ((aestronglyMeasurable_of_ae_hasSum hm hS).mul
+    ((aestronglyMeasurable_of_ae_hasSum
+      (fun i => ((Lp.aestronglyMeasurable (m i)).congr (hm i)).norm.pow 2) hS).mul
       ((Lp.aestronglyMeasurable g).norm.pow 2)) ?_
   filter_upwards [hS, hSC] with ξ h₁ h₂
   rw [norm_mul, Real.norm_of_nonneg (h₁.nonneg fun _ ↦ by positivity), norm_pow, norm_norm]
