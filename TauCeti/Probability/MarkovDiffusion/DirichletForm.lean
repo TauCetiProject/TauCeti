@@ -199,7 +199,7 @@ def closedDirichletForm : SemiboundedForm ℝ (Lp ℝ 2 T.μ) :=
 variable (T) in
 /-- The closed Dirichlet form is the closure `LinearPMap.friedrichsClosedForm` of the form of
 `-L`. -/
-theorem closedDirichletForm_eq :
+theorem closedDirichletForm_def :
     T.closedDirichletForm = friedrichsClosedForm T.isSymmetricBoundedBelow_neg_testGenerator :=
   (rfl)
 
@@ -255,7 +255,7 @@ theorem denseRange_toFormSpace_toL2 {α : ℝ} (hα : T.closedDirichletForm.IsAd
       T.closedDirichletForm.toFormSpace hα ⟨T.toL2 f, toL2_mem_domain_closedDirichletForm f⟩ := by
   have hα' :
       (friedrichsClosedForm T.isSymmetricBoundedBelow_neg_testGenerator).IsAdmissibleShift α :=
-    closedDirichletForm_eq T ▸ hα
+    closedDirichletForm_def T ▸ hα
   refine ((isFormCore_domain T.isSymmetricBoundedBelow_neg_testGenerator).dense_toFormSpace
     hα').mono ?_
   rintro _ ⟨x, -, rfl⟩
