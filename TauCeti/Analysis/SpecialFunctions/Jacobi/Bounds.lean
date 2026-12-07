@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Calculus.Deriv.Parity
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # The energy and exponential bounds for the Jacobi function
@@ -52,10 +53,7 @@ private theorem jacobiCoeff_nonneg {α β t : ℝ} (hα : -1 / 2 ≤ α) (hρ : 
     (ht : 0 < t) : 0 ≤ (2 * α + 1) * Real.coth t + (2 * β + 1) * Real.tanh t := by
   have hs := Real.sinh_pos_iff.mpr ht
   have hc := Real.cosh_pos t
-  have hcoth : Real.coth t = Real.cosh t / Real.sinh t := by
-    apply ofReal_injective
-    rw [ofReal_coth, coth_eq_cosh_div_sinh, ofReal_div, ofReal_cosh, ofReal_sinh]
-  rw [hcoth, Real.tanh_eq_sinh_div_cosh, mul_div_assoc', mul_div_assoc',
+  rw [Real.coth_eq_cosh_div_sinh, Real.tanh_eq_sinh_div_cosh, mul_div_assoc', mul_div_assoc',
     div_add_div _ _ hs.ne' hc.ne']
   refine div_nonneg ?_ (by positivity)
   nlinarith [Real.cosh_sq t, sq_nonneg (Real.sinh t), mul_nonneg hρ (sq_nonneg (Real.sinh t))]
