@@ -372,10 +372,8 @@ with a preimage. -/
 @[expose, simps obj]
 def pullbackFunctor : J ⥤ TopCat.{u} where
   obj j := TopCat.of {x : F.obj j × E // c.ι.app j x.1 = p x.2}
-  map {j j'} f := TopCat.ofHom
-    ⟨fun x ↦ ⟨(F.map f x.val.1, x.val.2), (c.w_apply f x.val.1).trans x.property⟩,
-      (by fun_prop : Continuous fun x : {x : F.obj j × E // c.ι.app j x.1 = p x.2} ↦
-        (F.map f x.val.1, x.val.2)).subtype_mk _⟩
+  map {j j'} f := (⟨by simp⟩ : CommSq (𝟙 E) p p (𝟙 c.pt)).pullbackMapOfCompEq
+    (h := c.ι.app j) (h' := c.ι.app j') (F.map f) (by simp)
   map_id j := by
     ext x
     · simp
@@ -401,7 +399,7 @@ def pullback : Cocone (c.pullbackFunctor p) where
   pt := E
   ι :=
     { app j := TopCat.pullbackSnd (c.ι.app j) p
-      naturality _ _ _ := (rfl) }
+      naturality _ _ _ := CommSq.pullbackMapOfCompEq_comp_pullbackSnd _ _ _ }
 
 @[simp]
 lemma pullback_ι_app (j : J) : (c.pullback p).ι.app j = TopCat.pullbackSnd (c.ι.app j) p :=
