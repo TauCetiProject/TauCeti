@@ -117,7 +117,7 @@ theorem injective_app_of_isColimit_of_forall_gt
         (FunctorToTypes.prod.snd (F := G) (G := G)).app b p)
     (y := (x₁, x₂)) h_colim (fun {c} h_chain hne t ⟨ht⟩ hc hat h_eq ↦ ?_)
     (fun m p hm hp ↦ ?_) hx
-  · have := isFiltered_of_isChain h_chain hne
+  · have := isFiltered_of_directedOn h_chain.directedOn hne
     simp only [FunctorToTypes.prod.fst_app, FunctorToTypes.prod.snd_app,
       ConcreteCategory.hom_ofHom, TypeCat.Fun.coe_mk] at h_eq
     have h_nat : π.app t.pt (G.map hat.le.hom x₁) = π.app t.pt (G.map hat.le.hom x₂) := by
@@ -154,7 +154,7 @@ theorem surjective_app_of_isColimit_of_exists_lift
   intro y
   refine K.induction_of_cocone (motive := fun b u ↦ ∃ x : G.obj b, π.app b x = u)
     (y := y) h_colim (fun {c} h_chain hne t ⟨⟨htG⟩, ⟨htK⟩⟩ hc hat ⟨x₀, hx₀⟩ ↦ ?_) h_step
-  have := isFiltered_of_isChain h_chain hne
+  have := isFiltered_of_directedOn h_chain.directedOn hne
   obtain ⟨b, x, rfl⟩ := Types.jointly_surjective_of_isColimit htG x₀
   have h_pt : (K.mapCocone t).ι.app b (π.app b x) =
       (K.mapCocone t).ι.app b (K.map (hc b).le.hom y) := by
@@ -192,7 +192,7 @@ theorem surjective_app_of_isColimit_of_exists_lift_of_preservesFilteredColimits
     (a : α) : Function.Surjective (hom (π.app a)) := by
   refine (Functor.whiskerRight π (forget C)).surjective_app_of_isColimit_of_exists_lift
     (fun {c} h_chain hne ↦ ?_) h_step a
-  have := isFiltered_of_isChain h_chain hne
+  have := isFiltered_of_directedOn h_chain.directedOn hne
   obtain ⟨m, ⟨hmG⟩, ⟨hmK⟩⟩ := h_colim h_chain hne
   exact ⟨m, ⟨isColimitOfPreserves (forget C) hmG⟩, ⟨isColimitOfPreserves (forget C) hmK⟩⟩
 
@@ -216,7 +216,7 @@ theorem injective_app_of_isColimit_of_map_eq_zero
     (a : α) : Function.Injective (π.app a) := by
   refine (Functor.whiskerRight π (forget AddCommGrpCat.{v})).injective_app_of_isColimit_of_forall_gt
     (fun {c} h_chain hne ↦ ?_) (fun m (x₁ x₂ : G.obj m) hx h_gt ↦ ?_) a
-  · have := isFiltered_of_isChain h_chain hne
+  · have := isFiltered_of_directedOn h_chain.directedOn hne
     obtain ⟨m, ⟨hm⟩⟩ := h_colim h_chain hne
     exact ⟨m, ⟨isColimitOfPreserves (forget AddCommGrpCat.{v}) hm⟩⟩
   · dsimp only [Functor.comp_obj, forget_obj]

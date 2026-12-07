@@ -21,7 +21,7 @@ cofiltered limit, each of which holds at some member of the diagram, are combine
 member.
 
 In the dual direction, a nonempty chain in a preorder is a filtered category
-(`CategoryTheory.isFiltered_of_isChain`).
+(`CategoryTheory.isFiltered_of_directedOn`).
 -/
 
 public section
@@ -65,10 +65,10 @@ end CategoryTheory.IsCofiltered
 
 namespace CategoryTheory
 
-/-- A nonempty chain in a preorder is a filtered category. -/
-theorem isFiltered_of_isChain {α : Type*} [Preorder α] {c : Set α}
-    (h_chain : IsChain (· ≤ ·) c) (hne : c.Nonempty) : IsFiltered c :=
-  have : IsDirectedOrder c := ⟨h_chain.directed⟩
+/-- A nonempty directed subset of a preorder is a filtered category. -/
+theorem isFiltered_of_directedOn {α : Type*} [Preorder α] {c : Set α}
+    (h : DirectedOn (· ≤ ·) c) (hne : c.Nonempty) : IsFiltered c :=
+  have : IsDirectedOrder c := h.isDirectedOrder
   have : Nonempty c := hne.to_subtype
   inferInstance
 
