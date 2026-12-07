@@ -11,10 +11,11 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Conjugation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Inner
+import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
-import TauCeti.MeasureTheory.Function.Lp.Complexify
+import TauCeti.MeasureTheory.Function.Lp.RCLike
 
 /-!
 # The Bessel-potential and weak-derivative scales differ at `p = 1`
@@ -70,6 +71,10 @@ namespace TauCeti
 
 /-! ### `W^{1,1}` regularity of `H^{1,1}` would make `T` bounded on `L¹` -/
 
+/-- The symbol `ξ (1 + ξ²)^{-1/2}` of `T`, read as a complex function on the line. -/
+private abbrev besselDerivSymbol : ℝ → ℂ :=
+  fun ξ ↦ ((inner ℝ ξ (1 : ℝ) * (1 + ‖ξ‖ ^ 2) ^ (-1 / 2 : ℝ) : ℝ) : ℂ)
+
 /-- The hypothesis that every real function of `H^{1,1}(ℝ)` is the value of an element of
 `W^{1,1}(ℝ)`, under which this file derives a contradiction. -/
 private abbrev HOneOneSubsetWOneOne : Prop :=
@@ -83,9 +88,7 @@ its distributional derivative `2πi T g`. -/
 private theorem exists_fourierMultiplierCLM_ofReal_eq (h : HOneOneSubsetWOneOne)
     (g : Lp ℝ 1 (volume : Measure ℝ)) :
     ∃ v : Lp ℂ 1 (volume : Measure ℝ),
-      fourierMultiplierCLM ℂ
-        (fun ξ : ℝ ↦ ((inner ℝ ξ (1 : ℝ) * (1 + ‖ξ‖ ^ 2) ^ (-1 / 2 : ℝ) : ℝ) : ℂ))
-        (Complex.ofRealCLM.compLp g : 𝓢'(ℝ, ℂ)) = v := by
+      fourierMultiplierCLM ℂ besselDerivSymbol (Complex.ofRealCLM.compLp g : 𝓢'(ℝ, ℂ)) = v := by
   set G := Complex.ofRealCLM.compLp g
   -- `J^{-1} G` is an `L¹` function, real because `J^{-1}` commutes with conjugation.
   obtain ⟨v, hv, -, -⟩ := exists_besselPotential_neg_eq_and_norm_le_norm one_pos G
@@ -125,16 +128,14 @@ private theorem exists_fourierMultiplierCLM_ofReal_eq (h : HOneOneSubsetWOneOne)
 private theorem exists_fourierMultiplierCLM_eq (h : HOneOneSubsetWOneOne)
     (g : Lp ℂ 1 (volume : Measure ℝ)) :
     ∃ v : Lp ℂ 1 (volume : Measure ℝ),
-      fourierMultiplierCLM ℂ
-        (fun ξ : ℝ ↦ ((inner ℝ ξ (1 : ℝ) * (1 + ‖ξ‖ ^ 2) ^ (-1 / 2 : ℝ) : ℝ) : ℂ))
-        (g : 𝓢'(ℝ, ℂ)) = v := by
+      fourierMultiplierCLM ℂ besselDerivSymbol (g : 𝓢'(ℝ, ℂ)) = v := by
   obtain ⟨v₁, hv₁⟩ := exists_fourierMultiplierCLM_ofReal_eq h (Complex.reCLM.compLp g)
   obtain ⟨v₂, hv₂⟩ := exists_fourierMultiplierCLM_ofReal_eq h (Complex.imCLM.compLp g)
   have hg : (g : 𝓢'(ℝ, ℂ)) =
       (Complex.ofRealCLM.compLp (Complex.reCLM.compLp g) : 𝓢'(ℝ, ℂ)) +
         Complex.I • (Complex.ofRealCLM.compLp (Complex.imCLM.compLp g) : 𝓢'(ℝ, ℂ)) := by
-    rw [← Lp.toTemperedDistribution_smul, ← Lp.toTemperedDistribution_add,
-      Lp.ofRealCLM_compLp_reCLM_add_I_smul]
+    rw [← Lp.toTemperedDistribution_smul, ← Lp.toTemperedDistribution_add]
+    exact congrArg _ (Lp.ofRealCLM_compLp_reCLM_add_I_smul_ofRealCLM_compLp_imCLM g).symm
   exact ⟨v₁ + Complex.I • v₂, by
     rw [hg, map_add, map_smul, hv₁, hv₂, Lp.toTemperedDistribution_add,
       Lp.toTemperedDistribution_smul]⟩
@@ -143,18 +144,15 @@ private theorem exists_fourierMultiplierCLM_eq (h : HOneOneSubsetWOneOne)
 `ξ (1 + ξ²)^{-1/2}` is bounded in the `L¹` norm: by the closed graph theorem, `T` is bounded on
 `H^{0,1} = L¹`, and on `L¹ ∩ L²` it agrees with the `L²` multiplier. -/
 private theorem exists_eLpNorm_one_fourierMultiplierCLM_le (h : HOneOneSubsetWOneOne)
-    (hσ : MemLp
-      (fun ξ : ℝ ↦ ((inner ℝ ξ (1 : ℝ) * (1 + ‖ξ‖ ^ 2) ^ (-1 / 2 : ℝ) : ℝ) : ℂ)) ∞ volume) :
+    (hσ : MemLp besselDerivSymbol ∞ volume) :
     ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure ℝ),
       eLpNorm (Lp.fourierMultiplierCLM ℂ (hσ.toLp _) f) 1 volume ≤ C * eLpNorm f 1 volume := by
-  have hA : ∀ u : H^{0, 1}(ℝ, ℂ), MemSobolev 0 1 (fourierMultiplierCLM ℂ
-      (fun ξ : ℝ ↦ ((inner ℝ ξ (1 : ℝ) * (1 + ‖ξ‖ ^ 2) ^ (-1 / 2 : ℝ) : ℝ) : ℂ)) u.toDistr) := by
+  have hA : ∀ u : H^{0, 1}(ℝ, ℂ),
+      MemSobolev 0 1 (fourierMultiplierCLM ℂ besselDerivSymbol u.toDistr) := by
     intro u
     rw [← BesselPotentialSpace.toTemperedDistribution_toLp_zero u]
     exact memSobolev_zero_iff.2 (exists_fourierMultiplierCLM_eq h u.toLp)
-  set A := BesselPotentialSpace.mapCLM
-    (fourierMultiplierCLM ℂ
-      (fun ξ : ℝ ↦ ((inner ℝ ξ (1 : ℝ) * (1 + ‖ξ‖ ^ 2) ^ (-1 / 2 : ℝ) : ℝ) : ℂ))) hA
+  set A := BesselPotentialSpace.mapCLM (fourierMultiplierCLM ℂ besselDerivSymbol) hA
   refine ⟨‖A‖₊ + 1, fun f ↦ ?_⟩
   by_cases hf : MemLp f 1 volume
   swap
@@ -168,19 +166,18 @@ private theorem exists_eLpNorm_one_fourierMultiplierCLM_le (h : HOneOneSubsetWOn
     refine Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 ?_
     rw [← Lp.fourierMultiplierCLM_toTemperedDistribution_eq (F := ℂ) (hg := by fun_prop)
         (hg' := hσ) (f := f),
-      BesselPotentialSpace.toTemperedDistribution_toLp_zero, BesselPotentialSpace.toDistr_mapCLM,
-      BesselPotentialSpace.toDistr_ofLp, neg_zero, besselPotential_zero,
-      ContinuousLinearMap.id_apply,
-      Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 hf.coeFn_toLp]
-  rw [eLpNorm_congr_ae hTf, ← Lp.eNorm_def, ← ofReal_norm, BesselPotentialSpace.norm_toLp_eq]
-  calc ENNReal.ofReal ‖A ug‖ ≤ ENNReal.ofReal (‖A‖ * ‖ug‖) :=
-        ENNReal.ofReal_le_ofReal (A.le_opNorm ug)
-    _ ≤ (‖A‖₊ + 1 : ℝ≥0) * eLpNorm f 1 volume := by
-        rw [← BesselPotentialSpace.norm_toLp_eq, BesselPotentialSpace.toLp_ofLp, Lp.norm_def,
-          eLpNorm_congr_ae hf.coeFn_toLp, ENNReal.ofReal_mul (norm_nonneg _),
-          ENNReal.ofReal_toReal hf.eLpNorm_ne_top, ofReal_norm]
+      BesselPotentialSpace.toTemperedDistribution_toLp_zero]
+    simp [A, ug, g, Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 hf.coeFn_toLp]
+  -- The `L¹` norms of `A ug` and `ug` are those of `T f` and `f`.
+  have hTnorm : eLpNorm (Lp.fourierMultiplierCLM ℂ (hσ.toLp _) f) 1 volume = ‖A ug‖ₑ := by
+    rw [eLpNorm_congr_ae hTf, ← Lp.eNorm_def, BesselPotentialSpace.enorm_toLp_eq]
+  have hnorm : ‖ug‖ₑ = eLpNorm f 1 volume := by
+    rw [← BesselPotentialSpace.enorm_toLp_eq, BesselPotentialSpace.toLp_ofLp, Lp.eNorm_def,
+      eLpNorm_congr_ae hf.coeFn_toLp]
+  rw [hTnorm, ← hnorm]
+  calc ‖A ug‖ₑ ≤ ‖A‖ₑ * ‖ug‖ₑ := A.le_opENorm ug
+    _ ≤ (‖A‖₊ + 1 : ℝ≥0) * ‖ug‖ₑ := by
         gcongr
-        rw [eNorm_eq_nnNorm]
         exact_mod_cast le_self_add
 
 /-! ### `H^{1,1}(ℝ)` is not contained in `W^{1,1}(ℝ)` -/
@@ -195,14 +192,14 @@ theorem exists_memSobolev_one_one_and_not_exists_wkp_value_eq :
       MemSobolev 1 1 (Lp.toTemperedDistribution (Complex.ofRealCLM.compLp u)) ∧
         ¬ ∃ w : Wkp volume ⊤ 1 1, (Wkp.value 1 w : ℝ → ℝ) =ᵐ[volume] u := by
   by_contra! h
-  have hσ : MemLp
-      (fun ξ : ℝ ↦ ((inner ℝ ξ (1 : ℝ) * (1 + ‖ξ‖ ^ 2) ^ (-1 / 2 : ℝ) : ℝ) : ℂ)) ∞ volume :=
+  have hσ : MemLp besselDerivSymbol ∞ volume :=
     (memLp_top_inner_mul_one_add_norm_sq_rpow_neg_half (1 : ℝ) volume).ofReal
   refine not_exists_eLpNorm_one_fourierMultiplierCLM_le_of_tendsto_sign (F := ℂ)
     hσ.coeFn_toLp (c := fun n ↦ (n : ℝ) + 1) (fun n ↦ by positivity) (ae_of_all _ fun ξ ↦ ?_)
     (exists_eLpNorm_one_fourierMultiplierCLM_le h hσ)
   -- The dilated symbols `c ξ (1 + c² ξ²)^{-1/2}` tend to `sign ξ` as `c → ∞`.
-  simpa only [one_mul, Function.comp_def] using (Complex.continuous_ofReal.tendsto _).comp
+  simpa only [besselDerivSymbol, one_mul, Function.comp_def] using
+    (Complex.continuous_ofReal.tendsto _).comp
     (tendsto_inner_smul_mul_one_add_norm_sq_rpow_neg_half_sign
       (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop) 1 ξ)
 

@@ -32,8 +32,7 @@ as the Riesz–Thorin theorem, be applied to real ones.
   `‖f + i g‖₂² = ‖f‖₂² + ‖g‖₂²` for real `f, g`.
 
 Reading a real function as a complex one preserves every `Lᵖ` norm
-(`TauCeti.eLpNorm_ofRealCLM_comp`), and a scalar complex `Lᵖ` function is its real part plus `i`
-times its imaginary part (`MeasureTheory.Lp.ofRealCLM_compLp_reCLM_add_I_smul`).
+(`TauCeti.eLpNorm_ofRealCLM_comp`).
 -/
 
 public section
@@ -55,26 +54,6 @@ theorem eLpNorm_ofRealCLM_comp {α : Type*} [MeasurableSpace α] {μ : Measure �
     (.of_forall fun x => norm_ofRealCLM (g x))
 
 end TauCeti
-
-namespace MeasureTheory.Lp
-
-/-- A complex `Lᵖ` function is its real part plus `i` times its imaginary part. -/
-theorem ofRealCLM_compLp_reCLM_add_I_smul {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
-    {p : ℝ≥0∞} (g : Lp ℂ p μ) :
-    Complex.ofRealCLM.compLp (Complex.reCLM.compLp g) +
-      Complex.I • Complex.ofRealCLM.compLp (Complex.imCLM.compLp g) = g := by
-  refine Lp.ext ?_
-  filter_upwards [Lp.coeFn_add (Complex.ofRealCLM.compLp (Complex.reCLM.compLp g))
-      (Complex.I • Complex.ofRealCLM.compLp (Complex.imCLM.compLp g)),
-    Lp.coeFn_smul Complex.I (Complex.ofRealCLM.compLp (Complex.imCLM.compLp g)),
-    Complex.ofRealCLM.coeFn_compLp (Complex.reCLM.compLp g),
-    Complex.ofRealCLM.coeFn_compLp (Complex.imCLM.compLp g), Complex.reCLM.coeFn_compLp g,
-    Complex.imCLM.coeFn_compLp g] with x h₁ h₂ h₃ h₄ h₅ h₆
-  simp only [h₁, h₂, h₃, h₄, h₅, h₆, Pi.add_apply, Pi.smul_apply, Complex.ofRealCLM_apply,
-    Complex.reCLM_apply, Complex.imCLM_apply, smul_eq_mul, mul_comm Complex.I,
-    Complex.re_add_im]
-
-end MeasureTheory.Lp
 
 namespace ContinuousLinearMap
 

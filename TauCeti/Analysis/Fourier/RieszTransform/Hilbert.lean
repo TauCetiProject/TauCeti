@@ -254,10 +254,10 @@ theorem not_exists_eLpNorm_one_fourierMultiplierCLM_le_of_tendsto_sign [Nontrivi
     (m₀ := Complex.I • rieszSymbolLp (1 : ℝ)) hψ hc (by
       filter_upwards [hlim, Lp.coeFn_smul Complex.I (rieszSymbolLp (1 : ℝ)),
         coeFn_rieszSymbolLp (1 : ℝ)] with ξ h₁ h₂ h₃
-      have hs : Complex.I * -Complex.I * ((1 * Real.sign ξ : ℝ) : ℂ) = Real.sign ξ := by
-        push_cast
-        linear_combination (-(Real.sign ξ : ℂ)) * Complex.I_sq
-      rwa [h₂, Pi.smul_apply, h₃, rieszSymbol_real, smul_eq_mul, ← mul_assoc, hs]) hC f
+      simp only [h₂, h₃, Pi.smul_apply, rieszSymbol_real, smul_eq_mul]
+      convert h₁ using 2
+      push_cast
+      linear_combination (-(Real.sign ξ : ℂ)) * Complex.I_sq) hC f
   -- `‖i g‖₁ = ‖g‖₁`.
   simpa [Lp.fourierMultiplierCLM_smul, ← rieszTransform_def,
     eLpNorm_congr_ae (Lp.coeFn_smul _ _), eLpNorm_const_smul, eNorm_eq_nnNorm] using h
