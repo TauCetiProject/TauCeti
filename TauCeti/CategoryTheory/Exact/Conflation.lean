@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.FunctorEquivalence
 public import TauCeti.CategoryTheory.Exact.Functor
+import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 
 /-!
 # The category of conflations
@@ -21,6 +23,9 @@ The construction deliberately reuses Mathlib's category of short complexes. In p
 composition, identities, the preadditive structure, component functors, and the componentwise
 criterion for isomorphisms are inherited rather than duplicated.
 
+A short complex `F₁ ⟶ F₂ ⟶ F₃` of functors which is a conflation at every object is a functor to
+the category of conflations, and every functor to conflations arises in this way.
+
 Conflation-exact functors induce functors between conflation categories. Naturally isomorphic
 conflation-exact functors induce naturally isomorphic functors, and passage to the opposite
 conflation class gives the expected equivalence on conflations.
@@ -33,6 +38,9 @@ conflation class gives the expected equivalence on conflations.
   isomorphisms of conflations from their three components.
 * `TauCeti.ConflationClass.ConflationCategory.isIso_iff`: a map of conflations is an isomorphism
   exactly when all three components are isomorphisms.
+* `TauCeti.ConflationClass.ConflationCategory.lift`: the functor to conflations given by a short
+  complex of functors which is a conflation at every object, with `lift_comp_π₁` and its siblings
+  recovering the three functors and `lift_eta` showing that every functor to conflations is one.
 * `TauCeti.ConflationClass.ConflationCategory.map`: the functor induced by a functor preserving
   conflations, with `TauCeti.ExactStructure.ConflationCategory.map` as its exact-structure
   specialization.
@@ -575,6 +583,66 @@ theorem mapNatIso_inv_app_hom_τ₃ (F G : Functor C D)
   (conj_eqToHom_iff_heq _ _ (map_obj_obj_X₃ G hG S) (map_obj_obj_X₃ F hF S)).2 HEq.rfl
 
 end Functor
+
+section Lift
+
+variable {B : Type*} [Category* B]
+
+/-- A short complex `F₁ ⟶ F₂ ⟶ F₃` of functors which is a conflation at every object, as a
+functor to the category of conflations. Its composites with `π₁`, `π₂` and `π₃` are `F₁`, `F₂`
+and `F₃` (`lift_comp_π₁` and its siblings). -/
+@[expose] def lift (S : ShortComplex (B ⥤ C))
+    (hS : ∀ X, E.Conflation (S.map ((evaluation B C).obj X))) : B ⥤ E.ConflationCategory :=
+  ObjectProperty.lift _ ((ShortComplex.functorEquivalence B C).functor.obj S) hS
+
+variable (S : ShortComplex (B ⥤ C)) (hS : ∀ X, E.Conflation (S.map ((evaluation B C).obj X)))
+
+@[simp]
+theorem lift_obj_obj (X : B) : ((lift S hS).obj X).obj = S.map ((evaluation B C).obj X) :=
+  (rfl)
+
+@[simp]
+theorem lift_map_hom {X Y : B} (f : X ⟶ Y) :
+    ((lift S hS).map f).hom = S.mapNatTrans ((evaluation B C).map f) :=
+  (rfl)
+
+/-- The subobject functor recovers the first functor of the short complex. -/
+theorem lift_comp_π₁ : lift S hS ⋙ π₁ E = S.X₁ :=
+  (rfl)
+
+/-- The total object functor recovers the middle functor of the short complex. -/
+theorem lift_comp_π₂ : lift S hS ⋙ π₂ E = S.X₂ :=
+  (rfl)
+
+/-- The quotient functor recovers the last functor of the short complex. -/
+theorem lift_comp_π₃ : lift S hS ⋙ π₃ E = S.X₃ :=
+  (rfl)
+
+/-- The functor to conflations given by a short complex of functors with an additive middle
+term is additive. -/
+instance lift_additive [Preadditive B] [S.X₂.Additive] : (lift S hS).Additive :=
+  -- The first and last terms are additive too: `S.f` is a pointwise monomorphism into, and `S.g`
+  -- a pointwise epimorphism out of, the additive middle term.
+  have (Y : B) : Mono (S.f.app Y) := (E.isKernelCokernelPair _ (hS Y)).mono_f
+  have : S.X₁.Additive := Functor.additive_of_mono S.f
+  have (X : B) : Epi (S.g.app X) := (E.isKernelCokernelPair _ (hS X)).epi_g
+  have : S.X₃.Additive := Functor.additive_of_epi_app S.g
+  have : ((ShortComplex.functorEquivalence B C).functor.obj S).Additive :=
+    ⟨fun {_ _ _ _} => by ext <;> simp⟩
+  inferInstanceAs
+    (ObjectProperty.lift _ ((ShortComplex.functorEquivalence B C).functor.obj S) hS).Additive
+
+/-- Every functor to the category of conflations is the lift of the short complex of its three
+component functors, which is a conflation at every object. -/
+theorem lift_eta (F : B ⥤ E.ConflationCategory) :
+    lift (.mk (Functor.whiskerLeft F (π₁Toπ₂ E)) (Functor.whiskerLeft F (π₂Toπ₃ E))
+      (by ext; simp))
+      (fun X ↦ (F.obj X).property) = F :=
+  -- Both functors send an object to `F.obj X` and a morphism to `F.map f`, up to eta-expansion of
+  -- short complexes and of their morphisms.
+  (rfl)
+
+end Lift
 
 end ConflationCategory
 

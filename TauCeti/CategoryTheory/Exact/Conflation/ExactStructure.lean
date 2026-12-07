@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.ShortComplex.FunctorEquivalence
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 public import TauCeti.CategoryTheory.Exact.Conflation
 public import TauCeti.CategoryTheory.Exact.Product
@@ -41,8 +40,6 @@ zero, the category of conflations is not balanced, so it is not abelian.
 
 * `TauCeti.ExactStructure.conflationCategory`: the exact structure on the category of
   conflations.
-* `TauCeti.ConflationClass.ConflationCategory.lift`: the functor to conflations given by a short
-  complex of functors which is a conflation at every object.
 * `TauCeti.ExactStructure.ConflationCategory.biprodShortComplexFunctor`: the split-sequence
   functor `C × C ⥤ E.ConflationCategory`.
 
@@ -61,9 +58,8 @@ zero, the category of conflations is not balanced, so it is not abelian.
   complexes preserves and reflects conflations.
 * `TauCeti.ExactStructure.isConflationExact_conflationCategory_iff`: a functor to conflations is
   exact exactly when its subobject and quotient components are, with
-  `TauCeti.ExactStructure.ConflationCategory.isConflationExact_lift` for the functor given by a
-  short complex of functors; every functor to conflations is such a lift
-  (`TauCeti.ConflationClass.ConflationCategory.lift_eta`).
+  `TauCeti.ExactStructure.ConflationCategory.isConflationExact_lift` for the functor
+  `TauCeti.ConflationClass.ConflationCategory.lift` given by a short complex of functors.
 * `TauCeti.ExactStructure.ConflationCategory.isConflationExact_biprodShortComplexFunctor`,
   `TauCeti.ExactStructure.ConflationCategory.biprodShortComplexFunctor_comp_prod'` and
   `TauCeti.ExactStructure.ConflationCategory.biprodShortComplexFunctorCompπ₂Iso`: the
@@ -75,11 +71,10 @@ zero, the category of conflations is not balanced, so it is not abelian.
 
 ## Implementation notes
 
-`lift` and `biprodShortComplexFunctor` are `@[expose]`d so that the conflation they assign to an
-object is definitionally the expected short complex. Without that, the components of their
-values on morphisms could not be stated with the expected types. For the same reason
-`biprodShortComplexFunctorCompπ₂Iso` is `@[expose]`d, so that `simps!` can state its two
-components.
+`biprodShortComplexFunctor` is `@[expose]`d, like `TauCeti.ConflationClass.ConflationCategory.lift`,
+so that the conflation it assigns to an object is definitionally the expected short complex.
+Without that, the components of its values on morphisms could not be stated with the expected
+types.
 
 ## References
 
@@ -99,66 +94,6 @@ open CategoryTheory CategoryTheory.Limits ConflationClass.ConflationCategory
 universe v v' u u'
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
-
-namespace ConflationClass.ConflationCategory
-
-variable {E : ConflationClass C} {B : Type u'} [Category.{v'} B]
-
-/-- A short complex `F₁ ⟶ F₂ ⟶ F₃` of functors which is a conflation at every object, as a
-functor to the category of conflations. Its composites with `π₁`, `π₂` and `π₃` are `F₁`, `F₂`
-and `F₃` (`lift_comp_π₁` and its siblings). -/
-@[expose] def lift (S : ShortComplex (B ⥤ C))
-    (hS : ∀ X, E.Conflation (S.map ((evaluation B C).obj X))) : B ⥤ E.ConflationCategory :=
-  ObjectProperty.lift _ ((ShortComplex.functorEquivalence B C).functor.obj S) hS
-
-variable (S : ShortComplex (B ⥤ C)) (hS : ∀ X, E.Conflation (S.map ((evaluation B C).obj X)))
-
-@[simp]
-theorem lift_obj_obj (X : B) : ((lift S hS).obj X).obj = S.map ((evaluation B C).obj X) :=
-  (rfl)
-
-@[simp]
-theorem lift_map_hom {X Y : B} (f : X ⟶ Y) :
-    ((lift S hS).map f).hom = S.mapNatTrans ((evaluation B C).map f) :=
-  (rfl)
-
-/-- The subobject functor recovers the first functor of the short complex. -/
-theorem lift_comp_π₁ : lift S hS ⋙ π₁ E = S.X₁ :=
-  (rfl)
-
-/-- The total object functor recovers the middle functor of the short complex. -/
-theorem lift_comp_π₂ : lift S hS ⋙ π₂ E = S.X₂ :=
-  (rfl)
-
-/-- The quotient functor recovers the last functor of the short complex. -/
-theorem lift_comp_π₃ : lift S hS ⋙ π₃ E = S.X₃ :=
-  (rfl)
-
-/-- The functor to conflations given by a short complex of functors with an additive middle
-term is additive. -/
-instance lift_additive [Preadditive B] [S.X₂.Additive] : (lift S hS).Additive :=
-  -- The first and last terms are additive too: `S.f` is a pointwise monomorphism into, and `S.g`
-  -- a pointwise epimorphism out of, the additive middle term.
-  have (Y : B) : Mono (S.f.app Y) := (E.isKernelCokernelPair _ (hS Y)).mono_f
-  have : S.X₁.Additive := Functor.additive_of_mono S.f
-  have (X : B) : Epi (S.g.app X) := (E.isKernelCokernelPair _ (hS X)).epi_g
-  have : S.X₃.Additive := Functor.additive_of_epi_app S.g
-  have : ((ShortComplex.functorEquivalence B C).functor.obj S).Additive :=
-    ⟨fun {_ _ _ _} => by ext <;> simp⟩
-  inferInstanceAs
-    (ObjectProperty.lift _ ((ShortComplex.functorEquivalence B C).functor.obj S) hS).Additive
-
-/-- Every functor to the category of conflations is the lift of the short complex of its three
-component functors, which is a conflation at every object. -/
-theorem lift_eta (F : B ⥤ E.ConflationCategory) :
-    lift (.mk (Functor.whiskerLeft F (π₁Toπ₂ E)) (Functor.whiskerLeft F (π₂Toπ₃ E))
-      (by ext; simp))
-      (fun X ↦ (F.obj X).property) = F :=
-  -- Both functors send an object to `F.obj X` and a morphism to `F.map f`, up to eta-expansion of
-  -- short complexes and of their morphisms.
-  (rfl)
-
-end ConflationClass.ConflationCategory
 
 namespace ExactStructure
 
@@ -357,12 +292,25 @@ theorem biprodShortComplexFunctor_comp_prod' :
 /-- The total object of the split sequence is the biproduct: the composite of the split-sequence
 functor with the total object functor, which is the pointwise biproduct of the two projections
 `C × C ⥤ C` (`lift_comp_π₂`), is isomorphic to their biproduct in the functor category. -/
-@[expose, simps!]
 noncomputable def biprodShortComplexFunctorCompπ₂Iso :
     biprodShortComplexFunctor E ⋙ π₂ E.toConflationClass ≅
       CategoryTheory.Prod.fst C C ⊞ CategoryTheory.Prod.snd C C :=
   biprod.uniqueUpToIso _ _
     (pointwiseBinaryBicone.isBilimit (CategoryTheory.Prod.fst C C) (CategoryTheory.Prod.snd C C))
+
+@[simp]
+theorem biprodShortComplexFunctorCompπ₂Iso_hom :
+    (biprodShortComplexFunctorCompπ₂Iso E).hom =
+      biprod.lift (pointwiseBinaryBicone (CategoryTheory.Prod.fst C C)
+        (CategoryTheory.Prod.snd C C)).fst (pointwiseBinaryBicone _ _).snd :=
+  (rfl)
+
+@[simp]
+theorem biprodShortComplexFunctorCompπ₂Iso_inv :
+    (biprodShortComplexFunctorCompπ₂Iso E).inv =
+      biprod.desc (pointwiseBinaryBicone (CategoryTheory.Prod.fst C C)
+        (CategoryTheory.Prod.snd C C)).inl (pointwiseBinaryBicone _ _).inr :=
+  (rfl)
 
 end ConflationCategory
 
