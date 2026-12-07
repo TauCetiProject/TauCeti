@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Regular.Defs
 public import Mathlib.LinearAlgebra.BilinearMap
+import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.Tactic.NoncommRing
 
 /-!
