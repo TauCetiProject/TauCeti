@@ -433,7 +433,6 @@ theorem chern_chernEquivInt_symm_pos (hker : c.ker ≤ ω.ker) (hc : c ≠ 0) :
     AddMonoidHom.apply_ofInjective_symm] using h
 
 /-- The positive generator has the minimal Chern number as its first Chern number. -/
-@[simp]
 theorem chern_chernEquivInt_symm_one (hker : c.ker ≤ ω.ker) (hc : c ≠ 0) :
     chern ω c ((chernEquivInt hker hc).symm 1) = minChernNumber ω c := by
   refine Int.dvd_antisymm (chern_chernEquivInt_symm_pos hker hc).le (Int.natCast_nonneg _)
@@ -444,6 +443,7 @@ theorem chern_chernEquivInt_symm_one (hker : c.ker ≤ ω.ker) (hc : c ≠ 0) :
   exact dvd_mul_left _ _
 
 /-- The Chern number in integer coordinates is the exponent times the minimal Chern number. -/
+@[simp]
 theorem chern_chernEquivInt_symm (hker : c.ker ≤ ω.ker) (hc : c ≠ 0) (k : ℤ) :
     chern ω c ((chernEquivInt hker hc).symm k) = k * minChernNumber ω c := by
   rw [← chern_chernEquivInt_symm_one hker hc]
