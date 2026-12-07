@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Contact.Gray.Distribution
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Opens
+import TauCeti.Geometry.Contact.Gray.Stationary
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.MFDeriv
@@ -33,6 +34,15 @@ On a compact manifold the flow is a global isotopy of diffeomorphisms
 carrying `ξ_s` onto `ξ_t` (`TauCeti.IsContactDistributionFamily.map_mfderiv_grayDiffeomorph`,
 `TauCeti.IsContactDistributionFamily.exists_diffeomorph_map_mfderiv_eq`).
 
+At a fixed point `x` the differential of Gray's partial isotopy preserves `ξ_s x`, and so acts on
+the contact line `T_x M ⧸ ξ_s x`. If near `x` the hyperplanes are, at all times, the kernels of one
+local defining family whose value at `x` does not move, this action is the identity
+(`TauCeti.IsContactDistributionFamily.mkQ_mfderiv_grayPartialDiffeomorph`): on that open set the
+Gray vector field is the one of the family, whose flow pulls the family back exactly at `x`
+(`TauCeti.SmoothForm.apply_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq`). This
+is how relative Gray stability fixes the contact line along the set where two contact structures
+agree to first order.
+
 The proof is local in time and space. Near a time `u₀` and a point `y₀`, the contact structures
 are the kernels of a local defining family `α_t` on an open set `U`, contact for the times of an
 interval `T` around `u₀`. On `U` the Gray vector field is that of `α_t`, so Gray's equation
@@ -57,6 +67,8 @@ local statement along a whole trajectory, by connectedness of its interval of ti
   vector field carries `ξ_s` to `ξ_t`.
 * `TauCeti.IsContactDistributionFamily.exists_partialDiffeomorph_map_mfderiv_eq`: relative Gray
   stability near a set of points with stationary contact hyperplanes.
+* `TauCeti.IsContactDistributionFamily.mkQ_mfderiv_grayPartialDiffeomorph`: Gray's partial isotopy
+  induces the identity on the contact line at a point where a local defining family does not move.
 * `TauCeti.IsContactDistributionFamily.map_mfderiv_grayDiffeomorph`,
   `TauCeti.IsContactDistributionFamily.exists_diffeomorph_map_mfderiv_eq`: Gray's stability
   theorem for contact structures on a compact manifold.
@@ -254,6 +266,50 @@ theorem grayPartialDiffeomorph_apply_eq_self {x : M} (hx : ∀ u, ξ u x = ξ 0 
   exact timeDependentFlowOf_eq_self_of_forall_eq_zero
     (hξ.contMDiff_distributionGrayVectorField.of_le (by simp))
     (hξ.distributionGrayVectorField_eq_zero_of_forall_eq hx) s t
+
+/-- **Gray's partial isotopy induces the identity on the contact line where a defining family does
+not move.** Let `α` be a local defining family of `ξ` near every time, on an open set `U ∋ x`, whose
+value at `x` does not depend on the time. Then Gray's partial isotopy from `s` to `t`, which fixes
+`x`, has a differential at `x` inducing the identity on the contact line `T_x M ⧸ ξ_s x`: it
+preserves the value of `α_s` at `x`. -/
+theorem mkQ_mfderiv_grayPartialDiffeomorph {U : Opens M} {x : M} (hxU : x ∈ U)
+    {α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × U) ℝ 1} (hα : ∀ t, IsLocalContactFormFamily ξ U α t)
+    (hx : ∀ u, (SmoothForm.mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val
+        ⟨x, hxU⟩ =
+      (SmoothForm.mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val ⟨x, hxU⟩)
+    (s t : ℝ) (v : TangentSpace I x) :
+    (ξ s x).mkQ (mfderiv I I (hξ.grayPartialDiffeomorph s t) x v) = (ξ s x).mkQ v := by
+  set y : U := ⟨x, hxU⟩
+  have hc (u : ℝ) := (hα u).isContactForm
+  -- On `U`, the Gray vector field of `ξ` is the Gray vector field of `α`, at all times.
+  have hZ : (fun u (z : U) ↦ distributionGrayVectorField ξ u z) = α.grayVectorField :=
+    funext fun u ↦ funext fun z ↦ ((hα u).grayVectorField_eq_distributionGrayVectorField z).symm
+  -- The flow of the Gray vector field of `α` is defined at `y` from `s` up to `t`.
+  have hdom : ((s, t), y) ∈ timeDependentFlowDomain (I := I) (M := U)
+      (fun u (z : U) ↦ distributionGrayVectorField ξ u z) := by
+    rw [hZ]
+    exact (SmoothForm.mem_grayPartialDiffeomorph_source_iff hc).1
+      (SmoothForm.mem_grayPartialDiffeomorph_source hc
+        (SmoothForm.kerDistribution_eq_of_forall_apply_eq hx) s t)
+  -- So the differential at `x` of the flow on `M` is that of the flow of `α` on `U`, which
+  -- preserves the value of `α_0` at `x`.
+  have hd : mfderiv I I (timeDependentFlowOf (distributionGrayVectorField ξ) s t) x v =
+      mfderiv I I (timeDependentFlowOf α.grayVectorField s t) y v := by
+    have h := mfderiv_timeDependentFlowOf_restrict_opens_apply
+      (hξ.contMDiff_distributionGrayVectorField.of_le (by simp)) hdom v
+    rwa [hZ] at h
+  have hpres :=
+    SmoothForm.apply_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq hc hx s t v
+  refine (Submodule.Quotient.eq (ξ s x)).2 (((hα s).mem_kerDistribution_iff (z := y)).1
+    (SmoothForm.mem_kerDistribution.2 ?_))
+  rw [coe_grayPartialDiffeomorph, hx s, hd]
+  -- A one-form is linear in its argument. The tangent spaces of `U` at `y` and of `M` at `x` are
+  -- both the model space `E`, which is how `hpres`, stated in `U`, closes the goal in `M`.
+  have hlin (f : E [⋀^Fin 1]→L[ℝ] ℝ) (a b : E) : f ![a - b] = f ![a] - f ![b] := by
+    simpa only [ContinuousAlternatingMap.ofSubsingleton_symm_apply_apply,
+      Matrix.vec_single_eq_const] using
+      ((ContinuousAlternatingMap.ofSubsingleton ℝ E ℝ (0 : Fin 1)).symm f).map_sub a b
+  exact (hlin _ _ _).trans (sub_eq_zero.2 hpres)
 
 /-- **Relative Gray stability for contact structures.** Let `ξ_t` be a smooth family of contact
 structures on a boundaryless manifold, and let `K` be a set of points at each of which the contact
