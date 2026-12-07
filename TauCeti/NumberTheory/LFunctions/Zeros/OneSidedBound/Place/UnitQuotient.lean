@@ -59,6 +59,8 @@ theorem prod_hostEmbedding_eq_norm (x : P.hostField s) :
   rw [Fintype.prod_equiv e.symm.toEquiv (fun v ↦ P.hostEmbedding s v x)
     (fun g ↦ (P.hostField s).val (g x)) fun v ↦ P.hostEmbedding_apply s v x, ← map_prod,
     ← Algebra.norm_eq_prod_automorphisms]
+  -- the inclusion into `ℂ` of `algebraMap K E (N x)` is, by definition of the tower of
+  -- intermediate fields `K ≤ E ≤ ℂ`, the inclusion of `N x : K`
   rfl
 
 /-- `q₁(s)` is divisible by `4` and is not a prime power, since `1680 = 2⁴ · 3 · 5 · 7` divides
@@ -78,7 +80,6 @@ theorem exists_unit_prod_hostEmbedding_eq_one_and_div_complexConj_eq {y : P.host
   obtain ⟨u, hu, hquot⟩ := IsCMField.exists_unit_norm_eq_one_and_div_complexConj_eq
     (P.irreducible_cyclotomic_baseField s) h4 hpow (P.pow_q₁_eq_one_of_isOfFinOrder s hy)
   refine ⟨u, ?_, hquot⟩
-  rw [prod_hostEmbedding_eq_norm, hu]
-  rfl
+  rw [prod_hostEmbedding_eq_norm, hu, OneMemClass.coe_one]
 
 end TauCeti.OneSidedBound.Parameters
