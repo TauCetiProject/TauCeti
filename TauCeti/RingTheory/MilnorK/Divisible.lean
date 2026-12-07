@@ -43,8 +43,9 @@ unity.
 
 More elementarily, a product `{bᵐ} y` is `m ({b} y)`. So if every element of a set `S` of units
 is an `m`-th power, the subgroup `S · K_nᴹ(R)` spanned by the products `{a} y` with `a ∈ S` lies
-in `m K_{n+1}ᴹ(R)`. Applied to the principal units of a henselian discretely valued field, this
-gives the rigidity of its Milnor K-groups modulo `m`.
+in `m K_{n+1}ᴹ(R)`. When `m` is invertible in the residue field of a henselian discretely valued
+field, its principal units are `m`-th powers, and this gives the rigidity of its Milnor K-groups
+modulo `m`.
 
 ## Main results
 

@@ -9,13 +9,14 @@ public import Mathlib.LinearAlgebra.FreeModule.ModN
 import TauCeti.Algebra.Group.Prod
 
 /-!
-# Coordinates and product equivalences for `G / nG`
+# Coordinates, maps and product equivalences for `G / nG`
 
 For a `ℤ`-basis `b` of a free `ℤ`-module `G` and `n ≠ 0`, Mathlib's `ModN.basis b` is the basis of
 `ModN G n = G / nG` over `ℤ / n` formed by the classes of the vectors of `b`. This file records
 that the coordinates of the class of `v` in this basis are the coordinates of `v` in `b`, reduced
 modulo `n`, and shows that `ModN · n` commutes `ZMod n`-linearly with binary and arbitrary indexed
-products of additive commutative groups.
+products of additive commutative groups. An additive homomorphism `f : G →+ H` induces a
+`ZMod n`-linear map `ModN G n → ModN H n`.
 
 ## Main definitions and statements
 
@@ -25,6 +26,8 @@ products of additive commutative groups.
   `G ⧸ (nsmulAddMonoidHom n).range`.
 * `ModN.prodLinearEquiv`: `ModN (G × H) n ≃ₗ[ZMod n] ModN G n × ModN H n`.
 * `ModN.piLinearEquiv`: `ModN (∀ i, G i) n ≃ₗ[ZMod n] ∀ i, ModN (G i) n`.
+* `ModN.map`, `ModN.map_mkQ`: the `ZMod n`-linear map `G / nG → H / nH` induced by `f : G →+ H`,
+  sending the class of `x` to the class of `f x`.
 -/
 
 @[expose] public section
@@ -154,6 +157,20 @@ theorem piLinearEquiv_symm_mkQ {ι : Type*} (G : ι → Type*) [∀ i, AddCommGr
     (x : ∀ i, G i) :
     (piLinearEquiv G n).symm (fun i ↦ mkQ n (x i)) = mkQ n x := by
   rw [LinearEquiv.symm_apply_eq, piLinearEquiv_mkQ]
+
+/-- The `ZMod n`-linear map `G / nG → H / nH` induced by an additive homomorphism `f : G →+ H`
+(`ModN.map_mkQ`), given by the universal property `ModN.liftEquiv'`. -/
+noncomputable def map {G H : Type*} [AddCommGroup G] [AddCommGroup H] (f : G →+ H) (n : ℕ) :
+    ModN G n →ₗ[ZMod n] ModN H n :=
+  ModN.liftEquiv'.symm ⟨(mkQ n).comp f, fun _ ↦ ZModModule.char_nsmul_eq_zero n _⟩
+
+/-- `ModN.map f n` sends the class of `x` to the class of `f x`. -/
+@[simp]
+theorem map_mkQ {G H : Type*} [AddCommGroup G] [AddCommGroup H] (f : G →+ H) (n : ℕ) (x : G) :
+    map f n (mkQ n x) = mkQ n (f x) :=
+  -- Mathlib has no computation lemma for `ModN.liftEquiv'`: its inverse is a
+  -- `QuotientAddGroup.lift`, which computes on classes by definition.
+  (rfl)
 
 end ModN
 
