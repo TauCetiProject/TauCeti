@@ -182,7 +182,7 @@ end Ring
 /-- A monotone family of a.e. equivalence classes indexed by a countable preorder
 has pointwise monotone representatives almost everywhere. -/
 theorem ae_monotone_coeFn {ι α β : Type*} [Preorder ι] [Countable ι]
-    [MeasurableSpace α] [TopologicalSpace β] [Preorder β] [OrderClosedTopology β]
+    [MeasurableSpace α] [TopologicalSpace β] [Preorder β]
     {μ : Measure α} {f : ι → α →ₘ[μ] β} (hf : Monotone f) :
     ∀ᵐ x ∂μ, Monotone fun i ↦ f i x := by
   simp only [Monotone, ae_all_iff]
