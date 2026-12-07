@@ -119,7 +119,8 @@ theorem besselY_one_half_eq_neg_besselJ (z : ℂ) : besselY (1 / 2) z = -besselJ
   have hs : sin ((1 / 2 : ℂ) * π) = 1 := by rw [one_div_mul_eq_div, sin_pi_div_two]
   have hn : ∀ n : ℤ, (1 / 2 : ℂ) ≠ n := fun n h => TauCeti.ne_intCast_of_mem_Ioo_zero_one
     (δ := (1 / 2 : ℝ)) ⟨by norm_num, by norm_num⟩ n (by simpa using congrArg re h)
-  rw [besselY_eq_div_sin (not_exists.mpr fun n h => hn n h.symm), hc, hs]
+  rw [besselY_eq_div_sin (mem_integerComplement_iff.mpr (not_exists.mpr fun n h => hn n h.symm)),
+    hc, hs]
   ring
 
 /-- At every complex argument, `Y_{−1/2}(z) = J_{1/2}(z)`: in the quotient DLMF 10.2.3,
@@ -132,7 +133,8 @@ theorem besselY_neg_one_half_eq_besselJ (z : ℂ) : besselY (-(1 / 2)) z = besse
   have hn : ∀ n : ℤ, -(1 / 2 : ℂ) ≠ n := fun n h => TauCeti.ne_intCast_of_mem_Ioo_zero_one
     (δ := (1 / 2 : ℝ)) ⟨by norm_num, by norm_num⟩ (-n)
     (by simpa using congrArg (fun w => -re w) h)
-  rw [besselY_eq_div_sin (not_exists.mpr fun n h => hn n h.symm), hc, hs, neg_neg]
+  rw [besselY_eq_div_sin (mem_integerComplement_iff.mpr (not_exists.mpr fun n h => hn n h.symm)),
+    hc, hs, neg_neg]
   ring
 
 /-- Off the negative real axis, `Y_{1/2}(z) = −(2/(πz))^{1/2} cos z`, with the principal power
