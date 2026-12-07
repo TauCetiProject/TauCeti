@@ -19,8 +19,8 @@ The modulus of continuity of a map `f` between pseudometric spaces is
 `ω(f, δ) = sup {dist (f x) (f y) | dist x y ≤ δ}`, a real number for a continuous map on a compact
 space. It measures uniform continuity quantitatively, and is the scale in which the rates of
 polynomial approximation (Jackson's theorem, the rate of the Bernstein polynomials) are stated.
-On a convex domain of a real normed space it grows at most linearly:
-`ω(f, l δ) ≤ (1 + l) ω(f, δ)` for `l ≥ 0`.
+For a continuous map on a compact convex subset of a real normed space it grows at most
+linearly: `ω(f, l δ) ≤ (1 + l) ω(f, δ)` for `l ≥ 0`.
 
 The file also bounds the oscillation of a bounded function in terms of a pair `δ`, `η` as in
 the definition of uniform continuity. Let `g` be a function from a pseudometric space to a
@@ -40,7 +40,7 @@ The weighted variant bounds `‖c • g a - g b‖` for a real scalar `|c| ≤ H
 * `TauCeti.dist_le_modulusOfContinuity`, `TauCeti.modulusOfContinuity_le_iff`: its defining
   property for a continuous map on a compact space.
 * `TauCeti.modulusOfContinuity_natCast_mul_le`, `TauCeti.modulusOfContinuity_mul_le`: the bounds
-  `ω(f, m δ) ≤ m ω(f, δ)` and `ω(f, l δ) ≤ (1 + l) ω(f, δ)` on a convex domain.
+  `ω(f, m δ) ≤ m ω(f, δ)` and `ω(f, l δ) ≤ (1 + l) ω(f, δ)` on a compact convex domain.
 * `TauCeti.norm_sub_le_add_mul_min_dist_div`: the oscillation bound from a uniform-continuity
   pair `δ`, `η`.
 * `TauCeti.norm_smul_sub_le_add_mul_min_dist_div`: its weighted variant.
@@ -154,7 +154,7 @@ theorem modulusOfContinuity_mono [CompactSpace X] (f : C(X, Y)) :
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E}
 
-/-- On a convex domain, `ω(f, m δ) ≤ m ω(f, δ)` for every natural number `m`: a segment of
+/-- On a compact convex domain, `ω(f, m δ) ≤ m ω(f, δ)` for every natural number `m`: a segment of
 length at most `m δ` splits into `m` segments of length at most `δ`. -/
 theorem modulusOfContinuity_natCast_mul_le (hs : Convex ℝ s) [CompactSpace s] (f : C(s, Y))
     (m : ℕ) (δ : ℝ) : modulusOfContinuity f (m * δ) ≤ m * modulusOfContinuity f δ := by
@@ -173,13 +173,12 @@ theorem modulusOfContinuity_natCast_mul_le (hs : Convex ℝ s) [CompactSpace s] 
   have hp0 : p 0 = x := by ext; simp [p]
   have hpm : p m = y := by ext; simp [p, hm'.ne']
   have hstep (k : ℕ) (hk : k < m) : dist (p k) (p (k + 1)) ≤ δ := by
-    have hk1 : ((k : ℝ) + 1) / m ≤ 1 := (div_le_one hm').2 (by exact_mod_cast hk)
-    have hk0 : (k : ℝ) / m ≤ 1 := (div_le_div_of_nonneg_right (by linarith) hm'.le).trans hk1
-    have hd : dist ((k : ℝ) / m) ((k + 1) / m) = (m : ℝ)⁻¹ := by
-      rw [dist_comm, Real.dist_eq, ← sub_div, add_sub_cancel_left, abs_of_pos (by positivity),
-        one_div]
-    rw [Subtype.dist_eq, dist_lineMap_lineMap, Nat.cast_add_one, min_eq_left hk0,
-      min_eq_left hk1, hd, inv_mul_le_iff₀ hm', ← Subtype.dist_eq]
+    have hk0 : (k : ℝ) / m ≤ 1 := (div_le_one hm').2 (by exact_mod_cast hk.le)
+    have hk1 : ((k + 1 : ℕ) : ℝ) / m ≤ 1 := (div_le_one hm').2 (by exact_mod_cast hk)
+    rw [Subtype.dist_eq, dist_lineMap_lineMap, min_eq_left hk0, min_eq_left hk1]
+    -- Consecutive parameters are `1 / m` apart, and `dist x y ≤ m δ`.
+    simp [Real.dist_eq, ← sub_div, abs_div, abs_of_pos hm']
+    field_simp
     exact hxy
   calc dist (f x) (f y) = dist (f (p 0)) (f (p m)) := by rw [hp0, hpm]
     _ ≤ ∑ k ∈ Finset.range m, dist (f (p k)) (f (p (k + 1))) :=
@@ -189,7 +188,7 @@ theorem modulusOfContinuity_natCast_mul_le (hs : Convex ℝ s) [CompactSpace s] 
         dist_le_modulusOfContinuity f (hstep k (Finset.mem_range.1 hk))
     _ = m * modulusOfContinuity f δ := by simp
 
-/-- On a convex domain, `ω(f, l δ) ≤ (1 + l) ω(f, δ)` for every `l ≥ 0`. -/
+/-- On a compact convex domain, `ω(f, l δ) ≤ (1 + l) ω(f, δ)` for every `l ≥ 0`. -/
 theorem modulusOfContinuity_mul_le (hs : Convex ℝ s) [CompactSpace s] (f : C(s, Y)) {l : ℝ}
     (hl : 0 ≤ l) (δ : ℝ) : modulusOfContinuity f (l * δ) ≤ (1 + l) * modulusOfContinuity f δ := by
   have hω := modulusOfContinuity_nonneg f δ
