@@ -224,6 +224,33 @@ theorem wittVectorAddCommGrpSheafTruncate_hom_app_apply (n : ℕ) (U : X.Opens)
     (X.wittVectorAddCommGrpSheafTruncate p n).hom.app (op U) x = WittVector.truncate n x :=
   (rfl)
 
+/-- The truncation `WₙO_X → WₙO_X` of sheaves of abelian groups is the identity. -/
+@[simp]
+theorem truncatedWittVectorAddCommGrpSheafTruncate_refl (n : ℕ) :
+    X.truncatedWittVectorAddCommGrpSheafTruncate p (le_refl n) = 𝟙 _ := by
+  ext ⟨U⟩ x
+  exact TruncatedWittVector.ext fun i ↦ TruncatedWittVector.coeff_truncate (le_refl n) i x
+
+/-- The truncations `WₗO_X → WₘO_X → WₙO_X` of sheaves of abelian groups compose to the
+truncation `WₗO_X → WₙO_X`. -/
+@[reassoc (attr := simp)]
+theorem truncatedWittVectorAddCommGrpSheafTruncate_comp {l m n : ℕ} (h₁ : m ≤ l) (h₂ : n ≤ m) :
+    X.truncatedWittVectorAddCommGrpSheafTruncate p h₁ ≫
+        X.truncatedWittVectorAddCommGrpSheafTruncate p h₂ =
+      X.truncatedWittVectorAddCommGrpSheafTruncate p (h₂.trans h₁) := by
+  ext ⟨U⟩ x
+  exact TruncatedWittVector.truncate_truncate h₂ h₁ x
+
+/-- The truncations `WO_X → WₘO_X → WₙO_X` of sheaves of abelian groups compose to the truncation
+`WO_X → WₙO_X`. -/
+@[reassoc (attr := simp)]
+theorem wittVectorAddCommGrpSheafTruncate_truncatedWittVectorAddCommGrpSheafTruncate {m n : ℕ}
+    (h : n ≤ m) :
+    X.wittVectorAddCommGrpSheafTruncate p m ≫ X.truncatedWittVectorAddCommGrpSheafTruncate p h =
+      X.wittVectorAddCommGrpSheafTruncate p n := by
+  ext ⟨U⟩ x
+  exact TruncatedWittVector.truncate_wittVector_truncate h x
+
 /-! ### `WO_X` as the limit of the `WₙO_X`
 
 For `𝒪 = O_X`, the tower `CategoryTheory.Sheaf.truncatedWittVectorTower p X.sheaf` and the cone

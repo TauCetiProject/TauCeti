@@ -23,9 +23,9 @@ For `k = 1` the first is the sequence `0 → WₙI → W_{n+1}I → W₁I → 0`
 sections of `I` over an affine open as its sections (through the zeroth Witt coordinate,
 `IdealSheafData.mem_range_truncatedWittIdealSheafι_app_iff_forall_coeff_mem`). For `n = 1` it is
 `0 → W₁I → W_{1+k}I → W_kI → 0`, presenting `W_{1+k}I` as an extension of `W_kI` by a copy of
-`I`. These sequences are how properties of the coherent sheaf `I`, such as the vanishing or
-finiteness of its cohomology, pass by induction on `n` to the Witt ideal sheaves `WₙI`. For the
-unit ideal sheaf, `WₙI = WₙO_X` and `WI = WO_X`
+`I`. These sequences are how properties of the quasi-coherent ideal sheaf `I`, such as the
+vanishing or finiteness of its cohomology, pass by induction on `n` to the Witt ideal sheaves
+`WₙI`. For the unit ideal sheaf, `WₙI = WₙO_X` and `WI = WO_X`
 (`IdealSheafData.isIso_truncatedWittIdealSheafι_top`, `IdealSheafData.isIso_wittIdealSheafι_top`),
 and up to these isomorphisms the sequences are `0 → WₙO_X → W_{n+k}O_X → W_kO_X → 0` and
 `0 → WO_X → WO_X → W_kO_X → 0`.
@@ -46,9 +46,6 @@ with `y ∈ Wₙ(J)` (`TruncatedWittVector.mem_ideal_inf_ker_truncate_iff`, and
 * `AlgebraicGeometry.Scheme.IdealSheafData.truncatedWittIdealSheafIterateVerschiebung`,
   `AlgebraicGeometry.Scheme.IdealSheafData.wittIdealSheafIterateVerschiebung`: the restrictions
   `V^k : WₙI → W_{n+k}I` and `V^k : WI → WI`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.truncatedWittIdealSheafTruncate`,
-  `AlgebraicGeometry.Scheme.IdealSheafData.wittIdealSheafTruncate`: the truncations `WₘI → WₙI`
-  and `WI → WₙI`.
 
 ## Main results
 
@@ -56,11 +53,6 @@ with `y ∈ Wₙ(J)` (`TruncatedWittVector.mem_ideal_inf_ker_truncate_iff`, and
   the sequence `0 → WₙI → W_{n+k}I → W_kI → 0` is short exact.
 * `AlgebraicGeometry.Scheme.IdealSheafData.shortExact_wittIdealSheafIterateVerschiebung`: the
   sequence `0 → WI → WI → W_kI → 0` is short exact.
-* `AlgebraicGeometry.Scheme.IdealSheafData.truncatedWittIdealSheafTruncate_hom_app_surjective`,
-  `AlgebraicGeometry.Scheme.IdealSheafData.wittIdealSheafTruncate_hom_app_surjective`: the
-  truncations `WₘI → WₙI` and `WI → WₙI` are surjective on the sections over every open, so the
-  tower `(WₙI)ₙ` has surjective transition maps on every open, the input of the criterion for the
-  vanishing of the higher derived limits of a tower of sheaves.
 
 ## References
 
@@ -105,9 +97,7 @@ noncomputable def wittVectorSheafIterateVerschiebung (k : ℕ) :
     X.wittVectorAddCommGrpSheaf p ⟶ X.wittVectorAddCommGrpSheaf p :=
   ObjectProperty.homMk
     { app U := AddCommGrpCat.ofHom
-        { toFun := (WittVector.verschiebung (p := p) (R := Γ(X, U.unop)))^[k]
-          map_zero' := iterate_map_zero _ k
-          map_add' := iterate_map_add _ k }
+        ((show AddMonoid.End (WittVector p Γ(X, U.unop)) from WittVector.verschiebung) ^ k)
       naturality U V i := by
         ext x
         exact ((Function.Semiconj.iterate_right (fun y ↦ WittVector.map_verschiebung _ y)
@@ -140,7 +130,8 @@ theorem truncatedWittVectorSheafIterateVerschiebung_truncatedWittVectorAddCommGr
       RingHom.ker (TruncatedWittVector.truncate (p := p) (R := Γ(X, U)) (Nat.le_add_left k n)) := by
     rw [← SetLike.mem_coe, TruncatedWittVector.ker_truncate_eq_range_iterateVerschiebung]
     exact ⟨x, rfl⟩
-  exact (X.truncatedWittVectorAddCommGrpSheafTruncate_hom_app_apply p _ U _).trans hx
+  exact (X.truncatedWittVectorAddCommGrpSheafTruncate_hom_app_apply p _ U _).trans
+    (RingHom.mem_ker.1 hx)
 
 /-- Truncating `V^k x ∈ WO_X` to its first `k` Witt coordinates gives zero. -/
 @[reassoc (attr := simp)]
@@ -151,13 +142,13 @@ theorem wittVectorSheafIterateVerschiebung_wittVectorAddCommGrpSheafTruncate (k 
       RingHom.ker (WittVector.truncate k) :=
     (WittVector.mem_ker_truncate _ _).2 fun _ hi ↦
       WittVector.iterate_verschiebung_coeff_eq_zero _ hi
-  exact (X.wittVectorAddCommGrpSheafTruncate_hom_app_apply p k U _).trans hx
+  exact (X.wittVectorAddCommGrpSheafTruncate_hom_app_apply p k U _).trans (RingHom.mem_ker.1 hx)
 
 namespace IdealSheafData
 
 variable {X} (I : X.IdealSheafData)
 
-/-! ### Verschiebung and truncation on Witt ideal sheaves -/
+/-! ### Verschiebung on Witt ideal sheaves -/
 
 /-- The iterated Verschiebung `V^k : WₙI → W_{n+k}I` of Witt ideal sheaves: `V^k` carries Witt
 vectors with coordinates in `I` to Witt vectors with coordinates in `I`. -/
@@ -189,41 +180,6 @@ theorem truncatedWittIdealSheafι_app_truncatedWittIdealSheafIterateVerschiebung
   congr(($(I.truncatedWittIdealSheafIterateVerschiebung_truncatedWittIdealSheafι p n k)).hom.app
     (op U) x)
 
-/-- The truncation `WₘI → WₙI` of Witt ideal sheaves for `n ≤ m`: truncating keeps the Witt
-coordinates in `I`. -/
-noncomputable def truncatedWittIdealSheafTruncate {m n : ℕ} (h : n ≤ m) :
-    I.truncatedWittIdealSheaf p m ⟶ I.truncatedWittIdealSheaf p n :=
-  (KernelFork.IsLimit.lift' (I.isLimitTruncatedWittIdealSheafKernelFork p n)
-    (I.truncatedWittIdealSheafι p m ≫ X.truncatedWittVectorAddCommGrpSheafTruncate p h) <|
-    (I.comp_truncatedWittVectorSheafRestrict_eq_zero_iff p n _).2 fun U _ ⟨x, hx⟩ ↦ by
-      subst hx
-      -- the truncation of sheaves does not unfold, so its value on sections is rewritten by its
-      -- `_hom_app_apply` lemma before the ring-level statement applies
-      refine (I.mem_range_truncatedWittIdealSheafι_app_iff p n U _).2 <|
-        (congrArg (· ∈ TruncatedWittVector.ideal p n (RingHom.ker (I.subschemeι.app U).hom))
-          (X.truncatedWittVectorAddCommGrpSheafTruncate_hom_app_apply p h U
-            ((I.truncatedWittIdealSheafι p m).hom.app (op U) x))).mpr ?_
-      exact (TruncatedWittVector.map_truncate_ideal h _).le <| Ideal.mem_map_of_mem _ <|
-        (I.mem_range_truncatedWittIdealSheafι_app_iff p m U _).1 ⟨x, rfl⟩).val
-
-@[reassoc (attr := simp)]
-theorem truncatedWittIdealSheafTruncate_truncatedWittIdealSheafι {m n : ℕ} (h : n ≤ m) :
-    I.truncatedWittIdealSheafTruncate p h ≫ I.truncatedWittIdealSheafι p n =
-      I.truncatedWittIdealSheafι p m ≫ X.truncatedWittVectorAddCommGrpSheafTruncate p h :=
-  (KernelFork.IsLimit.lift' _ _ _).property
-
-/-- Over every open, the truncation `WₘI → WₙI` is the truncation of the underlying Witt
-vectors. -/
-@[simp]
-theorem truncatedWittIdealSheafι_app_truncatedWittIdealSheafTruncate_app {m n : ℕ} (h : n ≤ m)
-    (U : X.Opens) (x : (I.truncatedWittIdealSheaf p m).obj.obj (op U)) :
-    (I.truncatedWittIdealSheafι p n).hom.app (op U)
-        ((I.truncatedWittIdealSheafTruncate p h).hom.app (op U) x) =
-      TruncatedWittVector.truncate (p := p) (R := Γ(X, U)) h
-        ((I.truncatedWittIdealSheafι p m).hom.app (op U) x) :=
-  congr(($(I.truncatedWittIdealSheafTruncate_truncatedWittIdealSheafι p h)).hom.app (op U) x).trans
-    (X.truncatedWittVectorAddCommGrpSheafTruncate_hom_app_apply p h U _)
-
 /-- The iterated Verschiebung `V^k : WI → WI` of Witt ideal sheaves: `V^k` carries Witt vectors
 with coordinates in `I` to Witt vectors with coordinates in `I`. -/
 noncomputable def wittIdealSheafIterateVerschiebung (k : ℕ) :
@@ -253,40 +209,6 @@ theorem wittIdealSheafι_app_wittIdealSheafIterateVerschiebung_app (k : ℕ) (U 
         ((I.wittIdealSheafι p).hom.app (op U) x) :=
   congr(($(I.wittIdealSheafIterateVerschiebung_wittIdealSheafι p k)).hom.app (op U) x)
 
-/-- The truncation `WI → WₙI` of Witt ideal sheaves: truncating keeps the Witt coordinates
-in `I`. -/
-noncomputable def wittIdealSheafTruncate (n : ℕ) :
-    I.wittIdealSheaf p ⟶ I.truncatedWittIdealSheaf p n :=
-  (KernelFork.IsLimit.lift' (I.isLimitTruncatedWittIdealSheafKernelFork p n)
-    (I.wittIdealSheafι p ≫ X.wittVectorAddCommGrpSheafTruncate p n) <|
-    (I.comp_truncatedWittVectorSheafRestrict_eq_zero_iff p n _).2 fun U _ ⟨x, hx⟩ ↦ by
-      subst hx
-      -- the truncation of sheaves does not unfold, so its value on sections is rewritten by its
-      -- `_hom_app_apply` lemma before the ring-level statement applies
-      refine (I.mem_range_truncatedWittIdealSheafι_app_iff p n U _).2 <|
-        (congrArg (· ∈ TruncatedWittVector.ideal p n (RingHom.ker (I.subschemeι.app U).hom))
-          (X.wittVectorAddCommGrpSheafTruncate_hom_app_apply p n U
-            ((I.wittIdealSheafι p).hom.app (op U) x))).mpr ?_
-      exact (TruncatedWittVector.map_wittVector_truncate_ideal n _).le <| Ideal.mem_map_of_mem _ <|
-        (I.mem_range_wittIdealSheafι_app_iff p U _).1 ⟨x, rfl⟩).val
-
-@[reassoc (attr := simp)]
-theorem wittIdealSheafTruncate_truncatedWittIdealSheafι (n : ℕ) :
-    I.wittIdealSheafTruncate p n ≫ I.truncatedWittIdealSheafι p n =
-      I.wittIdealSheafι p ≫ X.wittVectorAddCommGrpSheafTruncate p n :=
-  (KernelFork.IsLimit.lift' _ _ _).property
-
-/-- Over every open, the truncation `WI → WₙI` is the truncation of the underlying Witt
-vectors. -/
-@[simp]
-theorem truncatedWittIdealSheafι_app_wittIdealSheafTruncate_app (n : ℕ) (U : X.Opens)
-    (x : (I.wittIdealSheaf p).obj.obj (op U)) :
-    (I.truncatedWittIdealSheafι p n).hom.app (op U)
-        ((I.wittIdealSheafTruncate p n).hom.app (op U) x) =
-      WittVector.truncate (p := p) (R := Γ(X, U)) n ((I.wittIdealSheafι p).hom.app (op U) x) :=
-  congr(($(I.wittIdealSheafTruncate_truncatedWittIdealSheafι p n)).hom.app (op U) x).trans
-    (X.wittVectorAddCommGrpSheafTruncate_hom_app_apply p n U _)
-
 /-- The iterated Verschiebung `V^k : WₙI → W_{n+k}I` is a monomorphism. -/
 instance (n k : ℕ) : Mono (I.truncatedWittIdealSheafIterateVerschiebung p n k) :=
   mono_of_mono_fac (I.truncatedWittIdealSheafIterateVerschiebung_truncatedWittIdealSheafι p n k)
@@ -314,45 +236,6 @@ theorem wittIdealSheafIterateVerschiebung_wittIdealSheafTruncate (k : ℕ) :
     wittIdealSheafTruncate_truncatedWittIdealSheafι,
     wittIdealSheafIterateVerschiebung_wittIdealSheafι_assoc,
     wittVectorSheafIterateVerschiebung_wittVectorAddCommGrpSheafTruncate, comp_zero, zero_comp]
-
-/-! ### Surjectivity of the truncations -/
-
-/-- Over every open, the truncation `WₘI → WₙI` of Witt ideal sheaves is surjective on sections:
-a Witt vector of length `n` with coordinates in `I` extends by zeros. -/
-theorem truncatedWittIdealSheafTruncate_hom_app_surjective {m n : ℕ} (h : n ≤ m) (U : X.Opens) :
-    Function.Surjective ((I.truncatedWittIdealSheafTruncate p h).hom.app (op U)) := by
-  intro y
-  have hy := (TruncatedWittVector.map_truncate_ideal h _).ge
-    ((I.mem_range_truncatedWittIdealSheafι_app_iff p n U _).1 ⟨y, rfl⟩)
-  obtain ⟨z, hz, hzy⟩ :=
-    (Ideal.mem_map_iff_of_surjective _ (TruncatedWittVector.truncate_surjective h)).1 hy
-  obtain ⟨x, rfl⟩ := (I.mem_range_truncatedWittIdealSheafι_app_iff p m U z).2 hz
-  exact ⟨x, Sheaf.injective_app_of_mono (I.truncatedWittIdealSheafι p n) (op U)
-    ((I.truncatedWittIdealSheafι_app_truncatedWittIdealSheafTruncate_app p h U x).trans hzy)⟩
-
-/-- Over every open, the truncation `WI → WₙI` of Witt ideal sheaves is surjective on sections:
-a Witt vector of length `n` with coordinates in `I` extends by zeros. -/
-theorem wittIdealSheafTruncate_hom_app_surjective (n : ℕ) (U : X.Opens) :
-    Function.Surjective ((I.wittIdealSheafTruncate p n).hom.app (op U)) := by
-  intro y
-  have hy := (TruncatedWittVector.map_wittVector_truncate_ideal n _).ge
-    ((I.mem_range_truncatedWittIdealSheafι_app_iff p n U _).1 ⟨y, rfl⟩)
-  obtain ⟨z, hz, hzy⟩ :=
-    (Ideal.mem_map_iff_of_surjective _ (WittVector.truncate_surjective p n _)).1 hy
-  obtain ⟨x, rfl⟩ := (I.mem_range_wittIdealSheafι_app_iff p U z).2 hz
-  exact ⟨x, Sheaf.injective_app_of_mono (I.truncatedWittIdealSheafι p n) (op U)
-    ((I.truncatedWittIdealSheafι_app_wittIdealSheafTruncate_app p n U x).trans hzy)⟩
-
-/-- The truncation `WₘI → WₙI` of Witt ideal sheaves is an epimorphism. -/
-instance epi_truncatedWittIdealSheafTruncate {m n : ℕ} (h : n ≤ m) :
-    Epi (I.truncatedWittIdealSheafTruncate p h) :=
-  TopCat.Sheaf.epi_of_isBasis X.isBasis_affineOpens _ fun U _ ↦
-    I.truncatedWittIdealSheafTruncate_hom_app_surjective p h U
-
-/-- The truncation `WI → WₙI` of Witt ideal sheaves is an epimorphism. -/
-instance epi_wittIdealSheafTruncate (n : ℕ) : Epi (I.wittIdealSheafTruncate p n) :=
-  TopCat.Sheaf.epi_of_isBasis X.isBasis_affineOpens _ fun U _ ↦
-    I.wittIdealSheafTruncate_hom_app_surjective p n U
 
 /-! ### The short exact sequences -/
 
