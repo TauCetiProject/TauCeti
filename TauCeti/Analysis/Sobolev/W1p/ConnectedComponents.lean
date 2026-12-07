@@ -366,7 +366,7 @@ theorem W1p.not_exists_forall_exists_eLpNorm_value_sub_le_of_not_isPreconnected
     obtain ⟨x, hx, h1, h2⟩ := ((ae_restrict_mem hW.measurableSet).and
       ((ae_restrict_of_ae_restrict_of_subset hWΩ hval).and
         (ae_restrict_of_ae_restrict_of_subset hWΩ hc))).exists
-    have h2 : W1p.value u x - c = 0 := h2
+    simp only [Pi.zero_apply] at h2
     rw [h1, hWa x hx, sub_eq_zero] at h2
     exact h2.symm
   have h1 := key hU hUne (hUV ▸ subset_union_left)

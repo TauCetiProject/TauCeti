@@ -81,11 +81,8 @@ theorem exists_eqOn_setAverage_and_eLpNorm_value_sub_le {r₁ r₂ : ℝ}
     (2 ^ (finrank ℝ E + 1) * max r₁ r₂).toNNReal (fun b v => ?_) u).imp
       fun m ⟨hm, hle⟩ => ⟨hm true, hm false, hle⟩
   -- On each ball, the Poincaré–Wirtinger inequality of the ball, with the larger radius.
-  cases b
-  · exact (W1p.eLpNorm_value_sub_setAverage_le_of_eq_ball rfl v).trans
-      (mul_le_mul' (ENNReal.ofReal_le_ofReal (by gcongr; exact le_max_right _ _)) le_rfl)
-  · exact (W1p.eLpNorm_value_sub_setAverage_le_of_eq_ball rfl v).trans
-      (mul_le_mul' (ENNReal.ofReal_le_ofReal (by gcongr; exact le_max_left _ _)) le_rfl)
+  cases b <;> exact (W1p.eLpNorm_value_sub_setAverage_le_of_eq_ball rfl v).trans
+    (mul_le_mul' (ENNReal.ofReal_le_ofReal (by gcongr; simp)) le_rfl)
 
 /-- **On two disjoint balls of equal radius, a single mean fails.** If `Ω = B(c₁, r) ∪ B(c₂, r)`
 with `0 < r` and `2 r ≤ dist c₁ c₂`, the function `u ∈ W^{1,p}(Ω)` equal to `1` on `B(c₁, r)` and
