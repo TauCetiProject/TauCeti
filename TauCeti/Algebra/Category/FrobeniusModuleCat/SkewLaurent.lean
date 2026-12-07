@@ -76,8 +76,8 @@ private theorem toEquivariant_smul_distrib (M : Diff) :
     -- The generator acts diagonally on the pair of a coefficient and a vector.
     simp only [Prod.smul_fst, Prod.smul_snd, operatorAction_generator, LinearMap.map_smulₛₗ,
       RingHom.coe_coe, MulSemiringAction.toRingEquiv_apply_apply]
-  have hj := TauCeti.apply_zpow_smul (f := fun p : R × M.carrier ↦ p.1 • p.2) h j.toAdd (a, x)
-  simpa only [← Int.ofAdd_mul, one_mul, ofAdd_toAdd, Prod.smul_fst, Prod.smul_snd] using hj.symm
+  have hj := apply_smul_of_apply_ofAdd_one_smul (f := fun p : R × M.carrier ↦ p.1 • p.2) h j (a, x)
+  simpa only [Prod.smul_fst, Prod.smul_snd] using hj.symm
 
 private def equivariantObj (M : Diff) : EquivariantModuleCat.{u} R (Multiplicative ℤ) :=
   letI := operatorAction M
@@ -96,9 +96,7 @@ private abbrev toEquivariant : Diff ⥤ EquivariantModuleCat.{u} R (Multiplicati
         underlying (ofAdd (1 : ℤ) • m) = ofAdd (1 : ℤ) • underlying m := by
       rw [equivariantObj_generator M m, equivariantObj_generator N (underlying m)]
       exact map_frobenius f m
-    have hj := TauCeti.apply_zpow_smul h j.toAdd x
-    simp only [← Int.ofAdd_mul, one_mul, ofAdd_toAdd] at hj
-    exact hj
+    exact apply_smul_of_apply_ofAdd_one_smul h j x
   map_id _ := EquivariantModuleCat.hom_ext (rfl)
   map_comp _ _ := EquivariantModuleCat.hom_ext (rfl)
 
@@ -153,9 +151,7 @@ private def equivariantCounit (X : EquivariantModuleCat.{u} R (Multiplicative �
         underlying (ofAdd (1 : ℤ) • m) = ofAdd (1 : ℤ) • underlying m :=
       (equivariantObj_generator (ofEquivariantObj X) m).trans
         (ofEquivariantObj_frobenius X m)
-    have hj := TauCeti.apply_zpow_smul h j.toAdd x
-    simp only [← Int.ofAdd_mul, one_mul, ofAdd_toAdd] at hj
-    exact hj
+    exact apply_smul_of_apply_ofAdd_one_smul h j x
 
 private theorem equivariantCounit_hom_apply (X : EquivariantModuleCat.{u} R (Multiplicative ℤ))
     (x : equivariantObj (ofEquivariantObj X)) : (equivariantCounit X).hom.hom x = x := by
@@ -188,19 +184,18 @@ are equivalent to left modules over the corresponding skew Laurent operator ring
 
 For a specified automorphism `σ`, equip the coefficient ring with the action
 `MulSemiringAction.compHom R (zpowersHom (RingAut R) σ)`. -/
-def skewLaurentEquivalence : Diff ≌ ModuleCat.{u} Operators := by
-  -- Use the named functors so that their underlying objects compute across imports.
+def skewLaurentEquivalence : Diff ≌ ModuleCat.{u} Operators :=
+  -- The imported equivalence is opaque. Its projection lemmas identify the functors
+  -- with the named constructions whose objects and maps are needed below.
   let e := equivariantEquivalence.trans
     (EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra R (Multiplicative ℤ))
-  refine CategoryTheory.Equivalence.mk
-    (toEquivariant ⋙ EquivariantModuleCat.toModuleSkewMonoidAlgebra R (Multiplicative ℤ))
-    (EquivariantModuleCat.ofModuleSkewMonoidAlgebra R (Multiplicative ℤ) ⋙ ofEquivariant) ?_ ?_
-  · simpa only [e, Equivalence.trans_functor, Equivalence.trans_inverse, equivariantEquivalence,
-      EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_functor,
-      EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_inverse] using e.unitIso
-  · simpa only [e, Equivalence.trans_functor, Equivalence.trans_inverse, equivariantEquivalence,
-      EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_functor,
-      EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_inverse] using e.counitIso
+  let forward := eqToIso (congrArg (toEquivariant ⋙ ·)
+    (EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_functor (A := R)
+      (Γ := Multiplicative ℤ)))
+  let backward := eqToIso (congrArg (· ⋙ ofEquivariant)
+    (EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_inverse (A := R)
+      (Γ := Multiplicative ℤ)))
+  (e.changeFunctor forward).changeInverse backward
 
 /-- The forward equivalence keeps the underlying additive group. -/
 def skewLaurentObjAddEquiv (M : Diff) :
@@ -212,9 +207,24 @@ followed by multiplication by the coefficient. -/
 @[simp] theorem skewLaurentObjAddEquiv_symm_single_smul (M : Diff)
     (j : Multiplicative ℤ) (a : R) (x : (skewLaurentEquivalence R).functor.obj M) :
     M.skewLaurentObjAddEquiv.symm (single j a • x) =
-      a • ((ofAdd M.frobeniusEquiv.toAddEquiv :
-        Multiplicative (AddAut M.carrier)) ^ j.toAdd).toAdd (M.skewLaurentObjAddEquiv.symm x) := by
+      a • (j.toAdd • (M.frobeniusEquiv.toAddEquiv : AddAut M.carrier))
+        (M.skewLaurentObjAddEquiv.symm x) := by
   exact EquivariantModuleCat.single_smul (equivariantObj M) j a x
+
+/-- The shift unit acts by the Frobenius operator under the forward equivalence. -/
+@[simp↓] theorem skewLaurentObjAddEquiv_symm_shiftUnit_smul (M : Diff)
+    (x : (skewLaurentEquivalence R).functor.obj M) :
+    M.skewLaurentObjAddEquiv.symm ((shiftUnit R : Operators) • x) =
+      M.frobenius (M.skewLaurentObjAddEquiv.symm x) := by
+  rw [coe_shiftUnit, skewLaurentObjAddEquiv_symm_single_smul, toAdd_ofAdd, one_zsmul, one_smul]
+  exact M.frobeniusEquiv_apply _
+
+/-- A coefficient acts by scalar multiplication under the forward equivalence. -/
+@[simp high] theorem skewLaurentObjAddEquiv_symm_single_one_smul (M : Diff)
+    (a : R) (x : (skewLaurentEquivalence R).functor.obj M) :
+    M.skewLaurentObjAddEquiv.symm (single (1 : Multiplicative ℤ) a • x) =
+      a • M.skewLaurentObjAddEquiv.symm x := by
+  rw [skewLaurentObjAddEquiv_symm_single_smul, toAdd_one, zero_zsmul, AddAut.zero_apply]
 
 /-- The forward equivalence sends a horizontal map to the same map on elements. -/
 @[simp] theorem skewLaurentObjAddEquiv_map {M N : Diff} (f : M ⟶ N) (x : M.carrier) :
@@ -236,7 +246,7 @@ def skewLaurentInverseForgetIso :
       fun a x ↦ EquivariantModuleCat.ofModuleAddEquiv_smul_eq_single_one_smul a x).toModuleIso)
     fun f ↦ by
       ext x
-      simp only [skewLaurentEquivalence, CategoryTheory.Equivalence.mk,
+      simp only [skewLaurentEquivalence, Equivalence.changeInverse,
         Functor.comp_map, forget_map, ofEquivariant, homMkOfFrobenius_hom_f]
       exact EquivariantModuleCat.ofModuleSkewMonoidAlgebra_map_hom_apply f x
 
