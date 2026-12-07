@@ -131,41 +131,14 @@ private theorem eventually_inner_graphStructure_eq_zero {W : Set V} (hW : IsOpen
   exact fun a ha b hb ↦ inner_graphStructure_eq_zero
     (hJL _ ⟨(mem_graphBoundary.1 hpL).2, hpW⟩) (hXL _ ⟨(mem_graphBoundary.1 hpL).2, hpW⟩) ha hb
 
-/-- Gromov's structure of autonomous data, and all its derivatives, do not depend on the first
-coordinate. -/
-private theorem iteratedFDeriv_graphStructure_eq (n : ℕ) (p : WithLp 2 (ℂ × V)) :
-    iteratedFDeriv ℝ n (graphStructure (fun q ↦ J q.2) (fun q ↦ X q.2)) p =
-      iteratedFDeriv ℝ n (graphStructure (fun q ↦ J q.2) (fun q ↦ X q.2))
-        (WithLp.toLp 2 (0, p.snd)) := by
-  set a : WithLp 2 (ℂ × V) := WithLp.toLp 2 (-p.fst, 0)
-  have hinv : (fun y ↦ graphStructure (fun q ↦ J q.2) (fun q ↦ X q.2) (y + a)) =
-      graphStructure (fun q ↦ J q.2) (fun q ↦ X q.2) := by
-    funext y
-    ext1 ζ
-    simp [a]
-  have hpa : p + a = WithLp.toLp 2 (0, p.snd) := by
-    rw [WithLp.ext_iff, Prod.ext_iff]
-    simp [a]
-  rw [← hpa, ← iteratedFDeriv_comp_add_right, hinv]
-
-/-- The derivative of the graph `w ↦ (ε w, u w)` within the closed upper half-plane, at a point
-of a half-disc on which `u` is `C¹`. -/
-private theorem fderivWithin_graph_apply {u : ℂ → V} {x₀ : ℂ} {s : ℝ}
-    (hu : ContDiffOn ℝ 1 u ({y | 0 ≤ y.im} ∩ ball x₀ s)) (ε : ℝ) {y : ℂ}
-    (hy : y ∈ {y : ℂ | 0 ≤ y.im} ∩ ball x₀ s) (ζ : ℂ) :
-    fderivWithin ℝ (fun w ↦ WithLp.toLp 2 (ε • w, u w)) {y | 0 ≤ y.im} y ζ =
-      WithLp.toLp 2 (ε • ζ, fderivWithin ℝ u {y | 0 ≤ y.im} y ζ) := by
-  have hdu : DifferentiableWithinAt ℝ u {y | 0 ≤ y.im} y :=
-    (differentiableWithinAt_inter (isOpen_ball.mem_nhds hy.2)).1
-      (hu.differentiableOn one_ne_zero y hy)
-  have h : HasFDerivWithinAt (fun w ↦ WithLp.toLp 2 (ε • w, u w))
-      ((WithLp.prodContinuousLinearEquiv 2 ℝ ℂ V).symm.toContinuousLinearMap.comp
-        ((ε • ContinuousLinearMap.id ℝ ℂ).prod (fderivWithin ℝ u {y | 0 ≤ y.im} y)))
-      {y | 0 ≤ y.im} y :=
-    (WithLp.prodContinuousLinearEquiv 2 ℝ ℂ V).symm.hasFDerivAt.comp_hasFDerivWithinAt y
-      (((hasFDerivAt_id y).const_smul ε).hasFDerivWithinAt.prodMk hdu.hasFDerivWithinAt)
-  rw [h.fderivWithin (uniqueDiffOn_setOfPred_le_im 0 y hy.1)]
-  simp
+/-- A map that is `C¹` on a half-disc is differentiable within the closed upper half-plane at the
+points of the half-disc. -/
+private theorem differentiableWithinAt_of_contDiffOn_inter_ball {u : ℂ → V} {x₀ : ℂ} {s : ℝ}
+    (hu : ContDiffOn ℝ 1 u ({y | 0 ≤ y.im} ∩ ball x₀ s)) {y : ℂ}
+    (hy : y ∈ {y : ℂ | 0 ≤ y.im} ∩ ball x₀ s) :
+    DifferentiableWithinAt ℝ u {y | 0 ≤ y.im} y :=
+  (differentiableWithinAt_inter (isOpen_ball.mem_nhds hy.2)).1
+    (hu.differentiableOn one_ne_zero y hy)
 
 /-- The energy of the graph `w ↦ (ε w, u w)`, `|ε| ≤ 1`, over a half-disc of radius `r ≥ 0` is at
 most `π r²` plus the energy of `u`. -/
@@ -180,15 +153,11 @@ private theorem setIntegral_norm_fderivWithin_graph_sq_le {u : ℂ → V} {x₀ 
         ‖fderivWithin ℝ u {y | 0 ≤ y.im} y 1‖ ^ 2 := by
   have hmeas : MeasurableSet ({y : ℂ | 0 ≤ y.im} ∩ ball x₀ r) :=
     (measurableSet_le measurable_const measurable_im).inter measurableSet_ball
-  have hpt : ∀ y ∈ {y : ℂ | 0 ≤ y.im} ∩ ball x₀ r,
-      ‖fderivWithin ℝ (fun w ↦ WithLp.toLp 2 (ε • w, u w)) {y | 0 ≤ y.im} y 1‖ ^ 2 =
-        ε ^ 2 + ‖fderivWithin ℝ u {y | 0 ≤ y.im} y 1‖ ^ 2 := fun y hy ↦ by
-    rw [fderivWithin_graph_apply hu ε (inter_subset_inter_right _ (ball_subset_ball hrs) hy),
-      WithLp.prod_norm_sq_eq_of_L2]
-    simp
-  rw [setIntegral_congr_fun hmeas hpt, integral_add
-      (integrableOn_const ((measure_mono inter_subset_right).trans_lt measure_ball_lt_top).ne)
-      hint, setIntegral_const, smul_eq_mul]
+  rw [setIntegral_norm_fderivWithin_toLp_smul_prodMk_sq ε hmeas
+    ((measure_mono inter_subset_right).trans_lt measure_ball_lt_top).ne
+    (fun y hy ↦ uniqueDiffOn_setOfPred_le_im 0 y hy.1)
+    (fun y hy ↦ differentiableWithinAt_of_contDiffOn_inter_ball hu
+      (inter_subset_inter_right _ (ball_subset_ball hrs) hy)) hint]
   have hvol : volume.real ({y : ℂ | 0 ≤ y.im} ∩ ball x₀ r) ≤ π * r ^ 2 :=
     (measureReal_mono inter_subset_right measure_ball_lt_top.ne).trans_eq (volume_real_ball x₀ hr)
   have hε2 : ε ^ 2 ≤ 1 := by nlinarith [abs_nonneg ε, sq_abs ε]
@@ -213,7 +182,7 @@ private theorem exists_bound_iteratedFDeriv_graphStructure {W K : Set V} (hW : I
   -- Since the structure does not depend on the first coordinate, the bounds on `{0} × K` hold
   -- over `ℂ × K`.
   refine ⟨hG, C, hC0, fun i hi p hp ↦ ?_⟩
-  rw [iteratedFDeriv_graphStructure_eq]
+  rw [iteratedFDeriv_graphStructure_comp_snd_eq]
   exact hC i hi _ ⟨p.snd, hp, rfl⟩
 
 /-- **The boundary mean-value inequality for the graph, at fixed radii.** Let `C` bound Gromov's
@@ -264,8 +233,9 @@ private theorem pi_mul_sq_mul_norm_fderivWithin_one_sq_le_of_lt {W K : Set V} {C
     WithLp.contDiff_toLp.comp_contDiffOn ((contDiff_id.const_smul ε).contDiffOn.prodMk hu)
   have hu1 : ContDiffOn ℝ 1 u (H ∩ ball x₀ s) := hu.of_le (by norm_num)
   have hdv : ∀ y ∈ H ∩ ball x₀ s, ∀ ζ, fderivWithin ℝ v H y ζ =
-      WithLp.toLp 2 (ε • ζ, fderivWithin ℝ u H y ζ) := fun y hy ζ ↦
-    fderivWithin_graph_apply hu1 ε hy ζ
+      WithLp.toLp 2 (ε • ζ, fderivWithin ℝ u H y ζ) := fun y hy ↦
+    fderivWithin_toLp_smul_prodMk_apply ε (uniqueDiffOn_setOfPred_le_im 0 y hy.1)
+      (differentiableWithinAt_of_contDiffOn_inter_ball hu1 hy)
   have hEv := setIntegral_norm_fderivWithin_graph_sq_le hu1 hr hrs.le hε hint
   have h : π * ρ ^ 2 * ‖fderivWithin ℝ v H z 1‖ ^ 2 ≤
       16 * ∫ y in H ∩ ball x₀ r, ‖fderivWithin ℝ v H y 1‖ ^ 2 :=

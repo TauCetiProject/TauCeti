@@ -93,23 +93,6 @@ theorem exists_pos_forall_norm_fderiv_le_of_setLIntegral_floerEnergyDensity_cons
     (contDiff_fst.mul (hH.comp (contDiff_snd.comp contDiff_snd))) (fun _ _ _ ↦ rfl)
     contDiff_const isCompact_Icc hK fun _ _ _ _ _ ↦ hJ
 
-/-- The Hamiltonian vector field of `ε H` is `ε X_H`, so for `ε ≥ 0` bounds `a` on `‖dX_H‖` and
-`c` on `‖d²X_H‖` give the bounds `ε a` on `‖dX_{ε H}‖` and `ε c` on `‖d²X_{ε H}‖`. -/
-private theorem norm_fderiv_hamiltonianVectorField_const_mul_le {ε a c : ℝ} (hε0 : 0 ≤ ε)
-    (ha : ∀ x, ‖fderiv ℝ (ω.hamiltonianVectorField H) x‖ ≤ a)
-    (hc : ∀ x, ‖fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField H)) x‖ ≤ c) :
-    (∀ x, ‖fderiv ℝ (ω.hamiltonianVectorField (fun x ↦ ε * H x)) x‖ ≤ ε * a) ∧
-      ∀ x, ‖fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField (fun x ↦ ε * H x))) x‖ ≤ ε * c := by
-  have hX : ω.hamiltonianVectorField (fun x ↦ ε * H x) = ε • ω.hamiltonianVectorField H :=
-    funext (ω.hamiltonianVectorField_const_mul ε H)
-  refine ⟨fun x ↦ ?_, fun x ↦ ?_⟩
-  · rw [hX, fderiv_const_smul_field, Pi.smul_apply, norm_smul, Real.norm_of_nonneg hε0]
-    exact mul_le_mul_of_nonneg_left (ha x) hε0
-  · rw [hX, fderiv_const_smul_field, fderiv_const_smul_field, Pi.smul_apply]
-    refine (ContinuousLinearMap.opNorm_smul_le ε _).trans ?_
-    rw [Real.norm_of_nonneg hε0]
-    exact mul_le_mul_of_nonneg_left (hc x) hε0
-
 /-- The smallness conditions `ε a < 2π` and `ε b < 2 (2π - ε a)²` hold for
 `ε ≤ min (π / (a + 1)) (π² / (b + 1))`. -/
 private theorem mul_lt_two_mul_pi_and_mul_lt_of_le_div {ε a b : ℝ} (ha0 : 0 ≤ a) (hb0 : 0 ≤ b)
@@ -172,7 +155,9 @@ theorem exists_pos_forall_eq_comp_fst_of_setLIntegral_floerEnergyDensity_const_m
   -- The derivatives of `X_{ε H} = ε X_H` are bounded by `ε a` and `ε c`, which are small.
   obtain ⟨hπ, hεc'⟩ := mul_lt_two_mul_pi_and_mul_lt_of_le_div ha0 hcM hεa hεc
   rw [← mul_assoc] at hεc'
-  obtain ⟨haε, hcε⟩ := norm_fderiv_hamiltonianVectorField_const_mul_le (ω := ω) hε0 ha hc
+  have haε := norm_fderiv_hamiltonianVectorField_const_mul_le ha ε
+  have hcε := norm_fderiv_fderiv_hamiltonianVectorField_const_mul_le hc ε
+  rw [abs_of_nonneg hε0] at haε hcε
   have hH' : ContDiff ℝ 3 (fun x ↦ ε * H x) := contDiff_const.mul hH
   exact ⟨eq_comp_fst_of_isComplexLinearMap_perturbedFDeriv hg hH' haε hcε hπ hεc' hu hper hfl hbd,
     hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv hg hH' haε hcε hπ hεc' hu hper hfl

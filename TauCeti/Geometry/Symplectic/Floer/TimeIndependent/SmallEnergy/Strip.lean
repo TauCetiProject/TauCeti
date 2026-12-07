@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Normed.Operator.Prod
+import TauCeti.Geometry.Symplectic.Floer.Compactness.Basic
 
 /-!
 # Floer strips of small energy for small Hamiltonians are time-independent
@@ -86,12 +87,13 @@ private theorem fderiv_stdComplexLineImag_eq {u : ℝ × ℝ → V} {ε : ℝ} {
       (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun _ x ↦ ε * H x) u z : ℝ × ℝ →ₗ[ℝ] V)) :
     fderiv ℝ u z stdComplexLineImag =
       J (fderiv ℝ u z stdComplexLineReal) + ε • ω.hamiltonianVectorField H (u z) := by
-  rw [isComplexLinearMap_perturbedFDeriv_iff, hamiltonianVectorField_const,
-    hamiltonianVectorField_const_mul'] at hfl
-  have h := congrArg J hfl
-  rw [map_add, AlmostComplexStructure.apply_apply, map_zero] at h
-  simp only [Pi.zero_apply, sub_zero, Pi.smul_apply] at h
-  linear_combination (norm := module) -h
+  have h := (ω.isComplexLinearMap_perturbedFDeriv_iff_fderiv_stdComplexLineImag_sub
+    (J := fun _ _ ↦ J)).1 hfl
+  simp only [hamiltonianOneForm_apply, hamiltonianVectorField_const,
+    hamiltonianVectorField_const_mul', stdComplexLineImag_fst, stdComplexLineImag_snd,
+    stdComplexLineReal_fst, stdComplexLineReal_snd, zero_smul, one_smul, Pi.zero_apply,
+    Pi.smul_apply, zero_add, add_zero, sub_zero] at h
+  rw [← h, sub_add_cancel]
 
 /-- The Floer equation `∂s u + J (∂t u - ε X_H(u)) = 0` at `equivRealProdCLM y`, in the complex
 coordinate: `∂ₜu' - ε X(u') i = J (∂ₛu' - ε X(u') 1)` for `u' = u ∘ equivRealProdCLM` and the
@@ -103,10 +105,10 @@ private theorem fderiv_comp_I_sub_eq {u : ℝ × ℝ → V} {ε : ℝ} {y : ℂ}
     fderiv ℝ (u ∘ equivRealProdCLM) y I - ε • oneForm ω H (u (equivRealProdCLM y)) I =
       J.toLinearMap.toContinuousLinearMap (fderiv ℝ (u ∘ equivRealProdCLM) y 1 -
         ε • oneForm ω H (u (equivRealProdCLM y)) 1) := by
-  simp only [oneForm, ContinuousLinearMap.smulRight_apply, imCLM_apply, I_im, one_im, one_smul,
-    zero_smul, smul_zero, sub_zero, LinearMap.coe_toContinuousLinearMap',
-    fderiv_comp_equivRealProdCLM_one, fderiv_comp_equivRealProdCLM_I,
-    fderiv_stdComplexLineImag_eq hfl, add_sub_cancel_right]
+  have h := (ω.isComplexLinearMap_perturbedFDeriv_iff_fderiv_comp_equivRealProdCLM_I_sub
+    (J := fun _ _ ↦ J)).1 hfl
+  simpa [hamiltonianOneForm_apply, hamiltonianVectorField_const, hamiltonianVectorField_const_mul',
+    equivRealProdCLM_apply] using h
 
 /-- On the strip the Floer energy density of a solution of `∂s u + J (∂t u - ε X_H(u)) = 0` is
 `‖∂s u‖²`. -/
@@ -133,13 +135,12 @@ private theorem lintegral_strip_le (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) {u : 
       ENNReal.ofReal δ := by
   have hpre : (measurableEquivRealProd : ℂ → ℝ × ℝ) ⁻¹' (univ ×ˢ Icc 0 1) = strip := by
     ext y
-    simp [measurableEquivRealProd]
+    simp [measurableEquivRealProd_apply]
   rw [← (volume_preserving_equiv_real_prod.setLIntegral_comp_preimage_emb
     measurableEquivRealProd.measurableEmbedding _ _), hpre] at hE
   refine le_trans (le_of_eq (setLIntegral_congr_fun measurableSet_strip fun y hy ↦ ?_)) hE
-  rw [fderiv_comp_equivRealProdCLM_one, floerEnergyDensity_eq_norm_sq hg (hfl _ hy)]
-  -- `measurableEquivRealProd` and `equivRealProdCLM` are both `y ↦ (re y, im y)`.
-  rfl
+  rw [fderiv_comp_equivRealProdCLM_one, measurableEquivRealProd_apply, ← equivRealProdCLM_apply,
+    floerEnergyDensity_eq_norm_sq hg (hfl _ hy)]
 
 /-- A half-disc of radius `r₀ ≤ 1` placed at the foot of a point `y` of the lower half of the strip,
 or lifted off the edge by `im y - r₀ / 2` when `y` is further up, contains `B_{r₀/2}(y)` and lies in
@@ -323,7 +324,7 @@ theorem exists_pos_forall_norm_fderiv_le_of_setLIntegral_floerEnergyDensity_le_o
     fun ε u hε hu hu0 hu1 hfl huK hE z hz ↦ ?_⟩
   have hε1 : |ε| ≤ 1 := abs_le.2 hε
   set e : ℂ →L[ℝ] ℝ × ℝ := (equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)
-  have he (y : ℂ) : e y = (y.re, y.im) := rfl
+  have he (y : ℂ) : e y = (y.re, y.im) := equivRealProdCLM_apply y
   -- The strip in the complex coordinate, `u' = u ∘ e`, and the strip turned upside down.
   set u' : ℂ → V := u ∘ equivRealProdCLM
   have hu' : ContDiff ℝ 3 u' := hu.comp equivRealProdCLM.contDiff
@@ -409,15 +410,8 @@ theorem exists_pos_forall_eqOn_comp_fst_of_setLIntegral_floerEnergyDensity_le_of
   -- `X_{ε H} = ε X_H`, so its derivatives are bounded by `|ε| a` and `|ε| c`.
   have hX : ω.hamiltonianVectorField (fun x ↦ ε * H x) = ε • ω.hamiltonianVectorField H :=
     ω.hamiltonianVectorField_const_mul' ε H
-  have ha' (x : V) : ‖fderiv ℝ (ω.hamiltonianVectorField fun x ↦ ε * H x) x‖ ≤ |ε| * a := by
-    rw [hX, fderiv_const_smul_field, Pi.smul_apply, norm_smul, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_left (ha x) (abs_nonneg ε)
-  have hc' (x : V) :
-      ‖fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField fun x ↦ ε * H x)) x‖ ≤ |ε| * c := by
-    rw [hX, fderiv_const_smul_field, fderiv_const_smul_field, Pi.smul_apply]
-    refine (ContinuousLinearMap.opNorm_smul_le ε _).trans ?_
-    rw [Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_left (hc x) (abs_nonneg ε)
+  have ha' := norm_fderiv_hamiltonianVectorField_const_mul_le ha ε
+  have hc' := norm_fderiv_fderiv_hamiltonianVectorField_const_mul_le hc ε
   -- The gradient of `ε H` is `ε ∇H`, tangent to `L` along `L`.
   have hHL' : ∀ x ∈ L, ∇ (fun x ↦ ε * H x) x ∈ L := fun x hx ↦ by
     rw [← apply_hamiltonianVectorField_eq_gradient hg, hX, Pi.smul_apply, map_smul,
