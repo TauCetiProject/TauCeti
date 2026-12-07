@@ -119,6 +119,18 @@ namespace DoubleCategoryStruct
 variable {O : Type u} {H : Category.{h} O} {V : Category.{v} O}
   {D : DoubleCategoryStruct.{s} O H V}
 
+/-- Identifying endpoints and boundary edges identifies the corresponding cell types. -/
+theorem cell_eq_of_heq {O : Type*} {H : Category O} {V : Category O}
+    (E : DoubleCategoryStruct O H V)
+    {a b c d a' b' c' d' : O} (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {p : Edge H a b} {p' : Edge H a' b'} {q : Edge H c d} {q' : Edge H c' d'}
+    {l : Edge V a c} {l' : Edge V a' c'} {r : Edge V b d} {r' : Edge V b' d'}
+    (hp : p ≍ p') (hq : q ≍ q') (hl : l ≍ l') (hr : r ≍ r') :
+    E.Cell p q l r = E.Cell p' q' l' r' := by
+  subst ha hb hc hd
+  cases eq_of_heq hp; cases eq_of_heq hq; cases eq_of_heq hl; cases eq_of_heq hr
+  rfl
+
 section Cast
 
 variable {a b c d : O} {p p' p'' : Edge H a b} {q q' q'' : Edge H c d}

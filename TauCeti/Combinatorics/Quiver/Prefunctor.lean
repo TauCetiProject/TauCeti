@@ -89,6 +89,21 @@ universe u u' u'' v v' v''
 
 variable {Q : Type u} {R : Type u'} {S : Type u''} [Quiver.{v} Q] [Quiver.{v'} R] [Quiver.{v''} S]
 
+/-- A prefunctor fixing objects and arrows fixes every path up to heterogeneous equality. -/
+theorem mapPath_heq_self {Q : Type*} [Quiver Q] (φ : Q ⥤q Q)
+    (hobj : ∀ a, φ.obj a = a) (hmap : ∀ {a b : Q} (f : a ⟶ b), φ.map f ≍ f)
+    {a b : Q} (p : Quiver.Path a b) : φ.mapPath p ≍ p := by
+  have hφ : φ = Prefunctor.id Q := by
+    rcases φ with ⟨obj, map⟩
+    have ho : obj = _root_.id := funext hobj
+    subst ho
+    congr
+    funext a b f
+    exact eq_of_heq (hmap f)
+  cases hφ
+  rw [Prefunctor.mapPath_id]
+  rfl
+
 /-- **Pushing a path along a prefunctor preserves its length**: the image path traverses the image
 of each arrow of the original, in order. -/
 @[simp]

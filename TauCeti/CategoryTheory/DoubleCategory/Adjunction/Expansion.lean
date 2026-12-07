@@ -426,7 +426,7 @@ theorem representedMates_trans_expandOrdinaryIso :
 /-- Conjugating the expanded ordinary Kelly–Street isomorphism by `expandOrdinaryIso`
 recovers the general represented mates isomorphism. -/
 @[simp]
-theorem expandOrdinaryIso_trans_expand_ordinaryMates_trans_symm :
+theorem expandOrdinaryIso_trans_expandRepresented_ordinaryMates_trans_symm :
     (leftAdjointDoubleCategory.expandOrdinaryIso B).trans
       ((ordinaryMatesDoubleIso B).expandRepresented.trans
         (rightAdjointDoubleCategory.expandOrdinaryIso B).symm) =
