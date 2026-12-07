@@ -159,15 +159,11 @@ private theorem floer_and_setIntegral_le_realChart_associativityPerturbation
       associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * w) ∘ positiveEndChart .zero) =
       fun z ↦ u (realChart (fun z ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
         associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) z) :=
-    funext fun z ↦ by simp only [comp_apply, realChart_add_mul_positiveEndChart_zero]
+    by rw [comp_assoc, realChart_add_mul_comp_positiveEndChart_zero]; rfl
   have hend := hω.contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart
     (H := fun _ ↦ H i) (q := .zero) (ha i) (T := max T₀ 2)
-    (fun w x hw ↦ comp_mul_eq_smul_endAngularForm
-      (fun z x v hz ↦ associativityPerturbation_cylindricalEndLift_of_two_le hL τ hH
-        ((le_max_right T₀ 2).trans (by simpa using hz)) x v)
-      (fun hw0 ↦ by
-        rw [hw0, Puncture.re_endCoord_endCenter, mul_zero] at hw
-        linarith [le_max_right T₀ 2]) hw x)
+    (fun w x hw ↦ associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm hL τ hH
+      ((le_max_right T₀ 2).trans hw) x)
     hH hHs ((isOpen_forall_ne equivRealProdCLM.symm.continuous))
     (fun ζ hζ ↦ by
       rw [realChart_add_mul_positiveEndChart_zero]
@@ -413,14 +409,8 @@ private theorem floer_and_setIntegral_le_endChart_associativityPerturbation
         Puncture.endSign_inf, neg_one_smul]
   have hend := hω.contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart
     (H := fun _ ↦ Hout) (q := .inf) (c := 0) (a := 1) one_ne_zero (T := max T₀ 2)
-    (fun w x hw ↦ comp_mul_eq_smul_endAngularForm
-      (fun z x v hz ↦ by
-        simpa using associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two
-          (H := H) (G := G) (G' := G') hL τ hHout
-          (by simp only [Puncture.endSign_inf] at hz; linarith [le_max_right T₀ 2]) x v)
-      (fun hw0 ↦ by
-        rw [hw0, Puncture.re_endCoord_endCenter, mul_zero] at hw
-        linarith [le_max_right T₀ 2]) hw x)
+    (fun w x hw ↦ associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf
+      (H := H) (G := G) (G' := G') hL τ hHout ((le_max_right T₀ 2).trans hw) x)
     hHout hHouts (isOpen_forall_ne equivRealProdCLM.symm.continuous)
     (fun ζ hζ j hj ↦ by
       rw [TauCeti.Complex.realChart_zero_add_one_mul] at hj
