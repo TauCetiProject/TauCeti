@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Vertex.Module.Hom
 import TauCeti.Algebra.Vertex.Module.Identities
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Quotient.Basic
+import Mathlib.RingTheory.Binomial
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The derivative quotient of the mode space
@@ -97,6 +99,14 @@ def generator (a : V) (m : ℤ) : ModeQuotient A :=
 theorem mk_single (a : V) (m : ℤ) :
     Submodule.Quotient.mk (Finsupp.single m a) = generator A a m := (rfl)
 
+/-- The mode generator at a fixed loop index, as a linear map in the state. -/
+def generatorₗ (m : ℤ) : V →ₗ[R] ModeQuotient A :=
+  (LinearMap.range A.modeDerivation).mkQ.comp (Finsupp.lsingle m)
+
+/-- The linear generator map sends a state to its mode generator. -/
+@[simp]
+theorem generatorₗ_apply (m : ℤ) (a : V) : generatorₗ A m a = generator A a m := (rfl)
+
 /-- A quotient generator is additive in its state. -/
 @[simp]
 theorem generator_add (a b : V) (m : ℤ) :
@@ -125,6 +135,32 @@ theorem generator_translation (a : V) (m : ℤ) :
     Submodule.mkQ_apply, mk_single, mk_single] at h
   rw [neg_smul, eq_neg_iff_add_eq_zero]
   exact h
+
+section FieldTranslation
+
+variable {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] [Module 𝕜 V]
+
+/-- A translated generator collapses to the falling-factorial coefficient at its shifted mode. -/
+theorem generator_translation_pow (A : FormalVertexAxioms 𝕜 V) (a : V) (n : ℤ) (j : ℕ) :
+    generator A ((A.translation ^ j) a) n =
+      ((-1 : 𝕜) ^ j * (j.factorial : 𝕜) * Ring.choose (n : 𝕜) j) •
+        generator A a (n - j) := by
+  induction j generalizing n with
+  | zero => simp
+  | succ j ih =>
+    rw [pow_succ', mul_apply_eq_comp, generator_translation, ih (n - 1), smul_smul,
+      show n - 1 - (j : ℤ) = n - ((j + 1 : ℕ) : ℤ) by push_cast; ring]
+    congr 1
+    have hc : ((j : 𝕜) + 1) * Ring.choose (n : 𝕜) (j + 1) =
+        (n : 𝕜) * Ring.choose ((n : 𝕜) - 1) j := by
+      simpa only [Nat.choose_one_right, nsmul_eq_mul, Nat.cast_add, Nat.cast_one,
+        Ring.choose_one_right, Nat.add_sub_cancel] using
+        Ring.choose_smul_choose (n : 𝕜) (n := j + 1) (k := 1) (by omega)
+    rw [pow_succ, Nat.factorial_succ]
+    push_cast
+    linear_combination ((-1 : 𝕜) ^ j * (j.factorial : 𝕜)) * hc
+
+end FieldTranslation
 
 section UniversalProperty
 

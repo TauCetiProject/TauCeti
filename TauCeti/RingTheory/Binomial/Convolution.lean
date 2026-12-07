@@ -1,0 +1,91 @@
+/-
+Copyright (c) 2026 Fedor K. Popov and the Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Fedor K. Popov, jcguu95
+-/
+module
+
+public import TauCeti.RingTheory.Binomial
+
+/-!
+# Signed and subset-weighted binomial convolutions
+
+Signed and subset-weighted Vandermonde convolutions evaluate the coefficients
+of skew-symmetry and fixed-depth Leibniz expansions.
+
+Popov formalized the source; Leonardo Rastelli supplied its informal mathematics.
+-/
+
+public section
+
+namespace TauCeti.Ring
+
+variable {R : Type*} [CommRing R] [BinomialRing R]
+
+/-- Signed Vandermonde convolution with a moving upper binomial argument. -/
+theorem sum_antidiagonal_neg_one_pow_choose_mul_choose (m k : R) (l : ℕ) :
+    (∑ ij ∈ Finset.antidiagonal l, (-1 : R) ^ ij.1 * _root_.Ring.choose m ij.1 *
+      _root_.Ring.choose (m + k - ij.1) ij.2) = _root_.Ring.choose k l := by
+  have hn (x : R) (n : ℕ) : _root_.Ring.choose x n =
+      (-1 : R) ^ n * _root_.Ring.choose (-x + n - 1) n := by
+    simpa only [neg_neg, Units.smul_def, zsmul_eq_mul, Int.cast_negOnePow_natCast] using
+      _root_.Ring.choose_neg (-x) n
+  calc
+    _ = (-1 : R) ^ l * ∑ ij ∈ Finset.antidiagonal l,
+        _root_.Ring.choose m ij.1 * _root_.Ring.choose ((l : R) - m - k - 1) ij.2 := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun ij hij ↦ ?_
+      have hl : ij.1 + ij.2 = l := Finset.mem_antidiagonal.mp hij
+      rw [hn (m + k - ij.1) ij.2,
+        show -(m + k - ij.1) + ij.2 - 1 = (l : R) - m - k - 1 by
+          have h : (ij.1 : R) + ij.2 = l := by
+            simpa only [Nat.cast_add] using congrArg (fun n : ℕ ↦ (n : R)) hl
+          rw [← h]
+          ring]
+      rw [show (-1 : R) ^ ij.1 * _root_.Ring.choose m ij.1 *
+          ((-1 : R) ^ ij.2 * _root_.Ring.choose ((l : R) - m - k - 1) ij.2) =
+          ((-1 : R) ^ ij.1 * (-1 : R) ^ ij.2) *
+            (_root_.Ring.choose m ij.1 * _root_.Ring.choose ((l : R) - m - k - 1) ij.2) by ring,
+        ← pow_add, hl]
+    _ = (-1 : R) ^ l * _root_.Ring.choose ((l : R) - k - 1) l := by
+      rw [← _root_.Ring.add_choose_eq l (Commute.all m ((l : R) - m - k - 1))]
+      congr 2
+      ring
+    _ = _root_.Ring.choose k l := by
+      rw [hn k l]
+      congr 2
+      ring
+
+/-- Vandermonde convolution weighted by the binomial coefficient of a subset. -/
+theorem sum_antidiagonal_choose_mul_choose_mul_choose (m k : R) (s t : ℕ) (ht : t ≤ s) :
+    (∑ ij ∈ Finset.antidiagonal s,
+      _root_.Ring.choose m ij.1 * _root_.Ring.choose k ij.2 *
+        _root_.Ring.choose (ij.1 : R) t) =
+      _root_.Ring.choose m t * _root_.Ring.choose (m + k - t) (s - t) := by
+  classical
+  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j ↦ _root_.Ring.choose m i * _root_.Ring.choose k j * _root_.Ring.choose (i : R) t) s]
+  rw [show s.succ = t + (s - t + 1) by omega, Finset.sum_range_add]
+  rw [Finset.sum_eq_zero (fun i hi ↦ by
+    rw [_root_.Ring.choose_natCast, Nat.choose_eq_zero_of_lt (Finset.mem_range.mp hi),
+      Nat.cast_zero, mul_zero]), zero_add]
+  have he (i : ℕ) : _root_.Ring.choose m (t + i) * _root_.Ring.choose ((t + i : ℕ) : R) t =
+      _root_.Ring.choose m t * _root_.Ring.choose (m - t) i := by
+    have h := _root_.Ring.choose_smul_choose m (n := t + i) (k := t) (by omega)
+    rw [nsmul_eq_mul, Nat.add_sub_cancel_left] at h
+    rw [_root_.Ring.choose_natCast, mul_comm]
+    exact h
+  rw [Finset.sum_congr rfl (fun i _ ↦ by
+    have hsi : s - (t + i) = s - t - i := by omega
+    rw [hsi, show _root_.Ring.choose m (t + i) * _root_.Ring.choose k (s - t - i) *
+      _root_.Ring.choose ((t + i : ℕ) : R) t =
+        (_root_.Ring.choose m (t + i) * _root_.Ring.choose ((t + i : ℕ) : R) t) *
+          _root_.Ring.choose k (s - t - i) by ring, he i, mul_assoc])]
+  rw [← Finset.mul_sum, ← Nat.succ_eq_add_one,
+    ← Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun i j ↦ _root_.Ring.choose (m - t) i * _root_.Ring.choose k j) (s - t)]
+  rw [← _root_.Ring.add_choose_eq (s - t) (Commute.all (m - t) k)]
+  congr 2
+  ring
+
+end TauCeti.Ring
