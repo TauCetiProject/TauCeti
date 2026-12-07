@@ -85,7 +85,9 @@ namespace TauCeti.Toric
 -- The torus `(ℝ / 2πℤ)^ι` is a manifold through the charts of `AddCircle (2 * π)`.
 local instance : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
 
-variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+section
+
+variable {ι N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ}
 
 /-! ### The facet characters of the kernel torus -/
@@ -180,7 +182,20 @@ theorem principalBundle_kernelTorus :
     PrincipalBundle (kernelTorus i u) (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)) :=
   (hΔ.kernelTorusOrbitBundle hi).2
 
+end IsDelzant
+
+end
+
 /-! ### The facet classes -/
+
+namespace IsDelzant
+
+-- The character lines `TauCeti.CharacterLine` and their first Chern classes are built for
+-- `Type`, so the facet lines are too.
+variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {i : N →+ V} {u : ι → N} {c : ι → ℝ} [Fintype ι] [FiniteDimensional ℝ V]
+  (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
+include hΔ hi
 
 /-- The **facet class** `D_j ∈ H²(M_Δ; ℤ)`: the first Chern class of the facet line
 `Z ×_{χ_j} ℂ`, associated to the principal bundle `Z → Z / N_Δ` by the facet character `χ_j`,
