@@ -108,7 +108,8 @@ variable [FiniteDimensional ℝ V] {p : ℝ≥0∞} [Fact (1 ≤ p)] {ω : Sympl
 the area measure of the pair of pants `S` and with `ρ^(-1/2) ∂t w` bounded by `B` on `S`, there is
 a map `w'`, equal to `w` on `S`, with `ρ^(-1/2) ∂t w'` bounded by `max B 0` on the whole plane,
 which agrees with `w` together with its derivative almost everywhere for the area measure, and
-with the same linearized operator and the same conformal Floer section as `w`. -/
+with the same linearized operator, the same defect `ρ^(-1/2) F(w)` almost everywhere and the same
+conformal Floer section as `w`. -/
 private theorem exists_floerConformal_eq_of_thricePuncturedSphereReal
     (hw : AEStronglyMeasurable w (areaMeasure thricePuncturedSphereReal cylindricalWeight))
     {B : ℝ} (hwB : ∀ z ∈ thricePuncturedSphereReal,
@@ -120,6 +121,9 @@ private theorem exists_floerConformal_eq_of_thricePuncturedSphereReal
         w' z = w z ∧ fderiv ℝ w' z = fderiv ℝ w z) ∧
       ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p J Ks Kt w' =
         ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p J Ks Kt w ∧
+      (fun z ↦ (√(cylindricalWeight z))⁻¹ • ω.floerOperator J Ks Kt w' z) =ᵐ[
+        areaMeasure thricePuncturedSphereReal cylindricalWeight]
+        (fun z ↦ (√(cylindricalWeight z))⁻¹ • ω.floerOperator J Ks Kt w z) ∧
       ω.floerConformalSection cylindricalWeight
           (continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight) J Ks Kt w' =
         ω.floerConformalSection cylindricalWeight
@@ -135,7 +139,8 @@ private theorem exists_floerConformal_eq_of_thricePuncturedSphereReal
       w' z = w z ∧ fderiv ℝ w' z = fderiv ℝ w z := by
     filter_upwards [ae_areaMeasure_mem hSm] with z hz
     exact ⟨hw'S hz, (hgerm z hz).fderiv_eq⟩
-  refine ⟨w', fun z ↦ ?_, hw.congr (hae.mono fun z hz ↦ hz.1.symm), hae, ?_, ?_⟩
+  refine ⟨w', fun z ↦ ?_, hw.congr (hae.mono fun z hz ↦ hz.1.symm), hae, ?_,
+    hae.mono fun z hz ↦ by simp only [floerOperator_def, hz.1, hz.2], ?_⟩
   · by_cases hz : z ∈ thricePuncturedSphereReal
     · rw [(hgerm z hz).fderiv_eq]
       exact (hwB z hz).trans (le_max_left _ _)
@@ -229,14 +234,9 @@ theorem exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal (hp : 
             (w z + continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) = 0 := by
   -- The iteration reads the derivative of the map at every point of the plane, so apply it to a
   -- map equal to `w` on `S` whose derivative vanishes at the punctures.
-  obtain ⟨w', hw'B, hw'm, hae, hD, -⟩ :=
+  obtain ⟨w', hw'B, hw'm, hae, hD, hFae, -⟩ :=
     exists_floerConformal_eq_of_thricePuncturedSphereReal (ω := ω) (J := J) (Ks := Ks) (Kt := Kt)
       (p := p) hw hwB
-  have hFae : (fun z ↦ (√(cylindricalWeight z))⁻¹ • ω.floerOperator J Ks Kt w' z) =ᵐ[
-      areaMeasure thricePuncturedSphereReal cylindricalWeight]
-      fun z ↦ (√(cylindricalWeight z))⁻¹ • ω.floerOperator J Ks Kt w z := by
-    filter_upwards [hae] with z hz
-    simp only [floerOperator_def, hz.1, hz.2]
   obtain ⟨ξ, -, hξn, hξ⟩ := exists_mem_range_norm_le_ae_floerConformal_add
     hasBoundedGeometry_cylindricalWeight hp hpt hJc hGc hJ'c hG'c hw'm hw'B hJC hJ hJ'K hJ'L hG
     hG'K hG'L (fun z ↦ hKs z _) (fun z ↦ hKt z _) (Q := Q) (by rwa [hD])
@@ -282,7 +282,7 @@ theorem exists_rightInverse_fderiv_floerConformalSection_of_thricePuncturedSpher
       (fderiv ℝ (ω.floerConformalSection cylindricalWeight
           (continuousValue p hasBoundedGeometry_cylindricalWeight) J Ks Kt w) x).comp Q' =
         ContinuousLinearMap.id ℝ _ ∧ ‖Q'‖ ≤ 2 * ‖Q‖ := by
-  obtain ⟨w', hw'B, hw'm, -, hD, hS⟩ :=
+  obtain ⟨w', hw'B, hw'm, -, hD, -, hS⟩ :=
     exists_floerConformal_eq_of_thricePuncturedSphereReal (ω := ω) (J := J) (Ks := Ks) (Kt := Kt)
       (p := p) hw hwB
   rw [← hS]
@@ -345,7 +345,7 @@ theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add_of_thriceP
           w ξ)) -
         (η - Q (ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p J Ks Kt
           w η))‖ := by
-  obtain ⟨w', hw'B, hw'm, hae, hD, -⟩ :=
+  obtain ⟨w', hw'B, hw'm, hae, hD, -, -⟩ :=
     exists_floerConformal_eq_of_thricePuncturedSphereReal (ω := ω) (J := J) (Ks := Ks) (Kt := Kt)
       (p := p) hw hwB
   rw [← hD]
@@ -407,14 +407,9 @@ theorem exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq_of_thricePunct
             (w z + continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) = 0) ∧
       ξ - Q (ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p J Ks Kt
         w ξ) = k := by
-  obtain ⟨w', hw'B, hw'm, hae, hD, -⟩ :=
+  obtain ⟨w', hw'B, hw'm, hae, hD, hFae, -⟩ :=
     exists_floerConformal_eq_of_thricePuncturedSphereReal (ω := ω) (J := J) (Ks := Ks) (Kt := Kt)
       (p := p) hw hwB
-  have hFae : (fun z ↦ (√(cylindricalWeight z))⁻¹ • ω.floerOperator J Ks Kt w' z) =ᵐ[
-      areaMeasure thricePuncturedSphereReal cylindricalWeight]
-      fun z ↦ (√(cylindricalWeight z))⁻¹ • ω.floerOperator J Ks Kt w z := by
-    filter_upwards [hae] with z hz
-    simp only [floerOperator_def, hz.1, hz.2]
   obtain ⟨ξ, hξk, hξF, hξ⟩ := exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq
     hasBoundedGeometry_cylindricalWeight hp hpt hJc hGc hJ'c hG'c hw'm hw'B hJC hJ hJ'K hJ'L hG
     hG'K hG'L (fun z ↦ hKs z _) (fun z ↦ hKt z _) (by rwa [hD])

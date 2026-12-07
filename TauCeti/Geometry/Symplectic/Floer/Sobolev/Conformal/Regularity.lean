@@ -277,9 +277,7 @@ theorem floerOperator_add_continuousValue_eq_zero_of_floerConformalSection_eq_ze
     (hz : z ∈ U) :
     ω.floerOperator J Ks Kt (fun z ↦ w z + continuousValue p hρ x z) z = 0 := by
   have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
-  have h2 : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ↑(ℓ + 1) := WithTop.coe_le_coe.2 <| by
-    calc (2 : ℕ∞) = 1 + 1 := by norm_num
-      _ ≤ ℓ + 1 := by gcongr
+  have h2 : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ↑(ℓ + 1) := WithTop.coe_le_coe.2 (add_le_add_left hℓ 1)
   exact floerOperator_add_continuousValue_eq_zero_of_ae_floer hρ hp hpt (hJ.of_le hℓ')
     (hKs.of_le h2) (hKt.of_le h2) (hw.of_le hℓ') hJ2
     (ae_floer_of_floerConformalSection_eq_zero hρ hp hpt hJ hKs hKt hw.continuousOn hwB hJC hJL hGL
@@ -313,14 +311,15 @@ theorem contDiffOn_add_continuousValue_of_ae_floerConformal
     (ae_floer_of_ae_floerConformal hρ hx)
 
 /-- **Solutions in jet form are classical solutions.** Under the hypotheses of
-`TauCeti.SymplecticForm.contDiffOn_add_continuousValue_of_ae_floerConformal`, with `1 ≤ ℓ`, the
-`C^ℓ` map `u = w + ξ` solves the Floer equation
-`∂s u - X_{K_s}(u) + J(z, u) (∂t u - X_{K_t}(u)) = 0` at every point of `U`. -/
+`TauCeti.SymplecticForm.contDiffOn_add_continuousValue_of_ae_floerConformal` for `C¹` data, that
+is `J` of class `C¹` and `K_s`, `K_t` of class `C²` jointly on `U × V`, the `C¹` map `u = w + ξ`
+solves the Floer equation `∂s u - X_{K_s}(u) + J(z, u) (∂t u - X_{K_t}(u)) = 0` at every point of
+`U`. -/
 theorem floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal
-    (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ)
-    (hJ : ContDiffOn ℝ ℓ (uncurry J) (U ×ˢ Set.univ))
-    (hKs : ContDiffOn ℝ (ℓ + 1) (uncurry Ks) (U ×ˢ Set.univ))
-    (hKt : ContDiffOn ℝ (ℓ + 1) (uncurry Kt) (U ×ˢ Set.univ)) (hw : ContDiffOn ℝ 1 w U)
+    (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
+    (hJ : ContDiffOn ℝ 1 (uncurry J) (U ×ˢ Set.univ))
+    (hKs : ContDiffOn ℝ 2 (uncurry Ks) (U ×ˢ Set.univ))
+    (hKt : ContDiffOn ℝ 2 (uncurry Kt) (U ×ˢ Set.univ)) (hw : ContDiffOn ℝ 1 w U)
     {x : ConformalSobolev.W1p V U ρ p}
     (hJ2 : ∀ᵐ z ∂areaMeasure U ρ,
       J z (w z + continuousValue p hρ x z) * J z (w z + continuousValue p hρ x z) = -1)
@@ -330,13 +329,8 @@ theorem floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal
             ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
         ω.floerConformalZerothOrder ρ J Ks Kt z (w z + continuousValue p hρ x z) = 0)
     {z : ℝ × ℝ} (hz : z ∈ U) :
-    ω.floerOperator J Ks Kt (fun z ↦ w z + continuousValue p hρ x z) z = 0 := by
-  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
-  have h2 : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ↑(ℓ + 1) := WithTop.coe_le_coe.2 <| by
-    calc (2 : ℕ∞) = 1 + 1 := by norm_num
-      _ ≤ ℓ + 1 := by gcongr
-  exact floerOperator_add_continuousValue_eq_zero_of_ae_floer hρ hp hpt (hJ.of_le hℓ')
-    (hKs.of_le h2) (hKt.of_le h2) hw hJ2
+    ω.floerOperator J Ks Kt (fun z ↦ w z + continuousValue p hρ x z) z = 0 :=
+  floerOperator_add_continuousValue_eq_zero_of_ae_floer hρ hp hpt hJ hKs hKt hw hJ2
     (ae_floer_of_ae_floerConformal hρ hx) hz
 
 end TauCeti.SymplecticForm

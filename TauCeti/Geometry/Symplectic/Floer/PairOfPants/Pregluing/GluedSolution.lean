@@ -41,9 +41,9 @@ uniformly in `R`, in the namespace `TauCeti.SymplecticForm`:
   `‖ξ‖ ≤ r` by their kernel components `ξ - Q (D_{w_R} ξ) ∈ ker D_{w_R}`: two of them satisfy
   `‖ξ - η‖ ≤ 2 ‖(ξ - Q (D_{w_R} ξ)) - (η - Q (D_{w_R} η))‖`, and every `k ∈ ker D_{w_R}` with
   `‖k‖ ≤ r / 2` is the kernel component of one of them
-  (`exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueEnd_add_sub_apply_eq`). The
-  solution with kernel component `0` is the glued one, and every solution near `w_R` is reached from
-  it by moving its kernel component.
+  (`exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueEnd_add_sub_apply_eq`). So
+  every solution within `r` of `w_R` whose kernel component has norm at most `r / 2` is reached
+  from the solution with kernel component `0` by moving its kernel component.
 
 These are the statements that `TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing` proves for
 broken Floer cylinders, here for the cylindrical metric of the pair of pants. The Newton iteration
@@ -128,8 +128,6 @@ theorem exists_eventually_exists_contDiffOn_floerOperator_eq_zero_preglueEnd
     (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B)
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
     {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
-    (hJc : ContinuousOn (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (thricePuncturedSphereReal ×ˢ univ))
     (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt))
       (thricePuncturedSphereReal ×ˢ univ))
@@ -159,8 +157,8 @@ theorem exists_eventually_exists_contDiffOn_floerOperator_eq_zero_preglueEnd
         ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z = 0) ∧
       ∀ z, ‖w z - preglueEnd q x u v R z‖ ≤ C' * exp (-(κ * R)) := by
   obtain ⟨C', hC'⟩ := exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add ω hH hHs
-    hJe hJeq hK hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp hpt hJc hGc hJ'c hG'c hJC
-    hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+    hJe hJeq hK hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp hpt hJℓ.continuousOn hGc
+    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
   -- The orbit `x` is `C¹`, so the pre-glued map is `C¹` on `S`.
   have hxc : ContDiff ℝ 1 x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 0)
     ((contDiff_uncurry_positiveEndHamiltonian hHs).of_le (by norm_num)) hx
@@ -168,6 +166,8 @@ theorem exists_eventually_exists_contDiffOn_floerOperator_eq_zero_preglueEnd
   have hJ2 (z : ℝ × ℝ) (y : V) : (J z y).toLinearMap.toContinuousLinearMap *
       (J z y).toLinearMap.toContinuousLinearMap = -1 :=
     ContinuousLinearMap.ext fun w ↦ (J z y).apply_apply w
+  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
+  have h2 : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ↑(ℓ + 1) := WithTop.coe_le_coe.2 (add_le_add_left hℓ 1)
   refine ⟨‖continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight‖ * C', ?_⟩
   filter_upwards [hC', eventually_ge_atTop 1] with R ⟨ξ, hξn, hξ⟩ hR1
   have hw : ContDiffOn ℝ 1 (preglueEnd q x u v R) thricePuncturedSphereReal :=
@@ -178,8 +178,8 @@ theorem exists_eventually_exists_contDiffOn_floerOperator_eq_zero_preglueEnd
     contDiffOn_add_continuousValue_of_ae_floerConformal hasBoundedGeometry_cylindricalWeight hp
       hpt hJℓ hKsℓ hKtℓ hw (Eventually.of_forall fun z ↦ hJ2 z _) hξ,
     fun z hz ↦ floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal
-      hasBoundedGeometry_cylindricalWeight hp hpt hℓ hJℓ hKsℓ hKtℓ hw
-      (Eventually.of_forall fun z ↦ hJ2 z _) hξ hz,
+      hasBoundedGeometry_cylindricalWeight hp hpt (hJℓ.of_le hℓ') (hKsℓ.of_le h2) (hKtℓ.of_le h2)
+      hw (Eventually.of_forall fun z ↦ hJ2 z _) hξ hz,
     fun z ↦ ?_⟩
   rw [add_sub_cancel_left]
   calc ‖continuousValue p hasBoundedGeometry_cylindricalWeight ξ z‖
@@ -190,6 +190,49 @@ theorem exists_eventually_exists_contDiffOn_floerOperator_eq_zero_preglueEnd
     _ ≤ ‖continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight‖ *
         (C' * exp (-(κ * R))) := by gcongr
     _ = _ := by ring
+
+/-- The uniform setup of the Newton step around the pre-glued pairs of pants
+`w_R = preglueEnd q x u v R`. There are a bound `B'` and a radius `r > 0`, independent of `R`, such
+that `2 c Λ r ≤ 1` for every `c ≤ C₁`, where `Λ = ‖e‖ (2 K + M max(B', 0) + N)` with `e` the
+Sobolev embedding, and such that for every large `R` the map `w_R` is measurable for the area
+measure and `ρ^(-1/2) ∂t w_R` is bounded by `B'` on `S`. -/
+private theorem exists_pos_eventually_aestronglyMeasurable_preglueEnd_and_norm_le
+    {x X : ℝ → V} (hx : ∀ t, HasDerivAt x (X t) t) (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal) (hv : ContDiff ℝ 1 v)
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {B C κ : ℝ} (hκ : 0 < κ)
+    (huB : ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
+    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ positiveEndChart q) (s, t) - x t‖ ≤ C * exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ ≤
+        C * exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (K M N : ℝ≥0) (C₁ : ℝ) :
+    ∃ B' r : ℝ, 0 < r ∧
+      (∀ c ≤ C₁, 2 * c * (‖continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight‖ *
+        (2 * K + M * max B' 0 + N)) * r ≤ 1) ∧
+      ∀ᶠ R in atTop,
+        AEStronglyMeasurable (preglueEnd q x u v R)
+            (areaMeasure thricePuncturedSphereReal cylindricalWeight) ∧
+          ∀ z ∈ thricePuncturedSphereReal,
+            ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd q x u v R) z (0, 1)‖ ≤ B' := by
+  obtain ⟨B', hB'⟩ := Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le
+    hx hxp (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux
+    hdux hvx
+  set Λ := ‖continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight‖ *
+    (2 * K + M * max B' 0 + N)
+  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
+  refine ⟨B', 1 / (2 * max C₁ 0 * Λ + 1), by positivity, fun c hc ↦ ?_, ?_⟩
+  · calc 2 * c * Λ * (1 / (2 * max C₁ 0 * Λ + 1))
+        ≤ 2 * max C₁ 0 * Λ * (1 / (2 * max C₁ 0 * Λ + 1)) := by
+          gcongr
+          exact hc.trans (le_max_left _ _)
+      _ ≤ 1 := by
+          rw [mul_one_div]
+          exact div_le_one_of_le₀ (by linarith) (by positivity)
+  · filter_upwards [hB', eventually_ge_atTop 1] with R hBR hR1
+    exact ⟨aestronglyMeasurable_preglueEnd hxc hxp hu.continuousOn hv.continuous hvp hR1, hBR⟩
 
 /-- **The glued pairs of pants are transversal.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add`, there
@@ -288,26 +331,15 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConform
   obtain ⟨C', hC'⟩ := exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add ω hH hHs
     hJe hJeq hK hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp hpt hJc hGc hJ'c hG'c hJC
     hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
-  obtain ⟨B', hB'⟩ := Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le
-    hx hxp (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux
-    hdux hvx
-  set Λ := ‖continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight‖ *
-    (2 * K + M * max B' 0 + N)
-  set r := 1 / (2 * max C₁ 0 * Λ + 1) with hr
-  have hr0 : 0 < r := by positivity
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
+  obtain ⟨B', r, hr0, hrΛ, hR⟩ := exists_pos_eventually_aestronglyMeasurable_preglueEnd_and_norm_le
+    hx hxp hu hv hvp hκ huB hvB hux hdux hvx p K M N C₁
   have hexp := tendsto_const_mul_exp_neg_mul_atTop C' hκ
   refine ⟨C', r, hr0, ?_⟩
-  filter_upwards [hC', hQ, hB', hexp.eventually (gt_mem_nhds hr0), eventually_ge_atTop 1]
-    with R ⟨ξ, hξn, hξ⟩ ⟨Q, hQR, hQn⟩ hBR hRr hR1
+  filter_upwards [hC', hQ, hR, hexp.eventually (gt_mem_nhds hr0)]
+    with R ⟨ξ, hξn, hξ⟩ ⟨Q, hQR, hQn⟩ ⟨hw, hBR⟩ hRr
   refine ⟨fun y hy ↦ ?_, ξ, hξn, hξn.trans hRr.le, hξ⟩
-  have hw := aestronglyMeasurable_preglueEnd (q := q) hxc hxp hu.continuousOn hv.continuous hvp hR1
   -- `‖y‖ ≤ r` is small against `‖Q‖ ≤ C₁` and the coefficient bounds.
-  have hQ₁ : ‖Q‖ ≤ max C₁ 0 := hQn.trans (le_max_left _ _)
-  have hsmall : 2 * ‖Q‖ * Λ * ‖y‖ ≤ 1 := by
-    calc 2 * ‖Q‖ * Λ * ‖y‖ ≤ 2 * max C₁ 0 * Λ * r := by gcongr
-      _ = 2 * max C₁ 0 * Λ / (2 * max C₁ 0 * Λ + 1) := by rw [hr]; ring
-      _ ≤ 1 := div_le_one_of_le₀ (by linarith) (by positivity)
+  have hsmall := (mul_le_mul_of_nonneg_left hy (by positivity)).trans (hrΛ ‖Q‖ hQn)
   -- The right inverse `Q` of `D_{w_R}` gives one of the derivative of the section at `y`.
   obtain ⟨Q', hQ', hQ'n⟩ :=
     exists_rightInverse_fderiv_floerConformalSection_of_thricePuncturedSphereReal hp hpt hJc hGc
@@ -327,11 +359,12 @@ parametrized by their kernel components `ξ - Q (D_{w_R} ξ) ∈ ker D_{w_R}`:
   kernel component;
 * every `k ∈ ker D_{w_R}` with `‖k‖ ≤ r / 2` is the kernel component of such a solution.
 
-The radius `r` does not depend on `R`. A solution in the range of `Q` has kernel component `0`, so
-the solution with kernel component `0` is the glued solution of the Newton iteration with the right
-inverse `Q`. Every solution within `r` of `w_R` whose kernel component has norm at most `r / 2` is
-thus reached from the glued one by moving its kernel component in `ker D_{w_R}`: this is the local
-form of the surjectivity of the gluing map. -/
+The radius `r` does not depend on `R`. So every solution within `r` of `w_R` whose kernel component
+has norm at most `r / 2` is reached from the solution with kernel component `0` by moving its kernel
+component in `ker D_{w_R}`: this is the local form of the surjectivity of the gluing map.
+Informally, the solution with kernel component `0` is the one the Newton iteration with the right
+inverse `Q` produces, whose correction lies in the range of `Q`; this identification is not stated
+here. -/
 theorem exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueEnd_add_sub_apply_eq
     (ω : SymplecticForm V)
     (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 2 (uncurry (H q)))
@@ -449,25 +482,15 @@ theorem exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueEnd_a
   -- `w_R` in the cylindrical metric on `S`.
   obtain ⟨CF, hCF⟩ := exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le
     ω hH hHs hJe hJeq hK hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p
-  obtain ⟨B', hB'⟩ := Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le
-    hx hxp (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux
-    hdux hvx
-  set Λ := ‖continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight‖ *
-    (2 * K + M * max B' 0 + N)
   -- The radius `r` makes the contraction constant `‖Q‖ Λ r` at most `1 / 2`.
-  set r := 1 / (2 * max C₁ 0 * Λ + 1) with hr
-  have hr0 : 0 < r := by positivity
-  have hrΛ : 2 * max C₁ 0 * Λ * r ≤ 1 := by
-    rw [hr, mul_one_div]
-    exact div_le_one_of_le₀ (by linarith) (by positivity)
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
+  obtain ⟨B', r, hr0, hrΛ, hR⟩ := exists_pos_eventually_aestronglyMeasurable_preglueEnd_and_norm_le
+    hx hxp hu hv hvp hκ huB hvB hux hdux hvx p K M N C₁
   have hexp := tendsto_const_mul_exp_neg_mul_atTop (8 * max C₁ 0 * CF) hκ
   refine ⟨r, hr0, ?_⟩
-  filter_upwards [hCF, hQ, hB', hexp.eventually (gt_mem_nhds hr0), eventually_ge_atTop 1]
-    with R ⟨hFm, hFn⟩ ⟨Q, hQR, hQn⟩ hBR hRr hR1
-  have hw := aestronglyMeasurable_preglueEnd (q := q) hxc hxp hu.continuousOn hv.continuous hvp hR1
+  filter_upwards [hCF, hQ, hR, hexp.eventually (gt_mem_nhds hr0)]
+    with R ⟨hFm, hFn⟩ ⟨Q, hQR, hQn⟩ ⟨hw, hBR⟩ hRr
   have hQ₁ : ‖Q‖ ≤ max C₁ 0 := hQn.trans (le_max_left _ _)
-  have hQΛ : 2 * ‖Q‖ * Λ * r ≤ 1 := le_trans (by gcongr) hrΛ
+  have hQΛ := hrΛ ‖Q‖ hQn
   refine ⟨Q, hQR, hQn, fun ξ η hξ hη hξF hηF ↦ ?_, fun k hk hkr ↦ ?_⟩
   · -- Two solutions in the ball of radius `r` are compared through their kernel components.
     have h :=

@@ -52,8 +52,10 @@ Sard–Smale theorems are applied for Floer solutions on surfaces with cylindric
   `w`, for instance for `w` continuously differentiable on `U`, which is not assumed here, and the
   jet components of `x` are the orthonormal weak derivatives of its value `e x`, as on
   `TauCeti.ConformalSobolev.W1p`; a general `X` need not consist of such jets. The section only
-  sees `w` and `∂t w` almost everywhere (`TauCeti.SymplecticForm.floerConformalSection_congr_ae`),
-  so the values of `w` on a null set, such as the punctures of a pair of pants, do not matter.
+  depends on `w` and `∂t w` almost everywhere
+  (`TauCeti.SymplecticForm.floerConformalSection_congr_ae`). Changing `w` on a closed null set,
+  such as the punctures of a pair of pants, leaves both unchanged almost everywhere, so it does not
+  change the section.
 * **Regularity.** For coefficients with bounded, uniformly continuous derivatives in the value, the
   section is strictly differentiable, with derivative the linearization
   `TauCeti.quasilinearLinearization` of its coefficients
