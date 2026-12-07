@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.PDE.Yamabe.Subcritical
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.Strong.Elliptic
+import TauCeti.Geometry.Manifold.Riemannian.Schrodinger.GroundState
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Order.Filter.Extr
 
 /-!
 # The bottom of the spectrum of the conformal Laplacian
@@ -23,7 +26,7 @@ the **Rayleigh quotient** of `L_g`,
 and its infimum over nonzero `w ∈ H¹(M)` is the variational form of the first eigenvalue
 `λ₁(L_g)` of `L_g` (`TauCeti.Yamabe.firstEigenvalue`), equal to the subcritical Yamabe constant at
 `q = 2` (`firstEigenvalue_eq_sInf_subcriticalYamabeQuotient_two`). This file develops the
-properties of `λ₁(L_g)` that need no compactness:
+properties of `λ₁(L_g)`:
 
 * **The Rayleigh inequality** `λ₁ ‖w‖²_{L²} ≤ E_g(w, w)` for every `w ∈ H¹(M)`
   (`firstEigenvalue_mul_le_energyForm`), and `λ₁` is the largest such constant on a nonempty `M`
@@ -47,15 +50,32 @@ properties of `λ₁(L_g)` that need no compactness:
 * **The sign of the Yamabe invariant.** In dimension `n > 2`, the Yamabe invariant
   `Y = inf {Q_g(w) | w ≠ 0}` has the sign of `λ₁(L_g)` (`sign_sInf_weakYamabeQuotient_eq`), by
   `TauCeti.Yamabe.sign_sInf_subcriticalYamabeQuotient_eq` at the exponents `pₙ` and `2`.
-
-That the infimum `λ₁(L_g)` is attained, by a positive smooth eigenfunction, needs the compactness of
-`H¹(M) → L²(M)` and elliptic regularity, and is not proved here.
+* **The infimum is attained.** In dimension `n > 2` on a nonempty `M`, `λ₁` is the least Rayleigh
+  quotient (`isLeast_firstEigenvalue`), by the subcritical direct method at the exponent `2`, and
+  the minimizers are exactly the weak eigenfunctions
+  (`energyForm_self_eq_firstEigenvalue_mul_iff`).
+* **The first eigenfunction.** On a connected `M` of dimension `n > 2`, `λ₁` has a smooth
+  eigenfunction `φ` that is positive everywhere, and `λ₁` is simple: the smooth solutions of
+  `L_g u = λ₁ u` and the weak eigenfunctions in `H¹(M)` are exactly the multiples of `φ`
+  (`exists_pos_conformalLaplacian_eq_firstEigenvalue_mul`). Since
+  `L_g = aₙ (Δ⁺ + Scal_g / aₙ)`, this is the principal eigenfunction of the Schrödinger operator
+  `Δ⁺ + Scal_g / aₙ` (`TauCeti.Manifold.exists_pos_eigenfunction_neg_laplaceBeltrami_add`), and
+  `λ₁ = aₙ μ₁(Δ⁺ + Scal_g / aₙ)`. Elliptic regularity makes every weak eigenfunction of `L_g`
+  smooth (`exists_eq_ofSmooth_and_conformalLaplacian_eq_mul`).
+* **The maximum principle when `λ₁ > 0`.** On a connected `M` of dimension `n > 2` with `λ₁ > 0`,
+  a `C²` function `u` with `L_g u ≥ 0` is nonnegative
+  (`nonneg_of_conformalLaplacian_nonneg`), and positive everywhere unless it vanishes
+  identically (`pos_of_conformalLaplacian_nonneg`). If `t` is the least value of `u / φ` and
+  `t < 0`, then `u - t φ ≥ 0` vanishes somewhere while `L_g (u - t φ) > 0`, which the strong
+  maximum principle `TauCeti.Manifold.pos_of_laplaceBeltrami_le_mul` excludes.
 
 ## References
 
 * J. M. Lee and T. H. Parker, *The Yamabe problem*, Bull. Amer. Math. Soc. 17 (1987), 37–91.
 * L. C. Evans, *Partial Differential Equations*, Section 6.5.1 (the variational principle for the
   principal eigenvalue).
+* D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
+  Theorem 3.5 (the strong maximum principle).
 -/
 
 public section
@@ -314,5 +334,242 @@ theorem sign_sInf_weakYamabeQuotient_eq (hn : 2 < finrank ℝ E) :
   rw [firstEigenvalue_eq_sInf_subcriticalYamabeQuotient_two,
     ← funext (subcriticalYamabeQuotient_criticalExponent (I := I) (M := M))]
   exact sign_sInf_subcriticalYamabeQuotient_eq hp.le le_rfl le_rfl hp.le
+
+/-! ### The first eigenfunction -/
+
+/-- **Rayleigh minimizers are exactly the weak eigenfunctions.** On a closed manifold,
+`w ∈ H¹(M)` attains the first eigenvalue `λ₁` of the conformal Laplacian,
+`E_g(w, w) = λ₁ ‖w‖²_{L²}`, if and only if it weakly solves `L_g w = λ₁ w`, that is
+`E_g(w, v) = λ₁ ⟪w, v⟫_{L²}` for every `v ∈ H¹(M)`. -/
+theorem energyForm_self_eq_firstEigenvalue_mul_iff {w : SobolevH1 I M} :
+    energyForm I w w = firstEigenvalue I M * ‖SobolevH1.toLp w‖ ^ 2 ↔
+      ∀ v : SobolevH1 I M,
+        energyForm I w v = firstEigenvalue I M * inner ℝ (SobolevH1.toLp w) (SobolevH1.toLp v) :=
+  ⟨energyForm_eq_firstEigenvalue_mul_inner, fun h ↦ by rw [h, real_inner_self_eq_norm_sq]⟩
+
+/-- **The first eigenvalue is the least Rayleigh quotient.** On a nonempty closed manifold of
+dimension `n > 2`, the infimum `λ₁` of the Rayleigh quotient `E_g(w, w) / ‖w‖²_{L²}` of the
+conformal Laplacian over nonzero `w ∈ H¹(M)` is attained. -/
+theorem isLeast_firstEigenvalue [Nonempty M] (hn : 2 < finrank ℝ E) :
+    IsLeast ((fun w : SobolevH1 I M ↦ energyForm I w w / ‖SobolevH1.toLp w‖ ^ 2) '' {w | w ≠ 0})
+      (firstEigenvalue I M) := by
+  have hp := two_lt_criticalExponent hn
+  -- The Rayleigh quotient is the subcritical Yamabe quotient at the exponent `2`, whose infimum
+  -- is attained by the direct method.
+  obtain ⟨w, -, hwN, hmin⟩ := exists_isMinOn_subcriticalYamabeQuotient (I := I) (M := M) le_rfl hp
+  have hw : w ≠ 0 := by
+    rintro rfl
+    simp at hwN
+  have hY := (isMinOn_iff_eq_csInf hw (bddBelow_image_subcriticalYamabeQuotient le_rfl hp.le)).1
+    hmin
+  rw [← firstEigenvalue_eq_sInf_subcriticalYamabeQuotient_two, subcriticalYamabeQuotient_two]
+    at hY
+  refine ⟨⟨w, hw, hY⟩, ?_⟩
+  rintro _ ⟨v, hv, rfl⟩
+  exact (le_div_iff₀ (pow_pos (SobolevH1.norm_toLp_pos_iff.2 hv) 2)).2
+    (firstEigenvalue_mul_le_energyForm v)
+
+omit [I.Boundaryless] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
+/-- The conformal Laplacian is `aₙ` times the Schrödinger operator `Δ⁺ + Scal_g / aₙ`. -/
+private theorem conformalLaplacian_eq_mul_neg_laplaceBeltrami_add (hn : 2 < finrank ℝ E)
+    (u : M → ℝ) (x : M) :
+    conformalLaplacian I u x = conformalCoefficient (finrank ℝ E) * (-laplaceBeltrami I u x +
+      (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x /
+        conformalCoefficient (finrank ℝ E) * u x) := by
+  have ha := (conformalCoefficient_pos hn).ne'
+  rw [conformalLaplacian_def]
+  field_simp
+
+omit [I.Boundaryless] in
+/-- Divided by `aₙ`, the weak equation `L_g w = c w` against a smooth `ψ` is the weak form of
+`Δ⁺ w + ((Scal_g - c) / aₙ) w = 0`. -/
+private theorem dirichletForm_add_integral_eq_of_energyForm_eq (hn : 2 < finrank ℝ E) {c : ℝ}
+    {w : SobolevH1 I M} {ψ : C^∞⟮I, M; ℝ⟯}
+    (hw : energyForm I w (SobolevH1.ofSmooth ψ) =
+      c * inner ℝ (SobolevH1.toLp w) (SobolevH1.toLp (SobolevH1.ofSmooth ψ))) :
+    SobolevH1.dirichletForm w (SobolevH1.ofSmooth ψ) +
+        ∫ x, ((CovariantDerivative.leviCivitaConnection I M).scalarCurvature x - c) /
+          conformalCoefficient (finrank ℝ E) * SobolevH1.toLp w x * ψ x ∂riemannianVolume I M =
+      ∫ x, (0 : ℝ) * ψ x ∂riemannianVolume I M := by
+  set a := conformalCoefficient (finrank ℝ E)
+  have ha : a ≠ 0 := (conformalCoefficient_pos hn).ne'
+  set S := (CovariantDerivative.leviCivitaConnection I M).scalarCurvature
+  have hint {f : M → ℝ} (hf : Continuous f) :
+      Integrable (fun x ↦ SobolevH1.toLp w x * f x) (riemannianVolume I M) :=
+    (Lp.memLp (SobolevH1.toLp w)).integrable_mul
+      (hf.memLp_of_hasCompactSupport (p := 2) (.of_compactSpace f))
+  rw [energyForm_apply, SobolevH1.inner_toLp_ofSmooth_right] at hw
+  have hpot : ∫ x, S x * SobolevH1.toLp w x * SobolevH1.toLp (SobolevH1.ofSmooth ψ) x
+      ∂riemannianVolume I M = ∫ x, SobolevH1.toLp w x * (S x * ψ x) ∂riemannianVolume I M :=
+    integral_congr_ae <| (SobolevH1.toLp_ofSmooth_ae_eq ψ).mono fun x hx ↦ by
+      dsimp only
+      rw [hx]
+      ring
+  have hsplit : ∫ x, (S x - c) / a * SobolevH1.toLp w x * ψ x ∂riemannianVolume I M =
+      a⁻¹ * ∫ x, SobolevH1.toLp w x * (S x * ψ x) ∂riemannianVolume I M -
+        a⁻¹ * c * ∫ x, SobolevH1.toLp w x * ψ x ∂riemannianVolume I M := by
+    have h₁ : Integrable (fun x ↦ a⁻¹ * (SobolevH1.toLp w x * (S x * ψ x)))
+        (riemannianVolume I M) :=
+      (hint ((CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature.mul
+        (map_continuous ψ))).const_mul _
+    have h₂ : Integrable (fun x ↦ a⁻¹ * c * (SobolevH1.toLp w x * ψ x))
+        (riemannianVolume I M) :=
+      (hint (map_continuous ψ)).const_mul _
+    rw [← integral_const_mul, ← integral_const_mul, ← integral_sub h₁ h₂]
+    exact integral_congr_ae (.of_forall fun x ↦ by
+      dsimp only
+      field_simp)
+  rw [hpot] at hw
+  rw [hsplit]
+  simp only [zero_mul, integral_zero]
+  generalize SobolevH1.dirichletForm w (SobolevH1.ofSmooth ψ) = D at hw ⊢
+  generalize ∫ x, SobolevH1.toLp w x * (S x * ψ x) ∂riemannianVolume I M = X at hw ⊢
+  generalize ∫ x, SobolevH1.toLp w x * ψ x ∂riemannianVolume I M = Y at hw ⊢
+  field_simp
+  linear_combination hw
+
+/-- **Elliptic regularity for eigenfunctions of the conformal Laplacian.** On a closed manifold of
+dimension `n > 2`, if `w ∈ H¹(M)` weakly solves `L_g w = c w` against smooth test functions, that
+is `E_g(w, ψ) = c ⟪w, ψ⟫_{L²}` for every smooth `ψ`, then `w` is a smooth function `u` with
+`L_g u = c u` everywhere. -/
+theorem exists_eq_ofSmooth_and_conformalLaplacian_eq_mul (hn : 2 < finrank ℝ E) {c : ℝ}
+    {w : SobolevH1 I M}
+    (hw : ∀ ψ : C^∞⟮I, M; ℝ⟯, energyForm I w (SobolevH1.ofSmooth ψ) =
+      c * inner ℝ (SobolevH1.toLp w) (SobolevH1.toLp (SobolevH1.ofSmooth ψ))) :
+    ∃ u : C^∞⟮I, M; ℝ⟯, w = SobolevH1.ofSmooth u ∧ ∀ x, conformalLaplacian I u x = c * u x := by
+  have ha := (conformalCoefficient_pos hn).ne'
+  -- The weak equation is a linear one with smooth potential, to which elliptic regularity applies.
+  obtain ⟨u, rfl, hu⟩ :=
+    SobolevH1.exists_eq_ofSmooth_and_neg_laplaceBeltrami_add_mul_eq_of_dirichletForm_add_eq
+      (((CovariantDerivative.leviCivitaConnection I M).contMDiff_scalarCurvature.sub
+        contMDiff_const).div_const _) contMDiff_const
+      fun ψ ↦ dirichletForm_add_integral_eq_of_energyForm_eq hn (hw ψ)
+  refine ⟨u, rfl, fun x ↦ ?_⟩
+  have h := hu x
+  rw [conformalLaplacian_def]
+  field_simp at h
+  linear_combination h
+
+/-- **The first eigenfunction of the conformal Laplacian.** On a closed connected manifold of
+dimension `n > 2`, the first eigenvalue `λ₁` of the conformal Laplacian `L_g` has a smooth
+eigenfunction `φ` which is positive everywhere, and `λ₁` is simple: the smooth solutions of
+`L_g u = λ₁ u` are the constant multiples of `φ`, and so are the weak solutions `w ∈ H¹(M)`,
+those with `E_g(w, v) = λ₁ ⟪w, v⟫_{L²}` for every `v ∈ H¹(M)`. -/
+theorem exists_pos_conformalLaplacian_eq_firstEigenvalue_mul [ConnectedSpace M]
+    (hn : 2 < finrank ℝ E) :
+    ∃ φ : C^∞⟮I, M; ℝ⟯, (∀ x, 0 < φ x) ∧
+      (∀ x, conformalLaplacian I φ x = firstEigenvalue I M * φ x) ∧
+      (∀ u : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ u →
+        (∀ x, conformalLaplacian I u x = firstEigenvalue I M * u x) → ∃ c : ℝ, u = c • ⇑φ) ∧
+      ∀ w : SobolevH1 I M,
+        (∀ v : SobolevH1 I M, energyForm I w v =
+            firstEigenvalue I M * inner ℝ (SobolevH1.toLp w) (SobolevH1.toLp v)) ↔
+          ∃ c : ℝ, w = c • SobolevH1.ofSmooth φ := by
+  set a := conformalCoefficient (finrank ℝ E)
+  have ha : 0 < a := conformalCoefficient_pos hn
+  have hL := conformalLaplacian_eq_mul_neg_laplaceBeltrami_add (I := I) (M := M) hn
+  -- `L_g = aₙ (Δ⁺ + Scal_g / aₙ)`, so the principal eigenfunction of `Δ⁺ + Scal_g / aₙ`, with
+  -- eigenvalue `μ`, is a positive eigenfunction of `L_g` with eigenvalue `aₙ μ = λ₁`.
+  obtain ⟨μ, φ, hφs, hφpos, hφ, hsimple, -⟩ := exists_pos_eigenfunction_neg_laplaceBeltrami_add
+    (I := I) ((CovariantDerivative.leviCivitaConnection I M).contMDiff_scalarCurvature.div_const a)
+  have hLφ (x : M) : conformalLaplacian I φ x = a * μ * φ x := by
+    rw [hL, hφ x, mul_assoc]
+  have hlam : firstEigenvalue I M = a * μ :=
+    firstEigenvalue_eq_of_conformalLaplacian_eq_mul hφs hφpos hLφ
+  have hsmooth (u : M → ℝ) (hu : ContMDiff I 𝓘(ℝ) ∞ u)
+      (hLu : ∀ x, conformalLaplacian I u x = firstEigenvalue I M * u x) :
+      ∃ c : ℝ, u = c • φ :=
+    hsimple u hu fun x ↦ mul_left_cancel₀ ha.ne' <| by rw [← hL, hLu x, hlam, mul_assoc]
+  let Φ : C^∞⟮I, M; ℝ⟯ := ⟨φ, hφs⟩
+  refine ⟨Φ, hφpos, fun x ↦ hlam ▸ hLφ x, hsmooth, fun w ↦ ⟨fun hw ↦ ?_, ?_⟩⟩
+  · -- A weak eigenfunction is smooth by elliptic regularity, and then a multiple of `φ`.
+    obtain ⟨u, rfl, hu⟩ := exists_eq_ofSmooth_and_conformalLaplacian_eq_mul hn fun ψ ↦ hw _
+    obtain ⟨c, hc⟩ := hsmooth u u.contMDiff hu
+    refine ⟨c, ?_⟩
+    rw [← map_smul]
+    exact congrArg _ (ContMDiffMap.ext fun x ↦ congrFun hc x)
+  · -- `E_g(c φ, v) = c ∫ v L_g φ dV = c λ₁ ⟪φ, v⟫_{L²}`.
+    rintro ⟨c, rfl⟩ v
+    have hφv : ∫ x, SobolevH1.toLp v x * conformalLaplacian I Φ x ∂riemannianVolume I M =
+        firstEigenvalue I M * ∫ x, SobolevH1.toLp v x * Φ x ∂riemannianVolume I M := by
+      rw [← integral_const_mul]
+      refine integral_congr_ae (.of_forall fun x ↦ ?_)
+      simp only [Φ, ContMDiffMap.coeFn_mk]
+      rw [hlam, hLφ x]
+      ring
+    rw [map_smul, smul_apply, energyForm_comm, energyForm_ofSmooth_right, hφv, map_smul,
+      inner_smul_left, real_inner_comm, SobolevH1.inner_toLp_ofSmooth_right, smul_eq_mul,
+      conj_trivial]
+    ring
+
+omit [I.Boundaryless] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
+/-- At a point where `L_g u ≥ 0`, the Laplace–Beltrami operator satisfies
+`Δ u ≤ (Scal_g / aₙ) u`. -/
+private theorem laplaceBeltrami_le_of_conformalLaplacian_nonneg (hn : 2 < finrank ℝ E)
+    {u : M → ℝ} {x : M} (h : 0 ≤ conformalLaplacian I u x) :
+    laplaceBeltrami I u x ≤ (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x /
+      conformalCoefficient (finrank ℝ E) * u x := by
+  rw [conformalLaplacian_eq_mul_neg_laplaceBeltrami_add hn] at h
+  linarith [nonneg_of_mul_nonneg_right h (conformalCoefficient_pos hn)]
+
+/-- **The maximum principle for the conformal Laplacian.** On a closed connected manifold of
+dimension `n > 2` whose first eigenvalue `λ₁` is positive, a `C²` function `u` with `L_g u ≥ 0`
+is nonnegative. -/
+theorem nonneg_of_conformalLaplacian_nonneg [ConnectedSpace M] (hn : 2 < finrank ℝ E)
+    (hlam : 0 < firstEigenvalue I M) {u : M → ℝ} (hu : ContMDiff I 𝓘(ℝ) 2 u)
+    (hLu : ∀ x, 0 ≤ conformalLaplacian I u x) (x : M) : 0 ≤ u x := by
+  set S := (CovariantDerivative.leviCivitaConnection I M).scalarCurvature
+  have hc : Continuous fun y ↦ S y / conformalCoefficient (finrank ℝ E) :=
+    (CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature.div_const _
+  obtain ⟨φ, hφpos, hφ, -, -⟩ :=
+    exists_pos_conformalLaplacian_eq_firstEigenvalue_mul (I := I) (M := M) hn
+  have hφ2 : ContMDiff I 𝓘(ℝ) 2 φ := φ.contMDiff.of_le (by simp)
+  -- Let `t` be the least value of `u / φ`, so that `t φ ≤ u`. It suffices that `t ≥ 0`.
+  obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMinOn univ_nonempty
+    (hu.continuous.div (map_continuous φ) fun y ↦ (hφpos y).ne').continuousOn
+  set t := u x₀ / φ x₀
+  have hle (y : M) : t * φ y ≤ u y :=
+    (le_div_iff₀ (hφpos y)).1 (isMinOn_iff.1 hx₀ y (mem_univ y))
+  refine (mul_nonneg ?_ (hφpos x).le).trans (hle x)
+  by_contra! ht
+  -- Otherwise `w = u - t φ ≥ 0` vanishes at `x₀` and has `L_g w = L_g u - t λ₁ φ > 0`.
+  set w : M → ℝ := u - t • ⇑φ
+  have hw2 : ContMDiff I 𝓘(ℝ) 2 w := hu.sub (hφ2.const_smul t)
+  have hw0 (y : M) : 0 ≤ w y := by
+    simp only [w, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_nonneg]
+    exact hle y
+  have hLw (y : M) : conformalLaplacian I w y =
+      conformalLaplacian I u y - t * firstEigenvalue I M * φ y := by
+    have hw : w = u + (-t) • ⇑φ := by simp [w, sub_eq_add_neg]
+    rw [hw, conformalLaplacian_add I hu (hφ2.const_smul _), conformalLaplacian_smul I _ hφ2, hφ y]
+    ring
+  have hLw_pos (y : M) : 0 < conformalLaplacian I w y := by
+    rw [hLw]
+    nlinarith [hLu y, mul_pos (mul_pos (neg_pos.2 ht) hlam) (hφpos y)]
+  have hwx₀ : w x₀ = 0 := by
+    simp only [w, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, t, div_mul_cancel₀ _ (hφpos x₀).ne',
+      sub_self]
+  -- By the strong maximum principle `w` vanishes identically, contradicting `L_g w > 0`.
+  have hwz : w = 0 := funext fun y ↦ le_antisymm (not_lt.1 fun hy ↦
+    (pos_of_laplaceBeltrami_le_mul hw2 hc hw0
+      (fun z ↦ laplaceBeltrami_le_of_conformalLaplacian_nonneg hn (hLw_pos z).le) hy x₀).ne'
+      hwx₀) (hw0 y)
+  have h := hLw_pos x₀
+  rw [hwz, conformalLaplacian_zero] at h
+  exact lt_irrefl 0 h
+
+/-- **The strong maximum principle for the conformal Laplacian.** On a closed connected manifold
+of dimension `n > 2` whose first eigenvalue `λ₁` is positive, a `C²` function `u` with
+`L_g u ≥ 0` that does not vanish identically is positive everywhere. -/
+theorem pos_of_conformalLaplacian_nonneg [ConnectedSpace M] (hn : 2 < finrank ℝ E)
+    (hlam : 0 < firstEigenvalue I M) {u : M → ℝ} (hu : ContMDiff I 𝓘(ℝ) 2 u)
+    (hLu : ∀ x, 0 ≤ conformalLaplacian I u x) {p : M} (hp : u p ≠ 0) (x : M) : 0 < u x := by
+  have hnonneg := nonneg_of_conformalLaplacian_nonneg hn hlam hu hLu
+  exact pos_of_laplaceBeltrami_le_mul hu
+    ((CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature.div_const _) hnonneg
+    (fun y ↦ laplaceBeltrami_le_of_conformalLaplacian_nonneg hn (hLu y))
+    ((hnonneg p).lt_of_ne' hp) x
 
 end TauCeti.Yamabe
