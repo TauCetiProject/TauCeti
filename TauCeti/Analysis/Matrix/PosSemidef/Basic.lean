@@ -29,6 +29,8 @@ but do not depend on Tau Ceti's positive-definite-function theory. No Mathlib co
 * `Matrix.PosSemidef.norm_le_of_norm_apply_self_le`: the diagonal bounds every entry.
 * `Matrix.IsHermitian.ofReal_re_det`, `Matrix.PosSemidef.re_det_nonneg`: the determinant of a
   Hermitian matrix is real, and that of a positive-semidefinite matrix has nonnegative real part.
+* `Matrix.posSemidef_iff_of_apply_eq_mul_mul_conj`: over any index type, a congruence by an
+  invertible diagonal matrix times a positive real preserves positive semidefiniteness.
 * `TauCeti.sub_nonneg_of_posSemidef_hankel`: a positive-semidefinite Hankel sequence bounded above
   does not increase at the first step.
 
@@ -144,6 +146,39 @@ theorem IsHermitian.ofReal_re_det (hA : A.IsHermitian) : ((RCLike.re A.det : ℝ
 /-- The real part of the determinant of a positive-semidefinite matrix is nonnegative. -/
 theorem PosSemidef.re_det_nonneg (hA : A.PosSemidef) : 0 ≤ RCLike.re A.det :=
   (RCLike.nonneg_iff.1 hA.det_nonneg).1
+
+end Matrix
+
+/-! ## Congruence by an invertible diagonal matrix -/
+
+namespace Matrix
+
+variable {n 𝕜 : Type*} [RCLike 𝕜]
+
+/-- If `N i j = r * (d i * M i j * conj (d j))` with `r > 0` and every `d i ≠ 0`, then `N` is
+positive semidefinite exactly when `M` is: `N` is a congruence of `M` by an invertible diagonal
+matrix. -/
+theorem posSemidef_iff_of_apply_eq_mul_mul_conj {M N : Matrix n n 𝕜} {r : ℝ} (hr : 0 < r)
+    {d : n → 𝕜} (hd : ∀ i, d i ≠ 0)
+    (h : ∀ i j, N i j = r * (d i * M i j * starRingEnd 𝕜 (d j))) :
+    N.PosSemidef ↔ M.PosSemidef := by
+  classical
+  have hs : (Real.sqrt r : 𝕜) * Real.sqrt r = r := by
+    rw [← RCLike.ofReal_mul, Real.mul_self_sqrt hr.le]
+  have hs0 : (Real.sqrt r : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hr).ne'
+  rw [posSemidef_iff_submatrix_finset, posSemidef_iff_submatrix_finset (M := M)]
+  refine forall_congr' fun s ↦ ?_
+  have hN : (N.submatrix (↑) (↑) : Matrix s s 𝕜) =
+      diagonal (fun i : s ↦ (Real.sqrt r : 𝕜) * d i) * M.submatrix (↑) (↑) *
+        star (diagonal fun i : s ↦ (Real.sqrt r : 𝕜) * d i) := by
+    ext i j
+    rw [submatrix_apply, h, star_eq_conjTranspose, diagonal_conjTranspose, mul_diagonal,
+      diagonal_mul, submatrix_apply]
+    simp only [Pi.star_apply, RCLike.star_def, map_mul, RCLike.conj_ofReal]
+    linear_combination (d i * M i j * starRingEnd 𝕜 (d j)) * hs.symm
+  rw [hN]
+  exact IsUnit.posSemidef_star_right_conjugate_iff
+    (isUnit_diagonal.mpr (Pi.isUnit_iff.mpr fun i ↦ (mul_ne_zero hs0 (hd i)).isUnit))
 
 end Matrix
 

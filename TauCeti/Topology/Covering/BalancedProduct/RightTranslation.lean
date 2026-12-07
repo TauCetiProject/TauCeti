@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Topology.Covering.BalancedProduct.Basic
 
 import TauCeti.Order.Filter.Ultrafilter
+import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
 # The balanced product `G ×_K Z` of a group with a space acted on by a subgroup
@@ -75,12 +76,18 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
   `TauCeti.BalancedProduct.mem_range_liftProjRightTranslation_iff`: for injective `ι`, the map
   `[g, z] ↦ (g • ι z, g K)` is a bijection onto the pairs `(m, g K)` with `g⁻¹ • m` in the image of
   `ι`.
+* `TauCeti.BalancedProduct.stabilizer_eq_map_subtype_stabilizer`: if `[g, z] ↦ g • ι z` is
+  injective on the classes `[g, z]` with `z ∈ W`, the stabilizer of `ι z` in `G` is that of `z` in
+  `K` for `z ∈ W`.
 * `TauCeti.BalancedProduct.isOpenQuotientMap_mk_toRightTranslation`: `(g, z) ↦ [g, z]` is an open
   quotient map, so `G ×_K V` is open for every open `V ⊆ Z`
   (`TauCeti.BalancedProduct.isOpen_setOf_exists_mk_toRightTranslation`).
 * `TauCeti.BalancedProduct.instContinuousSMulRightTranslation`,
   `TauCeti.BalancedProduct.instProperSMulRightTranslation`: `G` acts continuously on `G ×_K Z`,
   and properly when `K` acts properly on `Z`.
+* `TauCeti.BalancedProduct.instT2SpaceRightTranslation`,
+  `TauCeti.BalancedProduct.instSecondCountableTopologyRightTranslation`: `G ×_K Z` is Hausdorff
+  for closed `K` and Hausdorff `Z`, and second countable when `G` and `Z` are.
 
 ## References
 
@@ -160,6 +167,9 @@ variable [TopologicalSpace G]
 instance : TopologicalSpace K.RightTranslation := inferInstanceAs (TopologicalSpace G)
 
 instance [T2Space G] : T2Space K.RightTranslation := inferInstanceAs (T2Space G)
+
+instance [SecondCountableTopology G] : SecondCountableTopology K.RightTranslation :=
+  inferInstanceAs (SecondCountableTopology G)
 
 theorem continuous_toRightTranslation : Continuous K.toRightTranslation :=
   continuous_id
@@ -461,6 +471,29 @@ theorem liftProjRightTranslation_injective (hι : Function.Injective ι) :
       rw [map_smulₛₗ, ← smul_left_cancel_iff g, hm, hg', mul_smul]
     rw [hg', mk_toRightTranslation_mul, hz]
 
+open MulAction in
+/-- **Stabilizers of points of a tube.** Let `ι : Z → M` be `K`-equivariant for a subgroup `K` of
+`G`, and let the action map `[g, z] ↦ g • ι z` be injective on the classes `[g, z]` with `z ∈ W`,
+as on the tube of the slice theorem. Then for `z ∈ W` the stabilizer of `ι z` in `G` is the
+stabilizer of `z` in `K`. -/
+theorem stabilizer_eq_map_subtype_stabilizer {W : Set Z}
+    (hinj : Set.InjOn (liftRightTranslation ι)
+      {y | ∃ g, ∃ z ∈ W, y = mk K (K.toRightTranslation g) z})
+    {z : Z} (hz : z ∈ W) :
+    stabilizer G (ι z) = (stabilizer K z).map K.subtype := by
+  ext h
+  refine ⟨fun hh ↦ ?_, ?_⟩
+  · -- `[h, z]` and `[1, z]` have the same image `ι z`, so they are equal: `h ∈ K` fixes `z`.
+    have heq := hinj ⟨h, z, hz, rfl⟩ ⟨1, z, hz, rfl⟩ (by
+      rw [liftRightTranslation_mk, liftRightTranslation_mk, mem_stabilizer_iff.mp hh, one_smul])
+    obtain ⟨k, hk, hkz⟩ := mk_eq_mk_iff.mp heq
+    rw [Subgroup.RightTranslation.smul_toRightTranslation, one_mul] at hk
+    refine ⟨k⁻¹, ?_, ?_⟩
+    · rw [SetLike.mem_coe, mem_stabilizer_iff, inv_smul_eq_iff, hkz]
+    · rw [← K.toRightTranslation.injective hk, Subgroup.coe_subtype, Subgroup.coe_inv]
+  · rintro ⟨k, hk, rfl⟩
+    rw [mem_stabilizer_iff, Subgroup.coe_subtype, ← map_smulₛₗ ι k z, mem_stabilizer_iff.mp hk]
+
 end Lift
 
 /-! ### The projection onto `Z ⧸ K` -/
@@ -614,6 +647,19 @@ instance instProperSMulRightTranslation [ProperSMul K Z] :
     convert (h₁.mul h₃).mul h₂.inv using 1
     funext v
     simp [mul_assoc]
+
+/-- **`G ×_K Z` is Hausdorff** when `K` is closed and acts continuously on a Hausdorff space `Z`:
+it is the orbit space of the proper diagonal action of `K` on `G × Z`. -/
+instance instT2SpaceRightTranslation [IsClosed (K : Set G)] [ContinuousSMul K Z] [T2Space Z] :
+    T2Space (BalancedProduct K K.RightTranslation Z) :=
+  t2Space_quotient_mulAction_of_properSMul
+
+/-- **`G ×_K Z` is second countable** when `G` and `Z` are and `K` acts on `Z` by
+homeomorphisms: it is the image of `G × Z` under an open quotient map. -/
+instance instSecondCountableTopologyRightTranslation [SecondCountableTopology G]
+    [SecondCountableTopology Z] [ContinuousConstSMul K Z] :
+    SecondCountableTopology (BalancedProduct K K.RightTranslation Z) :=
+  ContinuousConstSMul.secondCountableTopology
 
 end Topology
 

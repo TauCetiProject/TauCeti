@@ -22,7 +22,9 @@ one-sided at the endpoints.
 
 * First order, `w'` `M`-Lipschitz: `‖w u - w s - (u - s) • w' s‖ ≤ M (u - s)² / 2` for `s`, `u`
   in `[a, b]` in either order (`TauCeti.norm_sub_sub_smul_le_of_lipschitzOnWith`). With `u > s`
-  this is the forward Taylor residual, with `u < s` the backward one.
+  this is the forward Taylor residual, with `u < s` the backward one. Asymptotically, it suffices
+  that `w` be differentiable near `s` with `w' r - w' s = O(r - s)` as `r → s`: then
+  `w (s + h) - w s - h • w' s = O(h²)` as `h → 0` (`TauCeti.isBigO_add_sub_sub_smul_sq`).
 * Second order, `w'` with derivative `w''` and `w''` `M`-Lipschitz:
   `‖w u - w s - (u - s) • w' s - ((u - s)² / 2) • w'' s‖ ≤ M |u - s|³ / 6`
   (`TauCeti.norm_sub_sub_smul_sub_smul_le_of_lipschitzOnWith`).
@@ -52,8 +54,8 @@ All bounds come from the mean value inequality with a polynomial majorant in
 
 public section
 
-open Set
-open scoped NNReal
+open Set Filter
+open scoped NNReal Topology
 
 namespace TauCeti
 
@@ -110,6 +112,32 @@ theorem norm_sub_sub_smul_sub_smul_le_of_lipschitzOnWith
       zero_pow, zero_div]
     abel
   · ring
+
+/-- **The first-order Taylor residual is quadratic.** If `w` has derivative `w' r` at every `r`
+near `s` and `w' r - w' s = O(r - s)` as `r → s`, then `w (s + h) - w s - h • w' s = O(h ^ 2)`
+as `h → 0`. -/
+theorem isBigO_add_sub_sub_smul_sq {s : ℝ} (hw : ∀ᶠ r in 𝓝 s, HasDerivAt w (w' r) r)
+    (hw' : (fun r ↦ w' r - w' s) =O[𝓝 s] fun r ↦ r - s) :
+    (fun h ↦ w (s + h) - w s - h • w' s) =O[𝓝 0] fun h ↦ h ^ 2 := by
+  obtain ⟨C, hC⟩ := hw'.bound
+  obtain ⟨ε, hε, hP⟩ := Metric.eventually_nhds_iff.1 (hw.and hC)
+  have hI : ∀ r ∈ Icc (s - ε / 2) (s + ε / 2), dist r s < ε := fun r hr ↦ by
+    rw [Real.dist_eq, abs_lt]
+    constructor <;> linarith [hr.1, hr.2]
+  refine Asymptotics.IsBigO.of_bound (C / 2) ?_
+  filter_upwards [Metric.ball_mem_nhds (0 : ℝ) (half_pos hε)] with h hh
+  rw [Metric.mem_ball, Real.dist_0_eq_abs, abs_lt] at hh
+  have key := norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow (n := 1) (C := C)
+    (fun r hr ↦ hasDerivWithinAt_sub_sub_smul (s := s) (v := w' s)
+      ((hP (hI r hr)).1.hasDerivWithinAt))
+    (fun r hr ↦ by simpa [Real.norm_eq_abs] using (hP (hI r hr)).2)
+    (show s ∈ Icc (s - ε / 2) (s + ε / 2) from ⟨by linarith, by linarith⟩)
+    (show s + h ∈ Icc (s - ε / 2) (s + ε / 2) from ⟨by linarith, by linarith⟩)
+  convert key using 1
+  · simp only [add_sub_cancel_left, sub_self, zero_smul, sub_zero]
+    abel_nf
+  · simp only [norm_pow, Real.norm_eq_abs, add_sub_cancel_left]
+    ring
 
 /-! ### Quadrature residuals -/
 

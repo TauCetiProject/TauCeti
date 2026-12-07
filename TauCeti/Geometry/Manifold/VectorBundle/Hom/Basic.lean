@@ -987,11 +987,9 @@ variable {𝕜 B EB HB F₁ F₂ : Type*} [NontriviallyNormedField 𝕜] [Topolo
   [FiberBundle F₁ E₁] [FiberBundle F₂ E₂] {n : ℕ∞ω}
 
 /-- A fibrewise map whose expression in the preferred trivializations at every point `a` is a
-family of continuous linear maps of the model fibres, `C^n` on the common base set at `a`, is
-`C^n` on total spaces. -/
-theorem contMDiff_bundleMap_of_contMDiffOn_coordinates (φ : ∀ x, E₁ x → E₂ x)
-    (hφ : ∀ a, ∃ Ψ : B → F₁ →L[𝕜] F₂, ContMDiffOn IB 𝓘(𝕜, F₁ →L[𝕜] F₂) n Ψ
-        ((trivializationAt F₁ E₁ a).baseSet ∩ (trivializationAt F₂ E₂ a).baseSet) ∧
+family of continuous linear maps of the model fibres, `C^n` at `a`, is `C^n` on total spaces. -/
+theorem contMDiff_bundleMap_of_contMDiffAt_coordinates (φ : ∀ x, E₁ x → E₂ x)
+    (hφ : ∀ a, ∃ Ψ : B → F₁ →L[𝕜] F₂, ContMDiffAt IB 𝓘(𝕜, F₁ →L[𝕜] F₂) n Ψ a ∧
       ∀ x ∈ (trivializationAt F₁ E₁ a).baseSet ∩ (trivializationAt F₂ E₂ a).baseSet, ∀ v,
         (trivializationAt F₂ E₂ a ⟨x, φ x v⟩).2 = Ψ x (trivializationAt F₁ E₁ a ⟨x, v⟩).2) :
     ContMDiff (IB.prod 𝓘(𝕜, F₁)) (IB.prod 𝓘(𝕜, F₂)) n
@@ -1007,10 +1005,25 @@ theorem contMDiff_bundleMap_of_contMDiffOn_coordinates (φ : ∀ x, E₁ x → E
   refine ⟨contMDiffAt_proj _, ?_⟩
   have hc := (Bundle.contMDiffAt_totalSpace_iff.mp
     (contMDiffAt_id (I := IB.prod 𝓘(𝕜, F₁)) (x := p) (n := n))).2
-  refine (((hΨ.contMDiffAt hU).comp p (contMDiffAt_proj _)).clm_apply
-    hc).congr_of_eventuallyEq ?_
+  refine ((hΨ.comp p (contMDiffAt_proj _)).clm_apply hc).congr_of_eventuallyEq ?_
   filter_upwards [(FiberBundle.continuous_proj F₁ E₁).continuousAt.preimage_mem_nhds hU] with q hq
   exact hΨφ q.proj hq q.snd
+
+/-- A fibrewise map whose expression in the preferred trivializations at every point `a` is a
+family of continuous linear maps of the model fibres, `C^n` on the common base set at `a`, is
+`C^n` on total spaces. -/
+theorem contMDiff_bundleMap_of_contMDiffOn_coordinates (φ : ∀ x, E₁ x → E₂ x)
+    (hφ : ∀ a, ∃ Ψ : B → F₁ →L[𝕜] F₂, ContMDiffOn IB 𝓘(𝕜, F₁ →L[𝕜] F₂) n Ψ
+        ((trivializationAt F₁ E₁ a).baseSet ∩ (trivializationAt F₂ E₂ a).baseSet) ∧
+      ∀ x ∈ (trivializationAt F₁ E₁ a).baseSet ∩ (trivializationAt F₂ E₂ a).baseSet, ∀ v,
+        (trivializationAt F₂ E₂ a ⟨x, φ x v⟩).2 = Ψ x (trivializationAt F₁ E₁ a ⟨x, v⟩).2) :
+    ContMDiff (IB.prod 𝓘(𝕜, F₁)) (IB.prod 𝓘(𝕜, F₂)) n
+      (fun p : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ (E := E₂) p.proj (φ p.proj p.snd)) :=
+  contMDiff_bundleMap_of_contMDiffAt_coordinates φ fun a ↦ by
+    obtain ⟨Ψ, hΨ, hΨφ⟩ := hφ a
+    exact ⟨Ψ, hΨ.contMDiffAt (((trivializationAt F₁ E₁ a).open_baseSet.inter
+      (trivializationAt F₂ E₂ a).open_baseSet).mem_nhds
+        ⟨mem_baseSet_trivializationAt F₁ E₁ a, mem_baseSet_trivializationAt F₂ E₂ a⟩), hΨφ⟩
 
 /-- A fibrewise map with a fixed continuous-linear expression in preferred native frames
 is smooth on total spaces. -/

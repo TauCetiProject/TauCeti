@@ -89,6 +89,13 @@ theorem rescale_rescale_inv (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ)
   rw [rescale_rescale]
   simp
 
+variable {P} in
+/-- If `P` rescales to `P'`, then inverting all the scales rescales `P'` back to `P`. -/
+theorem rescale_inv_of_rescale_eq {P' : Parameters A k} {μ : I → kˣ}
+    {κ : ∀ i j : I, i ≠ j → kˣ} (h : P.rescale μ κ = P') :
+    P'.rescale (fun i ↦ (μ i)⁻¹) (fun i j h ↦ (κ i j h)⁻¹) = P := by
+  rw [← h, rescale_rescale_inv]
+
 /-- Rescaling is an equivalence of parameter families, with inverse obtained by inverting
 all dot and crossing scales. -/
 def rescaleEquiv (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ) :

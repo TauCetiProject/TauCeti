@@ -342,7 +342,7 @@ theorem jetLp_mem_W1p_iff (hp : 2 < p) (hpt : p ≠ ∞) (hF₀ : IsClosed (F₀
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   swap
   · have := jetLp_mem_jetClosure (p := p) (S := testSection F₀ F₁) ⟨ξ, h⟩
-    rwa [← jetLp_inclusion le_top le_top] at this
+    rwa [← jetLp_inclusion (testSection_mono le_top le_top)] at this
   obtain ⟨hξ, -, -, hR⟩ := mem_testSection_iff.1 ξ.property
   -- The continuous representative of the jet is the section itself.
   have hval (z : ℝ × I) : continuousValue F₀ F₁ p ⟨_, h⟩ z = (ξ : ℝ × ℝ → V) (z.1, z.2) :=

@@ -52,19 +52,6 @@ where `B` bounds the derivatives of `φ` through order `k`
 (`ContDiffBump.semiclassicalSobolevNorm_exteriorExtension_sub_le`). Only the values of `u` on the
 disc enter, and the constant depends on neither `x`, `x₀` nor `ρ`.
 
-**The domain of the field projection.** For `k > 1` the section of a field is Lipschitz in its
-real coordinates (`TauCeti.Vortex.SobolevFieldSpace.exists_forall_norm_sectionValue_sub_le_mul`).
-So for every `δ > 0` there is `ε > 0`, depending only on `k`, `φ`, `B` and `δ`, such that the
-exterior extension by `x` of every field `u` with `‖u - x‖_{k,1,B[x₀, ρ φ.rOut]} < ε` has a section
-whose norm is within `δ` of that of `x` everywhere
-(`TauCeti.Vortex.SobolevFieldSpace.`
-`exists_pos_forall_abs_norm_sectionValue_exteriorExtension_sub_le`).
-With `x` the normalized vortex `y_c` of a divisor `c` of a bounded window `S` and `δ = 1 / 4`, this
-is the hypothesis under which the field projection of the window
-(`TauCeti.Vortex.SobolevFieldSpace.exists_contDiff_windowFieldProjection`) reads a field through
-vortex orbits: a field on a disc that is close to `y_c` in the classical norms of the disc
-extends to a field of the domain of the projection.
-
 ## Main results
 
 * `TauCeti.Vortex.SobolevFieldSpace.norm_realSubRef_sub_le`: the distance of real coordinates is
@@ -72,9 +59,6 @@ extends to a field of the domain of the projection.
 * `TauCeti.Vortex.SobolevFieldSpace.exists_coe_eq_exteriorExtension_and_norm_realSubRef_sub_le`:
   exterior extensions are fields of `A_m^k`, close to the exterior field when the field is close
   to it on the disc.
-* `TauCeti.Vortex.SobolevFieldSpace.`
-  `exists_pos_forall_abs_norm_sectionValue_exteriorExtension_sub_le`: their sections are
-  uniformly close in norm to that of the exterior field.
 
 ## References
 
@@ -161,48 +145,11 @@ theorem exists_coe_eq_exteriorExtension_and_norm_realSubRef_sub_le (φ : ContDif
   obtain ⟨hmE, hE⟩ := φ.semiclassicalSobolevNorm_exteriorExtension_sub_le x₀ one_pos hρ hu hm hB
   have hcE : ContDiff ℝ k (φ.exteriorExtension x₀ ρ ⇑x u - ⇑x) :=
     φ.contDiff_exteriorExtension_sub (n := k) hu
-  set y : SobolevFieldSpace f m k :=
-    ⟨φ.exteriorExtension x₀ ρ ⇑x u,
-      mem_framedFieldSpace_of_memLp_iteratedFDeriv_sub x.mem_framedFieldSpace hcE hmE,
-      (x.continuous.add hcE.continuous).congr fun z ↦ by simp⟩
-  refine ⟨y, rfl, (norm_realSubRef_sub_le x y hcE hmE).trans ?_⟩
+  have hy := coe_ofContDiffSub x _ hcE hmE
+  refine ⟨_, hy, (norm_realSubRef_sub_le x _ (by rwa [hy]) (by rwa [hy])).trans ?_⟩
+  rw [hy]
   rw [mul_assoc]
   gcongr
-
-/-- **Exterior extensions lie in the domain of the field projection.** Let `k > 1`, let `φ` be a
-bump function on `ℂ` whose derivatives through order `k` are bounded by `B`, and let `δ > 0`.
-There is `ε > 0` such that, for every center `x₀`, radius `ρ ≥ 1` and continuous field `x` of
-`A_m^k`, the exterior extension by `x` of every field `u` with `u - x` of class `Cᵏ` and
-`‖u - x‖_{k,1,B[x₀, ρ φ.rOut]} < ε` is a continuous field `y` of `A_m^k` whose section has norm
-within `δ` of that of `x` at every point. With `x` the normalized vortex of a divisor of a bounded
-window and `δ = 1 / 4`, this is the hypothesis of
-`TauCeti.Vortex.SobolevFieldSpace.exists_contDiff_windowFieldProjection`. -/
-theorem exists_pos_forall_abs_norm_sectionValue_exteriorExtension_sub_le (hk : 1 < k)
-    (φ : ContDiffBump (0 : ℂ)) {B : ℝ} (hB : ∀ i ≤ k, ∀ z, ‖iteratedFDeriv ℝ i φ z‖ ≤ B)
-    {δ : ℝ} (hδ : 0 < δ) :
-    ∃ ε > 0, ∀ (x₀ : ℂ) (ρ : ℝ), 1 ≤ ρ → ∀ (x : SobolevFieldSpace f m k)
-      (u : ℂ → EuclideanSpace ℝ (Fin 4)), ContDiff ℝ k (u - ⇑x) →
-      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i (u - ⇑x)) 2
-        (volume.restrict (closedBall x₀ (ρ * φ.rOut)))) →
-      semiclassicalSobolevNormOn k 1 (closedBall x₀ (ρ * φ.rOut)) (u - ⇑x) < ε →
-      ∃ y : SobolevFieldSpace f m k, ⇑y = φ.exteriorExtension x₀ ρ ⇑x u ∧
-        ∀ z, |‖sectionValue y z‖ - ‖sectionValue x z‖| ≤ δ := by
-  obtain ⟨C, hC0, hC⟩ := exists_forall_norm_sectionValue_sub_le_mul (f := f) (m := m)
-    (h := Nat.cast_nonneg k) (by exact_mod_cast hk)
-  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0 (Nat.zero_le k) 0)
-  set K := √(1 + 2 / (2 * π) ^ 2) ^ k * ((k + 1) * 2 ^ k * B)
-  have hK : 0 ≤ K := by positivity
-  refine ⟨δ / ((C + 1) * (K + 1)), by positivity, fun x₀ ρ hρ x u hu hm hε ↦ ?_⟩
-  obtain ⟨y, hy, hyx⟩ :=
-    exists_coe_eq_exteriorExtension_and_norm_realSubRef_sub_le φ hB x₀ hρ x hu hm
-  refine ⟨y, hy, fun z ↦ (abs_norm_sub_norm_le _ _).trans ((hC y x z).trans ?_)⟩
-  set N := semiclassicalSobolevNormOn k 1 (closedBall x₀ (ρ * φ.rOut)) (u - ⇑x)
-  have hN : 0 ≤ N := semiclassicalSobolevNormOn_nonneg k zero_le_one _ _
-  rw [lt_div_iff₀ (by positivity)] at hε
-  calc C * ‖y.realSubRef (Nat.cast_nonneg k) - x.realSubRef (Nat.cast_nonneg k)‖
-      ≤ C * (K * N) := by gcongr
-    _ ≤ N * ((C + 1) * (K + 1)) := by nlinarith [mul_nonneg hC0 (mul_nonneg hK hN)]
-    _ ≤ δ := hε.le
 
 end SobolevFieldSpace
 

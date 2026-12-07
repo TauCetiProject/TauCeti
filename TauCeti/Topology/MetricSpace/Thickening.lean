@@ -64,7 +64,8 @@ ends have pairwise disjoint closed intervals around them forming a locally finit
 a vertical line contains a tube around it, whose radius is locally bounded below by positive
 constants (`IsOpen.exists_tube_subset`). An open subset of `ℝ × X` invariant under the integer
 translations of the first coordinate and containing `ℝ × K`, for a compact `K`, contains a band
-`ℝ × thickening δ K` (`IsCompact.exists_univ_prod_thickening_subset_open`).
+`ℝ × thickening δ K` (`IsCompact.exists_univ_prod_thickening_subset_open`). The `δ`-thickening of a
+nonempty closed interval `[a, b]` is the open interval `(a - δ, b + δ)` (`Real.thickening_Icc`).
 
 For an open set `s` with nonempty complement and `δ → 0`, the sets `{y | δ < infDist y sᶜ}`
 exhaust `s` from the inside, eventually containing a ball around each point of `s`
@@ -389,6 +390,19 @@ theorem exists_closedBall_pairwiseDisjoint_locallyFinite (x : ℤ → ℝ) (hx :
     simpa only [cthickening_singleton _ (lt_min (hδ _) one_pos).le] using this
 
 end TauCeti
+
+/-- The `δ`-thickening of a nonempty closed interval `[a, b]` of the real line, for `δ > 0`, is the
+open interval `(a - δ, b + δ)`. -/
+theorem Real.thickening_Icc {a b δ : ℝ} (hδ : 0 < δ) (hab : a ≤ b) :
+    thickening δ (Icc a b) = Ioo (a - δ) (b + δ) := by
+  ext y
+  simp only [mem_thickening_iff, mem_Icc, mem_Ioo, Real.dist_eq, abs_sub_lt_iff]
+  constructor
+  · rintro ⟨z, ⟨haz, hzb⟩, h₁, h₂⟩
+    constructor <;> linarith
+  · rintro ⟨h₁, h₂⟩
+    refine ⟨max a (min y b), ⟨le_max_left _ _, max_le hab (min_le_right _ _)⟩, ?_, ?_⟩ <;>
+      simp only [max_def, min_def] <;> split_ifs <;> linarith
 
 /-- **Tubes around a vertical line.** An open subset `W` of `X × ℝ` containing the vertical line
 through `c` contains a tube `{(u, t) | dist u c ≤ γ t}` around that line, whose radius `γ` is

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.LoopAlgebra
-public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.Homology.DG.Module.Right.Cohomology
+public import TauCeti.Algebra.Homology.DG.Module.Right.QuasiIso
+public import TauCeti.AlgebraicTopology.DGLocalSystem.Basic
 
 /-!
 # The homology of a DG local system as a representation of the fundamental group
@@ -38,12 +40,19 @@ element `∑ u_g g` acts as `∑ u_g ρ(g⁻¹)`, with `ρ` the representation
 The DG local system is given here unbundled, as a DG right module structure `hM` on a graded
 module `ℳ` with differential `dM`, as in `TauCeti.RankOneLocalSystem.twistedCochainComplexIso`.
 
+A morphism of DG local systems induces an equivariant map on homology
+(`TauCeti.DGRightModuleHom.cohomologyMap_cohomologyRepresentation`), so a quasi-isomorphism is an
+equivalence of the representations
+(`TauCeti.DGRightModuleCat.IsQuasiIso.cohomologyRepresentationEquiv`).
+
 ## Main definitions
 
 * `TauCeti.IsDGRightModule.cohomologyRepresentation`: the representation of `π₁(B, b)` on the
   homology of a DG local system.
 * `TauCeti.IsDGRightModule.cohomologyGradingRepresentation`: its restriction to the homology in a
   single degree.
+* `TauCeti.DGRightModuleCat.IsQuasiIso.cohomologyRepresentationEquiv`: the equivalence of
+  representations given by a quasi-isomorphism of DG local systems.
 
 ## References
 
@@ -152,5 +161,50 @@ theorem coe_cohomologyGradingRepresentation_apply (p : ℤ) (g : FundamentalGrou
 end IsDGRightModule
 
 end Representation
+
+section Morphism
+
+variable {B : Type u} [TopologicalSpace B] {b : B} {R : Type u} [CommRing R]
+  {M N : DGLocalSystem.{uM} B b R}
+
+namespace DGRightModuleHom
+
+/-- **The map induced on homology by a morphism of DG local systems is equivariant** for the
+representations of the fundamental group. -/
+theorem cohomologyMap_cohomologyRepresentation (f : M ⟶ N) (g : FundamentalGroup B b)
+    (x : M.isDGRightModule.Cohomology) :
+    DGRightModuleHom.cohomologyMap f (M.isDGRightModule.cohomologyRepresentation g x) =
+      N.isDGRightModule.cohomologyRepresentation g (DGRightModuleHom.cohomologyMap f x) := by
+  rw [IsDGRightModule.cohomologyRepresentation_apply,
+    IsDGRightModule.cohomologyRepresentation_apply]
+  obtain ⟨z, hz⟩ := Ideal.Quotient.mk_surjective
+    (groupAlgebraToLoopChainCohomology B b R (MonoidAlgebra.of R _ g⁻¹))
+  rw [← hz, IsDGRightModule.cohomologyAction_mk, IsDGRightModule.cohomologyAction_mk,
+    ← unop_op z, ← M.isDGRightModule.op_quotientMk_smul, ← N.isDGRightModule.op_quotientMk_smul,
+    LinearMap.map_smul]
+
+end DGRightModuleHom
+
+/-- **A quasi-isomorphism of DG local systems is an equivalence of the representations** of the
+fundamental group on their homologies. -/
+def DGRightModuleCat.IsQuasiIso.cohomologyRepresentationEquiv {f : M ⟶ N}
+    (hf : DGRightModuleCat.IsQuasiIso f) :
+    Representation.Equiv M.isDGRightModule.cohomologyRepresentation
+      N.isDGRightModule.cohomologyRepresentation :=
+  .mk (LinearEquiv.ofBijective
+      { toFun := DGRightModuleHom.cohomologyMap f
+        map_add' := map_add _
+        map_smul' := DGRightModuleHom.cohomologyMap_smul f }
+      ((DGRightModuleHom.isQuasiIso_iff f).1 hf))
+    fun g ↦ LinearMap.ext fun x ↦ DGRightModuleHom.cohomologyMap_cohomologyRepresentation f g x
+
+/-- The equivalence of representations given by a quasi-isomorphism is its map on homology. -/
+@[simp]
+theorem DGRightModuleCat.IsQuasiIso.cohomologyRepresentationEquiv_apply {f : M ⟶ N}
+    (hf : DGRightModuleCat.IsQuasiIso f) (x : M.isDGRightModule.Cohomology) :
+    hf.cohomologyRepresentationEquiv x = DGRightModuleHom.cohomologyMap f x :=
+  (rfl)
+
+end Morphism
 
 end TauCeti

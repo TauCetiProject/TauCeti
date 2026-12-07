@@ -17,8 +17,9 @@ column `j` with the prefix of row `i + 1` ending there. The resulting consecutiv
 have lengths `j`, `rowLen i + 1`, and `rowLen (i + 1) - (j + 1)`, together with all
 unchanged rows. Zero-length pieces are omitted.
 
-This file constructs that composition and proves that its sorted partition is strictly
-larger than the original shape in lexicographic order. This is the shape increase in the
+This file constructs that composition, locates its block boundaries
+(`YoungDiagram.exists_sizeUpTo_rowGarnirComposition_eq`), and proves that its sorted partition
+is strictly larger than the original shape in lexicographic order. This is the shape increase in the
 initial Garnir straightening argument for Murphy elements. It does not assert dominance:
 for shape `(3,3)` and column `1` the sorted new shape is `(4,1,1)`, which does not dominate
 `(3,3)`. The refinement from lexicographic straightening to dominance requires a separate
@@ -88,6 +89,57 @@ consecutive order. -/
 theorem rowGarnirComposition_blocks (μ : YoungDiagram) (i j : ℕ) (hc : (i + 1, j) ∈ μ) :
     (μ.rowGarnirComposition i j hc).blocks = μ.rowGarnirBlocks i j :=
   (rfl)
+
+/-- The boundaries of the row Garnir composition: the start of every row other than row `i + 1`,
+and the two ends of the merged belt, are partial sums `sizeUpTo` of its blocks. -/
+theorem exists_sizeUpTo_rowGarnirComposition_eq {μ : YoungDiagram} {i j : ℕ}
+    (hc : (i + 1, j) ∈ μ) :
+    (∀ m ≤ i, ∃ m', (μ.rowGarnirComposition i j hc).sizeUpTo m' = (μ.rowLens.take m).sum) ∧
+      (∃ m', (μ.rowGarnirComposition i j hc).sizeUpTo m' = (μ.rowLens.take i).sum + j) ∧
+      (∃ m', (μ.rowGarnirComposition i j hc).sizeUpTo m' =
+        (μ.rowLens.take (i + 1)).sum + j + 1) ∧
+      ∀ p, ∃ m', (μ.rowGarnirComposition i j hc).sizeUpTo m' =
+        (μ.rowLens.take (i + 2 + p)).sum := by
+  set L := μ.rowLens.take i ++ [j, μ.rowLen i + 1, μ.rowLen (i + 1) - (j + 1)] ++
+    μ.rowLens.drop (i + 2) with hL
+  -- Removing the empty pieces keeps every partial sum of the unfiltered list `L`.
+  have hsum (m : ℕ) : ∃ m', (μ.rowGarnirComposition i j hc).sizeUpTo m' = (L.take m).sum := by
+    obtain ⟨m', hm'⟩ : ∃ m', (L.take m).filter (· != 0) = (L.filter (· != 0)).take m' :=
+      ⟨_, List.prefix_iff_eq_take.mp ((List.take_prefix m L).filter _)⟩
+    exact ⟨m', by rw [Composition.sizeUpTo, rowGarnirComposition_blocks, rowGarnirBlocks_def,
+      ← hL, ← hm', List.sum_filter_bne_zero]⟩
+  have hj := mem_iff_lt_rowLen.mp hc
+  have hi : i + 1 < μ.rowLens.length := by
+    rw [length_rowLens]
+    exact rowLen_pos_iff.mp (by omega)
+  have hlen : (μ.rowLens.take i).length = i := List.length_take_of_le (by omega)
+  -- Past the first `i` rows, a prefix of `L` is the first `i` rows and a prefix of the rest.
+  have hpre (r : ℕ) : (L.take (i + r)).sum = (μ.rowLens.take i).sum +
+      (([j, μ.rowLen i + 1, μ.rowLen (i + 1) - (j + 1)] ++ μ.rowLens.drop (i + 2)).take r).sum := by
+    rw [hL, List.append_assoc, List.take_append, hlen, List.take_of_length_le (by omega),
+      Nat.add_sub_cancel_left, List.sum_append]
+  have h₁ := μ.sum_take_succ_rowLens i
+  have h₂ : (μ.rowLens.take (i + 2)).sum = (μ.rowLens.take (i + 1)).sum + μ.rowLen (i + 1) :=
+    μ.sum_take_succ_rowLens (i + 1)
+  refine ⟨fun m hm => ?_, ?_, ?_, fun p => ?_⟩
+  · obtain ⟨m', hm'⟩ := hsum m
+    refine ⟨m', hm'.trans ?_⟩
+    rw [hL, List.append_assoc, List.take_append_of_le_length (by omega), List.take_take,
+      min_eq_left hm]
+  · obtain ⟨m', hm'⟩ := hsum (i + 1)
+    exact ⟨m', by rw [hm', hpre]; simp⟩
+  · obtain ⟨m', hm'⟩ := hsum (i + 2)
+    refine ⟨m', ?_⟩
+    rw [hm', hpre]
+    simp only [List.cons_append, List.take_succ_cons, List.take_zero, List.sum_cons,
+      List.sum_nil]
+    omega
+  · obtain ⟨m', hm'⟩ := hsum (i + (p + 3))
+    refine ⟨m', hm'.trans ?_⟩
+    rw [hpre, List.take_add (l := μ.rowLens) (i := i + 2) (j := p)]
+    simp only [List.cons_append, List.nil_append, List.take_succ_cons, List.sum_append,
+      List.sum_cons]
+    omega
 
 /-- Sorting the row Garnir composition gives a partition of the original diagram's size. -/
 def rowGarnirShape (μ : YoungDiagram) (i j : ℕ) (hc : (i + 1, j) ∈ μ) : μ.card.Partition :=

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 public import TauCeti.Analysis.Sobolev.Mollification.TestField
 public import TauCeti.Analysis.Sobolev.Leibniz
-public import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+public import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 public import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Lemmas
+public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.CharP.Basic
+import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.Choose.Dvd
 
 /-!
@@ -19,7 +21,9 @@ one in which `1 ≠ 0` some prime, `2` or `3`, has a nonzero cast; this is how o
 different from the characteristic of a field. In a nontrivial ring only the characteristic can
 vanish among the primes, so there are arbitrarily large primes with nonzero cast. A natural number
 prime to the characteristic of a nontrivial ring is nonzero; conversely, when the characteristic
-is prime, a natural number with nonzero cast is prime to it. A ring map from a ring of prime
+is prime, a natural number with nonzero cast is prime to it. In a nontrivial ring without zero
+divisors the characteristic `p` is prime or zero, so `p ^ k ∣ n` exactly when
+`k ≤ n.factorization p` for `n ≠ 0`. A ring map from a ring of prime
 characteristic `p` to a nontrivial ring shows that the target has characteristic `p` as well. In
 characteristic a prime `p`, the binomial coefficient `(p - 1).choose k` is `(-1) ^ k` for
 `k ≤ p - 1`. In characteristic `p`, the natural-number representative of the inverse of `m` modulo
@@ -48,6 +52,8 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
   nontrivial ring is nonzero.
 * `TauCeti.coprime_ringChar_of_natCast_ne_zero`: when the characteristic is prime, a natural
   number with nonzero cast is prime to it.
+* `TauCeti.ringChar_pow_dvd_iff_le_factorization`: in a nontrivial ring without zero divisors,
+  `ringChar R ^ k ∣ n ↔ k ≤ n.factorization (ringChar R)` for `n ≠ 0`.
 * `TauCeti.charP_of_ringHom_of_prime`: a nontrivial ring receiving a ring map from a ring of prime
   characteristic `p` has characteristic `p`.
 * `TauCeti.natCast_choose_sub_one_eq_neg_one_pow`: `(p - 1).choose k = (-1) ^ k` in
@@ -104,6 +110,18 @@ it. -/
 theorem coprime_ringChar_of_natCast_ne_zero {R : Type*} [NonAssocSemiring R]
     (hp : (ringChar R).Prime) {m : ℕ} (hm : (m : R) ≠ 0) : m.Coprime (ringChar R) :=
   (hp.coprime_iff_not_dvd.2 fun h ↦ hm ((ringChar.spec R m).2 h)).symm
+
+/-- In a nontrivial ring without zero divisors, whose characteristic `p` is prime or zero,
+`p ^ k ∣ n` exactly when `k ≤ n.factorization p`, for `n ≠ 0`. -/
+theorem ringChar_pow_dvd_iff_le_factorization (R : Type*) [NonAssocSemiring R] [NoZeroDivisors R]
+    [Nontrivial R] {k n : ℕ} (hn : n ≠ 0) :
+    ringChar R ^ k ∣ n ↔ k ≤ n.factorization (ringChar R) := by
+  rcases CharP.char_is_prime_or_zero R (ringChar R) with hp | hp
+  · exact hp.pow_dvd_iff_le_factorization hn
+  · rw [hp, Nat.factorization_zero_right, Nat.le_zero]
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp
+    · simp [zero_pow hk, hn, hk]
 
 /-- A nontrivial ring receiving a ring map from a ring of prime characteristic `p` has
 characteristic `p`: the image of `p` vanishes, and only the characteristic can vanish among the

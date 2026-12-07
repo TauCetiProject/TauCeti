@@ -289,6 +289,25 @@ lemma decreasingFiltrationSpectralSequenceMap_comp (f : K ⟶ L) (g : L ⟶ N)
     Abelian.SpectralObject.spectralSequenceMap_comp]
   exact (SpectralSequence.reindexFunctor _ _ _ _ _ _ _).map_comp _ _
 
+/-- Under the identifications `CochainComplex.decreasingFiltrationSpectralSequencePageXIso` of the
+pages with the pages of `CochainComplex.spectralSequence`, the morphism of spectral sequences of
+decreasing filtrations induced by `f` is, on page `r` at `(p, q)`, the morphism of spectral
+sequences of the increasing filtrations `t ↦ F^{-t}` and `t ↦ G^{-t}` induced by `f`, on page
+`r + 1` at `(2p + q + 1, -p - 1)`. -/
+@[reassoc]
+lemma decreasingFiltrationSpectralSequencePageXIso_hom_naturality (f : K ⟶ L)
+    (hf : ∀ p, (G p).Factors ((F p).arrow ≫ f)) (r r' : ℤ) (hr : 1 ≤ r) (hr' : r + 1 = r')
+    (p q a b : ℤ) (ha : a = 2 * p + q + 1) (hb : b = -p - 1) :
+    ((decreasingFiltrationSpectralSequenceMap hF hG f hf).hom r hr).f (p, q) ≫
+        (decreasingFiltrationSpectralSequencePageXIso G hG r r' hr hr' p q a b ha hb).hom =
+      (decreasingFiltrationSpectralSequencePageXIso F hF r r' hr hr' p q a b ha hb).hom ≫
+        ((Abelian.SpectralObject.spectralSequenceMap Abelian.SpectralObject.coreE₂Cohomological
+          (spectralObjectMap (filtrationFunctorMap _ _ f fun t ↦ hf (-t)))).hom r' (by lia)).f
+          (a, b) :=
+  SpectralSequence.reindexMap_hom_f_comp_reindexPageXIso_hom 1 decreasingFiltrationBidegreeEquiv
+    decreasingFiltrationBidegreeEquiv_rel_iff (by lia) _ r r' hr hr' (p, q) (a, b)
+    (by simp [ha, hb])
+
 variable (hF hG) in
 /-- The morphism of graded pieces `F^p/F^{p+1} ⟶ G^p/G^{p+1}` induced by a morphism `f : K ⟶ L`
 sending each stage `F^p` into `G^p`. -/

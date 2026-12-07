@@ -9,12 +9,12 @@ public import TauCeti.Analysis.PDE.Vortex.Existence
 public import TauCeti.Analysis.PDE.Vortex.Flux.Basic
 public import TauCeti.Analysis.PDE.Vortex.ModulusBound
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Integral.Asymptotics
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.Analysis.InnerProductSpace.Laplacian.MeanValueInequality
+import TauCeti.Analysis.PDE.Vortex.Product
 import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -29,22 +29,21 @@ In the coordinates of `TauCeti.Vortex.equation`, a field `x = (b₁, b₂, p, q)
 compares a plane vortex whose zero divisor splits as `D₁ + D₂` with the vortices of the two
 clusters `D₁` and `D₂`.
 
-**The product field.** The tensor product of two fields `x` and `y` is the field
-`TauCeti.Vortex.mulField x y` with connection `a_x + a_y` and section `α_x α_y`. It satisfies the
-holomorphicity rows `∂bar_a α = 0` whenever `x` and `y` do, and its zero divisor is the sum of
-theirs (`TauCeti.Vortex.isZeroMultiplicity_sectionValue_mulField`). So if `x`, `y₁`, `y₂` are
-vortices with divisors `D₁ + D₂`, `D₁`, `D₂`, the sections are related by `α_x = h α_{y₁} α_{y₂}`
-for a nowhere-vanishing factor `h`, as regular as the fields
-(`TauCeti.Vortex.exists_contDiff_sectionValue_eq_mul_mul_of_add`); for `C²` fields `h` is `C²`.
+For vortices `x`, `y₁`, `y₂` with divisors `D₁ + D₂`, `D₁`, `D₂`, the factorization theorem
+`TauCeti.Vortex.exists_contDiff_sectionValue_eq_mul_mul_of_add` in
+`TauCeti.Analysis.PDE.Vortex.Product` gives `α_x = h α_{y₁} α_{y₂}` with `h` nowhere vanishing
+and of class `C^k` when the connections are `C^k`, `1 ≤ k`, and the sections are differentiable.
+For the `C²` fields in the comparison below, taking `k = 2` gives a `C²` factor.
 
 **The pointwise comparison.** Write `s = |α|²`. Off the zeros, the scalar equations
 `Δ log s = (s - 1) / 4` of the three vortices give, for `w = log |h|²`,
 
 `4 Δ w = s_x - s₁ - s₂ + 1 = |h|² s₁ s₂ - s₁ - s₂ + 1`,
 
-and by continuity this holds everywhere. Where `w > 0`, that is `|h| > 1`, the right side is at
-least `s₁ s₂ - s₁ - s₂ + 1 = (1 - s₁) (1 - s₂) ≥ 0`, because `s₁, s₂ ≤ 1`. Since `w → 0` at
-infinity, the weak maximum principle gives `w ≤ 0`, that is
+and by continuity this holds everywhere
+(`TauCeti.Vortex.laplacian_log_norm_sq_eq_of_sectionValue_eq_mul`). Where `w > 0`, that is
+`|h| > 1`, the right side is at least `s₁ s₂ - s₁ - s₂ + 1 = (1 - s₁) (1 - s₂) ≥ 0`, because
+`s₁, s₂ ≤ 1`. Since `w → 0` at infinity, the weak maximum principle gives `w ≤ 0`, that is
 
 `|α_x| ≤ |α_{y₁}| |α_{y₂}|`
 
@@ -121,23 +120,8 @@ at most its supremum `M`. This gives `M ≤ M / 2 + O((1 + M) exp (-(c δ)))`, h
 near the zeros, where both sides vanish, `|α_x|²` is still `|α_{y₁}|² |α_{y₂}|²` up to a factor
 exponentially close to one.
 
-## Main definitions
-
-* `TauCeti.Vortex.mulField x y`: the tensor product field, with connection `a_x + a_y` and section
-  `α_x α_y`.
-
 ## Main results
 
-* `TauCeti.Vortex.sectionValue_mulField`: the section of the product field is `α_x α_y`.
-* `TauCeti.Vortex.contDiff_mulField`, `TauCeti.Vortex.differentiable_mulField`: the product field
-  is as regular as its factors.
-* `TauCeti.Vortex.equation_mulField_apply_one_eq_zero_and_apply_two_eq_zero`: the product field
-  satisfies the holomorphicity rows when both factors do.
-* `TauCeti.Vortex.isZeroMultiplicity_sectionValue_mulField`: the zero multiplicities of the
-  product field are the sums of those of the factors.
-* `TauCeti.Vortex.exists_contDiff_sectionValue_eq_mul_mul_of_add`: `α_x = h α_{y₁} α_{y₂}` with
-  `h` of class `C^k` and nowhere zero, for `C^k` solutions of the holomorphicity rows with
-  zero multiplicities `m₁ + m₂`, `m₁` and `m₂`.
 * `TauCeti.Vortex.norm_sectionValue_le_mul_of_add`: `|α_x| ≤ |α_{y₁}| |α_{y₂}|` for vortices with
   divisors `D₁ + D₂`, `D₁` and `D₂`.
 * `TauCeti.Vortex.norm_sectionValue_le_of_add`: `|α_x| ≤ |α_{y₁}|` for vortices with divisors
@@ -187,142 +171,6 @@ open scoped ContDiff
 
 namespace TauCeti.Vortex
 
-/-! ### The product field -/
-
-/-- **The tensor product of two fields.** Its connection is the sum `a_x + a_y` of the
-connections and its section is the product `α_x α_y` of the sections
-(`TauCeti.Vortex.sectionValue_mulField`). -/
-def mulField (x y : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) : EuclideanSpace ℝ (Fin 4) :=
-  !₂[x z 0 + y z 0, x z 1 + y z 1, (sectionValue x z * sectionValue y z).re / 2,
-    (sectionValue x z * sectionValue y z).im / 2]
-
-section MulField
-
-variable {x y : ℂ → EuclideanSpace ℝ (Fin 4)}
-
-@[simp]
-theorem mulField_apply_zero (x y : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
-    mulField x y z 0 = x z 0 + y z 0 := (rfl)
-
-@[simp]
-theorem mulField_apply_one (x y : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
-    mulField x y z 1 = x z 1 + y z 1 := (rfl)
-
-@[simp]
-theorem mulField_apply_two (x y : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
-    mulField x y z 2 = (sectionValue x z * sectionValue y z).re / 2 := (rfl)
-
-@[simp]
-theorem mulField_apply_three (x y : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
-    mulField x y z 3 = (sectionValue x z * sectionValue y z).im / 2 := (rfl)
-
-/-- The section of the product field is the product of the sections. -/
-@[simp]
-theorem sectionValue_mulField (x y : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
-    sectionValue (mulField x y) z = sectionValue x z * sectionValue y z := by
-  rw [sectionValue_apply, mulField_apply_two, mulField_apply_three]
-  apply Complex.ext <;> simp <;> ring
-
-/-- The section coordinates of the product field are differentiable where those of the factors
-are. -/
-theorem differentiableAt_mulField_apply_two {z : ℂ}
-    (hxp : DifferentiableAt ℝ (fun w ↦ x w 2) z) (hxq : DifferentiableAt ℝ (fun w ↦ x w 3) z)
-    (hyp : DifferentiableAt ℝ (fun w ↦ y w 2) z) (hyq : DifferentiableAt ℝ (fun w ↦ y w 3) z) :
-    DifferentiableAt ℝ (fun w ↦ mulField x y w 2) z := by
-  have h : DifferentiableAt ℝ (fun w ↦ (sectionValue x w * sectionValue y w).re) z :=
-    reCLM.differentiableAt.comp z ((differentiableAt_sectionValue hxp hxq).mul
-      (differentiableAt_sectionValue hyp hyq))
-  have h₂ : DifferentiableAt ℝ (fun w ↦ (sectionValue x w * sectionValue y w).re / 2) z :=
-    h.mul_const (2⁻¹ : ℝ) |>.congr_of_eventuallyEq (.of_forall fun _ ↦ div_eq_mul_inv _ _)
-  exact h₂.congr_of_eventuallyEq (.of_forall fun w ↦ mulField_apply_two x y w)
-
-/-- The section coordinates of the product field are differentiable where those of the factors
-are. -/
-theorem differentiableAt_mulField_apply_three {z : ℂ}
-    (hxp : DifferentiableAt ℝ (fun w ↦ x w 2) z) (hxq : DifferentiableAt ℝ (fun w ↦ x w 3) z)
-    (hyp : DifferentiableAt ℝ (fun w ↦ y w 2) z) (hyq : DifferentiableAt ℝ (fun w ↦ y w 3) z) :
-    DifferentiableAt ℝ (fun w ↦ mulField x y w 3) z := by
-  have h : DifferentiableAt ℝ (fun w ↦ (sectionValue x w * sectionValue y w).im) z :=
-    imCLM.differentiableAt.comp z ((differentiableAt_sectionValue hxp hxq).mul
-      (differentiableAt_sectionValue hyp hyq))
-  have h₂ : DifferentiableAt ℝ (fun w ↦ (sectionValue x w * sectionValue y w).im / 2) z :=
-    h.mul_const (2⁻¹ : ℝ) |>.congr_of_eventuallyEq (.of_forall fun _ ↦ div_eq_mul_inv _ _)
-  exact h₂.congr_of_eventuallyEq (.of_forall fun w ↦ mulField_apply_three x y w)
-
-/-- The product field is differentiable when both factors are. -/
-theorem differentiable_mulField (hx : Differentiable ℝ x) (hy : Differentiable ℝ y) :
-    Differentiable ℝ (mulField x y) := by
-  have hc {u : ℂ → EuclideanSpace ℝ (Fin 4)} (hu : Differentiable ℝ u) (i : Fin 4) :
-      Differentiable ℝ fun w ↦ u w i :=
-    (differentiable_piLp 2).1 hu i
-  have h₀ : Differentiable ℝ fun w ↦ mulField x y w 0 := by
-    simpa only [mulField_apply_zero] using (hc hx 0).fun_add (hc hy 0)
-  have h₁ : Differentiable ℝ fun w ↦ mulField x y w 1 := by
-    simpa only [mulField_apply_one] using (hc hx 1).fun_add (hc hy 1)
-  have h₂ : Differentiable ℝ fun w ↦ mulField x y w 2 := fun w ↦
-    differentiableAt_mulField_apply_two (hc hx 2 w) (hc hx 3 w) (hc hy 2 w) (hc hy 3 w)
-  have h₃ : Differentiable ℝ fun w ↦ mulField x y w 3 := fun w ↦
-    differentiableAt_mulField_apply_three (hc hx 2 w) (hc hx 3 w) (hc hy 2 w) (hc hy 3 w)
-  -- `fin_cases` writes the index as `⟨i, _⟩`, which is the numeral `i` up to `rfl`.
-  refine (differentiable_piLp 2).2 fun i ↦ ?_
-  fin_cases i <;> assumption
-
-/-- The product field is `C^n` when both factors are. -/
-theorem contDiff_mulField {n : WithTop ℕ∞} (hx : ContDiff ℝ n x) (hy : ContDiff ℝ n y) :
-    ContDiff ℝ n (mulField x y) := by
-  have hc {u : ℂ → EuclideanSpace ℝ (Fin 4)} (hu : ContDiff ℝ n u) (i : Fin 4) :
-      ContDiff ℝ n fun w ↦ u w i :=
-    (contDiff_piLp 2).1 hu i
-  have hs : ContDiff ℝ n fun w ↦ sectionValue x w * sectionValue y w :=
-    (contDiff_sectionValue (hc hx 2) (hc hx 3)).mul (contDiff_sectionValue (hc hy 2) (hc hy 3))
-  have h₀ : ContDiff ℝ n fun w ↦ mulField x y w 0 := by
-    simpa only [mulField_apply_zero] using (hc hx 0).add (hc hy 0)
-  have h₁ : ContDiff ℝ n fun w ↦ mulField x y w 1 := by
-    simpa only [mulField_apply_one] using (hc hx 1).add (hc hy 1)
-  have h₂ : ContDiff ℝ n fun w ↦ mulField x y w 2 := by
-    simpa only [mulField_apply_two, Function.comp_apply, reCLM_apply] using
-      (reCLM.contDiff.comp hs).div_const (2 : ℝ)
-  have h₃ : ContDiff ℝ n fun w ↦ mulField x y w 3 := by
-    simpa only [mulField_apply_three, Function.comp_apply, imCLM_apply] using
-      (imCLM.contDiff.comp hs).div_const (2 : ℝ)
-  -- `fin_cases` writes the index as `⟨i, _⟩`, which is the numeral `i` up to `rfl`.
-  refine (contDiff_piLp 2).2 fun i ↦ ?_
-  fin_cases i <;> assumption
-
-/-- **The product of two holomorphic fields is holomorphic.** If `x` and `y` satisfy the
-holomorphicity rows `∂bar_a α = 0` of the vortex equation at `z`, so does their tensor product
-`mulField x y`, by the Leibniz rule for `∂bar`. -/
-theorem equation_mulField_apply_one_eq_zero_and_apply_two_eq_zero {z : ℂ}
-    (hxp : DifferentiableAt ℝ (fun w ↦ x w 2) z) (hxq : DifferentiableAt ℝ (fun w ↦ x w 3) z)
-    (hyp : DifferentiableAt ℝ (fun w ↦ y w 2) z) (hyq : DifferentiableAt ℝ (fun w ↦ y w 3) z)
-    (hx : equation x z 1 = 0 ∧ equation x z 2 = 0)
-    (hy : equation y z 1 = 0 ∧ equation y z 2 = 0) :
-    equation (mulField x y) z 1 = 0 ∧ equation (mulField x y) z 2 = 0 := by
-  refine (conjWirtingerDeriv_apply_one_section_eq_mul_iff
-    (differentiableAt_mulField_apply_two hxp hxq hyp hyq)
-    (differentiableAt_mulField_apply_three hxp hxq hyp hyq)).1 ?_
-  have hsec : sectionValue (mulField x y) = fun w ↦ sectionValue x w * sectionValue y w :=
-    funext (sectionValue_mulField x y)
-  rw [hsec, conjWirtingerDeriv_fun_mul (differentiableAt_sectionValue hxp hxq)
-    (differentiableAt_sectionValue hyp hyq), add_apply, smul_apply, smul_apply, smul_eq_mul,
-    smul_eq_mul,
-    conjWirtingerDeriv_apply_one_section_eq_mul hxp hxq hx.1 hx.2,
-    conjWirtingerDeriv_apply_one_section_eq_mul hyp hyq hy.1 hy.2, mulField_apply_zero,
-    mulField_apply_one]
-  push_cast
-  ring
-
-/-- **The zero divisor of the product field.** The zero multiplicities of the section of
-`mulField x y` are the sums of those of `x` and `y`. -/
-theorem isZeroMultiplicity_sectionValue_mulField {m₁ m₂ : ℂ → ℕ}
-    (h₁ : IsZeroMultiplicity (sectionValue x) m₁) (h₂ : IsZeroMultiplicity (sectionValue y) m₂) :
-    IsZeroMultiplicity (sectionValue (mulField x y)) (m₁ + m₂) := by
-  rw [show sectionValue (mulField x y) = fun w ↦ sectionValue x w * sectionValue y w from
-    funext (sectionValue_mulField x y)]
-  exact h₁.mul h₂
-
-end MulField
-
 /-! ### The pointwise comparison -/
 
 section Comparison
@@ -343,6 +191,16 @@ private theorem differentiable_apply {u : ℂ → EuclideanSpace ℝ (Fin 4)} (h
 private theorem continuous_sq_norm_sectionValue {u : ℂ → EuclideanSpace ℝ (Fin 4)}
     (hu : ContDiff ℝ 2 u) : Continuous fun z ↦ ‖sectionValue u z‖ ^ 2 :=
   (continuous_sectionValue hu.continuous).norm.pow 2
+
+/-- For two `C²` vortices with `|α| → 1` at infinity, `|α_{y₁}|² |α_{y₂}|² ≤ 1`. -/
+theorem sq_norm_sectionValue_mul_sq_norm_sectionValue_le_one (hy₁ : ContDiff ℝ 2 y₁)
+    (hy₂ : ContDiff ℝ 2 y₂) (hy₁sol : ∀ z, equation y₁ z = 0) (hy₂sol : ∀ z, equation y₂ z = 0)
+    (hy₁lim : Tendsto (fun z ↦ 4 * (y₁ z 2 ^ 2 + y₁ z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+    (hy₂lim : Tendsto (fun z ↦ 4 * (y₂ z 2 ^ 2 + y₂ z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) (z : ℂ) :
+    ‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2 ≤ 1 :=
+  (mul_le_mul (sq_norm_sectionValue_le_one hy₁ hy₁sol hy₁lim z)
+    (sq_norm_sectionValue_le_one hy₂ hy₂sol hy₂lim z) (by positivity) zero_le_one).trans_eq
+      (one_mul 1)
 
 /-- The logarithm of `|α|² = 4 (p² + q²)` is `C²` where the section does not vanish. -/
 private theorem contDiffAt_log_normSq {u : ℂ → EuclideanSpace ℝ (Fin 4)} (hu : ContDiff ℝ 2 u)
@@ -406,7 +264,7 @@ private theorem sq_norm_sectionValue_eq_mul_of_eq_mul {h : ℂ → ℂ}
 `y₁`, `y₂` and a nowhere-vanishing `C²` factor `h`, and the zeros of `α_{y₁} α_{y₂}` have empty
 interior, then `Δ log |h|² = (|h|² |α_{y₁}|² |α_{y₂}|² - |α_{y₁}|² - |α_{y₂}|² + 1) / 4`
 everywhere, by continuity from the complement of those zeros. -/
-private theorem laplacian_log_norm_sq_eq_of_sectionValue_eq_mul {h : ℂ → ℂ}
+theorem laplacian_log_norm_sq_eq_of_sectionValue_eq_mul {h : ℂ → ℂ}
     (hx : ContDiff ℝ 2 x) (hy₁ : ContDiff ℝ 2 y₁) (hy₂ : ContDiff ℝ 2 y₂)
     (hxsol : ∀ z, equation x z = 0) (hy₁sol : ∀ z, equation y₁ z = 0)
     (hy₂sol : ∀ z, equation y₂ z = 0) (hh : ContDiff ℝ 2 h) (hh₀ : ∀ z, h z ≠ 0)
@@ -455,7 +313,7 @@ private theorem tendsto_log_norm_sq_of_sectionValue_eq_mul {h : ℂ → ℂ}
 /-- **The maximum principle for the ratio.** If `α_x = h α_{y₁} α_{y₂}` for vortices `x`, `y₁`, `y₂`
 with `|α| → 1` at infinity and a nowhere-vanishing `C²` factor `h`, and the zeros of
 `α_{y₁} α_{y₂}` have empty interior, then `|h| ≤ 1`. -/
-private theorem norm_le_one_of_sectionValue_eq_mul {h : ℂ → ℂ}
+theorem norm_le_one_of_sectionValue_eq_mul {h : ℂ → ℂ}
     (hx : ContDiff ℝ 2 x) (hy₁ : ContDiff ℝ 2 y₁) (hy₂ : ContDiff ℝ 2 y₂)
     (hxsol : ∀ z, equation x z = 0) (hy₁sol : ∀ z, equation y₁ z = 0)
     (hy₂sol : ∀ z, equation y₂ z = 0)
@@ -484,41 +342,22 @@ private theorem norm_le_one_of_sectionValue_eq_mul {h : ℂ → ℂ}
   rw [Real.log_nonpos_iff (by positivity)] at hw₀
   exact (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 hw₀
 
-/-- **The zeros of a vortex with divisor `D₁ + D₂` against the two clusters.** Let `x`, `y₁`, `y₂`
-be fields on the plane with `C^k` connection and differentiable section components (`1 ≤ k`),
-solving the holomorphicity rows, with zero multiplicities `m₁ + m₂`, `m₁` and `m₂`. Then
-`α_x = h α_{y₁} α_{y₂}` for a nowhere-vanishing `C^k` function `h`. -/
-theorem exists_contDiff_sectionValue_eq_mul_mul_of_add {k : ℕ∞} (hk : 1 ≤ k) {m₁ m₂ : ℂ → ℕ}
-    (hxb₁ : ContDiff ℝ k (fun w ↦ x w 0)) (hxb₂ : ContDiff ℝ k (fun w ↦ x w 1))
-    (hxp : Differentiable ℝ (fun w ↦ x w 2)) (hxq : Differentiable ℝ (fun w ↦ x w 3))
-    (hxhol : ∀ w, equation x w 1 = 0 ∧ equation x w 2 = 0)
-    (hy₁b₁ : ContDiff ℝ k (fun w ↦ y₁ w 0)) (hy₁b₂ : ContDiff ℝ k (fun w ↦ y₁ w 1))
-    (hy₁p : Differentiable ℝ (fun w ↦ y₁ w 2)) (hy₁q : Differentiable ℝ (fun w ↦ y₁ w 3))
-    (hy₁hol : ∀ w, equation y₁ w 1 = 0 ∧ equation y₁ w 2 = 0)
-    (hy₂b₁ : ContDiff ℝ k (fun w ↦ y₂ w 0)) (hy₂b₂ : ContDiff ℝ k (fun w ↦ y₂ w 1))
-    (hy₂p : Differentiable ℝ (fun w ↦ y₂ w 2)) (hy₂q : Differentiable ℝ (fun w ↦ y₂ w 3))
-    (hy₂hol : ∀ w, equation y₂ w 1 = 0 ∧ equation y₂ w 2 = 0)
-    (hm : IsZeroMultiplicity (sectionValue x) (m₁ + m₂))
+/-- **The zeros of a field with a nowhere-vanishing ratio to two others.** If
+`α_x = h α_{y₁} α_{y₂}` for a continuous nowhere-vanishing `h`, and the sections of `y₁` and `y₂`
+have zero multiplicities `m₁` and `m₂`, then the section of `x` has zero multiplicities `m₁ + m₂`.
+This is the converse of `TauCeti.Vortex.exists_contDiff_sectionValue_eq_mul_mul_of_add`. -/
+theorem isZeroMultiplicity_sectionValue_of_eq_mul_mul {m₁ m₂ : ℂ → ℕ} {h : ℂ → ℂ}
+    (hh : Continuous h) (hh₀ : ∀ z, h z ≠ 0)
+    (hα : ∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z))
     (hm₁ : IsZeroMultiplicity (sectionValue y₁) m₁)
     (hm₂ : IsZeroMultiplicity (sectionValue y₂) m₂) :
-    ∃ h : ℂ → ℂ, ContDiff ℝ k h ∧ (∀ z, h z ≠ 0) ∧
-      ∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z) := by
-  -- The connection components of the product field are the sums of those of the factors.
-  have hb₁ : ContDiff ℝ k fun w ↦ mulField y₁ y₂ w 0 := by
-    simpa only [mulField_apply_zero] using hy₁b₁.add hy₂b₁
-  have hb₂ : ContDiff ℝ k fun w ↦ mulField y₁ y₂ w 1 := by
-    simpa only [mulField_apply_one] using hy₁b₂.add hy₂b₂
-  obtain ⟨h, hh, hh₀, hα⟩ := exists_contDiff_sectionValue_eq_mul hk hxb₁ hxb₂ hxp hxq hxhol hb₁ hb₂
-    (fun w ↦ differentiableAt_mulField_apply_two (hy₁p w) (hy₁q w) (hy₂p w) (hy₂q w))
-    (fun w ↦ differentiableAt_mulField_apply_three (hy₁p w) (hy₁q w) (hy₂p w) (hy₂q w))
-    (fun w ↦ equation_mulField_apply_one_eq_zero_and_apply_two_eq_zero (hy₁p w) (hy₁q w)
-      (hy₂p w) (hy₂q w) (hy₁hol w) (hy₂hol w))
-    (isZeroMultiplicity_iff.1 hm)
-    (isZeroMultiplicity_iff.1 (isZeroMultiplicity_sectionValue_mulField hm₁ hm₂))
-  exact ⟨h, hh, hh₀, fun z ↦ by rw [hα z, sectionValue_mulField]⟩
+    IsZeroMultiplicity (sectionValue x) (m₁ + m₂) := by
+  rw [funext hα]
+  exact (hm₁.mul hm₂).mul_left_of_continuous hh hh₀
 
-/-- The zeros of `α_{y₁} α_{y₂}` lie in the finite set `D₁ + D₂`, so they have empty interior. -/
-private theorem dense_setOf_sectionValue_mul_ne_zero {D₁ D₂ : Multiset ℂ}
+/-- **The product of two sections with finite divisors is nonzero on a dense set.** The zeros of
+`α_{y₁} α_{y₂}` lie in the finite set `D₁ + D₂`, so they have empty interior. -/
+theorem dense_setOf_sectionValue_mul_ne_zero {D₁ D₂ : Multiset ℂ}
     (hD₁ : IsZeroMultiplicity (sectionValue y₁) (Multiset.count · D₁))
     (hD₂ : IsZeroMultiplicity (sectionValue y₂) (Multiset.count · D₂)) :
     Dense {z | sectionValue y₁ z * sectionValue y₂ z ≠ 0} := by
@@ -602,9 +441,7 @@ theorem norm_sectionValue_le_of_add {y : ℂ → EuclideanSpace ℝ (Fin 4)} {D�
     exists_contDiff_equation_eq_zero_isZeroMultiplicity (⟨D₂, rfl⟩ : Sym ℂ (Multiset.card D₂))
   have hy₂lim := tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hy₂fr
   have hy₂' : ContDiff ℝ 2 y₂ := hy₂.of_le (by simp)
-  have h₂ : ‖sectionValue y₂ z‖ ≤ 1 :=
-    (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1
-      (sq_norm_sectionValue_le_one hy₂' hy₂sol hy₂lim z)
+  have h₂ : ‖sectionValue y₂ z‖ ≤ 1 := norm_sectionValue_le_one hy₂' hy₂sol hy₂lim z
   calc ‖sectionValue x z‖ ≤ ‖sectionValue y z‖ * ‖sectionValue y₂ z‖ :=
         norm_sectionValue_le_mul_of_add hx hy hy₂' hxsol hysol hy₂sol hxlim hylim hy₂lim hD hD₁
           hD₂ z
@@ -775,23 +612,25 @@ theorem tendsto_integral_abs_sq_norm_sectionValue_sub_mul {D₁ D₂ : Multiset 
     (continuous_sectionValue hy₂.continuous) hy₂lim
 
 /-- **A common decay rate for the defects of separated clusters.** For every rate `0 ≤ c < 1 / 2`
-there is a faster rate `b > c` such that, for every degree `m`, the defect `1 - |α|²` of a smooth
-plane vortex with the degree-`m` end framing and zero divisor `D` is nonnegative and at most
+there is a faster rate `c < b < 1 / 2` such that, for every degree `m`, the defect `1 - |α|²` of a
+smooth plane vortex with the degree-`m` end framing and zero divisor `D` is nonnegative and at most
 `K exp (-(b ρ))` wherever every zero is at distance at least `ρ`, with `K ≥ 0` depending only on
 `m` and `c`. The excess `b - c` is what the overlap of two such defects leaves over. -/
-private theorem exists_rate_one_sub_sq_norm_sectionValue_le_mul_exp {c : ℝ} (hc₀ : 0 ≤ c)
+theorem exists_rate_one_sub_sq_norm_sectionValue_le_mul_exp {c : ℝ} (hc₀ : 0 ≤ c)
     (hc : c < 1 / 2) :
-    ∃ b, c < b ∧ ∀ m : ℕ, ∃ K, 0 ≤ K ∧ ∀ (y : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ),
-      ContDiff ℝ ∞ y → (∀ z, equation y z = 0) →
-      Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
-      IsZeroMultiplicity (sectionValue y) (Multiset.count · D) →
-      (∀ z, 0 ≤ 1 - ‖sectionValue y z‖ ^ 2) ∧
-        ∀ z ρ, (∀ a ∈ D, ρ ≤ ‖z - a‖) → 1 - ‖sectionValue y z‖ ^ 2 ≤ K * Real.exp (-(b * ρ)) := by
+    ∃ b, c < b ∧ b < 1 / 2 ∧ ∀ m : ℕ, ∃ K, 0 ≤ K ∧
+      ∀ (y : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ),
+        ContDiff ℝ ∞ y → (∀ z, equation y z = 0) →
+        Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+        IsZeroMultiplicity (sectionValue y) (Multiset.count · D) →
+        (∀ z, 0 ≤ 1 - ‖sectionValue y z‖ ^ 2) ∧
+          ∀ z ρ, (∀ a ∈ D, ρ ≤ ‖z - a‖) → 1 - ‖sectionValue y z‖ ^ 2 ≤ K * Real.exp (-(b * ρ)) := by
   set b : ℝ := (2 * c + 1) / 4
   have hcb : c < b := by simp only [b]; linarith
-  refine ⟨b, hcb, fun m ↦ ?_⟩
+  have hb : b < 1 / 2 := by simp only [b]; linarith
+  refine ⟨b, hcb, hb, fun m ↦ ?_⟩
   obtain ⟨K, hK₀, hK⟩ := exists_one_sub_normSq_le_mul_exp_of_forall_le_norm_sub m
-    (hc₀.trans hcb.le) (by simp only [b]; linarith)
+    (hc₀.trans hcb.le) hb
   refine ⟨K, hK₀, fun y D hy hsol hframe hD ↦ ⟨one_sub_sq_norm_sectionValue_nonneg
     (hy.of_le (by simp)) hsol (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe),
     fun z ρ hρ ↦ ?_⟩⟩
@@ -819,7 +658,7 @@ theorem exists_integral_one_sub_sq_norm_sectionValue_mul_one_sub_le_mul_exp (μ 
         ∫ z, (1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ z‖ ^ 2) ∂μ ≤
           K * Real.exp (-(c * δ)) := by
   -- Both defects decay at the faster rate `b`; the excess `b - c` pays for the integral in `z`.
-  obtain ⟨b, hcb, hK⟩ := exists_rate_one_sub_sq_norm_sectionValue_le_mul_exp hc₀ hc
+  obtain ⟨b, hcb, -, hK⟩ := exists_rate_one_sub_sq_norm_sectionValue_le_mul_exp hc₀ hc
   obtain ⟨K₁, -, hK₁⟩ := hK m₁
   obtain ⟨K₂, -, hK₂⟩ := hK m₂
   refine ⟨K₁ * K₂ * (m₁ * ∫ z, Real.exp (-((b - c) * ‖z‖)) ∂μ),
@@ -949,6 +788,31 @@ theorem integrable_norm_gradient_sq_div_of_sectionValue_eq_mul {D₁ D₂ : Mult
   exact integrable_norm_gradient_sq_div (hh.norm_sq ℝ)
     (fun z ↦ pow_pos (norm_pos_iff.2 (hh₀ z)) 2) hg₁ hgi hwi hΔwi
 
+/-- **Integrability of the section defect against the clusters.** If `α_x = h α_{y₁} α_{y₂}` for
+vortices `x`, `y₁`, `y₂` with `|α| → 1` at infinity and a continuous factor with `|h|² ≤ 1`, then
+`(1 - |h|²)² |α_{y₁}|² |α_{y₂}|²` is integrable: it is at most
+`| |α_x|² - |α_{y₁}|² |α_{y₂}|² |`. -/
+theorem integrable_one_sub_sq_norm_sq_mul_of_sectionValue_eq_mul
+    (hx : ContDiff ℝ 2 x) (hy₁ : ContDiff ℝ 2 y₁) (hy₂ : ContDiff ℝ 2 y₂)
+    (hxsol : ∀ z, equation x z = 0) (hy₁sol : ∀ z, equation y₁ z = 0)
+    (hy₂sol : ∀ z, equation y₂ z = 0)
+    (hxlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+    (hy₁lim : Tendsto (fun z ↦ 4 * (y₁ z 2 ^ 2 + y₁ z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+    (hy₂lim : Tendsto (fun z ↦ 4 * (y₂ z 2 ^ 2 + y₂ z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+    (hh : Continuous h) (hh₁ : ∀ z, ‖h z‖ ^ 2 ≤ 1)
+    (hα : ∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z)) :
+    Integrable fun z ↦
+      (1 - ‖h z‖ ^ 2) ^ 2 * (‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2) := by
+  have hb : AEStronglyMeasurable (fun z ↦ 1 - ‖h z‖ ^ 2) volume :=
+    (continuous_const.sub (hh.norm.pow 2)).aestronglyMeasurable
+  have hb₁ : ∀ᵐ z ∂volume, ‖1 - ‖h z‖ ^ 2‖ ≤ 1 := .of_forall fun z ↦ by
+    rw [Real.norm_of_nonneg (sub_nonneg.2 (hh₁ z))]
+    linarith [sq_nonneg ‖h z‖]
+  exact ((integrable_sq_norm_sectionValue_sub_mul hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hy₁lim
+    hy₂lim).neg.bdd_mul hb hb₁).congr (.of_forall fun z ↦ by
+      simp only [Pi.neg_apply, sq_norm_sectionValue_eq_mul_of_eq_mul hα z]
+      ring)
+
 /-- **The energy identity of a vortex against its clusters.** Let `x`, `y₁`, `y₂` be `C²` vortices
 on the plane with `|α| → 1` at infinity, the zeros of `y₁` and `y₂` given by divisors `D₁` and
 `D₂`, and let `α_x = h α_{y₁} α_{y₂}` for a nowhere-vanishing `C²` factor `h`, as for a vortex with
@@ -993,12 +857,8 @@ theorem four_mul_integral_norm_gradient_sq_div_add_integral_eq
   have hA := (integrable_one_sub_sq_norm_sectionValue_mul_one_sub
     (integrable_one_sub_sq_norm_sectionValue (μ := volume) hy₁ hy₁sol hy₁lim)
     (continuous_sectionValue hy₂.continuous) hy₂lim).bdd_mul hb hb₁
-  have hB : Integrable fun z ↦
-      (1 - ‖h z‖ ^ 2) ^ 2 * (‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2) :=
-    ((integrable_sq_norm_sectionValue_sub_mul hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hy₁lim
-      hy₂lim).neg.bdd_mul hb hb₁).congr (.of_forall fun z ↦ by
-        simp only [Pi.neg_apply, sq_norm_sectionValue_eq_mul_of_eq_mul hα z]
-        ring)
+  have hB := integrable_one_sub_sq_norm_sq_mul_of_sectionValue_eq_mul hx hy₁ hy₂ hxsol hy₁sol
+    hy₂sol hxlim hy₁lim hy₂lim hh.continuous hg₁ hα
   have key : ∫ z, 4 * ((1 - ‖h z‖ ^ 2) * Δ (fun w ↦ Real.log (‖h w‖ ^ 2)) z) =
       (∫ z, (1 - ‖h z‖ ^ 2) * ((1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ z‖ ^ 2))) -
         ∫ z, (1 - ‖h z‖ ^ 2) ^ 2 * (‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2) := by
@@ -1090,24 +950,15 @@ theorem exists_one_sub_sq_norm_sectionValue_mul_one_sub_le_mul_exp (m₁ m₂ : 
         (1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ z‖ ^ 2) ≤
           K * Real.exp (-(c * δ)) := by
   -- The excess `b - c` makes each of the `m₁` exponentials about the zeros of `D₁` at most one.
-  obtain ⟨b, hcb, hK⟩ := exists_rate_one_sub_sq_norm_sectionValue_le_mul_exp hc₀ hc
-  obtain ⟨K₁, hK₁₀, hK₁⟩ := hK m₁
-  obtain ⟨K₂, hK₂₀, hK₂⟩ := hK m₂
+  obtain ⟨b, hcb, -, hK⟩ := exists_rate_one_sub_sq_norm_sectionValue_le_mul_exp hc₀ hc
+  obtain ⟨K₁, -, hK₁⟩ := hK m₁
+  obtain ⟨K₂, -, hK₂⟩ := hK m₂
   refine ⟨K₁ * K₂ * m₁,
     fun y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂ δ hδ z ↦ ?_⟩
   obtain ⟨hf₀, hf⟩ := hK₁ y₁ D₁ hy₁ hy₁sol hframe₁ hD₁
   obtain ⟨hg₀, hg⟩ := hK₂ y₂ D₂ hy₂ hy₂sol hframe₂ hD₂
-  have h := mul_le_mul_exp_mul_sum_exp_of_forall_le_norm_sub hc₀ hcb hf₀ hg₀ hf hg hδ z
-  have hsum : (D₁.map fun a ↦ Real.exp (-((b - c) * ‖z - a‖))).sum ≤ m₁ := by
-    have h₁ := Multiset.sum_le_card_nsmul (D₁.map fun a ↦ Real.exp (-((b - c) * ‖z - a‖))) 1
-      fun r hr ↦ by
-        obtain ⟨a, -, rfl⟩ := Multiset.mem_map.1 hr
-        exact Real.exp_le_one_iff.2
-          (neg_nonpos.2 (mul_nonneg (sub_nonneg.2 hcb.le) (norm_nonneg _)))
-    rwa [Multiset.card_map, hD₁.card_eq_of_tendsto_mul_inv_pow hframe₁, nsmul_one] at h₁
-  calc _ ≤ _ := h
-    _ ≤ K₁ * K₂ * Real.exp (-(c * δ)) * m₁ := by gcongr
-    _ = K₁ * K₂ * m₁ * Real.exp (-(c * δ)) := by ring
+  have h := mul_le_mul_mul_card_mul_exp_of_forall_le_norm_sub hc₀ hcb hf₀ hg₀ hf hg hδ z
+  rwa [hD₁.card_eq_of_tendsto_mul_inv_pow hframe₁] at h
 
 /-- Off the discs of radius `√(m (16 m + 1) / (1 / 4))` about its zeros, a smooth plane vortex with
 the degree-`m` end framing has `|α|² > 3 / 4`. -/
@@ -1431,10 +1282,8 @@ theorem exists_abs_sq_norm_sectionValue_sub_mul_le_mul_exp (m₁ m₂ : ℕ) {c 
     hy₁sol hy₂sol hxlim hy₁lim hy₂lim hD hD₁ hD₂ z) 2
   rw [mul_pow] at hup
   -- `|α_{y₁}|² |α_{y₂}|² - |α_x|² ≤ K ε |α_{y₁}|² |α_{y₂}|² ≤ max K 0 ε`, as `|α_{y_i}| ≤ 1`.
-  have hs₁ := sq_norm_sectionValue_le_one hy₁' hy₁sol hy₁lim z
-  have hs₂ := sq_norm_sectionValue_le_one hy₂' hy₂sol hy₂lim z
-  have hs : ‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2 ≤ 1 :=
-    (mul_le_mul hs₁ hs₂ (by positivity) zero_le_one).trans_eq (mul_one 1)
+  have hs := sq_norm_sectionValue_mul_sq_norm_sectionValue_le_one hy₁' hy₂' hy₁sol hy₂sol hy₁lim
+    hy₂lim z
   have hε : 0 ≤ max K 0 * Real.exp (-(c * δ)) := by positivity
   rw [abs_of_nonpos (sub_nonpos.2 hup)]
   nlinarith [mul_le_mul_of_nonneg_right (le_max_left K 0) (Real.exp_pos (-(c * δ))).le,

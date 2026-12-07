@@ -99,7 +99,7 @@ theorem IsMorse.subsingleton_fundamentalGroup_sublevel_of_subsingleton (hf : IsM
     obtain ⟨ε, hε, hεδ, C, _, -, hC, hcells, -, r, hr, ⟨G⟩⟩ :=
       hf.exists_relCWComplex_sublevel_deformation hδ hcompact
     refine ⟨ε, hε, hεδ, fun hs y ↦ ?_⟩
-    have : IsEmpty (RelCWComplex.cell C 1) := (hcells 1).some.isEmpty_congr.2
+    have : IsEmpty (RelCWComplex.cell C 1) := (hcells 1).choose.isEmpty_congr.2
       ⟨fun q ↦ hd q.val ⟨q.val.property.1, by
         have : f q.val = f p := q.val.property.2
         constructor <;> linarith⟩ q.property⟩

@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.Trace.Exact
 import TauCeti.RepresentationTheory.Coset
+import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -47,6 +48,8 @@ provided each element of its image lifts through `red`. The resulting representa
 
 * `Representation.weightSpace ρ c`: the vectors on which `G` acts through `c`.
 * `Representation.weightSpaceLift`: the action by lifts on the pulled-back weight space.
+* `Representation.quotientToKerInvariants`: the quotient representation on kernel invariants induced
+  by a surjective homomorphism from a subgroup.
 
 ## Main results
 
@@ -92,6 +95,11 @@ development (`src/Lib/Adelic/Unitary/CongruenceLevels.lean`).
 splitting in `New.isCommutingHeckeFamily_of_isLocalRetraction` in
 `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
+`Representation.quotientToKerInvariants` and its supporting lemmas adapt the quotient representation
+in `New.exists_representation_heckeFun_inflateConj`
+(`src/Lib/GaloisRep/BaseChange/ShintaniLift.lean` of `grh-lean`,
+https://github.com/lsernau/grh-lean, commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
@@ -425,5 +433,71 @@ theorem weightSpaceLift_apply (s : S)
     ((map_chooseLift red φ hlift s).trans hg.symm)
 
 end Reduction
+
+section Quotient
+
+variable {k G Q V : Type*} [CommSemiring k] [Group G] [Group Q] [AddCommMonoid V] [Module k V]
+
+/-- The invariants of `red.ker.map H.subtype` under `ρ` coincide with the pulled-back weight space
+of `ρ.comp H.subtype` along `red` for the trivial subgroup and trivial character. -/
+theorem weightSpace_comp_ker_map_subtype_one (ρ : Representation k G V) {H : Subgroup G}
+    (red : H →* Q) :
+    weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 =
+      weightSpace ((ρ.comp H.subtype).comp ((⊥ : Subgroup Q).comap red).subtype)
+        ((1 : (⊥ : Subgroup Q) →* k).comp (red.subgroupComap ⊥)) := by
+  rw [MonoidHom.one_comp, MonoidHom.comap_bot, ← weightSpace_comp_toSubmonoid_subtype_one,
+    ← weightSpace_comp_toSubmonoid_subtype_one]
+  exact ρ.weightSpace_comp_map_subtype_one H.subtype red.ker.toSubmonoid
+
+private theorem conj_mem_bot_one {k Q : Type*} [CommSemiring k] [Group Q]
+    (q : Q) (x : (⊥ : Subgroup Q)) :
+    ∃ x' : (⊥ : Subgroup Q), q⁻¹ * x * q = x' ∧
+      (1 : (⊥ : Subgroup Q) →* k) x' = (1 : (⊥ : Subgroup Q) →* k) x :=
+  ⟨1, by simp [Subgroup.mem_bot.mp x.property], rfl⟩
+
+/-- Elements of `H` preserve the invariants of `red.ker.map H.subtype`. -/
+theorem apply_mem_weightSpace_comp_ker_map_subtype_one (ρ : Representation k G V) {H : Subgroup G}
+    (red : H →* Q) (h : H) {v : V}
+    (hv : v ∈ weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :
+    ρ h v ∈ weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 := by
+  rw [ρ.weightSpace_comp_ker_map_subtype_one red] at hv ⊢
+  exact apply_mem_weightSpace_comp_subgroupComap (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* k)
+    (g := h) (conj_mem_bot_one (red h)) hv
+
+/-- The quotient representation of `Q` on the invariants of `red.ker.map H.subtype`, induced by a
+surjective homomorphism `red : H →* Q` from a subgroup `H ≤ G`. -/
+noncomputable def quotientToKerInvariants (ρ : Representation k G V) {H : Subgroup G}
+    (red : H →* Q) (hred : Function.Surjective red) :
+    Representation k Q (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :=
+  let e :
+      weightSpace ((ρ.comp H.subtype).comp ((⊥ : Subgroup Q).comap red).subtype)
+        ((1 : (⊥ : Subgroup Q) →* k).comp (red.subgroupComap ⊥)) ≃ₗ[k]
+      weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 :=
+    LinearEquiv.ofEq _ _ (ρ.weightSpace_comp_ker_map_subtype_one red).symm
+  let ρ' := Representation.weightSpaceLift (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* k)
+    (MonoidHom.id Q) hred conj_mem_bot_one
+  ρ'.transport e
+
+/-- Evaluating `ρ.quotientToKerInvariants red hred` at `q : Q` agrees with applying `ρ` to any lift
+`h : H` of `q`. -/
+theorem quotientToKerInvariants_apply (ρ : Representation k G V) {H : Subgroup G}
+    (red : H →* Q) (hred : Function.Surjective red) (q : Q)
+    (v : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) {h : H} (hh : red h = q) :
+    (ρ.quotientToKerInvariants red hred q v : V) = ρ h v := by
+  simp only [quotientToKerInvariants, Representation.transport_apply, LinearEquiv.coe_ofEq_apply]
+  rw [Representation.weightSpaceLift_apply (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* k)
+    (MonoidHom.id Q) hred conj_mem_bot_one q _ hh]
+  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, LinearEquiv.ofEq_symm,
+    LinearEquiv.coe_ofEq_apply]
+
+/-- Evaluating `ρ.quotientToKerInvariants red hred` at `red h` agrees with `ρ h`. -/
+@[simp]
+theorem quotientToKerInvariants_apply_red (ρ : Representation k G V) {H : Subgroup G}
+    (red : H →* Q) (hred : Function.Surjective red) (h : H)
+    (v : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :
+    (ρ.quotientToKerInvariants red hred (red h) v : V) = ρ h v :=
+  ρ.quotientToKerInvariants_apply red hred (red h) v rfl
+
+end Quotient
 
 end Representation

@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Compactness.Paracompact
 public import Mathlib.Topology.Sets.Compacts
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.ExtChartAt.LocallyCompact
 import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
@@ -39,7 +40,8 @@ its target (`TauCeti.extChartAt_prod_target`), and it and its inverse act compon
 source `TauCeti.chartSource` at a point is an open subset of the manifold; a product of such
 sources lies in the source of the extended product chart. On a product `M × E'` with a normed
 space `E'`, the extended chart is the chart of `M` on the first factor and the identity on `E'`
-(`TauCeti.extChartAt_prod_modelSpace_apply`, `TauCeti.extChartAt_prod_modelSpace_symm_apply`).
+(`TauCeti.extChartAt_prod_modelSpace_apply`, `TauCeti.extChartAt_prod_modelSpace_symm_apply`),
+with target the chart target of `M` times `E'` (`TauCeti.extChartAt_prod_modelSpace_target`).
 Consequently, the slices of a coordinate expression of a function on `M × E'` are the slices of the
 function itself, read in the chart of `M` (`TauCeti.comp_extChartAt_symm_prodMk_left`,
 `TauCeti.comp_extChartAt_symm_prodMk_right`), and local independence of the `E'` component
@@ -111,7 +113,8 @@ applies even when the manifold has boundary.
   sets, subordinate to any given open cover.
 * `TauCeti.CompactChartAtlas`: a finite family of compact coordinate sets whose relative interiors
   cover `M`; `TauCeti.CompactChartAtlas.instNonempty` provides one on a compact manifold modelled
-  on a locally compact space.
+  on a locally compact space, and conversely a nonempty manifold with one is modelled on a locally
+  compact vector space (`TauCeti.CompactChartAtlas.locallyCompactSpace`).
 * `TauCeti.exists_locallyFinite_compact_extChartAt_cover`: a locally finite compact coordinate
   cover of a locally compact, sigma-compact Hausdorff manifold.
 * `Topology.IsInducing.exists_isOpen_extChartAt_prodMk_mem`: along an inducing map out of a
@@ -223,6 +226,13 @@ theorem mem_extChartAt_chartSourceCentre_source (x : M × M')
   exact ⟨r.1.property, r.2.property⟩
 
 end ProdChart
+
+/-- On a product `M × E'` with a normed space `E'`, the target of the extended chart at `x` is the
+target of the extended chart of `M` at `x.1` times all of `E'`. -/
+theorem extChartAt_prod_modelSpace_target {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    (x : M × E') :
+    (extChartAt (I.prod 𝓘(𝕜, E')) x).target = (extChartAt I x.1).target ×ˢ Set.univ := by
+  rw [extChartAt_prod_target, extChartAt_model_space_eq_id, PartialEquiv.refl_target]
 
 /-- On a product `M × E'` with a normed space `E'`, the extended chart at `x` is the extended
 chart of `M` at `x.1` on the first factor and the identity on `E'`. This is not a `simp` lemma:
@@ -1038,6 +1048,14 @@ theorem CompactChartAtlas.piece_cover (A : CompactChartAtlas I M) (y : M) :
       (⟨extChartAt I (A.center i) y, (extChartAt I (A.center i)).map_source hy⟩ :
         (extChartAt I (A.center i)).target) ∈ A.piece i :=
   (A.interior_cover y).imp fun _ ⟨hy, hyK⟩ ↦ ⟨hy, interior_subset hyK⟩
+
+/-- The model vector space of a nonempty manifold with a compact chart atlas is locally compact: a
+piece of the atlas is a compact neighbourhood in it. -/
+theorem CompactChartAtlas.locallyCompactSpace [Nonempty M] (A : CompactChartAtlas I M) :
+    LocallyCompactSpace E := by
+  obtain ⟨y⟩ := ‹Nonempty M›
+  obtain ⟨i, _, hy⟩ := A.interior_cover y
+  exact I.locallyCompactSpace_of_nonempty_interior_extChartAt_target (A.piece i).isCompact ⟨_, hy⟩
 
 /-- **Existence of compact chart atlases.** A compact manifold modelled on a locally compact space
 has a compact chart atlas. -/

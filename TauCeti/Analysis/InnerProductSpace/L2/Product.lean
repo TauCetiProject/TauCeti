@@ -48,6 +48,8 @@ complex `L²` spaces.
 
 * `MeasureTheory.Lp.inner_prodMul` — the inner product of two tensors factors as a product of inner
   products.
+* `MeasureTheory.Lp.norm_prodMul` — the tensor construction is norm-multiplicative, so
+  `MeasureTheory.Lp.prodMul_eq_zero_iff`: a tensor vanishes exactly when one of its factors does.
 * `Orthonormal.prodMul` — products of orthonormal families are orthonormal.
 * `HilbertBasis.orthogonal_span_range_prodMul_eq_bot` — the basis tensors have trivial orthogonal
   complement.
@@ -116,6 +118,12 @@ theorem norm_prodMul [SFinite μ] [SFinite ν] (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2
   rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), mul_pow]
   exact_mod_cast (by simpa only [inner_self_eq_norm_sq_to_K] using inner_prodMul F F G G :
     ((‖prodMul F G‖ : ℝ) : 𝕜) ^ 2 = ((‖F‖ : ℝ) : 𝕜) ^ 2 * ((‖G‖ : ℝ) : 𝕜) ^ 2)
+
+/-- A tensor vanishes exactly when one of its factors does. -/
+@[simp]
+theorem prodMul_eq_zero_iff [SFinite μ] [SFinite ν] {F : Lp 𝕜 2 μ} {G : Lp 𝕜 2 ν} :
+    prodMul F G = 0 ↔ F = 0 ∨ G = 0 := by
+  rw [← norm_eq_zero, norm_prodMul, mul_eq_zero, norm_eq_zero, norm_eq_zero]
 
 end MeasureTheory.Lp
 

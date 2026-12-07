@@ -410,6 +410,28 @@ theorem coefficientCochainComplexXEquiv_restrictScalarsIso_inv_f_apply (n : ℤ)
     ← ModuleCat.comp_apply, ← HomologicalComplex.comp_f, Iso.inv_hom_id,
     HomologicalComplex.id_f, ModuleCat.id_apply]
 
+/-- **The isomorphism of twisted complexes of a restricted module is natural in the module**: it
+intertwines the coefficient map of the restriction `f^* g` of a morphism `g` of DG right modules
+with the coefficient map of `g` for the image cocycle `f ∘ m`. -/
+@[reassoc]
+theorem coefficientCochainComplexMap_restrictScalars_comp_restrictScalarsIso_hom
+    {N : Type uM} [AddCommGroup N] [Module R N] [Module Bᵐᵒᵖ N] [IsScalarTower R Bᵐᵒᵖ N]
+    {𝒩 : ℤ → Submodule R N} [DirectSum.Decomposition 𝒩]
+    [SetLike.GradedSMul (InternalGrading.ofDecomposition ℬ).opposite.piece 𝒩] {dN : N →ₗ[R] N}
+    (hN : IsDGRightModule hB 𝒩 dN) (g : DGRightModuleHom hM hN) :
+    m.coefficientCochainComplexMap _ _ (g.restrictScalars f) ≫
+        (m.coefficientCochainComplexRestrictScalarsIso f hN).hom =
+      (m.coefficientCochainComplexRestrictScalarsIso f hM).hom ≫
+        (m.map f).coefficientCochainComplexMap hM hN g := by
+  ext n x
+  apply ((m.map f).coefficientCochainComplexXEquiv hN n).injective
+  apply Subtype.ext
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    coefficientCochainComplexXEquiv_restrictScalarsIso_hom_f_apply,
+    coefficientCochainComplexXEquiv_coefficientCochainComplexMap_f_apply]
+  ext y
+  simp
+
 end RowFiniteTwistingCocycle
 
 /-! ### Continuation maps of a restricted module -/

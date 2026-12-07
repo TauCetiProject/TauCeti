@@ -58,12 +58,16 @@ parallel notion of Hölder continuity.
   `HolderSpace α X (ι → Y)` is determined by its coordinates
   (`TauCeti.HolderSpace.ext_compLeftL_proj`), and `TauCeti.HolderSpace.piEquivL` identifies it
   with the family of its coordinates.
+* `TauCeti.HolderSpace.prodMkL`: the pairing of two Hölder functions into the Hölder space of the
+  product, as a continuous linear map.
 * `TauCeti.HolderSpace.norm_le_mul_norm_of_apply_eq`: an element whose values are those of `g`
   followed by a continuous linear map `L` has norm at most `‖L‖ * ‖g‖`.
 * `TauCeti.HolderSpace.norm_le_norm_of_apply_comp`: an element whose values are those of `F` along
   a map `ι` with `edist (ι x) (ι y) ^ β ≤ edist x y ^ α` has norm at most `‖F‖`.
 * `TauCeti.HolderSpace.ofHolderOnWith`: promotes a `HolderOnWith` map (`0 < α`) on a bounded set
   to `HolderSpace`.
+* `TauCeti.HolderSpace.exists_apply_eq_and_norm_le_of_holderOnWith`: a bounded `HolderOnWith` map
+  (`0 < α`) on any set agrees there with an element of `HolderSpace` of its closure.
 
 ## References
 
@@ -833,6 +837,16 @@ theorem norm_le_mul_norm_of_apply_eq (L : Y →L[ℝ] Y') {f : HolderSpace α X 
   rw [show f = compLeftL L g from ext fun x ↦ by rw [h, compLeftL_apply]]
   exact (compLeftL L).le_of_opNorm_le (norm_compLeftL_le L) g
 
+/-- The pairing `(f, g) ↦ (x ↦ (f x, g x))` of two bounded Hölder functions, as a continuous
+linear map into the bounded Hölder space of the product. -/
+def prodMkL : HolderSpace α X Y × HolderSpace α X Y' →L[ℝ] HolderSpace α X (Y × Y') :=
+  compLeftL (.inl ℝ Y Y') ∘L .fst ℝ _ _ + compLeftL (.inr ℝ Y Y') ∘L .snd ℝ _ _
+
+@[simp]
+theorem prodMkL_apply (q : HolderSpace α X Y × HolderSpace α X Y') (x : X) :
+    prodMkL q x = (q.1 x, q.2 x) := by
+  simp [prodMkL]
+
 /-- An element of `HolderSpace α X (ι → Y)` is determined by its coordinates. -/
 theorem ext_compLeftL_proj {ι : Type*} [Fintype ι] {f f' : HolderSpace α X (ι → Y)}
     (h : ∀ i, compLeftL (.proj (R := ℝ) (φ := fun _ : ι ↦ Y) i) f =
@@ -923,6 +937,31 @@ theorem norm_ofHolderOnWith_le (hα : 0 < α) {s : Set X} (hs : Bornology.IsBoun
     ‖ofHolderOnWith hα hs hf‖ ≤ M + K :=
   norm_le_of_norm_le_of_holderWith hM0 (fun x ↦ by simpa using hM x x.property) fun x y ↦ by
     simpa [Subtype.edist_eq] using hf x x.property y y.property
+
+/-- A map that is `α`-Hölder with constant `K` (`0 < α`) and bounded in norm by `M` on a set `s`,
+with complete values, agrees on `s` with an element of the Hölder space of the closure of `s` of
+norm at most `M + K`. Unlike `ofHolderOnWith`, the set `s` need not be bounded. -/
+theorem exists_apply_eq_and_norm_le_of_holderOnWith [CompleteSpace Y] (hα : 0 < α) {s : Set X}
+    {M : ℝ} {K : ℝ≥0} {f : X → Y} (hM0 : 0 ≤ M) (hM : ∀ x ∈ s, ‖f x‖ ≤ M)
+    (hf : HolderOnWith K α f s) :
+    ∃ g : HolderSpace α (closure s) Y,
+      (∀ x (hx : x ∈ s), g ⟨x, subset_closure hx⟩ = f x) ∧ ‖g‖ ≤ M + K := by
+  obtain ⟨g₁, hg₁, hg₁K⟩ := hf.exists_eqOn_holderOnWith_closure hα
+  -- The bound passes from `s` to its closure by continuity.
+  have hM₁ : ∀ x ∈ closure s, ‖g₁ x‖ ≤ M := fun x hx ↦
+    le_on_closure (fun y hy ↦ (hg₁ hy).symm ▸ hM y hy) (hg₁K.continuousOn hα).norm
+      continuousOn_const hx
+  have hcont : Continuous fun x : closure s ↦ g₁ x :=
+    (hg₁K.continuousOn hα).comp_continuous continuous_subtypeVal Subtype.prop
+  let g := ofBoundedContinuousFunction (BoundedContinuousFunction.ofNormedAddCommGroup
+      (fun x : closure s ↦ g₁ x) hcont M fun x ↦ hM₁ x x.property)
+    (HolderWith.restrict_iff.2 hg₁K).memHolder
+  have hg : ∀ x : closure s, g x = g₁ x := fun x ↦
+    (ofBoundedContinuousFunction_apply _ _ x).trans (by simp)
+  refine ⟨g, fun x hx ↦ (hg _).trans (hg₁ hx), norm_le_of_norm_le_of_holderWith hM0
+    (fun x ↦ (hg x).symm ▸ hM₁ x x.property) ?_⟩
+  rw [show ⇑g = fun x : closure s ↦ g₁ x from funext hg]
+  exact HolderWith.restrict_iff.2 hg₁K
 
 end ofHolderOnWith
 

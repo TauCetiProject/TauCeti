@@ -24,9 +24,10 @@ factoring any `k ∈ Iw` into its integral unit diagonal and an element of `I₁
 * `IsExponent.map_apply_of_mem_map_iwahori_of_unit_diag_eq_one` and
   `IsExponent.map_smoothAverage_map_iwahori`: `Iw`-invariance and `e_{Iw}`-invariance of `ℓ` when
   `ξ` is trivial on integral unit diagonals (the unramified case).
-* `IsExponent.smul_eq_self_of_diagGL_mem_map_iwahoriOne` and
-  `IsExponent.smul_eq_self_of_mem_invariants_map_iwahori`: `ξ` acts trivially on `ℓ v` along
-  `T ∩ I₁` (for any `v`) and along integral unit diagonals (for `v ∈ V^{Iw}`).
+* `IsExponent.smul_eq_self_of_mem_invariants_map_iwahori`: `ξ` acts trivially on `ℓ v` along
+  integral unit diagonals (for `v ∈ V^{Iw}`).
+* `IsExponent.map_apply_diagGL_of_valuation_eq`: `ℓ (ρ (diagGL t) v) = ξ (diagGL t) • ℓ v` on all
+  `v` whenever all entries `t i` have the same valuation.
 
 ## References
 
@@ -35,9 +36,10 @@ factoring any `k ∈ Iw` into its integral unit diagonal and an element of `I₁
 * T. Haines, R. Kottwitz, and A. Prasad, *Iwahori–Hecke algebras*, J. Ramanujan Math. Soc. **25**
   (2010), 113–145.
 * Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
-  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), files
   `src/Lib/LocalGL/Iwahori/SphericalExponents.lean`
-  (`New.IsExponent.eq_zero_of_eq_zero_on_spherical`).
+  (`New.IsExponent.eq_zero_of_eq_zero_on_spherical`) and
+  `src/Lib/LocalGL/Iwahori/QuadraticRelation.lean` (`New.IsExponent.apply_diagGL_unit`).
 -/
 
 public section
@@ -117,23 +119,6 @@ theorem IsExponent.map_smoothAverage_map_iwahori (hℓ : ρ.IsExponent _ hI _ ξ
   map_smoothAverage_of_forall_apply_eq _ hIw ℓ
     (fun k ↦ hℓ.map_apply_of_mem_map_iwahori_of_unit_diag_eq_one hξ k.property v)
 
-/-- Every diagonal matrix `diagGL t ∈ I₁` satisfies `ξ (diagGL t) • ℓ v = ℓ v`; when `W` has no
-`R`-torsion (e.g. `NoZeroSMulDivisors R W`), a nonzero exponent forces `ξ` to be trivial on
-`T ∩ I₁`. -/
-theorem IsExponent.smul_eq_self_of_diagGL_mem_map_iwahoriOne (hℓ : ρ.IsExponent _ hI _ ξ ℓ)
-    {t : m → Kˣ}
-    (ht : TauCeti.diagGL t ∈ (TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-      (GeneralLinearGroup.map (algebraMap _ K))) (v : V) :
-    ξ ⟨TauCeti.diagGL t, TauCeti.diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne ht⟩ • ℓ v =
-      ℓ v := by
-  have hval := TauCeti.valuation_eq_one_of_diagGL_mem_map_iwahoriOne ht
-  have hact := hℓ.map_apply_of_conj_mem
-    (t := ⟨TauCeti.diagGL t, TauCeti.diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne ht⟩)
-    (fun c hc ↦ ((TauCeti.diagGL_mem_normalizer_map_iwahoriOne_iff
-      (A := (Valued.v (R := K)).valuationSubring)).mpr
-      (fun i j ↦ (hval i).trans (hval j).symm) c).mp hc) v
-  rw [← hact, hℓ.map_apply_of_mem ht v]
-
 /-- On an `Iw`-invariant vector `v` (in particular any spherical vector), every integral unit
 diagonal matrix `diagGL d` satisfies `ξ (𝒪.unitDiag d) • ℓ v = ℓ v`. -/
 theorem IsExponent.smul_eq_self_of_mem_invariants_map_iwahori (hℓ : ρ.IsExponent _ hI _ ξ ℓ)
@@ -149,5 +134,19 @@ theorem IsExponent.smul_eq_self_of_mem_invariants_map_iwahori (hℓ : ρ.IsExpon
       by rw [ValuationSubring.unitDiag_coe, TauCeti.map_diagGL]⟩
   rw [← hℓ.map_apply_of_mem_map_iwahori hmem (fun i ↦ by simp) v]
   exact congrArg ℓ (hv ⟨_, hmem⟩)
+
+/-- A pro-`p` Iwahori exponent `ℓ` satisfies `ℓ (ρ (diagGL t) v) = ξ t • ℓ v` on every vector `v`
+whenever all entries `t i` have the same valuation. -/
+theorem IsExponent.map_apply_diagGL_of_valuation_eq (hℓ : ρ.IsExponent _ hI _ ξ ℓ)
+    {t : m → Kˣ} (ht : ∀ i j : m, Valued.v (t i : K) = Valued.v (t j : K)) (v : V) :
+    ℓ (ρ (TauCeti.diagGL t) v) =
+      ξ ⟨TauCeti.diagGL t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr fun i j _ ↦
+        (Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).le_iff_le.mp
+          (ht i j).le⟩ • ℓ v := by
+  have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
+  refine hℓ.map_apply_of_conj_mem (t := ⟨TauCeti.diagGL t, _⟩) (fun c hc ↦ ?_) v
+  have hnorm := TauCeti.diagGL_mem_normalizer_map_iwahoriOne_iff.mpr fun i j ↦
+    le_antisymm (heq.le_iff_le.mp (ht i j).le) (heq.le_iff_le.mp (ht j i).le)
+  exact (Subgroup.mem_normalizer_iff.mp hnorm c).mp hc
 
 end Representation

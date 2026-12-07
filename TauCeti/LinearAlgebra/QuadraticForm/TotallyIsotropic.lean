@@ -26,8 +26,15 @@ vector of `W`, that is, when the restriction of `Q` to `W` is zero.
 * `QuadraticMap.isTotallyIsotropic_comp_iff`, `QuadraticMap.Isometry.isTotallyIsotropic_map_iff`,
   and `QuadraticMap.IsTotallyIsotropic.map_isometryEquiv`: total isotropy under linear maps and
   quadratic isometries.
+* `QuadraticMap.isTotallyIsotropic_smul_iff`,
+  `QuadraticMap.Equivalent.exists_isTotallyIsotropic_finrank_eq_iff` and
+  `QuadraticMap.Equivalent.exists_isTotallyIsotropic_finrank_eq_iff_of_smul`: total isotropy is
+  preserved by scaling with a unit, and the ranks of totally isotropic submodules by isometry and
+  by similarity.
 * `QuadraticMap.maximal_isTotallyIsotropic_bot_iff`: the zero submodule is maximal totally
   isotropic exactly when the form is anisotropic.
+* `QuadraticMap.isTotallyIsotropic_span_iff`: a span is totally isotropic exactly when the form
+  vanishes on its generators and the polar form vanishes on pairs of them.
 * `QuadraticMap.IsTotallyIsotropic.eq_zero_of_polar_eq_zero`: for a form with trivial radical and
   `W ⊔ W' = ⊤` with `W'` totally isotropic, a vector of `W'` which is polar-orthogonal to `W`
   vanishes.
@@ -122,6 +129,12 @@ theorem IsTotallyIsotropic.restrict (hW : Q.IsTotallyIsotropic W) (U : Submodule
 theorem isTotallyIsotropic_bot : Q.IsTotallyIsotropic ⊥ := fun v hv ↦ by
   rw [(Submodule.mem_bot R).mp hv, map_zero]
 
+/-- Scaling a quadratic map by a unit does not change its totally isotropic submodules. -/
+@[simp]
+theorem isTotallyIsotropic_smul_iff {a : R} (ha : IsUnit a) :
+    (a • Q).IsTotallyIsotropic W ↔ Q.IsTotallyIsotropic W := by
+  simp only [isTotallyIsotropic_iff, smul_apply, ha.smul_eq_zero]
+
 /-- A submodule of a totally isotropic submodule is totally isotropic. -/
 theorem IsTotallyIsotropic.mono (hW : Q.IsTotallyIsotropic W) (h : W' ≤ W) :
     Q.IsTotallyIsotropic W' :=
@@ -145,6 +158,30 @@ theorem maximal_isTotallyIsotropic_bot_iff :
   · rw [Submodule.mem_bot]
     exact h v (hU v hv)
 
+/-- Isometric quadratic maps have totally isotropic submodules of the same ranks. -/
+theorem Equivalent.exists_isTotallyIsotropic_finrank_eq_iff {Q' : QuadraticMap R M' N}
+    (h : Q.Equivalent Q') (k : ℕ) :
+    (∃ W : Submodule R M, Q.IsTotallyIsotropic W ∧ Module.finrank R W = k) ↔
+      ∃ W : Submodule R M', Q'.IsTotallyIsotropic W ∧ Module.finrank R W = k := by
+  obtain ⟨e⟩ := h
+  constructor
+  · rintro ⟨W, hW, rfl⟩
+    exact ⟨W.map e.toLinearEquiv.toLinearMap, hW.map_isometryEquiv e,
+      e.toLinearEquiv.finrank_map_eq W⟩
+  · rintro ⟨W, hW, rfl⟩
+    exact ⟨W.map e.symm.toLinearEquiv.toLinearMap, hW.map_isometryEquiv e.symm,
+      e.symm.toLinearEquiv.finrank_map_eq W⟩
+
+/-- Similar quadratic maps have totally isotropic submodules of the same ranks: if `c • Q` is
+isometric to `Q'` for a unit `c`, then `Q` and `Q'` have totally isotropic submodules of the same
+ranks. -/
+theorem Equivalent.exists_isTotallyIsotropic_finrank_eq_iff_of_smul {Q' : QuadraticMap R M' N}
+    {c : Rˣ} (h : ((c : R) • Q).Equivalent Q') (k : ℕ) :
+    (∃ W : Submodule R M, Q.IsTotallyIsotropic W ∧ Module.finrank R W = k) ↔
+      ∃ W : Submodule R M', Q'.IsTotallyIsotropic W ∧ Module.finrank R W = k := by
+  simpa only [isTotallyIsotropic_smul_iff c.isUnit] using
+    h.exists_isTotallyIsotropic_finrank_eq_iff k
+
 end Semiring
 
 section Group
@@ -163,6 +200,25 @@ section Ring
 
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] {Q : QuadraticMap R M N} {W W' : Submodule R M}
+
+/-- **Total isotropy of a span.** The span of a set `s` is totally isotropic for `Q` exactly when
+`Q` vanishes on `s` and the polar form of `Q` vanishes on pairs of vectors of `s`. -/
+theorem isTotallyIsotropic_span_iff {s : Set M} :
+    Q.IsTotallyIsotropic (Submodule.span R s) ↔
+      (∀ v ∈ s, Q v = 0) ∧ ∀ v ∈ s, ∀ w ∈ s, polar Q v w = 0 := by
+  refine ⟨fun h ↦ ⟨fun v hv ↦ h v (Submodule.subset_span hv), fun v hv w hw ↦
+    h.polar_eq_zero (Submodule.subset_span hv) (Submodule.subset_span hw)⟩, fun ⟨h₀, h₁⟩ ↦ ?_⟩
+  -- The polar form vanishes on `span R s × span R s`.
+  have hspan : Submodule.span R s ≤ (Submodule.span R s).orthogonalBilin (polarBilin Q) :=
+    Submodule.span_le.mpr fun y hy ↦ Submodule.mem_orthogonalBilin_span.mpr fun x hx ↦ h₁ x hx y hy
+  intro x hx
+  induction hx using Submodule.span_induction with
+  | mem v hv => exact h₀ v hv
+  | zero => exact map_zero Q
+  | add x y hx hy hQx hQy =>
+    have h : polar Q x y = 0 := hspan hy x hx
+    rwa [polar, hQx, hQy, sub_zero, sub_zero] at h
+  | smul a x _ hQx => rw [QuadraticMap.map_smul, hQx, smul_zero]
 
 /-- For `Q` with trivial radical, if `W ⊔ W' = ⊤` with `W'` totally isotropic, a vector of `W'`
 which is polar-orthogonal to `W` vanishes: it is then polar-orthogonal to all of `M = W + W'`,

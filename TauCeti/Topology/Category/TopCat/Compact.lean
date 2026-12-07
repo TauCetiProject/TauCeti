@@ -23,8 +23,9 @@ and that the final topology is compactly generated as soon as the stages are.
   (`TauCeti.TopCat.isDiscrete_of_forall_finite_preimage`).
 * For a sequence of `T1` spaces along injective maps, every compact subset of the colimit lies in
   the image of one stage (`TauCeti.TopCat.exists_subset_range_ι_of_isCompact`). If the maps from
-  the stages to the colimit are embeddings, every continuous map from a compact space into the
-  colimit therefore factors continuously through one stage
+  the stages to the colimit are embeddings, the maps of the sequence are injective
+  (`TauCeti.TopCat.injective_map_of_injective_ι_app`), and every continuous map from a compact
+  space into the colimit therefore factors continuously through one stage
   (`TauCeti.TopCat.exists_lift_of_compactSpace`). This supplies the compact-support hypothesis
   of `TauCeti.isColimitMapCoconeToSSet` and `TauCeti.isColimitMapCoconeSingularHomology`, so
   that singular chains and singular homology of such a colimit are computed stagewise.
@@ -65,6 +66,12 @@ theorem isDiscrete_of_forall_finite_preimage [∀ j, T1Space (F.obj j)] (hc : Is
   isDiscrete_iff_forall_mem_exists_isClosed.2 fun t ht ↦
     ⟨t, hc.isClosed_of_forall_finite_preimage fun j ↦ (hS j).subset (preimage_mono ht),
       inter_eq_left.2 ht⟩
+
+/-- If the maps from the objects of a diagram in `TopCat` to the vertex of a cocone are injective,
+then so are the maps of the diagram. -/
+theorem injective_map_of_injective_ι_app (hι : ∀ j, Function.Injective (c.ι.app j)) {i j : J}
+    (f : i ⟶ j) : Function.Injective (F.map f) :=
+  ((hι j).of_comp_iff _).1 (by rw [← TopCat.coe_comp, c.w]; exact hι i)
 
 /-- A colimit of compactly generated spaces in `TopCat` is compactly generated. -/
 theorem uCompactlyGeneratedSpace_of_isColimit [∀ j, UCompactlyGeneratedSpace.{v} (F.obj j)]
@@ -121,11 +128,9 @@ every continuous map from a compact space factors continuously through a single 
 theorem exists_lift_of_compactSpace [∀ n, T1Space (F.obj n)] (hc : IsColimit c)
     (hι : ∀ n, IsEmbedding (c.ι.app n)) {X : Type*} [TopologicalSpace X] [CompactSpace X]
     (g : C(X, c.pt)) : ∃ n, ∃ g' : C(X, F.obj n), (c.ι.app n).hom.comp g' = g := by
-  have hF ⦃i j : ℕ⦄ (hij : i ≤ j) : Function.Injective (F.map (homOfLE hij)) :=
-    Function.Injective.of_comp (f := c.ι.app j) <| by
-      rw [← TopCat.coe_comp, c.w]
-      exact (hι i).injective
-  obtain ⟨n, hn⟩ := exists_subset_range_ι_of_isCompact hF hc (isCompact_range g.continuous)
+  obtain ⟨n, hn⟩ := exists_subset_range_ι_of_isCompact
+    (fun _ _ hij ↦ injective_map_of_injective_ι_app (fun n ↦ (hι n).injective) (homOfLE hij)) hc
+    (isCompact_range g.continuous)
   choose f hf using fun p ↦ hn ⟨p, rfl⟩
   have hfg : c.ι.app n ∘ f = g := funext hf
   exact ⟨n, ⟨f, (hι n).isInducing.continuous_iff.2 (hfg ▸ g.continuous)⟩, ContinuousMap.ext hf⟩

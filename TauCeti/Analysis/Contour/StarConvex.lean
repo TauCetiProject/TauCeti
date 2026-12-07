@@ -231,10 +231,11 @@ theorem argumentPrinciple_starConvex {S : Finset ℂ} {ord : ℂ → ℤ} (hstar
     (hγ.isNullHomologous_of_starConvex hstar hclosed hγΩ)
 
 /-- **The generalized residue theorem on a star-shaped open set, simple-pole regime.** Let `Ω` be
-open and star-shaped about `x`, `S` finite, `f` holomorphic on `Ω ∖ S` and meromorphic at points
-of `S` in `Ω`, and `γ` a closed piecewise-`C¹` immersion in `Ω` based off `S`. Suppose each pole
-on the image of `γ` is simple. Then the
-Cauchy principal value of the contour integral is
+open and star-shaped about `x`, `S` finite, `f` holomorphic on `Ω ∖ S`, and `γ` a closed
+piecewise-`C¹` immersion in `Ω` based off `S`, along which `f` has at worst a simple pole at each
+point of `S` it meets (the other points of `S` in `Ω` may be isolated singularities of any kind,
+and a point of `S` outside `Ω` has winding number `0` and contributes nothing). Then the Cauchy
+principal value of the contour integral is
 
 `p.v. ∮_γ f = 2πi · ∑_{s ∈ S} n_s(γ) · Res_s f`,
 
@@ -246,7 +247,7 @@ theorem hungerbuhlerWasem_residueTheorem_of_simple_poles_starConvex {S : Finset 
     (hstar : StarConvex ℝ x Ω) (hopen : IsOpen Ω) (hγ_imm : IsPwC1ImmersionOn γ a b)
     (hclosed : γ a = γ b) (hγa : γ a ∉ (S : Set ℂ))
     (hγΩ : ∀ t ∈ uIcc a b, γ t ∈ Ω) (hf : DifferentiableOn ℂ f (Ω \ (S : Set ℂ)))
-    (hmero : ∀ s ∈ S, s ∈ Ω → MeromorphicAt f s)
+    (hmero : ∀ s ∈ S, s ∈ γ '' uIcc a b → MeromorphicAt f s)
     (h_simple : ∀ s ∈ S, s ∈ γ '' uIcc a b → ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
     HasCauchyPV γ a b f
       (2 * (Real.pi : ℂ) * Complex.I * (∑ s ∈ S, windingNumber γ a b s * residue f s)) :=
@@ -316,13 +317,14 @@ theorem classicalResidueTheorem_starConvex {E : Type*} [NormedAddCommGroup E] [N
     (isNullHomologous_of_starConvex hstar hCΩ)
 
 /-- **The generalized residue theorem for a cycle in a star-shaped open set, simple-pole regime.**
-Each pole on the trace is simple, and poles away from the trace may have any order. The
-Cauchy principal value of the cycle integral is the winding-weighted residue sum. Null-homology,
+Each curve of the cycle may run through the singularities, which are at worst simple poles where
+they lie on the trace and isolated singularities of any kind elsewhere; the Cauchy principal value
+of the cycle integral is the winding-weighted residue sum. Null-homology,
 condition (A′) and condition (B) are all discharged. -/
 theorem hungerbuhlerWasem_residueTheorem_of_simple_poles_starConvex {S : Finset ℂ}
     (hstar : StarConvex ℝ x Ω) (hopen : IsOpen Ω)
-    (hf : DifferentiableOn ℂ f (Ω \ (S : Set ℂ))) (hmero : ∀ s ∈ S, s ∈ Ω → MeromorphicAt f s)
-    (hCΩ : IsIn C Ω)
+    (hf : DifferentiableOn ℂ f (Ω \ (S : Set ℂ)))
+    (hmero : ∀ s ∈ S, s ∈ trace C → MeromorphicAt f s) (hCΩ : IsIn C Ω)
     (h_imm : ∀ δ ∈ FreeAddCommGroup.support C, IsPwC1ImmersionOn (⇑δ) δ.a δ.b)
     (hbase : ∀ δ ∈ FreeAddCommGroup.support C, δ δ.a ∉ (S : Set ℂ))
     (h_simple : ∀ s ∈ S, s ∈ trace C → ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :

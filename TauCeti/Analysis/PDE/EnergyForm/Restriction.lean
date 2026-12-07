@@ -781,18 +781,17 @@ theorem forall_energyFormH1_restrictL_eq_inner_add_inner {B : Opens (EuclideanSp
     energyFormH1 a 0 0 (W1p.restrictL hB u) (v : W1p mu B 2) =
       ⟪hGc.toLp, W1p.gradient (v : W1p mu B 2)⟫_ℝ + ⟪hf.toLp, W1p.value (v : W1p mu B 2)⟫_ℝ := by
   refine (energyFormH1_restrictL_eq_of_forall_testFunction hB ha
-    ((innerSL ℝ hGc.toLp).comp W1p.gradientL + (innerSL ℝ hf.toLp).comp W1p.valueL)
+    ((innerSL ℝ hGc.toLp).comp W1p.gradient + (innerSL ℝ hf.toLp).comp W1p.value)
     (fun φ ψ hψ => ?_) v).trans (by
       simp only [add_apply, ContinuousLinearMap.comp_apply,
-        innerSL_apply_apply, W1p.gradientL_apply, W1p.valueL_apply])
+        innerSL_apply_apply])
   -- A test function on an open set `U` vanishes off `U`, so `∫_U f χ = ∫ f χ`.
   have hfint {U : Opens (EuclideanSpace ℝ ι)} (χ : 𝓓(U, ℝ)) :
       ∫ x in U, f x * χ x ∂mu = ∫ x, f x * χ x ∂mu := by
     simpa only [smul_eq_mul, mul_comm] using setIntegral_smul_eq_integral_smul (μ := mu) (w := f) χ
   -- `a(u, φ) = ∫_Ω ⟪G, ∇φ⟫ + ∫_Ω f φ = ∫_B ⟪G, ∇φ⟫ + ∫_B f φ`.
   simp only [add_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
-    W1p.gradientL_apply, W1p.valueL_apply, inner_toLp_gradient_ofTestFunctionₗ hGc φ,
-    inner_toLp_value_ofTestFunctionₗ hf φ]
+    inner_toLp_gradient_ofTestFunctionₗ hGc φ, inner_toLp_value_ofTestFunctionₗ hf φ]
   rw [hu, hfint ψ, hfint φ, hψ, φ.setIntegral_inner_gradient_eq_integral_inner_gradient G
     (φ.tsupport_subset.trans hB),
     φ.setIntegral_inner_gradient_eq_integral_inner_gradient G φ.tsupport_subset]

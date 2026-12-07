@@ -111,6 +111,11 @@ noncomputable abbrev mk₀ (f : X ⟶ Y) : TotalExt X Y := of _ 0 (Ext.mk₀ f)
 lemma mk₀_comp_mk₀ (f : X ⟶ Y) (g : Y ⟶ Z) : comp (mk₀ f) (mk₀ g) = mk₀ (f ≫ g) := by
   simp
 
+/-- `TotalExt.mk₀` respects `ℕ`-scalar multiplication. -/
+@[simp]
+lemma mk₀_nsmul (n : ℕ) (f : X ⟶ Y) : mk₀.{w} (n • f) = n • mk₀.{w} f := by
+  rw [mk₀, Ext.mk₀_nsmul, map_nsmul]
+
 /-- The class of the identity is a right unit for the product. -/
 @[simp]
 lemma comp_mk₀_id (x : TotalExt X Y) : comp x (mk₀ (𝟙 Y)) = x := by
@@ -134,6 +139,37 @@ lemma mk₀_comp (f : X ⟶ Y) (x : TotalExt Y Z) :
   | zero => simp
   | add x x' hx hx' => simp_all
   | of a x => simp
+
+/-- If `X` is a zero object, then `TotalExt X Y` is a subsingleton. -/
+theorem subsingleton_of_isZero_left (hX : IsZero X) : Subsingleton (TotalExt.{w} X Y) := by
+  have := TauCeti.subsingleton_ext_of_isZero_left.{w} hX Y
+  infer_instance
+
+/-- As a function, left multiplication by `mk₀ f` equals `DirectSum.map` of precomposition. -/
+lemma coe_mk₀_comp (f : X ⟶ Y) :
+    ⇑(comp (Z := Z) (mk₀ f)) = ⇑(DirectSum.map fun n ↦ (Ext.mk₀ f).precomp Z (zero_add n)) :=
+  funext (mk₀_comp f)
+
+/-- Left multiplication by `TotalExt.mk₀ f` is surjective on `TotalExt (-, Z)` if and only if
+precomposition with `Ext.mk₀ f` is surjective on `Extⁿ(-, Z)` in every degree `n`. -/
+lemma mk₀_comp_surjective_iff (f : X ⟶ Y) :
+    Function.Surjective (comp (Z := Z) (mk₀ f)) ↔
+      ∀ n : ℕ, Function.Surjective ((Ext.mk₀ f).precomp Z (zero_add n)) := by
+  rw [coe_mk₀_comp, DirectSum.map_surjective]
+
+/-- If `r • 𝟙 Y = 0`, then `r` annihilates `TotalExt X Y` for every `X`. -/
+theorem smul_eq_zero_of_smul_id_eq_zero {R : Type*} [Ring R] [Linear R C] {r : R}
+    (hY : r • 𝟙 Y = 0) (y : TotalExt.{w} X Y) : r • y = 0 := by
+  ext n
+  simp only [DirectSum.smul_apply, DirectSum.zero_apply]
+  exact Ext.smul_eq_zero_of_smul_id_eq_zero hY (y n)
+
+/-- If `ℓ • 𝟙 Y = 0`, then `ℓ` annihilates `TotalExt X Y` for every `X`. -/
+theorem nsmul_eq_zero_of_nsmul_id_eq_zero {ℓ : ℕ} (hY : ℓ • 𝟙 Y = 0)
+    (y : TotalExt.{w} X Y) : ℓ • y = 0 := by
+  ext n
+  simp only [DirectSum.smul_apply, DirectSum.zero_apply]
+  exact Ext.nsmul_eq_zero_of_nsmul_id_eq_zero hY (y n)
 
 /-! ### Projective source -/
 
@@ -298,6 +334,15 @@ lemma map_of {a : ℕ} (x : Ext.{w} X Y a) : map G (of _ a x) = of _ a (x.mapExa
 /-- An exact functor sends the class of a morphism to the class of its image. -/
 lemma map_mk₀ (f : X ⟶ Y) : map G (mk₀ f) = mk₀ (G.map f) := by
   simp [Ext.mapExactFunctor_mk₀]
+
+/-- `TotalExt.map G` carries the degree-`1` extension class of a short exact sequence `hS` to the
+extension class of `hS.map_of_exact G`. -/
+lemma map_of_extClass {S : ShortComplex C} (hS : S.ShortExact) :
+    map.{w, w'} G (of _ 1 hS.extClass) = of _ 1 (hS.map_of_exact G).extClass := by
+  -- `ShortComplex.map_X₃` and `ShortComplex.map_X₁` are definitionally `G.obj S.X₃` and
+  -- `G.obj S.X₁`.
+  rw [map_of, Ext.mapExactFunctor_extClass]
+  rfl
 
 /-- An exact functor respects Yoneda products. -/
 lemma map_comp (x : TotalExt X Y) (y : TotalExt Y Z) :

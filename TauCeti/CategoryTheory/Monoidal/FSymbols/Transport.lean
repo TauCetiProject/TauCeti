@@ -287,9 +287,13 @@ def reindex (σ : N.Equiv N') (P : FSymbols R N) : FSymbols R N' where
     (σ.symm.rightCongr a b c d) (σ.symm.leftCongr a b c d)
   F_mul_Finv a b c d := by simp [P.F_mul_Finv]
   Finv_mul_F a b c d := by simp [P.Finv_mul_F]
-  pentagon A B C D E p q r s i₁ i₂ i₃ k m n := by
-    have h := P.pentagon (σ.symm A) (σ.symm B) (σ.symm C) (σ.symm D) (σ.symm E) (σ.symm p)
-      (σ.symm q) (σ.symm r) (σ.symm s) (σ.symm.finCongr _ _ _ i₁) (σ.symm.finCongr _ _ _ i₂)
+  pentagon A B C D E := by
+    rw [PreFSymbols.pentagonAt_iff]
+    intro p q r s i₁ i₂ i₃ k m n
+    have h := P.pentagon (σ.symm A) (σ.symm B) (σ.symm C) (σ.symm D) (σ.symm E)
+    rw [PreFSymbols.pentagonAt_iff] at h
+    specialize h (σ.symm p) (σ.symm q) (σ.symm r) (σ.symm s)
+      (σ.symm.finCongr _ _ _ i₁) (σ.symm.finCongr _ _ _ i₂)
       (σ.symm.finCongr _ _ _ i₃) (σ.symm.finCongr _ _ _ k) (σ.symm.finCongr _ _ _ m)
       (σ.symm.finCongr _ _ _ n)
     simp only [Matrix.submatrix_apply, FusionRules.Equiv.leftCongr_mk,
@@ -369,8 +373,12 @@ def map (f : R →+* S) (P : FSymbols R N) : FSymbols S N where
     rw [← Matrix.map_mul, P.F_mul_Finv, Matrix.map_one _ (map_zero f) (map_one f)]
   Finv_mul_F a b c d := by
     rw [← Matrix.map_mul, P.Finv_mul_F, Matrix.map_one _ (map_zero f) (map_one f)]
-  pentagon A B C D E p q r s i₁ i₂ i₃ k m n := by
-    simpa [map_sum, map_mul] using congrArg f (P.pentagon A B C D E p q r s i₁ i₂ i₃ k m n)
+  pentagon A B C D E := by
+    rw [PreFSymbols.pentagonAt_iff]
+    intro p q r s i₁ i₂ i₃ k m n
+    have h := P.pentagon A B C D E
+    rw [PreFSymbols.pentagonAt_iff] at h
+    simpa [map_sum, map_mul] using congrArg f (h p q r s i₁ i₂ i₃ k m n)
   triangle a c d j l := by
     simp [P.triangle, apply_ite f]
 
