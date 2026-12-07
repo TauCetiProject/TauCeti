@@ -59,8 +59,8 @@ nontrivial. The restriction of `graphAut` to `R × R` is its conjugation `(a, b)
   induces the pinned graph automorphism of `SL₃`.
 * `TauCeti.Octonion.range_specialLinearSemidirectAut_le_stabilizer`: over every commutative ring,
   the image of `SL₃(R) ⋊ C₂` preserves `R × R`.
-* `TauCeti.Octonion.range_specialLinearSemidirectAut`: over a ring without zero divisors, the
-  image of `SL₃(R) ⋊ C₂` is the setwise stabilizer of `R × R`.
+* `TauCeti.Octonion.range_specialLinearSemidirectAut_eq_stabilizer`: over a ring without zero
+  divisors, the image of `SL₃(R) ⋊ C₂` is the setwise stabilizer of `R × R`.
 * `TauCeti.Octonion.specialLinearSemidirectAut_injective`: over a nontrivial ring the
   homomorphism `SL₃(R) ⋊ C₂ → Aut(𝕆)` is injective.
 
@@ -209,7 +209,7 @@ theorem mem_range_specialLinearAut_iff {g : automorphismGroup R (Octonion R)} :
     exact ⟨A, Subtype.ext hA⟩
 
 /-- The long-root `SL₃` is the stabilizer of the idempotent `⟨1, 0, 0, 0⟩` in `Aut(𝕆)`. -/
-theorem range_specialLinearAut_eq_stabilizer :
+theorem range_specialLinearAut_eq_stabilizer_diagIdempotent :
     (specialLinearAut (R := R)).range =
       MulAction.stabilizer (automorphismGroup R (Octonion R)) (⟨1, 0, 0, 0⟩ : Octonion R) := by
   ext g
@@ -349,8 +349,8 @@ private theorem graphAutHom_eq_one_or (c : Multiplicative (ZMod 2)) :
 with `C₂` acting on `SL₃` by the pinned graph automorphism
 (`Matrix.SpecialLinearGroup.typeAGraphAction`). Its image is the setwise stabilizer of the split
 quadratic subalgebra over a ring without zero divisors
-(`TauCeti.Octonion.range_specialLinearSemidirectAut`), and it is injective over a nontrivial ring
-(`TauCeti.Octonion.specialLinearSemidirectAut_injective`). -/
+(`TauCeti.Octonion.range_specialLinearSemidirectAut_eq_stabilizer`), and it is injective over a
+nontrivial ring (`TauCeti.Octonion.specialLinearSemidirectAut_injective`). -/
 noncomputable def specialLinearSemidirectAut :
     SpecialLinearGroup (Fin 3) R ⋊[SpecialLinearGroup.typeAGraphAction 2 R]
       Multiplicative (ZMod 2) →* automorphismGroup R (Octonion R) :=
@@ -432,7 +432,7 @@ theorem graphAut_mem_stabilizer_diagonalSubalgebra :
 /-- **The image of `SL₃(R) ⋊ C₂` lies in the setwise stabilizer of the split quadratic
 subalgebra**, over every commutative ring: the long-root `SL₃` fixes it pointwise and the pinned
 involution preserves it. Over a ring without zero divisors this is an equality
-(`TauCeti.Octonion.range_specialLinearSemidirectAut`). -/
+(`TauCeti.Octonion.range_specialLinearSemidirectAut_eq_stabilizer`). -/
 theorem range_specialLinearSemidirectAut_le_stabilizer :
     (specialLinearSemidirectAut (R := R)).range ≤
       MulAction.stabilizer (automorphismGroup R (Octonion R))
@@ -493,7 +493,7 @@ private theorem map_idempotent_eq_or [NoZeroDivisors R] {g : automorphismGroup R
 over every commutative ring without zero divisors: an automorphism preserving `R × R` either fixes
 it pointwise, and then lies in the long-root `SL₃`, or exchanges its two idempotents, and then
 becomes one after composing with the pinned involution. -/
-theorem range_specialLinearSemidirectAut [NoZeroDivisors R] :
+theorem range_specialLinearSemidirectAut_eq_stabilizer [NoZeroDivisors R] :
     (specialLinearSemidirectAut (R := R)).range =
       MulAction.stabilizer (automorphismGroup R (Octonion R))
         (diagonalSubalgebra R : Set (Octonion R)) := by
@@ -517,7 +517,7 @@ noncomputable def specialLinearSemidirectEquivStabilizer [IsDomain R] :
       MulAction.stabilizer (automorphismGroup R (Octonion R))
         (diagonalSubalgebra R : Set (Octonion R)) :=
   (MonoidHom.ofInjective specialLinearSemidirectAut_injective).trans
-    (MulEquiv.subgroupCongr range_specialLinearSemidirectAut)
+    (MulEquiv.subgroupCongr range_specialLinearSemidirectAut_eq_stabilizer)
 
 @[simp]
 theorem coe_specialLinearSemidirectEquivStabilizer_apply [IsDomain R]
