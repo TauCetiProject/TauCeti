@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -384,9 +385,10 @@ theorem exists_forall_abs_deriv_sqrt_tailWeight_le (hγ : ContDiff ℝ 1 γ) (hn
     have hinv : (fun s ↦ (√(tailWeight γ c a s))⁻¹) =O[atTop] fun _ ↦ (1 : ℝ) :=
       (isTheta_sqrt_tailWeight hfold).inv.1.trans (tendsto_inv_atTop_zero.isBigO_one ℝ)
     simpa [div_eq_mul_inv] using hd.mul hinv
-  obtain ⟨K, hK⟩ := hcont.exists_forall_norm_le_of_isBigO_one hbot htop
+  obtain ⟨K, hK⟩ :=
+    isBounded_iff_forall_norm_le.1 (hcont.isBounded_range_iff_isBigO_atTop_atBot.2 ⟨htop, hbot⟩)
   refine ⟨K, fun s ↦ ?_⟩
-  have h := hK s
+  have h := hK _ (Set.mem_range_self s)
   rw [Real.norm_eq_abs, abs_div, abs_of_pos (hpos s), div_le_iff₀ (hpos s)] at h
   exact h
 

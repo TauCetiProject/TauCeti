@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import TauCeti.Analysis.InnerProductSpace.Projection.Deriv
 public import TauCeti.Analysis.ODE.CenterEquation.TailWeight
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import TauCeti.Analysis.Asymptotics.Lemmas
 
 /-!
@@ -187,9 +188,10 @@ theorem exists_forall_tailWeight_mul_norm_deriv_starProjection_le {γ : ℝ → 
     refine le_of_mul_le_mul_left ?_ hr
     rw [← mul_assoc, Real.mul_self_sqrt (inv_nonneg.2 (norm_nonneg _)), mul_comm _ C]
     exact hs
-  obtain ⟨K, hK⟩ := hcont.exists_forall_norm_le_of_isBigO_one hbot' htop'
+  obtain ⟨K, hK⟩ :=
+    isBounded_iff_forall_norm_le.1 (hcont.isBounded_range_iff_isBigO_atTop_atBot.2 ⟨htop', hbot'⟩)
   refine ⟨K, fun s ↦ ?_⟩
-  have h := hK s
+  have h := hK _ (Set.mem_range_self s)
   rw [Real.norm_of_nonneg (by positivity)] at h
   calc tailWeight γ c a s * ‖deriv (fun s ↦ (ℝ ∙ γ s).starProjection) s‖
       = √(tailWeight γ c a s) *
