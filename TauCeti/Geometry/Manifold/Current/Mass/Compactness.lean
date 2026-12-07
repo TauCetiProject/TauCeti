@@ -173,10 +173,8 @@ theorem mkOfBound_apply (t : TestForm I M k →ₗ[ℝ] ℝ) (C : ℝ≥0)
 /-- The current `TauCeti.Current.mkOfBound t C ht` has mass at most `C`. -/
 theorem mass_mkOfBound_le (t : TestForm I M k →ₗ[ℝ] ℝ) (C : ℝ≥0)
     (ht : ∀ s : TestForm I M k, (∀ x, ‖TestForm.formEquiv s x‖ ≤ 1) → |t s| ≤ C) :
-    mass (mkOfBound t C ht) ≤ C := by
-  refine mass_le_iff.2 fun s hs ↦ ?_
-  rw [mkOfBound_apply, Real.eNorm_eq_ofReal_abs]
-  exact ENNReal.ofReal_le_of_le_toReal (by simpa using ht s hs)
+    mass (mkOfBound t C ht) ≤ C :=
+  mass_le_coe_iff.2 ht
 
 /-- The evaluation functions of the currents of mass at most `C` are exactly the linear functions
 on test forms bounded by `C` on the unit-comass tests. -/
