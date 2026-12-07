@@ -198,22 +198,22 @@ end Dirac
 
 /-! ### Solutions in a frame whose second component vanishes -/
 
-/-- A solution of the flat limiting equations in the frame `(u₀, v₀)` whose second component
-vanishes is a solution `(b, α u₀)` of the flat limiting equations on the canonical line. -/
+/-- A solution of the flat limiting equations in a frame `w` whose second component
+vanishes is a solution `(b, α (w 0))` of the flat limiting equations on the canonical line. -/
 theorem sum_covariantDeriv_smul_eq_zero_and_add_hodgeStar_eq_of_forall_apply_one_eq_zero
-    {u₀ : positiveHalfSpinors o ρ} (hkl : 2 + 2 = finrank ℝ V) (v₀ : positiveHalfSpinors o ρ)
+    (hkl : 2 + 2 = finrank ℝ V) {w : Fin 2 → positiveHalfSpinors o ρ}
     {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → Fin 2 → ℂ} (hα₁ : ∀ z, α z 1 = 0)
     (hflat : ∀ y, ∑ i, ∑ j, covariantDeriv b (fun z ↦ α z j) y (e i) •
-        ρ (ι Q (e i)) ((![u₀, v₀] j : positiveHalfSpinors o ρ) : W) = 0 ∧
+        ρ (ι Q (e i)) ((w j : positiveHalfSpinors o ρ) : W) = 0 ∧
       (alternatingFormEquiv V 2).symm (-extDeriv b y) +
           o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
         (8⁻¹ : ℝ) • J.kahlerForm -
-          (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (∑ j, α y j • ![u₀, v₀] j) : ⋀[ℝ]^2 V)) :
-    (∀ y, ∑ k, covariantDeriv b (fun z ↦ α z 0) y (e k) • ρ (ι Q (e k)) u₀ = 0) ∧
+          (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (∑ j, α y j • w j) : ⋀[ℝ]^2 V)) :
+    (∀ y, ∑ k, covariantDeriv b (fun z ↦ α z 0) y (e k) • ρ (ι Q (e k)) (w 0) = 0) ∧
       ∀ y, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
           o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
         (1 / 8 : ℝ) • J.kahlerForm -
-          (1 / 2 : ℝ) • (quadraticTwoForm o ρ hkl ((α y 0) • u₀) : ⋀[ℝ]^2 V) := by
+          (1 / 2 : ℝ) • (quadraticTwoForm o ρ hkl ((α y 0) • w 0) : ⋀[ℝ]^2 V) := by
   have h0 : (fun z ↦ α z 1) = fun _ ↦ 0 := funext hα₁
   refine ⟨fun y ↦ ?_, fun y ↦ ?_⟩
   · simpa [Fin.sum_univ_two, h0, hα₁] using (hflat y).1

@@ -339,21 +339,16 @@ theorem exists_strictMono_vortex_tendstoLocallyUniformly_radialGauge_rescale
       (fun n j ↦ by fin_cases j <;> simp [hα, hβ])
       (fun y ↦ (hD y).mono fun n hn ↦ by simpa [Fin.sum_univ_two] using hn)
       (fun y ↦ (hF y).mono fun n hn ↦ by simpa [Fin.sum_univ_two] using hn)
-      hη (fun m R ↦ hFb R m) fun m R ↦ by
-        obtain ⟨A₁, hA₁⟩ := hcovα R m
-        obtain ⟨A₂, hA₂⟩ := hcovβ R m
-        refine ⟨max A₁ A₂, fun n j z hz ↦ ?_⟩
-        fin_cases j
-        · simpa using (hA₁ n z hz).trans (le_max_left _ _)
-        · simpa using (hA₂ n z hz).trans (le_max_right _ _)
+      hη (fun m R ↦ hFb R m) fun m R ↦
+        exists_forall_norm_iteratedCovariantDeriv_vecCons_comp_le
+          (y := fun n z ↦ x n + h n • z) (hcovα R m) (hcovβ R m)
   -- The limit lies on the canonical line, satisfies the transverse vacuum condition and has
   -- bounded normal curvature.
   obtain ⟨hα'1, hlim⟩ := forall_apply_one_eq_zero_and_tendsto_norm_apply_zero hh hr
     hφ.tendsto_atTop (fun n ↦ norm_radialGauge 0 _)
     (tendstoLocallyUniformly_iteratedFDeriv_zero_iff.1 (hconvα 0)) hα₁ hβ₁ hloc hconf
   obtain ⟨hD', hF'⟩ :=
-    sum_covariantDeriv_smul_eq_zero_and_add_hodgeStar_eq_of_forall_apply_one_eq_zero hkl v₀ hα'1
-      hflat
+    sum_covariantDeriv_smul_eq_zero_and_add_hodgeStar_eq_of_forall_apply_one_eq_zero hkl hα'1 hflat
   have hC := abs_extDeriv_apply_le_of_tendstoLocallyUniformly_radialConnection (e := e)
     (fun n ↦ hrh (φ n)) (fun n ↦ contDiff_infty.1 (hb (φ n)) 2) (contDiff_infty.1 hb' 1)
     (fun m _ ↦ hconvb m) fun y ↦ hφ.tendsto_atTop.eventually (hcurv y)
@@ -452,13 +447,10 @@ theorem exists_strictMono_vortex_tendstoLocallyUniformly_radialGauge_rescale_of_
       (α := fun i ↦ ![α i, β i]) hh hr hb (fun i j ↦ by fin_cases j <;> simp [hα, hβ])
       (fun i y ↦ by simpa [Fin.sum_univ_two] using hD i y)
       (fun i y ↦ by simpa [Fin.sum_univ_two] using hF i y) hη hFb
-      (fun m R ↦ by
-        obtain ⟨A₁, hA₁⟩ := hcovα m R
-        obtain ⟨A₂, hA₂⟩ := hcovβ m R
-        refine ⟨max A₁ A₂, fun i j x z hz ↦ ?_⟩
-        fin_cases j
-        · simpa using (hA₁ i x z hz).trans (le_max_left _ _)
-        · simpa using (hA₂ i x z hz).trans (le_max_right _ _))
+      (fun m R ↦ (exists_forall_norm_iteratedCovariantDeriv_vecCons_comp_le
+        (f := fun p : I × V ↦ α p.1) (g := fun p ↦ β p.1) (y := fun p z ↦ p.2 + h p.1 • z)
+        ((hcovα m R).imp fun _ hA p ↦ hA p.1 p.2) ((hcovβ m R).imp fun _ hA p ↦ hA p.1 p.2)).imp
+          fun _ hA i j x ↦ hA (i, x) j)
       (fun i y ↦ by simpa using hW i y) (fun i y ↦ by simpa using hG i y)
       (fun i y ↦ by simpa using hβ₁ i y) (fun i y ↦ by simpa using hgrad i y)
       (fun i y ↦ by simpa using hup i y) hq hC hσ₀ (fun i x σ ↦ by simpa using hbound i x σ) hσ

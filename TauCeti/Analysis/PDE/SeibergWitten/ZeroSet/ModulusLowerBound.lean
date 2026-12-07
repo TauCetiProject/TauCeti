@@ -194,9 +194,8 @@ theorem not_tendsto_zero_of_forall_mem_ball_ne_zero [MeasurableSpace V] [BorelSp
     simpa only [Function.comp_apply, smul_zero, add_zero, norm_zero] using
       (hlim.comp hψ.tendsto_atTop).norm
   -- The limit is a flat pair for the canonical line alone.
-  have hw01 : ![w 0, w 1] = w := by ext j; fin_cases j <;> rfl
   have hflat' := sum_covariantDeriv_smul_eq_zero_and_add_hodgeStar_eq_of_forall_apply_one_eq_zero
-    hkl (w 1) hα'1 (u₀ := w 0) (by rw [hw01]; exact hflat)
+    hkl hα'1 hflat
   -- The defect of the limit grows at most quadratically.
   have hCR (R : ℝ) (hR : 1 ≤ R) :
       ∫ z in ball (0 : V) R, (1 - ‖α' z 0‖ ^ 2) ∂μ ≤ 8 * C * (1 + 2 * c₀ ^ 2) * R ^ 2 :=
