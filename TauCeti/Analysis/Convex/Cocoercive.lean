@@ -12,7 +12,7 @@ import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Convex.Strong
 
 /-!
-# Cocoercive gradients and the contraction of the gradient step
+# Cocoercive gradients and the Lipschitz bound for the gradient step
 
 Let `f` be a real function on a real inner product space and `G` a field such that `f` lies
 between its tangent hyperplanes and the tangent paraboloids of curvature `β`:
@@ -23,24 +23,27 @@ Then `G` is *cocoercive*: `‖G x - G y‖ ^ 2 ≤ β * ⟪G x - G y, x - y⟫`
 (`TauCeti.norm_sub_sq_le_mul_inner_sub`). This holds for every real `β`; for `β ≤ 0` the field
 is constant.
 
-For an `m`-strongly convex `U` whose gradient `g` is `L`-Lipschitz, the function
+A function `U` whose gradient `g` is `L`-Lipschitz lies below its tangent paraboloids of curvature
+`L` (`TauCeti.le_add_inner_add_of_lipschitzWith`). For an `m`-strongly convex `U` whose gradient
+`g` is `L`-Lipschitz, the function
 `U - m / 2 * ‖·‖ ^ 2` satisfies these bounds with `β = L - m` and the field `g - m • id`, so
 `g - m • id` is cocoercive with constant `L - m` (`StrongConvexOn.norm_sub_sq_le_mul_inner_sub`).
 Consequently, for `0 ≤ h` with `h * (m + L) ≤ 2`, the gradient step `x ↦ x - h • g x` is
 `(1 - h * m)`-Lipschitz (`StrongConvexOn.norm_sub_smul_sub_le`,
-`StrongConvexOn.lipschitzWith_sub_smul`). The modulus `m` is any real number; when `m > L` the
-hypotheses force the space to be trivial.
+`StrongConvexOn.lipschitzWith_sub_smul`), a contraction when `0 < h * m`. The modulus `m` is any
+real number; when `m > L` the hypotheses force the space to be trivial.
 
 "`U` has gradient `g`" is stated as `HasFDerivAt U (innerSL ℝ (g x)) x` for every `x`, which needs
 no completeness of the space.
 
 ## Main results
 
+* `TauCeti.le_add_inner_add_of_lipschitzWith`: the descent lemma for an `L`-Lipschitz gradient.
 * `TauCeti.norm_sub_sq_le_mul_inner_sub`: cocoercivity from the two-sided first-order bounds.
 * `StrongConvexOn.norm_sub_sq_le_mul_inner_sub`: cocoercivity of `g - m • id` with constant
   `L - m` for an `m`-strongly convex function with `L`-Lipschitz gradient `g`.
-* `StrongConvexOn.norm_sub_smul_sub_le`: the gradient step with step `h` is a contraction by the
-  factor `1 - h * m` when `0 ≤ h` and `h * (m + L) ≤ 2`.
+* `StrongConvexOn.norm_sub_smul_sub_le`: the gradient step with step `h` is `(1 - h * m)`-Lipschitz
+  when `0 ≤ h` and `h * (m + L) ≤ 2`, a contraction when moreover `0 < h * m`.
 * `StrongConvexOn.lipschitzWith_sub_smul`: the same statement as a Lipschitz bound.
 
 ## References
@@ -60,6 +63,18 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 namespace TauCeti
 
+/-- **The descent lemma for a Lipschitz gradient.** A function `U` with `L`-Lipschitz gradient `g`
+lies below its tangent paraboloids of curvature `L`:
+`U z ≤ U x + ⟪g x, z - x⟫ + L / 2 * ‖z - x‖ ^ 2`. -/
+theorem le_add_inner_add_of_lipschitzWith {U : E → ℝ} {g : E → E} {L : ℝ≥0}
+    (hUg : ∀ x, HasFDerivAt U (innerSL ℝ (g x)) x) (hg : LipschitzWith L g) (x z : E) :
+    U z ≤ U x + ⟪g x, z - x⟫_ℝ + L / 2 * ‖z - x‖ ^ 2 := by
+  have h := le_add_apply_add_of_norm_sub_le (x := x) (h := z - x) (L := L)
+    (D := fun y ↦ innerSL ℝ (g y)) (fun y _ ↦ (hUg y).hasFDerivWithinAt) fun y _ ↦ by
+      rw [← map_sub, innerSL_apply_norm, ← dist_eq_norm, ← dist_eq_norm]
+      exact hg.dist_le_mul y x
+  simpa only [add_sub_cancel, innerSL_apply_apply] using h
+
 /-- **Cocoercivity from first-order bounds.** If `f` lies above its tangent hyperplanes
 `z ↦ f x + ⟪G x, z - x⟫` and below the paraboloids obtained by adding `β / 2 * ‖z - x‖ ^ 2`, then
 `‖G x - G y‖ ^ 2 ≤ β * ⟪G x - G y, x - y⟫`. -/
@@ -76,8 +91,10 @@ theorem norm_sub_sq_le_mul_inner_sub {f : E → ℝ} {G : E → E} {β : ℝ}
     have h₂ := hup y (y + t • v)
     have h₃ := hlow y (x - t • v)
     have h₄ := hup x (x - t • v)
-    rw [show y + t • v - x = -(x - y) + t • v by abel, add_sub_cancel_left] at *
-    rw [show x - t • v - y = (x - y) - t • v by abel, sub_sub_cancel_left] at *
+    rw [show y + t • v - x = -(x - y) + t • v by abel] at h₁
+    rw [add_sub_cancel_left] at h₂
+    rw [show x - t • v - y = (x - y) - t • v by abel] at h₃
+    rw [sub_sub_cancel_left] at h₄
     simp only [inner_add_right, inner_sub_right, inner_neg_right, real_inner_smul_right,
       norm_neg, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] at h₁ h₂ h₃ h₄
     have hv : t * ⟪G x, v⟫_ℝ - t * ⟪G y, v⟫_ℝ = t * ‖v‖ ^ 2 := by
@@ -112,17 +129,6 @@ namespace StrongConvexOn
 
 variable {U : E → ℝ} {g : E → E} {m h : ℝ} {L : ℝ≥0}
 
-/-- A function with `L`-Lipschitz gradient `g` lies below its tangent paraboloids of curvature
-`L`. -/
-private theorem le_add_inner_add_of_lipschitzWith (hUg : ∀ x, HasFDerivAt U (innerSL ℝ (g x)) x)
-    (hg : LipschitzWith L g) (x z : E) :
-    U z ≤ U x + ⟪g x, z - x⟫_ℝ + L / 2 * ‖z - x‖ ^ 2 := by
-  have h := TauCeti.le_add_apply_add_of_norm_sub_le (x := x) (h := z - x) (L := L)
-    (D := fun y ↦ innerSL ℝ (g y)) (fun y _ ↦ (hUg y).hasFDerivWithinAt) fun y _ ↦ by
-      rw [← map_sub, innerSL_apply_norm, ← dist_eq_norm, ← dist_eq_norm]
-      exact hg.dist_le_mul y x
-  simpa only [add_sub_cancel, innerSL_apply_apply] using h
-
 /-- **Cocoercivity of the shifted gradient.** If `U` is `m`-strongly convex with `L`-Lipschitz
 gradient `g`, then `g - m • id` is cocoercive with constant `L - m`:
 `‖(g x - m • x) - (g y - m • y)‖ ^ 2 ≤ (L - m) * ⟪(g x - m • x) - (g y - m • y), x - y⟫`. -/
@@ -142,13 +148,14 @@ theorem norm_sub_sq_le_mul_inner_sub (hU : StrongConvexOn univ m U)
     rw [innerSL_apply_apply] at h
     rw [inner_sub_left, real_inner_smul_left, hnorm x z]
     linarith
-  · have h := le_add_inner_add_of_lipschitzWith hUg hg x z
+  · have h := TauCeti.le_add_inner_add_of_lipschitzWith hUg hg x z
     rw [inner_sub_left, real_inner_smul_left, hnorm x z]
     linarith
 
-/-- **Contraction of the gradient step.** If `U` is `m`-strongly convex with `L`-Lipschitz
+/-- **Lipschitz bound for the gradient step.** If `U` is `m`-strongly convex with `L`-Lipschitz
 gradient `g`, `0 ≤ h` and `h * (m + L) ≤ 2`, then
-`‖(x - h • g x) - (y - h • g y)‖ ≤ (1 - h * m) * ‖x - y‖`. -/
+`‖(x - h • g x) - (y - h • g y)‖ ≤ (1 - h * m) * ‖x - y‖`. This is a contraction when
+`0 < h * m`. -/
 theorem norm_sub_smul_sub_le (hU : StrongConvexOn univ m U)
     (hUg : ∀ x, HasFDerivAt U (innerSL ℝ (g x)) x) (hg : LipschitzWith L g) (hh : 0 ≤ h)
     (hhmL : h * (m + L) ≤ 2) (x y : E) :
@@ -173,8 +180,9 @@ theorem norm_sub_smul_sub_le (hU : StrongConvexOn univ m U)
     abel
   -- Expanding the square, the cross term absorbs `h ^ 2 * ‖w‖ ^ 2` by cocoercivity.
   have hsq : ‖(x - h • g x) - (y - h • g y)‖ ^ 2 ≤ ((1 - h * m) * ‖x - y‖) ^ 2 := by
-    rw [hstep, norm_sub_sq_real, norm_smul, norm_smul, real_inner_smul_left, real_inner_smul_right,
-      Real.norm_eq_abs, Real.norm_eq_abs, mul_pow, mul_pow, sq_abs, sq_abs, real_inner_comm w]
+    rw [hstep]
+    simp only [norm_sub_sq_real, norm_smul, real_inner_smul_right, Real.norm_eq_abs, mul_pow,
+      sq_abs, real_inner_comm w]
     have hc : 0 ≤ ⟪w, x - y⟫_ℝ := by linarith
     nlinarith [mul_nonneg (mul_nonneg hh hc) (by linarith : (0 : ℝ) ≤ 2 - h * (m + L)),
       mul_le_mul_of_nonneg_left hco (sq_nonneg h)]

@@ -11,6 +11,7 @@ public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Convolution
 import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Analysis.Convex.Cocoercive
+import TauCeti.Probability.Kernel.Randomization
 
 /-!
 # The unadjusted Langevin kernel
@@ -30,7 +31,7 @@ From `x`, the kernel is the law of `x - h • g x + √(2 h) • ξ` (`TauCeti.u
 law after one step from `μ` is the convolution of the image of `μ` under the gradient step
 `x ↦ x - h • g x` with the law of `√(2 h) • ξ` (`TauCeti.ulaKernel_comp`). Since convolution with
 a common probability law does not increase a Wasserstein distance, one step of the kernel
-contracts it by any Lipschitz constant of the gradient step
+multiplies it by at most any Lipschitz constant of the gradient step
 (`TauCeti.wassersteinEDist_ulaKernel_le_mul`). If `g` is the gradient of an `m`-strongly convex
 `U` and is `L`-Lipschitz, with `0 ≤ h` and `h * (m + L) ≤ 2`, the gradient step is
 `(1 - h * m)`-Lipschitz, which gives
@@ -38,7 +39,8 @@ contracts it by any Lipschitz constant of the gradient step
 `W_p (ulaKernel g h ∘ₘ μ, ulaKernel g h ∘ₘ ν) ≤ (1 - h * m) * W_p (μ, ν)`
 
 for all probability measures `μ`, `ν` and every exponent `p`
-(`TauCeti.wassersteinEDist_ulaKernel_le`). No moment is assumed, and `m` may be zero or negative.
+(`TauCeti.wassersteinEDist_ulaKernel_le`); this is a contraction when `0 < h * m`. No moment is
+assumed, and `m` may be zero or negative, in which case the factor is at least `1`.
 
 For `h ≤ 0` the noise coefficient `√(2 h)` is `0`, so the kernel is deterministic; for `h = 0` it
 is the identity kernel whatever `g` is (`TauCeti.ulaKernel_zero_right`).
@@ -54,8 +56,8 @@ is the identity kernel whatever `g` is (`TauCeti.ulaKernel_zero_right`).
 * `TauCeti.ulaKernel_comp`: the law after one step is a convolution.
 * `TauCeti.wassersteinEDist_ulaKernel_le_mul`: one step is Lipschitz for every Wasserstein
   distance, with the Lipschitz constant of the gradient step.
-* `TauCeti.wassersteinEDist_ulaKernel_le`: contraction by `1 - h * m` for an `m`-strongly convex
-  potential with `L`-Lipschitz gradient.
+* `TauCeti.wassersteinEDist_ulaKernel_le`: the Lipschitz bound `1 - h * m` for an `m`-strongly
+  convex potential with `L`-Lipschitz gradient, a contraction when `0 < h * m`.
 
 ## References
 
@@ -90,10 +92,8 @@ instance isSFiniteKernel_ulaKernel (g : E → E) (h : ℝ) : IsSFiniteKernel (ul
 /-- From `x`, the unadjusted Langevin kernel is the law of `x - h • g x + √(2 h) • ξ` for a
 standard Gaussian `ξ`. -/
 theorem ulaKernel_apply (hg : Measurable g) (h : ℝ) (x : E) :
-    ulaKernel g h x = (stdGaussian E).map fun ξ ↦ x - h • g x + √(2 * h) • ξ := by
-  rw [ulaKernel, Kernel.map_apply _ (by fun_prop), Kernel.prod_apply, Kernel.id_apply,
-    Kernel.const_apply, Measure.dirac_prod, Measure.map_map (by fun_prop) (by fun_prop),
-    Function.comp_def]
+    ulaKernel g h x = (stdGaussian E).map fun ξ ↦ x - h • g x + √(2 * h) • ξ :=
+  Kernel.map_id_prod_const_apply (stdGaussian E) _ (by fun_prop) x
 
 /-- For a measurable drift, the unadjusted Langevin kernel is a Markov kernel. -/
 theorem isMarkovKernel_ulaKernel (hg : Measurable g) (h : ℝ) : IsMarkovKernel (ulaKernel g h) :=
@@ -151,11 +151,12 @@ theorem wassersteinEDist_ulaKernel_le_mul {K : ℝ≥0} (hK : LipschitzWith K fu
       exact measurable_const.smul (measurable_id.sub hK.continuous.measurable)
     exact wassersteinEDist_ulaKernel_le_mul_of_measurable hmeas hK p μ ν
 
-/-- **Contraction of one step of the unadjusted Langevin algorithm.** Let `U` be `m`-strongly
-convex with gradient `g`, let `g` be `L`-Lipschitz, and let `0 ≤ h` with `h * (m + L) ≤ 2`. For
-probability measures `μ`, `ν` and every exponent `p`, one step of the unadjusted Langevin algorithm
-with step `h` contracts the `p`-Wasserstein distance by the factor `1 - h * m`. No moment is
-assumed, and `m` may be zero or negative. -/
+/-- **Wasserstein bound for one step of the unadjusted Langevin algorithm.** Let `U` be
+`m`-strongly convex with gradient `g`, let `g` be `L`-Lipschitz, and let `0 ≤ h` with
+`h * (m + L) ≤ 2`. For probability measures `μ`, `ν` and every exponent `p`, one step of the
+unadjusted Langevin algorithm with step `h` is `(1 - h * m)`-Lipschitz for the `p`-Wasserstein
+distance, a contraction when `0 < h * m`. No moment is assumed, and `m` may be zero or negative,
+in which case the factor is at least `1`. -/
 theorem wassersteinEDist_ulaKernel_le {U : E → ℝ} {m : ℝ} {L : ℝ≥0}
     (hU : StrongConvexOn univ m U) (hUg : ∀ x, HasFDerivAt U (innerSL ℝ (g x)) x)
     (hg : LipschitzWith L g) (hh : 0 ≤ h) (hhmL : h * (m + L) ≤ 2) (p : ℝ≥0∞)
