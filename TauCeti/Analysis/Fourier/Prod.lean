@@ -237,16 +237,27 @@ theorem integrable_fourier_snd {C : E × D → F} (hC : Integrable C) (η : D) :
     exact hC.fourierChar_smul (by fun_prop)
   simpa only [fourier_eq] using h.integral_prod_left
 
+private theorem fourier_comp_addEquiv_symm_apply_both {C : E × D → F} (hC : Integrable C)
+    (ξ : E) (η : D) :
+    (𝓕 (C ∘ WithLp.addEquiv 2 (E × D)) ((WithLp.addEquiv 2 (E × D)).symm (ξ, η)) =
+      𝓕 (fun y ↦ 𝓕 (fun x ↦ C (x, y)) ξ) η) ∧
+    (𝓕 (C ∘ WithLp.addEquiv 2 (E × D)) ((WithLp.addEquiv 2 (E × D)).symm (ξ, η)) =
+      𝓕 (fun x ↦ 𝓕 (fun y ↦ C (x, y)) η) ξ) := by
+  simpa only [partialFourierSnd_apply, partialFourierFst_apply, toLp_fst, toLp_snd,
+    Function.comp_apply, WithLp.addEquiv_apply, WithLp.addEquiv_symm_apply, ofLp_toLp] using
+    And.intro
+      (congrFun (fourier_eq_partialFourierSnd_partialFourierFst hC.comp_withLp_addEquiv)
+        (toLp 2 (ξ, η)))
+      (congrFun (fourier_eq_partialFourierFst_partialFourierSnd hC.comp_withLp_addEquiv)
+        (toLp 2 (ξ, η)))
+
 /-- For an integrable `C` on `E × D`, the Fourier transform of `C` transported to the Euclidean
 product `WithLp 2 (E × D)`, at `(ξ, η)`, is the iterated transform: in the first variable at `ξ`,
 then in the second at `η`. -/
 theorem fourier_comp_addEquiv_symm_apply {C : E × D → F} (hC : Integrable C) (ξ : E) (η : D) :
     𝓕 (C ∘ WithLp.addEquiv 2 (E × D)) ((WithLp.addEquiv 2 (E × D)).symm (ξ, η)) =
-      𝓕 (fun y ↦ 𝓕 (fun x ↦ C (x, y)) ξ) η := by
-  simpa only [partialFourierSnd_apply, partialFourierFst_apply, toLp_fst, toLp_snd,
-    Function.comp_apply, WithLp.addEquiv_apply, WithLp.addEquiv_symm_apply, ofLp_toLp] using
-    congrFun (fourier_eq_partialFourierSnd_partialFourierFst hC.comp_withLp_addEquiv)
-      (toLp 2 (ξ, η))
+      𝓕 (fun y ↦ 𝓕 (fun x ↦ C (x, y)) ξ) η :=
+  (fourier_comp_addEquiv_symm_apply_both hC ξ η).1
 
 /-- For an integrable `C` on `E × D`, the Fourier transform of `C` transported to the Euclidean
 product `WithLp 2 (E × D)`, at `(ξ, η)`, is the iterated transform: in the second variable at `η`,
@@ -254,11 +265,8 @@ then in the first at `ξ`. -/
 theorem fourier_comp_addEquiv_symm_apply_snd {C : E × D → F} (hC : Integrable C)
     (ξ : E) (η : D) :
     𝓕 (C ∘ WithLp.addEquiv 2 (E × D)) ((WithLp.addEquiv 2 (E × D)).symm (ξ, η)) =
-      𝓕 (fun x ↦ 𝓕 (fun y ↦ C (x, y)) η) ξ := by
-  simpa only [partialFourierSnd_apply, partialFourierFst_apply, toLp_fst, toLp_snd,
-    Function.comp_apply, WithLp.addEquiv_apply, WithLp.addEquiv_symm_apply, ofLp_toLp] using
-    congrFun (fourier_eq_partialFourierFst_partialFourierSnd hC.comp_withLp_addEquiv)
-      (toLp 2 (ξ, η))
+      𝓕 (fun x ↦ 𝓕 (fun y ↦ C (x, y)) η) ξ :=
+  (fourier_comp_addEquiv_symm_apply_both hC ξ η).2
 
 variable [CompleteSpace F]
 

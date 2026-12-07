@@ -148,9 +148,7 @@ theorem ae_exists_fourier_fst_of_isPositiveDefiniteSub {C : V × W → ℂ} (hc 
   have hint := integrable_fourier_of_posSemidef G hpd.posSemidef hGi hGc
   have hprod : Integrable (fun q : V × W ↦ 𝓕 G (e.symm q))
       ((volume : Measure V).prod (volume : Measure W)) := by
-    rw [← Measure.volume_eq_prod]
-    simpa only [e, WithLp.addEquiv_symm_apply, Function.comp_def] using
-      (WithLp.volume_preserving_toLp V W).integrable_comp_of_integrable hint
+    simpa only [e, WithLp.addEquiv_symm_apply] using hint.comp_toLp_prod
   filter_upwards [hprod.prod_right_ae] with ξ hξ
   have hfft : Integrable (𝓕 (P ξ)) := hξ.congr <| ae_of_all _ (hG ξ)
   have hn (τ : W) : 0 ≤ 𝓕 (P ξ) τ := by
