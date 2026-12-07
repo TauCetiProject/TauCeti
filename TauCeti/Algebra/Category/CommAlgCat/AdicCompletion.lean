@@ -69,6 +69,7 @@ noncomputable abbrev adicCompletion : CommAlgCat.{w} R ⥤ CommAlgCat.{w} R wher
   map_comp _ _ := hom_ext (AdicCompletion.mapₐ_comp _ _ _ _).symm
 
 /-- Object action of `adicCompletion`. -/
+@[simp]
 theorem adicCompletion_obj (A : CommAlgCat.{w} R) :
     (adicCompletion.{u, w} R I).obj A = of R (AdicCompletion (I.map (algebraMap R A)) A) :=
   (rfl)
@@ -388,7 +389,6 @@ theorem AdicCompleteAlg.completedExtendRestrictScalarsAdj_homEquiv_symm_apply (h
 
 /-- Element-level evaluation of the inverse hom-set equivalence of
 `AdicCompleteAlg.completedExtendRestrictScalarsAdj` on pure tensors in the completion. -/
-@[simp]
 theorem AdicCompleteAlg.completedExtendRestrictScalarsAdj_homEquiv_symm_apply_of (hI : I.FG)
     (A : AdicCompleteAlg.{u, max v w} R I)
     (B : AdicCompleteAlg.{v, max v w} S (I.map (algebraMap R S)))
