@@ -193,29 +193,10 @@ theorem exists_eventually_eq_mul_blockTriangularGroup (ε : n → ℤˣ) (o : n 
 
 /-! ### The lower unipotent matrix `1 + lowerMask ε' o Z` -/
 
-omit [Fintype n] in
-/-- `1 + lowerMask ε' o Z` is triangular for the reverse of `o`. -/
-theorem blockTriangular_one_add_lowerMask (ε' : n → ℤˣ) (o : n → ℤ) (Z : Matrix n n ℂ) :
-    (1 + lowerMask ε' o Z).BlockTriangular (OrderDual.toDual ∘ o) := by
-  intro i j hij
-  have h : o i < o j := OrderDual.toDual_lt_toDual.1 hij
-  simp [Matrix.one_apply_ne (show i ≠ j by rintro rfl; exact h.false), h.not_gt]
-
-omit [Fintype n] in
-/-- The diagonal entries of `1 + lowerMask ε' o Z` are `1`. -/
-theorem one_add_lowerMask_apply_self (ε' : n → ℤˣ) (o : n → ℤ) (Z : Matrix n n ℂ) (i : n) :
-    (1 + lowerMask ε' o Z) i i = 1 := by
-  simp
-
-omit [Fintype n] in
-/-- `1 + lowerMask ε' o Z` is block diagonal for `ε'`. -/
-theorem one_add_lowerMask_apply_of_ne (ε' : n → ℤˣ) (o : n → ℤ) (Z : Matrix n n ℂ) {i j : n}
-    (h : ε' i ≠ ε' j) : (1 + lowerMask ε' o Z) i j = 0 := by
-  simp [h, Matrix.one_apply_ne (ne_of_apply_ne ε' h)]
-
 /-- Left translation by `diag (s ^ o)` of the lower unipotent matrix `1 + lowerMask ε' o Z` is
-right translation of the lower unipotent matrix with entries `s ^ (o i - o j) * Z i j`, polynomial
-in `s`. -/
+right translation of the lower unipotent matrix `1 + N s` with
+`N s i j = s ^ (o i - o j) * lowerMask ε' o Z i j`, polynomial in `s`: the entries of
+`lowerMask ε' o Z` vanish unless `o j < o i`, so the exponent is a natural number. -/
 theorem diagonal_mul_one_add_lowerMask (ε' : n → ℤˣ) (o : n → ℤ) {s : ℂ} (hs : s ≠ 0)
     (Z : Matrix n n ℂ) :
     diagonal (fun i ↦ s ^ o i) * (1 + lowerMask ε' o Z) =
@@ -230,13 +211,31 @@ theorem diagonal_mul_one_add_lowerMask (ε' : n → ℤˣ) (o : n → ℤ) {s : 
     ring
   · obtain rfl | h_ne := eq_or_ne i j <;> simp [*]
 
-/-- For `w` `K`-dominant for `ε'` and an injective `o`, the lower unipotent factor
-`1 + lowerMask ε' o Z` on the left does not change the product of minors `m_w`. -/
+/-- For `w` `K`-dominant for `ε'` and `o`, the lower unipotent factor `1 + lowerMask ε' o Z` on
+the left does not change the product of minors `m_w`. -/
 theorem principalMinorProd_one_add_lowerMask_mul {ε' : n → ℤˣ} {o : n → ℤ} {w : n → ℤ}
-    (hw : IsKDominant ε' o w) (ho : Function.Injective o) (Z x : Matrix n n ℂ) :
+    (hw : IsKDominant ε' o w) (Z x : Matrix n n ℂ) :
     ((1 + lowerMask ε' o Z) * x).principalMinorProd w = x.principalMinorProd w := by
-  rw [hw.principalMinorProd_mul_left ho (fun _ _ ↦ one_add_lowerMask_apply_of_ne ε' o Z)
-    (blockTriangular_one_add_lowerMask ε' o Z) (by simp), Matrix.diagChar_def]
+  -- By `K`-dominance, `1 + lowerMask ε' o Z` is triangular for `w`.
+  have h_w : (1 + lowerMask ε' o Z).BlockTriangular w := by
+    intro i j hij
+    by_cases h : o j < o i ∧ ε' i = ε' j
+    · exact absurd (isKDominant_iff.1 hw j i h.2.symm h.1) hij.not_ge
+    · simp [Matrix.one_apply_ne (show i ≠ j by rintro rfl; exact hij.false), h]
+  -- It is triangular, with diagonal `1`, for the reverse of the injective refinement `o'` of `o`.
+  let o' : n → Lex (ℤ × Fin (Fintype.card n)) := fun i ↦ toLex (o i, Fintype.equivFin n i)
+  have ho' : Function.Injective (OrderDual.toDual ∘ o') := fun i j h ↦
+    (Fintype.equivFin n).injective (congrArg Prod.snd (toLex.injective
+      (OrderDual.toDual.injective h)))
+  have h_o' : (1 + lowerMask ε' o Z).BlockTriangular (OrderDual.toDual ∘ o') := by
+    intro i j hij
+    have h : o' i < o' j := OrderDual.toDual_lt_toDual.1 hij
+    have h_le : o i ≤ o j := by
+      rcases Prod.Lex.toLex_lt_toLex.1 h with h | ⟨h, -⟩
+      exacts [h.le, h.le]
+    simp [Matrix.one_apply_ne (show i ≠ j by rintro rfl; exact h.false), h_le.not_gt]
+  rw [h_w.principalMinorProd_mul_left, h_o'.principalMinorProd_eq_diagChar ho' (by simp),
+    Matrix.diagChar_def]
   simp
 
 end TauCeti.DiscreteSeries
