@@ -88,7 +88,7 @@ the simply blocked differentials. -/
 def simplyBlockedCyclesEquivOfIntertwining :
     hG.simplyBlockedCycles R i ≃ₛₗ[σ] hG'.simplyBlockedCycles R j :=
   (simplyBlockedChainEquivOfIntertwining R e).ofSubmodules _ _
-    ((simplyBlockedChainEquivOfIntertwining R e).map_ker_of_intertwine _ _
+    ((simplyBlockedChainEquivOfIntertwining R e).map_ker_of_intertwine _ _ _
       (simplyBlockedChainEquivOfIntertwining_d R e he))
 
 /-- On underlying explicit chains, the cycle equivalence is the chain equivalence. -/

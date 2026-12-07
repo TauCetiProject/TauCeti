@@ -58,6 +58,8 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
   only `C²` at a point.
 * `TauCeti.mapCoeff_gaugeCovariantDeriv`, `TauCeti.mpullback_gaugeCovariantDeriv`: naturality of
   the covariant derivative of `𝔨`-valued functions.
+* `TauCeti.mpullback_gaugeCovariantExtDeriv`: naturality under pullback of the covariant exterior
+  derivative of `𝔨`-valued one-forms.
 * `TauCeti.wedgeWith_gaugeCovariantExtDeriv`: the covariant Leibniz rule
   `B(d_A b, ξ) = d B(b, ξ) + B(-d_A ξ ∧ b)` for an `ad`-invariant pairing `B`.
 * `TauCeti.mapCoeff_gaugeCurvature_eq_mextDerivₗ`: `L ∘ F_A = d(L ∘ A)` when `L` kills brackets.
@@ -322,6 +324,18 @@ theorem mpullback_gaugeCovariantDeriv {E' H' M' : Type*} [NormedAddCommGroup E']
     SmoothForm.mextDerivₗ_mpullback]
   -- The wedge has degree `1 + 0`, which `SmoothForm.mpullback_wedgeWith` states explicitly.
   exact congrArg (_ + ·) (SmoothForm.mpullback_wedgeWith β f hf A ξ)
+
+/-- **The covariant exterior derivative commutes with pullback.** For a smooth map `f`,
+`f^* (d_A b) = d_(f^* A) (f^* b)`. -/
+theorem mpullback_gaugeCovariantExtDeriv {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] [IsManifold I' 2 M'] (f : M' → M) (hf : ContMDiff I' I ∞ f)
+    (A b : SmoothForm I M 𝔨 1) :
+    SmoothForm.mpullback f hf (gaugeCovariantExtDeriv β A b) =
+      gaugeCovariantExtDeriv β (SmoothForm.mpullback f hf A) (SmoothForm.mpullback f hf b) := by
+  rw [gaugeCovariantExtDeriv_apply, gaugeCovariantExtDeriv_apply, map_add,
+    SmoothForm.mextDerivₗ_mpullback]
+  exact congrArg (_ + ·) (SmoothForm.mpullback_wedgeWith β f hf A b)
 
 /-- **The curvature pulled back at a point.** For a skew-symmetric bracket and a map `f` which is
 `C²` at `x`, the pullback of `F_A` at `x` is computed from the pulled-back form `a = f^* A`,
