@@ -25,6 +25,7 @@ with prescribed limits at `±∞`.
 * `TauCeti.smoothSegmentPath_mem_segment`: it stays on the segment from `x` to `y`.
 * `TauCeti.smoothSegmentPath_of_nonpos` and `TauCeti.smoothSegmentPath_of_one_le`: it equals `x`
   for `s ≤ 0` and `y` for `s ≥ 1`.
+* `TauCeti.smoothSegmentPath_self`: it is constant when `x = y`.
 * `TauCeti.eventuallyEq_smoothSegmentPath_atBot` and
   `TauCeti.eventuallyEq_smoothSegmentPath_atTop`: it is eventually constant at `±∞`.
 * `TauCeti.loopInterpolation x x'`: the cylinder `x(t) + ψ(s) (x'(t) - x(t))` from the loop `x` to
@@ -53,6 +54,11 @@ def smoothSegmentPath (s : ℝ) : E :=
 theorem smoothSegmentPath_def (s : ℝ) :
     smoothSegmentPath x y s = x + Real.smoothTransition s • (y - x) :=
   (rfl)
+
+/-- The smooth path along a degenerate segment is constant. -/
+@[simp]
+theorem smoothSegmentPath_self (s : ℝ) : smoothSegmentPath x x s = x := by
+  simp [smoothSegmentPath_def]
 
 /-- The smooth path along a segment is smooth. -/
 theorem contDiff_smoothSegmentPath {n : ℕ∞} : ContDiff ℝ n (smoothSegmentPath x y) :=

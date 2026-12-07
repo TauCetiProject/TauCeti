@@ -489,7 +489,7 @@ private theorem segmentIndex_eq_zero (hSc : Continuous S)
     (fun s ↦ ?_) (fun s ↦ ?_) (hinv p ⟨le_rfl, hpq⟩) (hinv q ⟨hpq, le_rfl⟩)
     (memLp_segmentFamily hSc p c q c).coeFn_toLp (tendsto_segmentFamily_atBot _ _ _ _)
     (tendsto_segmentFamily_atTop _ _ _ _) fun _ ↦ ⟨C, ae_of_all _ fun s _ x ↦ hC s x⟩
-  all_goals rw [segmentFamily, show smoothSegmentPath c c s = c by simp [smoothSegmentPath_def]]
+  all_goals rw [segmentFamily, smoothSegmentPath_self]
   · exact inner_I_smul_loopOperator_sub_smul_comm (hS _) c
   · exact hinv _ (segment_eq_Icc hpq ▸ smoothSegmentPath_mem_segment p q s)
 
@@ -507,7 +507,7 @@ private theorem segmentIndex_eq_shiftConleyZehnderIndex_sub (hSc : Continuous S)
     (tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atBot c₁ c₂).symm)
     (tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atTop c₁ c₂).symm) h₁ h₂ _
     ((memLp_segmentFamily hSc μ c₁ μ c₂).coeFn_toLp.mono fun s hs ↦ by
-      rw [hs, segmentFamily, show smoothSegmentPath μ μ s = μ by simp [smoothSegmentPath_def]])
+      rw [hs, segmentFamily, smoothSegmentPath_self])
     (shiftPropagator (S μ) c₁) (shiftPropagator (S μ) c₂) (shiftPropagator_apply_apply (hS μ) c₁)
     (shiftPropagator_apply_apply (hS μ) c₂) (shiftPropagator_apply _ _)
     (shiftPropagator_apply _ _)

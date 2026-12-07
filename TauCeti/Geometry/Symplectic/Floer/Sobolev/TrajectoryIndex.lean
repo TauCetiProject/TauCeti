@@ -355,14 +355,10 @@ theorem index_floerSobolevOperator_eq_conleyZehnderIndex_sub (ω : SymplecticFor
     htop hm.coeFn_toLp]
   exact Floer.index_familyDomainTrajectoryOperator_eq_conleyZehnderIndex_sub
     hSc hbot htop
-    (ω.im_inner_apply_add_eq_zero_of_trivializedCoeff (H := Hm) (x := xm) (Φ := fun _ ↦ .id ℝ F)
-      (fun t ↦ ((hHm.of_le (by norm_num)).comp (contDiff_prodMk_right t)).contDiffAt)
-      (differentiable_const _) (fun _ ↦ ContinuousLinearMap.isInvertible_equiv (f := .refl ℝ F))
-      (fun _ ↦ hω) fun t ↦ by simp [hSm t])
-    (ω.im_inner_apply_add_eq_zero_of_trivializedCoeff (H := Hp) (x := xp) (Φ := fun _ ↦ .id ℝ F)
-      (fun t ↦ ((hHp.of_le (by norm_num)).comp (contDiff_prodMk_right t)).contDiffAt)
-      (differentiable_const _) (fun _ ↦ ContinuousLinearMap.isInvertible_equiv (f := .refl ℝ F))
-      (fun _ ↦ hω) fun t ↦ by simp [hSp t])
+    (ω.im_inner_apply_add_eq_zero_of_fderiv_hamiltonianVectorField hω
+      (fun t ↦ ((hHm.of_le (by norm_num)).comp (contDiff_prodMk_right t)).contDiffAt) hSm)
+    (ω.im_inner_apply_add_eq_zero_of_fderiv_hamiltonianVectorField hω
+      (fun t ↦ ((hHp.of_le (by norm_num)).comp (contDiff_prodMk_right t)).contDiffAt) hSp)
     ((ω.not_hasEigenvalue_dysonSeriesLeft_iff_isNondegenerateFixedPt hXm
       (hHm.of_le (by norm_num)) hHmper hxm hxmper hSm).2 hndm)
     ((ω.not_hasEigenvalue_dysonSeriesLeft_iff_isNondegenerateFixedPt hXp
