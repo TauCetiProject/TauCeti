@@ -198,12 +198,8 @@ theorem SignedNahmEq.boundary_sum_preBlochSymbol_of_one (hA : A.IsSymm)
       antisymSquare.diag ℤ _ (ofMul (∏ i, z i ^ A i i)) := by
   rw [h.boundary_sum_preBlochSymbol hA, ofMul_prod, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  -- `(A i i) ^ 2 - A i i` is even and `z i ∧ z i` is `2`-torsion.
-  obtain ⟨k, hk⟩ := Int.even_mul_pred_self (A i i)
-  have h2 := antisymSquare.two_nsmul_mk_self (R := ℤ) (ofMul (z i))
-  rw [Pi.one_apply, map_one, ofMul_one, map_zero, zero_add, ofMul_zpow, antisymSquare.diag_smul,
-    antisymSquare.diag_apply, show A i i ^ 2 = A i i + k * 2 by linear_combination hk, add_smul,
-    mul_zsmul, two_zsmul, ← two_nsmul, h2, smul_zero, add_zero]
+  simp only [Pi.one_apply, map_one, ofMul_one, map_zero, zero_add, ofMul_zpow, map_zsmul,
+    antisymSquare.diag_apply]
 
 /-- **The unsigned Nahm class is a Bloch class exactly when `∏ i, z i ^ A i i` is a square.** For
 the unsigned equations `1 - z i = ∏ j, z j ^ A i j` of a symmetric integral matrix, `∑ i, [z i]`
