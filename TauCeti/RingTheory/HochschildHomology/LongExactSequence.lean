@@ -97,6 +97,10 @@ by bimodule homomorphisms `f : M₁ →ₗ[k] M₂` and `g : M₂ →ₗ[k] M₃
     HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext <| by
       rw [HomologicalComplex.comp_f, HomologicalComplex.zero_f, ModuleCat.hom_comp,
         ModuleCat.hom_zero, hochschildChainComplexMap_id_f_hom, hochschildChainComplexMap_id_f_hom]
+      -- The `rw` reduces the goal to linear maps between the chain modules, whose carriers are
+      -- `↑((hochschildChainComplex k A Mᵢ).X n)`. These unfold by definition to
+      -- `Mᵢ ⊗[k] ⨂[k]^n A`, so `exact` matches `rTensor_comp` up to that unfolding, while `simp`
+      -- and `rw` with `rTensor_comp` cannot see through the carriers syntactically.
       exact (LinearMap.rTensor_comp ..).symm.trans
         ((congrArg (LinearMap.rTensor _) hfg).trans (LinearMap.rTensor_zero ..))
 
