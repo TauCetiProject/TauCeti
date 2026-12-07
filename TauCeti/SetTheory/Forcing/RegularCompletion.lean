@@ -36,7 +36,8 @@ Two conditions `p` and `q` are compatible when they have a common strengthening,
 * `TauCeti.Forcing.regularConditionEmbedding`: for a separative partial order, the canonical map
   is an order embedding.
 * `TauCeti.Forcing.nontrivial_regularCompletion_iff`: `RO(P)` is nontrivial exactly when `P` is
-  nonempty.
+  nonempty, and `TauCeti.Forcing.subsingleton_regularCompletion_iff`: it is the one-element
+  algebra exactly when `P` is empty.
 * `TauCeti.Forcing.CompletionMap`: a dense, compatibility-reflecting map into the nonzero elements
   of a Boolean algebra.
 * `TauCeti.Forcing.CompletionMap.apply_le_apply_iff_of_separative`: for a separative preorder, a
@@ -155,6 +156,13 @@ theorem nontrivial_regularCompletion_iff : Nontrivial (RegularCompletion P) ↔ 
 
 instance [Nonempty P] : Nontrivial (RegularCompletion P) :=
   nontrivial_regularCompletion_iff.2 ‹_›
+
+/-- `RO(P)` is the one-element algebra exactly when `P` is empty. -/
+theorem subsingleton_regularCompletion_iff : Subsingleton (RegularCompletion P) ↔ IsEmpty P := by
+  rw [← not_nontrivial_iff_subsingleton, nontrivial_regularCompletion_iff, not_nonempty_iff]
+
+instance [IsEmpty P] : Subsingleton (RegularCompletion P) :=
+  subsingleton_regularCompletion_iff.2 ‹_›
 
 /-- An element of `RO(P)` contains a condition `p` if and only if every strengthening of `p` can be
 strengthened into it. -/
@@ -289,6 +297,10 @@ theorem exists_le_apply_le_of_inf_ne_bot (h : e p ⊓ b ≠ ⊥) : ∃ q ≤ p, 
   obtain ⟨r, hr⟩ := e.exists_le h
   obtain ⟨q, hqr, hqp⟩ := e.le_iff.1 (hr.trans inf_le_left) r le_rfl
   exact ⟨q, hqp, (OrderHomClass.mono e hqr).trans (hr.trans inf_le_right)⟩
+
+/-- A nonzero element below the image of `p` lies above the image of a strengthening of `p`. -/
+theorem exists_le_apply_le_of_le (hb : b ≠ ⊥) (h : b ≤ e p) : ∃ q ≤ p, e q ≤ b :=
+  e.exists_le_apply_le_of_inf_ne_bot (by rwa [inf_eq_right.2 h])
 
 /-- The regular lower set of conditions whose image lies below `b`. -/
 def regularLowerSet (b : B) : RegularCompletion P :=

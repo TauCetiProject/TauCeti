@@ -50,7 +50,9 @@ are:
   `|F⁻| ≤ √2 (c + C)` (`TauCeti.AlmostComplexStructure.forall_le_hermitianForm_apply_self_iff`),
   and the formula for `c` turns this into
   `|F⁻| ≤ (r / (4 √2)) (1 - |α|² + |β|²) - ⟪ω, η⟫ / (2 √2) + √2 C`
-  (`norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm`), hence into the refined bound
+  (`norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm`), hence, for every `r ≥ 0`, into
+  `|F⁻| ≤ (r / (4 √2)) (w₊ + |β|²) + |η| / 2 + √2 C` (`norm_smul_sub_hodgeStar_le_mul_max_add`)
+  and into the refined bound
   `|F⁻| ≤ (r / (4 √2)) w₊ + K / (2 √2) + |η| / 2 + √2 C` (`norm_smul_sub_hodgeStar_le`).
 * **The full curvature.** Adding the two bounds, `F = F⁺ + F⁻` satisfies
   `|F| ≤ (r / (2 √2)) w₊ + (2 K + 1) / (2 √2) + |η| + √2 C` (`norm_le_of_add_hodgeStar_eq`), so
@@ -421,6 +423,33 @@ theorem norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm (hr : 0 ≤ r)
         rw [Real.sq_sqrt zero_le_two]
         ring
 
+/-- **The anti-self-dual curvature bound for every nonnegative parameter**: if
+`F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` for the Kähler two-vector `ω` of `J`, with `r ≥ 0`, and
+the Hermitian part of `F` satisfies `B ≥ -C g`, then the anti-self-dual part
+`F⁻ = (F - ⋆F) / 2` satisfies `‖F⁻‖ ≤ (r / (4 √2)) (w₊ + ‖β‖²) + ‖η‖ / 2 + √2 C`, where
+`w₊ = max (1 - ‖φ‖²) 0`. -/
+theorem norm_smul_sub_hodgeStar_le_mul_max_add (hr : 0 ≤ r)
+    (hF : F + o.hodgeStar hkl F = (r / 4) • J.kahlerForm -
+      (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - η)
+    {C : ℝ} (hC : ∀ v, -C * ‖v‖ ^ 2 ≤ J.hermitianForm F v v) :
+    ‖(2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)‖ ≤
+      r / (4 * √2) * (max (1 - ‖φ‖ ^ 2) 0 + ‖β‖ ^ 2) + ‖η‖ / 2 + √2 * C := by
+  have h := norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm h₀ h₂₃ hQ hkl he hφ hβ hr hF hC
+  -- `1 - ‖φ‖² ≤ w₊`.
+  have hA : r / (4 * √2) * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2) ≤
+      r / (4 * √2) * (max (1 - ‖φ‖ ^ 2) 0 + ‖β‖ ^ 2) := by
+    gcongr
+    exact le_max_left _ _
+  -- `-⟪ω, η⟫ ≤ ‖ω‖ ‖η‖ = √2 ‖η‖`.
+  have hωη : -⟪J.kahlerForm, η⟫ ≤ √2 * ‖η‖ :=
+    (neg_le_abs _).trans <| abs_inner_le_sqrt_two_mul_norm
+      (AlmostComplexStructure.norm_kahlerForm_sq_eq_two
+        (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)) η
+  have hB : -⟪J.kahlerForm, η⟫ / (2 * √2) ≤ ‖η‖ / 2 := by
+    rw [div_le_div_iff₀ (by positivity) two_pos]
+    nlinarith [Real.sq_sqrt (zero_le_two : (0 : ℝ) ≤ 2)]
+  linarith [neg_div (2 * √2) ⟪J.kahlerForm, η⟫]
+
 /-- **The refined anti-self-dual curvature bound**: if `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η`
 for the Kähler two-vector `ω` of `J`, with `r ≥ 1` and `‖β‖² ≤ (K / r) w₊ + K / r²`, where
 `w₊ = max (1 - ‖φ‖²) 0`, and the Hermitian part of `F` satisfies `B ≥ -C g`, then the
@@ -433,31 +462,15 @@ theorem norm_smul_sub_hodgeStar_le (hr : 1 ≤ r) {K : ℝ}
     {C : ℝ} (hC : ∀ v, -C * ‖v‖ ^ 2 ≤ J.hermitianForm F v v) :
     ‖(2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)‖ ≤
       r / (4 * √2) * max (1 - ‖φ‖ ^ 2) 0 + K / (2 * √2) + ‖η‖ / 2 + √2 * C := by
-  have hr0 : 0 < r := by linarith
-  have h := norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm h₀ h₂₃ hQ hkl he hφ hβ hr0.le
-    hF hC
-  set m := max (1 - ‖φ‖ ^ 2) 0
-  -- `1 - ‖φ‖² ≤ w₊` and `r ‖β‖² ≤ K w₊ + K / r ≤ 2 K`.
-  have hm1 : 1 - ‖φ‖ ^ 2 ≤ m := le_max_left _ _
+  have h := norm_smul_sub_hodgeStar_le_mul_max_add h₀ h₂₃ hQ hkl he hφ hβ (by linarith) hF hC
+  -- `r ‖β‖² ≤ K w₊ + K / r ≤ 2 K`.
   have hrb : r * ‖β‖ ^ 2 ≤ 2 * K :=
     mul_le_two_mul_of_le_div_mul_add_div (sq_nonneg _) (sq_nonneg _) hr hβK
-  -- `-⟪ω, η⟫ ≤ ‖ω‖ ‖η‖ = √2 ‖η‖`.
-  have hωη : -⟪J.kahlerForm, η⟫ ≤ √2 * ‖η‖ :=
-    (neg_le_abs _).trans <| abs_inner_le_sqrt_two_mul_norm
-      (AlmostComplexStructure.norm_kahlerForm_sq_eq_two
-        (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)) η
-  have hA : r / (4 * √2) * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2) ≤ r / (4 * √2) * m + K / (2 * √2) := by
-    have : r / (4 * √2) * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2) =
-        r / (4 * √2) * (1 - ‖φ‖ ^ 2) + r * ‖β‖ ^ 2 / (4 * √2) := by ring
-    rw [this]
-    have h4 : r * ‖β‖ ^ 2 / (4 * √2) ≤ 2 * K / (4 * √2) := by gcongr
-    have h5 : 2 * K / (4 * √2) = K / (2 * √2) := by field_simp; ring
-    have h6 : r / (4 * √2) * (1 - ‖φ‖ ^ 2) ≤ r / (4 * √2) * m := by gcongr
-    linarith
-  have hB : -⟪J.kahlerForm, η⟫ / (2 * √2) ≤ ‖η‖ / 2 := by
-    rw [div_le_div_iff₀ (by positivity) two_pos]
-    nlinarith [Real.sq_sqrt (zero_le_two : (0 : ℝ) ≤ 2)]
-  linarith [neg_div (2 * √2) ⟪J.kahlerForm, η⟫]
+  have h4 : r * ‖β‖ ^ 2 / (4 * √2) ≤ 2 * K / (4 * √2) := by gcongr
+  have h5 : 2 * K / (4 * √2) = K / (2 * √2) := by field_simp; ring
+  have h6 : r / (4 * √2) * (max (1 - ‖φ‖ ^ 2) 0 + ‖β‖ ^ 2) =
+      r / (4 * √2) * max (1 - ‖φ‖ ^ 2) 0 + r * ‖β‖ ^ 2 / (4 * √2) := by ring
+  linarith
 
 omit hQ hφ hβ in
 /-- **The Hermitian part is bounded above by the defect density, from the projected equation**:

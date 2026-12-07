@@ -577,6 +577,12 @@ theorem reflectTranslateCLM_apply (x : E) (f : 𝓢(E, F)) (z : E) :
     reflectTranslateCLM 𝕜 x f z = f (x - z) := by
   simp [reflectTranslateCLM]
 
+/-- A reflected translate is the translate by `x` of the reflection `z ↦ f (-z)`. -/
+theorem reflectTranslateCLM_apply_eq_compSubConstCLM (x : E) (f : 𝓢(E, F)) :
+    reflectTranslateCLM 𝕜 x f = compSubConstCLM 𝕜 x
+      (compCLMOfContinuousLinearEquiv 𝕜 (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv f) := by
+  rw [reflectTranslateCLM, ContinuousLinearMap.comp_apply]
+
 end ReflectTranslate
 
 section Polynomial
