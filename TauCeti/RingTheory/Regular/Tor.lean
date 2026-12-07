@@ -258,9 +258,9 @@ theorem isZero_Tor_succ_quotSMulTop {X C : ModuleCat.{u} R} {x : R}
   | zero =>
     refine hS.isZero_Tor_one_X₃ C (hTor 0) ?_
     have hf : (X.smulShortComplex x).f.hom.rTensor C = x • LinearMap.id := by
-      ext a c
-      -- The first map of `smulShortComplex X x` is multiplication by `x` by definition.
-      rfl
+      -- The objects of `smulShortComplex X x` are `of R X`, so `hom_id` needs that object.
+      rw [ModuleCat.smulShortComplex_f_eq_smul_id, ModuleCat.hom_smul, LinearMap.rTensor_smul,
+        ModuleCat.hom_id (M := of R X), LinearMap.rTensor_id]
     rw [hf]
     exact hXC
   | succ n => exact hS.isZero_Tor_succ_X₃ C (hTor (n + 1)) (hTor n)
