@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Iso
 public import Mathlib.CategoryTheory.Bicategory.Product
+public import Mathlib.CategoryTheory.IsoCat
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 
 /-!
@@ -442,26 +443,14 @@ theorem prodLooseHom_obj (a b : D × E) (m : LooseHom a.1 b.1 × LooseHom a.2 b.
 theorem prodLooseHom_map {a b : D × E} {m n : LooseHom a.1 b.1 × LooseHom a.2 b.2} (α : m ⟶ n) :
     (prodLooseHom a b).map α = (α.1, α.2) := (rfl)
 
-@[simp]
-theorem fstLooseHom_prod'_sndLooseHom_comp_prodLooseHom (a b : D × E) :
-    ((fstLooseHom a b).prod' (sndLooseHom a b)) ⋙ prodLooseHom a b = 𝟭 (LooseHom a b) :=
-  Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
-
-@[simp]
-theorem prodLooseHom_comp_fstLooseHom_prod'_sndLooseHom (a b : D × E) :
-    prodLooseHom a b ⋙ ((fstLooseHom a b).prod' (sndLooseHom a b)) =
-      𝟭 (LooseHom a.1 b.1 × LooseHom a.2 b.2) :=
-  Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
-
 /-- Equivalence identifying `LooseHom a b` in `D × E` with `LooseHom a.1 b.1 × LooseHom a.2 b.2`.
 -/
-def looseHomEquiv (a b : D × E) : LooseHom a b ≌ LooseHom a.1 b.1 × LooseHom a.2 b.2 where
-  functor := (fstLooseHom a b).prod' (sndLooseHom a b)
-  inverse := prodLooseHom a b
-  unitIso := eqToIso (fstLooseHom_prod'_sndLooseHom_comp_prodLooseHom a b).symm
-  counitIso := eqToIso (prodLooseHom_comp_fstLooseHom_prod'_sndLooseHom a b)
-  functor_unitIso_comp _ := by
-    simp only [eqToIso.hom, eqToHom_app, eqToHom_map, eqToHom_trans, eqToHom_refl]
+def looseHomEquiv (a b : D × E) : LooseHom a b ≌ LooseHom a.1 b.1 × LooseHom a.2 b.2 :=
+  IsoCat.toEquivalence
+    { functor := (fstLooseHom a b).prod' (sndLooseHom a b)
+      inverse := prodLooseHom a b
+      unit_eq := Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
+      counit_eq := Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl) }
 
 @[simp]
 theorem looseHomEquiv_functor (a b : D × E) :

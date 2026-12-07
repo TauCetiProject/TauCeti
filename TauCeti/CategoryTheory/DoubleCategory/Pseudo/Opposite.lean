@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Iso
 public import Mathlib.CategoryTheory.Bicategory.Opposites
 public import Mathlib.CategoryTheory.InducedCategory
+public import Mathlib.CategoryTheory.IsoCat
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 
 /-!
@@ -482,25 +483,14 @@ theorem looseHomOfOp_obj (a b : Dᵒᵖ) (m : (LooseHom a.unop b.unop)ᵒᵖ) :
 theorem looseHomOfOp_map {a b : Dᵒᵖ} {m n : (LooseHom a.unop b.unop)ᵒᵖ} (α : m ⟶ n) :
     (looseHomOfOp a b).map α = Cell.op α.unop := (rfl)
 
-@[simp]
-theorem looseHomToOp_comp_looseHomOfOp (a b : Dᵒᵖ) :
-    looseHomToOp a b ⋙ looseHomOfOp a b = 𝟭 (LooseHom a b) :=
-  Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
-
-@[simp]
-theorem looseHomOfOp_comp_looseHomToOp (a b : Dᵒᵖ) :
-    looseHomOfOp a b ⋙ looseHomToOp a b = 𝟭 (LooseHom a.unop b.unop)ᵒᵖ :=
-  Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
-
 /-- The globular hom-category `LooseHom a b` in `Dᵒᵖ` is isomorphic to
 `(LooseHom a.unop b.unop)ᵒᵖ`. -/
-def looseHomEquivOp (a b : Dᵒᵖ) : LooseHom a b ≌ (LooseHom a.unop b.unop)ᵒᵖ where
-  functor := looseHomToOp a b
-  inverse := looseHomOfOp a b
-  unitIso := eqToIso (looseHomToOp_comp_looseHomOfOp a b).symm
-  counitIso := eqToIso (looseHomOfOp_comp_looseHomToOp a b)
-  functor_unitIso_comp _ := by
-    simp only [eqToIso.hom, eqToHom_app, eqToHom_map, eqToHom_trans, eqToHom_refl]
+def looseHomEquivOp (a b : Dᵒᵖ) : LooseHom a b ≌ (LooseHom a.unop b.unop)ᵒᵖ :=
+  IsoCat.toEquivalence
+    { functor := looseHomToOp a b
+      inverse := looseHomOfOp a b
+      unit_eq := Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
+      counit_eq := Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl) }
 
 @[simp]
 theorem looseHomEquivOp_functor (a b : Dᵒᵖ) :
@@ -600,22 +590,13 @@ theorem lopFunctor_obj (a : D) : (lopFunctor (D := D)).obj a = lop a := (rfl)
 theorem lopFunctor_map {a b : D} (f : a ⟶ b) :
     (lopFunctor (D := D)).map f = lopHom f := (rfl)
 
-@[simp]
-theorem unlopFunctor_comp_lopFunctor : (unlopFunctor (D := D)) ⋙ lopFunctor = 𝟭 (LooseOp D) :=
-  Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
-
-@[simp]
-theorem lopFunctor_comp_unlopFunctor : (lopFunctor (D := D)) ⋙ unlopFunctor = 𝟭 D :=
-  Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
-
 /-- The tight category of `LooseOp D` is equivalent (indeed isomorphic) to `D`. -/
-def categoryEquivalence : LooseOp D ≌ D where
-  functor := unlopFunctor
-  inverse := lopFunctor
-  unitIso := eqToIso unlopFunctor_comp_lopFunctor.symm
-  counitIso := eqToIso lopFunctor_comp_unlopFunctor
-  functor_unitIso_comp _ := by
-    simp only [eqToIso.hom, eqToHom_app, eqToHom_map, eqToHom_trans, eqToHom_refl]
+def categoryEquivalence : LooseOp D ≌ D :=
+  IsoCat.toEquivalence
+    { functor := unlopFunctor
+      inverse := lopFunctor
+      unit_eq := Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
+      counit_eq := Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl) }
 
 @[simp]
 theorem categoryEquivalence_functor :
@@ -1156,18 +1137,6 @@ theorem looseBicatOfOp_comp_looseBicatToOp :
 theorem looseBicatToOp_obj_bijective : Function.Bijective (looseBicatToOp (D := D)).obj :=
   ⟨fun ⟨⟨a⟩⟩ ⟨⟨b⟩⟩ h => by cases h; rfl, fun ⟨⟨a⟩⟩ => ⟨⟨lop a⟩, rfl⟩⟩
 
-@[simp]
-theorem looseBicatToOp_mapFunctor_comp_looseBicatOfOp (a b : LooseBicat (LooseOp D)) :
-    looseBicatToOp.mapFunctor a b ⋙ looseBicatOfOp.mapFunctor _ _ = 𝟭 (a ⟶ b) :=
-  Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
-
-@[simp]
-theorem looseBicatOfOp_mapFunctor_comp_looseBicatToOp (a b : LooseBicat (LooseOp D)) :
-    looseBicatOfOp.mapFunctor (looseBicatToOp.obj a) (looseBicatToOp.obj b) ⋙
-        looseBicatToOp.mapFunctor a b =
-      𝟭 (looseBicatToOp.obj a ⟶ looseBicatToOp.obj b) :=
-  Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
-
 /-- On each hom-category, `looseBicatToOp` induces an isomorphism (strict equivalence) of
 categories. -/
 def looseBicatMapFunctorEquiv (a b : LooseBicat (LooseOp D)) :
@@ -1176,18 +1145,11 @@ def looseBicatMapFunctorEquiv (a b : LooseBicat (LooseOp D)) :
   -- but tactics do not unfold the pseudofunctors when checking dependent functor types.
   let inverseFunctor : (looseBicatToOp.obj a ⟶ looseBicatToOp.obj b) ⥤ (a ⟶ b) :=
     looseBicatOfOp.mapFunctor (looseBicatToOp.obj a) (looseBicatToOp.obj b)
-  have unitEquality : 𝟭 (a ⟶ b) = looseBicatToOp.mapFunctor a b ⋙ inverseFunctor :=
-    (looseBicatToOp_mapFunctor_comp_looseBicatOfOp a b).symm
-  have counitEquality : inverseFunctor ⋙ looseBicatToOp.mapFunctor a b =
-      𝟭 (looseBicatToOp.obj a ⟶ looseBicatToOp.obj b) :=
-    looseBicatOfOp_mapFunctor_comp_looseBicatToOp a b
-  exact
+  exact IsoCat.toEquivalence
     { functor := looseBicatToOp.mapFunctor a b
       inverse := inverseFunctor
-      unitIso := eqToIso unitEquality
-      counitIso := eqToIso counitEquality
-      functor_unitIso_comp _ := by
-        simp only [eqToIso.hom, eqToHom_app, eqToHom_map, eqToHom_trans, eqToHom_refl] }
+      unit_eq := Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
+      counit_eq := Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl) }
 
 @[simp]
 theorem looseBicatMapFunctorEquiv_functor (a b : LooseBicat (LooseOp D)) :
