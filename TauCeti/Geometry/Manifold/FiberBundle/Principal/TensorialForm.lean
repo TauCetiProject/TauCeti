@@ -24,8 +24,10 @@ space is **tensorial of type `Ad`** (`TauCeti.PrincipalBundle.IsAdTensorialForm`
 These are the forms on `P` that correspond to `k`-forms on `B` with values in the adjoint bundle
 `ad(P) = P ×_G 𝔤` (Kobayashi–Nomizu I, Example II.5.2); that correspondence is not constructed
 here. They form a real vector space: sums, negatives and multiples of tensorial forms are
-tensorial. A tensorial form vanishes on every vertical tangent vector
-(`TauCeti.PrincipalBundle.IsAdTensorialForm.apply_eq_zero_of_mfderiv_proj_eq_zero`).
+tensorial. So is the image `L ∘ η` of a tensorial form under a continuous linear map `L` of `𝔤`
+commuting with the adjoint action (`TauCeti.PrincipalBundle.IsAdTensorialForm.mapCoeff`), such as
+the projection onto the centre for a compact group. A tensorial form vanishes on every vertical
+tangent vector (`TauCeti.PrincipalBundle.IsAdTensorialForm.apply_eq_zero_of_mfderiv_proj_eq_zero`).
 
 **Invariant images of tensorial forms descend.** Let `L : 𝔤 → F` be a continuous linear map
 invariant under the adjoint action, `L ∘ Ad(g) = L` for every `g ∈ G`; for instance a covector
@@ -65,6 +67,8 @@ The connection forms form an affine space over the tensorial one-forms; that is 
 * `TauCeti.PrincipalBundle.isAdTensorialForm_one_iff`: the two laws for one-forms.
 * `TauCeti.PrincipalBundle.isBasic_proj_of_mpullback_eq`: a form on the total space that vanishes
   on vertical vectors and is invariant under the action is basic for the bundle projection.
+* `TauCeti.PrincipalBundle.IsAdTensorialForm.mapCoeff`: the image of a tensorial form under an
+  `Ad`-equivariant map is tensorial.
 * `TauCeti.PrincipalBundle.IsAdTensorialForm.isBasic_mapCoeff`: the image of a tensorial form under
   an `Ad`-invariant map is basic for the bundle projection.
 * `TauCeti.PrincipalBundle.IsAdTensorialForm.isBasic`: for a commutative structure group, a
@@ -169,6 +173,20 @@ theorem neg (hη : IsAdTensorialForm η) : IsAdTensorialForm (-η) := by
 theorem sub (hη : IsAdTensorialForm η) (hη' : IsAdTensorialForm η') :
     IsAdTensorialForm (η - η') := by
   simpa only [sub_eq_add_neg] using hη.add hη'.neg
+
+/-- **Equivariant images of tensorial forms are tensorial.** For a continuous linear map `L` of
+the Lie algebra commuting with the adjoint action, `L ∘ Ad(g) = Ad(g) ∘ L`, the form `L ∘ η` is
+tensorial of type `Ad` whenever `η` is. -/
+theorem mapCoeff (hη : IsAdTensorialForm η) {L : EG →L[ℝ] EG}
+    (hL : ∀ (g : G) (X : EG), L (Lie.adjointContinuousLinearMap (I := IG) g X) =
+      Lie.adjointContinuousLinearMap (I := IG) g (L X)) :
+    IsAdTensorialForm (SmoothForm.mapCoeff L η) where
+  apply_update_rightFundamentalVectorField x v i ξ := by
+    rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
+      hη.apply_update_rightFundamentalVectorField, map_zero]
+  apply_mfderiv_op_smul g x v := by
+    rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, RoughForm.mapCoeff_apply,
+      hη.apply_mfderiv_op_smul, hL]
 
 /-! ### Horizontality and equivariance -/
 
