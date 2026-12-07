@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.LinearAlgebra.Finsupp.LSum
 
 /-!
 # The associativity homotopy of tree counts
@@ -193,13 +194,6 @@ theorem signedMorseTreeHomotopy_apply_single_eq_zero (hf₁ : IsMorse 𝓘(ℝ, 
     · rw [hb r hr, mul_zero, zero_mul, mul_zero]
   · rw [ha q hq, zero_mul, zero_mul, mul_zero]
 
-/-- A linear form on the chains of a finite type takes a chain `x` to the sum over the points `i`
-of the coefficient `x i` times its value on `i`. -/
-private theorem apply_eq_sum_mul_apply_single {ι : Type*} [Fintype ι] (φ : (ι →₀ R) →ₗ[R] R)
-    (x : ι →₀ R) : φ x = ∑ i, x i * φ (Finsupp.single i 1) := by
-  conv_lhs => rw [← Finsupp.univ_sum_single x]
-  simp_rw [map_sum, ← Finsupp.smul_single_one _ (x _), map_smul, smul_eq_mul]
-
 /-- **The associativity homotopy on a chain.** The value of `H(a, b, c)` on a chain `x` of `f₀` is
 the sum over `(q, r, s)` of `Σ_p x p τ(p, q, r, s)` times `a q * b r * c s`; on the Morse boundary
 of a critical point it counts trees broken at the root. -/
@@ -214,8 +208,8 @@ theorem signedMorseTreeHomotopy_apply [Fintype (criticalPoints 𝓘(ℝ, E) f₀
         ∑ s : criticalPoints 𝓘(ℝ, E) f₃,
           (∑ p, x p * (signedMorseTreeCoeff τ p q r s : R)) *
             (a (Finsupp.single q 1) * b (Finsupp.single r 1) * c (Finsupp.single s 1)) := by
-  rw [apply_eq_sum_mul_apply_single (signedMorseTreeHomotopy hf₁ hf₂ hf₃ τ R a b c) x]
-  simp_rw [signedMorseTreeHomotopy_apply_single]
+  rw [(signedMorseTreeHomotopy hf₁ hf₂ hf₃ τ R a b c).apply_eq_sum_smul x]
+  simp_rw [RingHom.id_apply, smul_eq_mul, signedMorseTreeHomotopy_apply_single]
   simp only [Finset.sum_mul, Finset.mul_sum]
   -- Reorder the sums on the left from `p, q, r, s` to `q, r, s, p`, the nesting on the right.
   refine (Finset.sum_comm.trans <|
@@ -239,7 +233,7 @@ theorem signedMorseTreeHomotopy_comp_left_apply_single {ι : Type*} [Fintype ι]
         (∑ q', (signedMorseTreeCoeff τ p q' r s : R) * d (Finsupp.single q' 1) i) *
           (a (Finsupp.single i 1) * b (Finsupp.single r 1) * c (Finsupp.single s 1)) := by
   rw [signedMorseTreeHomotopy_apply_single]
-  simp_rw [LinearMap.comp_apply, apply_eq_sum_mul_apply_single a (d _)]
+  simp_rw [LinearMap.comp_apply, a.apply_eq_sum_smul (d _), RingHom.id_apply, smul_eq_mul]
   simp only [Finset.sum_mul, Finset.mul_sum]
   -- Reorder the sums on the left from `q', r, s, i` to `i, r, s, q'`, the nesting on the right.
   refine ((Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle).trans <|
@@ -263,7 +257,7 @@ theorem signedMorseTreeHomotopy_comp_middle_apply_single {ι : Type*} [Fintype �
         (∑ r', (signedMorseTreeCoeff τ p q r' s : R) * d (Finsupp.single r' 1) i) *
           (a (Finsupp.single q 1) * b (Finsupp.single i 1) * c (Finsupp.single s 1)) := by
   rw [signedMorseTreeHomotopy_apply_single]
-  simp_rw [LinearMap.comp_apply, apply_eq_sum_mul_apply_single b (d _)]
+  simp_rw [LinearMap.comp_apply, b.apply_eq_sum_smul (d _), RingHom.id_apply, smul_eq_mul]
   simp only [Finset.sum_mul, Finset.mul_sum]
   -- Reorder the sums on the left from `q, r', s, i` to `q, i, s, r'`, the nesting on the right.
   refine (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle.trans <|
@@ -287,7 +281,7 @@ theorem signedMorseTreeHomotopy_comp_right_apply_single {ι : Type*} [Fintype ι
         (∑ s', (signedMorseTreeCoeff τ p q r s' : R) * d (Finsupp.single s' 1) i) *
           (a (Finsupp.single q 1) * b (Finsupp.single r 1) * c (Finsupp.single i 1)) := by
   rw [signedMorseTreeHomotopy_apply_single]
-  simp_rw [LinearMap.comp_apply, apply_eq_sum_mul_apply_single c (d _)]
+  simp_rw [LinearMap.comp_apply, c.apply_eq_sum_smul (d _), RingHom.id_apply, smul_eq_mul]
   simp only [Finset.sum_mul, Finset.mul_sum]
   -- Reorder the sums on the left from `q, r, s', i` to `q, r, i, s'`, the nesting on the right.
   refine (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm).trans ?_
