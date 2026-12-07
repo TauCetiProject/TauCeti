@@ -313,6 +313,15 @@ theorem val_transposition_apply (i : Fin (n - 1)) (x : Fin n) :
   rw [transposition_eq_swap, Equiv.swap_apply_def]
   split_ifs <;> simp_all [Fin.ext_iff]
 
+/-- Relabelling the strands along an equation `m = n` carries an adjacent transposition to the
+adjacent transposition with the same index. -/
+@[simp]
+theorem permCongr_finCongr_transposition {m : ℕ} (h : m = n) (i : Fin (m - 1)) :
+    (finCongr h).permCongr (transposition i) = transposition (Fin.cast (by rw [h]) i) := by
+  subst h
+  ext k
+  simp
+
 /-- The inverse equivalence of an adjacent transposition is itself. -/
 @[simp]
 theorem symm_transposition (i : Fin (n - 1)) :

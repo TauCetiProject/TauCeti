@@ -526,8 +526,7 @@ private theorem HasCompactSpatialSupport.norm_toBesselPotentialSpaceCLM_quantize
     rw [hw]
     simpa using fourierMultiplierCLM_one_add_norm_sq_rpow_fourierMultiplierCLM_neg (-s) u
   have hg : (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ (-s / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.ofRealCLM.hasTemperateGrowth.comp
-      (Function.hasTemperateGrowth_one_add_norm_sq_rpow (CoordinateSpace n) _)
+    TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
   have hbw : quantizeSchwartzValue b.coefficient w = quantizeSchwartzValue a.coefficient u := by
     funext y
     rw [← hu, quantizeSchwartzValue_fourierMultiplierCLM hg]

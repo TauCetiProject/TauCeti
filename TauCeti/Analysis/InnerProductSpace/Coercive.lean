@@ -81,6 +81,12 @@ theorem mul_norm_le_norm_apply_of_coercive (N : E →L[𝕜] E) {c : ℝ}
   · have h := (hcoer z).trans ((RCLike.re_le_norm _).trans (norm_inner_le_norm _ _))
     exact (mul_le_mul_iff_left₀ (norm_pos_iff.mpr hz)).mp (by nlinarith [h])
 
+/-- The identity is coercive with constant `1`: `1 ‖v‖² ≤ re ⟪1 v, v⟫`. This is the hypothesis
+on a weight `G` of an equivalent inner product `⟪G ·, ·⟫` in the case `G = 1`. -/
+theorem one_mul_norm_sq_le_re_inner_one_apply (v : E) :
+    1 * ‖v‖ ^ 2 ≤ RCLike.re ⟪(1 : E →L[𝕜] E) v, v⟫_𝕜 := by
+  rw [one_mul, one_apply_eq_self, inner_self_eq_norm_sq]
+
 /-- A bounded operator with a uniformly coercive real quadratic form is a unit. -/
 theorem isUnit_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
     (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) : IsUnit N := by
