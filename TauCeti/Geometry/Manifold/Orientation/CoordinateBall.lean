@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+public import TauCeti.Geometry.Manifold.Orientation.Euclidean
 public import TauCeti.Geometry.Manifold.Orientation.Pullback
 
+import Mathlib.Geometry.Manifold.Diffeomorph
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
@@ -23,6 +25,12 @@ nontrivial, the ball can be chosen to preserve any given orientations of `E` and
 every point (`exists_isOpenEmbedding_isLocalDiffeomorph_isOrientationPreservingAt`): on the
 connected space `E`, its orientation is the pullback orientation or its opposite. In the latter
 case, precomposing with a reflection of `E` makes the ball preserve orientations everywhere.
+
+Composing with a linear equivalence `ℝⁿ ≃ E` gives the same balls parametrized by Euclidean space
+`EuclideanSpace ℝ (Fin n)` with its standard orientation
+(`exists_isOpenEmbedding_contMDiff_isOrientationPreservingAt_euclideanSpace`), the form of local
+parametrization in which planar computations, such as winding numbers about a point of a surface,
+are transported to `M`.
 -/
 
 public section
@@ -55,5 +63,34 @@ theorem exists_isOpenEmbedding_isLocalDiffeomorph_isOrientationPreservingAt
     exact ⟨e ∘ R, by simpa using he0, he.comp_linearIsometryEquiv R,
       de.comp_linearIsometryEquiv R,
       fun v ↦ isOrientationPreservingAt_comp_of_det_neg (hrev (R v)) hR⟩
+
+/-- **Oriented coordinate balls parametrized by Euclidean space.** If `E` is nontrivial, every
+point `x` of a smooth manifold without boundary modelled on `E`, oriented by `oM`, is the centre
+`e 0` of a smooth open embedding `e : ℝⁿ → M` which preserves orientations everywhere, from the
+standard orientation of `ℝⁿ = EuclideanSpace ℝ (Fin n)` to `oM`. -/
+theorem exists_isOpenEmbedding_contMDiff_isOrientationPreservingAt_euclideanSpace {n : ℕ}
+    (oM : Manifold.Orientation 𝓘(ℝ, E) M (Fin n)) (x : M) :
+    ∃ e : EuclideanSpace ℝ (Fin n) → M, e 0 = x ∧ IsOpenEmbedding e ∧
+      ContMDiff 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, E) ∞ e ∧
+      ∀ v, (euclideanSpace n).IsOrientationPreservingAt oM e v := by
+  have hcard : Fintype.card (Fin n) = Module.finrank ℝ E := oM.card_eq
+  let L : EuclideanSpace ℝ (Fin n) ≃L[ℝ] E :=
+    ContinuousLinearEquiv.ofFinrankEq (by simpa using hcard)
+  -- Orient `E` so that `L` preserves orientations: pull the Euclidean orientation back along
+  -- `L⁻¹`.
+  let Φ := L.symm.toDiffeomorph
+  have hΦ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 1 Φ := Φ.contMDiff.of_le (by simp)
+  have hdΦ (v : E) : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) Φ v).IsInvertible :=
+    (Φ.isLocalDiffeomorph v).isInvertible_mfderiv (by simp)
+  let oE := (euclideanSpace n).pullback hΦ hdΦ hcard
+  have hL (v : EuclideanSpace ℝ (Fin n)) :
+      (euclideanSpace n).IsOrientationPreservingAt oE L v := by
+    have h := isOrientationPreservingAt_pullback (euclideanSpace n) hΦ hdΦ hcard (Φ.symm v)
+    -- `Φ⁻¹` is `L` by definition (`ContinuousLinearEquiv.coe_toDiffeomorph_symm`).
+    exact h.diffeomorph_symm (by simp)
+  obtain ⟨e, he0, he, de, hpres⟩ :=
+    exists_isOpenEmbedding_isLocalDiffeomorph_isOrientationPreservingAt oE oM x
+  exact ⟨e ∘ L, by simpa using he0, he.comp L.toHomeomorph.isOpenEmbedding,
+    de.contMDiff.comp L.contDiff.contMDiff, fun v ↦ (hpres (L v)).comp (hL v)⟩
 
 end TauCeti.Manifold.Orientation
