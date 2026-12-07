@@ -66,11 +66,13 @@ proves the cap formula relating the two.
 All of this is relative to the given tube, which need not be compatible with any orientation.
 Let `u` be a Thom class of a bundle of rank `n`, `X` an `m`-manifold with a fundamental class and
 `B` a connected Hausdorff `p`-manifold with a fundamental class, `n + p = m`. Then the shriek map
-of `u` sends the fundamental class of `X` to some fundamental class of `B`, so `i_!(1)` is
-Poincaré dual to its image by the cap formula, and for `n + n = m` its cup square on `[X]` is the
-Euler number of `u` on that class (`TauCeti.isFundamentalClass_tubeShriek` in
-`TauCeti.Topology.VectorBundle.Thom.PoincareDual`). Which fundamental class occurs depends on the
-orientations, and the independence of the Gysin map from the tube is not proved here.
+of `u` sends the fundamental class of `X` to some fundamental class of `B`
+(`TauCeti.isFundamentalClass_tubeShriek` in `TauCeti.Topology.VectorBundle.Thom.PoincareDual`), so
+`i_!(1)` is Poincaré dual to its image by the cap formula, and for `n + n = m` its cup square on
+`[X]` is the Euler number of `u` on that class
+(`TauCeti.singularKronecker_singularCup_tubeExtension_self` above). Which fundamental class occurs
+depends on the orientations, and the independence of the Gysin map from the tube is not proved
+here.
 
 ## References
 
