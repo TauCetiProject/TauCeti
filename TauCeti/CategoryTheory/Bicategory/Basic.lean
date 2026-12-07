@@ -62,7 +62,7 @@ universe w v u
 variable {B : Type u} [Bicategory.{w, v} B]
 
 /-- The associator is natural jointly on the product of three hom-categories. -/
-@[expose, simps! hom_app inv_app]
+@[simps! hom_app inv_app]
 def associatorNatIso (a b c d : B) :
     (Functor.uncurry.obj (precomposing a b c)).prod (𝟭 (c ⟶ d)) ⋙
       Functor.uncurry.obj (precomposing a c d) ≅
@@ -71,13 +71,8 @@ def associatorNatIso (a b c d : B) :
         Functor.uncurry.obj (precomposing a b d) :=
   NatIso.ofComponents (fun x => α_ x.1.1 x.1.2 x.2) (by
     intro X Y η
-    change ((η.1.1 ▷ X.1.2 ≫ Y.1.1 ◁ η.1.2) ▷ X.2 ≫
-      (Y.1.1 ≫ Y.1.2) ◁ η.2) ≫ (α_ Y.1.1 Y.1.2 Y.2).hom =
-        (α_ X.1.1 X.1.2 X.2).hom ≫
-          (η.1.1 ▷ (X.1.2 ≫ X.2) ≫ Y.1.1 ◁ (η.1.2 ▷ X.2 ≫ Y.1.2 ◁ η.2))
-    rw [comp_whiskerRight, whiskerLeft_comp, Category.assoc, Category.assoc,
-      associator_naturality_right, associator_naturality_middle_assoc,
-      associator_naturality_left_assoc])
+    dsimp
+    bicategory)
 
 /-- Double whiskering in a bicategory respects equalities of `1`-cells and heterogeneous
 equality of `2`-cells. -/
