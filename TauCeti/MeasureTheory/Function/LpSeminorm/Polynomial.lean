@@ -61,7 +61,8 @@ theorem AEStronglyMeasurable.memLp_polynomial_eval_iff_pow_natDegree {f : X → 
     rcases subsingleton_or_nontrivial R with _ | _
     · have hpzero : p = 0 := by
         apply AddMonoidAlgebra.ext
-        funext n
+        apply Finsupp.ext
+        intro n
         exact Subsingleton.elim (p.coeff n) ((0 : Polynomial R).coeff n)
       exact False.elim (hp0 hpzero)
     obtain ⟨C, _, hC⟩ := Polynomial.exists_norm_eval_le_mul_one_add_norm_eval
