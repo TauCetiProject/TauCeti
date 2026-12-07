@@ -235,6 +235,7 @@ theorem lineCongruenceSubgroupOf_def (i : n) (H : Subgroup (R ⧸ I)ˣ) :
 
 /-- Membership in `K_H(I)`: lying in the line congruence subgroup, with normalized determinant in
 `H`. -/
+@[simp]
 theorem mem_lineCongruenceSubgroupOf_iff {i : n} {H : Subgroup (R ⧸ I)ˣ} {g : GL n R} :
     g ∈ lineCongruenceSubgroupOf i H ↔
       ∃ hg : g ∈ lineCongruenceSubgroup i I, normalizedDet i I ⟨g, hg⟩ ∈ H := by
@@ -328,7 +329,8 @@ theorem mem_lineCongruenceSubgroupOf_bot_fin_two_iff {g : GL (Fin 2) R} :
     g ∈ lineCongruenceSubgroupOf (0 : Fin 2) (⊥ : Subgroup (R ⧸ I)ˣ) ↔
       (g : Matrix (Fin 2) (Fin 2) R) 1 0 ∈ I ∧
         (g : Matrix (Fin 2) (Fin 2) R) 0 0 - (g : Matrix (Fin 2) (Fin 2) R) 1 1 ∈ I := by
-  simp [mem_lineCongruenceSubgroupOf_fin_two_iff, ← Ideal.Quotient.eq]
+  rw [mem_lineCongruenceSubgroupOf_fin_two_iff]
+  simp [← Ideal.Quotient.eq]
 
 /-- If `I` lies in the Jacobson radical and `n` has at least two indices, the normalized
 determinant identifies the quotient of the line congruence subgroup by `K₁(I)` with

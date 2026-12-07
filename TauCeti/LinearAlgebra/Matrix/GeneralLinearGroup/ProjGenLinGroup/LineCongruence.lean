@@ -131,6 +131,11 @@ theorem projLineCongruenceSubgroupOf_mono (i : n) {H H' : Subgroup (R ⧸ I)ˣ} 
     projLineCongruenceSubgroupOf i H ≤ projLineCongruenceSubgroupOf i H' :=
   Subgroup.map_mono (lineCongruenceSubgroupOf_mono i h)
 
+/-- The projective line congruence subgroup grows with the ideal. -/
+theorem projLineCongruenceSubgroup_mono {J : Ideal R} (h : I ≤ J) (i : n) :
+    projLineCongruenceSubgroup i I ≤ projLineCongruenceSubgroup i J :=
+  Subgroup.map_mono (lineCongruenceSubgroup_mono h i)
+
 /-- Modulo the unit ideal, the projective line congruence subgroup is all of `PGL_n(R)`. -/
 @[simp]
 theorem projLineCongruenceSubgroup_top (i : n) :
@@ -149,6 +154,16 @@ theorem relIndex_projLineCongruenceSubgroupOf_bot [Nontrivial n] (i : n)
     ProjGenLinGroup.ker_mk, sup_eq_left.mpr (center_le_lineCongruenceSubgroupOf i _),
     sup_eq_left.mpr (center_le_lineCongruenceSubgroupOf i _),
     relIndex_lineCongruenceSubgroupOf_bot i hI]
+
+/-- If `I` lies in the Jacobson radical and `n` has at least two indices, the index of the image
+of `K₁(I)` in the projective line congruence subgroup is the order of `(R ⧸ I)ˣ`; over `O_v` this
+is the index `#k_v^×` of `K₁(v)` in `K₀(v)`. -/
+theorem relIndex_projLineCongruenceSubgroupOf_bot_projLineCongruenceSubgroup [Nontrivial n]
+    (i : n) (hI : I ≤ Ring.jacobson R) :
+    (projLineCongruenceSubgroupOf i (⊥ : Subgroup (R ⧸ I)ˣ)).relIndex
+        (projLineCongruenceSubgroup i I) = Nat.card (R ⧸ I)ˣ := by
+  rw [← projLineCongruenceSubgroupOf_top, relIndex_projLineCongruenceSubgroupOf_bot i hI,
+    Subgroup.card_top]
 
 namespace ProjLineCongruenceSubgroup
 
