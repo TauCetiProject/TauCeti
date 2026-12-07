@@ -113,10 +113,11 @@ theorem hodgeStar_ιMulti_one (he : e.toBasis.orientation = o) (hkl : 1 + 3 = fi
     fin_cases i <;> rfl
   rw [← alternatingFormEquiv_apply, ← o.formHodgeStar_alternatingFormEquiv,
     o.formHodgeStar_alternatingFormEquiv_ιMulti_apply, hvol,
-    kahlerForm_eq_ιMulti_add_ιMulti h₀ h₂, map_add, LinearMap.add_apply, inner_add_left,
-    wedge_ιMulti, wedge_ιMulti, happ, happ, inner_ιMulti_ιMulti, inner_ιMulti_ιMulti,
-    Matrix.det_fin_three, Matrix.det_fin_three]
-  simp only [o.volumeForm_robust e he, Basis.det_apply, Matrix.det_fin_four,
+    kahlerForm_eq_ιMulti_add_ιMulti h₀ h₂]
+  -- `Matrix.det_fin_three` read at the index type `Fin (2 + 1)` that `wedge_ιMulti` produces.
+  have hdet (A : Matrix (Fin (2 + 1)) (Fin (2 + 1)) ℝ) : A.det = _ := Matrix.det_fin_three A
+  simp only [map_add, LinearMap.add_apply, inner_add_left, wedge_ιMulti, happ,
+    inner_ιMulti_ιMulti, hdet, o.volumeForm_robust e he, Basis.det_apply, Matrix.det_fin_four,
     Basis.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply, Matrix.of_apply,
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
     Matrix.head_cons, Matrix.tail_cons, ← e.repr_apply_apply]

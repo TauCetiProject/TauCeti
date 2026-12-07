@@ -612,8 +612,8 @@ theorem deformationHomotopy_commutator_eq_deformationSymbol
 /-- **Closed one-forms with closed `J`-rotation lie in `ker δ₀`**: on an oriented Riemannian
 four-manifold with a compatible almost complex structure `J` whose Kähler form is closed, a closed
 smooth one-form `a` with `J₁ a` closed is also coclosed
-(`TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.codifferential_eq_zero`), so
-`δ₀ a = 0`. -/
+(`TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
+`codifferential_eq_zero_of_mextDeriv_eq_zero`), so `δ₀ a = 0`. -/
 theorem asdDeformationOperator_eq_zero_of_mextDeriv_eq_zero
     {o : Manifold.Orientation I M (Fin (2 + 2))} {J : SmoothAlmostComplexStructure I M}
     (hJo : J.IsCompatibleOrientation o)
@@ -621,8 +621,8 @@ theorem asdDeformationOperator_eq_zero_of_mextDeriv_eq_zero
     (ha : mextDerivₗ I 1 a = 0) (hJa : mextDerivₗ I 1 (J.covectorComplexStructure a) = 0) :
     asdDeformationOperator o a = 0 := by
   refine Prod.ext ?_ (Subtype.ext ?_)
-  · rw [asdDeformationOperator_apply_fst, hJo.codifferential_eq_zero hω hJa, neg_zero,
-      Prod.fst_zero]
+  · rw [asdDeformationOperator_apply_fst, hJo.codifferential_eq_zero_of_mextDeriv_eq_zero hω hJa,
+      neg_zero, Prod.fst_zero]
   · rw [coe_asdDeformationOperator_apply_snd, ha, _root_.map_zero, smul_zero, Prod.snd_zero,
       ZeroMemClass.coe_zero]
 

@@ -47,8 +47,8 @@ pair `(a, J₁ a)` spans a complex line of closed and coclosed one-forms.
   `⋆a = ω ∧ J₁ a` for a one-form `a`.
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
   `codifferential_eq_neg_innerZeroForm`: `d*a = -⟨ω, d(J₁ a)⟩` when `dω = 0`.
-* `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.codifferential_eq_zero`:
-  `d*a = 0` when `dω = 0` and `d(J₁ a) = 0`.
+* `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
+  `codifferential_eq_zero_of_mextDeriv_eq_zero`: `d*a = 0` when `dω = 0` and `d(J₁ a) = 0`.
 
 ## References
 
@@ -141,15 +141,15 @@ theorem codifferential_eq_neg_innerZeroForm (hJo : J.IsCompatibleOrientation o)
         h₀ h₂ he (o.fact_finrank_tangentSpace x).out.symm]
   rw [SmoothForm.codifferential_apply o _ (show 3 + 1 + 0 = 2 + 2 from rfl)]
   ext u
-  rw [Subsingleton.elim u 0, SetLike.val_smul, Pi.smul_apply, SmoothForm.coe_hodgeStar,
-    RoughForm.hodgeStar_apply, hd, _root_.smul_apply, hstar, Submodule.coe_neg, Pi.neg_apply,
-    _root_.neg_apply, SmoothForm.innerZeroForm_apply,
-    show (-1 : ℝ) ^ ((2 + 2) * (0 + 2) + 1) = -1 by norm_num, neg_one_smul]
+  rw [Subsingleton.elim u 0]
+  simp only [SetLike.val_smul, Pi.smul_apply, SmoothForm.coe_hodgeStar, RoughForm.hodgeStar_apply,
+    hd, _root_.smul_apply, hstar]
+  norm_num [SmoothForm.innerZeroForm_apply]
 
 /-- **A one-form with closed `J`-rotation is coclosed**: on an oriented Riemannian four-manifold
 with a compatible almost complex structure `J` whose Kähler form is closed, `d*a = 0` for every
 smooth one-form `a` with `d(J₁ a) = 0`. -/
-theorem codifferential_eq_zero (hJo : J.IsCompatibleOrientation o)
+theorem codifferential_eq_zero_of_mextDeriv_eq_zero (hJo : J.IsCompatibleOrientation o)
     (hω : mextDerivₗ I 2 (J.kahlerTwoForm hJo.inner_apply_apply) = 0) {a : SmoothForm I M ℝ 1}
     (ha : mextDerivₗ I 1 (J.covectorComplexStructure a) = 0) :
     SmoothForm.codifferential o (show 0 + 1 + 3 = 2 + 2 from rfl) a = 0 := by
