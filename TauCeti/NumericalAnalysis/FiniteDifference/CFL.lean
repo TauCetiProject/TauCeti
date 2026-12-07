@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.Topology.Order.Real
-import Mathlib.Analysis.Calculus.BumpFunction.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import TauCeti.Analysis.Calculus.BumpFunction.Basic
 
 /-!
 # The Courant–Friedrichs–Lewy condition
@@ -143,7 +143,7 @@ theorem abs_mul_le_of_tendsto (S : ℕ → (ℤ → ℝ) → ℤ → ℝ) {r : �
     calc |(j : ℝ)| * (|T| / ((k + 1) * μ)) ≤ (k + 1) * r * (|T| / ((k + 1) * μ)) := by gcongr
       _ = r * |T| / μ := by field_simp
   have h1 := hconv φ φ.contDiff
-  rw [funext heq, φ.one_of_mem_closedBall (Metric.mem_closedBall_self φ.rIn_pos.le)] at h1
+  rw [funext heq, φ.apply_center] at h1
   exact one_ne_zero (tendsto_nhds_unique h1 (hconv 0 contDiff_const))
 
 end TauCeti
