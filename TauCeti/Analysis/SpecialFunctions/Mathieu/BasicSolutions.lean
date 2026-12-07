@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Analytic.Basic
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Basic
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Series
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Complex.Taylor.Basic
 import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
 import TauCeti.Analysis.ODE.Complex.ParameterAnalytic
@@ -33,7 +34,7 @@ values and the Mathieu functions are all built from them.
 * `TauCeti.existsUnique_isMathieuSolution`: for all `z₀, w₀, w₁ ∈ ℂ` there is a unique entire
   solution with `w(z₀) = w₀`, `w'(z₀) = w₁`.
 * `TauCeti.IsMathieuSolution.eq_add`: every solution is `w(0) w_I + w'(0) w_II`, and
-  `TauCeti.deriv_mul_mathieuWI_add_mul_mathieuWII` differentiates such combinations.
+  `TauCeti.IsMathieuSolution.deriv_eq_add` is the same for its derivative.
 * `TauCeti.mathieuWI_neg`, `TauCeti.mathieuWII_neg`: `w_I` is even and `w_II` is odd.
 * `TauCeti.wronskian_mathieuWI_mathieuWII`: their Wronskian is `1` (DLMF 28.2.6).
 * `TauCeti.IsMathieuSolution.hasFPowerSeriesOnBall`: every solution is the sum on all of `ℂ` of
@@ -141,14 +142,6 @@ theorem eq_mathieuWII (hw : IsMathieuSolution a q w) (h₀ : w 0 = 0) (h₁ : de
   hw.eq_of_eq_of_deriv_eq (z₀ := 0) (isMathieuSolution_mathieuWII a q) (by simp [h₀])
     (by simp [h₁])
 
-/-- The derivative of a combination of the basic solutions:
-`(c₁ w_I + c₂ w_II)'(z) = c₁ w_I'(z) + c₂ w_II'(z)`. -/
-theorem deriv_mul_mathieuWI_add_mul_mathieuWII (a q c₁ c₂ z : ℂ) :
-    deriv (fun y ↦ c₁ * mathieuWI a q y + c₂ * mathieuWII a q y) z =
-      c₁ * deriv (mathieuWI a q) z + c₂ * deriv (mathieuWII a q) z :=
-  ((((isMathieuSolution_mathieuWI a q).differentiable z).hasDerivAt.const_mul c₁).add
-    (((isMathieuSolution_mathieuWII a q).differentiable z).hasDerivAt.const_mul c₂)).deriv
-
 /-- **Basis expansion.** Every solution of Mathieu's equation is `w(0) w_I + w'(0) w_II`. -/
 theorem IsMathieuSolution.eq_add (hw : IsMathieuSolution a q w) (z : ℂ) :
     w z = w 0 * mathieuWI a q z + deriv w 0 * mathieuWII a q z := by
@@ -156,14 +149,18 @@ theorem IsMathieuSolution.eq_add (hw : IsMathieuSolution a q w) (z : ℂ) :
     ((isMathieuSolution_mathieuWII a q).smul (deriv w 0))
   simp only [Pi.add_def, Pi.smul_apply, smul_eq_mul] at hs
   refine congrFun (hw.eq_of_eq_of_deriv_eq (z₀ := 0) hs (by simp) ?_) z
-  simp [deriv_mul_mathieuWI_add_mul_mathieuWII]
+  rw [deriv_fun_add (((isMathieuSolution_mathieuWI a q).differentiable 0).const_mul _)
+    (((isMathieuSolution_mathieuWII a q).differentiable 0).const_mul _)]
+  simp
 
 /-- The derivative of a solution in terms of the basic solutions:
 `w'(z) = w(0) w_I'(z) + w'(0) w_II'(z)`. -/
 theorem IsMathieuSolution.deriv_eq_add (hw : IsMathieuSolution a q w) (z : ℂ) :
     deriv w z = w 0 * deriv (mathieuWI a q) z + deriv w 0 * deriv (mathieuWII a q) z := by
   conv_lhs => rw [funext hw.eq_add]
-  exact deriv_mul_mathieuWI_add_mul_mathieuWII a q _ _ z
+  rw [deriv_fun_add (((isMathieuSolution_mathieuWI a q).differentiable z).const_mul _)
+    (((isMathieuSolution_mathieuWII a q).differentiable z).const_mul _), deriv_const_mul_field,
+    deriv_const_mul_field]
 
 /-- `w_I` is even: `w_I(-z) = w_I(z)`. -/
 @[simp]
@@ -187,17 +184,14 @@ theorem mathieuWII_neg (a q z : ℂ) : mathieuWII a q (-z) = -mathieuWII a q z :
 /-- `w_I'` is odd: `w_I'(-z) = -w_I'(z)`. -/
 @[simp]
 theorem deriv_mathieuWI_neg (a q z : ℂ) :
-    deriv (mathieuWI a q) (-z) = -deriv (mathieuWI a q) z := by
-  have h := congrArg (deriv · z) (funext (mathieuWI_neg a q))
-  simp only [deriv_comp_neg] at h
-  exact neg_eq_iff_eq_neg.mp h
+    deriv (mathieuWI a q) (-z) = -deriv (mathieuWI a q) z :=
+  deriv_neg_eq_neg_of_eventually_even (.of_forall (mathieuWI_neg a q))
 
 /-- `w_II'` is even: `w_II'(-z) = w_II'(z)`. -/
 @[simp]
 theorem deriv_mathieuWII_neg (a q z : ℂ) :
-    deriv (mathieuWII a q) (-z) = deriv (mathieuWII a q) z := by
-  have h := congrArg (deriv · z) (funext (mathieuWII_neg a q))
-  simpa only [deriv_comp_neg, deriv.fun_neg, neg_inj] using h
+    deriv (mathieuWII a q) (-z) = deriv (mathieuWII a q) z :=
+  deriv_neg_eq_of_eventually_odd (.of_forall (mathieuWII_neg a q))
 
 /-- **Unit Wronskian of the basic solutions** (DLMF 28.2.6): `w_I w_II' - w_I' w_II = 1`. -/
 theorem wronskian_mathieuWI_mathieuWII (a q z : ℂ) :
@@ -205,12 +199,11 @@ theorem wronskian_mathieuWI_mathieuWII (a q z : ℂ) :
       1 := by
   have hI := isMathieuSolution_mathieuWI a q
   have hII := isMathieuSolution_mathieuWII a q
-  have h := wronskian_eq_of_hasDerivAt (q := fun t ↦ -(a - 2 * q * Complex.cos (2 * t)))
-    isOpen_univ isPreconnected_univ (fun t _ ↦ (hII.differentiable t).hasDerivAt)
-    (fun t _ ↦ hII.hasDerivAt_deriv t) (fun t _ ↦ (hI.differentiable t).hasDerivAt)
-    (fun t _ ↦ hI.hasDerivAt_deriv t) (mem_univ z) (mem_univ 0)
-  simp only [mathieuWI_zero, deriv_mathieuWII_zero, mathieuWII_zero, deriv_mathieuWI_zero] at h
-  linear_combination h
+  simpa [mul_comm] using wronskian_eq_one_of_hasDerivAt
+    (q := fun t ↦ -(a - 2 * q * Complex.cos (2 * t))) (fun t ↦ (hII.differentiable t).hasDerivAt)
+    (fun t ↦ hII.hasDerivAt_deriv t) (fun t ↦ (hI.differentiable t).hasDerivAt)
+    (fun t ↦ hI.hasDerivAt_deriv t) (mathieuWII_zero a q) (deriv_mathieuWII_zero a q)
+    (mathieuWI_zero a q) z
 
 end BasicSolutions
 

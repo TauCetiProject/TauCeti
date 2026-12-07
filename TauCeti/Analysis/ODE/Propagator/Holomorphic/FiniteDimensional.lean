@@ -26,7 +26,7 @@ instance the basic solutions of Mathieu's equation `w'' + (a - 2q cos 2z) w = 0`
 The propagator is continuous on `U` by `TauCeti.continuousOn_propagator_parameter`, and along each
 complex line in `V` it is holomorphic by the one-parameter theorem
 `TauCeti.differentiableOn_propagator`, so Osgood's lemma
-(`ContinuousOn.analyticAt_of_differentiableAt_add_smul`) makes it analytic.
+(`ContinuousOn.analyticAt_of_lineDifferentiableAt`) makes it analytic.
 
 ## References
 
@@ -66,7 +66,7 @@ theorem analyticOnNhd_propagator_of_finiteDimensional (hU : IsOpen U)
     have hl : Continuous fun z : V ↦ ((t, s), z) := by fun_prop
     exact h.comp hl.continuousOn fun z hz ↦ ⟨⟨ht, hs⟩, hz⟩
   intro x hx
-  refine hc.analyticAt_of_differentiableAt_add_smul (hU.mem_nhds hx) fun y hy v ↦ ?_
+  refine hc.analyticAt_of_lineDifferentiableAt (hU.mem_nhds hx) fun y hy v ↦ ?_
   -- Along the complex line `ℓ` through `y`, the propagator is holomorphic in one variable.
   set ℓ : ℂ → V := fun w ↦ y + w • v
   have hℓ : Differentiable ℂ ℓ := by fun_prop

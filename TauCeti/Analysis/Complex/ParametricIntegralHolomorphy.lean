@@ -29,7 +29,7 @@ integrand is needed: on a disc, the Cauchy estimates bound the derivative by the
 ## Implementation notes
 
 The several-variable statement follows from the one-variable one by Osgood's lemma
-`ContinuousOn.analyticAt_of_differentiableAt_add_smul`, with continuity from the dominated
+`ContinuousOn.analyticAt_of_lineDifferentiableAt`, with continuity from the dominated
 convergence theorem. The integrand need not be jointly measurable or differentiable in the
 integration variable, and the bounds may be singular in it, as for Euler's integral at the ends
 of `[0, 1]`.
@@ -120,7 +120,7 @@ theorem analyticOnNhd_integral_of_dominated {V : Type*} [NormedAddCommGroup V] [
   have hu : IsOpen u := isOpen_interior.inter hs
   have hut : ∀ᵐ a ∂μ, ∀ y ∈ u, ‖F y a‖ ≤ bound a :=
     hbt.mono fun a ha y hy ↦ ha _ (interior_subset hy.1)
-  refine ContinuousOn.analyticAt_of_differentiableAt_add_smul ?_
+  refine ContinuousOn.analyticAt_of_lineDifferentiableAt ?_
     (hu.mem_nhds ⟨mem_interior_iff_mem_nhds.mpr ht, hx⟩) fun y hy v ↦ ?_
   · exact continuousOn_of_dominated (fun y hy ↦ hF_meas _ hy.2)
       (fun y hy ↦ hut.mono fun a ha ↦ ha y hy) hbi
