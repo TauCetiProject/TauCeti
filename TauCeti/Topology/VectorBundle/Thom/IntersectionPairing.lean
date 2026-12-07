@@ -36,10 +36,10 @@ its intersection pairing (`TauCeti.HomologicalOrientation.poincareDualEquiv`,
 
   `f_*[B]_ℤ · f_*[B]_ℤ = ⟨e(u), i^![X]_ℤ⟩`
 
-  (`TauCeti.intersectionPairing_map_intFundamentalClass`). The sign of `i^![X]_ℤ = ±[B]_ℤ`
+  (`TauCeti.intersectionPairing_map_intFundamentalClass_self`). The sign of `i^![X]_ℤ = ±[B]_ℤ`
   enters once, since the self-intersection is quadratic in the class. So
   `f_*[B]_ℤ · f_*[B]_ℤ = ⟨e(u), [B]_ℤ⟩` for a Thom class with `i^![X]_ℤ = [B]_ℤ`
-  (`TauCeti.intersectionPairing_map_intFundamentalClass_of_tubeShriek_eq`).
+  (`TauCeti.intersectionPairing_map_intFundamentalClass_self_of_tubeShriek_eq`).
 * **Four-manifolds.** For a closed oriented four-manifold and a surface `B`, the same holds in the
   intersection form on `H₂(X; ℤ)` (`TauCeti.HomologicalOrientation.intersectionForm`), the form in
   which classes of embedded surfaces are paired: a class `x` read with chain coefficients `ℤ` as
@@ -58,7 +58,7 @@ and is not made here.
 
 * `TauCeti.tubeShriek_intFundamentalClass_eq_or_eq_neg`: `i^![X]_ℤ = ±[B]_ℤ`.
 * `TauCeti.poincareDualEquiv_tubeExtension`: `PD(η) = f_* i^![X]_ℤ`.
-* `TauCeti.intersectionPairing_map_intFundamentalClass`:
+* `TauCeti.intersectionPairing_map_intFundamentalClass_self`:
   `f_*[B]_ℤ · f_*[B]_ℤ = ⟨e(u), i^![X]_ℤ⟩`.
 * `TauCeti.intersectionForm_self_eq_singularKronecker_eulerClass_tubeShriek`: the same in the
   intersection form of a four-manifold.
@@ -110,24 +110,9 @@ theorem tubeShriek_intFundamentalClass_eq_or_eq_neg (oB : HomologicalOrientation
       tubeShriek F E (𝟙_ (ModuleCat.{0} ℤ)) hΦ hΦf hf n p m h u (oX.intFundamentalClass hm) =
         -oB.intFundamentalClass hp := by
   subst hn
-  have : Nonempty B := ConnectedSpace.toNonempty
-  have hsh : IsFundamentalClass (tubeShriek F E (𝟙_ (ModuleCat.{0} ℤ)) hΦ hΦf hf (finrank ℝ F) p m
-      h u (oX.intFundamentalClass hm)) :=
-    isFundamentalClass_tubeShriek hm hp h hΦ hΦf hf hu
-      (oB.isFundamentalClass_intFundamentalClass hp) (oX.isFundamentalClass_intFundamentalClass hm)
-  -- Read the shriek image with chain coefficients `ULift ℤ`, where the fundamental classes of the
-  -- connected oriented manifold `B` are `±[B]`.
-  obtain ⟨γ, hγ⟩ : ∃ γ, (((singularHomologyFunctor (ModuleCat.{0} ℤ) p).map uliftIntIso.hom).app
-      (TopCat.of B)) γ = tubeShriek F E (𝟙_ (ModuleCat.{0} ℤ)) hΦ hΦf hf (finrank ℝ F) p m h u
-        (oX.intFundamentalClass hm) :=
-    ⟨_, (((singularHomologyFunctor (ModuleCat.{0} ℤ) p).mapIso uliftIntIso).app
-      (TopCat.of B)).inv_hom_id_apply _⟩
-  rw [← hγ] at hsh
-  rw [← hγ, HomologicalOrientation.intFundamentalClass_def]
-  rcases (oB.isFundamentalClass_iff_eq_or_eq_neg hp γ).1
-    ((isFundamentalClass_singularHomologyFunctor_map_app_iff uliftIntIso γ).1 hsh) with rfl | rfl
-  · exact Or.inl rfl
-  · exact Or.inr (map_neg _ _)
+  exact (oB.isFundamentalClass_iff_eq_intFundamentalClass_or_eq_neg hp _).1
+    (isFundamentalClass_tubeShriek hm hp h hΦ hΦf hf hu
+      (oB.isFundamentalClass_intFundamentalClass hp) (oX.isFundamentalClass_intFundamentalClass hm))
 
 /-- **A Thom class compatible with the orientations.** If a bundle `E` of rank `n` has an integral
 Thom class, then for a tube `Φ` around `f : B → X` from a closed connected oriented `p`-manifold
@@ -169,7 +154,7 @@ theorem poincareDualEquiv_tubeExtension (h : n + p = m)
 and an integral Thom class `u` of a bundle of rank `n`, the self-intersection number of
 `f_*[B]_ℤ` is the Euler number of `u` on the shriek image of `[X]_ℤ`:
 `f_*[B]_ℤ · f_*[B]_ℤ = ⟨e(u), i^![X]_ℤ⟩`, where `i^![X]_ℤ = ±[B]_ℤ`. -/
-theorem intersectionPairing_map_intFundamentalClass (oB : HomologicalOrientation B EB n)
+theorem intersectionPairing_map_intFundamentalClass_self (oB : HomologicalOrientation B EB n)
     (hp : finrank ℝ EB = n) (h : n + n = m)
     {u : (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n}
     (hu : IsThomClass F E (hn ▸ u)) :
@@ -207,7 +192,7 @@ map of an integral Thom class `u` sends `[X]_ℤ` to `[B]_ℤ`, as it does for o
 (`TauCeti.exists_isThomClass_tubeShriek_intFundamentalClass_eq`), then the self-intersection
 number of the core is the Euler number of `u` on `[B]_ℤ`:
 `f_*[B]_ℤ · f_*[B]_ℤ = ⟨e(u), [B]_ℤ⟩`. -/
-theorem intersectionPairing_map_intFundamentalClass_of_tubeShriek_eq
+theorem intersectionPairing_map_intFundamentalClass_self_of_tubeShriek_eq
     (oB : HomologicalOrientation B EB n) (hp : finrank ℝ EB = n) (h : n + n = m)
     {u : (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n}
     (hu : IsThomClass F E (hn ▸ u))
@@ -221,7 +206,7 @@ theorem intersectionPairing_map_intFundamentalClass_of_tubeShriek_eq
       (TopCat.of B).singularKronecker ℤ n
         (eulerClass (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) F E n u)
         (oB.intFundamentalClass hp) := by
-  rw [intersectionPairing_map_intFundamentalClass oX hm hΦ hΦf hf hn oB hp h hu, hsh]
+  rw [intersectionPairing_map_intFundamentalClass_self oX hm hΦ hΦf hf hn oB hp h hu, hsh]
 
 /-- **The self-intersection of an embedded surface in a four-manifold is an Euler number.** For a
 closed oriented four-manifold `X`, a tube `Φ` around `f : B → X` from a closed connected oriented
@@ -241,6 +226,6 @@ theorem intersectionForm_self_eq_singularKronecker_eulerClass_tubeShriek (h : 2 
         (tubeShriek F E (𝟙_ (ModuleCat.{0} ℤ)) hΦ hΦf hf 2 2 m h u
           (oX.intFundamentalClass hm)) := by
   rw [HomologicalOrientation.intersectionForm_apply, hx]
-  exact intersectionPairing_map_intFundamentalClass oX hm hΦ hΦf hf hn oB hp h hu
+  exact intersectionPairing_map_intFundamentalClass_self oX hm hΦ hΦf hf hn oB hp h hu
 
 end TauCeti
