@@ -168,6 +168,20 @@ theorem tvBetweenStarts_le_iff {r : ℝ} :
 
 end RowBounds
 
+/-- For a finite kernel, each point start is bounded by the worst-case distance to the reference
+measure on any state space: the distances of the rows are bounded by the bound of the kernel plus
+the mass of the reference measure. -/
+theorem tvDist_pow_apply_div_two_le_tvToStationary_of_isFiniteKernel (κ : Kernel α α)
+    [IsFiniteKernel κ] (x : α) : tvDist ((κ ^ t) x) π / 2 ≤ κ.tvToStationary π t := by
+  refine le_ciSup (f := fun z ↦ tvDist ((κ ^ t) z) π / 2)
+    ⟨((κ ^ t).bound.toReal + π.real univ) / 2, ?_⟩ x
+  rintro _ ⟨z, rfl⟩
+  dsimp only
+  gcongr
+  refine tvDist_le_add.trans ?_
+  gcongr
+  exact ENNReal.toReal_mono (κ ^ t).bound_ne_top ((κ ^ t).measure_le_bound z univ)
+
 /-- The worst-case distance between starts is at most twice the distance to any fixed finite
 measure. -/
 theorem tvBetweenStarts_le_two_mul_tvToStationary [Finite α] [IsFiniteMeasure π] :

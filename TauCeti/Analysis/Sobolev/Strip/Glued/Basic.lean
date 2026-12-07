@@ -674,14 +674,15 @@ theorem ae_translateLp_eq_zero_of_lt_neg_sub {U : Type*} [NormedAddCommGroup U]
   rw [h₁]
   exact h₂ (by rw [Prod.fst_add]; linarith)
 
-/-- If the sections `ι σ` vanish for `s > T` and the sections `ι' σ'` for `s > T'`, then the sums
-`(ι + ι') (σ, σ') = ι σ + ι' σ'` vanish for `s > max T T'`. -/
-theorem ae_coprod_apply_eq_zero_of_max_lt {U U' : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
-    [NormedAddCommGroup U'] [NormedSpace ℝ U'] {ι : U →L[ℝ] Lp W p stripMeasure}
-    {ι' : U' →L[ℝ] Lp W p stripMeasure} {T T' : ℝ}
-    (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, T < z.1 → ι σ z = 0)
-    (hι' : ∀ σ, ∀ᵐ z ∂stripMeasure, T' < z.1 → ι' σ z = 0) (σ : U × U') :
-    ∀ᵐ z ∂stripMeasure, max T T' < z.1 → ι.coprod ι' σ z = 0 := by
+/-- If the sections `ι σ` vanish where a coordinate `f` exceeds `T` and the sections `ι' σ'` where
+it exceeds `T'`, then the sums `(ι + ι') (σ, σ') = ι σ + ι' σ'` vanish where `f > max T T'`. Over
+the strip, `f` is the coordinate `s`; at an end of a surface it is the cylindrical coordinate. -/
+theorem ae_coprod_apply_eq_zero_of_max_lt {α U U' : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup U] [NormedSpace ℝ U] [NormedAddCommGroup U'] [NormedSpace ℝ U']
+    {ι : U →L[ℝ] Lp W p μ} {ι' : U' →L[ℝ] Lp W p μ} {f : α → ℝ} {T T' : ℝ}
+    (hι : ∀ σ, ∀ᵐ z ∂μ, T < f z → ι σ z = 0)
+    (hι' : ∀ σ, ∀ᵐ z ∂μ, T' < f z → ι' σ z = 0) (σ : U × U') :
+    ∀ᵐ z ∂μ, max T T' < f z → ι.coprod ι' σ z = 0 := by
   filter_upwards [hι σ.1, hι' σ.2, Lp.coeFn_add (ι σ.1) (ι' σ.2)] with z h h' hadd hz
   rw [ContinuousLinearMap.coprod_apply, hadd, Pi.add_apply, h ((le_max_left T T').trans_lt hz),
     h' ((le_max_right T T').trans_lt hz), add_zero]
