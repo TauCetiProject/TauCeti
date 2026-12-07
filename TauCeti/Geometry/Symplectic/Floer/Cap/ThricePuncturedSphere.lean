@@ -171,23 +171,49 @@ private theorem continuous_inputEndMap (hu : ContinuousOn u thricePuncturedSpher
     endChart_mem_thricePuncturedSphereReal
       (by rw [Puncture.endSign_eq_one hq, one_mul]; exact le_max_right _ _)
 
+omit [TopologicalSpace X] in
+/-- The half-cylinder of an input end is a cylinder of loops. -/
+private theorem inputEndMap_mk_zero (u : ℝ × ℝ → X) (q : Puncture) (s : ℝ) :
+    inputEndMap u q (s, 0) = inputEndMap u q (s, 1) := by
+  simpa [inputEndMap] using congrArg u (endChart_add_one q (max (-s) 0) 0).symm
+
+/-- The loops of the half-cylinders of an input end of a family of maps `v z` converge, as
+`s → +∞` and along a filter `l` of members, to the limit of their loops at height `0`, where the
+half-cylinders are constant. -/
+private theorem tendsto_inputEndMap_atTop_family {Z : Type*} {l : Filter Z}
+    {v : Z → ℝ × ℝ → X} {q : Puncture} {t : ℝ} {a : X}
+    (h : Tendsto (fun z : Z × ℝ ↦ v z.1 (endChart q (0, z.2))) (l ×ˢ 𝓝 t) (𝓝 a)) :
+    Tendsto (fun z : Z × ℝ × ℝ ↦ inputEndMap (v z.1) q z.2) (l ×ˢ (atTop ×ˢ 𝓝 t)) (𝓝 a) := by
+  refine (h.comp (tendsto_fst.prodMk (tendsto_snd.comp tendsto_snd))).congr' ?_
+  filter_upwards [((eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 t)).prod_inr l] with z hz
+  simp [inputEndMap, hz]
+
 /-- The loops of the half-cylinder of an input end converge to the loop of `u` at height `0` as
 `s → +∞`, where the half-cylinder is constant. -/
 private theorem tendsto_inputEndMap_atTop (hu : ContinuousOn u thricePuncturedSphereReal)
     {q : Puncture} (hq : q ≠ .inf) (t : I) :
-    Tendsto (inputEndMap u q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (pairOfPantsInputLoop hu hq t)) := by
-  refine (((continuous_apply_endChart_mk_zero hu hq).tendsto (t : ℝ)).comp tendsto_snd).congr' ?_
-  filter_upwards [(eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 (t : ℝ))] with z hz
-  simp [inputEndMap, hz]
+    Tendsto (inputEndMap u q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (pairOfPantsInputLoop hu hq t)) :=
+  (tendsto_inputEndMap_atTop_family (l := (⊤ : Filter Unit)) (v := fun _ ↦ u)
+    (((continuous_apply_endChart_mk_zero hu hq).tendsto (t : ℝ)).comp tendsto_snd)).comp
+      ((tendsto_top (f := fun _ : ℝ × ℝ ↦ ())).prodMk tendsto_id)
+
+/-- The loops of the half-cylinders of an input end of a family of maps `v z` converge, as
+`s → -∞` and along a filter `l` of members, to the limit of their loops along the end. -/
+private theorem tendsto_inputEndMap_atBot_family {Z : Type*} {l : Filter Z}
+    {v : Z → ℝ × ℝ → X} {q : Puncture} {t : ℝ} {a : X}
+    (h : Tendsto (fun z : Z × ℝ × ℝ ↦ v z.1 (endChart q z.2)) (l ×ˢ (atTop ×ˢ 𝓝 t)) (𝓝 a)) :
+    Tendsto (fun z : Z × ℝ × ℝ ↦ inputEndMap (v z.1) q z.2) (l ×ˢ (atBot ×ˢ 𝓝 t)) (𝓝 a) := by
+  refine (h.comp (tendsto_id.prodMap (tendsto_neg_atBot_atTop.prodMap tendsto_id))).congr' ?_
+  filter_upwards [((eventually_le_atBot (0 : ℝ)).prod_inl (𝓝 t)).prod_inr l] with z hz
+  simp [inputEndMap, Prod.map, max_eq_left (neg_nonneg.2 hz)]
 
 /-- The loops of the half-cylinder of an input end converge to the asymptotic loop as
 `s → -∞`. -/
 private theorem tendsto_inputEndMap_atBot {q : Puncture} {y : X} {γ : Path y y}
     (hγ : ∀ t : I, Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) (t : I) :
-    Tendsto (inputEndMap u q) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) := by
-  refine ((hγ t).comp (tendsto_neg_atBot_atTop.prodMap tendsto_id)).congr' ?_
-  filter_upwards [(eventually_le_atBot (0 : ℝ)).prod_inl (𝓝 (t : ℝ))] with z hz
-  simp [inputEndMap, Prod.map, max_eq_left (neg_nonneg.2 hz)]
+    Tendsto (inputEndMap u q) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
+  (tendsto_inputEndMap_atBot_family (l := (⊤ : Filter Unit)) (v := fun _ ↦ u)
+    ((hγ t).comp tendsto_snd)).comp ((tendsto_top (f := fun _ : ℝ × ℝ ↦ ())).prodMk tendsto_id)
 
 /-- **An input end as a free homotopy of loops.** For a map `u` continuous on the pair of pants
 whose loops `t ↦ u(φ_q(s, t))` along the input end `q` converge to the loop `γ` as `s → +∞`,
@@ -199,8 +225,7 @@ def pairOfPantsInputHomotopy (hu : ContinuousOn u thricePuncturedSphereReal) {q 
     (hγ : ∀ t : I, Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
     HomotopyWith γ.toContinuousMap (pairOfPantsInputLoop hu hq).toContinuousMap
       fun g ↦ g 0 = g 1 :=
-  asymptoticLoopHomotopy (continuous_inputEndMap hu hq)
-    (fun s ↦ by simpa [inputEndMap] using congrArg u (endChart_add_one q (max (-s) 0) 0).symm)
+  asymptoticLoopHomotopy (continuous_inputEndMap hu hq) (inputEndMap_mk_zero u q)
     (tendsto_inputEndMap_atBot hγ) (tendsto_inputEndMap_atTop hu hq)
 
 /-- At a time `r ∈ (0, 1)`, the loop of the input homotopy is the loop of `u` along the input end
@@ -226,6 +251,18 @@ private theorem apply_pairOfPantsCoreChart_mk_zero (hu : ContinuousOn u thricePu
   exact loopwiseTrans_eq_collaredTrans (pairOfPantsInputLoop_apply hu _)
     (pairOfPantsInputLoop_apply hu _) t
 
+/-- The loops of a family of maps `v z` along the output sweep converge, as `s → -∞` and along a
+filter `l` of members, to the limit of their loops along the core chart at `s = 0`. -/
+private theorem tendsto_apply_pairOfPantsOutputSweep_atBot_family {Z : Type*} {l : Filter Z}
+    {v : Z → ℝ × ℝ → X} {t : ℝ} {a : X}
+    (h : Tendsto (fun z : Z × ℝ ↦ v z.1 (pairOfPantsCoreChart (0, z.2))) (l ×ˢ 𝓝 t) (𝓝 a)) :
+    Tendsto (fun z : Z × ℝ × ℝ ↦ v z.1 (pairOfPantsOutputSweep z.2)) (l ×ˢ (atBot ×ˢ 𝓝 t))
+      (𝓝 a) := by
+  refine (h.comp (tendsto_fst.prodMk (tendsto_snd.comp tendsto_snd))).congr' ?_
+  filter_upwards [((eventually_le_atBot (0 : ℝ)).prod_inl (𝓝 t)).prod_inr l] with z hz
+  simp [pairOfPantsOutputSweep_mk_of_le_one (hz.trans zero_le_one),
+    pairOfPantsCoreChart_mk_of_nonpos hz]
+
 /-- The loops of `u` along the output sweep start, as `s → -∞`, at the collared concatenation of
 the input loops of `u`. -/
 theorem tendsto_pairOfPantsOutputSweep_atBot (hu : ContinuousOn u thricePuncturedSphereReal)
@@ -237,24 +274,37 @@ theorem tendsto_pairOfPantsOutputSweep_atBot (hu : ContinuousOn u thricePuncture
     hu.comp_continuous ((contDiff_pairOfPantsCoreChart (n := 0)).continuous.comp (by fun_prop))
       fun _ ↦ pairOfPantsCoreChart_mem_thricePuncturedSphereReal _
   rw [← apply_pairOfPantsCoreChart_mk_zero hu t]
-  refine ((hc.tendsto (t : ℝ)).comp tendsto_snd).congr' ?_
-  filter_upwards [(eventually_le_atBot (0 : ℝ)).prod_inl (𝓝 (t : ℝ))] with ⟨s, t'⟩ hs
-  dsimp only at hs
-  simp only [Function.comp_apply, pairOfPantsOutputSweep_mk_of_le_one (hs.trans zero_le_one),
-    pairOfPantsCoreChart_mk_of_nonpos hs]
+  exact (tendsto_apply_pairOfPantsOutputSweep_atBot_family (l := (⊤ : Filter Unit))
+    (v := fun _ ↦ u) ((hc.tendsto (t : ℝ)).comp tendsto_snd)).comp
+      ((tendsto_top (f := fun _ : ℝ × ℝ ↦ ())).prodMk tendsto_id)
+
+/-- The loops of a family of maps `v z` along the output sweep converge, as `s → +∞` and along a
+filter `l` of members, to the limit of their loops along the output end. -/
+private theorem tendsto_apply_pairOfPantsOutputSweep_atTop_family {Z : Type*} {l : Filter Z}
+    {v : Z → ℝ × ℝ → X} {t : ℝ} {a : X}
+    (h : Tendsto (fun z : Z × ℝ × ℝ ↦ v z.1 (endChart .inf z.2)) (l ×ˢ (atBot ×ˢ 𝓝 t)) (𝓝 a)) :
+    Tendsto (fun z : Z × ℝ × ℝ ↦ v z.1 (pairOfPantsOutputSweep z.2)) (l ×ˢ (atTop ×ˢ 𝓝 t))
+      (𝓝 a) := by
+  have h₂ : Tendsto (fun s : ℝ ↦ 2 - s) atTop atBot :=
+    (tendsto_atBot_add_const_left atTop 2 tendsto_neg_atTop_atBot).congr fun s ↦
+      (sub_eq_add_neg 2 s).symm
+  refine (h.comp (tendsto_id.prodMap (h₂.prodMap tendsto_id))).congr' ?_
+  filter_upwards [((eventually_gt_atTop (2 : ℝ)).prod_inl (𝓝 t)).prod_inr l] with z hz
+  simp [Prod.map, pairOfPantsOutputSweep_mk_of_two_lt hz]
 
 /-- The loops of `u` along the output sweep converge, as `s → +∞`, to the asymptotic loop of the
 output end. -/
 private theorem tendsto_pairOfPantsOutputSweep_atTop {y : X} {γ : Path y y}
     (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) (t : I) :
-    Tendsto (u ∘ pairOfPantsOutputSweep) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) := by
-  have h₂ : Tendsto (fun s : ℝ ↦ 2 - s) atTop atBot :=
-    (tendsto_atBot_add_const_left atTop 2 tendsto_neg_atTop_atBot).congr fun s ↦
-      (sub_eq_add_neg 2 s).symm
-  refine ((hγ t).comp (h₂.prodMap tendsto_id)).congr' ?_
-  filter_upwards [(eventually_gt_atTop (2 : ℝ)).prod_inl (𝓝 (t : ℝ))] with ⟨s, t'⟩ hs
-  dsimp only at hs
-  simp [pairOfPantsOutputSweep_mk_of_two_lt hs]
+    Tendsto (u ∘ pairOfPantsOutputSweep) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
+  (tendsto_apply_pairOfPantsOutputSweep_atTop_family (l := (⊤ : Filter Unit)) (v := fun _ ↦ u)
+    ((hγ t).comp tendsto_snd)).comp ((tendsto_top (f := fun _ : ℝ × ℝ ↦ ())).prodMk tendsto_id)
+
+omit [TopologicalSpace X] in
+/-- The loops of `u` along the output sweep form a cylinder of loops. -/
+private theorem apply_pairOfPantsOutputSweep_mk_zero (u : ℝ × ℝ → X) (s : ℝ) :
+    (u ∘ pairOfPantsOutputSweep) (s, 0) = (u ∘ pairOfPantsOutputSweep) (s, 1) :=
+  congrArg u (by simpa using (pairOfPantsOutputSweep_apply_add_one s 0).symm)
 
 /-- **The core and the output end as a free homotopy of loops.** For a map `u` continuous on the
 pair of pants whose loops `t ↦ u(φ_∞(s, t))` along the output end converge to the loop `γ` as
@@ -270,8 +320,7 @@ def pairOfPantsOutputHomotopy (hu : ContinuousOn u thricePuncturedSphereReal) {y
       fun g ↦ g 0 = g 1 :=
   asymptoticLoopHomotopy (hu.comp_continuous continuous_pairOfPantsOutputSweep
       pairOfPantsOutputSweep_mem_thricePuncturedSphereReal)
-    (fun s ↦ congrArg u (by simpa using (pairOfPantsOutputSweep_apply_add_one s 0).symm))
-    (tendsto_pairOfPantsOutputSweep_atBot hu)
+    (apply_pairOfPantsOutputSweep_mk_zero u) (tendsto_pairOfPantsOutputSweep_atBot hu)
     (tendsto_pairOfPantsOutputSweep_atTop hγ)
 
 /-- At a time `r ∈ (0, 1)`, the loop of the output homotopy is the loop of `u` at the height
@@ -395,9 +444,7 @@ theorem continuous_pairOfPantsInputHomotopy_family
   have hloop₀ := continuous_apply_endChart_mk_zero_family hU hq
   refine continuous_asymptoticLoopHomotopy_family (w := fun μ ↦ inputEndMap (u μ) q)
     (γ₀ := fun _ ↦ γ) (γ₁ := fun μ ↦ pairOfPantsInputLoop (hu μ) hq)
-    (fun μ ↦ continuous_inputEndMap (hu μ) hq)
-    (fun μ s ↦ by
-      simpa [inputEndMap] using congrArg (u μ) (endChart_add_one q (max (-s) 0) 0).symm)
+    (fun μ ↦ continuous_inputEndMap (hu μ) hq) (fun μ ↦ inputEndMap_mk_zero (u μ) q)
     (fun μ ↦ tendsto_inputEndMap_atBot (hγ μ)) (fun μ ↦ tendsto_inputEndMap_atTop (hu μ) hq)
     (continuous_comp_of_continuousOn hU continuous_fst
       ((contDiff_endChart q 0).continuous.comp (by fun_prop)) fun z ↦
@@ -405,19 +452,9 @@ theorem continuous_pairOfPantsInputHomotopy_family
           (by rw [Puncture.endSign_eq_one hq, one_mul]; exact le_max_right _ _))
     (γ.continuous.comp continuous_snd)
     (hloop₀.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)))
-    (fun μ t ↦ ?_) (fun μ t ↦ ?_)
-  · -- As `s → -∞`, the half-cylinder runs out along the end, where the loops converge to `γ`.
-    refine ((Hγ μ t).comp (tendsto_id.prodMap
-      (tendsto_neg_atBot_atTop.prodMap tendsto_id))).congr' ?_
-    filter_upwards [((eventually_le_atBot (0 : ℝ)).prod_inl (𝓝 (t : ℝ))).prod_inr (𝓝 μ)]
-      with z hz
-    simp [inputEndMap, Prod.map, max_eq_left (neg_nonneg.2 hz)]
-  · -- As `s → +∞`, the half-cylinder is the loop at height `0`.
-    refine ((hloop₀.tendsto (μ, (t : ℝ))).comp
-      (tendsto_fst.prodMk_nhds (tendsto_snd.comp tendsto_snd))).congr' ?_
-    filter_upwards [((eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 (t : ℝ))).prod_inr (𝓝 μ)]
-      with z hz
-    simp [inputEndMap, hz]
+    (fun μ t ↦ tendsto_inputEndMap_atBot_family (Hγ μ t))
+    (fun μ t ↦ tendsto_inputEndMap_atTop_family
+      ((hloop₀.tendsto (μ, (t : ℝ))).mono_left nhds_prod_eq.ge))
 
 /-- **The core and output end of a continuous family of maps** of the pair of pants, whose loops
 along the output end converge to the same loop `γ` locally uniformly in the member, trace a
@@ -438,7 +475,7 @@ theorem continuous_pairOfPantsOutputHomotopy_family
       (pairOfPantsInputLoop (hu μ) (q := .one) (by decide))) (γ₁ := fun _ ↦ γ)
     (fun μ ↦ (hu μ).comp_continuous continuous_pairOfPantsOutputSweep
       pairOfPantsOutputSweep_mem_thricePuncturedSphereReal)
-    (fun μ s ↦ congrArg (u μ) (by simpa using (pairOfPantsOutputSweep_apply_add_one s 0).symm))
+    (fun μ ↦ apply_pairOfPantsOutputSweep_mk_zero (u μ))
     (fun μ ↦ tendsto_pairOfPantsOutputSweep_atBot (hu μ))
     (fun μ ↦ tendsto_pairOfPantsOutputSweep_atTop (hγ μ))
     (continuous_comp_of_continuousOn hU continuous_fst
@@ -446,23 +483,12 @@ theorem continuous_pairOfPantsOutputHomotopy_family
       fun z ↦ pairOfPantsOutputSweep_mem_thricePuncturedSphereReal z.2)
     ((hcore.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).congr
       fun z ↦ apply_pairOfPantsCoreChart_mk_zero (hu z.1) z.2)
-    (γ.continuous.comp continuous_snd) (fun μ t ↦ ?_) (fun μ t ↦ ?_)
-  · -- As `s → -∞`, the output sweep runs along the core chart at `s = 0`.
-    rw [← apply_pairOfPantsCoreChart_mk_zero (hu μ) t]
-    refine ((hcore.tendsto (μ, (t : ℝ))).comp
-      (tendsto_fst.prodMk_nhds (tendsto_snd.comp tendsto_snd))).congr' ?_
-    filter_upwards [((eventually_le_atBot (0 : ℝ)).prod_inl (𝓝 (t : ℝ))).prod_inr (𝓝 μ)]
-      with z hz
-    simp [pairOfPantsOutputSweep_mk_of_le_one (hz.trans zero_le_one),
-      pairOfPantsCoreChart_mk_of_nonpos hz]
-  · -- As `s → +∞`, the output sweep runs out along the output end.
-    have h₂ : Tendsto (fun s : ℝ ↦ 2 - s) atTop atBot :=
-      (tendsto_atBot_add_const_left atTop 2 tendsto_neg_atTop_atBot).congr fun s ↦
-        (sub_eq_add_neg 2 s).symm
-    refine ((Hγ μ t).comp (tendsto_id.prodMap (h₂.prodMap tendsto_id))).congr' ?_
-    filter_upwards [((eventually_gt_atTop (2 : ℝ)).prod_inl (𝓝 (t : ℝ))).prod_inr (𝓝 μ)]
-      with z hz
-    simp [Prod.map, pairOfPantsOutputSweep_mk_of_two_lt hz]
+    (γ.continuous.comp continuous_snd) (fun μ t ↦ ?_)
+    (fun μ t ↦ tendsto_apply_pairOfPantsOutputSweep_atTop_family (Hγ μ t))
+  -- As `s → -∞`, the output sweep runs along the core chart at `s = 0`.
+  rw [← apply_pairOfPantsCoreChart_mk_zero (hu μ) t]
+  exact tendsto_apply_pairOfPantsOutputSweep_atBot_family
+    ((hcore.tendsto (μ, (t : ℝ))).mono_left nhds_prod_eq.ge)
 
 end Family
 

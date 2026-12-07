@@ -478,40 +478,6 @@ theorem transportAlong_fromPath_mk {x : X} {γ₀ : Ω X x}
   exact Category.assoc _ _ _
 
 
-/-- **Transport is constant along a continuous family of free homotopies of loops.** Let `F μ`,
-for `μ ∈ [0, 1]`, be free homotopies of loops from loops `γ₀ μ` at `x μ` to one loop `γ₁`, and
-`d μ` paths of loops from `γ₀ μ` to the constant loop, both continuous jointly in `μ` and their
-own variables. Then transporting the raw cap of `d 0` along `F 0` gives the same raw cap of `γ₁`
-as transporting that of `d 1` along `F 1`. -/
-theorem transportAlong_fromPath_mk_eq_of_continuous {x : I → X} {γ₀ : ∀ μ, Ω X (x μ)}
-    (d : ∀ μ, Path (γ₀ μ) (Path.refl (x μ)))
-    (hd : Continuous fun q : I × I × I ↦ d q.1 q.2.1 q.2.2)
-    (F : ∀ μ, HomotopyWith (γ₀ μ).toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1)
-    (hF : Continuous fun q : I × I × I ↦ F q.1 q.2) :
-    transportAlong (F 0) (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d 0))) =
-      transportAlong (F 1) (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d 1))) := by
-  rw [transportAlong_fromPath_mk, transportAlong_fromPath_mk]
-  congr 1
-  -- the paths of loops after the reparametrization have fixed ends and vary continuously
-  have hp := HomotopyWith.basepointPath_continuous_family F hF
-  have hQ := Path.trans_continuous_family _
-    (Path.symm_continuous_family _ (HomotopyWith.conjLoopPath_continuous_family F hF)) _
-    (Path.trans_continuous_family _ (Path.map_conjLoop_continuous_family _ hp d hd)
-      (fun μ ↦ (F μ).basepointPath.conjLoopContraction)
-      (Path.continuous_uncurry_iff.1 (Path.conjLoopContraction_continuous_family _ hp)))
-  exact congrArg _ (Path.Homotopic.Quotient.eq.2 (Path.homotopic_of_continuous_square _ hQ
-    (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ Path.source _) (fun _ ↦ Path.target _)))
-
-/-- **Transport of a fixed cap is constant along a continuous family of free homotopies of
-loops** from a fixed loop `γ₀` to a fixed loop `γ₁`. -/
-theorem transportAlong_eq_of_continuous {x : X} {γ₀ : Ω X x}
-    (F : I → HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1)
-    (hF : Continuous fun q : I × I × I ↦ F q.1 q.2) (D : RawCap γ₀) :
-    transportAlong (F 0) D = transportAlong (F 1) D := by
-  induction D using Path.Homotopic.Quotient.ind with | mk d =>
-  exact transportAlong_fromPath_mk_eq_of_continuous (x := fun _ ↦ x) (fun _ ↦ d)
-    ((Path.continuous_uncurry_iff.2 d.continuous).comp continuous_snd) F hF
-
 /-- **Transport along a continuous family of free homotopies of loops, as paths of loops.** Let
 `F μ`, for `μ` in a topological space `Λ`, be free homotopies of loops from loops `γ₀ μ` to loops
 `γ₁ μ`, at moving base points `x μ` and `y μ`, continuous jointly in `μ` and their own variables,
@@ -567,6 +533,35 @@ theorem exists_continuous_transportAlong_fromPath_mk {Λ : Type*} [TopologicalSp
           (F μ).basepointPath.conjLoopContraction)) h₆
   · rw [transportAlong_fromPath_mk, FundamentalGroupoid.comp_eq,
       ← Path.Homotopic.Quotient.mk_trans]
+
+/-- **Transport is constant along a continuous family of free homotopies of loops.** Let `F μ`,
+for `μ ∈ [0, 1]`, be free homotopies of loops from loops `γ₀ μ` at `x μ` to one loop `γ₁`, and
+`d μ` paths of loops from `γ₀ μ` to the constant loop, both continuous jointly in `μ` and their
+own variables. Then transporting the raw cap of `d 0` along `F 0` gives the same raw cap of `γ₁`
+as transporting that of `d 1` along `F 1`. -/
+theorem transportAlong_fromPath_mk_eq_of_continuous {x : I → X} {γ₀ : ∀ μ, Ω X (x μ)}
+    (d : ∀ μ, Path (γ₀ μ) (Path.refl (x μ)))
+    (hd : Continuous fun q : I × I × I ↦ d q.1 q.2.1 q.2.2)
+    (F : ∀ μ, HomotopyWith (γ₀ μ).toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1)
+    (hF : Continuous fun q : I × I × I ↦ F q.1 q.2) :
+    transportAlong (F 0) (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d 0))) =
+      transportAlong (F 1) (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d 1))) := by
+  -- the transported caps are classes of paths of loops with fixed ends varying continuously
+  obtain ⟨e, he, hE⟩ := exists_continuous_transportAlong_fromPath_mk d hd F hF
+  rw [hE 0, hE 1]
+  exact congrArg _ (Path.Homotopic.Quotient.eq.2 (Path.homotopic_of_continuous_square _
+    (Path.continuous_uncurry_iff.1 he) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ Path.source _)
+    (fun _ ↦ Path.target _)))
+
+/-- **Transport of a fixed cap is constant along a continuous family of free homotopies of
+loops** from a fixed loop `γ₀` to a fixed loop `γ₁`. -/
+theorem transportAlong_eq_of_continuous {x : X} {γ₀ : Ω X x}
+    (F : I → HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1)
+    (hF : Continuous fun q : I × I × I ↦ F q.1 q.2) (D : RawCap γ₀) :
+    transportAlong (F 0) D = transportAlong (F 1) D := by
+  induction D using Path.Homotopic.Quotient.ind with | mk d =>
+  exact transportAlong_fromPath_mk_eq_of_continuous (x := fun _ ↦ x) (fun _ ↦ d)
+    ((Path.continuous_uncurry_iff.2 d.continuous).comp continuous_snd) F hF
 
 /-- **Transport does not see a reparametrization of time.** Reparametrizing the time of a free
 homotopy of loops `F` by a continuous `r : I → I` fixing `0` and `1` does not change transport of
