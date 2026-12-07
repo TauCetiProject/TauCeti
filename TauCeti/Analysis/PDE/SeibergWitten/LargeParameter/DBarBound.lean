@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Manifold
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Taubes's `L²` bound on `∂bar_a α` for solutions of the large-parameter equations
@@ -245,7 +246,7 @@ theorem sqrt_integral_norm_sq_le_of_unitSectionConnection {C : ℝ}
     he₀ he₂ hJ₀ hu hu₁ hcan hτJ hu₀ hDu hb hf hg hPσ hL hDbar hC hr hCr
   have hβ0 : 0 ≤ r / 16 * ∫ y, ‖σ y - P y (σ y)‖ ^ 2 ∂riemannianVolume I M :=
     mul_nonneg (by positivity) (integral_nonneg fun y ↦ by positivity)
-  refine sqrt_le_div_sqrt_mul_add_sqrt hr (by positivity)
+  refine Real.sqrt_le_div_sqrt_mul_add_sqrt hr (by positivity)
     (integral_nonneg fun y ↦ innerCovariantDerivative_self_nonneg _ _ y)
     (mul_nonneg zero_le_two riemannianTotalVolume_nonneg) ?_
   rw [mul_pow, mul_pow, Real.sq_sqrt zero_le_two]
