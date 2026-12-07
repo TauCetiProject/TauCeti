@@ -18,6 +18,7 @@ public import TauCeti.CategoryTheory.MorphismProperty.Colimits
 
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Subobject
 import TauCeti.Algebra.Homology.ShortComplex.LeftHomology
+import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 
 /-!
 # Stability of monomorphic quasi-isomorphisms
@@ -42,7 +43,7 @@ homology sequences of the cokernel sequences.
 
 A map of nonnegative cochain complexes that induces isomorphisms in degree-zero cohomology
 before and after an additive functor transports the property that the functor preserves the
-kernel of the first differential
+kernel of the differential from degree zero to degree one
 (`CochainComplex.isIso_kernelComparison_d_zero_one_of_quasiIsoAt_zero`).
 
 ## References
@@ -173,44 +174,33 @@ end HomologicalComplex
 namespace CochainComplex
 
 /-- A chain map inducing isomorphisms in degree-zero cohomology before and after applying an
-additive functor transports preservation of the kernel of the first differential between
-nonnegative cochain complexes. -/
+additive functor transports preservation of the kernel of the differential from degree zero to
+degree one between nonnegative cochain complexes. -/
 lemma isIso_kernelComparison_d_zero_one_of_quasiIsoAt_zero {C D : Type*} [Category C] [Abelian C]
     [Category D] [Abelian D] (F : C ⥤ D) [F.Additive]
     {K L : CochainComplex C ℤ} (f : K ⟶ L) [QuasiIsoAt f 0]
     [QuasiIsoAt ((F.mapHomologicalComplex (.up ℤ)).map f) 0]
     [K.IsStrictlyGE 0] [L.IsStrictlyGE 0] [IsIso (kernelComparison (K.d 0 1) F)] :
     IsIso (kernelComparison (L.d 0 1) F) := by
-  have hK : (K.sc' (-1) 0 1).f = 0 :=
-    (K.isZero_of_isStrictlyGE 0 (-1) (by simp)).eq_of_src _ _
-  have hL : (L.sc' (-1) 0 1).f = 0 :=
-    (L.isZero_of_isStrictlyGE 0 (-1) (by simp)).eq_of_src _ _
-  have h₁ : ShortComplex.QuasiIso ((HomologicalComplex.shortComplexFunctor' C (.up ℤ)
-      (-1) 0 1).map f) :=
-    (quasiIsoAt_iff' f (-1) 0 1 (by simp) (by simp)).1 inferInstance
-  have hk := ShortComplex.isIso_kernel_map_of_quasiIso_of_f_eq_zero
-    ((HomologicalComplex.shortComplexFunctor' C (.up ℤ) (-1) 0 1).map f) hK hL
-  have h₂ : ShortComplex.QuasiIso ((HomologicalComplex.shortComplexFunctor' D (.up ℤ)
-      (-1) 0 1).map ((F.mapHomologicalComplex (.up ℤ)).map f)) :=
-    (quasiIsoAt_iff' _ (-1) 0 1 (by simp) (by simp)).1 inferInstance
-  have hk' := ShortComplex.isIso_kernel_map_of_quasiIso_of_f_eq_zero
-      ((HomologicalComplex.shortComplexFunctor' D (.up ℤ) (-1) 0 1).map
-        ((F.mapHomologicalComplex (.up ℤ)).map f))
-      (show F.map (K.d (-1) 0) = 0 by rw [show K.d (-1) 0 = 0 from hK, F.map_zero])
-      (show F.map (L.d (-1) 0) = 0 by rw [show L.d (-1) 0 = 0 from hL, F.map_zero])
-  let i := kernel.map (K.d 0 1) (L.d 0 1) (f.f 0) (f.f 1) ((f.comm 0 1).symm)
-  let i' := kernel.map (F.map (K.d 0 1)) (F.map (L.d 0 1)) (F.map (f.f 0)) (F.map (f.f 1))
-    (by rw [← F.map_comp, (f.comm 0 1).symm, F.map_comp])
-  have : IsIso i := hk
-  have : IsIso i' := hk'
-  have h := kernelComparison_comp_kernel_map (K.d 0 1) F (L.d 0 1) (f.f 0) (f.f 1)
-    ((f.comm 0 1).symm)
-  -- Use the chosen names for the vertical maps in the square of kernel comparisons.
-  change kernelComparison (K.d 0 1) F ≫ i' = F.map i ≫ kernelComparison (L.d 0 1) F at h
-  have h' : kernelComparison (L.d 0 1) F =
-      F.map (inv i) ≫ kernelComparison (K.d 0 1) F ≫ i' := by
-    rw [h, ← F.map_comp_assoc, IsIso.inv_hom_id, F.map_id, Category.id_comp]
-  rw [h']
-  infer_instance
+  have hK : K.d (-1) 0 = 0 := (K.isZero_of_isStrictlyGE 0 (-1) (by simp)).eq_of_src _ _
+  have hL : L.d (-1) 0 = 0 := (L.isZero_of_isStrictlyGE 0 (-1) (by simp)).eq_of_src _ _
+  let Fₗ := F.mapHomologicalComplex (.up ℤ)
+  have hFK : (Fₗ.obj K).d (-1) 0 = 0 := by
+    rw [Functor.mapHomologicalComplex_obj_d, hK, F.map_zero]
+  have hFL : (Fₗ.obj L).d (-1) 0 = 0 := by
+    rw [Functor.mapHomologicalComplex_obj_d, hL, F.map_zero]
+  have := (quasiIsoAt_iff' f (-1) 0 1 (by simp) (by simp)).1 inferInstance
+  have := (quasiIsoAt_iff' (Fₗ.map f) (-1) 0 1 (by simp) (by simp)).1 inferInstance
+  -- In degrees `-1, 0, 1` the short complexes have zero first differential, so the
+  -- quasi-isomorphisms are isomorphisms on the kernels of the differentials out of degree zero.
+  have : IsIso (kernel.map (K.d 0 1) (L.d 0 1) (f.f 0) (f.f 1) (f.comm 0 1).symm) :=
+    ShortComplex.isIso_kernel_map_of_quasiIso_of_f_eq_zero
+      ((HomologicalComplex.shortComplexFunctor' C (.up ℤ) (-1) 0 1).map f) hK hL
+  have : IsIso (kernel.map (F.map (K.d 0 1)) (F.map (L.d 0 1)) (F.map (f.f 0)) (F.map (f.f 1))
+      (by rw [← F.map_comp, (f.comm 0 1).symm, F.map_comp])) :=
+    ShortComplex.isIso_kernel_map_of_quasiIso_of_f_eq_zero
+      ((HomologicalComplex.shortComplexFunctor' D (.up ℤ) (-1) 0 1).map (Fₗ.map f)) hFK hFL
+  exact isIso_kernelComparison_of_isIso_kernel_map F (K.d 0 1) (L.d 0 1) (f.f 0) (f.f 1)
+    (f.comm 0 1).symm
 
 end CochainComplex

@@ -48,8 +48,9 @@ The homology of `K` and of `S ⊗_R K` is identified with kernels modulo images 
 `HomologicalComplex.homologyExtendScalarsLinearEquiv`.
 
 For a cochain complex, the fibre-dimension hypothesis at degree zero also identifies the
-kernel of the first differential after arbitrary extension of scalars via the canonical
-kernel comparison (`HomologicalComplex.isIso_kernelComparison_d_zero_one_of_isLocallyConstant`).
+kernel of the differential from degree zero to degree one after arbitrary extension of scalars
+via the canonical kernel comparison
+(`HomologicalComplex.isIso_kernelComparison_d_zero_one_of_isLocallyConstant`).
 
 ## References
 
@@ -173,9 +174,9 @@ end HomologicalComplex
 
 namespace HomologicalComplex
 
-/-- The degree-zero Grauert hypothesis makes the first differential's kernel commute with
-extension of scalars. The comparison is the categorical map induced by the extended kernel
-inclusion. -/
+/-- The degree-zero Grauert hypothesis makes the kernel of the differential from degree zero to
+degree one commute with extension of scalars. The comparison is the categorical map induced by
+the extended kernel inclusion. -/
 lemma isIso_kernelComparison_d_zero_one_of_isLocallyConstant
     {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] [IsReduced R]
     (P : CochainComplex (ModuleCat.{u} R) ℤ)

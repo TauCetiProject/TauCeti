@@ -12,7 +12,6 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
@@ -20,22 +19,31 @@ import TauCeti.AlgebraicGeometry.LineBundle.Affine.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat
+import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 import TauCeti.RingTheory.LocalProperties.Fiber
-import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
 /-!
 # The seesaw principle over an affine base
 
-On a geometrically integral fibre universally closed over its field, a section of a trivial
-line bundle is either zero or a basis. For a family with a section, this detects whether a
-global section generates the line bundle once its restrictions to the fibres are trivial.
+Let `f : X ⟶ S` be universally closed with geometrically integral fibres, let `e` be a section of
+`f`, and let `L` be a line bundle on `X` that is trivial on every fibre of `f`. A global section
+of `L` that generates `L` along `e` generates `L` everywhere
+(`InvertibleSheaf.nonvanishingLocus_eq_top_of_section_of_fiberwise_trivial`).
+The input, imported from `TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus`, is that on an
+integral fibre universally closed over its residue field a section of a trivial line bundle is
+either zero or nowhere vanishing.
 
-Over a reduced Noetherian affine base, the canonical degree-zero Grauert comparison lifts a basis
-along the section to a global section. It therefore proves triviality for a fibrewise trivial
-line bundle with finite cohomology and a trivialization along the section. For a flat projective
-family this gives the seesaw equality: the class of a line bundle trivial on all geometric fibres
-is the pullback of its class along the section.
+Over an affine base `Spec R`, if the degree-zero base change maps of `L` to the residue fields
+are surjective, every section of `L` along `e` lifts to a global section
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.pullbackSections_surjective_of_fiberwise_trivial`).
+When `R` is reduced and Noetherian and `X ⟶ Spec R` is proper, flat and geometrically integral,
+the canonical degree-zero Grauert comparison gives this surjectivity for a line bundle with
+finite cohomology. Such a line bundle is trivial once it is trivial on every fibre and along `e`
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_of_fiberwise_trivial`). For a flat
+projective family with geometrically integral fibres this gives the seesaw equality
+(`TauCeti.AlgebraicGeometry.LineBundleClass.eq_pullback_of_geometrically_fiberwise_trivial`): the
+class of a line bundle trivial on all geometric fibres is the pullback of its class along `e`.
 
 ## References
 
@@ -46,77 +54,13 @@ public section
 
 open CategoryTheory Limits
 
-namespace TauCeti.AlgebraicGeometry.LineBundleClass
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 open _root_.AlgebraicGeometry
 
 universe u
 
 variable {X S : Scheme.{u}}
-
-/-- Triviality on all residue fibres implies triviality on every field-valued fibre. -/
-theorem pullback_eq_one_of_fiberwise_trivial
-    (c : LineBundleClass X) (f : X ⟶ S)
-    (hc : ∀ t, LineBundleClass.pullback (f.fiberι t) c = 1)
-    {K : Type u} [Field K] (b : Spec (.of K) ⟶ S) :
-    LineBundleClass.pullback (pullback.fst f b) c = 1 := by
-  let t := b (IsLocalRing.closedPoint K)
-  let k := Spec.map (S.descResidueField (Scheme.stalkClosedPointTo b))
-  have hk : k ≫ S.fromSpecResidueField t = b :=
-    Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K S b
-  let q : Limits.pullback f b ⟶ f.fiber t :=
-    pullback.lift (pullback.fst f b) (pullback.snd f b ≫ k) (by
-      rw [Category.assoc, hk, pullback.condition])
-  have hq : q ≫ f.fiberι t = pullback.fst f b := pullback.lift_fst _ _ _
-  rw [← hq, ← LineBundleClass.pullback_comp, hc t, LineBundleClass.pullback_one]
-
-/-- For a universally closed, quasi-separated morphism with geometrically integral fibres,
-triviality on the residue fibres is equivalent to triviality on all geometric fibres. -/
-theorem fiberwise_trivial_iff_geometrically_fiberwise_trivial
-    (c : LineBundleClass X) (f : X ⟶ S) [UniversallyClosed f]
-    [QuasiSeparated f] [GeometricallyIntegral f] :
-    (∀ t, pullback (f.fiberι t) c = 1) ↔
-      ∀ (K : Type u) [Field K] [IsAlgClosed K] (b : Spec (.of K) ⟶ S),
-        pullback (Limits.pullback.fst f b) c = 1 := by
-  refine ⟨fun hc _ _ _ b ↦ c.pullback_eq_one_of_fiberwise_trivial f hc b, fun hc t ↦ ?_⟩
-  let p := f.fiberToSpecResidueField t
-  let k := S.residueField t
-  let K := AlgebraicClosure k
-  let b : Spec (.of K) ⟶ Spec k := Spec.map (CommRingCat.ofHom (algebraMap k K))
-  let i := Limits.pullback.fst p b
-  let j := Limits.pullback.snd p b
-  have H : IsPullback i j p b := IsPullback.of_hasPullback p b
-  have : UniversallyClosed p :=
-    universallyClosed_snd f (S.fromSpecResidueField t)
-  have : QuasiSeparated p :=
-    inferInstanceAs (QuasiSeparated (Limits.pullback.snd f (S.fromSpecResidueField t)))
-  let e : Limits.pullback p b ⟶ Limits.pullback f (b ≫ S.fromSpecResidueField t) :=
-    Limits.pullback.lift (i ≫ f.fiberι t) j (by
-      rw [Category.assoc, f.fiber_fac, ← Category.assoc, H.w, Category.assoc])
-  have he : e ≫ Limits.pullback.fst f (b ≫ S.fromSpecResidueField t) = i ≫ f.fiberι t :=
-    Limits.pullback.lift_fst _ _ _
-  apply LineBundleClass.pullback_injective (k := k) (fX := p) H
-  rw [pullback_one, pullback_comp, ← he, ← pullback_comp, hc, pullback_one]
-
-end TauCeti.AlgebraicGeometry.LineBundleClass
-
-namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
-
-open _root_.AlgebraicGeometry
-
-variable {X S : Scheme.{u}}
-
-/-- A trivial line bundle on a geometrically integral scheme universally closed over a field has
-a one-dimensional space of global sections. -/
-theorem finrank_cohomology_zero_eq_one_of_mk_eq_one (L : InvertibleSheaf X)
-    (K : Type u) [Field K] [X.Over (Spec (.of K))]
-    [UniversallyClosed (X ↘ Spec (.of K))] [GeometricallyIntegral (X ↘ Spec (.of K))]
-    (hL : LineBundleClass.mk L = 1) : Module.finrank K (Scheme.Modules.Cohomology L.obj 0) = 1 := by
-  have h : LineBundleClass.mk L = LineBundleClass.mk (InvertibleSheaf.trivial X) := by
-    simpa only [LineBundleClass.mk_trivial] using hL
-  obtain ⟨i⟩ := LineBundleClass.mk_eq_mk_iff.mp h
-  rw [Scheme.Modules.finrank_cohomology_congr K i 0]
-  exact finrank_cohomology_zero_trivial_eq_one_of_geometricallyIntegral K
 
 /-- A global section of a fibrewise trivial line bundle over a universally closed, geometrically
 integral family generates the line bundle if it generates along a section of the family. -/
@@ -276,8 +220,8 @@ private theorem exists_nonzero_residueEvaluation (L : InvertibleSheaf X)
   let Y := Limits.pullback f t
   let i := pullback.fst f t
   let j : Spec (.of p.asIdeal.ResidueField) ⟶ Y :=
-    pullback.lift (t ≫ e) (𝟙 _) (by simp [f, Category.assoc, he])
-  have hj : j ≫ i = t ≫ e := pullback.lift_fst _ _ _
+    pullbackSection f t (t ≫ e) (by simp [f, Category.assoc, he])
+  have hj : j ≫ i = t ≫ e := pullbackSection_fst _ _ _ _
   obtain ⟨s, hs⟩ := exists_pullbackSections_comp_ne_zero_of_surjective_cohomologyBaseChange_zero
     (IsPullback.of_hasPullback f t) L j hL hBC
   refine ⟨s, fun hz ↦ hs ?_⟩

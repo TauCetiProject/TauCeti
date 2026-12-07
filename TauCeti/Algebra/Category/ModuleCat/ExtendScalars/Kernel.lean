@@ -56,17 +56,9 @@ lemma isIso_kernelComparison_extendScalars_of_projective_quotient
       dsimp only [eK', Iso.trans_hom]
       rw [Category.assoc, ModuleCat.kernelIsoKer_hom_ker_subtype, kernel.mapIso_hom]
       exact kernel.lift_ι _ _ _
-    have h'' : F.map (ModuleCat.kernelIsoKer d).inv ≫ F.map (kernel.ι d) =
-        F.map (ModuleCat.ofHom d.hom.ker.subtype) := by
-      rw [← F.map_comp, ModuleCat.kernelIsoKer_inv_kernel_ι]
-    rw [show c ≫ _ = eK.inv ≫ kernelComparison d F ≫
-      (eK'.hom ≫ ModuleCat.ofHom d'.hom.ker.subtype) by simp only [c, Category.assoc], h']
-    rw [kernelComparison_comp_ι_assoc]
-    -- Compute after the canonical comparison of the two tensor-product models.
-    change ((ModuleCat.extendScalarsAlgebraMapIso (S := S) (ModuleCat.of R d.hom.ker)).inv ≫
-      F.map (ModuleCat.kernelIsoKer d).inv) ≫ F.map (kernel.ι d) ≫ eM.hom = _
-    rw [Category.assoc, ← Category.assoc (F.map (ModuleCat.kernelIsoKer d).inv), h'',
-      ModuleCat.extendScalarsAlgebraMapIso_hom_naturality, Iso.inv_hom_id_assoc]
+    simp only [c, eK, eM, Category.assoc, h', kernelComparison_comp_ι_assoc, Iso.trans_inv,
+      Functor.mapIso_inv, ← F.map_comp_assoc, ModuleCat.kernelIsoKer_inv_kernel_ι]
+    rw [ModuleCat.extendScalarsAlgebraMapIso_hom_naturality, Iso.inv_hom_id_assoc]
   have hbij : Function.Bijective c.hom := by
     have happ (x) : (c.hom x).val = d.hom.ker.subtype.baseChange S x :=
       congrArg (fun f : ModuleCat.of S (S ⊗[R] d.hom.ker) ⟶ ModuleCat.of S (S ⊗[R] M) ↦ f.hom x) hc
