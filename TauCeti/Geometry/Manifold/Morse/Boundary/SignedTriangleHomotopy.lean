@@ -199,15 +199,9 @@ theorem signedMorseBoundary_comp_signedDegreeOneMap_add_eq_comp_sub_iff
   -- Between critical points of different indices there are no broken trajectories, and both
   -- continuation coefficients vanish.
   refine iff_of_true ?_ fun h ↦ absurd h hpr
-  have hT : morseTargetBrokenDegreeOneSet f₀ S hX₂ p r = ∅ :=
-    eq_empty_of_forall_notMem fun x hx ↦ hpr <| by
-      obtain ⟨h₁, h₂, -⟩ := (mem_morseTargetBrokenDegreeOneSet hX₂).1 hx
-      omega
-  have hS' : morseSourceBrokenDegreeOneSet f₂ S hX₀ p r = ∅ :=
-    eq_empty_of_forall_notMem fun x hx ↦ hpr <| by
-      obtain ⟨h₁, h₂, -⟩ := (mem_morseSourceBrokenDegreeOneSet hX₀).1 hx
-      omega
-  rw [hT, hS', finsum_mem_empty, finsum_mem_empty,
+  rw [morseTargetBrokenDegreeOneSet_eq_empty_of_morseIndex_ne hX₂ hpr,
+    morseSourceBrokenDegreeOneSet_eq_empty_of_morseIndex_ne hX₀ hpr, finsum_mem_empty,
+    finsum_mem_empty,
     finsum_signedContinuationCoeff_mul_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₁ 𝔬₂ hpr,
     signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₂ hpr, add_zero, sub_zero]
 
