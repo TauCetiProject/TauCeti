@@ -54,8 +54,9 @@ supported flux.
   supported function:
   `TauCeti.exists_contDiff_hasCompactSupport_isHamiltonianVectorField_eulerianField_sub_prod_real`.
 * **The correction.** With `A(t) = ∫₀ᵗ a`, let `ψ_t` be the flow of `Y` for time `A(t)`. The
-  corrected isotopy `ψ_t⁻¹ ∘ φ_t` has compactly supported Hamiltonians at every time, so it ends in
-  `Ham_c` (`TauCeti.Diffeotopy.final_mem_compactHamiltonianGroup_of_forall_hasCompactSupport`).
+  corrected isotopy `ψ_t⁻¹ ∘ φ_t` has compactly supported Hamiltonians at every time, hence one
+  Hamiltonian vanishing outside a compact set
+  (`TauCeti.Diffeotopy.exists_hasHamiltonian_of_forall_hasCompactSupport`).
 * **The total time vanishes.** For the same reason the compactly supported flux of the corrected
   isotopy vanishes (`TauCeti.Diffeotopy.compactFlux_eq_zero_of_forall_hasCompactSupport`). It is
   the flux of `φ`, which is zero, minus the flux `A(1) [α]` of `ψ`. Hence `A(1) = 0`, so `ψ₁` is
@@ -72,7 +73,8 @@ symplectic isotopy has zero compactly supported flux exactly when, for some comp
 homotopic relative to both time ends, through diffeomorphisms preserving `σ` and equal to the
 identity outside `L`, to an isotopy with a Hamiltonian vanishing outside `L`
 (`TauCeti.Diffeotopy.compactFlux_eq_zero_iff_exists_hasHamiltonian_homotopicWith_prod_real`).
-Its endpoint form is the kernel theorem above.
+Its endpoint form, through `TauCeti.Diffeotopy.HomotopicWith.final_mem_compactHamiltonianGroup`,
+is the kernel theorem above.
 
 ## Main results
 
@@ -442,11 +444,11 @@ private theorem exists_hasHamiltonian_homotopicWith_of_apply_eq
     hA₁ (s := (K ∪ L ∪ L')ᶜ) fun x hx ↦ hYL x fun h ↦ hx (.inl (.inr h))
   refine ⟨K ∪ L ∪ L', _, F, (hK.union hL).union hL', subset_union_left.trans subset_union_left,
     hF, fun x hx t ↦ hFL' x (fun h ↦ hx (.inr h)) t,
-    hΨrefl.homotopicWith_trans_symm (mem_sliceSubgroup.2 fun t ↦ ⟨?_, ?_⟩)⟩
-  · exact timeSlice_trans_mem_diffeomorphStabilizer hΦσ
-      (timeSlice_symm_mem_diffeomorphStabilizer hΨσ) t
-  · exact mem_sliceSubgroup.1 (mem_sliceSubgroup_fixingSubgroup_iff.2 fun t ↦
-      (hCK t).mono (compl_subset_compl.2 subset_union_left)) t
+    hΨrefl.homotopicWith_trans_symm (mem_sliceSubgroup_inf.2 ⟨mem_sliceSubgroup.2 fun t ↦ ?_,
+      mem_sliceSubgroup_fixingSubgroup_iff.2 fun t ↦
+        (hCK t).mono (compl_subset_compl.2 subset_union_left)⟩)⟩
+  exact timeSlice_trans_mem_diffeomorphStabilizer hΦσ
+    (timeSlice_symm_mem_diffeomorphStabilizer hΨσ) t
 
 /-- **Compactly supported symplectic isotopies of a cylinder with zero compactly supported flux are
 homotopic with common support to compactly supported Hamiltonian isotopies.** Let `N` be a compact
@@ -485,8 +487,8 @@ theorem Diffeotopy.exists_hasHamiltonian_homotopicWith_prod_real_of_compactFlux_
   refine ⟨L, Ψ, F, hL, hF, hFL, HomotopicWith.trans ?_ hhom le_rfl⟩
   exact (reparam_homotopicWith
     (S := diffeomorphStabilizer σ.val ⊓ Diffeomorph.fixingSubgroup Lᶜ)
-    (mem_sliceSubgroup.2 fun t ↦ ⟨hΦ t, mem_sliceSubgroup.1 (mem_sliceSubgroup_fixingSubgroup_iff.2
-      fun t ↦ (hΦK t).mono (compl_subset_compl.2 hKL)) t⟩) hρ₀ hρ₁).symm
+    (mem_sliceSubgroup_inf.2 ⟨mem_sliceSubgroup.2 hΦ, mem_sliceSubgroup_fixingSubgroup_iff.2
+      fun t ↦ (hΦK t).mono (compl_subset_compl.2 hKL)⟩) hρ₀ hρ₁).symm
 
 /-- **The path-kernel theorem for the compactly supported flux of a cylinder.** Let `N` be a compact
 connected boundaryless finite-dimensional manifold and `σ` a symplectic form on `ℝ × N`. A

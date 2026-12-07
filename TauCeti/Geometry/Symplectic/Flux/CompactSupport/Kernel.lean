@@ -276,8 +276,8 @@ finite-dimensional manifold `M`, compact or not, with `H¹_c(M) = 0` and a close
 `φ_t` be a diffeotopy preserving `σ` at every time and equal to the identity outside a compact
 set. Then there are a compact set `L` and a diffeotopy `ψ_t` with a Hamiltonian, read along the
 motion, vanishing outside `L` at every time, such that `φ_t` is homotopic to `ψ_t` relative to both
-time ends through diffeomorphisms preserving `σ` and equal to the identity outside `L`. Here `ψ_t`
-is a reparametrization of `φ_t`. -/
+time ends through diffeomorphisms preserving `σ` and equal to the identity outside `L`. (The proof
+takes for `ψ_t` a reparametrization of `φ_t`.) -/
 theorem Diffeotopy.exists_hasHamiltonian_homotopicWith
     [Subsingleton (compactlySupportedDeRhamCohomology I M 1)] {σ : SmoothTwoForm I M}
     (hσ : σ.IsClosed) {Φ : Diffeotopy I ∞ M} {K : Set M} (hK : IsCompact K)
@@ -310,9 +310,9 @@ theorem Diffeotopy.exists_hasHamiltonian_homotopicWith
   refine ⟨K ∪ L, Φ.reparam ρ, F, hK.union hL, hF, fun x hx t ↦ hFL x (fun h ↦ hx (.inr h)) t,
     (Diffeotopy.reparam_homotopicWith
       (S := diffeomorphStabilizer σ ⊓ Diffeomorph.fixingSubgroup (K ∪ L)ᶜ)
-      (Diffeotopy.mem_sliceSubgroup.2 fun t ↦ ⟨hΦσ t, Diffeotopy.mem_sliceSubgroup.1
-        (Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.2 fun t ↦
-          (hΦK t).mono (compl_subset_compl.2 subset_union_left)) t⟩) hρ₀ hρ₁).symm⟩
+      (Diffeotopy.mem_sliceSubgroup_inf.2 ⟨Diffeotopy.mem_sliceSubgroup.2 hΦσ,
+        Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.2 fun t ↦
+          (hΦK t).mono (compl_subset_compl.2 subset_union_left)⟩) hρ₀ hρ₁).symm⟩
 
 /-- **`Ham_c(M, σ) = Symp_(c,0)(M, σ)` when `H¹_c(M) = 0`.** On a connected boundaryless
 finite-dimensional manifold `M`, compact or not, with `H¹_c(M) = 0` and a closed two-form `σ`, every

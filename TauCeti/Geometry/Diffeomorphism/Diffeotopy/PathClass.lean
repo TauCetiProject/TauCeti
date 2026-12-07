@@ -235,8 +235,8 @@ maps `φ_t` is the identity on `s`. -/
 theorem mem_sliceSubgroup_fixingSubgroup_iff {s : Set M} :
     Φ ∈ sliceSubgroup (_root_.Diffeomorph.fixingSubgroup s) ↔
       ∀ t, Set.EqOn (fun x ↦ Φ (t, x)) id s := by
-  simp only [mem_sliceSubgroup, _root_.Diffeomorph.mem_fixingSubgroup_iff, timeSlice_apply]
-  rfl
+  simp only [mem_sliceSubgroup, _root_.Diffeomorph.mem_fixingSubgroup_iff, timeSlice_apply,
+    Set.EqOn, id]
 
 /-! ### Reparametrization, reversal and concatenation through `S` -/
 

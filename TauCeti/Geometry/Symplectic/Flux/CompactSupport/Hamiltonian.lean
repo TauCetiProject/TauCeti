@@ -200,11 +200,11 @@ theorem _root_.TauCeti.Diffeotopy.HomotopicWith.final_mem_compactHamiltonianGrou
     (hF : Ψ.HasHamiltonian σ F) (hFL : ∀ x ∉ L, ∀ t, F (x, t) = 0) :
     Φ.final ∈ compactHamiltonianGroup σ := by
   -- The maps of `Ψ`, the right end of the homotopy, preserve `σ` and are the identity outside `L`.
+  obtain ⟨hΨσ, hΨL⟩ := Diffeotopy.mem_sliceSubgroup_inf.1 h.mem_sliceSubgroup_right
   rw [h.final_eq]
   exact SmoothForm.final_mem_compactHamiltonianGroup hL
-    (Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.1
-      (h.mono inf_le_right).mem_sliceSubgroup_right)
-    (Diffeotopy.mem_sliceSubgroup.1 (h.mono inf_le_left).mem_sliceSubgroup_right) hF hL hFL
+    (Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.1 hΨL) (Diffeotopy.mem_sliceSubgroup.1 hΨσ)
+    hF hL hFL
 
 /-- Compactly supported Hamiltonian diffeomorphisms are endpoints of compactly supported
 `σ`-preserving isotopies: `Ham_c(M, σ) ≤ Symp_(c,0)(M, σ)`. -/
