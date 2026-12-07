@@ -146,54 +146,6 @@ theorem mates_inv_map (β : (ordinaryRightAdjointDoubleCategory B).Cell p q l r)
       (ordinaryLeftAdjointDoubleCategory.cellEquiv p q l r).symm
         ((mateEquiv l.adj r.adj).symm β) := (rfl)
 
-/-- The inverse after ordinary mates fixes a square on its original boundary. -/
-@[simp]
-theorem mates_inv_map_map (α : (ordinaryLeftAdjointDoubleCategory B).Cell p q l r) :
-    (ordinaryMatesDoubleIso B).inv.map ((ordinaryMatesDoubleIso B).hom.map α) = α :=
-  (ordinaryLeftAdjointDoubleCategory.mateCellEquiv B).symm_apply_apply α
-
-/-- Ordinary mates after its inverse fixes every right-adjoint square. -/
-@[simp]
-theorem mates_map_inv_map (β : (ordinaryRightAdjointDoubleCategory B).Cell p q l r) :
-    (ordinaryMatesDoubleIso B).hom.map ((ordinaryMatesDoubleIso B).inv.map β) = β :=
-  (ordinaryLeftAdjointDoubleCategory.mateCellEquiv B).apply_symm_apply β
-
-/-- Taking ordinary mates preserves horizontal identity cells without boundary casts. -/
--- Use explicitly: StrictDoubleFunctor.map_hId simplifies the LHS first.
-theorem mates_map_hId (l : Adj.Hom a b) :
-    (ordinaryMatesDoubleIso B).hom.map ((ordinaryLeftAdjointDoubleCategory B).hId l) =
-      (ordinaryRightAdjointDoubleCategory B).hId l :=
-  ((ordinaryMatesDoubleIso B).hom.map_hId l).trans (DoubleCategoryStruct.Cell.cast_rfl _)
-
-/-- Taking ordinary mates preserves vertical identity cells without boundary casts. -/
--- Use explicitly: StrictDoubleFunctor.map_vId simplifies the LHS first.
-theorem mates_map_vId (p : a ⟶ b) :
-    (ordinaryMatesDoubleIso B).hom.map ((ordinaryLeftAdjointDoubleCategory B).vId p) =
-      (ordinaryRightAdjointDoubleCategory B).vId p :=
-  ((ordinaryMatesDoubleIso B).hom.map_vId p).trans (DoubleCategoryStruct.Cell.cast_rfl _)
-
-/-- Taking ordinary mates preserves horizontal pasting without boundary casts. -/
--- Use explicitly: StrictDoubleFunctor.map_hComp simplifies the LHS first.
-theorem mates_map_hComp {a b c d e f : B} {p : a ⟶ b} {q : b ⟶ c}
-    {r : d ⟶ e} {t : e ⟶ f} {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
-    (α : (ordinaryLeftAdjointDoubleCategory B).Cell p r l m)
-    (β : (ordinaryLeftAdjointDoubleCategory B).Cell q t m n) :
-    (ordinaryMatesDoubleIso B).hom.map ((ordinaryLeftAdjointDoubleCategory B).hComp α β) =
-      (ordinaryRightAdjointDoubleCategory B).hComp
-        ((ordinaryMatesDoubleIso B).hom.map α) ((ordinaryMatesDoubleIso B).hom.map β) :=
-  ((ordinaryMatesDoubleIso B).hom.map_hComp α β).trans (DoubleCategoryStruct.Cell.cast_rfl _)
-
-/-- Taking ordinary mates preserves vertical pasting without boundary casts. -/
--- Use explicitly: StrictDoubleFunctor.map_vComp simplifies the LHS first.
-theorem mates_map_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d} {r : e ⟶ f}
-    {l : Adj.Hom a c} {m : Adj.Hom b d} {n : Adj.Hom c e} {t : Adj.Hom d f}
-    (α : (ordinaryLeftAdjointDoubleCategory B).Cell p q l m)
-    (β : (ordinaryLeftAdjointDoubleCategory B).Cell q r n t) :
-    (ordinaryMatesDoubleIso B).hom.map ((ordinaryLeftAdjointDoubleCategory B).vComp α β) =
-      (ordinaryRightAdjointDoubleCategory B).vComp
-        ((ordinaryMatesDoubleIso B).hom.map α) ((ordinaryMatesDoubleIso B).hom.map β) :=
-  ((ordinaryMatesDoubleIso B).hom.map_vComp α β).trans (DoubleCategoryStruct.Cell.cast_rfl _)
-
 /-- Horizontal identities have the right and inverse left unitors of the right adjoint. -/
 @[simp]
 theorem hId (l : Adj.Hom a b) :

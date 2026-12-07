@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Closed.Types
-public import Mathlib.CategoryTheory.Category.ULift
+public import TauCeti.CategoryTheory.Monoidal.Closed.Types
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Cat
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Comparison
 
@@ -24,8 +23,10 @@ squares, both pastings (horizontal and vertical, with reversed right-adjoint ord
 a `2 × 2` middle-four interchange grid, and agreement with extraction of the
 general represented mates isomorphism `representedMatesDoubleIso`. Concrete natural-number
 evaluations confirm non-degeneracy. A final section transports the same currying data
-along `ULiftHomULiftCategory.equiv` to verify that Mathlib's `CategoryTheory.mateEquiv`
-retains eight independent universe parameters while matching the fixed-`Cat` formula.
+along Adam Topaz's `ULiftHomULiftCategory.equiv` to verify that Mathlib's
+`CategoryTheory.mateEquiv` (in `Mathlib.CategoryTheory.Adjunction.Mates`, by Bhavik Mehta,
+Emily Riehl, and Joël Riou) retains eight independent universe parameters while matching the
+fixed-`Cat` formula.
 
 ## References
 
@@ -33,8 +34,11 @@ retains eight independent universe parameters while matching the fixed-`Cat` for
   Lecture Notes in Mathematics **420** (1974), Proposition 2.2.
 * E. Cheng, N. Gurski and E. Riehl, *Cyclic multicategories, multivariable adjunctions
   and mates*, Journal of K-Theory **13** (2014), Definition 1.1 and Theorem 1.2.
-* Joël Riou's `CategoryTheory.Bicategory.toNatTrans_mateEquiv` and Jakob von Raumer
-  and Joël Riou's `CategoryTheory.TwoSquare` in Mathlib.
+* Bhavik Mehta, Emily Riehl, and Joël Riou's `CategoryTheory.mateEquiv` in
+  `Mathlib.CategoryTheory.Adjunction.Mates`, Joël Riou's
+  `CategoryTheory.Bicategory.toNatTrans_mateEquiv`, and Jakob von Raumer and Joël Riou's
+  `CategoryTheory.TwoSquare` in Mathlib.
+* Adam Topaz's `CategoryTheory.ULiftHomULiftCategory.equiv` in Mathlib.
 -/
 
 public section
@@ -125,7 +129,6 @@ universe u
 
 /-- Natural transformation `(B × M × X) → (N × A × X)` induced by a map
 `h : B × M → N × A`, forming a left-adjoint `TwoSquare` between currying functors. -/
-@[expose]
 def curryingNatTrans {A B M N : Type u} (h : B × M → N × A) :
     TwoSquare (MonoidalCategory.tensorLeft M) (MonoidalCategory.tensorLeft A)
       (MonoidalCategory.tensorLeft B) (MonoidalCategory.tensorLeft N) where
@@ -135,18 +138,27 @@ def curryingNatTrans {A B M N : Type u} (h : B × M → N × A) :
   naturality _ _ _ := rfl
 
 /-- Evaluate `curryingNatTrans h` at an object `X` and tuple `(b, m, x)`. -/
+@[simp]
 theorem curryingNatTrans_app {A B M N X : Type u} (h : B × M → N × A)
     (b : B) (m : M) (x : X) :
-    (curryingNatTrans h).app X (b, m, x) = ((h (b, m)).1, (h (b, m)).2, x) :=
+    dsimp% (curryingNatTrans h).app X (b, m, x) = ((h (b, m)).1, (h (b, m)).2, x) := by
   rfl
 
 /-- View `curryingNatTrans h` as a cell in `ordinaryLeftAdjointDoubleCategory Cat`. -/
-@[expose]
 noncomputable def curryingSquare {A B M N : Type u} (h : B × M → N × A) :
     (ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).Cell
       (tensorLeftHom M) (tensorLeftHom N) (curryingAdj A) (curryingAdj B) :=
   (ordinaryLeftAdjointDoubleCategory.cellEquiv (tensorLeftHom M) (tensorLeftHom N)
     (curryingAdj A) (curryingAdj B)).symm (curryingNatTrans h).toCatHom₂
+
+/-- Evaluating `curryingSquare h` as an ambient 2-cell recovers `curryingNatTrans h`. -/
+@[simp]
+theorem cellEquiv_curryingSquare {A B M N : Type u} (h : B × M → N × A) :
+    ordinaryLeftAdjointDoubleCategory.cellEquiv (tensorLeftHom M) (tensorLeftHom N)
+      (curryingAdj A) (curryingAdj B) (curryingSquare h) =
+      (curryingNatTrans h).toCatHom₂ :=
+  (ordinaryLeftAdjointDoubleCategory.cellEquiv (tensorLeftHom M) (tensorLeftHom N)
+    (curryingAdj A) (curryingAdj B)).apply_symm_apply (curryingNatTrans h).toCatHom₂
 
 /- The inverse ordinary mates functor followed by the forward one is the identity
 strict double functor on right-adjoint squares. -/
@@ -164,37 +176,29 @@ example :
       StrictDoubleFunctor.id (ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}) :=
   (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom_inv_id
 
-private theorem tensorProductAdjunction_unit_app (A X : Type u) (x : X) :
-    (Types.tensorProductAdjunction A).unit.app X x =
-      TypeCat.ofHom fun a : A ↦ (a, x) :=
-  rfl
-
-private theorem tensorProductAdjunction_counit_app (A X : Type u) (a : A) (f : A ⟶ X) :
-    (Types.tensorProductAdjunction A).counit.app X (a, f) = f a :=
-  rfl
+private theorem currying_mate_app_of_counit {A B M N Y : Type u} (h : B × M → N × A)
+    (ψ : M × (A ⟶ Y) ⟶ (B ⟶ N × Y))
+    (hc : (MonoidalCategory.tensorLeft B).map ψ ≫
+        (Types.tensorProductAdjunction B).counit.app ((MonoidalCategory.tensorLeft N).obj Y) =
+      (curryingNatTrans h).app ((coyoneda.obj (Opposite.op A)).obj Y) ≫
+        (MonoidalCategory.tensorLeft N).map ((Types.tensorProductAdjunction A).counit.app Y)) :
+    ψ = TypeCat.ofHom fun p : M × (A ⟶ Y) ↦
+      TypeCat.ofHom fun b : B ↦ ((h (b, p.1)).1, p.2 (h (b, p.1)).2) := by
+  refine ConcreteCategory.hom_ext (C := Type u)
+    (X := M × (A ⟶ Y)) (Y := B ⟶ N × Y) _ _ fun ⟨m, f⟩ ↦
+    ConcreteCategory.hom_ext (C := Type u) (X := B) (Y := N × Y) _ _ fun b ↦ ?_
+  have hval := congrArg (fun φ : B × M × (A ⟶ Y) ⟶ N × Y ↦ φ (b, m, f)) hc
+  simp only [comp_apply, MonoidalCategory.curriedTensor_obj_map] at hval
+  exact hval
 
 private theorem mateEquiv_curryingNatTrans_app {A B M N Y : Type u} (h : B × M → N × A) :
     (CategoryTheory.mateEquiv (Types.tensorProductAdjunction A)
       (Types.tensorProductAdjunction B) (curryingNatTrans h)).app Y =
       TypeCat.ofHom fun p : M × (A ⟶ Y) ↦
-        TypeCat.ofHom fun b : B ↦ ((h (b, p.1)).1, p.2 (h (b, p.1)).2) := by
-  rw [CategoryTheory.mateEquiv_apply]
-  refine ConcreteCategory.hom_ext (C := Type u)
-    (X := M × (A ⟶ Y)) (Y := B ⟶ N × Y) _ _ fun ⟨m, f⟩ ↦
-    ConcreteCategory.hom_ext (C := Type u) (X := B) (Y := N × Y) _ _ fun b ↦ ?_
-  -- Normalize functor coherence before reducing the object types. A single `simp`
-  -- rewrites applications to `ConcreteCategory.hom` before the component lemmas match;
-  -- the staged reduction preserves the `TypeCat` heads needed by the final rewrites.
-  simp only [NatTrans.comp_app, Functor.rightUnitor_inv_app, Functor.whiskerLeft_app,
-    Functor.associator_hom_app, Functor.associator_inv_app, Functor.whiskerRight_app,
-    Functor.leftUnitor_hom_app, Category.id_comp, Functor.comp_map,
-    comp_apply, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, Functor.flip_obj_map, yoneda_map_app,
-    MonoidalCategory.curriedTensor_obj_map]
-  dsimp only [Functor.comp_obj, Functor.id_obj, coyoneda, Functor.flip_obj_obj, yoneda_obj_obj,
-    MonoidalCategory.curriedTensor_obj_obj]
-  rw [tensorProductAdjunction_unit_app]
-  simp only [TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, id_apply, comp_apply]
-  rw [curryingNatTrans_app, CategoryTheory.whiskerLeft_apply, tensorProductAdjunction_counit_app]
+        TypeCat.ofHom fun b : B ↦ ((h (b, p.1)).1, p.2 (h (b, p.1)).2) :=
+  currying_mate_app_of_counit h _
+    (CategoryTheory.mateEquiv_counit (Types.tensorProductAdjunction A)
+      (Types.tensorProductAdjunction B) (curryingNatTrans h) Y)
 
 /-- Component formula for the Kelly–Street mate of `curryingSquare h`. -/
 theorem ordinaryMates_curryingSquare_app {A B M N Y : Type u} (h : B × M → N × A) :
@@ -208,12 +212,9 @@ theorem ordinaryMates_curryingSquare_app {A B M N Y : Type u} (h : B × M → N 
       ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h)).toNatTrans =
         CategoryTheory.mateEquiv (Types.tensorProductAdjunction A)
           (Types.tensorProductAdjunction B) (curryingNatTrans h) := by
-    rw [ordinaryRightAdjointDoubleCategory.toNatTrans_mates_map, hadj A, hadj B]
-    exact congrArg (CategoryTheory.mateEquiv (Types.tensorProductAdjunction A)
-        (Types.tensorProductAdjunction B))
-      (congrArg Cat.Hom₂.toNatTrans
-        ((ordinaryLeftAdjointDoubleCategory.cellEquiv (tensorLeftHom M) (tensorLeftHom N)
-          (curryingAdj A) (curryingAdj B)).apply_symm_apply (curryingNatTrans h).toCatHom₂))
+    rw [ordinaryRightAdjointDoubleCategory.toNatTrans_mates_map, hadj A, hadj B,
+      cellEquiv_curryingSquare]
+    rfl
   exact (congrArg (fun η ↦ η.app Y) hmate).trans (mateEquiv_curryingNatTrans_app h)
 
 /- Applying the inverse Kelly–Street functor after the forward functor fixes
@@ -221,8 +222,9 @@ theorem ordinaryMates_curryingSquare_app {A B M N Y : Type u} (h : B × M → N 
 example {A B M N : Type u} (h : B × M → N × A) :
     (ordinaryMatesDoubleIso Cat.{u, u + 1}).inv.map
       ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h)) =
-      curryingSquare h :=
-  ordinaryRightAdjointDoubleCategory.mates_inv_map_map (curryingSquare h)
+      curryingSquare h := by
+  dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
+  erw [StrictDoubleIso.ofCellEquiv_inv_map_hom_map] <;> exact fun _ ↦ rfl
 
 /- Applying the forward Kelly–Street functor after the inverse functor fixes any
 right-adjoint square on the same boundary. -/
@@ -230,13 +232,13 @@ example {A B M N : Type u}
     (β : (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).Cell
       (tensorLeftHom M) (tensorLeftHom N) (curryingAdj A) (curryingAdj B)) :
     (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
-      ((ordinaryMatesDoubleIso Cat.{u, u + 1}).inv.map β) = β :=
-  ordinaryRightAdjointDoubleCategory.mates_map_inv_map β
+      ((ordinaryMatesDoubleIso Cat.{u, u + 1}).inv.map β) = β := by
+  dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
+  erw [StrictDoubleIso.ofCellEquiv_hom_map_inv_map] <;> exact fun _ ↦ rfl
 
-/-- Extracted `representedMatesDoubleIso` satisfies the same component formula on
+/- Extracted `representedMatesDoubleIso` satisfies the same component formula on
 `curryingSquare h`. -/
-theorem extract_representedMates_curryingSquare_app {A B M N Y : Type u}
-    (h : B × M → N × A) :
+example {A B M N Y : Type u} (h : B × M → N × A) :
     ((rightAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).hom.map
       ((representedMatesDoubleIso Cat.{u, u + 1}).extract.hom.map
         ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
@@ -252,11 +254,16 @@ theorem ordinaryMates_hId_curryingAdj_app {A Y : Type u} :
       ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).hId
         (curryingAdj A))).toNatTrans.app Y =
       TypeCat.ofHom fun g : A ⟶ Y ↦ g := by
+  have hmap :
+      (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
+        ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).hId (curryingAdj A)) =
+        (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).hId (curryingAdj A) := by
+    dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
+    erw [StrictDoubleIso.ofCellEquiv_hom_map_hId] <;> exact fun _ ↦ rfl
   have h : ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
       ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).hId
         (curryingAdj A))).toNatTrans = TwoSquare.vId (curryingAdj A).r.toFunctor := by
-    rw [ordinaryRightAdjointDoubleCategory.mates_map_hId,
-      ordinaryRightAdjointDoubleCategory.toNatTrans_hId]
+    rw [hmap, ordinaryRightAdjointDoubleCategory.toNatTrans_hId]
   refine (congrArg (fun η ↦ η.app Y) h).trans ((TwoSquare.vId_app _ Y).trans ?_)
   -- Unfold `curryingAdj`, the right adjoint of `Types.tensorProductAdjunction`, and
   -- the `Cat` functor projections to identify its object with `A ⟶ Y`. Otherwise
@@ -272,11 +279,16 @@ theorem ordinaryMates_vId_tensorLeft_app {M X : Type u} :
       ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).vId
         (tensorLeftHom M))).toNatTrans.app X =
       TypeCat.ofHom fun p : M × X ↦ p := by
+  have hmap :
+      (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
+        ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).vId (tensorLeftHom M)) =
+        (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).vId (tensorLeftHom M) := by
+    dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
+    erw [StrictDoubleIso.ofCellEquiv_hom_map_vId] <;> exact fun _ ↦ rfl
   have h : ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
       ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).vId
         (tensorLeftHom M))).toNatTrans = TwoSquare.hId (tensorLeftHom M).toFunctor := by
-    rw [ordinaryRightAdjointDoubleCategory.mates_map_vId,
-      ordinaryRightAdjointDoubleCategory.toNatTrans_vId]
+    rw [hmap, ordinaryRightAdjointDoubleCategory.toNatTrans_vId]
   refine (congrArg (fun η ↦ η.app X) h).trans ((TwoSquare.hId_app _ X).trans ?_)
   -- Unfold `tensorLeftHom`, the `Cat` functor projections, and `tensorLeft.obj`
   -- to identify its object with `M × X`. Otherwise `hom_ext` retains the bundled
@@ -296,14 +308,22 @@ theorem ordinaryMates_hComp_curryingSquare_app {A B C M₁ M₂ N₁ N₂ Y : Ty
         TypeCat.ofHom fun c : C ↦
           ((h₂ (c, p.1)).1, (h₁ ((h₂ (c, p.1)).2, p.2.1)).1,
             p.2.2 (h₁ ((h₂ (c, p.1)).2, p.2.1)).2) := by
+  have hmap :
+      (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
+        ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).hComp
+          (curryingSquare h₁) (curryingSquare h₂)) =
+        (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).hComp
+          ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₁))
+          ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₂)) := by
+    dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
+    erw [StrictDoubleIso.ofCellEquiv_hom_map_hComp] <;> (first | exact fun _ ↦ rfl | rfl)
   have h : ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
       ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).hComp
         (curryingSquare h₁) (curryingSquare h₂))).toNatTrans =
       TwoSquare.vComp
         ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₁)).toNatTrans
         ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₂)).toNatTrans := by
-    rw [ordinaryRightAdjointDoubleCategory.mates_map_hComp,
-      ordinaryRightAdjointDoubleCategory.toNatTrans_hComp]
+    rw [hmap, ordinaryRightAdjointDoubleCategory.toNatTrans_hComp]
   refine (congrArg (fun η ↦ η.app Y) h).trans ((TwoSquare.vComp_app _ _ Y).trans ?_)
   -- Unfold the mates functor's `hMap`/`vMap`, `tensorLeftHom`, `curryingAdj`, and
   -- the `Cat` functor projections to expose `tensorLeft M₂` and the object `N₁ × Y`.
@@ -340,14 +360,22 @@ theorem ordinaryMates_vComp_curryingSquare_app {A₁ A₂ B₁ B₂ M N P Y : Ty
           TypeCat.ofHom fun b₂ : B₂ ↦
             ((h₃ (b₂, (h₁ (b₁, p.1)).1)).1,
               (p.2 (h₁ (b₁, p.1)).2) (h₃ (b₂, (h₁ (b₁, p.1)).1)).2) := by
+  have hmap :
+      (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
+        ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).vComp
+          (curryingSquare h₁) (curryingSquare h₃)) =
+        (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).vComp
+          ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₁))
+          ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₃)) := by
+    dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
+    erw [StrictDoubleIso.ofCellEquiv_hom_map_vComp] <;> (first | exact fun _ ↦ rfl | rfl)
   have h : ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
       ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).vComp
         (curryingSquare h₁) (curryingSquare h₃))).toNatTrans =
       TwoSquare.hComp
         ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₃)).toNatTrans
         ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₁)).toNatTrans := by
-    rw [ordinaryRightAdjointDoubleCategory.mates_map_vComp,
-      ordinaryRightAdjointDoubleCategory.toNatTrans_vComp]
+    rw [hmap, ordinaryRightAdjointDoubleCategory.toNatTrans_vComp]
   refine (congrArg (fun η ↦ η.app Y) h).trans ((TwoSquare.hComp_app _ _ Y).trans ?_)
   -- Unfold the mates functor's `hMap`/`vMap`, `curryingAdj`, and the `Cat` functor
   -- projections: the right adjoints are coyoneda functors, with object `A₂ ⟶ Y`.
@@ -371,8 +399,8 @@ theorem ordinaryMates_vComp_curryingSquare_app {A₁ A₂ B₁ B₂ M N P Y : Ty
       ConcreteCategory.hom_ext (C := Type u) _ _ fun b₂ ↦ ?_
   simp [comp_apply, Functor.flip_obj_map, yoneda_map_app, TypeCat.Fun.coe_mk]
 
-/- Taking `ordinaryMatesDoubleIso` across a `2 × 2` grid of currying squares commutes with
-middle-four interchange. -/
+/- Middle-four interchange for a `2 × 2` grid of right-adjoint currying mates: pasting
+horizontally then vertically agrees with pasting vertically then horizontally. -/
 example {A₁ A₂ B₁ B₂ C₁ C₂ M₁ M₂ N₁ N₂ P₁ P₂ : Type u}
     (h₁ : B₁ × M₁ → N₁ × A₁) (h₂ : C₁ × M₂ → N₂ × B₁)
     (h₃ : B₂ × N₁ → P₁ × A₂) (h₄ : C₂ × N₂ → P₂ × B₂) :
@@ -456,18 +484,18 @@ section IndependentUniverseMates
 
 universe v₁ v₂ v₃ v₄ u₁ u₂ u₃ u₄
 
+attribute [local instance] CategoryTheory.uliftCategory
+
 /-- Lift `Type 0` to independent object universe `max 1 u` and morphism universe `v`. -/
 abbrev liftedType.{v, u} : Type (max 1 u) := ULiftHom.{v} (ULift.{u} (Type 0))
 
 /-- Category instance on `liftedType.{v, u}` with morphism universe `v`. -/
 scoped instance liftedTypeCategory : Category.{v} liftedType.{v, u} :=
-  letI : Category.{0} (ULift.{u} (Type 0)) := uliftCategory (Type 0)
   ULiftHom.category
 
 /-- Categorical equivalence between `Type 0` and `liftedType.{v, u}`. -/
 @[expose]
 noncomputable def liftedTypeEquiv.{v, u} : Type 0 ≌ liftedType.{v, u} :=
-  letI : Category.{0} (ULift.{u} (Type 0)) := uliftCategory (Type 0)
   ULiftHomULiftCategory.equiv.{v, u} (Type 0)
 
 /-- Transport left tensoring by `M : Type 0` across two independent lifted type categories. -/
@@ -478,7 +506,6 @@ noncomputable def liftedTensorLeft.{va, vb, ua, ub} (M : Type 0) :
     liftedTypeEquiv.{vb, ub}.functor
 
 /-- Transport the currying adjunction across two independent lifted type categories. -/
-@[expose]
 noncomputable def liftedCurryingAdj.{va, vb, ua, ub} (A : Type 0) :
     (liftedTypeEquiv.{va, ua}.inverse ⋙ MonoidalCategory.tensorLeft A ⋙
       liftedTypeEquiv.{vb, ub}.functor :
@@ -489,8 +516,15 @@ noncomputable def liftedCurryingAdj.{va, vb, ua, ub} (A : Type 0) :
   (liftedTypeEquiv.{va, ua}.symm.toAdjunction.comp (Types.tensorProductAdjunction A)).comp
     liftedTypeEquiv.{vb, ub}.toAdjunction
 
+/-- `liftedCurryingAdj A` is the composite of `Types.tensorProductAdjunction A` with the
+source and target universe-lifting equivalences. -/
+theorem liftedCurryingAdj_eq.{va, vb, ua, ub} (A : Type 0) :
+    liftedCurryingAdj.{va, vb, ua, ub} A =
+      (liftedTypeEquiv.{va, ua}.symm.toAdjunction.comp (Types.tensorProductAdjunction A)).comp
+        liftedTypeEquiv.{vb, ub}.toAdjunction := by
+  rfl
+
 /-- Transport `curryingNatTrans h` across four categories with independent universe levels. -/
-@[expose]
 noncomputable def liftedCurryingNatTrans.{va, vb, vc, vd, ua, ub, uc, ud}
     {A B M N : Type 0} (h : B × M → N × A) :
     TwoSquare (liftedTensorLeft.{va, vb, ua, ub} M)
@@ -498,38 +532,59 @@ noncomputable def liftedCurryingNatTrans.{va, vb, vc, vd, ua, ub, uc, ud}
         liftedTypeEquiv.{vc, uc}.functor)
       (liftedTypeEquiv.{vb, ub}.inverse ⋙ MonoidalCategory.tensorLeft B ⋙
         liftedTypeEquiv.{vd, ud}.functor)
-      (liftedTensorLeft.{vc, vd, uc, ud} N) where
-  app X :=
-    liftedTypeEquiv.{vd, ud}.functor.map
-      ((curryingNatTrans h).app (liftedTypeEquiv.{va, ua}.inverse.obj X))
-  naturality _ _ f := by
-    have hn := (curryingNatTrans h).naturality (liftedTypeEquiv.{va, ua}.inverse.map f)
-    exact (liftedTypeEquiv.{vd, ud}.functor.map_comp _ _).symm.trans
-      ((congrArg liftedTypeEquiv.{vd, ud}.functor.map hn).trans
-        (liftedTypeEquiv.{vd, ud}.functor.map_comp _ _))
+      (liftedTensorLeft.{vc, vd, uc, ud} N) :=
+  Functor.whiskerRight
+    (Functor.whiskerLeft liftedTypeEquiv.{va, ua}.inverse (curryingNatTrans h))
+    liftedTypeEquiv.{vd, ud}.functor
 
--- Record the `eqToIso rfl` unit/counit components of `ULiftHom.equiv` and `ULiftHom.category`
--- composition so the universe-transported mate reduction rewrites without bare `rfl`.
-private theorem liftedTypeEquiv_unit_app.{v, u} (X : Type 0) :
-    liftedTypeEquiv.{v, u}.unit.app X = 𝟙 X :=
+/-- Component formula for `liftedCurryingNatTrans h`. -/
+@[simp]
+theorem liftedCurryingNatTrans_app.{va, vb, vc, vd, ua, ub, uc, ud}
+    {A B M N : Type 0} (h : B × M → N × A) (X : liftedType.{va, ua}) :
+    (liftedCurryingNatTrans.{va, vb, vc, vd, ua, ub, uc, ud} h).app X =
+      liftedTypeEquiv.{vd, ud}.functor.map
+        ((curryingNatTrans h).app (liftedTypeEquiv.{va, ua}.inverse.obj X)) := by
   rfl
 
-private theorem liftedTypeEquiv_unitInv_app.{v, u} (X : Type 0) :
-    liftedTypeEquiv.{v, u}.unitInv.app X = 𝟙 X :=
+-- Record the `eqToIso rfl` counit components of `liftedTypeEquiv` and its roundtrip
+-- on objects/morphisms so the universe-transported `mateEquiv_counit` reduction avoids bare `rfl`.
+private theorem liftedTypeEquiv_symm_toAdjunction_counit_app.{v, u} (X : Type 0) :
+    liftedTypeEquiv.{v, u}.symm.toAdjunction.counit.app X = 𝟙 X :=
   rfl
 
-private theorem liftedTypeEquiv_counit_app.{v, u} (X : liftedType.{v, u}) :
-    liftedTypeEquiv.{v, u}.counit.app X = 𝟙 X :=
+private theorem liftedTypeEquiv_toAdjunction_counit_app.{v, u} (X : liftedType.{v, u}) :
+    liftedTypeEquiv.{v, u}.toAdjunction.counit.app X = 𝟙 X :=
   rfl
 
-private theorem liftedTypeEquiv_counitInv_app.{v, u} (X : liftedType.{v, u}) :
-    liftedTypeEquiv.{v, u}.counitInv.app X = 𝟙 X :=
+private theorem liftedTypeEquiv_inverse_map_functor_map.{v, u} {X Z : Type 0} (k : X ⟶ Z) :
+    liftedTypeEquiv.{v, u}.inverse.map (liftedTypeEquiv.{v, u}.functor.map k) = k :=
   rfl
 
-private theorem uliftHom_comp_down.{w, v, u} {C : Type u} [Category.{v} C]
-    {X Y Z : ULiftHom.{w} C} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    (f ≫ g).down = f.down ≫ g.down :=
+-- Bridge the scoped `liftedTypeCategory` instance with `ULiftHom.category` used by
+-- `liftedTypeEquiv`.
+private theorem liftedTypeEquiv_inverse_map_comp.{v, u} {X Y Z : liftedType.{v, u}}
+    (f : X ⟶ Y) (g : Y ⟶ Z) :
+    liftedTypeEquiv.{v, u}.inverse.map (f ≫ g) =
+      liftedTypeEquiv.{v, u}.inverse.map f ≫ liftedTypeEquiv.{v, u}.inverse.map g := by
+  erw [Functor.map_comp]
+
+private theorem liftedTensorLeft_map.{va, vb, ua, ub} {M : Type 0}
+    {X Y : liftedType.{va, ua}} (k : X ⟶ Y) :
+    (liftedTensorLeft.{va, vb, ua, ub} M).map k =
+      liftedTypeEquiv.{vb, ub}.functor.map
+        ((MonoidalCategory.tensorLeft M).map (liftedTypeEquiv.{va, ua}.inverse.map k)) :=
   rfl
+
+private theorem liftedTypeEquiv_inverse_map_liftedCurryingAdj_counit_app.{va, vb, ua, ub}
+    (A : Type 0) (Z : liftedType.{vb, ub}) :
+    liftedTypeEquiv.{vb, ub}.inverse.map
+      ((liftedCurryingAdj.{va, vb, ua, ub} A).counit.app Z) =
+      (Types.tensorProductAdjunction A).counit.app (liftedTypeEquiv.{vb, ub}.inverse.obj Z) := by
+  rw [liftedCurryingAdj_eq]
+  simp only [Adjunction.comp_counit_app,
+    liftedTypeEquiv_symm_toAdjunction_counit_app, liftedTypeEquiv_toAdjunction_counit_app]
+  erw [liftedTypeEquiv_inverse_map_comp, CategoryTheory.Functor.map_id, Category.comp_id,
+    liftedTypeEquiv_inverse_map_functor_map, Category.id_comp]
 
 /-- Across four categories with eight independent universe parameters, the mate component,
 transported back to `Type 0`, sends `p` and `b` to
@@ -543,29 +598,27 @@ theorem independentUniverse_mateEquiv_app {A B M N Y : Type 0} (h : B × M → N
           (liftedTypeEquiv.{v₃, u₃}.functor.obj Y)) =
       TypeCat.ofHom fun p : M × (A ⟶ Y) ↦
         TypeCat.ofHom fun b : B ↦ ((h (b, p.1)).1, p.2 (h (b, p.1)).2) := by
-  have hred :
-      liftedTypeEquiv.{v₂, u₂}.inverse.map
-        ((CategoryTheory.mateEquiv
-          (liftedCurryingAdj.{v₁, v₃, u₁, u₃} A)
-          (liftedCurryingAdj.{v₂, v₄, u₂, u₄} B)
-          (liftedCurryingNatTrans.{v₁, v₂, v₃, v₄, u₁, u₂, u₃, u₄} h)).app
-            (liftedTypeEquiv.{v₃, u₃}.functor.obj Y)) =
-        (CategoryTheory.mateEquiv (Types.tensorProductAdjunction A)
-          (Types.tensorProductAdjunction B) (curryingNatTrans h)).app Y := by
-    rw [CategoryTheory.mateEquiv_apply, CategoryTheory.mateEquiv_apply]
-    -- Reduce adjunction components while the equivalence is still folded, so its
-    -- unit/counit lemmas match; then simplify the universe-lifting functors.
-    simp [liftedCurryingAdj, liftedTensorLeft, liftedCurryingNatTrans,
-      liftedTypeEquiv_unit_app, liftedTypeEquiv_unitInv_app,
-      liftedTypeEquiv_counit_app, liftedTypeEquiv_counitInv_app,
-      Adjunction.comp_unit_app, Adjunction.comp_counit_app]
-    simp [liftedTypeEquiv, ULiftHomULiftCategory.equiv, ULiftHom.equiv,
-      CategoryTheory.ULift.downFunctor, CategoryTheory.ULift.upFunctor, uliftHom_comp_down]
-  exact hred.trans (mateEquiv_curryingNatTrans_app h)
+  have hc := congrArg liftedTypeEquiv.{v₄, u₄}.inverse.map
+    (CategoryTheory.mateEquiv_counit
+      (liftedCurryingAdj.{v₁, v₃, u₁, u₃} A)
+      (liftedCurryingAdj.{v₂, v₄, u₂, u₄} B)
+      (liftedCurryingNatTrans.{v₁, v₂, v₃, v₄, u₁, u₂, u₃, u₄} h)
+      (liftedTypeEquiv.{v₃, u₃}.functor.obj Y))
+  rw [liftedTypeEquiv_inverse_map_comp, liftedTypeEquiv_inverse_map_comp,
+    Functor.comp_map, Functor.comp_map, liftedTensorLeft_map, liftedCurryingNatTrans_app] at hc
+  conv at hc =>
+    lhs
+    rw [liftedTypeEquiv_inverse_map_functor_map,
+      liftedTypeEquiv_inverse_map_liftedCurryingAdj_counit_app]
+  conv at hc =>
+    rhs
+    erw [liftedTypeEquiv_inverse_map_functor_map, liftedTypeEquiv_inverse_map_functor_map,
+      liftedTypeEquiv_inverse_map_liftedCurryingAdj_counit_app]
+  exact currying_mate_app_of_counit h _ (by exact hc)
 
 /-- The component of `CategoryTheory.mateEquiv` across eight independent universes matches
 `ordinaryMatesDoubleIso` in fixed `Cat.{0, 1}`. -/
-theorem independentUniverse_mateEquiv_eq_ordinaryMates {A B M N Y : Type 0}
+theorem independentUniverse_mateEquiv_app_eq_ordinaryMates_app {A B M N Y : Type 0}
     (h : B × M → N × A) :
     TypeCat.Hom.hom (X := M × (A ⟶ Y)) (Y := B ⟶ N × Y)
       (liftedTypeEquiv.{v₂, u₂}.inverse.map
