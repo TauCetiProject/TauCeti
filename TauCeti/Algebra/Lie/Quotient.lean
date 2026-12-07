@@ -42,6 +42,8 @@ https://github.com/yuma-mizuno-lean/Mei/blob/7f1e4c7714fb020473694755ad8748c8f15
 * `LieHom.quotKerEquivOfSurjective`: the first isomorphism theorem, identifying the quotient of
   `L` by the kernel of a surjective homomorphism with its target.
 * `LieModuleHom.quotKerEquivOfSurjective`: the same for a surjective homomorphism of Lie modules.
+* `LieSubmodule.quotEquivOfEq`: the equivalence between quotients of a Lie module by equal
+  submodules.
 
 ## Main results
 
@@ -292,6 +294,28 @@ theorem quotKerEquivOfSurjective_apply_mk (f : L →ₗ⁅R⁆ L') (hf : Functio
     f.quotKerEquivOfSurjective hf (LieSubmodule.Quotient.mk x) = f x := (rfl)
 
 end LieHom
+
+namespace LieSubmodule
+
+variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
+  [LieRingModule L M] [LieModule R L M]
+
+/-- Quotienting a Lie module by equal Lie submodules gives equivalent Lie modules, refining
+`Submodule.quotEquivOfEq` by retaining the action of `L`. -/
+def quotEquivOfEq (N N' : LieSubmodule R L M) (h : N = N') : (M ⧸ N) ≃ₗ⁅R,L⁆ M ⧸ N' where
+  __ := Submodule.quotEquivOfEq N.toSubmodule N'.toSubmodule (congrArg LieSubmodule.toSubmodule h)
+  map_lie' {x m} := by
+    induction m using Submodule.Quotient.induction_on
+    -- The underlying quotient equivalence preserves representatives definitionally.
+    rfl
+
+/-- The equivalence between quotients by equal Lie submodules preserves representatives. -/
+@[simp]
+theorem quotEquivOfEq_mk (N N' : LieSubmodule R L M) (h : N = N') (m : M) :
+    quotEquivOfEq N N' h (LieSubmodule.Quotient.mk (N := N) m) = LieSubmodule.Quotient.mk m :=
+  Submodule.quotEquivOfEq_mk _ _ (congrArg LieSubmodule.toSubmodule h) m
+
+end LieSubmodule
 
 namespace LieModuleHom
 

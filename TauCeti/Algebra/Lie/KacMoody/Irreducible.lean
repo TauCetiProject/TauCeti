@@ -59,8 +59,10 @@ joint eigenvalues of the Cartan elements of the realization.
   `TauCeti.KacMoody.le_maximalSubmodule_iff`: for a generalized Cartan matrix, the maximal
   submodule of `M(λ)` is its greatest proper submodule.
 * `TauCeti.KacMoody.isIrreducible_irreducibleModule`: `L(λ)` is simple.
-* `TauCeti.KacMoody.nonempty_lieModuleEquiv_irreducibleModule`: every simple `𝔤`-module with a
-  nonzero vector of weight `λ` killed by every `eᵢ` is isomorphic to `L(λ)`.
+* `TauCeti.KacMoody.irreducibleModuleEquiv` and
+  `TauCeti.KacMoody.nonempty_lieModuleEquiv_irreducibleModule`: every simple `𝔤`-module with a
+  nonzero vector `v` of weight `λ` killed by every `eᵢ` is isomorphic to `L(λ)`, by an
+  isomorphism sending the canonical generator to `v`.
 * `TauCeti.KacMoody.nonempty_lieModuleEquiv_irreducibleModule_iff`: `L(λ) ≅ L(μ)` exactly when
   `λ = μ`.
 
@@ -234,8 +236,7 @@ theorem mk_vermaGenerator :
 theorem irreducibleGenerator_mem_weightSpace :
     irreducibleGenerator R lam ∈ weightSpace R (IrreducibleModule R lam) lam := by
   rw [← mk_vermaGenerator]
-  exact apply_mem_weightSpace (f := LieSubmodule.Quotient.mk' _)
-    (vermaGenerator_mem_weightSpace R lam)
+  exact apply_mem_weightSpace (LieSubmodule.Quotient.mk' _) (vermaGenerator_mem_weightSpace R lam)
 
 /-- Every raising generator kills the canonical generator of `L(lam)`. -/
 @[simp]
@@ -306,18 +307,41 @@ theorem _root_.LieModuleHom.ker_eq_kacMoodyMaximalSubmodule
     simpa using add_mem hsub hm
   exact hmax.1 (eq_top_of_mem_of_lieSpan_singleton_eq_top hvmax hgen)
 
-/-- **Uniqueness of the simple highest-weight module.** Over a field of characteristic zero, every
-simple `𝔤`-module containing a nonzero vector of weight `lam` killed by every raising generator is
-isomorphic to `L(lam)`. -/
-theorem nonempty_lieModuleEquiv_irreducibleModule
-    [LieModule.IsIrreducible K (PresentedLieAlgebra R) N] {v : N} (hv0 : v ≠ 0)
-    (hv : v ∈ weightSpace R N lam) (hpos : ∀ i, ⁅positiveGenerator R i, v⁆ = 0) :
-    Nonempty (IrreducibleModule R lam ≃ₗ⁅K,PresentedLieAlgebra R⁆ N) := by
-  obtain ⟨φ, hφ, hφv⟩ := exists_surjective_lieModuleHom_vermaModule R lam hv hpos
-    (lieSpan_singleton_eq_top_of_ne_zero hv0)
-  have e := φ.quotKerEquivOfSurjective hφ
-  rw [φ.ker_eq_kacMoodyMaximalSubmodule (hφv ▸ hv0)] at e
-  exact ⟨e⟩
+section Equiv
+
+variable [LieModule.IsIrreducible K (PresentedLieAlgebra R) N] {v : N} (hv0 : v ≠ 0)
+  (hv : v ∈ weightSpace R N lam) (hpos : ∀ i, ⁅positiveGenerator R i, v⁆ = 0)
+
+/-- **Uniqueness of the simple highest-weight module.** Over a field of characteristic zero, a
+simple `𝔤`-module `N` containing a nonzero vector `v` of weight `lam` killed by every raising
+generator is isomorphic to `L(lam)`, by an isomorphism sending the canonical generator to `v`
+(`TauCeti.KacMoody.irreducibleModuleEquiv_apply_irreducibleGenerator`). -/
+noncomputable def irreducibleModuleEquiv :
+    IrreducibleModule R lam ≃ₗ⁅K,PresentedLieAlgebra R⁆ N :=
+  -- `φ : M(lam) → N` is a surjection sending `v_lam` to `v`; its kernel is the maximal submodule.
+  let hφ := (exists_surjective_lieModuleHom_vermaModule R lam hv hpos
+    (lieSpan_singleton_eq_top_of_ne_zero hv0)).choose_spec
+  (LieSubmodule.quotEquivOfEq _ _
+    (LieModuleHom.ker_eq_kacMoodyMaximalSubmodule _ fun h => hv0 (hφ.2 ▸ h)).symm).trans
+    (LieModuleHom.quotKerEquivOfSurjective _ hφ.1)
+
+/-- The isomorphism `L(lam) ≅ N` sends the canonical generator of `L(lam)` to `v`. -/
+@[simp]
+theorem irreducibleModuleEquiv_apply_irreducibleGenerator :
+    irreducibleModuleEquiv hv0 hv hpos (irreducibleGenerator R lam) = v := by
+  rw [irreducibleModuleEquiv, LieModuleEquiv.trans_apply, ← mk_vermaGenerator,
+    LieSubmodule.quotEquivOfEq_mk, LieModuleHom.quotKerEquivOfSurjective_apply_mk]
+  exact (exists_surjective_lieModuleHom_vermaModule R lam hv hpos
+    (lieSpan_singleton_eq_top_of_ne_zero hv0)).choose_spec.2
+
+include hv0 hv hpos in
+/-- Every simple `𝔤`-module containing a nonzero vector of weight `lam` killed by every raising
+generator is isomorphic to `L(lam)`. -/
+theorem nonempty_lieModuleEquiv_irreducibleModule :
+    Nonempty (IrreducibleModule R lam ≃ₗ⁅K,PresentedLieAlgebra R⁆ N) :=
+  ⟨irreducibleModuleEquiv hv0 hv hpos⟩
+
+end Equiv
 
 variable (hdiag : ∀ i, A i i = 2) (hneg : ∀ i j, i ≠ j → A i j ≤ 0)
   (hzero : ∀ i j, A i j = 0 → A j i = 0)
@@ -336,8 +360,7 @@ theorem nonempty_lieModuleEquiv_irreducibleModule_iff {mu : Module.Dual K H} :
     refine rootLE_of_weightSpace_ne_bot (irreducibleGenerator_mem_weightSpace R nu')
       (lie_positiveGenerator_irreducibleGenerator R nu') (lieSpan_irreducibleGenerator_eq_top R nu')
       fun hbot => irreducibleGenerator_ne_zero (R := R) nu hdiag hneg hzero ?_
-    have hmem := apply_mem_weightSpace (f := e.toLieModuleHom)
-      (irreducibleGenerator_mem_weightSpace R nu)
+    have hmem := apply_mem_weightSpace e.toLieModuleHom (irreducibleGenerator_mem_weightSpace R nu)
     rw [hbot, Submodule.mem_bot] at hmem
     exact e.injective (by simpa using hmem)
   exact (hle e).antisymm (hle e.symm)

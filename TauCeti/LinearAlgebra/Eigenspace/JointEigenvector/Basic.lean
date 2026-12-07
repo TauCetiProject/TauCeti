@@ -57,11 +57,12 @@ components of `M_k(Γ₁(N))`.
   (over any field) or semisimple (over an algebraically closed field), and decompose every
   invariant submodule — with the character-indexed forms (`…_unitHom…`) for group
   representations.
-* `Submodule.mem_of_sum_mem_iInf_eigenspace`, `Submodule.inf_iSup_iInf_eigenspace`: over a
-  field, a submodule invariant under any family of endomorphisms contains the components of each of
-  its elements that is a sum of joint eigenvectors, so it meets a sum of joint eigenspaces in the
-  sum of its intersections with them; no commutation, finiteness or distinctness of the
-  eigenvalue functions is assumed.
+* `Submodule.mem_of_sum_mem_iInf_eigenspace`: over a field, a submodule invariant under any
+  family of endomorphisms contains the components of each of its elements that is a sum of joint
+  eigenvectors for pairwise distinct eigenvalue functions.
+* `Submodule.inf_iSup_iInf_eigenspace`: consequently such a submodule meets a sum of joint
+  eigenspaces in the sum of its intersections with them; here no commutation, finiteness or
+  distinctness of the eigenvalue functions is assumed.
 * `iInf_eigenspace_eq_of_iSup_eq_top`, `iInf_eigenspace_eq_bot_of_iSup_eq_top`: if spanning
   summands carry pairwise distinct joint scalars of any family of endomorphisms, every summand is
   a joint eigenspace, and every other joint eigenspace is zero.

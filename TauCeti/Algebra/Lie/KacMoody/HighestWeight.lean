@@ -177,7 +177,7 @@ theorem _root_.LieSubmodule.inf_iSup_kacMoodyWeightSpace
 /-- A homomorphism of `𝔤`-modules maps the weight space of `μ` into the weight space of `μ`. -/
 theorem apply_mem_weightSpace {N : Type*} [AddCommGroup N] [Module K N]
     [LieRingModule (PresentedLieAlgebra R) N] [LieModule K (PresentedLieAlgebra R) N]
-    {f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N} {μ : Module.Dual K H} {m : M}
+    (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N) {μ : Module.Dual K H} {m : M}
     (hm : m ∈ weightSpace R M μ) : f m ∈ weightSpace R N μ :=
   mem_weightSpace_iff.mpr fun x => by
     rw [← LieModuleHom.map_lie, mem_weightSpace_iff.mp hm, map_smul]
