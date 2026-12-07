@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.To
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Group.Pi.Lemmas
-import Mathlib.Order.Interval.Finset.Fin
 import TauCeti.Data.Finset.Basic
 
 /-!
@@ -41,8 +40,6 @@ the character `t ↦ ∏ i, θ i (t i) * |t i|^((N - 1)/2)`.
 
 * `TauCeti.borelModulusChar_apply`, `TauCeti.inv_borelModulusChar_apply`: defining product
   formulas for `δ_ℬ(t)` and `δ_ℬ(t)⁻¹`.
-* `Fin.card_filter_lt_sub_card_filter_gt`: the `Fin N` exponent identity
-  `(#{k : Fin N | i < k} : ℤ) - #{k : Fin N | k < i} = (N : ℤ) - 1 - 2 * i`.
 * `TauCeti.borelModulusChar_eq_prod_zpow`, `TauCeti.borelModulusChar_eq_prod_zpow_fin`:
   coordinatewise exponent formula `∏ i, ν (t i) ^ (#{k | i < k} - #{k | k < i})` and its `Fin N`
   specialization `∏ i, ν (t i) ^ ((N : ℤ) - 1 - 2 * i)`.
@@ -150,14 +147,6 @@ theorem borelModulusChar_pow {ν ν₀ : G →* H} {n : ℕ} (hν : ∀ x, ν x 
 end BorelModulus
 
 section FinSpecialization
-
-/-- For `i : Fin N`, the difference between the number of indices strictly above `i` and strictly
-below `i` is `(N : ℤ) - 1 - 2 * i`. -/
-theorem _root_.Fin.card_filter_lt_sub_card_filter_gt {N : ℕ} (i : Fin N) :
-    (#(Finset.univ.filter fun k : Fin N ↦ i < k) : ℤ) -
-      #(Finset.univ.filter fun k : Fin N ↦ k < i) = (N : ℤ) - 1 - 2 * (i : ℤ) := by
-  rw [Finset.filter_lt_eq_Ioi, Finset.filter_gt_eq_Iio, Fin.card_Ioi, Fin.card_Iio]
-  omega
 
 variable {G H : Type*} [Monoid G] [CommGroup H]
 
