@@ -439,7 +439,7 @@ theorem cup_matching_val : cup.matching.val.val = swap 0 1 := (rfl)
 
 /-- The matching of the cup is the fully nested matching of two points. -/
 theorem cup_matching : cup.matching = PlanarMatching.nested 1 :=
-  PlanarMatching.ext fun i => by fin_cases i <;> simp [PlanarMatching.nested_val]
+  (PlanarMatching.subsingleton_of_le_two le_rfl).elim _ _
 
 @[simp]
 theorem circles_cup : cup.circles = 0 := (rfl)
@@ -453,7 +453,7 @@ theorem cap_matching_val : cap.matching.val.val = swap 0 1 := (rfl)
 
 /-- The matching of the cap is the fully nested matching of two points. -/
 theorem cap_matching : cap.matching = PlanarMatching.nested 1 :=
-  PlanarMatching.ext fun i => by fin_cases i <;> simp [PlanarMatching.nested_val]
+  (PlanarMatching.subsingleton_of_le_two le_rfl).elim _ _
 
 @[simp]
 theorem circles_cap : cap.circles = 0 := (rfl)

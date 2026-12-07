@@ -75,14 +75,7 @@ private theorem of_linearize_map_mem_range (n : ℕ) (f : TLDiagCat.of n ⟶ TLD
   | 0, f, _ | 1, f, _ =>
     -- On at most one strand the only matching is the identity, so `f` is a power of the circle.
     have hm : f.diagram.matching = PlanarMatching.nested _ :=
-      PlanarMatching.ext fun i => Fin.ext <| by
-        have h₁ := f.diagram.matching.coe_val_apply_ne i
-        have h₂ := (PlanarMatching.nested _).coe_val_apply_ne i
-        have := (f.diagram.matching.val.val i).isLt
-        have := ((PlanarMatching.nested _).val.val i).isLt
-        have := i.isLt
-        dsimp only at *
-        omega
+      (PlanarMatching.subsingleton_of_le_two (by decide)).elim _ _
     rw [TLCat.linearize_map, hm, ← TLCat.id_eq_diagBasis, End.of_smul]
     exact Subalgebra.smul_mem _ (Subalgebra.one_mem _) _
   | n + 2, f, ih =>

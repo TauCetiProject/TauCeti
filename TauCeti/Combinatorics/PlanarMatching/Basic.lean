@@ -97,6 +97,17 @@ theorem isEmpty_of_not_even (hk : ¬ Even k) : IsEmpty (PlanarMatching k) :=
 theorem coe_val_apply_ne (x : PlanarMatching k) (i : Fin k) : (x.val.val i : ℕ) ≠ i :=
   fun h => x.val.apply_ne i (Fin.ext h)
 
+/-- There is at most one planar matching of at most two points: each point is matched with the
+other one. -/
+theorem subsingleton_of_le_two (hk : k ≤ 2) : Subsingleton (PlanarMatching k) :=
+  ⟨fun x y => ext fun a => Fin.ext <| by
+    have := x.coe_val_apply_ne a
+    have := y.coe_val_apply_ne a
+    have := (x.val.val a).isLt
+    have := (y.val.val a).isLt
+    have := a.isLt
+    omega⟩
+
 /-- **Arcs are nested.** If the point `b` lies strictly inside the arc `{a, x a}`, with `a < x a`,
 then so does its partner `x b`: an arc starting inside another arc ends inside it. -/
 theorem val_apply_mem_Ioo (x : PlanarMatching k) {a b : Fin k} (hab : a < b)
