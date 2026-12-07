@@ -313,7 +313,7 @@ vanishing section `V` of an oriented rank-three bundle with a continuous fibre n
 structure of the oriented plane field `V^⊥`
 (`TauCeti.OrthonormalFrameBundle.planeFieldSpinCStructure`), built from the continuous section of
 unit vectors `V / ‖V‖`. -/
-@[expose] noncomputable def vectorFieldSpinCStructure : SpinCStructure F E 3 :=
+noncomputable def vectorFieldSpinCStructure : SpinCStructure F E 3 :=
   planeFieldSpinCStructure s o (R := fun x ↦ NormedSpace.normalize (V x))
     (hV.normalize_bundle_of_continuousFiberNorm hV₀)
     (fun x ↦ NormedSpace.norm_normalize_eq_one_iff.2 (hV₀ x)) hF
