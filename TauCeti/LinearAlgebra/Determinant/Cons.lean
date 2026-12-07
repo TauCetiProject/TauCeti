@@ -29,6 +29,8 @@ families that single out the first basis vector `b 0`.
   not change the determinant, which is then the coordinate of `x` along `b 0`
   (`Module.Basis.det_cons_add_smul`). This is the determinant of a unitriangular change of basis
   when `x` has coordinate `1` along `b 0`.
+* For a basis indexed by `Fin 2`, the family `![b 0, b 1]` has determinant `1`
+  (`Module.Basis.det_vecCons_fin_two_self`).
 
 These are the changes of basis by which a based chain complex splits off an elementary two-term
 complex, as in the cancellation of a pair of generators joined by an invertible entry of the
@@ -154,5 +156,13 @@ theorem det_cons_add_smul (x : M) (t : Fin m → R) :
       exact ite_eq_right_iff.2 fun h ↦ absurd (h ▸ hrk) (lt_irrefl _)
   · intro r k
     induction r using Fin.cases <;> simp [B, Basis.toMatrix_apply]
+
+/-- The determinant in a basis `b` indexed by `Fin 2` of its own vectors, listed as `![b 0, b 1]`,
+is `1`: the case `Fin 2` of `Module.Basis.det_self`, in vector notation. -/
+theorem det_vecCons_fin_two_self (b : Basis (Fin 2) R M) : b.det ![b 0, b 1] = 1 := by
+  have hb : ![b 0, b 1] = ⇑b := by
+    ext i
+    fin_cases i <;> rfl
+  rw [hb, det_self]
 
 end Module.Basis
