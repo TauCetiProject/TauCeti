@@ -246,7 +246,10 @@ def pontryaginDualQuotientEquivAnnihilator
   { quotientCharacterEquiv H with
     map_mul' := fun χ ψ ↦ by
       apply Subtype.ext
-      simp only [quotientCharacterEquiv_coe]
+      change (quotientCharacterEquiv H (χ * ψ) : PontryaginDual G) =
+        (quotientCharacterEquiv H χ : PontryaginDual G) *
+          (quotientCharacterEquiv H ψ : PontryaginDual G)
+      rw [quotientCharacterEquiv_coe, quotientCharacterEquiv_coe, quotientCharacterEquiv_coe]
       exact map_mul _ χ ψ
     continuous_toFun := ((PontryaginDual.map (quotientMkContinuousMonoidHom H)).continuous.subtype_mk
       (fun χ ↦ (quotientCharacterEquiv_coe H χ) ▸ (quotientCharacterEquiv H χ).property)).congr
