@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
+public import TauCeti.Probability.ScoreBasedDiffusion.NoisingPath
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.PDE.HeatKernel.Derivatives
@@ -16,13 +17,32 @@ import TauCeti.Analysis.PDE.HeatKernel.HeatEquation
 
 For an arbitrary finite data measure, the Gaussian smoothed density solves the pointwise
 Fokker–Planck equation along differentiable signal and noise paths. No moment hypothesis on
-the data measure is needed. All formulas require nonzero noise. The noise derivative holds
-for every signal, including zero. The other formulas require nonzero signal.
+the data measure is needed. All formulas require nonzero noise. The noise derivative and the
+heat equation along a noise path hold for every signal level, including zero. The other formulas
+require nonzero signal.
+
+The equation along a general path specialises to the three named paths: the heat equation
+`∂ₜp = σ σ′ Δp` along a noise path with fixed signal level, which for signal level `1` is the
+variance-exploding path; the variance-preserving equation `∂ₜp = (β / 2) (∇·(y p) + Δp)`; and
+the sub-variance-preserving equation, whose diffusion coefficient is `β (1 - exp (-2 ∫₀ᵗ β))`.
+
+## Main results
+
+* `TauCeti.Probability.hasDerivAt_smoothedDensity_noise` and
+  `TauCeti.Probability.hasDerivAt_smoothedDensity_signal`: the derivatives in the noise and in the
+  signal level.
+* `TauCeti.Probability.hasDerivAt_smoothedDensity_path`: the Fokker–Planck equation along a
+  differentiable path of levels.
+* `TauCeti.Probability.hasDerivAt_smoothedDensity_ve`,
+  `TauCeti.Probability.hasDerivAt_smoothedDensity_vp` and
+  `TauCeti.Probability.hasDerivAt_smoothedDensity_subVP`: the equations of the
+  variance-exploding, variance-preserving and sub-variance-preserving paths.
 
 The forward equation is the one in Song, Sohl-Dickstein, Kingma, Kumar, Ermon and Poole,
 *Score-Based Generative Modeling through Stochastic Differential Equations* (2021),
-Appendix D.1, equation (35). The pointwise identities for arbitrary finite measures are
-proved here by dominated differentiation of the Gaussian mixture.
+Appendix D.1, equation (35), and the three named paths are its equations (9), (11) and (12).
+The pointwise identities for arbitrary finite measures are proved here by dominated
+differentiation of the Gaussian mixture.
 -/
 
 public section
@@ -307,5 +327,64 @@ theorem hasDerivAt_smoothedDensity_signal {c s : ℝ} (hc : c ≠ 0) (hs : s ≠
     (hasDerivAt_id c) (hasDerivAt_const c s) hc hs y).congr_deriv (by
       simp only [id_eq]
       ring)
+
+/-! ### The named noising paths -/
+
+/-- **The heat equation along a noise path.** With the signal level `c` held fixed, the smoothed
+density along a differentiable noise level `σ` with `σ t ≠ 0` satisfies
+`∂ₜp = σ t σ′ Δp = ((σ²)′ / 2) Δp` at every point. For `c = 1` this is the Fokker–Planck equation
+of the variance-exploding path `(1, σ)`. Unlike `hasDerivAt_smoothedDensity_path`, this allows a
+zero signal level. -/
+theorem hasDerivAt_smoothedDensity_ve (c : ℝ) {σ : ℝ → ℝ} {σ' t : ℝ} (hσ : HasDerivAt σ σ' t)
+    (hσt : σ t ≠ 0) (y : EuclideanSpace ℝ ι) :
+    HasDerivAt (fun r ↦ smoothedDensity μ₀ c (σ r) y)
+      (σ t * σ' * Δ (smoothedDensity μ₀ c (σ t)) y) t :=
+  ((hasDerivAt_smoothedDensity_noise (c := c) hσt y).comp t hσ).congr_deriv (by ring)
+
+variable {β : ℝ → ℝ} {t : ℝ}
+
+/-- **The Fokker–Planck equation of the variance-preserving path.** At a time `t` where the
+schedule `β` is continuous and `∫₀ᵗ β > 0`, the smoothed density `p` along the path
+`(vpSignal β, vpNoise β)` satisfies `∂ₜp = (β t / 2) (∇·(y p) + Δp)` at every point, where
+`∇·(y p) = d p + ⟪y, ∇p⟫`. This is the Fokker–Planck equation of the linear equation
+`dX = -(β / 2) X dt + √β dB`: the drift coefficient is `-β t / 2` and the diffusion coefficient
+is `β t`. -/
+theorem hasDerivAt_smoothedDensity_vp (hβ : IntervalIntegrable β volume 0 t)
+    (hm : StronglyMeasurableAtFilter β (𝓝 t)) (hc : ContinuousAt β t)
+    (h : 0 < ∫ u in (0 : ℝ)..t, β u) (y : EuclideanSpace ℝ ι) :
+    HasDerivAt (fun r ↦ smoothedDensity μ₀ (vpSignal β r) (vpNoise β r) y)
+      (β t / 2 * (Fintype.card ι * smoothedDensity μ₀ (vpSignal β t) (vpNoise β t) y +
+        ⟪y, gradient (smoothedDensity μ₀ (vpSignal β t) (vpNoise β t)) y⟫ +
+        Δ (smoothedDensity μ₀ (vpSignal β t) (vpNoise β t)) y)) t := by
+  have hσ := (vpNoise_pos h).ne'
+  refine (hasDerivAt_smoothedDensity_path (hasDerivAt_vpSignal hβ hm hc)
+    (hasDerivAt_vpNoise hβ hm hc h.ne') (vpSignal_pos β t).ne' hσ y).congr_deriv ?_
+  rw [vpNoise_sq h.le]
+  field_simp [(vpSignal_pos β t).ne']
+  ring
+
+/-- **The Fokker–Planck equation of the sub-variance-preserving path.** At a time `t` where the
+schedule `β` is continuous and `∫₀ᵗ β ≠ 0`, the smoothed density `p` along the path with signal
+level `α = vpSignal β` and noise level `1 - α²` satisfies
+`∂ₜp = (β t / 2) (∇·(y p) + (1 - α⁴) Δp)` at every point, where `∇·(y p) = d p + ⟪y, ∇p⟫`: the
+drift coefficient is `-β t / 2` and the diffusion coefficient is
+`β t (1 - α⁴) = β t (1 - exp (-2 ∫₀ᵗ β))`. -/
+theorem hasDerivAt_smoothedDensity_subVP (hβ : IntervalIntegrable β volume 0 t)
+    (hm : StronglyMeasurableAtFilter β (𝓝 t)) (hc : ContinuousAt β t)
+    (h : ∫ u in (0 : ℝ)..t, β u ≠ 0) (y : EuclideanSpace ℝ ι) :
+    HasDerivAt (fun r ↦ smoothedDensity μ₀ (vpSignal β r) (1 - vpSignal β r ^ 2) y)
+      (β t / 2 * (Fintype.card ι * smoothedDensity μ₀ (vpSignal β t) (1 - vpSignal β t ^ 2) y +
+        ⟪y, gradient (smoothedDensity μ₀ (vpSignal β t) (1 - vpSignal β t ^ 2)) y⟫ +
+        (1 - vpSignal β t ^ 4) * Δ (smoothedDensity μ₀ (vpSignal β t) (1 - vpSignal β t ^ 2)) y))
+      t := by
+  have hα := hasDerivAt_vpSignal hβ hm hc
+  have hs : HasDerivAt (fun r ↦ 1 - vpSignal β r ^ 2) (β t * vpSignal β t ^ 2) t := by
+    convert (hα.pow 2).const_sub 1 using 1
+    push_cast
+    ring
+  refine (hasDerivAt_smoothedDensity_path hα hs (vpSignal_pos β t).ne'
+    (one_sub_vpSignal_sq_ne_zero h) y).congr_deriv ?_
+  field_simp [(vpSignal_pos β t).ne']
+  ring
 
 end TauCeti.Probability

@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Probability.DenoisingDiffusion.NoiseKernel
 public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Transition kernels of Gaussian noising paths
@@ -57,6 +59,9 @@ the signal level `exp (-∫₀ᵗ β)`.
 * `TauCeti.Probability.gaussianKernel_vpSignal_div_eq_noiseKernel`: the two-level kernel from
   time `r` to time `t` is `noiseKernel (exp (-∫ᵣᵗ β))`; where `∫ᵣᵗ β ≥ 0` it is the transition
   kernel.
+* `TauCeti.Probability.hasDerivAt_vpSignal` and `TauCeti.Probability.hasDerivAt_vpNoise`: where
+  `β` is continuous, the signal level solves `α′ = -(β / 2) α`, and the noise level has
+  derivative `β α² / (2 σ)`.
 
 ## References
 
@@ -70,7 +75,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace TauCeti.Probability
 
@@ -231,6 +236,42 @@ theorem vpNoise_sq (h : 0 ≤ ∫ u in (0 : ℝ)..t, β u) : vpNoise β t ^ 2 = 
 theorem vpNoise_pos (h : 0 < ∫ u in (0 : ℝ)..t, β u) : 0 < vpNoise β t := by
   rw [vpNoise, Real.sqrt_pos]
   nlinarith [vpSignal_lt_one h, vpSignal_pos β t]
+
+/-- Where `∫₀ᵗ β ≠ 0`, the squared signal level `exp (-∫₀ᵗ β)` of the variance-preserving path
+differs from `1`. This is the noise level of the sub-variance-preserving path and, where
+`∫₀ᵗ β ≥ 0`, the squared noise level of the variance-preserving path. -/
+theorem one_sub_vpSignal_sq_ne_zero (h : ∫ u in (0 : ℝ)..t, β u ≠ 0) :
+    1 - vpSignal β t ^ 2 ≠ 0 := by
+  rw [vpSignal_sq, sub_ne_zero, ne_comm, Ne, Real.exp_eq_one_iff, neg_eq_zero]
+  exact h
+
+/-- **The signal level of the variance-preserving path solves `α′ = -(β / 2) α`** at every time
+where the schedule `β` is continuous. The hypotheses are those of the fundamental theorem of
+calculus `intervalIntegral.integral_hasDerivAt_right`; a continuous schedule satisfies them at
+every time. -/
+theorem hasDerivAt_vpSignal (hβ : IntervalIntegrable β volume 0 t)
+    (hm : StronglyMeasurableAtFilter β (𝓝 t)) (hc : ContinuousAt β t) :
+    HasDerivAt (vpSignal β) (-(β t / 2) * vpSignal β t) t := by
+  have h : HasDerivAt (fun r ↦ Real.exp (-(∫ u in (0 : ℝ)..r, β u) / 2))
+      (Real.exp (-(∫ u in (0 : ℝ)..t, β u) / 2) * (-β t / 2)) t :=
+    ((intervalIntegral.integral_hasDerivAt_right hβ hm hc).neg.div_const 2).exp
+  rw [funext fun r ↦ (vpSignal_def β r).symm] at h
+  exact h.congr_deriv (by rw [vpSignal_def]; ring)
+
+/-- **The derivative of the noise level of the variance-preserving path** is
+`β α² / (2 σ)`, at every time where the schedule `β` is continuous and `∫₀ᵗ β ≠ 0`. Where
+`∫₀ᵗ β > 0` this is `σ′ = β (1 - σ²) / (2 σ)`. Where `∫₀ᵗ β < 0` the noise level vanishes near
+`t`, and the formula reads `0` through the division by `σ t = 0`. -/
+theorem hasDerivAt_vpNoise (hβ : IntervalIntegrable β volume 0 t)
+    (hm : StronglyMeasurableAtFilter β (𝓝 t)) (hc : ContinuousAt β t)
+    (h : ∫ u in (0 : ℝ)..t, β u ≠ 0) :
+    HasDerivAt (vpNoise β) (β t * vpSignal β t ^ 2 / (2 * vpNoise β t)) t := by
+  have hd : HasDerivAt (fun r ↦ √(1 - vpSignal β r ^ 2))
+      (-(2 * vpSignal β t * (-(β t / 2) * vpSignal β t)) / (2 * √(1 - vpSignal β t ^ 2))) t := by
+    simpa using (((hasDerivAt_vpSignal hβ hm hc).pow 2).const_sub 1).sqrt
+      (one_sub_vpSignal_sq_ne_zero h)
+  rw [funext fun r ↦ (vpNoise_def β r).symm, ← vpNoise_def] at hd
+  exact hd.congr_deriv (by ring)
 
 /-- The ratio of the signal levels of the variance-preserving path at two times `r` and `t` is
 `exp (-(∫ᵣᵗ β) / 2)`. -/
