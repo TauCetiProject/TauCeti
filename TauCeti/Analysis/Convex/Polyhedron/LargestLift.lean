@@ -5,18 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Order.Filter.Extr
 public import TauCeti.Topology.PL.Map
 import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.Topology.Algebra.Module.FiniteDimension
-import Mathlib.Topology.GDelta.Basic
 import TauCeti.Analysis.Convex.Cone.Caratheodory
-import TauCeti.Analysis.Convex.Polyhedron.Extreme
-import TauCeti.Analysis.Convex.Polyhedron.IntegralVertex
-import TauCeti.Geometry.Convex.Cone.Farkas
+import TauCeti.Analysis.Convex.Polyhedron.LinearProgram
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.Topology.Algebra.Module.Baire
 
 /-!
 # Largest lifts
@@ -40,11 +37,11 @@ depends piecewise linearly on `r` when `φ` is generic.
   (`Matrix.dense_setOf_isGenericObjective`); so every nonempty open cone of admissible objectives
   contains a generic one.
 * **Existence and uniqueness.** If the fibres are bounded, every point of a nonempty fibre is
-  dominated by a vertex, so the objective attains its maximum (`Matrix.exists_isMaxOn`). At a
-  maximiser the objective is a nonnegative combination of the active rows
-  (`Matrix.exists_nonneg_vecMul_eq_of_isMaxOn`), and for a generic objective the rows used in such
-  a combination have no common nonzero zero, so the maximiser is unique
-  (`Matrix.eq_of_isMaxOn_of_isGenericObjective`).
+  dominated by a vertex, so the objective attains its maximum (`Matrix.exists_isMaxOn`, in
+  `TauCeti.Analysis.Convex.Polyhedron.LinearProgram`). At a maximiser the objective is a
+  nonnegative combination of the active rows (`Matrix.exists_nonneg_vecMul_eq_of_isMaxOn`), and for
+  a generic objective the rows used in such a combination have no common nonzero zero, so the
+  maximiser is unique (`Matrix.eq_of_isMaxOn_of_isGenericObjective`).
 * **Chambers and coefficients.** A *dual feasible basis* (`Matrix.IsDualFeasibleBasis`) is a
   choice `e` of an invertible square block `M_e` of rows in which `φ` has nonnegative coefficients.
   On its *chamber* (`Matrix.liftChamber`), the cone of right-hand sides for which the solution
@@ -170,65 +167,9 @@ theorem IsGenericObjective.eq_zero_of_vecMul_eq [Fintype ι] (hM : ∀ v, M *ᵥ
   · simp [hi]
   · simp [hus i hi]
 
-/-! ### Maximisers of a linear objective on a fibre -/
+/-! ### Uniqueness of the maximiser -/
 
 variable [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-
-/-- The fibre `{x | M *ᵥ x ≤ r}` is the polyhedron cut out by the half-spaces
-`-r i ≤ -(M *ᵥ x) i`. -/
-private theorem setOf_mulVec_le_eq_polyhedron (r : ι → 𝕜) :
-    {x | M *ᵥ x ≤ r} = TauCeti.polyhedron (fun i ↦ -(LinearMap.proj i ∘ₗ M.mulVecLin)) (-r) := by
-  ext x
-  simp [Pi.le_def]
-
-/-- Moving from a point of a fibre in a direction that does not increase any active row stays in
-the fibre for a short positive time. -/
-private theorem exists_pos_mulVec_add_smul_le [Finite ι] {r : ι → 𝕜} {x u : κ → 𝕜}
-    (hx : M *ᵥ x ≤ r) (hu : ∀ i, (M *ᵥ x) i = r i → (M *ᵥ u) i ≤ 0) :
-    ∃ t : 𝕜, 0 < t ∧ M *ᵥ (x + t • u) ≤ r := by
-  have hxP : x ∈ TauCeti.polyhedron (fun i ↦ -(LinearMap.proj i ∘ₗ M.mulVecLin)) (-r) := by
-    rw [← setOf_mulVec_le_eq_polyhedron]
-    exact hx
-  obtain ⟨t, ht, hslack⟩ := TauCeti.exists_pos_forall_add_smul_mem_polyhedron hxP u
-  refine ⟨t, ht, ?_⟩
-  have hmem := hslack t (abs_of_pos ht).le fun j hj ↦ by
-    have hj' : (M *ᵥ x) j = r j := by simpa using hj
-    simpa using mul_nonneg ht.le (neg_nonneg.2 (hu j hj'))
-  rw [← setOf_mulVec_le_eq_polyhedron] at hmem
-  exact hmem
-
-/-- **Optimality conditions.** If `x ↦ φ ⬝ᵥ x` attains its maximum over the fibre
-`{x | M *ᵥ x ≤ r}` at `x`, then `φ` is a nonnegative combination `y ᵥ* M` of the rows of `M`
-active at `x`. -/
-theorem exists_nonneg_vecMul_eq_of_isMaxOn [Fintype ι] {r : ι → 𝕜} {φ x : κ → 𝕜}
-    (hx : M *ᵥ x ≤ r) (hmax : IsMaxOn (φ ⬝ᵥ ·) {x | M *ᵥ x ≤ r} x) :
-    ∃ y : ι → 𝕜, 0 ≤ y ∧ (∀ i, y i ≠ 0 → (M *ᵥ x) i = r i) ∧ y ᵥ* M = φ := by
-  classical
-  -- The matrix of the active rows, with the inactive rows replaced by zero.
-  set M' : Matrix ι κ 𝕜 := of fun i k ↦ if (M *ᵥ x) i = r i then M i k else 0
-  have hM' (u : κ → 𝕜) (i : ι) :
-      (M' *ᵥ u) i = if (M *ᵥ x) i = r i then (M *ᵥ u) i else 0 := by
-    simp only [M', mulVec, dotProduct, of_apply]
-    split_ifs <;> simp
-  -- No direction that does not increase the active rows increases the objective.
-  have hdual : ∀ u, M' *ᵥ u ≤ 0 → φ ⬝ᵥ u ≤ 0 := by
-    intro u hu
-    obtain ⟨t, ht, hmem⟩ := exists_pos_mulVec_add_smul_le hx fun i hi ↦ by
-      simpa [hM', hi] using hu i
-    have := isMaxOn_iff.1 hmax _ hmem
-    rw [dotProduct_add, dotProduct_smul, smul_eq_mul] at this
-    nlinarith
-  obtain ⟨y, hy, hyM⟩ := (forall_dotProduct_nonpos_iff_exists_vecMul_eq M' φ).1 hdual
-  refine ⟨fun i ↦ if (M *ᵥ x) i = r i then y i else 0, fun i ↦ ?_, fun i hi ↦ ?_, ?_⟩
-  · dsimp only
-    split_ifs
-    exacts [hy i, le_rfl]
-  · by_contra h
-    simp [h] at hi
-  · rw [← hyM]
-    ext k
-    simp only [vecMul, dotProduct, M', of_apply]
-    exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> simp
 
 /-- **Uniqueness of the maximiser.** If `M` has trivial kernel and `φ` is a generic objective for
 `M`, then `x ↦ φ ⬝ᵥ x` attains its maximum over a fibre `{x | M *ᵥ x ≤ r}` at most once. -/
@@ -255,94 +196,6 @@ theorem eq_of_isMaxOn_of_isGenericObjective [Finite ι] (hM : ∀ v, M *ᵥ v = 
   have hzero := (Finset.sum_eq_zero_iff_of_nonpos fun i _ ↦ hterm i).1 hsum
   refine (sub_eq_zero.1 (hφ.eq_zero_of_vecMul_eq hM hyM fun i hi ↦ ?_)).symm
   exact (mul_eq_zero.1 (hzero i (Finset.mem_univ i))).resolve_left hi
-
-/-- One step towards a vertex. Let `v` be a common zero of the rows active at a point `z` of a
-fibre, along which some row increases. Moving from `z` along `v` up to the first row that becomes
-active stays in the fibre and leaves strictly fewer rows inactive. -/
-private theorem exists_add_smul_mem_card_lt [Fintype ι] {r : ι → 𝕜} {z v : κ → 𝕜}
-    (hz : M *ᵥ z ≤ r) (hv : ∀ i, (M *ᵥ z) i = r i → (M *ᵥ v) i = 0) (hS : ∃ i, 0 < (M *ᵥ v) i) :
-    ∃ t : 𝕜, 0 ≤ t ∧ M *ᵥ (z + t • v) ≤ r ∧
-      (Finset.univ.filter fun i ↦ (M *ᵥ (z + t • v)) i < r i).card <
-        (Finset.univ.filter fun i ↦ (M *ᵥ z) i < r i).card := by
-  classical
-  set S := Finset.univ.filter fun i ↦ 0 < (M *ᵥ v) i
-  have hSne : S.Nonempty := by
-    obtain ⟨i, hi⟩ := hS
-    exact ⟨i, Finset.mem_filter.2 ⟨Finset.mem_univ i, hi⟩⟩
-  -- The first row to become active along `v`.
-  obtain ⟨i₀, hi₀S, hi₀⟩ := S.exists_min_image (fun i ↦ (r i - (M *ᵥ z) i) / (M *ᵥ v) i) hSne
-  have hi₀pos : 0 < (M *ᵥ v) i₀ := (Finset.mem_filter.1 hi₀S).2
-  set t := (r i₀ - (M *ᵥ z) i₀) / (M *ᵥ v) i₀
-  have ht : 0 ≤ t := div_nonneg (sub_nonneg.2 (hz i₀)) hi₀pos.le
-  have hMz' (i : ι) : (M *ᵥ (z + t • v)) i = (M *ᵥ z) i + t * (M *ᵥ v) i := by
-    simp [mulVec_add, mulVec_smul]
-  have hz' : M *ᵥ (z + t • v) ≤ r := by
-    intro i
-    rw [hMz']
-    rcases le_or_gt ((M *ᵥ v) i) 0 with h | h
-    · nlinarith [hz i]
-    · have := hi₀ i (Finset.mem_filter.2 ⟨Finset.mem_univ i, h⟩)
-      rw [le_div_iff₀ h] at this
-      linarith
-  have hact₀ : (M *ᵥ (z + t • v)) i₀ = r i₀ := by
-    rw [hMz', div_mul_cancel₀ _ hi₀pos.ne', add_sub_cancel]
-  -- The row `i₀` becomes active, and the active rows of `z` stay active.
-  refine ⟨t, ht, hz', Finset.card_lt_card ⟨fun i hi ↦ ?_, fun h ↦ ?_⟩⟩
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-    refine lt_of_le_of_ne (hz i) fun h ↦ hi.ne' ?_
-    rw [hMz', hv i h, mul_zero, add_zero, h]
-  · have hi₀z : (M *ᵥ z) i₀ < r i₀ :=
-      lt_of_le_of_ne (hz i₀) fun h' ↦ hi₀pos.ne' (hv i₀ h')
-    have h₀ := h (Finset.mem_filter.2 ⟨Finset.mem_univ i₀, hi₀z⟩)
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h₀
-    exact h₀.ne hact₀
-
-/-- **Vertices dominate.** If the fibres of `M` are bounded, that is `M *ᵥ u ≤ 0` forces `u = 0`,
-then for every point `z` of a fibre some vertex `x` of the fibre has `φ ⬝ᵥ z ≤ φ ⬝ᵥ x`. -/
-theorem exists_mem_extremePoints_dotProduct_le [Finite ι] (hM : ∀ u, M *ᵥ u ≤ 0 → u = 0)
-    (φ : κ → 𝕜) {r : ι → 𝕜} {z : κ → 𝕜} (hz : M *ᵥ z ≤ r) :
-    ∃ x ∈ extremePoints 𝕜 {x | M *ᵥ x ≤ r}, φ ⬝ᵥ z ≤ φ ⬝ᵥ x := by
-  classical
-  have := Fintype.ofFinite ι
-  -- Induct on the number of rows inactive at `z`: unless `z` is a vertex, move from `z` along a
-  -- common zero of its active rows, without decreasing the objective, until a further row becomes
-  -- active.
-  induction hn : (Finset.univ.filter fun i ↦ (M *ᵥ z) i < r i).card using Nat.strong_induction_on
-    generalizing z with
-  | _ n ih =>
-  by_cases hvert : ∀ c : κ → 𝕜, (∀ i, (M *ᵥ z) i = r i → (M *ᵥ c) i = 0) → c = 0
-  · exact ⟨z, (mem_extremePoints_iff_forall_tight hz).2 hvert, le_rfl⟩
-  obtain ⟨c, hc, hc₀⟩ : ∃ c : κ → 𝕜, (∀ i, (M *ᵥ z) i = r i → (M *ᵥ c) i = 0) ∧ c ≠ 0 := by
-    by_contra! h
-    exact hvert h
-  -- A common zero `v` of the active rows along which the objective does not decrease.
-  obtain ⟨v, hv, hv₀, hφv⟩ : ∃ v : κ → 𝕜, (∀ i, (M *ᵥ z) i = r i → (M *ᵥ v) i = 0) ∧ v ≠ 0 ∧
-      0 ≤ φ ⬝ᵥ v := by
-    rcases le_total 0 (φ ⬝ᵥ c) with h | h
-    · exact ⟨c, hc, hc₀, h⟩
-    · exact ⟨-c, fun i hi ↦ by simp [mulVec_neg, hc i hi], neg_ne_zero.2 hc₀, by simpa using h⟩
-  -- Some row increases strictly along `v`, since the fibres are bounded.
-  obtain ⟨t, ht, hz', hlt⟩ := exists_add_smul_mem_card_lt hz hv <| by
-    by_contra! h
-    exact hv₀ (hM v h)
-  obtain ⟨x, hx, hle⟩ := ih _ (hn ▸ hlt) hz' rfl
-  refine ⟨x, hx, le_trans ?_ hle⟩
-  rw [dotProduct_add, dotProduct_smul, smul_eq_mul]
-  nlinarith
-
-/-- **Existence of a maximiser.** If the fibres of `M` are bounded, that is `M *ᵥ u ≤ 0` forces
-`u = 0`, then every linear objective attains its maximum over every nonempty fibre. -/
-theorem exists_isMaxOn [Finite ι] (hM : ∀ u, M *ᵥ u ≤ 0 → u = 0) (φ : κ → 𝕜) {r : ι → 𝕜}
-    (hr : ∃ x, M *ᵥ x ≤ r) : ∃ x, M *ᵥ x ≤ r ∧ IsMaxOn (φ ⬝ᵥ ·) {x | M *ᵥ x ≤ r} x := by
-  obtain ⟨z, hz⟩ := hr
-  obtain ⟨x₀, hx₀, -⟩ := exists_mem_extremePoints_dotProduct_le hM φ hz
-  have hfin : (extremePoints 𝕜 {x | M *ᵥ x ≤ r}).Finite := by
-    rw [setOf_mulVec_le_eq_polyhedron]
-    exact TauCeti.finite_extremePoints_polyhedron
-  obtain ⟨x, hx, hxmax⟩ := Set.exists_max_image _ (φ ⬝ᵥ ·) hfin ⟨x₀, hx₀⟩
-  refine ⟨x, hx.1, isMaxOn_iff.2 fun y hy ↦ ?_⟩
-  obtain ⟨y', hy', hle⟩ := exists_mem_extremePoints_dotProduct_le hM φ hy
-  exact hle.trans (hxmax y' hy')
 
 /-! ### The largest lift -/
 
@@ -459,22 +312,26 @@ theorem basicLift_apply (e : κ → ι) (r : ι → 𝕜) :
     M.basicLift e r = (M.submatrix e id)⁻¹ *ᵥ (r ∘ e) :=
   (rfl)
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [DecidableEq κ] in
+/-- Restricting `M` to the rows `e` restricts `M *ᵥ z` to them. -/
+private theorem submatrix_id_mulVec (e : κ → ι) (z : κ → 𝕜) :
+    M.submatrix e id *ᵥ z = (M *ᵥ z) ∘ e :=
+  submatrix_mulVec_equiv M z e (Equiv.refl κ)
+
 omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] in
 /-- If the block `M_e` is invertible, the basic lift is the unique point at which the rows `e` are
 active. -/
 theorem basicLift_eq_iff {e : κ → ι} (he : IsUnit (M.submatrix e id).det) :
     M.basicLift e r = x ↔ ∀ k, (M *ᵥ x) (e k) = r (e k) := by
-  have hsub (z : κ → 𝕜) : M.submatrix e id *ᵥ z = fun k ↦ (M *ᵥ z) (e k) := by
-    ext k
-    simp [mulVec, dotProduct]
   rw [basicLift_apply]
   constructor
   · rintro rfl k
-    rw [← congrFun (hsub _) k, mulVec_mulVec, mul_nonsing_inv _ he, one_mulVec,
-      Function.comp_apply]
+    have h := congrFun (submatrix_id_mulVec (M := M) e ((M.submatrix e id)⁻¹ *ᵥ (r ∘ e))) k
+    rw [mulVec_mulVec, mul_nonsing_inv _ he, one_mulVec] at h
+    exact h.symm
   · intro h
     have h' : M.submatrix e id *ᵥ x = r ∘ e := by
-      rw [hsub]
+      rw [submatrix_id_mulVec]
       exact funext h
     rw [← h', mulVec_mulVec, nonsing_inv_mul _ he, one_mulVec]
 
@@ -513,10 +370,7 @@ theorem isMaxOn_basicLift {e : κ → ι} (he : M.IsDualFeasibleBasis φ e) (r :
   have hact := (basicLift_eq_iff (r := r) he.1).1 rfl
   rw [hφ, hφ]
   refine Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_left ?_ (he.2 k)
-  have h₁ : (M.submatrix e id *ᵥ z) k = (M *ᵥ z) (e k) := by simp [mulVec, dotProduct]
-  have h₂ : (M.submatrix e id *ᵥ M.basicLift e r) k = (M *ᵥ M.basicLift e r) (e k) := by
-    simp [mulVec, dotProduct]
-  rw [h₁, h₂, hact k]
+  rw [submatrix_id_mulVec, submatrix_id_mulVec, Function.comp_apply, Function.comp_apply, hact k]
   exact hz (e k)
 
 /-- **Coefficient extraction.** For a generic objective of a matrix with trivial kernel and a dual
@@ -573,7 +427,8 @@ theorem exists_isDualFeasibleBasis_mem_liftChamber [Finite ι] (hM : ∀ v, M *�
       have hk' : k' ≠ k := by
         rintro rfl
         exact hi hk
-      simpa [mulVec, dotProduct, Pi.single_apply, hk'] using congrFun hMu k'
+      rw [← Function.comp_apply (f := M *ᵥ u), ← submatrix_id_mulVec, hMu,
+        Pi.single_eq_of_ne hk']
     simpa [hu] using congrFun hMu k
   -- The coefficients of `φ` in the rows of `e` are `y' ∘ e ≥ 0`.
   have hφe : (y' ∘ e) ᵥ* M.submatrix e id = φ := by
@@ -638,52 +493,23 @@ fibre-edge direction of `M` up to scaling. -/
 theorem dense_setOf_isGenericObjective (M : Matrix ι κ ℝ) :
     Dense {φ : κ → ℝ | M.IsGenericObjective φ} := by
   classical
-  -- For every set `s` of rows, the hyperplane orthogonal to a chosen edge direction whose zero
-  -- rows are `s`, if there is one.
-  let H (s : Set ι) : Set (κ → ℝ) :=
-    if h : ∃ u, M.IsEdgeDirection u ∧ {i | (M *ᵥ u) i = 0} = s then {φ | φ ⬝ᵥ h.choose = 0}
-    else ∅
-  have hclosed (s : Set ι) : IsClosed (H s) := by
-    unfold H
-    split_ifs
-    · exact isClosed_eq (continuous_id.dotProduct continuous_const) continuous_const
-    · exact isClosed_empty
-  have hnowhere (s : Set ι) : IsNowhereDense (H s) := by
-    rw [(hclosed s).isNowhereDense_iff]
-    unfold H
-    split_ifs with h
-    · -- The hyperplane is a proper subspace, since it does not contain `h.choose ≠ 0`.
-      set u := h.choose
-      have hu₀ : u ≠ 0 := h.choose_spec.1.1
-      have hker : {φ : κ → ℝ | φ ⬝ᵥ u = 0} = LinearMap.ker (dotProductEquiv ℝ κ u) := by
-        ext φ
-        simp [dotProduct_comm]
-      rw [hker]
-      by_contra hint
-      have htop := Submodule.eq_top_of_nonempty_interior' _ (ne_empty_iff_nonempty.1 hint)
-      refine hu₀ (dotProduct_self_eq_zero.1 ?_)
-      have hmem : u ∈ LinearMap.ker (dotProductEquiv ℝ κ u) := htop ▸ Submodule.mem_top
-      simpa using hmem
-    · exact interior_empty
-  -- Every non-generic objective lies in one of these hyperplanes.
-  have hcover : {φ : κ → ℝ | M.IsGenericObjective φ}ᶜ ⊆ ⋃ s, H s := by
-    intro φ hφ
-    obtain ⟨u, hu, hφu⟩ : ∃ u, M.IsEdgeDirection u ∧ φ ⬝ᵥ u = 0 := by
-      simpa [IsGenericObjective] using hφ
-    have h : ∃ u', M.IsEdgeDirection u' ∧ {i | (M *ᵥ u') i = 0} = {i | (M *ᵥ u) i = 0} :=
-      ⟨u, hu, rfl⟩
-    refine mem_iUnion.2 ⟨{i | (M *ᵥ u) i = 0}, ?_⟩
-    unfold H
-    split_ifs
-    obtain ⟨hu', hset⟩ := h.choose_spec
-    obtain ⟨t, ht, htu⟩ := hu'.exists_ne_zero_and_eq_smul hu.1 fun i hi ↦ by
-      have : i ∈ {i | (M *ᵥ h.choose) i = 0} := hi
-      rwa [hset] at this
-    rw [htu, dotProduct_smul, smul_eq_mul] at hφu
-    exact (mul_eq_zero.1 hφu).resolve_left ht
-  have hdense := (isClosed_isNowhereDense_iff_compl.1
-    ⟨isClosed_iUnion_of_finite hclosed, IsNowhereDense.iUnion hnowhere⟩).2
-  exact hdense.mono (compl_subset_comm.1 hcover)
+  -- The finitely many sets of rows vanishing at some edge direction, and for each such set `s`
+  -- the functional `φ ↦ u_s ⬝ᵥ φ` of a chosen edge direction `u_s` whose zero rows are `s`.
+  let S := {s : Set ι // ∃ u, M.IsEdgeDirection u ∧ {i | (M *ᵥ u) i = 0} = s}
+  let f (s : S) : (κ → ℝ) →L[ℝ] ℝ :=
+    LinearMap.toContinuousLinearMap (dotProductEquiv ℝ κ s.property.choose)
+  have hf (s : S) : f s ≠ 0 := fun h ↦ s.property.choose_spec.1.1 <| dotProduct_self_eq_zero.1 <| by
+    simpa [f] using congrArg (· s.property.choose) h
+  -- Every objective at which all these functionals are nonzero is generic.
+  refine (ContinuousLinearMap.dense_setOf_forall_apply_ne_zero hf).mono fun φ hφ u hu hφu ↦ ?_
+  let s : S := ⟨{i | (M *ᵥ u) i = 0}, u, hu, rfl⟩
+  obtain ⟨hu', hset⟩ := s.property.choose_spec
+  obtain ⟨t, ht, htu⟩ := hu'.exists_ne_zero_and_eq_smul hu.1 fun i hi ↦ by
+    have : i ∈ {i | (M *ᵥ s.property.choose) i = 0} := hi
+    rwa [hset] at this
+  rw [htu, dotProduct_smul, smul_eq_mul] at hφu
+  refine hφ s ?_
+  simpa [f, dotProduct_comm] using (mul_eq_zero.1 hφu).resolve_left ht
 
 /-! ### An example -/
 
