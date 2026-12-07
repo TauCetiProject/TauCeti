@@ -48,6 +48,15 @@ the value is the image of the germ of `s` under Mathlib's
   domain of `s` and the value of `s` is a unit.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_eq_descResidueField_evaluation`: at a point with
   values in a field `K`, the value is the image in `K` of Mathlib's value in the residue field.
+* `AlgebraicGeometry.Scheme.Hom.sectionValue_specMap_comp_fromSpec` and
+  `AlgebraicGeometry.Scheme.Hom.ext_of_sectionValue_eq`: the point of an affine open `U` given by
+  a ring homomorphism `ρ : Γ(X, U) ⟶ R` has the values `ρ s`, and a point that factors through an
+  affine open is determined by the values of the regular functions on it.
+* `AlgebraicGeometry.Scheme.Hom.preimage_basicOpen_eq_top_of_isUnit_sectionValue`: a point at
+  which the value of a regular function `s` is a unit factors through the basic open of `s`.
+* `AlgebraicGeometry.IsAffineOpen.exists_sectionValue_mul_pow_eq`: near a point of an affine open
+  `U`, the values of a regular function are quotients `b / a ^ n` of values of regular functions
+  on `U`.
 -/
 
 public section
@@ -209,5 +218,83 @@ theorem sectionValue_eq_descResidueField_evaluation {K : Type u} [Field K] (x : 
   (sectionValue_of_apply_closedPoint_mem x h s).trans
     (congrArg (fun ψ ↦ ψ.hom (X.presheaf.germ U _ h s))
       (X.residue_descResidueField (stalkClosedPointTo x)).symm)
+
+/-- A point at which the value of a regular function `s` is a unit factors through the basic open
+of `s`. -/
+theorem preimage_basicOpen_eq_top_of_isUnit_sectionValue {s : Γ(X, U)}
+    (h : IsUnit (x.sectionValue s)) : x ⁻¹ᵁ X.basicOpen s = ⊤ := by
+  by_cases hU : x ⁻¹ᵁ U = ⊤
+  · -- The pull-back of `s` to `Spec R` is a unit, so its basic open is everything.
+    rw [sectionValue_of_preimage_eq_top x hU] at h
+    have h' : IsUnit (x.appLE U ⊤ hU.ge s) :=
+      (MulEquiv.isUnit_map (ΓSpecIso R).commRingCatIsoToRingEquiv.toMulEquiv).mp h
+    simpa only [Scheme.basicOpen_appLE, top_inf_eq] using Scheme.basicOpen_of_isUnit _ h'
+  · -- The value is `0` by convention, so `R` is the zero ring and `Spec R` is empty.
+    rw [sectionValue_of_preimage_ne_top x hU] at h
+    have := (subsingleton_or_nontrivial R).resolve_right fun _ ↦ not_isUnit_zero h
+    have : IsEmpty (Spec R) := inferInstanceAs (IsEmpty (PrimeSpectrum R))
+    exact SetLike.ext fun p ↦ isEmptyElim p
+
+/-! ### Points of an affine open -/
+
+section IsAffineOpen
+
+/-- At the point of an affine open `U` given by a ring homomorphism `ρ : Γ(X, U) ⟶ R`, the value
+of a regular function `s` on `U` is `ρ s`. -/
+theorem sectionValue_specMap_comp_fromSpec (hU : IsAffineOpen U) (ρ : Γ(X, U) ⟶ R)
+    (s : Γ(X, U)) : (Spec.map ρ ≫ hU.fromSpec).sectionValue s = ρ s := by
+  rw [sectionValue_comp, hU.fromSpec_app_self, CommRingCat.comp_apply,
+    sectionValue_res _ (eqToHom hU.fromSpec_preimage_self) (by simp), sectionValue_specMap]
+  simp
+
+/-- The value of a regular function `s` on an affine open `U` at the canonical point
+`Spec Γ(X, U) ⟶ X` of `U` is `s`. -/
+@[simp]
+theorem sectionValue_fromSpec (hU : IsAffineOpen U) (s : Γ(X, U)) :
+    hU.fromSpec.sectionValue s = s := by
+  simpa using sectionValue_specMap_comp_fromSpec hU (𝟙 _) s
+
+/-- A point that factors through an affine open `U` is the point of `U` given by its values on the
+regular functions on `U`. -/
+theorem eq_specMap_comp_fromSpec (hU : IsAffineOpen U) (h : x ⁻¹ᵁ U = ⊤) :
+    x = Spec.map (x.appLE U ⊤ h.ge ≫ (ΓSpecIso R).hom) ≫ hU.fromSpec := by
+  rw [Spec.map_comp, Category.assoc, hU.SpecMap_appLE_fromSpec x (isAffineOpen_top _) h.ge,
+    IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv, ← Spec.map_comp_assoc]
+  simp
+
+/-- Two points at which every regular function on an affine open `U` has the same value are equal,
+if one of them factors through `U`. -/
+theorem ext_of_sectionValue_eq (hU : IsAffineOpen U) {x y : Spec R ⟶ X} (hy : y ⁻¹ᵁ U = ⊤)
+    (h : ∀ s : Γ(X, U), x.sectionValue s = y.sectionValue s) : x = y := by
+  -- The value of `1` at `x` is `1`, a unit, so `x` factors through `D (1) = U` too.
+  have hx : x ⁻¹ᵁ U = ⊤ := by
+    have h1 := preimage_basicOpen_eq_top_of_isUnit_sectionValue x (s := (1 : Γ(X, U)))
+      (by rw [h 1, sectionValue_one y hy]; exact isUnit_one)
+    rwa [Scheme.basicOpen_one] at h1
+  rw [eq_specMap_comp_fromSpec x hU hx, eq_specMap_comp_fromSpec y hU hy]
+  congr 2
+  ext s
+  simpa only [sectionValue_of_preimage_eq_top _ hx, sectionValue_of_preimage_eq_top _ hy] using h s
+
+/-- Near a point `p` of an affine open `U`, a regular function `s` on an open `V` containing `p`
+is a quotient `b / a ^ n` of regular functions on `U` with `p` in the basic open `D (a)`: the
+values satisfy `s * a ^ n = b` at every point that factors through `D (a)`. -/
+theorem _root_.AlgebraicGeometry.IsAffineOpen.exists_sectionValue_mul_pow_eq {V : X.Opens}
+    (hU : IsAffineOpen U) {p : X} (hpU : p ∈ U) (hpV : p ∈ V) (s : Γ(X, V)) :
+    ∃ (a b : Γ(X, U)) (n : ℕ), p ∈ X.basicOpen a ∧
+      ∀ {R : CommRingCat.{u}} (y : Spec R ⟶ X), y ⁻¹ᵁ X.basicOpen a = ⊤ →
+        y.sectionValue s * y.sectionValue a ^ n = y.sectionValue b := by
+  obtain ⟨a, haV, hpa⟩ := hU.exists_basicOpen_le ⟨_, hpV⟩ hpU
+  have := hU.isLocalization_basicOpen a
+  obtain ⟨n, b, hb⟩ := IsLocalization.Away.surj a (X.presheaf.map (homOfLE haV).op s)
+  -- The `algebraMap` of the localisation `Γ(X, D (a))` of `Γ(X, U)` is the restriction map.
+  have hb' : X.presheaf.map (homOfLE haV).op s *
+      X.presheaf.map (homOfLE (X.basicOpen_le a)).op a ^ n =
+        X.presheaf.map (homOfLE (X.basicOpen_le a)).op b := hb
+  refine ⟨a, b, n, hpa, fun y hy ↦ ?_⟩
+  simpa only [sectionValue_mul, sectionValue_pow _ hy, sectionValue_res _ _ hy]
+    using congrArg y.sectionValue hb'
+
+end IsAffineOpen
 
 end AlgebraicGeometry.Scheme.Hom
