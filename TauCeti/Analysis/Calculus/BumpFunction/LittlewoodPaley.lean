@@ -51,6 +51,11 @@ For the inhomogeneous partition `ψ₀ = φ, ψ₁, ψ₂, …` summing to `1` o
 * `ContDiffBump.hasSum_littlewoodPaley`: `∑ⱼ ψⱼ ξ = 1` for `ξ ≠ 0`.
 * `ContDiffBump.exists_apply_zpow_inv_smul_mul_littlewoodPaley_eq_zero`: the low-pass symbol
   `φ (2^{-j} ·)` misses the cutoffs `ψ'ₖ` with `k ≥ j + L`.
+* `ContDiffBump.littlewoodPaley_mul_eq_zero_of_le_two_mul`: if `φ.rOut ≤ 2 φ'.rIn`, then
+  `ψⱼ ψ'ₖ = 0` for `j + 2 ≤ k`; for `φ' = φ`, only neighbouring cutoffs meet
+  (`ContDiffBump.littlewoodPaley_mul_eq_zero_of_two_le_abs`). More generally,
+  `φ.rOut ≤ 2 ^ n φ'.rIn` gives width `n + 1`
+  (`ContDiffBump.littlewoodPaley_mul_eq_zero_of_le_two_pow_mul`).
 * `ContDiffBump.exists_littlewoodPaley_mul_eq_zero`: finite overlap of the cutoffs, also between
   the cutoffs of two bump functions, so that `ContDiffBump.exists_sum_sq_littlewoodPaley_le`:
   `∑ⱼ ψⱼ ξ ²` is bounded uniformly in `ξ` and in the set of indices, and
@@ -333,6 +338,35 @@ theorem exists_littlewoodPaley_mul_eq_zero (φ' : ContDiffBump (0 : E)) :
   obtain ⟨L, hL⟩ := φ.exists_apply_zpow_inv_smul_mul_littlewoodPaley_eq_zero φ'
   exact ⟨L, fun j k hjk ξ ↦ by
     rw [littlewoodPaley_apply, sub_mul, hL j k hjk, hL (j - 1) k (by omega), sub_self]⟩
+
+/-- **Overlap of explicit width.** If `φ.rOut ≤ 2 ^ n φ'.rIn`, the cutoff `ψⱼ` built from `φ` and
+the cutoff `ψ'ₖ` built from `φ'` have disjoint supports whenever `j + n + 1 ≤ k`. -/
+theorem littlewoodPaley_mul_eq_zero_of_le_two_pow_mul (φ' : ContDiffBump (0 : E)) {n : ℕ}
+    (hn : φ.rOut ≤ 2 ^ n * φ'.rIn) {j k : ℤ} (hjk : j + n + 1 ≤ k) (ξ : E) :
+    φ.littlewoodPaley j ξ * φ'.littlewoodPaley k ξ = 0 :=
+  mul_eq_zero_of_dyadic_support (ρ := norm) φ'.rIn_pos.le hn
+    (fun _ ↦ φ.littlewoodPaley_eq_zero_of_le_norm) (fun _ ↦ φ'.littlewoodPaley_eq_zero_of_norm_le)
+    hjk ξ
+
+/-- **Overlap of width two.** If `φ.rOut ≤ 2 φ'.rIn`, the cutoff `ψⱼ` built from `φ` and the cutoff
+`ψ'ₖ` built from `φ'` have disjoint supports whenever `j + 2 ≤ k`. For `φ' = φ` the hypothesis
+holds for a bump function equal to `1` on the ball of radius `1` and supported in the ball of
+radius `2`, and then only neighbouring cutoffs meet. -/
+theorem littlewoodPaley_mul_eq_zero_of_le_two_mul (φ' : ContDiffBump (0 : E))
+    (h : φ.rOut ≤ 2 * φ'.rIn) {j k : ℤ} (hjk : j + 2 ≤ k) (ξ : E) :
+    φ.littlewoodPaley j ξ * φ'.littlewoodPaley k ξ = 0 :=
+  φ.littlewoodPaley_mul_eq_zero_of_le_two_pow_mul φ' (n := 1) (by rwa [pow_one])
+    (by push_cast; omega) ξ
+
+/-- **Only neighbouring cutoffs meet.** If `φ.rOut ≤ 2 φ.rIn`, then `ψⱼ ψₖ = 0` whenever
+`|j - k| ≥ 2`. -/
+theorem littlewoodPaley_mul_eq_zero_of_two_le_abs (h : φ.rOut ≤ 2 * φ.rIn)
+    {j k : ℤ} (hjk : 2 ≤ |j - k|) (ξ : E) :
+    φ.littlewoodPaley j ξ * φ.littlewoodPaley k ξ = 0 := by
+  rcases le_abs'.1 hjk with hjk | hjk
+  · exact φ.littlewoodPaley_mul_eq_zero_of_le_two_mul φ h (by omega) ξ
+  · rw [mul_comm]
+    exact φ.littlewoodPaley_mul_eq_zero_of_le_two_mul φ h (by omega) ξ
 
 /-- **Bounded overlap of the dyadic cutoffs.** There is `L`, depending only on `φ`, such that at
 every `ξ` at most `L` cutoffs `ψⱼ` are nonzero, over any finite set of indices. -/

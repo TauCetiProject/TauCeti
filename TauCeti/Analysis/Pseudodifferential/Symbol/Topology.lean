@@ -821,6 +821,24 @@ theorem continuous_smulLeft {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ
   rw [h]
   fun_prop
 
+/-- Multiplying a family of symbols whose seminorms on `K` are bounded uniformly by a fixed smooth
+function of the position keeps every seminorm on `K` uniformly bounded. -/
+theorem bddAbove_seminorm_smulLeft {ι : Type*} {a : ι → Symbol n V W m}
+    {K : Compacts (CoordinateSpace n)}
+    (ha : ∀ α β, BddAbove (Set.range fun i ↦ Symbol.seminorm K α β (a i)))
+    {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ ∞ ψ) (α β : List (Fin n)) :
+    BddAbove (Set.range fun i ↦ Symbol.seminorm K α β (smulLeft hψ (a i))) := by
+  set b := ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ W) (hψ.smul contDiff_const)
+  obtain ⟨C, hC⟩ := exists_seminorm_comp_le K (b := fun _ : ι ↦ b) (a := a)
+    (fun α β ↦ ⟨_, fun _ ↦ le_rfl⟩) (fun α β ↦ (ha α β).imp fun _ h i ↦ h ⟨i, rfl⟩) α β
+  refine ⟨C, ?_⟩
+  rintro _ ⟨i, rfl⟩
+  dsimp only
+  have he : smulLeft hψ (a i) = inclusion (zero_add m).le (b.comp (a i)) :=
+    Symbol.ext (funext fun p ↦ by simp [b, ContinuousLinearMap.smul_comp])
+  rw [he]
+  exact (seminorm_inclusion_le _ K α β _).trans (hC i)
+
 end SmulLeft
 
 end Symbol
